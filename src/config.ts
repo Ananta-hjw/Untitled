@@ -325,9 +325,17 @@ export const BLOCK = {
   perfectRecoil: 95,
   enemyKnockback: 185,
   imperfectStunMs: 420,
-  imperfectCooldownMs: 260,
+  imperfectCooldownMs: 120,
+  /** 패링 입력 버퍼(실제 시간 ms): 히트스톱·회피 끝·짧은 쿨타임 직전 누름을 놓치지 않는다. */
+  parryBufferMs: 120,
+  /** 정밀 패링 직후 동일 방향 초근접 동시 다중 타격 연쇄 패링 유예(게임 시계 ms). */
+  multiParryGraceMs: 65,
+  /** 패링 직후 피격 보호 전용 유예(게임 시계 ms, 새 패링 판정은 막지 않는다). */
+  parryGraceMs: 90,
   chainWindowMs: 1800,
   slowOutMs: 115,
+  /** 연속 정밀 패링(2연타 이상)에서는 슬로우아웃을 짧게 조여 다수전 템포를 살린다. */
+  chainSlowOutMs: 65,
   slowOutScale: 0.5,
   unboundSlowOutMs: 175,
   unboundSlowOutScale: 0.38,

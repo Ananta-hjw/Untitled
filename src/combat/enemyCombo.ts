@@ -35,8 +35,8 @@ export const COMBO_PATTERNS: Partial<Record<MonsterKind, readonly ComboPattern[]
   'frost-beetle': [[520], [520, 640]],
   // 돌진 한 번, 또는 돌아서 한 번 더 돌진.
   'iron-scale-lizard': [[560], [560, 460]],
-  // 습격의 집행자(보스가 아닐 때): 무거운 돌진 한 번, 또는 두 번.
-  'corrosion-executioner': [[760], [760, 560]],
+  // 습격의 집행자(보스가 아닐 때): 무거운 돌진 한 번, 또는 가속 2연속 돌진.
+  'corrosion-executioner': [[460], [460, 340]],
 };
 
 /** 이 몬스터가 연타 묶음을 쓰는지 */

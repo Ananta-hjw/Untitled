@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { BOSS, entersPhaseTwo, fanDirections, insideEllipse, retreatDone, shouldVeil, wantsVolley } from '../src/combat/bossPattern.ts';
+import { BOSS, bossWindupMs, entersPhaseTwo, fanDirections, insideEllipse, retreatDone, shouldVeil, wantsVolley } from '../src/combat/bossPattern.ts';
 import { MONSTERS, monsterDamageTaken } from '../src/combat/monsterTypes.ts';
 import { RAID_LEVELS, scaleMonster } from '../src/combat/monsterLevel.ts';
 
@@ -25,7 +25,12 @@ test('부식의 집행자는 추적자보다 훨씬 단단하고 세다 (레벨 
   assert.ok(boss.hp >= tracker.hp * 8, `${boss.hp} vs ${tracker.hp}`);
   assert.ok(boss.damage >= tracker.damage * 2.5, `${boss.damage} vs ${tracker.damage}`);
   assert.equal(BOSS.chain, 2);
-  assert.equal(BOSS.chainGapMs, 1000);
+  assert.equal(BOSS.chainGapMs, 360);
+  assert.ok(BOSS.parryChainGapMs < BOSS.chainGapMs);
+  assert.ok(bossWindupMs(1, 0) > bossWindupMs(1, 1), '1페이즈 연타는 뒤로 갈수록 빨라진다');
+  assert.ok(bossWindupMs(2, 0) > bossWindupMs(2, 1) && bossWindupMs(2, 1) > bossWindupMs(2, 2), '2페이즈 3연타는 점진 가속');
+  assert.ok(BOSS.chargeRange >= 340 && BOSS.chargeDistance >= 380, '보스는 길고 빠르게 돌진한다');
+  assert.ok(boss.speed >= 150, `보스 추격 속도 ${boss.speed}`);
   assert.equal(boss.hp, 1000, '체력 2배');
   assert.equal(boss.damage, 41, '공격력 1.2배 (34 → 41)');
   assert.equal(boss.defense, 1.2);

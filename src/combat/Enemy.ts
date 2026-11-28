@@ -13,7 +13,7 @@ import { buildMeleeLungeHit, plannedMeleeLunge, stepAimTracking, trackLockMs, tr
 import { FOG_CROW, fogEscape } from './fogCrow';
 import { STRIKE_FEEL, strikeAnticipation } from './strikeFeel';
 import { scaleMonster } from './monsterLevel';
-import { BOSS, fanDirections, insideEllipse, retreatDone, shouldVeil, wantsVolley, type BossPhase } from './bossPattern';
+import { BOSS, bossWindupMs, fanDirections, insideEllipse, retreatDone, shouldVeil, wantsVolley, type BossPhase } from './bossPattern';
 import { BossHazards } from './BossHazards';
 import { SWAMP_JET, SwampWaterJet } from './SwampWaterJet';
 
@@ -251,7 +251,7 @@ export class Enemy {
         const ranged = isWaterdropMushroom(this.kind) || this.waterJet !== undefined;
         const charge = isCharger(this.kind);
         const inRange = ranged ? Math.hypot(dx, dy) <= (this.waterJet ? SWAMP_JET.attackRange : 350) && area.hasClearPath(c.x, c.y, opponent.x, opponent.y)
-          : charge ? Math.hypot(dx, dy) <= (this.kind === 'fog-crow' ? 165 : 250) && area.hasClearPath(c.x, c.y, opponent.x, opponent.y)
+          : charge ? Math.hypot(dx, dy) <= (this.boss ? BOSS.chargeRange : this.kind === 'fog-crow' ? 165 : 250) && area.hasClearPath(c.x, c.y, opponent.x, opponent.y)
           : this.kind === 'river-fish-hunter' ? Math.hypot(dx, dy) <= 145
           : Math.abs(dx) < ENEMY.attackRangeX && Math.abs(dy) < ENEMY.attackRangeY;
         if (inRange) {
@@ -746,10 +746,13 @@ export class Enemy {
   private spawnGhost(time: number): void {
     const sprite = this.character.sprite;
     if (!(sprite instanceof MonsterSprite) || time < this.nextGhostAt) return;
-    this.nextGhostAt = time + STRIKE_FEEL.ghostEveryMs;
-    if (this.ghosts.length >= STRIKE_FEEL.ghostMax) this.ghosts.shift()?.image.destroy();
+    const every = this.boss ? 22 : STRIKE_FEEL.ghostEveryMs;
+    const max = this.boss ? 9 : STRIKE_FEEL.ghostMax;
+    this.nextGhostAt = time + every;
+    if (this.ghosts.length >= max) this.ghosts.shift()?.image.destroy();
     const c = this.character;
-    const image = sprite.createAfterimage(c.x, c.y).setAlpha(STRIKE_FEEL.ghostAlpha).setDepth(c.y - 1);
+    const image = sprite.createAfterimage(c.x, c.y).setAlpha(this.boss ? 0.56 : STRIKE_FEEL.ghostAlpha).setDepth(c.y - 1);
+    if (this.boss) image.setTint(0x9f6ef5);
     this.ghosts.push({ image, born: time });
   }
 
@@ -801,7 +804,7 @@ export class Enemy {
     }
     this.chargeProgress = 0;
     this.swingCued = false;
-    const base = this.comboWindups?.[this.comboIndex] ?? this.stats.windupMs;
+    const base = this.boss ? bossWindupMs(this.phase, this.comboIndex) : (this.comboWindups?.[this.comboIndex] ?? this.stats.windupMs);
     this.windupMs = base * (time < this.chillUntil ? this.chillWindup : 1);
     this.lungeDist = plannedMeleeLunge(this.kind, distance);
     this.lungeProgress = 0;
@@ -899,14 +902,21 @@ export class Enemy {
           }
         }
       } else if (isCharger(this.kind) && elapsed < windupMs) {
-        sprite.setPosition(-this.aim.x * cock, -this.aim.y * cock);
+        const pull = this.boss ? cock * 1.9 : cock;
+        sprite.setPosition(-this.aim.x * pull, -this.aim.y * pull);
+        if (this.boss && cock > 0) {
+          const squeeze = Math.min(1, cock / STRIKE_FEEL.pullBack);
+          sprite.setScale(1 + 0.14 * squeeze, 1 - 0.14 * squeeze);
+        }
       } else if (isCharger(this.kind) && elapsed >= windupMs) {
         sprite.setPosition(0, 0);
+        if (this.boss) sprite.setScale(1);
         if (elapsed < strikeAt) this.spawnGhost(time);
         const progress = Math.min(1, (elapsed - windupMs) / strikeMs);
         if (progress > this.chargeProgress) {
           const fromX = c.x, fromY = c.y;
-          const distance = (progress - this.chargeProgress) * (this.kind === 'fog-crow' ? FOG_CROW.swoopDistance : 260);
+          const totalCharge = this.boss ? BOSS.chargeDistance : this.kind === 'fog-crow' ? FOG_CROW.swoopDistance : 260;
+          const distance = (progress - this.chargeProgress) * totalCharge;
           area.move(c.x, c.y, this.aim.x * distance, this.aim.y * distance, this.scratch);
           c.placeAt(this.scratch.x, this.scratch.y);
           this.chargeProgress = progress;

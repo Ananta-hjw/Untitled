@@ -17,33 +17,45 @@ export const BOSS = {
   chain: 2,
   /** 2페이즈에서는 3연속 돌진으로 더 쫀득한 연속 패링 리듬을 만든다. */
   phaseTwoChain: 3,
-  chainGapMs: 1000,
+  /** 연타가 이어질수록 예비 동작이 짧아져 몰아치는 긴장감을 만든다(1페이즈 2연타 / 2페이즈 3연타). */
+  chainWindups: [460, 340] as const,
+  phaseTwoWindups: [420, 300, 260] as const,
+  /** 보스 전용 돌진 발동 사거리와 질주 거리(px) */
+  chargeRange: 360,
+  chargeDistance: 400,
+  chainGapMs: 360,
   /** 보스 연타 중 앞 타를 패링했을 때 다음 타가 이어지는 리듬 간격(ms) */
-  parryChainGapMs: 360,
+  parryChainGapMs: 240,
   /** 보스 연타의 마지막 타까지 연속 패링으로 파훼했을 때의 대경직 시간(ms) */
   parryChainStunMs: 2000,
   /** 차지 패링으로 보스 강공격·장막을 파훼할 때의 반사 피해 배율 (대경직 없음) */
   unboundStunMs: 0,
   unboundCounterScale: 1.6,
   phaseTwoAt: 0.5,
-  roarMs: 1700,
-  retreatDistance: 520,
-  retreatSpeed: 440,
-  retreatMaxMs: 1400,
+  roarMs: 1300,
+  retreatDistance: 500,
+  retreatSpeed: 580,
+  retreatMaxMs: 950,
   warningMs: 2800,
   /** 보통 공격에 밀려나는 정도 (보통 몬스터 대비) */
   knockbackScale: 0.15,
   pool: { durationMs: 3800, rx: 95, ry: 52, tickMs: 600, damageScale: 0.15, slowMs: 900 },
   shot: {
-    count: 3, spreadDeg: 18, speed: 640, range: 600, windupMs: 700, recoverMs: 900, cooldownMs: 4500,
-    minDistance: 320, damageScale: 0.45, radiusX: 26, radiusY: 30,
+    count: 3, spreadDeg: 18, speed: 780, range: 680, windupMs: 480, recoverMs: 520, cooldownMs: 3200,
+    minDistance: 380, damageScale: 0.45, radiusX: 26, radiusY: 30,
     /** 떨어진 자리의 웅덩이 크기 (pool 대비) */
     poolScale: 0.6,
   },
-  veil: { at: 0.25, telegraphMs: 2000, rx: 300, ry: 165, damageScale: 1.6, recoverMs: 1300 },
+  veil: { at: 0.25, telegraphMs: 1350, rx: 340, ry: 185, damageScale: 1.6, recoverMs: 850 },
 } as const;
 
 export type BossPhase = 1 | 2;
+
+/** 보스 연타 단계별 예비 동작 길이(ms): 타수가 쌓일수록 더 빠르게 덮친다. */
+export function bossWindupMs(phase: BossPhase, index: number): number {
+  const list = phase === 2 ? BOSS.phaseTwoWindups : BOSS.chainWindups;
+  return list[Math.max(0, Math.min(list.length - 1, Math.floor(index)))];
+}
 
 /** 이번 피해로 2페이즈(포효)에 들어가야 하는지: 1페이즈에서 체력이 절반 이하가 되었을 때 한 번 */
 export function entersPhaseTwo(phase: BossPhase, hp: number, maxHp: number): boolean {

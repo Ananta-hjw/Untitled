@@ -47,9 +47,9 @@ export const MONSTERS = {
   // 안개섬의 종 설치 전투가 들어오기 전에는 원화 확인용으로만 표시한다.
   'mist-weaver': { name: '안개를 잣는 자', hp: 1, damage: 0, xp: 0, height: 208, speed: 0,
     windupMs: 0, strikeMs: 0, returnMs: 0, recoverMs: 0, color: 0x8d9fac },
-  // 1장 보스. 레벨 7에서 체력 1000·공격력 41·방어 1.2 (combat/bossPattern.ts의 패턴을 쓴다)
-  'corrosion-executioner': { name: '부식의 집행자', hp: 400, damage: 21.6, defense: 1.2, xp: 80, height: 150, speed: 95, rank: 'elite',
-    windupMs: 760, strikeMs: 240, returnMs: 260, recoverMs: 1300, color: 0x5e5468 },
+  // 1장 보스. 레벨 7에서 체력 1000·공격력 41·방어 1.2 (combat/bossPattern.ts의 고속 연쇄 돌진·부식 패턴을 쓴다)
+  'corrosion-executioner': { name: '부식의 집행자', hp: 400, damage: 21.6, defense: 1.2, xp: 80, height: 150, speed: 155, rank: 'elite',
+    windupMs: 460, strikeMs: 175, returnMs: 160, recoverMs: 750, color: 0x5e5468 },
 } as const;
 
 /**

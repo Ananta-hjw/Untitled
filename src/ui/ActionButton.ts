@@ -137,6 +137,11 @@ export class ActionButton {
     this.refresh();
   }
 
+  /** 아직 소비되지 않은 누름 입력이 대기 중인지(히트스톱 해제 판단용). */
+  get hasPendingPress(): boolean {
+    return this.pressed;
+  }
+
   /** 눌린 순간을 한 번만 알려준다. (누르고 있어도 반복되지 않는다) */
   consumePress(): boolean {
     const pressed = this.pressed;

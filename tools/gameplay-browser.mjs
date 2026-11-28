@@ -2835,7 +2835,7 @@ test('초반 전투 가이드: 수련을 받으면 시스템 안내 창이 한 �
   assert.deepEqual(result.seen, ['attack', 'potion', 'resonance']);
 });
 
-test('1장 보스 부식의 집행자: 경고 뒤 등장하고, 1초 쉬고 두 번 돌진하며, 보통 공격에 움찔하지 않고, 절반에서 모두 멈춘 채 포효한 뒤 물러나 2페이즈', async () => {
+test('1장 보스 부식의 집행자: 경고 뒤 등장하고, 빠르게 두 번 연쇄 돌진하며, 보통 공격에 움찔하지 않고, 절반에서 모두 멈춘 채 포효한 뒤 물러나 2페이즈', async () => {
   await load('village-north');
   await evaluate(`(() => { const s = window.__game.scene.getScene('game');
     s.quests = { 'festival-eve': { status: 'done', count: 1 }, 'village-raid': { status: 'active', count: 8, step: 4 } }; s.saveQuests(); return true; })()`);
@@ -2870,7 +2870,7 @@ test('1장 보스 부식의 집행자: 경고 뒤 등장하고, 1초 쉬고 두 
         last = boss.state;
       }
     }
-    // 첫 돌진이 끝나고(recover) 다음 준비 동작까지 약 1초, 두 번째 돌진 뒤에는 원래의 긴 숨 고르기
+    // 첫 돌진이 끝나고(recover) 다음 준비 동작까지 짧은 연쇄 간격(360ms), 두 번째 돌진 뒤에는 숨 고르기(750ms)
     const gap1 = windups[1] - recovers[0], gap2 = windups[2] - recovers[1];
     // 슈퍼아머: 준비 동작 중에 맞아도 끊기지 않는다.
     for (let i = 0; i < 300 && boss.state !== 'windup'; i++) step();
@@ -2905,8 +2905,8 @@ test('1장 보스 부식의 집행자: 경고 뒤 등장하고, 1초 쉬고 두 
   assert.equal(result.warning, true, '보스 등장 경고가 먼저 뜬다');
   assert.ok(result.appearedAfter >= 2700 && result.appearedAfter <= 3000, String(result.appearedAfter));
   assert.deepEqual(result.spawned, { kind: 'corrosion-executioner', isBoss: true, hp: 1000, bar: true });
-  assert.ok(Math.abs(result.gap1 - 1000) <= 40, `연속 돌진 사이 ${result.gap1}ms`);
-  assert.ok(result.gap2 >= 1250, `두 번째 돌진 뒤에는 길게 쉰다 ${result.gap2}ms`);
+  assert.ok(Math.abs(result.gap1 - 360) <= 45, `연속 돌진 사이 ${result.gap1}ms`);
+  assert.ok(result.gap2 >= 700, `두 번째 돌진 뒤에는 숨을 고른다 ${result.gap2}ms`);
   assert.deepEqual(result.chargePoses, [1, 2, 3], '돌진 준비·타격·제동에 전용 공격 그림을 쓴다');
   assert.equal(result.returnedToWalk, true, '돌진이 끝나면 기본 자세로 돌아온다');
   assert.equal(result.armored, true);
@@ -2961,7 +2961,7 @@ test('습격의 부식의 추적자와 잿빛 나방은 8방향 전용 공격 �
   }
 });
 
-test('보스전 결계: 경고와 함께 병사들이 물러나고 고리가 번지며, 밖의 주인공은 밀려 들어오고, 보스가 나오면 고리 밖으로 못 나가고, 쓰러뜨리면 모두 돌아온다', async () => {
+test('보스전 진행(결계 없음): 병사들이 물러나고 맵 전체·남쪽 흙길까지 자유롭게 움직이되 맵 이탈만 막히며, 보스를 쓰러뜨리면 병사와 출구가 돌아온다', async () => {
   await load('village-north');
   await evaluate(`(() => { const s = window.__game.scene.getScene('game');
     s.quests = { 'festival-eve': { status: 'done', count: 1 }, 'village-raid': { status: 'active', count: 8, step: 4 } }; s.saveQuests(); return true; })()`);
@@ -2970,45 +2970,103 @@ test('보스전 결계: 경고와 함께 병사들이 물러나고 고리가 번
     const g = window.__game, s = g.scene.getScene('game'), p = s.player;
     let t = performance.now();
     const step = (n = 1) => { for (let i = 0; i < n; i++) g.step(t += 16, 16); };
+    step(2);
     const fighters = s.npcs.filter((n) => n.isFighter);
-    const arena = s.arena;
     const away = fighters.length > 0 && fighters.every((n) => s.awayNpcs.has(n) && !s.interactables.includes(n.spot));
-    // 고리 밖 멀리로 옮겨 두면 경고 동안 밀려 들어온다.
-    const ellipse = (x, y, k = 1) => ((x - arena.x) / (arena.rx * k)) ** 2 + ((y - arena.y) / (arena.ry * k)) ** 2 <= 1;
-    const outside = [[arena.x, arena.y + arena.ry * 1.6], [arena.x, arena.y - arena.ry * 1.6], [arena.x + arena.rx * 1.4, arena.y], [arena.x - arena.rx * 1.4, arena.y]]
-      .find(([x, y]) => s.walkArea.contains(x, y));
-    p.placeAt(outside[0], outside[1]);
     for (let i = 0; i < 400 && !s.boss; i++) step();
     step(30);
     const hidden = fighters.every((n) => !n.visible);
-    const inside = ellipse(p.x, p.y);
     const boss = s.boss, c = boss.character;
-    const bossInside = ellipse(c.x, c.y);
-    // 닫힌 뒤에는 한쪽으로 계속 걸어도 고리 밖으로 나가지 못한다.
+    const bossWalkable = s.walkArea.contains(c.x, c.y);
+    // 결계가 없으므로 남쪽 흙길 출구 영역 위에도 주인공과 보스가 막히지 않고 걸어 들어갈 수 있으며, 다만 맵 이동만 차단된다.
+    const exit = s.map.exits[0];
+    const ex = (exit.zone.left + exit.zone.right) / 2, ey = exit.zone.top + 30;
+    const exitWalkable = s.walkArea.contains(ex, ey);
+    const exitBlocked = !!s.exitBlockReason(exit);
     p.invulnerableUntil = Infinity; s.derived.evadeChance = 0;
-    s.joystick.vector.set(0, 1);
-    step(240);
+    p.placeAt(ex, ey);
+    const stayedInMap = !s.checkExit() && !s.traveling;
+    // 멀리 떨어진 구석으로도 자유롭게 걸어갈 수 있다(타원 결계로 막히지 않음).
+    p.placeAt(1300, 1400);
+    const startX = p.x;
+    s.joystick.vector.set(1, 0);
+    step(200);
     s.joystick.vector.set(0, 0);
-    const held = ellipse(p.x, p.y);
-    const fenced = !s.walkArea.contains(arena.x, arena.y + arena.ry * 1.2) && s.baseWalkArea.contains(p.x, p.y);
+    const freeRoam = p.x - startX > 650;
     c.hp = 0; s.resolveEnemyHit(boss, true, 1, 0, 0);
     step(90);
     const back = fighters.every((n) => n.visible && n.alpha === 1 && s.interactables.includes(n.spot)) && s.awayNpcs.size === 0;
-    const released = s.walkArea === s.baseWalkArea || s.baseWalkArea === undefined;
-    const ringGone = s.arena === undefined;
+    const exitRestored = !s.exitBlockReason(exit);
     localStorage.removeItem('untitled-rpg.quests');
-    return { fighters: fighters.length, away, hidden, inside, bossInside, held, fenced, back, released, ringGone };
+    return { fighters: fighters.length, away, hidden, bossWalkable, exitWalkable, exitBlocked, stayedInMap, freeRoam, back, exitRestored };
   })()`);
   assert.ok(result.fighters > 0, '북쪽 맵에 병사가 있다');
   assert.equal(result.away, true, '경고와 함께 병사들이 물러난다(대화도 안 된다)');
   assert.equal(result.hidden, true);
-  assert.equal(result.inside, true, '고리 밖의 주인공은 경고 동안 고리 안으로 들어온다');
-  assert.equal(result.bossInside, true, '보스는 고리 안에 내려앉는다');
-  assert.equal(result.held, true, '닫힌 고리 밖으로는 걸어 나가지 못한다');
-  assert.equal(result.fenced, true);
+  assert.equal(result.bossWalkable, true, '보스는 걸을 수 있는 바닥에 등장한다');
+  assert.equal(result.exitWalkable, true, '남쪽 출구 영역에 투명 벽이 생기지 않는다');
+  assert.equal(result.exitBlocked, true, '보스전 중에는 맵 밖으로 나갈 수 없다');
+  assert.equal(result.stayedInMap, true, '출구를 밟아도 보스전 중엔 이탈하지 않는다');
+  assert.equal(result.freeRoam, true, '결계 없이 맵 전체를 자유롭게 이동한다');
   assert.equal(result.back, true, '보스를 쓰러뜨리면 병사들이 돌아온다');
-  assert.equal(result.released, true, '걸을 수 있는 영역도 원래대로');
-  assert.equal(result.ringGone, true, '안개 고리가 걷힌다');
+  assert.equal(result.exitRestored, true, '보스를 쓰러뜨리면 출구가 다시 열린다');
+});
+
+test('다수 몬스터 ms 단위 연속 패링: 히트스톱 중 빠른 L 연타·방향 전환과 동시 다중 타격이 헛막기·무적 간섭 없이 모두 정밀 패링된다', async () => {
+  await load('south-field');
+  await until(() => evaluate(`(() => { const g = window.__game, s = g.scene.getScene('game'); g.step(performance.now(), 16); return s.enemies.length >= 3; })()`));
+  const result = await evaluate(`(() => {
+    const g = window.__game, s = g.scene.getScene('game'), p = s.player;
+    let t = performance.now();
+    const step = (n = 1) => { for (let i = 0; i < n; i++) g.step(t += 16, 16); };
+    const [e1, e2, e3] = s.enemies;
+    s.enemies = [e1, e2, e3];
+    s.derived.evadeChance = 0;
+    p.revive(1200, 1200);
+    p.invulnerableUntil = 0;
+    e1.character.revive(1280, 1200); e1.state = 'recover'; e1.timer = Infinity;
+    e2.character.revive(1120, 1200); e2.state = 'recover'; e2.timer = Infinity;
+    e3.character.revive(1285, 1200); e3.state = 'recover'; e3.timer = Infinity;
+
+    // 1) 오른쪽 적 e1을 L로 정밀 패링 -> 히트스톱(95ms)이 켜지지만 player.invulnerableUntil은 올라가지 않음
+    p.face(1); p.sprite.setAttackFacing('right');
+    s.onBlockKeyDown(s.blockKeys[0], { repeat: false });
+    step(1);
+    s.onEnemyStrike(e1, { fromX: p.x + 80, fromY: p.y, toX: p.x, toY: p.y, radiusX: 60, radiusY: 40, dx: -1, dy: 0, melee: true });
+    const after1 = { chain: s.parryChain.count, hitStop: s.hitStopLeft, invulnBlocked: s.now < p.invulnerableUntil, hp: p.hp };
+
+    // 2) 단 16ms 뒤(히트스톱 진행 중!) 왼쪽 입력 + 빠른 L 키다운/키업 -> 히트스톱이 즉시 풀리며 왼쪽 적 e2를 바로 정밀 패링!
+    s.joystick.vector.set(-1, 0);
+    s.onBlockKeyDown(s.blockKeys[0], { repeat: false });
+    step(1);
+    s.joystick.vector.set(0, 0);
+    const turnedLeft = p.sprite.lookDirection === 'left';
+    const hitStopCancelled = s.hitStopLeft === 0;
+    s.onEnemyStrike(e2, { fromX: p.x - 80, fromY: p.y, toX: p.x, toY: p.y, radiusX: 60, radiusY: 40, dx: 1, dy: 0, melee: true });
+    const after2 = { chain: s.parryChain.count, hp: p.hp, whiff: s.parryWhiff.count };
+
+    // 3) 같은 방향(오른쪽)에서 e1과 e3가 같은 프레임(0ms 간격)에 동시 타격 -> 둘 다 정밀 패링!
+    s.joystick.vector.set(1, 0);
+    s.onBlockKeyDown(s.blockKeys[0], { repeat: false });
+    step(1);
+    s.joystick.vector.set(0, 0);
+    s.onEnemyStrike(e1, { fromX: p.x + 80, fromY: p.y, toX: p.x, toY: p.y, radiusX: 60, radiusY: 40, dx: -1, dy: 0, melee: true });
+    s.onEnemyStrike(e3, { fromX: p.x + 85, fromY: p.y, toX: p.x, toY: p.y, radiusX: 60, radiusY: 40, dx: -1, dy: 0, melee: true });
+    const after3 = { chain: s.parryChain.count, hp: p.hp, absorb: s.absorb.tier };
+
+    return { after1, turnedLeft, hitStopCancelled, after2, after3, maxHp: p.maxHp };
+  })()`);
+  assert.equal(result.after1.chain, 1);
+  assert.ok(result.after1.hitStop > 0, '첫 패링은 정상 히트스톱 발생');
+  assert.equal(result.after1.invulnBlocked, false, '패링은 player.invulnerableUntil을 올리지 않아 다음 패링을 막지 않는다');
+  assert.equal(result.turnedLeft, true, '히트스톱 중 입력으로도 즉시 반대 방향 전환');
+  assert.equal(result.hitStopCancelled, true, '새 막기 입력이 남은 패링 히트스톱을 즉시 해제');
+  assert.equal(result.after2.chain, 2, '16ms 뒤 반대 방향 적도 즉시 정밀 패링');
+  assert.equal(result.after2.hp, result.maxHp);
+  assert.equal(result.after2.whiff, 0, '헛막기 페널티 없음');
+  assert.equal(result.after3.chain, 4, '같은 프레임 동시 2마리 공격 모두 정밀 패링');
+  assert.equal(result.after3.hp, result.maxHp);
+  assert.equal(result.after3.absorb, 3);
 });
 
 test('보스 2페이즈: 멀면 부식 산탄 3발(빗나가면 웅덩이), 돌진 자리에 웅덩이, 웅덩이는 작은 피해·둔화, 체력 1/4에서 부식의 장막 한 번', async () => {

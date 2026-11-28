@@ -129,7 +129,6 @@ import { CLINIC_BED_SPOT, HOME_BED_SPOT, REST_POINTS, herbBonus, REST_SAVE_KEY, 
 import { DUSK_MOTH_POINTS, SIA_KNOT_SPOT, chapterPhase, chapterNpcs, chapterSpots, chapterDialogue, chapterCanTalk, hasDuskMoths, lineaRecovery, isDusk, raidSpawns, raidSpawnsAnyStep, villageSignDialogue, INSPECTION_LINES, type RaidSpawn } from '../story/chapterOne';
 import { BOSS, entersPhaseTwo } from '../combat/bossPattern';
 import { COMPANION, COMPANION_SAVE_KEY, canEngage, companionDamage, companionNpcDef, followPlan, followSpot, isCompanionId, parseCompanion, type CompanionId } from '../entities/companion';
-import { ARENA, bossLanding, chooseArena, entryPoint, insideArena, pushTowardArena, type Arena } from '../combat/bossArena';
 import { BossHud } from '../ui/BossHud';
 import { GuideCard } from '../ui/GuideCard';
 import { GUIDE_SAVE_KEY, activeLesson, lessonToShow, parseSeenLessons, serializeSeenLessons, type GuideButton, type LessonId } from '../story/tutorial';
@@ -213,21 +212,14 @@ export class GameScene extends Phaser.Scene {
   private boss?: Enemy;
   private bossWarningEnd?: number;
   private pendingBoss?: RaidSpawn[];
-  /** 보스전 패배 후 재진입 시 바로 결계에 가두지 않고 북쪽 길 전투 지점에 다가갔을 때 보스전을 연다. */
+  /** 보스전 패배 후 재진입 시 바로 전투를 열지 않고 북쪽 길 전투 지점에 다가갔을 때 보스전을 연다. */
   private bossAwaitingApproach = false;
   private bossRoarUntil = 0;
-  /**
-   * 보스전 결계(combat/bossArena.ts): 고리, 닫혔는지, 걷히는 시각, 원래 걸을 수 있는 영역, 물러난 병사들.
-   * 경고가 뜨면 고리가 번지고 병사들이 물러나며, 보스가 나타나면 닫혀 walkArea가 고리 안으로 좁아진다.
-   */
-  private arena?: Arena;
-  private arenaClosed = false;
-  private arenaFadeAt?: number;
-  private arenaOpenedAt = 0;
-  private baseWalkArea?: WalkArea;
+  /** 보스전 중 물러난 병사들과 퇴장 연출 시각(결계 없이 맵 전체를 쓰되 출구 이동만 막는다). */
+  private bossFightActive = false;
+  private bossFightStartedAt = 0;
   private awayNpcs = new Set<Npc>();
   private departingNpcs = new Set<Npc>();
-  private arenaRing?: Phaser.GameObjects.Graphics;
   /**
    * 동료(entities/companion.ts): 함께 다니는 사람(저장된다), 그려지는 NPC, 쓰러진 시각, 패링·저스트 회피로 먼저 노릴 적.
    * 동료는 this.npcs에 넣지 않는다(대화·퀘스트 표시·결계·습격 배치에서 빠진다).
@@ -257,6 +249,18 @@ export class GameScene extends Phaser.Scene {
   /** 막기 버튼(누르고 있는 동안 막는다) */
   private blockButton?: ActionButton;
   private blockKeys: Phaser.Input.Keyboard.Key[] = [];
+  /** 키보드 막기(L) 눌림 래치: 히트스톱이나 같은 프레임 keyup에 JustDown이 지워지는 것을 막는다. */
+  private keyboardBlockPressed = false;
+  /** 막기 입력 버퍼(실제 시간 ms) */
+  private parryBufferLeft = 0;
+  /** 현재 히트스톱이 패링·막기에서 비롯됐는지(연속 막기 입력 시 즉시 해제 가능) */
+  private hitStopIsParry = false;
+  /** 패링 직후 피격 보호 전용 유예(게임 시계 ms — 새 패링 판정을 막지 않는다) */
+  private parryGraceUntil = 0;
+  /** 정밀 패링 직후 동일 방향 초근접 동시 다중 타격 연쇄 패링 유예(게임 시계 ms) */
+  private parryMultiUntil = 0;
+  /** 같은 막기 한 번에 근접 공격이 중복 패링되지 않도록 이미 막은 적을 기록한다 */
+  private parryMultiHitEnemies = new Set<Enemy>();
   /** 지금 막고 있는지 (패링 판정 시간 안인지, updatePlayer가 매 프레임 정한다) */
   private blocking = false;
   /** 막기를 시작한 시각, 패링 판정이 끝나는 시각, 다시 막을 수 있는 시각 (게임 시계) */
@@ -651,6 +655,12 @@ export class GameScene extends Phaser.Scene {
     this.characterKeys = [];
     this.blockButton = undefined;
     this.blockKeys = [];
+    this.keyboardBlockPressed = false;
+    this.parryBufferLeft = 0;
+    this.hitStopIsParry = false;
+    this.parryGraceUntil = 0;
+    this.parryMultiUntil = 0;
+    this.parryMultiHitEnemies = new Set();
     this.blocking = false;
     this.parryStartedAt = -Infinity;
     this.parryUntil = 0;
@@ -687,18 +697,13 @@ export class GameScene extends Phaser.Scene {
     this.bossWarningEnd = undefined;
     this.pendingBoss = undefined;
     this.bossRoarUntil = 0;
-    this.arena = undefined;
-    this.arenaClosed = false;
-    this.arenaFadeAt = undefined;
-    this.arenaOpenedAt = 0;
-    this.baseWalkArea = undefined;
+    this.bossFightActive = false;
+    this.bossFightStartedAt = 0;
     this.awayNpcs = new Set();
     this.departingNpcs = new Set();
     this.companion = undefined;
     this.companionDownAt = undefined;
     this.companionFocus = undefined;
-    this.arenaRing = undefined;
-    this.occluderCache = undefined;
     this.guideCard = undefined;
     this.seenLessons = new Set();
     this.traveling = false;
@@ -1035,6 +1040,18 @@ export class GameScene extends Phaser.Scene {
 
     // 타격 순간에는 게임 시간을 아주 잠깐 멈추고(히트스톱), 저스트 회피·정밀 패링 뒤에는 느리게 흘린다.
     // 적·플레이어·주인공 그림·타이머가 모두 이 시간을 따르므로 서로 어긋나지 않는다.
+    const queuedBlockPress = !this.opening && !this.traveling && !this.menuOpen() && this.player.alive
+      && ((this.blockButton?.hasPendingPress ?? false) || this.keyboardBlockPressed);
+    if (queuedBlockPress) {
+      this.parryBufferLeft = BLOCK.parryBufferMs;
+      // 직전 패링 직후(쿨타임 초기화 상태)에 새 막기 입력이 들어오면 남은 패링 히트스톱을 즉시 풀어 ms 단위 연속 패링에 바로 반응한다.
+      if (this.hitStopLeft > 0 && this.hitStopIsParry && this.now >= this.parryReadyAt) {
+        this.hitStopLeft = 0;
+        this.hitStopIsParry = false;
+      }
+    } else if (this.parryBufferLeft > 0) {
+      this.parryBufferLeft = Math.max(0, this.parryBufferLeft - step);
+    }
     const slow = slowMotionScale(this.slowMotionLeft, JUST_DODGE.slowScale, JUST_DODGE.rampMs);
     this.hud.setSlowMotion((1 - slow) / (1 - JUST_DODGE.slowScale));
     const wasHitStop = this.hitStopLeft > 0;
@@ -1047,6 +1064,7 @@ export class GameScene extends Phaser.Scene {
     );
     this.slowMotionLeft = Math.max(0, this.slowMotionLeft - step);
     this.hitStopLeft = Math.max(0, this.hitStopLeft - step);
+    if (this.hitStopLeft === 0) this.hitStopIsParry = false;
     // 패링 슬로우아웃은 히트스톱이 풀린 직후부터 카운트해 여운을 남긴다.
     if (!wasHitStop) this.parrySlowOutLeft = Math.max(0, this.parrySlowOutLeft - step);
     // 멈춘 동안에는 아무것도 진행하지 않는다. 눌린 입력은 그대로 남아 있다가 다음 프레임에 처리된다.
@@ -1520,6 +1538,10 @@ export class GameScene extends Phaser.Scene {
 
   /** 현재 이 출구로 넘어갈 수 없는 이유. 열려 있으면 undefined. */
   private exitBlockReason(exit: MapExit): string | undefined {
+    // 보스전 중에는 결계 없이 맵 전체를 자유롭게 쓰되 다른 맵으로 이탈할 수 없다.
+    if (this.bossFightActive || this.bossWarningEnd !== undefined || this.boss !== undefined) {
+      return '보스를 물리치기 전에는 벗어날 수 없습니다';
+    }
     // 습격 중 광장에서는 바깥 사냥터로 나가지 못한다. 마을 북쪽(집들)으로는 갈 수 있다.
     if (chapterPhase(this.quests) === 'raid' && this.mapId === 'village' && exit.to !== 'village-north') {
       return '습격을 막은 뒤 이동할 수 있습니다';
@@ -1672,6 +1694,11 @@ export class GameScene extends Phaser.Scene {
     });
     this.blockButton = new ActionButton(this, { x: 0, y: 0, radius: BUTTON_RADIUS.block, label: '막기', icon: actionIcon('block'), color: 0x5a6b7a, fontSize: 22, cooldown: true, ignore: this.ignoreCombatPress });
     this.blockKeys = this.input.keyboard ? [this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.L)] : [];
+    for (const key of this.blockKeys) key.on('down', this.onBlockKeyDown, this);
+    const blockKeys = this.blockKeys;
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      for (const key of blockKeys) key.off('down', this.onBlockKeyDown, this);
+    });
     this.shield = this.add.graphics().setVisible(false);
 
     const keyboard = this.input.keyboard;
@@ -1841,14 +1868,18 @@ export class GameScene extends Phaser.Scene {
     if (!this.attackButton.isDown && !this.attackKeys.some(key => key.isDown)) this.suppressAttackUntilRelease = false;
     const attackPressed = this.attackButton.consumePress() || this.keyboardAttackPressed;
     this.keyboardAttackPressed = false;
-    let parryPressed = this.blockButton?.consumePress() ?? false;
+    let parryPressed = (this.blockButton?.consumePress() ?? false) || this.keyboardBlockPressed;
+    this.keyboardBlockPressed = false;
     for (const key of this.blockKeys) if (Phaser.Input.Keyboard.JustDown(key)) parryPressed = true;
     this.blocking = false;
     // 오프닝 동안에는 공격·회피·막기를 받지 않는다.
     if (this.opening) {
       dodgePressed = false;
       parryPressed = false;
+      this.parryBufferLeft = 0;
       this.attackBufferedUntil = undefined;
+    } else if (parryPressed) {
+      this.parryBufferLeft = BLOCK.parryBufferMs;
     }
     if (!player.alive) {
       this.attackBufferedUntil = undefined;
@@ -1892,7 +1923,11 @@ export class GameScene extends Phaser.Scene {
     const blockHeld = !this.opening && ((this.blockButton?.isDown ?? false) || this.blockKeys.some(k => k.isDown));
     if (!blockHeld) this.blockNeedsRelease = false;
     this.blockButton?.setEnabled(time >= this.parryReadyAt || this.chargeHoldStart !== undefined);
-    if (parryPressed && time >= this.parryReadyAt) {
+    const wantsParry = parryPressed || this.parryBufferLeft > 0;
+    if (wantsParry && time >= this.parryReadyAt) {
+      this.parryBufferLeft = 0;
+      this.parryMultiUntil = 0;
+      this.parryMultiHitEnemies.clear();
       this.combatAudio.unlock();
       this.clearAttackInput();
       player.endAttack();
@@ -2118,6 +2153,12 @@ export class GameScene extends Phaser.Scene {
   private onAttackKeyDown(): void {
     // JustDown은 같은 프레임의 keyup에서 지워지므로 눌림 이벤트를 별도로 기억한다.
     this.keyboardAttackPressed = true;
+  }
+
+  private onBlockKeyDown(_key: Phaser.Input.Keyboard.Key, event?: KeyboardEvent): void {
+    if (event?.repeat) return;
+    // 히트스톱 중이나 같은 프레임에 빠르게 눌렀다 뗀 L 입력이 Key.onUp에서 지워지지 않도록 래치한다.
+    this.keyboardBlockPressed = true;
   }
 
   private clearAttackInput(): void {
@@ -3068,8 +3109,6 @@ export class GameScene extends Phaser.Scene {
       this.pendingBoss = spawns;
       this.bossWarningEnd = this.now + BOSS.warningMs;
       this.bossHud?.showWarning(MONSTERS[bossPoint.key].name, this.now);
-      // 결계는 다음 프레임(updateBoss)에 연다: 장면을 만드는 중이면 아직 병사와 HUD가 없다.
-      this.arena = undefined;
       this.cameras.main.shake(BOSS.warningMs * 0.3, 0.003);
       return;
     }
@@ -3333,6 +3372,8 @@ export class GameScene extends Phaser.Scene {
     this.potionButton?.consumePress();
     this.lunchButton?.consumePress();
     this.blockButton?.consumePress();
+    this.keyboardBlockPressed = false;
+    this.parryBufferLeft = 0;
     this.resonanceButton?.consumePress();
     for (const key of [...this.blockKeys, ...this.resonanceKeys]) Phaser.Input.Keyboard.JustDown(key);
     for (const key of this.potionKeys) Phaser.Input.Keyboard.JustDown(key);
@@ -3808,18 +3849,26 @@ export class GameScene extends Phaser.Scene {
       this.triggerUnboundCounter(enemy, impactX, impactY, awayX, awayY, enemyPushX, enemyPushY, ranged ? hit : undefined);
       return true;
     }
-    const grade = gradeParry(this.blocking, now - this.parryStartedAt, inFront, this.activePerfectWindowMs);
+    let grade = gradeParry(this.blocking, now - this.parryStartedAt, inFront, this.activePerfectWindowMs);
+    const sameEnemyRepeat = !ranged && this.parryMultiHitEnemies.has(enemy);
+    // 같은 프레임·초근접(<=multiParryGraceMs) 동시 다중 타격은 직전 정밀 패링으로 연쇄 받아친다.
+    if (grade === 'none' && !sameEnemyRepeat && inFront && now <= this.parryMultiUntil) {
+      grade = 'perfect';
+    }
     if (grade !== 'none') {
       const x = impactX, y = impactY;
       this.blocking = false;
       this.parryPendingWhiff = false;
       this.parryWhiffDeferred = false;
+      this.parryBufferLeft = 0;
       this.parryWhiff = { count: 0, lastWhiffAt: -Infinity };
       if (blockDown) this.blockNeedsRelease = true;
-      // 같은 프레임·근접 산탄 다중 명중만 막고 연타(>=220ms)는 정상 패링되도록 짧은 90ms 보호만 준다.
-      player.invulnerableUntil = Math.max(player.invulnerableUntil, now + 90);
+      // 피격 보호만 별도로 부여한다(player.invulnerableUntil에 넣지 않아 1ms 뒤 새 패링도 막히지 않는다).
+      this.parryGraceUntil = Math.max(this.parryGraceUntil, now + BLOCK.parryGraceMs);
 
       if (grade === 'perfect') {
+        this.parryMultiUntil = Math.max(this.parryMultiUntil, now + BLOCK.multiParryGraceMs);
+        if (!ranged) this.parryMultiHitEnemies.add(enemy);
         this.parryChain = nextParryChain(this.parryChain, now);
         const chain = this.parryChain.count;
         // 정예·보스 돌진은 방향을 꺾지 않고 직진 통과하며, 원거리 공격은 원래 온 방향으로 그대로 되돌려 보낸다.
@@ -3896,12 +3945,13 @@ export class GameScene extends Phaser.Scene {
         this.triggerCameraZoom(chainBreak ? BLOCK.zoomChainBreakPeak : chain >= 2 ? BLOCK.zoomChainPeak : BLOCK.zoomPeak);
         this.hitStop(chainBreak ? 'chainBreak' : 'parry');
         this.parrySlowOutScaleVal = BLOCK.slowOutScale;
-        this.parrySlowOutDur = chainBreak ? 145 : BLOCK.slowOutMs;
+        this.parrySlowOutDur = chainBreak ? 145 : chain >= 2 ? BLOCK.chainSlowOutMs : BLOCK.slowOutMs;
         this.parrySlowOutLeft = this.parrySlowOutDur;
         return true;
       }
 
       // 불완전 막기(일반 막기): 담아 둔 정밀 패링 기운이 깨지고, 회복 가능한 내상만 입으며 밀려난다.
+      this.parryMultiUntil = 0;
       if (activeAbsorb(this.absorb)) this.progressEffects.showPopup(player.x, player.y - 230, '기운이 흩어졌다', '#c8c8c8');
       this.absorb = NO_ABSORB;
       this.parryChain = { count: 0, lastAt: -Infinity };
@@ -3939,6 +3989,8 @@ export class GameScene extends Phaser.Scene {
       this.drawHud();
       return true;
     }
+    // 직전 패링 직후 짧은 보호 시간 안의 동시 피격은 피해만 막아 준다(새 패링 입력은 위에서 이미 우선 처리됨).
+    if (now < this.parryGraceUntil) return false;
     // 막지 못하고 맞았을 때만 잠깐 무적이 된다. 막았을 때 무적을 주면 연타의 다음 타가 그냥 지나가 버린다.
     player.invulnerableUntil = now + PLAYER.invulnerableMs;
     // 방어력(DEF)만큼 받는 피해가 줄어든다.
@@ -3980,6 +4032,9 @@ export class GameScene extends Phaser.Scene {
       this.parryChain = { count: 0, lastAt: -Infinity };
       this.parryWhiff = { count: 0, lastWhiffAt: -Infinity };
       this.parryPendingWhiff = false;
+      this.parryMultiUntil = 0;
+      this.parryGraceUntil = 0;
+      this.parryMultiHitEnemies.clear();
       this.chargeHoldStart = undefined;
       this.chargeParryReady = false;
       this.unboundUntil = 0;
@@ -4257,6 +4312,7 @@ export class GameScene extends Phaser.Scene {
     this.blocking = false;
     this.parryPendingWhiff = false;
     this.parryWhiffDeferred = false;
+    this.parryBufferLeft = 0;
     this.parryWhiff = { count: 0, lastWhiffAt: -Infinity };
     this.parryReadyAt = now;
     this.chargeHoldStart = undefined;
@@ -4411,9 +4467,17 @@ export class GameScene extends Phaser.Scene {
     if (!this.player.alive || this.dialogue.isOpen || this.opening || this.playFestival) return;
     const c = enemy.character, aim = enemy.aimVector;
     // 돌진은 몸이 빛줄기를 지나쳐 가므로 더 앞쪽에 띄운다.
-    const lead = isCharger(enemy.kind) ? 120 : 46;
+    const lead = enemy.boss ? 150 : isCharger(enemy.kind) ? 120 : 46;
     const x = c.x + aim.x * lead, y = c.y - Math.round((enemy.stats.height || 96) * 0.45) + aim.y * lead * 0.4;
-    this.impacts.thrustCone(x, y, aim.x, aim.y * VERTICAL_SPEED_RATIO, enemy.elite ? 0xffb6a0 : 0xfff2ea, this.now);
+    if (enemy.boss) {
+      // 보스 돌진 발사: 보라빛 외곽 충격파 + 핵심 섬광 + 발밑 흙먼지 폭발 + 묵직한 화면 떨림
+      this.impacts.thrustCone(x, y, aim.x, aim.y * VERTICAL_SPEED_RATIO, 0xc77dff, this.now);
+      this.impacts.thrustCone(c.x + aim.x * 70, y, aim.x, aim.y * VERTICAL_SPEED_RATIO, 0xffd2a6, this.now);
+      this.impacts.dust(c.x, c.y, 10, this.now, 95);
+      this.cameras.main.shake(120, 0.0055);
+    } else {
+      this.impacts.thrustCone(x, y, aim.x, aim.y * VERTICAL_SPEED_RATIO, enemy.elite ? 0xffb6a0 : 0xfff2ea, this.now);
+    }
     this.combatAudio.playEnemySwing(enemy.elite);
   }
 
@@ -4501,7 +4565,12 @@ export class GameScene extends Phaser.Scene {
 
   /** 게임 시간을 잠깐 멈춘다. 겹치면 더 긴 쪽을 따른다. */
   private hitStop(kind: HitKind): void {
-    this.hitStopLeft = Math.max(this.hitStopLeft, hitStopMs(kind));
+    const ms = hitStopMs(kind);
+    const isParry = kind === 'parry' || kind === 'chainBreak' || kind === 'imperfectGuard';
+    if (ms >= this.hitStopLeft) {
+      this.hitStopLeft = ms;
+      this.hitStopIsParry = isParry;
+    }
   }
 
   /** 카메라 줌 펀치(실제 시간 기준). 더 강한 줌이 진행 중이면 약한 줌으로 덮어쓰지 않는다. */
@@ -4551,6 +4620,12 @@ export class GameScene extends Phaser.Scene {
     this.parryWhiff = { count: 0, lastWhiffAt: -Infinity };
     this.parryPendingWhiff = false;
     this.parryWhiffDeferred = false;
+    this.keyboardBlockPressed = false;
+    this.parryBufferLeft = 0;
+    this.hitStopIsParry = false;
+    this.parryGraceUntil = 0;
+    this.parryMultiUntil = 0;
+    this.parryMultiHitEnemies.clear();
     this.blockNeedsRelease = false;
     this.chargeHoldStart = undefined;
     this.chargeParryReady = false;
@@ -4592,9 +4667,9 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  /** 보스: 경고가 끝나면 나타나게 하고, 체력 막대를 맞춘다. */
-  private updateBoss(time: number, dt: number): void {
-    this.drawArena(time);
+  /** 보스: 경고가 끝나면 나타나게 하고, 체력 막대와 병사 퇴장·복귀를 맞춘다. */
+  private updateBoss(time: number, _dt: number): void {
+    this.updateBossBystanders(time);
     if (this.bossAwaitingApproach && this.player.alive && this.bossWarningEnd === undefined && !this.boss) {
       const bossPoint = raidSpawns(this.quests, this.mapId).find((s) => s.boss);
       if (!bossPoint) this.bossAwaitingApproach = false;
@@ -4605,8 +4680,7 @@ export class GameScene extends Phaser.Scene {
     }
     if (this.bossWarningEnd !== undefined) {
       this.bossHud?.updateWarning(time);
-      if (!this.arena || this.arenaFadeAt !== undefined) this.openArena();
-      this.pushIntoArena(dt);
+      if (!this.bossFightActive) this.beginBossFight();
       if (time >= this.bossWarningEnd) this.spawnBoss(time);
     }
     const boss = this.boss;
@@ -4618,10 +4692,8 @@ export class GameScene extends Phaser.Scene {
     this.bossWarningEnd = undefined;
     this.pendingBoss = undefined;
     this.bossHud?.hideWarning();
-    this.closeArena();
     for (const spawn of spawns) {
-      // 보스는 결계 안에서 주인공의 반대편에 내려앉는다.
-      const point = spawn.boss && this.arena ? { ...spawn, ...bossLanding(this.arena, this.player, this.arenaOpen) } : spawn;
+      const point = spawn.boss ? { ...spawn, ...this.bossSpawnPoint(spawn) } : spawn;
       const enemy = new Enemy(this, point.key, point.x, point.y, point.level, !!point.boss);
       this.enemies.push(enemy);
       this.raidEnemies.add(enemy);
@@ -4650,6 +4722,10 @@ export class GameScene extends Phaser.Scene {
     this.attackLunge = undefined;
     this.blocking = false;
     this.parryUntil = 0;
+    this.parryMultiUntil = 0;
+    this.parryGraceUntil = 0;
+    this.parryBufferLeft = 0;
+    this.parryMultiHitEnemies.clear();
     this.chargeHoldStart = undefined;
     this.chargeParryReady = false;
     this.shield?.clear();
@@ -4665,7 +4741,7 @@ export class GameScene extends Phaser.Scene {
     this.boss = undefined;
     this.bossHud?.hideBar();
     this.bossRoarUntil = 0;
-    this.liftArena();
+    this.endBossFight();
     this.impacts.screenFlash(0xffffff, 0.2, 300);
     this.cameras.main.shake(420, 0.01);
     this.hud.showCallout(`${enemy.stats.name}를 쓰러뜨렸다!`);
@@ -4788,7 +4864,7 @@ export class GameScene extends Phaser.Scene {
   private updateCompanion(time: number, dt: number): void {
     const c = this.companion;
     if (!c) return;
-    const away = !!this.opening || this.arena !== undefined;
+    const away = !!this.opening || this.bossFightActive;
     c.setVisible(!away);
     if (away) return;
     if (c.downed) {
@@ -4815,42 +4891,30 @@ export class GameScene extends Phaser.Scene {
     c.followHero(hero, dt, PLAYER_SPEED, this.walkArea, followPlan(c, hero), this.companionSpot());
   }
 
-  // ---------------------------------------------------------------- 보스전 결계
+  // ---------------------------------------------------------------- 보스전 진행 (결계 없음)
 
-  /** 결계 자리로 쓸 수 있는 바닥인지: 원래 걸을 수 있고, 출구가 아니고, 건물 그림·나무 뒤에 가려지지 않는 곳 */
-  private readonly arenaOpen = (x: number, y: number): boolean => {
-    const area = this.baseWalkArea ?? this.walkArea;
-    if (!area.contains(x, y) || findExit(this.map, x, y)) return false;
-    return !this.arenaOccluders().some((r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom);
-  };
-
-  private occluderCache?: Array<{ left: number; top: number; right: number; bottom: number }>;
-
-  /** 발이 이 안에 있으면 그림에 몸이 가려지는 사각형들 (건물 그림, 나무 갓). 그림의 아래 끝보다 위쪽만. */
-  private arenaOccluders(): Array<{ left: number; top: number; right: number; bottom: number }> {
-    if (this.occluderCache) return this.occluderCache;
-    const rects: Array<{ left: number; top: number; right: number; bottom: number }> = [];
-    for (const o of this.children.list) {
-      if (!(o instanceof Phaser.GameObjects.Image)) continue;
-      const key = o.texture.key;
-      if (key !== 'village-buildings' && key !== 'village-props') continue;
-      const w = o.displayWidth, h = o.displayHeight;
-      // 꽃·덤불처럼 낮은 소품은 몸을 가리지 않는다.
-      if (h < 140) continue;
-      const inset = key === 'village-props' ? 0.28 : 0.08;
-      rects.push({ left: o.x - w / 2 + w * inset, right: o.x + w / 2 - w * inset, top: o.y - h * 0.85, bottom: o.y - 8 });
+  /** 보스가 내려앉을 자리: 주인공 앞쪽(원래 스폰 방향 우선)의 열린 바닥에 적당한 거리를 두고 등장한다. */
+  private bossSpawnPoint(fallback: Point): Point {
+    const p = this.player;
+    const baseAngle = Math.hypot(fallback.x - p.x, fallback.y - p.y) > 40
+      ? Math.atan2(fallback.y - p.y, fallback.x - p.x)
+      : (p.facing < 0 ? Math.PI : 0);
+    const offsets = [0, 0.45, -0.45, 0.9, -0.9, 1.4, -1.4, Math.PI];
+    for (const dist of [320, 240, 180]) {
+      for (const offset of offsets) {
+        const a = baseAngle + offset;
+        const x = p.x + Math.cos(a) * dist;
+        const y = p.y + Math.sin(a) * dist * 0.65;
+        if (this.walkArea.contains(x, y) && !findExit(this.map, x, y)) return { x, y };
+      }
     }
-    return (this.occluderCache = rects);
+    return this.walkArea.contains(fallback.x, fallback.y) ? fallback : { x: p.x, y: p.y };
   }
 
-  /** "보스 등장" 경고와 함께: 결계 자리를 고르고 고리를 번지게 하며, 싸우던 병사들은 물러난다. */
-  private openArena(): void {
-    this.baseWalkArea = this.walkArea;
-    this.arena = chooseArena(this.player, this.map.bounds, this.arenaOpen);
-    this.arenaClosed = false;
-    this.arenaFadeAt = undefined;
-    this.arenaOpenedAt = this.now;
-    this.arenaRing ??= this.add.graphics().setDepth(-40);
+  /** "보스 등장" 경고와 함께: 싸우던 병사들은 주민을 지키러 물러난다(이동 영역은 제한하지 않는다). */
+  private beginBossFight(): void {
+    this.bossFightActive = true;
+    this.bossFightStartedAt = this.now;
     const away = this.npcs.filter((npc) => npc.isFighter && npc.canFight);
     for (const npc of away) this.awayNpcs.add(npc);
     const spots = new Set(away.map((npc) => npc.spot));
@@ -4858,82 +4922,29 @@ export class GameScene extends Phaser.Scene {
     if (away.length > 0) this.hud.showCallout('병사들이 주민들을 지키러 물러난다');
   }
 
-  /** 경고 동안: 고리 밖에 있으면 안개가 주인공을 고리 안쪽으로 밀어 넣는다(조작은 막지 않는다). */
-  private pushIntoArena(dt: number): void {
-    const arena = this.arena;
-    if (!arena || this.arenaClosed || !this.player.alive || insideArena(arena, this.player.x, this.player.y, ARENA.pushInner)) return;
-    const to = pushTowardArena(arena, this.player.x, this.player.y, ARENA.pushSpeed * dt);
-    const next = this.walkArea.move(this.player.x, this.player.y, to.x - this.player.x, to.y - this.player.y, this.scratch);
-    this.player.placeAt(next.x, next.y);
-  }
-
-  /** 보스가 나타나는 순간: 고리가 닫혀 그 밖으로 나갈 수 없다. 아직 밖에 있으면 고리 안쪽 첫 자리로 옮긴다. */
-  private closeArena(): void {
-    const arena = this.arena;
-    if (!arena || !this.baseWalkArea) return;
-    const base = this.baseWalkArea;
-    if (!insideArena(arena, this.player.x, this.player.y) || !base.contains(this.player.x, this.player.y)) {
-      const at = entryPoint(arena, this.player.x, this.player.y, (x, y) => base.contains(x, y) && !findExit(this.map, x, y));
-      this.player.placeAt(at.x, at.y);
-      this.impacts.dust(at.x, at.y, 8, this.now, 70);
-    }
-    this.walkArea = base.fenced((x, y) => insideArena(arena, x, y) && !findExit(this.map, x, y));
-    this.arenaClosed = true;
-  }
-
-  /** 보스를 쓰러뜨리면 안개가 걷히고, 걸을 수 있는 영역과 물러났던 병사들이 돌아온다. */
-  private liftArena(): void {
-    if (!this.arena) return;
-    if (this.baseWalkArea) this.walkArea = this.baseWalkArea;
-    this.baseWalkArea = undefined;
-    this.arenaClosed = false;
-    this.arenaFadeAt = this.now;
+  /** 보스를 쓰러뜨리면 물러났던 병사들이 돌아온다. */
+  private endBossFight(): void {
+    if (!this.bossFightActive) return;
+    this.bossFightActive = false;
     const back = [...this.awayNpcs];
     this.awayNpcs.clear();
     for (const npc of back) {
       npc.setVisible(true).setAlpha(0);
       if (!this.interactables.includes(npc.spot)) this.interactables.push(npc.spot);
     }
-    if (back.length > 0) this.hud.showCallout('안개가 걷히고 병사들이 돌아온다');
+    if (back.length > 0) this.hud.showCallout('병사들이 돌아온다');
   }
 
-  /** 바닥의 부식 안개 고리. 경고 동안 번지고, 닫히면 짙어지며, 걷힐 때 흐려진다. 물러나고 돌아오는 병사도 흐려졌다 나타난다. */
-  private drawArena(time: number): void {
-    const arena = this.arena, g = this.arenaRing;
-    if (!arena || !g) return;
-    const spread = Math.min(1, (time - this.arenaOpenedAt) / (BOSS.warningMs * 0.7));
-    const fade = this.arenaFadeAt === undefined ? 1 : 1 - (time - this.arenaFadeAt) / ARENA.fadeOutMs;
+  /** 보스전 시작·종료 시 물러나고 돌아오는 병사의 투명도를 부드럽게 맞춘다. */
+  private updateBossBystanders(time: number): void {
     for (const npc of this.npcs) {
       if (this.awayNpcs.has(npc)) {
-        const alpha = Math.max(0, 1 - (time - this.arenaOpenedAt) / 700);
+        const alpha = Math.max(0, 1 - (time - this.bossFightStartedAt) / 700);
         npc.setAlpha(alpha).setVisible(alpha > 0);
-      } else if (npc.alpha < 1) npc.setAlpha(Math.min(1, npc.alpha + 0.04));
+      } else if (npc.alpha < 1) {
+        npc.setAlpha(Math.min(1, npc.alpha + 0.04));
+      }
     }
-    g.clear();
-    if (fade <= 0) {
-      for (const npc of this.npcs) if (!this.awayNpcs.has(npc) && npc.alpha < 1) npc.setAlpha(1);
-      this.arena = undefined;
-      return;
-    }
-    const strength = (this.arenaClosed ? 1 : 0.55 + 0.25 * spread) * fade;
-    const scale = 0.35 + 0.65 * (1 - (1 - spread) ** 3);
-    const rx = arena.rx * scale, ry = arena.ry * scale;
-    // 고리 바깥쪽으로 짙은 안개 띠를 겹겹이(바깥일수록 옅게), 테두리는 넘실거리는 안개 덩어리와 밝은 선으로.
-    for (let band = 0; band < 6; band++) {
-      const grow = 30 + band * 34;
-      g.lineStyle(40, band % 2 ? 0x3d2a4a : 0x2f4a22, (0.34 - band * 0.05) * strength)
-        .strokeEllipse(arena.x, arena.y, rx * 2 + grow, ry * 2 + grow * 0.56);
-    }
-    const count = 64;
-    for (let i = 0; i < count; i++) {
-      const a = (i / count) * Math.PI * 2 + time / 9000;
-      const wobble = Math.sin(time / 420 + i * 1.7);
-      const x = arena.x + Math.cos(a) * (rx + 14 + 8 * wobble);
-      const y = arena.y + Math.sin(a) * (ry + 8 + 5 * wobble);
-      g.fillStyle(i % 3 === 0 ? 0x6b4a82 : 0x5f8f36, (0.38 + 0.14 * wobble) * strength).fillCircle(x, y, 26 + 9 * wobble);
-    }
-    g.lineStyle(6, 0xb6f07a, 0.8 * strength).strokeEllipse(arena.x, arena.y, rx * 2, ry * 2);
-    g.lineStyle(2, 0xeaffd0, 0.5 * strength * (0.6 + 0.4 * Math.sin(time / 200))).strokeEllipse(arena.x, arena.y, rx * 2 - 16, ry * 2 - 9);
   }
 
   /**
