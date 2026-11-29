@@ -2961,7 +2961,7 @@ test('습격의 부식의 추적자와 잿빛 나방은 8방향 전용 공격 �
   }
 });
 
-test('보스전 진행(결계 없음): 병사들이 물러나고 맵 전체·남쪽 흙길까지 자유롭게 움직이되 맵 이탈만 막히며, 보스를 쓰러뜨리면 병사와 출구가 돌아온다', async () => {
+test('보스전 결계: 경고와 함께 병사들이 물러나고 선명한 타원 결계가 번지며, 투명 출구 벽 없이 고리 밖만 막히고, 쓰러뜨리면 모두 돌아온다', async () => {
   await load('village-north');
   await evaluate(`(() => { const s = window.__game.scene.getScene('game');
     s.quests = { 'festival-eve': { status: 'done', count: 1 }, 'village-raid': { status: 'active', count: 8, step: 4 } }; s.saveQuests(); return true; })()`);
@@ -2972,43 +2972,60 @@ test('보스전 진행(결계 없음): 병사들이 물러나고 맵 전체·남
     const step = (n = 1) => { for (let i = 0; i < n; i++) g.step(t += 16, 16); };
     step(2);
     const fighters = s.npcs.filter((n) => n.isFighter);
+    const arena = s.arena;
     const away = fighters.length > 0 && fighters.every((n) => s.awayNpcs.has(n) && !s.interactables.includes(n.spot));
+    // 고리 밖 멀리로 옮겨 두면 경고 동안 밀려 들어온다.
+    const ellipse = (x, y, k = 1) => ((x - arena.x) / (arena.rx * k)) ** 2 + ((y - arena.y) / (arena.ry * k)) ** 2 <= 1;
+    const outside = [[arena.x, arena.y + arena.ry * 1.6], [arena.x, arena.y - arena.ry * 1.6], [arena.x + arena.rx * 1.4, arena.y], [arena.x - arena.rx * 1.4, arena.y]]
+      .find(([x, y]) => s.walkArea.contains(x, y));
+    p.placeAt(outside[0], outside[1]);
     for (let i = 0; i < 400 && !s.boss; i++) step();
     step(30);
     const hidden = fighters.every((n) => !n.visible);
+    const inside = ellipse(p.x, p.y);
     const boss = s.boss, c = boss.character;
-    const bossWalkable = s.walkArea.contains(c.x, c.y);
-    // 결계가 없으므로 남쪽 흙길 출구 영역 위에도 주인공과 보스가 막히지 않고 걸어 들어갈 수 있으며, 다만 맵 이동만 차단된다.
-    const exit = s.map.exits[0];
-    const ex = (exit.zone.left + exit.zone.right) / 2, ey = exit.zone.top + 30;
-    const exitWalkable = s.walkArea.contains(ex, ey);
-    const exitBlocked = !!s.exitBlockReason(exit);
+    const bossInside = ellipse(c.x, c.y);
+    // 닫힌 뒤에는 한쪽으로 계속 걸어도 고리 밖으로 나가지 못한다.
     p.invulnerableUntil = Infinity; s.derived.evadeChance = 0;
-    p.placeAt(ex, ey);
-    const stayedInMap = !s.checkExit() && !s.traveling;
-    // 멀리 떨어진 구석으로도 자유롭게 걸어갈 수 있다(타원 결계로 막히지 않음).
-    p.placeAt(1300, 1400);
-    const startX = p.x;
-    s.joystick.vector.set(1, 0);
-    step(200);
+    s.joystick.vector.set(0, 1);
+    step(240);
     s.joystick.vector.set(0, 0);
-    const freeRoam = p.x - startX > 650;
+    const held = ellipse(p.x, p.y);
+    const fenced = !s.walkArea.contains(arena.x, arena.y + arena.ry * 1.2) && s.baseWalkArea.contains(p.x, p.y);
+    // 결계 내부에 출구 투명 벽(!findExit)이나 건물 벽이 끼어 있지 않은지 검증한다.
+    let invisibleExitWall = false;
+    let blockedInsideCount = 0;
+    for (let y = arena.y - arena.ry; y <= arena.y + arena.ry; y += 24) {
+      for (let x = arena.x - arena.rx; x <= arena.x + arena.rx; x += 24) {
+        if (!ellipse(x, y)) continue;
+        if (s.baseWalkArea.contains(x, y) && !s.walkArea.contains(x, y)) invisibleExitWall = true;
+        if (!s.walkArea.contains(x, y)) blockedInsideCount++;
+      }
+    }
+    // 보스전 중 출구 이탈도 exitBlockReason으로 차단된다.
+    const exitBlocked = !!s.exitBlockReason(s.map.exits[0]);
     c.hp = 0; s.resolveEnemyHit(boss, true, 1, 0, 0);
     step(90);
     const back = fighters.every((n) => n.visible && n.alpha === 1 && s.interactables.includes(n.spot)) && s.awayNpcs.size === 0;
-    const exitRestored = !s.exitBlockReason(exit);
+    const released = s.walkArea === s.baseWalkArea || s.baseWalkArea === undefined;
+    const ringGone = s.arena === undefined;
+    const exitRestored = !s.exitBlockReason(s.map.exits[0]);
     localStorage.removeItem('untitled-rpg.quests');
-    return { fighters: fighters.length, away, hidden, bossWalkable, exitWalkable, exitBlocked, stayedInMap, freeRoam, back, exitRestored };
+    return { fighters: fighters.length, away, hidden, inside, bossInside, held, fenced, invisibleExitWall, blockedInsideCount, exitBlocked, back, released, ringGone, exitRestored };
   })()`);
   assert.ok(result.fighters > 0, '북쪽 맵에 병사가 있다');
   assert.equal(result.away, true, '경고와 함께 병사들이 물러난다(대화도 안 된다)');
   assert.equal(result.hidden, true);
-  assert.equal(result.bossWalkable, true, '보스는 걸을 수 있는 바닥에 등장한다');
-  assert.equal(result.exitWalkable, true, '남쪽 출구 영역에 투명 벽이 생기지 않는다');
-  assert.equal(result.exitBlocked, true, '보스전 중에는 맵 밖으로 나갈 수 없다');
-  assert.equal(result.stayedInMap, true, '출구를 밟아도 보스전 중엔 이탈하지 않는다');
-  assert.equal(result.freeRoam, true, '결계 없이 맵 전체를 자유롭게 이동한다');
+  assert.equal(result.inside, true, '고리 밖의 주인공은 경고 동안 고리 안으로 들어온다');
+  assert.equal(result.bossInside, true, '보스는 고리 안에 내려앉는다');
+  assert.equal(result.held, true, '닫힌 고리 밖으로는 걸어 나가지 못한다');
+  assert.equal(result.fenced, true);
+  assert.equal(result.invisibleExitWall, false, '결계 안쪽에 출구 투명 벽이 생기지 않는다');
+  assert.equal(result.blockedInsideCount, 0, `결계 안쪽에 건물·장애물이 끼지 않는다(${result.blockedInsideCount})`);
+  assert.equal(result.exitBlocked, true, '보스전 중 출구 이탈은 차단된다');
   assert.equal(result.back, true, '보스를 쓰러뜨리면 병사들이 돌아온다');
+  assert.equal(result.released, true, '걸을 수 있는 영역도 원래대로');
+  assert.equal(result.ringGone, true, '결계 고리가 걷힌다');
   assert.equal(result.exitRestored, true, '보스를 쓰러뜨리면 출구가 다시 열린다');
 });
 
