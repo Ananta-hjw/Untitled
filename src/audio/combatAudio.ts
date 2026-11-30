@@ -3,6 +3,12 @@ import type { StrikeHitKind } from '../combat/hitFeel';
 import downwardSlash from '../assets/audio/sword-swing/01-downward-slash.wav?inline';
 import risingSlash from '../assets/audio/sword-swing/02-rising-slash.wav?inline';
 import forwardThrust from '../assets/audio/sword-swing/03-forward-thrust.wav?inline';
+import hit1Sfx from '../assets/audio/combat/hit-1.mp3?inline';
+import hit2Sfx from '../assets/audio/combat/hit-2.mp3?inline';
+import hit3Sfx from '../assets/audio/combat/hit-3.mp3?inline';
+import parry1Sfx from '../assets/audio/combat/parry-1.mp3?inline';
+import parry2Sfx from '../assets/audio/combat/parry-2.mp3?inline';
+import parry3Sfx from '../assets/audio/combat/parry-3.mp3?inline';
 
 const SWING_FILES = [downwardSlash, risingSlash, forwardThrust];
 // 음원의 바람이 가장 강해지는 지점이 게임의 타격 자세에 가깝게 들리도록 먼저 재생한다.
@@ -15,7 +21,8 @@ export function swingCueAt(stage: number, strikeAt: number): number {
 /**
  * Web Audio API로 재생하는 전투 효과음(외부 음원 우선 + 미등록 항목 합성음 폴백) + 모바일 진동(햅틱).
  *
- * `src/assets/audio/combat/` 아래에 아래 파일명(.mp3/.ogg/.wav/.m4a/.webm)을 두면 자동으로 묶어 재생한다:
+ * `src/assets/audio/combat/`의 6개 음원을 `?inline`(data URI)으로 번들에 포함해
+ * 개발 서버·일반 빌드·단일 HTML(file://)·안드로이드 WebView 모두에서 CORS/fetch 오류 없이 즉시 디코딩·재생한다:
  *  - hit-1, hit-2, hit-3       : 1·2·3타 적 명중
  *  - parry-1, parry-2, parry-3 : 1.8초 이내 연속 정밀 패링 1·2·3회+
  * - 디코딩 시 앞 무음·지연과 뒤 공백을 밀리초 단위로 잘라 타격·패링 프레임에 즉시 맞춘다.
@@ -40,16 +47,22 @@ const COMBAT_SFX_TRIM: Record<string, SfxTrimSpec> = {
   'parry-3': { offsetMs: 38, durationMs: 760, fadeInMs: 3, fadeOutMs: 160, gain: 1.25 },
 };
 
-const COMBAT_SFX_MODULES = import.meta.glob<string>(
-  '../assets/audio/combat/*.{mp3,ogg,wav,m4a,webm}',
-  { eager: true, import: 'default' },
-);
+const COMBAT_SFX_URLS: Record<string, string> = {
+  'hit-1': hit1Sfx,
+  'hit-2': hit2Sfx,
+  'hit-3': hit3Sfx,
+  'parry-1': parry1Sfx,
+  'parry-2': parry2Sfx,
+  'parry-3': parry3Sfx,
+};
 
-const COMBAT_SFX_URLS: Record<string, string> = {};
-for (const [path, url] of Object.entries(COMBAT_SFX_MODULES)) {
-  const file = path.split('/').pop() ?? '';
-  const key = file.replace(/\.[^.]+$/, '');
-  if (key && !(key in COMBAT_SFX_URLS)) COMBAT_SFX_URLS[key] = url;
+function decodeDataUrl(url: string): ArrayBuffer | undefined {
+  const comma = url.indexOf(',');
+  if (!url.startsWith('data:') || comma < 0 || !url.slice(0, comma).includes(';base64')) return undefined;
+  const bin = atob(url.slice(comma + 1));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes.buffer;
 }
 
 export class CombatAudio {
@@ -331,8 +344,11 @@ export class CombatAudio {
     const url = COMBAT_SFX_URLS[key];
     if (!url || this.buffers.has(key) || this.loading.has(key)) return;
     this.loading.add(key);
-    void fetch(url)
-      .then((res) => (res.ok ? res.arrayBuffer() : Promise.reject(new Error(`HTTP ${res.status}`))))
+    const inline = decodeDataUrl(url);
+    const bytesPromise = inline
+      ? Promise.resolve(inline)
+      : fetch(url).then((res) => (res.ok ? res.arrayBuffer() : Promise.reject(new Error(`HTTP ${res.status}`))));
+    void bytesPromise
       .then((raw) => ctx.decodeAudioData(raw))
       .then((buf) => {
         const spec = COMBAT_SFX_TRIM[key];

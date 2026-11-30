@@ -1696,9 +1696,15 @@ export class GameScene extends Phaser.Scene {
     this.primaryAction = 'attack';
     this.suppressAttackUntilRelease = false;
     this.attackButton = new ActionButton(this, { x: 0, y: VIEW_HEIGHT - 170, label: '공격', fontSize: 22, icon: actionIcon('attack'), ignore: this.ignoreCombatPress });
-    // 대화창은 화면 어디를 눌러도 넘어간다.
+    // 대화창은 화면 어디를 눌러도 넘어간다. 첫 입력(터치·클릭·키보드) 시 전투 음원도 즉시 미리 디코딩한다.
+    const unlockAudio = () => this.combatAudio.unlock();
+    this.combatAudio.unlock();
+    this.input.on(Phaser.Input.Events.POINTER_DOWN, unlockAudio);
+    this.input.keyboard?.on('keydown', unlockAudio);
     this.input.on(Phaser.Input.Events.POINTER_DOWN, this.onDialoguePointer, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.input.off(Phaser.Input.Events.POINTER_DOWN, unlockAudio);
+      this.input.keyboard?.off('keydown', unlockAudio);
       this.input.off(Phaser.Input.Events.POINTER_DOWN, this.onDialoguePointer, this);
     });
     this.dodgeButton = new ActionButton(this, {

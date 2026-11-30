@@ -731,6 +731,54 @@ test('1·2·3타 휘두르기 음원은 빗나가도 한 번 재생되고 명중
   }
 });
 
+test('1·2·3타 명중음과 1.8초 이내 1·2·3연속 정밀 패링 음원은 인라인 MP3가 합성음 대신 트림된 길이로 재생된다', async () => {
+  await load();
+  await send('Runtime.evaluate', {
+    expression: "window.__game.scene.getScene('game').combatAudio.unlock()",
+    userGesture: true,
+  });
+  await until(() => evaluate("window.__game.scene.getScene('game').combatAudio.buffers.size === 6"));
+  const result = await evaluate(`(() => {
+    const s = window.__game.scene.getScene('game'), audio = s.combatAudio, ctx = audio.ctx;
+    const durations = Object.fromEntries([...audio.buffers.entries()].map(([k, b]) => [k, Math.round(b.duration * 1000)]));
+    const played = [];
+    let synthOscillators = 0;
+    const createBufferSource = ctx.createBufferSource.bind(ctx);
+    ctx.createBufferSource = () => {
+      const source = createBufferSource();
+      const start = source.start.bind(source);
+      source.start = (...args) => {
+        for (const [k, b] of audio.buffers.entries()) {
+          if (source.buffer === b) played.push(k);
+        }
+        start(...args);
+      };
+      return source;
+    };
+    const createOscillator = ctx.createOscillator.bind(ctx);
+    ctx.createOscillator = () => { synthOscillators++; return createOscillator(); };
+
+    audio.playHit('normal', false, false, 0);
+    audio.playHit('normal', false, false, 1);
+    audio.playHit('finisher', false, false, 2);
+    audio.playParry('perfect', 1);
+    audio.playParry('perfect', 2);
+    audio.playParry('perfect', 3);
+    audio.playParry('perfect', 4);
+    return { durations, played, synthOscillators };
+  })()`);
+  assert.deepEqual(result.durations, {
+    'hit-1': 300,
+    'hit-2': 320,
+    'hit-3': 420,
+    'parry-1': 480,
+    'parry-2': 580,
+    'parry-3': 760,
+  });
+  assert.deepEqual(result.played, ['hit-1', 'hit-2', 'hit-3', 'parry-1', 'parry-2', 'parry-3', 'parry-3']);
+  assert.equal(result.synthOscillators, 0, '커스텀 음원이 재생되므로 합성 오실레이터로 폴백하지 않는다');
+});
+
 test('새 공격 그림의 실제 검날은 20·30·60·120fps와 좌우 모든 콤보에서 적을 한 번 맞힌다', async () => {
   await load();
   const result = await evaluate(`(() => {
