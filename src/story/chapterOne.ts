@@ -268,6 +268,23 @@ export function hasDuskMoths(state: QuestState): boolean {
   return isDusk(state) && state['moth-trail']?.status !== 'done';
 }
 
+/**
+ * 습격 중 리네아의 집 문: 북쪽 길의 무리(step 4)를 막기 전에는 들어가지 못한다.
+ * 리네아와 시아는 북쪽 집으로 피한다고 했지만 실제로는 집 옆 골목에 있었으므로(story-north-alley),
+ * 문 앞에서 불러도 대답이 없고, 빈 집을 먼저 뒤지게 하지 않는다. 막혔으면 시온의 독백을, 열려 있으면 undefined.
+ */
+export function raidDoorBlock(state: QuestState, to: MapId): DialogueLine[] | undefined {
+  if (to !== 'in-linea' || chapterPhase(state) !== 'raid') return undefined;
+  const step = state['village-raid']?.step ?? 0;
+  if (step >= 5) return undefined;
+  const hero = (text: string): DialogueLine => ({ speaker: '시온', portrait: 'hero-neutral', text });
+  return step >= 4
+    ? [hero('리네아, 시아! …대답이 없어.'), hero('집 앞을 막은 권속부터 쓰러뜨리자. 둘은 그다음에 찾는다.')]
+    : [{ speaker: '리네아의 집', text: '문이 닫혀 있다. 안은 조용하다.' },
+      hero('리네아, 시아! …대답이 없어. 둘이 피하면서 어디로 간 거지?'),
+      hero('지금은 마을에 들어온 권속부터 막아야 해.')];
+}
+
 /** 광장 표지판의 시기별 대사 (습격·수습 중에 첫날 축제 리본 감상이 나오지 않게 한다). */
 export function villageSignDialogue(state: QuestState): DialogueLine[] | undefined {
   const phase = chapterPhase(state);

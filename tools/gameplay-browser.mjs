@@ -4634,13 +4634,13 @@ test('안개 까마귀는 고갯길에서 무리로 날고 덮치며, 피격 잔
 });
 
 test('동쪽 고갯길은 개울가에서 왕복하며 큰 카메라·지도·개별 소품·쉼터 가림·불을 연결한다', async () => {
-  // 1장을 끝내기 전(도란의 검 전)에는 개울가에서 고갯길로 넘어가지 못한다. 1장을 끝낸 저장으로 시작한다.
+  // 떠날 채비를 마치기 전에는 개울가에서 고갯길로 넘어가지 못한다. 떠날 채비를 끝낸 저장으로 시작한다.
   await load('east-stream&companion=none');
   await evaluate(`(async () => {
     const { QUESTS } = await import('/src/story/quests.ts'); const seed = {};
     for (const q of QUESTS.filter(q => q.main)) {
       seed[q.id] = { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) };
-      if (q.id === 'first-sword') break;
+      if (q.id === 'farewell') break;
     }
     localStorage.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
   })()`);
@@ -4694,7 +4694,7 @@ test('물안개 나루는 바닥을 1:1로 표시하고 고갯길에서 왕복�
   await reached('east-pass');
 });
 
-test('멈춘 나루: 나루 사람들이 제 그림으로 서고(여관 주인과 핀은 여관 안), 에반에게 말을 걸면 다음 단계로, 여관 주인에게는 쉬어 갈 수 있다', async () => {
+test('멈춘 나루: 나루 사람들이 제 그림으로 서고(여관 주인과 핀은 여관 안), 에반에게 말을 걸면 다음 단계로, 종소리의 밤 전에는 여관에서 쉬어 가지 않는다', async () => {
   await load('east-pass&companion=none');
   await evaluate(`(async () => {
     const { QUESTS } = await import('/src/story/quests.ts'); const seed = {};
@@ -4731,7 +4731,8 @@ test('멈춘 나루: 나루 사람들이 제 그림으로 서고(여관 주인�
     };
     const innLines = talk('fog-innkeeper');
     const afterInn = s.quests['still-ferry'].step;
-    // 진행이 아닌 안내 대화 뒤에는 쉬어 갈지 묻는다
+    // 멈춘 나루 동안에는 안내 대화 뒤에도 쉬어 갈지 묻지 않는다(여관의 첫 밤은 종소리의 밤)
+    localStorage.removeItem('untitled-rpg.rest');
     talk('fog-innkeeper');
     const restOffered = s.storyChoice.isOpen;
     if (restOffered) s.storyChoice.accept();
@@ -4744,8 +4745,8 @@ test('멈춘 나루: 나루 사람들이 제 그림으로 서고(여관 주인�
   assert.equal(evanResult.evanMarker, 'target');
   assert.equal(evanResult.evanSpeaks, true); assert.equal(evanResult.step, 1);
   assert.equal(result.innSpeaks, true); assert.equal(result.afterInn, 2);
-  assert.equal(result.restOffered, true);
-  assert.equal(JSON.parse(result.rest).point, 'ferry-inn');
+  assert.equal(result.restOffered, false);
+  assert.equal(result.rest, null);
   assert.ok(evanResult.fog >= 10, '강 위 안개');
 });
 
@@ -5997,4 +5998,53 @@ test('여관 숙박은 눕고 어두워진 뒤 아침빛과 일어서는 시트�
     return { initial, dark, sits, stands, finished, cues };
   })()`);
   assert.deepEqual(result, {initial: 'asleep', dark: true, sits: true, stands: true, finished: true, cues: ['room', 'morning']});
+});
+
+test('습격 중 리네아의 집은 북쪽 길을 막기 전까지 잠기고, 종소리의 밤에 쓰러지면 밤의 나루 여관 문 앞에서 다시 시작한다', async () => {
+  await load('village-north&companion=none');
+  const result = await evaluate(`(async () => {
+    const { QUESTS } = await import('/src/story/quests.ts');
+    const g = window.__game;
+    let s = g.scene.getScene('game'), t = performance.now();
+    const doneUntil = id => {
+      const seed = {};
+      for (const q of QUESTS.filter(q => q.main)) {
+        if (q.id === id) break;
+        seed[q.id] = { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) };
+      }
+      return seed;
+    };
+    const restart = async (map, quests) => {
+      localStorage.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests }));
+      s.scene.restart({ map }); g.step(t += 16, 16);
+      for (let i = 0; i < 300; i++) {
+        s = g.scene.getScene('game');
+        if (s.mapId === map && s.sys.isActive() && s.minimap && !s.traveling) return;
+        await new Promise(r => setTimeout(r, 10)); g.step(t += 16, 16);
+      }
+      throw Error('맵 재시작 시간 초과: ' + map);
+    };
+    const tryLinea = () => {
+      const door = s.interactables.find(i => i.enter?.to === 'in-linea');
+      s.enterDoor(door);
+      const r = { dialogue: s.dialogue.isOpen, traveling: s.traveling };
+      while (s.dialogue.isOpen) s.dialogue.advance();
+      return r;
+    };
+    await restart('village-north', { ...doneUntil('village-raid'), 'village-raid': { status: 'active', count: 0, step: 0 } });
+    const locked = tryLinea();
+    await restart('village-north', { ...doneUntil('village-raid'), 'village-raid': { status: 'active', count: 0, step: 5 } });
+    const open = tryLinea();
+    localStorage.setItem('untitled-rpg.rest', JSON.stringify({ version: 1, point: 'shelter' }));
+    await restart('ferry-village', { ...doneUntil('night-bell'), 'night-bell': { status: 'active', count: 1, step: 1 } });
+    const night = s.restartPoint();
+    await restart('ferry-village', { ...doneUntil('missing-five'), 'missing-five': { status: 'active', count: 0 } });
+    const day = s.restartPoint();
+    localStorage.removeItem('untitled-rpg.quests'); localStorage.removeItem('untitled-rpg.rest');
+    return { locked, open, night: night.map, day: day.map };
+  })()`);
+  assert.deepEqual(result.locked, { dialogue: true, traveling: false }, '습격 초반에는 문 앞에서 독백만 한다');
+  assert.deepEqual(result.open, { dialogue: false, traveling: true }, '골목을 살필 때부터는 들어갈 수 있다');
+  assert.equal(result.night, 'ferry-village');
+  assert.equal(result.day, 'east-pass', '밤이 아니면 마지막으로 쉰 곳(고개 쉼터)');
 });

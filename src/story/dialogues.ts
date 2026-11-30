@@ -102,7 +102,7 @@ export const DIALOGUES = {
     { speaker: '시아', portrait: 'sia', text: '아냐, 별거 아니야. 축제 때 같이 등불 띄우는 거 잊지 마!' },
   ],
   'npc-linea': [
-    { speaker: '리네아', portrait: 'linea', text: '시온! 축제 장식은 거의 다 됐어. 남은 들꽃은 우리 집 창가에 꽂아 뒀고.' },
+    { speaker: '리네아', portrait: 'linea', text: '시온! 축제 장식은 거의 다 됐어. 등불 옆에 꽂을 들꽃만 조금 더 있으면 되는데.' },
     { speaker: '리네아', portrait: 'linea', text: '루안 아저씨가 너 찾던데. 광장 수련소에서 기다리신대. 늦으면 또 잔소리 들을걸?' },
     hero('알았어, 지금 갈게.'),
     { speaker: '리네아', portrait: 'linea', text: '오늘 밤 잔치 끝나면 시아랑 셋이서 등불 띄우자. 약속이야.' },
@@ -139,9 +139,9 @@ export const DIALOGUES = {
     { speaker: '로제타', portrait: 'rosetta', text: '배고프면 언제든 들러. 국은 늘 끓고 있으니까.' },
   ],
   'npc-vernel': [
-    { speaker: '베르넬', portrait: 'vernel', text: '아, 미안. 이 석판 조각에 정신이 팔려서 못 봤네.' },
-    { speaker: '베르넬', portrait: 'vernel', text: '이 표식… 북쪽 유적 입구 쪽에서 본 것과 비슷한데. 안쪽은 무너져서 들어가 보질 못했지.' },
-    { speaker: '베르넬', portrait: 'vernel', text: '축제가 끝나면 다시 가 볼 생각이야. 그때 같이 가겠나? 하하, 농담일세.' },
+    { speaker: '베르넬', portrait: 'vernel', text: '아, 미안. 이 옛 기록을 옮겨 적느라 정신이 팔려서 못 봤네.' },
+    { speaker: '베르넬', portrait: 'vernel', text: '여기 그려진 표식… 북쪽 유적 입구 쪽에서 본 것과 비슷한데. 안쪽은 무너져서 들어가 보질 못했어.' },
+    { speaker: '베르넬', portrait: 'vernel', text: '축제가 끝나면 다시 가 볼 생각이야. 그때 너도 같이 갈래? 하하, 농담이야.' },
   ],
   'npc-teon': [
     { speaker: '테온', portrait: 'teon', text: '시온! 오늘도 들판 나가? 슬라임 조심하고.' },

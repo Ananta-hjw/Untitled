@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { QUESTS, currentObjective, continueMainQuest, markerFor, parseQuests, questDef, recordEvent, serializeQuests, talkTo, trackedQuests } from '../src/story/quests.ts';
-import { DUSK_MOTH_POINTS, RAID_WAVES, SIA_KNOT_SPOT, chapterCanTalk, chapterDialogue, hasDuskMoths, lineaRecovery, chapterPhase, chapterNpcs, chapterSpots, isDusk, raidSpawns, raidSpawnsAnyStep, raidWaveSize, villageSignDialogue } from '../src/story/chapterOne.ts';
+import { DUSK_MOTH_POINTS, RAID_WAVES, SIA_KNOT_SPOT, chapterCanTalk, raidDoorBlock, chapterDialogue, hasDuskMoths, lineaRecovery, chapterPhase, chapterNpcs, chapterSpots, isDusk, raidSpawns, raidSpawnsAnyStep, raidWaveSize, villageSignDialogue } from '../src/story/chapterOne.ts';
 import { NPCS } from '../src/world/npcs.ts';
 import { guardsForMap } from '../src/world/guards.ts';
 import { MAPS, findExit, walkable } from '../src/world/maps.ts';
@@ -414,4 +414,17 @@ test('풀리지 않는 매듭 0단계 동안 시아는 리네아의 집 창문 �
   assert.equal(sia.y, SIA_KNOT_SPOT.y);
   assert.equal(sia.wander, undefined);
   assert.equal(sia.facing, 'up');
+});
+
+test('습격 중 리네아의 집은 북쪽 길의 무리를 막기 전까지 잠겨 있고, 다른 문과 다른 시기에는 열린다', () => {
+  const raid = step => ({ 'festival-eve': { status: 'done', count: 1 }, 'village-raid': { status: 'active', count: 0, step } });
+  for (const step of [0, 3, 4]) {
+    const lines = raidDoorBlock(raid(step), 'in-linea');
+    assert.ok(lines?.length, `step ${step}`);
+    assert.ok(lines.some(l => l.speaker === '시온'));
+  }
+  assert.equal(raidDoorBlock(raid(5), 'in-linea'), undefined, '골목을 살필 때부터는 열린다');
+  assert.equal(raidDoorBlock(raid(0), 'in-home'), undefined);
+  assert.equal(raidDoorBlock({}, 'in-linea'), undefined, '첫날');
+  assert.equal(raidDoorBlock({ 'festival-eve': { status: 'done', count: 1 }, 'village-raid': { status: 'done', count: 1 } }, 'in-linea'), undefined, '습격 뒤');
 });

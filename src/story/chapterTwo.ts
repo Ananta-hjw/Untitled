@@ -44,7 +44,7 @@ export const FERRY_OUTSIDE_PEOPLE: NpcDef[] = [
   { id: 'evan', name: '에반', role: '나루의 사공', x: 3060, y: 2480, height: 148, dialogue: 'npc-evan', facing: 'right', storyAction: 'riverbank-sit' },
   { id: 'morgan', name: '모르간', role: '나루의 후원자', x: 1720, y: 1660, height: 150, dialogue: 'npc-morgan', facing: 'right' },
   // 서브 퀘스트 "엉킨 그물"의 의뢰인: 어부의 집 앞 그물 건조대 곁 강가
-  { id: 'ferry-fisher', name: '나루 어부', role: '나루의 어부', x: 2300, y: 2440, height: 146, dialogue: 'npc-ferry-fisher', facing: 'down-right' },
+  { id: 'ferry-fisher', name: '나루 어부', role: '실종된 어부의 동료', x: 2300, y: 2440, height: 146, dialogue: 'npc-ferry-fisher', facing: 'down-right' },
 ];
 const FISHING_ELDER: NpcDef = {
   id: 'fishing-elder', name: '낚시 노인', role: '강가의 낚시꾼', x: 3080, y: 2845, height: 138,
@@ -124,6 +124,11 @@ export function ferryNight(state: QuestState): boolean {
 /** 여관 문 앞(바깥): 여관 주인이 잠든 채 나서는 자리, 핀이 아버지를 부르며 서 있는 자리 */
 export const FERRY_INN_DOOR = { x: 2160, y: 1372 };
 /**
+ * 종소리의 밤에 시온이 서는 자리: 여관의 밤 연출이 끝나 바깥으로 나온 곳(여관 문 앞 왼쪽 아래).
+ * 밤 동안 쓰러지면 마지막으로 쉰 곳(대낮의 고개 쉼터나 로웬)이 아니라 여기서 다시 시작한다.
+ */
+export const FERRY_NIGHT_START = { x: FERRY_INN_DOOR.x - 90, y: FERRY_INN_DOOR.y + 60 };
+/**
  * 물가: 방앗간 아래, 아래 잔교 바로 위의 풀밭 강둑 끝. 여관 주인이 멈춰 서고, 그 앞 강 위로 안개가 길처럼 깔린다.
  * 방앗간 그림의 아래 끝(1870)보다 앞이라 지붕에 가려지지 않는다. 잠든 걸음은 벽을 넘지 않으므로 방앗간 서쪽으로 돌아간다.
  */
@@ -175,9 +180,12 @@ export function ferryInnRepaired(state: QuestState): boolean {
   return state['leaky-roof']?.status === 'done';
 }
 
-/** 나루 여관에서 쉬어 갈 수 있는지: 나루에 온 뒤 여관 주인에게 말하면 묻는다 (종소리의 밤은 빼고) */
+/**
+ * 나루 여관에서 쉬어 갈 수 있는지: "밤의 종소리"를 끝낸 뒤 여관 주인에게 말하면 묻는다.
+ * 그 전에는 여관에서 자는 첫 밤이 곧 종소리의 밤이라(퀘스트 6), 미리 묵어 가며 밤을 보내지 않게 한다.
+ */
 export function ferryInnRestOpen(state: QuestState): boolean {
-  return ferryOpen(state) && !ferryNight(state);
+  return state['night-bell']?.status === 'done';
 }
 
 /** 수레가 광장에 있는지 */
@@ -200,18 +208,25 @@ export function fernShopOpen(state: QuestState): boolean {
   return state['fern-cart']?.status === 'done';
 }
 
-/** 1장 완료 전(도란의 검 받기 전)에는 동쪽 개울가에서 동쪽 고갯길로 넘어가지 못한다. */
+/**
+ * 동쪽 고갯길은 "떠날 채비"(마을 사람들과의 인사)를 마쳐야 열린다.
+ * 그 전에는 동쪽 개울가에서 넘어가지 못해, 이야기가 보내기 전에 도르나 빈 나루를 먼저 만나지 않는다.
+ */
 export function eastPassOpen(state: QuestState): boolean {
-  return chapterTwoStarted(state);
+  return state.farewell?.status === 'done';
 }
 
-/** 1장 완료 전 동쪽 고갯길 통로에 닿았을 때 시온이 자연스럽게 되돌아서는 대사. */
+/** 떠날 채비 전 동쪽 고갯길 통로에 닿았을 때 시온이 자연스럽게 되돌아서는 대사. */
 export function eastPassBlockedDialogue(state: QuestState): DialogueLine[] {
-  const text = state['village-raid']?.status === 'done'
+  const text = state['fern-cart']?.status === 'done'
+    ? '떠나기 전에 모두에게 인사부터 해야겠어. 스승님과 어머니, 리네아… 다들 기다리고 있을 거야.'
+    : chapterTwoStarted(state)
+      ? '아직 고개 너머로 떠날 이유가 없어. 아침에 남문 쪽이 시끄러웠다던데, 먼저 가 보자.'
+      : state['village-raid']?.status === 'done'
     ? '아직 고개 너머로 떠날 준비가 안 됐어. 마을 사람들과 대장간에 먼저 들러 보자.'
-    : state['festival-eve']?.status === 'done'
-      ? '지금은 고개 너머로 갈 때가 아니야! 어서 마을로 돌아가야 해.'
-      : '여기는 아니야. 지금 고개 너머까지 갈 일은 없어. 마을로 돌아가자.';
+      : state['festival-eve']?.status === 'done'
+        ? '지금은 고개 너머로 갈 때가 아니야! 어서 마을로 돌아가야 해.'
+        : '여기는 아니야. 지금 고개 너머까지 갈 일은 없어. 마을로 돌아가자.';
   return [{ speaker: '시온', portrait: 'hero-neutral', text }];
 }
 
@@ -242,6 +257,18 @@ export function chapterTwoDialogue(npc: NpcId, state: QuestState): DialogueLine[
     } : {}),
     ...(ferryInnRepaired(state) ? {
       'innkeeper-wife': [{ speaker: '핀의 어머니', portrait: 'innkeeper-wife', text: '갈대 덕분에 지붕에서 물이 뚝 그쳤어요. 정말 고마워요, 시온.' }],
+    } : state['night-bell']?.status === 'done' ? {
+      // 종소리의 밤: 그날 밤 솜을 끼고 깊이 잠들어 남편이 나가는 줄도 몰랐다.
+      'innkeeper-wife': [
+        { speaker: '핀의 어머니', portrait: 'innkeeper-wife', text: '어젯밤 일은 핀한테 들었어요. 저는 솜을 꼭 끼고 자느라… 그이가 나가는 줄도 몰랐어요.' },
+        { speaker: '핀의 어머니', portrait: 'innkeeper-wife', text: '손님 덕분에 그이가 돌아왔어요. 이 은혜를 어떻게 갚아야 할지.' },
+      ],
+    } : {}),
+    // 종소리의 밤 끝에 핀이 "아는 걸 다 말해 주겠다"고 했다. 그 이야기(퀘스트 8)는 가족들을 다 만난 뒤에 듣는다.
+    ...(state['night-bell']?.status === 'done' ? {
+      finn: [{ speaker: '핀', portrait: 'finn', text: state['missing-five']?.status === 'done'
+        ? '형, 사람들 얘기 다 들었지? …나도 아무한테도 말 안 한 게 있어. 조금만 더 생각해 보고 말해 줄게.'
+        : '사라진 사람들 집부터 가 봐. 다들 그날 밤 뭘 들었는지… 그다음에 내가 본 거 말해 줄게.' }],
     } : {}),
     ...(state['tangled-nets']?.status === 'done' ? {
       'ferry-fisher': [{ speaker: '나루 어부', portrait: 'ferry-fisher', text: '그물 세 개가 말끔히 풀렸어. 덕분에 안개가 걷히면 바로 배를 띄울 수 있겠군.' }],

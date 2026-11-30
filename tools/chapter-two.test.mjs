@@ -45,7 +45,7 @@ test('남문의 수레: 페른과 이야기 → 남쪽 들판의 잿빛 나방 �
   assert.equal(fernShopOpen(state), false);
   const done = talkTo('fern', state);
   assert.equal(done.completed?.id, 'fern-cart');
-  assert.ok(done.lines.some(l => l.text.includes('나루가 멈췄어')), '나루 소식을 전한다');
+  assert.ok(done.lines.some(l => l.text.includes('나루가 멈췄대')), '나루 소식을 전한다');
   assert.equal(fernShopOpen(done.state), true);
 });
 
@@ -96,10 +96,16 @@ test('떠날 채비: 남문의 수레 뒤 이어지고, 루안·세레나·리�
   assert.equal(state.farewell.status, 'done');
 });
 
-test('1장 완료 전에는 동쪽 고갯길 통로가 막히고 시온이 자연스럽게 되돌아선다', () => {
+test('떠날 채비를 마치기 전에는 동쪽 고갯길 통로가 막히고 시온이 자연스럽게 되돌아선다', () => {
   assert.equal(eastPassOpen({}), false);
   assert.equal(eastPassOpen({ 'village-raid': { status: 'done', count: 1 } }), false);
-  assert.equal(eastPassOpen(afterSword), true);
+  // 도란의 검을 받아도 페른의 소식을 듣고 마을 사람들과 인사하기 전에는 열리지 않는다
+  assert.equal(eastPassOpen(afterSword), false);
+  assert.match(eastPassBlockedDialogue(afterSword)[0].text, /남문/);
+  const afterFern = { ...afterSword, 'fern-cart': { status: 'done', count: 1 }, farewell: { status: 'active', count: 0 } };
+  assert.equal(eastPassOpen(afterFern), false);
+  assert.match(eastPassBlockedDialogue(afterFern)[0].text, /인사/);
+  assert.equal(eastPassOpen({ ...afterFern, farewell: { status: 'done', count: 1 } }), true);
   assert.equal(eastPassBlockedDialogue({})[0].portrait, 'hero-neutral');
   assert.match(eastPassBlockedDialogue({})[0].text, /여기는 아니야/);
   assert.match(eastPassBlockedDialogue({ 'festival-eve': { status: 'done', count: 1 } })[0].text, /마을로 돌아가야/);
@@ -266,9 +272,9 @@ test('멈춘 나루 뒤 "밤의 종소리": 여관 주인에게 방 얻기(여�
     .filter(q => q.main).map(q => [q.id, { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) }]));
   let state = continueMainQuest(ferryDone);
   assert.deepEqual(state['night-bell'], { status: 'active', count: 0 });
-  // 낮: 여관 주인과 핀은 여관 안, 쉬어 갈 수 있다
+  // 낮: 여관 주인과 핀은 여관 안. 여관에서 자는 첫 밤이 종소리의 밤이라 아직 따로 쉬어 가지는 못한다
   assert.equal(ferryNight(state), false);
-  assert.equal(ferryInnRestOpen(state), true);
+  assert.equal(ferryInnRestOpen(state), false);
   assert.deepEqual(chapterTwoNpcs(state, 'in-ferry-inn').map(n => n.id), ['fog-innkeeper', 'finn', 'innkeeper-wife']);
   const talk = npc => { const r = talkTo(npc, state); state = r.state; return r; };
 
@@ -300,6 +306,7 @@ test('멈춘 나루 뒤 "밤의 종소리": 여관 주인에게 방 얻기(여�
   assert.equal(done.completed?.id, 'night-bell');
   assert.ok(done.lines.some(l => l.text.includes('어머니')));
   assert.equal(ferryNight(state), false);
+  assert.equal(ferryInnRestOpen(state), true, '종소리의 밤을 지낸 뒤로는 여관에서 쉬어 갈 수 있다');
   assert.deepEqual(chapterTwoNpcs(state, 'in-ferry-inn').map(n => n.id), ['fog-innkeeper', 'finn', 'innkeeper-wife']);
   assert.deepEqual(parseQuests(serializeQuests(state))['night-bell'], state['night-bell']);
 });

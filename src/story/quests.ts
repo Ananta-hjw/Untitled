@@ -70,6 +70,9 @@ export interface QuestObjective {
   linesIf?: LineVariant[];
 }
 
+/** 단계 범위별 진행 안내 (steps: [처음, 끝] 단계 번호) */
+export interface StepReminder { steps: readonly [number, number]; lines: DialogueLine[] }
+
 /** 앞서 ifDone 퀘스트를 끝냈으면 기본 대사 대신 쓰는 대사 (앞의 것이 먼저) */
 export interface LineVariant { ifDone: QuestId; lines: DialogueLine[] }
 
@@ -120,6 +123,12 @@ export interface QuestDef {
   reminder: DialogueLine[];
   /** 의뢰인과 보고 대상이 다를 때, 대화 상대 자신의 진행 안내. */
   remindersByNpc?: Partial<Record<NpcId, DialogueLine[]>>;
+  /**
+   * 단계에 따라 달라지는 진행 안내. 이 사람이 여기 있으면 remindersByNpc 대신 이것만 본다:
+   * 지금 단계가 steps 범위(처음·끝 포함) 안일 때만 그 대사를 하고, 범위 밖이면 안내하지 않는다
+   * (아직 부탁받지 않은 일을 재촉하거나, 끝난 일을 다시 시키지 않게).
+   */
+  remindersByStep?: Partial<Record<NpcId, StepReminder[]>>;
   /** talk 목표: 그 사람에게 말을 걸었을 때 */
   target?: DialogueLine[];
   /** ifDone 퀘스트를 끝냈으면 target 대신 쓰는 대사 */
@@ -439,7 +448,7 @@ export const QUESTS: QuestDef[] = [
       line('doran', '도란', '아, 에일라가 전해 달라더라. 리네아가 좀 안정돼서 이제 자기 집에서 쉬게 할 거래. 세레나랑 함께 옮긴다더군.'),
       line('doran', '도란', '시아 데려와라. 리네아도 고칠 방법 찾고. 날이 무뎌지면 언제든 돌아와서 맡겨.'),
     ] }],
-    done: [line('doran', '도란', '무기 칸을 1단계 진화(도란의 검)로 승급해 뒀다. 강화나 추가 승급이 필요하면 언제든 대장간으로 와라.')],
+    done: [line('doran', '도란', '이 검은 네 손에 맞춰 앞으로 더 단단하게 고쳐 나갈 수 있다. 날을 손보든 새로 벼리든, 언제든 대장간으로 와라.')],
   },
   // ---------------------------------------------------------------- 2장: 물안개 나루의 종소리
   {
@@ -447,7 +456,7 @@ export const QUESTS: QuestDef[] = [
     objective: { label: '남문 안쪽 수레의 행상인 만나기', need: 1, event: 'talk', npc: 'fern' },
     steps: [
       { label: '남문 안쪽 수레의 행상인 만나기', need: 1, event: 'talk', npc: 'fern', lines: [
-        fern('어이, 로웬 사람이지? 수레 좀 봐 주게. 어젯밤 고개를 내려오다 잿빛 나방 떼한테 덮개를 다 뜯겼어.'),
+        fern('어이, 로웬 사람이지? 수레 좀 봐 주게. 어젯밤 남쪽 언덕길을 넘어오다 잿빛 나방 떼한테 덮개를 다 뜯겼어.'),
         fern('나는 페른. 이 길 저 길 다니며 물건 파는 행상인이야. …마을 꼴을 보니 여기도 험한 밤이었구먼.'),
         hero('어제 습격이 있었어요. 그 나방들, 아직 남쪽 들판에 남아 있나요?'),
         fern('넷쯤 들판 쪽으로 날아가더군. 저것들이 남아 있으면 또 수레로 몰려와. 쫓아 주면 장사부터 열어 주지.')] },
@@ -455,14 +464,14 @@ export const QUESTS: QuestDef[] = [
       { label: '페른에게 돌아가기', need: 1, event: 'talk', npc: 'fern', lines: [
         fern('벌써? 하, 칼솜씨가 제법이구먼. 덕분에 오늘 밤은 짐 걱정 없이 자겠어.'),
         fern('답례로 소식 하나 주지. 요즘 신의 물건을 물려받았다는 사람들 소문이 돌아. 계승자라던가.'),
-        fern('그보다 너, 동쪽으로 갈 거면 큰일이다. 고개 너머 나루가 멈췄어. 밤마다 강에서 종이 울리는데, 그걸 들은 사람이 강으로 걸어 들어간대.'),
-        fern('…그리고 고개를 넘어오는 길에 검은 짐승 무리를 봤어. 누굴 호위하듯 줄을 맞춰 동쪽으로 가더라.'),
+        fern('그보다 너, 동쪽으로 갈 거면 큰일이다. 장터에서 들었는데, 동쪽 고개 너머 나루가 멈췄대. 밤마다 강에서 종이 울리는데, 그걸 들은 사람이 강으로 걸어 들어간대.'),
+        fern('…그리고 언덕 위에서 검은 짐승 무리를 봤어. 이 마을 쪽에서 나와, 누굴 호위하듯 줄을 맞춰 동쪽 고개로 가더라.'),
         hero('동쪽으로요…?'),
         fern('어디로 가든, 빈손으로는 가지 마라. 내 수레에 길 떠나는 사람한테 필요한 건 다 있으니까.')] },
     ],
     turnIn: 'fern',
     rewardXp: 30, rewardGold: 40, rewardItems: [{ id: 'antidote-herb', count: 2 }],
-    offer: [line('doran', '도란', '그러고 보니 아침에 남문 쪽이 시끄럽더라. 행상인 수레가 들어왔다던데, 덮개가 다 찢겼다더군. 한번 가 봐라.')],
+    offer: [line('doran', '도란', '그러고 보니 방금 남문 쪽이 시끄럽더라. 행상인 수레가 막 들어왔다던데, 덮개가 다 찢겼다더군. 한번 가 봐라.')],
     reminder: [fern('잿빛 나방은 남쪽 들판에 있어. 넷이야. 그것들만 없어지면 장사를 열지.')],
     target: [],
     done: [fern('자, 이제 장사 시작이다. 물약, 건빵, 푸른 이슬, 해독 약초. 필요한 걸 골라 봐.')],
@@ -500,11 +509,13 @@ export const QUESTS: QuestDef[] = [
     steps: [
       { label: '고갯길을 막은 서리 딱정벌레 쫓기', need: 3, event: 'kill', map: 'east-pass', monster: 'frost-beetle' },
       { label: '고개 중턱의 돌 쉼터 찾아가기', need: 1, event: 'talk', npc: 'dor', lines: [
-        dor('허, 이 길로 사람이 올라오다니 오랜만이구먼. 딱정벌레들을 쫓은 게 자네였나?'),
-        dor('로웬 아이로구먼. 그쪽 하늘이 어젯밤 시뻘겋더니… 고생했겠어.'),
+        dor('허, 딱정벌레들을 쫓은 게 자네였나? 이 길로 사람이 올라오는 건 오랜만이구먼.'),
+        dor('로웬 아이로구먼. 어젯밤 그쪽에서 경보 소리가 산까지 울려 오더니… 고생했겠어.'),
         hero('네. 동쪽 나루로 가는 길이에요. 시아… 동생을 찾고 있어요.'),
         dor('나는 도르. 이 고개에서 약초를 캐며 사네. 앉게, 불 좀 쬐고 가.')] },
     ],
+    // 딱정벌레를 쫓기 전에 쉼터에 먼저 닿아도 도르는 이름을 대지 않고 길만 일러 준다(인사는 쫓은 뒤에).
+    remindersByStep: { dor: [{ steps: [0, 0], lines: [dor('(불을 돌보던 노인이 고개 위쪽을 가리킨다) 길목에 서리 딱정벌레가 버티고 있구먼. 그놈들부터 조심하게.')] }] },
     rewardXp: 45, rewardItems: [{ id: 'travel-biscuit', count: 3 }],
     offer: [hero('동문으로 나가 개울을 따라가면 고갯길이랬지. …가자.')],
     reminder: [line('herman', '헤르만', '동문으로 나가 개울가 오른쪽 끝으로 가면 고갯길이다. 길을 막은 놈들이 있으면 조심하게.')],
@@ -554,6 +565,7 @@ export const QUESTS: QuestDef[] = [
         innkeeper('배를 기다릴 거면 마을 일이나 좀 거들어 주게. 대장간 마르타 할멈은 풀무질할 손이 모자라고, 우리 핀 녀석은 연을 잃어버렸다고 난리야.')] },
       { label: '대장간의 마르타 돕기', need: 1, event: 'talk', npc: 'marta', lines: [
         marta('여관에서 보냈느냐? 마침 잘 왔다. 이 늙은 팔로는 풀무를 오래 못 밟아.'),
+        marta('풀무는 원래 견습 녀석 토비 몫인데… 사위가 그리 된 뒤로 밤마다 강가를 지키더니 앓아누웠지.'),
         marta('화덕 옆 풀무를 좀 밟아 다오. 불이 죽지 않을 만큼만.')] },
       { label: '대장간 화덕의 풀무 밟기', need: 1, event: 'inspect', map: 'in-ferry-marta-smithy', spot: 'ferry-forge' },
       { label: '마르타에게 벽의 종 그림 묻기', need: 1, event: 'talk', npc: 'marta', lines: [
@@ -577,10 +589,17 @@ export const QUESTS: QuestDef[] = [
     rewardXp: 80, rewardGold: 40, rewardItems: [{ id: 'potion', count: 2 }],
     offer: [dor('내리막으로 반나절이면 나루야. 사공 에반을 찾게. 말수는 없어도 강은 그 사람이 제일 잘 알아.')],
     reminder: [evan('…배는 안 띄운다고 했다. 여관에나 가 봐.')],
-    remindersByNpc: {
-      'fog-innkeeper': [innkeeper('마르타 할멈과 우리 핀 녀석 일 좀 봐 주게. 밤이 오기 전에.')],
-      marta: [marta('풀무는 저 안쪽 화덕 옆이다. 불이 죽지 않게만 밟아 다오.')],
-      finn: [finn('연은 갈대밭 늪에 걸렸어. 마을 남서쪽 길로 내려가!')],
+    // 단계: 0 에반, 1 여관 주인, 2 마르타, 3 풀무, 4 마르타, 5 핀, 6 늪의 마물, 7 연 찾기, 8 핀
+    remindersByStep: {
+      'fog-innkeeper': [
+        { steps: [2, 4], lines: [innkeeper('마르타 할멈과 우리 핀 녀석 일 좀 봐 주게. 밤이 오기 전에.')] },
+        { steps: [5, 7], lines: [innkeeper('마르타 할멈 일은 끝냈다며? 이제 우리 핀 녀석 연만 찾아 주게. 밤이 오기 전에.')] },
+      ],
+      marta: [
+        { steps: [3, 3], lines: [marta('풀무는 저 안쪽 화덕 옆이다. 불이 죽지 않게만 밟아 다오.')] },
+        { steps: [5, 8], lines: [marta('불 봐 줘서 고맙다. 여관 핀 녀석이 연을 잃었다며 울상이던데, 가 보려무나.')] },
+      ],
+      finn: [{ steps: [6, 7], lines: [finn('연은 갈대밭 늪에 걸렸어. 마을 남서쪽 길로 내려가!')] }],
     },
     done: [finn('이 연, 조안 누나가 만들어 준 거야. …누나도 곧 돌아올 거야. 그치?')],
   },
@@ -600,7 +619,7 @@ export const QUESTS: QuestDef[] = [
         { speaker: '물가', text: '여관 주인이 한 발을 들어 안개 위에 올린다. …빠지지 않는다.' },
         hero('아저씨! 일어나세요! 거기는 강이에요!')] },
       { label: '아버지를 끌어안은 핀 달래기', need: 1, event: 'talk', npc: 'finn', lines: [
-        finn('밤새 안 잤는데… 문 여는 소리를 못 들었어. 형이 없었으면 아빠는…'),
+        finn('밤새 안 자고 지켰는데… 아빠가 나가는 걸 보고도 붙잡지 못했어. 형이 없었으면 아빠는…'),
         hero('아저씨는 괜찮아. 네가 깨워 줘서 나도 따라올 수 있었어.'),
         finn('…형. 내가 아는 거, 전부 말해 줄게. 조안 누나 일도.')] },
     ],
@@ -649,10 +668,11 @@ export const QUESTS: QuestDef[] = [
     rewardXp: 100, rewardGold: 40,
     offer: [hero('(날이 밝으면 여관 주인에게 어젯밤 들은 목소리 이야기를 더 들어 보자.)')],
     reminder: [innkeeper('사라진 사람들 가족에게 가 보게. 어부네, 약초 가게, 방앗간, 마르타 할멈, 그리고 에반.')],
-    remindersByNpc: { marta: [marta('다른 집 이야기부터 들어 보거라. 나는 여기 있으마.')] },
+    // 단계: 0 여관 주인, 1 어부의 딸, 2 약초 가게, 3 방앗간, 4 에반, 5 마르타. 여관 주인에게 듣기 전에는 마르타가 재촉하지 않는다.
+    remindersByStep: { marta: [{ steps: [1, 4], lines: [marta('다른 집 이야기부터 들어 보거라. 나는 여기 있으마.')] }] },
     done: [
       marta('그건 그리운 사람의 목소리를 흉내 낼 뿐이야. 진짜가 아니란다.'),
-      marta('…그 목소리를 따라가지 마라. 네가 찾는 아이는 강 건너 안개 속에 있지 않아.'),
+      marta('…그 목소리를 따라가지 마라. 안개 속에서 부르는 건 네가 그리는 그 아이가 아니란다.'),
       { speaker: HERO_NAME, portrait: 'hero-neutral', text: '(모두 그리운 사람의 목소리를 들었다. 그리고 그 목소리를 따라 걸어갔다.)' },
     ],
   },
@@ -758,7 +778,8 @@ export const QUESTS: QuestDef[] = [
     ],
     rewardXp: 45, rewardGold: 45, rewardItems: [{ id: 'dried-fish', count: 3 }],
     offer: [
-      fisher('갈대밭 물가에 그물 세 개가 엉켰어. 마물이 어슬렁거려 손도 못 대고 있지.'),
+      fisher('이 집 그물은 같이 배 타던 친구 거야. 그 친구가 사라진 뒤로 내가 대신 손보고 있지.'),
+      fisher('그런데 갈대밭 물가에 그물 세 개가 엉켰어. 마물이 어슬렁거려 손도 못 대고 있지.'),
       fisher('자네 칼 좀 쓰는 것 같던데. 풀어서 가져다주면 섭섭지 않게 해 주지.'),
       hero('그물 셋이요. 가져올게요.'),
     ],
@@ -777,8 +798,8 @@ export const QUESTS: QuestDef[] = [
     ],
     reminder: [line('doran', '도란', '점액은 아직이냐? 다섯 마리 분이다.')],
     done: [
-      line('doran', '도란', '오, 이 끈적한 것 좀 봐라. 좋아, 이걸로 네 칼 한번 담금질해 주마. 이번엔 공짜다!'),
-      line('doran', '도란', '앞으로는 골드만 가져오면 언제든 날을 세워 주지. 강화라고 하는 거다. 많이 두들길수록 단단해져.'),
+      line('doran', '도란', '오, 이 끈적한 것 좀 봐라. 좋아, 이걸 먹여서 네 검을 한번 단단하게 다져 주마. 이번엔 공짜다!'),
+      line('doran', '도란', '앞으로는 골드만 가져오면 언제든 손봐 주지. 강화라고 하는 거다. 많이 손볼수록 단단해져.'),
     ],
   },
   {
@@ -1000,13 +1021,22 @@ export function talkTo(npc: NpcId, state: QuestState): TalkResult | undefined {
   if (subTarget) return talkStep(subTarget);
   const offer = ordered.find(q => q.giver === npc && canStart(q, state));
   if (offer) return { lines: offer.offer, state: { ...state, [offer.id]: { status: 'active', count: 0 } }, accepted: offer };
-  const active = ordered.find(q => state[q.id]?.status === 'active'
-    && (q.remindersByNpc?.[npc] !== undefined || q.giver === npc || reportTo(q) === npc));
-  if (active) {
-    const lines = active.remindersByNpc?.[npc] ?? (active.giver === npc ? active.reminder : undefined);
+  for (const q of ordered) {
+    if (state[q.id]?.status !== 'active') continue;
+    const lines = reminderFor(q, npc, state[q.id]!);
     if (lines?.length) return { lines, state };
   }
   return undefined;
+}
+
+/** 진행 중인 퀘스트에서 이 사람이 할 안내 (단계별 안내 > 사람별 안내 > 의뢰인의 안내) */
+function reminderFor(def: QuestDef, npc: NpcId, progress: QuestProgress): DialogueLine[] | undefined {
+  const stepped = def.remindersByStep?.[npc];
+  if (stepped) {
+    const step = progress.step ?? 0;
+    return stepped.find(r => step >= r.steps[0] && step <= r.steps[1])?.lines;
+  }
+  return def.remindersByNpc?.[npc] ?? (def.giver === npc ? def.reminder : undefined);
 }
 
 function advance(state: QuestState, def: QuestDef, by: number): QuestState {

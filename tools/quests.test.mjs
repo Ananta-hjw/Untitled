@@ -18,7 +18,7 @@ test('퀘스트는 마을 사람이 주고, 대사의 화자와 그림이 그 �
     if (q.objective.map) assert.ok(MAPS[q.objective.map], q.id);
     if (q.objective.event === 'talk') assert.ok(names[q.objective.npc] && (q.target?.length || q.steps?.[0].lines?.length), q.id);
     assert.ok(q.objective.need > 0 && q.rewardXp > 0, q.id);
-    for (const l of [...q.offer, ...q.reminder, ...Object.values(q.remindersByNpc ?? {}).flat(), ...q.done, ...(q.target ?? []), ...(q.steps ?? []).flatMap(o => o.lines ?? [])]) {
+    for (const l of [...q.offer, ...q.reminder, ...Object.values(q.remindersByNpc ?? {}).flat(), ...Object.values(q.remindersByStep ?? {}).flat().flatMap(r => r.lines), ...q.done, ...(q.target ?? []), ...(q.steps ?? []).flatMap(o => o.lines ?? [])]) {
       if (l.portrait && l.portrait !== 'hero-neutral') assert.equal(l.speaker, names[l.portrait], `${q.id}: ${l.text}`);
     }
   }
@@ -41,7 +41,7 @@ test('순찰 조사 전에는 테온 자신의 안내를 하고, 조사 후에�
 });
 
 test('다른 보고 대상에게 의뢰인 전용 안내를 대신 말하게 하지 않는다', () => {
-  for (const q of QUESTS.filter(q => q.turnIn && q.turnIn !== q.giver && !q.remindersByNpc?.[q.turnIn])) {
+  for (const q of QUESTS.filter(q => q.turnIn && q.turnIn !== q.giver && !q.remindersByNpc?.[q.turnIn] && !q.remindersByStep?.[q.turnIn])) {
     // 앞선 메인과 서브는 끝낸 상태로 두고 보고 전에만 말을 건다.
     const state = Object.fromEntries(QUESTS.map(def => [def.id, { status: 'done', count: 1 }]));
     state[q.id] = { status: 'active', count: 0 };
@@ -200,4 +200,22 @@ test('중간 진행 안내(remindersByNpc), 리네아의 첫 잉크 선행 단�
   // 테온의 도시락은 낮 전용(dayOnly)이다
   const teonLunch = QUESTS.find(q => q.id === 'teon-lunch');
   assert.equal(teonLunch?.dayOnly, true);
+});
+
+test('단계별 안내(remindersByStep): 부탁받기 전에는 재촉하지 않고, 끝난 일은 다시 시키지 않는다', () => {
+  const at = (quest, step, npc) => talkTo(npc, { [quest]: { status: 'active', count: 0, step } })?.lines.map(l => l.text).join(' ');
+  // 멈춘 나루: 에반·여관 주인을 만나기 전에는 핀·마르타·여관 주인이 일을 재촉하지 않는다
+  for (const npc of ['finn', 'marta', 'fog-innkeeper']) assert.equal(at('still-ferry', 0, npc), undefined, npc);
+  assert.equal(at('still-ferry', 1, 'finn'), undefined);
+  assert.match(at('still-ferry', 3, 'marta'), /풀무/);
+  // 풀무를 밟은 뒤에는 풀무 얘기를 다시 하지 않고 핀에게 보낸다
+  assert.doesNotMatch(at('still-ferry', 6, 'marta'), /풀무/);
+  assert.match(at('still-ferry', 6, 'marta'), /핀/);
+  assert.doesNotMatch(at('still-ferry', 6, 'fog-innkeeper'), /마르타 할멈과/);
+  assert.match(at('still-ferry', 6, 'finn'), /갈대밭 늪/);
+  // 사라진 다섯: 여관 주인에게 듣기 전에는 마르타가 재촉하지 않는다
+  assert.equal(at('missing-five', 0, 'marta'), undefined);
+  assert.match(at('missing-five', 2, 'marta'), /다른 집/);
+  // 동쪽 고갯길: 딱정벌레를 쫓기 전 도르는 이름을 대지 않고 길만 일러 준다
+  assert.doesNotMatch(at('mountain-pass', 0, 'dor'), /도르/);
 });
