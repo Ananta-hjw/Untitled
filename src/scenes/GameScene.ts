@@ -16,6 +16,7 @@ import { MistWeaverEffects, preloadMistWeaverEffects } from '../combat/MistWeave
 import { FogApparition, placePreviewBell, preloadFogEncounter, SHRINE_BELL_SPOT, SIA_APPARITION_SPOT } from '../story/fogApparition';
 import { ASH_SLOW, MONSTERS, enemyHitReaches, isCharger, monsterDamageTaken, shellBlocks, type EnemyHit, type EnemyKey } from '../combat/monsterTypes';
 import { ABSORB, ABSORB_LOOK, NO_ABSORB, absorbDamageScale, absorbElementOf, absorbParry, absorbReach, activeAbsorb, elementReady, insidePool, spendElement, type AbsorbState } from '../combat/absorb';
+import { STAGGER, staggerDamageMultiplier, staggerStunRatio } from '../combat/stagger';
 import { isJustDodge, slowMotionScale, strikeReaches } from '../combat/justDodge';
 import { critMultiplier, gameTimeScale, heavierKind, hitStopMs, strikeKind, type HitKind, type StrikeHitKind } from '../combat/hitFeel';
 import {
@@ -2432,6 +2433,7 @@ export class GameScene extends Phaser.Scene {
     let hitCount = 0;
     let killedCount = 0;
     let bossKilled = false;
+    let staggerBroke = false;
     const cutAngle = Math.hypot(sweep.current.tip.x - sweep.previous.tip.x, sweep.current.tip.y - sweep.previous.tip.y) > 4
       ? Math.atan2(sweep.current.tip.y - sweep.previous.tip.y, sweep.current.tip.x - sweep.previous.tip.x)
       : Math.atan2(trace.direction.y * VERTICAL_SPEED_RATIO, trace.direction.x);
@@ -2465,10 +2467,11 @@ export class GameScene extends Phaser.Scene {
       // 민첩(DEX)만큼 치명타 확률과 치명타 피해 배율이 오른다: 굴린 값을 확률 증가분만큼 낮춘다.
       const strike = strikeKind(trace.counter, finisher, Math.random() - (this.derived.critChance - HIT_FEEL.critChance));
       heaviest = heavierKind(heaviest, strike.kind);
-      // 일섬은 저스트 회피 전용이며 흡수 단수에 영향받지 않고 기본 공격력의 정확히 3배 피해를 준다.
+      // 일섬은 저스트 회피 전용이며 흡수 단수에 영향받지 않고 기본 공격력의 정확히 3배 피해를 준다. 기절 중 적은 1.2배 피해를 입는다.
       const stageMultiplier = trace.counter ? JUST_DODGE.counterDamage : combo.damage;
       const absorbScale = trace.counter ? 1 : absorbDamageScale(trace.absorb?.tier ?? 0);
-      const damage = monsterDamageTaken(Math.round(Phaser.Math.Between(this.stats.damageMin, this.stats.damageMax) * stageMultiplier * critMultiplier(strike.crit, this.derived.critDamage) * this.resonanceDamage() * absorbScale), enemy.stats.defense);
+      const staggerScale = staggerDamageMultiplier(enemy.stagger);
+      const damage = monsterDamageTaken(Math.round(Phaser.Math.Between(this.stats.damageMin, this.stats.damageMax) * stageMultiplier * critMultiplier(strike.crit, this.derived.critDamage) * this.resonanceDamage() * absorbScale * staggerScale), enemy.stats.defense);
       const died = c.hurt(damage);
       if (elementHit) this.releaseAbsorb(trace, enemy, bounds.centerX, bounds.centerY, died);
       if (died) {
@@ -2496,6 +2499,19 @@ export class GameScene extends Phaser.Scene {
       const heavy = (strike.kind !== 'normal' ? HIT_FEEL.heavyKnockback : 1)
         * (elementHit && trace.absorb?.element === 'force' ? ABSORB.force.knockbackScale : 1);
       this.resolveEnemyHit(enemy, died, trace.direction.x, trace.direction.y, PLAYER.knockback * combo.knockback * heavy);
+      // 정예·보스 노란색 게이지: 정밀 패링 기운(1·2·3단)이 모인 칼질로 맞힐 때 단수만큼 닳고, 0이 되면 기절한다.
+      if (!died && !trace.counter && (trace.absorb?.tier ?? 0) > 0 && enemy.stagger) {
+        const staggerHit = enemy.applyStaggerDamage(this.now, trace.absorb!.tier);
+        if (staggerHit.broke) {
+          staggerBroke = true;
+          heaviest = heavierKind(heaviest, 'finisher');
+          this.impacts.parryBurst(bounds.centerX, bounds.centerY, trace.direction.x, trace.direction.y, 'chainBreak', 3, this.now, c.y + 2);
+          this.impacts.screenFlash(0xffe066, 0.18, 220);
+          this.combatAudio.playChainBreak();
+          this.hud.showCallout(`${enemy.stats.name} 기절!`, { color: '#ffe875', stroke: '#2a1600', scale: 1.38 });
+          this.progressEffects.showPopup(c.x, c.y - (enemy.stats.height + 55), '기절!', '#ffe875');
+        }
+      }
     }
     if (internalRecovered) this.drawHud();
     if (hitCount > 0) this.bumpHitCombo(hitCount, trace.counter ? 'counter' : 'normal');
@@ -2506,7 +2522,7 @@ export class GameScene extends Phaser.Scene {
       this.cameras.main.shake(ms, intensity);
       this.hitStop(killed ? heavierKind(heaviest, 'kill') : heaviest);
       this.combatAudio.playHit(heaviest, killed, lastKill);
-      const zoomPeak = attackZoomPeak(heaviest, killed, lastKill);
+      const zoomPeak = Math.max(attackZoomPeak(heaviest, killed, lastKill), staggerBroke ? 1.065 : 1);
       if (zoomPeak > 1) this.triggerCameraZoom(zoomPeak, ATTACK_FEEL.zoomInMs, lastKill ? 240 : ATTACK_FEEL.zoomOutMs);
       if (lastKill) {
         this.parrySlowOutScaleVal = ATTACK_FEEL.lastKillSlowScale;
@@ -3973,7 +3989,23 @@ export class GameScene extends Phaser.Scene {
         if (chainBreak) {
           this.combatAudio.playChainBreak();
           player.flash(0xfff0a0);
-          this.hud.showCallout('연속 패링 파훼!', { color: '#ffe47a', stroke: '#4a1c04', scale: 1.58 });
+          let brokeByChain = false;
+          if (enemy.stagger) {
+            const ec = enemy.character;
+            const staggerHit = enemy.applyStaggerAmount(now, STAGGER.chainBreakDamage);
+            if (staggerHit.broke) {
+              brokeByChain = true;
+              this.impacts.parryBurst(ec.x, ec.y - 60, -awayX, -awayY, 'chainBreak', 3, now, ec.y + 2);
+              this.impacts.screenFlash(0xffe066, 0.2, 240);
+              this.progressEffects.showPopup(ec.x, ec.y - (enemy.stats.height + 55), '기절!', '#ffe875');
+            } else if (staggerHit.lost > 0) {
+              this.progressEffects.showPopup(ec.x, ec.y - (enemy.stats.height + 45), `태세 -${staggerHit.lost}`, '#ffe066');
+            }
+          }
+          this.hud.showCallout(
+            brokeByChain ? `${enemy.stats.name} 기절!` : '연속 패링 파훼!',
+            { color: '#ffe47a', stroke: '#4a1c04', scale: 1.58 },
+          );
         } else {
           this.combatAudio.playParry('perfect', chain);
           player.flash(chain >= 2 ? 0xfff0b0 : 0xd0f4ff);
@@ -4257,7 +4289,7 @@ export class GameScene extends Phaser.Scene {
       }
       if (hitTarget) {
         const tc = hitTarget.character;
-        const damage = monsterDamageTaken(shot.damage, hitTarget.stats.defense);
+        const damage = monsterDamageTaken(Math.round(shot.damage * staggerDamageMultiplier(hitTarget.stagger)), hitTarget.stats.defense);
         const died = tc.hurt(damage, shot.unbound ? 0xfff0a0 : 0xbfe9ff);
         this.showDamage(tc.x, tc.y - 110, damage, shot.unbound ? '#ffe878' : '#bfe9ff', shot.unbound ? 52 : 44, shot.dx);
         this.impacts.impact(tc.x, tc.y - 60, shot.dx, shot.dy, shot.unbound ? 'finisher' : 'counter', time, tc.y);
@@ -4347,7 +4379,7 @@ export class GameScene extends Phaser.Scene {
       for (const enemy of this.enemies) {
         const c = enemy.character;
         if (!c.alive || enemy.untouchable || !insidePool(c.x - pool.x, c.y - pool.y)) continue;
-        const damage = monsterDamageTaken(Math.round(this.stats.damageMax * tickRatio[pool.tier] * this.resonanceDamage()), enemy.stats.defense);
+        const damage = monsterDamageTaken(Math.round(this.stats.damageMax * tickRatio[pool.tier] * this.resonanceDamage() * staggerDamageMultiplier(enemy.stagger)), enemy.stats.defense);
         const died = c.hurt(damage, ABSORB_LOOK.corrosion.color);
         this.showDamage(c.x, c.y - 100, damage, ABSORB_LOOK.corrosion.text, 28);
         if (died) this.resolveEnemyHit(enemy, true, 0, 0, 0);
@@ -4430,7 +4462,7 @@ export class GameScene extends Phaser.Scene {
       enemy.onUnboundParried(now, BOSS.unboundStunMs, enemyPushX, enemyPushY, BLOCK.enemyKnockback);
       if (c.alive && !enemy.untouchable) {
         const shockDamage = monsterDamageTaken(
-          Math.round(this.stats.damageMax * BOSS.unboundCounterScale * this.resonanceDamage()),
+          Math.round(this.stats.damageMax * BOSS.unboundCounterScale * this.resonanceDamage() * staggerDamageMultiplier(enemy.stagger)),
           enemy.stats.defense,
         );
         const died = c.hurt(shockDamage, 0xfff0a0);
@@ -4762,7 +4794,19 @@ export class GameScene extends Phaser.Scene {
       if (time >= this.bossWarningEnd) this.spawnBoss(time);
     }
     const boss = this.boss;
-    if (boss) this.bossHud?.setHp(boss.character.hp, boss.character.maxHp, boss.phase);
+    if (boss) {
+      this.bossHud?.setHp(boss.character.hp, boss.character.maxHp, boss.phase);
+      if (boss.stagger) {
+        this.bossHud?.setStagger(
+          boss.stagger.current,
+          boss.stagger.max,
+          boss.staggerStunned,
+          staggerStunRatio(boss.stagger),
+          boss.staggerRegenerating,
+          time,
+        );
+      }
+    }
   }
 
   private spawnBoss(time: number): void {
@@ -4780,7 +4824,7 @@ export class GameScene extends Phaser.Scene {
       if (!point.boss) continue;
       this.boss = enemy;
       const c = enemy.character;
-      this.bossHud?.showBar(enemy.stats.name, enemy.level, c.hp, c.maxHp);
+      this.bossHud?.showBar(enemy.stats.name, enemy.level, c.hp, c.maxHp, enemy.stagger?.current ?? 0, enemy.stagger?.max ?? 0);
       // 검은 먼지와 충격파 속에서 나타난다.
       this.impacts.impact(c.x, c.y - 80, 0, -1, 'finisher', time, c.y);
       this.impacts.dust(c.x, c.y, 12, time, 90);

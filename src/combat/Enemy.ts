@@ -7,7 +7,8 @@ import { Character } from '../entities/Character';
 import type { NavGrid } from '../world/navGrid';
 import type { WalkArea } from '../world/walkArea';
 import { MonsterSprite, waterShotTexture } from './MonsterSprite';
-import { MONSTERS, WATER_SHOT, isCharger, isEliteKind, isWaterdropMushroom, monsterKind, enemyHitReaches, type EnemyHit, type EnemyKey, type MonsterKind, type MonsterStats } from './monsterTypes';
+import { MONSTERS, WATER_SHOT, isCharger, isEliteKind, isWaterdropMushroom, monsterKind, enemyHitReaches, staggerMaxOf, type EnemyHit, type EnemyKey, type MonsterKind, type MonsterStats } from './monsterTypes';
+import { STAGGER, applyStaggerAmount, applyStaggerHit, createStagger, isStaggerRegenerating, isStaggerStunned, resetStagger, staggerStunRatio, stepStagger, type StaggerHitResult, type StaggerState } from './stagger';
 import { ENEMY_COMBO, pickCombo, type ComboPattern } from './enemyCombo';
 import { buildMeleeLungeHit, plannedMeleeLunge, stepAimTracking, trackLockMs, trackingTurnRate } from './enemyTracking';
 import { FOG_CROW, fogEscape } from './fogCrow';
@@ -91,6 +92,8 @@ export class Enemy {
   readonly color: number;
   /** 1장 보스인지 (combat/bossPattern.ts): 돌진을 잇달아 하고, 보통 공격에 움찔하지 않으며, 절반에서 포효한다 */
   readonly boss: boolean;
+  /** 정예·보스 노란색 게이지(태세/기절 게이지, combat/stagger.ts) */
+  readonly stagger?: StaggerState;
   phase: BossPhase = 1;
   /** 이번 연속 공격에서 남은 돌진 수 */
   private chainLeft = 0;
@@ -133,6 +136,8 @@ export class Enemy {
     if (this.kind === 'swamp-lurker') this.waterJet = new SwampWaterJet(scene);
     this.level = level;
     this.stats = scaleMonster<MonsterStats>(MONSTERS[this.kind ?? 'slime'], level);
+    const staggerMax = staggerMaxOf(this.kind, boss);
+    if (staggerMax !== undefined) this.stagger = createStagger(staggerMax);
     this.color = key === 'retainer-ash' ? 0x9c96b3 : this.stats.color;
     this.character = new Character(scene, x, y, {
       key,
@@ -140,9 +145,11 @@ export class Enemy {
       shadowWidth: this.kind === 'mist-phantom' || this.kind === 'river-fish-hunter' ? 0 : this.kind === 'fog-crow' ? 54 : 100,
       maxHp: this.stats.hp,
       showHpBar: true,
+      alwaysShowHpBar: !boss && this.stagger !== undefined,
       levelTag: level,
       labelOffset: this.kind ? this.stats.height + (this.kind === 'fog-crow' ? 36 : 8) : 96,
     });
+    this.syncStaggerBar();
     this.staggerMark = scene.add.graphics().setVisible(false);
     // 안개 환영은 안개 한 줄기에서 몸이 생기며 나타난다.
     if (this.character.sprite instanceof MonsterSprite) this.character.sprite.playFade('materialize');
@@ -178,6 +185,12 @@ export class Enemy {
     this.updateGhosts(time);
     this.updateHitSquash(time);
     this.updateParryStun(time);
+    if (this.stagger) {
+      const step = stepStagger(this.stagger, dt * 1000, this.state === 'roar');
+      if (step.recoveredFromStun || step.regenerated > 0 || isStaggerStunned(this.stagger)) {
+        this.syncStaggerBar();
+      }
+    }
     this.updateProjectile(time, dt, player, area, onStrike);
     if (c.sprite instanceof MonsterSprite) c.sprite.advance(dt * 1000);
     // 안개 환영은 안개에서 몸이 다 생길 때까지 움직이지 않는다.
@@ -416,8 +429,8 @@ export class Enemy {
     const hitIndex = Math.max(1, Math.min(this.chainTotal, this.chainTotal - this.chainLeft));
     const step = perfect ? this.comboParries : hitIndex;
     const total = Math.max(step, this.chainTotal);
-    const outcome = bossParryOutcome(this.boss || this.comboWindups !== undefined, this.chainLeft, this.comboParries, perfect);
-    const breakStun = this.boss ? BOSS.parryChainStunMs : ENEMY_COMBO.breakStunMs;
+    const outcome = bossParryOutcome(this.boss || this.comboWindups !== undefined, this.chainLeft, this.comboParries, perfect, this.chainTotal);
+    const breakStun = this.elite ? BOSS.parryChainStunMs : ENEMY_COMBO.breakStunMs;
 
     // 정예·보스의 돌진은 패링·막기를 당해도 방향을 꺾지 않고 원래 가려던 자리까지 직진 통과한 뒤 경직한다.
     if (pass && this.chargingNow(time)) {
@@ -518,6 +531,67 @@ export class Enemy {
   /** 현재 패링 경직 상태인지 */
   isParryStunned(time: number): boolean {
     return this.state === 'recover' && time < this.parryStunUntil;
+  }
+
+  /** 정예·보스 노란색 게이지가 깨져 기절 중인지 */
+  get staggerStunned(): boolean {
+    return this.stagger !== undefined && isStaggerStunned(this.stagger);
+  }
+
+  /** 노란색 게이지가 15초 미피격 이후 회복 중인지 */
+  get staggerRegenerating(): boolean {
+    return this.stagger !== undefined && isStaggerRegenerating(this.stagger);
+  }
+
+  /** 정밀 패링이 모인 공격에 맞았을 때 노란색 게이지를 깎고, 0이 되면 기절시킨다. */
+  applyStaggerDamage(time: number, absorbTier: number): StaggerHitResult {
+    if (!this.stagger || this.state === 'dead') return { lost: 0, broke: false };
+    const result = applyStaggerHit(this.stagger, absorbTier, {
+      preventBreak: this.state === 'roar',
+    });
+    if (result.broke) this.triggerStaggerStun(time, STAGGER.stunMs);
+    if (result.lost > 0 || result.broke) this.syncStaggerBar();
+    return result;
+  }
+
+  /** 연속 패링 파훼 등 지정량만큼 노란색 게이지를 깎고, 0이 되면 기절시킨다. */
+  applyStaggerAmount(time: number, amount: number): StaggerHitResult {
+    if (!this.stagger || this.state === 'dead') return { lost: 0, broke: false };
+    const result = applyStaggerAmount(this.stagger, amount, {
+      preventBreak: this.state === 'roar',
+    });
+    if (result.broke) this.triggerStaggerStun(time, STAGGER.stunMs);
+    if (result.lost > 0 || result.broke) this.syncStaggerBar();
+    return result;
+  }
+
+  private triggerStaggerStun(time: number, durationMs: number): void {
+    if (this.state === 'dead' || this.state === 'roar') return;
+    const c = this.character;
+    this.hazards?.clearAim();
+    this.hazards?.cancelVeil();
+    this.cancelStrike();
+    this.chainLeft = 0;
+    this.chainPending = false;
+    this.comboParries = 0;
+    this.state = 'recover';
+    this.timer = Math.max(this.timer, time + durationMs);
+    this.parryStunUntil = Math.max(this.parryStunUntil, time + durationMs);
+    this.parryStunPerfect = true;
+    this.hitAt = time;
+    const { scaleX, scaleY } = hitSquash(0);
+    c.sprite.setScale(scaleX, scaleY).setPosition(0, 0);
+    c.flash(0xffe870);
+  }
+
+  private syncStaggerBar(): void {
+    if (!this.stagger) return;
+    this.character.setStagger(
+      this.stagger.current,
+      this.stagger.max,
+      isStaggerStunned(this.stagger),
+      staggerStunRatio(this.stagger),
+    );
   }
 
   /** 맞으면 준비 동작이 끊기고 잠깐 멈칫한다. 이미 더 긴 패링 경직 중이거나 돌진 통과 경직 예약 중이면 덮어쓰지 않는다. */
@@ -696,6 +770,10 @@ export class Enemy {
     this.hitAt = undefined;
     this.parryStunUntil = 0;
     this.staggerMark.setVisible(false);
+    if (this.stagger && isStaggerStunned(this.stagger)) {
+      resetStagger(this.stagger);
+      this.syncStaggerBar();
+    }
     this.character.sprite.setPosition(0, 0).setScale(1);
     this.character.knockback.set(0, 0);
     this.state = 'roar';
@@ -728,6 +806,10 @@ export class Enemy {
     this.cancelStrike();
     const spawn = this.patrolHome ?? this.waterline ?? { x, y };
     this.character.revive(spawn.x, spawn.y);
+    if (this.stagger) {
+      resetStagger(this.stagger);
+      this.syncStaggerBar();
+    }
     const sprite = this.character.sprite;
     if (sprite instanceof MonsterSprite && sprite.hasFade) sprite.playFade('materialize');
     else {

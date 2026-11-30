@@ -31,8 +31,8 @@ export const BOSS = {
   chainGapMs: 360,
   /** 보스 연타 중 앞 타를 패링했을 때 다음 타가 이어지는 리듬 간격(ms) */
   parryChainGapMs: 240,
-  /** 보스 연타의 마지막 타까지 연속 패링으로 파훼했을 때의 대경직 시간(ms) */
-  parryChainStunMs: 2000,
+  /** 보스 연타 파훼는 별도 대경직 없이 노란색 게이지 추가 감소(STAGGER.chainBreakDamage = 2)로 일원화한다. */
+  parryChainStunMs: 0,
   /** 차지 패링으로 보스 강공격·장막을 파훼할 때의 반사 피해 배율 (대경직 없음) */
   unboundStunMs: 0,
   unboundCounterScale: 1.6,
