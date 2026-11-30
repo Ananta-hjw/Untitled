@@ -108,7 +108,7 @@ import { BONFIRE, FESTIVAL, FESTIVAL_RAIDERS, FESTIVAL_SAVE_KEY, FESTIVAL_WALK_S
 import { FestivalStage, preloadFestival } from './FestivalStage';
 import { RestStage, preloadRestArt } from './RestStage';
 import { NightBellStage } from './NightBellStage';
-import { INN_NIGHT, INN_SLEEPWALK_SPEED, NIGHT_BELL_INN, NIGHT_BELL_MORNING, NIGHT_BELL_WALK_SCALE, RIVER_WAKE_STEPS } from '../story/nightBell';
+import { INN_NIGHT, INN_SLEEPWALK_SPEED, NIGHT_BELL_INN, NIGHT_BELL_MORNING, NIGHT_BELL_WALK_SCALE, RIVER_WAKE_STEPS, THAT_NIGHT_CAPTION, THAT_NIGHT_MORNING } from '../story/nightBell';
 import { DeathPanel } from '../ui/DeathPanel';
 import { deathReport, emptyDamageLog, recordDamage, type DamageLog } from '../combat/damageLog';
 import { justDodgeWindowMs, loadSettings, saveSettings, sizeScale, type Settings } from '../ui/settingsData';
@@ -118,7 +118,7 @@ import { MARKER_STYLE, Npc, preloadNpcs } from '../entities/Npc';
 import { NPCS, nextStressCount, stressNpcs } from '../world/npcs';
 import { drawFerryArtPreview, preloadFerryArtPreview } from '../world/ferryArtPreview';
 import { chapterTwoPreviewNpcs, isCastPreviewGroup, isFerryArtPreview, previewCastNpcs, type CastPreviewGroup } from '../world/chapterTwoNpcs';
-import { CHAPTER_TWO_INSPECTIONS, FERN, FERN_CART, FERN_CART_FOOTPRINT, chapterTwoDialogue, chapterTwoNpcs, chapterTwoSpots, eastPassBlockedDialogue, eastPassOpen, FERRY_PEOPLE, FERRY_WITNESS_POSES, FERRY_INN, FERRY_SMITHY, STORY_SPOT_ART, ferryInnRepaired, martaShopOpen, FERRY_NIGHT_START, FERRY_NIGHT_LEVEL, FERRY_RIVERBANK, FERRY_SLEEPWALK_PATH, ferryInnRestOpen, ferryNight, ferryNightSpawns, ferryNightStep, fernCartState, fernCartVisible, fernExtraStock, fernMothHunt, fernShopOpen, shelterRestOpen } from '../story/chapterTwo';
+import { CHAPTER_TWO_INSPECTIONS, FERN, FERN_CART, FERN_CART_FOOTPRINT, chapterTwoDialogue, chapterTwoNpcs, chapterTwoSpots, eastPassBlockedDialogue, eastPassOpen, FERRY_PEOPLE, FERRY_WITNESS_POSES, FERRY_INN, FERRY_SMITHY, STORY_SPOT_ART, ferryInnRepaired, martaShopOpen, BELL_RINGER_CAUGHT_POSES, BELL_RINGER_LEAVE_PATH, ferryDusk, FERRY_NIGHT_START, FERRY_NIGHT_LEVEL, FERRY_RIVERBANK, FERRY_SLEEPWALK_PATH, ferryInnRestOpen, ferryNight, ferryNightSpawns, ferryNightStep, thatNightStep, fernCartState, fernCartVisible, fernExtraStock, fernMothHunt, fernShopOpen, shelterRestOpen } from '../story/chapterTwo';
 import fernCartDamagedUrl from '../assets/village/rowen/fern-cart-damaged.webp?url';
 import fernCartRepairedUrl from '../assets/village/rowen/fern-cart-repaired.webp?url';
 import { PerfOverlay } from '../ui/PerfOverlay';
@@ -227,6 +227,8 @@ export class GameScene extends Phaser.Scene {
   private baseWalkArea?: WalkArea;
   private awayNpcs = new Set<Npc>();
   private departingNpcs = new Set<Npc>();
+  /** 맵을 다시 열지 않고 걸어가 사라지는 사람과 그 도착점 (퀘스트 8: 모르간에게 끌려가는 사내) */
+  private leavingNpcs = new Map<Npc, Point>();
   private arenaRing?: Phaser.GameObjects.Graphics;
   /**
    * 동료(entities/companion.ts): 함께 다니는 사람(저장된다), 그려지는 NPC, 쓰러진 시각, 패링·저스트 회피로 먼저 노릴 적.
@@ -712,6 +714,7 @@ export class GameScene extends Phaser.Scene {
     this.baseWalkArea = undefined;
     this.awayNpcs = new Set();
     this.departingNpcs = new Set();
+    this.leavingNpcs = new Map();
     this.companion = undefined;
     this.companionDownAt = undefined;
     this.companionFocus = undefined;
@@ -764,7 +767,9 @@ export class GameScene extends Phaser.Scene {
     if (this.playFestival) preloadFestival(this);
     preloadIcons(this);
     // 습격 중에는 이 맵에 나올 모든 무리의 그림을 미리 읽는다(대화 뒤 다음 무리가 바로 나타난다).
-    preloadMonsters(this, [...this.map.enemies, ...this.duskSpawns(), ...ferryNightSpawns(this.quests, this.mapId), ...raidSpawnsAnyStep(this.quests, this.mapId), ...this.previewMonsters()]);
+    // 퀘스트 9의 밤에는 발자국을 따라가다 안개 환영이 나타나므로 미리 읽어 둔다.
+    const trailPhantoms = this.mapId === 'ferry-village' && thatNightStep(this.quests) !== undefined ? [{ key: 'mist-phantom' as const, x: 0, y: 0 }] : [];
+    preloadMonsters(this, [...this.map.enemies, ...this.duskSpawns(), ...ferryNightSpawns(this.quests, this.mapId), ...trailPhantoms, ...raidSpawnsAnyStep(this.quests, this.mapId), ...this.previewMonsters()]);
     if (this.previewMistWeaver) {
       preloadMistWeaverEffects(this);
       preloadMistWeaverClones(this);
@@ -1130,6 +1135,7 @@ export class GameScene extends Phaser.Scene {
       }
     }
     this.finishSerenaEvacuation();
+    this.finishLeavingNpcs();
     for (const door of this.doorMarkers) if (door.marker) door.text.setY(door.spot.y - 150 - Math.abs(Math.sin(time / 320)) * 8);
     this.applyKnockback(this.player, dt);
     this.updateReflectedShots(time, dt);
@@ -1829,7 +1835,8 @@ export class GameScene extends Phaser.Scene {
 
   private drawChapterShade(width: number): void {
     const raid = chapterPhase(this.quests) === 'raid';
-    const dusk = isDusk(this.quests) && !this.map.interior;
+    // 해 질 무렵: 1장 순찰~축제 전야의 로웬, 2장 퀘스트 8 동안의 나루 바깥
+    const dusk = (isDusk(this.quests) || (ferryDusk(this.quests) && this.mapId === 'ferry-village')) && !this.map.interior;
     // 종소리의 밤(퀘스트 6): 나루와 여관 안이 어둡다.
     const ferryDark = ferryNight(this.quests) && (this.mapId === 'ferry-village' || this.mapId === FERRY_INN);
     if (ferryDark) {
@@ -2910,6 +2917,8 @@ export class GameScene extends Phaser.Scene {
       : signLines ?? ((npc && (chapterTwoDialogue(npc, this.quests) ?? chapterDialogue(npc, this.quests))) || (target.dialogue ? DIALOGUES[target.dialogue] : []));
     const dialoguePoses = npc === 'sia' && quest?.progressed?.id === 'sia-knot'
       ? ['take-cord', 'first-wrap', 'second-wrap', 'finish-knot']
+      // 퀘스트 8: 종을 치다 들킨 사내는 놀라 종을 내리고 고개를 숙인다(한 번 재생).
+      : npc === 'bell-ringer' && quest?.progressed?.id === 'two-bells' ? BELL_RINGER_CAUGHT_POSES
       : npc && quest?.progressed?.id === 'missing-five' ? FERRY_WITNESS_POSES[npc] : undefined;
     const previousPose = talked?.currentStoryAction;
     this.dialogue.open(lines, () => {
@@ -2929,13 +2938,21 @@ export class GameScene extends Phaser.Scene {
         }
         const deferShade = quest.stepDone?.cutscene === 'night-bell'
           || quest.completed?.id === 'night-bell'
+          || quest.completed?.id === 'two-bells' || !!quest.stepDone?.morning
           || (beforePhase === 'raid' && chapterPhase(this.quests) === 'aftermath');
         this.refreshQuests(deferShade);
       }
+      // 퀘스트 8: 붙잡힌 사내는 모르간이 창고 쪽으로 데려간다.
+      if (npc === 'bell-ringer' && quest?.stepDone?.npc === 'bell-ringer' && talked) this.sendNpcAway(talked, BELL_RINGER_LEAVE_PATH);
       // 단계 보상: 이 대화로 마친 단계가 기술을 가르쳐 주면 배운다(떠날 채비의 루안).
       if (quest?.stepDone?.rewardSkill) this.learnSkill(quest.stepDone.rewardSkill);
       // 그 자리에서 하룻밤을 보내는 단계(고개의 쉼터): 화면이 어두워졌다 밝아지며 쉰다.
       if (quest?.stepDone?.night) this.spendNight('shelter');
+      // 퀘스트 9: 강가의 에반과 이야기하면 날이 밝아 나루 여관에서 아침을 맞는다.
+      if (quest?.stepDone?.morning) {
+        this.applyRest('ferry-inn');
+        this.transitionToMorning(REST_POINTS['ferry-inn'].at, FERRY_INN, THAT_NIGHT_MORNING);
+      }
       // 퀘스트 6: 방을 얻으면 여관의 밤, 물가에서 깨우면 깨어나는 연출
       if (quest?.stepDone?.cutscene === 'night-bell') this.startNightBell();
       if (quest?.stepDone?.cutscene === 'river-wake') this.startRiverWake();
@@ -2950,6 +2967,8 @@ export class GameScene extends Phaser.Scene {
           quest.completed.rewardEnhance ?? [],
         );
         if (quest.completed.rewardSkill) this.learnSkill(quest.completed.rewardSkill);
+        // 퀘스트 8을 마치면 그날 밤으로 넘어간다(퀘스트 9: 진짜 종소리에 토비가 사라진다).
+        if (quest.completed.id === 'two-bells') this.transitionToMorning({ ...FERRY_NIGHT_START }, 'ferry-village', THAT_NIGHT_CAPTION);
         // 종소리의 밤이 끝나면 여관에서 아침을 맞는다.
         if (quest.completed.id === 'night-bell') {
           this.applyRest('ferry-inn');
@@ -3147,6 +3166,7 @@ export class GameScene extends Phaser.Scene {
 
   private refreshQuests(deferShade = false): void {
     if (this.player) this.syncRaidEnemies();
+    if (this.player) this.syncStoryPhantoms();
     if (!deferShade) this.drawChapterShade(this.scale.gameSize.width);
     this.syncFerryNight();
     this.syncFernCart();
@@ -3230,6 +3250,34 @@ export class GameScene extends Phaser.Scene {
     }
     npc.setQuestMarker(undefined);
     this.interactables = this.interactables.filter(spot => spot !== npc.spot);
+  }
+
+  /** 나루의 밤에 나와야 할 안개 환영이 하나도 없으면 그 자리에 불러낸다 (퀘스트 9: 발자국을 따라가다 단계가 바뀌면 맵을 다시 열지 않고 나타난다). */
+  private syncStoryPhantoms(): void {
+    if ([...this.storyEnemies].some(e => e.character.alive)) return;
+    for (const spawn of ferryNightSpawns(this.quests, this.mapId)) {
+      const phantom = new Enemy(this, spawn.key, spawn.x, spawn.y, FERRY_NIGHT_LEVEL);
+      this.enemies.push(phantom);
+      this.storyEnemies.add(phantom);
+    }
+  }
+
+  /** 사람을 그 자리에서 대화할 수 없게 하고 to까지 걸어가게 한다. 닿으면 사라진다(finishLeavingNpcs). */
+  private sendNpcAway(npc: Npc, path: Point[]): void {
+    npc.setStoryAction();
+    npc.setQuestMarker(undefined);
+    npc.walkTo(path, 0.9);
+    this.leavingNpcs.set(npc, path[path.length - 1]);
+    this.interactables = this.interactables.filter(spot => spot !== npc.spot);
+  }
+
+  private finishLeavingNpcs(): void {
+    for (const [npc, to] of this.leavingNpcs) {
+      if (npc.walking && Math.hypot(npc.x - to.x, npc.y - to.y) > 24) continue;
+      this.leavingNpcs.delete(npc);
+      this.npcs = this.npcs.filter(n => n !== npc);
+      npc.destroy();
+    }
   }
 
   private finishSerenaEvacuation(): void {

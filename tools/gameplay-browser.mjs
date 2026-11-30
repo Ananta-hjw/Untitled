@@ -6048,3 +6048,110 @@ test('습격 중 리네아의 집은 북쪽 길을 막기 전까지 잠기고, �
   assert.equal(result.night, 'ferry-village');
   assert.equal(result.day, 'east-pass', '밤이 아니면 마지막으로 쉰 곳(고개 쉼터)');
 });
+
+test('퀘스트 8 두 개의 종소리: 핀의 제보 뒤 해 질 녘 나루, 창고 뒤 사내가 종을 치다 붙잡혀 끌려가고, 청동 부스러기를 주워 에반에게 알린다', { timeout: 120000 }, async () => {
+  await load('in-ferry-inn&companion=none');
+  const result = await evaluate(`(async () => {
+    const { QUESTS } = await import('/src/story/quests.ts');
+    const g = window.__game;
+    let s = g.scene.getScene('game'), t = performance.now();
+    const seed = {};
+    for (const q of QUESTS.filter(q => q.main)) {
+      seed[q.id] = { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) };
+      if (q.id === 'missing-five') break;
+    }
+    seed['two-bells'] = { status: 'active', count: 0 };
+    localStorage.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
+    const restart = async map => {
+      s.scene.restart({ map }); g.step(t += 16, 16);
+      for (let i = 0; i < 300; i++) {
+        s = g.scene.getScene('game');
+        if (s.mapId === map && s.sys.isActive() && s.minimap && !s.traveling) return;
+        await new Promise(r => setTimeout(r, 10)); g.step(t += 16, 16);
+      }
+      throw Error('맵 재시작 시간 초과: ' + map);
+    };
+    const talk = id => {
+      const n = s.npcs.find(n => n.def.id === id);
+      s.openDialogue(n.spot);
+      const poses = [];
+      while (s.dialogue.isOpen) { poses.push(n.currentStoryAction); s.dialogue.advance(); }
+      return poses;
+    };
+    await restart('in-ferry-inn');
+    talk('finn');
+    const afterFinn = s.quests['two-bells'].step;
+    await restart('ferry-village');
+    const dusk = !!s.chapterShade;
+    const ringer = s.npcs.find(n => n.def.id === 'bell-ringer');
+    const ringing = ringer?.currentStoryAction;
+    const textureOk = ringer && ringer.figure.texture.key !== '__MISSING';
+    const poses = talk('bell-ringer');
+    const leading = s.leavingNpcs.size;
+    const talkable = s.interactables.includes(ringer.spot);
+    for (let i = 0; i < 900 && s.npcs.includes(ringer); i++) g.step(t += 16, 16);
+    const gone = !s.npcs.includes(ringer);
+    const shard = s.interactables.find(i => i.id === 'story-bronze-shard');
+    s.openDialogue(shard); while (s.dialogue.isOpen) s.dialogue.advance();
+    const afterShard = s.quests['two-bells'].step;
+    await restart('in-ferry-inn'); talk('finn');
+    await restart('ferry-village'); talk('evan');
+    const done = s.quests['two-bells'].status;
+    // 끝나면 "그날 밤" 자막을 거쳐 밤의 나루로 넘어간다.
+    const transitioning = s.traveling;
+    for (let i = 0; i < 800 && s.traveling; i++) { g.step(t += 16, 16); await new Promise(r => setTimeout(r, 5)); s = g.scene.getScene('game'); }
+    for (let i = 0; i < 300 && !(s.mapId === 'ferry-village' && s.sys.isActive() && s.minimap && !s.traveling); i++) { await new Promise(r => setTimeout(r, 10)); g.step(t += 16, 16); s = g.scene.getScene('game'); }
+    const nightAfter = transitioning && !!s.chapterShade && s.quests['that-night']?.status === 'active';
+    localStorage.removeItem('untitled-rpg.quests');
+    return { afterFinn, dusk, ringing, textureOk, caught: poses.includes('caught-startle') && poses.includes('caught-silent'), leading, talkable, gone, shard: !!shard, afterShard, done, nightAfter };
+  })()`, 100000);
+  assert.deepEqual(result, { afterFinn: 1, dusk: true, ringing: 'ring', textureOk: true, caught: true, leading: 1, talkable: false,
+    gone: true, shard: true, afterShard: 3, done: 'done', nightAfter: true });
+});
+
+test('퀘스트 9 그날 밤에도: 밤의 나루에서 마르타의 외침 → 발자국과 안개 환영 → 강가의 에반 → 여관에서 아침 → 마르타가 청동을 알아본다', { timeout: 120000 }, async () => {
+  await load('ferry-village&companion=none');
+  const result = await evaluate(`(async () => {
+    const { QUESTS } = await import('/src/story/quests.ts');
+    const g = window.__game;
+    let s = g.scene.getScene('game'), t = performance.now();
+    const seed = {};
+    for (const q of QUESTS.filter(q => q.main)) {
+      seed[q.id] = { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) };
+      if (q.id === 'two-bells') break;
+    }
+    seed['that-night'] = { status: 'active', count: 0 };
+    localStorage.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
+    const ready = map => s.mapId === map && s.sys.isActive() && s.minimap && !s.traveling;
+    const restart = async map => {
+      s.scene.restart({ map }); g.step(t += 16, 16);
+      for (let i = 0; i < 300; i++) {
+        s = g.scene.getScene('game');
+        if (ready(map)) return;
+        await new Promise(r => setTimeout(r, 10)); g.step(t += 16, 16);
+      }
+      throw Error('맵 재시작 시간 초과: ' + map);
+    };
+    const flush = () => { while (s.dialogue.isOpen) s.dialogue.advance(); };
+    const talk = id => { s.openDialogue(s.npcs.find(n => n.def.id === id).spot); flush(); };
+    const inspect = id => { s.openDialogue(s.interactables.find(i => i.id === id)); flush(); };
+    await restart('ferry-village');
+    const night = !!s.chapterShade, people = s.npcs.map(n => n.def.id).sort();
+    talk('marta');
+    inspect('story-toby-trail-1');
+    const phantoms = s.enemies.filter(e => e.kind === 'mist-phantom' && e.character.alive).length;
+    for (let i = 0; i < 3; i++) s.questEvent({ type: 'kill', map: 'ferry-village', monster: 'mist-phantom' });
+    inspect('story-toby-trail-2');
+    talk('evan');
+    for (let i = 0; i < 800 && s.traveling; i++) { g.step(t += 16, 16); await new Promise(r => setTimeout(r, 5)); s = g.scene.getScene('game'); }
+    for (let i = 0; i < 300 && !ready('in-ferry-inn'); i++) { await new Promise(r => setTimeout(r, 10)); g.step(t += 16, 16); s = g.scene.getScene('game'); }
+    const morning = { map: s.mapId, shade: !!s.chapterShade, rest: JSON.parse(localStorage.getItem('untitled-rpg.rest') ?? '{}').point };
+    await restart('in-ferry-marta-smithy');
+    talk('marta');
+    const done = s.quests['that-night'].status;
+    localStorage.removeItem('untitled-rpg.quests'); localStorage.removeItem('untitled-rpg.rest');
+    return { night, people, phantoms, morning, done };
+  })()`);
+  assert.deepEqual(result, { night: true, people: ['evan', 'marta'], phantoms: 3,
+    morning: { map: 'in-ferry-inn', shade: false, rest: 'ferry-inn' }, done: 'done' });
+});

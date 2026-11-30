@@ -73,6 +73,7 @@ export interface StoryAction {
   deferred?: boolean;
 }
 const evanRiverbank = specialAction('evan', 'riverbank');
+const bellCaught = specialAction('bell-ringer', 'caught', 296);
 const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
   ...Object.fromEntries(([
     ['herman', 'record', '피해 상황 기록 중'],
@@ -153,7 +154,9 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
     key: 'npc-herbalist-elder-tend', url: herbalistUrl, frames: [frame], fps: 0, bodyHeight: 350, onTalk: 'keep' as const,
   }])),
   'bell-ringer': {
-    caught: specialAction('bell-ringer', 'caught', 296),
+    caught: bellCaught,
+    // 대화 중에는 게임 시계가 멈춰 애니메이션이 넘어가지 않으므로, 대사마다 한 자세씩 보여 준다(퀘스트 8).
+    ...Object.fromEntries(bellCaught.frames.map(frame => [frame.name, { ...bellCaught, frames: [frame], fps: 0 }])),
     ring: { key: 'npc-bell-ringer-ring', url: ringUrl, frames: ringData.frames, fps: ringData.fps, bodyHeight: 296, onTalk: 'stop' },
   },
   joan: {

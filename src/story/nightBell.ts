@@ -116,3 +116,8 @@ export const RIVER_WAKE_STEPS: OpeningStep[] = [
 
 /** 퀘스트 6을 마친 뒤 날이 밝으면 여관에서 다시 시작한다 */
 export const NIGHT_BELL_MORNING = { title: '종소리가 울린 다음 날 아침', sub: '물안개 나루 여관' };
+
+/** 퀘스트 8을 마치고 넘어가는 그날 밤 (퀘스트 9 "그날 밤에도") */
+export const THAT_NIGHT_CAPTION = { title: '그날 밤', sub: '물안개 나루' };
+/** 퀘스트 9에서 토비를 잃은 밤이 지나 맞는 아침 */
+export const THAT_NIGHT_MORNING = { title: '토비가 사라진 다음 날 아침', sub: '물안개 나루 여관' };

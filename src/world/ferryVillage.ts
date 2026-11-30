@@ -79,6 +79,9 @@ const FERRY_PROPS: VillageProp[] = [
   prop('rowboat', 3480, 1250, 150),
   prop('rowboat', 3620, 870, 140),
   prop('ferry-boat', 3430, 2340, 220),
+  // 모르간의 창고 뒤(북쪽) 갈대 두 무더기: 퀘스트 8에서 사내가 숨어 가짜 종을 치던 곳 (story/chapterTwo.ts BELL_RINGER_SPOT)
+  prop('reeds', 3045, 1150, 110, { rx: 28, ry: 12 }),
+  prop('reeds', 2870, 1135, 110, { rx: 28, ry: 12 }),
   // 남서쪽 늪지의 갈대
   ...[[260, 2480], [560, 2700], [330, 2900], [880, 2950], [700, 2560], [3070, 2950]].map(([x, y]) =>
     prop('reeds', x, y, 110, { rx: 28, ry: 12 })),

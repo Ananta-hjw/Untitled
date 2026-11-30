@@ -26,7 +26,9 @@ export type QuestId = 'ruan-training' | 'ruan-dodge' | 'ruan-parry' | 'ruan-fiel
   // 2장 서브 퀘스트 1~3 (docs/story-chapter2.md "서브 퀘스트 초안")
   | 'linea-ink' | 'fern-cover' | 'dor-herbs'
   // 2장 메인 7, 서브 4·5
-  | 'missing-five' | 'leaky-roof' | 'tangled-nets';
+  | 'missing-five' | 'leaky-roof' | 'tangled-nets'
+  // 2장 메인 8, 9
+  | 'two-bells' | 'that-night';
 
 /** 게임에서 일어나서 퀘스트 목표를 채우는 일 */
 export type QuestEvent =
@@ -45,7 +47,8 @@ export type InspectSpot =
   | 'south-watch' | 'home-search' | 'moth-nest' | 'north-alley' | 'pass-summit' | 'ferry-forge' | 'reed-kite'
   | 'wildflower' | 'stream-pebble' | 'ancient-tablet' | 'silver-herb-1' | 'silver-herb-2' | 'silver-herb-3' | 'clear-water'
   | 'pass-herb-1' | 'pass-herb-2' | 'pass-herb-3' | 'pass-herb-4' | 'pass-herb-5'
-  | 'reed-bundle-1' | 'reed-bundle-2' | 'reed-bundle-3' | 'tangled-net-1' | 'tangled-net-2' | 'tangled-net-3';
+  | 'reed-bundle-1' | 'reed-bundle-2' | 'reed-bundle-3' | 'tangled-net-1' | 'tangled-net-2' | 'tangled-net-3'
+  | 'bronze-shard' | 'toby-trail-1' | 'toby-trail-2';
 
 export interface QuestObjective {
   /** 추적 표시에 나오는 글 (예: "남쪽 들판의 슬라임") */
@@ -64,6 +67,8 @@ export interface QuestObjective {
   rewardSkill?: SkillId;
   /** 이 단계를 마친 대화 뒤 그 자리에서 하룻밤을 보낸다 (고개의 쉼터: 화면이 어두워졌다 밝아지고, 고개 쉼터가 다시 시작할 자리가 된다) */
   night?: boolean;
+  /** 이 단계를 마친 대화 뒤 날이 밝아 나루 여관에서 아침을 맞는다 (퀘스트 9: 토비가 사라진 밤이 끝난다) */
+  morning?: boolean;
   /** 이 단계를 마친 대화 뒤에 그 자리에서 보는 연출 (퀘스트 6: 여관의 밤, 물가에서 깨어남) */
   cutscene?: 'night-bell' | 'river-wake';
   /** ifDone 퀘스트를 끝냈으면 lines 대신 쓰는 대사 */
@@ -150,6 +155,9 @@ const miller = (text: string): DialogueLine => ({ speaker: '방앗간 젊은이'
 const innWife = (text: string): DialogueLine => ({ speaker: '핀의 어머니', portrait: 'innkeeper-wife', text });
 const fisher = (text: string): DialogueLine => ({ speaker: '나루 어부', portrait: 'ferry-fisher', text });
 const innkeeper = (text: string): DialogueLine => ({ speaker: '여관 주인', portrait: 'fog-innkeeper', text });
+const morgan = (text: string): DialogueLine => ({ speaker: '모르간', portrait: 'morgan', text });
+const ringer = (text: string): DialogueLine => ({ speaker: '종을 울리던 사내', portrait: 'bell-ringer', text });
+const narrate = (speaker: string, text: string): DialogueLine => ({ speaker, text });
 
 export const QUESTS: QuestDef[] = [
   {
@@ -674,6 +682,105 @@ export const QUESTS: QuestDef[] = [
       marta('그건 그리운 사람의 목소리를 흉내 낼 뿐이야. 진짜가 아니란다.'),
       marta('…그 목소리를 따라가지 마라. 안개 속에서 부르는 건 네가 그리는 그 아이가 아니란다.'),
       { speaker: HERO_NAME, portrait: 'hero-neutral', text: '(모두 그리운 사람의 목소리를 들었다. 그리고 그 목소리를 따라 걸어갔다.)' },
+    ],
+  },
+  {
+    // 퀘스트 8 (docs/story-chapter2.md "두 개의 종소리"): 핀의 제보로 해 질 무렵 창고 뒤 갈대밭에서 가짜 종을 울리던 사내를 붙잡는다.
+    // 첫 번째 진상이다. 사내는 입을 다물고, 모르간이 앞장서 그를 데려간다. 그 자리에서 초록 녹이 슨 청동 부스러기를 줍는다(뜻은 9번에서).
+    id: 'two-bells', title: '두 개의 종소리', giver: 'finn', main: true, requires: 'missing-five', turnIn: 'evan', completeOnTarget: true,
+    objective: { label: '여관의 핀에게 이야기 듣기', need: 1, event: 'talk', npc: 'finn' },
+    steps: [
+      { label: '여관의 핀에게 이야기 듣기', need: 1, event: 'talk', npc: 'finn', lines: [
+        finn('형… 어젯밤에 종소리가 두 번 났어. 한 번은 강 쪽, 한 번은 창고 쪽.'),
+        hero('두 번?'),
+        finn('강 쪽 소리는 맑았어. 창고 쪽은 둔하고 짧았어. 그건 해가 지면 제일 먼저 울려.'),
+        finn('…그리고 조안 누나가 사라진 밤에 봤어. 누나는 물에 안 빠졌어. 안개 위로 걸어갔어.'),
+        finn('다들 헛소리라 했는데, 에반 할아버지만 믿었어. 그래서 섬으로 세 번이나 배를 저어 나갔던 거야.'),
+        hero('아저씨 발밑의 안개도 길처럼 굳어 있었지. …그럼 사람들은 빠져 죽은 게 아니야. 강 건너 어딘가에 있어.'),
+        finn('창고 쪽 종은 사람이 치는 거야. 해가 지면 창고 뒤 갈대밭에 가 봐.'),
+        narrate('나루 여관', '창밖으로 해가 강 너머로 기울기 시작했다.')] },
+      { label: '해 질 무렵 창고 뒤 갈대밭의 종소리 쫓기', need: 1, event: 'talk', npc: 'bell-ringer', lines: [
+        narrate('창고 뒤 갈대밭', '갈대 사이에서 둔한 종소리가 짧게 울린다. 갈대를 헤치자, 한 사내가 손종을 흔들고 있다.'),
+        hero('거기서 뭐 하는 거예요!'),
+        ringer('…!'),
+        hero('(늪 진흙에서 주운 놋쇠 종을 꺼낸다) 이거, 당신 종이랑 똑같네요.'),
+        ringer('…시키는 대로 했을 뿐이야. 더는 묻지 마.'),
+        hero('누가 시켰는데요? 사람들이 그 소리 때문에 밤마다 문을 걸어 잠그는데!'),
+        ringer('……'),
+        narrate('창고 뒤 갈대밭', '말소리에 사람들이 하나둘 창고 뒤로 모여든다.'),
+        narrate('나루 사람들', '가짜였어…? 그럼 이제 종소리가 멈추겠구먼.'),
+        daughter('그럼 우리 아빠는요? 아빠는 어디 있어요?'),
+        miller('형은요? 대답해요!'),
+        narrate('창고 뒤 갈대밭', '사내는 고개를 떨군 채 입을 다문다.'),
+        morgan('이놈! 마을 사람들을 이렇게 겁주다니. 이 일은 제가 단단히 따지겠습니다.'),
+        morgan('일단 제 창고에 가둬 두지요. 다들 집으로 돌아가세요. 곧 괜찮아질 겁니다.'),
+        narrate('창고 뒤 갈대밭', '모르간이 사내의 팔을 붙들고 창고 쪽으로 데려간다. 사람들이 흩어진 뒤에도 실종자 가족들은 한참 그 자리를 뜨지 못했다.')] },
+      { label: '사내가 서 있던 자리 살펴보기', need: 1, event: 'inspect', map: 'ferry-village', spot: 'bronze-shard' },
+      { label: '여관의 핀에게 알리기', need: 1, event: 'talk', npc: 'finn', lines: [
+        finn('형이 그 아저씨 잡았다며! …근데 이상한 게 있어.'),
+        finn('그 아저씨들, 밤에 강가에 나올 때 귀에 노란 게 꽂혀 있었어.'),
+        hero('아저씨"들"? 혼자가 아니었어?'),
+        finn('응. 둘, 셋쯤. 솜은 하얗잖아. 근데 그건 노랬어.'),
+        hero('(노란 것… 그걸 끼면 종소리를 듣고도 끌려가지 않는 걸까.)')] },
+      { label: '강가의 에반에게 알리기', need: 1, event: 'talk', npc: 'evan', lines: [
+        evan('…들었다. 가짜 종을 울리던 놈을 잡았다며.'),
+        evan('그놈을 잡았다고 조안이 돌아오진 않아.'),
+        hero('사람들은 빠져 죽은 게 아니에요. 핀이 봤대요. 조안 누나는 안개 위로 걸어갔다고.'),
+        evan('…그래. 나도 그렇게 믿고 세 번 저어 나갔지.')] },
+    ],
+    rewardXp: 110, rewardGold: 50, rewardItems: [{ id: 'potion', count: 2 }],
+    offer: [hero('(핀이 아는 걸 말해 주겠다고 했지. 여관에 가 보자.)')],
+    reminder: [finn('해가 지면 창고 뒤 갈대밭이야. 형, 조심해.')],
+    // 단계: 0 핀, 1 갈대밭의 사내, 2 청동 부스러기, 3 핀, 4 에반
+    remindersByStep: {
+      finn: [{ steps: [1, 2], lines: [finn('창고 뒤 갈대밭이야. 해가 졌으니 지금쯤 울릴 거야. 형, 조심해.')] }],
+    },
+    done: [
+      evan('기다리는 쪽은… 오늘 밤도 여기 앉아 있을 거다.'),
+      { speaker: HERO_NAME, portrait: 'hero-neutral', text: '(가짜 종을 울리던 사람은 잡았다. 그런데 강 쪽의 맑은 종소리는 아직 남아 있다.)' },
+    ],
+  },
+  {
+    // 퀘스트 9 (docs/story-chapter2.md "그날 밤에도"): 가짜 종을 울리던 사내를 잡은 그날 밤, 진짜 종소리에 마르타의 견습생 토비가 사라진다.
+    // 강가까지 이어진 발자국을 따라가 에반을 만나고, 날이 밝으면 마르타에게 청동 부스러기를 보여 준다: 종은 사당에 없다.
+    id: 'that-night', title: '그날 밤에도', giver: 'marta', main: true, requires: 'two-bells', completeOnTarget: true,
+    objective: { label: '대장간 앞의 마르타에게 가기', need: 1, event: 'talk', npc: 'marta' },
+    steps: [
+      { label: '대장간 앞의 마르타에게 가기', need: 1, event: 'talk', npc: 'marta', lines: [
+        marta('시온! 토비가… 토비가 없어. 앓아누워 있던 아이가, 이불만 남기고.'),
+        marta('문이 열려 있었어. 종소리가 울리고 나서야 알았지. …범인을 잡았다더니, 이게 무슨 일이냐.'),
+        hero('강 쪽의 맑은 종소리… 그게 진짜였던 거예요.'),
+        marta('그 아이를 찾아 줘. 내가 아는 건 다 말하마. 다 말할 테니까…'),
+        hero('발자국이 있을 거예요. 따라가 볼게요.')] },
+      { label: '토비의 발자국 따라가기', need: 1, event: 'inspect', map: 'ferry-village', spot: 'toby-trail-1' },
+      { label: '발자국을 가리는 안개 환영 물리치기', need: 3, event: 'kill', map: 'ferry-village', monster: 'mist-phantom' },
+      { label: '강가로 이어진 발자국 살펴보기', need: 1, event: 'inspect', map: 'ferry-village', spot: 'toby-trail-2' },
+      { label: '강가의 에반에게 묻기', need: 1, event: 'talk', npc: 'evan', morning: true, lines: [
+        hero('에반 할아버지! 토비가… 발자국이 여기서 물로 들어가요.'),
+        evan('…봤다. 위쪽 물가에서 그 애가 물 위로 걸어 나가더군. 소리치며 쫓아갔지만, 내가 닿기 전에 안개 속으로 멀어졌어.'),
+        evan('조안이 갔던 밤이랑 똑같았다.'),
+        evan('가짜는 소리가 둔했어. 진짜는… 사당의 종소리랑 똑같아. 오늘 밤 건 진짜였다.'),
+        hero('그럼 그놈을 잡아도 끝난 게 아니었네요.'),
+        evan('날이 밝으면 마르타에게 가 봐라. 그 집안은 종을 부었던 집이야. …오늘 밤은 내가 여기 앉아 있으마.'),
+        narrate('강가', '시온은 강 위로 흩어지는 안개를 오래 바라보았다. 그렇게 밤이 지나갔다.')] },
+      { label: '대장간의 마르타에게 청동 부스러기 보여 주기', need: 1, event: 'talk', npc: 'marta', lines: [
+        marta('…아침이 오는 게 이렇게 싫은 건 처음이구나.'),
+        hero('할머니, 이걸 봐 주세요. 가짜 종을 울리던 사내가 서 있던 자리에서 주웠어요.'),
+        marta('…이건.'),
+        marta('사당 종의 청동이야. 이 녹 빛은 우리 집안만 쓰던 거다. 할머니의 할머니 때부터.'),
+        marta('이게 왜 나루 창고 뒤에 있어? …저주가 아니야. 종은 사당에 없어. 누가 종을 떼어 갔어.'),
+        hero('그럼 밤마다 들리는 사당 종소리는…'),
+        marta('종이 아니야. 종소리를 흉내 내는 무언가지.')] },
+    ],
+    rewardXp: 120, rewardGold: 50, rewardItems: [{ id: 'potion', count: 3 }],
+    offer: [narrate('물안개 나루', '그날 밤, 강 위에서 다시 맑은 종소리가 울렸다. 대장간 쪽에서 마르타의 외침이 들려온다.')],
+    reminder: [marta('토비를… 그 아이를 찾아 줘.')],
+    // 단계: 0 마르타, 1 발자국, 2 안개 환영, 3 강가의 발자국, 4 에반, 5 마르타(아침)
+    remindersByStep: { marta: [{ steps: [1, 4], lines: [marta('발자국은 대장간에서 강 쪽으로 나 있어. 어서… 그 아이를 찾아 줘.')] }] },
+    done: [
+      marta('할머니가 늘 흥얼거리던 노래가 있었지. "청동이 잠들면 안개가 깬다." …뒷부분은 기억이 안 나.'),
+      marta('잔소리인 줄만 알았는데. 종이 잠들자, 안개가 깬 거야.'),
+      { speaker: HERO_NAME, portrait: 'hero-neutral', text: '(사당의 종이 사라졌다. 누가, 왜 가져간 걸까.)' },
     ],
   },
   // ---------------------------------------------------------------- 2장 서브 퀘스트 1~3

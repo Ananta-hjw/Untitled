@@ -91,8 +91,40 @@ export const FERRY_HOUSE_PEOPLE: Partial<Record<MapId, NpcDef[]>> = {
   ],
 };
 
+/**
+ * 퀘스트 8 "두 개의 종소리": 해 질 무렵 모르간의 창고 뒤(북쪽, 망루와 창고 사이) 갈대밭에서 가짜 종을 울리는 사내.
+ * 창고 그림의 위 끝(1186)보다 북쪽이라 지붕에 가리지 않는다. 붙잡히면 모르간이 창고 쪽으로 데려간다(BELL_RINGER_LEAVE).
+ */
+export const BELL_RINGER_SPOT = { x: 2960, y: 1165 };
+export const BELL_RINGER: NpcDef = {
+  id: 'bell-ringer', name: '종을 울리던 사내', role: '창고 뒤의 사내', ...BELL_RINGER_SPOT, height: 146,
+  dialogue: 'npc-bell-ringer', facing: 'down-left', storyAction: 'ring',
+};
+
 export const FERRY_PEOPLE: NpcDef[] = [...FERRY_OUTSIDE_PEOPLE, FISHING_ELDER, ...FERRY_INN_PEOPLE, ...FERRY_SMITHY_PEOPLE,
-  ...Object.values(FERRY_HOUSE_PEOPLE).flat() as NpcDef[]];
+  ...Object.values(FERRY_HOUSE_PEOPLE).flat() as NpcDef[],
+  // 사내의 종 울리기와 붙잡히는 자세를 미리 읽어 둔다(붙잡히는 자세는 대화 동안 보인다).
+  BELL_RINGER, { ...BELL_RINGER, storyAction: 'caught' }];
+
+/**
+ * 퀘스트 8에서 붙잡히는 대화의 대사별 자세 (대화 중에는 시계가 멈추므로 대사마다 한 장씩):
+ * 종을 치다(0) → 놀람(1~2) → 놋쇠 종을 내림(3~4) → 시선을 피함(5~6) → 고개를 숙이고 침묵(7~).
+ */
+export const BELL_RINGER_CAUGHT_POSES = ['ring', 'caught-startle', 'caught-startle', 'caught-lower-bell', 'caught-lower-bell',
+  'caught-look-down', 'caught-look-down', 'caught-silent'];
+/** 모르간에게 끌려가는 길: 창고 뒤에서 서쪽으로 돌아 창고 서쪽 모퉁이 앞까지 (창고 벽을 가로지르지 않는다) */
+export const BELL_RINGER_LEAVE_PATH = [{ x: 2540, y: 1180 }, { x: 2540, y: 1480 }];
+
+/** 퀘스트 8의 단계 (진행 중일 때만) */
+export function twoBellsStep(state: QuestState): number | undefined {
+  const p = state['two-bells'];
+  return p?.status === 'active' ? (p.step ?? 0) : undefined;
+}
+
+/** 해 질 무렵의 나루: 핀에게 창고 쪽 종소리 이야기를 들은 뒤(퀘스트 8 단계 1부터) 끝날 때까지 바깥에 노을이 진다. */
+export function ferryDusk(state: QuestState): boolean {
+  return (twoBellsStep(state) ?? 0) >= 1;
+}
 export const FERRY_INN: MapId = 'in-ferry-inn';
 
 /** 마르타의 대장간(장비 상점)이 열렸는지: 퀘스트 5 "멈춘 나루"에서 마르타를 도운 뒤 */
@@ -117,8 +149,20 @@ export function ferryNightStep(state: QuestState): number | undefined {
   return progress.step;
 }
 
+/**
+ * 퀘스트 9 "그날 밤에도"의 밤 (마르타의 외침부터 강가의 에반과 이야기할 때까지). 단계 번호를 돌려준다.
+ *  0: 대장간 앞의 마르타, 1: 토비의 발자국, 2: 발자국을 가리는 안개 환영, 3: 강가로 이어진 발자국, 4: 강가의 에반
+ * 에반과 이야기하면 날이 밝는다(단계 5는 아침의 대장간).
+ */
+export function thatNightStep(state: QuestState): number | undefined {
+  const progress = state['that-night'];
+  if (progress?.status !== 'active' || (progress.step ?? 0) > 4) return undefined;
+  return progress.step ?? 0;
+}
+
+/** 나루의 밤인지: 퀘스트 6 "밤의 종소리"의 밤 또는 퀘스트 9 "그날 밤에도"의 밤 */
 export function ferryNight(state: QuestState): boolean {
-  return ferryNightStep(state) !== undefined;
+  return ferryNightStep(state) !== undefined || thatNightStep(state) !== undefined;
 }
 
 /** 여관 문 앞(바깥): 여관 주인이 잠든 채 나서는 자리, 핀이 아버지를 부르며 서 있는 자리 */
@@ -139,12 +183,26 @@ export const FERRY_FOG_PATH = { x: FERRY_RIVERBANK.x + 70, y: FERRY_RIVERBANK.y 
 /** 길을 막는 안개 환영 셋 (퀘스트 6) */
 export const FERRY_NIGHT_PHANTOMS = [{ x: 2470, y: 1690 }, { x: 2700, y: 1960 }, { x: 2880, y: 2000 }];
 export const FERRY_NIGHT_LEVEL = 11;
+/** 퀘스트 9의 밤: 대장간 앞에서 토비를 찾는 마르타 (대장간 문 오른쪽 앞) */
+export const MARTA_NIGHT = { x: 1420, y: 1480 };
+/** 토비의 발자국: 대장간 앞에서 광장을 지나(1) 강가의 에반 곁 물가까지(2) */
+export const TOBY_TRAIL = [{ x: 1900, y: 1900 }, { x: 3070, y: 2380 }] as const;
+/** 발자국을 가리는 안개 환영 셋 (퀘스트 9) */
+export const TOBY_TRAIL_PHANTOMS = [{ x: 2260, y: 2020 }, { x: 2520, y: 2140 }, { x: 2740, y: 2260 }];
 
 /** 2장에 더하는 사람들: 로웬 광장의 페른, 물안개 나루 사람들 (밤에는 여관 주인과 핀만 밖에 있다) */
 export function chapterTwoNpcs(state: QuestState, map: MapId): NpcDef[] {
   if (!chapterTwoStarted(state)) return [];
   if (map === 'village') return [{ ...FERN }];
   if (!ferryOpen(state)) return [];
+  // 퀘스트 9의 밤: 대장간 앞의 마르타와 강가의 에반만 밖에 있다. 실내는 비어 있다.
+  if (thatNightStep(state) !== undefined) {
+    if (map !== 'ferry-village') return [];
+    const [evan] = FERRY_OUTSIDE_PEOPLE;
+    const marta = { ...FERRY_SMITHY_PEOPLE[0], ...MARTA_NIGHT, facing: 'down' as const };
+    delete marta.talkOffset;
+    return [marta, { ...evan }];
+  }
   const night = ferryNightStep(state);
   if (night !== undefined) {
     if (map !== 'ferry-village') return [];
@@ -158,7 +216,9 @@ export function chapterTwoNpcs(state: QuestState, map: MapId): NpcDef[] {
   }
   if (map === 'ferry-village') {
     const people = state['still-ferry']?.status === 'done' ? [...FERRY_OUTSIDE_PEOPLE, FISHING_ELDER] : FERRY_OUTSIDE_PEOPLE;
-    return people.map(n => ({ ...n }));
+    // 퀘스트 8: 해 질 무렵 창고 뒤 갈대밭에서 사내가 종을 울린다(붙잡을 때까지).
+    const ringer = twoBellsStep(state) === 1 ? [BELL_RINGER] : [];
+    return [...people, ...ringer].map(n => ({ ...n }));
   }
   if (map === FERRY_INN) return FERRY_INN_PEOPLE.map(n => ({ ...n }));
   if (map === FERRY_SMITHY) return FERRY_SMITHY_PEOPLE.map(n => ({ ...n }));
@@ -169,10 +229,12 @@ export function chapterTwoNpcs(state: QuestState, map: MapId): NpcDef[] {
 
 /** 퀘스트 6의 밤에 나루에 나오는 안개 환영 (여관 주인을 쫓는 동안만, 남은 처치 수만큼 배치) */
 export function ferryNightSpawns(state: QuestState, map: MapId): Array<{ key: 'mist-phantom'; x: number; y: number }> {
-  if (map !== 'ferry-village' || ferryNightStep(state) !== 1) return [];
-  const slain = state['night-bell']?.count ?? 0;
-  const remain = Math.max(0, FERRY_NIGHT_PHANTOMS.length - slain);
-  return FERRY_NIGHT_PHANTOMS.slice(FERRY_NIGHT_PHANTOMS.length - remain).map(p => ({ key: 'mist-phantom', ...p }));
+  if (map !== 'ferry-village') return [];
+  // 퀘스트 6: 여관 주인을 쫓는 동안, 퀘스트 9: 토비의 발자국을 가리는 동안
+  const [points, slain] = ferryNightStep(state) === 1 ? [FERRY_NIGHT_PHANTOMS, state['night-bell']?.count ?? 0]
+    : thatNightStep(state) === 2 ? [TOBY_TRAIL_PHANTOMS, state['that-night']?.count ?? 0] : [[], 0];
+  const remain = Math.max(0, points.length - slain);
+  return points.slice(points.length - remain).map(p => ({ key: 'mist-phantom', ...p }));
 }
 
 /** 서브 퀘스트 "새는 지붕"으로 여관 지붕을 고쳤는지 (나루 여관 그림을 고친 그림으로 바꾼다) */
@@ -185,7 +247,7 @@ export function ferryInnRepaired(state: QuestState): boolean {
  * 그 전에는 여관에서 자는 첫 밤이 곧 종소리의 밤이라(퀘스트 6), 미리 묵어 가며 밤을 보내지 않게 한다.
  */
 export function ferryInnRestOpen(state: QuestState): boolean {
-  return state['night-bell']?.status === 'done';
+  return state['night-bell']?.status === 'done' && !ferryNight(state) && !ferryDusk(state);
 }
 
 /** 수레가 광장에 있는지 */
@@ -266,9 +328,19 @@ export function chapterTwoDialogue(npc: NpcId, state: QuestState): DialogueLine[
     } : {}),
     // 종소리의 밤 끝에 핀이 "아는 걸 다 말해 주겠다"고 했다. 그 이야기(퀘스트 8)는 가족들을 다 만난 뒤에 듣는다.
     ...(state['night-bell']?.status === 'done' ? {
-      finn: [{ speaker: '핀', portrait: 'finn', text: state['missing-five']?.status === 'done'
+      finn: [{ speaker: '핀', portrait: 'finn', text: state['that-night'] && thatNightStep(state) === undefined
+        ? '토비 형까지 갔대… 그 아저씨를 잡았는데도. 형, 강 쪽 종소리는 진짜였어. 오늘 밤도 귀 꼭 막아.'
+        : state['two-bells']?.status === 'done'
+        ? '그 아저씨를 잡았는데도… 강 쪽 종소리는 진짜 같았어. 형, 오늘 밤도 귀 꼭 막아.'
+        : state['missing-five']?.status === 'done'
         ? '형, 사람들 얘기 다 들었지? …나도 아무한테도 말 안 한 게 있어. 조금만 더 생각해 보고 말해 줄게.'
         : '사라진 사람들 집부터 가 봐. 다들 그날 밤 뭘 들었는지… 그다음에 내가 본 거 말해 줄게.' }],
+    } : {}),
+    // 퀘스트 8에서 사내를 데려간 뒤 모르간은 앞장서 마을을 달랜다(아직 좋은 사람으로 보인다).
+    ...((twoBellsStep(state) ?? 0) >= 2 || state['two-bells']?.status === 'done' ? {
+      morgan: [{ speaker: '모르간', portrait: 'morgan', text: state['that-night'] && thatNightStep(state) === undefined
+        ? '토비까지… 그, 쌀과 등불은 계속 나눠 드리겠습니다. 곧, 곧 괜찮아질 겁니다.'
+        : '그놈 일은 제가 맡았습니다. 마을을 겁준 대가는 단단히 치르게 하지요. 이제 곧 괜찮아질 겁니다.' }],
     } : {}),
     ...(state['tangled-nets']?.status === 'done' ? {
       'ferry-fisher': [{ speaker: '나루 어부', portrait: 'ferry-fisher', text: '그물 세 개가 말끔히 풀렸어. 덕분에 안개가 걷히면 바로 배를 띄울 수 있겠군.' }],
@@ -317,6 +389,13 @@ const STORY_SPOTS: ReadonlyArray<{ quest: QuestId; map: MapId; spot: InspectSpot
   // 대장간 안 왼쪽 안쪽의 화덕과 풀무 앞 (실내 원화 좌표)
   { quest: 'still-ferry', map: 'in-ferry-marta-smithy', spot: 'ferry-forge', at: { id: 'story-ferry-forge', x: 340, y: 590, radius: 110, markerHeight: 150 } },
   { quest: 'still-ferry', map: 'reed-swamp', spot: 'reed-kite', at: { id: 'story-reed-kite', x: 1780, y: 1250, radius: 110, markerHeight: 90 } },
+  // 퀘스트 9: 대장간 앞에서 강가까지 이어진 토비의 맨발 자국
+  ...TOBY_TRAIL.map((p, i) => ({
+    quest: 'that-night' as const, map: 'ferry-village' as const, spot: `toby-trail-${i + 1}` as InspectSpot,
+    at: { id: `story-toby-trail-${i + 1}`, ...p, radius: 100, markerHeight: 55 },
+  })),
+  // 퀘스트 8: 붙잡힌 사내가 서 있던 진흙 (초록 녹이 슨 청동 부스러기)
+  { quest: 'two-bells', map: 'ferry-village', spot: 'bronze-shard', at: { id: 'story-bronze-shard', x: BELL_RINGER_SPOT.x - 20, y: BELL_RINGER_SPOT.y + 20, radius: 100, markerHeight: 55 } },
   // 서브 퀘스트 "새는 지붕": 갈대밭 늪의 묶어 둔 갈대 세 묶음, "엉킨 그물": 물가 마물 곁에 엉킨 그물 셋
   ...REED_BUNDLES.map((p, i) => ({
     quest: 'leaky-roof' as const, map: 'reed-swamp' as const, spot: `reed-bundle-${i + 1}` as InspectSpot,
@@ -372,6 +451,19 @@ export const CHAPTER_TWO_INSPECTIONS: Record<string, DialogueLine[]> = {
     { speaker: '대장간 화덕', text: '풀무를 밟을 때마다 화덕의 숯이 붉게 살아난다. 열기에 얼굴이 달아오른다.' },
     { speaker: '대장간 화덕', text: '화덕 뒤 벽에 누렇게 바랜 그림이 걸려 있다. 커다란 종이다. 둘레에 알 수 없는 옛 글자가 빙 둘러 새겨져 있다.' },
     { speaker: '시온', portrait: 'hero-neutral', text: '대장간에 웬 종 그림이지. 마르타 할머니께 여쭤봐야겠다.' },
+  ],
+  'story-toby-trail-1': [
+    { speaker: '광장의 흙길', text: '젖은 흙에 작은 맨발 자국이 찍혀 있다. 비틀거리지도, 서두르지도 않은 일정한 걸음이다.' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '앓아누웠던 아이 걸음이 아니야. 잠든 채 걸어간 거야… 강 쪽이다.' },
+  ],
+  'story-toby-trail-2': [
+    { speaker: '강가', text: '맨발 자국이 물가까지 곧게 이어지다가, 물에 닿는 곳에서 끊겼다. 미끄러진 자국도, 허우적거린 흔적도 없다.' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '빠진 게 아니야. 여관 아저씨처럼… 안개 위로 걸어간 거야. 에반 할아버지는 밤마다 여기 앉아 있었지.' },
+  ],
+  'story-bronze-shard': [
+    { speaker: '창고 뒤 갈대밭', text: '사내가 서 있던 진흙에 손톱만 한 쇳조각이 박혀 있다. 초록 녹이 두껍게 슨 청동 부스러기다.' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '놋쇠 종이랑은 빛깔이 달라. 훨씬 오래된 청동이야… 왜 이런 게 창고 뒤에 떨어져 있지?' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '일단 챙겨 두자. 핀이 기다리고 있을 거야.' },
   ],
   'story-reed-kite': [
     { speaker: '갈대밭 진흙', text: '갈대 끝에 빨간 연이 걸려 있다. 살살 풀어 내리자, 발밑 진흙 속에서 무언가가 반짝인다.' },

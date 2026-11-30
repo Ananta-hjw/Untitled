@@ -407,6 +407,51 @@ test('밤의 종소리 뒤 "사라진 다섯": 여관 주인 → 어부의 딸 �
   assert.equal(done.completed?.id, 'missing-five');
   assert.ok(done.lines.some(l => l.text.includes('흉내')));
   assert.equal(state['missing-five'].status, 'done');
+  assert.deepEqual(state['two-bells'], { status: 'active', count: 0 }, '사라진 다섯 뒤 두 개의 종소리가 이어진다');
+});
+
+test('퀘스트 8 두 개의 종소리: 핀의 제보 → 해 질 녘 창고 뒤의 사내 → 청동 부스러기 → 핀(노란 귀마개) → 에반', async () => {
+  const { BELL_RINGER_SPOT, ferryDusk, twoBellsStep } = await import('../src/story/chapterTwo.ts');
+  const mains = QUESTS.filter(q => q.main);
+  let state = Object.fromEntries(mains.slice(0, mains.findIndex(q => q.id === 'missing-five') + 1)
+    .map(q => [q.id, { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) }]));
+  state = continueMainQuest(state);
+  assert.equal(twoBellsStep(state), 0);
+  assert.equal(ferryDusk(state), false);
+  const ids = () => chapterTwoNpcs(state, 'ferry-village').map(n => n.id);
+  assert.ok(!ids().includes('bell-ringer'), '핀에게 듣기 전에는 사내가 없다');
+  const talk = npc => { const r = talkTo(npc, state); state = r.state; return r; };
+
+  const finn = talk('finn');
+  assert.ok(finn.lines.some(l => l.text.includes('두 번')) && finn.lines.some(l => l.text.includes('안개 위로')));
+  assert.equal(twoBellsStep(state), 1);
+  assert.equal(ferryDusk(state), true, '해 질 무렵이 된다');
+  assert.equal(ferryInnRestOpen(state), false, '해 질 녘 사내를 잡기 전에 여관에서 자며 밤을 넘기지 않는다');
+  const ringer = chapterTwoNpcs(state, 'ferry-village').find(n => n.id === 'bell-ringer');
+  assert.equal(ringer?.storyAction, 'ring');
+  assert.deepEqual({ x: ringer.x, y: ringer.y }, BELL_RINGER_SPOT);
+  const ferry = MAPS['ferry-village'];
+  const blocked = (x, y) => [...ferry.obstacles, ...propObstacles(ferry.props)].some(o => insideObstacle(o, x, y));
+  assert.ok(walkable(ferry, ringer.x, ringer.y + 40) && !blocked(ringer.x, ringer.y + 40), '사내에게 말을 거는 자리는 걸을 수 있다');
+
+  const caught = talk('bell-ringer');
+  assert.equal(caught.stepDone?.npc, 'bell-ringer');
+  assert.ok(caught.lines.some(l => l.portrait === 'morgan'), '모르간이 앞장서 사내를 데려간다');
+  assert.ok(!ids().includes('bell-ringer'), '붙잡힌 뒤에는 사내가 갈대밭에 없다');
+  assert.match(chapterTwoDialogue('morgan', state)[0].text, /맡았습니다/);
+  const [shard] = chapterTwoSpots(state, 'ferry-village');
+  assert.equal(shard?.id, 'story-bronze-shard');
+  assert.ok(walkable(ferry, shard.x, shard.y) && !blocked(shard.x, shard.y));
+  assert.ok(CHAPTER_TWO_INSPECTIONS['story-bronze-shard'].some(l => l.text.includes('청동')));
+  state = recordEvent(state, { type: 'inspect', map: 'ferry-village', spot: 'bronze-shard' }).state;
+  assert.equal(twoBellsStep(state), 3);
+
+  assert.ok(talk('finn').lines.some(l => l.text.includes('노란')), '핀이 귀의 노란 것을 말한다');
+  const done = talk('evan');
+  assert.equal(done.completed?.id, 'two-bells');
+  assert.equal(state['two-bells'].status, 'done');
+  assert.equal(ferryDusk(state), false);
+  assert.match(chapterTwoDialogue('finn', state)[0].text, /강 쪽 종소리/);
 });
 
 test('2장 서브 퀘스트 4·5: 새는 지붕과 엉킨 그물은 갈대밭 늪에서 세 곳을 차례로 살피고 의뢰인에게 돌아가며, 자리는 걸을 수 있다', async () => {
@@ -444,5 +489,65 @@ test('2장 서브 퀘스트 4·5: 새는 지붕과 엉킨 그물은 갈대밭 �
   const all = [...REED_BUNDLES, ...TANGLED_NETS, { x: 1780, y: 1250 }];
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
     assert.ok(Math.hypot(all[i].x - all[j].x, all[i].y - all[j].y) > 220, `${JSON.stringify(all[i])} ${JSON.stringify(all[j])}`);
+  }
+});
+
+test('퀘스트 9 그날 밤에도: 두 개의 종소리 뒤 밤 → 마르타 → 토비의 발자국 → 안개 환영 셋 → 강가의 발자국 → 에반(날이 밝음) → 아침의 마르타', async () => {
+  const { MARTA_NIGHT, TOBY_TRAIL, TOBY_TRAIL_PHANTOMS, thatNightStep } = await import('../src/story/chapterTwo.ts');
+  const mains = QUESTS.filter(q => q.main);
+  let state = Object.fromEntries(mains.slice(0, mains.findIndex(q => q.id === 'two-bells') + 1)
+    .map(q => [q.id, { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) }]));
+  state = continueMainQuest(state);
+  assert.deepEqual(state['that-night'], { status: 'active', count: 0 });
+  assert.equal(thatNightStep(state), 0);
+  assert.equal(ferryNight(state), true, '그날 밤이다');
+  assert.equal(canRest(state), false);
+  assert.equal(ferryInnRestOpen(state), false);
+  assert.deepEqual(chapterTwoNpcs(state, 'ferry-village').map(n => n.id), ['marta', 'evan']);
+  assert.deepEqual(chapterTwoNpcs(state, 'in-ferry-marta-smithy'), [], '밤에는 실내가 비어 있다');
+  const ferry = MAPS['ferry-village'];
+  const obstacles = [...ferry.obstacles, ...propObstacles(ferry.props)];
+  const clear = (p, name) => assert.ok(walkable(ferry, p.x, p.y) && !obstacles.some(o => insideObstacle(o, p.x, p.y)) && !findExit(ferry, p.x, p.y), name);
+  clear(MARTA_NIGHT, '마르타의 밤 자리'); clear({ x: MARTA_NIGHT.x, y: MARTA_NIGHT.y + 40 }, '마르타에게 말 거는 자리');
+  TOBY_TRAIL.forEach((p, i) => clear(p, `발자국 ${i + 1}`));
+  TOBY_TRAIL_PHANTOMS.forEach((p, i) => clear(p, `안개 환영 ${i + 1}`));
+  const talk = npc => { const r = talkTo(npc, state); state = r.state; return r; };
+
+  assert.ok(talk('marta').lines.some(l => l.text.includes('토비')));
+  assert.deepEqual(chapterTwoSpots(state, 'ferry-village').map(s => s.id), ['story-toby-trail-1']);
+  assert.deepEqual(ferryNightSpawns(state, 'ferry-village'), [], '발자국을 보기 전에는 환영이 없다');
+  state = recordEvent(state, { type: 'inspect', map: 'ferry-village', spot: 'toby-trail-1' }).state;
+  assert.equal(ferryNightSpawns(state, 'ferry-village').length, 3);
+  state = recordEvent(state, { type: 'kill', map: 'ferry-village', monster: 'mist-phantom' }).state;
+  assert.equal(ferryNightSpawns(state, 'ferry-village').length, 2, '쓰러뜨린 수만큼 줄어든다');
+  for (let i = 0; i < 2; i++) state = recordEvent(state, { type: 'kill', map: 'ferry-village', monster: 'mist-phantom' }).state;
+  assert.deepEqual(chapterTwoSpots(state, 'ferry-village').map(s => s.id), ['story-toby-trail-2']);
+  state = recordEvent(state, { type: 'inspect', map: 'ferry-village', spot: 'toby-trail-2' }).state;
+  const evan = talk('evan');
+  assert.equal(evan.stepDone?.morning, true, '에반과 이야기하면 날이 밝는다');
+  assert.ok(evan.lines.some(l => l.text.includes('사당의 종소리')));
+  assert.equal(ferryNight(state), false);
+  assert.equal(ferryInnRestOpen(state), true);
+  assert.deepEqual(chapterTwoNpcs(state, 'in-ferry-marta-smithy').map(n => n.id), ['marta'], '아침에는 마르타가 대장간 안에 있다');
+  assert.match(chapterTwoDialogue('finn', state)[0].text, /토비/, '아침의 핀은 토비 일을 안다');
+  assert.match(chapterTwoDialogue('morgan', state)[0].text, /토비/);
+  const done = talk('marta');
+  assert.equal(done.completed?.id, 'that-night');
+  assert.ok(done.lines.some(l => l.text.includes('종은 사당에 없어')));
+  assert.ok(done.lines.some(l => l.text.includes('청동이 잠들면 안개가 깬다')));
+});
+
+test('퀘스트 8: 붙잡히는 대화의 자세는 모두 있는 그림이고, 끌려가는 길은 창고 벽을 지나지 않는다', async () => {
+  const { BELL_RINGER_CAUGHT_POSES, BELL_RINGER_LEAVE_PATH, BELL_RINGER_SPOT } = await import('../src/story/chapterTwo.ts');
+  const frames = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../src/assets/characters/bell-ringer/caught-frames.json', import.meta.url), 'utf8')).frames.map(f => f.name);
+  for (const pose of BELL_RINGER_CAUGHT_POSES) assert.ok(pose === 'ring' || frames.includes(pose), pose);
+  assert.equal(BELL_RINGER_CAUGHT_POSES.at(-1), 'caught-silent');
+  const ferry = MAPS['ferry-village'];
+  const path = [BELL_RINGER_SPOT, ...BELL_RINGER_LEAVE_PATH];
+  for (let i = 1; i < path.length; i++) {
+    for (let t = 0; t <= 1; t += 0.02) {
+      const x = path[i - 1].x + (path[i].x - path[i - 1].x) * t, y = path[i - 1].y + (path[i].y - path[i - 1].y) * t;
+      assert.ok(walkable(ferry, x, y) && !ferry.obstacles.some(o => insideObstacle(o, x, y)), `${i}: ${Math.round(x)},${Math.round(y)}`);
+    }
   }
 });
