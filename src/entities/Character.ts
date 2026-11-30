@@ -14,6 +14,8 @@ export interface CharacterOptions {
   maxHp?: number;
   /** 맞았을 때 머리 위에 체력 막대를 보여줄지 */
   showHpBar?: boolean;
+  /** 정예처럼 체력이 가득 차 있어도 머리 위 체력·노란 게이지를 항상 보여줄지 */
+  alwaysShowHpBar?: boolean;
   /** 그림을 화면에 그릴 때의 배율 */
   scale?: number;
   /** 스프라이트 대신 주인공 프레임 시트를 쓴다. 애니메이션 이름은 같은 규칙(`${key}-idle` 등)을 따른다. */
@@ -50,6 +52,9 @@ export class Character extends Phaser.GameObjects.Container {
   private readonly baseScale: number;
   private readonly shadow: Phaser.GameObjects.Image;
   private readonly hpBar?: Phaser.GameObjects.Graphics;
+  private readonly alwaysShowHpBar: boolean;
+  private staggerBar?: { current: number; max: number; stunned: boolean; stunRatio: number };
+  private concealed = false;
   /** 몬스터 머리 위 'Lv. N'. 죽으면 몸과 함께 사라진다. */
   private readonly levelTagText?: Phaser.GameObjects.Text;
   private readonly hpBarY: number;
@@ -129,9 +134,11 @@ export class Character extends Phaser.GameObjects.Container {
       this.add(this.levelTagText);
     }
 
+    this.alwaysShowHpBar = !!options.alwaysShowHpBar;
     if (options.showHpBar) {
       this.hpBar = scene.add.graphics().setVisible(false);
       this.add(this.hpBar);
+      if (this.alwaysShowHpBar) this.drawHpBar();
     }
 
     scene.add.existing(this);
@@ -264,7 +271,9 @@ export class Character extends Phaser.GameObjects.Container {
     this.sprite.setScale(this.baseScale).setAngle(0).setAlpha(1).setPosition(0, 0);
     this.sprite.play(`${this.key}-idle`);
     this.shadow.setAlpha(0.45);
-    this.hpBar?.setVisible(false);
+    this.concealed = false;
+    if (this.alwaysShowHpBar) this.drawHpBar();
+    else this.hpBar?.setVisible(false);
     this.placeAt(x, y);
   }
 
@@ -280,24 +289,54 @@ export class Character extends Phaser.GameObjects.Container {
     });
   }
 
+  setStagger(current: number, max: number, stunned: boolean, stunRatio = 0): void {
+    const qRatio = stunned ? Math.round(Phaser.Math.Clamp(stunRatio, 0, 1) * 40) / 40 : 0;
+    const prev = this.staggerBar;
+    if (prev && prev.current === current && prev.max === max && prev.stunned === stunned && prev.stunRatio === qRatio) {
+      return;
+    }
+    this.staggerBar = { current, max, stunned, stunRatio: qRatio };
+    if (this.alive && !this.concealed && (this.alwaysShowHpBar || this.hp < this.maxHp || current < max || stunned)) {
+      this.drawHpBar();
+    }
+  }
+
   setConcealed(concealed: boolean): void {
-    if (this.shadow.visible === !concealed) return;
+    if (this.concealed === concealed && this.shadow.visible === !concealed) return;
+    this.concealed = concealed;
     this.shadow.setVisible(!concealed);
     this.levelTagText?.setVisible(!concealed);
     this.nameText?.setVisible(!concealed);
     if (concealed) this.hpBar?.setVisible(false);
-    else if (this.hp < this.maxHp) this.drawHpBar();
+    else if (this.alwaysShowHpBar || this.hp < this.maxHp || (this.staggerBar && (this.staggerBar.current < this.staggerBar.max || this.staggerBar.stunned))) {
+      this.drawHpBar();
+    }
   }
 
   private drawHpBar(): void {
     const bar = this.hpBar;
     if (!bar) return;
     const ratio = this.hp / this.maxHp;
-    bar.setVisible(this.hp > 0);
+    const visible = this.hp > 0 && !this.concealed;
+    bar.setVisible(visible);
+    if (!visible) return;
     bar.clear();
     bar.fillStyle(0x1a1008, 0.9);
     bar.fillRoundedRect(-HP_BAR_WIDTH / 2 - 2, this.hpBarY - 12, HP_BAR_WIDTH + 4, 12, 4);
     bar.fillStyle(0xd9483b);
     bar.fillRoundedRect(-HP_BAR_WIDTH / 2, this.hpBarY - 10, Math.max(4, HP_BAR_WIDTH * ratio), 8, 3);
+    const st = this.staggerBar;
+    if (st && st.max > 0) {
+      const sy = this.hpBarY + 1;
+      bar.fillStyle(0x1a1008, 0.9);
+      bar.fillRoundedRect(-HP_BAR_WIDTH / 2 - 2, sy, HP_BAR_WIDTH + 4, 8, 3);
+      bar.fillStyle(0x3a2c0c, 1);
+      bar.fillRoundedRect(-HP_BAR_WIDTH / 2, sy + 2, HP_BAR_WIDTH, 4, 2);
+      const fillRatio = st.stunned ? st.stunRatio : Phaser.Math.Clamp(st.current / st.max, 0, 1);
+      if (fillRatio > 0) {
+        bar.fillStyle(st.stunned ? 0xfff099 : 0xf5c842, 1);
+        bar.fillRoundedRect(-HP_BAR_WIDTH / 2, sy + 2, Math.max(3, HP_BAR_WIDTH * fillRatio), 4, 2);
+      }
+    }
   }
 }

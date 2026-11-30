@@ -268,7 +268,7 @@ export const MANA = {
  * 장비도 능력치를 더한다. 각 능력치가 base보다 1 높을 때마다:
  *  - 힘(STR): 공격력 +damagePerStr (+1.05)
  *  - 체력(VIT): 최대 체력 +hpPerVit (+5)
- *  - 방어력(DEF): 받는 피해 = 100 / (100 + defensePerDef × 초과분) 배 (최소 1)
+ *  - 방어력(DEF): 포인트당 받는 피해 −defensePerDef(−1%), 최대 −80%(받는 피해 최소 minDamageTaken = 20%, 최종 피해 최소 1)
  *  - 민첩(DEX): 치명타 확률 +critPerDex (기본 10%에서 시작, 최대 100%),
  *               치명타 배율 +critDamagePerDex (기본 1.6배에서 시작),
  *               적의 공격을 그냥 피할 확률 +evadePerDex (최대 maxEvade),
@@ -279,7 +279,8 @@ export const ATTRIBUTES = {
   pointsPerLevel: 3,
   damagePerStr: 1.05,
   hpPerVit: 5,
-  defensePerDef: 5,
+  defensePerDef: 0.01,
+  minDamageTaken: 0.2,
   evadePerDex: 0.002,
   maxEvade: 0.3,
   dodgePerDex: 0.005,

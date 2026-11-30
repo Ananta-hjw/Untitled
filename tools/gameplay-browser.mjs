@@ -3032,6 +3032,109 @@ test('보스전 결계: 경고와 함께 병사들이 물러나고 선명한 타
   assert.equal(result.exitRestored, true, '보스를 쓰러뜨리면 출구가 다시 열린다');
 });
 
+test('보스 노란색 게이지(15): 정밀 패링 1·2·3단 공격(-1·-2·-3), 연속 파훼(-2), 0에서 2.5초 기절(피해 1.2배), 15초 미피격 후 2초마다 1씩 회복', async () => {
+  await load('village-north');
+  await evaluate(`(() => { const s = window.__game.scene.getScene('game');
+    s.quests = { 'festival-eve': { status: 'done', count: 1 }, 'village-raid': { status: 'active', count: 8, step: 4 } };
+    s.saveQuests(); return true; })()`);
+  await load('village-north');
+  const result = await evaluate(`(() => {
+    const s = window.__game.scene.getScene('game'), p = s.player;
+    const step = (n = 1) => { for (let i = 0; i < n; i++) s.update(0, 16); };
+    for (let i = 0; i < 400 && !s.boss; i++) step();
+    const boss = s.boss, c = boss.character;
+    p.invulnerableUntil = Infinity;
+    s.derived.critChance = 0;
+    s.stats.damageMin = 20;
+    s.stats.damageMax = 20;
+    c.hp = 1000;
+    const initial = { cur: boss.stagger?.current, max: boss.stagger?.max, label: s.bossHud.staggerLabel.text };
+
+    const swingAtBoss = (tier) => {
+      boss.state = 'recover'; boss.timer = Infinity;
+      c.placeAt(p.x + 80, p.y);
+      p.face(1); p.sprite.setAttackFacing('right');
+      s.absorb = tier > 0 ? { tier, element: 'force', charged: tier >= 3 } : { tier: 0, element: 'force', charged: false };
+      s.attackCooldownUntil = 0;
+      s.attackTrace = undefined;
+      const hpBefore = c.hp;
+      s.startAttack(s.now, 0, { x: 1, y: 0 }, false);
+      step(18);
+      return { cur: boss.stagger.current, stunned: boss.staggerStunned, label: s.bossHud.staggerLabel.text, dmg: hpBefore - c.hp };
+    };
+
+    const after0 = swingAtBoss(0); // 15 (안 닳음)
+    const after1 = swingAtBoss(1); // 14 (-1)
+    const after2 = swingAtBoss(2); // 12 (-2)
+    const after3 = swingAtBoss(3); // 9  (-3)
+
+    // 연속 패링 파훼(chainBreak): 별도 기절 없이 노란색 게이지만 -2 (9 -> 7)
+    p.invulnerableUntil = 0;
+    s.derived.evadeChance = 0;
+    boss.chainTotal = 2; boss.chainLeft = 0; boss.comboParries = 1;
+    boss.state = 'windup'; boss.attackStartedAt = s.now;
+    p.face(1); p.sprite.setAttackFacing('right');
+    s.blocking = true; s.parryStartedAt = s.now; s.parryUntil = s.now + 300;
+    s.onEnemyStrike(boss, { fromX: p.x + 80, fromY: p.y, toX: p.x, toY: p.y, radiusX: 60, radiusY: 40, dx: -1, dy: 0, melee: true });
+    s.hitStopLeft = 0;
+    p.invulnerableUntil = Infinity;
+    const afterChainBreak = { cur: boss.stagger.current, stunned: boss.staggerStunned, parryStunned: boss.isParryStunned(s.now) };
+
+    // 14.5초 경과: 아직 회복 없음 (7)
+    boss.state = 'recover'; boss.timer = Infinity;
+    step(Math.floor(14500 / 16));
+    const beforeRegen = boss.stagger.current;
+    // 2.6초 추가 경과(총 17.1초): 15초 뒤 첫 2초 틱 발동 -> 8
+    step(Math.ceil(2600 / 16));
+    const afterRegen1 = boss.stagger.current;
+    // 2.1초 추가 경과(총 19.2초): 두 번째 2초 틱 발동 -> 9
+    step(Math.ceil(2100 / 16));
+    const afterRegen2 = boss.stagger.current;
+
+    // 3단 정밀 패링 공격으로 끝까지 깎아 0 도달 -> 2.5초 기절 발동!
+    let brokeState;
+    let normalTier3Dmg = 0;
+    for (let i = 0; i < 6; i++) {
+      c.hp = 1000;
+      brokeState = swingAtBoss(3);
+      if (i === 0) normalTier3Dmg = brokeState.dmg;
+      if (brokeState.stunned) break;
+    }
+    const stunnedDuring = { stunned: boss.staggerStunned, state: boss.state, label: s.bossHud.staggerLabel.text };
+    // 기절 중 공격 시 1.2배 피해 확인
+    c.hp = 1000;
+    const stunnedHit = swingAtBoss(3);
+    // 1.5초 경과(누적 ~1.8초): 2.5초 기절이므로 아직 기절 유지
+    step(Math.floor(1500 / 16));
+    const stillStunnedAt1800 = boss.staggerStunned;
+    // 1.0초 추가 경과(누적 ~2.8초): 기절 종료 & 노란색 게이지 15로 복구
+    step(Math.ceil(1000 / 16));
+    const afterStun = { cur: boss.stagger.current, stunned: boss.staggerStunned, label: s.bossHud.staggerLabel.text };
+
+    localStorage.removeItem('untitled-rpg.quests');
+    return { initial, after0, after1, after2, after3, afterChainBreak, beforeRegen, afterRegen1, afterRegen2, brokeState, normalTier3Dmg, stunnedDuring, stunnedHit, stillStunnedAt1800, afterStun };
+  })()`);
+  assert.deepEqual(result.initial, { cur: 15, max: 15, label: '15 / 15' });
+  assert.equal(result.after0.cur, 15, '0단 일반 공격으로는 노란색 게이지가 닳지 않는다');
+  assert.equal(result.after1.cur, 14, '1단 정밀 패링 공격으로 1 감소');
+  assert.equal(result.after2.cur, 12, '2단 정밀 패링 공격으로 2 감소');
+  assert.equal(result.after3.cur, 9, '3단 정밀 패링 공격으로 3 감소');
+  assert.equal(result.afterChainBreak.cur, 7, '연속 패링 파훼로 노란색 게이지 추가 2 감소');
+  assert.equal(result.afterChainBreak.stunned, false);
+  assert.equal(result.afterChainBreak.parryStunned, false, '연속 파훼 자체로는 별도 기절이 걸리지 않는다');
+  assert.equal(result.beforeRegen, 7, '15초 전에는 회복되지 않는다');
+  assert.equal(result.afterRegen1, 8, '15초 경과 후 2초 뒤 +1 회복');
+  assert.equal(result.afterRegen2, 9, '추가 2초 뒤 +1 회복');
+  assert.equal(result.brokeState.cur, 0);
+  assert.equal(result.stunnedDuring.stunned, true, '게이지가 0이 되면 기절한다');
+  assert.equal(result.stunnedDuring.state, 'recover');
+  assert.equal(result.stunnedDuring.label, '기절!');
+  assert.ok(result.stunnedHit.dmg > result.normalTier3Dmg, `기절 중 피해 1.2배 (${result.stunnedHit.dmg} > ${result.normalTier3Dmg})`);
+  assert.equal(result.stillStunnedAt1800, true, '2.5초 기절이므로 1.8초 시점에도 기절 유지');
+  assert.equal(result.afterStun.stunned, false, '2.5초가 지나면 기절이 풀린다');
+  assert.equal(result.afterStun.cur, 15, '기절이 풀리면 노란색 게이지가 최대치(15)로 복구된다');
+});
+
 test('다수 몬스터 ms 단위 연속 패링: 히트스톱 중 빠른 L 연타·방향 전환과 동시 다중 타격이 헛막기·무적 간섭 없이 모두 정밀 패링된다', async () => {
   await load('south-field');
   await until(() => evaluate(`(() => { const g = window.__game, s = g.scene.getScene('game'); g.step(performance.now(), 16); return s.enemies.length >= 3; })()`));

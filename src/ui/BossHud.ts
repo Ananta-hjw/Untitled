@@ -6,6 +6,8 @@ const FONT = 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
 /** 화면 위쪽, 왼쪽 HUD(체력·구슬)와 오른쪽 미니맵 사이의 빈 띠에 막대를 둔다 */
 const BAR_Y = 40;
 const BAR_HEIGHT = 16;
+const STAGGER_GAP = 4;
+const STAGGER_HEIGHT = 9;
 const BAR_LEFT = 505;
 const BAR_RIGHT_MARGIN = 265;
 
@@ -20,9 +22,14 @@ export class BossHud {
   private readonly warnName: Phaser.GameObjects.Text;
   private readonly bar: Phaser.GameObjects.Graphics;
   private readonly barName: Phaser.GameObjects.Text;
+  private readonly staggerLabel: Phaser.GameObjects.Text;
   private width = 0;
   private warnStart?: number;
-  private shown?: { name: string; hp: number; maxHp: number; phase: BossPhase };
+  private shown?: {
+    name: string; hp: number; maxHp: number; phase: BossPhase;
+    stagger: number; maxStagger: number; stunned: boolean; stunRatio: number;
+    regenerating: boolean; regenPulse: number;
+  };
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
@@ -37,6 +44,9 @@ export class BossHud {
     this.barName = scene.add.text(0, BAR_Y - 6, '', {
       fontFamily: FONT, fontSize: '20px', fontStyle: 'bold', color: '#ffd9cf', stroke: '#1a0505', strokeThickness: 5,
     }).setOrigin(0.5, 1).setScrollFactor(0).setDepth(DEPTH_UI + 21).setResolution(2);
+    this.staggerLabel = scene.add.text(0, BAR_Y + BAR_HEIGHT + STAGGER_GAP + STAGGER_HEIGHT + 3, '', {
+      fontFamily: FONT, fontSize: '14px', fontStyle: 'bold', color: '#f5d87a', stroke: '#1a1004', strokeThickness: 4,
+    }).setOrigin(1, 0).setScrollFactor(0).setDepth(DEPTH_UI + 21).setResolution(2);
     this.hideWarning();
     this.hideBar();
     this.layout(scene.scale.gameSize.width);
@@ -91,10 +101,14 @@ export class BossHud {
     this.warnName.setAlpha(fade);
   }
 
-  showBar(name: string, level: number, hp: number, maxHp: number): void {
-    this.shown = { name: `${name}  Lv. ${level}`, hp, maxHp, phase: 1 };
+  showBar(name: string, level: number, hp: number, maxHp: number, stagger = 0, maxStagger = 0): void {
+    this.shown = {
+      name: `${name}  Lv. ${level}`, hp, maxHp, phase: 1,
+      stagger, maxStagger, stunned: false, stunRatio: 0, regenerating: false, regenPulse: 0,
+    };
     this.barName.setVisible(true).setText(this.shown.name);
     this.bar.setVisible(true);
+    this.staggerLabel.setVisible(maxStagger > 0);
     this.drawBar();
   }
 
@@ -106,10 +120,30 @@ export class BossHud {
     this.drawBar();
   }
 
+  /** 노란색 게이지(기절 게이지) 갱신. 값이 바뀔 때만 다시 그린다. */
+  setStagger(current: number, max: number, stunned: boolean, stunRatio: number, regenerating: boolean, now: number): void {
+    const s = this.shown;
+    if (!s) return;
+    const qRatio = stunned ? Math.round(Phaser.Math.Clamp(stunRatio, 0, 1) * 50) / 50 : 0;
+    const qPulse = regenerating ? Math.round((0.5 + 0.5 * Math.sin(now / 180)) * 10) / 10 : 0;
+    if (s.stagger === current && s.maxStagger === max && s.stunned === stunned
+      && s.stunRatio === qRatio && s.regenerating === regenerating && s.regenPulse === qPulse) {
+      return;
+    }
+    s.stagger = current;
+    s.maxStagger = max;
+    s.stunned = stunned;
+    s.stunRatio = qRatio;
+    s.regenerating = regenerating;
+    s.regenPulse = qPulse;
+    this.drawBar();
+  }
+
   hideBar(): void {
     this.shown = undefined;
     this.bar.clear().setVisible(false);
     this.barName.setVisible(false);
+    this.staggerLabel.setVisible(false);
   }
 
   private drawBar(): void {
@@ -117,8 +151,10 @@ export class BossHud {
     if (!s) return;
     const left = BAR_LEFT, w = Math.max(160, this.width - BAR_RIGHT_MARGIN - left);
     this.barName.setX(left + w / 2);
+    const hasStagger = s.maxStagger > 0;
+    const totalHeight = hasStagger ? BAR_HEIGHT + STAGGER_GAP + STAGGER_HEIGHT : BAR_HEIGHT;
     const g = this.bar.clear();
-    g.fillStyle(0x0d0606, 0.85).fillRoundedRect(left - 4, BAR_Y - 4, w + 8, BAR_HEIGHT + 8, 6);
+    g.fillStyle(0x0d0606, 0.85).fillRoundedRect(left - 4, BAR_Y - 4, w + 8, totalHeight + 8, 6);
     g.fillStyle(0x3a1414, 1).fillRect(left, BAR_Y, w, BAR_HEIGHT);
     const ratio = Phaser.Math.Clamp(s.hp / s.maxHp, 0, 1);
     g.fillStyle(s.phase === 1 ? 0xd2382a : 0x8e2bb0, 1).fillRect(left, BAR_Y, w * ratio, BAR_HEIGHT);
@@ -126,5 +162,31 @@ export class BossHud {
     // 2페이즈로 넘어가는 자리
     if (s.phase === 1) g.fillStyle(0xffe0a0, 0.9).fillRect(left + w * BOSS.phaseTwoAt - 1, BAR_Y - 3, 3, BAR_HEIGHT + 6);
     g.lineStyle(1, 0xffb4a4, 0.8).strokeRect(left, BAR_Y, w, BAR_HEIGHT);
+
+    this.staggerLabel.setVisible(hasStagger);
+    if (!hasStagger) return;
+
+    const sy = BAR_Y + BAR_HEIGHT + STAGGER_GAP;
+    g.fillStyle(0x2a1f08, 1).fillRect(left, sy, w, STAGGER_HEIGHT);
+    const staggerRatio = s.stunned ? s.stunRatio : Phaser.Math.Clamp(s.stagger / s.maxStagger, 0, 1);
+    if (staggerRatio > 0) {
+      const fillColor = s.stunned ? 0xfff099 : 0xf4c430;
+      g.fillStyle(fillColor, 1).fillRect(left, sy, w * staggerRatio, STAGGER_HEIGHT);
+      g.fillStyle(0xffffff, s.stunned ? 0.42 : 0.26).fillRect(left, sy, w * staggerRatio, STAGGER_HEIGHT * 0.42);
+      if (s.regenerating) {
+        g.fillStyle(0xfff5c2, 0.15 + 0.25 * s.regenPulse).fillRect(left, sy, w * staggerRatio, STAGGER_HEIGHT);
+      }
+    }
+    if (!s.stunned && s.maxStagger <= 25) {
+      g.lineStyle(1, 0x1a1004, 0.55);
+      for (let i = 1; i < s.maxStagger; i++) {
+        const tx = left + (w * i) / s.maxStagger;
+        g.lineBetween(tx, sy, tx, sy + STAGGER_HEIGHT);
+      }
+    }
+    g.lineStyle(1, s.stunned ? 0xfff4b8 : 0xf5d678, s.stunned ? 0.95 : 0.78).strokeRect(left, sy, w, STAGGER_HEIGHT);
+    this.staggerLabel.setX(left + w);
+    this.staggerLabel.setText(s.stunned ? '기절!' : `${s.stagger} / ${s.maxStagger}`);
+    this.staggerLabel.setColor(s.stunned ? '#fff099' : s.regenerating ? '#ffe899' : '#f5d87a');
   }
 }

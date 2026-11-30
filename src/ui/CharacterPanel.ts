@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { DEPTH_UI, VIEW_HEIGHT } from '../config';
-import { STAT_IDS, STAT_INFO, statGain, type DerivedStats, type StatBlock, type StatId } from '../entities/attributes';
+import { STAT_IDS, STAT_INFO, statCardDetail, type DerivedStats, type StatBlock, type StatId } from '../entities/attributes';
 import {
   ENHANCE_SLOT_IDS, GEAR, GEAR_IDS, MAX_RANK, SLOT_IDS, SLOT_INFO,
   armorAppearanceLabel, armorAppearanceRank, armorPromotionStatus, canAffordPromotion, canSmithyWork,
@@ -92,7 +92,15 @@ export class CharacterPanel {
   private readonly shopTabs: Record<ShopTab, Phaser.GameObjects.Text>;
   // 상태 탭
   private readonly header: Phaser.GameObjects.Text;
-  private readonly statRows: { icon: IconView; name: Phaser.GameObjects.Text; value: Phaser.GameObjects.Text; gain: Phaser.GameObjects.Text; plus: Phaser.GameObjects.Text }[] = [];
+  private readonly statRows: {
+    icon: IconView;
+    name: Phaser.GameObjects.Text;
+    tag: Phaser.GameObjects.Text;
+    value: Phaser.GameObjects.Text;
+    gain: Phaser.GameObjects.Text;
+    preview: { label: Phaser.GameObjects.Text; value: Phaser.GameObjects.Text }[];
+    plus: Phaser.GameObjects.Text;
+  }[] = [];
   private readonly summaryTitle: Phaser.GameObjects.Text;
   private readonly metrics: { label: Phaser.GameObjects.Text; value: Phaser.GameObjects.Text }[] = [];
   // 장비·강화·승급 칸 (일곱 칸: 0~4는 기본 칸, 5~6은 장신구 칸)
@@ -106,7 +114,10 @@ export class CharacterPanel {
   private readonly next: Phaser.GameObjects.Text;
   private readonly detailIcon: IconView;
   private readonly detailName: Phaser.GameObjects.Text;
+  private readonly detailBadge: Phaser.GameObjects.Text;
+  private readonly detailSpecs: { label: Phaser.GameObjects.Text; value: Phaser.GameObjects.Text }[] = [];
   private readonly detailText: Phaser.GameObjects.Text;
+  private readonly detailNote: Phaser.GameObjects.Text;
   private readonly actionButton: Phaser.GameObjects.Text;
   private readonly secondButton: Phaser.GameObjects.Text;
 
@@ -147,18 +158,24 @@ export class CharacterPanel {
 
     this.header = this.text('', 20, MENU_COLOR.gold, true).setOrigin(0, .5);
     for (const id of STAT_IDS) {
+      const preview = Array.from({ length: 4 }, () => ({
+        label: this.text('', 14, '#cfc5b2').setOrigin(0, .5),
+        value: this.text('', 14, MENU_COLOR.gold, true).setOrigin(1, .5),
+      }));
       this.statRows.push({
-        icon: new IconView(scene, 40, DEPTH + 2),
-        name: this.text('', 18, MENU_COLOR.ink, true).setOrigin(0, .5),
-        value: this.text('', 19, MENU_COLOR.gold, true).setOrigin(1, .5),
-        gain: this.text('', 15, MENU_COLOR.muted).setLineSpacing(3),
+        icon: new IconView(scene, 42, DEPTH + 2),
+        name: this.text('', 19, MENU_COLOR.ink, true).setOrigin(0, .5),
+        tag: this.text('', 13, '#b49a6d', true).setOrigin(0, .5),
+        value: this.text('', 19, MENU_COLOR.gold, true).setOrigin(0, .5),
+        gain: this.text('', 14, '#bfb49f').setOrigin(0, .5),
+        preview,
         plus: this.button('+', () => this.actions.allocate(id)),
       });
     }
     this.summaryTitle = this.text('전투 능력', 21, MENU_COLOR.ink, true).setOrigin(0, .5);
     for (const label of ['공격력', '체력', '마나', '받는 피해', '회피 확률', '회피 재사용 대기', '치명타 확률', '치명타 피해']) {
       this.metrics.push({
-        label: this.text(label, 18, MENU_COLOR.muted).setOrigin(0, .5),
+        label: this.text(label, 17, '#cfc5b2').setOrigin(0, .5),
         value: this.text('', 18, MENU_COLOR.ink, true).setOrigin(1, .5),
       });
     }
@@ -181,9 +198,17 @@ export class CharacterPanel {
       this.cellNames.push(this.text('', 14, MENU_COLOR.muted).setOrigin(.5, 0).setAlign('center').setWordWrapWidth(CELL_STEP - 4, true)
         .setInteractive({ useHandCursor: true }).on('pointerup', () => this.selectCell(i)));
     }
-    this.detailIcon = new IconView(scene, 62, DEPTH + 2);
+    this.detailIcon = new IconView(scene, 60, DEPTH + 2);
     this.detailName = this.text('', 22, MENU_COLOR.ink, true);
-    this.detailText = this.text('', 17, MENU_COLOR.muted).setLineSpacing(5);
+    this.detailBadge = this.text('', 15, MENU_COLOR.gold, true).setOrigin(0, .5);
+    for (let i = 0; i < 5; i++) {
+      this.detailSpecs.push({
+        label: this.text('', 15, '#c2b6a0').setOrigin(0, .5),
+        value: this.text('', 16, MENU_COLOR.ink, true).setOrigin(1, .5),
+      });
+    }
+    this.detailText = this.text('', 16, '#ede4d4').setLineSpacing(6);
+    this.detailNote = this.text('', 14, '#b5a892').setLineSpacing(4);
     this.actionButton = this.button('', () => this.primary());
     this.secondButton = this.button('', () => this.secondary());
     this.hideAll();
@@ -405,22 +430,43 @@ export class CharacterPanel {
 
   private renderStatus(view: CharacterView, x: number, right: number, y: number): void {
     const g = this.panel;
-    const summaryWidth = Math.min(344, Math.max(280, (right - x) * .33));
+    const summaryWidth = Math.min(348, Math.max(284, (right - x) * .33));
     const summaryX = right - summaryWidth;
-    const columnGap = 10, cardWidth = (summaryX - x - 18 - columnGap) / 2;
-    this.header.setText(`남은 포인트  ${view.pointsLeft}`).setPosition(x, y + 17).setVisible(true);
+    const columnGap = 12, cardWidth = (summaryX - x - 18 - columnGap) / 2;
+    const cardHeight = 188, rowPitch = 198;
+    const totalHeight = 36 + rowPitch + cardHeight;
+    this.header.setText(`남은 포인트  ${view.pointsLeft}`).setPosition(x, y + 14).setVisible(true);
     STAT_IDS.forEach((id, i) => {
       const row = this.statRows[i];
-      const left = x + (i % 2) * (cardWidth + columnGap), top = y + 41 + Math.floor(i / 2) * 182;
+      const left = x + (i % 2) * (cardWidth + columnGap), top = y + 36 + Math.floor(i / 2) * rowPitch;
       const info = STAT_INFO[id], bonus = view.bonus[id] ?? 0;
-      drawMenuCard(g, left, top, cardWidth, 166);
-      row.icon.set('stats', id, { glyph: info.short, color: STAT_COLORS[id] }).setPosition(left + 30, top + 32).setVisible(true);
-      row.name.setText(info.name).setPosition(left + 58, top + 22).setVisible(true);
+      const detail = statCardDetail(view.level, view.stats, id);
+      drawMenuCard(g, left, top, cardWidth, cardHeight);
+      row.icon.set('stats', id, { glyph: info.short, color: STAT_COLORS[id] }).setPosition(left + 32, top + 33).setVisible(true);
+      row.name.setText(info.name).setPosition(left + 62, top + 21).setVisible(true);
+      row.tag.setText(info.short).setPosition(left + 64 + row.name.width + 6, top + 22).setVisible(true);
       row.value.setOrigin(0, .5).setText(bonus ? `${view.stats[id]}  (+${bonus})` : `${view.stats[id]}`)
-        .setPosition(left + 58, top + 45).setVisible(true);
-      row.gain.setText(statGain(view.level, view.stats, id))
-        .setPosition(left + 12, top + 72).setWordWrapWidth(cardWidth - 24, true).setVisible(true);
-      placeMenuButton(g, row.plus, left + cardWidth - 32, top + 34, 46, 46, view.pointsLeft ? 'primary' : 'disabled');
+        .setPosition(left + 62, top + 45).setVisible(true);
+      placeMenuButton(g, row.plus, left + cardWidth - 33, top + 34, 46, 46, view.pointsLeft ? 'primary' : 'disabled');
+      // 상단 헤더와 설명·미리보기 구역 구분선
+      g.lineStyle(1, 0x4b3f33).lineBetween(left + 12, top + 64, left + cardWidth - 12, top + 64);
+      row.gain.setText(detail.summary).setPosition(left + 14, top + 80).setVisible(true);
+      // 다음 +1 포인트 변화량 표 (어두운 안쪽 카드에 좌우 정렬)
+      const boxX = left + 12, boxY = top + 96, boxW = cardWidth - 24, boxH = cardHeight - 108;
+      g.fillStyle(0x1b1714, 1).fillRoundedRect(boxX, boxY, boxW, boxH, 7)
+        .lineStyle(1, 0x3b3128).strokeRoundedRect(boxX, boxY, boxW, boxH, 7);
+      const count = detail.rows.length;
+      const fontSize = count === 1 ? '16px' : '14px';
+      const stepY = count === 1 ? 0 : (boxH - 16) / count;
+      detail.rows.forEach((item, idx) => {
+        const slot = row.preview[idx];
+        if (!slot) return;
+        const ry = count === 1 ? boxY + boxH / 2 : boxY + 8 + stepY * (idx + 0.5);
+        slot.label.setFontSize(fontSize).setText(item.label).setPosition(boxX + 12, ry).setVisible(true);
+        slot.value.setFontSize(fontSize).setText(item.value)
+          .setColor(item.capped ? MENU_COLOR.faint : '#f7d88b')
+          .setPosition(boxX + boxW - 12, ry).setVisible(true);
+      });
     });
 
     const d = view.derived;
@@ -432,13 +478,20 @@ export class CharacterPanel {
       pct(d.damageTaken), pct(d.evadeChance), pct(d.dodgeCooldown),
       pct(d.critChance), pct(d.critDamage),
     ];
-    drawMenuCard(g, summaryX, y, summaryWidth, 393);
+    drawMenuCard(g, summaryX, y, summaryWidth, totalHeight);
     this.summaryTitle.setPosition(summaryX + 18, y + 24).setVisible(true);
-    g.lineStyle(1, 0x4e4338).lineBetween(summaryX + 18, y + 51, right - 18, y + 51);
+    g.lineStyle(1, 0x4e4338).lineBetween(summaryX + 18, y + 48, right - 18, y + 48);
+    // 기본(0~2) / 방어·회피(3~5) / 치명타(6~7) 3그룹으로 간격·구분선을 두어 한눈에 읽히게 배치한다.
+    const rowOffsets = [74, 114, 154, 206, 246, 286, 338, 378];
+    g.lineStyle(1, 0x3f352b).lineBetween(summaryX + 18, y + 180, right - 18, y + 180);
+    g.lineStyle(1, 0x3f352b).lineBetween(summaryX + 18, y + 312, right - 18, y + 312);
     this.metrics.forEach(({ label, value }, i) => {
-      const rowY = y + 78 + i * 39;
-      label.setPosition(summaryX + 18, rowY).setVisible(true);
-      value.setText(values[i]).setPosition(right - 18, rowY).setVisible(true);
+      const rowY = y + rowOffsets[i];
+      if (i % 2 === 0) g.fillStyle(0x2d2721, 0.55).fillRoundedRect(summaryX + 10, rowY - 16, summaryWidth - 20, 32, 6);
+      label.setPosition(summaryX + 20, rowY).setVisible(true);
+      value.setText(values[i])
+        .setColor(i === 0 || i === 3 || i === 6 ? MENU_COLOR.gold : MENU_COLOR.ink)
+        .setPosition(right - 20, rowY).setVisible(true);
     });
   }
 
@@ -502,6 +555,69 @@ export class CharacterPanel {
     this.renderSlotDetail(view, slot, listX, right, y, y + 426, kind);
   }
 
+  /** 설명칸 공통 레이아웃: 헤더 구분선 + 안쪽 수치 표 + 밝은 본문 설명 + 하단 안내/경고 */
+  private renderDetailBody(
+    x: number,
+    right: number,
+    y: number,
+    bottom: number,
+    specs: Array<{ label: string; value: string; color?: string }>,
+    description: string,
+    note?: { text: string; danger?: boolean },
+    hasButton = false,
+  ): void {
+    const g = this.panel;
+    const compact = bottom - y < 260;
+    const innerX = x + 16, innerW = right - x - 32;
+    const dividerY = y + (compact ? 74 : 84);
+    g.lineStyle(1, 0x4e4236).lineBetween(innerX, dividerY, right - 16, dividerY);
+
+    let cursorY = dividerY + (compact ? 8 : 12);
+    if (specs.length > 0) {
+      const rowH = compact ? 24 : 30;
+      const boxH = specs.length * rowH + (compact ? 10 : 14);
+      g.fillStyle(0x1b1714, 1).fillRoundedRect(innerX, cursorY, innerW, boxH, 8)
+        .lineStyle(1, 0x3d332a).strokeRoundedRect(innerX, cursorY, innerW, boxH, 8);
+      const labelSize = compact ? '14px' : '15px';
+      const valSize = compact ? '14px' : '16px';
+      specs.forEach((sp, i) => {
+        const slot = this.detailSpecs[i];
+        if (!slot) return;
+        const ry = cursorY + (compact ? 5 : 7) + rowH * (i + 0.5);
+        if (i > 0) g.lineStyle(1, 0x2a231d).lineBetween(innerX + 10, ry - rowH / 2, innerX + innerW - 10, ry - rowH / 2);
+        slot.label.setFontSize(labelSize).setText(sp.label).setPosition(innerX + 12, ry).setVisible(true);
+        slot.value.setFontSize(valSize).setText(sp.value).setColor(sp.color ?? MENU_COLOR.ink)
+          .setPosition(innerX + innerW - 12, ry).setVisible(true);
+      });
+      cursorY += boxH + (compact ? 8 : 14);
+    }
+
+    if (description) {
+      this.detailText
+        .setFontSize(compact ? '14px' : '16px')
+        .setColor('#ede4d4')
+        .setLineSpacing(compact ? 4 : 6)
+        .setText(description)
+        .setPosition(innerX + 2, cursorY)
+        .setWordWrapWidth(innerW - 4, true)
+        .setVisible(true);
+      cursorY += this.detailText.height + (compact ? 6 : 12);
+    }
+
+    if (note?.text) {
+      const maxNoteY = hasButton ? bottom - 68 : bottom - 22;
+      const noteY = Math.min(cursorY, maxNoteY - 22);
+      this.detailNote
+        .setFontSize(note.danger ? '15px' : '14px')
+        .setFontStyle(note.danger ? 'bold' : 'normal')
+        .setColor(note.danger ? MENU_COLOR.danger : '#b3a68e')
+        .setText(note.text)
+        .setPosition(innerX + 2, Math.max(cursorY, noteY))
+        .setWordWrapWidth(innerW - 4, true)
+        .setVisible(true);
+    }
+  }
+
   private renderSlotDetail(
     view: CharacterView,
     slot: EnhanceSlotId,
@@ -518,41 +634,45 @@ export class CharacterPanel {
     const armor = armorPromotionStatus(view.gear);
     const dim = lv === 0 && rk === 0 && slot !== 'weapon' && slot !== 'body';
     this.detailIcon.set('items', slotIconId(slot, rk, armor.stage), { glyph: SLOT_INFO[slot].name.slice(0, 2), color: 0x5a4a32 }, undefined, dim)
-      .setPosition(x + 49, y + 48).setVisible(true);
-    this.detailName.setText(slotDisplayName(slot, lv, rk)).setPosition(x + 90, y + 28)
+      .setPosition(x + 48, y + 44).setVisible(true);
+    this.detailName.setText(slotDisplayName(slot, lv, rk)).setPosition(x + 88, y + 18)
       .setWordWrapWidth(right - x - 102, true).setVisible(true);
+    const badge = slot === 'weapon' ? weaponAppearanceLabel(rk) : armorAppearanceLabel(armor.stage);
+    this.detailBadge.setText(badge).setColor(MENU_COLOR.gold).setPosition(x + 88, y + 58).setVisible(true);
 
     const curText = statsText(slotStats(slot, lv, rk)) || '없음';
-    const lines: string[] = [`현재 효과  ${curText}`];
+    const specs: Array<{ label: string; value: string; color?: string }> = [
+      { label: '현재 효과', value: curText, color: MENU_COLOR.ink },
+    ];
 
     if (mode === 'inspect') {
-      lines.push(`다음 강화 (+${lv + 1})  ${statsText(slotStats(slot, lv + 1, rk))}`);
-      if (slot === 'weapon') {
-        lines.push(`무기 외형  ${weaponAppearanceLabel(rk)}`);
-      } else {
-        lines.push(`방어구 외형  ${armorAppearanceLabel(armor.stage)}`);
-        if (armor.nextStage !== null) {
-          const miss = armor.missing.map((s) => SLOT_INFO[s].name).join('·');
-          lines.push(`4부위 일치 (${rankLabel(armor.nextStage)}): ${armor.readyCount}/${armor.total} · 미달: ${miss}`);
-        }
+      specs.push({ label: `다음 강화 (+${lv + 1})`, value: statsText(slotStats(slot, lv + 1, rk)), color: MENU_COLOR.gold });
+      if (slot !== 'weapon' && armor.nextStage !== null) {
+        const miss = armor.missing.map((s) => SLOT_INFO[s].name).join('·');
+        specs.push({ label: `방어구 외형 (${rankLabel(armor.nextStage)})`, value: `${armor.readyCount}/${armor.total} · 미달 ${miss}`, color: '#d8ccb6' });
       }
-      lines.push(SLOT_INFO[slot].description);
-      lines.push('대장간 [강화]는 골드로 능력치 상승(상한 없음), [승급]은 골드+재료로 외형 진화.');
-      this.detailText.setText(lines.join('\n')).setPosition(x + 18, y + 98)
-        .setWordWrapWidth(right - x - 36, true).setVisible(true);
+      this.renderDetailBody(
+        x, right, y, bottom, specs,
+        SLOT_INFO[slot].description,
+        { text: '※ 대장간 [강화] 골드로 능력치 상승(상한 없음) · [승급] 골드+재료로 외형 진화' },
+        false,
+      );
       return;
     }
 
     if (mode === 'enhance') {
       const cost = enhanceCost(slot, lv);
       const enabled = view.inventory.gold >= cost;
-      lines.push(`강화 시 (+${lv + 1})  ${statsText(slotStats(slot, lv + 1, rk))}`);
-      lines.push(`필요 골드  ${cost.toLocaleString()} G (재료 불필요 · 상한 없음)`);
-      lines.push('강화는 능력치만 올리며 외형은 바뀌지 않습니다.');
-      lines.push(SLOT_INFO[slot].description);
-      if (!enabled) lines.push('골드가 부족합니다.');
-      this.detailText.setText(lines.join('\n')).setPosition(x + 18, y + 98)
-        .setWordWrapWidth(right - x - 36, true).setVisible(true);
+      specs.push({ label: `강화 시 (+${lv + 1})`, value: statsText(slotStats(slot, lv + 1, rk)), color: MENU_COLOR.gold });
+      specs.push({ label: '필요 골드', value: `${cost.toLocaleString()} G`, color: enabled ? MENU_COLOR.gold : MENU_COLOR.danger });
+      this.renderDetailBody(
+        x, right, y, bottom, specs,
+        SLOT_INFO[slot].description,
+        enabled
+          ? { text: '※ 강화는 골드만으로 능력치를 올리며 외형은 바뀌지 않습니다.' }
+          : { text: '골드가 부족합니다.', danger: true },
+        true,
+      );
       const buttonY = bottom - 36, buttonWidth = right - x - 36;
       this.actionButton.setText(`강화 (+${lv + 1})  ${cost.toLocaleString()} G`);
       placeMenuButton(g, this.actionButton, x + 18 + buttonWidth / 2, buttonY, buttonWidth, 48, enabled ? 'primary' : 'disabled');
@@ -561,12 +681,12 @@ export class CharacterPanel {
 
     // 승급 모드 (1장 '도란의 검' 완료 후 해금 — 골드 + 재료 필요)
     if (view.promotionUnlocked === false) {
-      lines.push("1장 '도란의 검' 퀘스트를 완료하면 대장간 승급이 해금됩니다.");
-      lines.push('지금은 [강화] 탭에서 골드로 장비 능력치를 올릴 수 있습니다.');
-      if (slot === 'weapon') lines.push(`현재 무기 외형  ${weaponAppearanceLabel(rk)}`);
-      else lines.push(`현재 방어구 외형  ${armorAppearanceLabel(armor.stage)}`);
-      this.detailText.setText(lines.join('\n')).setPosition(x + 18, y + 98)
-        .setWordWrapWidth(right - x - 36, true).setVisible(true);
+      this.renderDetailBody(
+        x, right, y, bottom, specs,
+        "1장 '도란의 검' 퀘스트를 완료하면 대장간 승급이 해금됩니다.\n지금은 [강화] 탭에서 골드로 장비 능력치를 올릴 수 있습니다.",
+        undefined,
+        true,
+      );
       const buttonY = bottom - 36, buttonWidth = right - x - 36;
       this.actionButton.setText('도란의 검 완료 후 해금');
       placeMenuButton(g, this.actionButton, x + 18 + buttonWidth / 2, buttonY, buttonWidth, 48, 'disabled');
@@ -576,43 +696,34 @@ export class CharacterPanel {
     const maxRank = Math.min(MAX_RANK, view.maxPromotionRank ?? MAX_RANK);
     const recipe = rk < maxRank ? promotionRecipe(slot, rk) : null;
     if (!recipe) {
-      if (rk >= MAX_RANK) {
-        lines.push(`최대 승급(${rankLabel(MAX_RANK)})에 도달했습니다.`);
-      } else {
-        lines.push(`현재 장에서는 ${rankLabel(maxRank)}(+${maxRank})까지 승급할 수 있습니다.`);
-        lines.push(`${rankLabel(maxRank + 1)} 이상 승급은 이후 장에서 해금될 예정입니다.`);
-      }
-      if (slot === 'weapon') lines.push(`현재 무기 외형  ${weaponAppearanceLabel(rk)}`);
-      else lines.push(`현재 방어구 외형  ${armorAppearanceLabel(armor.stage)}`);
-      this.detailText.setText(lines.join('\n')).setPosition(x + 18, y + 98)
-        .setWordWrapWidth(right - x - 36, true).setVisible(true);
+      const desc = rk >= MAX_RANK
+        ? `최대 승급(${rankLabel(MAX_RANK)})에 도달했습니다.`
+        : `현재 장에서는 ${rankLabel(maxRank)}(+${maxRank})까지 승급할 수 있습니다.\n${rankLabel(maxRank + 1)} 이상 승급은 이후 장에서 해금될 예정입니다.`;
+      this.renderDetailBody(x, right, y, bottom, specs, desc, undefined, true);
       const buttonY = bottom - 36, buttonWidth = right - x - 36;
       this.actionButton.setText(rk >= MAX_RANK ? `최대 승급 (${rankLabel(MAX_RANK)})` : `현재 장 최대 승급 (${rankLabel(maxRank)})`);
       placeMenuButton(g, this.actionButton, x + 18 + buttonWidth / 2, buttonY, buttonWidth, 48, 'disabled');
       return;
     }
 
-    lines.push(`승급 시 (${rankLabel(recipe.targetRank)})  ${statsText(slotStats(slot, lv, recipe.targetRank))}`);
+    specs.push({ label: `승급 시 (${rankLabel(recipe.targetRank)})`, value: statsText(slotStats(slot, lv, recipe.targetRank)), color: MENU_COLOR.gold });
     if (slot === 'weapon') {
-      lines.push(`외형 변화  ${weaponAppearanceLabel(rk)} → ${weaponAppearanceLabel(recipe.targetRank)}`);
-    } else {
-      lines.push(`방어구 단계  ${armorAppearanceLabel(armor.stage)}`);
-      if (armor.nextStage !== null) {
-        const miss = armor.missing.map((s) => SLOT_INFO[s].name).join('·');
-        lines.push(`4부위 모두 ${rankLabel(armor.nextStage)} 달성 시 진화 (${armor.readyCount}/${armor.total} · 미달: ${miss})`);
-      }
+      specs.push({ label: '외형 변화', value: `${weaponAppearanceLabel(rk)} → ${weaponAppearanceLabel(recipe.targetRank)}`, color: '#d8ccb6' });
+    } else if (armor.nextStage !== null) {
+      const miss = armor.missing.map((s) => SLOT_INFO[s].name).join('·');
+      specs.push({ label: `4부위 일치 (${rankLabel(armor.nextStage)})`, value: `${armor.readyCount}/${armor.total} · 미달 ${miss}`, color: '#d8ccb6' });
     }
-    const matText = recipe.materials
-      .map((m) => `${ITEMS[m.id].name} ${countOf(view.inventory, m.id)}/${m.count}`)
-      .join(' · ');
-    lines.push(`필요 골드  ${recipe.gold.toLocaleString()} G`);
-    lines.push(`필요 재료  ${matText}`);
+    const goldOk = view.inventory.gold >= recipe.gold;
+    const matOk = recipe.materials.every((m) => countOf(view.inventory, m.id) >= m.count);
+    const matText = recipe.materials.map((m) => `${ITEMS[m.id].name} ${countOf(view.inventory, m.id)}/${m.count}`).join(' · ');
+    specs.push({ label: '필요 골드', value: `${recipe.gold.toLocaleString()} G`, color: goldOk ? MENU_COLOR.gold : MENU_COLOR.danger });
+    specs.push({ label: '필요 재료', value: matText, color: matOk ? MENU_COLOR.ink : MENU_COLOR.danger });
     const enabled = canAffordPromotion(view.inventory, slot, rk);
-    if (!enabled) {
-      lines.push(view.inventory.gold < recipe.gold ? '골드가 부족합니다.' : '승급 재료가 부족합니다.');
-    }
-    this.detailText.setText(lines.join('\n')).setPosition(x + 18, y + 98)
-      .setWordWrapWidth(right - x - 36, true).setVisible(true);
+    this.renderDetailBody(
+      x, right, y, bottom, specs, '',
+      !enabled ? { text: !goldOk ? '골드가 부족합니다.' : '승급 재료가 부족합니다.', danger: true } : undefined,
+      true,
+    );
     const buttonY = bottom - 36, buttonWidth = right - x - 36;
     this.actionButton.setText(`승급 (${rankLabel(recipe.targetRank)})  ${recipe.gold.toLocaleString()} G`);
     placeMenuButton(g, this.actionButton, x + 18 + buttonWidth / 2, buttonY, buttonWidth, 48, enabled ? 'primary' : 'disabled');
@@ -663,18 +774,25 @@ export class CharacterPanel {
       const empty = this.entries.length === 0;
       this.detailName.setText(empty ? (this.equipmentView ? '착용할 장신구 없음' : this.mode === 'smithy' ? '판매할 장신구 없음' : '빈 가방')
         : this.equipmentView ? '장신구 선택' : '아이템 선택').setPosition(x + 18, y + 21).setVisible(true);
-      if (!empty) this.detailText.setText('아이콘을 누르면 상세 정보가 표시됩니다.').setPosition(x + 18, y + 58)
-        .setWordWrapWidth(right - x - 36).setVisible(true);
+      if (!empty) this.detailText.setFontSize('16px').setColor('#c9bfa9').setText('아이콘을 누르면 상세 정보가 표시됩니다.')
+        .setPosition(x + 18, y + 58).setWordWrapWidth(right - x - 36).setVisible(true);
       return;
     }
 
-    this.detailIcon.set('items', shown.id, itemFallback(shown)).setPosition(x + 49, y + 48).setVisible(true);
-    const lines: string[] = [];
-    let label = '', enabled = true, canRemove = false;
+    const compact = bottom - y < 260;
+    this.detailIcon.set('items', shown.id, itemFallback(shown)).setPosition(x + 48, y + (compact ? 38 : 44)).setVisible(true);
+    const specs: Array<{ label: string; value: string; color?: string }> = [];
+    let badge = '', description = '', label = '', enabled = true, canRemove = false;
+    let note: { text: string; danger?: boolean } | undefined;
+
     if (shown.type === 'item') {
       const def = ITEMS[shown.id];
       this.detailName.setText(def.name);
-      lines.push(itemEffectText(shown.id), def.description, `보유 ${shown.count}개`);
+      const kindLabel = def.kind === 'consumable' ? '소모품' : def.kind === 'keepsake' ? '증표' : '재료';
+      badge = `${kindLabel}  ·  보유 ${shown.count}개`;
+      const effect = itemEffectText(shown.id);
+      if (effect) specs.push({ label: '효과', value: effect, color: MENU_COLOR.gold });
+      description = def.description;
       if (def.kind === 'consumable') {
         label = '사용';
         enabled = canUse(shown.id, { hp: view.hp, maxHp: view.derived.maxHp, mp: view.mp, maxMp: view.derived.maxMp, slowed: view.slowed });
@@ -683,18 +801,22 @@ export class CharacterPanel {
     } else {
       const def = GEAR[shown.id];
       this.detailName.setText(def.name);
-      lines.push(statsText(def.stats), def.description);
+      const statLine = statsText(def.stats);
+      if (statLine) specs.push({ label: '능력치', value: statLine, color: MENU_COLOR.gold });
+      description = def.description;
       if (this.mode === 'smithy') {
         const buying = this.shopTab === 'buy';
         const price = buying ? def.price ?? Infinity : def.sellPrice;
         enabled = buying ? view.inventory.gold >= price : gearCount(view.gear, shown.id) > 0 && def.sellPrice > 0;
         label = `${buying ? '구매' : '판매'}  ${price} G`;
-        lines.push(`보유 ${gearCount(view.gear, shown.id)}개`);
-        if (buying && !enabled) lines.push('골드가 부족합니다.');
+        badge = `보유 ${gearCount(view.gear, shown.id)}개`;
+        specs.push({ label: buying ? '구매 가격' : '판매 가격', value: `${price.toLocaleString()} G`, color: enabled ? MENU_COLOR.gold : MENU_COLOR.danger });
+        if (buying && !enabled) note = { text: '골드가 부족합니다.', danger: true };
       } else if (!entry && equipped) {
-        lines.unshift('착용 중');
+        badge = '착용 중';
         label = '장신구 해제';
       } else {
+        badge = `장신구  ·  보유 ${gearCount(view.gear, shown.id)}개`;
         label = '장착';
         canRemove = this.equipmentView && !!equipped;
         if (equipped) {
@@ -703,32 +825,33 @@ export class CharacterPanel {
             const diff = (def.stats[id] ?? 0) - (current.stats[id] ?? 0);
             return diff ? [`${STAT_INFO[id].short} ${diff > 0 ? '+' : '−'}${Math.abs(diff)}`] : [];
           });
-          lines.push(`현재  ${current.name}`, changes.length ? `교체  ${changes.join(' · ')}` : '교체 시 능력치 변화 없음');
+          specs.push({ label: `교체 (${current.name})`, value: changes.length ? changes.join(' · ') : '능력치 변화 없음', color: changes.length ? '#b7e8a4' : MENU_COLOR.muted });
         }
       }
     }
-    this.detailName.setPosition(x + 90, y + 19).setWordWrapWidth(right - x - 102, true).setVisible(true);
-    const textX = this.equipmentView ? x + 90 : x + 18;
-    this.detailText.setText(lines.filter(Boolean).join('\n')).setPosition(textX, y + (this.equipmentView ? 53 : 98))
-      .setWordWrapWidth(right - textX - 18, true).setVisible(true);
+    this.detailName.setPosition(x + 88, y + (compact ? 14 : 18)).setWordWrapWidth(right - x - 102, true).setVisible(true);
+    if (badge) this.detailBadge.setText(badge).setColor(MENU_COLOR.gold).setPosition(x + 88, y + (compact ? 50 : 58)).setVisible(true);
+    this.renderDetailBody(x, right, y, bottom, specs, description, note, !!label);
     if (!label) return;
-    const buttonY = bottom - 36, buttonWidth = canRemove ? (right - x - 46) / 2 : right - x - 36;
+    const buttonY = bottom - 34, buttonWidth = canRemove ? (right - x - 46) / 2 : right - x - 36;
     this.actionButton.setText(label);
-    placeMenuButton(g, this.actionButton, x + 18 + buttonWidth / 2, buttonY, buttonWidth, 48, enabled ? 'primary' : 'disabled');
+    placeMenuButton(g, this.actionButton, x + 18 + buttonWidth / 2, buttonY, buttonWidth, compact ? 44 : 48, enabled ? 'primary' : 'disabled');
     if (canRemove) {
       this.secondButton.setText('현재 장신구 해제');
-      placeMenuButton(g, this.secondButton, right - 18 - buttonWidth / 2, buttonY, buttonWidth, 48);
+      placeMenuButton(g, this.secondButton, right - 18 - buttonWidth / 2, buttonY, buttonWidth, compact ? 44 : 48);
     }
   }
 
   private hideAll(): void {
     for (const o of [this.shade, this.panel, this.title, this.gold, this.status, this.closeButton, this.header, this.summaryTitle,
-      this.gridLabel, this.pageLabel, this.previous, this.next, this.detailName, this.detailText, this.actionButton, this.secondButton,
+      this.gridLabel, this.pageLabel, this.previous, this.next, this.detailName, this.detailBadge, this.detailText, this.detailNote, this.actionButton, this.secondButton,
       ...Object.values(this.tabs), ...Object.values(this.shopTabs)]) o.setVisible(false);
     for (const row of this.statRows) {
       row.icon.setVisible(false);
-      for (const text of [row.name, row.value, row.gain, row.plus]) text.setVisible(false);
+      for (const text of [row.name, row.tag, row.value, row.gain, row.plus]) text.setVisible(false);
+      for (const p of row.preview) { p.label.setVisible(false); p.value.setVisible(false); }
     }
+    for (const sp of this.detailSpecs) { sp.label.setVisible(false); sp.value.setVisible(false); }
     for (const slot of this.slots) {
       slot.icon.setVisible(false);
       slot.label.setVisible(false);

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ATTRIBUTES, HIT_FEEL, PLAYER } from '../src/config.ts';
-import { STAT_IDS, allocate, deriveStats, mitigate, pointsEarned, pointsLeft, statGain, totalStats, zeroStats } from '../src/entities/attributes.ts';
+import { STAT_IDS, allocate, deriveStats, mitigate, pointsEarned, pointsLeft, statCardDetail, statGain, totalStats, zeroStats } from '../src/entities/attributes.ts';
 
 test('능력치는 네 가지(힘·체력·방어력·민첩)이고, 레벨마다 포인트를 받아 하나씩 올린다', () => {
   assert.deepEqual(STAT_IDS, ['str', 'vit', 'def', 'dex']);
@@ -48,10 +48,18 @@ test('방어력이 높아도 피해는 최소 1이고, 민첩은 회피 확률 3
   assert.equal(mitigate(10, deriveStats(1, totalStats(zeroStats()))), 10);
 });
 
-test('방어력이 오를수록 받는 피해가 줄어든다', () => {
+test('방어력은 1포인트당 받는 피해를 1%씩 줄이고 최대 80%(받는 피해 20%)까지 감소한다', () => {
   const base = deriveStats(1, totalStats(zeroStats()));
+  const plus1 = deriveStats(1, totalStats(zeroStats(), { def: 1 }));
   const sturdy = deriveStats(1, totalStats(zeroStats(), { def: 20 }));
-  assert.equal(mitigate(20, sturdy), Math.round(20 * 100 / (100 + 20 * ATTRIBUTES.defensePerDef)));
+  const capped = deriveStats(1, totalStats(zeroStats(), { def: 100 }));
+  assert.equal(ATTRIBUTES.defensePerDef, 0.01);
+  assert.equal(ATTRIBUTES.minDamageTaken, 0.2);
+  assert.equal(plus1.damageTaken, 0.99);
+  assert.equal(sturdy.damageTaken, 0.8);
+  assert.equal(capped.damageTaken, 0.2);
+  assert.equal(mitigate(100, sturdy), 80);
+  assert.equal(mitigate(100, capped), 20);
   assert.ok(mitigate(20, sturdy) < mitigate(20, base));
 });
 
@@ -61,7 +69,11 @@ test('상태창은 포인트 하나로 무엇이 얼마나 바뀌는지 보여 �
   assert.equal(ATTRIBUTES.critDamagePerDex, 0.01);
   assert.equal(statGain(1, stats, 'str'), `공격력 ${PLAYER.damageMin}~${PLAYER.damageMax} → ${PLAYER.damageMin + 1}~${PLAYER.damageMax + 1} (포인트당 +1.05)`);
   assert.equal(statGain(1, stats, 'vit'), `최대 체력 ${PLAYER.maxHp} → ${PLAYER.maxHp + 5} (+5)`);
+  assert.equal(statGain(1, stats, 'def'), '받는 피해 100% → 99% (−1%)');
+  assert.equal(statGain(1, totalStats(zeroStats(), { def: 80 }), 'def'), '받는 피해 이미 최대 감소(20%)');
   assert.equal(statGain(1, stats, 'dex'), '치명타 10% → 10.5%, 배율 160% → 161%\n회피 0% → 0.2%, 대기 100% → 99.5%');
   assert.match(statGain(1, totalStats(zeroStats(), { dex: 180 }), 'dex'), /치명타 이미 최대\(100%\), 배율 340% → 341%\n회피 최대\(30%\), 대기 최대\(−30%\)/);
   assert.match(statGain(1, totalStats(zeroStats(), { dex: 100 }), 'dex'), /치명타 60% → 60\.5%, 배율 260% → 261%\n회피 20% → 20\.2%, 대기 최대\(−30%\)/);
+  assert.equal(statCardDetail(1, stats, 'dex').rows.length, 4);
+  assert.equal(statCardDetail(1, stats, 'def').rows[0].value, '100% → 99%');
 });

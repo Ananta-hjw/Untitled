@@ -1,4 +1,5 @@
 import { ENEMY, PROGRESSION } from '../config.ts';
+import { STAGGER } from './stagger.ts';
 
 export type MonsterKind = keyof typeof MONSTERS;
 export type EnemyKey = Exclude<MonsterKind, 'slime'> | 'slime-green' | 'slime-blue' | 'retainer-ash';
@@ -38,7 +39,7 @@ export const MONSTERS = {
     windupMs: 440, strikeMs: 95, returnMs: 195, recoverMs: 1150, color: 0x91b99d },
   'stone-sentry': { name: '돌 파수꾼', hp: 85, damage: 14, defense: 1.2, xp: 27, height: 132, speed: 62,
     windupMs: 690, strikeMs: 125, returnMs: 250, recoverMs: 1600, color: 0x969378 },
-  'swamp-lurker': { name: '늪의 잠복 마물', hp: 135, damage: 15, defense: 1.1, xp: 55, height: 130, speed: 78, rank: 'elite',
+  'swamp-lurker': { name: '늪의 잠복 마물', hp: 135, damage: 15, defense: 1.1, xp: 55, height: 130, speed: 78, rank: 'elite', stagger: 10,
     windupMs: 760, strikeMs: 315, returnMs: 320, recoverMs: 1450, color: 0x747e53 },
   'reed-stalker': { name: '갈대밭의 마물', hp: 46, damage: 9, xp: 19, height: 105, speed: 115,
     windupMs: 360, strikeMs: 105, returnMs: 260, recoverMs: 1250, color: 0x537f7d },
@@ -47,8 +48,8 @@ export const MONSTERS = {
   // 안개섬의 종 설치 전투가 들어오기 전에는 원화 확인용으로만 표시한다.
   'mist-weaver': { name: '안개를 잣는 자', hp: 1, damage: 0, xp: 0, height: 208, speed: 0,
     windupMs: 0, strikeMs: 0, returnMs: 0, recoverMs: 0, color: 0x8d9fac },
-  // 1장 보스. 레벨 7에서 체력 1000·공격력 41·방어 1.2 (combat/bossPattern.ts의 고속 연쇄 돌진·부식 패턴을 쓴다)
-  'corrosion-executioner': { name: '부식의 집행자', hp: 400, damage: 21.6, defense: 1.2, xp: 80, height: 150, speed: 155, rank: 'elite',
+  // 1장 보스. 레벨 7에서 체력 1000·공격력 41·방어 1.2·노란 게이지 15 (combat/bossPattern.ts의 고속 연쇄 돌진·부식 패턴을 쓴다)
+  'corrosion-executioner': { name: '부식의 집행자', hp: 400, damage: 21.6, defense: 1.2, xp: 80, height: 150, speed: 155, rank: 'elite', stagger: STAGGER.bossMax,
     windupMs: 460, strikeMs: 175, returnMs: 160, recoverMs: 750, color: 0x5e5468 },
 } as const;
 
@@ -58,6 +59,13 @@ export const MONSTERS = {
  */
 export function isEliteKind(kind: MonsterKind | undefined): boolean {
   return kind !== undefined && (MONSTERS[kind] as { rank?: 'elite' }).rank === 'elite';
+}
+
+/** 정예·보스의 노란색 게이지 최대치 (일반 몬스터는 undefined) */
+export function staggerMaxOf(kind: MonsterKind | undefined, boss = false): number | undefined {
+  if (!boss && !isEliteKind(kind)) return undefined;
+  const custom = kind !== undefined ? (MONSTERS[kind] as { stagger?: number }).stagger : undefined;
+  return custom ?? (boss ? STAGGER.bossMax : STAGGER.defaultEliteMax);
 }
 
 /** 잠근 방향으로 실제 위치를 옮겨 돌진·덮치기 공격을 하는 몬스터 */
@@ -88,6 +96,8 @@ export interface MonsterStats {
   defense?: number;
   /** 정예(상급 이상) */
   rank?: 'elite';
+  /** 정예·보스의 노란색(기절) 게이지 최대치 */
+  stagger?: number;
 }
 
 /** 방어를 반영해 몬스터가 실제로 받는 피해 (최소 1) */

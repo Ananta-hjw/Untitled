@@ -218,8 +218,8 @@ export function parryImpactShadeAlpha(
 /**
  * 연타 중 패링 결과 판정 (보스의 연속 돌진과 중급 이상 적의 연타 묶음, combat/enemyCombo.ts).
  * - 'continueChain': 연타 중 아직 남은 타격이 있어 바로 끊기지 않고 다음 타를 짧은 박자로 이어 간다.
- * - 'chainBreak': 연타의 마지막 타까지 정밀 패링으로 이어 받아 파훼했다(대경직 + 보너스 공명).
- * - 'normalBreak': 연타를 쓰지 않는 적이거나, 단타·불완전 막기로 마무리된 경우.
+ * - 'chainBreak': 연타의 모든 타수(chainTotal, 최소 2타)를 빠짐없이 정밀 패링으로 받아내 파훼했다(보스·정예는 노란색 게이지 추가 -2 + 보너스 공명).
+ * - 'normalBreak': 연타를 쓰지 않는 적이거나, 일부 타를 놓쳤거나, 단타·불완전 막기로 마무리된 경우.
  * chained: 이 적이 지금 연타를 하는지 (보스이거나 연타 묶음을 쓰는 적)
  */
 export type BossParryOutcome = 'continueChain' | 'chainBreak' | 'normalBreak';
@@ -229,10 +229,12 @@ export function bossParryOutcome(
   chainLeft: number,
   comboParries: number,
   perfect: boolean,
+  chainTotal = 2,
 ): BossParryOutcome {
   if (!chained) return 'normalBreak';
   if (chainLeft > 0) return 'continueChain';
-  if (perfect && comboParries >= 2) return 'chainBreak';
+  const required = Math.max(2, Math.floor(chainTotal));
+  if (perfect && comboParries >= required) return 'chainBreak';
   return 'normalBreak';
 }
 

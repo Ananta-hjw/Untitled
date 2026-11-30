@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BLOCK, HIT_FEEL, RESONANCE } from '../src/config.ts';
 import { BOSS } from '../src/combat/bossPattern.ts';
+import { STAGGER } from '../src/combat/stagger.ts';
 import { maxCharge } from '../src/combat/resonance.ts';
 import {
   addResonanceParts,
@@ -120,24 +121,26 @@ test('보스 연속 패링: 남은 연타가 있으면 이어지고, 마지막 �
   assert.equal(BOSS.chain, 2);
   assert.equal(BOSS.phaseTwoChain, 3);
   assert.ok(BOSS.parryChainGapMs < BOSS.chainGapMs, '패링 뒤 다음 연타는 더 쫀득한 박자로 이어진다');
-  assert.ok(BOSS.parryChainStunMs > BLOCK.stunMs, '연속 파훼는 일반 패링보다 오래 경직시킨다');
+  assert.equal(BOSS.parryChainStunMs, 0, '보스 연속 파훼는 별도 대경직 대신 노란색 게이지 추가 감소(-2)로 연결된다');
+  assert.equal(STAGGER.chainBreakDamage, 2);
 
   // 일반 적은 단타 패링으로 바로 경직
   assert.equal(bossParryOutcome(false, 0, 1, true), 'normalBreak');
   assert.equal(bossParryOutcome(false, 2, 1, true), 'normalBreak');
 
-  // 보스 1페이즈 2연타: 1타 패링(chainLeft=1) → 연타 유지, 2타 정밀 패링(chainLeft=0, comboParries=2) → 연속 파훼
-  assert.equal(bossParryOutcome(true, 1, 1, true), 'continueChain');
-  assert.equal(bossParryOutcome(true, 0, 2, true), 'chainBreak');
+  // 보스 1페이즈 2연타: 1타 패링(chainLeft=1) → 연타 유지, 2타 모두 정밀 패링(chainTotal=2, comboParries=2) → 연속 파훼
+  assert.equal(bossParryOutcome(true, 1, 1, true, 2), 'continueChain');
+  assert.equal(bossParryOutcome(true, 0, 2, true, 2), 'chainBreak');
 
-  // 보스 2페이즈 3연타: 1·2타는 연타 유지, 3타 정밀 패링 → 연속 파훼
-  assert.equal(bossParryOutcome(true, 2, 1, true), 'continueChain');
-  assert.equal(bossParryOutcome(true, 1, 2, true), 'continueChain');
-  assert.equal(bossParryOutcome(true, 0, 3, true), 'chainBreak');
+  // 보스 2페이즈 3연타: 3타 전부 정밀 패링했을 때만 연속 파훼 (1타라도 놓쳐 2회만 막으면 일반 마무리)
+  assert.equal(bossParryOutcome(true, 2, 1, true, 3), 'continueChain');
+  assert.equal(bossParryOutcome(true, 1, 2, true, 3), 'continueChain');
+  assert.equal(bossParryOutcome(true, 0, 2, true, 3), 'normalBreak', '3연타 중 2타만 정밀 패링하면 연타 파훼 미발동');
+  assert.equal(bossParryOutcome(true, 0, 3, true, 3), 'chainBreak', '3연타 전부 정밀 패링해야 연타 파훼 발동');
 
   // 보스 마지막 타를 불완전 막기하거나 단타만 막았을 때는 일반 경직
-  assert.equal(bossParryOutcome(true, 0, 2, false), 'normalBreak');
-  assert.equal(bossParryOutcome(true, 0, 1, true), 'normalBreak');
+  assert.equal(bossParryOutcome(true, 0, 2, false, 2), 'normalBreak');
+  assert.equal(bossParryOutcome(true, 0, 1, true, 2), 'normalBreak');
 });
 
 test('차지 패링: 길게 눌러 충전하고 떼는 창에서 최고 등급 히트스톱·줌·공명 보상을 준다', () => {

@@ -70,13 +70,14 @@ export function deriveStats(level: number, stats: StatBlock): DerivedStats {
   const over = (id: StatId) => stats[id] - ATTRIBUTES.base;
   const base = statsForLevel(level);
   const strBonus = Math.round(ATTRIBUTES.damagePerStr * over('str'));
+  const defOver = Math.max(0, over('def'));
   const dexOver = Math.max(0, over('dex'));
   return {
     maxHp: Math.max(1, base.maxHp + ATTRIBUTES.hpPerVit * over('vit')),
     damageMin: Math.max(1, base.damageMin + strBonus),
     damageMax: Math.max(1, base.damageMax + strBonus),
     maxMp: Math.max(1, maxManaForLevel(level)),
-    damageTaken: 100 / (100 + Math.max(0, ATTRIBUTES.defensePerDef * over('def'))),
+    damageTaken: Math.max(ATTRIBUTES.minDamageTaken, Math.round((1 - ATTRIBUTES.defensePerDef * defOver) * 1000) / 1000),
     evadeChance: Math.min(ATTRIBUTES.maxEvade, ATTRIBUTES.evadePerDex * dexOver),
     dodgeCooldown: Math.max(ATTRIBUTES.minDodgeScale, 1 - ATTRIBUTES.dodgePerDex * dexOver),
     critChance: Math.min(1, HIT_FEEL.critChance + ATTRIBUTES.critPerDex * dexOver),
@@ -87,6 +88,66 @@ export function deriveStats(level: number, stats: StatBlock): DerivedStats {
 /** 받는 피해: 방어력을 반영한다. 최소 1 (패링한 공격은 아예 피해가 없다) */
 export function mitigate(damage: number, derived: DerivedStats): number {
   return Math.max(1, Math.round(damage * derived.damageTaken));
+}
+
+export interface StatPreviewRow {
+  label: string;
+  value: string;
+  capped?: boolean;
+}
+
+export interface StatCardDetail {
+  summary: string;
+  rows: StatPreviewRow[];
+}
+
+/**
+ * 상태창 각 능력치 카드용 구조화 미리보기:
+ * 한 줄 핵심 규칙(summary) + 항목별 "현재 → 다음" 정렬 행(rows).
+ */
+export function statCardDetail(level: number, stats: StatBlock, stat: StatId): StatCardDetail {
+  const now = deriveStats(level, stats);
+  const next = deriveStats(level, { ...stats, [stat]: stats[stat] + 1 });
+  const pct = (v: number) => `${Math.round(v * 100)}%`;
+  const pct1 = (v: number) => `${(Math.round(v * 1000) / 10).toString()}%`;
+  switch (stat) {
+    case 'str':
+      return {
+        summary: `1P당 공격력 +${ATTRIBUTES.damagePerStr}`,
+        rows: [{ label: '공격력', value: `${now.damageMin}~${now.damageMax} → ${next.damageMin}~${next.damageMax}` }],
+      };
+    case 'vit':
+      return {
+        summary: `1P당 최대 체력 +${ATTRIBUTES.hpPerVit}`,
+        rows: [{ label: '최대 체력', value: `${now.maxHp} → ${next.maxHp} (+${ATTRIBUTES.hpPerVit})` }],
+      };
+    case 'def': {
+      const capped = now.damageTaken <= ATTRIBUTES.minDamageTaken;
+      const maxRed = Math.round((1 - ATTRIBUTES.minDamageTaken) * 100);
+      return {
+        summary: `1P당 받는 피해 −${Math.round(ATTRIBUTES.defensePerDef * 100)}% (최대 −${maxRed}%)`,
+        rows: [{
+          label: '받는 피해',
+          value: capped ? `최대 감소 (${pct(ATTRIBUTES.minDamageTaken)})` : `${pct1(now.damageTaken)} → ${pct1(next.damageTaken)}`,
+          capped,
+        }],
+      };
+    }
+    case 'dex': {
+      const critCapped = now.critChance >= 1;
+      const evadeCapped = now.evadeChance >= ATTRIBUTES.maxEvade;
+      const dodgeCapped = now.dodgeCooldown <= ATTRIBUTES.minDodgeScale;
+      return {
+        summary: '치명타 · 회피 확률 · 회피 속도 상승',
+        rows: [
+          { label: '치명타 확률', value: critCapped ? '최대 (100%)' : `${pct1(now.critChance)} → ${pct1(next.critChance)}`, capped: critCapped },
+          { label: '치명타 피해', value: `${pct(now.critDamage)} → ${pct(next.critDamage)}` },
+          { label: '회피 확률', value: evadeCapped ? `최대 (${pct(ATTRIBUTES.maxEvade)})` : `${pct1(now.evadeChance)} → ${pct1(next.evadeChance)}`, capped: evadeCapped },
+          { label: '회피 대기', value: dodgeCapped ? `최대 (−${Math.round((1 - ATTRIBUTES.minDodgeScale) * 100)}%)` : `${pct1(now.dodgeCooldown)} → ${pct1(next.dodgeCooldown)}`, capped: dodgeCapped },
+        ],
+      };
+    }
+  }
 }
 
 /**
@@ -100,7 +161,10 @@ export function statGain(level: number, stats: StatBlock, stat: StatId): string 
   switch (stat) {
     case 'str': return `공격력 ${now.damageMin}~${now.damageMax} → ${next.damageMin}~${next.damageMax} (포인트당 +${ATTRIBUTES.damagePerStr})`;
     case 'vit': return `최대 체력 ${now.maxHp} → ${next.maxHp} (+${ATTRIBUTES.hpPerVit})`;
-    case 'def': return `받는 피해 ${pct1(now.damageTaken)} → ${pct1(next.damageTaken)}`;
+    case 'def':
+      return now.damageTaken <= ATTRIBUTES.minDamageTaken
+        ? `받는 피해 이미 최대 감소(${pct(ATTRIBUTES.minDamageTaken)})`
+        : `받는 피해 ${pct1(now.damageTaken)} → ${pct1(next.damageTaken)} (−${Math.round(ATTRIBUTES.defensePerDef * 100)}%)`;
     case 'dex': {
       const crit = now.critChance >= 1
         ? `치명타 이미 최대(100%), 배율 ${pct(now.critDamage)} → ${pct(next.critDamage)}`
