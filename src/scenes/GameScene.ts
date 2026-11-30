@@ -45,7 +45,7 @@ import {
   nextHitCombo,
   type HitComboState,
 } from '../combat/attackFeel';
-import { CombatAudio } from '../audio/combatAudio';
+import { CombatAudio, swingCueAt } from '../audio/combatAudio';
 import { ImpactEffects } from '../combat/ImpactEffects';
 import {
   DEPTH_LIGHTING,
@@ -2334,8 +2334,8 @@ export class GameScene extends Phaser.Scene {
     player.face(direction.x);
     hero.setAttackFacing(facing);
     player.playAttack(stage + 1);
-    this.combatAudio.playSwing(stage, counter, this.resonating);
     if (counter) {
+      this.combatAudio.playSwing(stage, true, this.resonating);
       this.impacts.dust(player.x, player.y, 7, time, 55);
       this.effects.spawnGhost(hero, player.x, player.y, player.y - 1, time, 0x7ee0ff, 0.45);
     }
@@ -2393,6 +2393,10 @@ export class GameScene extends Phaser.Scene {
     trace.elapsed = elapsed;
     const end = combo.hitDelayMs + PLAYER.hitWindowMs;
     const strikeAt = strikePoseStart(trace.stage, rig.activeAttackFacing);
+    const swingAt = swingCueAt(trace.stage, strikeAt);
+    if (!trace.counter && lastElapsed < swingAt && elapsed >= swingAt) {
+      this.combatAudio.playSwing(trace.stage, false, this.resonating);
+    }
     // Keep updating the trail briefly through follow-through after the hit window closes.
     const visualEnd = end + 36;
     // 안개를 담은 칼은 칼끝이 안개로 길어진다: 보이는 자국과 판정 모두 길어진 칼로 잰다.

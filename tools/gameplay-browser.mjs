@@ -681,6 +681,56 @@ test('실제 이동 방향에 맞는 원본 프레임을 표시하고 정지·�
   assert.equal(result.reused, true);
 });
 
+test('1·2·3타 휘두르기 음원은 빗나가도 한 번 재생되고 명중음은 별도로 난다', async () => {
+  await load();
+  await send('Runtime.evaluate', {
+    expression: "window.__game.scene.getScene('game').combatAudio.unlock()",
+    userGesture: true,
+  });
+  await until(() => evaluate("window.__game.scene.getScene('game').combatAudio.swingBuffers?.length === 3"));
+  const runs = await evaluate(`(() => {
+    const s = window.__game.scene.getScene('game'), audio = s.combatAudio, ctx = audio.ctx;
+    const p = s.player, hero = p.sprite, enemy = s.enemies[0], runs = [];
+    let cues;
+    const createBufferSource = ctx.createBufferSource.bind(ctx);
+    ctx.createBufferSource = () => {
+      const source = createBufferSource();
+      const start = source.start.bind(source);
+      source.start = (...args) => {
+        const stage = audio.swingBuffers.indexOf(source.buffer);
+        if (stage !== -1) cues.push({ stage, ms: Math.round(source.buffer.duration * 1000) });
+        start(...args);
+      };
+      return source;
+    };
+    const playHit = audio.playHit.bind(audio);
+    audio.playHit = (...args) => { cues.push('hit'); playHit(...args); };
+    enemy.character.hurt = () => false;
+    enemy.interrupt = () => {};
+    for (const mode of ['miss', 'hit', 'cancel']) for (const stage of [0, 1, 2]) {
+      cues = [];
+      s.enemies = mode === 'hit' ? [enemy] : [];
+      p.revive(1000, 650); enemy.character.revive(1110, 650);
+      s.comboStage = stage; s.comboExpiresAt = 10000; s.now = 1000;
+      s.startAttack(s.now, 1);
+      const windupSilent = cues.length === 0;
+      if (mode === 'cancel') p.endAttack();
+      for (let i = 1; i <= 20; i++) {
+        hero.advance(16); s.now = 1000 + i * 16;
+        s.updateAttackLunge(s.now); s.updateAttackTrace(s.now);
+      }
+      runs.push({ mode, stage, windupSilent, cues });
+    }
+    return runs;
+  })()`);
+  assert.equal(runs.length, 9);
+  for (const { mode, stage, windupSilent, cues } of runs) {
+    assert.equal(windupSilent, true);
+    const swing = { stage, ms: [200, 230, 150][stage] };
+    assert.deepEqual(cues, mode === 'cancel' ? [] : mode === 'hit' ? [swing, 'hit'] : [swing]);
+  }
+});
+
 test('새 공격 그림의 실제 검날은 20·30·60·120fps와 좌우 모든 콤보에서 적을 한 번 맞힌다', async () => {
   await load();
   const result = await evaluate(`(() => {

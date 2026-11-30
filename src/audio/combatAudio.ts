@@ -1,8 +1,19 @@
 import { parryPitchRatio } from '../combat/parry';
 import type { StrikeHitKind } from '../combat/hitFeel';
+import downwardSlash from '../assets/audio/sword-swing/01-downward-slash.wav?inline';
+import risingSlash from '../assets/audio/sword-swing/02-rising-slash.wav?inline';
+import forwardThrust from '../assets/audio/sword-swing/03-forward-thrust.wav?inline';
+
+const SWING_FILES = [downwardSlash, risingSlash, forwardThrust];
+// 음원의 바람이 가장 강해지는 지점이 게임의 타격 자세에 가깝게 들리도록 먼저 재생한다.
+const SWING_PEAK_MS = [75, 115, 49];
+
+export function swingCueAt(stage: number, strikeAt: number): number {
+  return Math.max(20, strikeAt - SWING_PEAK_MS[stage]);
+}
 
 /**
- * 외부 음원 파일 없이 Web Audio API로 합성하는 전투 효과음 + 모바일 진동(햅틱).
+ * Web Audio API로 재생하는 전투 효과음 + 모바일 진동(햅틱).
  *
  * - 정밀 패링: 3레이어(날카로운 금속 충돌 클릭 + 가슴을 울리는 서브 베이스 + 길게 울리는 검날 배음).
  *   연속 패링(chain)이 이어질수록 음정이 올라가고 화음이 더해진다.
@@ -12,13 +23,13 @@ import type { StrikeHitKind } from '../combat/hitFeel';
 export class CombatAudio {
   private ctx?: AudioContext;
   private noise?: AudioBuffer;
+  private swingBuffers?: AudioBuffer[];
+  private swingLoadStarted = false;
 
   /** 사용자 입력 시 잠긴 AudioContext를 미리 깨운다. */
   unlock(): void {
     const ctx = this.ensureContext();
-    if (ctx && ctx.state === 'suspended') {
-      void ctx.resume().catch(() => {});
-    }
+    if (ctx) this.loadSwingBuffers(ctx);
   }
 
   /** 정밀 패링("채앵!" + 묵직한 저음) 또는 불완전 막기("텅!") + 모바일 진동 */
@@ -133,7 +144,16 @@ export class CombatAudio {
       this.playTone(ctx, now, 'sine', 240, 90, 0.09, 0.15);
       return;
     }
-    if (stage >= 2) {
+    this.loadSwingBuffers(ctx);
+    const buffer = this.swingBuffers?.[stage];
+    if (buffer) {
+      const swing = ctx.createBufferSource();
+      const gain = ctx.createGain();
+      gain.gain.value = 0.42;
+      swing.buffer = buffer;
+      swing.connect(gain).connect(ctx.destination);
+      swing.start(now);
+    } else if (stage >= 2) {
       // 3타 마무리 찌르기: 묵직하고 깊은 관통 바람음("슈우욱—!")
       this.playNoise(ctx, now, 0.095, 1150, 'bandpass', 1.1, 0.18);
       this.playTone(ctx, now, 'sine', 260, 88, 0.1, 0.14);
@@ -277,6 +297,19 @@ export class CombatAudio {
       void this.ctx.resume().catch(() => {});
     }
     return this.ctx;
+  }
+
+  private loadSwingBuffers(ctx: AudioContext): void {
+    if (this.swingLoadStarted) return;
+    this.swingLoadStarted = true;
+    void Promise.all(SWING_FILES.map(async (url) => {
+      const response = await fetch(url);
+      return ctx.decodeAudioData(await response.arrayBuffer());
+    })).then((buffers) => {
+      this.swingBuffers = buffers;
+    }).catch(() => {
+      // 음원을 디코딩할 수 없는 환경에서는 합성 바람음을 사용한다.
+    });
   }
 
   private ensureNoise(ctx: AudioContext): AudioBuffer {
