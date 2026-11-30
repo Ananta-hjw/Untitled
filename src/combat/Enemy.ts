@@ -507,6 +507,14 @@ export class Enemy {
     c.knockback.set(dirX * push * 1.65, dirY * push * 1.65 * VERTICAL_SPEED_RATIO);
   }
 
+  /**
+   * 공격 중인지: 예비 동작~일격~되돌림(windup), 산탄 웅크림(volley), 연타의 다음 타를 기다리는 짧은 틈.
+   * 이때 칼에 맞아도 공격은 끊기지 않는다(패링·저스트 회피·차지 패링만 끊는다).
+   */
+  get midAttack(): boolean {
+    return this.state === 'windup' || this.state === 'volley' || (this.state === 'recover' && this.chainPending);
+  }
+
   /** 현재 패링 경직 상태인지 */
   isParryStunned(time: number): boolean {
     return this.state === 'recover' && time < this.parryStunUntil;
@@ -828,7 +836,8 @@ export class Enemy {
     const elapsed = time - this.attackStartedAt;
     const c = this.character;
     const sprite = c.sprite;
-    const { strikeMs, returnMs, recoverMs } = this.stats;
+    const { returnMs, recoverMs } = this.stats;
+    const strikeMs = this.strikeMs;
     const windupMs = this.windupMs;
     const strikeAt = windupMs + strikeMs;
     const endAt = strikeAt + returnMs;
@@ -915,7 +924,7 @@ export class Enemy {
         const progress = Math.min(1, (elapsed - windupMs) / strikeMs);
         if (progress > this.chargeProgress) {
           const fromX = c.x, fromY = c.y;
-          const totalCharge = this.boss ? BOSS.chargeDistance : this.kind === 'fog-crow' ? FOG_CROW.swoopDistance : 260;
+          const totalCharge = this.boss ? BOSS.chargeDistance + BOSS.chargeOvershoot : this.kind === 'fog-crow' ? FOG_CROW.swoopDistance : 260;
           const distance = (progress - this.chargeProgress) * totalCharge;
           area.move(c.x, c.y, this.aim.x * distance, this.aim.y * distance, this.scratch);
           c.placeAt(this.scratch.x, this.scratch.y);
@@ -1000,7 +1009,16 @@ export class Enemy {
   chargingNow(time: number): boolean {
     if (this.state !== 'windup' || !isCharger(this.kind) || this.attackStartedAt === undefined) return false;
     const elapsed = time - this.attackStartedAt;
-    return elapsed >= this.windupMs && elapsed <= this.windupMs + this.stats.strikeMs;
+    return elapsed >= this.windupMs && elapsed <= this.windupMs + this.strikeMs;
+  }
+
+  /**
+   * 이번 타의 일격(돌진) 시간. 보스의 돌진은 주인공을 치고 지나간 뒤에도 BOSS.chargeOvershoot만큼 더 달리므로,
+   * 빠르기는 그대로 두고 그 거리만큼 길어진다.
+   */
+  private get strikeMs(): number {
+    const base = this.stats.strikeMs;
+    return this.boss && isCharger(this.kind) ? base * (BOSS.chargeDistance + BOSS.chargeOvershoot) / BOSS.chargeDistance : base;
   }
 
   /** 정예(상급 이상) 또는 보스 */
@@ -1035,7 +1053,7 @@ export class Enemy {
   private trackDuringWindup(time: number, dt: number, opponent: { x: number; y: number }, area: WalkArea): void {
     // 방향 고치기는 updateStrike의 지연 추적(enemyTracking.ts)이 맡는다. 여기서는 근접 연타 적이 옆자리로 다가서기만 한다.
     if (!this.comboWindups || this.boss || this.attackStartedAt === undefined || this.waterJet || isCharger(this.kind)) return;
-    if (time - this.attackStartedAt > trackLockMs(this.windupMs, this.stats.strikeMs, false)) return;
+    if (time - this.attackStartedAt > trackLockMs(this.windupMs, this.strikeMs, false)) return;
     const c = this.character;
     const dx = opponent.x - c.x;
     const side = dx > 0 ? -1 : 1;

@@ -23,6 +23,11 @@ export const BOSS = {
   /** 보스 전용 돌진 발동 사거리와 질주 거리(px) */
   chargeRange: 360,
   chargeDistance: 400,
+  /**
+   * 주인공을 치고 지나간 뒤 더 달려가는 거리(px). 같은 빠르기로 더 오래 달린다(돌진 시간 = strikeMs × (거리+이것)/거리).
+   * 벽·건물·보스전 결계에 닿으면 그 자리에서 멈춘다(WalkArea.move).
+   */
+  chargeOvershoot: 260,
   chainGapMs: 360,
   /** 보스 연타 중 앞 타를 패링했을 때 다음 타가 이어지는 리듬 간격(ms) */
   parryChainGapMs: 240,

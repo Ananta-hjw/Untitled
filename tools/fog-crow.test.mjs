@@ -23,6 +23,6 @@ test('고갯길은 별도 큰 월드를 쓰며 소품 크기와 쉼터 입구·�
   for (const [x, y] of [[1795, 1250], [1585, 1340], [2015, 1325], [4430, 790], [2000, 650], [2780, 2040]]) {
     assert.equal(walkable(map, x, y), false, `${x},${y} solid`);
   }
-  assert.equal(map.enemies.filter(e => e.key === 'fog-crow').length, 6);
+  assert.equal(map.enemies.filter(e => e.key === 'fog-crow').length, 4);
   for (const p of map.props.filter(p => p.texture)) assert.match(p.texture, /^east-pass-/);
 });

@@ -146,9 +146,9 @@ const SOUTH_FIELD: GameMap = {
   npcs: [],
   spawn: { x: 1687.4, y: 600.6 },
   enemies: [
-    ...[[2574, 1430], [858, 1644.5], [572, 1001], [1287, 1430], [2431, 1287]].map(([x, y]): MapEnemySpawn =>
+    ...[[2574, 1430], [858, 1644.5], [572, 1001]].map(([x, y]): MapEnemySpawn =>
       ({ key: 'slime-green', x, y })),
-    ...[[2288, 1716], [1430, 2044.9], [715, 2002], [2002, 1544.4], [2574, 1001]].map(([x, y]): MapEnemySpawn =>
+    ...[[2288, 1716], [1430, 2044.9], [715, 2002]].map(([x, y]): MapEnemySpawn =>
       ({ key: 'waterdrop-mushroom', x, y })),
   ],
   exits: [
@@ -186,9 +186,9 @@ const WEST_FOREST: GameMap = {
   groundTint: 0xb9cfa4,
   spawn: mapPoint({ x: 2150, y: 1050 }),
   enemies: [
-    ...[[900, 700], [1300, 1350], [400, 900], [1500, 1050], [1800, 450]].map(([x, y]): MapEnemySpawn =>
+    ...[[900, 700], [1300, 1350], [400, 900]].map(([x, y]): MapEnemySpawn =>
       ({ key: 'waterdrop-mushroom', ...mapPoint({ x, y }) })),
-    ...[[600, 1150], [1500, 700], [600, 450], [1200, 600], [1600, 1400]].map(([x, y]): MapEnemySpawn =>
+    ...[[600, 1150], [1500, 700], [1600, 1400]].map(([x, y]): MapEnemySpawn =>
       ({ key: 'iron-scale-lizard', ...mapPoint({ x, y }) })),
   ],
   exits: [
@@ -230,7 +230,6 @@ const EAST_STREAM: GameMap = {
     { key: 'slime-green', ...mapPoint({ x: 1700, y: 1150 }) },
     { key: 'slime-blue', ...mapPoint({ x: 2000, y: 650 }) },
     { key: 'slime-green', ...mapPoint({ x: 900, y: 1100 }) },
-    { key: 'slime-green', ...mapPoint({ x: 1450, y: 1350 }) },
     { key: 'blink-fairy', ...mapPoint({ x: 1260, y: 1060 }) },
     { key: 'blink-fairy', ...mapPoint({ x: 2220, y: 550 }) },
     { key: 'stone-sentry', ...mapPoint({ x: 1840, y: 870 }) },
@@ -265,6 +264,7 @@ const REED_SWAMP: GameMap = {
     { key: 'swamp-lurker', x: 1240, y: 825 },
     { key: 'reed-stalker', x: 935, y: 554 },
     { key: 'reed-stalker', x: 1750, y: 1100 },
+    { key: 'reed-stalker', x: 1500, y: 650 },
   ],
   exits: [
     { to: 'ferry-village', zone: { left: 0, top: 805, right: 155, bottom: 1040 }, arrive: FERRY_FROM_SWAMP,

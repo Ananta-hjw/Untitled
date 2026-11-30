@@ -72,8 +72,8 @@ test('사냥터는 정해진 마릿수와 야외·실내의 월드 크기를 유
       const kind = monsterKind(enemy.key);
       counts[kind] = (counts[kind] ?? 0) + 1;
     }
-    if (id === 'east-stream') assert.deepEqual(counts, { slime: 5, 'blink-fairy': 2, 'stone-sentry': 1 });
-    else assert.ok(Object.values(counts).every(count => count === 5), id);
+    if (id === 'east-stream') assert.deepEqual(counts, { slime: 4, 'blink-fairy': 2, 'stone-sentry': 1 });
+    else assert.ok(Object.values(counts).every(count => count === 3), id);
     assert.ok(MAPS[id].bounds.right > 2400 && MAPS[id].bounds.bottom > 1600, id);
   }
   for(const id of ['village','village-north']) {

@@ -637,7 +637,7 @@ test('회피 잔상은 프레임 이미지를 재사용하고 장면 재시작 �
   assert.equal(result.oldGhostPool, 0);
   assert.equal(result.newAttackPool, 0);
   assert.equal(result.newGhostPool, 0);
-  assert.equal(result.enemies, 10);
+  assert.equal(result.enemies, 6);
 });
 
 test('실제 이동 방향에 맞는 원본 프레임을 표시하고 정지·잔상에서 발 위치와 그림을 유지한다', async () => {
@@ -1182,7 +1182,8 @@ test('느린 화면 중의 공격도 맞고, 칼이 닿으면 게임 시간이 �
       g.scene.getScene('game').scene.restart(); step(2);
       const s = g.scene.getScene('game'), p = s.player, e = s.enemies[0];
       for (const o of s.enemies.slice(1)) { o.character.placeAt(300, 1500); o.state = 'wander'; o.timer = 1e12; }
-      p.placeAt(1600, 1200); e.character.placeAt(1680, 1200); e.state = 'wander'; e.timer = 1e12; e.character.hp = 999;
+      // 공격 중인 적은 맞아도 움찔하지 않으므로, 이 슬라임은 쉬는 중(공격하지 않음)으로 둔다.
+      p.placeAt(1600, 1200); e.character.placeAt(1680, 1200); e.state = 'recover'; e.timer = 1e12; e.character.hp = 999;
       return { s, p, e };
     };
     // 느린 화면 중 공격 (예전에는 그림이 먼저 끝나 빗나갔다)
@@ -4611,6 +4612,8 @@ test('안개 까마귀는 고갯길에서 무리로 날고 덮치며, 피격 잔
     const windup=e.state==='windup';
     e.update(t+e.stats.windupMs+e.stats.strikeMs,0,p,s.walkArea,s.nav,strike);
     const swooped=c.x>3000 && sprite.list[0].frame.name.startsWith('attack-right-');
+    // 덮치기가 끝난 뒤(공격 중이 아닐 때) 맞으면 안개로 흩어져 피한다. 공격 중에는 맞아도 공격이 끊기지 않는다.
+    e.update(t+e.stats.windupMs+e.stats.strikeMs+e.stats.returnMs+1,0,p,s.walkArea,s.nav,strike); e.state='chase';
     s.now=t+1000; const old={x:c.x,y:c.y}, hp=c.hp;
     c.hurt(1);s.resolveEnemyHit(e,false,1,0,100);
     const moved=Math.hypot(c.x-old.x,c.y-old.y)>100, safe=s.walkArea.contains(c.x,c.y), decoy=e.decoy?.image;
@@ -4625,7 +4628,7 @@ test('안개 까마귀는 고갯길에서 무리로 날고 덮치며, 피격 잔
     return {flight,windup,strikes,swooped,moved,safe,cooldown,single,expired,damage:hp-c.hp>0,
       killed:e.state==='dead'&&!e.decoy&&(!next||!next.active)};
   })()`);
-  assert.equal(result.flight.count,6);
+  assert.equal(result.flight.count,4);
   assert.equal(result.flight.poses,4,'hovering still flaps');
   assert.ok(result.flight.height<0);
   assert.match(result.flight.texture,/^monster-fog-crow-/);
@@ -5761,7 +5764,8 @@ test('2단 패링(내상·회복), 헛막기 연타, 차지 패링, 보스 산�
     s.derived.evadeChance = 0;
     p.revive(1000, 650);
     exec.character.revive(1260, 650);
-    exec.state = 'wander';
+    // 공격 중인 적은 반사탄에 맞아도 공격이 끊기지 않으므로, 이 검사 동안에는 쉬게 둔다(스스로 돌진해 와 흡수를 깨지 않게).
+    exec.state = 'recover'; exec.timer = Infinity;
     p.face(1); p.sprite.setAttackFacing('right');
 
     // 1) 보스(돌진형)의 원거리 산탄(!hit.melee) 패링 시 온 방향으로 반사탄 발사
@@ -6154,4 +6158,64 @@ test('퀘스트 9 그날 밤에도: 밤의 나루에서 마르타의 외침 → 
   })()`);
   assert.deepEqual(result, { night: true, people: ['evan', 'marta'], phantoms: 3,
     morning: { map: 'in-ferry-inn', shade: false, rest: 'ferry-inn' }, done: 'done' });
+});
+
+test('공격 중인 적은 칼에 맞아도 공격이 끊기지 않고 밀리지 않으며, 공격 중이 아닐 때만 움찔한다', async () => {
+  await load('south-field');
+  const result = await evaluate(`(() => {
+    const s = window.__game.scene.getScene('game');
+    const e = s.enemies.find(e => e.kind === 'slime'), c = e.character;
+    e.beginWindup(s.now, 1, 0);
+    const hp = c.hp;
+    s.resolveEnemyHit(e, c.hurt(1), 1, 0, 40);
+    const windup = { state: e.state, mid: e.midAttack, push: Math.hypot(c.knockback.x, c.knockback.y), hurt: c.hp < hp };
+    // 연타의 다음 타를 기다리는 틈도 공격 중이다.
+    e.state = 'recover'; e.chainPending = true; e.timer = s.now + 100;
+    s.resolveEnemyHit(e, false, 1, 0, 40);
+    const gap = { state: e.state, chainPending: e.chainPending };
+    // 공격 중이 아니면 예전처럼 밀리고 멈칫한다.
+    e.chainPending = false; e.state = 'chase'; c.knockback.set(0, 0);
+    s.resolveEnemyHit(e, false, 1, 0, 40);
+    const idle = { state: e.state, mid: e.midAttack, pushed: c.knockback.x > 0 };
+    return { windup, gap, idle };
+  })()`);
+  assert.deepEqual(result, {
+    windup: { state: 'windup', mid: true, push: 0, hurt: true },
+    gap: { state: 'recover', chainPending: true },
+    idle: { state: 'recover', mid: false, pushed: true },
+  });
+});
+
+test('1장 보스의 돌진은 주인공을 치고 지나간 뒤 같은 빠르기로 더 달려가고, 결계에 닿으면 그 자리에서 멈춘다', async () => {
+  await load('south-field&companion=none');
+  const result = await evaluate(`(async () => {
+    const { Enemy } = await import('/src/combat/Enemy.ts');
+    const { BOSS } = await import('/src/combat/bossPattern.ts');
+    const s = window.__game.scene.getScene('game'), p = s.player;
+    for (const e of s.enemies) e.character.placeAt(-9999, -9999);
+    const charge = (area) => {
+      const boss = new Enemy(s, 'corrosion-executioner', 1300, 1300, 7, true);
+      p.placeAt(1500, 1300);
+      const c = boss.character, startX = c.x;
+      let hitX;
+      boss.beginWindup(0, 1, 0);
+      let t = 0;
+      while (boss.state === 'windup' && t < 3000) {
+        t += 16;
+        boss.update(t, 0.016, p, area, s.nav, () => { hitX ??= c.x; return false; });
+      }
+      const out = { travelled: Math.round(c.x - startX), pastHero: Math.round(c.x - p.x), hit: hitX !== undefined };
+      boss.character.destroy();
+      return out;
+    };
+    const open = charge(s.walkArea);
+    // 주인공 바로 뒤(x 1600)에 결계가 있으면 거기서 멈춘다.
+    const fenced = charge(s.walkArea.fenced((x) => x < 1600));
+    return { open, fenced, planned: BOSS.chargeDistance + BOSS.chargeOvershoot };
+  })()`);
+  assert.equal(result.open.hit, true, '돌진이 주인공을 친다');
+  assert.ok(result.open.travelled >= result.planned - 5, '열린 땅에서는 계획한 거리를 다 달린다: ' + JSON.stringify(result));
+  assert.ok(result.open.pastHero >= 400, '주인공을 지나 한참 더 간다: ' + JSON.stringify(result));
+  assert.equal(result.fenced.hit, true);
+  assert.ok(result.fenced.travelled <= 300 && result.fenced.pastHero <= 100, '결계 앞에서 멈춘다: ' + JSON.stringify(result));
 });

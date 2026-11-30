@@ -36,8 +36,8 @@ export const EAST_PASS: GameMap = {
   ],
   spawn: { x: 350, y: 2150 },
   enemies: [
-    { key: 'fog-crow', x: 2900, y: 1620 }, { key: 'fog-crow', x: 3040, y: 1680 }, { key: 'fog-crow', x: 3160, y: 1560 },
-    { key: 'fog-crow', x: 3920, y: 2120 }, { key: 'fog-crow', x: 4050, y: 2210 }, { key: 'fog-crow', x: 4170, y: 2080 },
+    { key: 'fog-crow', x: 2900, y: 1620 }, { key: 'fog-crow', x: 3040, y: 1680 },
+    { key: 'fog-crow', x: 3920, y: 2120 }, { key: 'fog-crow', x: 4050, y: 2210 },
     // 서리 딱정벌레 셋이 흙길을 막고 있다(퀘스트 "동쪽 고갯길", docs/story-chapter2.md).
     { key: 'frost-beetle', x: 1150, y: 2280 }, { key: 'frost-beetle', x: 1800, y: 2200 }, { key: 'frost-beetle', x: 2470, y: 2450 },
   ],

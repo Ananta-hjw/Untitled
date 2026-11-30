@@ -2560,6 +2560,10 @@ export class GameScene extends Phaser.Scene {
       c.knockback.set(dirX * push * BOSS.knockbackScale, dirY * push * BOSS.knockbackScale * VERTICAL_SPEED_RATIO);
       enemy.onHit(this.now, this.walkArea, this.player);
       if (entersPhaseTwo(enemy.phase, c.hp, c.maxHp)) this.startBossRoar(enemy);
+    } else if (enemy.midAttack) {
+      // 공격 중인 적은 맞아도 공격을 끊지 않는다(밀리지도, 멈칫하지도 않는다). 피해만 받고 붉게 번쩍인다.
+      // 공격을 끊는 것은 패링·저스트 회피·차지 패링뿐이다.
+      c.flash(0xffc4c4);
     } else {
       c.knockback.set(dirX * push, dirY * push * VERTICAL_SPEED_RATIO);
       enemy.interrupt(this.now);
