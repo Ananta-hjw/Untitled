@@ -2525,7 +2525,7 @@ export class GameScene extends Phaser.Scene {
       const [ms, intensity] = HIT_FEEL.shake[heaviest];
       this.cameras.main.shake(ms, intensity);
       this.hitStop(killed ? heavierKind(heaviest, 'kill') : heaviest);
-      this.combatAudio.playHit(heaviest, killed, lastKill);
+      this.combatAudio.playHit(heaviest, killed, lastKill, trace.stage);
       const zoomPeak = Math.max(attackZoomPeak(heaviest, killed, lastKill), staggerBroke ? 1.065 : 1);
       if (zoomPeak > 1) this.triggerCameraZoom(zoomPeak, ATTACK_FEEL.zoomInMs, lastKill ? 240 : ATTACK_FEEL.zoomOutMs);
       if (lastKill) {
@@ -4008,7 +4008,7 @@ export class GameScene extends Phaser.Scene {
         const bladeAngle = bladeDx || bladeDy ? Math.atan2(bladeDy, bladeDx) : sourceAngle + Math.PI / 2;
         this.impacts.parryClash(x, y, bladeAngle, sourceAngle, chain, now);
         if (chainBreak) {
-          this.combatAudio.playChainBreak();
+          this.combatAudio.playParry('perfect', chain, true);
           player.flash(0xfff0a0);
           let brokeByChain = false;
           if (enemy.stagger) {
@@ -4016,6 +4016,7 @@ export class GameScene extends Phaser.Scene {
             const staggerHit = enemy.applyStaggerAmount(now, STAGGER.chainBreakDamage);
             if (staggerHit.broke) {
               brokeByChain = true;
+              this.combatAudio.playChainBreak();
               this.impacts.parryBurst(ec.x, ec.y - 60, -awayX, -awayY, 'chainBreak', 3, now, ec.y + 2);
               this.impacts.screenFlash(0xffe066, 0.2, 240);
               this.progressEffects.showPopup(ec.x, ec.y - (enemy.stats.height + 55), '기절!', '#ffe875');
