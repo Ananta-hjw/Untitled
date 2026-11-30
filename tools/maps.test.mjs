@@ -204,3 +204,9 @@ test('나루 실내의 방마다 문과 가구 접점이 있고 문에서 방 �
     }
   }
 });
+
+test('마을(로웬·물안개 나루·실내)만 짧은 회피 대기를 쓰는 마을로 센다', async () => {
+  const { isTownMap } = await import('../src/world/maps.ts');
+  for (const id of ['village', 'village-north', 'ferry-village', 'in-inn', 'in-ferry-inn']) assert.equal(isTownMap(id), true, id);
+  for (const id of ['south-field', 'west-forest', 'east-stream', 'east-pass', 'reed-swamp']) assert.equal(isTownMap(id), false, id);
+});

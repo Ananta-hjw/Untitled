@@ -37,8 +37,8 @@ test('담은 힘은 시간 제한이 없고, 피격·불완전 막기 등으로 
   assert.equal(absorbParry(NO_ABSORB, 'force').tier, 1, '초기화 뒤 다시 막으면 1단부터 쌓인다');
 });
 
-test('기본 칼질은 0.5배, 1단 0.9배, 2단 1.4배, 3단 2.5배이고 회피 일섬(3배)이 3단보다 강하다', () => {
-  assert.deepEqual([0, 1, 2, 3].map(absorbDamageScale), [0.5, 0.9, 1.4, 2.5]);
+test('기본 칼질은 0.4배, 1단 0.65배, 2단 1배, 3단 1.5배이고 회피 일섬(3배)이 3단보다 강하다', () => {
+  assert.deepEqual([0, 1, 2, 3].map(absorbDamageScale), [0.4, 0.65, 1, 1.5]);
   assert.ok(absorbDamageScale(2) < absorbDamageScale(3) && absorbDamageScale(3) < JUST_DODGE.counterDamage);
 });
 

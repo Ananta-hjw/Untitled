@@ -46,7 +46,7 @@ export const PLAYER = {
   combo: [
     { intervalMs: 345, followPauseAtMs: 225, followPauseMs: 95, hitDelayMs: 145, damage: 1, knockback: 0.7, lungeDistance: 16, lungeStartMs: 100, lungeEndMs: 190 },
     { intervalMs: 300, followPauseAtMs: 190, followPauseMs: 85, hitDelayMs: 108, damage: 1.15, knockback: 0.85, lungeDistance: 20, lungeStartMs: 70, lungeEndMs: 168 },
-    { intervalMs: 505, followPauseAtMs: 258, followPauseMs: 125, hitDelayMs: 170, damage: 2, knockback: 1.75, lungeDistance: 50, lungeStartMs: 105, lungeEndMs: 195 },
+    { intervalMs: 505, followPauseAtMs: 258, followPauseMs: 125, hitDelayMs: 170, damage: 1.3, knockback: 1.75, lungeDistance: 50, lungeStartMs: 105, lungeEndMs: 195 },
   ],
   /** 이 시간 안에 다음 공격을 이어야 콤보가 유지된다 (이전 공격이 끝난 뒤부터) */
   comboWindowMs: 380,
@@ -75,6 +75,8 @@ export const DODGE = {
   distance: 250,
   durationMs: 300,
   cooldownMs: 10000,
+  /** 마을(로웬·물안개 나루와 그 실내)에서 싸우지 않을 때의 재사용 대기 (ms). 전투 중이면 cooldownMs를 쓴다. */
+  townCooldownMs: 1000,
   /** 회피가 끝난 직후에도 잠깐 더 무적 */
   graceMs: 80,
 };

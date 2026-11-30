@@ -92,7 +92,7 @@ import type { WalkArea } from '../world/walkArea';
 import { NavGrid } from '../world/navGrid';
 import { npcExitPath } from '../world/npcExitPath';
 import { buildMap, preloadVillage } from '../world/village';
-import { MAPS, START_MAP, findExit, isMapId, type GameMap, type MapExit, type MapId, type Point } from '../world/maps';
+import { MAPS, START_MAP, findExit, isMapId, isTownMap, type GameMap, type MapExit, type MapId, type Point } from '../world/maps';
 import { Hud, ORBS } from '../ui/Hud';
 import { DamageNumbers } from '../ui/DamageNumbers';
 import { DialogueBox, preloadDialogue } from '../ui/DialogueBox';
@@ -2218,7 +2218,7 @@ export class GameScene extends Phaser.Scene {
     this.dodgeOrigin.y = player.y;
     this.justDodged = false;
     // 민첩(DEX)이 높을수록 회피를 빨리 다시 쓴다.
-    this.dodgeReadyAt = time + DODGE.cooldownMs * this.derived.dodgeCooldown;
+    this.dodgeReadyAt = time + this.dodgeCooldownMs();
     this.questEvent({ type: 'dodge' });
     this.nextAttackAt = Math.max(this.nextAttackAt, this.dodgeUntil);
     this.nextGhostAt = 0;
@@ -2564,6 +2564,15 @@ export class GameScene extends Phaser.Scene {
       // 공격 중인 적은 맞아도 공격을 끊지 않는다(밀리지도, 멈칫하지도 않는다). 피해만 받고 붉게 번쩍인다.
       // 공격을 끊는 것은 패링·저스트 회피·차지 패링뿐이다.
       c.flash(0xffc4c4);
+    } else if (enemy.elite) {
+      // 정예는 공격 중이 아니어도 맞아서 움찔하지 않는다: 조금만 밀리고 바로 공격할 수 있다.
+      c.knockback.set(dirX * push * BOSS.knockbackScale, dirY * push * BOSS.knockbackScale * VERTICAL_SPEED_RATIO);
+      c.flash(0xffc4c4);
+      enemy.flinchlessHit(this.now);
+    } else if (!enemy.takeHitStagger(this.now)) {
+      // 보통 적이 연속으로 맞아 버티는 중(combat/poise.ts): 움찔하지도 밀리지도 않고 공격할 수 있다.
+      c.flash(0xffc4c4);
+      enemy.flinchlessHit(this.now);
     } else {
       c.knockback.set(dirX * push, dirY * push * VERTICAL_SPEED_RATIO);
       enemy.interrupt(this.now);
@@ -2706,6 +2715,11 @@ export class GameScene extends Phaser.Scene {
     this.menuOpen() || (this.dialogueTap?.id === pointer.id && this.dialogueTap.downTime === pointer.downTime);
 
   /** 싸우는 중에는 말을 걸 수 없다. 보스 등장 경고 중에도 건물·출구 이탈을 막는다. */
+  /** 회피 재사용 대기: 마을에서 싸우지 않을 때는 DODGE.townCooldownMs, 그 밖(마을의 전투 포함)에는 민첩이 줄인 기본 대기 */
+  private dodgeCooldownMs(): number {
+    return isTownMap(this.mapId) && !this.inCombat() ? DODGE.townCooldownMs : DODGE.cooldownMs * this.derived.dodgeCooldown;
+  }
+
   private inCombat(): boolean {
     return this.bossWarningEnd !== undefined
       || !!this.mistWeaver?.threads.active
@@ -3317,8 +3331,11 @@ export class GameScene extends Phaser.Scene {
 
   /** 실제 게임 시계와 성공 시 초기화된 기한을 표시에도 그대로 반영한다. */
   private updateCombatCooldowns(time: number): void {
+    // 마을에서 전투가 끝나면 남은 긴 대기도 마을 대기만큼으로 줄인다.
+    const cooldown = this.dodgeCooldownMs();
+    if (this.dodgeReadyAt - time > cooldown) this.dodgeReadyAt = time + cooldown;
     this.dodgeButton.setEnabled(time >= this.dodgeReadyAt);
-    this.dodgeButton.setCooldown(Math.max(0, this.dodgeReadyAt - time), DODGE.cooldownMs * this.derived.dodgeCooldown);
+    this.dodgeButton.setCooldown(Math.max(0, this.dodgeReadyAt - time), cooldown);
     const holdingCharge = this.chargeHoldStart !== undefined;
     this.blockButton?.setEnabled(time >= this.parryReadyAt || holdingCharge);
     this.blockButton?.setCooldown(holdingCharge ? 0 : Math.max(0, this.parryReadyAt - time), BLOCK.cooldownMs);
@@ -4678,7 +4695,7 @@ export class GameScene extends Phaser.Scene {
     this.slowMotionLeft = JUST_DODGE.slowMs;
     this.counterTarget = enemy;
     this.counterUntil = now + JUST_DODGE.counterMs;
-    const fullCooldown = DODGE.cooldownMs * this.derived.dodgeCooldown;
+    const fullCooldown = this.dodgeCooldownMs();
     this.dodgeReadyAt = Math.max(now, this.dodgeReadyAt - fullCooldown * JUST_DODGE.cooldownRefundRatio);
     this.dodgeButton.setEnabled(now >= this.dodgeReadyAt);
     enemy.interrupt(now, JUST_DODGE.stunMs);

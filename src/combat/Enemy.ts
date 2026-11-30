@@ -13,6 +13,7 @@ import { buildMeleeLungeHit, plannedMeleeLunge, stepAimTracking, trackLockMs, tr
 import { FOG_CROW, fogEscape } from './fogCrow';
 import { STRIKE_FEEL, strikeAnticipation } from './strikeFeel';
 import { scaleMonster } from './monsterLevel';
+import { FRESH_POISE, poiseArmored, poiseHit, type PoiseState } from './poise';
 import { BOSS, bossWindupMs, fanDirections, insideEllipse, retreatDone, shouldVeil, wantsVolley, type BossPhase } from './bossPattern';
 import { BossHazards } from './BossHazards';
 import { SWAMP_JET, SwampWaterJet } from './SwampWaterJet';
@@ -99,6 +100,8 @@ export class Enemy {
   private comboParries = 0;
   /** 다음 돌진을 기다리는 중 (recover가 끝나면 바로 준비 동작) */
   private chainPending = false;
+  /** 연속으로 맞은 움찔 횟수와 버티는 시간 (combat/poise.ts) */
+  private poise: PoiseState = FRESH_POISE;
   private retreatStartedAt = 0;
   /** 2페이즈의 부식 웅덩이·산탄·장막 (보스만) */
   readonly hazards?: BossHazards;
@@ -515,6 +518,29 @@ export class Enemy {
     return this.state === 'windup' || this.state === 'volley' || (this.state === 'recover' && this.chainPending);
   }
 
+  /**
+   * 칼(또는 동료의 공격)에 맞아 움찔할지 정한다(공격 중이 아닌 보통 적만 부른다).
+   * 연속으로 POISE.staggerHits번 움찔한 뒤에는 잠깐 버티며 움찔하지 않는다(combat/poise.ts).
+   */
+  takeHitStagger(time: number): boolean {
+    const result = poiseHit(this.poise, time);
+    this.poise = result.state;
+    return result.stagger;
+  }
+
+  /** 지금 버티는 중인지 (맞아도 움찔하지 않는다) */
+  poiseArmored(time: number): boolean {
+    return poiseArmored(this.poise, time);
+  }
+
+  /** 움찔하지 않고 맞았을 때: 몸만 잠깐 납작해졌다 돌아온다 (예비 동작·산탄 중에는 자세를 건드리지 않는다) */
+  flinchlessHit(time: number): void {
+    if (this.state === 'windup' || this.state === 'volley' || this.state === 'roar') return;
+    this.hitAt = time;
+    const { scaleX, scaleY } = hitSquash(0);
+    this.character.sprite.setScale(scaleX, scaleY);
+  }
+
   /** 현재 패링 경직 상태인지 */
   isParryStunned(time: number): boolean {
     return this.state === 'recover' && time < this.parryStunUntil;
@@ -718,6 +744,7 @@ export class Enemy {
   }
 
   respawn(x: number, y: number): void {
+    this.poise = FRESH_POISE;
     this.clearDecoy();
     this.clearGhosts();
     this.escapedAt = -Infinity;

@@ -759,6 +759,8 @@ test('8방향의 모든 콤보는 20·30·60·120fps에서 가까운 앞쪽만 �
       enemies.forEach((enemy, i) => {
         enemy.character.revive(1000 + offsets[i][0], 640 + offsets[i][1]);
         enemy.character.hurt = () => { hits[i]++; return false; }; enemy.interrupt = () => {};
+        // 같은 적을 수백 번 이어 치므로, 버티기(poise)·공격 중 판정 없이 매번 움찔·넉백하게 둔다.
+        enemy.takeHitStagger = () => true; enemy.state = 'wander';
       });
       s.comboStage = stage; s.comboExpiresAt = 10000; s.now = 1000;
       fx = undefined; maxTrailError = 0; samples = 0; longestPath = 0; followThrough = false; maxFinishTurn = undefined; lastTip = undefined; maxFinishGap = 0;
@@ -2469,7 +2471,7 @@ test('막기는 누른 순간 잠깐만 막는 패링이다: 앞에서 온 공�
   assert.equal(result.evaded, 0);
 });
 
-test('연타와 흡수: 추적자는 예비 동작 중 따라오며 2연타를 하고, 둘 다 정밀 패링하면 연타가 이어지다 파훼되며, 3단(2.5배)은 시간으로 사라지지 않고 첫 명중에만 부식 웅덩이가 남으며 불완전 막기에 깨진다', async () => {
+test('연타와 흡수: 추적자는 예비 동작 중 따라오며 2연타를 하고, 둘 다 정밀 패링하면 연타가 이어지다 파훼되며, 3단(1.5배)은 시간으로 사라지지 않고 첫 명중에만 부식 웅덩이가 남으며 불완전 막기에 깨진다', async () => {
   await load('south-field&monsters=corrosion-tracker');
   await until(() => evaluate(`(() => { const g = window.__game, s = g.scene.getScene('game'); g.step(performance.now(), 16); return s.enemies.some(e => e.kind === 'corrosion-tracker'); })()`));
   const result = await evaluate(`(() => {
@@ -3222,7 +3224,7 @@ test('1장 수확제 연출: 잔치에 모두 모이고 하늘 등불·경보·�
   assert.deepEqual(after, { map: 'village', festival: false, enemies: 6, sia: false, hud: true });
 });
 
-test('마나는 시간에 따라 자동 회복되며, 패링 2단(1.4배) < 패링 3단(2.5배) < 저스트 회피 일섬(3배) 순으로 강하다', async () => {
+test('마나는 시간에 따라 자동 회복되며, 패링 2단(1배) < 패링 3단(1.5배) < 저스트 회피 일섬(3배) 순으로 강하다', async () => {
   await load('south-field');
   await until(() => evaluate(`(() => { const g = window.__game, s = g.scene.getScene('game'); g.step(performance.now(), 16); return s.enemies.length >= 1; })()`));
   const result = await evaluate(`(() => {
@@ -3260,8 +3262,8 @@ test('마나는 시간에 따라 자동 회복되며, 패링 2단(1.4배) < 패�
   assert.equal(result.regen, true);
   assert.ok(result.tier0 > 0, JSON.stringify(result));
   assert.ok(result.tier2 > result.tier0, JSON.stringify(result));
-  assert.ok(result.tier3 > result.tier2, `패링 3단(2.5배) > 패링 2단(1.4배): ${JSON.stringify(result)}`);
-  assert.ok(result.dodgeCounter > result.tier3, `회피 일섬(3배) > 패링 3단(2.5배): ${JSON.stringify(result)}`);
+  assert.ok(result.tier3 > result.tier2, `패링 3단(1.5배) > 패링 2단(1배): ${JSON.stringify(result)}`);
+  assert.ok(result.dodgeCounter > result.tier3, `회피 일섬(3배) > 패링 3단(1.5배): ${JSON.stringify(result)}`);
 });
 
 test('여관의 로제타에게 쉬어 가거나 집 침대에서 쉬면 체력이 차고, 처음 화면에서 시작하면 그곳에서 이어진다', async () => {
@@ -3724,7 +3726,9 @@ test('빈 슬롯 등록·가방에서 교체·해제·저장이 가능하고 20�
 });
 
 test('회피·막기는 원형 대기가 줄어들고 메뉴에서는 멈추며 저스트 회피 시 회피 대기가 30% 단축된다', async () => {
-  await load('village');
+  // 마을에서는 싸우지 않을 때 회피 대기가 1초라, 기존 대기를 재는 이 검사는 사냥터에서 한다.
+  await load('south-field&companion=none');
+  await evaluate(`(() => { for (const e of window.__game.scene.getScene('game').enemies) e.character.placeAt(-9999, -9999); return true; })()`);
   const result=await evaluate(`(()=>{
     const s=window.__game.scene.getScene('game');
     const tick=(n=1)=>{for(let i=0;i<n;i++)s.update(0,50);};
@@ -6218,4 +6222,62 @@ test('1장 보스의 돌진은 주인공을 치고 지나간 뒤 같은 빠르�
   assert.ok(result.open.pastHero >= 400, '주인공을 지나 한참 더 간다: ' + JSON.stringify(result));
   assert.equal(result.fenced.hit, true);
   assert.ok(result.fenced.travelled <= 300 && result.fenced.pastHero <= 100, '결계 앞에서 멈춘다: ' + JSON.stringify(result));
+});
+
+test('버티기: 보통 적은 연속 두 번까지만 움찔하고 그다음엔 버티며, 정예는 공격 중이 아니어도 맞아서 움찔하지 않는다', async () => {
+  await load('south-field&monsters=corrosion-executioner&companion=none');
+  await until(() => evaluate(`(() => { const g = window.__game, s = g.scene.getScene('game'); g.step(performance.now(), 16); return s.enemies.some(e => e.kind === 'corrosion-executioner'); })()`));
+  const result = await evaluate(`(() => {
+    const s = window.__game.scene.getScene('game');
+    const slime = s.enemies.find(e => e.kind === 'slime'), c = slime.character;
+    const hit = (e) => { e.state = e.state === 'recover' ? e.state : 'chase'; const ch = e.character; ch.knockback.set(0, 0); s.resolveEnemyHit(e, false, 1, 0, 40); return { state: e.state, pushed: ch.knockback.x > 0 }; };
+    const t0 = s.now;
+    const first = hit(slime);
+    s.now = t0 + 320; const second = hit(slime);
+    s.now = t0 + 640; slime.state = 'chase'; const third = hit(slime);
+    const armored = slime.poiseArmored(s.now);
+    const exec = s.enemies.find(e => e.kind === 'corrosion-executioner');
+    exec.state = 'chase';
+    const elite = { boss: exec.boss, elite: exec.elite, ...hit(exec) };
+    return { first, second, third, armored, elite };
+  })()`);
+  assert.deepEqual(result.first, { state: 'recover', pushed: true });
+  assert.deepEqual(result.second, { state: 'recover', pushed: true });
+  assert.deepEqual(result.third, { state: 'chase', pushed: false }, '세 번째 연속 타에는 움찔하지 않는다');
+  assert.equal(result.armored, true);
+  assert.equal(result.elite.boss, false);
+  assert.equal(result.elite.elite, true);
+  assert.equal(result.elite.state, 'chase', '정예는 맞아도 움찔하지 않고 하던 일을 계속한다');
+});
+
+test('마을에서 싸우지 않을 때 회피 대기는 1초이고, 마을이라도 전투 중이거나 사냥터에서는 기존 대기를 쓴다', async () => {
+  await load('village&companion=none');
+  const town = await evaluate(`(async () => {
+    const { DODGE } = await import('/src/config.ts');
+    const s = window.__game.scene.getScene('game');
+    const now = s.now;
+    s.startDodge(now, { x: 1, y: 0 });
+    const peace = Math.round(s.dodgeReadyAt - now);
+    // 마을에 전투가 벌어지면(쫓아오는 적) 기존 대기를 쓴다.
+    const { Enemy } = await import('/src/combat/Enemy.ts');
+    const e = new Enemy(s, 'slime-green', s.player.x + 200, s.player.y, 1); e.state = 'chase'; s.enemies.push(e);
+    s.dodgeReadyAt = 0; s.startDodge(now + 2000, { x: 1, y: 0 });
+    const fight = Math.round(s.dodgeReadyAt - (now + 2000));
+    // 전투가 끝나면 남은 긴 대기도 1초로 줄어든다.
+    e.state = 'wander'; s.updateCombatCooldowns(now + 2100);
+    const after = Math.round(s.dodgeReadyAt - (now + 2100));
+    return { peace, fight, after, base: Math.round(DODGE.cooldownMs * s.derived.dodgeCooldown) };
+  })()`);
+  assert.equal(town.peace, 1000);
+  assert.equal(town.fight, town.base);
+  assert.ok(town.after <= 1000, JSON.stringify(town));
+  await load('south-field&companion=none');
+  const field = await evaluate(`(async () => {
+    const { DODGE } = await import('/src/config.ts');
+    const s = window.__game.scene.getScene('game');
+    for (const e of s.enemies) e.state = 'wander';
+    const now = s.now; s.startDodge(now, { x: 1, y: 0 });
+    return { field: Math.round(s.dodgeReadyAt - now), base: Math.round(DODGE.cooldownMs * s.derived.dodgeCooldown) };
+  })()`);
+  assert.equal(field.field, field.base, '사냥터는 싸우지 않아도 기존 대기');
 });
