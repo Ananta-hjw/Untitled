@@ -2842,7 +2842,8 @@ test('시온이 쓰러지면 누구에게 몇 번 얼마나 맞았는지 보여 
     const frozenAt = s.now; for (let i = 0; i < 10; i++) g.step(t += 16, 16);
     const frozen = s.now === frozenAt && !p.alive;
     window.__deathT = t;
-    return { dead, opened, hits, killer, row, total, dest, frozen, name: e.stats.name, level: e.level, logTotal: s.damageLog.entries.reduce((n, x) => n + x.damage, 0) };
+    return { dead, opened, hits, killer, row, total, dest, frozen, name: e.stats.name, level: e.level, logTotal: s.damageLog.entries.reduce((n, x) => n + x.damage, 0),
+      note: panel.note.text, afterglow: !!s.afterglowSave.afterglow };
   })()`);
   assert.equal(result.dead, true);
   assert.equal(result.opened, true);
@@ -2851,6 +2852,9 @@ test('시온이 쓰러지면 누구에게 몇 번 얼마나 맞았는지 보여 
   assert.equal(result.total, String(result.logTotal));
   assert.ok(result.dest.includes('여관'), result.dest);
   assert.equal(result.frozen, true);
+  // 전투 수련 전에는 잔광이 남지 않고, 그 사실을 창에 알려 준다.
+  assert.equal(result.afterglow, false);
+  assert.ok(result.note.includes('전투 수련'), result.note);
   // 확인(Enter와 같은 동작)을 누르면 여관에서 체력·마나를 다 채워 다시 시작한다.
   const after = await evaluate(`(async () => {
     const g = window.__game; let t = window.__deathT;

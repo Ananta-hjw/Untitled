@@ -5622,7 +5622,11 @@ export class GameScene extends Phaser.Scene {
    */
   private leaveAfterglow(): void {
     this.afterglowNote = '';
-    if (!afterglowApplies(this.quests) || this.opening) return;
+    if (this.opening) return;
+    if (!afterglowApplies(this.quests)) {
+      this.afterglowNote = '전투 수련 중이라 쓰러져도 잃는 것이 없다 · 수련(칼끝의 울림)을 마치면 쓰러진 자리에 골드와 공명이 남는다';
+      return;
+    }
     const player = this.player;
     const base = this.baseWalkArea ?? this.walkArea;
     const spot = afterglowSpot(player, this.arena, (x, y) => base.contains(x, y));
