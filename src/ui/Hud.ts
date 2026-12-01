@@ -244,13 +244,28 @@ export class Hud {
    * 공명 구슬. fill은 구슬마다 찬 정도(0~1)이고, 찬 만큼 위에서부터 시계 방향으로 금빛이 채워진다.
    * 공명 중(active)에는 테두리가 밝게 빛난다. 값이 바뀔 때만 부른다.
    */
-  setOrbs(fill: number[], active: boolean): void {
+  /** cracked: 잔광을 되찾기 전(story/afterglow.ts) — 구슬마다 금이 가 있고 차지 않는다 */
+  setOrbs(fill: number[], active: boolean, cracked = false): void {
     const g = this.orbs.clear();
     const { x, y, radius, gap } = ORBS;
     fill.forEach((amount, i) => {
       const cx = x + i * gap;
       g.fillStyle(0x1a1008, 0.85).fillCircle(cx, y, radius + 3);
-      g.fillStyle(0x2c2416).fillCircle(cx, y, radius);
+      g.fillStyle(cracked ? 0x1c1a1f : 0x2c2416).fillCircle(cx, y, radius);
+      if (cracked) {
+        // 금: 가운데에서 갈라진 선 세 줄 (구슬마다 조금씩 다르게)
+        const turn = i * 1.3;
+        g.lineStyle(2, 0x8d8796, 0.95);
+        g.beginPath().moveTo(cx - radius * 0.7 * Math.cos(turn), y - radius * 0.7 * Math.sin(turn));
+        g.lineTo(cx + radius * 0.1, y - radius * 0.15);
+        g.lineTo(cx + radius * 0.75 * Math.cos(turn + 0.9), y + radius * 0.75 * Math.sin(turn + 0.9));
+        g.strokePath();
+        g.beginPath().moveTo(cx + radius * 0.1, y - radius * 0.15);
+        g.lineTo(cx - radius * 0.55 * Math.sin(turn), y + radius * 0.7 * Math.cos(turn));
+        g.strokePath();
+        g.lineStyle(2, 0x5e5866, 1).strokeCircle(cx, y, radius);
+        return;
+      }
       if (amount >= 1) {
         g.fillStyle(active ? 0xfff0a8 : 0xf2c14e).fillCircle(cx, y, radius);
       } else if (amount > 0) {

@@ -5,7 +5,7 @@ import type { DeathReport } from '../combat/damageLog';
 const FONT = 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
 /** 표에 보이는 줄 수 (deathReport의 maxRows와 같다) */
 export const DEATH_ROWS = 5;
-const ROW_HEIGHT = 44;
+const ROW_HEIGHT = 38;
 
 /**
  * 시온이 쓰러졌을 때 보여 주는 창: 마지막 일격, 누구에게 몇 번 얼마나 맞았는지, 다시 시작할 곳.
@@ -22,6 +22,8 @@ export class DeathPanel {
   private readonly rows: Phaser.GameObjects.Text[][];
   private readonly total: Phaser.GameObjects.Text[];
   private readonly destination: Phaser.GameObjects.Text;
+  /** 쓰러진 자리에 남은 것 (잔광, story/afterglow.ts) */
+  private readonly note: Phaser.GameObjects.Text;
   private readonly confirmButton: Phaser.GameObjects.Text;
   private readonly blocker: Phaser.GameObjects.Zone;
   private onConfirm?: () => void;
@@ -42,6 +44,7 @@ export class DeathPanel {
     ]);
     this.total = [this.label('합계', 24, '#f7ebd0'), this.label('', 24, '#f7ebd0').setOrigin(1, 0), this.label('', 24, '#ff8a7a').setOrigin(1, 0)];
     this.destination = this.label('', 21, '#b8cbbd').setLineSpacing(8);
+    this.note = this.label('', 19, '#f4e2a8').setLineSpacing(4);
     this.confirmButton = this.label('확인', 28, '#1a302a').setFixedSize(300, 76).setAlign('center')
       .setPadding(0, 21, 0, 0).setBackgroundColor('#dfc18a')
       .setInteractive({ useHandCursor: true }).on('pointerup', () => this.confirm());
@@ -50,8 +53,8 @@ export class DeathPanel {
 
   get isOpen(): boolean { return this.onConfirm !== undefined; }
 
-  /** destination: 다시 시작할 곳 (예: "마지막으로 쉰 곳(여관)") */
-  open(report: DeathReport, destination: string, onConfirm: () => void): void {
+  /** destination: 다시 시작할 곳 (예: "마지막으로 쉰 곳(여관)"), note: 쓰러진 자리에 남은 것 */
+  open(report: DeathReport, destination: string, onConfirm: () => void, note = ''): void {
     this.onConfirm = onConfirm;
     const k = report.killer;
     this.killer.setText(k ? `마지막 일격 · ${k.name} Lv. ${k.level} · 피해 ${k.damage}` : '마지막 일격 · 알 수 없음');
@@ -65,6 +68,7 @@ export class DeathPanel {
     this.total[1].setText(`${report.rows.reduce((n, r) => n + r.hits, 0)}회`);
     this.total[2].setText(`${report.total}`);
     this.destination.setText(`확인을 누르면 ${destination}에서 다시 시작합니다.\n체력과 마나는 모두 회복됩니다.`);
+    this.note.setText(note);
     for (const object of this.objects()) object.setVisible(true);
     this.rows.forEach((row, i) => row.forEach((t) => t.setVisible(i < this.shownRows)));
     this.layout(this.width || this.scene.scale.gameSize.width);
@@ -83,7 +87,7 @@ export class DeathPanel {
     this.blocker.setSize(width, VIEW_HEIGHT);
     this.blocker.input?.hitArea.setSize(width, VIEW_HEIGHT);
     this.shade.clear().fillStyle(0x0a0404, 0.7).fillRect(0, 0, width, VIEW_HEIGHT);
-    const w = Math.min(820, width - 80), left = (width - w) / 2, top = 40, height = 640;
+    const w = Math.min(820, width - 80), left = (width - w) / 2, top = 24, height = 680;
     const g = this.panel.clear();
     g.fillStyle(0x1d1414, 0.98).fillRoundedRect(left, top, w, height, 18);
     g.lineStyle(1, 0xc98a7c, 0.9).strokeRoundedRect(left, top, w, height, 18);
@@ -105,12 +109,13 @@ export class DeathPanel {
     const totalY = top + 180 + Math.max(1, this.shownRows) * ROW_HEIGHT + 10;
     g.lineStyle(1, 0x6b4a44, 0.7).lineBetween(left + 36, totalY - 6, left + w - 36, totalY - 6);
     place(this.total, totalY + 4);
-    this.destination.setPosition(left + 36, top + 470).setWordWrapWidth(w - 72);
-    this.confirmButton.setPosition(left + (w - 300) / 2, top + height - 100);
+    this.note.setPosition(left + 36, top + 420).setWordWrapWidth(w - 72);
+    this.destination.setPosition(left + 36, top + 522).setWordWrapWidth(w - 72);
+    this.confirmButton.setPosition(left + (w - 300) / 2, top + height - 90);
   }
 
   private objects(): Phaser.GameObjects.Components.Visible[] {
-    return [this.blocker, this.shade, this.panel, this.title, this.killer, ...this.header, ...this.rows.flat(), ...this.total, this.destination, this.confirmButton];
+    return [this.blocker, this.shade, this.panel, this.title, this.killer, ...this.header, ...this.rows.flat(), ...this.total, this.note, this.destination, this.confirmButton];
   }
 
   private hide(): void {

@@ -58,15 +58,15 @@ export class Minimap {
   }
 
   /** collect는 다시 그릴 때만 부른다 (매 프레임 배열을 만들지 않게). */
-  update(realDelta: number, player: { x: number; y: number }, collect: () => { npcs: MinimapDot[]; enemies: MinimapDot[] }): void {
+  update(realDelta: number, player: { x: number; y: number }, collect: () => { npcs: MinimapDot[]; enemies: MinimapDot[]; glows?: MinimapDot[] }): void {
     this.elapsed += realDelta;
     if (this.elapsed < REDRAW_MS) return;
     this.elapsed = 0;
-    const { npcs, enemies } = collect();
-    this.draw(player, npcs, enemies);
+    const { npcs, enemies, glows = [] } = collect();
+    this.draw(player, npcs, enemies, glows);
   }
 
-  private draw(player: { x: number; y: number }, npcs: MinimapDot[], enemies: MinimapDot[]): void {
+  private draw(player: { x: number; y: number }, npcs: MinimapDot[], enemies: MinimapDot[], glows: MinimapDot[] = []): void {
     const ctx = this.texture.context;
     const size = SIZE * RES, r = size / 2, k = this.scale * RES;
     const toX = (x: number) => r + (x - player.x) * k;
@@ -121,6 +121,18 @@ export class Minimap {
       ctx.strokeText(style.text, x, y);
       ctx.fillStyle = style.color;
       ctx.fillText(style.text, x, y);
+    }
+
+    // 쓰러진 자리에 남은 잔광 (story/afterglow.ts): 미니맵 밖이면 가장자리에 붙인다.
+    for (const g of glows) {
+      let x = toX(g.x), y = toY(g.y);
+      const dx = x - r, dy = y - r, d = Math.hypot(dx, dy), edge = r - 16;
+      if (d > edge) { x = r + (dx / d) * edge; y = r + (dy / d) * edge; }
+      ctx.beginPath();
+      ctx.arc(x, y, 16, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 230, 160, 0.35)';
+      ctx.fill();
+      this.dot(ctx, x, y, 8, '#fffbea', '#e8c37a', 3);
     }
 
     // 플레이어 (가운데)

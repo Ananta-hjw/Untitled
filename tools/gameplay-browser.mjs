@@ -62,6 +62,8 @@ async function evaluate(expression, timeoutMs = 30000) {
 async function load(map = 'south-field', { guide = false } = {}) {
   // 긴 전체 실행의 끝무렵에는 헤드리스 Chromium에서 새 페이지가 가끔 아주 느리게(1초에 1프레임 남짓) 돌아
   // 준비 시간을 넘긴다(브라우저 디버깅 기능을 켜면 사라져 원인은 못 찾았다). 그럴 때 한 번 다시 불러온다.
+  // 앞 테스트가 남긴 잔광(쓰러짐 페널티)이 공명·흡수를 막지 않게 지운다.
+  await evaluate(`(() => { try { localStorage.removeItem('untitled-rpg.afterglow'); } catch {} return true; })()`).catch(() => undefined);
   for (let attempt = 0; ; attempt++) {
     const search = '?test=' + ++navigation + '&map=' + map;
     await send('Page.navigate', { url: appUrl + search });
@@ -2778,6 +2780,166 @@ test('시온이 쓰러지면 누구에게 몇 번 얼마나 맞았는지 보여 
     return r;
   })()`);
   assert.deepEqual(after, { map: 'in-inn', alive: true, full: true, mana: true, open: false, log: 0 });
+});
+
+test('잔광: 쓰러지면 골드·공명 전부가 그 자리에 남고 공명에 금이 가며(흡수 1단까지), 깨어남 연출 뒤 빈 형상을 정밀 패링하면 되찾는다', { timeout: 120000 }, async () => {
+  await load('south-field&companion=none');
+  await evaluate(`(() => { localStorage.setItem('untitled-rpg.rest', JSON.stringify({ version: 1, point: 'inn' })); localStorage.removeItem('untitled-rpg.afterglow'); return true; })()`);
+  const died = await evaluate(`(() => {
+    const g = window.__game, s = g.scene.getScene('game'), p = s.player;
+    let t = performance.now();
+    s.quests = { ...s.quests, 'vernel-resonance': { status: 'done', count: 1 } };
+    s.saveQuests();
+    s.inventory = { ...s.inventory, gold: 120 }; s.setResonanceCharge(9);
+    const e = s.enemies[0], c = e.character;
+    s.derived.evadeChance = 0;
+    let hits = 0;
+    while (p.alive && hits < 200) {
+      c.placeAt(p.x - 60, p.y); c.facing = 1; p.invulnerableUntil = 0;
+      if (s.onEnemyStrike(e)) hits++;
+    }
+    const at = { x: Math.round(p.x), y: Math.round(p.y) };
+    let opened = false;
+    for (let i = 0; i < 400 && !opened; i++) { g.step(t += 16, 16); opened = s.deathPanel.isOpen; }
+    window.__t = t;
+    const saved = JSON.parse(localStorage.getItem('untitled-rpg.afterglow'));
+    return { at, a: s.afterglowSave.afterglow, key: e.key, name: e.stats.name, level: e.level, gold: s.inventory.gold, charge: s.resonanceCharge,
+      glow: !!s.afterglowGlow, note: s.deathPanel.note.text, saved: saved.afterglow?.gold, deaths: saved.deaths };
+  })()`);
+  assert.deepEqual({ map: died.a.map, x: died.a.x, y: died.a.y, gold: died.a.gold, resonance: died.a.resonance },
+    { map: 'south-field', x: died.at.x, y: died.at.y, gold: 120, resonance: 9 }, '쓰러진 자리에 골드·공명 전부');
+  assert.deepEqual(died.a.shade, { key: died.key, level: died.level, name: died.name }, '마지막 일격의 주인이 빈 형상이 된다');
+  assert.equal(died.gold, 0);
+  assert.equal(died.charge, 0);
+  assert.equal(died.glow, true);
+  assert.equal(died.saved, 120);
+  assert.equal(died.deaths, 1);
+  assert.ok(died.note.includes('골드 120') && died.note.includes('빈 형상'), died.note);
+
+  // 확인: 여관에서 어둠 속 빛 한 점 연출로 깨어난다(그동안 게임은 멈춘다). 처음이니 꿈 혼잣말과 로제타의 물음.
+  const woke = await evaluate(`(async () => {
+    const g = window.__game; let t = window.__t;
+    g.scene.getScene('game').deathPanel.confirm();
+    let s;
+    for (let i = 0; i < 400; i++) {
+      g.step(t += 16, 16); s = g.scene.getScene('game');
+      if (s.mapId === 'in-inn' && s.sys.isActive() && s.minimap && s.awakenStage) break;
+      await new Promise(r => setTimeout(r, 5));
+    }
+    const staged = !!s.awakenStage, frozenAt = s.now;
+    for (let i = 0; i < 60; i++) g.step(t += 16, 16);
+    const frozen = s.now === frozenAt;
+    for (let i = 0; i < 200 && s.awakenStage; i++) g.step(t += 16, 16);
+    const speakers = s.dialogue.isOpen ? s.dialogue.lines.map(l => l.speaker) : [];
+    const first = s.dialogue.isOpen ? s.dialogue.lines[0].text : '';
+    while (s.dialogue.isOpen) s.dialogue.advance();
+    // 금 간 공명: 정밀 패링으로 담는 힘은 1단까지
+    s.absorb = { tier: 0, element: 'force', charged: false };
+    s.gainAbsorb({ kind: 'slime' }, 3);
+    const cappedTier = s.absorb.tier;
+    s.absorb = { tier: 0, element: 'force', charged: false };
+    window.__t = t;
+    return { map: s.mapId, staged, frozen, speakers, first, cracked: !!s.afterglowSave.afterglow, cappedTier, charge: s.resonanceCharge };
+  })()`);
+  assert.equal(woke.map, 'in-inn');
+  assert.equal(woke.staged, true, '깨어남 연출');
+  assert.equal(woke.frozen, true, '연출 동안 게임 시계는 멈춘다');
+  assert.equal(woke.speakers[0], '시온');
+  assert.match(woke.first, /빛 하나/);
+  assert.ok(woke.speakers.includes('로제타'), woke.speakers.join(','));
+  assert.equal(woke.cracked, true);
+  assert.equal(woke.cappedTier, 1, '금 간 동안 흡수는 1단까지');
+
+  // 남쪽 들판으로 돌아간다: 잔광 곁에 빈 형상이 서고, 다른 적을 정밀 패링해도 공명은 차지 않는다. 빈 형상을 정밀 패링하면 되찾는다.
+  const back = await evaluate(`(async () => {
+    const g = window.__game; let t = window.__t;
+    let s = g.scene.getScene('game');
+    const a = s.afterglowSave.afterglow;
+    s.scene.restart({ map: 'south-field', at: { x: a.x + 120, y: a.y } }); g.step(t += 16, 16);
+    for (let i = 0; i < 300; i++) {
+      s = g.scene.getScene('game');
+      if (s.mapId === 'south-field' && s.sys.isActive() && s.minimap && !s.traveling) break;
+      await new Promise(r => setTimeout(r, 10)); g.step(t += 16, 16);
+    }
+    const p = s.player;
+    for (let i = 0; i < 5; i++) g.step(t += 16, 16);
+    const shade = s.shade;
+    const raised = !!shade && shade.character.alive && s.enemies.includes(shade);
+    const anchored = !!shade?.anchor;
+    const glows = s.collectMinimap().glows.length;
+    const parry = (enemy) => {
+      const c = enemy.character;
+      c.placeAt(p.x + 80, p.y); c.knockback.set(0, 0);
+      p.invulnerableUntil = 0; p.face(1); p.sprite.setAttackFacing('right');
+      enemy.state = 'windup';
+      s.blocking = true; s.parryReadyAt = 0; s.parryStartedAt = s.now; s.parryUntil = s.now + 300;
+      s.onEnemyStrike(enemy, { fromX: p.x + 80, fromY: p.y, toX: p.x, toY: p.y, radiusX: 60, radiusY: 40, dx: -1, dy: 0, melee: true });
+      s.hitStopLeft = 0;
+    };
+    // 다른 적: 공명이 차지 않고 흡수는 1단에서 멈춘다
+    const other = s.enemies.find(e => e !== shade && e.character.alive);
+    for (const e of s.enemies) if (e !== other && e !== shade) e.character.placeAt(p.x - 1500, p.y);
+    shade.character.placeAt(p.x - 900, p.y);
+    s.absorb = { tier: 0, element: 'force', charged: false };
+    parry(other); for (let i = 0; i < 20; i++) g.step(t += 16, 16);
+    parry(other);
+    const crackedParry = { charge: s.resonanceCharge, tier: s.absorb.tier };
+    other.character.placeAt(p.x - 1500, p.y);
+    // 빈 형상
+    s.absorb = { tier: 0, element: 'force', charged: false };
+    parry(shade);
+    const r = { raised, anchored, glows, crackedParry, reclaimed: !s.afterglowSave.afterglow, shadeAlive: shade.character.alive,
+      gold: s.inventory.gold, charge: s.resonanceCharge, tier: s.absorb.tier, glow: !!s.afterglowGlow, savedAfterglow: JSON.parse(localStorage.getItem('untitled-rpg.afterglow')).afterglow };
+    localStorage.removeItem('untitled-rpg.afterglow'); localStorage.removeItem('untitled-rpg.rest'); localStorage.removeItem('untitled-rpg.quests');
+    return r;
+  })()`);
+  assert.equal(back.raised, true, '다가가면 빈 형상이 선다');
+  assert.equal(back.anchored, true, '빈 형상은 잔광 자리를 지킨다');
+  assert.equal(back.glows, 1, '미니맵에 잔광이 보인다');
+  assert.deepEqual(back.crackedParry, { charge: 0, tier: 1 }, '금 간 동안 패링해도 공명은 차지 않고 흡수는 1단까지');
+  assert.equal(back.reclaimed, true);
+  assert.equal(back.shadeAlive, false, '정밀 패링하면 빈 형상이 흩어진다');
+  assert.equal(back.gold, 120);
+  assert.equal(back.charge, 9);
+  assert.equal(back.tier, 2, '정밀 패링으로 되찾으면 흡수가 한 단 더');
+  assert.equal(back.glow, false);
+  assert.equal(back.savedAfterglow, undefined);
+});
+
+test('잔광: 되찾기 전에 또 쓰러지면 앞의 잔광은 사라지고, 빈 형상을 칼로 베어 없애면 흡수 보너스 없이 되찾는다', async () => {
+  await load('south-field&companion=none');
+  const result = await evaluate(`(() => {
+    const g = window.__game, s = g.scene.getScene('game'), p = s.player;
+    let t = performance.now();
+    s.quests = { ...s.quests, 'vernel-resonance': { status: 'done', count: 1 } };
+    const e = s.enemies[0];
+    const die = (gold) => {
+      p.revive(p.x, p.y); s.inventory = { ...s.inventory, gold }; s.lastHitBy = { key: e.key, level: e.level, name: e.stats.name };
+      p.hurt(p.maxHp); s.onPlayerDeath();
+    };
+    die(50);
+    p.placeAt(p.x + 200, p.y);
+    die(30);
+    const note = s.afterglowNote, a = s.afterglowSave.afterglow, deaths = s.afterglowSave.deaths;
+    // 살아나서 잔광 곁으로: 빈 형상이 서고, 칼로 베어 없앤다
+    p.revive(a.x + 100, a.y); s.playerRespawnAt = undefined; s.deathMessage?.destroy(); s.deathMessage = undefined;
+    for (let i = 0; i < 4; i++) g.step(t += 16, 16);
+    const shade = s.shade, c = shade.character;
+    s.absorb = { tier: 0, element: 'force', charged: false };
+    c.hurt(c.hp); s.resolveEnemyHit(shade, true, 1, 0, 0);
+    const r = { note, gold: a.gold, deaths, raised: !!shade, reclaimed: !s.afterglowSave.afterglow, wallet: s.inventory.gold, tier: s.absorb.tier,
+      respawns: s.enemyRespawns.some(x => x.enemy === shade) };
+    localStorage.removeItem('untitled-rpg.afterglow'); localStorage.removeItem('untitled-rpg.quests');
+    return r;
+  })()`);
+  assert.ok(result.note.includes('골드 50') && result.note.includes('삼켜졌다'), result.note);
+  assert.equal(result.gold, 30);
+  assert.equal(result.deaths, 2);
+  assert.equal(result.raised, true);
+  assert.equal(result.reclaimed, true);
+  assert.equal(result.wallet, 30, '앞의 잔광(50)은 사라졌다');
+  assert.equal(result.tier, 0, '칼로 베면 흡수 보너스는 없다');
+  assert.equal(result.respawns, false, '빈 형상은 다시 나타나지 않는다');
 });
 
 test('초반 전투 가이드: 수련을 받으면 시스템 안내 창이 한 번 뜨고(게임 멈춤) 해당 버튼이 반짝이며, 물약 수련은 다친 채로, 공명 수련은 구슬이 찬 채로 연습한다', async () => {

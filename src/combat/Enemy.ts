@@ -51,6 +51,8 @@ interface DeferredParry { outcome: BossParryOutcome; stun: number; perfect: bool
 export class Enemy {
   readonly character: Character;
   readonly kind?: MonsterKind;
+  /** 몬스터 그림 열쇠 (빈 형상을 같은 몬스터로 세울 때 쓴다) */
+  readonly key: EnemyKey;
   /** 레벨을 반영한 능력치 */
   readonly stats: MonsterStats;
   readonly level: number;
@@ -67,6 +69,11 @@ export class Enemy {
   private readonly waterJet?: SwampWaterJet;
   private readonly waterline?: { x: number; y: number };
   state: State = 'wander';
+  /**
+   * 빈 형상(story/afterglow.ts)처럼 한자리를 지키는 적: 배회하지 않고 이 자리에 서 있으며,
+   * 쫓다가 이 자리에서 leash를 넘게 벗어나면 돌아온다.
+   */
+  anchor?: { x: number; y: number; leash: number };
   /** 마지막 돌진이 닿은 시각(게임 시계). 저스트 회피 판정에 쓴다. */
   lastStrikeAt?: number;
 
@@ -132,6 +139,7 @@ export class Enemy {
   constructor(scene: Phaser.Scene, key: EnemyKey, x: number, y: number, level = 1, boss = false) {
     this.scene = scene;
     this.boss = boss;
+    this.key = key;
     if (boss) this.hazards = new BossHazards(scene);
     this.kind = monsterKind(key);
     if (this.kind === 'stone-sentry') this.patrolHome = { x, y };
@@ -211,7 +219,8 @@ export class Enemy {
     const playerNear = opponent.alive && (this.patrolHome
       ? Math.abs(dx) < 220 && Math.abs(dy) < 110 && sentryLeash
         && area.hasClearPath(c.x, c.y, opponent.x, opponent.y)
-      : this.boss || (Math.abs(dx) < ENEMY.aggroX && Math.abs(dy) < ENEMY.aggroY));
+      : this.boss || (Math.abs(dx) < ENEMY.aggroX && Math.abs(dy) < ENEMY.aggroY))
+      && (!this.anchor || Math.hypot(opponent.x - this.anchor.x, opponent.y - this.anchor.y) <= this.anchor.leash);
     if (this.waterJet && c.sprite instanceof MonsterSprite) {
       if (playerNear && c.sprite.swampConcealed) c.sprite.setMovement(dx, dy);
       const transitioning = c.sprite.setSwampBurrowed(this.state === 'wander' && !playerNear);
@@ -232,6 +241,10 @@ export class Enemy {
           c.setMotion(false);
           break;
         }
+        if (this.anchor) {
+          if (!this.stepToward(this.anchor.x, this.anchor.y, this.stats.speed * dt, area)) c.setMotion(false);
+          break;
+        }
         if (time < this.timer) {
           c.setMotion(false);
           break;
@@ -250,7 +263,8 @@ export class Enemy {
       case 'chase': {
         const lostSentry = this.patrolHome && (Math.abs(dx) > 300 || Math.abs(dy) > 150
           || Math.hypot(c.x - this.patrolHome.x, c.y - this.patrolHome.y) > 260);
-        if (!opponent.alive || (this.patrolHome ? lostSentry : !this.boss && Math.abs(dx) > ENEMY.aggroX * 1.5)) {
+        const lostAnchor = this.anchor && Math.hypot(c.x - this.anchor.x, c.y - this.anchor.y) > this.anchor.leash;
+        if (!opponent.alive || lostAnchor || (this.patrolHome ? lostSentry : !this.boss && Math.abs(dx) > ENEMY.aggroX * 1.5)) {
           this.state = 'wander';
           if (!this.patrolHome) this.target.set(c.x, c.y);
           break;
