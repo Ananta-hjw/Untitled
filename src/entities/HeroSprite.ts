@@ -9,6 +9,8 @@ import deathData from '../assets/hero/academy/death/frames.json';
 import deathSheet from '../assets/hero/academy/death/collapse.webp?url';
 import guardData from '../assets/hero/academy/guard/frames.json';
 import guardSheet from '../assets/hero/academy/guard/bodies.webp?url';
+import parryDeflectData from '../assets/hero/academy/parry/frames.json';
+import parryDeflectSheet from '../assets/hero/academy/parry/deflect.webp?url';
 import dodgeData from '../assets/hero/academy/dodge/frames.json';
 import dodgeSheet from '../assets/hero/academy/dodge/cardinal.webp?url';
 import attackSideData from '../assets/hero/academy/attack-six/attack-side_frames.json';
@@ -58,6 +60,7 @@ const FRAMES = new Map<string, SpriteFrame>([
   ...data.frames.filter(f => f.texture !== 'hero-academy-attack-down' && f.texture !== 'hero-academy-attack-up'),
   ...deathData.frames,
   ...guardData.frames,
+  ...parryDeflectData.frames,
   ...dodgeData.frames,
   ...attackSideData.frames,
   ...attack2SideData.frames,
@@ -88,6 +91,7 @@ export function preloadHeroSprite(scene: Phaser.Scene): void {
   if (!scene.textures.exists('hero-academy-combat')) scene.load.image('hero-academy-combat', combatSheet);
   if (!scene.textures.exists('hero-academy-diagonal')) scene.load.image('hero-academy-diagonal', diagonalSheet);
   if (!scene.textures.exists('hero-academy-guard')) scene.load.image('hero-academy-guard', guardSheet);
+  if (!scene.textures.exists('hero-academy-parry-deflect')) scene.load.image('hero-academy-parry-deflect', parryDeflectSheet);
 }
 
 /** Clean body frames and detachable weapons share measured foot, hand and blade anchors. */

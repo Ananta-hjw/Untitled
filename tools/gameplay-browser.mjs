@@ -4326,7 +4326,7 @@ test('Phase 1 모션 개편: 전방 130° 패링·1·2회 무슬로우/3회 슬�
     return { parried45, deflectFrameAfterPerfect, frameAfterImperfect, slowAfter1, riposteOpen, riposteTrace, heldDuringPause, moveCanceled, accelVx, fullVx, stoppedVx, backHit };
   })()`);
   assert.equal(result.parried45, true);
-  assert.equal(result.deflectFrameAfterPerfect, 'attack2-side6-4', '정밀 패링 순간 4방향 능동 튕겨내기 포즈로 즉시 스냅');
+  assert.equal(result.deflectFrameAfterPerfect, 'parry-deflect-side', '정밀 패링 순간 4방향 전용 능동 튕겨내기 포즈로 즉시 스냅');
   assert.equal(result.frameAfterImperfect, 'guard-side', '불완전 막기는 기존 버팀 가드 포즈 유지');
   assert.equal(result.slowAfter1, 0, '1회 정밀 패링은 슬로우아웃 없이 경쾌하게 연결');
   assert.equal(result.riposteOpen, true);

@@ -36,15 +36,14 @@ export function guardFrame(facing: Facing): string {
 }
 
 /**
- * 정밀 패링·연타 파훼·차지 패링 성공 순간의 4방향 능동 튕겨내기(Deflect Snap) 포즈.
- * 현재는 올려치기 팔로우 원화(attack2-*-4)를 임시 연결하며, 전용 패링 튕겨내기 원화 제작 시
- * 이 3개 프레임 이름만 교체하면 HeroSprite·GameScene 전체에 즉시 반영된다.
+ * 정밀 패링·연타 파훼·차지 패링 성공 순간의 4방향 전용 능동 튕겨내기(Deflect Snap) 포즈.
+ * 좌측 방향은 side 포즈를 수평 반전해 사용한다.
  */
 export function parryDeflectFrame(facing: Facing): string {
   const dir = cardinalPoseFacing(facing);
-  if (dir === 'down') return 'attack2-front6-4';
-  if (dir === 'up') return 'attack2-back6-4';
-  return 'attack2-side6-4';
+  if (dir === 'down') return 'parry-deflect-front';
+  if (dir === 'up') return 'parry-deflect-back';
+  return 'parry-deflect-side';
 }
 // Put the drawn striking pose inside each configured damage window.
 const POSE_STARTS = {
