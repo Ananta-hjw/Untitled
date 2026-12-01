@@ -4127,13 +4127,16 @@ export class GameScene extends Phaser.Scene {
         const bladeAngle = bladeDx || bladeDy ? Math.atan2(bladeDy, bladeDx) : sourceAngle + Math.PI / 2;
         this.impacts.parryClash(x, y, bladeAngle, sourceAngle, chain, now, player.y + 2);
         this.parryRiposteUntil = now + BLOCK.riposteWindowMs;
+
+        let brokeByChain = false;
+        let staggerLost = 0;
         if (chainBreak) {
           this.combatAudio.playParry('perfect', chain, true);
           player.flash(0xfff0a0);
-          let brokeByChain = false;
           if (enemy.stagger) {
             const ec = enemy.character;
             const staggerHit = enemy.applyStaggerAmount(now, STAGGER.chainBreakDamage);
+            staggerLost = staggerHit.lost;
             if (staggerHit.broke) {
               brokeByChain = true;
               this.combatAudio.playChainBreak();
@@ -4144,20 +4147,9 @@ export class GameScene extends Phaser.Scene {
               this.progressEffects.showPopup(ec.x, ec.y - (enemy.stats.height + 45), `태세 -${staggerHit.lost}`, '#ffe066');
             }
           }
-          this.hud.showCallout(
-            brokeByChain ? `${enemy.stats.name} 기절!` : '연속 패링 파훼!',
-            { color: '#ffe47a', stroke: '#4a1c04', scale: 1.58 },
-          );
         } else {
           this.combatAudio.playParry('perfect', chain);
           player.flash(chain >= 2 ? 0xfff0b0 : 0xd0f4ff);
-          const label = continuing ? `연속 패링 ${step}/${total}!`
-            : ranged ? '투사체 반사!'
-            : chain >= 2 ? `완벽 패링 ×${chain}!` : '완벽 패링!';
-          this.hud.showCallout(
-            label,
-            continuing || chain >= 2 ? { color: '#ffe47a', stroke: '#3a1d04', scale: 1.48 } : { color: '#e6f9ff', stroke: '#0a2540', scale: 1.42 },
-          );
         }
         player.knockback.set(awayX * BLOCK.perfectRecoil, awayY * BLOCK.perfectRecoil * VERTICAL_SPEED_RATIO);
         const deflectDur = chainBreak ? 185 : chain >= 3 ? 165 : 135;
@@ -4177,15 +4169,36 @@ export class GameScene extends Phaser.Scene {
           this.launchOrbAbsorb(x, y, nextCharge);
         }
         // 쌓여 있던 내상도 정밀 패링 보상으로 즉시 일부 회복한다.
+        let recoveredInternal = 0;
         if (this.internalDamage > 0) {
           const healAmt = chainBreak ? BLOCK.internalHealOnParry * 2 : BLOCK.internalHealOnParry;
           const healed = recoverInternal(player.hp, player.maxHp, this.internalDamage, healAmt);
           if (healed.recovered > 0) {
+            recoveredInternal = healed.recovered;
             player.hp = healed.hp;
             this.internalDamage = healed.internal;
             this.drawHud();
           }
         }
+        // 정밀 패링·연타 파훼 결과를 세련된 단일 카드로 표시(판정 제목 + 흡수 단수 + 태세/내상 칩)
+        const parryChips: Array<{ label: string; color: string }> = [];
+        if (brokeByChain) parryChips.push({ label: '태세 붕괴', color: '#ffe875' });
+        else if (staggerLost > 0) parryChips.push({ label: `태세 -${staggerLost}`, color: '#ffe67a' });
+        if (recoveredInternal > 0) parryChips.push({ label: `내상 +${recoveredInternal}`, color: '#9ff2c8' });
+        const heavyBanner = chainBreak || chain >= 3;
+        const bannerTitle = chainBreak
+          ? (brokeByChain ? `${enemy.stats.name} 기절!` : '연타 파훼')
+          : continuing ? `연속 패링  ${step} / ${total}`
+          : ranged ? '투사체 반사'
+          : chain >= 2 ? `정밀 패링 ×${chain}` : '정밀 패링';
+        this.hud.showParryFeedback({
+          title: bannerTitle,
+          accent: heavyBanner ? 0xffd866 : continuing || chain >= 2 ? 0xffe08a : 0x8be4ff,
+          titleColor: heavyBanner || continuing || chain >= 2 ? '#fff0b2' : '#eefaff',
+          absorb: this.absorbBannerInfo(),
+          chips: parryChips,
+          heavy: heavyBanner,
+        });
         this.focusCompanion(enemy);
         this.bumpHitCombo(1, 'counter');
         this.parryUntil = 0;
@@ -4214,14 +4227,15 @@ export class GameScene extends Phaser.Scene {
 
       // 불완전 막기(일반 막기): 담아 둔 정밀 패링 기운이 깨지고, 회복 가능한 내상만 입으며 밀려난다.
       this.parryMultiUntil = 0;
-      if (activeAbsorb(this.absorb)) this.progressEffects.showPopup(player.x, player.y - 230, '기운이 흩어졌다', '#c8c8c8');
+      const lostAbsorb = !!activeAbsorb(this.absorb);
       this.absorb = NO_ABSORB;
+      this.syncAbsorbHud();
       this.parryChain = { count: 0, lastAt: -Infinity };
-    this.parryRiposteUntil = 0;
-    this.moveVel = { vx: 0, vy: 0 };
-    this.nextStepDustAt = 0;
-    this.attackStartedAt = -Infinity;
-    this.attackStageActive = 0;
+      this.parryRiposteUntil = 0;
+      this.moveVel = { vx: 0, vy: 0 };
+      this.nextStepDustAt = 0;
+      this.attackStartedAt = -Infinity;
+      this.attackStageActive = 0;
       this.combatAudio.playParry('imperfect', 1);
       this.impacts.parryBurst(x, y, -awayX, -awayY, 'imperfect', 1, now, player.y + 2);
       const raw = enemy.stats.damage * enemy.strikeDamageScale * (hit?.damageScale ?? 1);
@@ -4251,10 +4265,15 @@ export class GameScene extends Phaser.Scene {
       this.chargeHoldStart = undefined;
       this.chargeParryReady = false;
       this.nextAttackAt = Math.min(this.nextAttackAt, now + 90);
-      this.hud.showCallout(
-        impResult?.outcome === 'continueChain' ? `막기 (${impResult.step}/${impResult.total})` : '막기',
-        { color: '#ffbe7a', stroke: '#3a1a08', scale: 1.15 },
-      );
+      const guardChips: Array<{ label: string; color: string }> = [];
+      if (applied > 0) guardChips.push({ label: `내상 ${applied}`, color: '#f2a4e4' });
+      if (lostAbsorb) guardChips.push({ label: '기운 흩어짐', color: '#b4becd' });
+      this.hud.showParryFeedback({
+        title: impResult?.outcome === 'continueChain' ? `막기  ${impResult.step} / ${impResult.total}` : '막기',
+        accent: 0xe89348,
+        titleColor: '#ffd4a3',
+        chips: guardChips,
+      });
       const [shakeMs, shakeIntensity] = HIT_FEEL.shake.imperfectGuard;
       this.cameras.main.shake(shakeMs, shakeIntensity);
       this.hitStop('imperfectGuard');
@@ -4301,6 +4320,7 @@ export class GameScene extends Phaser.Scene {
       // 칼에 담아 둔 힘도 흩어진다.
       if (activeAbsorb(this.absorb)) this.progressEffects.showPopup(player.x, player.y - 230, '기운이 흩어졌다', '#c8c8c8');
       this.absorb = NO_ABSORB;
+      this.syncAbsorbHud();
       this.parryChain = { count: 0, lastAt: -Infinity };
     this.parryRiposteUntil = 0;
     this.moveVel = { vx: 0, vy: 0 };
@@ -4372,12 +4392,43 @@ export class GameScene extends Phaser.Scene {
     if (died) this.onPlayerDeath();
   };
 
-  /** 흡수: 정밀 패링으로 막아 낸 적의 힘(속성)을 칼에 tiers단 담는다 */
+  /** 흡수: 정밀 패링으로 막아 낸 적의 힘(속성)을 칼에 tiers단 담고 좌상단 흡수 뱃지를 갱신한다. */
   private gainAbsorb(enemy: Enemy, tiers: number): void {
     const element = absorbElementOf(enemy.kind);
     this.absorb = absorbParry(this.absorb, element, tiers);
-    const look = ABSORB_LOOK[element];
-    this.progressEffects.showPopup(this.player.x, this.player.y - 230, `${look.name} ${'◆'.repeat(this.absorb.tier)}`, look.text);
+    this.syncAbsorbHud();
+  }
+
+  private absorbBannerInfo() {
+    const active = activeAbsorb(this.absorb);
+    if (!active) return undefined;
+    const look = ABSORB_LOOK[active.element];
+    return {
+      name: look.name,
+      tier: active.tier,
+      maxTier: ABSORB.maxTier,
+      color: look.color,
+      textColor: look.text,
+      elementReady: elementReady(active),
+    };
+  }
+
+  private syncAbsorbHud(): void {
+    const active = activeAbsorb(this.absorb);
+    if (!active) {
+      this.hud?.setAbsorb(undefined);
+      return;
+    }
+    const look = ABSORB_LOOK[active.element];
+    this.hud?.setAbsorb({
+      name: look.name,
+      tier: active.tier,
+      maxTier: ABSORB.maxTier,
+      color: look.color,
+      textColor: look.text,
+      damageScale: absorbDamageScale(active.tier),
+      elementReady: elementReady(active),
+    });
   }
 
   /**
@@ -4389,6 +4440,7 @@ export class GameScene extends Phaser.Scene {
     if (!elementReady(trace.absorb) || !this.absorb.charged) return false;
     trace.elementHit = enemy;
     this.absorb = spendElement(this.absorb);
+    this.syncAbsorbHud();
     return true;
   }
 
@@ -4620,8 +4672,10 @@ export class GameScene extends Phaser.Scene {
     this.gainAbsorb(enemy, ABSORB.maxTier);
 
     // 쌓여 있던 내상 전량 즉시 회복
+    let recoveredUnbound = 0;
     if (this.internalDamage > 0) {
       const healed = recoverInternal(player.hp, player.maxHp, this.internalDamage, this.internalDamage);
+      recoveredUnbound = healed.recovered;
       player.hp = healed.hp;
       this.internalDamage = healed.internal;
     }
@@ -4649,7 +4703,17 @@ export class GameScene extends Phaser.Scene {
     this.bumpHitCombo(1, 'counter');
     this.dodgeReadyAt = Math.max(now, this.dodgeReadyAt - BLOCK.unboundDodgeRefundMs);
     this.questEvent({ type: 'parry' });
-    this.hud.showCallout('차지 패링!!', { color: '#fff2a6', stroke: '#5a1408', scale: 1.65 });
+    const unboundChips: Array<{ label: string; color: string }> = [];
+    if (rangedHit) unboundChips.push({ label: '강화 반사', color: '#ffe67a' });
+    if (recoveredUnbound > 0) unboundChips.push({ label: `내상 +${recoveredUnbound}`, color: '#9ff2c8' });
+    this.hud.showParryFeedback({
+      title: '차지 패링',
+      accent: 0xffd24c,
+      titleColor: '#fff4b8',
+      absorb: this.absorbBannerInfo(),
+      chips: unboundChips,
+      heavy: true,
+    });
     const [shakeMs, shakeIntensity] = HIT_FEEL.shake.unbound;
     this.cameras.main.shake(shakeMs, shakeIntensity);
     this.triggerCameraZoom(BLOCK.zoomUnboundPeak, BLOCK.zoomInMs, 240);
@@ -4900,6 +4964,7 @@ export class GameScene extends Phaser.Scene {
   private onPlayerDeath(): void {
     const player = this.player;
     this.absorb = NO_ABSORB;
+    this.syncAbsorbHud();
     this.internalDamage = 0;
     this.internalHealCarry = 0;
     this.parryChain = { count: 0, lastAt: -Infinity };

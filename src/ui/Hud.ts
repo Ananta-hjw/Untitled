@@ -9,6 +9,27 @@ const MP_BAR = { x: BAR.x, y: BAR.y + BAR.height + 8, width: BAR.width, height: 
 const XP_BAR = { x: BAR.x, y: MP_BAR.y + MP_BAR.height + 8, width: BAR.width, height: 10 };
 /** 공명 구슬: 체력 막대 오른쪽에 한 줄 */
 export const ORBS = { x: BAR.x + BAR.width + 22, y: BAR.y + BAR.height / 2, radius: 10, gap: 26 };
+/** 검기 흡수 뱃지: 좌상단 골드 오른쪽에 배치(보스 체력 막대 BAR_LEFT=505와 겹치지 않음) */
+const ABSORB_BADGE = { x: 168, y: XP_BAR.y + XP_BAR.height + 16 };
+
+export interface ParryFeedbackInfo {
+  title: string;
+  accent: number;
+  titleColor: string;
+  absorb?: { name: string; tier: number; maxTier: number; color: number; textColor: string; elementReady?: boolean };
+  chips?: Array<{ label: string; color: string }>;
+  heavy?: boolean;
+}
+
+export interface HudAbsorbInfo {
+  name: string;
+  tier: number;
+  maxTier: number;
+  color: number;
+  textColor: string;
+  damageScale: number;
+  elementReady: boolean;
+}
 
 export class Hud {
   private readonly scene: Phaser.Scene;
@@ -22,6 +43,13 @@ export class Hud {
   private readonly goldText: Phaser.GameObjects.Text;
   private readonly levelUpText: Phaser.GameObjects.Text;
   private readonly callout: Phaser.GameObjects.Text;
+  private readonly parryBanner: Phaser.GameObjects.Container;
+  private readonly parryBg: Phaser.GameObjects.Graphics;
+  private readonly parryTitle: Phaser.GameObjects.Text;
+  private readonly parrySub: Phaser.GameObjects.Text;
+  private readonly absorbBadge: Phaser.GameObjects.Container;
+  private readonly absorbBg: Phaser.GameObjects.Graphics;
+  private readonly absorbLabel: Phaser.GameObjects.Text;
   private readonly comboText: Phaser.GameObjects.Text;
   private readonly slowTint: Phaser.GameObjects.Rectangle;
   private hint?: Phaser.GameObjects.Text;
@@ -128,16 +156,54 @@ export class Hud {
     this.callout = scene.add
       .text(0, 215, '', {
         fontFamily: FONT,
-        fontSize: '38px',
+        fontSize: '34px',
         fontStyle: 'bold',
         color: '#bfe9ff',
         stroke: '#0b2236',
-        strokeThickness: 8,
+        strokeThickness: 6,
       })
       .setOrigin(0.5)
       .setScrollFactor(0)
       .setDepth(DEPTH_UI + 4)
       .setResolution(2)
+      .setVisible(false);
+
+    // 정밀 패링·막기 전용 세련된 피드백 배너(화면 상단 중앙, 깔끔한 다크 글라스 카드 + 하단 정보 칩)
+    this.parryBg = scene.add.graphics();
+    this.parryTitle = scene.add.text(0, -11, '', {
+      fontFamily: FONT,
+      fontSize: '23px',
+      fontStyle: 'bold',
+      color: '#eefaff',
+      stroke: '#07131f',
+      strokeThickness: 4,
+    }).setOrigin(0.5).setResolution(2);
+    this.parrySub = scene.add.text(0, 14, '', {
+      fontFamily: FONT,
+      fontSize: '14px',
+      fontStyle: 'bold',
+      color: '#d9ecff',
+      stroke: '#07101a',
+      strokeThickness: 3,
+    }).setOrigin(0.5).setResolution(2);
+    this.parryBanner = scene.add.container(0, 126, [this.parryBg, this.parryTitle, this.parrySub])
+      .setScrollFactor(0)
+      .setDepth(DEPTH_UI + 25)
+      .setVisible(false);
+
+    // 좌상단 공명 구슬 옆 상시 '검기 흡수(Absorb)' 미니 뱃지
+    this.absorbBg = scene.add.graphics();
+    this.absorbLabel = scene.add.text(10, 0, '', {
+      fontFamily: FONT,
+      fontSize: '13px',
+      fontStyle: 'bold',
+      color: '#eef6ff',
+      stroke: '#09101a',
+      strokeThickness: 3,
+    }).setOrigin(0, 0.5).setResolution(2);
+    this.absorbBadge = scene.add.container(ABSORB_BADGE.x, ABSORB_BADGE.y, [this.absorbBg, this.absorbLabel])
+      .setScrollFactor(0)
+      .setDepth(DEPTH_UI + 1)
       .setVisible(false);
 
     // 연속 히트 카운터: 골드 표시 아래 왼쪽에 작고 선명하게 띄운다.
@@ -171,15 +237,149 @@ export class Hud {
     const label = this.callout;
     this.scene.tweens.killTweensOf(label);
     label.setColor(style?.color ?? '#bfe9ff');
-    label.setStroke(style?.stroke ?? '#0b2236', 8);
-    label.setText(text).setVisible(true).setAlpha(1).setScale(style?.scale ?? 1.3);
+    label.setStroke(style?.stroke ?? '#0b2236', 6);
+    label.setText(text).setVisible(true).setAlpha(1).setScale(style?.scale ?? 1.24);
     this.scene.tweens.chain({
       targets: label,
       tweens: [
-        { scale: 1, duration: 140, ease: 'Back.easeOut' },
-        { alpha: 0, duration: 350, delay: 600, onComplete: () => label.setVisible(false) },
+        { scale: 1, duration: 130, ease: 'Back.easeOut' },
+        { alpha: 0, duration: 320, delay: 600, onComplete: () => label.setVisible(false) },
       ],
     });
+  }
+
+  /**
+   * 정밀 패링·연타 파훼·차지 패링 전용 세련된 피드백 배너.
+   * 메인 판정 제목과 흡수 단수·태세 감소·내상 회복 같은 핵심 정보를 한 카드 안에 정리해 가독성을 높인다.
+   */
+  showParryFeedback(info: ParryFeedbackInfo): void {
+    const banner = this.parryBanner;
+    const g = this.parryBg;
+    this.scene.tweens.killTweensOf(banner);
+
+    const heavy = !!info.heavy;
+    this.parryTitle
+      .setFontSize(heavy ? '25px' : '22px')
+      .setColor(info.titleColor)
+      .setText(info.title);
+
+    const subParts: string[] = [];
+    if (info.absorb && info.absorb.tier > 0) {
+      const filled = '◆'.repeat(info.absorb.tier);
+      const empty = '◇'.repeat(Math.max(0, info.absorb.maxTier - info.absorb.tier));
+      subParts.push(`${info.absorb.name} ${filled}${empty}${info.absorb.elementReady ? ' · 속성 준비' : ''}`);
+    }
+    if (info.chips?.length) {
+      for (const chip of info.chips) subParts.push(chip.label);
+    }
+    const hasSub = subParts.length > 0;
+    const subColor = info.absorb?.textColor ?? info.chips?.[0]?.color ?? '#d9ecff';
+    this.parrySub.setVisible(hasSub).setColor(subColor).setText(subParts.join('  ·  '));
+    this.parryTitle.setY(hasSub ? -11 : 0);
+    this.parrySub.setY(14);
+
+    const titleW = this.parryTitle.width;
+    const subW = hasSub ? this.parrySub.width : 0;
+    const w = Math.max(heavy ? 228 : 184, Math.ceil(Math.max(titleW, subW) + 56));
+    const h = hasSub ? 60 : 42;
+    const r = 10;
+
+    g.clear();
+    // 외부 미세 글로우
+    g.fillStyle(info.accent, heavy ? 0.16 : 0.10).fillRoundedRect(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8, r + 3);
+    // 다크 글라스 배경
+    g.fillStyle(0x0a111d, 0.88).fillRoundedRect(-w / 2, -h / 2, w, h, r);
+    // 상단 미세 광택
+    g.fillStyle(0xffffff, 0.06).fillRoundedRect(-w / 2 + 2, -h / 2 + 2, w - 4, Math.round(h * 0.42), { tl: r - 2, tr: r - 2, bl: 0, br: 0 });
+    // 테두리
+    g.lineStyle(heavy ? 2 : 1.5, info.accent, heavy ? 0.96 : 0.82).strokeRoundedRect(-w / 2, -h / 2, w, h, r);
+    // 본문과 하단 정보 칩 사이 얇은 구분선
+    if (hasSub) {
+      g.lineStyle(1, info.accent, 0.28).beginPath();
+      g.moveTo(-w / 2 + 18, 2);
+      g.lineTo(w / 2 - 18, 2);
+      g.strokePath();
+    }
+    // 좌우 공명 날개 장식(다이아몬드 노드 + 가는 수평선)
+    const wing = heavy ? 28 : 18;
+    g.lineStyle(1.5, info.accent, 0.72);
+    g.beginPath();
+    g.moveTo(-w / 2 - 6, 0); g.lineTo(-w / 2 - 6 - wing, 0);
+    g.moveTo(w / 2 + 6, 0); g.lineTo(w / 2 + 6 + wing, 0);
+    g.strokePath();
+    for (const sx of [-1, 1]) {
+      const dx = sx * (w / 2 + 4);
+      g.fillStyle(info.accent, 0.95).fillPoints([
+        new Phaser.Math.Vector2(dx, -4),
+        new Phaser.Math.Vector2(dx + 4, 0),
+        new Phaser.Math.Vector2(dx, 4),
+        new Phaser.Math.Vector2(dx - 4, 0),
+      ], true);
+    }
+
+    const baseY = 126;
+    banner.setPosition(this.scene.scale.gameSize.width / 2, baseY + 8)
+      .setAlpha(0)
+      .setScale(0.92, 1.06)
+      .setVisible(true);
+    this.scene.tweens.chain({
+      targets: banner,
+      tweens: [
+        { y: baseY, alpha: 1, scaleX: 1, scaleY: 1, duration: 115, ease: 'Cubic.easeOut' },
+        { y: baseY - 6, alpha: 0, delay: heavy ? 980 : 760, duration: 240, ease: 'Quad.easeIn', onComplete: () => banner.setVisible(false) },
+      ],
+    });
+  }
+
+  /** 좌상단 공명 구슬 옆에 현재 검에 담긴 흡수 단계·속성을 상시 미니 뱃지로 표시한다. */
+  setAbsorb(info?: HudAbsorbInfo): void {
+    const badge = this.absorbBadge;
+    if (!info || info.tier <= 0) {
+      if (badge.visible) {
+        this.scene.tweens.killTweensOf(badge);
+        this.scene.tweens.add({
+          targets: badge,
+          alpha: 0,
+          duration: 180,
+          onComplete: () => badge.setVisible(false),
+        });
+      }
+      return;
+    }
+
+    const mult = `${info.damageScale.toFixed(info.damageScale % 1 === 0 ? 0 : 2).replace(/0$/, '')}×`;
+    const suffix = info.elementReady ? ' · 속성' : ` · ${mult}`;
+    this.absorbLabel.setColor(info.textColor).setText(`${info.name}${suffix}`);
+
+    const pipsW = info.maxTier * 14 + 4;
+    const textX = 10 + pipsW + 4;
+    this.absorbLabel.setX(textX);
+    const w = Math.ceil(textX + this.absorbLabel.width + 12);
+    const h = 26;
+
+    const g = this.absorbBg.clear();
+    g.fillStyle(0x0a111d, 0.86).fillRoundedRect(0, -h / 2, w, h, 8);
+    g.lineStyle(info.elementReady ? 1.8 : 1.3, info.color, info.elementReady ? 0.96 : 0.78).strokeRoundedRect(0, -h / 2, w, h, 8);
+    // 3단 다이아몬드 핍
+    for (let i = 0; i < info.maxTier; i++) {
+      const cx = 14 + i * 14;
+      const pts = [
+        new Phaser.Math.Vector2(cx, -5),
+        new Phaser.Math.Vector2(cx + 5, 0),
+        new Phaser.Math.Vector2(cx, 5),
+        new Phaser.Math.Vector2(cx - 5, 0),
+      ];
+      if (i < info.tier) {
+        g.fillStyle(info.color, 1).fillPoints(pts, true);
+        g.fillStyle(0xffffff, 0.55).fillCircle(cx, -1, 1.5);
+      } else {
+        g.lineStyle(1.3, 0x62738c, 0.8).strokePoints(pts, true);
+      }
+    }
+
+    this.scene.tweens.killTweensOf(badge);
+    badge.setVisible(true).setAlpha(1).setScale(1.1);
+    this.scene.tweens.add({ targets: badge, scale: 1, duration: 120, ease: 'Back.easeOut' });
   }
 
   /** 연속 히트 카운터를 갱신한다. 2히트 이상부터 탄성 있게 팝인 표시한다. */
@@ -360,6 +560,7 @@ export class Hud {
     this.hint?.setX(width / 2);
     this.levelUpText.setX(width / 2);
     this.callout.setX(width / 2);
+    this.parryBanner.setX(width / 2);
     this.slowTint.setSize(width, VIEW_HEIGHT);
   }
 

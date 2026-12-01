@@ -46,20 +46,18 @@ export class ProgressEffects {
     this.showPopup(x, y, `+${amount} EXP`);
   }
 
-  /** 떠올랐다 사라지는 짧은 글 (경험치, 골드, 주운 아이템) */
+  /** 떠올랐다 사라지는 짧은 글 (경험치, 골드, 주운 아이템, 태세 감소·기절) */
   showPopup(x: number, y: number, label: string, color = '#ffd76a'): void {
     const text = this.popups[this.nextPopup];
     this.nextPopup = (this.nextPopup + 1) % POPUP_COUNT;
     this.scene.tweens.killTweensOf(text);
-    text.setText(label).setColor(color).setPosition(x, y).setAlpha(1).setVisible(true);
-    this.scene.tweens.add({
+    text.setText(label).setColor(color).setPosition(x, y).setAlpha(1).setScale(1.18).setVisible(true);
+    this.scene.tweens.chain({
       targets: text,
-      y: y - 50,
-      alpha: 0,
-      delay: 250,
-      duration: 700,
-      ease: 'Quad.easeOut',
-      onComplete: () => text.setVisible(false),
+      tweens: [
+        { scale: 1, y: y - 10, duration: 110, ease: 'Back.easeOut' },
+        { y: y - 48, alpha: 0, delay: 220, duration: 620, ease: 'Quad.easeOut', onComplete: () => text.setVisible(false) },
+      ],
     });
   }
 
