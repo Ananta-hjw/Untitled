@@ -13,10 +13,12 @@ import {
   imperfectGuardDamage,
   isAttackInGuardDirection,
   isChargeParryReady,
+  isParryRiposteActive,
   isUnboundActive,
   nextParryChain,
   parryImpactShadeAlpha,
   parryPitchRatio,
+  parrySlowOutFor,
   parrySlowOutScale,
   parryZoom,
   recordParryWhiff,
@@ -151,15 +153,24 @@ test('차지 패링: 길게 눌러 충전하고 떼는 창에서 최고 등급 �
   assert.equal(isUnboundActive(1000, 1000 + BLOCK.unboundWindowMs), true);
   assert.equal(isUnboundActive(1000 + BLOCK.unboundWindowMs, 1000 + BLOCK.unboundWindowMs), false);
 
-  // 히트스톱·흔들림·줌·경직 위계: 불완전 막기 < 정밀 패링 < 연속 파훼 < 차지 패링
+  // 히트스톱·흔들림·줌·경직 위계: 불완전 막기 < 정밀 패링(1·2회) < 3연속 패링 < 연속 파훼 < 차지 패링
   assert.ok(hitStopMs('imperfectGuard') < hitStopMs('parry'));
-  assert.ok(hitStopMs('parry') < hitStopMs('chainBreak'));
+  assert.ok(hitStopMs('parry') < hitStopMs('parryHeavy'));
+  assert.ok(hitStopMs('parryHeavy') < hitStopMs('chainBreak'));
   assert.ok(hitStopMs('chainBreak') < hitStopMs('unbound'));
   assert.ok(hitStopMs('unbound') <= 150);
   assert.ok(HIT_FEEL.shake.parry[1] < HIT_FEEL.shake.chainBreak[1]);
   assert.ok(HIT_FEEL.shake.chainBreak[1] < HIT_FEEL.shake.unbound[1]);
   assert.ok(BLOCK.zoomPeak < BLOCK.zoomChainBreakPeak && BLOCK.zoomChainBreakPeak < BLOCK.zoomUnboundPeak);
   assert.equal(BOSS.unboundStunMs, 0, '차지 패링은 대경직·기절을 주지 않는다');
+
+  // 1·2회 정밀 패링은 슬로우아웃 없이 경쾌하게, 3연속·파훼에서만 슬로우아웃 발동
+  assert.equal(parrySlowOutFor(1, false).durationMs, 0);
+  assert.equal(parrySlowOutFor(2, false).durationMs, 0);
+  assert.equal(parrySlowOutFor(3, false).durationMs, BLOCK.chainSlowOutMs);
+  assert.ok(parrySlowOutFor(2, true).durationMs > BLOCK.chainSlowOutMs);
+  assert.equal(isParryRiposteActive(1000, 1000 + BLOCK.riposteWindowMs), true);
+  assert.equal(isParryRiposteActive(1000 + BLOCK.riposteWindowMs, 1000 + BLOCK.riposteWindowMs), false);
 
   // 차지 패링 슬로우아웃은 정밀 패링보다 더 깊고 길다.
   assert.equal(gameTimeScale(0, 0, BLOCK.unboundSlowOutMs, BLOCK.unboundSlowOutScale, BLOCK.unboundSlowOutMs), BLOCK.unboundSlowOutScale);
@@ -200,53 +211,45 @@ test('헛막기 쿨타임(450ms)과 정밀 패링 회피 쿨 감소(0.5초), 연
   assert.equal(effectivePerfectWindowMs(whiff, 1750 + BLOCK.whiffMemoryMs + 1), 170);
 });
 
-test('8방향 막기 방향 판정: 상·하·좌·우 및 4대각선 모두 자기 방향(±22.5°)에서 온 공격만 막힌다', () => {
-  const dirs = [
-    ['right', 1, 0],
-    ['down-right', 1, 1],
-    ['down', 0, 1],
-    ['down-left', -1, 1],
-    ['left', -1, 0],
-    ['up-left', -1, -1],
-    ['up', 0, -1],
-    ['up-right', 1, -1],
-  ];
+test('전방 130°(±65°) 막기 방향 판정: 정면·양쪽 대각선(±45°)과 초근접 경사(±65°)는 막히고, 옆구리·등 뒤는 뚫린다', () => {
+  assert.equal(BLOCK.guardAngleDeg, 130);
+  const rad = (deg) => (deg * Math.PI) / 180;
 
-  // 1) 8방향 각각 정확히 자기 방향에서 온 공격만 막고 나머지 7방향은 모두 실패한다.
-  for (const [expectedDir, fx, fy] of dirs) {
-    for (const [guardDir] of dirs) {
-      assert.equal(
-        isAttackInGuardDirection(guardDir, fx, fy),
-        guardDir === expectedDir,
-        `${expectedDir} 방향 공격을 ${guardDir} 막기로 판정`,
-      );
-    }
+  // 1) 오른쪽을 볼 때: 0°, ±45°(대각선), ±60°, ±65° 경계까지는 모두 막히고 ±70°, ±90°(옆구리), 180°(등 뒤)는 뚫린다.
+  for (const deg of [0, 25, -25, 45, -45, 60, -60, 65, -65]) {
+    assert.equal(
+      isAttackInGuardDirection('right', Math.cos(rad(deg)), Math.sin(rad(deg))),
+      true,
+      `right 막기에서 ${deg}° 허용`,
+    );
+  }
+  for (const deg of [70, -70, 90, -90, 135, -135, 180]) {
+    assert.equal(
+      isAttackInGuardDirection('right', Math.cos(rad(deg)), Math.sin(rad(deg))),
+      false,
+      `right 막기에서 ${deg}° 차단 불가`,
+    );
   }
 
-  // 2) 섹터 안쪽 경사각: 15° 오른쪽 위 → right만 통과 / 35° 오른쪽 위 → up-right만 통과
-  const rad15 = (15 * Math.PI) / 180;
-  const rad35 = (35 * Math.PI) / 180;
-  assert.equal(isAttackInGuardDirection('right', Math.cos(rad15), -Math.sin(rad15)), true);
-  assert.equal(isAttackInGuardDirection('up-right', Math.cos(rad15), -Math.sin(rad15)), false);
-  assert.equal(isAttackInGuardDirection('up-right', Math.cos(rad35), -Math.sin(rad35)), true);
-  assert.equal(isAttackInGuardDirection('right', Math.cos(rad35), -Math.sin(rad35)), false);
-  assert.equal(isAttackInGuardDirection('up', Math.cos(rad35), -Math.sin(rad35)), false);
+  // 2) 4기본 방향 각각 자기 정면·인접 대각선은 막고, 직각 옆구리와 정반대 뒤쪽은 막지 못한다.
+  assert.equal(isAttackInGuardDirection('up', 0, -1), true);
+  assert.equal(isAttackInGuardDirection('up', 1, -1), true);
+  assert.equal(isAttackInGuardDirection('up', -1, -1), true);
+  assert.equal(isAttackInGuardDirection('up', 1, 0), false);
+  assert.equal(isAttackInGuardDirection('up', 0, 1), false);
 
-  // 3) 정확한 22.5° 경계(right ↔ up-right)는 인접 두 방향 모두 허용(사각지대 없음), 나머지는 실패
-  const rad22_5 = Math.PI / 8;
-  assert.equal(isAttackInGuardDirection('right', Math.cos(rad22_5), -Math.sin(rad22_5)), true);
-  assert.equal(isAttackInGuardDirection('up-right', Math.cos(rad22_5), -Math.sin(rad22_5)), true);
-  assert.equal(isAttackInGuardDirection('up', Math.cos(rad22_5), -Math.sin(rad22_5)), false);
-  assert.equal(isAttackInGuardDirection('down-right', Math.cos(rad22_5), -Math.sin(rad22_5)), false);
+  assert.equal(isAttackInGuardDirection('down', 0, 1), true);
+  assert.equal(isAttackInGuardDirection('down', 1, 1), true);
+  assert.equal(isAttackInGuardDirection('down', -1, 0), false);
+  assert.equal(isAttackInGuardDirection('down', 0, -1), false);
 
-  // 4) gradeParry 및 차지 패링(isUnboundActive) 연동: 대각선 공격은 직교 막기로 막히지 않고 같은 대각선 막기에서만 발동한다
-  assert.equal(gradeParry(true, 0, isAttackInGuardDirection('right', 1, -1)), 'none');
-  assert.equal(gradeParry(true, 0, isAttackInGuardDirection('up', 1, -1)), 'none');
-  assert.equal(gradeParry(true, 0, isAttackInGuardDirection('up-right', 1, -1)), 'perfect');
-  assert.equal(isUnboundActive(1000, 1240, isAttackInGuardDirection('right', 1, -1)), false);
+  // 3) gradeParry 및 차지 패링(isUnboundActive) 연동
+  assert.equal(gradeParry(true, 0, isAttackInGuardDirection('right', 1, -1)), 'perfect', '오른쪽 막기로 우상 대각선(45°) 방어');
+  assert.equal(gradeParry(true, 0, isAttackInGuardDirection('right', 0, -1)), 'none', '오른쪽 막기로 정위(90°) 방어 불가');
+  assert.equal(gradeParry(true, 0, isAttackInGuardDirection('right', -1, 0)), 'none', '등 뒤 공격 방어 불가');
+  assert.equal(isUnboundActive(1000, 1240, isAttackInGuardDirection('right', 1, -1)), true);
   assert.equal(isUnboundActive(1000, 1240, isAttackInGuardDirection('left', 1, 0)), false);
   assert.equal(isUnboundActive(1000, 1240, isAttackInGuardDirection('up-right', 1, -1)), true);
-  assert.equal(isUnboundActive(1000, 1240, isAttackInGuardDirection('right', 1, 0)), true);
 });
 
 test('원거리 공격 패링 반사 방향: 날아온 방향(-dx, -dy)으로 정확히 정규화되어 되돌아간다', () => {

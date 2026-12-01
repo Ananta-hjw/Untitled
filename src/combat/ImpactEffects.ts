@@ -141,6 +141,28 @@ export class ImpactEffects {
     }
   }
 
+  /** 물안개·공명 검호 끝자락에서 흩날리는 맑은 잔광 입자 (오리식 경쾌한 흐름감) */
+  slashMistSparks(x: number, y: number, dirX: number, dirY: number, color: number, count: number, now: number): void {
+    const base = Math.atan2(dirY, dirX);
+    for (let i = 0; i < count; i++) {
+      const a = base + (Math.random() - 0.5) * 1.35;
+      const sp = 110 + Math.random() * 190;
+      this.spawn(TEX.orb, now, {
+        x: x + (Math.random() - 0.5) * 18,
+        y: y + (Math.random() - 0.5) * 18,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp * 0.75 - 18,
+        life: 160 + Math.random() * 110,
+        scale0: 0.42 + Math.random() * 0.3,
+        scale1: 0.06,
+        alpha0: 0.88,
+        tint: i % 2 === 0 ? 0xffffff : color,
+        drag: 4.5,
+        depthOffset: 405,
+      });
+    }
+  }
+
   /** 3타 마무리 찌르기·반격 돌진 일섬 시 칼끝에서 터지는 관통 돌풍 고리(소닉 콘) */
   thrustCone(x: number, y: number, dirX: number, dirY: number, color: number, now: number): void {
     const ang = Math.atan2(dirY, dirX);
@@ -176,31 +198,167 @@ export class ImpactEffects {
     }
   }
 
-  /** 연속 정밀 패링의 접점: 은백색 불꽃 → 검날을 따라가는 초승달 → 한 번 퍼지는 금빛 고리. */
-  parryClash(x: number, y: number, bladeAngle: number, sourceAngle: number, chain: number, now: number): void {
+  /**
+   * 정밀 패링 시그니처 연출 (1·2·3+ 단계별 고조, 적 공격 방향 360° 추적):
+   * - 1프레임 고대비 임팩트 암전(1회 0.26 → 2회 0.36 → 3회+ 0.50)
+   * - 종소리 파문(맑은 동심원 링 확산)
+   * - 역류 흡수선(적 공격 쪽에서 검날 접점으로 빛 줄기가 빨려 들어감)
+   */
+  parryClash(x: number, y: number, bladeAngle: number, sourceAngle: number, chain: number, now: number, groundY?: number): void {
     const depthOverride = DEPTH_UI - 1;
-    if (chain === 1) {
-      this.spawn(TEX.flash, now, { x, y, life: 85, scale0: 0.18, scale1: 0.37, alpha0: 0.86, tint: 0xf2f8ff, depthOverride });
-      for (const offset of [-0.9, -0.38, 0.22, 0.74]) {
-        const angle = sourceAngle + offset;
-        this.spawn(TEX.streak, now, {
-          x, y, life: 115, vx: Math.cos(angle) * 265, vy: Math.sin(angle) * 265,
-          scale0: 0.28, scale1: 0.08, alpha0: 0.95, tint: 0xe2edff, drag: 5, rotation: angle, depthOverride,
-        });
-      }
-      return;
+    const tier = Math.max(1, Math.min(3, Math.floor(chain)));
+    const primary = tier >= 3 ? 0xffdd6e : tier === 2 ? 0xffe69c : 0xc6f0ff;
+    const secondary = tier >= 3 ? 0xfff5c2 : tier === 2 ? 0x9ce8ff : 0xeef8ff;
+
+    // 1프레임 고대비 임팩트 프레임: 배경을 찰나 어둡게 눌러 검광·파문이 눈부시게 튀게 한다.
+    const nextMax = tier >= 3 ? 0.50 : tier === 2 ? 0.36 : 0.26;
+    if (this.impactShadeElapsed < 0 || nextMax >= this.impactShadeMax) {
+      this.impactShadeElapsed = 0;
+      this.impactShadeHold = tier >= 3 ? 44 : tier === 2 ? 34 : 26;
+      this.impactShadeFade = tier >= 3 ? 28 : tier === 2 ? 24 : 20;
+      this.impactShadeMax = nextMax;
+      this.impactShade.setFillStyle(0x050a16, this.impactShadeMax).setVisible(true);
     }
-    if (chain === 2) {
-      this.spawn(TEX.flash, now, { x, y, life: 85, scale0: 0.19, scale1: 0.38, alpha0: 0.8, tint: 0xfff5d8, depthOverride });
-      // 초승달의 볼록한 면을 공격이 들어온 쪽으로 돌리고 긴 축을 검날에 맞춘다.
+
+    // 중심 섬광 + 십자 별빛
+    const flashBoost = tier >= 3 ? 1.15 : tier === 2 ? 0.85 : 0.65;
+    this.spawn(TEX.flash, now, {
+      x, y, life: 80 + tier * 15, scale0: 0.28 * flashBoost, scale1: 0.95 * flashBoost,
+      alpha0: 0.96, tint: 0xffffff, depthOverride,
+    });
+    this.spawn(TEX.star, now, {
+      x, y, life: 105 + tier * 28, scale0: (0.48 + tier * 0.26), scale1: 0.14,
+      alpha0: 1, tint: 0xffffff, rotation: bladeAngle, spin: tier >= 3 ? 0.6 : 0.35, depthOverride,
+    });
+    if (tier >= 2) {
+      this.spawn(TEX.star, now, {
+        x, y, life: 155 + tier * 25, scale0: 0.72 + tier * 0.32, scale1: 0.24,
+        alpha0: 0.82, tint: primary, rotation: bladeAngle + Math.PI / 4, spin: -0.45, depthOverride,
+      });
+    }
+
+    // 종소리 파문(Resonance Ripple): 검날 접점에서 맑게 퍼지는 음파 고리
+    this.spawn(TEX.ring, now, {
+      x, y, life: 165 + tier * 26, scale0: 0.22, scale1: 1.05 + tier * 0.34,
+      alpha0: 0.94, tint: primary, depthOverride,
+    });
+    if (tier >= 2) {
+      this.spawn(TEX.ring, now, {
+        x, y, life: 215 + tier * 28, scale0: 0.30, scale1: 1.38 + tier * 0.36,
+        alpha0: 0.68, tint: secondary, depthOffset: 400,
+      });
+      // 검날을 따라 튕겨내는 초승달 아크(공격이 들어온 쪽을 향한다)
       const rotation = Math.sin(sourceAngle - bladeAngle) > 0 ? bladeAngle + Math.PI : bladeAngle;
       this.spawn(TEX.parryCrescent, now, {
-        x, y, life: 155, scale0: 0.46, scale1: 0.75, alpha0: 0.94, tint: 0xffdf9e, rotation, depthOverride,
+        x, y, life: 155, scale0: 0.56 + tier * 0.12, scale1: 0.92 + tier * 0.14,
+        alpha0: 0.95, tint: primary, rotation, depthOverride,
       });
-      return;
     }
-    this.spawn(TEX.ring, now, { x, y, life: 190, scale0: 0.29, scale1: 0.92, alpha0: 0.94, tint: 0xffcd65, depthOverride });
-    this.spawn(TEX.star, now, { x, y, life: 110, scale0: 0.31, scale1: 0.11, alpha0: 1, tint: 0xffffff, rotation: bladeAngle, depthOverride });
+    if (tier >= 3) {
+      for (const tilt of [-0.55, 0.55]) {
+        this.spawn(TEX.slash, now, {
+          x, y, life: 145, scale0: 1.15, scale1: 0.22, alpha0: 0.94,
+          tint: 0xffffff, rotation: sourceAngle + tilt, depthOverride,
+        });
+      }
+      if (groundY !== undefined) {
+        this.spawn(TEX.ring, now, {
+          x, y: groundY, life: 260, scale0: 0.28, scale1: 2.15, alpha0: 0.82,
+          tint: primary, flat: 0.4, depthOffset: -1,
+        });
+      }
+    }
+
+    // 역류 흡수선(Inward Pull): 적 공격 쪽 바깥에서 검날 접점으로 빠르게 빨려 들어가는 빛 줄기
+    const inwardCount = tier >= 3 ? 9 : tier === 2 ? 7 : 5;
+    for (let i = 0; i < inwardCount; i++) {
+      const spread = (i / (inwardCount - 1) - 0.5) * 1.65 + (Math.random() - 0.5) * 0.18;
+      const ang = sourceAngle + spread;
+      const dist = 76 + Math.random() * 44;
+      const life = 105 + Math.random() * 35;
+      const speed = (dist / (life / 1000)) * 1.12;
+      this.spawn(TEX.streak, now, {
+        x: x + Math.cos(ang) * dist,
+        y: y + Math.sin(ang) * dist * 0.85,
+        vx: -Math.cos(ang) * speed,
+        vy: -Math.sin(ang) * speed * 0.85,
+        life,
+        scale0: 0.58 + tier * 0.12,
+        scale1: 0.16,
+        alpha0: 0.92,
+        tint: i % 2 === 0 ? secondary : primary,
+        drag: 1.6,
+        align: true,
+        depthOverride,
+      });
+    }
+
+    // 외향 금속 튕김 스파크(360° 공격 출처 각도 기준 부채꼴 분사)
+    const sparkCount = tier >= 3 ? 12 : tier === 2 ? 8 : 6;
+    for (let i = 0; i < sparkCount; i++) {
+      const angle = sourceAngle + (Math.random() - 0.5) * 1.9;
+      const speed = (360 + Math.random() * 340) * (0.9 + tier * 0.15);
+      this.spawn(TEX.streak, now, {
+        x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed * 0.85,
+        life: 115 + Math.random() * 65, scale0: 0.42 + tier * 0.14, scale1: 0.08,
+        alpha0: 0.96, tint: i % 3 === 0 ? 0xffffff : primary, drag: 4.8, align: true, depthOverride,
+      });
+    }
+    if (groundY !== undefined) {
+      this.dust(x, groundY, tier >= 3 ? 8 : 4, now, tier >= 3 ? 75 : 48);
+    }
+  }
+
+  /** 흡수 기운 명중·3타 관통 끝단에서 맑게 터지는 공명 파문 + 물안개 잔광 입자 */
+  resonanceRipple(x: number, y: number, color: number, tier: number, now: number, groundY?: number): void {
+    const scale = 0.85 + Math.max(1, tier) * 0.28;
+    this.spawn(TEX.ring, now, {
+      x, y, life: 195 + tier * 20, scale0: 0.22, scale1: 1.25 * scale,
+      alpha0: 0.88, tint: color, depthOffset: 405,
+    });
+    this.spawn(TEX.flash, now, {
+      x, y, life: 120, scale0: 0.24 * scale, scale1: 0.72 * scale,
+      alpha0: 0.75, tint: 0xffffff, depthOffset: 406,
+    });
+    const drops = 4 + tier * 2;
+    for (let i = 0; i < drops; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 140 + Math.random() * 220;
+      this.spawn(TEX.orb, now, {
+        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.75 - 30,
+        life: 190 + Math.random() * 110, scale0: 0.55 + Math.random() * 0.35, scale1: 0.08,
+        alpha0: 0.92, tint: i % 2 === 0 ? 0xffffff : color, drag: 4.2, depthOffset: 408,
+      });
+    }
+    if (groundY !== undefined) {
+      this.spawn(TEX.ring, now, {
+        x, y: groundY, life: 240, scale0: 0.25, scale1: 1.55 * scale,
+        alpha0: 0.65, tint: color, flat: 0.42, depthOffset: -1,
+      });
+    }
+  }
+
+  /** 검호 끝자락·달리기 출발·급선회 시 가볍게 흩날리는 물안개/발먼지 잔광 퍼프 */
+  mistStep(x: number, y: number, dirX: number, dirY: number, now: number, strong = false): void {
+    const count = strong ? 5 : 2;
+    const back = Math.atan2(-dirY, -dirX);
+    for (let i = 0; i < count; i++) {
+      const a = back + (Math.random() - 0.5) * 1.15;
+      const sp = (strong ? 75 : 42) + Math.random() * (strong ? 85 : 45);
+      this.spawn(TEX.dust, now, {
+        x: x + (Math.random() - 0.5) * 14,
+        y: y + (Math.random() - 0.5) * 6,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp * 0.35 - (strong ? 22 : 12),
+        life: (strong ? 310 : 230) + Math.random() * 110,
+        scale0: strong ? 0.38 : 0.26,
+        scale1: strong ? 0.92 : 0.62,
+        alpha0: strong ? 0.46 : 0.32,
+        tint: 0xdce4e8,
+        drag: 3.6,
+        depthOffset: -2,
+      });
+    }
   }
 
   /** 불완전 막기, 차지 패링, 흡수한 힘을 방출할 때의 섬광과 충격파. */

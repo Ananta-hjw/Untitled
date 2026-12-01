@@ -1,29 +1,92 @@
 import { parryPitchRatio } from '../combat/parry';
 import type { StrikeHitKind } from '../combat/hitFeel';
+import downwardSlash from '../assets/audio/sword-swing/01-downward-slash.wav?inline';
+import risingSlash from '../assets/audio/sword-swing/02-rising-slash.wav?inline';
+import forwardThrust from '../assets/audio/sword-swing/03-forward-thrust.wav?inline';
+import hit1Sfx from '../assets/audio/combat/hit-1.mp3?inline';
+import hit2Sfx from '../assets/audio/combat/hit-2.mp3?inline';
+import hit3Sfx from '../assets/audio/combat/hit-3.mp3?inline';
+import parry1Sfx from '../assets/audio/combat/parry-1.mp3?inline';
+import parry2Sfx from '../assets/audio/combat/parry-2.mp3?inline';
+import parry3Sfx from '../assets/audio/combat/parry-3.mp3?inline';
+
+const SWING_FILES = [downwardSlash, risingSlash, forwardThrust];
+// 음원의 바람이 가장 강해지는 지점이 게임의 타격 자세에 가깝게 들리도록 먼저 재생한다.
+const SWING_PEAK_MS = [75, 115, 49];
+
+export function swingCueAt(stage: number, strikeAt: number): number {
+  return Math.max(8, strikeAt - SWING_PEAK_MS[stage]);
+}
 
 /**
- * 외부 음원 파일 없이 Web Audio API로 합성하는 전투 효과음 + 모바일 진동(햅틱).
+ * Web Audio API로 재생하는 전투 효과음(외부 음원 우선 + 미등록 항목 합성음 폴백) + 모바일 진동(햅틱).
  *
- * - 정밀 패링: 3레이어(날카로운 금속 충돌 클릭 + 가슴을 울리는 서브 베이스 + 길게 울리는 검날 배음).
- *   연속 패링(chain)이 이어질수록 음정이 올라가고 화음이 더해진다.
- * - 불완전 막기: 저역 중심의 둔탁한 "텅!" 소리로 정밀 패링("채앵!")과 뚜렷한 대비를 만든다.
+ * `src/assets/audio/combat/`의 6개 음원을 `?inline`(data URI)으로 번들에 포함해
+ * 개발 서버·일반 빌드·단일 HTML(file://)·안드로이드 WebView 모두에서 CORS/fetch 오류 없이 즉시 디코딩·재생한다:
+ *  - hit-1, hit-2, hit-3       : 1·2·3타 적 명중
+ *  - parry-1, parry-2, parry-3 : 1.8초 이내 연속 정밀 패링 1·2·3회+
+ * - 디코딩 시 앞 무음·지연과 뒤 공백을 밀리초 단위로 잘라 타격·패링 프레임에 즉시 맞춘다.
  * - 오디오가 막힌 환경(헤드리스 테스트, 자동재생 잠금)에서는 조용히 무시한다.
  */
+interface SfxTrimSpec {
+  offsetMs: number;
+  durationMs: number;
+  fadeInMs: number;
+  fadeOutMs: number;
+  gain: number;
+}
+
+const COMBAT_SFX_TRIM: Record<string, SfxTrimSpec> = {
+  // 1·2·3타 명중: 콤보 간격(345 / 300 / 505ms)에 맞춰 앞 지연·뒤 공백 제거
+  'hit-1': { offsetMs: 55, durationMs: 300, fadeInMs: 4, fadeOutMs: 50, gain: 0.9 },
+  'hit-2': { offsetMs: 115, durationMs: 320, fadeInMs: 4, fadeOutMs: 55, gain: 0.92 },
+  'hit-3': { offsetMs: 0, durationMs: 420, fadeInMs: 3, fadeOutMs: 75, gain: 0.95 },
+  // 1.8초 이내 연속 정밀 패링 1·2·3회+: 앞 무음 제거(0ms 반응) + 단계별 여운 확장 + 음량 균일화
+  'parry-1': { offsetMs: 38, durationMs: 480, fadeInMs: 3, fadeOutMs: 90, gain: 0.9 },
+  'parry-2': { offsetMs: 15, durationMs: 580, fadeInMs: 3, fadeOutMs: 110, gain: 0.92 },
+  'parry-3': { offsetMs: 38, durationMs: 760, fadeInMs: 3, fadeOutMs: 160, gain: 1.25 },
+};
+
+const COMBAT_SFX_URLS: Record<string, string> = {
+  'hit-1': hit1Sfx,
+  'hit-2': hit2Sfx,
+  'hit-3': hit3Sfx,
+  'parry-1': parry1Sfx,
+  'parry-2': parry2Sfx,
+  'parry-3': parry3Sfx,
+};
+
+function decodeDataUrl(url: string): ArrayBuffer | undefined {
+  const comma = url.indexOf(',');
+  if (!url.startsWith('data:') || comma < 0 || !url.slice(0, comma).includes(';base64')) return undefined;
+  const bin = atob(url.slice(comma + 1));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes.buffer;
+}
+
 export class CombatAudio {
   private ctx?: AudioContext;
   private noise?: AudioBuffer;
+  private swingBuffers?: AudioBuffer[];
+  private swingLoadStarted = false;
+  private readonly buffers = new Map<string, AudioBuffer>();
+  private readonly loading = new Set<string>();
 
-  /** 사용자 입력 시 잠긴 AudioContext를 미리 깨운다. */
+  /** 사용자 입력 시 잠긴 AudioContext를 미리 깨우고 등록된 전투 음원을 미리 디코딩한다. */
   unlock(): void {
     const ctx = this.ensureContext();
-    if (ctx && ctx.state === 'suspended') {
+    if (!ctx) return;
+    if (ctx.state === 'suspended') {
       void ctx.resume().catch(() => {});
     }
+    this.loadSwingBuffers(ctx);
+    this.preloadSamples(ctx);
   }
 
-  /** 정밀 패링("채앵!" + 묵직한 저음) 또는 불완전 막기("텅!") + 모바일 진동 */
-  playParry(grade: 'perfect' | 'imperfect', chain = 1): void {
-    this.vibrate(grade === 'perfect' ? (chain >= 2 ? [14, 22, 26] : 18) : 10);
+  /** 정밀 패링(1.8초 이내 연속 횟수 1·2·3+ 파일 우선, 없으면 합성음) 또는 불완전 막기("텅!") + 모바일 진동 */
+  playParry(grade: 'perfect' | 'imperfect', chain = 1, heavy = false): void {
+    this.vibrate(grade === 'perfect' ? (heavy ? [16, 22, 36] : chain >= 2 ? [14, 22, 26] : 18) : 10);
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -35,6 +98,9 @@ export class CombatAudio {
       this.playTone(ctx, now, 'sine', 110, 48, 0.13, 0.24);
       return;
     }
+
+    const slot = Math.max(1, Math.min(3, Math.floor(chain)));
+    if (this.playSample(ctx, `parry-${slot}`, heavy ? 1.05 : 0.95)) return;
 
     const pitch = parryPitchRatio(chain);
     // 1) 어택: 날카로운 금속 스파크 클릭("딱!")
@@ -133,7 +199,16 @@ export class CombatAudio {
       this.playTone(ctx, now, 'sine', 240, 90, 0.09, 0.15);
       return;
     }
-    if (stage >= 2) {
+    this.loadSwingBuffers(ctx);
+    const buffer = this.swingBuffers?.[stage];
+    if (buffer) {
+      const swing = ctx.createBufferSource();
+      const gain = ctx.createGain();
+      gain.gain.value = 0.42;
+      swing.buffer = buffer;
+      swing.connect(gain).connect(ctx.destination);
+      swing.start(now);
+    } else if (stage >= 2) {
       // 3타 마무리 찌르기: 묵직하고 깊은 관통 바람음("슈우욱—!")
       this.playNoise(ctx, now, 0.095, 1150, 'bandpass', 1.1, 0.18);
       this.playTone(ctx, now, 'sine', 260, 88, 0.1, 0.14);
@@ -151,8 +226,8 @@ export class CombatAudio {
     }
   }
 
-  /** 검 명중 타격음 + 단계별 모바일 진동(일반·치명타·3타 마무리·반격·처치 피니시) */
-  playHit(kind: StrikeHitKind, killed = false, lastKill = false): void {
+  /** 검 명중 타격음(1·2·3타는 hit-1~3 파일 우선, 없으면 합성음) + 단계별 모바일 진동 */
+  playHit(kind: StrikeHitKind, killed = false, lastKill = false, stage?: number): void {
     const vib = lastKill ? [20, 24, 34]
       : killed ? [14, 18, 22]
       : kind === 'counter' ? 22
@@ -162,6 +237,13 @@ export class CombatAudio {
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
+
+    if (kind !== 'counter') {
+      const slot = stage !== undefined
+        ? Math.max(1, Math.min(3, Math.floor(stage) + 1))
+        : (kind === 'finisher' ? 3 : 1);
+      if (this.playSample(ctx, `hit-${slot}`, kind === 'crit' ? 0.95 : 0.85)) return;
+    }
 
     if (kind === 'counter') {
       this.playNoise(ctx, now, 0.05, 2100, 'bandpass', 1.2, 0.24);
@@ -252,6 +334,73 @@ export class CombatAudio {
     }
   }
 
+  private preloadSamples(ctx: AudioContext): void {
+    for (const key of Object.keys(COMBAT_SFX_URLS)) {
+      this.loadSample(ctx, key);
+    }
+  }
+
+  private loadSample(ctx: AudioContext, key: string): void {
+    const url = COMBAT_SFX_URLS[key];
+    if (!url || this.buffers.has(key) || this.loading.has(key)) return;
+    this.loading.add(key);
+    const inline = decodeDataUrl(url);
+    const bytesPromise = inline
+      ? Promise.resolve(inline)
+      : fetch(url).then((res) => (res.ok ? res.arrayBuffer() : Promise.reject(new Error(`HTTP ${res.status}`))));
+    void bytesPromise
+      .then((raw) => ctx.decodeAudioData(raw))
+      .then((buf) => {
+        const spec = COMBAT_SFX_TRIM[key];
+        this.buffers.set(key, spec ? this.trimBuffer(ctx, buf, spec) : buf);
+      })
+      .catch(() => {})
+      .finally(() => {
+        this.loading.delete(key);
+      });
+  }
+
+  private trimBuffer(ctx: AudioContext, raw: AudioBuffer, spec: SfxTrimSpec): AudioBuffer {
+    const sr = raw.sampleRate;
+    const start = Math.min(Math.max(0, raw.length - 1), Math.max(0, Math.round((spec.offsetMs / 1000) * sr)));
+    const length = Math.max(1, Math.min(raw.length - start, Math.round((spec.durationMs / 1000) * sr)));
+    const out = ctx.createBuffer(raw.numberOfChannels, length, sr);
+    const fadeIn = Math.min(length, Math.round((spec.fadeInMs / 1000) * sr));
+    const fadeOut = Math.min(length, Math.round((spec.fadeOutMs / 1000) * sr));
+    for (let ch = 0; ch < raw.numberOfChannels; ch++) {
+      const src = raw.getChannelData(ch);
+      const dst = out.getChannelData(ch);
+      for (let i = 0; i < length; i++) {
+        let sample = src[start + i];
+        if (fadeIn > 0 && i < fadeIn) sample *= i / fadeIn;
+        if (fadeOut > 0 && i >= length - fadeOut) {
+          const t = (length - i) / fadeOut;
+          sample *= t * Math.sqrt(t);
+        }
+        dst[i] = sample;
+      }
+    }
+    return out;
+  }
+
+  private playSample(ctx: AudioContext, key: string, gainValue = 0.85, playbackRate = 1): boolean {
+    const buf = this.buffers.get(key);
+    if (!buf) {
+      if (key in COMBAT_SFX_URLS) this.loadSample(ctx, key);
+      return false;
+    }
+    const spec = COMBAT_SFX_TRIM[key];
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = playbackRate;
+    const gain = ctx.createGain();
+    gain.gain.value = gainValue * (spec?.gain ?? 1);
+    src.connect(gain);
+    gain.connect(ctx.destination);
+    src.start(ctx.currentTime);
+    return true;
+  }
+
   private vibrate(pattern: number | number[]): void {
     try {
       if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
@@ -269,6 +418,7 @@ export class CombatAudio {
       if (!Ctor) return undefined;
       try {
         this.ctx = new Ctor();
+        this.preloadSamples(this.ctx);
       } catch {
         return undefined;
       }
@@ -277,6 +427,19 @@ export class CombatAudio {
       void this.ctx.resume().catch(() => {});
     }
     return this.ctx;
+  }
+
+  private loadSwingBuffers(ctx: AudioContext): void {
+    if (this.swingLoadStarted) return;
+    this.swingLoadStarted = true;
+    void Promise.all(SWING_FILES.map(async (url) => {
+      const response = await fetch(url);
+      return ctx.decodeAudioData(await response.arrayBuffer());
+    })).then((buffers) => {
+      this.swingBuffers = buffers;
+    }).catch(() => {
+      // 음원을 디코딩할 수 없는 환경에서는 합성 바람음을 사용한다.
+    });
   }
 
   private ensureNoise(ctx: AudioContext): AudioBuffer {

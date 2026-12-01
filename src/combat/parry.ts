@@ -58,15 +58,17 @@ export function reflectDirection(hitDx: number, hitDy: number): { x: number; y: 
   return { x: -hitDx / len, y: -hitDy / len };
 }
 
-/** 8방향 막기 1개 섹터의 반각(±22.5°, 총 45°) 코사인 기준. */
-const GUARD_SECTOR_COS = Math.cos(Math.PI / 8);
+/** 전방 130°(반각 ±65°) 막기·패링 판정의 코사인 기준. */
+const GUARD_HALF_ANGLE_RAD = ((BLOCK.guardAngleDeg / 2) * Math.PI) / 180;
+const GUARD_SECTOR_COS = Math.cos(GUARD_HALF_ANGLE_RAD);
 
 /**
  * 공격이 들어온 방향(플레이어 → 공격 출처 벡터 fromX, fromY)이
- * 현재 막기 방향(8방향: 상·하·좌·우 + 대각선 4방향, 각 ±22.5° / 총 45° 구간)과 일치하는지 판정한다.
+ * 현재 바라보는 방향 기준 전방 130°(±65°) 부채꼴 안에 들어오는지 판정한다.
  *
- * - 오른쪽에서 온 공격은 오른쪽 막기(`right`)일 때만, 오른쪽 위 대각선 공격은 오른쪽 위 막기(`up-right`)일 때만 막힌다.
- * - 정확한 22.5° 경계는 미세 여유를 두어 인접한 두 방향 모두 허용함으로써 사각지대를 없앤다.
+ * - 정면(0°)과 좌우 대각선(±45°)은 물론 초근접 Y축 어긋남(±65°까지)도 억울함 없이 받아내고,
+ *   완전한 옆구리(75~90°)와 등 뒤(배후) 공격은 뚫려 위치 선정의 긴장감을 유지한다.
+ * - 자동 보정 없이 플레이어의 현재 시선/입력 방향(heroDir)을 그대로 기준으로 삼는다.
  */
 export function isAttackInGuardDirection(
   heroDir: Facing,
@@ -177,6 +179,23 @@ export function parrySlowOutScale(
   if (remainingMs <= 0 || durationMs <= 0) return 1;
   const t = 1 - Math.min(1, remainingMs / durationMs);
   return scale + (1 - scale) * t * t;
+}
+
+/**
+ * 정밀 패링 단계별 리듬 슬로우아웃 계산:
+ * - 1·2회 정밀 패링: 슬로우아웃 없음(0ms)으로 '탁-탁!' 경쾌한 리듬 유지
+ * - 3연속 정밀 패링: 짧은 여운 슬로우아웃(chainSlowOutMs)
+ * - 연타 파훼(chainBreak): 묵직한 클라이맥스 슬로우아웃(135ms)
+ */
+export function parrySlowOutFor(chain: number, chainBreak: boolean): { durationMs: number; scale: number } {
+  if (chainBreak) return { durationMs: 135, scale: BLOCK.slowOutScale };
+  if (chain >= 3) return { durationMs: BLOCK.chainSlowOutMs, scale: BLOCK.slowOutScale };
+  return { durationMs: 0, scale: 1 };
+}
+
+/** 정밀 패링 직후 발도 반격(Riposte) 스텝·검호 연계 창 안에 있는지. */
+export function isParryRiposteActive(now: number, riposteUntil: number): boolean {
+  return now < riposteUntil;
 }
 
 /**

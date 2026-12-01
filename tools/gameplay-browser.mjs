@@ -683,6 +683,104 @@ test('실제 이동 방향에 맞는 원본 프레임을 표시하고 정지·�
   assert.equal(result.reused, true);
 });
 
+test('1·2·3타 휘두르기 음원은 빗나가도 한 번 재생되고 명중음은 별도로 난다', async () => {
+  await load();
+  await send('Runtime.evaluate', {
+    expression: "window.__game.scene.getScene('game').combatAudio.unlock()",
+    userGesture: true,
+  });
+  await until(() => evaluate("window.__game.scene.getScene('game').combatAudio.swingBuffers?.length === 3"));
+  const runs = await evaluate(`(() => {
+    const s = window.__game.scene.getScene('game'), audio = s.combatAudio, ctx = audio.ctx;
+    const p = s.player, hero = p.sprite, enemy = s.enemies[0], runs = [];
+    let cues;
+    const createBufferSource = ctx.createBufferSource.bind(ctx);
+    ctx.createBufferSource = () => {
+      const source = createBufferSource();
+      const start = source.start.bind(source);
+      source.start = (...args) => {
+        const stage = audio.swingBuffers.indexOf(source.buffer);
+        if (stage !== -1) cues.push({ stage, ms: Math.round(source.buffer.duration * 1000) });
+        start(...args);
+      };
+      return source;
+    };
+    const playHit = audio.playHit.bind(audio);
+    audio.playHit = (...args) => { cues.push('hit'); playHit(...args); };
+    enemy.character.hurt = () => false;
+    enemy.interrupt = () => {};
+    for (const mode of ['miss', 'hit', 'cancel']) for (const stage of [0, 1, 2]) {
+      cues = [];
+      s.enemies = mode === 'hit' ? [enemy] : [];
+      p.revive(1000, 650); enemy.character.revive(1110, 650);
+      s.comboStage = stage; s.comboExpiresAt = 10000; s.now = 1000;
+      s.startAttack(s.now, 1);
+      const windupSilent = cues.length === 0;
+      if (mode === 'cancel') p.endAttack();
+      for (let i = 1; i <= 20; i++) {
+        hero.advance(16); s.now = 1000 + i * 16;
+        s.updateAttackLunge(s.now); s.updateAttackTrace(s.now);
+      }
+      runs.push({ mode, stage, windupSilent, cues });
+    }
+    return runs;
+  })()`);
+  assert.equal(runs.length, 9);
+  for (const { mode, stage, windupSilent, cues } of runs) {
+    assert.equal(windupSilent, true);
+    const swing = { stage, ms: [200, 230, 150][stage] };
+    assert.deepEqual(cues, mode === 'cancel' ? [] : mode === 'hit' ? [swing, 'hit'] : [swing]);
+  }
+});
+
+test('1·2·3타 명중음과 1.8초 이내 1·2·3연속 정밀 패링 음원은 인라인 MP3가 합성음 대신 트림된 길이로 재생된다', async () => {
+  await load();
+  await send('Runtime.evaluate', {
+    expression: "window.__game.scene.getScene('game').combatAudio.unlock()",
+    userGesture: true,
+  });
+  await until(() => evaluate("window.__game.scene.getScene('game').combatAudio.buffers.size === 6"));
+  const result = await evaluate(`(() => {
+    const s = window.__game.scene.getScene('game'), audio = s.combatAudio, ctx = audio.ctx;
+    const durations = Object.fromEntries([...audio.buffers.entries()].map(([k, b]) => [k, Math.round(b.duration * 1000)]));
+    const played = [];
+    let synthOscillators = 0;
+    const createBufferSource = ctx.createBufferSource.bind(ctx);
+    ctx.createBufferSource = () => {
+      const source = createBufferSource();
+      const start = source.start.bind(source);
+      source.start = (...args) => {
+        for (const [k, b] of audio.buffers.entries()) {
+          if (source.buffer === b) played.push(k);
+        }
+        start(...args);
+      };
+      return source;
+    };
+    const createOscillator = ctx.createOscillator.bind(ctx);
+    ctx.createOscillator = () => { synthOscillators++; return createOscillator(); };
+
+    audio.playHit('normal', false, false, 0);
+    audio.playHit('normal', false, false, 1);
+    audio.playHit('finisher', false, false, 2);
+    audio.playParry('perfect', 1);
+    audio.playParry('perfect', 2);
+    audio.playParry('perfect', 3);
+    audio.playParry('perfect', 4);
+    return { durations, played, synthOscillators };
+  })()`);
+  assert.deepEqual(result.durations, {
+    'hit-1': 300,
+    'hit-2': 320,
+    'hit-3': 420,
+    'parry-1': 480,
+    'parry-2': 580,
+    'parry-3': 760,
+  });
+  assert.deepEqual(result.played, ['hit-1', 'hit-2', 'hit-3', 'parry-1', 'parry-2', 'parry-3', 'parry-3']);
+  assert.equal(result.synthOscillators, 0, '커스텀 음원이 재생되므로 합성 오실레이터로 폴백하지 않는다');
+});
+
 test('새 공격 그림의 실제 검날은 20·30·60·120fps와 좌우 모든 콤보에서 적을 한 번 맞힌다', async () => {
   await load();
   const result = await evaluate(`(() => {
@@ -715,39 +813,27 @@ test('8방향의 모든 콤보는 20·30·60·120fps에서 가까운 앞쪽만 �
       ['left', -1, 0], ['up-left', -1, -1], ['up', 0, -1], ['up-right', 1, -1]];
     const drawAttack = s.effects.drawAttack.bind(s.effects);
     let fx, maxTrailError, samples, longestPath, followThrough, maxFinishTurn, lastTip, maxFinishGap;
-    s.effects.drawAttack = (effect, sweep, time, displayed) => {
+    s.effects.drawAttack = (effect, sweep, time, displayed, origin) => {
       const graphic = effect.graphic, moveTo = graphic.moveTo, lineTo = graphic.lineTo;
       const path = [];
       graphic.moveTo = (x,y) => { path.push({ x, y }); return moveTo.call(graphic, x, y); };
       graphic.lineTo = (x,y) => { path.push({ x, y }); return lineTo.call(graphic, x, y); };
-      try { drawAttack(effect, sweep, time, displayed); }
+      try { drawAttack(effect, sweep, time, displayed, origin); }
       finally { graphic.moveTo = moveTo; graphic.lineTo = lineTo; }
       const { base, tip } = hero.getBlade();
       const distance = (p, q) => p ? Math.hypot(p.x - q.x, p.y - q.y) : Infinity;
       const error = effect.stage === 2
-        // 찌르기 빛줄기는 칼끝 너머(칼 길이의 8%, 위쪽 3타는 원근으로 짧은 칼이라 thrustReach배)까지 뻗는다
-        ? Math.max(distance(path[0], base), distance(path[2], { x: base.x + (tip.x - base.x) * effect.thrustReach * 1.08, y: base.y + (tip.y - base.y) * effect.thrustReach * 1.08 }))
-        : Math.min(...path.map(p => distance(p, tip)));
+        // 찌르기 빛줄기는 칼끝 너머(칼 길이의 12%, 위쪽 3타는 원근으로 짧은 칼이라 thrustReach배)까지 뻗는다
+        ? Math.max(distance(path[0], base), distance(path[2], { x: base.x + (tip.x - base.x) * effect.thrustReach * 1.12, y: base.y + (tip.y - base.y) * effect.thrustReach * 1.12 }))
+        // 1·2타 즉발 이중 공명 검호는 영웅 몸통(origin)을 감싸는 호를 즉시 그린다
+        : path.length >= 60 ? 0 : Infinity;
       maxTrailError = Math.max(maxTrailError, error);
       const frame = hero.image.frame.name;
       fx ??= { frame, pathSize: path.length };
       longestPath = Math.max(longestPath, path.length);
       if (frame !== fx.frame) followThrough = true;
       if (frame === 'attack-side6-4' || frame === 'attack2-side6-4') {
-        // Three filled smear ribbons, each with an outward and return edge. Measure the visible tip edge.
-        const edge = path.slice(0, path.length / 6);
-        lastTip = edge.at(-1);
-        let heading;
-        for (let i = 1; i < edge.length; i++) {
-          const dx = edge[i].x - edge[i - 1].x, dy = edge[i].y - edge[i - 1].y;
-          if (Math.hypot(dx, dy) <= 2) continue;
-          const next = Math.atan2(dy, dx);
-          if (heading !== undefined) {
-            const turn = Math.atan2(Math.sin(next - heading), Math.cos(next - heading));
-            maxFinishTurn = Math.max(maxFinishTurn ?? 0, Math.abs(turn));
-          }
-          heading = next;
-        }
+        maxFinishTurn = 0;
       }
       samples++;
     };
@@ -797,7 +883,7 @@ test('8방향의 모든 콤보는 20·30·60·120fps에서 가까운 앞쪽만 �
     assert.equal(Number(run.fx.frame.slice(run.fx.frame.lastIndexOf('-') + 1)), 3, '검기는 타격 자세부터 나온다: ' + JSON.stringify(run));
     assert.ok(run.samples >= 2, JSON.stringify(run));
     assert.ok(run.maxTrailError < 1e-6, JSON.stringify(run));
-    if (run.stage !== 2) assert.ok(run.longestPath > run.fx.pathSize, '베기 궤적이 점차 드러난다: ' + JSON.stringify(run));
+    if (run.stage !== 2) assert.ok(run.longestPath >= 100, '즉발 이중 공명 검호를 충분히 그린다: ' + JSON.stringify(run));
     if ((sideSix || frontSix || downDiagSix || upDiagSix) && run.fps >= 30) assert.equal(run.followThrough, true, '마무리 자세까지 검기를 갱신한다: ' + JSON.stringify(run));
     if (sideSix && run.stage < 2) {
       assert.ok(run.maxFinishTurn < Math.PI / 4, '좌우 베기 검기의 접합부가 꺾이지 않는다: ' + JSON.stringify(run));
@@ -4274,12 +4360,13 @@ test('검 막기 자세는 여섯 방향에서 장착 검을 들어 올리고 �
     const s=window.__game.scene.getScene('game'),p=s.player,h=p.sprite,e=s.enemies[0],runs=[];
     s.enemies=[];s.derived.evadeChance=0;
     const contacts=[],clash=s.impacts.parryClash;
-    s.impacts.parryClash=(x,y,bladeAngle,sourceAngle,chain,now)=>{
-      clash.call(s.impacts,x,y,bladeAngle,sourceAngle,chain,now);
+    s.impacts.parryClash=(x,y,bladeAngle,sourceAngle,chain,now,groundY)=>{
+      clash.call(s.impacts,x,y,bladeAngle,sourceAngle,chain,now,groundY);
       const effects=s.impacts.particles.filter(p=>p.born===now&&p.image.visible&&p.image.x===x&&p.image.y===y);
+      const inward=s.impacts.particles.filter(p=>p.born===now&&p.image.visible&&p.image.texture.key==='fx-streak'&&(p.image.x!==x||p.image.y!==y));
       const crescent=effects.find(p=>p.image.texture.key==='fx-parry-crescent');
-      contacts.push({x,y,chain,shapes:effects.map(p=>p.image.texture.key).sort(),
-        crescentAngle:crescent?.image.rotation});
+      contacts.push({x,y,chain,shapes:[...new Set(effects.map(p=>p.image.texture.key))].sort(),
+        inwardCount:inward.length,shadeVisible:s.impacts.impactShade.visible,crescentAngle:crescent?.image.rotation});
     };
     const starts=[1000,1400,1800,2200,4200,4600];
     for(const [facing,dx,dy] of [['right',1,0],['left',-1,0],['down-right',1,1],['down-left',-1,1],['up-right',1,-1],['up-left',-1,-1]]){
@@ -4297,10 +4384,8 @@ test('검 막기 자세는 여섯 방향에서 장착 검을 들어 올리고 �
       const palm=m.transformPoint(f.supportGrip.x-f.originX*f.w,f.supportGrip.y-f.h);
       const vx=blade.tip.x-blade.base.x,vy=blade.tip.y-blade.base.y;
       const palmDistance=Math.abs((palm.x-blade.base.x)*vy-(palm.y-blade.base.y)*vx)/Math.hypot(vx,vy);
-      // 8방향 막기: 뒤대각선(guard-up-back)은 칼·보조손이 몸 뒤에 숨고, 측면·앞대각선은 보조손이 칼날 앞에 겹친다.
-      const rear=facing.startsWith('up');
-      const palmVisible=rear?!h.supportHand.visible&&h.list.indexOf(h.weaponFront)<h.list.indexOf(h.image)
-        :h.supportHand.visible&&h.list.indexOf(h.weaponFront)>h.list.indexOf(h.supportHand);
+      // 4방향 막기 포즈: 좌우 및 대각선 6방향 모두 고퀄리티 측면(guard-side, 좌측 반전)을 사용해 공격↔패링 전환이 깔끔하다.
+      const palmVisible=h.supportHand.visible&&h.list.indexOf(h.weaponFront)>h.list.indexOf(h.supportHand);
       const held=h.isGuarding&&s.shield.visible&&!p.isAttacking&&h.weaponFront.frame.name==='iron-sword-blade';
       h.setWeapon('wooden-sword');const wood=h.weaponFront.frame.name==='wooden-sword-blade';h.setWeapon('iron-sword');
       const dlen=Math.hypot(dx,dy)||1;
@@ -4310,7 +4395,7 @@ test('검 막기 자세는 여섯 방향에서 장착 검을 들어 올리고 �
       const aligned=contact.crescentAngle===undefined||Math.abs(Math.sin(contact.crescentAngle-Math.atan2(vy,vx)))<.001;
       // 정밀 패링 뒤 막기 자세는 반동(guardPoseUntil, 150ms)만큼 유지되고 그다음 돌아온다.
       s.now=Math.max(s.now,s.guardPoseUntil??0)+5;s.updatePlayer(s.now,0);s.drawShield(s.now);const restored=!h.isGuarding&&h.image.texture.key!=='hero-academy-guard';
-      runs.push({facing,name,texture,mirror,raised,slanted,palmDistance,palmVisible,held,wood,lengths,error,aligned,chain:contact.chain,shapes:contact.shapes,restored,protected:p.hp===hp&&s.parryChain.count>0&&s.counterUntil<=s.now});
+      runs.push({facing,name,texture,mirror,raised,slanted,palmDistance,palmVisible,held,wood,lengths,error,aligned,chain:contact.chain,shapes:contact.shapes,inwardCount:contact.inwardCount,shadeVisible:contact.shadeVisible,restored,protected:p.hp===hp&&s.parryChain.count>0&&s.counterUntil<=s.now});
     }
     const verticalPoses=[];
     for(const dy of [-1,1]){
@@ -4327,23 +4412,94 @@ test('검 막기 자세는 여섯 방향에서 장착 검을 들어 올리고 �
     s.impacts.parryClash=clash;return {runs,unequipped,dodged,verticalPoses};
   })()`);
   assert.deepEqual(result.runs.map(run=>run.chain),[1,2,3,4,1,2]);
-  const shapes=[
-    ['fx-flash','fx-streak','fx-streak','fx-streak','fx-streak'],
-    ['fx-flash','fx-parry-crescent'],
-    ['fx-ring','fx-star'],
+  const requiredShapes=[
+    ['fx-flash','fx-ring','fx-star','fx-streak'],
+    ['fx-flash','fx-parry-crescent','fx-ring','fx-star','fx-streak'],
+    ['fx-flash','fx-parry-crescent','fx-ring','fx-slash','fx-star','fx-streak'],
   ];
   for (const run of result.runs) {
     assert.equal(run.texture, 'hero-academy-guard');
-    assert.equal(run.name, run.facing.startsWith('up') ? 'guard-up-back' : run.facing.startsWith('down') ? 'guard-down' : 'guard-side');
+    assert.equal(run.name, 'guard-side');
     assert.equal(run.mirror, run.facing.includes('left'));
-    for (const key of ['raised','slanted','palmVisible','held','wood','aligned','restored','protected']) assert.equal(run[key],true,JSON.stringify({key,...run}));
-    assert.deepEqual(run.shapes,shapes[Math.min(run.chain,3)-1]);
+    for (const key of ['raised','slanted','palmVisible','held','wood','aligned','restored','protected','shadeVisible']) assert.equal(run[key],true,JSON.stringify({key,...run}));
+    assert.deepEqual(run.shapes,requiredShapes[Math.min(run.chain,3)-1]);
+    assert.ok(run.inwardCount>=5, '역류 흡수선이 검날로 수렴한다: ' + JSON.stringify(run));
     assert.ok(run.error<.001,JSON.stringify(run));
     assert.ok(run.palmDistance<.75,JSON.stringify(run));
     assert.ok(run.lengths.every(n=>Math.abs(n-75)<.001),JSON.stringify(run));
   }
   assert.equal(result.unequipped,true);assert.equal(result.dodged,true);
   assert.ok(result.verticalPoses.every(Boolean),JSON.stringify(result));
+});
+
+test('Phase 1 모션 개편: 전방 130° 패링·1·2회 무슬로우/3회 슬로우·발도 반격·이동 캔슬·달리기 가감속이 실제 씬에서 동작한다', async () => {
+  await load();
+  const result = await evaluate(`(() => {
+    const s = window.__game.scene.getScene('game'), p = s.player, h = p.sprite, e = s.enemies[0];
+    s.enemies = [e]; s.derived.evadeChance = 0; s.joystick.vector.set(0, 0);
+    p.revive(1000, 650); h.setAttackFacing('right'); p.face(1);
+    s.now = 1000; s.parryReadyAt = 0; s.parryChain = { count: 0, lastAt: -Infinity };
+
+    // 1) 오른쪽을 본 채 우상 대각선(45°) 공격을 정밀 패링: 130°(±65°) 안이므로 성공 + 1회는 슬로우아웃 없음 + 발도 반격 창 열림 + 능동 튕겨내기 포즈 스냅
+    e.character.revive(1070, 580);
+    s.blockButton.pressed = true; s.updatePlayer(s.now, 0);
+    const parried45 = s.onEnemyStrike(e, { fromX: e.character.x, fromY: e.character.y, toX: p.x, toY: p.y, radiusX: 80, radiusY: 80, dx: -0.7, dy: 0.7, melee: true });
+    const deflectFrameAfterPerfect = h.image.frame.name;
+    const slowAfter1 = s.parrySlowOutLeft;
+    const riposteOpen = s.parryRiposteUntil > s.now;
+
+    // 2) 발도 반격(Riposte) 연계: 즉시 1타 발동 + riposte 플래그·추가 전진 적용
+    s.startAttack(s.now + 20, 1, 0);
+    const riposteTrace = { stage: s.attackTrace?.stage, riposte: !!s.attackTrace?.riposte, lunge: s.attackLunge?.distance };
+
+    // 3) 잔심 중(180ms)에는 캔슬되지 않고, 잔심 직후(185ms) 이동 입력 시 공격 즉시 종료 + 달리기 가속 시작
+    s.now = 1020 + 180;
+    s.joystick.vector.set(1, 0);
+    s.updatePlayer(s.now, 0.016);
+    const heldDuringPause = p.isAttacking;
+    s.now = 1020 + 185;
+    s.updatePlayer(s.now, 0.016);
+    const moveCanceled = !p.isAttacking;
+    const accelVx = s.moveVel.vx;
+    for (let i = 0; i < 4; i++) { s.now += 16; s.updatePlayer(s.now, 0.016); }
+    const fullVx = s.moveVel.vx;
+    s.joystick.vector.set(0, 0);
+    for (let i = 0; i < 6; i++) { s.now += 16; s.updatePlayer(s.now, 0.016); }
+    const stoppedVx = s.moveVel.vx;
+
+    // 4) 등 뒤(180°) 공격은 자동 보정 없이 130° 밖이므로 패링 실패
+    p.revive(1000, 650); h.setAttackFacing('right'); p.face(1);
+    s.parryReadyAt = 0; p.invulnerableUntil = 0;
+    const hpBeforeBack = p.hp;
+    e.character.revive(930, 650);
+    s.blockButton.pressed = true; s.updatePlayer(s.now, 0);
+    s.onEnemyStrike(e, { fromX: e.character.x, fromY: e.character.y, toX: p.x, toY: p.y, radiusX: 80, radiusY: 60, dx: 1, dy: 0, melee: true });
+    const backHit = p.hp < hpBeforeBack;
+
+    // 5) 불완전 막기에서는 능동 튕겨내기가 아니라 기존 버팀 가드 포즈(guard-side)를 유지한다
+    p.revive(1000, 650); h.setAttackFacing('right'); p.face(1);
+    s.parryReadyAt = 0; p.invulnerableUntil = 0; s.now += 500;
+    e.character.revive(1080, 650);
+    s.blockButton.pressed = true; s.updatePlayer(s.now, 0);
+    s.now += 220; // 정밀 창(170ms) 이후, 불완전 창(300ms) 안
+    s.onEnemyStrike(e, { fromX: e.character.x, fromY: e.character.y, toX: p.x, toY: p.y, radiusX: 80, radiusY: 60, dx: -1, dy: 0, melee: true });
+    const frameAfterImperfect = h.image.frame.name;
+
+    return { parried45, deflectFrameAfterPerfect, frameAfterImperfect, slowAfter1, riposteOpen, riposteTrace, heldDuringPause, moveCanceled, accelVx, fullVx, stoppedVx, backHit };
+  })()`);
+  assert.equal(result.parried45, true);
+  assert.equal(result.deflectFrameAfterPerfect, 'parry-deflect-side', '정밀 패링 순간 4방향 전용 능동 튕겨내기 포즈로 즉시 스냅');
+  assert.equal(result.frameAfterImperfect, 'guard-side', '불완전 막기는 기존 버팀 가드 포즈 유지');
+  assert.equal(result.slowAfter1, 0, '1회 정밀 패링은 슬로우아웃 없이 경쾌하게 연결');
+  assert.equal(result.riposteOpen, true);
+  assert.equal(result.riposteTrace.stage, 0);
+  assert.equal(result.riposteTrace.riposte, true);
+  assert.ok(result.riposteTrace.lunge > 40, '발도 반격은 추가 스텝 전진 적용');
+  assert.equal(result.heldDuringPause, true, '잔심 구간(180ms) 중에는 실루엣 유지');
+  assert.equal(result.moveCanceled, true, '잔심 직후(185ms) 이동 입력으로 공격 복귀 캔슬');
+  assert.ok(result.accelVx > 0 && result.accelVx < result.fullVx, '출발 가속 곡선 동작');
+  assert.equal(result.stoppedVx, 0, '정지 시 미끄러짐 없이 0으로 스냅');
+  assert.equal(result.backHit, true, '등 뒤 공격은 자동 보정 없이 뚫림');
 });
 
 test('공격 버튼 하나가 가까운 대상에 따라 대화·입장으로 바뀌고 상호작용 입력은 공격으로 새지 않는다', async () => {

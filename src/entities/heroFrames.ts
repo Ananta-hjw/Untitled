@@ -10,7 +10,7 @@ const WALK_CYCLE = [1, 2, 3, 2];
 const DIRECTIONS: Facing[] = ['down', 'left', 'right', 'up'];
 const DIAGONALS: Facing[] = ['down-left', 'down-right', 'up-left', 'up-right'];
 const COMPASS: Facing[] = ['right', 'down-right', 'down', 'down-left', 'left', 'up-left', 'up', 'up-right'];
-export const ACTION_DURATION = { attack1: 350 + PLAYER.combo[0].followPauseMs, attack2: 300 + PLAYER.combo[1].followPauseMs, attack3: 380 + PLAYER.combo[2].followPauseMs, dodge: 300, death: 600 };
+export const ACTION_DURATION = { attack1: 230 + PLAYER.combo[0].followPauseMs, attack2: 210 + PLAYER.combo[1].followPauseMs, attack3: 295 + PLAYER.combo[2].followPauseMs, dodge: 300, death: 600 };
 const DEATH_POSE_STARTS = [0, 80, 170, 270, 390, 520];
 
 /**
@@ -24,38 +24,45 @@ export function cardinalPoseFacing(facing: Facing): 'right' | 'left' | 'down' | 
 }
 
 /**
- * 막기는 8방향 판정과 맞춰 8방향 전용 자세를 사용한다(좌측 측면·대각선은 좌우 반전).
- * - right / left: guard-side
- * - down-right / down-left: guard-down
- * - up-right / up-left: guard-up-back
- * - down: guard-front
- * - up: guard-back
+ * 막기 포즈는 공격과 동일한 고퀄리티 4방향(옆·정면·뒷면, 좌측 반전)으로 통일해
+ * 공격 ↔ 패링 전환 시 자세가 산만하게 튀지 않게 한다.
+ * (판정은 전방 130° ±65°, 충돌 이펙트는 적 공격 방향 360° 그대로 추적)
  */
 export function guardFrame(facing: Facing): string {
-  if (facing === 'down') return 'guard-front';
-  if (facing === 'up') return 'guard-back';
-  if (facing === 'down-left' || facing === 'down-right') return 'guard-down';
-  if (facing === 'up-left' || facing === 'up-right') return 'guard-up-back';
+  const dir = cardinalPoseFacing(facing);
+  if (dir === 'down') return 'guard-front';
+  if (dir === 'up') return 'guard-back';
   return 'guard-side';
+}
+
+/**
+ * 정밀 패링·연타 파훼·차지 패링 성공 순간의 4방향 전용 능동 튕겨내기(Deflect Snap) 포즈.
+ * 좌측 방향은 side 포즈를 수평 반전해 사용한다.
+ */
+export function parryDeflectFrame(facing: Facing): string {
+  const dir = cardinalPoseFacing(facing);
+  if (dir === 'down') return 'parry-deflect-front';
+  if (dir === 'up') return 'parry-deflect-back';
+  return 'parry-deflect-side';
 }
 // Put the drawn striking pose inside each configured damage window.
 const POSE_STARTS = {
-  attack1: [0, 35, 140, 225],
-  attack2: [0, 30, 106, 190],
-  attack3: [0, 45, 168, 258],
+  attack1: [0, 18, 56, 120],
+  attack2: [0, 14, 46, 110],
+  attack3: [0, 34, 120, 190],
   dodge: [0, 60, 130, 240],
 };
 
 /**
- * 4방향(옆·정면·뒷면) 1·2·3타 6자세 원화 + 나인솔즈·세키로 스타일 비선형 완급 타이밍:
- * - 예비(1→2)는 힘을 모으는 리듬을 살리고,
- * - 스윙 진입→타격(2→3)은 38~44ms 만에 홱 넘어가 칼날 스미어와 함께 날카롭게 꽂히며,
- * - 타격 후 잔심(4)은 followPause로 딱 멈춰 실루엣을 각인시킨다.
+ * 4방향(옆·정면·뒷면) 1·2·3타 6자세 원화 + 나인솔즈·할로우나이트식 초압축 완급 타이밍:
+ * - 1·2타 예비(0→2)는 46~56ms로 과감히 압축해 버튼과 동시에 베기가 터지는 즉발감을 만들고,
+ * - 3타는 120ms 짧은 스프링 압축 뒤 전방 일섬 찌르기로 "탓-탓-(숨)-팍!!" 리듬을 완성하며,
+ * - 타격 후 잔심(4)은 followPause로 찰나 각인시킨 뒤 이동 입력으로 즉시 복귀 캔슬된다.
  */
 const SIDE_SIX = {
-  attack1: { frame: 'attack-side6', starts: [0, 24, 96, 140, 212, 290] },
-  attack2: { frame: 'attack2-side6', starts: [0, 20, 68, 106, 176, 250] },
-  attack3: { frame: 'attack3-side6', starts: [0, 32, 92, 168, 252, 336] },
+  attack1: { frame: 'attack-side6', starts: [0, 12, 32, 56, 114, 185] },
+  attack2: { frame: 'attack2-side6', starts: [0, 10, 26, 46, 106, 165] },
+  attack3: { frame: 'attack3-side6', starts: [0, 24, 68, 120, 184, 248] },
 } as const;
 
 /** 정면 6자세: 같은 완급 타이밍을 공유한다. */

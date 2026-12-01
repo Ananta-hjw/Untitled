@@ -1,7 +1,7 @@
 import { HERO_GUARD_MOTION } from '../config.ts';
 import type { Facing } from './heroFrames.ts';
 
-export type GuardMode = 'guard' | 'charging' | 'chargeReady' | 'unboundRelease';
+export type GuardMode = 'guard' | 'deflect' | 'charging' | 'chargeReady' | 'unboundRelease';
 
 export interface GuardPoseMotion {
   bodyAngle: number;
@@ -33,19 +33,20 @@ export function guardMotion(
   let recoilSquash = 0;
   if (recoilElapsed !== undefined && recoilElapsed >= 0 && recoilElapsed < 220) {
     const r = recoilElapsed / 220;
-    const env = Math.exp(-4.6 * r);
-    const wave = env * Math.cos(r * Math.PI * 2.4);
-    recoilBody = -0.052 * wave;
-    swordKick = -0.32 * wave;
-    recoilSquash = 0.065 * env;
+    const env = Math.exp(-4.4 * r);
+    const wave = env * Math.cos(r * Math.PI * 2.2);
+    // 능동 튕겨내기(Deflect Snap): 검끝을 바깥으로 크게 젖히고 상체가 반동 후 깔끔히 안착
+    recoilBody = -0.082 * wave;
+    swordKick = -0.52 * wave;
+    recoilSquash = 0.088 * env;
   }
 
-  // 막기 시작 순간 무릎을 낮추는 짧은 착지 압축
-  const drop = t < 95 ? Math.sin(Math.PI * (t / 95)) : 0;
+  // 막기 시작 순간 무릎을 낮추며 칼을 홱 쳐올리는 짧은 착지 압축
+  const drop = t < 85 ? Math.sin(Math.PI * (t / 85)) : 0;
   const baseBody = side * (motion.braceLean * brace + motion.restLean * ready + motion.breathLean * breath + recoilBody);
   const baseSword = -motion.swordLift * Math.pow(Math.max(0, 1 - t / motion.liftMs), 2) + swordKick;
-  const baseScaleX = 1 + 0.055 * drop + recoilSquash;
-  const baseScaleY = 1 - 0.06 * drop - recoilSquash;
+  const baseScaleX = 1 + 0.062 * drop + recoilSquash;
+  const baseScaleY = 1 - 0.068 * drop - recoilSquash;
 
   if (mode === 'charging' || mode === 'chargeReady') {
     const coil = Math.min(1, t / 140);
@@ -56,6 +57,19 @@ export function guardMotion(
       scaleX: 1 + 0.075 * coil,
       scaleY: 1 - 0.085 * coil,
       offsetY: 5 * coil,
+    };
+  }
+
+  if (mode === 'deflect') {
+    const r = recoilElapsed !== undefined && recoilElapsed >= 0 ? Math.min(1, recoilElapsed / 180) : 1;
+    const burst = Math.exp(-3.6 * r);
+    const wave = burst * Math.cos(r * Math.PI * 1.4);
+    return {
+      bodyAngle: (side * (-0.068 * wave + 0.014 * burst)) || 0,
+      swordAngle: -0.34 * burst,
+      scaleX: 1 + 0.065 * burst,
+      scaleY: 1 - 0.055 * burst,
+      offsetY: 2.5 * burst,
     };
   }
 

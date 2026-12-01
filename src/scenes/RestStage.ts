@@ -132,8 +132,11 @@ export class RestStage {
     const left = this.room.x - w / 2, top = this.room.y - h / 2;
     const pose = interrupted ? (t < 1400 ? 0 : 1) : t < 1790 ? 0 : t < 1990 ? 1 : t < 2180 ? 2 : 3;
     this.paintActor(pose);
-    const x = [0.523, 0.597, 0.618, 0.633][pose];
-    const y = [0.625, 0.727, 0.757, 0.761][pose];
+    // sleep.webp의 취침(pose 0) 원화는 좌상→우하 약 30° 기울어 그려져 있으므로,
+    // 수직 침대 축에 맞춰 시계 방향 28° 회전하고 베개 중앙~이불 안쪽에 똑바로 눕도록 정렬한다.
+    this.actor.setAngle(pose === 0 ? 28 : 0);
+    const x = [0.486, 0.597, 0.618, 0.633][pose];
+    const y = [0.540, 0.727, 0.757, 0.761][pose];
     this.actor.setPosition(left + w * x, top + h * y).setScale(this.actor.scaleX * h / 570);
 
     this.light.clear();
