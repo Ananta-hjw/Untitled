@@ -11,3 +11,10 @@ export function attackPoseTime(stage: number, elapsed: number): number {
   const combo = PLAYER.combo[stage];
   return elapsed - Math.max(0, Math.min(combo.followPauseMs, elapsed - combo.followPauseAtMs));
 }
+
+/** 잔심(followPause)이 끝난 복귀 구간에서는 이동 입력으로 즉시 공격을 캔슬하고 달리기로 이어갈 수 있다. */
+export function canMoveCancelAttack(stage: number, elapsed: number): boolean {
+  const combo = PLAYER.combo[stage];
+  if (!combo) return false;
+  return elapsed >= combo.followPauseAtMs + combo.followPauseMs;
+}

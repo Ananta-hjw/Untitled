@@ -6,19 +6,36 @@ import {
   attackZoomPeak,
   counterLungeDistance,
   damageNumberMotion,
+  hitRecoilOffset,
   isHitComboActive,
   nextHitCombo,
 } from '../src/combat/attackFeel.ts';
+import { canMoveCancelAttack } from '../src/entities/attackTiming.ts';
+import { PLAYER } from '../src/config.ts';
 import { hitStopMs } from '../src/combat/hitFeel.ts';
 
-test('검기 스타일은 반격 > 공명 > 3타 마무리 > 2타 > 1타 우선순위로 구분된다', () => {
+test('검기 스타일은 반격 > 발도 반격 > 공명 > 3타 마무리 > 2타 > 1타 우선순위로 구분된다', () => {
   assert.equal(attackTrailStyle(0, false, false), 'stage1');
   assert.equal(attackTrailStyle(1, false, false), 'stage2');
   assert.equal(attackTrailStyle(2, false, false), 'finisher');
   assert.equal(attackTrailStyle(0, false, true), 'resonance');
   assert.equal(attackTrailStyle(2, false, true), 'resonance');
+  assert.equal(attackTrailStyle(0, false, false, true), 'riposte');
+  assert.equal(attackTrailStyle(0, false, true, true), 'riposte');
   assert.equal(attackTrailStyle(0, true, false), 'counter');
-  assert.equal(attackTrailStyle(2, true, true), 'counter', '반격 일섬은 공명 중에도 청백 일섬으로 구분된다');
+  assert.equal(attackTrailStyle(2, true, true, true), 'counter', '반격 일섬은 공명·발도 중에도 청백 일섬으로 구분된다');
+});
+
+test('1·2타 명중 미세 반동과 잔심 직후 이동 캔슬 조건이 정확히 동작한다', () => {
+  const r1 = hitRecoilOffset(1, 0, 0, false, 4.5);
+  assert.equal(r1.x, -4.5);
+  assert.equal(r1.y, 0);
+  assert.deepEqual(hitRecoilOffset(1, 0, 2, false), { x: 0, y: 0 }, '3타 찌르기는 관통감을 위해 반동 없음');
+  assert.deepEqual(hitRecoilOffset(1, 0, 0, true), { x: 0, y: 0 }, '저스트 회피 반격도 반동 없음');
+
+  const c0 = PLAYER.combo[0];
+  assert.equal(canMoveCancelAttack(0, c0.followPauseAtMs + c0.followPauseMs - 1), false);
+  assert.equal(canMoveCancelAttack(0, c0.followPauseAtMs + c0.followPauseMs), true);
 });
 
 test('반격 돌진 일섬은 목표 적 앞까지 거리를 자동 보정해 꽂히고, 일반 공격은 기본 전진 거리를 유지한다', () => {

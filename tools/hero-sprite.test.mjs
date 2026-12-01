@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { ACTION_DURATION, attackVector, dodgeFacingFor, guardFrame, heroFrame, insideAttackLane, movementFacing } from '../src/entities/heroFrames.ts';
+import { ACTION_DURATION, attackVector, dodgeFacingFor, guardFrame, heroFrame, insideAttackLane, movementFacing, parryDeflectFrame } from '../src/entities/heroFrames.ts';
 import { PLAYER } from '../src/config.ts';
 import { attackPoseTime, isAttackFollowPause } from '../src/entities/attackTiming.ts';
 
@@ -140,7 +140,7 @@ test('각 타격 뒤 여섯 방향의 자세를 잠깐 유지하고 명중 구�
     assert.ok(start > combo.hitDelayMs + PLAYER.hitWindowMs);
     assert.ok(start > combo.lungeEndMs);
     assert.ok(combo.intervalMs >= end);
-    assert.equal(ACTION_DURATION[action], [350, 300, 380][stage] + combo.followPauseMs);
+    assert.equal(ACTION_DURATION[action], [230, 210, 295][stage] + combo.followPauseMs);
     for (const facing of ['left', 'right', 'up-left', 'up-right', 'down-left', 'down-right']) {
       const held = heroFrame(action, facing, start);
       for (let elapsed = start; elapsed < end; elapsed += 5) {
@@ -161,10 +161,15 @@ test('검 막기는 50도 기울인 칼날 중간을 왼손으로 받치고 오�
   assert.equal(guardFrame('up'), 'guard-back');
   assert.equal(guardFrame('left'), 'guard-side');
   assert.equal(guardFrame('right'), 'guard-side');
-  assert.equal(guardFrame('down-left'), 'guard-down');
-  assert.equal(guardFrame('down-right'), 'guard-down');
-  assert.equal(guardFrame('up-left'), 'guard-up-back');
-  assert.equal(guardFrame('up-right'), 'guard-up-back');
+  assert.equal(guardFrame('down-left'), 'guard-side');
+  assert.equal(guardFrame('down-right'), 'guard-side');
+  assert.equal(guardFrame('up-left'), 'guard-side');
+  assert.equal(guardFrame('up-right'), 'guard-side');
+  assert.equal(parryDeflectFrame('down'), 'attack2-front6-4');
+  assert.equal(parryDeflectFrame('up'), 'attack2-back6-4');
+  for (const facing of ['left', 'right', 'down-left', 'down-right', 'up-left', 'up-right']) {
+    assert.equal(parryDeflectFrame(facing), 'attack2-side6-4');
+  }
   for (const facing of ['left','right','down','up','down-left','down-right','up-left','up-right']) {
     assert.ok(guard.frames.some(f => f.name === guardFrame(facing)));
   }

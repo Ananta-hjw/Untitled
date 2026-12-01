@@ -27,8 +27,10 @@ import {
   imperfectGuardDamage,
   isAttackInGuardDirection,
   isChargeParryReady,
+  isParryRiposteActive,
   isUnboundActive,
   nextParryChain,
+  parrySlowOutFor,
   parryZoom,
   recordParryWhiff,
   recoverInternal,
@@ -41,10 +43,13 @@ import {
   attackTrailStyle,
   attackZoomPeak,
   counterLungeDistance,
+  hitRecoilOffset,
   isHitComboActive,
   nextHitCombo,
   type HitComboState,
 } from '../combat/attackFeel';
+import { canMoveCancelAttack } from '../entities/attackTiming';
+import { LOCOMOTION, locomotionGait, stepLocomotionVelocity, type LocomotionVelocity } from '../entities/locomotion';
 import { CombatAudio, swingCueAt } from '../audio/combatAudio';
 import { ImpactEffects } from '../combat/ImpactEffects';
 import {
@@ -244,15 +249,22 @@ export class GameScene extends Phaser.Scene {
   private seenLessons = new Set<LessonId>();
   private potionPracticePrepared = false;
   private resonancePracticePrepared = false;
-  private attackTrace?: { startedAt: number; stage: number; direction: { x: number; y: number }; previous: Blade; elapsed: number; hit: Set<Enemy>; effect?: AttackEffect; counter: boolean; coneShown?: boolean; counterCallout?: boolean; cutCocoon?: boolean;
+  private attackTrace?: { startedAt: number; stage: number; direction: { x: number; y: number }; previous: Blade; elapsed: number; hit: Set<Enemy>; effect?: AttackEffect; counter: boolean; riposte?: boolean; coneShown?: boolean; mistSparksShown?: boolean; recoiled?: boolean; counterCallout?: boolean; cutCocoon?: boolean;
     /** 이 칼질을 시작할 때 칼에 담겨 있던 힘 (combat/absorb.ts). 속성은 첫 명중 한 번에만 실린다 */
     absorb?: AbsorbState; elementHit?: Enemy };
+  private attackStartedAt = -Infinity;
+  private attackStageActive = 0;
   private nextAttackAt = 0;
   private attackBufferedUntil?: number;
   private keyboardAttackPressed = false;
   private attackLunge?: { startedAt: number; stage: number; direction: { x: number; y: number }; progress: number; distance: number; counter: boolean; nextGhostAt: number };
   private comboStage = 0;
   private comboExpiresAt = 0;
+  /** 정밀 패링 직후 발도 반격(Riposte) 스텝·검호 연계 창 기한(게임 시계) */
+  private parryRiposteUntil = 0;
+  /** 주인공 이동 물리 속도(60ms 가속 / 70ms 정지)와 달리기 발먼지 타이머 */
+  private moveVel: LocomotionVelocity = { vx: 0, vy: 0 };
+  private nextStepDustAt = 0;
   /** 연속 히트 카운터와 반격 돌진 일섬의 우선 목표 적 */
   private hitCombo: HitComboState = { count: 0, lastAt: -Infinity };
   private counterTarget?: Enemy;
@@ -301,6 +313,8 @@ export class GameScene extends Phaser.Scene {
   private parryZoomOutMs = BLOCK.zoomOutMs;
   /** 패링 직후 검 리코일 자세를 잠깐 유지하는 기한(게임 시계, 공격·회피·이동 시 즉시 해제) */
   private guardPoseUntil = 0;
+  /** 정밀 패링·파훼·차지 패링 성공 직후 능동 튕겨내기(Deflect) 포즈를 유지하는 기한(게임 시계) */
+  private guardDeflectUntil = 0;
   /** 불완전 막기로 쌓인 회복 가능 내상(HP 단위)과 회복 시작 시각·누적 소수 */
   private internalDamage = 0;
   /** 흡수: 정밀 패링으로 칼에 담은 적의 힘 (combat/absorb.ts) */
@@ -682,6 +696,11 @@ export class GameScene extends Phaser.Scene {
     this.blockNeedsRelease = false;
     this.activePerfectWindowMs = BLOCK.perfectWindowMs;
     this.parryChain = { count: 0, lastAt: -Infinity };
+    this.parryRiposteUntil = 0;
+    this.moveVel = { vx: 0, vy: 0 };
+    this.nextStepDustAt = 0;
+    this.attackStartedAt = -Infinity;
+    this.attackStageActive = 0;
     this.parrySlowOutLeft = 0;
     this.parrySlowOutScaleVal = BLOCK.slowOutScale;
     this.parrySlowOutDur = BLOCK.slowOutMs;
@@ -695,6 +714,7 @@ export class GameScene extends Phaser.Scene {
     this.hitCombo = { count: 0, lastAt: -Infinity };
     this.counterTarget = undefined;
     this.guardPoseUntil = 0;
+    this.guardDeflectUntil = 0;
     this.internalDamage = 0;
     this.internalHealAt = 0;
     this.internalHealCarry = 0;
@@ -1939,6 +1959,9 @@ export class GameScene extends Phaser.Scene {
     if (!bound && dodgePressed && time >= this.dodgeReadyAt) {
       this.combatAudio.unlock();
       this.guardPoseUntil = 0;
+      this.guardDeflectUntil = 0;
+      this.parryRiposteUntil = 0;
+      this.moveVel = { vx: 0, vy: 0 };
       this.chargeHoldStart = undefined;
       this.chargeParryReady = false;
       this.unboundUntil = 0;
@@ -1969,6 +1992,7 @@ export class GameScene extends Phaser.Scene {
       this.comboStage = 0;
       this.comboExpiresAt = 0;
       this.guardPoseUntil = 0;
+      this.guardDeflectUntil = 0;
       this.unboundUntil = 0;
       this.blockNeedsRelease = false;
       this.parryWhiffDeferred = false;
@@ -2031,6 +2055,7 @@ export class GameScene extends Phaser.Scene {
     if (!this.opening && !this.blocking && !chargingParry && this.wantsAttack(time) && time + 1e-6 >= this.nextAttackAt) {
       this.combatAudio.unlock();
       this.guardPoseUntil = 0;
+      this.guardDeflectUntil = 0;
       this.chargeHoldStart = undefined;
       this.chargeParryReady = false;
       this.unboundUntil = 0;
@@ -2040,30 +2065,73 @@ export class GameScene extends Phaser.Scene {
 
     const fromX = player.x;
     const fromY = player.y;
-    // 공격 중에는 조이스틱으로 움직이지 않는다. 앞으로 나가는 것은 공격 자체의 전진(lunge)뿐이다.
-    if (force > 0 && !bound && !player.isAttacking) {
-      if (!this.blocking && !chargingParry) this.guardPoseUntil = 0;
-      const guardSpeedScale = chargingParry ? BLOCK.chargeMoveScale : this.blocking ? BLOCK.moveScale : 1;
-      const speed = PLAYER_SPEED * (this.now < this.slowedUntil ? ASH_SLOW.speedScale : 1)
-        * guardSpeedScale * resonanceSpeed(this.resonating, RESONANCE);
-      const next = this.walkArea.move(
-        player.x,
-        player.y,
-        v.x * speed * dt,
-        v.y * speed * VERTICAL_SPEED_RATIO * dt,
-        this.scratch,
-      );
-      player.placeAt(next.x, next.y);
-      this.dismissHint();
+    // 잔심(followPause)이 끝난 복귀 구간에서 이동을 입력하면 즉시 공격을 캔슬하고 달리기로 이어진다(오리식 흐름).
+    if (player.isAttacking && force > 0.25 && !bound && canMoveCancelAttack(this.attackStageActive, time - this.attackStartedAt)) {
+      player.endAttack();
+      this.attackTrace = undefined;
+      this.attackLunge = undefined;
     }
+
+    const indoors = this.map.interior !== undefined || this.mapId.startsWith('in-');
+    const gait = locomotionGait(bound || player.isAttacking ? 0 : force, indoors, false, this.blocking || chargingParry);
+    const guardSpeedScale = chargingParry ? BLOCK.chargeMoveScale : this.blocking ? BLOCK.moveScale : 1;
+    const indoorScale = indoors ? LOCOMOTION.indoorSpeedScale : 1;
+    const maxSpeed = PLAYER_SPEED * (this.now < this.slowedUntil ? ASH_SLOW.speedScale : 1)
+      * guardSpeedScale * indoorScale * resonanceSpeed(this.resonating, RESONANCE);
+
+    let stepStarted = false;
+    let stepStopped = false;
+    let speedRatio = 0;
+    if (!bound && !player.isAttacking) {
+      if (force > 0 && !this.blocking && !chargingParry) {
+        this.guardPoseUntil = 0;
+        this.guardDeflectUntil = 0;
+      }
+      const targetVx = force > 0 ? v.x * maxSpeed : 0;
+      const targetVy = force > 0 ? v.y * maxSpeed : 0;
+      const step = stepLocomotionVelocity(this.moveVel, targetVx, targetVy, dt, maxSpeed);
+      this.moveVel.vx = step.vx;
+      this.moveVel.vy = step.vy;
+      stepStarted = step.started;
+      stepStopped = step.stopped;
+      speedRatio = step.speedRatio;
+
+      if (Math.hypot(step.vx, step.vy) > 0.5) {
+        const next = this.walkArea.move(
+          player.x,
+          player.y,
+          step.vx * dt,
+          step.vy * VERTICAL_SPEED_RATIO * dt,
+          this.scratch,
+        );
+        player.placeAt(next.x, next.y);
+        if (force > 0) this.dismissHint();
+      }
+      // 달리기 출발·급선회·보폭 착지 시 가벼운 물안개·발먼지 퍼프로 속도감을 살린다.
+      if (gait === 'run') {
+        if (step.started || step.turned) {
+          this.impacts.mistStep(player.x, player.y, step.vx || v.x, step.vy || v.y, time, true);
+          this.nextStepDustAt = time + LOCOMOTION.stridePeriodMs * 0.5;
+        } else if (step.speedRatio > 0.65 && time >= this.nextStepDustAt) {
+          this.impacts.mistStep(player.x, player.y, step.vx, step.vy, time, false);
+          this.nextStepDustAt = time + LOCOMOTION.stridePeriodMs * 0.5;
+        }
+      }
+    } else {
+      this.moveVel.vx = 0;
+      this.moveVel.vy = 0;
+    }
+
     const rate = locomotionRate(player.x - fromX, player.y - fromY, dt, PLAYER_SPEED);
     // 걸음 그림은 실제로 움직인 속도에 맞춘다 (발이 바닥에서 미끄러지지 않게).
     const unboundActive = isUnboundActive(time, this.unboundUntil) && !player.isAttacking;
     const lockGuardFacing = this.blocking || unboundActive;
-    player.setMotion(rate > 0, lockGuardFacing ? 0 : v.x, rate * PLAYER_SPEED / HERO_WALK_NATURAL_SPEED);
+    player.setMotion(rate > 0, lockGuardFacing ? 0 : (force > 0 ? v.x : this.moveVel.vx), rate * PLAYER_SPEED / HERO_WALK_NATURAL_SPEED);
     if (player.sprite instanceof HeroSprite) {
+      const effectiveGait = rate > 0 ? (gait === 'idle' ? 'run' : gait) : 'idle';
+      player.sprite.setLocomotion(effectiveGait, speedRatio, stepStarted, stepStopped);
       if ((this.blocking || chargingParry) && force > 0) {
-        // 막기·차지 중 방향 입력이 있으면 벽에 밀리거나 세로 비율에 휘지 않도록 8방향 입력 그대로 막기 방향을 맞춘다.
+        // 막기·차지 중 방향 입력이 있으면 벽에 밀리거나 세로 비율에 휘지 않도록 입력 방향 그대로 막기 방향을 맞춘다.
         player.sprite.setAttackFacing(movementFacing(v.x, v.y, player.sprite.lookDirection, false));
         if (Math.abs(v.x) > 0.05) player.face(v.x);
       } else if (!lockGuardFacing && !chargingParry) {
@@ -2263,10 +2331,16 @@ export class GameScene extends Phaser.Scene {
     const player = this.player;
     const counter = time <= this.counterUntil;
     if (counter) this.counterUntil = 0;
-    if (time > this.comboExpiresAt) this.comboStage = 0;
-    // 패링·저스트 회피 직후의 반격은 전용 3타 돌진 일섬으로 발동한다.
-    const stage = counter ? PLAYER.combo.length - 1 : this.comboStage;
+    const riposte = !counter && isParryRiposteActive(time, this.parryRiposteUntil);
+    this.parryRiposteUntil = 0;
+    this.moveVel.vx = 0;
+    this.moveVel.vy = 0;
+    if (time > this.comboExpiresAt || riposte) this.comboStage = 0;
+    // 저스트 회피 직후의 반격은 전용 3타 돌진 일섬, 정밀 패링 직후 발도 반격은 초고속 1타 발도 스텝으로 발동한다.
+    const stage = counter ? PLAYER.combo.length - 1 : riposte ? 0 : this.comboStage;
     const combo = PLAYER.combo[stage];
+    this.attackStartedAt = time;
+    this.attackStageActive = stage;
     this.nextAttackAt = time + combo.intervalMs;
     this.comboExpiresAt = this.nextAttackAt + PLAYER.comboWindowMs;
     this.comboStage = counter ? 0 : (stage + 1) % PLAYER.combo.length;
@@ -2336,7 +2410,8 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
-    const lungeDistance = counterLungeDistance(combo.lungeDistance, targetDist, counter);
+    const lungeDistance = counterLungeDistance(combo.lungeDistance, targetDist, counter)
+      + (riposte ? BLOCK.riposteLungeBonus : 0);
     player.face(direction.x);
     hero.setAttackFacing(facing);
     player.playAttack(stage + 1);
@@ -2344,12 +2419,15 @@ export class GameScene extends Phaser.Scene {
       this.combatAudio.playSwing(stage, true, this.resonating);
       this.impacts.dust(player.x, player.y, 7, time, 55);
       this.effects.spawnGhost(hero, player.x, player.y, player.y - 1, time, 0x7ee0ff, 0.45);
+    } else if (riposte) {
+      this.impacts.mistStep(player.x, player.y, direction.x, direction.y, time, true);
+      this.effects.spawnGhost(hero, player.x, player.y, player.y - 1, time, 0x9ceeff, 0.42);
     }
     this.attackLunge = { startedAt: time, stage, direction, progress: 0, distance: lungeDistance, counter, nextGhostAt: time + 24 };
     // 칼에 담긴 힘(피격·불완전 막기 전까지 유지)만큼 일반 칼질이 세진다. 3단이고 아직 속성을 싣지 않았으면 첫 명중에 싣는다.
     const absorbed = activeAbsorb(this.absorb);
     if (absorbed && elementReady(absorbed)) this.effects.spawnGhost(hero, player.x, player.y, player.y - 1, time, ABSORB_LOOK[absorbed.element].color, 0.4);
-    this.attackTrace = { startedAt: time, stage, direction, previous: hero.getBlade(), elapsed: 0, hit: new Set(), counter, absorb: absorbed };
+    this.attackTrace = { startedAt: time, stage, direction, previous: hero.getBlade(), elapsed: 0, hit: new Set(), counter, riposte, absorb: absorbed };
   }
 
   /** 전진 진행도의 차이를 적용해 프레임 속도와 관계없이 같은 거리를 이동한다. */
@@ -2416,16 +2494,35 @@ export class GameScene extends Phaser.Scene {
       const upThrust = trace.stage === 2 && rig.activeAttackFacing === 'up';
       const behind = (rig.activeAttackFacing === 'up' && !upThrust) || (trace.stage === 0
         && rig.activeAttackFacing !== 'down' && rig.activeAttackFacing !== 'up');
-      const style = attackTrailStyle(trace.stage, trace.counter, this.resonating);
+      const style = attackTrailStyle(trace.stage, trace.counter, this.resonating, trace.riposte);
       const thrustReach = upThrust ? UP_THRUST_REACH : trace.counter ? 1.38 : 1;
-      trace.effect ??= this.effects.beginAttack(trace.stage, trace.startedAt + strikeAt, trace.startedAt + visualEnd,
-        strikeAt, player.y + (behind ? -4 : 4), thrustReach, style, rig.equippedWeapon);
+      const arcOrigin = { x: player.x, y: player.y - 78 };
+      const absorbTier = trace.absorb?.tier ?? 0;
+      const absorbColor = trace.absorb ? ABSORB_LOOK[trace.absorb.element].color : undefined;
+      trace.effect ??= this.effects.beginAttack(
+        trace.stage, trace.startedAt + strikeAt, trace.startedAt + visualEnd,
+        strikeAt, player.y + (behind ? -4 : 4), thrustReach, style, rig.equippedWeapon,
+        { origin: arcOrigin, direction: trace.direction, absorbTier, absorbColor },
+      );
       // The samples stop at visualEnd, but the visible end must meet the displayed sword on that render.
-      this.effects.drawAttack(trace.effect, visualSweep, time, longer(current));
+      this.effects.drawAttack(trace.effect, visualSweep, time, longer(current), arcOrigin);
+      if (trace.stage < 2 && !trace.mistSparksShown) {
+        trace.mistSparksShown = true;
+        const sparkColor = trace.riposte ? 0x9ceeff : absorbColor ?? (this.resonating ? 0xffe066 : 0xbce8ff);
+        this.impacts.slashMistSparks(
+          arcOrigin.x + trace.direction.x * 78,
+          arcOrigin.y + trace.direction.y * VERTICAL_SPEED_RATIO * 60,
+          trace.direction.x,
+          trace.direction.y * VERTICAL_SPEED_RATIO,
+          sparkColor,
+          trace.riposte ? 7 : 4 + absorbTier,
+          time,
+        );
+      }
       if ((trace.stage === 2 || trace.counter) && !trace.coneShown) {
         trace.coneShown = true;
         this.impacts.thrustCone(current.tip.x, current.tip.y, trace.direction.x, trace.direction.y * VERTICAL_SPEED_RATIO,
-          trace.counter ? 0x8ee4ff : this.resonating ? 0xffe066 : 0xffbe6b, time);
+          trace.counter ? 0x8ee4ff : absorbColor ?? (this.resonating ? 0xffe066 : 0xffbe6b), time);
       }
     }
 
@@ -2495,6 +2592,22 @@ export class GameScene extends Phaser.Scene {
       const impactKind = strike.crit && strike.kind === 'finisher' ? 'finisher' : strike.kind;
       this.impacts.impact(bounds.centerX, bounds.centerY, trace.direction.x, trace.direction.y, impactKind, this.now, c.y);
       this.impacts.slashCut(bounds.centerX, bounds.centerY, cutAngle, impactKind, this.now);
+      // 흡수 기운이 담긴 타격이나 3타 일섬 관통 끝단에서는 맑은 공명 파문이 터진다.
+      const absorbTier = trace.absorb?.tier ?? 0;
+      if (absorbTier > 0 || trace.stage === 2 || trace.riposte) {
+        const rippleColor = trace.absorb ? ABSORB_LOOK[trace.absorb.element].color
+          : trace.riposte ? 0x9ceeff : this.resonating ? 0xffe066 : 0xd6f2ff;
+        this.impacts.resonanceRipple(bounds.centerX, bounds.centerY, rippleColor, Math.max(1, absorbTier, trace.stage === 2 ? 2 : 1), this.now, c.y);
+      }
+      // 1·2타 근접 명중 시 할로우나이트식 미세 탄성 반동(Micro-Recoil)으로 칼이 닿은 물리 촉감을 준다.
+      if (!trace.recoiled) {
+        trace.recoiled = true;
+        const recoil = hitRecoilOffset(trace.direction.x, trace.direction.y, trace.stage, trace.counter);
+        if (recoil.x !== 0 || recoil.y !== 0) {
+          const bumped = this.walkArea.move(player.x, player.y, recoil.x, recoil.y * VERTICAL_SPEED_RATIO, this.scratch);
+          player.placeAt(bumped.x, bumped.y);
+        }
+      }
       // 검으로 벨 때마다 마나가 조금 차고, 쌓여 있던 내상도 일부 즉시 회복된다.
       this.mp = addMana(this.mp, this.maxMp, MANA.perHit);
       if (this.internalDamage > 0) {
@@ -4012,7 +4125,8 @@ export class GameScene extends Phaser.Scene {
 
         const sourceAngle = Math.atan2(incomingFromY, incomingFromX);
         const bladeAngle = bladeDx || bladeDy ? Math.atan2(bladeDy, bladeDx) : sourceAngle + Math.PI / 2;
-        this.impacts.parryClash(x, y, bladeAngle, sourceAngle, chain, now);
+        this.impacts.parryClash(x, y, bladeAngle, sourceAngle, chain, now, player.y + 2);
+        this.parryRiposteUntil = now + BLOCK.riposteWindowMs;
         if (chainBreak) {
           this.combatAudio.playParry('perfect', chain, true);
           player.flash(0xfff0a0);
@@ -4046,8 +4160,14 @@ export class GameScene extends Phaser.Scene {
           );
         }
         player.knockback.set(awayX * BLOCK.perfectRecoil, awayY * BLOCK.perfectRecoil * VERTICAL_SPEED_RATIO);
-        if (player.sprite instanceof HeroSprite) player.sprite.triggerGuardRecoil();
-        this.guardPoseUntil = now + (chainBreak ? 180 : 150);
+        const deflectDur = chainBreak ? 185 : chain >= 3 ? 165 : 135;
+        this.guardPoseUntil = now + deflectDur;
+        this.guardDeflectUntil = now + deflectDur;
+        if (player.sprite instanceof HeroSprite) {
+          player.sprite.setGuarding(true);
+          player.sprite.setGuardMode('deflect');
+          player.sprite.triggerGuardRecoil();
+        }
         // 패링마다 공명 구슬이 1/3씩 차고(보스 연타 파훼 시 +1 보너스), 충돌 지점에서 공명 조각이 HUD 구슬로 빨려 들어간다.
         const bonusParts = chainBreak ? BLOCK.chainBreakResonanceBonus : 0;
         const prevCharge = this.resonanceCharge;
@@ -4077,13 +4197,18 @@ export class GameScene extends Phaser.Scene {
         this.questEvent({ type: 'parry' });
         // 패링에 성공하면 회피 대기 시간도 줄어든다.
         this.dodgeReadyAt = Math.max(now, this.dodgeReadyAt - BLOCK.dodgeRefundMs);
-        const [shakeMs, shakeIntensity] = chainBreak ? HIT_FEEL.shake.chainBreak : HIT_FEEL.shake.parry;
+        const parryStopKind: HitKind = chainBreak ? 'chainBreak' : chain >= 3 ? 'parryHeavy' : 'parry';
+        const [shakeMs, shakeIntensity] = HIT_FEEL.shake[parryStopKind];
         this.cameras.main.shake(shakeMs, shakeIntensity);
         this.triggerCameraZoom(chainBreak ? BLOCK.zoomChainBreakPeak : chain >= 2 ? BLOCK.zoomChainPeak : BLOCK.zoomPeak);
-        this.hitStop(chainBreak ? 'chainBreak' : 'parry');
-        this.parrySlowOutScaleVal = BLOCK.slowOutScale;
-        this.parrySlowOutDur = chainBreak ? 145 : chain >= 2 ? BLOCK.chainSlowOutMs : BLOCK.slowOutMs;
-        this.parrySlowOutLeft = this.parrySlowOutDur;
+        this.hitStop(parryStopKind);
+        // 1·2회 정밀 패링은 슬로우아웃 없이 '탁-탁!' 경쾌하게, 3연속·파훼에서만 여운 슬로우아웃을 건다.
+        const slowOut = parrySlowOutFor(chain, chainBreak);
+        if (slowOut.durationMs > 0) {
+          this.parrySlowOutScaleVal = slowOut.scale;
+          this.parrySlowOutDur = slowOut.durationMs;
+          this.parrySlowOutLeft = slowOut.durationMs;
+        }
         return true;
       }
 
@@ -4092,6 +4217,11 @@ export class GameScene extends Phaser.Scene {
       if (activeAbsorb(this.absorb)) this.progressEffects.showPopup(player.x, player.y - 230, '기운이 흩어졌다', '#c8c8c8');
       this.absorb = NO_ABSORB;
       this.parryChain = { count: 0, lastAt: -Infinity };
+    this.parryRiposteUntil = 0;
+    this.moveVel = { vx: 0, vy: 0 };
+    this.nextStepDustAt = 0;
+    this.attackStartedAt = -Infinity;
+    this.attackStageActive = 0;
       this.combatAudio.playParry('imperfect', 1);
       this.impacts.parryBurst(x, y, -awayX, -awayY, 'imperfect', 1, now, player.y + 2);
       const raw = enemy.stats.damage * enemy.strikeDamageScale * (hit?.damageScale ?? 1);
@@ -4106,8 +4236,13 @@ export class GameScene extends Phaser.Scene {
       }
       player.flash(0xffaa55);
       player.knockback.set(awayX * BLOCK.imperfectKnockback, awayY * BLOCK.imperfectKnockback * VERTICAL_SPEED_RATIO);
-      if (player.sprite instanceof HeroSprite) player.sprite.triggerGuardRecoil();
       this.guardPoseUntil = now + 130;
+      this.guardDeflectUntil = 0;
+      if (player.sprite instanceof HeroSprite) {
+        player.sprite.setGuarding(true);
+        player.sprite.setGuardMode('guard');
+        player.sprite.triggerGuardRecoil();
+      }
       const impResult = ranged
         ? undefined
         : enemy.onParried(now, BLOCK.imperfectStunMs, enemyPushX, enemyPushY, BLOCK.enemyKnockback * 0.55, false, charging && enemy.elite ? 'straight' : undefined);
@@ -4167,6 +4302,11 @@ export class GameScene extends Phaser.Scene {
       if (activeAbsorb(this.absorb)) this.progressEffects.showPopup(player.x, player.y - 230, '기운이 흩어졌다', '#c8c8c8');
       this.absorb = NO_ABSORB;
       this.parryChain = { count: 0, lastAt: -Infinity };
+    this.parryRiposteUntil = 0;
+    this.moveVel = { vx: 0, vy: 0 };
+    this.nextStepDustAt = 0;
+    this.attackStartedAt = -Infinity;
+    this.attackStageActive = 0;
       this.parryWhiff = { count: 0, lastWhiffAt: -Infinity };
       this.parryPendingWhiff = false;
       this.parryMultiUntil = 0;
@@ -4461,8 +4601,13 @@ export class GameScene extends Phaser.Scene {
     this.impacts.parryBurst(x, y, -awayX, -awayY, 'unbound', 3, now, player.y + 2);
     player.flash(0xfff4b0);
     player.knockback.set(awayX * BLOCK.perfectRecoil * 1.15, awayY * BLOCK.perfectRecoil * VERTICAL_SPEED_RATIO);
-    if (player.sprite instanceof HeroSprite) player.sprite.triggerGuardRecoil();
     this.guardPoseUntil = now + 220;
+    this.guardDeflectUntil = now + 220;
+    if (player.sprite instanceof HeroSprite) {
+      player.sprite.setGuarding(true);
+      player.sprite.setGuardMode('deflect');
+      player.sprite.triggerGuardRecoil();
+    }
     player.invulnerableUntil = Math.max(player.invulnerableUntil, now + 450);
 
     // 공명 구슬 1칸(3조각) 통째 충전
@@ -4646,13 +4791,17 @@ export class GameScene extends Phaser.Scene {
     const hero = player.sprite;
     const charging = this.chargeHoldStart !== undefined && !player.isAttacking && this.dodgeProgress === 1 && !this.blocking;
     const unboundActive = isUnboundActive(time, this.unboundUntil) && !player.isAttacking;
-    const recoilPose = time < this.guardPoseUntil && !player.isAttacking && this.dodgeProgress === 1;
+    const deflectPose = time < this.guardDeflectUntil && !player.isAttacking && this.dodgeProgress === 1 && !this.blocking && !charging;
+    const recoilPose = (time < this.guardPoseUntil || deflectPose) && !player.isAttacking && this.dodgeProgress === 1;
     if (hero instanceof HeroSprite) {
       const active = this.blocking || charging || unboundActive || recoilPose;
       hero.setGuarding(active);
       if (active) {
         hero.setGuardMode(
-          unboundActive ? 'unboundRelease' : charging ? (this.chargeParryReady ? 'chargeReady' : 'charging') : 'guard',
+          deflectPose ? 'deflect'
+            : unboundActive ? 'unboundRelease'
+            : charging ? (this.chargeParryReady ? 'chargeReady' : 'charging')
+            : 'guard',
         );
       }
     }
@@ -4703,7 +4852,7 @@ export class GameScene extends Phaser.Scene {
   /** 게임 시간을 잠깐 멈춘다. 겹치면 더 긴 쪽을 따른다. */
   private hitStop(kind: HitKind): void {
     const ms = hitStopMs(kind);
-    const isParry = kind === 'parry' || kind === 'chainBreak' || kind === 'imperfectGuard';
+    const isParry = kind === 'parry' || kind === 'parryHeavy' || kind === 'chainBreak' || kind === 'imperfectGuard';
     if (ms >= this.hitStopLeft) {
       this.hitStopLeft = ms;
       this.hitStopIsParry = isParry;
@@ -4754,6 +4903,11 @@ export class GameScene extends Phaser.Scene {
     this.internalDamage = 0;
     this.internalHealCarry = 0;
     this.parryChain = { count: 0, lastAt: -Infinity };
+    this.parryRiposteUntil = 0;
+    this.moveVel = { vx: 0, vy: 0 };
+    this.nextStepDustAt = 0;
+    this.attackStartedAt = -Infinity;
+    this.attackStageActive = 0;
     this.parryWhiff = { count: 0, lastWhiffAt: -Infinity };
     this.parryPendingWhiff = false;
     this.parryWhiffDeferred = false;

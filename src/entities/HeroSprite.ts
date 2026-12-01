@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { HERO_BLADE_WIDTH_SCALE } from '../config';
 import { attackBodyMotion } from './attackBodyMotion';
 import { guardMotion, type GuardMode } from './guardMotion';
+import { locomotionBodyMotion, type LocomotionGait } from './locomotion';
 import type { Blade } from '../combat/blade';
 import data from '../assets/hero/academy/frames.json';
 import deathData from '../assets/hero/academy/death/frames.json';
@@ -37,7 +38,7 @@ import weaponSheet from '../assets/hero/weapons/weapons.webp?url';
 import perspectiveAtlas from '../assets/hero/weapons/perspective_atlas.json';
 import perspectiveSheet from '../assets/hero/weapons/perspective.png?url';
 import { weaponId, weaponLengthScale, weaponPose, type WeaponId } from './weaponPose';
-import { ACTION_DURATION, attackFacingFor, guardFrame, heroFrame, movementFacing, type AttackFacing, type Facing, type HeroAction } from './heroFrames';
+import { ACTION_DURATION, attackFacingFor, cardinalPoseFacing, guardFrame, heroFrame, movementFacing, parryDeflectFrame, type AttackFacing, type Facing, type HeroAction } from './heroFrames';
 
 export const HERO_SPRITE_HEIGHT = data.height;
 interface CoverFrame { name: string; x: number; y: number; w: number; h: number }
@@ -113,6 +114,11 @@ export class HeroSprite extends Phaser.GameObjects.Container {
   private guardRecoilAt = -Infinity;
   private attackWeaponBehind = false;
   private weaponAlpha = 1;
+  private gait: LocomotionGait = 'idle';
+  private speedRatio = 0;
+  private locomotionTime = 0;
+  private runStartAt = -Infinity;
+  private runStopAt = -Infinity;
 
   constructor(scene: Phaser.Scene) {
     super(scene, 0, 0);
@@ -195,6 +201,14 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     this.applyFrame();
   }
 
+  /** 이동 상태(대기·걷기·달리기)와 출발·정지 이벤트를 절차적 신체 탄성에 반영한다. */
+  setLocomotion(gait: LocomotionGait, speedRatio: number, started = false, stopped = false): void {
+    this.gait = gait;
+    this.speedRatio = speedRatio;
+    if (started) this.runStartAt = this.locomotionTime;
+    if (stopped) this.runStopAt = this.locomotionTime;
+  }
+
   setAttackFacing(facing: AttackFacing): void {
     this.attackFacing = facing;
     this.facing = facing;
@@ -224,13 +238,17 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     return false;
   }
   private get parts(): Phaser.GameObjects.Image[] {
-    if (!this.guarding && this.frame?.gripCover) return [this.image, this.weaponBack, this.supportHand, this.weaponFront];
+    if ((!this.guarding || this.guardMode === 'deflect') && this.frame?.gripCover) return [this.image, this.weaponBack, this.supportHand, this.weaponFront];
     if (this.guardWeaponBehind || this.attackWeaponBehind) return [this.weaponBack, this.weaponFront, this.image, this.supportHand];
     return this.supportHandInFront ? [this.weaponBack, this.image, this.weaponFront, this.supportHand]
       : [this.weaponBack, this.image, this.supportHand, this.weaponFront];
   }
 
-  get guardWeaponBehind(): boolean { return this.guarding && !!this.frame?.weaponBehind; }
+  get guardWeaponBehind(): boolean {
+    if (!this.guarding) return false;
+    if (this.guardMode === 'deflect') return cardinalPoseFacing(this.facing) === 'up';
+    return !!this.frame?.weaponBehind;
+  }
 
   get isInFollowPause(): boolean {
     return this.animation.startsWith('attack') && isAttackFollowPause(Number(this.animation.at(-1)) - 1, this.time);
@@ -281,8 +299,10 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     if (!this.active) return;
     if (this.animation === 'death' && this.finished) return;
     const loop = this.animation === 'idle' || this.animation === 'walk';
-    if (this.guarding) this.guardTime += Math.max(0, Math.min(delta, 50));
-    this.time += Math.max(0, Math.min(delta, 50)) * (loop ? this.anims.timeScale : 1);
+    const clamped = Math.max(0, Math.min(delta, 50));
+    this.locomotionTime += clamped;
+    if (this.guarding) this.guardTime += clamped;
+    this.time += clamped * (loop ? this.anims.timeScale : 1);
     let complete = false;
     if (!loop && this.time + 1e-6 >= ACTION_DURATION[this.animation as keyof typeof ACTION_DURATION] && !this.finished) {
       this.finished = true;
@@ -294,7 +314,8 @@ export class HeroSprite extends Phaser.GameObjects.Container {
 
   private applyFrame(): void {
     const attacking = this.animation.startsWith('attack');
-    const frame = FRAMES.get(this.guarding ? guardFrame(this.facing)
+    const guardPoseName = this.guardMode === 'deflect' ? parryDeflectFrame(this.facing) : guardFrame(this.facing);
+    const frame = FRAMES.get(this.guarding ? guardPoseName
       : heroFrame(this.animation, attacking ? this.attackFacing : this.facing, this.time))!;
     const mirrored = this.guarding ? this.facing.includes('left')
       : attacking ? this.attackFacing.includes('left')
@@ -317,6 +338,23 @@ export class HeroSprite extends Phaser.GameObjects.Container {
       scaleY = am.scaleY;
       offsetY = am.offsetY;
       this.weaponAlpha = am.weaponAlpha;
+    } else if (this.animation === 'idle' || this.animation === 'walk') {
+      const effectiveGait: LocomotionGait = this.animation === 'walk'
+        ? (this.gait === 'idle' ? 'walk' : this.gait)
+        : 'idle';
+      const lm = locomotionBodyMotion({
+        gait: effectiveGait,
+        facing: this.facing,
+        speedRatio: this.animation === 'walk' ? Math.max(0.35, this.speedRatio) : 0,
+        elapsedMs: this.locomotionTime,
+        startElapsedMs: this.runStartAt >= 0 ? this.locomotionTime - this.runStartAt : undefined,
+        stopElapsedMs: this.runStopAt >= 0 ? this.locomotionTime - this.runStopAt : undefined,
+      });
+      bodyAngle = lm.bodyAngle;
+      scaleX = lm.scaleX;
+      scaleY = lm.scaleY;
+      offsetY = lm.offsetY;
+      this.weaponAlpha = 1;
     } else {
       this.weaponAlpha = 1;
     }
@@ -344,16 +382,16 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     if (!this.weapon) return;
     const lengthScale = weaponLengthScale(this.weapon);
     let { base, tip } = pose.blade;
-    if (this.guarding && f.grip) {
+    if (this.guarding && (f.grip || this.guardMode === 'deflect')) {
       // A small settling motion keeps the blade and hilt rigid around the actual fist.
-      // guard-back은 원본 검이 왼쪽 위(-140°)를 향하므로 회전 각도 부호를 반전해 다른 7방향과 움직임을 맞춘다.
+      // guard-back은 원본 검이 왼쪽 위(-140°)를 향하므로 회전 각도 부호를 반전해 다른 방향과 움직임을 맞춘다.
       const guardRecoil = this.guardRecoilAt >= 0 ? this.guardTime - this.guardRecoilAt : undefined;
       const rawAngle = guardMotion(this.guardTime, this.facing, guardRecoil, this.guardMode).swordAngle;
       const angle = f.name === 'guard-back' ? -rawAngle : rawAngle;
-      const grip = f.grip;
+      const pivot = f.grip ?? base;
       const rotate = (p: { x: number; y: number }) => ({
-        x: grip.x + (p.x - grip.x) * Math.cos(angle) - (p.y - grip.y) * Math.sin(angle),
-        y: grip.y + (p.x - grip.x) * Math.sin(angle) + (p.y - grip.y) * Math.cos(angle),
+        x: pivot.x + (p.x - pivot.x) * Math.cos(angle) - (p.y - pivot.y) * Math.sin(angle),
+        y: pivot.y + (p.x - pivot.x) * Math.sin(angle) + (p.y - pivot.y) * Math.cos(angle),
       });
       base = rotate(base); tip = rotate(tip);
     }
@@ -389,13 +427,13 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     apply(this.weaponFront, pose.sheathed ? 'hilt' : 'blade');
     if (!pose.sheathed) this.weaponFront.setScale(scale * lengthScale, scale * HERO_BLADE_WIDTH_SCALE);
     apply(this.weaponBack, 'grip');
-    if (attacking && f.gripCover) {
+    if ((attacking || (this.guarding && this.guardMode === 'deflect')) && f.gripCover) {
       // The painted fist covers the middle of the grip while the neck and pommel remain above the hair.
       this.weaponBack.setScale(scale * 1.2, scale);
       this.showHandCover(f, f.gripCover);
     }
-    if (this.guarding) this.weaponBack.setScale(30 / weaponAtlas.guardX, scale);
-    if (this.guarding && f.supportCover) {
+    if (this.guarding && this.guardMode !== 'deflect') this.weaponBack.setScale(30 / weaponAtlas.guardX, scale);
+    if (this.guarding && this.guardMode !== 'deflect' && f.supportCover) {
       const c = this.supportHandInFront ? f.supportBackCover ?? f.supportCover : f.supportCover;
       this.showHandCover(f, c);
     }

@@ -8,7 +8,7 @@ import { parrySlowOutScale } from './parry.ts';
  */
 
 export type StrikeHitKind = 'normal' | 'crit' | 'finisher' | 'counter';
-export type HitKind = StrikeHitKind | 'kill' | 'parry' | 'chainBreak' | 'unbound' | 'imperfectGuard' | 'hurt';
+export type HitKind = StrikeHitKind | 'kill' | 'parry' | 'parryHeavy' | 'chainBreak' | 'unbound' | 'imperfectGuard' | 'hurt';
 
 /** 이 종류의 타격에서 게임 시간을 멈출 길이(실제 시간 ms) */
 export function hitStopMs(kind: HitKind): number {
@@ -18,6 +18,7 @@ export function hitStopMs(kind: HitKind): number {
     case 'counter': return HIT_FEEL.counterHitStopMs;
     case 'kill': return HIT_FEEL.killHitStopMs;
     case 'parry': return HIT_FEEL.parryHitStopMs;
+    case 'parryHeavy': return HIT_FEEL.parryHeavyHitStopMs;
     case 'chainBreak': return HIT_FEEL.chainBreakHitStopMs;
     case 'unbound': return HIT_FEEL.unboundHitStopMs;
     case 'imperfectGuard': return HIT_FEEL.imperfectGuardHitStopMs;
@@ -68,6 +69,6 @@ export function critMultiplier(crit: boolean, critDamage = HIT_FEEL.critDamage):
 
 /** 여러 적을 한 번에 베었을 때는 가장 무거운 타격 하나로 연출한다. */
 export function heavierKind<K extends HitKind>(a: K | undefined, b: K): K {
-  const order: HitKind[] = ['normal', 'imperfectGuard', 'crit', 'kill', 'finisher', 'counter', 'parry', 'chainBreak', 'unbound', 'hurt'];
+  const order: HitKind[] = ['normal', 'imperfectGuard', 'crit', 'kill', 'finisher', 'parry', 'counter', 'parryHeavy', 'chainBreak', 'unbound', 'hurt'];
   return a === undefined || order.indexOf(b) > order.indexOf(a) ? b : a;
 }

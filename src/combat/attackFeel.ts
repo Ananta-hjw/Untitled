@@ -7,20 +7,41 @@ import type { StrikeHitKind } from './hitFeel.ts';
  * Phaser를 쓰지 않는 순수 모듈이라 tools/attack-feel.test.mjs가 직접 불러 검사한다.
  */
 
-export type TrailStyle = 'stage1' | 'stage2' | 'finisher' | 'counter' | 'resonance';
+export type TrailStyle = 'stage1' | 'stage2' | 'finisher' | 'counter' | 'resonance' | 'riposte';
 
 export interface HitComboState {
   count: number;
   lastAt: number;
 }
 
-/** 콤보 단계·반격·공명 상태에 따라 검기 색과 질감을 결정한다. */
-export function attackTrailStyle(stage: number, counter: boolean, resonating: boolean): TrailStyle {
+/** 콤보 단계·반격·발도 반격·공명 상태에 따라 검기 색과 질감을 결정한다. */
+export function attackTrailStyle(stage: number, counter: boolean, resonating: boolean, riposte = false): TrailStyle {
   if (counter) return 'counter';
+  if (riposte) return 'riposte';
   if (resonating) return 'resonance';
   if (stage >= 2) return 'finisher';
   if (stage === 1) return 'stage2';
   return 'stage1';
+}
+
+/**
+ * 근접 타격 시 할로우나이트식 미세 탄성 반동(Micro-Recoil).
+ * - 1·2타: 칼이 단단한 대상에 닿았을 때 공격 반대 방향으로 아주 짧게(4px) 튕겨 촉감을 준다.
+ * - 3타 관통 일섬·저스트 회피 반격: 앞으로 뚫고 들어가는 감각을 유지하기 위해 반동을 주지 않는다.
+ */
+export function hitRecoilOffset(
+  dirX: number,
+  dirY: number,
+  stage: number,
+  counter: boolean,
+  distance = 4.5,
+): { x: number; y: number } {
+  if (counter || stage >= 2) return { x: 0, y: 0 };
+  const len = Math.hypot(dirX, dirY);
+  if (len <= 1e-6) return { x: 0, y: 0 };
+  const rx = -(dirX / len) * distance;
+  const ry = -(dirY / len) * distance;
+  return { x: rx || 0, y: ry || 0 };
 }
 
 /** 연속 히트 카운터를 올린다. timeoutMs가 지났으면 새로 1부터 센다. */

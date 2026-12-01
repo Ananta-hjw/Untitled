@@ -16,11 +16,11 @@ export const PLAYER_SPEED = 300;
 export const HERO_WALK_NATURAL_SPEED = 220;
 /** 검을 뽑았을 때 길이·손 위치는 유지하고 칼날 폭만 넓힌다. */
 export const HERO_BLADE_WIDTH_SCALE = 1.35;
-/** 막기 시작 시 발을 축으로 버티고 검을 세운 뒤 작은 호흡으로 안정된다. 각도는 라디안. */
+/** 막기 시작 시 발을 축으로 버티고 검을 홱 쳐올린 뒤 작은 호흡으로 안정된다. 각도는 라디안. */
 export const HERO_GUARD_MOTION = {
-  readyMs: 55, braceMs: 180, breathMs: 1100,
-  braceLean: 0.018, restLean: 0.006, breathLean: 0.003,
-  swordLift: 0.13, liftMs: 110,
+  readyMs: 42, braceMs: 140, breathMs: 1100,
+  braceLean: 0.02, restLean: 0.006, breathLean: 0.003,
+  swordLift: 0.28, liftMs: 75,
 };
 export const VERTICAL_SPEED_RATIO = 0.7;
 
@@ -44,16 +44,16 @@ export const PLAYER = {
    *  - lungeStartMs / lungeEndMs: 전진 구간(공격 시작 기준)
    */
   combo: [
-    { intervalMs: 345, followPauseAtMs: 225, followPauseMs: 95, hitDelayMs: 145, damage: 1, knockback: 0.7, lungeDistance: 16, lungeStartMs: 100, lungeEndMs: 190 },
-    { intervalMs: 300, followPauseAtMs: 190, followPauseMs: 85, hitDelayMs: 108, damage: 1.15, knockback: 0.85, lungeDistance: 20, lungeStartMs: 70, lungeEndMs: 168 },
-    { intervalMs: 505, followPauseAtMs: 258, followPauseMs: 125, hitDelayMs: 170, damage: 1.3, knockback: 1.75, lungeDistance: 50, lungeStartMs: 105, lungeEndMs: 195 },
+    { intervalMs: 235, followPauseAtMs: 120, followPauseMs: 62, hitDelayMs: 58, damage: 1, knockback: 0.7, lungeDistance: 22, lungeStartMs: 28, lungeEndMs: 112 },
+    { intervalMs: 220, followPauseAtMs: 110, followPauseMs: 58, hitDelayMs: 48, damage: 1.15, knockback: 0.85, lungeDistance: 28, lungeStartMs: 22, lungeEndMs: 102 },
+    { intervalMs: 390, followPauseAtMs: 190, followPauseMs: 95, hitDelayMs: 122, damage: 1.3, knockback: 1.75, lungeDistance: 62, lungeStartMs: 74, lungeEndMs: 178 },
   ],
   /** 이 시간 안에 다음 공격을 이어야 콤보가 유지된다 (이전 공격이 끝난 뒤부터) */
   comboWindowMs: 380,
   /** 다음 공격이 가능해지기 직전의 짧은 입력을 기억할 시간(ms) */
   attackBufferMs: 150,
   /** 기본 명중 시각 이후 검날 추적 시간(ms), 검날 두께(px), 공격 방향을 기준으로 한 레인 반폭(px) */
-  hitWindowMs: 55,
+  hitWindowMs: 50,
   bladeRadius: 6,
   attackLane: 52,
   /**
@@ -163,20 +163,22 @@ export const JUST_DODGE = {
  *  - squashMs / squash: 맞은 적이 납작해졌다가 출렁이며 돌아오는 시간과 정도
  */
 export const HIT_FEEL = {
-  // 연타 중에 툭툭 끊겨 보이지 않도록 짧게 멈춘다(예전 55·85·105·130·80ms의 절반 남짓).
-  hitStopMs: 30,
+  // 연타 중에 툭툭 끊겨 보이지 않도록 짧고 날카롭게 멈춘다.
+  hitStopMs: 32,
   /** 치명타: 일반 타격보다 길고 마무리 일격보다 짧게 멈춘다 */
-  critHitStopMs: 50,
-  finisherHitStopMs: 65,
+  critHitStopMs: 48,
+  finisherHitStopMs: 62,
   counterHitStopMs: 80,
-  /** 정밀 패링: 칼날이 부딪히는 순간을 강렬하게 각인시키는 짧은 정지 */
-  parryHitStopMs: 95,
+  /** 정밀 패링(1·2회): 경쾌하게 '탁-탁!' 튕겨내는 짧은 정지 */
+  parryHitStopMs: 60,
+  /** 3연속 정밀 패링: 클라이맥스를 각인시키는 묵직한 정지 */
+  parryHeavyHitStopMs: 100,
   /** 보스 연속 패링 파훼: 마지막 타를 받아냈을 때의 묵직한 정지 */
   chainBreakHitStopMs: 115,
   /** 차지 패링: 붉은 강공격·장막을 파훼하는 최고 등급 정지 */
   unboundHitStopMs: 135,
   /** 불완전 막기: 정밀 패링보다 짧고 둔탁한 정지 */
-  imperfectGuardHitStopMs: 45,
+  imperfectGuardHitStopMs: 40,
   /** 적을 쓰러뜨린 막타의 시원한 짧은 정지 */
   killHitStopMs: 55,
   hurtHitStopMs: 60,
@@ -185,17 +187,18 @@ export const HIT_FEEL = {
   critDamage: 1.6,
   /** 화면 흔들림: [길이(ms), 세기]. 묵직하게, 하지만 화면이 어지럽지 않게 짧게 */
   shake: {
-    normal: [60, 0.004],
-    crit: [90, 0.008],
-    finisher: [120, 0.011],
-    counter: [140, 0.012],
-    parry: [110, 0.0085],
+    normal: [55, 0.0042],
+    crit: [85, 0.008],
+    finisher: [115, 0.011],
+    counter: [135, 0.012],
+    parry: [85, 0.0075],
+    parryHeavy: [115, 0.01],
     chainBreak: [130, 0.011],
     unbound: [155, 0.0135],
-    imperfectGuard: [70, 0.0045],
+    imperfectGuard: [65, 0.0045],
     hurt: [120, 0.01],
     kill: [90, 0.006],
-  } as Record<'normal' | 'crit' | 'finisher' | 'counter' | 'parry' | 'chainBreak' | 'unbound' | 'imperfectGuard' | 'hurt' | 'kill', readonly [number, number]>,
+  } as Record<'normal' | 'crit' | 'finisher' | 'counter' | 'parry' | 'parryHeavy' | 'chainBreak' | 'unbound' | 'imperfectGuard' | 'hurt' | 'kill', readonly [number, number]>,
   /** 마무리 일격·치명타의 넉백 배율 */
   heavyKnockback: 1.35,
   squashMs: 280,
@@ -315,6 +318,8 @@ export const RESONANCE = {
  *  - 적의 예비 동작이 짧고 연타로 몰아치는 대신(combat/enemyCombo.ts) 판정 창은 넉넉하게 둔다.
  */
 export const BLOCK = {
+  /** 전방 패링·막기 판정 각도(총 130°, 바라보는 방향 기준 ±65°). 자동 보정 없이 입력·시선 방향 그대로 판정한다. */
+  guardAngleDeg: 130,
   perfectWindowMs: 170,
   whiffPerfectWindowsMs: [170, 110, 80] as const,
   whiffMemoryMs: 800,
@@ -325,7 +330,7 @@ export const BLOCK = {
   internalHealOnHit: 4,
   internalHealOnParry: 8,
   imperfectKnockback: 210,
-  perfectRecoil: 95,
+  perfectRecoil: 58,
   enemyKnockback: 185,
   imperfectStunMs: 420,
   imperfectCooldownMs: 120,
@@ -335,19 +340,23 @@ export const BLOCK = {
   multiParryGraceMs: 65,
   /** 패링 직후 피격 보호 전용 유예(게임 시계 ms, 새 패링 판정은 막지 않는다). */
   parryGraceMs: 90,
+  /** 정밀 패링 직후 전용 발도 반격(Riposte) 스텝·검호로 이어지는 시간 창(게임 시계 ms). */
+  riposteWindowMs: 450,
+  /** 발도 반격 시 추가 전방 스텝 거리(px) 및 초압축 발동 시점(ms). */
+  riposteLungeBonus: 26,
   chainWindowMs: 1800,
   slowOutMs: 115,
-  /** 연속 정밀 패링(2연타 이상)에서는 슬로우아웃을 짧게 조여 다수전 템포를 살린다. */
+  /** 3연속 정밀 패링에 거는 짧은 여운 슬로우아웃(1·2회는 슬로우 없이 경쾌하게 연결). */
   chainSlowOutMs: 65,
   slowOutScale: 0.5,
   unboundSlowOutMs: 175,
   unboundSlowOutScale: 0.38,
-  zoomPeak: 1.075,
+  zoomPeak: 1.06,
   zoomChainPeak: 1.095,
   zoomChainBreakPeak: 1.105,
   zoomUnboundPeak: 1.12,
-  zoomInMs: 32,
-  zoomOutMs: 190,
+  zoomInMs: 26,
+  zoomOutMs: 175,
   chargeHoldMs: 380,
   unboundWindowMs: 240,
   chargeMoveScale: 0.2,

@@ -15,7 +15,7 @@ const SWING_FILES = [downwardSlash, risingSlash, forwardThrust];
 const SWING_PEAK_MS = [75, 115, 49];
 
 export function swingCueAt(stage: number, strikeAt: number): number {
-  return Math.max(20, strikeAt - SWING_PEAK_MS[stage]);
+  return Math.max(8, strikeAt - SWING_PEAK_MS[stage]);
 }
 
 /**
