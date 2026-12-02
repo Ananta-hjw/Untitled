@@ -2149,11 +2149,11 @@ test('후속 메인: 전달·매듭·순찰·축제 선택·습격 전투·수�
   assert.equal(result.frozen, true);
   assert.equal(result.cancelled, true);
   assert.deepEqual(result.festival, { playing: true, sia: true, enemies: 0 });
-  assert.deepEqual(result.raid, { map: 'village', enemies: 6, sia: false, shade: true, festival: 'seen' });
+  assert.deepEqual(result.raid, { map: 'village', enemies: 7, sia: false, shade: true, festival: 'seen' });
   assert.deepEqual(result.battle, { alive: 0, pending: 0, step: 1 });
   assert.equal(result.noRespawn, true);
   assert.equal(result.wave2, 3);
-  assert.deepEqual([...result.wave3].sort(), [...Array(4).fill('ashen-moth'), ...Array(4).fill('corrosion-tracker')]);
+  assert.deepEqual([...result.wave3].sort(), [...Array(3).fill('ashen-moth'), ...Array(3).fill('corrosion-tracker')]);
   assert.equal(result.warned, true, '첫 떼를 다 잡으면 보스 등장 경고');
   assert.equal(result.boss, 'corrosion-executioner');
   assert.deepEqual(result.aftermath, { sia: false, linea: false, shade: false });
@@ -3032,6 +3032,23 @@ test('잔광: 되찾기 전에 또 쓰러지면 앞의 잔광은 사라지고, �
   assert.equal(result.respawns, false, '빈 형상은 다시 나타나지 않는다');
 });
 
+test('돌진 잔상: 안개 까마귀가 아닌 적이 오른쪽 아래로 돌진해도 없는 텍스처(초록 네모)가 아니라 자기 모습으로 남는다', async () => {
+  await load('west-forest');
+  const result = await evaluate(`(() => {
+    const s = window.__game.scene.getScene('game');
+    const lizard = s.enemies.find(e => e.kind === 'iron-scale-lizard');
+    const sprite = lizard.character.sprite;
+    sprite.direction = 'down-right';
+    const image = sprite.createAfterimage(lizard.character.x, lizard.character.y);
+    const r = { key: image.texture.key, own: sprite.image.texture.key, crowLoaded: s.textures.exists('monster-fog-afterimage') };
+    image.destroy();
+    return r;
+  })()`);
+  assert.equal(result.crowLoaded, false, '서쪽 숲길에는 까마귀 잔상 그림이 없다');
+  assert.notEqual(result.key, '__MISSING');
+  assert.equal(result.key, result.own);
+});
+
 test('초반 전투 가이드: 수련을 받으면 시스템 안내 창이 한 번 뜨고(게임 멈춤) 해당 버튼이 반짝이며, 물약 수련은 다친 채로, 공명 수련은 구슬이 찬 채로 연습한다', async () => {
   await load('village');
   await evaluate(`(() => { localStorage.removeItem('untitled-rpg.guide'); localStorage.removeItem('untitled-rpg.quests'); return true; })()`);
@@ -3093,7 +3110,7 @@ test('초반 전투 가이드: 수련을 받으면 시스템 안내 창이 한 �
 test('1장 보스 부식의 집행자: 경고 뒤 등장하고, 빠르게 두 번 연쇄 돌진하며, 보통 공격에 움찔하지 않고, 절반에서 모두 멈춘 채 포효한 뒤 물러나 2페이즈', async () => {
   await load('village-north');
   await evaluate(`(() => { const s = window.__game.scene.getScene('game');
-    s.quests = { 'festival-eve': { status: 'done', count: 1 }, 'village-raid': { status: 'active', count: 8, step: 4 } }; s.saveQuests(); return true; })()`);
+    s.quests = { 'festival-eve': { status: 'done', count: 1 }, 'village-raid': { status: 'active', count: 6, step: 4 } }; s.saveQuests(); return true; })()`);
   await load('village-north');
   const result = await evaluate(`(() => {
     const g = window.__game, s = g.scene.getScene('game'), p = s.player;
@@ -3219,7 +3236,7 @@ test('습격의 부식의 추적자와 잿빛 나방은 8방향 전용 공격 �
 test('보스전 결계: 경고와 함께 병사들이 물러나고 선명한 타원 결계가 번지며, 투명 출구 벽 없이 고리 밖만 막히고, 쓰러뜨리면 모두 돌아온다', async () => {
   await load('village-north');
   await evaluate(`(() => { const s = window.__game.scene.getScene('game');
-    s.quests = { 'festival-eve': { status: 'done', count: 1 }, 'village-raid': { status: 'active', count: 8, step: 4 } }; s.saveQuests(); return true; })()`);
+    s.quests = { 'festival-eve': { status: 'done', count: 1 }, 'village-raid': { status: 'active', count: 6, step: 4 } }; s.saveQuests(); return true; })()`);
   await load('village-north');
   const result = await evaluate(`(() => {
     const g = window.__game, s = g.scene.getScene('game'), p = s.player;
@@ -3287,7 +3304,7 @@ test('보스전 결계: 경고와 함께 병사들이 물러나고 선명한 타
 test('보스 노란색 게이지(15): 정밀 패링 1·2·3단 공격(-1·-2·-3), 연속 파훼(-2), 0에서 2.5초 기절(피해 1.2배), 15초 미피격 후 2초마다 1씩 회복', async () => {
   await load('village-north');
   await evaluate(`(() => { const s = window.__game.scene.getScene('game');
-    s.quests = { 'festival-eve': { status: 'done', count: 1 }, 'village-raid': { status: 'active', count: 8, step: 4 } };
+    s.quests = { 'festival-eve': { status: 'done', count: 1 }, 'village-raid': { status: 'active', count: 6, step: 4 } };
     s.saveQuests(); return true; })()`);
   await load('village-north');
   const result = await evaluate(`(() => {
@@ -3447,7 +3464,7 @@ test('다수 몬스터 ms 단위 연속 패링: 히트스톱 중 빠른 L 연타
 test('보스 2페이즈: 멀면 부식 산탄 3발(빗나가면 웅덩이), 돌진 자리에 웅덩이, 웅덩이는 작은 피해·둔화, 체력 1/4에서 부식의 장막 한 번', async () => {
   await load('village-north');
   await evaluate(`(() => { const s = window.__game.scene.getScene('game');
-    s.quests = { 'festival-eve': { status: 'done', count: 1 }, 'village-raid': { status: 'active', count: 8, step: 4 } }; s.saveQuests(); return true; })()`);
+    s.quests = { 'festival-eve': { status: 'done', count: 1 }, 'village-raid': { status: 'active', count: 6, step: 4 } }; s.saveQuests(); return true; })()`);
   await load('village-north');
   const result = await evaluate(`(() => {
     const s = window.__game.scene.getScene('game'), p = s.player;
@@ -3576,7 +3593,7 @@ test('1장 수확제 연출: 잔치에 모두 모이고 하늘 등불·경보·�
     localStorage.removeItem('untitled-rpg.quests'); localStorage.removeItem('untitled-rpg.festival');
     return r;
   })()`);
-  assert.deepEqual(after, { map: 'village', festival: false, enemies: 6, sia: false, hud: true });
+  assert.deepEqual(after, { map: 'village', festival: false, enemies: 7, sia: false, hud: true });
 });
 
 test('마나는 시간에 따라 자동 회복되며, 패링 2단(1배) < 패링 3단(1.5배) < 저스트 회피 일섬(3배) 순으로 강하다', async () => {

@@ -286,7 +286,7 @@ export class Enemy {
           : Math.abs(dx) < ENEMY.attackRangeX && Math.abs(dy) < ENEMY.attackRangeY;
         if (inRange) {
           // 보스는 1페이즈 2연타(BOSS.chain), 2페이즈 3연타(BOSS.phaseTwoChain) 돌진을 잇달아 한다.
-          // 중급 이상의 적은 연타 묶음(enemyCombo.ts) 하나를 골라 몰아친다.
+          // 연타를 쓰는 적은 연타 묶음(enemyCombo.ts) 하나를 골라 몰아친다.
           const pattern = this.boss ? undefined : pickCombo(this.kind, Math.random());
           const total = this.boss ? (this.phase === 2 ? BOSS.phaseTwoChain : BOSS.chain) : pattern?.length ?? 1;
           this.comboWindups = pattern;

@@ -75,14 +75,14 @@ test('재료 전달과 매듭은 선행 대화를 생략할 수 없고 서브 �
 test('습격은 필드 슬라임으로 진행되지 않으며 남은 권속만 복원하고 시아를 숨긴다', () => {
   let state = through('festival-eve');
   assert.equal(chapterPhase(state), 'raid');
-  assert.equal(raidSpawns(state, 'village').length, 6);
+  assert.equal(raidSpawns(state, 'village').length, 7);
   assert.equal(raidSpawns(state, 'south-field').length, 0);
   for (const event of [{ type: 'kill', map: 'village' }, { type: 'kill', map: 'south-field', encounter: 'village-raid' }]) {
     assert.equal(recordEvent(state, event).updates.length, 0);
   }
   state = recordEvent(state, { type: 'kill', map: 'village', encounter: 'village-raid' }).state;
   state = parseQuests(serializeQuests(state));
-  assert.equal(raidSpawns(state, 'village').length, 5);
+  assert.equal(raidSpawns(state, 'village').length, 6);
   assert.equal(chapterNpcs(NPCS, state).some(n => n.id === 'sia'), false);
   assert.equal(chapterNpcs(NPCS, state).some(n => n.id === 'linea'), false);
   const after = through('village-raid');
@@ -235,19 +235,23 @@ test('습격 때 마을 사람들은 여관·대장간이 아니라 북쪽 치�
   }
 });
 
-test('습격은 입구(추적자 6) → 여관 앞(3) → 북쪽 길(추적자 4·나방 4 뒤에 보스 집행자)이고, 남은 수만 복원한다', () => {
+test('습격은 입구(추적자 5·나방 2) → 여관 앞(3) → 북쪽 길(추적자 3·나방 3 뒤에 보스 집행자)이고, 흩어져 나오며, 남은 수만 복원한다', () => {
   const at = (step, count = 0) => ({ ...through('festival-eve'), 'village-raid': { status: 'active', count, step } });
-  assert.equal(raidSpawns(at(0), 'village').length, 6);
-  assert.ok(raidSpawns(at(0), 'village').every(s => s.key === 'corrosion-tracker'));
+  const gate = raidSpawns(at(0), 'village');
+  assert.deepEqual(gate.map(s => s.key).sort(), [...Array(2).fill('ashen-moth'), ...Array(5).fill('corrosion-tracker')]);
   assert.equal(raidSpawns(at(0), 'village-north').length, 0);
   assert.equal(raidSpawns(at(1), 'village').length, 0, '테온과 이야기하는 동안은 적이 없다');
   assert.equal(raidSpawns(at(2, 1), 'village').length, 2);
   const north = raidSpawns(at(4), 'village-north');
-  assert.deepEqual(north.map(s => s.key).sort(), [...Array(4).fill('ashen-moth'), ...Array(4).fill('corrosion-tracker')]);
-  assert.equal(raidSpawns(at(4, 5), 'village-north').length, 3, '첫 떼에서 남은 수만');
-  const boss = raidSpawns(at(4, 8), 'village-north');
+  assert.deepEqual(north.map(s => s.key).sort(), [...Array(3).fill('ashen-moth'), ...Array(3).fill('corrosion-tracker')]);
+  assert.equal(raidSpawns(at(4, 4), 'village-north').length, 2, '첫 떼에서 남은 수만');
+  const boss = raidSpawns(at(4, 6), 'village-north');
   assert.deepEqual(boss.map(s => [s.key, s.boss]), [['corrosion-executioner', true]], '첫 떼를 다 잡으면 보스');
-  assert.equal(raidSpawns(at(4, 9), 'village-north').length, 0);
+  assert.equal(raidSpawns(at(4, 7), 'village-north').length, 0);
+  // 한곳에 몰리지 않는다: 같은 떼의 어느 둘도 250px 안에 붙어 있지 않다.
+  for (const group of [gate, north]) for (const a of group) for (const b of group) {
+    if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= 250, JSON.stringify([a, b]));
+  }
   assert.equal(raidSpawns(at(4), 'village').length, 0);
   assert.equal(chapterSpots(at(5), 'village-north').some(s => s.id === 'story-north-alley'), true);
   // 퀘스트의 처치 목표 수는 무리의 크기와 같다.

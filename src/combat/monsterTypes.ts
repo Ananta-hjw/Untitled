@@ -27,7 +27,7 @@ export const MONSTERS = {
   // 소멸(네이룬)의 하급 권속. 해 질 무렵부터 나타나 부식성 가루를 뿌리며 덮친다. 약하지만 닿으면 몸이 무거워진다.
   'ashen-moth': { name: '잿빛 나방', hp: 20, damage: 5, xp: 10, height: 100, speed: 120,
     windupMs: 450, strikeMs: 100, returnMs: 200, recoverMs: 1300, color: 0x9c96b3 },
-  // 습격의 권속 (소멸·네이룬 계열 중급). 추적자는 낮게 달려들어 할퀴고, 집행자는 길게 준비한 뒤 무겁게 돌진한다.
+  // 습격의 권속 (소멸·네이룬 계열). 추적자(하급)는 낮게 달려들어 할퀴고, 집행자(중급 정예)는 길게 준비한 뒤 무겁게 돌진한다.
   'corrosion-tracker': { name: '부식의 추적자', hp: 30, damage: 7, xp: 12, height: 100, speed: 150,
     windupMs: 320, strikeMs: 85, returnMs: 200, recoverMs: 850, color: 0x6d6278 },
   // 수호(바르덴)의 하급 권속. 2장 동쪽 고갯길. 느리고 단단하며 얼음 껍질이 정면 공격을 막는다(FROST_SHELL).
@@ -50,7 +50,8 @@ export const MONSTERS = {
     windupMs: 0, strikeMs: 0, returnMs: 0, recoverMs: 0, color: 0x8d9fac },
   // 1장 보스. 레벨 7에서 체력 1000·공격력 41·방어 1.2·노란 게이지 15 (combat/bossPattern.ts의 고속 연쇄 돌진·부식 패턴을 쓴다)
   'corrosion-executioner': { name: '부식의 집행자', hp: 400, damage: 21.6, defense: 1.2, xp: 80, height: 150, speed: 155, rank: 'elite', stagger: STAGGER.bossMax,
-    windupMs: 460, strikeMs: 175, returnMs: 160, recoverMs: 750, color: 0x5e5468 },
+    // 돌진 빠르기를 20% 줄였다(strikeMs 175 → 219: 같은 거리를 1/0.8배 시간에 달린다).
+    windupMs: 460, strikeMs: 219, returnMs: 160, recoverMs: 750, color: 0x5e5468 },
 } as const;
 
 /**

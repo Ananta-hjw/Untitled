@@ -332,7 +332,9 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
 
   /** A visual decoy only: no Character, HP, collision or ground shadow. */
   createAfterimage(x: number, y: number): Phaser.GameObjects.Image {
-    if (this.direction === 'down-right') {
+    // 안개 까마귀의 오른쪽 아래 급강하만 전용 잔상 그림을 쓴다. 다른 몬스터는 그 그림을 불러오지 않아,
+    // 종류를 보지 않으면 없는 텍스처(초록 네모)가 그려졌다.
+    if (this.kind === 'fog-crow' && this.direction === 'down-right' && this.scene.textures.exists('monster-fog-afterimage')) {
       return this.scene.add.image(x, y + this.image.y, 'monster-fog-afterimage').setOrigin(0.5, 0.85)
         .setDisplaySize(MONSTERS[this.kind].height * 1.8, MONSTERS[this.kind].height * 1.2).setDepth(y);
     }

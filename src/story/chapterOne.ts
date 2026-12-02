@@ -313,17 +313,19 @@ const yard = (dx: number, dy: number) => ({ x: LINEA_YARD.x + mapLength(dx), y: 
 /**
  * 습격의 세 무리 (꺼져 가는 등불의 전투 단계): 남쪽 입구 → 여관 앞 골목 → 마을 북쪽 길.
  * 한 무리는 차례로 나오는 몇 개의 떼(groups)로 이루어진다. 앞 떼를 다 쓰러뜨려야 다음 떼가 나온다.
- * 북쪽 길은 추적자 넷과 잿빛 나방 넷을 먼저 막고, 그다음 1장 보스 부식의 집행자가 경고와 함께 나타난다.
+ * 남쪽 입구는 추적자 다섯과 잿빛 나방 둘, 북쪽 길은 추적자 셋과 잿빛 나방 셋을 먼저 막고,
+ * 그다음 1장 보스 부식의 집행자가 경고와 함께 나타난다.
+ * 한곳에 몰리지 않게 광장·북쪽 마을 여기저기에 흩어 둔다(월드 좌표, 축제가 끝난 시온의 자리에서 400px 넘게 떨어진 곳).
  */
 export const RAID_WAVES: Array<{ step: number; map: MapId; groups: RaidSpawn[][] }> = [
   { step: 0, map: 'village', groups: [[
-    tracker(mapLength(1180), mapLength(1320)), tracker(mapLength(1310), mapLength(1220)), tracker(mapLength(1460), mapLength(1130)),
-    tracker(mapLength(980), mapLength(1380)), tracker(mapLength(1390), mapLength(1360)), tracker(mapLength(1600), mapLength(1280)),
+    tracker(900, 1300), tracker(1450, 1100), tracker(2150, 1250), tracker(2550, 1420), tracker(1000, 2060),
+    moth(1950, 1850), moth(2180, 1680),
   ]] },
   { step: 2, map: 'village', groups: [[tracker(inn.x - mapLength(260), inn.y + mapLength(30)), tracker(inn.x + mapLength(180), inn.y + mapLength(40)), tracker(inn.x - mapLength(90), inn.y + mapLength(45))]] },
   { step: 4, map: 'village-north', groups: [
-    [tracker(yard(260, 90).x, yard(260, 90).y), tracker(yard(120, 170).x, yard(120, 170).y), tracker(yard(400, 150).x, yard(400, 150).y), tracker(yard(520, 40).x, yard(520, 40).y),
-      moth(yard(200, -40).x, yard(200, -40).y), moth(yard(380, -30).x, yard(380, -30).y), moth(yard(60, 110).x, yard(60, 110).y), moth(yard(560, 170).x, yard(560, 170).y)],
+    [tracker(1150, 1330), tracker(1500, 1100), tracker(1100, 1650),
+      moth(700, 1450), moth(1800, 1350), moth(2250, 1050)],
     [executioner(yard(380, -20).x, yard(380, -20).y)],
   ] },
 ];
