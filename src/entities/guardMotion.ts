@@ -21,6 +21,7 @@ export function guardMotion(
   facing: Facing,
   recoilElapsed?: number,
   mode: GuardMode = 'guard',
+  parryTier: 1 | 2 | 3 = 1,
 ): GuardPoseMotion {
   const t = Math.max(0, elapsed), motion = HERO_GUARD_MOTION;
   const ready = 1 - Math.exp(-t / motion.readyMs);
@@ -61,15 +62,22 @@ export function guardMotion(
   }
 
   if (mode === 'deflect') {
-    const r = recoilElapsed !== undefined && recoilElapsed >= 0 ? Math.min(1, recoilElapsed / 180) : 1;
-    const burst = Math.exp(-3.6 * r);
-    const wave = burst * Math.cos(r * Math.PI * 1.4);
+    const tier = parryTier <= 1 ? 1 : parryTier >= 3 ? 3 : 2;
+    const dur = tier === 3 ? 210 : tier === 2 ? 175 : 155;
+    const r = recoilElapsed !== undefined && recoilElapsed >= 0 ? Math.min(1, recoilElapsed / dur) : 1;
+    const burst = Math.exp(-4.2 * r);
+    const ring = burst * Math.cos(r * Math.PI * (tier === 1 ? 2.2 : tier === 2 ? 1.8 : 1.5));
+    // 나인솔즈식 '딱! / 탕! / 캉!!': 검을 뒤로 헐렁하게 젖히지 않고 공격 쪽으로 단단히 버티며 단계별로 압축·토크를 격상한다.
+    const lean = tier === 3 ? 0.072 : tier === 2 ? 0.048 : 0.032;
+    const squash = tier === 3 ? 0.088 : tier === 2 ? 0.068 : 0.052;
+    const dip = tier === 3 ? 4.4 : tier === 2 ? 3.4 : 2.0;
+    const bladeLock = tier === 3 ? -0.20 * ring : tier === 2 ? -0.14 * burst : -0.09 * ring;
     return {
-      bodyAngle: (side * (-0.068 * wave + 0.014 * burst)) || 0,
-      swordAngle: -0.34 * burst,
-      scaleX: 1 + 0.065 * burst,
-      scaleY: 1 - 0.055 * burst,
-      offsetY: 2.5 * burst,
+      bodyAngle: (side * (lean * burst - 0.018 * ring)) || 0,
+      swordAngle: bladeLock || 0,
+      scaleX: 1 + squash * burst,
+      scaleY: 1 - squash * 1.04 * burst,
+      offsetY: dip * burst,
     };
   }
 

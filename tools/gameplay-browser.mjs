@@ -4503,7 +4503,7 @@ test('Phase 1 모션 개편: 전방 130° 패링·1·2회 무슬로우/3회 슬�
     p.revive(1000, 650); h.setAttackFacing('right'); p.face(1);
     s.now = 1000; s.parryReadyAt = 0; s.parryChain = { count: 0, lastAt: -Infinity };
 
-    // 1) 오른쪽을 본 채 우상 대각선(45°) 공격을 정밀 패링: 130°(±65°) 안이므로 성공 + 1회는 슬로우아웃 없음 + 발도 반격 창 열림 + 능동 튕겨내기 포즈 스냅
+    // 1) 오른쪽을 본 채 우상 대각선(45°) 공격을 정밀 패링: 130°(±65°) 안이므로 성공 + 1회는 슬로우아웃 없음 + 발도 반격 창 열림 + 1단 철벽 포즈 스냅
     e.character.revive(1070, 580);
     s.blockButton.pressed = true; s.updatePlayer(s.now, 0);
     const parried45 = s.onEnemyStrike(e, { fromX: e.character.x, fromY: e.character.y, toX: p.x, toY: p.y, radiusX: 80, radiusY: 80, dx: -0.7, dy: 0.7, melee: true });
@@ -4532,7 +4532,7 @@ test('Phase 1 모션 개편: 전방 130° 패링·1·2회 무슬로우/3회 슬�
 
     // 4) 등 뒤(180°) 공격은 자동 보정 없이 130° 밖이므로 패링 실패
     p.revive(1000, 650); h.setAttackFacing('right'); p.face(1);
-    s.parryReadyAt = 0; p.invulnerableUntil = 0;
+    s.parryReadyAt = 0; s.parryMultiUntil = 0; p.invulnerableUntil = 0;
     const hpBeforeBack = p.hp;
     e.character.revive(930, 650);
     s.blockButton.pressed = true; s.updatePlayer(s.now, 0);
@@ -4548,10 +4548,28 @@ test('Phase 1 모션 개편: 전방 130° 패링·1·2회 무슬로우/3회 슬�
     s.onEnemyStrike(e, { fromX: e.character.x, fromY: e.character.y, toX: p.x, toY: p.y, radiusX: 80, radiusY: 60, dx: -1, dy: 0, melee: true });
     const frameAfterImperfect = h.image.frame.name;
 
-    return { parried45, deflectFrameAfterPerfect, frameAfterImperfect, slowAfter1, riposteOpen, riposteTrace, heldDuringPause, moveCanceled, accelVx, fullVx, stoppedVx, backHit };
+    // 6) 연속 1→2→3단 정밀 패링 시 1·2·3단 전용 패링 모션이 순서대로 전환된다
+    p.revive(1000, 650); h.setAttackFacing('right'); p.face(1);
+    s.now += 800; s.parryReadyAt = 0; s.parryMultiUntil = 0; p.invulnerableUntil = 0;
+    s.parryChain = { count: 0, lastAt: -Infinity };
+    e.character.revive(1080, 650);
+    s.blockButton.pressed = true; s.updatePlayer(s.now, 0);
+    s.onEnemyStrike(e, { fromX: e.character.x, fromY: e.character.y, toX: p.x, toY: p.y, radiusX: 80, radiusY: 60, dx: -1, dy: 0, melee: true });
+    s.now += 240; p.invulnerableUntil = 0; s.parryReadyAt = 0; e.character.revive(1080, 650);
+    s.blockButton.pressed = true; s.updatePlayer(s.now, 0);
+    s.onEnemyStrike(e, { fromX: e.character.x, fromY: e.character.y, toX: p.x, toY: p.y, radiusX: 80, radiusY: 60, dx: -1, dy: 0, melee: true });
+    const deflectFrameTier2 = h.image.frame.name;
+    s.now += 240; p.invulnerableUntil = 0; s.parryReadyAt = 0; e.character.revive(1080, 650);
+    s.blockButton.pressed = true; s.updatePlayer(s.now, 0);
+    s.onEnemyStrike(e, { fromX: e.character.x, fromY: e.character.y, toX: p.x, toY: p.y, radiusX: 80, radiusY: 60, dx: -1, dy: 0, melee: true });
+    const deflectFrameTier3 = h.image.frame.name;
+
+    return { parried45, deflectFrameAfterPerfect, deflectFrameTier2, deflectFrameTier3, frameAfterImperfect, slowAfter1, riposteOpen, riposteTrace, heldDuringPause, moveCanceled, accelVx, fullVx, stoppedVx, backHit };
   })()`);
   assert.equal(result.parried45, true);
-  assert.equal(result.deflectFrameAfterPerfect, 'parry-deflect-side', '정밀 패링 순간 4방향 전용 능동 튕겨내기 포즈로 즉시 스냅');
+  assert.equal(result.deflectFrameAfterPerfect, 'parry-deflect-side-1', '1단 정밀 패링 순간 1단 철벽 포즈로 즉시 스냅');
+  assert.equal(result.deflectFrameTier2, 'parry-deflect-side-2', '2단 정밀 패링 순간 2단 사선 흘려치기 포즈로 전환');
+  assert.equal(result.deflectFrameTier3, 'parry-deflect-side-3', '3단 정밀 패링 순간 3단 폭발 공명 튕겨내기 포즈로 전환');
   assert.equal(result.frameAfterImperfect, 'guard-side', '불완전 막기는 기존 버팀 가드 포즈 유지');
   assert.equal(result.slowAfter1, 0, '1회 정밀 패링은 슬로우아웃 없이 경쾌하게 연결');
   assert.equal(result.riposteOpen, true);

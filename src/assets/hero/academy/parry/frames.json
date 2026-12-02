@@ -1,95 +1,283 @@
 {
   "frames": [
     {
-      "name": "parry-deflect-side",
+      "name": "parry-deflect-side-1",
       "texture": "hero-academy-parry-deflect",
       "x": 4,
       "y": 4,
-      "w": 197,
+      "w": 205,
       "h": 304,
-      "originX": 0.5177664974619289,
-      "originY": 1,
-      "scale": 1,
-      "grip": {
-        "x": 182,
-        "y": 120
-      },
-      "blade": {
-        "base": {
-          "x": 187.63,
-          "y": 109.4
-        },
-        "tip": {
-          "x": 258.05,
-          "y": -23.04
-        }
-      },
-      "gripCover": {
-        "name": "parry-deflect-side-grip",
-        "x": 166,
-        "y": 102,
-        "w": 30,
-        "h": 36,
-        "atlasX": 170,
-        "atlasY": 106
-      }
-    },
-    {
-      "name": "parry-deflect-front",
-      "texture": "hero-academy-parry-deflect",
-      "x": 205,
-      "y": 4,
-      "w": 162,
-      "h": 304,
-      "originX": 0.5246913580246914,
-      "originY": 1,
-      "scale": 1,
-      "grip": {
-        "x": 22,
-        "y": 122
-      },
-      "blade": {
-        "base": {
-          "x": 15.12,
-          "y": 112.17
-        },
-        "tip": {
-          "x": -70.92,
-          "y": -10.7
-        }
-      },
-      "gripCover": {
-        "name": "parry-deflect-front-grip",
-        "x": 4,
-        "y": 104,
-        "w": 34,
-        "h": 36,
-        "atlasX": 209,
-        "atlasY": 108
-      }
-    },
-    {
-      "name": "parry-deflect-back",
-      "texture": "hero-academy-parry-deflect",
-      "x": 371,
-      "y": 4,
-      "w": 181,
-      "h": 304,
-      "originX": 0.580110497237569,
+      "originX": 0.5829,
       "originY": 1,
       "scale": 1,
       "grip": {
         "x": 168,
-        "y": 122
+        "y": 184
       },
       "blade": {
         "base": {
-          "x": 175.39,
-          "y": 112.54
+          "x": 171.71,
+          "y": 172.59
         },
         "tip": {
-          "x": 267.74,
-          "y": -5.66
+          "x": 218.06,
+          "y": 29.93
+        }
+      },
+      "gripCover": {
+        "name": "parry-deflect-side-1-grip-cover",
+        "x": 154,
+        "y": 168,
+        "w": 28,
+        "h": 32,
+        "atlasX": 158,
+        "atlasY": 172
+      }
+    },
+    {
+      "name": "parry-deflect-side-2",
+      "texture": "hero-academy-parry-deflect",
+      "x": 213,
+      "y": 25,
+      "w": 223,
+      "h": 283,
+      "originX": 0.5385,
+      "originY": 1,
+      "scale": 1,
+      "grip": {
+        "x": 204,
+        "y": 204
+      },
+      "blade": {
+        "base": {
+          "x": 212.63,
+          "y": 195.66
+        },
+        "tip": {
+          "x": 320.53,
+          "y": 91.46
+        }
+      },
+      "gripCover": {
+        "name": "parry-deflect-side-2-grip-cover",
+        "x": 190,
+        "y": 189,
+        "w": 28,
+        "h": 30,
+        "atlasX": 403,
+        "atlasY": 214
+      }
+    },
+    {
+      "name": "parry-deflect-side-3",
+      "texture": "hero-academy-parry-deflect",
+      "x": 440,
+      "y": 17,
+      "w": 291,
+      "h": 291,
+      "originX": 0.4831,
+      "originY": 1,
+      "scale": 1,
+      "grip": {
+        "x": 274,
+        "y": 158
+      },
+      "blade": {
+        "base": {
+          "x": 279.26,
+          "y": 147.21
+        },
+        "tip": {
+          "x": 345.02,
+          "y": 12.39
+        }
+      },
+      "gripCover": {
+        "name": "parry-deflect-side-3-grip-cover",
+        "x": 257,
+        "y": 143,
+        "w": 30,
+        "h": 30,
+        "atlasX": 697,
+        "atlasY": 160
+      }
+    },
+    {
+      "name": "parry-deflect-front-1",
+      "texture": "hero-academy-parry-deflect",
+      "x": 4,
+      "y": 312,
+      "w": 183,
+      "h": 304,
+      "originX": 0.5437,
+      "originY": 1,
+      "scale": 1,
+      "grip": {
+        "x": 66,
+        "y": 186
+      },
+      "blade": {
+        "base": {
+          "x": 74.92,
+          "y": 177.97
+        },
+        "tip": {
+          "x": 186.39,
+          "y": 77.6
+        }
+      },
+      "gripCover": {
+        "name": "parry-deflect-front-1-grip-cover",
+        "x": 52,
+        "y": 170,
+        "w": 28,
+        "h": 32,
+        "atlasX": 56,
+        "atlasY": 482
+      }
+    },
+    {
+      "name": "parry-deflect-front-2",
+      "texture": "hero-academy-parry-deflect",
+      "x": 191,
+      "y": 330,
+      "w": 217,
+      "h": 286,
+      "originX": 0.5194,
+      "originY": 1,
+      "scale": 1,
+      "grip": {
+        "x": 186,
+        "y": 160
+      },
+      "blade": {
+        "base": {
+          "x": 177.97,
+          "y": 151.08
+        },
+        "tip": {
+          "x": 77.6,
+          "y": 39.61
+        }
+      },
+      "gripCover": {
+        "name": "parry-deflect-front-2-grip-cover",
+        "x": 172,
+        "y": 144,
+        "w": 28,
+        "h": 32,
+        "atlasX": 363,
+        "atlasY": 474
+      }
+    },
+    {
+      "name": "parry-deflect-front-3",
+      "texture": "hero-academy-parry-deflect",
+      "x": 412,
+      "y": 333,
+      "w": 223,
+      "h": 283,
+      "originX": 0.4695,
+      "originY": 1,
+      "scale": 1,
+      "grip": {
+        "x": 108,
+        "y": 174
+      },
+      "blade": {
+        "base": {
+          "x": 118.79,
+          "y": 168.74
+        },
+        "tip": {
+          "x": 253.61,
+          "y": 102.98
+        }
+      },
+      "gripCover": {
+        "name": "parry-deflect-front-3-grip-cover",
+        "x": 94,
+        "y": 158,
+        "w": 28,
+        "h": 32,
+        "atlasX": 506,
+        "atlasY": 491
+      }
+    },
+    {
+      "name": "parry-deflect-back-1",
+      "texture": "hero-academy-parry-deflect",
+      "x": 4,
+      "y": 620,
+      "w": 192,
+      "h": 304,
+      "originX": 0.542,
+      "originY": 1,
+      "scale": 1,
+      "grip": {
+        "x": 168,
+        "y": 176
+      },
+      "blade": {
+        "base": {
+          "x": 172.1,
+          "y": 164.72
+        },
+        "tip": {
+          "x": 223.4,
+          "y": 23.77
+        }
+      },
+      "weaponBehind": true
+    },
+    {
+      "name": "parry-deflect-back-2",
+      "texture": "hero-academy-parry-deflect",
+      "x": 200,
+      "y": 632,
+      "w": 230,
+      "h": 292,
+      "originX": 0.4742,
+      "originY": 1,
+      "scale": 1,
+      "grip": {
+        "x": 208,
+        "y": 128
+      },
+      "blade": {
+        "base": {
+          "x": 214.88,
+          "y": 118.17
+        },
+        "tip": {
+          "x": 300.92,
+          "y": -4.7
+        }
+      },
+      "weaponBehind": true
+    },
+    {
+      "name": "parry-deflect-back-3",
+      "texture": "hero-academy-parry-deflect",
+      "x": 434,
+      "y": 623,
+      "w": 218,
+      "h": 301,
+      "originX": 0.5921,
+      "originY": 1,
+      "scale": 1,
+      "grip": {
+        "x": 198,
+        "y": 96
+      },
+      "blade": {
+        "base": {
+          "x": 207.19,
+          "y": 88.29
+        },
+        "tip": {
+          "x": 322.1,
+          "y": -8.13
         }
       },
       "weaponBehind": true

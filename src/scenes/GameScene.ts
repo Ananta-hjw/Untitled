@@ -4183,10 +4183,12 @@ export class GameScene extends Phaser.Scene {
           player.flash(chain >= 2 ? 0xfff0b0 : 0xd0f4ff);
         }
         player.knockback.set(awayX * BLOCK.perfectRecoil, awayY * BLOCK.perfectRecoil * VERTICAL_SPEED_RATIO);
-        const deflectDur = chainBreak ? 185 : chain >= 3 ? 165 : 135;
+        const parryVisualTier: 1 | 2 | 3 = chainBreak ? 3 : Math.min(3, Math.max(1, chain, this.absorb.tier)) as 1 | 2 | 3;
+        const deflectDur = parryVisualTier === 3 ? 215 : parryVisualTier === 2 ? 175 : 155;
         this.guardPoseUntil = now + deflectDur;
         this.guardDeflectUntil = now + deflectDur;
         if (player.sprite instanceof HeroSprite) {
+          player.sprite.setParryTier(parryVisualTier);
           player.sprite.setGuarding(true);
           player.sprite.setGuardMode('deflect');
           player.sprite.triggerGuardRecoil();
@@ -4690,9 +4692,10 @@ export class GameScene extends Phaser.Scene {
     this.impacts.parryBurst(x, y, -awayX, -awayY, 'unbound', 3, now, player.y + 2);
     player.flash(0xfff4b0);
     player.knockback.set(awayX * BLOCK.perfectRecoil * 1.15, awayY * BLOCK.perfectRecoil * VERTICAL_SPEED_RATIO);
-    this.guardPoseUntil = now + 220;
-    this.guardDeflectUntil = now + 220;
+    this.guardPoseUntil = now + 225;
+    this.guardDeflectUntil = now + 225;
     if (player.sprite instanceof HeroSprite) {
+      player.sprite.setParryTier(3);
       player.sprite.setGuarding(true);
       player.sprite.setGuardMode('deflect');
       player.sprite.triggerGuardRecoil();
@@ -4894,7 +4897,7 @@ export class GameScene extends Phaser.Scene {
     const hero = player.sprite;
     const charging = this.chargeHoldStart !== undefined && !player.isAttacking && this.dodgeProgress === 1 && !this.blocking;
     const unboundActive = isUnboundActive(time, this.unboundUntil) && !player.isAttacking;
-    const deflectPose = time < this.guardDeflectUntil && !player.isAttacking && this.dodgeProgress === 1 && !this.blocking && !charging;
+    const deflectPose = time < this.guardDeflectUntil && !player.isAttacking && this.dodgeProgress === 1 && !charging;
     const recoilPose = (time < this.guardPoseUntil || deflectPose) && !player.isAttacking && this.dodgeProgress === 1;
     if (hero instanceof HeroSprite) {
       const active = this.blocking || charging || unboundActive || recoilPose;

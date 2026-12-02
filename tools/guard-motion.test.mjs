@@ -42,13 +42,17 @@ test('막기 착지 압축·패링 반동·차지 패링 웅크림과 방출 자
   const readyB = guardMotion(235, 'right', undefined, 'chargeReady');
   assert.notEqual(readyA.swordAngle, readyB.swordAngle, '차지 패링 완료 대기 시 미세 떨림');
 
-  // 능동 튕겨내기(deflect): 정밀 패링 순간 검을 높게 쳐올리며 상체가 탄성 회전하고 좌우가 대칭이다
-  const deflectR = guardMotion(120, 'right', 10, 'deflect');
-  const deflectL = guardMotion(120, 'left', 10, 'deflect');
-  assert.ok(deflectR.swordAngle < -0.22 && deflectR.scaleX > 1.04 && deflectR.scaleY < 0.96);
-  assert.equal(deflectL.bodyAngle, -deflectR.bodyAngle);
-  assert.equal(deflectL.swordAngle, deflectR.swordAngle);
-  assert.equal(guardMotion(120, 'down', 10, 'deflect').bodyAngle, 0);
+  // 능동 튕겨내기(deflect): 나인솔즈식 1·2·3단 단계별 압축·전방 버팀·검 잠금이 뚜렷이 격상되고 좌우 대칭이다
+  const d1 = guardMotion(120, 'right', 10, 'deflect', 1);
+  const d2 = guardMotion(120, 'right', 10, 'deflect', 2);
+  const d3 = guardMotion(120, 'right', 10, 'deflect', 3);
+  const d3Left = guardMotion(120, 'left', 10, 'deflect', 3);
+  assert.ok(d1.scaleX > 1.03 && d1.scaleY < 0.97 && d1.offsetY > 1, '1단 단단한 정지 압축');
+  assert.ok(d2.scaleX > d1.scaleX && d2.offsetY > d1.offsetY, '2단 낮은 중심 흘려치기');
+  assert.ok(d3.scaleX > d2.scaleX && d3.bodyAngle > d2.bodyAngle && d3.offsetY > d2.offsetY, '3단 전신 폭발 버팀');
+  assert.equal(d3Left.bodyAngle, -d3.bodyAngle);
+  assert.equal(d3Left.swordAngle, d3.swordAngle);
+  assert.equal(guardMotion(120, 'down', 10, 'deflect', 2).bodyAngle, 0);
 
   // 차지 패링 방출은 상체와 검을 위로 터뜨린다
   const release = guardMotion(180, 'right', 10, 'unboundRelease');

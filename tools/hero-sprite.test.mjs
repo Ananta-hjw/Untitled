@@ -165,13 +165,15 @@ test('검 막기는 50도 기울인 칼날 중간을 왼손으로 받치고 오�
   assert.equal(guardFrame('down-right'), 'guard-side');
   assert.equal(guardFrame('up-left'), 'guard-side');
   assert.equal(guardFrame('up-right'), 'guard-side');
-  assert.equal(parryDeflectFrame('down'), 'parry-deflect-front');
-  assert.equal(parryDeflectFrame('up'), 'parry-deflect-back');
-  for (const facing of ['left', 'right', 'down-left', 'down-right', 'up-left', 'up-right']) {
-    assert.equal(parryDeflectFrame(facing), 'parry-deflect-side');
+  for (const tier of [1, 2, 3]) {
+    assert.equal(parryDeflectFrame('down', tier), `parry-deflect-front-${tier}`);
+    assert.equal(parryDeflectFrame('up', tier), `parry-deflect-back-${tier}`);
+    for (const facing of ['left', 'right', 'down-left', 'down-right', 'up-left', 'up-right']) {
+      assert.equal(parryDeflectFrame(facing, tier), `parry-deflect-side-${tier}`);
+    }
   }
   const deflect = JSON.parse(readFileSync(new URL('parry/frames.json', root)));
-  assert.equal(deflect.frames.length, 3);
+  assert.equal(deflect.frames.length, 9);
   for (const f of deflect.frames) {
     assert.equal(f.originY, 1);
     assert.ok(f.grip && f.blade && f.blade.tip.y < f.blade.base.y, f.name);

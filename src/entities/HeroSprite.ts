@@ -118,6 +118,7 @@ export class HeroSprite extends Phaser.GameObjects.Container {
   private frame!: SpriteFrame;
   private guarding = false;
   private guardMode: GuardMode = 'guard';
+  private parryTier: 1 | 2 | 3 = 1;
   private guardTime = 0;
   private guardRecoilAt = -Infinity;
   private attackWeaponBehind = false;
@@ -201,6 +202,14 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     this.guardMode = mode;
     if (mode === 'charging') this.guardTime = 0;
     if (this.guarding) this.applyFrame();
+  }
+
+  /** 정밀 패링·연속 패링·파훼 단수(1·2·3단)에 따라 서로 다른 튕겨내기 모션을 선택한다. */
+  setParryTier(tier: number): void {
+    const next: 1 | 2 | 3 = tier <= 1 ? 1 : tier >= 3 ? 3 : 2;
+    if (this.parryTier === next) return;
+    this.parryTier = next;
+    if (this.guarding && this.guardMode === 'deflect') this.applyFrame();
   }
 
   /** 패링·막기로 충격을 받아낸 순간 검과 상체에 짧은 반동을 준다. */
@@ -325,7 +334,7 @@ export class HeroSprite extends Phaser.GameObjects.Container {
   private applyFrame(): void {
     const attacking = this.animation.startsWith('attack');
     const running = !this.guarding && this.animation === 'walk' && this.gait === 'run';
-    const guardPoseName = this.guardMode === 'deflect' ? parryDeflectFrame(this.facing) : guardFrame(this.facing);
+    const guardPoseName = this.guardMode === 'deflect' ? parryDeflectFrame(this.facing, this.parryTier) : guardFrame(this.facing);
     const frame = FRAMES.get(this.guarding ? guardPoseName
       : running ? runFrame(this.facing, this.time)
         : heroFrame(this.animation, attacking ? this.attackFacing : this.facing, this.time))!;
@@ -336,7 +345,7 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     let bodyAngle = 0, scaleX = 1, scaleY = 1, offsetY = 0;
     if (this.guarding) {
       const guardRecoil = this.guardRecoilAt >= 0 ? this.guardTime - this.guardRecoilAt : undefined;
-      const gm = guardMotion(this.guardTime, this.facing, guardRecoil, this.guardMode);
+      const gm = guardMotion(this.guardTime, this.facing, guardRecoil, this.guardMode, this.parryTier);
       bodyAngle = gm.bodyAngle;
       scaleX = gm.scaleX;
       scaleY = gm.scaleY;
@@ -398,8 +407,8 @@ export class HeroSprite extends Phaser.GameObjects.Container {
       // A small settling motion keeps the blade and hilt rigid around the actual fist.
       // guard-back은 원본 검이 왼쪽 위(-140°)를 향하므로 회전 각도 부호를 반전해 다른 방향과 움직임을 맞춘다.
       const guardRecoil = this.guardRecoilAt >= 0 ? this.guardTime - this.guardRecoilAt : undefined;
-      const rawAngle = guardMotion(this.guardTime, this.facing, guardRecoil, this.guardMode).swordAngle;
-      const angle = f.name === 'guard-back' ? -rawAngle : rawAngle;
+      const rawAngle = guardMotion(this.guardTime, this.facing, guardRecoil, this.guardMode, this.parryTier).swordAngle;
+      const angle = f.name === 'guard-back' || f.name.startsWith('parry-deflect-back') ? -rawAngle : rawAngle;
       const pivot = f.grip ?? base;
       const rotate = (p: { x: number; y: number }) => ({
         x: pivot.x + (p.x - pivot.x) * Math.cos(angle) - (p.y - pivot.y) * Math.sin(angle),

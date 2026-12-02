@@ -37,14 +37,18 @@ export function guardFrame(facing: Facing): string {
 }
 
 /**
- * 정밀 패링·연타 파훼·차지 패링 성공 순간의 4방향 전용 능동 튕겨내기(Deflect Snap) 포즈.
+ * 정밀 패링·연타 파훼·차지 패링 성공 순간의 4방향 × 1·2·3단 전용 능동 튕겨내기(Deflect Snap) 포즈.
+ * - 1단: 날렵한 한 손 철벽 쳐내기('딱!')
+ * - 2단: 낮은 중심 사선 흘려치기('탕!')
+ * - 3단/파훼: 전신 런지 공명 튕겨내기('캉!!')
  * 좌측 방향은 side 포즈를 수평 반전해 사용한다.
  */
-export function parryDeflectFrame(facing: Facing): string {
+export function parryDeflectFrame(facing: Facing, tier: 1 | 2 | 3 = 1): string {
+  const t = tier <= 1 ? 1 : tier >= 3 ? 3 : 2;
   const dir = cardinalPoseFacing(facing);
-  if (dir === 'down') return 'parry-deflect-front';
-  if (dir === 'up') return 'parry-deflect-back';
-  return 'parry-deflect-side';
+  if (dir === 'down') return `parry-deflect-front-${t}`;
+  if (dir === 'up') return `parry-deflect-back-${t}`;
+  return `parry-deflect-side-${t}`;
 }
 // Put the drawn striking pose inside each configured damage window.
 const POSE_STARTS = {
