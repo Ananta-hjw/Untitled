@@ -16,7 +16,7 @@ export class AwakenStage {
   private done = false;
 
   constructor(private readonly scene: Phaser.Scene, private readonly onFinish: () => void) {
-    this.veil = scene.add.rectangle(0, 0, 1, VIEW_HEIGHT, 0x020203).setOrigin(0).setScrollFactor(0).setDepth(DEPTH_UI + 80).setName('awaken-veil');
+    this.veil = scene.add.rectangle(0, 0, 1, VIEW_HEIGHT, 0x020203).setOrigin(0).setScrollFactor(0).setDepth(DEPTH_UI + 80).setInteractive().setName('awaken-veil');
     this.light = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH_UI + 81).setName('awaken-light');
     this.layout();
     this.paint();

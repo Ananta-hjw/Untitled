@@ -154,7 +154,12 @@ export class HeroSprite extends Phaser.GameObjects.Container {
   play(key: string): this {
     const name = key.slice(key.lastIndexOf('-') + 1) as HeroAction;
     if (!['idle', 'walk', 'attack1', 'attack2', 'attack3', 'dodge', 'death'].includes(name)) return this;
-    if (name.startsWith('attack') || name === 'dodge' || name === 'death') this.guarding = false;
+    if (name.startsWith('attack') || name === 'dodge' || name === 'death') {
+      this.guarding = false;
+      this.guardMode = 'guard';
+      this.guardRecoilAt = -Infinity;
+      this.guardTime = 0;
+    }
     this.animation = name;
     this.time = 0;
     this.finished = false;
@@ -199,8 +204,12 @@ export class HeroSprite extends Phaser.GameObjects.Container {
   /** 일반 막기·차지 패링 충전·차지 패링 방출 상태를 반영한다. */
   setGuardMode(mode: GuardMode): void {
     if (this.guardMode === mode) return;
+    const prev = this.guardMode;
     this.guardMode = mode;
-    if (mode === 'charging') this.guardTime = 0;
+    if (mode === 'charging' || (mode === 'guard' && prev === 'deflect')) {
+      this.guardTime = 0;
+      if (mode === 'guard') this.guardRecoilAt = -Infinity;
+    }
     if (this.guarding) this.applyFrame();
   }
 
@@ -405,10 +414,10 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     let { base, tip } = pose.blade;
     if (this.guarding && (f.grip || this.guardMode === 'deflect')) {
       // A small settling motion keeps the blade and hilt rigid around the actual fist.
-      // guard-back은 원본 검이 왼쪽 위(-140°)를 향하므로 회전 각도 부호를 반전해 다른 방향과 움직임을 맞춘다.
+      // 원본 검이 왼쪽 위(tip.x < base.x)를 향하는 포즈(guard-back, parry-deflect-front-2 등)만 회전 각도 부호를 반전해 반동 방향을 맞춘다.
       const guardRecoil = this.guardRecoilAt >= 0 ? this.guardTime - this.guardRecoilAt : undefined;
       const rawAngle = guardMotion(this.guardTime, this.facing, guardRecoil, this.guardMode, this.parryTier).swordAngle;
-      const angle = f.name === 'guard-back' || f.name.startsWith('parry-deflect-back') ? -rawAngle : rawAngle;
+      const angle = tip.x < base.x ? -rawAngle : rawAngle;
       const pivot = f.grip ?? base;
       const rotate = (p: { x: number; y: number }) => ({
         x: pivot.x + (p.x - pivot.x) * Math.cos(angle) - (p.y - pivot.y) * Math.sin(angle),

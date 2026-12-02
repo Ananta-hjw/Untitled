@@ -57,9 +57,9 @@ export class RestStage {
     }
     this.actor = scene.add.image(0, 0, key, data.frames[0].name).setName('rest-hero-pose');
     this.veil = scene.add.rectangle(0, 0, 1, VIEW_HEIGHT, 0x091426).setOrigin(0).setScrollFactor(0)
-      .setDepth(DEPTH_UI - 1).setAlpha(0).setName('rest-veil');
+      .setDepth(DEPTH_UI - 1).setAlpha(0).setInteractive().setName('rest-veil');
     if (shot.kind === 'sleep') {
-      const black = scene.add.rectangle(0, 0, 1, VIEW_HEIGHT, 0x090707).setOrigin(0).setName('rest-backdrop');
+      const black = scene.add.rectangle(0, 0, 1, VIEW_HEIGHT, 0x090707).setOrigin(0).setInteractive().setName('rest-backdrop');
       this.room = scene.add.image(0, 0, ROOM_KEY).setName('rest-bedroom');
       this.light = scene.add.graphics().setName('rest-morning-light');
       this.screen = scene.add.container(0, 0, [black, this.room, this.light, this.veil, this.actor])

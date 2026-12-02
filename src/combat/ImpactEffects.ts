@@ -610,7 +610,8 @@ export class ImpactEffects {
     });
     // 흙먼지와 슬라임 파편은 빛이 아니라서 더하기 합성을 쓰지 않는다.
     const additive = texture !== TEX.dust && texture !== TEX.drop;
-    p.image.setTexture(texture).setTint(o.tint).setRotation(o.rotation ?? 0)
+    const initRot = o.align && (o.vx || o.vy) ? Math.atan2(o.vy ?? 0, o.vx ?? 0) : (o.rotation ?? 0);
+    p.image.setTexture(texture).setTint(o.tint).setRotation(initRot)
       .setBlendMode(additive ? Phaser.BlendModes.ADD : Phaser.BlendModes.NORMAL)
       .setPosition(o.x, o.y - p.h).setScale(o.scale0, o.scale0 * p.flat).setAlpha(o.alpha0)
       .setDepth(o.depthOverride ?? o.y + p.depthOffset).setVisible(true);

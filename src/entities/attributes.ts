@@ -15,7 +15,7 @@ export const STAT_INFO: Record<StatId, { name: string; short: string; descriptio
   str: { name: '힘', short: 'STR', description: '공격력이 오른다.' },
   vit: { name: '체력', short: 'VIT', description: '최대 체력이 오른다.' },
   def: { name: '방어력', short: 'DEF', description: '받는 피해가 줄어든다.' },
-  dex: { name: '민첩', short: 'DEX', description: '치명타 확률·치명타 피해·회피 확률이 오르고 회피를 더 빨리 쓴다.' },
+  dex: { name: '민첩', short: 'DEX', description: '치명타 확률·치명타 피해가 오르고 회피를 더 빨리 쓴다.' },
 };
 
 export function zeroStats(): StatBlock {
@@ -55,8 +55,6 @@ export interface DerivedStats {
   maxMp: number;
   /** 받는 피해에 곱한다 (1 이하) */
   damageTaken: number;
-  /** 적의 공격을 그냥 피할 확률 (0~maxEvade) */
-  evadeChance: number;
   /** 회피 재사용 대기에 곱한다 (1 이하, 최소 minDodgeScale) */
   dodgeCooldown: number;
   /** 치명타 확률 (0~1, 기본 10% + 민첩 보너스) */
@@ -78,7 +76,6 @@ export function deriveStats(level: number, stats: StatBlock): DerivedStats {
     damageMax: Math.max(1, base.damageMax + strBonus),
     maxMp: Math.max(1, maxManaForLevel(level)),
     damageTaken: Math.max(ATTRIBUTES.minDamageTaken, Math.round((1 - ATTRIBUTES.defensePerDef * defOver) * 1000) / 1000),
-    evadeChance: Math.min(ATTRIBUTES.maxEvade, ATTRIBUTES.evadePerDex * dexOver),
     dodgeCooldown: Math.max(ATTRIBUTES.minDodgeScale, 1 - ATTRIBUTES.dodgePerDex * dexOver),
     critChance: Math.min(1, HIT_FEEL.critChance + ATTRIBUTES.critPerDex * dexOver),
     critDamage: HIT_FEEL.critDamage + ATTRIBUTES.critDamagePerDex * dexOver,
@@ -135,14 +132,12 @@ export function statCardDetail(level: number, stats: StatBlock, stat: StatId): S
     }
     case 'dex': {
       const critCapped = now.critChance >= 1;
-      const evadeCapped = now.evadeChance >= ATTRIBUTES.maxEvade;
       const dodgeCapped = now.dodgeCooldown <= ATTRIBUTES.minDodgeScale;
       return {
-        summary: '치명타 · 회피 확률 · 회피 속도 상승',
+        summary: '치명타 · 회피 속도 상승',
         rows: [
           { label: '치명타 확률', value: critCapped ? '최대 (100%)' : `${pct1(now.critChance)} → ${pct1(next.critChance)}`, capped: critCapped },
           { label: '치명타 피해', value: `${pct(now.critDamage)} → ${pct(next.critDamage)}` },
-          { label: '회피 확률', value: evadeCapped ? `최대 (${pct(ATTRIBUTES.maxEvade)})` : `${pct1(now.evadeChance)} → ${pct1(next.evadeChance)}`, capped: evadeCapped },
           { label: '회피 대기', value: dodgeCapped ? `최대 (−${Math.round((1 - ATTRIBUTES.minDodgeScale) * 100)}%)` : `${pct1(now.dodgeCooldown)} → ${pct1(next.dodgeCooldown)}`, capped: dodgeCapped },
         ],
       };
@@ -169,9 +164,8 @@ export function statGain(level: number, stats: StatBlock, stat: StatId): string 
       const crit = now.critChance >= 1
         ? `치명타 이미 최대(100%), 배율 ${pct(now.critDamage)} → ${pct(next.critDamage)}`
         : `치명타 ${pct1(now.critChance)} → ${pct1(next.critChance)}, 배율 ${pct(now.critDamage)} → ${pct(next.critDamage)}`;
-      const evade = now.evadeChance >= ATTRIBUTES.maxEvade ? '회피 최대(30%)' : `회피 ${pct1(now.evadeChance)} → ${pct1(next.evadeChance)}`;
-      const dodge = now.dodgeCooldown <= ATTRIBUTES.minDodgeScale ? '대기 최대(−30%)' : `대기 ${pct1(now.dodgeCooldown)} → ${pct1(next.dodgeCooldown)}`;
-      return `${crit}\n${evade}, ${dodge}`;
+      const dodge = now.dodgeCooldown <= ATTRIBUTES.minDodgeScale ? '회피 대기 최대(−30%)' : `회피 대기 ${pct1(now.dodgeCooldown)} → ${pct1(next.dodgeCooldown)}`;
+      return `${crit}\n${dodge}`;
     }
   }
 }

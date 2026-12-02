@@ -45,6 +45,8 @@ export class ActionButton {
   private readonly icon?: Phaser.GameObjects.Image;
   private readonly text: Phaser.GameObjects.Text;
   private pointerId: number | null = null;
+  private holdTimer?: Phaser.Time.TimerEvent;
+  private held = false;
   private iconAssigned = false;
   private readonly cooldownShade?: Phaser.GameObjects.Graphics;
   private readonly cooldownText?: Phaser.GameObjects.Text;
@@ -81,8 +83,6 @@ export class ActionButton {
         fontStyle: 'bold', color: '#fff4d7', stroke: '#102019', strokeThickness: 4 })
         .setOrigin(.5).setScrollFactor(0).setDepth(DEPTH_UI + 3).setResolution(2).setVisible(false);
     }
-    let holdTimer: Phaser.Time.TimerEvent | undefined;
-    let held = false;
     const onDown = (pointer: Phaser.Input.Pointer) => {
       if (this.pointerId !== null || !this.shown) return;
       const reach = this.radius * this.sizeScale * 1.2;
@@ -93,12 +93,14 @@ export class ActionButton {
       // 누른 것이면 무시한다. 그러지 않으면 창이 닫힌 뒤 눌림이 남아 공명 같은 버튼이 저절로 쓰였다.
       if (scene.input.hitTestPointer(pointer).some((o) => covers(o, this.image.depth))) return;
       if (options.ignore?.(pointer)) return;
+      this.holdTimer?.remove();
+      this.holdTimer = undefined;
       this.pointerId = pointer.id;
       this.pressed = !options.releaseToPress;
-      held = false;
-      if (options.onLongPress) holdTimer = scene.time.delayedCall(450, () => {
+      this.held = false;
+      if (options.onLongPress) this.holdTimer = scene.time.delayedCall(450, () => {
         if (this.pointerId === pointer.id && this.shown) {
-          held = true;
+          this.held = true;
           this.pressed = false;
           options.onLongPress?.();
         }
@@ -107,26 +109,24 @@ export class ActionButton {
     };
     const onUp = (pointer: Phaser.Input.Pointer) => {
       if (pointer.id !== this.pointerId) return;
-      if (options.releaseToPress && !held) this.pressed = true;
-      release();
+      if (options.releaseToPress && !this.held) this.pressed = true;
+      this.release();
     };
-    const release = () => {
-      holdTimer?.remove();
-      holdTimer = undefined;
-      this.pointerId = null;
-      this.setPressed(false);
-    };
+    const onBlur = () => this.release();
 
     scene.input.on(Phaser.Input.Events.POINTER_DOWN, onDown);
     scene.input.on(Phaser.Input.Events.POINTER_UP, onUp);
     scene.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, onUp);
-    scene.game.events.on(Phaser.Core.Events.BLUR, release);
+    scene.game.events.on(Phaser.Core.Events.BLUR, onBlur);
+    scene.game.events.on(Phaser.Core.Events.HIDDEN, onBlur);
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      holdTimer?.remove();
+      this.holdTimer?.remove();
+      this.holdTimer = undefined;
       scene.input.off(Phaser.Input.Events.POINTER_DOWN, onDown);
       scene.input.off(Phaser.Input.Events.POINTER_UP, onUp);
       scene.input.off(Phaser.Input.Events.POINTER_UP_OUTSIDE, onUp);
-      scene.game.events.off(Phaser.Core.Events.BLUR, release);
+      scene.game.events.off(Phaser.Core.Events.BLUR, onBlur);
+      scene.game.events.off(Phaser.Core.Events.HIDDEN, onBlur);
     });
   }
 
@@ -170,6 +170,15 @@ export class ActionButton {
     this.refresh();
   }
 
+  /** 누르고 있던 터치와 길게 누르기 타이머를 즉시 해제한다. */
+  release(): void {
+    this.holdTimer?.remove();
+    this.holdTimer = undefined;
+    this.held = false;
+    this.pointerId = null;
+    this.setPressed(false);
+  }
+
   /** 숨기면 눌리지 않는다. 누르고 있던 중이면 뗀 것으로 친다. */
   setVisible(visible: boolean): void {
     if (visible === this.shown) return;
@@ -179,9 +188,8 @@ export class ActionButton {
     this.icon?.setVisible(visible && this.iconAssigned);
     this.drawCooldown();
     if (!visible) {
-      this.pointerId = null;
       this.pressed = false;
-      this.setPressed(false);
+      this.release();
     }
   }
 

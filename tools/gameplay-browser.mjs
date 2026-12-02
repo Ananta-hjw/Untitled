@@ -686,8 +686,9 @@ test('실제 이동 방향에 맞는 원본 프레임을 표시하고 정지·�
 test('1·2·3타 휘두르기 음원은 빗나가도 한 번 재생되고 명중음은 별도로 난다', async () => {
   await load();
   await send('Runtime.evaluate', {
-    expression: "window.__game.scene.getScene('game').combatAudio.unlock()",
+    expression: "(() => { const a = window.__game.scene.getScene('game').combatAudio; a.unlock(); return a.ctx?.resume?.(); })()",
     userGesture: true,
+    awaitPromise: true,
   });
   await until(() => evaluate("window.__game.scene.getScene('game').combatAudio.swingBuffers?.length === 3"));
   const runs = await evaluate(`(() => {
@@ -736,8 +737,9 @@ test('1·2·3타 휘두르기 음원은 빗나가도 한 번 재생되고 명중
 test('1·2·3타 명중음과 1.8초 이내 1·2·3연속 정밀 패링 음원은 인라인 MP3가 합성음 대신 트림된 길이로 재생된다', async () => {
   await load();
   await send('Runtime.evaluate', {
-    expression: "window.__game.scene.getScene('game').combatAudio.unlock()",
+    expression: "(() => { const a = window.__game.scene.getScene('game').combatAudio; a.unlock(); return a.ctx?.resume?.(); })()",
     userGesture: true,
+    awaitPromise: true,
   });
   await until(() => evaluate("window.__game.scene.getScene('game').combatAudio.buffers.size === 6"));
   const result = await evaluate(`(() => {
@@ -2539,11 +2541,7 @@ test('막기는 누른 순간 잠깐만 막는 패링이다: 앞에서 온 공�
     const back = strike(-1);
     settle(); parry(); settle();
     const late = strike(1);
-    // 민첩: 회피 확률이 100%면 맞지 않는다.
-    settle(); s.derived.evadeChance = 1;
-    const evaded = strike(1);
-    s.derived.evadeChance = 0;
-    return { blocking, shield, front, stunned, counter, again, open, back, late, evaded, dodgeLeft, dodgeFloor };
+    return { blocking, shield, front, stunned, counter, again, open, back, late, dodgeLeft, dodgeFloor };
   })()`);
   assert.equal(result.blocking, true);
   assert.equal(result.shield, true);
@@ -2556,7 +2554,6 @@ test('막기는 누른 순간 잠깐만 막는 패링이다: 앞에서 온 공�
   assert.ok(result.dodgeFloor <= 0 && result.dodgeFloor > -1, `남은 시간이 0.5초보다 적으면 바로 회피할 수 있다: ${result.dodgeFloor}`);
   assert.equal(result.back, result.open, '뒤에서 온 공격은 막지 못한다');
   assert.equal(result.late, result.open, '판정 시간이 지나면 막지 못한다');
-  assert.equal(result.evaded, 0);
 });
 
 test('연타와 흡수: 추적자는 예비 동작 중 따라오며 2연타를 하고, 둘 다 정밀 패링하면 연타가 이어지다 파훼되며, 3단(1.5배)은 시간으로 사라지지 않고 첫 명중에만 부식 웅덩이가 남으며 불완전 막기에 깨진다', async () => {
@@ -3044,8 +3041,10 @@ test('잔광: 보스전에서 쓰러지면 잔광은 결계 정중앙에 남고,
       if (s.sys.isActive() && s.minimap && !s.traveling && s.player && near(s.player, arrive, 10)) break;
       await new Promise(r => setTimeout(r, 10)); step();
     }
-    // 경고가 뜨고 결계가 열리면 잔광이 새 결계 정중앙으로 옮겨진다
-    for (let i = 0; i < 10 && !s.arena; i++) step();
+    // 남쪽 길에서 다시 들어왔을 때는 바로 결계에 갇히지 않고 접근 대기 상태가 되며, 북쪽 보스 길목에 다가가면 결계가 열리고 잔광이 새 결계 정중앙으로 옮겨진다
+    const awaitingBeforeApproach = s.bossAwaitingApproach && !s.arena;
+    s.player.placeAt(arena1.x, arena1.y + 280);
+    for (let i = 0; i < 15 && !s.arena; i++) step();
     const arena2 = { ...s.arena };
     const a2 = { ...s.afterglowSave.afterglow };
     const moved = near(a2, arena2) && !!s.afterglowGlow;
@@ -6815,4 +6814,240 @@ test('Phase 3 8방향 달리기: 야외 전속력은 전용 달리기 시트(좌
   assert.equal(out.upRun.tex, 'hero-academy-run');
   assert.ok(out.upRun.frame.startsWith('run-up-'), JSON.stringify(out.upRun));
   assert.equal(out.slowWalk.tex, 'hero-academy-walk', '약입력은 걷기 시트 유지');
+});
+
+test('전투·모션 버그 회귀: 민첩 확률 회피 삭제·play 가드 초기화·피격 후 가드 해제·감속 걷기 유지·다중 패링 공격 중 차단·스파크 첫 프레임 회전·포효 상태 정리', async () => {
+  await load('south-field&companion=none');
+  const out = await evaluate(`(() => {
+    const s = window.__game.scene.getScene('game'), p = s.player, h = p.sprite, e = s.enemies[0];
+    s.enemies = [e]; s.joystick.vector.set(0, 0);
+    p.revive(1500, 1300); h.setAttackFacing('right'); p.face(1);
+    s.now = 1000; s.parryReadyAt = 0;
+
+    // 1) 민첩이 아무리 높아도 확률 회피가 없으므로 가드 없이 맞으면 반드시 피격된다
+    const hasEvadeField = 'evadeChance' in s.derived;
+    const hpBefore = p.hp;
+    e.character.revive(1560, 1300);
+    s.onEnemyStrike(e, { fromX: 1560, fromY: 1300, toX: p.x, toY: p.y, radiusX: 80, radiusY: 60, dx: -1, dy: 0, melee: true });
+    const hitWithoutEvade = p.hp < hpBefore;
+
+    // 2) 패링 후 공격 캔슬 시 HeroSprite.play()가 guardMode/guardRecoilAt을 초기화해 유령 반동이 남지 않는다
+    p.revive(1500, 1300); p.invulnerableUntil = 0; s.now = 2000; s.parryReadyAt = 0;
+    s.blockButton.pressed = true; s.updatePlayer(s.now, 0);
+    s.onEnemyStrike(e, { fromX: 1560, fromY: 1300, toX: p.x, toY: p.y, radiusX: 80, radiusY: 60, dx: -1, dy: 0, melee: true });
+    h.play('hero-attack1');
+    const afterPlayGuardMode = h.guardMode;
+    const afterPlayRecoilCleared = h.guardRecoilAt === -Infinity;
+
+    // 3) 다중 패링 유예창(65ms) 안에 공격을 시작하면 공짜 패링이 발동하지 않는다
+    p.revive(1500, 1300); p.invulnerableUntil = 0; s.now = 3000; s.parryReadyAt = 0;
+    s.blockButton.pressed = true; s.updatePlayer(s.now, 0);
+    s.onEnemyStrike(e, { fromX: 1560, fromY: 1300, toX: p.x, toY: p.y, radiusX: 80, radiusY: 60, dx: -1, dy: 0, melee: true });
+    s.startAttack(s.now + 10, 1, 0);
+    const multiClearedOnAttack = s.parryMultiUntil === 0;
+
+    // 4) 공격 선딜 중 이동 입력을 누른 채 피격되어도 다음 프레임에 이동 캔슬로 공격이 끊기지 않고, 등 뒤 피격 시 blocking/parryUntil이 즉시 해제된다
+    p.revive(1500, 1300); p.invulnerableUntil = 0; s.now = 4000; s.parryReadyAt = 0;
+    s.startAttack(s.now, 1, 0);
+    s.now += 20;
+    s.hurtPlayer(e, 5, 'test');
+    s.joystick.vector.set(1, 0);
+    s.updatePlayer(s.now + 16, 0.016);
+    const stillAttackingAfterWindupHit = p.isAttacking;
+    s.joystick.vector.set(0, 0);
+    p.endAttack();
+
+    p.revive(1500, 1300); p.invulnerableUntil = 0; s.now = 5000; s.parryReadyAt = 0;
+    s.blockButton.pressed = true; s.updatePlayer(s.now, 0);
+    s.onEnemyStrike(e, { fromX: 1440, fromY: 1300, toX: p.x, toY: p.y, radiusX: 80, radiusY: 60, dx: 1, dy: 0, melee: true });
+    s.updatePlayer(s.now + 16, 0.016);
+    const guardClearedAfterRearHit = !s.blocking && s.parryUntil === 0 && !h.isGuarding;
+
+    // 5) 약입력 걷기에서 키를 뗀 직후 감속 중에도 달리기 시트로 튀지 않고 걷기 시트를 유지한다
+    p.revive(1500, 1300); s.now = 6000;
+    s.joystick.vector.set(0.3, 0);
+    for (let i = 0; i < 6; i++) { h.advance(16); s.updatePlayer(s.now += 16, 0.016); }
+    s.joystick.vector.set(0, 0);
+    h.advance(16); s.updatePlayer(s.now += 16, 0.016);
+    const decelTexFromWalk = h.image.texture.key;
+
+    // 6) ImpactEffects align: true 파티클이 생성 첫 프레임부터 속도 각도로 회전한다
+    s.impacts.parryClash(1500, 1200, 0, Math.PI / 3, 1, s.now, 1300);
+    const alignedRotated = s.impacts.particles.some(pt => pt.align && pt.image.visible && Math.abs(pt.image.rotation) > 0.01);
+
+    // 7) startBossRoar가 deflect/dodge/keyboardBlockPressed를 깔끔히 정리한다
+    p.revive(1500, 1300); s.now = 7000;
+    s.guardDeflectUntil = s.now + 200; s.dodgeProgress = 0.4; s.keyboardBlockPressed = true;
+    h.setGuarding(true); h.setGuardMode('deflect');
+    s.startBossRoar(e);
+    const roarClean = !h.isGuarding && s.guardDeflectUntil === 0 && s.dodgeProgress === 1 && !s.keyboardBlockPressed;
+
+    return { hasEvadeField, hitWithoutEvade, afterPlayGuardMode, afterPlayRecoilCleared, multiClearedOnAttack, stillAttackingAfterWindupHit, guardClearedAfterRearHit, decelTexFromWalk, alignedRotated, roarClean };
+  })()`);
+  assert.equal(out.hasEvadeField, false, 'DerivedStats에서 evadeChance 완전 제거');
+  assert.equal(out.hitWithoutEvade, true, '확률 회피 없이 피격 정상 반영');
+  assert.equal(out.afterPlayGuardMode, 'guard');
+  assert.equal(out.afterPlayRecoilCleared, true);
+  assert.equal(out.multiClearedOnAttack, true);
+  assert.equal(out.stillAttackingAfterWindupHit, true);
+  assert.equal(out.guardClearedAfterRearHit, true);
+  assert.equal(out.decelTexFromWalk, 'hero-academy-walk', '약입력 걷기 감속 시 달리기 시트로 튀지 않음');
+  assert.equal(out.alignedRotated, true, '스파크 생성 첫 프레임부터 속도 방향 회전');
+  assert.equal(out.roarClean, true, '보스 포효 시 가드/회피/블록 입력 깔끔 정리');
+});
+
+test('스토리·UI·입력·오디오·마이너 버그 회귀: 동쪽 고개 나루 차단·대화/연출 입력 잠금·장신구 설명 비겹침·프롤로그 재재생·오디오 루프·마이너 5건', async () => {
+  // 1) 동쪽 고개(east-pass)에서 퀘스트 3 미진행 시 물안개 나루 출구 차단
+  await load('east-pass');
+  const gateBlocked = await evaluate(`(() => {
+    const s = window.__game.scene.getScene('game');
+    const exit = s.map.exits.find(e => e.to === 'ferry-village');
+    return { hasExit: !!exit, reason: exit ? s.exitBlockReason(exit) : null };
+  })()`);
+  assert.equal(gateBlocked.hasExit, true);
+  assert.ok(typeof gateBlocked.reason === 'string' && gateBlocked.reason.length > 0, '퀘스트 3 미진행 시 나루 출구 차단');
+
+  // 2) 종소리의 밤(night-bell 활성) 상태에서 타이틀 이어하기 시 물안개 나루 밤 위치로 복귀
+  await evaluate(`(() => {
+    history.replaceState(null, '', '/');
+    const s = window.__game.scene.getScene('game');
+    s.quests = { 'still-ferry': { status: 'done', count: 1 }, 'night-bell': { status: 'active', count: 0, step: 1 } };
+    s.saveQuests();
+    localStorage.setItem('untitled-rpg.rest', JSON.stringify({ version: 1, point: 'home' }));
+    window.__game.loop.wake();
+    s.scene.restart({ fromTitle: true });
+  })()`);
+  await until(() => evaluate("window.__game.scene.getScene('game')?.player && window.__game.scene.getScene('game')?.mapId === 'ferry-village'"));
+  const nightSpawn = await evaluate(`(() => {
+    window.__game.loop.sleep();
+    const s = window.__game.scene.getScene('game');
+    return { mapId: s.mapId, x: Math.round(s.player.x), y: Math.round(s.player.y) };
+  })()`);
+  assert.equal(nightSpawn.mapId, 'ferry-village', '종소리의 밤 이어하기는 물안개 나루로 복귀');
+  await evaluate("localStorage.removeItem('untitled-rpg.quests'); localStorage.removeItem('untitled-rpg.rest');");
+
+  // 3) 대화 모달 잠금·조이스틱 release·ActionButton holdTimer 해제·장신구 상세 비겹침·HeroSprite/Enemy/OrbAbsorb 마이너 5건
+  await load('south-field&companion=none');
+  const uiAndMinor = await evaluate(`(() => {
+    const s = window.__game.scene.getScene('game'), p = s.player, h = p.sprite, e = s.enemies[0];
+
+    // Dialogue shade interactive & pause/character blocked while dialogue is open
+    const shadeInteractive = !!s.dialogue.shade.input?.enabled;
+    s.dialogue.open([{ speaker: '시온', text: '테스트 대사' }], () => {});
+    s.openPause();
+    const pauseBlockedInDialogue = !s.pauseMenu.isOpen;
+    const menuOpenInDialogue = s.menuOpen();
+    while (s.dialogue.isOpen) s.dialogue.advance();
+
+    // VirtualJoystick.release() clears pointerId/force/vector
+    s.joystick.pointerId = 7;
+    s.joystick.force = 0.8;
+    s.joystick.vector.set(0.8, 0);
+    s.joystick.release();
+    const joystickReleased = !s.joystick.isActive && s.joystick.force === 0 && s.joystick.vector.lengthSq() === 0;
+
+    // ActionButton setVisible(false) clears holdTimer and release() clears isDown
+    const potionBtn = s.potionButton;
+    potionBtn.setVisible(true);
+    potionBtn.holdTimer = s.time.delayedCall(500, () => {});
+    potionBtn.pointerId = 9;
+    potionBtn.setVisible(false);
+    const holdClearedOnHide = !potionBtn.holdTimer && potionBtn.pointerId === null && !potionBtn.isDown;
+    potionBtn.setVisible(true);
+
+    // CharacterPanel equipment tab accessory detail (2줄 컴팩트 모드 포함): description bottom <= button top
+    Object.assign(s.character.gear.bag, {
+      'bronze-bell-earring': 1, 'reed-knot-bracelet': 1, 'clover-charm': 1, 'blue-bead': 1, 'wildflower-bracelet': 1,
+    });
+    s.character.gear.equipped.accessory1 = 'wildflower-bracelet';
+    const openedEquip = s.openCharacterPanel('equip');
+    const cp = s.characterPanel;
+    cp.selectSlot('accessory1');
+    cp.selectCell(3); // bronze-bell-earring (가장 긴 설명)
+    const textBottom = cp.detailText.y + cp.detailText.height;
+    const btnTop = cp.actionButton.y - 19;
+    const accessoryNoOverlap = openedEquip && cp.entries.length === 5 && cp.detailText.visible && textBottom <= btnTop;
+    cp.close();
+
+    // HeroSprite: deflect -> guard resets guardTime and guardRecoilAt
+    h.setGuarding(true);
+    h.setGuardMode('deflect');
+    h.guardTime = 0.25;
+    h.triggerGuardRecoil();
+    h.setGuardMode('guard');
+    const guardResetFromDeflect = h.guardTime === 0 && h.guardRecoilAt === -Infinity;
+    h.setGuarding(false);
+
+    // Enemy.kill() clears pending swingCue
+    e.swingCue = true;
+    e.kill();
+    const swingCueClearedOnKill = e.takeSwingCue() === false;
+
+    // launchOrbAbsorb uses cam.worldView.x/y when zoomed
+    s.cameras.main.setZoom(1.12);
+    s.cameras.main.preRender();
+    let orbStart = null;
+    const origAbsorbOrb = s.impacts.absorbOrb.bind(s.impacts);
+    s.impacts.absorbOrb = (sx, sy, ...rest) => { orbStart = { x: sx, y: sy }; return origAbsorbOrb(sx, sy, ...rest); };
+    s.launchOrbAbsorb(p.x, p.y, 1);
+    s.impacts.absorbOrb = origAbsorbOrb;
+    const expectedSx = (p.x - s.cameras.main.worldView.x) * s.cameras.main.zoom;
+    const expectedSy = (p.y - s.cameras.main.worldView.y) * s.cameras.main.zoom;
+    const orbUsesWorldView = !!orbStart && Math.abs(orbStart.x - expectedSx) < 1 && Math.abs(orbStart.y - expectedSy) < 1;
+    s.cameras.main.setZoom(1);
+
+    // CombatAudio: suspended context skips scheduling; playNoise loops buffer
+    const audio = s.combatAudio;
+    let fakeScheduled = 0;
+    const origCtx = audio.ctx;
+    audio.ctx = { state: 'suspended', resume: () => Promise.resolve(), createOscillator: () => { fakeScheduled++; return {}; } };
+    audio.playGlint(false);
+    const suspendedSkipped = fakeScheduled === 0;
+    let noiseLooped = false;
+    const fakeCtx = {
+      state: 'running', sampleRate: 44100, currentTime: 0, destination: {},
+      createBuffer: () => ({ sampleRate: 44100, getChannelData: () => new Float32Array(5292) }),
+      createBufferSource: () => {
+        const node = { buffer: null, loop: false, connect: () => ({ connect: () => ({ connect: () => {} }) }), start: () => { noiseLooped = node.loop; }, stop: () => {} };
+        return node;
+      },
+      createBiquadFilter: () => ({ type: '', frequency: { setValueAtTime: () => {} }, Q: { setValueAtTime: () => {} }, connect: () => ({ connect: () => {} }) }),
+      createGain: () => ({ gain: { setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} }, connect: () => {} }),
+    };
+    audio.noise = undefined;
+    audio.playNoise(fakeCtx, 0, 0.8, 360, 'lowpass', 0.62, 0.1);
+    audio.ctx = origCtx;
+    audio.noise = undefined;
+
+    return {
+      shadeInteractive, pauseBlockedInDialogue, menuOpenInDialogue, joystickReleased,
+      holdClearedOnHide, accessoryNoOverlap, guardResetFromDeflect, swingCueClearedOnKill,
+      orbUsesWorldView, suspendedSkipped, noiseLooped,
+    };
+  })()`);
+  assert.equal(uiAndMinor.shadeInteractive, true);
+  assert.equal(uiAndMinor.pauseBlockedInDialogue, true);
+  assert.equal(uiAndMinor.menuOpenInDialogue, true);
+  assert.equal(uiAndMinor.joystickReleased, true);
+  assert.equal(uiAndMinor.holdClearedOnHide, true);
+  assert.equal(uiAndMinor.accessoryNoOverlap, true, '장신구 상세 설명이 장착/해제 버튼과 겹치지 않음');
+  assert.equal(uiAndMinor.guardResetFromDeflect, true);
+  assert.equal(uiAndMinor.swingCueClearedOnKill, true);
+  assert.equal(uiAndMinor.orbUsesWorldView, true);
+  assert.equal(uiAndMinor.suspendedSkipped, true);
+  assert.equal(uiAndMinor.noiseLooped, true);
+
+  // 4) PrologueScene 두 번째 재생 시 currentImage 잔여 참조로 크래시하지 않음
+  await evaluate("window.__game.loop.wake(); window.__game.scene.start('prologue', { next: 'title' }); true");
+  await until(() => evaluate("window.__game.scene.isActive('prologue') && !!window.__game.scene.getScene('prologue')?.currentImage"));
+  await evaluate("window.__game.scene.start('title'); true");
+  await until(() => evaluate("window.__game.scene.isActive('title')"));
+  await evaluate("window.__game.scene.start('prologue', { next: 'title' }); true");
+  await until(() => evaluate("window.__game.scene.isActive('prologue') && !!window.__game.scene.getScene('prologue')?.currentImage"));
+  const prologueReplayOk = await evaluate(`(() => {
+    window.__game.loop.sleep();
+    const sc = window.__game.scene.getScene('prologue');
+    return !!sc.currentImage && !sc.outgoingImage && sc.currentImage.active;
+  })()`);
+  assert.equal(prologueReplayOk, true, '프롤로그 재재생 시 파괴된 currentImage 참조 없이 정상 동작');
 });

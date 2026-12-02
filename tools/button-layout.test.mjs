@@ -73,3 +73,25 @@ test('조이스틱 영역은 왼쪽 아래에서 예전 고정 패드보다 넓�
   assert.deepEqual(joystickCenter(10, 715, 95, 1600, 720), { x: 95, y: 625 });
   assert.deepEqual(joystickCenter(400, 500, 95, 1600, 720), { x: 400, y: 500 });
 });
+
+test('조이스틱 쉬는 자리는 4:3 화면에서 버튼·조이스틱을 크게 해도 전투 버튼과 겹치지 않고 화면 안에 있다', async () => {
+  const { joystickRestPosition, joystickZone } = await import('../src/ui/buttonLayout.ts');
+  for (const aspect of [MIN_ASPECT, 16 / 9, 2, MAX_ASPECT]) {
+    const width = Math.round(VIEW_HEIGHT * aspect);
+    for (const buttonScale of SCALES) {
+      const zone = joystickZone(width, VIEW_HEIGHT, buttonScale);
+      const buttons = circles(combatButtonLayout(width, VIEW_HEIGHT, buttonScale), buttonScale);
+      for (const joyScale of SCALES) {
+        const radius = 95 * joyScale;
+        const rest = joystickRestPosition(width, VIEW_HEIGHT, buttonScale, radius);
+        assert.ok(rest.x - radius >= 0 && rest.x + radius <= width && rest.y - radius >= 0 && rest.y + radius <= VIEW_HEIGHT,
+          `in viewport (${width}, btn×${buttonScale}, joy×${joyScale})`);
+        assert.ok(rest.x >= zone.left && rest.x <= zone.right, `center in zone (${width}, btn×${buttonScale}, joy×${joyScale})`);
+        for (const c of buttons) {
+          const dist = Math.hypot(c.x - rest.x, c.y - rest.y);
+          assert.ok(dist > c.r * TOUCH_RATIO + radius, `${c.name} overlap (${width}, btn×${buttonScale}, joy×${joyScale}): ${dist.toFixed(1)}`);
+        }
+      }
+    }
+  }
+});
