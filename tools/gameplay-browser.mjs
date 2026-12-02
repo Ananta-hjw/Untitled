@@ -548,14 +548,19 @@ test('회피·포커스 이탈·사망은 이전 공격 예약을 취소하고 �
 
 test('프레임이 타격 시간 경계를 넘을 때 유효 구간 밖 접촉은 빗나가고 안쪽 접촉만 한 번 맞는다', async () => {
   await load();
-  const results = await evaluate(`(() => {
+  const results = await evaluate(`(async () => {
+    const { strikePoseStart } = await import('/src/entities/heroFrames.ts');
+    const { PLAYER } = await import('/src/config.ts');
     const s = window.__game.scene.getScene('game'), p = s.player, rig = p.sprite, e = s.enemies[0];
     s.enemies = [e]; e.interrupt = () => {};
     const line = (y) => ({ base: { x: 1060, y }, tip: { x: 1150, y } });
     const blade = rig.getBlade, results = [];
+    // 3타의 판정 구간: 타격 자세가 나타날 때부터 hitDelayMs + hitWindowMs까지 (공격 선딜을 바꾸면 함께 따라온다)
+    const open = strikePoseStart(2, 'right'), close = PLAYER.combo[2].hitDelayMs + PLAYER.hitWindowMs;
     for (const [name, from, to, y0, y1] of [
-      ['before', 130, 160, 605, 800], ['after', 230, 250, 700, 605],
-      ['inside', 170, 200, 700, 560], ['both', 100, 300, 700, 500]
+      // 칼날이 적(y 650)을 지나는 순간이 구간 앞·구간 뒤·구간 안·구간을 걸쳐 있는 경우
+      ['before', open - 40, open - 5, 605, 800], ['after', close + 5, close + 30, 700, 605],
+      ['inside', open + 5, close - 5, 700, 560], ['both', open - 50, close + 80, 700, 500]
     ]) {
       p.revive(1000, 650); e.character.revive(1100, 650); s.comboStage = 2; s.comboExpiresAt = 10000;
       s.startAttack(0, 1); s.attackTrace.elapsed = from; s.attackTrace.previous = line(y0);
@@ -649,7 +654,8 @@ test('실제 이동 방향에 맞는 원본 프레임을 표시하고 정지·�
     s.enemies = []; s.now = 1000;
     for (const [name, x, y] of [['up', 0, -1], ['down', 0, 1], ['left', -1, 0], ['right', 1, 0],
       ['down-left', -.707, .707], ['down-right', .707, .707], ['up-left', -.707, -.707], ['up-right', .707, -.707]]) {
-      p.revive(1000, 640); s.joystick.vector.set(x, y);
+      // 걷기 시트를 본다: 야외에서 끝까지 밀면 달리기 시트를 쓰므로(locomotion.ts runInputThreshold) 약하게 민다.
+      p.revive(1000, 640); s.joystick.vector.set(x * .4, y * .4);
       for (let i = 0; i < 3; i++) { hero.advance(50); s.updatePlayer(s.now += 50, .05); }
       const moving = hero.image.frame.name;
       const foot = hero.image.getWorldTransformMatrix().transformPoint(0, 0);
@@ -671,14 +677,15 @@ test('실제 이동 방향에 맞는 원본 프레임을 표시하고 정지·�
     assert.equal(Math.floor(Number(run.moving.slice(5)) / 4), row);
     assert.equal(run.idle, `walk-${row * 4}`);
     assert.equal(run.mirrored, false);
-    assert.ok(run.error < 0.001);
+    // 걸음마다 몸이 살짝 출렁이고 눌린다(locomotion.ts의 절차적 탄성): 발 자리는 1px 안에서만 흔들린다.
+    assert.ok(run.error < 1, JSON.stringify(run));
   }
   for (const [row, name] of ['down-left', 'down-right', 'up-left', 'up-right'].entries()) {
     const run = result.runs.find((r) => r.name === name);
     assert.equal(Math.floor(Number(run.moving.slice(9)) / 4), row);
     assert.equal(run.idle, `diagonal-${row * 4}`);
     assert.equal(run.mirrored, false);
-    assert.ok(run.error < 0.001);
+    assert.ok(run.error < 1, JSON.stringify(run));
   }
   assert.equal(result.reused, true);
 });
@@ -904,7 +911,8 @@ test('8방향의 모든 콤보는 20·30·60·120fps에서 가까운 앞쪽만 �
 
 test('근거리 찌르기와 좌우 올려 베기는 프레임 경계·변동·느린 시간에서도 앞의 적만 한 번 맞힌다', async () => {
   await load('south-field&companion=none');
-  const runs = await evaluate(`(() => {
+  const runs = await evaluate(`(async () => {
+    const { strikePoseStart } = await import('/src/entities/heroFrames.ts');
     const s = window.__game.scene.getScene('game'), p = s.player, hero = p.sprite;
     const enemies = [s.enemies.find(e => e.kind === 'slime'), s.enemies.find(e => e.kind === 'waterdrop-mushroom')];
     s.joystick.vector.set(0, 0);
@@ -944,14 +952,15 @@ test('근거리 찌르기와 좌우 올려 베기는 프레임 경계·변동·�
         }
         hits.push(count); firstHit.push(hitAt);
       }
-      runs.push({ kind: e.kind, pattern: pattern.name, facing, stage, distance, hits, firstHit });
+      // 타격 자세가 나타나는 시각(판정 구간의 시작). 공격 선딜을 바꾸면 이 값도 함께 바뀐다.
+      runs.push({ kind: e.kind, pattern: pattern.name, facing, stage, distance, hits, firstHit, strikeAt: strikePoseStart(stage, facing) });
     }
     return runs;
   })()`);
   assert.equal(runs.length, 168);
   for (const run of runs) {
     assert.deepEqual(run.hits, [1, 0, 0, 0], JSON.stringify(run));
-    assert.ok(run.firstHit[0] + 1e-6 >= (run.stage === 1 ? 105 : 168), '준비 자세에서는 맞히지 않는다: ' + JSON.stringify(run));
+    assert.ok(run.firstHit[0] + 1e-6 >= run.strikeAt, '준비 자세에서는 맞히지 않는다: ' + JSON.stringify(run));
   }
 });
 
@@ -4260,8 +4269,11 @@ test('무기 강화는 외형을 바꾸지 않고, 무기 승급이 별도 레�
 
 test('네 검은 정면 찌르기와 좌우·앞대각선 공격에서 주먹에 맞는 손잡이를 표시한다', async () => {
   await load('village');
-  const results = await evaluate(`(() => {
+  const results = await evaluate(`(async () => {
+    const { heroFrame } = await import('/src/entities/heroFrames.ts');
     const s=window.__game.scene.getScene('game'), h=s.player.sprite;
+    // 1타의 예비 자세(1)와 들어 올림 자세(2)가 보이는 시각: 공격 선딜을 바꾸면 함께 따라온다.
+    const poseTime=(n)=>{ for(let t=0;t<400;t++) if(heroFrame('attack1','right',t).endsWith('-'+n)) return t+1; throw Error('no pose '+n); };
     h.setAttackFacing('down');
     const sample=(action,time)=>{
       h.play('hero-'+action);
@@ -4284,7 +4296,7 @@ test('네 검은 정면 찌르기와 좌우·앞대각선 공격에서 주먹에
       const grips = ['right', 'left', 'down-right', 'down-left'].flatMap(facing => {
         h.setAttackFacing(facing);
         // 공격 자세는 4방향으로 통일되어 대각선도 옆모습 자세를 쓴다. 주먹 덮개가 있는 예비·들어 올림 자세를 본다.
-        const times = [50, 120];
+        const times = [poseTime(1), poseTime(2)];
         return times.map(time => {
           sample('attack1', time);
           const fist = h.supportHand, grip = h.weaponBack, cover = h.frame.gripCover;
@@ -4306,14 +4318,16 @@ test('네 검은 정면 찌르기와 좌우·앞대각선 공격에서 주먹에
     for (const pose of grips) {
       assert.ok(pose.visible && pose.depth, JSON.stringify(pose));
       assert.equal(pose.mirrored, pose.facing.endsWith('left'));
-      const guardSideLimit = pose.facing.startsWith('down') ? .9 : .7;
+      // 새 공격 원화(4e89c99)는 옆모습 예비 자세에서 주먹이 날밑 쪽으로 조금 더 올라가 있다(손잡이의 0.77 지점).
+      const guardSideLimit = pose.facing.startsWith('down') ? .9 : .85;
       // 주먹 덮개는 몸의 불투명 픽셀로 잘라 내므로(build_attack_six.py) 덮개 상자의 가운데가 손잡이 선에서 조금 비켜날 수 있다.
       assert.ok(pose.throughFist < 3 && pose.alongGrip > .2 && pose.alongGrip < guardSideLimit, JSON.stringify(pose));
     }
     assert.equal(end.body,'attack2-front6-5');
     assert.equal(start.body,'attack3-front6-0');
     assert.equal(thrust.body,'attack3-front6-3');
-    assert.deepEqual(end.blade,start.blade);
+    // 2타 마무리와 3타 첫 자세의 칼은 같은 자리에서 이어진다 (새 원화는 1~2px 안에서 맞춘다).
+    for (const k of ['base','tip']) assert.ok(Math.hypot(end.blade[k].x-start.blade[k].x,end.blade[k].y-start.blade[k].y)<2, JSON.stringify({end:end.blade,start:start.blade}));
     for (const pose of [end,start,thrust]) {
       assert.equal(pose.front,`${id}-down`);
       assert.equal(pose.grip,`${id}-down-grip`);
