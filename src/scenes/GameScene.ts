@@ -2068,6 +2068,24 @@ export class GameScene extends Phaser.Scene {
       this.chargeHoldStart = time;
       this.chargeParryReady = false;
       this.dismissHint();
+      // 막기 시전 즉시 방어 자세를 적용하고 검날 앞쪽에 나인솔즈식 찰나 방어 검호('탁!')를 띄운다.
+      if (player.sprite instanceof HeroSprite) {
+        player.sprite.setGuarding(true);
+        player.sprite.setGuardMode('guard');
+        const gb = player.sprite.getBlade();
+        const gdx = gb.tip.x - gb.base.x, gdy = gb.tip.y - gb.base.y;
+        if (Math.hypot(gdx, gdy) > 10) {
+          const facingVec = attackVector(player.sprite.lookDirection);
+          this.impacts.guardSnap(
+            gb.base.x + gdx * 0.52,
+            gb.base.y + gdy * 0.52,
+            Math.atan2(gdy, gdx),
+            Math.atan2(facingVec.y, facingVec.x),
+            time,
+            player.y + (player.sprite.guardWeaponBehind ? -0.2 : 4),
+          );
+        }
+      }
     } else if (blockHeld && !this.blockNeedsRelease && this.chargeHoldStart === undefined && time >= this.parryReadyAt && !player.isAttacking) {
       this.combatAudio.unlock();
       this.chargeHoldStart = time;
@@ -4213,9 +4231,26 @@ export class GameScene extends Phaser.Scene {
         // 흡수: 막아 낸 적의 힘과 속성을 칼에 담는다(연속 패링 파훼는 한 단 더).
         this.gainAbsorb(enemy, chainBreak ? 2 : 1);
 
+        // 튕겨내기(deflect) 포즈를 먼저 적용한 뒤 실제 칼날 중앙 좌표를 읽어 섬광·초승달 아크가 칼날 위에서 정확히 터지게 한다.
+        const parryVisualTier: 1 | 2 | 3 = chainBreak ? 3 : Math.min(3, Math.max(1, chain, this.absorb.tier)) as 1 | 2 | 3;
+        const deflectDur = parryVisualTier === 3 ? 225 : parryVisualTier === 2 ? 190 : 165;
+        this.guardPoseUntil = now + deflectDur;
+        this.guardDeflectUntil = now + deflectDur;
+        if (player.sprite instanceof HeroSprite) {
+          player.sprite.setParryTier(parryVisualTier);
+          player.sprite.setGuarding(true);
+          player.sprite.setGuardMode('deflect');
+          player.sprite.triggerGuardRecoil();
+        }
+        const deflectBlade = player.sprite instanceof HeroSprite ? player.sprite.getBlade() : blade;
+        const dbDx = deflectBlade ? deflectBlade.tip.x - deflectBlade.base.x : bladeDx;
+        const dbDy = deflectBlade ? deflectBlade.tip.y - deflectBlade.base.y : bladeDy;
+        const clashX = deflectBlade ? deflectBlade.base.x + dbDx * 0.55 : x;
+        const clashY = deflectBlade ? deflectBlade.base.y + dbDy * 0.55 : y;
+
         const sourceAngle = Math.atan2(incomingFromY, incomingFromX);
-        const bladeAngle = bladeDx || bladeDy ? Math.atan2(bladeDy, bladeDx) : sourceAngle + Math.PI / 2;
-        this.impacts.parryClash(x, y, bladeAngle, sourceAngle, chain, now, player.y + 2);
+        const bladeAngle = dbDx || dbDy ? Math.atan2(dbDy, dbDx) : sourceAngle + Math.PI / 2;
+        this.impacts.parryClash(clashX, clashY, bladeAngle, sourceAngle, chain, now, player.y + 2);
         this.parryRiposteUntil = now + BLOCK.riposteWindowMs;
 
         let brokeByChain = false;
@@ -4242,16 +4277,6 @@ export class GameScene extends Phaser.Scene {
           player.flash(chain >= 2 ? 0xfff0b0 : 0xd0f4ff);
         }
         player.knockback.set(awayX * BLOCK.perfectRecoil, awayY * BLOCK.perfectRecoil * VERTICAL_SPEED_RATIO);
-        const parryVisualTier: 1 | 2 | 3 = chainBreak ? 3 : Math.min(3, Math.max(1, chain, this.absorb.tier)) as 1 | 2 | 3;
-        const deflectDur = parryVisualTier === 3 ? 215 : parryVisualTier === 2 ? 175 : 155;
-        this.guardPoseUntil = now + deflectDur;
-        this.guardDeflectUntil = now + deflectDur;
-        if (player.sprite instanceof HeroSprite) {
-          player.sprite.setParryTier(parryVisualTier);
-          player.sprite.setGuarding(true);
-          player.sprite.setGuardMode('deflect');
-          player.sprite.triggerGuardRecoil();
-        }
         // 패링마다 공명 구슬이 1/3씩 차고(보스 연타 파훼 시 +1 보너스), 충돌 지점에서 공명 조각이 HUD 구슬로 빨려 들어간다.
         // 잔광을 되찾기 전에는 구슬에 금이 가 있어 차지 않는다(story/afterglow.ts).
         if (!resonanceCracked(this.afterglowSave)) {
@@ -4260,7 +4285,7 @@ export class GameScene extends Phaser.Scene {
           const nextCharge = addResonanceParts(chargeOnParry(prevCharge, RESONANCE), bonusParts, maxCharge(RESONANCE));
           this.setResonanceCharge(nextCharge);
           if (nextCharge > prevCharge) {
-            this.launchOrbAbsorb(x, y, nextCharge);
+            this.launchOrbAbsorb(clashX, clashY, nextCharge);
           }
         }
         // 쌓여 있던 내상도 정밀 패링 보상으로 즉시 일부 회복한다.
@@ -4755,10 +4780,6 @@ export class GameScene extends Phaser.Scene {
     this.nextAttackAt = Math.min(this.nextAttackAt, now);
     this.parryChain = nextParryChain(this.parryChain, now);
 
-    this.combatAudio.playUnboundCounter();
-    this.impacts.parryBurst(x, y, -awayX, -awayY, 'unbound', 3, now, player.y + 2);
-    player.flash(0xfff4b0);
-    player.knockback.set(awayX * BLOCK.perfectRecoil * 1.15, awayY * BLOCK.perfectRecoil * VERTICAL_SPEED_RATIO);
     this.guardPoseUntil = now + 225;
     this.guardDeflectUntil = now + 225;
     if (player.sprite instanceof HeroSprite) {
@@ -4767,6 +4788,14 @@ export class GameScene extends Phaser.Scene {
       player.sprite.setGuardMode('deflect');
       player.sprite.triggerGuardRecoil();
     }
+    const ub = player.sprite instanceof HeroSprite ? player.sprite.getBlade() : undefined;
+    const clashX = ub ? ub.base.x + (ub.tip.x - ub.base.x) * 0.55 : x;
+    const clashY = ub ? ub.base.y + (ub.tip.y - ub.base.y) * 0.55 : y;
+
+    this.combatAudio.playUnboundCounter();
+    this.impacts.parryBurst(clashX, clashY, -awayX, -awayY, 'unbound', 3, now, player.y + 2);
+    player.flash(0xfff4b0);
+    player.knockback.set(awayX * BLOCK.perfectRecoil * 1.15, awayY * BLOCK.perfectRecoil * VERTICAL_SPEED_RATIO);
     player.invulnerableUntil = Math.max(player.invulnerableUntil, now + 450);
 
     // 공명 구슬 1칸(3조각) 통째 충전 (잔광을 되찾기 전에는 금이 가 있어 차지 않는다)
@@ -4774,7 +4803,7 @@ export class GameScene extends Phaser.Scene {
       const prevCharge = this.resonanceCharge;
       const nextCharge = addResonanceParts(prevCharge, BLOCK.unboundResonanceParts, maxCharge(RESONANCE));
       this.setResonanceCharge(nextCharge);
-      if (nextCharge > prevCharge) this.launchOrbAbsorb(x, y, nextCharge);
+      if (nextCharge > prevCharge) this.launchOrbAbsorb(clashX, clashY, nextCharge);
     }
 
     // 차지 패링은 칼에 힘을 단번에 가득 담는다(금 간 동안은 1단까지).
@@ -4979,13 +5008,13 @@ export class GameScene extends Phaser.Scene {
       }
     }
     shield.clear();
-    const visible = this.blocking || charging || unboundActive;
+    const visible = this.blocking || charging || unboundActive || deflectPose;
     shield.setVisible(visible);
     if (!visible || !(hero instanceof HeroSprite)) return;
 
     const { base, tip } = hero.getBlade();
-    const pulse = 0.75 + 0.25 * Math.sin(time / (this.chargeParryReady || unboundActive ? 55 : 90));
-    shield.setDepth(player.y + (hero.guardWeaponBehind ? -0.1 : 1));
+    const pulse = 0.78 + 0.22 * Math.sin(time / (this.chargeParryReady || unboundActive || deflectPose ? 48 : 85));
+    shield.setDepth(player.y + (hero.guardWeaponBehind ? -0.1 : 2));
 
     // 차지 패링 충전 진행 원 및 완료 황금-붉은 오라
     if (charging || unboundActive) {
@@ -5010,12 +5039,18 @@ export class GameScene extends Phaser.Scene {
     const at = palm ? ((palm.x - base.x) * dx + (palm.y - base.y) * dy) / (length * length) : 0;
     const gap = 22 * Math.abs(hero.scaleY) / length;
     const segments = palm ? [[0, Math.max(0, at - gap)], [Math.min(1, at + gap), 1]] : [[0, 1]];
-    // 차지 패링 준비/발동은 찬란한 금빛, 정밀 패링 구간은 밝은 청백빛, 불완전 막기 꼬리는 따뜻한 주황빛
+    // 정밀 패링 직후(deflectPose)에도 칼날 잔광이 강렬하게 빛나다 서서히 식으며, 일반 막기 정밀 구간은 선명한 청백 검광을 유지한다.
     const readyGlow = this.chargeParryReady || unboundActive;
-    const sheenColor = readyGlow ? 0xffe478 : inPerfect ? 0xeef9ff : 0xffcb8a;
-    const sheenScale = readyGlow ? 1.35 : inPerfect ? 1.15 : 0.65;
-    for (const [width, alpha] of [[readyGlow ? 8 : 5, 0.16], [readyGlow ? 2.5 : 1.5, 0.78]]) {
-      shield.lineStyle(width, sheenColor, alpha * pulse * sheenScale);
+    const deflectFade = deflectPose ? Math.max(0.25, Math.min(1, (this.guardDeflectUntil - time) / 160)) : 1;
+    const highParry = deflectPose && (this.parryChain.count >= 2 || this.absorb.tier >= 2);
+    const sheenColor = readyGlow ? 0xffe478
+      : deflectPose ? (highParry ? 0xffe588 : 0xd8f6ff)
+      : inPerfect ? 0xdaf7ff : 0xffbe72;
+    const outerW = readyGlow || deflectPose ? 10 : inPerfect ? 8 : 5;
+    const innerW = readyGlow || deflectPose ? 3.2 : inPerfect ? 2.4 : 1.6;
+    const sheenScale = (readyGlow ? 1.35 : deflectPose ? 1.35 * deflectFade : inPerfect ? 1.15 : 0.72);
+    for (const [width, alpha] of [[outerW, 0.24], [innerW, 0.88]]) {
+      shield.lineStyle(width, sheenColor, Math.min(1, alpha * pulse * sheenScale));
       for (const [from, to] of segments) {
         shield.lineBetween(base.x + dx * from, base.y + dy * from, base.x + dx * to, base.y + dy * to);
       }

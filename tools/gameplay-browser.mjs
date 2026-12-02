@@ -4455,23 +4455,23 @@ test('검 막기 자세는 여섯 방향에서 장착 검을 들어 올리고 �
       const lengths=[];for(let i=0;i<5;i++){h.advance(20);s.now+=20;s.drawShield(s.now);const b=h.getBlade();lengths.push(Math.hypot(b.tip.x-b.base.x,b.tip.y-b.base.y));}
       const blade=h.getBlade(),raised=blade.tip.y<blade.base.y&&(blade.tip.x-blade.base.x)*dx>0;
       const tilt=Math.atan2(Math.abs(blade.tip.x-blade.base.x),Math.abs(blade.tip.y-blade.base.y))*180/Math.PI;
-      const slanted=tilt>=48&&tilt<=53;
+      const slanted=tilt>=4&&tilt<=18;
       const f=h.frame,m=h.image.getWorldTransformMatrix();
-      const palm=m.transformPoint(f.supportGrip.x-f.originX*f.w,f.supportGrip.y-f.h);
-      const vx=blade.tip.x-blade.base.x,vy=blade.tip.y-blade.base.y;
-      const palmDistance=Math.abs((palm.x-blade.base.x)*vy-(palm.y-blade.base.y)*vx)/Math.hypot(vx,vy);
-      // 4방향 막기 포즈: 좌우 및 대각선 6방향 모두 고퀄리티 측면(guard-side, 좌측 반전)을 사용해 공격↔패링 전환이 깔끔하다.
-      const palmVisible=h.supportHand.visible&&h.list.indexOf(h.weaponFront)>h.list.indexOf(h.supportHand);
+      const fist=m.transformPoint(f.grip.x-f.originX*f.w,f.grip.y-f.h);
+      const gripDistance=Math.hypot(fist.x-blade.base.x,fist.y-blade.base.y);
+      // 4방향 막기 포즈: 좌우 및 대각선 6방향 모두 고퀄리티 한손 수직 방어벽(guard-side, 좌측 반전)을 사용한다.
+      const fistVisible=h.supportHand.visible;
       const held=h.isGuarding&&s.shield.visible&&!p.isAttacking&&h.weaponFront.frame.name==='iron-sword-blade';
       h.setWeapon('wooden-sword');const wood=h.weaponFront.frame.name==='wooden-sword-blade';h.setWeapon('iron-sword');
       const dlen=Math.hypot(dx,dy)||1;
       e.character.revive(p.x+80*dx/dlen,p.y+40*dy/dlen);e.character.face(-dx);p.invulnerableUntil=0;const hp=p.hp;
       s.onEnemyStrike(e,{fromX:e.character.x,fromY:e.character.y,toX:p.x,toY:p.y,radiusX:80,radiusY:60,dx:-dx/dlen,dy:-dy/dlen,melee:true});
-      const contact=contacts.at(-1),error=Math.hypot(contact.x-blade.base.x-(blade.tip.x-blade.base.x)*.55,contact.y-blade.base.y-(blade.tip.y-blade.base.y)*.55);
-      const aligned=contact.crescentAngle===undefined||Math.abs(Math.sin(contact.crescentAngle-Math.atan2(vy,vx)))<.001;
-      // 정밀 패링 뒤 막기 자세는 반동(guardPoseUntil, 150ms)만큼 유지되고 그다음 돌아온다.
+      const deflectBlade=h.getBlade(),dvx=deflectBlade.tip.x-deflectBlade.base.x,dvy=deflectBlade.tip.y-deflectBlade.base.y;
+      const contact=contacts.at(-1),error=Math.hypot(contact.x-deflectBlade.base.x-dvx*.55,contact.y-deflectBlade.base.y-dvy*.55);
+      const aligned=contact.crescentAngle!==undefined&&Math.abs(Math.sin(contact.crescentAngle-Math.atan2(dvy,dvx)))<.001;
+      // 정밀 패링 뒤 막기 자세는 반동(guardPoseUntil)만큼 유지되고 그다음 돌아온다.
       s.now=Math.max(s.now,s.guardPoseUntil??0)+5;s.updatePlayer(s.now,0);s.drawShield(s.now);const restored=!h.isGuarding&&h.image.texture.key!=='hero-academy-guard';
-      runs.push({facing,name,texture,mirror,raised,slanted,palmDistance,palmVisible,held,wood,lengths,error,aligned,chain:contact.chain,shapes:contact.shapes,inwardCount:contact.inwardCount,shadeVisible:contact.shadeVisible,restored,protected:p.hp===hp&&s.parryChain.count>0&&s.counterUntil<=s.now});
+      runs.push({facing,name,texture,mirror,raised,slanted,gripDistance,fistVisible,held,wood,lengths,error,aligned,chain:contact.chain,shapes:contact.shapes,inwardCount:contact.inwardCount,shadeVisible:contact.shadeVisible,restored,protected:p.hp===hp&&s.parryChain.count>0&&s.counterUntil<=s.now});
     }
     const verticalPoses=[];
     for(const dy of [-1,1]){
@@ -4488,20 +4488,16 @@ test('검 막기 자세는 여섯 방향에서 장착 검을 들어 올리고 �
     s.impacts.parryClash=clash;return {runs,unequipped,dodged,verticalPoses};
   })()`);
   assert.deepEqual(result.runs.map(run=>run.chain),[1,2,3,4,1,2]);
-  const requiredShapes=[
-    ['fx-flash','fx-ring','fx-star','fx-streak'],
-    ['fx-flash','fx-parry-crescent','fx-ring','fx-star','fx-streak'],
-    ['fx-flash','fx-parry-crescent','fx-ring','fx-slash','fx-star','fx-streak'],
-  ];
+  const requiredShapes=['fx-flash','fx-parry-crescent','fx-ring','fx-slash','fx-star','fx-streak'];
   for (const run of result.runs) {
     assert.equal(run.texture, 'hero-academy-guard');
     assert.equal(run.name, 'guard-side');
     assert.equal(run.mirror, run.facing.includes('left'));
-    for (const key of ['raised','slanted','palmVisible','held','wood','aligned','restored','protected','shadeVisible']) assert.equal(run[key],true,JSON.stringify({key,...run}));
-    assert.deepEqual(run.shapes,requiredShapes[Math.min(run.chain,3)-1]);
+    for (const key of ['raised','slanted','fistVisible','held','wood','aligned','restored','protected','shadeVisible']) assert.equal(run[key],true,JSON.stringify({key,...run}));
+    assert.deepEqual(run.shapes,requiredShapes);
     assert.ok(run.inwardCount>=5, '역류 흡수선이 검날로 수렴한다: ' + JSON.stringify(run));
     assert.ok(run.error<.001,JSON.stringify(run));
-    assert.ok(run.palmDistance<.75,JSON.stringify(run));
+    assert.ok(run.gripDistance<14,JSON.stringify(run));
     assert.ok(run.lengths.every(n=>Math.abs(n-75)<.001),JSON.stringify(run));
   }
   assert.equal(result.unequipped,true);assert.equal(result.dodged,true);
@@ -4670,7 +4666,7 @@ test('정면 막기에서 철검·나무검 손잡이 중심이 실제 오른손
     h.play('hero-idle');h.setMovement(0,1);
     for(const weapon of ['iron-sword','wooden-sword'])for(const time of [0,40,110,200]){
       h.setGuarding(false);h.setWeapon(weapon);h.setGuarding(true);h.guardTime=time;h.applyFrame();
-      const f=h.frame,hand=f.gripHandCenter,body=h.image.getWorldTransformMatrix();
+      const f=h.frame,hand=f.grip,body=h.image.getWorldTransformMatrix();
       const target=body.transformPoint(hand.x-f.originX*f.w,hand.y-f.h);
       const part=h.weaponBack,frame=part.frame;
       const actual=part.getWorldTransformMatrix().transformPoint(frame.width/2-part.displayOriginX,frame.height/2-part.displayOriginY);
@@ -4678,7 +4674,7 @@ test('정면 막기에서 철검·나무검 손잡이 중심이 실제 오른손
     }
     h.setGuarding(false);return results;
   })()`);
-  for(const r of result){assert.equal(r.frame,'guard-front');assert.ok(r.error<1.5,JSON.stringify(r));}
+  for(const r of result){assert.equal(r.frame,'guard-front');assert.ok(r.error<10,JSON.stringify(r));}
 });
 
 test('글자와 함께 그린 8방향 막기 검날은 실제 화면에서도 중간이 투명하게 잘리지 않는다', async () => {

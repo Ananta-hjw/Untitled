@@ -199,6 +199,26 @@ export class ImpactEffects {
   }
 
   /**
+   * 일반 막기 시전 순간의 나인솔즈식 전방 방어 검호('탁!').
+   * 빈 허공에 막기만 눌러도 검날 앞쪽에 날카로운 초승달 방어선이 찰나에 서며 방어 창이 열렸음을 체감하게 한다.
+   */
+  guardSnap(x: number, y: number, bladeAngle: number, facingAngle: number, now: number, depthOverride?: number): void {
+    const rotation = Math.sin(facingAngle - bladeAngle) > 0 ? bladeAngle + Math.PI : bladeAngle;
+    this.spawn(TEX.parryCrescent, now, {
+      x, y, life: 120, scale0: 0.42, scale1: 0.78,
+      alpha0: 0.84, tint: 0xd8f4ff, rotation, depthOverride,
+    });
+    this.spawn(TEX.slash, now, {
+      x, y, life: 95, scale0: 0.56, scale1: 0.14,
+      alpha0: 0.72, tint: 0xffffff, rotation: bladeAngle, depthOverride,
+    });
+    this.spawn(TEX.flash, now, {
+      x, y, life: 80, scale0: 0.16, scale1: 0.42,
+      alpha0: 0.65, tint: 0xe6f8ff, depthOverride,
+    });
+  }
+
+  /**
    * 정밀 패링 시그니처 연출 (1·2·3+ 단계별 고조, 적 공격 방향 360° 추적):
    * - 1프레임 고대비 임팩트 암전(1회 0.26 → 2회 0.36 → 3회+ 0.50)
    * - 종소리 파문(맑은 동심원 링 확산)
@@ -220,22 +240,33 @@ export class ImpactEffects {
       this.impactShade.setFillStyle(0x050a16, this.impactShadeMax).setVisible(true);
     }
 
-    // 중심 섬광 + 십자 별빛
-    const flashBoost = tier >= 3 ? 1.15 : tier === 2 ? 0.85 : 0.65;
+    // 중심 섬광 + 십자 별빛 (캐릭터 방어 실루엣이 가리지 않도록 선명하고 날카로운 크기로 유지)
+    const flashBoost = tier >= 3 ? 0.96 : tier === 2 ? 0.78 : 0.62;
     this.spawn(TEX.flash, now, {
-      x, y, life: 80 + tier * 15, scale0: 0.28 * flashBoost, scale1: 0.95 * flashBoost,
-      alpha0: 0.96, tint: 0xffffff, depthOverride,
+      x, y, life: 78 + tier * 14, scale0: 0.25 * flashBoost, scale1: 0.85 * flashBoost,
+      alpha0: 0.94, tint: 0xffffff, depthOverride,
     });
     this.spawn(TEX.star, now, {
-      x, y, life: 105 + tier * 28, scale0: (0.48 + tier * 0.26), scale1: 0.14,
-      alpha0: 1, tint: 0xffffff, rotation: bladeAngle, spin: tier >= 3 ? 0.6 : 0.35, depthOverride,
+      x, y, life: 100 + tier * 24, scale0: (0.42 + tier * 0.20), scale1: 0.12,
+      alpha0: 0.98, tint: 0xffffff, rotation: bladeAngle, spin: tier >= 3 ? 0.55 : 0.35, depthOverride,
     });
     if (tier >= 2) {
       this.spawn(TEX.star, now, {
-        x, y, life: 155 + tier * 25, scale0: 0.72 + tier * 0.32, scale1: 0.24,
-        alpha0: 0.82, tint: primary, rotation: bladeAngle + Math.PI / 4, spin: -0.45, depthOverride,
+        x, y, life: 145 + tier * 22, scale0: 0.58 + tier * 0.24, scale1: 0.20,
+        alpha0: 0.78, tint: primary, rotation: bladeAngle + Math.PI / 4, spin: -0.45, depthOverride,
       });
     }
+
+    // 검날 축 고휘도 방어 섬광 + 전방 초승달 방어 아크(1단부터 나인솔즈식 '딱! / 탕! / 캉!!' 실루엣 확보)
+    const crescentRot = Math.sin(sourceAngle - bladeAngle) > 0 ? bladeAngle + Math.PI : bladeAngle;
+    this.spawn(TEX.parryCrescent, now, {
+      x, y, life: 135 + tier * 20, scale0: 0.52 + tier * 0.14, scale1: 0.92 + tier * 0.18,
+      alpha0: 0.96, tint: tier === 1 ? 0xdcf6ff : primary, rotation: crescentRot, depthOverride,
+    });
+    this.spawn(TEX.slash, now, {
+      x, y, life: 115 + tier * 20, scale0: 0.82 + tier * 0.22, scale1: 0.16,
+      alpha0: 0.94, tint: 0xffffff, rotation: bladeAngle, depthOverride,
+    });
 
     // 종소리 파문(Resonance Ripple): 검날 접점에서 맑게 퍼지는 음파 고리
     this.spawn(TEX.ring, now, {
@@ -247,11 +278,10 @@ export class ImpactEffects {
         x, y, life: 215 + tier * 28, scale0: 0.30, scale1: 1.38 + tier * 0.36,
         alpha0: 0.68, tint: secondary, depthOffset: 400,
       });
-      // 검날을 따라 튕겨내는 초승달 아크(공격이 들어온 쪽을 향한다)
-      const rotation = Math.sin(sourceAngle - bladeAngle) > 0 ? bladeAngle + Math.PI : bladeAngle;
+      // 2단+: 외곽 보조 초승달 아크를 한 겹 더 깔아 튕겨내는 두께감을 키운다
       this.spawn(TEX.parryCrescent, now, {
-        x, y, life: 155, scale0: 0.56 + tier * 0.12, scale1: 0.92 + tier * 0.14,
-        alpha0: 0.95, tint: primary, rotation, depthOverride,
+        x, y, life: 170 + tier * 15, scale0: 0.68 + tier * 0.14, scale1: 1.16 + tier * 0.18,
+        alpha0: 0.72, tint: secondary, rotation: crescentRot, depthOverride,
       });
     }
     if (tier >= 3) {

@@ -18,9 +18,9 @@ export const HERO_WALK_NATURAL_SPEED = 220;
 export const HERO_BLADE_WIDTH_SCALE = 1.35;
 /** 막기 시작 시 발을 축으로 버티고 검을 홱 쳐올린 뒤 작은 호흡으로 안정된다. 각도는 라디안. */
 export const HERO_GUARD_MOTION = {
-  readyMs: 42, braceMs: 140, breathMs: 1100,
-  braceLean: 0.02, restLean: 0.006, breathLean: 0.003,
-  swordLift: 0.28, liftMs: 75,
+  readyMs: 36, braceMs: 135, breathMs: 1100,
+  braceLean: 0.024, restLean: 0.006, breathLean: 0.003,
+  swordLift: 0.38, liftMs: 78,
 };
 export const VERTICAL_SPEED_RATIO = 0.7;
 

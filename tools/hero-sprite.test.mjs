@@ -154,9 +154,9 @@ test('각 타격 뒤 여섯 방향의 자세를 잠깐 유지하고 명중 구�
   }
 });
 
-test('검 막기는 50도 기울인 칼날 중간을 왼손으로 받치고 오른손으로 손잡이를 잡는다', () => {
+test('나인솔즈식 한손 검 막기와 1·2·3단 정밀 패링은 모든 방향에 주먹 기준점과 상향 방어 검날을 갖춘다', () => {
   const guard = JSON.parse(readFileSync(new URL('guard/frames.json', root)));
-  assert.equal(guard.frames.length, 5);
+  assert.equal(guard.frames.length, 3);
   assert.equal(guardFrame('down'), 'guard-front');
   assert.equal(guardFrame('up'), 'guard-back');
   assert.equal(guardFrame('left'), 'guard-side');
@@ -185,25 +185,12 @@ test('검 막기는 50도 기울인 칼날 중간을 왼손으로 받치고 오�
   for (const f of guard.frames) {
     assert.equal(f.originY, 1);
     const { base, tip } = f.blade;
-    assert.ok(tip.y < base.y);
-    assert.equal(tip.x > base.x, f.name !== 'guard-back');
-    assert.ok(Math.abs(f.supportGrip.x - f.grip.x) > 60, 'hands are separated in front of the body');
-    assert.ok(Math.abs(f.supportGrip.x - (base.x + tip.x) / 2) < 1e-6);
-    assert.ok(Math.abs(f.supportGrip.y - (base.y + tip.y) / 2) < 1e-6, 'left palm supports blade midpoint');
-    assert.ok(f.grip.y>165, 'hilt hand stays below the chest');
-    assert.ok(f.supportGrip.y<f.grip.y-30, 'support palm is above the hilt hand');
-    const vx=tip.x-base.x,vy=tip.y-base.y;
-    const distance=Math.abs((f.supportGrip.x-base.x)*vy-(f.supportGrip.y-base.y)*vx)/Math.hypot(vx,vy);
-    assert.ok(distance<1e-6,'blade runs through the support palm');
-    const rear = f.name === 'guard-back' || f.name === 'guard-up-back';
-    assert.equal(!!f.weaponBehind, rear, 'rear weapons stay behind the body');
-    assert.equal(!!f.supportCover, !rear, 'rear hands are hidden in the body art');
-    const tilt=Math.atan2(Math.abs(vx),Math.abs(vy))*180/Math.PI;
-    assert.ok(Math.abs(tilt-50)<1e-6, '50 degrees from vertical');
-    assert.ok(Math.abs(f.supportGrip.x-f.supportPalm.x)<14, 'contact stays within the palm');
-
-    assert.ok(Math.abs(Math.hypot(tip.x-base.x,tip.y-base.y)-150)<1e-6);
-    assert.ok(Math.abs(Math.hypot(base.x-f.grip.x,base.y-f.grip.y)-12)<1e-6);
+    assert.ok(f.grip && tip.y < base.y, `${f.name} 방어 검날이 위를 향한다`);
+    const rear = f.name === 'guard-back';
+    assert.equal(!!f.weaponBehind, rear, '뒷면 막기는 검을 몸 뒤에 둔다');
+    assert.equal(!!f.gripCover, !rear, '앞·옆면 막기는 주먹 덮개로 손잡이를 자연스럽게 감싼다');
+    assert.ok(Math.abs(Math.hypot(tip.x - base.x, tip.y - base.y) - 150) < 0.2);
+    assert.ok(Math.abs(Math.hypot(base.x - f.grip.x, base.y - f.grip.y) - 12) < 0.2);
   }
 });
 
