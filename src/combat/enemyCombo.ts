@@ -26,17 +26,17 @@ export type ComboPattern = readonly number[];
 /** 몬스터별 연타 묶음. 없는 몬스터는 예전처럼 한 번 치고 숨을 고른다. */
 export const COMBO_PATTERNS: Partial<Record<MonsterKind, readonly ComboPattern[]>> = {
   // 낮게 달려들어 두세 번 할퀸다. 셋째 타는 늦게 들어온다.
-  'corrosion-tracker': [[320, 240], [320, 230, 430]],
+  'corrosion-tracker': [[440, 340], [440, 330, 500]],
   // 갈대 사이에서 두 번 벤다. 둘째 타를 늦게 끊어 치기도 한다.
-  'reed-stalker': [[360, 250], [360, 520]],
+  'reed-stalker': [[450, 350], [450, 580]],
   // 흐르듯 세 번 이어 치거나, 한 번 치고 길게 숨을 들였다 친다.
-  'mist-phantom': [[340, 230, 230], [340, 470]],
+  'mist-phantom': [[440, 340, 340], [440, 540]],
   // 무거운 한 방, 또는 한 방 뒤 더 무거운 지연 타.
   'frost-beetle': [[520], [520, 640]],
   // 돌진 한 번, 또는 돌아서 한 번 더 돌진.
   'iron-scale-lizard': [[560], [560, 460]],
   // 습격의 집행자(보스가 아닐 때): 무거운 돌진 한 번, 또는 가속 2연속 돌진.
-  'corrosion-executioner': [[460], [460, 340]],
+  'corrosion-executioner': [[580], [580, 440]],
 };
 
 /** 이 몬스터가 연타 묶음을 쓰는지 */

@@ -123,7 +123,7 @@ export const ENEMY = {
   /** 돌진이 실제로 닿는 범위 (준비 동작 중에 이 밖으로 피하면 빗나간다) */
   strikeRangeX: 130,
   strikeRangeY: 44,
-  windupMs: 480,
+  windupMs: 560,
   strikeMs: 80,
   returnMs: 220,
   recoverMs: 900,
@@ -360,7 +360,7 @@ export const BLOCK = {
   unboundDodgeRefundMs: 2000,
   chainBreakResonanceBonus: 1,
   unboundResonanceParts: 3,
-  glintLeadMs: 240,
+  glintLeadMs: 360,
   cooldownMs: 450,
   /** 일반 정밀 패링은 기절(스턴)을 주지 않고 공격만 끊어 평소 회복으로 넘긴다(연속 파훼·차지 패링만 특수 경직). */
   stunMs: 0,
