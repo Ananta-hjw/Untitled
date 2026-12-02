@@ -74,6 +74,7 @@ export class VirtualJoystick {
     scene.input.on(Phaser.Input.Events.POINTER_UP, this.onUp, this);
     scene.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, this.onUp, this);
     scene.game.events.on(Phaser.Core.Events.BLUR, this.release, this);
+    scene.game.events.on(Phaser.Core.Events.HIDDEN, this.release, this);
 
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       scene.input.off(Phaser.Input.Events.POINTER_DOWN, this.onDown, this);
@@ -81,6 +82,7 @@ export class VirtualJoystick {
       scene.input.off(Phaser.Input.Events.POINTER_UP, this.onUp, this);
       scene.input.off(Phaser.Input.Events.POINTER_UP_OUTSIDE, this.onUp, this);
       scene.game.events.off(Phaser.Core.Events.BLUR, this.release, this);
+      scene.game.events.off(Phaser.Core.Events.HIDDEN, this.release, this);
     });
   }
 
@@ -144,6 +146,7 @@ export class VirtualJoystick {
 
   private onMove(pointer: Phaser.Input.Pointer): void {
     if (pointer.id !== this.pointerId) return;
+    if (!this.canGrab()) { this.release(); return; }
     this.apply(pointer);
   }
 
@@ -152,7 +155,8 @@ export class VirtualJoystick {
     this.release();
   }
 
-  private release(): void {
+  release(): void {
+    if (this.pointerId === null && this.force === 0 && this.vector.lengthSq() === 0) return;
     this.pointerId = null;
     this.force = 0;
     this.vector.set(0, 0);

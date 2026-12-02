@@ -274,7 +274,6 @@ export const MANA = {
  *  - 방어력(DEF): 포인트당 받는 피해 −defensePerDef(−1%), 최대 −80%(받는 피해 최소 minDamageTaken = 20%, 최종 피해 최소 1)
  *  - 민첩(DEX): 치명타 확률 +critPerDex (기본 10%에서 시작, 최대 100%),
  *               치명타 배율 +critDamagePerDex (기본 1.6배에서 시작),
- *               적의 공격을 그냥 피할 확률 +evadePerDex (최대 maxEvade),
  *               회피 재사용 대기 −dodgePerDex (1 − dodgePerDex × 초과분 배, 최소 minDodgeScale, 즉 최대 30% 감소)
  */
 export const ATTRIBUTES = {
@@ -284,8 +283,6 @@ export const ATTRIBUTES = {
   hpPerVit: 5,
   defensePerDef: 0.01,
   minDamageTaken: 0.2,
-  evadePerDex: 0.002,
-  maxEvade: 0.3,
   dodgePerDex: 0.005,
   minDodgeScale: 0.7,
   critPerDex: 0.005,

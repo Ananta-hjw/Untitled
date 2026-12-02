@@ -87,7 +87,7 @@ export class CombatAudio {
   /** 정밀 패링(1.8초 이내 연속 횟수 1·2·3+ 파일 우선, 없으면 합성음) 또는 불완전 막기("텅!") + 모바일 진동 */
   playParry(grade: 'perfect' | 'imperfect', chain = 1, heavy = false): void {
     this.vibrate(grade === 'perfect' ? (heavy ? [16, 22, 36] : chain >= 2 ? [14, 22, 26] : 18) : 10);
-    const ctx = this.ensureContext();
+    const ctx = this.readyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
 
@@ -155,7 +155,7 @@ export class CombatAudio {
 
   /** 적 공격 직전 예고 안광 소리(흰빛 = 패링 가능, 붉은빛 = 회피 전용 강공격) */
   playGlint(unblockable = false): void {
-    const ctx = this.ensureContext();
+    const ctx = this.readyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
     if (unblockable) {
@@ -168,7 +168,7 @@ export class CombatAudio {
 
   /** 적이 치는 순간: 짧고 날 선 바람 소리 (heavy: 정예·보스의 묵직한 한 방) */
   playEnemySwing(heavy = false): void {
-    const ctx = this.ensureContext();
+    const ctx = this.readyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
     this.playNoise(ctx, now, heavy ? 0.11 : 0.07, heavy ? 1500 : 3200, 'bandpass', heavy ? 1.1 : 2.2, heavy ? 0.16 : 0.11);
@@ -177,7 +177,7 @@ export class CombatAudio {
 
   /** 공명 조각이 구슬에 빨려 들어갔을 때 맑은 종소리(가득 차면 화음) */
   playOrbAbsorb(full: boolean): void {
-    const ctx = this.ensureContext();
+    const ctx = this.readyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
     this.playTone(ctx, now, 'sine', 988, 1318, 0.15, 0.09);
@@ -189,7 +189,7 @@ export class CombatAudio {
 
   /** 콤보 단계·반격·공명에 따라 달라지는 칼 휘두르기 바람음(Whoosh) */
   playSwing(stage: number, counter = false, resonating = false): void {
-    const ctx = this.ensureContext();
+    const ctx = this.readyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
     if (counter) {
@@ -234,7 +234,7 @@ export class CombatAudio {
       : kind === 'finisher' ? 18
       : kind === 'crit' ? 14 : 7;
     this.vibrate(vib);
-    const ctx = this.ensureContext();
+    const ctx = this.readyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
 
@@ -275,7 +275,7 @@ export class CombatAudio {
   /** 서리 딱정벌레 껍질 등 단단한 갑주에 튕겨 나갈 때의 차가운 "깡!" 소리 */
   playShellBlock(): void {
     this.vibrate(10);
-    const ctx = this.ensureContext();
+    const ctx = this.readyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
     this.playNoise(ctx, now, 0.022, 3200, 'highpass', 1.0, 0.18);
@@ -286,7 +286,7 @@ export class CombatAudio {
   /** 보스 연속 패링 파훼: 마지막 타를 튕겨내며 터지는 웅장한 금속 화음 + 파열음 */
   playChainBreak(): void {
     this.vibrate([16, 22, 36]);
-    const ctx = this.ensureContext();
+    const ctx = this.readyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
     this.playNoise(ctx, now, 0.045, 2400, 'highpass', 0.9, 0.26);
@@ -299,7 +299,7 @@ export class CombatAudio {
   /** 차지 패링 충전 완료 알림: 검날에 기가 응축되는 짧고 맑은 공명음 */
   playChargeReady(): void {
     this.vibrate(12);
-    const ctx = this.ensureContext();
+    const ctx = this.readyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
     this.playTone(ctx, now, 'sine', 660, 1320, 0.14, 0.1);
@@ -308,7 +308,7 @@ export class CombatAudio {
 
   /** 차지 패링 버튼을 떼어 전개할 때의 짧은 기류 방출음 */
   playUnboundRelease(): void {
-    const ctx = this.ensureContext();
+    const ctx = this.readyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
     this.playNoise(ctx, now, 0.06, 1500, 'bandpass', 1.1, 0.14);
@@ -318,7 +318,7 @@ export class CombatAudio {
   /** 차지 패링 파훼 성공: 종소리 공명 + 묵직한 충격파 베이스 + 찬란한 화음 */
   playUnboundCounter(): void {
     this.vibrate([20, 26, 46]);
-    const ctx = this.ensureContext();
+    const ctx = this.readyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
     this.playNoise(ctx, now, 0.065, 2100, 'highpass', 0.8, 0.28);
@@ -411,6 +411,13 @@ export class CombatAudio {
     }
   }
 
+  /** 잠긴(suspended) 상태에서는 소리를 t=0에 쌓지 않도록 실행 중인 컨텍스트만 반환한다. */
+  private readyContext(): AudioContext | undefined {
+    const ctx = this.ensureContext();
+    if (!ctx || ctx.state !== 'running') return undefined;
+    return ctx;
+  }
+
   private ensureContext(): AudioContext | undefined {
     if (typeof window === 'undefined') return undefined;
     if (!this.ctx) {
@@ -430,15 +437,24 @@ export class CombatAudio {
   }
 
   private loadSwingBuffers(ctx: AudioContext): void {
-    if (this.swingLoadStarted) return;
+    if (this.swingLoadStarted || this.swingBuffers) return;
     this.swingLoadStarted = true;
     void Promise.all(SWING_FILES.map(async (url) => {
-      const response = await fetch(url);
-      return ctx.decodeAudioData(await response.arrayBuffer());
+      const inline = decodeDataUrl(url);
+      let raw: ArrayBuffer;
+      if (inline) {
+        raw = inline;
+      } else {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        raw = await res.arrayBuffer();
+      }
+      return ctx.decodeAudioData(raw);
     })).then((buffers) => {
       this.swingBuffers = buffers;
     }).catch(() => {
-      // 음원을 디코딩할 수 없는 환경에서는 합성 바람음을 사용한다.
+      // 음원을 디코딩할 수 없는 환경에서는 합성 바람음을 사용하고, 이후 다시 시도할 수 있게 풀어 둔다.
+      this.swingLoadStarted = false;
     });
   }
 
@@ -485,6 +501,7 @@ export class CombatAudio {
   ): void {
     const src = ctx.createBufferSource();
     src.buffer = this.ensureNoise(ctx);
+    src.loop = true;
     const filter = ctx.createBiquadFilter();
     filter.type = filterType;
     filter.frequency.setValueAtTime(frequency, start);

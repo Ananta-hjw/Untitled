@@ -73,8 +73,10 @@ export class PrologueScene extends Phaser.Scene {
     this.index = 0;
     this.elapsed = 0;
     this.finished = false;
+    this.currentImage = undefined;
     this.outgoingImage = undefined;
     this.outgoingAlpha = 0;
+    this.skipHovered = false;
     this.motes = [];
 
     this.cameras.main.setBackgroundColor('#05070e');
@@ -156,6 +158,9 @@ export class PrologueScene extends Phaser.Scene {
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this);
+      this.currentImage = undefined;
+      this.outgoingImage = undefined;
+      this.skipHovered = false;
     });
     this.cameras.main.fadeIn(700, 5, 7, 14);
   }

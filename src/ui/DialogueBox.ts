@@ -115,7 +115,7 @@ export class DialogueBox {
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
     const depth = DEPTH_UI + 20;
-    this.shade = scene.add.rectangle(0, 0, 10, 10, 0x000000, 0.35).setOrigin(0).setScrollFactor(0).setDepth(depth);
+    this.shade = scene.add.rectangle(0, 0, 10, 10, 0x000000, 0.35).setOrigin(0).setScrollFactor(0).setDepth(depth).setInteractive();
     this.portrait = scene.add.image(0, 0, PORTRAITS['hero-neutral'].key).setOrigin(0.5, 1).setScrollFactor(0).setDepth(depth + 1);
     this.panel = scene.add.graphics().setScrollFactor(0).setDepth(depth + 2);
     this.nameText = scene.add

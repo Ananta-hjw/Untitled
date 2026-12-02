@@ -65,6 +65,18 @@ export function joystickZone(width: number, height: number, buttonScale: number)
   return { left: 0, top: JOYSTICK_ZONE_TOP, right: Math.min(width / 2, Math.min(...edges) - 24), bottom: height };
 }
 
+/**
+ * 조이스틱이 쉬는 자리(화면 좌표). 기본은 왼쪽 아래 (190, height - 170)이지만,
+ * 4:3 화면에서 버튼을 크게 키웠을 때처럼 조이스틱 영역이 좁아지면
+ * 오른쪽 전투 버튼(아이템 칸)과 겹치지 않고 잡히는 영역 안에 머물도록 왼쪽으로 당긴다.
+ */
+export function joystickRestPosition(width: number, height: number, buttonScale: number, joystickRadius: number): Point {
+  const zone = joystickZone(width, height, buttonScale);
+  const x = Math.min(JOYSTICK_REST.x, Math.max(joystickRadius, zone.right - joystickRadius));
+  const y = Math.min(height - joystickRadius, Math.max(zone.top + joystickRadius, height - JOYSTICK_REST.y));
+  return { x, y };
+}
+
 /** 누른 자리를 중심으로 하되, 패드가 화면 밖으로 나가지 않게 안쪽으로 당긴다. */
 export function joystickCenter(x: number, y: number, radius: number, width: number, height: number): Point {
   return {

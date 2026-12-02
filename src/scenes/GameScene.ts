@@ -106,7 +106,7 @@ import { PauseMenu } from '../ui/PauseMenu';
 import { TITLE_FADE_MS } from './TitleScene';
 import { IDLE_FPS, PLAY_FPS, frameRate } from '../core/frameRate';
 import { RESONANCE_SAVE_KEY, resonanceSpeed, resonanceTaken, canResonate, chargeOnParry, orbFill, parseCharge } from '../combat/resonance';
-import { BUTTON_RADIUS, JOYSTICK_REST, SKILL_SLOT_COUNT, combatButtonLayout, joystickZone } from '../ui/buttonLayout';
+import { BUTTON_RADIUS, JOYSTICK_REST, SKILL_SLOT_COUNT, combatButtonLayout, joystickRestPosition, joystickZone } from '../ui/buttonLayout';
 import { SKILLS, SKILL_SAVE_KEY, learnSkill, parseSkills, serializeSkills, type SkillId, type SkillState } from '../entities/skills';
 import { OpeningDirector } from './OpeningDirector';
 import { OPENING, OPENING_HINT, OPENING_SAVE_KEY, OPENING_WALK_SCALE, shouldPlayOpening, type OpeningStep } from '../story/opening';
@@ -127,7 +127,7 @@ import { MARKER_STYLE, Npc, preloadNpcs } from '../entities/Npc';
 import { NPCS, nextStressCount, stressNpcs } from '../world/npcs';
 import { drawFerryArtPreview, preloadFerryArtPreview } from '../world/ferryArtPreview';
 import { chapterTwoPreviewNpcs, isCastPreviewGroup, isFerryArtPreview, previewCastNpcs, type CastPreviewGroup } from '../world/chapterTwoNpcs';
-import { CHAPTER_TWO_INSPECTIONS, FERN, FERN_CART, FERN_CART_FOOTPRINT, chapterTwoDialogue, chapterTwoNpcs, chapterTwoSpots, eastPassBlockedDialogue, eastPassOpen, FERRY_PEOPLE, FERRY_WITNESS_POSES, FERRY_INN, FERRY_SMITHY, STORY_SPOT_ART, ferryInnRepaired, martaShopOpen, BELL_RINGER_CAUGHT_POSES, BELL_RINGER_LEAVE_PATH, ferryDusk, FERRY_NIGHT_START, FERRY_NIGHT_LEVEL, FERRY_RIVERBANK, FERRY_SLEEPWALK_PATH, ferryInnRestOpen, ferryNight, ferryNightSpawns, ferryNightStep, thatNightStep, fernCartState, fernCartVisible, fernExtraStock, fernMothHunt, fernShopOpen, shelterRestOpen } from '../story/chapterTwo';
+import { CHAPTER_TWO_INSPECTIONS, FERN, FERN_CART, FERN_CART_FOOTPRINT, chapterTwoDialogue, chapterTwoNpcs, chapterTwoSpots, eastPassBlockedDialogue, eastPassOpen, FERRY_PEOPLE, FERRY_WITNESS_POSES, FERRY_INN, FERRY_SMITHY, STORY_SPOT_ART, ferryInnRepaired, ferryOpen, martaShopOpen, BELL_RINGER_CAUGHT_POSES, BELL_RINGER_LEAVE_PATH, ferryDusk, FERRY_NIGHT_START, FERRY_NIGHT_LEVEL, FERRY_RIVERBANK, FERRY_SLEEPWALK_PATH, ferryInnRestOpen, ferryNight, ferryNightSpawns, ferryNightStep, thatNightStep, fernCartState, fernCartVisible, fernExtraStock, fernMothHunt, fernShopOpen, shelterRestOpen } from '../story/chapterTwo';
 import fernCartDamagedUrl from '../assets/village/rowen/fern-cart-damaged.webp?url';
 import fernCartRepairedUrl from '../assets/village/rowen/fern-cart-repaired.webp?url';
 import { PerfOverlay } from '../ui/PerfOverlay';
@@ -320,6 +320,8 @@ export class GameScene extends Phaser.Scene {
   private guardPoseUntil = 0;
   /** 정밀 패링·파훼·차지 패링 성공 직후 능동 튕겨내기(Deflect) 포즈를 유지하는 기한(게임 시계) */
   private guardDeflectUntil = 0;
+  /** 직전 이동 자세(실내·약입력 걷기에서 감속 정지 시 달리기로 튀지 않게 유지) */
+  private lastMoveGait: 'walk' | 'run' = 'walk';
   /** 불완전 막기로 쌓인 회복 가능 내상(HP 단위)과 회복 시작 시각·누적 소수 */
   private internalDamage = 0;
   /** 흡수: 정밀 패링으로 칼에 담은 적의 힘 (combat/absorb.ts) */
@@ -611,6 +613,17 @@ export class GameScene extends Phaser.Scene {
         this.saveVisited();
       }
     }
+    // 나루터 마을 밤 시퀀스(night-bell / that-night) 도중 타이틀에서 재시작하면 대낮 맵이나 빈 실내 대신 밤의 나루로 복귀한다.
+    if (this.fromTitle && !explicitMap && !this.previewNpcGroup && ferryNight(this.quests)) {
+      this.mapId = 'ferry-village';
+      this.map = MAPS['ferry-village'];
+      this.arrival = { ...FERRY_NIGHT_START };
+      this.playOpening = false;
+      if (!this.visited.has(regionOf('ferry-village'))) {
+        this.visited.add(regionOf('ferry-village'));
+        this.saveVisited();
+      }
+    }
     this.playFestival = !this.playOpening && shouldPlayFestival({ map: this.mapId, quests: this.quests, saved: festival });
   }
 
@@ -732,6 +745,7 @@ export class GameScene extends Phaser.Scene {
     this.counterTarget = undefined;
     this.guardPoseUntil = 0;
     this.guardDeflectUntil = 0;
+    this.lastMoveGait = 'walk';
     this.internalDamage = 0;
     this.internalHealAt = 0;
     this.internalHealCarry = 0;
@@ -953,12 +967,12 @@ export class GameScene extends Phaser.Scene {
     else if (this.awakenOnCreate) this.startAwaken();
 
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
-    this.game.events.on(Phaser.Core.Events.BLUR, this.clearAttackInput, this);
+    this.game.events.on(Phaser.Core.Events.BLUR, this.clearHoldInputs, this);
     // 앱을 내리거나 다른 앱으로 넘어가면 돌아왔을 때 일시정지 상태로 보여 준다.
     this.game.events.on(Phaser.Core.Events.HIDDEN, this.openPause, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this);
-      this.game.events.off(Phaser.Core.Events.BLUR, this.clearAttackInput, this);
+      this.game.events.off(Phaser.Core.Events.BLUR, this.clearHoldInputs, this);
       this.game.events.off(Phaser.Core.Events.HIDDEN, this.openPause, this);
       void this.backButtonListener?.then((listener) => listener.remove()).catch(() => undefined);
       this.backButtonListener = undefined;
@@ -1056,6 +1070,19 @@ export class GameScene extends Phaser.Scene {
       else if (characterKey) this.characterPanel.shortcut(shortcut);
       return;
     }
+    // 대화 중에는 게임 시계를 멈춘다. 일시정지·메뉴 버튼/Esc가 대화 위로 겹치지 않도록 먼저 처리한다.
+    if (this.dialogue.isOpen) {
+      this.pauseButton.consumePress();
+      this.characterButton?.consumePress();
+      this.dialogue.update(step);
+      // 대화 키(E·Enter)와 공격 키(Space·J) 모두 넘기기로 쓴다.
+      let advance = this.talkPressed();
+      for (const key of this.attackKeys) {
+        if (Phaser.Input.Keyboard.JustDown(key)) advance = true;
+      }
+      if (advance) this.dialogue.advance();
+      return;
+    }
     if (this.characterButton?.consumePress()) this.openCharacterPanel('status');
     else if (characterKey) this.openCharacterPanel(shortcut);
     if (this.characterPanel?.isOpen) return;
@@ -1073,18 +1100,6 @@ export class GameScene extends Phaser.Scene {
     }
     if (this.pauseButton.consumePress() || escape) {
       this.openPause();
-      return;
-    }
-
-    // 대화 중에는 게임 시계를 멈춘다. 적·타이머·부활이 모두 그대로 기다린다.
-    if (this.dialogue.isOpen) {
-      this.dialogue.update(step);
-      // 대화 키(E·Enter)와 공격 키(Space·J) 모두 넘기기로 쓴다.
-      let advance = this.talkPressed();
-      for (const key of this.attackKeys) {
-        if (Phaser.Input.Keyboard.JustDown(key)) advance = true;
-      }
-      if (advance) this.dialogue.advance();
       return;
     }
 
@@ -1150,8 +1165,8 @@ export class GameScene extends Phaser.Scene {
     this.ferryScenery?.update(time);
     this.updateFestivalRaiders(time);
     this.updateRespawns(time);
-    this.updateAfterglow(time);
     this.updateBoss(time, dt);
+    this.updateAfterglow(time);
     this.updateAttackLunge(time);
     this.updateInteraction(time);
     if (this.traveling || this.menuOpen()) return;
@@ -1159,6 +1174,9 @@ export class GameScene extends Phaser.Scene {
     if (time < this.bossRoarUntil) {
       this.player.setMotion(false);
       this.clearAttackInput();
+      this.keyboardBlockPressed = false;
+      this.parryBufferLeft = 0;
+      this.blockButton?.consumePress();
     } else {
       this.updatePlayer(time, dt);
       this.drawShield(time);
@@ -1173,7 +1191,7 @@ export class GameScene extends Phaser.Scene {
       const defender = this.defenderTarget(enemy);
       enemy.update(time, dt, this.player, this.walkArea, this.nav, this.onEnemyStrike, this.onBossHazard,
         defender ? { x: defender.x, y: defender.y, alive: defender.canFight } : undefined, this.onEnemyGlint);
-      if (enemy.takeSwingCue()) this.onEnemySwing(enemy);
+      if (enemy.takeSwingCue() && enemy.character.alive) this.onEnemySwing(enemy);
       if (enemy.kind !== 'river-fish-hunter') this.applyKnockback(enemy.character, dt);
     }
     this.separateEnemies(dt);
@@ -1475,7 +1493,6 @@ export class GameScene extends Phaser.Scene {
       this.storyEnemies.add(phantom);
     }
     for (const spawn of this.previewMonsters()) this.enemies.push(new Enemy(this, spawn.key, spawn.x, spawn.y, 9));
-    this.syncRaidEnemies(false);
     // 축제 연출 동안에는 마을 사람 모두가 광장의 잔치 자리에 있다.
     let defs = this.previewNpcGroup ? this.map.npcs
       : this.playFestival ? festivalNpcs() : [...chapterNpcs([...this.map.npcs, ...guardsForMap(this.mapId)], this.quests, this.mapId), ...chapterTwoNpcs(this.quests, this.mapId)];
@@ -1569,6 +1586,8 @@ export class GameScene extends Phaser.Scene {
     this.resonanceCharge = parseCharge(this.readResonanceSave(), RESONANCE);
     this.resonanceUntil = this.carriedResonance !== undefined ? this.now + Math.max(0, this.carriedResonance) : 0;
     if (this.carriedHp !== undefined) this.player.hp = Phaser.Math.Clamp(Math.round(this.carriedHp), 1, this.player.maxHp);
+    // 플레이어 생성 후 습격 무리/보스 접근 대기를 동기화한다.
+    this.syncRaidEnemies(false);
     const weaver = this.enemies.find(enemy => enemy.kind === 'mist-weaver');
     const weaverSprite = weaver?.character.sprite;
     if (this.previewMistWeaver && weaver && weaverSprite instanceof MonsterSprite) {
@@ -1620,6 +1639,10 @@ export class GameScene extends Phaser.Scene {
     // 1장 완료(도란의 검) 전에는 동쪽 개울가에서 동쪽 고갯길로 넘어가지 못한다.
     if (this.mapId === 'east-stream' && exit.to === 'east-pass' && !eastPassOpen(this.quests)) {
       return '아직 고개 너머로 갈 때가 아닙니다';
+    }
+    // 고갯길 쉼터 일정(pass-shelter) 완료 전에는 물안개 나루로 조기 진입할 수 없다.
+    if (this.mapId === 'east-pass' && exit.to === 'ferry-village' && !ferryOpen(this.quests)) {
+      return '먼저 고갯길 일정을 마쳐야 나루로 내려갈 수 있습니다';
     }
     return undefined;
   }
@@ -1806,7 +1829,9 @@ export class GameScene extends Phaser.Scene {
     }
 
     const raid = chapterPhase(this.quests) === 'raid';
-    this.hud = new Hud(this, raid && this.mapId === 'village' ? '마을 습격 · 권속을 저지하고 주민들의 안전을 확인하세요'
+    this.hud = new Hud(this, this.bossAwaitingApproach
+      ? '리네아의 집 앞 북쪽 길에 강한 기운이 서려 있습니다 · 준비를 마치고 다가가세요'
+      : raid && this.mapId === 'village' ? '마을 습격 · 권속을 저지하고 주민들의 안전을 확인하세요'
       : raid && this.mapId === 'village-north' ? '습격당한 마을 북쪽 · 길을 막은 권속을 물리치고 시아와 리네아를 찾으세요'
       : (fernMothHunt(this.quests) && this.mapId === 'south-field' ? '남쪽 들판 · 습격 뒤 남은 잿빛 나방이 날아다닙니다'
         : this.duskSpawns().length ? '해 질 무렵의 남쪽 들판 · 처음 보는 잿빛 나방이 날아다닙니다' : this.map.hint) + levelHint(this.mapId));
@@ -1844,10 +1869,11 @@ export class GameScene extends Phaser.Scene {
     camera.setBounds(cx - width / 2, cy - height / 2, width, height);
   }
 
-  /** 게임을 멈추는 메뉴·창·대화가 열려 있는지 */
+  /** 게임을 멈추는 메뉴·창·대화·연출이 열려 있는지 */
   private menuOpen(): boolean {
     return !!(this.quickSlotPanel?.isOpen || this.storyChoice?.isOpen || this.pauseMenu?.isOpen || this.itemPanel?.isOpen
-      || this.characterPanel?.isOpen || this.worldMap?.isOpen || this.dialogue?.isOpen || this.deathPanel?.isOpen || this.guideCard?.isOpen);
+      || this.characterPanel?.isOpen || this.worldMap?.isOpen || this.dialogue?.isOpen || this.deathPanel?.isOpen || this.guideCard?.isOpen
+      || this.awakenStage || this.restStage || this.traveling);
   }
 
   private layout(): void {
@@ -1855,8 +1881,11 @@ export class GameScene extends Phaser.Scene {
     if (this.map) this.setCameraBounds();
     this.hud.layout(width);
     // 전투 버튼 자리는 ui/buttonLayout.ts가 정한다(서로 겹치지 않음을 tools/button-layout.test.mjs가 검사).
-    const buttons = combatButtonLayout(width, VIEW_HEIGHT, sizeScale(this.settings.buttonSize));
-    this.joystick.setZone(joystickZone(width, VIEW_HEIGHT, sizeScale(this.settings.buttonSize)));
+    const buttonScale = sizeScale(this.settings.buttonSize);
+    const buttons = combatButtonLayout(width, VIEW_HEIGHT, buttonScale);
+    this.joystick.setZone(joystickZone(width, VIEW_HEIGHT, buttonScale));
+    const rest = joystickRestPosition(width, VIEW_HEIGHT, buttonScale, this.joystick.size);
+    this.joystick.setPosition(rest.x, rest.y);
     this.attackButton.setPosition(buttons.attack.x, buttons.attack.y);
     this.dodgeButton.setPosition(buttons.dodge.x, buttons.dodge.y);
     this.blockButton?.setPosition(buttons.block.x, buttons.block.y);
@@ -2102,6 +2131,7 @@ export class GameScene extends Phaser.Scene {
 
     const indoors = this.map.interior !== undefined || this.mapId.startsWith('in-');
     const gait = locomotionGait(bound || player.isAttacking ? 0 : force, indoors, false, this.blocking || chargingParry);
+    if (gait !== 'idle') this.lastMoveGait = gait;
     const guardSpeedScale = chargingParry ? BLOCK.chargeMoveScale : this.blocking ? BLOCK.moveScale : 1;
     const indoorScale = indoors ? LOCOMOTION.indoorSpeedScale : 1;
     const maxSpeed = PLAYER_SPEED * (this.now < this.slowedUntil ? ASH_SLOW.speedScale : 1)
@@ -2156,7 +2186,8 @@ export class GameScene extends Phaser.Scene {
     const lockGuardFacing = this.blocking || unboundActive;
     player.setMotion(rate > 0, lockGuardFacing ? 0 : (force > 0 ? v.x : this.moveVel.vx), rate * PLAYER_SPEED / HERO_WALK_NATURAL_SPEED);
     if (player.sprite instanceof HeroSprite) {
-      const effectiveGait = rate > 0 ? (gait === 'idle' ? 'run' : gait) : 'idle';
+      const decelGait = indoors || this.blocking || chargingParry ? 'walk' : this.lastMoveGait;
+      const effectiveGait = rate > 0 ? (gait === 'idle' ? decelGait : gait) : 'idle';
       player.sprite.setLocomotion(effectiveGait, speedRatio, stepStarted, stepStopped);
       if ((this.blocking || chargingParry) && force > 0) {
         // 막기·차지 중 방향 입력이 있으면 벽에 밀리거나 세로 비율에 휘지 않도록 입력 방향 그대로 막기 방향을 맞춘다.
@@ -2287,8 +2318,32 @@ export class GameScene extends Phaser.Scene {
   private clearAttackInput(): void {
     this.attackBufferedUntil = undefined;
     this.keyboardAttackPressed = false;
+    this.keyboardBlockPressed = false;
+    this.parryBufferLeft = 0;
     this.attackButton?.consumePress();
+    this.blockButton?.consumePress();
     for (const button of this.skillButtons) button.consumePress();
+  }
+
+  /** 포커스 이탈·메뉴·컷신 진입/종료 시 조이스틱·차지 패링·대기 입력을 모두 깔끔히 비운다. */
+  private clearHoldInputs(): void {
+    this.clearAttackInput();
+    this.joystick?.release();
+    this.attackButton?.release();
+    this.dodgeButton?.release();
+    this.blockButton?.release();
+    this.potionButton?.release();
+    this.lunchButton?.release();
+    this.resonanceButton?.release();
+    for (const button of this.skillButtons) button.release();
+    this.dodgeButton?.consumePress();
+    this.resonanceButton?.consumePress();
+    this.pauseButton?.consumePress();
+    this.characterButton?.consumePress();
+    this.clearQuickItemInput();
+    this.chargeHoldStart = undefined;
+    this.chargeParryReady = false;
+    this.parryWhiffDeferred = false;
   }
 
   private wantsAttack(time = this.now): boolean {
@@ -2301,6 +2356,13 @@ export class GameScene extends Phaser.Scene {
     const player = this.player;
     this.dismissHint();
     this.clearAttackInput();
+    this.blocking = false;
+    this.parryUntil = 0;
+    this.parryMultiUntil = 0;
+    this.parryGraceUntil = 0;
+    this.parryPendingWhiff = false;
+    this.parryWhiffDeferred = false;
+    this.parryMultiHitEnemies.clear();
     player.endAttack();
     this.attackTrace = undefined;
     this.attackLunge = undefined;
@@ -2361,6 +2423,9 @@ export class GameScene extends Phaser.Scene {
     if (counter) this.counterUntil = 0;
     const riposte = !counter && isParryRiposteActive(time, this.parryRiposteUntil);
     this.parryRiposteUntil = 0;
+    this.parryMultiUntil = 0;
+    this.parryGraceUntil = 0;
+    this.parryMultiHitEnemies.clear();
     this.moveVel.vx = 0;
     this.moveVel.vy = 0;
     if (time > this.comboExpiresAt || riposte) this.comboStage = 0;
@@ -2821,6 +2886,8 @@ export class GameScene extends Phaser.Scene {
   /** 뒤로가기 버튼: 메뉴가 열려 있으면 한 단계 뒤로, 아니면 일시정지. */
   private onBackButton(): void {
     if (this.opening) { this.opening.skip(); return; }
+    if (this.awakenStage || this.restStage || this.traveling) return;
+    if (this.dialogue?.isOpen) { this.dialogue.advance(); return; }
     if (this.deathPanel?.isOpen) { this.deathPanel.confirm(); return; }
     if (this.guideCard?.isOpen) { this.guideCard.close(); return; }
     if (this.quickSlotPanel?.isOpen) { this.quickSlotPanel.close(); return; }
@@ -2833,7 +2900,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   private openPause(): void {
-    if (this.traveling || !this.player?.alive || this.opening || this.deathPanel?.isOpen || this.guideCard?.isOpen) return;
+    this.clearHoldInputs();
+    if (this.traveling || !this.player?.alive || this.opening || this.awakenStage || this.restStage || this.dialogue?.isOpen || this.deathPanel?.isOpen || this.guideCard?.isOpen) return;
     if (this.storyChoice?.isOpen || this.quickSlotPanel?.isOpen) return;
     if (!this.pauseMenu || this.pauseMenu.isOpen || this.characterPanel?.isOpen || this.itemPanel?.isOpen || this.worldMap?.isOpen) return;
     this.pauseButton.setVisible(false);
@@ -2844,16 +2912,14 @@ export class GameScene extends Phaser.Scene {
 
   /** 메뉴를 닫을 때 메뉴를 누르던 입력이 공격·회피·대화로 이어지지 않게 비운다. */
   private onResume(): void {
-    this.attackButton.setVisible(true);
+    const inDialogue = !!this.dialogue?.isOpen;
+    this.attackButton.setVisible(!inDialogue);
     this.suppressAttackUntilRelease = true;
-    this.pauseButton.setVisible(true);
-    this.characterButton?.setVisible(true);
-    this.characterButton?.consumePress();
-    this.clearAttackInput();
-    this.dodgeButton.consumePress();
-    this.pauseButton.consumePress();
-    this.clearQuickItemInput();
-    for (const key of [...this.dodgeKeys, ...this.talkKeys, ...this.attackKeys, ...this.mapKeys]) Phaser.Input.Keyboard.JustDown(key);
+    this.pauseButton.setVisible(!inDialogue);
+    this.characterButton?.setVisible(!inDialogue);
+    this.setQuickButtonsVisible(!inDialogue);
+    this.clearHoldInputs();
+    for (const key of [...this.dodgeKeys, ...this.talkKeys, ...this.attackKeys, ...this.blockKeys, ...this.mapKeys]) Phaser.Input.Keyboard.JustDown(key);
   }
 
   // ---------------------------------------------------------------- 대화
@@ -2935,8 +3001,7 @@ export class GameScene extends Phaser.Scene {
     }
     const locked = raidDoorBlock(this.quests, enter.to);
     if (locked) {
-      this.clearAttackInput();
-      this.joystick.vector.set(0, 0);
+      this.clearHoldInputs();
       this.player.setMotion(false);
       this.attackButton.setVisible(false);
       this.hideTalkMarker();
@@ -3037,7 +3102,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     if (target === SIA_APPARITION_SPOT && this.fogApparition) {
-      this.clearAttackInput();
+      this.clearHoldInputs();
       this.player.setMotion(false);
       this.hideTalkMarker();
       this.dialogue.open(DIALOGUES['fog-sia-illusion'], () => {
@@ -3048,7 +3113,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     if (target.id === HOME_BED_SPOT.id) {
-      this.clearAttackInput();
+      this.clearHoldInputs();
       if (!canRest(this.quests)) {
         this.hud.showCallout('지금은 쉴 때가 아니야');
         return;
@@ -3068,7 +3133,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     if (target.id.startsWith('story-')) {
-      this.clearAttackInput();
+      this.clearHoldInputs();
       this.player.setMotion(false);
       this.attackButton.setVisible(false);
       this.hideTalkMarker();
@@ -3086,7 +3151,7 @@ export class GameScene extends Phaser.Scene {
     const talked = this.npcs.find(npc => npc.spot === target);
     if (!(talked?.sleepwalking && ferryNightStep(this.quests) === 2)) talked?.talkedTo(this.now, player);
     this.hud.dismissHint();
-    this.clearAttackInput();
+    this.clearHoldInputs();
     player.setMotion(false, target.x - player.x);
     this.attackButton.setVisible(false);
     this.hideTalkMarker();
@@ -3209,15 +3274,15 @@ export class GameScene extends Phaser.Scene {
     const hp = player.hp, mp = this.mp, internal = this.internalDamage;
     // The quest night heals Sion, but the inn becomes a restart point only after the quest's morning.
     this.applyRest(id, !options.interrupted);
-    this.clearAttackInput();
-    this.joystick.vector.set(0, 0);
-    this.dodgeButton.consumePress();
-    this.clearQuickItemInput();
+    this.clearHoldInputs();
     this.suppressAttackUntilRelease = true;
     this.traveling = true;
     player.knockback.set(0, 0);
     player.setMotion(false);
     this.attackButton.setVisible(false);
+    this.pauseButton.setVisible(false);
+    this.characterButton?.setVisible(false);
+    this.setQuickButtonsVisible(false);
     this.hideTalkMarker();
 
     const pose = id === 'home' ? { kind: 'seat' as const, at: { x: HOME_BED_SPOT.x, y: HOME_BED_SPOT.y - 12 } }
@@ -3232,12 +3297,9 @@ export class GameScene extends Phaser.Scene {
       },
       finish: () => {
         this.restStage = undefined;
-        this.clearAttackInput();
-        this.dodgeButton.consumePress();
-        for (const key of this.dodgeKeys) Phaser.Input.Keyboard.JustDown(key);
         player.setVisible(true);
         this.traveling = false;
-        this.attackButton.setVisible(true);
+        this.onResume();
         this.drawHud();
         finish();
       },
@@ -3325,11 +3387,12 @@ export class GameScene extends Phaser.Scene {
     // 보스는 "보스 등장" 경고를 띄운 뒤 나타난다(updateBoss).
     if (spawns.some((s) => s.boss)) {
       if (!this.player?.alive) return;
+      if (this.bossAwaitingApproach && !announce) return;
       const bossPoint = spawns.find((s) => s.boss)!;
-      // 패배·재접속 후 마을 북쪽에 다시 들어왔을 때는 바로 결계에 가두지 않고, 전투 길목에 다가가면 시작한다.
-      if (!announce && Math.hypot(this.player.x - bossPoint.x, this.player.y - bossPoint.y) > 460) {
+      // 패배·재진입·재접속으로 마을 북쪽에 들어왔을 때는 바로 결계에 가두지 않고, 전투 길목(460px)에 다가가면 시작한다.
+      const deferOnEntry = !announce && (this.awakenOnCreate || this.fromTitle || this.arrival !== undefined);
+      if (deferOnEntry && Math.hypot(this.player.x - bossPoint.x, this.player.y - bossPoint.y) > 460) {
         this.bossAwaitingApproach = true;
-        this.hud?.setHint('리네아의 집 앞 북쪽 길에 강한 기운이 서려 있습니다 · 준비를 마치고 다가가세요');
         return;
       }
       this.bossAwaitingApproach = false;
@@ -3350,7 +3413,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private refreshQuests(deferShade = false): void {
-    if (this.player) this.syncRaidEnemies();
+    if (this.player && !this.bossAwaitingApproach) this.syncRaidEnemies();
     if (this.player) this.syncStoryPhantoms();
     if (!deferShade) this.drawChapterShade(this.scale.gameSize.width);
     this.syncFerryNight();
@@ -3614,9 +3677,7 @@ export class GameScene extends Phaser.Scene {
   private openQuickSlot(slot: 0 | 1): void {
     if (this.traveling || !this.player.alive || this.dialogue.isOpen || this.pauseMenu.isOpen
       || this.itemPanel?.isOpen || this.worldMap?.isOpen || this.storyChoice?.isOpen || this.characterPanel?.isOpen) return;
-    this.clearQuickItemInput();
-    this.clearAttackInput();
-    this.joystick.vector.set(0, 0);
+    this.clearHoldInputs();
     this.setQuickButtonsVisible(false);
     this.quickSlotPanel?.show(slot, this.inventory, this.quickSlots);
   }
@@ -3736,8 +3797,7 @@ export class GameScene extends Phaser.Scene {
   private openWorldMap(): void {
     if (!this.player?.alive || this.opening) return;
     if (!this.worldMap || this.quickSlotPanel?.isOpen || this.storyChoice?.isOpen || this.worldMap.isOpen || this.dialogue.isOpen || this.pauseMenu.isOpen || this.itemPanel?.isOpen || this.characterPanel?.isOpen || this.traveling) return;
-    this.clearAttackInput();
-    this.joystick.vector.set(0, 0);
+    this.clearHoldInputs();
     this.attackButton.setVisible(false);
     this.hideTalkMarker();
     this.pauseButton.setVisible(false);
@@ -3910,8 +3970,7 @@ export class GameScene extends Phaser.Scene {
     if (!this.characterPanel || this.characterPanel.isOpen || this.traveling || this.pauseMenu.isOpen || this.dialogue.isOpen
       || this.itemPanel?.isOpen || this.worldMap?.isOpen || this.storyChoice?.isOpen || this.quickSlotPanel?.isOpen) return false;
     this.returnToPause = fromPause;
-    this.clearAttackInput();
-    this.joystick.vector.set(0, 0);
+    this.clearHoldInputs();
     this.attackButton.setVisible(false);
     this.hideTalkMarker();
     this.pauseButton.setVisible(false);
@@ -3942,8 +4001,7 @@ export class GameScene extends Phaser.Scene {
   private openItemPanel(mode: 'bag' | 'shop', shop: ShopId = 'merina'): void {
     this.shopId = shop;
     this.setQuickButtonsVisible(false);
-    this.clearAttackInput();
-    this.joystick.vector.set(0, 0);
+    this.clearHoldInputs();
     this.attackButton.setVisible(false);
     this.hideTalkMarker();
     this.pauseButton.setVisible(false);
@@ -4081,14 +4139,7 @@ export class GameScene extends Phaser.Scene {
     if (now < player.invulnerableUntil) return false;
     if (!reaches(player.x, player.y)) return false;
 
-    // 민첩(DEX): 일정 확률로 공격을 그냥 피한다.
-    if (Math.random() < this.derived.evadeChance) {
-      player.invulnerableUntil = now + PLAYER.invulnerableMs;
-      this.progressEffects.showPopup(player.x, player.y - 190, '회피', '#bfe9ff');
-      this.impacts.dust(player.x, player.y, 3, now, 30);
-      return true;
-    }
-    // 0) 차지 패링·2단 패링 공통: 바라보는 8방향 막기(상·하·좌·우 + 4대각선, 각 ±22.5°)와 일치하는 공격만 받아낸다.
+    // 0) 차지 패링·2단 패링 공통: 바라보는 전방 130°(±65°) 안으로 들어오는 공격만 받아낸다.
     const sourceX = hit ? player.x - hit.dx : c.x;
     const awayX = sourceX >= player.x ? -1 : 1;
     const awayY = Math.sign(player.y - c.y) * 0.25;
@@ -4115,8 +4166,10 @@ export class GameScene extends Phaser.Scene {
     }
     let grade = gradeParry(this.blocking, now - this.parryStartedAt, inFront, this.activePerfectWindowMs);
     const sameEnemyRepeat = !ranged && this.parryMultiHitEnemies.has(enemy);
-    // 같은 프레임·초근접(<=multiParryGraceMs) 동시 다중 타격은 직전 정밀 패링으로 연쇄 받아친다.
-    if (grade === 'none' && !sameEnemyRepeat && inFront && now <= this.parryMultiUntil) {
+    // 같은 프레임·초근접(<=multiParryGraceMs) 동시 다중 타격은 공격·회피·달리기로 전환하지 않은 방어 유지 상태에서만 연쇄 받아친다.
+    const inParryStance = !player.isAttacking && this.dodgeProgress === 1
+      && (this.blocking || now < this.guardDeflectUntil || now < this.guardPoseUntil);
+    if (grade === 'none' && !sameEnemyRepeat && inFront && inParryStance && now <= this.parryMultiUntil) {
       grade = 'perfect';
     }
     if (grade !== 'none') {
@@ -4358,19 +4411,27 @@ export class GameScene extends Phaser.Scene {
       this.absorb = NO_ABSORB;
       this.syncAbsorbHud();
       this.parryChain = { count: 0, lastAt: -Infinity };
-    this.parryRiposteUntil = 0;
-    this.moveVel = { vx: 0, vy: 0 };
-    this.nextStepDustAt = 0;
-    this.attackStartedAt = -Infinity;
-    this.attackStageActive = 0;
+      this.parryRiposteUntil = 0;
+      this.moveVel = { vx: 0, vy: 0 };
+      this.nextStepDustAt = 0;
+      if (!player.isAttacking) {
+        this.attackStartedAt = -Infinity;
+        this.attackStageActive = 0;
+      }
+      this.blocking = false;
+      this.parryUntil = 0;
+      this.guardPoseUntil = 0;
+      this.guardDeflectUntil = 0;
       this.parryWhiff = { count: 0, lastWhiffAt: -Infinity };
       this.parryPendingWhiff = false;
+      this.parryWhiffDeferred = false;
       this.parryMultiUntil = 0;
       this.parryGraceUntil = 0;
       this.parryMultiHitEnemies.clear();
       this.chargeHoldStart = undefined;
       this.chargeParryReady = false;
       this.unboundUntil = 0;
+      if (player.sprite instanceof HeroSprite) player.sprite.setGuarding(false);
       this.counterTarget = undefined;
       this.resetHitCombo();
     }
@@ -4651,8 +4712,8 @@ export class GameScene extends Phaser.Scene {
   private launchOrbAbsorb(worldX: number, worldY: number, nextCharge: number): void {
     const orbIdx = Math.min(RESONANCE.orbs - 1, Math.floor((nextCharge - 1) / RESONANCE.parts));
     const cam = this.cameras.main;
-    const sx = (worldX - cam.scrollX) * cam.zoom;
-    const sy = (worldY - cam.scrollY) * cam.zoom;
+    const sx = (worldX - cam.worldView.x) * cam.zoom;
+    const sy = (worldY - cam.worldView.y) * cam.zoom;
     const full = nextCharge >= RESONANCE.cost;
     this.impacts.absorbOrb(sx, sy, ORBS.x + orbIdx * ORBS.gap, ORBS.y, full ? 0xfff0a0 : 0xffe066, () => {
       this.hud.pulseOrb(orbIdx);
@@ -5036,7 +5097,7 @@ export class GameScene extends Phaser.Scene {
     this.mistWeaver?.threads.clear();
     this.mistWeaver?.effects.clear();
     this.mistWeaver?.clones.clear();
-    this.clearAttackInput();
+    this.clearHoldInputs();
     this.dodgeProgress = 1;
     this.dodgeUntil = 0;
     player.setDodging(false);
@@ -5131,17 +5192,29 @@ export class GameScene extends Phaser.Scene {
     this.bossRoarUntil = now + BOSS.roarMs;
     this.player.invulnerableUntil = Math.max(this.player.invulnerableUntil, this.bossRoarUntil);
     this.player.knockback.set(0, 0);
+    this.moveVel = { vx: 0, vy: 0 };
+    this.dodgeProgress = 1;
+    this.dodgeUntil = 0;
+    this.player.setDodging(false);
     this.attackBufferedUntil = undefined;
     this.attackTrace = undefined;
     this.attackLunge = undefined;
     this.blocking = false;
     this.parryUntil = 0;
+    this.guardPoseUntil = 0;
+    this.guardDeflectUntil = 0;
+    this.unboundUntil = 0;
     this.parryMultiUntil = 0;
     this.parryGraceUntil = 0;
     this.parryBufferLeft = 0;
+    this.parryPendingWhiff = false;
+    this.parryWhiffDeferred = false;
+    this.keyboardBlockPressed = false;
+    this.blockButton?.consumePress();
     this.parryMultiHitEnemies.clear();
     this.chargeHoldStart = undefined;
     this.chargeParryReady = false;
+    if (this.player.sprite instanceof HeroSprite) this.player.sprite.setGuarding(false);
     this.shield?.clear();
     const c = enemy.character;
     this.cameras.main.shake(BOSS.roarMs * 0.85, 0.011);
@@ -5477,8 +5550,7 @@ export class GameScene extends Phaser.Scene {
     if (!lesson) return false;
     this.seenLessons.add(lesson.id);
     try { this.storage?.setItem(GUIDE_SAVE_KEY, serializeSeenLessons(this.seenLessons)); } catch { /* 저장소가 막히면 다음에 다시 본다 */ }
-    this.clearAttackInput();
-    this.joystick.vector.set(0, 0);
+    this.clearHoldInputs();
     this.guideCard.open(lesson, () => this.onResume());
     return true;
   }
@@ -5605,19 +5677,23 @@ export class GameScene extends Phaser.Scene {
 
   /** 쓰러진 뒤 쉼터에서 깨어난다: 어둠 속 빛 한 점 연출 뒤, 꿈 혼잣말과 그 자리 사람의 물음. */
   private startAwaken(): void {
-    this.clearAttackInput();
-    this.joystick.vector.set(0, 0);
+    this.traveling = true;
+    this.clearHoldInputs();
     this.player.setMotion(false);
     this.attackButton.setVisible(false);
+    this.pauseButton.setVisible(false);
+    this.characterButton?.setVisible(false);
+    this.setQuickButtonsVisible(false);
     this.hideTalkMarker();
     const point = this.restartPoint();
     this.awakenStage = new AwakenStage(this, () => {
       this.awakenStage = undefined;
-      this.clearAttackInput();
-      this.attackButton.setVisible(true);
+      this.traveling = false;
+      this.clearHoldInputs();
       const present = (npc: string) => this.npcs.some((n) => n.def.id === npc && n.visible);
       const lines = wakeLines(this.afterglowSave.deaths, point.map === this.mapId ? point.id : undefined, present);
       if (lines.length > 0) this.dialogue.open(lines, () => this.onResume());
+      else this.onResume();
     });
   }
 
@@ -5631,7 +5707,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private openDeathPanel(): void {
-    this.clearAttackInput();
+    this.clearHoldInputs();
     this.attackButton.setVisible(false);
     this.hideTalkMarker();
     const point = this.restartPoint();

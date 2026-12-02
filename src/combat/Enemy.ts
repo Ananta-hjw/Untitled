@@ -898,6 +898,8 @@ export class Enemy {
     this.volleyStartedAt = undefined;
     this.strikeLanded = false;
     this.glintShown = false;
+    this.swingCue = false;
+    this.swingCued = false;
     this.lungeProgress = 0;
     this.waterJet?.clear();
     if (this.character.sprite instanceof MonsterSprite) this.character.sprite.endStrike();
@@ -1098,13 +1100,13 @@ export class Enemy {
     }
     const { scaleX, scaleY } = hitSquash(0);
     this.character.sprite.setScale(scaleX, scaleY);
+    this.hitAt = time;
     if (d.stun <= 0) {
       this.parryStunUntil = 0;
       this.staggerMark.setVisible(false);
       return;
     }
     this.interrupt(time, d.stun);
-    this.hitAt = time;
     if (d.outcome === 'chainBreak') {
       this.parryStunUntil = time + d.stun;
       this.parryStunPerfect = true;

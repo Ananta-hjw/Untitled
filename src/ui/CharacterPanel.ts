@@ -173,7 +173,7 @@ export class CharacterPanel {
       });
     }
     this.summaryTitle = this.text('전투 능력', 21, MENU_COLOR.ink, true).setOrigin(0, .5);
-    for (const label of ['공격력', '체력', '마나', '받는 피해', '회피 확률', '회피 재사용 대기', '치명타 확률', '치명타 피해']) {
+    for (const label of ['공격력', '체력', '마나', '받는 피해', '회피 재사용 대기', '치명타 확률', '치명타 피해']) {
       this.metrics.push({
         label: this.text(label, 17, '#cfc5b2').setOrigin(0, .5),
         value: this.text('', 18, MENU_COLOR.ink, true).setOrigin(1, .5),
@@ -475,22 +475,22 @@ export class CharacterPanel {
       `${d.damageMin}–${d.damageMax}`,
       `${view.hp} / ${d.maxHp}`,
       `${Math.floor(view.mp)} / ${d.maxMp}`,
-      pct(d.damageTaken), pct(d.evadeChance), pct(d.dodgeCooldown),
+      pct(d.damageTaken), pct(d.dodgeCooldown),
       pct(d.critChance), pct(d.critDamage),
     ];
     drawMenuCard(g, summaryX, y, summaryWidth, totalHeight);
     this.summaryTitle.setPosition(summaryX + 18, y + 24).setVisible(true);
     g.lineStyle(1, 0x4e4338).lineBetween(summaryX + 18, y + 48, right - 18, y + 48);
-    // 기본(0~2) / 방어·회피(3~5) / 치명타(6~7) 3그룹으로 간격·구분선을 두어 한눈에 읽히게 배치한다.
-    const rowOffsets = [74, 114, 154, 206, 246, 286, 338, 378];
-    g.lineStyle(1, 0x3f352b).lineBetween(summaryX + 18, y + 180, right - 18, y + 180);
-    g.lineStyle(1, 0x3f352b).lineBetween(summaryX + 18, y + 312, right - 18, y + 312);
+    // 기본(0~2) / 방어·회피(3~4) / 치명타(5~6) 3그룹으로 간격·구분선을 두어 한눈에 읽히게 배치한다.
+    const rowOffsets = [76, 118, 160, 218, 260, 318, 360];
+    g.lineStyle(1, 0x3f352b).lineBetween(summaryX + 18, y + 189, right - 18, y + 189);
+    g.lineStyle(1, 0x3f352b).lineBetween(summaryX + 18, y + 289, right - 18, y + 289);
     this.metrics.forEach(({ label, value }, i) => {
       const rowY = y + rowOffsets[i];
       if (i % 2 === 0) g.fillStyle(0x2d2721, 0.55).fillRoundedRect(summaryX + 10, rowY - 16, summaryWidth - 20, 32, 6);
       label.setPosition(summaryX + 20, rowY).setVisible(true);
       value.setText(values[i])
-        .setColor(i === 0 || i === 3 || i === 6 ? MENU_COLOR.gold : MENU_COLOR.ink)
+        .setColor(i === 0 || i === 3 || i === 5 ? MENU_COLOR.gold : MENU_COLOR.ink)
         .setPosition(right - 20, rowY).setVisible(true);
     });
   }
@@ -537,7 +537,8 @@ export class CharacterPanel {
     }
     const equipped = view.gear.equipped[this.selectedSlot];
     this.renderGrid(listX, right, y, `${SLOT_INFO[this.selectedSlot].name}에 낄 수 있는 장신구`, 4);
-    this.renderDetail(view, listX, right, y + 207, y + 426, equipped);
+    const detailTop = this.entries.length > 4 ? y + 196 : y + 124;
+    this.renderDetail(view, listX, right, detailTop, y + 426, equipped);
   }
 
   private renderSmithySlots(view: CharacterView, x: number, right: number, y: number, kind: 'enhance' | 'promote'): void {
@@ -569,52 +570,51 @@ export class CharacterPanel {
     const g = this.panel;
     const compact = bottom - y < 260;
     const innerX = x + 16, innerW = right - x - 32;
-    const dividerY = y + (compact ? 74 : 84);
+    const dividerY = y + (compact ? 65 : 84);
     g.lineStyle(1, 0x4e4236).lineBetween(innerX, dividerY, right - 16, dividerY);
 
-    let cursorY = dividerY + (compact ? 8 : 12);
+    let cursorY = dividerY + (compact ? 5 : 12);
     if (specs.length > 0) {
-      const rowH = compact ? 24 : 30;
-      const boxH = specs.length * rowH + (compact ? 10 : 14);
+      const rowH = compact ? 20 : 30;
+      const boxH = specs.length * rowH + (compact ? 4 : 14);
       g.fillStyle(0x1b1714, 1).fillRoundedRect(innerX, cursorY, innerW, boxH, 8)
         .lineStyle(1, 0x3d332a).strokeRoundedRect(innerX, cursorY, innerW, boxH, 8);
-      const labelSize = compact ? '14px' : '15px';
-      const valSize = compact ? '14px' : '16px';
+      const labelSize = compact ? '13px' : '15px';
+      const valSize = compact ? '13px' : '16px';
       specs.forEach((sp, i) => {
         const slot = this.detailSpecs[i];
         if (!slot) return;
-        const ry = cursorY + (compact ? 5 : 7) + rowH * (i + 0.5);
+        const ry = cursorY + (compact ? 2 : 7) + rowH * (i + 0.5);
         if (i > 0) g.lineStyle(1, 0x2a231d).lineBetween(innerX + 10, ry - rowH / 2, innerX + innerW - 10, ry - rowH / 2);
         slot.label.setFontSize(labelSize).setText(sp.label).setPosition(innerX + 12, ry).setVisible(true);
         slot.value.setFontSize(valSize).setText(sp.value).setColor(sp.color ?? MENU_COLOR.ink)
           .setPosition(innerX + innerW - 12, ry).setVisible(true);
       });
-      cursorY += boxH + (compact ? 8 : 14);
+      cursorY += boxH + (compact ? 4 : 14);
     }
 
     if (description) {
       this.detailText
-        .setFontSize(compact ? '14px' : '16px')
+        .setFontSize(compact ? '13px' : '16px')
         .setColor('#ede4d4')
-        .setLineSpacing(compact ? 4 : 6)
+        .setLineSpacing(compact ? 2 : 6)
+        .setWordWrapWidth(innerW - 4, true)
         .setText(description)
         .setPosition(innerX + 2, cursorY)
-        .setWordWrapWidth(innerW - 4, true)
         .setVisible(true);
-      cursorY += this.detailText.height + (compact ? 6 : 12);
+      cursorY += this.detailText.height + (compact ? 4 : 12);
     }
 
     if (note?.text) {
-      const maxNoteY = hasButton ? bottom - 68 : bottom - 22;
-      const noteY = Math.min(cursorY, maxNoteY - 22);
       this.detailNote
         .setFontSize(note.danger ? '15px' : '14px')
         .setFontStyle(note.danger ? 'bold' : 'normal')
         .setColor(note.danger ? MENU_COLOR.danger : '#b3a68e')
-        .setText(note.text)
-        .setPosition(innerX + 2, Math.max(cursorY, noteY))
         .setWordWrapWidth(innerW - 4, true)
-        .setVisible(true);
+        .setText(note.text);
+      const maxNoteBottom = hasButton ? bottom - (compact ? 48 : 64) : bottom - 12;
+      const noteY = Math.min(cursorY, Math.max(dividerY + 6, maxNoteBottom - this.detailNote.height));
+      this.detailNote.setPosition(innerX + 2, noteY).setVisible(true);
     }
   }
 
@@ -635,7 +635,7 @@ export class CharacterPanel {
     const dim = lv === 0 && rk === 0 && slot !== 'weapon' && slot !== 'body';
     this.detailIcon.set('items', slotIconId(slot, rk, armor.stage), { glyph: SLOT_INFO[slot].name.slice(0, 2), color: 0x5a4a32 }, undefined, dim)
       .setPosition(x + 48, y + 44).setVisible(true);
-    this.detailName.setText(slotDisplayName(slot, lv, rk)).setPosition(x + 88, y + 18)
+    this.detailName.setFontSize('22px').setText(slotDisplayName(slot, lv, rk)).setPosition(x + 88, y + 18)
       .setWordWrapWidth(right - x - 102, true).setVisible(true);
     const badge = slot === 'weapon' ? weaponAppearanceLabel(rk) : armorAppearanceLabel(armor.stage);
     this.detailBadge.setText(badge).setColor(MENU_COLOR.gold).setPosition(x + 88, y + 58).setVisible(true);
@@ -772,7 +772,7 @@ export class CharacterPanel {
     const shown: Entry | undefined = entry ?? (equipped ? { type: 'gear', id: equipped, count: 1 } : undefined);
     if (!shown) {
       const empty = this.entries.length === 0;
-      this.detailName.setText(empty ? (this.equipmentView ? '착용할 장신구 없음' : this.mode === 'smithy' ? '판매할 장신구 없음' : '빈 가방')
+      this.detailName.setFontSize('22px').setText(empty ? (this.equipmentView ? '착용할 장신구 없음' : this.mode === 'smithy' ? '판매할 장신구 없음' : '빈 가방')
         : this.equipmentView ? '장신구 선택' : '아이템 선택').setPosition(x + 18, y + 21).setVisible(true);
       if (!empty) this.detailText.setFontSize('16px').setColor('#c9bfa9').setText('아이콘을 누르면 상세 정보가 표시됩니다.')
         .setPosition(x + 18, y + 58).setWordWrapWidth(right - x - 36).setVisible(true);
@@ -780,7 +780,7 @@ export class CharacterPanel {
     }
 
     const compact = bottom - y < 260;
-    this.detailIcon.set('items', shown.id, itemFallback(shown)).setPosition(x + 48, y + (compact ? 38 : 44)).setVisible(true);
+    this.detailIcon.set('items', shown.id, itemFallback(shown)).setPosition(x + 48, y + (compact ? 34 : 44)).setVisible(true);
     const specs: Array<{ label: string; value: string; color?: string }> = [];
     let badge = '', description = '', label = '', enabled = true, canRemove = false;
     let note: { text: string; danger?: boolean } | undefined;
@@ -829,16 +829,17 @@ export class CharacterPanel {
         }
       }
     }
-    this.detailName.setPosition(x + 88, y + (compact ? 14 : 18)).setWordWrapWidth(right - x - 102, true).setVisible(true);
-    if (badge) this.detailBadge.setText(badge).setColor(MENU_COLOR.gold).setPosition(x + 88, y + (compact ? 50 : 58)).setVisible(true);
+    this.detailName.setFontSize(compact ? '18px' : '22px').setPosition(x + 88, y + (compact ? 9 : 18)).setWordWrapWidth(right - x - 102, true).setVisible(true);
+    if (badge) this.detailBadge.setFontSize(compact ? '14px' : '15px').setText(badge).setColor(MENU_COLOR.gold).setPosition(x + 88, y + (compact ? 45 : 58)).setVisible(true);
     this.renderDetailBody(x, right, y, bottom, specs, description, note, !!label);
     if (!label) return;
-    const buttonY = bottom - 34, buttonWidth = canRemove ? (right - x - 46) / 2 : right - x - 36;
+    const buttonY = bottom - (compact ? 26 : 34), buttonH = compact ? 38 : 48;
+    const buttonWidth = canRemove ? (right - x - 46) / 2 : right - x - 36;
     this.actionButton.setText(label);
-    placeMenuButton(g, this.actionButton, x + 18 + buttonWidth / 2, buttonY, buttonWidth, compact ? 44 : 48, enabled ? 'primary' : 'disabled');
+    placeMenuButton(g, this.actionButton, x + 18 + buttonWidth / 2, buttonY, buttonWidth, buttonH, enabled ? 'primary' : 'disabled');
     if (canRemove) {
       this.secondButton.setText('현재 장신구 해제');
-      placeMenuButton(g, this.secondButton, right - 18 - buttonWidth / 2, buttonY, buttonWidth, compact ? 44 : 48);
+      placeMenuButton(g, this.secondButton, right - 18 - buttonWidth / 2, buttonY, buttonWidth, buttonH);
     }
   }
 
