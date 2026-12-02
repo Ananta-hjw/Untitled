@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { ACTION_DURATION, attackVector, dodgeFacingFor, guardFrame, heroFrame, insideAttackLane, movementFacing, parryDeflectFrame } from '../src/entities/heroFrames.ts';
+import { ACTION_DURATION, attackVector, dodgeFacingFor, guardFrame, heroFrame, insideAttackLane, movementFacing, parryDeflectFrame, runFrame } from '../src/entities/heroFrames.ts';
 import { PLAYER } from '../src/config.ts';
 import { attackPoseTime, isAttackFollowPause } from '../src/entities/attackTiming.ts';
 
@@ -295,5 +295,39 @@ test('정면 1·2·3타 6자세: 타격 자세가 명중 구간을 덮고, 콤�
     assert.equal(f.weaponPerspective, 'down');
     assert.ok(Math.abs(angle(f) - 90) < 5, f.name);
     assert.ok(f.blade.tip.y > f.originY * f.h, `${f.name} 칼끝이 발보다 아래`);
+  }
+});
+
+test('Phase 3 8방향 달리기 시트는 5방향 6프레임(좌측 3방향은 반전)과 칼집 손잡이 기준점을 갖춘다', () => {
+  const runData = JSON.parse(readFileSync(new URL('run/frames.json', root)));
+  assert.equal(runData.frames.length, 30);
+  const byName = new Map(runData.frames.map((f) => [f.name, f]));
+  const expectedPrefix = {
+    right: 'run-right',
+    left: 'run-right',
+    down: 'run-down',
+    up: 'run-up',
+    'down-right': 'run-down-right',
+    'down-left': 'run-down-right',
+    'up-right': 'run-up-right',
+    'up-left': 'run-up-right',
+  };
+  for (const [facing, prefix] of Object.entries(expectedPrefix)) {
+    const seen = new Set();
+    for (let t = 0; t < 700; t += 25) {
+      const name = runFrame(facing, t);
+      assert.ok(name.startsWith(`${prefix}-`), `${facing} -> ${name}`);
+      assert.ok(byName.has(name), `missing frame ${name}`);
+      seen.add(name);
+    }
+    assert.equal(seen.size, 6, `${facing} must cycle through all 6 run frames`);
+  }
+  for (const f of runData.frames) {
+    assert.equal(f.texture, 'hero-academy-run');
+    assert.equal(f.blade, null);
+    assert.equal(f.originY, 1);
+    assert.ok(f.originX > 0.2 && f.originX < 0.8, f.name);
+    assert.ok(f.scale >= 0.85 && f.scale <= 1.05, f.name);
+    assert.ok(f.sheathedBlade?.base && f.sheathedBlade?.tip, f.name);
   }
 });

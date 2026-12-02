@@ -6723,3 +6723,36 @@ test('마을에서 싸우지 않을 때 회피 대기는 1초이고, 마을이�
   })()`);
   assert.equal(field.field, field.base, '사냥터는 싸우지 않아도 기존 대기');
 });
+
+test('Phase 3 8방향 달리기: 야외 전속력은 전용 달리기 시트(좌측 반전 포함)를 쓰고 약입력·실내는 걷기를 쓴다', async () => {
+  await load('south-field&companion=none');
+  const out = await evaluate(`(() => {
+    const s = window.__game.scene.getScene('game'), p = s.player, h = p.sprite;
+    s.enemies = [];
+    const sx = 1500, sy = 1300;
+    const sample = (vx, vy) => {
+      p.placeAt(sx, sy);
+      s.joystick.vector.set(vx, vy);
+      for (let i = 0; i < 12; i++) { h.advance(32); s.updatePlayer(s.now += 32, 0.032); }
+      return { tex: h.image.texture.key, frame: h.image.frame.name, scaleX: h.image.scaleX, weaponVisible: h.weaponFront.visible };
+    };
+    const rightRun = sample(1, 0);
+    const leftRun = sample(-1, 0);
+    const downRightRun = sample(0.75, 0.75);
+    const upRun = sample(0, -1);
+    const slowWalk = sample(0.3, 0);
+    s.joystick.vector.set(0, 0);
+    return { rightRun, leftRun, downRightRun, upRun, slowWalk };
+  })()`);
+  assert.equal(out.rightRun.tex, 'hero-academy-run');
+  assert.ok(out.rightRun.frame.startsWith('run-right-'), JSON.stringify(out.rightRun));
+  assert.ok(out.rightRun.scaleX > 0 && out.rightRun.weaponVisible);
+  assert.equal(out.leftRun.tex, 'hero-academy-run');
+  assert.ok(out.leftRun.frame.startsWith('run-right-'), JSON.stringify(out.leftRun));
+  assert.ok(out.leftRun.scaleX < 0, '좌측 달리기는 좌우 반전');
+  assert.equal(out.downRightRun.tex, 'hero-academy-run');
+  assert.ok(out.downRightRun.frame.startsWith('run-down-right-'), JSON.stringify(out.downRightRun));
+  assert.equal(out.upRun.tex, 'hero-academy-run');
+  assert.ok(out.upRun.frame.startsWith('run-up-'), JSON.stringify(out.upRun));
+  assert.equal(out.slowWalk.tex, 'hero-academy-walk', '약입력은 걷기 시트 유지');
+});

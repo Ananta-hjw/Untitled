@@ -6,6 +6,7 @@ export type AttackFacing = Facing;
 export type HeroAction = 'idle' | 'walk' | 'attack1' | 'attack2' | 'attack3' | 'dodge' | 'death';
 
 export const WALK_FPS = 8;
+export const RUN_FPS = 9.5;
 const WALK_CYCLE = [1, 2, 3, 2];
 const DIRECTIONS: Facing[] = ['down', 'left', 'right', 'up'];
 const DIAGONALS: Facing[] = ['down-left', 'down-right', 'up-left', 'up-right'];
@@ -159,6 +160,15 @@ export function insideAttackLane(dx: number, dy: number, direction: { x: number;
   if (length === 0) return false;
   const x = direction.x / length, y = direction.y * verticalRatio / length;
   return dx * x + dy * y >= 0 && Math.abs(-dx * y + dy * x) <= halfWidth;
+}
+
+export function runFrame(facing: Facing, elapsedMs: number): string {
+  const col = Math.floor(Math.max(0, elapsedMs) * RUN_FPS / 1000) % 6;
+  if (facing === 'down') return `run-down-${col}`;
+  if (facing === 'up') return `run-up-${col}`;
+  if (facing === 'down-left' || facing === 'down-right') return `run-down-right-${col}`;
+  if (facing === 'up-left' || facing === 'up-right') return `run-up-right-${col}`;
+  return `run-right-${col}`;
 }
 
 export function heroFrame(action: HeroAction, facing: Facing, elapsedMs: number): string {

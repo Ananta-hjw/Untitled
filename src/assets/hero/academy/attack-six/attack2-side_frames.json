@@ -3,19 +3,19 @@
     {
       "name": "attack2-side6-0",
       "texture": "hero-academy-attack2-side6",
-      "w": 207,
-      "h": 306,
-      "originX": 0.55903,
-      "originY": 0.99346,
+      "w": 219,
+      "h": 304,
+      "originX": 0.5645,
+      "originY": 0.9935,
       "scale": 1,
       "blade": {
         "base": {
-          "x": 141.21,
-          "y": 218.68
+          "x": 140,
+          "y": 208
         },
         "tip": {
-          "x": 258.41,
-          "y": 280.26
+          "x": 254.32,
+          "y": 274
         }
       },
       "x": 4,
@@ -24,107 +24,116 @@
     {
       "name": "attack2-side6-1",
       "texture": "hero-academy-attack2-side6",
-      "w": 222,
-      "h": 302,
-      "originX": 0.60518,
-      "originY": 0.9904,
+      "w": 245,
+      "h": 304,
+      "originX": 0.5954,
+      "originY": 0.9935,
       "scale": 1,
       "blade": {
         "base": {
-          "x": 40.21,
-          "y": 200.05
+          "x": 44,
+          "y": 188
         },
         "tip": {
-          "x": -72.06,
-          "y": 270.22
+          "x": -65.43,
+          "y": 261.81
         }
       },
-      "x": 215,
+      "x": 227,
       "y": 4
     },
     {
       "name": "attack2-side6-2",
       "texture": "hero-academy-attack2-side6",
-      "w": 268,
+      "w": 248,
       "h": 302,
-      "originX": 0.62205,
-      "originY": 0.99364,
+      "originX": 0.5513,
+      "originY": 0.9935,
       "scale": 1,
       "blade": {
         "base": {
-          "x": 202.01,
-          "y": 227.51
+          "x": 214,
+          "y": 220
         },
         "tip": {
-          "x": 308.99,
-          "y": 296.85
+          "x": 324.7,
+          "y": 291.89
         }
       },
-      "x": 441,
-      "y": 4
+      "x": 476,
+      "y": 6
     },
     {
       "name": "attack2-side6-3",
       "texture": "hero-academy-attack2-side6",
-      "w": 274,
-      "h": 305,
-      "originX": 0.58697,
-      "originY": 0.99351,
+      "w": 327,
+      "h": 303,
+      "originX": 0.4936,
+      "originY": 0.9935,
       "scale": 1,
       "blade": {
         "base": {
-          "x": 260.85,
-          "y": 132.39
+          "x": 316,
+          "y": 158
         },
         "tip": {
-          "x": 357.15,
-          "y": 41.54
+          "x": 414.1,
+          "y": 69.67
         }
       },
-      "x": 713,
-      "y": 4
+      "x": 728,
+      "y": 5
     },
     {
       "name": "attack2-side6-4",
       "texture": "hero-academy-attack2-side6",
-      "w": 267,
-      "h": 308,
-      "originX": 0.58764,
-      "originY": 0.99338,
+      "w": 260,
+      "h": 304,
+      "originX": 0.5223,
+      "originY": 0.9935,
       "scale": 1,
       "blade": {
         "base": {
-          "x": 248.1,
-          "y": 75.51
+          "x": 130,
+          "y": 86
         },
         "tip": {
-          "x": 201.21,
-          "y": -48.29
+          "x": 84.85,
+          "y": -38.04
         }
       },
-      "x": 991,
+      "gripCover": {
+        "name": "attack2-side6-4-grip-cover",
+        "x": 120,
+        "y": 83,
+        "w": 28,
+        "h": 34,
+        "atlasX": 1179,
+        "atlasY": 87
+      },
+      "x": 1059,
       "y": 4
     },
     {
       "name": "attack2-side6-5",
       "texture": "hero-academy-attack2-side6",
-      "w": 223,
-      "h": 308,
-      "originX": 0.60686,
-      "originY": 0.99019,
+      "w": 224,
+      "h": 302,
+      "originX": 0.549,
+      "originY": 0.9935,
       "scale": 1,
       "blade": {
         "base": {
-          "x": 202.01,
-          "y": 184.36
+          "x": 150,
+          "y": 196
         },
         "tip": {
-          "x": 297.48,
-          "y": 92.64
+          "x": 244.95,
+          "y": 104.31
         }
       },
-      "x": 1262,
-      "y": 4
+      "x": 1323,
+      "y": 6
     }
   ]
 }

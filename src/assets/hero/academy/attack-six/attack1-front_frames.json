@@ -3,146 +3,146 @@
     {
       "name": "attack-front6-0",
       "texture": "hero-academy-attack-front6",
-      "w": 166,
-      "h": 305,
-      "originX": 0.54349,
-      "originY": 0.99672,
+      "w": 185,
+      "h": 303,
+      "originX": 0.538,
+      "originY": 0.9935,
       "scale": 1,
       "blade": {
         "base": {
-          "x": 47.07,
-          "y": 219.66
+          "x": 66,
+          "y": 194
         },
         "tip": {
-          "x": -8.08,
-          "y": 305.45
+          "x": 10.84,
+          "y": 279.8
         }
       },
       "x": 4,
-      "y": 4
+      "y": 11
     },
     {
       "name": "attack-front6-1",
       "texture": "hero-academy-attack-front6",
-      "w": 165,
-      "h": 305,
-      "originX": 0.54085,
-      "originY": 0.99672,
+      "w": 186,
+      "h": 304,
+      "originX": 0.5361,
+      "originY": 0.9935,
       "scale": 1,
       "blade": {
         "base": {
-          "x": 48.05,
-          "y": 101.99
+          "x": 66,
+          "y": 114
         },
         "tip": {
-          "x": 48.05,
-          "y": -30.4
+          "x": 66,
+          "y": -18
         }
       },
       "gripCover": {
         "name": "attack-front6-1-grip-cover",
-        "x": 32,
-        "y": 102,
-        "w": 29,
-        "h": 38,
-        "atlasX": 4,
-        "atlasY": 326
+        "x": 52,
+        "y": 109,
+        "w": 28,
+        "h": 34,
+        "atlasX": 245,
+        "atlasY": 119
       },
-      "x": 174,
-      "y": 4
+      "x": 193,
+      "y": 10
     },
     {
       "name": "attack-front6-2",
       "texture": "hero-academy-attack-front6",
-      "w": 175,
-      "h": 305,
-      "originX": 0.56034,
-      "originY": 0.99672,
+      "w": 189,
+      "h": 303,
+      "originX": 0.5648,
+      "originY": 0.9935,
       "scale": 1,
       "blade": {
         "base": {
-          "x": 46.09,
-          "y": 88.26
+          "x": 56,
+          "y": 98
         },
         "tip": {
-          "x": -37.54,
-          "y": -14.37
+          "x": -25.27,
+          "y": -6.02
         }
       },
       "gripCover": {
         "name": "attack-front6-2-grip-cover",
-        "x": 35,
-        "y": 84,
-        "w": 30,
-        "h": 38,
-        "atlasX": 37,
-        "atlasY": 326
+        "x": 48,
+        "y": 93,
+        "w": 28,
+        "h": 34,
+        "atlasX": 431,
+        "atlasY": 104
       },
-      "x": 343,
-      "y": 4
+      "x": 383,
+      "y": 11
     },
     {
       "name": "attack-front6-3",
       "texture": "hero-academy-attack-front6",
-      "w": 167,
-      "h": 318,
-      "originX": 0.53437,
-      "originY": 0.95597,
+      "w": 269,
+      "h": 307,
+      "originX": 0.4887,
+      "originY": 0.9935,
       "scale": 1,
       "blade": {
         "base": {
-          "x": 113.75,
-          "y": 195.15
+          "x": 234,
+          "y": 160
         },
         "tip": {
-          "x": 213.71,
-          "y": 281.95
+          "x": 333.62,
+          "y": 246.6
         }
       },
-      "x": 522,
-      "y": 4
+      "x": 576,
+      "y": 7
     },
     {
       "name": "attack-front6-4",
       "texture": "hero-academy-attack-front6",
-      "w": 175,
-      "h": 309,
-      "originX": 0.56034,
-      "originY": 0.98382,
+      "w": 278,
+      "h": 310,
+      "originX": 0.4821,
+      "originY": 0.9935,
       "scale": 1,
       "blade": {
         "base": {
-          "x": 144.15,
-          "y": 213.78
+          "x": 148,
+          "y": 200
         },
         "tip": {
-          "x": 204.54,
-          "y": 305.52
+          "x": 209.51,
+          "y": 291.19
         }
       },
-      "x": 693,
+      "x": 849,
       "y": 4
     },
     {
       "name": "attack-front6-5",
       "texture": "hero-academy-attack-front6",
-      "w": 175,
-      "h": 309,
-      "originX": 0.56034,
-      "originY": 0.98382,
+      "w": 182,
+      "h": 303,
+      "originX": 0.5266,
+      "originY": 0.9935,
       "scale": 1,
       "blade": {
         "base": {
-          "x": 156.9,
-          "y": 209.86
+          "x": 124,
+          "y": 180
         },
         "tip": {
-          "x": 262.12,
-          "y": 272.75
+          "x": 228.57,
+          "y": 242.83
         }
       },
-      "x": 872,
-      "y": 4
+      "x": 1131,
+      "y": 11
     }
   ]
 }

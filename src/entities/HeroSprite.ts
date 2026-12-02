@@ -11,6 +11,8 @@ import guardData from '../assets/hero/academy/guard/frames.json';
 import guardSheet from '../assets/hero/academy/guard/bodies.webp?url';
 import parryDeflectData from '../assets/hero/academy/parry/frames.json';
 import parryDeflectSheet from '../assets/hero/academy/parry/deflect.webp?url';
+import runData from '../assets/hero/academy/run/frames.json';
+import runSheet from '../assets/hero/academy/run/run.webp?url';
 import dodgeData from '../assets/hero/academy/dodge/frames.json';
 import dodgeSheet from '../assets/hero/academy/dodge/cardinal.webp?url';
 import attackSideData from '../assets/hero/academy/attack-six/attack-side_frames.json';
@@ -40,7 +42,7 @@ import weaponSheet from '../assets/hero/weapons/weapons.webp?url';
 import perspectiveAtlas from '../assets/hero/weapons/perspective_atlas.json';
 import perspectiveSheet from '../assets/hero/weapons/perspective.png?url';
 import { weaponId, weaponLengthScale, weaponPose, type WeaponId } from './weaponPose';
-import { ACTION_DURATION, attackFacingFor, cardinalPoseFacing, guardFrame, heroFrame, movementFacing, parryDeflectFrame, type AttackFacing, type Facing, type HeroAction } from './heroFrames';
+import { ACTION_DURATION, attackFacingFor, cardinalPoseFacing, guardFrame, heroFrame, movementFacing, parryDeflectFrame, runFrame, type AttackFacing, type Facing, type HeroAction } from './heroFrames';
 
 export const HERO_SPRITE_HEIGHT = data.height;
 interface CoverFrame { name: string; x: number; y: number; w: number; h: number }
@@ -61,6 +63,7 @@ const FRAMES = new Map<string, SpriteFrame>([
   ...deathData.frames,
   ...guardData.frames,
   ...parryDeflectData.frames,
+  ...runData.frames,
   ...dodgeData.frames,
   ...attackSideData.frames,
   ...attack2SideData.frames,
@@ -92,6 +95,7 @@ export function preloadHeroSprite(scene: Phaser.Scene): void {
   if (!scene.textures.exists('hero-academy-diagonal')) scene.load.image('hero-academy-diagonal', diagonalSheet);
   if (!scene.textures.exists('hero-academy-guard')) scene.load.image('hero-academy-guard', guardSheet);
   if (!scene.textures.exists('hero-academy-parry-deflect')) scene.load.image('hero-academy-parry-deflect', parryDeflectSheet);
+  if (!scene.textures.exists('hero-academy-run')) scene.load.image('hero-academy-run', runSheet);
 }
 
 /** Clean body frames and detachable weapons share measured foot, hand and blade anchors. */
@@ -249,9 +253,11 @@ export class HeroSprite extends Phaser.GameObjects.Container {
   }
 
   get guardWeaponBehind(): boolean {
-    if (!this.guarding) return false;
-    if (this.guardMode === 'deflect') return cardinalPoseFacing(this.facing) === 'up';
-    return !!this.frame?.weaponBehind;
+    if (this.guarding) {
+      if (this.guardMode === 'deflect') return cardinalPoseFacing(this.facing) === 'up';
+      return !!this.frame?.weaponBehind;
+    }
+    return this.animation === 'walk' && this.gait === 'run' && !!this.frame?.weaponBehind;
   }
 
   get isInFollowPause(): boolean {
@@ -318,12 +324,14 @@ export class HeroSprite extends Phaser.GameObjects.Container {
 
   private applyFrame(): void {
     const attacking = this.animation.startsWith('attack');
+    const running = !this.guarding && this.animation === 'walk' && this.gait === 'run';
     const guardPoseName = this.guardMode === 'deflect' ? parryDeflectFrame(this.facing) : guardFrame(this.facing);
     const frame = FRAMES.get(this.guarding ? guardPoseName
-      : heroFrame(this.animation, attacking ? this.attackFacing : this.facing, this.time))!;
+      : running ? runFrame(this.facing, this.time)
+        : heroFrame(this.animation, attacking ? this.attackFacing : this.facing, this.time))!;
     const mirrored = this.guarding ? this.facing.includes('left')
       : attacking ? this.attackFacing.includes('left')
-        : (this.animation === 'dodge' || this.animation === 'death') && this.facing.includes('left');
+        : (running || this.animation === 'dodge' || this.animation === 'death') && this.facing.includes('left');
     this.frame = frame;
     let bodyAngle = 0, scaleX = 1, scaleY = 1, offsetY = 0;
     if (this.guarding) {

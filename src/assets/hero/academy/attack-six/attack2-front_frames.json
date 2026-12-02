@@ -3,132 +3,132 @@
     {
       "name": "attack2-front6-0",
       "texture": "hero-academy-attack2-front6",
-      "w": 175,
-      "h": 309,
-      "originX": 0.56034,
-      "originY": 0.98382,
+      "w": 182,
+      "h": 304,
+      "originX": 0.5266,
+      "originY": 0.9935,
       "scale": 1,
       "blade": {
         "base": {
-          "x": 156.9,
-          "y": 209.86
+          "x": 124,
+          "y": 180.99
         },
         "tip": {
-          "x": 262.12,
-          "y": 272.75
+          "x": 228.57,
+          "y": 243.82
         }
       },
       "x": 4,
-      "y": 4
+      "y": 11
     },
     {
       "name": "attack2-front6-1",
       "texture": "hero-academy-attack2-front6",
-      "w": 194,
-      "h": 282,
-      "originX": 0.60155,
-      "originY": 0.99454,
+      "w": 185,
+      "h": 304,
+      "originX": 0.539,
+      "originY": 0.9935,
       "scale": 1,
       "blade": {
         "base": {
-          "x": 146.12,
-          "y": 218.68
+          "x": 120,
+          "y": 212
         },
         "tip": {
-          "x": 247.0,
-          "y": 275.36
+          "x": 221.46,
+          "y": 268.24
         }
       },
-      "x": 183,
-      "y": 4
+      "x": 190,
+      "y": 11
     },
     {
       "name": "attack2-front6-2",
       "texture": "hero-academy-attack2-front6",
-      "w": 199,
-      "h": 304,
-      "originX": 0.61598,
-      "originY": 0.99355,
+      "w": 180,
+      "h": 306,
+      "originX": 0.54,
+      "originY": 0.9935,
       "scale": 1,
       "blade": {
         "base": {
-          "x": 108.85,
-          "y": 195.15
+          "x": 68,
+          "y": 174
         },
         "tip": {
-          "x": 108.85,
-          "y": 281.45
+          "x": 68,
+          "y": 260
         }
       },
       "weaponPerspective": "down",
-      "x": 381,
-      "y": 4
+      "x": 379,
+      "y": 9
     },
     {
       "name": "attack2-front6-3",
       "texture": "hero-academy-attack2-front6",
-      "w": 183,
-      "h": 305,
-      "originX": 0.58945,
-      "originY": 0.99672,
+      "w": 189,
+      "h": 303,
+      "originX": 0.5649,
+      "originY": 0.9935,
       "scale": 1,
       "blade": {
         "base": {
-          "x": 51.97,
-          "y": 131.41
+          "x": 54,
+          "y": 106
         },
         "tip": {
-          "x": -47.45,
-          "y": 44.0
+          "x": -45.62,
+          "y": 19.4
         }
       },
       "gripCover": {
         "name": "attack2-front6-3-grip-cover",
-        "x": 41,
-        "y": 121,
-        "w": 41,
-        "h": 41,
-        "atlasX": 4,
-        "atlasY": 317
+        "x": 48,
+        "y": 99,
+        "w": 28,
+        "h": 34,
+        "atlasX": 611,
+        "atlasY": 111
       },
-      "x": 584,
-      "y": 4
+      "x": 563,
+      "y": 12
     },
     {
       "name": "attack2-front6-4",
       "texture": "hero-academy-attack2-front6",
-      "w": 186,
-      "h": 306,
-      "originX": 0.59575,
-      "originY": 0.99346,
+      "w": 280,
+      "h": 311,
+      "originX": 0.4836,
+      "originY": 0.9935,
       "scale": 1,
       "blade": {
         "base": {
-          "x": 45.11,
-          "y": 90.22
+          "x": 96,
+          "y": 76
         },
         "tip": {
-          "x": 1.92,
-          "y": -34.92
+          "x": 53.03,
+          "y": -48.81
         }
       },
       "gripCover": {
         "name": "attack2-front6-4-grip-cover",
-        "x": 31,
-        "y": 87,
-        "w": 35,
-        "h": 45,
-        "atlasX": 49,
-        "atlasY": 317
+        "x": 86,
+        "y": 71,
+        "w": 28,
+        "h": 34,
+        "atlasX": 842,
+        "atlasY": 75
       },
-      "x": 771,
+      "x": 756,
       "y": 4
     },
     {
       "name": "attack2-front6-5",
       "texture": "hero-academy-attack2-front6",
-      "w": 186,
-      "h": 306,
+      "w": 183,
+      "h": 304,
       "originX": 0.59048,
       "originY": 0.99346,
       "scale": 1,
@@ -143,17 +143,8 @@
         }
       },
       "weaponPerspective": "down",
-      "gripCover": {
-        "name": "attack2-front6-5-grip-cover",
-        "x": 82,
-        "y": 147,
-        "w": 44,
-        "h": 41,
-        "atlasX": 88,
-        "atlasY": 317
-      },
-      "x": 961,
-      "y": 4
+      "x": 1040,
+      "y": 11
     }
   ]
 }
