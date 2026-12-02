@@ -64,7 +64,6 @@ export class Character extends Phaser.GameObjects.Container {
   private attacking = false;
   private dodging = false;
   private flashTimer?: Phaser.Time.TimerEvent;
-  private baseTint?: number;
 
   constructor(scene: Phaser.Scene, x: number, y: number, options: CharacterOptions) {
     super(scene, x, y);
@@ -285,18 +284,9 @@ export class Character extends Phaser.GameObjects.Container {
   flash(color = 0xffffff): void {
     this.sprite.setTint(color === 0xffffff ? 0x5a5a5a : color).setTintMode(Phaser.TintModes.ADD);
     this.flashTimer?.remove();
-    this.flashTimer = this.scene.time.delayedCall(90, () => this.restoreTint());
-  }
-
-  /** 늘 입혀 둘 색 (예: 빈 형상의 색 빠진 검은 윤곽). 번쩍인 뒤에도 이 색으로 돌아온다. */
-  setBaseTint(color: number | undefined): void {
-    this.baseTint = color;
-    this.restoreTint();
-  }
-
-  private restoreTint(): void {
-    this.sprite.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
-    if (this.baseTint !== undefined) this.sprite.setTint(this.baseTint);
+    this.flashTimer = this.scene.time.delayedCall(90, () => {
+      this.sprite.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
+    });
   }
 
   setStagger(current: number, max: number, stunned: boolean, stunRatio = 0): void {

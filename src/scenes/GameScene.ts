@@ -114,8 +114,8 @@ import { BONFIRE, FESTIVAL, FESTIVAL_RAIDERS, FESTIVAL_SAVE_KEY, FESTIVAL_WALK_S
 import { FestivalStage, preloadFestival } from './FestivalStage';
 import { RestStage, preloadRestArt } from './RestStage';
 import { AwakenStage } from './AwakenStage';
-import { AFTERGLOW, AFTERGLOW_SAVE_KEY, EMPTY_AFTERGLOW_SAVE, absorbTierCap, afterglowApplies, afterglowSpot, dropAfterglow, parseAfterglow,
-  recoverAfterglow, resonanceCracked, serializeAfterglow, wakeLines, type Afterglow, type AfterglowSave, type ShadeSource } from '../story/afterglow';
+import { AFTERGLOW, AFTERGLOW_SAVE_KEY, EMPTY_AFTERGLOW_SAVE, absorbTierCap, afterglowApplies, afterglowSpot, arenaCenterSpot, dropAfterglow, moveAfterglow, parseAfterglow,
+  recoverAfterglow, resonanceCracked, serializeAfterglow, wakeLines, type Afterglow, type AfterglowSave } from '../story/afterglow';
 import { NightBellStage } from './NightBellStage';
 import { INN_NIGHT, INN_SLEEPWALK_SPEED, NIGHT_BELL_INN, NIGHT_BELL_MORNING, NIGHT_BELL_WALK_SCALE, RIVER_WAKE_STEPS, THAT_NIGHT_CAPTION, THAT_NIGHT_MORNING } from '../story/nightBell';
 import { DeathPanel } from '../ui/DeathPanel';
@@ -414,10 +414,6 @@ export class GameScene extends Phaser.Scene {
   private afterglowSave: AfterglowSave = EMPTY_AFTERGLOW_SAVE;
   /** 이 맵에 남은 잔광의 빛 */
   private afterglowGlow?: Phaser.GameObjects.Graphics;
-  /** 잔광 곁의 빈 형상 (다가가면 나타난다) */
-  private shade?: Enemy;
-  /** 마지막으로 시온을 친 몬스터 (쓰러지면 빈 형상이 된다) */
-  private lastHitBy?: ShadeSource;
   /** 쓰러졌을 때 사망 창에 보일 잔광 안내 */
   private afterglowNote = '';
   /** 축제 연출 끝에 남문으로 걸어 들어오는 권속 (싸우지 않는 그림뿐. 연출이 끝나면 광장을 다시 열어 진짜 무리가 나온다) */
@@ -780,8 +776,6 @@ export class GameScene extends Phaser.Scene {
     this.restStage = undefined;
     this.awakenStage = undefined;
     this.afterglowGlow = undefined;
-    this.shade = undefined;
-    this.lastHitBy = undefined;
     this.afterglowNote = '';
     this.passScenery = undefined;
     this.ferryScenery = undefined;
@@ -816,9 +810,7 @@ export class GameScene extends Phaser.Scene {
     // 습격 중에는 이 맵에 나올 모든 무리의 그림을 미리 읽는다(대화 뒤 다음 무리가 바로 나타난다).
     // 퀘스트 9의 밤에는 발자국을 따라가다 안개 환영이 나타나므로 미리 읽어 둔다.
     const trailPhantoms = this.mapId === 'ferry-village' && thatNightStep(this.quests) !== undefined ? [{ key: 'mist-phantom' as const, x: 0, y: 0 }] : [];
-    preloadMonsters(this, [...this.map.enemies, ...this.duskSpawns(), ...ferryNightSpawns(this.quests, this.mapId), ...trailPhantoms, ...raidSpawnsAnyStep(this.quests, this.mapId), ...this.previewMonsters(),
-      // 이 맵에 남은 잔광 곁의 빈 형상
-      ...(this.afterglowHere()?.shade ? [{ key: this.afterglowHere()!.shade!.key }] : [])]);
+    preloadMonsters(this, [...this.map.enemies, ...this.duskSpawns(), ...ferryNightSpawns(this.quests, this.mapId), ...trailPhantoms, ...raidSpawnsAnyStep(this.quests, this.mapId), ...this.previewMonsters()]);
     if (this.previewMistWeaver) {
       preloadMistWeaverEffects(this);
       preloadMistWeaverClones(this);
@@ -1208,7 +1200,7 @@ export class GameScene extends Phaser.Scene {
   /** 습격 때만 전투에 참여한다. 평소 NPC 순찰과 축제 연출은 기존 제어를 유지한다. */
   private updateNpcCombat(time: number, dt: number): void {
     const targets = this.enemies.map((enemy, id) => ({ id, x: enemy.character.x, y: enemy.character.y,
-      alive: enemy.character.alive && !enemy.untouchable && enemy !== this.shade, attacking: enemy.state === 'windup' }));
+      alive: enemy.character.alive && !enemy.untouchable, attacking: enemy.state === 'windup' }));
     for (const npc of this.npcs) {
       if (this.awayNpcs.has(npc) || this.mistWeaver?.threads.holds(npc)) continue;
       this.syncDefenderRecovery(npc);
@@ -2717,12 +2709,7 @@ export class GameScene extends Phaser.Scene {
   /** 맞은 적의 뒤처리: 쓰러졌으면 경험치·퀘스트·전리품·처치 폭발, 아니면 밀려나고 움찔한다. */
   private resolveEnemyHit(enemy: Enemy, died: boolean, dirX: number, dirY: number, push: number): void {
     const c = enemy.character;
-    if (died && enemy === this.shade) {
-      // 빈 형상을 칼로 베어 없앴다: 잔광만 되찾는다(경험치·전리품·퀘스트 없음, 다시 나타나지 않는다).
-      enemy.kill();
-      this.impacts.killBurst(c.x, c.y, 0x2a2a34, dirX, dirY, false, this.now);
-      this.reclaimAfterglow(false);
-    } else if (died) {
+    if (died) {
       const wasBoss = enemy === this.boss;
       enemy.kill();
       const lastKill = wasBoss || this.enemies.every(e => !e.character.alive || e.kind === 'mist-weaver');
@@ -4215,7 +4202,6 @@ export class GameScene extends Phaser.Scene {
             this.launchOrbAbsorb(x, y, nextCharge);
           }
         }
-        if (enemy === this.shade) this.dispelShade(true);
         // 쌓여 있던 내상도 정밀 패링 보상으로 즉시 일부 회복한다.
         let recoveredInternal = 0;
         if (this.internalDamage > 0) {
@@ -4389,10 +4375,6 @@ export class GameScene extends Phaser.Scene {
     const taken = resonanceTaken(mitigate(Math.round(damage), this.derived), this.resonating, RESONANCE);
     const died = player.hurt(taken, dot ? 0xb87ae6 : 0xff5a4a);
     this.damageLog = recordDamage(this.damageLog, { name: source, level: enemy.level }, taken);
-    // 빈 형상에게 쓰러지면 같은 형상이 다시 선다(그 이름 그대로).
-    this.lastHitBy = enemy === this.shade && this.afterglowSave.afterglow?.shade
-      ? { ...this.afterglowSave.afterglow.shade }
-      : { key: enemy.key, level: enemy.level, name: enemy.stats.name };
     if (!dot && this.herb) {
       // 약초 기운은 직접 피격 시 사라진다(바닥 웅덩이 틱 피해에는 유지). 남은 체력이 기본 최대보다 많으면 기본 최대로 맞춘다.
       this.herb = 0;
@@ -4727,7 +4709,6 @@ export class GameScene extends Phaser.Scene {
 
     // 차지 패링은 칼에 힘을 단번에 가득 담는다(금 간 동안은 1단까지).
     this.gainAbsorb(enemy, ABSORB.maxTier);
-    if (enemy === this.shade) this.dispelShade(true);
 
     // 쌓여 있던 내상 전량 즉시 회복
     let recoveredUnbound = 0;
@@ -5015,7 +4996,6 @@ export class GameScene extends Phaser.Scene {
     enemy.interrupt(now, JUST_DODGE.stunMs);
     this.focusCompanion(enemy);
     this.hud.showCallout('저스트 회피!');
-    if (enemy === this.shade) this.dispelShade(true);
     this.impacts.dust(this.player.x, this.player.y, 6, now, 60);
     this.cameras.main.flash(120, 170, 220, 255);
   }
@@ -5308,7 +5288,7 @@ export class GameScene extends Phaser.Scene {
     const focus = this.companionFocus && time < this.companionFocus.until && this.companionFocus.enemy.character.alive ? this.companionFocus.enemy : undefined;
     if (!focus) this.companionFocus = undefined;
     const targets = this.enemies.map((e, id) => {
-      const ok = e !== this.shade && canEngage({ x: e.character.x, y: e.character.y, alive: e.character.alive && e.state !== 'dead' && !e.untouchable, boss: e.boss }, hero);
+      const ok = canEngage({ x: e.character.x, y: e.character.y, alive: e.character.alive && e.state !== 'dead' && !e.untouchable, boss: e.boss }, hero);
       return { id, x: e.character.x, y: e.character.y, alive: ok && (!focus || e === focus), attacking: e.state === 'windup' };
     });
     const near = targets.some((t) => t.alive && Math.hypot(t.x - c.x, t.y - c.y) <= NPC_COMBAT.engageRadius);
@@ -5354,6 +5334,14 @@ export class GameScene extends Phaser.Scene {
   private openArena(): void {
     this.baseWalkArea = this.walkArea;
     this.arena = chooseArena(this.player, this.map.bounds, this.arenaOpen);
+    // 이 맵에 잔광이 남아 있으면 결계의 정중앙으로 옮긴다: 싸우면서 가운데로 들어가 되찾는다(story/afterglow.ts).
+    if (this.afterglowHere()) {
+      const base = this.baseWalkArea;
+      const spot = arenaCenterSpot(this.arena, (x, y) => base.contains(x, y));
+      this.afterglowSave = moveAfterglow(this.afterglowSave, this.mapId, spot);
+      this.saveAfterglow();
+      this.placeAfterglowGlow();
+    }
     this.arenaClosed = false;
     this.arenaFadeAt = undefined;
     this.arenaOpenedAt = this.now;
@@ -5540,53 +5528,18 @@ export class GameScene extends Phaser.Scene {
     g.fillTriangle(x - r * 0.86, y - r * 0.5, x + r * 0.86, y - r * 0.5, x, y - r * 2.4);
   }
 
-  /** 잔광을 비추고, 다가가면 빈 형상을 세운다. 형상이 없는 잔광(마지막 일격을 모름)은 닿기만 하면 되찾는다. */
+  /** 잔광을 비추고, 시온이 닿으면 되찾는다. */
   private updateAfterglow(time: number): void {
     const a = this.afterglowHere();
     if (!a) return;
     this.drawAfterglowGlow(time);
-    if (this.shade || !this.player.alive || this.opening || this.traveling || this.arena !== undefined || this.menuOpen()) return;
-    const distance = Math.hypot(this.player.x - a.x, this.player.y - a.y);
-    if (!a.shade) {
-      if (distance <= 70) this.reclaimAfterglow(false);
-      return;
-    }
-    if (distance <= AFTERGLOW.appearRadius) this.raiseShade(a, a.shade);
+    // 보스 등장 경고 동안에는 줍지 못한다: 결계 정중앙의 잔광은 보스가 내려앉은 뒤 싸우면서 되찾는다.
+    if (!this.player.alive || this.opening || this.traveling || this.menuOpen() || this.bossWarningEnd !== undefined) return;
+    if (Math.hypot(this.player.x - a.x, this.player.y - a.y) <= AFTERGLOW.pickupRadius) this.reclaimAfterglow();
   }
 
-  /** 마지막 일격의 주인이 색이 빠진 검은 윤곽으로 잔광 곁에 선다. 잔광 자리를 지키며 그 공격을 해 온다. */
-  private raiseShade(a: Afterglow, source: ShadeSource): void {
-    let x = a.x - 70;
-    const y = a.y;
-    if (!this.walkArea.contains(x, y)) x = a.x;
-    const shade = new Enemy(this, source.key, x, y, source.level);
-    shade.anchor = { x, y, leash: AFTERGLOW.leash };
-    const c = shade.character;
-    c.setMaxHp(Math.max(1, Math.round(shade.stats.hp * AFTERGLOW.shadeHpScale)), true);
-    c.setBaseTint(0x2c2a36);
-    if (!(c.sprite instanceof MonsterSprite && c.sprite.hasFade)) {
-      c.setAlpha(0);
-      this.tweens.add({ targets: c, alpha: 0.9, duration: 650 });
-    }
-    this.impacts.dust(x, y, 6, this.now, 50);
-    this.enemies.push(shade);
-    this.shade = shade;
-    this.hud.showCallout(`${source.name}의 빈 형상`, { color: '#dcd6ea', stroke: '#0c0a12', scale: 1.2 });
-  }
-
-  /** 빈 형상의 공격을 정밀 패링·저스트 회피로 받아 냈다: 형상이 흩어지고 잔광을 되찾는다(흡수 한 단 더). */
-  private dispelShade(bonus: boolean): void {
-    const shade = this.shade;
-    if (!shade || !shade.character.alive) return;
-    const c = shade.character;
-    c.hurt(c.hp);
-    shade.kill();
-    this.impacts.killBurst(c.x, c.y, 0xfff3cc, 0, -1, false, this.now);
-    this.reclaimAfterglow(bonus, shade);
-  }
-
-  /** 잔광을 되찾는다: 골드·공명이 돌아오고 금이 사라진다. bonus면 칼에 힘이 한 단 더 담긴다. */
-  private reclaimAfterglow(bonus: boolean, from?: Enemy): void {
+  /** 잔광을 되찾는다: 골드·공명이 돌아오고 금이 사라진다. */
+  private reclaimAfterglow(): void {
     const a = this.afterglowHere();
     if (!a) return;
     const result = recoverAfterglow(this.afterglowSave);
@@ -5606,11 +5559,6 @@ export class GameScene extends Phaser.Scene {
     }
     this.setResonanceCharge(Math.min(maxCharge(RESONANCE), result.resonance));
     this.drawOrbs();
-    if (bonus) {
-      const element = absorbElementOf((from ?? this.shade)?.kind);
-      this.absorb = absorbParry(this.absorb, element, AFTERGLOW.bonusTier);
-      this.syncAbsorbHud();
-    }
     this.progressEffects.showPopup(this.player.x, this.player.y - 200, result.gold > 0 ? `잔광 +${result.gold} 골드` : '잔광', '#fff1c4');
     this.hud.showCallout('잔광을 되찾았다', { color: '#fff1c4', stroke: '#2a1f08', scale: 1.3 });
     this.impacts.screenFlash(0xfff3cc, 0.16, 260);
@@ -5631,16 +5579,11 @@ export class GameScene extends Phaser.Scene {
     const base = this.baseWalkArea ?? this.walkArea;
     const spot = afterglowSpot(player, this.arena, (x, y) => base.contains(x, y));
     const { save, lost } = dropAfterglow(this.afterglowSave, {
-      map: this.mapId, x: spot.x, y: spot.y, gold: this.inventory.gold, resonance: this.resonanceCharge, shade: this.lastHitBy,
+      map: this.mapId, x: spot.x, y: spot.y, gold: this.inventory.gold, resonance: this.resonanceCharge,
     });
     const kept = save.afterglow!;
     this.afterglowSave = save;
     this.saveAfterglow();
-    if (this.shade?.character.alive) {
-      this.shade.character.hurt(this.shade.character.hp);
-      this.shade.kill();
-    }
-    this.shade = undefined;
     if (this.inventory.gold > 0) {
       this.inventory = { ...this.inventory, gold: 0 };
       this.saveInventory();
@@ -5652,8 +5595,7 @@ export class GameScene extends Phaser.Scene {
     this.placeAfterglowGlow();
     const place = MAPS[kept.map].name;
     const lines = [`쓰러진 자리(${place})에 빛 한 점이 남았다 · 골드 ${kept.gold} · 공명 구슬 전부`];
-    lines.push(kept.shade ? `되찾기 전까지 공명 구슬에 금이 간다 · 곁의 빈 형상(${kept.shade.name})을 받아 내면 되찾는다`
-      : '되찾기 전까지 공명 구슬에 금이 간다 · 빛에 닿으면 되찾는다');
+    lines.push('되찾기 전까지 공명 구슬에 금이 간다 · 쓰러진 자리로 돌아가 빛에 닿으면 되찾는다');
     if (lost) lines.push(`앞서 남긴 빛(골드 ${lost.gold})은 어둠에 삼켜졌다.`);
     this.afterglowNote = lines.join('\n');
   }

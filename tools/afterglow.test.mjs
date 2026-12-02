@@ -1,19 +1,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  AFTERGLOW, EMPTY_AFTERGLOW_SAVE, absorbTierCap, afterglowApplies, afterglowSpot, dreamLine, dropAfterglow,
-  parseAfterglow, recoverAfterglow, resonanceCracked, serializeAfterglow, shadeKey, wakeLines,
+  AFTERGLOW, EMPTY_AFTERGLOW_SAVE, absorbTierCap, afterglowApplies, afterglowSpot, arenaCenterSpot, dreamLine, dropAfterglow, moveAfterglow,
+  parseAfterglow, recoverAfterglow, resonanceCracked, serializeAfterglow, wakeLines,
 } from '../src/story/afterglow.ts';
 import { MAPS } from '../src/world/maps.ts';
 import { ABSORB } from '../src/combat/absorb.ts';
 
 const maps = Object.keys(MAPS);
-const death = { map: 'south-field', x: 800.4, y: 600.6, gold: 137, resonance: 11, shade: { key: 'slime-green', level: 3, name: '슬라임' } };
+const death = { map: 'south-field', x: 800.4, y: 600.6, gold: 137, resonance: 11 };
 
 test('쓰러지면 골드·공명 전부가 잔광에 담기고 공명에 금이 간다', () => {
   const { save, lost } = dropAfterglow(EMPTY_AFTERGLOW_SAVE, death);
   assert.equal(lost, undefined);
-  assert.deepEqual(save.afterglow, { map: 'south-field', x: 800, y: 601, gold: 137, resonance: 11, shade: { key: 'slime-green', level: 3, name: '슬라임' } });
+  assert.deepEqual(save.afterglow, { map: 'south-field', x: 800, y: 601, gold: 137, resonance: 11 });
   assert.equal(save.deaths, 1);
   assert.ok(resonanceCracked(save));
   assert.ok(!resonanceCracked(EMPTY_AFTERGLOW_SAVE));
@@ -50,27 +50,27 @@ test('전투 수련(칼끝의 울림)을 마친 뒤부터 잔광이 남는다', 
   assert.equal(afterglowApplies({ 'vernel-resonance': { status: 'done', count: 1 } }), true);
 });
 
-test('장면이 따로 다루거나 물가에 묶인 몬스터는 비슷한 몬스터의 형상이 된다', () => {
-  assert.equal(shadeKey('mist-weaver'), 'mist-phantom');
-  assert.equal(shadeKey('swamp-lurker'), 'reed-stalker');
-  assert.equal(shadeKey('river-fish-hunter'), 'reed-stalker');
-  assert.equal(shadeKey('stone-sentry'), 'frost-beetle');
-  assert.equal(shadeKey('corrosion-tracker'), 'corrosion-tracker');
-  assert.equal(dropAfterglow(EMPTY_AFTERGLOW_SAVE, { ...death, shade: { key: 'mist-weaver', level: 9, name: '안개를 잣는 자' } }).save.afterglow?.shade?.key, 'mist-phantom');
+test('잔광은 쓰러진 자리에 다가가 닿으면 되찾는다 (빈 형상은 없다)', () => {
+  assert.ok(AFTERGLOW.pickupRadius > 0 && AFTERGLOW.pickupRadius <= 120);
+  assert.equal('appearRadius' in AFTERGLOW, false);
+  assert.equal('shade' in dropAfterglow(EMPTY_AFTERGLOW_SAVE, death).save.afterglow, false);
 });
 
-test('결계 안에서 쓰러지면 잔광은 결계 밖, 설 수 있는 자리에 남는다', () => {
+test('결계 안에서 쓰러지면 잔광은 결계의 정중앙(설 수 있는 곳)에 남고, 새 결계가 열리면 그 정중앙으로 옮겨진다', () => {
   const arena = { x: 1000, y: 800, rx: 560, ry: 310 };
-  const inside = (x, y) => ((x - arena.x) / arena.rx) ** 2 + ((y - arena.y) / arena.ry) ** 2 <= 1;
-  const spot = afterglowSpot({ x: 1300, y: 820 }, arena, () => true);
-  assert.ok(!inside(spot.x, spot.y));
-  assert.ok(spot.x > arena.x, '쓰러진 쪽(오른쪽) 결계 밖');
-  // 오른쪽이 막혀 있으면 둘레를 돌아 설 수 있는 곳을 찾는다
-  const blocked = afterglowSpot({ x: 1300, y: 820 }, arena, (x) => x < 1000);
-  assert.ok(!inside(blocked.x, blocked.y) && blocked.x < 1000);
-  // 결계 밖이거나 결계가 없으면 그대로
+  assert.deepEqual(afterglowSpot({ x: 1300, y: 820 }, arena, () => true), { x: 1000, y: 800 });
+  // 정중앙에 설 수 없으면 가까운 곳
+  const near = afterglowSpot({ x: 1300, y: 820 }, arena, (x, y) => !(x === 1000 && y === 800));
+  assert.ok(Math.hypot(near.x - 1000, near.y - 800) <= 60, JSON.stringify(near));
+  assert.deepEqual(arenaCenterSpot(arena, () => true), { x: 1000, y: 800 });
+  // 결계 밖이거나 결계가 없으면 쓰러진 자리 그대로
   assert.deepEqual(afterglowSpot({ x: 100, y: 100 }, arena, () => true), { x: 100, y: 100 });
   assert.deepEqual(afterglowSpot({ x: 1000, y: 800 }, undefined, () => true), { x: 1000, y: 800 });
+  // 옮기기: 같은 맵의 잔광만, 담긴 것은 그대로
+  const save = dropAfterglow(EMPTY_AFTERGLOW_SAVE, death).save;
+  assert.deepEqual(moveAfterglow(save, 'south-field', { x: 1443.2, y: 1321.2 }).afterglow, { ...save.afterglow, x: 1443, y: 1321 });
+  assert.equal(moveAfterglow(save, 'village-north', { x: 1, y: 1 }), save);
+  assert.equal(moveAfterglow(EMPTY_AFTERGLOW_SAVE, 'south-field', { x: 1, y: 1 }), EMPTY_AFTERGLOW_SAVE);
 });
 
 test('저장 형식: 다시 읽으면 같고, 깨진 잔광은 버리되 쓰러진 횟수는 살린다', () => {
@@ -80,9 +80,9 @@ test('저장 형식: 다시 읽으면 같고, 깨진 잔광은 버리되 쓰러�
   assert.deepEqual(parseAfterglow('{bad', maps), EMPTY_AFTERGLOW_SAVE);
   assert.deepEqual(parseAfterglow(JSON.stringify({ deaths: 4, afterglow: { ...save.afterglow, map: 'nowhere' } }), maps), { deaths: 4 });
   assert.deepEqual(parseAfterglow(JSON.stringify({ deaths: 2, afterglow: { ...save.afterglow, gold: -1 } }), maps), { deaths: 2 });
-  const noShade = parseAfterglow(JSON.stringify({ deaths: 1, afterglow: { ...save.afterglow, shade: { key: 3 } } }), maps);
-  assert.equal(noShade.afterglow?.shade, undefined);
-  assert.equal(noShade.afterglow?.gold, 137);
+  // 예전 저장(빈 형상 정보가 있던 잔광)도 읽되 그 정보는 버린다.
+  const old = parseAfterglow(JSON.stringify({ deaths: 1, afterglow: { ...save.afterglow, shade: { key: 'slime-green', level: 3, name: '슬라임' } } }), maps);
+  assert.deepEqual(old.afterglow, save.afterglow);
 });
 
 test('꿈 혼잣말: 처음엔 꼭, 그 뒤로는 세 번에 한 번', () => {

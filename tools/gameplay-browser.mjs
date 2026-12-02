@@ -2872,7 +2872,7 @@ test('시온이 쓰러지면 누구에게 몇 번 얼마나 맞았는지 보여 
   assert.deepEqual(after, { map: 'in-inn', alive: true, full: true, mana: true, open: false, log: 0 });
 });
 
-test('잔광: 쓰러지면 골드·공명 전부가 그 자리에 남고 공명에 금이 가며(흡수 1단까지), 깨어남 연출 뒤 빈 형상을 정밀 패링하면 되찾는다', { timeout: 120000 }, async () => {
+test('잔광: 쓰러지면 골드·공명 전부가 그 자리에 남고 공명에 금이 가며(흡수 1단까지), 깨어남 연출 뒤 그 자리에 닿으면 되찾는다(빈 형상 없음)', { timeout: 120000 }, async () => {
   await load('south-field&companion=none');
   await evaluate(`(() => { localStorage.setItem('untitled-rpg.rest', JSON.stringify({ version: 1, point: 'inn' })); localStorage.removeItem('untitled-rpg.afterglow'); return true; })()`);
   const died = await evaluate(`(() => {
@@ -2893,18 +2893,18 @@ test('잔광: 쓰러지면 골드·공명 전부가 그 자리에 남고 공명�
     for (let i = 0; i < 400 && !opened; i++) { g.step(t += 16, 16); opened = s.deathPanel.isOpen; }
     window.__t = t;
     const saved = JSON.parse(localStorage.getItem('untitled-rpg.afterglow'));
-    return { at, a: s.afterglowSave.afterglow, key: e.key, name: e.stats.name, level: e.level, gold: s.inventory.gold, charge: s.resonanceCharge,
+    return { at, a: s.afterglowSave.afterglow, gold: s.inventory.gold, charge: s.resonanceCharge,
       glow: !!s.afterglowGlow, note: s.deathPanel.note.text, saved: saved.afterglow?.gold, deaths: saved.deaths };
   })()`);
   assert.deepEqual({ map: died.a.map, x: died.a.x, y: died.a.y, gold: died.a.gold, resonance: died.a.resonance },
     { map: 'south-field', x: died.at.x, y: died.at.y, gold: 120, resonance: 9 }, '쓰러진 자리에 골드·공명 전부');
-  assert.deepEqual(died.a.shade, { key: died.key, level: died.level, name: died.name }, '마지막 일격의 주인이 빈 형상이 된다');
+  assert.equal(died.a.shade, undefined, '빈 형상 정보는 남기지 않는다');
   assert.equal(died.gold, 0);
   assert.equal(died.charge, 0);
   assert.equal(died.glow, true);
   assert.equal(died.saved, 120);
   assert.equal(died.deaths, 1);
-  assert.ok(died.note.includes('골드 120') && died.note.includes('빈 형상'), died.note);
+  assert.ok(died.note.includes('골드 120') && died.note.includes('빛에 닿으면') && !died.note.includes('빈 형상'), died.note);
 
   // 확인: 여관에서 어둠 속 빛 한 점 연출로 깨어난다(그동안 게임은 멈춘다). 처음이니 꿈 혼잣말과 로제타의 물음.
   const woke = await evaluate(`(async () => {
@@ -2940,23 +2940,23 @@ test('잔광: 쓰러지면 골드·공명 전부가 그 자리에 남고 공명�
   assert.equal(woke.cracked, true);
   assert.equal(woke.cappedTier, 1, '금 간 동안 흡수는 1단까지');
 
-  // 남쪽 들판으로 돌아간다: 잔광 곁에 빈 형상이 서고, 다른 적을 정밀 패링해도 공명은 차지 않는다. 빈 형상을 정밀 패링하면 되찾는다.
+  // 남쪽 들판으로 돌아간다: 잔광 곁에 아무것도 새로 나타나지 않고, 다른 적을 정밀 패링해도 공명은 차지 않는다. 빛에 닿으면 되찾는다.
   const back = await evaluate(`(async () => {
     const g = window.__game; let t = window.__t;
     let s = g.scene.getScene('game');
     const a = s.afterglowSave.afterglow;
-    s.scene.restart({ map: 'south-field', at: { x: a.x + 120, y: a.y } }); g.step(t += 16, 16);
+    s.scene.restart({ map: 'south-field', at: { x: a.x + 300, y: a.y } }); g.step(t += 16, 16);
     for (let i = 0; i < 300; i++) {
       s = g.scene.getScene('game');
       if (s.mapId === 'south-field' && s.sys.isActive() && s.minimap && !s.traveling) break;
       await new Promise(r => setTimeout(r, 10)); g.step(t += 16, 16);
     }
     const p = s.player;
-    for (let i = 0; i < 5; i++) g.step(t += 16, 16);
-    const shade = s.shade;
-    const raised = !!shade && shade.character.alive && s.enemies.includes(shade);
-    const anchored = !!shade?.anchor;
+    const enemiesBefore = s.enemies.length;
+    for (let i = 0; i < 30; i++) g.step(t += 16, 16);
+    const noNewEnemy = s.enemies.length === enemiesBefore && s.enemies.length === s.map.enemies.length;
     const glows = s.collectMinimap().glows.length;
+    const stillThere = !!s.afterglowSave.afterglow;
     const parry = (enemy) => {
       const c = enemy.character;
       c.placeAt(p.x + 80, p.y); c.knockback.set(0, 0);
@@ -2966,70 +2966,112 @@ test('잔광: 쓰러지면 골드·공명 전부가 그 자리에 남고 공명�
       s.onEnemyStrike(enemy, { fromX: p.x + 80, fromY: p.y, toX: p.x, toY: p.y, radiusX: 60, radiusY: 40, dx: -1, dy: 0, melee: true });
       s.hitStopLeft = 0;
     };
-    // 다른 적: 공명이 차지 않고 흡수는 1단에서 멈춘다
-    const other = s.enemies.find(e => e !== shade && e.character.alive);
-    for (const e of s.enemies) if (e !== other && e !== shade) e.character.placeAt(p.x - 1500, p.y);
-    shade.character.placeAt(p.x - 900, p.y);
+    const other = s.enemies.find(e => e.character.alive);
+    for (const e of s.enemies) if (e !== other) e.character.placeAt(p.x - 1500, p.y);
     s.absorb = { tier: 0, element: 'force', charged: false };
     parry(other); for (let i = 0; i < 20; i++) g.step(t += 16, 16);
     parry(other);
     const crackedParry = { charge: s.resonanceCharge, tier: s.absorb.tier };
     other.character.placeAt(p.x - 1500, p.y);
-    // 빈 형상
-    s.absorb = { tier: 0, element: 'force', charged: false };
-    parry(shade);
-    const r = { raised, anchored, glows, crackedParry, reclaimed: !s.afterglowSave.afterglow, shadeAlive: shade.character.alive,
-      gold: s.inventory.gold, charge: s.resonanceCharge, tier: s.absorb.tier, glow: !!s.afterglowGlow, savedAfterglow: JSON.parse(localStorage.getItem('untitled-rpg.afterglow')).afterglow };
+    // 쓰러진 자리로 걸어가 빛에 닿는다
+    p.placeAt(a.x + 20, a.y); g.step(t += 16, 16);
+    const r = { noNewEnemy, glows, stillThere, crackedParry, reclaimed: !s.afterglowSave.afterglow,
+      gold: s.inventory.gold, charge: s.resonanceCharge, glow: !!s.afterglowGlow, savedAfterglow: JSON.parse(localStorage.getItem('untitled-rpg.afterglow')).afterglow };
     localStorage.removeItem('untitled-rpg.afterglow'); localStorage.removeItem('untitled-rpg.rest'); localStorage.removeItem('untitled-rpg.quests');
     return r;
   })()`);
-  assert.equal(back.raised, true, '다가가면 빈 형상이 선다');
-  assert.equal(back.anchored, true, '빈 형상은 잔광 자리를 지킨다');
+  assert.equal(back.noNewEnemy, true, '잔광 곁에 몬스터(빈 형상)가 새로 나타나지 않는다');
   assert.equal(back.glows, 1, '미니맵에 잔광이 보인다');
+  assert.equal(back.stillThere, true, '닿기 전에는 그대로 남아 있다');
   assert.deepEqual(back.crackedParry, { charge: 0, tier: 1 }, '금 간 동안 패링해도 공명은 차지 않고 흡수는 1단까지');
-  assert.equal(back.reclaimed, true);
-  assert.equal(back.shadeAlive, false, '정밀 패링하면 빈 형상이 흩어진다');
+  assert.equal(back.reclaimed, true, '빛에 닿으면 되찾는다');
   assert.equal(back.gold, 120);
   assert.equal(back.charge, 9);
-  assert.equal(back.tier, 2, '정밀 패링으로 되찾으면 흡수가 한 단 더');
   assert.equal(back.glow, false);
   assert.equal(back.savedAfterglow, undefined);
 });
 
-test('잔광: 되찾기 전에 또 쓰러지면 앞의 잔광은 사라지고, 빈 형상을 칼로 베어 없애면 흡수 보너스 없이 되찾는다', async () => {
+test('잔광: 되찾기 전에 또 쓰러지면 앞의 잔광은 사라지고 새 잔광만 남는다', async () => {
   await load('south-field&companion=none');
   const result = await evaluate(`(() => {
     const g = window.__game, s = g.scene.getScene('game'), p = s.player;
     let t = performance.now();
     s.quests = { ...s.quests, 'vernel-resonance': { status: 'done', count: 1 } };
-    const e = s.enemies[0];
-    const die = (gold) => {
-      p.revive(p.x, p.y); s.inventory = { ...s.inventory, gold }; s.lastHitBy = { key: e.key, level: e.level, name: e.stats.name };
-      p.hurt(p.maxHp); s.onPlayerDeath();
-    };
+    const die = (gold) => { p.revive(p.x, p.y); s.inventory = { ...s.inventory, gold }; p.hurt(p.maxHp); s.onPlayerDeath(); };
     die(50);
     p.placeAt(p.x + 200, p.y);
     die(30);
     const note = s.afterglowNote, a = s.afterglowSave.afterglow, deaths = s.afterglowSave.deaths;
-    // 살아나서 잔광 곁으로: 빈 형상이 서고, 칼로 베어 없앤다
-    p.revive(a.x + 100, a.y); s.playerRespawnAt = undefined; s.deathMessage?.destroy(); s.deathMessage = undefined;
+    p.revive(a.x + 300, a.y); s.playerRespawnAt = undefined; s.deathMessage?.destroy(); s.deathMessage = undefined;
     for (let i = 0; i < 4; i++) g.step(t += 16, 16);
-    const shade = s.shade, c = shade.character;
-    s.absorb = { tier: 0, element: 'force', charged: false };
-    c.hurt(c.hp); s.resolveEnemyHit(shade, true, 1, 0, 0);
-    const r = { note, gold: a.gold, deaths, raised: !!shade, reclaimed: !s.afterglowSave.afterglow, wallet: s.inventory.gold, tier: s.absorb.tier,
-      respawns: s.enemyRespawns.some(x => x.enemy === shade) };
+    const before = !!s.afterglowSave.afterglow;
+    p.placeAt(a.x, a.y); g.step(t += 16, 16);
+    const r = { note, gold: a.gold, deaths, before, reclaimed: !s.afterglowSave.afterglow, wallet: s.inventory.gold };
     localStorage.removeItem('untitled-rpg.afterglow'); localStorage.removeItem('untitled-rpg.quests');
     return r;
   })()`);
   assert.ok(result.note.includes('골드 50') && result.note.includes('삼켜졌다'), result.note);
   assert.equal(result.gold, 30);
   assert.equal(result.deaths, 2);
-  assert.equal(result.raised, true);
+  assert.equal(result.before, true);
   assert.equal(result.reclaimed, true);
   assert.equal(result.wallet, 30, '앞의 잔광(50)은 사라졌다');
-  assert.equal(result.tier, 0, '칼로 베면 흡수 보너스는 없다');
-  assert.equal(result.respawns, false, '빈 형상은 다시 나타나지 않는다');
+});
+
+test('잔광: 보스전에서 쓰러지면 잔광은 결계 정중앙에 남고, 다시 열린 결계의 정중앙으로 옮겨지며, 보스가 내려앉은 뒤 싸우면서 되찾는다', { timeout: 120000 }, async () => {
+  await load('village-north&companion=none');
+  await evaluate(`(() => { const s = window.__game.scene.getScene('game');
+    s.quests = { 'festival-eve': { status: 'done', count: 1 }, 'vernel-resonance': { status: 'done', count: 1 }, 'village-raid': { status: 'active', count: 6, step: 4 } };
+    localStorage.setItem('untitled-rpg.festival', 'seen'); localStorage.removeItem('untitled-rpg.afterglow'); s.saveQuests(); return true; })()`);
+  await load('village-north&companion=none');
+  const result = await evaluate(`(async () => {
+    const g = window.__game; let s = g.scene.getScene('game'); let t = performance.now();
+    const step = (n = 1) => { for (let i = 0; i < n; i++) g.step(t += 16, 16); };
+    const waitBoss = () => { for (let i = 0; i < 400 && !s.boss; i++) step(); return !!s.boss; };
+    const near = (a, b, r = 60) => Math.hypot(a.x - b.x, a.y - b.y) <= r;
+    const first = waitBoss();
+    const arena1 = { ...s.arena };
+    // 결계 안에서 보스에게 쓰러진다 → 잔광은 결계 정중앙
+    const p = s.player;
+    p.hurt(p.maxHp); s.onPlayerDeath();
+    const a1 = { ...s.afterglowSave.afterglow };
+    const atCenter1 = near(a1, arena1);
+    // 남쪽 길에서 다시 들어온다
+    const arrive = { x: 1700, y: 2050 };
+    s.scene.restart({ map: 'village-north', at: arrive }); step();
+    for (let i = 0; i < 300; i++) {
+      s = g.scene.getScene('game');
+      if (s.sys.isActive() && s.minimap && !s.traveling && s.player && near(s.player, arrive, 10)) break;
+      await new Promise(r => setTimeout(r, 10)); step();
+    }
+    // 경고가 뜨고 결계가 열리면 잔광이 새 결계 정중앙으로 옮겨진다
+    for (let i = 0; i < 10 && !s.arena; i++) step();
+    const arena2 = { ...s.arena };
+    const a2 = { ...s.afterglowSave.afterglow };
+    const moved = near(a2, arena2) && !!s.afterglowGlow;
+    const saved = JSON.parse(localStorage.getItem('untitled-rpg.afterglow')).afterglow;
+    // 경고 동안에는 정중앙에 서도 줍지 못한다
+    s.player.placeAt(a2.x, a2.y); step(2);
+    const blockedDuringWarning = !!s.afterglowSave.afterglow && s.bossWarningEnd !== undefined;
+    const again = waitBoss();
+    // 보스가 내려앉은 뒤 정중앙으로 가면 되찾는다 (보스는 그대로 싸운다)
+    s.player.placeAt(a2.x, a2.y); step(2);
+    const reclaimed = !s.afterglowSave.afterglow;
+    const bossAlive = !!s.boss && s.boss.character.alive;
+    const r = { first, atCenter1, moved, savedMoved: near(saved, arena2), blockedDuringWarning, again, reclaimed, bossAlive,
+      quest: { ...s.quests['village-raid'] }, charge: s.resonanceCharge };
+    localStorage.removeItem('untitled-rpg.afterglow'); localStorage.removeItem('untitled-rpg.quests'); localStorage.removeItem('untitled-rpg.festival');
+    return r;
+  })()`, 100000);
+  assert.equal(result.first, true);
+  assert.equal(result.atCenter1, true, '결계 안에서 쓰러지면 잔광은 결계 정중앙');
+  assert.equal(result.moved, true, '새 결계가 열리면 그 정중앙으로 옮겨진다');
+  assert.equal(result.savedMoved, true, '옮긴 자리를 저장한다');
+  assert.equal(result.blockedDuringWarning, true, '보스 등장 경고 동안에는 줍지 못한다');
+  assert.equal(result.again, true, '다시 오면 보스가 다시 나타난다');
+  assert.equal(result.reclaimed, true, '보스가 내려앉은 뒤 정중앙에 닿으면 되찾는다');
+  assert.equal(result.bossAlive, true, '되찾아도 보스전은 그대로');
+  assert.deepEqual({ status: result.quest.status, step: result.quest.step, count: result.quest.count }, { status: 'active', step: 4, count: 6 });
 });
 
 test('돌진 잔상: 안개 까마귀가 아닌 적이 오른쪽 아래로 돌진해도 없는 텍스처(초록 네모)가 아니라 자기 모습으로 남는다', async () => {

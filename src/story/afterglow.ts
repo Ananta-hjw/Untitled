@@ -1,20 +1,17 @@
 import type { MapId } from '../world/maps.ts';
-import type { EnemyKey, MonsterKind } from '../combat/monsterTypes.ts';
 import { insideArena, type Arena } from '../combat/bossArena.ts';
 import { HERO_NAME, type DialogueLine } from './dialogues.ts';
 import type { QuestState } from './quests.ts';
 import type { RestPointId } from './restPoints.ts';
 
 /**
- * 잔광(殘光)과 빈 형상: 쓰러졌을 때의 페널티 (docs/story.md "쓰러짐: 잔광과 빈 형상").
+ * 잔광(殘光): 쓰러졌을 때의 페널티 (docs/story.md "H. 쓰러짐: 잔광").
  *
  *  - 쓰러지면 그 자리에 작은 흰금빛 한 점(잔광)이 남는다. 가진 골드 전부와 공명 게이지 전부가 그 안에 담긴다.
  *    레벨·경험치·아이템은 잃지 않는다.
  *  - 잔광을 되찾기 전까지 공명 구슬은 모두 금이 가 있다: 패링해도 차지 않고 공명을 쓸 수 없다.
  *    정밀 패링으로 칼에 담는 힘(흡수)도 1단까지만 찬다.
- *  - 잔광 곁에는 시온을 쓰러뜨린 마지막 일격의 주인이 색이 빠진 검은 윤곽(빈 형상)으로 서 있다.
- *    다가가면 나타나 그 공격을 해 온다. 정밀 패링이나 저스트 회피로 받아 내면 전부 되찾고 흡수 1단을 더 얻는다.
- *    칼로 베어 없애면 되찾기만 한다.
+ *  - 쓰러진 자리로 돌아가 잔광에 닿으면(pickupRadius) 전부 되찾고 금이 사라진다.
  *  - 되찾기 전에 또 쓰러지면 앞의 잔광은 사라지고(허무에 삼켜진다) 새 잔광이 남는다.
  *  - 전투 수련(칼끝의 울림까지)을 마치기 전에는 잔광이 남지 않는다.
  *
@@ -25,22 +22,11 @@ import type { RestPointId } from './restPoints.ts';
 export const AFTERGLOW = {
   /** 금 간 동안 흡수가 찰 수 있는 최대 단수 */
   absorbCap: 1,
-  /** 정밀 패링·저스트 회피로 되찾으면 더 얻는 흡수 단수 */
-  bonusTier: 1,
-  /** 빈 형상이 나타나는 거리 (잔광에서 주인공까지) */
-  appearRadius: 440,
-  /** 빈 형상이 잔광에서 이만큼 넘게 벗어나면 쫓기를 그만두고 돌아간다 */
-  leash: 380,
-  /** 빈 형상의 체력 배율 (그 몬스터의 같은 레벨 대비) */
-  shadeHpScale: 0.7,
-  /** 결계 안에서 쓰러지면 결계 밖 이 배율 위치에 남는다 */
-  arenaMargin: 1.18,
+  /** 잔광에 이만큼 다가가면(발 위치) 되찾는다 */
+  pickupRadius: 80,
 } as const;
 
 export const AFTERGLOW_SAVE_KEY = 'untitled-rpg.afterglow';
-
-/** 빈 형상이 될 마지막 일격의 주인 */
-export interface ShadeSource { key: EnemyKey; level: number; name: string }
 
 export interface Afterglow {
   map: MapId;
@@ -49,7 +35,6 @@ export interface Afterglow {
   gold: number;
   /** 담긴 공명 게이지 (조각 수) */
   resonance: number;
-  shade?: ShadeSource;
 }
 
 export interface AfterglowSave {
@@ -77,30 +62,16 @@ export function absorbTierCap(save: AfterglowSave, maxTier: number): number {
 }
 
 /**
- * 빈 형상으로 세울 몬스터: 맵·물가에 묶인 몬스터나 장면이 따로 다루는 몬스터는 비슷한 몬스터로 바꾼다.
- * 이름표는 원래 몬스터 이름을 그대로 쓴다.
- */
-export function shadeKey(key: EnemyKey): EnemyKey {
-  switch (key as MonsterKind) {
-    case 'mist-weaver': return 'mist-phantom';
-    case 'swamp-lurker': case 'river-fish-hunter': return 'reed-stalker';
-    case 'stone-sentry': return 'frost-beetle';
-    default: return key;
-  }
-}
-
-/**
  * 쓰러졌다: 잔광을 남긴다. 앞의 잔광이 있었으면 그것은 사라진다(lost).
  * 골드와 공명은 전부 새 잔광에 담기고, 몸에는 하나도 남지 않는다.
  */
 export function dropAfterglow(
   save: AfterglowSave,
-  death: { map: MapId; x: number; y: number; gold: number; resonance: number; shade?: ShadeSource },
+  death: { map: MapId; x: number; y: number; gold: number; resonance: number },
 ): { save: AfterglowSave; lost?: Afterglow } {
   const afterglow: Afterglow = {
     map: death.map, x: Math.round(death.x), y: Math.round(death.y),
     gold: Math.max(0, Math.floor(death.gold)), resonance: Math.max(0, Math.floor(death.resonance)),
-    ...(death.shade ? { shade: { key: shadeKey(death.shade.key), level: death.shade.level, name: death.shade.name } } : {}),
   };
   return { save: { afterglow, deaths: save.deaths + 1 }, ...(save.afterglow ? { lost: save.afterglow } : {}) };
 }
@@ -112,23 +83,35 @@ export function recoverAfterglow(save: AfterglowSave): { save: AfterglowSave; go
 }
 
 /**
- * 결계(보스전) 안에서 쓰러지면 잔광은 결계 밖에 남는다: 결계 가운데에서 쓰러진 자리 쪽으로 고리 밖까지 나가고,
- * 그 자리에 설 수 없으면 둘레를 돌며 설 수 있는 곳을 찾는다. 결계 밖이면 그대로 둔다.
+ * 보스전의 잔광은 결계의 정중앙에 둔다: 보스와 싸우면서 가운데로 들어가 되찾아야 한다.
+ * 정중앙에 설 수 없으면(드물게 장애물이 걸치면) 가운데에서 가까운 설 수 있는 곳을 찾는다.
  */
+export function arenaCenterSpot(arena: Arena, canStand: (x: number, y: number) => boolean): { x: number; y: number } {
+  const center = { x: Math.round(arena.x), y: Math.round(arena.y) };
+  if (canStand(center.x, center.y)) return center;
+  for (let ring = 1; ring <= 6; ring++) {
+    for (let i = 0; i < 12; i++) {
+      const angle = (i / 12) * Math.PI * 2;
+      const x = Math.round(arena.x + Math.cos(angle) * arena.rx * 0.08 * ring), y = Math.round(arena.y + Math.sin(angle) * arena.ry * 0.08 * ring);
+      if (canStand(x, y)) return { x, y };
+    }
+  }
+  return center;
+}
+
+/** 쓰러진 자리에 남길 잔광의 자리: 결계 안에서 쓰러지면 결계의 정중앙, 아니면 쓰러진 자리 */
 export function afterglowSpot(
   at: { x: number; y: number }, arena: Arena | undefined, canStand: (x: number, y: number) => boolean,
 ): { x: number; y: number } {
   if (!arena || !insideArena(arena, at.x, at.y)) return { x: at.x, y: at.y };
-  const base = Math.atan2((at.y - arena.y) / arena.ry, (at.x - arena.x) / arena.rx);
-  for (const scale of [AFTERGLOW.arenaMargin, 1.35, 1.6]) {
-    for (let i = 0; i < 24; i++) {
-      const turn = Math.ceil(i / 2) * (i % 2 ? 1 : -1) * (Math.PI / 12);
-      const angle = base + turn;
-      const x = arena.x + Math.cos(angle) * arena.rx * scale, y = arena.y + Math.sin(angle) * arena.ry * scale;
-      if (canStand(x, y)) return { x: Math.round(x), y: Math.round(y) };
-    }
-  }
-  return { x: at.x, y: at.y };
+  return arenaCenterSpot(arena, canStand);
+}
+
+/** 잔광을 다른 자리로 옮긴다 (보스 결계가 새로 열리면 그 결계의 정중앙으로). 잔광이 없거나 다른 맵이면 그대로 */
+export function moveAfterglow(save: AfterglowSave, map: MapId, to: { x: number; y: number }): AfterglowSave {
+  const a = save.afterglow;
+  if (!a || a.map !== map || (a.x === to.x && a.y === to.y)) return save;
+  return { ...save, afterglow: { ...a, x: Math.round(to.x), y: Math.round(to.y) } };
 }
 
 // ------------------------------------------------------------------ 저장
@@ -139,7 +122,7 @@ export function serializeAfterglow(save: AfterglowSave): string {
 
 const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
-/** 저장된 값 읽기. 깨진 잔광은 버리고(공명이 온전해진다), 쓰러진 횟수는 따로 살린다. */
+/** 저장된 값 읽기. 깨진 잔광은 버리고(공명이 온전해진다), 쓰러진 횟수는 따로 살린다. 예전 저장의 빈 형상 정보는 무시한다. */
 export function parseAfterglow(raw: string | null, knownMaps: readonly string[]): AfterglowSave {
   if (!raw) return EMPTY_AFTERGLOW_SAVE;
   try {
@@ -148,13 +131,7 @@ export function parseAfterglow(raw: string | null, knownMaps: readonly string[])
     const a = data?.afterglow;
     if (!a || typeof a.map !== 'string' || !knownMaps.includes(a.map) || !isNumber(a.x) || !isNumber(a.y)
       || !isNumber(a.gold) || a.gold < 0 || !isNumber(a.resonance) || a.resonance < 0) return { deaths };
-    const s = a.shade as Record<string, unknown> | undefined;
-    const shade = s && typeof s.key === 'string' && isNumber(s.level) && typeof s.name === 'string'
-      ? { key: s.key as EnemyKey, level: Math.max(1, Math.floor(s.level)), name: s.name } : undefined;
-    return {
-      deaths,
-      afterglow: { map: a.map as MapId, x: a.x, y: a.y, gold: Math.floor(a.gold), resonance: Math.floor(a.resonance), ...(shade ? { shade } : {}) },
-    };
+    return { deaths, afterglow: { map: a.map as MapId, x: a.x, y: a.y, gold: Math.floor(a.gold), resonance: Math.floor(a.resonance) } };
   } catch {
     return EMPTY_AFTERGLOW_SAVE;
   }
