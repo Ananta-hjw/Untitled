@@ -1943,7 +1943,13 @@ export class GameScene extends Phaser.Scene {
     }
     // 해 질 무렵(순찰~축제 전야): 야외 전체에 따뜻한 황혼 노을 색조를 덮는다.
     g.fillStyle(0xc95a22, 0.15).fillRect(0, 0, width, VIEW_HEIGHT);
-    g.fillStyle(0x522548, 0.11).fillRect(0, 0, width, VIEW_HEIGHT * 0.36);
+    // 위쪽 하늘빛(보라)은 아래로 갈수록 서서히 옅어진다. 한 번에 칠하면 경계가 가로선으로 보인다.
+    const bands = 32, skyHeight = VIEW_HEIGHT * 0.5;
+    for (let i = 0; i < bands; i++) {
+      // 띠끼리 겹치거나 틈이 생기면 그 줄만 진하거나 옅어 보이므로 정수 경계로 맞붙인다.
+      const top = Math.round((skyHeight * i) / bands), bottom = Math.round((skyHeight * (i + 1)) / bands);
+      g.fillStyle(0x522548, 0.13 * (1 - i / bands)).fillRect(0, top, width, bottom - top);
+    }
   }
 
   // ---------------------------------------------------------------- 이동
