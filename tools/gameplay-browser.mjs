@@ -2235,13 +2235,17 @@ test('맵을 지정하지 않으면 처음 화면에서 시작하고, 시작하�
   // 설정은 일시정지 메뉴의 설정 화면을 열고, 돌아가기로 닫힌다.
   const settings = await evaluate(`(() => {
     const t = window.__game.scene.getScene('title');
-    t.menu.openSettings(); const open = t.menu.isOpen; t.menu.back();
-    return { open, closed: !t.menu.isOpen };
+    t.menu.openSettings();
+    const open = t.menu.isOpen, genre = t.menu.genre.visible && t.menu.genre.text;
+    t.menu.back();
+    return { open, genre, closed: !t.menu.isOpen && !t.menu.genre.visible };
   })()`);
-  assert.deepEqual(settings, { open: true, closed: true });
+  assert.deepEqual(settings, { open: true, genre: '장르 · 메트로배니아', closed: true });
   // 시작하기: 바로 넘어가지 않고 어두워진 뒤 게임이 시작된다.
   const fading = await evaluate(`(() => {
     const g = window.__game, t = g.scene.getScene('title');
+    // 이 검사는 세계관 프롤로그를 이미 본 플레이어의 타이틀 → 게임 전환을 확인한다.
+    localStorage.setItem('untitled-rpg.prologue', 'seen');
     t.start(); t.start();
     return { fading: t.cameras.main.fadeEffect.isRunning, game: g.scene.isActive('game') };
   })()`);
@@ -2249,6 +2253,7 @@ test('맵을 지정하지 않으면 처음 화면에서 시작하고, 시작하�
   await until(() => evaluate(`!!window.__game.scene.getScene('game')?.damageNumbers && window.__game.scene.isActive('game')`));
   const after = await evaluate(`(() => {
     const g = window.__game, s = g.scene.getScene('game');
+    localStorage.removeItem('untitled-rpg.prologue');
     return { title: g.scene.isActive('title'), map: s.mapId, fadeIn: s.cameras.main.fadeEffect.isRunning || s.cameras.main.fadeEffect.progress > 0 };
   })()`);
   assert.equal(after.title, false);
@@ -2272,7 +2277,9 @@ test('조작 설정은 선택 표시·미리보기·저장을 갱신하고, 화�
     const bounds=[];
     for(const width of [960,1280,1728]) {
       m.layout(width);
-      bounds.push(m.rows.every(r=>{
+      const genre = m.genre.getBounds();
+      const genreFits = m.genre.visible && genre.left > m.resetButton.getBounds().right && genre.right < m.backButton.getBounds().left;
+      bounds.push(genreFits && m.rows.every(r=>{
         const d=r.description.getBounds(), choices=r.choices.map(c=>c.button.getBounds());
         return d.right<choices[0].left && choices.every(b=>b.left>=0&&b.right<=width&&b.top>=0&&b.bottom<=720);
       }));
