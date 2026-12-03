@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH_UI, VIEW_HEIGHT } from '../config';
-import { MAPS, isIndoorMap, type GameMap, type MapId, type Point } from '../world/maps';
+import { MAPS, isIndoorMap, type GameMap, type MapExit, type MapId, type Point } from '../world/maps';
 import { CARDINAL, exitDirection, exitPoint, type Cardinal } from '../world/mapNavigation';
 import { mapPreview, type MapPreview } from './mapPreview';
 
@@ -56,23 +56,26 @@ export class WorldMap {
       if (prop.label) this.labels.push({ point: prop,
         text: this.text(prop.label, 15, '#fff4dd').setOrigin(.5, 0).setStroke('#142019', 4) });
     }
-    const passages = map.exits.map(exit => ({ point: exitPoint(map, exit), target: exit.to,
-      direction: exitDirection(map, exitPoint(map, exit)) }));
+    for (const exit of map.exits) this.addExit(exit);
     if (isIndoorMap(map)) {
-      for (const spot of map.interactables) if (spot.enter && spot.enter.to in MAPS) passages.push({
-        point: spot, target: spot.enter.to as keyof typeof MAPS, direction: 'south',
-      });
-    }
-    for (const passage of passages) {
-      const direction = CARDINAL[passage.direction];
-      this.labels.push({ point: passage.point, direction: passage.direction, target: passage.target,
-        text: this.text(`${direction.arrow} ${MAPS[passage.target].name}`, 17, '#ffe2a0')
-          .setPadding(8, 5).setBackgroundColor('#17241d') });
+      for (const spot of map.interactables) if (spot.enter && spot.enter.to in MAPS) {
+        this.addPassage(spot, spot.enter.to as MapId, 'south');
+      }
     }
     this.setVisible(false);
   }
 
   get isOpen(): boolean { return this.open; }
+  addExit(exit: MapExit): void {
+    const point = exitPoint(this.map, exit);
+    this.addPassage(point, exit.to, exitDirection(this.map, point));
+  }
+
+  private addPassage(point: Point, target: MapId, direction: Cardinal): void {
+    this.labels.push({ point, direction, target,
+      text: this.text(`${CARDINAL[direction].arrow} ${MAPS[target].name}`, 17, '#ffe2a0')
+        .setPadding(8, 5).setBackgroundColor('#17241d').setVisible(this.open) });
+  }
   show(player: Point, dots: Dots, blocked: boolean | ReadonlySet<MapId> = false, blockNote = ''): void {
     this.player = { x: player.x, y: player.y };
     this.dots = dots; this.blocked = blocked; this.blockNote = blockNote;
@@ -113,6 +116,13 @@ export class WorldMap {
       const p = this.project(point);
       g.fillStyle(0x10190f, .8).fillCircle(p.x, p.y, size + 2).fillStyle(color).fillCircle(p.x, p.y, size);
     };
+    const shortcut = this.map.localShortcut;
+    if (shortcut) {
+      const from = this.project(shortcut.from), to = this.project(shortcut.to);
+      g.lineStyle(3, 0xc6dba2, .95).lineBetween(from.x, from.y, to.x, to.y);
+      dot(shortcut.from, 0xc6dba2, 4);
+      dot(shortcut.to, 0xc6dba2, 4);
+    }
     for (const point of this.dots.enemies) dot(point, 0xff8a78, 3.5);
     for (const point of this.dots.npcs) dot(point, 0xf8edce, 3.5);
     for (const label of this.labels) {

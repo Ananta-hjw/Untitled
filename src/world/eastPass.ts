@@ -1,14 +1,21 @@
 import type { GameMap } from './maps.ts';
+import type { Interactable } from './interactables.ts';
 import { FERRY_ENTRY } from './ferryVillage.ts';
 import type { VillageProp } from './villageLayout.ts';
 
 export const PASS_SHELTER = { x: 1800, y: 1420, width: 520 };
 export const PASS_FIRE = { x: 1840, y: 1585 };
+export const PASS_LADDER_KEY = 'untitled-rpg.east-pass-ladder';
+export const PASS_LADDER_PROP = 'east-pass-rope-ladder';
+export const PASS_LADDER_TOP: Interactable = { id: 'pass-ladder-top', x: 1250, y: 1210, radius: 105, markerHeight: 76 };
+export const PASS_LADDER_BOTTOM: Interactable = { id: 'pass-ladder-bottom', x: 1250, y: 1500, radius: 105, markerHeight: 90 };
 const props: VillageProp[] = [
   { frame: 'stone-shelter', texture: 'east-pass-stone-shelter', ...PASS_SHELTER },
   { frame: 'dead-tree', texture: 'east-pass-dead-tree', x: 2780, y: 2050, width: 240, footprint: { rx: 55, ry: 30 } },
   { frame: 'dead-tree', texture: 'east-pass-dead-tree', x: 4050, y: 1270, width: 220, footprint: { rx: 48, ry: 26 } },
   ...[450, 1160, 1870, 2580, 3290, 4000].map(x => ({ frame: 'cliff-straight' as const, texture: 'east-pass-cliff-straight', x, y: 750, width: 740 })),
+  ...[795, 1320].map((x, i) => ({ id: `pass-ladder-ledge-${i}`, frame: 'cliff-straight' as const,
+    texture: 'east-pass-cliff-straight', x, y: 1460, width: 560 })),
   { frame: 'cliff-corner', texture: 'east-pass-cliff-corner', x: 4430, y: 810, width: 520 },
   ...[[350, 1300], [650, 1750], [390, 2830], [1150, 2850], [2500, 2900], [3520, 2800], [4470, 2460]].map(([x, y]) =>
     ({ frame: 'pine' as const, x, y, width: 250, footprint: { rx: 35, ry: 23 } })),
@@ -30,6 +37,7 @@ export const EAST_PASS: GameMap = {
     { x: 1585, y: 1340, rx: 32, ry: 90, shape: 'rect' },
     { x: 2015, y: 1325, rx: 30, ry: 90, shape: 'rect' },
     { x: PASS_FIRE.x, y: PASS_FIRE.y, rx: 36, ry: 22 },
+    { x: 1058, y: 1360, rx: 531, ry: 100, shape: 'rect' },
     // Whole inaccessible upper ledge, including the corner, not just rock contact points.
     { x: 2400, y: 400, rx: 2400, ry: 380, shape: 'rect' },
     { x: 4430, y: 790, rx: 260, ry: 75, shape: 'rect' },
@@ -49,3 +57,16 @@ export const EAST_PASS: GameMap = {
   ],
   interactables: [{ id: 'east-pass-sign', x: 330, y: 2260, radius: 100, markerHeight: 120, dialogue: 'east-pass-sign' }],
 };
+
+export function eastPassLadderMap(map: GameMap, opened: boolean): GameMap {
+  if (map.id !== 'east-pass') return map;
+  const ladder: VillageProp = { id: PASS_LADDER_PROP, frame: 'rope-ladder',
+    texture: `east-pass-rope-ladder-${opened ? 'open' : 'closed'}`,
+    x: PASS_LADDER_TOP.x, y: 1464, width: 96 };
+  return {
+    ...map,
+    props: [...map.props, ladder],
+    interactables: [...map.interactables, PASS_LADDER_TOP, ...(opened ? [PASS_LADDER_BOTTOM] : [])],
+    localShortcut: opened ? { from: PASS_LADDER_TOP, to: PASS_LADDER_BOTTOM } : undefined,
+  };
+}

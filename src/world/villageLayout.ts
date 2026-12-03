@@ -116,7 +116,7 @@ export type FoundryPropId = 'collapsed-kiln' | 'song-wall' | 'mold-1' | 'mold-2'
 
 export interface VillageProp {
   frame: 'oak' | 'pine' | 'boulders' | 'shrub' | 'rock' | 'flowers' | 'sign' | 'stump' | 'dead-tree' | 'cliff-straight' | 'cliff-corner' | 'stone-shelter'
-    | FerryObjectId | FerryInteriorPropId | FoundryPropId;
+    | 'shortcut-brush' | 'shortcut-log-bridge' | 'rope-ladder' | FerryObjectId | FerryInteriorPropId | FoundryPropId;
   texture?: string;
   x: number;
   y: number;

@@ -85,6 +85,15 @@ export class Minimap {
     const source = textures.get(art.key).getSourceImage() as CanvasImageSource;
     ctx.drawImage(source, 0, 0, art.width, art.height,
       toX(b.left), toY(b.top), (b.right - b.left) * k, (b.bottom - b.top) * k);
+    const shortcut = this.map.localShortcut;
+    if (shortcut) {
+      ctx.strokeStyle = '#c6dba2';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(toX(shortcut.from.x), toY(shortcut.from.y));
+      ctx.lineTo(toX(shortcut.to.x), toY(shortcut.to.y));
+      ctx.stroke();
+    }
 
     // 출구: 노란 화살표
     for (const exit of this.map.exits) {
