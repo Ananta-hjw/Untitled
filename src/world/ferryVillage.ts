@@ -1,3 +1,4 @@
+import { FOUNDRY_ENTRY } from './abandonedFoundry.ts';
 import type { GameMap } from './maps.ts';
 import type { Obstacle } from './obstacles.ts';
 import type { FerryObjectId, VillageProp } from './villageLayout.ts';
@@ -113,6 +114,9 @@ export const FERRY_VILLAGE: GameMap = {
     // 남서쪽 늪지 길 끝: 갈대밭 늪 (퀘스트 "멈춘 나루"의 핀의 연, 훗날 종의 추를 찾는 늪)
     { to: 'reed-swamp', zone: { left: 560, top: 2990, right: 900, bottom: 3100 }, arrive: SWAMP_ENTRY,
       label: '갈대밭 늪 ▼', labelAt: { x: 730, y: 2930 } },
+    // 북쪽 끝 흙길: 강 상류의 버려진 주물터 (퀘스트 10 "마르타의 노래"부터 열린다)
+    { to: 'abandoned-foundry', zone: { left: 2860, top: 0, right: 3094, bottom: 230 }, arrive: FOUNDRY_ENTRY,
+      label: '▲ 버려진 주물터', labelAt: { x: 2970, y: 262 } },
   ],
   interactables: [],
 };

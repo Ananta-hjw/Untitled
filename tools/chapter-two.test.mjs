@@ -551,3 +551,58 @@ test('퀘스트 8: 붙잡히는 대화의 자세는 모두 있는 그림이고, 
     }
   }
 });
+
+test('퀘스트 10 마르타의 노래: 그날 밤에도 뒤 마르타 → 여울 발자국 → 바위의 실 → 주물터 버섯 넷 → 노래 벽 → 마르타(밀랍)', async () => {
+  const { foundryOpen } = await import('../src/story/chapterTwo.ts');
+  const { FORD_TRACKS, SIA_THREAD_ROCK, SONG_WALL, FOUNDRY_ENTRY, FERRY_FROM_FOUNDRY } = await import('../src/world/abandonedFoundry.ts');
+  const mains = QUESTS.filter(q => q.main);
+  let state = Object.fromEntries(mains.slice(0, mains.findIndex(q => q.id === 'that-night') + 1)
+    .map(q => [q.id, { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) }]));
+  assert.equal(foundryOpen(state), false, '퀘스트 10 전에는 주물터 길이 닫혀 있다');
+  state = continueMainQuest(state);
+  assert.deepEqual(state['marta-song'], { status: 'active', count: 0 });
+  assert.equal(foundryOpen(state), true);
+  assert.equal(ferryNight(state), false, '낮이다');
+  assert.deepEqual(chapterTwoNpcs(state, 'in-ferry-marta-smithy').map(n => n.id), ['marta']);
+
+  // 나루 북쪽 끝 흙길 ↔ 주물터 남쪽 가운데 길
+  const ferry = MAPS['ferry-village'], foundry = MAPS['abandoned-foundry'];
+  assert.equal(findExit(ferry, 2975, 120)?.to, 'abandoned-foundry');
+  assert.equal(findExit(foundry, FOUNDRY_ENTRY.x, 2250)?.to, 'ferry-village');
+  assert.ok(walkable(ferry, FERRY_FROM_FOUNDRY.x, FERRY_FROM_FOUNDRY.y) && !findExit(ferry, FERRY_FROM_FOUNDRY.x, FERRY_FROM_FOUNDRY.y));
+  const obstacles = [...foundry.obstacles, ...propObstacles(foundry.props)];
+  const clear = (p, name) => assert.ok(walkable(foundry, p.x, p.y) && !obstacles.some(o => insideObstacle(o, p.x, p.y)) && !findExit(foundry, p.x, p.y), name);
+  clear(FOUNDRY_ENTRY, '도착 자리');
+  // 개울은 여울로만 건넌다: 여울 가운데를 따라 위로 걸어 올라갈 수 있고, 여울 양옆 물속은 막혀 있다.
+  for (let y = FOUNDRY_ENTRY.y; y > 1300; y -= 20) clear({ x: 1690, y }, `여울 ${y}`);
+  assert.ok(obstacles.some(o => insideObstacle(o, 600, 1850)), '서쪽 물속');
+  assert.ok(obstacles.some(o => insideObstacle(o, 2760, 1630)), '동쪽 물속');
+
+  const talk = npc => { const r = talkTo(npc, state); state = r.state; return r; };
+  assert.ok(talk('marta').lines.some(l => l.text.includes('주물터')));
+  const spots = () => chapterTwoSpots(state, 'abandoned-foundry').map(s => s.id);
+  assert.deepEqual(spots(), ['story-ford-tracks']);
+  for (const spot of chapterTwoSpots(state, 'abandoned-foundry')) clear(spot, spot.id);
+  assert.ok(Math.hypot(chapterTwoSpots(state, 'abandoned-foundry')[0].x - FORD_TRACKS.x, chapterTwoSpots(state, 'abandoned-foundry')[0].y - FORD_TRACKS.y) < 120);
+  state = recordEvent(state, { type: 'inspect', map: 'abandoned-foundry', spot: 'ford-tracks' }).state;
+  assert.deepEqual(spots(), ['story-sia-thread']);
+  const thread = chapterTwoSpots(state, 'abandoned-foundry')[0];
+  clear(thread, thread.id);
+  assert.ok(Math.hypot(thread.x - SIA_THREAD_ROCK.x, thread.y - SIA_THREAD_ROCK.y) < 100);
+  state = recordEvent(state, { type: 'inspect', map: 'abandoned-foundry', spot: 'sia-thread' }).state;
+  assert.deepEqual(spots(), [], '버섯을 물리치는 동안 살펴볼 곳은 없다');
+  state = recordEvent(state, { type: 'kill', map: 'ferry-village', monster: 'foundry-waterdrop-mushroom' }).state;
+  assert.equal(state['marta-song'].count, 0, '다른 맵의 처치는 세지 않는다');
+  for (let i = 0; i < 4; i++) state = recordEvent(state, { type: 'kill', map: 'abandoned-foundry', monster: 'foundry-waterdrop-mushroom' }).state;
+  assert.deepEqual(spots(), ['story-song-wall']);
+  const wall = chapterTwoSpots(state, 'abandoned-foundry')[0];
+  clear(wall, wall.id);
+  assert.ok(Math.hypot(wall.x - SONG_WALL.x, wall.y - SONG_WALL.y) < 120);
+  assert.ok(CHAPTER_TWO_INSPECTIONS['story-song-wall'].some(l => l.text.includes('혀를 단 청동')));
+  assert.ok(CHAPTER_TWO_INSPECTIONS['story-sia-thread'].some(l => l.text.includes('시아의 머리끈')));
+  state = recordEvent(state, { type: 'inspect', map: 'abandoned-foundry', spot: 'song-wall' }).state;
+  const done = talk('marta');
+  assert.equal(done.completed?.id, 'marta-song');
+  assert.ok(done.lines.some(l => l.text.includes('밀랍')));
+  assert.ok(done.lines.some(l => l.text.includes('모르간의 창고')));
+});

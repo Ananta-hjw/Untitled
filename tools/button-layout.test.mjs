@@ -12,7 +12,7 @@ const circles = (layout, scale) => [
   ...layout.skills.map((p, i) => [`skill${i}`, p, BUTTON_RADIUS.skill]),
 ].map(([name, p, r]) => ({ name, ...p, r: r * scale }));
 
-test('전투 버튼(공격·회피·막기·아이템 둘·공명·기술 다섯)의 터치 범위는 어느 화면 비율·버튼 크기에서도 겹치지 않는다', () => {
+test('전투 버튼(공격·회피·막기·아이템 둘·공명·기술 넷)의 터치 범위는 어느 화면 비율·버튼 크기에서도 겹치지 않는다', () => {
   for (const aspect of [MIN_ASPECT, 16 / 9, 2, MAX_ASPECT]) {
     const width = Math.round(VIEW_HEIGHT * aspect);
     for (const scale of SCALES) {

@@ -17,6 +17,7 @@ export const AREA_LEVELS: Partial<Record<MapId, LevelRange>> = {
   'east-stream': { min: 7, max: 9 },
   'east-pass': { min: 8, max: 10 },
   'reed-swamp': { min: 11, max: 11 },
+  'abandoned-foundry': { min: 11, max: 12 },
 };
 
 /** 해 질 무렵 남쪽 들판의 잿빛 나방, 습격의 권속 */

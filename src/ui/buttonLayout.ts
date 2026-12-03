@@ -4,17 +4,17 @@
  * - 막기: 공격 버튼 왼쪽 아래
  * - 아이템 바로가기 두 칸: 막기 왼쪽, 화면 맨 아래에 가로로
  * - 공명: 아이템 칸 위, 막기 쪽으로 붙여서
- * - 기술 칸 다섯: 공격 버튼 둘레의 호(왼쪽에서 위를 지나 오른쪽 위까지)
+ * - 기술 칸 넷: 공격 버튼 둘레의 호(왼쪽 위에서 위를 지나 오른쪽 위까지). 막기 바로 위 칸은 없애 막기를 키웠다.
  * - 대화·입장: 대상 근처에서 공격 버튼을 전환해 사용한다.
  * 모든 거리는 화면 오른쪽 아래 모서리에서 잰 값에 버튼 크기 설정(scale)을 곱하므로,
  * 버튼이 커져도 서로의 간격이 같은 비율로 벌어져 겹치지 않는다.
  * Phaser를 쓰지 않아 tools/button-layout.test.mjs가 직접 불러 검사한다.
  */
 
-export const BUTTON_RADIUS = { attack: 78, dodge: 52, block: 54, item: 42, skill: 34, resonance: 40 } as const;
+export const BUTTON_RADIUS = { attack: 78, dodge: 52, block: 64, item: 42, skill: 34, resonance: 40 } as const;
 /** ActionButton의 실제 터치 반경은 그린 원의 1.2배다. */
 export const TOUCH_RATIO = 1.2;
-export const SKILL_SLOT_COUNT = 5;
+export const SKILL_SLOT_COUNT = 4;
 
 export interface Point { x: number; y: number }
 export interface CombatButtonLayout {
@@ -23,7 +23,7 @@ export interface CombatButtonLayout {
 
 /** 공격 버튼 중심(모서리에서 잰 거리)과 기술 칸 호의 반지름·각도(도, 화면 기준: 0=오른쪽, 270=위) */
 const ATTACK = { x: 170, y: 185 };
-const SKILL_ARC = { radius: 165, from: 191, step: 32 };
+const SKILL_ARC = { radius: 165, from: 223, step: 32 };
 
 export function combatButtonLayout(width: number, height: number, scale: number): CombatButtonLayout {
   const at = (dx: number, dy: number): Point => ({ x: width - dx * scale, y: height - dy * scale });
@@ -36,7 +36,7 @@ export function combatButtonLayout(width: number, height: number, scale: number)
   return {
     attack,
     dodge: at(corner, corner),
-    block: at(330, 105),
+    block: at(308, 67),
     items: [at(446, 58), at(558, 58)],
     resonance: at(435, 170),
     skills,

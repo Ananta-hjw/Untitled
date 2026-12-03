@@ -1,4 +1,5 @@
 import { mapLength, mapPoint } from '../world/mapScale.ts';
+import { FORD_TRACKS, SIA_THREAD_ROCK, SONG_WALL } from '../world/abandonedFoundry.ts';
 import type { MapId } from '../world/maps.ts';
 import type { NpcDef, NpcId } from '../world/npcs.ts';
 import type { DialogueLine } from './dialogues.ts';
@@ -278,6 +279,11 @@ export function eastPassOpen(state: QuestState): boolean {
   return state.farewell?.status === 'done';
 }
 
+/** 나루 북쪽 끝 흙길(버려진 주물터)은 퀘스트 10 "마르타의 노래"를 받은 뒤에 열린다. 그 전에는 갈 이유가 없다. */
+export function foundryOpen(state: QuestState): boolean {
+  return !!state['marta-song'];
+}
+
 /** 떠날 채비 전 동쪽 고갯길 통로에 닿았을 때 시온이 자연스럽게 되돌아서는 대사. */
 export function eastPassBlockedDialogue(state: QuestState): DialogueLine[] {
   const text = state['fern-cart']?.status === 'done'
@@ -396,6 +402,10 @@ const STORY_SPOTS: ReadonlyArray<{ quest: QuestId; map: MapId; spot: InspectSpot
   })),
   // 퀘스트 8: 붙잡힌 사내가 서 있던 진흙 (초록 녹이 슨 청동 부스러기)
   { quest: 'two-bells', map: 'ferry-village', spot: 'bronze-shard', at: { id: 'story-bronze-shard', x: BELL_RINGER_SPOT.x - 20, y: BELL_RINGER_SPOT.y + 20, radius: 100, markerHeight: 55 } },
+  // 퀘스트 10: 주물터 가는 길의 여울가 발자국, 물가 바위의 실, 주물터 벽의 노래 (world/abandonedFoundry.ts)
+  { quest: 'marta-song', map: 'abandoned-foundry', spot: 'ford-tracks', at: { id: 'story-ford-tracks', x: FORD_TRACKS.x, y: FORD_TRACKS.y - 40, radius: 120, markerHeight: 60 } },
+  { quest: 'marta-song', map: 'abandoned-foundry', spot: 'sia-thread', at: { id: 'story-sia-thread', x: SIA_THREAD_ROCK.x + 10, y: SIA_THREAD_ROCK.y + 45, radius: 100, markerHeight: 110 } },
+  { quest: 'marta-song', map: 'abandoned-foundry', spot: 'song-wall', at: { id: 'story-song-wall', x: SONG_WALL.x, y: SONG_WALL.y + 60, radius: 120, markerHeight: 240 } },
   // 서브 퀘스트 "새는 지붕": 갈대밭 늪의 묶어 둔 갈대 세 묶음, "엉킨 그물": 물가 마물 곁에 엉킨 그물 셋
   ...REED_BUNDLES.map((p, i) => ({
     quest: 'leaky-roof' as const, map: 'reed-swamp' as const, spot: `reed-bundle-${i + 1}` as InspectSpot,
@@ -464,6 +474,23 @@ export const CHAPTER_TWO_INSPECTIONS: Record<string, DialogueLine[]> = {
     { speaker: '창고 뒤 갈대밭', text: '사내가 서 있던 진흙에 손톱만 한 쇳조각이 박혀 있다. 초록 녹이 두껍게 슨 청동 부스러기다.' },
     { speaker: '시온', portrait: 'hero-neutral', text: '놋쇠 종이랑은 빛깔이 달라. 훨씬 오래된 청동이야… 왜 이런 게 창고 뒤에 떨어져 있지?' },
     { speaker: '시온', portrait: 'hero-neutral', text: '일단 챙겨 두자. 핀이 기다리고 있을 거야.' },
+  ],
+  'story-ford-tracks': [
+    { speaker: '여울가', text: '물가 진흙에 커다란 짐승 발자국이 줄지어 찍혀 있다. 발톱 자국이 깊다. 무언가 무거운 것을 지고 걸은 듯 뒷발이 더 깊이 박혔다.' },
+    { speaker: '여울가', text: '발자국은 망설임 없이 여울로 들어가 강 건너편으로 이어진다.' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '에반 할아버지가 본 검은 무리… 여기로 건너갔구나. 등에 짐 같은 걸 진 놈도 있었다고 했지.' },
+  ],
+  'story-sia-thread': [
+    { speaker: '물가 바위', text: '물가 바위 모서리에 실 한 가닥이 걸려 바람에 흔들린다. 바위에 쓸려 끊어진 듯 끝이 해져 있다.' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '…이 색. 그날 밤 골목에서 주운 시아의 머리끈이랑 같아.' },
+    { speaker: '물가 바위', text: '시온은 실을 조심스레 풀어 한참 손에 쥐고 있었다. 그리고 말없이 품에 넣었다.' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '(…아직 아무것도 모르는 거야. 그래도, 이 길이 맞아.)' },
+  ],
+  'story-song-wall': [
+    { speaker: '주물터 벽', text: '무너진 공방 벽에 연장걸이가 남아 있다. 이끼를 걷어 내자 가운데 돌판에 옛 글씨가 새겨져 있다.' },
+    { speaker: '주물터 벽', text: '"청동이 잠들면 안개가 깬다 / 꿈을 잣는 손이 사람을 부른다"' },
+    { speaker: '주물터 벽', text: '"혀를 단 청동이 다시 울면 / 안개는 다시 긴 잠에 든다"' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '꿈을 잣는 손이 사람을 부른다… 그게 밤마다 사람들을 불러낸 거야. 어서 마르타 할머니께 전하자.' },
   ],
   'story-reed-kite': [
     { speaker: '갈대밭 진흙', text: '갈대 끝에 빨간 연이 걸려 있다. 살살 풀어 내리자, 발밑 진흙 속에서 무언가가 반짝인다.' },

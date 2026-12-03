@@ -27,8 +27,8 @@ export type QuestId = 'ruan-training' | 'ruan-dodge' | 'ruan-parry' | 'ruan-fiel
   | 'linea-ink' | 'fern-cover' | 'dor-herbs'
   // 2장 메인 7, 서브 4·5
   | 'missing-five' | 'leaky-roof' | 'tangled-nets'
-  // 2장 메인 8, 9
-  | 'two-bells' | 'that-night';
+  // 2장 메인 8, 9, 10
+  | 'two-bells' | 'that-night' | 'marta-song';
 
 /** 게임에서 일어나서 퀘스트 목표를 채우는 일 */
 export type QuestEvent =
@@ -48,7 +48,8 @@ export type InspectSpot =
   | 'wildflower' | 'stream-pebble' | 'ancient-tablet' | 'silver-herb-1' | 'silver-herb-2' | 'silver-herb-3' | 'clear-water'
   | 'pass-herb-1' | 'pass-herb-2' | 'pass-herb-3' | 'pass-herb-4' | 'pass-herb-5'
   | 'reed-bundle-1' | 'reed-bundle-2' | 'reed-bundle-3' | 'tangled-net-1' | 'tangled-net-2' | 'tangled-net-3'
-  | 'bronze-shard' | 'toby-trail-1' | 'toby-trail-2';
+  | 'bronze-shard' | 'toby-trail-1' | 'toby-trail-2'
+  | 'ford-tracks' | 'sia-thread' | 'song-wall';
 
 export interface QuestObjective {
   /** 추적 표시에 나오는 글 (예: "남쪽 들판의 슬라임") */
@@ -781,6 +782,43 @@ export const QUESTS: QuestDef[] = [
       marta('할머니가 늘 흥얼거리던 노래가 있었지. "청동이 잠들면 안개가 깬다." …뒷부분은 기억이 안 나.'),
       marta('잔소리인 줄만 알았는데. 종이 잠들자, 안개가 깬 거야.'),
       { speaker: HERO_NAME, portrait: 'hero-neutral', text: '(사당의 종이 사라졌다. 누가, 왜 가져간 걸까.)' },
+    ],
+  },
+  {
+    // 퀘스트 10 (docs/story-chapter2.md "마르타의 노래"): 노래의 뒷부분을 찾아 나루 북쪽 강 상류의 버려진 주물터로 간다.
+    // 가는 길의 여울에서 큰 짐승 발자국과 시아의 머리끈과 같은 색의 실을 보고, 주물터의 마물을 물리친 뒤 벽에 새겨진 노래를 읽는다.
+    // 돌아오면 마르타가 거푸집 밀랍이 사라졌다고 덧붙인다: 청동 부스러기와 귀의 노란 밀랍이 모두 모르간의 창고를 가리킨다(퀘스트 11).
+    id: 'marta-song', title: '마르타의 노래', giver: 'marta', main: true, requires: 'that-night', completeOnTarget: true,
+    objective: { label: '대장간의 마르타에게 노래 이야기 듣기', need: 1, event: 'talk', npc: 'marta' },
+    steps: [
+      { label: '대장간의 마르타에게 노래 이야기 듣기', need: 1, event: 'talk', npc: 'marta', lines: [
+        hero('할머니, 그 노래 뒷부분… 정말 하나도 기억 안 나세요?'),
+        marta('"청동이 잠들면 안개가 깬다." 거기까지야. 할머니는 늘 거기서 웃으며 흥얼거림을 멈추셨지.'),
+        marta('뒷부분은 옛 주물터 벽에 새겨 뒀다고 했어. 종을 부은 곳이야. 강 상류, 이젠 아무도 안 가는 곳이지.'),
+        marta('나루 북쪽 끝 흙길을 따라 올라가면 얕은 여울이 나와. 그 너머다.'),
+        hero('에반 할아버지가 말한 상류의 여울… 검은 무리가 건너갔다는 곳이네요.'),
+        marta('그러니 조심해라. 주물터엔 물을 좋아하는 것들이 둥지를 틀었다더구나.')] },
+      { label: '주물터 가는 길, 여울가의 발자국 살펴보기', need: 1, event: 'inspect', map: 'abandoned-foundry', spot: 'ford-tracks' },
+      { label: '물가 바위에 걸린 실 살펴보기', need: 1, event: 'inspect', map: 'abandoned-foundry', spot: 'sia-thread' },
+      { label: '주물터의 보랏빛 물방울 버섯 물리치기', need: 4, event: 'kill', map: 'abandoned-foundry', monster: 'foundry-waterdrop-mushroom' },
+      { label: '주물터 벽에 새겨진 노래 찾기', need: 1, event: 'inspect', map: 'abandoned-foundry', spot: 'song-wall' },
+      { label: '대장간의 마르타에게 노래 전하기', need: 1, event: 'talk', npc: 'marta', lines: [
+        hero('할머니, 찾았어요. 벽에 이렇게 새겨져 있었어요.'),
+        hero('"청동이 잠들면 안개가 깬다 / 꿈을 잣는 손이 사람을 부른다 / 혀를 단 청동이 다시 울면 / 안개는 다시 긴 잠에 든다."'),
+        marta('…그래. 그거야. 할머니 목소리로 다시 듣는 것 같구나.'),
+        marta('"혀를 단 청동." 종의 추 말이다. 종은 추가 달려 있어야 제 소리를 내. 추 없는 종은 그냥 쇳덩이야.'),
+        hero('그럼 종을 찾아도 추가 없으면 안개를 재울 수 없는 거네요.')] },
+    ],
+    rewardXp: 130, rewardGold: 60, rewardItems: [{ id: 'potion', count: 2 }],
+    offer: [hero('(할머니의 노래, 그 뒷부분… 마르타 할머니께 다시 여쭤보자.)')],
+    reminder: [marta('나루 북쪽 끝 흙길을 따라 올라가거라. 여울 너머가 주물터다.')],
+    // 단계: 0 마르타, 1 여울 발자국, 2 바위의 실, 3 버섯, 4 노래 벽, 5 마르타
+    remindersByStep: { marta: [{ steps: [1, 4], lines: [marta('나루 북쪽 끝 흙길을 따라 올라가거라. 여울 너머가 주물터다. …몸조심하고.')] }] },
+    done: [
+      marta('그리고… 하나 더 있다. 열흘쯤 전에 거푸집에 쓰던 밀랍이 몽땅 없어졌어.'),
+      marta('도둑이 들었나 했지. 쇠도 연장도 그대로인데, 밀랍만 감쪽같이.'),
+      hero('밀랍… 노란 밀랍이요? 핀이 그 사내들 귀에 노란 게 꽂혀 있었다고 했어요.'),
+      hero('(창고 뒤에서 주운 청동 부스러기, 귀에 꽂은 노란 밀랍. …둘 다 모르간의 창고 쪽이다.)'),
     ],
   },
   // ---------------------------------------------------------------- 2장 서브 퀘스트 1~3

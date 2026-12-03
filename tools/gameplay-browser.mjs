@@ -1052,10 +1052,10 @@ test('집 앞 마을에서 시작하고 새 지형과 세로 카메라 경계가
   assert.equal(result.oldRoom, false);
   assert.equal(result.ui.attack, result.ui.width - 170);
   // 막기는 공격 버튼 왼쪽 아래, 회피는 오른쪽 아래 모서리이며 터치 범위가 겹치지 않는다.
-  assert.equal(result.ui.block, result.ui.width - 330);
+  assert.equal(result.ui.block, result.ui.width - 308);
   assert.ok(result.ui.dodge > result.ui.attack && result.ui.gap > 0, JSON.stringify(result.ui));
-  // 기술 칸 다섯은 비어 있고, 눌러도 아무 기술도 나가지 않는다.
-  assert.deepEqual(result.skills, { count: 5, empty: true, labels: true, idle: true });
+  // 기술 칸 넷은 비어 있고, 눌러도 아무 기술도 나가지 않는다.
+  assert.deepEqual(result.skills, { count: 4, empty: true, labels: true, idle: true });
   assert.equal(result.ui.hp, 'HP 100 / 100');
   assert.equal(result.boundsHeight, WORLD_HEIGHT);
   assert.ok(result.scroll > 400 && result.bottom <= WORLD_HEIGHT);
@@ -5000,7 +5000,7 @@ test('삭제된 회전 베기가 들어 있는 예전 저장을 불러오면 기
     localStorage.removeItem('untitled-rpg.skills');
     return { restarted };
   })()`);
-  assert.deepEqual(result.restarted, { slots: [null, null, null, null, null], label: '' });
+  assert.deepEqual(result.restarted, { slots: [null, null, null, null], label: '' });
 });
 
 test('페른의 수레는 여행 물품만 팔고, 푸른 이슬은 마나를, 해독 약초는 느려짐을 푼다', async () => {
@@ -5157,7 +5157,7 @@ test('2장 떠날 채비: 루안·세레나·리네아·에일라에게 인사�
     return { started, skill, done, gold };
   })()`);
   assert.equal(result.started, 'active');
-  assert.deepEqual(result.skill, { slots: [null, null, null, null, null], label: '' });
+  assert.deepEqual(result.skill, { slots: [null, null, null, null], label: '' });
   assert.equal(result.done, 'done');
   assert.ok(result.gold >= 100, '여비 100 G');
 });
@@ -6775,6 +6775,65 @@ test('퀘스트 9 그날 밤에도: 밤의 나루에서 마르타의 외침 → 
   })()`);
   assert.deepEqual(result, { night: true, people: ['evan', 'marta'], phantoms: 3,
     morning: { map: 'in-ferry-inn', shade: false, rest: 'ferry-inn' }, done: 'done' });
+});
+
+test('퀘스트 10 마르타의 노래: 나루 북쪽 흙길로 주물터에 올라가 여울·실·버섯·노래 벽을 거쳐 마르타에게 돌아온다', { timeout: 120000 }, async () => {
+  await load('ferry-village&companion=none');
+  const result = await evaluate(`(async () => {
+    const { QUESTS } = await import('/src/story/quests.ts');
+    const g = window.__game;
+    let s = g.scene.getScene('game'), t = performance.now();
+    const seed = {};
+    for (const q of QUESTS.filter(q => q.main)) {
+      seed[q.id] = { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) };
+      if (q.id === 'that-night') break;
+    }
+    const ready = map => s.mapId === map && s.sys.isActive() && s.minimap && !s.traveling;
+    const settle = async map => {
+      for (let i = 0; i < 800; i++) {
+        s = g.scene.getScene('game');
+        if (ready(map)) return;
+        await new Promise(r => setTimeout(r, 5)); g.step(t += 16, 16);
+      }
+      throw Error('맵 이동 시간 초과: ' + map);
+    };
+    const restart = async map => { s.scene.restart({ map }); g.step(t += 16, 16); await settle(map); };
+    const flush = () => { while (s.dialogue.isOpen) s.dialogue.advance(); };
+    const talk = id => { s.openDialogue(s.npcs.find(n => n.def.id === id).spot); flush(); };
+    const inspect = id => { const spot = s.interactables.find(i => i.id === id); if (!spot) throw Error('없음: ' + id); s.openDialogue(spot); flush(); };
+    const walkInto = async (x, y, map) => { s.player.placeAt(x, y); g.step(t += 16, 16); await settle(map); };
+
+    // 퀘스트 9만 끝낸 저장: 주물터 길은 아직 닫혀 있다.
+    localStorage.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
+    await restart('ferry-village');
+    const exit = s.map.exits.find(e => e.to === 'abandoned-foundry');
+    // 저장을 읽으면 퀘스트 10이 바로 이어지므로, 이어지기 전 상태를 잠깐 넣어 닫혀 있는지 본다.
+    const loaded = s.quests; s.quests = seed;
+    const closedBefore = !!s.exitBlockReason(exit);
+    s.quests = loaded;
+    // 저장을 다시 읽으면 퀘스트 10이 이어진다.
+    await restart('in-ferry-marta-smithy');
+    const accepted = s.quests['marta-song']?.status;
+    talk('marta');
+    await restart('ferry-village');
+    const openAfter = !s.exitBlockReason(exit);
+    await walkInto(2975, 150, 'abandoned-foundry');
+    const arrived = { x: Math.round(s.player.x), y: Math.round(s.player.y), mushrooms: s.enemies.filter(e => e.kind === 'foundry-waterdrop-mushroom').length,
+      art: ['foundry-collapsed-kiln', 'foundry-song-wall', 'foundry-mold-1', 'foundry-sia-thread-rock'].every(k => s.textures.exists(k)) };
+    inspect('story-ford-tracks');
+    inspect('story-sia-thread');
+    for (let i = 0; i < 4; i++) s.questEvent({ type: 'kill', map: 'abandoned-foundry', monster: 'foundry-waterdrop-mushroom' });
+    inspect('story-song-wall');
+    await walkInto(1690, 2250, 'ferry-village');
+    const back = { x: Math.round(s.player.x), y: Math.round(s.player.y) };
+    await restart('in-ferry-marta-smithy');
+    talk('marta');
+    const done = s.quests['marta-song'].status;
+    localStorage.removeItem('untitled-rpg.quests');
+    return { closedBefore, accepted, openAfter, arrived, back, done };
+  })()`);
+  assert.deepEqual(result, { closedBefore: true, accepted: 'active', openAfter: true,
+    arrived: { x: 1690, y: 2060, mushrooms: 5, art: true }, back: { x: 2975, y: 330 }, done: 'done' });
 });
 
 test('공격 중인 적은 칼에 맞아도 공격이 끊기지 않고 밀리지 않으며, 공격 중이 아닐 때만 움찔한다', async () => {

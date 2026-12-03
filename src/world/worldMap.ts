@@ -10,7 +10,7 @@ import type { MapId } from './maps.ts';
  * 이 파일은 Phaser를 쓰지 않아 tools/world-map.test.mjs가 직접 불러 검사한다.
  */
 
-export type RegionId = 'village' | 'south-field' | 'west-forest' | 'east-stream' | 'north-ruins' | 'east-pass' | 'reed-swamp' | 'ferry-village';
+export type RegionId = 'village' | 'south-field' | 'west-forest' | 'east-stream' | 'north-ruins' | 'east-pass' | 'reed-swamp' | 'ferry-village' | 'abandoned-foundry';
 
 export interface Region {
   id: RegionId;
@@ -31,6 +31,8 @@ export const REGIONS: Region[] = [
   { id: 'east-pass', name: '동쪽 고갯길', mapId: 'east-pass', gx: 2, gy: 0 },
   { id: 'ferry-village', name: '물안개 나루', mapId: 'ferry-village', gx: 3, gy: 0 },
   { id: 'reed-swamp', name: '갈대밭 늪', mapId: 'reed-swamp', gx: 3, gy: 1 },
+  // 나루 북쪽 강 상류 (퀘스트 10 "마르타의 노래")
+  { id: 'abandoned-foundry', name: '버려진 주물터', mapId: 'abandoned-foundry', gx: 3, gy: -1 },
   // 헤르만의 서신 뒤에 열리는 베르넬의 유적 (docs/story-chapter1.md). 아직 맵이 없다.
   { id: 'north-ruins', name: '북쪽 유적', gx: 0, gy: -1 },
 ];
@@ -44,6 +46,7 @@ export const ROUTES: Array<[RegionId, RegionId]> = [
   ['east-stream', 'east-pass'],
   ['east-pass', 'ferry-village'],
   ['ferry-village', 'reed-swamp'],
+  ['ferry-village', 'abandoned-foundry'],
 ];
 
 /** 맵이 속한 지역. */

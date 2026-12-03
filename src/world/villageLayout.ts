@@ -111,9 +111,12 @@ export type FerryObjectId = 'inn' | 'marta-smithy' | 'morgan-warehouse' | 'watch
   | 'fisherman-house' | 'herbalist-shop' | 'village-house-a' | 'village-house-b'
   | 'rowboat' | 'ferry-boat' | 'crates' | 'net-rack' | 'reeds' | 'mooring-post' | 'lamp-post' | 'well';
 
+/** 버려진 주물터의 소품 (world/abandonedFoundry.ts, tools/build_foundry_assets.py) */
+export type FoundryPropId = 'collapsed-kiln' | 'song-wall' | 'mold-1' | 'mold-2' | 'mold-3' | 'ford-beast-tracks' | 'sia-thread-rock';
+
 export interface VillageProp {
   frame: 'oak' | 'pine' | 'boulders' | 'shrub' | 'rock' | 'flowers' | 'sign' | 'stump' | 'dead-tree' | 'cliff-straight' | 'cliff-corner' | 'stone-shelter'
-    | FerryObjectId | FerryInteriorPropId;
+    | FerryObjectId | FerryInteriorPropId | FoundryPropId;
   texture?: string;
   x: number;
   y: number;
