@@ -7,6 +7,8 @@
 | 조안 | `joan/combat-source.png` | 2열 × 2행: `attack` 양손 노 공격, `guard` 노로 막기, `hit` 피격, `injured` 한쪽 무릎을 꿇고 버티기 |
 | 에반 | `evan/defense-source.png` | 2열 × 2행: `guard` 장대로 방어, `knockback` 뒤로 밀려나기, `hit` 피격, `fatigued` 무릎을 꿇고 버티기 |
 | 모르간 | `morgan/work-source.png` | 2열 × 2행: `lift-ready` 밧줄을 잡고 함께 들어 올릴 준비, `hammer-wedge` 들보의 쐐기 박기, `tie-rope` 들보에 밧줄 묶기, `work-hit` 작업 중 피격·균형 유지 |
+| 모르간 강가 수리 | `morgan/boat-work-source.png` | 2열 × 2행: 배의 이음매 점검 → 나무 쐐기와 망치 준비 → 쐐기를 두드리기 → 수리한 이음매 확인. 배는 오른쪽에 별도 소품으로 둔다. |
+| 모르간 고백 | `morgan/confession-source.png` | 2열 × 2행: 서서 망설임 → 몸 낮추기 → 무릎 꿇기 → 털어놓기. 무릎 꿇은 자세를 유지하는 컷에는 `confession-kneel.webp`를 쓴다. |
 | 에반·모르간 공동 운반 | `../chapter2/bell-carry-source.png` | 2열 × 1행: `carry-step-1`·`carry-step-2`. 에반이 앞, 모르간이 뒤에서 같은 운반 장대를 어깨에 메고 종 하나를 함께 옮긴다 |
 | 사당 종 | `../chapter2/shrine-bell.png` | 추를 되찾아 수리한 상태. 갈대·강물 무늬와 녹청, 굵은 가장자리, 위쪽 고리와 쇠 추가 있다 |
 

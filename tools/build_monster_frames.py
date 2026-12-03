@@ -96,6 +96,6 @@ def build(name):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--monsters', nargs='+', choices=MONSTERS + ['fog-crow'], default=MONSTERS)
+    parser.add_argument('--monsters', nargs='+', choices=MONSTERS + ['fog-crow', 'mud-maw'], default=MONSTERS)
     for monster in parser.parse_args().monsters:
         build(monster)

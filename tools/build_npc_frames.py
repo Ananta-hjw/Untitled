@@ -17,6 +17,7 @@ CHARACTERS = [
     'linea', 'sia', 'ruan', 'serena', 'doran', 'merina',
     'herman', 'eila', 'teon', 'rosetta', 'vernel', 'fern',
     'bram', 'mirel', 'kairen', 'velka', 'razen', 'soldier', 'evan', 'joan', 'finn', 'morgan', 'marta', 'fog-innkeeper', 'dor',
+    'warehouse-worker-a', 'warehouse-worker-b', 'bell-ringer-mother',
 ]
 
 

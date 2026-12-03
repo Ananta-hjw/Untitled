@@ -84,13 +84,17 @@ MORGAN_MARTA_SCENES = [
         ('confession-stand', 317, 623), ('confession-lower', 270, 608),
         ('confession-kneel', 293, 612), ('confession-admit', 281, 612),
     ]),
+    ('morgan', 'boat-work', [
+        ('boat-work-check', 320, 487), ('boat-work-raise', 279, 488),
+        ('boat-work-tap', 331, 514), ('boat-work-inspect', 296, 511),
+    ]),
     ('morgan', 'bell-ring', [
         ('bell-reach', 286, 610), ('bell-grip', 301, 613),
         ('bell-pull', 300, 608), ('bell-release', 298, 608),
     ]),
     ('marta', 'bell-repair', [
-        ('clapper-inspect', 409, 620), ('clapper-fit', 385, 620),
-        ('clapper-raise-hammer', 410, 621), ('clapper-tap', 385, 621),
+        ('clapper-ready', 335, 592), ('clapper-lift', 289, 592),
+        ('clapper-fit', 298, 604), ('clapper-check', 291, 604),
     ]),
     ('marta', 'wax-earplugs', [
         ('wax-pinch', 316, 596), ('wax-roll', 296, 596),

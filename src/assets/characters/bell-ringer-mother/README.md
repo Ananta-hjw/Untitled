@@ -37,4 +37,9 @@ PYTHONDONTWRITEBYTECODE=1 python3 tools/build_bell_ringer_mother_assets.py
 좌석을 포함한 바닥 접점으로 깊이와 충돌을 정해야 한다.
 NPC 등록·대화 초상화·앉은 SD를 연결했다. `npcs=support` 확인 모드에서 볼 수 있다.
 약 전달 본편 사건은 해당 지역이 구현될 때 배치한다.
-누운 자세·방향별 걷기·전투 동작은 포함하지 않는다.
+
+## 약값 장면과 걷기
+
+- `walk_cardinal.png`, `walk_diagonal.png`는 1254×1254 투명 4열×4행 원화다. 상하좌우 시트는 아래·왼쪽·오른쪽·위, 대각선 시트는 왼쪽 아래·오른쪽 아래·왼쪽 위·오른쪽 위 순서다. 각 행은 대기 뒤에 걷기 3자세가 이어진다.
+- `bed-rest.webp`는 침대에 누워 쉬는 자세다. 그림 속 머리는 화면 왼쪽을 향한다. 침대와 베개는 실내 소품을 사용한다.
+- `bedside-source.png`는 어머니의 병상 자세와 아들이 고개 숙이는 자세의 공용 원화다. 아들의 실행용 파일은 `../bell-ringer/head-bowed.webp`다.

@@ -1,0 +1,42 @@
+{
+  "frames": [
+    {
+      "name": "jet-start",
+      "x": 0,
+      "y": 0,
+      "w": 448,
+      "h": 160,
+      "originX": 0.035714,
+      "originY": 0.5
+    },
+    {
+      "name": "jet-extend",
+      "x": 448,
+      "y": 0,
+      "w": 448,
+      "h": 160,
+      "originX": 0.035714,
+      "originY": 0.5
+    },
+    {
+      "name": "jet-stream",
+      "x": 896,
+      "y": 0,
+      "w": 448,
+      "h": 160,
+      "originX": 0.035714,
+      "originY": 0.5
+    },
+    {
+      "name": "jet-dissipate",
+      "x": 1344,
+      "y": 0,
+      "w": 448,
+      "h": 160,
+      "originX": 0.035714,
+      "originY": 0.5
+    }
+  ],
+  "facing": "right",
+  "fps": 12
+}

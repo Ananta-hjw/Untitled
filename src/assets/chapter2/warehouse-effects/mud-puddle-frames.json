@@ -1,0 +1,31 @@
+{
+  "frames": [
+    {
+      "name": "mud-puddle-formed",
+      "x": 0,
+      "y": 0,
+      "w": 384,
+      "h": 224,
+      "originX": 0.5,
+      "originY": 0.5
+    },
+    {
+      "name": "mud-puddle-rippling",
+      "x": 384,
+      "y": 0,
+      "w": 384,
+      "h": 224,
+      "originX": 0.5,
+      "originY": 0.5
+    },
+    {
+      "name": "mud-puddle-settled",
+      "x": 768,
+      "y": 0,
+      "w": 384,
+      "h": 224,
+      "originX": 0.5,
+      "originY": 0.5
+    }
+  ]
+}

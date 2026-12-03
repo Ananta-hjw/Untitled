@@ -7,7 +7,7 @@
       "w": 512,
       "h": 384,
       "originX": 0.5,
-      "originY": 0.955111
+      "originY": 0.953125
     },
     {
       "name": "bell-strike-raise",
@@ -16,7 +16,7 @@
       "w": 512,
       "h": 384,
       "originX": 0.5,
-      "originY": 0.955111
+      "originY": 0.953125
     },
     {
       "name": "bell-strike-contact",
@@ -25,7 +25,7 @@
       "w": 512,
       "h": 384,
       "originX": 0.5,
-      "originY": 0.955111
+      "originY": 0.953125
     },
     {
       "name": "bell-strike-lower",
@@ -34,7 +34,7 @@
       "w": 512,
       "h": 384,
       "originX": 0.5,
-      "originY": 0.955111
+      "originY": 0.953125
     }
   ]
 }

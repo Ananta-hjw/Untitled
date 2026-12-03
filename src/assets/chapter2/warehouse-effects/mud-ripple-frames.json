@@ -1,0 +1,31 @@
+{
+  "frames": [
+    {
+      "name": "mud-ripple-forming",
+      "x": 0,
+      "y": 0,
+      "w": 384,
+      "h": 224,
+      "originX": 0.5,
+      "originY": 0.5
+    },
+    {
+      "name": "mud-ripple-widening",
+      "x": 384,
+      "y": 0,
+      "w": 384,
+      "h": 224,
+      "originX": 0.5,
+      "originY": 0.5
+    },
+    {
+      "name": "mud-ripple-churning",
+      "x": 768,
+      "y": 0,
+      "w": 384,
+      "h": 224,
+      "originX": 0.5,
+      "originY": 0.5
+    }
+  ]
+}

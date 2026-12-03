@@ -1,0 +1,40 @@
+{
+  "frames": [
+    {
+      "name": "boat-work-check",
+      "x": 0,
+      "y": 0,
+      "w": 512,
+      "h": 384,
+      "originX": 0.5,
+      "originY": 0.954637
+    },
+    {
+      "name": "boat-work-raise",
+      "x": 512,
+      "y": 0,
+      "w": 512,
+      "h": 384,
+      "originX": 0.5,
+      "originY": 0.954637
+    },
+    {
+      "name": "boat-work-tap",
+      "x": 0,
+      "y": 384,
+      "w": 512,
+      "h": 384,
+      "originX": 0.5,
+      "originY": 0.954637
+    },
+    {
+      "name": "boat-work-inspect",
+      "x": 512,
+      "y": 384,
+      "w": 512,
+      "h": 384,
+      "originX": 0.5,
+      "originY": 0.954637
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "frames": [
+    {
+      "name": "confession-kneel",
+      "x": 0,
+      "y": 0,
+      "w": 512,
+      "h": 384,
+      "originX": 0.5,
+      "originY": 0.955381
+    }
+  ]
+}
