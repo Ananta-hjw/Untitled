@@ -44,6 +44,7 @@ export interface MapExit {
   /** 출구 표시 글자와 위치 */
   label: string;
   labelAt: Point;
+  shortcut?: boolean;
 }
 
 export interface MapEnemySpawn { key: Exclude<EnemyKey, 'retainer-ash'>; x: number; y: number }

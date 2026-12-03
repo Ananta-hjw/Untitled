@@ -434,6 +434,69 @@ test('터치·키보드의 짧은 공격과 콤보 예약을 처리하고 누르
   }
 });
 
+test('갈대밭의 나무 데크와 창고 뒷문은 따로 개통하며 뒷문으로 왕복하고 재접속해도 유지된다', async () => {
+  await load('reed-swamp');
+  const before = await evaluate(`(() => {
+    const s = window.__game.scene.getScene('game');
+    s.enemies = [];
+    const deck = s.children.getByName('village-prop-reed-swamp-deck');
+    const gate = s.children.getByName('village-prop-ferry-back-gate');
+    const deckLever = s.interactables.find(a => a.id === 'swamp-deck-winch');
+    const gateLever = s.interactables.find(a => a.id === 'swamp-gate-latch');
+    const interact = spot => {
+      s.player.placeAt(spot.x, spot.y);
+      s.updateInteraction(s.now);
+      const label = s.attackButton.text.text;
+      s.attackButton.pressed = true;
+      s.updateInteraction(s.now);
+      return label;
+    };
+    const crosses = () => s.walkArea.hasClearPath(700, 975, 700, 1120);
+    const closed = [deck.texture.key, gate.texture.key, crosses(), s.map.exits.some(e => e.shortcut)];
+    const deckAction = interact(deckLever);
+    const deckOnly = [deck.texture.key, crosses(), !!s.map.localShortcut, s.map.exits.some(e => e.shortcut)];
+    const gateAction = interact(gateLever);
+    const labels = s.worldMap.labels.filter(l => l.target === 'ferry-village').map(l => l.text.text);
+    window.__ferryShortcutClock = performance.now();
+    s.player.placeAt(1960, 1320);
+    return { closed, deckAction, deckOnly, gateAction, openGate: gate.texture.key, labels, leaves: s.checkExit() };
+  })()`);
+  assert.deepEqual(before.closed, ['swamp-hinged-deck-closed', 'ferry-back-gate-closed', false, false]);
+  assert.equal(before.deckAction, '데크 내리기');
+  assert.deepEqual(before.deckOnly, ['swamp-hinged-deck-open', true, true, false]);
+  assert.equal(before.gateAction, '문 빗장 열기');
+  assert.equal(before.openGate, 'ferry-back-gate-open');
+  assert.equal(before.labels.length, 2);
+  assert.ok(before.labels.some(label => label.includes('지름길')));
+  assert.equal(before.leaves, true);
+
+  const reached = async map => until(() => evaluate(`(() => {
+    const g = window.__game, s = g.scene.getScene('game');
+    g.headlessStep(window.__ferryShortcutClock += 16, 16);
+    return s.mapId === ${JSON.stringify(map)} && s.sys.isActive() && !!s.damageNumbers && !s.traveling;
+  })()`));
+  await reached('ferry-village');
+  assert.deepEqual(await evaluate(`(() => {
+    const s = window.__game.scene.getScene('game');
+    const arrived = [s.player.x, s.player.y], exit = s.map.exits.find(e => e.shortcut);
+    const crosses = s.walkArea.hasClearPath(2460, 1240, 2460, 1110);
+    s.player.placeAt(2460, 1110);
+    return { arrived, crosses, to: exit.to, leaves: s.checkExit() };
+  })()`), { arrived: [2460, 1240], crosses: true, to: 'reed-swamp', leaves: true });
+  await reached('reed-swamp');
+  assert.deepEqual(await evaluate(`(() => {
+    const s = window.__game.scene.getScene('game');
+    return [s.player.x, s.player.y, !!s.map.localShortcut];
+  })()`), [1960, 1172, true]);
+  await load('reed-swamp');
+  assert.equal(await evaluate(`(() => {
+    const s = window.__game.scene.getScene('game');
+    localStorage.removeItem('untitled-rpg.ferry-back-gate');
+    localStorage.removeItem('untitled-rpg.reed-swamp-deck');
+    return !!s.map.localShortcut && s.map.exits.some(e => e.shortcut);
+  })()`), true);
+});
+
 test('고갯길 사다리는 위에서 내려 양쪽으로 쓰며 같은 맵의 전투 상태와 개통 기록을 유지한다', async () => {
   await load('east-pass');
   const result = await evaluate(`(() => {
