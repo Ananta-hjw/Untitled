@@ -8,8 +8,7 @@ import type { FoundryPropId, VillageProp } from './villageLayout.ts';
  * 마당 한가운데에 녹슨 거푸집, 북동쪽에 무너진 가마, 동쪽에 노래가 새겨진 벽이 있다.
  * 바닥은 3432×2288 원화 한 장(src/assets/maps/abandoned-foundry/ground.png)이고, 소품은 따로 올린다
  * (tools/build_foundry_assets.py). 개울은 여울(가운데의 얕은 곳)만 건널 수 있다.
- * 메트로배니아 설계(docs/metroidvania-design.md 4-2): 가마 뒤 북쪽 빈터(FOUNDRY_KILN_BACK)는
- * 훗날 파쇄 일격으로 여는 금 간 벽 자리로 비워 둔다.
+ * 메트로배니아 설계(docs/metroidvania-design.md 4-2): 가마 뒤에는 훗날 파쇄 일격으로 여는 금 간 벽이 있다.
  */
 
 const WIDTH = 3432;
@@ -29,14 +28,17 @@ export const SIA_THREAD_ROCK = { x: 1330, y: 1730 };
 /** 노래가 새겨진 벽 */
 export const SONG_WALL = { x: 2640, y: 1230 };
 export const FOUNDRY_KILN = { x: 2520, y: 700 };
-/** 가마 뒤 빈터: 나중에 금 간 벽을 붙일 자리 (아직 아무것도 없다) */
-export const FOUNDRY_KILN_BACK = { x: 2520, y: 420 };
+/** 가마 굴뚝 옆으로 균열이 보이는 바닥 접점 */
+export const FOUNDRY_KILN_BACK = { x: 2280, y: 420 };
+const CRACKED_WALL_ID = 'foundry-cracked-wall';
 
 const art = (name: FoundryPropId, x: number, y: number, width: number, extra: Partial<VillageProp> = {}): VillageProp =>
   ({ frame: name, texture: foundryTexture(name), x, y, width, ...extra });
 
 const props: VillageProp[] = [
   art('collapsed-kiln', FOUNDRY_KILN.x, FOUNDRY_KILN.y, 400, { footprint: { rx: 165, ry: 58 } }),
+  { id: CRACKED_WALL_ID, frame: 'cracked-wall', texture: 'foundry-cracked-wall-closed',
+    ...FOUNDRY_KILN_BACK, width: 390, footprint: { rx: 177, ry: 38, offsetY: -16, shape: 'rect' } },
   art('song-wall', SONG_WALL.x, SONG_WALL.y, 440, { footprint: { rx: 205, ry: 34 } }),
   // 마당 가운데 녹슨 거푸집 세 덩이
   art('mold-1', 1480, 930, 190, { footprint: { rx: 72, ry: 30 } }),
@@ -90,5 +92,8 @@ export const ABANDONED_FOUNDRY: GameMap = {
     { to: 'ferry-village', zone: { left: 1480, top: 2170, right: 1900, bottom: HEIGHT }, arrive: FERRY_FROM_FOUNDRY,
       label: '▼ 물안개 나루', labelAt: { x: 1690, y: 2150 } },
   ],
-  interactables: [],
+  interactables: [{
+    id: CRACKED_WALL_ID, x: FOUNDRY_KILN_BACK.x, y: FOUNDRY_KILN_BACK.y + 57, radius: 98, markerHeight: 290,
+    inspect: { label: '금 간 벽', text: '그을린 벽돌 사이로 깊은 금이 나 있다. 틈새에서 차가운 바람이 샌다.' },
+  }],
 };

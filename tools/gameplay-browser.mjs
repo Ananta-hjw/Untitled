@@ -489,7 +489,9 @@ test('갈대밭의 나무 데크는 바로 내릴 수 있지만, 창고 뒷문�
 });
 
 test('금 간 벽은 접근해서 살펴볼 수 있고 통과하거나 이동할 수 없다', async () => {
-  for (const [map, id] of [['west-forest', 'forest-cracked-wall'], ['east-pass', 'east-pass-cracked-wall']]) {
+  for (const [map, id] of [
+    ['west-forest', 'forest-cracked-wall'], ['east-pass', 'east-pass-cracked-wall'], ['abandoned-foundry', 'foundry-cracked-wall'],
+  ]) {
     await load(map);
     const result = await evaluate(`(() => {
       const s = window.__game.scene.getScene('game'), id = ${JSON.stringify(id)};
