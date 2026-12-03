@@ -14,6 +14,8 @@ const props: VillageProp[] = [
   { frame: 'dead-tree', texture: 'east-pass-dead-tree', x: 2780, y: 2050, width: 240, footprint: { rx: 55, ry: 30 } },
   { frame: 'dead-tree', texture: 'east-pass-dead-tree', x: 4050, y: 1270, width: 220, footprint: { rx: 48, ry: 26 } },
   ...[450, 1160, 1870, 2580, 3290, 4000].map(x => ({ frame: 'cliff-straight' as const, texture: 'east-pass-cliff-straight', x, y: 750, width: 740 })),
+  { id: 'east-pass-cracked-wall', frame: 'cracked-wall', texture: 'east-pass-cracked-wall-closed',
+    x: 3290, y: 850, width: 360, footprint: { rx: 148, ry: 50, offsetY: -30, shape: 'rect' } },
   ...[795, 1320].map((x, i) => ({ id: `pass-ladder-ledge-${i}`, frame: 'cliff-straight' as const,
     texture: 'east-pass-cliff-straight', x, y: 1460, width: 560 })),
   { frame: 'cliff-corner', texture: 'east-pass-cliff-corner', x: 4430, y: 810, width: 520 },
@@ -55,7 +57,11 @@ export const EAST_PASS: GameMap = {
     { to: 'ferry-village', zone: { left: 4620, top: 1840, right: 4800, bottom: 2080 }, arrive: FERRY_ENTRY,
       label: '물안개 나루 ▶', labelAt: { x: 4470, y: 1960 } },
   ],
-  interactables: [{ id: 'east-pass-sign', x: 330, y: 2260, radius: 100, markerHeight: 120, dialogue: 'east-pass-sign' }],
+  interactables: [
+    { id: 'east-pass-sign', x: 330, y: 2260, radius: 100, markerHeight: 120, dialogue: 'east-pass-sign' },
+    { id: 'east-pass-cracked-wall', x: 3290, y: 872, radius: 105, markerHeight: 90,
+      inspect: { label: '금 간 절벽', text: '절벽 한쪽에 금이 깊게 나 있다. 균열 너머로 빈 공간이 보인다.' } },
+  ],
 };
 
 export function eastPassLadderMap(map: GameMap, opened: boolean): GameMap {

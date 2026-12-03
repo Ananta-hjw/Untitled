@@ -200,9 +200,14 @@ test('사냥터의 표지판은 대사가 있고, 시작점에서는 대화 버�
         if (indoor || map.id === 'ferry-village') assert.equal(walkable(map, spot.x, y), true, `${spot.id} 문 앞`);
         continue;
       }
-      const lines = DIALOGUES[spot.dialogue];
-      assert.ok(lines?.length > 0, spot.dialogue);
-      for (const line of lines) assert.ok(line.text.length <= 90, `${spot.dialogue}: ${line.text.length}자`);
+      if (spot.inspect) {
+        assert.ok(spot.inspect.label && spot.inspect.text, spot.id);
+        assert.ok(reachable(map, map.spawn).some(p => findInteractable(p.x, p.y, map.interactables) === spot), spot.id);
+      } else {
+        const lines = DIALOGUES[spot.dialogue];
+        assert.ok(lines?.length > 0, spot.dialogue);
+        for (const line of lines) assert.ok(line.text.length <= 90, `${spot.dialogue}: ${line.text.length}자`);
+      }
       assert.equal(findInteractable(spot.x, spot.y + 20, map.interactables)?.id, spot.id);
       assert.equal(findExit(map, spot.x, spot.y), undefined);
     }

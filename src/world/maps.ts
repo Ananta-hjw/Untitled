@@ -184,7 +184,10 @@ const WEST_FOREST: GameMap = {
     { frame: 'stump', x: 820, y: 1000, width: 95, footprint: { rx: 38, ry: 21 } },
     { frame: 'flowers', x: 1560, y: 980, width: 65 },
     { frame: 'flowers', x: 380, y: 860, width: 60 },
-  ].map(p => mapProp(p as VillageProp)).concat(forestSign.prop),
+  ].map(p => mapProp(p as VillageProp)).concat(forestSign.prop, {
+    id: 'forest-cracked-wall', frame: 'cracked-wall', texture: 'forest-cracked-wall-closed',
+    x: 270, y: 880, width: 300, footprint: { rx: 124, ry: 45, offsetY: -22, shape: 'rect' },
+  }),
   buildings: [],
   npcs: [],
   groundTint: 0xb9cfa4,
@@ -200,7 +203,10 @@ const WEST_FOREST: GameMap = {
       // 서문 기둥과 문지기 둘 사이가 아니라, 문 안쪽으로 조금 들어온 곳에 선다.
       arrive: mapPoint({ x: 400, y: 1050 }), label: '로웬 마을 ▶', labelAt: mapPoint({ x: 2240, y: 1000 }) },
   ],
-  interactables: [forestSign.spot],
+  interactables: [forestSign.spot, {
+    id: 'forest-cracked-wall', x: 270, y: 925, radius: 95, markerHeight: 100,
+    inspect: { label: '금 간 바위', text: '이끼 사이로 깊은 금이 나 있다. 바위 뒤에서 서늘한 바람이 샌다.' },
+  }],
 };
 
 const EAST_STREAM: GameMap = {

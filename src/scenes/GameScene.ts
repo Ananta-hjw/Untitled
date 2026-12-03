@@ -3185,13 +3185,13 @@ export class GameScene extends Phaser.Scene {
     const passLadder = target === PASS_LADDER_TOP || target === PASS_LADDER_BOTTOM;
     const swampGate = target === SWAMP_GATE_LATCH;
     const swampDeck = target === SWAMP_DECK_WINCH;
-    const inspecting = bridgeLever || passLadder || swampGate || swampDeck
+    const inspecting = target.inspect || bridgeLever || passLadder || swampGate || swampDeck
       || target.id.startsWith('story-') || target === SHRINE_BELL_SPOT || target === SIA_APPARITION_SPOT || observingPatient;
     const action: ActionIcon = leaving ? 'exit' : enter ? 'enter' : inspecting ? 'inspect' : target.id.startsWith('rest-') ? 'rest' : target.id.startsWith('heal-') ? 'heal' : 'talk';
     const ladderLabel = !this.map.localShortcut ? '사다리 내리기' : target === PASS_LADDER_TOP ? '내려가기' : '올라가기';
     const label = swampGate ? '문 빗장 열기' : swampDeck ? '데크 내리기' : passLadder ? ladderLabel : bridgeLever ? '다리 내리기' : leaving ? '나가기' : enter ? '들어가기' : target === SHRINE_BELL_SPOT ? '종 울리기' : action === 'inspect' ? '살펴보기' : action === 'rest' ? '쉬기' : action === 'heal' ? '치료받기' : '대화';
     this.setPrimaryAction(action, label);
-    marker.setText(swampGate ? '창고 뒷문' : swampDeck ? '나무 데크' : passLadder ? '쉼터 사다리' : bridgeLever ? '통나무 다리' : leaving ? '▼ 나가기' : enter ? `▲ ${enter.label}` : '···');
+    marker.setText(swampGate ? '창고 뒷문' : swampDeck ? '나무 데크' : passLadder ? '쉼터 사다리' : bridgeLever ? '통나무 다리' : leaving ? '▼ 나가기' : enter ? `▲ ${enter.label}` : target.inspect?.label ?? '···');
     marker.setVisible(true).setPosition(target.x + (target.markerOffsetX ?? 0), target.y - target.markerHeight - 6 * Math.abs(Math.sin(time / 260)));
     this.doorVisuals?.updateBadge(marker, leaving ? 'exit' : enter ? 'enter' : 'talk');
 
@@ -3208,6 +3208,8 @@ export class GameScene extends Phaser.Scene {
       this.usePassLadder(target === PASS_LADDER_TOP);
     } else if (enter && isMapId(enter.to)) {
       this.enterDoor(target);
+    } else if (target.inspect) {
+      this.hud.showCallout(target.inspect.text);
     } else if (crowd.length >= 2) {
       // 여러 사람이 모여 있으면 누구와 이야기할지 고른다(가장 가까운 사람이 첫 번째).
       this.joystick.vector.set(0, 0);

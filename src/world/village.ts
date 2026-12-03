@@ -24,6 +24,9 @@ const shortcutUrls = import.meta.glob<string>('../assets/maps/rowen-shortcut/*.w
 const ferryShortcutUrls = import.meta.glob<string>('../assets/maps/ferry-swamp-shortcuts/*.webp', {
   eager: true, query: '?url', import: 'default',
 });
+const crackedWallUrls = import.meta.glob<string>('../assets/maps/cracked-walls/*-closed.webp', {
+  eager: true, query: '?url', import: 'default',
+});
 
 export function preloadVillage(scene: Phaser.Scene, map: GameMap): void {
   preloadMapArt(scene, map);
@@ -39,6 +42,11 @@ export function preloadVillage(scene: Phaser.Scene, map: GameMap): void {
     for (const state of ['closed', 'open']) {
       const key = `${frame}-${state}`;
       if (!scene.textures.exists(key)) scene.load.image(key, ferryShortcutUrls[`../assets/maps/ferry-swamp-shortcuts/${key}.webp`]);
+    }
+  }
+  for (const prop of map.props) {
+    if (prop.frame === 'cracked-wall' && prop.texture && !scene.textures.exists(prop.texture)) {
+      scene.load.image(prop.texture, crackedWallUrls[`../assets/maps/cracked-walls/${prop.texture}.webp`]);
     }
   }
   if (map.id === 'east-pass') preloadEastPass(scene);

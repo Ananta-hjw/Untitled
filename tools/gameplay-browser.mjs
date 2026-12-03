@@ -497,6 +497,35 @@ test('갈대밭의 나무 데크와 창고 뒷문은 따로 개통하며 뒷문�
   })()`), true);
 });
 
+test('금 간 벽은 접근해서 살펴볼 수 있고 통과하거나 이동할 수 없다', async () => {
+  for (const [map, id] of [['west-forest', 'forest-cracked-wall'], ['east-pass', 'east-pass-cracked-wall']]) {
+    await load(map);
+    const result = await evaluate(`(() => {
+      const s = window.__game.scene.getScene('game'), id = ${JSON.stringify(id)};
+      s.enemies = [];
+      const wall = s.children.getByName('village-prop-' + id);
+      const spot = s.interactables.find(a => a.id === id);
+      const callouts = [];
+      s.hud.showCallout = text => callouts.push(text);
+      s.player.placeAt(spot.x, spot.y);
+      s.updateInteraction(s.now);
+      const action = s.primaryAction, label = s.attackButton.text.text;
+      s.attackButton.pressed = true;
+      s.updateInteraction(s.now);
+      return { texture: wall.texture.key, walkable: s.walkArea.contains(spot.x, spot.y),
+        blocked: !s.walkArea.hasClearPath(spot.x, spot.y, wall.x, wall.y - 40),
+        exit: s.checkExit(), action, label, callouts, clue: spot.inspect.text };
+    })()`);
+    assert.equal(result.texture, `${id}-closed`);
+    assert.equal(result.walkable, true);
+    assert.equal(result.blocked, true);
+    assert.equal(result.exit, false);
+    assert.equal(result.action, 'inspect');
+    assert.equal(result.label, '살펴보기');
+    assert.deepEqual(result.callouts, [result.clue]);
+  }
+});
+
 test('고갯길 사다리는 위에서 내려 양쪽으로 쓰며 같은 맵의 전투 상태와 개통 기록을 유지한다', async () => {
   await load('east-pass');
   const result = await evaluate(`(() => {
