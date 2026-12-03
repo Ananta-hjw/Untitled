@@ -258,7 +258,12 @@ export class QuestJournal {
     this.detailPeople.setText(giver === report ? `의뢰: ${giver}` : `의뢰: ${giver} · 보고: ${report}`).setPosition(left + 36, top + 92);
     this.detailNow.setPosition(left + 36, top + NOW_TOP);
     this.detailLog.setText(this.logPages[this.logPage] ?? []).setPosition(left + 36, top + this.logTop());
-    const rewards = [`경험치 ${quest.rewardXp}`, ...(quest.rewardGold ? [`${quest.rewardGold} G`] : [])];
+    const rewards = [
+      `경험치 ${quest.rewardXp}`,
+      ...(quest.rewardGold ? [`${quest.rewardGold} G`] : []),
+      ...(quest.rewardPromote ? ['무기 승급'] : []),
+      ...(quest.rewardEnhance ? ['무료 강화 +1'] : []),
+    ];
     this.detailReward.setText(`보상: ${rewards.join(' · ')}${quest.rewardItems?.length || quest.rewardGear?.length ? ' · 물품' : ''}`)
       .setPosition(left + 36, top + 520);
     const paged = this.logPages.length > 1;

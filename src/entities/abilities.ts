@@ -4,7 +4,7 @@
  * - 파쇄 일격(shatter): 스킬 칸의 기술로 금 간 벽·바리케이드를 깬다.
  * - 희미한 빛(light), 허무(void): 이야기로 얻는 권능.
  * 지금은 어느 능력도 얻는 길이 없다(획득 시점 미정). 저장 형식과 보유 확인만 먼저 둔다.
- * Phaser를 쓰지 않아 tools/abilities.test.mjs가 직접 불러 검사한다.
+ * Phaser를 쓰지 않아 tools/gates.test.mjs가 직접 불러 검사한다.
  */
 
 export type AbilityId = 'gap-dash' | 'shatter' | 'light' | 'void';

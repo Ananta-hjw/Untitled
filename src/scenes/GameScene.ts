@@ -134,7 +134,7 @@ import { MARKER_STYLE, Npc, preloadNpcs } from '../entities/Npc';
 import { NPCS, nextStressCount, stressNpcs } from '../world/npcs';
 import { drawFerryArtPreview, preloadFerryArtPreview } from '../world/ferryArtPreview';
 import { chapterTwoPreviewNpcs, isCastPreviewGroup, isFerryArtPreview, previewCastNpcs, type CastPreviewGroup } from '../world/chapterTwoNpcs';
-import { SWAMP_MAW as SWAMP_MAW_POINT, SWAMP_MAW_LEVEL, swampMawActive, warehouseStealth, WAREHOUSE_SENTRIES, WAREHOUSE_WORKER, WAREHOUSE_CAUGHT_LINES, WAREHOUSE_BELL, RIVERBANK_HERO, BELL_CLAPPER } from '../story/chapterTwo';
+import { SWAMP_MAW as SWAMP_MAW_POINT, SWAMP_MAW_LEVEL, swampMawActive, warehouseDoorBlock, warehouseStealth, WAREHOUSE_SENTRIES, WAREHOUSE_WORKER, WAREHOUSE_CAUGHT_LINES, WAREHOUSE_BELL, RIVERBANK_HERO, BELL_CLAPPER } from '../story/chapterTwo';
 import { CHAPTER_TWO_INSPECTIONS, FERN, FERN_CART, FERN_CART_FOOTPRINT, chapterTwoDialogue, chapterTwoNpcs, chapterTwoSpots, eastPassBlockedDialogue, eastPassOpen, ferryBackGateUnlocked, foundryOpen, FERRY_PEOPLE, FERRY_WITNESS_POSES, FERRY_INN, FERRY_SMITHY, STORY_SPOT_ART, ferryInnRepaired, ferryOpen, martaShopOpen, BELL_RINGER_CAUGHT_POSES, BELL_RINGER_LEAVE_PATH, ferryDusk, FERRY_NIGHT_START, FERRY_NIGHT_LEVEL, FERRY_RIVERBANK, FERRY_SLEEPWALK_PATH, ferryInnRestOpen, ferryNight, ferryNightSpawns, ferryNightStep, thatNightStep, fernCartState, fernCartVisible, fernExtraStock, fernMothHunt, fernShopOpen, shelterRestOpen } from '../story/chapterTwo';
 import fernCartDamagedUrl from '../assets/village/rowen/fern-cart-damaged.webp?url';
 import fernCartRepairedUrl from '../assets/village/rowen/fern-cart-repaired.webp?url';
@@ -440,6 +440,7 @@ export class GameScene extends Phaser.Scene {
   private festivalRaiders: Array<{ enemy: Enemy; path: readonly Point[]; startedAt: number }> = [];
   /** 잿빛 나방의 가루에 닿아 느려진 상태가 끝나는 게임 시각 */
   private slowedUntil = 0;
+  private slowSpeedScale = ASH_SLOW.speedScale;
   private fogApparition?: FogApparition;
   private mistWeaver?: {
     caster: Enemy; evan: Npc; threads: MistThreads; effects: MistWeaverEffects;
@@ -676,6 +677,7 @@ export class GameScene extends Phaser.Scene {
     this.potionPracticePrepared = false;
     this.resonancePracticePrepared = false;
     this.slowedUntil = 0;
+    this.slowSpeedScale = ASH_SLOW.speedScale;
     this.mistWeaver = undefined;
     this.fogApparition = undefined;
     this.enemies = [];
@@ -897,7 +899,11 @@ export class GameScene extends Phaser.Scene {
     this.bossHud = new BossHud(this);
     this.buildCharacters();
     // 퀘스트 11: 낮의 모르간 창고에는 일꾼 둘이 고개를 돌려 가며 지킨다.
-    if (warehouseStealth(this.quests, this.mapId)) this.stealth = new StealthStage(this, WAREHOUSE_SENTRIES, WAREHOUSE_WORKER, mapObstacles(this.map));
+    if (warehouseStealth(this.quests, this.mapId)) {
+      this.stealth = new StealthStage(this, WAREHOUSE_SENTRIES, WAREHOUSE_WORKER, mapObstacles(this.map));
+      for (const s of WAREHOUSE_SENTRIES) this.walkArea.obstacles.push({ x: s.x, y: s.y, rx: 32, ry: 20 });
+      this.rebuildNavigation();
+    }
     this.drawStoryProps();
     const preview = this.previewNpcGroup;
     if (isFerryArtPreview(preview)) drawFerryArtPreview(this, preview, this.map.spawn);
@@ -2369,7 +2375,7 @@ export class GameScene extends Phaser.Scene {
     if (gait !== 'idle') this.lastMoveGait = gait;
     const guardSpeedScale = chargingParry ? BLOCK.chargeMoveScale : this.blocking ? BLOCK.moveScale : 1;
     const indoorScale = indoors ? LOCOMOTION.indoorSpeedScale : 1;
-    const maxSpeed = PLAYER_SPEED * (this.now < this.slowedUntil ? ASH_SLOW.speedScale : 1)
+    const maxSpeed = PLAYER_SPEED * (this.now < this.slowedUntil ? this.slowSpeedScale : 1)
       * guardSpeedScale * indoorScale * resonanceSpeed(this.resonating, RESONANCE);
 
     let stepStarted = false;
@@ -3240,7 +3246,7 @@ export class GameScene extends Phaser.Scene {
       this.hud.showCallout('한밤중이다. 강가의 종소리부터 확인하자');
       return;
     }
-    const locked = raidDoorBlock(this.quests, enter.to);
+    const locked = raidDoorBlock(this.quests, enter.to) ?? warehouseDoorBlock(this.quests, enter.to);
     if (locked) {
       this.clearHoldInputs();
       this.player.setMotion(false);
@@ -3566,15 +3572,17 @@ export class GameScene extends Phaser.Scene {
     const g = this.storyProps ??= this.add.graphics();
     g.clear();
     const bronze = this.quests['missing-bronze'];
-    if (this.mapId === 'in-ferry-morgan-warehouse' && bronze && bronze.status !== 'done' && (bronze.step ?? 0) <= 4) {
+    if (this.mapId === 'in-ferry-morgan-warehouse' && bronze && bronze.status !== 'done' && (bronze.step ?? 0) <= 5) {
       const { x, y } = WAREHOUSE_BELL;
       g.setDepth(y - 30);
       const revealed = (bronze.step ?? 0) >= 3 || bronze.status === 'ready';
       // 종(사람 키만 한 청동): 천을 걷었으면 초록 녹이 보인다.
       drawBronzeBell(g, x - 10, y - 24, revealed);
-      // 노란 밀랍 자루
-      g.fillStyle(0x9b7a4a, 1).fillEllipse(x + 62, y - 42, 54, 46);
-      g.fillStyle(0xf0c84a, 1).fillCircle(x + 56, y - 60, 9).fillCircle(x + 70, y - 58, 7);
+      // 노란 밀랍 자루 (강가로 옮겨 가기 전인 단계 3까지만 창고에 남아 있다)
+      if ((bronze.step ?? 0) < 4) {
+        g.fillStyle(0x9b7a4a, 1).fillEllipse(x + 62, y - 42, 54, 46);
+        g.fillStyle(0xf0c84a, 1).fillCircle(x + 56, y - 60, 9).fillCircle(x + 70, y - 58, 7);
+      }
     }
     const tongue = this.quests['bell-tongue'];
     if (this.mapId === 'reed-swamp' && tongue?.status === 'active' && tongue.step === 4) {
@@ -3608,7 +3616,10 @@ export class GameScene extends Phaser.Scene {
       }, (name) => {
         if (name === 'marta-repair') marta()?.setStoryAction('bell-repair');
         else if (name === 'marta-stop') marta()?.setStoryAction();
-        else if (name === 'strike') apprentice.setStoryAction('bell-strike');
+        else if (name === 'door') {
+          this.cameras.main.shake(150, 0.003);
+          this.impacts.screenFlash(0xdce6ef, 0.1, 140);
+        } else if (name === 'strike') apprentice.setStoryAction('bell-strike');
         else if (name === 'dull') {
           this.nightBellStage?.bell();
           this.cameras.main.shake(500, 0.004);
@@ -3716,6 +3727,7 @@ export class GameScene extends Phaser.Scene {
     this.internalHealCarry = 0;
     this.mp = this.maxMp;
     this.slowedUntil = 0;
+    this.slowSpeedScale = ASH_SLOW.speedScale;
     this.drawHud();
     this.hud.showCallout(`치료를 받았다 · 약초 기운으로 최대 체력 +${this.herb} (맞기 전까지)`);
   }
@@ -4101,6 +4113,7 @@ export class GameScene extends Phaser.Scene {
     }
     if (result.cured) {
       this.slowedUntil = 0;
+      this.slowSpeedScale = ASH_SLOW.speedScale;
       this.hud.showCallout('몸이 가벼워졌다');
     }
     this.impacts.dust(player.x, player.y, 3, this.now, 30);
@@ -4781,6 +4794,7 @@ export class GameScene extends Phaser.Scene {
     if (enemy.kind === 'ashen-moth') {
       // 부식성 가루: 잠깐 몸이 무거워진다.
       if (now >= this.slowedUntil) this.hud.showCallout('잿빛 가루에 몸이 무거워졌다');
+      this.slowSpeedScale = ASH_SLOW.speedScale;
       this.slowedUntil = now + ASH_SLOW.durationMs;
       this.impacts.dust(player.x, player.y - 60, 5, now, 40);
     }
@@ -4898,6 +4912,7 @@ export class GameScene extends Phaser.Scene {
       this.hitStop('hurt');
     } else {
       if (now >= this.slowedUntil) this.hud.showCallout(mud ? '진흙이 발을 붙잡는다' : '부식 웅덩이에 발이 무거워졌다');
+      this.slowSpeedScale = mud ? SWAMP_MAW.mud.slowScale : ASH_SLOW.speedScale;
       this.slowedUntil = Math.max(this.slowedUntil, now + (mud ? SWAMP_MAW.mud.slowMs : BOSS.pool.slowMs));
     }
     this.drawHud();

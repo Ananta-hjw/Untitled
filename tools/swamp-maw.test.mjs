@@ -33,4 +33,5 @@ test('체력 절반 이하에서 2페이즈(진흙 웅덩이)', () => {
   assert.equal(mawPhase(100, 100), 1);
   assert.equal(mawPhase(51, 100), 1);
   assert.equal(mawPhase(50, 100), 2);
+  assert.ok(SWAMP_MAW.mud.slowScale > 0 && SWAMP_MAW.mud.slowScale < 1);
 });
