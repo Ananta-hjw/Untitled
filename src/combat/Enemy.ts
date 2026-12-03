@@ -359,7 +359,7 @@ export class Enemy {
         c.setMotion(false, dx);
         const shake = Math.sin(time / 30) * 3;
         c.sprite.setPosition(shake, 0);
-        if (!this.glintShown && this.timer - time <= 300) {
+        if (!this.glintShown && this.timer - time <= BLOCK.glintLeadMs + 60) {
           this.glintShown = true;
           onGlint?.(this, c.x, c.y - Math.round((this.stats.height || 100) * 0.65), true);
         }

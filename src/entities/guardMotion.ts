@@ -42,12 +42,15 @@ export function guardMotion(
     recoilSquash = 0.088 * env;
   }
 
-  // 막기 시작 순간 무릎을 낮추며 칼을 홱 쳐올리는 짧은 착지 압축
-  const drop = t < 85 ? Math.sin(Math.PI * (t / 85)) : 0;
+  // 막기 시작 순간 무릎을 단단히 낮추며 칼을 홱 쳐올려 방어벽을 세우는 나인솔즈식 스냅 압축
+  const drop = t < 90 ? Math.sin(Math.PI * (t / 90)) : 0;
   const baseBody = side * (motion.braceLean * brace + motion.restLean * ready + motion.breathLean * breath + recoilBody);
-  const baseSword = -motion.swordLift * Math.pow(Math.max(0, 1 - t / motion.liftMs), 2) + swordKick;
-  const baseScaleX = 1 + 0.062 * drop + recoilSquash;
-  const baseScaleY = 1 - 0.068 * drop - recoilSquash;
+  const snapProgress = Math.min(1, t / motion.liftMs);
+  const baseSword = snapProgress < 1
+    ? (-motion.swordLift * Math.pow(1 - snapProgress, 1.8) + 0.045 * Math.sin(Math.PI * snapProgress)) + swordKick
+    : swordKick;
+  const baseScaleX = 1 + 0.075 * drop + recoilSquash;
+  const baseScaleY = 1 - 0.078 * drop - recoilSquash;
 
   if (mode === 'charging' || mode === 'chargeReady') {
     const coil = Math.min(1, t / 140);
@@ -63,18 +66,18 @@ export function guardMotion(
 
   if (mode === 'deflect') {
     const tier = parryTier <= 1 ? 1 : parryTier >= 3 ? 3 : 2;
-    const dur = tier === 3 ? 210 : tier === 2 ? 175 : 155;
+    const dur = tier === 3 ? 225 : tier === 2 ? 190 : 165;
     const r = recoilElapsed !== undefined && recoilElapsed >= 0 ? Math.min(1, recoilElapsed / dur) : 1;
-    const burst = Math.exp(-4.2 * r);
-    const ring = burst * Math.cos(r * Math.PI * (tier === 1 ? 2.2 : tier === 2 ? 1.8 : 1.5));
-    // 나인솔즈식 '딱! / 탕! / 캉!!': 검을 뒤로 헐렁하게 젖히지 않고 공격 쪽으로 단단히 버티며 단계별로 압축·토크를 격상한다.
-    const lean = tier === 3 ? 0.072 : tier === 2 ? 0.048 : 0.032;
-    const squash = tier === 3 ? 0.088 : tier === 2 ? 0.068 : 0.052;
-    const dip = tier === 3 ? 4.4 : tier === 2 ? 3.4 : 2.0;
-    const bladeLock = tier === 3 ? -0.20 * ring : tier === 2 ? -0.14 * burst : -0.09 * ring;
+    const burst = Math.exp(-3.8 * r);
+    const ring = burst * Math.cos(r * Math.PI * (tier === 1 ? 2.15 : tier === 2 ? 1.85 : 1.6));
+    // 나인솔즈식 2박자 '딱! / 탕! / 캉!!': 충격 순간 단단히 버틴 뒤 검날이 바깥으로 날카롭게 튕겨 나가며 안착한다.
+    const lean = tier === 3 ? 0.095 : tier === 2 ? 0.066 : 0.044;
+    const squash = tier === 3 ? 0.112 : tier === 2 ? 0.088 : 0.064;
+    const dip = tier === 3 ? 6.2 : tier === 2 ? 4.6 : 2.8;
+    const bladeSnap = tier === 3 ? -0.40 * ring : tier === 2 ? -0.30 * ring : -0.22 * ring;
     return {
-      bodyAngle: (side * (lean * burst - 0.018 * ring)) || 0,
-      swordAngle: bladeLock || 0,
+      bodyAngle: (side * (lean * burst - 0.022 * ring)) || 0,
+      swordAngle: bladeSnap || 0,
       scaleX: 1 + squash * burst,
       scaleY: 1 - squash * 1.04 * burst,
       offsetY: dip * burst,
@@ -98,6 +101,6 @@ export function guardMotion(
     swordAngle: baseSword,
     scaleX: baseScaleX,
     scaleY: baseScaleY,
-    offsetY: 2 * drop,
+    offsetY: 3.6 * drop,
   };
 }

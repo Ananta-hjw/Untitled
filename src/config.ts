@@ -18,9 +18,9 @@ export const HERO_WALK_NATURAL_SPEED = 220;
 export const HERO_BLADE_WIDTH_SCALE = 1.35;
 /** 막기 시작 시 발을 축으로 버티고 검을 홱 쳐올린 뒤 작은 호흡으로 안정된다. 각도는 라디안. */
 export const HERO_GUARD_MOTION = {
-  readyMs: 42, braceMs: 140, breathMs: 1100,
-  braceLean: 0.02, restLean: 0.006, breathLean: 0.003,
-  swordLift: 0.28, liftMs: 75,
+  readyMs: 36, braceMs: 135, breathMs: 1100,
+  braceLean: 0.024, restLean: 0.006, breathLean: 0.003,
+  swordLift: 0.38, liftMs: 78,
 };
 export const VERTICAL_SPEED_RATIO = 0.7;
 
@@ -123,7 +123,7 @@ export const ENEMY = {
   /** 돌진이 실제로 닿는 범위 (준비 동작 중에 이 밖으로 피하면 빗나간다) */
   strikeRangeX: 130,
   strikeRangeY: 44,
-  windupMs: 480,
+  windupMs: 560,
   strikeMs: 80,
   returnMs: 220,
   recoverMs: 900,
@@ -365,7 +365,7 @@ export const BLOCK = {
   unboundDodgeRefundMs: 2000,
   chainBreakResonanceBonus: 1,
   unboundResonanceParts: 3,
-  glintLeadMs: 240,
+  glintLeadMs: 360,
   cooldownMs: 450,
   /** 일반 정밀 패링은 기절(스턴)을 주지 않고 공격만 끊어 평소 회복으로 넘긴다(연속 파훼·차지 패링만 특수 경직). */
   stunMs: 0,

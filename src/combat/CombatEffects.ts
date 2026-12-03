@@ -13,12 +13,12 @@ const THRUST_FADE_IN_MS = 22;
 const GHOST_FADE_MS = 220;
 
 const TRAIL_PALETTE: Record<TrailStyle, { outer: number; outerAlpha: number; inner: number; innerAlpha: number; core: number; widthScale: number }> = {
-  stage1: { outer: 0x9ecce8, outerAlpha: 0.40, inner: 0xeaf6ff, innerAlpha: 0.80, core: 0xffffff, widthScale: 1.04 },
-  stage2: { outer: 0x8ad8f0, outerAlpha: 0.46, inner: 0xf4fbff, innerAlpha: 0.86, core: 0xffffff, widthScale: 1.14 },
-  finisher: { outer: 0xffa648, outerAlpha: 0.50, inner: 0xfff6d4, innerAlpha: 0.92, core: 0xffffff, widthScale: 1.24 },
-  riposte: { outer: 0x76e0ff, outerAlpha: 0.56, inner: 0xecfbff, innerAlpha: 0.94, core: 0xffffff, widthScale: 1.24 },
-  counter: { outer: 0x5ec8ff, outerAlpha: 0.58, inner: 0xecfbff, innerAlpha: 0.96, core: 0xffffff, widthScale: 1.36 },
-  resonance: { outer: 0xffcc38, outerAlpha: 0.52, inner: 0xfff9c8, innerAlpha: 0.92, core: 0xffffff, widthScale: 1.24 },
+  stage1: { outer: 0x8ab8d8, outerAlpha: 0.22, inner: 0xdcf0ff, innerAlpha: 0.48, core: 0xf4fbff, widthScale: 0.80 },
+  stage2: { outer: 0x7ac8e6, outerAlpha: 0.26, inner: 0xe6f6ff, innerAlpha: 0.54, core: 0xf8fcff, widthScale: 0.86 },
+  finisher: { outer: 0xf09640, outerAlpha: 0.28, inner: 0xfff0c8, innerAlpha: 0.58, core: 0xfffdf2, widthScale: 0.94 },
+  riposte: { outer: 0x66d4f8, outerAlpha: 0.32, inner: 0xe2f8ff, innerAlpha: 0.62, core: 0xffffff, widthScale: 0.96 },
+  counter: { outer: 0x52bef5, outerAlpha: 0.34, inner: 0xe2f8ff, innerAlpha: 0.66, core: 0xffffff, widthScale: 1.04 },
+  resonance: { outer: 0xf0be36, outerAlpha: 0.30, inner: 0xfff4bc, innerAlpha: 0.60, core: 0xfffdf0, widthScale: 0.94 },
 };
 
 export interface AttackEffect {
@@ -136,11 +136,11 @@ export class CombatEffects {
     const useWeaponTint = (style === 'stage1' || style === 'stage2') && !hasAbsorb;
     return {
       outer: hasAbsorb ? absorbColor! : useWeaponTint ? ws.outer : base.outer,
-      outerAlpha: Math.min(0.72, base.outerAlpha + absorbTier * 0.05),
-      inner: hasAbsorb ? 0xf6fcff : useWeaponTint ? ws.mid : base.inner,
-      innerAlpha: Math.min(0.96, base.innerAlpha + absorbTier * 0.03),
+      outerAlpha: Math.min(0.42, base.outerAlpha + absorbTier * 0.03),
+      inner: hasAbsorb ? 0xeef9ff : useWeaponTint ? ws.mid : base.inner,
+      innerAlpha: Math.min(0.72, base.innerAlpha + absorbTier * 0.025),
       core: useWeaponTint ? ws.core : base.core,
-      widthScale: base.widthScale * ws.widthScale * (1 + absorbTier * 0.08),
+      widthScale: base.widthScale * ws.widthScale * (1 + absorbTier * 0.045),
     };
   }
 
@@ -171,7 +171,7 @@ export class CombatEffects {
     const tailFrac = Math.min(headFrac - 0.08, tear * tear * 0.86);
     if (headFrac <= tailFrac) return;
 
-    const radius = (style === 'riposte' ? 128 : stage === 1 ? 120 : 110) * (1 + absorbTier * 0.085);
+    const radius = (style === 'riposte' ? 122 : stage === 1 ? 114 : 106) * (1 + absorbTier * 0.045);
     const ySquash = 0.78;
     const cx = origin.x + direction.x * 16;
     const cy = origin.y + direction.y * VERTICAL_SPEED_RATIO * 12;
@@ -202,15 +202,15 @@ export class CombatEffects {
       g.closePath().fillPath();
     };
 
-    // 1) 안쪽 물안개 본체 → 2) 밝은 공명 중층 → 3) 백은빛 예리한 날 끝
-    drawCrescent(46 * p.widthScale, 2, p.outer, p.outerAlpha);
-    drawCrescent(24 * p.widthScale, 4, p.inner, p.innerAlpha);
-    drawCrescent(8.5 * p.widthScale, 6, p.core, 0.96);
+    // 1) 안쪽 물안개 본체 → 2) 밝은 공명 중층 → 3) 백은빛 예리한 날 끝 (적 공격 예고가 가리지 않도록 슬림·반투명 유지)
+    drawCrescent(26 * p.widthScale, 2, p.outer, p.outerAlpha);
+    drawCrescent(12 * p.widthScale, 4, p.inner, p.innerAlpha);
+    drawCrescent(4.2 * p.widthScale, 5.5, p.core, 0.72);
 
     // 4) 이중 공명 잔선: 바깥쪽을 따라 살짝 떨어져 흐르는 얇은 물안개 실선(고유 시그니처)
-    const rimAlpha = Math.max(0, (1 - tear) * 0.78);
+    const rimAlpha = Math.max(0, (1 - tear) * 0.42);
     if (rimAlpha > 0.05) {
-      g.lineStyle(2.2 * Math.min(1.4, p.widthScale), p.inner, rimAlpha).beginPath();
+      g.lineStyle(1.6 * Math.min(1.25, p.widthScale), p.inner, rimAlpha).beginPath();
       for (let i = 0; i <= segs; i++) {
         const local = i / segs;
         const frac = tailFrac + (headFrac - tailFrac) * local;
@@ -241,9 +241,9 @@ export class CombatEffects {
     if (edge.length === 0) return;
     const p = this.paletteOf(style, weapon);
     for (const [thickness, color, alpha] of [
-      [0.46 * p.widthScale, p.outer, p.outerAlpha],
-      [0.24 * p.widthScale, p.inner, p.innerAlpha],
-      [0.08 * p.widthScale, p.core, 0.92],
+      [0.32 * p.widthScale, p.outer, p.outerAlpha],
+      [0.16 * p.widthScale, p.inner, p.innerAlpha],
+      [0.055 * p.widthScale, p.core, 0.72],
     ] as const) {
       g.fillStyle(color, alpha).beginPath();
       g.moveTo(first.tip.x, first.tip.y);
@@ -276,9 +276,9 @@ export class CombatEffects {
     const p = this.paletteOf(style, weapon, absorbTier, absorbColor);
     const thin = (1 / Math.sqrt(reach)) * p.widthScale;
     for (const [w, color, alpha, tipExt] of [
-      [0.18, p.outer, p.outerAlpha, 0.12],
-      [0.095, p.inner, p.innerAlpha, 0.16],
-      [0.036, p.core, 0.98, 0.22],
+      [0.12, p.outer, p.outerAlpha, 0.10],
+      [0.06, p.inner, p.innerAlpha, 0.14],
+      [0.024, p.core, 0.76, 0.18],
     ] as const) {
       const width = w * thin;
       g.fillStyle(color, alpha).beginPath().moveTo(base.x, base.y);
@@ -287,19 +287,19 @@ export class CombatEffects {
       g.lineTo(base.x + dx * 0.68 + dy * width, base.y + dy * 0.68 - dx * width).closePath().fillPath();
     }
     // 찌르기 직후 칼자루 앞쪽으로 2단 수직 타원형 풍압 고리가 번지며 관통감을 강조한다.
-    const ringT = Math.min(1, age / 135);
+    const ringT = Math.min(1, age / 120);
     if (ringT < 1) {
       const ux = dx / len, uy = dy / len;
       const px = -uy, py = ux;
       for (const [offset, radiusMult, color, alphaScale] of [
-        [0.28 + 0.22 * ringT, 1, p.inner, 0.86],
-        [0.54 + 0.26 * ringT, 0.72, p.outer, 0.62],
+        [0.28 + 0.22 * ringT, 1, p.inner, 0.50],
+        [0.54 + 0.26 * ringT, 0.72, p.outer, 0.34],
       ] as const) {
         const cx = base.x + dx * offset, cy = base.y + dy * offset;
-        const rx = (18 + 28 * ringT) * p.widthScale * radiusMult;
-        const ry = (6 + 7 * ringT) * p.widthScale * radiusMult;
+        const rx = (14 + 20 * ringT) * p.widthScale * radiusMult;
+        const ry = (5 + 5 * ringT) * p.widthScale * radiusMult;
         const ringAlpha = (1 - ringT) * alphaScale;
-        g.lineStyle(3.2 * (1 - ringT * 0.5), color, ringAlpha).beginPath();
+        g.lineStyle(2.2 * (1 - ringT * 0.5), color, ringAlpha).beginPath();
         for (let i = 0; i <= 16; i++) {
           const a = (i / 16) * Math.PI * 2;
           const ox = px * Math.cos(a) * rx + ux * Math.sin(a) * ry;

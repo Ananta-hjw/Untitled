@@ -131,7 +131,8 @@ export class HeroSprite extends Phaser.GameObjects.Container {
 
   constructor(scene: Phaser.Scene) {
     super(scene, 0, 0);
-    for (const f of [...FRAMES.values(), ...guardData.covers]) {
+    const guardCovers = (guardData as { covers?: Array<{ name: string; texture: string; x: number; y: number; w: number; h: number }> }).covers ?? [];
+    for (const f of [...FRAMES.values(), ...guardCovers]) {
       const texture = scene.textures.get(f.texture);
       if (!texture.has(f.name)) texture.add(f.name, 0, f.x, f.y, f.w, f.h);
       const cover = FRAMES.get(f.name)?.gripCover;
@@ -146,7 +147,7 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     this.weaponBack = scene.add.image(0, 0, 'hero-weapons', 'wooden-sword-grip');
     this.weaponFront = scene.add.image(0, 0, 'hero-weapons', 'wooden-sword-blade');
     this.image = scene.add.image(0, 0, 'hero-academy-walk', 'walk-0');
-    this.supportHand = scene.add.image(0, 0, 'hero-academy-guard', guardData.covers[0].name).setVisible(false);
+    this.supportHand = scene.add.image(0, 0, 'hero-academy-guard', 'guard-side-grip-cover').setVisible(false);
     this.add(this.parts);
     this.applyFrame();
   }
@@ -457,13 +458,12 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     apply(this.weaponFront, pose.sheathed ? 'hilt' : 'blade');
     if (!pose.sheathed) this.weaponFront.setScale(scale * lengthScale, scale * HERO_BLADE_WIDTH_SCALE);
     apply(this.weaponBack, 'grip');
-    if ((attacking || (this.guarding && this.guardMode === 'deflect')) && f.gripCover) {
+    if ((attacking || this.guarding) && f.gripCover) {
       // The painted fist covers the middle of the grip while the neck and pommel remain above the hair.
       this.weaponBack.setScale(scale * 1.2, scale);
       this.showHandCover(f, f.gripCover);
     }
-    if (this.guarding && this.guardMode !== 'deflect') this.weaponBack.setScale(30 / weaponAtlas.guardX, scale);
-    if (this.guarding && this.guardMode !== 'deflect' && f.supportCover) {
+    if (this.guarding && !f.gripCover && this.guardMode !== 'deflect' && f.supportCover) {
       const c = this.supportHandInFront ? f.supportBackCover ?? f.supportCover : f.supportCover;
       this.showHandCover(f, c);
     }

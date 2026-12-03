@@ -64,10 +64,10 @@ interface ScreenOrb {
 }
 
 const STYLE: Record<ImpactStrength, { streaks: number; speed: number; flash: number; color: number; ring: boolean }> = {
-  normal: { streaks: 7, speed: 680, flash: 1.0, color: 0xfff1cf, ring: false },
-  crit: { streaks: 9, speed: 820, flash: 1.45, color: 0xffd25a, ring: true },
-  finisher: { streaks: 10, speed: 900, flash: 1.7, color: 0xffb35a, ring: true },
-  counter: { streaks: 12, speed: 980, flash: 1.9, color: 0x9fdcff, ring: true },
+  normal: { streaks: 4, speed: 620, flash: 0.56, color: 0xfff1cf, ring: false },
+  crit: { streaks: 6, speed: 740, flash: 0.78, color: 0xffd25a, ring: true },
+  finisher: { streaks: 7, speed: 820, flash: 0.90, color: 0xffb35a, ring: true },
+  counter: { streaks: 8, speed: 900, flash: 1.05, color: 0x9fdcff, ring: true },
 };
 
 export class ImpactEffects {
@@ -105,59 +105,60 @@ export class ImpactEffects {
     }
   }
 
-  /** 칼이 적에게 닿은 자리. (dirX, dirY)는 베는 방향이다. */
+  /** 칼이 적에게 닿은 자리. (dirX, dirY)는 베는 방향이다. 적 공격 모션이 가리지 않도록 섬광을 절제한다. */
   impact(x: number, y: number, dirX: number, dirY: number, strength: ImpactStrength, now: number, groundY: number): void {
     const style = STYLE[strength];
     const base = Math.atan2(dirY, dirX);
-    // 섬광: 크게 번졌다가 빠르게 사라진다.
-    this.spawn(TEX.flash, now, { x, y, life: 90, scale0: 0.22 * style.flash, scale1: 0.7 * style.flash, alpha0: 0.95, tint: 0xffffff, depthOffset: 400 });
-    this.spawn(TEX.flash, now, { x, y, life: 170, scale0: 0.4 * style.flash, scale1: 1.1 * style.flash, alpha0: 0.4, tint: style.color, depthOffset: 399 });
+    // 섬광: 짧고 또렷하게 번졌다가 빠르게 사라져 적 모션을 가리지 않는다.
+    this.spawn(TEX.flash, now, { x, y, life: 68, scale0: 0.18 * style.flash, scale1: 0.52 * style.flash, alpha0: 0.68, tint: 0xffffff, depthOffset: 400 });
+    this.spawn(TEX.flash, now, { x, y, life: 115, scale0: 0.30 * style.flash, scale1: 0.82 * style.flash, alpha0: 0.24, tint: style.color, depthOffset: 399 });
     // 불꽃: 베는 방향을 중심으로 부채꼴로 튄다.
     for (let i = 0; i < style.streaks; i++) {
-      const angle = base + (Math.random() - 0.5) * 2.2;
-      const speed = style.speed * (0.55 + Math.random() * 0.6);
+      const angle = base + (Math.random() - 0.5) * 2.0;
+      const speed = style.speed * (0.55 + Math.random() * 0.55);
       this.spawn(TEX.streak, now, {
         x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed * 0.8,
-        life: 150 + Math.random() * 90, scale0: 0.9 + Math.random() * 0.5, scale1: 0.15,
-        alpha0: 1, tint: i % 3 === 0 ? 0xffffff : style.color, drag: 5, align: true, depthOffset: 401,
+        life: 115 + Math.random() * 60, scale0: 0.52 + Math.random() * 0.32, scale1: 0.10,
+        alpha0: 0.76, tint: i % 3 === 0 ? 0xffffff : style.color, drag: 5.5, align: true, depthOffset: 401,
       });
     }
     if (style.ring) {
       // 바닥을 따라 퍼지는 충격파
-      this.spawn(TEX.ring, now, { x, y: groundY, life: 260, scale0: 0.3, scale1: strength === 'crit' ? 1.6 : 2.3, alpha0: 0.85, tint: style.color, flat: 0.42, depthOffset: -1 });
-      this.dust(x, groundY, strength === 'crit' ? 4 : 7, now, 70);
+      this.spawn(TEX.ring, now, { x, y: groundY, life: 210, scale0: 0.26, scale1: strength === 'crit' ? 1.25 : 1.65, alpha0: 0.55, tint: style.color, flat: 0.42, depthOffset: -1 });
+      this.dust(x, groundY, strength === 'crit' ? 3 : 5, now, 58);
     }
   }
 
-  /** 베인 각도 그대로 적 몸을 가르는 날카로운 참격선(Cut Line) + 치명타·반격 시 십자 섬광 */
+  /** 베인 각도 그대로 적 몸을 가르는 날카로운 참격선(Cut Line) + 치명타·반격 시 절제된 보조 섬광 */
   slashCut(x: number, y: number, angle: number, strength: ImpactStrength, now: number): void {
     const color = STYLE[strength].color;
-    const scale = strength === 'counter' ? 1.45 : strength === 'finisher' ? 1.25 : strength === 'crit' ? 1.2 : 0.88;
-    const life = strength === 'normal' ? 105 : 145;
-    this.spawn(TEX.slash, now, { x, y, life, scale0: scale, scale1: scale * 0.28, alpha0: 0.96, tint: 0xffffff, rotation: angle, depthOffset: 406 });
-    this.spawn(TEX.slash, now, { x, y, life: life + 35, scale0: scale * 1.18, scale1: scale * 0.35, alpha0: 0.52, tint: color, rotation: angle, depthOffset: 405 });
+    const scale = strength === 'counter' ? 1.04 : strength === 'finisher' ? 0.88 : strength === 'crit' ? 0.82 : 0.62;
+    const life = strength === 'normal' ? 85 : 115;
+    this.spawn(TEX.slash, now, { x, y, life, scale0: scale, scale1: scale * 0.22, alpha0: 0.72, tint: 0xffffff, rotation: angle, depthOffset: 406 });
+    this.spawn(TEX.slash, now, { x, y, life: life + 25, scale0: scale * 1.12, scale1: scale * 0.28, alpha0: 0.34, tint: color, rotation: angle, depthOffset: 405 });
     if (strength === 'crit' || strength === 'counter') {
-      this.spawn(TEX.star, now, { x, y, life: 145, scale0: scale * 0.85, scale1: 0.2, alpha0: 0.92, tint: strength === 'counter' ? 0xc2f0ff : 0xffe478, rotation: angle, spin: 0.5, depthOffset: 407 });
+      this.spawn(TEX.star, now, { x, y, life: 110, scale0: scale * 0.46, scale1: 0.14, alpha0: 0.58, tint: strength === 'counter' ? 0xc2f0ff : 0xffe478, rotation: angle, spin: 0.5, depthOffset: 407 });
     }
   }
 
   /** 물안개·공명 검호 끝자락에서 흩날리는 맑은 잔광 입자 (오리식 경쾌한 흐름감) */
   slashMistSparks(x: number, y: number, dirX: number, dirY: number, color: number, count: number, now: number): void {
     const base = Math.atan2(dirY, dirX);
-    for (let i = 0; i < count; i++) {
-      const a = base + (Math.random() - 0.5) * 1.35;
-      const sp = 110 + Math.random() * 190;
+    const trimmed = Math.max(1, Math.ceil(count * 0.65));
+    for (let i = 0; i < trimmed; i++) {
+      const a = base + (Math.random() - 0.5) * 1.25;
+      const sp = 100 + Math.random() * 160;
       this.spawn(TEX.orb, now, {
-        x: x + (Math.random() - 0.5) * 18,
-        y: y + (Math.random() - 0.5) * 18,
+        x: x + (Math.random() - 0.5) * 14,
+        y: y + (Math.random() - 0.5) * 14,
         vx: Math.cos(a) * sp,
-        vy: Math.sin(a) * sp * 0.75 - 18,
-        life: 160 + Math.random() * 110,
-        scale0: 0.42 + Math.random() * 0.3,
-        scale1: 0.06,
-        alpha0: 0.88,
+        vy: Math.sin(a) * sp * 0.75 - 16,
+        life: 120 + Math.random() * 75,
+        scale0: 0.28 + Math.random() * 0.20,
+        scale1: 0.05,
+        alpha0: 0.50,
         tint: i % 2 === 0 ? 0xffffff : color,
-        drag: 4.5,
+        drag: 4.8,
         depthOffset: 405,
       });
     }
@@ -167,14 +168,14 @@ export class ImpactEffects {
   thrustCone(x: number, y: number, dirX: number, dirY: number, color: number, now: number): void {
     const ang = Math.atan2(dirY, dirX);
     this.spawn(TEX.ring, now, {
-      x, y, vx: dirX * 90, vy: dirY * 60, life: 175, scale0: 0.25, scale1: 1.35,
-      alpha0: 0.82, tint: color, flat: 0.52, rotation: ang + Math.PI / 2, drag: 5, depthOffset: 404,
+      x, y, vx: dirX * 80, vy: dirY * 55, life: 145, scale0: 0.22, scale1: 0.94,
+      alpha0: 0.54, tint: color, flat: 0.52, rotation: ang + Math.PI / 2, drag: 5, depthOffset: 404,
     });
     for (let i = -1; i <= 1; i += 2) {
       const a = ang + i * 0.32;
       this.spawn(TEX.streak, now, {
-        x, y, vx: Math.cos(a) * 620, vy: Math.sin(a) * 520, life: 145, scale0: 0.9, scale1: 0.12,
-        alpha0: 0.85, tint: color, drag: 5, align: true, depthOffset: 403,
+        x, y, vx: Math.cos(a) * 540, vy: Math.sin(a) * 450, life: 115, scale0: 0.58, scale1: 0.10,
+        alpha0: 0.56, tint: color, drag: 5.5, align: true, depthOffset: 403,
       });
     }
   }
@@ -199,6 +200,26 @@ export class ImpactEffects {
   }
 
   /**
+   * 일반 막기 시전 순간의 나인솔즈식 전방 방어 검호('탁!').
+   * 빈 허공에 막기만 눌러도 검날 앞쪽에 날카로운 초승달 방어선이 찰나에 서며 방어 창이 열렸음을 체감하게 한다.
+   */
+  guardSnap(x: number, y: number, bladeAngle: number, facingAngle: number, now: number, depthOverride?: number): void {
+    const rotation = Math.sin(facingAngle - bladeAngle) > 0 ? bladeAngle + Math.PI : bladeAngle;
+    this.spawn(TEX.parryCrescent, now, {
+      x, y, life: 120, scale0: 0.42, scale1: 0.78,
+      alpha0: 0.84, tint: 0xd8f4ff, rotation, depthOverride,
+    });
+    this.spawn(TEX.slash, now, {
+      x, y, life: 95, scale0: 0.56, scale1: 0.14,
+      alpha0: 0.72, tint: 0xffffff, rotation: bladeAngle, depthOverride,
+    });
+    this.spawn(TEX.flash, now, {
+      x, y, life: 80, scale0: 0.16, scale1: 0.42,
+      alpha0: 0.65, tint: 0xe6f8ff, depthOverride,
+    });
+  }
+
+  /**
    * 정밀 패링 시그니처 연출 (1·2·3+ 단계별 고조, 적 공격 방향 360° 추적):
    * - 1프레임 고대비 임팩트 암전(1회 0.26 → 2회 0.36 → 3회+ 0.50)
    * - 종소리 파문(맑은 동심원 링 확산)
@@ -220,22 +241,33 @@ export class ImpactEffects {
       this.impactShade.setFillStyle(0x050a16, this.impactShadeMax).setVisible(true);
     }
 
-    // 중심 섬광 + 십자 별빛
-    const flashBoost = tier >= 3 ? 1.15 : tier === 2 ? 0.85 : 0.65;
+    // 중심 섬광 + 십자 별빛 (캐릭터 방어 실루엣이 가리지 않도록 선명하고 날카로운 크기로 유지)
+    const flashBoost = tier >= 3 ? 0.96 : tier === 2 ? 0.78 : 0.62;
     this.spawn(TEX.flash, now, {
-      x, y, life: 80 + tier * 15, scale0: 0.28 * flashBoost, scale1: 0.95 * flashBoost,
-      alpha0: 0.96, tint: 0xffffff, depthOverride,
+      x, y, life: 78 + tier * 14, scale0: 0.25 * flashBoost, scale1: 0.85 * flashBoost,
+      alpha0: 0.94, tint: 0xffffff, depthOverride,
     });
     this.spawn(TEX.star, now, {
-      x, y, life: 105 + tier * 28, scale0: (0.48 + tier * 0.26), scale1: 0.14,
-      alpha0: 1, tint: 0xffffff, rotation: bladeAngle, spin: tier >= 3 ? 0.6 : 0.35, depthOverride,
+      x, y, life: 100 + tier * 24, scale0: (0.42 + tier * 0.20), scale1: 0.12,
+      alpha0: 0.98, tint: 0xffffff, rotation: bladeAngle, spin: tier >= 3 ? 0.55 : 0.35, depthOverride,
     });
     if (tier >= 2) {
       this.spawn(TEX.star, now, {
-        x, y, life: 155 + tier * 25, scale0: 0.72 + tier * 0.32, scale1: 0.24,
-        alpha0: 0.82, tint: primary, rotation: bladeAngle + Math.PI / 4, spin: -0.45, depthOverride,
+        x, y, life: 145 + tier * 22, scale0: 0.58 + tier * 0.24, scale1: 0.20,
+        alpha0: 0.78, tint: primary, rotation: bladeAngle + Math.PI / 4, spin: -0.45, depthOverride,
       });
     }
+
+    // 검날 축 고휘도 방어 섬광 + 전방 초승달 방어 아크(1단부터 나인솔즈식 '딱! / 탕! / 캉!!' 실루엣 확보)
+    const crescentRot = Math.sin(sourceAngle - bladeAngle) > 0 ? bladeAngle + Math.PI : bladeAngle;
+    this.spawn(TEX.parryCrescent, now, {
+      x, y, life: 135 + tier * 20, scale0: 0.52 + tier * 0.14, scale1: 0.92 + tier * 0.18,
+      alpha0: 0.96, tint: tier === 1 ? 0xdcf6ff : primary, rotation: crescentRot, depthOverride,
+    });
+    this.spawn(TEX.slash, now, {
+      x, y, life: 115 + tier * 20, scale0: 0.82 + tier * 0.22, scale1: 0.16,
+      alpha0: 0.94, tint: 0xffffff, rotation: bladeAngle, depthOverride,
+    });
 
     // 종소리 파문(Resonance Ripple): 검날 접점에서 맑게 퍼지는 음파 고리
     this.spawn(TEX.ring, now, {
@@ -247,11 +279,10 @@ export class ImpactEffects {
         x, y, life: 215 + tier * 28, scale0: 0.30, scale1: 1.38 + tier * 0.36,
         alpha0: 0.68, tint: secondary, depthOffset: 400,
       });
-      // 검날을 따라 튕겨내는 초승달 아크(공격이 들어온 쪽을 향한다)
-      const rotation = Math.sin(sourceAngle - bladeAngle) > 0 ? bladeAngle + Math.PI : bladeAngle;
+      // 2단+: 외곽 보조 초승달 아크를 한 겹 더 깔아 튕겨내는 두께감을 키운다
       this.spawn(TEX.parryCrescent, now, {
-        x, y, life: 155, scale0: 0.56 + tier * 0.12, scale1: 0.92 + tier * 0.14,
-        alpha0: 0.95, tint: primary, rotation, depthOverride,
+        x, y, life: 170 + tier * 15, scale0: 0.68 + tier * 0.14, scale1: 1.16 + tier * 0.18,
+        alpha0: 0.72, tint: secondary, rotation: crescentRot, depthOverride,
       });
     }
     if (tier >= 3) {
@@ -311,29 +342,29 @@ export class ImpactEffects {
 
   /** 흡수 기운 명중·3타 관통 끝단에서 맑게 터지는 공명 파문 + 물안개 잔광 입자 */
   resonanceRipple(x: number, y: number, color: number, tier: number, now: number, groundY?: number): void {
-    const scale = 0.85 + Math.max(1, tier) * 0.28;
+    const scale = 0.66 + Math.max(1, tier) * 0.16;
     this.spawn(TEX.ring, now, {
-      x, y, life: 195 + tier * 20, scale0: 0.22, scale1: 1.25 * scale,
-      alpha0: 0.88, tint: color, depthOffset: 405,
+      x, y, life: 155 + tier * 15, scale0: 0.20, scale1: 0.95 * scale,
+      alpha0: 0.56, tint: color, depthOffset: 405,
     });
     this.spawn(TEX.flash, now, {
-      x, y, life: 120, scale0: 0.24 * scale, scale1: 0.72 * scale,
-      alpha0: 0.75, tint: 0xffffff, depthOffset: 406,
+      x, y, life: 95, scale0: 0.18 * scale, scale1: 0.52 * scale,
+      alpha0: 0.44, tint: 0xffffff, depthOffset: 406,
     });
-    const drops = 4 + tier * 2;
+    const drops = 3 + tier;
     for (let i = 0; i < drops; i++) {
       const a = Math.random() * Math.PI * 2;
-      const sp = 140 + Math.random() * 220;
+      const sp = 120 + Math.random() * 180;
       this.spawn(TEX.orb, now, {
-        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.75 - 30,
-        life: 190 + Math.random() * 110, scale0: 0.55 + Math.random() * 0.35, scale1: 0.08,
-        alpha0: 0.92, tint: i % 2 === 0 ? 0xffffff : color, drag: 4.2, depthOffset: 408,
+        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.75 - 24,
+        life: 145 + Math.random() * 80, scale0: 0.34 + Math.random() * 0.20, scale1: 0.06,
+        alpha0: 0.56, tint: i % 2 === 0 ? 0xffffff : color, drag: 4.6, depthOffset: 408,
       });
     }
     if (groundY !== undefined) {
       this.spawn(TEX.ring, now, {
-        x, y: groundY, life: 240, scale0: 0.25, scale1: 1.55 * scale,
-        alpha0: 0.65, tint: color, flat: 0.42, depthOffset: -1,
+        x, y: groundY, life: 195, scale0: 0.22, scale1: 1.25 * scale,
+        alpha0: 0.44, tint: color, flat: 0.42, depthOffset: -1,
       });
     }
   }
@@ -454,19 +485,49 @@ export class ImpactEffects {
     this.spawn(TEX.flash, now, { x, y, life: 140, scale0: 0.35, scale1: 1.15, alpha0: 0.55, tint: 0xfff3b0, depthOffset: 409 });
   }
 
-  /** 적 공격 직전 예고 안광(흰/청백 = 패링 가능, 붉은빛 = 회피 전용 강공격) */
+  /**
+   * 적 공격 직전 예고 안광 — 플레이어 공격 이펙트(은청·물안개)와 색상·실루엣·깊이를 완전히 분리해
+   * 콤보 연타 중에도 최상단(DEPTH_UI - 3)에 즉각 읽히게 한다.
+   * - 패링 가능: 선명한 황금·앰버 수평 플래어 + 별빛 + 안쪽으로 모여드는 수축 경고 링
+   * - 패링 불가(회피·차지 패링 전용): 진홍색 X자 경고선 + 2중 붉은 수축 링
+   */
   glint(x: number, y: number, now: number, unblockable = false): void {
-    const color = unblockable ? 0xff3b52 : 0xbef2ff;
+    const topDepth = DEPTH_UI - 3;
+    const coreColor = unblockable ? 0xff4d6a : 0xffe45e;
+    const outerColor = unblockable ? 0xff163a : 0xff8c1a;
+    // 첫 프레임부터 굵고 또렷하게 꽂히는 수평 안광 플래어(패링 불가 시 X자 경고선)
+    if (unblockable) {
+      for (const rot of [-0.68, 0.68]) {
+        this.spawn(TEX.slash, now, {
+          x, y, life: 360, scale0: 1.38, scale1: 0.24, alpha0: 1,
+          tint: outerColor, rotation: rot, depthOverride: topDepth,
+        });
+      }
+    } else {
+      this.spawn(TEX.slash, now, {
+        x, y, life: 320, scale0: 1.28, scale1: 0.16, alpha0: 1,
+        tint: coreColor, rotation: 0, depthOverride: topDepth,
+      });
+    }
     this.spawn(TEX.star, now, {
-      x, y, life: 210, scale0: 0.25, scale1: unblockable ? 1.45 : 1.15, alpha0: 0.98,
-      tint: unblockable ? 0xff7080 : 0xffffff, rotation: 0, spin: 0.8, depthOffset: 420,
+      x, y, life: 330, scale0: unblockable ? 1.25 : 1.05, scale1: 0.28, alpha0: 1,
+      tint: unblockable ? 0xff9aae : 0xffffff, rotation: 0, spin: 0.55, depthOverride: topDepth,
     });
     this.spawn(TEX.flash, now, {
-      x, y, life: 190, scale0: 0.15, scale1: unblockable ? 1.1 : 0.8, alpha0: 0.65, tint: color, depthOffset: 419,
+      x, y, life: 280, scale0: unblockable ? 0.95 : 0.72, scale1: 0.22, alpha0: 0.72,
+      tint: outerColor, depthOverride: topDepth - 1,
     });
+    // 바깥에서 안쪽으로 수축하는 타이밍 링: 원이 모이는 박자(360ms)에 맞춰 패링할 수 있다.
     this.spawn(TEX.ring, now, {
-      x, y, life: 220, scale0: 0.15, scale1: unblockable ? 1.35 : 0.95, alpha0: 0.75, tint: color, depthOffset: 418,
+      x, y, life: 345, scale0: unblockable ? 1.55 : 1.35, scale1: 0.18, alpha0: 0.92,
+      tint: coreColor, depthOverride: topDepth - 1,
     });
+    if (unblockable) {
+      this.spawn(TEX.ring, now, {
+        x, y, life: 375, scale0: 1.85, scale1: 0.28, alpha0: 0.68,
+        tint: outerColor, depthOverride: topDepth - 1,
+      });
+    }
   }
 
   /** 패링 충돌 지점(화면 좌표)에서 공명 조각이 곡선을 그리며 HUD 공명 구슬로 빨려 들어간다. */
