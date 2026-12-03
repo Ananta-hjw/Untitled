@@ -834,8 +834,8 @@ test('8방향의 모든 콤보는 20·30·60·120fps에서 가까운 앞쪽만 �
       const { base, tip } = hero.getBlade();
       const distance = (p, q) => p ? Math.hypot(p.x - q.x, p.y - q.y) : Infinity;
       const error = effect.stage === 2
-        // 찌르기 빛줄기는 칼끝 너머(칼 길이의 12%, 위쪽 3타는 원근으로 짧은 칼이라 thrustReach배)까지 뻗는다
-        ? Math.max(distance(path[0], base), distance(path[2], { x: base.x + (tip.x - base.x) * effect.thrustReach * 1.12, y: base.y + (tip.y - base.y) * effect.thrustReach * 1.12 }))
+        // 찌르기 빛줄기는 칼끝 너머(칼 길이의 10%, 위쪽 3타는 원근으로 짧은 칼이라 thrustReach배)까지 뻗는다
+        ? Math.max(distance(path[0], base), distance(path[2], { x: base.x + (tip.x - base.x) * effect.thrustReach * 1.10, y: base.y + (tip.y - base.y) * effect.thrustReach * 1.10 }))
         // 1·2타 즉발 이중 공명 검호는 영웅 몸통(origin)을 감싸는 호를 즉시 그린다
         : path.length >= 60 ? 0 : Infinity;
       maxTrailError = Math.max(maxTrailError, error);
@@ -1196,7 +1196,7 @@ test('공격이 닿기 직전의 회피만 저스트 회피가 되어 느린 화
       s2.dodgeReadyAt = 0; p2.invulnerableUntil = 0;
       const hp = p2.hp;
       e.beginWindup(s2.now, 1);
-      const strikeAt = s2.now + 480 + 110; // ENEMY.windupMs + strikeMs
+      const strikeAt = s2.now + e.windupMs + e.strikeMs; // 이 적의 지금 예비 동작 + 공격 시간 (조정되어도 따라간다)
       // 공격이 닿기 leadMs 전까지 기다렸다가 오른쪽으로 회피한다.
       while (s2.now < strikeAt - leadMs) step();
       s2.startDodge(s2.now, s2.input2.set(1, 0));
