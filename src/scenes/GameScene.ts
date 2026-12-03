@@ -139,6 +139,7 @@ import fernCartRepairedUrl from '../assets/village/rowen/fern-cart-repaired.webp
 import { PerfOverlay } from '../ui/PerfOverlay';
 import { Minimap } from '../ui/Minimap';
 import { QuestTracker } from '../ui/QuestTracker';
+import { QuestJournal } from '../ui/QuestJournal';
 import { StoryChoice } from '../ui/StoryChoice';
 import { CLINIC_BED_SPOT, HOME_BED_SPOT, REST_POINTS, herbBonus, REST_SAVE_KEY, canRest, parseRestPoint, serializeRestPoint, type RestPointId } from '../story/restPoints';
 import { DUSK_MOTH_POINTS, SIA_KNOT_SPOT, chapterPhase, raidDoorBlock, chapterNpcs, chapterSpots, chapterDialogue, chapterCanTalk, hasDuskMoths, lineaRecovery, isDusk, raidSpawns, raidSpawnsAnyStep, villageSignDialogue, INSPECTION_LINES, type RaidSpawn } from '../story/chapterOne';
@@ -164,6 +165,8 @@ import { WorldMap } from '../ui/WorldMap';
 import { ExitHint } from '../ui/ExitHint';
 import { DoorVisuals } from '../ui/DoorVisuals';
 import { VISITED_SAVE_KEY, parseVisited, regionOf, serializeVisited, type RegionId } from '../world/worldMap';
+import { LEGACY_GATE_KEYS, WORLD_GATES_SAVE_KEY, emptyWorldGates, gateOpened, migrateLegacyGates, openGate, parseWorldGates,
+  serializeWorldGates, type WorldGateState } from '../world/gates';
 import {
   INVENTORY_SAVE_KEY, ITEMS, USE_COOLDOWN_MS, addGold, addItem, applyDrop, buy, canUse, countOf, enemyDrop, parseInventory,
   sell, serializeInventory, useConsumable, type Inventory, type ItemId, type ShopId, type UseStatus,
@@ -497,6 +500,9 @@ export class GameScene extends Phaser.Scene {
   private doorMarkers: Array<{ spot: Interactable; text: Phaser.GameObjects.Text; npcs: NpcId[]; marker?: QuestMarker }> = [];
   private minimap?: Minimap;
   private questTracker?: QuestTracker;
+  /** 퀘스트 창 (추적 목록을 누르거나 O) */
+  private questJournal?: QuestJournal;
+  private questKeys: Phaser.Input.Keyboard.Key[] = [];
   /** 골드와 아이템. 바뀔 때마다 기기에 저장한다(진행 상황과 따로). */
   private inventory: Inventory = { gold: 0, items: {} };
   private itemPanel?: ItemPanel;
@@ -505,6 +511,8 @@ export class GameScene extends Phaser.Scene {
   private exitHint?: ExitHint;
   private doorVisuals?: DoorVisuals;
   private visited = new Set<RegionId>();
+  /** 지름길·숨은 구역 열림 기록 (world/gates.ts) */
+  private worldGates: WorldGateState = emptyWorldGates();
   private mapKeys: Phaser.Input.Keyboard.Key[] = [];
   private potionButton?: ActionButton;
   private lunchButton?: ActionButton;
@@ -585,6 +593,7 @@ export class GameScene extends Phaser.Scene {
     this.quickSlots = loadQuickSlots(this.storage);
     const cooldown = this.registry.get('quick-item-cooldown');
     this.nextUseAt = typeof cooldown === 'number' && Number.isFinite(cooldown) ? Math.max(0, Math.min(USE_COOLDOWN_MS, cooldown)) : 0;
+    this.worldGates = this.loadWorldGates();
     // 들어온 지역을 가 본 곳으로 기록한다.
     this.visited = this.loadVisited();
     if (!this.visited.has(regionOf(this.mapId))) {
@@ -678,12 +687,15 @@ export class GameScene extends Phaser.Scene {
     // 지난 장면의 UI는 재시작 때 사라지므로 새로 만들 때까지 비워 둔다.
     this.minimap = undefined;
     this.questTracker = undefined;
+    this.questJournal = undefined;
+    this.questKeys = [];
     this.inventory = { gold: 0, items: {} };
     this.itemPanel = undefined;
     this.worldMap = undefined;
     this.exitHint = undefined;
     this.doorVisuals = undefined;
     this.visited = new Set();
+    this.worldGates = emptyWorldGates();
     this.mapKeys = [];
     this.potionButton = undefined;
     this.lunchButton = undefined;
@@ -913,7 +925,9 @@ export class GameScene extends Phaser.Scene {
       .setVisible(false);
     this.buildPause();
     this.minimap = new Minimap(this, this.map);
-    this.questTracker = new QuestTracker(this);
+    this.questTracker = new QuestTracker(this, () => this.openQuestJournal());
+    this.questJournal = new QuestJournal(this, () => this.onResume());
+    this.questKeys = this.input.keyboard ? [this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.O)] : [];
     registerItemIcons(this);
     this.potionButton = new ActionButton(this, { x: 0, y: 0, radius: BUTTON_RADIUS.item, label: '', color: 0x3e2221, fontSize: 18, icon: { texture: ITEM_ICON_TEXTURE, frame: 'potion' }, cooldown: true, releaseToPress: true, onLongPress: () => this.openQuickSlot(0), ignore: this.ignoreCombatPress });
     this.lunchButton = new ActionButton(this, { x: 0, y: 0, radius: BUTTON_RADIUS.item, label: '', color: 0x38442a, fontSize: 18, icon: { texture: ITEM_ICON_TEXTURE, frame: 'lunch' }, cooldown: true, releaseToPress: true, onLongPress: () => this.openQuickSlot(1), ignore: this.ignoreCombatPress });
@@ -1008,7 +1022,7 @@ export class GameScene extends Phaser.Scene {
       this.minimap?.update(delta, this.player, this.collectMinimap);
       const exitHidden = this.traveling || !this.player.alive || this.dialogue.isOpen || this.pauseMenu.isOpen
         || !!this.worldMap?.isOpen || !!this.itemPanel?.isOpen || !!this.characterPanel?.isOpen || !!this.storyChoice?.isOpen
-        || !!this.quickSlotPanel?.isOpen || !!this.deathPanel?.isOpen || !!this.guideCard?.isOpen || !!this.opening;
+        || !!this.questJournal?.isOpen || !!this.quickSlotPanel?.isOpen || !!this.deathPanel?.isOpen || !!this.guideCard?.isOpen || !!this.opening;
       const activeDoor = exitHidden ? undefined : this.findDoorTarget();
       this.exitHint?.update(this.player, exitHidden, (exit) => this.exitBlockReason(exit), activeDoor);
       this.doorVisuals?.updateFloor(this.now, activeDoor?.enter
@@ -1017,7 +1031,7 @@ export class GameScene extends Phaser.Scene {
     }
     this.setQuickButtonsVisible(!this.traveling && !!this.player?.alive && !this.dialogue.isOpen && !this.pauseMenu.isOpen
       && !this.characterPanel?.isOpen && !this.itemPanel?.isOpen && !this.worldMap?.isOpen && !this.storyChoice?.isOpen && !this.quickSlotPanel?.isOpen
-      && !this.deathPanel?.isOpen && !this.guideCard?.isOpen);
+      && !this.questJournal?.isOpen && !this.deathPanel?.isOpen && !this.guideCard?.isOpen);
     this.updateGuideHighlight();
     // 게임 안의 모든 시간 계산은 이 시계 하나만 쓴다.
     // 프레임이 끊겨도 이동 거리와 타이밍이 서로 어긋나지 않게 하기 위해서다.
@@ -1112,6 +1126,18 @@ export class GameScene extends Phaser.Scene {
     }
     if (mapKey) {
       this.openWorldMap();
+      return;
+    }
+    // 퀘스트 창도 열려 있으면 게임 시계를 멈춘다. Esc는 상세 → 목록 → 닫기, O는 닫기.
+    let questKey = false;
+    for (const key of this.questKeys) if (Phaser.Input.Keyboard.JustDown(key)) questKey = true;
+    if (this.questJournal?.isOpen) {
+      if (questKey) this.questJournal.close();
+      else if (escape) this.questJournal.back();
+      return;
+    }
+    if (questKey) {
+      this.openQuestJournal();
       return;
     }
     if (this.pauseButton.consumePress() || escape) {
@@ -1702,14 +1728,44 @@ export class GameScene extends Phaser.Scene {
       (x, y) => this.walkArea.contains(x, y));
   }
 
+  /** key는 각 지름길 모듈의 예전 저장 키다(world/gates.ts의 LEGACY_GATE_KEYS가 항목 id로 바꾼다). */
   private shortcutOpened(key: string): boolean {
-    if (this.registry.get(key) === true) return true;
-    try { return this.storage?.getItem(key) === 'open'; } catch { return false; }
+    const id = LEGACY_GATE_KEYS[key];
+    return !!id && gateOpened(this.worldGates, id);
   }
 
   private saveOpenedShortcut(key: string): void {
-    this.registry.set(key, true);
-    try { this.storage?.setItem(key, 'open'); } catch { /* keep the route open for this session */ }
+    const id = LEGACY_GATE_KEYS[key];
+    if (!id) return;
+    this.worldGates = openGate(this.worldGates, id);
+    this.saveWorldGates();
+  }
+
+  /**
+   * 지름길·숨은 구역 열림 기록을 읽는다. 저장소가 막혀도 이번 실행 동안은 registry에 남은 것을 쓴다.
+   * 예전에 지름길마다 따로 쓰던 키가 있으면 새 저장으로 옮기고 지운다.
+   */
+  private loadWorldGates(): WorldGateState {
+    const session = this.registry.get(WORLD_GATES_SAVE_KEY) as WorldGateState | undefined;
+    let state = session ?? emptyWorldGates();
+    try {
+      if (!session) state = parseWorldGates(this.storage?.getItem(WORLD_GATES_SAVE_KEY) ?? null);
+      const migrated = migrateLegacyGates(state, key => this.storage?.getItem(key) ?? null);
+      if (migrated.removeKeys.length) {
+        state = migrated.state;
+        this.storage?.setItem(WORLD_GATES_SAVE_KEY, serializeWorldGates(state));
+        for (const key of migrated.removeKeys) this.storage?.removeItem(key);
+      }
+    } catch {
+      // 저장소가 막혀 있으면 지금 가진 것만 쓴다.
+    }
+    this.registry.set(WORLD_GATES_SAVE_KEY, state);
+    return state;
+  }
+
+  private saveWorldGates(): void {
+    this.registry.set(WORLD_GATES_SAVE_KEY, this.worldGates);
+    try { this.storage?.setItem(WORLD_GATES_SAVE_KEY, serializeWorldGates(this.worldGates)); } catch { /* 이번 실행 동안만 기억한다 */ }
   }
 
   private lowerForestBridge(): void {
@@ -2009,7 +2065,7 @@ export class GameScene extends Phaser.Scene {
   private menuOpen(): boolean {
     return !!(this.quickSlotPanel?.isOpen || this.storyChoice?.isOpen || this.pauseMenu?.isOpen || this.itemPanel?.isOpen
       || this.characterPanel?.isOpen || this.worldMap?.isOpen || this.dialogue?.isOpen || this.deathPanel?.isOpen || this.guideCard?.isOpen
-      || this.awakenStage || this.restStage || this.traveling);
+      || this.questJournal?.isOpen || this.awakenStage || this.restStage || this.traveling);
   }
 
   private layout(): void {
@@ -2039,6 +2095,7 @@ export class GameScene extends Phaser.Scene {
     this.itemPanel?.layout(width);
     this.quickSlotPanel?.layout(width);
     this.worldMap?.layout(width);
+    this.questJournal?.layout(width);
     this.exitHint?.layout(width);
     this.dialogue.layout(width);
     this.storyChoice?.layout(width);
@@ -3057,6 +3114,7 @@ export class GameScene extends Phaser.Scene {
     if (this.quickSlotPanel?.isOpen) { this.quickSlotPanel.close(); return; }
     if (this.storyChoice?.isOpen) { this.storyChoice.cancel(); return; }
     if (this.worldMap?.isOpen) { this.worldMap.close(); return; }
+    if (this.questJournal?.isOpen) { this.questJournal.back(); return; }
     if (this.itemPanel?.isOpen) { this.itemPanel.close(); return; }
     if (this.characterPanel?.isOpen) { this.characterPanel.close(); return; }
     if (this.pauseMenu.isOpen) this.pauseMenu.back();
@@ -3067,7 +3125,7 @@ export class GameScene extends Phaser.Scene {
     this.clearHoldInputs();
     if (this.traveling || !this.player?.alive || this.opening || this.awakenStage || this.restStage || this.dialogue?.isOpen || this.deathPanel?.isOpen || this.guideCard?.isOpen) return;
     if (this.storyChoice?.isOpen || this.quickSlotPanel?.isOpen) return;
-    if (!this.pauseMenu || this.pauseMenu.isOpen || this.characterPanel?.isOpen || this.itemPanel?.isOpen || this.worldMap?.isOpen) return;
+    if (!this.pauseMenu || this.pauseMenu.isOpen || this.characterPanel?.isOpen || this.itemPanel?.isOpen || this.worldMap?.isOpen || this.questJournal?.isOpen) return;
     this.pauseButton.setVisible(false);
     this.characterButton?.setVisible(false);
     this.setQuickButtonsVisible(false);
@@ -3976,7 +4034,7 @@ export class GameScene extends Phaser.Scene {
   /** 전체 지도를 연다. 대화·메뉴·이동 중에는 열지 않는다. */
   private openWorldMap(): void {
     if (!this.player?.alive || this.opening) return;
-    if (!this.worldMap || this.quickSlotPanel?.isOpen || this.storyChoice?.isOpen || this.worldMap.isOpen || this.dialogue.isOpen || this.pauseMenu.isOpen || this.itemPanel?.isOpen || this.characterPanel?.isOpen || this.traveling) return;
+    if (!this.worldMap || this.quickSlotPanel?.isOpen || this.storyChoice?.isOpen || this.worldMap.isOpen || this.dialogue.isOpen || this.pauseMenu.isOpen || this.itemPanel?.isOpen || this.characterPanel?.isOpen || this.questJournal?.isOpen || this.traveling) return;
     this.clearHoldInputs();
     this.attackButton.setVisible(false);
     this.hideTalkMarker();
@@ -3992,6 +4050,19 @@ export class GameScene extends Phaser.Scene {
     this.worldMap.show(this.player, { npcs: this.npcs.filter(n => n.visible).map(n => ({ x: n.x, y: n.y })),
       enemies: this.enemies.filter(e => e.character.alive).map(e => ({ x: e.character.x, y: e.character.y })) },
       blocked, blockNote);
+  }
+
+  /** 퀘스트 창을 연다 (추적 목록을 누르거나 O). 연출·메뉴·대화 중에는 열지 않는다. */
+  private openQuestJournal(): void {
+    if (!this.questJournal || !this.player?.alive || this.opening || this.menuOpen()) return;
+    this.clearHoldInputs();
+    this.attackButton.setVisible(false);
+    this.hideTalkMarker();
+    this.pauseButton.setVisible(false);
+    this.characterButton?.setVisible(false);
+    this.exitHint?.update(this.player, true, false);
+    this.setQuickButtonsVisible(false);
+    this.questJournal.show(this.quests);
   }
 
   private loadVisited(): Set<RegionId> {

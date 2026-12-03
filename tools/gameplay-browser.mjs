@@ -460,7 +460,7 @@ test('갈대밭의 나무 데크는 바로 내릴 수 있지만, 창고 뒷문�
     const gateAction = interact(gateLever);
     return { closed, deckAction, deckOnly, gateAction, gate: gate.texture.key, exits: s.map.exits.some(e => e.shortcut),
       latch: s.interactables.includes(gateLever), callouts,
-      saved: localStorage.getItem('untitled-rpg.ferry-back-gate') };
+      saved: (JSON.parse(localStorage.getItem('untitled-rpg.world-gates') ?? '{"opened":[]}').opened).includes('ferry-back-gate') };
   })()`);
   assert.deepEqual(before.closed, ['swamp-hinged-deck-closed', 'ferry-back-gate-closed', false, false]);
   assert.equal(before.deckAction, '데크 내리기');
@@ -470,7 +470,7 @@ test('갈대밭의 나무 데크는 바로 내릴 수 있지만, 창고 뒷문�
   assert.equal(before.exits, false);
   assert.equal(before.latch, true, '잠긴 뒷문은 다시 살펴볼 수 있다');
   assert.ok(before.callouts.includes('안쪽에서 빗장이 질려 있다 · 열리지 않는다'), JSON.stringify(before.callouts));
-  assert.equal(before.saved, null);
+  assert.equal(before.saved, false, '잠긴 뒷문은 열린 것으로 저장하지 않는다');
 
   // 예전에 열어 둔 저장이 남아 있어도 퀘스트 11 전에는 닫힌 것으로 본다. 데크는 다시 불러와도 열려 있다.
   await evaluate(`localStorage.setItem('untitled-rpg.ferry-back-gate', 'open')`);
@@ -482,6 +482,10 @@ test('갈대밭의 나무 데크는 바로 내릴 수 있지만, 창고 뒷문�
       return { gate: gate.texture.key, exit: s.map.exits.some(e => e.shortcut), deck: s.mapId === 'reed-swamp' ? !!s.map.localShortcut : true };
     })()`), { gate: 'ferry-back-gate-closed', exit: false, deck: true }, map);
   }
+  // 예전 키는 탐색 기록(untitled-rpg.world-gates) 하나로 옮겨지고 지워진다.
+  assert.deepEqual(await evaluate(`(() => ({ legacy: localStorage.getItem('untitled-rpg.ferry-back-gate'),
+    opened: JSON.parse(localStorage.getItem('untitled-rpg.world-gates')).opened }))()`),
+    { legacy: null, opened: ['ferry-back-gate', 'reed-swamp-deck'] });
   // 나루 쪽 창고 뒷문도 퀘스트 11 전에는 잠겨 살펴보기만 되고, 퀘스트 11 완료 후에는 안쪽(나루)에서 직접 열 수 있다.
   const ferryGateCheck = await evaluate(`(() => {
     const s = window.__game.scene.getScene('game');
@@ -509,8 +513,7 @@ test('갈대밭의 나무 데크는 바로 내릴 수 있지만, 창고 뒷문�
   assert.ok(ferryGateCheck.callouts.some(c => c.includes('잠겨 있다')));
   assert.ok(ferryGateCheck.callouts.some(c => c.includes('갈대밭 늪 지름길 개통')));
   await evaluate(`(() => {
-    localStorage.removeItem('untitled-rpg.ferry-back-gate');
-    localStorage.removeItem('untitled-rpg.reed-swamp-deck');
+    localStorage.removeItem('untitled-rpg.world-gates');
   })()`);
 });
 
@@ -594,7 +597,7 @@ test('고갯길 사다리는 위에서 내려 양쪽으로 쓰며 같은 맵의 
     const s = window.__game.scene.getScene('game');
     return Boolean(s.map.localShortcut) && s.interactables.some(a => a.id === 'pass-ladder-bottom');
   })()`), true);
-  await evaluate(`localStorage.removeItem('untitled-rpg.east-pass-ladder')`);
+  await evaluate(`localStorage.removeItem('untitled-rpg.world-gates')`);
 });
 
 test('숲길에서 통나무 다리를 내리면 남쪽 들판 지름길이 열리고 재진입 후에도 양쪽으로 오간다', async () => {
@@ -645,7 +648,7 @@ test('숲길에서 통나무 다리를 내리면 남쪽 들판 지름길이 열�
   })()`), { x: 2470, y: 2005, open: true });
   await load('south-field');
   assert.equal(await evaluate(`window.__game.scene.getScene('game').map.exits.some(e => e.to === 'west-forest')`), true);
-  await evaluate(`localStorage.removeItem('untitled-rpg.rowen-field-forest')`);
+  await evaluate(`localStorage.removeItem('untitled-rpg.world-gates')`);
 });
 
 test('공격 중에는 조이스틱으로 움직이지 않고 공격 자체의 전진만 하며, 공격이 끝나면 다시 걷는다', async () => {
@@ -1692,7 +1695,7 @@ test('퀘스트: 머리 위 표시, 대화로 받고 완료, 목록 표시, 저�
       reloaded: { quests: s.quests, ruan: marker('ruan'), tracker: s.questTracker.text.text } };
   })()`);
   // 도란은 대장간 안에 있어서, 마을에서는 대장간 문 위에 표시가 뜬다.
-  assert.deepEqual(result.start, { ruan: 'new', doran: 'sub-new', smithyDoor: true, teon: 'sub-new', vernel: null, tracker: '' });
+  assert.deepEqual(result.start, { ruan: 'new', doran: 'sub-new', smithyDoor: true, teon: 'sub-new', vernel: null, tracker: '퀘스트 ▸' });
   assert.equal(result.speaker, '루안');
   assert.equal(result.accepted.ruan, 'progress');
   assert.match(result.accepted.tracker, /마지막 수련 · 3단 콤보 마무리 0\/3/);
@@ -1926,6 +1929,49 @@ test('미니맵을 누르면 현재 맵 원화와 실제 내 위치가 보이고
     assert.equal(result.first.inside,true,map);assert.ok(result.first.labels.length>0,map);
     for(const name of ['frozen','inspecting','stable','labelsInside','closed','outsideClosed']) assert.equal(result[name],true,map+': '+name);
   }
+});
+
+test('퀘스트 창: 추적 목록을 누르면 진행 중·완료 탭이 열리고, 퀘스트를 누르면 지금 할 일과 지난 이야기가 보이며, 그동안 게임이 멈춘다', async () => {
+  await load('village');
+  const result = await evaluate(`(() => {
+    const s = window.__game.scene.getScene('game');
+    s.quests = { 'ruan-training': { status: 'done', count: 3 }, 'ruan-dodge': { status: 'done', count: 3 },
+      'ruan-parry': { status: 'active', count: 1 }, 'doran-gel': { status: 'active', count: 2 } };
+    s.refreshQuests();
+    s.questTracker.text.emit('pointerup');
+    const j = s.questJournal;
+    const rows = () => j.rows.filter(r => r.bg.visible).map(r => [r.badge.text, r.title.text, r.state.text]);
+    const before = s.now;
+    s.update(0, 16); s.update(16, 16);
+    const list = { open: j.isOpen, frozen: s.now === before, tab: j.activeTab.text, done: j.doneTab.text, rows: rows(),
+      summary: j.rows[0].summary.text, attackHidden: !s.attackButton.visible };
+    j.rows[0].bg.emit('pointerup');
+    const detail = { inDetail: j.inDetail, title: j.detailTitle.text, people: j.detailPeople.text, now: j.detailNow.text, log: j.detailLog.text,
+      tabsHidden: !j.activeTab.visible && !j.rows[0].bg.visible };
+    j.back();
+    const backToList = { inDetail: j.inDetail, open: j.isOpen };
+    j.doneTab.emit('pointerup');
+    const doneRows = rows();
+    j.rows[0].bg.emit('pointerup');
+    const doneLog = j.detailLog.text;
+    j.back(); j.back();
+    return { list, detail, backToList, doneRows, doneLog, closed: !j.isOpen, attackBack: s.attackButton.visible };
+  })()`);
+  assert.deepEqual(result.list, { open: true, frozen: true, tab: '진행 중 2', done: '완료 2',
+    rows: [['메인', '칼로 받아내기', '진행 중 1/2'], ['서브', '담금질 재료', '진행 중 2/5']],
+    summary: '덤벼드는 순간 칼을 세워 공격을 받아낸다.', attackHidden: true });
+  assert.equal(result.detail.inDetail, true);
+  assert.equal(result.detail.title, '칼로 받아내기');
+  assert.equal(result.detail.people, '의뢰: 루안');
+  assert.match(result.detail.now, /지금 할 일: 적의 공격을 막기로 받아내기 \(남쪽 들판의 슬라임\) 1\/2/);
+  assert.match(result.detail.log, /남쪽 들판의 슬라임으로 두 번 받아내 보라고/);
+  assert.doesNotMatch(result.detail.log, /칼을 세워 두 번 받아냈다/, '아직 하지 않은 일은 보이지 않는다');
+  assert.equal(result.detail.tabsHidden, true);
+  assert.deepEqual(result.backToList, { inDetail: false, open: true });
+  assert.deepEqual(result.doneRows, [['메인', '몸을 빼는 법', '완료'], ['메인', '마지막 수련', '완료']]);
+  assert.match(result.doneLog, /세 번 몸을 뺐다[\s\S]*매번 피할 수는 없다/);
+  assert.equal(result.closed, true);
+  assert.equal(result.attackBack, true);
 });
 
 test('목적지 안내는 실제 출구 근처에만 나타나고 지도·일시정지 중에는 숨으며 습격 때 이동 제한을 알린다',async()=>{

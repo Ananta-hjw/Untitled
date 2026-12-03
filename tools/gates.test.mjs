@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { ABILITIES, ABILITY_NAMES, learnAbility, parseAbilities, serializeAbilities } from '../src/entities/abilities.ts';
+import {
+  HIDDEN_GATES, LEGACY_GATE_KEYS, SHORTCUT_GATES, emptyWorldGates, gateOpened, migrateLegacyGates,
+  openGate, parseWorldGates, serializeWorldGates,
+} from '../src/world/gates.ts';
+import { MAPS } from '../src/world/maps.ts';
+
+test('탐색 능력 넷은 처음에 하나도 없고, 저장했다 불러와도 얻은 것만 남으며 모르는 값은 버린다', () => {
+  assert.deepEqual([...parseAbilities(null)], []);
+  assert.equal(ABILITIES.length, 4);
+  for (const id of ABILITIES) assert.ok(ABILITY_NAMES[id]);
+  // 정체를 알기 전이라 화면 이름에 이오르하·눈물을 쓰지 않는다.
+  for (const name of Object.values(ABILITY_NAMES)) assert.doesNotMatch(name, /이오르하|눈물|태초/);
+  const owned = learnAbility(new Set(), 'shatter');
+  assert.equal(learnAbility(owned, 'shatter'), owned, '이미 얻은 능력은 같은 집합');
+  const raw = serializeAbilities(learnAbility(owned, 'gap-dash'));
+  assert.deepEqual([...parseAbilities(raw)], ['gap-dash', 'shatter']);
+  assert.deepEqual([...parseAbilities('{"version":1,"owned":["shatter","fly"]}')], ['shatter']);
+  assert.deepEqual([...parseAbilities('{"version":9,"owned":["shatter"]}')], []);
+  assert.deepEqual([...parseAbilities('깨짐')], []);
+});
+
+test('금 간 벽 세 곳은 파쇄 일격이 필요하고, 모르는 id는 열지 않는다', () => {
+  assert.deepEqual(HIDDEN_GATES.map(item => item.id).sort(), ['east-pass-cracked-wall', 'forest-cracked-wall', 'foundry-cracked-wall']);
+  assert.ok(HIDDEN_GATES.every(item => item.needs === 'shatter'));
+  const state = openGate(emptyWorldGates(), 'rowen-field-forest');
+  assert.ok(gateOpened(state, 'rowen-field-forest'));
+  assert.equal(openGate(state, 'rowen-field-forest'), state, '이미 열린 곳은 같은 상태');
+  assert.equal(openGate(state, 'nowhere'), state, '모르는 id는 열지 않는다');
+});
+
+test('열림 기록은 하나의 저장에 남고, 깨진 값과 모르는 항목은 버린다', () => {
+  const state = openGate(emptyWorldGates(), 'east-pass-ladder');
+  const back = parseWorldGates(serializeWorldGates(state));
+  assert.ok(gateOpened(back, 'east-pass-ladder'));
+  const dirty = parseWorldGates(JSON.stringify({ version: 1, opened: ['east-pass-ladder', 'nowhere', 3] }));
+  assert.deepEqual([...dirty.opened], ['east-pass-ladder']);
+  assert.deepEqual(parseWorldGates('깨짐'), emptyWorldGates());
+  assert.deepEqual(parseWorldGates('{"version":2,"opened":["east-pass-ladder"]}'), emptyWorldGates());
+});
+
+test('예전 지름길 저장 키 네 개는 새 저장으로 옮겨 담고 지운다', () => {
+  assert.deepEqual(Object.keys(LEGACY_GATE_KEYS).sort(), [
+    'untitled-rpg.east-pass-ladder', 'untitled-rpg.ferry-back-gate', 'untitled-rpg.reed-swamp-deck', 'untitled-rpg.rowen-field-forest']);
+  assert.equal(SHORTCUT_GATES.length, 4);
+  const old = { 'untitled-rpg.rowen-field-forest': 'open', 'untitled-rpg.reed-swamp-deck': 'open', 'untitled-rpg.east-pass-ladder': 'closed?' };
+  const start = openGate(emptyWorldGates(), 'ferry-back-gate');
+  const { state, removeKeys } = migrateLegacyGates(start, key => old[key] ?? null);
+  assert.deepEqual([...state.opened].sort(), ['ferry-back-gate', 'reed-swamp-deck', 'rowen-field-forest']);
+  assert.deepEqual(removeKeys.sort(), Object.keys(old).sort(), "'open'이 아닌 값도 지운다");
+  const none = migrateLegacyGates(start, () => null);
+  assert.equal(none.state, start);
+  assert.deepEqual(none.removeKeys, []);
+});
+
+test('지름길 id는 각 지름길 모듈의 예전 저장 키와 맞는다', async () => {
+  const { ROWEN_SHORTCUT_KEY } = await import('../src/world/rowenShortcut.ts');
+  const { PASS_LADDER_KEY } = await import('../src/world/eastPass.ts');
+  const { FERRY_BACK_GATE_KEY, SWAMP_DECK_KEY } = await import('../src/world/ferrySwampShortcuts.ts');
+  for (const key of [ROWEN_SHORTCUT_KEY, PASS_LADDER_KEY, FERRY_BACK_GATE_KEY, SWAMP_DECK_KEY]) assert.ok(key in LEGACY_GATE_KEYS, key);
+  // 금 간 벽 id는 맵의 살펴보기 지점과 같다.
+  for (const item of HIDDEN_GATES) {
+    assert.ok(Object.values(MAPS).some(map => map.interactables.some(spot => spot.id === item.id)), item.id);
+  }
+});
