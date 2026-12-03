@@ -1,5 +1,6 @@
 import { outdoorArtBounds } from '../world/maps';
 import { EastPassScenery } from '../world/eastPassArt';
+import { eastPassLadderMap, PASS_LADDER_BOTTOM, PASS_LADDER_KEY, PASS_LADDER_PROP, PASS_LADDER_TOP } from '../world/eastPass';
 import { FerryScenery, FERRY_INN_REPAIRED, preloadStorySpotArt } from '../world/ferryVillageArt';
 import { mapPoint } from '../world/mapScale';
 import { interiorArtRect } from '../world/interiors';
@@ -98,7 +99,9 @@ import type { WalkArea } from '../world/walkArea';
 import { NavGrid } from '../world/navGrid';
 import { npcExitPath } from '../world/npcExitPath';
 import { buildMap, preloadVillage } from '../world/village';
-import { MAPS, START_MAP, findExit, isMapId, isTownMap, type GameMap, type MapExit, type MapId, type Point } from '../world/maps';
+import { MAPS, START_MAP, findExit, isMapId, isTownMap, mapObstacles, type GameMap, type MapExit, type MapId, type Point } from '../world/maps';
+import { FOREST_BRIDGE_LEVER, ROWEN_SHORTCUT_KEY, ROWEN_SHORTCUT_PROP, rowenShortcutMap } from '../world/rowenShortcut';
+import { mapPreview } from '../ui/mapPreview';
 import { Hud, ORBS } from '../ui/Hud';
 import { DamageNumbers } from '../ui/DamageNumbers';
 import { DialogueBox, preloadDialogue } from '../ui/DialogueBox';
@@ -570,6 +573,10 @@ export class GameScene extends Phaser.Scene {
     data.resonance = undefined;
     // 저장된 진행 상황이 있으면 그 레벨로 시작한다 (재시작 포함).
     this.storage = browserStorage();
+    if (!previewGroup) {
+      this.map = this.mapId === 'east-pass' ? eastPassLadderMap(this.map, this.shortcutOpened(PASS_LADDER_KEY))
+        : rowenShortcutMap(this.map, this.shortcutOpened(ROWEN_SHORTCUT_KEY));
+    }
     this.afterglowSave = this.loadAfterglow();
     this.quests = this.loadQuests();
     this.defenderInjuries = loadDefenderInjuries(this.storage, this.quests);
@@ -853,9 +860,7 @@ export class GameScene extends Phaser.Scene {
     // 종소리의 밤, 여관 주인이 물가에 닿은 뒤에는 강 위에 안개 길이 깔려 있다.
     if (this.mapId === 'ferry-village' && ferryNightStep(this.quests) === 2) this.nightBellStage = new NightBellStage(this, { fogPath: true });
     this.placeFernCart();
-    const bounds = this.walkArea.bounds;
-    this.nav = new NavGrid(bounds.left, bounds.top, bounds.right, bounds.bottom, NAV_CELL,
-      (x, y) => this.walkArea.contains(x, y));
+    this.rebuildNavigation();
     this.bossHud = new BossHud(this);
     this.buildCharacters();
     const preview = this.previewNpcGroup;
@@ -1668,6 +1673,82 @@ export class GameScene extends Phaser.Scene {
     if (this.exitBlockReason(exit)) return false;
     this.travel(exit);
     return true;
+  }
+
+  private rebuildNavigation(): void {
+    const bounds = this.walkArea.bounds;
+    this.nav = new NavGrid(bounds.left, bounds.top, bounds.right, bounds.bottom, NAV_CELL,
+      (x, y) => this.walkArea.contains(x, y));
+  }
+
+  private shortcutOpened(key: string): boolean {
+    if (this.registry.get(key) === true) return true;
+    try { return this.storage?.getItem(key) === 'open'; } catch { return false; }
+  }
+
+  private saveOpenedShortcut(key: string): void {
+    this.registry.set(key, true);
+    try { this.storage?.setItem(key, 'open'); } catch { /* keep the route open for this session */ }
+  }
+
+  private lowerForestBridge(): void {
+    if (!this.map.interactables.includes(FOREST_BRIDGE_LEVER)) return;
+    const opened = rowenShortcutMap(MAPS['west-forest'], true);
+    const artwork = opened.props.find(prop => prop.id === ROWEN_SHORTCUT_PROP)!;
+    const bridge = this.children.getByName(`village-prop-${ROWEN_SHORTCUT_PROP}`);
+    if (!(bridge instanceof Phaser.GameObjects.Image) || !artwork.texture) return;
+    bridge.setTexture(artwork.texture).setScale(artwork.width / bridge.width).setDepth(artwork.depth ?? artwork.y);
+    Object.assign(this.map, opened);
+    this.walkArea.obstacles.splice(0, this.walkArea.obstacles.length, ...mapObstacles(this.map));
+    this.rebuildNavigation();
+    this.interactables = this.interactables.filter(spot => spot !== FOREST_BRIDGE_LEVER);
+    this.worldMap?.addExit(opened.exits[opened.exits.length - 1]);
+    mapPreview(this, this.map, true);
+    this.saveOpenedShortcut(ROWEN_SHORTCUT_KEY);
+    this.hideTalkMarker();
+    this.hud.showCallout('통나무 다리를 내렸다 · 남쪽 들판 지름길 개통');
+  }
+
+  private usePassLadder(fromTop: boolean): void {
+    if (!this.map.localShortcut) {
+      if (!fromTop) return;
+      const opened = eastPassLadderMap(MAPS['east-pass'], true);
+      const artwork = opened.props.find(prop => prop.id === PASS_LADDER_PROP);
+      const ladder = this.children.getByName(`village-prop-${PASS_LADDER_PROP}`);
+      if (!(ladder instanceof Phaser.GameObjects.Image) || !artwork?.texture) return;
+      ladder.setTexture(artwork.texture).setScale(artwork.width / ladder.width);
+      Object.assign(this.map, opened);
+      this.interactables.push(PASS_LADDER_BOTTOM);
+      mapPreview(this, this.map, true);
+      this.saveOpenedShortcut(PASS_LADDER_KEY);
+      this.hud.showCallout('사다리를 내렸다 · 고갯길 지름길 개통');
+      this.hideTalkMarker();
+      return;
+    }
+
+    const destination = fromTop ? PASS_LADDER_BOTTOM : PASS_LADDER_TOP;
+    const camera = this.cameras.main;
+    this.traveling = true;
+    this.clearHoldInputs();
+    this.player.knockback.set(0, 0);
+    this.player.setMotion(false);
+    this.attackButton.setVisible(false);
+    this.hideTalkMarker();
+    camera.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+      this.player.placeAt(destination.x, destination.y);
+      if (this.companion) {
+        const at = this.companionSpot();
+        this.companion.placeAt(at.x, at.y);
+        this.companion.release();
+      }
+      camera.centerOn(destination.x, destination.y - CAMERA_FOLLOW_OFFSET_Y);
+      camera.once(Phaser.Cameras.Scene2D.Events.FADE_IN_COMPLETE, () => {
+        this.traveling = false;
+        this.onResume();
+      });
+      camera.fadeIn(TRAVEL_FADE_MS, 0, 0, 0);
+    });
+    camera.fadeOut(TRAVEL_FADE_MS, 0, 0, 0);
   }
 
   /** 화면을 어둡게 한 뒤 장면을 새 맵으로 다시 시작한다. 레벨·경험치는 저장되어 있어 그대로 이어진다. */
@@ -2991,6 +3072,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private setPrimaryAction(action: ActionIcon, label: string): void {
+    this.attackButton.setLabel(label);
     if (this.primaryAction === action) return;
     this.primaryAction = action;
     const icon = actionIcon(action);
@@ -3004,7 +3086,6 @@ export class GameScene extends Phaser.Scene {
       heal: 0x2f6440,
     };
     this.attackButton.setColor(colors[action] ?? 0x8a2c2c);
-    this.attackButton.setLabel(label);
     this.attackButton.setIcon(icon.texture, icon.frame);
   }
 
@@ -3073,9 +3154,13 @@ export class GameScene extends Phaser.Scene {
     // 실내에서 바깥으로 나가는 문은 "나가기"
     const leaving = enter && !enter.to.startsWith('in-');
     const observingPatient = target.id === 'npc-linea' && !chapterCanTalk('linea', this.quests);
-    const action: ActionIcon = leaving ? 'exit' : enter ? 'enter' : target.id.startsWith('story-') || target === SHRINE_BELL_SPOT || target === SIA_APPARITION_SPOT || observingPatient ? 'inspect' : target.id.startsWith('rest-') ? 'rest' : target.id.startsWith('heal-') ? 'heal' : 'talk';
-    this.setPrimaryAction(action, leaving ? '나가기' : enter ? '들어가기' : target === SHRINE_BELL_SPOT ? '종 울리기' : action === 'inspect' ? '살펴보기' : action === 'rest' ? '쉬기' : action === 'heal' ? '치료받기' : '대화');
-    marker.setText(leaving ? '▼ 나가기' : enter ? `▲ ${enter.label}` : '···');
+    const bridgeLever = target === FOREST_BRIDGE_LEVER;
+    const passLadder = target === PASS_LADDER_TOP || target === PASS_LADDER_BOTTOM;
+    const action: ActionIcon = leaving ? 'exit' : enter ? 'enter' : bridgeLever || passLadder || target.id.startsWith('story-') || target === SHRINE_BELL_SPOT || target === SIA_APPARITION_SPOT || observingPatient ? 'inspect' : target.id.startsWith('rest-') ? 'rest' : target.id.startsWith('heal-') ? 'heal' : 'talk';
+    const ladderLabel = !this.map.localShortcut ? '사다리 내리기' : target === PASS_LADDER_TOP ? '내려가기' : '올라가기';
+    const label = passLadder ? ladderLabel : bridgeLever ? '다리 내리기' : leaving ? '나가기' : enter ? '들어가기' : target === SHRINE_BELL_SPOT ? '종 울리기' : action === 'inspect' ? '살펴보기' : action === 'rest' ? '쉬기' : action === 'heal' ? '치료받기' : '대화';
+    this.setPrimaryAction(action, label);
+    marker.setText(passLadder ? '쉼터 사다리' : bridgeLever ? '통나무 다리' : leaving ? '▼ 나가기' : enter ? `▲ ${enter.label}` : '···');
     marker.setVisible(true).setPosition(target.x + (target.markerOffsetX ?? 0), target.y - target.markerHeight - 6 * Math.abs(Math.sin(time / 260)));
     this.doorVisuals?.updateBadge(marker, leaving ? 'exit' : enter ? 'enter' : 'talk');
 
@@ -3084,7 +3169,11 @@ export class GameScene extends Phaser.Scene {
     if (pressed || this.attackButton.isDown || this.attackKeys.some(key => key.isDown)) this.suppressAttackUntilRelease = true;
     this.clearAttackInput();
     if (!pressed && !talk) return;
-    if (enter && isMapId(enter.to)) {
+    if (bridgeLever) {
+      this.lowerForestBridge();
+    } else if (passLadder) {
+      this.usePassLadder(target === PASS_LADDER_TOP);
+    } else if (enter && isMapId(enter.to)) {
       this.enterDoor(target);
     } else if (crowd.length >= 2) {
       // 여러 사람이 모여 있으면 누구와 이야기할지 고른다(가장 가까운 사람이 첫 번째).

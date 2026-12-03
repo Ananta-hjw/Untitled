@@ -5,9 +5,12 @@ import tree from '../assets/maps/east-pass/dead-tree.webp?url';
 import cliff from '../assets/maps/east-pass/cliff-straight.webp?url';
 import corner from '../assets/maps/east-pass/cliff-corner.webp?url';
 import shelter from '../assets/maps/east-pass/stone-shelter.webp?url';
+import ladderClosed from '../assets/maps/east-pass/ladder-closed.webp?url';
+import ladderOpen from '../assets/maps/east-pass/ladder-open.webp?url';
 
 export function preloadEastPass(scene: Phaser.Scene): void {
-  for (const [key, url] of Object.entries({ 'dead-tree': tree, 'cliff-straight': cliff, 'cliff-corner': corner, 'stone-shelter': shelter })) {
+  for (const [key, url] of Object.entries({ 'dead-tree': tree, 'cliff-straight': cliff, 'cliff-corner': corner,
+    'stone-shelter': shelter, 'rope-ladder-closed': ladderClosed, 'rope-ladder-open': ladderOpen })) {
     if (!scene.textures.exists(`east-pass-${key}`)) scene.load.image(`east-pass-${key}`, url);
   }
   preloadFestival(scene);

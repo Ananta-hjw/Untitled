@@ -113,7 +113,7 @@ export type FerryObjectId = 'inn' | 'marta-smithy' | 'morgan-warehouse' | 'watch
 
 export interface VillageProp {
   frame: 'oak' | 'pine' | 'boulders' | 'shrub' | 'rock' | 'flowers' | 'sign' | 'stump' | 'dead-tree' | 'cliff-straight' | 'cliff-corner' | 'stone-shelter'
-    | FerryObjectId | FerryInteriorPropId;
+    | 'shortcut-brush' | 'shortcut-log-bridge' | 'rope-ladder' | FerryObjectId | FerryInteriorPropId;
   texture?: string;
   x: number;
   y: number;

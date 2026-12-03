@@ -10,10 +10,10 @@ const KEY = 'current-area-preview';
 const SIZE = 1024;
 const cache = new WeakMap<Phaser.Scene, { map: GameMap; preview: MapPreview }>();
 
-/** One reusable 4 MiB canvas, shared by the minimap and area map. Rebuilt only on map changes. */
-export function mapPreview(scene: Phaser.Scene, map: GameMap): MapPreview {
+/** One reusable 4 MiB canvas, shared by the minimap and area map. */
+export function mapPreview(scene: Phaser.Scene, map: GameMap, refresh = false): MapPreview {
   const old = cache.get(scene);
-  if (old?.map === map && scene.textures.exists(KEY)) return old.preview;
+  if (!refresh && old?.map === map && scene.textures.exists(KEY)) return old.preview;
   const bounds = map.interior ? interiorArtRect(map.interior) : outdoorArtBounds(map);
   const scale = SIZE / Math.max(bounds.right - bounds.left, bounds.bottom - bounds.top);
   const width = Math.round((bounds.right - bounds.left) * scale), height = Math.round((bounds.bottom - bounds.top) * scale);
@@ -56,8 +56,9 @@ export function mapPreview(scene: Phaser.Scene, map: GameMap): MapPreview {
         (object.x - bounds.left) * scale - w / 2, (object.y - bounds.top) * scale - h, w, h);
     }
   }
-  if (texture.has('area')) texture.remove('area');
-  texture.add('area', 0, 0, 0, width, height); texture.refresh();
+  if (old?.map !== map && texture.has('area')) texture.remove('area');
+  if (!texture.has('area')) texture.add('area', 0, 0, 0, width, height);
+  texture.refresh();
   const preview = { key: KEY, frame: 'area', bounds, width, height };
   cache.set(scene, { map, preview });
   return preview;

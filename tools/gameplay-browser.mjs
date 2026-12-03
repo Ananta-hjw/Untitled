@@ -434,6 +434,109 @@ test('터치·키보드의 짧은 공격과 콤보 예약을 처리하고 누르
   }
 });
 
+test('고갯길 사다리는 위에서 내려 양쪽으로 쓰며 같은 맵의 전투 상태와 개통 기록을 유지한다', async () => {
+  await load('east-pass');
+  const result = await evaluate(`(() => {
+    const g = window.__game, s = g.scene.getScene('game'), p = s.player;
+    const ladder = s.children.getByName('village-prop-east-pass-rope-ladder');
+    const top = s.interactables.find(a => a.id === 'pass-ladder-top');
+    const closed = ladder.texture.key;
+    p.placeAt(top.x, 1500);
+    s.updateInteraction(s.now);
+    const bottomLocked = s.primaryAction === 'attack' && !s.map.localShortcut;
+    p.placeAt(top.x, top.y);
+    s.updateInteraction(s.now);
+    const unlockLabel = s.attackButton.text.text;
+    s.attackButton.pressed = true;
+    s.updateInteraction(s.now);
+    const bottom = s.interactables.find(a => a.id === 'pass-ladder-bottom');
+    const open = ladder.texture.key;
+    const route = s.map.localShortcut?.from === top && s.map.localShortcut?.to === bottom;
+    const wallSolid = !s.walkArea.hasClearPath(top.x, top.y, bottom.x, bottom.y);
+    const enemies = s.enemies.slice();
+    const hp = p.hp;
+    const camera = s.cameras.main;
+    const travel = () => {
+      s.updateInteraction(s.now);
+      const label = s.attackButton.text.text;
+      s.attackButton.pressed = true;
+      s.updateInteraction(s.now);
+      const started = s.traveling;
+      // Camera effects use their own clock, independent of the paused combat loop.
+      for (let i = 0; s.traveling && i < 35; i++) camera.fadeEffect.update(i * 16, 16);
+      return { label, started, arrived: [p.x, p.y], ended: !s.traveling };
+    };
+    const down = travel();
+    const up = travel();
+    return { closed, bottomLocked, unlockLabel, open, route, wallSolid, down, up,
+      sameMap: s.mapId === 'east-pass', sameEnemies: enemies.every((enemy, i) => enemy === s.enemies[i]), sameHp: p.hp === hp };
+  })()`);
+  assert.deepEqual(result, {
+    closed: 'east-pass-rope-ladder-closed', bottomLocked: true, unlockLabel: '사다리 내리기', open: 'east-pass-rope-ladder-open',
+    route: true, wallSolid: true,
+    down: { label: '내려가기', started: true, arrived: [1250, 1500], ended: true },
+    up: { label: '올라가기', started: true, arrived: [1250, 1210], ended: true },
+    sameMap: true, sameEnemies: true, sameHp: true,
+  });
+  await load('east-pass');
+  assert.equal(await evaluate(`(() => {
+    const s = window.__game.scene.getScene('game');
+    return Boolean(s.map.localShortcut) && s.interactables.some(a => a.id === 'pass-ladder-bottom');
+  })()`), true);
+  await evaluate(`localStorage.removeItem('untitled-rpg.east-pass-ladder')`);
+});
+
+test('숲길에서 통나무 다리를 내리면 남쪽 들판 지름길이 열리고 재진입 후에도 양쪽으로 오간다', async () => {
+  await load('west-forest');
+  const initial = await evaluate(`(() => {
+    const g = window.__game, s = g.scene.getScene('game');
+    s.enemies = [];
+    const prop = s.children.getByName('village-prop-rowen-field-forest-passage');
+    const lever = s.interactables.find(spot => spot.id === 'rowen-lower-bridge');
+    const closed = prop.texture.key;
+    const sealed = !s.walkArea.hasClearPath(2470, 2045, 2470, 2195) && !s.worldMap.labels.some(l => l.target === 'south-field');
+    s.player.placeAt(lever.x, lever.y);
+    s.updateInteraction(s.now);
+    const label = s.attackButton.text.text;
+    s.attackButton.pressed = true;
+    s.updateInteraction(s.now);
+    const opened = prop.texture.key;
+    const crosses = s.walkArea.hasClearPath(2470, 2045, 2470, 2195);
+    const listed = s.worldMap.labels.some(l => l.target === 'south-field');
+    s.player.placeAt(2470, 2195);
+    window.__shortcutClock = performance.now();
+    const left = s.checkExit();
+    return { closed, sealed, label, opened, crosses, listed, left };
+  })()`);
+  assert.deepEqual(initial, { closed: 'shortcut-log-bridge-closed', sealed: true, label: '다리 내리기',
+    opened: 'shortcut-log-bridge-open', crosses: true, listed: true, left: true });
+
+  const reached = async (map) => until(() => evaluate(`(() => {
+    const g = window.__game;
+    const s = g.scene.getScene('game');
+    g.headlessStep(window.__shortcutClock += 16, 16);
+    return s.mapId === ${JSON.stringify(map)} && s.sys.isActive() && !!s.damageNumbers && !s.traveling;
+  })()`));
+  await reached('south-field');
+  const field = await evaluate(`(() => {
+    const s = window.__game.scene.getScene('game');
+    const arrived = [s.player.x, s.player.y];
+    const open = s.children.getByName('village-prop-rowen-field-forest-passage').texture.key;
+    const crosses = s.walkArea.hasClearPath(s.player.x, s.player.y, 380, 2210);
+    s.player.placeAt(380, 2210);
+    return { arrived, open, crosses, left: s.checkExit() };
+  })()`);
+  assert.deepEqual(field, { arrived: [380, 2075], open: 'shortcut-brush-open', crosses: true, left: true });
+  await reached('west-forest');
+  assert.deepEqual(await evaluate(`(() => {
+    const s = window.__game.scene.getScene('game');
+    return { x: s.player.x, y: s.player.y, open: s.map.exits.some(e => e.to === 'south-field') };
+  })()`), { x: 2470, y: 2005, open: true });
+  await load('south-field');
+  assert.equal(await evaluate(`window.__game.scene.getScene('game').map.exits.some(e => e.to === 'west-forest')`), true);
+  await evaluate(`localStorage.removeItem('untitled-rpg.rowen-field-forest')`);
+});
+
 test('공격 중에는 조이스틱으로 움직이지 않고 공격 자체의 전진만 하며, 공격이 끝나면 다시 걷는다', async () => {
   await load();
   const result = await evaluate(`(() => {

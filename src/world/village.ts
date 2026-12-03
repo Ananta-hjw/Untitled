@@ -14,11 +14,22 @@ import { WalkArea } from './walkArea';
 import { addGroundImage, drawFieldArt, mapArtKey, preloadMapArt } from './mapArt';
 import { drawInterior } from './interiorArt';
 import { mapObstacles, mapPolygon, type GameMap } from './maps';
+import { ROWEN_SHORTCUT_PROP } from './rowenShortcut';
 
 const FONT = 'system-ui, "Noto Sans KR", sans-serif';
+const shortcutUrls = import.meta.glob<string>('../assets/maps/rowen-shortcut/*.webp', {
+  eager: true, query: '?url', import: 'default',
+});
 
 export function preloadVillage(scene: Phaser.Scene, map: GameMap): void {
   preloadMapArt(scene, map);
+  const shortcut = map.props.find(prop => prop.id === ROWEN_SHORTCUT_PROP);
+  if (shortcut) {
+    for (const state of ['closed', 'open']) {
+      const key = `${shortcut.frame}-${state}`;
+      if (!scene.textures.exists(key)) scene.load.image(key, shortcutUrls[`../assets/maps/rowen-shortcut/${key}.webp`]);
+    }
+  }
   if (map.id === 'east-pass') preloadEastPass(scene);
   if (map.id === 'ferry-village') preloadFerryVillage(scene);
   if (map.indoorThreshold) preloadFerryInterior(scene, map.props);

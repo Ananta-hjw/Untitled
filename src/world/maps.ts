@@ -70,6 +70,8 @@ export interface GameMap {
   spawn: Point;
   enemies: MapEnemySpawn[];
   exits: MapExit[];
+  /** A discovered route between two landings inside the same map. */
+  localShortcut?: { from: Point; to: Point };
   interactables: Interactable[];
   /** 건물 실내 (실내 맵만). 원화의 바닥·가구 좌표와 일치한다. */
   interior?: Interior;
