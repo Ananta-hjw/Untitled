@@ -9,6 +9,10 @@ export const PASS_LADDER_KEY = 'untitled-rpg.east-pass-ladder';
 export const PASS_LADDER_PROP = 'east-pass-rope-ladder';
 export const PASS_LADDER_TOP: Interactable = { id: 'pass-ladder-top', x: 1250, y: 1210, radius: 105, markerHeight: 76 };
 export const PASS_LADDER_BOTTOM: Interactable = { id: 'pass-ladder-bottom', x: 1250, y: 1500, radius: 105, markerHeight: 90 };
+export const PASS_LADDER_BOTTOM_HINT: Interactable = {
+  id: 'pass-ladder-bottom-hint', x: PASS_LADDER_BOTTOM.x, y: PASS_LADDER_BOTTOM.y, radius: PASS_LADDER_BOTTOM.radius, markerHeight: PASS_LADDER_BOTTOM.markerHeight,
+  inspect: { label: '절벽 아래', text: '절벽 위에 감아 둔 밧줄 사다리가 보인다. 위쪽 쉼터에서 내릴 수 있을 것 같다.' },
+};
 const props: VillageProp[] = [
   { frame: 'stone-shelter', texture: 'east-pass-stone-shelter', ...PASS_SHELTER },
   { frame: 'dead-tree', texture: 'east-pass-dead-tree', x: 2780, y: 2050, width: 240, footprint: { rx: 55, ry: 30 } },
@@ -72,7 +76,7 @@ export function eastPassLadderMap(map: GameMap, opened: boolean): GameMap {
   return {
     ...map,
     props: [...map.props, ladder],
-    interactables: [...map.interactables, PASS_LADDER_TOP, ...(opened ? [PASS_LADDER_BOTTOM] : [])],
+    interactables: [...map.interactables, PASS_LADDER_TOP, opened ? PASS_LADDER_BOTTOM : PASS_LADDER_BOTTOM_HINT],
     localShortcut: opened ? { from: PASS_LADDER_TOP, to: PASS_LADDER_BOTTOM } : undefined,
   };
 }

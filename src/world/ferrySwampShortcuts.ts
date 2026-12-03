@@ -8,6 +8,9 @@ export const SWAMP_DECK_KEY = 'untitled-rpg.reed-swamp-deck';
 export const FERRY_BACK_GATE_PROP = 'ferry-back-gate';
 export const SWAMP_DECK_PROP = 'reed-swamp-deck';
 
+export const FERRY_GATE_LATCH: Interactable = {
+  id: 'ferry-gate-latch', x: 2460, y: 1212, radius: 92, markerHeight: 110,
+};
 export const SWAMP_GATE_LATCH: Interactable = {
   id: 'swamp-gate-latch', x: 1960, y: 1244, radius: 82, markerHeight: 100,
 };
@@ -50,6 +53,8 @@ export function ferrySwampShortcutMap(map: GameMap, gateOpened: boolean, deckOpe
     obstacles.push(...passageWalls(DECK.x, DECK.waterline, DECK.radius, DECK.gap, 73, deckOpened));
     if (!gateOpened) interactables.push(SWAMP_GATE_LATCH);
     if (!deckOpened) interactables.push(SWAMP_DECK_WINCH);
+  } else if (!gateOpened) {
+    interactables.push(FERRY_GATE_LATCH);
   }
   return {
     ...map, props, obstacles, interactables,

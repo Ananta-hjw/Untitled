@@ -482,6 +482,32 @@ test('갈대밭의 나무 데크는 바로 내릴 수 있지만, 창고 뒷문�
       return { gate: gate.texture.key, exit: s.map.exits.some(e => e.shortcut), deck: s.mapId === 'reed-swamp' ? !!s.map.localShortcut : true };
     })()`), { gate: 'ferry-back-gate-closed', exit: false, deck: true }, map);
   }
+  // 나루 쪽 창고 뒷문도 퀘스트 11 전에는 잠겨 살펴보기만 되고, 퀘스트 11 완료 후에는 안쪽(나루)에서 직접 열 수 있다.
+  const ferryGateCheck = await evaluate(`(() => {
+    const s = window.__game.scene.getScene('game');
+    const latch = s.interactables.find(a => a.id === 'ferry-gate-latch');
+    const callouts = [];
+    s.hud.showCallout = text => callouts.push(text);
+    const interact = () => {
+      s.player.placeAt(latch.x, latch.y);
+      s.updateInteraction(s.now);
+      const label = s.attackButton.text.text;
+      s.attackButton.pressed = true;
+      s.updateInteraction(s.now);
+      return label;
+    };
+    const lockedLabel = interact();
+    s.quests['missing-bronze'] = { status: 'done', count: 1 };
+    const openLabel = interact();
+    const gate = s.children.getByName('village-prop-ferry-back-gate');
+    return { lockedLabel, openLabel, texture: gate.texture.key, hasExit: s.map.exits.some(e => e.shortcut), callouts };
+  })()`);
+  assert.equal(ferryGateCheck.lockedLabel, '살펴보기');
+  assert.equal(ferryGateCheck.openLabel, '문 빗장 열기');
+  assert.equal(ferryGateCheck.texture, 'ferry-back-gate-open');
+  assert.equal(ferryGateCheck.hasExit, true);
+  assert.ok(ferryGateCheck.callouts.some(c => c.includes('잠겨 있다')));
+  assert.ok(ferryGateCheck.callouts.some(c => c.includes('갈대밭 늪 지름길 개통')));
   await evaluate(`(() => {
     localStorage.removeItem('untitled-rpg.ferry-back-gate');
     localStorage.removeItem('untitled-rpg.reed-swamp-deck');
@@ -528,7 +554,7 @@ test('고갯길 사다리는 위에서 내려 양쪽으로 쓰며 같은 맵의 
     const closed = ladder.texture.key;
     p.placeAt(top.x, 1500);
     s.updateInteraction(s.now);
-    const bottomLocked = s.primaryAction === 'attack' && !s.map.localShortcut;
+    const bottomLocked = s.primaryAction === 'inspect' && s.attackButton.text.text === '살펴보기' && !s.map.localShortcut;
     p.placeAt(top.x, top.y);
     s.updateInteraction(s.now);
     const unlockLabel = s.attackButton.text.text;

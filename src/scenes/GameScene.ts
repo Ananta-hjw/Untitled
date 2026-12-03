@@ -1,7 +1,7 @@
 import { outdoorArtBounds } from '../world/maps';
 import { EastPassScenery } from '../world/eastPassArt';
-import { eastPassLadderMap, PASS_LADDER_BOTTOM, PASS_LADDER_KEY, PASS_LADDER_PROP, PASS_LADDER_TOP } from '../world/eastPass';
-import { FERRY_BACK_GATE_KEY, FERRY_BACK_GATE_PROP, ferrySwampShortcutMap, SWAMP_DECK_KEY, SWAMP_DECK_PROP,
+import { eastPassLadderMap, PASS_LADDER_BOTTOM, PASS_LADDER_BOTTOM_HINT, PASS_LADDER_KEY, PASS_LADDER_PROP, PASS_LADDER_TOP } from '../world/eastPass';
+import { FERRY_BACK_GATE_KEY, FERRY_BACK_GATE_PROP, FERRY_GATE_LATCH, ferrySwampShortcutMap, SWAMP_DECK_KEY, SWAMP_DECK_PROP,
   SWAMP_DECK_WINCH, SWAMP_GATE_LATCH } from '../world/ferrySwampShortcuts';
 import { FerryScenery, FERRY_INN_REPAIRED, preloadStorySpotArt } from '../world/ferryVillageArt';
 import { mapPoint } from '../world/mapScale';
@@ -466,6 +466,8 @@ export class GameScene extends Phaser.Scene {
   private skillKeys: Phaser.Input.Keyboard.Key[] = [];
   /** 다른 맵으로 옮겨 가는 중(화면이 어두워지는 동안). 그동안 게임은 멈춘다. */
   private traveling = false;
+  /** 막힌 출구에 닿았을 때 안내 콜아웃 중복 방지 시각 */
+  private lastExitBlockCalloutAt = -Infinity;
   private nav!: NavGrid;
   /** 이 맵의 마을 사람들 */
   private npcs: Npc[] = [];
@@ -693,6 +695,7 @@ export class GameScene extends Phaser.Scene {
     this.dodgeKeys = [];
     this.keys = undefined;
     this.now = 0;
+    this.lastExitBlockCalloutAt = -Infinity;
     this.attackTrace = undefined;
     this.attackLunge = undefined;
     this.nextAttackAt = 0;
@@ -1681,7 +1684,14 @@ export class GameScene extends Phaser.Scene {
       this.dialogue.open(eastPassBlockedDialogue(this.quests), () => this.onResume());
       return true;
     }
-    if (this.exitBlockReason(exit)) return false;
+    const blockReason = this.exitBlockReason(exit);
+    if (blockReason) {
+      if (this.now - this.lastExitBlockCalloutAt >= 2000) {
+        this.lastExitBlockCalloutAt = this.now;
+        this.hud.showCallout(blockReason);
+      }
+      return false;
+    }
     this.travel(exit);
     return true;
   }
@@ -1732,18 +1742,24 @@ export class GameScene extends Phaser.Scene {
   }
 
   private openFerrySwampShortcut(lever: Interactable): void {
-    const gate = lever === SWAMP_GATE_LATCH;
+    const gate = lever === SWAMP_GATE_LATCH || lever === FERRY_GATE_LATCH;
     if (gate && !ferryBackGateUnlocked(this.quests)) {
-      this.hud.showCallout('안쪽에서 빗장이 질려 있다 · 열리지 않는다');
+      this.hud.showCallout(lever === FERRY_GATE_LATCH
+        ? '모르간 창고 뒤로 이어진 문이다 · 지금은 잠겨 있다'
+        : '안쪽에서 빗장이 질려 있다 · 열리지 않는다');
       this.hideTalkMarker();
       return;
     }
-    const opened = ferrySwampShortcutMap(MAPS['reed-swamp'], gate || this.ferryBackGateOpened(),
+    const fromFerry = this.mapId === 'ferry-village';
+    const baseMap = fromFerry ? MAPS['ferry-village'] : MAPS['reed-swamp'];
+    const opened = ferrySwampShortcutMap(baseMap, gate || this.ferryBackGateOpened(),
       !gate || this.shortcutOpened(SWAMP_DECK_KEY));
     const key = gate ? FERRY_BACK_GATE_KEY : SWAMP_DECK_KEY;
     const prop = gate ? FERRY_BACK_GATE_PROP : SWAMP_DECK_PROP;
     if (!this.openPhysicalPassage(opened, prop, lever, key)) return;
-    this.hud.showCallout(gate ? '창고 뒷문이 열렸다 · 물안개 나루 지름길 개통' : '나무 데크를 내렸다 · 늪 입구 지름길 개통');
+    this.hud.showCallout(gate
+      ? (fromFerry ? '창고 뒷문이 열렸다 · 갈대밭 늪 지름길 개통' : '창고 뒷문이 열렸다 · 물안개 나루 지름길 개통')
+      : '나무 데크를 내렸다 · 늪 입구 지름길 개통');
   }
 
   private usePassLadder(fromTop: boolean): void {
@@ -1755,6 +1771,7 @@ export class GameScene extends Phaser.Scene {
       if (!(ladder instanceof Phaser.GameObjects.Image) || !artwork?.texture) return;
       ladder.setTexture(artwork.texture).setScale(artwork.width / ladder.width);
       Object.assign(this.map, opened);
+      this.interactables = this.interactables.filter(spot => spot !== PASS_LADDER_BOTTOM_HINT);
       this.interactables.push(PASS_LADDER_BOTTOM);
       mapPreview(this, this.map, true);
       this.saveOpenedShortcut(PASS_LADDER_KEY);
@@ -3193,7 +3210,7 @@ export class GameScene extends Phaser.Scene {
     const observingPatient = target.id === 'npc-linea' && !chapterCanTalk('linea', this.quests);
     const bridgeLever = target === FOREST_BRIDGE_LEVER;
     const passLadder = target === PASS_LADDER_TOP || target === PASS_LADDER_BOTTOM;
-    const swampGate = target === SWAMP_GATE_LATCH;
+    const swampGate = target === SWAMP_GATE_LATCH || target === FERRY_GATE_LATCH;
     const swampDeck = target === SWAMP_DECK_WINCH;
     const inspecting = target.inspect || bridgeLever || passLadder || swampGate || swampDeck
       || target.id.startsWith('story-') || target === SHRINE_BELL_SPOT || target === SIA_APPARITION_SPOT || observingPatient;
