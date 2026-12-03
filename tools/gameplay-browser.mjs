@@ -295,7 +295,7 @@ test('공격을 중단당하거나 죽은 적은 이전 명중 예약을 실행�
   assert.equal(result.state, 'dead');
 });
 
-test('적 명중은 저프레임에서도 게임 시간 590ms 이후 한 번만 발생한다', async () => {
+test('적 명중은 저프레임에서도 준비 동작+타격 시간이 지난 뒤 한 번만 발생한다', async () => {
   await load();
   const results = await evaluate(`(() => {
     const s = window.__game.scene.getScene('game'), p = s.player, e = s.enemies[0];
@@ -304,17 +304,19 @@ test('적 명중은 저프레임에서도 게임 시간 590ms 이후 한 번만 
     for (const delta of [1000 / 60, 100]) {
       p.revive(1000, 650); p.invulnerableUntil = 0; e.character.revive(1100, 650);
       s.now = 0; e.beginWindup(0, -1); const hits = [];
+      // 명중 시각은 준비 동작 + 타격 시간 (예고 길이를 바꾸면 함께 따라온다)
+      const strikeAt = e.windupMs + e.strikeMs;
       s.onEnemyStrike = (enemy) => { hits.push(s.now); strike(enemy); };
       s.tweens.getDelta = () => delta;
       while (s.now < 1000) { s.update(0, delta); s.tweens.update(); }
-      results.push({ delta, hits, hp: p.hp, maxHp: p.maxHp, state: e.state });
+      results.push({ delta, hits, strikeAt, hp: p.hp, maxHp: p.maxHp, state: e.state });
     }
     s.tweens.getDelta = getDelta; s.onEnemyStrike = strike;
     return results;
   })()`);
   for (const run of results) {
     assert.equal(run.hits.length, 1);
-    assert.ok(run.hits[0] >= 590 && run.hits[0] < 590 + Math.min(run.delta, 50) + 1e-6);
+    assert.ok(run.hits[0] >= run.strikeAt - 1e-6 && run.hits[0] < run.strikeAt + Math.min(run.delta, 50) + 1e-6, JSON.stringify(run));
     assert.equal(run.hp, run.maxHp - 8);
     assert.equal(run.state, 'recover');
   }
@@ -1733,9 +1735,12 @@ test('마을 출구로 사냥터에 갔다가 돌아오고, 체력·레벨은 �
   await load('village');
   const result = await evaluate(`(async () => {
     const { exitPoint } = await import('/src/world/mapNavigation.ts');
+    const { MAPS } = await import('/src/world/maps.ts');
     const g = window.__game, s = g.scene.getScene('game');
     let t = performance.now();
     const step = (n = 1) => { for (let i = 0; i < n; i++) g.step(t += 16, 16); };
+    // 사냥터의 몬스터 수는 맵 정의(world/maps.ts)를 따른다(수를 조정해도 테스트가 따라온다).
+    const spawns = { south: MAPS['south-field'].enemies.length, east: MAPS['east-stream'].enemies.length };
     const travel = async (x, y) => {
       // 장면이 다시 시작되면 플레이어도 새로 만들어지므로 매번 s.player를 쓴다.
       const from = s.mapId; s.player.placeAt(x, y); step();
@@ -1763,7 +1768,7 @@ test('마을 출구로 사냥터에 갔다가 돌아오고, 체력·레벨은 �
     const backFromNorth = await travelTo('village');
     await travelTo('east-stream');
     const restartedHere = (() => { s.scene.restart(); step(2); return { map: s.mapId, hp: s.player.hp, maxHp: s.player.maxHp }; })();
-    return { village, south, backFromSouth, west, backFromWest, east, backFromEast, north, backFromNorth, restartedHere };
+    return { village, south, backFromSouth, west, backFromWest, east, backFromEast, north, backFromNorth, restartedHere, spawns };
   })()`);
   assert.deepEqual(result.village, { enemies: 0, map: 'village' });
   assert.equal(result.south.started, true);
@@ -1771,7 +1776,7 @@ test('마을 출구로 사냥터에 갔다가 돌아오고, 체력·레벨은 �
   assert.equal(result.south.map, 'south-field');
   assert.deepEqual([result.south.x, result.south.y], [1687.4, 600.6]);
   assert.equal(result.south.hp, 75);
-  assert.equal(result.south.enemies, 10);
+  assert.equal(result.south.enemies, result.spawns.south);
   assert.equal(result.south.traveling, false);
   assert.equal(result.backFromSouth.map, 'village');
   // 남문 아치 그림 뒤가 아니라 아치 안쪽 광장에 선다.
@@ -1783,7 +1788,7 @@ test('마을 출구로 사냥터에 갔다가 돌아오고, 체력·레벨은 �
   // 서문 기둥과 문지기 사이가 아니라 문 안쪽으로 조금 들어온 곳에 선다.
   assert.deepEqual([result.backFromWest.x, result.backFromWest.y], [mapLength(400), mapLength(1050)]);
   assert.equal(result.east.map, 'east-stream');
-  assert.equal(result.east.enemies, 5);
+  assert.equal(result.east.enemies, result.spawns.east);
   assert.equal(result.backFromEast.map, 'village');
   assert.equal(result.north.map, 'village-north');
   assert.equal(result.backFromNorth.map, 'village');
@@ -2495,7 +2500,8 @@ test('캐릭터 창: 포인트로 능력치를 올리고, 도란에게 장비를
     return { before, opened, panelCounts, frozen, vit, smithy, gold, hands, equipped, damage: s.stats.damageMax, critChance: s.derived.critChance, critDamage: s.derived.critDamage };
   })()`);
   assert.equal(result.opened, true);
-  assert.deepEqual(result.panelCounts, { stats: 4, metrics: 8 });
+  // 민첩 확률 회피를 없애며 '회피 확률' 줄도 뺐다(9645ade): 공격력·체력·마나·받는 피해·회피 재사용 대기·치명타 확률·치명타 피해
+  assert.deepEqual(result.panelCounts, { stats: 4, metrics: 7 });
   assert.equal(result.frozen, true);
   assert.equal(result.before.points, 6);
   assert.deepEqual(result.vit, { maxHp: result.before.maxHp + 10, points: 4 });
@@ -4115,7 +4121,8 @@ test('일반 병사들은 그림을 공유하고 세 문에 두 명씩 서며 �
   })()`);
   assert.deepEqual([plaza.count,plaza.posts,plaza.patrol],[8,6,2]);
   for(const key of ['stationary','walking','onGround','shared'])assert.equal(plaza[key],true,key);
-  assert.equal(plaza.frames,32);assert.equal(plaza.textures.length,3);
+  // 병사는 여럿이어도 그림을 나눠 쓴다: 걷기(정면·대각선), 전투, 쓰러짐 시트 하나씩.
+  assert.equal(plaza.frames,32);assert.deepEqual([...plaza.textures].sort(),['npc-soldier-cardinal','npc-soldier-combat','npc-soldier-diagonal','npc-soldier-fallen']);
   assert.deepEqual(plaza.dialogue,{open:true,name:'서문 병사',key:'portrait-soldier'});
   await load('village-north');
   const north=await evaluate(`(()=>{const s=window.__game.scene.getScene('game');return s.npcs.filter(n=>n.def.skin==='soldier').map(n=>({wander:n.def.wander,clear:s.walkArea.contains(n.x,n.y)}));})()`);
@@ -4226,6 +4233,8 @@ test('회피·막기는 원형 대기가 줄어들고 메뉴에서는 멈추며 
     const s=window.__game.scene.getScene('game');
     const tick=(n=1)=>{for(let i=0;i<n;i++)s.update(0,50);};
     const state=b=>({seconds:b.cooldownSeconds,step:b.cooldownStep,visible:b.cooldownShade.visible});
+    // 앞 테스트(캐릭터 창)가 저장한 민첩 포인트가 회피 대기를 줄이지 않게 기본 배율로 맞춘다.
+    s.derived.dodgeCooldown=1;
     // 게임 시계가 소수 ms에서 시작해도(실제 프레임 간격에 따라 달라진다) 남은 초가 1초 더 보이지 않아야 한다.
     s.now=1573.3629902798957;
     s.dodgeButton.pressed=true;tick();const dodge=state(s.dodgeButton);
@@ -5009,11 +5018,12 @@ test('페른의 수레는 여행 물품만 팔고, 푸른 이슬은 마나를, �
     const usedHerb = s.useHealItem('antidote-herb'), slowedAfter = s.now < s.slowedUntil;
     s.nextUseAt = 0;
     const unused = s.useHealItem('antidote-herb');
-    // 빠른 칸 선택 창: 소모품 다섯이 한 줄로 겹치지 않게 늘어선다
+    // 빠른 칸 선택 창: 소모품 타일이 서로 겹치지 않게 늘어선다(많으면 여러 줄)
     s.openQuickSlot(0);
     const tiles = s.quickSlotPanel.rows.map(r => ({ id: r.id, b: r.button.getBounds() }));
     s.quickSlotPanel.close();
-    const overlap = tiles.some((a, i) => tiles.some((b, j) => i < j && a.b.right > b.b.left && b.b.right > a.b.left));
+    const overlap = tiles.some((a, i) => tiles.some((b, j) => i < j
+      && a.b.right > b.b.left && b.b.right > a.b.left && a.b.bottom > b.b.top && b.b.bottom > a.b.top));
     return { title, shown, paged, second, bought, gold, usedDew, mpAfter, maxMp, usedHerb, slowedAfter, unused, tileIds: tiles.map(t => t.id), overlap,
       inside: tiles.every(t => t.b.left >= 0 && t.b.right <= s.scale.gameSize.width) };
   })()`);
@@ -5257,6 +5267,19 @@ test('동쪽 고갯길은 개울가에서 왕복하며 큰 카메라·지도·�
 });
 
 test('물안개 나루는 바닥을 1:1로 표시하고 고갯길에서 왕복하며 두 선착장만 강 위로 걸을 수 있다', async () => {
+  // 나루로 가는 출구는 "멈춘 나루"를 받은 뒤에야 열린다(ferryOpen): 그 앞의 메인 퀘스트를 끝낸 저장으로 시작한다.
+  await load('east-pass&companion=none');
+  await evaluate(`(async () => {
+    const { QUESTS } = await import('/src/story/quests.ts');
+    const seed = {};
+    for (const q of QUESTS.filter(q => q.main)) {
+      if (q.id === 'still-ferry') break;
+      seed[q.id] = { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) };
+    }
+    seed['still-ferry'] = { status: 'active', count: 0, step: 0 };
+    localStorage.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
+    return true;
+  })()`);
   await load('east-pass&companion=none');
   await evaluate(`(() => { const s = window.__game.scene.getScene('game');
     s.player.placeAt(4680, 1960); window.__ferryTime = performance.now(); })()`);
@@ -5281,6 +5304,7 @@ test('물안개 나루는 바닥을 1:1로 표시하고 고갯길에서 왕복�
     decks: [true, true], water: [false, false, false, false], spawn: [593.75, 1609.375] });
   await evaluate(`window.__game.scene.getScene('game').player.placeAt(181.25, 1609.375)`);
   await reached('east-pass');
+  await evaluate(`localStorage.removeItem('untitled-rpg.quests')`);
 });
 
 test('멈춘 나루: 나루 사람들이 제 그림으로 서고(여관 주인과 핀은 여관 안), 에반에게 말을 걸면 다음 단계로, 종소리의 밤 전에는 여관에서 쉬어 가지 않는다', async () => {
