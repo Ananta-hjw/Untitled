@@ -284,6 +284,19 @@ export function foundryOpen(state: QuestState): boolean {
   return !!state['marta-song'];
 }
 
+/** 퀘스트 11 "사라진 청동"의 id (아직 만들지 않았다). */
+export const MISSING_BRONZE_QUEST = 'missing-bronze';
+
+/**
+ * 모르간 창고 뒷문(나루 ↔ 갈대밭 늪 지름길)은 퀘스트 11 "사라진 청동"이 끝난 뒤에만 열 수 있다
+ * (docs/metroidvania-design.md 4-2). 퀘스트 11에서 이 뒷문이 늪으로 이어진다는 것을 알아낸다.
+ * 그 전에는 늪 쪽 빗장이 안에서 질려 있어 열리지 않고, 예전에 열어 둔 저장도 닫힌 것으로 본다.
+ * 퀘스트 11은 아직 없으므로 지금은 늘 닫혀 있다.
+ */
+export function ferryBackGateUnlocked(state: QuestState): boolean {
+  return (state as Partial<Record<string, { status: string }>>)[MISSING_BRONZE_QUEST]?.status === 'done';
+}
+
 /** 떠날 채비 전 동쪽 고갯길 통로에 닿았을 때 시온이 자연스럽게 되돌아서는 대사. */
 export function eastPassBlockedDialogue(state: QuestState): DialogueLine[] {
   const text = state['fern-cart']?.status === 'done'

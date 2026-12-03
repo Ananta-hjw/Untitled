@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FERRY_FOG_PATH, FERRY_INN_DOOR, FERRY_NIGHT_PHANTOMS, FERRY_RIVERBANK, FERRY_SLEEPWALK_PATH, ferryInnRestOpen, ferryNight, ferryNightSpawns, ferryNightStep } from '../src/story/chapterTwo.ts';
-import { CHAPTER_TWO_INSPECTIONS, FERN, FERN_CART, FERN_CART_FOOTPRINT, chapterTwoDialogue, chapterTwoSpots, eastPassBlockedDialogue, eastPassOpen, shelterRestOpen, chapterTwoNpcs, chapterTwoStarted, fernCartVisible, fernMothHunt, fernShopOpen } from '../src/story/chapterTwo.ts';
+import { CHAPTER_TWO_INSPECTIONS, FERN, FERN_CART, FERN_CART_FOOTPRINT, chapterTwoDialogue, chapterTwoSpots, eastPassBlockedDialogue, eastPassOpen, ferryBackGateUnlocked, MISSING_BRONZE_QUEST, shelterRestOpen, chapterTwoNpcs, chapterTwoStarted, fernCartVisible, fernMothHunt, fernShopOpen } from '../src/story/chapterTwo.ts';
 import { QUESTS, continueMainQuest, parseQuests, recordEvent, serializeQuests, talkTo } from '../src/story/quests.ts';
 import { MAPS, findExit, walkable } from '../src/world/maps.ts';
 import { findInteractable } from '../src/world/interactables.ts';
@@ -605,4 +605,11 @@ test('퀘스트 10 마르타의 노래: 그날 밤에도 뒤 마르타 → 여�
   assert.equal(done.completed?.id, 'marta-song');
   assert.ok(done.lines.some(l => l.text.includes('밀랍')));
   assert.ok(done.lines.some(l => l.text.includes('모르간의 창고')));
+});
+
+test('모르간 창고 뒷문 지름길은 퀘스트 11 사라진 청동이 끝나야 열 수 있다', () => {
+  assert.equal(ferryBackGateUnlocked({}), false);
+  assert.equal(ferryBackGateUnlocked({ 'marta-song': { status: 'done', count: 0 } }), false);
+  assert.equal(ferryBackGateUnlocked({ [MISSING_BRONZE_QUEST]: { status: 'active', count: 0 } }), false);
+  assert.equal(ferryBackGateUnlocked({ [MISSING_BRONZE_QUEST]: { status: 'done', count: 0 } }), true);
 });

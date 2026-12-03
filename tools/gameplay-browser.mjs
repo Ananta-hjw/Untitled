@@ -434,7 +434,7 @@ test('터치·키보드의 짧은 공격과 콤보 예약을 처리하고 누르
   }
 });
 
-test('갈대밭의 나무 데크와 창고 뒷문은 따로 개통하며 뒷문으로 왕복하고 재접속해도 유지된다', async () => {
+test('갈대밭의 나무 데크는 바로 내릴 수 있지만, 창고 뒷문은 퀘스트 11 사라진 청동 전에는 안에서 잠겨 열리지 않는다', async () => {
   await load('reed-swamp');
   const before = await evaluate(`(() => {
     const s = window.__game.scene.getScene('game');
@@ -443,6 +443,8 @@ test('갈대밭의 나무 데크와 창고 뒷문은 따로 개통하며 뒷문�
     const gate = s.children.getByName('village-prop-ferry-back-gate');
     const deckLever = s.interactables.find(a => a.id === 'swamp-deck-winch');
     const gateLever = s.interactables.find(a => a.id === 'swamp-gate-latch');
+    const callouts = [];
+    s.hud.showCallout = text => callouts.push(text);
     const interact = spot => {
       s.player.placeAt(spot.x, spot.y);
       s.updateInteraction(s.now);
@@ -456,45 +458,34 @@ test('갈대밭의 나무 데크와 창고 뒷문은 따로 개통하며 뒷문�
     const deckAction = interact(deckLever);
     const deckOnly = [deck.texture.key, crosses(), !!s.map.localShortcut, s.map.exits.some(e => e.shortcut)];
     const gateAction = interact(gateLever);
-    const labels = s.worldMap.labels.filter(l => l.target === 'ferry-village').map(l => l.text.text);
-    window.__ferryShortcutClock = performance.now();
-    s.player.placeAt(1960, 1320);
-    return { closed, deckAction, deckOnly, gateAction, openGate: gate.texture.key, labels, leaves: s.checkExit() };
+    return { closed, deckAction, deckOnly, gateAction, gate: gate.texture.key, exits: s.map.exits.some(e => e.shortcut),
+      latch: s.interactables.includes(gateLever), callouts,
+      saved: localStorage.getItem('untitled-rpg.ferry-back-gate') };
   })()`);
   assert.deepEqual(before.closed, ['swamp-hinged-deck-closed', 'ferry-back-gate-closed', false, false]);
   assert.equal(before.deckAction, '데크 내리기');
   assert.deepEqual(before.deckOnly, ['swamp-hinged-deck-open', true, true, false]);
-  assert.equal(before.gateAction, '문 빗장 열기');
-  assert.equal(before.openGate, 'ferry-back-gate-open');
-  assert.equal(before.labels.length, 2);
-  assert.ok(before.labels.some(label => label.includes('지름길')));
-  assert.equal(before.leaves, true);
+  assert.equal(before.gateAction, '살펴보기');
+  assert.equal(before.gate, 'ferry-back-gate-closed');
+  assert.equal(before.exits, false);
+  assert.equal(before.latch, true, '잠긴 뒷문은 다시 살펴볼 수 있다');
+  assert.ok(before.callouts.includes('안쪽에서 빗장이 질려 있다 · 열리지 않는다'), JSON.stringify(before.callouts));
+  assert.equal(before.saved, null);
 
-  const reached = async map => until(() => evaluate(`(() => {
-    const g = window.__game, s = g.scene.getScene('game');
-    g.headlessStep(window.__ferryShortcutClock += 16, 16);
-    return s.mapId === ${JSON.stringify(map)} && s.sys.isActive() && !!s.damageNumbers && !s.traveling;
-  })()`));
-  await reached('ferry-village');
-  assert.deepEqual(await evaluate(`(() => {
-    const s = window.__game.scene.getScene('game');
-    const arrived = [s.player.x, s.player.y], exit = s.map.exits.find(e => e.shortcut);
-    const crosses = s.walkArea.hasClearPath(2460, 1240, 2460, 1110);
-    s.player.placeAt(2460, 1110);
-    return { arrived, crosses, to: exit.to, leaves: s.checkExit() };
-  })()`), { arrived: [2460, 1240], crosses: true, to: 'reed-swamp', leaves: true });
-  await reached('reed-swamp');
-  assert.deepEqual(await evaluate(`(() => {
-    const s = window.__game.scene.getScene('game');
-    return [s.player.x, s.player.y, !!s.map.localShortcut];
-  })()`), [1960, 1172, true]);
-  await load('reed-swamp');
-  assert.equal(await evaluate(`(() => {
-    const s = window.__game.scene.getScene('game');
+  // 예전에 열어 둔 저장이 남아 있어도 퀘스트 11 전에는 닫힌 것으로 본다. 데크는 다시 불러와도 열려 있다.
+  await evaluate(`localStorage.setItem('untitled-rpg.ferry-back-gate', 'open')`);
+  for (const map of ['reed-swamp', 'ferry-village']) {
+    await load(map);
+    assert.deepEqual(await evaluate(`(() => {
+      const s = window.__game.scene.getScene('game');
+      const gate = s.children.getByName('village-prop-ferry-back-gate');
+      return { gate: gate.texture.key, exit: s.map.exits.some(e => e.shortcut), deck: s.mapId === 'reed-swamp' ? !!s.map.localShortcut : true };
+    })()`), { gate: 'ferry-back-gate-closed', exit: false, deck: true }, map);
+  }
+  await evaluate(`(() => {
     localStorage.removeItem('untitled-rpg.ferry-back-gate');
     localStorage.removeItem('untitled-rpg.reed-swamp-deck');
-    return !!s.map.localShortcut && s.map.exits.some(e => e.shortcut);
-  })()`), true);
+  })()`);
 });
 
 test('금 간 벽은 접근해서 살펴볼 수 있고 통과하거나 이동할 수 없다', async () => {

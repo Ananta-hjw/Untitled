@@ -133,7 +133,7 @@ import { MARKER_STYLE, Npc, preloadNpcs } from '../entities/Npc';
 import { NPCS, nextStressCount, stressNpcs } from '../world/npcs';
 import { drawFerryArtPreview, preloadFerryArtPreview } from '../world/ferryArtPreview';
 import { chapterTwoPreviewNpcs, isCastPreviewGroup, isFerryArtPreview, previewCastNpcs, type CastPreviewGroup } from '../world/chapterTwoNpcs';
-import { CHAPTER_TWO_INSPECTIONS, FERN, FERN_CART, FERN_CART_FOOTPRINT, chapterTwoDialogue, chapterTwoNpcs, chapterTwoSpots, eastPassBlockedDialogue, eastPassOpen, foundryOpen, FERRY_PEOPLE, FERRY_WITNESS_POSES, FERRY_INN, FERRY_SMITHY, STORY_SPOT_ART, ferryInnRepaired, ferryOpen, martaShopOpen, BELL_RINGER_CAUGHT_POSES, BELL_RINGER_LEAVE_PATH, ferryDusk, FERRY_NIGHT_START, FERRY_NIGHT_LEVEL, FERRY_RIVERBANK, FERRY_SLEEPWALK_PATH, ferryInnRestOpen, ferryNight, ferryNightSpawns, ferryNightStep, thatNightStep, fernCartState, fernCartVisible, fernExtraStock, fernMothHunt, fernShopOpen, shelterRestOpen } from '../story/chapterTwo';
+import { CHAPTER_TWO_INSPECTIONS, FERN, FERN_CART, FERN_CART_FOOTPRINT, chapterTwoDialogue, chapterTwoNpcs, chapterTwoSpots, eastPassBlockedDialogue, eastPassOpen, ferryBackGateUnlocked, foundryOpen, FERRY_PEOPLE, FERRY_WITNESS_POSES, FERRY_INN, FERRY_SMITHY, STORY_SPOT_ART, ferryInnRepaired, ferryOpen, martaShopOpen, BELL_RINGER_CAUGHT_POSES, BELL_RINGER_LEAVE_PATH, ferryDusk, FERRY_NIGHT_START, FERRY_NIGHT_LEVEL, FERRY_RIVERBANK, FERRY_SLEEPWALK_PATH, ferryInnRestOpen, ferryNight, ferryNightSpawns, ferryNightStep, thatNightStep, fernCartState, fernCartVisible, fernExtraStock, fernMothHunt, fernShopOpen, shelterRestOpen } from '../story/chapterTwo';
 import fernCartDamagedUrl from '../assets/village/rowen/fern-cart-damaged.webp?url';
 import fernCartRepairedUrl from '../assets/village/rowen/fern-cart-repaired.webp?url';
 import { PerfOverlay } from '../ui/PerfOverlay';
@@ -634,7 +634,7 @@ export class GameScene extends Phaser.Scene {
       if (this.mapId === 'east-pass') {
         this.map = eastPassLadderMap(this.map, this.shortcutOpened(PASS_LADDER_KEY));
       } else if (this.mapId === 'ferry-village' || this.mapId === 'reed-swamp') {
-        this.map = ferrySwampShortcutMap(this.map, this.shortcutOpened(FERRY_BACK_GATE_KEY), this.shortcutOpened(SWAMP_DECK_KEY));
+        this.map = ferrySwampShortcutMap(this.map, this.ferryBackGateOpened(), this.shortcutOpened(SWAMP_DECK_KEY));
       } else {
         this.map = rowenShortcutMap(this.map, this.shortcutOpened(ROWEN_SHORTCUT_KEY));
       }
@@ -1726,9 +1726,19 @@ export class GameScene extends Phaser.Scene {
     return true;
   }
 
+  /** 창고 뒷문이 열려 있는지: 열어 둔 기록이 있어도 퀘스트 11 "사라진 청동" 전이면 닫힌 것으로 본다. */
+  private ferryBackGateOpened(): boolean {
+    return ferryBackGateUnlocked(this.quests) && this.shortcutOpened(FERRY_BACK_GATE_KEY);
+  }
+
   private openFerrySwampShortcut(lever: Interactable): void {
     const gate = lever === SWAMP_GATE_LATCH;
-    const opened = ferrySwampShortcutMap(MAPS['reed-swamp'], gate || this.shortcutOpened(FERRY_BACK_GATE_KEY),
+    if (gate && !ferryBackGateUnlocked(this.quests)) {
+      this.hud.showCallout('안쪽에서 빗장이 질려 있다 · 열리지 않는다');
+      this.hideTalkMarker();
+      return;
+    }
+    const opened = ferrySwampShortcutMap(MAPS['reed-swamp'], gate || this.ferryBackGateOpened(),
       !gate || this.shortcutOpened(SWAMP_DECK_KEY));
     const key = gate ? FERRY_BACK_GATE_KEY : SWAMP_DECK_KEY;
     const prop = gate ? FERRY_BACK_GATE_PROP : SWAMP_DECK_PROP;
@@ -3189,7 +3199,7 @@ export class GameScene extends Phaser.Scene {
       || target.id.startsWith('story-') || target === SHRINE_BELL_SPOT || target === SIA_APPARITION_SPOT || observingPatient;
     const action: ActionIcon = leaving ? 'exit' : enter ? 'enter' : inspecting ? 'inspect' : target.id.startsWith('rest-') ? 'rest' : target.id.startsWith('heal-') ? 'heal' : 'talk';
     const ladderLabel = !this.map.localShortcut ? '사다리 내리기' : target === PASS_LADDER_TOP ? '내려가기' : '올라가기';
-    const label = swampGate ? '문 빗장 열기' : swampDeck ? '데크 내리기' : passLadder ? ladderLabel : bridgeLever ? '다리 내리기' : leaving ? '나가기' : enter ? '들어가기' : target === SHRINE_BELL_SPOT ? '종 울리기' : action === 'inspect' ? '살펴보기' : action === 'rest' ? '쉬기' : action === 'heal' ? '치료받기' : '대화';
+    const label = swampGate ? (ferryBackGateUnlocked(this.quests) ? '문 빗장 열기' : '살펴보기') : swampDeck ? '데크 내리기' : passLadder ? ladderLabel : bridgeLever ? '다리 내리기' : leaving ? '나가기' : enter ? '들어가기' : target === SHRINE_BELL_SPOT ? '종 울리기' : action === 'inspect' ? '살펴보기' : action === 'rest' ? '쉬기' : action === 'heal' ? '치료받기' : '대화';
     this.setPrimaryAction(action, label);
     marker.setText(swampGate ? '창고 뒷문' : swampDeck ? '나무 데크' : passLadder ? '쉼터 사다리' : bridgeLever ? '통나무 다리' : leaving ? '▼ 나가기' : enter ? `▲ ${enter.label}` : target.inspect?.label ?? '···');
     marker.setVisible(true).setPosition(target.x + (target.markerOffsetX ?? 0), target.y - target.markerHeight - 6 * Math.abs(Math.sin(time / 260)));
