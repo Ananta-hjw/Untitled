@@ -209,23 +209,23 @@
       "texture": "hero-academy-parry-deflect",
       "x": 4,
       "y": 620,
-      "w": 184,
+      "w": 160,
       "h": 304,
-      "originX": 0.544,
+      "originX": 0.4258,
       "originY": 1,
       "scale": 1,
       "grip": {
-        "x": 172,
-        "y": 166
+        "x": 144,
+        "y": 128
       },
       "blade": {
         "base": {
-          "x": 174.08,
-          "y": 154.18
+          "x": 145.25,
+          "y": 116.07
         },
         "tip": {
-          "x": 200.13,
-          "y": 6.46
+          "x": 160.93,
+          "y": -33.11
         }
       },
       "weaponBehind": true
@@ -233,25 +233,25 @@
     {
       "name": "parry-deflect-back-2",
       "texture": "hero-academy-parry-deflect",
-      "x": 192,
+      "x": 168,
       "y": 642,
-      "w": 212,
+      "w": 185,
       "h": 282,
-      "originX": 0.5186,
+      "originX": 0.4422,
       "originY": 1,
       "scale": 1,
       "grip": {
-        "x": 14,
-        "y": 114
+        "x": 138,
+        "y": 142
       },
       "blade": {
         "base": {
-          "x": 8.37,
-          "y": 103.4
+          "x": 144,
+          "y": 131.61
         },
         "tip": {
-          "x": -62.05,
-          "y": -29.04
+          "x": 219,
+          "y": 1.71
         }
       },
       "weaponBehind": true
@@ -259,25 +259,25 @@
     {
       "name": "parry-deflect-back-3",
       "texture": "hero-academy-parry-deflect",
-      "x": 408,
-      "y": 628,
-      "w": 207,
-      "h": 296,
-      "originX": 0.5039,
+      "x": 357,
+      "y": 626,
+      "w": 167,
+      "h": 298,
+      "originX": 0.4661,
       "originY": 1,
       "scale": 1,
       "grip": {
-        "x": 194,
-        "y": 96
+        "x": 148,
+        "y": 132
       },
       "blade": {
         "base": {
-          "x": 197.71,
-          "y": 84.59
+          "x": 151.31,
+          "y": 120.46
         },
         "tip": {
-          "x": 244.06,
-          "y": -58.07
+          "x": 192.66,
+          "y": -23.73
         }
       },
       "weaponBehind": true
