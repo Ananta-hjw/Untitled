@@ -28,11 +28,13 @@ export type QuestId = 'ruan-training' | 'ruan-dodge' | 'ruan-parry' | 'ruan-fiel
   // 2장 메인 7, 서브 4·5
   | 'missing-five' | 'leaky-roof' | 'tangled-nets'
   // 2장 메인 8, 9, 10
-  | 'two-bells' | 'that-night' | 'marta-song';
+  | 'two-bells' | 'that-night' | 'marta-song'
+  // 2장 메인 11, 12, 서브 7
+  | 'missing-bronze' | 'bell-tongue' | 'medicine-debt';
 
 /** 게임에서 일어나서 퀘스트 목표를 채우는 일 */
 export type QuestEvent =
-  | { type: 'kill'; map: MapId; monster?: MonsterKind; encounter?: 'village-raid' }
+  | { type: 'kill'; map: MapId; monster?: MonsterKind; encounter?: QuestEncounter }
   | { type: 'finisher' }
   // 초반 전투 수련(story/tutorial.ts): 회피, 패링 성공, 회복 아이템 사용, 공명 사용
   | { type: 'dodge' }
@@ -42,6 +44,9 @@ export type QuestEvent =
   | { type: 'talk'; npc: NpcId }
   | { type: 'inspect'; spot: InspectSpot; map: MapId };
 
+/** 특정 싸움에서 쓰러뜨린 적만 세는 목표: 1장 습격, 퀘스트 12의 늪 중간 보스 "진흙 아가리" */
+export type QuestEncounter = 'village-raid' | 'swamp-maw';
+
 /** 살펴보기 지점 (story/chapterOne.ts의 SPOTS) */
 export type InspectSpot =
   | 'south-watch' | 'home-search' | 'moth-nest' | 'north-alley' | 'pass-summit' | 'ferry-forge' | 'reed-kite'
@@ -49,7 +54,8 @@ export type InspectSpot =
   | 'pass-herb-1' | 'pass-herb-2' | 'pass-herb-3' | 'pass-herb-4' | 'pass-herb-5'
   | 'reed-bundle-1' | 'reed-bundle-2' | 'reed-bundle-3' | 'tangled-net-1' | 'tangled-net-2' | 'tangled-net-3'
   | 'bronze-shard' | 'toby-trail-1' | 'toby-trail-2'
-  | 'ford-tracks' | 'sia-thread' | 'song-wall';
+  | 'ford-tracks' | 'sia-thread' | 'song-wall'
+  | 'warehouse-ledger' | 'warehouse-bell' | 'bell-clapper';
 
 export interface QuestObjective {
   /** 추적 표시에 나오는 글 (예: "남쪽 들판의 슬라임") */
@@ -61,7 +67,7 @@ export interface QuestObjective {
   /** talk: 이 사람에게 말을 걸어야 한다 */
   npc?: NpcId;
   spot?: string;
-  encounter?: 'village-raid';
+  encounter?: QuestEncounter;
   monster?: MonsterKind;
   lines?: DialogueLine[];
   /** 이 단계를 마치면 배우는 기술 */
@@ -71,7 +77,11 @@ export interface QuestObjective {
   /** 이 단계를 마친 대화 뒤 날이 밝아 나루 여관에서 아침을 맞는다 (퀘스트 9: 토비가 사라진 밤이 끝난다) */
   morning?: boolean;
   /** 이 단계를 마친 대화 뒤에 그 자리에서 보는 연출 (퀘스트 6: 여관의 밤, 물가에서 깨어남) */
-  cutscene?: 'night-bell' | 'river-wake';
+  cutscene?: 'night-bell' | 'river-wake' | 'dull-bell';
+  /** 이 단계를 마친 대화 뒤 화면이 어두워졌다가 그곳으로 옮겨 간다 (퀘스트 11: 모르간을 데리고 강가의 에반에게) */
+  moveTo?: 'riverbank';
+  /** talk: 이 대화로 단계를 마치려면 이만큼의 골드를 낸다 (서브 7: 약초 가게에서 약을 산다). 모자라면 단계가 넘어가지 않는다. */
+  cost?: number;
   /** ifDone 퀘스트를 끝냈으면 lines 대신 쓰는 대사 */
   linesIf?: LineVariant[];
 }
@@ -159,6 +169,7 @@ const innkeeper = (text: string): DialogueLine => ({ speaker: '여관 주인', p
 const morgan = (text: string): DialogueLine => ({ speaker: '모르간', portrait: 'morgan', text });
 const ringer = (text: string): DialogueLine => ({ speaker: '종을 울리던 사내', portrait: 'bell-ringer', text });
 const narrate = (speaker: string, text: string): DialogueLine => ({ speaker, text });
+const line2 = (portrait: DialogueLine['portrait'], speaker: string, text: string): DialogueLine => ({ speaker, portrait, text });
 
 export const QUESTS: QuestDef[] = [
   {
@@ -821,6 +832,102 @@ export const QUESTS: QuestDef[] = [
       hero('(창고 뒤에서 주운 청동 부스러기, 귀에 꽂은 노란 밀랍. …둘 다 모르간의 창고 쪽이다.)'),
     ],
   },
+  {
+    // 퀘스트 11 (docs/story-chapter2.md "사라진 청동"): 낮에 일꾼들이 지키는 모르간의 창고에 숨어 들어가(world/stealth.ts),
+    // 운반 장부와 안쪽 구석의 천을 덮은 청동 종·밀랍 자루를 찾는다. 모르간이 들어와 무릎을 꿇고 털어놓는다(뒷문은 늪으로 이어진다).
+    // 화면이 바뀌어 강가의 에반 앞에서 말뚝 물길을 털어놓고, 남은 밀랍을 마르타에게 가져간다.
+    id: 'missing-bronze', title: '사라진 청동', giver: 'marta', main: true, requires: 'marta-song', completeOnTarget: true,
+    objective: { label: '대장간의 마르타와 이야기하기', need: 1, event: 'talk', npc: 'marta' },
+    steps: [
+      { label: '대장간의 마르타와 이야기하기', need: 1, event: 'talk', npc: 'marta', lines: [
+        marta('모르간의 창고라… 그 사람이 쌀과 등불을 나눠 주는 동안 아무도 창고 안을 들여다본 적이 없지.'),
+        marta('낮에는 일꾼들이 창고를 지킨다. 대놓고 열어 달라면 문부터 잠글 게다.'),
+        hero('몰래 들어가 볼게요. 상자 뒤로 숨어 다니면 될 거예요.'),
+        marta('일꾼들 눈길 닿는 데로는 가지 마라. 칼 소리, 발 구르는 소리도 다 들린다. 들키면 끝이야.')] },
+      { label: '창고에 몰래 들어가 운반 장부 찾기', need: 1, event: 'inspect', map: 'in-ferry-morgan-warehouse', spot: 'warehouse-ledger' },
+      { label: '창고 안쪽 구석을 살펴보기', need: 1, event: 'inspect', map: 'in-ferry-morgan-warehouse', spot: 'warehouse-bell' },
+      { label: '창고에 들어온 모르간과 이야기하기', need: 1, event: 'talk', npc: 'morgan', moveTo: 'riverbank', lines: [
+        morgan('…거기서 뭘 하는 거요.'),
+        hero('사당의 종이에요. 그리고 마르타 할머니의 밀랍.'),
+        morgan('…………'),
+        narrate('모르간의 창고', '모르간의 손에서 등불이 떨어졌다. 그는 천천히 무릎을 꿇었다.'),
+        morgan('…처음엔 팔 생각이었어. 오래된 청동이니까. 사람이 사라질 줄은 몰랐어. 정말이야.'),
+        morgan('처음 사람이 사라진 밤에 알았지. 그 소리는 종이 아니라는 걸. 종은 내 창고에 있었으니까.'),
+        morgan('되돌려 놓으려 했어. 그런데 추가 없었고, 섬은 무서웠고… 배를 대려 하면 안개 속에서 뭔가가 나를 봤어. 그러다 계산을 했지.'),
+        morgan('다들 강을 무서워하니까, 그게 장사에 좋았어. 가짜 종은 내가 시켰어. 밀랍도 내가 훔쳤고. 솜으로는 안 되더군.'),
+        morgan('창고 뒷문 말이오. 그 문이 갈대밭 늪 바깥으로 이어져. 마을 눈을 피해 종을 그 길로 날랐지. 빗장은 늪 쪽에서 질러 두었소.'),
+        hero('…마을에 넘기기 전에, 할 일이 있어요. 에반 할아버지에게 같이 가요.'),
+        morgan('…섬까지 가는 길은 내가 제일 잘 알아. 노는 내가 젓겠소.')] },
+      { label: '강가의 에반 앞에서 모르간의 이야기 듣기', need: 1, event: 'talk', npc: 'evan', lines: [
+        evan('……모르간.'),
+        morgan('눈으로 가면 안개가 배를 돌려. 우린 물속에 말뚝을 박아 뒀소. 노 끝으로 더듬어 가는 거요.'),
+        narrate('강가', '에반이 처음으로 모르간을 똑바로 보았다. 세 번 실패한 길을, 이 사람은 알고 있었다.'),
+        narrate('강가', '에반의 주먹이 쥐어졌다가, 천천히 펴졌다.'),
+        evan('…노는 네가 저어라. 나는 내 딸을 데리러 간다.'),
+        hero('(섬에 갈 세 사람. 남은 건 귀를 막을 밀랍이다.)')] },
+      { label: '대장간의 마르타에게 밀랍 자루 가져가기', need: 1, event: 'talk', npc: 'marta', lines: [
+        hero('할머니, 창고 안쪽에 종이 있었어요. 그리고 이 밀랍 자루도.'),
+        marta('…우리 집 밀랍이로구나. 쓰고 남은 게 이것뿐이야. 세 사람 몫이 겨우 되겠다.'),
+        marta('훔쳐 간 걸로 사람을 구하게 생겼구나.'),
+        marta('누가 종을 떼어 갔는지는 사람들이 돌아올 때까지 우리만 안다. 지금 알려지면 그 사람은 노를 잡기도 전에 맞아 죽어.')] },
+    ],
+    rewardXp: 140, rewardGold: 60, rewardItems: [{ id: 'potion', count: 2 }],
+    offer: [hero('(청동 부스러기와 노란 밀랍. 둘 다 모르간의 창고를 가리킨다. 먼저 마르타 할머니와 이야기하자.)')],
+    reminder: [marta('창고는 낮에 일꾼들이 지킨다. 상자 뒤로, 조용히.')],
+    // 단계: 0 마르타, 1 장부, 2 종, 3 모르간(창고), 4 에반(강가), 5 마르타
+    remindersByStep: {
+      marta: [{ steps: [1, 2], lines: [marta('창고는 낮에 일꾼들이 지킨다. 상자 뒤로, 조용히. 칼은 넣어 두고.')] }],
+      evan: [{ steps: [0, 3], lines: [evan('모르간 창고에 사람들이 드나드는 게 수상하다고? …나는 강만 본다.')] }],
+    },
+    done: [
+      marta('종은 대장간 뒤에 옮겨 두자. 녹부터 닦아야겠다.'),
+      hero('(모르간의 창고 뒷문은 갈대밭 늪으로 이어진다. 늪 쪽에서 빗장을 열면 지름길이 된다.)'),
+    ],
+  },
+  {
+    // 퀘스트 12 (docs/story-chapter2.md "종의 혀"): 되찾은 종에 추가 없다. 모르간이 늪 입구까지 앞장서고,
+    // 쇠 냄새에 몰려든 늪의 중간 보스 "진흙 아가리"를 쓰러뜨려 진흙 속의 추를 찾는다. 마르타가 추를 단 그날 밤,
+    // 방앗간 젊은이가 대장간에서 종을 쳐 버린다(소리가 둔하게 먹히고 안개가 짙어진다). 이튿날 마르타가 종 거는 법을 일러 준다.
+    id: 'bell-tongue', title: '종의 혀', giver: 'marta', main: true, requires: 'missing-bronze', completeOnTarget: true,
+    objective: { label: '대장간의 마르타에게 종 이야기 듣기', need: 1, event: 'talk', npc: 'marta' },
+    steps: [
+      { label: '대장간의 마르타에게 종 이야기 듣기', need: 1, event: 'talk', npc: 'marta', lines: [
+        marta('녹을 닦다 보니 알겠더구나. 이 종엔 혀가 없어.'),
+        marta('"혀를 단 청동이 다시 울면." 추가 없으면 종은 그냥 쇳덩이다. 모르간에게 물어봐라. 그 사람이 날랐으니까.')] },
+      { label: '강가의 모르간에게 종의 추 묻기', need: 1, event: 'talk', npc: 'morgan', lines: [
+        hero('모르간 씨, 종의 추는 어디 있어요?'),
+        morgan('…옮기다 갈대밭 늪에 빠뜨렸소. 무거워서 버리고 왔지.'),
+        morgan('늪 동쪽, 창고 뒷문으로 나가는 길목이오. 내가 앞장서겠소. …이번엔 내가 앞에 서야지.')] },
+      { label: '갈대밭 늪 입구의 모르간에게 가기', need: 1, event: 'talk', npc: 'morgan', lines: [
+        morgan('여기요. 저 아래 진흙에 추를 버렸소. 그런데…'),
+        narrate('갈대밭 늪', '늪 한가운데의 진흙이 숨을 쉬듯 부풀었다가 가라앉았다. 쇠 냄새를 맡은 무언가가 그 아래에 있다.'),
+        morgan('쇠 냄새에 큰 놈이 몰려든 거요. 진흙 속에 숨어 있다가 튀어나오고, 물을 뿜지.'),
+        morgan('…나는 여기서 길을 지키겠소. 뒷문 쪽으로 다른 놈들이 못 오게.'),
+        hero('진흙이 일렁이면 피할게요. 다녀올게요.')] },
+      { label: '진흙 아가리 쓰러뜨리기', need: 1, event: 'kill', map: 'reed-swamp', encounter: 'swamp-maw' },
+      { label: '진흙 속의 종 추 찾기', need: 1, event: 'inspect', map: 'reed-swamp', spot: 'bell-clapper' },
+      { label: '대장간의 마르타에게 추 가져가기', need: 1, event: 'talk', npc: 'marta', cutscene: 'dull-bell', lines: [
+        hero('할머니, 찾았어요. 늪 진흙 속에 박혀 있었어요.'),
+        marta('…이거다. 할머니가 부은 혀야. 오늘 밤 안에 다시 달아 두마.'),
+        narrate('물안개 나루', '그날 밤, 대장간에서는 밤새 쇠 두드리는 소리가 났다. 이튿날 "사당 종을 찾았다"는 말이 마을에 퍼졌다.')] },
+      { label: '대장간의 마르타에게 종 거는 법 듣기', need: 1, event: 'talk', npc: 'marta', lines: [
+        marta('…어젯밤 일은 잊어라. 형을 찾고 싶은 마음은 다 같다.'),
+        marta('종을 거는 법을 일러 주마. 옛 고리는 녹이 슬었을 게다. 쐐기로 고리를 고정하고, 도르래에 줄을 걸어 둘이 올려라.'),
+        marta('종이 들보에 안전하게 걸린 뒤에야 줄 당기는 손을 놓아도 된다. 마지막엔 줄을 세 번 꿰어 묶고, 입이 강 쪽을 보게 맞춰라.'),
+        marta('서두르면 종이 떨어진다. …그리고 이제 저것도 알아. 종이 돌아온 걸. 섬에서 기다릴 게다.')] },
+    ],
+    rewardXp: 180, rewardGold: 150, rewardItems: [{ id: 'iron-shard', count: 4 }, { id: 'slime-gel', count: 4 }],
+    offer: [hero('(종은 찾았다. 그런데 노래는 "혀를 단 청동"이라고 했다.)')],
+    reminder: [marta('추 없는 종은 쇳덩이다. 모르간에게 물어봐라.')],
+    // 단계: 0 마르타, 1 강가의 모르간, 2 늪 입구의 모르간, 3 진흙 아가리, 4 추, 5 마르타(밤), 6 마르타(아침)
+    remindersByStep: {
+      marta: [{ steps: [1, 4], lines: [marta('추를 찾거든 곧장 가져오너라. 그 무게면 혼자 들기도 벅찰 게다.')] }],
+      morgan: [{ steps: [3, 4], lines: [morgan('저 진흙 아래요. 쇠 냄새에 큰 놈이 몰려들었소. …조심하시오.')] }],
+    },
+    done: [
+      hero('(종은 제자리에서만 운다. 섬의 사당에 다시 매달아야 한다.)'),
+    ],
+  },
   // ---------------------------------------------------------------- 2장 서브 퀘스트 1~3
   {
     // 1. 리네아의 첫 잉크: 떠날 채비에서 리네아를 만난 뒤(step 3 이상). 일지를 쓸 잉크와 공책을 메리나에게 받아다 준다.
@@ -930,6 +1037,35 @@ export const QUESTS: QuestDef[] = [
     ],
     reminder: [fisher('갈대밭 늪 물가야. 물속에 숨어 있다가 튀어나오는 놈이 있으니 조심하게.')],
     done: [fisher('말린 생선 좀 챙겨 가게. 짭짤해서 길에서 힘이 날 거야.')],
+  },
+  {
+    // 서브 7. 약값 (docs/story-chapter2.md 서브 퀘스트 7): 사라진 청동 뒤. 가짜 종을 울리던 사내의 어머니에게,
+    // 사내 대신 약초 가게 할머니에게서 약을 사다(골드를 낸다) 전해 준다. 끝나면 사내가 집에 돌아와 고개를 숙인다.
+    id: 'medicine-debt', title: '약값', giver: 'bell-ringer-mother', requires: 'missing-bronze', completeOnTarget: true,
+    objective: { label: '약초 가게 할머니에게 약 사기 (60골드)', need: 1, event: 'talk', npc: 'herbalist-elder', cost: 60 },
+    steps: [
+      { label: '약초 가게 할머니에게 약 사기 (60골드)', need: 1, event: 'talk', npc: 'herbalist-elder', cost: 60, lines: [
+        hero('할머니, 기침이 오래가는 분께 드릴 약을 사고 싶어요. 모르간 창고 일꾼의 어머니예요.'),
+        herbalist('그 집 할멈 말이구먼. 아들이 약값 대느라 빚을 졌다지.'),
+        herbalist('달여 먹는 약초 한 봉, 가슴에 붙이는 고약 하나. 하루 두 번 따뜻하게 달여 드리라고 일러 주게.'),
+        hero('(에일라 선생님도 그랬지. 약보다 먼저 몸을 따뜻하게 하라고.)')] },
+      { label: '사내의 어머니에게 약 전해 주기', need: 1, event: 'talk', npc: 'bell-ringer-mother', lines: [
+        hero('약초 가게 할머니께 받아 온 약이에요. 하루 두 번, 따뜻하게 달여 드세요.'),
+        narrate('나루의 작은 집', '시온은 에일라에게 배운 대로 약을 달이고, 이불을 어깨까지 덮어 드렸다.'),
+        line2('bell-ringer-mother', '사내의 어머니', '…이렇게 따뜻한 건 오랜만이네. 우리 아들한테는 말하지 말아 줘요. 그 애가 또 무리할 테니.')] },
+    ],
+    rewardXp: 60,
+    offer: [
+      line2('bell-ringer-mother', '사내의 어머니', '…누구시우? 우리 아들은 요즘 통 늦게 와요. 내 약값 때문에 무리하는 건 아닌지.'),
+      line2('bell-ringer-mother', '사내의 어머니', '약이 떨어진 지 며칠 됐어요. 약초 가게 할머니께 약을 좀 사다 줄 수 있겠수? 돈은… 그 애가 오면 갚을게요.'),
+      hero('약값은 신경 쓰지 마세요. 다녀올게요.'),
+    ],
+    reminder: [line2('bell-ringer-mother', '사내의 어머니', '약초 가게는 나루 광장 쪽이에요. 할머니가 다 알아요.')],
+    done: [
+      narrate('나루의 작은 집', '문이 열리고, 가짜 종을 울리던 사내가 들어섰다. 어머니 머리맡의 약봉지를 보고 그는 그 자리에 멈춰 섰다.'),
+      ringer('…당신이.'),
+      narrate('나루의 작은 집', '사내는 아무 말 없이 시온에게 깊이 고개를 숙였다.'),
+    ],
   },
   {
     id: 'doran-gel', title: '담금질 재료', giver: 'doran',

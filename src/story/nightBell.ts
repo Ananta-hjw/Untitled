@@ -121,3 +121,60 @@ export const NIGHT_BELL_MORNING = { title: '종소리가 울린 다음 날 아�
 export const THAT_NIGHT_CAPTION = { title: '그날 밤', sub: '물안개 나루' };
 /** 퀘스트 9에서 토비를 잃은 밤이 지나 맞는 아침 */
 export const THAT_NIGHT_MORNING = { title: '토비가 사라진 다음 날 아침', sub: '물안개 나루 여관' };
+
+/**
+ * 퀘스트 12 "종의 혀"의 둔한 종소리 (마르타의 대장간, 실내 원화 좌표). 추를 다시 단 이튿날 밤,
+ * 형을 잃은 방앗간 젊은이가 소문을 듣고 대장간에 뛰어 들어와 종을 쳐 버린다. 소리는 둔하게 먹히고 안개가 짙어진다.
+ * 싸움은 없다. 끝나면 이튿날 아침 대장간에서 마르타에게 종 거는 법을 듣는다.
+ */
+export const DULL_BELL = {
+  hero: { x: 930, y: 720 },
+  marta: { x: 720, y: 600 },
+  /** 대장간 가운데에 내려놓은 종 (그림은 장면이 그린다: 종의 발 위치) */
+  bell: { x: 500, y: 700 },
+  /** 젊은이가 들어오는 문턱과, 종 왼쪽에 서서 치는 자리 */
+  apprenticeDoor: { x: 755, y: 820 },
+  apprenticeStrike: { x: 405, y: 712 },
+} as const satisfies Record<string, Point>;
+
+const marta = (text: string): DialogueLine => ({ speaker: '마르타', portrait: 'marta', text });
+const miller = (text: string): DialogueLine => ({ speaker: '방앗간 젊은이', portrait: 'mill-apprentice', text });
+
+export const DULL_BELL_STEPS: OpeningStep[] = [
+  { type: 'placeHero', at: DULL_BELL.hero },
+  { type: 'place', id: 'marta', at: DULL_BELL.marta },
+  { type: 'place', id: 'mill-apprentice', at: DULL_BELL.apprenticeDoor },
+  { type: 'cue', cue: 'marta-repair' },
+  { type: 'caption', text: '이튿날 밤\n마르타의 대장간', ms: 2600 },
+  { type: 'say', lines: [
+    { speaker: '대장간', text: '탕, 탕. 마르타가 종의 혀를 고리에 맞추고 쐐기를 두드린다. 화덕 불빛이 초록 녹 위에서 흔들린다.' },
+    marta('이제 혀가 붙었다. 내일 아침이면 들 수 있을 게다.'),
+  ] },
+  { type: 'cue', cue: 'door' },
+  { type: 'emote', who: 'marta', text: '!' },
+  { type: 'cue', cue: 'marta-stop' },
+  { type: 'npc', id: 'mill-apprentice', path: [{ x: 560, y: 780 }, DULL_BELL.apprenticeStrike], wait: true, speed: 1.6 },
+  { type: 'face', id: 'marta', to: 'mill-apprentice' },
+  { type: 'say', lines: [
+    miller('사당 종을 찾았다면서요! 이걸 울리면 된다며! 형이… 형이 돌아올 수 있다며!'),
+    marta('멈춰라! 그건 여기서 치는 게 아니야!'),
+  ] },
+  { type: 'cue', cue: 'strike' },
+  { type: 'wait', ms: 900 },
+  { type: 'cue', cue: 'dull' },
+  { type: 'wait', ms: 1600 },
+  { type: 'say', lines: [
+    { speaker: '대장간', text: '…둥. 맑게 울려야 할 청동이 젖은 나무처럼 먹먹하게 울었다.' },
+    { speaker: '강 쪽', text: '창밖의 안개가 오히려 짙어진다. 멀리서 낮은 웃음 같은 바람 소리가 났다.' },
+    hero('…안개가, 더 짙어졌어.'),
+  ] },
+  { type: 'cue', cue: 'apprentice-down' },
+  { type: 'say', lines: [
+    marta('…종은 제자리에서만 운다. 할머니가 늘 그랬지. 잔소리인 줄만 알았는데.'),
+    marta('사당 기둥이 종의 목이야. 사당은 저것이 잠든 자리의 머리맡에 세운 거다. 종은 거기 달려 바람을 받아야 제 소리를 내.'),
+    marta('이제 저것도 알아. 종이 돌아온 걸. 섬에서 기다릴 게다.'),
+    miller('…죄송해요. 저는, 그냥…'),
+    marta('형을 찾고 싶은 마음은 다 같다.'),
+  ] },
+  { type: 'outro', text: '종은 제자리에서만 운다.', ms: 2400 },
+];

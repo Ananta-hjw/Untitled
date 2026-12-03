@@ -110,7 +110,7 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
   private readonly image: Phaser.GameObjects.Image;
   private readonly sheetData?: FrameData;
   private readonly frames: Map<string, Frame>;
-  private readonly scale0: number;
+  private scale0: number;
   private direction: Direction8 = 'down';
   private motion: 'idle' | 'walk' = 'idle';
   private elapsed = 0;
@@ -257,6 +257,12 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
       }
     }
     this.castShadow = shadow.setTexture(WEAVER_SHADOW, 'shadow-down-0').setDisplaySize(180, 180).setAlpha(0.75);
+    this.showFrame();
+  }
+
+  /** 그림 전체를 키운다 (중간 보스: 같은 그림을 크게 그린다). */
+  grow(factor: number): void {
+    this.scale0 *= factor;
     this.showFrame();
   }
 

@@ -7,6 +7,7 @@ import type { Obstacle } from '../world/obstacles.ts';
 import { currentObjective, questDef, type InspectSpot, type QuestId, type QuestState } from './quests.ts';
 import type { Interactable } from '../world/interactables.ts';
 import type { ItemId } from '../items/inventory.ts';
+import type { Sentry } from '../world/stealth.ts';
 
 /**
  * 2장 "물안개 나루의 종소리"의 로웬 쪽 진행 (docs/story-chapter2.md).
@@ -102,10 +103,20 @@ export const BELL_RINGER: NpcDef = {
   dialogue: 'npc-bell-ringer', facing: 'down-left', storyAction: 'ring',
 };
 
-export const FERRY_PEOPLE: NpcDef[] = [...FERRY_OUTSIDE_PEOPLE, FISHING_ELDER, ...FERRY_INN_PEOPLE, ...FERRY_SMITHY_PEOPLE,
+/** 서브 7 "약값"의 의뢰인: 나루의 작은 집(in-ferry-village-house-a) 침대 곁 (실내 원화 좌표) */
+export const BELL_RINGER_MOTHER: NpcDef = {
+  id: 'bell-ringer-mother', name: '사내의 어머니', role: '가짜 종 사내의 어머니', x: 1090, y: 620, height: 118,
+  dialogue: 'npc-bell-ringer-mother', facing: 'left',
+};
+
+export const FERRY_PEOPLE: NpcDef[] = [BELL_RINGER_MOTHER, ...FERRY_OUTSIDE_PEOPLE, FISHING_ELDER, ...FERRY_INN_PEOPLE, ...FERRY_SMITHY_PEOPLE,
   ...Object.values(FERRY_HOUSE_PEOPLE).flat() as NpcDef[],
   // 사내의 종 울리기와 붙잡히는 자세를 미리 읽어 둔다(붙잡히는 자세는 대화 동안 보인다).
-  BELL_RINGER, { ...BELL_RINGER, storyAction: 'caught' }];
+  BELL_RINGER, { ...BELL_RINGER, storyAction: 'caught' },
+  // 퀘스트 11·12와 서브 7: 모르간의 고백·배 손질, 종을 쳐 버리는 방앗간 젊은이, 사내의 어머니
+  { ...FERRY_OUTSIDE_PEOPLE[1], storyAction: 'confession' }, { ...FERRY_OUTSIDE_PEOPLE[1], storyAction: 'work' },
+  { id: 'mill-apprentice', name: '방앗간 젊은이', role: '방앗간 일꾼', x: 0, y: 0, height: 142, dialogue: 'npc-mill-apprentice', storyAction: 'bell-strike' },
+  { id: 'marta', name: '마르타', role: '대장장이', x: 0, y: 0, height: 138, dialogue: 'npc-marta', storyAction: 'bell-repair' },];
 
 /**
  * 퀘스트 8에서 붙잡히는 대화의 대사별 자세 (대화 중에는 시계가 멈추므로 대사마다 한 장씩):
@@ -219,13 +230,12 @@ export function chapterTwoNpcs(state: QuestState, map: MapId): NpcDef[] {
     const people = state['still-ferry']?.status === 'done' ? [...FERRY_OUTSIDE_PEOPLE, FISHING_ELDER] : FERRY_OUTSIDE_PEOPLE;
     // 퀘스트 8: 해 질 무렵 창고 뒤 갈대밭에서 사내가 종을 울린다(붙잡을 때까지).
     const ringer = twoBellsStep(state) === 1 ? [BELL_RINGER] : [];
-    return [...people, ...ringer].map(n => ({ ...n }));
+    return bronzePlacement(state, map, [...people, ...ringer].map(n => ({ ...n })));
   }
   if (map === FERRY_INN) return FERRY_INN_PEOPLE.map(n => ({ ...n }));
   if (map === FERRY_SMITHY) return FERRY_SMITHY_PEOPLE.map(n => ({ ...n }));
   const house = FERRY_HOUSE_PEOPLE[map];
-  if (house) return house.map(n => ({ ...n }));
-  return [];
+  return bronzePlacement(state, map, house ? house.map(n => ({ ...n })) : []);
 }
 
 /** 퀘스트 6의 밤에 나루에 나오는 안개 환영 (여관 주인을 쫓는 동안만, 남은 처치 수만큼 배치) */
@@ -284,17 +294,112 @@ export function foundryOpen(state: QuestState): boolean {
   return !!state['marta-song'];
 }
 
-/** 퀘스트 11 "사라진 청동"의 id (아직 만들지 않았다). */
+/** 퀘스트 11 "사라진 청동"의 id */
 export const MISSING_BRONZE_QUEST = 'missing-bronze';
 
 /**
  * 모르간 창고 뒷문(나루 ↔ 갈대밭 늪 지름길)은 퀘스트 11 "사라진 청동"이 끝난 뒤에만 열 수 있다
  * (docs/metroidvania-design.md 4-2). 퀘스트 11에서 이 뒷문이 늪으로 이어진다는 것을 알아낸다.
  * 그 전에는 늪 쪽 빗장이 안에서 질려 있어 열리지 않고, 예전에 열어 둔 저장도 닫힌 것으로 본다.
- * 퀘스트 11은 아직 없으므로 지금은 늘 닫혀 있다.
  */
 export function ferryBackGateUnlocked(state: QuestState): boolean {
-  return (state as Partial<Record<string, { status: string }>>)[MISSING_BRONZE_QUEST]?.status === 'done';
+  return state[MISSING_BRONZE_QUEST]?.status === 'done';
+}
+
+
+// ---------------------------------------------------------------- 퀘스트 11 "사라진 청동", 12 "종의 혀", 서브 7 "약값"
+
+/** 모르간의 창고 안 (실내 원화 좌표) */
+export const WAREHOUSE: MapId = 'in-ferry-morgan-warehouse';
+/** 운반 장부: 왼쪽 안쪽 밀가루 자루 위. 살펴보는 자리는 자루 앞 */
+export const WAREHOUSE_LEDGER = { x: 500, y: 548 };
+/** 천을 덮은 청동 종과 밀랍 자루: 오른쪽 안쪽, 상자 더미와 술통 사이의 구석 */
+export const WAREHOUSE_BELL = { x: 1248, y: 482 };
+/**
+ * 창고를 지키는 일꾼 둘 (world/stealth.ts의 제자리 감시자). 걷지 않고 고개만 돌린다.
+ *  - 왼쪽 일꾼: 장부 쪽(왼쪽)을 보다가, 앞쪽 왼편(왼쪽 아래)을 보고, 창고 가운데(오른쪽)를 본다.
+ *  - 오른쪽 일꾼: 종이 있는 구석(오른쪽 위)을 보다가, 가운데(왼쪽)를 보고, 발밑(아래)을 본다.
+ * 들어오는 자리(문 안쪽)는 어느 쪽에서도 보이지 않는다. tools/stealth.test.mjs가 한 번도 들키지 않고
+ * 장부와 종까지 가는 길이 있는지 시간까지 따져 검사한다.
+ */
+export const WAREHOUSE_SENTRIES: Sentry[] = [
+  { id: 'guard-warehouse-left', x: 600, y: 600, turns: [{ facing: 'left', ms: 3000 }, { facing: 'down-left', ms: 2000 }, { facing: 'right', ms: 3000 }] },
+  { id: 'guard-warehouse-right', x: 1180, y: 630, turns: [{ facing: 'up-right', ms: 3000 }, { facing: 'left', ms: 3000 }, { facing: 'down', ms: 2000 }] },
+];
+/** 일꾼의 모습: 모르간의 일꾼 그림이 생길 때까지 종을 울리던 사내의 그림을 빌려 쓴다. */
+export const WAREHOUSE_WORKER: Omit<NpcDef, 'id' | 'x' | 'y'> = {
+  name: '창고 일꾼', role: '모르간의 일꾼', height: 146, dialogue: 'npc-bell-ringer', skin: 'bell-ringer',
+};
+
+/** 퀘스트 11의 단계 (진행 중일 때만) */
+export function missingBronzeStep(state: QuestState): number | undefined {
+  const p = state['missing-bronze'];
+  return p?.status === 'active' ? (p.step ?? 0) : undefined;
+}
+/** 퀘스트 12의 단계 (진행 중일 때만) */
+export function bellTongueStep(state: QuestState): number | undefined {
+  const p = state['bell-tongue'];
+  return p?.status === 'active' ? (p.step ?? 0) : undefined;
+}
+
+/** 창고에 숨어드는 중인지: 퀘스트 11에서 장부와 종을 찾는 동안(단계 1~2) 창고 안 */
+export function warehouseStealth(state: QuestState, map: MapId): boolean {
+  const step = missingBronzeStep(state);
+  return map === WAREHOUSE && (step === 1 || step === 2);
+}
+
+/** 들켰을 때: 일꾼의 외침, 그리고 창고 문 밖(나루)으로 쫓겨난다. 찾아낸 것은 그대로 기억한다. */
+export const WAREHOUSE_CAUGHT_LINES: DialogueLine[] = [
+  { speaker: '창고 일꾼', portrait: 'bell-ringer', text: '거기 누구야! 여긴 모르간 나리 창고다. 나가!' },
+  { speaker: '시온', portrait: 'hero-neutral', text: '(들켰다. 일단 나가서 다시 들어가자. 일꾼들이 고개를 돌리는 틈을 노려야 해.)' },
+];
+
+/** 창고에서 고백하는 모르간 (종을 찾은 뒤, 문 안쪽) */
+export const WAREHOUSE_MORGAN = { x: 749, y: 660 };
+/** 강가의 에반 곁: 모르간이 서는 자리. 퀘스트 11 뒤에는 여기서 배를 손본다. */
+export const RIVERBANK_MORGAN = { x: 2840, y: 2570 };
+/** 퀘스트 11에서 모르간을 데리고 강가로 옮겨 갈 때 시온이 서는 자리 */
+export const RIVERBANK_HERO = { x: 2960, y: 2630 };
+/** 퀘스트 12에서 모르간이 기다리는 갈대밭 늪 입구 (나루 남서쪽 길로 들어온 곳의 오른쪽 위) */
+export const SWAMP_MORGAN = { x: 420, y: 860 };
+/** 진흙 아가리가 숨어 있는 늪 한가운데와, 쓰러뜨린 뒤 종의 추가 박혀 있는 진흙 */
+export const SWAMP_MAW = { x: 1240, y: 840 };
+export const BELL_CLAPPER = { x: 1240, y: 900 };
+export const SWAMP_MAW_LEVEL = 13;
+
+/** 사내의 어머니와(서브 7 뒤) 돌아온 사내: 나루의 작은 집 안 (실내 원화 좌표) */
+export const RINGER_HOME: MapId = 'in-ferry-village-house-a';
+const RINGER_AT_HOME: NpcDef = { ...BELL_RINGER, x: 830, y: 560, facing: 'right', storyAction: undefined, role: '돌아온 아들' };
+
+/** 퀘스트 11·12와 서브 7에 따라 나루 사람들이 서는 자리. chapterTwoNpcs가 부른다. */
+function bronzePlacement(state: QuestState, map: MapId, people: NpcDef[]): NpcDef[] {
+  const bronze = missingBronzeStep(state);
+  const tongue = bellTongueStep(state);
+  const confessed = state['missing-bronze']?.status === 'done' || (bronze !== undefined && bronze >= 4);
+  // 모르간: 우물가 → (종을 찾으면) 창고 → 강가의 에반 곁 → (퀘스트 12에서 늪까지 앞장서는 동안) 늪 입구 → 다시 강가에서 배 손질
+  const inSwamp = tongue !== undefined && tongue >= 2 && tongue <= 4;
+  if (map === 'ferry-village') {
+    return people.flatMap(n => {
+      if (n.id !== 'morgan') return [n];
+      if (bronze === 3 || inSwamp) return [];
+      if (!confessed) return [n];
+      return [{ ...n, ...RIVERBANK_MORGAN, facing: 'right' as const, role: '사공의 길잡이',
+        storyAction: bronze === 4 || tongue === 1 ? undefined : 'work' }];
+    });
+  }
+  if (map === WAREHOUSE && bronze === 3) {
+    return [...people, { ...FERRY_OUTSIDE_PEOPLE[1], ...WAREHOUSE_MORGAN, facing: 'up', storyAction: 'confession' }];
+  }
+  if (map === 'reed-swamp' && inSwamp) return [...people, { ...FERRY_OUTSIDE_PEOPLE[1], ...SWAMP_MORGAN, facing: 'right' }];
+  if (map === RINGER_HOME && state['missing-bronze']?.status === 'done') {
+    return [...people, { ...BELL_RINGER_MOTHER }, ...(state['medicine-debt']?.status === 'done' ? [{ ...RINGER_AT_HOME }] : [])];
+  }
+  return people;
+}
+
+/** 퀘스트 12의 늪 중간 보스를 지금 불러낼지: 늪에서 단계 3(진흙 아가리)일 때 */
+export function swampMawActive(state: QuestState, map: MapId): boolean {
+  return map === 'reed-swamp' && bellTongueStep(state) === 3;
 }
 
 /** 떠날 채비 전 동쪽 고갯길 통로에 닿았을 때 시온이 자연스럽게 되돌아서는 대사. */
@@ -361,6 +466,18 @@ export function chapterTwoDialogue(npc: NpcId, state: QuestState): DialogueLine[
         ? '토비까지… 그, 쌀과 등불은 계속 나눠 드리겠습니다. 곧, 곧 괜찮아질 겁니다.'
         : '그놈 일은 제가 맡았습니다. 마을을 겁준 대가는 단단히 치르게 하지요. 이제 곧 괜찮아질 겁니다.' }],
     } : {}),
+    // 퀘스트 11 뒤: 모르간은 강가에서 배를 손본다. 그의 일은 시온·에반·마르타만 안다.
+    ...(state['missing-bronze']?.status === 'done' ? {
+      morgan: [{ speaker: '모르간', portrait: 'morgan', text: state['bell-tongue']?.status === 'done'
+        ? '배 바닥은 다 메웠소. 말뚝 물길은 내 손이 기억하지. 섬까지는… 내가 젓겠소.'
+        : '배 바닥을 손보는 중이오. …추 이야기라면, 내가 늪에 버린 거요.' }],
+      'bell-ringer-mother': [{ speaker: '사내의 어머니', portrait: 'bell-ringer-mother', text: state['medicine-debt']?.status === 'done'
+        ? '약이 잘 들어요. 아들이 요즘은 일찍 들어와요. 고마워요, 젊은이.'
+        : '우리 아들이 자꾸 늦게 오는구나. 내 약 때문에 무리하는 건 아닌지….' }],
+      ...(state['medicine-debt']?.status === 'done' ? {
+        'bell-ringer': [{ speaker: '종을 울리던 사내', portrait: 'bell-ringer', text: '…어머니 약값은 제가 벌어서 갚겠습니다. 이번엔 정직하게요.' }],
+      } : {}),
+    } : {}),
     ...(state['tangled-nets']?.status === 'done' ? {
       'ferry-fisher': [{ speaker: '나루 어부', portrait: 'ferry-fisher', text: '그물 세 개가 말끔히 풀렸어. 덕분에 안개가 걷히면 바로 배를 띄울 수 있겠군.' }],
     } : {}),
@@ -419,6 +536,10 @@ const STORY_SPOTS: ReadonlyArray<{ quest: QuestId; map: MapId; spot: InspectSpot
   { quest: 'marta-song', map: 'abandoned-foundry', spot: 'ford-tracks', at: { id: 'story-ford-tracks', x: FORD_TRACKS.x, y: FORD_TRACKS.y - 40, radius: 120, markerHeight: 60 } },
   { quest: 'marta-song', map: 'abandoned-foundry', spot: 'sia-thread', at: { id: 'story-sia-thread', x: SIA_THREAD_ROCK.x + 10, y: SIA_THREAD_ROCK.y + 45, radius: 100, markerHeight: 110 } },
   { quest: 'marta-song', map: 'abandoned-foundry', spot: 'song-wall', at: { id: 'story-song-wall', x: SONG_WALL.x, y: SONG_WALL.y + 60, radius: 120, markerHeight: 240 } },
+  // 퀘스트 11: 창고의 운반 장부와 안쪽 구석의 천 덮인 종, 퀘스트 12: 진흙 속의 종 추
+  { quest: 'missing-bronze', map: WAREHOUSE, spot: 'warehouse-ledger', at: { id: 'story-warehouse-ledger', ...WAREHOUSE_LEDGER, radius: 90, markerHeight: 120 } },
+  { quest: 'missing-bronze', map: WAREHOUSE, spot: 'warehouse-bell', at: { id: 'story-warehouse-bell', ...WAREHOUSE_BELL, radius: 90, markerHeight: 150 } },
+  { quest: 'bell-tongue', map: 'reed-swamp', spot: 'bell-clapper', at: { id: 'story-bell-clapper', ...BELL_CLAPPER, radius: 110, markerHeight: 70 } },
   // 서브 퀘스트 "새는 지붕": 갈대밭 늪의 묶어 둔 갈대 세 묶음, "엉킨 그물": 물가 마물 곁에 엉킨 그물 셋
   ...REED_BUNDLES.map((p, i) => ({
     quest: 'leaky-roof' as const, map: 'reed-swamp' as const, spot: `reed-bundle-${i + 1}` as InspectSpot,
@@ -462,6 +583,22 @@ const NET_LINES = [
 ];
 
 export const CHAPTER_TWO_INSPECTIONS: Record<string, DialogueLine[]> = {
+  'story-warehouse-ledger': [
+    { speaker: '모르간의 창고', text: '밀가루 자루 위에 두꺼운 장부가 펼쳐져 있다. 쌀, 등불 기름, 그리고 날짜마다 같은 줄.' },
+    { speaker: '모르간의 창고', text: '"청동 한 점 — 뒷문 → 늪 → 창고." "노란 밀랍 두 자루 — 대장간." 날짜는 첫 실종이 있기 며칠 전이다.' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '(뒷문으로 늪을 돌아 날랐어. 안쪽 구석을 봐야겠다.)' },
+  ],
+  'story-warehouse-bell': [
+    { speaker: '모르간의 창고', text: '구석의 천을 들추자 초록 녹이 슨 청동이 드러났다. 사람 키만 한 종이다. 종 입 안이 텅 비어 있다.' },
+    { speaker: '모르간의 창고', text: '곁의 자루에는 노란 밀랍 덩어리가 들어 있다. 핀이 본 사내들 귀의 그것이다.' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '(사당의 종… 그리고 마르타 할머니의 밀랍. 둘 다 여기 있었어.)' },
+    { speaker: '모르간의 창고', text: '그때 등 뒤에서 창고 문이 열렸다.' },
+  ],
+  'story-bell-clapper': [
+    { speaker: '갈대밭 늪', text: '진흙 아가리가 가라앉은 자리, 진흙 속에 무언가가 박혀 있다. 팔뚝만 한 청동 추다.' },
+    { speaker: '갈대밭 늪', text: '끌어올리자 추 끝이 녹 사이로 희미하게 빛났다. 종의 혀다.' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '(이걸 마르타 할머니께. …모르간 씨는 늪 입구에서 기다리고 있겠지.)' },
+  ],
   ...Object.fromEntries(REED_LINES.map((text, i) => [`story-reed-bundle-${i + 1}`, [{ speaker: '갈대밭 늪', text }]])),
   ...Object.fromEntries(NET_LINES.map((text, i) => [`story-tangled-net-${i + 1}`, [{ speaker: '갈대밭 물가', text }]])),
   ...Object.fromEntries(HERB_LINES.map((text, i) => [`story-pass-herb-${i + 1}`, [{ speaker: '고갯길 약초', text }]])),

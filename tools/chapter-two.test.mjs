@@ -613,3 +613,108 @@ test('모르간 창고 뒷문 지름길은 퀘스트 11 사라진 청동이 끝�
   assert.equal(ferryBackGateUnlocked({ [MISSING_BRONZE_QUEST]: { status: 'active', count: 0 } }), false);
   assert.equal(ferryBackGateUnlocked({ [MISSING_BRONZE_QUEST]: { status: 'done', count: 0 } }), true);
 });
+
+test('퀘스트 11 사라진 청동: 마르타 → (숨어들기) 장부 → 종 → 창고의 모르간 → 강가의 에반 → 마르타, 그 뒤 뒷문과 서브 7이 열린다', async () => {
+  const { WAREHOUSE, WAREHOUSE_LEDGER, WAREHOUSE_BELL, WAREHOUSE_MORGAN, RIVERBANK_MORGAN, RIVERBANK_HERO, RINGER_HOME, BELL_RINGER_MOTHER,
+    warehouseStealth, missingBronzeStep } = await import('../src/story/chapterTwo.ts');
+  const { mapObstacles } = await import('../src/world/maps.ts');
+  const mains = QUESTS.filter(q => q.main);
+  let state = Object.fromEntries(mains.slice(0, mains.findIndex(q => q.id === 'marta-song') + 1)
+    .map(q => [q.id, { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) }]));
+  state = continueMainQuest(state);
+  assert.deepEqual(state['missing-bronze'], { status: 'active', count: 0 });
+  const talk = npc => { const r = talkTo(npc, state); state = r.state; return r; };
+  const room = MAPS[WAREHOUSE];
+  const clear = (map, p, name) => assert.ok(walkable(map, p.x, p.y, mapObstacles(map)) && !findExit(map, p.x, p.y), name);
+  for (const p of [WAREHOUSE_LEDGER, WAREHOUSE_BELL, WAREHOUSE_MORGAN]) clear(room, p, JSON.stringify(p));
+  clear(MAPS['ferry-village'], RIVERBANK_MORGAN, '강가의 모르간');
+  clear(MAPS['ferry-village'], RIVERBANK_HERO, '강가로 옮겨 간 시온');
+
+  assert.equal(warehouseStealth(state, WAREHOUSE), false, '마르타와 이야기하기 전에는 창고가 비어 있다');
+  assert.ok(talk('marta').lines.some(l => l.text.includes('일꾼')));
+  assert.equal(warehouseStealth(state, WAREHOUSE), true);
+  assert.equal(warehouseStealth(state, 'ferry-village'), false);
+  assert.deepEqual(chapterTwoSpots(state, WAREHOUSE).map(s => s.id), ['story-warehouse-ledger']);
+  state = recordEvent(state, { type: 'inspect', map: WAREHOUSE, spot: 'warehouse-ledger' }).state;
+  assert.deepEqual(chapterTwoSpots(state, WAREHOUSE).map(s => s.id), ['story-warehouse-bell']);
+  state = recordEvent(state, { type: 'inspect', map: WAREHOUSE, spot: 'warehouse-bell' }).state;
+  assert.equal(missingBronzeStep(state), 3);
+  assert.equal(warehouseStealth(state, WAREHOUSE), false, '모르간이 들어오면 일꾼은 물러난다');
+  assert.deepEqual(chapterTwoNpcs(state, WAREHOUSE).map(n => n.id), ['morgan']);
+  assert.ok(!chapterTwoNpcs(state, 'ferry-village').some(n => n.id === 'morgan'), '우물가의 모르간은 창고에 있다');
+  const confession = talk('morgan');
+  assert.equal(confession.stepDone?.moveTo, 'riverbank');
+  assert.ok(confession.lines.some(l => l.text.includes('뒷문')));
+  const ferryMorgan = chapterTwoNpcs(state, 'ferry-village').find(n => n.id === 'morgan');
+  assert.deepEqual({ x: ferryMorgan.x, y: ferryMorgan.y }, RIVERBANK_MORGAN);
+  assert.ok(talk('evan').lines.some(l => l.text.includes('말뚝')));
+  assert.equal(ferryBackGateUnlocked(state), false);
+  const done = talk('marta');
+  assert.equal(done.completed?.id, 'missing-bronze');
+  assert.equal(done.next?.id, 'bell-tongue');
+  assert.equal(ferryBackGateUnlocked(state), true);
+  assert.equal(chapterTwoNpcs(state, 'ferry-village').find(n => n.id === 'morgan').storyAction, 'work', '강가에서 배를 손본다');
+  // 서브 7: 사내의 어머니는 나루의 작은 집 침대 곁
+  const home = chapterTwoNpcs(state, RINGER_HOME);
+  assert.deepEqual(home.map(n => n.id), ['bell-ringer-mother']);
+  clear(MAPS[RINGER_HOME], BELL_RINGER_MOTHER, '어머니');
+});
+
+test('서브 7 약값: 약초 가게에서 60골드로 약을 사서 어머니께 전하면 사내가 돌아온다', async () => {
+  const { RINGER_HOME } = await import('../src/story/chapterTwo.ts');
+  const { mapObstacles } = await import('../src/world/maps.ts');
+  let state = { 'missing-bronze': { status: 'done', count: 1, step: 5 }, 'still-ferry': { status: 'done', count: 1 }, 'first-sword': { status: 'done', count: 1 }, 'fern-cart': { status: 'done', count: 1 } };
+  const offer = talkTo('bell-ringer-mother', state);
+  assert.equal(offer.accepted?.id, 'medicine-debt');
+  state = offer.state;
+  const buy = talkTo('herbalist-elder', state);
+  assert.equal(buy.stepDone?.cost, 60, '약값을 내야 단계가 넘어간다');
+  state = buy.state;
+  const done = talkTo('bell-ringer-mother', state);
+  assert.equal(done.completed?.id, 'medicine-debt');
+  state = done.state;
+  const people = chapterTwoNpcs(state, RINGER_HOME);
+  assert.deepEqual(people.map(n => n.id), ['bell-ringer-mother', 'bell-ringer']);
+  for (const p of people) assert.ok(walkable(MAPS[RINGER_HOME], p.x, p.y, mapObstacles(MAPS[RINGER_HOME])), p.id);
+  assert.ok(Math.hypot(people[0].x - people[1].x, people[0].y - people[1].y) > 220, '대화 자리가 겹치지 않는다');
+});
+
+test('퀘스트 12 종의 혀: 마르타 → 강가의 모르간 → 늪 입구의 모르간 → 진흙 아가리 → 진흙 속 추 → 마르타(둔한 종소리) → 마르타', async () => {
+  const { SWAMP_MORGAN, SWAMP_MAW, BELL_CLAPPER, swampMawActive, bellTongueStep } = await import('../src/story/chapterTwo.ts');
+  const { DULL_BELL } = await import('../src/story/nightBell.ts');
+  const { mapObstacles } = await import('../src/world/maps.ts');
+  const mains = QUESTS.filter(q => q.main);
+  let state = Object.fromEntries(mains.slice(0, mains.findIndex(q => q.id === 'missing-bronze') + 1)
+    .map(q => [q.id, { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) }]));
+  state = continueMainQuest(state);
+  assert.deepEqual(state['bell-tongue'], { status: 'active', count: 0 });
+  const talk = npc => { const r = talkTo(npc, state); state = r.state; return r; };
+  const swamp = MAPS['reed-swamp'];
+  for (const p of [SWAMP_MORGAN, SWAMP_MAW, BELL_CLAPPER]) {
+    assert.ok(walkable(swamp, p.x, p.y, mapObstacles(swamp)) && !findExit(swamp, p.x, p.y), JSON.stringify(p));
+  }
+  const smithy = MAPS['in-ferry-marta-smithy'];
+  for (const [name, p] of Object.entries(DULL_BELL)) {
+    if (name === 'marta' || name === 'bell') continue;
+    assert.ok(walkable(smithy, p.x, p.y, mapObstacles(smithy)), `대장간 ${name}`);
+  }
+  talk('marta');
+  assert.ok(talk('morgan').lines.some(l => l.text.includes('늪')));
+  assert.ok(!chapterTwoNpcs(state, 'ferry-village').some(n => n.id === 'morgan'), '늪 입구로 앞장섰다');
+  assert.deepEqual(chapterTwoNpcs(state, 'reed-swamp').map(n => n.id), ['morgan']);
+  assert.equal(swampMawActive(state, 'reed-swamp'), false);
+  talk('morgan');
+  assert.equal(swampMawActive(state, 'reed-swamp'), true);
+  assert.equal(swampMawActive(state, 'ferry-village'), false);
+  state = recordEvent(state, { type: 'kill', map: 'reed-swamp', monster: 'swamp-lurker' }).state;
+  assert.equal(bellTongueStep(state), 3, '보통 늪 숨은놈은 세지 않는다');
+  state = recordEvent(state, { type: 'kill', map: 'reed-swamp', monster: 'swamp-lurker', encounter: 'swamp-maw' }).state;
+  assert.deepEqual(chapterTwoSpots(state, 'reed-swamp').map(s => s.id), ['story-bell-clapper']);
+  state = recordEvent(state, { type: 'inspect', map: 'reed-swamp', spot: 'bell-clapper' }).state;
+  assert.equal(talk('marta').stepDone?.cutscene, 'dull-bell');
+  assert.ok(chapterTwoNpcs(state, 'ferry-village').some(n => n.id === 'morgan'), '모르간은 강가로 돌아왔다');
+  const done = talk('marta');
+  assert.equal(done.completed?.id, 'bell-tongue');
+  const reward = QUESTS.find(q => q.id === 'bell-tongue');
+  assert.ok(reward.rewardGold > 0 && reward.rewardXp > 0 && reward.rewardItems.some(i => i.id === 'iron-shard'), '골드·경험치·승급 재료');
+});

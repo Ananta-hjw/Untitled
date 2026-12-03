@@ -19,15 +19,16 @@ import { FRESH_POISE, poiseArmored, poiseHit, type PoiseState } from './poise';
 import { BOSS, bossWindupMs, fanDirections, insideEllipse, retreatDone, shouldVeil, wantsVolley, type BossPhase } from './bossPattern';
 import { BossHazards } from './BossHazards';
 import { SWAMP_JET, SwampWaterJet } from './SwampWaterJet';
+import { SWAMP_MAW, insideEmerge, mawPhase, midBossStats, travelDone, wantsDive, type MidBossId } from './swampMaw';
 
 const FAIRY_BLINK = { cooldownMs: 2400, durationMs: 540, escapeDistance: 190, minPlayerDistance: 125 };
 const SENTRY_PATROL_HALF = 92;
 const BOSS_CAST_POSE_MS = 140;
 
-type State = 'wander' | 'chase' | 'windup' | 'recover' | 'roar' | 'retreat' | 'volley' | 'veil' | 'dead';
+type State = 'wander' | 'chase' | 'windup' | 'recover' | 'roar' | 'retreat' | 'volley' | 'veil' | 'dive' | 'dead';
 
 /** 보스의 부식 효과가 주인공에게 닿았는지 알린다 (웅덩이 틱, 장막이 터질 때). hit: 장막 범위 안이었는지 */
-export type HazardHandler = (enemy: Enemy, kind: 'pool' | 'veil', hit: boolean, dirX: number, dirY: number) => void;
+export type HazardHandler = (enemy: Enemy, kind: 'pool' | 'veil' | 'emerge', hit: boolean, dirX: number, dirY: number) => void;
 /** 적 공격이 닿기 직전 예고 안광을 띄울 위치와 막기 불가 여부 */
 export type GlintHandler = (enemy: Enemy, x: number, y: number, unblockable: boolean) => void;
 /** 패링 처리 결과: 보스 연타가 이어지는지, 연타 마지막을 파훼했는지, 일반 경직인지 */
@@ -129,17 +130,25 @@ export class Enemy {
   /** 돌진 잔상 (strikeFeel.ts) */
   private readonly ghosts: Array<{ image: Phaser.GameObjects.Image; born: number }> = [];
   private nextGhostAt = 0;
+  /** 중간 보스 (combat/swampMaw.ts): 1장 보스의 돌진·포효 대신 제 기술을 쓴다. 보스 체력 막대와 결계는 씬이 맡는다. */
+  readonly midBoss?: MidBossId;
+  /** 진흙 아가리의 파고들기: 가라앉기 → 헤엄 → 물결 예고 → 튀어 오르기 */
+  private dive?: { phase: 'sink' | 'travel' | 'mark' | 'rise'; at: number };
+  private diveReadyAt = 0;
+  private diveMark?: Phaser.GameObjects.Graphics;
 
-  constructor(scene: Phaser.Scene, key: EnemyKey, x: number, y: number, level = 1, boss = false) {
+  constructor(scene: Phaser.Scene, key: EnemyKey, x: number, y: number, level = 1, boss = false, midBoss?: MidBossId) {
     this.scene = scene;
     this.boss = boss;
-    if (boss) this.hazards = new BossHazards(scene);
+    this.midBoss = midBoss;
+    if (boss || midBoss) this.hazards = new BossHazards(scene, midBoss ? 'mud' : 'corrosion');
     this.kind = monsterKind(key);
     if (this.kind === 'stone-sentry') this.patrolHome = { x, y };
     if (this.kind === 'river-fish-hunter') this.waterline = { x, y };
     if (this.kind === 'swamp-lurker') this.waterJet = new SwampWaterJet(scene);
     this.level = level;
-    this.stats = scaleMonster<MonsterStats>(MONSTERS[this.kind ?? 'slime'], level);
+    const scaled = scaleMonster<MonsterStats>(MONSTERS[this.kind ?? 'slime'], level);
+    this.stats = midBoss ? midBossStats(scaled, midBoss) : scaled;
     const staggerMax = staggerMaxOf(this.kind, boss);
     if (staggerMax !== undefined) this.stagger = createStagger(staggerMax);
     this.color = key === 'retainer-ash' ? 0x9c96b3 : this.stats.color;
@@ -148,13 +157,17 @@ export class Enemy {
       monster: this.kind,
       shadowWidth: this.kind === 'mist-phantom' || this.kind === 'river-fish-hunter' ? 0 : this.kind === 'fog-crow' ? 54 : 100,
       maxHp: this.stats.hp,
-      showHpBar: true,
-      alwaysShowHpBar: !boss && this.stagger !== undefined,
+      alwaysShowHpBar: !boss && !midBoss && this.stagger !== undefined,
+      showHpBar: !midBoss,
       levelTag: level,
       labelOffset: this.kind ? this.stats.height + (this.kind === 'fog-crow' ? 36 : 8) : 96,
     });
     this.syncStaggerBar();
     this.staggerMark = scene.add.graphics().setVisible(false);
+    if (midBoss && this.character.sprite instanceof MonsterSprite) {
+      this.character.sprite.grow(this.stats.height / MONSTERS[this.kind ?? 'slime'].height);
+      this.diveMark = scene.add.graphics().setDepth(-40);
+    }
     // 안개 환영은 안개 한 줄기에서 몸이 생기며 나타난다.
     if (this.character.sprite instanceof MonsterSprite) this.character.sprite.playFade('materialize');
     this.target.set(x + (this.patrolHome ? SENTRY_PATROL_HALF : 0), y);
@@ -185,6 +198,7 @@ export class Enemy {
       },
       pool: () => onHazard?.(this, 'pool', true, 0, 0),
     });
+    if (this.midBoss) this.drawDiveMark(time);
     this.updateDecoy(time);
     this.updateGhosts(time);
     this.updateHitSquash(time);
@@ -212,7 +226,12 @@ export class Enemy {
     const playerNear = opponent.alive && (this.patrolHome
       ? Math.abs(dx) < 220 && Math.abs(dy) < 110 && sentryLeash
         && area.hasClearPath(c.x, c.y, opponent.x, opponent.y)
-      : this.boss || (Math.abs(dx) < ENEMY.aggroX && Math.abs(dy) < ENEMY.aggroY));
+      : this.boss || !!this.midBoss || (Math.abs(dx) < ENEMY.aggroX && Math.abs(dy) < ENEMY.aggroY));
+    if (this.midBoss) this.phase = mawPhase(c.hp, c.maxHp);
+    if (this.state === 'dive') {
+      this.updateDive(time, dt, opponent, area, onHazard);
+      return;
+    }
     if (this.waterJet && c.sprite instanceof MonsterSprite) {
       if (playerNear && c.sprite.swampConcealed) c.sprite.setMovement(dx, dy);
       const transitioning = c.sprite.setSwampBurrowed(this.state === 'wander' && !playerNear);
@@ -251,7 +270,7 @@ export class Enemy {
       case 'chase': {
         const lostSentry = this.patrolHome && (Math.abs(dx) > 300 || Math.abs(dy) > 150
           || Math.hypot(c.x - this.patrolHome.x, c.y - this.patrolHome.y) > 260);
-        if (!opponent.alive || (this.patrolHome ? lostSentry : !this.boss && Math.abs(dx) > ENEMY.aggroX * 1.5)) {
+        if (!opponent.alive || (this.patrolHome ? lostSentry : !this.boss && !this.midBoss && Math.abs(dx) > ENEMY.aggroX * 1.5)) {
           this.state = 'wander';
           if (!this.patrolHome) this.target.set(c.x, c.y);
           break;
@@ -263,6 +282,13 @@ export class Enemy {
         }
         if (this.boss && wantsVolley(this.phase, Math.hypot(dx, dy), time, this.shotReadyAt)) {
           this.startVolley(time, dx, dy);
+          break;
+        }
+        // 진흙 아가리: 멀리 있으면 진흙 속으로 파고들어 발밑에서 튀어 오른다.
+        if (this.midBoss && opponent.alive && wantsDive(Math.hypot(dx, dy), time, this.diveReadyAt)) {
+          this.dive = { phase: 'sink', at: time };
+          this.state = 'dive';
+          this.cancelStrike();
           break;
         }
         const ranged = isWaterdropMushroom(this.kind) || this.waterJet !== undefined;
@@ -749,6 +775,85 @@ export class Enemy {
   }
 
   /** 페이즈 전환·안개 본체·잠복에는 직접 공격이 통하지 않는다. */
+  /** 진흙 아가리가 처음 나타났을 때: 곧바로 파고들지 않게 쉬는 시간을 준다. */
+  startMidBoss(time: number): void {
+    this.diveReadyAt = time + SWAMP_MAW.dive.firstMs;
+  }
+
+  /** 파고들기 진행 (한 번에 기술 하나: 파고드는 동안에는 물줄기를 쓰지 않는다). */
+  private updateDive(time: number, dt: number, opponent: { x: number; y: number; alive: boolean }, area: WalkArea, onHazard?: HazardHandler): void {
+    const c = this.character;
+    const dive = this.dive;
+    const sprite = c.sprite instanceof MonsterSprite ? c.sprite : undefined;
+    if (!dive || !sprite) {
+      this.state = 'chase';
+      return;
+    }
+    c.setMotion(false);
+    if (dive.phase === 'sink') {
+      sprite.setSwampBurrowed(true);
+      c.setConcealed(sprite.swampConcealed);
+      // 가라앉는 그림이 끝나면(짧게) 헤엄친다.
+      if (time - dive.at >= 520) this.dive = { phase: 'travel', at: time };
+      return;
+    }
+    if (dive.phase === 'travel') {
+      const dx = opponent.x - c.x, dy = opponent.y - c.y;
+      const distance = Math.hypot(dx, dy);
+      if (travelDone(time - dive.at, distance)) {
+        this.dive = { phase: 'mark', at: time };
+        return;
+      }
+      const step = Math.min(distance, SWAMP_MAW.dive.travelSpeed * dt);
+      const next = area.move(c.x, c.y, (dx / distance) * step, (dy / distance) * step, this.scratch);
+      if (next.x === c.x && next.y === c.y) this.dive = { phase: 'mark', at: time };
+      c.placeAt(next.x, next.y);
+      return;
+    }
+    if (dive.phase === 'mark') {
+      if (time - dive.at < SWAMP_MAW.dive.telegraphMs) return;
+      this.dive = { phase: 'rise', at: time };
+      sprite.setSwampBurrowed(false);
+      c.setConcealed(false);
+      const hit = opponent.alive && insideEmerge(c.x, c.y, opponent.x, opponent.y);
+      const len = Math.hypot(opponent.x - c.x, opponent.y - c.y) || 1;
+      this.lastStrikeAt = time;
+      onHazard?.(this, 'emerge', hit, (opponent.x - c.x) / len, (opponent.y - c.y) / len);
+      // 2페이즈: 튀어 오른 자리에 발을 붙잡는 진흙 웅덩이
+      if (this.phase === 2) this.hazards?.addPool(c.x, c.y, SWAMP_MAW.mud.poolScale, time);
+      return;
+    }
+    // rise: 튀어 오르는 그림이 끝날 때까지 기다렸다가 숨을 고른다.
+    if (sprite.setSwampBurrowed(false) && time - dive.at < 900) return;
+    this.dive = undefined;
+    this.diveReadyAt = time + SWAMP_MAW.dive.cooldownMs;
+    this.state = 'recover';
+    this.timer = time + SWAMP_MAW.dive.recoverMs;
+  }
+
+  /** 진흙 속을 헤엄치는 물결과, 튀어 오르기 전 번지는 범위 예고 (게임 시계) */
+  private drawDiveMark(time: number): void {
+    const g = this.diveMark;
+    if (!g) return;
+    g.clear();
+    const dive = this.dive;
+    if (!dive || this.state !== 'dive' || dive.phase === 'rise') return;
+    const c = this.character;
+    if (dive.phase === 'sink' || dive.phase === 'travel') {
+      for (let i = 0; i < 3; i++) {
+        const t = ((time / 420) + i / 3) % 1;
+        g.lineStyle(3, 0x6b5a3a, 0.55 * (1 - t)).strokeEllipse(c.x, c.y, 50 + 70 * t, 20 + 28 * t);
+      }
+      return;
+    }
+    const t = Math.min(1, (time - dive.at) / SWAMP_MAW.dive.telegraphMs);
+    const { rx, ry } = SWAMP_MAW.dive;
+    const blink = 0.5 + 0.5 * Math.sin(time / 60);
+    g.fillStyle(0x3b2d1a, 0.35).fillEllipse(c.x, c.y, rx * 2, ry * 2);
+    g.fillStyle(0x7a5c30, 0.35 + 0.25 * t).fillEllipse(c.x, c.y, rx * 2 * t, ry * 2 * t);
+    g.lineStyle(4, 0xffb04a, 0.5 + 0.5 * blink).strokeEllipse(c.x, c.y, rx * 2, ry * 2);
+  }
+
   get untouchable(): boolean {
     return this.state === 'roar' || this.kind === 'mist-weaver' || this.blink !== undefined
       || (this.kind === 'river-fish-hunter' && this.character.sprite instanceof MonsterSprite && !this.character.sprite.riverExposed)
@@ -809,6 +914,8 @@ export class Enemy {
   }
 
   kill(): void {
+    this.dive = undefined;
+    this.diveMark?.clear();
     this.clearDecoy();
     this.clearGhosts();
     this.hazards?.clear();

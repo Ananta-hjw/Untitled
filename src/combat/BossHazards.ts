@@ -32,7 +32,8 @@ export class BossHazards {
   private burst?: { x: number; y: number; at: number };
   private nextPoolTick = 0;
 
-  constructor(scene: Phaser.Scene) {
+  /** 웅덩이 색: 1장 집행자의 부식(보라), 진흙 아가리의 진흙(갈색) */
+  constructor(scene: Phaser.Scene, readonly palette: 'corrosion' | 'mud' = 'corrosion') {
     this.ground = scene.add.graphics().setDepth(GROUND_DEPTH);
     this.air = scene.add.graphics();
   }
@@ -120,13 +121,14 @@ export class BossHazards {
       const age = now - p.born, left = BOSS.pool.durationMs - age;
       const grow = Math.min(1, age / 250), fade = Math.min(1, left / 600);
       const rx = BOSS.pool.rx * p.scale * grow, ry = BOSS.pool.ry * p.scale * grow;
-      g.fillStyle(0x2a1a33, 0.55 * fade).fillEllipse(p.x, p.y, rx * 2, ry * 2);
-      g.fillStyle(0x5d3f73, 0.45 * fade).fillEllipse(p.x, p.y, rx * 1.5, ry * 1.4);
+      const mud = this.palette === 'mud';
+      g.fillStyle(mud ? 0x2e2313 : 0x2a1a33, 0.55 * fade).fillEllipse(p.x, p.y, rx * 2, ry * 2);
+      g.fillStyle(mud ? 0x5e4a2a : 0x5d3f73, 0.45 * fade).fillEllipse(p.x, p.y, rx * 1.5, ry * 1.4);
       // 부글거리는 거품
       for (let i = 0; i < 5; i++) {
         const t = ((now / 700) + i / 5) % 1;
         const a = i * 2.4 + p.born;
-        g.fillStyle(0x9a7bb3, (1 - t) * 0.7 * fade).fillCircle(p.x + Math.cos(a) * rx * 0.5, p.y + Math.sin(a) * ry * 0.5, 3 + t * 5);
+        g.fillStyle(mud ? 0x9c8459 : 0x9a7bb3, (1 - t) * 0.7 * fade).fillCircle(p.x + Math.cos(a) * rx * 0.5, p.y + Math.sin(a) * ry * 0.5, 3 + t * 5);
       }
     }
     // 장막의 범위: 바깥 테두리가 깜박이고, 안쪽이 가운데에서 차오른다
