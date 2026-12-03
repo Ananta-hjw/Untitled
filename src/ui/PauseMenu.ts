@@ -32,6 +32,7 @@ export class PauseMenu {
   private readonly panel: Phaser.GameObjects.Graphics;
   private readonly title: Phaser.GameObjects.Text;
   private readonly help: Phaser.GameObjects.Text;
+  private readonly genre: Phaser.GameObjects.Text;
   private readonly resumeButton: Phaser.GameObjects.Text;
   private readonly characterButton: Phaser.GameObjects.Text;
   private readonly bagButton: Phaser.GameObjects.Text;
@@ -56,6 +57,7 @@ export class PauseMenu {
     this.panel = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH + 1);
     this.title = menuText(scene, DEPTH + 2, '', 38, MENU_COLOR.ink, true).setOrigin(0, .5);
     this.help = menuText(scene, DEPTH + 2, '', 18, MENU_COLOR.muted).setOrigin(0, .5);
+    this.genre = menuText(scene, DEPTH + 2, '장르 · 메트로배니아', 17, MENU_COLOR.muted).setOrigin(.5);
 
     const button = (label: string, tap: () => void, size?: number) => menuButton(scene, DEPTH + 2, label, tap, size);
     this.resumeButton = button('계속하기', () => this.close(), 25);
@@ -138,6 +140,7 @@ export class PauseMenu {
     this.panel.setVisible(open);
     this.title.setVisible(open);
     this.help.setVisible(settings);
+    this.genre.setVisible(settings);
     for (const object of [this.resumeButton, this.characterButton, this.bagButton, this.settingsButton, this.stressButton]) object.setVisible(main);
     this.exitButton.setVisible(main && this.options.canExit);
     this.backButton.setVisible(settings || exit);
@@ -202,6 +205,7 @@ export class PauseMenu {
     this.previewLabel.setPosition(x + 193, previewY).setText(
       `동작 버튼 ${Math.round(a * 100)}%  ·  이동 ${Math.round(j * 100)}%\n회피 판정 ${justDodgeWindowMs(timing)}ms  ·  ${TIMING_LABEL[timing]}`);
     this.backButton.setOrigin(.5).setText('완료');
+    this.genre.setPosition(cx, y + 552);
     placeMenuButton(g, this.resetButton, x + 114, y + 552, 176, 54);
     placeMenuButton(g, this.backButton, right - 123, y + 552, 196, 54, 'primary');
   }
