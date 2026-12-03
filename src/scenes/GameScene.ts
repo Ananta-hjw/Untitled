@@ -114,6 +114,7 @@ import { BONFIRE, FESTIVAL, FESTIVAL_RAIDERS, FESTIVAL_SAVE_KEY, FESTIVAL_WALK_S
 import { FestivalStage, preloadFestival } from './FestivalStage';
 import { RestStage, preloadRestArt } from './RestStage';
 import { AwakenStage } from './AwakenStage';
+import { spacingStepScale } from '../combat/spacing';
 import { AFTERGLOW, AFTERGLOW_SAVE_KEY, EMPTY_AFTERGLOW_SAVE, absorbTierCap, afterglowApplies, afterglowSpot, arenaCenterSpot, dropAfterglow, moveAfterglow, parseAfterglow,
   recoverAfterglow, resonanceCracked, serializeAfterglow, wakeLines, type Afterglow, type AfterglowSave } from '../story/afterglow';
 import { NightBellStage } from './NightBellStage';
@@ -2541,8 +2542,12 @@ export class GameScene extends Phaser.Scene {
     const progress = lungeProgress(time - lunge.startedAt, combo.lungeStartMs, combo.lungeEndMs);
     const distance = (progress - lunge.progress) * lunge.distance;
     lunge.progress = progress;
-    const next = this.walkArea.move(this.player.x, this.player.y,
-      distance * lunge.direction.x, distance * lunge.direction.y * VERTICAL_SPEED_RATIO, this.scratch);
+    // 몸 간격(combat/spacing.ts): 앞의 적과 몸이 겹치기 직전에 전진을 멈춘다.
+    let moveX = distance * lunge.direction.x, moveY = distance * lunge.direction.y * VERTICAL_SPEED_RATIO;
+    const bodies = this.enemies.filter((e) => e.character.alive && e.state !== 'dead').map((e) => e.character);
+    const keep = spacingStepScale(this.player, moveX, moveY, bodies);
+    moveX *= keep; moveY *= keep;
+    const next = this.walkArea.move(this.player.x, this.player.y, moveX, moveY, this.scratch);
     this.player.placeAt(next.x, next.y);
     // 반격 돌진 일섬과 3타 마무리 전진 중 잔상을 남겨 속도감을 살린다.
     if (progress > 0.05 && progress < 0.95 && time >= lunge.nextGhostAt && this.player.sprite instanceof HeroSprite) {
@@ -4157,8 +4162,12 @@ export class GameScene extends Phaser.Scene {
     const impactX = blade ? blade.base.x + bladeDx * 0.55 : player.x + player.facing * 60;
     const impactY = blade ? blade.base.y + bladeDy * 0.55 : player.y - 95;
     const heroDir = player.sprite instanceof HeroSprite ? player.sprite.lookDirection : (player.facing < 0 ? 'left' : 'right');
-    const incomingFromX = hit ? -hit.dx : c.x - player.x;
-    const incomingFromY = hit ? -hit.dy : c.y - player.y;
+    // 몸이 겹칠 만큼 가까운 근접 공격은 조준 방향이 흔들리므로 정면에서 온 것으로 친다(BLOCK.overlapGuard).
+    const overlapping = (!hit || hit.melee)
+      && ((c.x - player.x) / BLOCK.overlapGuard.x) ** 2 + ((c.y - player.y) / BLOCK.overlapGuard.y) ** 2 <= 1;
+    const front = attackVector(heroDir);
+    const incomingFromX = overlapping ? front.x : hit ? -hit.dx : c.x - player.x;
+    const incomingFromY = overlapping ? front.y : hit ? -hit.dy : c.y - player.y;
     const inFront = isAttackInGuardDirection(heroDir, incomingFromX, incomingFromY);
     const ranged = hit !== undefined && !hit.melee;
     const charging = enemy.chargingNow(now);

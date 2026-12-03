@@ -3082,6 +3082,77 @@ test('잔광: 보스전에서 쓰러지면 잔광은 결계 정중앙에 남고,
   assert.deepEqual({ status: result.quest.status, step: result.quest.step, count: result.quest.count }, { status: 'active', step: 4, count: 6 });
 });
 
+test('패링: 따라붙은 추적자가 몸이 겹칠 만큼 가까우면 조준이 위아래로 돌아가도 정면 공격으로 받아낸다', async () => {
+  await load('village-north&companion=none');
+  await evaluate(`(() => { const s = window.__game.scene.getScene('game');
+    s.quests = { 'festival-eve': { status: 'done', count: 1 }, 'village-raid': { status: 'active', count: 0, step: 4 } };
+    localStorage.setItem('untitled-rpg.festival', 'seen'); s.saveQuests(); return true; })()`);
+  await load('village-north&companion=none');
+  const out = await evaluate(`(() => {
+    const s = window.__game.scene.getScene('game'), p = s.player;
+    const e = s.enemies.find(e => e.kind === 'corrosion-tracker');
+    for (const o of s.enemies) if (o !== e) o.character.placeAt(p.x - 1500, p.y);
+    const run = (ox, oy) => {
+      p.revive(1300, 1500); p.face(1); p.sprite.setAttackFacing('right');
+      e.character.revive(p.x + ox, p.y + oy);
+      e.beginWindup(s.now, p.x - e.character.x, p.y - e.character.y);
+      const aim = e.aimVector, before = p.hp;
+      s.derived.evadeChance = 0; s.absorb = { tier: 0, element: 'force', charged: false };
+      s.blocking = true; s.parryReadyAt = 0; s.parryStartedAt = s.now; s.parryUntil = s.now + 300; p.invulnerableUntil = 0;
+      s.onEnemyStrike(e, { fromX: e.character.x, fromY: e.character.y, toX: e.character.x + aim.x * 40, toY: e.character.y + aim.y * 40,
+        radiusX: 70, radiusY: 45, dx: aim.x, dy: aim.y, melee: true });
+      const r = { ox, oy, aimY: aim.y, parried: s.absorb.tier > 0, hurt: p.hp < before };
+      s.hitStopLeft = 0; s.parryGraceUntil = 0;
+      return r;
+    };
+    const close = [[8, 35], [0, 25], [-10, 20]].map(([x, y]) => run(x, y));
+    // 겹치지 않은 채 옆(아래)에서 온 공격은 여전히 막지 못한다
+    const side = run(0, 120);
+    localStorage.removeItem('untitled-rpg.quests'); localStorage.removeItem('untitled-rpg.festival');
+    return { close, side };
+  })()`);
+  for (const r of out.close) {
+    assert.ok(Math.abs(r.aimY) > 0.8, '겹치면 조준이 위아래로 돈다: ' + JSON.stringify(r));
+    assert.deepEqual({ parried: r.parried, hurt: r.hurt }, { parried: true, hurt: false }, JSON.stringify(r));
+  }
+  assert.equal(out.side.parried, false, '겹치지 않은 옆 공격은 막지 못한다');
+});
+
+test('몸 간격: 따라붙는 추적자와 시온의 공격 전진은 서로 몸이 겹치기 직전에 멈춘다', async () => {
+  await load('village-north&companion=none');
+  await evaluate(`(() => { const s = window.__game.scene.getScene('game');
+    s.quests = { 'festival-eve': { status: 'done', count: 1 }, 'village-raid': { status: 'active', count: 0, step: 4 } };
+    localStorage.setItem('untitled-rpg.festival', 'seen'); s.saveQuests(); return true; })()`);
+  await load('village-north&companion=none');
+  const out = await evaluate(`(async () => {
+    const { spacingNorm } = await import('/src/combat/spacing.ts');
+    const s = window.__game.scene.getScene('game'), p = s.player;
+    const e = s.enemies.find(e => e.kind === 'corrosion-tracker');
+    for (const o of s.enemies) if (o !== e) o.character.placeAt(p.x - 1500, p.y);
+    const c = e.character;
+    // 1) 추적자: 시온 바로 앞에서 예비 동작부터 타격 끝까지 따라붙고 전진 스텝을 해도 간격 안으로 들어오지 않는다
+    p.revive(1300, 1500); s.now = 10000;
+    c.revive(p.x + 90, p.y + 10);
+    e.beginWindup(s.now, p.x - c.x, p.y - c.y);
+    let minTracker = Infinity;
+    for (let i = 0; i < 70; i++) {
+      s.now += 16; p.placeAt(p.x - 0.5, p.y + 0.3);
+      e.updateStrike(s.now, 0.016, { x: p.x, y: p.y, alive: true }, () => false, s.walkArea);
+      minTracker = Math.min(minTracker, spacingNorm(c.x - p.x, c.y - p.y));
+    }
+    // 2) 시온의 3타 전진(62px)도 바로 앞의 적에게서 멈춘다
+    p.revive(1300, 1500); c.revive(p.x + 100, p.y); e.state = 'wander'; e.attackStartedAt = undefined;
+    s.now = 20000; s.comboStage = 2; s.comboExpiresAt = s.now + 10000;
+    s.startAttack(s.now, 1, 0);
+    let minHero = Infinity;
+    for (let i = 0; i < 30; i++) { s.now += 16; s.updateAttackLunge(s.now); minHero = Math.min(minHero, spacingNorm(c.x - p.x, c.y - p.y)); }
+    localStorage.removeItem('untitled-rpg.quests'); localStorage.removeItem('untitled-rpg.festival');
+    return { minTracker, minHero };
+  })()`);
+  assert.ok(out.minTracker >= 0.999, '추적자는 몸 간격 밖에 머문다: ' + out.minTracker);
+  assert.ok(out.minHero >= 0.999, '시온의 공격 전진도 몸 간격에서 멈춘다: ' + out.minHero);
+});
+
 test('돌진 잔상: 안개 까마귀가 아닌 적이 오른쪽 아래로 돌진해도 없는 텍스처(초록 네모)가 아니라 자기 모습으로 남는다', async () => {
   await load('west-forest');
   const result = await evaluate(`(() => {

@@ -1,3 +1,4 @@
+import { spacingStepScale } from './spacing';
 import Phaser from 'phaser';
 import shotFrame from '../assets/monsters/waterdrop-mushroom/projectile_frame.json';
 import { BLOCK, ENEMY, VERTICAL_SPEED_RATIO } from '../config';
@@ -298,9 +299,9 @@ export class Enemy {
         const step = this.stats.speed * this.speedScale(time) * dt;
         // 곧장 갈 수 있으면 곧장 가고, 테이블이나 카운터에 막혀 있으면 격자가 알려 주는 길로 돌아간다.
         if (!chaseTarget && !area.hasClearPath(c.x, c.y, goalX, opponent.y) && nav.next(c.x, c.y, this.waypoint)) {
-          this.stepToward(this.waypoint.x, this.waypoint.y, step, area);
+          this.stepToward(this.waypoint.x, this.waypoint.y, step, area, opponent);
         } else {
-          this.stepToward(goalX, opponent.y, step, area);
+          this.stepToward(goalX, opponent.y, step, area, opponent);
         }
         break;
       }
@@ -1002,7 +1003,9 @@ export class Enemy {
       const eased = raw * raw;
       if (eased > this.lungeProgress) {
         const stepDist = (eased - this.lungeProgress) * this.lungeDist;
-        area.move(c.x, c.y, this.aim.x * stepDist, this.aim.y * stepDist, this.scratch);
+        // 몸 간격(combat/spacing.ts): 상대와 몸이 겹치기 직전에 전진 스텝을 멈춘다(칼날·앞발의 사거리는 그대로).
+        const keep = opponent.alive ? spacingStepScale(c, this.aim.x * stepDist, this.aim.y * stepDist, [opponent]) : 1;
+        area.move(c.x, c.y, this.aim.x * stepDist * keep, this.aim.y * stepDist * keep, this.scratch);
         c.placeAt(this.scratch.x, this.scratch.y);
         this.lungeProgress = eased;
       }
@@ -1173,7 +1176,9 @@ export class Enemy {
     const distance = Math.hypot(gx, gy);
     if (distance < 12) return;
     const step = Math.min(distance, this.stats.speed * ENEMY_COMBO.trackSpeedScale * this.speedScale(time) * dt);
-    const next = area.move(c.x, c.y, (gx / distance) * step, (gy / distance) * step, this.scratch);
+    // 몸 간격(combat/spacing.ts): 따라붙더라도 상대와 몸이 겹치기 직전에 멈춘다(겹치면 조준이 위아래로 돌아 패링 방향이 틀어진다).
+    const keep = spacingStepScale(c, (gx / distance) * step, (gy / distance) * step, [opponent]);
+    const next = area.move(c.x, c.y, (gx / distance) * step * keep, (gy / distance) * step * keep, this.scratch);
     c.placeAt(next.x, next.y);
   }
 
@@ -1209,8 +1214,8 @@ export class Enemy {
     this.projectile = undefined;
   }
 
-  /** 목표를 향해 한 걸음. 도착했거나 막혔으면 false. */
-  private stepToward(x: number, y: number, step: number, area: WalkArea): boolean {
+  /** 목표를 향해 한 걸음. 도착했거나 막혔으면 false. keepClear: 몸이 겹치지 않게 간격을 둘 상대(combat/spacing.ts) */
+  private stepToward(x: number, y: number, step: number, area: WalkArea, keepClear?: { x: number; y: number }): boolean {
     const c = this.character;
     const dx = x - c.x;
     const dy = y - c.y;
@@ -1219,7 +1224,12 @@ export class Enemy {
       c.setMotion(false);
       return false;
     }
-    const next = area.move(c.x, c.y, (dx / distance) * step, (dy / distance) * step, this.scratch);
+    let moveX = (dx / distance) * step, moveY = (dy / distance) * step;
+    if (keepClear) {
+      const keep = spacingStepScale(c, moveX, moveY, [keepClear]);
+      moveX *= keep; moveY *= keep;
+    }
+    const next = area.move(c.x, c.y, moveX, moveY, this.scratch);
     if (next.x === c.x && next.y === c.y) {
       c.setMotion(false);
       return false;
