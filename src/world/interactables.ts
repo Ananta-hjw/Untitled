@@ -33,6 +33,8 @@ export interface Interactable {
   markerOffsetX?: number;
   /** 말을 걸면 나오는 대사 */
   dialogue?: DialogueId;
+  /** 현장에서 잠깐 확인할 수 있는 소품 이름과 단서 */
+  inspect?: { label: string; text: string };
   /** 건물 문: 누르면 이 맵(실내)의 이 자리로 들어간다. 대화 버튼 대신 "들어가기"가 뜬다. */
   enter?: { to: string; at: { x: number; y: number }; label: string };
 }

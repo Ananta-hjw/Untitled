@@ -7,6 +7,7 @@ import { FERRY_BUILDINGS } from '../src/world/ferryVillage.ts';
 import { MAPS, START_MAP, findExit, insideRect, isIndoorMap, isMapId, mapObstacles, walkable } from '../src/world/maps.ts';
 import { FOREST_BRIDGE_LEVER, rowenShortcutMap } from '../src/world/rowenShortcut.ts';
 import { eastPassLadderMap, PASS_LADDER_TOP, PASS_LADDER_BOTTOM } from '../src/world/eastPass.ts';
+import { ferrySwampShortcutMap, SWAMP_GATE_LATCH, SWAMP_DECK_WINCH } from '../src/world/ferrySwampShortcuts.ts';
 
 const maps = Object.values(MAPS);
 
@@ -93,6 +94,31 @@ test('고갯길 쉼터 사다리는 상단에서만 개통하며 절벽과 기�
   }
 });
 
+test('창고 뒷문과 늪 데크는 서로 독립적으로 개통하며 기존 출구와 안전한 도착점을 유지한다', () => {
+  for (const gateOpened of [false, true]) for (const deckOpened of [false, true]) {
+    const swamp = ferrySwampShortcutMap(MAPS['reed-swamp'], gateOpened, deckOpened);
+    const ferry = ferrySwampShortcutMap(MAPS['ferry-village'], gateOpened, deckOpened);
+    const swampPoints = reachable(swamp, swamp.spawn);
+    assert.equal(swamp.interactables.includes(SWAMP_GATE_LATCH), !gateOpened);
+    assert.equal(swamp.interactables.includes(SWAMP_DECK_WINCH), !deckOpened);
+    for (const lever of swamp.interactables) assert.ok(swampPoints.some(p => findInteractable(p.x, p.y, swamp.interactables) === lever));
+    assert.ok(!ferry.interactables.includes(SWAMP_GATE_LATCH));
+    assert.equal(Boolean(swamp.localShortcut), deckOpened);
+    assert.equal(walkable(swamp, 700, 1040), deckOpened);
+    assert.equal(walkable(swamp, 860, 1040), false);
+    for (const [map, other] of [[swamp, ferry], [ferry, swamp]]) {
+      const points = map === swamp ? swampPoints : reachable(map, map.spawn);
+      assert.equal(map.exits.filter(e => e.shortcut).length, gateOpened ? 1 : 0);
+      for (const exit of map.exits) {
+        assert.ok(points.some(p => findExit(map, p.x, p.y) === exit), exit.label);
+        if (!exit.shortcut) continue;
+        assert.ok(walkable(other, exit.arrive.x, exit.arrive.y));
+        assert.equal(findExit(other, exit.arrive.x, exit.arrive.y), undefined);
+      }
+    }
+  }
+});
+
 test('시작점·몬스터·도착점은 걸을 수 있고, 시작점과 도착점은 출구 영역 밖이다', () => {
   for (const map of maps) {
     assert.equal(walkable(map, map.spawn.x, map.spawn.y), true, `${map.id} spawn`);
@@ -174,9 +200,14 @@ test('사냥터의 표지판은 대사가 있고, 시작점에서는 대화 버�
         if (indoor || map.id === 'ferry-village') assert.equal(walkable(map, spot.x, y), true, `${spot.id} 문 앞`);
         continue;
       }
-      const lines = DIALOGUES[spot.dialogue];
-      assert.ok(lines?.length > 0, spot.dialogue);
-      for (const line of lines) assert.ok(line.text.length <= 90, `${spot.dialogue}: ${line.text.length}자`);
+      if (spot.inspect) {
+        assert.ok(spot.inspect.label && spot.inspect.text, spot.id);
+        assert.ok(reachable(map, map.spawn).some(p => findInteractable(p.x, p.y, map.interactables) === spot), spot.id);
+      } else {
+        const lines = DIALOGUES[spot.dialogue];
+        assert.ok(lines?.length > 0, spot.dialogue);
+        for (const line of lines) assert.ok(line.text.length <= 90, `${spot.dialogue}: ${line.text.length}자`);
+      }
       assert.equal(findInteractable(spot.x, spot.y + 20, map.interactables)?.id, spot.id);
       assert.equal(findExit(map, spot.x, spot.y), undefined);
     }

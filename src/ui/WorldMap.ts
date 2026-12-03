@@ -68,12 +68,12 @@ export class WorldMap {
   get isOpen(): boolean { return this.open; }
   addExit(exit: MapExit): void {
     const point = exitPoint(this.map, exit);
-    this.addPassage(point, exit.to, exitDirection(this.map, point));
+    this.addPassage(point, exit.to, exitDirection(this.map, point), exit.shortcut);
   }
 
-  private addPassage(point: Point, target: MapId, direction: Cardinal): void {
+  private addPassage(point: Point, target: MapId, direction: Cardinal, shortcut = false): void {
     this.labels.push({ point, direction, target,
-      text: this.text(`${CARDINAL[direction].arrow} ${MAPS[target].name}`, 17, '#ffe2a0')
+      text: this.text(`${CARDINAL[direction].arrow} ${MAPS[target].name}${shortcut ? ' 지름길' : ''}`, 17, '#ffe2a0')
         .setPadding(8, 5).setBackgroundColor('#17241d').setVisible(this.open) });
   }
   show(player: Point, dots: Dots, blocked: boolean | ReadonlySet<MapId> = false, blockNote = ''): void {
