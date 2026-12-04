@@ -277,11 +277,6 @@ export function fernCartState(state: QuestState): 'damaged' | 'repaired' {
   return state['fern-cover']?.status === 'done' ? 'repaired' : 'damaged';
 }
 
-/** 이야기로 늘어난 페른의 물건: "행상인의 짐" 뒤 말린 무화과 */
-export function fernExtraStock(state: QuestState): ItemId[] {
-  return state['fern-cover']?.status === 'done' ? ['dried-fig'] : [];
-}
-
 /** 페른의 수레(상점)가 열렸는지: 퀘스트 1 "남문의 수레"를 끝냈다 */
 export function fernShopOpen(state: QuestState): boolean {
   return state['fern-cart']?.status === 'done';

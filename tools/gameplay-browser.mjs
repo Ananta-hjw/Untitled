@@ -7,7 +7,6 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 // 맵 크기·좌표는 게임 코드에서 그대로 가져온다(맵을 넓히거나 줄여도 기대값이 따라간다).
 import { PLAYER, WORLD_HEIGHT, WORLD_WIDTH } from '../src/config.ts';
-import { ITEMS, ITEM_IDS } from '../src/items/inventory.ts';
 import { mapLength } from '../src/world/mapScale.ts';
 import { PLAYER_SPAWN } from '../src/world/villageLayout.ts';
 import { VILLAGE_EDGE, VILLAGE_GATES, WALL_HALF_WIDTH, WALL_INNER_LEFT, WALL_INNER_RIGHT } from '../src/world/villagePerimeter.ts';
@@ -1710,7 +1709,7 @@ test('퀘스트: 머리 위 표시, 대화로 받고 완료, 목록 표시, 저�
   assert.equal(result.reloaded.ruan, 'progress');
   assert.match(result.reloaded.tracker, /몸을 빼는 법 · 회피 3번 0\/3/);
 });
-test('골드와 아이템: 슬라임이 골드를 떨어뜨리고, 물약 버튼으로 회복하고, 잡화점에서 사고팔며, 재시작해도 남는다', async () => {
+test('골드와 아이템: 슬라임이 골드를 떨어뜨리고, 물약 병 버튼으로 회복하고, 잡화점에서 사고팔며, 재시작해도 남는다', async () => {
   await load();
   const result = await evaluate(`(() => {
     const g = window.__game;
@@ -1719,8 +1718,8 @@ test('골드와 아이템: 슬라임이 골드를 떨어뜨리고, 물약 버튼
     // 이 테스트에서 오른 레벨과 가방은 끝날 때 되돌려, 다음 테스트에 영향을 주지 않는다.
     const savedProgress = localStorage.getItem('untitled-rpg.save');
     localStorage.removeItem('untitled-rpg.inventory');
+    localStorage.removeItem('untitled-rpg.flask');
     s.scene.restart({ map: 'south-field' }); g.step(t += 16, 16);
-    s.quickSlots=[null,null];s.refreshInventory();
     const start = { gold: s.inventory.gold, hud: s.hud.goldText.text, label: s.potionButton.text.text };
     // 슬라임을 한 번에 쓰러뜨린다.
     const e = s.enemies[0], c = e.character, p = s.player;
@@ -1728,39 +1727,39 @@ test('골드와 아이템: 슬라임이 골드를 떨어뜨리고, 물약 버튼
     s.startAttack(s.now, 1, 0);
     for (let i = 0; i < 40 && c.alive; i++) g.step(t += 16, 16);
     const afterKill = { alive: c.alive, gold: s.inventory.gold, hud: s.hud.goldText.text };
-    // 물약: 체력이 가득하면 못 쓰고, 다치면 버튼으로 쓴다.
-    s.inventory = { gold: 100, items: { potion: 2 } }; s.refreshInventory();
-    s.openQuickSlot(0);s.quickSlotPanel.rows[0].button.emit('pointerup');
+    // 물약 병: 체력이 가득하면 못 마시고, 다치면 버튼으로 한 모금 마신다.
+    s.inventory = { gold: 100, items: {} }; s.refreshInventory();
     // 쓰러뜨린 순간의 히트스톱이 끝날 때까지 기다린다 (멈춘 동안 누른 버튼은 끝난 뒤 처리된다).
     for (let i = 0; i < 20; i++) g.step(t += 16, 16);
     s.potionButton.pressed = true; for (let i = 0; i < 3; i++) g.step(t += 16, 16);
-    const fullHp = s.inventory.items.potion;
+    const fullHp = s.flask.left;
     p.hp = 30; s.drawHud(); s.potionButton.pressed = true; for (let i = 0; i < 3; i++) g.step(t += 16, 16);
-    const healed = { hp: p.hp, potions: s.inventory.items.potion, label: s.potionButton.text.text };
+    const healed = { hp: p.hp, left: s.flask.left, label: s.potionButton.text.text };
     // 잡화점
     s.openItemPanel('shop');
     const frozen = s.now; g.step(t += 16, 16); const paused = s.now === frozen;
-    s.onItemAction({ type: 'buy', id: 'potion' });
+    s.onItemAction({ type: 'buy', id: 'antidote-herb' });
     s.inventory = { ...s.inventory, items: { ...s.inventory.items, 'slime-gel': 2 } };
     s.onItemAction({ type: 'sell', id: 'slime-gel' });
-    const shop = { gold: s.inventory.gold, potions: s.inventory.items.potion, gel: s.inventory.items['slime-gel'] ?? 0 };
+    const shop = { gold: s.inventory.gold, herb: s.inventory.items['antidote-herb'], gel: s.inventory.items['slime-gel'] ?? 0 };
     s.itemPanel.close();
     s.scene.restart(); g.step(t += 16, 16);
-    const reloaded = s.inventory;
+    const reloaded = { ...s.inventory, flask: s.flask.left };
     if (savedProgress === null) localStorage.removeItem('untitled-rpg.save'); else localStorage.setItem('untitled-rpg.save', savedProgress);
     localStorage.removeItem('untitled-rpg.inventory');
+    localStorage.removeItem('untitled-rpg.flask');
     s.scene.restart(); g.step(t += 16, 16);
     return { start, afterKill, fullHp, healed, paused, shop, reloaded };
   })()`);
-  assert.deepEqual(result.start, { gold: 0, hud: '● 0 G', label: '등록' });
+  assert.deepEqual(result.start, { gold: 0, hud: '● 0 G', label: '물약 2/2' });
   assert.equal(result.afterKill.alive, false);
   assert.ok(result.afterKill.gold >= 3 && result.afterKill.gold <= 6, String(result.afterKill.gold));
   assert.equal(result.afterKill.hud, `● ${result.afterKill.gold} G`);
-  assert.equal(result.fullHp, 2, '체력이 가득하면 물약을 쓰지 않는다');
-  assert.deepEqual(result.healed, { hp: 80, potions: 1, label: '물약 1' });
+  assert.equal(result.fullHp, 2, '체력이 가득하면 물약 병을 마시지 않는다');
+  assert.deepEqual(result.healed, { hp: 80, left: 1, label: '물약 1/2' });
   assert.equal(result.paused, true, '잡화점이 열려 있으면 게임이 멈춘다');
-  assert.deepEqual(result.shop, { gold: 100 - 20 + 4, potions: 2, gel: 1 });
-  assert.deepEqual(result.reloaded, { gold: 84, items: { potion: 2, 'slime-gel': 1 } });
+  assert.deepEqual(result.shop, { gold: 100 - 15 + 4, herb: 1, gel: 1 });
+  assert.deepEqual(result.reloaded, { gold: 89, items: { 'antidote-herb': 1, 'slime-gel': 1 }, flask: 1 }, '물약 병의 남은 횟수도 저장된다');
 });
 test('건물 문 앞에서 들어가기를 누르면 실내로 들어가고, 아래쪽 문으로 나오면 그 건물 문 앞에 선다', async () => {
   await load('village');
@@ -3468,12 +3467,12 @@ test('초반 전투 가이드: 수련을 받으면 시스템 안내 창이 한 �
     // 물약 수련: 에일라에게 들은 뒤(두 번째 단계) 다친 채로 안내가 뜬다.
     s.quests = { 'ruan-training': { status: 'done', count: 3 }, 'ruan-dodge': { status: 'done', count: 3 }, 'ruan-parry': { status: 'done', count: 2 },
       'ruan-field': { status: 'done', count: 5 }, 'eila-potion': { status: 'active', count: 0, step: 1 } };
-    s.saveQuests(); s.inventory = { gold: 0, items: { potion: 3 } }; s.saveInventory();
+    s.saveQuests(); localStorage.setItem('untitled-rpg.flask', JSON.stringify({ version: 1, left: 0, extraCharges: 0, extraHeal: 0 }));
     await restart('in-clinic');
     step(2);
-    const potion = { open: s.guideCard.isOpen, title: s.guideCard.title.text, hurt: s.player.hp < s.player.maxHp };
+    const potion = { open: s.guideCard.isOpen, title: s.guideCard.title.text, hurt: s.player.hp < s.player.maxHp, filled: s.flask.left > 0 };
     s.guideCard.close(); step(2);
-    s.useHealItem('potion');
+    s.drinkFlask();
     const potionDone = s.quests['eila-potion'].status;
     // 공명 수련: 베르넬에게 들은 뒤 구슬이 가득 찬 채로 안내가 뜬다.
     s.quests = { ...s.quests, 'eila-potion': { status: 'done', count: 1, step: 1 }, 'vernel-resonance': { status: 'active', count: 0, step: 1 } };
@@ -3494,7 +3493,7 @@ test('초반 전투 가이드: 수련을 받으면 시스템 안내 창이 한 �
   assert.equal(result.frozen, true, '안내 창이 열려 있으면 게임이 멈춘다');
   assert.equal(result.ring, true, '연습하는 동안 공격 버튼 둘레가 반짝인다');
   assert.equal(result.again, false, '한 번 본 안내는 다시 뜨지 않는다');
-  assert.deepEqual(result.potion, { open: true, title: '물약', hurt: true });
+  assert.deepEqual(result.potion, { open: true, title: '물약', hurt: true, filled: true }, '빈 병이면 연습할 수 있게 채워 둔다');
   assert.equal(result.potionDone, 'ready');
   assert.deepEqual(result.resonance, { open: true, title: '공명', full: true });
   assert.equal(result.resonanceDone, 'ready');
@@ -4131,13 +4130,13 @@ test('잡화점 구매·판매 탭은 한 개씩 거래하고 부족·한도를 
   const result=await evaluate(`(() => {
     const s=window.__game.scene.getScene('game'),m=s.itemPanel;
     const saved=localStorage.getItem('untitled-rpg.inventory');
-    s.inventory={gold:79,items:{potion:3,lunch:1,'slime-gel':6}};
+    s.inventory={gold:79,items:{'antidote-herb':1,'slime-gel':6,'blue-dew':2}};
     s.openItemPanel('shop');
     const objects=s.children.list.length, buyRows=m.visibleRows;
     m.rows[0].button.emit('pointerup');
-    const bought={gold:s.inventory.gold,count:s.inventory.items.potion,status:m.status.text};
+    const bought={gold:s.inventory.gold,count:s.inventory.items['antidote-herb'],status:m.status.text};
     m.sellTab.emit('pointerup');const sellRows=m.visibleRows;
-    m.rows[2].button.emit('pointerup');
+    m.rows[m.rows.findIndex(r=>r.name.text==='슬라임 점액')].button.emit('pointerup');
     const sold={gold:s.inventory.gold,count:s.inventory.items['slime-gel'],status:m.status.text};
     const bounds=[];
     for(const width of [960,1280,1728]){
@@ -4147,11 +4146,11 @@ test('잡화점 구매·판매 탭은 한 개씩 거래하고 부족·한도를 
     m.layout(s.scale.gameSize.width);
     s.inventory={gold:0,items:{}};m.refresh(s.inventory);m.buyTab.emit('pointerup');
     const blocked={enabled:!!m.rows[0].button.input.enabled,reason:m.rows[0].stock.text};
-    m.rows[0].button.emit('pointerup');const noPurchase=s.inventory.gold===0&&!s.inventory.items.potion;
-    s.inventory={gold:100,items:{potion:99}};m.refresh(s.inventory);
+    m.rows[0].button.emit('pointerup');const noPurchase=s.inventory.gold===0&&!s.inventory.items['antidote-herb'];
+    s.inventory={gold:100,items:{'antidote-herb':99}};m.refresh(s.inventory);
     const full={enabled:!!m.rows[0].button.input.enabled,reason:m.rows[0].stock.text};
-    m.rows[0].button.emit('pointerup');const noOverflow=s.inventory.gold===100&&s.inventory.items.potion===99;
-    s.inventory={gold:999999,items:{potion:1}};m.refresh(s.inventory);m.sellTab.emit('pointerup');
+    m.rows[0].button.emit('pointerup');const noOverflow=s.inventory.gold===100&&s.inventory.items['antidote-herb']===99;
+    s.inventory={gold:999999,items:{'slime-gel':1}};m.refresh(s.inventory);m.sellTab.emit('pointerup');
     const goldCap=!m.rows[0].button.input.enabled;
     s.inventory={gold:0,items:{}};m.refresh(s.inventory);
     const empty=m.empty.visible&&m.visibleRows===0&&m.empty.text.includes('판매할');
@@ -4162,9 +4161,9 @@ test('잡화점 구매·판매 탭은 한 개씩 거래하고 부족·한도를 
     if(saved===null)localStorage.removeItem('untitled-rpg.inventory');else localStorage.setItem('untitled-rpg.inventory',saved);
     return {buyRows,sellRows,bought,sold,bounds,blocked,noPurchase,full,noOverflow,goldCap,empty,reused,frozen,closed:!m.isOpen};
   })()`);
-  assert.equal(result.buyRows,2);assert.equal(result.sellRows,3);
-  assert.deepEqual([result.bought.gold,result.bought.count],[59,4]);assert.match(result.bought.status,/구매/);
-  assert.deepEqual([result.sold.gold,result.sold.count],[63,5]);assert.match(result.sold.status,/판매/);
+  assert.equal(result.buyRows,1,'메리나는 해독 약초만 판다 (체력 회복은 물약 병)');assert.equal(result.sellRows,3);
+  assert.deepEqual([result.bought.gold,result.bought.count],[64,2]);assert.match(result.bought.status,/구매/);
+  assert.deepEqual([result.sold.gold,result.sold.count],[68,5]);assert.match(result.sold.status,/판매/);
   assert.ok(result.bounds.every(Boolean));assert.equal(result.blocked.enabled,false);assert.match(result.blocked.reason,/골드/);
   assert.equal(result.full.enabled,false);assert.match(result.full.reason,/가득/);
   for(const key of ['noPurchase','noOverflow','goldCap','empty','reused','frozen','closed'])assert.equal(result[key],true,key);
@@ -4396,100 +4395,54 @@ test('일반 병사들은 그림을 공유하고 세 문에 두 명씩 서며 �
   assert.equal(north.length,2);assert.ok(north.every(n=>n.wander>0&&n.clear));
 });
 
-test('물약·도시락 바로 사용 버튼은 해당 물품만 쓰고 대기시간·메뉴 입력·큰 버튼 배치를 처리한다', async () => {
-  await load('village');
-  const result=await evaluate(`(()=>{
-    const s=window.__game.scene.getScene('game');
-    const saved=localStorage.getItem('untitled-rpg.inventory');
-    s.player.setMaxHp(200,true);s.player.hp=10;s.drawHud();
-    s.quickSlots=['potion','lunch'];s.inventory={gold:0,items:{potion:3,lunch:2}};s.refreshInventory();
-    const tick=(n=1)=>{for(let i=0;i<n;i++)s.update(0,50);};
-    s.lunchButton.pressed=true;tick();
-    const lunch={hp:s.player.hp,p:s.inventory.items.potion,l:s.inventory.items.lunch};
-    s.potionButton.pressed=true;tick();const shared=s.player.hp===160&&s.inventory.items.potion===3;
-    tick(600);s.potionButton.pressed=true;tick();
-    const potion={hp:s.player.hp,p:s.inventory.items.potion,l:s.inventory.items.lunch};
-    tick(600);s.lunchButton.pressed=true;tick();const full=s.inventory.items.lunch===1;
-    s.player.hp=10;s.inventory={gold:0,items:{lunch:2}};s.refreshInventory();
-    s.potionButton.pressed=true;tick();const exact=s.player.hp===10&&s.inventory.items.lunch===2;
-    s.lunchButton.pressed=true;s.lunchButton.isDown=true;tick(40);s.lunchButton.isDown=false;
-    const once=s.player.hp===160&&s.inventory.items.lunch===1;
-    s.player.hp=10;s.inventory={gold:0,items:{potion:2,lunch:2}};s.refreshInventory();
-    s.openPause();s.potionButton.pressed=true;s.lunchButton.pressed=true;tick(2);s.pauseMenu.close();tick(2);
-    const noBufferedUse=s.player.hp===10&&s.inventory.items.potion===2&&s.inventory.items.lunch===2;
-    const guard=s.npcs.find(n=>n.def.skin==='soldier');s.openDialogue(guard.spot);
-    s.potionButton.pressed=true;s.lunchButton.pressed=true;while(s.dialogue.isOpen)s.dialogue.advance();tick(2);
-    const dialogueCleared=s.player.hp===10&&s.inventory.items.potion===2&&s.inventory.items.lunch===2;
-    const layouts=[];
-    for(const width of [960,1280,1728])for(const size of ['small','normal','large']){
-      // 4:3(960) 화면의 '크게' 버튼은 물약 칸이 조이스틱 쉬는 자리에 가까워지므로 뺀다(tools/button-layout.test.mjs와 같다).
-      if(width===960&&size==='large')continue;
-      s.applySettings({...s.settings,buttonSize:size,joystickSize:'large'});
-      // Use the same layout method as a resize without changing the canvas underneath the browser harness.
-      const original=s.scale.gameSize.width;s.scale.gameSize.width=width;s.layout();
-      const items=[s.potionButton,s.lunchButton],other=[s.attackButton,s.dodgeButton,s.blockButton,s.resonanceButton,...s.skillButtons];
-      layouts.push(items.every((a,i)=>{
-        const all=[...other,...items.filter((_,j)=>j!==i)];
-        return a.image.x-a.size*1.2>=0&&a.image.x+a.size*1.2<=width&&a.image.y+a.size*1.2<=720&&
-          all.every(b=>Math.hypot(a.image.x-b.image.x,a.image.y-b.image.y)>=(a.size+b.size)*1.2+4)&&
-          Math.hypot(a.image.x-s.joystick.centerX,a.image.y-s.joystick.centerY)>a.size*1.2+s.joystick.size*1.35;
-      }));
-      s.scale.gameSize.width=original;
-    }
-    s.applySettings({...s.settings,buttonSize:'normal',joystickSize:'normal'});
-    const icons=[s.potionButton.icon.frame.name,s.lunchButton.icon.frame.name];
-    if(saved===null)localStorage.removeItem('untitled-rpg.inventory');else localStorage.setItem('untitled-rpg.inventory',saved);
-    return {lunch,shared,potion,full,exact,once,noBufferedUse,dialogueCleared,layouts,icons};
-  })()`);
-  assert.deepEqual(result.lunch,{hp:160,p:3,l:1});assert.deepEqual(result.potion,{hp:200,p:2,l:1});
-  for(const key of ['shared','full','exact','once','noBufferedUse','dialogueCleared'])assert.equal(result[key],true,key);
-  assert.ok(result.layouts.every(Boolean));assert.deepEqual(result.icons,['potion','lunch']);
-});
-
-test('빈 슬롯 등록·가방에서 교체·해제·저장이 가능하고 20초 원형 대기는 교체와 가방으로 우회되지 않는다', async () => {
-  await load('village');
-  await evaluate(`localStorage.removeItem('untitled-rpg.quick-slots')`);
+test('물약 병 버튼은 등록 없이 남은 횟수만큼 마시고, 메뉴 입력은 버리며, 치유소에서 가득 차고 재시작해도 남는다', async () => {
   await load('village');
   const result=await evaluate(`(()=>{
     const g=window.__game,s=g.scene.getScene('game');
-    s.player.setMaxHp(200,true);s.player.hp=10;s.inventory={gold:0,items:{potion:3,lunch:2}};s.refreshInventory();
+    localStorage.removeItem('untitled-rpg.flask');
+    s.flask={left:2,extraCharges:0,extraHeal:0};s.nextFlaskAt=0;s.refreshInventory();
+    s.player.setMaxHp(200,true);s.player.hp=10;s.drawHud();
     const tick=(n=1)=>{for(let i=0;i<n;i++)s.update(0,50);};
-    const empty=s.quickSlots.every(x=>x===null)&&!s.potionButton.icon.visible;
-    s.potionButton.pressed=true;tick();const opened=s.quickSlotPanel.isOpen;
-    const frozenAt=s.now;tick(10);const frozen=s.now===frozenAt;
-    s.quickSlotPanel.rows[0].button.emit('pointerup');tick();
-    s.openItemPanel('bag');s.itemPanel.sellTab.emit('pointerup');
-    const bagSetup=s.quickSlotPanel.isOpen;s.quickSlotPanel.rows[1].button.emit('pointerup');tick();
-    const saved=JSON.parse(localStorage.getItem('untitled-rpg.quick-slots')).slots;
+    const noSlots={lunch:s.lunchButton===undefined,panel:s.quickSlotPanel===undefined,label:s.potionButton.text.text,icon:s.potionButton.icon.frame.name};
     s.potionButton.pressed=true;tick();
-    const afterUse={hp:s.player.hp,p:s.inventory.items.potion,l:s.inventory.items.lunch,
-      seconds:s.potionButton.cooldownSeconds,visible:s.potionButton.cooldownShade.visible};
-    tick(200);const middle={seconds:s.potionButton.cooldownSeconds,step:s.potionButton.cooldownStep};
-    const remaining=s.nextUseAt-s.now;
-    s.openQuickSlot(0);s.quickSlotPanel.rows[1].button.emit('pointerup');
-    const kept=s.nextUseAt-s.now===remaining;
-    s.potionButton.pressed=true;tick();const swapBlocked=s.player.hp===60&&s.inventory.items.lunch===2;
-    s.openItemPanel('bag');s.onItemAction({type:'use',id:'potion'});
-    const bagBlocked=s.player.hp===60&&s.itemPanel.status.text.includes('재사용');s.itemPanel.close();
-    s.openCharacterPanel('items');
-    const characterHidesSlots=!s.potionButton.image.visible&&!s.lunchButton.image.visible;
-    s.onItemAction({type:'use',id:'potion'});s.openQuickSlot(0);
-    const characterBlocked=s.player.hp===60&&s.characterPanel.status.text.includes('재사용')&&!s.quickSlotPanel.isOpen;
-    s.characterPanel.close();
-    s.openQuickSlot(0);s.openCharacterPanel('items');
-    const selectorExclusive=!s.characterPanel.isOpen;s.quickSlotPanel.close();
-    tick(200);s.potionButton.pressed=true;tick();const expired=s.player.hp===200&&s.inventory.items.lunch===1;
-    s.openQuickSlot(0);s.quickSlotPanel.clear.emit('pointerup');
-    const cleared=s.quickSlots[0]===null&&!s.potionButton.icon.visible&&s.potionButton.cooldownStep===0;
+    const first={hp:s.player.hp,left:s.flask.left,label:s.potionButton.text.text,shade:s.potionButton.cooldownShade.visible};
+    s.potionButton.pressed=true;tick();const tooSoon=s.player.hp===60&&s.flask.left===1;
+    tick(30);s.potionButton.pressed=true;tick();
+    const second={hp:s.player.hp,left:s.flask.left,saved:JSON.parse(localStorage.getItem('untitled-rpg.flask')).left};
+    tick(30);s.potionButton.pressed=true;tick();const empty=s.player.hp===110&&s.flask.left===0&&s.hud.callout.text.includes('비었다');
+    s.healAtClinic();const refilled={left:s.flask.left,label:s.potionButton.text.text};
+    s.player.hp=10;s.drawHud();
+    s.openPause();s.potionButton.pressed=true;tick(2);s.pauseMenu.close();tick(2);
+    const noBufferedUse=s.player.hp===10&&s.flask.left===2;
+    const guard=s.npcs.find(n=>n.def.skin==='soldier');s.openDialogue(guard.spot);
+    s.potionButton.pressed=true;while(s.dialogue.isOpen)s.dialogue.advance();tick(2);
+    const dialogueCleared=s.player.hp===10&&s.flask.left===2;
+    s.potionButton.pressed=true;tick();
     s.scene.restart();g.step(performance.now(),16);g.step(performance.now()+16,16);
-    const restored={slots:s.quickSlots,cooldown:s.nextUseAt-s.now};
-    localStorage.removeItem('untitled-rpg.quick-slots');g.registry.set('quick-item-cooldown',0);s.nextUseAt=0;
-    return {empty,opened,frozen,bagSetup,saved,afterUse,middle,kept,swapBlocked,bagBlocked,characterHidesSlots,characterBlocked,selectorExclusive,expired,cleared,restored};
+    const restored=s.flask.left;
+    const layouts=[];
+    for(const width of [960,1280,1728])for(const size of ['small','normal','large']){
+      // 4:3(960) 화면의 '크게' 버튼은 물약 버튼이 조이스틱 쉬는 자리에 가까워지므로 뺀다(tools/button-layout.test.mjs와 같다).
+      if(width===960&&size==='large')continue;
+      s.applySettings({...s.settings,buttonSize:size,joystickSize:'large'});
+      const original=s.scale.gameSize.width;s.scale.gameSize.width=width;s.layout();
+      const a=s.potionButton,other=[s.attackButton,s.dodgeButton,s.blockButton,s.resonanceButton,...s.skillButtons];
+      layouts.push(a.image.x-a.size*1.2>=0&&a.image.x+a.size*1.2<=width&&a.image.y+a.size*1.2<=720&&
+        other.every(b=>Math.hypot(a.image.x-b.image.x,a.image.y-b.image.y)>=(a.size+b.size)*1.2+4)&&
+        Math.hypot(a.image.x-s.joystick.centerX,a.image.y-s.joystick.centerY)>a.size*1.2+s.joystick.size*1.35);
+      s.scale.gameSize.width=original;
+    }
+    s.applySettings({...s.settings,buttonSize:'normal',joystickSize:'normal'});
+    localStorage.removeItem('untitled-rpg.flask');
+    return {noSlots,first,tooSoon,second,empty,refilled,noBufferedUse,dialogueCleared,restored,layouts};
   })()`);
-  for(const key of ['empty','opened','frozen','bagSetup','kept','swapBlocked','bagBlocked','characterHidesSlots','characterBlocked','selectorExclusive','expired','cleared'])assert.equal(result[key],true,key);
-  assert.deepEqual(result.saved,['potion','lunch']);assert.deepEqual(result.afterUse,{hp:60,p:2,l:2,seconds:20,visible:true});
-  assert.equal(result.middle.seconds,10);assert.ok(result.middle.step>=179&&result.middle.step<=181);
-  assert.deepEqual(result.restored.slots,[null,'lunch']);assert.ok(result.restored.cooldown>19000);
+  assert.deepEqual(result.noSlots,{lunch:true,panel:true,label:'물약 2/2',icon:'potion'},'등록 칸 없이 물약 병 하나');
+  assert.deepEqual(result.first,{hp:60,left:1,label:'물약 1/2',shade:true});
+  assert.deepEqual(result.second,{hp:110,left:0,saved:0});
+  assert.deepEqual(result.refilled,{left:2,label:'물약 2/2'},'치유소에서 가득 찬다');
+  for(const key of ['tooSoon','empty','noBufferedUse','dialogueCleared'])assert.equal(result[key],true,key);
+  assert.equal(result.restored,1,'남은 횟수는 저장된다');
+  assert.ok(result.layouts.every(Boolean));
 });
 
 test('회피·막기는 원형 대기가 줄어들고 메뉴에서는 멈추며 저스트 회피 시 회피 대기가 30% 단축된다', async () => {
@@ -4534,7 +4487,7 @@ test('캐릭터 창·장비창·대장간은 기존 아이템과 승급·장신�
   await load('village');
   const result=await evaluate(`(()=>{
     const s=window.__game.scene.getScene('game');
-    s.inventory={gold:1000,items:{potion:3,lunch:2,'slime-gel':4}};
+    s.inventory={gold:1000,items:{'blue-dew':3,'antidote-herb':2,'slime-gel':4}};
     s.character.gear={enhance:{weapon:0,head:0,body:0,hands:0,feet:0},rank:{weapon:1,head:1,body:1,hands:1,feet:1},bag:{'clover-charm':1,'blue-bead':1},equipped:{accessory1:'wildflower-bracelet'}};
     s.openCharacterPanel('items');const m=s.characterPanel;
     const read=c=>({key:c.image.texture.key,frame:c.image.frame.name,image:c.image.visible,glyph:c.glyph.text,
@@ -4550,7 +4503,7 @@ test('캐릭터 창·장비창·대장간은 기존 아이템과 승급·장신�
     for(let i=0;i<3;i++){s.openCharacterPanel('items');m.close();}
     return {cells,details,weapon,body,acc,shop,reused:Object.keys(s.textures.list).length===textures};
   })()`);
-  for(const id of ['potion','lunch','slime-gel']){
+  for(const id of ['slime-gel']){
     for(const group of [result.cells,result.details]){
       assert.deepEqual(group[id],{key:'item-icons',frame:id,image:true,glyph:'',fits:true});
     }
@@ -5276,39 +5229,28 @@ test('페른의 수레는 여행 물품만 팔고, 푸른 이슬은 마나를, �
     m.nextButton.emit('pointerup');
     const second = m.rows.filter(r => r.name.visible).map(r => r.name.text);
     m.prevButton.emit('pointerup');
-    s.onItemAction({ type: 'buy', id: 'blue-dew' }); s.onItemAction({ type: 'buy', id: 'antidote-herb' }); s.onItemAction({ type: 'buy', id: 'lunch' });
+    s.onItemAction({ type: 'buy', id: 'blue-dew' }); s.onItemAction({ type: 'buy', id: 'antidote-herb' }); s.onItemAction({ type: 'buy', id: 'slime-gel' });
     const bought = { ...s.inventory.items }, gold = s.inventory.gold;
     m.close();
     s.nextUseAt = 0; s.mp = 0; s.drawMp();
-    const usedDew = s.useHealItem('blue-dew'), mpAfter = s.mp, maxMp = s.maxMp;
+    const usedDew = s.useBagItem('blue-dew'), mpAfter = s.mp, maxMp = s.maxMp;
     s.nextUseAt = 0; s.slowedUntil = s.now + 5000;
-    const usedHerb = s.useHealItem('antidote-herb'), slowedAfter = s.now < s.slowedUntil;
+    const usedHerb = s.useBagItem('antidote-herb'), slowedAfter = s.now < s.slowedUntil;
     s.nextUseAt = 0;
-    const unused = s.useHealItem('antidote-herb');
-    // 빠른 칸 선택 창: 소모품 타일이 서로 겹치지 않게 늘어선다(많으면 여러 줄)
-    s.openQuickSlot(0);
-    const tiles = s.quickSlotPanel.rows.map(r => ({ id: r.id, b: r.button.getBounds() }));
-    s.quickSlotPanel.close();
-    const overlap = tiles.some((a, i) => tiles.some((b, j) => i < j
-      && a.b.right > b.b.left && b.b.right > a.b.left && a.b.bottom > b.b.top && b.b.bottom > a.b.top));
-    return { title, shown, paged, second, bought, gold, usedDew, mpAfter, maxMp, usedHerb, slowedAfter, unused, tileIds: tiles.map(t => t.id), overlap,
-      inside: tiles.every(t => t.b.left >= 0 && t.b.right <= s.scale.gameSize.width) };
+    const unused = s.useBagItem('antidote-herb');
+    return { title, shown, paged, second, bought, gold, usedDew, mpAfter, maxMp, usedHerb, slowedAfter, unused };
   })()`);
   assert.equal(result.title, '페른의 수레');
-  assert.deepEqual(result.shown, ['회복 물약', '여행용 건빵', '푸른 이슬']);
-  assert.equal(result.paged, true, '네 가지라 두 쪽으로 넘긴다');
-  assert.deepEqual(result.second, ['해독 약초']);
-  assert.deepEqual(result.bought, { 'blue-dew': 1, 'antidote-herb': 1 }, '도시락은 페른에게 살 수 없다');
+  assert.deepEqual(result.shown, ['푸른 이슬', '해독 약초'], '체력 회복 물건은 팔지 않는다 (물약 병)');
+  assert.equal(result.paged, false, '두 가지라 한 쪽에 다 보인다');
+  assert.deepEqual(result.second, ['푸른 이슬', '해독 약초']);
+  assert.deepEqual(result.bought, { 'blue-dew': 1, 'antidote-herb': 1 }, '페른이 팔지 않는 물건은 살 수 없다');
   assert.equal(result.gold, 455);
   assert.equal(result.usedDew, true);
   assert.equal(result.mpAfter, Math.min(40, result.maxMp), '마나 40, 최대 마나를 넘지 않는다');
   assert.equal(result.usedHerb, true);
   assert.equal(result.slowedAfter, false);
   assert.equal(result.unused, false, '느려지지 않았으면 해독 약초를 쓰지 않는다');
-  // 빠른 칸 창은 소모품 전부를 아이템 목록 순서로 늘어놓는다(새 소모품이 생기면 함께 늘어난다).
-  assert.deepEqual(result.tileIds, ITEM_IDS.filter(id => ITEMS[id].kind === 'consumable'));
-  assert.equal(result.overlap, false);
-  assert.equal(result.inside, true);
 });
 
 test('2장 남문의 수레: 광장에 페른과 삭은 수레가 서고, 들판의 나방 넷을 쫓으면 페른의 수레가 열린다', async () => {
@@ -5732,7 +5674,7 @@ test('안개 환영은 안개 줄기에서 몸이 생기며 나타나고(그동�
   assert.equal(result.alpha, 1);
 });
 
-test('행상인의 짐: 메리나의 천을 페른에게 가져가면 그 자리에서 수레가 고쳐지고 페른의 수레에 말린 무화과가 생긴다', async () => {
+test('행상인의 짐: 메리나의 천을 페른에게 가져가면 그 자리에서 수레가 고쳐지고 수레 상점이 열린다', async () => {
   await load('south-field&companion=none');
   await evaluate(`(async () => {
     const { QUESTS } = await import('/src/story/quests.ts'); const seed = {};
@@ -5759,15 +5701,12 @@ test('행상인의 짐: 메리나의 천을 페른에게 가져가면 그 자리
     s.characterPanel.close();
     s.openItemPanel('shop', 'fern');
     const names = s.itemPanel.rows.filter(r => r.name.visible).map(r => r.name.text);
-    // 한 쪽에 세 줄: 다음 쪽까지 본다
-    s.itemPanel.nextButton.emit('pointerup');
-    names.push(...s.itemPanel.rows.filter(r => r.name.visible).map(r => r.name.text));
     s.itemPanel.close();
     localStorage.removeItem('untitled-rpg.quests'); localStorage.removeItem('untitled-rpg.inventory');
-    return { before, marker, after, status, choice, gearShop, fig: names.some(n => n.includes('말린 무화과')) };
+    return { before, marker, after, status, choice, gearShop, names };
   })()`);
   assert.deepEqual(result, { before: 'fern-cart-damaged', marker: 'target', after: 'fern-cart-repaired', status: 'done', choice: true,
-    gearShop: { open: true, title: '페른의 수레 · 여행 장신구', bracelet: true }, fig: true });
+    gearShop: { open: true, title: '페른의 수레 · 여행 장신구', bracelet: true }, names: ['푸른 이슬', '해독 약초'] });
 });
 
 test('마르타는 나루 대장간 안에 서 있고, 멈춘 나루를 끝낸 뒤 대화하면 2단계 강화와 청동 장신구를 연다', async () => {
@@ -5872,11 +5811,12 @@ test('사라진 다섯·새는 지붕·엉킨 그물: 증인은 각자 집에서
     const art = s.storyMarkers.filter(m => m.type === 'Image').map(m => m.texture.key).sort();
     for (let i = 0; i < 3; i++) inspectAll();
     const ready = [s.quests['leaky-roof'].step, s.quests['tangled-nets'].step];
+    const goldBefore = s.inventory.gold;
     await restart('in-ferry-inn'); talk('innkeeper-wife');
     await restart('ferry-village'); talk('ferry-fisher');
     const innAfter = s.children.getByName('village-prop-inn').texture.key;
     const result = { portraits, witnessPoses, missing, art, ready, roof: s.quests['leaky-roof'].status, nets: s.quests['tangled-nets'].status,
-      fish: s.inventory.items['dried-fish'] ?? 0, innBefore, innAfter };
+      reward: { gold: s.inventory.gold - goldBefore, fish: s.inventory.items['dried-fish'] ?? 0, lunch: s.inventory.items.lunch ?? 0 }, innBefore, innAfter };
     localStorage.removeItem('untitled-rpg.quests'); localStorage.removeItem('untitled-rpg.inventory');
     return result;
   })()`);
@@ -5891,7 +5831,7 @@ test('사라진 다섯·새는 지붕·엉킨 그물: 증인은 각자 집에서
   assert.deepEqual(result.ready, [3, 3]);
   assert.equal(result.roof, 'done');
   assert.equal(result.nets, 'done');
-  assert.equal(result.fish, 3);
+  assert.deepEqual(result.reward, { gold: 50 + 70, fish: 0, lunch: 0 }, '음식 대신 골드');
   assert.equal(result.innBefore, 'ferry-inn');
   assert.equal(result.innAfter, 'ferry-inn-repaired');
 });

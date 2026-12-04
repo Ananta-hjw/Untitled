@@ -8,7 +8,7 @@ const circles = (layout, scale) => [
   ['attack', layout.attack, BUTTON_RADIUS.attack], ['dodge', layout.dodge, BUTTON_RADIUS.dodge],
   ['block', layout.block, BUTTON_RADIUS.block],
   ['resonance', layout.resonance, BUTTON_RADIUS.resonance],
-  ...layout.items.map((p, i) => [`item${i}`, p, BUTTON_RADIUS.item]),
+  ['item', layout.item, BUTTON_RADIUS.item],
   ...layout.skills.map((p, i) => [`skill${i}`, p, BUTTON_RADIUS.skill]),
 ].map(([name, p, r]) => ({ name, ...p, r: r * scale }));
 
@@ -49,9 +49,9 @@ test('회피는 오른쪽 아래 모서리, 막기는 공격 버튼 왼쪽 아�
   const l = combatButtonLayout(1600, VIEW_HEIGHT, 1);
   assert.ok(l.dodge.x > l.attack.x && l.dodge.y > l.attack.y);
   assert.ok(l.block.x < l.attack.x && l.block.y > l.attack.y);
-  assert.ok(l.items[0].x < l.block.x && l.items[1].x < l.items[0].x && l.items[0].y === l.items[1].y);
-  assert.ok(l.items[0].y > l.block.y, '물약 칸이 가장 아래');
-  assert.ok(l.resonance.y < l.items[0].y && l.resonance.x > l.items[1].x && l.resonance.x < l.block.x);
+  assert.ok(l.item.x < l.block.x);
+  assert.ok(l.item.y > l.block.y, '물약 버튼이 가장 아래');
+  assert.ok(l.resonance.y < l.item.y && l.resonance.x < l.block.x);
 });
 
 test('조이스틱 영역은 왼쪽 아래에서 예전 고정 패드보다 넓고, 어떤 전투 버튼과도 겹치지 않는다', async () => {

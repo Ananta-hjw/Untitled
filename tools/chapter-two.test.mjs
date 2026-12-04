@@ -332,14 +332,13 @@ test('종소리의 밤: 잠든 걸음 길·물가·안개 환영 자리는 걸�
   assert.equal(walkable(ferry, FERRY_FOG_PATH.x + FERRY_FOG_PATH.length * 0.5, FERRY_FOG_PATH.y), false);
 });
 
-test('2장 서브 퀘스트 1·2: 리네아의 첫 잉크와 행상인의 짐은 메리나를 거쳐 끝나고, 수레가 고쳐지며 페른이 말린 무화과를 판다', async () => {
-  const { fernCartState, fernExtraStock } = await import('../src/story/chapterTwo.ts');
+test('2장 서브 퀘스트 1·2: 리네아의 첫 잉크와 행상인의 짐은 메리나를 거쳐 끝나고, 수레가 고쳐진다', async () => {
+  const { fernCartState } = await import('../src/story/chapterTwo.ts');
   const { markerFor } = await import('../src/story/quests.ts');
   // 남문의 수레를 끝내고 떠날 채비가 시작된 저장
   let state = talkTo('fern', { ...afterSword, 'fern-cart': { status: 'ready', count: 4, step: 2 } }).state;
   state = { ...state, 'fern-cart': { status: 'done', count: 1, step: 2 } };
   assert.equal(fernCartState(state), 'damaged');
-  assert.deepEqual(fernExtraStock(state), []);
   // 페른과 리네아가 초록 느낌표로 새 의뢰를 준다
   assert.equal(markerFor('fern', state), 'sub-new');
   const talk = npc => { const r = talkTo(npc, state); state = r.state; return r; };
@@ -357,7 +356,6 @@ test('2장 서브 퀘스트 1·2: 리네아의 첫 잉크와 행상인의 짐은
   const cover = talk('fern');
   assert.equal(cover.completed?.id, 'fern-cover');
   assert.equal(fernCartState(state), 'repaired');
-  assert.deepEqual(fernExtraStock(state), ['dried-fig']);
 });
 
 test('2장 서브 퀘스트 3 쉼터의 약초: 고개의 쉼터 뒤 도르에게 받고, 고갯길 약초 다섯 포기를 차례로 캐서 도르에게 가져간다', async () => {
@@ -465,8 +463,8 @@ test('2장 서브 퀘스트 4·5: 새는 지붕과 엉킨 그물은 갈대밭 �
   const swamp = MAPS['reed-swamp'];
   const obstacles = [...(swamp.obstacles ?? []), ...propObstacles(swamp.props)];
   for (const [giver, quest, prefix, points, reward] of [
-    ['innkeeper-wife', 'leaky-roof', 'reed-bundle', REED_BUNDLES, 'lunch'],
-    ['ferry-fisher', 'tangled-nets', 'tangled-net', TANGLED_NETS, 'dried-fish'],
+    ['innkeeper-wife', 'leaky-roof', 'reed-bundle', REED_BUNDLES, 50],
+    ['ferry-fisher', 'tangled-nets', 'tangled-net', TANGLED_NETS, 70],
   ]) {
     const offer = talkTo(giver, state);
     assert.equal(offer.accepted?.id, quest);
@@ -485,7 +483,7 @@ test('2장 서브 퀘스트 4·5: 새는 지붕과 엉킨 그물은 갈대밭 �
     }
     const done = talkTo(giver, state);
     assert.equal(done.completed?.id, quest);
-    assert.ok(done.completed.rewardItems.some(r => r.id === reward));
+    assert.equal(done.completed.rewardGold, reward, '음식 대신 골드');
     state = done.state;
   }
   // 늪의 살펴보기 자리끼리(핀의 연 포함) 겹치지 않는다

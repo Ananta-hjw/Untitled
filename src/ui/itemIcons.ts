@@ -18,7 +18,7 @@ export function preloadItemIcons(scene: Phaser.Scene): void {
 /**
  * 아틀라스의 칸을 등록한다.
  * - src/assets/icons/items/<id>.{png,webp}에 개별 일러스트가 있으면(preloadIcons로 선로딩됨) 그 그림을 우선 합쳐
- *   ItemPanel·QuickSlotPanel·HUD 빠른 버튼과 CharacterPanel이 모두 동일한 아이콘을 표시하게 한다.
+ *   ItemPanel·HUD 물약 버튼과 CharacterPanel이 모두 동일한 아이콘을 표시하게 한다.
  * - 개별 일러스트도 공용 아틀라스에도 없으면 전용 벡터 그림 또는 임시 아이콘을 그려 넣는다.
  */
 export function registerItemIcons(scene: Phaser.Scene): void {
@@ -250,7 +250,7 @@ function drawCustomIcon(ctx: CanvasRenderingContext2D, x: number, y: number, id:
 /** 그림이 없는 물건의 임시 아이콘: 효과에 맞는 색 원과 이름 두 글자 */
 function drawPlaceholder(ctx: CanvasRenderingContext2D, x: number, y: number, id: ItemId): void {
   const def = ITEMS[id];
-  const color = def.mana ? '#3c6fa8' : def.cures ? '#4f8a47' : def.heal ? '#a8643a' : def.kind === 'keepsake' ? '#7a6334' : '#6a6a5a';
+  const color = def.mana ? '#3c6fa8' : def.cures ? '#4f8a47' : def.kind === 'keepsake' ? '#7a6334' : '#6a6a5a';
   ctx.save();
   ctx.fillStyle = color;
   ctx.strokeStyle = '#f1dfae';

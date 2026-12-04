@@ -796,7 +796,7 @@ export class CharacterPanel {
       if (def.kind === 'consumable') {
         label = '사용';
         enabled = canUse(shown.id, { hp: view.hp, maxHp: view.derived.maxHp, mp: view.mp, maxMp: view.derived.maxMp, slowed: view.slowed });
-        if (!enabled) label = def.heal ? '체력 가득 참' : def.mana ? '마나 가득 참' : '해제할 상태 없음';
+        if (!enabled) label = def.mana ? '마나 가득 참' : '해제할 상태 없음';
       }
     } else {
       const def = GEAR[shown.id];

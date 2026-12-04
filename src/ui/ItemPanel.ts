@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { itemIcon } from './itemIcons';
 import { DEPTH_UI, VIEW_HEIGHT } from '../config';
-import { ITEMS, ITEM_IDS, MAX_STACK, MAX_GOLD, shopStock, countOf, itemEffectText, type Inventory, type ItemId, type ShopId } from '../items/inventory';
+import { ITEMS, ITEM_IDS, MAX_STACK, MAX_GOLD, SHOP_STOCK, countOf, itemEffectText, type Inventory, type ItemId, type ShopId } from '../items/inventory';
 
 /** 한 쪽에 보여 주는 줄 수. 물건이 더 많으면 ◀ ▶로 넘긴다. */
 const ROWS_PER_PAGE = 3;
@@ -36,8 +36,6 @@ export class ItemPanel {
   private readonly nextButton: Phaser.GameObjects.Text;
   private readonly rows: ItemRow[] = [];
   private shop: ShopId = 'merina';
-  /** 이야기로 늘어난 물건 (행상인의 짐 뒤 페른의 말린 무화과) */
-  private extra: readonly ItemId[] = [];
   private page = 0;
   private pages = 1;
   private open = false;
@@ -47,7 +45,7 @@ export class ItemPanel {
   private visibleRows = 0;
   private width = 0;
 
-  constructor(scene: Phaser.Scene, onAction: (action: PanelAction) => void, onClose: () => void, private readonly onConfigureSlot?: (slot: 0 | 1) => void) {
+  constructor(scene: Phaser.Scene, onAction: (action: PanelAction) => void, onClose: () => void) {
     this.scene = scene;
     this.onAction = onAction;
     this.onClose = onClose;
@@ -59,13 +57,13 @@ export class ItemPanel {
     this.empty = this.text('', 25, '#c3d2c8').setOrigin(0.5).setAlign('center').setLineSpacing(16);
     this.status = this.text('', 20, '#bcd4c5').setOrigin(0, 0.5);
     this.closeButton = this.button('닫기', 170, () => this.close());
-    this.buyTab = this.button('구매', 190, () => this.mode === 'bag' ? this.onConfigureSlot?.(0) : this.switchTab('buy'));
-    this.sellTab = this.button('판매', 190, () => this.mode === 'bag' ? this.onConfigureSlot?.(1) : this.switchTab('sell'));
+    this.buyTab = this.button('구매', 190, () => this.switchTab('buy'));
+    this.sellTab = this.button('판매', 190, () => this.switchTab('sell'));
     this.prevButton = this.button('◀', 96, () => this.turnPage(-1));
     this.nextButton = this.button('▶', 96, () => this.turnPage(1));
     for (let i = 0; i < ROWS_PER_PAGE; i++) {
       const row: ItemRow = {
-        icon: itemIcon(scene, 'potion').setDepth(DEPTH_UI + 42),
+        icon: itemIcon(scene, 'slime-gel').setDepth(DEPTH_UI + 42),
         name: this.text('', 26, '#f7ecd2').setOrigin(0, 0.5),
         note: this.text('', 20, '#c4d3c9').setOrigin(0, 0.5),
         stock: this.text('', 17, '#acbfb2').setOrigin(0, 0.5),
@@ -79,10 +77,9 @@ export class ItemPanel {
   get isOpen(): boolean { return this.open; }
 
   /** 가방 또는 상점을 연다. 상점마다 파는 물건이 다르다(SHOP_STOCK). */
-  show(mode: 'bag' | 'shop', inventory: Inventory, shop: ShopId = 'merina', extra: readonly ItemId[] = []): void {
+  show(mode: 'bag' | 'shop', inventory: Inventory, shop: ShopId = 'merina'): void {
     this.mode = mode;
     this.shop = shop;
-    this.extra = extra;
     this.tab = 'buy';
     this.page = 0;
     this.open = true;
@@ -121,7 +118,7 @@ export class ItemPanel {
     if (!this.open) return;
     this.inventory = inventory;
     const all = this.mode === 'shop' && this.tab === 'buy'
-      ? shopStock(this.shop, this.extra)
+      ? SHOP_STOCK[this.shop]
       : ITEM_IDS.filter(id => countOf(inventory, id) > 0 && (this.mode !== 'shop' || (ITEMS[id].sellPrice > 0 && ITEMS[id].kind !== 'keepsake')));
     this.pages = Math.max(1, Math.ceil(all.length / ROWS_PER_PAGE));
     this.page = Math.min(this.page, this.pages - 1);
@@ -160,8 +157,9 @@ export class ItemPanel {
     const paged = this.pages > 1;
     this.prevButton.setVisible(paged).setAlpha(this.page > 0 ? 1 : 0.4);
     this.nextButton.setVisible(paged).setAlpha(this.page < this.pages - 1 ? 1 : 0.4);
-    this.buyTab.setVisible(true).setText(this.mode === 'shop' ? '구매' : '슬롯 1 설정');
-    this.sellTab.setVisible(true).setText(this.mode === 'shop' ? '판매' : '슬롯 2 설정');
+    // 가방에는 탭이 없다 (물약은 등록하지 않는 물약 병이다).
+    this.buyTab.setVisible(this.mode === 'shop');
+    this.sellTab.setVisible(this.mode === 'shop');
     for (const [button, selected] of [[this.buyTab, this.tab === 'buy'], [this.sellTab, this.tab === 'sell']] as const) {
       const active = this.mode === 'shop' && selected;
       button.setBackgroundColor(active ? '#dfc18a' : '#294337').setColor(active ? '#1a302a' : '#e4dfc8');

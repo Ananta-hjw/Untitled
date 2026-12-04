@@ -337,7 +337,7 @@ test('1장 첫날 서브 퀘스트 5종은 마지막 수련 뒤 열리고, 모�
     { id: 'linea-flowers', npc: 'linea', spots: [['south-field', 'wildflower']], gear: ['wildflower-bracelet'] },
     { id: 'sia-pebble', npc: 'sia', spots: [['east-stream', 'stream-pebble']], gold: 15, items: [{ id: 'sia-pebble', count: 1 }] },
     { id: 'vernel-tablet', npc: 'vernel', spots: [['south-field', 'ancient-tablet']], gold: 30, items: [{ id: 'vernel-memo', count: 1 }] },
-    { id: 'eila-herbs', npc: 'eila', spots: [['south-field', 'silver-herb-1'], ['south-field', 'silver-herb-2'], ['south-field', 'silver-herb-3']], items: [{ id: 'potion', count: 5 }] },
+    { id: 'eila-herbs', npc: 'eila', spots: [['south-field', 'silver-herb-1'], ['south-field', 'silver-herb-2'], ['south-field', 'silver-herb-3']], flask: true },
     { id: 'serena-water', npc: 'serena', spots: [['east-stream', 'clear-water']], items: [{ id: 'serena-lunch', count: 1 }] },
   ];
   // 첫 시작({})에는 5개 첫날 의뢰가 아직 열리지 않는다.
@@ -363,6 +363,7 @@ test('1장 첫날 서브 퀘스트 5종은 마지막 수련 뒤 열리고, 모�
     if (s.gear) assert.deepEqual(done.completed.rewardGear, s.gear);
     if (s.gold) assert.equal(done.completed.rewardGold, s.gold);
     if (s.items) assert.deepEqual(done.completed.rewardItems, s.items);
+    if (s.flask) assert.deepEqual(done.completed.rewardFlask, { refill: true }, '에일라는 물약 병을 채워 준다');
   }
 
   // dayOnly 서브 퀘스트는 습격과 수습기 모두에서 숨고 조사 지점도 나타나지 않는다.

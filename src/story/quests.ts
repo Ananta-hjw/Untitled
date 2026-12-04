@@ -132,6 +132,11 @@ export interface QuestDef {
   rewardPromote?: Array<{ slot: EnhanceSlotId; targetRank: number }>;
   /** 보상 칸 강화 (무료로 levels만큼 +강화. 1장 서브 '담금질 재료') */
   rewardEnhance?: Array<{ slot: EnhanceSlotId; levels: number }>;
+  /**
+   * 회복 물약 병 보상 (items/healFlask.ts): refill은 가득 채우기, charges·heal은 최대 횟수·한 번의 회복량을 늘린다.
+   * 이야기가 진행되며 병을 키울 때 쓴다.
+   */
+  rewardFlask?: { refill?: boolean; charges?: number; heal?: number };
   /** 보상 기술 (entities/skills.ts). 비어 있는 첫 기술 칸에 들어간다. */
   rewardSkill?: SkillId;
   offer: DialogueLine[];
@@ -175,14 +180,14 @@ export const QUESTS: QuestDef[] = [
   {
     id: 'ruan-training', title: '마지막 수련', giver: 'ruan', main: true,
     objective: { label: '3단 콤보 마무리', need: 3, event: 'finisher' },
-    rewardXp: 20, rewardItems: [{ id: 'potion', count: 3 }],
+    rewardXp: 20,
     offer: [
       ruan('왔구나. 축제 전 마지막 수련이다.'),
       ruan('공격을 이어서 세 번째 일격까지 끝까지 휘둘러 봐라. 세 번이다.'),
       hero('네, 스승님.'),
     ],
     reminder: [ruan('세 번째 일격까지 멈추지 말고 이어라. 손목이 아니라 허리로 베는 거다.')],
-    done: [ruan('좋다. 이제야 칼끝이 제대로 따라오는구나.'), ruan('물약 몇 병 챙겨 둬라. 실전은 다르다.')],
+    done: [ruan('좋다. 이제야 칼끝이 제대로 따라오는구나.'), ruan('에일라 선생님께 물약 병 쓰는 법도 배워 둬라. 실전은 다르다.')],
     tutorial: true,
   },
   {
@@ -226,16 +231,17 @@ export const QUESTS: QuestDef[] = [
     steps: [
       { label: '마을 북쪽 치유소의 에일라 찾아가기', need: 1, event: 'talk', npc: 'eila', lines: [
         line('eila', '에일라', '루안이 보냈구나. 어디 보자… 들판에서 긁힌 데가 그대로네.'),
-        line('eila', '에일라', '싸우다 다치면 참지 말고 물약을 마시렴. 미리 손닿는 곳에 챙겨 두는 게 중요해.'),
+        line('eila', '에일라', '싸우다 다치면 참지 말고 물약을 마시렴. 이 물약 병엔 두 번 마실 만큼 들어 있어.'),
+        line('eila', '에일라', '다 비우면 치유소로 오렴. 치료해 주면서 병도 가득 채워 줄게.'),
         line('eila', '에일라', '지금 한 병 마셔 보렴. 마시고 나면 다시 말 걸고.'),
       ] },
       { label: '물약 마셔 보기', need: 1, event: 'item' },
     ],
-    rewardXp: 15, rewardItems: [{ id: 'potion', count: 2 }],
+    rewardXp: 15, rewardFlask: { refill: true },
     offer: [ruan('그래도 들판을 돌고 왔으니 에일라에게 가서 상처를 보여라. 약 쓰는 법도 배워 두고. 치유소는 마을 북쪽이다.')],
     reminder: [ruan('치유소의 에일라에게 가 봐라. 마을 북쪽이다.')],
-    remindersByNpc: { eila: [line('eila', '에일라', '물약 칸에 물약을 넣어 두고, 한 병 마셔 보렴.')] },
-    done: [line('eila', '에일라', '잘했어. 두 병 더 챙겨 줄게. 물약은 아끼다 쓰러지면 소용없단다.')],
+    remindersByNpc: { eila: [line('eila', '에일라', '아래쪽 물약 버튼을 눌러 한 모금 마셔 보렴.')] },
+    done: [line('eila', '에일라', '잘했어. 마신 만큼은 다시 채워 뒀단다. 물약은 아끼다 쓰러지면 소용없어.')],
   },
   {
     id: 'vernel-resonance', title: '칼끝의 울림', giver: 'eila', main: true, requires: 'eila-potion', tutorial: true,
@@ -331,7 +337,7 @@ export const QUESTS: QuestDef[] = [
   {
     id: 'evening-patrol', title: '해 질 무렵의 순찰', giver: 'herman', main: true, requires: 'harvest-help', turnIn: 'teon',
     objective: { label: '마을 남쪽 입구의 흔적 살펴보기', need: 1, event: 'inspect', spot: 'south-watch', map: 'village' },
-    rewardXp: 20, rewardItems: [{ id: 'potion', count: 2 }],
+    rewardXp: 20,
     offer: [hero('남쪽 입구를 살펴보고 테온에게 알려 주자.')],
     reminder: [line('herman', '헤르만', '입구를 살핀 뒤 테온에게 알려 주게. 너무 늦진 말고.')],
     remindersByNpc: { teon: [line('teon', '테온', '남쪽 입구 쪽이 좀 어수선해. 먼저 흔적을 살펴보고 와 줘. 여기서 기다릴게.')] },
@@ -344,7 +350,7 @@ export const QUESTS: QuestDef[] = [
       { label: '남쪽 들판의 잿빛 나방 쫓아내기', need: 4, event: 'kill', map: 'south-field', monster: 'ashen-moth' },
       { label: '들판의 나방이 모여 앉았던 풀숲 살펴보기', need: 1, event: 'inspect', spot: 'moth-nest', map: 'south-field' },
     ],
-    rewardXp: 30, rewardItems: [{ id: 'potion', count: 2 }],
+    rewardXp: 30,
     offer: [
       line('teon', '테온', '미안하지만 들판에 모인 놈들 좀 쫓아 줄래? 난 입구를 비울 수가 없어.'),
       line('teon', '테온', '가루를 뒤집어쓰면 몸이 무거워진대. 조심해.'),
@@ -383,7 +389,7 @@ export const QUESTS: QuestDef[] = [
       { label: '리네아의 집 옆 골목 살펴보기', need: 1, event: 'inspect', spot: 'north-alley', map: 'village-north' },
       { label: '마을 북쪽 치유소의 에일라에게 부상자 상황 확인하기', need: 1, event: 'talk', npc: 'eila', lines: [line('eila', '에일라', '사람들이 북쪽 골목에서 리네아를 업어 왔어. 큰 외상은 없는데 쓰러져 있었어. 시아는 보이지 않고… 루안도 크게 다쳤으니 먼저 가 보렴.'), hero('리네아는요? 괜찮은 거죠?'), line('eila', '에일라', '내가 곁에 있을게. 지금은 모두 안전하게 옮기는 게 먼저야.')] },
     ],
-    rewardXp: 50, rewardItems: [{ id: 'potion', count: 3 }],
+    rewardXp: 50,
     // 습격은 수확제 연출 끝에서 시작한다(연출의 대사가 이 퀘스트를 연다).
     offer: [],
     reminder: [line('rosetta', '로제타', '여관은 입구와 가까워 다들 치유소로 옮겼어. 여긴 괜찮으니 밖을 부탁해!')],
@@ -494,7 +500,7 @@ export const QUESTS: QuestDef[] = [
     offer: [line('doran', '도란', '그러고 보니 방금 남문 쪽이 시끄럽더라. 행상인 수레가 막 들어왔다던데, 덮개가 다 찢겼다더군. 한번 가 봐라.')],
     reminder: [fern('잿빛 나방은 남쪽 들판에 있어. 넷이야. 그것들만 없어지면 장사를 열지.')],
     target: [],
-    done: [fern('자, 이제 장사 시작이다. 물약, 건빵, 푸른 이슬, 해독 약초. 필요한 걸 골라 봐.')],
+    done: [fern('자, 이제 장사 시작이다. 푸른 이슬, 해독 약초. 필요한 걸 골라 봐.')],
   },
   {
     id: 'farewell', title: '떠날 채비', giver: 'ruan', main: true, requires: 'fern-cart', turnIn: 'herman', completeOnTarget: true,
@@ -518,7 +524,7 @@ export const QUESTS: QuestDef[] = [
         line('herman', '헤르만', '동쪽으로 간다고? 동문으로 나가 개울을 따라가면 고갯길이 나온다. 고개를 넘으면 큰 강가의 나루지.'),
         line('herman', '헤르만', '빈손으로 보낼 수야 없지. 마을 사람들이 조금씩 모은 여비다. 받아 두게.')] },
     ],
-    rewardXp: 40, rewardGold: 100, rewardItems: [{ id: 'potion', count: 3 }],
+    rewardXp: 40, rewardGold: 100,
     offer: [hero('…떠나기 전에, 모두에게 인사부터 해야겠어. 스승님부터.')],
     reminder: [ruan('인사는 다 했느냐? 북쪽 사람들도 네 얼굴을 보고 싶어 할 거다.')],
     done: [line('herman', '헤르만', '로웬은 우리가 지키마. 너는 네 길을 가거라. 시아를 꼭 찾고.'), hero('다녀오겠습니다.')],
@@ -536,7 +542,7 @@ export const QUESTS: QuestDef[] = [
     ],
     // 딱정벌레를 쫓기 전에 쉼터에 먼저 닿아도 도르는 이름을 대지 않고 길만 일러 준다(인사는 쫓은 뒤에).
     remindersByStep: { dor: [{ steps: [0, 0], lines: [dor('(불을 돌보던 노인이 고개 위쪽을 가리킨다) 길목에 서리 딱정벌레가 버티고 있구먼. 그놈들부터 조심하게.')] }] },
-    rewardXp: 45, rewardItems: [{ id: 'travel-biscuit', count: 3 }],
+    rewardXp: 45, rewardGold: 30,
     offer: [hero('동문으로 나가 개울을 따라가면 고갯길이랬지. …가자.')],
     reminder: [line('herman', '헤르만', '동문으로 나가 개울가 오른쪽 끝으로 가면 고갯길이다. 길을 막은 놈들이 있으면 조심하게.')],
     done: [dor('요즘 강 위 안개가 밤마다 짙어져. 사공들이 배를 묶었다더군. …오늘은 여기서 쉬어 가게. 날이 저물면 고개는 위험해.')],
@@ -556,7 +562,7 @@ export const QUESTS: QuestDef[] = [
         hero('꼭대기에서 강을 봤어요. 해가 떴는데도 안개가 걸려 있었어요.'),
         dor('그게 요즘 나루 사람들 근심이야. 밤마다 짙어지고, 해가 떠도 다 걷히질 않아.')] },
     ],
-    rewardXp: 50, rewardItems: [{ id: 'potion', count: 2 }],
+    rewardXp: 50,
     offer: [dor('…그런데 하나 부탁하세. 해가 기울면 안개 까마귀들이 쉼터 둘레를 맴돌아. 불씨를 노리는 건지, 사람을 노리는 건지. 좀 쫓아 주겠나?')],
     reminder: [dor('까마귀들은 동쪽 바위 쪽에 모여 있어. 날개 치는 소리가 들리면 몸을 낮추게.')],
     done: [dor('나루까지는 내리막으로 반나절이야. 쉼터는 늘 비워 두마. 오가는 길에 쉬어 가게.')],
@@ -606,7 +612,7 @@ export const QUESTS: QuestDef[] = [
         finn('…형, 오늘 밤엔 여관에서 자. 귀 꼭 막고. 밤엔 절대 밖에 나가면 안 돼.'),
         { speaker: HERO_NAME, portrait: 'hero-neutral', text: '(사당의 종은 강 건너 섬에 있다던데… 늪 진흙 속의 이 종은 뭐지.)' }] },
     ],
-    rewardXp: 80, rewardGold: 40, rewardItems: [{ id: 'potion', count: 2 }],
+    rewardXp: 80, rewardGold: 40,
     offer: [dor('내리막으로 반나절이면 나루야. 사공 에반을 찾게. 말수는 없어도 강은 그 사람이 제일 잘 알아.')],
     reminder: [evan('…배는 안 띄운다고 했다. 여관에나 가 봐.')],
     // 단계: 0 에반, 1 여관 주인, 2 마르타, 3 풀무, 4 마르타, 5 핀, 6 늪의 마물, 7 연 찾기, 8 핀
@@ -643,7 +649,7 @@ export const QUESTS: QuestDef[] = [
         hero('아저씨는 괜찮아. 네가 깨워 줘서 나도 따라올 수 있었어.'),
         finn('…형. 내가 아는 거, 전부 말해 줄게. 조안 누나 일도.')] },
     ],
-    rewardXp: 90, rewardGold: 30, rewardItems: [{ id: 'potion', count: 2 }],
+    rewardXp: 90, rewardGold: 30,
     offer: [hero('(핀 말대로 오늘 밤은 여관에서 묵자. 여관 주인에게 방을 부탁해야지.)')],
     reminder: [innkeeper('방은 언제든 내주지. 밤이 오기 전에 들어오게.')],
     done: [
@@ -740,7 +746,7 @@ export const QUESTS: QuestDef[] = [
         hero('사람들은 빠져 죽은 게 아니에요. 핀이 봤대요. 조안 누나는 안개 위로 걸어갔다고.'),
         evan('…그래. 나도 그렇게 믿고 세 번 저어 나갔지.')] },
     ],
-    rewardXp: 110, rewardGold: 50, rewardItems: [{ id: 'potion', count: 2 }],
+    rewardXp: 110, rewardGold: 50,
     offer: [hero('(핀이 아는 걸 말해 주겠다고 했지. 여관에 가 보자.)')],
     reminder: [finn('해가 지면 창고 뒤 갈대밭이야. 형, 조심해.')],
     // 단계: 0 핀, 1 갈대밭의 사내, 2 청동 부스러기, 3 핀, 4 에반
@@ -784,7 +790,7 @@ export const QUESTS: QuestDef[] = [
         hero('그럼 밤마다 들리는 사당 종소리는…'),
         marta('종이 아니야. 종소리를 흉내 내는 무언가지.')] },
     ],
-    rewardXp: 120, rewardGold: 50, rewardItems: [{ id: 'potion', count: 3 }],
+    rewardXp: 120, rewardGold: 50,
     offer: [narrate('물안개 나루', '그날 밤, 강 위에서 다시 맑은 종소리가 울렸다. 대장간 쪽에서 마르타의 외침이 들려온다.')],
     reminder: [marta('토비를… 그 아이를 찾아 줘.')],
     // 단계: 0 마르타, 1 발자국, 2 안개 환영, 3 강가의 발자국, 4 에반, 5 마르타(아침)
@@ -820,7 +826,7 @@ export const QUESTS: QuestDef[] = [
         marta('"혀를 단 청동." 종의 추 말이다. 종은 추가 달려 있어야 제 소리를 내. 추 없는 종은 그냥 쇳덩이야.'),
         hero('그럼 종을 찾아도 추가 없으면 안개를 재울 수 없는 거네요.')] },
     ],
-    rewardXp: 130, rewardGold: 60, rewardItems: [{ id: 'potion', count: 2 }],
+    rewardXp: 130, rewardGold: 60,
     offer: [hero('(할머니의 노래, 그 뒷부분… 마르타 할머니께 다시 여쭤보자.)')],
     reminder: [marta('나루 북쪽 끝 흙길을 따라 올라가거라. 여울 너머가 주물터다.')],
     // 단계: 0 마르타, 1 여울 발자국, 2 바위의 실, 3 버섯, 4 노래 벽, 5 마르타
@@ -871,7 +877,7 @@ export const QUESTS: QuestDef[] = [
         marta('훔쳐 간 걸로 사람을 구하게 생겼구나.'),
         marta('누가 종을 떼어 갔는지는 사람들이 돌아올 때까지 우리만 안다. 지금 알려지면 그 사람은 노를 잡기도 전에 맞아 죽어.')] },
     ],
-    rewardXp: 140, rewardGold: 60, rewardItems: [{ id: 'potion', count: 2 }],
+    rewardXp: 140, rewardGold: 60,
     offer: [hero('(청동 부스러기와 노란 밀랍. 둘 다 모르간의 창고를 가리킨다. 먼저 마르타 할머니와 이야기하자.)')],
     reminder: [marta('창고는 낮에 일꾼들이 지킨다. 상자 뒤로, 조용히.')],
     // 단계: 0 마르타, 1 장부, 2 종, 3 모르간(창고), 4 에반(강가), 5 마르타
@@ -964,25 +970,25 @@ export const QUESTS: QuestDef[] = [
       { label: '페른에게 덮개 천 가져다주기', need: 1, event: 'talk', npc: 'fern', lines: [
         fern('오, 기름 먹인 천이로군! 이거면 비가 와도 끄떡없겠어.'),
         { speaker: '남문 안쪽', text: '페른과 함께 삭은 덮개를 걷어 내고 새 천을 팽팽하게 씌웠다. 수레가 몰라보게 말끔해졌다.' },
-        fern('짐이 다 젖을까 봐 남쪽 장터에서 떼어 온 무화과를 못 풀고 있었거든. 이제 진열해야지.')] },
+        fern('짐이 다 젖을까 봐 밤마다 마음을 졸였거든. 이제 비가 와도 끄떡없겠어.')] },
     ],
-    rewardXp: 35, rewardGold: 25,
+    rewardXp: 35, rewardGold: 40,
     offer: [
       fern('나방 놈들이 덮개를 다 갉아 놨어. 이대로 비라도 오면 물건이 다 젖는다니까.'),
       fern('마을 잡화점에 튼튼한 천이 있을까? 값은 내가 줄 테니 한 필만 받아다 주겠나?'),
       hero('메리나 아주머니 가게에 가 볼게요.'),
     ],
     reminder: [fern('잡화점 메리나 씨에게 기름 먹인 천을 물어보게. 비 안 새는 걸로.')],
-    done: [fern('고맙네! 덕분에 장사를 제대로 하겠어. 말린 무화과도 팔기 시작했으니 길 떠나기 전에 챙겨 가게.')],
+    done: [fern('고맙네! 덕분에 장사를 제대로 하겠어. 이건 천값 말고 수고비야. 길 떠나기 전에 또 들르게.')],
   },
   {
-    // 3. 쉼터의 약초: 고개의 쉼터 뒤. 고갯길 곳곳의 약초 다섯 포기를 캐 온다. 도르의 약초 주머니는 회복 물약을 조금 더 세게 만든다.
+    // 3. 쉼터의 약초: 고개의 쉼터 뒤. 고갯길 곳곳의 약초 다섯 포기를 캐 온다. 도르의 약초 주머니는 회복 물약 병을 조금 더 세게 만든다.
     id: 'dor-herbs', title: '쉼터의 약초', giver: 'dor', requires: 'pass-shelter',
     objective: { label: '고갯길의 약초 캐기 (1/5)', need: 1, event: 'inspect', spot: 'pass-herb-1', map: 'east-pass' },
     steps: ([1, 2, 3, 4, 5] as const).map(i => ({
       label: `고갯길의 약초 캐기 (${i}/5)`, need: 1, event: 'inspect' as const, spot: `pass-herb-${i}`, map: 'east-pass' as const,
     })),
-    rewardXp: 40, rewardItems: [{ id: 'potion', count: 3 }, { id: 'dor-herb-pouch', count: 1 }],
+    rewardXp: 40, rewardItems: [{ id: 'dor-herb-pouch', count: 1 }],
     offer: [
       dor('쉼터에 약초가 다 떨어졌어. 이 늙은 다리로는 고개 구석구석까지 못 다녀.'),
       dor('바위 그늘마다 잎이 톱니 같은 약초가 숨어 있지. 다섯 포기만 캐다 주겠나? 뿌리째 말고, 윗잎만.'),
@@ -991,7 +997,7 @@ export const QUESTS: QuestDef[] = [
     reminder: [dor('바위 그늘, 절벽 밑을 보게. 잎이 톱니 같은 게 그거야. 다섯 포기.')],
     done: [
       dor('허, 잎을 상하지 않게 잘도 땄구먼. 산사람 다 됐어.'),
-      dor('이건 자네 몫이야. 말린 약초를 채운 주머니지. 물약 마실 때 한 줌 섞으면 훨씬 잘 듣는다네.'),
+      dor('이건 자네 몫이야. 말린 약초를 채운 주머니지. 물약 병에 한 줌 섞어 마시면 훨씬 잘 듣는다네.'),
     ],
   },
   {
@@ -1007,14 +1013,14 @@ export const QUESTS: QuestDef[] = [
         { speaker: '나루 여관', text: '여관 주인과 함께 지붕에 올라 새는 자리에 갈대를 촘촘히 얹었다. 처마 끝이 한결 단정해졌다.' },
         innWife('이제 비가 와도 손님 방에 물받이를 안 놔도 되겠어요.')] },
     ],
-    rewardXp: 40, rewardGold: 30, rewardItems: [{ id: 'lunch', count: 2 }],
+    rewardXp: 40, rewardGold: 50,
     offer: [
       innWife('손님, 잠깐만요. 비만 오면 여관 지붕이 새요. 위층 방은 아예 못 쓰고 있어요.'),
       innWife('갈대밭 늪에 누가 베어 묶어 둔 갈대가 있을 거예요. 세 묶음만 가져다주시면 남편이랑 지붕을 이을게요.'),
       hero('갈대밭 늪이라면 길을 알아요. 다녀올게요.'),
     ],
     reminder: [innWife('갈대밭 늪이에요. 잘 마른 갈대 묶음 세 개. 마물 조심하시고요.')],
-    done: [innWife('고마워요. 도시락 두 개 싸 뒀어요. 핀이 손님 형 얘기를 얼마나 하는지 몰라요.')],
+    done: [innWife('고마워요. 얼마 안 되지만 받아 두세요. 핀이 손님 형 얘기를 얼마나 하는지 몰라요.')],
   },
   {
     // 서브 5. 엉킨 그물: 멈춘 나루 뒤. 갈대밭 물가의 마물에 엉킨 그물 셋을 풀어 나루 어부에게 가져간다.
@@ -1028,7 +1034,7 @@ export const QUESTS: QuestDef[] = [
         fisher('오, 셋 다 건져 왔구먼! 찢어진 데도 별로 없어.'),
         fisher('배를 못 띄우니 그물이라도 손봐 둬야지. 안개가 걷히면 제일 먼저 나갈 거야.')] },
     ],
-    rewardXp: 45, rewardGold: 45, rewardItems: [{ id: 'dried-fish', count: 3 }],
+    rewardXp: 45, rewardGold: 70,
     offer: [
       fisher('이 집 그물은 같이 배 타던 친구 거야. 그 친구가 사라진 뒤로 내가 대신 손보고 있지.'),
       fisher('그런데 갈대밭 물가에 그물 세 개가 엉켰어. 마물이 어슬렁거려 손도 못 대고 있지.'),
@@ -1036,7 +1042,7 @@ export const QUESTS: QuestDef[] = [
       hero('그물 셋이요. 가져올게요.'),
     ],
     reminder: [fisher('갈대밭 늪 물가야. 물속에 숨어 있다가 튀어나오는 놈이 있으니 조심하게.')],
-    done: [fisher('말린 생선 좀 챙겨 가게. 짭짤해서 길에서 힘이 날 거야.')],
+    done: [fisher('수고비 받아 두게. 안개가 걷히면 첫 그물 이야기는 자네한테 제일 먼저 해 주지.')],
   },
   {
     // 서브 7. 약값 (docs/story-chapter2.md 서브 퀘스트 7): 사라진 청동 뒤. 가짜 종을 울리던 사내의 어머니에게,
@@ -1086,7 +1092,7 @@ export const QUESTS: QuestDef[] = [
   {
     id: 'teon-lunch', title: '초소 도시락', giver: 'teon', dayOnly: true,
     objective: { label: '로제타에게 도시락 받기', need: 1, event: 'talk', npc: 'rosetta' },
-    rewardXp: 15, rewardGold: 20, rewardItems: [{ id: 'lunch', count: 1 }],
+    rewardXp: 15, rewardGold: 35,
     offer: [
       line('teon', '테온', '시온, 부탁 하나만! 오늘 초소를 비울 수가 없어서 밥을 못 먹었어.'),
       line('teon', '테온', '여관의 로제타 아주머니께 도시락 좀 받아다 줄래?'),
@@ -1098,7 +1104,7 @@ export const QUESTS: QuestDef[] = [
     ],
     done: [
       line('teon', '테온', '살았다! 로제타 아주머니 국은 언제 먹어도 최고야. 고마워, 시온!'),
-      line('teon', '테온', '아주머니가 네 몫도 싸 주셨네. 이건 너 가져.'),
+      line('teon', '테온', '아주머니가 네 몫도 싸 주셨네. 여기 앉아서 같이 먹자. 이건 심부름값!'),
     ],
   },
   {
@@ -1156,7 +1162,7 @@ export const QUESTS: QuestDef[] = [
       { label: '남쪽 들판의 은빛 풀 채집 (2/3)', need: 1, event: 'inspect', spot: 'silver-herb-2', map: 'south-field' },
       { label: '남쪽 들판의 은빛 풀 채집 (3/3)', need: 1, event: 'inspect', spot: 'silver-herb-3', map: 'south-field' },
     ],
-    rewardXp: 25, rewardItems: [{ id: 'potion', count: 5 }],
+    rewardXp: 25, rewardFlask: { refill: true },
     offer: [
       line('eila', '에일라', '시온, 축제가 다가오니까 다치는 사람이 많아져서 약초가 금방 동이 나네.'),
       line('eila', '에일라', '남쪽 들판에 잎 끝이 은빛으로 반짝이는 풀이 자랄 거야. 세 뿌리만 캐다 줄 수 있겠니?'),
@@ -1167,7 +1173,7 @@ export const QUESTS: QuestDef[] = [
       line('eila', '에일라', '어머, 뿌리까지 상하지 않게 잘 캐 왔네. 이리 줘 보렴.'),
       { speaker: '치유소', text: '약초를 건네받으며 시온의 손을 잡은 에일라가 잠깐 멈칫했다.' },
       hero('…선생님? 어디 불편하세요?'),
-      line('eila', '에일라', '아니야, 네 손이 유난히 따뜻해서… 괜찮아. 고맙구나. 달여 둔 회복 물약 다섯 병 챙겨 가렴. 상처가 나면 아끼지 말고 바로 마셔야 한다?'),
+      line('eila', '에일라', '아니야, 네 손이 유난히 따뜻해서… 괜찮아. 고맙구나. 네 물약 병도 이리 주렴, 새로 달인 약으로 가득 채워 줄게. 상처가 나면 아끼지 말고 바로 마셔야 한다?'),
     ],
   },
   {
@@ -1182,7 +1188,7 @@ export const QUESTS: QuestDef[] = [
     reminder: [line('serena', '세레나', '동쪽 개울가 물가에서 맑은 물 한 통만 길어 오렴. 미끄러지지 않게 조심하고.')],
     done: [
       line('serena', '세레나', '아이고, 시원하고 맑네! 고맙구나, 우리 아들.'),
-      line('serena', '세레나', '약속한 도시락이야. 수련하다 배고프거나 다치면 꼭 꺼내 먹으렴.'),
+      line('serena', '세레나', '약속한 도시락이야. 따뜻할 때 여기서 먹고 가렴. 보자기는 챙겨 두고.'),
       hero('잘 먹을게요, 어머니!'),
     ],
   },

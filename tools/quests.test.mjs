@@ -87,7 +87,8 @@ test('초반 전투 수련은 공격 → 회피 → 막기 → (들판) → 물�
   assert.equal(state['eila-potion'].status, 'ready');
   const potion = talk('eila');
   assert.equal(potion.completed.id, 'eila-potion');
-  assert.deepEqual(potion.completed.rewardItems, [{ id: 'potion', count: 2 }]);
+  assert.equal(potion.completed.rewardItems, undefined, '물약을 주지 않고 물약 병을 채워 준다');
+  assert.deepEqual(potion.completed.rewardFlask, { refill: true });
   assert.equal(potion.next.id, 'vernel-resonance');
   assert.ok(potion.lines.at(-1).speaker === '에일라', '다음 수련은 에일라가 이어서 안내한다');
   talk('vernel');

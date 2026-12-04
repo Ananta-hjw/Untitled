@@ -136,7 +136,7 @@ import { NPCS, nextStressCount, stressNpcs } from '../world/npcs';
 import { drawFerryArtPreview, preloadFerryArtPreview } from '../world/ferryArtPreview';
 import { chapterTwoPreviewNpcs, isCastPreviewGroup, isFerryArtPreview, previewCastNpcs, type CastPreviewGroup } from '../world/chapterTwoNpcs';
 import { SWAMP_MAW as SWAMP_MAW_POINT, SWAMP_MAW_LEVEL, swampMawActive, warehouseDoorBlock, warehouseStealth, WAREHOUSE_SENTRIES, WAREHOUSE_WORKERS, WAREHOUSE_CAUGHT_LINES, WAREHOUSE_BELL, WAREHOUSE_LEDGER, RIVERBANK_HERO, BELL_CLAPPER } from '../story/chapterTwo';
-import { CHAPTER_TWO_INSPECTIONS, FERN, FERN_CART, FERN_CART_FOOTPRINT, chapterTwoDialogue, chapterTwoNpcs, chapterTwoSpots, eastPassBlockedDialogue, eastPassOpen, ferryBackGateUnlocked, foundryOpen, FERRY_PEOPLE, FERRY_WITNESS_POSES, FERRY_INN, FERRY_SMITHY, STORY_SPOT_ART, ferryInnRepaired, ferryOpen, martaShopOpen, BELL_RINGER_CAUGHT_POSES, BELL_RINGER_LEAVE_PATH, ferryDusk, FERRY_NIGHT_START, FERRY_NIGHT_LEVEL, FERRY_RIVERBANK, FERRY_SLEEPWALK_PATH, ferryInnRestOpen, ferryNight, ferryNightSpawns, ferryNightStep, thatNightStep, fernCartState, fernCartVisible, fernExtraStock, fernMothHunt, fernShopOpen, shelterRestOpen } from '../story/chapterTwo';
+import { CHAPTER_TWO_INSPECTIONS, FERN, FERN_CART, FERN_CART_FOOTPRINT, chapterTwoDialogue, chapterTwoNpcs, chapterTwoSpots, eastPassBlockedDialogue, eastPassOpen, ferryBackGateUnlocked, foundryOpen, FERRY_PEOPLE, FERRY_WITNESS_POSES, FERRY_INN, FERRY_SMITHY, STORY_SPOT_ART, ferryInnRepaired, ferryOpen, martaShopOpen, BELL_RINGER_CAUGHT_POSES, BELL_RINGER_LEAVE_PATH, ferryDusk, FERRY_NIGHT_START, FERRY_NIGHT_LEVEL, FERRY_RIVERBANK, FERRY_SLEEPWALK_PATH, ferryInnRestOpen, ferryNight, ferryNightSpawns, ferryNightStep, thatNightStep, fernCartState, fernCartVisible, fernMothHunt, fernShopOpen, shelterRestOpen } from '../story/chapterTwo';
 import fernCartDamagedUrl from '../assets/village/rowen/fern-cart-damaged.webp?url';
 import fernCartRepairedUrl from '../assets/village/rowen/fern-cart-repaired.webp?url';
 import { PerfOverlay } from '../ui/PerfOverlay';
@@ -161,8 +161,7 @@ import {
 import { GUARDS, guardsForMap } from '../world/guards';
 import { defenderRecovery, loadDefenderInjuries, saveDefenderInjuries } from '../story/defenderRecovery';
 import type { NpcId } from '../world/npcs';
-import { QuickSlotPanel } from '../ui/QuickSlotPanel';
-import { loadQuickSlots, saveQuickSlots, type QuickSlots } from '../items/quickSlots';
+import { FLASK, canDrink, drinkFlask, flaskHeal, flaskMax, loadFlask, newFlask, refillFlask, saveFlask, upgradeFlask, type FlaskState } from '../items/healFlask';
 import { ITEM_ICON_TEXTURE, preloadItemIcons, registerItemIcons } from '../ui/itemIcons';
 import { ItemPanel, type PanelAction } from '../ui/ItemPanel';
 import { WorldMap } from '../ui/WorldMap';
@@ -172,7 +171,7 @@ import { VISITED_SAVE_KEY, parseVisited, regionOf, serializeVisited, type Region
 import { LEGACY_GATE_KEYS, WORLD_GATES_SAVE_KEY, emptyWorldGates, gateOpened, migrateLegacyGates, openGate, parseWorldGates,
   serializeWorldGates, type WorldGateState } from '../world/gates';
 import {
-  INVENTORY_SAVE_KEY, ITEMS, USE_COOLDOWN_MS, addGold, addItem, applyDrop, buy, canUse, countOf, enemyDrop, parseInventory,
+  INVENTORY_SAVE_KEY, ITEMS, USE_COOLDOWN_MS, addGold, addItem, applyDrop, buy, countOf, enemyDrop, herbPouchBonus, parseInventory,
   sell, serializeInventory, useConsumable, type Inventory, type ItemId, type ShopId, type UseStatus,
 } from '../items/inventory';
 import { ProgressEffects } from '../ui/ProgressEffects';
@@ -527,13 +526,13 @@ export class GameScene extends Phaser.Scene {
   private worldGates: WorldGateState = emptyWorldGates();
   private mapKeys: Phaser.Input.Keyboard.Key[] = [];
   private potionButton?: ActionButton;
-  private lunchButton?: ActionButton;
-  private lunchKeys: Phaser.Input.Keyboard.Key[] = [];
   private potionKeys: Phaser.Input.Keyboard.Key[] = [];
   /** 다음에 회복 아이템을 쓸 수 있는 시각 (게임 시계) */
   private nextUseAt = 0;
-  private quickSlots: QuickSlots = [null, null];
-  private quickSlotPanel?: QuickSlotPanel;
+  /** 회복 물약 병: 남은 횟수와 늘어난 최대 횟수·회복량 (items/healFlask.ts) */
+  private flask: FlaskState = newFlask();
+  /** 물약 병을 다시 마실 수 있는 게임 시각 */
+  private nextFlaskAt = 0;
   private readonly boundsScratch = new Phaser.Geom.Rectangle();
   private keys?: Record<'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd', Phaser.Input.Keyboard.Key>;
   private readonly input2 = new Phaser.Math.Vector2();
@@ -602,7 +601,7 @@ export class GameScene extends Phaser.Scene {
     this.defenderInjuries = loadDefenderInjuries(this.storage, this.quests);
     this.saveQuests();
     this.inventory = this.loadInventory();
-    this.quickSlots = loadQuickSlots(this.storage);
+    this.flask = loadFlask(this.storage);
     const cooldown = this.registry.get('quick-item-cooldown');
     this.nextUseAt = typeof cooldown === 'number' && Number.isFinite(cooldown) ? Math.max(0, Math.min(USE_COOLDOWN_MS, cooldown)) : 0;
     this.worldGates = this.loadWorldGates();
@@ -713,11 +712,9 @@ export class GameScene extends Phaser.Scene {
     this.worldGates = emptyWorldGates();
     this.mapKeys = [];
     this.potionButton = undefined;
-    this.lunchButton = undefined;
-    this.lunchKeys = [];
     this.potionKeys = [];
     this.nextUseAt = 0;
-    this.quickSlotPanel = undefined;
+    this.nextFlaskAt = 0;
     this.attackKeys = [];
     this.dodgeKeys = [];
     this.keys = undefined;
@@ -957,11 +954,9 @@ export class GameScene extends Phaser.Scene {
     this.questJournal = new QuestJournal(this, () => this.onResume());
     this.questKeys = this.input.keyboard ? [this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.O)] : [];
     registerItemIcons(this);
-    this.potionButton = new ActionButton(this, { x: 0, y: 0, radius: BUTTON_RADIUS.item, label: '', color: 0x3e2221, fontSize: 18, icon: { texture: ITEM_ICON_TEXTURE, frame: 'potion' }, cooldown: true, releaseToPress: true, onLongPress: () => this.openQuickSlot(0), ignore: this.ignoreCombatPress });
-    this.lunchButton = new ActionButton(this, { x: 0, y: 0, radius: BUTTON_RADIUS.item, label: '', color: 0x38442a, fontSize: 18, icon: { texture: ITEM_ICON_TEXTURE, frame: 'lunch' }, cooldown: true, releaseToPress: true, onLongPress: () => this.openQuickSlot(1), ignore: this.ignoreCombatPress });
-    this.lunchKeys = this.input.keyboard ? [this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.R)] : [];
+    // 회복 물약 병 버튼 (키 Q): 등록 없이 늘 물약 병이다. 글자는 남은 횟수.
+    this.potionButton = new ActionButton(this, { x: 0, y: 0, radius: BUTTON_RADIUS.item, label: '', color: 0x3e2221, fontSize: 18, icon: { texture: ITEM_ICON_TEXTURE, frame: 'potion' }, cooldown: true, ignore: this.ignoreCombatPress });
     this.potionButton.setSizeScale(sizeScale(this.settings.buttonSize));
-    this.lunchButton.setSizeScale(sizeScale(this.settings.buttonSize));
     this.potionKeys = this.input.keyboard ? [this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.Q)] : [];
     this.skillButtons = this.skillSlots.map(() => new ActionButton(this, { x: 0, y: 0, radius: BUTTON_RADIUS.skill, label: '', color: 0x2a3140, fontSize: 13, cooldown: true, ignore: this.ignoreCombatPress }));
     for (const button of this.skillButtons) button.setSizeScale(sizeScale(this.settings.buttonSize));
@@ -969,12 +964,7 @@ export class GameScene extends Phaser.Scene {
       Phaser.Input.Keyboard.KeyCodes.FOUR];
     this.skillKeys = this.input.keyboard ? digits.slice(0, SKILL_SLOT_COUNT).map(code => this.input.keyboard!.addKey(code)) : [];
     this.refreshSkillButtons();
-    this.itemPanel = new ItemPanel(this, (action) => this.onItemAction(action), () => this.onResume(), slot => { this.itemPanel?.close(); this.openQuickSlot(slot); });
-    this.quickSlotPanel = new QuickSlotPanel(this, (slot, id) => {
-      this.quickSlots[slot] = id;
-      saveQuickSlots(this.storage, this.quickSlots);
-      this.refreshInventory();
-    }, () => this.onResume());
+    this.itemPanel = new ItemPanel(this, (action) => this.onItemAction(action), () => this.onResume());
     this.characterPanel = new CharacterPanel(this, {
       allocate: (stat) => this.allocateStat(stat),
       enhance: (slot) => this.enhanceGearSlot(slot),
@@ -1050,7 +1040,7 @@ export class GameScene extends Phaser.Scene {
       this.minimap?.update(delta, this.player, this.collectMinimap);
       const exitHidden = this.traveling || !this.player.alive || this.dialogue.isOpen || this.pauseMenu.isOpen
         || !!this.worldMap?.isOpen || !!this.itemPanel?.isOpen || !!this.characterPanel?.isOpen || !!this.storyChoice?.isOpen
-        || !!this.questJournal?.isOpen || !!this.quickSlotPanel?.isOpen || !!this.deathPanel?.isOpen || !!this.guideCard?.isOpen || !!this.opening;
+        || !!this.questJournal?.isOpen || !!this.deathPanel?.isOpen || !!this.guideCard?.isOpen || !!this.opening;
       const activeDoor = exitHidden ? undefined : this.findDoorTarget();
       this.exitHint?.update(this.player, exitHidden, (exit) => this.exitBlockReason(exit), activeDoor);
       this.doorVisuals?.updateFloor(this.now, activeDoor?.enter
@@ -1058,7 +1048,7 @@ export class GameScene extends Phaser.Scene {
         : undefined);
     }
     this.setQuickButtonsVisible(!this.traveling && !!this.player?.alive && !this.dialogue.isOpen && !this.pauseMenu.isOpen
-      && !this.characterPanel?.isOpen && !this.itemPanel?.isOpen && !this.worldMap?.isOpen && !this.storyChoice?.isOpen && !this.quickSlotPanel?.isOpen
+      && !this.characterPanel?.isOpen && !this.itemPanel?.isOpen && !this.worldMap?.isOpen && !this.storyChoice?.isOpen
       && !this.questJournal?.isOpen && !this.deathPanel?.isOpen && !this.guideCard?.isOpen);
     this.updateGuideHighlight();
     // 게임 안의 모든 시간 계산은 이 시계 하나만 쓴다.
@@ -1100,10 +1090,6 @@ export class GameScene extends Phaser.Scene {
       let confirm = escape || this.talkPressed();
       for (const key of this.attackKeys) if (Phaser.Input.Keyboard.JustDown(key)) confirm = true;
       if (confirm) this.deathPanel.confirm();
-      return;
-    }
-    if (this.quickSlotPanel?.isOpen) {
-      if (escape) this.quickSlotPanel.close();
       return;
     }
     if (this.storyChoice?.isOpen) {
@@ -2095,7 +2081,7 @@ export class GameScene extends Phaser.Scene {
 
   /** 게임을 멈추는 메뉴·창·대화·연출이 열려 있는지 */
   private menuOpen(): boolean {
-    return !!(this.quickSlotPanel?.isOpen || this.storyChoice?.isOpen || this.pauseMenu?.isOpen || this.itemPanel?.isOpen
+    return !!(this.storyChoice?.isOpen || this.pauseMenu?.isOpen || this.itemPanel?.isOpen
       || this.characterPanel?.isOpen || this.worldMap?.isOpen || this.dialogue?.isOpen || this.deathPanel?.isOpen || this.guideCard?.isOpen
       || this.questJournal?.isOpen || this.awakenStage || this.restStage || this.traveling);
   }
@@ -2113,8 +2099,7 @@ export class GameScene extends Phaser.Scene {
     this.attackButton.setPosition(buttons.attack.x, buttons.attack.y);
     this.dodgeButton.setPosition(buttons.dodge.x, buttons.dodge.y);
     this.blockButton?.setPosition(buttons.block.x, buttons.block.y);
-    this.potionButton?.setPosition(buttons.items[0].x, buttons.items[0].y);
-    this.lunchButton?.setPosition(buttons.items[1].x, buttons.items[1].y);
+    this.potionButton?.setPosition(buttons.item.x, buttons.item.y);
     this.resonanceButton?.setPosition(buttons.resonance.x, buttons.resonance.y);
     this.skillButtons.forEach((button, i) => button.setPosition(buttons.skills[i].x, buttons.skills[i].y));
     this.pauseButton.setPosition(width - 46, 74);
@@ -2125,7 +2110,6 @@ export class GameScene extends Phaser.Scene {
     this.minimap?.layout(width - 172, 92);
     if (this.minimap) this.questTracker?.layout(width - 20, this.minimap.bottom + 4);
     this.itemPanel?.layout(width);
-    this.quickSlotPanel?.layout(width);
     this.worldMap?.layout(width);
     this.questJournal?.layout(width);
     this.exitHint?.layout(width);
@@ -2582,7 +2566,6 @@ export class GameScene extends Phaser.Scene {
     this.dodgeButton?.release();
     this.blockButton?.release();
     this.potionButton?.release();
-    this.lunchButton?.release();
     this.resonanceButton?.release();
     for (const button of this.skillButtons) button.release();
     this.dodgeButton?.consumePress();
@@ -3129,7 +3112,6 @@ export class GameScene extends Phaser.Scene {
     this.dodgeButton.setSizeScale(buttons);
     this.blockButton?.setSizeScale(buttons);
     this.potionButton?.setSizeScale(buttons);
-    this.lunchButton?.setSizeScale(buttons);
     this.resonanceButton?.setSizeScale(buttons);
     for (const button of this.skillButtons) button.setSizeScale(buttons);
     this.joystick.setSizeScale(sizeScale(settings.joystickSize));
@@ -3144,7 +3126,6 @@ export class GameScene extends Phaser.Scene {
     if (this.dialogue?.isOpen) { this.dialogue.advance(); return; }
     if (this.deathPanel?.isOpen) { this.deathPanel.confirm(); return; }
     if (this.guideCard?.isOpen) { this.guideCard.close(); return; }
-    if (this.quickSlotPanel?.isOpen) { this.quickSlotPanel.close(); return; }
     if (this.storyChoice?.isOpen) { this.storyChoice.cancel(); return; }
     if (this.worldMap?.isOpen) { this.worldMap.close(); return; }
     if (this.questJournal?.isOpen) { this.questJournal.back(); return; }
@@ -3157,7 +3138,7 @@ export class GameScene extends Phaser.Scene {
   private openPause(): void {
     this.clearHoldInputs();
     if (this.traveling || !this.player?.alive || this.opening || this.awakenStage || this.restStage || this.dialogue?.isOpen || this.deathPanel?.isOpen || this.guideCard?.isOpen) return;
-    if (this.storyChoice?.isOpen || this.quickSlotPanel?.isOpen) return;
+    if (this.storyChoice?.isOpen) return;
     if (!this.pauseMenu || this.pauseMenu.isOpen || this.characterPanel?.isOpen || this.itemPanel?.isOpen || this.worldMap?.isOpen || this.questJournal?.isOpen) return;
     this.pauseButton.setVisible(false);
     this.characterButton?.setVisible(false);
@@ -3520,6 +3501,7 @@ export class GameScene extends Phaser.Scene {
           quest.completed.rewardEnhance ?? [],
         );
         if (quest.completed.rewardSkill) this.learnSkill(quest.completed.rewardSkill);
+        if (quest.completed.rewardFlask) this.applyFlaskReward(quest.completed.rewardFlask);
         // 퀘스트 8을 마치면 그날 밤으로 넘어간다(퀘스트 9: 진짜 종소리에 토비가 사라진다).
         if (quest.completed.id === 'two-bells') this.transitionToMorning({ ...FERRY_NIGHT_START }, 'ferry-village', THAT_NIGHT_CAPTION);
         // 종소리의 밤이 끝나면 여관에서 아침을 맞는다.
@@ -3734,8 +3716,9 @@ export class GameScene extends Phaser.Scene {
     this.mp = this.maxMp;
     this.slowedUntil = 0;
     this.slowSpeedScale = ASH_SLOW.speedScale;
+    const refilled = this.refillFlask();
     this.drawHud();
-    this.hud.showCallout(`치료를 받았다 · 약초 기운으로 최대 체력 +${this.herb} (맞기 전까지)`);
+    this.hud.showCallout(`치료를 받았다 · 약초 기운으로 최대 체력 +${this.herb} (맞기 전까지)${refilled > 0 ? ` · 물약 병 ${flaskMax(this.flask)}회 가득` : ''}`);
   }
 
   private loadRestPoint() {
@@ -4047,38 +4030,63 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  /** 각 버튼은 해당 아이템만 사용한다. 두 슬롯은 20초 대기 시간을 공유한다. */
+  /** 회복 물약 병 버튼(키 Q): 남은 횟수가 있고 체력이 모자랄 때 한 모금 마신다. */
   private updatePotion(time: number): void {
-    this.updateItemButton(time, 0, this.potionButton, this.potionKeys);
-    this.updateItemButton(time, 1, this.lunchButton, this.lunchKeys);
-  }
-
-  private updateItemButton(time: number, slot: 0 | 1, button: ActionButton | undefined, keys: Phaser.Input.Keyboard.Key[]): void {
-    if (!button || this.quickSlotPanel?.isOpen) return;
-    const id = this.quickSlots[slot];
+    const button = this.potionButton;
+    if (!button) return;
     let pressed = button.consumePress();
-    for (const key of keys) if (Phaser.Input.Keyboard.JustDown(key)) pressed = true;
+    for (const key of this.potionKeys) if (Phaser.Input.Keyboard.JustDown(key)) pressed = true;
     if (this.opening) pressed = false;
     const player = this.player;
-    const ready = time >= this.nextUseAt && player.alive && !!id && countOf(this.inventory, id) > 0 && canUse(id, this.useStatus());
-    button.setEnabled(!id || ready);
-    button.setCooldown(id ? Math.max(0, this.nextUseAt - time) : 0, USE_COOLDOWN_MS);
-    if (pressed && !id) this.openQuickSlot(slot);
-    else if (pressed && ready && id) this.useHealItem(id);
+    const ready = time >= this.nextFlaskAt && player.alive && canDrink(this.flask, player.hp, player.maxHp);
+    button.setEnabled(ready);
+    button.setCooldown(Math.max(0, this.nextFlaskAt - time), FLASK.cooldownMs);
+    if (pressed && ready) this.drinkFlask();
+    else if (pressed && this.flask.left <= 0 && player.alive) this.hud.showCallout('물약 병이 비었다 · 치유소에서 다시 채울 수 있다');
   }
 
-  private openQuickSlot(slot: 0 | 1): void {
-    if (this.traveling || !this.player.alive || this.dialogue.isOpen || this.pauseMenu.isOpen
-      || this.itemPanel?.isOpen || this.worldMap?.isOpen || this.storyChoice?.isOpen || this.characterPanel?.isOpen) return;
-    this.clearHoldInputs();
-    this.setQuickButtonsVisible(false);
-    this.quickSlotPanel?.show(slot, this.inventory, this.quickSlots);
+  /** 물약 병에서 한 모금 마신다 (도르의 약초 주머니가 있으면 조금 더 채운다). */
+  private drinkFlask(): boolean {
+    const player = this.player;
+    const result = drinkFlask(this.flask, player.hp, player.maxHp, herbPouchBonus(this.inventory));
+    if (!result || this.now < this.nextFlaskAt) return false;
+    this.flask = result.flask;
+    this.nextFlaskAt = this.now + FLASK.cooldownMs;
+    player.hp += result.heal;
+    this.showDamage(player.x, player.y - 190, result.heal, '#7dff8a', 38);
+    this.impacts.dust(player.x, player.y, 3, this.now, 30);
+    saveFlask(this.storage, this.flask);
+    this.drawHud();
+    this.refreshFlaskButton();
+    this.questEvent({ type: 'item' });
+    return true;
+  }
+
+  /** 치유소에서 물약 병을 가득 채운다. 채운 만큼(0이면 이미 가득) 돌려준다. */
+  private refillFlask(): number {
+    const before = this.flask.left;
+    this.flask = refillFlask(this.flask);
+    saveFlask(this.storage, this.flask);
+    this.refreshFlaskButton();
+    return this.flask.left - before;
+  }
+
+  /** 퀘스트 보상으로 병을 채우거나 키운다. */
+  private applyFlaskReward(reward: { refill?: boolean; charges?: number; heal?: number }): void {
+    if (reward.charges || reward.heal) {
+      this.flask = upgradeFlask(this.flask, { charges: reward.charges, heal: reward.heal });
+      const player = this.player;
+      const labels = [reward.charges ? `물약 병 최대 ${flaskMax(this.flask)}회` : '', reward.heal ? `물약 회복량 ${flaskHeal(this.flask)}` : ''].filter(Boolean);
+      labels.forEach((label, i) => this.progressEffects.showPopup(player.x, player.y - 210 - i * 28, label, '#7dff8a'));
+    }
+    if (reward.refill) this.flask = refillFlask(this.flask);
+    saveFlask(this.storage, this.flask);
+    this.refreshFlaskButton();
   }
 
   private setQuickButtonsVisible(visible: boolean): void {
     if (this.opening) visible = false;
     this.potionButton?.setVisible(visible);
-    this.lunchButton?.setVisible(visible);
   }
 
   /**
@@ -4087,14 +4095,12 @@ export class GameScene extends Phaser.Scene {
    */
   private clearQuickItemInput(): void {
     this.potionButton?.consumePress();
-    this.lunchButton?.consumePress();
     this.blockButton?.consumePress();
     this.keyboardBlockPressed = false;
     this.parryBufferLeft = 0;
     this.resonanceButton?.consumePress();
     for (const key of [...this.blockKeys, ...this.resonanceKeys]) Phaser.Input.Keyboard.JustDown(key);
     for (const key of this.potionKeys) Phaser.Input.Keyboard.JustDown(key);
-    for (const key of this.lunchKeys) Phaser.Input.Keyboard.JustDown(key);
   }
 
   /** 아이템을 쓸 때의 몸 상태 (체력·마나·느려짐) */
@@ -4103,18 +4109,16 @@ export class GameScene extends Phaser.Scene {
     return { hp: player.hp, maxHp: player.maxHp, mp: this.mp, maxMp: this.maxMp, slowed: this.now < this.slowedUntil };
   }
 
-  /** 소모품을 쓴다: 체력·마나를 채우고 느려짐을 푼다. 효과가 없으면 쓰지 않는다. */
-  private useHealItem(id: ItemId): boolean {
+  /** 소모품을 쓴다: 마나를 채우고 느려짐을 푼다. 효과가 없으면 쓰지 않는다. */
+  private useBagItem(id: ItemId): boolean {
     const player = this.player;
     const result = useConsumable(this.inventory, id, this.useStatus());
     if (!result || this.now < this.nextUseAt) return false;
     this.inventory = result.inventory;
     this.nextUseAt = this.now + USE_COOLDOWN_MS;
-    player.hp += result.heal;
-    if (result.heal > 0) this.showDamage(player.x, player.y - 190, result.heal, '#7dff8a', 38);
     if (result.mana > 0) {
       this.mp = Math.min(this.maxMp, this.mp + result.mana);
-      this.showDamage(player.x, player.y - (result.heal > 0 ? 230 : 190), result.mana, '#7fc8ff', 38);
+      this.showDamage(player.x, player.y - 190, result.mana, '#7fc8ff', 38);
       this.drawMp();
     }
     if (result.cured) {
@@ -4190,7 +4194,7 @@ export class GameScene extends Phaser.Scene {
   /** 전체 지도를 연다. 대화·메뉴·이동 중에는 열지 않는다. */
   private openWorldMap(): void {
     if (!this.player?.alive || this.opening) return;
-    if (!this.worldMap || this.quickSlotPanel?.isOpen || this.storyChoice?.isOpen || this.worldMap.isOpen || this.dialogue.isOpen || this.pauseMenu.isOpen || this.itemPanel?.isOpen || this.characterPanel?.isOpen || this.questJournal?.isOpen || this.traveling) return;
+    if (!this.worldMap || this.storyChoice?.isOpen || this.worldMap.isOpen || this.dialogue.isOpen || this.pauseMenu.isOpen || this.itemPanel?.isOpen || this.characterPanel?.isOpen || this.questJournal?.isOpen || this.traveling) return;
     this.clearHoldInputs();
     this.attackButton.setVisible(false);
     this.hideTalkMarker();
@@ -4375,7 +4379,7 @@ export class GameScene extends Phaser.Scene {
   private openCharacterPanel(tab: CharacterTab, smithy = false, fromPause = false, shop: GearShopId = 'doran'): boolean {
     if (!this.player?.alive || this.opening) return false;
     if (!this.characterPanel || this.characterPanel.isOpen || this.traveling || this.pauseMenu.isOpen || this.dialogue.isOpen
-      || this.itemPanel?.isOpen || this.worldMap?.isOpen || this.storyChoice?.isOpen || this.quickSlotPanel?.isOpen) return false;
+      || this.itemPanel?.isOpen || this.worldMap?.isOpen || this.storyChoice?.isOpen) return false;
     this.returnToPause = fromPause;
     this.clearHoldInputs();
     this.attackButton.setVisible(false);
@@ -4413,7 +4417,7 @@ export class GameScene extends Phaser.Scene {
     this.hideTalkMarker();
     this.pauseButton.setVisible(false);
     this.characterButton?.setVisible(false);
-    this.itemPanel?.show(mode, this.inventory, shop, this.shopExtra());
+    this.itemPanel?.show(mode, this.inventory, shop);
   }
 
   /** 페른의 수레: 여행 물품(아이템 창)과 여행 장신구(장신구 상점 창) 가운데 고른다. */
@@ -4423,9 +4427,6 @@ export class GameScene extends Phaser.Scene {
       { label: '여행 장신구', onPick: () => { this.openCharacterPanel('items', true, false, 'fern'); } },
     ], '페른의 수레', '무엇을 볼까요?');
   }
-
-  /** 이야기로 늘어난 상점 물건 (행상인의 짐 뒤 페른의 말린 무화과) */
-  private shopExtra(): ItemId[] { return this.shopId === 'fern' ? fernExtraStock(this.quests) : []; }
 
   private onItemAction(action: PanelAction): void {
     let next: Inventory | null = null;
@@ -4437,23 +4438,18 @@ export class GameScene extends Phaser.Scene {
         return;
       }
       const before = this.useStatus();
-      const used = this.useHealItem(action.id);
+      const used = this.useBagItem(action.id);
       const def = ITEMS[action.id];
-      const gained = [this.player.hp > before.hp ? `체력 +${this.player.hp - before.hp}` : '',
-        this.mp > before.mp ? `마나 +${Math.round(this.mp - before.mp)}` : '', before.slowed && this.now >= this.slowedUntil ? '느려짐 해소' : ''].filter(Boolean).join(' · ');
-      // 효과가 없어 쓰지 않았을 때: 체력 회복 물건이면 체력이 가득하다고, 아니면 지금은 효과가 없다고 알린다.
-      const full = def.heal && !def.mana && !def.cures && before.hp >= before.maxHp;
-      this.itemPanel?.setStatus(used ? `${def.name} 사용 · ${gained}`
-        : full ? '체력이 가득 차 있어요. 물품은 사용하지 않았습니다.' : '지금은 이 물품을 사용할 수 없어요.', !used);
+      const gained = [this.mp > before.mp ? `마나 +${Math.round(this.mp - before.mp)}` : '', before.slowed && this.now >= this.slowedUntil ? '느려짐 해소' : ''].filter(Boolean).join(' · ');
+      this.itemPanel?.setStatus(used ? `${def.name} 사용 · ${gained}` : '지금은 이 물품을 사용할 수 없어요.', !used);
       this.itemPanel?.refresh(this.inventory);
       if (this.characterPanel?.isOpen) {
-        this.characterPanel.setStatus(used ? `${def.name} 사용 · ${gained}`
-          : full ? '체력이 가득 차 있어요.' : '지금은 사용할 수 없어요.', !used);
+        this.characterPanel.setStatus(used ? `${def.name} 사용 · ${gained}` : '지금은 사용할 수 없어요.', !used);
         this.characterPanel.refresh(this.characterView());
       }
       return;
     }
-    if (action.type === 'buy') next = buy(this.inventory, action.id, 1, this.shopId, this.shopExtra());
+    if (action.type === 'buy') next = buy(this.inventory, action.id, 1, this.shopId);
     if (action.type === 'sell') next = sell(this.inventory, action.id);
     if (!next) {
       this.itemPanel?.setStatus('거래할 수 없어요. 골드와 보유 수량을 확인해 주세요.', true);
@@ -4472,15 +4468,14 @@ export class GameScene extends Phaser.Scene {
   /** HUD의 골드와 물약 버튼 숫자를 맞춘다. */
   private refreshInventory(): void {
     this.hud.setGold(this.inventory.gold);
-    this.refreshQuickButton(0, this.potionButton);
-    this.refreshQuickButton(1, this.lunchButton);
+    this.refreshFlaskButton();
   }
 
-  private refreshQuickButton(slot: 0 | 1, button: ActionButton | undefined): void {
-    const id = this.quickSlots[slot];
-    button?.setIcon(ITEM_ICON_TEXTURE, id);
-    button?.setLabel(id ? `${ITEMS[id].name.replace('회복 ', '')} ${countOf(this.inventory, id)}` : '등록');
-    button?.setCooldown(id ? Math.max(0, this.nextUseAt - this.now) : 0, USE_COOLDOWN_MS);
+  /** 물약 버튼의 글자: 남은 횟수/최대 횟수 */
+  private refreshFlaskButton(): void {
+    const button = this.potionButton;
+    button?.setLabel(`물약 ${this.flask.left}/${flaskMax(this.flask)}`);
+    button?.setCooldown(Math.max(0, this.nextFlaskAt - this.now), FLASK.cooldownMs);
   }
 
   private loadInventory(): Inventory {
@@ -5275,7 +5270,7 @@ export class GameScene extends Phaser.Scene {
     // 메리나와의 평소 대화가 끝나면 잡화점을 연다.
     if (!quest && target.id === 'npc-merina') this.openItemPanel('shop');
     // 페른: "남문의 수레"를 끝낸 대화 뒤, 그리고 그 뒤의 평소 대화 뒤에 수레(상점)를 연다.
-    // 진행 안내(서브 퀘스트를 받은 뒤의 재촉 대사)는 평소 대화처럼 본다. "행상인의 짐"을 끝낸 뒤에도 바로 연다(말린 무화과).
+    // 진행 안내(서브 퀘스트를 받은 뒤의 재촉 대사)는 평소 대화처럼 본다. "행상인의 짐"을 끝낸 뒤에도 바로 연다.
     const plainTalk = !quest?.accepted && !quest?.completed && !quest?.progressed;
     if (target.id === 'npc-fern' && fernShopOpen(this.quests)
       && (plainTalk || quest?.completed?.id === 'fern-cart' || quest?.completed?.id === 'fern-cover')) this.openFernShop();
@@ -5991,11 +5986,7 @@ export class GameScene extends Phaser.Scene {
     if (!lesson) return;
     if (lesson.id === 'potion' && !this.potionPracticePrepared) {
       this.potionPracticePrepared = true;
-      if (countOf(this.inventory, 'potion') <= 0) {
-        this.inventory = addItem(this.inventory, 'potion', 1);
-        this.saveInventory();
-        this.refreshInventory();
-      }
+      if (this.flask.left <= 0) this.refillFlask();
       if (this.player.hp >= this.player.maxHp) {
         this.player.hp = Math.max(1, Math.round(this.player.maxHp * 0.7));
         this.drawHud();
