@@ -4054,7 +4054,7 @@ export class GameScene extends Phaser.Scene {
     this.nextFlaskAt = this.now + FLASK.cooldownMs;
     player.hp += result.heal;
     this.showDamage(player.x, player.y - 190, result.heal, '#7dff8a', 38);
-    this.impacts.dust(player.x, player.y, 3, this.now, 30);
+    this.effects.startPotionGlow(player, this.now);
     saveFlask(this.storage, this.flask);
     this.drawHud();
     this.refreshFlaskButton();

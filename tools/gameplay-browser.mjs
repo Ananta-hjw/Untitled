@@ -1945,7 +1945,7 @@ test('퀘스트 창: 추적 목록을 누르면 진행 중·완료 탭이 열리
     const list = { open: j.isOpen, frozen: s.now === before, tab: j.activeTab.text, done: j.doneTab.text, rows: rows(),
       summary: j.rows[0].summary.text, attackHidden: !s.attackButton.visible };
     j.rows[0].bg.emit('pointerup');
-    const detail = { inDetail: j.inDetail, title: j.detailTitle.text, people: j.detailPeople.text, now: j.detailNow.text, log: j.detailLog.text,
+    const detail = { inDetail: j.inDetail, title: j.detailTitle.text, people: j.detailPeople.text, objective: j.objectiveLabel.text, now: j.detailNow.text, log: j.detailLog.text,
       tabsHidden: !j.activeTab.visible && !j.rows[0].bg.visible };
     j.back();
     const backToList = { inDetail: j.inDetail, open: j.isOpen };
@@ -1958,11 +1958,12 @@ test('퀘스트 창: 추적 목록을 누르면 진행 중·완료 탭이 열리
   })()`);
   assert.deepEqual(result.list, { open: true, frozen: true, tab: '진행 중 2', done: '완료 2',
     rows: [['메인', '칼로 받아내기', '진행 중 1/2'], ['서브', '담금질 재료', '진행 중 2/5']],
-    summary: '덤벼드는 순간 칼을 세워 공격을 받아낸다.', attackHidden: true });
+    summary: '적의 공격을 막기로 받아내기 (남쪽 들판의 슬라임)', attackHidden: true });
   assert.equal(result.detail.inDetail, true);
   assert.equal(result.detail.title, '칼로 받아내기');
-  assert.equal(result.detail.people, '의뢰: 루안');
-  assert.match(result.detail.now, /지금 할 일: 적의 공격을 막기로 받아내기 \(남쪽 들판의 슬라임\) 1\/2/);
+  assert.equal(result.detail.people, '의뢰 · 루안');
+  assert.equal(result.detail.objective, '지금 할 일');
+  assert.match(result.detail.now, /적의 공격을 막기로 받아내기 \(남쪽 들판의 슬라임\)  1\/2/);
   assert.match(result.detail.log, /남쪽 들판의 슬라임으로 두 번 받아내 보라고/);
   assert.doesNotMatch(result.detail.log, /칼을 세워 두 번 받아냈다/, '아직 하지 않은 일은 보이지 않는다');
   assert.equal(result.detail.tabsHidden, true);
@@ -1971,6 +1972,49 @@ test('퀘스트 창: 추적 목록을 누르면 진행 중·완료 탭이 열리
   assert.match(result.doneLog, /세 번 몸을 뺐다[\s\S]*매번 피할 수는 없다/);
   assert.equal(result.closed, true);
   assert.equal(result.attackBack, true);
+});
+
+test('퀘스트 창: 페이지 이동과 보고 대상 안내가 작은 화면에서도 동작한다', async () => {
+  await load('village');
+  const result = await evaluate(`(() => {
+    const s = window.__game.scene.getScene('game');
+    const j = s.questJournal;
+    j.layout(960);
+    j.show({
+      'ruan-training': { status: 'active', count: 1 }, 'ruan-dodge': { status: 'active', count: 1 },
+      'ruan-parry': { status: 'active', count: 1 }, 'ruan-field': { status: 'active', count: 1 },
+      'eila-potion': { status: 'ready', count: 1 }, 'village-raid': { status: 'done', count: 7 },
+    });
+    const first = { page: j.pageLabel.text, prev: j.prevButton.input.enabled };
+    const pointer = { id: 1, x: 600, y: 200 };
+    s.input.emit('pointerdown', pointer);
+    const end = { ...pointer, x: 400 };
+    j.rows[0].bg.emit('pointerup', end);
+    s.input.emit('pointerup', end);
+    const second = { page: j.pageLabel.text, state: j.rows[0].state.text, summary: j.rows[0].summary.text,
+      detail: j.inDetail, next: j.nextButton.input.enabled };
+    j.rows[0].bg.emit('pointerup');
+    const report = { label: j.objectiveLabel.text, now: j.detailNow.text };
+    j.back();
+    const fromDetail = j.pageLabel.text;
+    j.doneTab.emit('pointerup');
+    j.rows[0].bg.emit('pointerup');
+    const fit = j.detailLog.y + j.detailLog.height < j.detailReward.y;
+    j.back();
+    j.activeTab.emit('pointerup');
+    const fromTab = j.pageLabel.text;
+    j.prevButton.emit('pointerup');
+    const afterPrevious = j.pageLabel.text;
+    j.close();
+    return { first, second, report, fromDetail, fit, fromTab, afterPrevious };
+  })()`);
+  assert.deepEqual(result.first, { page: '1 / 2', prev: false });
+  assert.deepEqual(result.second, { page: '2 / 2', state: '보고 가능', summary: '에일라에게 보고하기', detail: false, next: false });
+  assert.deepEqual(result.report, { label: '보고할 차례', now: '에일라에게 보고하기' });
+  assert.equal(result.fromDetail, '2 / 2');
+  assert.equal(result.fromTab, '2 / 2');
+  assert.equal(result.afterPrevious, '1 / 2');
+  assert.equal(result.fit, true);
 });
 
 test('목적지 안내는 실제 출구 근처에만 나타나고 지도·일시정지 중에는 숨으며 습격 때 이동 제한을 알린다',async()=>{
@@ -2033,7 +2077,7 @@ test('마을 출구로 사냥터에 갔다가 돌아오고, 체력·레벨은 �
   assert.equal(result.south.started, true);
   assert.equal(result.south.frozen, true);
   assert.equal(result.south.map, 'south-field');
-  assert.deepEqual([result.south.x, result.south.y], [1687.4, 600.6]);
+  assert.deepEqual([result.south.x, result.south.y], [1520, 475]);
   assert.equal(result.south.hp, 75);
   assert.equal(result.south.enemies, result.spawns.south);
   assert.equal(result.south.traveling, false);
@@ -4406,6 +4450,9 @@ test('물약 병 버튼은 등록 없이 남은 횟수만큼 마시고, 메뉴 �
     const noSlots={lunch:s.lunchButton===undefined,panel:s.quickSlotPanel===undefined,label:s.potionButton.text.text,icon:s.potionButton.icon.frame.name};
     s.potionButton.pressed=true;tick();
     const first={hp:s.player.hp,left:s.flask.left,label:s.potionButton.text.text,shade:s.potionButton.cooldownShade.visible};
+    // 마시면 회복 빛이 시온 몸에 돌다가 사라진다.
+    const glowObj=s.player.getByName('potion-recovery');
+    const glowShown=!!(glowObj?.active&&glowObj.visible&&glowObj.parentContainer===s.player);
     s.potionButton.pressed=true;tick();const tooSoon=s.player.hp===60&&s.flask.left===1;
     tick(30);s.potionButton.pressed=true;tick();
     const second={hp:s.player.hp,left:s.flask.left,saved:JSON.parse(localStorage.getItem('untitled-rpg.flask')).left};
@@ -4434,13 +4481,14 @@ test('물약 병 버튼은 등록 없이 남은 횟수만큼 마시고, 메뉴 �
     }
     s.applySettings({...s.settings,buttonSize:'normal',joystickSize:'normal'});
     localStorage.removeItem('untitled-rpg.flask');
-    return {noSlots,first,tooSoon,second,empty,refilled,noBufferedUse,dialogueCleared,restored,layouts};
+    const glowFaded=!!glowObj&&!glowObj.active&&!glowObj.visible;
+    return {glow:glowShown&&glowFaded,noSlots,first,tooSoon,second,empty,refilled,noBufferedUse,dialogueCleared,restored,layouts};
   })()`);
   assert.deepEqual(result.noSlots,{lunch:true,panel:true,label:'물약 2/2',icon:'potion'},'등록 칸 없이 물약 병 하나');
   assert.deepEqual(result.first,{hp:60,left:1,label:'물약 1/2',shade:true});
   assert.deepEqual(result.second,{hp:110,left:0,saved:0});
   assert.deepEqual(result.refilled,{left:2,label:'물약 2/2'},'치유소에서 가득 찬다');
-  for(const key of ['tooSoon','empty','noBufferedUse','dialogueCleared'])assert.equal(result[key],true,key);
+  for(const key of ['glow','tooSoon','empty','noBufferedUse','dialogueCleared'])assert.equal(result[key],true,key);
   assert.equal(result.restored,1,'남은 횟수는 저장된다');
   assert.ok(result.layouts.every(Boolean));
 });
