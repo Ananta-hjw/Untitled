@@ -2,10 +2,10 @@ import Phaser from 'phaser';
 import type { Point } from '../combat/blade';
 import { FogApparition, preloadFogEncounter } from '../story/fogApparition';
 import type { QuestState } from '../story/quests';
-import { cocoonsOnIsland, cocoonsReleased, mistIslandStep, mistWeaverStep } from '../story/chapterTwo';
+import { cocoonsOnIsland, cocoonsReleased, mistIslandStep, mistWeaverStep, shrineLit } from '../story/chapterTwo';
 import type { Interactable } from './interactables';
 import {
-  BELL_CARRY_PATH, BELL_HANG, COCOONS, GANTRY, ILLUSION_TREE, ISLAND_BOAT, LANTERN_LIGHT, REAL_WAYMARKER, ROPE_POST, SIA_ILLUSION,
+  BELL_CARRY_PATH, BELL_HANG, COCOONS, GANTRY, ILLUSION_TREE, ISLAND_BOAT, LANTERN_LIGHT, REAL_WAYMARKER, ROPE_POST, SHRINE, SHRINE_LAMP, SIA_ILLUSION,
   type CocoonId,
 } from './mistIsland';
 import {
@@ -49,6 +49,8 @@ export class IslandStage {
   private readonly lantern?: Phaser.GameObjects.Image;
   private sia?: FogApparition;
   private ropeShown = false;
+  /** 사당 안 등잔의 불꽃과 그 빛 (서브 10 "사당의 등불"로 밝힌 뒤) */
+  private shrineLamp?: Phaser.GameObjects.Graphics;
 
   constructor(private readonly scene: Phaser.Scene, state: QuestState) {
     registerMistIslandArt(scene);
@@ -63,6 +65,7 @@ export class IslandStage {
     if (q13 !== undefined && q13 < 5) this.placeBell({ x: ISLAND_BOAT.x + 90, y: ISLAND_BOAT.y - 70 }, 0.2, ISLAND_BOAT.y + 1);
     else if (q13 === 5 || q14 === 0 || q14 === 1) this.placeBell(BELL_CARRY_PATH[0]);
     else if (q14 !== undefined || state['mist-weaver']?.status === 'done') this.hangBell(1);
+    if (shrineLit(state)) this.lightShrine();
     if (q13 === 3) this.sia = new FogApparition(scene, { id: 'island-sia', ...SIA_ILLUSION, radius: 0, markerHeight: 0 } satisfies Interactable);
   }
 
@@ -124,6 +127,13 @@ export class IslandStage {
     g.lineStyle(2, 0xd2b27a, 0.7).lineBetween(pulley.x, pulley.y - 2, ROPE_POST.x - 8, ROPE_POST.y - 120);
   }
 
+  /** 사당 안 등잔에 불을 붙인다 (서브 10) */
+  lightShrine(): void {
+    this.shrineLamp ??= this.scene.add.graphics().setDepth(SHRINE.y + 1).setName('island-shrine-lamp');
+  }
+
+  get shrineLampLit(): boolean { return !!this.shrineLamp; }
+
   /** 시아의 환영이 웃으며 흩어진다 */
   dissolveSia(now: number): void {
     this.sia?.dissolve(now);
@@ -147,6 +157,7 @@ export class IslandStage {
     const flicker = 1 + 0.05 * Math.sin(now / 90) + 0.03 * Math.sin(now / 37);
     const glow = this.glow.clear();
     for (let i = 4; i >= 1; i--) glow.fillStyle(0xffc46a, 0.035 * flicker).fillCircle(light.x, light.y + 40, 70 * i);
+    this.drawShrineLamp(now);
     const g = this.shadows.clear();
     const ground = { x: light.x, y: light.y + (this.lantern ? 64 : 205) };
     const casters: Array<Point & { size: number }> = [
@@ -171,7 +182,22 @@ export class IslandStage {
     }
   }
 
+  /** 등잔: 놋쇠 접시 위 작은 불꽃이 흔들리고, 사당 문간과 계단에 따뜻한 빛이 번진다. */
+  private drawShrineLamp(now: number): void {
+    const g = this.shrineLamp?.clear();
+    if (!g) return;
+    const { x, y } = SHRINE_LAMP;
+    const flicker = 1 + 0.08 * Math.sin(now / 70) + 0.05 * Math.sin(now / 23);
+    for (let i = 3; i >= 1; i--) g.fillStyle(0xffc46a, 0.1 * flicker).fillEllipse(x, y + 6 + i * 16, 80 * i, 46 * i);
+    g.fillStyle(0x8a6a3c, 1).fillEllipse(x, y + 4, 22, 7);
+    g.fillStyle(0xc9a25a, 1).fillEllipse(x, y + 2, 18, 5);
+    const sway = Math.sin(now / 160) * 1.5;
+    g.fillStyle(0xff9a3a, 0.95).fillTriangle(x - 7, y, x + 7, y, x + sway, y - 24 * flicker);
+    g.fillStyle(0xfff1b0, 1).fillTriangle(x - 3.5, y, x + 3.5, y, x + sway * 0.6, y - 13 * flicker);
+  }
+
   destroy(): void {
+    this.shrineLamp?.destroy();
     for (const image of this.cocoons.values()) image.destroy();
     this.cocoons.clear();
     this.bell?.destroy();

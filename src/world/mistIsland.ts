@@ -33,6 +33,9 @@ export const ILLUSION_TREE = { x: 760, y: 780 };
 /** 사당 마당: 사당, 종을 매다는 들보, 도르래 줄을 묶는 기둥, 등불을 거는 기둥 */
 export const SHRINE = { x: 1640, y: 420 };
 export const GANTRY = { x: 2010, y: 500, width: 300 };
+/** 사당 안쪽 마루의 등잔 (서브 10 "사당의 등불"이 밝힌다): 사당 그림의 문 안쪽, 그 앞 계단 아래가 살펴보는 자리 */
+export const SHRINE_LAMP = { x: SHRINE.x + 19, y: SHRINE.y - 150 };
+export const SHRINE_LAMP_SPOT = { x: SHRINE.x + 10, y: SHRINE.y + 80 };
 /** 들보 두 기둥 사이(종이 매달리는 자리)와 고리: 종의 발이 땅(GANTRY.y)에서 hungY까지 올라간다. */
 export const BELL_HANG = { x: GANTRY.x, groundY: GANTRY.y - 6, hungY: GANTRY.y - 92 };
 export const ROPE_POST = { x: 2330, y: 640 };

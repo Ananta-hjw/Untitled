@@ -875,3 +875,81 @@ test('서브 9 다시 나는 연: 안개를 잣는 자 뒤 여관의 핀 → 윗
   assert.ok(chapterTwoNpcs(state, 'in-ferry-inn').some(n => n.id === 'finn'), '끝나면 여관으로 돌아간다');
   assert.match(chapterTwoDialogue('finn', state)[0].text, /연/);
 });
+
+test('서브 10 사당의 등불: 조안이 일어선 저녁 강가 → 여관 주인 → 약초 할머니 → 섬 사당 등잔 → 에반(조안의 나무 노)', async () => {
+  const { shrineLit } = await import('../src/story/chapterTwo.ts');
+  const { ITEMS } = await import('../src/items/inventory.ts');
+  const { SHRINE_LAMP_SPOT } = await import('../src/world/mistIsland.ts');
+  const mains = QUESTS.filter(q => q.main);
+  const upTo = (id) => Object.fromEntries(mains.slice(0, mains.findIndex(q => q.id === id) + 1)
+    .map(q => [q.id, { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) }]));
+  const atStep = (step) => ({ ...upTo('mist-weaver'), 'rising-boat': { status: 'active', count: 0, step } });
+  // 부축받아 선 날(단계 1)에는 아직 부탁하지 않고, 그날 저녁(단계 2) 혼자 선 조안이 강가에서 부탁한다.
+  assert.equal(talkTo('joan', atStep(1))?.accepted?.id, undefined);
+  assert.ok(chapterTwoNpcs(atStep(2), 'ferry-village').some(n => n.id === 'joan'), '저녁의 강가에 조안이 서 있다');
+  const offer = talkTo('joan', atStep(2));
+  assert.equal(offer.accepted?.id, 'shrine-lantern');
+  let state = offer.state;
+  assert.equal(talkTo('fog-innkeeper', state).progressed?.id, 'shrine-lantern');
+  state = talkTo('fog-innkeeper', state).state;
+  state = talkTo('herbalist-elder', state).state;
+  assert.equal(state['shrine-lantern'].step, 2);
+  assert.equal(shrineLit(state), false);
+  assert.ok(chapterTwoSpots(state, 'mist-island').some(s => s.id === 'story-shrine-lantern'));
+  assert.ok(CHAPTER_TWO_INSPECTIONS['story-shrine-lantern']?.length);
+  assert.equal(walkable(MAPS['mist-island'], SHRINE_LAMP_SPOT.x, SHRINE_LAMP_SPOT.y), true);
+  state = recordEvent(state, { type: 'inspect', spot: 'shrine-lantern', map: 'mist-island' }).state;
+  assert.ok(shrineLit(state));
+  const done = talkTo('evan', state);
+  assert.equal(done.completed?.id, 'shrine-lantern');
+  assert.ok(done.completed.rewardItems.some(i => i.id === 'joan-oar'));
+  assert.equal(ITEMS['joan-oar'].sellPrice, 0);
+  assert.ok(done.lines.some(l => l.speaker === '조안'), '동료가 된 조안도 곁에서 말한다');
+  // 그날 받지 않고 다시 뜨는 배를 끝내면(조안은 동료가 되어 말을 걸 수 없다) 그때 저절로 받는다.
+  const finish = talkTo('joan', atStep(3));
+  assert.equal(finish.completed?.id, 'rising-boat');
+  assert.equal(finish.state['shrine-lantern']?.status, 'active');
+  assert.equal(finish.next?.id, 'shrine-lantern');
+  assert.ok(finish.lines.some(l => /사당/.test(l.text)), '의뢰 대사가 이어진다');
+  // 이미 받았으면 다시 받지 않는다.
+  const after = talkTo('joan', { ...done.state, 'rising-boat': { status: 'active', count: 0, step: 3 } });
+  assert.equal(after.state['shrine-lantern']?.status, 'done');
+  assert.equal(parseQuests(serializeQuests(finish.state))['shrine-lantern']?.status, 'active');
+});
+
+test('서브 6 마르타의 풀무: 토비가 풀무로 돌아온 뒤 마르타 → 도르 → 서리 딱정벌레 셋 → 숯가마 → 마르타(청동 반지)', async () => {
+  const { tobyAtForge, TOBY_FORGE } = await import('../src/story/chapterTwo.ts');
+  const { PASS_KILN } = await import('../src/world/eastPass.ts');
+  const { GEAR } = await import('../src/items/equipment.ts');
+  const mains = QUESTS.filter(q => q.main);
+  const upTo = (id) => Object.fromEntries(mains.slice(0, mains.findIndex(q => q.id === id) + 1)
+    .map(q => [q.id, { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) }]));
+  const atStep = (step) => ({ ...upTo('mist-weaver'), 'rising-boat': { status: 'active', count: 0, step } });
+  assert.equal(tobyAtForge(atStep(1)), false);
+  assert.ok(!chapterTwoNpcs(atStep(1), 'in-ferry-marta-smithy').some(n => n.id === 'toby'));
+  assert.notEqual(talkTo('marta', atStep(1))?.accepted?.id, 'marta-bellows');
+  let state = atStep(2);
+  const toby = chapterTwoNpcs(state, 'in-ferry-marta-smithy').find(n => n.id === 'toby');
+  assert.equal(toby?.storyAction, 'bellows', '토비가 풀무 앞에 있다');
+  const smithy = MAPS['in-ferry-marta-smithy'];
+  assert.equal(walkable(smithy, TOBY_FORGE.x, TOBY_FORGE.y), true, '토비에게 말을 걸 자리');
+  const offer = talkTo('marta', state);
+  assert.equal(offer.accepted?.id, 'marta-bellows');
+  state = offer.state;
+  state = talkTo('dor', state).state;
+  assert.equal(state['marta-bellows'].step, 1);
+  for (let i = 0; i < 3; i++) state = recordEvent(state, { type: 'kill', map: 'east-pass', monster: 'frost-beetle' }).state;
+  assert.equal(state['marta-bellows'].step, 2);
+  const spot = chapterTwoSpots(state, 'east-pass').find(s => s.id === 'story-pass-charcoal');
+  assert.ok(spot && CHAPTER_TWO_INSPECTIONS['story-pass-charcoal']?.length);
+  const pass = MAPS['east-pass'];
+  assert.equal(walkable(pass, spot.x, spot.y), true, '숯가마 앞은 걸어갈 수 있다');
+  assert.equal(walkable(pass, PASS_KILN.x, PASS_KILN.y - 10), false, '숯가마 몸은 막혀 있다');
+  state = recordEvent(state, { type: 'inspect', spot: 'pass-charcoal', map: 'east-pass' }).state;
+  const done = talkTo('marta', state);
+  assert.equal(done.completed?.id, 'marta-bellows');
+  assert.deepEqual(done.completed.rewardGear, ['bronze-ring']);
+  assert.equal(GEAR['bronze-ring'].kind, 'accessory');
+  assert.equal(GEAR['bronze-ring'].sellPrice, 0);
+  assert.ok(chapterTwoNpcs(done.state, 'in-ferry-marta-smithy').some(n => n.id === 'toby'), '끝난 뒤에도 토비는 풀무 앞에 있다');
+});

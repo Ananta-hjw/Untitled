@@ -8,7 +8,8 @@ import { currentObjective, questDef, type InspectSpot, type QuestId, type QuestS
 import type { Interactable } from '../world/interactables.ts';
 import type { ItemId } from '../items/inventory.ts';
 import type { Sentry } from '../world/stealth.ts';
-import { BELL_CARRY_PATH, EVAN_AT_JOAN, FORK, ISLAND_LANDING, MORGAN_AT_JOAN, SIA_ILLUSION, cocoonAt } from '../world/mistIsland.ts';
+import { PASS_KILN } from '../world/eastPass.ts';
+import { BELL_CARRY_PATH, EVAN_AT_JOAN, FORK, ISLAND_LANDING, MORGAN_AT_JOAN, SHRINE_LAMP_SPOT, SIA_ILLUSION, cocoonAt } from '../world/mistIsland.ts';
 
 /**
  * 2장 "물안개 나루의 종소리"의 로웬 쪽 진행 (docs/story-chapter2.md).
@@ -71,6 +72,10 @@ export const FERRY_SMITHY: MapId = 'in-ferry-marta-smithy';
 export const FERRY_SMITHY_PEOPLE: NpcDef[] = [
   { id: 'marta', name: '마르타', role: '대장장이', x: 720, y: 600, height: 138, dialogue: 'npc-marta', facing: 'left' },
 ];
+/** 서브 6 "마르타의 풀무": 섬에서 돌아온 토비가 화로 왼쪽에서 풀무를 밟는다 (실내 원화 좌표, 다시 뜨는 배 단계 2부터) */
+export const TOBY_FORGE = { x: 150, y: 565 };
+export const TOBY_AT_FORGE: NpcDef = { id: 'toby', name: '토비', role: '마르타의 견습생', ...TOBY_FORGE, height: 128, dialogue: 'npc-toby',
+  facing: 'right', storyAction: 'bellows' };
 
 export const FERRY_WITNESS_POSES: Partial<Record<NpcId, readonly string[]>> = {
   evan: ['riverbank-rise', 'riverbank-point', 'riverbank-warn'],
@@ -114,7 +119,7 @@ export const BELL_RINGER_MOTHER: NpcDef = {
   dialogue: 'npc-bell-ringer-mother', facing: 'left', storyAction: 'bed-rest', talkOffset: 180, talkOffsetX: -90, depthOffset: 110,
 };
 
-export const FERRY_PEOPLE: NpcDef[] = [BELL_RINGER_MOTHER, ...FERRY_OUTSIDE_PEOPLE, FISHING_ELDER, ...FERRY_INN_PEOPLE, ...FERRY_SMITHY_PEOPLE,
+export const FERRY_PEOPLE: NpcDef[] = [BELL_RINGER_MOTHER, ...FERRY_OUTSIDE_PEOPLE, FISHING_ELDER, ...FERRY_INN_PEOPLE, ...FERRY_SMITHY_PEOPLE, TOBY_AT_FORGE,
   ...Object.values(FERRY_HOUSE_PEOPLE).flat() as NpcDef[],
   // 사내의 종 울리기와 붙잡히는 자세를 미리 읽어 둔다(붙잡히는 자세는 대화 동안 보인다).
   BELL_RINGER, { ...BELL_RINGER, storyAction: 'caught' },
@@ -243,7 +248,7 @@ export function chapterTwoNpcs(state: QuestState, map: MapId): NpcDef[] {
     return riverbankPlacement(state, bronzePlacement(state, map, [...people, ...ringer, ...kite].map(n => ({ ...n }))));
   }
   if (map === FERRY_INN) return FERRY_INN_PEOPLE.filter(n => n.id !== 'finn' || !kiteFinnOutside(state)).map(n => ({ ...n }));
-  if (map === FERRY_SMITHY) return FERRY_SMITHY_PEOPLE.map(n => ({ ...n }));
+  if (map === FERRY_SMITHY) return [...FERRY_SMITHY_PEOPLE, ...(tobyAtForge(state) ? [TOBY_AT_FORGE] : [])].map(n => ({ ...n }));
   const house = FERRY_HOUSE_PEOPLE[map];
   return bronzePlacement(state, map, house ? house.map(n => ({ ...n })) : []);
 }
@@ -762,6 +767,17 @@ export function holdoutActive(state: QuestState, map: MapId): boolean {
 }
 
 /** 고치가 풀렸는지(버티기를 마친 뒤): 고치 대신 깨어난 사람들을 그린다. */
+/** 서브 10 "사당의 등불"로 사당 안 등잔에 불을 붙였는지 (에반에게 알리는 단계부터) */
+export function shrineLit(state: QuestState): boolean {
+  const q = state['shrine-lantern'];
+  return q?.status === 'done' || (q?.status === 'active' && (q.step ?? 0) >= 3);
+}
+
+/** 토비가 대장간 풀무로 돌아왔는지: 조안이 혼자 일어선 날(다시 뜨는 배 단계 2)부터 */
+export function tobyAtForge(state: QuestState): boolean {
+  return state['rising-boat']?.status === 'done' || (risingBoatStep(state) ?? 0) >= 2;
+}
+
 export function cocoonsReleased(state: QuestState): boolean {
   return state['mist-weaver']?.status === 'done' || mistWeaverStep(state) === 2;
 }
@@ -801,7 +817,9 @@ export function riverbankPlacement(state: QuestState, people: NpcDef[]): NpcDef[
   if (away) return people.filter(n => n.id !== 'evan' && n.id !== 'morgan');
   // 단계 1: 에반이 조안을 부축해 세운다(한 그림). 단계 2: 저녁의 모르간(배 손질을 멈춘다). 단계 3: 아침의 조안.
   if (q15 === 1) return [...people.filter(n => n.id !== 'evan'), { ...JOAN, ...JOAN_RIVERBANK, facing: 'down-left', storyAction: 'supported-stand' }];
-  if (q15 === 2) return people.map(n => n.id === 'morgan' ? { ...n, storyAction: undefined } : n);
+  // 단계 2에는 혼자 일어선 조안도 강가에 서 있다(서브 10 "사당의 등불"을 부탁한다).
+  if (q15 === 2) return [...people.map(n => n.id === 'morgan' ? { ...n, storyAction: undefined } : n),
+    { ...JOAN, ...JOAN_RIVERBANK, facing: 'down-left' }];
   if (q15 === 3) return [...people.map(n => n.id === 'evan' ? { ...n, storyAction: undefined, facing: 'left' as const } : n),
     { ...JOAN, ...JOAN_MORNING, facing: 'right' }];
   return people;
@@ -809,12 +827,27 @@ export function riverbankPlacement(state: QuestState, people: NpcDef[]): NpcDef[
 
 /** 퀘스트 13의 섬 살펴보기 자리 */
 export const ISLAND_SPOTS: ReadonlyArray<{ quest: QuestId; map: MapId; spot: InspectSpot; at: Interactable }> = [
+  // 서브 6: 고갯길 도르의 숯가마 앞에서 숯 자루를 챙긴다.
+  { quest: 'marta-bellows', map: 'east-pass', spot: 'pass-charcoal', at: { id: 'story-pass-charcoal', x: PASS_KILN.x, y: PASS_KILN.y + 80, radius: 120, markerHeight: 150 } },
   { quest: 'mist-island', map: 'mist-island', spot: 'island-fork', at: { id: 'story-island-fork', ...FORK, radius: 130, markerHeight: 150 } },
   { quest: 'mist-island', map: 'mist-island', spot: 'sia-illusion', at: { id: 'story-sia-illusion', ...SIA_ILLUSION, radius: 125, markerHeight: 175 } },
+  // 서브 10: 사당 계단 앞에서 안쪽 등잔에 불을 붙인다.
+  { quest: 'shrine-lantern', map: 'mist-island', spot: 'shrine-lantern', at: { id: 'story-shrine-lantern', ...SHRINE_LAMP_SPOT, radius: 120, markerHeight: 230 } },
   { quest: 'mist-island', map: 'mist-island', spot: 'island-cocoons', at: { id: 'story-island-cocoons', x: cocoonAt('missing-fisher').x + 20, y: cocoonAt('missing-fisher').y + 70, radius: 120, markerHeight: 200 } },
 ];
 
 export const ISLAND_INSPECTIONS: Record<string, DialogueLine[]> = {
+  'story-pass-charcoal': [
+    { speaker: '도르의 숯가마', text: '흙으로 쌓은 둥근 가마가 아직 따뜻하다. 아궁이 곁에 도르가 묶어 둔 숯 자루 셋이 기대어 있다.' },
+    { speaker: '도르의 숯가마', text: '자루를 열자 단단하게 구워진 참나무 숯이 맑은 소리를 낸다. 두 자루는 어깨에, 한 자루는 손에 들었다.' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '(이만하면 풀무 불이 한동안 꺼지지 않겠다. 나루로 돌아가자.)' },
+  ],
+  'story-shrine-lantern': [
+    { speaker: '섬의 사당', text: '사당 안쪽 마루에 그을린 놋쇠 등잔이 놓여 있다. 오래 비어 있던 접시에 먼지와 마른 이슬 자국이 앉았다.' },
+    { speaker: '섬의 사당', text: '시온이 기름을 붓고 쑥 심지를 꽂아 불을 붙였다. 맑은 연기가 한 줄 피어오르고, 작은 불꽃이 흔들리다 곧게 선다.' },
+    { speaker: '섬의 사당', text: '불빛이 사당 문 밖 마당까지 번졌다. 강 건너 나루에서도 보일 것이다.' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '(에반 씨에게 알려 드리자.)' },
+  ],
   'story-island-fork': [
     { speaker: '갈림길', text: '길이 둘로 갈린다. 두 길 입구마다 물결무늬를 새긴 표지석이 서 있다. 둘 다 오른쪽을 가리킨다.' },
     { speaker: '갈림길', text: '시온이 등불을 들어 왼쪽 표지석을 비추었다. 돌 뒤로 길고 검은 그림자가 풀밭에 드리운다.' },

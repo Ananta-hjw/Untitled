@@ -3597,6 +3597,8 @@ export class GameScene extends Phaser.Scene {
         this.drawStoryProps();
         // 퀘스트 13: 시아의 환영은 웃으며 흩어지고, 고치를 찾으면 에반과 모르간을 사당 마당으로 불러온다.
         if (spot === 'sia-illusion') this.islandStage?.dissolveSia(this.now);
+        // 서브 10: 사당 안 등잔에 불이 켜진다.
+        if (spot === 'shrine-lantern') this.islandStage?.lightShrine();
         if (spot === 'island-cocoons' && islandBefore === 4 && mistIslandStep(this.quests) === 5) {
           this.transitionToMorning({ x: EVAN_AT_JOAN.x - 40, y: EVAN_AT_JOAN.y + 150 }, 'mist-island', { title: '사당 마당', sub: '에반과 모르간을 불러왔다' });
         }

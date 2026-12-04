@@ -5,6 +5,8 @@ import type { VillageProp } from './villageLayout.ts';
 
 export const PASS_SHELTER = { x: 1800, y: 1420, width: 520 };
 export const PASS_FIRE = { x: 1840, y: 1585 };
+/** 도르의 숯가마 (서브 6 "마르타의 풀무"): 쉼터 동쪽 흙 둔덕. 그림은 EastPassScenery가 코드로 그린다. */
+export const PASS_KILN = { x: 2440, y: 1560 };
 export const PASS_LADDER_KEY = 'untitled-rpg.east-pass-ladder';
 export const PASS_LADDER_PROP = 'east-pass-rope-ladder';
 export const PASS_LADDER_TOP: Interactable = { id: 'pass-ladder-top', x: 1250, y: 1210, radius: 105, markerHeight: 76 };
@@ -43,6 +45,7 @@ export const EAST_PASS: GameMap = {
     { x: 1585, y: 1340, rx: 32, ry: 90, shape: 'rect' },
     { x: 2015, y: 1325, rx: 30, ry: 90, shape: 'rect' },
     { x: PASS_FIRE.x, y: PASS_FIRE.y, rx: 36, ry: 22 },
+    { x: PASS_KILN.x, y: PASS_KILN.y - 10, rx: 78, ry: 30 },
     { x: 1058, y: 1360, rx: 531, ry: 100, shape: 'rect' },
     // Whole inaccessible upper ledge, including the corner, not just rock contact points.
     { x: 2400, y: 400, rx: 2400, ry: 380, shape: 'rect' },

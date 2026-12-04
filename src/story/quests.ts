@@ -33,8 +33,10 @@ export type QuestId = 'ruan-training' | 'ruan-dodge' | 'ruan-parry' | 'ruan-fiel
   | 'missing-bronze' | 'bell-tongue' | 'medicine-debt'
   // 2장 메인 13, 14, 15 (안개섬, 버티기 보스전, 2장의 끝)
   | 'mist-island' | 'mist-weaver' | 'rising-boat'
-  // 2장 서브 8, 9
-  | 'river-angler' | 'kite-again';
+  // 2장 서브 8, 9, 10
+  | 'river-angler' | 'kite-again' | 'shrine-lantern'
+  // 2장 서브 6
+  | 'marta-bellows';
 
 /** 게임에서 일어나서 퀘스트 목표를 채우는 일 */
 export type QuestEvent =
@@ -62,7 +64,11 @@ export type InspectSpot =
   | 'warehouse-ledger' | 'warehouse-bell' | 'bell-clapper'
   | 'island-fork' | 'sia-illusion' | 'island-cocoons'
   // 서브 9 "다시 나는 연": 살펴보는 자리가 아니라 핀과 연을 끝까지 띄우면 센다
-  | 'finn-kite';
+  | 'finn-kite'
+  // 서브 10 "사당의 등불": 안개섬 사당 안의 등잔
+  | 'shrine-lantern'
+  // 서브 6 "마르타의 풀무": 고갯길 도르의 숯가마
+  | 'pass-charcoal';
 
 export interface QuestObjective {
   /** 추적 표시에 나오는 글 (예: "남쪽 들판의 슬라임") */
@@ -117,6 +123,11 @@ export interface QuestDef {
   requires?: QuestId;
   /** 진행 중인 특정 퀘스트의 최소 단계(minStep 이상이거나 완료 시 해금) */
   requiresStep?: { quest: QuestId; minStep: number };
+  /**
+   * 서브 의뢰: 이 퀘스트가 끝날 때까지 받지 않았으면 그때 저절로 받는다(그 뒤로는 의뢰인에게 말을 걸 수 없을 때.
+   * 서브 10: 조안은 다시 뜨는 배가 끝나면 동료가 된다). 완료 대사 뒤에 의뢰 대사가 이어진다.
+   */
+  lateAccept?: QuestId;
   /** 메인 스토리 퀘스트인지 */
   main?: boolean;
   /** 1장 첫날(수확제 시작 전)에만 받고 진행할 수 있는 일상 서브 의뢰인지 */
@@ -1262,6 +1273,85 @@ export const QUESTS: QuestDef[] = [
     done: [finn('부적 잃어버리지 마! 그거 차고 있으면 형도 연처럼 높이 날 수 있을 거야.')],
   },
   {
+    // 서브 6. 마르타의 풀무 (docs/story-chapter2.md 서브 퀘스트 6): 섬에서 돌아온 토비가 풀무로 돌아온 뒤(다시 뜨는 배 단계 2부터).
+    // 대장간의 마르타 → 고개 쉼터의 도르 → 숯가마 길목의 서리 딱정벌레 셋 → 숯가마의 숯 자루 → 마르타(청동 반지를 만들어 준다).
+    id: 'marta-bellows', title: '마르타의 풀무', giver: 'marta', requiresStep: { quest: 'rising-boat', minStep: 2 }, completeOnTarget: true,
+    objective: { label: '고개 쉼터의 도르에게 숯 부탁하기', need: 1, event: 'talk', npc: 'dor' },
+    steps: [
+      { label: '고개 쉼터의 도르에게 숯 부탁하기', need: 1, event: 'talk', npc: 'dor', lines: [
+        dor('마르타의 숯? 허, 그 할멈 풀무가 다시 돈단 말이지. 그거 반가운 소리로군.'),
+        dor('숯은 쉼터 동쪽 가마에 구워 둔 게 있네. 다만 요 며칠 가마 온기를 찾아 서리 딱정벌레가 고갯길로 내려와 있어.'),
+        dor('놈들을 셋쯤 쫓아내 주면 마음 놓고 가져가게. 등껍질 앞으로는 칼이 안 먹히니 뒤로 돌아가고.')] },
+      { label: '동쪽 고갯길의 서리 딱정벌레 쫓아내기', need: 3, event: 'kill', map: 'east-pass', monster: 'frost-beetle' },
+      { label: '쉼터 동쪽 숯가마에서 숯 자루 챙기기', need: 1, event: 'inspect', spot: 'pass-charcoal', map: 'east-pass' },
+      { label: '대장간의 마르타에게 숯 가져가기', need: 1, event: 'talk', npc: 'marta', lines: [
+        marta('도르 영감 숯이로구나. 단단하게도 구웠다. 토비야, 불 올려라.'),
+        line2('toby', '토비', '네! …형, 봐요. 이제 다리에 힘이 들어가요. 풀무가 제 발을 기억하고 있었나 봐요.'),
+        narrate('마르타의 대장간', '토비가 풀무를 밟자 화로의 숯이 하얗게 달아올랐다. 마르타가 종을 녹이고 남은 청동 한 줌을 도가니에 넣는다.'),
+        marta('사당 종을 다시 부을 때 남겨 둔 청동이다. 네가 종을 찾아 줬으니, 이건 네 몫이야.'),
+        narrate('마르타의 대장간', '망치 소리가 몇 번 울리고, 물에 담근 반지에서 김이 올랐다. 안쪽에 작은 물결무늬가 새겨져 있다.'),
+        marta('끼고 다녀라. 청동은 잠들면 안개가 깬다고 했지. 네가 부지런히 움직이는 한 그 반지는 잠들지 않아.'),
+        line2('toby', '토비', '선생님이 반지 만들어 주는 거, 저 처음 봐요. …형, 잘 어울려요.')] },
+    ],
+    rewardXp: 90, rewardGear: ['bronze-ring'],
+    offer: [
+      marta('시온, 마침 잘 왔다. 토비가 일어나자마자 풀무부터 찾더구나. 저 녀석 다리로 불을 지피는 게 제일 좋은 약이라며.'),
+      line2('toby', '토비', '형! 저 이제 괜찮아요. 근데 숯이 다 떨어졌어요. 안개 때문에 아무도 숯을 안 가져왔대요.'),
+      marta('고갯길 쉼터의 도르 영감이 숯을 굽는다. 그 영감 숯이라야 청동이 제대로 녹지. 몇 자루만 받아다 주겠니?'),
+      hero('도르 할아버지라면 알아요. 다녀올게요.'),
+    ],
+    reminder: [marta('숯은 고갯길 쉼터의 도르 영감에게 받아 오너라. 토비가 풀무 앞에서 기다린다.')],
+    // 단계: 0 도르, 1 서리 딱정벌레, 2 숯가마, 3 마르타
+    remindersByStep: {
+      dor: [{ steps: [1, 2], lines: [dor('딱정벌레는 등 뒤를 노리게. 숯가마는 쉼터 동쪽 흙 둔덕이야. 자루째 들고 가.')] }],
+      toby: [{ steps: [0, 3], lines: [line2('toby', '토비', '숯만 오면 제가 불은 금방 올려요. 형, 조심히 다녀와요!')] }],
+    },
+    done: [marta('불이 다시 산다. 고맙다, 시온. 토비 녀석도 이제 제 자리를 찾았구나.')],
+  },
+  {
+    // 서브 10. 사당의 등불 (docs/story-chapter2.md 서브 퀘스트 10): 조안이 혼자 일어선 날 저녁(다시 뜨는 배 단계 2) 강가에서 부탁한다.
+    // 여관 주인의 등불 기름 → 약초 가게 할머니의 쑥 심지 → 안개섬 사당의 등잔에 불 → 에반에게 알리기(조안은 그 뒤 동료라 곁에서 말한다).
+    // 그날 받지 않고 다시 뜨는 배를 끝내면 그때 저절로 받는다(lateAccept).
+    id: 'shrine-lantern', title: '사당의 등불', giver: 'joan', turnIn: 'evan', requiresStep: { quest: 'rising-boat', minStep: 2 }, lateAccept: 'rising-boat',
+    completeOnTarget: true,
+    objective: { label: '여관 주인에게 등불 기름 얻기', need: 1, event: 'talk', npc: 'fog-innkeeper' },
+    steps: [
+      { label: '여관 주인에게 등불 기름 얻기', need: 1, event: 'talk', npc: 'fog-innkeeper', lines: [
+        innkeeper('사당 등불 기름이라… 조안이 그 말을 하던가요? 그 애 어머니가 해마다 하던 일이지요.'),
+        innkeeper('안개가 끼고부터 아무도 못 건너갔소. 기름은 여관 등잔에 쓰던 게 아직 넉넉하오. 자, 이 단지째 가져가시오.'),
+        narrate('여관', '여관 주인이 밀랍으로 입을 봉한 작은 기름 단지를 건넸다. 흔들자 묵직하게 출렁인다.'),
+        innkeeper('심지는 약초 가게 할머니께 여쭤보시오. 사당 등잔에는 늘 그 집 쑥 심지를 썼다오.')] },
+      { label: '약초 가게 할머니에게 심지 얻기', need: 1, event: 'talk', npc: 'herbalist-elder', lines: [
+        herbalist('사당 등잔 심지? 아이고, 그걸 아직 기억하는 사람이 있었구나.'),
+        herbalist('마른 쑥을 꼬아 만든 거란다. 연기가 맑아서 안개를 밀어낸다고들 했지. …영감도 돌아왔으니 나도 하나쯤 보태야지.'),
+        narrate('약초 가게', '할머니가 서랍 깊은 곳에서 손가락 길이의 쑥 심지 세 가닥을 꺼내 천에 싸 주었다.'),
+        herbalist('섬에 가거든 사당 안 등잔에 꽂아 불을 붙이렴. 한 번 붙으면 오래 간단다.')] },
+      { label: '안개섬 사당의 등잔에 불 밝히기', need: 1, event: 'inspect', spot: 'shrine-lantern', map: 'mist-island' },
+      { label: '강가의 에반에게 알리기', need: 1, event: 'talk', npc: 'evan', lines: [
+        evan('섬 쪽에 작은 불빛이 보이더구나. …사당 등불이냐?'),
+        line2('joan', '조안', '응, 아빠. 시온이 밝혀 줬어. 엄마가 늘 하던 것처럼.'),
+        evan('그래. 그 사람이 보면 좋아하겠구나. 안개가 다시 끼어도 저 불을 보고 배를 대면 된다.'),
+        line2('joan', '조안', '시온, 이거 받아. 내가 처음 깎은 노야. 작아서 배는 못 젓지만… 늘 갖고 다녔어.'),
+        line2('joan', '조안', '물길에서 헤맬 때 이걸 쥐면 강이 어느 쪽으로 흐르는지 생각나. 너한테도 그랬으면 좋겠어.'),
+        hero('고마워, 조안. 잘 간직할게.')] },
+    ],
+    rewardXp: 90, rewardItems: [{ id: 'joan-oar', count: 1 }],
+    offer: [
+      line2('joan', '조안', '시온, 떠나기 전에 부탁이 하나 있어. 섬의 사당 말이야. 종은 다시 걸었지만, 사당 안 등잔은 아직 꺼져 있어.'),
+      line2('joan', '조안', '안개가 끼기 전엔 엄마가 철마다 기름을 들고 건너가 그 등불을 밝혔어. 그 불이 켜져 있으면 밤에도 배를 댈 수 있었대.'),
+      line2('joan', '조안', '기름은 여관 아저씨한테 있을 거야. 심지는 약초 가게 할머니가 만들어 주셨고. 나 대신… 아니, 나랑 같이 밝혀 줘.'),
+      hero('알았어. 기름이랑 심지를 구해서 섬으로 건너가자.'),
+    ],
+    reminder: [line2('joan', '조안', '기름은 여관 아저씨, 심지는 약초 가게 할머니야. 섬에는 강가의 배로 건너가면 돼.')],
+    // 단계: 0 여관 주인, 1 약초 가게 할머니, 2 사당의 등잔, 3 에반
+    remindersByStep: {
+      evan: [{ steps: [0, 2], lines: [evan('사당 등불 말이냐? 그 애 어미가 하던 일이다. …조안이 다시 하겠다니, 다녀와 다오.')] }],
+      'fog-innkeeper': [{ steps: [1, 3], lines: [innkeeper('기름 단지는 똑바로 세워 들고 가시오. 쏟으면 배가 미끄러워진다오.')] }],
+      'herbalist-elder': [{ steps: [2, 3], lines: [herbalist('쑥 심지는 젖지 않게 품에 넣어 가렴.')] }],
+    },
+    done: [evan('사당에 불이 켜졌으니 나루도 다시 제 모습이구나. 고맙다, 시온.')],
+  },
+  {
     id: 'doran-gel', title: '담금질 재료', giver: 'doran',
     objective: { label: '슬라임 처치 (점액 모으기)', need: 5, event: 'kill', monster: 'slime' },
     rewardXp: 20, rewardEnhance: [{ slot: 'weapon', levels: 1 }],
@@ -1450,9 +1540,13 @@ function canStart(def: QuestDef, state: QuestState): boolean {
 
 /** 완료한 메인 다음 의뢰를 자동 수락한다. 첫 수련은 루안에게 직접 받는다. */
 export function continueMainQuest(state: QuestState): QuestState {
-  if (QUESTS.some(q => q.main && state[q.id] && state[q.id]!.status !== 'done')) return state;
-  const next = QUESTS.find(q => q.main && q.requires && canStart(q, state));
-  return next ? { ...state, [next.id]: { status: 'active', count: 0 } } : state;
+  let result = state;
+  for (const q of QUESTS) {
+    if (q.lateAccept && state[q.lateAccept]?.status === 'done' && canStart(q, state)) result = { ...result, [q.id]: { status: 'active', count: 0 } };
+  }
+  if (QUESTS.some(q => q.main && result[q.id] && result[q.id]!.status !== 'done')) return result;
+  const next = QUESTS.find(q => q.main && q.requires && canStart(q, result));
+  return next ? { ...result, [next.id]: { status: 'active', count: 0 } } : result;
 }
 
 export function markerFor(npc: NpcId, state: QuestState): QuestMarker | undefined {
