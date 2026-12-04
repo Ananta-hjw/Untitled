@@ -355,6 +355,13 @@ export function warehouseStealth(state: QuestState, map: MapId): boolean {
   return map === WAREHOUSE && (step === 1 || step === 2);
 }
 
+/** 퀘스트 11(마르타와 이야기한 뒤) 전에는 모르간의 창고 문 앞에 일꾼이 지키고 있어 들어갈 수 없다. */
+export function warehouseDoorBlock(state: QuestState, target: MapId): DialogueLine[] | undefined {
+  if (target !== WAREHOUSE) return undefined;
+  if (state['missing-bronze']?.status === 'done' || (missingBronzeStep(state) ?? -1) >= 1) return undefined;
+  return [{ speaker: '시온', portrait: 'hero-neutral', text: '창고 문 앞에 일꾼이 서서 지키고 있다. 지금은 함부로 들어갈 수 없어.' }];
+}
+
 /** 들켰을 때: 일꾼의 외침, 그리고 창고 문 밖(나루)으로 쫓겨난다. 찾아낸 것은 그대로 기억한다. */
 export const WAREHOUSE_CAUGHT_LINES: DialogueLine[] = [
   { speaker: '창고 일꾼', text: '거기 누구야! 여긴 모르간 나리 창고다. 나가!' },

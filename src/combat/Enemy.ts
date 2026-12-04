@@ -459,7 +459,7 @@ export class Enemy {
     pass?: 'straight',
   ): ParryBreakResult {
     const c = this.character;
-    if (this.state === 'dead' || this.state === 'roar' || this.state === 'retreat' || this.state === 'veil') {
+    if (this.state === 'dead' || this.state === 'roar' || this.state === 'retreat' || this.state === 'veil' || this.state === 'dive') {
       return { outcome: 'normalBreak', step: 1, total: 1 };
     }
     if (perfect) this.comboParries += 1;
@@ -580,9 +580,9 @@ export class Enemy {
     return poiseArmored(this.poise, time);
   }
 
-  /** 움찔하지 않고 맞았을 때: 몸만 잠깐 납작해졌다 돌아온다 (예비 동작·산탄 중에는 자세를 건드리지 않는다) */
+  /** 움찔하지 않고 맞았을 때: 몸만 잠깐 납작해졌다 돌아온다 (예비 동작·산탄·파고들기 중에는 자세를 건드리지 않는다) */
   flinchlessHit(time: number): void {
-    if (this.state === 'windup' || this.state === 'volley' || this.state === 'roar') return;
+    if (this.state === 'windup' || this.state === 'volley' || this.state === 'roar' || this.state === 'dive') return;
     this.hitAt = time;
     const { scaleX, scaleY } = hitSquash(0);
     this.character.sprite.setScale(scaleX, scaleY);
@@ -628,6 +628,13 @@ export class Enemy {
   private triggerStaggerStun(time: number, durationMs: number): void {
     if (this.state === 'dead' || this.state === 'roar') return;
     const c = this.character;
+    if (this.dive) {
+      this.dive = undefined;
+      this.diveMark?.clear();
+      this.diveReadyAt = Math.max(this.diveReadyAt, time + SWAMP_MAW.dive.cooldownMs);
+      if (c.sprite instanceof MonsterSprite) c.sprite.setSwampBurrowed(false);
+      c.setConcealed(false);
+    }
     this.hazards?.clearAim();
     this.hazards?.cancelVeil();
     this.cancelStrike();
@@ -656,7 +663,7 @@ export class Enemy {
 
   /** 맞으면 준비 동작이 끊기고 잠깐 멈칫한다. 이미 더 긴 패링 경직 중이거나 돌진 통과 경직 예약 중이면 덮어쓰지 않는다. */
   interrupt(time: number, durationMs: number = ENEMY.staggerMs): void {
-    if (this.state === 'dead' || this.state === 'roar' || this.state === 'retreat' || this.state === 'veil') return;
+    if (this.state === 'dead' || this.state === 'roar' || this.state === 'retreat' || this.state === 'veil' || this.state === 'dive') return;
     if (this.deferredParry !== undefined) return;
     if (this.state === 'recover' && this.timer > time + durationMs) return;
     this.hazards?.clearAim();

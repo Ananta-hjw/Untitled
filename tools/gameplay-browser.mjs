@@ -6373,6 +6373,8 @@ test('나루의 아홉 실내가 기본 행동 버튼으로 열리고 원본 크
   await load('ferry-village&companion=none');
   const results = await evaluate(`(async () => {
     const game = window.__game, s = game.scene.getScene('game');
+    s.quests['missing-bronze'] = { status: 'done', count: 1, step: 5 };
+    s.saveQuests();
     let time = performance.now();
     const step = () => game.headlessStep(time += 16, 16);
     async function useDoor(spot, offsetY, action, target) {
@@ -6394,7 +6396,7 @@ test('나루의 아홉 실내가 기본 행동 버튼으로 열리고 원본 크
     canvas.width = canvas.height = 1;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     const results = [];
-    for (const door of s.map.interactables) {
+    for (const door of s.map.interactables.filter(i => i.enter)) {
       await useDoor(door, 0, '들어가기', door.enter.to);
       const bg = s.children.getByName('map-art-background');
       results.push({
@@ -6420,6 +6422,7 @@ test('나루의 아홉 실내가 기본 행동 버튼으로 열리고 원본 크
     assert.deepEqual(room.background, [1536, 1024, 1, 1], room.map);
     assert.ok(room.safeArrival && room.props && room.returned, room.map);
   }
+  await evaluate("localStorage.removeItem('untitled-rpg.quests');");
 });
 
 test('나루의 후반부 원화와 늪 마물의 잠복·출현을 재생한다', { timeout: 120000 }, async () => {
@@ -7481,4 +7484,82 @@ test('스토리·UI·입력·오디오·마이너 버그 회귀: 동쪽 고개 �
     return !!sc.currentImage && !sc.outgoingImage && sc.currentImage.active;
   })()`);
   assert.equal(prologueReplayOk, true, '프롤로그 재재생 시 파괴된 currentImage 참조 없이 정상 동작');
+});
+
+test('퀘스트 11·12 회귀: 창고 문 잠금·감시자 충돌체·진흙 아가리 잠수 중 스턴·진흙 감속 배율·퀘스트 창 승급 보상 표시', async () => {
+  // 1) 퀘스트 11 전 창고 문 차단 및 단계 1 진입 시 감시자 충돌체 등록
+  await load('ferry-village&companion=none');
+  const warehouseCheck = await evaluate(`(async () => {
+    const game = window.__game, s = game.scene.getScene('game');
+    let time = performance.now();
+    const step = () => game.headlessStep(time += 16, 16);
+    const door = s.map.interactables.find(i => i.enter?.to === 'in-ferry-morgan-warehouse');
+    s.player.placeAt(door.x, door.y);
+    step();
+    s.attackButton.pressed = true;
+    step();
+    const blocked = s.mapId === 'ferry-village' && s.dialogue.isOpen;
+    while (s.dialogue.isOpen) s.dialogue.advance();
+
+    // 퀘스트 11 단계 1 활성화 후 재진입 → 잠입 스테이지 + 감시자 발밑 장애물 등록
+    s.quests['still-ferry'] = { status: 'done', count: 1 };
+    s.quests['missing-bronze'] = { status: 'active', count: 0, step: 1 };
+    s.saveQuests();
+    s.player.placeAt(door.x, door.y);
+    step();
+    s.attackButton.pressed = true;
+    for (let i = 0; i < 400; i++) {
+      step();
+      if (s.mapId === 'in-ferry-morgan-warehouse' && s.sys.isActive()) break;
+      await new Promise(r => setTimeout(r, 8));
+    }
+    const inWarehouse = s.mapId === 'in-ferry-morgan-warehouse';
+    const hasStealth = !!s.stealth;
+    const sentryBlocked = hasStealth && s.stealth.guards.every(g => !s.walkArea.contains(g.sentry.x, g.sentry.y));
+    localStorage.removeItem('untitled-rpg.quests');
+    return { blocked, inWarehouse, hasStealth, sentryBlocked };
+  })()`);
+  assert.equal(warehouseCheck.blocked, true, '퀘스트 11 전에는 창고 문이 대사로 막힌다');
+  assert.equal(warehouseCheck.inWarehouse, true, '퀘스트 11 단계 1에서는 창고에 입장할 수 있다');
+  assert.equal(warehouseCheck.hasStealth, true);
+  assert.equal(warehouseCheck.sentryBlocked, true, '잠입 감시자 위치는 walkArea 장애물로 막힌다');
+
+  // 2) 진흙 아가리(swamp-maw) 잠수 중 스턴 시 dive 상태·은신 해제 + 진흙 감속 배율(0.6) 적용 + 퀘스트 창 승급 보상 표시
+  await load('reed-swamp&companion=none');
+  const mawAndJournal = await evaluate(`(() => {
+    const game = window.__game, cur = game.scene.getScene('game');
+    let time = performance.now();
+    const step = (dt = 16) => game.headlessStep(time += dt, dt);
+    cur.quests['still-ferry'] = { status: 'done', count: 1 };
+    cur.quests['bell-tongue'] = { status: 'active', count: 0, step: 3 };
+    cur.player.placeAt(1240, 960);
+    for (let i = 0; i < 200; i++) {
+      step(25);
+      if (cur.enemies.some(e => e.midBoss === 'swamp-maw')) break;
+    }
+    const maw = cur.enemies.find(e => e.midBoss === 'swamp-maw');
+    maw.state = 'dive';
+    maw.dive = { phase: 'travel', at: cur.now };
+    maw.character.setConcealed(true);
+    maw.applyStaggerAmount(cur.now, 99);
+    const diveCleared = maw.state === 'recover' && maw.staggerStunned && !maw.dive && maw.diveReadyAt > cur.now && !maw.character.concealed;
+
+    // 진흙 웅덩이 피해 시 slowSpeedScale === 0.6 확인
+    cur.onBossHazard(maw, 'pool', true, 0, 0);
+    const mudScale = cur.slowSpeedScale;
+
+    // 퀘스트 창에서 first-sword(rewardPromote) 선택 시 '무기 승급' 표시 확인
+    cur.quests['first-sword'] = { status: 'done', count: 1, step: 0 };
+    cur.questJournal.show(cur.quests);
+    cur.questJournal.switchTab('done');
+    const firstSword = cur.questJournal.items.find(i => i.quest.id === 'first-sword');
+    cur.questJournal.showDetail(firstSword);
+    const rewardLine = cur.questJournal.detailReward.text;
+    cur.questJournal.close();
+    localStorage.removeItem('untitled-rpg.quests');
+    return { diveCleared, mudScale, rewardLine };
+  })()`);
+  assert.equal(mawAndJournal.diveCleared, true, '잠수 중 스턴 시 dive 상태와 은신이 정리된다');
+  assert.equal(mawAndJournal.mudScale, 0.6, '진흙 웅덩이는 SWAMP_MAW.mud.slowScale(0.6)을 적용한다');
+  assert.ok(mawAndJournal.rewardLine.includes('무기 승급'), `승급 보상 표시 누락: ${mawAndJournal.rewardLine}`);
 });

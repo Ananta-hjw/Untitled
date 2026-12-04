@@ -619,7 +619,7 @@ test('모르간 창고 뒷문 지름길은 퀘스트 11 사라진 청동이 끝�
 
 test('퀘스트 11 사라진 청동: 마르타 → (숨어들기) 장부 → 종 → 창고의 모르간 → 강가의 에반 → 마르타, 그 뒤 뒷문과 서브 7이 열린다', async () => {
   const { WAREHOUSE, WAREHOUSE_LEDGER, WAREHOUSE_BELL, WAREHOUSE_MORGAN, RIVERBANK_MORGAN, RIVERBANK_HERO, RINGER_HOME, BELL_RINGER_MOTHER,
-    warehouseStealth, missingBronzeStep } = await import('../src/story/chapterTwo.ts');
+    warehouseDoorBlock, warehouseStealth, missingBronzeStep } = await import('../src/story/chapterTwo.ts');
   const { mapObstacles } = await import('../src/world/maps.ts');
   const mains = QUESTS.filter(q => q.main);
   let state = Object.fromEntries(mains.slice(0, mains.findIndex(q => q.id === 'marta-song') + 1)
@@ -634,7 +634,11 @@ test('퀘스트 11 사라진 청동: 마르타 → (숨어들기) 장부 → 종
   clear(MAPS['ferry-village'], RIVERBANK_HERO, '강가로 옮겨 간 시온');
 
   assert.equal(warehouseStealth(state, WAREHOUSE), false, '마르타와 이야기하기 전에는 창고가 비어 있다');
+  assert.ok(warehouseDoorBlock({}, WAREHOUSE), '퀘스트 11 전에는 창고 문 앞이 막혀 있다');
+  assert.ok(warehouseDoorBlock(state, WAREHOUSE), '마르타와 이야기하기 전(단계 0)에는 창고에 들어갈 수 없다');
+  assert.equal(warehouseDoorBlock(state, 'in-ferry-inn'), undefined, '다른 건물 문은 막지 않는다');
   assert.ok(talk('marta').lines.some(l => l.text.includes('일꾼')));
+  assert.equal(warehouseDoorBlock(state, WAREHOUSE), undefined, '마르타와 이야기한 뒤(단계 1)부터 창고에 들어갈 수 있다');
   assert.equal(warehouseStealth(state, WAREHOUSE), true);
   assert.equal(warehouseStealth(state, 'ferry-village'), false);
   assert.deepEqual(chapterTwoSpots(state, WAREHOUSE).map(s => s.id), ['story-warehouse-ledger']);
@@ -655,6 +659,7 @@ test('퀘스트 11 사라진 청동: 마르타 → (숨어들기) 장부 → 종
   const done = talk('marta');
   assert.equal(done.completed?.id, 'missing-bronze');
   assert.equal(done.next?.id, 'bell-tongue');
+  assert.equal(warehouseDoorBlock(state, WAREHOUSE), undefined, '퀘스트 11 완료 뒤에도 창고에 들어갈 수 있다');
   assert.equal(ferryBackGateUnlocked(state), true);
   assert.equal(chapterTwoNpcs(state, 'ferry-village').find(n => n.id === 'morgan').storyAction, 'boat-work', '강가에서 배를 손본다');
   // 서브 7: 사내의 어머니는 나루의 작은 집 침대에 누워 있고, 말은 침대 앞에서 건다.

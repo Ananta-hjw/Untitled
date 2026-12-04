@@ -147,8 +147,8 @@ export const DULL_BELL_STEPS: OpeningStep[] = [
   { type: 'cue', cue: 'marta-repair' },
   { type: 'caption', text: '이튿날 밤\n마르타의 대장간', ms: 2600 },
   { type: 'say', lines: [
-    { speaker: '대장간', text: '탕, 탕. 마르타가 종의 혀를 고리에 맞추고 쐐기를 두드린다. 화덕 불빛이 초록 녹 위에서 흔들린다.' },
-    marta('이제 혀가 붙었다. 내일 아침이면 들 수 있을 게다.'),
+    { speaker: '대장간', text: '탕, 탕. 마르타가 밤새 달아 둔 종의 혀를 다시 두드려 쐐기가 헐겁지 않은지 살핀다. 화덕 불빛이 초록 녹 위에서 흔들린다.' },
+    marta('단단히 물렸구나. 내일 아침이면 배에 실을 수 있을 게다.'),
   ] },
   { type: 'cue', cue: 'door' },
   { type: 'emote', who: 'marta', text: '!' },
