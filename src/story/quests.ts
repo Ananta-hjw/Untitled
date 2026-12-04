@@ -77,6 +77,8 @@ export interface QuestObjective {
   lines?: DialogueLine[];
   /** 이 단계를 마치면 배우는 기술 */
   rewardSkill?: SkillId;
+  /** 이 단계를 마치면 늘어나는 물약 병의 최대 사용 횟수 */
+  rewardFlaskCharges?: number;
   /** 이 단계를 마친 대화 뒤 그 자리에서 하룻밤을 보낸다 (고개의 쉼터: 화면이 어두워졌다 밝아지고, 고개 쉼터가 다시 시작할 자리가 된다) */
   night?: boolean;
   /** 이 단계를 마친 대화 뒤 날이 밝아 나루 여관에서 아침을 맞는다 (퀘스트 9: 토비가 사라진 밤이 끝난다) */
@@ -140,7 +142,7 @@ export interface QuestDef {
   /** 보상 칸 강화 (무료로 levels만큼 +강화. 1장 서브 '담금질 재료') */
   rewardEnhance?: Array<{ slot: EnhanceSlotId; levels: number }>;
   /**
-   * 회복 물약 병 보상 (items/healFlask.ts): refill은 가득 채우기, charges·heal은 최대 횟수·한 번의 회복량을 늘린다.
+   * 회복 물약 병 보상: refill은 가득 채우기, charges는 최대 횟수, heal은 퀘스트 완료로 더해지는 한 모금의 회복량.
    * 이야기가 진행되며 병을 키울 때 쓴다.
    */
   rewardFlask?: { refill?: boolean; charges?: number; heal?: number };
@@ -1032,13 +1034,16 @@ export const QUESTS: QuestDef[] = [
         morgan('다 태웠소. 여섯 사람. 하나도 빠짐없이.'),
         morgan('…종소리가 들리오? 바람에 저절로 울고 있소.'),
       ] },
-      { label: '강가의 에반과 조안에게 가기', need: 1, event: 'talk', npc: 'joan', morning: true, wake: { title: '며칠 뒤', sub: '물안개 나루' }, lines: [
+      { label: '강가의 에반과 조안에게 가기', need: 1, event: 'talk', npc: 'joan', rewardFlaskCharges: 1, morning: true, wake: { title: '며칠 뒤', sub: '물안개 나루' }, lines: [
         narrate('강가', '나루의 강가에 사람들이 몰려나왔다. 어부의 딸이 아버지의 품에 뛰어들었고, 약초 가게 할머니는 남편의 손을 오래 쥐었다.'),
         narrate('강가', '방앗간 젊은이는 형을 업고 울었다. 마르타는 사위를 보고 아무 말 없이 고개를 끄덕였다. 토비의 어머니가 아이를 끌어안았다.'),
         line2('joan', '조안', '아빠… 나 혼자 서 볼게. 괜찮아.'),
         evan('천천히 해라. 넌 늘 서두르는 게 탈이야.'),
         line2('joan', '조안', '…시온이라고 했지? 아빠한테 들었어. 고마워. 정말로.'),
         hero('저는 막기만 했어요. 종을 건 건 모르간 씨와 에반 씨예요.'),
+        herbalist('시온아, 너도 이리 와. 팔 좀 보자. …이런, 네 상처는 돌볼 틈도 없었겠구나.'),
+        herbalist('물약 병 이리 주렴. 네가 쓰던 약은 이 큰 병에 옮겨 두고, 한 모금 더 채워 주마. 강 건너에서도 필요할 때 아끼지 말고 마셔.'),
+        hero('…고맙습니다, 할머니.'),
       ] },
       { label: '저녁, 강가의 모르간에게 가기', need: 1, event: 'talk', npc: 'morgan', morning: true, wake: { title: '이튿날 아침', sub: '물안개 나루' }, lines: [
         narrate('강가의 저녁', '조안이 처음으로 혼자 일어선 날 저녁. 모르간이 에반과 마을 사람들 앞에 무릎을 꿇었다.'),
@@ -1114,13 +1119,13 @@ export const QUESTS: QuestDef[] = [
     done: [fern('고맙네! 덕분에 장사를 제대로 하겠어. 이건 천값 말고 수고비야. 길 떠나기 전에 또 들르게.')],
   },
   {
-    // 3. 쉼터의 약초: 고개의 쉼터 뒤. 고갯길 곳곳의 약초 다섯 포기를 캐 온다. 도르의 약초 주머니는 회복 물약 병을 조금 더 세게 만든다.
+    // 3. 쉼터의 약초: 고개의 쉼터 뒤. 고갯길 곳곳의 약초 다섯 포기를 캐 오면 도르가 물약의 회복량을 높여 준다.
     id: 'dor-herbs', title: '쉼터의 약초', giver: 'dor', requires: 'pass-shelter',
     objective: { label: '고갯길의 약초 캐기 (1/5)', need: 1, event: 'inspect', spot: 'pass-herb-1', map: 'east-pass' },
     steps: ([1, 2, 3, 4, 5] as const).map(i => ({
       label: `고갯길의 약초 캐기 (${i}/5)`, need: 1, event: 'inspect' as const, spot: `pass-herb-${i}`, map: 'east-pass' as const,
     })),
-    rewardXp: 40, rewardItems: [{ id: 'dor-herb-pouch', count: 1 }],
+    rewardXp: 40, rewardFlask: { heal: 25 },
     offer: [
       dor('쉼터에 약초가 다 떨어졌어. 이 늙은 다리로는 고개 구석구석까지 못 다녀.'),
       dor('바위 그늘마다 잎이 톱니 같은 약초가 숨어 있지. 다섯 포기만 캐다 주겠나? 뿌리째 말고, 윗잎만.'),
@@ -1129,7 +1134,7 @@ export const QUESTS: QuestDef[] = [
     reminder: [dor('바위 그늘, 절벽 밑을 보게. 잎이 톱니 같은 게 그거야. 다섯 포기.')],
     done: [
       dor('허, 잎을 상하지 않게 잘도 땄구먼. 산사람 다 됐어.'),
-      dor('이건 자네 몫이야. 말린 약초를 채운 주머니지. 물약 병에 한 줌 섞어 마시면 훨씬 잘 듣는다네.'),
+      dor('물약 병을 이리 주게. 방금 딴 잎을 달여 진액을 조금 섞어 주지. 이제 같은 한 모금에도 상처가 더 잘 아물 거야.'),
     ],
   },
   {
@@ -1362,6 +1367,21 @@ export type QuestStatus = 'active' | 'ready' | 'done';
 export interface QuestProgress { status: QuestStatus; count: number; step?: number }
 /** 받은 퀘스트만 들어 있다. 없는 퀘스트는 아직 받지 않은 것이다. */
 export type QuestState = Partial<Record<QuestId, QuestProgress>>;
+
+/** 물약 회복량 보상은 완료 기록에서 읽는다. 옛 저장에서 받은 도르의 주머니 효과도 이어진다. */
+export function questFlaskHealBonus(state: QuestState): number {
+  return QUESTS.reduce((heal, quest) => heal + (state[quest.id]?.status === 'done' ? quest.rewardFlask?.heal ?? 0 : 0), 0);
+}
+
+/** 완료한 단계에서 받은 물약 병의 추가 사용 횟수. */
+export function earnedStepFlaskCharges(state: QuestState): number {
+  return QUESTS.reduce((charges, quest) => {
+    const progress = state[quest.id];
+    if (!progress || !quest.steps) return charges;
+    const completed = progress.status === 'done' || progress.status === 'ready' ? quest.steps.length : progress.step ?? 0;
+    return charges + quest.steps.slice(0, completed).reduce((total, step) => total + (step.rewardFlaskCharges ?? 0), 0);
+  }, 0);
+}
 
 /** 머리 위와 미니맵에 띄우는 표시 */
 /**

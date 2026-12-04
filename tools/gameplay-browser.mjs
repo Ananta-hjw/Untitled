@@ -5973,9 +5973,18 @@ test('2장 고개의 쉼터: 까마귀 넷 뒤 도르와 하룻밤을 보내 쉼
     const herbs = s.quests['dor-herbs']?.status;
     s.openDialogue(dor.spot); while (s.dialogue.isOpen) s.dialogue.advance();
     const offer = herbs === 'active' && s.storyChoice?.isOpen;
-    s.storyChoice?.close?.();
+    s.storyChoice?.cancel();
+    for (let i = 1; i <= 5; i++) s.questEvent({ type: 'inspect', spot: 'pass-herb-' + i, map: 'east-pass' });
+    s.flask = { left: 1, extraCharges: 0, extraHeal: 0 };
+    s.openDialogue(dor.spot); while (s.dialogue.isOpen) s.dialogue.advance();
+    const herbDone = s.quests['dor-herbs']?.status;
+    const beforeDrink = s.flask.left;
+    s.player.hp = 1;
+    s.drinkFlask();
+    const potion = { heal: s.player.hp - 1, before: beforeDrink, left: s.flask.left };
     localStorage.removeItem('untitled-rpg.quests'); localStorage.removeItem('untitled-rpg.rest');
-    return { tracker, before, sleeping, rest, healed, summit: !!summit, step, done, offer };
+    localStorage.removeItem('untitled-rpg.flask');
+    return { tracker, before, sleeping, rest, healed, summit: !!summit, step, done, offer, herbDone, potion };
   })()`);
   assert.match(result.tracker, /고개의 쉼터/);
   assert.equal(result.before, false, '하룻밤 전에는 꼭대기 자리가 없다');
@@ -5986,6 +5995,8 @@ test('2장 고개의 쉼터: 까마귀 넷 뒤 도르와 하룻밤을 보내 쉼
   assert.equal(result.step, 3);
   assert.equal(result.done, 'done');
   assert.equal(result.offer, true, '끝낸 뒤 도르에게 말하면 쉬어 갈지 묻는다');
+  assert.equal(result.herbDone, 'done');
+  assert.deepEqual(result.potion, { heal: 75, before: 1, left: 0 }, '약초 의뢰를 보고하면 기존 병에서 75를 회복한다');
 });
 
 test('미연결 조연: 토비·종 사내·어머니는 전용 외형과 초상화, 풀무·종·고치 동작을 쓴다', async () => {
@@ -7597,4 +7608,52 @@ test('퀘스트 14 버티기: 결계에 들어서면 권속이 일어서고, 시
     return { step: cur.quests['mist-weaver'].step, reload: cur.holdoutReloadAt !== undefined, arenaOpen: cur.walkArea.contains(600, 1700) };`);
   assert.deepEqual(done, { step: 2, reload: true, arenaOpen: true });
   await evaluate(`localStorage.removeItem('untitled-rpg.quests'); true`);
+});
+
+test('나루 귀환: 약초 가게 할머니가 물약 병을 최대 3회로 늘려 주며 한 회분만 바로 채운다', async () => {
+  const state = {};
+  for (const q of QUESTS) {
+    if (q.id === 'rising-boat') break;
+    if (q.main) state[q.id] = { status: 'done', count: 0 };
+  }
+  state['rising-boat'] = { status: 'active', count: 0, step: 1 };
+  await load('ferry-village&companion=none');
+  const oldFlask = await evaluate(`(() => {
+    const stash = localStorage.getItem('untitled-rpg.flask');
+    localStorage.setItem('untitled-rpg.quests', ${JSON.stringify(serializeQuests(state))});
+    localStorage.setItem('untitled-rpg.flask', JSON.stringify({ version: 1, left: 0, extraCharges: 0, extraHeal: 0 }));
+    return stash;
+  })()`);
+  try {
+    await load('ferry-village&companion=none');
+    const result = await evaluate(`(async () => {
+      const { flaskMax } = await import('/src/items/healFlask.ts');
+      const s = window.__game.scene.getScene('game');
+      const bottle = () => [s.flask.left, flaskMax(s.flask)];
+      const before = bottle();
+      const joan = s.npcs.find(npc => npc.def.id === 'joan');
+      s.openDialogue(joan.spot);
+      while (s.dialogue.isOpen) s.dialogue.advance();
+      const after = bottle();
+      const step = s.quests['rising-boat'].step;
+      const saved = JSON.parse(localStorage.getItem('untitled-rpg.flask'));
+      localStorage.setItem('untitled-rpg.flask', JSON.stringify({ ...saved, left: 0 }));
+      return { before, after, step };
+    })()`);
+    assert.deepEqual(result, { before: [0, 2], after: [1, 3], step: 2 });
+    await load('ferry-village&companion=none');
+    const reload = await evaluate(`(async () => {
+      const { flaskMax } = await import('/src/items/healFlask.ts');
+      const s = window.__game.scene.getScene('game');
+      return [s.flask.left, flaskMax(s.flask)];
+    })()`);
+    assert.deepEqual(reload, [0, 3]);
+  } finally {
+    await evaluate(`(() => {
+      localStorage.removeItem('untitled-rpg.quests');
+      const oldFlask = ${JSON.stringify(oldFlask)};
+      if (oldFlask === null) localStorage.removeItem('untitled-rpg.flask');
+      else localStorage.setItem('untitled-rpg.flask', oldFlask);
+    })()`);
+  }
 });

@@ -161,13 +161,13 @@ import { GuideCard } from '../ui/GuideCard';
 import { GUIDE_SAVE_KEY, activeLesson, lessonToShow, parseSeenLessons, serializeSeenLessons, type GuideButton, type LessonId } from '../story/tutorial';
 import { maxCharge } from '../combat/resonance';
 import {
-  currentObjective, MARKER_PRIORITY, QUEST_SAVE_KEY, markerFor, parseQuests, recordEvent, serializeQuests, talkTo, type QuestEvent, type QuestMarker, type QuestState,
+  currentObjective, earnedStepFlaskCharges, MARKER_PRIORITY, QUEST_SAVE_KEY, markerFor, parseQuests, questFlaskHealBonus, recordEvent, serializeQuests, talkTo, type QuestEvent, type QuestMarker, type QuestState,
   type InspectSpot, type QuestDef,
 } from '../story/quests';
 import { GUARDS, guardsForMap } from '../world/guards';
 import { defenderRecovery, loadDefenderInjuries, saveDefenderInjuries } from '../story/defenderRecovery';
 import type { NpcId } from '../world/npcs';
-import { FLASK, canDrink, drinkFlask, flaskHeal, flaskMax, loadFlask, newFlask, refillFlask, saveFlask, upgradeFlask, type FlaskState } from '../items/healFlask';
+import { FLASK, applyStepFlaskCharges, canDrink, drinkFlask, flaskHeal, flaskMax, loadFlask, newFlask, refillFlask, saveFlask, upgradeFlask, type FlaskState } from '../items/healFlask';
 import { ITEM_ICON_TEXTURE, preloadItemIcons, registerItemIcons } from '../ui/itemIcons';
 import { ItemPanel, type PanelAction } from '../ui/ItemPanel';
 import { WorldMap } from '../ui/WorldMap';
@@ -177,7 +177,7 @@ import { VISITED_SAVE_KEY, parseVisited, regionOf, serializeVisited, type Region
 import { LEGACY_GATE_KEYS, WORLD_GATES_SAVE_KEY, emptyWorldGates, gateOpened, migrateLegacyGates, openGate, parseWorldGates,
   serializeWorldGates, type WorldGateState } from '../world/gates';
 import {
-  INVENTORY_SAVE_KEY, ITEMS, USE_COOLDOWN_MS, addGold, addItem, applyDrop, buy, countOf, enemyDrop, herbPouchBonus, parseInventory,
+  INVENTORY_SAVE_KEY, ITEMS, USE_COOLDOWN_MS, addGold, addItem, applyDrop, buy, countOf, enemyDrop, parseInventory,
   sell, serializeInventory, useConsumable, type Inventory, type ItemId, type ShopId, type UseStatus,
 } from '../items/inventory';
 import { ProgressEffects } from '../ui/ProgressEffects';
@@ -617,6 +617,7 @@ export class GameScene extends Phaser.Scene {
     this.saveQuests();
     this.inventory = this.loadInventory();
     this.flask = loadFlask(this.storage);
+    this.claimStepFlaskCharges();
     const cooldown = this.registry.get('quick-item-cooldown');
     this.nextUseAt = typeof cooldown === 'number' && Number.isFinite(cooldown) ? Math.max(0, Math.min(USE_COOLDOWN_MS, cooldown)) : 0;
     this.worldGates = this.loadWorldGates();
@@ -3655,6 +3656,10 @@ export class GameScene extends Phaser.Scene {
       if (npc === 'bell-ringer' && quest?.stepDone?.npc === 'bell-ringer' && talked) this.sendNpcAway(talked, BELL_RINGER_LEAVE_PATH);
       // 단계 보상: 이 대화로 마친 단계가 기술을 가르쳐 주면 배운다(떠날 채비의 루안).
       if (quest?.stepDone?.rewardSkill) this.learnSkill(quest.stepDone.rewardSkill);
+      if (quest?.stepDone?.rewardFlaskCharges && this.claimStepFlaskCharges()) {
+        this.refreshFlaskButton();
+        this.progressEffects.showPopup(player.x, player.y - 210, `물약 병 최대 ${flaskMax(this.flask)}회`, '#7dff8a');
+      }
       // 그 자리에서 하룻밤을 보내는 단계(고개의 쉼터): 화면이 어두워졌다 밝아지며 쉰다.
       if (quest?.stepDone?.night) this.spendNight('shelter');
       // 퀘스트 9: 강가의 에반과 이야기하면 날이 밝아 나루 여관에서 아침을 맞는다.
@@ -4255,10 +4260,10 @@ export class GameScene extends Phaser.Scene {
     else if (pressed && this.flask.left <= 0 && player.alive) this.hud.showCallout('물약 병이 비었다 · 치유소에서 다시 채울 수 있다');
   }
 
-  /** 물약 병에서 한 모금 마신다 (도르의 약초 주머니가 있으면 조금 더 채운다). */
+  /** 물약 병에서 한 모금 마신다. 완료한 퀘스트의 회복량 강화를 적용한다. */
   private drinkFlask(): boolean {
     const player = this.player;
-    const result = drinkFlask(this.flask, player.hp, player.maxHp, herbPouchBonus(this.inventory));
+    const result = drinkFlask(this.flask, player.hp, player.maxHp, questFlaskHealBonus(this.quests));
     if (!result || this.now < this.nextFlaskAt) return false;
     this.flask = result.flask;
     this.nextFlaskAt = this.now + FLASK.cooldownMs;
@@ -4281,12 +4286,21 @@ export class GameScene extends Phaser.Scene {
     return this.flask.left - before;
   }
 
+  /** 퀘스트 저장이 먼저 끝났으면 다음 로드에서 아직 받지 못한 단계 보상을 반영한다. */
+  private claimStepFlaskCharges(): boolean {
+    const next = applyStepFlaskCharges(this.flask, earnedStepFlaskCharges(this.quests));
+    if (next === this.flask) return false;
+    this.flask = next;
+    saveFlask(this.storage, this.flask);
+    return true;
+  }
+
   /** 퀘스트 보상으로 병을 채우거나 키운다. */
   private applyFlaskReward(reward: { refill?: boolean; charges?: number; heal?: number }): void {
     if (reward.charges || reward.heal) {
-      this.flask = upgradeFlask(this.flask, { charges: reward.charges, heal: reward.heal });
+      if (reward.charges) this.flask = upgradeFlask(this.flask, { charges: reward.charges });
       const player = this.player;
-      const labels = [reward.charges ? `물약 병 최대 ${flaskMax(this.flask)}회` : '', reward.heal ? `물약 회복량 ${flaskHeal(this.flask)}` : ''].filter(Boolean);
+      const labels = [reward.charges ? `물약 병 최대 ${flaskMax(this.flask)}회` : '', reward.heal ? `물약 회복량 ${flaskHeal(this.flask, questFlaskHealBonus(this.quests))}` : ''].filter(Boolean);
       labels.forEach((label, i) => this.progressEffects.showPopup(player.x, player.y - 210 - i * 28, label, '#7dff8a'));
     }
     if (reward.refill) this.flask = refillFlask(this.flask);
