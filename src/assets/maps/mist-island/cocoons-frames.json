@@ -1,0 +1,59 @@
+{
+  "frames": [
+    {
+      "name": "missing-fisher",
+      "x": 0,
+      "y": 0,
+      "w": 384,
+      "h": 384,
+      "originX": 0.5,
+      "originY": 0.885417
+    },
+    {
+      "name": "herbalist-husband",
+      "x": 384,
+      "y": 0,
+      "w": 384,
+      "h": 384,
+      "originX": 0.5,
+      "originY": 0.885417
+    },
+    {
+      "name": "millers-brother",
+      "x": 768,
+      "y": 0,
+      "w": 384,
+      "h": 384,
+      "originX": 0.5,
+      "originY": 0.885417
+    },
+    {
+      "name": "martas-son-in-law",
+      "x": 0,
+      "y": 384,
+      "w": 384,
+      "h": 384,
+      "originX": 0.5,
+      "originY": 0.885417
+    },
+    {
+      "name": "joan",
+      "x": 384,
+      "y": 384,
+      "w": 384,
+      "h": 384,
+      "originX": 0.5,
+      "originY": 0.885417
+    },
+    {
+      "name": "toby",
+      "x": 768,
+      "y": 384,
+      "w": 384,
+      "h": 384,
+      "originX": 0.5,
+      "originY": 0.885417
+    }
+  ],
+  "bodyHeight": 235
+}
