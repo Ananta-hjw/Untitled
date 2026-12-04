@@ -5985,6 +5985,7 @@ test('2장 고개의 쉼터: 까마귀 넷 뒤 도르와 하룻밤을 보내 쉼
     const done = s.quests['pass-shelter'].status;
     // 끝낸 뒤 첫 대화는 서브 퀘스트 "쉼터의 약초" 제안, 그다음 평소 대화 뒤에 쉬어 갈지 묻는다
     s.openDialogue(dor.spot); while (s.dialogue.isOpen) s.dialogue.advance();
+    const herbOffer = s.storyChoice.summary.text;
     if (s.storyChoice?.isOpen) s.storyChoice.accept();
     const herbs = s.quests['dor-herbs']?.status;
     s.openDialogue(dor.spot); while (s.dialogue.isOpen) s.dialogue.advance();
@@ -6002,7 +6003,7 @@ test('2장 고개의 쉼터: 까마귀 넷 뒤 도르와 하룻밤을 보내 쉼
     const potion = { heal: s.player.hp - 1, before: beforeDrink, left: s.flask.left };
     localStorage.removeItem('untitled-rpg.quests'); localStorage.removeItem('untitled-rpg.rest');
     localStorage.removeItem('untitled-rpg.flask');
-    return { tracker, before, sleeping, rest, healed, summit: !!summit, step, done, offer, herbDone, flaskUpgrade, potion };
+    return { tracker, before, sleeping, rest, healed, summit: !!summit, step, done, offer, herbOffer, herbDone, flaskUpgrade, potion };
   })()`);
   assert.match(result.tracker, /고개의 쉼터/);
   assert.equal(result.before, false, '하룻밤 전에는 꼭대기 자리가 없다');
@@ -6013,6 +6014,7 @@ test('2장 고개의 쉼터: 까마귀 넷 뒤 도르와 하룻밤을 보내 쉼
   assert.equal(result.step, 3);
   assert.equal(result.done, 'done');
   assert.equal(result.offer, true, '끝낸 뒤 도르에게 말하면 쉬어 갈지 묻는다');
+  assert.match(result.herbOffer, /한 모금 회복량 \+25 HP/);
   assert.equal(result.herbDone, 'done');
   assert.deepEqual(result.flaskUpgrade, { title: '회복 물약 강화',
     rows: [{ label: '한 모금 회복량', before: '50 HP', after: '75 HP', change: '+25 HP' }] });
@@ -7684,4 +7686,90 @@ test('나루 귀환: 약초 가게 할머니가 물약 병을 최대 3회로 늘
       else localStorage.setItem('untitled-rpg.flask', oldFlask);
     })()`);
   }
+});
+
+test('2장 UI: 연 날리기는 전용 입력을 쓰며 일시정지 중에는 타이머가 멈춘다', async () => {
+  const mains = QUESTS.filter(q => q.main);
+  const quests = Object.fromEntries(mains.slice(0, mains.findIndex(q => q.id === 'mist-weaver') + 1)
+    .map(q => [q.id, { status: 'done', count: 0 }]));
+  quests['kite-again'] = { status: 'active', count: 0 };
+  await load('ferry-village&companion=none');
+  await evaluate(`localStorage.setItem('untitled-rpg.quests', ${JSON.stringify(serializeQuests(quests))}); true`);
+  await load('ferry-village&companion=none');
+  const result = await evaluate(`(() => {
+    const game = window.__game, s = game.scene.getScene('game');
+    const finn = s.npcs.find(n => n.def.id === 'finn');
+    s.openWorldMap();
+    const target = s.worldMap.dots.objective;
+    const landmarks = s.worldMap.labels.map(l => l.text.text).filter(t => t.includes('선착장'));
+    s.worldMap.close();
+    s.openDialogue(finn.spot);
+    while (s.dialogue.isOpen) s.dialogue.advance();
+    s.storyChoice.accept();
+    let time = performance.now();
+    const step = n => { for (let i = 0; i < n; i++) game.headlessStep(time += 25, 25); };
+    step(60);
+    const kite = s.kiteStage;
+    s.onBackButton();
+    const before = kite.kite.t;
+    step(10);
+    const paused = s.pauseMenu.isOpen && kite.kite.t === before;
+    s.onBackButton();
+    kite.pullButton.emit('pointerdown', { id: 1 });
+    step(12);
+    const pulled = kite.kite.tension;
+    s.input.emit('pointerupoutside', { id: 1 });
+    step(12);
+    const released = kite.kite.tension;
+    const layers = kite.kiteArt.depth < kite.ui.depth;
+    kite.quitButton.emit('pointerup');
+    const returned = !s.kiteStage && s.attackButton.visible && s.quests['kite-again'].status === 'active';
+    localStorage.removeItem('untitled-rpg.quests');
+    return { target: target?.caption, landmarks, paused, pulled, released, layers, returned };
+  })()`);
+  assert.equal(result.target, '다시 나는 연');
+  assert.deepEqual(result.landmarks, ['윗선착장', '아래 선착장']);
+  assert.equal(result.paused, true);
+  assert.ok(result.pulled > result.released);
+  assert.equal(result.layers, true);
+  assert.equal(result.returned, true);
+});
+
+test('2장 UI: 안개섬 바닥은 1:1이고, 전체 지도와 갈림길에서 길을 구분할 수 있다', async () => {
+  const mains = QUESTS.filter(q => q.main);
+  const quests = Object.fromEntries(mains.slice(0, mains.findIndex(q => q.id === 'mist-island'))
+    .map(q => [q.id, { status: 'done', count: 0 }]));
+  quests['mist-island'] = { status: 'active', count: 0, step: 2 };
+  await load('mist-island&companion=none');
+  await evaluate(`localStorage.setItem('untitled-rpg.quests', ${JSON.stringify(serializeQuests(quests))}); true`);
+  await load('mist-island&companion=none');
+  const result = await evaluate(`(async () => {
+    const { REAL_WAYMARKER, ILLUSION_WAYMARKER } = await import('/src/world/mistIsland.ts');
+    const s = window.__game.scene.getScene('game');
+    const ground = s.children.list.find(o => o.name === 'map-art-background');
+    s.openWorldMap();
+    const route = s.worldMap.labels.find(label => label.boat)?.text.text;
+    const reason = s.worldMap.subtitle.text;
+    const target = s.worldMap.dots.objective?.caption;
+    s.worldMap.close();
+    const fork = s.interactables.find(spot => spot.id === 'story-island-fork');
+    s.openDialogue(fork);
+    const shadows = s.islandStage.shadows.filter(o => o?.visible);
+    const real = shadows.some(o => o.x === REAL_WAYMARKER.x && o.y === REAL_WAYMARKER.y);
+    const illusory = shadows.some(o => o.x === ILLUSION_WAYMARKER.x && o.y === ILLUSION_WAYMARKER.y);
+    while (s.dialogue.isOpen) s.dialogue.advance();
+    const hud = s.bossHud;
+    hud.setHoldout(0.5, '종 설치 2/3', '고치 3/3');
+    hud.layout(1280);
+    const hudX = hud.barName.x;
+    localStorage.removeItem('untitled-rpg.quests');
+    return { ground: [ground.width, ground.height, ground.scaleX], route, reason, target, real, illusory, hudX };
+  })()`);
+  assert.deepEqual(result.ground, [3072, 2048, 1]);
+  assert.match(result.route, /물안개 나루행 · 잠김/);
+  assert.match(result.reason, /종을 걸기 전/);
+  assert.equal(result.target, '안개섬');
+  assert.equal(result.real, true);
+  assert.equal(result.illusory, false);
+  assert.equal(result.hudX, 640);
 });

@@ -7,15 +7,13 @@ import type { MistIslandPropId, VillageProp } from './villageLayout.ts';
  * 안개섬 (2장 퀘스트 13~15, docs/story-chapter2.md "안개섬과 보스").
  * 강 한가운데의 작은 섬이다. 남서쪽 모래톱에 배를 대고, 갈림길에서 왼쪽(북서쪽) 길을 따라 올라가면 북쪽 사당 마당,
  * 오른쪽(동쪽) 길은 물가의 막다른 곳으로 이어진다(환영 표지석이 가리키는 길, 안개 환영이 모여 있다).
- * 바닥은 1536×1024 원화 한 장(src/assets/maps/mist-island/ground.webp)을 두 배로 키워 깐다(ISLAND_SCALE):
- * 원화의 길 폭이 사람 몸보다 좁아, 1:1이면 사람이 길보다 넓게 그려진다. 아래 좌표는 모두 월드 좌표(원화 × 2)다.
+ * 3072×2048 바닥을 원본 크기로 배치하고 아래 좌표는 그 위의 월드 픽셀에 대응한다.
  * 걸을 수 있는 곳은 풀밭과 모래톱의 바깥 가장자리를 따라 잰 다각형이다.
  * 걸어서 나가는 출구는 없다. 섬에서는 모래톱의 배로 나루와 오간다(island-boat).
  */
 
-export const ISLAND_SCALE = 2;
-const WIDTH = 1536 * ISLAND_SCALE;
-const HEIGHT = 1024 * ISLAND_SCALE;
+const WIDTH = 3072;
+const HEIGHT = 2048;
 
 export const islandTexture = (name: MistIslandPropId): string => `mist-island-${name}`;
 
@@ -104,7 +102,6 @@ export const MIST_ISLAND: GameMap = {
   name: '안개섬',
   hint: '안개섬 · 그림자가 없는 것은 따라가지 마세요',
   artBounds: { left: 0, top: 0, right: WIDTH, bottom: HEIGHT },
-  artScale: ISLAND_SCALE,
   bounds: { left: 100, top: 100, right: WIDTH - 100, bottom: HEIGHT - 100 },
   walkPolygon: [
     2880, 1040, 2806, 1124, 2762, 1204, 2796, 1294, 2738, 1366, 2656, 1426, 2628, 1500, 2572, 1558, 2486, 1598, 2382, 1616,

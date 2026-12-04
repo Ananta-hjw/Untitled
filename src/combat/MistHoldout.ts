@@ -86,7 +86,11 @@ export class MistHoldout {
   }
 
   get progress(): number { return holdoutProgress(this.state, this.carryLength); }
-  get label(): string { return stalled(this.state, this.lastStep) && this.state.stage !== 'tie' ? `${stageLabel(this.state)} · 멈춤` : stageLabel(this.state); }
+  get label(): string {
+    const step = this.state.stage === 'carry' ? 1 : this.state.stage === 'lift' ? 2 : 3;
+    const stop = stalled(this.state, this.lastStep) && this.state.stage !== 'tie' ? ' · 멈춤' : '';
+    return `종 설치 ${step}/3 · ${stageLabel(this.state)}${stop}`;
+  }
   get detail(): string {
     return this.state.stage === 'tie' || this.state.stage === 'lift'
       ? `고치 ${this.state.cocoons}/${HOLDOUT.cocoonStrength} · 들보 ${this.state.grip}/${HOLDOUT.morganGrip}`
@@ -221,12 +225,12 @@ export class MistHoldout {
   private sendClones(now: number): void {
     const other = OTHER_COCOONS[this.cloneTurn++ % OTHER_COCOONS.length];
     const cocoon = (id: CocoonId) => this.stage.cocoons.get(id);
-    const sites: CloneSite[] = [{ role: 'untie', actor: { x: ROPE_POST.x - 60, y: ROPE_POST.y + 18 }, workMs: HOLDOUT.untieMs }];
+    const sites: CloneSite[] = [{ role: 'untie', actor: { x: ROPE_POST.x - 60, y: ROPE_POST.y + 18 }, workMs: HOLDOUT.untieMs, warning: { x: ROPE_POST.x, y: ROPE_POST.y - 65 } }];
     for (const id of ['joan', other] as const) {
       const image = cocoon(id);
       if (!image) continue;
       // 분신은 결계 안쪽(사당 마당 가운데 쪽)에서 고치에 손을 뻗는다.
-      sites.push({ role: 'reach', actor: { x: image.x + (image.x < HOLDOUT_ARENA.x ? 70 : -70), y: image.y + 14 }, target: image,
+      sites.push({ role: 'reach', actor: { x: image.x + (image.x < HOLDOUT_ARENA.x ? 70 : -70), y: image.y + 14 }, target: image, warning: { x: image.x, y: image.y - 170 },
         workMs: id === 'joan' ? HOLDOUT.guardedReachMs : HOLDOUT.reachMs });
     }
     this.clones?.clear();

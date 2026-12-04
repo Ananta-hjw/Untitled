@@ -22,7 +22,7 @@ const tileUrls = import.meta.glob<string>('../assets/maps/{east-pass,ferry-villa
 const interiorUrls = import.meta.glob<string>('../assets/maps/ferry-village/interiors/rooms/*.webp', {
   eager: true, query: '?url', import: 'default',
 });
-interface GroundPiece { key: string; x: number; y: number; width: number; height: number; scale?: number }
+interface GroundPiece { key: string; x: number; y: number; width: number; height: number }
 
 const tiledGround = new Map(Object.entries({ 'east-pass': passAssets.ground, 'ferry-village': ferryGround })
   .map(([id, { sourceWidth, sourceHeight, tiles }]) => [id, {
@@ -50,20 +50,20 @@ export function fieldArtPieces(map: GameMap): readonly GroundPiece[] {
   const { left, top, right, bottom } = outdoorArtBounds(map);
   const width = right - left, height = bottom - top;
   const ground = tiledGround.get(map.id);
-  if (!ground) return [{ key: mapArtKey(map.id), x: left, y: top, width, height, scale: map.artScale }];
+  if (!ground) return [{ key: mapArtKey(map.id), x: left, y: top, width, height }];
   if (ground.sourceWidth !== width || ground.sourceHeight !== height) {
     throw new Error(`Map ground ${map.id} must match its ${width}×${height} world bounds`);
   }
   return ground.tiles.map(tile => ({ ...tile, x: tile.x + left, y: tile.y + top }));
 }
 
-/** A terrain image covers one world pixel per texture pixel (or `scale` world pixels, e.g. the mist island). */
-export function addGroundImage(scene: Phaser.Scene, { key, x, y, width, height, scale = 1 }: GroundPiece) {
+/** A terrain image covers one world pixel per texture pixel. */
+export function addGroundImage(scene: Phaser.Scene, { key, x, y, width, height }: GroundPiece) {
   const frame = scene.textures.getFrame(key);
-  if (!frame || frame.cutWidth * scale !== width || frame.cutHeight * scale !== height) {
-    throw new Error(`Map ground ${key} must be ${width / scale}×${height / scale} pixels`);
+  if (!frame || frame.cutWidth !== width || frame.cutHeight !== height) {
+    throw new Error(`Map ground ${key} must be ${width}×${height} pixels`);
   }
-  return scene.add.image(x, y, key).setOrigin(0).setScale(scale).setDepth(-100).setName('map-art-background');
+  return scene.add.image(x, y, key).setOrigin(0).setDepth(-100).setName('map-art-background');
 }
 
 export function drawFieldArt(scene: Phaser.Scene, map: GameMap): void {
