@@ -33,8 +33,8 @@ export type QuestId = 'ruan-training' | 'ruan-dodge' | 'ruan-parry' | 'ruan-fiel
   | 'missing-bronze' | 'bell-tongue' | 'medicine-debt'
   // 2장 메인 13, 14, 15 (안개섬, 버티기 보스전, 2장의 끝)
   | 'mist-island' | 'mist-weaver' | 'rising-boat'
-  // 2장 서브 8
-  | 'river-angler';
+  // 2장 서브 8, 9
+  | 'river-angler' | 'kite-again';
 
 /** 게임에서 일어나서 퀘스트 목표를 채우는 일 */
 export type QuestEvent =
@@ -60,7 +60,9 @@ export type InspectSpot =
   | 'bronze-shard' | 'toby-trail-1' | 'toby-trail-2'
   | 'ford-tracks' | 'sia-thread' | 'song-wall'
   | 'warehouse-ledger' | 'warehouse-bell' | 'bell-clapper'
-  | 'island-fork' | 'sia-illusion' | 'island-cocoons';
+  | 'island-fork' | 'sia-illusion' | 'island-cocoons'
+  // 서브 9 "다시 나는 연": 살펴보는 자리가 아니라 핀과 연을 끝까지 띄우면 센다
+  | 'finn-kite';
 
 export interface QuestObjective {
   /** 추적 표시에 나오는 글 (예: "남쪽 들판의 슬라임") */
@@ -1230,6 +1232,29 @@ export const QUESTS: QuestDef[] = [
     ],
     reminder: [angler('아래 선착장 둘레 물속이야. 가만히 있다가 솟아오를 때 치게. 물에 들어갈 생각은 말고.')],
     done: [angler('미끼 값은 넉넉히 넣었네. 섭섭해 말고 받아 두게. 고기 굽는 냄새 나면 언제든 들르고.')],
+  },
+  {
+    // 서브 9. 다시 나는 연 (docs/story-chapter2.md 서브 퀘스트 9): 안개를 잣는 자 뒤. 여관의 핀이 안개가 걷힌 강에서 연을 날리자고 한다.
+    // 핀은 윗선착장 끝에서 기다리고, 말을 걸면 연 날리기(story/kiteFlight.ts)를 한다. 높이 띄우면 핀의 행운 부적.
+    id: 'kite-again', title: '다시 나는 연', giver: 'finn', requires: 'mist-weaver', completeOnTarget: true,
+    objective: { label: '윗선착장에서 핀과 연 높이 띄우기', need: 1, event: 'inspect', spot: 'finn-kite', map: 'ferry-village' },
+    steps: [
+      { label: '윗선착장에서 핀과 연 높이 띄우기', need: 1, event: 'inspect', spot: 'finn-kite', map: 'ferry-village' },
+      { label: '핀과 이야기하기', need: 1, event: 'talk', npc: 'finn', lines: [
+        finn('봤어, 형? 저기 봐, 섬 사당 지붕보다 높아!'),
+        narrate('윗선착장', '빨간 연이 강 한가운데 하늘에 점처럼 떠 있다. 핀이 얼레를 꼭 쥔 채 한참을 올려다본다.'),
+        finn('늪에서 형이 찾아 준 그 연이야. 안개 때문에 한 번도 높이 못 띄웠는데… 이제 사당까지 보이겠지.'),
+        finn('이거, 형 줄게. 엄마가 내 연 꼬리 천으로 만들어 준 행운 부적이야. 나는 연이 있으니까 괜찮아.')] },
+    ],
+    rewardXp: 60, rewardGear: ['finn-kite-charm'],
+    offer: [
+      finn('형, 형! 안개가 다 걷혔어. 강 위로 바람이 막 불어!'),
+      finn('늪에서 찾아 준 내 연 있잖아. 오늘은 진짜 높이 띄울 수 있을 것 같아. 같이 날리자!'),
+      finn('윗선착장 끝에서 기다릴게. 바람이 셀 때 당기고, 줄이 팽팽하면 풀어 주는 거야. 내가 가르쳐 줄게!'),
+      hero('좋아. 윗선착장이지? 금방 갈게.'),
+    ],
+    reminder: [finn('형, 바람 온다! 얼레 같이 잡자. 바람 불 때 당기고, 줄이 팽팽하면 풀어!')],
+    done: [finn('부적 잃어버리지 마! 그거 차고 있으면 형도 연처럼 높이 날 수 있을 거야.')],
   },
   {
     id: 'doran-gel', title: '담금질 재료', giver: 'doran',

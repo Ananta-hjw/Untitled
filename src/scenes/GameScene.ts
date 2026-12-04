@@ -126,6 +126,7 @@ import { NightBellStage } from './NightBellStage';
 import { StealthStage } from '../world/StealthStage';
 import { DULL_BELL, DULL_BELL_STEPS, INN_NIGHT, INN_SLEEPWALK_SPEED, NIGHT_BELL_INN, NIGHT_BELL_MORNING, NIGHT_BELL_WALK_SCALE, RIVER_WAKE_STEPS, THAT_NIGHT_CAPTION, THAT_NIGHT_MORNING } from '../story/nightBell';
 import { DeathPanel } from '../ui/DeathPanel';
+import { KiteStage } from '../world/KiteStage';
 import { deathReport, emptyDamageLog, recordDamage, type DamageLog } from '../combat/damageLog';
 import { justDodgeWindowMs, loadSettings, saveSettings, sizeScale, type Settings } from '../ui/settingsData';
 import { DIALOGUES, HERO_NAME } from '../story/dialogues';
@@ -136,7 +137,7 @@ import { NPCS, nextStressCount, stressNpcs } from '../world/npcs';
 import { drawFerryArtPreview, preloadFerryArtPreview } from '../world/ferryArtPreview';
 import { chapterTwoPreviewNpcs, isCastPreviewGroup, isFerryArtPreview, previewCastNpcs, type CastPreviewGroup } from '../world/chapterTwoNpcs';
 import { SWAMP_MAW as SWAMP_MAW_POINT, SWAMP_MAW_LEVEL, swampMawActive, warehouseDoorBlock, warehouseStealth, WAREHOUSE_SENTRIES, WAREHOUSE_WORKERS, WAREHOUSE_CAUGHT_LINES, WAREHOUSE_BELL, WAREHOUSE_LEDGER, RIVERBANK_HERO, BELL_CLAPPER } from '../story/chapterTwo';
-import { CHAPTER_TWO_INSPECTIONS, FERN, FERN_CART, FERN_CART_FOOTPRINT, chapterTwoDialogue, chapterTwoNpcs, chapterTwoSpots, eastPassBlockedDialogue, eastPassOpen, ferryBackGateUnlocked, foundryOpen, FERRY_PEOPLE, FERRY_WITNESS_POSES, FERRY_INN, FERRY_SMITHY, STORY_SPOT_ART, ferryInnRepaired, ferryOpen, martaShopOpen, BELL_RINGER_CAUGHT_POSES, BELL_RINGER_LEAVE_PATH, ferryDusk, FERRY_NIGHT_START, FERRY_NIGHT_LEVEL, FERRY_RIVERBANK, FERRY_SLEEPWALK_PATH, ferryInnRestOpen, ferryNight, ferryNightSpawns, ferryNightStep, riverAnglerPreload, riverAnglerSpawns, RIVER_ANGLER_LEVEL, thatNightStep, fernCartState, fernCartVisible, fernMothHunt, fernShopOpen, shelterRestOpen } from '../story/chapterTwo';
+import { CHAPTER_TWO_INSPECTIONS, FERN, FERN_CART, FERN_CART_FOOTPRINT, chapterTwoDialogue, chapterTwoNpcs, chapterTwoSpots, eastPassBlockedDialogue, eastPassOpen, ferryBackGateUnlocked, foundryOpen, FERRY_PEOPLE, FERRY_WITNESS_POSES, FERRY_INN, FERRY_SMITHY, STORY_SPOT_ART, ferryInnRepaired, ferryOpen, martaShopOpen, BELL_RINGER_CAUGHT_POSES, BELL_RINGER_LEAVE_PATH, ferryDusk, FERRY_NIGHT_START, FERRY_NIGHT_LEVEL, FERRY_RIVERBANK, FERRY_SLEEPWALK_PATH, ferryInnRestOpen, ferryNight, ferryNightSpawns, ferryNightStep, riverAnglerPreload, riverAnglerSpawns, RIVER_ANGLER_LEVEL, kiteFlightReady, thatNightStep, fernCartState, fernCartVisible, fernMothHunt, fernShopOpen, shelterRestOpen } from '../story/chapterTwo';
 import fernCartDamagedUrl from '../assets/village/rowen/fern-cart-damaged.webp?url';
 import fernCartRepairedUrl from '../assets/village/rowen/fern-cart-repaired.webp?url';
 import { PerfOverlay } from '../ui/PerfOverlay';
@@ -434,6 +435,9 @@ export class GameScene extends Phaser.Scene {
   /** 퀘스트 6 "밤의 종소리"의 종소리·안개 길 */
   private nightBellStage?: NightBellStage;
   private restStage?: RestStage;
+  /** 서브 9 연 날리기 장면 (열려 있는 동안 게임은 멈추고 이 장면만 움직인다) */
+  private kiteStage?: KiteStage;
+  private kiteHidden: Array<Phaser.GameObjects.GameObject & { setVisible(v: boolean): unknown }> = [];
   /** 쓰러진 뒤 깨어나는 연출 (AwakenStage) */
   private awakenStage?: AwakenStage;
   private awakenOnCreate = false;
@@ -851,6 +855,8 @@ export class GameScene extends Phaser.Scene {
     this.festivalStage = undefined;
     this.nightBellStage = undefined;
     this.restStage = undefined;
+    this.kiteStage = undefined;
+    this.kiteHidden = [];
     this.awakenStage = undefined;
     this.afterglowGlow = undefined;
     this.afterglowNote = '';
@@ -1088,6 +1094,11 @@ export class GameScene extends Phaser.Scene {
     }
     if (this.awakenStage) {
       this.awakenStage.update(step);
+      return;
+    }
+    if (this.kiteStage) {
+      frameRate.fps = PLAY_FPS;
+      this.kiteStage.update(step, this.input.activePointer.isDown || this.attackKeys.some(key => key.isDown));
       return;
     }
     if (this.traveling) return;
@@ -2131,13 +2142,14 @@ export class GameScene extends Phaser.Scene {
   private menuOpen(): boolean {
     return !!(this.storyChoice?.isOpen || this.pauseMenu?.isOpen || this.itemPanel?.isOpen
       || this.characterPanel?.isOpen || this.worldMap?.isOpen || this.dialogue?.isOpen || this.deathPanel?.isOpen || this.guideCard?.isOpen
-      || this.questJournal?.isOpen || this.awakenStage || this.restStage || this.traveling);
+      || this.questJournal?.isOpen || this.awakenStage || this.restStage || this.kiteStage || this.traveling);
   }
 
   private layout(): void {
     const { width } = this.scale.gameSize;
     if (this.map) this.setCameraBounds();
     this.hud.layout(width);
+    this.kiteStage?.layout(width);
     // 전투 버튼 자리는 ui/buttonLayout.ts가 정한다(서로 겹치지 않음을 tools/button-layout.test.mjs가 검사).
     const buttonScale = sizeScale(this.settings.buttonSize);
     const buttons = combatButtonLayout(width, VIEW_HEIGHT, buttonScale);
@@ -4086,6 +4098,33 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  /** 서브 9 다시 나는 연: 화면 UI를 숨기고 연 날리기를 시작한다. 성공하면 퀘스트 단계가 넘어가고, 실패하면 다시 말을 걸어 해 본다. */
+  private startKiteFlight(): void {
+    const finn = this.npcs.find(npc => npc.def.id === 'finn');
+    if (!finn || this.kiteStage) return;
+    this.clearAttackInput();
+    this.joystick.vector.set(0, 0);
+    finn.setQuestMarker(undefined);
+    this.kiteHidden = this.children.list.filter((o): o is Phaser.GameObjects.GameObject & { setVisible(v: boolean): unknown; visible: boolean; scrollFactorX: number } =>
+      o !== this.chapterShade && 'scrollFactorX' in o && (o as { scrollFactorX: number }).scrollFactorX === 0 && 'visible' in o && (o as { visible: boolean }).visible);
+    for (const o of this.kiteHidden) o.setVisible(false);
+    this.kiteStage = new KiteStage(this, finn, (result) => {
+      this.kiteStage?.destroy();
+      this.kiteStage = undefined;
+      for (const o of this.kiteHidden) if (o.active) o.setVisible(true);
+      this.kiteHidden = [];
+      this.cameras.main.startFollow(this.player, true, 0.12, 0.12, 0, CAMERA_FOLLOW_OFFSET_Y);
+      this.clearAttackInput();
+      if (result === 'success') {
+        finn.setStoryAction('kite-hold');
+        this.questEvent({ type: 'inspect', spot: 'finn-kite', map: 'ferry-village' });
+      } else {
+        finn.setStoryAction('kite-ready');
+        this.dialogue.open([{ speaker: '핀', portrait: 'finn', text: '아깝다! 바람은 늘 같은 차례로 불어. 돌풍 오기 전에 강 위에 바람결이 보이거든. 한 번 더 하자!' }], () => this.onResume());
+      }
+    });
+  }
+
   /** 서브 8 강가의 낚시꾼: 물 마물 잡기 단계가 되면 맵을 다시 열지 않고 아래 선착장 둘레에 물 마물 셋을 둔다(한 번만). */
   private syncRiverAnglers(): void {
     if (this.riverAnglers.length) return;
@@ -5499,6 +5538,15 @@ export class GameScene extends Phaser.Scene {
         text: '다친 데가 있으면 봐 줄게.',
         summary: '체력·마나 모두 회복 · 잿빛 둔화 해제\n약초 기운: 처음 맞을 때까지 최대 체력 +10%',
         yes: '치료받기', no: '괜찮아요',
+      });
+    }
+    // 서브 9: 윗선착장의 핀에게 말을 걸면(진행 안내 뒤) 연을 띄울지 묻는다.
+    if (plainTalk && target.id === 'npc-finn' && this.mapId === 'ferry-village' && kiteFlightReady(this.quests)) {
+      this.storyChoice?.open(() => this.startKiteFlight(), {
+        title: '다시 나는 연',
+        text: '핀이 얼레를 내밀며 강 위 하늘을 가리킨다.',
+        summary: '누르고 있으면 줄 당기기 · 떼면 줄 풀기\n바람이 불 때 당기면 연이 오른다 · 줄이 너무 팽팽하면 연이 떨어진다\n45초 안에 끝까지 띄우면 성공',
+        yes: '연 띄우기', no: '나중에',
       });
     }
     if (plainTalk && target.id === 'npc-dor' && shelterRestOpen(this.quests)) {

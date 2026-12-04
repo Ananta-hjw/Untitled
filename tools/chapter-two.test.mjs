@@ -831,3 +831,39 @@ test('서브 8 강가의 낚시꾼: 안개를 잣는 자 뒤 낚시 노인 → �
     assert.ok(Math.hypot(p.x - 3160, p.y - 2720) > 300, '섬 배와 떨어진다');
   }
 });
+
+test('서브 9 다시 나는 연: 안개를 잣는 자 뒤 여관의 핀 → 윗선착장에서 연 띄우기 → 핀(행운 부적)', async () => {
+  const { FINN_KITE_SPOT, kiteFinnOutside, kiteFlightReady } = await import('../src/story/chapterTwo.ts');
+  const { GEAR } = await import('../src/items/equipment.ts');
+  const mains = QUESTS.filter(q => q.main);
+  const upTo = (id) => Object.fromEntries(mains.slice(0, mains.findIndex(q => q.id === id) + 1)
+    .map(q => [q.id, { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) }]));
+  assert.notEqual(talkTo('finn', upTo('mist-island'))?.accepted?.id, 'kite-again');
+  let state = upTo('mist-weaver');
+  assert.ok(chapterTwoNpcs(state, 'in-ferry-inn').some(n => n.id === 'finn'), '받기 전 핀은 여관에 있다');
+  const offer = talkTo('finn', state);
+  assert.equal(offer.accepted?.id, 'kite-again');
+  state = offer.state;
+  assert.ok(kiteFinnOutside(state) && kiteFlightReady(state));
+  assert.ok(!chapterTwoNpcs(state, 'in-ferry-inn').some(n => n.id === 'finn'), '받은 뒤 핀은 여관에 없다');
+  const outside = chapterTwoNpcs(state, 'ferry-village').find(n => n.id === 'finn');
+  assert.deepEqual({ x: outside.x, y: outside.y }, FINN_KITE_SPOT);
+  assert.equal(outside.storyAction, 'kite-ready');
+  const ferry = MAPS['ferry-village'];
+  assert.equal(walkable(ferry, FINN_KITE_SPOT.x, FINN_KITE_SPOT.y), true);
+  assert.equal(walkable(ferry, FINN_KITE_SPOT.x - 100, FINN_KITE_SPOT.y), true, '말을 걸 자리');
+  // 다시 말을 걸면 진행 안내만 나오고(연 날리기는 장면이 연다), 연을 띄워야 넘어간다.
+  const remind = talkTo('finn', state);
+  assert.equal(remind?.progressed, undefined);
+  state = recordEvent(state, { type: 'inspect', spot: 'finn-kite', map: 'ferry-village' }).state;
+  assert.equal(kiteFlightReady(state), false);
+  assert.ok(kiteFinnOutside(state), '끝을 알리기 전까지 핀은 선착장에 있다');
+  const done = talkTo('finn', state);
+  assert.equal(done.completed?.id, 'kite-again');
+  assert.deepEqual(done.completed.rewardGear, ['finn-kite-charm']);
+  assert.equal(GEAR['finn-kite-charm'].sellPrice, 0, '팔 수 없는 기념품');
+  state = done.state;
+  assert.equal(kiteFinnOutside(state), false);
+  assert.ok(chapterTwoNpcs(state, 'in-ferry-inn').some(n => n.id === 'finn'), '끝나면 여관으로 돌아간다');
+  assert.match(chapterTwoDialogue('finn', state)[0].text, /연/);
+});

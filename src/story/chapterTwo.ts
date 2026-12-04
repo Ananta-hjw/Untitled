@@ -238,9 +238,11 @@ export function chapterTwoNpcs(state: QuestState, map: MapId): NpcDef[] {
     const people = state['still-ferry']?.status === 'done' ? [...FERRY_OUTSIDE_PEOPLE, FISHING_ELDER] : FERRY_OUTSIDE_PEOPLE;
     // 퀘스트 8: 해 질 무렵 창고 뒤 갈대밭에서 사내가 종을 울린다(붙잡을 때까지).
     const ringer = twoBellsStep(state) === 1 ? [BELL_RINGER] : [];
-    return riverbankPlacement(state, bronzePlacement(state, map, [...people, ...ringer].map(n => ({ ...n }))));
+    // 서브 9: 연을 날리는 동안 핀은 윗선착장 끝에서 얼레를 들고 기다린다.
+    const kite = kiteFinnOutside(state) ? [{ ...FERRY_INN_PEOPLE[1], ...FINN_KITE_SPOT, facing: 'right' as const, storyAction: 'kite-ready', role: '연 날리는 소년' }] : [];
+    return riverbankPlacement(state, bronzePlacement(state, map, [...people, ...ringer, ...kite].map(n => ({ ...n }))));
   }
-  if (map === FERRY_INN) return FERRY_INN_PEOPLE.map(n => ({ ...n }));
+  if (map === FERRY_INN) return FERRY_INN_PEOPLE.filter(n => n.id !== 'finn' || !kiteFinnOutside(state)).map(n => ({ ...n }));
   if (map === FERRY_SMITHY) return FERRY_SMITHY_PEOPLE.map(n => ({ ...n }));
   const house = FERRY_HOUSE_PEOPLE[map];
   return bronzePlacement(state, map, house ? house.map(n => ({ ...n })) : []);
@@ -490,6 +492,9 @@ export function chapterTwoDialogue(npc: NpcId, state: QuestState): DialogueLine[
         'bell-ringer': [{ speaker: '종을 울리던 사내', portrait: 'bell-ringer', text: '…어머니 약값은 제가 벌어서 갚겠습니다. 이번엔 정직하게요.' }],
       } : {}),
     } : {}),
+    ...(state['kite-again']?.status === 'done' ? {
+      finn: [{ speaker: '핀', portrait: 'finn', text: '형, 우리 연 봤지? 섬보다 높이 떴어! 다음엔 아빠도 데려와서 같이 날릴 거야.' }],
+    } : {}),
     ...(state['river-angler']?.status === 'done' ? {
       'fishing-elder': [{ speaker: '낚시 노인', portrait: 'fishing-elder', text: '물이 조용하니 고기도 순해졌어. 새벽 종소리가 다시 들리면, 그땐 같이 첫 배를 타세.' }],
     } : {}),
@@ -510,6 +515,20 @@ export function fernMothHunt(state: QuestState): boolean {
   const progress = state['fern-cart'];
   if (progress?.status !== 'active') return false;
   return currentObjective(questDef('fern-cart'), progress).monster === 'ashen-moth';
+}
+
+/** 서브 퀘스트 9 "다시 나는 연": 핀이 연을 날리는 윗선착장 끝 (강 위로 바람이 트여 있다) */
+export const FINN_KITE_SPOT = { x: 3480, y: 1050 };
+
+/** 서브 9를 받은 뒤 끝날 때까지 핀은 여관이 아니라 윗선착장에 있다. */
+export function kiteFinnOutside(state: QuestState): boolean {
+  return state['kite-again']?.status === 'active' || state['kite-again']?.status === 'ready';
+}
+
+/** 서브 9의 연 날리기 단계인지 (핀에게 말을 걸면 연을 띄운다) */
+export function kiteFlightReady(state: QuestState): boolean {
+  const progress = state['kite-again'];
+  return progress?.status === 'active' && currentObjective(questDef('kite-again'), progress).spot === 'finn-kite';
 }
 
 /** 서브 퀘스트 8 "강가의 낚시꾼": 아래 선착장(나루 동쪽 강) 둘레 물속의 물 마물 셋. 선착장 가장자리에서 칼이 닿는 물속이다. */

@@ -167,7 +167,9 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
   // `-left`는 좌우를 뒤집은 그림이다(여관 안에서 왼쪽 아래 문으로 나가는 아버지를 가리킬 때).
   finn: { ...Object.fromEntries(finnNightData.frames.flatMap(frame => [false, true].map(flipX => [`${frame.name}${flipX ? '-left' : ''}`, {
     key: 'npc-finn-night-watch', url: finnNightUrl, frames: [frame], fps: 0, bodyHeight: 346, onTalk: 'keep' as const, flipX,
-  }]))), 'kite-flight': specialAction('finn', 'kite-flight', 346, true) },
+  }]))), 'kite-flight': specialAction('finn', 'kite-flight', 346, true),
+    // 서브 9 "다시 나는 연": 연 날리기 동안 줄의 상태에 따라 한 자세씩 (준비·풀기·당기기·버티기)
+    ...Object.fromEntries(Object.entries(singleFrames(specialAction('finn', 'kite-flight', 346))).map(([name, action]) => [name, { ...action, onTalk: 'keep' as const }])) },
   'fog-innkeeper': Object.fromEntries(innRiverData.frames.map(frame => [frame.name, {
     key: 'npc-fog-innkeeper-river-wake', url: innRiverUrl, frames: [frame], fps: 0, bodyHeight: 329, onTalk: 'keep' as const,
   }])),
