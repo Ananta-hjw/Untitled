@@ -136,7 +136,7 @@ import { NPCS, nextStressCount, stressNpcs } from '../world/npcs';
 import { drawFerryArtPreview, preloadFerryArtPreview } from '../world/ferryArtPreview';
 import { chapterTwoPreviewNpcs, isCastPreviewGroup, isFerryArtPreview, previewCastNpcs, type CastPreviewGroup } from '../world/chapterTwoNpcs';
 import { SWAMP_MAW as SWAMP_MAW_POINT, SWAMP_MAW_LEVEL, swampMawActive, warehouseDoorBlock, warehouseStealth, WAREHOUSE_SENTRIES, WAREHOUSE_WORKERS, WAREHOUSE_CAUGHT_LINES, WAREHOUSE_BELL, WAREHOUSE_LEDGER, RIVERBANK_HERO, BELL_CLAPPER } from '../story/chapterTwo';
-import { CHAPTER_TWO_INSPECTIONS, FERN, FERN_CART, FERN_CART_FOOTPRINT, chapterTwoDialogue, chapterTwoNpcs, chapterTwoSpots, eastPassBlockedDialogue, eastPassOpen, ferryBackGateUnlocked, foundryOpen, FERRY_PEOPLE, FERRY_WITNESS_POSES, FERRY_INN, FERRY_SMITHY, STORY_SPOT_ART, ferryInnRepaired, ferryOpen, martaShopOpen, BELL_RINGER_CAUGHT_POSES, BELL_RINGER_LEAVE_PATH, ferryDusk, FERRY_NIGHT_START, FERRY_NIGHT_LEVEL, FERRY_RIVERBANK, FERRY_SLEEPWALK_PATH, ferryInnRestOpen, ferryNight, ferryNightSpawns, ferryNightStep, thatNightStep, fernCartState, fernCartVisible, fernMothHunt, fernShopOpen, shelterRestOpen } from '../story/chapterTwo';
+import { CHAPTER_TWO_INSPECTIONS, FERN, FERN_CART, FERN_CART_FOOTPRINT, chapterTwoDialogue, chapterTwoNpcs, chapterTwoSpots, eastPassBlockedDialogue, eastPassOpen, ferryBackGateUnlocked, foundryOpen, FERRY_PEOPLE, FERRY_WITNESS_POSES, FERRY_INN, FERRY_SMITHY, STORY_SPOT_ART, ferryInnRepaired, ferryOpen, martaShopOpen, BELL_RINGER_CAUGHT_POSES, BELL_RINGER_LEAVE_PATH, ferryDusk, FERRY_NIGHT_START, FERRY_NIGHT_LEVEL, FERRY_RIVERBANK, FERRY_SLEEPWALK_PATH, ferryInnRestOpen, ferryNight, ferryNightSpawns, ferryNightStep, riverAnglerPreload, riverAnglerSpawns, RIVER_ANGLER_LEVEL, thatNightStep, fernCartState, fernCartVisible, fernMothHunt, fernShopOpen, shelterRestOpen } from '../story/chapterTwo';
 import fernCartDamagedUrl from '../assets/village/rowen/fern-cart-damaged.webp?url';
 import fernCartRepairedUrl from '../assets/village/rowen/fern-cart-repaired.webp?url';
 import { PerfOverlay } from '../ui/PerfOverlay';
@@ -518,6 +518,8 @@ export class GameScene extends Phaser.Scene {
   private raidEnemies = new Set<Enemy>();
   /** 2장 밤의 종소리 등 리스폰하지 않는 이야기 전용 적 */
   private storyEnemies = new Set<Enemy>();
+  /** 서브 8의 물 마물 (보통 몬스터처럼 다시 솟아난다) */
+  private riverAnglers: Enemy[] = [];
   /** 습격의 밤 그늘. Rectangle의 반투명 채우기는 Phaser 4에서 훨씬 옅게 그려져 Graphics로 그린다. */
   private chapterShade?: Phaser.GameObjects.Graphics;
   /** 마을의 가게 문 위 퀘스트 표시: 안에 있는 사람의 표시를 문 위에 보여 준다. */
@@ -712,6 +714,7 @@ export class GameScene extends Phaser.Scene {
     this.storyMarkers = [];
     this.raidEnemies = new Set();
     this.storyEnemies = new Set();
+    this.riverAnglers = [];
     this.stealth = undefined;
     this.storyProps = undefined;
     this.chapterShade = undefined;
@@ -884,7 +887,7 @@ export class GameScene extends Phaser.Scene {
     // 습격 중에는 이 맵에 나올 모든 무리의 그림을 미리 읽는다(대화 뒤 다음 무리가 바로 나타난다).
     // 퀘스트 9의 밤에는 발자국을 따라가다 안개 환영이 나타나므로 미리 읽어 둔다.
     const trailPhantoms = this.mapId === 'ferry-village' && thatNightStep(this.quests) !== undefined ? [{ key: 'mist-phantom' as const, x: 0, y: 0 }] : [];
-    preloadMonsters(this, [...this.map.enemies, ...this.duskSpawns(), ...ferryNightSpawns(this.quests, this.mapId), ...trailPhantoms, ...raidSpawnsAnyStep(this.quests, this.mapId), ...this.previewMonsters()]);
+    preloadMonsters(this, [...this.map.enemies, ...this.duskSpawns(), ...ferryNightSpawns(this.quests, this.mapId), ...riverAnglerPreload(this.quests, this.mapId), ...trailPhantoms, ...raidSpawnsAnyStep(this.quests, this.mapId), ...this.previewMonsters()]);
     if (this.previewMistWeaver || holdoutActive(this.quests, this.mapId)) {
       preloadMistWeaverEffects(this);
       preloadMistWeaverClones(this);
@@ -1578,6 +1581,8 @@ export class GameScene extends Phaser.Scene {
       this.enemies.push(phantom);
       this.storyEnemies.add(phantom);
     }
+    // 서브 8 강가의 낚시꾼: 물 마물 잡기 단계 동안 아래 선착장 둘레 물속에 셋이 있다.
+    this.syncRiverAnglers();
     for (const spawn of this.previewMonsters()) this.enemies.push(new Enemy(this, spawn.key, spawn.x, spawn.y, 9));
     // 축제 연출 동안에는 마을 사람 모두가 광장의 잔치 자리에 있다.
     let defs = this.previewNpcGroup ? this.map.npcs
@@ -3984,7 +3989,7 @@ export class GameScene extends Phaser.Scene {
 
   private refreshQuests(deferShade = false): void {
     if (this.player && !this.bossAwaitingApproach) this.syncRaidEnemies();
-    if (this.player) this.syncStoryPhantoms();
+    if (this.player) { this.syncStoryPhantoms(); this.syncRiverAnglers(); }
     if (!deferShade) this.drawChapterShade(this.scale.gameSize.width);
     this.syncFerryNight();
     this.syncFernCart();
@@ -4078,6 +4083,16 @@ export class GameScene extends Phaser.Scene {
       const phantom = new Enemy(this, spawn.key, spawn.x, spawn.y, FERRY_NIGHT_LEVEL);
       this.enemies.push(phantom);
       this.storyEnemies.add(phantom);
+    }
+  }
+
+  /** 서브 8 강가의 낚시꾼: 물 마물 잡기 단계가 되면 맵을 다시 열지 않고 아래 선착장 둘레에 물 마물 셋을 둔다(한 번만). */
+  private syncRiverAnglers(): void {
+    if (this.riverAnglers.length) return;
+    for (const spawn of riverAnglerSpawns(this.quests, this.mapId)) {
+      const enemy = new Enemy(this, spawn.key, spawn.x, spawn.y, RIVER_ANGLER_LEVEL);
+      this.enemies.push(enemy);
+      this.riverAnglers.push(enemy);
     }
   }
 

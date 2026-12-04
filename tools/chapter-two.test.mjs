@@ -788,3 +788,46 @@ test('퀘스트 13~15 안개섬: 건너가 길을 찾고, 버티기 뒤 조안�
   assert.equal(done.completed?.id, 'rising-boat');
   assert.ok(!chapterTwoNpcs(state, 'ferry-village').some(n => n.id === 'joan'), '조안은 동료로 따라온다');
 });
+
+test('서브 8 강가의 낚시꾼: 안개를 잣는 자 뒤 낚시 노인 → 아래 선착장 둘레 물 마물 셋 → 노인(옛이야기, 골드)', async () => {
+  const { RIVER_ANGLER_POINTS, riverAnglerHunt, riverAnglerPreload, riverAnglerSpawns } = await import('../src/story/chapterTwo.ts');
+  const mains = QUESTS.filter(q => q.main);
+  const upTo = (id) => Object.fromEntries(mains.slice(0, mains.findIndex(q => q.id === id) + 1)
+    .map(q => [q.id, { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) }]));
+  // 안개를 잣는 자 전에는 받지 않는다
+  assert.notEqual(talkTo('fishing-elder', upTo('mist-island'))?.accepted?.id, 'river-angler');
+  let state = upTo('mist-weaver');
+  assert.ok(chapterTwoNpcs(state, 'ferry-village').some(n => n.id === 'fishing-elder'), '노인은 나루 강가에 있다');
+  assert.deepEqual(riverAnglerPreload(state, 'ferry-village').map(p => p.key), ['river-fish-hunter']);
+  assert.equal(riverAnglerSpawns(state, 'ferry-village').length, 0, '받기 전에는 물 마물이 없다');
+  const offer = talkTo('fishing-elder', state);
+  assert.equal(offer.accepted?.id, 'river-angler');
+  state = offer.state;
+  assert.ok(riverAnglerHunt(state));
+  assert.equal(riverAnglerSpawns(state, 'ferry-village').length, 3);
+  assert.equal(riverAnglerSpawns(state, 'reed-swamp').length, 0);
+  // 다른 맵이나 다른 몬스터는 세지 않는다
+  state = recordEvent(state, { type: 'kill', map: 'reed-swamp', monster: 'river-fish-hunter' }).state;
+  assert.equal(state['river-angler'].count, 0);
+  for (let i = 0; i < 3; i++) state = recordEvent(state, { type: 'kill', map: 'ferry-village', monster: 'river-fish-hunter' }).state;
+  assert.equal(riverAnglerHunt(state), false);
+  assert.equal(riverAnglerSpawns(state, 'ferry-village').length, 0);
+  const done = talkTo('fishing-elder', state);
+  assert.equal(done.completed?.id, 'river-angler');
+  assert.equal(done.completed.rewardGold, 80, '음식 대신 골드');
+  assert.ok(done.lines.some(l => /종/.test(l.text)), '옛이야기');
+  state = done.state;
+  assert.equal(riverAnglerPreload(state, 'ferry-village').length, 0);
+  assert.match(chapterTwoDialogue('fishing-elder', state)[0].text, /종소리/);
+  // 물 마물은 걸을 수 없는 물속, 선착장 가장자리에서 칼이 닿는 거리, 섬으로 가는 배와 노인에게서 떨어져 있다
+  const ferry = MAPS['ferry-village'];
+  for (const p of RIVER_ANGLER_POINTS) {
+    assert.equal(walkable(ferry, p.x, p.y), false, JSON.stringify(p));
+    let near = Infinity;
+    for (let dx = -120; dx <= 120; dx += 5) for (let dy = -120; dy <= 120; dy += 5) {
+      if (walkable(ferry, p.x + dx, p.y + dy)) near = Math.min(near, Math.hypot(dx, dy));
+    }
+    assert.ok(near <= 80, `물가에서 ${near}px: ${JSON.stringify(p)}`);
+    assert.ok(Math.hypot(p.x - 3160, p.y - 2720) > 300, '섬 배와 떨어진다');
+  }
+});

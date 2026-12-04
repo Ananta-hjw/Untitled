@@ -490,6 +490,9 @@ export function chapterTwoDialogue(npc: NpcId, state: QuestState): DialogueLine[
         'bell-ringer': [{ speaker: '종을 울리던 사내', portrait: 'bell-ringer', text: '…어머니 약값은 제가 벌어서 갚겠습니다. 이번엔 정직하게요.' }],
       } : {}),
     } : {}),
+    ...(state['river-angler']?.status === 'done' ? {
+      'fishing-elder': [{ speaker: '낚시 노인', portrait: 'fishing-elder', text: '물이 조용하니 고기도 순해졌어. 새벽 종소리가 다시 들리면, 그땐 같이 첫 배를 타세.' }],
+    } : {}),
     ...(state['tangled-nets']?.status === 'done' ? {
       'ferry-fisher': [{ speaker: '나루 어부', portrait: 'ferry-fisher', text: '그물 세 개가 말끔히 풀렸어. 덕분에 안개가 걷히면 바로 배를 띄울 수 있겠군.' }],
     } : {}),
@@ -507,6 +510,30 @@ export function fernMothHunt(state: QuestState): boolean {
   const progress = state['fern-cart'];
   if (progress?.status !== 'active') return false;
   return currentObjective(questDef('fern-cart'), progress).monster === 'ashen-moth';
+}
+
+/** 서브 퀘스트 8 "강가의 낚시꾼": 아래 선착장(나루 동쪽 강) 둘레 물속의 물 마물 셋. 선착장 가장자리에서 칼이 닿는 물속이다. */
+export const RIVER_ANGLER_POINTS = [{ x: 3230, y: 2240 }, { x: 3660, y: 2240 }, { x: 3600, y: 2005 }];
+/** 강가의 낚시꾼의 물 마물 레벨 (안개를 잣는 자 뒤라 늪보다 조금 높다) */
+export const RIVER_ANGLER_LEVEL = 12;
+
+/** 서브 퀘스트 8의 물 마물 잡기 단계인지 */
+export function riverAnglerHunt(state: QuestState): boolean {
+  const progress = state['river-angler'];
+  if (progress?.status !== 'active') return false;
+  return currentObjective(questDef('river-angler'), progress).monster === 'river-fish-hunter';
+}
+
+/** 강가의 낚시꾼을 받을 수 있거나 하는 중이면 나루에서 물 마물 그림을 미리 불러 둔다(받자마자 맵을 다시 열지 않고 나타난다). */
+export function riverAnglerPreload(state: QuestState, map: MapId): Array<{ key: 'river-fish-hunter' }> {
+  return map === 'ferry-village' && state['mist-weaver']?.status === 'done' && state['river-angler']?.status !== 'done'
+    ? [{ key: 'river-fish-hunter' }] : [];
+}
+
+/** 물 마물 잡기 단계 동안 나루에 나오는 물 마물 (보통 몬스터처럼 다시 솟아난다) */
+export function riverAnglerSpawns(state: QuestState, map: MapId): Array<{ key: 'river-fish-hunter'; x: number; y: number }> {
+  if (map !== 'ferry-village' || !riverAnglerHunt(state) || ferryNight(state)) return [];
+  return RIVER_ANGLER_POINTS.map(p => ({ key: 'river-fish-hunter', ...p }));
 }
 
 /** 갈대밭 늪의 갈대 묶음 셋 (서브 퀘스트 "새는 지붕", 줍는 차례대로) */

@@ -32,7 +32,9 @@ export type QuestId = 'ruan-training' | 'ruan-dodge' | 'ruan-parry' | 'ruan-fiel
   // 2장 메인 11, 12, 서브 7
   | 'missing-bronze' | 'bell-tongue' | 'medicine-debt'
   // 2장 메인 13, 14, 15 (안개섬, 버티기 보스전, 2장의 끝)
-  | 'mist-island' | 'mist-weaver' | 'rising-boat';
+  | 'mist-island' | 'mist-weaver' | 'rising-boat'
+  // 2장 서브 8
+  | 'river-angler';
 
 /** 게임에서 일어나서 퀘스트 목표를 채우는 일 */
 export type QuestEvent =
@@ -175,6 +177,7 @@ const herbalist = (text: string): DialogueLine => ({ speaker: '약초 가게 할
 const miller = (text: string): DialogueLine => ({ speaker: '방앗간 젊은이', portrait: 'mill-apprentice', text });
 const innWife = (text: string): DialogueLine => ({ speaker: '핀의 어머니', portrait: 'innkeeper-wife', text });
 const fisher = (text: string): DialogueLine => ({ speaker: '나루 어부', portrait: 'ferry-fisher', text });
+const angler = (text: string): DialogueLine => ({ speaker: '낚시 노인', portrait: 'fishing-elder', text });
 const innkeeper = (text: string): DialogueLine => ({ speaker: '여관 주인', portrait: 'fog-innkeeper', text });
 const morgan = (text: string): DialogueLine => ({ speaker: '모르간', portrait: 'morgan', text });
 const ringer = (text: string): DialogueLine => ({ speaker: '종을 울리던 사내', portrait: 'bell-ringer', text });
@@ -1201,6 +1204,32 @@ export const QUESTS: QuestDef[] = [
       ringer('…당신이.'),
       narrate('나루의 작은 집', '사내는 아무 말 없이 시온에게 깊이 고개를 숙였다.'),
     ],
+  },
+  {
+    // 서브 8. 강가의 낚시꾼 (docs/story-chapter2.md 서브 퀘스트 8): 안개를 잣는 자 뒤(다시 뜨는 배 중, 놓쳐도 나중에 받을 수 있다).
+    // 안개가 걷힌 강에 큰 물고기가 돌아오자 아래 선착장 둘레 물에 물 마물이 셋 들러붙었다. 잡고 돌아가면 노인의 옛이야기와 골드.
+    id: 'river-angler', title: '강가의 낚시꾼', giver: 'fishing-elder', requires: 'mist-weaver', completeOnTarget: true,
+    objective: { label: '아래 선착장 둘레의 물 마물 잡기', need: 3, event: 'kill', map: 'ferry-village', monster: 'river-fish-hunter' },
+    steps: [
+      { label: '아래 선착장 둘레의 물 마물 잡기', need: 3, event: 'kill', map: 'ferry-village', monster: 'river-fish-hunter' },
+      { label: '낚시 노인에게 돌아가기', need: 1, event: 'talk', npc: 'fishing-elder', lines: [
+        angler('허, 물이 조용해졌구먼. …옳지, 왔다!'),
+        narrate('나루 강가', '노인의 낚싯대가 활처럼 휘었다. 한참을 버틴 끝에, 팔뚝만 한 은빛 물고기가 물 위로 끌려 올라왔다.'),
+        angler('이런 놈은 몇 해 만이야. 옛날 생각이 나는구먼.'),
+        angler('내가 자네만 할 때는 새벽마다 섬 사당의 종이 울렸지. 어부들은 물고기가 그 소리를 따라 강을 거슬러 온다고들 했어.'),
+        angler('종이 멎은 해부터 안개가 짙어지고, 물고기도 사람도 하나둘 강에서 멀어졌지. 다들 그냥 운이 나빠서라고 했지만.'),
+        angler('어젯밤 섬 쪽에서 종소리가 났다더군. 오늘 아침엔 물빛이 달랐어. …늙은이 말이라 흘려들어도 되네.'),
+        hero('아니요. 저도 그 소리를 들었어요.')] },
+    ],
+    rewardXp: 70, rewardGold: 80,
+    offer: [
+      angler('안개가 걷히니 큰 놈들이 돌아왔어. 찌가 쑥쑥 들어가.'),
+      angler('그런데 고기를 따라 물 마물까지 올라왔지 뭔가. 걸린 놈을 채 가고, 줄까지 끊어 먹어.'),
+      angler('아래 선착장 둘레에 셋이 들러붙어 있네. 물 밖으로 솟아오를 때를 노려 베면 되지. 자네라면 할 수 있겠어.'),
+      hero('선착장 둘레의 셋이요. 다녀올게요.'),
+    ],
+    reminder: [angler('아래 선착장 둘레 물속이야. 가만히 있다가 솟아오를 때 치게. 물에 들어갈 생각은 말고.')],
+    done: [angler('미끼 값은 넉넉히 넣었네. 섭섭해 말고 받아 두게. 고기 굽는 냄새 나면 언제든 들르고.')],
   },
   {
     id: 'doran-gel', title: '담금질 재료', giver: 'doran',
