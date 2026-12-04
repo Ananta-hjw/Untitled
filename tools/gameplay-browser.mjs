@@ -7671,6 +7671,72 @@ test('나루 귀환: 약초 가게 할머니가 물약 병을 최대 3회로 늘
   }
 });
 
+test('2장 마지막 도강: 동쪽 강변에 조안과 도착하고 나루와 배로 왕복한다', { timeout: 75000 }, async () => {
+  await load('ferry-village');
+  const state = {};
+  for (const quest of QUESTS) {
+    if (quest.id === 'rising-boat') break;
+    if (quest.main) state[quest.id] = { status: 'done', count: 0 };
+  }
+  state['rising-boat'] = { status: 'active', count: 0, step: 3 };
+  const previous = await evaluate(`(() => {
+    const keys = ['untitled-rpg.quests', 'untitled-rpg.companion'];
+    const saved = keys.map(key => [key, localStorage.getItem(key)]);
+    localStorage.setItem(keys[0], ${JSON.stringify(serializeQuests(state))});
+    localStorage.removeItem(keys[1]);
+    return saved;
+  })()`);
+  try {
+    await load('ferry-village');
+    const voyage = await evaluate(`(async () => {
+      const g = window.__game;
+      const s = g.scene.getScene('game');
+      let time = performance.now();
+      const step = () => g.headlessStep(time += 16, 16);
+      const waitForMap = async map => {
+        for (let i = 0; i < 450; i++) {
+          step();
+          if (s.mapId === map && s.sys.isActive() && s.minimap?.title.text === s.map.name && !s.traveling) return;
+          await new Promise(resolve => setTimeout(resolve, 8));
+        }
+        throw Error('지도 이동 시간 초과: ' + map);
+      };
+      const canLeaveEarly = s.interactables.some(spot => spot.id === 'ferry-east-bank-boat');
+      s.openDialogue(s.npcs.find(npc => npc.def.id === 'joan').spot);
+      while (s.dialogue.isOpen) s.dialogue.advance();
+      const departed = s.traveling && s.quests['rising-boat'].status === 'done';
+      await waitForMap('east-bank');
+      const bg = s.children.getByName('map-art-background');
+      const arrival = [s.companion?.def.id, bg.displayWidth, bg.displayHeight, bg.scaleX, bg.scaleY, s.walkArea.contains(s.player.x, s.player.y)];
+      const board = async (id, destination) => {
+        const spot = s.interactables.find(spot => spot.id === id);
+        s.player.placeAt(spot.x, spot.y);
+        step();
+        if (s.attackButton.text.text !== '배 타기') throw Error(id + ': ' + s.attackButton.text.text);
+        s.attackButton.pressed = true;
+        await waitForMap(destination);
+      };
+      await board('east-bank-ferry-boat', 'ferry-village');
+      const ferrySpots = s.interactables.filter(spot => spot.enter?.boat).map(spot => spot.enter.to).sort();
+      await board('ferry-east-bank-boat', 'east-bank');
+      return { canLeaveEarly, departed, arrival, ferrySpots, finalCompanion: s.companion?.def.id };
+    })()`, 60000);
+    assert.deepEqual(voyage, {
+      canLeaveEarly: false, departed: true, arrival: ['companion-joan', 1536, 1024, 1, 1, true],
+      ferrySpots: ['east-bank', 'mist-island'], finalCompanion: 'companion-joan',
+    });
+    await load('mist-island');
+    assert.deepEqual(await evaluate(`window.__game.scene.getScene('game').enemies.filter(enemy=>enemy.kind==='mist-phantom').map(enemy=>enemy.level)`), [12, 13, 12]);
+  } finally {
+    await evaluate(`(() => {
+      for (const [key, value] of ${JSON.stringify(previous)}) {
+        if (value === null) localStorage.removeItem(key);
+        else localStorage.setItem(key, value);
+      }
+    })()`);
+  }
+});
+
 test('2장 UI: 연 날리기는 전용 입력을 쓰며 일시정지 중에는 타이머가 멈춘다', async () => {
   const mains = QUESTS.filter(q => q.main);
   const quests = Object.fromEntries(mains.slice(0, mains.findIndex(q => q.id === 'mist-weaver') + 1)

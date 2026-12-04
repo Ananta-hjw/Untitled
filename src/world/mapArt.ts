@@ -12,11 +12,12 @@ import field from '../assets/maps/south-field/ground.webp?url';
 import swamp from '../assets/maps/reed-swamp/ground.webp?url';
 import foundry from '../assets/maps/abandoned-foundry/ground.webp?url';
 import island from '../assets/maps/mist-island/ground.webp?url';
+import eastBank from '../assets/maps/east-bank/ground.webp?url';
 import passAssets from '../assets/maps/east-pass/assets.json';
 import ferryGround from '../assets/maps/ferry-village/ground.json';
 import type { GameMap } from './maps';
 
-const URLS: Record<string, string> = { home, linea, chief, clinic, hall, store, smithy, inn, 'south-field': field, 'reed-swamp': swamp, 'abandoned-foundry': foundry, 'mist-island': island };
+const URLS: Record<string, string> = { home, linea, chief, clinic, hall, store, smithy, inn, 'south-field': field, 'reed-swamp': swamp, 'abandoned-foundry': foundry, 'mist-island': island, 'east-bank': eastBank };
 export const mapArtKey = (id: string): string => `map-art-${id}`;
 const tileUrls = import.meta.glob<string>('../assets/maps/{east-pass,ferry-village}/ground-*.webp', { eager: true, query: '?url', import: 'default' });
 const interiorUrls = import.meta.glob<string>('../assets/maps/ferry-village/interiors/rooms/*.webp', {

@@ -500,6 +500,9 @@ export function chapterTwoDialogue(npc: NpcId, state: QuestState): DialogueLine[
     ...(state['kite-again']?.status === 'done' ? {
       finn: [{ speaker: '핀', portrait: 'finn', text: '형, 우리 연 봤지? 섬보다 높이 떴어! 다음엔 아빠도 데려와서 같이 날릴 거야.' }],
     } : {}),
+    ...(state['rising-boat']?.status === 'done' ? {
+      morgan: [{ speaker: '모르간', portrait: 'morgan', text: '곡식은 굶는 집부터 돌렸소. 낮에는 나루 쪽 수리를 돕고 밤에는 망루에 오르오. 여섯 집안에도 계속 들를 생각이오.' }],
+    } : {}),
     ...(state['river-angler']?.status === 'done' ? {
       'fishing-elder': [{ speaker: '낚시 노인', portrait: 'fishing-elder', text: '물이 조용하니 고기도 순해졌어. 새벽 종소리가 다시 들리면, 그땐 같이 첫 배를 타세.' }],
     } : {}),
@@ -742,7 +745,7 @@ export const JOAN_MORNING = { x: 2650, y: 2720 };
 /** 나루 강가에서 안개섬으로 가는 배 (퀘스트 13에서 건너간 뒤로) */
 export const FERRY_ISLAND_BOAT: Interactable = {
   id: 'ferry-island-boat', x: 3160, y: 2720, radius: 110, markerHeight: 120,
-  enter: { to: 'mist-island', at: { ...ISLAND_LANDING }, label: '배를 타고 안개섬으로' },
+  enter: { to: 'mist-island', at: { ...ISLAND_LANDING }, label: '배를 타고 안개섬으로', boat: true },
 };
 
 /** 섬에 건너간 뒤로(퀘스트 13 단계 2부터) 나루와 섬을 배로 오갈 수 있다. */
@@ -824,7 +827,7 @@ export function riverbankPlacement(state: QuestState, people: NpcDef[]): NpcDef[
   // 단계 1: 에반이 조안을 부축해 세운다(한 그림). 단계 2: 저녁의 모르간(배 손질을 멈춘다). 단계 3: 아침의 조안.
   if (q15 === 1) return [...people.filter(n => n.id !== 'evan'), { ...JOAN, ...JOAN_RIVERBANK, facing: 'down-left', storyAction: 'supported-stand' }];
   // 단계 2에는 혼자 일어선 조안도 강가에 서 있다(서브 10 "사당의 등불"을 부탁한다).
-  if (q15 === 2) return [...people.map(n => n.id === 'morgan' ? { ...n, storyAction: undefined } : n),
+  if (q15 === 2) return [...people.map(n => n.id === 'morgan' ? { ...n, storyAction: 'confession-kneel' } : n),
     { ...JOAN, ...JOAN_RIVERBANK, facing: 'down-left' }];
   if (q15 === 3) return [...people.map(n => n.id === 'evan' ? { ...n, storyAction: undefined, facing: 'left' as const } : n),
     { ...JOAN, ...JOAN_MORNING, facing: 'right' }];

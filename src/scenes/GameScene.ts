@@ -4,6 +4,8 @@ import { eastPassLadderMap, PASS_LADDER_BOTTOM, PASS_LADDER_BOTTOM_HINT, PASS_LA
 import { FERRY_BACK_GATE_KEY, FERRY_BACK_GATE_PROP, FERRY_GATE_LATCH, ferrySwampShortcutMap, SWAMP_DECK_KEY, SWAMP_DECK_PROP,
   SWAMP_DECK_WINCH, SWAMP_GATE_LATCH } from '../world/ferrySwampShortcuts';
 import { FerryScenery, FERRY_INN_REPAIRED, preloadStorySpotArt } from '../world/ferryVillageArt';
+import { EAST_BANK_ARRIVAL, FERRY_EAST_BANK_BOAT } from '../world/eastBank';
+import { ferryTexture } from '../world/ferryVillage';
 import { mapPoint } from '../world/mapScale';
 import { interiorArtRect } from '../world/interiors';
 import Phaser from 'phaser';
@@ -155,7 +157,7 @@ import { MistHoldout } from '../combat/MistHoldout';
 import { FAILURE_LINES } from '../combat/holdout';
 import { IslandStage, preloadIslandStage } from '../world/IslandStage';
 import { preloadMistIsland, registerMistIslandArt, ISLAND_SHEETS } from '../world/mistIslandArt';
-import { HOLDOUT_ARENA, HOLDOUT_START, ISLAND_BOAT_SPOT, ISLAND_LANDING, EVAN_AT_JOAN } from '../world/mistIsland';
+import { HOLDOUT_ARENA, HOLDOUT_START, ISLAND_LANDING, EVAN_AT_JOAN } from '../world/mistIsland';
 import { FERRY_ISLAND_BOAT, JOAN, holdoutActive, islandBoatBlock, islandOpen, islandRestart, mistIslandStep, mistWeaverStep, risingBoatStep } from '../story/chapterTwo';
 import { GuideCard } from '../ui/GuideCard';
 import { GUIDE_SAVE_KEY, activeLesson, lessonToShow, parseSeenLessons, serializeSeenLessons, type GuideButton, type LessonId } from '../story/tutorial';
@@ -1643,6 +1645,7 @@ export class GameScene extends Phaser.Scene {
     this.interactables = [...this.map.interactables,
       // 섬에 건너간 뒤로 나루 강가의 밀수선으로 섬을 오간다.
       ...(this.mapId === 'ferry-village' && islandOpen(this.quests) ? [FERRY_ISLAND_BOAT] : []),
+      ...(this.mapId === 'ferry-village' && this.quests['rising-boat']?.status === 'done' ? [FERRY_EAST_BANK_BOAT] : []),
       // 안개 환영을 물리치기 전에는 잠든 여관 주인에게 말을 걸 수 없다(깨우는 것은 물가에서).
       ...this.npcs.filter(npc => !(nightStep === 1 && npc.def.id === 'fog-innkeeper')).map((npc) => npc.spot),
       // 시온의 집 침대 앞: 쉬기 (저장)
@@ -1939,7 +1942,7 @@ export class GameScene extends Phaser.Scene {
    * 습격의 밤이 끝나고 다음 날 아침으로 넘어가는 전환:
    * 완료 보상 팝업이 잠시 보인 뒤 화면이 스르르 어두워지고, "습격 다음 날 아침" 자막을 띄운 뒤 밝은 광장으로 이어진다.
    */
-  private transitionToMorning(at: Point, map: MapId = 'village', text: { title: string; sub: string; boat?: boolean } = { title: '습격 다음 날 아침', sub: '로웬 마을 광장' }): void {
+  private transitionToMorning(at: Point, map: MapId = 'village', text: { title: string; sub: string; boat?: true | 'ferry' } = { title: '습격 다음 날 아침', sub: '로웬 마을 광장' }): void {
     this.traveling = true;
     this.clearAttackInput();
     this.player.setMotion(false);
@@ -1965,19 +1968,26 @@ export class GameScene extends Phaser.Scene {
         fontFamily: 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif',
         fontSize: '17px', color: '#8fa399',
       }).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH_UI + 91).setAlpha(0).setResolution(2);
-      // 배로 건너는 장면: 어둠 속에서 모르간이 노를 젓는 그림이 함께 떠 있다(렌더 시계).
+      // 안개섬을 오갈 때는 모르간의 노 젓기, 동쪽 강변으로 떠날 때는 나루의 배를 쓴다.
       const rowSheet = ISLAND_SHEETS.row;
-      const boat = text.boat && this.textures.exists(rowSheet.key)
-        ? this.add.image(w / 2, h * 0.36, rowSheet.key, rowSheet.frames[0].name).setOrigin(0.5, 0.75).setScrollFactor(0)
-          .setDepth(DEPTH_UI + 91).setAlpha(0).setScale(0.42) : undefined;
-      if (boat) {
+      let boat: Phaser.GameObjects.Image | undefined;
+      if (text.boat === true && this.textures.exists(rowSheet.key)) {
         registerMistIslandArt(this);
+        boat = this.add.image(w / 2, h * 0.36, rowSheet.key, rowSheet.frames[0].name);
+      } else if (text.boat === 'ferry' && this.textures.exists(ferryTexture('ferry-boat'))) {
+        boat = this.add.image(w / 2 - 64, h * 0.36, ferryTexture('ferry-boat')).setName('east-bank-crossing-boat');
+        this.tweens.add({ targets: boat, x: w / 2 + 64, duration: 4400, ease: 'Sine.InOut' });
+        this.tweens.add({ targets: boat, y: h * 0.36 + 6, duration: 720, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      }
+      if (boat) {
+        boat.setOrigin(0.5, 0.75).setScrollFactor(0).setDepth(DEPTH_UI + 91).setAlpha(0).setScale(320 / boat.width);
         title.setY(h * 0.58);
         sub.setY(h * 0.66);
       }
-      const rowTimer = boat ? this.time.addEvent({ delay: 1000 / rowSheet.fps, loop: true, callback: () => {
-        const i = (rowSheet.frames.findIndex(f => f.name === boat.frame.name) + 1) % rowSheet.frames.length;
-        boat.setFrame(rowSheet.frames[i].name);
+      const rowingBoat = text.boat === true ? boat : undefined;
+      const rowTimer = rowingBoat ? this.time.addEvent({ delay: 1000 / rowSheet.fps, loop: true, callback: () => {
+        const i = (rowSheet.frames.findIndex(f => f.name === rowingBoat.frame.name) + 1) % rowSheet.frames.length;
+        rowingBoat.setFrame(rowSheet.frames[i].name);
       } }) : undefined;
       let finishing = false;
       let holdTimer: Phaser.Time.TimerEvent | undefined;
@@ -3457,7 +3467,7 @@ export class GameScene extends Phaser.Scene {
     // 건물 문 앞에서는 "들어가기", 그 밖에는 "대화"
     const enter = target.enter;
     // 실내에서 바깥으로 나가는 문은 "나가기"
-    const boat = target === ISLAND_BOAT_SPOT || target === FERRY_ISLAND_BOAT;
+    const boat = enter?.boat;
     const leaving = enter && !enter.to.startsWith('in-') && !boat;
     const observingPatient = target.id === 'npc-linea' && !chapterCanTalk('linea', this.quests);
     const bridgeLever = target === FOREST_BRIDGE_LEVER;
@@ -3724,11 +3734,12 @@ export class GameScene extends Phaser.Scene {
         );
         if (quest.completed.rewardSkill) this.learnSkill(quest.completed.rewardSkill);
         if (quest.completed.rewardFlask) this.applyFlaskReward(quest.completed.rewardFlask, oldFlaskHeal);
-        // 퀘스트 15: 조안이 동료로 함께 간다.
+        // 퀘스트 15: 조안과 배를 타고 동쪽 강변에 내려 2장을 마친다.
         if (quest.completed.id === 'rising-boat') {
           this.setCompanion('joan');
           this.npcs.find(n => n.def.id === 'joan')?.setVisible(false);
           this.interactables = this.interactables.filter(spot => spot.id !== 'npc-joan');
+          this.transitionToMorning(EAST_BANK_ARRIVAL, 'east-bank', { title: '2장 끝', sub: '동쪽 강변 · 조안이 동료로 합류했다', boat: 'ferry' });
         }
         // 퀘스트 8을 마치면 그날 밤으로 넘어간다(퀘스트 9: 진짜 종소리에 토비가 사라진다).
         if (quest.completed.id === 'two-bells') this.transitionToMorning({ ...FERRY_NIGHT_START }, 'ferry-village', THAT_NIGHT_CAPTION);
@@ -4483,12 +4494,15 @@ export class GameScene extends Phaser.Scene {
     this.exitHint?.update(this.player, true, false);
     this.setQuickButtonsVisible(false);
     const blocked = new Set(this.map.exits.filter(e => !!this.exitBlockReason(e)).map(e => e.to));
-    const boat = this.interactables.find(spot => spot.id === 'island-boat' || spot.id === 'ferry-island-boat');
-    const destination = boat?.enter?.to;
-    const boatBlock = destination && isMapId(destination) ? islandBoatBlock(this.quests, this.mapId, destination) : undefined;
-    this.worldMap.setBoat(boat && destination && isMapId(destination) ? { ...boat, target: destination } : undefined);
-    if (boatBlock && destination && isMapId(destination)) blocked.add(destination);
-    const blockNote = boatBlock?.[0]?.text ?? (this.mapId === 'east-stream' ? '동쪽 고갯길은 1장을 마친 뒤 열립니다'
+    const boats = this.interactables.flatMap(({ x, y, enter }) => enter?.boat && isMapId(enter.to) ? [{ x, y, target: enter.to }] : []);
+    let boatBlockNote: string | undefined;
+    for (const boat of boats) {
+      const reason = islandBoatBlock(this.quests, this.mapId, boat.target);
+      if (reason || ferryNight(this.quests)) blocked.add(boat.target);
+      boatBlockNote ??= reason?.[0]?.text;
+    }
+    this.worldMap.setBoats(boats);
+    const blockNote = boatBlockNote ?? (this.mapId === 'east-stream' ? '동쪽 고갯길은 1장을 마친 뒤 열립니다'
       : ferryNight(this.quests) ? '밤의 종소리가 멈출 때까지 물안개 나루를 떠날 수 없습니다'
       : '습격 중에는 마을 밖 사냥터로 나갈 수 없습니다');
     this.worldMap.show(this.player, { npcs: this.npcs.filter(n => n.visible).map(n => ({ x: n.x, y: n.y })),

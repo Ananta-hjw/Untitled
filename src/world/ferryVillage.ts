@@ -79,7 +79,7 @@ const FERRY_PROPS: VillageProp[] = [
   // 묶여 있는 배들: 강 위라 걸을 수 없으니 충돌은 없다.
   prop('rowboat', 3480, 1250, 150),
   prop('rowboat', 3620, 870, 140),
-  prop('ferry-boat', 3430, 2340, 220),
+  prop('ferry-boat', 3430, 2245, 220),
   // 모르간의 창고 뒤(북쪽) 갈대 두 무더기: 퀘스트 8에서 사내가 숨어 가짜 종을 치던 곳 (story/chapterTwo.ts BELL_RINGER_SPOT)
   prop('reeds', 3045, 1150, 110, { rx: 28, ry: 12 }),
   prop('reeds', 2870, 1135, 110, { rx: 28, ry: 12 }),

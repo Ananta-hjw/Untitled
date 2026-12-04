@@ -94,7 +94,7 @@ const COCOON_BODIES: Obstacle[] = COCOONS.map(c => ({ x: c.x, y: c.y - 8, rx: 40
 /** 모래톱의 배: 나루로 돌아간다(퀘스트 중에는 장면이 막는다). */
 export const ISLAND_BOAT_SPOT: Interactable = {
   id: 'island-boat', x: ISLAND_LANDING.x - 60, y: ISLAND_LANDING.y + 140, radius: 120, markerHeight: 120,
-  enter: { to: 'ferry-village', at: { x: 2960, y: 2630 }, label: '배를 타고 나루로' },
+  enter: { to: 'ferry-village', at: { x: 2960, y: 2630 }, label: '배를 타고 나루로', boat: true },
 };
 
 export const MIST_ISLAND: GameMap = {
