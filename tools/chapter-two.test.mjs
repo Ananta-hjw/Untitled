@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FERRY_FOG_PATH, FERRY_INN_DOOR, FERRY_NIGHT_PHANTOMS, FERRY_RIVERBANK, FERRY_SLEEPWALK_PATH, ferryInnRestOpen, ferryNight, ferryNightSpawns, ferryNightStep } from '../src/story/chapterTwo.ts';
 import { CHAPTER_TWO_INSPECTIONS, FERN, FERN_CART, FERN_CART_FOOTPRINT, chapterTwoDialogue, chapterTwoSpots, eastPassBlockedDialogue, eastPassOpen, ferryBackGateUnlocked, MISSING_BRONZE_QUEST, shelterRestOpen, chapterTwoNpcs, chapterTwoStarted, fernCartVisible, fernMothHunt, fernShopOpen } from '../src/story/chapterTwo.ts';
-import { QUESTS, continueMainQuest, parseQuests, recordEvent, serializeQuests, talkTo } from '../src/story/quests.ts';
+import { QUESTS, continueMainQuest, earnedStepFlaskCharges, parseQuests, questFlaskHealBonus, recordEvent, serializeQuests, talkTo } from '../src/story/quests.ts';
 import { MAPS, findExit, walkable } from '../src/world/maps.ts';
 import { findInteractable } from '../src/world/interactables.ts';
 import { REST_POINTS, canRest } from '../src/story/restPoints.ts';
@@ -382,7 +382,10 @@ test('2장 서브 퀘스트 3 쉼터의 약초: 고개의 쉼터 뒤 도르에�
   assert.equal(state['dor-herbs'].status, 'ready');
   const done = talkTo('dor', state);
   assert.equal(done.completed?.id, 'dor-herbs');
-  assert.ok(done.completed.rewardItems.some(i => i.id === 'dor-herb-pouch'));
+  assert.equal(done.completed.rewardItems, undefined);
+  assert.deepEqual(done.completed.rewardFlask, { heal: 25 });
+  assert.equal(questFlaskHealBonus(state), 0, '완료 보고 전에는 강화되지 않는다');
+  assert.equal(questFlaskHealBonus(parseQuests(serializeQuests(done.state))), 25, '저장한 완료 기록만으로 한 번 적용된다');
 });
 
 test('밤의 종소리 뒤 "사라진 다섯": 여관 주인 → 어부의 딸 → 약초 가게 할머니 → 방앗간 젊은이 → 에반 → 마르타 순서로 증언을 듣는다', () => {
@@ -781,11 +784,16 @@ test('퀘스트 13~15 안개섬: 건너가 길을 찾고, 버티기 뒤 조안�
   assert.equal(islandRestart(state), undefined);
   assert.equal(cocoonsOnIsland(state), false, '깨어난 사람들은 배로 떠났다');
   assert.equal(chapterTwoNpcs(state, 'ferry-village').find(n => n.id === 'joan').storyAction, 'supported-stand');
-  assert.ok(talk('joan').stepDone?.wake, '며칠 뒤');
+  assert.equal(earnedStepFlaskCharges(state), 0, '귀환 대화를 마치기 전에는 최대 횟수가 늘지 않는다');
+  const reunion = talk('joan');
+  assert.ok(reunion.stepDone?.wake, '며칠 뒤');
+  assert.equal(reunion.stepDone.rewardFlaskCharges, 1);
+  assert.equal(earnedStepFlaskCharges(parseQuests(serializeQuests(state))), 1);
   assert.equal(risingBoatStep(state), 2);
   assert.ok(talk('morgan').stepDone?.wake, '이튿날 아침');
   const done = talk('joan');
   assert.equal(done.completed?.id, 'rising-boat');
+  assert.equal(earnedStepFlaskCharges(state), 1, '2장 마지막 대화에서 다시 늘지 않는다');
   assert.ok(!chapterTwoNpcs(state, 'ferry-village').some(n => n.id === 'joan'), '조안은 동료로 따라온다');
 });
 

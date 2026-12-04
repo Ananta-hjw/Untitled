@@ -4578,9 +4578,19 @@ test('무기 강화는 외형을 바꾸지 않고, 무기 승급이 별도 레�
     s.characterPanel.switchShopTab('promote');
     // 1장 도란의 검 완료 전에는 승급이 잠겨 있다.
     s.promoteGearSlot('weapon');
-    const lockedBeforeQuest=s.character.gear.rank.weapon===0&&h.weapon==='wooden-sword';
+    const lockedBeforeQuest=s.character.gear.rank.weapon===0&&h.weapon==='wooden-sword'&&!s.upgradeCelebration.isOpen;
     s.quests['first-sword']={status:'done',count:1};
+    const beforeAttack = [s.derived.damageMin, s.derived.damageMax].join('–');
     s.promoteGearSlot('weapon');
+    const panel = s.upgradeCelebration;
+    const attack = panel.notice.rows.find(row => row.label === '공격력');
+    const strength = panel.notice.rows.find(row => row.label === '힘');
+    const gains = { title: panel.title.text, strength: strength.change, attack, beforeAttack,
+      afterAttack: [s.derived.damageMin, s.derived.damageMax].join('–') };
+    panel.confirmButton.emit('pointerup');
+    const didNotSkip = panel.isOpen;
+    s.onBackButton();
+    const shopStayed = s.characterPanel.isOpen && !panel.isOpen;
     s.characterPanel.close();
     h.play('hero-idle');const promoted=h.weapon==='iron-sword'&&h.weaponFront.frame.name==='iron-sword-hilt'&&!h.weaponBack.visible;
     const errors=[];
@@ -4607,9 +4617,15 @@ test('무기 강화는 외형을 바꾸지 않고, 무기 승급이 별도 레�
     const weaponCopies=ghost.list.filter(o=>o.texture.key.startsWith('hero-weapons'));const emptyGhost=weaponCopies.length===2&&weaponCopies.every(o=>!o.visible);ghost.destroy();
     s.scene.restart();g.step(performance.now(),16);g.step(performance.now()+16,16);
     const restored=s.player.sprite.weapon==='iron-sword'&&s.character.gear.rank.weapon===1&&s.character.gear.enhance.weapon===3;
-    return {enhanceKeepsWood,lockedBeforeQuest,promoted,maxError:Math.max(...errors),copies,empty,emptyGhost,restored};
+    return {enhanceKeepsWood,lockedBeforeQuest,promoted,gains,didNotSkip,shopStayed,maxError:Math.max(...errors),copies,empty,emptyGhost,restored};
   })()`);
   for(const key of ['enhanceKeepsWood','lockedBeforeQuest','promoted','empty','emptyGhost','restored'])assert.equal(result[key],true,key);
+  assert.equal(result.gains.title, '장비 승급');
+  assert.equal(result.gains.strength, '+5');
+  const attackIncrease = Number(result.gains.afterAttack.split('–')[0]) - Number(result.gains.beforeAttack.split('–')[0]);
+  assert.deepEqual(result.gains.attack, { label: '공격력', before: result.gains.beforeAttack, after: result.gains.afterAttack, change: '+' + attackIncrease });
+  assert.equal(result.didNotSkip, true);
+  assert.equal(result.shopStayed, true);
   assert.ok(result.maxError<.001,JSON.stringify(result));
   // 잔상은 무기의 손잡이와 칼날 조각을 함께 복사한다(조각 순서는 자세마다 다르다).
   assert.ok(result.copies.includes('hero-weapons:iron-sword-grip')&&result.copies.includes('hero-weapons:iron-sword-blade'),JSON.stringify(result.copies));
@@ -5973,9 +5989,20 @@ test('2장 고개의 쉼터: 까마귀 넷 뒤 도르와 하룻밤을 보내 쉼
     const herbs = s.quests['dor-herbs']?.status;
     s.openDialogue(dor.spot); while (s.dialogue.isOpen) s.dialogue.advance();
     const offer = herbs === 'active' && s.storyChoice?.isOpen;
-    s.storyChoice?.close?.();
+    s.storyChoice?.cancel();
+    for (let i = 1; i <= 5; i++) s.questEvent({ type: 'inspect', spot: 'pass-herb-' + i, map: 'east-pass' });
+    s.flask = { left: 1, extraCharges: 0, extraHeal: 0 };
+    s.openDialogue(dor.spot); while (s.dialogue.isOpen) s.dialogue.advance();
+    const herbDone = s.quests['dor-herbs']?.status;
+    const flaskUpgrade = { title: s.upgradeCelebration.title.text, rows: s.upgradeCelebration.notice.rows };
+    s.upgradeCelebration.confirm();
+    const beforeDrink = s.flask.left;
+    s.player.hp = 1;
+    s.drinkFlask();
+    const potion = { heal: s.player.hp - 1, before: beforeDrink, left: s.flask.left };
     localStorage.removeItem('untitled-rpg.quests'); localStorage.removeItem('untitled-rpg.rest');
-    return { tracker, before, sleeping, rest, healed, summit: !!summit, step, done, offer };
+    localStorage.removeItem('untitled-rpg.flask');
+    return { tracker, before, sleeping, rest, healed, summit: !!summit, step, done, offer, herbDone, flaskUpgrade, potion };
   })()`);
   assert.match(result.tracker, /고개의 쉼터/);
   assert.equal(result.before, false, '하룻밤 전에는 꼭대기 자리가 없다');
@@ -5986,6 +6013,10 @@ test('2장 고개의 쉼터: 까마귀 넷 뒤 도르와 하룻밤을 보내 쉼
   assert.equal(result.step, 3);
   assert.equal(result.done, 'done');
   assert.equal(result.offer, true, '끝낸 뒤 도르에게 말하면 쉬어 갈지 묻는다');
+  assert.equal(result.herbDone, 'done');
+  assert.deepEqual(result.flaskUpgrade, { title: '회복 물약 강화',
+    rows: [{ label: '한 모금 회복량', before: '50 HP', after: '75 HP', change: '+25 HP' }] });
+  assert.deepEqual(result.potion, { heal: 75, before: 1, left: 0 }, '약초 의뢰를 보고하면 기존 병에서 75를 회복한다');
 });
 
 test('미연결 조연: 토비·종 사내·어머니는 전용 외형과 초상화, 풀무·종·고치 동작을 쓴다', async () => {
@@ -7597,4 +7628,60 @@ test('퀘스트 14 버티기: 결계에 들어서면 권속이 일어서고, 시
     return { step: cur.quests['mist-weaver'].step, reload: cur.holdoutReloadAt !== undefined, arenaOpen: cur.walkArea.contains(600, 1700) };`);
   assert.deepEqual(done, { step: 2, reload: true, arenaOpen: true });
   await evaluate(`localStorage.removeItem('untitled-rpg.quests'); true`);
+});
+
+test('나루 귀환: 약초 가게 할머니가 물약 병을 최대 3회로 늘려 주며 한 회분만 바로 채운다', async () => {
+  const state = {};
+  for (const q of QUESTS) {
+    if (q.id === 'rising-boat') break;
+    if (q.main) state[q.id] = { status: 'done', count: 0 };
+  }
+  state['rising-boat'] = { status: 'active', count: 0, step: 1 };
+  await load('ferry-village&companion=none');
+  const oldFlask = await evaluate(`(() => {
+    const stash = localStorage.getItem('untitled-rpg.flask');
+    localStorage.setItem('untitled-rpg.quests', ${JSON.stringify(serializeQuests(state))});
+    localStorage.setItem('untitled-rpg.flask', JSON.stringify({ version: 1, left: 0, extraCharges: 0, extraHeal: 0 }));
+    return stash;
+  })()`);
+  try {
+    await load('ferry-village&companion=none');
+    const result = await evaluate(`(async () => {
+      const { flaskMax } = await import('/src/items/healFlask.ts');
+      const s = window.__game.scene.getScene('game');
+      const bottle = () => [s.flask.left, flaskMax(s.flask)];
+      const before = bottle();
+      const joan = s.npcs.find(npc => npc.def.id === 'joan');
+      s.openDialogue(joan.spot);
+      while (s.dialogue.isOpen) s.dialogue.advance();
+      const after = bottle();
+      const step = s.quests['rising-boat'].step;
+      const panel = s.upgradeCelebration;
+      const notice = { title: panel.title.text, note: panel.note.text, rows: panel.notice.rows };
+      const waited = !s.traveling && panel.isOpen;
+      panel.confirmButton.emit('pointerdown');
+      panel.confirmButton.emit('pointerup');
+      const moved = s.traveling && !panel.isOpen;
+      const saved = JSON.parse(localStorage.getItem('untitled-rpg.flask'));
+      localStorage.setItem('untitled-rpg.flask', JSON.stringify({ ...saved, left: 0 }));
+      return { before, after, step, notice, waited, moved };
+    })()`);
+    assert.deepEqual(result, { before: [0, 2], after: [1, 3], step: 2, waited: true, moved: true,
+      notice: { title: '물약 병 확장', note: '물약 1회분을 채웠어요',
+        rows: [{ label: '최대 사용 횟수', before: '2회', after: '3회', change: '+1회' }] } });
+    await load('ferry-village&companion=none');
+    const reload = await evaluate(`(async () => {
+      const { flaskMax } = await import('/src/items/healFlask.ts');
+      const s = window.__game.scene.getScene('game');
+      return [s.flask.left, flaskMax(s.flask)];
+    })()`);
+    assert.deepEqual(reload, [0, 3]);
+  } finally {
+    await evaluate(`(() => {
+      localStorage.removeItem('untitled-rpg.quests');
+      const oldFlask = ${JSON.stringify(oldFlask)};
+      if (oldFlask === null) localStorage.removeItem('untitled-rpg.flask');
+      else localStorage.setItem('untitled-rpg.flask', oldFlask);
+    })()`);
+  }
 });

@@ -104,10 +104,7 @@ test('1장 서브 보상 아이템: 기념품(도시락 보자기·조약돌·�
   assert.deepEqual(parseInventory(serializeInventory(inv)), inv);
 });
 
-test('도르의 약초 주머니가 가방에 있으면 회복 물약 병이 더 채운다', async () => {
-  const { HERB_POUCH_BONUS, herbPouchBonus, itemEffectText, sell } = await import('../src/items/inventory.ts');
-  assert.equal(herbPouchBonus({ gold: 0, items: {} }), 0);
-  assert.equal(herbPouchBonus({ gold: 0, items: { 'dor-herb-pouch': 1 } }), HERB_POUCH_BONUS);
-  assert.match(itemEffectText('dor-herb-pouch'), /회복 물약/);
-  assert.equal(sell({ gold: 0, items: { 'dor-herb-pouch': 1 } }, 'dor-herb-pouch'), null);
+test('옛 가방을 불러올 때 보상에서 빠진 도르의 약초 주머니를 건너뛴다', () => {
+  const raw = JSON.stringify({ version: 1, gold: 9, items: { 'dor-herb-pouch': 1, 'blue-dew': 1 } });
+  assert.deepEqual(parseInventory(raw), { gold: 9, items: { 'blue-dew': 1 } });
 });

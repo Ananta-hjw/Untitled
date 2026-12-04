@@ -7,7 +7,7 @@ import type { SaveStorage } from '../entities/saveData.ts';
  * - 처음에는 최대 2회, 한 번에 체력 50.
  * - 치유소에서 치료받으면(로웬 치유소 침대, 에일라의 치료) 최대 횟수까지 다시 찬다.
  * - 이야기가 진행되면 upgradeFlask()로 최대 횟수(extraCharges)나 한 번에 채우는 체력(extraHeal)을 늘린다.
- * 도르의 약초 주머니가 가방에 있으면 한 번 마실 때 HERB_POUCH_BONUS만큼 더 채운다(장면이 bonus로 넘긴다).
+ * 완료한 퀘스트의 회복량 강화는 장면에서 bonus로 넘긴다.
  * 이 파일은 Phaser를 쓰지 않아 tools/heal-flask.test.mjs가 직접 불러 검사한다.
  */
 export const FLASK = {
@@ -26,6 +26,8 @@ export interface FlaskState {
   left: number;
   /** 이야기로 늘어난 최대 횟수 */
   extraCharges: number;
+  /** 이미 반영한 퀘스트 단계 보상의 추가 횟수 */
+  questCharges?: number;
   /** 이야기로 늘어난 한 번의 회복량 */
   extraHeal: number;
 }
@@ -36,10 +38,10 @@ export function newFlask(): FlaskState {
 
 /** 최대 횟수 */
 export function flaskMax(flask: FlaskState): number {
-  return Math.min(FLASK.maxCharges, FLASK.baseCharges + flask.extraCharges);
+  return Math.min(FLASK.maxCharges, FLASK.baseCharges + flask.extraCharges + (flask.questCharges ?? 0));
 }
 
-/** 한 번 마실 때 채우는 체력 (bonus: 약초 주머니 등) */
+/** 한 번 마실 때 채우는 체력 (bonus: 완료한 퀘스트의 강화 효과) */
 export function flaskHeal(flask: FlaskState, bonus = 0): number {
   return FLASK.baseHeal + flask.extraHeal + bonus;
 }
@@ -67,6 +69,13 @@ export function upgradeFlask(flask: FlaskState, gain: { charges?: number; heal?:
   return { ...next, left: Math.min(flaskMax(next), flask.left + (flaskMax(next) - before)) };
 }
 
+/** 새 퀘스트 단계 보상만 반영하고, 추가된 자리만 채운다. */
+export function applyStepFlaskCharges(flask: FlaskState, earned: number): FlaskState {
+  if (earned <= (flask.questCharges ?? 0)) return flask;
+  const next = { ...flask, questCharges: earned };
+  return { ...next, left: flask.left + flaskMax(next) - flaskMax(flask) };
+}
+
 // ---------------------------------------------------------------- 저장
 
 export const FLASK_SAVE_KEY = 'untitled-rpg.flask';
@@ -79,16 +88,18 @@ export function parseFlask(raw: string | null): FlaskState {
   let data: unknown;
   try { data = JSON.parse(raw); } catch { return flask; }
   if (typeof data !== 'object' || data === null || (data as { version?: unknown }).version !== FLASK_SAVE_VERSION) return flask;
-  const { left, extraCharges, extraHeal } = data as Record<string, unknown>;
+  const { left, extraCharges, extraHeal, questCharges } = data as Record<string, unknown>;
   const count = (v: unknown) => Number.isInteger(v) && (v as number) >= 0 ? v as number : undefined;
   flask.extraCharges = Math.min(FLASK.maxCharges - FLASK.baseCharges, count(extraCharges) ?? 0);
   flask.extraHeal = count(extraHeal) ?? 0;
+  const claimed = count(questCharges);
+  if (claimed) flask.questCharges = claimed;
   flask.left = Math.min(flaskMax(flask), count(left) ?? flaskMax(flask));
   return flask;
 }
 
 export function serializeFlask(flask: FlaskState): string {
-  return JSON.stringify({ version: FLASK_SAVE_VERSION, left: flask.left, extraCharges: flask.extraCharges, extraHeal: flask.extraHeal });
+  return JSON.stringify({ ...flask, version: FLASK_SAVE_VERSION });
 }
 
 export function loadFlask(storage: SaveStorage | undefined): FlaskState {

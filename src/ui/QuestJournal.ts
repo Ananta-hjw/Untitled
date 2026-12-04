@@ -310,12 +310,17 @@ export class QuestJournal {
       this.logPage = Math.min(this.logPage, this.logPages.length - 1);
     }
     this.detailLog.setText(this.logPages[this.logPage] ?? []);
+    const flaskCharges = (quest.rewardFlask?.charges ?? 0)
+      + (quest.steps ?? []).reduce((total, step) => total + (step.rewardFlaskCharges ?? 0), 0);
     const rewards = [
       ...(quest.rewardXp ? [`경험치 ${quest.rewardXp}`] : []),
       ...(quest.rewardGold ? [`${quest.rewardGold} G`] : []),
       ...(quest.rewardPromote ?? []).map(({ slot }) => `${SLOT_INFO[slot].name} 승급`),
       ...(quest.rewardEnhance ?? []).map(({ slot, levels }) => `${SLOT_INFO[slot].name} 강화 +${levels}`),
       ...(quest.rewardSkill ? ['기술 습득'] : []),
+      ...(quest.rewardFlask?.refill ? ['물약 병 채우기'] : []),
+      ...(flaskCharges ? [`물약 병 최대 횟수 +${flaskCharges}`] : []),
+      ...(quest.rewardFlask?.heal ? [`물약 회복량 +${quest.rewardFlask.heal}`] : []),
       ...(quest.rewardItems ?? []).map(({ id, count }) => `${ITEMS[id].name} ×${count}`),
       ...(quest.rewardGear ?? []).map(id => GEAR[id].name),
     ];
