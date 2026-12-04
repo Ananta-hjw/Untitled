@@ -5,7 +5,7 @@ import { FERRY_DOORS, FERRY_INTERIOR_MAPS, type FerryRoomId } from './ferryInter
 import { mapLength, mapPoint, mapRect, mapProp } from './mapScale.ts';
 import { VILLAGE_GATES, perimeterObstacles } from './villagePerimeter.ts';
 import type { EnemyKey } from '../combat/monsterTypes.ts';
-import { FIELD_BOUNDS, FIELD_PROPS, FIELD_POLYGON, insidePolygon } from './southFieldLayout.ts';
+import { FIELD_BOUNDS, FIELD_ENTRY, FIELD_PROPS, FIELD_POLYGON, insidePolygon } from './southFieldLayout.ts';
 import { WORLD_HEIGHT, WORLD_WIDTH } from '../config.ts';
 import type { DialogueId } from '../story/dialogues.ts';
 import { INTERACTABLES, type Interactable } from './interactables.ts';
@@ -129,7 +129,7 @@ const VILLAGE: GameMap = {
       arrive: { x: LINK_X, y: mapLength(1440) }, label: '▲ 마을 북쪽 (집)', labelAt: { x: LINK_X, y: mapLength(300) } },
     // 남쪽 입구 아치의 두 기둥 사이로 나간다.
     { to: 'south-field', zone: { left: SOUTH_GATE_PASSAGE.left, top: VILLAGE_GATES.south.y, right: SOUTH_GATE_PASSAGE.right, bottom: WORLD_HEIGHT },
-      arrive: { x: 1687.4, y: 600.6 }, label: '▼ 남쪽 들판', labelAt: { x: mapLength(1181), y: VILLAGE_GATES.south.y - mapLength(22) } },
+      arrive: FIELD_ENTRY, label: '▼ 남쪽 들판', labelAt: { x: mapLength(1181), y: VILLAGE_GATES.south.y - mapLength(22) } },
     { to: 'west-forest', zone: mapRect({ left: 0, top: 940, right: 112, bottom: 1160 }),
       arrive: mapPoint({ x: 2150, y: 1050 }), label: '◀ 서쪽 숲길', labelAt: mapPoint({ x: 150, y: 1000 }) },
     { to: 'east-stream', zone: { left: VILLAGE_GATES.east.x, top: VILLAGE_GATES.east.top, right: WORLD_WIDTH, bottom: VILLAGE_GATES.east.bottom },
@@ -148,7 +148,7 @@ const SOUTH_FIELD: GameMap = {
   props: [...FIELD_PROPS, southSign.prop],
   buildings: [],
   npcs: [],
-  spawn: { x: 1687.4, y: 600.6 },
+  spawn: FIELD_ENTRY,
   enemies: [
     ...[[2574, 1430], [858, 1644.5], [572, 1001]].map(([x, y]): MapEnemySpawn =>
       ({ key: 'slime-green', x, y })),

@@ -4122,7 +4122,8 @@ export class GameScene extends Phaser.Scene {
       this.slowSpeedScale = ASH_SLOW.speedScale;
       this.hud.showCallout('몸이 가벼워졌다');
     }
-    this.impacts.dust(player.x, player.y, 3, this.now, 30);
+    if (id === 'potion' && result.heal > 0) this.effects.startPotionGlow(player, this.now);
+    else this.impacts.dust(player.x, player.y, 3, this.now, 30);
     this.drawHud();
     this.saveInventory();
     this.refreshInventory();

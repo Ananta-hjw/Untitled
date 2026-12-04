@@ -10,6 +10,8 @@ export const FIELD_POLYGON = [
   2301.40625, 2223.203125, 89.375, 2223.203125,
 ];
 export const FIELD_BOUNDS = { left: 89.375, top: 234.609375, right: 3262.1875, bottom: 2223.203125 };
+// 북쪽 문턱을 지난 흙길 위. 입구 오른쪽 바위와 되돌아가는 출구 범위에서 떨어져 있다.
+export const FIELD_ENTRY = { x: 1520, y: 475 };
 
 /** 나무와 바위의 위치와 너비는 3432×2288 지면의 픽셀 좌표로 지정한다. */
 const OBJECTS: ReadonlyArray<readonly [VillageProp['frame'], number, number, number]> = [

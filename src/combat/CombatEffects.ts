@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { VERTICAL_SPEED_RATIO } from '../config';
+import type { Character } from '../entities/Character';
 import { HeroSprite } from '../entities/HeroSprite';
 import { interpolateSwingBlade, smoothSwingTrail, swingTrailArc, swingTrailEdge } from '../entities/attackMotion';
 import { weaponSmearStyle, type WeaponId } from '../entities/weaponPose';
@@ -11,6 +12,8 @@ const ATTACK_FADE_MS = 100;
 const SWING_REVEAL_MS = 16;
 const THRUST_FADE_IN_MS = 22;
 const GHOST_FADE_MS = 220;
+const POTION_GLOW_MS = 840;
+const POTION_MOTES = 13;
 
 const TRAIL_PALETTE: Record<TrailStyle, { outer: number; outerAlpha: number; inner: number; innerAlpha: number; core: number; widthScale: number }> = {
   stage1: { outer: 0x8ab8d8, outerAlpha: 0.22, inner: 0xdcf0ff, innerAlpha: 0.48, core: 0xf4fbff, widthScale: 0.80 },
@@ -51,9 +54,55 @@ interface GhostEffect {
 export class CombatEffects {
   private readonly attackPool: AttackEffect[] = [];
   private readonly ghostPool: GhostEffect[] = [];
+  private potionGlow?: { graphic: Phaser.GameObjects.Graphics; target: Character; startedAt: number };
 
   constructor(private readonly scene: Phaser.Scene) {
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, this.destroy, this);
+  }
+
+  startPotionGlow(target: Character, time: number): void {
+    if (!this.potionGlow || this.potionGlow.target !== target) {
+      this.potionGlow?.graphic.destroy();
+      const graphic = this.scene.add.graphics().setName('potion-recovery').setBlendMode(Phaser.BlendModes.ADD);
+      target.add(graphic);
+      this.potionGlow = { graphic, target, startedAt: time };
+    }
+    this.potionGlow.startedAt = time;
+    this.potionGlow.graphic.setActive(true).setVisible(true);
+    this.updatePotionGlow(time);
+  }
+
+  private updatePotionGlow(time: number): void {
+    const glow = this.potionGlow;
+    if (!glow?.graphic.active) return;
+    const age = time - glow.startedAt;
+    const graphic = glow.graphic.clear();
+    if (age >= POTION_GLOW_MS || !glow.target.alive) {
+      graphic.setActive(false).setVisible(false);
+      return;
+    }
+
+    // 발밑의 빛이 퍼진 뒤 작은 빛 입자가 몸 쪽으로 말려 올라온다.
+    const ring = Phaser.Math.Clamp(age / 430, 0, 1);
+    const radius = 30 + 50 * (1 - (1 - ring) ** 2);
+    const ringAlpha = (1 - ring) ** 1.6;
+    graphic.lineStyle(7, 0x57cfa3, 0.21 * ringAlpha).strokeEllipse(0, -4, radius * 2, radius * 0.62);
+    graphic.lineStyle(2.5, 0xc7ffd0, 0.84 * ringAlpha).strokeEllipse(0, -4, radius * 2, radius * 0.62);
+
+    for (let i = 0; i < POTION_MOTES; i++) {
+      const delay = 14 + (i % 5) * 34;
+      const life = 490 + (i % 4) * 58;
+      const t = (age - delay) / life;
+      if (t <= 0 || t >= 1) continue;
+      const angle = i * 2.4 + t * 2.9;
+      const reach = (56 + (i % 4) * 7) * (1 - t) ** 1.3 + 5;
+      const x = Math.cos(angle) * reach;
+      const y = Math.sin(angle) * reach * 0.26 - t * (95 + (i % 5) * 7);
+      const alpha = Math.sin(Math.PI * t) ** 0.8;
+      const size = (i % 3 === 0 ? 3.6 : 2.5) * (1 - t * 0.42);
+      graphic.fillStyle(0x53dba0, 0.25 * alpha).fillCircle(x, y, size * 2.6);
+      graphic.fillStyle(i % 3 === 0 ? 0xffedaf : 0xc8ffd4, 0.92 * alpha).fillCircle(x, y, size);
+    }
   }
 
   beginAttack(
@@ -342,6 +391,7 @@ export class CombatEffects {
   }
 
   update(time: number): void {
+    this.updatePotionGlow(time);
     for (const effect of this.attackPool) {
       if (!effect.graphic.active) continue;
       const alpha = this.alphaOf(effect, time);
@@ -369,6 +419,8 @@ export class CombatEffects {
   }
 
   private destroy(): void {
+    this.potionGlow?.graphic.destroy();
+    this.potionGlow = undefined;
     for (const effect of this.attackPool) effect.graphic.destroy();
     for (const effect of this.ghostPool) effect.object.destroy();
     this.attackPool.length = 0;
