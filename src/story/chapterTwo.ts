@@ -569,7 +569,13 @@ export const TANGLED_NETS = [{ x: 1000, y: 760 }, { x: 1480, y: 980 }, { x: 1620
  * 살펴보기 자리에 함께 그리는 소품 그림 (보일 때만). 텍스처 키, 원본 파일, 화면 너비.
  * 갈대 묶음은 src/assets/maps/ferry-village/quest-art/leaking-roof/, 그물은 reed-swamp/quest-art/tangled-nets/.
  */
-export const STORY_SPOT_ART: Record<string, { key: string; width: number }> = {
+export const STORY_SPOT_ART: Record<string, { key: string; width: number; flat?: boolean }> = {
+  'story-toby-trail-1': { key: 'quest-barefoot-1', width: 96, flat: true },
+  'story-toby-trail-2': { key: 'quest-barefoot-2', width: 84, flat: true },
+  'story-bronze-shard': { key: 'quest-bronze-shard', width: 42, flat: true },
+  ...Object.fromEntries([1, 2, 3, 4, 5].map(i =>
+    [`story-pass-herb-${i}`, { key: `quest-pass-herb-${i % 2 + 1}`, width: 58 }])),
+
   ...Object.fromEntries(REED_BUNDLES.map((_, i) => [`story-reed-bundle-${i + 1}`, { key: 'quest-reed-bundle', width: 200 }])),
   ...Object.fromEntries(TANGLED_NETS.map((_, i) => [`story-tangled-net-${i + 1}`, { key: `quest-net-${i + 1}`, width: 190 }])),
 };

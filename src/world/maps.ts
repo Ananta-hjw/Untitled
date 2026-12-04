@@ -58,8 +58,6 @@ export interface GameMap {
   bounds: Rect;
   /** Full painted world extent, independent of walkable bounds. */
   artBounds?: Rect;
-  /** 바닥 원화 1픽셀이 월드에서 차지하는 크기 (안개섬: 2). 없으면 1 */
-  artScale?: number;
   walkPolygon?: number[];
   obstacles?: Obstacle[];
   props: VillageProp[];

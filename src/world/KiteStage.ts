@@ -1,4 +1,7 @@
 import Phaser from 'phaser';
+import { DEPTH_UI } from '../config';
+import { menuButton, placeMenuButton } from '../ui/menuSkin';
+import kiteUrl from '../assets/chapter2/ux/kite.webp?url';
 import type { Npc } from '../entities/Npc';
 import { KITE, gustComing, startKite, stepKite, windAt, type KiteState, type Wind } from '../story/kiteFlight';
 
@@ -8,7 +11,12 @@ const WIND_COLOR: Record<Wind, string> = { calm: '#c9d3da', breeze: '#bfe8c8', g
 const READY_MS = 1200;
 /** 끝난 뒤 결과 글을 보여 주는 시간 */
 const RESULT_MS = 1800;
-const UI_DEPTH = 9000;
+const UI_DEPTH = DEPTH_UI + 12;
+const KITE_TEXTURE = 'finn-flight-kite';
+
+export function preloadKiteStage(scene: Phaser.Scene): void {
+  if (!scene.textures.exists(KITE_TEXTURE)) scene.load.image(KITE_TEXTURE, kiteUrl);
+}
 
 /**
  * 서브 9 "다시 나는 연"의 연 날리기 장면 (규칙은 story/kiteFlight.ts).
@@ -20,6 +28,9 @@ export class KiteStage {
   private elapsed = 0;
   private endedAt?: number;
   private readonly world: Phaser.GameObjects.Graphics;
+  private readonly kiteArt: Phaser.GameObjects.Image;
+  private readonly pullButton: Phaser.GameObjects.Text;
+  private readonly quitButton: Phaser.GameObjects.Text;
   private readonly ui: Phaser.GameObjects.Container;
   private readonly bars: Phaser.GameObjects.Graphics;
   private readonly windText: Phaser.GameObjects.Text;
@@ -27,10 +38,13 @@ export class KiteStage {
   private readonly hint: Phaser.GameObjects.Text;
   private readonly banner: Phaser.GameObjects.Text;
   private pose = '';
+  private pullPointer?: number;
+  private closed = false;
 
   constructor(private readonly scene: Phaser.Scene, private readonly finn: Npc,
-    private readonly onEnd: (result: 'success' | 'timeout') => void) {
-    this.world = scene.add.graphics().setDepth(100000).setName('kite-flight');
+    private readonly onEnd: (result: 'success' | 'timeout' | 'cancel') => void) {
+    this.world = scene.add.graphics().setDepth(5000).setName('kite-flight');
+    this.kiteArt = scene.add.image(0, 0, KITE_TEXTURE).setDepth(5001).setName('finn-flight-kite');
     const { width } = scene.scale.gameSize;
     const panel = scene.add.graphics();
     panel.fillStyle(0x10141c, 0.72).fillRoundedRect(-250, 0, 500, 118, 14);
@@ -42,7 +56,7 @@ export class KiteStage {
     const heightLabel = scene.add.text(-232, 94, '높이', { fontFamily: 'system-ui, sans-serif', fontSize: '15px', color: '#f6e7c4' });
     this.bars = scene.add.graphics();
     // 안내 글은 연과 겹치지 않게 화면 아래쪽(전투 버튼은 숨어 있다)에 둔다.
-    this.hint = scene.add.text(0, 600, '', {
+    this.hint = scene.add.text(0, 552, '', {
       fontFamily: 'system-ui, sans-serif', fontSize: '17px', color: '#ffffff', stroke: '#10141c', strokeThickness: 5, align: 'center',
     }).setOrigin(0.5, 0);
     this.banner = scene.add.text(0, 230, '', {
@@ -50,6 +64,17 @@ export class KiteStage {
     }).setOrigin(0.5).setVisible(false);
     this.ui = scene.add.container(width / 2, 14, [panel, title, this.windText, this.timeText, tensionLabel, heightLabel, this.bars, this.hint, this.banner])
       .setScrollFactor(0).setDepth(UI_DEPTH).setName('kite-flight-ui');
+    const buttons = scene.add.graphics().setScrollFactor(0).setDepth(UI_DEPTH + 1);
+    this.pullButton = menuButton(scene, UI_DEPTH + 2, '줄 당기기', () => undefined);
+    this.quitButton = menuButton(scene, UI_DEPTH + 2, '그만두기', () => this.cancel());
+    this.ui.add([buttons, this.pullButton, this.quitButton]);
+    placeMenuButton(buttons, this.pullButton, -88, 645, 154, 54, 'primary');
+    placeMenuButton(buttons, this.quitButton, 88, 645, 146, 54);
+    this.pullButton.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      if (!this.state.result && this.elapsed >= READY_MS) this.pullPointer = pointer.id;
+    });
+    scene.input.on('pointerup', this.release, this);
+    scene.input.on('pointerupoutside', this.release, this);
     this.setPose('kite-feed');
     // 핀과 강 위 하늘이 함께 보이게 카메라를 옮긴다(끝나면 장면이 다시 시온을 따라가게 한다).
     const cam = scene.cameras.main;
@@ -68,7 +93,8 @@ export class KiteStage {
   }
 
   /** stepMs만큼 흐른다. 끝나고 결과를 보여 준 뒤 onEnd를 부르면 true */
-  update(stepMs: number, pulling: boolean): boolean {
+  update(stepMs: number, keyboardPull: boolean): boolean {
+    const pulling = keyboardPull || this.pullPointer !== undefined;
     this.elapsed += stepMs;
     const ready = this.elapsed >= READY_MS;
     if (ready && !this.state.result) this.state = stepKite(this.state, stepMs, pulling);
@@ -76,12 +102,16 @@ export class KiteStage {
     if (s.result && this.endedAt === undefined) {
       this.endedAt = this.elapsed;
       this.banner.setText(s.result === 'success' ? '연이 높이 떠올랐다!' : '바람이 잦아들었다…').setVisible(true);
+      this.clearPull();
+      this.pullButton.disableInteractive();
+      this.quitButton.disableInteractive();
       this.setPose(s.result === 'success' ? 'kite-hold' : 'kite-ready');
     } else if (!s.result) {
       this.setPose(!ready ? 'kite-feed' : pulling ? 'kite-pull' : s.height > 0.75 ? 'kite-hold' : 'kite-feed');
     }
     this.draw(pulling && ready && !s.result);
     if (this.endedAt !== undefined && this.elapsed - this.endedAt >= RESULT_MS) {
+      this.closed = true;
       this.onEnd(s.result!);
       return true;
     }
@@ -108,16 +138,17 @@ export class KiteStage {
     const warn = gustComing(t);
     this.windText.setText(warn ? '바람 · 돌풍이 온다!' : WIND_TEXT[wind]).setColor(warn ? '#ffcf6a' : WIND_COLOR[wind]);
     this.timeText.setText(`${Math.max(0, Math.ceil((KITE.durationMs - t) / 1000))}초`);
-    this.hint.setText(s.result ? '' : this.elapsed < READY_MS ? '핀: "형, 얼레 같이 잡아! 바람 기다려…"'
-      : '누르고 있으면 줄 당기기 · 떼면 줄 풀기\n바람이 불 때 당기고, 줄이 빨개지면 풀어 주세요');
+    this.hint.setText(s.result ? '' : this.elapsed < READY_MS ? '핀: “형, 얼레 같이 잡아! 바람 기다려…”'
+      : '바람이 불 때 줄 당기기를 누르고, 줄이 빨개지면 놓으세요.');
+    this.pullButton.setText(pulling ? '줄 당기는 중' : '줄 당기기');
 
     // 강 위 하늘의 연: 핀의 손에서 오른쪽 위로, 높이에 따라 멀고 높이 뜬다.
     const g = this.world.clear();
-    const hand = { x: this.finn.x + 32, y: this.finn.y - 98 };
+    const hand = { x: this.finn.x + 18, y: this.finn.y - 75 };
     const h = s.height;
     const dipping = s.dipAt !== undefined && t - s.dipAt < 500;
     const sway = Math.sin(t / 260) * (8 + 10 * KITE.strength[wind]) + (dipping ? Math.sin(t / 40) * 14 : 0);
-    const kite = { x: hand.x + 150 + 260 * h + sway, y: hand.y - 80 - 340 * h + Math.cos(t / 330) * 6 };
+    const kite = { x: hand.x + 150 + 260 * h + sway, y: hand.y - 72 - 242 * h + Math.cos(t / 330) * 6 };
     // 바람결: 돌풍과 그 직전에는 강 위로 흰 바람 줄이 흐른다.
     const gusty = wind === 'gust' || warn;
     const streaks = wind === 'calm' && !warn ? 0 : gusty ? 7 : 3;
@@ -137,10 +168,9 @@ export class KiteStage {
     const size = 26 - 6 * h;
     const tilt = (dipping ? 0.6 : 0.15) * Math.sin(t / 120) + (pulling ? -0.12 : 0.05);
     const rot = (dx: number, dy: number) => ({ x: kite.x + dx * Math.cos(tilt) - dy * Math.sin(tilt), y: kite.y + dx * Math.sin(tilt) + dy * Math.cos(tilt) });
-    const top = rot(0, -size), right = rot(size * 0.75, 0), bottom = rot(0, size * 1.2), left = rot(-size * 0.75, 0);
-    g.fillStyle(0xd8342c, 1).fillTriangle(top.x, top.y, right.x, right.y, bottom.x, bottom.y).fillTriangle(top.x, top.y, left.x, left.y, bottom.x, bottom.y);
-    g.fillStyle(0xf26a4a, 1).fillTriangle(top.x, top.y, right.x, right.y, kite.x, kite.y);
-    g.lineStyle(1.5, 0x5a2a18, 0.9).lineBetween(top.x, top.y, bottom.x, bottom.y).lineBetween(left.x, left.y, right.x, right.y);
+    const bottom = rot(0, size);
+    const scale = size * 2 / this.kiteArt.height;
+    this.kiteArt.setPosition(kite.x, kite.y).setRotation(tilt).setScale(scale);
     let tail = bottom;
     for (let i = 1; i <= 5; i++) {
       const next = { x: bottom.x - i * 9 - 4 * Math.sin(t / 150 + i), y: bottom.y + i * 13 + 5 * Math.sin(t / 110 + i * 1.3) };
@@ -150,7 +180,22 @@ export class KiteStage {
     }
   }
 
+  clearPull(): void { this.pullPointer = undefined; }
+
+  cancel(): void {
+    if (this.closed || this.state.result) return;
+    this.closed = true;
+    this.onEnd('cancel');
+  }
+
+  private release(pointer: Phaser.Input.Pointer): void {
+    if (pointer.id === this.pullPointer) this.clearPull();
+  }
+
   destroy(): void {
+    this.scene.input.off('pointerup', this.release, this);
+    this.scene.input.off('pointerupoutside', this.release, this);
+    this.kiteArt.destroy();
     this.world.destroy();
     this.ui.destroy();
   }

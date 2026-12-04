@@ -24,6 +24,7 @@ export interface CloneSite {
   prop?: Point;
   target?: Phaser.GameObjects.Image;
   workMs?: number;
+  warning?: Point;
 }
 /** 갈대밭 미리보기의 자리 */
 export const PREVIEW_CLONE_SITES: readonly CloneSite[] = [
@@ -42,6 +43,7 @@ interface Clone {
   target: Point;
   /** 직접 그린 매듭·고치 (target이 있으면 없다) */
   prop?: Phaser.GameObjects.Graphics | Phaser.GameObjects.Image;
+  marker?: Phaser.GameObjects.Text;
   baseAlpha: number;
   workMs: number;
   cutAt?: number;
@@ -87,7 +89,11 @@ export class MistWeaverClones {
         : this.scene.add.image(site.prop.x, site.prop.y, 'mist-weaver-wrap', wrap.frames[2].name)
           .setOrigin(wrap.frames[2].originX, wrap.frames[2].originY).setScale(0.47).setDepth(site.prop.y)
           .setName('mist-clone-target-cocoon');
-      return { actor, site, role: site.role, target: site.actor, prop,
+      const marker = site.warning && this.scene.add.text(site.warning.x, site.warning.y,
+        site.role === 'untie' ? '! 매듭' : '! 고치', { fontFamily: 'system-ui, sans-serif', fontSize: '18px',
+          fontStyle: 'bold', color: '#ffd79e', backgroundColor: '#41221e' })
+        .setPadding(7, 4).setOrigin(.5).setResolution(2).setDepth(5010).setName('holdout-threat-marker');
+      return { actor, site, role: site.role, target: site.actor, prop, marker,
         baseAlpha: site.target?.alpha ?? 1, workMs: site.workMs ?? WORK_MS };
     }) };
   }
@@ -99,6 +105,7 @@ export class MistWeaverClones {
     const reached: CloneSite[] = [];
     for (const clone of cast.clones) {
       const over = elapsed >= TRAVEL_MS + clone.workMs;
+      clone.marker?.setVisible(clone.cutAt === undefined && !over).setAlpha(0.84 + 0.16 * Math.sin(elapsed / 130));
       if (clone.cutAt !== undefined || over) {
         if (over && clone.cutAt === undefined && !clone.done) {
           clone.done = true;
@@ -159,6 +166,7 @@ export class MistWeaverClones {
     for (const clone of this.cast?.clones ?? []) {
       clone.actor.destroy();
       clone.prop?.destroy();
+      clone.marker?.destroy();
       if (!clone.done) this.setTargetAlpha(clone, clone.baseAlpha);
     }
     this.cast = undefined;

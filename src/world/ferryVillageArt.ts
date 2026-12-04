@@ -18,6 +18,11 @@ import reedBundleUrl from '../assets/maps/ferry-village/quest-art/leaking-roof/r
 import net1Url from '../assets/maps/reed-swamp/quest-art/tangled-nets/net-1.webp?url';
 import net2Url from '../assets/maps/reed-swamp/quest-art/tangled-nets/net-2.webp?url';
 import net3Url from '../assets/maps/reed-swamp/quest-art/tangled-nets/net-3.webp?url';
+import trail1Url from '../assets/chapter2/ux/barefoot-trail-1.webp?url';
+import trail2Url from '../assets/chapter2/ux/barefoot-trail-2.webp?url';
+import bronzeShardUrl from '../assets/chapter2/ux/bronze-shard.webp?url';
+import herb1Url from '../assets/chapter2/ux/pass-herb-1.webp?url';
+import herb2Url from '../assets/chapter2/ux/pass-herb-2.webp?url';
 
 /** 서브 퀘스트 "새는 지붕"을 끝낸 뒤의 나루 여관 그림 (원래 여관 그림과 같은 크기) */
 export const FERRY_INN_REPAIRED = 'ferry-inn-repaired';
@@ -26,7 +31,9 @@ export const FERRY_INN_REPAIRED = 'ferry-inn-repaired';
 export function preloadStorySpotArt(scene: Phaser.Scene, map: string): void {
   const art: Array<[string, string]> = map === 'reed-swamp'
     ? [['quest-reed-bundle', reedBundleUrl], ['quest-net-1', net1Url], ['quest-net-2', net2Url], ['quest-net-3', net3Url]]
-    : map === 'ferry-village' ? [[FERRY_INN_REPAIRED, innRepairedUrl]] : [];
+    : map === 'ferry-village' ? [[FERRY_INN_REPAIRED, innRepairedUrl], ['quest-barefoot-1', trail1Url],
+      ['quest-barefoot-2', trail2Url], ['quest-bronze-shard', bronzeShardUrl]]
+      : map === 'east-pass' ? [['quest-pass-herb-1', herb1Url], ['quest-pass-herb-2', herb2Url]] : [];
   for (const [key, url] of art) if (!scene.textures.exists(key)) scene.load.image(key, url);
 }
 

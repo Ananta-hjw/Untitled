@@ -5,7 +5,7 @@ import type { VillageProp } from './villageLayout.ts';
 
 export const PASS_SHELTER = { x: 1800, y: 1420, width: 520 };
 export const PASS_FIRE = { x: 1840, y: 1585 };
-/** 도르의 숯가마 (서브 6 "마르타의 풀무"): 쉼터 동쪽 흙 둔덕. 그림은 EastPassScenery가 코드로 그린다. */
+/** 도르의 숯가마 (서브 6 "마르타의 풀무"): 쉼터 동쪽에 있는 가마의 지면 기준점. */
 export const PASS_KILN = { x: 2440, y: 1560 };
 export const PASS_LADDER_KEY = 'untitled-rpg.east-pass-ladder';
 export const PASS_LADDER_PROP = 'east-pass-rope-ladder';

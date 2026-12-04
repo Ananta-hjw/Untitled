@@ -4,8 +4,10 @@ import { FogApparition, preloadFogEncounter } from '../story/fogApparition';
 import type { QuestState } from '../story/quests';
 import { cocoonsOnIsland, cocoonsReleased, mistIslandStep, mistWeaverStep, shrineLit } from '../story/chapterTwo';
 import type { Interactable } from './interactables';
+import weaverShadowUrl from '../assets/monsters/mist-weaver/sd_idle.webp?url';
 import {
-  BELL_CARRY_PATH, BELL_HANG, COCOONS, GANTRY, ILLUSION_TREE, ISLAND_BOAT, LANTERN_LIGHT, REAL_WAYMARKER, ROPE_POST, SHRINE, SHRINE_LAMP, SIA_ILLUSION,
+  BELL_CARRY_PATH, BELL_HANG, COCOONS, GANTRY, ILLUSION_TREE, ILLUSION_WAYMARKER, ISLAND_BOAT, LANTERN_LIGHT,
+  REAL_WAYMARKER, ROPE_POST, SHRINE, SHRINE_LAMP, SIA_ILLUSION, islandTexture,
   type CocoonId,
 } from './mistIsland';
 import {
@@ -19,6 +21,22 @@ export const BELL_SCALE = 0.27;
 /** 등불 빛이 닿아 그림자를 만드는 거리 */
 const LIGHT_REACH = 560;
 const COCOON_DEPTH_LIFT = 2;
+const LIGHT_TEXTURE = 'island-lantern-falloff';
+const WEAVER_SHADOW = 'island-weaver-shadow';
+const FORK_LIGHT = { x: (REAL_WAYMARKER.x + ILLUSION_WAYMARKER.x) / 2, y: ILLUSION_WAYMARKER.y + 70 };
+
+function ensureLanternTexture(scene: Phaser.Scene): void {
+  if (scene.textures.exists(LIGHT_TEXTURE)) return;
+  const texture = scene.textures.createCanvas(LIGHT_TEXTURE, 256, 256)!;
+  const ctx = texture.context;
+  const gradient = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+  gradient.addColorStop(0, 'rgba(255, 196, 106, .42)');
+  gradient.addColorStop(.34, 'rgba(255, 175, 74, .21)');
+  gradient.addColorStop(1, 'rgba(255, 175, 74, 0)');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 256, 256);
+  texture.refresh();
+}
 
 /** 고치가 풀린 뒤의 모습: 구출 시트가 있는 사람은 깨어난 자세, 토비는 누운 그림, 조안은 장면의 NPC가 맡는다. */
 const RELEASED: Partial<Record<CocoonId, { file: string; frame?: string }>> = {
@@ -32,6 +50,7 @@ const RELEASED: Partial<Record<CocoonId, { file: string; frame?: string }>> = {
 export function preloadIslandStage(scene: Phaser.Scene): void {
   preloadMistIsland(scene, true);
   preloadFogEncounter(scene);
+  if (!scene.textures.exists(WEAVER_SHADOW)) scene.load.image(WEAVER_SHADOW, weaverShadowUrl);
 }
 
 /**
@@ -44,8 +63,8 @@ export class IslandStage {
   readonly cocoons = new Map<CocoonId, Phaser.GameObjects.Image>();
   private bell?: Phaser.GameObjects.Image;
   private readonly rope: Phaser.GameObjects.Graphics;
-  private readonly shadows: Phaser.GameObjects.Graphics;
-  private readonly glow: Phaser.GameObjects.Graphics;
+  private readonly shadows: Phaser.GameObjects.Image[] = [];
+  private readonly glow: Phaser.GameObjects.Image;
   private readonly lantern?: Phaser.GameObjects.Image;
   private sia?: FogApparition;
   private ropeShown = false;
@@ -54,8 +73,8 @@ export class IslandStage {
 
   constructor(private readonly scene: Phaser.Scene, state: QuestState) {
     registerMistIslandArt(scene);
-    this.shadows = scene.add.graphics().setDepth(-60).setName('island-shadows');
-    this.glow = scene.add.graphics().setDepth(-55).setBlendMode(Phaser.BlendModes.ADD).setName('island-lantern-glow');
+    ensureLanternTexture(scene);
+    this.glow = scene.add.image(0, 0, LIGHT_TEXTURE).setDepth(-65).setBlendMode(Phaser.BlendModes.ADD).setName('island-lantern-glow');
     this.rope = scene.add.graphics().setDepth(GANTRY.y - 1).setName('island-rope');
     const q13 = mistIslandStep(state), q14 = mistWeaverStep(state);
     // 섬을 둘러보는 동안은 시온이 등불을 든다. 버티기부터는 사당 기둥에 걸려 있다.
@@ -154,32 +173,48 @@ export class IslandStage {
     this.sia?.update(now);
     const light = this.lantern ? { x: hero.x + (hero.facing ?? 1) * 30, y: hero.y - 64 } : LANTERN_LIGHT;
     if (this.lantern) this.lantern.setPosition(light.x, light.y).setDepth(hero.y + 1);
-    const flicker = 1 + 0.05 * Math.sin(now / 90) + 0.03 * Math.sin(now / 37);
-    const glow = this.glow.clear();
-    for (let i = 4; i >= 1; i--) glow.fillStyle(0xffc46a, 0.035 * flicker).fillCircle(light.x, light.y + 40, 70 * i);
     this.drawShrineLamp(now);
-    const g = this.shadows.clear();
     const ground = { x: light.x, y: light.y + (this.lantern ? 64 : 205) };
-    const casters: Array<Point & { size: number }> = [
-      { ...REAL_WAYMARKER, size: 90 }, { ...ILLUSION_TREE, size: 90 },
-      ...[...this.cocoons.values()].map(c => ({ x: c.x, y: c.y, size: 44 })),
-      ...(this.bell?.visible ? [{ x: this.bell.x, y: this.bell.y + 4, size: 40 }] : []),
-      ...extra.map(p => ({ ...p, size: 90 })),
+    this.paintLight(now, ground, extra);
+  }
+
+  /** 살펴보는 동안 한 광원으로 두 표지석을 비추어 차이를 바로 비교한다. */
+  showForkComparison(now: number): void {
+    this.lantern?.setPosition(FORK_LIGHT.x, FORK_LIGHT.y - 64).setDepth(FORK_LIGHT.y + 1);
+    this.paintLight(now, FORK_LIGHT, []);
+  }
+
+  private paintLight(now: number, ground: Point, extra: readonly Point[]): void {
+    const flicker = 1 + 0.05 * Math.sin(now / 90) + 0.03 * Math.sin(now / 37);
+    this.glow.setPosition(ground.x, ground.y).setDisplaySize(LIGHT_REACH * 2, LIGHT_REACH * 1.25).setAlpha(0.8 * flicker);
+    const casters = [
+      { ...REAL_WAYMARKER, key: islandTexture('waymarker'), width: 115, height: 200, frame: '__BASE' },
+      { ...ILLUSION_TREE, key: 'east-pass-dead-tree', width: 156, height: 260, frame: '__BASE' },
+      ...[...this.cocoons.values()].map(c => ({ x: c.x, y: c.y, key: c.texture.key, width: 90, height: 132, frame: c.frame.name })),
+      ...(this.bell?.visible ? [{ x: this.bell.x, y: this.bell.y + 4, key: SHRINE_BELL_KEY, width: 110, height: 130, frame: '__BASE' }] : []),
+      ...extra.map(p => ({ ...p, key: WEAVER_SHADOW, width: 175, height: 225, frame: '__BASE' })),
     ];
-    for (const c of casters) {
-      const dx = c.x - ground.x, dy = (c.y - ground.y) * 1.6;
-      const distance = Math.hypot(dx, dy);
-      if (distance > LIGHT_REACH || distance < 8) continue;
+    casters.forEach((c, index) => {
+      let shadow = this.shadows[index];
+      const dx = c.x - ground.x, dy = c.y - ground.y;
+      const distance = Math.hypot(dx, dy * 1.6);
+      if (distance > LIGHT_REACH || distance < 8) {
+        shadow?.setVisible(false);
+        return;
+      }
+      if (!shadow) {
+        shadow = this.scene.add.image(c.x, c.y, c.key, c.frame).setOrigin(.5, .94)
+          .setDepth(-58).setTint(0x0c0a14).setTintMode(Phaser.TintModes.FILL).setName('island-cast-shadow');
+        this.shadows[index] = shadow;
+      } else if (shadow.texture.key !== c.key || shadow.frame.name !== c.frame) {
+        shadow.setTexture(c.key, c.frame).setTint(0x0c0a14).setTintMode(Phaser.TintModes.FILL);
+      }
       const fade = Math.sqrt(1 - distance / LIGHT_REACH);
-      // 그림 뒤에 가려지지 않게 몸 높이보다 길게 뻗는다(멀수록 더 길고 옅다).
-      const length = c.size * (2.4 + 2.2 * (1 - fade)) * flicker;
-      const ux = dx / distance, uy = dy / distance / 1.6;
-      g.fillStyle(0x0c0a14, 0.55 * fade);
-      // 밑동에서 빛 반대쪽으로 길게 뻗는 그림자
-      const w = c.size * 0.36;
-      g.fillTriangle(c.x - uy * w, c.y + ux * w * 0.5, c.x + uy * w, c.y - ux * w * 0.5, c.x + ux * length, c.y + uy * length);
-      g.fillEllipse(c.x + ux * length * 0.45, c.y + uy * length * 0.45, w * 1.6, w * 0.9);
-    }
+      const length = c.height * (1.06 + (1 - fade) * .62) * flicker;
+      shadow.setVisible(true).setPosition(c.x, c.y).setRotation(Math.atan2(dy, dx) + Math.PI / 2)
+        .setDisplaySize(c.width * .58, length).setAlpha(0.61 * fade);
+    });
+    for (let i = casters.length; i < this.shadows.length; i++) this.shadows[i]?.setVisible(false);
   }
 
   /** 등잔: 놋쇠 접시 위 작은 불꽃이 흔들리고, 사당 문간과 계단에 따뜻한 빛이 번진다. */
@@ -202,7 +237,7 @@ export class IslandStage {
     this.cocoons.clear();
     this.bell?.destroy();
     this.rope.destroy();
-    this.shadows.destroy();
+    this.shadows.forEach(shadow => shadow.destroy());
     this.glow.destroy();
     this.lantern?.destroy();
   }

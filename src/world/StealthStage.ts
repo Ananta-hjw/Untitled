@@ -76,15 +76,13 @@ export class StealthStage {
         if (hearsNoise(guard.sentry, hero.x, hero.y)) guard.look = { x: hero.x, y: hero.y, until: time + STEALTH.investigateMs };
       }
     }
-    let nearest: number | undefined;
     const watchers = this.guards.map(guard => this.watcher(guard, time));
-    for (const w of watchers) {
-      const d = hero.alive && !this.caught ? seenDistance(w, hero.x, hero.y, this.cover) : undefined;
-      if (d !== undefined && (nearest === undefined || d < nearest)) nearest = d;
-    }
+    const distances = watchers.map(w => hero.alive ? seenDistance(w, hero.x, hero.y, this.cover) : undefined);
+    const seen = distances.filter((distance): distance is number => distance !== undefined);
+    const nearest = seen.length ? Math.min(...seen) : undefined;
     if (!this.caught) this.alert = stepAlert(this.alert, nearest, dt * 1000);
     const level = this.caught ? 'caught' : alertLevel(this.alert);
-    this.draw(watchers, level, hero, time);
+    this.draw(watchers, distances, level, hero, time);
     if (level === 'caught' && !this.caught) {
       this.caught = true;
       return true;
@@ -92,26 +90,30 @@ export class StealthStage {
     return false;
   }
 
-  private draw(watchers: Watcher[], level: ReturnType<typeof alertLevel>, hero: { x: number; y: number }, time: number): void {
+  private draw(watchers: Watcher[], distances: (number | undefined)[], level: ReturnType<typeof alertLevel>, hero: { x: number; y: number }, time: number): void {
     const g = this.fans;
     g.clear();
     this.coneMask?.clear();
     const color = level === 'caught' ? 0xff4a3a : level === 'suspect' ? 0xffa53a : 0xfff0a0;
-    const alpha = level === 'calm' ? 0.16 : 0.24 + 0.08 * Math.sin(time / 90);
+
     // 그림 부채꼴은 평소 옅은 노랑, 의심하면 주황, 붙잡히기 직전 빨강으로 물들인다(바닥이 읽히도록 반투명).
-    this.cones?.setAlpha(level === 'calm' ? 0.8 : 0.9 + 0.1 * Math.sin(time / 90));
+
     watchers.forEach((w, i) => {
       const guard = this.guards[i];
+      const seesHero = distances[i] !== undefined;
+      const looking = !!guard.look && time < guard.look.until;
+      const caught = seesHero && level === 'caught';
+      const suspect = seesHero && level === 'suspect';
+      const fanColor = caught ? 0xff4a3a : suspect || looking ? 0xffa53a : 0xfff4c8;
+      const alpha = suspect || caught ? 0.24 + 0.08 * Math.sin(time / 90) : 0.16;
       guard.npc.faceTowards(w.x + w.facing.x * 100, w.y + w.facing.y * 100);
       const fan = visionFan(w, this.cover) as Phaser.Math.Vector2[];
       if (guard.cone && this.coneMask) {
-        guard.cone.setRotation(Math.atan2(w.facing.y, w.facing.x)).setTint(level === 'calm' ? 0xfff4c8 : color);
+        guard.cone.setRotation(Math.atan2(w.facing.y, w.facing.x)).setTint(fanColor).setAlpha(suspect || caught ? .95 : .8);
         this.coneMask.fillStyle(0xffffff, 1).fillPoints(fan, true);
-      } else g.fillStyle(color, alpha).fillPoints(fan, true);
-      g.lineStyle(2, color, alpha + 0.2).strokePoints(fan, true);
-      const looking = guard.look && time < guard.look.until;
-      const caught = level === 'caught';
-      guard.mark.setVisible(caught || level === 'suspect' || !!looking)
+      } else g.fillStyle(fanColor, alpha).fillPoints(fan, true);
+      g.lineStyle(2, fanColor, alpha + 0.2).strokePoints(fan, true);
+      guard.mark.setVisible(caught || suspect || looking)
         .setTexture(caught ? BRONZE_ART.detected : BRONZE_ART.suspicion).setDisplaySize(MARK_SIZE, MARK_SIZE)
         .setY(guard.sentry.y - guard.npc.def.height - 30 - Math.abs(Math.sin(time / 260)) * 6);
     });

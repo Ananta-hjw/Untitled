@@ -6,8 +6,8 @@ import { mapPreview, type MapPreview } from './mapPreview';
 
 const FONT = 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
 const DEPTH = DEPTH_UI + 50;
-interface Label { text: Phaser.GameObjects.Text; point: Point; direction?: Cardinal; target?: MapId }
-interface Dots { npcs: Point[]; enemies: Point[] }
+interface Label { text: Phaser.GameObjects.Text; point: Point; direction?: Cardinal; target?: MapId; boat?: boolean; caption?: string }
+interface Dots { npcs: Point[]; enemies: Point[]; objective?: Point & { caption: string } }
 
 /** Actual current-map art, with current positions. Opening pauses gameplay; it never travels on click. */
 export class WorldMap {
@@ -19,6 +19,7 @@ export class WorldMap {
   private readonly subtitle: Phaser.GameObjects.Text;
   private readonly closeButton: Phaser.GameObjects.Text;
   private readonly compass: Phaser.GameObjects.Text;
+  private readonly objective: Phaser.GameObjects.Text;
   private readonly here: Phaser.GameObjects.Arc;
   private readonly legend: Phaser.GameObjects.Text[];
   private readonly labels: Label[] = [];
@@ -46,6 +47,12 @@ export class WorldMap {
     this.closeButton.setInteractive({ useHandCursor: true }).on('pointerup', () => this.close());
     this.compass = this.text('북 ↑', 16, '#f5deb0').setPadding(8, 5).setBackgroundColor('#17241d');
     this.here = scene.add.circle(0, 0, 7, 0x67d6ff).setStrokeStyle(2.5, 0xffffff).setScrollFactor(0).setDepth(DEPTH + 6);
+    this.objective = this.text('', 15, '#d5c5ff').setOrigin(.5, 1).setPadding(6, 4).setBackgroundColor('#252037');
+    if (map.id === 'ferry-village') {
+      for (const [caption, x, y] of [['윗선착장', 3520, 1040], ['아래 선착장', 3520, 2110]] as const) {
+        this.labels.push({ point: { x, y }, text: this.text(caption, 15, '#bde9e9').setOrigin(.5, 0).setStroke('#142019', 4) });
+      }
+    }
     this.legend = [this.text('● 내 위치', 16, '#67d6ff'), this.text('● 마을 사람', 16, '#f8edce'),
       this.text('● 몬스터', 16, '#ff8a78'), this.text('◆ 연결 통로', 16, '#f3c568')];
     for (const building of map.buildings) {
@@ -76,6 +83,15 @@ export class WorldMap {
       text: this.text(`${CARDINAL[direction].arrow} ${MAPS[target].name}${shortcut ? ' 지름길' : ''}`, 17, '#ffe2a0')
         .setPadding(8, 5).setBackgroundColor('#17241d').setVisible(this.open) });
   }
+  setBoat(point?: Point & { target: MapId }): void {
+    const old = this.labels.findIndex(l => l.boat);
+    if (old >= 0) this.labels.splice(old, 1)[0].text.destroy();
+    if (!point) return;
+    const caption = `${MAPS[point.target].name}행`;
+    this.labels.push({ point, target: point.target, direction: 'south', boat: true, caption,
+      text: this.text('', 17, '#ffe2a0').setPadding(8, 5).setBackgroundColor('#17241d') });
+  }
+
   show(player: Point, dots: Dots, blocked: boolean | ReadonlySet<MapId> = false, blockNote = ''): void {
     this.player = { x: player.x, y: player.y };
     this.dots = dots; this.blocked = blocked; this.blockNote = blockNote;
@@ -131,6 +147,7 @@ export class WorldMap {
       const locked = typeof this.blocked === 'boolean' ? this.blocked : !!label.target && this.blocked.has(label.target);
       dot(label.point, locked ? 0x9c9b8a : 0xf3c568, 5);
       t.setColor(locked ? '#b6b4a6' : '#ffe2a0');
+      if (label.boat) t.setText(`◆ ${label.caption}${locked ? ' · 잠김' : ''}`);
       const dir = label.direction;
       t.setOrigin(dir === 'east' ? 1 : dir === 'west' ? 0 : .5, dir === 'north' ? 0 : dir === 'south' ? 1 : .5)
         .setPosition(p.x + (dir === 'east' ? -14 : dir === 'west' ? 14 : 0), p.y + (dir === 'north' ? 14 : dir === 'south' ? -14 : 0));
@@ -138,6 +155,15 @@ export class WorldMap {
       const box = t.getBounds();
       t.x += Math.max(0, r.x + 5 - box.left) - Math.max(0, box.right - r.x - r.w + 5);
       t.y += Math.max(0, r.y + 5 - box.top) - Math.max(0, box.bottom - r.y - r.h + 5);
+    }
+    const target = this.dots.objective;
+    this.objective.setVisible(!!target);
+    if (target) {
+      const marker = this.project(target);
+      dot(target, 0xc5abff, 5.5);
+      this.objective.setText(`◆ ${target.caption}`);
+      this.objective.setPosition(Phaser.Math.Clamp(marker.x, r.x + this.objective.width / 2, r.x + r.w - this.objective.width / 2),
+        Math.max(r.y + this.objective.height + 5, marker.y - 10));
     }
     const p = this.project(this.player); this.here.setPosition(p.x, p.y);
     const positions = [-220, -80, 65, 210];
@@ -150,7 +176,7 @@ export class WorldMap {
 
   private setVisible(visible: boolean): void {
     for (const object of [this.shade, this.panel, this.image, this.marks, this.title, this.subtitle,
-      this.closeButton, this.compass, this.here, ...this.legend, ...this.labels.map(l => l.text)]) object.setVisible(visible);
+      this.closeButton, this.compass, this.here, this.objective, ...this.legend, ...this.labels.map(l => l.text)]) object.setVisible(visible);
   }
   private text(content: string, size: number, color: string): Phaser.GameObjects.Text {
     return this.scene.add.text(0, 0, content, { fontFamily: FONT, fontSize: `${size}px`, fontStyle: 'bold', color })
