@@ -83,6 +83,7 @@ import {
   CURRENT_CHAPTER_MAX_RANK, GEAR, MAX_RANK, SLOT_INFO, addGear, armorAppearanceRank, buyGear, enhanceSlot, equip, gearBonus,
   grantEnhance, grantSlotRank, promoteSlotWithCost, promotionRecipe, rankLabel, sellGear, unequip, weaponAppearanceLabel, weaponAppearanceName,
   type EnhanceSlotId, type GearId, type GearShopId,
+  gearScales,
 } from '../items/equipment';
 import { weaponVisualForRank } from '../entities/weaponPose';
 import { CharacterPanel, type CharacterTab, type CharacterView } from '../ui/CharacterPanel';
@@ -4538,7 +4539,7 @@ export class GameScene extends Phaser.Scene {
   /** 레벨·분배한 능력치·장비로 전투 수치를 다시 계산한다. */
   private recomputeStats(): void {
     const stats = totalStats(this.character.alloc, gearBonus(this.character.gear));
-    this.derived = deriveStats(this.progress.level, stats);
+    this.derived = deriveStats(this.progress.level, stats, gearScales(this.character.gear));
     this.stats = { maxHp: this.derived.maxHp, damageMin: this.derived.damageMin, damageMax: this.derived.damageMax };
     this.maxMp = this.derived.maxMp;
   }
@@ -4641,7 +4642,7 @@ export class GameScene extends Phaser.Scene {
 
     const before = totalStats(this.character.alloc, gearBonus(previous));
     const after = totalStats(this.character.alloc, gearBonus(gear));
-    const oldDerived = deriveStats(this.progress.level, before), newDerived = deriveStats(this.progress.level, after);
+    const oldDerived = deriveStats(this.progress.level, before, gearScales(previous)), newDerived = deriveStats(this.progress.level, after, gearScales(gear));
     const rows: UpgradeRow[] = promoted.map(slot => ({
       label: `${SLOT_INFO[slot].name} 승급 단계`, before: rankLabel(previous.rank[slot]), after: rankLabel(gear.rank[slot]),
     }));
@@ -4655,6 +4656,9 @@ export class GameScene extends Phaser.Scene {
       const change = delta === newDerived.damageMax - oldDerived.damageMax ? `+${delta}` : undefined;
       rows.push({ label: '공격력', before: attack(oldDerived), after: attack(newDerived), change });
     }
+    // 무기 승급은 힘 대신 최종 공격력 배율을 올린다.
+    const oldScale = gearScales(previous).damage, newScale = gearScales(gear).damage;
+    if (oldScale !== newScale) rows.push({ label: '공격력 배율', before: `×${oldScale}`, after: `×${newScale}`, change: `+${Math.round((newScale - oldScale) * 100)}%` });
     add('최대 체력', oldDerived.maxHp + this.herb, newDerived.maxHp + this.herb);
     const addPercent = (label: string, a: number, b: number) => {
       const value = (n: number) => `${Math.round(n * 1000) / 10}%`;

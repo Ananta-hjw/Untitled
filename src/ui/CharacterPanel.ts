@@ -5,7 +5,7 @@ import {
   ENHANCE_SLOT_IDS, GEAR, GEAR_IDS, MAX_RANK, SLOT_IDS, SLOT_INFO,
   armorAppearanceLabel, armorAppearanceRank, armorPromotionStatus, canAffordPromotion, canSmithyWork,
   enhanceCost, fits, gearCount, gearForSale, isEnhanceSlot, promotionRecipe, rankLabel,
-  slotDisplayName, slotIconId, slotStats, weaponAppearanceLabel,
+  slotDisplayName, slotIconId, slotStats, weaponAppearanceLabel, weaponDamageScale, gearScales, armorTakenScale,
   type AccessorySlotId, type EnhanceSlotId, type Gear, type GearId, type GearShopId, type SlotId,
 } from '../items/equipment';
 import { ITEMS, ITEM_IDS, canUse, countOf, itemEffectText, type Inventory, type ItemId } from '../items/inventory';
@@ -440,7 +440,7 @@ export class CharacterPanel {
       const row = this.statRows[i];
       const left = x + (i % 2) * (cardWidth + columnGap), top = y + 36 + Math.floor(i / 2) * rowPitch;
       const info = STAT_INFO[id], bonus = view.bonus[id] ?? 0;
-      const detail = statCardDetail(view.level, view.stats, id);
+      const detail = statCardDetail(view.level, view.stats, id, gearScales(view.gear));
       drawMenuCard(g, left, top, cardWidth, cardHeight);
       row.icon.set('stats', id, { glyph: info.short, color: STAT_COLORS[id] }).setPosition(left + 32, top + 33).setVisible(true);
       row.name.setText(info.name).setPosition(left + 62, top + 21).setVisible(true);
@@ -640,13 +640,19 @@ export class CharacterPanel {
     const badge = slot === 'weapon' ? weaponAppearanceLabel(rk) : armorAppearanceLabel(armor.stage);
     this.detailBadge.setText(badge).setColor(MENU_COLOR.gold).setPosition(x + 88, y + 58).setVisible(true);
 
-    const curText = statsText(slotStats(slot, lv, rk)) || '없음';
+    // 무기 승급은 능력치 대신 최종 공격력 배율을 준다.
+    const effect = (enhance: number, rank: number) => {
+      const parts = [statsText(slotStats(slot, enhance, rank))].filter(Boolean);
+      if (slot === 'weapon' && rank > 0) parts.push(`공격력 ×${weaponDamageScale(rank)}`);
+      return parts.join(' · ');
+    };
+    const curText = effect(lv, rk) || '없음';
     const specs: Array<{ label: string; value: string; color?: string }> = [
       { label: '현재 효과', value: curText, color: MENU_COLOR.ink },
     ];
 
     if (mode === 'inspect') {
-      specs.push({ label: `다음 강화 (+${lv + 1})`, value: statsText(slotStats(slot, lv + 1, rk)), color: MENU_COLOR.gold });
+      specs.push({ label: `다음 강화 (+${lv + 1})`, value: effect(lv + 1, rk), color: MENU_COLOR.gold });
       if (slot !== 'weapon' && armor.nextStage !== null) {
         const miss = armor.missing.map((s) => SLOT_INFO[s].name).join('·');
         specs.push({ label: `방어구 외형 (${rankLabel(armor.nextStage)})`, value: `${armor.readyCount}/${armor.total} · 미달 ${miss}`, color: '#d8ccb6' });
@@ -663,7 +669,7 @@ export class CharacterPanel {
     if (mode === 'enhance') {
       const cost = enhanceCost(slot, lv);
       const enabled = view.inventory.gold >= cost;
-      specs.push({ label: `강화 시 (+${lv + 1})`, value: statsText(slotStats(slot, lv + 1, rk)), color: MENU_COLOR.gold });
+      specs.push({ label: `강화 시 (+${lv + 1})`, value: effect(lv + 1, rk), color: MENU_COLOR.gold });
       specs.push({ label: '필요 골드', value: `${cost.toLocaleString()} G`, color: enabled ? MENU_COLOR.gold : MENU_COLOR.danger });
       this.renderDetailBody(
         x, right, y, bottom, specs,
@@ -706,12 +712,13 @@ export class CharacterPanel {
       return;
     }
 
-    specs.push({ label: `승급 시 (${rankLabel(recipe.targetRank)})`, value: statsText(slotStats(slot, lv, recipe.targetRank)), color: MENU_COLOR.gold });
+    specs.push({ label: `승급 시 (${rankLabel(recipe.targetRank)})`, value: effect(lv, recipe.targetRank), color: MENU_COLOR.gold });
     if (slot === 'weapon') {
       specs.push({ label: '외형 변화', value: `${weaponAppearanceLabel(rk)} → ${weaponAppearanceLabel(recipe.targetRank)}`, color: '#d8ccb6' });
     } else if (armor.nextStage !== null) {
       const miss = armor.missing.map((s) => SLOT_INFO[s].name).join('·');
       specs.push({ label: `4부위 일치 (${rankLabel(armor.nextStage)})`, value: `${armor.readyCount}/${armor.total} · 미달 ${miss}`, color: '#d8ccb6' });
+      specs.push({ label: '세트 보너스', value: `받는 피해 −${Math.round((1 - armorTakenScale(armor.nextStage)) * 100)}%`, color: '#d8ccb6' });
     }
     const goldOk = view.inventory.gold >= recipe.gold;
     const matOk = recipe.materials.every((m) => countOf(view.inventory, m.id) >= m.count);

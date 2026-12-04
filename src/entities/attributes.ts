@@ -63,8 +63,16 @@ export interface DerivedStats {
   critDamage: number;
 }
 
-/** 레벨(기본 성장)과 최종 능력치로 전투 수치를 만든다. */
-export function deriveStats(level: number, stats: StatBlock): DerivedStats {
+/** 승급 보너스 배율 (items/equipment.ts gearScales). 공격력과 받는 피해에 곱한다. */
+export interface StatScales {
+  damage: number;
+  taken: number;
+}
+
+export const NO_SCALES: StatScales = { damage: 1, taken: 1 };
+
+/** 레벨(기본 성장)과 최종 능력치, 승급 배율로 전투 수치를 만든다. */
+export function deriveStats(level: number, stats: StatBlock, scales: StatScales = NO_SCALES): DerivedStats {
   const over = (id: StatId) => stats[id] - ATTRIBUTES.base;
   const base = statsForLevel(level);
   const strBonus = Math.round(ATTRIBUTES.damagePerStr * over('str'));
@@ -72,10 +80,10 @@ export function deriveStats(level: number, stats: StatBlock): DerivedStats {
   const dexOver = Math.max(0, over('dex'));
   return {
     maxHp: Math.max(1, base.maxHp + ATTRIBUTES.hpPerVit * over('vit')),
-    damageMin: Math.max(1, base.damageMin + strBonus),
-    damageMax: Math.max(1, base.damageMax + strBonus),
+    damageMin: Math.max(1, Math.round((base.damageMin + strBonus) * scales.damage)),
+    damageMax: Math.max(1, Math.round((base.damageMax + strBonus) * scales.damage)),
     maxMp: Math.max(1, maxManaForLevel(level)),
-    damageTaken: Math.max(ATTRIBUTES.minDamageTaken, Math.round((1 - ATTRIBUTES.defensePerDef * defOver) * 1000) / 1000),
+    damageTaken: Math.max(ATTRIBUTES.minDamageTaken, Math.round((1 - ATTRIBUTES.defensePerDef * defOver) * scales.taken * 1000) / 1000),
     dodgeCooldown: Math.max(ATTRIBUTES.minDodgeScale, 1 - ATTRIBUTES.dodgePerDex * dexOver),
     critChance: Math.min(1, HIT_FEEL.critChance + ATTRIBUTES.critPerDex * dexOver),
     critDamage: HIT_FEEL.critDamage + ATTRIBUTES.critDamagePerDex * dexOver,
@@ -102,9 +110,9 @@ export interface StatCardDetail {
  * 상태창 각 능력치 카드용 구조화 미리보기:
  * 한 줄 핵심 규칙(summary) + 항목별 "현재 → 다음" 정렬 행(rows).
  */
-export function statCardDetail(level: number, stats: StatBlock, stat: StatId): StatCardDetail {
-  const now = deriveStats(level, stats);
-  const next = deriveStats(level, { ...stats, [stat]: stats[stat] + 1 });
+export function statCardDetail(level: number, stats: StatBlock, stat: StatId, scales: StatScales = NO_SCALES): StatCardDetail {
+  const now = deriveStats(level, stats, scales);
+  const next = deriveStats(level, { ...stats, [stat]: stats[stat] + 1 }, scales);
   const pct = (v: number) => `${Math.round(v * 100)}%`;
   const pct1 = (v: number) => `${(Math.round(v * 1000) / 10).toString()}%`;
   switch (stat) {
@@ -148,9 +156,9 @@ export function statCardDetail(level: number, stats: StatBlock, stat: StatId): S
 /**
  * 능력치를 하나 올리면 무엇이 얼마나 바뀌는지 (상태창 안내). 실제 계산(deriveStats)으로 앞뒤를 비교한다.
  */
-export function statGain(level: number, stats: StatBlock, stat: StatId): string {
-  const now = deriveStats(level, stats);
-  const next = deriveStats(level, { ...stats, [stat]: stats[stat] + 1 });
+export function statGain(level: number, stats: StatBlock, stat: StatId, scales: StatScales = NO_SCALES): string {
+  const now = deriveStats(level, stats, scales);
+  const next = deriveStats(level, { ...stats, [stat]: stats[stat] + 1 }, scales);
   const pct = (v: number) => `${Math.round(v * 100)}%`;
   const pct1 = (v: number) => `${(Math.round(v * 1000) / 10).toString()}%`;
   switch (stat) {

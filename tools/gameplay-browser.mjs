@@ -2814,13 +2814,14 @@ test('캐릭터 창: 포인트로 능력치를 올리고, 도란에게 장비를
   // 민첩 확률 회피를 없애며 '회피 확률' 줄도 뺐다(9645ade): 공격력·체력·마나·받는 피해·회피 재사용 대기·치명타 확률·치명타 피해
   assert.deepEqual(result.panelCounts, { stats: 4, metrics: 7 });
   assert.equal(result.frozen, true);
-  assert.equal(result.before.points, 6);
-  assert.deepEqual(result.vit, { maxHp: result.before.maxHp + 10, points: 4 });
+  assert.equal(result.before.points, 4);
+  assert.deepEqual(result.vit, { maxHp: result.before.maxHp + 6, points: 2 });
   assert.equal(result.smithy, true, JSON.stringify(result));
   assert.equal(result.gold, 310);
   assert.equal(result.hands, 1);
   assert.equal(result.equipped, 'clover-charm');
-  assert.ok(result.damage > result.before.damage, JSON.stringify(result));
+  // 힘 1포인트는 공격력 +0.6이라 장갑 +1(힘 +1)만으로는 반올림한 공격력이 그대로일 수 있다.
+  assert.ok(result.damage >= result.before.damage, JSON.stringify(result));
   assert.ok(result.critChance > result.before.critChance && result.critDamage > result.before.critDamage, JSON.stringify(result));
   // 다시 불러와도 분배·강화·장신구가 남는다.
   await load('in-smithy');
@@ -2838,7 +2839,6 @@ test('막기는 누른 순간 잠깐만 막는 패링이다: 앞에서 온 공�
     const g = window.__game, s = g.scene.getScene('game'), p = s.player, e = s.enemies[0];
     let t = performance.now();
     const settle = () => { for (let i = 0; i < 60; i++) g.step(t += 16, 16); };
-    s.derived.evadeChance = 0;
     const strike = (side) => {
       // 막기 판정은 주인공이 보는 쪽(위·아래 포함)으로 정한다. 이 검사는 옆을 보고 막는다.
       p.sprite.setAttackFacing(p.facing > 0 ? 'right' : 'left');
@@ -2892,7 +2892,6 @@ test('연타와 흡수: 추적자는 예비 동작 중 따라오며 2연타를 �
     const e = s.enemies.find(x => x.kind === 'corrosion-tracker');
     for (const other of s.enemies) if (other !== e) other.character.placeAt(other.character.x, other.character.y + 2000);
     s.enemies = [e];
-    s.derived.evadeChance = 0;
     p.hp = p.maxHp;
     e.character.placeAt(p.x + 90, p.y);
     p.face(1);
@@ -2970,7 +2969,6 @@ test('원거리 공격 패링은 온 방향으로 그대로 되돌려 보내 사
     const step = (n = 1) => { for (let i = 0; i < n; i++) g.step(t += 16, 16); };
     const [shooter, bystander] = s.enemies.filter(x => x.kind === 'waterdrop-mushroom');
     s.enemies = bystander ? [shooter, bystander] : [shooter];
-    s.derived.evadeChance = 0;
     p.revive(1000, 650); p.invulnerableUntil = 0;
     shooter.character.revive(1260, 650); shooter.state = 'wander';
     if (bystander) { bystander.character.revive(1020, 730); bystander.state = 'wander'; }
@@ -3016,7 +3014,6 @@ test('정예의 돌진은 정밀 패링해도 멈추지 않고 원래 가려던 
       const e = s.enemies.find(x => x.kind === ${JSON.stringify(kind)});
       for (const other of s.enemies) if (other !== e) other.character.placeAt(other.character.x, other.character.y + 2000);
       s.enemies = [e];
-      s.derived.evadeChance = 0;
       p.hp = p.maxHp;
       e.character.placeAt(p.x + 200, p.y);
       p.face(1); p.sprite.setAttackFacing('right');
@@ -3052,7 +3049,6 @@ test('패링마다 공명 구슬이 1/3씩 차고, 구슬 다섯 개가 다 차�
     const g = window.__game, s = g.scene.getScene('game'), p = s.player, e = s.enemies[0];
     let t = performance.now();
     const step = (n = 1) => { for (let i = 0; i < n; i++) g.step(t += 16, 16); };
-    s.derived.evadeChance = 0;
     localStorage.removeItem('untitled-rpg.resonance'); s.resonanceCharge = 0; s.resonanceUntil = 0;
     // 앞선 시험의 약초 기운(보너스 최대 체력)이 남아 있으면 첫 피격 때 최대 체력이 바뀌어 피해를 잘못 잰다.
     s.herb = 0; p.setMaxHp(s.stats.maxHp, true);
@@ -3087,7 +3083,6 @@ test('패링마다 공명 구슬이 1/3씩 차고, 구슬 다섯 개가 다 차�
     // 10초가 지나면 끝난다.
     step(Math.ceil(10000 / 16) + 5);
     const ended = !s.resonating && !s.resonanceAura.visible && s.resonanceDamage() === 1;
-    s.derived.evadeChance = 0.0;
     return { noCharge, notYet, third, one, saved, normal, reduced, expected: Math.max(1, Math.round(normal * 0.8)), active, spent, aura, scale, ended };
   })()`);
   assert.equal(result.noCharge, true);
@@ -3150,7 +3145,7 @@ test('시온이 쓰러지면 누구에게 몇 번 얼마나 맞았는지 보여 
     const g = window.__game, s = g.scene.getScene('game'), p = s.player;
     let t = performance.now();
     const e = s.enemies[0], c = e.character;
-    s.derived.evadeChance = 0; s.blocking = false; s.mp = 1;
+    s.blocking = false; s.mp = 1;
     let hits = 0;
     while (p.alive && hits < 200) {
       c.placeAt(p.x - 60, p.y); c.facing = 1; p.invulnerableUntil = 0;
@@ -3205,7 +3200,6 @@ test('잔광: 쓰러지면 골드·공명 전부가 그 자리에 남고 공명�
     s.saveQuests();
     s.inventory = { ...s.inventory, gold: 120 }; s.setResonanceCharge(9);
     const e = s.enemies[0], c = e.character;
-    s.derived.evadeChance = 0;
     let hits = 0;
     while (p.alive && hits < 200) {
       c.placeAt(p.x - 60, p.y); c.facing = 1; p.invulnerableUntil = 0;
@@ -3414,7 +3408,7 @@ test('패링: 따라붙은 추적자가 몸이 겹칠 만큼 가까우면 조준
       e.character.revive(p.x + ox, p.y + oy);
       e.beginWindup(s.now, p.x - e.character.x, p.y - e.character.y);
       const aim = e.aimVector, before = p.hp;
-      s.derived.evadeChance = 0; s.absorb = { tier: 0, element: 'force', charged: false };
+      s.absorb = { tier: 0, element: 'force', charged: false };
       s.blocking = true; s.parryReadyAt = 0; s.parryStartedAt = s.now; s.parryUntil = s.now + 300; p.invulnerableUntil = 0;
       s.onEnemyStrike(e, { fromX: e.character.x, fromY: e.character.y, toX: e.character.x + aim.x * 40, toY: e.character.y + aim.y * 40,
         radiusX: 70, radiusY: 45, dx: aim.x, dy: aim.y, melee: true });
@@ -3562,7 +3556,7 @@ test('1장 보스 부식의 집행자: 경고 뒤 등장하고, 빠르게 두 �
     const appearedAfter = s.now - warnStart;
     const spawned = { kind: boss.kind, isBoss: boss.boss, hp: c.hp, bar: s.bossHud.barVisible };
     // 연속 돌진: 주인공을 가까이 두고 준비 동작이 시작되는 시각을 잰다.
-    p.invulnerableUntil = Infinity; s.derived.evadeChance = 0;
+    p.invulnerableUntil = Infinity;
     p.placeAt(c.x - 180, c.y);
     const windups = [], recovers = [], chargePoses = new Set();
     let returnedToWalk = false;
@@ -3696,7 +3690,7 @@ test('보스전 결계: 경고와 함께 병사들이 물러나고 선명한 타
     const boss = s.boss, c = boss.character;
     const bossInside = ellipse(c.x, c.y);
     // 닫힌 뒤에는 한쪽으로 계속 걸어도 고리 밖으로 나가지 못한다.
-    p.invulnerableUntil = Infinity; s.derived.evadeChance = 0;
+    p.invulnerableUntil = Infinity;
     s.joystick.vector.set(0, 1);
     step(240);
     s.joystick.vector.set(0, 0);
@@ -3777,7 +3771,6 @@ test('보스 노란색 게이지(15): 정밀 패링 1·2·3단 공격(-1·-2·-3
 
     // 연속 패링 파훼(chainBreak): 별도 기절 없이 노란색 게이지만 -2 (9 -> 7)
     p.invulnerableUntil = 0;
-    s.derived.evadeChance = 0;
     boss.chainTotal = 2; boss.chainLeft = 0; boss.comboParries = 1;
     boss.state = 'windup'; boss.attackStartedAt = s.now;
     p.face(1); p.sprite.setAttackFacing('right');
@@ -3851,7 +3844,6 @@ test('다수 몬스터 ms 단위 연속 패링: 히트스톱 중 빠른 L 연타
     const step = (n = 1) => { for (let i = 0; i < n; i++) g.step(t += 16, 16); };
     const [e1, e2, e3] = s.enemies;
     s.enemies = [e1, e2, e3];
-    s.derived.evadeChance = 0;
     p.revive(1200, 1200);
     p.invulnerableUntil = 0;
     e1.character.revive(1280, 1200); e1.state = 'recover'; e1.timer = Infinity;
@@ -3909,7 +3901,7 @@ test('보스 2페이즈: 멀면 부식 산탄 3발(빗나가면 웅덩이), 돌�
     const step = (n = 1) => { for (let i = 0; i < n; i++) s.update(0, 16); };
     for (let i = 0; i < 400 && !s.boss; i++) step();
     const boss = s.boss, c = boss.character, hz = boss.hazards;
-    boss.phase = 2; s.derived.evadeChance = 0;
+    boss.phase = 2;
     p.invulnerableUntil = Infinity;
     // 부식 산탄: 멀리 서 있으면 겨눈 뒤 세 발. 쏜 뒤 비켜서면 떨어진 자리에 웅덩이가 남는다.
     p.placeAt(c.x - 460, c.y);
@@ -4585,7 +4577,8 @@ test('무기 강화는 외형을 바꾸지 않고, 무기 승급이 별도 레�
     const panel = s.upgradeCelebration;
     const attack = panel.notice.rows.find(row => row.label === '공격력');
     const strength = panel.notice.rows.find(row => row.label === '힘');
-    const gains = { title: panel.title.text, strength: strength.change, attack, beforeAttack,
+    const scale = panel.notice.rows.find(row => row.label === '공격력 배율');
+    const gains = { title: panel.title.text, strength: strength?.change, scale, attack, beforeAttack,
       afterAttack: [s.derived.damageMin, s.derived.damageMax].join('–') };
     panel.confirmButton.emit('pointerup');
     const didNotSkip = panel.isOpen;
@@ -4621,9 +4614,12 @@ test('무기 강화는 외형을 바꾸지 않고, 무기 승급이 별도 레�
   })()`);
   for(const key of ['enhanceKeepsWood','lockedBeforeQuest','promoted','empty','emptyGhost','restored'])assert.equal(result[key],true,key);
   assert.equal(result.gains.title, '장비 승급');
-  assert.equal(result.gains.strength, '+5');
-  const attackIncrease = Number(result.gains.afterAttack.split('–')[0]) - Number(result.gains.beforeAttack.split('–')[0]);
-  assert.deepEqual(result.gains.attack, { label: '공격력', before: result.gains.beforeAttack, after: result.gains.afterAttack, change: '+' + attackIncrease });
+  // 무기 승급은 힘 대신 최종 공격력 배율(×1.25)을 준다.
+  assert.equal(result.gains.strength, undefined);
+  assert.deepEqual(result.gains.scale, { label: '공격력 배율', before: '×1', after: '×1.25', change: '+25%' });
+  assert.equal(result.gains.attack.before, result.gains.beforeAttack);
+  assert.equal(result.gains.attack.after, result.gains.afterAttack);
+  assert.ok(Number(result.gains.afterAttack.split('–')[0]) > Number(result.gains.beforeAttack.split('–')[0]));
   assert.equal(result.didNotSkip, true);
   assert.equal(result.shopStayed, true);
   assert.ok(result.maxError<.001,JSON.stringify(result));
@@ -4749,7 +4745,7 @@ test('막기는 콤보·후딜을 즉시 취소하고 남은 공격 판정과 �
   const result = await evaluate(`(async () => {
     const { PLAYER, BLOCK } = await import('/src/config.ts');
     const s = window.__game.scene.getScene('game'), p = s.player, h = p.sprite, e = s.enemies[0];
-    s.enemies = [e]; s.derived.evadeChance = 0;
+    s.enemies = [e];
     let ownHits = 0; e.character.hurt = () => { ownHits++; return false; };
     const reset = (stage) => {
       p.revive(1000,650);e.character.revive(1100,650);s.now=1000;
@@ -4799,7 +4795,7 @@ test('검 막기 자세는 여섯 방향에서 장착 검을 들어 올리고 �
   await load();
   const result = await evaluate(`(() => {
     const s=window.__game.scene.getScene('game'),p=s.player,h=p.sprite,e=s.enemies[0],runs=[];
-    s.enemies=[];s.derived.evadeChance=0;
+    s.enemies=[];
     const contacts=[],clash=s.impacts.parryClash;
     s.impacts.parryClash=(x,y,bladeAngle,sourceAngle,chain,now,groundY)=>{
       clash.call(s.impacts,x,y,bladeAngle,sourceAngle,chain,now,groundY);
@@ -4873,7 +4869,7 @@ test('Phase 1 모션 개편: 전방 130° 패링·1·2회 무슬로우/3회 슬�
   await load();
   const result = await evaluate(`(() => {
     const s = window.__game.scene.getScene('game'), p = s.player, h = p.sprite, e = s.enemies[0];
-    s.enemies = [e]; s.derived.evadeChance = 0; s.joystick.vector.set(0, 0);
+    s.enemies = [e]; s.joystick.vector.set(0, 0);
     p.revive(1000, 650); h.setAttackFacing('right'); p.face(1);
     s.now = 1000; s.parryReadyAt = 0; s.parryChain = { count: 0, lastAt: -Infinity };
 
@@ -6288,7 +6284,6 @@ test('갈대밭 늪에서 잠복 마물의 물줄기가 조준한 방향으로 �
       // 물속에 숨어 있던 잠복 마물은 다 올라온 뒤에야 겨누기 시작한다.
       for (let i = 0; i < 200 && e.state !== 'windup'; i++) tick(10);
     };
-    scene.derived.evadeChance = 0;
     aim(1240, 825, 1500, 825);
     const strikeEnd = scene.now + windupMs + strikeMs;
     tick(windupMs - 1);
@@ -6661,7 +6656,6 @@ test('2단 패링(내상·회복), 헛막기 연타, 차지 패링, 보스 산�
     const step = (n = 1) => { for (let i = 0; i < n; i++) g.step(t += 16, 16); };
     const exec = s.enemies.find(x => x.kind === 'corrosion-executioner');
     s.enemies = [exec];
-    s.derived.evadeChance = 0;
     p.revive(1000, 650);
     exec.character.revive(1260, 650);
     // 공격 중인 적은 반사탄에 맞아도 공격이 끊기지 않으므로, 이 검사 동안에는 쉬게 둔다(스스로 돌진해 와 흡수를 깨지 않게).

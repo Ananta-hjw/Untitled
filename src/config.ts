@@ -269,8 +269,8 @@ export const MANA = {
 /**
  * 능력치(상태창). 모두 base에서 시작하고, 레벨이 오를 때마다 pointsPerLevel 포인트를 받아 직접 올린다.
  * 장비도 능력치를 더한다. 각 능력치가 base보다 1 높을 때마다:
- *  - 힘(STR): 공격력 +damagePerStr (+1.05)
- *  - 체력(VIT): 최대 체력 +hpPerVit (+5)
+ *  - 힘(STR): 공격력 +damagePerStr (+0.6)
+ *  - 체력(VIT): 최대 체력 +hpPerVit (+3)
  *  - 방어력(DEF): 포인트당 받는 피해 −defensePerDef(−1%), 최대 −80%(받는 피해 최소 minDamageTaken = 20%, 최종 피해 최소 1)
  *  - 민첩(DEX): 치명타 확률 +critPerDex (기본 10%에서 시작, 최대 100%),
  *               치명타 배율 +critDamagePerDex (기본 1.6배에서 시작),
@@ -278,15 +278,25 @@ export const MANA = {
  */
 export const ATTRIBUTES = {
   base: 5,
-  pointsPerLevel: 3,
-  damagePerStr: 1.05,
-  hpPerVit: 5,
+  pointsPerLevel: 2,
+  damagePerStr: 0.6,
+  hpPerVit: 3,
   defensePerDef: 0.01,
   minDamageTaken: 0.2,
   dodgePerDex: 0.005,
   minDodgeScale: 0.7,
   critPerDex: 0.005,
   critDamagePerDex: 0.01,
+};
+
+/**
+ * 승급 보너스(강화와 달리 배율이라 레벨이 높아도 체감이 같다).
+ *  - 무기 승급 1단계마다 최종 공격력 +weaponDamage (1단계 ×1.25, 2단계 ×1.5 …)
+ *  - 방어구 4부위가 모두 같은 단계 이상(외형 진화 단계)이면 그 단계마다 받는 피해 −armorSetTaken (1단계 −8%)
+ */
+export const PROMOTION_BONUS = {
+  weaponDamage: 0.25,
+  armorSetTaken: 0.08,
 };
 
 /**

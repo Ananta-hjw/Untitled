@@ -1,4 +1,5 @@
-import type { StatBlock, StatId } from '../entities/attributes.ts';
+import { PROMOTION_BONUS } from '../config.ts';
+import type { StatBlock, StatId, StatScales } from '../entities/attributes.ts';
 import { MAX_GOLD, countOf, removeItem, type Inventory, type ItemId } from './inventory.ts';
 
 /**
@@ -118,14 +119,14 @@ export function slotIconId(slot: EnhanceSlotId, rank: number, armorStage = 0): s
 
 /**
  * 강화(+1당 능력치 +1, 상한 없음)와 승급(단계당 큰 능력치 도약)을 합산한 칸 능력치.
- * - 무기: 기본 STR +1, 강화 +1당 STR +1, 승급 1단계당 STR +5 (승급 1 = 도란의 검 STR +6)
+ * - 무기: 기본 STR +1, 강화 +1당 STR +1. 승급은 능력치 대신 최종 공격력 배율(gearScales)을 준다.
  * - 몸: 기본 DEF +1, 유효치(강화 + 승급×4)로 DEF/VIT 배분
  * - 머리·장갑·신발: 유효치(강화 + 승급×3)로 주·보조 능력치 배분
  */
 export function slotStats(slot: EnhanceSlotId, enhance: number, rank: number): Partial<StatBlock> {
   const lv = sanitizeEnhanceLevel(enhance);
   const rk = clampRank(rank);
-  if (slot === 'weapon') return { str: 1 + lv + rk * 5 };
+  if (slot === 'weapon') return { str: 1 + lv };
   if (slot === 'body') {
     const power = lv + rk * 4;
     const vit = Math.floor((power * 4) / 10);
@@ -440,6 +441,21 @@ export function unequip(gear: Gear, slot: SlotId): Gear | null {
   const equipped = { ...gear.equipped };
   delete equipped[slot];
   return addBag({ ...gear, equipped }, id, 1);
+}
+
+/** 무기 승급 단계의 최종 공격력 배율 (1단계 ×1.25) */
+export function weaponDamageScale(rank: number): number {
+  return 1 + PROMOTION_BONUS.weaponDamage * clampRank(rank);
+}
+
+/** 방어구 4부위 일치 단계의 받는 피해 배율 (1단계 ×0.92) */
+export function armorTakenScale(stage: number): number {
+  return Math.max(0, 1 - PROMOTION_BONUS.armorSetTaken * clampRank(stage));
+}
+
+/** 승급이 주는 배율: deriveStats의 세 번째 인자로 넘긴다. */
+export function gearScales(gear: Gear): StatScales {
+  return { damage: weaponDamageScale(gear.rank.weapon), taken: armorTakenScale(armorAppearanceRank(gear)) };
 }
 
 /** 기본 5칸(강화 + 승급) 보너스 + 착용 중인 장신구 2칸의 능력치 합계 */

@@ -4,7 +4,7 @@ import {
   ACCESSORY_SLOT_IDS, ARMOR_SLOT_IDS, CURRENT_CHAPTER_MAX_RANK, ENHANCE_SLOT_IDS, GEAR, GEAR_IDS, MAX_RANK, PROMOTION_STAGES, SLOT_IDS,
   addGear, armorAppearanceLabel, armorAppearanceRank, armorPromotionStatus, buyGear, canAffordPromotion, canSmithyWork,
   enhanceCost, enhanceSlot, equip, gearBonus, gearForSale, grantEnhance, grantSlotRank, isArmorSlot, isEnhanceSlot,
-  promoteSlotWithCost, promotionRecipe, rankLabel, sellGear, slotDisplayName, slotFor, slotIconId, slotStats,
+  promoteSlotWithCost, promotionRecipe, rankLabel, sellGear, slotDisplayName, slotFor, slotIconId, slotStats, gearScales, armorTakenScale, weaponDamageScale,
   startingGear, unequip, weaponAppearanceLabel, zeroSlotLevels,
 } from '../src/items/equipment.ts';
 import { CHARACTER_SAVE_VERSION, newCharacter, parseCharacter, serializeCharacter } from '../src/entities/characterData.ts';
@@ -100,7 +100,8 @@ test('승급은 골드+재료가 모두 필요하며, 무기 승급 시 즉시 �
   assert.equal(res1.inventory.gold, 500);
   for (const m of recipe1.materials) assert.equal(countOf(res1.inventory, m.id), 0);
   assert.equal(weaponVisualForRank(res1.gear.rank.weapon), 'iron-sword');
-  assert.equal(gearBonus(res1.gear).str, 6);
+  assert.equal(gearBonus(res1.gear).str, 1, '무기 승급은 STR 대신 공격력 배율을 준다');
+  assert.equal(gearScales(res1.gear).damage, 1.25);
   assert.match(slotDisplayName('weapon', 0, 1), /무기 \+0 · 1단계 진화/);
 
   // 2단계 승급
@@ -182,7 +183,8 @@ test('1장 끝 도란의 검 퀘스트만 무기 1단계 무료 승급(도란의
   assert.equal(granted.rank, 1);
   assert.equal(granted.appearanceChanged, true);
   assert.equal(weaponVisualForRank(granted.gear.rank.weapon), 'iron-sword');
-  assert.equal(gearBonus(granted.gear).str, 6);
+  assert.equal(gearBonus(granted.gear).str, 1);
+  assert.equal(gearScales(granted.gear).damage, 1.25);
 
   // 몬스터 전리품에서 승급 재료를 얻을 수 있다 (2장 몬스터 포함)
   assert.ok(enemyDrop('corrosion-executioner', () => 0.5).items.some(i => i.id === 'iron-shard'));
@@ -313,4 +315,16 @@ test('퀘스트 보상 강화는 비용 없이 지정 칸을 올리고 다른 �
   assert.deepEqual(next.rank, gear.rank);
   assert.equal(grantEnhance(next, 'weapon', 2).level, level + 2);
   assert.equal(grantEnhance(next, 'weapon', -3).level, level, '음수는 올리지도 내리지도 않는다');
+});
+
+test('승급 배율: 무기는 단계마다 공격력 +25%, 방어구는 4부위가 모두 같은 단계일 때만 받는 피해 −8%', () => {
+  assert.equal(weaponDamageScale(0), 1);
+  assert.equal(weaponDamageScale(2), 1.5);
+  assert.deepEqual(gearScales(startingGear()), { damage: 1, taken: 1 });
+  let gear = startingGear();
+  for (const slot of ['head', 'body', 'hands']) gear = grantSlotRank(gear, slot, 1).gear;
+  assert.equal(gearScales(gear).taken, 1, '세 부위만으로는 세트 보너스가 없다');
+  gear = grantSlotRank(gear, 'feet', 1).gear;
+  assert.equal(gearScales(gear).taken, armorTakenScale(1));
+  assert.equal(armorTakenScale(1), 0.92);
 });

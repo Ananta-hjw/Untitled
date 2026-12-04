@@ -5,8 +5,9 @@ import { STAT_IDS, allocate, deriveStats, mitigate, pointsEarned, pointsLeft, st
 
 test('능력치는 네 가지(힘·체력·방어력·민첩)이고, 레벨마다 포인트를 받아 하나씩 올린다', () => {
   assert.deepEqual(STAT_IDS, ['str', 'vit', 'def', 'dex']);
-  assert.equal(ATTRIBUTES.damagePerStr, 1.05);
-  assert.equal(ATTRIBUTES.hpPerVit, 5);
+  assert.equal(ATTRIBUTES.damagePerStr, 0.6);
+  assert.equal(ATTRIBUTES.hpPerVit, 3);
+  assert.equal(ATTRIBUTES.pointsPerLevel, 2);
   assert.equal(HIT_FEEL.critChance, 0.1);
   assert.equal(pointsEarned(1), 0);
   assert.equal(pointsEarned(3), 2 * ATTRIBUTES.pointsPerLevel);
@@ -27,9 +28,9 @@ test('기본 능력치에서는 원래 수치(치명타 10%·배율 1.6배)와 �
   assert.equal(base.critChance, 0.1);
   assert.equal(base.critDamage, HIT_FEEL.critDamage);
   const up = (stat, n = 5) => deriveStats(1, totalStats(zeroStats(), { [stat]: n }));
-  assert.equal(up('str', 20).damageMin, base.damageMin + Math.round(20 * 1.05));
+  assert.equal(up('str', 20).damageMin, base.damageMin + Math.round(20 * 0.6));
   assert.equal(up('str').maxHp, base.maxHp);
-  assert.equal(up('vit').maxHp, base.maxHp + 5 * 5);
+  assert.equal(up('vit').maxHp, base.maxHp + 5 * 3);
   assert.ok(up('def').damageTaken < 1);
   const dexUp = up('dex', 5);
   assert.ok(dexUp.dodgeCooldown < 1);
@@ -65,8 +66,8 @@ test('상태창은 포인트 하나로 무엇이 얼마나 바뀌는지 보여 �
   const stats = totalStats(zeroStats());
   assert.equal(ATTRIBUTES.critPerDex, 0.005);
   assert.equal(ATTRIBUTES.critDamagePerDex, 0.01);
-  assert.equal(statGain(1, stats, 'str'), `공격력 ${PLAYER.damageMin}~${PLAYER.damageMax} → ${PLAYER.damageMin + 1}~${PLAYER.damageMax + 1} (포인트당 +1.05)`);
-  assert.equal(statGain(1, stats, 'vit'), `최대 체력 ${PLAYER.maxHp} → ${PLAYER.maxHp + 5} (+5)`);
+  assert.equal(statGain(1, stats, 'str'), `공격력 ${PLAYER.damageMin}~${PLAYER.damageMax} → ${PLAYER.damageMin + 1}~${PLAYER.damageMax + 1} (포인트당 +0.6)`);
+  assert.equal(statGain(1, stats, 'vit'), `최대 체력 ${PLAYER.maxHp} → ${PLAYER.maxHp + 3} (+3)`);
   assert.equal(statGain(1, stats, 'def'), '받는 피해 100% → 99% (−1%)');
   assert.equal(statGain(1, totalStats(zeroStats(), { def: 80 }), 'def'), '받는 피해 이미 최대 감소(20%)');
   assert.equal(statGain(1, stats, 'dex'), '치명타 10% → 10.5%, 배율 160% → 161%\n회피 대기 100% → 99.5%');
@@ -74,4 +75,16 @@ test('상태창은 포인트 하나로 무엇이 얼마나 바뀌는지 보여 �
   assert.match(statGain(1, totalStats(zeroStats(), { dex: 100 }), 'dex'), /치명타 60% → 60\.5%, 배율 260% → 261%\n회피 대기 최대\(−30%\)/);
   assert.equal(statCardDetail(1, stats, 'dex').rows.length, 3);
   assert.equal(statCardDetail(1, stats, 'def').rows[0].value, '100% → 99%');
+});
+
+test('무기 승급은 최종 공격력에, 방어구 세트 승급은 받는 피해에 배율로 붙는다', () => {
+  const stats = totalStats(zeroStats(), { str: 20 });
+  const plain = deriveStats(10, stats);
+  const promoted = deriveStats(10, stats, { damage: 1.25, taken: 0.92 });
+  assert.equal(promoted.damageMin, Math.round(plain.damageMin * 1.25));
+  assert.equal(promoted.damageMax, Math.round(plain.damageMax * 1.25));
+  assert.equal(promoted.damageTaken, 0.92);
+  assert.equal(promoted.maxHp, plain.maxHp);
+  const strNow = deriveStats(10, stats, { damage: 1.25, taken: 1 });
+  assert.match(statCardDetail(10, stats, 'str', { damage: 1.25, taken: 1 }).rows[0].value, new RegExp(`^${strNow.damageMin}~`));
 });
