@@ -76,12 +76,14 @@ export function rankLabel(rank: number): string {
   return PROMOTION_STAGES[clampRank(rank)].label;
 }
 
+/** 현재 공개된 무기 외형의 이름. */
+export function weaponAppearanceName(rank: number): string | undefined {
+  return ['나무검', '도란의 검'][clampRank(rank)];
+}
+
 /** 무기 외형 설명(1단계는 1장 도란의 검, 2~5단계는 추후 확정 예정). */
 export function weaponAppearanceLabel(rank: number): string {
-  const r = clampRank(rank);
-  if (r === 0) return '기본 (나무검)';
-  if (r === 1) return '1단계 진화 (도란의 검)';
-  return `${r}단계 진화 (외형 추후 확정)`;
+  return `${rankLabel(rank)} (${weaponAppearanceName(rank) ?? '외형 추후 확정'})`;
 }
 
 /** 방어구 세트 외형 설명(4부위 승급 일치 시 진화, 세부 색·외형은 추후 확정 예정). */
