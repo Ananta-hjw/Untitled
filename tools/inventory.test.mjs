@@ -26,7 +26,7 @@ test('잡화점: 골드가 있으면 사고, 모자라면 못 사고, 재료는 
   let inv = addGold(emptyInventory(), 50);
   inv = buy(inv, 'antidote-herb', 2);
   assert.deepEqual([inv.gold, countOf(inv, 'antidote-herb')], [50 - ITEMS['antidote-herb'].price * 2, 2]);
-  assert.equal(buy(inv, 'blue-dew'), null, '골드가 모자라다');
+  assert.equal(buy(inv, 'antidote-herb', 3), null, '골드가 모자라다');
   assert.equal(buy(inv, 'slime-gel'), null, '팔지 않는 물건');
   inv = sell(addItem(inv, 'slime-gel', 3), 'slime-gel', 3);
   assert.equal(inv.gold, 20 + ITEMS['slime-gel'].sellPrice * 3);
@@ -61,35 +61,34 @@ test('가방은 저장했다가 그대로 불러오고, 깨진 값은 버린다'
   assert.deepEqual(parseInventory(JSON.stringify({ version: 2, gold: 5, items: {} })), emptyInventory());
   assert.deepEqual(parseInventory(JSON.stringify({ version: 1, gold: -5, items: { 'antidote-herb': 1000, sword: 1, 'blue-dew': 0, 'slime-gel': 1.5 } })),
     { gold: 0, items: { 'antidote-herb': MAX_STACK } });
-  assert.deepEqual(parseInventory(JSON.stringify({ version: 1, gold: 9, items: { potion: 3, lunch: 2, 'travel-biscuit': 1, 'blue-dew': 1 } })), { gold: 9, items: { 'blue-dew': 1 } },
-    '예전 저장의 물약과 회복 음식은 버린다 (체력은 물약 병으로 채운다)');
+  assert.deepEqual(parseInventory(JSON.stringify({ version: 1, gold: 9, items: { potion: 3, lunch: 2, 'travel-biscuit': 1, 'blue-dew': 1, 'antidote-herb': 1 } })), { gold: 9, items: { 'antidote-herb': 1 } },
+    '예전 저장의 물약·회복 음식·푸른 이슬(마나 삭제)은 버린다');
 });
 
-test('여행 물품: 푸른 이슬은 마나를 채우고 해독 약초는 느려짐을 푼다', async () => {
+test('해독 약초는 느려짐을 풀고, 마나를 채우는 물건은 없다', async () => {
   const { useConsumable, canUse, itemEffectText } = await import('../src/items/inventory.ts');
-  const bag = addItem(addItem(emptyInventory(), 'blue-dew'), 'antidote-herb');
-  const status = { hp: 50, maxHp: 100, mp: 10, maxMp: 40, slowed: true };
-  assert.deepEqual(useConsumable(bag, 'blue-dew', status), { inventory: removeItem(bag, 'blue-dew'), mana: 30, cured: false }, '최대 마나를 넘지 않는다');
-  assert.deepEqual(useConsumable(bag, 'antidote-herb', status), { inventory: removeItem(bag, 'antidote-herb'), mana: 0, cured: true });
+  assert.ok(!('blue-dew' in ITEMS), '마나를 게임에서 없애 푸른 이슬도 없앴다');
+  for (const def of Object.values(ITEMS)) assert.ok(!('mana' in def), def.id);
+  const bag = addItem(emptyInventory(), 'antidote-herb');
+  const status = { hp: 50, maxHp: 100, slowed: true };
+  assert.deepEqual(useConsumable(bag, 'antidote-herb', status), { inventory: removeItem(bag, 'antidote-herb'), cured: true });
   // 효과가 없으면 쓰지 않는다.
-  assert.equal(canUse('blue-dew', { ...status, mp: 40 }), false, '마나가 가득하면');
   assert.equal(canUse('antidote-herb', { ...status, slowed: false }), false, '느려지지 않았으면');
   assert.equal(useConsumable(bag, 'antidote-herb', { ...status, slowed: false }), null);
-  assert.equal(canUse('blue-dew', { ...status, hp: 0 }), false, '쓰러진 뒤에는');
+  assert.equal(canUse('antidote-herb', { ...status, hp: 0 }), false, '쓰러진 뒤에는');
   assert.equal(canUse('slime-gel', status), false, '재료는 못 쓴다');
-  assert.equal(itemEffectText('blue-dew'), '마나 40 회복');
   assert.equal(itemEffectText('antidote-herb'), '느려짐 해소');
 });
 
-test('상점마다 파는 물건이 다르다: 메리나는 해독 약초, 페른은 여행 물품. 남의 상점 물건은 못 산다', async () => {
+test('상점마다 파는 물건이 다르다: 메리나와 페른은 해독 약초를 판다. 상점에 없는 물건은 못 산다', async () => {
   const { SHOP_STOCK } = await import('../src/items/inventory.ts');
   assert.deepEqual(SHOP_STOCK.merina, ['antidote-herb']);
-  assert.deepEqual(SHOP_STOCK.fern, ['blue-dew', 'antidote-herb']);
+  assert.deepEqual(SHOP_STOCK.fern, ['antidote-herb']);
   for (const ids of Object.values(SHOP_STOCK)) for (const id of ids) assert.ok(ITEMS[id].price > 0, id);
   const rich = addGold(emptyInventory(), 500);
-  assert.equal(buy(rich, 'blue-dew', 1, 'merina'), null);
-  assert.equal(countOf(buy(rich, 'blue-dew', 2, 'fern'), 'blue-dew'), 2);
-  assert.equal(buy(rich, 'blue-dew', 2, 'fern').gold, 440);
+  assert.equal(buy(rich, 'slime-gel', 1, 'fern'), null);
+  assert.equal(countOf(buy(rich, 'antidote-herb', 2, 'fern'), 'antidote-herb'), 2);
+  assert.equal(buy(rich, 'antidote-herb', 2, 'fern').gold, 500 - ITEMS['antidote-herb'].price * 2);
 });
 
 test('1장 서브 보상 아이템: 기념품(도시락 보자기·조약돌·연구 메모)은 사용·판매할 수 없다', async () => {
@@ -97,7 +96,7 @@ test('1장 서브 보상 아이템: 기념품(도시락 보자기·조약돌·�
   let inv = addItem(addItem(addItem(emptyInventory(), 'serena-lunch', 1), 'sia-pebble', 1), 'vernel-memo', 1);
   for (const id of ['serena-lunch', 'sia-pebble', 'vernel-memo']) {
     assert.equal(ITEMS[id].kind, 'keepsake');
-    assert.equal(canUse(id, { hp: 10, maxHp: 100, mp: 0, maxMp: 30, slowed: true }), false);
+    assert.equal(canUse(id, { hp: 10, maxHp: 100, slowed: true }), false);
     assert.equal(sell(inv, id), null, `${id} 기념품은 팔 수 없다`);
     assert.match(itemEffectText(id), /기념품/);
   }
@@ -105,6 +104,6 @@ test('1장 서브 보상 아이템: 기념품(도시락 보자기·조약돌·�
 });
 
 test('옛 가방을 불러올 때 보상에서 빠진 도르의 약초 주머니를 건너뛴다', () => {
-  const raw = JSON.stringify({ version: 1, gold: 9, items: { 'dor-herb-pouch': 1, 'blue-dew': 1 } });
-  assert.deepEqual(parseInventory(raw), { gold: 9, items: { 'blue-dew': 1 } });
+  const raw = JSON.stringify({ version: 1, gold: 9, items: { 'dor-herb-pouch': 1, 'antidote-herb': 1 } });
+  assert.deepEqual(parseInventory(raw), { gold: 9, items: { 'antidote-herb': 1 } });
 });

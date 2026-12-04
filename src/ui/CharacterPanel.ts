@@ -32,7 +32,6 @@ export interface CharacterView {
   name: string;
   level: number;
   hp: number;
-  mp: number;
   /** 잿빛 가루·부식 웅덩이로 느려져 있는지 (해독 약초를 쓸 수 있는지) */
   slowed: boolean;
   pointsLeft: number;
@@ -173,7 +172,7 @@ export class CharacterPanel {
       });
     }
     this.summaryTitle = this.text('전투 능력', 21, MENU_COLOR.ink, true).setOrigin(0, .5);
-    for (const label of ['공격력', '체력', '마나', '받는 피해', '회피 재사용 대기', '치명타 확률', '치명타 피해']) {
+    for (const label of ['공격력', '체력', '받는 피해', '회피 재사용 대기', '치명타 확률', '치명타 피해']) {
       this.metrics.push({
         label: this.text(label, 17, '#cfc5b2').setOrigin(0, .5),
         value: this.text('', 18, MENU_COLOR.ink, true).setOrigin(1, .5),
@@ -474,17 +473,16 @@ export class CharacterPanel {
     const values = [
       `${d.damageMin}–${d.damageMax}`,
       `${view.hp} / ${d.maxHp}`,
-      `${Math.floor(view.mp)} / ${d.maxMp}`,
       pct(d.damageTaken), pct(d.dodgeCooldown),
       pct(d.critChance), pct(d.critDamage),
     ];
     drawMenuCard(g, summaryX, y, summaryWidth, totalHeight);
     this.summaryTitle.setPosition(summaryX + 18, y + 24).setVisible(true);
     g.lineStyle(1, 0x4e4338).lineBetween(summaryX + 18, y + 48, right - 18, y + 48);
-    // 기본(0~2) / 방어·회피(3~4) / 치명타(5~6) 3그룹으로 간격·구분선을 두어 한눈에 읽히게 배치한다.
-    const rowOffsets = [76, 118, 160, 218, 260, 318, 360];
-    g.lineStyle(1, 0x3f352b).lineBetween(summaryX + 18, y + 189, right - 18, y + 189);
-    g.lineStyle(1, 0x3f352b).lineBetween(summaryX + 18, y + 289, right - 18, y + 289);
+    // 기본(0~1) / 방어·회피(2~3) / 치명타(4~5) 3그룹으로 간격·구분선을 두어 한눈에 읽히게 배치한다.
+    const rowOffsets = [76, 118, 176, 218, 276, 318];
+    g.lineStyle(1, 0x3f352b).lineBetween(summaryX + 18, y + 147, right - 18, y + 147);
+    g.lineStyle(1, 0x3f352b).lineBetween(summaryX + 18, y + 247, right - 18, y + 247);
     this.metrics.forEach(({ label, value }, i) => {
       const rowY = y + rowOffsets[i];
       if (i % 2 === 0) g.fillStyle(0x2d2721, 0.55).fillRoundedRect(summaryX + 10, rowY - 16, summaryWidth - 20, 32, 6);
@@ -802,8 +800,8 @@ export class CharacterPanel {
       description = def.description;
       if (def.kind === 'consumable') {
         label = '사용';
-        enabled = canUse(shown.id, { hp: view.hp, maxHp: view.derived.maxHp, mp: view.mp, maxMp: view.derived.maxMp, slowed: view.slowed });
-        if (!enabled) label = def.mana ? '마나 가득 참' : '해제할 상태 없음';
+        enabled = canUse(shown.id, { hp: view.hp, maxHp: view.derived.maxHp, slowed: view.slowed });
+        if (!enabled) label = '해제할 상태 없음';
       }
     } else {
       const def = GEAR[shown.id];

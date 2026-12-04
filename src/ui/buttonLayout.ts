@@ -47,7 +47,7 @@ export interface Rect { left: number; top: number; right: number; bottom: number
 
 /** 조이스틱이 쉬는 자리(손을 뗐을 때 돌아가는 곳) */
 export const JOYSTICK_REST = { x: 190, y: 170 } as const;
-/** 조이스틱을 잡는 영역의 위쪽 끝 (화면 위의 체력·마나 표시와 안내 글은 피한다) */
+/** 조이스틱을 잡는 영역의 위쪽 끝 (화면 위의 체력 표시와 안내 글은 피한다) */
 const JOYSTICK_ZONE_TOP = 220;
 
 /**

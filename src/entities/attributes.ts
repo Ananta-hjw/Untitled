@@ -1,5 +1,4 @@
 import { ATTRIBUTES, HIT_FEEL } from '../config.ts';
-import { maxManaForLevel } from '../combat/mana.ts';
 import { statsForLevel } from './progression.ts';
 
 /**
@@ -52,7 +51,6 @@ export interface DerivedStats {
   maxHp: number;
   damageMin: number;
   damageMax: number;
-  maxMp: number;
   /** 받는 피해에 곱한다 (1 이하) */
   damageTaken: number;
   /** 회피 재사용 대기에 곱한다 (1 이하, 최소 minDodgeScale) */
@@ -82,7 +80,6 @@ export function deriveStats(level: number, stats: StatBlock, scales: StatScales 
     maxHp: Math.max(1, base.maxHp + ATTRIBUTES.hpPerVit * over('vit')),
     damageMin: Math.max(1, Math.round((base.damageMin + strBonus) * scales.damage)),
     damageMax: Math.max(1, Math.round((base.damageMax + strBonus) * scales.damage)),
-    maxMp: Math.max(1, maxManaForLevel(level)),
     damageTaken: Math.max(ATTRIBUTES.minDamageTaken, Math.round((1 - ATTRIBUTES.defensePerDef * defOver) * scales.taken * 1000) / 1000),
     dodgeCooldown: Math.max(ATTRIBUTES.minDodgeScale, 1 - ATTRIBUTES.dodgePerDex * dexOver),
     critChance: Math.min(1, HIT_FEEL.critChance + ATTRIBUTES.critPerDex * dexOver),

@@ -250,7 +250,7 @@ function drawCustomIcon(ctx: CanvasRenderingContext2D, x: number, y: number, id:
 /** 그림이 없는 물건의 임시 아이콘: 효과에 맞는 색 원과 이름 두 글자 */
 function drawPlaceholder(ctx: CanvasRenderingContext2D, x: number, y: number, id: ItemId): void {
   const def = ITEMS[id];
-  const color = def.mana ? '#3c6fa8' : def.cures ? '#4f8a47' : def.kind === 'keepsake' ? '#7a6334' : '#6a6a5a';
+  const color = def.cures ? '#4f8a47' : def.kind === 'keepsake' ? '#7a6334' : '#6a6a5a';
   ctx.save();
   ctx.fillStyle = color;
   ctx.strokeStyle = '#f1dfae';

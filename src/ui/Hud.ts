@@ -1,12 +1,11 @@
 import Phaser from 'phaser';
 import { DEPTH_UI, VIEW_HEIGHT } from '../config';
 
-/** 화면에 고정된 정보 표시: 체력·마나·경험치 막대, 버전 표시, 첫 조작 안내, 레벨 업 알림. */
+/** 화면에 고정된 정보 표시: 체력·경험치 막대, 버전 표시, 첫 조작 안내, 레벨 업 알림. */
 
 const FONT = 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
 const BAR = { x: 44, y: 26, width: 300, height: 26 };
-const MP_BAR = { x: BAR.x, y: BAR.y + BAR.height + 8, width: BAR.width, height: 14 };
-const XP_BAR = { x: BAR.x, y: MP_BAR.y + MP_BAR.height + 8, width: BAR.width, height: 10 };
+const XP_BAR = { x: BAR.x, y: BAR.y + BAR.height + 8, width: BAR.width, height: 10 };
 /** 공명 구슬: 체력 막대 오른쪽에 한 줄 */
 export const ORBS = { x: BAR.x + BAR.width + 22, y: BAR.y + BAR.height / 2, radius: 10, gap: 26 };
 /** 검기 흡수 뱃지: 좌상단 골드 오른쪽에 배치(보스 체력 막대 BAR_LEFT=505와 겹치지 않음) */
@@ -36,8 +35,6 @@ export class Hud {
   private readonly bar: Phaser.GameObjects.Graphics;
   private readonly hpText: Phaser.GameObjects.Text;
   private readonly badge: Phaser.GameObjects.Text;
-  private readonly mpBar: Phaser.GameObjects.Graphics;
-  private readonly mpText: Phaser.GameObjects.Text;
   private readonly xpBar: Phaser.GameObjects.Graphics;
   private readonly xpText: Phaser.GameObjects.Text;
   private readonly goldText: Phaser.GameObjects.Text;
@@ -97,21 +94,6 @@ export class Hud {
       .setResolution(2);
 
     this.orbs = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH_UI);
-    this.mpBar = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH_UI);
-    this.mpText = scene.add
-      .text(MP_BAR.x + MP_BAR.width + 12, MP_BAR.y + MP_BAR.height / 2, '', {
-        fontFamily: FONT,
-        fontSize: '15px',
-        fontStyle: 'bold',
-        color: '#9fd0ff',
-        stroke: '#1a1008',
-        strokeThickness: 4,
-      })
-      .setOrigin(0, 0.5)
-      .setScrollFactor(0)
-      .setDepth(DEPTH_UI + 1)
-      .setResolution(2);
-
     this.xpBar = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH_UI);
     this.xpText = scene.add
       .text(XP_BAR.x + XP_BAR.width + 12, XP_BAR.y + XP_BAR.height / 2, '', {
@@ -475,23 +457,6 @@ export class Hud {
       }
       g.lineStyle(2, active ? 0xffffff : 0x8a6a2a, 1).strokeCircle(cx, y, radius);
     });
-  }
-
-  /** 마나 막대. 보이는 값(내림한 정수)이 바뀔 때만 부른다. */
-  setMp(mp: number, maxMp: number): void {
-    const { x, y, width, height } = MP_BAR;
-    const bar = this.mpBar;
-    bar.clear();
-    bar.fillStyle(0x1a1008, 0.85);
-    bar.fillRoundedRect(x - 3, y - 3, width + 6, height + 6, 7);
-    bar.fillStyle(0x12223a);
-    bar.fillRoundedRect(x, y, width, height, 5);
-    const ratio = maxMp > 0 ? mp / maxMp : 0;
-    if (ratio > 0) {
-      bar.fillStyle(0x3f86e0);
-      bar.fillRoundedRect(x, y, Math.max(8, width * ratio), height, 5);
-    }
-    this.mpText.setText(`MP ${mp} / ${maxMp}`);
   }
 
   /** 경험치가 바뀔 때만 부른다. need가 0이면 최고 레벨이다. */

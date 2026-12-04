@@ -1257,9 +1257,9 @@ test('집 앞 마을에서 시작하고 새 지형과 세로 카메라 경계가
         block: s.blockButton.image.x, gap: Math.hypot(s.blockButton.image.x - s.dodgeButton.image.x, s.blockButton.image.y - s.dodgeButton.image.y)
           - (s.blockButton.size + s.dodgeButton.size) * 1.2 },
       scroll: south.scroll, bottom: south.bottom, nameTop,
-      skills: (() => { const mp = s.mp; s.skillButtons[0].pressed = true; s.update(0, 16);
+      skills: (() => { s.skillButtons[0].pressed = true; s.update(0, 16);
         return { count: s.skillButtons.length, empty: s.skillSlots.every(x => x === null),
-          labels: s.skillButtons.every(b => b.text.text === ''), idle: s.mp >= mp }; })(),
+          labels: s.skillButtons.every(b => b.text.text === ''), idle: !s.attackTrace }; })(),
       boundsHeight: camera.getBounds().height };
   })()`);
   assert.deepEqual(result.initial, { x: PLAYER_SPAWN.x, y: PLAYER_SPAWN.y, walkable: true, safe: true });
@@ -2811,8 +2811,8 @@ test('캐릭터 창: 포인트로 능력치를 올리고, 도란에게 장비를
     return { before, opened, panelCounts, frozen, vit, smithy, gold, hands, equipped, damage: s.stats.damageMax, critChance: s.derived.critChance, critDamage: s.derived.critDamage };
   })()`);
   assert.equal(result.opened, true);
-  // 민첩 확률 회피를 없애며 '회피 확률' 줄도 뺐다(9645ade): 공격력·체력·마나·받는 피해·회피 재사용 대기·치명타 확률·치명타 피해
-  assert.deepEqual(result.panelCounts, { stats: 4, metrics: 7 });
+  // 민첩 확률 회피를 없애며 '회피 확률' 줄도 뺐다(9645ade): 공격력·체력·받는 피해·회피 재사용 대기·치명타 확률·치명타 피해 (마나 줄도 뺐다)
+  assert.deepEqual(result.panelCounts, { stats: 4, metrics: 6 });
   assert.equal(result.frozen, true);
   assert.equal(result.before.points, 4);
   assert.deepEqual(result.vit, { maxHp: result.before.maxHp + 6, points: 2 });
@@ -3145,7 +3145,7 @@ test('시온이 쓰러지면 누구에게 몇 번 얼마나 맞았는지 보여 
     const g = window.__game, s = g.scene.getScene('game'), p = s.player;
     let t = performance.now();
     const e = s.enemies[0], c = e.character;
-    s.blocking = false; s.mp = 1;
+    s.blocking = false;
     let hits = 0;
     while (p.alive && hits < 200) {
       c.placeAt(p.x - 60, p.y); c.facing = 1; p.invulnerableUntil = 0;
@@ -3173,7 +3173,7 @@ test('시온이 쓰러지면 누구에게 몇 번 얼마나 맞았는지 보여 
   // 전투 수련 전에는 잔광이 남지 않고, 그 사실을 창에 알려 준다.
   assert.equal(result.afterglow, false);
   assert.ok(result.note.includes('전투 수련'), result.note);
-  // 확인(Enter와 같은 동작)을 누르면 여관에서 체력·마나를 다 채워 다시 시작한다.
+  // 확인(Enter와 같은 동작)을 누르면 여관에서 체력을 다 채워 다시 시작한다.
   const after = await evaluate(`(async () => {
     const g = window.__game; let t = window.__deathT;
     g.scene.getScene('game').deathPanel.confirm();
@@ -3183,11 +3183,11 @@ test('시온이 쓰러지면 누구에게 몇 번 얼마나 맞았는지 보여 
       await new Promise(r => setTimeout(r, 5));
     }
     const s = g.scene.getScene('game');
-    const r = { map: s.mapId, alive: s.player.alive, full: s.player.hp === s.player.maxHp, mana: s.mp === s.maxMp, open: !!s.deathPanel?.isOpen, log: s.damageLog.entries.length };
+    const r = { map: s.mapId, alive: s.player.alive, full: s.player.hp === s.player.maxHp, open: !!s.deathPanel?.isOpen, log: s.damageLog.entries.length };
     localStorage.removeItem('untitled-rpg.rest');
     return r;
   })()`);
-  assert.deepEqual(after, { map: 'in-inn', alive: true, full: true, mana: true, open: false, log: 0 });
+  assert.deepEqual(after, { map: 'in-inn', alive: true, full: true, open: false, log: 0 });
 });
 
 test('잔광: 쓰러지면 골드·공명 전부가 그 자리에 남고 공명에 금이 가며(흡수 1단까지), 깨어남 연출 뒤 그 자리에 닿으면 되찾는다(빈 형상 없음)', { timeout: 120000 }, async () => {
@@ -4026,17 +4026,13 @@ test('1장 수확제 연출: 잔치에 모두 모이고 하늘 등불·경보·�
   assert.deepEqual(after, { map: 'village', festival: false, enemies: 7, sia: false, hud: true });
 });
 
-test('마나는 시간에 따라 자동 회복되며, 패링 2단(1배) < 패링 3단(1.5배) < 저스트 회피 일섬(3배) 순으로 강하다', async () => {
+test('패링 2단(1배) < 패링 3단(1.5배) < 저스트 회피 일섬(3배) 순으로 강하다', async () => {
   await load('south-field');
   await until(() => evaluate(`(() => { const g = window.__game, s = g.scene.getScene('game'); g.step(performance.now(), 16); return s.enemies.length >= 1; })()`));
   const result = await evaluate(`(() => {
     const g = window.__game, s = g.scene.getScene('game'), p = s.player;
     let t = performance.now();
     const step = (n) => { for (let i = 0; i < n; i++) g.step(t += 16, 16); };
-    const full = s.mp === s.maxMp;
-    s.mp = 1;
-    step(40);
-    const regen = s.mp > 1;
     const e = s.enemies[0];
     s.enemies = [e];
     e.character.setMaxHp(800, true);
@@ -4058,10 +4054,8 @@ test('마나는 시간에 따라 자동 회복되며, 패링 2단(1배) < 패링
     const tier2 = hitWith(2, false);
     const dodgeCounter = hitWith(0, true);
     const tier3 = hitWith(3, false);
-    return { full, regen, tier0, tier2, dodgeCounter, tier3 };
+    return { tier0, tier2, dodgeCounter, tier3 };
   })()`);
-  assert.equal(result.full, true);
-  assert.equal(result.regen, true);
   assert.ok(result.tier0 > 0, JSON.stringify(result));
   assert.ok(result.tier2 > result.tier0, JSON.stringify(result));
   assert.ok(result.tier3 > result.tier2, `패링 3단(1.5배) > 패링 2단(1배): ${JSON.stringify(result)}`);
@@ -4110,13 +4104,12 @@ test('여관의 로제타에게 쉬어 가거나 집 침대에서 쉬면 체력�
     s.player.placeAt(bed.x, bed.y + 30);
     s.player.hp = 5;
     s.slowedUntil = s.now + 99999;
-    s.mp = 0;
     let t = performance.now();
     for (let i = 0; i < 3; i++) g.step(t += 16, 16);
     const label = s.attackButton.text.text;
     s.openDialogue(bed);
     const base = s.stats.maxHp;
-    return { label, full: s.player.hp === s.player.maxHp, boosted: s.player.maxHp === base + s.herb && s.herb > 0, mpFull: s.mp === s.maxMp, slowed: s.now < s.slowedUntil, saved: JSON.parse(localStorage.getItem('untitled-rpg.rest')).point };
+    return { label, full: s.player.hp === s.player.maxHp, boosted: s.player.maxHp === base + s.herb && s.herb > 0, slowed: s.now < s.slowedUntil, saved: JSON.parse(localStorage.getItem('untitled-rpg.rest')).point };
   })()`);
   // 에일라와 평소 대화를 마치면 치료해 줄지 묻고, 받으면 체력이 찬다.
   const eilaHeal = await evaluate(`(() => {
@@ -4130,7 +4123,7 @@ test('여관의 로제타에게 쉬어 가거나 집 침대에서 쉬면 체력�
     return { asked, full: s.player.hp === s.player.maxHp };
   })()`);
   assert.deepEqual(eilaHeal, { asked: true, full: true });
-  assert.deepEqual(clinic, { label: '치료받기', full: true, boosted: true, mpFull: true, slowed: false, saved: 'home' });
+  assert.deepEqual(clinic, { label: '치료받기', full: true, boosted: true, slowed: false, saved: 'home' });
 
   // 약초 기운은 맵을 옮겨도 이어지고, 처음 맞으면 사라진다.
   await evaluate(`(() => {
@@ -4167,7 +4160,7 @@ test('잡화점 구매·판매 탭은 한 개씩 거래하고 부족·한도를 
   const result=await evaluate(`(() => {
     const s=window.__game.scene.getScene('game'),m=s.itemPanel;
     const saved=localStorage.getItem('untitled-rpg.inventory');
-    s.inventory={gold:79,items:{'antidote-herb':1,'slime-gel':6,'blue-dew':2}};
+    s.inventory={gold:79,items:{'antidote-herb':1,'slime-gel':6,'iron-shard':2}};
     s.openItemPanel('shop');
     const objects=s.children.list.length, buyRows=m.visibleRows;
     m.rows[0].button.emit('pointerup');
@@ -4528,7 +4521,7 @@ test('캐릭터 창·장비창·대장간은 기존 아이템과 승급·장신�
   await load('village');
   const result=await evaluate(`(()=>{
     const s=window.__game.scene.getScene('game');
-    s.inventory={gold:1000,items:{'blue-dew':3,'antidote-herb':2,'slime-gel':4}};
+    s.inventory={gold:1000,items:{'iron-shard':3,'antidote-herb':2,'slime-gel':4}};
     s.character.gear={enhance:{weapon:0,head:0,body:0,hands:0,feet:0},rank:{weapon:1,head:1,body:1,hands:1,feet:1},bag:{'clover-charm':1,'blue-bead':1},equipped:{accessory1:'wildflower-bracelet'}};
     s.openCharacterPanel('items');const m=s.characterPanel;
     const read=c=>({key:c.image.texture.key,frame:c.image.frame.name,image:c.image.visible,glyph:c.glyph.text,
@@ -5277,7 +5270,7 @@ test('삭제된 회전 베기가 들어 있는 예전 저장을 불러오면 기
   assert.deepEqual(result.restarted, { slots: [null, null, null, null], label: '' });
 });
 
-test('페른의 수레는 여행 물품만 팔고, 푸른 이슬은 마나를, 해독 약초는 느려짐을 푼다', async () => {
+test('페른의 수레는 해독 약초만 팔고, 해독 약초는 느려짐을 푼다', async () => {
   await load('south-field');
   const result = await evaluate(`(() => {
     const g = window.__game, s = g.scene.getScene('game');
@@ -5290,25 +5283,21 @@ test('페른의 수레는 여행 물품만 팔고, 푸른 이슬은 마나를, �
     m.nextButton.emit('pointerup');
     const second = m.rows.filter(r => r.name.visible).map(r => r.name.text);
     m.prevButton.emit('pointerup');
-    s.onItemAction({ type: 'buy', id: 'blue-dew' }); s.onItemAction({ type: 'buy', id: 'antidote-herb' }); s.onItemAction({ type: 'buy', id: 'slime-gel' });
+    s.onItemAction({ type: 'buy', id: 'antidote-herb' }); s.onItemAction({ type: 'buy', id: 'slime-gel' });
     const bought = { ...s.inventory.items }, gold = s.inventory.gold;
     m.close();
-    s.nextUseAt = 0; s.mp = 0; s.drawMp();
-    const usedDew = s.useBagItem('blue-dew'), mpAfter = s.mp, maxMp = s.maxMp;
     s.nextUseAt = 0; s.slowedUntil = s.now + 5000;
     const usedHerb = s.useBagItem('antidote-herb'), slowedAfter = s.now < s.slowedUntil;
     s.nextUseAt = 0;
     const unused = s.useBagItem('antidote-herb');
-    return { title, shown, paged, second, bought, gold, usedDew, mpAfter, maxMp, usedHerb, slowedAfter, unused };
+    return { title, shown, paged, second, bought, gold, usedHerb, slowedAfter, unused };
   })()`);
   assert.equal(result.title, '페른의 수레');
-  assert.deepEqual(result.shown, ['푸른 이슬', '해독 약초'], '체력 회복 물건은 팔지 않는다 (물약 병)');
-  assert.equal(result.paged, false, '두 가지라 한 쪽에 다 보인다');
-  assert.deepEqual(result.second, ['푸른 이슬', '해독 약초']);
-  assert.deepEqual(result.bought, { 'blue-dew': 1, 'antidote-herb': 1 }, '페른이 팔지 않는 물건은 살 수 없다');
-  assert.equal(result.gold, 455);
-  assert.equal(result.usedDew, true);
-  assert.equal(result.mpAfter, Math.min(40, result.maxMp), '마나 40, 최대 마나를 넘지 않는다');
+  assert.deepEqual(result.shown, ['해독 약초'], '체력·마나 회복 물건은 팔지 않는다');
+  assert.equal(result.paged, false, '한 쪽에 다 보인다');
+  assert.deepEqual(result.second, ['해독 약초']);
+  assert.deepEqual(result.bought, { 'antidote-herb': 1 }, '페른이 팔지 않는 물건은 살 수 없다');
+  assert.equal(result.gold, 485);
   assert.equal(result.usedHerb, true);
   assert.equal(result.slowedAfter, false);
   assert.equal(result.unused, false, '느려지지 않았으면 해독 약초를 쓰지 않는다');
@@ -5767,7 +5756,7 @@ test('행상인의 짐: 메리나의 천을 페른에게 가져가면 그 자리
     return { before, marker, after, status, choice, gearShop, names };
   })()`);
   assert.deepEqual(result, { before: 'fern-cart-damaged', marker: 'target', after: 'fern-cart-repaired', status: 'done', choice: true,
-    gearShop: { open: true, title: '페른의 수레 · 여행 장신구', bracelet: true }, names: ['푸른 이슬', '해독 약초'] });
+    gearShop: { open: true, title: '페른의 수레 · 여행 장신구', bracelet: true }, names: ['해독 약초'] });
 });
 
 test('마르타는 나루 대장간 안에 서 있고, 멈춘 나루를 끝낸 뒤 대화하면 2단계 강화와 청동 장신구를 연다', async () => {
@@ -6847,7 +6836,7 @@ test('집 휴식은 시온이 앉아 쉬는 시트와 서서히 차는 회복 �
   const result = await evaluate(`(() => {
     const s = window.__game.scene.getScene('game'), p = s.player;
     const saved = localStorage.getItem('untitled-rpg.rest');
-    p.hp = 12; s.mp = 2; s.drawHud();
+    p.hp = 12; s.drawHud();
     const at = {x:p.x, y:p.y};
     const pose = () => s.children.getByName('rest-hero-pose');
     const hp = () => Number(s.hud.hpText.text.match(/HP (\\d+)/)[1]);
@@ -6860,7 +6849,7 @@ test('집 휴식은 시온이 앉아 쉬는 시트와 서서히 차는 회복 �
     s.openPause();
     const inputLocked = !s.pauseMenu.isOpen;
     tick(42);
-    const ends = { released: !s.traveling, artGone: !pose(), hero: p.visible, filled: hp() === p.maxHp && s.mp === s.maxMp,
+    const ends = { released: !s.traveling, artGone: !pose(), hero: p.visible, filled: hp() === p.maxHp,
       samePlace: at.x === p.x && at.y === p.y };
     if (saved === null) localStorage.removeItem('untitled-rpg.rest'); else localStorage.setItem('untitled-rpg.rest', saved);
     return { start, during, ends, inputLocked };

@@ -71,11 +71,9 @@ import {
   HIT_FEEL,
   ATTACK_FEEL,
   HERO_WALK_NATURAL_SPEED,
-  MANA,
   RESONANCE,
   BLOCK,
 } from '../config';
-import { addMana, regenMana } from '../combat/mana';
 import { DUSK_MOTH_LEVEL, levelHint, spawnLevel, xpForKill } from '../combat/monsterLevel';
 import { STAT_IDS, STAT_INFO, allocate, deriveStats, mitigate, pointsLeft, totalStats, type DerivedStats, type StatId } from '../entities/attributes';
 import { CHARACTER_SAVE_KEY, newCharacter, parseCharacter, serializeCharacter, type CharacterData } from '../entities/characterData';
@@ -213,8 +211,6 @@ interface SceneData {
   hp?: number;
   /** 맵을 옮길 때 이어지는 약초 기운(최대 체력 보너스). 한 번 쓰고 지운다. */
   herb?: number;
-  /** 맵을 옮길 때 이어지는 마나. 한 번 쓰고 지운다. */
-  mp?: number;
   /** 맵을 옮길 때 이어지는 공명 남은 시간(ms). 한 번 쓰고 지운다. */
   resonance?: number;
   /** 도착 시 화면이 밝아지는 시간(ms). 생략하면 기본 이동 속도. */
@@ -476,12 +472,6 @@ export class GameScene extends Phaser.Scene {
   private carriedHerb?: number;
   /** 약초 기운: 치유소에서 치료받으면 붙는 최대 체력 보너스. 처음 맞을 때 사라진다. 0이면 없음 */
   private herb = 0;
-  /** 마나 (소수로 흘러가고, 화면에는 내림한 값) */
-  private mp = 0;
-  private maxMp = 0;
-  /** HUD에 마지막으로 그린 마나(정수). 바뀔 때만 다시 그린다. */
-  private shownMp = -1;
-  private carriedMp?: number;
   /** 공명 게이지(구슬 조각 수, combat/resonance.ts)와 공명이 끝나는 시각(게임 시계) */
   private resonanceCharge = 0;
   private resonanceUntil = 0;
@@ -612,8 +602,6 @@ export class GameScene extends Phaser.Scene {
     data.hp = undefined;
     this.carriedHerb = data.herb;
     data.herb = undefined;
-    this.carriedMp = data.mp;
-    data.mp = undefined;
     this.carriedResonance = data.resonance;
     data.resonance = undefined;
     // 저장된 진행 상황이 있으면 그 레벨로 시작한다 (재시작 포함).
@@ -867,10 +855,6 @@ export class GameScene extends Phaser.Scene {
     this.passScenery = undefined;
     this.ferryScenery = undefined;
     this.festivalRaiders = [];
-    this.mp = 0;
-    this.maxMp = 0;
-    this.shownMp = -1;
-    this.carriedMp = undefined;
     this.carriedResonance = undefined;
     this.resonanceCharge = 0;
     this.resonanceUntil = 0;
@@ -1698,9 +1682,6 @@ export class GameScene extends Phaser.Scene {
       this.herb = herbBonus(this.stats.maxHp);
       this.player.setMaxHp(this.stats.maxHp + this.herb, true);
     }
-    // 마나: 처음에는 가득, 맵을 옮길 때는 이어 받는다.
-    this.maxMp = this.derived.maxMp;
-    this.mp = this.carriedMp !== undefined ? Phaser.Math.Clamp(this.carriedMp, 0, this.maxMp) : this.maxMp;
     // 공명 게이지는 저장해 두고, 공명 중에 맵을 옮기면 남은 시간을 이어 받는다.
     this.resonanceCharge = parseCharge(this.readResonanceSave(), RESONANCE);
     this.resonanceUntil = this.carriedResonance !== undefined ? this.now + Math.max(0, this.carriedResonance) : 0;
@@ -1939,7 +1920,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** 화면을 어둡게 한 뒤 장면을 새 맵으로 다시 시작한다. 레벨·경험치는 저장되어 있어 그대로 이어진다. */
-  /** revive: 쓰러진 뒤 다시 시작하는 이동. 체력·마나를 다 채워 도착한다. */
+  /** revive: 쓰러진 뒤 다시 시작하는 이동. 체력을 다 채워 도착한다. */
   private travel(exit: MapExit, revive = false): void {
     this.traveling = true;
     this.clearAttackInput();
@@ -1948,7 +1929,7 @@ export class GameScene extends Phaser.Scene {
     this.hideTalkMarker();
     const data: SceneData = revive
       ? { map: exit.to, at: exit.arrive, awaken: true }
-      : { map: exit.to, at: exit.arrive, hp: this.player.hp, herb: this.herb, mp: this.mp, resonance: Math.max(0, this.resonanceUntil - this.now) };
+      : { map: exit.to, at: exit.arrive, hp: this.player.hp, herb: this.herb, resonance: Math.max(0, this.resonanceUntil - this.now) };
     const camera = this.cameras.main;
     camera.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.restart(data));
     camera.fadeOut(TRAVEL_FADE_MS, 0, 0, 0);
@@ -1965,7 +1946,7 @@ export class GameScene extends Phaser.Scene {
     this.attackButton.setVisible(false);
     this.hideTalkMarker();
     const data: SceneData = {
-      map, at, hp: this.player.hp, herb: this.herb, mp: this.mp,
+      map, at, hp: this.player.hp, herb: this.herb,
       resonance: Math.max(0, this.resonanceUntil - this.now), fadeInMs: 700,
     };
     this.time.delayedCall(650, () => {
@@ -2125,17 +2106,8 @@ export class GameScene extends Phaser.Scene {
   private drawHud(): void {
     this.internalDamage = Math.min(this.internalDamage, Math.max(0, this.player.maxHp - this.player.hp));
     this.hud.setHp(this.player.hp, this.player.maxHp, this.herb, this.internalDamage);
-    this.drawMp(true);
     this.drawOrbs();
     this.hud.setXp(this.progress.level, this.progress.xp, xpToNext(this.progress.level));
-  }
-
-  /** 마나 막대는 보이는 값(정수)이 바뀔 때만 다시 그린다. */
-  private drawMp(force = false): void {
-    const shown = Math.floor(this.mp);
-    if (!force && shown === this.shownMp) return;
-    this.shownMp = shown;
-    this.hud.setMp(shown, this.maxMp);
   }
 
   /** 화면 너비가 바뀔 때(회전, 창 크기 변경) 화면에 고정된 요소를 다시 배치한다. */
@@ -3137,8 +3109,7 @@ export class GameScene extends Phaser.Scene {
           player.placeAt(bumped.x, bumped.y);
         }
       }
-      // 검으로 벨 때마다 마나가 조금 차고, 쌓여 있던 내상도 일부 즉시 회복된다.
-      this.mp = addMana(this.mp, this.maxMp, MANA.perHit);
+      // 검으로 벨 때마다 쌓여 있던 내상이 일부 즉시 회복된다.
       if (this.internalDamage > 0) {
         const healAmt = trace.counter ? BLOCK.internalHealOnHit * 2 : BLOCK.internalHealOnHit;
         const healed = recoverInternal(player.hp, player.maxHp, this.internalDamage, healAmt);
@@ -3195,7 +3166,7 @@ export class GameScene extends Phaser.Scene {
 
   /**
    * 서리 딱정벌레(monsterTypes의 shellBlocks)가 정면의 칼을 껍질로 막았으면 true. 막힌 자리에 차가운 불꽃과 "막힘"을 띄운다.
-   * 피해·마나·밀림은 없다.
+   * 피해·밀림은 없다.
    */
   private shellBlocked(enemy: Enemy, counter: boolean, x: number, y: number): boolean {
     const c = enemy.character;
@@ -3261,7 +3232,6 @@ export class GameScene extends Phaser.Scene {
       this.recomputeStats();
       if (this.herb) this.herb = herbBonus(this.stats.maxHp);
       player.setMaxHp(this.stats.maxHp + this.herb, player.alive);
-      this.mp = this.maxMp;
       this.hud.showCallout(`능력치 포인트 +${pointsLeft(result.level, this.character.alloc)} · 상태창에서 올려 보세요`);
       player.setLevel(result.level);
       this.hud.showLevelUp(result.level);
@@ -3895,14 +3865,14 @@ export class GameScene extends Phaser.Scene {
     }
     this.playRestStage(id, {}, () => {
       const overnight = id === 'inn' || id === 'ferry-inn';
-      this.hud.showCallout(overnight ? '개운하게 일어났다 · 체력과 마나 회복' : '체력과 마나를 회복했다');
+      this.hud.showCallout(overnight ? '개운하게 일어났다 · 체력 회복' : '체력을 회복했다');
     });
   }
 
   private playRestStage(id: RestPointId, options: { overnight?: boolean; interrupted?: boolean }, finish: () => void): void {
     if (this.traveling) return;
     const player = this.player;
-    const hp = player.hp, mp = this.mp, internal = this.internalDamage;
+    const hp = player.hp, internal = this.internalDamage;
     // The quest night heals Sion, but the inn becomes a restart point only after the quest's morning.
     this.applyRest(id, !options.interrupted);
     this.clearHoldInputs();
@@ -3924,7 +3894,6 @@ export class GameScene extends Phaser.Scene {
       sound: cue => this.combatAudio.playRestCue(cue),
       recover: progress => {
         this.hud.setHp(Math.round(hp + (player.hp - hp) * progress), player.maxHp, this.herb, Math.round(internal * (1 - progress)));
-        this.hud.setMp(Math.floor(mp + (this.mp - mp) * progress), this.maxMp);
       },
       finish: () => {
         this.restStage = undefined;
@@ -3937,12 +3906,11 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  /** 체력·마나 회복과 다음 시작 자리 저장만 수행한다 (HUD 갱신·알림은 호출 측 타이밍에 맞춘다). */
+  /** 체력 회복과 다음 시작 자리 저장만 수행한다 (HUD 갱신·알림은 호출 측 타이밍에 맞춘다). */
   private applyRest(id: RestPointId, save = true): void {
     this.player.setMaxHp(this.player.maxHp, true);
     this.internalDamage = 0;
     this.internalHealCarry = 0;
-    this.mp = this.maxMp;
     if (!save) return;
     try {
       this.storage?.setItem(REST_SAVE_KEY, serializeRestPoint(id));
@@ -3971,7 +3939,6 @@ export class GameScene extends Phaser.Scene {
     this.player.setMaxHp(this.stats.maxHp + this.herb, true);
     this.internalDamage = 0;
     this.internalHealCarry = 0;
-    this.mp = this.maxMp;
     this.slowedUntil = 0;
     this.slowSpeedScale = ASH_SLOW.speedScale;
     const refilled = this.refillFlask();
@@ -4247,19 +4214,16 @@ export class GameScene extends Phaser.Scene {
     this.blockButton?.setCooldown(holdingCharge ? 0 : Math.max(0, this.parryReadyAt - time), BLOCK.cooldownMs);
   }
 
-  // ---------------------------------------------------------------- 마나와 기술 칸
+  // ---------------------------------------------------------------- 기술 칸
 
-  /** 마나가 저절로 차고, 빈 기술 칸 입력을 비워 둔다. */
-  private updateSkill(_time: number, gameStep: number): void {
-    const player = this.player;
-    if (player.alive) this.mp = regenMana(this.mp, this.maxMp, gameStep);
+  /** 빈 기술 칸 입력을 비워 둔다. */
+  private updateSkill(_time: number, _gameStep: number): void {
     this.skillButtons.forEach((button, i) => {
       button.consumePress();
       const key = this.skillKeys[i];
       if (key) Phaser.Input.Keyboard.JustDown(key);
       button.setEnabled(false);
     });
-    this.drawMp();
   }
 
   // ---------------------------------------------------------------- 공명
@@ -4425,24 +4389,19 @@ export class GameScene extends Phaser.Scene {
     for (const key of this.potionKeys) Phaser.Input.Keyboard.JustDown(key);
   }
 
-  /** 아이템을 쓸 때의 몸 상태 (체력·마나·느려짐) */
+  /** 아이템을 쓸 때의 몸 상태 (체력·느려짐) */
   private useStatus(): UseStatus {
     const player = this.player;
-    return { hp: player.hp, maxHp: player.maxHp, mp: this.mp, maxMp: this.maxMp, slowed: this.now < this.slowedUntil };
+    return { hp: player.hp, maxHp: player.maxHp, slowed: this.now < this.slowedUntil };
   }
 
-  /** 소모품을 쓴다: 마나를 채우고 느려짐을 푼다. 효과가 없으면 쓰지 않는다. */
+  /** 소모품을 쓴다: 느려짐을 푼다. 효과가 없으면 쓰지 않는다. */
   private useBagItem(id: ItemId): boolean {
     const player = this.player;
     const result = useConsumable(this.inventory, id, this.useStatus());
     if (!result || this.now < this.nextUseAt) return false;
     this.inventory = result.inventory;
     this.nextUseAt = this.now + USE_COOLDOWN_MS;
-    if (result.mana > 0) {
-      this.mp = Math.min(this.maxMp, this.mp + result.mana);
-      this.showDamage(player.x, player.y - 190, result.mana, '#7fc8ff', 38);
-      this.drawMp();
-    }
     if (result.cured) {
       this.slowedUntil = 0;
       this.slowSpeedScale = ASH_SLOW.speedScale;
@@ -4588,13 +4547,12 @@ export class GameScene extends Phaser.Scene {
     const stats = totalStats(this.character.alloc, gearBonus(this.character.gear));
     this.derived = deriveStats(this.progress.level, stats, gearScales(this.character.gear));
     this.stats = { maxHp: this.derived.maxHp, damageMin: this.derived.damageMin, damageMax: this.derived.damageMax };
-    this.maxMp = this.derived.maxMp;
   }
 
-  /** 능력치나 장비가 바뀐 뒤: 최대 체력·마나를 맞추고(늘어난 만큼 채운다) 저장한다. */
+  /** 능력치나 장비가 바뀐 뒤: 최대 체력을 맞추고(늘어난 만큼 채운다) 저장한다. */
   private applyCharacterChange(): void {
     const player = this.player;
-    const beforeHp = player?.maxHp ?? 0, beforeMp = this.maxMp;
+    const beforeHp = player?.maxHp ?? 0;
     this.recomputeStats();
     if (player) {
       if (player.sprite instanceof HeroSprite) {
@@ -4605,8 +4563,6 @@ export class GameScene extends Phaser.Scene {
       player.setMaxHp(max, false);
       if (max > beforeHp && player.alive) player.hp = Math.min(max, player.hp + (max - beforeHp));
     }
-    if (this.maxMp > beforeMp) this.mp = Math.min(this.maxMp, this.mp + (this.maxMp - beforeMp));
-    this.mp = Math.min(this.mp, this.maxMp);
     this.saveCharacter();
     this.drawHud();
     this.characterPanel?.refresh(this.characterView());
@@ -4745,7 +4701,6 @@ export class GameScene extends Phaser.Scene {
       name: HERO_NAME,
       level: this.progress.level,
       hp: this.player?.hp ?? this.stats.maxHp,
-      mp: this.mp,
       slowed: this.now < this.slowedUntil,
       pointsLeft: pointsLeft(this.progress.level, this.character.alloc),
       stats: totalStats(this.character.alloc, bonus),
@@ -4823,7 +4778,7 @@ export class GameScene extends Phaser.Scene {
       const before = this.useStatus();
       const used = this.useBagItem(action.id);
       const def = ITEMS[action.id];
-      const gained = [this.mp > before.mp ? `마나 +${Math.round(this.mp - before.mp)}` : '', before.slowed && this.now >= this.slowedUntil ? '느려짐 해소' : ''].filter(Boolean).join(' · ');
+      const gained = before.slowed && this.now >= this.slowedUntil ? '느려짐 해소' : '';
       this.itemPanel?.setStatus(used ? `${def.name} 사용 · ${gained}` : '지금은 이 물품을 사용할 수 없어요.', !used);
       this.itemPanel?.refresh(this.inventory);
       if (this.characterPanel?.isOpen) {
@@ -5670,7 +5625,7 @@ export class GameScene extends Phaser.Scene {
       this.storyChoice?.open(() => this.healAtClinic(), {
         title: '에일라의 치료',
         text: '다친 데가 있으면 봐 줄게.',
-        summary: '체력·마나 모두 회복 · 잿빛 둔화 해제\n약초 기운: 처음 맞을 때까지 최대 체력 +10%',
+        summary: '체력 모두 회복 · 잿빛 둔화 해제\n약초 기운: 처음 맞을 때까지 최대 체력 +10%',
         yes: '치료받기', no: '괜찮아요',
       });
     }

@@ -6,14 +6,13 @@ import type { MonsterKind } from '../combat/monsterTypes.ts';
  * - 회복 물약은 가방 아이템이 아니다: 횟수가 정해진 물약 병(items/healFlask.ts)이고 치유소에서 다시 찬다.
  *   체력을 채우는 아이템은 없다. 체력은 물약 병, 치유소, 휴식으로만 채운다.
  * - 슬라임 점액: 슬라임이 가끔 떨어뜨리는 재료. 잡화점에 판다.
- * - 푸른 이슬·해독 약초: 페른(2장)이 파는 여행 물품. 푸른 이슬은 마나를 채우고, 해독 약초는 잿빛 나방의 느려짐을 푼다.
- *   메리나의 잡화점은 해독 약초를 판다.
+ * - 해독 약초: 메리나의 잡화점과 페른(2장)이 파는 물품. 잿빛 나방의 느려짐을 푼다. (마나는 게임에서 없앴다.)
  * 상점마다 파는 물건이 다르다(SHOP_STOCK). 파는 쪽은 어느 상점이든 sellPrice로 사 준다.
  * 골드는 슬라임과 퀘스트 보상으로 얻는다. 쓰러져도 잃지 않는다.
  * 이 파일은 Phaser를 쓰지 않아 tools/inventory.test.mjs가 직접 불러 검사한다.
  */
 
-export type ItemId = 'slime-gel' | 'blue-dew' | 'antidote-herb'
+export type ItemId = 'slime-gel' | 'antidote-herb'
   | 'serena-lunch' | 'sia-pebble' | 'vernel-memo'
   // 2장 서브 퀘스트: 리네아의 편지지
   | 'linea-letter-paper'
@@ -27,8 +26,6 @@ export interface ItemDef {
   name: string;
   description: string;
   kind: 'consumable' | 'material' | 'keepsake';
-  /** 쓰면 채우는 마나 */
-  mana?: number;
   /** 쓰면 푸는 상태 (slow: 잿빛 나방·부식 웅덩이의 느려짐) */
   cures?: 'slow';
   /** 물품 창의 효과 줄을 대신하는 설명 (기념품의 숨은 효과 등) */
@@ -41,7 +38,6 @@ export interface ItemDef {
 
 export const ITEMS: Record<ItemId, ItemDef> = {
   'slime-gel': { id: 'slime-gel', name: '슬라임 점액', description: '끈적한 재료. 대장간 1단계 승급 재료로 쓰거나 상점에 팔 수 있다.', kind: 'material', sellPrice: 4 },
-  'blue-dew': { id: 'blue-dew', name: '푸른 이슬', description: '새벽 약초에서 받은 푸른 물. 마나를 40 채운다.', kind: 'consumable', mana: 40, price: 30, sellPrice: 12 },
   'antidote-herb': { id: 'antidote-herb', name: '해독 약초', description: '씹으면 몸이 가벼워진다. 잿빛 가루의 느려짐을 푼다.', kind: 'consumable', cures: 'slow', price: 15, sellPrice: 6 },
   'serena-lunch': { id: 'serena-lunch', name: '세레나의 도시락 보자기', description: '세레나가 도시락을 싸 준 붉은 체크 보자기. 도시락은 따뜻할 때 다 먹었다.', kind: 'keepsake', sellPrice: 0 },
   'sia-pebble': { id: 'sia-pebble', name: '시아의 조약돌', description: '시아가 개울가에서 오빠 몫으로 하나 더 주워 둔 매끈한 조약돌.', kind: 'keepsake', sellPrice: 0 },
@@ -58,24 +54,23 @@ export type ShopId = 'merina' | 'fern';
 /** 상점마다 파는 물건 (보여 주는 순서) */
 export const SHOP_STOCK: Record<ShopId, ItemId[]> = {
   merina: ['antidote-herb'],
-  fern: ['blue-dew', 'antidote-herb'],
+  fern: ['antidote-herb'],
 };
 
-/** 물품 창에 보여 줄 효과 한 줄 (예: "마나 40 회복") */
+/** 물품 창에 보여 줄 효과 한 줄 (예: "느려짐 해소") */
 export function itemEffectText(id: ItemId): string {
   const def = ITEMS[id];
   if (def.note) return def.note;
   if (def.kind === 'keepsake') return '소중한 기념품 · 팔 수 없다';
   if (def.kind !== 'consumable') return '승급 재료 · 상점 판매 가능';
-  return [def.mana ? `마나 ${def.mana} 회복` : '', def.cures === 'slow' ? '느려짐 해소' : '']
-    .filter(Boolean).join(' · ');
+  return def.cures === 'slow' ? '느려짐 해소' : '';
 }
 
 export const ITEM_IDS = Object.keys(ITEMS) as ItemId[];
 /** 한 칸에 들고 다닐 수 있는 최대 개수 */
 export const MAX_STACK = 99;
 export const MAX_GOLD = 999_999;
-/** 가방의 소모품(푸른 이슬·해독 약초)을 연달아 쓰지 못하게 하는 간격 (게임 시계 ms) */
+/** 가방의 소모품(해독 약초)을 연달아 쓰지 못하게 하는 간격 (게임 시계 ms) */
 export const USE_COOLDOWN_MS = 20_000;
 
 export interface Inventory {
@@ -112,19 +107,18 @@ export function removeItem(inv: Inventory, id: ItemId, count = 1): Inventory | n
 }
 
 /** 아이템을 쓸 때의 몸 상태 */
-export interface UseStatus { hp: number; maxHp: number; mp: number; maxMp: number; slowed: boolean }
-export interface UseResult { inventory: Inventory; mana: number; cured: boolean }
+export interface UseStatus { hp: number; maxHp: number; slowed: boolean }
+export interface UseResult { inventory: Inventory; cured: boolean }
 
-/** 지금 쓰면 효과가 있는지 (마나가 모자라거나 느려져 있을 때). 쓰러진 뒤에는 못 쓴다. */
+/** 지금 쓰면 효과가 있는지 (느려져 있을 때). 쓰러진 뒤에는 못 쓴다. */
 export function canUse(id: ItemId, status: UseStatus): boolean {
   const def = ITEMS[id];
   if (def.kind !== 'consumable' || status.hp <= 0) return false;
-  return (!!def.mana && status.mp < status.maxMp) || (def.cures === 'slow' && status.slowed);
+  return def.cures === 'slow' && status.slowed;
 }
 
 /**
  * 아이템을 쓴다. 없거나, 재료이거나, 써도 아무 효과가 없으면 null(가방은 그대로).
- * mana는 실제로 채워지는 양(최대치를 넘지 않는다).
  */
 export function useConsumable(inv: Inventory, id: ItemId, status: UseStatus): UseResult | null {
   if (!canUse(id, status)) return null;
@@ -133,7 +127,6 @@ export function useConsumable(inv: Inventory, id: ItemId, status: UseStatus): Us
   const def = ITEMS[id];
   return {
     inventory,
-    mana: def.mana ? Math.max(0, Math.min(def.mana, status.maxMp - status.mp)) : 0,
     cured: def.cures === 'slow' && status.slowed,
   };
 }

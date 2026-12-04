@@ -67,7 +67,7 @@ export class DeathPanel {
     });
     this.total[1].setText(`${report.rows.reduce((n, r) => n + r.hits, 0)}회`);
     this.total[2].setText(`${report.total}`);
-    this.destination.setText(`확인을 누르면 ${destination}에서 다시 시작합니다.\n체력과 마나는 모두 회복됩니다.`);
+    this.destination.setText(`확인을 누르면 ${destination}에서 다시 시작합니다.\n체력은 모두 회복됩니다.`);
     this.note.setText(note);
     for (const object of this.objects()) object.setVisible(true);
     this.rows.forEach((row, i) => row.forEach((t) => t.setVisible(i < this.shownRows)));

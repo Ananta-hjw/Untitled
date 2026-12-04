@@ -254,19 +254,6 @@ export const PROGRESSION = {
 };
 
 /**
- * 마나.
- *  - 최대 마나 = base + perLevel × (레벨 - 1). 레벨이 오르면 가득 찬다.
- *  - 게임 시계로 초당 regenPerSecond씩 저절로 차고, 검으로 적을 벨 때마다 perHit씩 찬다.
- *  - 집·여관에서 쉬거나 치유소에서 치료받으면 가득 찬다.
- */
-export const MANA = {
-  base: 30,
-  perLevel: 1,
-  regenPerSecond: 0.5,
-  perHit: 2,
-};
-
-/**
  * 능력치(상태창). 모두 base에서 시작하고, 레벨이 오를 때마다 pointsPerLevel 포인트를 받아 직접 올린다.
  * 장비도 능력치를 더한다. 각 능력치가 base보다 1 높을 때마다:
  *  - 힘(STR): 공격력 +damagePerStr (+0.6)

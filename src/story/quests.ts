@@ -523,7 +523,7 @@ export const QUESTS: QuestDef[] = [
     offer: [line('doran', '도란', '그러고 보니 방금 남문 쪽이 시끄럽더라. 행상인 수레가 막 들어왔다던데, 덮개가 다 찢겼다더군. 한번 가 봐라.')],
     reminder: [fern('잿빛 나방은 남쪽 들판에 있어. 넷이야. 그것들만 없어지면 장사를 열지.')],
     target: [],
-    done: [fern('자, 이제 장사 시작이다. 푸른 이슬, 해독 약초. 필요한 걸 골라 봐.')],
+    done: [fern('자, 이제 장사 시작이다. 해독 약초에 여행 장비까지. 필요한 걸 골라 봐.')],
   },
   {
     id: 'farewell', title: '떠날 채비', giver: 'ruan', main: true, requires: 'fern-cart', turnIn: 'herman', completeOnTarget: true,
