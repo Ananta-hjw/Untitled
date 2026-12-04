@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { OPENING, openingLineCount, shouldPlayOpening } from '../src/story/opening.ts';
 import { MAPS, walkable } from '../src/world/maps.ts';
+import { PLAYER_SPAWN } from '../src/world/villageLayout.ts';
 import { DIALOGUES } from '../src/story/dialogues.ts';
 
 test('오프닝은 새 게임을 처음 시작할 때만 보여 준다', () => {
@@ -28,4 +29,20 @@ test('오프닝은 자막으로 시작해 자막으로 끝나고, 대사는 2분
   const last = OPENING.filter((s) => s.type === 'say').at(-1);
   assert.ok(last.lines.some((l) => l.text.includes('루안')));
   assert.ok(DIALOGUES['npc-ruan']);
+});
+
+test('시온이 오프닝에서 걷는 길은 나무·건물에 막히지 않는다 (막히면 그 지점으로 순간이동한다)', () => {
+  const map = MAPS['village-north'];
+  let at = { ...PLAYER_SPAWN };
+  for (const step of OPENING) {
+    if (step.type !== 'hero') continue;
+    for (const to of step.path) {
+      const length = Math.hypot(to.x - at.x, to.y - at.y);
+      for (let d = 0; d <= length; d += 4) {
+        const x = at.x + (to.x - at.x) * d / length, y = at.y + (to.y - at.y) * d / length;
+        assert.equal(walkable(map, x, y), true, `${JSON.stringify(at)} → ${JSON.stringify(to)}: (${Math.round(x)}, ${Math.round(y)})에서 막힌다`);
+      }
+      at = to;
+    }
+  }
 });

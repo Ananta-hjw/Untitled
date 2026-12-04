@@ -80,7 +80,8 @@ export const OPENING: OpeningStep[] = [
   ] },
   // 세레나가 집 앞 위쪽 화단 쪽으로 비켜 서며 시온과 동선이 겹치지 않게 한다.
   { type: 'npc', id: 'serena', path: [mapPoint({ x: 720, y: 635 })] },
-  { type: 'hero', path: [mapPoint({ x: 720, y: 705 }), mapPoint({ x: 1000, y: 700 }), byHerman] },
+  // 촌장 쪽으로 가는 길: 집 앞 소나무 밑동을 아래로 돌아간다(곧장 가면 밑동에 걸려 그 자리로 순간이동했다).
+  { type: 'hero', path: [mapPoint({ x: 720, y: 705 }), mapPoint({ x: 760, y: 755 }), mapPoint({ x: 1000, y: 755 }), byHerman] },
   { type: 'face', id: 'herman' },
   { type: 'say', lines: [
     line('herman', '헤르만', '오, 시온이구먼. 올해는 수확이 넉넉해서 잔치 상도 푸짐하겠어.'),
