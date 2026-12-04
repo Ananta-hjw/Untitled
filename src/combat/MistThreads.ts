@@ -28,6 +28,8 @@ export class MistThreads {
 
   get target(): Point | undefined { return this.held; }
   get active(): boolean { return this.weave !== undefined || this.held !== undefined; }
+  /** 실을 잣는 중(아직 내려앉기 전·회수 중)인지. 이미 붙든 실만 남았으면 false */
+  get weaving(): boolean { return this.weave !== undefined; }
   holds(target: Point): boolean { return target === this.held; }
 
   cast(now: number, from: Point, target: Point): boolean {
@@ -69,6 +71,15 @@ export class MistThreads {
     if (target !== player && !bladeHitsEllipse(sweep.previous, sweep.current, knot,
       THREADS.knotRx + PLAYER.bladeRadius, THREADS.knotRy + PLAYER.bladeRadius)) return;
     return this.sever(target, target === player ? sweep.current.base : knot, now);
+  }
+
+  /** 아직 내려앉지 않은 실 잣기를 거둔다(본체가 베여 흩어질 때). 이미 붙든 실은 그대로 둔다. */
+  cancelWeave(now: number): boolean {
+    if (!this.weave || this.weave.resolved) return false;
+    this.weave = undefined;
+    this.caster.endStrike();
+    this.draw(now);
+    return true;
   }
 
   clear(): void {

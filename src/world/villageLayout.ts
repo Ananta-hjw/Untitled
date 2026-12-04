@@ -112,12 +112,14 @@ export type FerryObjectId = 'inn' | 'marta-smithy' | 'morgan-warehouse' | 'watch
   | 'rowboat' | 'ferry-boat' | 'crates' | 'net-rack' | 'reeds' | 'mooring-post' | 'lamp-post' | 'well';
 
 /** 버려진 주물터의 소품 (world/abandonedFoundry.ts, tools/build_foundry_assets.py) */
+/** 안개섬의 소품 (world/mistIsland.ts) */
+export type MistIslandPropId = 'shrine' | 'bell-gantry' | 'rope-post' | 'lantern-post' | 'lantern-handheld' | 'waymarker' | 'smuggler-boat';
 export type FoundryPropId = 'collapsed-kiln' | 'song-wall' | 'mold-1' | 'mold-2' | 'mold-3' | 'ford-beast-tracks' | 'sia-thread-rock';
 
 export interface VillageProp {
   frame: 'oak' | 'pine' | 'boulders' | 'shrub' | 'rock' | 'flowers' | 'sign' | 'stump' | 'dead-tree' | 'cliff-straight' | 'cliff-corner' | 'stone-shelter'
     | 'shortcut-brush' | 'shortcut-log-bridge' | 'rope-ladder' | 'ferry-back-gate' | 'swamp-hinged-deck' | 'cracked-wall'
-    | FerryObjectId | FerryInteriorPropId | FoundryPropId;
+    | FerryObjectId | FerryInteriorPropId | FoundryPropId | MistIslandPropId;
   texture?: string;
   x: number;
   y: number;

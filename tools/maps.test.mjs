@@ -198,6 +198,12 @@ test('사냥터의 표지판은 대사가 있고, 시작점에서는 대화 버�
   for (const map of maps) {
     assert.equal(findInteractable(map.spawn.x, map.spawn.y, map.interactables), undefined, map.id);
     for (const spot of map.interactables) {
+      if (spot.enter && !isIndoorMap(map) && !isIndoorMap(MAPS[spot.enter.to])) {
+        // 바깥 맵끼리 오가는 배(나루 ↔ 안개섬): 내리면 걸을 수 있는 자리에 선다.
+        assert.equal(walkable(MAPS[spot.enter.to], spot.enter.at.x, spot.enter.at.y), true, spot.id);
+        assert.ok(reachable(map, map.spawn).some(p => findInteractable(p.x, p.y, map.interactables) === spot), `${spot.id} 앞`);
+        continue;
+      }
       if (spot.enter) {
         // 건물 문: 들어가는 실내가 있고, 들어가면 걸을 수 있는 자리에 선다.
         // 실내의 "나가기": 나가면 바깥 마을의 걸을 수 있는 자리에 선다.

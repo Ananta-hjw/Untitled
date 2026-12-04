@@ -33,6 +33,8 @@ import fisherDaughterData from '../assets/characters/fisher-daughter/testimony-f
 import herbalistUrl from '../assets/characters/herbalist-elder/tend-patient.webp?url';
 import herbalistData from '../assets/characters/herbalist-elder/tend-patient-frames.json';
 
+import joanStandUrl from '../assets/chapter2/rescue/joan/supported-stand.webp?url';
+import joanStandData from '../assets/chapter2/rescue/joan/supported-stand-frames.json';
 import fishingIdleUrl from '../assets/chapter2/fishing-elder/fish-idle.webp?url';
 import fishingIdle from '../assets/chapter2/fishing-elder/fish-idle-frames.json';
 
@@ -75,6 +77,10 @@ export interface StoryAction {
   deferred?: boolean;
 }
 const evanRiverbank = specialAction('evan', 'riverbank');
+/** 시트의 칸마다 한 장짜리 동작(대화 중이나 정지 자세로 쓴다) */
+function singleFrames(action: StoryAction): Record<string, StoryAction> {
+  return Object.fromEntries(action.frames.map(frame => [frame.name, { ...action, frames: [frame], fps: 0 }]));
+}
 /** 누운 어머니 그림의 키 기준(px): 인물 키(def.height)를 이 픽셀에 맞춰 줄인다. */
 const BED_REST_BODY = 400;
 const bellCaught = specialAction('bell-ringer', 'caught', 296);
@@ -108,12 +114,19 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
     ...Object.fromEntries(evanRiverbank.frames.map(frame => [frame.name, {
       ...evanRiverbank, frames: [frame], fps: 0, deferred: frame.name !== 'riverbank-sit',
     }])),
+    // 퀘스트 13~15 안개섬: 고치 앞에 무릎 꿇기·지키기·실에 묶임, 도르래 줄 당기기(되풀이), 재회
+    ...singleFrames(specialAction('evan', 'cocoon-guard')),
+    ...singleFrames(specialAction('evan', 'reunion')),
+    'rope-pull-loop': { ...specialAction('evan', 'rope-pull', 320, true), fps: 2, activity: '줄 당기는 중' },
   },
   morgan: {
     ...Object.fromEntries(['pole-row', 'work', 'bell-ring', 'confession', 'confession-kneel']
       .map(name => [name, specialAction('morgan', name)])),
     // 퀘스트 11 뒤 강가에서 배 이음매를 손본다(점검 → 쐐기 준비 → 두드리기 → 확인을 되풀이).
     'boat-work': { ...specialAction('morgan', 'boat-work', 320, true), fps: 2, activity: '배 손질 중' },
+    // 퀘스트 14: 들보의 고리를 쐐기로 고정하고 줄을 묶는다(되풀이). 한 자세씩도 쓴다.
+    'work-loop': { ...specialAction('morgan', 'work', 320, true), fps: 2, activity: '종 고정 중' },
+    ...singleFrames(specialAction('morgan', 'work')),
   },
   marta: {
     'bell-repair': specialAction('marta', 'bell-repair'),
@@ -174,6 +187,12 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
     ring: { key: 'npc-bell-ringer-ring', url: ringUrl, frames: ringData.frames, fps: ringData.fps, bodyHeight: 296, onTalk: 'stop' },
   },
   joan: {
+    // 퀘스트 15: 에반에게 부축받아 일어서는 조안(두 사람이 한 그림). 대화마다 한 자세씩.
+    'supported-stand': { key: 'npc-joan-supported-stand', url: joanStandUrl, frames: joanStandData.frames.slice(0, 1),
+      fps: 0, bodyHeight: joanStandData.bodyHeight, onTalk: 'keep', deferred: true },
+    ...Object.fromEntries(joanStandData.frames.map(frame => [`stand-${frame.name}`, {
+      key: 'npc-joan-supported-stand', url: joanStandUrl, frames: [frame], fps: 0, bodyHeight: joanStandData.bodyHeight, onTalk: 'keep' as const, deferred: true,
+    }])),
     cocoon: { key: 'npc-joan-cocoon-awaken', url: joanCocoonUrl, frames: joanCocoonData.frames.slice(0, 1),
       fps: 0, bodyHeight: 286, labelOffset: 172, onTalk: 'keep' },
     awaken: { key: 'npc-joan-cocoon-awaken', url: joanCocoonUrl, frames: joanCocoonData.frames,

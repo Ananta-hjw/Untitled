@@ -727,3 +727,64 @@ test('퀘스트 12 종의 혀: 마르타 → 강가의 모르간 → 늪 입구�
   const reward = QUESTS.find(q => q.id === 'bell-tongue');
   assert.ok(reward.rewardGold > 0 && reward.rewardXp > 0 && reward.rewardItems.some(i => i.id === 'iron-shard'), '골드·경험치·승급 재료');
 });
+
+test('퀘스트 13~15 안개섬: 건너가 길을 찾고, 버티기 뒤 조안을 데리고 돌아와 함께 떠난다', async () => {
+  const { FERRY_ISLAND_BOAT, holdoutActive, islandBoatBlock, islandOpen, islandRestart, cocoonsReleased, cocoonsOnIsland,
+    mistIslandStep, risingBoatStep } = await import('../src/story/chapterTwo.ts');
+  const { ISLAND_LANDING, HOLDOUT_ARENA, HOLDOUT_START, BELL_CARRY_PATH, COCOONS, EVAN_PULL, MORGAN_GANTRY, EVAN_AT_JOAN } = await import('../src/world/mistIsland.ts');
+  const { insideArena } = await import('../src/combat/bossArena.ts');
+  const { mapObstacles } = await import('../src/world/maps.ts');
+  const mains = QUESTS.filter(q => q.main);
+  let state = Object.fromEntries(mains.slice(0, mains.findIndex(q => q.id === 'bell-tongue') + 1)
+    .map(q => [q.id, { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) }]));
+  state = continueMainQuest(state);
+  assert.deepEqual(state['mist-island'], { status: 'active', count: 0 });
+  const talk = npc => { const r = talkTo(npc, state); state = r.state; return r; };
+  const island = MAPS['mist-island'];
+  const free = p => walkable(island, p.x, p.y, mapObstacles(island));
+  // 버티기의 자리는 모두 걸을 수 있고 결계 안에 있다. 모래톱(다시 일어나는 곳)은 결계 밖이다.
+  for (const p of [HOLDOUT_START, EVAN_PULL, MORGAN_GANTRY, EVAN_AT_JOAN, ...BELL_CARRY_PATH]) {
+    assert.ok(free(p) && insideArena(HOLDOUT_ARENA, p.x, p.y), JSON.stringify(p));
+  }
+  assert.ok(free(ISLAND_LANDING) && !insideArena(HOLDOUT_ARENA, ISLAND_LANDING.x, ISLAND_LANDING.y));
+  assert.equal(COCOONS.length, 6);
+
+  talk('marta');
+  assert.equal(islandOpen(state), false, '건너기 전에는 나루의 배가 섬으로 가지 않는다');
+  assert.equal(talk('morgan').stepDone?.cutscene, 'island-crossing');
+  assert.equal(islandOpen(state), true);
+  assert.equal(walkable(MAPS['ferry-village'], FERRY_ISLAND_BOAT.x, FERRY_ISLAND_BOAT.y), true);
+  assert.deepEqual(islandRestart(state), ISLAND_LANDING, '섬의 일을 하는 동안 쓰러지면 모래톱에서 일어난다');
+  assert.ok(islandBoatBlock(state, 'mist-island', 'ferry-village'), '섬의 일을 마치기 전에는 돌아가지 않는다');
+  assert.ok(!chapterTwoNpcs(state, 'ferry-village').some(n => n.id === 'evan' || n.id === 'morgan'), '두 사람은 섬에 있다');
+  assert.deepEqual(chapterTwoNpcs(state, 'mist-island').map(n => n.id), ['evan', 'morgan']);
+  assert.deepEqual(chapterTwoSpots(state, 'mist-island').map(s => s.id), ['story-island-fork']);
+  state = recordEvent(state, { type: 'inspect', map: 'mist-island', spot: 'island-fork' }).state;
+  state = recordEvent(state, { type: 'inspect', map: 'mist-island', spot: 'sia-illusion' }).state;
+  state = recordEvent(state, { type: 'inspect', map: 'mist-island', spot: 'island-cocoons' }).state;
+  assert.equal(mistIslandStep(state), 5);
+  assert.equal(chapterTwoNpcs(state, 'mist-island').find(n => n.id === 'evan').storyAction, 'cocoon-kneel');
+  assert.equal(talk('evan').completed?.id, 'mist-island');
+
+  talk('morgan');
+  assert.equal(holdoutActive(state, 'mist-island'), true);
+  assert.equal(holdoutActive(state, 'ferry-village'), false);
+  assert.equal(cocoonsReleased(state), false);
+  state = recordEvent(state, { type: 'kill', map: 'mist-island', monster: 'mist-weaver' }).state;
+  assert.equal(holdoutActive(state, 'mist-island'), true, '버티기(encounter)로만 센다');
+  state = recordEvent(state, { type: 'kill', map: 'mist-island', monster: 'mist-weaver', encounter: 'mist-holdout' }).state;
+  assert.equal(cocoonsReleased(state), true);
+  assert.equal(chapterTwoNpcs(state, 'mist-island').find(n => n.id === 'joan').storyAction, 'awaken');
+  assert.equal(talk('evan').completed?.id, 'mist-weaver');
+
+  assert.equal(talk('morgan').stepDone?.cutscene, 'return-crossing');
+  assert.equal(islandRestart(state), undefined);
+  assert.equal(cocoonsOnIsland(state), false, '깨어난 사람들은 배로 떠났다');
+  assert.equal(chapterTwoNpcs(state, 'ferry-village').find(n => n.id === 'joan').storyAction, 'supported-stand');
+  assert.ok(talk('joan').stepDone?.wake, '며칠 뒤');
+  assert.equal(risingBoatStep(state), 2);
+  assert.ok(talk('morgan').stepDone?.wake, '이튿날 아침');
+  const done = talk('joan');
+  assert.equal(done.completed?.id, 'rising-boat');
+  assert.ok(!chapterTwoNpcs(state, 'ferry-village').some(n => n.id === 'joan'), '조안은 동료로 따라온다');
+});

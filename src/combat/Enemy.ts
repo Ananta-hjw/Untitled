@@ -163,7 +163,8 @@ export class Enemy {
       maxHp: this.stats.hp,
       alwaysShowHpBar: !boss && !midBoss && this.stagger !== undefined,
       showHpBar: !midBoss,
-      levelTag: level,
+      // 안개를 잣는 자는 정체를 알 수 없는 존재라 레벨 대신 ???를 띄운다.
+      levelTag: key === 'mist-weaver' ? '???' : level,
       labelOffset: this.kind ? this.stats.height + (this.kind === 'fog-crow' ? 36 : 8) : 96,
     });
     this.syncStaggerBar();

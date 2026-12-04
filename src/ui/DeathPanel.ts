@@ -57,11 +57,11 @@ export class DeathPanel {
   open(report: DeathReport, destination: string, onConfirm: () => void, note = ''): void {
     this.onConfirm = onConfirm;
     const k = report.killer;
-    this.killer.setText(k ? `마지막 일격 · ${k.name} Lv. ${k.level} · 피해 ${k.damage}` : '마지막 일격 · 알 수 없음');
+    this.killer.setText(k ? `마지막 일격 · ${k.name} ${k.level < 0 ? '???' : `Lv. ${k.level}`} · 피해 ${k.damage}` : '마지막 일격 · 알 수 없음');
     this.shownRows = Math.min(DEATH_ROWS, report.rows.length);
     report.rows.slice(0, DEATH_ROWS).forEach((row, i) => {
       const [name, hits, damage] = this.rows[i];
-      name.setText(row.level > 0 ? `${row.name}  Lv. ${row.level}` : row.name);
+      name.setText(row.level > 0 ? `${row.name}  Lv. ${row.level}` : row.level < 0 ? `${row.name}  ???` : row.name);
       hits.setText(`${row.hits}회`);
       damage.setText(`${row.damage}`);
     });

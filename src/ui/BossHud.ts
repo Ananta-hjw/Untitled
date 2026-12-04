@@ -25,6 +25,7 @@ export class BossHud {
   private readonly staggerLabel: Phaser.GameObjects.Text;
   private width = 0;
   private warnStart?: number;
+  private holdoutKey?: string;
   private shown?: {
     name: string; hp: number; maxHp: number; phase: BossPhase;
     stagger: number; maxStagger: number; stunned: boolean; stunRatio: number;
@@ -62,9 +63,9 @@ export class BossHud {
     this.drawBar();
   }
 
-  showWarning(name: string, now: number): void {
+  showWarning(name: string, now: number, subtitle = '습격 무리의 우두머리'): void {
     this.warnStart = now;
-    this.warnName.setText(`${name} — 습격 무리의 우두머리`);
+    this.warnName.setText(`${name} — ${subtitle}`);
     this.warnBands.setVisible(true);
     this.warnTitle.setVisible(true);
     this.warnName.setVisible(true);
@@ -139,7 +140,31 @@ export class BossHud {
     this.drawBar();
   }
 
+  /**
+   * 버티기 막대 (퀘스트 14): 쓰러뜨릴 수 없는 적의 이름 옆에 체력 대신 일의 진행(0~1)과 지금 하는 일,
+   * 아래에 버팀 수(고치·들보)를 적는다. 값이 바뀔 때만 다시 그린다.
+   */
+  setHoldout(name: string, progress: number, label: string, detail: string): void {
+    const key = `${name}|${Math.round(progress * 400)}|${label}|${detail}`;
+    if (this.holdoutKey === key) return;
+    this.holdoutKey = key;
+    this.shown = undefined;
+    const left = BAR_LEFT, w = Math.max(160, this.width - BAR_RIGHT_MARGIN - left);
+    this.barName.setVisible(true).setText(`${name}  ·  ${label}`).setX(left + w / 2);
+    this.staggerLabel.setVisible(true).setX(left + w).setText(detail).setColor('#e8dcff');
+    const g = this.bar.setVisible(true).clear();
+    g.fillStyle(0x0b0812, 0.85).fillRoundedRect(left - 4, BAR_Y - 4, w + 8, BAR_HEIGHT + 8, 6);
+    g.fillStyle(0x221a33, 1).fillRect(left, BAR_Y, w, BAR_HEIGHT);
+    const ratio = Phaser.Math.Clamp(progress, 0, 1);
+    g.fillStyle(0xe8c15a, 1).fillRect(left, BAR_Y, w * ratio, BAR_HEIGHT);
+    g.fillStyle(0xffffff, 0.2).fillRect(left, BAR_Y, w * ratio, BAR_HEIGHT * 0.4);
+    // 나르기 · 들어 올리기 · 매듭의 경계
+    g.fillStyle(0xf5ecff, 0.85).fillRect(left + w * 0.25 - 1, BAR_Y - 3, 2, BAR_HEIGHT + 6).fillRect(left + w * 0.5 - 1, BAR_Y - 3, 2, BAR_HEIGHT + 6);
+    g.lineStyle(1, 0xcdb8ff, 0.8).strokeRect(left, BAR_Y, w, BAR_HEIGHT);
+  }
+
   hideBar(): void {
+    this.holdoutKey = undefined;
     this.shown = undefined;
     this.bar.clear().setVisible(false);
     this.barName.setVisible(false);

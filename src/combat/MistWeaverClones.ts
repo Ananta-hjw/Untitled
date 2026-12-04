@@ -12,8 +12,21 @@ const MOTIONS = {
   untie: { key: 'mist-clone-untie', data: untie, url: untieUrl },
   reach: { key: 'mist-clone-reach', data: reach, url: reachUrl },
 };
-type Role = keyof typeof MOTIONS;
-const SITES: ReadonlyArray<{ role: Role; actor: Point; prop: Point }> = [
+export type CloneRole = keyof typeof MOTIONS;
+/**
+ * 분신이 가는 자리: 매듭을 푸는 분신(untie)과 고치에 손을 뻗는 분신(reach).
+ * target이 있으면 그 그림(섬의 고치)을 옅게 만들고, 없으면 prop 자리에 매듭·고치를 직접 그린다(갈대밭 미리보기).
+ * workMs는 그 자리에서 일을 마칠 때까지의 시간(에반이 지키는 고치는 더 오래 걸린다).
+ */
+export interface CloneSite {
+  role: CloneRole;
+  actor: Point;
+  prop?: Point;
+  target?: Phaser.GameObjects.Image;
+  workMs?: number;
+}
+/** 갈대밭 미리보기의 자리 */
+export const PREVIEW_CLONE_SITES: readonly CloneSite[] = [
   { role: 'untie', actor: { x: 814, y: 925 }, prop: { x: 865, y: 880 } },
   { role: 'reach', actor: { x: 450, y: 1065 }, prop: { x: 506, y: 1038 } },
   { role: 'reach', actor: { x: 658, y: 1085 }, prop: { x: 718, y: 1058 } },
@@ -24,17 +37,23 @@ const FADE_MS = 460;
 
 interface Clone {
   actor: Phaser.GameObjects.Image;
-  role: Role;
+  site: CloneSite;
+  role: CloneRole;
   target: Point;
-  prop: Phaser.GameObjects.Graphics | Phaser.GameObjects.Image;
+  /** 직접 그린 매듭·고치 (target이 있으면 없다) */
+  prop?: Phaser.GameObjects.Graphics | Phaser.GameObjects.Image;
+  baseAlpha: number;
+  workMs: number;
   cutAt?: number;
+  done?: boolean;
 }
 interface Cast {
   start: number;
   from: Point;
   clones: Clone[];
-  finished: boolean;
 }
+/** 한 번의 분신 시전 결과: 모두 베었는지, 일을 마친 분신의 자리 */
+export interface CloneResult { repelled: boolean; reached: CloneSite[] }
 
 export function preloadMistWeaverClones(scene: Phaser.Scene): void {
   for (const { key, url } of Object.values(MOTIONS)) if (!scene.textures.exists(key)) scene.load.image(key, url);
@@ -43,7 +62,7 @@ export function preloadMistWeaverClones(scene: Phaser.Scene): void {
 export class MistWeaverClones {
   private cast?: Cast;
 
-  constructor(private readonly scene: Phaser.Scene) {
+  constructor(private readonly scene: Phaser.Scene, private readonly sites: readonly CloneSite[] = PREVIEW_CLONE_SITES) {
     for (const { key, data } of Object.values(MOTIONS)) {
       const texture = scene.textures.get(key);
       for (const f of data.frames) {
@@ -54,27 +73,39 @@ export class MistWeaverClones {
 
   get active(): boolean { return this.cast !== undefined; }
 
+  /** 분신의 몸 (진짜와 달리 등불에 그림자가 지지 않는다) */
+  get bodies(): Point[] {
+    return this.cast?.clones.filter(c => c.cutAt === undefined && !c.done).map(c => ({ x: c.actor.x, y: c.actor.y })) ?? [];
+  }
+
   start(now: number, from: Point): void {
     if (this.cast) return;
-    this.cast = { start: now, from: { x: from.x, y: from.y }, finished: false, clones: SITES.map(site => {
+    this.cast = { start: now, from: { x: from.x, y: from.y }, clones: this.sites.map(site => {
       const actor = this.scene.add.image(from.x, from.y, 'mist-weaver-form', form.frames[0].name)
         .setName(`mist-clone-${site.role}`).setAlpha(0.74);
-      const prop = site.role === 'untie' ? this.drawKnot(site.prop)
+      const prop = site.target || !site.prop ? undefined : site.role === 'untie' ? this.drawKnot(site.prop)
         : this.scene.add.image(site.prop.x, site.prop.y, 'mist-weaver-wrap', wrap.frames[2].name)
           .setOrigin(wrap.frames[2].originX, wrap.frames[2].originY).setScale(0.47).setDepth(site.prop.y)
           .setName('mist-clone-target-cocoon');
-      return { actor, role: site.role, target: site.actor, prop };
+      return { actor, site, role: site.role, target: site.actor, prop,
+        baseAlpha: site.target?.alpha ?? 1, workMs: site.workMs ?? WORK_MS };
     }) };
   }
 
-  update(now: number): 'repelled' | 'reached' | undefined {
+  update(now: number): CloneResult | undefined {
     const cast = this.cast;
     if (!cast) return;
     const elapsed = now - cast.start;
-    const over = elapsed >= TRAVEL_MS + WORK_MS;
+    const reached: CloneSite[] = [];
     for (const clone of cast.clones) {
+      const over = elapsed >= TRAVEL_MS + clone.workMs;
       if (clone.cutAt !== undefined || over) {
-        const vanish = now - (clone.cutAt ?? cast.start + TRAVEL_MS + WORK_MS);
+        if (over && clone.cutAt === undefined && !clone.done) {
+          clone.done = true;
+          reached.push(clone.site);
+          this.setTargetAlpha(clone, clone.baseAlpha * 0.55);
+        }
+        const vanish = now - (clone.cutAt ?? cast.start + TRAVEL_MS + clone.workMs);
         const index = Math.min(3, Math.floor(vanish / (FADE_MS / 4)));
         this.paint(clone, 'mist-weaver-form', form.frames[form.dissipateOrder[index]], 0.74);
         clone.actor.setAlpha(0.74 * Math.max(0, 1 - vanish / FADE_MS));
@@ -89,39 +120,53 @@ export class MistWeaverClones {
         const f = sheet.data.frames[Math.floor((elapsed - TRAVEL_MS) * sheet.data.fps / 1000) % sheet.data.frames.length];
         clone.actor.setPosition(clone.target.x, clone.target.y);
         this.paint(clone, sheet.key, f, 175 / sheet.data.bodyHeight);
-        if (clone.role === 'reach') clone.prop.setAlpha(1 - 0.58 * Math.min(1, (elapsed - TRAVEL_MS) / WORK_MS));
+        if (clone.role === 'reach') this.setTargetAlpha(clone, clone.baseAlpha * (1 - 0.58 * Math.min(1, (elapsed - TRAVEL_MS) / clone.workMs)));
       }
     }
+    const ended = (c: Clone) => now >= (c.cutAt ?? cast.start + TRAVEL_MS + c.workMs) + FADE_MS;
     const allCut = cast.clones.every(clone => clone.cutAt !== undefined);
-    if (over && !cast.finished) {
-      cast.finished = true;
-      for (const clone of cast.clones) if (clone.cutAt === undefined) clone.prop.setAlpha(0.35);
-      if (!allCut) return 'reached';
-    }
-    if (cast.clones.every(clone => now >= (clone.cutAt ?? cast.start + TRAVEL_MS + WORK_MS) + FADE_MS)) {
+    if (cast.clones.every(ended)) {
       this.clear();
-      if (allCut) return 'repelled';
+      return { repelled: allCut, reached };
     }
+    return reached.length ? { repelled: false, reached } : undefined;
   }
 
-  cut(sweep: BladeSweep, now: number): void {
+  /** 지금 일하고 있는(아직 베지 않은) 분신의 자리와 남은 비율 */
+  progress(now: number): Array<{ site: CloneSite; left: number }> {
     const cast = this.cast;
-    if (!cast || cast.finished || now < cast.start + TRAVEL_MS * 0.25) return;
+    if (!cast) return [];
+    return cast.clones.filter(c => c.cutAt === undefined && !c.done && now >= cast.start + TRAVEL_MS)
+      .map(c => ({ site: c.site, left: 1 - (now - cast.start - TRAVEL_MS) / c.workMs }));
+  }
+
+  cut(sweep: BladeSweep, now: number): boolean {
+    const cast = this.cast;
+    if (!cast || now < cast.start + TRAVEL_MS * 0.25) return false;
+    let hit = false;
     for (const clone of cast.clones) {
-      if (clone.cutAt !== undefined) continue;
+      if (clone.cutAt !== undefined || clone.done) continue;
       if (bladeHitsEllipse(sweep.previous, sweep.current, { x: clone.actor.x, y: clone.actor.y - 85 }, 70, 78)) {
         clone.cutAt = now;
-        clone.prop.setAlpha(1);
+        hit = true;
+        this.setTargetAlpha(clone, clone.baseAlpha);
       }
     }
+    return hit;
   }
 
   clear(): void {
     for (const clone of this.cast?.clones ?? []) {
       clone.actor.destroy();
-      clone.prop.destroy();
+      clone.prop?.destroy();
+      if (!clone.done) this.setTargetAlpha(clone, clone.baseAlpha);
     }
     this.cast = undefined;
+  }
+
+  private setTargetAlpha(clone: Clone, alpha: number): void {
+    if (clone.site.target) clone.site.target.setAlpha(alpha);
+    else clone.prop?.setAlpha(alpha === clone.baseAlpha ? 1 : alpha < clone.baseAlpha * 0.6 ? 0.35 : alpha);
   }
 
   private paint(clone: Clone, key: string, frame: StoryFrame, scale: number): void {

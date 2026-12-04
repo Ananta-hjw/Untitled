@@ -9,6 +9,7 @@ import { after, before, test } from 'node:test';
 import { PLAYER, WORLD_HEIGHT, WORLD_WIDTH } from '../src/config.ts';
 import { mapLength } from '../src/world/mapScale.ts';
 import { PLAYER_SPAWN } from '../src/world/villageLayout.ts';
+import { QUESTS, serializeQuests } from '../src/story/quests.ts';
 import { VILLAGE_EDGE, VILLAGE_GATES, WALL_HALF_WIDTH, WALL_INNER_LEFT, WALL_INNER_RIGHT } from '../src/world/villagePerimeter.ts';
 
 let vite;
@@ -7550,4 +7551,50 @@ test('퀘스트 11·12 회귀: 창고 문 잠금·감시자 충돌체·진흙 �
   assert.equal(mawAndJournal.diveCleared, true, '잠수 중 스턴 시 dive 상태와 은신이 정리된다');
   assert.equal(mawAndJournal.mudScale, 0.6, '진흙 웅덩이는 SWAMP_MAW.mud.slowScale(0.6)을 적용한다');
   assert.ok(mawAndJournal.rewardLine.includes('무기 승급'), `승급 보상 표시 누락: ${mawAndJournal.rewardLine}`);
+});
+
+test('퀘스트 14 버티기: 결계에 들어서면 권속이 일어서고, 시온이 쓰러지지 않은 실패는 처음부터, 종이 걸리면 고치가 풀린다', async () => {
+  // 퀘스트 13까지 끝내고 퀘스트 14 단계 1(버티기)에 선 저장
+  const state = {};
+  for (const q of QUESTS) { if (q.id === 'mist-weaver') break; state[q.id] = { status: 'done', count: 0 }; }
+  state['mist-weaver'] = { status: 'active', count: 0, step: 1 };
+  await load('mist-island&companion=none');
+  await evaluate(`localStorage.setItem('untitled-rpg.quests', ${JSON.stringify(serializeQuests(state))}); true`);
+  await load('mist-island&companion=none');
+  const run = (body) => evaluate(`(() => { const game = window.__game, cur = game.scene.getScene('game');
+    let time = performance.now(); const step = (n, dt = 25) => { for (let i = 0; i < n; i++) game.headlessStep(time += dt, dt); };
+    ${body} })()`);
+  const started = await run(`
+    const before = !!cur.holdout;
+    cur.player.placeAt(1800, 900);
+    step(5);
+    const warned = cur.holdoutWarningEnd !== undefined && !!cur.arena;
+    step(200);
+    const h = cur.holdout;
+    return { before, warned, stage: h?.state.stage, caster: !!cur.holdoutCaster, evanHidden: !cur.npcs.find(n => n.def.id === 'evan').visible,
+      fenced: !cur.walkArea.contains(600, 1700), inCombat: cur.inCombat() };`);
+  assert.deepEqual(started, { before: false, warned: true, stage: 'carry', caster: true, evanHidden: true, fenced: true, inCombat: true });
+
+  // 들보에 돌풍이 세 번 닿으면 모르간이 버티지 못한다: 잔광 없이 실패 대사 뒤 버티기를 처음부터
+  const failed = await run(`
+    const h = cur.holdout;
+    h.state.stage = 'tie';
+    h.state.grip = 0;
+    h.state.failed = 'morgan';
+    step(2);
+    const talking = cur.dialogue.isOpen;
+    const afterglow = localStorage.getItem('untitled-rpg.afterglow');
+    return { talking, afterglow, quest: cur.quests['mist-weaver'].step };`);
+  assert.deepEqual(failed, { talking: true, afterglow: null, quest: 1 });
+
+  await load('mist-island&companion=none');
+  const done = await run(`
+    cur.player.placeAt(1800, 900);
+    step(5); step(200);
+    const h = cur.holdout;
+    h.state.stage = 'tie'; h.state.tied = 32000 - 100; h.state.nextCloneAt = Infinity;
+    step(20);
+    return { step: cur.quests['mist-weaver'].step, reload: cur.holdoutReloadAt !== undefined, arenaOpen: cur.walkArea.contains(600, 1700) };`);
+  assert.deepEqual(done, { step: 2, reload: true, arenaOpen: true });
+  await evaluate(`localStorage.removeItem('untitled-rpg.quests'); true`);
 });

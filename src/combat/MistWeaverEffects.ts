@@ -39,10 +39,16 @@ const WRAP_BREAK_MS = 230;
 type MotionState =
   | { kind: 'arrive' | 'dormant'; start: number }
   | { kind: 'relocate'; start: number; destination: Point }
-  | { kind: 'gust'; start: number; direction: Point; released: boolean }
+  | { kind: 'gust'; start: number; direction: Point; released: boolean; aim?: GustAim }
   | { kind: 'ring'; start: number; center: Point }
   | { kind: 'wrap'; start: number; expires: number; nextDamage: number }
   | { kind: 'break'; start: number };
+
+/**
+ * 시온이 아닌 곳(종을 나르는 사람들, 들보)을 노린 돌풍: 바람줄기가 그쪽으로 간다.
+ * 시온이 그 사이의 바람줄기 안에 서 있으면 시온이 대신 밀려나고(진로 차단), 아니면 landed가 불린다.
+ */
+export interface GustAim { at: Point; landed(): void; blocked?(): void }
 
 interface EffectsEvents {
   placeCaster(at: Point): void;
@@ -91,12 +97,18 @@ export class MistWeaverEffects {
     this.playBody('dormant', now);
   }
 
-  castGust(now: number): void {
-    const dx = this.player.x - this.caster.x, dy = this.player.y - this.caster.y;
+  castGust(now: number, aim?: GustAim): void {
+    const to = aim?.at ?? this.player;
+    const dx = to.x - this.caster.x, dy = to.y - this.caster.y;
     const length = Math.hypot(dx, dy);
-    this.motion = { kind: 'gust', start: now, direction: length ? { x: dx / length, y: dy / length } : { x: 1, y: 0 }, released: false };
-    this.events.showCallout('돌풍 · 바람줄기 옆으로 피하세요');
+    this.motion = { kind: 'gust', start: now, direction: length ? { x: dx / length, y: dy / length } : { x: 1, y: 0 }, released: false, aim };
+    this.events.showCallout(aim ? '돌풍 · 바람줄기 앞을 막아서세요' : '돌풍 · 바람줄기 옆으로 피하세요');
   }
+
+  /** 지금 하는 일: 시전 중인 기술(아직 바람이 나가지 않은 돌풍 포함) */
+  get motionKind(): MotionState['kind'] | undefined { return this.motion?.kind; }
+  /** 아직 바람을 내보내지 않은 돌풍인지 (진짜를 베면 흩어져 끊긴다) */
+  get gustWinding(): boolean { return this.motion?.kind === 'gust' && !this.motion.released; }
 
   castCocoon(now: number): void {
     this.motion = { kind: 'ring', start: now, center: { x: this.player.x, y: this.player.y } };
@@ -144,7 +156,8 @@ export class MistWeaverEffects {
       }
       case 'gust': {
         const d = motion.direction;
-        const traveled = Math.min(elapsed / 880, 1) * 300;
+        const reach = motion.aim ? Math.max(RANGE, Math.hypot(motion.aim.at.x - this.caster.x, motion.aim.at.y - this.caster.y)) : RANGE;
+        const traveled = Math.min(elapsed / 880, 1) * (reach - 80);
         this.draw('gust', elapsed < 240 ? 0 : elapsed < GUST_RELEASE_MS ? 1 : elapsed < 730 ? 2 : 3, {
           x: this.caster.x + d.x * (36 + traveled), y: this.caster.y + d.y * (36 + traveled) - 52,
         }, Math.atan2(d.y, d.x));
@@ -152,7 +165,12 @@ export class MistWeaverEffects {
           motion.released = true;
           const dx = this.player.x - this.caster.x, dy = this.player.y - this.caster.y;
           const forward = dx * d.x + dy * d.y;
-          if (!dodging && forward >= 0 && forward <= RANGE && Math.abs(dx * d.y - dy * d.x) <= 57) this.events.push(d);
+          const inLine = forward >= 0 && forward <= reach && Math.abs(dx * d.y - dy * d.x) <= (motion.aim ? 80 : 57);
+          if (!dodging && inLine) this.events.push(d);
+          if (motion.aim) {
+            if (inLine && !dodging) motion.aim.blocked?.();
+            else motion.aim.landed();
+          }
         }
         if (elapsed >= 950) this.clear();
         break;

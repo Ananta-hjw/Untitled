@@ -30,7 +30,9 @@ export type QuestId = 'ruan-training' | 'ruan-dodge' | 'ruan-parry' | 'ruan-fiel
   // 2장 메인 8, 9, 10
   | 'two-bells' | 'that-night' | 'marta-song'
   // 2장 메인 11, 12, 서브 7
-  | 'missing-bronze' | 'bell-tongue' | 'medicine-debt';
+  | 'missing-bronze' | 'bell-tongue' | 'medicine-debt'
+  // 2장 메인 13, 14, 15 (안개섬, 버티기 보스전, 2장의 끝)
+  | 'mist-island' | 'mist-weaver' | 'rising-boat';
 
 /** 게임에서 일어나서 퀘스트 목표를 채우는 일 */
 export type QuestEvent =
@@ -45,7 +47,7 @@ export type QuestEvent =
   | { type: 'inspect'; spot: InspectSpot; map: MapId };
 
 /** 특정 싸움에서 쓰러뜨린 적만 세는 목표: 1장 습격, 퀘스트 12의 늪 중간 보스 "진흙 아가리" */
-export type QuestEncounter = 'village-raid' | 'swamp-maw';
+export type QuestEncounter = 'village-raid' | 'swamp-maw' | 'mist-holdout';
 
 /** 살펴보기 지점 (story/chapterOne.ts의 SPOTS) */
 export type InspectSpot =
@@ -55,7 +57,8 @@ export type InspectSpot =
   | 'reed-bundle-1' | 'reed-bundle-2' | 'reed-bundle-3' | 'tangled-net-1' | 'tangled-net-2' | 'tangled-net-3'
   | 'bronze-shard' | 'toby-trail-1' | 'toby-trail-2'
   | 'ford-tracks' | 'sia-thread' | 'song-wall'
-  | 'warehouse-ledger' | 'warehouse-bell' | 'bell-clapper';
+  | 'warehouse-ledger' | 'warehouse-bell' | 'bell-clapper'
+  | 'island-fork' | 'sia-illusion' | 'island-cocoons';
 
 export interface QuestObjective {
   /** 추적 표시에 나오는 글 (예: "남쪽 들판의 슬라임") */
@@ -76,10 +79,12 @@ export interface QuestObjective {
   night?: boolean;
   /** 이 단계를 마친 대화 뒤 날이 밝아 나루 여관에서 아침을 맞는다 (퀘스트 9: 토비가 사라진 밤이 끝난다) */
   morning?: boolean;
+  /** morning의 화면 글 (없으면 퀘스트 9의 "날이 밝았다") */
+  wake?: { title: string; sub: string };
   /** 이 단계를 마친 대화 뒤에 그 자리에서 보는 연출 (퀘스트 6: 여관의 밤, 물가에서 깨어남) */
-  cutscene?: 'night-bell' | 'river-wake' | 'dull-bell';
+  cutscene?: 'night-bell' | 'river-wake' | 'dull-bell' | 'island-crossing' | 'return-crossing';
   /** 이 단계를 마친 대화 뒤 화면이 어두워졌다가 그곳으로 옮겨 간다 (퀘스트 11: 모르간을 데리고 강가의 에반에게) */
-  moveTo?: 'riverbank';
+  moveTo?: 'riverbank' | 'island-cocoons';
   /** talk: 이 대화로 단계를 마치려면 이만큼의 골드를 낸다 (서브 7: 약초 가게에서 약을 산다). 모자라면 단계가 넘어가지 않는다. */
   cost?: number;
   /** ifDone 퀘스트를 끝냈으면 lines 대신 쓰는 대사 */
@@ -933,6 +938,130 @@ export const QUESTS: QuestDef[] = [
     done: [
       hero('(종은 제자리에서만 운다. 섬의 사당에 다시 매달아야 한다.)'),
     ],
+  },
+  {
+    // 퀘스트 13 (docs/story-chapter2.md "안개섬"): 마르타가 되찾은 밀랍으로 귀마개를 만들고 그림자 경고를 전한다 →
+    // 강가의 모르간과 출발(밀수선 도강 연출) → 갈림길의 표지석을 등불로 비춰 환영을 가린다 → 시아의 환영을 지나친다 →
+    // 사당 둘레의 안개 고치를 찾는다(종을 배에 둔 에반·모르간이 올라온다) → 조안의 고치 앞의 에반.
+    id: 'mist-island', title: '안개섬', giver: 'marta', main: true, requires: 'bell-tongue', completeOnTarget: true, turnIn: 'evan',
+    objective: { label: '대장간의 마르타에게 귀마개 받기', need: 1, event: 'talk', npc: 'marta' },
+    steps: [
+      { label: '대장간의 마르타에게 귀마개 받기', need: 1, event: 'talk', npc: 'marta', lines: [
+        narrate('마르타의 대장간', '마르타가 창고에서 되찾은 노란 밀랍을 화덕 곁에서 녹여, 손가락 마디만 한 귀마개를 여섯 알 빚었다.'),
+        marta('세 사람 몫이다. 밀랍이 귀는 막아 줄 게다. 종소리도, 그리운 목소리도.'),
+        marta('하지만 섬에서는 꿈이 눈으로 스며든다고 했어. 할머니가 그러셨지. 섬에서 아는 얼굴을 만나거든, 등불 아래 그림자부터 보라고.'),
+        marta('그림자가 없으면 따라가지 말랬어. …잔소리인 줄만 알았는데.'),
+        marta('종을 걸기 전까지 저것이 가만있지는 않을 게다.'),
+        hero('제가 막을게요. 두 분은 종을 옮겨 주세요.'),
+        marta('모르간이 도르래와 굵은 밧줄, 쐐기와 망치를 챙겼다더라. 배의 등불도 가져가거라. 섬에선 그게 눈이 될 게다.'),
+      ] },
+      { label: '강가의 모르간과 안개섬으로 건너가기', need: 1, event: 'talk', npc: 'morgan', cutscene: 'island-crossing', lines: [
+        morgan('도르래, 밧줄, 쐐기, 망치. 종은 배 가운데 묶어 두었소. 등불은… 여기.'),
+        evan('조안이 저기 있어. 노는 내가 젓겠다.'),
+        morgan('아니, 내가 젓겠소. 그 섬에 종을 떼러 간 것도 나요. …이번엔 내가 저어야지.'),
+        hero('귀마개 꼈어요? …가요.'),
+      ] },
+      { label: '갈림길의 표지석을 등불로 비춰 보기', need: 1, event: 'inspect', map: 'mist-island', spot: 'island-fork' },
+      { label: '왼쪽 길로 사당에 오르기', need: 1, event: 'inspect', map: 'mist-island', spot: 'sia-illusion' },
+      { label: '사당 둘레 살피기', need: 1, event: 'inspect', map: 'mist-island', spot: 'island-cocoons', moveTo: 'island-cocoons' },
+      { label: '조안의 고치 앞의 에반에게 가기', need: 1, event: 'talk', npc: 'evan', lines: [
+        narrate('사당 마당', '에반은 조안의 고치 앞에 무릎을 꿇고 있었다. 고치 안에서 조안이 숨을 쉴 때마다 안개 껍질이 조금씩 부풀었다.'),
+        evan('…조안. 아빠 왔다.'),
+        hero('고치는 칼로 갈라지지 않아요. 종이 울려야 풀린대요.'),
+        morgan('그럼 걸어야지. 종은 아래 갈림길까지 옮겨 두었소. 이제 들보까지 올리면 되오.'),
+        evan('…그래. 서두르자.'),
+      ] },
+    ],
+    rewardXp: 160, rewardGold: 80,
+    offer: [hero('(종에 혀를 달았다. 이제 섬으로 가져가 사당 들보에 매달아야 한다.)')],
+    reminder: [marta('귀마개를 꼭 끼거라. 그리고 그림자부터 봐라.')],
+    // 단계: 0 마르타, 1 강가의 모르간(도강), 2 갈림길, 3 시아의 환영, 4 고치, 5 에반
+    remindersByStep: {
+      morgan: [
+        { steps: [1, 1], lines: [morgan('짐은 다 실었소. 귀마개를 끼고 오시오.')] },
+        { steps: [2, 5], lines: [morgan('종은 내가 지키고 있겠소. 길을 먼저 봐 주시오. …등불을 놓치지 마시오.')] },
+      ],
+      evan: [{ steps: [2, 4], lines: [evan('조안이 저 안 어딘가에 있어. …눈에 보이는 걸 다 믿지는 마라.')] }],
+    },
+    done: [evan('조안을 데리고 돌아간다. 꼭.')],
+  },
+  {
+    // 퀘스트 14 (docs/story-chapter2.md "안개를 잣는 자"): 쓰러뜨릴 수 없는 권속에게서 종을 지키는 버티기 싸움.
+    // 종을 나르는 동안(1막) → 들어 올리는 동안(에반이 줄을 당긴다) → 안전 고정 뒤 마지막 매듭(분신이 매듭과 고치로 간다).
+    // 실패하면 처음부터 다시 한다. 진행은 combat/holdout.ts, 장면은 combat/MistHoldout.ts.
+    id: 'mist-weaver', title: '안개를 잣는 자', giver: 'evan', main: true, requires: 'mist-island', completeOnTarget: true,
+    objective: { label: '사당 앞의 모르간과 이야기하기', need: 1, event: 'talk', npc: 'morgan' },
+    steps: [
+      { label: '사당 앞의 모르간과 이야기하기', need: 1, event: 'talk', npc: 'morgan', lines: [
+        morgan('준비됐소. 에반과 내가 종을 메고 올라오겠소. 들보까지만 오면 고리는 내가 맞추지.'),
+        narrate('사당 마당', '그때 섬 전체의 안개가 한 몸처럼 일어섰다. 사당 지붕보다 높은 그림자가 마당 한가운데에 고였다.'),
+        narrate('안개를 잣는 자', '종이 멈췄으니, 이제 내 차례지. 너희의 꿈은 달콤하더구나.'),
+        narrate('안개를 잣는 자', '…칼 든 아이. 네 꿈에서는 작은 계집아이 냄새가 나는구나.'),
+        hero('(목소리가 귀가 아니라 머릿속에서 울린다. 밀랍으로는 막히지 않아.)'),
+        hero('등불은 기둥에 걸게요. 두 분은 종을! 제가 막을게요!'),
+      ] },
+      { label: '종이 매달릴 때까지 버티기', need: 1, event: 'kill', map: 'mist-island', encounter: 'mist-holdout' },
+      { label: '조안 곁의 에반에게 가기', need: 1, event: 'talk', npc: 'evan', lines: [
+        hero('…한 번도 제대로 벤 느낌이 없었어.'),
+        evan('이긴 게 아니다. 재운 거지. 옛날 사람들도 그랬어.'),
+        line2('joan', '조안', '…아빠? 아빠 노 젓는 소리가 들렸는데… 아무리 걸어도 가까워지지 않았어.'),
+        evan('그래. 아빠다. 이제 다 왔다.'),
+        line2('joan', '조안', '…며칠이나 지났어? 하룻밤인 줄 알았는데.'),
+        narrate('사당 마당', '깨어난 사람들은 기력이 없어 걷지 못했다. 모르간이 한 사람씩 업어 배로 날랐다.'),
+      ] },
+    ],
+    rewardXp: 300, rewardGold: 200, rewardItems: [{ id: 'resonance-ore', count: 2 }],
+    offer: [evan('종을 걸자. 조안이… 사람들이 저 안에서 꿈을 먹히고 있어.')],
+    reminder: [evan('종을 걸 때까지 버텨 다오. 사람이 다치면 안 돼.')],
+    // 단계: 0 모르간, 1 버티기, 2 에반
+    remindersByStep: {
+      morgan: [{ steps: [1, 2], lines: [morgan('떨어뜨리지 않아… 이번엔 안 떨어뜨려.')] }],
+    },
+    done: [evan('…고맙다. 이 말밖에 못 하겠구나.')],
+  },
+  {
+    // 퀘스트 15 (docs/story-chapter2.md "다시 뜨는 배"): 깨어난 사람들을 배에 태워 나루로 → 조안과 에반의 재회 →
+    // 며칠 뒤 저녁 모르간의 고백과 속죄의 조건 → 이튿날 아침 조안이 길잡이로 나선다(동료 합류). 2장의 끝.
+    id: 'rising-boat', title: '다시 뜨는 배', giver: 'morgan', main: true, requires: 'mist-weaver', completeOnTarget: true, turnIn: 'joan',
+    objective: { label: '모래톱의 모르간과 나루로 돌아가기', need: 1, event: 'talk', npc: 'morgan' },
+    steps: [
+      { label: '모래톱의 모르간과 나루로 돌아가기', need: 1, event: 'talk', npc: 'morgan', cutscene: 'return-crossing', lines: [
+        morgan('다 태웠소. 여섯 사람. 하나도 빠짐없이.'),
+        morgan('…종소리가 들리오? 바람에 저절로 울고 있소.'),
+      ] },
+      { label: '강가의 에반과 조안에게 가기', need: 1, event: 'talk', npc: 'joan', morning: true, wake: { title: '며칠 뒤', sub: '물안개 나루' }, lines: [
+        narrate('강가', '나루의 강가에 사람들이 몰려나왔다. 어부의 딸이 아버지의 품에 뛰어들었고, 약초 가게 할머니는 남편의 손을 오래 쥐었다.'),
+        narrate('강가', '방앗간 젊은이는 형을 업고 울었다. 마르타는 사위를 보고 아무 말 없이 고개를 끄덕였다. 토비의 어머니가 아이를 끌어안았다.'),
+        line2('joan', '조안', '아빠… 나 혼자 서 볼게. 괜찮아.'),
+        evan('천천히 해라. 넌 늘 서두르는 게 탈이야.'),
+        line2('joan', '조안', '…시온이라고 했지? 아빠한테 들었어. 고마워. 정말로.'),
+        hero('저는 막기만 했어요. 종을 건 건 모르간 씨와 에반 씨예요.'),
+      ] },
+      { label: '저녁, 강가의 모르간에게 가기', need: 1, event: 'talk', npc: 'morgan', morning: true, wake: { title: '이튿날 아침', sub: '물안개 나루' }, lines: [
+        narrate('강가의 저녁', '조안이 처음으로 혼자 일어선 날 저녁. 모르간이 에반과 마을 사람들 앞에 무릎을 꿇었다.'),
+        morgan('종을 뗀 건 나요. 돈이 될 줄 알았소. 사람들이 사라질 때도… 입을 다물었소.'),
+        evan('…네 배로 다섯을 데려왔다. 그건 안다.'),
+        marta('나루의 종은 이제 내가 돌본다. 너는 해마다 그 섬의 들보와 줄을 손봐라. 네 손으로 뗐으니 네 손으로 지켜.'),
+        evan('그리고 나루의 배는 다시 띄운다. 네 창고의 곡식은 굶은 집부터 나눠라.'),
+        morgan('…그러겠소. 죽을 때까지.'),
+        hero('(용서는 아니다. 그래도 나루가 다시 숨을 쉰다.)'),
+      ] },
+      { label: '강가의 조안과 이야기하기', need: 1, event: 'talk', npc: 'joan', lines: [
+        line2('joan', '조안', '시온, 동쪽으로 간다며? 아빠가 그러는데 그 검은 무리가 강 건너 동쪽 숲으로 갔대.'),
+        line2('joan', '조안', '강은 내가 제일 잘 알아. 길잡이 필요하지? …아빠가 허락했어. 겨우.'),
+        evan('그 애 고집은 나도 못 꺾는다. 데려가 다오. 대신 꼭 돌려보내라.'),
+        hero('…부탁할게, 조안.'),
+        narrate('물안개 나루', '에반의 배가 다시 강 위에 떴다. 안개가 걷힌 강 너머로 동쪽 숲이 보였다.'),
+      ] },
+    ],
+    rewardXp: 220, rewardGold: 150,
+    offer: [morgan('사람들을 배에 태웁시다. 섬에 오래 두면 안 되오.')],
+    reminder: [morgan('배는 모래톱에 대 두었소.')],
+    // 단계: 0 모래톱의 모르간, 1 강가의 조안, 2 저녁의 모르간, 3 아침의 조안
+    remindersByStep: {
+      evan: [{ steps: [1, 3], lines: [evan('조안이 걷기 시작했다. …며칠만 더 기다려 다오.')] }],
+    },
+    done: [line2('joan', '조안', '자, 가자! 노는 내가 저을게.')],
   },
   // ---------------------------------------------------------------- 2장 서브 퀘스트 1~3
   {

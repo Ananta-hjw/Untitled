@@ -8,6 +8,7 @@ import { currentObjective, questDef, type InspectSpot, type QuestId, type QuestS
 import type { Interactable } from '../world/interactables.ts';
 import type { ItemId } from '../items/inventory.ts';
 import type { Sentry } from '../world/stealth.ts';
+import { BELL_CARRY_PATH, EVAN_AT_JOAN, FORK, ISLAND_LANDING, MORGAN_AT_JOAN, SIA_ILLUSION, cocoonAt } from '../world/mistIsland.ts';
 
 /**
  * 2장 "물안개 나루의 종소리"의 로웬 쪽 진행 (docs/story-chapter2.md).
@@ -232,11 +233,12 @@ export function chapterTwoNpcs(state: QuestState, map: MapId): NpcDef[] {
       { ...finn, x: FERRY_INN_DOOR.x - 150, y: FERRY_INN_DOOR.y + 20, facing: 'right', storyAction: 'warn-father' },
     ];
   }
+  if (map === 'mist-island') return islandNpcs(state);
   if (map === 'ferry-village') {
     const people = state['still-ferry']?.status === 'done' ? [...FERRY_OUTSIDE_PEOPLE, FISHING_ELDER] : FERRY_OUTSIDE_PEOPLE;
     // 퀘스트 8: 해 질 무렵 창고 뒤 갈대밭에서 사내가 종을 울린다(붙잡을 때까지).
     const ringer = twoBellsStep(state) === 1 ? [BELL_RINGER] : [];
-    return bronzePlacement(state, map, [...people, ...ringer].map(n => ({ ...n })));
+    return riverbankPlacement(state, bronzePlacement(state, map, [...people, ...ringer].map(n => ({ ...n }))));
   }
   if (map === FERRY_INN) return FERRY_INN_PEOPLE.map(n => ({ ...n }));
   if (map === FERRY_SMITHY) return FERRY_SMITHY_PEOPLE.map(n => ({ ...n }));
@@ -567,7 +569,7 @@ const STORY_SPOTS: ReadonlyArray<{ quest: QuestId; map: MapId; spot: InspectSpot
 ];
 
 export function chapterTwoSpots(state: QuestState, map: MapId): Interactable[] {
-  return STORY_SPOTS.filter(s => {
+  return [...STORY_SPOTS, ...ISLAND_SPOTS].filter(s => {
     const progress = state[s.quest];
     return s.map === map && progress?.status === 'active' && currentObjective(questDef(s.quest), progress).spot === s.spot;
   }).map(s => s.at);
@@ -663,3 +665,127 @@ export const CHAPTER_TWO_INSPECTIONS: Record<string, DialogueLine[]> = {
 export function shelterRestOpen(state: QuestState): boolean {
   return state['pass-shelter']?.status === 'done';
 }
+
+// ---------------------------------------------------------------- 퀘스트 13 "안개섬", 14 "안개를 잣는 자", 15 "다시 뜨는 배"
+
+/** 진행 중인 퀘스트의 단계 (진행 중이 아니면 undefined) */
+function activeStep(state: QuestState, id: QuestId): number | undefined {
+  const p = state[id];
+  return p?.status === 'active' ? (p.step ?? 0) : undefined;
+}
+export const mistIslandStep = (state: QuestState) => activeStep(state, 'mist-island');
+export const mistWeaverStep = (state: QuestState) => activeStep(state, 'mist-weaver');
+export const risingBoatStep = (state: QuestState) => activeStep(state, 'rising-boat');
+
+/** 조안: 구출되기 전에는 고치 속, 퀘스트 15에서 나루에 돌아와 일어서고, 끝나면 동료가 된다(entities/companion.ts). */
+export const JOAN: NpcDef = { id: 'joan', name: '조안', role: '에반의 딸', x: 0, y: 0, height: 142, dialogue: 'npc-joan', facing: 'down' };
+/** 퀘스트 15의 나루 강가: 부축받아 서는 조안(에반과 한 그림), 이튿날 아침 길잡이로 나서는 조안 */
+export const JOAN_RIVERBANK = { x: 3060, y: 2480 };
+export const JOAN_MORNING = { x: 2650, y: 2720 };
+/** 나루 강가에서 안개섬으로 가는 배 (퀘스트 13에서 건너간 뒤로) */
+export const FERRY_ISLAND_BOAT: Interactable = {
+  id: 'ferry-island-boat', x: 3160, y: 2720, radius: 110, markerHeight: 120,
+  enter: { to: 'mist-island', at: { ...ISLAND_LANDING }, label: '배를 타고 안개섬으로' },
+};
+
+/** 섬에 건너간 뒤로(퀘스트 13 단계 2부터) 나루와 섬을 배로 오갈 수 있다. */
+export function islandOpen(state: QuestState): boolean {
+  const step = mistIslandStep(state);
+  return (step !== undefined && step >= 2) || state['mist-island']?.status === 'done';
+}
+
+/** 섬의 일(퀘스트 13 단계 2 ~ 퀘스트 15 단계 0)이 끝나기 전에는 모래톱의 배로 돌아가지 않는다. */
+export function islandBoatBlock(state: QuestState, from: MapId, to: MapId): DialogueLine[] | undefined {
+  if (from !== 'mist-island' || to !== 'ferry-village') return undefined;
+  if (state['rising-boat']?.status === 'done' || (risingBoatStep(state) ?? 0) >= 1) return undefined;
+  if (!islandOpen(state)) return undefined;
+  return [{ speaker: '모르간', portrait: 'morgan', text: state['mist-weaver']?.status === 'done' || mistWeaverStep(state) === 2
+    ? '사람들을 다 태우고 함께 갑시다. 모래톱에서 기다리겠소.'
+    : '종을 걸기 전엔 못 돌아가오. 섬 사람들을… 두고 갈 수는 없소.' }];
+}
+
+/** 섬의 일을 하는 동안 쓰러지면 섬의 모래톱에서 다시 일어난다(배와 사람들이 거기 있다). */
+export function islandRestart(state: QuestState): { x: number; y: number } | undefined {
+  const onIsland = (mistIslandStep(state) ?? -1) >= 2 || mistWeaverStep(state) !== undefined || risingBoatStep(state) === 0;
+  return onIsland ? { ...ISLAND_LANDING } : undefined;
+}
+
+/** 버티기 보스전을 할 차례인지: 퀘스트 14 단계 1, 안개섬 */
+export function holdoutActive(state: QuestState, map: MapId): boolean {
+  return map === 'mist-island' && mistWeaverStep(state) === 1;
+}
+
+/** 고치가 풀렸는지(버티기를 마친 뒤): 고치 대신 깨어난 사람들을 그린다. */
+export function cocoonsReleased(state: QuestState): boolean {
+  return state['mist-weaver']?.status === 'done' || mistWeaverStep(state) === 2;
+}
+/** 고치가 섬에 있는지: 구출된 사람들은 배로 떠난다(퀘스트 15 단계 1부터). */
+export function cocoonsOnIsland(state: QuestState): boolean {
+  return !(state['rising-boat']?.status === 'done' || (risingBoatStep(state) ?? 0) >= 1);
+}
+
+/** 모래톱 곁: 섬을 둘러보는 동안 종을 지키는 에반과 모르간 */
+const LANDING_EVAN = { x: ISLAND_LANDING.x + 220, y: ISLAND_LANDING.y - 120 };
+const LANDING_MORGAN = { x: ISLAND_LANDING.x + 300, y: ISLAND_LANDING.y + 60 };
+
+/** 안개섬의 사람들: 퀘스트 13~15의 단계에 따라 */
+export function islandNpcs(state: QuestState): NpcDef[] {
+  const [evan, morgan] = FERRY_OUTSIDE_PEOPLE;
+  const q13 = mistIslandStep(state), q14 = mistWeaverStep(state), q15 = risingBoatStep(state);
+  const atLanding = [{ ...evan, ...LANDING_EVAN, facing: 'up-right' as const, storyAction: undefined },
+    { ...morgan, ...LANDING_MORGAN, facing: 'up' as const, storyAction: undefined }];
+  const atJoan = [{ ...evan, ...EVAN_AT_JOAN, facing: 'right' as const, storyAction: 'cocoon-kneel' },
+    { ...morgan, ...MORGAN_AT_JOAN, facing: 'left' as const, storyAction: undefined }];
+  if (q13 !== undefined && q13 >= 2) return q13 === 5 ? atJoan : atLanding;
+  if (q14 === 0) return atJoan;
+  // 버티기: 에반과 모르간은 갈림길에서 종을 메고 올라온다(combat/MistHoldout.ts가 움직인다).
+  if (q14 === 1) return [{ ...evan, ...BELL_CARRY_PATH[0], facing: 'up' as const, storyAction: undefined },
+    { ...morgan, x: BELL_CARRY_PATH[0].x + 90, y: BELL_CARRY_PATH[0].y + 20, facing: 'up' as const, storyAction: undefined }];
+  if (q14 === 2) return [{ ...evan, ...EVAN_AT_JOAN, facing: 'right' as const, storyAction: undefined },
+    { ...JOAN, x: cocoonAt('joan').x, y: cocoonAt('joan').y, facing: 'left' as const, storyAction: 'awaken' },
+    { ...morgan, ...MORGAN_AT_JOAN, facing: 'left' as const, storyAction: undefined }];
+  if (q15 === 0) return [{ ...morgan, ...LANDING_MORGAN, facing: 'left' as const, storyAction: undefined }];
+  return [];
+}
+
+/** 퀘스트 13~15 동안 나루 강가의 사람들: 섬에 간 에반·모르간은 빠지고, 돌아온 뒤 조안이 선다. */
+export function riverbankPlacement(state: QuestState, people: NpcDef[]): NpcDef[] {
+  const q15 = risingBoatStep(state);
+  const away = islandOpen(state) && (state['rising-boat']?.status !== 'done' && (q15 === undefined || q15 === 0));
+  if (away) return people.filter(n => n.id !== 'evan' && n.id !== 'morgan');
+  // 단계 1: 에반이 조안을 부축해 세운다(한 그림). 단계 2: 저녁의 모르간(배 손질을 멈춘다). 단계 3: 아침의 조안.
+  if (q15 === 1) return [...people.filter(n => n.id !== 'evan'), { ...JOAN, ...JOAN_RIVERBANK, facing: 'down-left', storyAction: 'supported-stand' }];
+  if (q15 === 2) return people.map(n => n.id === 'morgan' ? { ...n, storyAction: undefined } : n);
+  if (q15 === 3) return [...people.map(n => n.id === 'evan' ? { ...n, storyAction: undefined, facing: 'left' as const } : n),
+    { ...JOAN, ...JOAN_MORNING, facing: 'right' }];
+  return people;
+}
+
+/** 퀘스트 13의 섬 살펴보기 자리 */
+export const ISLAND_SPOTS: ReadonlyArray<{ quest: QuestId; map: MapId; spot: InspectSpot; at: Interactable }> = [
+  { quest: 'mist-island', map: 'mist-island', spot: 'island-fork', at: { id: 'story-island-fork', ...FORK, radius: 130, markerHeight: 150 } },
+  { quest: 'mist-island', map: 'mist-island', spot: 'sia-illusion', at: { id: 'story-sia-illusion', ...SIA_ILLUSION, radius: 125, markerHeight: 175 } },
+  { quest: 'mist-island', map: 'mist-island', spot: 'island-cocoons', at: { id: 'story-island-cocoons', x: cocoonAt('missing-fisher').x + 20, y: cocoonAt('missing-fisher').y + 70, radius: 120, markerHeight: 200 } },
+];
+
+export const ISLAND_INSPECTIONS: Record<string, DialogueLine[]> = {
+  'story-island-fork': [
+    { speaker: '갈림길', text: '길이 둘로 갈린다. 두 길 입구마다 물결무늬를 새긴 표지석이 서 있다. 둘 다 오른쪽을 가리킨다.' },
+    { speaker: '갈림길', text: '시온이 등불을 들어 왼쪽 표지석을 비추었다. 돌 뒤로 길고 검은 그림자가 풀밭에 드리운다.' },
+    { speaker: '갈림길', text: '오른쪽 표지석에도 같은 빛을 비추었다. 이끼도, 금도 똑같이 보인다. 그런데 발밑에는 아무것도 드리우지 않는다.' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '…그림자가 없어. 할머니 말씀이 이거였어. 오른쪽 길은 환영이야. 왼쪽으로 가자.' },
+  ],
+  'story-sia-illusion': [
+    { speaker: '안개 속', text: '길 옆 안개 속에 작은 아이가 서 있다. 머리끈을 질끈 묶은 아이가 시온을 보고 손을 흔든다.' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '…시아?' },
+    { speaker: '안개 속', text: '한 발을 내딛다 멈췄다. 등불을 들어 발밑을 비춘다. 곁의 마른 나무 뒤로는 긴 그림자가 진다. 아이의 발밑에는 아무것도 없다.' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '…시아는 여기 없어.' },
+    { speaker: '안개 속', text: '아이가 웃었다. 그리고 안개처럼 흩어졌다.' },
+  ],
+  'story-island-cocoons': [
+    { speaker: '사당 마당', text: '사당 둘레에 사람 크기의 안개 고치가 여섯 개 놓여 있다. 안에서 사람들이 숨을 쉬며 잠들어 있다. 고치의 이슬이 입술을 적신다.' },
+    { speaker: '사당 마당', text: '가장 먼저 사라진 어부의 고치는 거의 투명하다. 그는 몰라보게 야위었다.' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '…꿈을 먹히고 있어. 오래 버티지 못해. 에반 씨와 모르간 씨를 불러와야 해.' },
+  ],
+};
+Object.assign(CHAPTER_TWO_INSPECTIONS, ISLAND_INSPECTIONS);

@@ -1,4 +1,5 @@
 import { ABANDONED_FOUNDRY } from './abandonedFoundry.ts';
+import { MIST_ISLAND } from './mistIsland.ts';
 import { EAST_PASS } from './eastPass.ts';
 import { FERRY_FROM_SWAMP, FERRY_VILLAGE } from './ferryVillage.ts';
 import { FERRY_DOORS, FERRY_INTERIOR_MAPS, type FerryRoomId } from './ferryInteriors.ts';
@@ -30,7 +31,7 @@ import {
  * 이 파일은 Phaser를 쓰지 않아 tools/maps.test.mjs가 직접 불러 검사한다.
  */
 
-export type MapId = 'village' | 'village-north' | 'south-field' | 'west-forest' | 'east-stream' | 'east-pass' | 'reed-swamp' | 'ferry-village' | 'abandoned-foundry' | `in-${InteriorId}` | FerryRoomId;
+export type MapId = 'village' | 'village-north' | 'south-field' | 'west-forest' | 'east-stream' | 'east-pass' | 'reed-swamp' | 'ferry-village' | 'abandoned-foundry' | 'mist-island' | `in-${InteriorId}` | FerryRoomId;
 
 export interface Rect { left: number; top: number; right: number; bottom: number }
 export interface Point { x: number; y: number }
@@ -57,6 +58,8 @@ export interface GameMap {
   bounds: Rect;
   /** Full painted world extent, independent of walkable bounds. */
   artBounds?: Rect;
+  /** 바닥 원화 1픽셀이 월드에서 차지하는 크기 (안개섬: 2). 없으면 1 */
+  artScale?: number;
   walkPolygon?: number[];
   obstacles?: Obstacle[];
   props: VillageProp[];
@@ -333,6 +336,7 @@ export const MAPS = {
   'east-pass': EAST_PASS,
   'reed-swamp': REED_SWAMP,
   'abandoned-foundry': ABANDONED_FOUNDRY,
+  'mist-island': MIST_ISLAND,
   'ferry-village': { ...FERRY_VILLAGE, interactables: FERRY_DOORS },
   ...FERRY_INTERIOR_MAPS,
   ...Object.fromEntries(INTERIORS.map((i) => [`in-${i.id}`, interiorMap(i)])),
