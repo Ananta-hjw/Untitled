@@ -38,22 +38,24 @@ import fishingIdle from '../assets/chapter2/fishing-elder/fish-idle-frames.json'
 
 // 실제 특수 동작 시트 18장만 명시적으로 묶어, 개별 원본 프레임·걷기/대기 중복 시트가 번들에 딸려 들어오지 않게 한다.
 const SPECIAL_URLS = import.meta.glob<string>([
-  '../assets/characters/bell-ringer/caught.webp',
+  '../assets/characters/bell-ringer/{caught,head-bowed}.webp',
+  '../assets/characters/bell-ringer-mother/bed-rest.webp',
   '../assets/characters/dor/tend-fire.webp',
   '../assets/characters/evan/{defense,oar-swing,rowing,mooring,rope-pull,cocoon-guard,reunion,riverbank}.webp',
   '../assets/characters/finn/kite-flight.webp',
   '../assets/characters/marta/{bell-repair,wax-earplugs}.webp',
-  '../assets/characters/mill-apprentice/bell-strike.webp',
-  '../assets/characters/morgan/{pole-row,work,bell-ring,confession}.webp',
+  '../assets/characters/mill-apprentice/{bell-strike,head-bowed}.webp',
+  '../assets/characters/morgan/{pole-row,work,bell-ring,confession,confession-kneel,boat-work}.webp',
 ], { eager: true, query: '?url', import: 'default' });
 const SPECIAL_DATA = import.meta.glob<{ frames: StoryFrame[] }>([
-  '../assets/characters/bell-ringer/caught-frames.json',
+  '../assets/characters/bell-ringer/{caught,head-bowed}-frames.json',
+  '../assets/characters/bell-ringer-mother/bed-rest-frames.json',
   '../assets/characters/dor/tend-fire-frames.json',
   '../assets/characters/evan/{defense,oar-swing,rowing,mooring,rope-pull,cocoon-guard,reunion,riverbank}-frames.json',
   '../assets/characters/finn/kite-flight-frames.json',
   '../assets/characters/marta/{bell-repair,wax-earplugs}-frames.json',
-  '../assets/characters/mill-apprentice/bell-strike-frames.json',
-  '../assets/characters/morgan/{pole-row,work,bell-ring,confession}-frames.json',
+  '../assets/characters/mill-apprentice/{bell-strike,head-bowed}-frames.json',
+  '../assets/characters/morgan/{pole-row,work,bell-ring,confession,confession-kneel,boat-work}-frames.json',
 ], { eager: true, import: 'default' });
 
 function specialAction(skin: NpcSkin, name: string, bodyHeight = 320, loop = false): StoryAction {
@@ -73,6 +75,8 @@ export interface StoryAction {
   deferred?: boolean;
 }
 const evanRiverbank = specialAction('evan', 'riverbank');
+/** 누운 어머니 그림의 키 기준(px): 인물 키(def.height)를 이 픽셀에 맞춰 줄인다. */
+const BED_REST_BODY = 400;
 const bellCaught = specialAction('bell-ringer', 'caught', 296);
 const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
   ...Object.fromEntries(([
@@ -105,13 +109,22 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
       ...evanRiverbank, frames: [frame], fps: 0, deferred: frame.name !== 'riverbank-sit',
     }])),
   },
-  morgan: Object.fromEntries(['pole-row', 'work', 'bell-ring', 'confession']
-    .map(name => [name, specialAction('morgan', name)])),
+  morgan: {
+    ...Object.fromEntries(['pole-row', 'work', 'bell-ring', 'confession', 'confession-kneel']
+      .map(name => [name, specialAction('morgan', name)])),
+    // 퀘스트 11 뒤 강가에서 배 이음매를 손본다(점검 → 쐐기 준비 → 두드리기 → 확인을 되풀이).
+    'boat-work': { ...specialAction('morgan', 'boat-work', 320, true), fps: 2, activity: '배 손질 중' },
+  },
   marta: {
     'bell-repair': specialAction('marta', 'bell-repair'),
     'wax-earplugs': specialAction('marta', 'wax-earplugs'),
   },
-  'mill-apprentice': { 'bell-strike': specialAction('mill-apprentice', 'bell-strike') },
+  'mill-apprentice': {
+    'bell-strike': specialAction('mill-apprentice', 'bell-strike'),
+    'head-bowed': specialAction('mill-apprentice', 'head-bowed'),
+  },
+  // 서브 7 "약값": 침대에 누워 쉬는 어머니(침대는 실내 그림의 것), 돌아와 고개를 숙이는 아들.
+  'bell-ringer-mother': { 'bed-rest': { ...specialAction('bell-ringer-mother', 'bed-rest', BED_REST_BODY), onTalk: 'keep' } },
   doran: {
     hammer: { key: 'npc-doran-hammer', url: doranHammerUrl, frames: doranHammerData.frames,
       fps: doranHammerData.fps, bodyHeight: doranHammerData.bodyHeight, onTalk: 'pause' },
@@ -155,6 +168,7 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
   }])),
   'bell-ringer': {
     caught: bellCaught,
+    'head-bowed': { ...specialAction('bell-ringer', 'head-bowed', 296), onTalk: 'keep' },
     // 대화 중에는 게임 시계가 멈춰 애니메이션이 넘어가지 않으므로, 대사마다 한 자세씩 보여 준다(퀘스트 8).
     ...Object.fromEntries(bellCaught.frames.map(frame => [frame.name, { ...bellCaught, frames: [frame], fps: 0 }])),
     ring: { key: 'npc-bell-ringer-ring', url: ringUrl, frames: ringData.frames, fps: ringData.fps, bodyHeight: 296, onTalk: 'stop' },

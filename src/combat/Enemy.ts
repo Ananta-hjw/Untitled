@@ -8,6 +8,7 @@ import { Character } from '../entities/Character';
 import type { NavGrid } from '../world/navGrid';
 import type { WalkArea } from '../world/walkArea';
 import { MonsterSprite, waterShotTexture } from './MonsterSprite';
+import { BRONZE_ART, MUD_ART, RIPPLE_FRAMES } from '../world/bronzeArt';
 import { MONSTERS, WATER_SHOT, isCharger, isEliteKind, isWaterdropMushroom, monsterKind, enemyHitReaches, staggerMaxOf, type EnemyHit, type EnemyKey, type MonsterKind, type MonsterStats } from './monsterTypes';
 import { STAGGER, applyStaggerAmount, applyStaggerHit, createStagger, isStaggerRegenerating, isStaggerStunned, resetStagger, staggerStunRatio, stepStagger, type StaggerHitResult, type StaggerState } from './stagger';
 import { ENEMY_COMBO, pickCombo, type ComboPattern } from './enemyCombo';
@@ -136,6 +137,8 @@ export class Enemy {
   private dive?: { phase: 'sink' | 'travel' | 'mark' | 'rise'; at: number };
   private diveReadyAt = 0;
   private diveMark?: Phaser.GameObjects.Graphics;
+  /** 파고들기 물결 그림 (mud-ripple: 작은 물결 → 번짐 → 크게 일렁임) */
+  private diveRipple?: Phaser.GameObjects.Image;
 
   constructor(scene: Phaser.Scene, key: EnemyKey, x: number, y: number, level = 1, boss = false, midBoss?: MidBossId) {
     this.scene = scene;
@@ -145,7 +148,7 @@ export class Enemy {
     this.kind = monsterKind(key);
     if (this.kind === 'stone-sentry') this.patrolHome = { x, y };
     if (this.kind === 'river-fish-hunter') this.waterline = { x, y };
-    if (this.kind === 'swamp-lurker') this.waterJet = new SwampWaterJet(scene);
+    if (this.kind === 'swamp-lurker') this.waterJet = new SwampWaterJet(scene, midBoss === 'swamp-maw');
     this.level = level;
     const scaled = scaleMonster<MonsterStats>(MONSTERS[this.kind ?? 'slime'], level);
     this.stats = midBoss ? midBossStats(scaled, midBoss) : scaled;
@@ -155,6 +158,7 @@ export class Enemy {
     this.character = new Character(scene, x, y, {
       key,
       monster: this.kind,
+      monsterArt: midBoss === 'swamp-maw' ? 'mud-maw' : undefined,
       shadowWidth: this.kind === 'mist-phantom' || this.kind === 'river-fish-hunter' ? 0 : this.kind === 'fog-crow' ? 54 : 100,
       maxHp: this.stats.hp,
       alwaysShowHpBar: !boss && !midBoss && this.stagger !== undefined,
@@ -167,6 +171,9 @@ export class Enemy {
     if (midBoss && this.character.sprite instanceof MonsterSprite) {
       this.character.sprite.grow(this.stats.height / MONSTERS[this.kind ?? 'slime'].height);
       this.diveMark = scene.add.graphics().setDepth(-40);
+      if (scene.textures.exists(BRONZE_ART.ripple)) {
+        this.diveRipple = scene.add.image(x, y, BRONZE_ART.ripple, RIPPLE_FRAMES[0]).setDepth(-41).setVisible(false);
+      }
     }
     // 안개 환영은 안개 한 줄기에서 몸이 생기며 나타난다.
     if (this.character.sprite instanceof MonsterSprite) this.character.sprite.playFade('materialize');
@@ -837,8 +844,23 @@ export class Enemy {
     if (!g) return;
     g.clear();
     const dive = this.dive;
+    const ripple = this.diveRipple?.setVisible(false);
     if (!dive || this.state !== 'dive' || dive.phase === 'rise') return;
     const c = this.character;
+    const { rx, ry } = SWAMP_MAW.dive;
+    if (ripple) {
+      // 헤엄치는 동안은 작은 물결이 따라오고, 예고 동안은 튀어 오를 범위만큼 번지며 일렁인다.
+      const moving = dive.phase === 'sink' || dive.phase === 'travel';
+      const t = moving ? 0 : Math.min(1, (time - dive.at) / SWAMP_MAW.dive.telegraphMs);
+      const frame = moving ? 0 : t < 0.35 ? 1 : 2;
+      const size = moving ? 0.45 + 0.05 * Math.sin(time / 90) : 0.7 + 0.3 * Math.min(1, t * 1.6);
+      ripple.setVisible(true).setPosition(c.x, c.y).setFrame(RIPPLE_FRAMES[frame])
+        .setScale(rx * 2 * size / MUD_ART.ripple.w, ry * 2 * size / MUD_ART.ripple.h);
+      if (moving) return;
+      const blink = 0.5 + 0.5 * Math.sin(time / 60);
+      g.lineStyle(4, 0xffb04a, 0.5 + 0.5 * blink).strokeEllipse(c.x, c.y, rx * 2, ry * 2);
+      return;
+    }
     if (dive.phase === 'sink' || dive.phase === 'travel') {
       for (let i = 0; i < 3; i++) {
         const t = ((time / 420) + i / 3) % 1;
@@ -847,7 +869,6 @@ export class Enemy {
       return;
     }
     const t = Math.min(1, (time - dive.at) / SWAMP_MAW.dive.telegraphMs);
-    const { rx, ry } = SWAMP_MAW.dive;
     const blink = 0.5 + 0.5 * Math.sin(time / 60);
     g.fillStyle(0x3b2d1a, 0.35).fillEllipse(c.x, c.y, rx * 2, ry * 2);
     g.fillStyle(0x7a5c30, 0.35 + 0.25 * t).fillEllipse(c.x, c.y, rx * 2 * t, ry * 2 * t);
@@ -916,6 +937,7 @@ export class Enemy {
   kill(): void {
     this.dive = undefined;
     this.diveMark?.clear();
+    this.diveRipple?.setVisible(false);
     this.clearDecoy();
     this.clearGhosts();
     this.hazards?.clear();

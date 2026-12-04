@@ -23,7 +23,9 @@ export type NamedNpcId =
 export type ChapterTwoNpcId = 'evan' | 'joan' | 'marta' | 'morgan' | 'finn' | 'dor' | 'fog-innkeeper' | 'toby' | 'bell-ringer' | 'bell-ringer-mother'
   | 'mill-apprentice' | 'fisher-daughter' | 'herbalist-elder' | 'innkeeper-wife' | 'ferry-fisher' | 'fishing-elder';
 export type SuccessorNpcId = 'bram' | 'mirel' | 'kairen' | 'velka' | 'razen';
-export type NpcSkin = NamedNpcId | ChapterTwoNpcId | SuccessorNpcId | 'soldier';
+/** 이름 없이 그림만 있는 사람들 (모르간 창고의 일꾼 둘) */
+export type ExtraSkin = 'warehouse-worker-a' | 'warehouse-worker-b';
+export type NpcSkin = NamedNpcId | ChapterTwoNpcId | SuccessorNpcId | ExtraSkin | 'soldier';
 export type NpcId = NamedNpcId | ChapterTwoNpcId | SuccessorNpcId | `guard-${string}` | `companion-${string}`;
 
 export interface NpcDef {

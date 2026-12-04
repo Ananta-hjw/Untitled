@@ -3,8 +3,9 @@ import type { Character } from '../entities/Character';
 import type { WalkArea } from '../world/walkArea';
 import { BOSS, insideEllipse } from './bossPattern';
 import { enemyHitReaches, type EnemyHit } from './monsterTypes';
+import { BRONZE_ART, MUD_ART, PUDDLE_FRAMES } from '../world/bronzeArt';
 
-interface Pool { x: number; y: number; scale: number; born: number }
+interface Pool { x: number; y: number; scale: number; born: number; image?: Phaser.GameObjects.Image }
 interface Shot { x: number; y: number; dx: number; dy: number; travelled: number }
 
 /** 바닥 효과는 땅(-100) 바로 위, 캐릭터·소품보다 아래에 그린다 */
@@ -33,7 +34,10 @@ export class BossHazards {
   private nextPoolTick = 0;
 
   /** 웅덩이 색: 1장 집행자의 부식(보라), 진흙 아가리의 진흙(갈색) */
+  private readonly scene: Phaser.Scene;
+
   constructor(scene: Phaser.Scene, readonly palette: 'corrosion' | 'mud' = 'corrosion') {
+    this.scene = scene;
     this.ground = scene.add.graphics().setDepth(GROUND_DEPTH);
     this.air = scene.add.graphics();
   }
@@ -43,7 +47,10 @@ export class BossHazards {
   get shotCount(): number { return this.shots.length; }
 
   addPool(x: number, y: number, scale: number, now: number): void {
-    this.pools.push({ x, y, scale, born: now });
+    // 진흙 웅덩이는 그림(mud-puddle: 퍼짐 → 일렁임 → 가라앉음)으로 그린다. 웅덩이는 몇 개뿐이라 그때그때 만든다.
+    const image = this.palette === 'mud' && this.scene.textures.exists(BRONZE_ART.puddle)
+      ? this.scene.add.image(x, y, BRONZE_ART.puddle, PUDDLE_FRAMES[0]).setDepth(GROUND_DEPTH - 1) : undefined;
+    this.pools.push({ x, y, scale, born: now, image });
   }
 
   /** 산탄을 쏘기 전 겨눔선 (준비 동작 동안) */
@@ -75,6 +82,7 @@ export class BossHazards {
   }
 
   clear(): void {
+    for (const p of this.pools) p.image?.destroy();
     this.pools = [];
     this.shots = [];
     this.aim = undefined;
@@ -91,7 +99,11 @@ export class BossHazards {
   }
 
   update(now: number, dt: number, player: Character, area: WalkArea, callbacks: HazardCallbacks): void {
-    this.pools = this.pools.filter((p) => now - p.born < BOSS.pool.durationMs);
+    this.pools = this.pools.filter((p) => {
+      const alive = now - p.born < BOSS.pool.durationMs;
+      if (!alive) p.image?.destroy();
+      return alive;
+    });
     // 웅덩이: 안에 서 있으면 일정한 간격으로 피해
     if (player.alive && now >= this.nextPoolTick
       && this.pools.some((p) => insideEllipse(player.x - p.x, player.y - p.y, BOSS.pool.rx * p.scale, BOSS.pool.ry * p.scale))) {
@@ -122,6 +134,11 @@ export class BossHazards {
       const grow = Math.min(1, age / 250), fade = Math.min(1, left / 600);
       const rx = BOSS.pool.rx * p.scale * grow, ry = BOSS.pool.ry * p.scale * grow;
       const mud = this.palette === 'mud';
+      if (p.image) {
+        const frame = PUDDLE_FRAMES[age < 400 ? 0 : left < 900 ? 2 : 1];
+        p.image.setFrame(frame).setScale(rx * 2 / MUD_ART.puddle.w, ry * 2 / MUD_ART.puddle.h).setAlpha(0.95 * fade);
+        continue;
+      }
       g.fillStyle(mud ? 0x2e2313 : 0x2a1a33, 0.55 * fade).fillEllipse(p.x, p.y, rx * 2, ry * 2);
       g.fillStyle(mud ? 0x5e4a2a : 0x5d3f73, 0.45 * fade).fillEllipse(p.x, p.y, rx * 1.5, ry * 1.4);
       // 부글거리는 거품

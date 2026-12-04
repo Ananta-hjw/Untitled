@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import type { WalkArea } from '../world/walkArea';
 import type { EnemyHit } from './monsterTypes';
+import { BRONZE_ART, JET_FRAME, JET_FRAMES } from '../world/bronzeArt';
 
 export const SWAMP_JET = { attackRange: 355, range: 340, reachMs: 245, radius: 24, standOff: 215 };
 
@@ -23,10 +24,15 @@ export class SwampWaterJet {
   private readonly warning: Phaser.GameObjects.Graphics;
   private readonly water: Phaser.GameObjects.Graphics;
   private aim?: Aim;
+  /** 진흙 아가리의 물줄기 그림 (water-jet: 뿜기 시작 → 뻗음 → 줄기 → 흩어짐, 오른쪽을 본다) */
+  private readonly jet?: Phaser.GameObjects.Image;
 
-  constructor(scene: Phaser.Scene) {
+  constructor(scene: Phaser.Scene, art = false) {
     this.warning = scene.add.graphics().setDepth(-50).setName('swamp-jet-warning');
     this.water = scene.add.graphics().setName('swamp-water-jet');
+    if (art && scene.textures.exists(BRONZE_ART.jet)) {
+      this.jet = scene.add.image(0, 0, BRONZE_ART.jet, JET_FRAMES[0]).setOrigin(JET_FRAME.originX, 0.5).setVisible(false);
+    }
   }
 
   prepare(area: WalkArea, body: Point, mouth: Point, dx: number, dy: number, targetDistance: number): void {
@@ -36,6 +42,7 @@ export class SwampWaterJet {
     const offset = Math.min(front, reach);
     this.aim = { start: { x: body.x + dx * offset, y: body.y + dy * offset }, mouth, dx, dy, length: reach - offset };
     this.water.setDepth(body.y + 1);
+    this.jet?.setDepth(body.y + 1);
   }
 
   warn(progress: number): void {
@@ -61,11 +68,13 @@ export class SwampWaterJet {
 
   fade(elapsed: number, duration: number): void {
     this.water.clear();
+    this.jet?.setVisible(false);
     if (!this.aim || elapsed >= duration) return;
     this.draw(this.aim, this.aim.length, elapsed, duration, 1 - elapsed / duration);
   }
 
   clear(): void {
+    this.jet?.setVisible(false);
     this.aim = undefined;
     this.warning.clear();
     this.water.clear();
@@ -75,6 +84,22 @@ export class SwampWaterJet {
     const { start, mouth, dx, dy, length } = aim;
     const g = this.water;
     const fade = Math.min(1, 0.35 + elapsed / 65, (duration - elapsed) / 70 + 0.35) * (release ?? 1);
+    if (this.jet) {
+      // 입에서 물줄기 끝(바닥 위 같은 높이)까지 그림 한 장을 늘여 놓는다. 칸은 뿜는 동안 넘어가고, 거둘 때는 흩어짐.
+      const lift = 18;
+      const endX = aim.start.x + dx * travelled, endY = aim.start.y + dy * travelled - lift;
+      const reach = Math.max(1, Math.hypot(endX - mouth.x, endY - mouth.y));
+      const frame = release !== undefined ? JET_FRAMES.length - 1
+        : travelled < length ? Math.min(1, Math.floor(elapsed * JET_FRAME.fps / 1000)) : 2;
+      this.jet.setVisible(true).setPosition(mouth.x, mouth.y).setFrame(JET_FRAMES[frame])
+        .setRotation(Math.atan2(endY - mouth.y, endX - mouth.x))
+        .setScale(reach / (JET_FRAME.w * (1 - JET_FRAME.originX)), 0.55).setAlpha(fade);
+      if (length > 0 && travelled >= length) {
+        const phase = elapsed / 140 % 1;
+        g.lineStyle(2, 0xbdeeed, fade * (1 - phase) * 0.74).strokeEllipse(endX, endY + lift - 4, 18 + 37 * phase, 11 + 16 * phase);
+      }
+      return;
+    }
     const lift = 18;
     const offsetX = mouth.x - start.x, offsetY = mouth.y - start.y + lift;
     const forwardOffset = offsetX * dx + offsetY * dy;

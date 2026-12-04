@@ -6023,7 +6023,7 @@ test('미연결 조연: 토비·종 사내·어머니는 전용 외형과 초상
   assert.deepEqual(result.portraits,['portrait-bell-ringer','portrait-bell-ringer-mother','portrait-toby','portrait-fisher-daughter','portrait-herbalist-elder','portrait-mill-apprentice','portrait-innkeeper-wife','portrait-ferry-fisher']);
   assert.equal(result.cocoon,'npc-toby-cocoon');assert.equal(result.hero,'portrait-hero-neutral');
   assert.match(result.idle,/^npc-toby-(cardinal|diagonal)$/);assert.equal(result.normalTalk,'npc-toby');
-  assert.equal(result.mother,'npc-bell-ringer-mother-idle');assert.equal(result.motherHeight,118);assert.equal(result.unsupported,false);assert.equal(result.unknown,false);
+  assert.match(result.mother,/^npc-bell-ringer-mother-(cardinal|diagonal)$/);assert.ok(Math.abs(result.motherHeight-136)<8,String(result.motherHeight));assert.equal(result.unsupported,false);assert.equal(result.unknown,false);
   await load('east-stream&npcs=support&companion=none&action=sleepwalk');
   assert.equal(await evaluate(`window.__game.scene.getScene('game').textures.get('npc-bell-ringer-ring').getFrameNames().length`),4);
   const motion = await evaluate(`(() => {

@@ -129,7 +129,7 @@ export const THAT_NIGHT_MORNING = { title: '토비가 사라진 다음 날 아�
  */
 export const DULL_BELL = {
   hero: { x: 930, y: 720 },
-  marta: { x: 720, y: 600 },
+  marta: { x: 612, y: 706 },
   /** 대장간 가운데에 내려놓은 종 (그림은 장면이 그린다: 종의 발 위치) */
   bell: { x: 500, y: 700 },
   /** 젊은이가 들어오는 문턱과, 종 왼쪽에 서서 치는 자리 */

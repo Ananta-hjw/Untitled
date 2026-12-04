@@ -16,6 +16,9 @@ const chapterOneDone = Object.fromEntries(QUESTS.slice(0, QUESTS.findIndex(q => 
   .filter(q => q.main).map(q => [q.id, { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) }]));
 const afterSword = continueMainQuest(chapterOneDone);
 
+/** 사람에게 말을 거는 자리 (카운터·침대 앞으로 옮긴 talkOffset을 더한다) */
+const talkSpot = p => ({ x: p.x + (p.talkOffsetX ?? 0), y: p.y + (p.talkOffset ?? 0) });
+
 test('도란의 검을 끝내면 2장이 시작되어 "남문의 수레"가 이어지고, 페른과 수레가 광장에만 나타난다', () => {
   assert.equal(chapterTwoStarted({}), false);
   assert.deepEqual(chapterTwoNpcs({ 'first-sword': { status: 'active', count: 0 } }, 'village'), []);
@@ -653,11 +656,12 @@ test('퀘스트 11 사라진 청동: 마르타 → (숨어들기) 장부 → 종
   assert.equal(done.completed?.id, 'missing-bronze');
   assert.equal(done.next?.id, 'bell-tongue');
   assert.equal(ferryBackGateUnlocked(state), true);
-  assert.equal(chapterTwoNpcs(state, 'ferry-village').find(n => n.id === 'morgan').storyAction, 'work', '강가에서 배를 손본다');
-  // 서브 7: 사내의 어머니는 나루의 작은 집 침대 곁
+  assert.equal(chapterTwoNpcs(state, 'ferry-village').find(n => n.id === 'morgan').storyAction, 'boat-work', '강가에서 배를 손본다');
+  // 서브 7: 사내의 어머니는 나루의 작은 집 침대에 누워 있고, 말은 침대 앞에서 건다.
   const home = chapterTwoNpcs(state, RINGER_HOME);
   assert.deepEqual(home.map(n => n.id), ['bell-ringer-mother']);
-  clear(MAPS[RINGER_HOME], BELL_RINGER_MOTHER, '어머니');
+  assert.equal(BELL_RINGER_MOTHER.storyAction, 'bed-rest');
+  clear(MAPS[RINGER_HOME], talkSpot(BELL_RINGER_MOTHER), '어머니에게 말 거는 자리');
 });
 
 test('서브 7 약값: 약초 가게에서 60골드로 약을 사서 어머니께 전하면 사내가 돌아온다', async () => {
@@ -675,8 +679,10 @@ test('서브 7 약값: 약초 가게에서 60골드로 약을 사서 어머니�
   state = done.state;
   const people = chapterTwoNpcs(state, RINGER_HOME);
   assert.deepEqual(people.map(n => n.id), ['bell-ringer-mother', 'bell-ringer']);
-  for (const p of people) assert.ok(walkable(MAPS[RINGER_HOME], p.x, p.y, mapObstacles(MAPS[RINGER_HOME])), p.id);
-  assert.ok(Math.hypot(people[0].x - people[1].x, people[0].y - people[1].y) > 220, '대화 자리가 겹치지 않는다');
+  const spots = people.map(talkSpot);
+  for (const [i, p] of spots.entries()) assert.ok(walkable(MAPS[RINGER_HOME], p.x, p.y, mapObstacles(MAPS[RINGER_HOME])), people[i].id);
+  assert.ok(Math.hypot(spots[0].x - spots[1].x, spots[0].y - spots[1].y) > 220, '대화 자리가 겹치지 않는다');
+  assert.equal(people[1].storyAction, 'head-bowed', '돌아온 아들은 고개를 숙인다');
 });
 
 test('퀘스트 12 종의 혀: 마르타 → 강가의 모르간 → 늪 입구의 모르간 → 진흙 아가리 → 진흙 속 추 → 마르타(둔한 종소리) → 마르타', async () => {

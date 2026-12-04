@@ -6,10 +6,11 @@
  * 이 파일은 Phaser를 쓰지 않아 tools/dialogue.test.mjs가 직접 불러 검사한다.
  */
 
-import type { NpcSkin } from '../world/npcs.ts';
+import type { ExtraSkin, NpcSkin } from '../world/npcs.ts';
 
 /** 대화창 왼쪽에 크게 나오는 그림. 마을 사람은 자기 id를 쓴다. 그림이 없는 화자(표지판 등)는 비워 둔다. */
-export type Portrait = 'hero-neutral' | NpcSkin;
+/** 초상화가 없는 사람(창고 일꾼)은 빼고 */
+export type Portrait = 'hero-neutral' | Exclude<NpcSkin, ExtraSkin>;
 
 export interface DialogueLine {
   speaker: string;

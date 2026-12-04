@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { HeroSprite } from './HeroSprite';
-import { FADE_FRAME_MS, MonsterSprite } from '../combat/MonsterSprite';
+import { FADE_FRAME_MS, MonsterSprite, type MonsterArt } from '../combat/MonsterSprite';
 import type { MonsterKind } from '../combat/monsterTypes';
 
 export interface CharacterOptions {
@@ -21,6 +21,8 @@ export interface CharacterOptions {
   /** 스프라이트 대신 주인공 프레임 시트를 쓴다. 애니메이션 이름은 같은 규칙(`${key}-idle` 등)을 따른다. */
   hero?: boolean;
   monster?: MonsterKind;
+  /** 종류와 다른 그림 (중간 보스) */
+  monsterArt?: MonsterArt;
   /** 이름 없이 머리 위에 작게 "Lv. N"만 보여 준다 (몬스터) */
   levelTag?: number;
 }
@@ -77,7 +79,7 @@ export class Character extends Phaser.GameObjects.Container {
     this.add(this.shadow);
 
     if (options.monster) {
-      this.sprite = new MonsterSprite(scene, options.monster).setScale(this.baseScale);
+      this.sprite = new MonsterSprite(scene, options.monster, options.monsterArt).setScale(this.baseScale);
       this.sprite.attachWeaverShadow(this.shadow);
     } else if (options.hero) {
       this.sprite = new HeroSprite(scene).setScale(this.baseScale);

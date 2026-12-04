@@ -3,6 +3,7 @@ import { DEPTH_LIGHTING } from '../config';
 import { Npc } from '../entities/Npc';
 import type { NpcDef } from './npcs';
 import type { Obstacle } from './obstacles';
+import { BRONZE_ART } from './bronzeArt';
 import { STEALTH, alertLevel, coverOf, facingOf, hearsNoise, seenDistance, sentryFacing, stepAlert, visionFan, type Sentry, type Watcher } from './stealth';
 
 /**
@@ -14,9 +15,19 @@ import { STEALTH, alertLevel, coverOf, facingOf, hearsNoise, seenDistance, sentr
  * - 칼을 휘두르거나 구르면 소리가 나서, 들리는 거리의 감시자가 그쪽을 잠시 돌아본다.
  * 시계는 장면의 게임 시계(time)를 쓴다. 대화·메뉴 동안에는 장면이 update를 부르지 않으므로 함께 멈춘다.
  */
+/** ?/! 아이콘의 화면 크기 */
+const MARK_SIZE = 58;
+/** 시야 그림(454×512)에서 꼭짓점부터 호 끝까지의 길이(px): 시야 거리(STEALTH.range)를 여기에 맞춘다. */
+const CONE_REACH = 440;
+
 export class StealthStage {
-  private readonly guards: Array<{ sentry: Sentry; npc: Npc; mark: Phaser.GameObjects.Text; look?: { x: number; y: number; until: number } }>;
+  private readonly guards: Array<{ sentry: Sentry; npc: Npc; mark: Phaser.GameObjects.Image; cone?: Phaser.GameObjects.Image;
+    look?: { x: number; y: number; until: number } }>;
+  /** 시야 부채꼴의 테두리 (그림이 없으면 채우기까지) */
   private readonly fans: Phaser.GameObjects.Graphics;
+  /** 시야 그림(vision-cone)을 가구에서 잘라 내는 가리개: 잘린 부채꼴을 흰색으로 칠한다. 화면에는 그리지 않는다. */
+  private readonly coneMask?: Phaser.GameObjects.Graphics;
+  private readonly cones?: Phaser.GameObjects.Container;
   private readonly meter: Phaser.GameObjects.Graphics;
   private readonly cover: Obstacle[];
   private alert = 0;
@@ -24,16 +35,26 @@ export class StealthStage {
   private lastNoiseAt = -Infinity;
   caught = false;
 
-  constructor(scene: Phaser.Scene, sentries: readonly Sentry[], look: Omit<NpcDef, 'id' | 'x' | 'y'>, obstacles: readonly Obstacle[]) {
+  constructor(scene: Phaser.Scene, sentries: readonly Sentry[], looks: ReadonlyArray<Omit<NpcDef, 'id' | 'x' | 'y'>>, obstacles: readonly Obstacle[]) {
     this.cover = coverOf(obstacles);
-    this.fans = scene.add.graphics().setDepth(-45);
+    this.fans = scene.add.graphics().setDepth(-44);
     this.meter = scene.add.graphics().setDepth(DEPTH_LIGHTING + 3);
-    this.guards = sentries.map(sentry => {
+    const art = scene.textures.exists(BRONZE_ART.cone);
+    if (art) {
+      this.coneMask = scene.make.graphics({}, false);
+      this.cones = scene.add.container(0, 0).setDepth(-45);
+      this.cones.enableFilters();
+      this.cones.filters?.internal.addMask(this.coneMask);
+    }
+    this.guards = sentries.map((sentry, i) => {
+      const look = looks[i % looks.length];
       const npc = new Npc(scene, { ...look, id: sentry.id as NpcDef['id'], x: sentry.x, y: sentry.y, facing: sentry.turns[0].facing });
-      const mark = scene.add.text(sentry.x, sentry.y - look.height - 30, '', {
-        fontFamily: 'system-ui, sans-serif', fontSize: '44px', fontStyle: 'bold', color: '#ffd23f', stroke: '#1a1008', strokeThickness: 7,
-      }).setOrigin(0.5, 1).setDepth(DEPTH_LIGHTING + 2).setResolution(2);
-      return { sentry, npc, mark };
+      const mark = scene.add.image(sentry.x, sentry.y - look.height - 30, BRONZE_ART.suspicion).setOrigin(0.5, 0.9)
+        .setDisplaySize(MARK_SIZE, MARK_SIZE).setDepth(DEPTH_LIGHTING + 2).setVisible(false);
+      // 그림은 오른쪽을 보는 부채꼴: 왼쪽 가운데 꼭짓점을 감시자 발에 맞추고 바라보는 쪽으로 돌린다.
+      const cone = art ? scene.add.image(sentry.x, sentry.y, BRONZE_ART.cone).setOrigin(0, 0.5).setScale(STEALTH.range / CONE_REACH) : undefined;
+      if (cone) this.cones!.add(cone);
+      return { sentry, npc, mark, cone };
     });
   }
 
@@ -74,17 +95,24 @@ export class StealthStage {
   private draw(watchers: Watcher[], level: ReturnType<typeof alertLevel>, hero: { x: number; y: number }, time: number): void {
     const g = this.fans;
     g.clear();
+    this.coneMask?.clear();
     const color = level === 'caught' ? 0xff4a3a : level === 'suspect' ? 0xffa53a : 0xfff0a0;
     const alpha = level === 'calm' ? 0.16 : 0.24 + 0.08 * Math.sin(time / 90);
+    // 그림 부채꼴은 평소 옅은 노랑, 의심하면 주황, 붙잡히기 직전 빨강으로 물들인다(바닥이 읽히도록 반투명).
+    this.cones?.setAlpha(level === 'calm' ? 0.8 : 0.9 + 0.1 * Math.sin(time / 90));
     watchers.forEach((w, i) => {
       const guard = this.guards[i];
       guard.npc.faceTowards(w.x + w.facing.x * 100, w.y + w.facing.y * 100);
       const fan = visionFan(w, this.cover) as Phaser.Math.Vector2[];
-      g.fillStyle(color, alpha).fillPoints(fan, true);
+      if (guard.cone && this.coneMask) {
+        guard.cone.setRotation(Math.atan2(w.facing.y, w.facing.x)).setTint(level === 'calm' ? 0xfff4c8 : color);
+        this.coneMask.fillStyle(0xffffff, 1).fillPoints(fan, true);
+      } else g.fillStyle(color, alpha).fillPoints(fan, true);
       g.lineStyle(2, color, alpha + 0.2).strokePoints(fan, true);
       const looking = guard.look && time < guard.look.until;
-      guard.mark.setText(level === 'caught' ? '!' : level === 'suspect' || looking ? '?' : '')
-        .setColor(level === 'caught' ? '#ff5a4a' : '#ffd23f')
+      const caught = level === 'caught';
+      guard.mark.setVisible(caught || level === 'suspect' || !!looking)
+        .setTexture(caught ? BRONZE_ART.detected : BRONZE_ART.suspicion).setDisplaySize(MARK_SIZE, MARK_SIZE)
         .setY(guard.sentry.y - guard.npc.def.height - 30 - Math.abs(Math.sin(time / 260)) * 6);
     });
     const m = this.meter;
@@ -100,6 +128,8 @@ export class StealthStage {
       guard.npc.destroy();
       guard.mark.destroy();
     }
+    this.cones?.destroy(true);
+    this.coneMask?.destroy();
     this.fans.destroy();
     this.meter.destroy();
   }

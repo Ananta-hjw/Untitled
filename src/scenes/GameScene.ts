@@ -12,7 +12,7 @@ import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
 import { attackBladeSweep, bladeHitsEllipse, type Blade } from '../combat/blade';
 import { CombatEffects, type AttackEffect } from '../combat/CombatEffects';
 import { Enemy } from '../combat/Enemy';
-import { MonsterSprite, preloadMonsters } from '../combat/MonsterSprite';
+import { preloadMonsterArt, MonsterSprite, preloadMonsters } from '../combat/MonsterSprite';
 import { MistThreads } from '../combat/MistThreads';
 import { MistWeaverClones, preloadMistWeaverClones } from '../combat/MistWeaverClones';
 import { MistWeaverEffects, preloadMistWeaverEffects } from '../combat/MistWeaverEffects';
@@ -131,10 +131,11 @@ import { justDodgeWindowMs, loadSettings, saveSettings, sizeScale, type Settings
 import { DIALOGUES, HERO_NAME } from '../story/dialogues';
 import { findInteractable, talkChoices, type Interactable } from '../world/interactables';
 import { MARKER_STYLE, Npc, preloadNpcs } from '../entities/Npc';
+import { BRONZE_ART, placeBronzeProp, preloadBronzeArt, registerBronzeArt } from '../world/bronzeArt';
 import { NPCS, nextStressCount, stressNpcs } from '../world/npcs';
 import { drawFerryArtPreview, preloadFerryArtPreview } from '../world/ferryArtPreview';
 import { chapterTwoPreviewNpcs, isCastPreviewGroup, isFerryArtPreview, previewCastNpcs, type CastPreviewGroup } from '../world/chapterTwoNpcs';
-import { SWAMP_MAW as SWAMP_MAW_POINT, SWAMP_MAW_LEVEL, swampMawActive, warehouseStealth, WAREHOUSE_SENTRIES, WAREHOUSE_WORKER, WAREHOUSE_CAUGHT_LINES, WAREHOUSE_BELL, RIVERBANK_HERO, BELL_CLAPPER } from '../story/chapterTwo';
+import { SWAMP_MAW as SWAMP_MAW_POINT, SWAMP_MAW_LEVEL, swampMawActive, warehouseStealth, WAREHOUSE_SENTRIES, WAREHOUSE_WORKERS, WAREHOUSE_CAUGHT_LINES, WAREHOUSE_BELL, WAREHOUSE_LEDGER, RIVERBANK_HERO, BELL_CLAPPER } from '../story/chapterTwo';
 import { CHAPTER_TWO_INSPECTIONS, FERN, FERN_CART, FERN_CART_FOOTPRINT, chapterTwoDialogue, chapterTwoNpcs, chapterTwoSpots, eastPassBlockedDialogue, eastPassOpen, ferryBackGateUnlocked, foundryOpen, FERRY_PEOPLE, FERRY_WITNESS_POSES, FERRY_INN, FERRY_SMITHY, STORY_SPOT_ART, ferryInnRepaired, ferryOpen, martaShopOpen, BELL_RINGER_CAUGHT_POSES, BELL_RINGER_LEAVE_PATH, ferryDusk, FERRY_NIGHT_START, FERRY_NIGHT_LEVEL, FERRY_RIVERBANK, FERRY_SLEEPWALK_PATH, ferryInnRestOpen, ferryNight, ferryNightSpawns, ferryNightStep, thatNightStep, fernCartState, fernCartVisible, fernExtraStock, fernMothHunt, fernShopOpen, shelterRestOpen } from '../story/chapterTwo';
 import fernCartDamagedUrl from '../assets/village/rowen/fern-cart-damaged.webp?url';
 import fernCartRepairedUrl from '../assets/village/rowen/fern-cart-repaired.webp?url';
@@ -239,7 +240,8 @@ export class GameScene extends Phaser.Scene {
   /** 숨어들기 (퀘스트 11의 모르간 창고, world/StealthStage.ts) */
   private stealth?: StealthStage;
   /** 연출이나 숨어들기 화면에서 코드로 그린 이야기 소품(천 덮인 종, 진흙 속 추, 대장간의 종) */
-  private storyProps?: Phaser.GameObjects.Graphics;
+  /** 퀘스트 11·12의 이야기 소품 그림 (창고의 종·밀랍 자루·장부, 늪의 진흙 속 추) */
+  private storyProps?: Phaser.GameObjects.Image[];
   /** 중간 보스(퀘스트 12의 진흙 아가리)의 2페이즈를 알렸는지 */
   private midBossPhaseShown = false;
   /** 보스전 패배 후 재진입 시 바로 결계에 가두지 않고 북쪽 길 전투 지점에 다가갔을 때 보스전을 연다. */
@@ -877,6 +879,11 @@ export class GameScene extends Phaser.Scene {
       ...(this.mapId === 'ferry-village' || this.mapId === 'reed-swamp' || this.mapId.startsWith('in-ferry-') ? FERRY_PEOPLE : [])], !!preview);
     if (isFerryArtPreview(preview)) preloadFerryArtPreview(this, preview);
     preloadStorySpotArt(this, this.mapId);
+    preloadBronzeArt(this, this.mapId);
+    if (swampMawActive(this.quests, this.mapId)) preloadMonsterArt(this, 'mud-maw');
+    if (this.mapId === 'in-ferry-morgan-warehouse') {
+      preloadNpcs(this, WAREHOUSE_WORKERS.map((look, i) => ({ ...look, id: `guard-warehouse-${i}` as NpcId, x: 0, y: 0 })));
+    }
     if (fernCartVisible(this.quests, this.mapId)) {
       this.load.image('fern-cart-damaged', fernCartDamagedUrl);
       this.load.image('fern-cart-repaired', fernCartRepairedUrl);
@@ -887,6 +894,7 @@ export class GameScene extends Phaser.Scene {
 
   create(): void {
     createPlaceholderArt(this);
+    registerBronzeArt(this);
     this.walkArea = buildMap(this, this.map);
     if (this.mapId === 'east-pass') this.passScenery = new EastPassScenery(this);
     if (this.mapId === 'ferry-village') this.ferryScenery = new FerryScenery(this);
@@ -897,7 +905,7 @@ export class GameScene extends Phaser.Scene {
     this.bossHud = new BossHud(this);
     this.buildCharacters();
     // 퀘스트 11: 낮의 모르간 창고에는 일꾼 둘이 고개를 돌려 가며 지킨다.
-    if (warehouseStealth(this.quests, this.mapId)) this.stealth = new StealthStage(this, WAREHOUSE_SENTRIES, WAREHOUSE_WORKER, mapObstacles(this.map));
+    if (warehouseStealth(this.quests, this.mapId)) this.stealth = new StealthStage(this, WAREHOUSE_SENTRIES, WAREHOUSE_WORKERS, mapObstacles(this.map));
     this.drawStoryProps();
     const preview = this.previewNpcGroup;
     if (isFerryArtPreview(preview)) drawFerryArtPreview(this, preview, this.map.spawn);
@@ -3559,30 +3567,27 @@ export class GameScene extends Phaser.Scene {
   }
 
   /**
-   * 이야기 소품을 코드로 그린다 (그림이 생기면 바꾼다): 퀘스트 11 창고 구석의 천 덮인 종과 밀랍 자루,
+   * 이야기 소품: 퀘스트 11 창고 구석의 종(천을 덮었다가 모르간이 나타나면 걷힌다)과 밀랍 자루, 상자 위의 장부,
    * 퀘스트 12 진흙 속 종의 추(진흙 아가리를 쓰러뜨린 뒤).
    */
   private drawStoryProps(): void {
-    const g = this.storyProps ??= this.add.graphics();
-    g.clear();
+    for (const image of this.storyProps ?? []) image.destroy();
+    const props: Phaser.GameObjects.Image[] = this.storyProps = [];
     const bronze = this.quests['missing-bronze'];
     if (this.mapId === 'in-ferry-morgan-warehouse' && bronze && bronze.status !== 'done' && (bronze.step ?? 0) <= 4) {
       const { x, y } = WAREHOUSE_BELL;
-      g.setDepth(y - 30);
       const revealed = (bronze.step ?? 0) >= 3 || bronze.status === 'ready';
-      // 종(사람 키만 한 청동): 천을 걷었으면 초록 녹이 보인다.
-      drawBronzeBell(g, x - 10, y - 24, revealed);
-      // 노란 밀랍 자루
-      g.fillStyle(0x9b7a4a, 1).fillEllipse(x + 62, y - 42, 54, 46);
-      g.fillStyle(0xf0c84a, 1).fillCircle(x + 56, y - 60, 9).fillCircle(x + 70, y - 58, 7);
+      // 종(사람 키만 한 청동): 천을 걷었으면 추가 빈 입이 보인다. 옆에 노란 밀랍 자루.
+      props.push(placeBronzeProp(this, revealed ? BRONZE_ART.bellBare : BRONZE_ART.bellCovered, x - 10, y - 24, 150));
+      props.push(placeBronzeProp(this, BRONZE_ART.wax, x + 66, y - 14, 64));
+      const ledger = WAREHOUSE_LEDGER;
+      props.push(placeBronzeProp(this, BRONZE_ART.ledger, ledger.x + WAREHOUSE_LEDGER_ART.dx, ledger.y + WAREHOUSE_LEDGER_ART.dy,
+        WAREHOUSE_LEDGER_ART.height, ledger.y + 40));
     }
     const tongue = this.quests['bell-tongue'];
     if (this.mapId === 'reed-swamp' && tongue?.status === 'active' && tongue.step === 4) {
       const { x, y } = BELL_CLAPPER;
-      g.setDepth(y - 40);
-      g.fillStyle(0x3b2d1a, 0.7).fillEllipse(x, y - 10, 110, 34);
-      g.fillStyle(0x6f8a62, 1).fillRoundedRect(x - 10, y - 70, 20, 60, 6);
-      g.fillStyle(0x8fae7a, 1).fillCircle(x, y - 72, 15);
+      props.push(placeBronzeProp(this, BRONZE_ART.clapperMud, x, y, 90, y - 40));
     }
   }
 
@@ -3592,9 +3597,8 @@ export class GameScene extends Phaser.Scene {
       height: 142, dialogue: 'npc-mill-apprentice', facing: 'up' });
     this.npcs.push(apprentice);
     const marta = () => this.npcById('marta');
-    // 대장간 가운데에 내려놓은 사당 종 (그림이 생길 때까지 코드로 그린다)과 밤의 어둠
-    const bell = this.add.graphics().setDepth(DULL_BELL.bell.y);
-    drawBronzeBell(bell, DULL_BELL.bell.x, DULL_BELL.bell.y, true);
+    // 대장간 가운데에 내려놓은 사당 종: 천을 걷은 추 없는 종 → 마르타가 추를 달면 추를 단 종
+    let bell = placeBronzeProp(this, BRONZE_ART.bellBare, DULL_BELL.bell.x, DULL_BELL.bell.y, 150);
     // 밤 그늘은 연출이 시작된 뒤에 만든다: 연출은 시작할 때 화면에 고정된 것을 모두 숨기기 때문이다.
     let night: Phaser.GameObjects.Graphics | undefined;
     {
@@ -3607,15 +3611,18 @@ export class GameScene extends Phaser.Scene {
         this.transitionToMorning({ ...DULL_BELL.hero }, FERRY_SMITHY, { title: '이튿날 아침', sub: '마르타의 대장간' });
       }, (name) => {
         if (name === 'marta-repair') marta()?.setStoryAction('bell-repair');
-        else if (name === 'marta-stop') marta()?.setStoryAction();
+        else if (name === 'marta-stop') {
+          marta()?.setStoryAction();
+          bell.destroy();
+          bell = placeBronzeProp(this, BRONZE_ART.bellWhole, DULL_BELL.bell.x, DULL_BELL.bell.y, 164);
+        }
         else if (name === 'strike') apprentice.setStoryAction('bell-strike');
         else if (name === 'dull') {
           this.nightBellStage?.bell();
           this.cameras.main.shake(500, 0.004);
           this.impacts.screenFlash(0x9aa5b0, 0.18, 600);
         } else if (name === 'apprentice-down') {
-          apprentice.setStoryAction();
-          apprentice.faceTowards(DULL_BELL.bell.x, DULL_BELL.bell.y + 40);
+          apprentice.setStoryAction('head-bowed');
         }
       });
       // Phaser 4에서 반투명 Rectangle은 알파보다 훨씬 옅게 그려지므로 Graphics로 칠한다(chapterShade와 같다).
@@ -6195,27 +6202,5 @@ export class GameScene extends Phaser.Scene {
   }
 }
 
-/**
- * 사당의 청동 종 (임시 그림: 종 그림이 생기면 바꾼다). (x, y)는 종 입의 바닥 가운데.
- * bare: 천을 걷은 초록 녹의 청동, 아니면 천을 덮은 모습.
- */
-function drawBronzeBell(g: Phaser.GameObjects.Graphics, x: number, y: number, bare: boolean): void {
-  const body = bare ? 0x55724f : 0x8c7d66, light = bare ? 0x7fa06f : 0xa49577, dark = bare ? 0x34482f : 0x5e5444;
-  g.fillStyle(0x000000, 0.28).fillEllipse(x, y + 2, 118, 24);
-  // 어깨가 둥글고 입이 벌어진 종 모양
-  const outline = [
-    { x: x - 22, y: y - 104 }, { x: x + 22, y: y - 104 }, { x: x + 36, y: y - 92 }, { x: x + 40, y: y - 60 },
-    { x: x + 46, y: y - 24 }, { x: x + 56, y: y - 6 }, { x: x + 56, y: y }, { x: x - 56, y: y },
-    { x: x - 56, y: y - 6 }, { x: x - 46, y: y - 24 }, { x: x - 40, y: y - 60 }, { x: x - 36, y: y - 92 },
-  ];
-  g.fillStyle(body, 1).fillPoints(outline as Phaser.Math.Vector2[], true);
-  g.lineStyle(3, dark, 1).strokePoints(outline as Phaser.Math.Vector2[], true);
-  if (bare) {
-    g.fillStyle(light, 0.9).fillRect(x - 48, y - 30, 96, 6).fillRect(x - 40, y - 72, 80, 4);
-    g.fillStyle(light, 0.5).fillEllipse(x - 18, y - 70, 12, 50);
-    g.fillStyle(dark, 1).fillRoundedRect(x - 10, y - 120, 20, 18, 5);
-  } else {
-    // 덮은 천의 주름
-    g.lineStyle(3, dark, 0.7).lineBetween(x - 20, y - 100, x - 42, y - 4).lineBetween(x + 6, y - 104, x + 18, y - 4).lineBetween(x + 26, y - 96, x + 50, y - 6);
-  }
-}
+/** 모르간의 장부: 장부를 살펴보는 자리(밀가루 자루 앞) 기준으로 바닥에 놓는다. */
+const WAREHOUSE_LEDGER_ART = { dx: 0, dy: -8, height: 44 };

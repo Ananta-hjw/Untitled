@@ -103,10 +103,14 @@ export const BELL_RINGER: NpcDef = {
   dialogue: 'npc-bell-ringer', facing: 'down-left', storyAction: 'ring',
 };
 
-/** 서브 7 "약값"의 의뢰인: 나루의 작은 집(in-ferry-village-house-a) 침대 곁 (실내 원화 좌표) */
+/**
+ * 서브 7 "약값"의 의뢰인: 나루의 작은 집(in-ferry-village-house-a)의 침대에 누워 있다 (실내 원화 좌표).
+ * 누운 그림(bed-rest)을 침대 위에 겹쳐 그리고, 말을 거는 자리는 침대 앞(talkOffset)이다.
+ */
 export const BELL_RINGER_MOTHER: NpcDef = {
-  id: 'bell-ringer-mother', name: '사내의 어머니', role: '가짜 종 사내의 어머니', x: 1090, y: 620, height: 118,
-  dialogue: 'npc-bell-ringer-mother', facing: 'left',
+  id: 'bell-ringer-mother', name: '사내의 어머니', role: '가짜 종 사내의 어머니', x: 1212, y: 450, height: 136,
+  // 침대(깊이 535) 위, 침대 발치의 궤짝(깊이 593)보다는 뒤에 그린다.
+  dialogue: 'npc-bell-ringer-mother', facing: 'left', storyAction: 'bed-rest', talkOffset: 180, talkOffsetX: -90, depthOffset: 110,
 };
 
 export const FERRY_PEOPLE: NpcDef[] = [BELL_RINGER_MOTHER, ...FERRY_OUTSIDE_PEOPLE, FISHING_ELDER, ...FERRY_INN_PEOPLE, ...FERRY_SMITHY_PEOPLE,
@@ -114,8 +118,10 @@ export const FERRY_PEOPLE: NpcDef[] = [BELL_RINGER_MOTHER, ...FERRY_OUTSIDE_PEOP
   // 사내의 종 울리기와 붙잡히는 자세를 미리 읽어 둔다(붙잡히는 자세는 대화 동안 보인다).
   BELL_RINGER, { ...BELL_RINGER, storyAction: 'caught' },
   // 퀘스트 11·12와 서브 7: 모르간의 고백·배 손질, 종을 쳐 버리는 방앗간 젊은이, 사내의 어머니
-  { ...FERRY_OUTSIDE_PEOPLE[1], storyAction: 'confession' }, { ...FERRY_OUTSIDE_PEOPLE[1], storyAction: 'work' },
+  { ...FERRY_OUTSIDE_PEOPLE[1], storyAction: 'confession-kneel' }, { ...FERRY_OUTSIDE_PEOPLE[1], storyAction: 'boat-work' },
   { id: 'mill-apprentice', name: '방앗간 젊은이', role: '방앗간 일꾼', x: 0, y: 0, height: 142, dialogue: 'npc-mill-apprentice', storyAction: 'bell-strike' },
+  { id: 'mill-apprentice', name: '방앗간 젊은이', role: '방앗간 일꾼', x: 0, y: 0, height: 142, dialogue: 'npc-mill-apprentice', storyAction: 'head-bowed' },
+  { ...BELL_RINGER, storyAction: 'head-bowed' },
   { id: 'marta', name: '마르타', role: '대장장이', x: 0, y: 0, height: 138, dialogue: 'npc-marta', storyAction: 'bell-repair' },];
 
 /**
@@ -326,10 +332,11 @@ export const WAREHOUSE_SENTRIES: Sentry[] = [
   { id: 'guard-warehouse-left', x: 600, y: 600, turns: [{ facing: 'left', ms: 3000 }, { facing: 'down-left', ms: 2000 }, { facing: 'right', ms: 3000 }] },
   { id: 'guard-warehouse-right', x: 1180, y: 630, turns: [{ facing: 'up-right', ms: 3000 }, { facing: 'left', ms: 3000 }, { facing: 'down', ms: 2000 }] },
 ];
-/** 일꾼의 모습: 모르간의 일꾼 그림이 생길 때까지 종을 울리던 사내의 그림을 빌려 쓴다. */
-export const WAREHOUSE_WORKER: Omit<NpcDef, 'id' | 'x' | 'y'> = {
-  name: '창고 일꾼', role: '모르간의 일꾼', height: 146, dialogue: 'npc-bell-ringer', skin: 'bell-ringer',
-};
+/** 일꾼 둘의 모습: 왼쪽은 남색 니트 모자와 가죽 앞치마, 오른쪽은 녹색 조끼 (WAREHOUSE_SENTRIES와 같은 순서) */
+export const WAREHOUSE_WORKERS: Array<Omit<NpcDef, 'id' | 'x' | 'y'>> = [
+  { name: '창고 일꾼', role: '모르간의 일꾼', height: 146, dialogue: 'npc-bell-ringer', skin: 'warehouse-worker-a' },
+  { name: '창고 일꾼', role: '모르간의 일꾼', height: 144, dialogue: 'npc-bell-ringer', skin: 'warehouse-worker-b' },
+];
 
 /** 퀘스트 11의 단계 (진행 중일 때만) */
 export function missingBronzeStep(state: QuestState): number | undefined {
@@ -350,7 +357,7 @@ export function warehouseStealth(state: QuestState, map: MapId): boolean {
 
 /** 들켰을 때: 일꾼의 외침, 그리고 창고 문 밖(나루)으로 쫓겨난다. 찾아낸 것은 그대로 기억한다. */
 export const WAREHOUSE_CAUGHT_LINES: DialogueLine[] = [
-  { speaker: '창고 일꾼', portrait: 'bell-ringer', text: '거기 누구야! 여긴 모르간 나리 창고다. 나가!' },
+  { speaker: '창고 일꾼', text: '거기 누구야! 여긴 모르간 나리 창고다. 나가!' },
   { speaker: '시온', portrait: 'hero-neutral', text: '(들켰다. 일단 나가서 다시 들어가자. 일꾼들이 고개를 돌리는 틈을 노려야 해.)' },
 ];
 
@@ -369,7 +376,8 @@ export const SWAMP_MAW_LEVEL = 13;
 
 /** 사내의 어머니와(서브 7 뒤) 돌아온 사내: 나루의 작은 집 안 (실내 원화 좌표) */
 export const RINGER_HOME: MapId = 'in-ferry-village-house-a';
-const RINGER_AT_HOME: NpcDef = { ...BELL_RINGER, x: 830, y: 560, facing: 'right', storyAction: undefined, role: '돌아온 아들' };
+/** 돌아온 아들: 어머니의 침대 앞에서 고개를 숙이고 있다. */
+const RINGER_AT_HOME: NpcDef = { ...BELL_RINGER, x: 880, y: 600, facing: 'right', storyAction: 'head-bowed', role: '돌아온 아들' };
 
 /** 퀘스트 11·12와 서브 7에 따라 나루 사람들이 서는 자리. chapterTwoNpcs가 부른다. */
 function bronzePlacement(state: QuestState, map: MapId, people: NpcDef[]): NpcDef[] {
@@ -384,11 +392,11 @@ function bronzePlacement(state: QuestState, map: MapId, people: NpcDef[]): NpcDe
       if (bronze === 3 || inSwamp) return [];
       if (!confessed) return [n];
       return [{ ...n, ...RIVERBANK_MORGAN, facing: 'right' as const, role: '사공의 길잡이',
-        storyAction: bronze === 4 || tongue === 1 ? undefined : 'work' }];
+        storyAction: bronze === 4 || tongue === 1 ? undefined : 'boat-work' }];
     });
   }
   if (map === WAREHOUSE && bronze === 3) {
-    return [...people, { ...FERRY_OUTSIDE_PEOPLE[1], ...WAREHOUSE_MORGAN, facing: 'up', storyAction: 'confession' }];
+    return [...people, { ...FERRY_OUTSIDE_PEOPLE[1], ...WAREHOUSE_MORGAN, facing: 'up', storyAction: 'confession-kneel' }];
   }
   if (map === 'reed-swamp' && inSwamp) return [...people, { ...FERRY_OUTSIDE_PEOPLE[1], ...SWAMP_MORGAN, facing: 'right' }];
   if (map === RINGER_HOME && state['missing-bronze']?.status === 'done') {
