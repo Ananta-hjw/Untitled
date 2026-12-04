@@ -953,3 +953,24 @@ test('서브 6 마르타의 풀무: 토비가 풀무로 돌아온 뒤 마르타 
   assert.equal(GEAR['bronze-ring'].sellPrice, 0);
   assert.ok(chapterTwoNpcs(done.state, 'in-ferry-marta-smithy').some(n => n.id === 'toby'), '끝난 뒤에도 토비는 풀무 앞에 있다');
 });
+
+test('퀘스트 14·15 정합성: 구출 후 고치 제거, 단계 2 에반·조안 비겹침과 저녁 노을, 구출 뒤 나루 NPC 대사 갱신', async () => {
+  const { cocoonsOnIsland, ferryDusk } = await import('../src/story/chapterTwo.ts');
+  const mains = QUESTS.filter(q => q.main);
+  const upTo = (id) => Object.fromEntries(mains.slice(0, mains.findIndex(q => q.id === id) + 1)
+    .map(q => [q.id, { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) }]));
+  const step0 = { ...upTo('mist-weaver'), 'rising-boat': { status: 'active', count: 0, step: 0 } };
+  assert.equal(cocoonsOnIsland(step0), false, '퀘스트 15가 시작되면 사당 마당 고치는 비워진다');
+  const step2 = { ...upTo('mist-weaver'), 'rising-boat': { status: 'active', count: 0, step: 2 } };
+  assert.equal(ferryDusk(step2), true, '퀘스트 15 단계 2는 저녁 노을이다');
+  const ferryPeople = chapterTwoNpcs(step2, 'ferry-village');
+  const evan = ferryPeople.find(n => n.id === 'evan');
+  const joan = ferryPeople.find(n => n.id === 'joan');
+  assert.ok(evan && joan);
+  assert.ok(Math.hypot(evan.x - joan.x, evan.y - joan.y) > 220, '에반과 조안이 겹치지 않는다');
+  assert.equal(evan.storyAction, undefined, '에반은 앉아 있지 않다');
+  const afterAll = upTo('rising-boat');
+  assert.match(chapterTwoDialogue('evan', afterAll)[0].text, /배는 다시 뜬다/);
+  assert.match(chapterTwoDialogue('morgan', afterAll)[0].text, /갚아야 할 빚/);
+  assert.match(chapterTwoDialogue('fog-innkeeper', afterAll)[0].text, /안개가 걷히고/);
+});

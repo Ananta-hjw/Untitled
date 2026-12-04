@@ -68,6 +68,8 @@ export class IslandStage {
   private readonly lantern?: Phaser.GameObjects.Image;
   private sia?: FogApparition;
   private ropeShown = false;
+  private bellSwing?: { start: number; angle: number };
+  private lastNow = 0;
   /** 사당 안 등잔의 불꽃과 그 빛 (서브 10 "사당의 등불"로 밝힌 뒤) */
   private shrineLamp?: Phaser.GameObjects.Graphics;
 
@@ -85,7 +87,14 @@ export class IslandStage {
     else if (q13 === 5 || q14 === 0 || q14 === 1) this.placeBell(BELL_CARRY_PATH[0]);
     else if (q14 !== undefined || state['mist-weaver']?.status === 'done') this.hangBell(1);
     if (shrineLit(state)) this.lightShrine();
-    if (q13 === 3) this.sia = new FogApparition(scene, { id: 'island-sia', ...SIA_ILLUSION, radius: 0, markerHeight: 0 } satisfies Interactable);
+    this.sync(state);
+  }
+
+  /** 퀘스트 단계가 맵 안에서 바로 바뀔 때(갈림길 → 시아 환영 등) 필요한 소품을 동기화한다 */
+  sync(state: QuestState): void {
+    if (mistIslandStep(state) === 3 && !this.sia) {
+      this.sia = new FogApparition(this.scene, { id: 'island-sia', ...SIA_ILLUSION, radius: 0, markerHeight: 0 } satisfies Interactable);
+    }
   }
 
   private placeCocoons(released: boolean): void {
@@ -118,7 +127,8 @@ export class IslandStage {
   hangBell(lift: number): void {
     const y = BELL_HANG.groundY + (BELL_HANG.hungY - BELL_HANG.groundY) * Phaser.Math.Clamp(lift, 0, 1);
     if (!this.bell) this.placeBell({ x: BELL_HANG.x, y }, BELL_SCALE, GANTRY.y - 2);
-    this.bell!.setPosition(BELL_HANG.x, y).setScale(BELL_SCALE).setDepth(GANTRY.y - 2).setVisible(true).setRotation(0);
+    this.bell!.setPosition(BELL_HANG.x, y).setScale(BELL_SCALE).setDepth(GANTRY.y - 2).setVisible(true);
+    if (!this.bellSwing) this.bell!.setRotation(0);
     this.showRope(true);
   }
 
@@ -127,7 +137,8 @@ export class IslandStage {
   }
 
   /** 종이 흔들린다(돌풍이 들보에 닿았을 때, 종이 울릴 때) */
-  swingBell(angle: number): void {
+  swingBell(angle: number, now?: number): void {
+    this.bellSwing = { start: now ?? this.lastNow, angle };
     this.bell?.setRotation(angle);
   }
 
@@ -170,6 +181,16 @@ export class IslandStage {
    * extra는 그 밖에 그림자를 가진 몸(짙게 뭉친 권속)이다.
    */
   update(now: number, hero: Point & { facing?: number }, extra: readonly Point[] = []): void {
+    this.lastNow = now;
+    if (this.bellSwing && this.bell) {
+      const t = Math.max(0, (now - this.bellSwing.start) / 900);
+      if (t >= 1) {
+        this.bellSwing = undefined;
+        this.bell.setRotation(0);
+      } else {
+        this.bell.setRotation(this.bellSwing.angle * Math.cos(t * Math.PI * 3) * (1 - t));
+      }
+    }
     this.sia?.update(now);
     const light = this.lantern ? { x: hero.x + (hero.facing ?? 1) * 30, y: hero.y - 64 } : LANTERN_LIGHT;
     if (this.lantern) this.lantern.setPosition(light.x, light.y).setDepth(hero.y + 1);
@@ -232,6 +253,7 @@ export class IslandStage {
   }
 
   destroy(): void {
+    this.sia?.destroy();
     this.shrineLamp?.destroy();
     for (const image of this.cocoons.values()) image.destroy();
     this.cocoons.clear();

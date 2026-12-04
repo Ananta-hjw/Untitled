@@ -194,12 +194,13 @@ export class ExitHint {
     const cy = PANEL_TOP + PANEL_HEIGHT / 2;
 
     if (activeDoor?.enter) {
-      const leaving = !activeDoor.enter.to.startsWith('in-');
+      const boat = !!activeDoor.enter.boat;
+      const leaving = !activeDoor.enter.to.startsWith('in-') && !boat;
       const kind: BannerKind = leaving ? 'exit' : 'enter';
       const theme = THEMES[kind];
       const destination = isMapId(activeDoor.enter.to) ? MAPS[activeDoor.enter.to].name : activeDoor.enter.label;
-      const titleText = leaving ? `${withDirectionParticle(destination)} 나가기` : `${activeDoor.enter.label} 들어가기`;
-      const detailText = leaving ? '나가기 버튼 · E 키 또는 여기를 터치' : '들어가기 버튼 · E 키 또는 여기를 터치';
+      const titleText = boat ? `${withDirectionParticle(destination)} 배 타기` : leaving ? `${withDirectionParticle(destination)} 나가기` : `${activeDoor.enter.label} 들어가기`;
+      const detailText = boat ? '배 타기 버튼 · E 키 또는 여기를 터치' : leaving ? '나가기 버튼 · E 키 또는 여기를 터치' : '들어가기 버튼 · E 키 또는 여기를 터치';
       const iconInfo = actionIcon(leaving ? 'exit' : 'enter');
 
       this.title.setColor(theme.titleColor).setText(titleText);

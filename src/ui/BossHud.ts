@@ -157,10 +157,13 @@ export class BossHud {
 
   private drawHoldout(): void {
     const { progress, label, detail } = this.holdout!;
-    const w = Math.min(420, this.width - 52), left = (this.width - w) / 2;
-    const y = 110;
-    this.barName.setVisible(true).setText(label).setPosition(this.width / 2, y - 7);
-    this.staggerLabel.setVisible(true).setOrigin(0.5, 0).setPosition(this.width / 2, y + BAR_HEIGHT + 8).setText(detail).setColor('#e8dcff');
+    const safeLeft = BAR_LEFT, safeRight = this.width - BAR_RIGHT_MARGIN;
+    const centeredMax = Math.min(this.width / 2 - safeLeft, safeRight - this.width / 2) * 2;
+    const w = centeredMax >= 240 ? Math.min(420, centeredMax) : Math.max(160, safeRight - safeLeft);
+    const left = centeredMax >= 240 ? (this.width - w) / 2 : safeLeft;
+    const y = BAR_Y;
+    this.barName.setVisible(true).setText(label).setPosition(left + w / 2, y - 6);
+    this.staggerLabel.setVisible(true).setOrigin(0.5, 0).setPosition(left + w / 2, y + BAR_HEIGHT + 6).setText(detail).setColor('#e8dcff');
     const g = this.bar.setVisible(true).clear();
     g.fillStyle(0x0b0812, 0.85).fillRoundedRect(left - 4, y - 4, w + 8, BAR_HEIGHT + 8, 6);
     g.fillStyle(0x221a33, 1).fillRect(left, y, w, BAR_HEIGHT);
@@ -186,7 +189,8 @@ export class BossHud {
     const s = this.shown;
     if (!s) return;
     const left = BAR_LEFT, w = Math.max(160, this.width - BAR_RIGHT_MARGIN - left);
-    this.barName.setX(left + w / 2);
+    this.barName.setPosition(left + w / 2, BAR_Y - 6);
+    this.staggerLabel.setOrigin(1, 0).setY(BAR_Y + BAR_HEIGHT + STAGGER_GAP + STAGGER_HEIGHT + 3);
     const hasStagger = s.maxStagger > 0;
     const totalHeight = hasStagger ? BAR_HEIGHT + STAGGER_GAP + STAGGER_HEIGHT : BAR_HEIGHT;
     const g = this.bar.clear();

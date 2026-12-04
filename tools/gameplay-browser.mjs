@@ -7822,3 +7822,68 @@ test('2장 UI: 안개섬 바닥은 1:1이고, 전체 지도와 갈림길에서 �
   assert.equal(result.illusory, false);
   assert.equal(result.hudX, 640);
 });
+
+test('2장 후반 회귀: 방어구 승급 필요 재료 표시·낚시 노인 이름·시아 환영 동적 생성·축하 카드 큐·안개섬 이어하기·연 날리기 가드', async () => {
+  // 1) 대장간 방어구 승급 6번째 줄('필요 재료') 표시, 낚시 노인 이름, UpgradeCelebration FIFO 큐
+  await load('village&companion=none');
+  const uiChecks = await evaluate(`(async () => {
+    const { npcName } = await import('/src/ui/QuestTracker.ts');
+    const s = window.__game.scene.getScene('game');
+    s.quests['first-sword'] = { status: 'done', count: 1 };
+    s.openCharacterPanel('equip', true, false, 'doran');
+    const cp = s.characterPanel;
+    cp.switchShopTab('promote');
+    cp.selectSlot('head');
+    const visibleSpecs = cp.detailSpecs.filter(sp => sp.label.visible).map(sp => sp.label.text);
+    cp.close();
+
+    const order = [];
+    s.upgradeCelebration.show({ title: '첫째', subject: 'A', rows: [{ label: 'L1', before: '1', after: '2' }, { label: 'L2', before: '3', after: '4' }] }, () => order.push('first'));
+    s.upgradeCelebration.show({ title: '둘째', subject: 'B', rows: [{ label: 'L1', before: '5', after: '6' }] }, () => order.push('second'));
+    const firstTitle = s.upgradeCelebration.title.text;
+    s.upgradeCelebration.confirm();
+    const secondTitle = s.upgradeCelebration.title.text;
+    const secondRowHidden = !s.upgradeCelebration.rows[1][0].visible;
+    s.upgradeCelebration.confirm();
+    const closed = !s.upgradeCelebration.isOpen;
+    return { fisherName: npcName('fishing-elder'), visibleSpecs, firstTitle, secondTitle, secondRowHidden, closed, order };
+  })()`);
+  assert.equal(uiChecks.fisherName, '낚시 노인');
+  assert.ok(uiChecks.visibleSpecs.includes('필요 재료'), `방어구 승급 필요 재료 누락: ${uiChecks.visibleSpecs}`);
+  assert.equal(uiChecks.firstTitle, '첫째');
+  assert.equal(uiChecks.secondTitle, '둘째');
+  assert.equal(uiChecks.secondRowHidden, true);
+  assert.equal(uiChecks.closed, true);
+  assert.deepEqual(uiChecks.order, ['first', 'second']);
+
+  // 2) 안개섬 퀘스트 13 단계 2 -> 3 진행 시 시아 환영 즉시 생성 & 타이틀 이어하기 시 안개섬 유지
+  const mains = QUESTS.filter(q => q.main);
+  const q13 = Object.fromEntries(mains.slice(0, mains.findIndex(q => q.id === 'mist-island'))
+    .map(q => [q.id, { status: 'done', count: 0 }]));
+  q13['mist-island'] = { status: 'active', count: 0, step: 2 };
+  await load('mist-island&companion=none');
+  await evaluate(`localStorage.setItem('untitled-rpg.quests', ${JSON.stringify(serializeQuests(q13))}); true`);
+  await load('mist-island&companion=none');
+  const islandCheck = await evaluate(`(() => {
+    const s = window.__game.scene.getScene('game');
+    const siaBefore = !!s.islandStage.sia;
+    s.questEvent({ type: 'inspect', map: 'mist-island', spot: 'island-fork' });
+    const siaAfter = !!s.islandStage.sia;
+    history.replaceState(null, '', '/');
+    localStorage.setItem('untitled-rpg.rest', JSON.stringify({ version: 1, point: 'ferry-inn' }));
+    window.__game.loop.wake();
+    s.scene.restart({ fromTitle: true });
+    return { siaBefore, siaAfter };
+  })()`);
+  assert.equal(islandCheck.siaBefore, false);
+  assert.equal(islandCheck.siaAfter, true, '갈림길 조사 직후 시아 환영이 즉시 생성된다');
+  await until(() => evaluate("window.__game.scene.getScene('game')?.player && window.__game.scene.getScene('game')?.mapId === 'mist-island'"));
+  const continuedOnIsland = await evaluate(`(() => {
+    window.__game.loop.sleep();
+    const s = window.__game.scene.getScene('game');
+    localStorage.removeItem('untitled-rpg.quests');
+    localStorage.removeItem('untitled-rpg.rest');
+    return s.mapId;
+  })()`);
+  assert.equal(continuedOnIsland, 'mist-island', '안개섬 진행 중 이어하기 시 섬 모래톱으로 복귀한다');
+});

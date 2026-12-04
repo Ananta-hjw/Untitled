@@ -91,6 +91,12 @@ export class MistThreads {
     this.strands.clear();
   }
 
+  destroy(): void {
+    this.clear();
+    this.ground.destroy();
+    this.strands.destroy();
+  }
+
   private sever(target: Point, cutAt: Point, now: number): Point {
     this.held = undefined;
     this.unravel = { at: { x: target.x, y: target.y }, cutAt, time: now };

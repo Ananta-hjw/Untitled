@@ -88,8 +88,8 @@ const props: VillageProp[] = [
 
 /** 들보의 두 기둥 밑동. 기둥 사이(종이 매달리는 자리)는 지나갈 수 있다. */
 const GANTRY_POSTS: Obstacle[] = [-1, 1].map(side => ({ x: GANTRY.x + side * GANTRY.width * 0.31, y: GANTRY.y - 10, rx: 26, ry: 14 }));
-/** 고치는 사람 크기의 단단한 안개 덩어리라 지나갈 수 없다. */
-const COCOON_BODIES: Obstacle[] = COCOONS.map(c => ({ x: c.x, y: c.y - 8, rx: 40, ry: 18 }));
+/** 고치는 사람 크기의 단단한 안개 덩어리라 지나갈 수 없다. 고치가 있는 동안에만 장면이 충돌체에 넣는다. */
+export const COCOON_BODIES: Obstacle[] = COCOONS.map(c => ({ x: c.x, y: c.y - 8, rx: 40, ry: 18 }));
 
 /** 모래톱의 배: 나루로 돌아간다(퀘스트 중에는 장면이 막는다). */
 export const ISLAND_BOAT_SPOT: Interactable = {
@@ -118,7 +118,7 @@ export const MIST_ISLAND: GameMap = {
   props,
   buildings: [],
   npcs: [],
-  obstacles: [...GANTRY_POSTS, ...COCOON_BODIES],
+  obstacles: [...GANTRY_POSTS],
   spawn: ISLAND_LANDING,
   // 환영 표지석이 가리키는 동쪽 막다른 물가에 모여 있는 안개 환영
   enemies: [

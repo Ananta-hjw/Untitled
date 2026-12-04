@@ -22,7 +22,7 @@ const CARRY_SCALE = 0.34;
 const OTHER_COCOONS: readonly CocoonId[] = ['toby', 'millers-brother', 'martas-son-in-law', 'herbalist-husband', 'missing-fisher'];
 /** 본체가 옮겨 다닐 자리 (사당 마당 둘레) */
 const PERCHES: readonly Point[] = [
-  { x: 1500, y: 600 }, { x: 1700, y: 980 }, { x: 2100, y: 960 }, { x: 2420, y: 820 }, { x: 1320, y: 900 }, { x: 1960, y: 700 },
+  { x: 1500, y: 600 }, { x: 1700, y: 980 }, { x: 2100, y: 960 }, { x: 2420, y: 820 }, { x: 1320, y: 900 }, { x: 1960, y: 800 },
 ];
 
 export interface HoldoutEvents {
@@ -88,7 +88,8 @@ export class MistHoldout {
   get progress(): number { return holdoutProgress(this.state, this.carryLength); }
   get label(): string {
     const step = this.state.stage === 'carry' ? 1 : this.state.stage === 'lift' ? 2 : 3;
-    const stop = stalled(this.state, this.lastStep) && this.state.stage !== 'tie' ? ' · 멈춤' : '';
+    const paused = stalled(this.state, this.lastStep) || (this.state.stage === 'lift' && this.threads.holds(this.evan));
+    const stop = paused ? ' · 멈춤' : '';
     return `종 설치 ${step}/3 · ${stageLabel(this.state)}${stop}`;
   }
   get detail(): string {
@@ -107,7 +108,10 @@ export class MistHoldout {
   }
 
   update(now: number, dodging: boolean): void {
-    if (this.ended) return;
+    if (this.ended) {
+      if (this.effects.sleeping) this.effects.update(now, false);
+      return;
+    }
     const dt = Math.max(0, now - this.lastStep);
     this.lastStep = now;
     this.effects.update(now, dodging);
@@ -145,6 +149,7 @@ export class MistHoldout {
 
   /** 칼질 한 번: 분신, 고치 감기, 붙든 실을 베고, 본체에 닿으면 흩어 놓는다. */
   cut(sweep: BladeSweep, now: number, cocoonStruck: boolean): { cutCocoon: boolean; scattered: boolean } {
+    if (this.ended) return { cutCocoon: false, scattered: false };
     this.clones?.cut(sweep, now);
     let cutCocoon = false;
     if (this.effects.bound && !cocoonStruck) {
@@ -190,7 +195,11 @@ export class MistHoldout {
       case 'gust-carriers':
         this.effects.castGust(now, {
           at: this.bellPoint,
-          landed: () => { gustLanded(this.state, this.lastStep, false); this.events.showCallout('돌풍에 두 사람이 멈춰 섰다'); },
+          landed: () => {
+            if (this.state.stage !== 'carry') return;
+            gustLanded(this.state, this.lastStep, false);
+            this.events.showCallout('돌풍에 두 사람이 멈춰 섰다');
+          },
           blocked: () => this.events.showCallout('돌풍을 막아섰다'),
         });
         break;
@@ -199,7 +208,7 @@ export class MistHoldout {
           at: MORGAN_GANTRY,
           landed: () => {
             gustLanded(this.state, this.lastStep, true);
-            this.stage.swingBell(0.12);
+            this.stage.swingBell(0.12, this.lastStep);
             if (!this.state.failed) this.events.showCallout(`돌풍이 들보를 흔든다 · 들보 ${this.state.grip}/${HOLDOUT.morganGrip}`);
           },
           blocked: () => this.events.showCallout('돌풍을 막아섰다'),
@@ -259,6 +268,8 @@ export class MistHoldout {
       this.morgan.setStoryAction('work-loop');
       this.events.showCallout('들보에 닿았다 · 에반이 줄을 당긴다');
     } else if (s.stage === 'tie') {
+      this.threads.cancelWeave(now);
+      if (this.threads.holds(this.evan)) this.threads.clear();
       this.evan.setStoryAction();
       this.evan.walkTo([EVAN_AT_JOAN], 1.1);
       this.events.showCallout('안전 고정 · 마지막 매듭까지 버티세요');
@@ -297,15 +308,20 @@ export class MistHoldout {
   }
 
   clear(): void {
-    this.stopAll();
+    this.clones?.clear();
+    this.threads.destroy();
+    this.effects.destroy();
     this.carry.destroy();
   }
 
   private perchNear(to: Point): Point {
-    return PERCHES.reduce((best, p) => {
+    const bell = this.bellPoint;
+    const safe = PERCHES.filter(p => Math.hypot(p.x - bell.x, p.y - bell.y) >= HOLDOUT.bellRepel + 40);
+    const pool = safe.length ? safe : PERCHES;
+    return pool.reduce((best, p) => {
       const d = (q: Point) => Math.abs(Math.hypot(q.x - to.x, q.y - to.y) - 300) + (Math.hypot(q.x - this.caster.x, q.y - this.caster.y) < 60 ? 1e4 : 0);
       return d(p) < d(best) ? p : best;
-    }, PERCHES[0]);
+    }, pool[0]);
   }
 
   private perchAwayFrom(from: Point): Point {
