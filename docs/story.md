@@ -1003,6 +1003,7 @@
 
 - 1장: 로웬의 하루 → `docs/story-chapter1.md`
 - 2장: 물안개 나루의 종소리 (초안, 3장 이후 흐름 가안 포함) → `docs/story-chapter2.md`
+- 3장: 흰 꽃이 지나간 길 (초안) → `docs/story-chapter3.md`
 
 ---
 
