@@ -138,7 +138,7 @@ test('잿빛 나방은 해 질 무렵의 순찰을 받은 뒤부터 축제 전�
 test('리네아와 간호자는 습격 뒤 치유소에, 출발 전에는 리네아의 집 안에 있다', () => {
   const where = (state, id) => Object.keys(MAPS).filter(map => chapterNpcs(MAPS[map].npcs, state, map).some(n => n.id === id));
   assert.deepEqual(where({}, 'eila'), ['in-clinic']);
-  assert.deepEqual(where(through('festival-eve'), 'eila'), ['village']);
+  assert.deepEqual(where(through('festival-eve'), 'eila'), ['in-clinic']);
   for (const id of ['linea', 'eila', 'serena']) {
     assert.deepEqual(where(through('village-raid'), id), ['in-clinic']);
     assert.deepEqual(where(through('first-sword'), id), ['in-linea']);
@@ -167,12 +167,12 @@ test('리네아는 구조 전에는 숨고, 병상에서 깨어난 뒤 집에서
   }
 });
 
-test('습격이 진행되면 세레나는 안전 확인 뒤, 에일라는 북쪽 길을 막은 뒤 치유소로 옮긴다', () => {
+test('세레나는 여관에서 안전 확인을 마친 뒤 치유소로 옮기고 에일라는 먼저 치유소로 대피한다', () => {
   const at = (step) => ({ 'festival-eve': { status: 'done', count: 1 }, 'village-raid': { status: 'active', count: 0, step } });
   const where = (state, id) => Object.keys(MAPS).filter((map) => chapterNpcs(MAPS[map].npcs, state, map).some((n) => n.id === id));
-  assert.deepEqual(where(at(3), 'serena'), ['village'], '안전 확인 전에는 광장');
+  assert.deepEqual(where(at(3), 'serena'), ['in-inn'], '안전 확인 전에는 여관 안');
   assert.deepEqual(where(at(4), 'serena'), ['in-clinic']);
-  assert.deepEqual(where(at(4), 'eila'), ['village'], '북쪽 무리를 막기 전에는 광장에서 부상자를 살핀다');
+  assert.deepEqual(where(at(4), 'eila'), ['in-clinic'], '치유소 안에서 미리 응급 약품을 준비한다');
   assert.deepEqual(where(at(5), 'eila'), ['in-clinic']);
   assert.deepEqual(where(at(6), 'eila'), ['in-clinic'], '리네아 상태를 묻는 마지막 단계도 치유소');
   const clinic = chapterNpcs(MAPS['in-clinic'].npcs, at(6), 'in-clinic');
@@ -214,19 +214,20 @@ test('습격 뒤 마을 사람들은 복구·치료·경계로 맡은 자리들�
   assert.ok(chapterNpcs(MAPS.village.npcs, {}, 'village').every((n) => !n.duty));
 });
 
-test('습격 때 마을 사람들은 여관·대장간이 아니라 북쪽 치유소·촌장의 집으로 피하고, 몇 명은 밖에 남는다', () => {
+test('습격 때 주민은 여관·치유소·촌장의 집으로 피하고 광장에는 수비대가 남는다', () => {
   const raid = { 'festival-eve': { status: 'done', count: 1 }, 'village-raid': { status: 'active', count: 0, step: 0 } };
   const at = (map) => chapterNpcs(MAPS[map].npcs, raid, map).filter((n) => !n.id.startsWith('guard-'));
   const ids = (map) => at(map).map((n) => n.id).sort();
-  for (const map of ['in-inn', 'in-smithy', 'in-store']) assert.deepEqual(ids(map), [], `${map}은 비어 있다`);
-  assert.deepEqual(ids('in-clinic'), ['merina', 'rosetta']);
-  assert.deepEqual(ids('in-chief'), ['vernel']);
-  assert.deepEqual(ids('village-north'), ['doran', 'herman'], '북쪽 밖에서 문을 지킨다');
-  assert.deepEqual(ids('village'), ['eila', 'ruan', 'serena', 'teon'], '광장에 남아 이끄는 사람과 싸우는 사람');
+  for (const map of ['in-smithy', 'in-store']) assert.deepEqual(ids(map), [], `${map}은 비어 있다`);
+  assert.deepEqual(ids('in-inn'), ['rosetta', 'serena']);
+  assert.deepEqual(ids('in-clinic'), ['eila', 'merina']);
+  assert.deepEqual(ids('in-chief'), ['herman', 'vernel']);
+  assert.deepEqual(ids('village-north'), ['doran'], '도란은 치유소 문을 지킨다');
+  assert.deepEqual(ids('village'), ['ruan', 'teon']);
   // 한 사람은 한 곳에만, 모두 그 맵의 걸을 수 있는 곳(실내는 바닥)에 선다.
   const seen = Object.keys(MAPS).flatMap((map) => at(map).map((n) => n.id));
   assert.equal(new Set(seen).size, seen.length);
-  for (const map of ['in-clinic', 'in-chief', 'village-north', 'village']) {
+  for (const map of ['in-inn', 'in-clinic', 'in-chief', 'village-north', 'village']) {
     for (const n of at(map)) {
       assert.equal(walkable(MAPS[map], n.x, n.y), true, `${map} ${n.id}`);
       assert.equal(n.wander, undefined);
@@ -248,9 +249,9 @@ test('습격은 입구(추적자 5·나방 2) → 여관 앞(3) → 북쪽 길(�
   const boss = raidSpawns(at(4, 6), 'village-north');
   assert.deepEqual(boss.map(s => [s.key, s.boss]), [['corrosion-executioner', true]], '첫 떼를 다 잡으면 보스');
   assert.equal(raidSpawns(at(4, 7), 'village-north').length, 0);
-  // 한곳에 몰리지 않는다: 같은 떼의 어느 둘도 250px 안에 붙어 있지 않다.
-  for (const group of [gate, north]) for (const a of group) for (const b of group) {
-    if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= 250, JSON.stringify([a, b]));
+  // 남문을 통과한 무리는 대열을 유지하고 북쪽 매복은 넓게 흩어져 있다.
+  for (const [group, separation] of [[gate, 85], [north, 250]]) for (const a of group) for (const b of group) {
+    if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= separation, JSON.stringify([a, b]));
   }
   assert.equal(raidSpawns(at(4), 'village').length, 0);
   assert.equal(chapterSpots(at(5), 'village-north').some(s => s.id === 'story-north-alley'), true);

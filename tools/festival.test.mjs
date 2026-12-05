@@ -18,13 +18,14 @@ test('수확제 연출은 잔치를 시작한 뒤 광장에 처음 들어갈 때
   assert.equal(shouldPlayFestival({ ...base, quests: { 'festival-eve': { status: 'active', count: 0 } } }), false, '잔치 전');
 });
 
-test('연출은 자막으로 시작해 "꺼져 가는 등불"로 끝나고, 3분 남짓 분량이며 걷는 자리는 모두 광장의 걸을 수 있는 곳이다', () => {
+test('연출은 자막으로 시작하고 경보 후 4초 이내 같은 광장의 전투로 이어진다', () => {
   assert.equal(FESTIVAL.find((s) => s.type !== 'placeHero')?.type, 'caption');
-  const last = FESTIVAL.at(-1);
-  assert.equal(last.type, 'outro');
-  assert.ok(last.text.includes('꺼져 가는 등불'));
+  const breach = FESTIVAL.slice(FESTIVAL.findIndex(step => step.type === 'cue' && step.cue === 'alarm'));
+  assert.ok(breach.every(step => !['say', 'outro'].includes(step.type)));
+  const duration = breach.reduce((total, step) => total + ('ms' in step ? step.ms : 0), 0);
+  assert.ok(duration >= 3000 && duration <= 4000);
   const lines = festivalLineCount();
-  assert.ok(lines >= 40 && lines <= 70, `${lines}줄`);
+  assert.ok(lines >= 30 && lines <= 50, `${lines}줄`);
   const map = MAPS.village;
   const people = new Set(festivalNpcs().map((n) => n.id));
   for (const step of FESTIVAL) {

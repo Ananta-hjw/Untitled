@@ -117,7 +117,7 @@ import { BUTTON_RADIUS, JOYSTICK_REST, SKILL_SLOT_COUNT, combatButtonLayout, joy
 import { SKILLS, SKILL_SAVE_KEY, learnSkill, parseSkills, serializeSkills, type SkillId, type SkillState } from '../entities/skills';
 import { OpeningDirector } from './OpeningDirector';
 import { OPENING, OPENING_HINT, OPENING_SAVE_KEY, OPENING_WALK_SCALE, shouldPlayOpening, type OpeningStep } from '../story/opening';
-import { BONFIRE, FESTIVAL, FESTIVAL_RAIDERS, FESTIVAL_SAVE_KEY, FESTIVAL_WALK_SCALE, RAIDER_ENTRY_MS, festivalNpcs, shouldPlayFestival } from '../story/festival';
+import { BONFIRE, FEAST_TABLES, FESTIVAL, FESTIVAL_RAIDERS, FESTIVAL_SAVE_KEY, FESTIVAL_WALK_SCALE, RAIDER_ENTRY_MS, festivalNpcs, shouldPlayFestival } from '../story/festival';
 import { FestivalStage, preloadFestival } from './FestivalStage';
 import { RestStage, preloadRestArt } from './RestStage';
 import { AwakenStage } from './AwakenStage';
@@ -265,7 +265,6 @@ export class GameScene extends Phaser.Scene {
   private arenaOpenedAt = 0;
   private baseWalkArea?: WalkArea;
   private awayNpcs = new Set<Npc>();
-  private departingNpcs = new Set<Npc>();
   /** 맵을 다시 열지 않고 걸어가 사라지는 사람과 그 도착점 (퀘스트 8: 모르간에게 끌려가는 사내) */
   private leavingNpcs = new Map<Npc, Point>();
   private arenaRing?: Phaser.GameObjects.Graphics;
@@ -453,7 +452,7 @@ export class GameScene extends Phaser.Scene {
   private afterglowGlow?: Phaser.GameObjects.Graphics;
   /** 쓰러졌을 때 사망 창에 보일 잔광 안내 */
   private afterglowNote = '';
-  /** 축제 연출 끝에 남문으로 걸어 들어오는 권속 (싸우지 않는 그림뿐. 연출이 끝나면 광장을 다시 열어 진짜 무리가 나온다) */
+  /** 남문을 넘는 동안 연출로 움직이고, 끝나면 그대로 첫 전투에 참여한다. */
   private festivalRaiders: Array<{ enemy: Enemy; path: readonly Point[]; startedAt: number }> = [];
   /** 잿빛 나방의 가루에 닿아 느려진 상태가 끝나는 게임 시각 */
   private slowedUntil = 0;
@@ -855,7 +854,6 @@ export class GameScene extends Phaser.Scene {
     this.arenaOpenedAt = 0;
     this.baseWalkArea = undefined;
     this.awayNpcs = new Set();
-    this.departingNpcs = new Set();
     this.leavingNpcs = new Map();
     this.companion = undefined;
     this.companionDownAt = undefined;
@@ -1314,7 +1312,7 @@ export class GameScene extends Phaser.Scene {
     this.islandStage?.update(time, { x: this.player.x, y: this.player.y, facing: this.player.facing }, this.holdout?.shadowBodies);
     this.passScenery?.update(time, this.player);
     this.ferryScenery?.update(time);
-    this.updateFestivalRaiders(time);
+    this.updateFestivalRaiders(time, gameStep);
     this.updateRespawns(time);
     this.updateBoss(time, dt);
     this.updateAfterglow(time);
@@ -1353,7 +1351,6 @@ export class GameScene extends Phaser.Scene {
         npc.update(time, dt, this.player, this.walkArea, this.npcCanStand);
       }
     }
-    this.finishSerenaEvacuation();
     this.finishLeavingNpcs();
     for (const door of this.doorMarkers) if (door.marker) door.text.setY(door.spot.y - 150 - Math.abs(Math.sin(time / 320)) * 8);
     this.applyKnockback(this.player, dt);
@@ -1457,11 +1454,32 @@ export class GameScene extends Phaser.Scene {
   /** 1장 수확제 연출: 마을 사람을 잔치 자리에 세우고, 모닥불·등불을 그리고 대본을 시작한다. */
   private startFestival(): void {
     for (const npc of this.npcs) if (!npc.def.id.startsWith('guard-')) npc.placeAt(npc.x, npc.y);
-    this.startCutscene(FESTIVAL, FESTIVAL_WALK_SCALE, (skipped) => this.finishFestival(skipped), (name) => {
-      if (name === 'raiders') this.spawnFestivalRaiders();
-      else if (name === 'ready') {
+    let stopMusic = this.combatAudio.startFestivalMusic();
+    const startMusic = () => { stopMusic ??= this.combatAudio.startFestivalMusic(); };
+    const silence = () => {
+      this.input.off('pointerdown', startMusic);
+      this.input.keyboard?.off('keydown', startMusic);
+      stopMusic?.();
+      stopMusic = undefined;
+    };
+    this.input.on('pointerdown', startMusic);
+    this.input.keyboard?.on('keydown', startMusic);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, silence);
+    this.startCutscene(FESTIVAL, FESTIVAL_WALK_SCALE, (skipped) => {
+      silence();
+      this.finishFestival(skipped);
+    }, (name) => {
+      if (name === 'alarm') {
+        silence();
+        this.combatAudio.playRaidAlarm();
+        this.cameras.main.shake(220, .004);
+        this.festivalStage?.cue(name);
+      } else if (name === 'raiders') {
+        this.spawnFestivalRaiders();
+        this.evacuateFestivalResidents();
+      } else if (name === 'ready') {
         const raiderX = FESTIVAL_RAIDERS[0]?.path.at(-1)?.x ?? BONFIRE.x;
-        for (const id of ['ruan', 'teon']) this.npcs.find(n => n.def.id === id)?.setCutsceneReady(raiderX);
+        for (const id of ['ruan', 'teon', 'guard-south-west', 'guard-south-east']) this.npcById(id)?.setCutsceneReady(raiderX);
         if (this.player.sprite instanceof HeroSprite) this.player.sprite.triggerGuardRecoil();
       } else this.festivalStage?.cue(name);
     });
@@ -1547,18 +1565,45 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  /** 연출 속 권속: 남문 밖에서 걸어 들어와 선다. 싸우지 않는다(장면의 적 목록에 넣지 않는다). */
+  private evacuateFestivalResidents(): void {
+    const north = this.map.exits.find(exit => exit.to === 'village-north');
+    const inn = this.map.interactables.find(spot => spot.enter?.to === 'in-inn');
+    if (!north || !inn) return;
+    const northX = (north.zone.left + north.zone.right) / 2;
+    const fleeing = ['sia', 'linea', 'herman', 'vernel', 'merina', 'eila', 'doran', 'rosetta', 'serena'];
+    for (const [i, id] of fleeing.entries()) {
+      const npc = this.npcById(id);
+      if (!npc) continue;
+      const toInn = id === 'rosetta' || id === 'serena';
+      const to = toInn
+        ? { x: inn.x + (id === 'serena' ? 36 : -24), y: inn.y }
+        : { x: northX + (i - 3) * 16, y: north.zone.bottom - 20 };
+      const path = npcExitPath(npc, to, this.map.bounds, (x, y) => this.walkArea.contains(x, y)
+        && !FEAST_TABLES.some(table => Math.abs(x - table.x) < table.w / 2 - 12 && y >= table.y - table.d && y <= table.y)
+        && Math.hypot((x - BONFIRE.x) / 68, (y - BONFIRE.y) / 42) >= 1
+        && (!toInn || FESTIVAL_RAIDERS.every(raider => {
+          const end = raider.path[raider.path.length - 1];
+          return Math.hypot(x - end.x, y - end.y) >= 165;
+        })));
+      if (path.length) this.sendNpcAway(npc, path, id === 'serena' ? 3.5 : 3 + i % 3 * .3);
+    }
+  }
+
   private spawnFestivalRaiders(): void {
     for (const raider of FESTIVAL_RAIDERS) {
       const start = raider.path[0];
       const enemy = new Enemy(this, raider.key, start.x, start.y, raider.level);
-      this.festivalRaiders.push({ enemy, path: raider.path, startedAt: this.now });
+      enemy.character.setConcealed(true);
+      enemy.character.sprite.setTint(0x373749);
+      enemy.character.setVisible(false);
+      this.festivalRaiders.push({ enemy, path: raider.path, startedAt: this.now + raider.delay });
     }
   }
 
-  /** 길을 따라 RAIDER_ENTRY_MS 동안 같은 빠르기로 걷는다(게임 시계). */
-  private updateFestivalRaiders(time: number): void {
+  /** 어두운 문 밖에서 차례로 모습을 드러내고 광장 쪽으로 달려든다. */
+  private updateFestivalRaiders(time: number, delta: number): void {
     for (const raider of this.festivalRaiders) {
+      if (time < raider.startedAt) continue;
       const t = Math.min(1, (time - raider.startedAt) / RAIDER_ENTRY_MS);
       const p = raider.path;
       const lengths = p.slice(1).map((q, i) => Math.hypot(q.x - p[i].x, q.y - p[i].y));
@@ -1567,13 +1612,19 @@ export class GameScene extends Phaser.Scene {
       while (i < lengths.length - 1 && left > lengths[i]) left -= lengths[i++];
       const f = lengths[i] > 0 ? Math.min(1, left / lengths[i]) : 1;
       const c = raider.enemy.character;
+      c.setVisible(true);
       c.placeAt(p[i].x + (p[i + 1].x - p[i].x) * f, p[i].y + (p[i + 1].y - p[i].y) * f);
-      c.setMotion(t < 1, t < 1 ? p[i + 1].x - p[i].x : 0);
+      if (c.y < p[1].y) c.sprite.clearTint();
+      const dx = p[i + 1].x - p[i].x;
+      if (c.sprite instanceof MonsterSprite) {
+        c.sprite.setMovement(dx, p[i + 1].y - p[i].y);
+        c.sprite.advance(delta);
+      }
+      c.setMotion(t < 1, dx, 1.5);
     }
   }
 
-  /** 수확제 연출이 끝나거나 건너뛰면 다시 보지 않게 적고, 광장을 습격 상태로 다시 연다(첫 무리와 싸운다). */
-  private finishFestival(_skipped: boolean): void {
+  private finishFestival(skipped: boolean): void {
     try {
       this.storage?.setItem(FESTIVAL_SAVE_KEY, 'seen');
     } catch {
@@ -1581,10 +1632,45 @@ export class GameScene extends Phaser.Scene {
     }
     this.openingInput.set(0, 0);
     this.clearAttackInput();
-    // 연출은 끝났지만 화면 UI는 숨긴 채 어두워졌다가, 다시 열린 광장에서 돌아온다.
     this.opening = undefined;
-    const at = { x: this.player.x, y: this.player.y };
-    this.travel({ to: 'village', arrive: at, zone: { left: 0, top: 0, right: 0, bottom: 0 }, label: '', labelAt: at });
+    if (skipped) {
+      const at = { x: this.player.x, y: this.player.y };
+      this.travel({ to: 'village', arrive: at, zone: { left: 0, top: 0, right: 0, bottom: 0 }, label: '', labelAt: at });
+      return;
+    }
+    this.playFestival = false;
+    for (const object of this.openingHidden) if (object.active) object.setVisible(true);
+    this.openingHidden = [];
+    const defenders = chapterNpcs(guardsForMap('village'), this.quests, 'village');
+    const keep = new Set(defenders.map(def => def.id));
+    for (const npc of this.npcs) {
+      if (keep.has(npc.def.id)) npc.release();
+      else if (!this.leavingNpcs.has(npc)) {
+        this.interactables = this.interactables.filter(spot => spot !== npc.spot);
+        npc.destroy();
+      }
+    }
+    this.npcs = this.npcs.filter(npc => npc.active);
+    for (const def of defenders) {
+      if (this.npcById(def.id)) continue;
+      const npc = new Npc(this, def);
+      this.npcs.push(npc);
+      this.interactables.push(npc.spot);
+    }
+    for (const { enemy, path } of this.festivalRaiders) {
+      const at = path[path.length - 1];
+      const c = enemy.character;
+      c.placeAt(at.x, at.y);
+      c.sprite.clearTint();
+      c.setVisible(true).setConcealed(false);
+      this.enemies.push(enemy);
+      this.raidEnemies.add(enemy);
+    }
+    this.festivalRaiders = [];
+    this.refreshQuests();
+    this.hud.setHint('마을 습격 · 남문을 막고 여관으로 피한 주민들을 지키세요');
+    this.hud.showCallout('꺼져 가는 등불 · 남문을 지켜라');
+    this.onResume();
   }
 
   /** 오프닝이 끝나거나 건너뛰었을 때: UI를 되돌리고, 마을 사람을 풀어 주고, 다시 보지 않게 저장한다. */
@@ -4180,7 +4266,8 @@ export class GameScene extends Phaser.Scene {
       this.syncDefenderRecovery(npc);
       const recovery = npc.def.id === 'linea' ? lineaRecovery(this.quests) : undefined;
       if (recovery && npc.currentStoryAction !== recovery) npc.setStoryAction(recovery);
-      npc.setQuestMarker(this.playFestival || this.opening || !chapterCanTalk(npc.def.id, this.quests) ? undefined : markerFor(npc.def.id, this.quests));
+      npc.setQuestMarker(this.playFestival || this.opening || this.leavingNpcs.has(npc) || !chapterCanTalk(npc.def.id, this.quests)
+        ? undefined : markerFor(npc.def.id, this.quests));
     }
     for (const door of this.doorMarkers) {
       const to = door.spot.enter?.to;
@@ -4192,26 +4279,21 @@ export class GameScene extends Phaser.Scene {
       door.text.setVisible(!!door.marker);
     }
     this.questTracker?.refresh(this.quests);
-    this.syncSerenaEvacuation();
+    this.syncInnEvacuation();
   }
 
-  /** The safety conversation sends Serena north immediately, without waiting for a map reload. */
-  private syncSerenaEvacuation(): void {
-    if (this.playFestival || this.mapId !== 'village' || chapterPhase(this.quests) !== 'raid'
+  /** 골목이 안전해지면 세레나와 로제타가 여관에서 치유소로 옮긴다. */
+  private syncInnEvacuation(): void {
+    if (this.mapId !== 'in-inn' || chapterPhase(this.quests) !== 'raid'
       || (this.quests['village-raid']?.step ?? 0) < 4) return;
-    const npc = this.npcs.find(n => n.def.id === 'serena');
-    const exit = this.map.exits.find(e => e.to === 'village-north');
-    if (!npc || !exit) return;
-    if (!this.departingNpcs.has(npc)) {
-      const destination = { x: (exit.zone.left + exit.zone.right) / 2, y: exit.zone.bottom - 20 };
-      const path = npcExitPath(npc, destination, this.map.bounds, (x, y) => this.walkArea.contains(x, y));
-      if (path.length === 0) return;
-      npc.setStoryAction();
-      npc.walkTo(path, 1.25);
-      this.departingNpcs.add(npc);
+    const door = this.map.interactables.find(spot => spot.enter?.to === 'village');
+    if (!door) return;
+    for (const id of ['serena', 'rosetta']) {
+      const npc = this.npcById(id);
+      if (!npc || this.leavingNpcs.has(npc)) continue;
+      const path = npcExitPath(npc, door, this.map.bounds, (x, y) => this.walkArea.contains(x, y));
+      this.sendNpcAway(npc, path.length ? path : [this.map.spawn], 1.6);
     }
-    npc.setQuestMarker(undefined);
-    this.interactables = this.interactables.filter(spot => spot !== npc.spot);
   }
 
   /** 나루의 밤에 나와야 할 안개 환영이 하나도 없으면 그 자리에 불러낸다 (퀘스트 9: 발자국을 따라가다 단계가 바뀌면 맵을 다시 열지 않고 나타난다). */
@@ -4268,10 +4350,10 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** 사람을 그 자리에서 대화할 수 없게 하고 to까지 걸어가게 한다. 닿으면 사라진다(finishLeavingNpcs). */
-  private sendNpcAway(npc: Npc, path: Point[]): void {
+  private sendNpcAway(npc: Npc, path: Point[], speed = .9): void {
     npc.setStoryAction();
     npc.setQuestMarker(undefined);
-    npc.walkTo(path, 0.9);
+    npc.walkTo(path, speed);
     this.leavingNpcs.set(npc, path[path.length - 1]);
     this.interactables = this.interactables.filter(spot => spot !== npc.spot);
   }
@@ -4280,19 +4362,6 @@ export class GameScene extends Phaser.Scene {
     for (const [npc, to] of this.leavingNpcs) {
       if (npc.walking && Math.hypot(npc.x - to.x, npc.y - to.y) > 24) continue;
       this.leavingNpcs.delete(npc);
-      this.npcs = this.npcs.filter(n => n !== npc);
-      npc.destroy();
-    }
-  }
-
-  private finishSerenaEvacuation(): void {
-    if (this.departingNpcs.size === 0) return;
-    const exit = this.map.exits.find(e => e.to === 'village-north');
-    if (!exit) return;
-    const { left, top, right, bottom } = exit.zone;
-    for (const npc of this.departingNpcs) {
-      if (npc.x < left || npc.x > right || npc.y < top || npc.y > bottom) continue;
-      this.departingNpcs.delete(npc);
       this.npcs = this.npcs.filter(n => n !== npc);
       npc.destroy();
     }

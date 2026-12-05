@@ -73,6 +73,50 @@ export class CombatAudio {
   private readonly buffers = new Map<string, AudioBuffer>();
   private readonly loading = new Set<string>();
 
+  /** A quiet plucked tune that ends as soon as the south gate alarm sounds. */
+  startFestivalMusic(): (() => void) | undefined {
+    const ctx = this.readyContext();
+    if (!ctx) return;
+    const beat = .32;
+    const melody = [62, 66, 69, 66, 64, 62, 57, 62, 66, 71, 69, 66, 64, 69, 66, 62];
+    const buffer = ctx.createBuffer(1, Math.round(ctx.sampleRate * beat * melody.length), ctx.sampleRate);
+    const samples = buffer.getChannelData(0);
+    melody.forEach((note, i) => {
+      const pitch = 440 * 2 ** ((note - 69) / 12);
+      const offset = Math.round(i * beat * ctx.sampleRate);
+      const end = Math.min(samples.length - offset, Math.round(.44 * ctx.sampleRate));
+      for (let j = 0; j < end; j++) {
+        const t = j / ctx.sampleRate;
+        const envelope = Math.min(1, t / .008) * Math.exp(-t * 11) * Math.min(1, (end - j) / 700);
+        const phase = 2 * Math.PI * pitch * t;
+        samples[offset + j] += envelope * (.075 * Math.sin(phase) + .024 * Math.sin(phase * 2));
+      }
+    });
+    const source = ctx.createBufferSource();
+    const gain = ctx.createGain();
+    source.buffer = buffer;
+    source.loop = true;
+    source.connect(gain).connect(ctx.destination);
+    source.start();
+    return () => {
+      const now = ctx.currentTime;
+      gain.gain.setTargetAtTime(0, now, .018);
+      source.stop(now + .08);
+    };
+  }
+
+  playRaidAlarm(): void {
+    const ctx = this.readyContext();
+    if (!ctx) return;
+    for (const offset of [0, .27, .58]) {
+      const start = ctx.currentTime + offset;
+      this.playNoise(ctx, start, .05, 1250, 'bandpass', 1.1, .11);
+      this.playTone(ctx, start, 'sine', 319, 315, .55, .24);
+      this.playTone(ctx, start, 'sine', 831, 829, .42, .12);
+      this.playTone(ctx, start, 'sine', 1297, 1293, .21, .06);
+    }
+  }
+
   /** 사용자 입력 시 잠긴 AudioContext를 미리 깨우고 등록된 전투 음원을 미리 디코딩한다. */
   unlock(): void {
     const ctx = this.ensureContext();

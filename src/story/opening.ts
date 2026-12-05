@@ -16,7 +16,7 @@ import type { QuestState } from './quests.ts';
 export interface Point { x: number; y: number }
 
 /** 연출에 나오는 사람: 로웬 마을 사람과 2장 인물(나루의 핀·여관 주인 등) */
-export type CutsceneNpcId = NamedNpcId | ChapterTwoNpcId;
+export type CutsceneNpcId = NamedNpcId | ChapterTwoNpcId | `guard-${string}`;
 
 /** 연출에서 바라보거나 다가갈 대상: 마을 사람, 시온, 또는 맵의 한 지점 */
 export type CutsceneTarget = CutsceneNpcId | 'hero' | Point;
@@ -50,7 +50,7 @@ export type OpeningStep =
   | { type: 'say'; lines: DialogueLine[] };
 
 const hero = (text: string): DialogueLine => ({ speaker: HERO_NAME, portrait: 'hero-neutral', text });
-const line = (id: CutsceneNpcId, speaker: string, text: string): DialogueLine => ({ speaker, portrait: id, text });
+const line = (id: NamedNpcId | ChapterTwoNpcId, speaker: string, text: string): DialogueLine => ({ speaker, portrait: id, text });
 
 /** 시온이 연출 동안 걷는 빠르기 (평소 이동 속도에 대한 비율). 천천히 둘러보듯 걷는다. */
 export const OPENING_WALK_SCALE = 0.5;

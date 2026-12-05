@@ -39,11 +39,11 @@ test('세레나는 구조 전 물수건을 준비하고, 구조 뒤에는 리네
   }
 });
 
-test('세레나의 대피 경로는 북쪽 출입구 안으로 이어지며 장애물을 통과하지 않는다', () => {
+test('세레나는 가구에 막히지 않고 여관 안쪽에서 문으로 걸어 나간다', () => {
   const state = { ...through('festival-eve'), 'village-raid': { status: 'active', step: 3, count: 0 } };
-  const map = MAPS.village, n = chapterNpcs(map.npcs, state, 'village').find(n => n.id === 'serena');
-  const exit = map.exits.find(e => e.to === 'village-north');
-  const target = { x: (exit.zone.left + exit.zone.right) / 2, y: exit.zone.bottom - 20 };
+  const map = MAPS['in-inn'], n = chapterNpcs(map.npcs, state, map.id).find(n => n.id === 'serena');
+  const { x, y } = map.interactables.find(spot => spot.enter?.to === 'village');
+  const target = { x, y };
   const route = npcExitPath(n, target, map.bounds, (x, y) => walkable(map, x, y));
   assert.ok(route.length > 0); assert.deepEqual(route.at(-1), target);
   for (const [i, to] of route.entries()) {

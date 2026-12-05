@@ -3,6 +3,7 @@ import propsUrl from '../assets/festival/props.webp';
 import propsAtlas from '../assets/festival/props.json';
 import { DEPTH_LIGHTING, VIEW_HEIGHT } from '../config';
 import { BONFIRE, FEAST_TABLES, LANTERN_STRINGS } from '../story/festival';
+import { SOUTH_RAID_GATE } from '../story/chapterOne';
 
 const FESTIVAL_TEXTURE = 'festival-props';
 export function preloadFestival(scene: Phaser.Scene): void {
@@ -34,6 +35,8 @@ export class FestivalStage {
   private readonly bulbs: Phaser.GameObjects.Graphics;
   private readonly sky: Phaser.GameObjects.Graphics;
   private readonly alarm: Phaser.GameObjects.Graphics;
+  private readonly gateFires: Phaser.GameObjects.Image[];
+  private readonly gateGlows: Phaser.GameObjects.Image[];
   private width = 0;
   private readonly bulbPoints: Array<{ x: number; y: number; color: number; image: Phaser.GameObjects.Image }> = [];
   private lanterns: SkyLantern[] = [];
@@ -67,6 +70,12 @@ export class FestivalStage {
     this.bulbs = scene.add.graphics().setDepth(DEPTH_LIGHTING + 2).setBlendMode(Phaser.BlendModes.ADD);
     this.sky = scene.add.graphics().setDepth(DEPTH_LIGHTING + 3);
     this.alarm = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH_LIGHTING + 4);
+    const gateY = SOUTH_RAID_GATE.y - 112;
+    this.gateFires = [-143, 141].map(dx =>
+      this.prop('flame-0', SOUTH_RAID_GATE.x + dx, gateY, 34, SOUTH_RAID_GATE.y + 145).setVisible(false));
+    this.gateGlows = this.gateFires.map(flame => scene.add.image(flame.x, flame.y - 28, lightKey)
+      .setDisplaySize(225, 165).setTint(0xff8534).setBlendMode(Phaser.BlendModes.ADD)
+      .setDepth(DEPTH_LIGHTING + 1).setVisible(false));
     for (let i = 0; i < SKY_LANTERNS; i++) {
       this.skyImages.push(this.prop('sky-lantern', 0, 0, 26, DEPTH_LIGHTING + 3).setOrigin(0.5).setVisible(false));
     }
@@ -104,14 +113,20 @@ export class FestivalStage {
   update(now: number): void {
     this.now = now;
     const wind = Math.min(1, Math.max(0, (now - this.windAt) / 1500));
-    const alarm = now >= this.alarmAt;
+    const sinceAlarm = now - this.alarmAt;
+    const alarm = sinceAlarm >= 0;
     this.drawFire(now, wind);
     this.drawBulbs(now, wind);
     this.drawSky(now, wind);
-    // 경보: 붉은 맥박
-    // 바람이 불면 습격의 밤보다 더 어두워지고, 경보가 울리면 붉게 맥박친다.
     this.alarm.clear().fillStyle(0x05070d, 0.22 * wind).fillRect(0, 0, this.width, VIEW_HEIGHT);
-    if (alarm) this.alarm.fillStyle(0x8c1010, 0.06 + 0.1 * (0.5 + 0.5 * Math.sin((now - this.alarmAt) / 180))).fillRect(0, 0, this.width, VIEW_HEIGHT);
+    if (alarm) {
+      const pulse = Math.max(0, 1 - sinceAlarm / 1200);
+      this.alarm.fillStyle(0x8c2818, 0.18 * pulse).fillRect(0, 0, this.width, VIEW_HEIGHT);
+      this.gateFires.forEach((fire, i) => {
+        fire.setVisible(true).setFrame(`flame-${Math.floor(now / 100 + i * 2) % 4}`);
+        this.gateGlows[i].setVisible(true).setAlpha(.65 + .22 * Math.sin(now / 84 + i));
+      });
+    }
   }
 
   private prop(frame: string, x: number, y: number, width: number, depth: number): Phaser.GameObjects.Image {

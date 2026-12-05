@@ -2,8 +2,7 @@ import { mapPoint } from '../world/mapScale.ts';
 import { HERO_NAME, type DialogueLine } from './dialogues.ts';
 import { direction8, NPCS, type NamedNpcId, type NpcDef } from '../world/npcs.ts';
 import { GUARDS } from '../world/guards.ts';
-import { RAID_LEVELS } from '../combat/monsterLevel.ts';
-import { chapterPhase } from './chapterOne.ts';
+import { chapterPhase, SOUTH_RAID_ENTRIES, SOUTH_RAID_GATE } from './chapterOne.ts';
 import type { QuestState } from './quests.ts';
 import type { OpeningStep, Point } from './opening.ts';
 
@@ -11,9 +10,7 @@ import type { OpeningStep, Point } from './opening.ts';
  * 1장 수확제 연출 (약 3분, 플레이어는 조작하지 않는다).
  * 로제타에게 잔치 준비가 됐다고 말하면(축제 전야 완료) 광장(village)으로 나가 이 연출을 본다:
  * 모닥불과 등불 줄 아래 잔치 → 헤르만의 건배 → 가족·친구·스승과의 이야기 → 하늘 등불 띄우기 →
- * 차가운 바람 → 남문으로 권속이 들어오고 → 사람들이 북쪽 마을(치유소·촌장의 집)로 피하고(세레나·에일라는 광장에 남아
- * 사람들을 이끌고 다친 사람을 살핀다) → 시온과 루안이 검을 든다. 여관과 대장간은 남쪽 입구에 가까워 피난처로 쓰지 않는다.
- * 끝나거나 건너뛰면 광장을 습격 상태로 다시 열어 첫 무리와 싸운다(꺼져 가는 등불 첫 단계).
+ * 남문 경보 → 주민 대피와 권속 돌입 → 같은 자리에서 첫 전투로 이어진다.
  *
  * 연출 실행은 오프닝과 같은 scenes/OpeningDirector.ts, 모닥불·등불·경보 같은 그림은 scenes/FestivalStage.ts.
  * 이 파일은 Phaser를 쓰지 않아 tools/festival.test.mjs가 직접 불러 검사한다.
@@ -50,17 +47,13 @@ export const LANTERN_STRINGS: ReadonlyArray<readonly [Point, Point]> = [
   [P(800, 1360), P(1560, 1360)],
 ];
 
-/**
- * 권속이 남문 밖에서 문 사이로 들어와 서는 길. 마지막 자리는 남문 그림(망루·아치·수레)에 가리지 않는 곳이다.
- * 문 밖은 걸을 수 있는 곳이 아니지만 연출 속 그림이라 상관없다.
- */
-export const FESTIVAL_RAIDERS: ReadonlyArray<{ key: 'corrosion-tracker'; level: number; path: Point[] }> = [
-  { key: 'corrosion-tracker', level: RAID_LEVELS.tracker, path: [P(1170, 1780), P(1181, 1580), P(1185, 1300)] },
-  { key: 'corrosion-tracker', level: RAID_LEVELS.tracker, path: [P(1150, 1840), P(1175, 1600), P(1290, 1395)] },
-  { key: 'corrosion-tracker', level: RAID_LEVELS.tracker, path: [P(1210, 1900), P(1190, 1620), P(1390, 1380)] },
-];
-/** 권속이 문 밖에서 자리까지 걸어 들어오는 시간(게임 시계 ms) */
-export const RAIDER_ENTRY_MS = 4200;
+/** 선두가 먼저 남문을 넘고, 추적자와 나방이 뒤따라 같은 위치에서 전투를 시작한다. */
+export const FESTIVAL_RAIDERS = SOUTH_RAID_ENTRIES.map((spawn, i) => ({
+  key: spawn.key, level: spawn.level, delay: i * 145,
+  path: [P(1181, 1740 + i * 17), SOUTH_RAID_GATE,
+    ...(spawn.y < P(0, 1410).y ? [P(1181, 1410)] : []), { x: spawn.x, y: spawn.y }],
+}));
+export const RAIDER_ENTRY_MS = 1720;
 
 /** 잔치 자리: 모두 모닥불 쪽을 본다. 테온은 남문을 지킨다. */
 const SEATS: Record<Exclude<NamedNpcId, 'fern'>, Point> = {
@@ -112,7 +105,7 @@ function aroundFire(radius: number, start: number, steps = 8): Point[] {
 }
 
 const fire = BONFIRE;
-const gate = P(1260, 1390);
+const gate = P(1181, 1530);
 
 export const FESTIVAL: OpeningStep[] = [
   { type: 'placeHero', at: FESTIVAL_HERO_START },
@@ -229,71 +222,25 @@ export const FESTIVAL: OpeningStep[] = [
     hero('그래. 내년에도, 그다음 해에도.'),
   ] },
   { type: 'wait', ms: 1200 },
-  // 차가운 바람
+  // 여운을 끊고 약 3.7초 동안 남문 돌입과 대피를 교차해 보여 준다.
   { type: 'cue', cue: 'wind' },
-  { type: 'wait', ms: 1600 },
-  { type: 'emote', who: 'hero', text: '…?' },
-  { type: 'emote', who: 'linea', text: '…' },
-  { type: 'say', lines: [
-    hero('…방금, 바람이 차가워졌어.'),
-    line('linea', '리네아', '등불들이… 한꺼번에 흔들려.'),
-  ] },
-  // 습격
+  { type: 'wait', ms: 500 },
   { type: 'cue', cue: 'alarm' },
-  { type: 'camera', to: { x: gate.x, y: gate.y - 40 }, ms: 1300 },
+  { type: 'emote', who: 'teon', text: '남문이다!' },
   { type: 'cue', cue: 'raiders' },
-  { type: 'npc', id: 'teon', path: [P(1290, 1300), P(1270, 1250)], speed: 1.3 },
-  { type: 'wait', ms: 3600 },
-  { type: 'emote', who: 'teon', text: '!' },
-  { type: 'say', lines: [
-    line('teon', '테온', '남쪽 입구다! 권속이야! 모두 북쪽으로 물러서!'),
-  ] },
-  { type: 'camera', to: 'hero', ms: 1100 },
-  { type: 'say', lines: [
-    line('herman', '헤르만', '북쪽 마을로! 내 집과 치유소 문을 열어 두겠네. 아이들과 노인부터!'),
-    line('rosetta', '로제타', '여관은 입구랑 너무 가까워! 다들 북쪽 길로, 어서!'),
-    line('eila', '에일라', '다친 사람은 나한테! 걸을 수 있으면 치유소로 가!'),
-  ] },
-  { type: 'npc', id: 'herman', path: [P(1250, 960), P(1220, 760), P(1180, 620), P(1170, 430)], speed: 1.3 },
-  // 표지판·오른쪽 잔칫상 바깥을 돌아 북쪽 길로 대피한다.
-  { type: 'npc', id: 'rosetta', path: [P(1380, 920), P(1280, 810), P(1200, 620), P(1190, 430)], speed: 1.5 },
-  { type: 'npc', id: 'merina', path: [P(1510, 1200), P(1635, 1185), P(1625, 990), P(1380, 850), P(1230, 620), P(1210, 440)], speed: 1.5 },
-  { type: 'npc', id: 'vernel', path: [P(1420, 1250), P(1640, 1180), P(1620, 960), P(1300, 760), P(1220, 450)], speed: 1.5 },
-  { type: 'npc', id: 'eila', path: [P(1450, 1250), P(1540, 1200)], speed: 1.2 },
-  { type: 'npc', id: 'serena', path: [P(1000, 1260), P(1450, 1250), P(1500, 1110)], speed: 1.3 },
-  { type: 'face', id: 'sia', to: 'hero' },
-  { type: 'say', lines: [
-    line('linea', '리네아', '시아는 내가 데리고 갈게! 북쪽 집으로 피할게!'),
-    hero('리네아, 시아 부탁해!'),
-    line('sia', '시아', '오빠도… 꼭 와야 해!'),
-    line('sia', '시아', '내 등불은… 나중에 같이 띄우자.'),
-  ] },
-  // 중앙 큰 나무 왼쪽으로 돌아 북쪽 길로 대피한다.
-  { type: 'npc', id: 'linea', path: [P(1075, 1150), P(1085, 970), P(1095, 810), P(1170, 650), P(1180, 540)], speed: 1.6 },
-  { type: 'npc', id: 'sia', path: [P(1055, 1170), P(1065, 980), P(1080, 815), P(1155, 650), P(1170, 540)], speed: 1.6 },
-  { type: 'wait', ms: 1400 },
-  // 검을 든다
-  { type: 'npc', id: 'ruan', path: [P(1030, 1240)], speed: 1.3, wait: true },
-  { type: 'face', id: 'ruan' },
-  { type: 'face', id: 'doran', to: 'hero' },
-  { type: 'say', lines: [
-    line('doran', '도란', '대장간은 그냥 둬! 나는 치유소 문을 지키지. 시온, 무리하지 마라!'),
-  ] },
-  { type: 'npc', id: 'doran', path: [P(1290, 1120), P(1280, 920), P(1220, 720), P(1180, 440)], speed: 1.4 },
-  { type: 'say', lines: [
-    line('ruan', '루안', '시온, 검을 들어라. 수련한 대로만 하면 된다.'),
-    hero('…네.'),
-    line('ruan', '루안', '나와 길을 열자! 사람들부터 안전한 곳으로 보내는 거다.'),
-    hero('아무도… 다치게 두지 않을 거야.'),
-  ] },
+  { type: 'camera', to: gate, ms: 540 },
+  { type: 'npc', id: 'guard-south-west', path: [P(864, 1467), P(1090, 1400)], speed: 3.2 },
+  { type: 'npc', id: 'guard-south-east', path: [P(1479, 1516), P(1270, 1405)], speed: 3.2 },
+  { type: 'npc', id: 'teon', path: [P(1265, 1410)], speed: 2.6 },
+  { type: 'wait', ms: 950 },
+  { type: 'emote', who: 'serena', text: '가까운 여관으로!' },
+  { type: 'emote', who: 'eila', text: '부상자는 치유소로!' },
+  { type: 'camera', to: 'hero', ms: 620 },
+  { type: 'npc', id: 'ruan', path: [P(1030, 1240), P(1080, 1240)], speed: 3.1 },
+  { type: 'wait', ms: 1260 },
   { type: 'cue', cue: 'ready' },
-  { type: 'face', id: 'ruan', to: P(1185, 1300) },
-  { type: 'face', id: 'teon', to: P(1185, 1300) },
-  { type: 'hero', path: [P(1090, 1200), P(1120, 1250)] },
-  // 마지막 장면: 검을 든 시온과 루안, 테온 앞으로 다가오는 권속
-  { type: 'camera', to: P(1170, 1180), ms: 1300 },
-  { type: 'wait', ms: 900 },
-  { type: 'outro', text: '꺼져 가는 등불', ms: 2600 },
+  { type: 'wait', ms: 330 },
+
 ];
 
 /** 대사 줄 수 (테스트와 길이 어림에 쓴다) */
