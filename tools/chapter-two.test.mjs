@@ -791,6 +791,7 @@ test('퀘스트 13~15 안개섬: 건너가 길을 찾고, 버티기 뒤 조안�
   assert.equal(earnedStepFlaskCharges(parseQuests(serializeQuests(state))), 1);
   assert.equal(risingBoatStep(state), 2);
   assert.ok(talk('morgan').stepDone?.wake, '이튿날 아침');
+  assert.match(chapterTwoDialogue('morgan', state)?.[0].text, /곡식.*망루.*여섯 집.*수리/);
   const done = talk('joan');
   assert.equal(done.completed?.id, 'rising-boat');
   assert.equal(earnedStepFlaskCharges(state), 1, '2장 마지막 대화에서 다시 늘지 않는다');

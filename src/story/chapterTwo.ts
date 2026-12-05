@@ -500,9 +500,6 @@ export function chapterTwoDialogue(npc: NpcId, state: QuestState): DialogueLine[
     ...(state['kite-again']?.status === 'done' ? {
       finn: [{ speaker: '핀', portrait: 'finn', text: '형, 우리 연 봤지? 섬보다 높이 떴어! 다음엔 아빠도 데려와서 같이 날릴 거야.' }],
     } : {}),
-    ...(state['rising-boat']?.status === 'done' ? {
-      morgan: [{ speaker: '모르간', portrait: 'morgan', text: '곡식은 굶는 집부터 돌렸소. 낮에는 나루 쪽 수리를 돕고 밤에는 망루에 오르오. 여섯 집안에도 계속 들를 생각이오.' }],
-    } : {}),
     ...(state['river-angler']?.status === 'done' ? {
       'fishing-elder': [{ speaker: '낚시 노인', portrait: 'fishing-elder', text: '물이 조용하니 고기도 순해졌어. 새벽 종소리가 다시 들리면, 그땐 같이 첫 배를 타세.' }],
     } : {}),
@@ -519,8 +516,8 @@ export function chapterTwoDialogue(npc: NpcId, state: QuestState): DialogueLine[
       evan: [{ speaker: '에반', portrait: 'evan', text: state['rising-boat']?.status === 'done'
         ? '배는 다시 뜬다. 강 건너까지 잘 다녀오너라. 조안, 무리하지 말고.'
         : '안개가 걷혔다. …조안이 숨을 쉬고 있어.' }],
-      morgan: [{ speaker: '모르간', portrait: 'morgan', text: state['rising-boat']?.status === 'done'
-        ? '나루에 남아 갚아야 할 빚이 많소. 강 건너 길, 부디 몸조심하시오.'
+      morgan: [{ speaker: '모르간', portrait: 'morgan', text: state['rising-boat']?.status === 'done' || risingBoatStep(state) === 3
+        ? '나루에 갚아야 할 빚이 많소. 곡식은 굶는 집부터 돌렸소. 어젯밤엔 망루에서 사당 종소리를 들었고. 오늘은 여섯 집에 들르고 나루 수리도 거들 참이오.'
         : '모두 무사히 돌아왔소. …이제 내가 치를 차례군.' }],
       ...(state['kite-again']?.status !== 'done' ? {
         finn: [{ speaker: '핀', portrait: 'finn', text: '안개가 걷혔어! 토비 형도 돌아왔고, 이제 밤에도 안 무서워.' }],

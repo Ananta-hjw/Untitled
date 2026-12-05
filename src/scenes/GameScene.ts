@@ -419,6 +419,7 @@ export class GameScene extends Phaser.Scene {
   private storage?: SaveStorage;
   private arrivalFadeInMs?: number;
   private fromTitle = false;
+  private resumeEastBankCrossing = false;
   /** 새 게임 첫 시작에 보여 주는 오프닝 연출. 끝나면 undefined */
   private opening?: OpeningDirector;
   /** 오프닝 동안 조이스틱 대신 쓰는 시온의 이동 방향 */
@@ -620,7 +621,7 @@ export class GameScene extends Phaser.Scene {
     this.worldGates = this.loadWorldGates();
     // 들어온 지역을 가 본 곳으로 기록한다.
     this.visited = this.loadVisited();
-    if (!this.visited.has(regionOf(this.mapId))) {
+    if (this.mapId !== 'east-bank' && !this.visited.has(regionOf(this.mapId))) {
       this.visited.add(regionOf(this.mapId));
       this.saveVisited();
     }
@@ -676,6 +677,15 @@ export class GameScene extends Phaser.Scene {
         this.visited.add(regionOf('mist-island'));
         this.saveVisited();
       }
+    }
+    // 퀘스트 완료는 먼저 저장된다. 동쪽 강변에 내리기 전에 앱을 닫았으면 마지막 도강을 다시 보여 준다.
+    this.resumeEastBankCrossing = this.fromTitle && !explicitMap && !this.previewNpcGroup
+      && this.quests['rising-boat']?.status === 'done' && !this.visited.has('east-bank');
+    if (this.resumeEastBankCrossing) {
+      this.mapId = 'ferry-village';
+      this.map = MAPS['ferry-village'];
+      this.arrival = { ...RIVERBANK_HERO };
+      this.playOpening = false;
     }
     if (!previewGroup && !(this.mapId === 'reed-swamp' && this.previewMonsterKey)) {
       if (this.mapId === 'east-pass') {
@@ -1062,6 +1072,14 @@ export class GameScene extends Phaser.Scene {
     if (this.playOpening) this.startOpening();
     else if (this.playFestival) this.startFestival();
     else if (this.awakenOnCreate) this.startAwaken();
+    else if (this.resumeEastBankCrossing) {
+      if (!this.companionId) this.setCompanion('joan');
+      this.startEastBankCrossing();
+    }
+    if (this.mapId === 'east-bank' && this.quests['rising-boat']?.status === 'done' && !this.visited.has('east-bank')) {
+      this.visited.add('east-bank');
+      this.saveVisited();
+    }
 
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
     this.game.events.on(Phaser.Core.Events.BLUR, this.clearHoldInputs, this);
@@ -2043,6 +2061,12 @@ export class GameScene extends Phaser.Scene {
           holdTimer = this.time.delayedCall(boat ? 3600 : 2100, finish);
         },
       });
+    });
+  }
+
+  private startEastBankCrossing(): void {
+    this.transitionToMorning(EAST_BANK_ARRIVAL, 'east-bank', {
+      title: '2장 끝', sub: '동쪽 강변 · 조안이 동료로 합류했다', boat: 'ferry',
     });
   }
 
@@ -3521,7 +3545,8 @@ export class GameScene extends Phaser.Scene {
     } else if (enter && isMapId(enter.to)) {
       this.enterDoor(target);
     } else if (target.inspect) {
-      this.hud.showCallout(target.inspect.text);
+      if (target.dialogue) this.openDialogue(target);
+      else this.hud.showCallout(target.inspect.text);
     } else if (crowd.length >= 2) {
       // 여러 사람이 모여 있으면 누구와 이야기할지 고른다(가장 가까운 사람이 첫 번째).
       this.joystick.vector.set(0, 0);
@@ -3766,7 +3791,7 @@ export class GameScene extends Phaser.Scene {
           this.setCompanion('joan');
           this.npcs.find(n => n.def.id === 'joan')?.setVisible(false);
           this.interactables = this.interactables.filter(spot => spot.id !== 'npc-joan');
-          this.transitionToMorning(EAST_BANK_ARRIVAL, 'east-bank', { title: '2장 끝', sub: '동쪽 강변 · 조안이 동료로 합류했다', boat: 'ferry' });
+          this.startEastBankCrossing();
         }
         // 퀘스트 8을 마치면 그날 밤으로 넘어간다(퀘스트 9: 진짜 종소리에 토비가 사라진다).
         if (quest.completed.id === 'two-bells') this.transitionToMorning({ ...FERRY_NIGHT_START }, 'ferry-village', THAT_NIGHT_CAPTION);

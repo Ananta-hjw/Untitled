@@ -7671,7 +7671,7 @@ test('나루 귀환: 약초 가게 할머니가 물약 병을 최대 3회로 늘
   }
 });
 
-test('2장 마지막 도강: 동쪽 강변에 조안과 도착하고 나루와 배로 왕복한다', { timeout: 75000 }, async () => {
+test('2장 마지막 도강: 앱을 닫아도 도강을 이어 보고 조안과 동쪽 숲길을 살펴본다', { timeout: 90000 }, async () => {
   await load('ferry-village');
   const state = {};
   for (const quest of QUESTS) {
@@ -7680,10 +7680,12 @@ test('2장 마지막 도강: 동쪽 강변에 조안과 도착하고 나루와 �
   }
   state['rising-boat'] = { status: 'active', count: 0, step: 3 };
   const previous = await evaluate(`(() => {
-    const keys = ['untitled-rpg.quests', 'untitled-rpg.companion'];
+    const keys = ['untitled-rpg.quests', 'untitled-rpg.companion', 'untitled-rpg.visited', 'untitled-rpg.rest'];
     const saved = keys.map(key => [key, localStorage.getItem(key)]);
     localStorage.setItem(keys[0], ${JSON.stringify(serializeQuests(state))});
     localStorage.removeItem(keys[1]);
+    localStorage.setItem(keys[2], '[]');
+    localStorage.setItem(keys[3], JSON.stringify({ version: 1, point: 'ferry-inn' }));
     return saved;
   })()`);
   try {
@@ -7705,9 +7707,20 @@ test('2장 마지막 도강: 동쪽 강변에 조안과 도착하고 나루와 �
       s.openDialogue(s.npcs.find(npc => npc.def.id === 'joan').spot);
       while (s.dialogue.isOpen) s.dialogue.advance();
       const departed = s.traveling && s.quests['rising-boat'].status === 'done';
+      const rewardedGold = s.inventory.gold;
+      s.scene.restart({ fromTitle: true });
       await waitForMap('east-bank');
+      const noDuplicateReward = s.inventory.gold === rewardedGold;
       const bg = s.children.getByName('map-art-background');
       const arrival = [s.companion?.def.id, bg.displayWidth, bg.displayHeight, bg.scaleX, bg.scaleY, s.walkArea.contains(s.player.x, s.player.y)];
+      const clue = s.interactables.find(spot => spot.id === 'east-bank-trail');
+      s.player.placeAt(clue.x, clue.y);
+      step();
+      const canInspect = s.attackButton.text.text === '살펴보기';
+      s.attackButton.pressed = true;
+      step();
+      const clueDialogue = s.dialogue.isOpen && s.dialogue.lines.some(line => line.speaker === '조안' && line.text.includes('동쪽 숲길'));
+      while (s.dialogue.isOpen) s.dialogue.advance();
       const board = async (id, destination) => {
         const spot = s.interactables.find(spot => spot.id === id);
         s.player.placeAt(spot.x, spot.y);
@@ -7719,10 +7732,14 @@ test('2장 마지막 도강: 동쪽 강변에 조안과 도착하고 나루와 �
       await board('east-bank-ferry-boat', 'ferry-village');
       const ferrySpots = s.interactables.filter(spot => spot.enter?.boat).map(spot => spot.enter.to).sort();
       await board('ferry-east-bank-boat', 'east-bank');
-      return { canLeaveEarly, departed, arrival, ferrySpots, finalCompanion: s.companion?.def.id };
+      const finalCompanion = s.companion?.def.id;
+      s.scene.restart({ fromTitle: true });
+      await waitForMap('in-ferry-inn');
+      return { canLeaveEarly, departed, noDuplicateReward, arrival, canInspect, clueDialogue, ferrySpots, finalCompanion };
     })()`, 60000);
     assert.deepEqual(voyage, {
-      canLeaveEarly: false, departed: true, arrival: ['companion-joan', 1536, 1024, 1, 1, true],
+      canLeaveEarly: false, departed: true, noDuplicateReward: true, arrival: ['companion-joan', 1536, 1024, 1, 1, true],
+      canInspect: true, clueDialogue: true,
       ferrySpots: ['east-bank', 'mist-island'], finalCompanion: 'companion-joan',
     });
     await load('mist-island');
