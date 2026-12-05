@@ -7995,6 +7995,9 @@ test('2장 후반 회귀: 방어구 승급 필요 재료 표시·낚시 노인 �
     const { npcName } = await import('/src/ui/QuestTracker.ts');
     const s = window.__game.scene.getScene('game');
     s.quests['first-sword'] = { status: 'done', count: 1 };
+    // 앞선 테스트가 투구를 이미 승급해 저장해 두었으면 '현재 장 최대 승급'만 보이므로, 투구를 기본 단계로 되돌린다.
+    const gear = s.character.gear;
+    s.character = { ...s.character, gear: { ...gear, rank: { ...gear.rank, head: 0 } } };
     s.openCharacterPanel('equip', true, false, 'doran');
     const cp = s.characterPanel;
     cp.switchShopTab('promote');
