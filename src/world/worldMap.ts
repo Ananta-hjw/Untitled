@@ -10,7 +10,7 @@ import type { MapId } from './maps.ts';
  * 이 파일은 Phaser를 쓰지 않아 tools/world-map.test.mjs가 직접 불러 검사한다.
  */
 
-export type RegionId = 'village' | 'south-field' | 'west-forest' | 'east-stream' | 'north-ruins' | 'east-pass' | 'reed-swamp' | 'ferry-village' | 'abandoned-foundry' | 'mist-island';
+export type RegionId = 'village' | 'south-field' | 'west-forest' | 'east-stream' | 'north-ruins' | 'east-pass' | 'reed-swamp' | 'ferry-village' | 'abandoned-foundry' | 'mist-island' | 'east-bank';
 
 export interface Region {
   id: RegionId;
@@ -35,6 +35,7 @@ export const REGIONS: Region[] = [
   { id: 'abandoned-foundry', name: '버려진 주물터', mapId: 'abandoned-foundry', gx: 3, gy: -1 },
   // 나루 동쪽 강 한가운데 (퀘스트 13~15). 길이 아니라 모르간의 배로 건너므로 지도에 길을 그리지 않는다.
   { id: 'mist-island', name: '안개섬', mapId: 'mist-island', gx: 4, gy: 0, tint: 0xc9cbd6 },
+  { id: 'east-bank', name: '동쪽 강변', mapId: 'east-bank', gx: 5, gy: 0 },
   // 헤르만의 서신 뒤에 열리는 베르넬의 유적 (docs/story-chapter1.md). 아직 맵이 없다.
   { id: 'north-ruins', name: '북쪽 유적', gx: 0, gy: -1 },
 ];

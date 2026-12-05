@@ -27,6 +27,7 @@ export class UpgradeCelebration {
   private readonly note: Phaser.GameObjects.Text;
   private readonly confirmButton: Phaser.GameObjects.Text;
   private readonly rows: Phaser.GameObjects.Text[][] = [];
+  private readonly queue: Array<{ notice: UpgradeNotice; afterConfirm?: () => void }> = [];
   private notice?: UpgradeNotice;
   private afterConfirm?: () => void;
   private confirmPressed = false;
@@ -49,6 +50,14 @@ export class UpgradeCelebration {
   get isOpen(): boolean { return this.notice !== undefined; }
 
   show(notice: UpgradeNotice, afterConfirm?: () => void): void {
+    if (this.notice) {
+      this.queue.push({ notice, afterConfirm });
+      return;
+    }
+    this.present(notice, afterConfirm);
+  }
+
+  private present(notice: UpgradeNotice, afterConfirm?: () => void): void {
     this.notice = notice;
     this.afterConfirm = afterConfirm;
     this.confirmPressed = false;
@@ -69,8 +78,12 @@ export class UpgradeCelebration {
         row[col].setText(value).setVisible(true);
       });
     });
+    for (let i = notice.rows.length; i < this.rows.length; i++) {
+      this.rows[i].forEach(text => text.setVisible(false));
+    }
     this.layout(this.scene.scale.gameSize.width);
-    const contents = [this.panel, this.title, this.subject, this.note, this.confirmButton, ...this.rows.flat()];
+    const activeRows = this.rows.slice(0, notice.rows.length).flat();
+    const contents = [this.panel, this.title, this.subject, this.note, this.confirmButton, ...activeRows];
     this.scene.tweens.killTweensOf(contents);
     contents.forEach(object => object.setAlpha(.4));
     this.scene.tweens.add({ targets: contents, alpha: 1, duration: 220, ease: 'Quad.easeOut' });
@@ -81,6 +94,12 @@ export class UpgradeCelebration {
     const callback = this.afterConfirm;
     this.notice = undefined;
     this.afterConfirm = undefined;
+    const next = this.queue.shift();
+    if (next) {
+      callback?.();
+      this.present(next.notice, next.afterConfirm);
+      return;
+    }
     this.shade.setVisible(false).disableInteractive();
     this.panel.setVisible(false);
     for (const object of [this.title, this.subject, this.note, this.confirmButton, ...this.rows.flat()]) object.setVisible(false);

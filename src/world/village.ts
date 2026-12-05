@@ -50,7 +50,7 @@ export function preloadVillage(scene: Phaser.Scene, map: GameMap): void {
     }
   }
   if (map.id === 'east-pass') preloadEastPass(scene);
-  if (map.id === 'ferry-village') preloadFerryVillage(scene);
+  if (map.id === 'ferry-village' || map.id === 'east-bank') preloadFerryVillage(scene);
   if (map.id === 'abandoned-foundry') preloadFoundry(scene);
   if (map.indoorThreshold) preloadFerryInterior(scene, map.props);
   if (perimeterPieces(map.id).length && !scene.textures.exists(PERIMETER_TEXTURE)) scene.load.image(PERIMETER_TEXTURE, perimeter);

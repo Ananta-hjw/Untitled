@@ -200,7 +200,7 @@ export class CharacterPanel {
     this.detailIcon = new IconView(scene, 60, DEPTH + 2);
     this.detailName = this.text('', 22, MENU_COLOR.ink, true);
     this.detailBadge = this.text('', 15, MENU_COLOR.gold, true).setOrigin(0, .5);
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 6; i++) {
       this.detailSpecs.push({
         label: this.text('', 15, '#c2b6a0').setOrigin(0, .5),
         value: this.text('', 16, MENU_COLOR.ink, true).setOrigin(1, .5),

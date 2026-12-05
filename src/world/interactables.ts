@@ -35,8 +35,8 @@ export interface Interactable {
   dialogue?: DialogueId;
   /** 현장에서 잠깐 확인할 수 있는 소품 이름과 단서 */
   inspect?: { label: string; text: string };
-  /** 건물 문: 누르면 이 맵(실내)의 이 자리로 들어간다. 대화 버튼 대신 "들어가기"가 뜬다. */
-  enter?: { to: string; at: { x: number; y: number }; label: string };
+  /** 문·배편처럼 누르면 목적지로 이동하는 자리. */
+  enter?: { to: string; at: { x: number; y: number }; label: string; boat?: boolean };
 }
 
 const SIGN = PROPS.find((p) => p.frame === 'sign')!;

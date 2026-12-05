@@ -83,13 +83,14 @@ export class WorldMap {
       text: this.text(`${CARDINAL[direction].arrow} ${MAPS[target].name}${shortcut ? ' 지름길' : ''}`, 17, '#ffe2a0')
         .setPadding(8, 5).setBackgroundColor('#17241d').setVisible(this.open) });
   }
-  setBoat(point?: Point & { target: MapId }): void {
-    const old = this.labels.findIndex(l => l.boat);
-    if (old >= 0) this.labels.splice(old, 1)[0].text.destroy();
-    if (!point) return;
-    const caption = `${MAPS[point.target].name}행`;
-    this.labels.push({ point, target: point.target, direction: 'south', boat: true, caption,
-      text: this.text('', 17, '#ffe2a0').setPadding(8, 5).setBackgroundColor('#17241d') });
+  setBoats(boats: readonly (Point & { target: MapId })[]): void {
+    for (let i = this.labels.length - 1; i >= 0; i--) {
+      if (this.labels[i].boat) this.labels.splice(i, 1)[0].text.destroy();
+    }
+    for (const point of boats) {
+      this.labels.push({ point, target: point.target, direction: 'south', boat: true, caption: `${MAPS[point.target].name}행`,
+        text: this.text('', 17, '#ffe2a0').setPadding(8, 5).setBackgroundColor('#17241d') });
+    }
   }
 
   show(player: Point, dots: Dots, blocked: boolean | ReadonlySet<MapId> = false, blockNote = ''): void {

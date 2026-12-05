@@ -4,6 +4,8 @@ import { eastPassLadderMap, PASS_LADDER_BOTTOM, PASS_LADDER_BOTTOM_HINT, PASS_LA
 import { FERRY_BACK_GATE_KEY, FERRY_BACK_GATE_PROP, FERRY_GATE_LATCH, ferrySwampShortcutMap, SWAMP_DECK_KEY, SWAMP_DECK_PROP,
   SWAMP_DECK_WINCH, SWAMP_GATE_LATCH } from '../world/ferrySwampShortcuts';
 import { FerryScenery, FERRY_INN_REPAIRED, preloadStorySpotArt } from '../world/ferryVillageArt';
+import { EAST_BANK_ARRIVAL, FERRY_EAST_BANK_BOAT } from '../world/eastBank';
+import { ferryTexture } from '../world/ferryVillage';
 import { mapPoint } from '../world/mapScale';
 import { interiorArtRect } from '../world/interiors';
 import Phaser from 'phaser';
@@ -155,8 +157,8 @@ import { MistHoldout } from '../combat/MistHoldout';
 import { FAILURE_LINES } from '../combat/holdout';
 import { IslandStage, preloadIslandStage } from '../world/IslandStage';
 import { preloadMistIsland, registerMistIslandArt, ISLAND_SHEETS } from '../world/mistIslandArt';
-import { HOLDOUT_ARENA, HOLDOUT_START, ISLAND_BOAT_SPOT, ISLAND_LANDING, EVAN_AT_JOAN } from '../world/mistIsland';
-import { FERRY_ISLAND_BOAT, JOAN, holdoutActive, islandBoatBlock, islandOpen, islandRestart, mistIslandStep, mistWeaverStep, risingBoatStep } from '../story/chapterTwo';
+import { COCOON_BODIES, HOLDOUT_ARENA, HOLDOUT_START, ISLAND_LANDING, EVAN_AT_JOAN } from '../world/mistIsland';
+import { FERRY_ISLAND_BOAT, JOAN, cocoonsOnIsland, holdoutActive, islandBoatBlock, islandOpen, islandRestart, mistIslandStep, mistWeaverStep, risingBoatStep } from '../story/chapterTwo';
 import { GuideCard } from '../ui/GuideCard';
 import { GUIDE_SAVE_KEY, activeLesson, lessonToShow, parseSeenLessons, serializeSeenLessons, type GuideButton, type LessonId } from '../story/tutorial';
 import { maxCharge } from '../combat/resonance';
@@ -387,7 +389,7 @@ export class GameScene extends Phaser.Scene {
   private hud!: Hud;
   private damageNumbers!: DamageNumbers;
   private progressEffects!: ProgressEffects;
-  private upgradeCelebration!: UpgradeCelebration;
+  private upgradeCelebration?: UpgradeCelebration;
   private dialogue!: DialogueBox;
   private primaryAction: ActionIcon = 'attack';
   private suppressAttackUntilRelease = false;
@@ -417,6 +419,7 @@ export class GameScene extends Phaser.Scene {
   private storage?: SaveStorage;
   private arrivalFadeInMs?: number;
   private fromTitle = false;
+  private resumeEastBankCrossing = false;
   /** 새 게임 첫 시작에 보여 주는 오프닝 연출. 끝나면 undefined */
   private opening?: OpeningDirector;
   /** 오프닝 동안 조이스틱 대신 쓰는 시온의 이동 방향 */
@@ -618,7 +621,7 @@ export class GameScene extends Phaser.Scene {
     this.worldGates = this.loadWorldGates();
     // 들어온 지역을 가 본 곳으로 기록한다.
     this.visited = this.loadVisited();
-    if (!this.visited.has(regionOf(this.mapId))) {
+    if (this.mapId !== 'east-bank' && !this.visited.has(regionOf(this.mapId))) {
       this.visited.add(regionOf(this.mapId));
       this.saveVisited();
     }
@@ -663,6 +666,27 @@ export class GameScene extends Phaser.Scene {
         this.saveVisited();
       }
     }
+    // 안개섬 진행(퀘스트 13 단계 2 ~ 퀘스트 15 단계 0) 도중 타이틀 이어하기 시 섬 모래톱으로 복귀한다.
+    const islandAt = this.fromTitle && !explicitMap && !this.previewNpcGroup ? islandRestart(this.quests) : undefined;
+    if (islandAt) {
+      this.mapId = 'mist-island';
+      this.map = MAPS['mist-island'];
+      this.arrival = { ...islandAt };
+      this.playOpening = false;
+      if (!this.visited.has(regionOf('mist-island'))) {
+        this.visited.add(regionOf('mist-island'));
+        this.saveVisited();
+      }
+    }
+    // 퀘스트 완료는 먼저 저장된다. 동쪽 강변에 내리기 전에 앱을 닫았으면 마지막 도강을 다시 보여 준다.
+    this.resumeEastBankCrossing = this.fromTitle && !explicitMap && !this.previewNpcGroup
+      && this.quests['rising-boat']?.status === 'done' && !this.visited.has('east-bank');
+    if (this.resumeEastBankCrossing) {
+      this.mapId = 'ferry-village';
+      this.map = MAPS['ferry-village'];
+      this.arrival = { ...RIVERBANK_HERO };
+      this.playOpening = false;
+    }
     if (!previewGroup && !(this.mapId === 'reed-swamp' && this.previewMonsterKey)) {
       if (this.mapId === 'east-pass') {
         this.map = eastPassLadderMap(this.map, this.shortcutOpened(PASS_LADDER_KEY));
@@ -686,6 +710,9 @@ export class GameScene extends Phaser.Scene {
 
   private resetState(): void {
     this.bossAwaitingApproach = false;
+    this.midBossPhaseShown = false;
+    this.shopId = 'merina';
+    this.upgradeCelebration = undefined;
     this.potionPracticePrepared = false;
     this.resonancePracticePrepared = false;
     this.slowedUntil = 0;
@@ -917,7 +944,7 @@ export class GameScene extends Phaser.Scene {
     registerBronzeArt(this);
     this.walkArea = buildMap(this, this.map);
     if (this.mapId === 'east-pass') this.passScenery = new EastPassScenery(this);
-    if (this.mapId === 'ferry-village') this.ferryScenery = new FerryScenery(this);
+    if (this.mapId === 'ferry-village' && this.quests['mist-weaver']?.status !== 'done') this.ferryScenery = new FerryScenery(this);
     // 종소리의 밤, 여관 주인이 물가에 닿은 뒤에는 강 위에 안개 길이 깔려 있다.
     if (this.mapId === 'ferry-village' && ferryNightStep(this.quests) === 2) this.nightBellStage = new NightBellStage(this, { fogPath: true });
     this.placeFernCart();
@@ -931,7 +958,13 @@ export class GameScene extends Phaser.Scene {
       this.rebuildNavigation();
     }
     this.drawStoryProps();
-    if (this.mapId === 'mist-island') this.islandStage = new IslandStage(this, this.quests);
+    if (this.mapId === 'mist-island') {
+      this.islandStage = new IslandStage(this, this.quests);
+      if (cocoonsOnIsland(this.quests)) {
+        this.walkArea.obstacles.push(...COCOON_BODIES);
+        this.rebuildNavigation();
+      }
+    }
     const preview = this.previewNpcGroup;
     if (isFerryArtPreview(preview)) drawFerryArtPreview(this, preview, this.map.spawn);
     this.effects = new CombatEffects(this);
@@ -1039,6 +1072,14 @@ export class GameScene extends Phaser.Scene {
     if (this.playOpening) this.startOpening();
     else if (this.playFestival) this.startFestival();
     else if (this.awakenOnCreate) this.startAwaken();
+    else if (this.resumeEastBankCrossing) {
+      if (!this.companionId) this.setCompanion('joan');
+      this.startEastBankCrossing();
+    }
+    if (this.mapId === 'east-bank' && this.quests['rising-boat']?.status === 'done' && !this.visited.has('east-bank')) {
+      this.visited.add('east-bank');
+      this.saveVisited();
+    }
 
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
     this.game.events.on(Phaser.Core.Events.BLUR, this.clearHoldInputs, this);
@@ -1064,18 +1105,14 @@ export class GameScene extends Phaser.Scene {
     this.impacts?.update(this.now, delta);
     if (this.player) {
       this.minimap?.update(delta, this.player, this.collectMinimap);
-      const exitHidden = this.traveling || !this.player.alive || this.dialogue.isOpen || this.pauseMenu.isOpen
-        || !!this.worldMap?.isOpen || !!this.itemPanel?.isOpen || !!this.characterPanel?.isOpen || !!this.storyChoice?.isOpen
-        || !!this.questJournal?.isOpen || !!this.deathPanel?.isOpen || !!this.guideCard?.isOpen || !!this.opening;
+      const exitHidden = !this.player.alive || this.menuOpen() || !!this.opening;
       const activeDoor = exitHidden ? undefined : this.findDoorTarget();
       this.exitHint?.update(this.player, exitHidden, (exit) => this.exitBlockReason(exit), activeDoor);
       this.doorVisuals?.updateFloor(this.now, activeDoor?.enter
         ? { x: activeDoor.x, y: activeDoor.y, leaving: !activeDoor.enter.to.startsWith('in-') }
         : undefined);
     }
-    this.setQuickButtonsVisible(!this.traveling && !!this.player?.alive && !this.dialogue.isOpen && !this.pauseMenu.isOpen
-      && !this.characterPanel?.isOpen && !this.itemPanel?.isOpen && !this.worldMap?.isOpen && !this.storyChoice?.isOpen
-      && !this.questJournal?.isOpen && !this.deathPanel?.isOpen && !this.guideCard?.isOpen);
+    this.setQuickButtonsVisible(!!this.player?.alive && !this.menuOpen() && !this.opening);
     this.updateGuideHighlight();
     // 게임 안의 모든 시간 계산은 이 시계 하나만 쓴다.
     // 프레임이 끊겨도 이동 거리와 타이밍이 서로 어긋나지 않게 하기 위해서다.
@@ -1112,7 +1149,9 @@ export class GameScene extends Phaser.Scene {
       if (this.traveling) return;
     }
     if (this.upgradeCelebration?.isOpen) {
-      if (escape || this.talkPressed()) this.upgradeCelebration.confirm();
+      let confirm = escape || this.talkPressed();
+      for (const key of this.attackKeys) if (Phaser.Input.Keyboard.JustDown(key)) confirm = true;
+      if (confirm) this.upgradeCelebration.confirm();
       return;
     }
     // 전투 가이드 창: 확인(Enter·Space·E·J·Esc)으로 닫는다. 그동안 게임은 멈춰 있다.
@@ -1643,6 +1682,7 @@ export class GameScene extends Phaser.Scene {
     this.interactables = [...this.map.interactables,
       // 섬에 건너간 뒤로 나루 강가의 밀수선으로 섬을 오간다.
       ...(this.mapId === 'ferry-village' && islandOpen(this.quests) ? [FERRY_ISLAND_BOAT] : []),
+      ...(this.mapId === 'ferry-village' && this.quests['rising-boat']?.status === 'done' ? [FERRY_EAST_BANK_BOAT] : []),
       // 안개 환영을 물리치기 전에는 잠든 여관 주인에게 말을 걸 수 없다(깨우는 것은 물가에서).
       ...this.npcs.filter(npc => !(nightStep === 1 && npc.def.id === 'fog-innkeeper')).map((npc) => npc.spot),
       // 시온의 집 침대 앞: 쉬기 (저장)
@@ -1939,7 +1979,7 @@ export class GameScene extends Phaser.Scene {
    * 습격의 밤이 끝나고 다음 날 아침으로 넘어가는 전환:
    * 완료 보상 팝업이 잠시 보인 뒤 화면이 스르르 어두워지고, "습격 다음 날 아침" 자막을 띄운 뒤 밝은 광장으로 이어진다.
    */
-  private transitionToMorning(at: Point, map: MapId = 'village', text: { title: string; sub: string; boat?: boolean } = { title: '습격 다음 날 아침', sub: '로웬 마을 광장' }): void {
+  private transitionToMorning(at: Point, map: MapId = 'village', text: { title: string; sub: string; boat?: true | 'ferry' } = { title: '습격 다음 날 아침', sub: '로웬 마을 광장' }): void {
     this.traveling = true;
     this.clearAttackInput();
     this.player.setMotion(false);
@@ -1965,19 +2005,26 @@ export class GameScene extends Phaser.Scene {
         fontFamily: 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif',
         fontSize: '17px', color: '#8fa399',
       }).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH_UI + 91).setAlpha(0).setResolution(2);
-      // 배로 건너는 장면: 어둠 속에서 모르간이 노를 젓는 그림이 함께 떠 있다(렌더 시계).
+      // 안개섬을 오갈 때는 모르간의 노 젓기, 동쪽 강변으로 떠날 때는 나루의 배를 쓴다.
       const rowSheet = ISLAND_SHEETS.row;
-      const boat = text.boat && this.textures.exists(rowSheet.key)
-        ? this.add.image(w / 2, h * 0.36, rowSheet.key, rowSheet.frames[0].name).setOrigin(0.5, 0.75).setScrollFactor(0)
-          .setDepth(DEPTH_UI + 91).setAlpha(0).setScale(0.42) : undefined;
-      if (boat) {
+      let boat: Phaser.GameObjects.Image | undefined;
+      if (text.boat === true && this.textures.exists(rowSheet.key)) {
         registerMistIslandArt(this);
+        boat = this.add.image(w / 2, h * 0.36, rowSheet.key, rowSheet.frames[0].name);
+      } else if (text.boat === 'ferry' && this.textures.exists(ferryTexture('ferry-boat'))) {
+        boat = this.add.image(w / 2 - 64, h * 0.36, ferryTexture('ferry-boat')).setName('east-bank-crossing-boat');
+        this.tweens.add({ targets: boat, x: w / 2 + 64, duration: 4400, ease: 'Sine.InOut' });
+        this.tweens.add({ targets: boat, y: h * 0.36 + 6, duration: 720, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      }
+      if (boat) {
+        boat.setOrigin(0.5, 0.75).setScrollFactor(0).setDepth(DEPTH_UI + 91).setAlpha(0).setScale(320 / boat.width);
         title.setY(h * 0.58);
         sub.setY(h * 0.66);
       }
-      const rowTimer = boat ? this.time.addEvent({ delay: 1000 / rowSheet.fps, loop: true, callback: () => {
-        const i = (rowSheet.frames.findIndex(f => f.name === boat.frame.name) + 1) % rowSheet.frames.length;
-        boat.setFrame(rowSheet.frames[i].name);
+      const rowingBoat = text.boat === true ? boat : undefined;
+      const rowTimer = rowingBoat ? this.time.addEvent({ delay: 1000 / rowSheet.fps, loop: true, callback: () => {
+        const i = (rowSheet.frames.findIndex(f => f.name === rowingBoat.frame.name) + 1) % rowSheet.frames.length;
+        rowingBoat.setFrame(rowSheet.frames[i].name);
       } }) : undefined;
       let finishing = false;
       let holdTimer: Phaser.Time.TimerEvent | undefined;
@@ -2014,6 +2061,12 @@ export class GameScene extends Phaser.Scene {
           holdTimer = this.time.delayedCall(boat ? 3600 : 2100, finish);
         },
       });
+    });
+  }
+
+  private startEastBankCrossing(): void {
+    this.transitionToMorning(EAST_BANK_ARRIVAL, 'east-bank', {
+      title: '2장 끝', sub: '동쪽 강변 · 조안이 동료로 합류했다', boat: 'ferry',
     });
   }
 
@@ -2558,10 +2611,13 @@ export class GameScene extends Phaser.Scene {
    * 시온이 쓰러지는 것만 보통 죽음(잔광)이고, 나머지 실패는 대사 뒤 버티기를 처음부터 다시 한다.
    */
   private updateHoldout(time: number): void {
-    if (this.holdoutReloadAt !== undefined && time >= this.holdoutReloadAt) {
-      this.holdoutReloadAt = undefined;
-      const at = { x: this.player.x, y: this.player.y };
-      this.travel({ to: this.mapId, arrive: at, zone: { left: 0, top: 0, right: 0, bottom: 0 }, label: '', labelAt: at });
+    if (this.holdoutReloadAt !== undefined) {
+      this.holdout?.update(time, false);
+      if (time >= this.holdoutReloadAt) {
+        this.holdoutReloadAt = undefined;
+        const at = { x: this.player.x, y: this.player.y };
+        this.travel({ to: this.mapId, arrive: at, zone: { left: 0, top: 0, right: 0, bottom: 0 }, label: '', labelAt: at });
+      }
       return;
     }
     if (!holdoutActive(this.quests, this.mapId) || !this.player.alive) return;
@@ -2584,7 +2640,8 @@ export class GameScene extends Phaser.Scene {
     }
     const holdout = this.holdout;
     if (!holdout) return;
-    holdout.update(time, this.dodgeProgress < 1);
+    const dodging = this.dodgeProgress < 1 || time <= this.dodgeUntil + DODGE.graceMs;
+    holdout.update(time, dodging);
     const caught = holdout.threads.holds(this.player);
     if (caught) this.player.setMotion(false);
     if (holdout.busy) this.bossHud?.setHoldout(holdout.progress, holdout.label, holdout.detail);
@@ -2607,7 +2664,7 @@ export class GameScene extends Phaser.Scene {
       showCaster: visible => caster.character.setVisible(visible),
       showCallout: text => this.hud.showCallout(text),
       push: direction => {
-        this.player.knockback.set(direction.x * ENEMY.knockback * 1.6, direction.y * ENEMY.knockback * 1.6);
+        this.player.knockback.set(direction.x * ENEMY.knockback * 1.6, direction.y * ENEMY.knockback * 1.6 * VERTICAL_SPEED_RATIO);
         this.attackLunge = undefined;
       },
       bind: () => this.stopForMistBind(),
@@ -2656,7 +2713,7 @@ export class GameScene extends Phaser.Scene {
     const fight = this.mistWeaver;
     if (!fight || !this.player.alive) return;
     const { caster, evan, threads, effects, clones } = fight;
-    effects.update(time, this.dodgeProgress < 1);
+    effects.update(time, this.dodgeProgress < 1 || time <= this.dodgeUntil + DODGE.graceMs);
     if (effects.active || effects.sleeping) return;
     const result = clones.update(time);
     if (result?.repelled) this.hud.showCallout('분신을 모두 막았다');
@@ -3372,7 +3429,7 @@ export class GameScene extends Phaser.Scene {
       || !!this.mistWeaver?.effects.active
       || !!this.mistWeaver?.clones.active
       || this.holdoutWarningEnd !== undefined || !!this.holdout?.busy
-      || this.enemies.some((e) => e.state === 'chase' || e.state === 'windup' || e.state === 'recover' || e.state === 'roar' || e.state === 'retreat' || e.state === 'volley' || e.state === 'veil');
+      || this.enemies.some((e) => e.state === 'chase' || e.state === 'windup' || e.state === 'recover' || e.state === 'roar' || e.state === 'retreat' || e.state === 'volley' || e.state === 'veil' || e.state === 'dive');
   }
 
   private setPrimaryAction(action: ActionIcon, label: string): void {
@@ -3457,7 +3514,7 @@ export class GameScene extends Phaser.Scene {
     // 건물 문 앞에서는 "들어가기", 그 밖에는 "대화"
     const enter = target.enter;
     // 실내에서 바깥으로 나가는 문은 "나가기"
-    const boat = target === ISLAND_BOAT_SPOT || target === FERRY_ISLAND_BOAT;
+    const boat = enter?.boat;
     const leaving = enter && !enter.to.startsWith('in-') && !boat;
     const observingPatient = target.id === 'npc-linea' && !chapterCanTalk('linea', this.quests);
     const bridgeLever = target === FOREST_BRIDGE_LEVER;
@@ -3488,7 +3545,8 @@ export class GameScene extends Phaser.Scene {
     } else if (enter && isMapId(enter.to)) {
       this.enterDoor(target);
     } else if (target.inspect) {
-      this.hud.showCallout(target.inspect.text);
+      if (target.dialogue) this.openDialogue(target);
+      else this.hud.showCallout(target.inspect.text);
     } else if (crowd.length >= 2) {
       // 여러 사람이 모여 있으면 누구와 이야기할지 고른다(가장 가까운 사람이 첫 번째).
       this.joystick.vector.set(0, 0);
@@ -3724,12 +3782,17 @@ export class GameScene extends Phaser.Scene {
         );
         if (quest.completed.rewardSkill) this.learnSkill(quest.completed.rewardSkill);
         if (quest.completed.rewardFlask) this.applyFlaskReward(quest.completed.rewardFlask, oldFlaskHeal);
-        // 퀘스트 15: 조안이 동료로 함께 간다.
+        // 퀘스트 14를 마치면 깨어난 사람들을 배에 태운 모래톱으로 옮긴다(퀘스트 15 단계 0: 모래톱의 모르간).
+        if (quest.completed.id === 'mist-weaver') {
+          this.transitionToMorning({ ...ISLAND_LANDING }, 'mist-island', { title: '모래톱', sub: '깨어난 사람들을 배에 태웠다' });
+        }
+        // 퀘스트 15: 조안과 배를 타고 동쪽 강변에 내려 2장을 마친다.
         if (quest.completed.id === 'rising-boat') {
           this.hud.showCallout(`퀘스트 완료: ${quest.completed.title} · 2장 끝 (다음 이야기는 준비 중입니다)`);
           this.setCompanion('joan');
           this.npcs.find(n => n.def.id === 'joan')?.setVisible(false);
           this.interactables = this.interactables.filter(spot => spot.id !== 'npc-joan');
+          this.startEastBankCrossing();
         }
         // 퀘스트 8을 마치면 그날 밤으로 넘어간다(퀘스트 9: 진짜 종소리에 토비가 사라진다).
         if (quest.completed.id === 'two-bells') this.transitionToMorning({ ...FERRY_NIGHT_START }, 'ferry-village', THAT_NIGHT_CAPTION);
@@ -3936,6 +3999,14 @@ export class GameScene extends Phaser.Scene {
    * 약초 기운은 처음 맞을 때까지 이어진다. 다시 시작할 자리는 저장하지 않는다.
    */
   private healAtClinic(): void {
+    if (activeLesson(this.quests)?.id === 'potion') {
+      const refilled = this.refillFlask();
+      this.drawHud();
+      this.hud.showCallout(refilled > 0
+        ? `물약 병을 ${flaskMax(this.flask)}회 채웠다 · 이제 직접 한 모금 마셔 보세요`
+        : '지금은 물약 병으로 직접 회복해 볼 차례예요');
+      return;
+    }
     this.herb = herbBonus(this.stats.maxHp);
     this.player.setMaxHp(this.stats.maxHp + this.herb, true);
     this.internalDamage = 0;
@@ -4021,6 +4092,7 @@ export class GameScene extends Phaser.Scene {
     this.syncFernCart();
     this.syncFerryInnRoof();
     if (this.storyProps) this.drawStoryProps();
+    this.islandStage?.sync(this.quests);
     this.ensureTutorialPracticeState();
     this.interactables = this.interactables.filter(spot => !spot.id.startsWith('story-'));
     for (const marker of this.storyMarkers) marker.destroy();
@@ -4030,6 +4102,7 @@ export class GameScene extends Phaser.Scene {
       'story-pass-herb-1', 'story-pass-herb-2', 'story-pass-herb-3', 'story-pass-herb-4', 'story-pass-herb-5',
       'story-reed-bundle-1', 'story-reed-bundle-2', 'story-reed-bundle-3',
       'story-tangled-net-1', 'story-tangled-net-2', 'story-tangled-net-3',
+      'story-pass-charcoal', 'story-shrine-lantern',
     ]);
     const spotLabels: Record<string, string> = {
       'story-wildflower': '◆ 하늘색 들꽃',
@@ -4053,6 +4126,8 @@ export class GameScene extends Phaser.Scene {
       'story-tangled-net-1': '◆ 엉킨 그물',
       'story-tangled-net-2': '◆ 엉킨 그물',
       'story-tangled-net-3': '◆ 엉킨 그물',
+      'story-pass-charcoal': '◆ 숯 자루',
+      'story-shrine-lantern': '◆ 사당 등잔',
     };
     for (const spot of [...chapterSpots(this.quests, this.mapId), ...chapterTwoSpots(this.quests, this.mapId)]) {
       this.interactables.push(spot);
@@ -4135,10 +4210,15 @@ export class GameScene extends Phaser.Scene {
       this.clearAttackInput();
       if (result === 'success') {
         finn.setStoryAction('kite-hold');
+        this.onResume();
         this.questEvent({ type: 'inspect', spot: 'finn-kite', map: 'ferry-village' });
       } else {
         finn.setStoryAction('kite-ready');
         if (result === 'cancel') { this.onResume(); this.refreshQuests(); return; }
+        this.attackButton.setVisible(false);
+        this.pauseButton.setVisible(false);
+        this.characterButton?.setVisible(false);
+        this.hideTalkMarker();
         this.dialogue.open([{ speaker: '핀', portrait: 'finn', text: '아깝다! 바람은 늘 같은 차례로 불어. 돌풍 오기 전에 강 위에 바람결이 보이거든. 한 번 더 하자!' }], () => this.onResume());
       }
     });
@@ -4374,7 +4454,7 @@ export class GameScene extends Phaser.Scene {
     if (!rows.length) return;
     const filled = this.flask.left - oldCharges;
     this.clearHoldInputs();
-    this.upgradeCelebration.show({
+    this.upgradeCelebration?.show({
       title: capacity > oldCapacity ? '물약 병 확장' : '회복 물약 강화',
       subject: capacity > oldCapacity ? '회복 물약 병' : '도르의 약초 진액',
       rows,
@@ -4423,7 +4503,6 @@ export class GameScene extends Phaser.Scene {
     this.drawHud();
     this.saveInventory();
     this.refreshInventory();
-    this.questEvent({ type: 'item' });
     return true;
   }
 
@@ -4486,7 +4565,7 @@ export class GameScene extends Phaser.Scene {
   /** 전체 지도를 연다. 대화·메뉴·이동 중에는 열지 않는다. */
   private openWorldMap(): void {
     if (!this.player?.alive || this.opening) return;
-    if (!this.worldMap || this.storyChoice?.isOpen || this.worldMap.isOpen || this.dialogue.isOpen || this.pauseMenu.isOpen || this.itemPanel?.isOpen || this.characterPanel?.isOpen || this.questJournal?.isOpen || this.traveling) return;
+    if (!this.worldMap || this.menuOpen()) return;
     this.clearHoldInputs();
     this.attackButton.setVisible(false);
     this.hideTalkMarker();
@@ -4495,12 +4574,15 @@ export class GameScene extends Phaser.Scene {
     this.exitHint?.update(this.player, true, false);
     this.setQuickButtonsVisible(false);
     const blocked = new Set(this.map.exits.filter(e => !!this.exitBlockReason(e)).map(e => e.to));
-    const boat = this.interactables.find(spot => spot.id === 'island-boat' || spot.id === 'ferry-island-boat');
-    const destination = boat?.enter?.to;
-    const boatBlock = destination && isMapId(destination) ? islandBoatBlock(this.quests, this.mapId, destination) : undefined;
-    this.worldMap.setBoat(boat && destination && isMapId(destination) ? { ...boat, target: destination } : undefined);
-    if (boatBlock && destination && isMapId(destination)) blocked.add(destination);
-    const blockNote = boatBlock?.[0]?.text ?? (this.mapId === 'east-stream' ? '동쪽 고갯길은 1장을 마친 뒤 열립니다'
+    const boats = this.interactables.flatMap(({ x, y, enter }) => enter?.boat && isMapId(enter.to) ? [{ x, y, target: enter.to }] : []);
+    let boatBlockNote: string | undefined;
+    for (const boat of boats) {
+      const reason = islandBoatBlock(this.quests, this.mapId, boat.target);
+      if (reason || ferryNight(this.quests)) blocked.add(boat.target);
+      boatBlockNote ??= reason?.[0]?.text;
+    }
+    this.worldMap.setBoats(boats);
+    const blockNote = boatBlockNote ?? (this.mapId === 'east-stream' ? '동쪽 고갯길은 떠날 채비를 마친 뒤 열립니다'
       : ferryNight(this.quests) ? '밤의 종소리가 멈출 때까지 물안개 나루를 떠날 수 없습니다'
       : '습격 중에는 마을 밖 사냥터로 나갈 수 없습니다');
     this.worldMap.show(this.player, { npcs: this.npcs.filter(n => n.visible).map(n => ({ x: n.x, y: n.y })),
@@ -4688,7 +4770,7 @@ export class GameScene extends Phaser.Scene {
     const subject = promoted.map(slot =>
       (slot === 'weapon' ? weaponAppearanceName(gear.rank.weapon) : undefined) ?? SLOT_INFO[slot].name).join(' · ');
     this.clearHoldInputs();
-    this.upgradeCelebration.show({ title: '장비 승급', subject, rows, note });
+    this.upgradeCelebration?.show({ title: '장비 승급', subject, rows, note });
   }
 
   private tradeGear(id: GearId, type: 'buy' | 'sell'): void {
@@ -4728,8 +4810,7 @@ export class GameScene extends Phaser.Scene {
   /** 캐릭터 창을 연다. smithy면 도란의 대장간(장비 구매·판매). 대화·메뉴·이동 중에는 열지 않는다. */
   private openCharacterPanel(tab: CharacterTab, smithy = false, fromPause = false, shop: GearShopId = 'doran'): boolean {
     if (!this.player?.alive || this.opening) return false;
-    if (!this.characterPanel || this.characterPanel.isOpen || this.traveling || this.pauseMenu.isOpen || this.dialogue.isOpen
-      || this.itemPanel?.isOpen || this.worldMap?.isOpen || this.storyChoice?.isOpen) return false;
+    if (!this.characterPanel || this.menuOpen()) return false;
     this.returnToPause = fromPause;
     this.clearHoldInputs();
     this.attackButton.setVisible(false);
@@ -5697,6 +5778,14 @@ export class GameScene extends Phaser.Scene {
     this.storyChoice?.open(() => {
       this.quests = { ...this.quests, [def.id]: accepted[def.id]! };
       this.saveQuests();
+      if (def.id === 'kite-again' && this.mapId === FERRY_INN) {
+        const finn = this.npcs.find(n => n.def.id === 'finn');
+        if (finn) {
+          finn.setVisible(false);
+          finn.setQuestMarker(undefined);
+          this.interactables = this.interactables.filter(spot => spot !== finn.spot);
+        }
+      }
       this.refreshQuests();
       this.hud.showCallout(`새 퀘스트: ${def.title}`);
     }, {
@@ -5902,6 +5991,14 @@ export class GameScene extends Phaser.Scene {
     this.mistWeaver?.clones.clear();
     this.holdout?.clear();
     this.holdout = undefined;
+    if (this.holdoutCaster) {
+      this.holdoutCaster.kill();
+      this.holdoutCaster.character.setVisible(false);
+      this.holdoutCaster = undefined;
+    }
+    if (this.mapId === 'mist-island') {
+      for (const npc of this.npcs) if (npc.def.id === 'evan' || npc.def.id === 'morgan') npc.setVisible(true);
+    }
     this.holdoutWarningEnd = undefined;
     this.bossHud?.hideWarning();
     this.bossHud?.hideBar();
@@ -6436,7 +6533,7 @@ export class GameScene extends Phaser.Scene {
     if (!a) return;
     this.drawAfterglowGlow(time);
     // 보스 등장 경고 동안에는 줍지 못한다: 결계 정중앙의 잔광은 보스가 내려앉은 뒤 싸우면서 되찾는다.
-    if (!this.player.alive || this.opening || this.traveling || this.menuOpen() || this.bossWarningEnd !== undefined) return;
+    if (!this.player.alive || this.opening || this.traveling || this.menuOpen() || this.bossWarningEnd !== undefined || this.holdoutWarningEnd !== undefined) return;
     if (Math.hypot(this.player.x - a.x, this.player.y - a.y) <= AFTERGLOW.pickupRadius) this.reclaimAfterglow();
   }
 

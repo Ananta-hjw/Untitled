@@ -45,4 +45,8 @@ export class FogApparition {
     if (index < sheet.frames.length) this.image.setFrame(sheet.frames[index].name);
     else this.image.setVisible(false);
   }
+
+  destroy(): void {
+    this.image.destroy();
+  }
 }

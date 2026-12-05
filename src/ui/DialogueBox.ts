@@ -210,6 +210,7 @@ export class DialogueBox {
   layout(width: number, height = VIEW_HEIGHT): void {
     this.width = width;
     this.shade.setSize(width, height);
+    this.shade.input?.hitArea.setSize(width, height);
     if (this.isOpen) this.drawPanel();
   }
 

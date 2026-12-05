@@ -791,6 +791,7 @@ test('퀘스트 13~15 안개섬: 건너가 길을 찾고, 버티기 뒤 조안�
   assert.equal(earnedStepFlaskCharges(parseQuests(serializeQuests(state))), 1);
   assert.equal(risingBoatStep(state), 2);
   assert.ok(talk('morgan').stepDone?.wake, '이튿날 아침');
+  assert.match(chapterTwoDialogue('morgan', state)?.[0].text, /곡식.*망루.*여섯 집.*수리/);
   const done = talk('joan');
   assert.equal(done.completed?.id, 'rising-boat');
   assert.equal(earnedStepFlaskCharges(state), 1, '2장 마지막 대화에서 다시 늘지 않는다');
@@ -970,4 +971,25 @@ test('2장의 마지막 메인 퀘스트를 마치면 다음 장이 준비 중�
   assert.equal(chapterTwoFinished({ 'rising-boat': { status: 'done', count: 1 } }), true);
   assert.match(CHAPTER_END_NOTE, /2장 끝/);
   assert.equal(QUESTS.some(q => q.requires === 'rising-boat' && q.main), false, '아직 3장 메인 퀘스트는 없다 (생기면 이 안내를 바꾼다)');
+});
+
+test('퀘스트 14·15 정합성: 구출 후 고치 제거, 단계 2 에반·조안 비겹침과 저녁 노을, 구출 뒤 나루 NPC 대사 갱신', async () => {
+  const { cocoonsOnIsland, ferryDusk } = await import('../src/story/chapterTwo.ts');
+  const mains = QUESTS.filter(q => q.main);
+  const upTo = (id) => Object.fromEntries(mains.slice(0, mains.findIndex(q => q.id === id) + 1)
+    .map(q => [q.id, { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) }]));
+  const step0 = { ...upTo('mist-weaver'), 'rising-boat': { status: 'active', count: 0, step: 0 } };
+  assert.equal(cocoonsOnIsland(step0), false, '퀘스트 15가 시작되면 사당 마당 고치는 비워진다');
+  const step2 = { ...upTo('mist-weaver'), 'rising-boat': { status: 'active', count: 0, step: 2 } };
+  assert.equal(ferryDusk(step2), true, '퀘스트 15 단계 2는 저녁 노을이다');
+  const ferryPeople = chapterTwoNpcs(step2, 'ferry-village');
+  const evan = ferryPeople.find(n => n.id === 'evan');
+  const joan = ferryPeople.find(n => n.id === 'joan');
+  assert.ok(evan && joan);
+  assert.ok(Math.hypot(evan.x - joan.x, evan.y - joan.y) > 220, '에반과 조안이 겹치지 않는다');
+  assert.equal(evan.storyAction, undefined, '에반은 앉아 있지 않다');
+  const afterAll = upTo('rising-boat');
+  assert.match(chapterTwoDialogue('evan', afterAll)[0].text, /배는 다시 뜬다/);
+  assert.match(chapterTwoDialogue('morgan', afterAll)[0].text, /갚아야 할 빚/);
+  assert.match(chapterTwoDialogue('fog-innkeeper', afterAll)[0].text, /안개가 걷히고/);
 });

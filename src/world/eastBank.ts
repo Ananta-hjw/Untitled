@@ -1,0 +1,38 @@
+import type { GameMap } from './maps.ts';
+import type { Interactable } from './interactables.ts';
+import { ferryTexture } from './ferryVillage.ts';
+
+export const EAST_BANK_ARRIVAL = { x: 660, y: 575 };
+export const EAST_BANK_TRAIL: Interactable = {
+  id: 'east-bank-trail', x: 1195, y: 467, radius: 100, markerHeight: 108,
+  inspect: { label: '동쪽 숲길', text: '여러 사람의 발자국이 동쪽 숲으로 이어진다.' },
+  dialogue: 'east-bank-trail',
+};
+export const FERRY_EAST_BANK_BOAT: Interactable = {
+  id: 'ferry-east-bank-boat', x: 3410, y: 2150, radius: 105, markerHeight: 115,
+  enter: { to: 'east-bank', at: EAST_BANK_ARRIVAL, label: '동쪽 강변으로', boat: true },
+};
+
+export const EAST_BANK: GameMap = {
+  id: 'east-bank',
+  name: '동쪽 강변',
+  hint: '동쪽 강변 · 조안과 동쪽 숲길에 남은 흔적을 살펴보세요',
+  artBounds: { left: 0, top: 0, right: 1536, bottom: 1024 },
+  bounds: { left: 510, top: 225, right: 1450, bottom: 885 },
+  walkPolygon: [610, 225, 1360, 225, 1450, 350, 1450, 775, 1290, 885, 640, 885, 530, 790, 510, 620, 540, 400],
+  props: [
+    { frame: 'ferry-boat', texture: ferryTexture('ferry-boat'), x: 345, y: 700, width: 248 },
+    { frame: 'mooring-post', texture: ferryTexture('mooring-post'), x: 466, y: 640, width: 42 },
+    { frame: 'sign', x: EAST_BANK_TRAIL.x, y: EAST_BANK_TRAIL.y - 37, width: 78,
+      label: '동쪽 숲길', footprint: { rx: 14, ry: 10 } },
+  ],
+  buildings: [],
+  npcs: [],
+  spawn: EAST_BANK_ARRIVAL,
+  enemies: [],
+  exits: [],
+  interactables: [EAST_BANK_TRAIL, {
+    id: 'east-bank-ferry-boat', x: 558, y: 641, radius: 105, markerHeight: 115,
+    enter: { to: 'ferry-village', at: { x: 3250, y: 2120 }, label: '물안개 나루로', boat: true },
+  }],
+};

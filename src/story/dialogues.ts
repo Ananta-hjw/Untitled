@@ -73,6 +73,10 @@ export const DIALOGUES = {
   'npc-joan': [
     { speaker: '조안', portrait: 'joan', text: '여울 너머까지는 내가 안내할게. 강가에서는 발밑부터 살펴.' },
   ],
+  'east-bank-trail': [
+    { speaker: HERO_NAME, portrait: 'hero-neutral', text: '길가 진흙에 여러 사람의 발자국이 남았어. 모두 숲 쪽으로 향하고 있어.' },
+    { speaker: '조안', portrait: 'joan', text: '여기가 아빠가 말한 동쪽 숲길이야. 그 무리도 이 길을 탔겠지. 숲에 들어가면 이 흔적부터 따라가자.' },
+  ],
   'npc-marta': [
     { speaker: '마르타', portrait: 'marta', text: '쇠도 청동도 서두르면 못 써. 어디, 고칠 물건이 있느냐?' },
   ],

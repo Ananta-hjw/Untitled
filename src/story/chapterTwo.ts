@@ -58,7 +58,7 @@ export const FERRY_OUTSIDE_PEOPLE: NpcDef[] = [
   // 서브 퀘스트 "엉킨 그물"의 의뢰인: 어부의 집 앞 그물 건조대 곁 강가
   { id: 'ferry-fisher', name: '나루 어부', role: '실종된 어부의 동료', x: 2300, y: 2440, height: 146, dialogue: 'npc-ferry-fisher', facing: 'down-right' },
 ];
-const FISHING_ELDER: NpcDef = {
+export const FISHING_ELDER: NpcDef = {
   id: 'fishing-elder', name: '낚시 노인', role: '강가의 낚시꾼', x: 3080, y: 2845, height: 138,
   dialogue: 'npc-fishing-elder', facing: 'down-right', storyAction: 'fish-idle', talkOffsetX: -42,
 };
@@ -153,9 +153,9 @@ export function twoBellsStep(state: QuestState): number | undefined {
   return p?.status === 'active' ? (p.step ?? 0) : undefined;
 }
 
-/** 해 질 무렵의 나루: 핀에게 창고 쪽 종소리 이야기를 들은 뒤(퀘스트 8 단계 1부터) 끝날 때까지 바깥에 노을이 진다. */
+/** 해 질 무렵의 나루: 퀘스트 8(단계 1~) 또는 퀘스트 15 2단계(저녁의 모르간) 동안 바깥에 노을이 진다. */
 export function ferryDusk(state: QuestState): boolean {
-  return (twoBellsStep(state) ?? 0) >= 1;
+  return (twoBellsStep(state) ?? 0) >= 1 || risingBoatStep(state) === 2;
 }
 export const FERRY_INN: MapId = 'in-ferry-inn';
 
@@ -519,6 +519,23 @@ export function chapterTwoDialogue(npc: NpcId, state: QuestState): DialogueLine[
       'fisher-daughter': [{ speaker: '어부의 딸', portrait: 'fisher-daughter', text: '아빠가 강에서 잃은 형 이름을 불렀어.' }],
       'herbalist-elder': [{ speaker: '약초 가게 할머니', portrait: 'herbalist-elder', text: '영감이 먼저 간 딸아이를 찾는다고 문을 열었지.' }],
     } : {}),
+    // 퀘스트 14 "안개를 잣는 자" 뒤: 안개가 걷히고 실종자들이 돌아온 뒤의 평소 대사
+    ...(state['mist-weaver']?.status === 'done' ? {
+      evan: [{ speaker: '에반', portrait: 'evan', text: state['rising-boat']?.status === 'done'
+        ? '배는 다시 뜬다. 강 건너까지 잘 다녀오너라. 조안, 무리하지 말고.'
+        : '안개가 걷혔다. …조안이 숨을 쉬고 있어.' }],
+      morgan: [{ speaker: '모르간', portrait: 'morgan', text: state['rising-boat']?.status === 'done' || risingBoatStep(state) === 3
+        ? '나루에 갚아야 할 빚이 많소. 곡식은 굶는 집부터 돌렸소. 어젯밤엔 망루에서 사당 종소리를 들었고. 오늘은 여섯 집에 들르고 나루 수리도 거들 참이오.'
+        : '모두 무사히 돌아왔소. …이제 내가 치를 차례군.' }],
+      ...(state['kite-again']?.status !== 'done' ? {
+        finn: [{ speaker: '핀', portrait: 'finn', text: '안개가 걷혔어! 토비 형도 돌아왔고, 이제 밤에도 안 무서워.' }],
+      } : {}),
+      'fog-innkeeper': [{ speaker: '여관 주인', portrait: 'fog-innkeeper', text: '안개가 걷히고 나니 밤이 이렇게 조용했나 싶구먼. 언제든 편히 쉬어 가게.' }],
+      'ferry-fisher': [{ speaker: '나루 어부', portrait: 'ferry-fisher', text: '안개가 걷혀서 이제 다시 배를 띄울 수 있어! 강바람이 아주 상쾌하군.' }],
+      'mill-apprentice': [{ speaker: '방앗간 젊은이', portrait: 'mill-apprentice', text: '형이 돌아왔어요. …정말 고맙습니다. 대장간에서 제가 저지른 일도 평생 잊지 않겠습니다.' }],
+      'fisher-daughter': [{ speaker: '어부의 딸', portrait: 'fisher-daughter', text: '아빠가 무사히 돌아오셨어요. 이제 다시 같이 그물을 손볼 수 있어요.' }],
+      'herbalist-elder': [{ speaker: '약초 가게 할머니', portrait: 'herbalist-elder', text: '영감이 깨어나자마자 따뜻한 국부터 찾더구나. 자네 덕분이야, 고맙네.' }],
+    } : {}),
   };
   return lines[npc];
 }
@@ -750,7 +767,7 @@ export const JOAN_MORNING = { x: 2650, y: 2720 };
 /** 나루 강가에서 안개섬으로 가는 배 (퀘스트 13에서 건너간 뒤로) */
 export const FERRY_ISLAND_BOAT: Interactable = {
   id: 'ferry-island-boat', x: 3160, y: 2720, radius: 110, markerHeight: 120,
-  enter: { to: 'mist-island', at: { ...ISLAND_LANDING }, label: '배를 타고 안개섬으로' },
+  enter: { to: 'mist-island', at: { ...ISLAND_LANDING }, label: '배를 타고 안개섬으로', boat: true },
 };
 
 /** 섬에 건너간 뒤로(퀘스트 13 단계 2부터) 나루와 섬을 배로 오갈 수 있다. */
@@ -795,9 +812,9 @@ export function tobyAtForge(state: QuestState): boolean {
 export function cocoonsReleased(state: QuestState): boolean {
   return state['mist-weaver']?.status === 'done' || mistWeaverStep(state) === 2;
 }
-/** 고치가 섬에 있는지: 구출된 사람들은 배로 떠난다(퀘스트 15 단계 1부터). */
+/** 고치가 섬에 있는지: 퀘스트 15가 시작되면 깨어난 사람들은 모래톱 배로 옮겨진다. */
 export function cocoonsOnIsland(state: QuestState): boolean {
-  return !(state['rising-boat']?.status === 'done' || (risingBoatStep(state) ?? 0) >= 1);
+  return !(state['rising-boat']?.status === 'done' || risingBoatStep(state) !== undefined);
 }
 
 /** 모래톱 곁: 섬을 둘러보는 동안 종을 지키는 에반과 모르간 */
@@ -831,11 +848,14 @@ export function riverbankPlacement(state: QuestState, people: NpcDef[]): NpcDef[
   if (away) return people.filter(n => n.id !== 'evan' && n.id !== 'morgan');
   // 단계 1: 에반이 조안을 부축해 세운다(한 그림). 단계 2: 저녁의 모르간(배 손질을 멈춘다). 단계 3: 아침의 조안.
   if (q15 === 1) return [...people.filter(n => n.id !== 'evan'), { ...JOAN, ...JOAN_RIVERBANK, facing: 'down-left', storyAction: 'supported-stand' }];
-  // 단계 2에는 혼자 일어선 조안도 강가에 서 있다(서브 10 "사당의 등불"을 부탁한다).
-  if (q15 === 2) return [...people.map(n => n.id === 'morgan' ? { ...n, storyAction: undefined } : n),
-    { ...JOAN, ...JOAN_RIVERBANK, facing: 'down-left' }];
+  // 단계 2에는 혼자 일어선 조안도 강가에 서 있다(서브 10 "사당의 등불"을 부탁한다). 에반과 겹치지 않게 서쪽 자리에 둔다.
+  if (q15 === 2) return [...people.map(n => n.id === 'morgan' ? { ...n, storyAction: 'confession-kneel' } : n.id === 'evan' ? { ...n, storyAction: undefined } : n),
+    { ...JOAN, ...JOAN_MORNING, facing: 'right' }];
   if (q15 === 3) return [...people.map(n => n.id === 'evan' ? { ...n, storyAction: undefined, facing: 'left' as const } : n),
     { ...JOAN, ...JOAN_MORNING, facing: 'right' }];
+  if (state['rising-boat']?.status === 'done') {
+    return people.map(n => n.id === 'evan' || n.id === 'morgan' ? { ...n, storyAction: undefined } : n);
+  }
   return people;
 }
 

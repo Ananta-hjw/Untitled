@@ -131,6 +131,12 @@ export class MistWeaverEffects {
     this.events.showCaster(!this.dormant);
   }
 
+  destroy(): void {
+    this.motion = undefined;
+    this.effect.destroy();
+    this.ring.destroy(true);
+  }
+
   update(now: number, dodging: boolean): void {
     const motion = this.motion;
     if (!motion) return;
@@ -165,7 +171,8 @@ export class MistWeaverEffects {
           motion.released = true;
           const dx = this.player.x - this.caster.x, dy = this.player.y - this.caster.y;
           const forward = dx * d.x + dy * d.y;
-          const inLine = forward >= 0 && forward <= reach && Math.abs(dx * d.y - dy * d.x) <= (motion.aim ? 80 : 57);
+          const maxForward = motion.aim ? Math.hypot(motion.aim.at.x - this.caster.x, motion.aim.at.y - this.caster.y) : reach;
+          const inLine = forward >= 0 && forward <= maxForward && Math.abs(dx * d.y - dy * d.x) <= (motion.aim ? 80 : 57);
           if (!dodging && inLine) this.events.push(d);
           if (motion.aim) {
             if (inLine && !dodging) motion.aim.blocked?.();

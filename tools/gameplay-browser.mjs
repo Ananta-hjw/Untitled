@@ -7673,6 +7673,89 @@ test('나루 귀환: 약초 가게 할머니가 물약 병을 최대 3회로 늘
   }
 });
 
+test('2장 마지막 도강: 앱을 닫아도 도강을 이어 보고 조안과 동쪽 숲길을 살펴본다', { timeout: 90000 }, async () => {
+  await load('ferry-village');
+  const state = {};
+  for (const quest of QUESTS) {
+    if (quest.id === 'rising-boat') break;
+    if (quest.main) state[quest.id] = { status: 'done', count: 0 };
+  }
+  state['rising-boat'] = { status: 'active', count: 0, step: 3 };
+  const previous = await evaluate(`(() => {
+    const keys = ['untitled-rpg.quests', 'untitled-rpg.companion', 'untitled-rpg.visited', 'untitled-rpg.rest'];
+    const saved = keys.map(key => [key, localStorage.getItem(key)]);
+    localStorage.setItem(keys[0], ${JSON.stringify(serializeQuests(state))});
+    localStorage.removeItem(keys[1]);
+    localStorage.setItem(keys[2], '[]');
+    localStorage.setItem(keys[3], JSON.stringify({ version: 1, point: 'ferry-inn' }));
+    return saved;
+  })()`);
+  try {
+    await load('ferry-village');
+    const voyage = await evaluate(`(async () => {
+      const g = window.__game;
+      const s = g.scene.getScene('game');
+      let time = performance.now();
+      const step = () => g.headlessStep(time += 16, 16);
+      const waitForMap = async map => {
+        for (let i = 0; i < 450; i++) {
+          step();
+          if (s.mapId === map && s.sys.isActive() && s.minimap?.title.text === s.map.name && !s.traveling) return;
+          await new Promise(resolve => setTimeout(resolve, 8));
+        }
+        throw Error('지도 이동 시간 초과: ' + map);
+      };
+      const canLeaveEarly = s.interactables.some(spot => spot.id === 'ferry-east-bank-boat');
+      s.openDialogue(s.npcs.find(npc => npc.def.id === 'joan').spot);
+      while (s.dialogue.isOpen) s.dialogue.advance();
+      const departed = s.traveling && s.quests['rising-boat'].status === 'done';
+      const rewardedGold = s.inventory.gold;
+      s.scene.restart({ fromTitle: true });
+      await waitForMap('east-bank');
+      const noDuplicateReward = s.inventory.gold === rewardedGold;
+      const bg = s.children.getByName('map-art-background');
+      const arrival = [s.companion?.def.id, bg.displayWidth, bg.displayHeight, bg.scaleX, bg.scaleY, s.walkArea.contains(s.player.x, s.player.y)];
+      const clue = s.interactables.find(spot => spot.id === 'east-bank-trail');
+      s.player.placeAt(clue.x, clue.y);
+      step();
+      const canInspect = s.attackButton.text.text === '살펴보기';
+      s.attackButton.pressed = true;
+      step();
+      const clueDialogue = s.dialogue.isOpen && s.dialogue.lines.some(line => line.speaker === '조안' && line.text.includes('동쪽 숲길'));
+      while (s.dialogue.isOpen) s.dialogue.advance();
+      const board = async (id, destination) => {
+        const spot = s.interactables.find(spot => spot.id === id);
+        s.player.placeAt(spot.x, spot.y);
+        step();
+        if (s.attackButton.text.text !== '배 타기') throw Error(id + ': ' + s.attackButton.text.text);
+        s.attackButton.pressed = true;
+        await waitForMap(destination);
+      };
+      await board('east-bank-ferry-boat', 'ferry-village');
+      const ferrySpots = s.interactables.filter(spot => spot.enter?.boat).map(spot => spot.enter.to).sort();
+      await board('ferry-east-bank-boat', 'east-bank');
+      const finalCompanion = s.companion?.def.id;
+      s.scene.restart({ fromTitle: true });
+      await waitForMap('in-ferry-inn');
+      return { canLeaveEarly, departed, noDuplicateReward, arrival, canInspect, clueDialogue, ferrySpots, finalCompanion };
+    })()`, 60000);
+    assert.deepEqual(voyage, {
+      canLeaveEarly: false, departed: true, noDuplicateReward: true, arrival: ['companion-joan', 1536, 1024, 1, 1, true],
+      canInspect: true, clueDialogue: true,
+      ferrySpots: ['east-bank', 'mist-island'], finalCompanion: 'companion-joan',
+    });
+    await load('mist-island');
+    assert.deepEqual(await evaluate(`window.__game.scene.getScene('game').enemies.filter(enemy=>enemy.kind==='mist-phantom').map(enemy=>enemy.level)`), [12, 13, 12]);
+  } finally {
+    await evaluate(`(() => {
+      for (const [key, value] of ${JSON.stringify(previous)}) {
+        if (value === null) localStorage.removeItem(key);
+        else localStorage.setItem(key, value);
+      }
+    })()`);
+  }
+});
+
 test('2장 UI: 연 날리기는 전용 입력을 쓰며 일시정지 중에는 타이머가 멈춘다', async () => {
   const mains = QUESTS.filter(q => q.main);
   const quests = Object.fromEntries(mains.slice(0, mains.findIndex(q => q.id === 'mist-weaver') + 1)
@@ -7757,4 +7840,69 @@ test('2장 UI: 안개섬 바닥은 1:1이고, 전체 지도와 갈림길에서 �
   assert.equal(result.real, true);
   assert.equal(result.illusory, false);
   assert.equal(result.hudX, 640);
+});
+
+test('2장 후반 회귀: 방어구 승급 필요 재료 표시·낚시 노인 이름·시아 환영 동적 생성·축하 카드 큐·안개섬 이어하기·연 날리기 가드', async () => {
+  // 1) 대장간 방어구 승급 6번째 줄('필요 재료') 표시, 낚시 노인 이름, UpgradeCelebration FIFO 큐
+  await load('village&companion=none');
+  const uiChecks = await evaluate(`(async () => {
+    const { npcName } = await import('/src/ui/QuestTracker.ts');
+    const s = window.__game.scene.getScene('game');
+    s.quests['first-sword'] = { status: 'done', count: 1 };
+    s.openCharacterPanel('equip', true, false, 'doran');
+    const cp = s.characterPanel;
+    cp.switchShopTab('promote');
+    cp.selectSlot('head');
+    const visibleSpecs = cp.detailSpecs.filter(sp => sp.label.visible).map(sp => sp.label.text);
+    cp.close();
+
+    const order = [];
+    s.upgradeCelebration.show({ title: '첫째', subject: 'A', rows: [{ label: 'L1', before: '1', after: '2' }, { label: 'L2', before: '3', after: '4' }] }, () => order.push('first'));
+    s.upgradeCelebration.show({ title: '둘째', subject: 'B', rows: [{ label: 'L1', before: '5', after: '6' }] }, () => order.push('second'));
+    const firstTitle = s.upgradeCelebration.title.text;
+    s.upgradeCelebration.confirm();
+    const secondTitle = s.upgradeCelebration.title.text;
+    const secondRowHidden = !s.upgradeCelebration.rows[1][0].visible;
+    s.upgradeCelebration.confirm();
+    const closed = !s.upgradeCelebration.isOpen;
+    return { fisherName: npcName('fishing-elder'), visibleSpecs, firstTitle, secondTitle, secondRowHidden, closed, order };
+  })()`);
+  assert.equal(uiChecks.fisherName, '낚시 노인');
+  assert.ok(uiChecks.visibleSpecs.includes('필요 재료'), `방어구 승급 필요 재료 누락: ${uiChecks.visibleSpecs}`);
+  assert.equal(uiChecks.firstTitle, '첫째');
+  assert.equal(uiChecks.secondTitle, '둘째');
+  assert.equal(uiChecks.secondRowHidden, true);
+  assert.equal(uiChecks.closed, true);
+  assert.deepEqual(uiChecks.order, ['first', 'second']);
+
+  // 2) 안개섬 퀘스트 13 단계 2 -> 3 진행 시 시아 환영 즉시 생성 & 타이틀 이어하기 시 안개섬 유지
+  const mains = QUESTS.filter(q => q.main);
+  const q13 = Object.fromEntries(mains.slice(0, mains.findIndex(q => q.id === 'mist-island'))
+    .map(q => [q.id, { status: 'done', count: 0 }]));
+  q13['mist-island'] = { status: 'active', count: 0, step: 2 };
+  await load('mist-island&companion=none');
+  await evaluate(`localStorage.setItem('untitled-rpg.quests', ${JSON.stringify(serializeQuests(q13))}); true`);
+  await load('mist-island&companion=none');
+  const islandCheck = await evaluate(`(() => {
+    const s = window.__game.scene.getScene('game');
+    const siaBefore = !!s.islandStage.sia;
+    s.questEvent({ type: 'inspect', map: 'mist-island', spot: 'island-fork' });
+    const siaAfter = !!s.islandStage.sia;
+    history.replaceState(null, '', '/');
+    localStorage.setItem('untitled-rpg.rest', JSON.stringify({ version: 1, point: 'ferry-inn' }));
+    window.__game.loop.wake();
+    s.scene.restart({ fromTitle: true });
+    return { siaBefore, siaAfter };
+  })()`);
+  assert.equal(islandCheck.siaBefore, false);
+  assert.equal(islandCheck.siaAfter, true, '갈림길 조사 직후 시아 환영이 즉시 생성된다');
+  await until(() => evaluate("window.__game.scene.getScene('game')?.player && window.__game.scene.getScene('game')?.mapId === 'mist-island'"));
+  const continuedOnIsland = await evaluate(`(() => {
+    window.__game.loop.sleep();
+    const s = window.__game.scene.getScene('game');
+    localStorage.removeItem('untitled-rpg.quests');
+    localStorage.removeItem('untitled-rpg.rest');
+    return s.mapId;
+  })()`);
+  assert.equal(continuedOnIsland, 'mist-island', '안개섬 진행 중 이어하기 시 섬 모래톱으로 복귀한다');
 });
