@@ -33,17 +33,15 @@ export type CompanionId = 'joan';
 export interface CompanionDef {
   id: CompanionId;
   name: string;
-  /**
-   * 전투 수치는 테온의 프로필을 재사용한다. 외형은 visualSkin의 조안 SD를 쓴다.
-   * 조안의 걷기·전투 시트가 준비되면 별도 전투 프로필로 교체한다.
-   */
-  skin: 'teon';
+  /** 전투 프로필(config.ts NPC_COMBAT.profiles): 조안은 긴 노로 싸우는 창술사 프로필이다. */
+  skin: 'joan';
+  /** 그림: 조안 자신의 걷기·전투 SD */
   visualSkin: 'joan';
   height: number;
 }
 
 export const COMPANIONS: Record<CompanionId, CompanionDef> = {
-  joan: { id: 'joan', name: '조안', skin: 'teon', visualSkin: 'joan', height: 142 },
+  joan: { id: 'joan', name: '조안', skin: 'joan', visualSkin: 'joan', height: 142 },
 };
 
 export const COMPANION_SAVE_KEY = 'untitled-rpg.companion';

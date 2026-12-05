@@ -49,8 +49,25 @@ test('동료 저장은 아는 동료만 읽고, 동료의 NPC 정의는 전투 �
     const npc = companionNpcDef(def.id, { x: 10, y: 20 });
     assert.equal(npc.id, `companion-${def.id}`);
     assert.equal(npc.name, def.name);
-    assert.equal(npcSkin(npc), 'joan', '전투 프로필을 재사용해도 외형은 조안');
+    assert.equal(npcSkin(npc), 'joan', '외형은 조안 자신의 그림');
     assert.equal(npc.dialogue, 'npc-joan');
     assert.deepEqual([npc.x, npc.y, npc.wander, npc.shop], [10, 20, undefined, undefined]);
   }
+});
+
+test('조안은 자기 전투 프로필(긴 노)로 싸운다: 테온보다 멀리서 닿지만 준비가 길고 뜸하다', async () => {
+  const { fighterReach, NpcFighter } = await import('../src/entities/npcCombat.ts');
+  const { NPC_COMBAT } = await import('../src/config.ts');
+  assert.equal(COMPANIONS.joan.skin, 'joan', '테온 프로필을 빌리지 않는다');
+  const joan = fighterReach('joan'), teon = fighterReach('teon');
+  assert.equal(teon.attackRange, NPC_COMBAT.attackRange, '적지 않은 값은 공통 값');
+  assert.ok(joan.attackRange > teon.attackRange && joan.hitRange > teon.hitRange, '더 멀리서 찌른다');
+  assert.ok(joan.hitRange > joan.attackRange, '다가선 거리에서 친 공격은 닿는다');
+  assert.ok(joan.attackWindupMs > teon.attackWindupMs && joan.attackCooldownMs > teon.attackCooldownMs, '대신 느리고 뜸하다');
+  // 테온이라면 닿지 않을 거리의 적에게도 조안은 그 자리에서 공격을 시작한다.
+  const fighter = new NpcFighter('joan');
+  const target = { id: 1, x: teon.attackRange + 20, y: 0, alive: true, attacking: false };
+  const plan = fighter.step(1000, { x: 0, y: 0 }, [target], () => true);
+  assert.equal(plan.pose, 'attack');
+  assert.equal(fighter.step(1000 + joan.attackWindupMs, { x: 0, y: 0 }, [target], () => true).strike, 1);
 });

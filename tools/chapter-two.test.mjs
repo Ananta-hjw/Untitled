@@ -953,3 +953,21 @@ test('서브 6 마르타의 풀무: 토비가 풀무로 돌아온 뒤 마르타 
   assert.equal(GEAR['bronze-ring'].sellPrice, 0);
   assert.ok(chapterTwoNpcs(done.state, 'in-ferry-marta-smithy').some(n => n.id === 'toby'), '끝난 뒤에도 토비는 풀무 앞에 있다');
 });
+
+test('퀘스트 13 안개섬을 마치면 섬에서 쓴 마르타의 밀랍 귀마개가 기념품으로 남는다', async () => {
+  const { QUESTS: all } = await import('../src/story/quests.ts');
+  const { ITEMS: items } = await import('../src/items/inventory.ts');
+  const quest = all.find(q => q.id === 'mist-island');
+  assert.ok(quest.rewardItems.some(i => i.id === 'marta-wax-earplug' && i.count === 1));
+  assert.equal(items['marta-wax-earplug'].kind, 'keepsake');
+  assert.equal(items['marta-wax-earplug'].sellPrice, 0);
+});
+
+test('2장의 마지막 메인 퀘스트를 마치면 다음 장이 준비 중이라는 안내를 남긴다', async () => {
+  const { chapterTwoFinished, CHAPTER_END_NOTE } = await import('../src/story/chapterTwo.ts');
+  assert.equal(chapterTwoFinished({}), false);
+  assert.equal(chapterTwoFinished({ 'rising-boat': { status: 'active', count: 0, step: 3 } }), false);
+  assert.equal(chapterTwoFinished({ 'rising-boat': { status: 'done', count: 1 } }), true);
+  assert.match(CHAPTER_END_NOTE, /2장 끝/);
+  assert.equal(QUESTS.some(q => q.requires === 'rising-boat' && q.main), false, '아직 3장 메인 퀘스트는 없다 (생기면 이 안내를 바꾼다)');
+});

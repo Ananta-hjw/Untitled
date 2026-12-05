@@ -3,7 +3,7 @@ import { DEPTH_UI } from '../config';
 import { currentObjective, reportTo, trackedQuests, type QuestState } from '../story/quests';
 import { NPCS } from '../world/npcs';
 import { CHAPTER_TWO_CAST, FOG_INNKEEPER, SUPPORTING_CAST } from '../world/chapterTwoNpcs';
-import { FERN } from '../story/chapterTwo';
+import { CHAPTER_END_NOTE, FERN, chapterTwoFinished } from '../story/chapterTwo';
 
 const FONT = 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
 // 보고할 사람의 이름: 1장 마을 사람과 2장 인물(페른, 도르, 나루 사람들)
@@ -30,13 +30,16 @@ export class QuestTracker {
   }
 
   refresh(state: QuestState): void {
-    const lines = trackedQuests(state).slice(0, MAX_LINES).map(({ quest, progress }) => {
+    const tracked = trackedQuests(state);
+    // 마지막 장을 마치고 진행할 메인 퀘스트가 없으면, 이야기가 끝난 것이 아니라 다음 장이 준비 중임을 알린다.
+    const chapterEnd = chapterTwoFinished(state) && !tracked.some(t => t.quest.main);
+    const lines = tracked.slice(0, chapterEnd ? MAX_LINES - 1 : MAX_LINES).map(({ quest, progress }) => {
       const tag = quest.main ? '◆ ' : '◇ ';
       if (progress.status === 'ready') return `${tag}${quest.title} · ${npcName(reportTo(quest))}에게 보고`;
       const objective = currentObjective(quest, progress);
       return `${tag}${quest.title} · ${objective.label} ${progress.count}/${objective.need}`;
     });
-    this.text.setText(['퀘스트 ▸', ...lines]);
+    this.text.setText(['퀘스트 ▸', ...(chapterEnd ? [CHAPTER_END_NOTE] : []), ...lines]);
   }
 
   setVisible(visible: boolean): void {

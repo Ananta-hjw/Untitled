@@ -109,6 +109,11 @@ export const NPC_COMBAT = {
     ruan: { hp: 180, damage: 9 },
     teon: { hp: 120, damage: 6 },
     soldier: { hp: 75, damage: 4 },
+    /**
+     * 조안(창술사, 사공의 긴 노): 더 멀리서 찌르고 닿지만 준비가 길고 뜸하게 친다.
+     * 위의 공통 값(attackRange 등)을 이 사람만 바꾼다.
+     */
+    joan: { hp: 120, damage: 6, attackRange: 150, hitRange: 185, attackWindupMs: 280, attackMs: 620, attackCooldownMs: 1750 },
   },
 } as const;
 

@@ -9,7 +9,7 @@
 | 폴더 | 파일 이름 |
 | --- | --- |
 | `items/` (소모품·재료) | `slime-gel`, `antidote-herb`, `iron-shard`, `bronze-ingot`, `resonance-ore` |
-| `items/` (기념품) | `serena-lunch`, `sia-pebble`, `vernel-memo`, `linea-letter-paper`, `joan-oar` |
+| `items/` (기념품) | `serena-lunch`, `sia-pebble`, `vernel-memo`, `linea-letter-paper`, `joan-oar`, `marta-wax-earplug`(아직 그림 없음, 임시 아이콘) |
 | `items/` (장신구) | `clover-charm`, `blue-bead`, `wildflower-bracelet`, `bronze-bell-earring`, `reed-knot-bracelet`, `finn-kite-charm`, `bronze-ring` |
 | `stats/` (능력치) | `str`, `vit`, `def`, `dex` |
 | `slots/` (빈 장비 칸, 흐리게 표시) | `weapon`, `head`, `body`, `hands`, `feet`, `accessory` |

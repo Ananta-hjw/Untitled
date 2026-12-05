@@ -10,9 +10,24 @@ export function isFighterSkin(skin: string): skin is FighterSkin {
   return Object.hasOwn(NPC_COMBAT.profiles, skin);
 }
 
+/** 한 사람의 공격 거리와 박자: 프로필에 적힌 값이 있으면 그것, 없으면 공통 값 */
+export interface FighterReach { attackRange: number; hitRange: number; attackWindupMs: number; attackMs: number; attackCooldownMs: number }
+
+export function fighterReach(skin: FighterSkin): FighterReach {
+  const p: Partial<FighterReach> & { hp: number } = NPC_COMBAT.profiles[skin];
+  return {
+    attackRange: p.attackRange ?? NPC_COMBAT.attackRange,
+    hitRange: p.hitRange ?? NPC_COMBAT.hitRange,
+    attackWindupMs: p.attackWindupMs ?? NPC_COMBAT.attackWindupMs,
+    attackMs: p.attackMs ?? NPC_COMBAT.attackMs,
+    attackCooldownMs: p.attackCooldownMs ?? NPC_COMBAT.attackCooldownMs,
+  };
+}
+
 /** 피해와 동작 전환을 게임 시계로 처리한다. 공격 한 번은 한 대상에게 한 번만 닿는다. */
 export class NpcFighter {
   readonly skin: FighterSkin;
+  readonly reach: FighterReach;
   hp: number;
   pose: NpcCombatPose = 'guard';
   facingX = 1;
@@ -25,7 +40,7 @@ export class NpcFighter {
   private guardReadyAt = 0;
   private invulnerableUntil = 0;
 
-  constructor(skin: FighterSkin) { this.skin = skin; this.hp = NPC_COMBAT.profiles[skin].hp; }
+  constructor(skin: FighterSkin) { this.skin = skin; this.reach = fighterReach(skin); this.hp = NPC_COMBAT.profiles[skin].hp; }
 
   injure(): void { this.hp = 0; this.pose = 'injured'; this.strikeAt = undefined; }
 
@@ -37,7 +52,7 @@ export class NpcFighter {
     if (this.pose === 'attack') {
       if (this.strikeAt !== undefined && now >= this.strikeAt) {
         const target = targets.find(t => t.id === this.targetId && t.alive);
-        if (target && Math.hypot(target.x-position.x, target.y-position.y) <= NPC_COMBAT.hitRange && clear(target)) plan.strike = target.id;
+        if (target && Math.hypot(target.x-position.x, target.y-position.y) <= this.reach.hitRange && clear(target)) plan.strike = target.id;
         this.strikeAt = undefined;
       }
       if (now < this.until) return plan;
@@ -53,14 +68,14 @@ export class NpcFighter {
     if (target.attacking && distance <= NPC_COMBAT.guardRange && now >= this.guardReadyAt) {
       this.guardUntil = now + NPC_COMBAT.guardMs;
       this.guardReadyAt = now + NPC_COMBAT.guardCooldownMs;
-    } else if (distance > NPC_COMBAT.attackRange) {
+    } else if (distance > this.reach.attackRange) {
       plan.moveX = dx / distance; plan.moveY = dy / distance;
     } else if (now >= this.readyAt) {
       this.pose = plan.pose = 'attack';
       this.targetId = target.id;
-      this.strikeAt = now + NPC_COMBAT.attackWindupMs;
-      this.until = now + NPC_COMBAT.attackMs;
-      this.readyAt = now + NPC_COMBAT.attackCooldownMs;
+      this.strikeAt = now + this.reach.attackWindupMs;
+      this.until = now + this.reach.attackMs;
+      this.readyAt = now + this.reach.attackCooldownMs;
     }
     return plan;
   }

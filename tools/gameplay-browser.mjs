@@ -163,7 +163,7 @@ test('동료 조안은 따라오기·공격·피격·회복에 자신의 시트�
     s.setCompanion(undefined);
     return { guard, profile, walking, attack, hit, injured, recovered, moved: c.x > before, downed };
   })()`);
-  assert.equal(result.profile, 'teon');
+  assert.equal(result.profile, 'joan', '조안 자신의 창술사 전투 프로필');
   assert.deepEqual(result.guard, ['npc-joan-combat', 'guard']);
   assert.equal(result.walking[0], 'npc-joan-cardinal');
   assert.match(result.walking[1], /^right-[1-3]$/);
@@ -218,7 +218,8 @@ test('들판 나무와 바위 객체는 같은 위치에 충돌이 있고 앞뒤
   await load('south-field');
   const result = await evaluate(`(() => {
     const s = window.__game.scene.getScene('game');
-    const props = s.map.props.filter(p => p.frame !== 'sign');
+    // 지름길 덤불처럼 자기 그림(texture)을 쓰는 소품은 따로 시험한다.
+    const props = s.map.props.filter(p => p.frame !== 'sign' && !p.texture);
     const objects = props.map(p => {
       const sprite = s.children.list.find(o => o.texture?.key === 'village-props' && o.frame.name === p.frame && o.x === p.x && o.y === p.y);
       const obstacle = s.walkArea.obstacles.find(o => o.x === p.x && Math.abs(o.y - (p.y - p.footprint.ry * .45)) < .001);
@@ -1259,7 +1260,7 @@ test('집 앞 마을에서 시작하고 새 지형과 세로 카메라 경계가
       scroll: south.scroll, bottom: south.bottom, nameTop,
       skills: (() => { s.skillButtons[0].pressed = true; s.update(0, 16);
         return { count: s.skillButtons.length, empty: s.skillSlots.every(x => x === null),
-          labels: s.skillButtons.every(b => b.text.text === ''), idle: !s.attackTrace }; })(),
+          labels: s.skillButtons.every(b => b.text.text === ''), idle: !s.attackTrace, hidden: s.skillButtons.every(b => !b.isShown) }; })(),
       boundsHeight: camera.getBounds().height };
   })()`);
   assert.deepEqual(result.initial, { x: PLAYER_SPAWN.x, y: PLAYER_SPAWN.y, walkable: true, safe: true });
@@ -1271,8 +1272,8 @@ test('집 앞 마을에서 시작하고 새 지형과 세로 카메라 경계가
   // 막기는 공격 버튼 왼쪽 아래, 회피는 오른쪽 아래 모서리이며 터치 범위가 겹치지 않는다.
   assert.equal(result.ui.block, result.ui.width - 308);
   assert.ok(result.ui.dodge > result.ui.attack && result.ui.gap > 0, JSON.stringify(result.ui));
-  // 기술 칸 넷은 비어 있고, 눌러도 아무 기술도 나가지 않는다.
-  assert.deepEqual(result.skills, { count: 4, empty: true, labels: true, idle: true });
+  // 기술 칸 넷은 비어 있어 화면에 보이지 않고, 눌러도 아무 기술도 나가지 않는다.
+  assert.deepEqual(result.skills, { count: 4, empty: true, labels: true, idle: true, hidden: true });
   assert.equal(result.ui.hp, 'HP 100 / 100');
   assert.equal(result.boundsHeight, WORLD_HEIGHT);
   assert.ok(result.scroll > 400 && result.bottom <= WORLD_HEIGHT);
@@ -5507,7 +5508,8 @@ test('동쪽 고갯길은 개울가에서 왕복하며 큰 카메라·지도·�
   await until(()=>evaluate(`(() => {const g=window.__game;g.step(window.__passTime+=16,16);const s=g.scene.getScene('game');return s.mapId==='east-pass'&&s.sys.isActive()&&!!s.passScenery&&s.minimap&&!s.traveling;})()`));
   const result=await evaluate(`(() => {
     const s=window.__game.scene.getScene('game');
-    const props=s.map.props.filter(p=>p.texture);
+    // 금 간 벽·밧줄 사다리처럼 id가 있는 관문 소품은 관문 코드가 따로 그린다.
+    const props=s.map.props.filter(p=>p.texture&&!p.id);
     const painted=props.every(p=>s.children.list.some(o=>o.name==='village-prop-'+p.frame&&o.texture?.key===p.texture));
     const shelter=s.children.getByName('village-prop-stone-shelter');
     s.passScenery.update(s.now,{x:1800,y:1380});const faded=shelter.alpha<1;

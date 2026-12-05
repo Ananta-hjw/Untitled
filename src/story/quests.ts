@@ -990,7 +990,7 @@ export const QUESTS: QuestDef[] = [
         evan('…그래. 서두르자.'),
       ] },
     ],
-    rewardXp: 160, rewardGold: 80,
+    rewardXp: 160, rewardGold: 80, rewardItems: [{ id: 'marta-wax-earplug', count: 1 }],
     offer: [hero('(종에 혀를 달았다. 이제 섬으로 가져가 사당 들보에 매달아야 한다.)')],
     reminder: [marta('귀마개를 꼭 끼거라. 그리고 그림자부터 봐라.')],
     // 단계: 0 마르타, 1 강가의 모르간(도강), 2 갈림길, 3 시아의 환영, 4 고치, 5 에반

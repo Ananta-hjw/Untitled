@@ -18,6 +18,8 @@ export type ItemId = 'slime-gel' | 'antidote-herb'
   | 'linea-letter-paper'
   // 2장 서브 10: 조안이 처음 깎은 작은 노
   | 'joan-oar'
+  // 2장 퀘스트 13: 마르타가 되찾은 밀랍으로 빚은 귀마개 (섬에서 쓰고 기념으로 남는다)
+  | 'marta-wax-earplug'
   // 대장간 승급 재료: 철광석 조각(1단계), 청동 주괴(2단계), 공명 광석(3~5단계)
   | 'iron-shard' | 'bronze-ingot' | 'resonance-ore';
 
@@ -44,6 +46,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   'vernel-memo': { id: 'vernel-memo', name: '베르넬의 연구 메모', description: '들판 석판 조각에 새겨진 낯선 유적 표식을 베르넬이 옮겨 적은 쪽지. 헤르만 촌장 집안의 서신에도 같은 표식이 있었다.', kind: 'keepsake', sellPrice: 0 },
   'linea-letter-paper': { id: 'linea-letter-paper', name: '리네아의 편지지', description: '리네아가 새 공책에서 떼어 준 편지지. "가는 곳마다 한 장씩 써 보내."', kind: 'keepsake', sellPrice: 0 },
   'joan-oar': { id: 'joan-oar', name: '조안의 나무 노', description: '조안이 처음 깎은 손바닥 두 뼘 길이의 노. 배는 못 젓지만, 쥐면 강이 어느 쪽으로 흐르는지 떠오른다.', kind: 'keepsake', sellPrice: 0 },
+  'marta-wax-earplug': { id: 'marta-wax-earplug', name: '마르타의 밀랍 귀마개', description: '마르타가 창고에서 되찾은 노란 밀랍으로 빚은 귀마개. 안개섬에서 종소리와 그리운 목소리를 막아 주었다. 섬의 환영까지 막지는 못했다.', kind: 'keepsake', sellPrice: 0 },
   'iron-shard': { id: 'iron-shard', name: '철광석 조각', description: '단단한 철광석 조각. 대장간에서 장비 승급 재료로 쓴다.', kind: 'material', sellPrice: 12 },
   'bronze-ingot': { id: 'bronze-ingot', name: '청동 주괴', description: '불순물을 걷어 낸 청동 주괴. 대장간에서 2단계 이상 승급 재료로 쓴다.', kind: 'material', sellPrice: 25 },
   'resonance-ore': { id: 'resonance-ore', name: '공명 광석', description: '은은한 울림이 배어 있는 희귀 광석. 대장간에서 고단계 승급 재료로 쓴다.', kind: 'material', sellPrice: 45 },

@@ -180,6 +180,9 @@ export class ActionButton {
   }
 
   /** 숨기면 눌리지 않는다. 누르고 있던 중이면 뗀 것으로 친다. */
+  /** 화면에 보이는지 */
+  get isShown(): boolean { return this.shown; }
+
   setVisible(visible: boolean): void {
     if (visible === this.shown) return;
     this.shown = visible;

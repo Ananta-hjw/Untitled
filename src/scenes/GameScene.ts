@@ -3726,6 +3726,7 @@ export class GameScene extends Phaser.Scene {
         if (quest.completed.rewardFlask) this.applyFlaskReward(quest.completed.rewardFlask, oldFlaskHeal);
         // 퀘스트 15: 조안이 동료로 함께 간다.
         if (quest.completed.id === 'rising-boat') {
+          this.hud.showCallout(`퀘스트 완료: ${quest.completed.title} · 2장 끝 (다음 이야기는 준비 중입니다)`);
           this.setCompanion('joan');
           this.npcs.find(n => n.def.id === 'joan')?.setVisible(false);
           this.interactables = this.interactables.filter(spot => spot.id !== 'npc-joan');
@@ -4216,13 +4217,23 @@ export class GameScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- 기술 칸
 
-  /** 빈 기술 칸 입력을 비워 둔다. */
+  /** 빈 기술 칸 입력을 비워 둔다. 기술이 든 칸만 공격 버튼과 함께 보인다(지금은 배울 기술이 없어 모두 숨는다). */
   private updateSkill(_time: number, _gameStep: number): void {
     this.skillButtons.forEach((button, i) => {
       button.consumePress();
       const key = this.skillKeys[i];
       if (key) Phaser.Input.Keyboard.JustDown(key);
       button.setEnabled(false);
+    });
+    this.syncSkillButtonsVisible();
+  }
+
+  /** 기술이 든 칸만 보인다. 빈 칸은 화면에서 숨긴다. */
+  private syncSkillButtonsVisible(): void {
+    const controls = this.attackButton?.isShown ?? false;
+    this.skillButtons.forEach((button, i) => {
+      const skill = this.skillSlots[i];
+      button.setVisible(controls && !!skill && !!SKILLS[skill]);
     });
   }
 
@@ -4292,6 +4303,7 @@ export class GameScene extends Phaser.Scene {
       button.setLabel(skill && SKILLS[skill] ? SKILLS[skill].label : '');
       if (!skill || !SKILLS[skill]) button.setEnabled(false);
     });
+    this.syncSkillButtonsVisible();
   }
 
   /** 회복 물약 병 버튼(키 Q): 남은 횟수가 있고 체력이 모자랄 때 한 모금 마신다. */
