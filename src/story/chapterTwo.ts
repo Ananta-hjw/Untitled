@@ -721,8 +721,8 @@ export const CHAPTER_TWO_INSPECTIONS: Record<string, DialogueLine[]> = {
   ],
   'story-ford-tracks': [
     { speaker: '여울가', text: '물가 진흙에 커다란 짐승 발자국이 줄지어 찍혀 있다. 발톱 자국이 깊다. 무언가 무거운 것을 지고 걸은 듯 뒷발이 더 깊이 박혔다.' },
-    { speaker: '여울가', text: '발자국은 망설임 없이 여울로 들어가 강 건너편으로 이어진다.' },
-    { speaker: '시온', portrait: 'hero-neutral', text: '에반 할아버지가 본 검은 무리… 여기로 건너갔구나. 등에 짐 같은 걸 진 놈도 있었다고 했지.' },
+    { speaker: '여울가', text: '발자국은 개울 둑을 따라 큰 강으로 향한다. 개울물이 큰 강에 드는 자리에서 자국이 물에 잠긴다.' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '에반 할아버지가 본 곳이 여기구나. 이 무리는 큰 강을 건넜어. 등에 뭘 진 놈도 있었다고 했지.' },
   ],
   'story-sia-thread': [
     { speaker: '물가 바위', text: '물가 바위 모서리에 실 한 가닥이 걸려 바람에 흔들린다. 바위에 쓸려 끊어진 듯 끝이 해져 있다.' },
