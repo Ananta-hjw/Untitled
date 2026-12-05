@@ -16,7 +16,7 @@ const through = id => {
 
 test('에일라는 구조 전에는 응급 약품을 준비하고, 구조 뒤에는 환자가 있는 실내 한 곳에서만 치료한다', () => {
   const raid = step => ({ ...through('festival-eve'), 'village-raid': { status: 'active', step, count: 0 } });
-  const early = chapterNpcs(MAPS.village.npcs, raid(4), 'village').find(n => n.id === 'eila');
+  const early = chapterNpcs(MAPS['in-clinic'].npcs, raid(4), 'in-clinic').find(n => n.id === 'eila');
   assert.equal(early.storyAction, 'mix-herbs');
   for (const [state, room, action] of [[raid(5), 'in-clinic', 'treat-left'],
     [through('village-raid'), 'in-clinic', 'treat-left'], [through('first-sword'), 'in-linea', 'treat-right']]) {

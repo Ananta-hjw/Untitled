@@ -6,12 +6,12 @@ import { MAPS, walkable } from '../src/world/maps.ts';
 
 const after = { 'village-raid': { status: 'done', count: 0 } };
 const aid = { merina: 'supplies', rosetta: 'blankets' };
-test('구호 담당 주민은 습격 중 치유소에 한 명씩 있고, 이후 원래 가게에서 준비를 이어 간다', () => {
+test('로제타는 여관에서 담요를 준비하다 치유소로 옮기고, 메리나는 먼저 치유소에 피한다', () => {
   for (const step of [0, 4, 5, 6]) {
     const state = { 'festival-eve': { status: 'done', count: 0 }, 'village-raid': { status: 'active', count: 0, step } };
     for (const [id, action] of Object.entries(aid)) {
       const people = Object.entries(MAPS).flatMap(([map, data]) => chapterNpcs(data.npcs, state, map).filter(n => n.id === id).map(n => ({ ...n, map })));
-      assert.equal(people.length, 1);assert.equal(people[0].map, 'in-clinic');assert.equal(people[0].storyAction, action);
+      assert.equal(people.length, 1);assert.equal(people[0].map, id === 'rosetta' && step < 4 ? 'in-inn' : 'in-clinic');assert.equal(people[0].storyAction, action);
       assert.equal(people[0].talkOffset, 0);
     }
   }

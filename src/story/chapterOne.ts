@@ -21,22 +21,19 @@ export function chapterPhase(state: QuestState): ChapterPhase {
 }
 
 /**
- * 습격의 밤에 마을 사람들이 있는 곳. 여관과 대장간은 남쪽 입구에 가까워, 사람들은 북쪽 마을로 피해
- * 치유소와 촌장의 집에 들어가 있다. 밖에도 몇 명 남아 있다: 광장에서는 세레나가 피하는 사람들을 이끌고
- * 에일라가 다친 사람을 살피며(습격 퀘스트의 대화 상대), 북쪽에서는 헤르만이 자기 집 앞, 도란이 치유소 문 앞을 지킨다.
- * 루안과 테온은 광장에서 싸운다. 시아는 보이지 않으며, 리네아는 북쪽 길 전투 이후 치유소 병상에 나타난다. 실내는 원화 픽셀 좌표(room).
- * 습격이 진행되면 자리를 옮긴다(RAID_MOVES): 시온이 안전을 확인하면 세레나는 북쪽 치유소로 피하고,
- * 북쪽 길의 무리를 막으면 에일라도 다친 사람들(골목에서 업어 온 리네아)과 함께 치유소로 간다.
+ * 습격 때 주민들은 여관, 치유소, 촌장의 집에 피한다. 실내는 원화 픽셀 좌표(room).
+ * 세레나는 여관 문 안에서 주민을 받고, 안전을 확인한 시온이 돌아가면 북쪽 치유소로 향한다.
+ * 시아는 보이지 않으며, 리네아는 북쪽 길 전투 이후 치유소 병상에 나타난다.
  */
 type RaidPlace = { map: MapId; x: number; y: number; facing?: Direction8 } | { map: MapId; room: InteriorId; x: number; y: number; facing?: Direction8 };
 const RAID_PLACES: Partial<Record<NamedNpcId, RaidPlace>> = {
   ruan: { map: 'village', ...mapPoint({ x: 1080, y: 1150 }) },
   teon: { map: 'village', ...mapPoint({ x: 1340, y: 1450 }) },
-  serena: { map: 'village', x: mapLength(1500), y: mapLength(1100) },
-  eila: { map: 'village', x: mapLength(1540), y: mapLength(1200) },
-  herman: { map: 'village-north', ...mapPoint({ x: 1290, y: 600 }), facing: 'down' },
+  serena: { map: 'in-inn', room: 'inn', x: 830, y: 750, facing: 'down-left' },
+  eila: { map: 'in-clinic', room: 'clinic', x: 850, y: 560, facing: 'left' },
+  herman: { map: 'in-chief', room: 'chief', x: 650, y: 705, facing: 'down' },
   doran: { map: 'village-north', ...mapPoint({ x: 2090, y: 600 }), facing: 'down' },
-  rosetta: { map: 'in-clinic', room: 'clinic', x: 680, y: 560, facing: 'left' },
+  rosetta: { map: 'in-inn', room: 'inn', x: 950, y: 620, facing: 'down' },
   merina: { map: 'in-clinic', room: 'clinic', x: 930, y: 650, facing: 'down' },
   vernel: { map: 'in-chief', room: 'chief', x: 860, y: 450, facing: 'down' },
 };
@@ -44,8 +41,7 @@ const RAID_PLACES: Partial<Record<NamedNpcId, RaidPlace>> = {
 const RAID_MOVES: Partial<Record<NamedNpcId, { fromStep: number; place: RaidPlace }>> = {
   // 세레나 안전 확인(step 3)을 마치면
   serena: { fromStep: 4, place: { map: 'in-clinic', room: 'clinic', x: 600, y: 560, facing: 'left' } },
-  // 북쪽 길의 무리와 집행자(step 4)를 막으면
-  eila: { fromStep: 5, place: { map: 'in-clinic', room: 'clinic', x: 850, y: 560, facing: 'left' } },
+  rosetta: { fromStep: 4, place: { map: 'in-clinic', room: 'clinic', x: 680, y: 560, facing: 'left' } },
 };
 
 export type LineaRecovery = 'unconscious' | 'awake' | 'journal';
@@ -315,13 +311,21 @@ const yard = (dx: number, dy: number) => ({ x: LINEA_YARD.x + mapLength(dx), y: 
  * 한 무리는 차례로 나오는 몇 개의 떼(groups)로 이루어진다. 앞 떼를 다 쓰러뜨려야 다음 떼가 나온다.
  * 남쪽 입구는 추적자 다섯과 잿빛 나방 둘, 북쪽 길은 추적자 셋과 잿빛 나방 셋을 먼저 막고,
  * 그다음 1장 보스 부식의 집행자가 경고와 함께 나타난다.
- * 한곳에 몰리지 않게 광장·북쪽 마을 여기저기에 흩어 둔다(월드 좌표, 축제가 끝난 시온의 자리에서 400px 넘게 떨어진 곳).
+ * 첫 무리는 남문에서 광장 쪽으로 밀려온다. 축제 연출의 권속도 이 지점에서 전투를 시작한다.
  */
+export const SOUTH_RAID_GATE = mapPoint({ x: 1181, y: 1560 });
+export const SOUTH_RAID_ENTRIES: RaidSpawn[] = [
+  tracker(mapLength(1185), mapLength(1320)),
+  tracker(mapLength(1090), mapLength(1370)),
+  tracker(mapLength(1270), mapLength(1375)),
+  tracker(mapLength(1181), mapLength(1430)),
+  tracker(mapLength(1181), mapLength(1500)),
+  moth(mapLength(1000), mapLength(1390)),
+  moth(mapLength(1430), mapLength(1380)),
+];
+
 export const RAID_WAVES: Array<{ step: number; map: MapId; groups: RaidSpawn[][] }> = [
-  { step: 0, map: 'village', groups: [[
-    tracker(900, 1300), tracker(1450, 1100), tracker(2150, 1250), tracker(2550, 1420), tracker(1000, 2060),
-    moth(1950, 1850), moth(2180, 1680),
-  ]] },
+  { step: 0, map: 'village', groups: [SOUTH_RAID_ENTRIES] },
   { step: 2, map: 'village', groups: [[tracker(inn.x - mapLength(260), inn.y + mapLength(30)), tracker(inn.x + mapLength(180), inn.y + mapLength(40)), tracker(inn.x - mapLength(90), inn.y + mapLength(45))]] },
   { step: 4, map: 'village-north', groups: [
     [tracker(1150, 1330), tracker(1500, 1100), tracker(1100, 1650),

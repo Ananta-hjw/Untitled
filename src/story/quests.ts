@@ -406,8 +406,8 @@ export const QUESTS: QuestDef[] = [
         line('teon', '테온', '대피하다 뒤처진 사람들이 아직 그 골목에 갇혀 있어. 시온, 그쪽을 막아 줘!'),
         hero('알았어. 테온은 여기서 버텨!')] },
       { label: '여관 앞 골목의 권속 저지하기', need: 3, event: 'kill', map: 'village', encounter: 'village-raid' },
-      { label: '광장의 세레나 안전 확인하기', need: 1, event: 'talk', npc: 'serena', lines: [line('serena', '세레나', '나는 괜찮아. 다친 사람들은 북쪽 치유소로 보냈어. 시아는… 리네아와 북쪽 집 쪽으로 먼저 갔는데.'), hero('북쪽으로요? 제가 가 볼게요. 어머니도 남은 사람들과 북쪽으로 피하세요.')] },
-      // 추적자 넷·잿빛 나방 넷을 막으면 1장 보스 부식의 집행자가 나타난다 (story/chapterOne.ts RAID_WAVES)
+      { label: '여관 안의 세레나 안전 확인하기', need: 1, event: 'talk', npc: 'serena', lines: [line('serena', '세레나', '나는 괜찮아. 걸을 수 있는 사람들은 여관 안으로 들였고, 다친 사람들은 치유소로 보냈어. 시아는… 리네아와 북쪽 집 쪽으로 먼저 갔는데.'), hero('북쪽으로요? 제가 가 볼게요. 여관 앞 골목은 이제 안전해요. 어머니도 남은 사람들과 치유소로 가세요.')] },
+      // 추적자 셋·잿빛 나방 셋을 막으면 1장 보스 부식의 집행자가 나타난다 (story/chapterOne.ts RAID_WAVES)
       { label: '마을 북쪽 길을 막은 권속과 부식의 집행자 저지하기', need: 7, event: 'kill', map: 'village-north', encounter: 'village-raid' },
       { label: '리네아의 집 옆 골목 살펴보기', need: 1, event: 'inspect', spot: 'north-alley', map: 'village-north' },
       { label: '마을 북쪽 치유소의 에일라에게 부상자 상황 확인하기', need: 1, event: 'talk', npc: 'eila', lines: [line('eila', '에일라', '사람들이 북쪽 골목에서 리네아를 업어 왔어. 큰 외상은 없는데 쓰러져 있었어. 시아는 보이지 않고… 루안도 크게 다쳤으니 먼저 가 보렴.'), hero('리네아는요? 괜찮은 거죠?'), line('eila', '에일라', '내가 곁에 있을게. 지금은 모두 안전하게 옮기는 게 먼저야.')] },
@@ -415,7 +415,7 @@ export const QUESTS: QuestDef[] = [
     rewardXp: 50,
     // 습격은 수확제 연출 끝에서 시작한다(연출의 대사가 이 퀘스트를 연다).
     offer: [],
-    reminder: [line('rosetta', '로제타', '여관은 입구와 가까워 다들 치유소로 옮겼어. 여긴 괜찮으니 밖을 부탁해!')],
+    reminder: [line('rosetta', '로제타', '안으로 들일 수 있는 사람은 모두 들였어. 다친 사람들은 북쪽 치유소로 갔으니 여긴 내게 맡겨!')],
     done: [ruan('더는 따라오지 않는구나… 사람들은 무사하니?'), hero('네. 하지만 시아가 안 보여요. 리네아도 다쳤고요.'), ruan('나는 조금 쉬어야겠다. 가족부터 찾아보렴. 혼자 너무 멀리 나가지는 말고.')],
   },
   {

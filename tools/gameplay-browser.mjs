@@ -2428,7 +2428,13 @@ test('후속 메인: 전달·매듭·순찰·축제 선택·습격 전투·수�
     const clear = () => { for (const e of [...s.raidEnemies].filter(e => e.character.alive)) { e.character.hp = 0; s.resolveEnemyHit(e, true, 1, 0, 0); } };
     talk('teon');
     const wave2 = s.enemies.filter(e => e.character.alive).length;
-    clear(); talk('serena');
+    clear();
+    const plazaSafe = !s.npcs.some(n => n.def.id === 'serena' || n.def.id === 'eila');
+    const innMarked = s.doorMarkers.some(door => door.spot.id === 'door-inn' && door.marker);
+    await restart('in-inn');
+    talk('serena');
+    const serenaLeaving = !s.interactables.some(spot => spot.id === 'npc-serena')
+      && s.leavingNpcs.has(s.npcs.find(n => n.def.id === 'serena'));
     // 북쪽 길: 추적자 넷·나방 넷을 막으면 경고 뒤에 보스 집행자
     await restart('village-north');
     const wave3 = s.enemies.map(e => e.kind);
@@ -2465,7 +2471,7 @@ test('후속 메인: 전달·매듭·순찰·축제 선택·습격 전투·수�
     localStorage.removeItem('untitled-rpg.quests');
     await restart('village');
     localStorage.removeItem('untitled-rpg.festival');
-    return { sword, migrated, harvest, moths, patrolMarker, choice, frozen, cancelled, festival, raid, battle, noRespawn, wave2, wave3, warned, boss, cluesBefore, cluesAfter, aftermath, searchMarker, searchRestored, complete, tracker };
+    return { sword, migrated, harvest, moths, patrolMarker, choice, frozen, cancelled, festival, raid, battle, noRespawn, wave2, wave3, warned, boss, cluesBefore, cluesAfter, plazaSafe, innMarked, serenaLeaving, aftermath, searchMarker, searchRestored, complete, tracker };
   })()`, 90000); // 여러 맵을 연속 재시작하며 원화를 읽는 긴 시나리오다.
   assert.equal(result.migrated, 'active');
   assert.equal(result.harvest, 'done');
@@ -2482,6 +2488,7 @@ test('후속 메인: 전달·매듭·순찰·축제 선택·습격 전투·수�
   assert.deepEqual([...result.wave3].sort(), [...Array(3).fill('ashen-moth'), ...Array(3).fill('corrosion-tracker')]);
   assert.equal(result.warned, true, '첫 떼를 다 잡으면 보스 등장 경고');
   assert.equal(result.boss, 'corrosion-executioner');
+  assert.deepEqual([result.plazaSafe, result.innMarked, result.serenaLeaving], [true, true, true]);
   assert.deepEqual([result.cluesBefore, result.cluesAfter], [2, 0]);
   assert.deepEqual(result.aftermath, { sia: false, linea: false, shade: false });
   assert.equal(result.searchMarker, 1);
@@ -4034,7 +4041,7 @@ test('보스 2페이즈: 멀면 부식 산탄 3발(빗나가면 웅덩이), 돌�
   assert.equal(result.cleared, true, '보스가 쓰러지면 부식 효과도 사라진다');
 });
 
-test('1장 수확제 연출: 잔치에 모두 모이고 하늘 등불·경보·권속 입장까지 스스로 흘러가며, 끝나면 광장이 습격 상태로 다시 열린다', async () => {
+test('1장 수확제 연출: 경보 뒤 주민들이 피하고 남문을 넘은 권속이 같은 광장에서 전투를 시작한다', async () => {
   await load('village');
   await evaluate(`(() => { const s = window.__game.scene.getScene('game');
     s.quests = { 'festival-eve': { status: 'done', count: 1 }, 'village-raid': { status: 'active', count: 0 } }; s.saveQuests();
@@ -4046,7 +4053,7 @@ test('1장 수확제 연출: 잔치에 모두 모이고 하늘 등불·경보·�
     window.__fest = { t: performance.now(), playing: !!s.opening && s.playFestival,
       named: s.npcs.filter(n => !n.def.id.startsWith('guard-')).map(n => n.def.id).sort(),
       hudHidden: !s.hud.hpText.visible && !s.attackButton.text.visible, noEnemies: s.enemies.length === 0,
-      lanterns: 0, raiders: 0, fought: false, talked: 0, attacked: false };
+      lanterns: 0, raiders: 0, evacuated: [], cast: [], fought: false, talked: 0, attacked: false };
     return true;
   })()`);
   // 연출 로직은 렌더링 없이 진행한다. 화면 객체·UI 상태는 그대로 검사하고 재시작 후에는 실제 프레임을 그린다.
@@ -4061,6 +4068,10 @@ test('1장 수확제 연출: 잔치에 모두 모이고 하늘 등불·경보·�
         if (s.player.isAttacking) f.attacked = true;
         f.lanterns = Math.max(f.lanterns, s.festivalStage?.lanternCount ?? 0);
         f.raiders = Math.max(f.raiders, s.festivalRaiders.length);
+        if (s.festivalRaiders.length && !f.cast.length) {
+          f.cast = s.festivalRaiders.map(raider => raider.enemy);
+          f.evacuated = [...s.leavingNpcs.keys()].map(n => n.def.id).sort();
+        }
         // 연출 속 권속은 싸우는 적이 아니다
         if (s.festivalRaiders.length && s.enemies.length) f.fought = true;
       }
@@ -4071,13 +4082,15 @@ test('1장 수확제 연출: 잔치에 모두 모이고 하늘 등불·경보·�
   }
   const result = await evaluate(`(() => {
     const f = window.__fest;
-    return { playing: f.playing, named: f.named, hudHidden: f.hudHidden, noEnemies: f.noEnemies, lanterns: f.lanterns > 10, raiders: f.raiders,
+    return { playing: f.playing, named: f.named, hudHidden: f.hudHidden, noEnemies: f.noEnemies, lanterns: f.lanterns > 10, raiders: f.raiders, evacuated: f.evacuated,
       notEnemies: !f.fought, talked: f.talked > 30, attacked: f.attacked, ended: !window.__game.scene.getScene('game').opening,
       seen: localStorage.getItem('untitled-rpg.festival') };
   })()`);
   assert.deepEqual(result, { playing: true, named: ['doran', 'eila', 'herman', 'linea', 'merina', 'rosetta', 'ruan', 'serena', 'sia', 'teon', 'vernel'],
-    hudHidden: true, noEnemies: true, lanterns: true, raiders: 3, notEnemies: true, talked: true, attacked: false, ended: true, seen: 'seen' });
-  // 끝나면 광장이 다시 열리며 첫 무리와 싸운다.
+    hudHidden: true, noEnemies: true, lanterns: true, raiders: 7,
+    evacuated: ['doran', 'eila', 'herman', 'linea', 'merina', 'rosetta', 'serena', 'sia', 'vernel'],
+    notEnemies: true, talked: true, attacked: false, ended: true, seen: 'seen' });
+  // 광장을 다시 열지 않고 연출에서 본 적이 전투에 참여한다.
   const after = await evaluate(`(async () => {
     const g = window.__game; let t = window.__fest.t;
     for (let i = 0; i < 400; i++) {
@@ -4086,11 +4099,14 @@ test('1장 수확제 연출: 잔치에 모두 모이고 하늘 등불·경보·�
       await new Promise(r => setTimeout(r, 5));
     }
     const s = g.scene.getScene('game');
-    const r = { map: s.mapId, festival: s.playFestival, enemies: s.enemies.filter(e => e.character.alive).length, sia: s.npcs.some(n => n.def.id === 'sia'), hud: s.hud.hpText.visible };
+    const r = { map: s.mapId, festival: s.playFestival, enemies: s.enemies.filter(e => e.character.alive).length,
+      sameEnemies: window.__fest.cast.every(enemy => s.raidEnemies.has(enemy)),
+      residentsTalkable: s.interactables.some(spot => spot.id === 'npc-sia' || spot.id === 'npc-serena'),
+      hud: s.hud.hpText.visible };
     localStorage.removeItem('untitled-rpg.quests'); localStorage.removeItem('untitled-rpg.festival');
     return r;
   })()`);
-  assert.deepEqual(after, { map: 'village', festival: false, enemies: 7, sia: false, hud: true });
+  assert.deepEqual(after, { map: 'village', festival: false, enemies: 7, sameEnemies: true, residentsTalkable: false, hud: true });
 });
 
 test('패링 2단(1배) < 패링 3단(1.5배) < 저스트 회피 일섬(3배) 순으로 강하다', async () => {
