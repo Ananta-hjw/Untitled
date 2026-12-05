@@ -1,0 +1,42 @@
+{
+  "frames": [
+    {
+      "name": "row-reach",
+      "x": 0,
+      "y": 0,
+      "w": 768,
+      "h": 512,
+      "originX": 0.5,
+      "originY": 0.7578125
+    },
+    {
+      "name": "row-dip",
+      "x": 768,
+      "y": 0,
+      "w": 768,
+      "h": 512,
+      "originX": 0.5,
+      "originY": 0.7578125
+    },
+    {
+      "name": "row-drive",
+      "x": 0,
+      "y": 512,
+      "w": 768,
+      "h": 512,
+      "originX": 0.5,
+      "originY": 0.7578125
+    },
+    {
+      "name": "row-recover",
+      "x": 768,
+      "y": 512,
+      "w": 768,
+      "h": 512,
+      "originX": 0.5,
+      "originY": 0.7578125
+    }
+  ],
+  "fps": 5,
+  "loop": true
+}
