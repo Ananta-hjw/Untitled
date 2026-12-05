@@ -2436,7 +2436,12 @@ test('후속 메인: 전달·매듭·순찰·축제 선택·습격 전투·수�
     const warned = s.bossHud.warning && !s.boss;
     for (let i = 0; i < 400 && !s.boss; i++) g.step(t += 16, 16);
     const boss = s.boss?.kind;
-    clear(); inspect('story-north-alley');
+    clear();
+    const alleyProps = () => ['alley-broken-lantern', 'alley-sia-ribbon'].filter(key =>
+      s.children.getByName(key)?.texture.key === key).length;
+    const cluesBefore = alleyProps();
+    inspect('story-north-alley');
+    const cluesAfter = alleyProps();
     // 북쪽 길을 막은 뒤 에일라는 다친 사람들과 치유소에 있다.
     await restart('in-clinic'); talk('eila');
     await restart('village'); talk('ruan'); settle();
@@ -2460,7 +2465,7 @@ test('후속 메인: 전달·매듭·순찰·축제 선택·습격 전투·수�
     localStorage.removeItem('untitled-rpg.quests');
     await restart('village');
     localStorage.removeItem('untitled-rpg.festival');
-    return { sword, migrated, harvest, moths, patrolMarker, choice, frozen, cancelled, festival, raid, battle, noRespawn, wave2, wave3, warned, boss, aftermath, searchMarker, searchRestored, complete, tracker };
+    return { sword, migrated, harvest, moths, patrolMarker, choice, frozen, cancelled, festival, raid, battle, noRespawn, wave2, wave3, warned, boss, cluesBefore, cluesAfter, aftermath, searchMarker, searchRestored, complete, tracker };
   })()`, 90000); // 여러 맵을 연속 재시작하며 원화를 읽는 긴 시나리오다.
   assert.equal(result.migrated, 'active');
   assert.equal(result.harvest, 'done');
@@ -2477,6 +2482,7 @@ test('후속 메인: 전달·매듭·순찰·축제 선택·습격 전투·수�
   assert.deepEqual([...result.wave3].sort(), [...Array(3).fill('ashen-moth'), ...Array(3).fill('corrosion-tracker')]);
   assert.equal(result.warned, true, '첫 떼를 다 잡으면 보스 등장 경고');
   assert.equal(result.boss, 'corrosion-executioner');
+  assert.deepEqual([result.cluesBefore, result.cluesAfter], [2, 0]);
   assert.deepEqual(result.aftermath, { sia: false, linea: false, shade: false });
   assert.equal(result.searchMarker, 1);
   assert.equal(result.searchRestored, true);
@@ -7757,9 +7763,12 @@ test('2장 마지막 도강: 앱을 닫아도 도강을 이어 보고 조안과 
       const s = g.scene.getScene('game');
       let time = performance.now();
       const step = () => g.headlessStep(time += 16, 16);
+      const rowingFrames = new Set();
       const waitForMap = async map => {
         for (let i = 0; i < 450; i++) {
           step();
+          const boat = s.children.getByName('east-bank-crossing-boat');
+          if (boat?.texture.key === 'east-bank-boat-row' && boat.alpha > 0) rowingFrames.add(boat.frame.name);
           if (s.mapId === map && s.sys.isActive() && s.minimap?.title.text === s.map.name && !s.traveling) return;
           await new Promise(resolve => setTimeout(resolve, 8));
         }
@@ -7797,12 +7806,14 @@ test('2장 마지막 도강: 앱을 닫아도 도강을 이어 보고 조안과 
       const finalCompanion = s.companion?.def.id;
       s.scene.restart({ fromTitle: true });
       await waitForMap('in-ferry-inn');
-      return { canLeaveEarly, departed, noDuplicateReward, arrival, canInspect, clueDialogue, ferrySpots, finalCompanion };
+      return { canLeaveEarly, departed, noDuplicateReward, arrival, canInspect, clueDialogue, ferrySpots, finalCompanion,
+        rowingFrames: [...rowingFrames].sort() };
     })()`, 60000);
     assert.deepEqual(voyage, {
       canLeaveEarly: false, departed: true, noDuplicateReward: true, arrival: ['companion-joan', 1536, 1024, 1, 1, true],
       canInspect: true, clueDialogue: true,
       ferrySpots: ['east-bank', 'mist-island'], finalCompanion: 'companion-joan',
+      rowingFrames: ['row-dip', 'row-drive', 'row-reach', 'row-recover'],
     });
     await load('mist-island');
     assert.deepEqual(await evaluate(`window.__game.scene.getScene('game').enemies.filter(enemy=>enemy.kind==='mist-phantom').map(enemy=>enemy.level)`), [12, 13, 12]);
@@ -7861,6 +7872,65 @@ test('2장 UI: 연 날리기는 전용 입력을 쓰며 일시정지 중에는 �
   assert.ok(result.pulled > result.released);
   assert.equal(result.layers, true);
   assert.equal(result.returned, true);
+});
+
+test('안개섬 구조 귀환 시트와 사당 등잔 상태가 장면 전환에 맞춰 표시된다', async () => {
+  const state = {};
+  for (const quest of QUESTS) {
+    if (quest.id === 'rising-boat') break;
+    if (quest.main) state[quest.id] = { status: 'done', count: 0 };
+  }
+  state['rising-boat'] = { status: 'active', count: 0, step: 0 };
+  state['shrine-lantern'] = { status: 'active', count: 0, step: 2 };
+  await load('mist-island');
+  const previous = await evaluate(`(() => {
+    const previous = localStorage.getItem('untitled-rpg.quests');
+    localStorage.setItem('untitled-rpg.quests', ${JSON.stringify(serializeQuests(state))});
+    return previous;
+  })()`);
+  try {
+    await load('mist-island');
+    const voyage = await evaluate(`(async () => {
+      const game = window.__game;
+      const scene = game.scene.getScene('game');
+      const lamp = () => scene.children.getByName('island-shrine-lamp').texture.key;
+      const passengers = () => scene.children.list.filter(object => object.name.startsWith('rescue-aboard-'));
+      const before = lamp();
+      const inspect = scene.interactables.find(spot => spot.id === 'story-shrine-lantern');
+      scene.openDialogue(inspect);
+      while (scene.dialogue.isOpen) scene.dialogue.advance();
+      const after = lamp();
+      const docked = passengers().length;
+      scene.openDialogue(scene.npcs.find(npc => npc.def.id === 'morgan').spot);
+      while (scene.dialogue.isOpen) scene.dialogue.advance();
+      const departure = scene.quests['rising-boat'].step;
+      let now = performance.now();
+      let crossing = [];
+      let fisherPose;
+      for (let i = 0; i < 300; i++) {
+        game.headlessStep(now += 16, 16);
+        crossing = passengers().filter(object => object.scrollFactorX === 0 && object.alpha > 0);
+        fisherPose = crossing.find(object => object.name === 'rescue-aboard-missing-fisher')?.frame.name;
+        if (fisherPose === 'sit') break;
+        await new Promise(resolve => setTimeout(resolve, 8));
+      }
+      return { before, after, docked, departure, crossing: crossing.length, fisherPose };
+    })()`);
+    assert.deepEqual(voyage, { before: 'shrine-lamp-unlit', after: 'shrine-lamp-lit', docked: 6, departure: 1,
+      crossing: 6, fisherPose: 'sit' });
+    await load('mist-island');
+    assert.deepEqual(await evaluate(`(() => {
+      const scene = window.__game.scene.getScene('game');
+      return [scene.children.getByName('island-shrine-lamp').texture.key,
+        scene.children.list.some(object => object.name.startsWith('rescue-aboard-'))];
+    })()`), ['shrine-lamp-lit', false]);
+  } finally {
+    await evaluate(`(() => {
+      const previous = ${JSON.stringify(previous)};
+      if (previous === null) localStorage.removeItem('untitled-rpg.quests');
+      else localStorage.setItem('untitled-rpg.quests', previous);
+    })()`);
+  }
 });
 
 test('2장 UI: 안개섬 바닥은 1:1이고, 전체 지도와 갈림길에서 길을 구분할 수 있다', async () => {

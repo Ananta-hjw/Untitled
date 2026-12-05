@@ -866,7 +866,7 @@ export const ISLAND_SPOTS: ReadonlyArray<{ quest: QuestId; map: MapId; spot: Ins
   { quest: 'mist-island', map: 'mist-island', spot: 'island-fork', at: { id: 'story-island-fork', ...FORK, radius: 130, markerHeight: 150 } },
   { quest: 'mist-island', map: 'mist-island', spot: 'sia-illusion', at: { id: 'story-sia-illusion', ...SIA_ILLUSION, radius: 125, markerHeight: 175 } },
   // 서브 10: 사당 계단 앞에서 안쪽 등잔에 불을 붙인다.
-  { quest: 'shrine-lantern', map: 'mist-island', spot: 'shrine-lantern', at: { id: 'story-shrine-lantern', ...SHRINE_LAMP_SPOT, radius: 120, markerHeight: 230 } },
+  { quest: 'shrine-lantern', map: 'mist-island', spot: 'shrine-lantern', at: { id: 'story-shrine-lantern', ...SHRINE_LAMP_SPOT, radius: 120, markerHeight: 280 } },
   { quest: 'mist-island', map: 'mist-island', spot: 'island-cocoons', at: { id: 'story-island-cocoons', x: cocoonAt('missing-fisher').x + 20, y: cocoonAt('missing-fisher').y + 70, radius: 120, markerHeight: 200 } },
 ];
 

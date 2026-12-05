@@ -5,7 +5,8 @@ import { FERRY_BACK_GATE_KEY, FERRY_BACK_GATE_PROP, FERRY_GATE_LATCH, ferrySwamp
   SWAMP_DECK_WINCH, SWAMP_GATE_LATCH } from '../world/ferrySwampShortcuts';
 import { FerryScenery, FERRY_INN_REPAIRED, preloadStorySpotArt } from '../world/ferryVillageArt';
 import { EAST_BANK_ARRIVAL, FERRY_EAST_BANK_BOAT } from '../world/eastBank';
-import { ferryTexture } from '../world/ferryVillage';
+import brokenLanternUrl from '../assets/village/alley-clues/broken-lantern.webp?url';
+import siaRibbonUrl from '../assets/village/alley-clues/sia-hair-ribbon.webp?url';
 import { mapPoint } from '../world/mapScale';
 import { interiorArtRect } from '../world/interiors';
 import Phaser from 'phaser';
@@ -156,7 +157,7 @@ import { BossHud } from '../ui/BossHud';
 import { MistHoldout } from '../combat/MistHoldout';
 import { FAILURE_LINES } from '../combat/holdout';
 import { IslandStage, preloadIslandStage } from '../world/IslandStage';
-import { preloadMistIsland, registerMistIslandArt, ISLAND_SHEETS } from '../world/mistIslandArt';
+import { preloadEastBankCrossing, preloadMistIsland, registerMistIslandArt, ISLAND_SHEETS, placeRescuePassengers } from '../world/mistIslandArt';
 import { COCOON_BODIES, HOLDOUT_ARENA, HOLDOUT_START, ISLAND_LANDING, EVAN_AT_JOAN } from '../world/mistIsland';
 import { FERRY_ISLAND_BOAT, JOAN, cocoonsOnIsland, holdoutActive, islandBoatBlock, islandOpen, islandRestart, mistIslandStep, mistWeaverStep, risingBoatStep } from '../story/chapterTwo';
 import { GuideCard } from '../ui/GuideCard';
@@ -922,6 +923,11 @@ export class GameScene extends Phaser.Scene {
     // 안개섬: 소품·고치·종·구출 그림. 나루에서는 배로 건너는 장면의 노 젓는 그림.
     if (this.mapId === 'mist-island') preloadIslandStage(this);
     else if (this.mapId === 'ferry-village' && (mistIslandStep(this.quests) !== undefined || risingBoatStep(this.quests) !== undefined)) preloadMistIsland(this);
+    if (this.mapId === 'ferry-village' && (this.resumeEastBankCrossing || risingBoatStep(this.quests) !== undefined)) preloadEastBankCrossing(this);
+    if (this.mapId === 'village-north' && chapterPhase(this.quests) === 'raid') {
+      if (!this.textures.exists('alley-broken-lantern')) this.load.image('alley-broken-lantern', brokenLanternUrl);
+      if (!this.textures.exists('alley-sia-ribbon')) this.load.image('alley-sia-ribbon', siaRibbonUrl);
+    }
     preloadVillage(this, this.map);
     const preview = this.previewNpcGroup;
     preloadNpcs(this, [...NPCS, FERN, ...this.map.npcs, ...GUARDS, ...chapterTwoPreviewNpcs({ x: 0, y: 0 }),
@@ -1991,7 +1997,9 @@ export class GameScene extends Phaser.Scene {
    * 습격의 밤이 끝나고 다음 날 아침으로 넘어가는 전환:
    * 완료 보상 팝업이 잠시 보인 뒤 화면이 스르르 어두워지고, "습격 다음 날 아침" 자막을 띄운 뒤 밝은 광장으로 이어진다.
    */
-  private transitionToMorning(at: Point, map: MapId = 'village', text: { title: string; sub: string; boat?: true | 'ferry' } = { title: '습격 다음 날 아침', sub: '로웬 마을 광장' }): void {
+  private transitionToMorning(at: Point, map: MapId = 'village', text: {
+    title: string; sub: string; boat?: 'island' | 'rescue' | 'east-bank';
+  } = { title: '습격 다음 날 아침', sub: '로웬 마을 광장' }): void {
     this.traveling = true;
     this.clearAttackInput();
     this.player.setMotion(false);
@@ -2017,27 +2025,31 @@ export class GameScene extends Phaser.Scene {
         fontFamily: 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif',
         fontSize: '17px', color: '#8fa399',
       }).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH_UI + 91).setAlpha(0).setResolution(2);
-      // 안개섬을 오갈 때는 모르간의 노 젓기, 동쪽 강변으로 떠날 때는 나루의 배를 쓴다.
-      const rowSheet = ISLAND_SHEETS.row;
-      let boat: Phaser.GameObjects.Image | undefined;
-      if (text.boat === true && this.textures.exists(rowSheet.key)) {
+      const eastBank = text.boat === 'east-bank';
+      const rowSheet = eastBank ? ISLAND_SHEETS.eastBankRow : ISLAND_SHEETS.row;
+      const cast: Phaser.GameObjects.Image[] = [];
+      let rowTimer: Phaser.Time.TimerEvent | undefined;
+      if (text.boat && this.textures.exists(rowSheet.key)) {
         registerMistIslandArt(this);
-        boat = this.add.image(w / 2, h * 0.36, rowSheet.key, rowSheet.frames[0].name);
-      } else if (text.boat === 'ferry' && this.textures.exists(ferryTexture('ferry-boat'))) {
-        boat = this.add.image(w / 2 - 64, h * 0.36, ferryTexture('ferry-boat')).setName('east-bank-crossing-boat');
-        this.tweens.add({ targets: boat, x: w / 2 + 64, duration: 4400, ease: 'Sine.InOut' });
-        this.tweens.add({ targets: boat, y: h * 0.36 + 6, duration: 720, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-      }
-      if (boat) {
-        boat.setOrigin(0.5, 0.75).setScrollFactor(0).setDepth(DEPTH_UI + 91).setAlpha(0).setScale(320 / boat.width);
+        const first = rowSheet.frames[0];
+        const boat = this.add.image(w / 2 - (eastBank ? 64 : 0), h * 0.36, rowSheet.key, first.name)
+          .setOrigin(first.originX, first.originY).setScrollFactor(0).setDepth(DEPTH_UI + 91)
+          .setAlpha(0).setScale(320 / first.w).setName(eastBank ? 'east-bank-crossing-boat' : 'mist-island-crossing-boat');
+        cast.push(boat);
+        if (text.boat === 'rescue') cast.push(...placeRescuePassengers(this, boat, true));
+        if (eastBank) {
+          this.tweens.add({ targets: boat, x: w / 2 + 64, duration: 4400, ease: 'Sine.InOut' });
+          this.tweens.add({ targets: boat, y: h * 0.36 + 6, duration: 720, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+        }
+        let pose = 0;
+        rowTimer = this.time.addEvent({ delay: 1000 / rowSheet.fps, loop: true, callback: () => {
+          pose = (pose + 1) % rowSheet.frames.length;
+          const frame = rowSheet.frames[pose];
+          boat.setFrame(frame.name).setOrigin(frame.originX, frame.originY);
+        } });
         title.setY(h * 0.58);
         sub.setY(h * 0.66);
       }
-      const rowingBoat = text.boat === true ? boat : undefined;
-      const rowTimer = rowingBoat ? this.time.addEvent({ delay: 1000 / rowSheet.fps, loop: true, callback: () => {
-        const i = (rowSheet.frames.findIndex(f => f.name === rowingBoat.frame.name) + 1) % rowSheet.frames.length;
-        rowingBoat.setFrame(rowSheet.frames[i].name);
-      } }) : undefined;
       let finishing = false;
       let holdTimer: Phaser.Time.TimerEvent | undefined;
       const cleanup = () => {
@@ -2052,7 +2064,7 @@ export class GameScene extends Phaser.Scene {
         finishing = true;
         cleanup();
         this.tweens.add({
-          targets: [title, sub, hint, ...(boat ? [boat] : [])], alpha: 0, duration: 280, ease: 'Sine.In',
+          targets: [title, sub, hint, ...cast], alpha: 0, duration: 280, ease: 'Sine.In',
           onComplete: () => { if (this.scene.isActive()) this.scene.restart(data); },
         });
       };
@@ -2062,7 +2074,7 @@ export class GameScene extends Phaser.Scene {
         targets: veil, alpha: 1, duration: 650, ease: 'Sine.InOut',
         onComplete: () => {
           if (!this.scene.isActive()) return;
-          this.tweens.add({ targets: [title, sub, ...(boat ? [boat] : [])], alpha: 1, duration: 380, ease: 'Sine.Out' });
+          this.tweens.add({ targets: [title, sub, ...cast], alpha: 1, duration: 380, ease: 'Sine.Out' });
           this.tweens.add({ targets: hint, alpha: 0.85, delay: 450, duration: 320, ease: 'Sine.Out' });
           this.time.delayedCall(380, () => {
             if (finishing || !this.scene.isActive()) return;
@@ -2070,7 +2082,7 @@ export class GameScene extends Phaser.Scene {
             this.input.keyboard?.once('keydown-SPACE', skip);
             this.input.keyboard?.once('keydown-ENTER', skip);
           });
-          holdTimer = this.time.delayedCall(boat ? 3600 : 2100, finish);
+          holdTimer = this.time.delayedCall(cast.length ? 3600 : 2100, finish);
         },
       });
     });
@@ -2078,7 +2090,7 @@ export class GameScene extends Phaser.Scene {
 
   private startEastBankCrossing(): void {
     this.transitionToMorning(EAST_BANK_ARRIVAL, 'east-bank', {
-      title: '2장 끝', sub: '동쪽 강변 · 조안이 동료로 합류했다', boat: 'ferry',
+      title: '2장 끝', sub: '동쪽 강변 · 조안이 동료로 합류했다', boat: 'east-bank',
     });
   }
 
@@ -3663,8 +3675,6 @@ export class GameScene extends Phaser.Scene {
         this.drawStoryProps();
         // 퀘스트 13: 시아의 환영은 웃으며 흩어지고, 고치를 찾으면 에반과 모르간을 사당 마당으로 불러온다.
         if (spot === 'sia-illusion') this.islandStage?.dissolveSia(this.now);
-        // 서브 10: 사당 안 등잔에 불이 켜진다.
-        if (spot === 'shrine-lantern') this.islandStage?.lightShrine();
         if (spot === 'island-cocoons' && islandBefore === 4 && mistIslandStep(this.quests) === 5) {
           this.transitionToMorning({ x: EVAN_AT_JOAN.x - 40, y: EVAN_AT_JOAN.y + 150 }, 'mist-island', { title: '사당 마당', sub: '에반과 모르간을 불러왔다' });
         }
@@ -3766,10 +3776,10 @@ export class GameScene extends Phaser.Scene {
       if (quest?.stepDone?.night) this.spendNight('shelter');
       // 퀘스트 13·15: 모르간의 밀수선으로 안개 속을 건넌다.
       if (quest?.stepDone?.cutscene === 'island-crossing') {
-        this.transitionToMorning({ ...ISLAND_LANDING }, 'mist-island', { title: '안개섬', sub: '모르간이 안개 속으로 노를 저었다', boat: true });
+        this.transitionToMorning({ ...ISLAND_LANDING }, 'mist-island', { title: '안개섬', sub: '모르간이 안개 속으로 노를 저었다', boat: 'island' });
       }
       if (quest?.stepDone?.cutscene === 'return-crossing') {
-        this.transitionToMorning({ ...RIVERBANK_HERO }, 'ferry-village', { title: '다시 뜨는 배', sub: '깨어난 사람들을 싣고 나루로 돌아왔다', boat: true });
+        this.transitionToMorning({ ...RIVERBANK_HERO }, 'ferry-village', { title: '다시 뜨는 배', sub: '깨어난 사람들을 싣고 나루로 돌아왔다', boat: 'rescue' });
       }
       // 퀘스트 14: 모르간과 말을 마치면 권속이 일어선다(갈림길에서 종을 메고 버티기를 시작한다).
       if (quest?.progressed?.id === 'mist-weaver' && mistWeaverStep(this.quests) === 1 && this.mapId === 'mist-island') {
@@ -4142,9 +4152,18 @@ export class GameScene extends Phaser.Scene {
       'story-tangled-net-3': '◆ 엉킨 그물',
       'story-pass-charcoal': '◆ 숯 자루',
       'story-shrine-lantern': '◆ 사당 등잔',
+      'story-north-alley': '◆ 골목의 단서',
     };
     for (const spot of [...chapterSpots(this.quests, this.mapId), ...chapterTwoSpots(this.quests, this.mapId)]) {
       this.interactables.push(spot);
+      if (spot.id === 'story-north-alley') {
+        this.storyMarkers.push(
+          this.add.image(spot.x - 19, spot.y + 10, 'alley-broken-lantern').setOrigin(.5, .94)
+            .setScale(.15).setDepth(spot.y + 10).setName('alley-broken-lantern'),
+          this.add.image(spot.x + 20, spot.y + 5, 'alley-sia-ribbon').setOrigin(.5, .94)
+            .setScale(.085).setDepth(spot.y + 5).setName('alley-sia-ribbon'),
+        );
+      }
       // 갈대 묶음·엉킨 그물처럼 그 자리에 놓인 물건 그림 (story/chapterTwo.ts STORY_SPOT_ART)
       const art = STORY_SPOT_ART[spot.id];
       if (art && this.textures.exists(art.key)) {
