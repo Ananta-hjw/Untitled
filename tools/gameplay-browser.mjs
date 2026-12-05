@@ -75,7 +75,7 @@ async function load(map = 'south-field', { guide = false } = {}) {
     }
   }
   await evaluate('window.__game.loop.sleep()');
-  if (!guide) await evaluate(`(() => { const all = ['attack', 'dodge', 'parry', 'potion', 'resonance'];
+  if (!guide) await evaluate(`(() => { const all = ['attack-range', 'dodge', 'parry', 'parry-range', 'potion', 'resonance'];
     localStorage.setItem('untitled-rpg.guide', JSON.stringify(all)); window.__game.scene.getScene('game').seenLessons = new Set(all); return true; })()`);
 }
 
@@ -3482,7 +3482,7 @@ test('돌진 잔상: 안개 까마귀가 아닌 적이 오른쪽 아래로 돌�
   assert.equal(result.key, result.own);
 });
 
-test('초반 전투 가이드: 수련을 받으면 시스템 안내 창이 한 번 뜨고(게임 멈춤) 해당 버튼이 반짝이며, 물약 수련은 다친 채로, 공명 수련은 구슬이 찬 채로 연습한다', async () => {
+test('초반 전투 가이드: 공격 수련은 창 없이 칼이 닿는 범위를 땅에 그려 보이고, 다른 수련은 여러 쪽 안내 창이 뜨며, 화면을 새로 눌러야만 넘어간다', async () => {
   await load('village');
   await evaluate(`(() => { localStorage.removeItem('untitled-rpg.guide'); localStorage.removeItem('untitled-rpg.quests'); return true; })()`);
   await load('village', { guide: true });
@@ -3495,15 +3495,41 @@ test('초반 전투 가이드: 수련을 받으면 시스템 안내 창이 한 �
       for (let i = 0; i < 300; i++) { s = g.scene.getScene('game'); if (s.mapId === map && s.sys.isActive() && s.minimap) return; await new Promise(r => setTimeout(r, 10)); step(); }
       throw Error('재시작 시간 초과');
     };
-    // 루안에게 첫 수련을 받으면 공격 안내
+    const tap = (zone) => { zone.emit('pointerdown'); zone.emit('pointerup'); };
+    // 안내 창을 쪽마다 넘긴다(쪽마다 잠깐 기다렸다가 화면을 누른다). 넘긴 쪽 수를 돌려준다.
+    const readCard = () => { let pages = 0; while (s.guideCard.isOpen && pages < 10) { step(50); tap(s.guideCard.blocker); pages++; } return pages; };
+    // 루안에게 첫 수련(공격)을 받으면 안내 창 없이 공격 범위 보기
     const ruan = s.npcs.find(n => n.def.id === 'ruan');
     s.openDialogue(ruan.spot); while (s.dialogue.isOpen) s.dialogue.advance();
     step(2);
-    const attack = { open: s.guideCard.isOpen, title: s.guideCard.title.text, badge: s.guideCard.badge.text };
+    const attack = { card: s.guideCard.isOpen, range: s.rangeGuide.isOpen, shape: s.rangeGuide.shape, title: s.rangeGuide.title.text,
+      drawn: s.rangeGuide.ground.commandBuffer.length > 0 };
     const frozenAt = s.now; step(10); const frozen = s.now === frozenAt;
-    s.guideCard.close(); step(3);
-    const ring = s.guideCard.ring.commandBuffer.length > 0;
-    step(5); const again = s.guideCard.isOpen;
+    // 막 뜬 직후의 누름, 공격·Esc 키로는 넘어가지 않는다.
+    tap(s.rangeGuide.blocker);
+    const early = s.rangeGuide.isOpen;
+    s.onBackButton();
+    step(50);
+    // 창이 뜨기 전부터 누르고 있던 손(준비 전에 누르고 준비 뒤에 뗀 손)으로도 넘어가지 않는다.
+    s.rangeGuide.armed = false; s.rangeGuide.blocker.emit('pointerup');
+    const heldFinger = s.rangeGuide.isOpen;
+    tap(s.rangeGuide.blocker);
+    const closed = !s.rangeGuide.isOpen;
+    step(3);
+    const practice = { ring: s.guideCard.ring.commandBuffer.length > 0, lane: s.rangeGuide.ground.commandBuffer.length > 0 };
+    step(5); const again = s.rangeGuide.isOpen || s.guideCard.isOpen;
+    // 막기 수련: 여러 쪽 안내 창을 다 넘기면 막을 수 있는 방향을 땅 위에 그려 보인다.
+    s.quests = { 'ruan-training': { status: 'done', count: 3 }, 'ruan-dodge': { status: 'done', count: 3 }, 'ruan-parry': { status: 'active', count: 0 } };
+    s.saveQuests();
+    await restart('south-field');
+    step(2);
+    const parry = { open: s.guideCard.isOpen, title: s.guideCard.title.text, badge: s.guideCard.badge.text, pageCount: s.guideCard.pageCount };
+    step(50); s.guideCard.confirm(); const secondPage = s.guideCard.currentPage;
+    parry.pages = 1 + readCard();
+    step(2);
+    parry.range = { open: s.rangeGuide.isOpen, shape: s.rangeGuide.shape, title: s.rangeGuide.title.text };
+    step(50); tap(s.rangeGuide.blocker); step(2);
+    parry.fan = s.rangeGuide.ground.commandBuffer.length > 0;
     // 물약 수련: 에일라에게 들은 뒤(두 번째 단계) 다친 채로 안내가 뜬다.
     s.quests = { 'ruan-training': { status: 'done', count: 3 }, 'ruan-dodge': { status: 'done', count: 3 }, 'ruan-parry': { status: 'done', count: 2 },
       'ruan-field': { status: 'done', count: 5 }, 'eila-potion': { status: 'active', count: 0, step: 1 } };
@@ -3511,7 +3537,7 @@ test('초반 전투 가이드: 수련을 받으면 시스템 안내 창이 한 �
     await restart('in-clinic');
     step(2);
     const potion = { open: s.guideCard.isOpen, title: s.guideCard.title.text, hurt: s.player.hp < s.player.maxHp, filled: s.flask.left > 0 };
-    s.guideCard.close(); step(2);
+    readCard(); step(2);
     s.drinkFlask();
     const potionDone = s.quests['eila-potion'].status;
     // 공명 수련: 베르넬에게 들은 뒤 구슬이 가득 찬 채로 안내가 뜬다.
@@ -3520,24 +3546,58 @@ test('초반 전투 가이드: 수련을 받으면 시스템 안내 창이 한 �
     await restart('village');
     step(2);
     const resonance = { open: s.guideCard.isOpen, title: s.guideCard.title.text, full: s.resonanceCharge === 15 };
-    s.guideCard.close(); step(2);
+    readCard(); step(2);
     s.resonanceButton.pressed = true; step(3);
     const resonanceDone = s.quests['vernel-resonance'].status;
     const seen = JSON.parse(localStorage.getItem('untitled-rpg.guide'));
     localStorage.removeItem('untitled-rpg.quests'); localStorage.removeItem('untitled-rpg.resonance');
-    return { attack, frozen, ring, again, potion, potionDone, resonance, resonanceDone, seen };
+    return { attack, frozen, early, heldFinger, closed, practice, again, parry, secondPage, potion, potionDone, resonance, resonanceDone, seen };
   })()`);
-  assert.equal(result.attack.open, true, '첫 수련을 받으면 안내 창');
-  assert.equal(result.attack.title, '공격');
-  assert.match(result.attack.badge, /전투 가이드 1\/5 · 루안/);
-  assert.equal(result.frozen, true, '안내 창이 열려 있으면 게임이 멈춘다');
-  assert.equal(result.ring, true, '연습하는 동안 공격 버튼 둘레가 반짝인다');
+  assert.deepEqual(result.attack, { card: false, range: true, shape: 'attack', title: '칼이 닿는 범위', drawn: true }, '공격 수련은 안내 창 없이 범위를 그린다');
+  assert.equal(result.frozen, true, '범위 보기가 열려 있으면 게임이 멈춘다');
+  assert.equal(result.early, true, '막 뜬 직후의 누름으로는 넘어가지 않는다');
+  assert.equal(result.heldFinger, true, '뜨기 전부터 누르던 손을 떼도 넘어가지 않는다');
+  assert.equal(result.closed, true, '잠시 뒤 화면을 새로 누르면 넘어간다');
+  assert.deepEqual(result.practice, { ring: true, lane: true }, '연습하는 동안 공격 버튼이 반짝이고 범위가 땅에 남는다');
   assert.equal(result.again, false, '한 번 본 안내는 다시 뜨지 않는다');
+  assert.equal(result.parry.open, true);
+  assert.equal(result.parry.title, '막기 · 패링');
+  assert.match(result.parry.badge, /전투 가이드 2\/4 · 루안/);
+  assert.equal(result.parry.pages, result.parry.pageCount, '쪽마다 한 번씩 눌러 넘긴다');
+  assert.equal(result.secondPage, 1, 'Enter·E로도 다음 쪽으로');
+  assert.deepEqual(result.parry.range, { open: true, shape: 'parry', title: '막을 수 있는 방향' }, '안내 창 뒤에 막는 방향을 그린다');
+  assert.equal(result.parry.fan, true, '연습하는 동안 막는 방향이 땅에 남는다');
   assert.deepEqual(result.potion, { open: true, title: '물약', hurt: true, filled: true }, '빈 병이면 연습할 수 있게 채워 둔다');
   assert.equal(result.potionDone, 'ready');
   assert.deepEqual(result.resonance, { open: true, title: '공명', full: true });
   assert.equal(result.resonanceDone, 'ready');
-  assert.deepEqual(result.seen, ['attack', 'potion', 'resonance']);
+  assert.deepEqual(result.seen, ['attack-range', 'parry', 'parry-range', 'potion', 'resonance']);
+});
+
+test('전투 가이드가 그려 보이는 공격 범위는 실제 판정과 맞다: 띠 끝 안쪽의 적은 맞고, 훨씬 바깥의 적은 맞지 않는다', async () => {
+  await load();
+  const result = await evaluate(`(async () => {
+    const { ATTACK_REACH } = await import('/src/combat/attackRange.ts');
+    const s = window.__game.scene.getScene('game'), p = s.player, hero = p.sprite, enemy = s.enemies[0], runs = [];
+    s.enemies = [enemy]; s.joystick.vector.set(0, 0);
+    const dirs = [['side', 1, 0], ['side', -1, 0], ['down-diagonal', 1, 1], ['down', 0, 1], ['up-diagonal', -1, -1], ['up', 0, -1]];
+    for (const [kind, sx, sy] of dirs) for (const stage of [0, 1, 2]) for (const extra of [-10, 70]) {
+      // 안쪽: 그 단계가 닿는다고 그린 거리 조금 안, 바깥: 가장 긴 띠(3타) 끝보다 한참 바깥
+      const reach = ATTACK_REACH[kind], d = extra < 0 ? (stage === 2 ? reach.finisher : reach.combo) + extra : reach.finisher + extra;
+      const m = Math.hypot(sx, sy), x = sx / m, y = sy / m;
+      p.revive(1000, 640);
+      enemy.character.revive(1000 + x * d, 640 + y * d * .7);
+      let hit = 0; enemy.character.hurt = () => { hit++; return false; }; enemy.interrupt = () => {};
+      enemy.takeHitStagger = () => true; enemy.state = 'wander';
+      s.comboStage = stage; s.comboExpiresAt = 10000; s.now = 1000;
+      s.startAttack(1000, x, y);
+      for (let i = 1; i <= 24; i++) { hero.advance(1000 / 60); s.now = 1000 + i * 1000 / 60; s.updateAttackLunge(s.now); s.updateAttackTrace(s.now); }
+      s.attackTrace = undefined;
+      runs.push({ kind, sx, sy, stage, extra, hit });
+    }
+    return runs;
+  })()`);
+  for (const run of result) assert.equal(run.hit > 0, run.extra < 0, JSON.stringify(run));
 });
 
 test('1장 보스 부식의 집행자: 경고 뒤 등장하고, 빠르게 두 번 연쇄 돌진하며, 보통 공격에 움찔하지 않고, 절반에서 모두 멈춘 채 포효한 뒤 물러나 2페이즈', async () => {

@@ -96,7 +96,7 @@ import { ActionButton } from '../ui/ActionButton';
 import { actionIcon, createActionIcons, type ActionIcon } from '../ui/actionIcons';
 import { VirtualJoystick } from '../ui/VirtualJoystick';
 import { HERO_SPRITE_HEIGHT, HeroSprite, preloadHeroSprite } from '../entities/HeroSprite';
-import { attackFacingFor, attackVector, dodgeFacingFor, insideAttackLane, insideDiagonalReach, insideFrontReach, insideUpDiagonalReach, movementFacing, strikePoseStart } from '../entities/heroFrames';
+import { attackFacingFor, attackVector, dodgeFacingFor, insideAttackLane, insideDiagonalReach, insideFrontReach, insideUpDiagonalReach, movementFacing, strikePoseStart, type Facing } from '../entities/heroFrames';
 import { createPlaceholderArt } from '../world/placeholderArt';
 import type { WalkArea } from '../world/walkArea';
 import { NavGrid } from '../world/navGrid';
@@ -160,7 +160,8 @@ import { preloadMistIsland, registerMistIslandArt, ISLAND_SHEETS } from '../worl
 import { COCOON_BODIES, HOLDOUT_ARENA, HOLDOUT_START, ISLAND_LANDING, EVAN_AT_JOAN } from '../world/mistIsland';
 import { FERRY_ISLAND_BOAT, JOAN, cocoonsOnIsland, holdoutActive, islandBoatBlock, islandOpen, islandRestart, mistIslandStep, mistWeaverStep, risingBoatStep } from '../story/chapterTwo';
 import { GuideCard } from '../ui/GuideCard';
-import { GUIDE_SAVE_KEY, activeLesson, lessonToShow, parseSeenLessons, serializeSeenLessons, type GuideButton, type LessonId } from '../story/tutorial';
+import { RangeGuide } from '../ui/RangeGuide';
+import { GUIDE_SAVE_KEY, activeLesson, lessonToShow, parseSeenLessons, practiceRange, rangeHintToShow, serializeSeenLessons, type GuideButton, type GuideId } from '../story/tutorial';
 import { maxCharge } from '../combat/resonance';
 import {
   currentObjective, earnedStepFlaskCharges, MARKER_PRIORITY, QUEST_SAVE_KEY, markerFor, parseQuests, questFlaskHealBonus, recordEvent, reportTo, trackedQuests, serializeQuests, talkTo, type QuestEvent, type QuestMarker, type QuestState,
@@ -277,7 +278,9 @@ export class GameScene extends Phaser.Scene {
   private companionFocus?: { enemy: Enemy; until: number };
   /** 초반 전투 가이드(story/tutorial.ts): 안내 창과 이미 본 안내 */
   private guideCard?: GuideCard;
-  private seenLessons = new Set<LessonId>();
+  private seenLessons = new Set<GuideId>();
+  /** 전투 가이드의 범위 보기·연습 중 범위 그림(ui/RangeGuide.ts) */
+  private rangeGuide?: RangeGuide;
   private potionPracticePrepared = false;
   private resonancePracticePrepared = false;
   private attackTrace?: { startedAt: number; stage: number; direction: { x: number; y: number }; previous: Blade; elapsed: number; hit: Set<Enemy>; effect?: AttackEffect; counter: boolean; riposte?: boolean; coneShown?: boolean; mistSparksShown?: boolean; recoiled?: boolean; counterCallout?: boolean; cutCocoon?: boolean;
@@ -859,6 +862,7 @@ export class GameScene extends Phaser.Scene {
     this.arenaRing = undefined;
     this.occluderCache = undefined;
     this.guideCard = undefined;
+    this.rangeGuide = undefined;
     this.seenLessons = new Set();
     this.traveling = false;
     this.arrival = undefined;
@@ -984,6 +988,7 @@ export class GameScene extends Phaser.Scene {
     this.storyChoice = new StoryChoice(this, () => this.onResume());
     this.deathPanel = new DeathPanel(this);
     this.guideCard = new GuideCard(this);
+    this.rangeGuide = new RangeGuide(this);
     try { this.seenLessons = parseSeenLessons(this.storage?.getItem(GUIDE_SAVE_KEY) ?? null); } catch { this.seenLessons = new Set(); }
     this.loadCompanion();
     this.loadSkills();
@@ -1154,11 +1159,18 @@ export class GameScene extends Phaser.Scene {
       if (confirm) this.upgradeCelebration.confirm();
       return;
     }
-    // 전투 가이드 창: 확인(Enter·Space·E·J·Esc)으로 닫는다. 그동안 게임은 멈춰 있다.
+    // 전투 가이드 창과 범위 보기: 화면을 새로 누르거나(키보드는 Enter·E) 해야만 넘어간다.
+    // 공격·회피 키나 Esc로는 넘기지 않는다: 싸우던 손이 안내를 못 보고 넘기지 않게. 그동안 게임은 멈춰 있다.
     if (this.guideCard?.isOpen) {
-      let confirm = escape || this.talkPressed();
-      for (const key of this.attackKeys) if (Phaser.Input.Keyboard.JustDown(key)) confirm = true;
-      if (confirm) this.guideCard.close();
+      this.guideCard.update(this.time.now);
+      if (this.talkPressed()) this.guideCard.confirm();
+      this.clearHoldInputs();
+      return;
+    }
+    if (this.rangeGuide?.isOpen) {
+      this.rangeGuide.update(this.time.now);
+      if (this.talkPressed()) this.rangeGuide.confirm();
+      this.clearHoldInputs();
       return;
     }
     // 쓰러진 뒤의 창: 확인(Enter·Space·E·J·Esc)을 누를 때까지 게임은 멈춰 있다.
@@ -2181,7 +2193,7 @@ export class GameScene extends Phaser.Scene {
   /** 게임을 멈추는 메뉴·창·대화·연출이 열려 있는지 */
   private menuOpen(): boolean {
     return !!(this.storyChoice?.isOpen || this.pauseMenu?.isOpen || this.itemPanel?.isOpen
-      || this.characterPanel?.isOpen || this.worldMap?.isOpen || this.dialogue?.isOpen || this.deathPanel?.isOpen || this.guideCard?.isOpen
+      || this.characterPanel?.isOpen || this.worldMap?.isOpen || this.dialogue?.isOpen || this.deathPanel?.isOpen || this.guideCard?.isOpen || this.rangeGuide?.isOpen
       || this.questJournal?.isOpen || this.upgradeCelebration?.isOpen || this.awakenStage || this.restStage || this.kiteStage || this.traveling);
   }
 
@@ -2219,6 +2231,7 @@ export class GameScene extends Phaser.Scene {
     this.deathPanel?.layout(width);
     this.bossHud?.layout(width);
     this.guideCard?.layout(width);
+    this.rangeGuide?.layout(width);
     this.drawChapterShade(width);
     this.festivalStage?.layout(width);
     this.nightBellStage?.layout(width);
@@ -3359,7 +3372,8 @@ export class GameScene extends Phaser.Scene {
     if (this.upgradeCelebration?.isOpen) { this.upgradeCelebration.confirm(); return; }
     if (this.dialogue?.isOpen) { this.dialogue.advance(); return; }
     if (this.deathPanel?.isOpen) { this.deathPanel.confirm(); return; }
-    if (this.guideCard?.isOpen) { this.guideCard.close(); return; }
+    // 전투 가이드는 뒤로 가기로 넘기지 않는다(화면을 눌러야 넘어간다).
+    if (this.guideCard?.isOpen || this.rangeGuide?.isOpen) return;
     if (this.storyChoice?.isOpen) { this.storyChoice.cancel(); return; }
     if (this.worldMap?.isOpen) { this.worldMap.close(); return; }
     if (this.questJournal?.isOpen) { this.questJournal.back(); return; }
@@ -3371,7 +3385,7 @@ export class GameScene extends Phaser.Scene {
 
   private openPause(): void {
     this.clearHoldInputs();
-    if (this.traveling || !this.player?.alive || this.opening || this.awakenStage || this.restStage || this.dialogue?.isOpen || this.deathPanel?.isOpen || this.guideCard?.isOpen || this.upgradeCelebration?.isOpen) return;
+    if (this.traveling || !this.player?.alive || this.opening || this.awakenStage || this.restStage || this.dialogue?.isOpen || this.deathPanel?.isOpen || this.guideCard?.isOpen || this.rangeGuide?.isOpen || this.upgradeCelebration?.isOpen) return;
     if (this.storyChoice?.isOpen) return;
     if (!this.pauseMenu || this.pauseMenu.isOpen || this.characterPanel?.isOpen || this.itemPanel?.isOpen || this.worldMap?.isOpen || this.questJournal?.isOpen) return;
     this.pauseButton.setVisible(false);
@@ -6471,12 +6485,30 @@ export class GameScene extends Phaser.Scene {
     if (!this.guideCard || this.opening || this.traveling || !this.player?.alive || this.menuOpen()) return false;
     this.ensureTutorialPracticeState();
     const lesson = lessonToShow(this.quests, this.seenLessons);
-    if (!lesson) return false;
-    this.seenLessons.add(lesson.id);
-    try { this.storage?.setItem(GUIDE_SAVE_KEY, serializeSeenLessons(this.seenLessons)); } catch { /* 저장소가 막히면 다음에 다시 본다 */ }
+    if (lesson) {
+      this.markGuideSeen(lesson.id);
+      this.clearHoldInputs();
+      this.guideCard.open(lesson, () => this.onResume());
+      return true;
+    }
+    // 공격 수련은 안내 창 없이, 막기 수련은 안내 창 뒤에 범위를 땅 위에 그려 보여 준다.
+    const hint = rangeHintToShow(this.quests, this.seenLessons);
+    if (!hint || !this.rangeGuide) return false;
+    this.markGuideSeen(hint.id);
     this.clearHoldInputs();
-    this.guideCard.open(lesson, () => this.onResume());
+    this.rangeGuide.open(hint, this.player.x, this.player.y, this.heroLook(), () => this.onResume());
     return true;
+  }
+
+  private markGuideSeen(id: GuideId): void {
+    this.seenLessons.add(id);
+    try { this.storage?.setItem(GUIDE_SAVE_KEY, serializeSeenLessons(this.seenLessons)); } catch { /* 저장소가 막히면 다음에 다시 본다 */ }
+  }
+
+  /** 주인공이 바라보는 8방향 (막기 판정과 같은 방향) */
+  private heroLook(): Facing {
+    const hero = this.player.sprite;
+    return hero instanceof HeroSprite ? hero.lookDirection : this.player.facing < 0 ? 'left' : 'right';
   }
 
   /** 연습 중인 수련의 버튼 둘레에 고리를 반짝인다. 메뉴·대화·연출 중에는 숨긴다. */
@@ -6485,8 +6517,19 @@ export class GameScene extends Phaser.Scene {
     const buttons: Record<GuideButton, ActionButton | undefined> = {
       attack: this.attackButton, dodge: this.dodgeButton, block: this.blockButton, item: this.potionButton, resonance: this.resonanceButton,
     };
-    const button = lesson ? buttons[lesson.button] : undefined;
+    // 공격 수련은 안내 창이 없어도 연습하는 동안 공격 버튼을 반짝이고 칼이 닿는 범위를 땅 위에 그려 둔다.
+    const visible = !!this.player && !this.opening && !this.traveling && !this.menuOpen() && this.player.alive;
+    const range = visible ? practiceRange(this.quests) : undefined;
+    const button = lesson ? buttons[lesson.button] : range === 'attack' ? this.attackButton : undefined;
     this.guideCard?.highlight(button?.visible ? { ...button.center, radius: button.size } : undefined, this.time.now);
+    if (this.rangeGuide && this.player) {
+      const hero = this.player.sprite;
+      // 공격 중에는 실제로 휘두른 방향, 막는 중에는 막는 방향을 밝게 보여 준다.
+      const attacking = !!this.attackTrace && hero instanceof HeroSprite;
+      const facing = attacking ? hero.activeAttackFacing : this.heroLook();
+      const strength = range === 'attack' ? (attacking ? 1 : 0) : range === 'parry' && this.blocking ? 1 : 0;
+      this.rangeGuide.practice(range, this.player.x, this.player.y, facing, strength);
+    }
   }
 
   // ---------------------------------------------------------------- 잔광 (쓰러짐, story/afterglow.ts)

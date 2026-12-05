@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { LESSONS, activeLesson, lessonToShow, parseSeenLessons, serializeSeenLessons } from '../src/story/tutorial.ts';
+import { LESSONS, RANGE_HINTS, activeLesson, lessonToShow, parseSeenLessons, practiceRange, rangeHintToShow, serializeSeenLessons } from '../src/story/tutorial.ts';
 import { QUESTS, currentObjective } from '../src/story/quests.ts';
 
-test('전투 가이드는 공격 → 회피 → 막기 → 물약 → 공명 다섯 가지이고, 각 수련 퀘스트의 연습 단계와 맞물린다', () => {
-  assert.deepEqual(LESSONS.map((l) => l.id), ['attack', 'dodge', 'parry', 'potion', 'resonance']);
-  const events = { attack: 'finisher', dodge: 'dodge', parry: 'parry', potion: 'item', resonance: 'resonance' };
+test('전투 가이드 창은 회피 → 막기 → 물약 → 공명 네 가지이고(공격은 창 없음), 각 수련 퀘스트의 연습 단계와 맞물린다', () => {
+  assert.deepEqual(LESSONS.map((l) => l.id), ['dodge', 'parry', 'potion', 'resonance']);
+  const events = { dodge: 'dodge', parry: 'parry', potion: 'item', resonance: 'resonance' };
   const mains = QUESTS.filter((q) => q.main);
   let last = -1;
   for (const lesson of LESSONS) {
@@ -15,8 +15,29 @@ test('전투 가이드는 공격 → 회피 → 막기 → 물약 → 공명 다
     const index = mains.indexOf(quest);
     assert.ok(index > last, `${lesson.id}: 이야기 순서대로`);
     last = index;
-    assert.ok(lesson.lines.length >= 2 && lesson.lines.every((l) => l.length <= 90), lesson.id);
+    // 자세히 알려 주되 한 쪽이 창에 들어가게: 쪽마다 2~3줄, 한 줄은 80자 안팎.
+    assert.ok(lesson.pages.length >= 2, `${lesson.id}: 여러 쪽으로 자세히`);
+    for (const page of lesson.pages) {
+      assert.ok(page.length >= 2 && page.length <= 3, lesson.id);
+      assert.ok(page.every((l) => l.length <= 100), lesson.id);
+    }
   }
+});
+
+test('범위 보기: 공격 수련은 창 없이 공격 범위를, 막기 수련은 안내 창을 본 뒤 막는 방향을 보여 주고, 연습하는 동안 땅 위에 그려 둔다', () => {
+  assert.deepEqual(RANGE_HINTS.map((h) => [h.id, h.shape]), [['attack-range', 'attack'], ['parry-range', 'parry']]);
+  const training = { 'ruan-training': { status: 'active', count: 0 } };
+  assert.equal(activeLesson(training), undefined, '공격 수련에는 안내 창이 없다');
+  assert.equal(rangeHintToShow(training, new Set())?.id, 'attack-range');
+  assert.equal(rangeHintToShow(training, new Set(['attack-range'])), undefined, '한 번 본 범위는 다시 띄우지 않는다');
+  assert.equal(practiceRange(training), 'attack');
+  const parry = { 'ruan-training': { status: 'done', count: 3 }, 'ruan-dodge': { status: 'done', count: 3 }, 'ruan-parry': { status: 'active', count: 0 } };
+  assert.equal(lessonToShow(parry, new Set())?.id, 'parry', '막기는 안내 창이 먼저');
+  assert.equal(rangeHintToShow(parry, new Set()), undefined, '안내 창을 보기 전에는 범위를 띄우지 않는다');
+  assert.equal(rangeHintToShow(parry, new Set(['parry']))?.id, 'parry-range');
+  assert.equal(practiceRange(parry), 'parry');
+  assert.equal(practiceRange({ 'ruan-parry': { status: 'ready', count: 2 } }), undefined, '보고하러 갈 때는 그리지 않는다');
+  for (const hint of RANGE_HINTS) assert.ok(hint.lines.length >= 2 && hint.lines.every((l) => l.length <= 70), hint.id);
 });
 
 test('안내 창은 연습 단계가 진행 중이고 아직 본 적이 없을 때 한 번만 뜬다', () => {
@@ -31,9 +52,9 @@ test('안내 창은 연습 단계가 진행 중이고 아직 본 적이 없을 �
   assert.equal(activeLesson({ 'vernel-resonance': { status: 'active', count: 0, step: 1 } })?.button, 'resonance');
 });
 
-test('본 안내 목록은 저장했다가 그대로 읽고, 깨진 값과 모르는 값은 버린다', () => {
-  assert.deepEqual([...parseSeenLessons(serializeSeenLessons(new Set(['attack', 'parry'])))], ['attack', 'parry']);
-  assert.deepEqual([...parseSeenLessons('["dodge","nope",3]')], ['dodge']);
+test('본 안내 목록은 저장했다가 그대로 읽고, 깨진 값·모르는 값·없어진 공격 안내 창은 버린다', () => {
+  assert.deepEqual([...parseSeenLessons(serializeSeenLessons(new Set(['attack-range', 'parry'])))], ['attack-range', 'parry']);
+  assert.deepEqual([...parseSeenLessons('["dodge","attack","nope",3]')], ['dodge']);
   assert.equal(parseSeenLessons('{broken').size, 0);
   assert.equal(parseSeenLessons(null).size, 0);
 });
