@@ -2102,7 +2102,7 @@ test('마을 출구로 사냥터에 갔다가 돌아오고, 체력·레벨은 �
   assert.equal(result.restartedHere.hp, result.restartedHere.maxHp);
 });
 
-test('세레나는 안전 확인 대화 뒤 북쪽 출입구로 걸어 대피하고 재진입해도 광장에 되돌아오지 않는다', async () => {
+test('세레나는 여관 안에서 안전 확인 대화 뒤 여관 문으로 걸어 나가고, 다시 들어와도 여관·광장에 남지 않고 치유소에 있다', async () => {
   await load('village');
   await evaluate(`(async () => {
     const { QUESTS } = await import('/src/story/quests.ts'); const seed = {};
@@ -2114,7 +2114,7 @@ test('세레나는 안전 확인 대화 뒤 북쪽 출입구로 걸어 대피하
     localStorage.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
     localStorage.setItem('untitled-rpg.festival', 'seen');
   })()`);
-  await load('village');
+  await load('in-inn');
   const result = await evaluate(`(() => {
     const s = window.__game.scene.getScene('game'), n = s.npcs.find(n => n.def.id === 'serena');
     const at = { x: n.x, y: n.y }; s.player.placeAt(n.spot.x, n.spot.y);
@@ -2122,19 +2122,21 @@ test('세레나는 안전 확인 대화 뒤 북쪽 출입구로 걸어 대피하
     while (s.dialogue.isOpen) s.dialogue.advance();
     const started = n.walking && n.visible, interactive = s.interactables.includes(n.spot);
     const step = s.quests['village-raid'].step;
-    s.refreshQuests(); s.refreshQuests();
-    let blocked = false, moved = false;
+    let blocked = false, moved = false, last = { x: n.x, y: n.y };
     for (let i = 0; i < 1200 && s.npcs.includes(n); i++) {
       s.update(0, 50); blocked ||= !s.walkArea.contains(n.x, n.y);
       moved ||= Math.hypot(n.x - at.x, n.y - at.y) > 20;
+      last = { x: n.x, y: n.y };
     }
-    const zone = s.map.exits.find(e => e.to === 'village-north').zone;
+    const door = s.map.interactables.find(spot => spot.enter?.to === 'village');
     return { started, interactive, step, blocked, moved, left: !s.npcs.includes(n),
-      atExit: n.x >= zone.left && n.x <= zone.right && n.y >= zone.top && n.y <= zone.bottom };
+      atDoor: Math.hypot(last.x - door.x, last.y - door.y) <= 160 };
   })()`);
-  assert.deepEqual(result, { started: true, interactive: false, step: 4, blocked: false, moved: true, left: true, atExit: true });
-  await load('village');
-  assert.equal(await evaluate(`window.__game.scene.getScene('game').npcs.some(n => n.def.id === 'serena')`), false);
+  assert.deepEqual(result, { started: true, interactive: false, step: 4, blocked: false, moved: true, left: true, atDoor: true });
+  for (const map of ['in-inn', 'village']) {
+    await load(map);
+    assert.equal(await evaluate(`window.__game.scene.getScene('game').npcs.some(n => n.def.id === 'serena')`), false, map);
+  }
   await load('in-clinic');
   assert.equal(await evaluate(`window.__game.scene.getScene('game').npcs.find(n => n.def.id === 'serena').currentStoryAction`), 'wring-cloth');
 });
@@ -3098,7 +3100,7 @@ test('패링마다 공명 구슬이 1/3씩 차고, 구슬 다섯 개가 다 차�
     step(Math.ceil(10000 / 16) + 5);
     const ended = !s.resonating && !s.resonanceAura.visible && s.resonanceDamage() === 1;
     return { noCharge, notYet, third, one, saved, normal, reduced, expected: Math.max(1, Math.round(normal * 0.8)), active, spent, aura, scale, ended };
-  })()`);
+  })()`, 90000); // 10초 공명을 프레임 단위로 다 돌려 30초 기본 제한에 가깝다.
   assert.equal(result.noCharge, true);
   assert.equal(result.third, 1, '패링 한 번 = 구슬 1/3');
   assert.equal(result.notYet, true, '구슬 다섯 개가 다 차야 쓴다');
