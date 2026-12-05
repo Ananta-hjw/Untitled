@@ -5,7 +5,7 @@ import { ferryTexture } from './ferryVillage.ts';
 export const EAST_BANK_ARRIVAL = { x: 660, y: 575 };
 export const EAST_BANK_TRAIL: Interactable = {
   id: 'east-bank-trail', x: 1195, y: 467, radius: 100, markerHeight: 108,
-  inspect: { label: '동쪽 숲길', text: '여러 사람의 발자국이 동쪽 숲으로 이어진다.' },
+  inspect: { label: '동쪽 숲길', text: '강가에서 숲 쪽으로 이어지는 큰 짐승 발자국에 깊은 발톱 자국이 남아 있다.' },
   dialogue: 'east-bank-trail',
 };
 export const FERRY_EAST_BANK_BOAT: Interactable = {

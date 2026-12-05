@@ -21,7 +21,7 @@ export const FERRY_FROM_FOUNDRY = { x: 2975, y: 330 };
 
 export const foundryTexture = (name: FoundryPropId): string => `foundry-${name}`;
 
-/** 여울가의 큰 짐승 발자국 (퀘스트 5에서 에반이 본 검은 무리가 건넌 곳) */
+/** 검은 무리의 발자국은 개울 둑을 따라 에반이 목격한 본류의 여울로 이어진다. */
 export const FORD_TRACKS = { x: 1760, y: 1790 };
 /** 시아의 머리끈과 같은 색의 실이 걸린 물가 바위 */
 export const SIA_THREAD_ROCK = { x: 1330, y: 1730 };
