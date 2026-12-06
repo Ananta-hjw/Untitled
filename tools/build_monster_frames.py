@@ -10,7 +10,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1] / 'src/assets/monsters'
 MONSTERS = ['slime', 'waterdrop-mushroom', 'iron-scale-lizard', 'frost-beetle', 'corrosion-executioner',
             'corrosion-tracker', 'ashen-moth', 'swamp-lurker', 'reed-stalker', 'mist-phantom', 'mist-weaver',
-            'blink-fairy', 'stone-sentry']
+            'blink-fairy', 'stone-sentry', 'shoal-toad', 'shoal-glider', 'water-magpie']
 DIRECTIONS = {
     'cardinal': ['down', 'left', 'right', 'up'],
     'diagonal': ['down-left', 'down-right', 'up-left', 'up-right'],
@@ -88,6 +88,8 @@ def build(name):
     }
     if name == 'blink-fairy':
         data['animations']['walk'] = {'fps': 10, 'poses': [0, 1, 2, 3], 'source': 'walk', 'loop': True}
+    if name in ('shoal-toad', 'water-magpie'):
+        data['animations']['walk']['poses'] = [0, 1, 2, 3]
     if name == 'ashen-moth':
         data['anchorNote'] = 'Fixed idle silhouette pivot per direction for hover and attack. Flight height and lunge travel are applied in-game.'
     (ROOT / name / 'animation_frames.json').write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n')
