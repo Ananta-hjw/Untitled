@@ -1,5 +1,6 @@
 import type { GameMap } from './maps.ts';
 import type { Interactable } from './interactables.ts';
+import { foundryTexture } from './abandonedFoundry.ts';
 import { ferryTexture } from './ferryVillage.ts';
 
 export const EAST_BANK_ARRIVAL = { x: 660, y: 575 };
@@ -23,6 +24,8 @@ export const EAST_BANK: GameMap = {
   props: [
     { frame: 'ferry-boat', texture: ferryTexture('ferry-boat'), x: 345, y: 700, width: 248 },
     { frame: 'mooring-post', texture: ferryTexture('mooring-post'), x: 466, y: 640, width: 42 },
+    { frame: 'ford-beast-tracks', texture: foundryTexture('ford-beast-tracks'), x: 1070, y: 540, width: 180, depth: -50 },
+    { frame: 'ford-beast-tracks', texture: foundryTexture('ford-beast-tracks'), x: 1240, y: 466, width: 177, depth: -50 },
     { frame: 'sign', x: EAST_BANK_TRAIL.x, y: EAST_BANK_TRAIL.y - 37, width: 78,
       label: '동쪽 숲길', footprint: { rx: 14, ry: 10 } },
   ],

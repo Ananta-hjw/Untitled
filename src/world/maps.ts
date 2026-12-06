@@ -2,7 +2,7 @@ import { ABANDONED_FOUNDRY } from './abandonedFoundry.ts';
 import { MIST_ISLAND } from './mistIsland.ts';
 import { EAST_PASS } from './eastPass.ts';
 import { EAST_BANK } from './eastBank.ts';
-import { FERRY_FROM_SWAMP, FERRY_VILLAGE } from './ferryVillage.ts';
+import { FERRY_FROM_SWAMP, FERRY_VILLAGE, ferryTexture } from './ferryVillage.ts';
 import { FERRY_DOORS, FERRY_INTERIOR_MAPS, type FerryRoomId } from './ferryInteriors.ts';
 import { mapLength, mapPoint, mapRect, mapProp } from './mapScale.ts';
 import { VILLAGE_GATES, perimeterObstacles } from './villagePerimeter.ts';
@@ -268,6 +268,7 @@ const REED_SWAMP: GameMap = {
     { frame: 'stump', x: 1670, y: 607, width: 105, footprint: { rx: 38, ry: 20 } },
     { frame: 'shrub', x: 485, y: 532, width: 100, footprint: { rx: 39, ry: 19 } },
     { frame: 'shrub', x: 1900, y: 1210, width: 130, footprint: { rx: 44, ry: 23 } },
+    { frame: 'reeds', texture: ferryTexture('reeds'), x: 1735, y: 1227, width: 105 },
   ],
   buildings: [],
   npcs: [],

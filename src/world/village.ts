@@ -4,7 +4,7 @@ import perimeter from '../assets/village/rowen/perimeter.webp?url';
 import perimeterFrames from '../assets/village/rowen/perimeter.json';
 import { PERIMETER_TEXTURE, perimeterPieces } from './villagePerimeter';
 import { preloadEastPass } from './eastPassArt';
-import { preloadFoundry } from './foundryArt';
+import { preloadFoundry, preloadFoundryTracks } from './foundryArt';
 import { preloadFerryInterior, preloadFerryVillage } from './ferryVillageArt';
 import ground from '../assets/village/ground.webp?url';
 import buildings from '../assets/village/rowen/buildings.webp?url';
@@ -51,7 +51,9 @@ export function preloadVillage(scene: Phaser.Scene, map: GameMap): void {
   }
   if (map.id === 'east-pass') preloadEastPass(scene);
   if (map.id === 'ferry-village' || map.id === 'east-bank') preloadFerryVillage(scene);
+  if (map.id === 'reed-swamp') preloadFerryVillage(scene, 'reeds');
   if (map.id === 'abandoned-foundry') preloadFoundry(scene);
+  if (map.id === 'east-bank') preloadFoundryTracks(scene);
   if (map.indoorThreshold) preloadFerryInterior(scene, map.props);
   if (perimeterPieces(map.id).length && !scene.textures.exists(PERIMETER_TEXTURE)) scene.load.image(PERIMETER_TEXTURE, perimeter);
   for (const [key, url] of [['village-ground', ground], ['village-buildings', buildings], ['village-props', props]]) {
