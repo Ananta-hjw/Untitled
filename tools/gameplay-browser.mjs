@@ -1932,7 +1932,7 @@ test('미니맵을 누르면 현재 맵 원화와 실제 내 위치가 보이고
   }
 });
 
-test('퀘스트 창: 추적 목록을 누르면 진행 중·완료 탭이 열리고, 퀘스트를 누르면 지금 할 일과 지난 이야기가 보이며, 그동안 게임이 멈춘다', async () => {
+test('퀘스트 창: 추적 목록을 누르면 큰 단락 목록이 열리고, 큰 단락 → 작은 단락 → 상세(지금 할 일과 지난 이야기)로 들어가며, 그동안 게임이 멈춘다', async () => {
   await load('village');
   const result = await evaluate(`(() => {
     const s = window.__game.scene.getScene('game');
@@ -1947,20 +1947,31 @@ test('퀘스트 창: 추적 목록을 누르면 진행 중·완료 탭이 열리
     const list = { open: j.isOpen, frozen: s.now === before, tab: j.activeTab.text, done: j.doneTab.text, rows: rows(),
       summary: j.rows[0].summary.text, attackHidden: !s.attackButton.visible };
     j.rows[0].bg.emit('pointerup');
+    const block = { inBlock: j.inBlock, heading: j.heading.text, sub: j.subHeading.text, rows: rows(), tabsHidden: !j.activeTab.visible };
+    j.rows[2].bg.emit('pointerup');
     const detail = { inDetail: j.inDetail, title: j.detailTitle.text, people: j.detailPeople.text, objective: j.objectiveLabel.text, now: j.detailNow.text, log: j.detailLog.text,
       tabsHidden: !j.activeTab.visible && !j.rows[0].bg.visible };
     j.back();
-    const backToList = { inDetail: j.inDetail, open: j.isOpen };
-    j.doneTab.emit('pointerup');
-    const doneRows = rows();
-    j.rows[0].bg.emit('pointerup');
+    const backToBlock = { inDetail: j.inDetail, inBlock: j.inBlock };
+    j.rows[1].bg.emit('pointerup');
     const doneLog = j.detailLog.text;
     j.back(); j.back();
-    return { list, detail, backToList, doneRows, doneLog, closed: !j.isOpen, attackBack: s.attackButton.visible };
+    const backToList = { inDetail: j.inDetail, inBlock: j.inBlock, open: j.isOpen };
+    // 서브는 단락이 하나뿐이라 누르면 바로 상세
+    j.rows[1].bg.emit('pointerup');
+    const sub = { inDetail: j.inDetail, title: j.detailTitle.text };
+    j.back();
+    const subBack = { inDetail: j.inDetail, inBlock: j.inBlock, open: j.isOpen };
+    j.doneTab.emit('pointerup');
+    const doneRows = rows();
+    j.back();
+    return { list, block, detail, backToBlock, backToList, sub, subBack, doneRows, doneLog, closed: !j.isOpen, attackBack: s.attackButton.visible };
   })()`);
-  assert.deepEqual(result.list, { open: true, frozen: true, tab: '진행 중 2', done: '완료 2',
-    rows: [['메인', '칼로 받아내기', '진행 중 1/2'], ['서브', '담금질 재료', '진행 중 2/5']],
+  assert.deepEqual(result.list, { open: true, frozen: true, tab: '진행 중 2', done: '완료 0',
+    rows: [['메인', '마지막 수련', '진행 중 2/7'], ['서브', '담금질 재료', '진행 중 2/5']],
     summary: '적의 공격을 막기로 받아내기 (남쪽 들판의 슬라임)', attackHidden: true });
+  assert.deepEqual(result.block, { inBlock: true, heading: '마지막 수련', sub: '1장 · 메인  ·  끝낸 단락 2 / 7',
+    rows: [['1', '마지막 수련', '완료'], ['2', '몸을 빼는 법', '완료'], ['3', '칼로 받아내기', '진행 중 1/2']], tabsHidden: true });
   assert.equal(result.detail.inDetail, true);
   assert.equal(result.detail.title, '칼로 받아내기');
   assert.equal(result.detail.people, '의뢰 · 루안');
@@ -1969,8 +1980,11 @@ test('퀘스트 창: 추적 목록을 누르면 진행 중·완료 탭이 열리
   assert.match(result.detail.log, /남쪽 들판의 슬라임으로 두 번 받아내 보라고/);
   assert.doesNotMatch(result.detail.log, /칼을 세워 두 번 받아냈다/, '아직 하지 않은 일은 보이지 않는다');
   assert.equal(result.detail.tabsHidden, true);
-  assert.deepEqual(result.backToList, { inDetail: false, open: true });
-  assert.deepEqual(result.doneRows, [['메인', '몸을 빼는 법', '완료'], ['메인', '마지막 수련', '완료']]);
+  assert.deepEqual(result.backToBlock, { inDetail: false, inBlock: true });
+  assert.deepEqual(result.backToList, { inDetail: false, inBlock: false, open: true });
+  assert.deepEqual(result.sub, { inDetail: true, title: '담금질 재료' });
+  assert.deepEqual(result.subBack, { inDetail: false, inBlock: false, open: true }, '서브 상세에서 뒤로 가면 목록');
+  assert.deepEqual(result.doneRows, [], '큰 단락을 다 끝내야 완료 탭에 나온다');
   assert.match(result.doneLog, /세 번 몸을 뺐다[\s\S]*매번 피할 수는 없다/);
   assert.equal(result.closed, true);
   assert.equal(result.attackBack, true);
@@ -1983,39 +1997,46 @@ test('퀘스트 창: 페이지 이동과 보고 대상 안내가 작은 화면�
     const j = s.questJournal;
     j.layout(960);
     j.show({
-      'ruan-training': { status: 'active', count: 1 }, 'ruan-dodge': { status: 'active', count: 1 },
-      'ruan-parry': { status: 'active', count: 1 }, 'ruan-field': { status: 'active', count: 1 },
-      'eila-potion': { status: 'ready', count: 1 }, 'village-raid': { status: 'done', count: 7 },
+      'ruan-training': { status: 'done', count: 3 }, 'ruan-dodge': { status: 'done', count: 3 },
+      'ruan-parry': { status: 'done', count: 2 }, 'ruan-field': { status: 'done', count: 5 },
+      'eila-potion': { status: 'ready', count: 1, step: 1 },
+      'village-raid': { status: 'done', count: 1, step: 6 }, 'missing-sia': { status: 'active', count: 0 },
+      'doran-gel': { status: 'active', count: 0 }, 'teon-lunch': { status: 'active', count: 0 },
+      'linea-flowers': { status: 'active', count: 0 }, 'sia-pebble': { status: 'active', count: 0 },
+      'vernel-tablet': { status: 'active', count: 0 },
     });
-    const first = { page: j.pageLabel.text, prev: j.prevButton.input.enabled };
+    const titles = () => j.rows.filter(r => r.bg.visible).map(r => r.title.text);
+    const first = { page: j.pageLabel.text, prev: j.prevButton.input.enabled, titles: titles(), state: j.rows[0].state.text };
     const pointer = { id: 1, x: 600, y: 200 };
     s.input.emit('pointerdown', pointer);
     const end = { ...pointer, x: 400 };
     j.rows[0].bg.emit('pointerup', end);
     s.input.emit('pointerup', end);
-    const second = { page: j.pageLabel.text, state: j.rows[0].state.text, summary: j.rows[0].summary.text,
-      detail: j.inDetail, next: j.nextButton.input.enabled };
+    const second = { page: j.pageLabel.text, titles: titles(), block: j.inBlock, detail: j.inDetail, next: j.nextButton.input.enabled };
+    j.prevButton.emit('pointerup');
+    const afterPrevious = j.pageLabel.text;
+    j.rows[0].bg.emit('pointerup');
+    const block = { page: j.pageLabel.text, state: j.rows[0].state.text, summary: j.rows[0].summary.text, title: j.rows[0].title.text, badge: j.rows[0].badge.text };
     j.rows[0].bg.emit('pointerup');
     const report = { label: j.objectiveLabel.text, now: j.detailNow.text };
     j.back();
     const fromDetail = j.pageLabel.text;
-    j.doneTab.emit('pointerup');
+    j.back();
+    j.rows[1].bg.emit('pointerup');
     j.rows[0].bg.emit('pointerup');
     const fit = j.detailLog.y + j.detailLog.height < j.detailReward.y;
-    j.back();
-    j.activeTab.emit('pointerup');
-    const fromTab = j.pageLabel.text;
-    j.prevButton.emit('pointerup');
-    const afterPrevious = j.pageLabel.text;
+    const raidTitle = j.detailTitle.text;
     j.close();
-    return { first, second, report, fromDetail, fit, fromTab, afterPrevious };
+    return { first, second, afterPrevious, block, report, fromDetail, fit, raidTitle };
   })()`);
-  assert.deepEqual(result.first, { page: '1 / 2', prev: false });
-  assert.deepEqual(result.second, { page: '2 / 2', state: '보고 가능', summary: '에일라에게 보고하기', detail: false, next: false });
+  assert.deepEqual(result.first, { page: '1 / 2', prev: false, titles: ['마지막 수련', '꺼져 가는 등불', '담금질 재료', '초소 도시락'], state: '보고 가능' });
+  assert.deepEqual(result.second, { page: '2 / 2', titles: ['축제 장식용 들꽃', '리네아 언니 생일 선물', '이상한 돌조각'], block: false, detail: false, next: false });
+  assert.equal(result.afterPrevious, '1 / 2');
+  assert.deepEqual(result.block, { page: '2 / 2', state: '보고 가능', summary: '에일라에게 보고하기', title: '약은 아끼지 말고', badge: '5' },
+    '큰 단락은 지금 하는 작은 단락이 있는 쪽부터 연다');
   assert.deepEqual(result.report, { label: '보고할 차례', now: '에일라에게 보고하기' });
   assert.equal(result.fromDetail, '2 / 2');
-  assert.equal(result.fromTab, '2 / 2');
-  assert.equal(result.afterPrevious, '1 / 2');
+  assert.equal(result.raidTitle, '꺼져 가는 등불');
   assert.equal(result.fit, true);
 });
 
@@ -7642,8 +7663,8 @@ test('퀘스트 11·12 회귀: 창고 문 잠금·감시자 충돌체·진흙 �
     // 퀘스트 창에서 first-sword(rewardPromote) 선택 시 '무기 승급' 표시 확인
     cur.quests['first-sword'] = { status: 'done', count: 1, step: 0 };
     cur.questJournal.show(cur.quests);
-    cur.questJournal.switchTab('done');
-    const firstSword = cur.questJournal.items.find(i => i.quest.id === 'first-sword');
+    const raidArc = [...cur.questJournal.active, ...cur.questJournal.done].find(b => b.id === 'ch1-raid');
+    const firstSword = raidArc.sections.find(sec => sec.quest.id === 'first-sword');
     cur.questJournal.showDetail(firstSword);
     const rewardLine = cur.questJournal.detailReward.text;
     cur.questJournal.close();

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  MARKER_PRIORITY, QUESTS, markerFor, parseQuests, recordEvent, serializeQuests, talkTo, trackedQuests,
+  MARKER_PRIORITY, QUESTS, completedSteps, markerFor, parseQuests, questSections, recordEvent, sectionOfStep, sectionRange,
+  serializeQuests, stepRewardsBetween, talkTo, trackedQuests,
 } from '../src/story/quests.ts';
 import { NPCS } from '../src/world/npcs.ts';
 import { MAPS } from '../src/world/maps.ts';
@@ -219,4 +220,53 @@ test('단계별 안내(remindersByStep): 부탁받기 전에는 재촉하지 않
   assert.match(at('missing-five', 2, 'marta'), /다른 집/);
   // 동쪽 고갯길: 딱정벌레를 쫓기 전 도르는 이름을 대지 않고 길만 일러 준다
   assert.doesNotMatch(at('mountain-pass', 0, 'dor'), /도르/);
+});
+
+// 3장의 큰 퀘스트처럼 작은 단락과 중간 보상이 있는 가상의 퀘스트
+const BIG = {
+  id: 'big', title: '큰 퀘스트', giver: 'ruan', main: true, rewardXp: 100, offer: [], reminder: [], done: [],
+  objective: { label: 'a', need: 1, event: 'talk', npc: 'ruan' },
+  steps: [
+    { label: 'a', need: 1, event: 'talk', npc: 'ruan' },
+    { label: 'b', need: 2, event: 'kill' },
+    { label: 'c', need: 1, event: 'talk', npc: 'ruan', reward: { xp: 40, gold: 30 } },
+    { label: 'd', need: 1, event: 'talk', npc: 'ruan' },
+    { label: 'e', need: 1, event: 'talk', npc: 'ruan' },
+  ],
+  sections: [{ title: '첫 단락', steps: 3 }, { title: '둘째 단락', steps: 2 }],
+};
+
+test('중간 보상은 그 단계를 마친 순간에 한 번만 받는다', () => {
+  const at = (step, status = 'active') => ({ big: { status, count: 0, step } });
+  assert.deepEqual(stepRewardsBetween({}, at(2), [BIG]), [], '아직 c를 마치지 않았다');
+  const earned = stepRewardsBetween(at(2), at(3), [BIG]);
+  assert.equal(earned.length, 1);
+  assert.equal(earned[0].step, 2);
+  assert.deepEqual(earned[0].reward, { xp: 40, gold: 30 });
+  assert.deepEqual(stepRewardsBetween(at(3), at(4), [BIG]), [], '다음 단계에서 다시 주지 않는다');
+  // 한 번에 여러 단계를 건너도(예전 저장을 고친 경우) 사이의 보상을 빠뜨리지 않는다
+  assert.equal(stepRewardsBetween(at(0), { big: { status: 'done', count: 1, step: 4 } }, [BIG]).length, 1);
+  assert.equal(completedSteps(BIG, undefined), 0);
+  assert.equal(completedSteps(BIG, { status: 'ready', count: 1, step: 4 }), 5);
+});
+
+test('작은 단락은 단계를 앞에서부터 나눈다', () => {
+  assert.deepEqual(questSections(BIG).map(s => s.title), ['첫 단락', '둘째 단락']);
+  assert.deepEqual(sectionRange(BIG, 0), [0, 3]);
+  assert.deepEqual(sectionRange(BIG, 1), [3, 5]);
+  assert.deepEqual([0, 1, 2, 3, 4].map(step => sectionOfStep(BIG, step)), [0, 0, 0, 1, 1]);
+  // sections가 없으면 퀘스트 하나가 단락 하나다
+  const raid = QUESTS.find(q => q.id === 'village-raid');
+  assert.deepEqual(questSections(raid), [{ title: raid.title, steps: 7 }]);
+});
+
+test('작은 단락은 단계를 빠짐없이 나누고, 중간 보상은 마지막 단계에 두지 않는다', () => {
+  for (const quest of [...QUESTS, BIG]) {
+    if (quest.sections) {
+      assert.ok(quest.sections.length >= 2, `${quest.id}: 단락은 둘 이상`);
+      assert.ok(quest.sections.every(s => s.steps >= 1 && s.title.trim()), quest.id);
+      assert.equal(quest.sections.reduce((t, s) => t + s.steps, 0), quest.steps?.length ?? 1, quest.id);
+    }
+    assert.ok(!quest.steps?.at(-1)?.reward, `${quest.id}: 마지막 단계의 보상은 퀘스트 완료 보상으로 준다`);
+  }
 });

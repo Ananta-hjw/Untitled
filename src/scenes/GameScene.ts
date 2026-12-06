@@ -165,7 +165,7 @@ import { RangeGuide } from '../ui/RangeGuide';
 import { GUIDE_SAVE_KEY, activeLesson, lessonToShow, parseSeenLessons, practiceRange, rangeHintToShow, serializeSeenLessons, type GuideButton, type GuideId } from '../story/tutorial';
 import { maxCharge } from '../combat/resonance';
 import {
-  currentObjective, earnedStepFlaskCharges, MARKER_PRIORITY, QUEST_SAVE_KEY, markerFor, parseQuests, questFlaskHealBonus, recordEvent, reportTo, trackedQuests, serializeQuests, talkTo, type QuestEvent, type QuestMarker, type QuestState,
+  currentObjective, earnedStepFlaskCharges, MARKER_PRIORITY, QUEST_SAVE_KEY, markerFor, parseQuests, questFlaskHealBonus, recordEvent, reportTo, stepRewardsBetween, trackedQuests, serializeQuests, talkTo, type QuestEvent, type QuestMarker, type QuestState,
   type InspectSpot, type QuestDef,
 } from '../story/quests';
 import { GUARDS, guardsForMap } from '../world/guards';
@@ -3825,8 +3825,10 @@ export class GameScene extends Phaser.Scene {
       }
       const oldFlaskHeal = flaskHeal(this.flask, questFlaskHealBonus(this.quests));
       if (quest) {
+        const before = this.quests;
         this.quests = quest.state;
         this.saveQuests();
+        this.grantStepRewards(before);
         if (cost) {
           this.inventory = addGold(this.inventory, -cost);
           this.saveInventory();
@@ -4142,8 +4144,10 @@ export class GameScene extends Phaser.Scene {
   private questEvent(event: QuestEvent): void {
     const { state, updates } = recordEvent(this.quests, event);
     if (updates.length === 0) return;
+    const before = this.quests;
     this.quests = state;
     this.saveQuests();
+    this.grantStepRewards(before);
     this.refreshQuests();
     const u = updates[0];
     const p = this.quests[u.quest.id]!;
@@ -4616,6 +4620,15 @@ export class GameScene extends Phaser.Scene {
     drop.items.forEach((item, i) => this.progressEffects.showPopup(x, y - 120 + i * 26, `${ITEMS[item.id].name} +${item.count}`, '#a8f0ff'));
     this.saveInventory();
     this.refreshInventory();
+  }
+
+  /** 큰 퀘스트의 중간 보상: before 이후 새로 마친 단계의 보상을 준다(대화로 마쳤든 처치·살펴보기로 마쳤든). */
+  private grantStepRewards(before: QuestState): void {
+    const player = this.player;
+    for (const { reward } of stepRewardsBetween(before, this.quests)) {
+      if (reward.xp && player) this.gainXp(reward.xp, player.x, player.y - 185);
+      this.giveRewards(reward.gold ?? 0, reward.items ?? [], reward.gear ?? []);
+    }
   }
 
   private giveRewards(

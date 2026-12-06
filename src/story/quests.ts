@@ -87,6 +87,11 @@ export interface QuestObjective {
   rewardSkill?: SkillId;
   /** 이 단계를 마치면 늘어나는 물약 병의 최대 사용 횟수 */
   rewardFlaskCharges?: number;
+  /**
+   * 중간 보상: 이 단계를 마치면 그 자리에서 받는다(stepRewardsBetween). 큰 퀘스트(3장부터)는 중간에 한 번,
+   * 끝에 한 번(퀘스트의 rewardXp 등) 보상을 준다. 마지막 단계에는 두지 않는다(끝 보상과 겹친다).
+   */
+  reward?: StepReward;
   /** 이 단계를 마친 대화 뒤 그 자리에서 하룻밤을 보낸다 (고개의 쉼터: 화면이 어두워졌다 밝아지고, 고개 쉼터가 다시 시작할 자리가 된다) */
   night?: boolean;
   /** 이 단계를 마친 대화 뒤 날이 밝아 나루 여관에서 아침을 맞는다 (퀘스트 9: 토비가 사라진 밤이 끝난다) */
@@ -102,6 +107,20 @@ export interface QuestObjective {
   /** ifDone 퀘스트를 끝냈으면 lines 대신 쓰는 대사 */
   linesIf?: LineVariant[];
 }
+
+/** 단계를 마칠 때 주는 중간 보상 */
+export interface StepReward {
+  xp?: number;
+  gold?: number;
+  items?: Array<{ id: ItemId; count: number }>;
+  gear?: GearId[];
+}
+
+/**
+ * 큰 퀘스트 안의 작은 단락. steps는 이 단락에 든 단계 수로, 앞에서부터 차례로 나눈다
+ * (모든 단락의 steps를 더하면 퀘스트의 단계 수와 같다). 퀘스트 일지가 이것으로 작은 단락을 보여 준다.
+ */
+export interface QuestSection { title: string; steps: number }
 
 /** 단계 범위별 진행 안내 (steps: [처음, 끝] 단계 번호) */
 export interface StepReminder { steps: readonly [number, number]; lines: DialogueLine[] }
@@ -135,6 +154,8 @@ export interface QuestDef {
   objective: QuestObjective;
   /** 여러 목표를 차례로 수행한다. objective는 첫 목표와 같다. */
   steps?: QuestObjective[];
+  /** 큰 퀘스트의 작은 단락 (3장부터). 없으면 퀘스트 하나가 작은 단락 하나다. */
+  sections?: QuestSection[];
   /** 보고할 사람. 생략하면 의뢰인. */
   turnIn?: NpcId;
   /** 마지막 대화 대상에게 목표 달성과 보고를 한 번에 처리한다. */
@@ -1498,14 +1519,63 @@ export function questFlaskHealBonus(state: QuestState): number {
   return QUESTS.reduce((heal, quest) => heal + (state[quest.id]?.status === 'done' ? quest.rewardFlask?.heal ?? 0 : 0), 0);
 }
 
+/** 마친 단계 수. 목표를 다 채웠으면(보고 전·후 모두) 단계 수와 같고, 받지 않았으면 0이다. */
+export function completedSteps(def: QuestDef, progress: QuestProgress | undefined): number {
+  if (!progress) return 0;
+  const total = def.steps?.length ?? 1;
+  return progress.status === 'done' || progress.status === 'ready' ? total : Math.min(total - 1, progress.step ?? 0);
+}
+
 /** 완료한 단계에서 받은 물약 병의 추가 사용 횟수. */
 export function earnedStepFlaskCharges(state: QuestState): number {
   return QUESTS.reduce((charges, quest) => {
-    const progress = state[quest.id];
-    if (!progress || !quest.steps) return charges;
-    const completed = progress.status === 'done' || progress.status === 'ready' ? quest.steps.length : progress.step ?? 0;
+    if (!quest.steps) return charges;
+    const completed = completedSteps(quest, state[quest.id]);
     return charges + quest.steps.slice(0, completed).reduce((total, step) => total + (step.rewardFlaskCharges ?? 0), 0);
   }, 0);
+}
+
+export interface EarnedStepReward { quest: QuestDef; step: number; reward: StepReward }
+
+/**
+ * before에서 after로 바뀌며 새로 마친 단계의 중간 보상. 대화로 마쳤든 처치·살펴보기로 마쳤든
+ * 두 상태만 견주므로 같은 단계의 보상을 두 번 주지 않는다.
+ */
+export function stepRewardsBetween(before: QuestState, after: QuestState, quests: readonly QuestDef[] = QUESTS): EarnedStepReward[] {
+  const earned: EarnedStepReward[] = [];
+  for (const quest of quests) {
+    if (!quest.steps) continue;
+    const from = completedSteps(quest, before[quest.id]);
+    const to = completedSteps(quest, after[quest.id]);
+    for (let step = from; step < to; step++) {
+      const reward = quest.steps[step]!.reward;
+      if (reward) earned.push({ quest, step, reward });
+    }
+  }
+  return earned;
+}
+
+/** 작은 단락 목록. sections가 없으면 퀘스트 전체가 단락 하나다. */
+export function questSections(def: QuestDef): QuestSection[] {
+  return def.sections ?? [{ title: def.title, steps: def.steps?.length ?? 1 }];
+}
+
+/** index번째 작은 단락이 차지하는 단계 [처음, 끝) */
+export function sectionRange(def: QuestDef, index: number): readonly [number, number] {
+  const sections = questSections(def);
+  const from = sections.slice(0, index).reduce((total, s) => total + s.steps, 0);
+  return [from, from + sections[index]!.steps];
+}
+
+/** 이 단계가 든 작은 단락의 번호 */
+export function sectionOfStep(def: QuestDef, step: number): number {
+  const sections = questSections(def);
+  let end = 0;
+  for (let i = 0; i < sections.length; i++) {
+    end += sections[i]!.steps;
+    if (step < end) return i;
+  }
+  return sections.length - 1;
 }
 
 /** 머리 위와 미니맵에 띄우는 표시 */
