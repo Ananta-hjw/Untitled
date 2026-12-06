@@ -236,6 +236,8 @@ export const FESTIVAL: OpeningStep[] = [
   { type: 'emote', who: 'serena', text: '가까운 여관으로!' },
   { type: 'emote', who: 'eila', text: '부상자는 치유소로!' },
   { type: 'camera', to: 'hero', ms: 620 },
+  // 불이 붙지 않아 띄우지 못한 등불을 시아가 끌어안는다. 이 등불은 나중에 시아의 쪽지를 품는다(docs/story.md 전해지지 않은 쪽지).
+  { type: 'emote', who: 'sia', text: '내 등불…!' },
   { type: 'npc', id: 'ruan', path: [P(1030, 1240), P(1080, 1240)], speed: 3.1 },
   { type: 'wait', ms: 1260 },
   { type: 'cue', cue: 'ready' },

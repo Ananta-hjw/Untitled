@@ -218,7 +218,7 @@ export const INSPECTION_LINES: Record<string, DialogueLine[]> = {
     { speaker: '시온', portrait: 'hero-neutral', text: '나방이 앉아 있던 풀이 잿빛으로 바스러져 있어. 불에 탄 것도 아닌데… 만지기만 해도 가루가 돼.' },
   ],
   'story-north-alley': [
-    { speaker: '시온', portrait: 'hero-neutral', text: '리네아의 등불이 깨진 채 떨어져 있어. 그 옆에… 시아의 머리끈.' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '리네아가 들고 가던 손등불이 깨진 채 떨어져 있어. 그 옆에… 시아의 머리끈.' },
     { speaker: '시온', portrait: 'hero-neutral', text: '둘이 여기 있었던 거야. 다친 사람은 치유소로 옮긴다고 했지. 에일라라면 알 거야.' },
   ],
   'story-home-search': [

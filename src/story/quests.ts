@@ -578,6 +578,7 @@ export const QUESTS: QuestDef[] = [
       { label: '도르의 쉼터에서 하룻밤 묵기', need: 1, event: 'talk', npc: 'dor', night: true, lines: [
         dor('까마귀들이 잠잠해졌구먼. 고맙네. 저놈들은 안개를 타고 내려와. 강 위 안개가 짙어질수록 수가 늘지.'),
         dor('자, 불가에 눕게. 산에서는 해가 지면 움직이는 게 아니야.'),
+        dor('…그나저나 오늘 밤은 산이 유난히 조용하구먼. 짐승 소리 하나 안 나.'),
         { speaker: '고개의 쉼터', text: '불가에 누워도 잠이 오지 않았다. 시온은 로웬 쪽 하늘을 오래 바라보았다.' },
         hero('시아… 조금만 기다려. 금방 갈게.')] },
       { label: '고개 꼭대기에서 강 내려다보기', need: 1, event: 'inspect', map: 'east-pass', spot: 'pass-summit' },
