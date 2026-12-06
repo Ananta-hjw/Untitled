@@ -6267,6 +6267,52 @@ test('서브 퀘스트는 의뢰를 들은 뒤 수락해야 받는다: 나중에
   assert.equal(await field({ 'ruan-training': { status: 'done', count: 3 }, 'linea-flowers': { status: 'active', count: 0 } }), true);
 });
 
+test('1장 채집 소품은 조사 위치와 일치하고 모은 뒤 사라진다', { timeout: 75000 }, async () => {
+  await load('south-field');
+  const quests = {
+    'ruan-training': { status: 'done', count: 3 },
+    'linea-flowers': { status: 'active', count: 0 },
+    'vernel-tablet': { status: 'active', count: 0 },
+    'eila-herbs': { status: 'active', count: 0 },
+    'sia-pebble': { status: 'active', count: 0 },
+  };
+  const saved = await evaluate(`(() => {
+    const previous = localStorage.getItem('untitled-rpg.quests');
+    localStorage.setItem('untitled-rpg.quests', ${JSON.stringify(serializeQuests(quests))});
+    return previous;
+  })()`);
+  const collect = async (pairs) => evaluate(`(() => {
+    const scene = window.__game.scene.getScene('game');
+    return ${JSON.stringify(pairs)}.map(([id, key]) => {
+      const spot = scene.interactables.find(item => item.id === id);
+      const prop = scene.children.getByName(key);
+      const aligned = prop.texture.key === key && prop.x === spot.x && Math.abs(prop.y - spot.y) <= 6;
+      scene.openDialogue(spot);
+      const opened = scene.dialogue.isOpen;
+      while (scene.dialogue.isOpen) scene.dialogue.advance();
+      return [aligned, opened, !prop.active, !scene.interactables.some(item => item.id === id)];
+    });
+  })()`);
+  try {
+    await load('south-field');
+    const field = await collect([
+      ['story-wildflower', 'gathering-wildflower'],
+      ['story-ancient-tablet', 'gathering-ancient-tablet'],
+      ...[1, 2, 3].map(i => [`story-silver-herb-${i}`, 'gathering-silver-herb']),
+    ]);
+    assert.deepEqual(field, Array.from({ length: 5 }, () => [true, true, true, true]));
+    assert.equal(await evaluate(`!window.__game.scene.getScene('game').children.getByName('gathering-silver-herb')`), true);
+    await load('east-stream');
+    assert.deepEqual(await collect([['story-stream-pebble', 'icon:items/sia-pebble']]), [[true, true, true, true]]);
+  } finally {
+    await evaluate(`(() => {
+      const saved = ${JSON.stringify(saved)};
+      if (saved === null) localStorage.removeItem('untitled-rpg.quests');
+      else localStorage.setItem('untitled-rpg.quests', saved);
+    })()`);
+  }
+});
+
 test('담금질 재료를 도란에게 보고하면 무기가 무료로 +1 강화되고 대장간 창이 열린다', async () => {
   await load('in-smithy');
   await evaluate(`localStorage.setItem('untitled-rpg.quests',JSON.stringify({version:1,quests:{'ruan-training':{status:'done',count:3},'doran-gel':{status:'ready',count:5}}}))`);
@@ -7753,9 +7799,14 @@ test('나루 귀환: 약초 가게 할머니가 물약 병을 최대 3회로 늘
       const bottle = () => [s.flask.left, flaskMax(s.flask)];
       const before = bottle();
       const joan = s.npcs.find(npc => npc.def.id === 'joan');
+      const reunion = s.children.getByName('ferry-fisher-reunion');
+      const onShore = reunion.texture.key === 'ferry-fisher-reunion' && reunion.scrollFactorX === 1
+        && s.walkArea.contains(reunion.x, reunion.y);
       s.openDialogue(joan.spot);
+      const duringReunion = reunion.active && s.dialogue.isOpen && s.dialogue.lines[0].text.includes('아버지의 품');
       while (s.dialogue.isOpen) s.dialogue.advance();
       const after = bottle();
+      const reunionEnded = !s.children.getByName('ferry-fisher-reunion');
       const step = s.quests['rising-boat'].step;
       const panel = s.upgradeCelebration;
       const notice = { title: panel.title.text, note: panel.note.text, rows: panel.notice.rows };
@@ -7765,9 +7816,9 @@ test('나루 귀환: 약초 가게 할머니가 물약 병을 최대 3회로 늘
       const moved = s.traveling && !panel.isOpen;
       const saved = JSON.parse(localStorage.getItem('untitled-rpg.flask'));
       localStorage.setItem('untitled-rpg.flask', JSON.stringify({ ...saved, left: 0 }));
-      return { before, after, step, notice, waited, moved };
+      return { before, after, step, notice, waited, moved, onShore, duringReunion, reunionEnded };
     })()`);
-    assert.deepEqual(result, { before: [0, 2], after: [1, 3], step: 2, waited: true, moved: true,
+    assert.deepEqual(result, { before: [0, 2], after: [1, 3], step: 2, waited: true, moved: true, onShore: true, duringReunion: true, reunionEnded: true,
       notice: { title: '물약 병 확장', note: '물약 1회분을 채웠어요',
         rows: [{ label: '최대 사용 횟수', before: '2회', after: '3회', change: '+1회' }] } });
     await load('ferry-village&companion=none');
@@ -7783,6 +7834,56 @@ test('나루 귀환: 약초 가게 할머니가 물약 병을 최대 3회로 늘
       const oldFlask = ${JSON.stringify(oldFlask)};
       if (oldFlask === null) localStorage.removeItem('untitled-rpg.flask');
       else localStorage.setItem('untitled-rpg.flask', oldFlask);
+    })()`);
+  }
+});
+
+test('2장 갈대밭 단서 소품은 조사가 끝나면 사라지고 보상·재료 아이콘은 원화를 불러온다', async () => {
+  const state = {};
+  for (const quest of QUESTS) {
+    if (quest.id === 'still-ferry') break;
+    if (quest.main) state[quest.id] = { status: 'done', count: 0 };
+  }
+  state['still-ferry'] = { status: 'active', count: 0, step: 7 };
+  await load('reed-swamp&companion=none');
+  const saved = await evaluate(`(() => {
+    const previous = localStorage.getItem('untitled-rpg.quests');
+    localStorage.setItem('untitled-rpg.quests', ${JSON.stringify(serializeQuests(state))});
+    return previous;
+  })()`);
+  try {
+    await load('reed-swamp&companion=none');
+    const result = await evaluate(`(() => {
+      const g = window.__game, s = g.scene.getScene('game');
+      const spot = s.interactables.find(candidate => candidate.id === 'story-reed-kite');
+      const props = ['quest-reed-kite', 'quest-muddy-brass-bell'];
+      const present = props.map(key => s.children.getByName(key)?.texture.key);
+      const ids = ['marta-wax-earplug', 'iron-shard', 'bronze-ingot', 'resonance-ore'];
+      const icons = ids.map(id => s.textures.exists('icon:items/' + id));
+      for (const enemy of s.enemies) enemy.character.placeAt(s.map.spawn.x, s.map.spawn.y);
+      s.player.placeAt(spot.x, spot.y);
+      const now = performance.now();
+      g.headlessStep(now, 16);
+      const canInspect = s.attackButton.text.text === '살펴보기';
+      s.attackButton.pressed = true;
+      s.updateInteraction(now + 16);
+      const mentionsBell = s.dialogue.isOpen && s.dialogue.lines.some(line => line.text.includes('놋쇠 종'));
+      while (s.dialogue.isOpen) s.dialogue.advance();
+      return {
+        present, icons, canInspect, mentionsBell,
+        remaining: props.filter(key => s.children.getByName(key)),
+        nextStep: s.quests['still-ferry'].step,
+      };
+    })()`);
+    assert.deepEqual(result, {
+      present: ['quest-reed-kite', 'quest-muddy-brass-bell'],
+      icons: [true, true, true, true], canInspect: true, mentionsBell: true, remaining: [], nextStep: 8,
+    });
+  } finally {
+    await evaluate(`(() => {
+      const previous = ${JSON.stringify(saved)};
+      if (previous === null) localStorage.removeItem('untitled-rpg.quests');
+      else localStorage.setItem('untitled-rpg.quests', previous);
     })()`);
   }
 });
@@ -7832,6 +7933,8 @@ test('2장 마지막 도강: 앱을 닫아도 도강을 이어 보고 조안과 
       const noDuplicateReward = s.inventory.gold === rewardedGold;
       const bg = s.children.getByName('map-art-background');
       const arrival = [s.companion?.def.id, bg.displayWidth, bg.displayHeight, bg.scaleX, bg.scaleY, s.walkArea.contains(s.player.x, s.player.y)];
+      const tracks = s.children.list.filter(child => child.name === 'village-prop-ford-beast-tracks')
+        .map(child => [child.texture.key, child.depth > bg.depth, s.walkArea.contains(child.x, child.y)]);
       const clue = s.interactables.find(spot => spot.id === 'east-bank-trail');
       s.player.placeAt(clue.x, clue.y);
       step();
@@ -7854,11 +7957,12 @@ test('2장 마지막 도강: 앱을 닫아도 도강을 이어 보고 조안과 
       const finalCompanion = s.companion?.def.id;
       s.scene.restart({ fromTitle: true });
       await waitForMap('in-ferry-inn');
-      return { canLeaveEarly, departed, noDuplicateReward, arrival, canInspect, clueDialogue, ferrySpots, finalCompanion,
+      return { canLeaveEarly, departed, noDuplicateReward, arrival, tracks, canInspect, clueDialogue, ferrySpots, finalCompanion,
         rowingFrames: [...rowingFrames].sort() };
     })()`, 60000);
     assert.deepEqual(voyage, {
       canLeaveEarly: false, departed: true, noDuplicateReward: true, arrival: ['companion-joan', 1536, 1024, 1, 1, true],
+      tracks: [['foundry-ford-beast-tracks', true, true], ['foundry-ford-beast-tracks', true, true]],
       canInspect: true, clueDialogue: true,
       ferrySpots: ['east-bank', 'mist-island'], finalCompanion: 'companion-joan',
       rowingFrames: ['row-dip', 'row-drive', 'row-reach', 'row-recover'],

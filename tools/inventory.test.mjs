@@ -107,3 +107,15 @@ test('옛 가방을 불러올 때 보상에서 빠진 도르의 약초 주머니
   const raw = JSON.stringify({ version: 1, gold: 9, items: { 'dor-herb-pouch': 1, 'antidote-herb': 1 } });
   assert.deepEqual(parseInventory(raw), { gold: 9, items: { 'antidote-herb': 1 } });
 });
+
+test('승급 재료는 상점에 팔 수 없고, 슬라임 점액은 일반 판매 재료로 표시된다', async () => {
+  const { itemEffectText } = await import('../src/items/inventory.ts');
+  for (const id of ['iron-shard', 'bronze-ingot', 'tanned-leather', 'resonance-ore']) {
+    assert.equal(ITEMS[id].sellPrice, 0, `${id}는 팔 수 없다`);
+    const inv = addItem(emptyInventory(), id, 1);
+    assert.equal(sell(inv, id), null, `${id} 판매 차단`);
+    assert.equal(itemEffectText(id), '승급 재료 · 팔 수 없다');
+  }
+  assert.equal(itemEffectText('slime-gel'), '재료 · 상점 판매 가능');
+  assert.ok(ITEMS['slime-gel'].sellPrice > 0);
+});

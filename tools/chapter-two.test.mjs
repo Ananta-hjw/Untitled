@@ -989,6 +989,9 @@ test('퀘스트 14·15 정합성: 구출 후 고치 제거, 단계 2 에반·조
   assert.ok(evan && joan);
   assert.ok(Math.hypot(evan.x - joan.x, evan.y - joan.y) > 220, '에반과 조안이 겹치지 않는다');
   assert.equal(evan.storyAction, undefined, '에반은 앉아 있지 않다');
+  assert.match(chapterTwoDialogue('joan', step2)[0].text, /모르간/, '단계 2 저녁에는 에반 허락 전이라 길 안내 대사가 나오지 않는다');
+  const step3Lines = QUESTS.find(q => q.id === 'rising-boat').steps[3].lines;
+  assert.ok(step3Lines.some(l => l.speaker === '조안' && l.text.includes('여울 너머까지')), '2장 끝 조안 대사에 여울 너머까지 안내가 포함된다');
   const afterAll = upTo('rising-boat');
   assert.match(chapterTwoDialogue('evan', afterAll)[0].text, /배는 다시 뜬다/);
   assert.match(chapterTwoDialogue('morgan', afterAll)[0].text, /갚아야 할 빚/);

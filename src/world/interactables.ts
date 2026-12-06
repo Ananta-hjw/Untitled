@@ -39,6 +39,15 @@ export interface Interactable {
   enter?: { to: string; at: { x: number; y: number }; label: string; boat?: boolean };
 }
 
+/** 조사 지점의 원화를 지면 기준점에 맞춰 놓는다. */
+export interface StorySpotArt {
+  key: string;
+  width: number;
+  flat?: boolean;
+  dx?: number;
+  dy?: number;
+}
+
 const SIGN = PROPS.find((p) => p.frame === 'sign')!;
 
 export const INTERACTABLES: Interactable[] = [

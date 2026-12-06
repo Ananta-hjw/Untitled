@@ -3,7 +3,8 @@ import { EastPassScenery } from '../world/eastPassArt';
 import { eastPassLadderMap, PASS_LADDER_BOTTOM, PASS_LADDER_BOTTOM_HINT, PASS_LADDER_KEY, PASS_LADDER_PROP, PASS_LADDER_TOP } from '../world/eastPass';
 import { FERRY_BACK_GATE_KEY, FERRY_BACK_GATE_PROP, FERRY_GATE_LATCH, ferrySwampShortcutMap, SWAMP_DECK_KEY, SWAMP_DECK_PROP,
   SWAMP_DECK_WINCH, SWAMP_GATE_LATCH } from '../world/ferrySwampShortcuts';
-import { FerryScenery, FERRY_INN_REPAIRED, preloadStorySpotArt } from '../world/ferryVillageArt';
+import { FerryScenery, FERRY_INN_REPAIRED, FISHER_REUNION_ART, preloadStorySpotArt } from '../world/ferryVillageArt';
+import { CHAPTER_ONE_SPOT_ART, preloadChapterOneSpotArt } from '../world/chapterOneArt';
 import { EAST_BANK_ARRIVAL, FERRY_EAST_BANK_BOAT } from '../world/eastBank';
 import brokenLanternUrl from '../assets/village/alley-clues/broken-lantern.webp?url';
 import siaRibbonUrl from '../assets/village/alley-clues/sia-hair-ribbon.webp?url';
@@ -139,7 +140,7 @@ import { BRONZE_ART, placeBronzeProp, preloadBronzeArt, registerBronzeArt } from
 import { NPCS, nextStressCount, stressNpcs } from '../world/npcs';
 import { drawFerryArtPreview, preloadFerryArtPreview } from '../world/ferryArtPreview';
 import { chapterTwoPreviewNpcs, isCastPreviewGroup, isFerryArtPreview, previewCastNpcs, type CastPreviewGroup } from '../world/chapterTwoNpcs';
-import { SWAMP_MAW as SWAMP_MAW_POINT, SWAMP_MAW_LEVEL, swampMawActive, warehouseDoorBlock, warehouseStealth, WAREHOUSE_SENTRIES, WAREHOUSE_WORKERS, WAREHOUSE_CAUGHT_LINES, WAREHOUSE_BELL, WAREHOUSE_LEDGER, RIVERBANK_HERO, BELL_CLAPPER } from '../story/chapterTwo';
+import { SWAMP_MAW as SWAMP_MAW_POINT, SWAMP_MAW_LEVEL, swampMawActive, warehouseDoorBlock, warehouseStealth, WAREHOUSE_SENTRIES, WAREHOUSE_WORKERS, WAREHOUSE_CAUGHT_LINES, WAREHOUSE_BELL, WAREHOUSE_LEDGER, RIVERBANK_HERO, BELL_CLAPPER, FISHER_REUNION } from '../story/chapterTwo';
 import { CHAPTER_TWO_INSPECTIONS, FERN, FERN_CART, FERN_CART_FOOTPRINT, chapterTwoDialogue, chapterTwoNpcs, chapterTwoSpots, eastPassBlockedDialogue, eastPassOpen, ferryBackGateUnlocked, foundryOpen, FERRY_PEOPLE, FERRY_WITNESS_POSES, FERRY_INN, FERRY_SMITHY, STORY_SPOT_ART, ferryInnRepaired, ferryOpen, martaShopOpen, BELL_RINGER_CAUGHT_POSES, BELL_RINGER_LEAVE_PATH, ferryDusk, FERRY_NIGHT_START, FERRY_NIGHT_LEVEL, FERRY_RIVERBANK, FERRY_SLEEPWALK_PATH, ferryInnRestOpen, ferryNight, ferryNightSpawns, ferryNightStep, riverAnglerPreload, riverAnglerSpawns, RIVER_ANGLER_LEVEL, kiteFlightReady, thatNightStep, fernCartState, fernCartVisible, fernMothHunt, fernShopOpen, shelterRestOpen } from '../story/chapterTwo';
 import fernCartDamagedUrl from '../assets/village/rowen/fern-cart-damaged.webp?url';
 import fernCartRepairedUrl from '../assets/village/rowen/fern-cart-repaired.webp?url';
@@ -937,6 +938,7 @@ export class GameScene extends Phaser.Scene {
       ...chapterTwoNpcs(this.quests, this.mapId), ...this.islandActionNpcs()], !!preview);
     if (isFerryArtPreview(preview)) preloadFerryArtPreview(this, preview);
     preloadStorySpotArt(this, this.mapId);
+    if (this.mapId === 'south-field') preloadChapterOneSpotArt(this);
     if (this.mapId === 'ferry-village') preloadKiteStage(this);
     preloadBronzeArt(this, this.mapId);
     if (swampMawActive(this.quests, this.mapId)) preloadMonsterArt(this, 'mud-maw');
@@ -3971,6 +3973,12 @@ export class GameScene extends Phaser.Scene {
   private drawStoryProps(): void {
     for (const image of this.storyProps ?? []) image.destroy();
     const props: Phaser.GameObjects.Image[] = this.storyProps = [];
+    if (this.mapId === 'ferry-village' && risingBoatStep(this.quests) === 1) {
+      const { x, y } = FISHER_REUNION;
+      const reunion = this.add.image(x, y, FISHER_REUNION_ART)
+        .setOrigin(.5, 1).setDepth(y).setName(FISHER_REUNION_ART);
+      props.push(reunion.setScale(150 / reunion.height));
+    }
     const bronze = this.quests['missing-bronze'];
     if (this.mapId === 'in-ferry-morgan-warehouse' && bronze && bronze.status !== 'done' && (bronze.step ?? 0) <= 5) {
       const { x, y } = WAREHOUSE_BELL;
@@ -4249,6 +4257,7 @@ export class GameScene extends Phaser.Scene {
       'story-pass-charcoal': '◆ 숯 자루',
       'story-shrine-lantern': '◆ 사당 등잔',
       'story-north-alley': '◆ 골목의 단서',
+      'story-reed-kite': '◆ 갈대에 걸린 연',
     };
     for (const spot of [...chapterSpots(this.quests, this.mapId), ...chapterTwoSpots(this.quests, this.mapId)]) {
       this.interactables.push(spot);
@@ -4261,10 +4270,11 @@ export class GameScene extends Phaser.Scene {
         );
       }
       // 갈대 묶음·엉킨 그물처럼 그 자리에 놓인 물건 그림 (story/chapterTwo.ts STORY_SPOT_ART)
-      const art = STORY_SPOT_ART[spot.id];
-      if (art && this.textures.exists(art.key)) {
-        const image = this.add.image(spot.x, spot.y + (art.flat ? 0 : 18), art.key)
-          .setOrigin(0.5, art.flat ? 0.5 : 1).setDepth(art.flat ? -38 : spot.y + 18);
+      for (const art of CHAPTER_ONE_SPOT_ART[spot.id] ?? STORY_SPOT_ART[spot.id] ?? []) {
+        if (!this.textures.exists(art.key)) continue;
+        const y = spot.y + (art.dy ?? (art.flat ? 0 : 18));
+        const image = this.add.image(spot.x + (art.dx ?? 0), y, art.key)
+          .setOrigin(0.5, art.flat ? 0.5 : 1).setDepth(art.flat ? -38 : y).setName(art.key);
         this.storyMarkers.push(image.setScale(art.width / image.width));
       }
       const isSub = subSpotIds.has(spot.id);
@@ -4618,7 +4628,7 @@ export class GameScene extends Phaser.Scene {
     return true;
   }
 
-  /** 몬스터 보상을 바로 줍는다. 몬스터 레벨에 비례해 골드가 늘며, 슬라임은 점액·권속/나방/늪 마물 등은 승급 재료를 떨어뜨린다. */
+  /** 몬스터 보상을 바로 줍는다. 몬스터 레벨에 비례해 골드가 늘며, 슬라임은 점액을 떨어뜨린다(승급 재료는 퀘스트 보상으로만 얻는다). */
   private collectDrop(x: number, y: number, enemy: Enemy): void {
     const drop = enemyDrop(enemy.kind, Math.random, enemy.level);
     this.inventory = applyDrop(this.inventory, drop);

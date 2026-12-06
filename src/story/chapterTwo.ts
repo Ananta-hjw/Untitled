@@ -5,7 +5,7 @@ import type { NpcDef, NpcId } from '../world/npcs.ts';
 import type { DialogueLine } from './dialogues.ts';
 import type { Obstacle } from '../world/obstacles.ts';
 import { currentObjective, questDef, type InspectSpot, type QuestId, type QuestState } from './quests.ts';
-import type { Interactable } from '../world/interactables.ts';
+import type { Interactable, StorySpotArt } from '../world/interactables.ts';
 import type { ItemId } from '../items/inventory.ts';
 import type { Sentry } from '../world/stealth.ts';
 import { PASS_KILN } from '../world/eastPass.ts';
@@ -524,6 +524,9 @@ export function chapterTwoDialogue(npc: NpcId, state: QuestState): DialogueLine[
       evan: [{ speaker: '에반', portrait: 'evan', text: state['rising-boat']?.status === 'done'
         ? '배는 다시 뜬다. 강 건너까지 잘 다녀오너라. 조안, 무리하지 말고.'
         : '안개가 걷혔다. …조안이 숨을 쉬고 있어.' }],
+      ...(risingBoatStep(state) === 2 ? {
+        joan: [{ speaker: '조안', portrait: 'joan', text: '이제 혼자서도 거뜬히 설 수 있어. 오늘 저녁에 모르간 아저씨가 할 말이 있대.' }],
+      } : {}),
       morgan: [{ speaker: '모르간', portrait: 'morgan', text: state['rising-boat']?.status === 'done' || risingBoatStep(state) === 3
         ? '나루에 갚아야 할 빚이 많소. 곡식은 굶는 집부터 돌렸소. 어젯밤엔 망루에서 사당 종소리를 들었고. 오늘은 여섯 집에 들르고 나루 수리도 거들 참이오.'
         : '모두 무사히 돌아왔소. …이제 내가 치를 차례군.' }],
@@ -594,15 +597,19 @@ export const TANGLED_NETS = [{ x: 1000, y: 760 }, { x: 1480, y: 980 }, { x: 1620
  * 살펴보기 자리에 함께 그리는 소품 그림 (보일 때만). 텍스처 키, 원본 파일, 화면 너비.
  * 갈대 묶음은 src/assets/maps/ferry-village/quest-art/leaking-roof/, 그물은 reed-swamp/quest-art/tangled-nets/.
  */
-export const STORY_SPOT_ART: Record<string, { key: string; width: number; flat?: boolean }> = {
-  'story-toby-trail-1': { key: 'quest-barefoot-1', width: 96, flat: true },
-  'story-toby-trail-2': { key: 'quest-barefoot-2', width: 84, flat: true },
-  'story-bronze-shard': { key: 'quest-bronze-shard', width: 42, flat: true },
+export const STORY_SPOT_ART: Record<string, readonly StorySpotArt[]> = {
+  'story-toby-trail-1': [{ key: 'quest-barefoot-1', width: 96, flat: true }],
+  'story-toby-trail-2': [{ key: 'quest-barefoot-2', width: 84, flat: true }],
+  'story-bronze-shard': [{ key: 'quest-bronze-shard', width: 42, flat: true }],
+  'story-reed-kite': [
+    { key: 'quest-reed-kite', width: 72, dx: -31, dy: -16 },
+    { key: 'quest-muddy-brass-bell', width: 48, flat: true, dx: 32, dy: 17 },
+  ],
   ...Object.fromEntries([1, 2, 3, 4, 5].map(i =>
-    [`story-pass-herb-${i}`, { key: `quest-pass-herb-${i % 2 + 1}`, width: 58 }])),
+    [`story-pass-herb-${i}`, [{ key: `quest-pass-herb-${i % 2 + 1}`, width: 58 }]])),
 
-  ...Object.fromEntries(REED_BUNDLES.map((_, i) => [`story-reed-bundle-${i + 1}`, { key: 'quest-reed-bundle', width: 200 }])),
-  ...Object.fromEntries(TANGLED_NETS.map((_, i) => [`story-tangled-net-${i + 1}`, { key: `quest-net-${i + 1}`, width: 190 }])),
+  ...Object.fromEntries(REED_BUNDLES.map((_, i) => [`story-reed-bundle-${i + 1}`, [{ key: 'quest-reed-bundle', width: 200 }]])),
+  ...Object.fromEntries(TANGLED_NETS.map((_, i) => [`story-tangled-net-${i + 1}`, [{ key: `quest-net-${i + 1}`, width: 190 }]])),
 };
 
 /** 고갯길 약초 다섯 포기 (서브 퀘스트 "쉼터의 약초", 캐는 차례대로) */
@@ -763,6 +770,7 @@ export const risingBoatStep = (state: QuestState) => activeStep(state, 'rising-b
 export const JOAN: NpcDef = { id: 'joan', name: '조안', role: '에반의 딸', x: 0, y: 0, height: 142, dialogue: 'npc-joan', facing: 'down' };
 /** 퀘스트 15의 나루 강가: 부축받아 서는 조안(에반과 한 그림), 이튿날 아침 길잡이로 나서는 조안 */
 export const JOAN_RIVERBANK = { x: 3060, y: 2480 };
+export const FISHER_REUNION = { x: 3030, y: 2575 };
 export const JOAN_MORNING = { x: 2650, y: 2720 };
 /** 나루 강가에서 안개섬으로 가는 배 (퀘스트 13에서 건너간 뒤로) */
 export const FERRY_ISLAND_BOAT: Interactable = {

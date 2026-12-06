@@ -3,7 +3,8 @@ import test from 'node:test';
 import { QUESTS, questDef } from '../src/story/quests.ts';
 import {
   JOURNAL_ARCS, QUEST_JOURNAL, activeBlocks, currentSection, doneBlocks, journalBlocks, journalLog,
-  sectionHasFinalReward, sectionLog, sectionStepRewards, sectionSummary, sectionsDone, stepCount, stepsDone,
+  sectionFlaskCharges, sectionHasFinalReward, sectionLog, sectionStepRewardStates, sectionStepRewards, sectionSummary,
+  sectionsDone, stepCount, stepsDone,
 } from '../src/story/questJournal.ts';
 
 test('모든 퀘스트에 요약과, 받을 때·목표마다 하나씩의 이야기, 끝난 뒤의 이야기가 있다', () => {
@@ -116,4 +117,39 @@ test('큰 퀘스트는 작은 단락을 시작한 만큼 보이고, 단락마다
   const done = blocksAt({ status: 'done', count: 1, step: 3 })[0];
   assert.equal(done.status, 'done');
   assert.deepEqual(sectionLog(done.sections[1]), ['c 마침', 'd 마침', '끝.']);
+});
+
+test('단락 시작 직후의 빈 이야기와 단계 중간 보상의 실제 수령 여부를 정확히 판정한다', () => {
+  const midRewardQuest = {
+    ...BIG,
+    steps: [
+      step('a', { reward: { gold: 20 }, rewardFlaskCharges: 1 }),
+      step('b'),
+      step('c', { reward: { xp: 80 } }),
+      step('d'),
+    ],
+  };
+  const blocksAt = progress => journalBlocks({ big: progress }, [midRewardQuest], [], { big: BIG_ENTRY });
+
+  // 1단락 0단계 완료 직후(단락은 아직 active): 0단계 보상은 이미 수령 상태
+  const midFirst = blocksAt({ status: 'active', count: 0, step: 1 })[0];
+  assert.equal(midFirst.sections[0].status, 'active');
+  assert.deepEqual(sectionStepRewardStates(midFirst.sections[0]), [
+    { reward: { gold: 20 }, flaskCharges: 1, claimed: true },
+  ]);
+  assert.equal(sectionFlaskCharges(midFirst.sections[0]), 1);
+
+  // 2단락 첫 진입(step === range[0] === 2): 2단락의 지난 이야기는 비어 있고, 2단계 보상은 미수령
+  const startSecond = blocksAt({ status: 'active', count: 0, step: 2 })[0];
+  assert.deepEqual(sectionLog(startSecond.sections[1]), []);
+  assert.deepEqual(sectionStepRewardStates(startSecond.sections[1]), [
+    { reward: { xp: 80 }, flaskCharges: 0, claimed: false },
+  ]);
+
+  // 마지막 단락이 보고 대기(ready)일 때도 이미 완료한 2단계의 중간 보상은 수령 상태
+  const ready = blocksAt({ status: 'ready', count: 1, step: 3 })[0];
+  assert.equal(ready.sections[1].status, 'ready');
+  assert.deepEqual(sectionStepRewardStates(ready.sections[1]), [
+    { reward: { xp: 80 }, flaskCharges: 0, claimed: true },
+  ]);
 });
