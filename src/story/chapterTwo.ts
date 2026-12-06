@@ -524,6 +524,9 @@ export function chapterTwoDialogue(npc: NpcId, state: QuestState): DialogueLine[
       evan: [{ speaker: '에반', portrait: 'evan', text: state['rising-boat']?.status === 'done'
         ? '배는 다시 뜬다. 강 건너까지 잘 다녀오너라. 조안, 무리하지 말고.'
         : '안개가 걷혔다. …조안이 숨을 쉬고 있어.' }],
+      ...(risingBoatStep(state) === 2 ? {
+        joan: [{ speaker: '조안', portrait: 'joan', text: '이제 혼자서도 거뜬히 설 수 있어. 오늘 저녁에 모르간 아저씨가 할 말이 있대.' }],
+      } : {}),
       morgan: [{ speaker: '모르간', portrait: 'morgan', text: state['rising-boat']?.status === 'done' || risingBoatStep(state) === 3
         ? '나루에 갚아야 할 빚이 많소. 곡식은 굶는 집부터 돌렸소. 어젯밤엔 망루에서 사당 종소리를 들었고. 오늘은 여섯 집에 들르고 나루 수리도 거들 참이오.'
         : '모두 무사히 돌아왔소. …이제 내가 치를 차례군.' }],

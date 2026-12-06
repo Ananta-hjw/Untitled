@@ -4628,7 +4628,7 @@ export class GameScene extends Phaser.Scene {
     return true;
   }
 
-  /** 몬스터 보상을 바로 줍는다. 몬스터 레벨에 비례해 골드가 늘며, 슬라임은 점액·권속/나방/늪 마물 등은 승급 재료를 떨어뜨린다. */
+  /** 몬스터 보상을 바로 줍는다. 몬스터 레벨에 비례해 골드가 늘며, 슬라임은 점액을 떨어뜨린다(승급 재료는 퀘스트 보상으로만 얻는다). */
   private collectDrop(x: number, y: number, enemy: Enemy): void {
     const drop = enemyDrop(enemy.kind, Math.random, enemy.level);
     this.inventory = applyDrop(this.inventory, drop);

@@ -2,8 +2,8 @@ import Phaser from 'phaser';
 import { DEPTH_UI, VIEW_HEIGHT } from '../config';
 import { currentObjective, reportTo, type QuestState } from '../story/quests';
 import {
-  activeBlocks, currentSection, doneBlocks, sectionHasFinalReward, sectionLog, sectionStepRewards, sectionSummary, sectionsDone,
-  stepsDone, type JournalBlock, type JournalSection,
+  activeBlocks, currentSection, doneBlocks, sectionFlaskCharges, sectionHasFinalReward, sectionLog, sectionStepRewardStates,
+  sectionSummary, sectionsDone, stepsDone, type JournalBlock, type JournalSection,
 } from '../story/questJournal';
 import { GEAR, SLOT_INFO } from '../items/equipment';
 import { ITEMS } from '../items/inventory';
@@ -15,7 +15,7 @@ const TOP = 32;
 const HEIGHT = 656;
 const DEPTH = DEPTH_UI + 40;
 const FOOTER = TOP + 607;
-const STORY_LIMIT = TOP + 505;
+const FOOTER_LINE = FOOTER - 37;
 
 type Tab = 'active' | 'done';
 
@@ -178,8 +178,10 @@ export class QuestJournal {
   private showBlock(block: JournalBlock): void {
     if (block.direct) { this.showDetail(block.sections[0]!); return; }
     this.block = block;
-    // 지금 하고 있는 단락이 보이는 쪽부터
-    this.blockPage = Math.floor(block.sections.indexOf(currentSection(block)) / ROWS_PER_PAGE);
+    // 진행 중이면 지금 하고 있는 단락이 보이는 쪽부터, 완료한 큰 단락은 1쪽부터
+    this.blockPage = block.status === 'done'
+      ? 0
+      : Math.floor(block.sections.indexOf(currentSection(block)) / ROWS_PER_PAGE);
     this.place();
   }
 
@@ -274,7 +276,7 @@ export class QuestJournal {
   }
 
   private placeList(left: number, width: number): void {
-    this.heading.setText('퀘스트').setPosition(left + 26, TOP + 42).setVisible(true);
+    this.heading.setFontSize(32).setText('퀘스트').setPosition(left + 26, TOP + 42).setVisible(true);
     this.subHeading.setVisible(false);
     for (const [button, tab, label, count, x] of [
       [this.activeTab, 'active', '진행 중', this.active.length, left + 109],
@@ -304,8 +306,7 @@ export class QuestJournal {
 
   /** 큰 단락 안의 작은 단락 목록 */
   private placeBlock(left: number, width: number, block: JournalBlock): void {
-    this.heading.setText(block.title).setPosition(left + 26, TOP + 42).setVisible(true);
-    if (this.heading.width > width - 200) this.fitTitle(this.heading, block.title, 32, width - 200);
+    this.fitTitle(this.heading, block.title, 32, width - 200).setPosition(left + 26, TOP + 42).setVisible(true);
     this.activeTab.setVisible(false).disableInteractive();
     this.doneTab.setVisible(false).disableInteractive();
     this.empty.setVisible(false);
@@ -379,29 +380,23 @@ export class QuestJournal {
       this.panel.fillStyle(0x16120f).fillRoundedRect(x, y, barWidth, 5, 2);
       if (fill > 0) this.panel.fillStyle(0xe2b669).fillRoundedRect(x, y, barWidth * fill, 5, 2);
     }
-    this.storyLabel.setPosition(x, cardBottom + 19).setVisible(true);
-    this.detailLog.setWordWrapWidth(width - 72, true).setPosition(x, cardBottom + 52).setVisible(true);
-    if (reflow) {
-      this.logPages = this.paginate(sectionLog(section).map(line => `• ${line}`), STORY_LIMIT - this.detailLog.y);
-      this.logPage = Math.min(this.logPage, this.logPages.length - 1);
-    }
-    this.detailLog.setText(this.logPages[this.logPage] ?? []);
-    const received = section.status === 'done';
+    const stepStates = sectionStepRewardStates(section);
+    const formatStepEntry = ({ reward, flaskCharges }: typeof stepStates[number]): string[] => [
+      ...(reward?.xp ? [`경험치 ${reward.xp}`] : []),
+      ...(reward?.gold ? [`${reward.gold} G`] : []),
+      ...(flaskCharges ? [`물약 병 최대 횟수 +${flaskCharges}`] : []),
+      ...(reward?.items ?? []).map(({ id, count }) => `${ITEMS[id].name} ×${count}`),
+      ...(reward?.gear ?? []).map(id => GEAR[id].name),
+    ];
+    const claimedMiddle = stepStates.filter(entry => entry.claimed).flatMap(formatStepEntry);
+    const pendingMiddle = stepStates.filter(entry => !entry.claimed).flatMap(formatStepEntry);
     const lines: string[] = [];
-    // 중간 보상: 이 단락 안의 단계를 마치며 받는다
-    const middle = sectionStepRewards(section).flatMap(reward => [
-      ...(reward.xp ? [`경험치 ${reward.xp}`] : []),
-      ...(reward.gold ? [`${reward.gold} G`] : []),
-      ...(reward.items ?? []).map(({ id, count }) => `${ITEMS[id].name} ×${count}`),
-      ...(reward.gear ?? []).map(id => GEAR[id].name),
-    ]);
-    if (middle.length) {
-      const got = section.whole ? progress.status === 'done' : received;
-      lines.push(`${got ? '받은 중간 보상' : '중간 보상'}  ·  ${middle.join('  ·  ')}`);
-    }
+    if (claimedMiddle.length) lines.push(`받은 중간 보상  ·  ${claimedMiddle.join('  ·  ')}`);
+    if (pendingMiddle.length) lines.push(`중간 보상  ·  ${pendingMiddle.join('  ·  ')}`);
+    const hasMiddle = claimedMiddle.length > 0 || pendingMiddle.length > 0;
     if (sectionHasFinalReward(section)) {
       const flaskCharges = (quest.rewardFlask?.charges ?? 0)
-        + (quest.steps ?? []).reduce((total, step) => total + (step.rewardFlaskCharges ?? 0), 0);
+        + (section.whole ? sectionFlaskCharges(section) : 0);
       const rewards = [
         ...(quest.rewardXp ? [`경험치 ${quest.rewardXp}`] : []),
         ...(quest.rewardGold ? [`${quest.rewardGold} G`] : []),
@@ -414,11 +409,25 @@ export class QuestJournal {
         ...(quest.rewardItems ?? []).map(({ id, count }) => `${ITEMS[id].name} ×${count}`),
         ...(quest.rewardGear ?? []).map(id => GEAR[id].name),
       ];
-      const final = middle.length ? '완료 보상' : '보상';
+      const final = hasMiddle ? '완료 보상' : '보상';
       if (rewards.length) lines.push(`${progress.status === 'done' ? `받은 ${final}` : final}  ·  ${rewards.join('  ·  ')}`);
     }
     const rewardText = lines.join('\n');
-    this.detailReward.setText(rewardText).setWordWrapWidth(width - 72, true).setPosition(x, TOP + 520).setVisible(!!rewardText);
+    this.detailReward.setWordWrapWidth(width - 72, true).setText(rewardText).setVisible(!!rewardText);
+    const rewardY = rewardText ? FOOTER_LINE - 12 - this.detailReward.height : FOOTER_LINE - 12;
+    this.detailReward.setPosition(x, rewardY);
+    const storyLimit = rewardText ? rewardY - 12 : FOOTER_LINE - 14;
+
+    this.storyLabel.setPosition(x, cardBottom + 19).setVisible(true);
+    this.detailLog.setWordWrapWidth(width - 72, true).setPosition(x, cardBottom + 52).setVisible(true);
+    const rawLog = sectionLog(section);
+    if (reflow) {
+      const formatted = rawLog.length ? rawLog.map(line => `• ${line}`) : ['아직 기록된 이야기가 없어요.'];
+      this.logPages = this.paginate(formatted, Math.max(40, storyLimit - this.detailLog.y));
+      this.logPage = Math.min(this.logPage, this.logPages.length - 1);
+    }
+    this.detailLog.setColor(rawLog.length ? MENU_COLOR.ink : MENU_COLOR.muted)
+      .setText(this.logPages[this.logPage] ?? []);
     placeMenuButton(this.panel, this.backButton, left + 76, FOOTER, 112, 54);
   }
 

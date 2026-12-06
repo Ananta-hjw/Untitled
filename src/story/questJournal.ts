@@ -743,6 +743,34 @@ export function sectionStepRewards(section: JournalSection): StepReward[] {
   return steps.slice(section.range[0], section.range[1]).flatMap(step => step.reward ? [step.reward] : []);
 }
 
+/** 이 단락 안의 단계 보상(중간 보상·물약 횟수 증가)과 실제 수령 여부(해당 단계 완료 즉시 지급) */
+export function sectionStepRewardStates(section: JournalSection): Array<{
+  reward?: StepReward;
+  flaskCharges: number;
+  claimed: boolean;
+}> {
+  const steps = section.quest.steps ?? [];
+  const done = completedSteps(section.quest, section.progress);
+  const [from, to] = section.range;
+  const list: Array<{ reward?: StepReward; flaskCharges: number; claimed: boolean }> = [];
+  for (let i = from; i < to; i++) {
+    const step = steps[i];
+    if (!step) continue;
+    const flaskCharges = !section.whole ? (step.rewardFlaskCharges ?? 0) : 0;
+    if (step.reward || flaskCharges) list.push({ reward: step.reward, flaskCharges, claimed: done > i });
+  }
+  return list;
+}
+
+/** 이 단락 안의 단계에 붙은 물약 병 최대 횟수 증가 합계 */
+export function sectionFlaskCharges(section: JournalSection): number {
+  const steps = section.quest.steps ?? [];
+  const [from, to] = section.range;
+  let total = 0;
+  for (let i = from; i < to; i++) total += steps[i]?.rewardFlaskCharges ?? 0;
+  return total;
+}
+
 /** 이 단락이 퀘스트의 마지막 단락이라 끝 보상(퀘스트의 reward*)을 함께 보여 주는지 */
 export function sectionHasFinalReward(section: JournalSection): boolean {
   return section.range[1] === stepCount(section.quest);
