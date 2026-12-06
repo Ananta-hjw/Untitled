@@ -1,0 +1,25 @@
+{
+  "frames": [
+    {
+      "name": "hug",
+      "x": 0,
+      "y": 0,
+      "w": 320,
+      "h": 320,
+      "originX": 0.5,
+      "originY": 0.88125
+    },
+    {
+      "name": "flee-up-right",
+      "x": 320,
+      "y": 0,
+      "w": 320,
+      "h": 320,
+      "originX": 0.5,
+      "originY": 0.88125
+    }
+  ],
+  "bodyHeight": 234,
+  "fps": 4,
+  "loop": false
+}

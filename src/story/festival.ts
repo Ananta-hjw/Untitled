@@ -216,6 +216,9 @@ export const FESTIVAL: OpeningStep[] = [
   { type: 'cue', cue: 'lanterns' },
   { type: 'camera', to: { x: fire.x, y: fire.y - 220 }, ms: 2400 },
   { type: 'wait', ms: 3200 },
+  { type: 'camera', to: 'hero', ms: 620 },
+  // 띄우지 못한 등불은 나중에 시아의 쪽지를 품는다.
+  { type: 'cue', cue: 'sia-lantern' },
   { type: 'say', lines: [
     line('sia', '시아', '어? 내 건 아직 불이 안 붙었어… 다들 먼저 올라가 버렸잖아!'),
     line('linea', '리네아', '괜찮아, 금방 붙을 거야. …내년에도 이렇게 셋이서 띄우자.'),
@@ -227,6 +230,7 @@ export const FESTIVAL: OpeningStep[] = [
   { type: 'wait', ms: 500 },
   { type: 'cue', cue: 'alarm' },
   { type: 'emote', who: 'teon', text: '남문이다!' },
+  { type: 'emote', who: 'sia', text: '내 등불…!' },
   { type: 'cue', cue: 'raiders' },
   { type: 'camera', to: gate, ms: 540 },
   { type: 'npc', id: 'guard-south-west', path: [P(864, 1467), P(1090, 1400)], speed: 3.2 },
@@ -236,8 +240,6 @@ export const FESTIVAL: OpeningStep[] = [
   { type: 'emote', who: 'serena', text: '가까운 여관으로!' },
   { type: 'emote', who: 'eila', text: '부상자는 치유소로!' },
   { type: 'camera', to: 'hero', ms: 620 },
-  // 불이 붙지 않아 띄우지 못한 등불을 시아가 끌어안는다. 이 등불은 나중에 시아의 쪽지를 품는다(docs/story.md 전해지지 않은 쪽지).
-  { type: 'emote', who: 'sia', text: '내 등불…!' },
   { type: 'npc', id: 'ruan', path: [P(1030, 1240), P(1080, 1240)], speed: 3.1 },
   { type: 'wait', ms: 1260 },
   { type: 'cue', cue: 'ready' },

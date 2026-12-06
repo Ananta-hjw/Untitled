@@ -4055,7 +4055,7 @@ test('1장 수확제 연출: 경보 뒤 주민들이 피하고 남문을 넘은 
     window.__fest = { t: performance.now(), playing: !!s.opening && s.playFestival,
       named: s.npcs.filter(n => !n.def.id.startsWith('guard-')).map(n => n.def.id).sort(),
       hudHidden: !s.hud.hpText.visible && !s.attackButton.text.visible, noEnemies: s.enemies.length === 0,
-      lanterns: 0, raiders: 0, evacuated: [], cast: [], fought: false, talked: 0, attacked: false };
+      lanterns: 0, raiders: 0, evacuated: [], cast: [], fought: false, talked: 0, attacked: false, siaHolds: false, siaEscapesWithLantern: false };
     return true;
   })()`);
   // 연출 로직은 렌더링 없이 진행한다. 화면 객체·UI 상태는 그대로 검사하고 재시작 후에는 실제 프레임을 그린다.
@@ -4070,6 +4070,15 @@ test('1장 수확제 연출: 경보 뒤 주민들이 피하고 남문을 넘은 
         if (s.player.isAttacking) f.attacked = true;
         f.lanterns = Math.max(f.lanterns, s.festivalStage?.lanternCount ?? 0);
         f.raiders = Math.max(f.raiders, s.festivalRaiders.length);
+        const sia = s.npcs.find(n => n.def.id === 'sia');
+        if (sia?.figure.texture.key === 'npc-sia-unlit-sky-lantern') {
+          if (sia.figure.frame.name === 'hug' && !s.leavingNpcs.has(sia)) {
+            f.siaHolds = true;
+            f.siaStart = { x: sia.x, y: sia.y };
+          }
+          if (sia.figure.frame.name === 'flee-up-right' && s.leavingNpcs.has(sia) && f.siaStart &&
+            Math.hypot(sia.x - f.siaStart.x, sia.y - f.siaStart.y) > 32) f.siaEscapesWithLantern = true;
+        }
         if (s.festivalRaiders.length && !f.cast.length) {
           f.cast = s.festivalRaiders.map(raider => raider.enemy);
           f.evacuated = [...s.leavingNpcs.keys()].map(n => n.def.id).sort();
@@ -4086,12 +4095,12 @@ test('1장 수확제 연출: 경보 뒤 주민들이 피하고 남문을 넘은 
     const f = window.__fest;
     return { playing: f.playing, named: f.named, hudHidden: f.hudHidden, noEnemies: f.noEnemies, lanterns: f.lanterns > 10, raiders: f.raiders, evacuated: f.evacuated,
       notEnemies: !f.fought, talked: f.talked > 30, attacked: f.attacked, ended: !window.__game.scene.getScene('game').opening,
-      seen: localStorage.getItem('untitled-rpg.festival') };
+      seen: localStorage.getItem('untitled-rpg.festival'), siaHolds: f.siaHolds, siaEscapesWithLantern: f.siaEscapesWithLantern };
   })()`);
   assert.deepEqual(result, { playing: true, named: ['doran', 'eila', 'herman', 'linea', 'merina', 'rosetta', 'ruan', 'serena', 'sia', 'teon', 'vernel'],
     hudHidden: true, noEnemies: true, lanterns: true, raiders: 7,
     evacuated: ['doran', 'eila', 'herman', 'linea', 'merina', 'rosetta', 'serena', 'sia', 'vernel'],
-    notEnemies: true, talked: true, attacked: false, ended: true, seen: 'seen' });
+    notEnemies: true, talked: true, attacked: false, ended: true, seen: 'seen', siaHolds: true, siaEscapesWithLantern: true });
   // 광장을 다시 열지 않고 연출에서 본 적이 전투에 참여한다.
   const after = await evaluate(`(async () => {
     const g = window.__game; let t = window.__fest.t;

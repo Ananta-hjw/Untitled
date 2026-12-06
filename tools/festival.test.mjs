@@ -33,12 +33,12 @@ test('연출은 자막으로 시작하고 경보 후 4초 이내 같은 광장�
     for (const p of points) assert.equal(walkable(map, p.x, p.y), true, `${step.type} ${JSON.stringify(p)}`);
     if ('id' in step) assert.ok(people.has(step.id), step.id);
     if (step.type === 'emote' && step.who !== 'hero') assert.ok(people.has(step.who), step.who);
-    if (step.type === 'cue') assert.ok(['cheer', 'lanterns', 'wind', 'alarm', 'raiders', 'ready'].includes(step.cue), step.cue);
+    if (step.type === 'cue') assert.ok(['cheer', 'lanterns', 'sia-lantern', 'wind', 'alarm', 'raiders', 'ready'].includes(step.cue), step.cue);
     if (step.type === 'say') for (const l of step.lines) assert.ok(l.text.length <= 90, l.text);
   }
   // 즐거운 잔치 → 하늘 등불 → 바람 → 경보 → 권속 순서
   const cues = FESTIVAL.filter((s) => s.type === 'cue').map((s) => s.cue);
-  assert.deepEqual(cues.filter((c) => c !== 'cheer' && c !== 'ready'), ['lanterns', 'wind', 'alarm', 'raiders']);
+  assert.deepEqual(cues.filter((c) => c !== 'cheer' && c !== 'ready'), ['lanterns', 'sia-lantern', 'wind', 'alarm', 'raiders']);
   assert.ok(walkable(map, FESTIVAL_HERO_START.x, FESTIVAL_HERO_START.y));
 });
 
