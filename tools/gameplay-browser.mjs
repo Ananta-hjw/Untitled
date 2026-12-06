@@ -6815,7 +6815,7 @@ test('2단 패링(내상·회복), 헛막기 연타, 차지 패링, 보스 산�
 
     // 5) 방어구 4부위(head/body/hands/feet) 모두 1단계 승급 시 armorAppearanceRank === 1
     s.quests['first-sword'] = { status: 'done', count: 1 };
-    s.inventory = { gold: 50000, items: { 'iron-shard': 50, 'slime-gel': 50, 'bronze-ingot': 50 } };
+    s.inventory = { gold: 50000, items: { 'iron-shard': 50, 'slime-gel': 50, 'bronze-ingot': 50, 'tanned-leather': 50 } };
     s.openCharacterPanel('items', true);
     for (const slot of ['head', 'body', 'hands']) s.promoteGearSlot(slot);
     const armorBeforeFourth = armorAppearanceRank(s.character.gear);

@@ -21,7 +21,7 @@ export type ItemId = 'slime-gel' | 'antidote-herb'
   // 2장 퀘스트 13: 마르타가 되찾은 밀랍으로 빚은 귀마개 (섬에서 쓰고 기념으로 남는다)
   | 'marta-wax-earplug'
   // 대장간 승급 재료: 철광석 조각(1단계), 청동 주괴(2단계), 공명 광석(3~5단계)
-  | 'iron-shard' | 'bronze-ingot' | 'resonance-ore';
+  | 'iron-shard' | 'bronze-ingot' | 'tanned-leather' | 'resonance-ore';
 
 export interface ItemDef {
   id: ItemId;
@@ -39,7 +39,7 @@ export interface ItemDef {
 }
 
 export const ITEMS: Record<ItemId, ItemDef> = {
-  'slime-gel': { id: 'slime-gel', name: '슬라임 점액', description: '끈적한 재료. 대장간 1단계 승급 재료로 쓰거나 상점에 팔 수 있다.', kind: 'material', sellPrice: 4 },
+  'slime-gel': { id: 'slime-gel', name: '슬라임 점액', description: '끈적한 재료. 상점에 팔 수 있다.', kind: 'material', sellPrice: 4 },
   'antidote-herb': { id: 'antidote-herb', name: '해독 약초', description: '씹으면 몸이 가벼워진다. 잿빛 가루의 느려짐을 푼다.', kind: 'consumable', cures: 'slow', price: 15, sellPrice: 6 },
   'serena-lunch': { id: 'serena-lunch', name: '세레나의 도시락 보자기', description: '세레나가 도시락을 싸 준 붉은 체크 보자기. 도시락은 따뜻할 때 다 먹었다.', kind: 'keepsake', sellPrice: 0 },
   'sia-pebble': { id: 'sia-pebble', name: '시아의 조약돌', description: '시아가 개울가에서 오빠 몫으로 하나 더 주워 둔 매끈한 조약돌.', kind: 'keepsake', sellPrice: 0 },
@@ -47,9 +47,10 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   'linea-letter-paper': { id: 'linea-letter-paper', name: '리네아의 편지지', description: '리네아가 새 공책에서 떼어 준 편지지. "가는 곳마다 한 장씩 써 보내."', kind: 'keepsake', sellPrice: 0 },
   'joan-oar': { id: 'joan-oar', name: '조안의 나무 노', description: '조안이 처음 깎은 손바닥 두 뼘 길이의 노. 배는 못 젓지만, 쥐면 강이 어느 쪽으로 흐르는지 떠오른다.', kind: 'keepsake', sellPrice: 0 },
   'marta-wax-earplug': { id: 'marta-wax-earplug', name: '마르타의 밀랍 귀마개', description: '마르타가 창고에서 되찾은 노란 밀랍으로 빚은 귀마개. 안개섬에서 종소리와 그리운 목소리를 막아 주었다. 섬의 환영까지 막지는 못했다.', kind: 'keepsake', sellPrice: 0 },
-  'iron-shard': { id: 'iron-shard', name: '철광석 조각', description: '단단한 철광석 조각. 대장간에서 장비 승급 재료로 쓴다.', kind: 'material', sellPrice: 12 },
-  'bronze-ingot': { id: 'bronze-ingot', name: '청동 주괴', description: '불순물을 걷어 낸 청동 주괴. 대장간에서 2단계 이상 승급 재료로 쓴다.', kind: 'material', sellPrice: 25 },
-  'resonance-ore': { id: 'resonance-ore', name: '공명 광석', description: '은은한 울림이 배어 있는 희귀 광석. 대장간에서 고단계 승급 재료로 쓴다.', kind: 'material', sellPrice: 45 },
+  'iron-shard': { id: 'iron-shard', name: '철광석 조각', description: '단단한 철광석 조각. 대장간에서 무기 승급 재료로 쓴다.', kind: 'material', sellPrice: 12 },
+  'bronze-ingot': { id: 'bronze-ingot', name: '청동 주괴', description: '불순물을 걷어 낸 청동 주괴. 대장간에서 투구·갑옷 승급 재료로 쓴다.', kind: 'material', sellPrice: 25 },
+  'tanned-leather': { id: 'tanned-leather', name: '무두질한 가죽', description: '질기게 무두질한 가죽. 대장간에서 장갑·신발 승급 재료로 쓴다.', kind: 'material', sellPrice: 18 },
+  'resonance-ore': { id: 'resonance-ore', name: '공명 광석', description: '은은한 울림이 배어 있는 희귀 광석. 대장간에서 3단계부터 모든 장비 승급에 쓴다.', kind: 'material', sellPrice: 45 },
 };
 
 /** 상점 */
@@ -170,24 +171,15 @@ export function slimeDrop(rand: () => number, level = 1): Drop {
   return { gold, items };
 }
 
-/** 몬스터 종류·레벨별 전리품(레벨 비례 골드 + 정예/보스 가중치 + 승급 재료). */
+/**
+ * 몬스터 종류·레벨별 전리품(레벨 비례 골드 + 정예/보스 가중치).
+ * 장비 승급 재료(부위 재료·공명 광석)는 몬스터가 떨어뜨리지 않는다. 정해진 퀘스트 보상으로만 얻는다.
+ */
 export function enemyDrop(kind: MonsterKind | undefined, rand: () => number, level = 1): Drop {
   if (kind === 'slime') return slimeDrop(rand, level);
   const tierScale = kind === 'corrosion-executioner' ? 3 : kind === 'swamp-lurker' ? 2 : 1;
   const gold = scaleGoldForLevel((5 + Math.floor(rand() * 5)) * tierScale, level);
-  const items: Drop['items'] = [];
-  if (kind === 'corrosion-executioner') {
-    items.push({ id: 'iron-shard', count: 3 });
-  } else if (kind === 'swamp-lurker') {
-    items.push({ id: 'bronze-ingot', count: 2 });
-  } else if (kind === 'reed-stalker' || kind === 'mist-phantom') {
-    if (rand() < 0.35) items.push({ id: 'bronze-ingot', count: 1 });
-  } else if (kind === 'ashen-moth' || kind === 'corrosion-tracker') {
-    if (rand() < 0.35) items.push({ id: 'iron-shard', count: 1 });
-  } else if (rand() < 0.2) {
-    items.push({ id: 'iron-shard', count: 1 });
-  }
-  return { gold, items };
+  return { gold, items: [] };
 }
 
 export function applyDrop(inv: Inventory, drop: Drop): Inventory {

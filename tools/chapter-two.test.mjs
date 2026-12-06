@@ -728,7 +728,7 @@ test('퀘스트 12 종의 혀: 마르타 → 강가의 모르간 → 늪 입구�
   const done = talk('marta');
   assert.equal(done.completed?.id, 'bell-tongue');
   const reward = QUESTS.find(q => q.id === 'bell-tongue');
-  assert.ok(reward.rewardGold > 0 && reward.rewardXp > 0 && reward.rewardItems.some(i => i.id === 'iron-shard'), '골드·경험치·승급 재료');
+  assert.ok(reward.rewardGold > 0 && reward.rewardXp > 0 && !reward.rewardItems?.some(i => i.id === 'iron-shard'), '골드·경험치, 승급 재료는 없다');
 });
 
 test('퀘스트 13~15 안개섬: 건너가 길을 찾고, 버티기 뒤 조안을 데리고 돌아와 함께 떠난다', async () => {
@@ -950,6 +950,7 @@ test('서브 6 마르타의 풀무: 토비가 풀무로 돌아온 뒤 마르타 
   const done = talkTo('marta', state);
   assert.equal(done.completed?.id, 'marta-bellows');
   assert.deepEqual(done.completed.rewardGear, ['bronze-ring']);
+  assert.deepEqual(done.completed.rewardItems, [{ id: 'tanned-leather', count: 1 }], '풀무 가죽을 갈고 남은 가죽 한 장');
   assert.equal(GEAR['bronze-ring'].kind, 'accessory');
   assert.equal(GEAR['bronze-ring'].sellPrice, 0);
   assert.ok(chapterTwoNpcs(done.state, 'in-ferry-marta-smithy').some(n => n.id === 'toby'), '끝난 뒤에도 토비는 풀무 앞에 있다');

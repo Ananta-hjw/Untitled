@@ -967,7 +967,7 @@ export const QUESTS: QuestDef[] = [
         marta('종이 들보에 안전하게 걸린 뒤에야 줄 당기는 손을 놓아도 된다. 마지막엔 줄을 세 번 꿰어 묶고, 입이 강 쪽을 보게 맞춰라.'),
         marta('서두르면 종이 떨어진다. …그리고 이제 저것도 알아. 종이 돌아온 걸. 섬에서 기다릴 게다.')] },
     ],
-    rewardXp: 180, rewardGold: 150, rewardItems: [{ id: 'iron-shard', count: 4 }, { id: 'slime-gel', count: 4 }],
+    rewardXp: 180, rewardGold: 250, rewardItems: [{ id: 'slime-gel', count: 4 }],
     offer: [hero('(종은 찾았다. 그런데 노래는 "혀를 단 청동"이라고 했다.)')],
     reminder: [marta('추 없는 종은 쇳덩이다. 모르간에게 물어봐라.')],
     // 단계: 0 마르타, 1 강가의 모르간, 2 늪 입구의 모르간, 3 진흙 아가리, 4 추, 5 마르타(밤), 6 마르타(아침)
@@ -1050,7 +1050,7 @@ export const QUESTS: QuestDef[] = [
         narrate('사당 마당', '깨어난 사람들은 기력이 없어 걷지 못했다. 모르간이 한 사람씩 업어 배로 날랐다.'),
       ] },
     ],
-    rewardXp: 300, rewardGold: 200, rewardItems: [{ id: 'resonance-ore', count: 2 }],
+    rewardXp: 300, rewardGold: 200,
     offer: [evan('종을 걸자. 조안이… 사람들이 저 안에서 꿈을 먹히고 있어.')],
     reminder: [evan('종을 걸 때까지 버텨 다오. 사람이 다치면 안 돼.')],
     // 단계: 0 모르간, 1 버티기, 2 에반
@@ -1322,9 +1322,11 @@ export const QUESTS: QuestDef[] = [
         marta('예전에 사당 종을 붓고 남겨 둔 청동이다. 네가 종을 찾아 줬으니, 이건 네 몫이야.'),
         narrate('마르타의 대장간', '망치 소리가 몇 번 울리고, 물에 담근 반지에서 김이 올랐다. 안쪽에 작은 물결무늬가 새겨져 있다.'),
         marta('끼고 다녀라. 청동은 잠들면 안개가 깬다고 했지. 네가 부지런히 움직이는 한 그 반지는 잠들지 않아.'),
-        line2('toby', '토비', '선생님이 반지 만들어 주는 거, 저 처음 봐요. …형, 잘 어울려요.')] },
+        line2('toby', '토비', '선생님이 반지 만들어 주는 거, 저 처음 봐요. …형, 잘 어울려요.'),
+        narrate('마르타의 대장간', '마르타가 풀무의 낡은 바람 주머니를 뜯어내고, 새로 무두질한 가죽을 대어 꿰맸다. 한 장이 남았다.'),
+        marta('풀무 가죽을 새로 댔다. 남은 한 장은 네 몫이다. 장갑이나 신발을 손볼 때 가져오너라.')] },
     ],
-    rewardXp: 90, rewardGear: ['bronze-ring'],
+    rewardXp: 90, rewardGear: ['bronze-ring'], rewardItems: [{ id: 'tanned-leather', count: 1 }],
     offer: [
       marta('시온, 마침 잘 왔다. 토비가 일어나자마자 풀무부터 찾더구나. 저 녀석 다리로 불을 지피는 게 제일 좋은 약이라며.'),
       line2('toby', '토비', '형! 저 이제 괜찮아요. 근데 숯이 다 떨어졌어요. 안개 때문에 아무도 숯을 안 가져왔대요.'),

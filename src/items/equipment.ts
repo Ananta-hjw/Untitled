@@ -180,28 +180,42 @@ export interface PromotionRecipe {
   materials: readonly MaterialNeed[];
 }
 
-const PROMOTION_TABLE: ReadonlyArray<{ weaponGold: number; armorGold: number; materials: readonly MaterialNeed[] }> = [
-  // 0 → 1단계 진화
-  { weaponGold: 200, armorGold: 150, materials: [{ id: 'iron-shard', count: 2 }, { id: 'slime-gel', count: 2 }] },
-  // 1 → 2단계 진화
-  { weaponGold: 500, armorGold: 380, materials: [{ id: 'bronze-ingot', count: 3 }, { id: 'iron-shard', count: 2 }] },
-  // 2 → 3단계 진화
-  { weaponGold: 1100, armorGold: 850, materials: [{ id: 'resonance-ore', count: 3 }, { id: 'bronze-ingot', count: 3 }] },
-  // 3 → 4단계 진화
-  { weaponGold: 2200, armorGold: 1700, materials: [{ id: 'resonance-ore', count: 6 }, { id: 'bronze-ingot', count: 4 }] },
-  // 4 → 5단계 진화
-  { weaponGold: 4000, armorGold: 3200, materials: [{ id: 'resonance-ore', count: 10 }, { id: 'iron-shard', count: 5 }] },
+/** 단계별 승급 골드 (0 → 1, 1 → 2, … 4 → 5) */
+const PROMOTION_GOLD: ReadonlyArray<{ weaponGold: number; armorGold: number }> = [
+  { weaponGold: 200, armorGold: 150 },
+  { weaponGold: 500, armorGold: 380 },
+  { weaponGold: 1100, armorGold: 850 },
+  { weaponGold: 2200, armorGold: 1700 },
+  { weaponGold: 4000, armorGold: 3200 },
 ];
+
+/**
+ * 부위마다 다른 승급 재료: 무기는 철광석 조각, 투구·갑옷은 청동 주괴, 장갑·신발은 무두질한 가죽.
+ * 어느 단계든 그 재료 1개씩이고, 3단계부터는 공명 광석 1개를 더 넣는다.
+ */
+export const SLOT_MATERIAL: Record<EnhanceSlotId, ItemId> = {
+  weapon: 'iron-shard',
+  head: 'bronze-ingot',
+  body: 'bronze-ingot',
+  hands: 'tanned-leather',
+  feet: 'tanned-leather',
+};
+
+/** 이 단계부터 공명 광석이 든다 */
+export const RESONANCE_ORE_FROM_RANK = 3;
 
 /** 현재 승급 단계에서 다음 단계로 승급할 때 필요한 골드와 재료. 최대 승급(5단계)이면 null. */
 export function promotionRecipe(slot: EnhanceSlotId, currentRank: number): PromotionRecipe | null {
   const rk = clampRank(currentRank);
   if (rk >= MAX_RANK) return null;
-  const row = PROMOTION_TABLE[rk];
+  const row = PROMOTION_GOLD[rk];
+  const targetRank = rk + 1;
+  const materials: MaterialNeed[] = [{ id: SLOT_MATERIAL[slot], count: 1 }];
+  if (targetRank >= RESONANCE_ORE_FROM_RANK) materials.push({ id: 'resonance-ore', count: 1 });
   return {
-    targetRank: rk + 1,
+    targetRank,
     gold: slot === 'weapon' ? row.weaponGold : row.armorGold,
-    materials: row.materials,
+    materials,
   };
 }
 

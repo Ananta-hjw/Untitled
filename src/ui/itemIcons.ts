@@ -217,6 +217,29 @@ function drawCustomIcon(ctx: CanvasRenderingContext2D, x: number, y: number, id:
     ctx.restore();
     return true;
   }
+  if (id === 'tanned-leather') {
+    // 둘둘 말아 끈으로 묶은 가죽
+    ctx.fillStyle = '#9a6136';
+    ctx.strokeStyle = '#3a2010';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 4, 36, 24, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#c48a55';
+    ctx.beginPath();
+    ctx.ellipse(cx + 22, cy - 2, 12, 18, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = '#e9d3a6';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(cx - 10, cy - 18);
+    ctx.lineTo(cx - 4, cy + 28);
+    ctx.stroke();
+    ctx.restore();
+    return true;
+  }
   if (id === 'resonance-ore') {
     // 금청빛으로 울리는 공명 결정 광석
     const grad = ctx.createRadialGradient(cx, cy - 6, 4, cx, cy, 38);

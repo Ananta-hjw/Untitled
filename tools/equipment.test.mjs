@@ -4,7 +4,7 @@ import {
   ACCESSORY_SLOT_IDS, ARMOR_SLOT_IDS, CURRENT_CHAPTER_MAX_RANK, ENHANCE_SLOT_IDS, GEAR, GEAR_IDS, MAX_RANK, PROMOTION_STAGES, SLOT_IDS,
   addGear, armorAppearanceLabel, armorAppearanceRank, armorPromotionStatus, buyGear, canAffordPromotion, canSmithyWork,
   enhanceCost, enhanceSlot, equip, gearBonus, gearForSale, grantEnhance, grantSlotRank, isArmorSlot, isEnhanceSlot,
-  promoteSlotWithCost, promotionRecipe, rankLabel, sellGear, slotDisplayName, slotFor, slotIconId, slotStats, gearScales, armorTakenScale, weaponDamageScale,
+  promoteSlotWithCost, promotionRecipe, SLOT_MATERIAL, RESONANCE_ORE_FROM_RANK, rankLabel, sellGear, slotDisplayName, slotFor, slotIconId, slotStats, gearScales, armorTakenScale, weaponDamageScale,
   startingGear, unequip, weaponAppearanceLabel, zeroSlotLevels,
 } from '../src/items/equipment.ts';
 import { CHARACTER_SAVE_VERSION, newCharacter, parseCharacter, serializeCharacter } from '../src/entities/characterData.ts';
@@ -129,6 +129,7 @@ test('방어구 외형은 머리·몸·장갑·신발 4부위의 승급이 모�
   inv = addItem(inv, 'iron-shard', 50);
   inv = addItem(inv, 'slime-gel', 50);
   inv = addItem(inv, 'bronze-ingot', 50);
+  inv = addItem(inv, 'tanned-leather', 50);
 
   // 3부위만 1단계로 승급하면 방어구 외형은 아직 0(기본)
   for (const slot of ['head', 'body', 'hands']) {
@@ -186,13 +187,6 @@ test('1장 끝 도란의 검 퀘스트만 무기 1단계 무료 승급(도란의
   assert.equal(gearBonus(granted.gear).str, 1);
   assert.equal(gearScales(granted.gear).damage, 1.25);
 
-  // 몬스터 전리품에서 승급 재료를 얻을 수 있다 (2장 몬스터 포함)
-  assert.ok(enemyDrop('corrosion-executioner', () => 0.5).items.some(i => i.id === 'iron-shard'));
-  assert.ok(enemyDrop('corrosion-tracker', () => 0.1).items.some(i => i.id === 'iron-shard'));
-  assert.ok(enemyDrop('swamp-lurker', () => 0.5).items.some(i => i.id === 'bronze-ingot'));
-  assert.ok(enemyDrop('mist-phantom', () => 0.1).items.some(i => i.id === 'bronze-ingot'), '안개 환영은 청동 주괴를 떨군다');
-  assert.ok(enemyDrop('reed-stalker', () => 0.1).items.some(i => i.id === 'bronze-ingot'));
-  assert.ok(enemyDrop('ashen-moth', () => 0.1).items.some(i => i.id === 'iron-shard'));
 });
 
 test('장신구는 구매·판매·착용·해제가 되고 빈 장신구 칸부터 들어간다. 기본 5칸에는 끼거나 벗을 수 없다', () => {
@@ -327,4 +321,36 @@ test('승급 배율: 무기는 단계마다 공격력 +25%, 방어구는 4부위
   gear = grantSlotRank(gear, 'feet', 1).gear;
   assert.equal(gearScales(gear).taken, armorTakenScale(1));
   assert.equal(armorTakenScale(1), 0.92);
+});
+
+test('승급 재료는 부위마다 하나: 무기 철광석, 투구·갑옷 청동 주괴, 장갑·신발 가죽. 1개씩이고 3단계부터 공명 광석 1개가 더 든다', () => {
+  assert.deepEqual(SLOT_MATERIAL, { weapon: 'iron-shard', head: 'bronze-ingot', body: 'bronze-ingot', hands: 'tanned-leather', feet: 'tanned-leather' });
+  assert.equal(RESONANCE_ORE_FROM_RANK, 3);
+  for (const slot of Object.keys(SLOT_MATERIAL)) {
+    for (let rank = 0; rank < MAX_RANK; rank++) {
+      const recipe = promotionRecipe(slot, rank);
+      const expected = [{ id: SLOT_MATERIAL[slot], count: 1 }];
+      if (rank + 1 >= 3) expected.push({ id: 'resonance-ore', count: 1 });
+      assert.deepEqual(recipe.materials, expected, `${slot} ${rank}→${rank + 1}`);
+      assert.ok(recipe.gold > 0, '골드는 어느 부위든 든다');
+    }
+  }
+});
+
+test('승급 재료는 몬스터가 떨어뜨리지 않고, 정해진 퀘스트 말고는 보상으로도 주지 않는다', async () => {
+  const { QUESTS } = await import('../src/story/quests.ts');
+  const { MONSTERS } = await import('../src/combat/monsterTypes.ts');
+  const materials = new Set([...Object.values(SLOT_MATERIAL), 'resonance-ore']);
+  for (const kind of [...Object.keys(MONSTERS), undefined]) {
+    for (const r of [0, 0.1, 0.3, 0.5, 0.9, 0.999]) {
+      for (const item of enemyDrop(kind, () => r, 10).items) assert.ok(!materials.has(item.id), `${kind} 전리품 ${item.id}`);
+    }
+  }
+  // 승급 재료를 주는 퀘스트는 사용자가 정한 것만 여기에 적는다.
+  const allowed = new Set(['marta-bellows']);
+  for (const q of QUESTS) {
+    if (allowed.has(q.id)) continue;
+    const given = [...(q.rewardItems ?? []), ...(q.steps ?? [q.objective]).flatMap(o => o.reward?.items ?? [])];
+    for (const item of given) assert.ok(!materials.has(item.id), `${q.id} 보상 ${item.id}`);
+  }
 });
