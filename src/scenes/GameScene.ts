@@ -134,6 +134,7 @@ import { justDodgeWindowMs, loadSettings, saveSettings, sizeScale, type Settings
 import { DIALOGUES, HERO_NAME } from '../story/dialogues';
 import { findInteractable, talkChoices, type Interactable } from '../world/interactables';
 import { MARKER_STYLE, Npc, preloadNpcs } from '../entities/Npc';
+import { preloadNpcStoryActions, SIA_UNLIT_LANTERN } from '../entities/npcStoryActions';
 import { BRONZE_ART, placeBronzeProp, preloadBronzeArt, registerBronzeArt } from '../world/bronzeArt';
 import { NPCS, nextStressCount, stressNpcs } from '../world/npcs';
 import { drawFerryArtPreview, preloadFerryArtPreview } from '../world/ferryArtPreview';
@@ -906,7 +907,10 @@ export class GameScene extends Phaser.Scene {
   preload(): void {
     preloadHeroSprite(this);
     preloadRestArt(this, this.mapId);
-    if (this.playFestival) preloadFestival(this);
+    if (this.playFestival) {
+      preloadFestival(this);
+      preloadNpcStoryActions(this, 'sia', false, new Set([SIA_UNLIT_LANTERN]));
+    }
     preloadIcons(this);
     // 습격 중에는 이 맵에 나올 모든 무리의 그림을 미리 읽는다(대화 뒤 다음 무리가 바로 나타난다).
     // 퀘스트 9의 밤에는 발자국을 따라가다 안개 환영이 나타나므로 미리 읽어 둔다.
@@ -1477,6 +1481,8 @@ export class GameScene extends Phaser.Scene {
       } else if (name === 'raiders') {
         this.spawnFestivalRaiders();
         this.evacuateFestivalResidents();
+      } else if (name === 'sia-lantern') {
+        this.npcById('sia')?.setStoryAction(SIA_UNLIT_LANTERN);
       } else if (name === 'ready') {
         const raiderX = FESTIVAL_RAIDERS[0]?.path.at(-1)?.x ?? BONFIRE.x;
         for (const id of ['ruan', 'teon', 'guard-south-west', 'guard-south-east']) this.npcById(id)?.setCutsceneReady(raiderX);
@@ -1585,7 +1591,7 @@ export class GameScene extends Phaser.Scene {
           const end = raider.path[raider.path.length - 1];
           return Math.hypot(x - end.x, y - end.y) >= 165;
         })));
-      if (path.length) this.sendNpcAway(npc, path, id === 'serena' ? 3.5 : 3 + i % 3 * .3);
+      if (path.length) this.sendNpcAway(npc, path, id === 'serena' ? 3.5 : 3 + i % 3 * .3, id === 'sia');
     }
   }
 
@@ -4354,8 +4360,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** 사람을 그 자리에서 대화할 수 없게 하고 to까지 걸어가게 한다. 닿으면 사라진다(finishLeavingNpcs). */
-  private sendNpcAway(npc: Npc, path: Point[], speed = .9): void {
-    npc.setStoryAction();
+  private sendNpcAway(npc: Npc, path: Point[], speed = .9, keepStoryAction = false): void {
+    if (!keepStoryAction) npc.setStoryAction();
     npc.setQuestMarker(undefined);
     npc.walkTo(path, speed);
     this.leavingNpcs.set(npc, path[path.length - 1]);

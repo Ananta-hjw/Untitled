@@ -10,6 +10,8 @@ import tobySleepwalkUrl from '../assets/characters/toby/sleepwalk.webp?url';
 import tobySleepwalkData from '../assets/characters/toby/sleepwalk-frames.json';
 import siaKnotUrl from '../assets/characters/sia/knot.webp?url';
 import siaKnotData from '../assets/characters/sia/knot-frames.json';
+import siaLanternUrl from '../assets/characters/sia/unlit-sky-lantern.webp?url';
+import siaLanternData from '../assets/characters/sia/unlit-sky-lantern-frames.json';
 import lineaRecoveryUrl from '../assets/characters/linea/recovery.webp?url';
 import lineaRecoveryData from '../assets/characters/linea/recovery-frames.json';
 import eilaTreatmentUrl from '../assets/characters/eila/treatment.webp?url';
@@ -75,7 +77,10 @@ export interface StoryAction {
   activity?: string;
   loop?: boolean;
   deferred?: boolean;
+  /** Frame index used while the NPC follows a scripted path. */
+  scriptedWalkFrame?: number;
 }
+export const SIA_UNLIT_LANTERN = 'unlit-sky-lantern';
 const evanRiverbank = specialAction('evan', 'riverbank');
 /** 시트의 칸마다 한 장짜리 동작(대화 중이나 정지 자세로 쓴다) */
 function singleFrames(action: StoryAction): Record<string, StoryAction> {
@@ -153,10 +158,14 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
     frames: eilaTreatmentData.frames.filter(f => f.name.startsWith(name === 'mix-herbs' ? 'mix-' : 'treat-')),
     fps: 2, bodyHeight: 304, onTalk: 'pause' as const, flipX: name === 'treat-right',
   }])),
-  sia: Object.fromEntries(siaKnotData.frames.map(frame => [frame.name, {
-    key: 'npc-sia-knot', url: siaKnotUrl, frames: [frame], fps: 0,
-    bodyHeight: siaKnotData.bodyHeight, onTalk: 'keep' as const,
-  }])),
+  sia: {
+    ...singleFrames({ key: 'npc-sia-knot', url: siaKnotUrl, frames: siaKnotData.frames, fps: 0,
+      bodyHeight: siaKnotData.bodyHeight, onTalk: 'keep' }),
+    [SIA_UNLIT_LANTERN]: {
+      key: 'npc-sia-unlit-sky-lantern', url: siaLanternUrl, frames: siaLanternData.frames,
+      fps: 0, bodyHeight: siaLanternData.bodyHeight, onTalk: 'keep', deferred: true, scriptedWalkFrame: 1,
+    },
+  },
   linea: Object.fromEntries(lineaRecoveryData.frames.map(frame => [frame.name, {
     key: 'npc-linea-recovery', url: lineaRecoveryUrl, frames: [frame], fps: 0,
     bodyHeight: frame.name === 'journal' ? 480 : 370, onTalk: 'keep' as const,

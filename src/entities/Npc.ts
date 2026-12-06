@@ -449,7 +449,8 @@ export class Npc extends Phaser.GameObjects.Container {
     // 퀘스트 표시는 위아래로 천천히 흔들려 눈에 띈다.
     if (this.questMarker) this.marker.setY(-this.labelHeight - 36 - Math.abs(Math.sin(now / 320)) * 8);
     if (this.combatControlled) return;
-    if (this.storyAction && (!this.def.duty || this.recovering)) {
+    const walkingWithStoryAction = this.walking && this.storyAction?.scriptedWalkFrame !== undefined;
+    if (this.storyAction && (!this.def.duty || this.recovering) && !walkingWithStoryAction) {
       if (!(this.storyAction.onTalk === 'pause' && now < this.talkUntil)) this.storyElapsed += dt * 1000;
       this.showFrame(0);
       return;
@@ -590,8 +591,11 @@ export class Npc extends Phaser.GameObjects.Container {
     if (this.storyAction) {
       const a = this.storyAction;
       const elapsedFrames = Math.floor(this.storyElapsed * a.fps / 1000);
-      const f = a.frames[a.loop === false ? Math.min(elapsedFrames, a.frames.length - 1) : elapsedFrames % a.frames.length];
-      this.figure.setTexture(a.key, f.name).setFlipX(a.flipX ?? false).setOrigin(a.flipX ? 1 - f.originX : f.originX, f.originY)
+      const frameIndex = a.loop === false ? Math.min(elapsedFrames, a.frames.length - 1) : elapsedFrames % a.frames.length;
+      const walkFrame = this.walking ? a.scriptedWalkFrame : undefined;
+      const f = a.frames[walkFrame ?? frameIndex];
+      const flip = walkFrame === undefined ? (a.flipX ?? false) : this.direction.includes('left');
+      this.figure.setTexture(a.key, f.name).setFlipX(flip).setOrigin(flip ? 1 - f.originX : f.originX, f.originY)
         .setScale(this.def.height / a.bodyHeight);
       return;
     }
