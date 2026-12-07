@@ -5380,9 +5380,14 @@ export class GameScene extends Phaser.Scene {
       this.impacts.dust(player.x, player.y - 60, 5, now, 40);
     }
     if (enemy.kind === 'ashen-hound') {
-      // 잿빛 반점: 잠깐 방어가 약해진다(다시 맞으면 시간만 새로 잰다).
-      if (now >= this.corrosionMarkUntil) this.hud.showCallout('잿빛 반점이 번졌다 · 방어 약화');
+      // 잿빛 반점: 잠깐 방어가 약해지고 느려진다(다시 맞으면 시간만 새로 잰다).
+      if (now >= this.corrosionMarkUntil) this.hud.showCallout('잿빛 반점이 번졌다 · 방어 약화 · 둔화');
       this.corrosionMarkUntil = now + CORROSION_MARK.durationMs;
+      // 기력 저하(둔화): 이미 더 강한 둔화(나방 가루·진흙)가 걸려 있으면 그쪽을 남긴다.
+      if (now >= this.slowedUntil || this.slowSpeedScale >= CORROSION_MARK.speedScale) {
+        this.slowSpeedScale = CORROSION_MARK.speedScale;
+        this.slowedUntil = Math.max(this.slowedUntil, now + CORROSION_MARK.durationMs);
+      }
     }
     const [shakeMs, shakeIntensity] = HIT_FEEL.shake.hurt;
     this.cameras.main.shake(shakeMs, shakeIntensity);

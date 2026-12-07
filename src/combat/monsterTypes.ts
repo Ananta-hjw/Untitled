@@ -66,7 +66,7 @@ export const MONSTERS = {
   // 세르딘(중력) 하급: 떠 있다가 내려앉는다(짧은 돌진).
   'drifting-weight': { name: '떠돌이 추', hp: 60, damage: 13, xp: 22, height: 110, speed: 80,
     windupMs: 760, strikeMs: 200, returnMs: 260, recoverMs: 1500, color: 0x6f7c92 },
-  // 네이룬(부식) 중급: 버들밭의 우두머리. 두 번 할퀴고, 맞으면 잿빛 반점이 남아 잠깐 방어가 약해진다(CORROSION_MARK).
+  // 네이룬(부식) 중급: 버들밭의 우두머리. 두 번 할퀴고, 맞으면 잿빛 반점이 남아 잠깐 방어가 약해지고 몸이 무거워진다(CORROSION_MARK).
   'ashen-hound': { name: '잿빛 반점의 사냥개', hp: 140, damage: 14, defense: 1.15, xp: 60, height: 130, speed: 165,
     windupMs: 420, strikeMs: 95, returnMs: 220, recoverMs: 1000, color: 0x5b5263 },
   // 1장 보스. 레벨 7에서 체력 1000·공격력 41·방어 1.2·노란 게이지 15 (combat/bossPattern.ts의 고속 연쇄 돌진·부식 패턴을 쓴다)
@@ -131,7 +131,8 @@ export function monsterDamageTaken(damage: number, defense = 1): number {
  * 잿빛 반점의 사냥개에게 맞으면 몸에 잿빛 반점이 남아 durationMs(게임 시계) 동안 받는 피해가 takenScale배가 된다
  * (부식은 방어 약화, docs/story.md G). 다시 맞으면 시간만 새로 잰다(겹치지 않는다).
  */
-export const CORROSION_MARK = { durationMs: 4000, takenScale: 1.25 };
+/** 잿빛 반점: 사냥개에게 맞으면 durationMs 동안 받는 피해 × takenScale(방어 약화), 이동 속도 × speedScale(기력 저하·둔화). */
+export const CORROSION_MARK = { durationMs: 4000, takenScale: 1.25, speedScale: 0.8 };
 
 /** 잿빛 나방의 부식성 가루에 닿으면 잠깐 느려진다 (게임 시계 ms, 이동 속도 배율). */
 export const ASH_SLOW = { durationMs: 2000, speedScale: 0.55 };
