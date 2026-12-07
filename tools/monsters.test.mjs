@@ -21,7 +21,8 @@ test('방향별 몬스터 시트에는 실사용 WebP와 프레임 좌표가 있
     const root = foundry ? new URL(`../src/assets/chapter2/${kind}/`, import.meta.url) : base;
     const data = JSON.parse(readFileSync(new URL('animation_frames.json', base)));
     const actions = ['walk', 'attack'];
-    assert.equal(data.frames.length, actions.length * 32, kind);
+    // 추가 기술 시트(사냥개의 부식 가루 breath 등)는 따로 센다.
+    assert.equal(data.frames.filter(f => actions.includes(f.animation)).length, actions.length * 32, kind);
     for (const sheet of Object.keys(data.sheets)) assert.ok(existsSync(new URL(sheet.replace('.png', '.webp'), root)));
     for (const direction of ['down', 'left', 'right', 'up', 'down-left', 'down-right', 'up-left', 'up-right']) {
       for (const action of actions) for (let pose = 0; pose < 4; pose++) {

@@ -2,6 +2,9 @@ import { ABANDONED_FOUNDRY } from './abandonedFoundry.ts';
 import { MIST_ISLAND } from './mistIsland.ts';
 import { EAST_PASS } from './eastPass.ts';
 import { EAST_BANK } from './eastBank.ts';
+import { RIVER_ROAD } from './riverRoad.ts';
+import { WILLOW_FIELD } from './willowField.ts';
+import { WILLOW_DOORS, WILLOW_INTERIOR_MAPS, WILLOW_VILLAGE, type WillowRoomId } from './willowVillage.ts';
 import { FERRY_FROM_SWAMP, FERRY_VILLAGE, ferryTexture } from './ferryVillage.ts';
 import { FERRY_DOORS, FERRY_INTERIOR_MAPS, type FerryRoomId } from './ferryInteriors.ts';
 import { mapLength, mapPoint, mapRect, mapProp } from './mapScale.ts';
@@ -32,7 +35,8 @@ import {
  * 이 파일은 Phaser를 쓰지 않아 tools/maps.test.mjs가 직접 불러 검사한다.
  */
 
-export type MapId = 'village' | 'village-north' | 'south-field' | 'west-forest' | 'east-stream' | 'east-pass' | 'reed-swamp' | 'ferry-village' | 'abandoned-foundry' | 'mist-island' | 'east-bank' | `in-${InteriorId}` | FerryRoomId;
+export type MapId = 'village' | 'village-north' | 'south-field' | 'west-forest' | 'east-stream' | 'east-pass' | 'reed-swamp' | 'ferry-village' | 'abandoned-foundry' | 'mist-island' | 'east-bank'
+  | 'river-road' | 'willow-village' | 'willow-field' | `in-${InteriorId}` | FerryRoomId | WillowRoomId;
 
 export interface Rect { left: number; top: number; right: number; bottom: number }
 export interface Point { x: number; y: number }
@@ -338,6 +342,10 @@ export const MAPS = {
   'abandoned-foundry': ABANDONED_FOUNDRY,
   'mist-island': MIST_ISLAND,
   'east-bank': EAST_BANK,
+  'river-road': RIVER_ROAD,
+  'willow-village': { ...WILLOW_VILLAGE, interactables: WILLOW_DOORS },
+  'willow-field': WILLOW_FIELD,
+  ...WILLOW_INTERIOR_MAPS,
   'ferry-village': { ...FERRY_VILLAGE, interactables: FERRY_DOORS },
   ...FERRY_INTERIOR_MAPS,
   ...Object.fromEntries(INTERIORS.map((i) => [`in-${i.id}`, interiorMap(i)])),
@@ -350,9 +358,9 @@ export function isIndoorMap(map: GameMap): boolean {
 /** 새 게임은 시온의 집 앞(마을 북쪽)에서 시작한다. */
 export const START_MAP: MapId = 'village-north';
 
-/** 마을인지: 로웬(광장·북쪽), 물안개 나루와 모든 실내. 싸우지 않을 때는 회피를 짧은 대기로 쓴다. */
+/** 마을인지: 로웬(광장·북쪽), 물안개 나루, 버들목과 모든 실내. 싸우지 않을 때는 회피를 짧은 대기로 쓴다. */
 export function isTownMap(id: MapId): boolean {
-  return id === 'village' || id === 'village-north' || id === 'ferry-village' || id.startsWith('in-');
+  return id === 'village' || id === 'village-north' || id === 'ferry-village' || id === 'willow-village' || id.startsWith('in-');
 }
 
 export function isMapId(value: unknown): value is MapId {

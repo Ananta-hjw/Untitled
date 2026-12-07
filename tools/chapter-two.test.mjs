@@ -910,7 +910,9 @@ test('서브 10 사당의 등불: 조안이 일어선 저녁 강가 → 여관 �
   const finish = talkTo('joan', atStep(3));
   assert.equal(finish.completed?.id, 'rising-boat');
   assert.equal(finish.state['shrine-lantern']?.status, 'active');
-  assert.equal(finish.next?.id, 'shrine-lantern');
+  // 다음 메인(3장 "흰 꽃 표식")도 함께 받는다. 알림에는 메인이 보이고, 대사는 서브 의뢰가 먼저 이어진다.
+  assert.equal(finish.next?.id, 'white-flower-mark');
+  assert.equal(finish.state['white-flower-mark']?.status, 'active');
   assert.ok(finish.lines.some(l => /사당/.test(l.text)), '의뢰 대사가 이어진다');
   // 이미 받았으면 다시 받지 않는다.
   const after = talkTo('joan', { ...done.state, 'rising-boat': { status: 'active', count: 0, step: 3 } });
@@ -970,8 +972,8 @@ test('2장의 마지막 메인 퀘스트를 마치면 다음 장이 준비 중�
   assert.equal(chapterTwoFinished({}), false);
   assert.equal(chapterTwoFinished({ 'rising-boat': { status: 'active', count: 0, step: 3 } }), false);
   assert.equal(chapterTwoFinished({ 'rising-boat': { status: 'done', count: 1 } }), true);
-  assert.match(CHAPTER_END_NOTE, /2장 끝/);
-  assert.equal(QUESTS.some(q => q.requires === 'rising-boat' && q.main), false, '아직 3장 메인 퀘스트는 없다 (생기면 이 안내를 바꾼다)');
+  assert.match(CHAPTER_END_NOTE, /3장 메인 1 끝/);
+  assert.equal(QUESTS.some(q => q.requires === 'white-flower-mark' && q.main), false, '아직 3장 메인 2는 없다 (생기면 이 안내를 바꾼다)');
 });
 
 test('퀘스트 14·15 정합성: 구출 후 고치 제거, 단계 2 에반·조안 비겹침과 저녁 노을, 구출 뒤 나루 NPC 대사 갱신', async () => {

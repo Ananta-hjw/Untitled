@@ -15,7 +15,7 @@ import type { QuestState } from './quests.ts';
  * 이 파일은 Phaser를 쓰지 않아 tools/rest-points.test.mjs가 직접 불러 검사한다.
  */
 
-export type RestPointId = 'inn' | 'home' | 'shelter' | 'ferry-inn';
+export type RestPointId = 'inn' | 'home' | 'shelter' | 'ferry-inn' | 'willow-inn';
 
 export interface RestPoint {
   id: RestPointId;
@@ -38,6 +38,8 @@ export const REST_POINTS: Record<RestPointId, RestPoint> = {
   shelter: { id: 'shelter', name: '고개 쉼터', map: 'east-pass', at: { x: PASS_FIRE.x - 70, y: PASS_FIRE.y + 80 } },
   // 2장: 물안개 나루 여관 앞, 여관 주인 곁 (퀘스트 "멈춘 나루"를 받은 뒤 여관 주인에게 말해 쉬어 간다). 건물 실내는 아직 없다.
   'ferry-inn': { id: 'ferry-inn', name: '물안개 나루 여관', map: 'in-ferry-inn', at: { x: 860, y: 700 } },
+  // 3장: 버들목 여관, 여관 주인 카운터 앞 (메인 1 "흰 꽃 표식"의 하룻밤 뒤로 쉬어 간다)
+  'willow-inn': { id: 'willow-inn', name: '버들목 여관', map: 'in-willow-inn', at: { x: 745, y: 700 } },
 };
 
 /** 시온의 집 침대 앞의 "쉬기" 자리 */

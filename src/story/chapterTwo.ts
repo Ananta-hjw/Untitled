@@ -9,6 +9,7 @@ import type { Interactable, StorySpotArt } from '../world/interactables.ts';
 import type { ItemId } from '../items/inventory.ts';
 import type { Sentry } from '../world/stealth.ts';
 import { PASS_KILN } from '../world/eastPass.ts';
+import { CHAPTER_THREE_INSPECTIONS, chapterThreeDialogue, chapterThreeNpcs, chapterThreeSpots } from './chapterThree.ts';
 import { BELL_CARRY_PATH, EVAN_AT_JOAN, FORK, ISLAND_LANDING, MORGAN_AT_JOAN, SHRINE_LAMP_SPOT, SIA_ILLUSION, cocoonAt } from '../world/mistIsland.ts';
 
 /**
@@ -27,13 +28,13 @@ export function chapterTwoStarted(state: QuestState): boolean {
   return state['first-sword']?.status === 'done';
 }
 
-/** 2장의 마지막 메인 퀘스트 "다시 뜨는 배"를 마쳤는지 (3장은 아직 없다) */
+/** 2장의 마지막 메인 퀘스트 "다시 뜨는 배"를 마쳤는지 (그 뒤는 3장 메인 1 "흰 꽃 표식", story/chapterThree.ts) */
 export function chapterTwoFinished(state: QuestState): boolean {
   return state['rising-boat']?.status === 'done';
 }
 
-/** 2장을 마친 뒤 이어지는 메인 퀘스트가 없을 때 퀘스트 목록에 남기는 안내 */
-export const CHAPTER_END_NOTE = '◆ 2장 끝 · 다음 이야기는 준비 중입니다';
+/** 지금 만든 마지막 메인 퀘스트(3장 메인 1)를 마친 뒤 이어지는 메인 퀘스트가 없을 때 퀘스트 목록에 남기는 안내 */
+export const CHAPTER_END_NOTE = '◆ 3장 메인 1 끝 · 다음 이야기는 준비 중입니다';
 
 /** 페른의 수레: 광장의 남문 안쪽, 남문 오른쪽 기둥 위(북동쪽)의 빈 풀밭. 발 위치(아래 가운데)와 화면 너비. */
 export const FERN_CART = { ...mapPoint({ x: 1470, y: 1420 }), width: mapLength(220) };
@@ -224,6 +225,9 @@ export const TOBY_TRAIL_PHANTOMS = [{ x: 2260, y: 2020 }, { x: 2520, y: 2140 }, 
 
 /** 2장에 더하는 사람들: 로웬 광장의 페른, 물안개 나루 사람들 (밤에는 여관 주인과 핀만 밖에 있다) */
 export function chapterTwoNpcs(state: QuestState, map: MapId): NpcDef[] {
+  // 3장 맵(강가 길, 버들목, 버들밭과 그 실내)의 사람들은 story/chapterThree.ts가 정한다.
+  const three = chapterThreeNpcs(state, map);
+  if (three) return three;
   if (!chapterTwoStarted(state)) return [];
   if (map === 'village') return [{ ...FERN }];
   if (!ferryOpen(state)) return [];
@@ -448,6 +452,8 @@ export function eastPassBlockedDialogue(state: QuestState): DialogueLine[] {
  * 페른에게 동쪽 소식을 듣기 전(남문의 수레 진행 중)에는 1장 회복 대사를 그대로 유지한다.
  */
 export function chapterTwoDialogue(npc: NpcId, state: QuestState): DialogueLine[] | undefined {
+  const three = chapterThreeDialogue(npc, state);
+  if (three) return three;
   if (state['fern-cart']?.status !== 'done') return undefined;
   // 종소리의 밤: 여관 문 앞의 핀은 아버지를 따라가 달라고 한다.
   const night = ferryNightStep(state);
@@ -658,10 +664,10 @@ const STORY_SPOTS: ReadonlyArray<{ quest: QuestId; map: MapId; spot: InspectSpot
 ];
 
 export function chapterTwoSpots(state: QuestState, map: MapId): Interactable[] {
-  return [...STORY_SPOTS, ...ISLAND_SPOTS].filter(s => {
+  return [...chapterThreeSpots(state, map), ...[...STORY_SPOTS, ...ISLAND_SPOTS].filter(s => {
     const progress = state[s.quest];
     return s.map === map && progress?.status === 'active' && currentObjective(questDef(s.quest), progress).spot === s.spot;
-  }).map(s => s.at);
+  }).map(s => s.at)];
 }
 
 const HERB_LINES = [
@@ -909,4 +915,4 @@ export const ISLAND_INSPECTIONS: Record<string, DialogueLine[]> = {
     { speaker: '시온', portrait: 'hero-neutral', text: '…꿈을 먹히고 있어. 오래 버티지 못해. 에반 씨와 모르간 씨를 불러와야 해.' },
   ],
 };
-Object.assign(CHAPTER_TWO_INSPECTIONS, ISLAND_INSPECTIONS);
+Object.assign(CHAPTER_TWO_INSPECTIONS, ISLAND_INSPECTIONS, CHAPTER_THREE_INSPECTIONS);

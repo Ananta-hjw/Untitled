@@ -36,7 +36,9 @@ export type QuestId = 'ruan-training' | 'ruan-dodge' | 'ruan-parry' | 'ruan-fiel
   // 2장 서브 8, 9, 10
   | 'river-angler' | 'kite-again' | 'shrine-lantern'
   // 2장 서브 6
-  | 'marta-bellows';
+  | 'marta-bellows'
+  // 3장 메인 1 (docs/story-chapter3.md, story/chapterThree.ts)
+  | 'white-flower-mark';
 
 /** 게임에서 일어나서 퀘스트 목표를 채우는 일 */
 export type QuestEvent =
@@ -68,7 +70,9 @@ export type InspectSpot =
   // 서브 10 "사당의 등불": 안개섬 사당 안의 등잔
   | 'shrine-lantern'
   // 서브 6 "마르타의 풀무": 고갯길 도르의 숯가마
-  | 'pass-charcoal';
+  | 'pass-charcoal'
+  // 3장 메인 1 "흰 꽃 표식": 강가 길 바위 여울의 발자국, 여울가의 흰 꽃 표식 (story/chapterThree.ts)
+  | 'ford-footprints' | 'white-flower-mark';
 
 export interface QuestObjective {
   /** 추적 표시에 나오는 글 (예: "남쪽 들판의 슬라임") */
@@ -219,6 +223,12 @@ const morgan = (text: string): DialogueLine => ({ speaker: '모르간', portrait
 const ringer = (text: string): DialogueLine => ({ speaker: '종을 울리던 사내', portrait: 'bell-ringer', text });
 const narrate = (speaker: string, text: string): DialogueLine => ({ speaker, text });
 const line2 = (portrait: DialogueLine['portrait'], speaker: string, text: string): DialogueLine => ({ speaker, portrait, text });
+// 3장 사람들은 아직 초상화가 없어 이름만 나온다 (story/chapterThree.ts)
+const enokLine = (text: string): DialogueLine => ({ speaker: '에녹', text });
+const basqueLine = (text: string): DialogueLine => ({ speaker: '바스크', text });
+const arinLine = (text: string): DialogueLine => ({ speaker: '아린', text });
+const donaLine = (text: string): DialogueLine => ({ speaker: '도나', text });
+const innLine = (text: string): DialogueLine => ({ speaker: '여관 주인', text });
 
 export const QUESTS: QuestDef[] = [
   {
@@ -1115,6 +1125,81 @@ export const QUESTS: QuestDef[] = [
     },
     done: [line2('joan', '조안', '저기 모래톱이 보여? 다 왔어. 자, 발밑 조심해.')],
   },
+  // ---------------------------------------------------------------- 3장 메인 1 (docs/story-chapter3.md, story/chapterThree.ts)
+  {
+    // 다시 뜨는 배를 마치면 저절로 받는다(조안이 동료로 함께한다). 작은 단락 넷: 끊긴 발자국 · 흰 꽃 표식 · 버들목 · 꽃 자국.
+    id: 'white-flower-mark', title: '흰 꽃 표식', giver: 'joan', main: true, requires: 'rising-boat', completeOnTarget: true, turnIn: 'willow-innkeeper',
+    objective: { label: '강가 길 바위 여울의 발자국 살펴보기', need: 1, event: 'inspect', spot: 'ford-footprints', map: 'river-road' },
+    sections: [
+      { title: '끊긴 발자국', steps: 2 },
+      { title: '흰 꽃 표식', steps: 3 },
+      { title: '버들목', steps: 1 },
+      { title: '꽃 자국', steps: 5 },
+    ],
+    steps: [
+      { label: '강가 길 바위 여울의 발자국 살펴보기', need: 1, event: 'inspect', spot: 'ford-footprints', map: 'river-road' },
+      { label: '여울가의 흰 꽃 표식 살펴보기', need: 1, event: 'inspect', spot: 'white-flower-mark', map: 'river-road' },
+      { label: '순례자를 둘러싼 여울 미끄럼이', need: 3, event: 'kill', map: 'river-road', monster: 'shoal-glider' },
+      { label: '지팡이를 물고 간 물빛 까치', need: 3, event: 'kill', map: 'river-road', monster: 'water-magpie' },
+      { label: '젊은 순례자 에녹과 이야기하기', need: 1, event: 'talk', npc: 'enok', reward: { xp: 300, gold: 150 }, lines: [
+        narrate('강가 풀밭', '되찾은 지팡이 셋을 건네자, 흰 꽃 장식이 달린 지팡이를 받아 든 순례자들이 고개를 숙였다.'),
+        enokLine('어머니 아우레아께서 보내 주신 분인가 봐요. 정말 고맙습니다.'),
+        enokLine('한두 달 전에 이 길로 흰 꽃의 치유사님이 지나가셨어요. 손을 얹으시면 상처가 꽃처럼 아물었대요.'),
+        enokLine('저희도 그분이 계신 곳으로 가는 길이에요.'),
+        hero('혹시… 몸에 잿빛 반점이 번지는 병도 고치셨나요?'),
+        enokLine('반점이요? …강가 마을 버들목에 그분께 나은 아이가 있다고 들었어요. 지류를 따라 조금만 더 가면 돼요.'),
+        line2('joan', '조안', '버들목이면 내가 아는 길이야. 역참도 있으니까 검은 무리 소문도 물어볼 수 있을 거야.'),
+      ] },
+      { label: '버들목 역참의 바스크에게 소문 부탁하기', need: 1, event: 'talk', npc: 'basque', lines: [
+        basqueLine('역참이오. 편지 부칠 거요, 소식 찾을 거요?'),
+        hero('등에 뭘 진 검은 짐승들이 무리 지어 갔어요. 강가를 오가는 분들한테 물어봐 주실 수 있을까요?'),
+        basqueLine('검은 짐승 떼라… 뱃사공들 돌아오면 물어보지. 아는 사람이 있으면 여기 역참에 소식 남겨 두라고 할게.'),
+        basqueLine('그나저나 흰 꽃의 치유사 이야기라면, 마을 아래쪽 도나네 아이를 찾아가 보시오. 동네에서 모르는 사람이 없지.'),
+      ] },
+      { label: '도나의 집 앞 아린과 이야기하기', need: 1, event: 'talk', npc: 'arin', lines: [
+        arinLine('형, 처음 보는 사람이다! 이거 봐!'),
+        narrate('도나의 집 앞', '아이가 손등을 내민다. 흰 꽃 모양으로 아문 흉터.'),
+        arinLine('다 낫고 나면 꽃 자국이 남는대! 멋지지?'),
+        hero('…응. 정말 멋지다. 어머니는 계시니?'),
+      ] },
+      { label: '아린의 어머니 도나에게 이야기 듣기', need: 1, event: 'talk', npc: 'dona', lines: [
+        donaLine('강가 버들밭에서 검은 마물에게 스친 뒤로 팔에 잿빛 반점이 번졌어요. 아이 손이 얼음처럼 차가워지고…'),
+        donaLine('두 달 전쯤 그분이 사흘을 곁에 계셨어요.'),
+        narrate('도나의 집 앞', '도나는 잠시 머뭇거린다.'),
+        donaLine('아이를 고쳐 주신 뒤에도 그분 얼굴이 종이처럼 하얬어요. "너무 늦기 전에 닿아야 온전히 낫는다"며 숨을 고르시던 게 아직도 눈에 선해요.'),
+        hero('(리네아… 아직 늦지 않았겠지.)'),
+        donaLine('그 마물들, 아직도 버들밭에 있어요. 마을 아이들이 밤마다 무서워해요.'),
+        hero('제가 가 볼게요.'),
+      ] },
+      { label: '버들밭의 잿빛 반점의 사냥개', need: 1, event: 'kill', map: 'willow-field', monster: 'ashen-hound' },
+      { label: '도나에게 알리기', need: 1, event: 'talk', npc: 'dona', lines: [
+        hero('버들밭의 마물들을 쓰러뜨렸어요.'),
+        hero('(로웬을 습격한 놈들과 같은 기운이었어. 아린의 반점도, 리네아의 반점도… 같은 힘이야.)'),
+        donaLine('정말요? …고마워요. 오늘은 여관에서 푹 쉬고 가세요. 주인한테 제 이름을 대면 따뜻한 방을 줄 거예요.'),
+        line2('joan', '조안', '시온, 얼굴이 하얘. 오늘은 쉬자. 내일 일은 내일 생각해.'),
+      ] },
+      { label: '버들목 여관에서 하룻밤 묵기', need: 1, event: 'talk', npc: 'willow-innkeeper', night: true, lines: [
+        innLine('도나가 보냈다고? 그럼 제일 따뜻한 방을 줘야지.'),
+        narrate('버들목 여관', '창밖으로 지류의 물소리가 밤새 들렸다. 시온은 오래 잠들지 못했다.'),
+        hero('(흰 꽃의 치유사. 그 사람이면 리네아를 고칠 수 있어. …너무 늦기 전에.)'),
+      ] },
+    ],
+    rewardXp: 450, rewardGold: 200,
+    offer: [
+      line2('joan', '조안', '여기 물살은 얕아도 바닥이 미끄러워. 내 삿대 끝만 따라와.'),
+      line2('joan', '조안', '아빠가 말한 동쪽 숲길이 저쪽이야. 발자국이 지류를 따라 올라가. 강가 길로 가 보자.'),
+    ],
+    reminder: [line2('joan', '조안', '발자국을 따라가자. 지류를 거슬러 오르면 돼.')],
+    // 단계: 0 발자국 · 1 표식 · 2 미끄럼이 · 3 까치 · 4 에녹 · 5 바스크 · 6 아린 · 7 도나 · 8 사냥개 · 9 도나 · 10 여관
+    remindersByStep: {
+      enok: [{ steps: [2, 3], lines: [enokLine('지팡이 셋을 저 까치들이 물고 갔어요. 강가 자갈 둑 쪽이에요!')] }],
+      basque: [{ steps: [6, 10], lines: [basqueLine('도나네 집은 마을 아래쪽, 나루터 길목이오.')] }],
+      dona: [{ steps: [8, 8], lines: [donaLine('버들밭은 마을 북쪽 길로 나가면 돼요. 조심하세요.')] }],
+      arin: [{ steps: [7, 10], lines: [arinLine('엄마한테 얘기 들었어? 나 진짜 아팠었대!')] }],
+      'willow-innkeeper': [{ steps: [5, 9], lines: [innLine('방은 있소. 일을 마치고 오시오.')] }],
+    },
+    done: [innLine('푹 주무셨소? 아침은 준비해 두었소.')],
+  },
   // ---------------------------------------------------------------- 2장 서브 퀘스트 1~3
   {
     // 1. 리네아의 첫 잉크: 떠날 채비에서 리네아를 만난 뒤(step 3 이상). 일지를 쓸 잉크와 공책을 메리나에게 받아다 준다.
@@ -1663,8 +1748,10 @@ function finish(state: QuestState, def: QuestDef, lines: DialogueLine[]): TalkRe
   const objective = currentObjective(def, state[def.id]);
   const done: QuestState = { ...state, [def.id]: { ...state[def.id]!, status: 'done', count: objective.need } };
   const nextState = continueMainQuest(done);
-  const next = QUESTS.find(q => !done[q.id] && nextState[q.id]);
-  return { lines: [...lines, ...def.done, ...(next?.offer ?? [])], state: nextState, completed: def, next };
+  // 저절로 받은 퀘스트들: 늦게 받는 서브 의뢰(lateAccept)의 대사가 먼저, 이어서 다음 메인의 대사. 알림에는 메인을 보인다.
+  const started = QUESTS.filter(q => !done[q.id] && nextState[q.id]).sort((a, b) => Number(!!a.main) - Number(!!b.main));
+  const next = started.find(q => q.main) ?? started[0];
+  return { lines: [...lines, ...def.done, ...started.flatMap(q => q.offer)], state: nextState, completed: def, next };
 }
 
 /** 메인 완료 > 메인 목표 > 서브 완료 > 서브 목표 > 새 의뢰 > 진행 안내 순서. */

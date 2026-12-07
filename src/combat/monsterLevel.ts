@@ -19,6 +19,9 @@ export const AREA_LEVELS: Partial<Record<MapId, LevelRange>> = {
   'reed-swamp': { min: 11, max: 11 },
   'abandoned-foundry': { min: 11, max: 12 },
   'mist-island': { min: 12, max: 13 },
+  // 3장 (docs/story-chapter3.md "3장의 성장")
+  'river-road': { min: 13, max: 15 },
+  'willow-field': { min: 14, max: 15 },
 };
 
 /** 해 질 무렵 남쪽 들판의 잿빛 나방, 습격의 권속 */

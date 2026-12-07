@@ -15,6 +15,11 @@ export function isWaterdropMushroom(kind: MonsterKind | undefined): boolean {
   return kind === 'waterdrop-mushroom' || kind === 'foundry-waterdrop-mushroom';
 }
 
+/** 준비 때 방향을 고정하고 물방울(물줄기)을 쏘는 원거리 몬스터: 물방울 버섯과 여울 두꺼비 */
+export function isWaterShooter(kind: MonsterKind | undefined): boolean {
+  return isWaterdropMushroom(kind) || kind === 'shoal-toad';
+}
+
 export const MONSTERS = {
   slime: { name: '슬라임', hp: ENEMY.maxHp, damage: ENEMY.damage, xp: PROGRESSION.slimeXp, height: 95, speed: ENEMY.chaseSpeed,
     windupMs: ENEMY.windupMs, strikeMs: ENEMY.strikeMs, returnMs: ENEMY.returnMs, recoverMs: ENEMY.recoverMs, color: 0x8fe06a },
@@ -48,6 +53,22 @@ export const MONSTERS = {
   // 안개섬의 종 설치 전투가 들어오기 전에는 원화 확인용으로만 표시한다.
   'mist-weaver': { name: '안개를 잣는 자', hp: 1, damage: 0, xp: 0, height: 208, speed: 0,
     windupMs: 0, strikeMs: 0, returnMs: 0, recoverMs: 0, color: 0x8d9fac },
+  // 3장 (docs/story-chapter3.md "3장의 일반 몬스터"). 아우레아(물) 하급: 두꺼비는 물줄기를 곧게 뿜고(물방울 버섯처럼 쏜다),
+  // 미끄럼이는 미끄러지듯 두 번 덮치고, 까치는 날쌔게 쪼고, 달팽이는 느리고 단단하다.
+  'shoal-toad': { name: '여울 두꺼비', hp: 40, damage: 8, xp: 18, height: 105, speed: 70,
+    windupMs: 700, strikeMs: 110, returnMs: 240, recoverMs: 1500, color: 0x4fa79a },
+  'shoal-glider': { name: '여울 미끄럼이', hp: 44, damage: 9, xp: 19, height: 100, speed: 150,
+    windupMs: 430, strikeMs: 100, returnMs: 230, recoverMs: 1200, color: 0x5d9fb0 },
+  'water-magpie': { name: '물빛 까치', hp: 30, damage: 7, xp: 16, height: 86, speed: 190,
+    windupMs: 460, strikeMs: 90, returnMs: 200, recoverMs: 1000, color: 0x3f5f86 },
+  'spring-snail': { name: '샘물 달팽이', hp: 80, damage: 11, defense: 1.25, xp: 24, height: 100, speed: 55,
+    windupMs: 650, strikeMs: 140, returnMs: 260, recoverMs: 1600, color: 0x9fd3e4 },
+  // 세르딘(중력) 하급: 떠 있다가 내려앉는다(짧은 돌진).
+  'drifting-weight': { name: '떠돌이 추', hp: 60, damage: 13, xp: 22, height: 110, speed: 80,
+    windupMs: 760, strikeMs: 200, returnMs: 260, recoverMs: 1500, color: 0x6f7c92 },
+  // 네이룬(부식) 중급: 버들밭의 우두머리. 두 번 할퀴고, 맞으면 잿빛 반점이 남아 잠깐 방어가 약해진다(CORROSION_MARK).
+  'ashen-hound': { name: '잿빛 반점의 사냥개', hp: 140, damage: 14, defense: 1.15, xp: 60, height: 130, speed: 165,
+    windupMs: 420, strikeMs: 95, returnMs: 220, recoverMs: 1000, color: 0x5b5263 },
   // 1장 보스. 레벨 7에서 체력 1000·공격력 41·방어 1.2·노란 게이지 15 (combat/bossPattern.ts의 고속 연쇄 돌진·부식 패턴을 쓴다)
   'corrosion-executioner': { name: '부식의 집행자', hp: 400, damage: 21.6, defense: 1.2, xp: 80, height: 150, speed: 155, rank: 'elite', stagger: STAGGER.bossMax,
     // 돌진 빠르기를 20% 줄였다(strikeMs 175 → 219: 같은 거리를 1/0.8배 시간에 달린다).
@@ -71,7 +92,7 @@ export function staggerMaxOf(kind: MonsterKind | undefined, boss = false): numbe
 
 /** 잠근 방향으로 실제 위치를 옮겨 돌진·덮치기 공격을 하는 몬스터 */
 export function isCharger(kind: MonsterKind | undefined): boolean {
-  return kind === 'fog-crow' || kind === 'iron-scale-lizard' || kind === 'corrosion-executioner';
+  return kind === 'fog-crow' || kind === 'iron-scale-lizard' || kind === 'corrosion-executioner' || kind === 'drifting-weight';
 }
 
 /**
@@ -105,6 +126,12 @@ export interface MonsterStats {
 export function monsterDamageTaken(damage: number, defense = 1): number {
   return Math.max(1, Math.round(damage / defense));
 }
+
+/**
+ * 잿빛 반점의 사냥개에게 맞으면 몸에 잿빛 반점이 남아 durationMs(게임 시계) 동안 받는 피해가 takenScale배가 된다
+ * (부식은 방어 약화, docs/story.md G). 다시 맞으면 시간만 새로 잰다(겹치지 않는다).
+ */
+export const CORROSION_MARK = { durationMs: 4000, takenScale: 1.25 };
 
 /** 잿빛 나방의 부식성 가루에 닿으면 잠깐 느려진다 (게임 시계 ms, 이동 속도 배율). */
 export const ASH_SLOW = { durationMs: 2000, speedScale: 0.55 };

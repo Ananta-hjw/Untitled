@@ -38,6 +38,10 @@ const MELEE_LUNGE_BY_KIND: Partial<Record<MonsterKind, MeleeLungeConfig>> = {
   'ashen-moth': { distance: 84, stopGap: 42, reachForward: 56, radiusX: 74, radiusY: 58 },
   'river-fish-hunter': { distance: 0, stopGap: 0, reachForward: 125, radiusX: 49, radiusY: 42 },
   'reed-stalker': { distance: 84, stopGap: 42, reachForward: 56, radiusX: 74, radiusY: 58 },
+  'shoal-glider': { distance: 110, stopGap: 40, reachForward: 60, radiusX: 76, radiusY: 60 },
+  'water-magpie': { distance: 90, stopGap: 42, reachForward: 56, radiusX: 70, radiusY: 54 },
+  'ashen-hound': { distance: 110, stopGap: 44, reachForward: 66, radiusX: 82, radiusY: 62 },
+  'spring-snail': { distance: 40, stopGap: 46, reachForward: 52, radiusX: 72, radiusY: 54 },
   'stone-sentry': { distance: 22, stopGap: 50, reachForward: 54, radiusX: 72, radiusY: 54 },
   'frost-beetle': { distance: 60, stopGap: 44, reachForward: 48, radiusX: 70, radiusY: 52 },
 };

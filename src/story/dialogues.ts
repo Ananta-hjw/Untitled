@@ -153,6 +153,13 @@ export const DIALOGUES = {
     { speaker: '테온', portrait: 'teon', text: '요즘 숲길 쪽에 마물이 늘었대. 루안 선생님께도 말씀드려 놨어.' },
     { speaker: '테온', portrait: 'teon', text: '그래도 남쪽 입구는 내가 지키니까 걱정 마! 오늘 밤 잔치 때도 자리 안 비울 거야.' },
   ],
+  // 3장 사람들 (평소 대사는 story/chapterThree.ts chapterThreeDialogue가 먼저 고른다)
+  'npc-enok': [{ speaker: '에녹', text: '어머니 아우레아의 은총이 함께하시길.' }],
+  'npc-pilgrim': [{ speaker: '순례자', text: '흰 꽃의 치유사님을 뵈러 가는 길이에요.' }],
+  'npc-basque': [{ speaker: '바스크', text: '버들목 역참이오.' }],
+  'npc-dona': [{ speaker: '도나', text: '어서 오세요.' }],
+  'npc-arin': [{ speaker: '아린', text: '안녕!' }],
+  'npc-willow-innkeeper': [{ speaker: '여관 주인', text: '버들목 여관이오.' }],
 } satisfies Record<string, DialogueLine[]>;
 
 export type DialogueId = keyof typeof DIALOGUES;

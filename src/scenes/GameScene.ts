@@ -21,7 +21,7 @@ import { MistThreads } from '../combat/MistThreads';
 import { MistWeaverClones, preloadMistWeaverClones } from '../combat/MistWeaverClones';
 import { MistWeaverEffects, preloadMistWeaverEffects } from '../combat/MistWeaverEffects';
 import { FogApparition, placePreviewBell, preloadFogEncounter, SHRINE_BELL_SPOT, SIA_APPARITION_SPOT } from '../story/fogApparition';
-import { ASH_SLOW, MONSTERS, enemyHitReaches, isCharger, monsterDamageTaken, shellBlocks, type EnemyHit, type EnemyKey } from '../combat/monsterTypes';
+import { ASH_SLOW, CORROSION_MARK, MONSTERS, enemyHitReaches, isCharger, monsterDamageTaken, shellBlocks, type EnemyHit, type EnemyKey } from '../combat/monsterTypes';
 import { ABSORB, ABSORB_LOOK, NO_ABSORB, absorbDamageScale, absorbElementOf, absorbParry, absorbReach, activeAbsorb, elementReady, insidePool, spendElement, type AbsorbState } from '../combat/absorb';
 import { STAGGER, staggerDamageMultiplier, staggerStunRatio } from '../combat/stagger';
 import { isJustDodge, slowMotionScale, strikeReaches } from '../combat/justDodge';
@@ -149,6 +149,7 @@ import { Minimap } from '../ui/Minimap';
 import { QuestTracker } from '../ui/QuestTracker';
 import { QuestJournal } from '../ui/QuestJournal';
 import { StoryChoice } from '../ui/StoryChoice';
+import { chapterThreeSpawns, chapterThreeSpawnsAnyStep, willowInnRestOpen } from '../story/chapterThree';
 import { CLINIC_BED_SPOT, HOME_BED_SPOT, REST_POINTS, herbBonus, REST_SAVE_KEY, canRest, parseRestPoint, serializeRestPoint, type RestPointId } from '../story/restPoints';
 import { DUSK_MOTH_POINTS, SIA_KNOT_SPOT, chapterPhase, raidDoorBlock, chapterNpcs, chapterSpots, chapterDialogue, chapterCanTalk, hasDuskMoths, lineaRecovery, isDusk, raidSpawns, raidSpawnsAnyStep, villageSignDialogue, INSPECTION_LINES, type RaidSpawn } from '../story/chapterOne';
 import { BOSS, entersPhaseTwo } from '../combat/bossPattern';
@@ -458,6 +459,8 @@ export class GameScene extends Phaser.Scene {
   private festivalRaiders: Array<{ enemy: Enemy; path: readonly Point[]; startedAt: number }> = [];
   /** 잿빛 나방의 가루에 닿아 느려진 상태가 끝나는 게임 시각 */
   private slowedUntil = 0;
+  /** 잿빛 반점의 사냥개에게 맞은 뒤 받는 피해가 늘어나는 동안 (게임 시계, CORROSION_MARK) */
+  private corrosionMarkUntil = 0;
   private slowSpeedScale = ASH_SLOW.speedScale;
   private fogApparition?: FogApparition;
   /** 안개섬의 이야기 그림 (고치, 종, 등불 그림자, 시아의 환영) */
@@ -525,6 +528,8 @@ export class GameScene extends Phaser.Scene {
   private storyEnemies = new Set<Enemy>();
   /** 서브 8의 물 마물 (보통 몬스터처럼 다시 솟아난다) */
   private riverAnglers: Enemy[] = [];
+  /** 3장 메인 1의 단계에 따라 나오는 적 (여울 미끄럼이 무리, 버들밭 사냥개 무리) */
+  private chapterThreeFoes: Enemy[] = [];
   /** 습격의 밤 그늘. Rectangle의 반투명 채우기는 Phaser 4에서 훨씬 옅게 그려져 Graphics로 그린다. */
   private chapterShade?: Phaser.GameObjects.Graphics;
   /** 마을의 가게 문 위 퀘스트 표시: 안에 있는 사람의 표시를 문 위에 보여 준다. */
@@ -721,6 +726,7 @@ export class GameScene extends Phaser.Scene {
     this.potionPracticePrepared = false;
     this.resonancePracticePrepared = false;
     this.slowedUntil = 0;
+    this.corrosionMarkUntil = 0;
     this.slowSpeedScale = ASH_SLOW.speedScale;
     this.mistWeaver = undefined;
     this.fogApparition = undefined;
@@ -743,6 +749,7 @@ export class GameScene extends Phaser.Scene {
     this.raidEnemies = new Set();
     this.storyEnemies = new Set();
     this.riverAnglers = [];
+    this.chapterThreeFoes = [];
     this.stealth = undefined;
     this.storyProps = undefined;
     this.chapterShade = undefined;
@@ -916,7 +923,7 @@ export class GameScene extends Phaser.Scene {
     // 습격 중에는 이 맵에 나올 모든 무리의 그림을 미리 읽는다(대화 뒤 다음 무리가 바로 나타난다).
     // 퀘스트 9의 밤에는 발자국을 따라가다 안개 환영이 나타나므로 미리 읽어 둔다.
     const trailPhantoms = this.mapId === 'ferry-village' && thatNightStep(this.quests) !== undefined ? [{ key: 'mist-phantom' as const, x: 0, y: 0 }] : [];
-    preloadMonsters(this, [...this.map.enemies, ...this.duskSpawns(), ...ferryNightSpawns(this.quests, this.mapId), ...riverAnglerPreload(this.quests, this.mapId), ...trailPhantoms, ...raidSpawnsAnyStep(this.quests, this.mapId), ...this.previewMonsters()]);
+    preloadMonsters(this, [...this.map.enemies, ...this.duskSpawns(), ...ferryNightSpawns(this.quests, this.mapId), ...riverAnglerPreload(this.quests, this.mapId), ...chapterThreeSpawnsAnyStep(this.mapId), ...trailPhantoms, ...raidSpawnsAnyStep(this.quests, this.mapId), ...this.previewMonsters()]);
     if (this.previewMistWeaver || holdoutActive(this.quests, this.mapId)) {
       preloadMistWeaverEffects(this);
       preloadMistWeaverClones(this);
@@ -1744,6 +1751,7 @@ export class GameScene extends Phaser.Scene {
     }
     // 서브 8 강가의 낚시꾼: 물 마물 잡기 단계 동안 아래 선착장 둘레 물속에 셋이 있다.
     this.syncRiverAnglers();
+    this.syncChapterThreeFoes();
     for (const spawn of this.previewMonsters()) this.enemies.push(new Enemy(this, spawn.key, spawn.x, spawn.y, 9));
     // 축제 연출 동안에는 마을 사람 모두가 광장의 잔치 자리에 있다.
     let defs = this.previewNpcGroup ? this.map.npcs
@@ -3869,7 +3877,7 @@ export class GameScene extends Phaser.Scene {
         nextMorning?.();
       }
       // 그 자리에서 하룻밤을 보내는 단계(고개의 쉼터): 화면이 어두워졌다 밝아지며 쉰다.
-      if (quest?.stepDone?.night) this.spendNight('shelter');
+      if (quest?.stepDone?.night) this.spendNight(this.mapId === 'in-willow-inn' ? 'willow-inn' : 'shelter');
       // 퀘스트 13·15: 모르간의 밀수선으로 안개 속을 건넌다.
       if (quest?.stepDone?.cutscene === 'island-crossing') {
         this.transitionToMorning({ ...ISLAND_LANDING }, 'mist-island', { title: '안개섬', sub: '모르간이 안개 속으로 노를 저었다', boat: 'island' });
@@ -3908,7 +3916,7 @@ export class GameScene extends Phaser.Scene {
         }
         // 퀘스트 15: 조안과 배를 타고 동쪽 강변에 내려 2장을 마친다.
         if (quest.completed.id === 'rising-boat') {
-          this.hud.showCallout(`퀘스트 완료: ${quest.completed.title} · 2장 끝 (다음 이야기는 준비 중입니다)`);
+          this.hud.showCallout(`퀘스트 완료: ${quest.completed.title} · 2장 끝 → 3장 ${quest.next?.title ?? ''}`);
           this.setCompanion('joan');
           this.npcs.find(n => n.def.id === 'joan')?.setVisible(false);
           this.interactables = this.interactables.filter(spot => spot.id !== 'npc-joan');
@@ -4044,7 +4052,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private spendNight(id: RestPointId): void {
-    this.playRestStage(id, { overnight: true }, () => this.hud.showCallout('고개의 쉼터 · 다음 날 아침'));
+    this.playRestStage(id, { overnight: true }, () => this.hud.showCallout(`${REST_POINTS[id].name} · 다음 날 아침`));
   }
 
   private restWithPresentation(id: RestPointId): void {
@@ -4054,7 +4062,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     this.playRestStage(id, {}, () => {
-      const overnight = id === 'inn' || id === 'ferry-inn';
+      const overnight = id === 'inn' || id === 'ferry-inn' || id === 'willow-inn';
       this.hud.showCallout(overnight ? '개운하게 일어났다 · 체력 회복' : '체력을 회복했다');
     });
   }
@@ -4214,7 +4222,7 @@ export class GameScene extends Phaser.Scene {
 
   private refreshQuests(deferShade = false): void {
     if (this.player && !this.bossAwaitingApproach) this.syncRaidEnemies();
-    if (this.player) { this.syncStoryPhantoms(); this.syncRiverAnglers(); }
+    if (this.player) { this.syncStoryPhantoms(); this.syncRiverAnglers(); this.syncChapterThreeFoes(); }
     if (!deferShade) this.drawChapterShade(this.scale.gameSize.width);
     this.syncFerryNight();
     this.syncFernCart();
@@ -4366,6 +4374,16 @@ export class GameScene extends Phaser.Scene {
       const enemy = new Enemy(this, spawn.key, spawn.x, spawn.y, RIVER_ANGLER_LEVEL);
       this.enemies.push(enemy);
       this.riverAnglers.push(enemy);
+    }
+  }
+
+  /** 3장 메인 1: 단계가 되면 맵을 다시 열지 않고 그 단계의 적을 둔다(맵마다 한 번만). */
+  private syncChapterThreeFoes(): void {
+    if (this.chapterThreeFoes.length) return;
+    for (const spawn of chapterThreeSpawns(this.quests, this.mapId)) {
+      const enemy = new Enemy(this, spawn.key, spawn.x, spawn.y, spawn.level);
+      this.enemies.push(enemy);
+      this.chapterThreeFoes.push(enemy);
     }
   }
 
@@ -5361,6 +5379,11 @@ export class GameScene extends Phaser.Scene {
       this.slowedUntil = now + ASH_SLOW.durationMs;
       this.impacts.dust(player.x, player.y - 60, 5, now, 40);
     }
+    if (enemy.kind === 'ashen-hound') {
+      // 잿빛 반점: 잠깐 방어가 약해진다(다시 맞으면 시간만 새로 잰다).
+      if (now >= this.corrosionMarkUntil) this.hud.showCallout('잿빛 반점이 번졌다 · 방어 약화');
+      this.corrosionMarkUntil = now + CORROSION_MARK.durationMs;
+    }
     const [shakeMs, shakeIntensity] = HIT_FEEL.shake.hurt;
     this.cameras.main.shake(shakeMs, shakeIntensity);
     this.impacts.screenFlash(0xff3b2f, 0.14, 160);
@@ -5411,7 +5434,8 @@ export class GameScene extends Phaser.Scene {
       this.counterTarget = undefined;
       this.resetHitCombo();
     }
-    const taken = resonanceTaken(mitigate(Math.round(damage), this.derived), this.resonating, RESONANCE);
+    const base = resonanceTaken(mitigate(Math.round(damage), this.derived), this.resonating, RESONANCE);
+    const taken = this.now < this.corrosionMarkUntil ? Math.round(base * CORROSION_MARK.takenScale) : base;
     const died = player.hurt(taken, dot ? 0xb87ae6 : 0xff5a4a);
     this.damageLog = recordDamage(this.damageLog, { name: source, level: enemy.kind === 'mist-weaver' ? -1 : enemy.level }, taken);
     if (!dot && this.herb) {
@@ -5878,6 +5902,16 @@ export class GameScene extends Phaser.Scene {
         text: '여관 주인이 강 쪽 창을 닫고 방을 내준다.',
         summary: `체력 회복  ·  ${this.player.hp} / ${this.player.maxHp} → ${this.player.maxHp} / ${this.player.maxHp}\n다음 시작 위치  ·  물안개 나루 여관`,
         hint: '숙박은 무료입니다. 일반 숙박은 퀘스트 진행과 필드 시간대에 영향을 주지 않습니다.',
+        yes: '잠자기', no: '돌아가기',
+      });
+    }
+    // 버들목 여관 주인: 3장 메인 1의 하룻밤 뒤로 평소 대화 끝에 쉬어 갈지 묻는다.
+    if (!quest?.accepted && !quest?.completed && !quest?.progressed && target.id === 'npc-willow-innkeeper' && willowInnRestOpen(this.quests)) {
+      this.storyChoice?.open(() => this.restWithPresentation('willow-inn'), {
+        title: '버들목 여관에서 잠자기',
+        text: '여관 주인이 버드나무 쪽 창을 닫고 방을 내준다.',
+        summary: `체력 회복  ·  ${this.player.hp} / ${this.player.maxHp} → ${this.player.maxHp} / ${this.player.maxHp}\n다음 시작 위치  ·  버들목 여관`,
+        hint: '숙박은 무료이며 퀘스트 진행과 시간대는 바뀌지 않습니다.',
         yes: '잠자기', no: '돌아가기',
       });
     }

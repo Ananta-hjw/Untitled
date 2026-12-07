@@ -10,7 +10,8 @@ import type { MapId } from './maps.ts';
  * 이 파일은 Phaser를 쓰지 않아 tools/world-map.test.mjs가 직접 불러 검사한다.
  */
 
-export type RegionId = 'village' | 'south-field' | 'west-forest' | 'east-stream' | 'north-ruins' | 'east-pass' | 'reed-swamp' | 'ferry-village' | 'abandoned-foundry' | 'mist-island' | 'east-bank';
+export type RegionId = 'village' | 'south-field' | 'west-forest' | 'east-stream' | 'north-ruins' | 'east-pass' | 'reed-swamp' | 'ferry-village' | 'abandoned-foundry' | 'mist-island' | 'east-bank'
+  | 'river-road' | 'willow-village' | 'willow-field';
 
 export interface Region {
   id: RegionId;
@@ -36,6 +37,10 @@ export const REGIONS: Region[] = [
   // 나루 동쪽 강 한가운데 (퀘스트 13~15). 길이 아니라 모르간의 배로 건너므로 지도에 길을 그리지 않는다.
   { id: 'mist-island', name: '안개섬', mapId: 'mist-island', gx: 4, gy: 0, tint: 0xc9cbd6 },
   { id: 'east-bank', name: '동쪽 강변', mapId: 'east-bank', gx: 5, gy: 0 },
+  // 3장 (docs/story-chapter3.md "3장 맵 구성")
+  { id: 'river-road', name: '강가 길', mapId: 'river-road', gx: 6, gy: 0 },
+  { id: 'willow-village', name: '버들목', mapId: 'willow-village', gx: 7, gy: 0 },
+  { id: 'willow-field', name: '버들밭', mapId: 'willow-field', gx: 7, gy: -1 },
   // 헤르만의 서신 뒤에 열리는 베르넬의 유적 (docs/story-chapter1.md). 아직 맵이 없다.
   { id: 'north-ruins', name: '북쪽 유적', gx: 0, gy: -1 },
 ];
@@ -50,11 +55,15 @@ export const ROUTES: Array<[RegionId, RegionId]> = [
   ['east-pass', 'ferry-village'],
   ['ferry-village', 'reed-swamp'],
   ['ferry-village', 'abandoned-foundry'],
+  ['east-bank', 'river-road'],
+  ['river-road', 'willow-village'],
+  ['willow-village', 'willow-field'],
 ];
 
 /** 맵이 속한 지역. */
 export function regionOf(mapId: MapId): RegionId {
   if (mapId.startsWith('in-ferry-')) return 'ferry-village';
+  if (mapId.startsWith('in-willow-')) return 'willow-village';
   if (mapId.startsWith('in-') || mapId === 'village-north') return 'village';
   return REGIONS.find((r) => r.mapId === mapId)?.id ?? 'village';
 }

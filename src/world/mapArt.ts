@@ -13,19 +13,22 @@ import swamp from '../assets/maps/reed-swamp/ground.webp?url';
 import foundry from '../assets/maps/abandoned-foundry/ground.webp?url';
 import island from '../assets/maps/mist-island/ground.webp?url';
 import eastBank from '../assets/maps/east-bank/ground.webp?url';
+import willowField from '../assets/maps/willow-field/ground.webp?url';
+import riverRoadGround from '../assets/maps/river-road/ground.json';
+import willowGround from '../assets/maps/willow-village/ground.json';
 import passAssets from '../assets/maps/east-pass/assets.json';
 import ferryGround from '../assets/maps/ferry-village/ground.json';
 import type { GameMap } from './maps';
 
-const URLS: Record<string, string> = { home, linea, chief, clinic, hall, store, smithy, inn, 'south-field': field, 'reed-swamp': swamp, 'abandoned-foundry': foundry, 'mist-island': island, 'east-bank': eastBank };
+const URLS: Record<string, string> = { home, linea, chief, clinic, hall, store, smithy, inn, 'south-field': field, 'reed-swamp': swamp, 'abandoned-foundry': foundry, 'mist-island': island, 'east-bank': eastBank, 'willow-field': willowField };
 export const mapArtKey = (id: string): string => `map-art-${id}`;
-const tileUrls = import.meta.glob<string>('../assets/maps/{east-pass,ferry-village}/ground-*.webp', { eager: true, query: '?url', import: 'default' });
-const interiorUrls = import.meta.glob<string>('../assets/maps/ferry-village/interiors/rooms/*.webp', {
+const tileUrls = import.meta.glob<string>('../assets/maps/{east-pass,ferry-village,river-road,willow-village}/ground-*.webp', { eager: true, query: '?url', import: 'default' });
+const interiorUrls = import.meta.glob<string>('../assets/maps/{ferry-village,willow-village}/interiors/rooms/*.webp', {
   eager: true, query: '?url', import: 'default',
 });
 interface GroundPiece { key: string; x: number; y: number; width: number; height: number }
 
-const tiledGround = new Map(Object.entries({ 'east-pass': passAssets.ground, 'ferry-village': ferryGround })
+const tiledGround = new Map(Object.entries({ 'east-pass': passAssets.ground, 'ferry-village': ferryGround, 'river-road': riverRoadGround, 'willow-village': willowGround })
   .map(([id, { sourceWidth, sourceHeight, tiles }]) => [id, {
     sourceWidth, sourceHeight,
     tiles: tiles.map(({ file, ...bounds }, index) => ({
@@ -42,8 +45,9 @@ export function preloadMapArt(scene: Phaser.Scene, map: GameMap): void {
     return;
   }
   const id = map.interior?.id ?? map.id;
-  const url = map.indoorThreshold ? interiorUrls[`../assets/maps/ferry-village/interiors/rooms/${id}.webp`] : URLS[id];
-  if (map.indoorThreshold && !url) throw new Error(`Missing ferry interior ground ${id}`);
+  const folder = id.startsWith('in-willow-') ? 'willow-village' : 'ferry-village';
+  const url = map.indoorThreshold ? interiorUrls[`../assets/maps/${folder}/interiors/rooms/${id}.webp`] : URLS[id];
+  if (map.indoorThreshold && !url) throw new Error(`Missing interior ground ${id}`);
   if (url && !scene.textures.exists(mapArtKey(id))) scene.load.image(mapArtKey(id), url);
 }
 

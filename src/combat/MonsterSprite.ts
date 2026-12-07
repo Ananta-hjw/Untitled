@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { FROST_SHELL, MONSTERS, monsterKind, isWaterdropMushroom, type EnemyKey, type MonsterKind } from './monsterTypes';
+import { FROST_SHELL, MONSTERS, monsterKind, isWaterShooter, type EnemyKey, type MonsterKind } from './monsterTypes';
 import { direction8, type Direction8 } from '../world/npcs';
 import phantomFadeUrl from '../assets/monsters/mist-phantom/fade.webp?url';
 import phantomFade from '../assets/monsters/mist-phantom/fade-frames.json';
@@ -122,7 +122,7 @@ export function preloadMonsters(scene: Phaser.Scene, spawns: readonly { key: Ene
     }
     if (kind === 'mist-weaver' && !scene.textures.exists(WEAVER_SHADOW)) scene.load.image(WEAVER_SHADOW, weaverShadowUrl);
     if (kind === 'mist-phantom' && !scene.textures.exists(FADE_KEY)) scene.load.image(FADE_KEY, phantomFadeUrl);
-    if (isWaterdropMushroom(kind) && !scene.textures.exists(waterShotTexture(kind))) {
+    if (isWaterShooter(kind) && !scene.textures.exists(waterShotTexture(kind))) {
       scene.load.image(waterShotTexture(kind), kind === 'foundry-waterdrop-mushroom' ? foundryShotUrl
         : URLS['../assets/monsters/waterdrop-mushroom/projectile.webp']);
     }
@@ -195,6 +195,8 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
     if (kind === 'ashen-moth') this.image.setY(-28);
     if (kind === 'fog-crow') this.image.setY(-12);
     if (kind === 'blink-fairy') this.image.setY(-16);
+    // 떠돌이 추는 땅에서 떠 있다(그림자는 땅에 남는다).
+    if (kind === 'drifting-weight') this.image.setY(-24);
     const special = specialAtlas(kind);
     if (special) {
       const texture = scene.textures.get(keyFor(kind, special.sheet));

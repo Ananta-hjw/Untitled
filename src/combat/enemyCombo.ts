@@ -29,6 +29,9 @@ export const COMBO_PATTERNS: Partial<Record<MonsterKind, readonly ComboPattern[]
   'corrosion-tracker': [[440, 340], [440, 330, 500]],
   // 갈대 사이에서 두 번 벤다. 둘째 타를 늦게 끊어 치기도 한다.
   'reed-stalker': [[450, 350], [450, 580]],
+  // 3장: 미끄럼이는 미끄러지듯 두 번 덮치고, 사냥개는 두 번 할퀸다(셋째 타를 늦게 넣기도 한다).
+  'shoal-glider': [[430, 330]],
+  'ashen-hound': [[420, 320], [420, 300, 520]],
   // 흐르듯 세 번 이어 치거나, 한 번 치고 길게 숨을 들였다 친다.
   'mist-phantom': [[440, 340, 340], [440, 540]],
   // 무거운 한 방, 또는 한 방 뒤 더 무거운 지연 타.

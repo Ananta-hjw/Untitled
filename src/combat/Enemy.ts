@@ -9,7 +9,7 @@ import type { NavGrid } from '../world/navGrid';
 import type { WalkArea } from '../world/walkArea';
 import { MonsterSprite, waterShotTexture } from './MonsterSprite';
 import { BRONZE_ART, MUD_ART, RIPPLE_FRAMES } from '../world/bronzeArt';
-import { MONSTERS, WATER_SHOT, isCharger, isEliteKind, isWaterdropMushroom, monsterKind, enemyHitReaches, staggerMaxOf, type EnemyHit, type EnemyKey, type MonsterKind, type MonsterStats } from './monsterTypes';
+import { MONSTERS, WATER_SHOT, isCharger, isEliteKind, isWaterShooter, monsterKind, enemyHitReaches, staggerMaxOf, type EnemyHit, type EnemyKey, type MonsterKind, type MonsterStats } from './monsterTypes';
 import { STAGGER, applyStaggerAmount, applyStaggerHit, createStagger, isStaggerRegenerating, isStaggerStunned, resetStagger, staggerStunRatio, stepStagger, type StaggerHitResult, type StaggerState } from './stagger';
 import { ENEMY_COMBO, pickCombo, type ComboPattern } from './enemyCombo';
 import { buildMeleeLungeHit, plannedMeleeLunge, stepAimTracking, trackLockMs, trackingTurnRate } from './enemyTracking';
@@ -299,7 +299,7 @@ export class Enemy {
           this.cancelStrike();
           break;
         }
-        const ranged = isWaterdropMushroom(this.kind) || this.waterJet !== undefined;
+        const ranged = isWaterShooter(this.kind) || this.waterJet !== undefined;
         const charge = isCharger(this.kind);
         const inRange = ranged ? Math.hypot(dx, dy) <= (this.waterJet ? SWAMP_JET.attackRange : 350) && area.hasClearPath(c.x, c.y, opponent.x, opponent.y)
           : charge ? Math.hypot(dx, dy) <= (this.boss ? BOSS.chargeRange : this.kind === 'fog-crow' ? 165 : 250) && area.hasClearPath(c.x, c.y, opponent.x, opponent.y)
@@ -1130,7 +1130,7 @@ export class Enemy {
     }
 
     // 3) 근접 적 전진 스텝(Forward Lunge): 잠근 2D 방향으로 실제 몸을 훅 미끄러뜨려 걷기 날먹 회피를 차단한다.
-    const meleeLunge = !this.waterJet && !isCharger(this.kind) && !isWaterdropMushroom(this.kind);
+    const meleeLunge = !this.waterJet && !isCharger(this.kind) && !isWaterShooter(this.kind);
     if (meleeLunge && elapsed >= windupMs) {
       if (this.lungeProgress === 0) {
         this.lungeStartX = c.x;
@@ -1206,7 +1206,7 @@ export class Enemy {
       this.strikeLanded = true;
       this.lastStrikeAt = this.attackStartedAt + strikeAt;
       if (sprite instanceof MonsterSprite) sprite.showAttack(strikeAt - 1, windupMs, strikeMs, returnMs);
-      if (isWaterdropMushroom(this.kind)) this.fireProjectile(time);
+      if (isWaterShooter(this.kind)) this.fireProjectile(time);
       else onStrike(this, buildMeleeLungeHit(this.kind, this.lungeStartX, this.lungeStartY, c.x, c.y, this.aim));
       if (this.state !== 'windup') return;
     }
