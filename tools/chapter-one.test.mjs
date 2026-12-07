@@ -333,23 +333,24 @@ test('돌아오지 않은 동생: 에일라에게 상태를 들은 뒤 깨어난
   assert.match(chapterDialogue('linea', lineaTalk.state)[0].text, /북쪽 골목/);
 });
 
-test('1장 첫날 서브 퀘스트 5종은 마지막 수련 뒤(약초 채집은 물약을 배운 뒤) 열리고, 모든 채집 지점이 걸을 수 있으며 습격 이후에는 숨겨진다', () => {
+test('1장 첫날 서브 퀘스트 5종은 마지막 수련 뒤(약초 채집은 물약을 배운 뒤, 동쪽 개울 둘은 늘어난 마물 뒤) 열리고, 모든 채집 지점이 걸을 수 있으며 습격 이후에는 숨겨진다', () => {
   const subs = [
     { id: 'linea-flowers', npc: 'linea', spots: [['south-field', 'wildflower']], gear: ['wildflower-bracelet'] },
-    { id: 'sia-pebble', npc: 'sia', spots: [['east-stream', 'stream-pebble']], gold: 15, items: [{ id: 'sia-pebble', count: 1 }] },
+    // 동쪽 개울(Lv 7~9)로 보내는 둘은 서쪽 숲길의 "늘어난 마물" 뒤에 열린다(수련 직후엔 너무 이르다).
+    { id: 'sia-pebble', npc: 'sia', after: ['ruan-forest'], spots: [['east-stream', 'stream-pebble']], gold: 15, items: [{ id: 'sia-pebble', count: 1 }] },
     { id: 'vernel-tablet', npc: 'vernel', spots: [['south-field', 'ancient-tablet']], gold: 30, items: [{ id: 'vernel-memo', count: 1 }] },
     // 에일라의 약초 채집은 물약 병을 처음 받는 "약은 아끼지 말고" 뒤에 열린다(병을 소개하기 전에 병을 채워 주지 않게).
-    { id: 'eila-herbs', npc: 'eila', after: 'eila-potion', spots: [['south-field', 'silver-herb-1'], ['south-field', 'silver-herb-2'], ['south-field', 'silver-herb-3']], flask: true },
-    { id: 'serena-water', npc: 'serena', spots: [['east-stream', 'clear-water']], items: [{ id: 'serena-lunch', count: 1 }] },
+    { id: 'eila-herbs', npc: 'eila', after: ['eila-potion', 'vernel-resonance'], spots: [['south-field', 'silver-herb-1'], ['south-field', 'silver-herb-2'], ['south-field', 'silver-herb-3']], flask: true },
+    { id: 'serena-water', npc: 'serena', after: ['ruan-forest'], spots: [['east-stream', 'clear-water']], items: [{ id: 'serena-lunch', count: 1 }] },
   ];
   // 첫 시작({})에는 5개 첫날 의뢰가 아직 열리지 않는다.
   for (const s of subs) assert.equal(markerFor(s.npc, {}), undefined, `${s.id} 시작 전`);
 
   const training = { 'ruan-training': { status: 'done', count: 3 } };
   for (const s of subs) {
-    if (s.after) assert.notEqual(markerFor(s.npc, training)?.startsWith('sub'), true, `${s.id}: ${s.after} 전에는 열리지 않는다`);
+    if (s.after) assert.notEqual(markerFor(s.npc, training)?.startsWith('sub'), true, `${s.id}: ${s.after[0]} 전에는 열리지 않는다`);
     // 에일라는 물약 수련 뒤 메인 "칼끝의 울림"을 먼저 건넨다(메인 표시가 앞선다). 그 뒤 서브가 열린다.
-    const base = s.after ? { ...training, [s.after]: { status: 'done', count: 1 }, 'vernel-resonance': { status: 'done', count: 1 } } : training;
+    const base = { ...training, ...Object.fromEntries((s.after ?? []).map(id => [id, { status: 'done', count: 1 }])) };
     assert.equal(markerFor(s.npc, base), 'sub-new', `${s.id} 수련 후 개방`);
     let state = talkTo(s.npc, base).state;
     assert.equal(state[s.id]?.status, 'active');

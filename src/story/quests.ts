@@ -1537,7 +1537,7 @@ export const QUESTS: QuestDef[] = [
     ],
   },
   {
-    id: 'sia-pebble', title: '리네아 언니 생일 선물', giver: 'sia', requires: 'ruan-training', dayOnly: true,
+    id: 'sia-pebble', title: '리네아 언니 생일 선물', giver: 'sia', requires: 'ruan-forest', dayOnly: true,
     objective: { label: '동쪽 개울가에서 예쁜 조약돌 줍기', need: 1, event: 'inspect', spot: 'stream-pebble', map: 'east-stream' },
     rewardXp: 20, rewardGold: 15, rewardItems: [{ id: 'sia-pebble', count: 1 }],
     offer: [
@@ -1590,7 +1590,7 @@ export const QUESTS: QuestDef[] = [
     ],
   },
   {
-    id: 'serena-water', title: '텃밭에 줄 물', giver: 'serena', requires: 'ruan-training', dayOnly: true,
+    id: 'serena-water', title: '텃밭에 줄 물', giver: 'serena', requires: 'ruan-forest', dayOnly: true,
     objective: { label: '동쪽 개울가에서 맑은 물 길어 오기', need: 1, event: 'inspect', spot: 'clear-water', map: 'east-stream' },
     rewardXp: 20, rewardItems: [{ id: 'serena-lunch', count: 1 }],
     offer: [
