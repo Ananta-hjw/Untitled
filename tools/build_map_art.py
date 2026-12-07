@@ -10,7 +10,8 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1] / 'src/assets'
 SOURCES = [*(ROOT / 'village/rowen/interiors').glob('*.png'), ROOT / 'village/ground.png',
            ROOT / 'maps/south-field/overview.png', ROOT / 'maps/south-field/ground.png',
-           ROOT / 'maps/reed-swamp/ground.png']
+           ROOT / 'maps/reed-swamp/ground.png', ROOT / 'maps/willow-field/ground.png',
+           *(ROOT / 'maps/willow-village/interiors/rooms').glob('*.png')]
 
 
 def encode_ground_tiles(source):
@@ -38,8 +39,10 @@ def main():
             image.save(target, 'WEBP', quality=84, method=6)
             print(f'{target.relative_to(ROOT)}: {image.width}×{image.height}, {target.stat().st_size / 1024:.0f} KiB')
 
-    ferry = ROOT / 'maps/ferry-village/ground.png'
-    ferry.with_suffix('.json').write_text(json.dumps(encode_ground_tiles(ferry), indent=2) + '\n')
+    for name in ('ferry-village', 'river-road', 'willow-village'):
+        tiled = ROOT / f'maps/{name}/ground.png'
+        if tiled.exists():
+            tiled.with_suffix('.json').write_text(json.dumps(encode_ground_tiles(tiled), indent=2) + '\n')
 
 
 if __name__ == '__main__':
