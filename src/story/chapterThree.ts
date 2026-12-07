@@ -11,8 +11,6 @@ import { ASHEN_PATCH } from '../world/willowField.ts';
  * 3장 메인 1 「흰 꽃 표식」 (docs/story-chapter3.md): 사람 배치, 살펴보는 자리, 단계별 몬스터, 평소 대사.
  * 퀘스트 정의는 story/quests.ts의 'white-flower-mark'. 2장 함수들(story/chapterTwo.ts)이 3장 맵에서 이 모듈을 부른다.
  *
- * 3장 사람들은 아직 전용 그림이 없어, 비슷한 나이·차림의 기존 인물 그림을 빌려 쓴다(visualSkin).
- * 초상화도 없어서 대사에는 이름만 나온다. 그림이 오면 visualSkin을 지우고 초상화를 붙인다.
  * Phaser를 쓰지 않아 tools/chapter-three.test.mjs가 직접 불러 검사한다.
  */
 
@@ -43,7 +41,8 @@ export function chapterThreeMainOneDone(state: QuestState): boolean {
 
 // ---------------------------------------------------------------- 사람
 
-export type ChapterThreeNpcId = 'enok' | 'pilgrim-a' | 'pilgrim-b' | 'basque' | 'arin' | 'dona' | 'willow-innkeeper';
+export type WillowResidentId = 'basque' | 'arin' | 'dona' | 'willow-innkeeper';
+export type ChapterThreeNpcId = 'enok' | 'pilgrim-a' | 'pilgrim-b' | WillowResidentId;
 
 export const ENOK: NpcDef = { id: 'enok', visualSkin: 'mill-apprentice', name: '에녹', role: '젊은 순례자', x: PILGRIM_CAMP.x, y: PILGRIM_CAMP.y, height: 142, dialogue: 'npc-enok', facing: 'down' };
 const PILGRIMS: NpcDef[] = [
@@ -51,12 +50,12 @@ const PILGRIMS: NpcDef[] = [
   { id: 'pilgrim-b', visualSkin: 'warehouse-worker-b', name: '순례자', role: '흰 꽃 순례자', x: PILGRIM_CAMP.x + 140, y: PILGRIM_CAMP.y + 30, height: 140, dialogue: 'npc-pilgrim', facing: 'left' },
 ];
 /** 버들목 역참 안: 카운터 왼쪽 끝, 편지 선반 앞 (실내 원화 좌표) */
-export const BASQUE: NpcDef = { id: 'basque', visualSkin: 'dor', name: '바스크', role: '버들목 역참지기', x: 590, y: 560, height: 148, dialogue: 'npc-basque', facing: 'down-right' };
+export const BASQUE: NpcDef = { id: 'basque', name: '바스크', role: '버들목 역참지기', x: 590, y: 560, height: 148, dialogue: 'npc-basque', facing: 'down-right' };
 /** 도나와 아린의 집 앞 마당 */
-export const DONA: NpcDef = { id: 'dona', visualSkin: 'bell-ringer-mother', name: '도나', role: '아린의 어머니', x: 2690, y: 2580, height: 140, dialogue: 'npc-dona', facing: 'down' };
-export const ARIN: NpcDef = { id: 'arin', visualSkin: 'toby', name: '아린', role: '버들목의 아이', x: 2930, y: 2600, height: 104, dialogue: 'npc-arin', facing: 'down-left', wander: 90 };
+export const DONA: NpcDef = { id: 'dona', name: '도나', role: '아린의 어머니', x: 2690, y: 2580, height: 140, dialogue: 'npc-dona', facing: 'down' };
+export const ARIN: NpcDef = { id: 'arin', name: '아린', role: '버들목의 아이', x: 2930, y: 2600, height: 104, dialogue: 'npc-arin', facing: 'down-left', wander: 90 };
 /** 버들목 여관 안: 카운터 왼쪽 끝 */
-export const WILLOW_INNKEEPER: NpcDef = { id: 'willow-innkeeper', visualSkin: 'ferry-fisher', name: '여관 주인', role: '버들목 여관 주인', x: 670, y: 490, height: 146, dialogue: 'npc-willow-innkeeper', facing: 'down-right' };
+export const WILLOW_INNKEEPER: NpcDef = { id: 'willow-innkeeper', name: '여관 주인', role: '버들목 여관 주인', x: 670, y: 490, height: 146, dialogue: 'npc-willow-innkeeper', facing: 'down-right' };
 
 /** 퀘스트 추적기·일지가 이름을 찾는 3장 사람들 */
 export const CHAPTER_THREE_CAST: readonly NpcDef[] = [ENOK, ...PILGRIMS, BASQUE, DONA, ARIN, WILLOW_INNKEEPER];
@@ -157,10 +156,10 @@ export const CHAPTER_THREE_INSPECTIONS: Record<string, DialogueLine[]> = {
 // ---------------------------------------------------------------- 평소 대사
 
 const enok = (text: string): DialogueLine => ({ speaker: '에녹', text });
-const basque = (text: string): DialogueLine => ({ speaker: '바스크', text });
-const dona = (text: string): DialogueLine => ({ speaker: '도나', text });
-const arin = (text: string): DialogueLine => ({ speaker: '아린', text });
-const innkeeper = (text: string): DialogueLine => ({ speaker: '여관 주인', text });
+const basque = (text: string): DialogueLine => ({ speaker: '바스크', portrait: 'basque', text });
+const dona = (text: string): DialogueLine => ({ speaker: '도나', portrait: 'dona', text });
+const arin = (text: string): DialogueLine => ({ speaker: '아린', portrait: 'arin', text });
+const innkeeper = (text: string): DialogueLine => ({ speaker: '여관 주인', portrait: 'willow-innkeeper', text });
 
 /** 퀘스트와 상관없이 말을 걸었을 때 (3장 사람만) */
 export function chapterThreeDialogue(npc: NpcId, state: QuestState): DialogueLine[] | undefined {

@@ -7,9 +7,10 @@ import {
 import { NPCS } from '../src/world/npcs.ts';
 import { MAPS } from '../src/world/maps.ts';
 import { FERN, FERRY_PEOPLE, JOAN } from '../src/story/chapterTwo.ts';
+import { CHAPTER_THREE_CAST } from '../src/story/chapterThree.ts';
 
 // 2장의 페른과 물안개 나루 사람들은 처음부터 있지 않고 story/chapterTwo.ts가 더한다. 도르는 동쪽 고갯길 맵의 사람이다.
-const names = Object.fromEntries([...NPCS, FERN, ...FERRY_PEOPLE, JOAN, ...MAPS['east-pass'].npcs].map((n) => [n.id, n.name]));
+const names = Object.fromEntries([...NPCS, FERN, ...FERRY_PEOPLE, JOAN, ...MAPS['east-pass'].npcs, ...CHAPTER_THREE_CAST].map((n) => [n.id, n.name]));
 
 test('퀘스트는 마을 사람이 주고, 대사의 화자와 그림이 그 사람이다', () => {
   assert.equal(new Set(QUESTS.map((q) => q.id)).size, QUESTS.length);

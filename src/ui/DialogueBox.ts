@@ -1,4 +1,8 @@
 import Phaser from 'phaser';
+import basquePortrait from '../assets/characters/basque/dialogue-768.webp?url';
+import donaPortrait from '../assets/characters/dona/dialogue-768.webp?url';
+import arinPortrait from '../assets/characters/arin/dialogue-768.webp?url';
+import willowInnkeeperPortrait from '../assets/characters/willow-innkeeper/dialogue-768.webp?url';
 import razenPortrait from '../assets/characters/razen/dialogue-768.webp?url';
 import velkaPortrait from '../assets/characters/velka/dialogue-768.webp?url';
 import kairenPortrait from '../assets/characters/kairen/dialogue-768.webp?url';
@@ -47,6 +51,10 @@ import type { DialogueLine, Portrait } from '../story/dialogues';
 
 const FONT = 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
 const PORTRAITS: Record<Portrait, { key: string; url: string }> = {
+  'basque': { key: 'portrait-basque', url: basquePortrait },
+  'dona': { key: 'portrait-dona', url: donaPortrait },
+  'arin': { key: 'portrait-arin', url: arinPortrait },
+  'willow-innkeeper': { key: 'portrait-willow-innkeeper', url: willowInnkeeperPortrait },
   'toby': { key: 'portrait-toby', url: tobyPortrait },
   'bell-ringer': { key: 'portrait-bell-ringer', url: bellRingerPortrait },
   'bell-ringer-mother': { key: 'portrait-bell-ringer-mother', url: bellRingerMotherPortrait },

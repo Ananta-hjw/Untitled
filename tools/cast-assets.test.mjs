@@ -2,12 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { NPCS } from '../src/world/npcs.ts';
+import { CHAPTER_THREE_CAST } from '../src/story/chapterThree.ts';
 import { FERN } from '../src/story/chapterTwo.ts';
 import { CHAPTER_TWO_CAST, SUPPORTING_CAST, SUCCESSOR_CAST, previewCastNpcs } from '../src/world/chapterTwoNpcs.ts';
 import { DIALOGUES } from '../src/story/dialogues.ts';
 
 test('초상화와 기본 SD가 있는 모든 인물은 캐릭터 데이터에 등록되어 있다', () => {
-  const registered = new Set([...NPCS, FERN, ...CHAPTER_TWO_CAST, ...SUPPORTING_CAST, ...SUCCESSOR_CAST].map(n=>n.id));
+  const registered = new Set([...NPCS, FERN, ...CHAPTER_TWO_CAST, ...SUPPORTING_CAST, ...SUCCESSOR_CAST, ...CHAPTER_THREE_CAST].map(n=>n.id));
   registered.add('soldier');
   const root=new URL('../src/assets/characters/',import.meta.url);
   for(const dir of readdirSync(root,{withFileTypes:true}).filter(d=>d.isDirectory())) {

@@ -6738,6 +6738,46 @@ test('낚시 노인은 나루에서 낚시를 하다가 대화 중 정면 SD와 
   }
 });
 
+test('버들목 주민 네 명이 각자의 걷기 시트와 대화 초상화를 사용한다', async () => {
+  await load('willow-village&companion=none');
+  const storageKey = 'untitled-rpg.quests';
+  const saved = await evaluate(`localStorage.getItem('${storageKey}')`);
+  const questIndex = QUESTS.findIndex(quest => quest.id === 'white-flower-mark');
+  const completed = Object.fromEntries(QUESTS.slice(0, questIndex).filter(quest => quest.main).map(quest => [quest.id, {
+    status: 'done', count: (quest.steps?.at(-1) ?? quest.objective).need,
+    ...(quest.steps ? { step: quest.steps.length - 1 } : {}),
+  }]));
+  const visits = [
+    { map: 'in-willow-station', id: 'basque', step: 5 },
+    { map: 'willow-village', id: 'arin', step: 6 },
+    { map: 'willow-village', id: 'dona', step: 7 },
+    { map: 'in-willow-inn', id: 'willow-innkeeper', step: 10 },
+  ];
+  try {
+    for (const { map, id, step } of visits) {
+      const quests = { ...completed, 'white-flower-mark': { status: 'active', count: 0, step } };
+      await evaluate(`localStorage.setItem('${storageKey}', ${JSON.stringify(serializeQuests(quests))}); true`);
+      await load(`${map}&companion=none`);
+      const result = await evaluate(`(() => {
+        const s = window.__game.scene.getScene('game');
+        const id = ${JSON.stringify(id)}, n = s.npcs.find(npc => npc.def.id === id);
+        n.faceTowards(n.x + 100, n.y);
+        const cardinal = n.figure.texture.key;
+        n.faceTowards(n.x + 100, n.y + 100);
+        const diagonal = n.figure.texture.key;
+        s.openDialogue(n.spot);
+        return { cardinal, diagonal, portrait: s.dialogue.portrait.texture.key, visible: s.dialogue.portrait.visible };
+      })()`);
+      assert.deepEqual(result, { cardinal: `npc-${id}-cardinal`, diagonal: `npc-${id}-diagonal`, portrait: `portrait-${id}`, visible: true });
+    }
+  } finally {
+    await evaluate(`(() => { const saved = ${JSON.stringify(saved)};
+      if (saved === null) localStorage.removeItem('${storageKey}');
+      else localStorage.setItem('${storageKey}', saved);
+    })()`);
+  }
+});
+
 test('갈대밭 연습에서 시아의 환영과 안개 보스의 시트를 실제 행동으로 재생한다', async () => {
   await load('reed-swamp&companion=none&monsters=mist-weaver');
   const checks = await evaluate(`(() => {

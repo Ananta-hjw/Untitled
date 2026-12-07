@@ -223,12 +223,11 @@ const morgan = (text: string): DialogueLine => ({ speaker: '모르간', portrait
 const ringer = (text: string): DialogueLine => ({ speaker: '종을 울리던 사내', portrait: 'bell-ringer', text });
 const narrate = (speaker: string, text: string): DialogueLine => ({ speaker, text });
 const line2 = (portrait: DialogueLine['portrait'], speaker: string, text: string): DialogueLine => ({ speaker, portrait, text });
-// 3장 사람들은 아직 초상화가 없어 이름만 나온다 (story/chapterThree.ts)
 const enokLine = (text: string): DialogueLine => ({ speaker: '에녹', text });
-const basqueLine = (text: string): DialogueLine => ({ speaker: '바스크', text });
-const arinLine = (text: string): DialogueLine => ({ speaker: '아린', text });
-const donaLine = (text: string): DialogueLine => ({ speaker: '도나', text });
-const innLine = (text: string): DialogueLine => ({ speaker: '여관 주인', text });
+const basqueLine = (text: string): DialogueLine => ({ speaker: '바스크', portrait: 'basque', text });
+const arinLine = (text: string): DialogueLine => ({ speaker: '아린', portrait: 'arin', text });
+const donaLine = (text: string): DialogueLine => ({ speaker: '도나', portrait: 'dona', text });
+const innLine = (text: string): DialogueLine => ({ speaker: '여관 주인', portrait: 'willow-innkeeper', text });
 
 export const QUESTS: QuestDef[] = [
   {
