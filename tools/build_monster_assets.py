@@ -6,7 +6,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1] / 'src/assets/monsters'
 for name in ['slime', 'waterdrop-mushroom', 'iron-scale-lizard', 'ashen-moth', 'corrosion-tracker',
              'corrosion-executioner', 'frost-beetle', 'swamp-lurker', 'reed-stalker', 'mist-phantom', 'mist-weaver',
-             'shoal-toad', 'shoal-glider', 'water-magpie']:
+             'shoal-toad', 'shoal-glider', 'water-magpie', 'spring-snail', 'pondweed-creeper', 'drifting-weight']:
     for source in sorted((ROOT / name).glob('*.png')):
         if not (source.stem.startswith(('walk_', 'attack_')) or source.stem == 'projectile'):
             continue
