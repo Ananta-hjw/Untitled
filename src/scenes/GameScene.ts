@@ -149,7 +149,7 @@ import { Minimap } from '../ui/Minimap';
 import { QuestTracker } from '../ui/QuestTracker';
 import { QuestJournal } from '../ui/QuestJournal';
 import { StoryChoice } from '../ui/StoryChoice';
-import { chapterThreeSpawns, chapterThreeSpawnsAnyStep, willowInnRestOpen } from '../story/chapterThree';
+import { chapterThreeKillCounts, chapterThreeSpawns, chapterThreeSpawnsAnyStep, willowInnRestOpen } from '../story/chapterThree';
 import { CLINIC_BED_SPOT, HOME_BED_SPOT, REST_POINTS, herbBonus, REST_SAVE_KEY, canRest, parseRestPoint, serializeRestPoint, type RestPointId } from '../story/restPoints';
 import { DUSK_MOTH_POINTS, SIA_KNOT_SPOT, chapterPhase, raidDoorBlock, chapterNpcs, chapterSpots, chapterDialogue, chapterCanTalk, hasDuskMoths, lineaRecovery, isDusk, raidSpawns, raidSpawnsAnyStep, villageSignDialogue, INSPECTION_LINES, type RaidSpawn } from '../story/chapterOne';
 import { BOSS, entersPhaseTwo } from '../combat/bossPattern';
@@ -3376,7 +3376,10 @@ export class GameScene extends Phaser.Scene {
       // 주인공이 몬스터보다 너무 높으면 경험치가 줄어든다.
       this.gainXp(xpForKill(enemy.stats.xp, enemy.level, this.progress.level), c.x, c.y - 185);
       const encounter = raid ? 'village-raid' as const : enemy.midBoss;
-      this.questEvent({ type: 'kill', map: this.mapId, monster: enemy.kind, ...(encounter ? { encounter } : {}) });
+      // 3장 단계 2: 순례자를 둘러싼 미끄럼이만 센다(맵에 원래 사는 미끄럼이는 세지 않는다).
+      if (chapterThreeKillCounts(this.quests, this.mapId, enemy.kind, this.chapterThreeFoes.includes(enemy))) {
+        this.questEvent({ type: 'kill', map: this.mapId, monster: enemy.kind, ...(encounter ? { encounter } : {}) });
+      }
       this.collectDrop(c.x, c.y, enemy);
       if (enemy === this.boss) this.onBossDefeated(enemy);
     } else if (enemy.boss) {
@@ -4377,13 +4380,14 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  /** 3장 메인 1: 단계가 되면 맵을 다시 열지 않고 그 단계의 적을 둔다(맵마다 한 번만). */
+  /** 3장 메인 1: 단계가 되면 맵을 다시 열지 않고 그 단계의 적을 둔다(맵마다 한 번만). 쓰러져도 다시 나타나지 않는다(storyEnemies). */
   private syncChapterThreeFoes(): void {
     if (this.chapterThreeFoes.length) return;
     for (const spawn of chapterThreeSpawns(this.quests, this.mapId)) {
       const enemy = new Enemy(this, spawn.key, spawn.x, spawn.y, spawn.level);
       this.enemies.push(enemy);
       this.chapterThreeFoes.push(enemy);
+      this.storyEnemies.add(enemy);
     }
   }
 
@@ -5910,7 +5914,7 @@ export class GameScene extends Phaser.Scene {
         yes: '잠자기', no: '돌아가기',
       });
     }
-    // 버들목 여관 주인: 3장 메인 1의 하룻밤 뒤로 평소 대화 끝에 쉬어 갈지 묻는다.
+    // 버들목 여관 주인: 3장 메인 1에서 버들목에 닿은 뒤로 평소 대화 끝에 쉬어 갈지 묻는다.
     if (!quest?.accepted && !quest?.completed && !quest?.progressed && target.id === 'npc-willow-innkeeper' && willowInnRestOpen(this.quests)) {
       this.storyChoice?.open(() => this.restWithPresentation('willow-inn'), {
         title: '버들목 여관에서 잠자기',

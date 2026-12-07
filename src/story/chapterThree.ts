@@ -83,7 +83,7 @@ export const PILGRIM_RAIDERS: readonly Point[] = [
   { x: PILGRIM_CAMP.x + 360, y: PILGRIM_CAMP.y - 180 },
   { x: PILGRIM_CAMP.x + 40, y: PILGRIM_CAMP.y + 300 },
 ];
-/** 버들밭의 사냥개 우두머리와 따르는 부식의 추적자 (단계 8부터) */
+/** 버들밭의 사냥개 우두머리와 따르는 부식의 추적자 (단계 8 동안) */
 export const HOUND_PACK: ReadonlyArray<{ key: 'ashen-hound' | 'corrosion-tracker'; x: number; y: number }> = [
   { key: 'ashen-hound', x: ASHEN_PATCH.x, y: ASHEN_PATCH.y - 60 },
   { key: 'corrosion-tracker', x: ASHEN_PATCH.x - 220, y: ASHEN_PATCH.y + 120 },
@@ -98,9 +98,17 @@ export function chapterThreeSpawns(state: QuestState, map: MapId): Array<MapEnem
   const step = whiteFlowerStep(state);
   if (step === undefined) return [];
   if (map === 'river-road' && step === 2) return PILGRIM_RAIDERS.map(p => ({ key: 'shoal-glider', ...p, level: PILGRIM_RAIDER_LEVEL }));
-  // 우두머리는 무리를 처치한 뒤에도 버들밭에 남아 있다(다시 나타난다).
-  if (map === 'willow-field' && step >= 8) return HOUND_PACK.map(p => ({ ...p, level: HOUND_LEVEL }));
+  // 우두머리를 쓰러뜨리면 무리는 더 나오지 않는다(도나에게 "쓰러뜨렸어요"라고 알린다).
+  if (map === 'willow-field' && step === 8) return HOUND_PACK.map(p => ({ ...p, level: HOUND_LEVEL }));
   return [];
+}
+
+/**
+ * 이 처치를 퀘스트에 셀지. 단계 2의 미끄럼이는 순례자를 둘러싼 무리(pilgrimRaider)만 센다:
+ * 강가 길에 원래 사는 미끄럼이를 잡아 단계가 넘어가면, 순례자가 아직 둘러싸인 채 까치 이야기를 하게 된다.
+ */
+export function chapterThreeKillCounts(state: QuestState, map: MapId, kind: string | undefined, pilgrimRaider: boolean): boolean {
+  return pilgrimRaider || !(map === 'river-road' && kind === 'shoal-glider' && whiteFlowerStep(state) === 2);
 }
 
 /** 이 맵에서 나올 수 있는 3장 단계 몬스터 전부 (미리 불러 둔다) */
@@ -133,7 +141,7 @@ const narrate = (text: string): DialogueLine => ({ speaker: '바위 여울', tex
 export const CHAPTER_THREE_INSPECTIONS: Record<string, DialogueLine[]> = {
   'story-ford-footprints': [
     narrate('물살이 얕게 바위를 핥는 여울. 큰 짐승 발자국이 물가까지 이어지다가, 물속으로 들어가 사라졌다.'),
-    joan('여기 물살은 얕아도 바닥이 미끄러워. …건너편은 바위 고원이야. 물은 얕아도 저 벽은 짐승이나 기어오르지 사람은 못 올라.'),
+    joan('바닥 돌마다 이끼가 끼어서 발 디딜 데가 없어. …건너편은 바위 고원이야. 물은 얕아도 저 벽은 짐승이나 기어오르지 사람은 못 올라.'),
     joan('사람 다리로는 며칠을 돌아가야 해. …미안, 거기까지는 길을 몰라.'),
     hero('(또 끊겼다. 하지만 발자국은 아직 새것이야.)'),
     joan('이 지류 따라 조금만 더 올라가면 버들목 나루터야. 거기까지만 안내해 줄게. 그 전에, 여울가를 좀 더 둘러보자.'),
@@ -161,7 +169,7 @@ export function chapterThreeDialogue(npc: NpcId, state: QuestState): DialogueLin
     case 'enok': return [enok(step <= 2 ? '조심하세요! 저 마물들이 우리를 둘러쌌어요!' : '지팡이들을 저 까치들이 물고 갔어요. 강가 자갈 둑 쪽이에요.')];
     case 'pilgrim-a': case 'pilgrim-b':
       return [{ speaker: '순례자', text: step <= 2 ? '어머니 아우레아시여… 제발 저 마물들을 물리쳐 주세요.' : '흰 꽃의 치유사님이 계신 곳까지는 아직 멀었어요. 그래도 걸어가야지요.' }];
-    case 'basque': return [basque(step >= 6 ? '뱃사공들 돌아오면 물어봐 둘게. 소식이 오면 역참에 남겨 두지.' : '버들목 역참이오. 편지든 소문이든 여기 다 모이지.')];
+    case 'basque': return [basque(step >= 6 ? '뱃사공들 돌아오면 물어봐 두리다. 소식이 오면 역참에 남겨 두겠소.' : '버들목 역참이오. 편지든 소문이든 여기 다 모이지.')];
     case 'dona': return [dona('아린이 또 뛰어다니네요. 다 나은 뒤로 하루도 가만있질 않아요.')];
     case 'arin': return [arin('내 손등 봤어? 꽃 자국! 다 낫고 나면 이렇게 남는대!')];
     case 'willow-innkeeper': return [innkeeper(chapterThreeMainOneDone(state) ? '방은 늘 비워 두었소. 쉬어 가시오.' : '버들목 여관이오. 강바람에 지친 몸 쉬어 가기엔 여기가 제일이지.')];
@@ -169,7 +177,11 @@ export function chapterThreeDialogue(npc: NpcId, state: QuestState): DialogueLin
   }
 }
 
-/** 버들목 여관 주인에게 쉬어 갈 수 있는지 (메인 1의 하룻밤 뒤) */
+/**
+ * 버들목 여관 주인에게 쉬어 갈 수 있는지: 버들목에 닿은 뒤(역참의 바스크 단계)부터.
+ * 버들밭의 사냥개에게 쓰러져도 강 건너 나루까지 돌아가지 않게 한다. 마지막 단계(하룻밤)에서는 퀘스트 대화가 먼저 끝나 묻지 않는다.
+ */
 export function willowInnRestOpen(state: QuestState): boolean {
-  return chapterThreeMainOneDone(state);
+  const step = whiteFlowerStep(state);
+  return step !== undefined && step >= 5;
 }

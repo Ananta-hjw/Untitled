@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CHAPTER_THREE_CAST, CHAPTER_THREE_INSPECTIONS, HOUND_PACK, PILGRIM_RAIDERS, chapterThreeMainOneDone, chapterThreeNpcs, chapterThreeSpawns, chapterThreeSpots, chapterThreeStarted, whiteFlowerStep, willowInnRestOpen } from '../src/story/chapterThree.ts';
+import { CHAPTER_THREE_CAST, CHAPTER_THREE_INSPECTIONS, HOUND_PACK, PILGRIM_RAIDERS, chapterThreeKillCounts, chapterThreeMainOneDone, chapterThreeNpcs, chapterThreeSpawns, chapterThreeSpots, chapterThreeStarted, whiteFlowerStep, willowInnRestOpen } from '../src/story/chapterThree.ts';
 import { QUESTS, continueMainQuest, recordEvent, talkTo } from '../src/story/quests.ts';
 import { MAPS, findExit, walkable } from '../src/world/maps.ts';
 import { REST_POINTS } from '../src/story/restPoints.ts';
@@ -31,21 +31,28 @@ test('흰 꽃 표식을 처음부터 끝까지 진행할 수 있다', () => {
   // 순례자들은 미끄럼이에게 둘러싸여 있다
   assert.deepEqual(chapterThreeNpcs(state, 'river-road').map(n => n.id), ['enok', 'pilgrim-a', 'pilgrim-b']);
   assert.equal(chapterThreeSpawns(state, 'river-road').length, PILGRIM_RAIDERS.length);
+  // 단계 2에는 순례자를 둘러싼 미끄럼이만 센다(강가 길에 원래 사는 미끄럼이는 세지 않는다)
+  assert.equal(chapterThreeKillCounts(state, 'river-road', 'shoal-glider', true), true);
+  assert.equal(chapterThreeKillCounts(state, 'river-road', 'shoal-glider', false), false);
+  assert.equal(chapterThreeKillCounts(state, 'river-road', 'water-magpie', false), true);
+  assert.equal(chapterThreeKillCounts(state, 'willow-field', 'shoal-glider', false), true);
   kill('shoal-glider', 'river-road', 3);
   kill('water-magpie', 'river-road', 3);
   assert.equal(whiteFlowerStep(state), 4);
   assert.deepEqual(chapterThreeSpawns(state, 'river-road'), [], '무리를 걷어낸 뒤로 더 나오지 않는다');
+  assert.equal(willowInnRestOpen(state), false, '버들목을 알기 전에는 쉬어 갈 수 없다');
   const enok = talk('enok');
   assert.ok(enok.lines.length > 0);
   assert.deepEqual(chapterThreeNpcs(state, 'river-road'), [], '순례자들은 떠난다');
+  assert.equal(willowInnRestOpen(state), true, '에녹이 버들목을 알려 준 뒤로는 버들목 여관에서 쉬어 갈 수 있다');
   talk('basque');
   talk('arin');
   talk('dona');
   assert.equal(whiteFlowerStep(state), 8);
   assert.deepEqual(chapterThreeSpawns(state, 'willow-field').map(s => s.key), HOUND_PACK.map(p => p.key));
   kill('ashen-hound', 'willow-field', 1);
+  assert.deepEqual(chapterThreeSpawns(state, 'willow-field'), [], '우두머리를 쓰러뜨린 뒤로 무리는 더 나오지 않는다');
   talk('dona');
-  assert.equal(willowInnRestOpen(state), false);
   const end = talk('willow-innkeeper');
   assert.equal(end.completed?.id, 'white-flower-mark');
   assert.ok(end.stepDone?.night, '여관에서 하룻밤을 보낸다');
