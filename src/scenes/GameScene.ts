@@ -134,7 +134,8 @@ import { deathReport, emptyDamageLog, recordDamage, type DamageLog } from '../co
 import { justDodgeWindowMs, loadSettings, saveSettings, sizeScale, type Settings } from '../ui/settingsData';
 import { DIALOGUES, HERO_NAME } from '../story/dialogues';
 import { findInteractable, talkChoices, type Interactable } from '../world/interactables';
-import { MARKER_STYLE, Npc, preloadNpcs } from '../entities/Npc';
+import { MARKER_STYLE, Npc, preloadNpcs, type NpcCombatActs } from '../entities/Npc';
+import { BLESS_DURATION_MS, blessDamageScale, blessedTaken, type NpcCombatAlly } from '../entities/npcCombat';
 import { preloadNpcStoryActions, SIA_UNLIT_LANTERN } from '../entities/npcStoryActions';
 import { BRONZE_ART, placeBronzeProp, preloadBronzeArt, registerBronzeArt } from '../world/bronzeArt';
 import { NPCS, nextStressCount, stressNpcs } from '../world/npcs';
@@ -363,6 +364,12 @@ export class GameScene extends Phaser.Scene {
   /** 패링으로 원래 온 방향으로 반사된 원거리 탄환 */
   private reflectedShots: Array<{ x: number; y: number; dx: number; dy: number; travelled: number; damage: number; unbound: boolean; source: Enemy }> = [];
   private reflectedGraphics?: Phaser.GameObjects.Graphics;
+  /** 원거리·보조 유형 아군이 쏜 화살: 쏜 자리에서 적의 지금 자리까지 travelMs 동안 날아가 맞는다(게임 시계) */
+  private allyShots: Array<{ npc: Npc; enemy: Enemy; fromX: number; fromY: number; startAt: number; arriveAt: number; damage: number }> = [];
+  private allyShotGraphics?: Phaser.GameObjects.Graphics;
+  /** 보조 유형이 주인공에게 건 축복이 끝나는 때(게임 시계) */
+  private blessUntil = 0;
+  private blessGround?: Phaser.GameObjects.Graphics;
   private absorbGround?: Phaser.GameObjects.Graphics;
   private absorbGlow?: Phaser.GameObjects.Graphics;
   private internalHealAt = 0;
@@ -901,6 +908,10 @@ export class GameScene extends Phaser.Scene {
     this.allyPools = [];
     this.reflectedShots = [];
     this.reflectedGraphics = undefined;
+    this.allyShots = [];
+    this.allyShotGraphics = undefined;
+    this.blessUntil = 0;
+    this.blessGround = undefined;
     this.absorbGround = undefined;
     this.absorbGlow = undefined;
     this.resonanceButton = undefined;
@@ -994,6 +1005,8 @@ export class GameScene extends Phaser.Scene {
     this.absorbGlow = this.add.graphics();
     this.placeAfterglowGlow();
     this.reflectedGraphics = this.add.graphics().setDepth(9000);
+    this.allyShotGraphics = this.add.graphics().setDepth(9000);
+    this.blessGround = this.add.graphics().setDepth(-47);
     this.buildUi();
     this.damageNumbers = new DamageNumbers(this);
     this.progressEffects = new ProgressEffects(this);
@@ -1350,6 +1363,8 @@ export class GameScene extends Phaser.Scene {
     }
     this.updateNpcCombat(time, dt);
     this.updateCompanion(time, dt);
+    this.updateAllyShots(time);
+    this.drawBlessings();
     this.nav.setTarget(this.player.x, this.player.y);
     for (const enemy of this.enemies) {
       const defender = this.defenderTarget(enemy);
@@ -1385,8 +1400,104 @@ export class GameScene extends Phaser.Scene {
     for (const npc of this.npcs) {
       if (this.awayNpcs.has(npc) || this.mistThreads?.holds(npc)) continue;
       this.syncDefenderRecovery(npc);
-      npc.updateCombat(time, dt, targets, this.walkArea, this.npcCanStand, (id, damage) => this.allyStrike(npc, id, damage, time));
+      npc.updateCombat(time, dt, targets, this.walkArea, this.npcCanStand, this.allyActs(npc, time), this.combatAllies());
     }
+  }
+
+  /**
+   * 아군 한 사람의 싸움 처리: 근접 일격, 화살, 축복. damageFor가 있으면 일격·화살 피해를 그것으로 바꾼다(동료).
+   * 동료 피해는 주인공 피해에서 오므로, 축복 배율은 여기서 한 번만 곱한다(Npc는 프로필 피해에만 곱한다).
+   */
+  private allyActs(npc: Npc, time: number, damageFor?: (enemy: Enemy) => number): NpcCombatActs {
+    const damageOf = (enemy: Enemy, base: number): number => {
+      const given = damageFor?.(enemy);
+      return given === undefined ? base : given * blessDamageScale(npc.blessed(time));
+    };
+    return {
+      strike: (id, damage) => {
+        const enemy = this.enemies[id];
+        if (enemy) this.allyStrike(npc, enemy, damageOf(enemy, damage), time);
+      },
+      shoot: (id, damage, travelMs) => {
+        const enemy = this.enemies[id];
+        if (!enemy) return;
+        this.allyShots.push({ npc, enemy, fromX: npc.x, fromY: npc.y, startAt: time, arriveAt: time + travelMs, damage: damageOf(enemy, damage) });
+      },
+      bless: (allyId) => this.allyBless(allyId),
+    };
+  }
+
+  /**
+   * 보조 유형이 축복할 아군 목록. id 0은 주인공, 1부터는 싸우는 아군(수비대·동료) 순서.
+   * allyBless가 같은 순서로 찾는다.
+   */
+  private combatAllyNpcs(): Npc[] {
+    return [...this.npcs.filter(n => n.canFight && !this.awayNpcs.has(n)), ...this.companionFighters()];
+  }
+
+  private combatAllies(): NpcCombatAlly[] {
+    const p = this.player;
+    return [
+      { id: 0, x: p.x, y: p.y, alive: p.alive, blessed: this.heroBlessed },
+      ...this.combatAllyNpcs().map((n, i) => ({ id: i + 1, x: n.x, y: n.y, alive: n.canFight, blessed: n.blessed(this.now) })),
+    ];
+  }
+
+  /** 주인공이 보조 유형의 축복을 받고 있는지 (주는 피해 +10%, 받는 피해 -10%) */
+  private get heroBlessed(): boolean { return this.now < this.blessUntil; }
+
+  /** 보조 유형의 기도가 끝났다: 그 아군에게 잠깐 축복을 건다(체력은 채우지 않는다). */
+  private allyBless(allyId: number): void {
+    if (allyId === 0) {
+      const p = this.player;
+      if (!p.alive) return;
+      this.blessUntil = this.now + BLESS_DURATION_MS;
+      this.progressEffects.showPopup(p.x, p.y - 200, '축복', '#cfe9a0');
+      return;
+    }
+    const npc = this.combatAllyNpcs()[allyId - 1];
+    if (!npc) return;
+    npc.receiveBlessing(this.now);
+    this.progressEffects.showPopup(npc.x, npc.y - 180, '축복', '#cfe9a0');
+  }
+
+  /** 축복을 받은 사람 발밑에 옅은 연둣빛 고리를 그린다(게임 시계로 깜박인다). */
+  private drawBlessings(): void {
+    const g = this.blessGround;
+    if (!g) return;
+    g.clear();
+    const ring = (x: number, y: number, size: number): void => {
+      const pulse = 0.7 + 0.2 * Math.sin(this.now / 220);
+      g.fillStyle(0xe4f5a8, 0.16 * pulse).fillEllipse(x, y + 2, size, size * 0.32);
+      g.lineStyle(4, 0xe4f5a8, pulse).strokeEllipse(x, y + 2, size, size * 0.32);
+    };
+    if (this.heroBlessed && this.player.alive) ring(this.player.x, this.player.y, 96);
+    for (const npc of this.combatAllyNpcs()) if (npc.blessed(this.now)) ring(npc.x, npc.y, 86);
+  }
+
+  /** 아군 화살: 날아가는 동안 적의 지금 자리를 따라가고, 닿을 때 적이 살아 있으면 맞는다. */
+  private updateAllyShots(time: number): void {
+    const g = this.allyShotGraphics;
+    g?.clear();
+    if (!this.allyShots.length) return;
+    this.allyShots = this.allyShots.filter((shot) => {
+      const c = shot.enemy.character;
+      if (!c.alive || shot.enemy.untouchable) return false;
+      const t = shot.arriveAt <= shot.startAt ? 1 : Math.min(1, (time - shot.startAt) / (shot.arriveAt - shot.startAt));
+      if (t >= 1) {
+        this.allyStrike(shot.npc, shot.enemy, shot.damage, time);
+        return false;
+      }
+      if (g) {
+        const fromY = shot.fromY - 80, toY = c.y - 65;
+        const x = shot.fromX + (c.x - shot.fromX) * t, y = fromY + (toY - fromY) * t - Math.sin(Math.PI * t) * 26;
+        const dx = c.x - shot.fromX, dy = toY - fromY, len = Math.hypot(dx, dy) || 1;
+        const tailX = x - dx / len * 30, tailY = y - dy / len * 30;
+        g.lineStyle(3, 0xf3e2b8, 0.95).lineBetween(tailX, tailY, x, y);
+        g.fillStyle(0xfff6dc, 1).fillCircle(x, y, 3);
+      }
+      return true;
+    });
   }
 
   private syncDefenderRecovery(npc: Npc): void {
@@ -1404,9 +1515,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** 아군(수비대·동료)의 일격이 적에게 닿았다. 처치·다음 무리·경험치는 주인공의 일격과 같은 경로로 처리한다. */
-  private allyStrike(npc: Npc, id: number, damage: number, time: number): void {
-    const enemy = this.enemies[id];
-    if (!enemy?.character.alive || enemy.untouchable) return;
+  private allyStrike(npc: Npc, enemy: Enemy, damage: number, time: number): void {
+    if (!enemy.character.alive || enemy.untouchable) return;
     const c = enemy.character, distance = Math.hypot(c.x-npc.x, c.y-npc.y) || 1;
     const dx = (c.x-npc.x)/distance, dy = (c.y-npc.y)/distance;
     const taken = monsterDamageTaken(damage, enemy.stats.defense);
@@ -4467,9 +4577,9 @@ export class GameScene extends Phaser.Scene {
     return this.now < this.resonanceUntil;
   }
 
-  /** 공명 중 주는 피해 배율 */
+  /** 공명 중 주는 피해 배율(보조 유형의 축복도 함께 곱한다) */
   private resonanceDamage(): number {
-    return this.resonating ? RESONANCE.damageScale : 1;
+    return (this.resonating ? RESONANCE.damageScale : 1) * blessDamageScale(this.heroBlessed);
   }
 
   private setResonanceCharge(charge: number): void {
@@ -5325,7 +5435,7 @@ export class GameScene extends Phaser.Scene {
       this.combatAudio.playParry('imperfect', 1);
       this.impacts.parryBurst(x, y, -awayX, -awayY, 'imperfect', 1, now, player.y + 2);
       const raw = enemy.stats.damage * enemy.strikeDamageScale * (hit?.damageScale ?? 1);
-      const mitigated = resonanceTaken(mitigate(Math.round(raw), this.derived), this.resonating, RESONANCE);
+      const mitigated = blessedTaken(resonanceTaken(mitigate(Math.round(raw), this.derived), this.resonating, RESONANCE), this.heroBlessed);
       const { applied, nextHp } = imperfectGuardDamage(mitigated, player.hp);
       if (applied > 0) {
         player.hp = nextHp;
@@ -5443,7 +5553,7 @@ export class GameScene extends Phaser.Scene {
       this.counterTarget = undefined;
       this.resetHitCombo();
     }
-    const base = resonanceTaken(mitigate(Math.round(damage), this.derived), this.resonating, RESONANCE);
+    const base = blessedTaken(resonanceTaken(mitigate(Math.round(damage), this.derived), this.resonating, RESONANCE), this.heroBlessed);
     const taken = this.now < this.corrosionMarkUntil ? Math.round(base * CORROSION_MARK.takenScale) : base;
     const died = player.hurt(taken, dot ? 0xb87ae6 : 0xff5a4a);
     this.damageLog = recordDamage(this.damageLog, { name: source, level: enemy.kind === 'mist-weaver' ? -1 : enemy.level }, taken);
@@ -6471,10 +6581,9 @@ export class GameScene extends Phaser.Scene {
     });
     const near = targets.some((t) => t.alive && Math.hypot(t.x - c.x, t.y - c.y) <= NPC_COMBAT.engageRadius);
     if (near || c.fighting) {
-      c.updateCombat(time, dt, targets, this.walkArea, this.npcCanStand, (id) => {
-        const enemy = this.enemies[id];
-        if (enemy) this.allyStrike(c, id, companionDamage(this.stats.damageMin, this.stats.damageMax, enemy === focus), time);
-      });
+      c.updateCombat(time, dt, targets, this.walkArea, this.npcCanStand,
+        this.allyActs(c, time, (enemy) => companionDamage(this.stats.damageMin, this.stats.damageMax, enemy === focus)),
+        this.combatAllies());
       return;
     }
     c.followHero(hero, dt, PLAYER_SPEED, this.walkArea, followPlan(c, hero), this.companionSpot());

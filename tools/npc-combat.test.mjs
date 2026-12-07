@@ -60,3 +60,115 @@ test('게임 시계가 멈추면 공격 준비와 막기 지속 시간도 진행
   for (let i = 0; i < 100; i++) assert.equal(fighter.step(100, position, [target], clear).strike, undefined);
   assert.equal(fighter.step(210, position, [target], clear).strike, 1);
 });
+
+// ---------------------------------------------------------------- 싸움 유형 (FIGHT_STYLES)
+
+test('싸움 유형: 프로필에 없으면 근접, 조안은 긴 무기이고 사거리는 프로필 → 유형 → 공통 값 순서로 고른다', async () => {
+  const { FIGHT_STYLES } = await import('../src/config.ts');
+  const { fighterStyle, fighterReach } = await import('../src/entities/npcCombat.ts');
+  assert.equal(fighterStyle('ruan'), 'melee');
+  assert.equal(fighterStyle('joan'), 'polearm');
+  assert.equal(fighterReach('joan').attackRange, NPC_COMBAT.profiles.joan.attackRange);
+  assert.equal(fighterReach('ruan').attackRange, NPC_COMBAT.attackRange);
+  assert.equal(fighterReach('ruan', 'ranged').attackRange, FIGHT_STYLES.ranged.attackRange);
+  assert.equal(fighterReach('ruan', 'ranged').engageRadius, FIGHT_STYLES.ranged.engageRadius);
+  assert.equal(fighterReach('ruan').engageRadius, NPC_COMBAT.engageRadius);
+  for (const style of Object.keys(FIGHT_STYLES)) {
+    const r = fighterReach('teon', style);
+    assert.ok(r.hitRange >= r.attackRange, `${style}: 닿는 거리가 공격을 시작하는 거리보다 짧다`);
+    assert.ok(r.engageRadius >= r.attackRange, `${style}: 노리는 거리 안에서 공격할 수 있어야 한다`);
+    assert.ok(r.attackMs >= r.attackWindupMs && r.attackCooldownMs >= r.attackMs, style);
+  }
+});
+
+test('긴 무기: 공격할 수 있어도 너무 붙으면 적을 본 채 물러서다가, backstepMs가 지나도 붙어 있으면 친다', async () => {
+  const { FIGHT_STYLES } = await import('../src/config.ts');
+  const fighter = new NpcFighter('joan');
+  const close = { ...target, x: 60 };
+  const back = fighter.step(0, position, [close], clear);
+  assert.equal(back.pose, 'guard');
+  assert.equal(back.backstep, true);
+  assert.ok(back.moveX < 0 && back.moveScale === FIGHT_STYLES.polearm.backstepScale);
+  assert.ok(fighter.facingX > 0, '물러서도 적 쪽을 본다');
+  assert.equal(fighter.step(FIGHT_STYLES.polearm.backstepMs, position, [close], clear).pose, 'attack');
+  // 사거리 끝(keepAway 밖, attackRange 안)이면 바로 친다.
+  assert.equal(new NpcFighter('joan').step(0, position, [{ ...target, x: 130 }], clear).pose, 'attack');
+});
+
+test('원거리: 멀리서 쏘고 화살은 거리만큼 늦게 닿으며, 쏠 수 없을 때 붙으면 뒷걸음질하고 막지 않는다', async () => {
+  const { FIGHT_STYLES } = await import('../src/config.ts');
+  const { shotTravelMs } = await import('../src/entities/npcCombat.ts');
+  const style = FIGHT_STYLES.ranged;
+  const far = { ...target, x: 300 };
+  const fighter = new NpcFighter('teon', 'ranged');
+  assert.equal(fighter.step(0, position, [far], clear).pose, 'attack');
+  const fired = fighter.step(style.attackWindupMs, position, [far], clear);
+  assert.equal(fired.strike, undefined);
+  assert.deepEqual(fired.shot, { id: 1, travelMs: shotTravelMs(300, style.shotSpeed) });
+  assert.equal(shotTravelMs(style.shotSpeed, style.shotSpeed), 1000);
+  // 쿨타임 동안 적이 붙으면 물러선다.
+  const close = { ...target, x: 100, attacking: true };
+  const back = fighter.step(style.attackMs, position, [close], clear);
+  assert.equal(back.backstep, true);
+  assert.ok(back.moveX < 0);
+  // 막기가 없으니 정면 공격도 그대로 맞는다.
+  assert.equal(fighter.hit(style.attackMs + 10, position, close, 10), 'hit');
+  // 노리는 거리는 근접보다 넓다.
+  assert.equal(new NpcFighter('teon').step(0, position, [{ ...target, x: 400 }], clear).moveX, 0);
+  assert.equal(new NpcFighter('teon', 'ranged').step(0, position, [{ ...target, x: 400 }], clear).moveX, 1);
+});
+
+test('보조: 싸움 중에만 축복을 걸고(주인공 먼저, 이미 받은 사람은 건너뜀), 쿨타임 동안은 원거리처럼 쏜다', async () => {
+  const { FIGHT_STYLES } = await import('../src/config.ts');
+  const bless = FIGHT_STYLES.support.bless;
+  const allies = [
+    { id: 1, x: 60, y: 0, alive: true, blessed: false },
+    { id: 0, x: 200, y: 0, alive: true, blessed: false },
+    { id: 2, x: 900, y: 0, alive: true, blessed: false },
+  ];
+  const far = { ...target, x: 280 };
+  // 노릴 적이 없으면 기도하지 않는다.
+  assert.equal(new NpcFighter('teon', 'support').step(0, position, [], clear, allies).pose, 'guard');
+  const fighter = new NpcFighter('teon', 'support');
+  assert.equal(fighter.step(0, position, [far], clear, allies).pose, 'attack');
+  assert.equal(fighter.step(bless.windupMs - 1, position, [far], clear, allies).bless, undefined);
+  assert.equal(fighter.step(bless.windupMs, position, [far], clear, allies).bless, 0, '가까운 사람보다 주인공을 먼저');
+  const afterPray = Math.max(bless.windupMs, FIGHT_STYLES.support.attackMs);
+  // 축복 쿨타임 동안은 화살을 쏜다.
+  assert.equal(fighter.step(afterPray, position, [far], clear, allies).pose, 'attack');
+  assert.ok(fighter.step(afterPray + FIGHT_STYLES.support.attackWindupMs, position, [far], clear, allies).shot);
+  // 주인공이 이미 축복을 받고 있으면 다음 사람에게, 모두 받고 있으면 기도하지 않는다.
+  const next = new NpcFighter('teon', 'support');
+  next.step(0, position, [far], clear, allies.map(a => ({ ...a, blessed: a.id === 0 })));
+  assert.equal(next.step(bless.windupMs, position, [far], clear, allies).bless, 1);
+  const none = new NpcFighter('teon', 'support');
+  assert.notEqual(none.step(0, position, [far], clear, allies.map(a => ({ ...a, blessed: true }))).bless, 0);
+  assert.equal(none.step(bless.windupMs, position, [far], clear, allies).bless, undefined);
+});
+
+test('축복: 정해진 시간 동안 주는 피해 +10%, 받는 피해 -10%이고 체력은 채우지 않으며, 기도 중에 맞으면 취소된다', async () => {
+  const { FIGHT_STYLES } = await import('../src/config.ts');
+  const { blessDamageScale, blessedTaken, BLESS_DURATION_MS } = await import('../src/entities/npcCombat.ts');
+  const bless = FIGHT_STYLES.support.bless;
+  assert.equal(bless.damageScale, 1.1);
+  assert.equal(bless.takenScale, 0.9);
+  assert.ok(!('heal' in FIGHT_STYLES.support), '보조는 체력을 채우지 않는다');
+  assert.equal(blessDamageScale(true), 1.1);
+  assert.equal(blessDamageScale(false), 1);
+  assert.equal(blessedTaken(20, true), 18);
+  assert.equal(blessedTaken(20, false), 20);
+  assert.equal(blessedTaken(1, true), 1);
+
+  const soldier = new NpcFighter('soldier');
+  soldier.receiveBlessing(1000);
+  assert.equal(soldier.blessed(1000 + BLESS_DURATION_MS - 1), true);
+  assert.equal(soldier.blessed(1000 + BLESS_DURATION_MS), false);
+  soldier.hit(1100, position, { x: -90, y: 0 }, 20);
+  assert.equal(soldier.hp, NPC_COMBAT.profiles.soldier.hp - 18);
+
+  const praying = new NpcFighter('soldier', 'support');
+  const ally = [{ id: 0, x: 50, y: 0, alive: true, blessed: false }];
+  praying.step(0, position, [{ ...target, x: 280 }], clear, ally);
+  praying.hit(100, position, target, 5);
+  assert.equal(praying.step(5000, position, [{ ...target, x: 280 }], clear, ally).bless, undefined);
+});

@@ -3,7 +3,8 @@ import { npcStoryAction, preloadNpcStoryActions, registerNpcStoryActions, type S
 import innSleepUrl from '../assets/characters/fog-innkeeper/sleepwalk.webp?url';
 import innSleepFrames from '../assets/characters/fog-innkeeper/sleepwalk-frames.json';
 import { NPC_COMBAT } from '../config';
-import { isFighterSkin, NpcFighter, type NpcCombatPose, type NpcCombatTarget } from './npcCombat';
+import { blessDamageScale, isFighterSkin, NpcFighter, type NpcCombatAlly, type NpcCombatPose, type NpcCombatTarget } from './npcCombat';
+
 import type { Interactable } from '../world/interactables';
 import type { QuestMarker } from '../story/quests';
 import type { WalkArea } from '../world/walkArea';
@@ -17,6 +18,13 @@ import fishingElderIdleUrl from '../assets/chapter2/fishing-elder/sd_idle.webp?u
 import fishingElderIdleData from '../assets/chapter2/fishing-elder/sd_idle.json';
 import fallenUrl from '../assets/characters/soldier/fallen.webp?url';
 import fallenData from '../assets/characters/soldier/fallen-frames.json';
+
+/** 싸움 한 틱에서 장면이 처리할 일: 근접 일격, 원거리 화살, 회복 */
+export interface NpcCombatActs {
+  strike: (id: number, damage: number) => void;
+  shoot?: (id: number, damage: number, travelMs: number) => void;
+  bless?: (allyId: number) => void;
+}
 
 const FALLEN_SOLDIER = 'npc-soldier-fallen';
 
@@ -351,7 +359,7 @@ export class Npc extends Phaser.GameObjects.Container {
   setBattle(enabled: boolean, injured = false): void {
     if (!this.fighter) return;
     if (enabled && !this.battle) {
-      this.fighter = new NpcFighter(this.fighter.skin);
+      this.fighter = new NpcFighter(this.fighter.skin, this.fighter.style);
       if (this.direction.includes('left')) this.fighter.facingX = -1;
     }
     const changed = enabled !== this.battle || injured !== this.storyInjured;
@@ -372,24 +380,41 @@ export class Npc extends Phaser.GameObjects.Container {
     this.showCombat('guard');
   }
 
+  /**
+   * 싸움 한 틱. acts.strike는 근접 일격, acts.shoot은 원거리 유형의 화살(없으면 바로 strike로 맞는다),
+   * acts.bless는 보조 유형의 축복. allies는 보조 유형이 축복할 아군(주인공 포함). 축복받은 사람의 일격·화살은 더 세다.
+   */
   updateCombat(now: number, dt: number, targets: readonly NpcCombatTarget[], area: WalkArea,
-    canStand: (x: number, y: number) => boolean, strike: (id: number, damage: number) => void): void {
+    canStand: (x: number, y: number) => boolean, acts: NpcCombatActs, allies: readonly NpcCombatAlly[] = []): void {
     if (!this.combatControlled || !this.fighter) return;
-    const plan = this.fighter.step(now, this, targets, target => area.hasClearPath(this.x, this.y, target.x, target.y));
+    const plan = this.fighter.step(now, this, targets, target => area.hasClearPath(this.x, this.y, target.x, target.y), allies);
     if (plan.moveX || plan.moveY) {
-      const distance = NPC_COMBAT.speed * dt;
+      const distance = NPC_COMBAT.speed * (plan.moveScale ?? 1) * dt;
       const next = area.move(this.x, this.y, plan.moveX * distance, plan.moveY * distance, this.step);
       const moved = Math.hypot(next.x-this.x, next.y-this.y);
       if (canStand(next.x, next.y)) {
         this.setPosition(next.x, next.y).setDepth(next.y + (this.def.depthOffset ?? 0));
         this.walked += moved;
       }
-      this.direction = direction8(plan.moveX, plan.moveY);
+      // 뒷걸음질은 적 쪽을 본 채로 물러선다.
+      this.direction = plan.backstep ? direction8(-plan.moveX, -plan.moveY) : direction8(plan.moveX, plan.moveY);
       this.showFrame(walkPose(this.walked, this.def.height, this.walk.walkPoses), true);
       this.spot.x = this.x + (this.def.talkOffsetX ?? 0); this.spot.y = this.y + (this.def.talkOffset ?? 0);
     } else this.showCombat(plan.pose);
-    if (plan.strike !== undefined) strike(plan.strike, NPC_COMBAT.profiles[this.fighter.skin].damage);
+    const damage = NPC_COMBAT.profiles[this.fighter.skin].damage * blessDamageScale(this.fighter.blessed(now));
+    if (plan.strike !== undefined) acts.strike(plan.strike, damage);
+    if (plan.shot) {
+      if (acts.shoot) acts.shoot(plan.shot.id, damage, plan.shot.travelMs);
+      else acts.strike(plan.shot.id, damage);
+    }
+    if (plan.bless !== undefined) acts.bless?.(plan.bless);
   }
+
+  /** 보조 유형의 축복을 받는다. */
+  receiveBlessing(now: number): void { this.fighter?.receiveBlessing(now); }
+
+  /** 축복을 받고 있는지 */
+  blessed(now: number): boolean { return !!this.fighter?.blessed(now); }
 
   /** 동료(entities/companion.ts): 체력이 다해 무릎을 꿇고 있는지 */
   get downed(): boolean { return !!this.fighter && this.battle && this.fighter.hp <= 0; }
@@ -397,7 +422,7 @@ export class Npc extends Phaser.GameObjects.Container {
   /** 동료: 다시 일어난다(체력이 가득 찬 새 전투 상태). */
   revive(): void {
     if (!this.fighter) return;
-    this.fighter = new NpcFighter(this.fighter.skin);
+    this.fighter = new NpcFighter(this.fighter.skin, this.fighter.style);
     this.showFrame(this.walk.idlePose, true);
   }
 

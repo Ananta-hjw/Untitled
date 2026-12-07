@@ -113,7 +113,33 @@ export const NPC_COMBAT = {
      * 조안(창술사, 사공의 긴 노): 더 멀리서 찌르고 닿지만 준비가 길고 뜸하게 친다.
      * 위의 공통 값(attackRange 등)을 이 사람만 바꾼다.
      */
-    joan: { hp: 120, damage: 6, attackRange: 150, hitRange: 185, attackWindupMs: 280, attackMs: 620, attackCooldownMs: 1750 },
+    joan: { hp: 120, damage: 6, style: 'polearm', attackRange: 150, hitRange: 185, attackWindupMs: 280, attackMs: 620, attackCooldownMs: 1750 },
+  },
+} as const;
+
+/**
+ * 싸움 유형(직업이 아니라 AI가 움직이는 틀, entities/npcCombat.ts). 사람마다 프로필의 style로 고르고,
+ * 사거리·박자는 유형의 기본값 위에 프로필 값이 덮인다. 고유 기술은 그 위에 사람마다 따로 얹는다.
+ *  - melee   근접: 다가가서 치고, 정면 공격은 막는다 (루안·테온·병사).
+ *  - polearm 긴 무기: 사거리 끝에서 치려고, 적이 keepAway보다 붙으면 물러서며 거리를 다시 잰다. 막기는 한다.
+ *  - ranged  원거리: 멀리서 쏘고(shotSpeed px/초로 날아가 맞는다), keepAway 안으로 들어오면 뒷걸음질로 거리를 벌린다. 막지 않는다.
+ *  - support 보조: 원거리처럼 약하게 쏘다가, 싸움 중에 bless.range 안의 아군(주인공을 먼저)에게 windupMs 동안
+ *            기도해 축복을 건다: durationMs 동안 주는 피해 × damageScale, 받는 피해 × takenScale(cooldownMs마다 한 번,
+ *            겹치지 않는다). 체력은 채우지 않는다(메트로배니아라 회복은 물약 병·치유소·쉼터로만). 막지 않는다.
+ * backstepScale은 뒷걸음질 빠르기(NPC_COMBAT.speed에 곱한다). 긴 무기는 공격할 수 있는데 붙어 있으면 backstepMs까지만
+ * 물러서고 그래도 붙어 있으면 그대로 친다(쫓아오는 적이 더 빨라도 손을 놓지 않게).
+ */
+export const FIGHT_STYLES = {
+  melee: { guard: true, keepAway: 0 },
+  polearm: { guard: true, keepAway: 95, backstepScale: 0.7, backstepMs: 450 },
+  ranged: {
+    guard: false, keepAway: 210, backstepScale: 0.8, engageRadius: 420,
+    attackRange: 360, hitRange: 400, attackWindupMs: 380, attackMs: 640, attackCooldownMs: 1600, shotSpeed: 620,
+  },
+  support: {
+    guard: false, keepAway: 190, backstepScale: 0.8, engageRadius: 400,
+    attackRange: 320, hitRange: 360, attackWindupMs: 420, attackMs: 680, attackCooldownMs: 2200, shotSpeed: 520,
+    bless: { range: 340, windupMs: 650, cooldownMs: 20000, durationMs: 8000, damageScale: 1.1, takenScale: 0.9 },
   },
 } as const;
 

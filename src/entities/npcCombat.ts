@@ -1,33 +1,90 @@
-import { NPC_COMBAT } from '../config.ts';
+import { FIGHT_STYLES, NPC_COMBAT } from '../config.ts';
 
 export type FighterSkin = keyof typeof NPC_COMBAT.profiles;
+/** 싸움 유형: 직업이 아니라 AI가 움직이는 틀 (config.ts FIGHT_STYLES) */
+export type FightStyle = keyof typeof FIGHT_STYLES;
 export type NpcCombatPose = 'guard' | 'attack' | 'hit' | 'injured';
 interface Point { x: number; y: number }
 export interface NpcCombatTarget extends Point { id: number; alive: boolean; attacking: boolean }
-export interface CombatPlan { pose: NpcCombatPose; moveX: number; moveY: number; strike?: number }
+/** 보조 유형이 축복할 아군. 주인공도 여기에 든다(장면이 id를 정하고, 주인공은 0). blessed는 이미 축복을 받고 있는지. */
+export interface NpcCombatAlly extends Point { id: number; alive: boolean; blessed: boolean }
+/**
+ * 한 틱의 결정. strike는 근접 일격이 닿은 적, shot은 쏜 화살(날아가는 시간 travelMs 뒤 맞는다),
+ * bless는 기도를 마쳐 축복을 받을 아군. backstep이면 move 방향으로 물러서되 적 쪽을 계속 본다(moveScale만큼 느리게).
+ */
+export interface CombatPlan {
+  pose: NpcCombatPose; moveX: number; moveY: number; moveScale?: number; backstep?: boolean;
+  strike?: number; shot?: { id: number; travelMs: number }; bless?: number;
+}
 
 export function isFighterSkin(skin: string): skin is FighterSkin {
   return Object.hasOwn(NPC_COMBAT.profiles, skin);
 }
 
-/** 한 사람의 공격 거리와 박자: 프로필에 적힌 값이 있으면 그것, 없으면 공통 값 */
-export interface FighterReach { attackRange: number; hitRange: number; attackWindupMs: number; attackMs: number; attackCooldownMs: number }
+/** 그 사람의 싸움 유형. 프로필에 없으면 근접. */
+export function fighterStyle(skin: FighterSkin): FightStyle {
+  const p: { hp: number; style?: FightStyle } = NPC_COMBAT.profiles[skin];
+  return p.style ?? 'melee';
+}
 
-export function fighterReach(skin: FighterSkin): FighterReach {
+/** 한 사람의 공격 거리와 박자: 프로필 값 → 싸움 유형의 기본값 → 공통 값 순서로 고른다. */
+export interface FighterReach {
+  attackRange: number; hitRange: number; attackWindupMs: number; attackMs: number; attackCooldownMs: number; engageRadius: number;
+}
+
+type ReachKeys = keyof FighterReach;
+
+export function fighterReach(skin: FighterSkin, style: FightStyle = fighterStyle(skin)): FighterReach {
   const p: Partial<FighterReach> & { hp: number } = NPC_COMBAT.profiles[skin];
+  const s: Partial<FighterReach> & { keepAway: number } = FIGHT_STYLES[style];
+  const pick = (key: ReachKeys): number => p[key] ?? s[key] ?? NPC_COMBAT[key];
   return {
-    attackRange: p.attackRange ?? NPC_COMBAT.attackRange,
-    hitRange: p.hitRange ?? NPC_COMBAT.hitRange,
-    attackWindupMs: p.attackWindupMs ?? NPC_COMBAT.attackWindupMs,
-    attackMs: p.attackMs ?? NPC_COMBAT.attackMs,
-    attackCooldownMs: p.attackCooldownMs ?? NPC_COMBAT.attackCooldownMs,
+    attackRange: pick('attackRange'), hitRange: pick('hitRange'), attackWindupMs: pick('attackWindupMs'),
+    attackMs: pick('attackMs'), attackCooldownMs: pick('attackCooldownMs'), engageRadius: pick('engageRadius'),
   };
 }
+
+/** 싸움 유형이 정하는 움직임: 막기 여부, 물러설 거리, 쏘는지, 회복 규칙 */
+interface StyleRules {
+  guard: boolean; keepAway: number; backstepScale: number; backstepMs: number; shotSpeed?: number;
+  bless?: BlessRules;
+}
+
+/** 보조 유형의 축복: 잠깐 주는 피해를 올리고 받는 피해를 줄인다(체력은 채우지 않는다). */
+export interface BlessRules { range: number; windupMs: number; cooldownMs: number; durationMs: number; damageScale: number; takenScale: number }
+
+const BLESS: BlessRules = FIGHT_STYLES.support.bless;
+
+/** 축복 중이면 주는 피해에 곱할 값 */
+export function blessDamageScale(active: boolean): number {
+  return active ? BLESS.damageScale : 1;
+}
+
+/** 축복 중이면 받는 피해를 줄인다(최소 1). */
+export function blessedTaken(damage: number, active: boolean): number {
+  return active && damage > 0 ? Math.max(1, Math.round(damage * BLESS.takenScale)) : damage;
+}
+
+/** 축복이 이어지는 시간(ms) */
+export const BLESS_DURATION_MS = BLESS.durationMs;
+
+export function styleRules(style: FightStyle): StyleRules {
+  const s: Partial<StyleRules> & { guard: boolean; keepAway: number } = FIGHT_STYLES[style];
+  return { guard: s.guard, keepAway: s.keepAway, backstepScale: s.backstepScale ?? 1, backstepMs: s.backstepMs ?? Infinity, shotSpeed: s.shotSpeed, bless: s.bless };
+}
+
+/** 화살이 distance(px)를 날아가는 시간(ms) */
+export function shotTravelMs(distance: number, speed: number): number {
+  return Math.max(0, distance) / speed * 1000;
+}
+
 
 /** 피해와 동작 전환을 게임 시계로 처리한다. 공격 한 번은 한 대상에게 한 번만 닿는다. */
 export class NpcFighter {
   readonly skin: FighterSkin;
+  readonly style: FightStyle;
   readonly reach: FighterReach;
+  readonly rules: StyleRules;
   hp: number;
   pose: NpcCombatPose = 'guard';
   facingX = 1;
@@ -36,48 +93,109 @@ export class NpcFighter {
   private until = 0;
   private strikeAt?: number;
   private targetId?: number;
+  private blessAt?: number;
+  private blessTargetId?: number;
+  private blessReadyAt = 0;
+  /** 이 사람이 받은 축복이 끝나는 때 */
+  private blessedUntil = 0;
   private guardUntil = 0;
   private guardReadyAt = 0;
   private invulnerableUntil = 0;
+  /** 긴 무기: 공격할 수 있는데 붙어 있기 시작한 때 */
+  private crowdedSince?: number;
 
-  constructor(skin: FighterSkin) { this.skin = skin; this.reach = fighterReach(skin); this.hp = NPC_COMBAT.profiles[skin].hp; }
+  /** style을 주면 프로필의 유형 대신 그 유형으로 싸운다(새 인물을 프로필에 넣기 전 시험할 때). */
+  constructor(skin: FighterSkin, style: FightStyle = fighterStyle(skin)) {
+    this.skin = skin;
+    this.style = style;
+    this.reach = fighterReach(skin, style);
+    this.rules = styleRules(this.style);
+    this.hp = NPC_COMBAT.profiles[skin].hp;
+  }
 
-  injure(): void { this.hp = 0; this.pose = 'injured'; this.strikeAt = undefined; }
+  get maxHp(): number { return NPC_COMBAT.profiles[this.skin].hp; }
+
+  injure(): void { this.hp = 0; this.pose = 'injured'; this.strikeAt = undefined; this.blessAt = undefined; }
+
+  /** 보조 유형의 축복을 받는다(기도한 쪽이 아니라 받는 쪽). 겹치지 않고 끝나는 때만 새로 정한다. */
+  receiveBlessing(now: number): void { if (this.hp > 0) this.blessedUntil = now + BLESS_DURATION_MS; }
+
+  blessed(now: number): boolean { return now < this.blessedUntil; }
 
   step(now: number, position: Point, targets: readonly NpcCombatTarget[],
-    clear: (target: Point) => boolean): CombatPlan {
+    clear: (target: Point) => boolean, allies: readonly NpcCombatAlly[] = []): CombatPlan {
     const plan: CombatPlan = { pose: this.pose, moveX: 0, moveY: 0 };
     if (this.hp <= 0) return { ...plan, pose: 'injured' };
     if (this.pose === 'hit' && now < this.until) return plan;
     if (this.pose === 'attack') {
       if (this.strikeAt !== undefined && now >= this.strikeAt) {
         const target = targets.find(t => t.id === this.targetId && t.alive);
-        if (target && Math.hypot(target.x-position.x, target.y-position.y) <= this.reach.hitRange && clear(target)) plan.strike = target.id;
+        const distance = target ? Math.hypot(target.x-position.x, target.y-position.y) : Infinity;
+        if (target && distance <= this.reach.hitRange && clear(target)) {
+          if (this.rules.shotSpeed) plan.shot = { id: target.id, travelMs: shotTravelMs(distance, this.rules.shotSpeed) };
+          else plan.strike = target.id;
+        }
         this.strikeAt = undefined;
+      }
+      if (this.blessAt !== undefined && now >= this.blessAt) {
+        const ally = allies.find(a => a.id === this.blessTargetId && a.alive);
+        if (ally && this.rules.bless && Math.hypot(ally.x-position.x, ally.y-position.y) <= this.rules.bless.range) plan.bless = ally.id;
+        this.blessAt = undefined;
       }
       if (now < this.until) return plan;
     }
     this.pose = 'guard';
     plan.pose = 'guard';
-    const target = targets.filter(t => t.alive && Math.hypot(t.x-position.x, t.y-position.y) <= NPC_COMBAT.engageRadius && clear(t))
+    const target = targets.filter(t => t.alive && Math.hypot(t.x-position.x, t.y-position.y) <= this.reach.engageRadius && clear(t))
       .sort((a, b) => Math.hypot(a.x-position.x, a.y-position.y) - Math.hypot(b.x-position.x, b.y-position.y))[0];
     if (!target) return plan;
+    // 축복은 싸움 중에만(노릴 적이 있을 때) 건다.
+    if (this.startBlessing(now, position, allies, clear)) { plan.pose = 'attack'; return plan; }
     const dx = target.x-position.x, dy = target.y-position.y, distance = Math.hypot(dx, dy) || 1;
     this.facingX = dx / distance; this.facingY = dy / distance;
     if (now < this.guardUntil) return plan;
-    if (target.attacking && distance <= NPC_COMBAT.guardRange && now >= this.guardReadyAt) {
+    const tooClose = distance < this.rules.keepAway;
+    if (!tooClose || now < this.readyAt) this.crowdedSince = undefined;
+    // 긴 무기는 공격할 수 있어도 너무 붙어 있으면 backstepMs 동안은 먼저 물러서서 사거리 끝을 맞춘다.
+    const makeRoom = tooClose && this.style === 'polearm' && now >= this.readyAt
+      && now - (this.crowdedSince ??= now) < this.rules.backstepMs;
+    if (this.rules.guard && target.attacking && distance <= NPC_COMBAT.guardRange && now >= this.guardReadyAt) {
       this.guardUntil = now + NPC_COMBAT.guardMs;
       this.guardReadyAt = now + NPC_COMBAT.guardCooldownMs;
     } else if (distance > this.reach.attackRange) {
       plan.moveX = dx / distance; plan.moveY = dy / distance;
-    } else if (now >= this.readyAt) {
+    } else if (now >= this.readyAt && !makeRoom) {
+      // 원거리·보조는 붙어도 쏠 수 있으면 쏜다.
+      this.crowdedSince = undefined;
       this.pose = plan.pose = 'attack';
       this.targetId = target.id;
       this.strikeAt = now + this.reach.attackWindupMs;
       this.until = now + this.reach.attackMs;
       this.readyAt = now + this.reach.attackCooldownMs;
+    } else if (tooClose) {
+      plan.moveX = -dx / distance; plan.moveY = -dy / distance;
+      plan.moveScale = this.rules.backstepScale;
+      plan.backstep = true;
     }
     return plan;
+  }
+
+  /** 보조: 축복을 받지 않은 아군이 범위 안에 있으면 기도를 시작한다. 주인공(id 0)을 먼저, 그다음 가까운 사람. */
+  private startBlessing(now: number, position: Point, allies: readonly NpcCombatAlly[], clear: (target: Point) => boolean): boolean {
+    const bless = this.rules.bless;
+    if (!bless || now < this.blessReadyAt) return false;
+    const away = (a: Point): number => Math.hypot(a.x-position.x, a.y-position.y);
+    const ally = allies.filter(a => a.alive && !a.blessed && away(a) <= bless.range && clear(a))
+      .sort((a, b) => (a.id === 0 ? -1 : 0) - (b.id === 0 ? -1 : 0) || away(a) - away(b))[0];
+    if (!ally) return false;
+    this.pose = 'attack';
+    this.blessTargetId = ally.id;
+    this.blessAt = now + bless.windupMs;
+    this.until = now + Math.max(bless.windupMs, this.reach.attackMs);
+    this.blessReadyAt = now + bless.cooldownMs;
+    const dx = ally.x-position.x, dy = ally.y-position.y, distance = Math.hypot(dx, dy);
+    if (distance > 0) { this.facingX = dx / distance; this.facingY = dy / distance; }
+    return true;
   }
 
   hit(now: number, position: Point, source: Point, damage: number): 'miss' | 'blocked' | 'hit' | 'injured' {
@@ -85,8 +203,9 @@ export class NpcFighter {
     this.invulnerableUntil = now + NPC_COMBAT.invulnerableMs;
     if (this.pose === 'guard' && now < this.guardUntil
       && (source.x-position.x)*this.facingX + (source.y-position.y)*this.facingY >= 0) return 'blocked';
-    this.hp = Math.max(0, this.hp - Math.max(1, Math.round(damage)));
+    this.hp = Math.max(0, this.hp - blessedTaken(Math.max(1, Math.round(damage)), this.blessed(now)));
     this.strikeAt = undefined;
+    this.blessAt = undefined;
     this.pose = this.hp > 0 ? 'hit' : 'injured';
     this.until = now + NPC_COMBAT.hitMs;
     return this.pose;
