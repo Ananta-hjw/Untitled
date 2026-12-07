@@ -21,6 +21,9 @@ const chapterThreeNames = {
   'spring-snail': '샘물 달팽이 · 기어가기 / 껍데기 돌진',
   'pondweed-creeper': '물풀 덩굴이 · 기어가기 / 덮치기',
   'drifting-weight': '떠돌이 추 · 부유 / 내려찍기',
+  'channel-keeper': '수로지기 · 묵직한 보행 / 물대포',
+  'ashen-hound': '잿빛 반점의 사냥개 · 보행 / 할퀴기',
+  'undying-gardener': '시들지 않는 정원지기 · 이동 / 물줄기 채찍',
 };
 const group = new URLSearchParams(location.search).get('group');
 const names = window.MONSTER_NAMES ?? (group === 'chapter2' ? { 'fog-crow': '안개 까마귀 · 날갯짓 / 급강하' } : group === 'chapter3' ? chapterThreeNames : group === 'raid' ? raidNames : { ...baseNames, ...raidNames });

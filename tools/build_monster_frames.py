@@ -11,10 +11,17 @@ ROOT = Path(__file__).resolve().parents[1] / 'src/assets/monsters'
 MONSTERS = ['slime', 'waterdrop-mushroom', 'iron-scale-lizard', 'frost-beetle', 'corrosion-executioner',
             'corrosion-tracker', 'ashen-moth', 'swamp-lurker', 'reed-stalker', 'mist-phantom', 'mist-weaver',
             'blink-fairy', 'stone-sentry', 'shoal-toad', 'shoal-glider', 'water-magpie',
-            'spring-snail', 'pondweed-creeper', 'drifting-weight']
+            'spring-snail', 'pondweed-creeper', 'drifting-weight', 'channel-keeper', 'ashen-hound', 'undying-gardener']
 DIRECTIONS = {
     'cardinal': ['down', 'left', 'right', 'up'],
     'diagonal': ['down-left', 'down-right', 'up-left', 'up-right'],
+}
+SPECIAL_SHEET_ROWS = {
+    'channel-keeper': {'roll.png': [('roll', d) for d in DIRECTIONS['cardinal']]},
+    'ashen-hound': {'breath.png': [('breath', d) for d in DIRECTIONS['cardinal']]},
+    'undying-gardener': {'skills.png': [
+        (skill, 'down-left') for skill in ['water-drop-rain', 'failed-heal', 'rain-veil', 'water-pillar']
+    ]},
 }
 # Move crop seams into transparent gaps without shifting the drawing origin.
 COLUMN_EDGES = {
@@ -26,33 +33,37 @@ COLUMN_EDGES = {
 
 def build(name):
     frames, sheets, rows = [], {}, []
-    for animation in ['walk', 'attack']:
-        for kind, directions in DIRECTIONS.items():
-            filename = f'{animation}_{kind}.png'
-            with Image.open(ROOT / name / filename) as image:
-                assert image.mode == 'RGBA', (name, filename, 'RGBA required')
-                alpha = image.getchannel('A')
-                assert sum(alpha.histogram()[:8]) > image.width * image.height * .25, (name, filename, 'Background is not transparent')
-                sheets[filename] = {'width': image.width, 'height': image.height}
-                for row, direction in enumerate(directions):
-                    poses = []
-                    for col in range(4):
-                        nominal_left = round(col * image.width / 4)
-                        edges = COLUMN_EDGES.get((name, filename, row))
-                        left, right = edges[col:col + 2] if edges else (nominal_left, round((col + 1) * image.width / 4))
-                        top, bottom = round(row * image.height / 4), round((row + 1) * image.height / 4)
-                        mask = alpha.crop((left, top, right, bottom)).point(lambda a: 255 if a >= 128 else 0)
-                        bounds = mask.getbbox()
-                        assert bounds, (name, filename, row, col, 'Empty frame')
-                        x0, y0, x1, y1 = bounds
-                        assert x0 > 0 and y0 > 0 and x1 < mask.width and y1 < mask.height, (name, filename, row, col, 'Art touches cell boundary')
-                        poses.append((left, top, mask, bounds, nominal_left - left))
-                    idle = poses[0]
-                    # Fixed per-row idle pivot preserves squish, forward lean and attack reach.
-                    pivot_x = (idle[3][0] + idle[3][2]) / 2
-                    baseline = idle[3][3]
-                    area = idle[2].histogram()[255]
-                    rows.append((filename, animation, direction, area, pivot_x, baseline, poses))
+    sheet_rows = {
+        f'{animation}_{kind}.png': [(animation, d) for d in directions]
+        for animation in ('walk', 'attack')
+        for kind, directions in DIRECTIONS.items()
+    }
+    sheet_rows.update(SPECIAL_SHEET_ROWS.get(name, {}))
+    for filename, row_types in sheet_rows.items():
+        with Image.open(ROOT / name / filename) as image:
+            assert image.mode == 'RGBA', (name, filename, 'RGBA required')
+            alpha = image.getchannel('A')
+            assert sum(alpha.histogram()[:8]) > image.width * image.height * .25, (name, filename, 'Background is not transparent')
+            sheets[filename] = {'width': image.width, 'height': image.height}
+            for row, (animation, direction) in enumerate(row_types):
+                poses = []
+                for col in range(4):
+                    nominal_left = round(col * image.width / 4)
+                    edges = COLUMN_EDGES.get((name, filename, row))
+                    left, right = edges[col:col + 2] if edges else (nominal_left, round((col + 1) * image.width / 4))
+                    top, bottom = round(row * image.height / 4), round((row + 1) * image.height / 4)
+                    mask = alpha.crop((left, top, right, bottom)).point(lambda a: 255 if a >= 128 else 0)
+                    bounds = mask.getbbox()
+                    assert bounds, (name, filename, row, col, 'Empty frame')
+                    x0, y0, x1, y1 = bounds
+                    assert x0 > 0 and y0 > 0 and x1 < mask.width and y1 < mask.height, (name, filename, row, col, 'Art touches cell boundary')
+                    poses.append((left, top, mask, bounds, nominal_left - left))
+                idle = poses[0]
+                # Fixed per-row idle pivot preserves squish, forward lean and attack reach.
+                pivot_x = (idle[3][0] + idle[3][2]) / 2
+                baseline = idle[3][3]
+                area = idle[2].histogram()[255]
+                rows.append((filename, animation, direction, area, pivot_x, baseline, poses))
     reference_area = median(r[3] for r in rows if r[0] == 'walk_cardinal.png')
     extents = []
     for filename, animation, direction, area, pivot_x, baseline, poses in rows:
@@ -94,7 +105,7 @@ def build(name):
     if name == 'ashen-moth':
         data['anchorNote'] = 'Fixed idle silhouette pivot per direction for hover and attack. Flight height and lunge travel are applied in-game.'
     (ROOT / name / 'animation_frames.json').write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n')
-    print(f'{name}: {len(frames)} frames, 8 directions, movement + attack')
+    print(f'{name}: {len(frames)} frames across {len(sheets)} sheets')
 
 
 if __name__ == '__main__':
