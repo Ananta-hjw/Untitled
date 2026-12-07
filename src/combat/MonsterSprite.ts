@@ -67,7 +67,7 @@ const SWAMP_MOUTH: Record<Direction8, [number, number]> = {
   down: [13, -119], left: [-100, -97], right: [99, -97], up: [13, -223],
   'down-left': [-92, -112], 'down-right': [91, -112], 'up-left': [-99, -174], 'up-right': [98, -174],
 };
-/** 진흙 아가리의 입: 몸이 늪 숨은놈보다 조금 크고(테두리 비 1.09) 목이 길다. */
+/** 진흙 아가리의 입: 몸이 늪의 잠복 마물보다 조금 크고(테두리 비 1.09) 목이 길다. */
 const MAW_MOUTH: Record<Direction8, [number, number]> = Object.fromEntries(Object.entries(SWAMP_MOUTH)
   .map(([d, [x, y]]) => [d, [x * 1.09, y * 1.09]])) as Record<Direction8, [number, number]>;
 

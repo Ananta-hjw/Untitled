@@ -265,7 +265,7 @@ export const GEAR: Record<GearId, GearDef> = {
   'reed-knot-bracelet': { id: 'reed-knot-bracelet', name: '갈대 매듭 팔찌', description: '물가 사람들이 무사히 돌아오라고 엮는 갈대 매듭 팔찌.', kind: 'accessory', stats: { vit: 3, dex: 3 }, price: 300, sellPrice: 115, shop: 'fern' },
   // 2장 서브 퀘스트 "다시 나는 연" 보상: 핀의 연 꼬리 천으로 만든 부적이라 팔 수 없다. 행운(급소·회피)은 민첩으로 준다.
   'finn-kite-charm': { id: 'finn-kite-charm', name: '핀의 행운 부적', description: '핀의 빨간 연 꼬리 천을 접어 만든 작은 부적. 몸이 가벼워지고 운이 따른다.', kind: 'accessory', stats: { dex: 4 }, sellPrice: 0 },
-  'bronze-ring': { id: 'bronze-ring', name: '청동 반지', description: '마르타가 사당 종을 붓고 남은 청동으로 두드려 만든 반지. 안쪽에 물결무늬가 새겨져 있다. 몸이 단단해진다.', kind: 'accessory', stats: { vit: 3, def: 3 }, sellPrice: 0 },
+  'bronze-ring': { id: 'bronze-ring', name: '청동 반지', description: '마르타가 집안에 전해 내려온 사당 종의 남은 청동으로 두드려 만든 반지. 안쪽에 물결무늬가 새겨져 있다. 몸이 단단해진다.', kind: 'accessory', stats: { vit: 3, def: 3 }, sellPrice: 0 },
 };
 export const GEAR_IDS = Object.keys(GEAR) as GearId[];
 export const MAX_GEAR_STACK = 9;

@@ -8,7 +8,7 @@ import type { MonsterKind } from '../combat/monsterTypes.ts';
  * - 슬라임 점액: 슬라임이 가끔 떨어뜨리는 재료. 잡화점에 판다.
  * - 해독 약초: 메리나의 잡화점과 페른(2장)이 파는 물품. 잿빛 나방의 느려짐을 푼다. (마나는 게임에서 없앴다.)
  * 상점마다 파는 물건이 다르다(SHOP_STOCK). 파는 쪽은 어느 상점이든 sellPrice로 사 준다.
- * 골드는 슬라임과 퀘스트 보상으로 얻는다. 쓰러져도 잃지 않는다.
+ * 골드는 몬스터 처치와 퀘스트 보상으로 얻는다. 쓰러지면 잔광(story/afterglow.ts)에 전액 떨어지며, 회수하지 못하고 다시 쓰러지면 사라진다.
  * 이 파일은 Phaser를 쓰지 않아 tools/inventory.test.mjs가 직접 불러 검사한다.
  */
 
@@ -43,7 +43,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   'antidote-herb': { id: 'antidote-herb', name: '해독 약초', description: '씹으면 몸이 가벼워진다. 잿빛 가루의 느려짐을 푼다.', kind: 'consumable', cures: 'slow', price: 15, sellPrice: 6 },
   'serena-lunch': { id: 'serena-lunch', name: '세레나의 도시락 보자기', description: '세레나가 도시락을 싸 준 붉은 체크 보자기. 도시락은 따뜻할 때 다 먹었다.', kind: 'keepsake', sellPrice: 0 },
   'sia-pebble': { id: 'sia-pebble', name: '시아의 조약돌', description: '시아가 개울가에서 오빠 몫으로 하나 더 주워 둔 매끈한 조약돌.', kind: 'keepsake', sellPrice: 0 },
-  'vernel-memo': { id: 'vernel-memo', name: '베르넬의 연구 메모', description: '들판 석판 조각에 새겨진 낯선 유적 표식을 베르넬이 옮겨 적은 쪽지. 헤르만 촌장 집안의 서신에도 같은 표식이 있었다.', kind: 'keepsake', sellPrice: 0 },
+  'vernel-memo': { id: 'vernel-memo', name: '베르넬의 연구 메모', description: '들판 석판 조각에 새겨진 낯선 유적 표식을 베르넬이 옮겨 적은 쪽지. 북쪽 유적 외벽과 같은 양식이라고 한다.', kind: 'keepsake', sellPrice: 0 },
   'linea-letter-paper': { id: 'linea-letter-paper', name: '리네아의 편지지', description: '리네아가 새 공책에서 떼어 준 편지지. "가는 곳마다 한 장씩 써 보내."', kind: 'keepsake', sellPrice: 0 },
   'joan-oar': { id: 'joan-oar', name: '조안의 나무 노', description: '조안이 처음 깎은 손바닥 두 뼘 길이의 노. 배는 못 젓지만, 쥐면 강이 어느 쪽으로 흐르는지 떠오른다.', kind: 'keepsake', sellPrice: 0 },
   'marta-wax-earplug': { id: 'marta-wax-earplug', name: '마르타의 밀랍 귀마개', description: '마르타가 창고에서 되찾은 노란 밀랍으로 빚은 귀마개. 안개섬에서 종소리와 그리운 목소리를 막아 주었다. 섬의 환영까지 막지는 못했다.', kind: 'keepsake', sellPrice: 0 },

@@ -2,10 +2,10 @@ import type { MonsterStats } from './monsterTypes.ts';
 
 /**
  * 퀘스트 12 "종의 혀"의 늪 중간 보스 "진흙 아가리" (docs/story-chapter2.md, 갈대밭 늪).
- * 늪 숨은놈(swamp-lurker)이 종 추의 쇠 냄새를 먹고 커진 것: 같은 그림을 크게 그리고, 기술 하나를 더 쓴다.
+ * 늪의 잠복 마물(swamp-lurker)이 종 추의 쇠 냄새를 먹고 커진 것: 같은 그림을 크게 그리고, 기술 하나를 더 쓴다.
  * 이 적은 한 번에 기술 하나만 쓴다(물줄기를 뿜는 동안에는 파고들지 않고, 파고드는 동안에는 뿜지 않는다).
  *
- *  - 물줄기: 늪 숨은놈과 같다(막기·패링 가능).
+ *  - 물줄기: 늪의 잠복 마물과 같다(막기·패링 가능).
  *  - 파고들기(dive): 진흙 속으로 숨어(sink) 주인공 발밑까지 헤엄쳐 오고(travel), 그 자리에 물결이 번지다가(mark)
  *    튀어 오르며(rise) 둘레를 덮친다. 막을 수 없고, 구르기 무적이나 물결 밖으로 벗어나 피한다.
  *  - 2페이즈(체력 절반 아래): 튀어 오른 자리에 발을 붙잡는 진흙 웅덩이가 남는다(조금씩 아프고 잠깐 느려진다).
@@ -16,11 +16,11 @@ export type MidBossId = 'swamp-maw';
 
 export const SWAMP_MAW = {
   name: '진흙 아가리',
-  /** 늪 숨은놈의 같은 레벨 능력치에 곱하는 배율 */
+  /** 늪의 잠복 마물의 같은 레벨 능력치에 곱하는 배율 */
   hpScale: 2.6,
   damageScale: 1.1,
   xpScale: 4,
-  /** 화면에 그리는 키 (늪 숨은놈 130) */
+  /** 화면에 그리는 키 (늪의 잠복 마물 130) */
   height: 185,
   dive: {
     /** 이만큼 떨어져 있으면 파고든다 (가까우면 물줄기를 쓴다) */
@@ -52,7 +52,7 @@ export const SWAMP_MAW = {
   },
 } as const;
 
-/** 중간 보스의 능력치: 같은 레벨의 늪 숨은놈 능력치를 키운다. */
+/** 중간 보스의 능력치: 같은 레벨의 늪의 잠복 마물 능력치를 키운다. */
 export function midBossStats(base: MonsterStats, id: MidBossId): MonsterStats {
   if (id !== 'swamp-maw') return base;
   return {

@@ -29,13 +29,13 @@ export const DIALOGUES = {
   'npc-bell-ringer-mother': [{ speaker: '사내의 어머니', portrait: 'bell-ringer-mother', text: '우리 아들이 자꾸 늦게 오는구나. 내 약 때문에 무리하는 건 아닌지….' }],
   'npc-fishing-elder': [{ speaker: '낚시 노인', portrait: 'fishing-elder', text: '찌를 가만히 보고 있으면 강물이 어떻게 흐르는지 보여. 던지는 것보다 기다리는 게 낚시지.' }],
   'fog-sia-illusion': [
-    { speaker: '시아', portrait: 'sia', text: '오빠, 여기야.' },
+    { speaker: '안개 속', text: '안개 속에 선 작은 아이가 시온을 보고 말없이 손을 흔든다.' },
     hero('등불을 비춰도 그림자가 없어. …시아는 여기 없어.'),
   ],
   'npc-ferry-fisher': [{ speaker: '나루 어부', portrait: 'ferry-fisher', text: '갈대밭 물가에 그물 세 개가 엉켰어. 마물이 어슬렁거려 손도 못 대고 있지.' }],
   'npc-innkeeper-wife': [{ speaker: '핀의 어머니', portrait: 'innkeeper-wife', text: '비만 오면 여관 지붕이 새요. 잘 마른 갈대를 얹으면 한동안은 버틸 텐데.' }],
   'npc-mill-apprentice': [{ speaker: '방앗간 젊은이', portrait: 'mill-apprentice', text: '물레방아가 멈춘 뒤로 방앗간이 조용해졌어요. 형이 빨리 돌아왔으면 좋겠는데….' }],
-  'npc-fisher-daughter': [{ speaker: '어부의 딸', portrait: 'fisher-daughter', text: '아빠 찌를 꼭 쥐고 기다리고 있어. 강 안개가 얼른 걷혔으면 좋겠어.' }],
+  'npc-fisher-daughter': [{ speaker: '어부의 딸', portrait: 'fisher-daughter', text: '아빠 찌를 꼭 쥐고 기다리고 있어요. 강 안개가 얼른 걷혔으면 좋겠어요.' }],
   'npc-herbalist-elder': [{ speaker: '약초 가게 할머니', portrait: 'herbalist-elder', text: '요즘 나루 밤안개가 영 심상치 않구먼. 여행자 양반도 밤엔 조심하게.' }],
   'npc-bram': [{ speaker: '브람', portrait: 'bram', text: '앞서 가라. 뒤에 남은 사람은 내가 챙기겠다.' }],
   'npc-mirel': [{ speaker: '미렐', portrait: 'mirel', text: '잠깐 쉬어 가세요. 상처부터 살펴볼게요.' }],
@@ -75,7 +75,7 @@ export const DIALOGUES = {
   ],
   'east-bank-trail': [
     { speaker: HERO_NAME, portrait: 'hero-neutral', text: '발톱 자국이 깊어. 주물터 가는 길에서 봤던 발자국과 닮았어.' },
-    { speaker: '조안', portrait: 'joan', text: '아빠가 말한 동쪽 숲길이 여기야. 강가에서 올라온 발자국이 숲 안으로 이어지네. 이 흔적부터 따라가자.' },
+    { speaker: '조안', portrait: 'joan', text: '아빠가 말한 동쪽 숲길이 여기야. 북쪽 여울 쪽 강둑을 따라 내려오다 숲 안으로 꺾어 들어간 발자국이네. 이 흔적부터 따라가자.' },
   ],
   'npc-marta': [
     { speaker: '마르타', portrait: 'marta', text: '쇠도 청동도 서두르면 못 써. 어디, 고칠 물건이 있느냐?' },
@@ -130,7 +130,7 @@ export const DIALOGUES = {
     { speaker: '에일라', portrait: 'eila', text: '그래, 올해는 사다리부터 내가 붙잡고 있어야겠어.' },
   ],
   'npc-merina': [
-    { speaker: '메리나', portrait: 'merina', text: '어서 와! 들판에 나방이 늘었다더라. 날갯가루에 몸이 무거워지면 해독 약초를 씹으렴. 하나 챙겨 둘래?' },
+    { speaker: '메리나', portrait: 'merina', text: '어서 와! 들판이나 숲길 나갈 때 해독 약초 하나 챙겨 둘래? 몸이 무거워지거나 독에 걸렸을 때 바로 씹으면 돼.' },
     { speaker: '메리나', portrait: 'merina', text: '장부를 보면 마을 사정이 다 보여. 올해는 다들 웃는 얼굴이야. 테온은 외상값만 빼고.' },
   ],
   'npc-doran': [

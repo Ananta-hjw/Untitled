@@ -1,7 +1,7 @@
 import type { FerryArtPreview } from './ferryArtPreview';
 import type { ChapterTwoNpcId, NpcDef, SuccessorNpcId } from './npcs.ts';
 
-/** 2장 배치를 위한 인물 정의. 실제 지역·구출 단계는 2장 맵을 구현할 때 지정한다. */
+/** 2장 주요 인물 정의. 실제 배치와 구출 단계는 story/chapterTwo.ts와 world/ferryVillage.ts에서 정한다. */
 export const CHAPTER_TWO_CAST: ReadonlyArray<{
   id: ChapterTwoNpcId; name: string; role: string; height: number;
 }> = [
@@ -22,13 +22,13 @@ export function chapterTwoPreviewNpcs(at: { x: number; y: number }): NpcDef[] {
   }));
 }
 
-/** Unnamed supporting character; kept out of the story until the ferry village exists. */
+/** 물안개 나루 여관 주인. 본편 배치는 story/chapterTwo.ts에서 관리한다. */
 export const FOG_INNKEEPER: NpcDef = {
   id: 'fog-innkeeper', name: '여관 주인', role: '핀의 아버지',
   x: 1820, y: 1540, height: 148, dialogue: 'npc-fog-innkeeper', facing: 'down',
 };
 
-/** Supporting cast whose ferry village/events have not yet been implemented. */
+/** 물안개 나루의 조연 주민 목록. 본편 배치와 단계별 이동은 story/chapterTwo.ts에서 관리한다. */
 export const SUPPORTING_CAST: readonly NpcDef[] = [
   FOG_INNKEEPER,
   { id: 'ferry-fisher', name: '나루 어부', role: '나루의 어부', x: 0, y: 0, height: 146, dialogue: 'npc-ferry-fisher' },

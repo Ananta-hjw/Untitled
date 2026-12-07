@@ -172,8 +172,8 @@ const VISITORS: Partial<Record<RestPointId | 'ferry-night', { npc: string; speak
     '또 불가에 누워 있었네. 산짐승도 자네는 건드리지 않나 봐.',
   ] },
   'ferry-inn': { npc: 'fog-innkeeper', speaker: '여관 주인', portrait: 'fog-innkeeper', asks: [
-    '손님? 문은 분명 잠가 뒀는데… 어떻게 들어왔소?',
-    '또 그 자리에 앉아 있구려. 문소리는 못 들었소만.',
+    '손님? 문은 분명 잠가 뒀는데… 어떻게 들어왔나?',
+    '또 그 자리에 앉아 있구먼. 문소리는 못 들었는데.',
   ] },
   'ferry-night': { npc: 'finn', speaker: '핀', portrait: 'finn', asks: [
     '형! 언제 거기 서 있었어? 방금까지 아무도 없었는데…',

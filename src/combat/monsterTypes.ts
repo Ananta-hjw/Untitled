@@ -50,7 +50,7 @@ export const MONSTERS = {
     windupMs: 450, strikeMs: 105, returnMs: 260, recoverMs: 1250, color: 0x537f7d },
   'mist-phantom': { name: '안개 환영', hp: 32, damage: 9, xp: 18, height: 110, speed: 142,
     windupMs: 440, strikeMs: 90, returnMs: 220, recoverMs: 1100, color: 0xa8b8ba },
-  // 안개섬의 종 설치 전투가 들어오기 전에는 원화 확인용으로만 표시한다.
+  // 안개섬 사당 버티기 전투(combat/MistHoldout.ts)에서 사용하는 상급 네임드 권속.
   'mist-weaver': { name: '안개를 잣는 자', hp: 1, damage: 0, xp: 0, height: 208, speed: 0,
     windupMs: 0, strikeMs: 0, returnMs: 0, recoverMs: 0, color: 0x8d9fac },
   // 3장 (docs/story-chapter3.md "3장의 일반 몬스터"). 아우레아(물) 하급: 두꺼비는 물줄기를 곧게 뿜고(물방울 버섯처럼 쏜다),
@@ -76,7 +76,7 @@ export const MONSTERS = {
 } as const;
 
 /**
- * 정예(상급 이상): 습격의 집행자와 늪의 잠복 마물. 보스도 정예로 친다(Enemy.elite).
+ * 정예(각 등급의 강화 개체 — 노란 태세 게이지·슈퍼아머 보유): 습격의 집행자(중급 정예)와 늪의 잠복 마물(하급 정예). 보스도 정예로 친다(Enemy.elite).
  * 정예와 보스의 돌진은 정밀 패링을 당해도 멈추지 않고 원래 가려던 자리까지 지나간 뒤 경직한다.
  */
 export function isEliteKind(kind: MonsterKind | undefined): boolean {
@@ -116,7 +116,7 @@ export interface MonsterStats {
   windupMs: number; strikeMs: number; returnMs: number; recoverMs: number; color: number;
   /** 방어: 받는 피해를 이 값으로 나눈다 (없으면 1) */
   defense?: number;
-  /** 정예(상급 이상) */
+  /** 정예(각 등급의 강화 개체 — 노란 태세 게이지·슈퍼아머 보유) */
   rank?: 'elite';
   /** 정예·보스의 노란색(기절) 게이지 최대치 */
   stagger?: number;

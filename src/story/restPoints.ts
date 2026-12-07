@@ -36,7 +36,7 @@ export const REST_POINTS: Record<RestPointId, RestPoint> = {
   home: { id: 'home', name: '시온의 집', map: 'in-home', at: interiorArtPoint(home, 1000, 530) },
   // 2장: 동쪽 고갯길의 돌 쉼터, 도르의 모닥불 앞 (퀘스트 "고개의 쉼터" 뒤로 도르에게 말해 쉬어 간다)
   shelter: { id: 'shelter', name: '고개 쉼터', map: 'east-pass', at: { x: PASS_FIRE.x - 70, y: PASS_FIRE.y + 80 } },
-  // 2장: 물안개 나루 여관 앞, 여관 주인 곁 (퀘스트 "멈춘 나루"를 받은 뒤 여관 주인에게 말해 쉬어 간다). 건물 실내는 아직 없다.
+  // 2장: 물안개 나루 여관 안 (퀘스트 "밤의 종소리"를 마친 뒤 여관 주인에게 말해 쉬어 간다).
   'ferry-inn': { id: 'ferry-inn', name: '물안개 나루 여관', map: 'in-ferry-inn', at: { x: 860, y: 700 } },
   // 3장: 버들목 여관, 여관 주인 카운터 앞 (메인 1 "흰 꽃 표식"의 하룻밤 뒤로 쉬어 간다)
   'willow-inn': { id: 'willow-inn', name: '버들목 여관', map: 'in-willow-inn', at: { x: 745, y: 700 } },
@@ -66,7 +66,7 @@ export function herbBonus(baseMaxHp: number): number {
   return Math.max(1, Math.round(baseMaxHp * HERB_BONUS_RATIO));
 }
 
-/** 지금 쉴 수 있는지. 습격의 밤과 나루의 종소리가 울린 밤(퀘스트 6)에는 쉴 수 없다. */
+/** 지금 쉴 수 있는지. 습격의 밤과 나루의 밤(퀘스트 6 "밤의 종소리", 퀘스트 9 "그날 밤에도")에는 쉴 수 없다. */
 export function canRest(state: QuestState): boolean {
   return chapterPhase(state) !== 'raid' && !ferryNight(state);
 }

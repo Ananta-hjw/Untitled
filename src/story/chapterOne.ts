@@ -219,11 +219,11 @@ export const INSPECTION_LINES: Record<string, DialogueLine[]> = {
   ],
   'story-north-alley': [
     { speaker: '시온', portrait: 'hero-neutral', text: '리네아가 들고 가던 손등불이 깨진 채 떨어져 있어. 그 옆에… 시아의 머리끈.' },
-    { speaker: '시온', portrait: 'hero-neutral', text: '둘이 여기 있었던 거야. 다친 사람은 치유소로 옮긴다고 했지. 에일라라면 알 거야.' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '둘이 여기 있었던 거야. 다친 사람은 치유소로 옮긴다고 했지. 에일라 선생님이라면 알 거야.' },
   ],
   'story-home-search': [
     { speaker: '시온', portrait: 'hero-neutral', text: '시아야? …대답이 없어. 문은 열려 있는데 집은 비어 있어. 시아가 돌아온 흔적은 없어.' },
-    { speaker: '시온', portrait: 'hero-neutral', text: '리네아라면 마지막으로 시아를 봤을 텐데… 에일라에게 가 보자.' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '리네아라면 마지막으로 시아를 봤을 텐데… 에일라 선생님께 가 보자.' },
   ],
   'story-wildflower': [
     { speaker: '시온', portrait: 'hero-neutral', text: '하늘색 꽃잎이 햇빛에 반짝이고 있어. 리네아가 좋아할 만한 걸로 한 다발 꺾어 가자.' },
@@ -288,7 +288,7 @@ export function villageSignDialogue(state: QuestState): DialogueLine[] | undefin
   const header: DialogueLine = { speaker: '표지판', text: '로웬 마을 광장\n북쪽: 집들 · 남쪽: 들판 · 서쪽: 숲길 · 동쪽: 개울가' };
   const reaction = phase === 'raid'
     ? '수확제 리본이 바람에 흩날리고 있어… 어서 마을을 지키자.'
-    : '수확제 리본이 아직 걸려 있네… 리네아와 시아가 무사히 돌아오면 좋겠어.';
+    : '수확제 리본이 아직 걸려 있네… 리네아가 어서 낫고, 시아도 무사히 돌아오면 좋겠어.';
   return [header, { speaker: '시온', portrait: 'hero-neutral', text: reaction }];
 }
 
@@ -385,6 +385,9 @@ function dayDialogue(npc: NpcId, state: QuestState): DialogueLine[] | undefined 
   if (npc === 'doran' && isDusk(state)) {
     return [{ speaker: '도란', portrait: 'doran', text: '해가 다 졌군. 오늘은 그만 쉬고 광장 잔치나 즐기자고!' }];
   }
+  if (npc === 'merina' && isDusk(state)) {
+    return [{ speaker: '메리나', portrait: 'merina', text: '어둑해지니 들판 쪽에 이상한 나방이 보인다는 말이 돌더라. 날갯가루에 몸이 무거워지면 해독 약초를 씹으렴.' }];
+  }
   if (npc === 'teon' && done('watch-report')) return [{ speaker: '테온', portrait: 'teon', text: '숲 얘기 고마워. 입구는 내가 더 단단히 지킬게.' }];
   return undefined;
 }
@@ -406,7 +409,10 @@ export function chapterDialogue(npc: NpcId, state: QuestState): DialogueLine[] |
       ? '리네아는 내가 곁에서 볼게. 루안도 크게 다쳤으니 광장에 먼저 가 보렴.'
       : '방금 북쪽 골목에서 리네아를 업고 왔어. 큰 외상은 없는데 깨어나질 않아… 골목부터 살펴봐 주렴.',
   }];
-  if (npc === 'linea' && !chapterCanTalk(npc, state)) return [{ speaker: '시온', portrait: 'hero-neutral', text: '리네아는 아직 의식을 되찾지 못했어. 숨은 고르게 쉬고 있어… 에일라에게 상태를 물어보자.' }];
+  if (npc === 'linea' && !chapterCanTalk(npc, state)) return [{ speaker: '시온', portrait: 'hero-neutral', text: '리네아는 아직 의식을 되찾지 못했어. 숨은 고르게 쉬고 있어… 에일라 선생님께 상태를 여쭤보자.' }];
+  if (npc === 'linea' && state['missing-sia']?.status === 'active' && (state['missing-sia'].step ?? 0) === 2) {
+    return [{ speaker: '시온', portrait: 'hero-neutral', text: '리네아가 눈을 뜬 것 같아. 먼저 에일라 선생님께 상태를 여쭤보자.' }];
+  }
   // 동료(entities/companion.ts)는 이 대사를 쓰지 않는다.
   if (npc.startsWith('companion-')) return undefined;
   if (isGuardId(npc)) {

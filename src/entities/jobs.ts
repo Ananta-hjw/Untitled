@@ -70,7 +70,7 @@ export const JOBS: Record<JobId, JobDef> = {
   'sword-saint': job({ id: 'sword-saint', name: '검성', tier: 3, from: 'blademaster', role: 'melee', weapon: 'sword', stats: { str: 4, dex: 8 }, trial: 'trial-sword-saint',
     description: '검 하나로 극에 이른 사람. 콤보 마지막 타가 주변을 함께 벤다.' }),
   'twilight-blade': job({ id: 'twilight-blade', name: '황혼검사', tier: 3, from: 'spellblade', role: 'melee', weapon: 'sword', stats: { str: 7, dex: 3, vit: 2 }, trial: 'trial-twilight-blade',
-    description: '빛과 허무의 경계를 검에 담는다. 공명 중 스킬이 한 단계 강해진다.' }),
+    description: '공명의 경계를 검에 담는다. 공명 중 스킬이 한 단계 강해진다.' }),
 
   // ── 기사: 검과 방패. 앞에서 버틴다 ──
   knight: job({ id: 'knight', name: '기사', tier: 1, role: 'tank', weapon: 'sword-shield', stats: { vit: 2, def: 2 },
@@ -78,7 +78,7 @@ export const JOBS: Record<JobId, JobDef> = {
   guardian: job({ id: 'guardian', name: '수호기사', tier: 2, from: 'knight', role: 'tank', weapon: 'sword-shield', stats: { vit: 4, def: 4 }, trial: 'trial-guardian',
     description: '적의 시선을 끌고 동료 대신 맞는다. 패링으로 적을 오래 휘청이게 한다.' }),
   paladin: job({ id: 'paladin', name: '성기사', tier: 2, from: 'knight', role: 'tank', weapon: 'sword-shield', stats: { vit: 4, def: 3, str: 1 }, trial: 'trial-paladin',
-    description: '방패에 신성을 담는다. 막을 때마다 주변 아군의 체력을 조금 채운다.' }),
+    description: '방패에 가호 술식을 담는다. 막을 때마다 주변 아군의 체력을 조금 채운다.' }),
   bulwark: job({ id: 'bulwark', name: '불괴기사', tier: 3, from: 'guardian', role: 'tank', weapon: 'sword-shield', stats: { vit: 6, def: 6 }, trial: 'trial-bulwark',
     description: '무너지지 않는 성벽. 큰 공격도 방패로 받아 낸다.' }),
   'radiant-knight': job({ id: 'radiant-knight', name: '성광기사', tier: 3, from: 'paladin', role: 'tank', weapon: 'sword-shield', stats: { vit: 6, def: 4, str: 2 }, trial: 'trial-radiant-knight',
@@ -120,9 +120,9 @@ export const JOBS: Record<JobId, JobDef> = {
   raider: job({ id: 'raider', name: '유격대장', tier: 3, from: 'scout', role: 'melee', weapon: 'dagger', stats: { dex: 9, vit: 3 }, trial: 'trial-raider',
     description: '덫과 독을 깔아 싸움터를 자기 편으로 만든다.' }),
 
-  // ── 클레릭: 둔기와 신성. 회복 ──
+  // ── 클레릭: 둔기와 치유 술식. 회복 ──
   cleric: job({ id: 'cleric', name: '클레릭', tier: 1, role: 'healer', weapon: 'mace', stats: { vit: 2, def: 2 },
-    description: '신성으로 아군을 치료하는 직업. 둔기로 몸도 지킨다.' }),
+    description: '치유 술식으로 아군을 치료하는 직업. 둔기로 몸도 지킨다.' }),
   priest: job({ id: 'priest', name: '사제', tier: 2, from: 'cleric', role: 'healer', weapon: 'mace', stats: { vit: 4, def: 3, dex: 1 }, trial: 'trial-priest',
     description: '회복과 정화에 힘을 쏟는다. 둔화·부식 같은 상태를 걷어 낸다.' }),
   'battle-priest': job({ id: 'battle-priest', name: '전투사제', tier: 2, from: 'cleric', role: 'melee', weapon: 'mace', stats: { str: 4, vit: 3, def: 1 }, trial: 'trial-battle-priest',
@@ -130,7 +130,7 @@ export const JOBS: Record<JobId, JobDef> = {
   'high-priest': job({ id: 'high-priest', name: '대사제', tier: 3, from: 'priest', role: 'healer', weapon: 'mace', stats: { vit: 6, def: 4, dex: 2 }, trial: 'trial-high-priest',
     description: '쓰러진 동료를 곧바로 일으킨다.' }),
   inquisitor: job({ id: 'inquisitor', name: '심판관', tier: 3, from: 'battle-priest', role: 'melee', weapon: 'mace', stats: { str: 6, vit: 4, def: 2 }, trial: 'trial-inquisitor',
-    description: '권속에게 특히 강한 신성의 일격.' }),
+    description: '권속에게 특히 강한 정화의 일격.' }),
 
   // ── 창술사 (추천): 긴 창. 사거리와 돌진 ──
   lancer: job({ id: 'lancer', name: '창술사', tier: 1, role: 'melee', weapon: 'spear', stats: { str: 2, dex: 2 },

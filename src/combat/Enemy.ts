@@ -1272,7 +1272,7 @@ export class Enemy {
     return this.boss && isCharger(this.kind) ? base * (BOSS.chargeDistance + BOSS.chargeOvershoot) / BOSS.chargeDistance : base;
   }
 
-  /** 정예(상급 이상) 또는 보스 */
+  /** 정예(각 등급의 강화 개체) 또는 보스 */
   get elite(): boolean {
     return this.boss || isEliteKind(this.kind);
   }

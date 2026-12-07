@@ -474,14 +474,18 @@ export function chapterTwoDialogue(npc: NpcId, state: QuestState): DialogueLine[
       linea: [{ speaker: '리네아', portrait: 'linea', text: '내 증상은 매일 일지에 적어 둘게. 시온, 무리하지 말고 꼭 돌아와.' }],
       herman: [{ speaker: '헤르만', portrait: 'herman', text: '마을 걱정은 말게. 고개 너머에서도 부디 몸 조심하게나.' }],
     } : {}),
-    ...(ferryInnRepaired(state) ? {
-      'innkeeper-wife': [{ speaker: '핀의 어머니', portrait: 'innkeeper-wife', text: '갈대 덕분에 지붕에서 물이 뚝 그쳤어요. 정말 고마워요, 시온.' }],
-    } : state['night-bell']?.status === 'done' ? {
+    ...(state['night-bell']?.status === 'done' && !ferryInnRepaired(state) ? {
       // 종소리의 밤: 그날 밤 솜을 끼고 깊이 잠들어 남편이 나가는 줄도 몰랐다.
       'innkeeper-wife': [
         { speaker: '핀의 어머니', portrait: 'innkeeper-wife', text: '어젯밤 일은 핀한테 들었어요. 저는 솜을 꼭 끼고 자느라… 그이가 나가는 줄도 몰랐어요.' },
         { speaker: '핀의 어머니', portrait: 'innkeeper-wife', text: '손님 덕분에 그이가 돌아왔어요. 이 은혜를 어떻게 갚아야 할지.' },
       ],
+    } : ferryInnRepaired(state) ? {
+      'innkeeper-wife': state['night-bell']?.status === 'done'
+        ? [
+          { speaker: '핀의 어머니', portrait: 'innkeeper-wife', text: '지붕도 고쳐 주시고, 밤에는 그이까지 구해 주셨어요… 정말 고마워요, 손님.' },
+        ]
+        : [{ speaker: '핀의 어머니', portrait: 'innkeeper-wife', text: '갈대 덕분에 지붕에서 물이 뚝 그쳤어요. 정말 고마워요, 손님.' }],
     } : {}),
     // 종소리의 밤 끝에 핀이 "아는 걸 다 말해 주겠다"고 했다. 그 이야기(퀘스트 8)는 가족들을 다 만난 뒤에 듣는다.
     ...(state['night-bell']?.status === 'done' ? {
@@ -499,30 +503,35 @@ export function chapterTwoDialogue(npc: NpcId, state: QuestState): DialogueLine[
         ? '토비까지… 그, 쌀과 등불은 계속 나눠 드리겠습니다. 곧, 곧 괜찮아질 겁니다.'
         : '그놈 일은 제가 맡았습니다. 마을을 겁준 대가는 단단히 치르게 하지요. 이제 곧 괜찮아질 겁니다.' }],
     } : {}),
-    // 퀘스트 11 뒤: 모르간은 강가에서 배를 손본다. 그의 일은 시온·에반·마르타만 안다.
-    ...(state['missing-bronze']?.status === 'done' ? {
+    // 퀘스트 11 자백 뒤(step 4~5 및 완료 후): 모르간은 강가에서 배를 손본다. 에반도 섬에 가기로 합의한 상태다.
+    ...((missingBronzeStep(state) ?? -1) >= 4 || state['missing-bronze']?.status === 'done' ? {
       morgan: [{ speaker: '모르간', portrait: 'morgan', text: state['bell-tongue']?.status === 'done'
         ? '배 바닥은 다 메웠소. 말뚝 물길은 내 손이 기억하지. 섬까지는… 내가 젓겠소.'
         : '배 바닥을 손보는 중이오. …추 이야기라면, 내가 늪에 버린 거요.' }],
-      'bell-ringer-mother': [{ speaker: '사내의 어머니', portrait: 'bell-ringer-mother', text: state['medicine-debt']?.status === 'done'
-        ? '약이 잘 들어요. 아들이 요즘은 일찍 들어와요. 고마워요, 젊은이.'
-        : '우리 아들이 자꾸 늦게 오는구나. 내 약 때문에 무리하는 건 아닌지….' }],
-      ...(state['medicine-debt']?.status === 'done' ? {
-        'bell-ringer': [{ speaker: '종을 울리던 사내', portrait: 'bell-ringer', text: '…어머니 약값은 제가 벌어서 갚겠습니다. 이번엔 정직하게요.' }],
+      evan: [{ speaker: '에반', portrait: 'evan', text: state['bell-tongue']?.status === 'done'
+        ? '종과 귀마개 준비가 끝나는 대로 곧장 떠나자. 내 딸이 거기 있다.'
+        : '종에 추를 달고 귀마개가 준비되면 나도 함께 건너간다. 배는 여기서 지키고 있지.' }],
+      ...(state['missing-bronze']?.status === 'done' ? {
+        'bell-ringer-mother': [{ speaker: '사내의 어머니', portrait: 'bell-ringer-mother', text: state['medicine-debt']?.status === 'done'
+          ? '약이 잘 들어요. 아들이 요즘은 일찍 들어와요. 고마워요, 젊은이.'
+          : '우리 아들이 자꾸 늦게 오는구나. 내 약 때문에 무리하는 건 아닌지….' }],
+        ...(state['medicine-debt']?.status === 'done' ? {
+          'bell-ringer': [{ speaker: '종을 울리던 사내', portrait: 'bell-ringer', text: '…어머니 약값은 제가 벌어서 갚겠습니다. 이번엔 정직하게요.' }],
+        } : {}),
       } : {}),
     } : {}),
     ...(state['kite-again']?.status === 'done' ? {
       finn: [{ speaker: '핀', portrait: 'finn', text: '형, 우리 연 봤지? 섬보다 높이 떴어! 다음엔 아빠도 데려와서 같이 날릴 거야.' }],
     } : {}),
     ...(state['river-angler']?.status === 'done' ? {
-      'fishing-elder': [{ speaker: '낚시 노인', portrait: 'fishing-elder', text: '물이 조용하니 고기도 순해졌어. 새벽 종소리가 다시 들리면, 그땐 같이 첫 배를 타세.' }],
+      'fishing-elder': [{ speaker: '낚시 노인', portrait: 'fishing-elder', text: '물이 조용하니 고기도 순해졌어. 새벽 종소리도 다시 들리니, 다음엔 같이 첫 배를 타세.' }],
     } : {}),
     ...(state['tangled-nets']?.status === 'done' ? {
       'ferry-fisher': [{ speaker: '나루 어부', portrait: 'ferry-fisher', text: '그물 세 개가 말끔히 풀렸어. 덕분에 안개가 걷히면 바로 배를 띄울 수 있겠군.' }],
     } : {}),
     ...(missingOpen ? {
       'mill-apprentice': [{ speaker: '방앗간 젊은이', portrait: 'mill-apprentice', text: '형이… 군대에서 돌아오지 못한 친구 이름을 불렀어요.' }],
-      'fisher-daughter': [{ speaker: '어부의 딸', portrait: 'fisher-daughter', text: '아빠가 강에서 잃은 형 이름을 불렀어.' }],
+      'fisher-daughter': [{ speaker: '어부의 딸', portrait: 'fisher-daughter', text: '아빠가 강에서 잃은 형 이름을 불렀어요.' }],
       'herbalist-elder': [{ speaker: '약초 가게 할머니', portrait: 'herbalist-elder', text: '영감이 먼저 간 딸아이를 찾는다고 문을 열었지.' }],
     } : {}),
     // 퀘스트 14 "안개를 잣는 자" 뒤: 안개가 걷히고 실종자들이 돌아온 뒤의 평소 대사
@@ -540,6 +549,9 @@ export function chapterTwoDialogue(npc: NpcId, state: QuestState): DialogueLine[
         finn: [{ speaker: '핀', portrait: 'finn', text: '안개가 걷혔어! 토비 형도 돌아왔고, 이제 밤에도 안 무서워.' }],
       } : {}),
       'fog-innkeeper': [{ speaker: '여관 주인', portrait: 'fog-innkeeper', text: '안개가 걷히고 나니 밤이 이렇게 조용했나 싶구먼. 언제든 편히 쉬어 가게.' }],
+      'innkeeper-wife': [{ speaker: '핀의 어머니', portrait: 'innkeeper-wife', text: ferryInnRepaired(state)
+        ? '안개도 걷히고 지붕도 말끔해져서 한시름 놓았어요. 언제든 편히 쉬고 가세요, 손님.'
+        : '안개가 걷히고 나니 밤잠을 편히 잘 수 있게 됐어요. 정말 고마워요, 손님.' }],
       'ferry-fisher': [{ speaker: '나루 어부', portrait: 'ferry-fisher', text: '안개가 걷혀서 이제 다시 배를 띄울 수 있어! 강바람이 아주 상쾌하군.' }],
       'mill-apprentice': [{ speaker: '방앗간 젊은이', portrait: 'mill-apprentice', text: '형이 돌아왔어요. …정말 고맙습니다. 대장간에서 제가 저지른 일도 평생 잊지 않겠습니다.' }],
       'fisher-daughter': [{ speaker: '어부의 딸', portrait: 'fisher-daughter', text: '아빠가 무사히 돌아오셨어요. 이제 다시 같이 그물을 손볼 수 있어요.' }],
@@ -894,7 +906,7 @@ export const ISLAND_INSPECTIONS: Record<string, DialogueLine[]> = {
     { speaker: '섬의 사당', text: '사당 안쪽 마루에 그을린 놋쇠 등잔이 놓여 있다. 오래 비어 있던 접시에 먼지와 마른 이슬 자국이 앉았다.' },
     { speaker: '섬의 사당', text: '시온이 기름을 붓고 쑥 심지를 꽂아 불을 붙였다. 맑은 연기가 한 줄 피어오르고, 작은 불꽃이 흔들리다 곧게 선다.' },
     { speaker: '섬의 사당', text: '불빛이 사당 문 밖 마당까지 번졌다. 강 건너 나루에서도 보일 것이다.' },
-    { speaker: '시온', portrait: 'hero-neutral', text: '(에반 씨에게 알려 드리자.)' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '(에반 할아버지께 알려 드리자.)' },
   ],
   'story-island-fork': [
     { speaker: '갈림길', text: '길이 둘로 갈린다. 두 길 입구마다 물결무늬를 새긴 표지석이 서 있다. 둘 다 오른쪽을 가리킨다.' },
@@ -912,7 +924,7 @@ export const ISLAND_INSPECTIONS: Record<string, DialogueLine[]> = {
   'story-island-cocoons': [
     { speaker: '사당 마당', text: '사당 둘레에 사람 크기의 안개 고치가 여섯 개 놓여 있다. 안에서 사람들이 숨을 쉬며 잠들어 있다. 고치의 이슬이 입술을 적신다.' },
     { speaker: '사당 마당', text: '가장 먼저 사라진 어부의 고치는 거의 투명하다. 그는 몰라보게 야위었다.' },
-    { speaker: '시온', portrait: 'hero-neutral', text: '…꿈을 먹히고 있어. 오래 버티지 못해. 에반 씨와 모르간 씨를 불러와야 해.' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '…꿈을 먹히고 있어. 오래 버티지 못해. 에반 할아버지와 모르간 씨를 불러와야 해.' },
   ],
 };
 Object.assign(CHAPTER_TWO_INSPECTIONS, ISLAND_INSPECTIONS, CHAPTER_THREE_INSPECTIONS);

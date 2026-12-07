@@ -54,4 +54,4 @@
 - 1장 습격에서 쓰러진 일반 경비병은 전용 그림을 쓴다. 갈대밭 늪의 잠복 마물은 멀리 있을 때 몸을 숨기고, 시온이 접근하면 출현한 뒤 물줄기 공격을 한다.
 - `?map=east-stream&npcs=support&actor=toby&action=sleepwalk`에서 토비가 몽유로 걷는다. `actor=fisher-daughter&action=walk`처럼 지정하면 인물의 보행을 확인할 수 있다.
 - `?map=east-stream&npcs=all&actor=evan&action=rope-pull`처럼 인물 ID와 등록된 동작 이름을 지정해 다음 장면의 원화를 본다. 예를 들어 `actor=bell-ringer&action=caught`로 붙잡힌 종 사내를 확인할 수 있다.
-- `?map=east-stream&npcs=rescue`와 `?map=east-stream&npcs=bell-carry`는 각각 실종자 네 명의 구출과 종 운반을 재생한다. `?map=reed-swamp&monsters=mist-weaver`에서 안개를 잣는 자와 본체 그림자를 확인한다.
+- `?map=east-stream&npcs=rescue`와 `?map=east-stream&npcs=bell-carry`는 각각 조안·토비를 제외한 실종자 네 명의 구출과 종 운반을 재생한다. `?map=reed-swamp&monsters=mist-weaver`에서 안개를 잣는 자와 본체 그림자를 확인한다.
