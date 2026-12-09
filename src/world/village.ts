@@ -55,7 +55,7 @@ export function preloadVillage(scene: Phaser.Scene, map: GameMap): void {
   if (map.id === 'willow-village') preloadWillowVillage(scene);
   if (map.id === 'reed-swamp') preloadFerryVillage(scene, 'reeds');
   if (map.id === 'abandoned-foundry') preloadFoundry(scene);
-  if (map.id === 'east-bank') preloadFoundryTracks(scene);
+  if (map.id === 'east-bank' || map.id === 'river-road') preloadFoundryTracks(scene);
   if (map.indoorThreshold && map.props.length) preloadFerryInterior(scene, map.props);
   if (perimeterPieces(map.id).length && !scene.textures.exists(PERIMETER_TEXTURE)) scene.load.image(PERIMETER_TEXTURE, perimeter);
   for (const [key, url] of [['village-ground', ground], ['village-buildings', buildings], ['village-props', props]]) {

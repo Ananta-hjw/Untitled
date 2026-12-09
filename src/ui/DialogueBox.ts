@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import enokPortrait from '../assets/characters/enok/dialogue-768.webp?url';
 import basquePortrait from '../assets/characters/basque/dialogue-768.webp?url';
 import donaPortrait from '../assets/characters/dona/dialogue-768.webp?url';
 import arinPortrait from '../assets/characters/arin/dialogue-768.webp?url';
@@ -51,6 +52,7 @@ import type { DialogueLine, Portrait } from '../story/dialogues';
 
 const FONT = 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
 const PORTRAITS: Record<Portrait, { key: string; url: string }> = {
+  enok: { key: 'portrait-enok', url: enokPortrait },
   'basque': { key: 'portrait-basque', url: basquePortrait },
   'dona': { key: 'portrait-dona', url: donaPortrait },
   'arin': { key: 'portrait-arin', url: arinPortrait },

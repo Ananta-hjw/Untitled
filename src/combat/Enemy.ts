@@ -9,7 +9,7 @@ import type { NavGrid } from '../world/navGrid';
 import type { WalkArea } from '../world/walkArea';
 import { MonsterSprite, waterShotTexture } from './MonsterSprite';
 import { BRONZE_ART, MUD_ART, RIPPLE_FRAMES } from '../world/bronzeArt';
-import { MONSTERS, WATER_SHOT, isCharger, isEliteKind, isWaterShooter, monsterKind, enemyHitReaches, staggerMaxOf, type EnemyHit, type EnemyKey, type MonsterKind, type MonsterStats } from './monsterTypes';
+import { HOUND_BREATH, MONSTERS, WATER_SHOT, isCharger, isEliteKind, isWaterShooter, monsterKind, enemyHitReaches, staggerMaxOf, type EnemyHit, type EnemyKey, type MonsterKind, type MonsterStats } from './monsterTypes';
 import { STAGGER, applyStaggerAmount, applyStaggerHit, createStagger, isStaggerRegenerating, isStaggerStunned, resetStagger, staggerStunRatio, stepStagger, type StaggerHitResult, type StaggerState } from './stagger';
 import { ENEMY_COMBO, pickCombo, type ComboPattern } from './enemyCombo';
 import { buildMeleeLungeHit, plannedMeleeLunge, stepAimTracking, trackLockMs, trackingTurnRate } from './enemyTracking';
@@ -81,6 +81,9 @@ export class Enemy {
   private timer = 0;
   private attackStartedAt?: number;
   private strikeLanded = false;
+  houndBreath = false;
+  private breathReadyAt = 0;
+  private breathArea?: Phaser.GameObjects.Graphics;
   /** 이번 공격의 예고 안광을 이미 띄웠는지 */
   private glintShown = false;
   /** 패링으로 경직되어 휘청이는 기한(게임 시계)과 머리 위 경직 표시 */
@@ -305,10 +308,14 @@ export class Enemy {
           : charge ? Math.hypot(dx, dy) <= (this.boss ? BOSS.chargeRange : this.kind === 'fog-crow' ? 165 : 250) && area.hasClearPath(c.x, c.y, opponent.x, opponent.y)
           : this.kind === 'river-fish-hunter' ? Math.hypot(dx, dy) <= 145
           : Math.abs(dx) < ENEMY.attackRangeX && Math.abs(dy) < ENEMY.attackRangeY;
-        if (inRange) {
+        const distance = Math.hypot(dx, dy);
+        this.houndBreath = this.kind === 'ashen-hound' && time >= this.breathReadyAt
+          && distance >= HOUND_BREATH.minRange && distance <= HOUND_BREATH.range && area.hasClearPath(c.x, c.y, opponent.x, opponent.y);
+        if (inRange || this.houndBreath) {
+          if (this.houndBreath) this.breathReadyAt = time + HOUND_BREATH.cooldownMs;
           // 보스는 1페이즈 2연타(BOSS.chain), 2페이즈 3연타(BOSS.phaseTwoChain) 돌진을 잇달아 한다.
           // 연타를 쓰는 적은 연타 묶음(enemyCombo.ts) 하나를 골라 몰아친다.
-          const pattern = this.boss ? undefined : pickCombo(this.kind, Math.random());
+          const pattern = this.boss || this.houndBreath ? undefined : pickCombo(this.kind, Math.random());
           const total = this.boss ? (this.phase === 2 ? BOSS.phaseTwoChain : BOSS.chain) : pattern?.length ?? 1;
           this.comboWindups = pattern;
           this.comboIndex = 0;
@@ -960,6 +967,7 @@ export class Enemy {
   }
 
   respawn(x: number, y: number): void {
+    this.breathReadyAt = 0;
     this.poise = FRESH_POISE;
     this.clearDecoy();
     this.clearGhosts();
@@ -1040,6 +1048,8 @@ export class Enemy {
     this.swingCued = false;
     this.lungeProgress = 0;
     this.waterJet?.clear();
+    this.houndBreath = false;
+    this.breathArea?.clear();
     if (this.character.sprite instanceof MonsterSprite) this.character.sprite.endStrike();
   }
 
@@ -1061,7 +1071,7 @@ export class Enemy {
     }
     this.chargeProgress = 0;
     this.swingCued = false;
-    const base = this.boss ? bossWindupMs(this.phase, this.comboIndex) : (this.comboWindups?.[this.comboIndex] ?? this.stats.windupMs);
+    const base = this.boss ? bossWindupMs(this.phase, this.comboIndex) : (this.houndBreath ? HOUND_BREATH.windupMs : this.comboWindups?.[this.comboIndex] ?? this.stats.windupMs);
     this.windupMs = base * (time < this.chillUntil ? this.chillWindup : 1);
     this.lungeDist = plannedMeleeLunge(this.kind, distance);
     this.lungeProgress = 0;
@@ -1130,7 +1140,7 @@ export class Enemy {
     }
 
     // 3) 근접 적 전진 스텝(Forward Lunge): 잠근 2D 방향으로 실제 몸을 훅 미끄러뜨려 걷기 날먹 회피를 차단한다.
-    const meleeLunge = !this.waterJet && !isCharger(this.kind) && !isWaterShooter(this.kind);
+    const meleeLunge = !this.houndBreath && !this.waterJet && !isCharger(this.kind) && !isWaterShooter(this.kind);
     if (meleeLunge && elapsed >= windupMs) {
       if (this.lungeProgress === 0) {
         this.lungeStartX = c.x;
@@ -1149,7 +1159,17 @@ export class Enemy {
     }
 
     if (sprite instanceof MonsterSprite) {
-      sprite.showAttack(elapsed, windupMs, strikeMs, returnMs);
+      if (this.houndBreath) {
+        sprite.showHoundBreath(elapsed, windupMs, strikeMs, this.aim);
+        const angle = Math.atan2(this.aim.y, this.aim.x);
+        this.breathArea ??= this.scene.add.graphics().setName('hound-breath-area');
+        const alpha = elapsed < strikeAt ? .18 : .46 * Math.max(0, (endAt - elapsed) / returnMs);
+        this.breathArea.clear().setDepth(c.y - 1).fillStyle(0x9a819d, alpha).beginPath()
+          .slice(c.x, c.y, HOUND_BREATH.range, angle - HOUND_BREATH.halfAngle, angle + HOUND_BREATH.halfAngle)
+          .closePath().fillPath();
+      } else {
+        sprite.showAttack(elapsed, windupMs, strikeMs, returnMs);
+      }
       if (this.waterJet) {
         if (elapsed < windupMs) this.waterJet.warn(elapsed / windupMs);
         else if (elapsed >= strikeAt) this.waterJet.fade(elapsed - strikeAt, returnMs);
@@ -1205,9 +1225,15 @@ export class Enemy {
     if (elapsed >= strikeAt && !this.strikeLanded && !this.waterJet && !isCharger(this.kind)) {
       this.strikeLanded = true;
       this.lastStrikeAt = this.attackStartedAt + strikeAt;
-      if (sprite instanceof MonsterSprite) sprite.showAttack(strikeAt - 1, windupMs, strikeMs, returnMs);
-      if (isWaterShooter(this.kind)) this.fireProjectile(time);
-      else onStrike(this, buildMeleeLungeHit(this.kind, this.lungeStartX, this.lungeStartY, c.x, c.y, this.aim));
+      if (this.houndBreath) {
+        if (sprite instanceof MonsterSprite) sprite.showHoundBreath(strikeAt - 1, windupMs, strikeMs, this.aim);
+        onStrike(this, { fromX: c.x, fromY: c.y, toX: c.x, toY: c.y, radiusX: 0, radiusY: 0,
+          dx: this.aim.x, dy: this.aim.y, melee: true, cone: HOUND_BREATH });
+      } else {
+        if (sprite instanceof MonsterSprite) sprite.showAttack(strikeAt - 1, windupMs, strikeMs, returnMs);
+        if (isWaterShooter(this.kind)) this.fireProjectile(time);
+        else onStrike(this, buildMeleeLungeHit(this.kind, this.lungeStartX, this.lungeStartY, c.x, c.y, this.aim));
+      }
       if (this.state !== 'windup') return;
     }
     if (elapsed >= endAt) {
@@ -1223,6 +1249,8 @@ export class Enemy {
       this.timer = this.attackStartedAt + endAt + (chained ? (this.boss ? BOSS.chainGapMs : ENEMY_COMBO.gapMs) : recoverMs);
       this.attackStartedAt = undefined;
       this.waterJet?.clear();
+      this.houndBreath = false;
+      this.breathArea?.clear();
       sprite.setPosition(0, 0).setScale(1);
       if (sprite instanceof MonsterSprite) sprite.endStrike();
       this.applyDeferredParry(time);

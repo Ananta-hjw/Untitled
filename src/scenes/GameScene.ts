@@ -150,7 +150,7 @@ import { Minimap } from '../ui/Minimap';
 import { QuestTracker } from '../ui/QuestTracker';
 import { QuestJournal } from '../ui/QuestJournal';
 import { StoryChoice } from '../ui/StoryChoice';
-import { chapterThreeKillCounts, chapterThreeSpawns, chapterThreeSpawnsAnyStep, willowInnRestOpen } from '../story/chapterThree';
+import { RIVER_ROAD_PILGRIM_ART, chapterThreeNpcs, chapterThreeKillCounts, chapterThreeSpawns, chapterThreeSpawnsAnyStep, willowInnRestOpen } from '../story/chapterThree';
 import { CLINIC_BED_SPOT, HOME_BED_SPOT, REST_POINTS, herbBonus, REST_SAVE_KEY, canRest, parseRestPoint, serializeRestPoint, type RestPointId } from '../story/restPoints';
 import { DUSK_MOTH_POINTS, SIA_KNOT_SPOT, chapterPhase, raidDoorBlock, chapterNpcs, chapterSpots, chapterDialogue, chapterCanTalk, hasDuskMoths, lineaRecovery, isDusk, raidSpawns, raidSpawnsAnyStep, villageSignDialogue, INSPECTION_LINES, type RaidSpawn } from '../story/chapterOne';
 import { BOSS, entersPhaseTwo } from '../combat/bossPattern';
@@ -953,6 +953,7 @@ export class GameScene extends Phaser.Scene {
     const preview = this.previewNpcGroup;
     preloadNpcs(this, [...NPCS, FERN, ...this.map.npcs, ...GUARDS, ...chapterTwoPreviewNpcs({ x: 0, y: 0 }),
       ...(this.mapId === 'ferry-village' || this.mapId === 'reed-swamp' || this.mapId.startsWith('in-ferry-') || this.mapId === 'mist-island' ? FERRY_PEOPLE : []),
+      ...(this.mapId === 'river-road' ? RIVER_ROAD_PILGRIM_ART : []),
       ...chapterTwoNpcs(this.quests, this.mapId), ...this.islandActionNpcs()], !!preview);
     if (isFerryArtPreview(preview)) preloadFerryArtPreview(this, preview);
     preloadStorySpotArt(this, this.mapId);
@@ -4335,7 +4336,12 @@ export class GameScene extends Phaser.Scene {
 
   private refreshQuests(deferShade = false): void {
     if (this.player && !this.bossAwaitingApproach) this.syncRaidEnemies();
-    if (this.player) { this.syncStoryPhantoms(); this.syncRiverAnglers(); this.syncChapterThreeFoes(); }
+    if (this.player) {
+      this.syncStoryPhantoms();
+      this.syncRiverAnglers();
+      this.syncChapterThreeFoes();
+      this.syncRiverRoadPilgrims();
+    }
     if (!deferShade) this.drawChapterShade(this.scale.gameSize.width);
     this.syncFerryNight();
     this.syncFernCart();
@@ -4487,6 +4493,26 @@ export class GameScene extends Phaser.Scene {
       const enemy = new Enemy(this, spawn.key, spawn.x, spawn.y, RIVER_ANGLER_LEVEL);
       this.enemies.push(enemy);
       this.riverAnglers.push(enemy);
+    }
+  }
+
+  /** 순례자 등장, 에녹의 지팡이 회수, 일행의 출발을 같은 맵에서 바로 반영한다. */
+  private syncRiverRoadPilgrims(): void {
+    if (this.mapId !== 'river-road' || this.previewNpcGroup) return;
+    const defs = chapterThreeNpcs(this.quests, this.mapId) ?? [];
+    for (const npc of this.npcs) {
+      if (npc.def.id !== 'enok' && npc.def.id !== 'pilgrim-a' && npc.def.id !== 'pilgrim-b') continue;
+      const def = defs.find(d => d.id === npc.def.id);
+      if (def && def.visualSkin === npc.def.visualSkin) continue;
+      this.interactables = this.interactables.filter(spot => spot !== npc.spot);
+      npc.destroy();
+    }
+    this.npcs = this.npcs.filter(npc => npc.active);
+    for (const def of defs) {
+      if (this.npcById(def.id)) continue;
+      const npc = new Npc(this, def);
+      this.npcs.push(npc);
+      this.interactables.push(npc.spot);
     }
   }
 
@@ -5206,7 +5232,7 @@ export class GameScene extends Phaser.Scene {
     const now = this.now;
     if (!player.alive || this.dialogue.isOpen) return false;
     const reaches = (x: number, y: number) => hit
-      ? enemyHitReaches(hit, x, y) && (enemy.kind !== 'swamp-lurker' || this.walkArea.hasClearPath(hit.fromX, hit.fromY, x, y, 4))
+      ? enemyHitReaches(hit, x, y) && ((!hit.cone && enemy.kind !== 'swamp-lurker') || this.walkArea.hasClearPath(hit.fromX, hit.fromY, x, y, 4))
       : strikeReaches(c.x, c.y, c.facing, x, y);
     if (!reaches(player.x, player.y)) {
       const defender = [...this.npcs.filter(npc => !this.awayNpcs.has(npc)), ...this.companionFighters()].filter(npc => npc.canFight && reaches(npc.x, npc.y))
@@ -6085,6 +6111,11 @@ export class GameScene extends Phaser.Scene {
   private onEnemySwing(enemy: Enemy): void {
     if (!this.player.alive || this.dialogue.isOpen || this.opening || this.playFestival) return;
     const c = enemy.character, aim = enemy.aimVector;
+    if (enemy.houndBreath) {
+      this.impacts.dust(c.x + aim.x * 86, c.y + aim.y * 86, 8, this.now, 95);
+      this.combatAudio.playEnemySwing(false);
+      return;
+    }
     // 돌진은 몸이 빛줄기를 지나쳐 가므로 더 앞쪽에 띄운다.
     const lead = enemy.boss ? 150 : isCharger(enemy.kind) ? 120 : 46;
     const x = c.x + aim.x * lead, y = c.y - Math.round((enemy.stats.height || 96) * 0.45) + aim.y * lead * 0.4;

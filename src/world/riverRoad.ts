@@ -1,3 +1,4 @@
+import { foundryTexture } from './abandonedFoundry.ts';
 import type { GameMap, Point } from './maps.ts';
 import type { VillageProp } from './villageLayout.ts';
 
@@ -37,6 +38,9 @@ const PROPS: VillageProp[] = [
   bush(700, 1050), bush(760, 1500, 120),
   // 숲에서 지류로 넘어가는 언덕
   tree('oak', 1180, 380, 280), tree('pine', 1500, 2250, 220), tree('oak', 2050, 2300, 300),
+  // 동쪽 강변에서 본 자국이 강가 길 여울까지 이어진다.
+  { frame: 'ford-beast-tracks', texture: foundryTexture('ford-beast-tracks'), x: 2300, y: 1250, width: 215, depth: -50 },
+  { frame: 'ford-beast-tracks', texture: foundryTexture('ford-beast-tracks'), x: FORD_FOOTPRINTS.x, y: 1155, width: 270, depth: -50 },
   // 여울가 바위와 이끼 바위(흰 꽃 표식)
   { frame: 'boulders', x: WHITE_FLOWER_STONE.x + 60, y: WHITE_FLOWER_STONE.y - 30, width: 170, footprint: { rx: 74, ry: 28 } },
   { frame: 'rock', x: 2180, y: 1070, width: 90, footprint: { rx: 34, ry: 15 } },

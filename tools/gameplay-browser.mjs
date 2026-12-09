@@ -6778,6 +6778,79 @@ test('버들목 주민 네 명이 각자의 걷기 시트와 대화 초상화를
   }
 });
 
+test('3장 메인 1에서 순례자와 여울 발자국, 사냥개 숨결, 취침 그림을 재생한다', async () => {
+  await load('river-road&companion=none');
+  const storageKeys = ['untitled-rpg.quests', 'untitled-rpg.rest'];
+  const saved = await evaluate(`${JSON.stringify(storageKeys)}.map(key => localStorage.getItem(key))`);
+  const questIndex = QUESTS.findIndex(quest => quest.id === 'white-flower-mark');
+  const completed = Object.fromEntries(QUESTS.slice(0, questIndex).filter(quest => quest.main).map(quest => [quest.id, {
+    status: 'done', count: (quest.steps?.at(-1) ?? quest.objective).need,
+    ...(quest.steps ? { step: quest.steps.length - 1 } : {}),
+  }]));
+  const visit = async (map, step) => {
+    const quests = { ...completed, 'white-flower-mark': { status: 'active', count: 0, step } };
+    await evaluate(`localStorage.setItem('${storageKeys[0]}', ${JSON.stringify(serializeQuests(quests))}); true`);
+    await load(`${map}&companion=none`);
+  };
+  try {
+    await visit('river-road', 1);
+    const road = await evaluate(`(() => {
+      const s = window.__game.scene.getScene('game');
+      const enok = () => s.npcs.find(npc => npc.def.id === 'enok');
+      const tracks = s.children.list.filter(o => o.name === 'village-prop-ford-beast-tracks' && o.texture.key !== '__MISSING').length;
+      s.questEvent({ type: 'inspect', map: 'river-road', spot: 'white-flower-mark' });
+      const pilgrims = s.npcs.filter(npc => npc.def.id.startsWith('pilgrim-')).map(npc => npc.figure.texture.key);
+      const earlyEnok = enok().figure.texture.key;
+      for (const monster of ['shoal-glider', 'water-magpie']) {
+        for (let i = 0; i < 3; i++) s.questEvent({ type: 'kill', map: 'river-road', monster });
+      }
+      const recoveredEnok = enok().figure.texture.key;
+      s.openDialogue(enok().spot);
+      for (let i = 0; i < 4 && !s.dialogue.portrait.visible; i++) s.dialogue.advance();
+      const portrait = s.dialogue.portrait.texture.key;
+      while (s.dialogue.isOpen) s.dialogue.advance();
+      return { tracks, pilgrims, earlyEnok, recoveredEnok, portrait, departed: !enok() };
+    })()`);
+    assert.deepEqual(road, { tracks: 2, pilgrims: ['npc-pilgrim-a-cardinal', 'npc-pilgrim-b-cardinal'],
+      earlyEnok: 'npc-mill-apprentice-cardinal', recoveredEnok: 'npc-enok-cardinal', portrait: 'portrait-enok', departed: true });
+
+    await visit('willow-field', 8);
+    const breath = await evaluate(`(() => {
+      const s = window.__game.scene.getScene('game'), p = s.player;
+      const e = s.enemies.find(enemy => enemy.kind === 'ashen-hound');
+      const c = e.character;
+      p.placeAt(c.x - 150, c.y);
+      const initialHp = p.hp, x = c.x, y = c.y, frames = new Set();
+      for (let i = 0; i < 59; i++) {
+        s.now = 10000 + i * 16;
+        e.update(s.now, .016, p, s.walkArea, s.nav, s.onEnemyStrike);
+        if (c.sprite.image.texture.key === 'monster-ashen-hound-breath') frames.add(c.sprite.image.frame.name);
+      }
+      return { frames: frames.size, stationary: x === c.x && y === c.y, hit: p.hp < initialHp, marked: s.corrosionMarkUntil > s.now };
+    })()`);
+    assert.deepEqual(breath, { frames: 4, stationary: true, hit: true, marked: true });
+
+    await visit('in-willow-inn', 10);
+    const stay = await evaluate(`(() => {
+      const s = window.__game.scene.getScene('game');
+      s.openDialogue(s.npcs.find(npc => npc.def.id === 'willow-innkeeper').spot);
+      while (s.dialogue.isOpen) s.dialogue.advance();
+      const shot = s.children.getByName('rest-bedroom-shot');
+      const hero = shot?.getByName('rest-hero-pose');
+      const start = [hero?.texture.key, hero?.frame.name, shot?.getByName('rest-bedroom')?.texture.key];
+      for (let i = 0; i < 180; i++) s.update(0, 16);
+      return { start, morning: !s.traveling, completed: s.quests['white-flower-mark'].status };
+    })()`);
+    assert.deepEqual(stay, { start: ['hero-rest-sleep', 'asleep', 'rest-guest-room'], morning: true, completed: 'done' });
+  } finally {
+    await evaluate(`${JSON.stringify(storageKeys)}.forEach((key, i) => {
+      const value = ${JSON.stringify(saved)}[i];
+      if (value === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, value);
+    })`);
+  }
+});
+
 test('갈대밭 연습에서 시아의 환영과 안개 보스의 시트를 실제 행동으로 재생한다', async () => {
   await load('reed-swamp&companion=none&monsters=mist-weaver');
   const checks = await evaluate(`(() => {

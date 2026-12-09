@@ -62,6 +62,8 @@ const TRANSITIONS: Partial<Record<MonsterArt, { frames: typeof SWAMP_TRANSITIONS
   'mud-maw': { frames: { burrow: mawBurrow.frames, emerge: mawEmerge.frames }, body: 344 },
 };
 const SWAMP_FRAME_MS = 120;
+const HOUND_BREATH_KEY = 'monster-ashen-hound-breath';
+const HOUND_BREATH_CELL = 188;
 // 입을 벌린 타격 프레임에서 잰 입 위치. 원본 시트 px, 프레임의 기준점 상대 좌표.
 const SWAMP_MOUTH: Record<Direction8, [number, number]> = {
   down: [13, -119], left: [-100, -97], right: [99, -97], up: [13, -223],
@@ -111,6 +113,9 @@ export function preloadMonsters(scene: Phaser.Scene, spawns: readonly { key: Ene
     if (special && !scene.textures.exists(keyFor(kind, special.sheet))) {
       scene.load.image(keyFor(kind, special.sheet), URLS[`../assets/monsters/${kind}/${special.sheet}.webp`]);
     }
+    if (kind === 'ashen-hound' && !scene.textures.exists(HOUND_BREATH_KEY)) {
+      scene.load.image(HOUND_BREATH_KEY, URLS['../assets/monsters/ashen-hound/breath.webp']);
+    }
     if (kind === 'fog-crow' && !scene.textures.exists('monster-fog-afterimage')) {
       scene.load.image('monster-fog-afterimage', URLS['../assets/monsters/fog-crow/afterimage-512.webp']);
     }
@@ -140,6 +145,7 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
   private motion: 'idle' | 'walk' = 'idle';
   private elapsed = 0;
   private attackPose?: number;
+  private houndBreathFrame?: number;
   private riverPose?: number;
   private riverDefeated = false;
   private special?: { name: string; next?: string; remaining: number };
@@ -202,6 +208,13 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
       const texture = scene.textures.get(keyFor(kind, special.sheet));
       for (const f of special.data.frames) {
         if (!texture.has(f.name)) texture.add(f.name, 0, f.x, f.y, f.w, f.h);
+      }
+    }
+    if (kind === 'ashen-hound') {
+      const texture = scene.textures.get(HOUND_BREATH_KEY);
+      for (let frame = 0; frame < 16; frame++) {
+        if (!texture.has(String(frame))) texture.add(String(frame), 0, frame % 4 * HOUND_BREATH_CELL, Math.floor(frame / 4) * HOUND_BREATH_CELL,
+          HOUND_BREATH_CELL, HOUND_BREATH_CELL);
       }
     }
     this.add(this.image);
@@ -368,7 +381,19 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
     this.attackPose = elapsed < windup ? 1 : elapsed < windup + strike ? 2 : elapsed < windup + strike + recovery ? 3 : undefined;
     this.showFrame();
   }
-  endStrike(): void { this.attackPose = undefined; this.riverPose = undefined; this.showFrame(); }
+  showHoundBreath(elapsed: number, windup: number, strike: number, aim: { x: number; y: number }): void {
+    const row = Math.abs(aim.x) > Math.abs(aim.y) ? (aim.x < 0 ? 1 : 2) : (aim.y < 0 ? 3 : 0);
+    const pose = elapsed < windup * .5 ? 0 : elapsed < windup ? 1 : elapsed <= windup + strike ? 2 : 3;
+    this.houndBreathFrame = row * 4 + pose;
+    this.showFrame();
+  }
+
+  endStrike(): void {
+    this.houndBreathFrame = undefined;
+    this.attackPose = undefined;
+    this.riverPose = undefined;
+    this.showFrame();
+  }
 
   get riverExposed(): boolean { return this.riverPose === 1 || this.riverPose === 2; }
 
@@ -419,6 +444,12 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
       const frame = atlas.data.frames.find(f => f.name === this.special?.name)!;
       this.image.setTexture(keyFor(this.kind, atlas.sheet), frame.name).setOrigin(frame.originX, frame.originY)
         .setScale(MONSTERS[this.kind].height / atlas.data.bodyHeight).setFlipX(this.direction.endsWith('left'));
+      return;
+    }
+    if (this.houndBreathFrame !== undefined) {
+      // 원화 4×4 칸의 공통 발 기준선과 대기 자세의 몸 높이를 맞춘다.
+      this.image.setTexture(HOUND_BREATH_KEY, String(this.houndBreathFrame)).setOrigin(.5, 165 / HOUND_BREATH_CELL)
+        .setScale(MONSTERS['ashen-hound'].height / 155).setFlipX(false);
       return;
     }
     const flight = this.kind === 'fog-crow' || this.kind === 'blink-fairy';
