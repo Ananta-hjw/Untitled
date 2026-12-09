@@ -24,7 +24,9 @@
 | `buildings/station.png` / `objects/station.webp` | **버들목 역참** — 청록 지붕·아치형 좌측 창·게시판·우측 여행 물품 처마·편지/나침반 간판 | `1024 × 680` |
 | `buildings/inn.png` / `objects/inn.webp` | **버들목 여관** — 연초록 지붕·좌측 돌 굴뚝(`in-willow-inn`과 일치)·2층 발코니·버들잎/잔 간판 | `1024 × 755` |
 | `buildings/store.png` / `objects/store.webp` | **버들목 잡화점** — 청록/크림 줄무늬 차양·진열대(물약 병·천·사과/약초 바구니)·주머니/바구니 간판 | `1024 × 742` |
-| `dona-house` *(예정)* | **도나와 아린의 집** — 흰 들꽃 창가 화분이 있는 아담한 단층 집 (추가 예정) | — |
+| `buildings/dona-house.png` / `objects/dona-house.webp` | **도나와 아린의 집** — 연초록 지붕·흰 들꽃 창가 화분·꽃통/화분·나무 벤치 | `1024 × 745` |
+| `buildings/house.png` / `objects/house.webp` | **버들목 민가** — 연초록 지붕·돌 굴뚝·측면 처마 장작·바구니와 물통 | `1024 × 736` |
+| `buildings/tree.png` / `objects/tree.webp` | **강가 버드나무** — 늘어진 버들가지 소품 (버들목·버들밭 공용) | `512 × 499` |
 
 ## 실내 (`interiors/rooms/`)
 

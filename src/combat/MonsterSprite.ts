@@ -41,7 +41,10 @@ const RIVER_SHEETS = [
   { key: 'monster-river-breach', url: riverAttackUrl, data: riverAttack },
 ] as const;
 export const waterShotTexture = (kind?: MonsterKind): string =>
-  kind === 'foundry-waterdrop-mushroom' ? 'monster-foundry-water-shot' : 'monster-water-shot';
+  kind === 'foundry-waterdrop-mushroom' ? 'monster-foundry-water-shot'
+    : kind === 'shoal-toad' ? 'monster-shoal-toad-shot'
+    : kind === 'water-magpie' ? 'monster-water-magpie-shot'
+    : 'monster-water-shot';
 /** 수로지기의 물대포 그림 (원본 512×384에서 잰 칸을 런타임 WebP 크기에 맞춰 'cannon' 프레임으로 등록한다) */
 export const KEEPER_SHOT_TEXTURE = 'monster-channel-keeper-shot';
 const KEEPER_SHOT_SOURCE_WIDTH = 512;
@@ -166,8 +169,11 @@ export function preloadMonsters(scene: Phaser.Scene, spawns: readonly { key: Ene
     }
     if (kind === 'mist-phantom' && !scene.textures.exists(FADE_KEY)) scene.load.image(FADE_KEY, phantomFadeUrl);
     if (isWaterShooter(kind) && !scene.textures.exists(waterShotTexture(kind))) {
-      scene.load.image(waterShotTexture(kind), kind === 'foundry-waterdrop-mushroom' ? foundryShotUrl
-        : URLS['../assets/monsters/waterdrop-mushroom/projectile.webp']);
+      const url = kind === 'foundry-waterdrop-mushroom' ? foundryShotUrl
+        : kind === 'shoal-toad' ? URLS['../assets/monsters/shoal-toad/projectile.webp']
+        : kind === 'water-magpie' ? URLS['../assets/monsters/water-magpie/projectile.webp']
+        : URLS['../assets/monsters/waterdrop-mushroom/projectile.webp'];
+      scene.load.image(waterShotTexture(kind), url);
     }
   }
 }

@@ -7,10 +7,10 @@ import {
 import { NPCS } from '../src/world/npcs.ts';
 import { MAPS } from '../src/world/maps.ts';
 import { FERN, FERRY_PEOPLE, JOAN } from '../src/story/chapterTwo.ts';
-import { CHAPTER_THREE_CAST } from '../src/story/chapterThree.ts';
+import { CHAPTER_THREE_CAST, RIVER_ROAD_PILGRIM_ART } from '../src/story/chapterThree.ts';
 
 // 2장의 페른과 물안개 나루 사람들은 처음부터 있지 않고 story/chapterTwo.ts가 더한다. 도르는 동쪽 고갯길 맵의 사람이다.
-const people = [...NPCS, FERN, ...FERRY_PEOPLE, JOAN, ...MAPS['east-pass'].npcs, ...CHAPTER_THREE_CAST];
+const people = [...NPCS, FERN, ...FERRY_PEOPLE, JOAN, ...MAPS['east-pass'].npcs, ...CHAPTER_THREE_CAST, ...RIVER_ROAD_PILGRIM_ART];
 const names = Object.fromEntries(people.map((n) => [n.id, n.name]));
 // 다른 사람의 그림(visualSkin)으로 그려지는 사람은 그 얼굴의 초상화로 말해도 된다(예: 렌은 라젠의 그림).
 const speaksWith = (portrait, speaker) => names[portrait] === speaker || people.some((n) => n.visualSkin === portrait && n.name === speaker);

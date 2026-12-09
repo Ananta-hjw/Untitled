@@ -2,7 +2,7 @@ import { ferryTexture } from './ferryVillage.ts';
 import type { Interactable } from './interactables.ts';
 import type { GameMap, Point } from './maps.ts';
 import type { Obstacle } from './obstacles.ts';
-import type { FerryObjectId, VillageProp, WillowObjectId } from './villageLayout.ts';
+import type { VillageProp, WillowObjectId } from './villageLayout.ts';
 
 /**
  * 버들목 (3장 메인 1·2, docs/story-chapter3.md "3장 맵 구성").
@@ -30,31 +30,29 @@ export const ARIN_POT: Point = { x: 2820, y: 2700 };
 export const willowTexture = (id: WillowObjectId): string => `willow-${id.slice('willow-'.length)}`;
 
 /** 그림의 세로/가로 비율 (src/assets/maps/willow-village/objects.json) */
-const ASPECT: Record<WillowObjectId, number> = { 'willow-station': 680 / 1024, 'willow-inn': 755 / 1024, 'willow-store': 742 / 1024 };
-const FERRY_ASPECT: Partial<Record<FerryObjectId, number>> = { 'village-house-a': 0.827, 'village-house-b': 0.782 };
+const ASPECT: Record<WillowObjectId, number> = {
+  'willow-station': 680 / 1024, 'willow-inn': 755 / 1024, 'willow-store': 742 / 1024,
+  'willow-dona-house': 745 / 1024, 'willow-house': 736 / 1024, 'willow-tree': 499 / 512,
+};
 
 interface WillowBuilding {
-  id: WillowObjectId | FerryObjectId;
+  id: WillowObjectId;
   label: string;
   /** 그림 아래 가운데(땅에 닿는 곳) */
   x: number; y: number;
   width: number;
 }
 
-/**
- * 건물은 바닥 그림의 빈 집터 위에 앉힌다. 도나와 아린의 집, 왼쪽 아래 마을 집은 아직 전용 그림이 없어
- * 물안개 나루의 집 그림을 빌려 쓴다(그림이 오면 바꾼다).
- */
+/** 건물은 바닥 그림의 빈 집터 위에 앉힌다. */
 export const WILLOW_BUILDINGS: WillowBuilding[] = [
   { id: 'willow-station', label: '버들목 역참', x: 855, y: 960, width: 860 },
   { id: 'willow-inn', label: '버들목 여관', x: 2610, y: 1110, width: 720 },
   { id: 'willow-store', label: '잡화점', x: 1230, y: 2720, width: 660 },
-  { id: 'village-house-a', label: '도나의 집', x: 2805, y: 2440, width: 560 },
-  { id: 'village-house-b', label: '', x: 345, y: 3040, width: 420 },
+  { id: 'willow-dona-house', label: '도나의 집', x: 2805, y: 2440, width: 580 },
+  { id: 'willow-house', label: '', x: 345, y: 3040, width: 450 },
 ];
 
-const aspectOf = (b: WillowBuilding) => (ASPECT as Record<string, number>)[b.id] ?? FERRY_ASPECT[b.id as FerryObjectId]!;
-const isWillow = (id: string): id is WillowObjectId => id.startsWith('willow-');
+const aspectOf = (b: WillowBuilding) => ASPECT[b.id];
 
 const FRONT = 6;
 function buildingWall(b: WillowBuilding): Obstacle {
@@ -64,16 +62,18 @@ function buildingWall(b: WillowBuilding): Obstacle {
 }
 
 function buildingProp(b: WillowBuilding): VillageProp {
-  return { frame: b.id, texture: isWillow(b.id) ? willowTexture(b.id) : ferryTexture(b.id), x: b.x, y: b.y, width: b.width, ...(b.label ? { label: b.label } : {}) };
+  return { frame: b.id, texture: willowTexture(b.id), x: b.x, y: b.y, width: b.width, ...(b.label ? { label: b.label } : {}) };
 }
 
 const tree = (frame: 'oak' | 'pine', x: number, y: number, width: number): VillageProp =>
   ({ frame, x, y, width, footprint: { rx: Math.round(width * .11), ry: Math.round(width * .075) } });
+const willowTree = (x: number, y: number, width: number): VillageProp =>
+  ({ frame: 'willow-tree', texture: willowTexture('willow-tree'), x, y, width, footprint: { rx: Math.round(width * .12), ry: Math.round(width * .075) } });
 
 const PROPS: VillageProp[] = [
   ...WILLOW_BUILDINGS.map(buildingProp),
-  // 강가의 버들(전용 그림이 오기 전까지 참나무로)과 마을 둘레의 나무
-  tree('oak', 3300, 620, 300), tree('oak', 3200, 2150, 300), tree('oak', 2000, 1050, 260),
+  // 강가의 버드나무와 마을 둘레의 나무
+  willowTree(3300, 620, 320), willowTree(3200, 2150, 320), willowTree(2000, 1050, 280),
   tree('pine', 150, 700, 220), tree('oak', 160, 2250, 280), tree('pine', 2250, 3000, 220),
   { frame: 'mooring-post', texture: ferryTexture('mooring-post'), x: 4160, y: 1500, width: 42, footprint: { rx: 12, ry: 8 } },
   { frame: 'rowboat', texture: ferryTexture('rowboat'), x: 4420, y: 1880, width: 150 },

@@ -1,6 +1,8 @@
 import { spacingStepScale } from './spacing';
 import Phaser from 'phaser';
 import shotFrame from '../assets/monsters/waterdrop-mushroom/projectile_frame.json';
+import toadShotFrame from '../assets/monsters/shoal-toad/projectile_frame.json';
+import magpieShotFrame from '../assets/monsters/water-magpie/projectile_frame.json';
 import { BLOCK, ENEMY, VERTICAL_SPEED_RATIO } from '../config';
 import { hitSquash } from './hitFeel';
 import { bossParryOutcome, type BossParryOutcome } from './parry';
@@ -1625,9 +1627,11 @@ export class Enemy {
     }
     const x = this.character.x + this.aim.x * 25, y = this.character.y + this.aim.y * 25;
     const key = waterShotTexture(this.kind);
+    const frame = this.kind === 'shoal-toad' ? toadShotFrame : this.kind === 'water-magpie' ? magpieShotFrame : shotFrame;
     const texture = this.scene.textures.get(key);
-    if (!texture.has('bead')) texture.add('bead', 0, shotFrame.x, shotFrame.y, shotFrame.w, shotFrame.h);
-    const image = this.scene.add.image(x, y - 45, key, 'bead').setOrigin(0.8, 0.5).setDisplaySize(44, 24)
+    if (!texture.has('bead')) texture.add('bead', 0, frame.x, frame.y, frame.w, frame.h);
+    const [shotW, shotH] = this.kind === 'shoal-toad' || this.kind === 'water-magpie' ? [56, 22] : [44, 24];
+    const image = this.scene.add.image(x, y - 45, key, 'bead').setOrigin(0.8, 0.5).setDisplaySize(shotW, shotH)
       .setRotation(Math.atan2(this.aim.y, this.aim.x)).setDepth(y + 1);
     this.projectile = { image, x, y, dx: this.aim.x, dy: this.aim.y, expires: time + WATER_SHOT.lifetimeMs };
   }

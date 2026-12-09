@@ -1,35 +1,69 @@
-﻿{
-  "station": {
-    "file": "objects/station.webp",
-    "width": 1024,
-    "height": 680,
-    "sourceCrop": [
-      164,
-      111,
-      1372,
-      913
-    ]
-  },
-  "inn": {
-    "file": "objects/inn.webp",
-    "width": 1024,
-    "height": 755,
-    "sourceCrop": [
-      220,
-      108,
-      1316,
-      916
-    ]
-  },
-  "store": {
-    "file": "objects/store.webp",
-    "width": 1024,
-    "height": 742,
-    "sourceCrop": [
-      210,
-      108,
-      1325,
-      916
-    ]
-  }
+{
+    "station":  {
+                    "file":  "objects/station.webp",
+                    "width":  1024,
+                    "height":  680,
+                    "sourceCrop":  [
+                                       164,
+                                       111,
+                                       1372,
+                                       913
+                                   ]
+                },
+    "inn":  {
+                "file":  "objects/inn.webp",
+                "width":  1024,
+                "height":  755,
+                "sourceCrop":  [
+                                   220,
+                                   108,
+                                   1316,
+                                   916
+                               ]
+            },
+    "store":  {
+                  "file":  "objects/store.webp",
+                  "width":  1024,
+                  "height":  742,
+                  "sourceCrop":  [
+                                     210,
+                                     108,
+                                     1325,
+                                     916
+                                 ]
+              },
+    "dona-house":  {
+                       "file":  "objects/dona-house.webp",
+                       "width":  1024,
+                       "height":  745,
+                       "sourceCrop":  [
+                                          208,
+                                          106,
+                                          1328,
+                                          921
+                                      ]
+                   },
+    "house":  {
+                  "file":  "objects/house.webp",
+                  "width":  1024,
+                  "height":  736,
+                  "sourceCrop":  [
+                                     209,
+                                     107,
+                                     1336,
+                                     917
+                                 ]
+              },
+    "tree":  {
+                 "file":  "objects/tree.webp",
+                 "width":  512,
+                 "height":  499,
+                 "sourceCrop":  [
+                                    56,
+                                    65,
+                                    973,
+                                    958
+                                ]
+             }
 }
+
