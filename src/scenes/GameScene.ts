@@ -22,7 +22,7 @@ import { MistThreads } from '../combat/MistThreads';
 import { MistWeaverClones, preloadMistWeaverClones } from '../combat/MistWeaverClones';
 import { MistWeaverEffects, preloadMistWeaverEffects } from '../combat/MistWeaverEffects';
 import { FogApparition, placePreviewBell, preloadFogEncounter, SHRINE_BELL_SPOT, SIA_APPARITION_SPOT } from '../story/fogApparition';
-import { ASH_SLOW, CORROSION_MARK, MONSTERS, enemyHitReaches, isCharger, monsterDamageTaken, shellBlocks, type EnemyHit, type EnemyKey } from '../combat/monsterTypes';
+import { ASH_SLOW, CORROSION_MARK, MONSTERS, enemyHitReaches, hitParryKind, isCharger, monsterDamageTaken, shellBlocks, type EnemyHit, type EnemyKey } from '../combat/monsterTypes';
 import { ABSORB, ABSORB_LOOK, NO_ABSORB, absorbDamageScale, absorbElementOf, absorbParry, absorbReach, activeAbsorb, elementReady, insidePool, spendElement, type AbsorbState } from '../combat/absorb';
 import { STAGGER, staggerDamageMultiplier, staggerStunRatio } from '../combat/stagger';
 import { isJustDodge, slowMotionScale, strikeReaches } from '../combat/justDodge';
@@ -151,7 +151,7 @@ import { Minimap } from '../ui/Minimap';
 import { QuestTracker } from '../ui/QuestTracker';
 import { QuestJournal } from '../ui/QuestJournal';
 import { StoryChoice } from '../ui/StoryChoice';
-import { CHAPTER_THREE_SPOT_LABELS, JOAN_DOCK, REN_DEBT_KEY, REN_LEAVE_PATH, REN_REMAINDER, RIVER_ROAD_PILGRIM_ART, WHITE_FLOWER_QUEST, chapterThreeKillCounts, chapterThreeNpcs, chapterThreeSpawns, chapterThreeSpawnsAnyStep, eastBankTrailDialogue, joanLeftParty, renFarewellLines, renMapBought, whiteFlowerStep, willowInnRestOpen, type RenDebt } from '../story/chapterThree';
+import { CHAPTER_THREE_SPOT_LABELS, JOAN_DOCK, REN_DEBT_KEY, REN_LEAVE_PATH, REN_REMAINDER, RIVER_ROAD_PILGRIM_ART, WHITE_FLOWER_QUEST, chapterThreeKillCounts, chapterThreeNpcs, chapterThreeSpawns, chapterThreeSpawnsAnyStep, eastBankTrailDialogue, joanBackAtFerry, joanLeftParty, renFarewellLines, renMapBought, whiteFlowerStep, willowInnRestOpen, type RenDebt } from '../story/chapterThree';
 import { WILLOW_DOCK_END } from '../world/willowVillage';
 import { CLINIC_BED_SPOT, HOME_BED_SPOT, REST_POINTS, herbBonus, REST_SAVE_KEY, canRest, parseRestPoint, serializeRestPoint, type RestPointId } from '../story/restPoints';
 import { DUSK_MOTH_POINTS, SIA_KNOT_SPOT, chapterPhase, raidDoorBlock, chapterNpcs, chapterSpots, chapterDialogue, chapterCanTalk, hasDuskMoths, lineaRecovery, isDusk, raidSpawns, raidSpawnsAnyStep, villageSignDialogue, INSPECTION_LINES, type RaidSpawn } from '../story/chapterOne';
@@ -2391,7 +2391,8 @@ export class GameScene extends Phaser.Scene {
       : raid && this.mapId === 'village' ? '마을 습격 · 권속을 저지하고 주민들의 안전을 확인하세요'
       : raid && this.mapId === 'village-north' ? '습격당한 마을 북쪽 · 길을 막은 권속을 물리치고 시아와 리네아를 찾으세요'
       : (fernMothHunt(this.quests) && this.mapId === 'south-field' ? '남쪽 들판 · 습격 뒤 남은 잿빛 나방이 날아다닙니다'
-        : this.duskSpawns().length ? '해 질 무렵의 남쪽 들판 · 처음 보는 잿빛 나방이 날아다닙니다' : this.map.hint) + levelHint(this.mapId));
+        : this.duskSpawns().length ? '해 질 무렵의 남쪽 들판 · 처음 보는 잿빛 나방이 날아다닙니다'
+        : this.mapId === 'east-bank' && joanLeftParty(this.quests) ? '동쪽 강변 · 동쪽 숲길 너머 지류를 따라 버들목으로 이어진다' : this.map.hint) + levelHint(this.mapId));
     this.drawHud();
   }
 
@@ -5289,7 +5290,7 @@ export class GameScene extends Phaser.Scene {
         if (result !== 'miss') {
           this.impacts.impact(defender.x, defender.y-65, Math.sign(c.x-defender.x), 0,
             result === 'blocked' ? 'counter' : 'normal', now, defender.y+2);
-          if (result === 'blocked' && (!hit || hit.melee)) enemy.interrupt(now, NPC_COMBAT.blockStunMs);
+          if (result === 'blocked' && hitParryKind(hit) === 'melee') enemy.interrupt(now, NPC_COMBAT.blockStunMs);
           return true;
         }
       }
@@ -5318,14 +5319,15 @@ export class GameScene extends Phaser.Scene {
     const impactX = blade ? blade.base.x + bladeDx * 0.55 : player.x + player.facing * 60;
     const impactY = blade ? blade.base.y + bladeDy * 0.55 : player.y - 95;
     const heroDir = player.sprite instanceof HeroSprite ? player.sprite.lookDirection : (player.facing < 0 ? 'left' : 'right');
-    // 몸이 겹칠 만큼 가까운 근접 공격은 조준 방향이 흔들리므로 정면에서 온 것으로 친다(BLOCK.overlapGuard).
-    const overlapping = (!hit || hit.melee)
+    // 몸이 겹칠 만큼 가까운 근접·부채꼴 공격은 조준 방향이 흔들리므로 정면에서 온 것으로 친다(BLOCK.overlapGuard).
+    const parryKind = hitParryKind(hit);
+    const overlapping = parryKind !== 'projectile'
       && ((c.x - player.x) / BLOCK.overlapGuard.x) ** 2 + ((c.y - player.y) / BLOCK.overlapGuard.y) ** 2 <= 1;
     const front = attackVector(heroDir);
     const incomingFromX = overlapping ? front.x : hit ? -hit.dx : c.x - player.x;
     const incomingFromY = overlapping ? front.y : hit ? -hit.dy : c.y - player.y;
     const inFront = isAttackInGuardDirection(heroDir, incomingFromX, incomingFromY);
-    const ranged = hit !== undefined && !hit.melee;
+    const ranged = parryKind === 'projectile';
     const charging = enemy.chargingNow(now);
     const blockDown = (this.blockButton?.isDown ?? false) || this.blockKeys.some(k => k.isDown);
     if (isUnboundActive(now, this.unboundUntil, inFront)) {
@@ -5367,7 +5369,7 @@ export class GameScene extends Phaser.Scene {
         if (ranged && hit) {
           const refDir = reflectDirection(hit.dx, hit.dy);
           this.launchReflectedShot(enemy, x, y, refDir.x, refDir.y, false, hit.damageScale ?? 1);
-        } else {
+        } else if (parryKind === 'melee') {
           const pass = charging && enemy.elite ? ('straight' as const) : undefined;
           const result = enemy.onParried(now, BLOCK.stunMs, enemyPushX, enemyPushY, BLOCK.enemyKnockback, true, pass);
           chainBreak = result.outcome === 'chainBreak';
@@ -5524,7 +5526,7 @@ export class GameScene extends Phaser.Scene {
         player.sprite.setGuardMode('guard');
         player.sprite.triggerGuardRecoil();
       }
-      const impResult = ranged
+      const impResult = parryKind !== 'melee'
         ? undefined
         : enemy.onParried(now, BLOCK.imperfectStunMs, enemyPushX, enemyPushY, BLOCK.enemyKnockback * 0.55, false, charging && enemy.elite ? 'straight' : undefined);
       this.parryUntil = 0;
@@ -6054,6 +6056,16 @@ export class GameScene extends Phaser.Scene {
     // 페른: "남문의 수레"를 끝낸 대화 뒤, 그리고 그 뒤의 평소 대화 뒤에 수레(상점)를 연다.
     // 진행 안내(서브 퀘스트를 받은 뒤의 재촉 대사)는 평소 대화처럼 본다. "행상인의 짐"을 끝낸 뒤에도 바로 연다.
     const plainTalk = !quest?.accepted && !quest?.completed && !quest?.progressed;
+    // 3장 메인 2 뒤 물안개 나루의 조안: 작별 때의 약속("강을 건널 땐 내가 노를 저어 줄게")대로 동쪽 강변으로 건네준다.
+    if (plainTalk && target.id === 'npc-joan' && this.mapId === 'ferry-village' && joanBackAtFerry(this.quests)) {
+      this.storyChoice?.open(() => this.enterDoor(FERRY_EAST_BANK_BOAT), {
+        title: '조안의 배',
+        text: '조안이 노를 쥐고 강 건너 동쪽 강변을 가리킨다.',
+        summary: '동쪽 강변으로 건너간다',
+        yes: '배 타기', no: '나중에',
+      });
+      return;
+    }
     if (target.id === 'npc-fern' && fernShopOpen(this.quests)
       && (plainTalk || quest?.completed?.id === 'fern-cart' || quest?.completed?.id === 'fern-cover')) this.openFernShop();
     // 마르타: "멈춘 나루"를 끝낸 뒤 대장간 안에서 평소 대화가 끝나면 청동 장비를 판다.

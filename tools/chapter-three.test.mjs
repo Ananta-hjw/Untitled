@@ -233,10 +233,15 @@ test('렌의 복선(동전·지도 귀퉁이 그림·고쳐 준 지도)과 조�
   assert.match(text(three.chapterThreeDialogue('basque', done)), /낡은 지도/);
   assert.doesNotMatch(text(three.chapterThreeDialogue('basque', at(7))), /낡은 지도/, '렌이 떠나기 전');
   assert.match(text(three.chapterThreeDialogue('joan', at(2))), /저어 줄게/, '작별 때 노를 저어 주겠다고 약속했다');
+  // 에반의 평소 대사도 조안이 버들목에 남았을 때·나루로 돌아온 뒤를 구분한다.
+  const { chapterTwoDialogue } = await import('../src/story/chapterTwo.ts');
+  assert.doesNotMatch(text(chapterTwoDialogue('evan', at(1))), /잘 다녀오너라/, '조안이 버들목에 남아 있다');
+  assert.match(text(chapterTwoDialogue('evan', at(2))), /무사히 돌아왔/, '조안이 나루로 돌아왔다');
   // 에녹 일행은 시온이 구한 날 연못골로 떠났으니, 이튿날 바스크는 "어제"라고 말한다.
   const quest = QUESTS.find(q => q.id === 'river-end-promise');
   const last = quest.steps.at(-1).lines.map(l => l.text).join(' ');
   assert.match(last, /어제 흰 꽃 지팡이/);
+  assert.match(text(quest.done), /앞으로 올 편지/, '리네아의 편지는 시온이 챙기고, 바스크는 앞으로 올 편지를 맡아 둔다');
 });
 
 test('메인 2의 사람·살펴볼 자리는 걸을 수 있는 곳에 있다', async () => {

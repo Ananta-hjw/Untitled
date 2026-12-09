@@ -1228,7 +1228,7 @@ export class Enemy {
       if (this.houndBreath) {
         if (sprite instanceof MonsterSprite) sprite.showHoundBreath(strikeAt - 1, windupMs, strikeMs, this.aim);
         onStrike(this, { fromX: c.x, fromY: c.y, toX: c.x, toY: c.y, radiusX: 0, radiusY: 0,
-          dx: this.aim.x, dy: this.aim.y, melee: true, cone: HOUND_BREATH });
+          dx: this.aim.x, dy: this.aim.y, cone: HOUND_BREATH });
       } else {
         if (sprite instanceof MonsterSprite) sprite.showAttack(strikeAt - 1, windupMs, strikeMs, returnMs);
         if (isWaterShooter(this.kind)) this.fireProjectile(time);

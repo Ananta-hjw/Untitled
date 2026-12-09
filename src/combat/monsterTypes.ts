@@ -142,6 +142,12 @@ export const ASH_SLOW = { durationMs: 2000, speedScale: 0.55 };
 export const WATER_SHOT = { speed: 560, lifetimeMs: 1800, radiusX: 24, radiusY: 30 };
 /** damageScale: 몬스터 공격력에 곱하는 배율 (보스의 부식 산탄 등). 없으면 1. melee: 근접 스텝 공격 여부 */
 export interface EnemyHit { fromX: number; fromY: number; toX: number; toY: number; radiusX: number; radiusY: number; dx: number; dy: number; damageScale?: number; melee?: boolean; cone?: { range: number; halfAngle: number } }
+/** 적 공격을 막았을 때의 성질: 근접 맞부딪침(경직·넉백), 부채꼴 가루(패링은 되지만 멀리 있는 적은 밀지 않음), 투사체(반사). */
+export type HitParryKind = 'melee' | 'cone' | 'projectile';
+export function hitParryKind(hit?: EnemyHit): HitParryKind {
+  if (!hit || hit.melee) return 'melee';
+  return hit.cone ? 'cone' : 'projectile';
+}
 /** Swept ellipse: prevents fast projectiles and charges tunnelling between game steps. */
 export function enemyHitReaches(hit: EnemyHit, x: number, y: number): boolean {
   if (hit.cone) {
