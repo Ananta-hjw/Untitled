@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 // 맵 크기·좌표는 게임 코드에서 그대로 가져온다(맵을 넓히거나 줄여도 기대값이 따라간다).
-import { PLAYER, WORLD_HEIGHT, WORLD_WIDTH } from '../src/config.ts';
+import { ENEMY, PLAYER, WORLD_HEIGHT, WORLD_WIDTH } from '../src/config.ts';
 import { mapLength } from '../src/world/mapScale.ts';
 import { PLAYER_SPAWN } from '../src/world/villageLayout.ts';
 import { QUESTS, serializeQuests } from '../src/story/quests.ts';
@@ -8383,6 +8383,85 @@ test('3장 메인 3: 연못골에서 카야가 손님으로 함께 싸우고, �
     assert.equal(fight.phaseTwo.phase, 2);
     assert.ok(fight.phaseTwo.creepers >= 2, `2페이즈에 덩굴이가 기어 올라온다 (${fight.phaseTwo.creepers})`);
     assert.deepEqual(fight.after, { boss: false, fenced: false, creepers: 0, step: 12, bronze: 1 }, '정원지기와 함께 덩굴이가 풀어지고 중간 보상을 받는다');
+  } finally {
+    await evaluate(`localStorage.removeItem('untitled-rpg.quests'); ${stash === null ? `localStorage.removeItem('untitled-rpg.companion')` : `localStorage.setItem('untitled-rpg.companion', ${JSON.stringify(stash)})`}; true`);
+  }
+});
+
+test('3장 서브 카야의 덫: 덫에 묶인 덩굴이만 세고, 뒷숲 샘터에서 세 무리를 버티면 결계가 걷히며 중간 보상을 받는다', async () => {
+  const base = {};
+  for (const q of QUESTS) {
+    if (q.main) base[q.id] = { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) };
+    if (q.id === 'undying-garden') break;
+  }
+  const at = (step) => serializeQuests({ ...base, 'kaya-snares': { status: 'active', count: 0, step } });
+  await load('pond-village');
+  const stash = await evaluate(`localStorage.getItem('untitled-rpg.companion')`);
+  try {
+    await evaluate(`localStorage.removeItem('untitled-rpg.companion'); localStorage.setItem('untitled-rpg.quests', ${JSON.stringify(at(2))}); true`);
+    await load('pond-village');
+    const snare = await evaluate(`(() => {
+      const game = window.__game, s = game.scene.getScene('game');
+      let time = performance.now();
+      const step = (n, dt = 25) => { for (let i = 0; i < n; i++) { game.headlessStep(time += dt, dt); s.player.hp = s.player.maxHp; } };
+      s.player.placeAt(1000, 700);
+      step(2);
+      const traps = s.allyTraps.filter(t => t.fixed);
+      const creepers = () => s.enemies.filter(e => e.kind === 'pondweed-creeper' && e.character.alive);
+      const before = { traps: traps.length, creepers: creepers().length };
+      // 묶이지 않은 덩굴이를 쓰러뜨리면 세지 않고, 자기 자리에서 다시 나온다
+      const loose = creepers()[0];
+      loose.character.hp = 0;
+      s.resolveEnemyHit(loose, true, 0, 0, 0);
+      const countLoose = s.quests['kaya-snares'].count;
+      step(Math.ceil(${ENEMY.respawnMs} / 25) + 10);
+      const respawned = creepers().length;
+      // 덫 위로 데려간 덩굴이는 묶이고, 묶인 채 쓰러뜨리면 센다
+      const bound = creepers()[0];
+      const trap = traps.find(t => t.armAt <= s.now) ?? traps[0];
+      let caught = false;
+      for (let i = 0; i < 80 && !caught; i++) {
+        bound.character.x = trap.x; bound.character.y = trap.y;
+        step(1);
+        caught = (s.trapBoundUntil.get(bound) ?? 0) > s.now;
+      }
+      bound.character.hp = 0;
+      s.resolveEnemyHit(bound, true, 0, 0, 0);
+      return { before, countLoose, respawned, caught, countBound: s.quests['kaya-snares'].count, trapsAfter: s.allyTraps.filter(t => t.fixed).length };
+    })()`);
+    assert.deepEqual(snare, { before: { traps: 3, creepers: 3 }, countLoose: 0, respawned: 3, caught: true, countBound: 1, trapsAfter: 3 },
+      '밭고랑의 덫 셋, 묶이지 않은 덩굴이는 세지 않고 다시 나오며, 덫에 묶인 덩굴이만 센다');
+
+    await evaluate(`localStorage.setItem('untitled-rpg.quests', ${JSON.stringify(at(6))}); true`);
+    await load('pond-backwood');
+    const hold = await evaluate(`(() => {
+      const game = window.__game, s = game.scene.getScene('game');
+      let time = performance.now();
+      const step = (n, dt = 25) => { for (let i = 0; i < n; i++) { game.headlessStep(time += dt, dt); s.player.hp = s.player.maxHp; } };
+      const kaya = s.companionId;
+      s.player.placeAt(2150, 1050);
+      step(4);
+      const started = { holdout: !!s.springHoldout, fenced: s.arenaClosed };
+      const waves = [];
+      for (let w = 0; w < 3; w++) {
+        for (let i = 0; i < 200 && (!s.springHoldout || s.springHoldout.wave < w || s.springHoldout.nextAt !== undefined); i++) step(1);
+        const foes = s.springHoldout.foes.filter(e => e.character.alive);
+        waves.push(foes.map(e => e.kind).sort().join(','));
+        for (const e of foes) { e.character.hp = 0; s.resolveEnemyHit(e, true, 0, 0, 0); }
+        step(2);
+      }
+      step(4);
+      const exitWhileFading = s.arenaClosed;
+      step(80);
+      return { kaya, started, waves, step: s.quests['kaya-snares'].step, fenced: s.arenaClosed, exitWhileFading, slime: s.inventory.items['slime-gel'] ?? 0 };
+    })()`);
+    assert.equal(hold.kaya, 'kaya', '뒷숲에서는 카야가 손님으로 함께 싸운다');
+    assert.deepEqual(hold.started, { holdout: true, fenced: true }, '샘 앞마당에 들어서면 결계가 닫힌다');
+    assert.deepEqual(hold.waves, ['pondweed-creeper,pondweed-creeper,pondweed-creeper', 'pondweed-creeper,pondweed-creeper,pondweed-creeper,pondweed-creeper',
+      'channel-keeper,pondweed-creeper,pondweed-creeper'], '세 무리, 마지막 무리에 수로지기');
+    assert.equal(hold.step, 7, '버티고 나면 서쪽 물꼬를 틀 차례');
+    assert.equal(hold.fenced, false, '결계가 걷힌다');
+    assert.ok(hold.slime >= 3, '중간 보상(슬라임 젤)을 받는다');
   } finally {
     await evaluate(`localStorage.removeItem('untitled-rpg.quests'); ${stash === null ? `localStorage.removeItem('untitled-rpg.companion')` : `localStorage.setItem('untitled-rpg.companion', ${JSON.stringify(stash)})`}; true`);
   }

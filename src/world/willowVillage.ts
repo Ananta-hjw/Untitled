@@ -22,6 +22,10 @@ export const WILLOW_FROM_ROAD: Point = { x: 220, y: 1600 };
 export const WILLOW_FROM_FIELD: Point = { x: 1770, y: 210 };
 /** 강길 끝 작은 나루터 (메인 2에서 조안과 헤어지는 곳) */
 export const WILLOW_DOCK_END: Point = { x: 4050, y: 1600 };
+/** 마을 한가운데 우물 (서브 「아린의 화분」에서 물을 긷는다) */
+export const WILLOW_WELL: Point = { x: 1850, y: 1980 };
+/** 도나의 집 앞, 아린의 화분을 놓는 자리 (서브 「아린의 화분」) */
+export const ARIN_POT: Point = { x: 2820, y: 2700 };
 
 export const willowTexture = (id: WillowObjectId): string => `willow-${id.slice('willow-'.length)}`;
 
@@ -75,7 +79,7 @@ const PROPS: VillageProp[] = [
   { frame: 'rowboat', texture: ferryTexture('rowboat'), x: 4420, y: 1880, width: 150 },
   { frame: 'crates', texture: ferryTexture('crates'), x: 1420, y: 1010, width: 120, footprint: { rx: 48, ry: 20 } },
   { frame: 'lamp-post', texture: ferryTexture('lamp-post'), x: 1980, y: 1380, width: 70, footprint: { rx: 12, ry: 8 } },
-  { frame: 'well', texture: ferryTexture('well'), x: 1850, y: 1980, width: 160, footprint: { rx: 58, ry: 28 } },
+  { frame: 'well', texture: ferryTexture('well'), ...WILLOW_WELL, width: 160, footprint: { rx: 58, ry: 28 } },
   { frame: 'sign', x: 3160, y: 2900, width: 80, label: '순례자 길', footprint: { rx: 14, ry: 10 } },
 ];
 

@@ -27,6 +27,8 @@ export function registerItemIcons(scene: Phaser.Scene): void {
   const standalone = ITEM_IDS.filter((id) => scene.textures.exists(iconKey('items', id)));
   const standaloneSet = new Set<string>(standalone);
   const missing: string[] = ITEM_IDS.filter((id) => !standaloneSet.has(id) && !atlas.frames.some((f) => f.name === id));
+  // 그림 파일이 없는 장신구 가운데 코드로 그리는 것 (그림이 오면 src/assets/icons/items/<id>에 넣는다)
+  for (const id of DRAWN_GEAR) if (!scene.textures.exists(iconKey('items', id)) && !atlas.frames.some((f) => f.name === id)) missing.push(id);
   const extra: string[] = [...standalone, ...missing];
   const extraTop = source.height + GAP;
   const width = Math.max(source.width, GAP + extra.length * (TILE + GAP));
@@ -53,7 +55,10 @@ export function registerItemIcons(scene: Phaser.Scene): void {
   extra.forEach((id, i) => canvas.add(id, 0, GAP + i * (TILE + GAP), extraTop, TILE, TILE));
 }
 
-/** 1장 서브 퀘스트 보상(들꽃 팔찌·세레나의 도시락·시아의 조약돌·베르넬의 연구 메모)의 전용 아이콘 */
+/** 그림 파일이 아직 없어 코드로 그리는 장신구 */
+const DRAWN_GEAR: readonly string[] = ['kaya-feather'];
+
+/** 1장 서브 퀘스트 보상(들꽃 팔찌·세레나의 도시락·시아의 조약돌·베르넬의 연구 메모)과 3장 서브 보상(아린의 그림·카야의 깃털)의 전용 아이콘 */
 function drawCustomIcon(ctx: CanvasRenderingContext2D, x: number, y: number, id: string): boolean {
   const cx = x + TILE / 2, cy = y + TILE / 2;
   ctx.save();
@@ -214,6 +219,68 @@ function drawCustomIcon(ctx: CanvasRenderingContext2D, x: number, y: number, id:
     ctx.lineTo(cx - 22, cy + 2);
     ctx.closePath();
     ctx.fill();
+    ctx.restore();
+    return true;
+  }
+  if (id === 'arin-drawing') {
+    // 모서리가 말린 종이 위에 화분의 흰 꽃, 귀퉁이의 작은 물고기
+    ctx.translate(cx, cy);
+    ctx.rotate(-0.08);
+    ctx.fillStyle = '#f4ead2';
+    ctx.strokeStyle = '#6b5532';
+    ctx.lineWidth = 4;
+    ctx.fillRect(-42, -48, 84, 96);
+    ctx.strokeRect(-42, -48, 84, 96);
+    ctx.fillStyle = '#b8653a';
+    ctx.beginPath();
+    ctx.moveTo(-16, 18); ctx.lineTo(16, 18); ctx.lineTo(11, 38); ctx.lineTo(-11, 38); ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#4f8a47';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(0, 18); ctx.lineTo(0, -6); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#9aa3a8';
+    ctx.lineWidth = 2;
+    for (let a = 0; a < 5; a++) {
+      const ang = (a * Math.PI * 2) / 5 - Math.PI / 2;
+      ctx.beginPath();
+      ctx.arc(Math.cos(ang) * 9, -14 + Math.sin(ang) * 9, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#f0c24a';
+    ctx.beginPath(); ctx.arc(0, -14, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#4a8fc0';
+    ctx.beginPath(); ctx.ellipse(26, 36, 8, 4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(18, 36); ctx.lineTo(12, 31); ctx.lineTo(12, 41); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    return true;
+  }
+  if (id === 'kaya-feather') {
+    // 끈에 매단 긴 깃털 하나와 작은 나무 구슬
+    ctx.translate(cx, cy);
+    ctx.rotate(0.5);
+    ctx.fillStyle = '#c9b48a';
+    ctx.strokeStyle = '#4a3a22';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 15, 42, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#6e8f5a';
+    ctx.beginPath(); ctx.ellipse(0, 26, 12, 16, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#3d2c16';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(0, -44); ctx.lineTo(0, 50); ctx.stroke();
+    ctx.lineWidth = 1.5;
+    for (let i = -32; i <= 36; i += 8) {
+      ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(-12, i - 6); ctx.moveTo(0, i); ctx.lineTo(12, i - 6); ctx.stroke();
+    }
+    ctx.strokeStyle = '#7a4a2a';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(0, -44); ctx.quadraticCurveTo(10, -56, 4, -58); ctx.stroke();
+    ctx.fillStyle = '#8a5a30';
+    ctx.beginPath(); ctx.arc(0, -48, 6, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
     return true;
   }

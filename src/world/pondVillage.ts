@@ -44,6 +44,16 @@ export const GARDEN_ARENA = { x: 1900, y: 1200, rx: 560, ry: 310 } as const;
 /** 정원지기가 연못에서 솟아오르는 자리 (연못 남동쪽 기슭) */
 export const GARDENER_RISE: Point = { x: 1900, y: 1010 };
 
+// ---- 서브 「카야의 덫」 (docs/story-chapter3.md 서브 2)
+/** 뒷숲에서 돌아와 서는 자리 (북쪽 끝 숲길 입구) */
+export const POND_FROM_BACKWOOD: Point = { x: 980, y: 270 };
+/** 카야가 마을 북쪽 숲 가장자리에 쳐 둔 덫줄 (끊긴 덫 둘) */
+export const SNARE_LINE: Point = { x: 1000, y: 560 };
+/** 카야가 밭고랑에 놓은 덫 자리 셋: 물풀 덩굴이를 몰아 묶는다 */
+export const SNARE_SPOTS: readonly Point[] = [{ x: 1750, y: 1580 }, { x: 2060, y: 1660 }, { x: 2370, y: 1580 }];
+/** 밤마다 밭고랑으로 기어드는 물풀 덩굴이 자리 (덫 자리 둘레) */
+export const FURROW_CREEPERS: readonly Point[] = [{ x: 1580, y: 1780 }, { x: 2250, y: 1800 }, { x: 2560, y: 1450 }];
+
 export type ChannelId = 'west' | 'north' | 'east';
 export interface PondChannel {
   name: string;
@@ -121,6 +131,9 @@ export const POND_VILLAGE: GameMap = {
   exits: [
     { to: 'pilgrim-road', zone: { left: 0, top: 1380, right: 70, bottom: 1700 }, arrive: { x: 3240, y: 1150 },
       label: '◀ 순례자 길', labelAt: { x: 210, y: 1360 } },
+    // 서브 「카야의 덫」을 받기 전에는 닫혀 있다(GameScene.exitBlockReason, chapterThreeSides.ts backwoodOpen).
+    { to: 'pond-backwood', zone: { left: 860, top: 80, right: 1100, bottom: 150 }, arrive: { x: 1150, y: 2040 },
+      label: '▲ 뒷숲', labelAt: { x: 980, y: 190 } },
   ],
   interactables: [],
 };

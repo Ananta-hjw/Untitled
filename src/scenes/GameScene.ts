@@ -160,6 +160,13 @@ import { GARDENER, creepersToSpawn } from '../combat/undyingGardener';
 import { GardenSkills } from '../combat/GardenSkills';
 import { WaterPuddles } from '../combat/WaterPuddles';
 import { PondStage, drawPilgrimPath } from '../world/PondStage';
+import { ArinPotStage, BackwoodStage } from '../world/SideQuestStage';
+import { SPRING_ARENA } from '../world/pondBackwood';
+import { ARIN_POT } from '../world/willowVillage';
+import {
+  KAYA_TO_BACKWOOD, SNARE_BIND_MS, SNARE_RADIUS, SNARE_REARM_MS, SPRING_WAVES, SPRING_WAVE_GAP_MS, arinStep, backwoodOpen, backwoodRestart,
+  kayaPondSpot, nextSpringWave, snareStep, snareTraps, snaresSet, springHoldoutActive,
+} from '../story/chapterThreeSides';
 import { CHANNELS, CHANNEL_ORDER, GARDEN_ARENA, GARDENER_RISE, POND_FIRE, SHRINE_WELL, SOUTHEAST_FORK, WILTED_FLOWER } from '../world/pondVillage';
 import { CREEPER_LEVEL, ENOK_LEAVE_PATH, GARDEN_CREEPER_POINTS, GARDEN_QUEST, POND_ART, gardenStep, gardenerActive, kayaFightsAlong, pilgrimRoadOpen, pondRestOpen, pondRestart } from '../story/chapterThree';
 import { SWAMP_MAW, type MidBossId } from '../combat/swampMaw';
@@ -464,8 +471,16 @@ export class GameScene extends Phaser.Scene {
   /** 정원지기가 물을 부를 때와 2페이즈에 기어 올라온 물풀 덩굴이 (정원지기가 쓰러지면 함께 흩어진다) */
   private gardenCreepers = new Set<Enemy>();
   /** 카야의 덫: 놓인 자리, 걸리기 시작하는 때(armAt), 사라지는 때. 걸린 적은 잠깐 묶인다. */
-  private allyTraps: Array<{ x: number; y: number; armAt: number; until: number; bindMs: number; radiusX: number; radiusY: number }> = [];
+  private allyTraps: Array<{ x: number; y: number; armAt: number; until: number; bindMs: number; radiusX: number; radiusY: number; fixed?: boolean }> = [];
   private trapGraphics?: Phaser.GameObjects.Graphics;
+  /** 덫이 적을 붙잡아 둔 끝 시각(게임 시계). 서브 「카야의 덫」은 묶여 있는 동안 쓰러뜨린 덩굴이만 센다. */
+  private trapBoundUntil = new Map<Enemy, number>();
+  /** 쓰러져도 다시 나오는 3장 단계 몬스터(덫 사냥의 덩굴이)와 그 자리 */
+  private respawnFoes = new Map<Enemy, { id: string; x: number; y: number }>();
+  /** 서브 「카야의 덫」의 샘터 버티기: 지금 무리, 그 무리의 적, 다음 무리가 올라올 시각 */
+  private springHoldout?: { wave: number; foes: Enemy[]; nextAt?: number; done?: boolean };
+  private backwoodStage?: BackwoodStage;
+  private arinPotStage?: ArinPotStage;
   private ferryScenery?: FerryScenery;
   private festivalStage?: FestivalStage;
   /** 퀘스트 6 "밤의 종소리"의 종소리·안개 길 */
@@ -931,6 +946,11 @@ export class GameScene extends Phaser.Scene {
     this.gardenCreepers = new Set();
     this.allyTraps = [];
     this.trapGraphics = undefined;
+    this.trapBoundUntil = new Map();
+    this.respawnFoes = new Map();
+    this.springHoldout = undefined;
+    this.backwoodStage = undefined;
+    this.arinPotStage = undefined;
     this.festivalRaiders = [];
     this.carriedResonance = undefined;
     this.resonanceCharge = 0;
@@ -987,6 +1007,7 @@ export class GameScene extends Phaser.Scene {
       ...(this.mapId === 'river-road' ? RIVER_ROAD_PILGRIM_ART : []),
       // 연못골: 단계마다 바뀌는 사람들과 함께 싸우는 카야(동료 그림)
       ...(this.mapId === 'pond-village' ? [...POND_ART, companionNpcDef('kaya', { x: 0, y: 0 })] : []),
+      ...(this.mapId === 'pond-backwood' ? [companionNpcDef('kaya', { x: 0, y: 0 })] : []),
       ...chapterTwoNpcs(this.quests, this.mapId), ...this.islandActionNpcs()], !!preview);
     if (isFerryArtPreview(preview)) preloadFerryArtPreview(this, preview);
     preloadStorySpotArt(this, this.mapId);
@@ -1018,6 +1039,12 @@ export class GameScene extends Phaser.Scene {
       this.waterPuddles = new WaterPuddles(this);
       this.gardenSkills = new GardenSkills(this);
     }
+    // 3장 서브: 연못골 뒷숲의 샘터와 물꼬, 도나의 집 앞 아린의 화분
+    if (this.mapId === 'pond-backwood') {
+      this.backwoodStage = new BackwoodStage(this);
+      this.waterPuddles = new WaterPuddles(this);
+    }
+    if (this.mapId === 'willow-village') this.arinPotStage = new ArinPotStage(this);
     if (this.mapId === 'ferry-village' && this.quests['mist-weaver']?.status !== 'done') this.ferryScenery = new FerryScenery(this);
     // 종소리의 밤, 여관 주인이 물가에 닿은 뒤에는 강 위에 안개 길이 깔려 있다.
     if (this.mapId === 'ferry-village' && ferryNightStep(this.quests) === 2) this.nightBellStage = new NightBellStage(this, { fogPath: true });
@@ -1383,6 +1410,7 @@ export class GameScene extends Phaser.Scene {
     this.ferryScenery?.update(time);
     this.pondStage?.update(time);
     this.updatePond(time);
+    this.updateSpringHoldout(time);
     this.updateFestivalRaiders(time, gameStep);
     this.updateRespawns(time);
     this.updateBoss(time, dt);
@@ -1481,7 +1509,9 @@ export class GameScene extends Phaser.Scene {
     const skin = npc.def.skin ?? npcSkin(npc.def);
     const rules = isFighterSkin(skin) ? fighterSkills(skin).trap : undefined;
     if (!rules) return;
-    if (this.allyTraps.length >= 3) this.allyTraps.shift();
+    // 카야가 싸우며 놓는 덫은 셋까지(밭고랑에 놓아 둔 덫 자리는 세지 않는다).
+    const placed = this.allyTraps.filter(t => !t.fixed);
+    if (placed.length >= 3) this.allyTraps = this.allyTraps.filter(t => t !== placed[0]);
     this.allyTraps.push({ x, y, armAt: time + rules.armMs, until: time + rules.armMs + rules.lifeMs,
       bindMs: rules.bindMs, radiusX: rules.radiusX, radiusY: rules.radiusY });
   }
@@ -1500,11 +1530,15 @@ export class GameScene extends Phaser.Scene {
         if (caught) {
           const c = caught.character;
           caught.interrupt(time, trap.bindMs);
+          this.trapBoundUntil.set(caught, time + trap.bindMs);
           c.knockback.set(0, 0);
           c.flash(0xd8f0b0);
           this.progressEffects.showPopup(c.x, c.y - 150, '덫에 걸렸다', '#d8f0b0');
           this.impacts.dust(c.x, c.y, 6, time, 60);
-          return false;
+          // 밭고랑의 덫 자리(서브 「카야의 덫」)는 사라지지 않고 잠시 뒤 다시 놓인다.
+          if (!trap.fixed) return false;
+          trap.armAt = time + SNARE_REARM_MS;
+          return true;
         }
       }
       if (g) {
@@ -1519,6 +1553,15 @@ export class GameScene extends Phaser.Scene {
       }
       return true;
     });
+    // 덫에 묶인 적의 발밑에 덩굴 올가미를 그린다(묶여 있는 동안).
+    if (g) {
+      for (const [enemy, until] of this.trapBoundUntil) {
+        if (until <= time || !enemy.character.alive) { this.trapBoundUntil.delete(enemy); continue; }
+        const c = enemy.character;
+        g.lineStyle(4, 0x5f8a3a, 0.85).strokeEllipse(c.x, c.y, 70, 26);
+        g.lineStyle(2, 0xd8f0b0, 0.7).strokeEllipse(c.x, c.y, 50, 18);
+      }
+    }
   }
 
   /**
@@ -2090,6 +2133,7 @@ export class GameScene extends Phaser.Scene {
 
   /** 현재 이 출구로 넘어갈 수 없는 이유. 열려 있으면 undefined. */
   private exitBlockReason(exit: MapExit): string | undefined {
+    if (this.springHoldout && !this.springHoldout.done) return '샘터의 덩굴이 무리를 막아 내기 전에는 벗어날 수 없다';
     // 보스전 중에는 출구 영역에 투명 벽을 세우는 대신 맵 이동만 막아 결계 안쪽이 깔끔하게 유지되게 한다.
     if (this.arena !== undefined || this.bossWarningEnd !== undefined || this.boss !== undefined) {
       return '보스를 물리치기 전에는 벗어날 수 없습니다';
@@ -2113,6 +2157,10 @@ export class GameScene extends Phaser.Scene {
     // 3장 메인 3을 받기 전에는 버들목 남동쪽 흙길로 순례자 길에 나서지 않는다.
     if (this.mapId === 'willow-village' && exit.to === 'pilgrim-road' && !pilgrimRoadOpen(this.quests)) {
       return '남동쪽 순례자 길로 떠날 때가 아직 아니다';
+    }
+    // 서브 「카야의 덫」을 받기 전에는 연못골 북쪽 숲길로 뒷숲에 들어가지 않는다.
+    if (this.mapId === 'pond-village' && exit.to === 'pond-backwood' && !backwoodOpen(this.quests)) {
+      return '숲 안쪽으로 들어갈 일은 아직 없다';
     }
     // 고갯길 쉼터 일정(pass-shelter) 완료 전에는 물안개 나루로 조기 진입할 수 없다.
     if (this.mapId === 'east-pass' && exit.to === 'ferry-village' && !ferryOpen(this.quests)) {
@@ -3593,8 +3641,12 @@ export class GameScene extends Phaser.Scene {
       this.gainXp(xpForKill(enemy.stats.xp, enemy.level, this.progress.level), c.x, c.y - 185);
       const encounter = raid ? 'village-raid' as const : enemy.midBoss;
       // 3장 단계 2: 순례자를 둘러싼 미끄럼이만 센다(맵에 원래 사는 미끄럼이는 세지 않는다).
-      if ((!recoveringStaff || staff) && chapterThreeKillCounts(this.quests, this.mapId, enemy.kind, this.chapterThreeFoes.includes(enemy))) {
+      const trapBound = (this.trapBoundUntil.get(enemy) ?? 0) > this.now;
+      if ((!recoveringStaff || staff) && chapterThreeKillCounts(this.quests, this.mapId, enemy.kind, this.chapterThreeFoes.includes(enemy), trapBound)) {
         this.questEvent({ type: 'kill', map: this.mapId, monster: enemy.kind, ...(encounter ? { encounter } : {}) });
+      } else if (snaresSet(this.quests, this.mapId) && enemy.kind === 'pondweed-creeper') {
+        // 서브 「카야의 덫」: 덫에 묶이지 않은 덩굴이는 흩어졌다가 다시 뭉친다(세지 않는다).
+        this.progressEffects.showPopup(c.x, c.y - 150, '흩어졌다… 덫에 묶어서 쳐야 한다', '#d8f0b0');
       }
       this.collectDrop(c.x, c.y, enemy);
       if (enemy === this.boss) this.onBossDefeated(enemy);
@@ -4002,6 +4054,10 @@ export class GameScene extends Phaser.Scene {
         if (spot === 'loosened-vines' && gardenStep(this.quests) === 14) {
           this.transitionToMorning({ x: POND_FIRE.x + 150, y: POND_FIRE.y + 130 }, 'pond-village', { title: '다시 흐르는 아침', sub: '덩굴을 끊고 사람들을 꺼냈다 · 연못골' });
         }
+        // 서브 「카야의 덫」: 동쪽 물꼬까지 트면 연못골로 내려가 아침을 맞는다(모닥불 곁의 카야).
+        if (spot === 'outlet-east' && snareStep(this.quests) === 9) {
+          this.transitionToMorning({ x: POND_FIRE.x + 150, y: POND_FIRE.y + 130 }, 'pond-village', { title: '다시 흐르는 샘', sub: '물꼬를 트고 연못골로 내려왔다' });
+        }
         if (spot === 'island-cocoons' && islandBefore === 4 && mistIslandStep(this.quests) === 5) {
           this.transitionToMorning({ x: EVAN_AT_JOAN.x - 40, y: EVAN_AT_JOAN.y + 150 }, 'mist-island', { title: '사당 마당', sub: '에반과 모르간을 불러왔다' });
         }
@@ -4125,6 +4181,10 @@ export class GameScene extends Phaser.Scene {
       // 3장 메인 2: 나루터에서 작별한 조안이 작은 배를 저어 물길을 내려간다(그 뒤로는 물안개 나루에 있다).
       if (quest?.progressed?.id === 'river-end-promise' && quest.stepDone?.npc === 'joan') {
         this.transitionToMorning({ x: WILLOW_DOCK_END.x - 120, y: WILLOW_DOCK_END.y }, 'willow-village', { title: '강 끝의 약속', sub: '조안이 작은 배를 저어 물길을 내려갔다' });
+      }
+      // 서브 「아린의 화분」: 화분에 물을 준 밤이 지나 아침이 된다(꽃이 고개를 든다).
+      if (quest?.progressed?.id === 'arin-flowerpot' && quest.stepDone?.npc === 'arin' && arinStep(this.quests) === 13) {
+        this.transitionToMorning({ x: ARIN_POT.x - 130, y: ARIN_POT.y + 70 }, 'willow-village', { title: '이튿날 아침', sub: '도나의 집 앞 · 아린의 화분' });
       }
       // 퀘스트 11: 고백한 모르간을 데리고 강가의 에반에게 간다.
       if (quest?.stepDone?.moveTo === 'riverbank') {
@@ -4468,6 +4528,8 @@ export class GameScene extends Phaser.Scene {
       this.syncGuestCompanion();
       this.syncPilgrimStaffCarriers();
     }
+    this.backwoodStage?.sync(this.quests);
+    this.arinPotStage?.sync(this.quests);
     if (!deferShade) this.drawChapterShade(this.scale.gameSize.width);
     this.syncFerryNight();
     this.syncFernCart();
@@ -4684,6 +4746,11 @@ export class GameScene extends Phaser.Scene {
       if (def && def.x === npc.def.x && def.y === npc.def.y) continue;
       // 카야는 함께 싸우는 동안 동료로 바뀐다(syncGuestCompanion).
       if (id === 'kaya' && kayaFightsAlong(this.quests, this.mapId)) continue;
+      // 서브 「카야의 덫」: 샘터로 가기로 한 카야는 북쪽 숲길로 먼저 걸어간다(뒷숲에서 함께 싸운다).
+      if (!def && id === 'kaya' && kayaPondSpot(this.quests) === null) {
+        this.sendNpcAway(npc, KAYA_TO_BACKWOOD.map(p => ({ ...p })), .95);
+        continue;
+      }
       if (!def && party.includes(id)) {
         const i = party.indexOf(id);
         this.sendNpcAway(npc, ENOK_LEAVE_PATH.map(p => ({ x: p.x + (i - 1) * 50, y: p.y + Math.abs(i - 1) * 30 })), .85);
@@ -4710,14 +4777,91 @@ export class GameScene extends Phaser.Scene {
    * 쓰러져도 다시 나타나지 않는다(storyEnemies). 연못골의 수로지기는 물길마다 id가 달라 다음 물길로 넘어가면 새로 선다.
    */
   private syncChapterThreeFoes(): void {
-    for (const spawn of chapterThreeSpawns(this.quests, this.mapId)) {
+    const spawns = chapterThreeSpawns(this.quests, this.mapId);
+    for (const spawn of spawns) {
       if (this.chapterThreeFoeIds.has(spawn.id)) continue;
       this.chapterThreeFoeIds.add(spawn.id);
       const enemy = new Enemy(this, spawn.key, spawn.x, spawn.y, spawn.level);
       this.enemies.push(enemy);
       this.chapterThreeFoes.push(enemy);
-      this.storyEnemies.add(enemy);
+      // 덫 사냥의 덩굴이는 쓰러져도 제자리에서 다시 나온다(respawnEnemy). 나머지는 한 번뿐이다.
+      if (spawn.respawn) this.respawnFoes.set(enemy, { id: spawn.id, x: spawn.x, y: spawn.y });
+      else this.storyEnemies.add(enemy);
     }
+    // 단계가 지나 더 나오지 않을 몬스터는 숲으로 물러난다(덫 사냥을 마친 뒤의 덩굴이).
+    for (const [enemy, spawn] of this.respawnFoes) {
+      if (spawns.some(s => s.id === spawn.id)) continue;
+      if (enemy.character.alive) {
+        this.impacts.dust(enemy.character.x, enemy.character.y, 8, this.now, 70);
+        enemy.kill();
+      }
+    }
+    this.syncSnareTraps();
+  }
+
+  /** 서브 「카야의 덫」: 덫 사냥 단계 동안 밭고랑에 카야의 덫 자리 셋을 놓고, 단계가 지나면 거둔다. */
+  private syncSnareTraps(): void {
+    const spots = snareTraps(this.quests, this.mapId);
+    if (!spots.length) {
+      this.allyTraps = this.allyTraps.filter(t => !t.fixed);
+      return;
+    }
+    if (this.allyTraps.some(t => t.fixed)) return;
+    for (const p of spots) {
+      this.allyTraps.push({ x: p.x, y: p.y, armAt: this.now, until: Infinity, bindMs: SNARE_BIND_MS,
+        radiusX: SNARE_RADIUS.x, radiusY: SNARE_RADIUS.y, fixed: true });
+    }
+  }
+
+  /**
+   * 서브 「카야의 덫」의 샘터 버티기: 샘 앞마당(결계 자리)에 들어서면 결계가 닫히고 덩굴이 무리가 세 차례 올라온다.
+   * 한 무리를 다 쓰러뜨리면 잠시 뒤 다음 무리가 오고, 마지막 무리에는 수로지기가 함께 일어선다. 셋을 다 버티면 결계가 걷힌다.
+   * 쓰러지면 맵을 다시 열 때 처음부터 다시 버틴다(단계는 그대로).
+   */
+  private updateSpringHoldout(time: number): void {
+    if (!springHoldoutActive(this.quests, this.mapId)) return;
+    const h = this.springHoldout;
+    if (!h) {
+      if (!this.player.alive || this.dialogue.isOpen || this.opening || this.traveling) return;
+      if (!insideArena(SPRING_ARENA, this.player.x, this.player.y)) return;
+      // 숲의 다른 마물은 물러나고, 싸움은 샘에서 올라오는 무리와만 한다.
+      for (const e of this.enemies) if (e.character.alive && !this.storyEnemies.has(e)) e.kill();
+      this.openArena(SPRING_ARENA);
+      this.closeArena();
+      this.springHoldout = { wave: -1, foes: [], nextAt: time + 700 };
+      this.cameras.main.shake(300, 0.004);
+      this.hud.showCallout('샘에서 물풀 덩굴이가 밀려 올라온다! 세 차례를 버텨라');
+      return;
+    }
+    if (h.done) return;
+    if (h.nextAt !== undefined) {
+      if (time < h.nextAt) return;
+      h.nextAt = undefined;
+      h.wave += 1;
+      const wave = SPRING_WAVES[h.wave] ?? [];
+      h.foes = wave.map(f => {
+        const enemy = new Enemy(this, f.key, f.x, f.y, f.level);
+        this.enemies.push(enemy);
+        this.storyEnemies.add(enemy);
+        this.impacts.dust(f.x, f.y, 8, time, 80);
+        return enemy;
+      });
+      const keeper = wave.some(f => f.key === 'channel-keeper');
+      this.hud.showCallout(keeper ? `마지막 무리 (${h.wave + 1}/${SPRING_WAVES.length}) · 샘물을 머금은 수로지기가 일어선다!`
+        : `덩굴이 무리 (${h.wave + 1}/${SPRING_WAVES.length})`);
+      return;
+    }
+    const next = nextSpringWave(h.wave, h.foes.filter(e => e.character.alive).length);
+    if (next === undefined) return;
+    if (next !== 'done') {
+      h.nextAt = time + SPRING_WAVE_GAP_MS;
+      return;
+    }
+    h.done = true;
+    this.liftArena();
+    this.impacts.screenFlash(0xd8f0ff, 0.15, 260);
+    this.hud.showCallout('샘에서 올라오던 무리가 멎었다. 물꼬를 트자');
+    this.questEvent({ type: 'kill', map: this.mapId, encounter: 'spring-holdout' });
   }
 
   /** 사람을 그 자리에서 대화할 수 없게 하고 to까지 걸어가게 한다. 닿으면 사라진다(finishLeavingNpcs). */
@@ -7429,6 +7573,9 @@ export class GameScene extends Phaser.Scene {
     // 3장 메인 3: 연못골의 일을 하는 동안에는 연못골 어귀에서 다시 일어난다(버들목까지 되돌아가지 않는다).
     const pond = pondRestart(this.quests);
     if (pond) return { name: '연못골 어귀', map: 'pond-village', at: pond };
+    // 서브 「카야의 덫」: 뒷숲의 일을 하는 동안에는 연못골 북쪽 숲길 입구에서 다시 일어난다.
+    const backwood = backwoodRestart(this.quests);
+    if (backwood) return { name: '연못골 북쪽 숲길 입구', map: 'pond-village', at: backwood };
     const rested = this.loadRestPoint();
     return rested ? { name: `마지막으로 쉰 곳(${rested.name})`, map: rested.map, at: { ...rested.at }, id: rested.id }
       : { name: '처음 시작한 곳(시온의 집 앞)', map: START_MAP, at: { ...MAPS[START_MAP].spawn } };
@@ -7445,6 +7592,12 @@ export class GameScene extends Phaser.Scene {
   }
 
   private respawnEnemy(enemy: Enemy): void {
+    // 덫 사냥의 덩굴이: 그 단계 동안에만 제자리에서 다시 나온다.
+    const foe = this.respawnFoes.get(enemy);
+    if (foe) {
+      if (chapterThreeSpawns(this.quests, this.mapId).some(s => s.id === foe.id)) enemy.respawn(foe.x, foe.y);
+      return;
+    }
     // 플레이어 바로 옆에서 다시 나타나지 않게 한다.
     const point = this.scratch;
     for (let i = 0; i < 20; i++) {

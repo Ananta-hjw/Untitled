@@ -7,6 +7,9 @@ import type { NpcDef, NpcId } from '../world/npcs.ts';
 import { FORD_FOOTPRINTS, PILGRIM_CAMP, WHITE_FLOWER_STONE } from '../world/riverRoad.ts';
 import { ASHEN_PATCH } from '../world/willowField.ts';
 import { WILLOW_DOCK_END } from '../world/willowVillage.ts';
+import {
+  SIDE_INSPECTIONS, SIDE_SPOT_LABELS, kayaInBackwood, kayaPondSpot, sideDialogue, sideKillCounts, sideSpawns, sideSpawnsAnyStep, sideSpots,
+} from './chapterThreeSides.ts';
 import { CHANNELS, CHANNEL_ORDER, FLOODED_LANE, GARDEN_ARENA, POND, POND_ENTRY, POND_FIRE, RELAY_BOX, SOUTHEAST_FORK, STATION_WELL, WILTED_FLOWER, type ChannelId } from '../world/pondVillage.ts';
 
 /**
@@ -132,6 +135,8 @@ export function pondBound(state: QuestState): 'tight' | 'loose' | undefined {
 
 /** 카야가 시온과 함께 싸우는지 (연못골에서만, 카야를 만난 뒤부터 덩굴을 다 끊을 때까지) */
 export function kayaFightsAlong(state: QuestState, map: MapId): boolean {
+  // 서브 「카야의 덫」: 연못골 뒷숲에서 다시 함께 싸운다(chapterThreeSides.ts).
+  if (kayaInBackwood(state, map)) return true;
   const step = gardenStep(state);
   return map === 'pond-village' && step !== undefined && step >= 2 && step <= 13;
 }
@@ -231,7 +236,12 @@ function pondNpcs(state: QuestState): NpcDef[] {
   const people: NpcDef[] = [];
   // 카야: 골목을 살펴본 뒤 나타나고(단계 1), 함께 싸우는 동안(2~13)은 장면의 동료로 따라다닌다. 아침부터는 모닥불 곁.
   if (step === 1) people.push(KAYA_AT_LANE);
-  if (step >= 14) people.push(KAYA_AT_FIRE);
+  if (step >= 14) {
+    // 서브 「카야의 덫」 동안은 덫줄을 친 숲 가장자리에 서거나(단계 1~3), 뒷숲에 함께 가 있다(4~8, null).
+    const snare = kayaPondSpot(state);
+    if (snare) people.push({ ...KAYA_AT_FIRE, ...snare, facing: 'down' });
+    else if (snare === undefined) people.push(KAYA_AT_FIRE);
+  }
   // 에녹 일행: 덩굴을 끊을 때까지 우물가에 묶여 있고, 아침에 에녹과 이야기하면(단계 14) 떠난다.
   if (step <= 14) people.push(ENOK_AT_WELL, ...PILGRIMS_AT_WELL);
   people.push(step <= 13 ? ODEL_BOUND : ODEL_AT_FIRE);
@@ -263,7 +273,7 @@ export function chapterThreeNpcs(state: QuestState, map: MapId): NpcDef[] | unde
   }
   if (map === 'in-willow-station') return [{ ...BASQUE }];
   if (map === 'in-willow-inn') return [{ ...WILLOW_INNKEEPER }];
-  if (map === 'willow-field' || map === 'pilgrim-road') return [];
+  if (map === 'willow-field' || map === 'pilgrim-road' || map === 'pond-backwood') return [];
   if (map === 'pond-village') return pondNpcs(state);
   return undefined;
 }
@@ -298,10 +308,14 @@ export const GARDEN_CREEPER_POINTS: readonly Point[] = [
 ];
 
 /** 단계 몬스터. id로 같은 맵에서 한 번만 둔다(쓰러뜨린 뒤 같은 방문 중에는 다시 나오지 않는다). */
-export type ChapterThreeSpawn = MapEnemySpawn & { level: number; id: string };
+export type ChapterThreeSpawn = MapEnemySpawn & { level: number; id: string; respawn?: boolean };
 
 /** 퀘스트 단계에 따라 맵에 더 나오는 몬스터와 그 레벨 */
 export function chapterThreeSpawns(state: QuestState, map: MapId): ChapterThreeSpawn[] {
+  return [...mainSpawns(state, map), ...sideSpawns(state, map)];
+}
+
+function mainSpawns(state: QuestState, map: MapId): ChapterThreeSpawn[] {
   const step = whiteFlowerStep(state);
   if (step === undefined) return [];
   if (map === 'river-road' && step === 2) return PILGRIM_RAIDERS.map((p, i) => ({ key: 'shoal-glider', ...p, level: PILGRIM_RAIDER_LEVEL, id: `raider-${i}` }));
@@ -324,16 +338,19 @@ export function chapterThreeSpawns(state: QuestState, map: MapId): ChapterThreeS
  * 이 처치를 퀘스트에 셀지. 단계 2의 미끄럼이는 순례자를 둘러싼 무리(pilgrimRaider)만 센다:
  * 강가 길에 원래 사는 미끄럼이를 잡아 단계가 넘어가면, 순례자가 아직 둘러싸인 채 까치 이야기를 하게 된다.
  */
-export function chapterThreeKillCounts(state: QuestState, map: MapId, kind: string | undefined, pilgrimRaider: boolean): boolean {
-  return pilgrimRaider || !(map === 'river-road' && kind === 'shoal-glider' && whiteFlowerStep(state) === 2);
+export function chapterThreeKillCounts(state: QuestState, map: MapId, kind: string | undefined, storyFoe: boolean, trapBound = false): boolean {
+  // 서브: 꽃 둘레의 무리만, 덫에 묶인 덩굴이만 센다(chapterThreeSides.ts)
+  if (!sideKillCounts(state, map, kind, storyFoe, trapBound)) return false;
+  return storyFoe || !(map === 'river-road' && kind === 'shoal-glider' && whiteFlowerStep(state) === 2);
 }
 
 /** 이 맵에서 나올 수 있는 3장 단계 몬스터 전부 (미리 불러 둔다) */
 export function chapterThreeSpawnsAnyStep(map: MapId): MapEnemySpawn[] {
-  if (map === 'river-road') return [{ key: 'shoal-glider', ...PILGRIM_RAIDERS[0] }];
-  if (map === 'willow-field') return HOUND_PACK.map(p => ({ ...p }));
-  if (map === 'pond-village') return [{ key: 'channel-keeper', ...CHANNELS.west.keeper }, { key: 'pondweed-creeper', ...POND_CREEPERS[0]! }, { key: 'undying-gardener', x: GARDEN_ARENA.x, y: GARDEN_ARENA.y }];
-  return [];
+  const side = sideSpawnsAnyStep(map);
+  if (map === 'river-road') return [{ key: 'shoal-glider', ...PILGRIM_RAIDERS[0] }, ...side];
+  if (map === 'willow-field') return [...HOUND_PACK.map(p => ({ ...p })), ...side];
+  if (map === 'pond-village') return [{ key: 'channel-keeper', ...CHANNELS.west.keeper }, { key: 'pondweed-creeper', ...POND_CREEPERS[0]! }, { key: 'undying-gardener', x: GARDEN_ARENA.x, y: GARDEN_ARENA.y }, ...side];
+  return side;
 }
 
 // ---------------------------------------------------------------- 살펴보는 자리
@@ -383,14 +400,15 @@ export const CHAPTER_THREE_SPOT_LABELS: Record<string, string> = {
   'story-fallen-petal': '◆ 떨어진 꽃잎',
   'story-loosened-vines': '◆ 느슨해진 덩굴',
   'story-relay-reply': '◆ 연못골 역참 상자',
+  ...SIDE_SPOT_LABELS,
 };
 
 /** 지금 단계에서 살펴볼 자리 */
 export function chapterThreeSpots(state: QuestState, map: MapId): Interactable[] {
-  return SPOTS.filter(s => {
+  return [...SPOTS.filter(s => {
     const progress = state[s.quest];
     return s.map === map && progress?.status === 'active' && s.step === (progress.step ?? 0);
-  }).map(s => s.at);
+  }).map(s => s.at), ...sideSpots(state, map)];
 }
 
 const joan = (text: string): DialogueLine => ({ speaker: '조안', portrait: 'joan', text });
@@ -517,6 +535,8 @@ export const CHAPTER_THREE_INSPECTIONS: Record<string, DialogueLine[]> = {
     reply('조금만 더 기다려 줘. 시간을 벌어 올게.'),
     hero('(…늦지 않게 닿기를.)'),
   ],
+  // 서브 「아린의 화분」·「카야의 덫」 (chapterThreeSides.ts)
+  ...SIDE_INSPECTIONS,
 };
 
 // ---------------------------------------------------------------- 평소 대사
@@ -540,6 +560,8 @@ const villager = (text: string): DialogueLine => ({ speaker: '연못골 사람',
 
 /** 퀘스트와 상관없이 말을 걸었을 때 (3장 사람만) */
 export function chapterThreeDialogue(npc: NpcId, state: QuestState): DialogueLine[] | undefined {
+  const side = sideDialogue(npc, state);
+  if (side) return side;
   const step = whiteFlowerStep(state) ?? -1;
   const garden = gardenStep(state);
   const bound = pondBound(state);

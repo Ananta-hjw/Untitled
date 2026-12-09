@@ -38,7 +38,9 @@ export type QuestId = 'ruan-training' | 'ruan-dodge' | 'ruan-parry' | 'ruan-fiel
   // 2장 서브 6
   | 'marta-bellows'
   // 3장 메인 1·2·3 (docs/story-chapter3.md, story/chapterThree.ts)
-  | 'white-flower-mark' | 'river-end-promise' | 'undying-garden';
+  | 'white-flower-mark' | 'river-end-promise' | 'undying-garden'
+  // 3장 서브 1·2 (docs/story-chapter3.md "서브 퀘스트 (2개)", story/chapterThreeSides.ts)
+  | 'arin-flowerpot' | 'kaya-snares';
 
 /** 게임에서 일어나서 퀘스트 목표를 채우는 일 */
 export type QuestEvent =
@@ -52,8 +54,8 @@ export type QuestEvent =
   | { type: 'talk'; npc: NpcId }
   | { type: 'inspect'; spot: InspectSpot; map: MapId };
 
-/** 특정 싸움에서 쓰러뜨린 적만 세는 목표: 1장 습격, 퀘스트 12의 늪 중간 보스 "진흙 아가리", 3장 메인 3의 "시들지 않는 정원지기" */
-export type QuestEncounter = 'village-raid' | 'swamp-maw' | 'mist-holdout' | 'undying-gardener';
+/** 특정 싸움에서 쓰러뜨린 적만 세는 목표: 1장 습격, 퀘스트 12의 늪 중간 보스 "진흙 아가리", 3장 메인 3의 "시들지 않는 정원지기", 3장 서브 "카야의 덫"의 샘터 버티기 */
+export type QuestEncounter = 'village-raid' | 'swamp-maw' | 'mist-holdout' | 'undying-gardener' | 'spring-holdout';
 
 /** 살펴보기 지점 (story/chapterOne.ts의 SPOTS) */
 export type InspectSpot =
@@ -76,7 +78,10 @@ export type InspectSpot =
   // 3장 메인 2 "강 끝의 약속": 버들목 강길 끝 나루터, 역참에서 읽는 편지 셋
   | 'willow-dock' | 'linea-letter' | 'eila-note' | 'fern-note'
   // 3장 메인 3 "시들지 않는 정원": 연못골의 골목·시든 꽃·수문 셋·사당 앞마당·떨어진 꽃잎·느슨해진 덩굴·역참 상자
-  | 'flooded-lane' | 'wilted-flower' | 'sluice-west' | 'sluice-north' | 'sluice-east' | 'shrine-yard' | 'fallen-petal' | 'loosened-vines' | 'relay-reply';
+  | 'flooded-lane' | 'wilted-flower' | 'sluice-west' | 'sluice-north' | 'sluice-east' | 'shrine-yard' | 'fallen-petal' | 'loosened-vines' | 'relay-reply'
+  // 3장 서브 "아린의 화분"·"카야의 덫" (story/chapterThreeSides.ts)
+  | 'arin-hurt-spot' | 'ashen-flowers' | 'mark-stone-flowers' | 'dig-white-flower' | 'willow-well'
+  | 'snare-line' | 'creeper-trail' | 'choked-spring' | 'outlet-west' | 'outlet-east';
 
 export interface QuestObjective {
   /** 추적 표시에 나오는 글 (예: "남쪽 들판의 슬라임") */
@@ -1417,6 +1422,175 @@ export const QUESTS: QuestDef[] = [
     },
     // 대화가 끝나면 갈림길에서 "3장 끝" 자막이 뜬다(GameScene).
     done: [narrate('남동쪽 갈림길', '시온은 갈림길에 서서 산맥 너머를 오래 바라보았다.')],
+  },
+  // ---------------------------------------------------------------- 3장 서브 1·2 (docs/story-chapter3.md "서브 퀘스트 (2개)", story/chapterThreeSides.ts)
+  {
+    // 서브 1. 아린의 화분: 강 끝의 약속을 마친 뒤(시온이 리네아의 반점을 편지로 안 뒤). 작은 단락 넷:
+    // 꽃 자국의 약속 · 버들밭의 흰 꽃 · 여울가의 꽃(중간 보상) · 리네아 언니에게(우물물을 준 밤이 지나 아침으로).
+    id: 'arin-flowerpot', title: '아린의 화분', giver: 'arin', requires: 'river-end-promise', completeOnTarget: true, turnIn: 'basque',
+    objective: { label: '도나의 집 앞 도나에게 이야기하기', need: 1, event: 'talk', npc: 'dona' },
+    sections: [
+      { title: '꽃 자국의 약속', steps: 2 },
+      { title: '버들밭의 흰 꽃', steps: 3 },
+      { title: '여울가의 꽃', steps: 4 },
+      { title: '리네아 언니에게', steps: 6 },
+    ],
+    steps: [
+      { label: '도나의 집 앞 도나에게 이야기하기', need: 1, event: 'talk', npc: 'dona', lines: [
+        donaLine('아린이 또 그 얘기를 했나 봐요. 어제 꽃삽을 들고 몰래 버들밭에 가려다 마을 어귀에서 붙잡혔어요.'),
+        donaLine('사냥개는 사라졌다지만 거긴 아직 미끄럼이들이 다녀요. 아이 혼자는 안 돼요.'),
+        donaLine('…저 애가 다 나은 뒤로 처음 조르는 거예요. 받은 걸 돌려주고 싶대요. 그분처럼 꽃을 심어서.'),
+        donaLine('시온 씨, 번거롭겠지만 대신 다녀와 주실 수 있을까요?'),
+        hero('제가 다녀올게요.'),
+      ] },
+      { label: '아린에게 꽃삽 빌리기', need: 1, event: 'talk', npc: 'arin', lines: [
+        arinLine('진짜? 형이 가 줘? 그럼 이거 빌려줄게. 내 꽃삽!'),
+        narrate('도나의 집 앞', '손잡이에 서툰 꽃 그림이 그려진 작은 꽃삽이다. 날이 반짝반짝 닦여 있다.'),
+        arinLine('다친 자리 옆에 큰 그루터기가 있어. 하얀 꽃은 그 둘레에 폈었어. 뿌리째 캐야 해!'),
+      ] },
+      { label: '버들밭의 아린이 다친 자리 살펴보기', need: 1, event: 'inspect', spot: 'arin-hurt-spot', map: 'willow-field' },
+      { label: '흰 꽃 둘레의 여울 미끄럼이', need: 3, event: 'kill', map: 'willow-field', monster: 'shoal-glider' },
+      { label: '잿빛이 번진 흰 꽃 무더기 살펴보기', need: 1, event: 'inspect', spot: 'ashen-flowers', map: 'willow-field' },
+      { label: '역참의 바스크에게 흰 꽃 피는 곳 묻기', need: 1, event: 'talk', npc: 'basque', lines: [
+        hero('바스크 씨, 이 근처에 흰 꽃이 피는 데를 아세요? 버들밭 꽃은 잿빛이 번져서 캘 수가 없었어요.'),
+        basqueLine('흰 꽃이라… 뱃사공들 말로는 강가 길 여울가의 순례자 표식 돌 둘레에 흰 꽃이 핀다더군. 순례자들이 지나가며 씨를 흘린다나.'),
+        basqueLine('그런데 그 꽃삽, 아린 거 아니오? 그 애가 손잡이에 꽃 그림 그리는 건 온 마을이 아오.'),
+        hero('네. 화분에 심을 꽃을 캐러 가요.'),
+        basqueLine('허, 그 애 고집이면 말려도 소용없지. 여울가엔 까치가 많으니 반짝이는 건 꼭 쥐고 다니시오.'),
+      ] },
+      { label: '강가 길 표식 돌 둘레의 흰 꽃 찾기', need: 1, event: 'inspect', spot: 'mark-stone-flowers', map: 'river-road' },
+      { label: '꽃삽을 물고 간 물빛 까치', need: 2, event: 'kill', map: 'river-road', monster: 'water-magpie' },
+      { label: '되찾은 꽃삽으로 흰 꽃 한 포기 캐기', need: 1, event: 'inspect', spot: 'dig-white-flower', map: 'river-road',
+        reward: { xp: 250, gold: 120, items: [{ id: 'antidote-herb', count: 2 }] } },
+      { label: '아린과 화분에 흰 꽃 심기', need: 1, event: 'talk', npc: 'arin', lines: [
+        arinLine('형! 그거 하얀 꽃이지? 진짜 가져왔다!'),
+        narrate('도나의 집 앞', '아린이 집 앞에 놓아둔 이 빠진 화분에 꽃을 옮겨 심었다. 흙을 꼭꼭 누르는 손이 진지하다.'),
+        arinLine('…형, 꽃이 고개를 숙였어. 아파서 그래?'),
+        hero('자리를 옮겨서 놀랐나 봐. 물을 주면 괜찮을 거야.'),
+        arinLine('엄마! 엄마! 꽃한테 무슨 물 줘야 해?'),
+      ] },
+      { label: '도나에게 꽃에 줄 물 묻기', need: 1, event: 'talk', npc: 'dona', lines: [
+        donaLine('옮겨 심은 꽃은 맑은 물을 좋아해요. 마을 한가운데 우물물이 제일 맑아요. 아이들도 그 물 먹고 커요.'),
+        donaLine('…고마워요, 시온 씨. 저 애가 저렇게 웃는 거, 그분이 떠나신 뒤로 오랜만에 봐요.'),
+      ] },
+      { label: '마을 우물에서 물 긷기', need: 1, event: 'inspect', spot: 'willow-well', map: 'willow-village' },
+      { label: '아린과 화분에 물 주기', need: 1, event: 'talk', npc: 'arin', lines: [
+        narrate('도나의 집 앞', '아린이 물뿌리개를 두 손으로 들고 화분에 조금씩 물을 붓는다.'),
+        arinLine('다 마셔. 천천히.'),
+        arinLine('형, 형은 왜 흰 꽃을 찾아? 치유사님 찾는다고 했잖아.'),
+        hero('로웬에 리네아라는 친구가 있어. 너처럼 손등에 잿빛 점이 생겼대.'),
+        arinLine('…반점 언니구나. 나도 그거 아팠어. 차갑고.'),
+        arinLine('내일 아침에 꽃 일어나면, 내가 그 언니한테 그림 그려 줄게!'),
+      ] },
+      { label: '아침, 아린에게 가 보기', need: 1, event: 'talk', npc: 'arin', lines: [
+        narrate('도나의 집 앞', '밤새 고개를 숙였던 흰 꽃이 해를 향해 꼿꼿이 고개를 들었다.'),
+        arinLine('형! 봐 봐, 일어났어! 밤새 물 마셨나 봐!'),
+        narrate('도나의 집 앞', '아린이 종이 두 장을 내민다. 화분의 흰 꽃과, 꽃 자국이 난 손을 흔드는 아이. 귀퉁이에는 작은 물고기가 그려져 있다.'),
+        arinLine('이건 형 거. 이건 반점 언니 거. 지도 아저씨가 귀퉁이에 물고기 그려 준 거 따라 했어.'),
+        arinLine('언니한테, 나도 아팠는데 다 나았다고 써 줘. 그러니까 언니도 무서워하지 말라고.'),
+        hero('…응. 꼭 전할게.'),
+      ] },
+      { label: '역참의 바스크에게 그림 부탁하기', need: 1, event: 'talk', npc: 'basque', lines: [
+        hero('바스크 씨, 이 그림을 로웬의 리네아에게 보내 주실 수 있을까요? 아린이 그렸어요.'),
+        basqueLine('아린 그림이로군. 귀퉁이 물고기를 보니 렌 녀석 버릇까지 배웠네.'),
+        basqueLine('로웬 쪽 상자에 넣어 두리다. 강을 따라 물안개 나루까지 내려가면, 거기서 고개 너머로 실어 가겠지.'),
+        basqueLine('편지보다 그림이 먼저 닿는 날도 있는 법이오.'),
+      ] },
+    ],
+    rewardXp: 400, rewardGold: 180, rewardItems: [{ id: 'arin-drawing', count: 1 }],
+    offer: [
+      arinLine('형! 나 비밀 하나 알려 줄까? 나 흰 꽃 심을 거야. 치유사님처럼!'),
+      arinLine('다친 날 버들밭에 하얀 꽃이 잔뜩 피어 있었어. 내 손등 꽃 자국이랑 똑같이 생긴 꽃!'),
+      arinLine('그거 한 포기 캐다가 화분에 키울 거야. 근데… 엄마가 안 된대.'),
+      hero('그럼 엄마한테 같이 여쭤보자.'),
+    ],
+    reminder: [arinLine('엄마한테 얘기했어? 엄마는 집 앞에 있어!')],
+    // 단계: 0 도나 · 1 아린 · 2 다친 자리 · 3 미끄럼이 · 4 꽃 무더기 · 5 바스크 · 6 표식 돌 · 7 까치 · 8 꽃 캐기
+    //       9 아린(심기) · 10 도나 · 11 우물 · 12 아린(물 주기, 아침으로) · 13 아린(그림) · 14 바스크
+    remindersByStep: {
+      arin: [
+        { steps: [2, 8], lines: [arinLine('꽃 캐 왔어? 뿌리째야, 뿌리째!')] },
+        { steps: [10, 10], lines: [arinLine('엄마가 무슨 물 줘야 하는지 알 거야!')] },
+        { steps: [11, 11], lines: [arinLine('우물물 떠 왔어? 꽃이 목마르대.')] },
+        { steps: [14, 14], lines: [arinLine('그림 보냈어? 역참 아저씨한테 맡기면 돼!')] },
+      ],
+      dona: [
+        { steps: [1, 1], lines: [donaLine('아린한테 가 보세요. 꽃삽을 꼭 쥐고 기다리고 있어요.')] },
+        { steps: [2, 8], lines: [donaLine('버들밭은 마을 북쪽 길로 나가면 돼요. 조심하세요.')] },
+        { steps: [11, 11], lines: [donaLine('우물은 마을 한가운데예요. 두레박이 있어요.')] },
+      ],
+      basque: [{ steps: [6, 8], lines: [basqueLine('표식 돌은 강가 길 여울가요. 까치를 조심하시오.')] }],
+    },
+    done: [basqueLine('그림은 내일 아침 배로 내려가오. 반점 언니라… 좋은 이름이군.')],
+  },
+  {
+    // 서브 2. 카야의 덫: 시들지 않는 정원을 마친 뒤 모닥불 곁의 카야가 준다. 작은 단락 넷:
+    // 남은 덩굴 · 덫 자리로(덫에 묶인 덩굴이만 센다) · 숲 아래 샘터(뒷숲, 카야가 함께 싸운다, 샘터 버티기, 중간 보상) · 물을 돌려보내다(아침).
+    id: 'kaya-snares', title: '카야의 덫', giver: 'kaya', requires: 'undying-garden', completeOnTarget: true,
+    objective: { label: '모닥불 곁의 촌장 오델에게 물길 묻기', need: 1, event: 'talk', npc: 'odel' },
+    sections: [
+      { title: '남은 덩굴', steps: 2 },
+      { title: '덫 자리로', steps: 2 },
+      { title: '숲 아래 샘터', steps: 3 },
+      { title: '물을 돌려보내다', steps: 3 },
+    ],
+    steps: [
+      { label: '모닥불 곁의 촌장 오델에게 물길 묻기', need: 1, event: 'talk', npc: 'odel', lines: [
+        odelLine('덩굴이가 어디서 오느냐고? …정원지기가 쓰러지던 날, 연못 물이 한꺼번에 넘쳤지.'),
+        odelLine('넘친 물은 수문을 막아 둔 물길로는 못 가고, 마을 뒤 숲 아래로 빠졌네. 거기 옛 샘터가 있어. 내 할아버지 적에 쓰던 샘이지.'),
+        odelLine('그 샘물은 연못으로 흘러들지 않는 아랫물이야. 연못이 넘치면 거기 고이기만 하지.'),
+        hero('그럼 정원지기도 그 물은 끌어다 쓰지 못했겠네요.'),
+        odelLine('그래. 하지만 숲 아래 고인 물에서는… 놈들이 다시 뭉치는 모양이군.'),
+        odelLine('카야의 덫줄부터 보게. 놈들이 어느 쪽으로 오는지 거기 남아 있을 게야.'),
+      ] },
+      { label: '마을 북쪽 숲 가장자리의 덫줄 살펴보기', need: 1, event: 'inspect', spot: 'snare-line', map: 'pond-village' },
+      { label: '덫에 묶인 물풀 덩굴이 쓰러뜨리기', need: 4, event: 'kill', map: 'pond-village', monster: 'pondweed-creeper' },
+      { label: '숲 가장자리의 카야에게 알리기', need: 1, event: 'talk', npc: 'kaya', lines: [
+        kayaLine('넷. 잘 몰았어. 사냥꾼 해도 되겠다.'),
+        kayaLine('근데 이건 끝이 없어. 잡아도 밤이면 또 내려와. 뿌리를 봐야 해.'),
+        kayaLine('촌장님 말대로 숲 아래 옛 샘터야. 같이 가. 이번엔 나도 활을 들게. 먼저 가서 숲길을 볼게.'),
+      ] },
+      { label: '연못골 뒷숲의 덩굴이 자국 따라가기', need: 1, event: 'inspect', spot: 'creeper-trail', map: 'pond-backwood' },
+      { label: '물풀에 막힌 옛 샘 살펴보기', need: 1, event: 'inspect', spot: 'choked-spring', map: 'pond-backwood' },
+      { label: '샘에서 밀려 올라오는 덩굴이 무리 버티기', need: 1, event: 'kill', map: 'pond-backwood', encounter: 'spring-holdout',
+        reward: { xp: 450, gold: 200, items: [{ id: 'slime-gel', count: 3 }] } },
+      { label: '샘터의 서쪽 물꼬 트기', need: 1, event: 'inspect', spot: 'outlet-west', map: 'pond-backwood' },
+      { label: '샘터의 동쪽 물꼬 트기', need: 1, event: 'inspect', spot: 'outlet-east', map: 'pond-backwood' },
+      { label: '아침, 모닥불 곁의 카야와 이야기하기', need: 1, event: 'talk', npc: 'kaya', lines: [
+        narrate('오델의 집 앞 모닥불', '아침. 카야가 모닥불 곁에서 젖은 덫을 말리며 낡은 물통을 만지작거린다.'),
+        kayaLine('밤새 밭고랑이 조용했어. 열하루 만에 처음 푹 잤어.'),
+        kayaLine('…혼자 깨어 있던 열흘 동안, 밤마다 생각했어. 나도 그 우물물 한 모금만 마시면 저 사람들처럼 안 아플 텐데.'),
+        kayaLine('물통을 몇 번이나 우물에 담그려다 말았어. 아버지가 쓰던 물통이야. 사냥 나가면 마을 물 말고 이것만 마시라고 하셨거든.'),
+        hero('…그래서 카야만 깨어 있었구나.'),
+        kayaLine('응. 그 말 하나 지키느라.'),
+        kayaLine('너도 누굴 찾으러 가는 거지? 하얀 샘 말고. 눈빛이 그래.'),
+        hero('…동생이요. 시아. 검은 무리가 데려갔어요.'),
+        kayaLine('그럼 멈추지 마. 멈춰 있으면 안 아픈 대신 아무 데도 못 가. 여기 사람들이 그랬잖아.'),
+        narrate('오델의 집 앞 모닥불', '카야가 활 끝에 매어 두었던 깃털 장식을 풀어 시온에게 내밀었다.'),
+        kayaLine('사냥꾼 표식이야. 이걸 단 사람은 숲에서 길을 잃지 않는대. …난 여기 남아서 숲을 지킬게. 너는 가.'),
+      ] },
+    ],
+    rewardXp: 600, rewardGold: 250, rewardGear: ['kaya-feather'],
+    offer: [
+      kayaLine('시온. 아직 이 근처에 있으면, 하나 부탁해도 돼?'),
+      kayaLine('밤마다 밭고랑에 물풀 덩굴이가 기어들어. 정원지기는 쓰러졌는데, 덩굴이는 아직 어디선가 내려와.'),
+      kayaLine('마을 북쪽 숲 가장자리에 덫줄을 쳐 놨는데 아침마다 끊겨 있어. 어디서 오는지 같이 찾아 줘.'),
+      hero('같이 찾아요.'),
+      kayaLine('이 둘레 물길은 촌장님이 제일 잘 아셔. 먼저 여쭤보자.'),
+    ],
+    reminder: [kayaLine('촌장님한테 먼저 물어보자. 모닥불 곁에 계셔.')],
+    // 단계: 0 오델 · 1 덫줄 · 2 덫 사냥 · 3 카야 · 4 덩굴이 자국 · 5 막힌 샘 · 6 샘터 버티기 · 7 서쪽 물꼬 · 8 동쪽 물꼬(아침으로) · 9 카야
+    remindersByStep: {
+      kaya: [
+        { steps: [1, 1], lines: [kayaLine('덫줄은 여기 숲 가장자리야. 끊긴 자리를 봐 줘.')] },
+        { steps: [2, 2], lines: [kayaLine('덫 쪽으로 몰아. 묶여서 굳었을 때 쳐. 그냥 치면 흩어졌다 다시 뭉쳐.')] },
+      ],
+      odel: [
+        { steps: [1, 3], lines: [odelLine('덫줄은 마을 북쪽 숲 가장자리일세. 카야가 거기 있을 게야.')] },
+        { steps: [4, 8], lines: [odelLine('옛 샘터는 뒷숲 깊은 곳이야. 마을 북쪽 숲길로 올라가게. 카야를 믿게.')] },
+      ],
+    },
+    done: [kayaLine('가다가 목마르면 들러. 물은 내 물통 걸로 줄게.')],
   },
   // ---------------------------------------------------------------- 2장 서브 퀘스트 1~3
   {
