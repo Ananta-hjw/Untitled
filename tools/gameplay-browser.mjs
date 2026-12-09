@@ -6779,6 +6779,106 @@ test('버들목 주민 네 명이 각자의 걷기 시트와 대화 초상화를
   }
 });
 
+test('3장 메인 1에서 흰 꽃 표식과 지팡이 회수, 사냥개 숨결, 취침 그림을 재생한다', async () => {
+  await load('river-road&companion=none');
+  const storageKeys = ['untitled-rpg.quests', 'untitled-rpg.rest'];
+  const saved = await evaluate(`${JSON.stringify(storageKeys)}.map(key => localStorage.getItem(key))`);
+  const questIndex = QUESTS.findIndex(quest => quest.id === 'white-flower-mark');
+  const completed = Object.fromEntries(QUESTS.slice(0, questIndex).filter(quest => quest.main).map(quest => [quest.id, {
+    status: 'done', count: (quest.steps?.at(-1) ?? quest.objective).need,
+    ...(quest.steps ? { step: quest.steps.length - 1 } : {}),
+  }]));
+  const visit = async (map, step) => {
+    const quests = { ...completed, 'white-flower-mark': { status: 'active', count: 0, step } };
+    await evaluate(`localStorage.setItem('${storageKeys[0]}', ${JSON.stringify(serializeQuests(quests))}); true`);
+    await load(`${map}&companion=none`);
+  };
+  try {
+    await visit('river-road', 1);
+    const road = await evaluate(`(() => {
+      const s = window.__game.scene.getScene('game');
+      const enok = () => s.npcs.find(npc => npc.def.id === 'enok');
+      const tracks = s.children.list.filter(o => o.name === 'village-prop-ford-beast-tracks' && o.texture.key !== '__MISSING').length;
+      const stone = s.children.getByName('village-prop-white-flower-stone')?.texture.key;
+      s.openDialogue(s.interactables.find(spot => spot.id === 'story-white-flower-mark'));
+      while (s.dialogue.isOpen) s.dialogue.advance();
+      const pilgrims = s.npcs.filter(npc => npc.def.id.startsWith('pilgrim-')).map(npc => npc.figure.texture.key);
+      const earlyEnok = enok().figure.texture.key;
+      for (let i = 0; i < 3; i++) s.questEvent({ type: 'kill', map: 'river-road', monster: 'shoal-glider' });
+      const magpies = s.enemies.filter(e => e.kind === 'water-magpie');
+      const first = magpies[0], sprite = first.character.sprite;
+      const carried = magpies.filter(e => e.character.sprite.carriesPilgrimStaff).length;
+      const staff = sprite.getByName('pilgrim-staff-carried');
+      const poses = new Set();
+      for (const [dx, dy] of [[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1],[1,0],[1,1]]) {
+        sprite.setMovement(dx, dy);
+        sprite.showAttack(50, 100, 100, 100);
+        if (Number.isFinite(staff.x) && Number.isFinite(staff.y)) poses.add(staff.x + ',' + staff.y);
+      }
+      first.character.alive = false;
+      s.resolveEnemyHit(first, true, 1, 0, 0);
+      const drop = s.children.getByName('pilgrim-staff-drop')?.texture.key;
+      return { tracks, stone, pilgrims, earlyEnok, carried, poses: poses.size, drop,
+        count: s.quests['white-flower-mark'].count, stillCarrying: first.character.sprite.carriesPilgrimStaff };
+    })()`);
+    assert.deepEqual(road, { tracks: 2, stone: 'river-road-white-flower-stone', pilgrims: ['npc-pilgrim-a-cardinal', 'npc-pilgrim-b-cardinal'],
+      earlyEnok: 'npc-mill-apprentice-cardinal', carried: 3, poses: 8, drop: 'river-road-white-flower-staff', count: 1, stillCarrying: false });
+
+    await load('river-road&companion=none');
+    const returned = await evaluate(`(() => {
+      const s = window.__game.scene.getScene('game');
+      const enok = () => s.npcs.find(npc => npc.def.id === 'enok');
+      const carriers = s.enemies.filter(e => e.kind === 'water-magpie' && e.character.sprite.carriesPilgrimStaff);
+      for (const bird of carriers) {
+        bird.character.alive = false;
+        s.resolveEnemyHit(bird, true, 1, 0, 0);
+      }
+      const recoveredEnok = enok().figure.texture.key;
+      s.openDialogue(enok().spot);
+      for (let i = 0; i < 4 && !s.dialogue.portrait.visible; i++) s.dialogue.advance();
+      const portrait = s.dialogue.portrait.texture.key;
+      while (s.dialogue.isOpen) s.dialogue.advance();
+      return { remaining: carriers.length, recoveredEnok, portrait, departed: !enok() };
+    })()`);
+    assert.deepEqual(returned, { remaining: 2, recoveredEnok: 'npc-enok-cardinal', portrait: 'portrait-enok', departed: true });
+
+    await visit('willow-field', 8);
+    const breath = await evaluate(`(() => {
+      const s = window.__game.scene.getScene('game'), p = s.player;
+      const e = s.enemies.find(enemy => enemy.kind === 'ashen-hound');
+      const c = e.character;
+      p.placeAt(c.x - 150, c.y);
+      const initialHp = p.hp, x = c.x, y = c.y, frames = new Set();
+      for (let i = 0; i < 59; i++) {
+        s.now = 10000 + i * 16;
+        e.update(s.now, .016, p, s.walkArea, s.nav, s.onEnemyStrike);
+        if (c.sprite.image.texture.key === 'monster-ashen-hound-breath') frames.add(c.sprite.image.frame.name);
+      }
+      return { frames: frames.size, stationary: x === c.x && y === c.y, hit: p.hp < initialHp, marked: s.corrosionMarkUntil > s.now };
+    })()`);
+    assert.deepEqual(breath, { frames: 4, stationary: true, hit: true, marked: true });
+
+    await visit('in-willow-inn', 10);
+    const stay = await evaluate(`(() => {
+      const s = window.__game.scene.getScene('game');
+      s.openDialogue(s.npcs.find(npc => npc.def.id === 'willow-innkeeper').spot);
+      while (s.dialogue.isOpen) s.dialogue.advance();
+      const shot = s.children.getByName('rest-bedroom-shot');
+      const hero = shot?.getByName('rest-hero-pose');
+      const start = [hero?.texture.key, hero?.frame.name, shot?.getByName('rest-bedroom')?.texture.key];
+      for (let i = 0; i < 180; i++) s.update(0, 16);
+      return { start, morning: !s.traveling, completed: s.quests['white-flower-mark'].status };
+    })()`);
+    assert.deepEqual(stay, { start: ['hero-rest-sleep', 'asleep', 'rest-guest-room'], morning: true, completed: 'done' });
+  } finally {
+    await evaluate(`${JSON.stringify(storageKeys)}.forEach((key, i) => {
+      const value = ${JSON.stringify(saved)}[i];
+      if (value === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, value);
+    })`);
+  }
+});
+
 test('갈대밭 연습에서 시아의 환영과 안개 보스의 시트를 실제 행동으로 재생한다', async () => {
   await load('reed-swamp&companion=none&monsters=mist-weaver');
   const checks = await evaluate(`(() => {

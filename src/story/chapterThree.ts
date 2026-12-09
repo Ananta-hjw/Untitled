@@ -77,13 +77,17 @@ export function renMapBought(state: QuestState): boolean {
 // ---------------------------------------------------------------- 사람
 
 export type WillowResidentId = 'basque' | 'arin' | 'dona' | 'willow-innkeeper';
-export type ChapterThreeNpcId = 'enok' | 'pilgrim-a' | 'pilgrim-b' | 'ren' | WillowResidentId;
+export type PilgrimId = 'pilgrim-a' | 'pilgrim-b';
+export type ChapterThreeNpcId = 'enok' | PilgrimId | 'ren' | WillowResidentId;
 
-export const ENOK: NpcDef = { id: 'enok', visualSkin: 'mill-apprentice', name: '에녹', role: '젊은 순례자', x: PILGRIM_CAMP.x, y: PILGRIM_CAMP.y, height: 142, dialogue: 'npc-enok', facing: 'down' };
+export const ENOK: NpcDef = { id: 'enok', name: '에녹', role: '젊은 순례자', x: PILGRIM_CAMP.x, y: PILGRIM_CAMP.y, height: 142, dialogue: 'npc-enok', facing: 'down' };
+const ENOK_WITHOUT_STAFF: NpcDef = { ...ENOK, visualSkin: 'mill-apprentice' };
 const PILGRIMS: NpcDef[] = [
-  { id: 'pilgrim-a', visualSkin: 'warehouse-worker-a', name: '순례자', role: '흰 꽃 순례자', x: PILGRIM_CAMP.x - 130, y: PILGRIM_CAMP.y + 40, height: 140, dialogue: 'npc-pilgrim', facing: 'right' },
-  { id: 'pilgrim-b', visualSkin: 'warehouse-worker-b', name: '순례자', role: '흰 꽃 순례자', x: PILGRIM_CAMP.x + 140, y: PILGRIM_CAMP.y + 30, height: 140, dialogue: 'npc-pilgrim', facing: 'left' },
+  { id: 'pilgrim-a', name: '순례자', role: '흰 꽃 순례자', x: PILGRIM_CAMP.x - 130, y: PILGRIM_CAMP.y + 40, height: 140, dialogue: 'npc-pilgrim', facing: 'right' },
+  { id: 'pilgrim-b', name: '순례자', role: '흰 꽃 순례자', x: PILGRIM_CAMP.x + 140, y: PILGRIM_CAMP.y + 30, height: 140, dialogue: 'npc-pilgrim', facing: 'left' },
 ];
+export const RIVER_ROAD_PILGRIM_ART = [ENOK, ENOK_WITHOUT_STAFF, ...PILGRIMS];
+
 /** 버들목 역참 안: 카운터 왼쪽 끝, 편지 선반 앞 (실내 원화 좌표) */
 export const BASQUE: NpcDef = { id: 'basque', name: '바스크', role: '버들목 역참지기', x: 590, y: 560, height: 148, dialogue: 'npc-basque', facing: 'down-right' };
 /** 도나와 아린의 집 앞 마당 */
@@ -122,7 +126,9 @@ export function chapterThreeNpcs(state: QuestState, map: MapId): NpcDef[] | unde
   const step = whiteFlowerStep(state);
   if (map === 'river-road') {
     // 순례자들은 흰 꽃 표식을 본 뒤 풀밭에서 마물에 둘러싸여 있고, 에녹과 이야기를 마치면 연못골 쪽으로 떠난다.
-    return step !== undefined && step >= 2 && step <= 4 ? [ENOK, ...PILGRIMS].map(n => ({ ...n })) : [];
+    if (step === undefined || step < 2 || step > 4) return [];
+    // 기존 에녹 시트에는 지팡이가 있다. 까치를 잡기 전에는 빈손 임시 그림을 쓴다.
+    return [step === 4 ? ENOK : ENOK_WITHOUT_STAFF, ...PILGRIMS].map(n => ({ ...n }));
   }
   if (map === 'willow-village') {
     const riverEnd = riverEndStep(state);
@@ -185,7 +191,7 @@ export type ChapterThreeSpot = 'ford-footprints' | 'white-flower-mark' | 'willow
 
 const SPOTS: ReadonlyArray<{ quest: QuestId; step: number; map: MapId; at: Interactable }> = [
   { quest: WHITE_FLOWER_QUEST, step: 0, map: 'river-road', at: { id: 'story-ford-footprints', ...FORD_FOOTPRINTS, radius: 110, markerHeight: 90 } },
-  { quest: WHITE_FLOWER_QUEST, step: 1, map: 'river-road', at: { id: 'story-white-flower-mark', x: WHITE_FLOWER_STONE.x - 40, y: WHITE_FLOWER_STONE.y + 30, radius: 110, markerHeight: 150 } },
+  { quest: WHITE_FLOWER_QUEST, step: 1, map: 'river-road', at: { id: 'story-white-flower-mark', x: WHITE_FLOWER_STONE.x, y: WHITE_FLOWER_STONE.y + 60, radius: 110, markerHeight: 196 } },
   { quest: RIVER_END_QUEST, step: 0, map: 'willow-village', at: { id: 'story-willow-dock', ...WILLOW_DOCK_END, radius: 120, markerHeight: 120 } },
   { quest: RIVER_END_QUEST, step: 3, map: 'in-willow-station', at: { id: 'story-linea-letter', ...LETTER_TABLE, radius: 110, markerHeight: 110 } },
   { quest: RIVER_END_QUEST, step: 4, map: 'in-willow-station', at: { id: 'story-eila-note', ...LETTER_TABLE, radius: 110, markerHeight: 110 } },

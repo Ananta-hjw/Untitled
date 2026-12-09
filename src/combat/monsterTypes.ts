@@ -127,6 +127,8 @@ export function monsterDamageTaken(damage: number, defense = 1): number {
   return Math.max(1, Math.round(damage / defense));
 }
 
+export const HOUND_BREATH = { minRange: 95, range: 185, halfAngle: Math.PI / 6, windupMs: 640, cooldownMs: 5000 };
+
 /**
  * 잿빛 반점의 사냥개에게 맞으면 몸에 잿빛 반점이 남아 durationMs(게임 시계) 동안 받는 피해가 takenScale배가 된다
  * (부식은 방어 약화, docs/story.md G). 다시 맞으면 시간만 새로 잰다(겹치지 않는다).
@@ -139,9 +141,14 @@ export const ASH_SLOW = { durationMs: 2000, speedScale: 0.55 };
 
 export const WATER_SHOT = { speed: 560, lifetimeMs: 1800, radiusX: 24, radiusY: 30 };
 /** damageScale: 몬스터 공격력에 곱하는 배율 (보스의 부식 산탄 등). 없으면 1. melee: 근접 스텝 공격 여부 */
-export interface EnemyHit { fromX: number; fromY: number; toX: number; toY: number; radiusX: number; radiusY: number; dx: number; dy: number; damageScale?: number; melee?: boolean }
+export interface EnemyHit { fromX: number; fromY: number; toX: number; toY: number; radiusX: number; radiusY: number; dx: number; dy: number; damageScale?: number; melee?: boolean; cone?: { range: number; halfAngle: number } }
 /** Swept ellipse: prevents fast projectiles and charges tunnelling between game steps. */
 export function enemyHitReaches(hit: EnemyHit, x: number, y: number): boolean {
+  if (hit.cone) {
+    const dx = x - hit.fromX, dy = y - hit.fromY;
+    const distance = Math.hypot(dx, dy);
+    return distance <= hit.cone.range && dx * hit.dx + dy * hit.dy >= distance * Math.cos(hit.cone.halfAngle);
+  }
   const ax = (x - hit.fromX) / hit.radiusX, ay = (y - hit.fromY) / hit.radiusY;
   const dx = (hit.toX - hit.fromX) / hit.radiusX, dy = (hit.toY - hit.fromY) / hit.radiusY;
   const length = dx * dx + dy * dy;

@@ -232,7 +232,7 @@ const morgan = (text: string): DialogueLine => ({ speaker: '모르간', portrait
 const ringer = (text: string): DialogueLine => ({ speaker: '종을 울리던 사내', portrait: 'bell-ringer', text });
 const narrate = (speaker: string, text: string): DialogueLine => ({ speaker, text });
 const line2 = (portrait: DialogueLine['portrait'], speaker: string, text: string): DialogueLine => ({ speaker, portrait, text });
-const enokLine = (text: string): DialogueLine => ({ speaker: '에녹', text });
+const enokLine = (text: string): DialogueLine => ({ speaker: '에녹', portrait: 'enok', text });
 const basqueLine = (text: string): DialogueLine => ({ speaker: '바스크', portrait: 'basque', text });
 const arinLine = (text: string): DialogueLine => ({ speaker: '아린', portrait: 'arin', text });
 const donaLine = (text: string): DialogueLine => ({ speaker: '도나', portrait: 'dona', text });
@@ -1162,7 +1162,7 @@ export const QUESTS: QuestDef[] = [
       { label: '강가 길 바위 여울의 발자국 살펴보기', need: 1, event: 'inspect', spot: 'ford-footprints', map: 'river-road' },
       { label: '여울가의 흰 꽃 표식 살펴보기', need: 1, event: 'inspect', spot: 'white-flower-mark', map: 'river-road' },
       { label: '순례자를 둘러싼 여울 미끄럼이', need: 3, event: 'kill', map: 'river-road', monster: 'shoal-glider' },
-      { label: '지팡이를 물고 간 물빛 까치', need: 3, event: 'kill', map: 'river-road', monster: 'water-magpie' },
+      { label: '물빛 까치에게서 흰 꽃 지팡이 되찾기', need: 3, event: 'kill', map: 'river-road', monster: 'water-magpie' },
       { label: '젊은 순례자 에녹과 이야기하기', need: 1, event: 'talk', npc: 'enok', reward: { xp: 300, gold: 150 }, lines: [
         narrate('강가 풀밭', '되찾은 지팡이 셋을 건네자, 흰 꽃 장식이 달린 지팡이를 받아 든 순례자들이 고개를 숙였다.'),
         enokLine('어머니 아우레아께서 보내 주신 분인가 봐요. 정말 고맙습니다.'),
@@ -1215,7 +1215,7 @@ export const QUESTS: QuestDef[] = [
     reminder: [line2('joan', '조안', '발자국을 따라가자. 지류를 거슬러 오르면 돼.')],
     // 단계: 0 발자국 · 1 표식 · 2 미끄럼이 · 3 까치 · 4 에녹 · 5 바스크 · 6 아린 · 7 도나 · 8 사냥개 · 9 도나 · 10 여관
     remindersByStep: {
-      enok: [{ steps: [3, 3], lines: [enokLine('지팡이 셋을 저 까치들이 물고 갔어요. 강가 자갈 둑 쪽이에요!')] }],
+      enok: [{ steps: [3, 3], lines: [{ speaker: '에녹', text: '지팡이 셋을 저 까치들이 물고 갔어요. 강가 자갈 둑 쪽이에요!' }] }],
       basque: [{ steps: [6, 10], lines: [basqueLine('도나네 집은 마을 남쪽 아래요. 아이가 뛰어다니는 집이니 금방 찾을 거요.')] }],
       dona: [{ steps: [8, 8], lines: [donaLine('버들밭은 마을 북쪽 길로 나가면 돼요. 조심하세요.')] }],
       arin: [{ steps: [7, 10], lines: [arinLine('엄마한테 얘기 들었어? 나 진짜 아팠었대!')] }],

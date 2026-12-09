@@ -6,6 +6,9 @@ import { PERIMETER_TEXTURE, perimeterPieces } from './villagePerimeter';
 import { preloadEastPass } from './eastPassArt';
 import { preloadFoundry, preloadFoundryTracks } from './foundryArt';
 import { preloadFerryInterior, preloadFerryVillage } from './ferryVillageArt';
+import flowerStoneUrl from '../assets/maps/river-road/white-flower-stone.webp?url';
+import flowerStaffUrl from '../assets/maps/river-road/white-flower-staff.webp?url';
+import { WHITE_FLOWER_STONE_TEXTURE, WHITE_FLOWER_STAFF_TEXTURE } from './riverRoad';
 import { preloadWillowVillage } from './willowArt';
 import ground from '../assets/village/ground.webp?url';
 import buildings from '../assets/village/rowen/buildings.webp?url';
@@ -55,7 +58,11 @@ export function preloadVillage(scene: Phaser.Scene, map: GameMap): void {
   if (map.id === 'willow-village') preloadWillowVillage(scene);
   if (map.id === 'reed-swamp') preloadFerryVillage(scene, 'reeds');
   if (map.id === 'abandoned-foundry') preloadFoundry(scene);
-  if (map.id === 'east-bank') preloadFoundryTracks(scene);
+  if (map.id === 'east-bank' || map.id === 'river-road') preloadFoundryTracks(scene);
+  if (map.id === 'river-road') {
+    if (!scene.textures.exists(WHITE_FLOWER_STONE_TEXTURE)) scene.load.image(WHITE_FLOWER_STONE_TEXTURE, flowerStoneUrl);
+    if (!scene.textures.exists(WHITE_FLOWER_STAFF_TEXTURE)) scene.load.image(WHITE_FLOWER_STAFF_TEXTURE, flowerStaffUrl);
+  }
   if (map.indoorThreshold && map.props.length) preloadFerryInterior(scene, map.props);
   if (perimeterPieces(map.id).length && !scene.textures.exists(PERIMETER_TEXTURE)) scene.load.image(PERIMETER_TEXTURE, perimeter);
   for (const [key, url] of [['village-ground', ground], ['village-buildings', buildings], ['village-props', props]]) {

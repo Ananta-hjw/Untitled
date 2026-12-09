@@ -21,7 +21,7 @@ type Sound = 'room' | 'fire' | 'morning' | 'bell';
 
 export function preloadRestArt(scene: Phaser.Scene, map: MapId): void {
   const name = map === 'in-home' ? 'seat' : map === 'east-pass' ? 'camp'
-    : map === 'in-inn' || map === 'in-ferry-inn' ? 'sleep' : undefined;
+    : map === 'in-inn' || map === 'in-ferry-inn' || map === 'in-willow-inn' ? 'sleep' : undefined;
   if (!name) return;
   const { key, url } = SHEETS[name];
   if (!scene.textures.exists(key)) scene.load.image(key, url);
