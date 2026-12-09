@@ -9,7 +9,7 @@ import type { Interactable, StorySpotArt } from '../world/interactables.ts';
 import type { ItemId } from '../items/inventory.ts';
 import type { Sentry } from '../world/stealth.ts';
 import { PASS_KILN } from '../world/eastPass.ts';
-import { CHAPTER_THREE_INSPECTIONS, JOAN_AT_FERRY, chapterThreeDialogue, chapterThreeNpcs, chapterThreeSpots, joanBackAtFerry } from './chapterThree.ts';
+import { CHAPTER_THREE_INSPECTIONS, JOAN_AT_FERRY, chapterThreeDialogue, chapterThreeNpcs, chapterThreeSpots, joanBackAtFerry, joanLeftParty } from './chapterThree.ts';
 import { BELL_CARRY_PATH, EVAN_AT_JOAN, FORK, ISLAND_LANDING, MORGAN_AT_JOAN, SHRINE_LAMP_SPOT, SIA_ILLUSION, cocoonAt } from '../world/mistIsland.ts';
 
 /**
@@ -538,9 +538,13 @@ export function chapterTwoDialogue(npc: NpcId, state: QuestState): DialogueLine[
     } : {}),
     // 퀘스트 14 "안개를 잣는 자" 뒤: 안개가 걷히고 실종자들이 돌아온 뒤의 평소 대사
     ...(state['mist-weaver']?.status === 'done' ? {
-      evan: [{ speaker: '에반', portrait: 'evan', text: state['rising-boat']?.status === 'done'
-        ? '배는 다시 뜬다. 강 건너까지 잘 다녀오너라. 조안, 무리하지 말고.'
-        : '안개가 걷혔다. …조안이 숨을 쉬고 있어.' }],
+      evan: [{ speaker: '에반', portrait: 'evan', text: joanBackAtFerry(state)
+        ? '조안이 무사히 돌아왔더구나. 동쪽 강변에 건너갈 일이 있으면 조안 배를 타라. 몸 조심하고.'
+        : joanLeftParty(state)
+          ? '배는 다시 뜬다. 조안은 아직 버들목에 있느냐? 돌아오면 나루 일을 거들겠지.'
+          : state['rising-boat']?.status === 'done'
+            ? '배는 다시 뜬다. 강 건너까지 잘 다녀오너라. 조안, 무리하지 말고.'
+            : '안개가 걷혔다. …조안이 숨을 쉬고 있어.' }],
       ...(risingBoatStep(state) === 2 ? {
         joan: [{ speaker: '조안', portrait: 'joan', text: '이제 혼자서도 거뜬히 설 수 있어. 오늘 저녁에 모르간 아저씨가 할 말이 있대.' }],
       } : {}),

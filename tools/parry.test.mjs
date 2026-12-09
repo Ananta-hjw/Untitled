@@ -271,4 +271,13 @@ test('원거리 공격 패링 반사 방향: 날아온 방향(-dx, -dy)으로 �
   assert.equal(Math.hypot(zero.x, zero.y), 1);
 });
 
+test('부채꼴 부식 가루는 근접 넉백도 투사체 반사도 아닌 cone으로 분류된다', async () => {
+  const { HOUND_BREATH, hitParryKind } = await import('../src/combat/monsterTypes.ts');
+  const base = { fromX: 0, fromY: 0, toX: 0, toY: 0, radiusX: 0, radiusY: 0, dx: 1, dy: 0 };
+  assert.equal(hitParryKind(undefined), 'melee');
+  assert.equal(hitParryKind({ ...base, melee: true }), 'melee');
+  assert.equal(hitParryKind({ ...base, cone: HOUND_BREATH }), 'cone');
+  assert.equal(hitParryKind({ ...base, radiusX: 24, radiusY: 30 }), 'projectile');
+});
+
 
