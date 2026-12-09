@@ -114,8 +114,8 @@ export type FerryObjectId = 'inn' | 'marta-smithy' | 'morgan-warehouse' | 'watch
 /** 버려진 주물터의 소품 (world/abandonedFoundry.ts, tools/build_foundry_assets.py) */
 /** 안개섬의 소품 (world/mistIsland.ts) */
 export type MistIslandPropId = 'shrine' | 'bell-gantry' | 'rope-post' | 'lantern-post' | 'lantern-handheld' | 'waymarker' | 'smuggler-boat';
-/** 버들목의 건물 (world/willowVillage.ts, src/assets/maps/willow-village/objects) */
-export type WillowObjectId = 'willow-station' | 'willow-inn' | 'willow-store';
+/** 버들목의 건물·소품 (world/willowVillage.ts, src/assets/maps/willow-village/objects) */
+export type WillowObjectId = 'willow-station' | 'willow-inn' | 'willow-store' | 'willow-dona-house' | 'willow-house' | 'willow-tree';
 export type FoundryPropId = 'collapsed-kiln' | 'song-wall' | 'mold-1' | 'mold-2' | 'mold-3' | 'ford-beast-tracks' | 'sia-thread-rock';
 
 export interface VillageProp {

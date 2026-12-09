@@ -162,7 +162,7 @@ export type PondNpcId = 'kaya' | 'odel' | PondVillagerId | 'fork-pilgrim';
 export type ChapterThreeNpcId = 'enok' | PilgrimId | 'ren' | WillowResidentId | PondNpcId;
 
 export const ENOK: NpcDef = { id: 'enok', name: '에녹', role: '젊은 순례자', x: PILGRIM_CAMP.x, y: PILGRIM_CAMP.y, height: 142, dialogue: 'npc-enok', facing: 'down' };
-const ENOK_WITHOUT_STAFF: NpcDef = { ...ENOK, visualSkin: 'mill-apprentice' };
+const ENOK_WITHOUT_STAFF: NpcDef = { ...ENOK, visualSkin: 'enok-empty' };
 const PILGRIMS: NpcDef[] = [
   { id: 'pilgrim-a', name: '순례자', role: '흰 꽃 순례자', x: PILGRIM_CAMP.x - 130, y: PILGRIM_CAMP.y + 40, height: 140, dialogue: 'npc-pilgrim', facing: 'right' },
   { id: 'pilgrim-b', name: '순례자', role: '흰 꽃 순례자', x: PILGRIM_CAMP.x + 140, y: PILGRIM_CAMP.y + 30, height: 140, dialogue: 'npc-pilgrim', facing: 'left' },
@@ -252,7 +252,7 @@ export function chapterThreeNpcs(state: QuestState, map: MapId): NpcDef[] | unde
   if (map === 'river-road') {
     // 순례자들은 흰 꽃 표식을 본 뒤 풀밭에서 마물에 둘러싸여 있고, 에녹과 이야기를 마치면 연못골 쪽으로 떠난다.
     if (step === undefined || step < 2 || step > 4) return [];
-    // 기존 에녹 시트에는 지팡이가 있다. 까치를 잡기 전에는 빈손 임시 그림을 쓴다.
+    // 지팡이를 되찾기 전(단계 2~3)에는 빈손 에녹 전용 시트를 쓴다.
     return [step === 4 ? ENOK : ENOK_WITHOUT_STAFF, ...PILGRIMS].map(n => ({ ...n }));
   }
   if (map === 'willow-village') {
@@ -521,7 +521,7 @@ export const CHAPTER_THREE_INSPECTIONS: Record<string, DialogueLine[]> = {
 
 // ---------------------------------------------------------------- 평소 대사
 
-const enok = (text: string): DialogueLine => ({ speaker: '에녹', text });
+const enok = (text: string): DialogueLine => ({ speaker: '에녹', portrait: 'enok-empty', text });
 const basque = (text: string): DialogueLine => ({ speaker: '바스크', portrait: 'basque', text });
 const dona = (text: string): DialogueLine => ({ speaker: '도나', portrait: 'dona', text });
 const arin = (text: string): DialogueLine => ({ speaker: '아린', portrait: 'arin', text });

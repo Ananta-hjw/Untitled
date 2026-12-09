@@ -1,5 +1,6 @@
 import type { GameMap, Point } from './maps.ts';
 import type { VillageProp } from './villageLayout.ts';
+import { willowTexture } from './willowVillage.ts';
 
 /**
  * 버들밭 (3장 메인 1 「꽃 자국」, docs/story-chapter3.md "3장 맵 구성").
@@ -19,10 +20,12 @@ export const ASHEN_PATCH: Point = { x: 1100, y: 900 };
 
 const tree = (frame: 'oak' | 'pine', x: number, y: number, width: number): VillageProp =>
   ({ frame, x, y, width, footprint: { rx: Math.round(width * .11), ry: Math.round(width * .075) } });
+const willowTree = (x: number, y: number, width: number): VillageProp =>
+  ({ frame: 'willow-tree', texture: willowTexture('willow-tree'), x, y, width, footprint: { rx: Math.round(width * .12), ry: Math.round(width * .075) } });
 
 const PROPS: VillageProp[] = [
-  // 버들(전용 그림이 오기 전까지 참나무로)과 숲 가장자리
-  tree('oak', 1400, 760, 300), tree('oak', 760, 1220, 280), tree('oak', 2140, 1500, 300),
+  // 강가 버드나무와 숲 가장자리
+  willowTree(1400, 760, 320), willowTree(760, 1220, 300), willowTree(2140, 1500, 320),
   tree('pine', 300, 400, 220), tree('pine', 2000, 250, 220), tree('oak', 520, 1820, 260),
   { frame: 'stump', x: ASHEN_PATCH.x + 90, y: ASHEN_PATCH.y + 40, width: 110, footprint: { rx: 40, ry: 18 } },
   { frame: 'sign', x: 1490, y: 1880, width: 78, label: '버들목', footprint: { rx: 14, ry: 10 } },

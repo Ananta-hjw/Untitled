@@ -26,7 +26,7 @@ for name in ['reed-stalker', 'mist-phantom', 'mist-weaver']:
         idle.save(ROOT / name / 'sd_idle.webp', 'WEBP', quality=88, method=6)
 
 # Tight runtime frames keep transparent source padding out of the projectile hit positions.
-for name in ['waterdrop-mushroom', 'channel-keeper']:
+for name in ['waterdrop-mushroom', 'shoal-toad', 'water-magpie', 'channel-keeper']:
     with Image.open(ROOT / name / 'projectile.webp') as image:
         x0, y0, x1, y1 = image.getchannel('A').point(lambda a: 255 if a >= 128 else 0).getbbox()
         frame = {'x': x0, 'y': y0, 'w': x1 - x0, 'h': y1 - y0}
