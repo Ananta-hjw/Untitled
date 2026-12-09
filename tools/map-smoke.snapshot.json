@@ -1,0 +1,5120 @@
+{
+ "처음": {
+  "village": {
+   "map": "village",
+   "npcs": [
+    "guard-east-north",
+    "guard-east-south",
+    "guard-plaza-east",
+    "guard-plaza-west",
+    "guard-south-east",
+    "guard-south-west",
+    "guard-west-north",
+    "guard-west-south",
+    "ruan[new]",
+    "teon[sub-new]",
+    "vernel"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-hall",
+    "door-inn",
+    "door-smithy",
+    "door-store",
+    "village-sign"
+   ],
+   "doors": [
+    "door-smithy[sub-new]"
+   ],
+   "exits": {
+    "village-north@1430,0": null,
+    "south-field@1474,2080": null,
+    "west-forest@0,1222": null,
+    "east-stream@3286,1248": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "village-north": {
+   "map": "village-north",
+   "npcs": [
+    "guard-homes-east",
+    "guard-homes-west",
+    "herman",
+    "linea",
+    "serena",
+    "sia"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-chief",
+    "door-clinic",
+    "door-home",
+    "door-linea"
+   ],
+   "doors": [],
+   "exits": {
+    "village@1430,1950": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "south-field": {
+   "map": "south-field",
+   "npcs": [],
+   "enemies": [
+    "slime",
+    "slime",
+    "slime",
+    "waterdrop-mushroom",
+    "waterdrop-mushroom",
+    "waterdrop-mushroom"
+   ],
+   "spots": [
+    "rowen-brush-hint",
+    "south-field-sign"
+   ],
+   "doors": [],
+   "exits": {
+    "village@1487,0": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "west-forest": {
+   "map": "west-forest",
+   "npcs": [],
+   "enemies": [
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "waterdrop-mushroom",
+    "waterdrop-mushroom",
+    "waterdrop-mushroom"
+   ],
+   "spots": [
+    "forest-cracked-wall",
+    "rowen-lower-bridge",
+    "west-forest-sign"
+   ],
+   "doors": [],
+   "exits": {
+    "village@2977,1222": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "east-stream": {
+   "map": "east-stream",
+   "npcs": [],
+   "enemies": [
+    "blink-fairy",
+    "blink-fairy",
+    "slime",
+    "slime",
+    "slime",
+    "slime",
+    "stone-sentry"
+   ],
+   "spots": [
+    "east-stream-sign"
+   ],
+   "doors": [],
+   "exits": {
+    "village@0,1066": null,
+    "east-pass@3220,1280": "아직 고개 너머로 갈 때가 아닙니다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "east-pass": {
+   "map": "east-pass",
+   "npcs": [
+    "dor"
+   ],
+   "enemies": [
+    "fog-crow",
+    "fog-crow",
+    "fog-crow",
+    "fog-crow",
+    "frost-beetle",
+    "frost-beetle",
+    "frost-beetle"
+   ],
+   "spots": [
+    "east-pass-cracked-wall",
+    "east-pass-sign",
+    "pass-ladder-bottom-hint",
+    "pass-ladder-top"
+   ],
+   "doors": [],
+   "exits": {
+    "east-stream@0,2010": null,
+    "ferry-village@4620,1840": "먼저 고갯길 일정을 마쳐야 나루로 내려갈 수 있습니다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "passScenery"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "reed-swamp": {
+   "map": "reed-swamp",
+   "npcs": [],
+   "enemies": [
+    "reed-stalker",
+    "reed-stalker",
+    "reed-stalker",
+    "swamp-lurker"
+   ],
+   "spots": [
+    "swamp-deck-winch",
+    "swamp-gate-latch"
+   ],
+   "doors": [],
+   "exits": {
+    "ferry-village@0,805": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "abandoned-foundry": {
+   "map": "abandoned-foundry",
+   "npcs": [],
+   "enemies": [
+    "foundry-waterdrop-mushroom",
+    "foundry-waterdrop-mushroom",
+    "foundry-waterdrop-mushroom",
+    "foundry-waterdrop-mushroom",
+    "foundry-waterdrop-mushroom"
+   ],
+   "spots": [
+    "foundry-cracked-wall"
+   ],
+   "doors": [],
+   "exits": {
+    "ferry-village@1480,2170": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "mist-island": {
+   "map": "mist-island",
+   "npcs": [],
+   "enemies": [
+    "mist-phantom",
+    "mist-phantom",
+    "mist-phantom"
+   ],
+   "spots": [
+    "island-boat"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "islandStage"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "east-bank": {
+   "map": "east-bank",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "east-bank-ferry-boat",
+    "east-bank-trail"
+   ],
+   "doors": [],
+   "exits": {
+    "river-road@1400,400": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "river-road": {
+   "map": "river-road",
+   "npcs": [],
+   "enemies": [
+    "drifting-weight",
+    "drifting-weight",
+    "shoal-glider",
+    "shoal-glider",
+    "shoal-toad",
+    "shoal-toad",
+    "water-magpie",
+    "water-magpie",
+    "water-magpie",
+    "waterdrop-mushroom"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "east-bank@0,1100": null,
+    "willow-village@4720,1330": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "willow-village": {
+   "map": "willow-village",
+   "npcs": [
+    "arin",
+    "dona"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-willow-inn",
+    "door-willow-station"
+   ],
+   "doors": [],
+   "exits": {
+    "river-road@0,1410": null,
+    "willow-field@1600,0": null,
+    "pilgrim-road@3060,3110": "남동쪽 순례자 길로 떠날 때가 아직 아니다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "arinPotStage"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "willow-field": {
+   "map": "willow-field",
+   "npcs": [],
+   "enemies": [
+    "shoal-glider",
+    "shoal-glider",
+    "shoal-toad",
+    "shoal-toad",
+    "spring-snail"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "willow-village@1110,1990": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "pilgrim-road": {
+   "map": "pilgrim-road",
+   "npcs": [],
+   "enemies": [
+    "drifting-weight",
+    "drifting-weight",
+    "spring-snail",
+    "spring-snail",
+    "stone-sentry",
+    "stone-sentry",
+    "water-magpie",
+    "water-magpie"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "willow-village@160,0": null,
+    "pond-village@3370,980": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "pond-village": {
+   "map": "pond-village",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "pilgrim-road@0,1380": null,
+    "pond-backwood@860,80": "숲 안쪽으로 들어갈 일은 아직 없다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "pondStage",
+    "waterPuddles",
+    "gardenSkills"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "pond-backwood": {
+   "map": "pond-backwood",
+   "npcs": [],
+   "enemies": [
+    "pondweed-creeper",
+    "pondweed-creeper",
+    "shoal-toad",
+    "spring-snail",
+    "spring-snail"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "pond-village@1000,2180": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "waterPuddles",
+    "backwoodStage"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-willow-inn": {
+   "map": "in-willow-inn",
+   "npcs": [
+    "willow-innkeeper"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-willow-inn"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-willow-station": {
+   "map": "in-willow-station",
+   "npcs": [
+    "basque"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-willow-station"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "ferry-village": {
+   "map": "ferry-village",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "door-ferry-evan-cottage",
+    "door-ferry-fisherman-house",
+    "door-ferry-herbalist-shop",
+    "door-ferry-inn",
+    "door-ferry-marta-smithy",
+    "door-ferry-morgan-warehouse",
+    "door-ferry-village-house-a",
+    "door-ferry-village-house-b",
+    "door-ferry-watermill",
+    "ferry-gate-latch"
+   ],
+   "doors": [],
+   "exits": {
+    "east-pass@75,1528": null,
+    "reed-swamp@560,2990": null,
+    "abandoned-foundry@2860,0": "강 상류로 올라갈 일은 아직 없다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "ferryScenery"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-ferry-inn": {
+   "map": "in-ferry-inn",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-inn"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-ferry-marta-smithy": {
+   "map": "in-ferry-marta-smithy",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-marta-smithy"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-ferry-morgan-warehouse": {
+   "map": "in-ferry-morgan-warehouse",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-morgan-warehouse"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-ferry-watermill": {
+   "map": "in-ferry-watermill",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-watermill"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-ferry-herbalist-shop": {
+   "map": "in-ferry-herbalist-shop",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-herbalist-shop"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-ferry-fisherman-house": {
+   "map": "in-ferry-fisherman-house",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-fisherman-house"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-ferry-evan-cottage": {
+   "map": "in-ferry-evan-cottage",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-evan-cottage"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-ferry-village-house-a": {
+   "map": "in-ferry-village-house-a",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-village-house-a"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-ferry-village-house-b": {
+   "map": "in-ferry-village-house-b",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-village-house-b"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-home": {
+   "map": "in-home",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-home",
+    "rest-home"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-linea": {
+   "map": "in-linea",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-linea"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-chief": {
+   "map": "in-chief",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-chief"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-clinic": {
+   "map": "in-clinic",
+   "npcs": [
+    "eila"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-clinic",
+    "heal-clinic"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-hall": {
+   "map": "in-hall",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-hall"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-store": {
+   "map": "in-store",
+   "npcs": [
+    "merina"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-store"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-smithy": {
+   "map": "in-smithy",
+   "npcs": [
+    "doran[sub-new]"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-smithy"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-inn": {
+   "map": "in-inn",
+   "npcs": [
+    "rosetta"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-inn"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "1장 끝": {
+  "village": {
+   "map": "village",
+   "npcs": [
+    "fern[target]",
+    "guard-east-north",
+    "guard-east-south",
+    "guard-plaza-east",
+    "guard-plaza-west",
+    "guard-south-east",
+    "guard-south-west",
+    "guard-west-north",
+    "guard-west-south",
+    "ruan",
+    "teon",
+    "vernel"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-hall",
+    "door-inn",
+    "door-smithy",
+    "door-store",
+    "village-sign"
+   ],
+   "doors": [
+    "door-smithy[sub-new]"
+   ],
+   "exits": {
+    "village-north@1430,0": null,
+    "south-field@1474,2080": null,
+    "west-forest@0,1222": null,
+    "east-stream@3286,1248": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "village-north": {
+   "map": "village-north",
+   "npcs": [
+    "guard-homes-east",
+    "guard-homes-west",
+    "herman"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-chief",
+    "door-clinic",
+    "door-home",
+    "door-linea"
+   ],
+   "doors": [],
+   "exits": {
+    "village@1430,1950": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "south-field": {
+   "map": "south-field",
+   "npcs": [],
+   "enemies": [
+    "slime",
+    "slime",
+    "slime",
+    "waterdrop-mushroom",
+    "waterdrop-mushroom",
+    "waterdrop-mushroom"
+   ],
+   "spots": [
+    "rowen-brush-hint",
+    "south-field-sign"
+   ],
+   "doors": [],
+   "exits": {
+    "village@1487,0": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "west-forest": {
+   "map": "west-forest",
+   "npcs": [],
+   "enemies": [
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "waterdrop-mushroom",
+    "waterdrop-mushroom",
+    "waterdrop-mushroom"
+   ],
+   "spots": [
+    "forest-cracked-wall",
+    "rowen-lower-bridge",
+    "west-forest-sign"
+   ],
+   "doors": [],
+   "exits": {
+    "village@2977,1222": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "east-stream": {
+   "map": "east-stream",
+   "npcs": [],
+   "enemies": [
+    "blink-fairy",
+    "blink-fairy",
+    "slime",
+    "slime",
+    "slime",
+    "slime",
+    "stone-sentry"
+   ],
+   "spots": [
+    "east-stream-sign"
+   ],
+   "doors": [],
+   "exits": {
+    "village@0,1066": null,
+    "east-pass@3220,1280": "아직 고개 너머로 갈 때가 아닙니다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "east-pass": {
+   "map": "east-pass",
+   "npcs": [
+    "dor"
+   ],
+   "enemies": [
+    "fog-crow",
+    "fog-crow",
+    "fog-crow",
+    "fog-crow",
+    "frost-beetle",
+    "frost-beetle",
+    "frost-beetle"
+   ],
+   "spots": [
+    "east-pass-cracked-wall",
+    "east-pass-sign",
+    "pass-ladder-bottom-hint",
+    "pass-ladder-top"
+   ],
+   "doors": [],
+   "exits": {
+    "east-stream@0,2010": null,
+    "ferry-village@4620,1840": "먼저 고갯길 일정을 마쳐야 나루로 내려갈 수 있습니다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "passScenery"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "reed-swamp": {
+   "map": "reed-swamp",
+   "npcs": [],
+   "enemies": [
+    "reed-stalker",
+    "reed-stalker",
+    "reed-stalker",
+    "swamp-lurker"
+   ],
+   "spots": [
+    "swamp-deck-winch",
+    "swamp-gate-latch"
+   ],
+   "doors": [],
+   "exits": {
+    "ferry-village@0,805": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "abandoned-foundry": {
+   "map": "abandoned-foundry",
+   "npcs": [],
+   "enemies": [
+    "foundry-waterdrop-mushroom",
+    "foundry-waterdrop-mushroom",
+    "foundry-waterdrop-mushroom",
+    "foundry-waterdrop-mushroom",
+    "foundry-waterdrop-mushroom"
+   ],
+   "spots": [
+    "foundry-cracked-wall"
+   ],
+   "doors": [],
+   "exits": {
+    "ferry-village@1480,2170": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "mist-island": {
+   "map": "mist-island",
+   "npcs": [],
+   "enemies": [
+    "mist-phantom",
+    "mist-phantom",
+    "mist-phantom"
+   ],
+   "spots": [
+    "island-boat"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "islandStage"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "east-bank": {
+   "map": "east-bank",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "east-bank-ferry-boat",
+    "east-bank-trail"
+   ],
+   "doors": [],
+   "exits": {
+    "river-road@1400,400": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "river-road": {
+   "map": "river-road",
+   "npcs": [],
+   "enemies": [
+    "drifting-weight",
+    "drifting-weight",
+    "shoal-glider",
+    "shoal-glider",
+    "shoal-toad",
+    "shoal-toad",
+    "water-magpie",
+    "water-magpie",
+    "water-magpie",
+    "waterdrop-mushroom"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "east-bank@0,1100": null,
+    "willow-village@4720,1330": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "willow-village": {
+   "map": "willow-village",
+   "npcs": [
+    "arin",
+    "dona"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-willow-inn",
+    "door-willow-station"
+   ],
+   "doors": [],
+   "exits": {
+    "river-road@0,1410": null,
+    "willow-field@1600,0": null,
+    "pilgrim-road@3060,3110": "남동쪽 순례자 길로 떠날 때가 아직 아니다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "arinPotStage"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "willow-field": {
+   "map": "willow-field",
+   "npcs": [],
+   "enemies": [
+    "shoal-glider",
+    "shoal-glider",
+    "shoal-toad",
+    "shoal-toad",
+    "spring-snail"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "willow-village@1110,1990": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "pilgrim-road": {
+   "map": "pilgrim-road",
+   "npcs": [],
+   "enemies": [
+    "drifting-weight",
+    "drifting-weight",
+    "spring-snail",
+    "spring-snail",
+    "stone-sentry",
+    "stone-sentry",
+    "water-magpie",
+    "water-magpie"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "willow-village@160,0": null,
+    "pond-village@3370,980": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "pond-village": {
+   "map": "pond-village",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "pilgrim-road@0,1380": null,
+    "pond-backwood@860,80": "숲 안쪽으로 들어갈 일은 아직 없다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "pondStage",
+    "waterPuddles",
+    "gardenSkills"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "pond-backwood": {
+   "map": "pond-backwood",
+   "npcs": [],
+   "enemies": [
+    "pondweed-creeper",
+    "pondweed-creeper",
+    "shoal-toad",
+    "spring-snail",
+    "spring-snail"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "pond-village@1000,2180": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "waterPuddles",
+    "backwoodStage"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-willow-inn": {
+   "map": "in-willow-inn",
+   "npcs": [
+    "willow-innkeeper"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-willow-inn"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-willow-station": {
+   "map": "in-willow-station",
+   "npcs": [
+    "basque"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-willow-station"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "ferry-village": {
+   "map": "ferry-village",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "door-ferry-evan-cottage",
+    "door-ferry-fisherman-house",
+    "door-ferry-herbalist-shop",
+    "door-ferry-inn",
+    "door-ferry-marta-smithy",
+    "door-ferry-morgan-warehouse",
+    "door-ferry-village-house-a",
+    "door-ferry-village-house-b",
+    "door-ferry-watermill",
+    "ferry-gate-latch"
+   ],
+   "doors": [],
+   "exits": {
+    "east-pass@75,1528": null,
+    "reed-swamp@560,2990": null,
+    "abandoned-foundry@2860,0": "강 상류로 올라갈 일은 아직 없다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "ferryScenery"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-ferry-inn": {
+   "map": "in-ferry-inn",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-inn"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-ferry-marta-smithy": {
+   "map": "in-ferry-marta-smithy",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-marta-smithy"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-ferry-morgan-warehouse": {
+   "map": "in-ferry-morgan-warehouse",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-morgan-warehouse"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-ferry-watermill": {
+   "map": "in-ferry-watermill",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-watermill"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-ferry-herbalist-shop": {
+   "map": "in-ferry-herbalist-shop",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-herbalist-shop"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-ferry-fisherman-house": {
+   "map": "in-ferry-fisherman-house",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-fisherman-house"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-ferry-evan-cottage": {
+   "map": "in-ferry-evan-cottage",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-evan-cottage"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-ferry-village-house-a": {
+   "map": "in-ferry-village-house-a",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-village-house-a"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-ferry-village-house-b": {
+   "map": "in-ferry-village-house-b",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-village-house-b"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-home": {
+   "map": "in-home",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-home",
+    "rest-home"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-linea": {
+   "map": "in-linea",
+   "npcs": [
+    "eila",
+    "linea",
+    "serena"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-linea"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-chief": {
+   "map": "in-chief",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-chief"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-clinic": {
+   "map": "in-clinic",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-clinic",
+    "heal-clinic"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-hall": {
+   "map": "in-hall",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-hall"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-store": {
+   "map": "in-store",
+   "npcs": [
+    "merina"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-store"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-smithy": {
+   "map": "in-smithy",
+   "npcs": [
+    "doran[sub-new]"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-smithy"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-inn": {
+   "map": "in-inn",
+   "npcs": [
+    "rosetta"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-inn"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "2장 끝": {
+  "village": {
+   "map": "village",
+   "npcs": [
+    "fern[sub-new]",
+    "guard-east-north",
+    "guard-east-south",
+    "guard-plaza-east",
+    "guard-plaza-west",
+    "guard-south-east",
+    "guard-south-west",
+    "guard-west-north",
+    "guard-west-south",
+    "ruan",
+    "teon",
+    "vernel"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-hall",
+    "door-inn",
+    "door-smithy",
+    "door-store",
+    "village-sign"
+   ],
+   "doors": [
+    "door-smithy[sub-new]"
+   ],
+   "exits": {
+    "village-north@1430,0": null,
+    "south-field@1474,2080": null,
+    "west-forest@0,1222": null,
+    "east-stream@3286,1248": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "village-north": {
+   "map": "village-north",
+   "npcs": [
+    "guard-homes-east",
+    "guard-homes-west",
+    "herman"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-chief",
+    "door-clinic",
+    "door-home",
+    "door-linea"
+   ],
+   "doors": [
+    "door-linea[sub-new]"
+   ],
+   "exits": {
+    "village@1430,1950": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "south-field": {
+   "map": "south-field",
+   "npcs": [],
+   "enemies": [
+    "slime",
+    "slime",
+    "slime",
+    "waterdrop-mushroom",
+    "waterdrop-mushroom",
+    "waterdrop-mushroom"
+   ],
+   "spots": [
+    "rowen-brush-hint",
+    "south-field-sign"
+   ],
+   "doors": [],
+   "exits": {
+    "village@1487,0": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "west-forest": {
+   "map": "west-forest",
+   "npcs": [],
+   "enemies": [
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "waterdrop-mushroom",
+    "waterdrop-mushroom",
+    "waterdrop-mushroom"
+   ],
+   "spots": [
+    "forest-cracked-wall",
+    "rowen-lower-bridge",
+    "west-forest-sign"
+   ],
+   "doors": [],
+   "exits": {
+    "village@2977,1222": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "east-stream": {
+   "map": "east-stream",
+   "npcs": [],
+   "enemies": [
+    "blink-fairy",
+    "blink-fairy",
+    "slime",
+    "slime",
+    "slime",
+    "slime",
+    "stone-sentry"
+   ],
+   "spots": [
+    "east-stream-sign"
+   ],
+   "doors": [],
+   "exits": {
+    "village@0,1066": null,
+    "east-pass@3220,1280": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "east-pass": {
+   "map": "east-pass",
+   "npcs": [
+    "dor[sub-new]"
+   ],
+   "enemies": [
+    "fog-crow",
+    "fog-crow",
+    "fog-crow",
+    "fog-crow",
+    "frost-beetle",
+    "frost-beetle",
+    "frost-beetle"
+   ],
+   "spots": [
+    "east-pass-cracked-wall",
+    "east-pass-sign",
+    "pass-ladder-bottom-hint",
+    "pass-ladder-top"
+   ],
+   "doors": [],
+   "exits": {
+    "east-stream@0,2010": null,
+    "ferry-village@4620,1840": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "passScenery"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "reed-swamp": {
+   "map": "reed-swamp",
+   "npcs": [],
+   "enemies": [
+    "reed-stalker",
+    "reed-stalker",
+    "reed-stalker",
+    "swamp-lurker"
+   ],
+   "spots": [
+    "swamp-deck-winch",
+    "swamp-gate-latch"
+   ],
+   "doors": [],
+   "exits": {
+    "ferry-village@0,805": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "abandoned-foundry": {
+   "map": "abandoned-foundry",
+   "npcs": [],
+   "enemies": [
+    "foundry-waterdrop-mushroom",
+    "foundry-waterdrop-mushroom",
+    "foundry-waterdrop-mushroom",
+    "foundry-waterdrop-mushroom",
+    "foundry-waterdrop-mushroom"
+   ],
+   "spots": [
+    "foundry-cracked-wall"
+   ],
+   "doors": [],
+   "exits": {
+    "ferry-village@1480,2170": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "mist-island": {
+   "map": "mist-island",
+   "npcs": [],
+   "enemies": [
+    "mist-phantom",
+    "mist-phantom",
+    "mist-phantom"
+   ],
+   "spots": [
+    "island-boat"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "islandStage"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "east-bank": {
+   "map": "east-bank",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "east-bank-ferry-boat",
+    "east-bank-trail"
+   ],
+   "doors": [],
+   "exits": {
+    "river-road@1400,400": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "river-road": {
+   "map": "river-road",
+   "npcs": [],
+   "enemies": [
+    "drifting-weight",
+    "drifting-weight",
+    "shoal-glider",
+    "shoal-glider",
+    "shoal-toad",
+    "shoal-toad",
+    "water-magpie",
+    "water-magpie",
+    "water-magpie",
+    "waterdrop-mushroom"
+   ],
+   "spots": [
+    "story-ford-footprints"
+   ],
+   "doors": [],
+   "exits": {
+    "east-bank@0,1100": null,
+    "willow-village@4720,1330": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "willow-village": {
+   "map": "willow-village",
+   "npcs": [
+    "arin",
+    "dona"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-willow-inn",
+    "door-willow-station"
+   ],
+   "doors": [
+    "door-willow-inn[progress]"
+   ],
+   "exits": {
+    "river-road@0,1410": null,
+    "willow-field@1600,0": null,
+    "pilgrim-road@3060,3110": "남동쪽 순례자 길로 떠날 때가 아직 아니다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "arinPotStage"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "willow-field": {
+   "map": "willow-field",
+   "npcs": [],
+   "enemies": [
+    "shoal-glider",
+    "shoal-glider",
+    "shoal-toad",
+    "shoal-toad",
+    "spring-snail"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "willow-village@1110,1990": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "pilgrim-road": {
+   "map": "pilgrim-road",
+   "npcs": [],
+   "enemies": [
+    "drifting-weight",
+    "drifting-weight",
+    "spring-snail",
+    "spring-snail",
+    "stone-sentry",
+    "stone-sentry",
+    "water-magpie",
+    "water-magpie"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "willow-village@160,0": null,
+    "pond-village@3370,980": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "pond-village": {
+   "map": "pond-village",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "pilgrim-road@0,1380": null,
+    "pond-backwood@860,80": "숲 안쪽으로 들어갈 일은 아직 없다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "pondStage",
+    "waterPuddles",
+    "gardenSkills"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "pond-backwood": {
+   "map": "pond-backwood",
+   "npcs": [],
+   "enemies": [
+    "pondweed-creeper",
+    "pondweed-creeper",
+    "shoal-toad",
+    "spring-snail",
+    "spring-snail"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "pond-village@1000,2180": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "waterPuddles",
+    "backwoodStage"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-willow-inn": {
+   "map": "in-willow-inn",
+   "npcs": [
+    "willow-innkeeper[progress]"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-willow-inn"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-willow-station": {
+   "map": "in-willow-station",
+   "npcs": [
+    "basque"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-willow-station"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "ferry-village": {
+   "map": "ferry-village",
+   "npcs": [
+    "evan[progress]",
+    "ferry-fisher[sub-new]",
+    "fishing-elder[sub-new]",
+    "morgan"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-ferry-evan-cottage",
+    "door-ferry-fisherman-house",
+    "door-ferry-herbalist-shop",
+    "door-ferry-inn",
+    "door-ferry-marta-smithy",
+    "door-ferry-morgan-warehouse",
+    "door-ferry-village-house-a",
+    "door-ferry-village-house-b",
+    "door-ferry-watermill",
+    "ferry-east-bank-boat",
+    "ferry-gate-latch",
+    "ferry-island-boat"
+   ],
+   "doors": [
+    "door-ferry-inn[sub-new]",
+    "door-ferry-marta-smithy[sub-new]",
+    "door-ferry-village-house-a[sub-new]"
+   ],
+   "exits": {
+    "east-pass@75,1528": null,
+    "reed-swamp@560,2990": null,
+    "abandoned-foundry@2860,0": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-ferry-inn": {
+   "map": "in-ferry-inn",
+   "npcs": [
+    "finn[sub-new]",
+    "fog-innkeeper[target]",
+    "innkeeper-wife[sub-new]"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-inn"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-ferry-marta-smithy": {
+   "map": "in-ferry-marta-smithy",
+   "npcs": [
+    "marta[sub-new]",
+    "toby"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-marta-smithy"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-ferry-morgan-warehouse": {
+   "map": "in-ferry-morgan-warehouse",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-morgan-warehouse"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-ferry-watermill": {
+   "map": "in-ferry-watermill",
+   "npcs": [
+    "mill-apprentice"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-watermill"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-ferry-herbalist-shop": {
+   "map": "in-ferry-herbalist-shop",
+   "npcs": [
+    "herbalist-elder"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-herbalist-shop"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-ferry-fisherman-house": {
+   "map": "in-ferry-fisherman-house",
+   "npcs": [
+    "fisher-daughter"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-fisherman-house"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-ferry-evan-cottage": {
+   "map": "in-ferry-evan-cottage",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-evan-cottage"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-ferry-village-house-a": {
+   "map": "in-ferry-village-house-a",
+   "npcs": [
+    "bell-ringer-mother[sub-new]"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-village-house-a"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-ferry-village-house-b": {
+   "map": "in-ferry-village-house-b",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-village-house-b"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-home": {
+   "map": "in-home",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-home",
+    "rest-home"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-linea": {
+   "map": "in-linea",
+   "npcs": [
+    "eila",
+    "linea[sub-new]",
+    "serena"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-linea"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-chief": {
+   "map": "in-chief",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-chief"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-clinic": {
+   "map": "in-clinic",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-clinic",
+    "heal-clinic"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-hall": {
+   "map": "in-hall",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-hall"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-store": {
+   "map": "in-store",
+   "npcs": [
+    "merina"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-store"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-smithy": {
+   "map": "in-smithy",
+   "npcs": [
+    "doran[sub-new]"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-smithy"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-inn": {
+   "map": "in-inn",
+   "npcs": [
+    "rosetta"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-inn"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "3장 끝": {
+  "village": {
+   "map": "village",
+   "npcs": [
+    "fern[sub-new]",
+    "guard-east-north",
+    "guard-east-south",
+    "guard-plaza-east",
+    "guard-plaza-west",
+    "guard-south-east",
+    "guard-south-west",
+    "guard-west-north",
+    "guard-west-south",
+    "ruan",
+    "teon",
+    "vernel"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-hall",
+    "door-inn",
+    "door-smithy",
+    "door-store",
+    "village-sign"
+   ],
+   "doors": [
+    "door-smithy[sub-new]"
+   ],
+   "exits": {
+    "village-north@1430,0": null,
+    "south-field@1474,2080": null,
+    "west-forest@0,1222": null,
+    "east-stream@3286,1248": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "village-north": {
+   "map": "village-north",
+   "npcs": [
+    "guard-homes-east",
+    "guard-homes-west",
+    "herman"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-chief",
+    "door-clinic",
+    "door-home",
+    "door-linea"
+   ],
+   "doors": [
+    "door-linea[sub-new]"
+   ],
+   "exits": {
+    "village@1430,1950": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "south-field": {
+   "map": "south-field",
+   "npcs": [],
+   "enemies": [
+    "slime",
+    "slime",
+    "slime",
+    "waterdrop-mushroom",
+    "waterdrop-mushroom",
+    "waterdrop-mushroom"
+   ],
+   "spots": [
+    "rowen-brush-hint",
+    "south-field-sign"
+   ],
+   "doors": [],
+   "exits": {
+    "village@1487,0": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "west-forest": {
+   "map": "west-forest",
+   "npcs": [],
+   "enemies": [
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "waterdrop-mushroom",
+    "waterdrop-mushroom",
+    "waterdrop-mushroom"
+   ],
+   "spots": [
+    "forest-cracked-wall",
+    "rowen-lower-bridge",
+    "west-forest-sign"
+   ],
+   "doors": [],
+   "exits": {
+    "village@2977,1222": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "east-stream": {
+   "map": "east-stream",
+   "npcs": [],
+   "enemies": [
+    "blink-fairy",
+    "blink-fairy",
+    "slime",
+    "slime",
+    "slime",
+    "slime",
+    "stone-sentry"
+   ],
+   "spots": [
+    "east-stream-sign"
+   ],
+   "doors": [],
+   "exits": {
+    "village@0,1066": null,
+    "east-pass@3220,1280": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "east-pass": {
+   "map": "east-pass",
+   "npcs": [
+    "dor[sub-new]"
+   ],
+   "enemies": [
+    "fog-crow",
+    "fog-crow",
+    "fog-crow",
+    "fog-crow",
+    "frost-beetle",
+    "frost-beetle",
+    "frost-beetle"
+   ],
+   "spots": [
+    "east-pass-cracked-wall",
+    "east-pass-sign",
+    "pass-ladder-bottom-hint",
+    "pass-ladder-top"
+   ],
+   "doors": [],
+   "exits": {
+    "east-stream@0,2010": null,
+    "ferry-village@4620,1840": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "passScenery"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "reed-swamp": {
+   "map": "reed-swamp",
+   "npcs": [],
+   "enemies": [
+    "reed-stalker",
+    "reed-stalker",
+    "reed-stalker",
+    "swamp-lurker"
+   ],
+   "spots": [
+    "swamp-deck-winch",
+    "swamp-gate-latch"
+   ],
+   "doors": [],
+   "exits": {
+    "ferry-village@0,805": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "abandoned-foundry": {
+   "map": "abandoned-foundry",
+   "npcs": [],
+   "enemies": [
+    "foundry-waterdrop-mushroom",
+    "foundry-waterdrop-mushroom",
+    "foundry-waterdrop-mushroom",
+    "foundry-waterdrop-mushroom",
+    "foundry-waterdrop-mushroom"
+   ],
+   "spots": [
+    "foundry-cracked-wall"
+   ],
+   "doors": [],
+   "exits": {
+    "ferry-village@1480,2170": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "mist-island": {
+   "map": "mist-island",
+   "npcs": [],
+   "enemies": [
+    "mist-phantom",
+    "mist-phantom",
+    "mist-phantom"
+   ],
+   "spots": [
+    "island-boat"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "islandStage"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "east-bank": {
+   "map": "east-bank",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "east-bank-ferry-boat",
+    "east-bank-trail"
+   ],
+   "doors": [],
+   "exits": {
+    "river-road@1400,400": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "river-road": {
+   "map": "river-road",
+   "npcs": [],
+   "enemies": [
+    "drifting-weight",
+    "drifting-weight",
+    "shoal-glider",
+    "shoal-glider",
+    "shoal-toad",
+    "shoal-toad",
+    "water-magpie",
+    "water-magpie",
+    "water-magpie",
+    "waterdrop-mushroom"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "east-bank@0,1100": null,
+    "willow-village@4720,1330": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "willow-village": {
+   "map": "willow-village",
+   "npcs": [
+    "arin[sub-new]",
+    "dona"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-willow-inn",
+    "door-willow-station"
+   ],
+   "doors": [],
+   "exits": {
+    "river-road@0,1410": null,
+    "willow-field@1600,0": null,
+    "pilgrim-road@3060,3110": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "arinPotStage"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "willow-field": {
+   "map": "willow-field",
+   "npcs": [],
+   "enemies": [
+    "shoal-glider",
+    "shoal-glider",
+    "shoal-toad",
+    "shoal-toad",
+    "spring-snail"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "willow-village@1110,1990": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "pilgrim-road": {
+   "map": "pilgrim-road",
+   "npcs": [],
+   "enemies": [
+    "drifting-weight",
+    "drifting-weight",
+    "spring-snail",
+    "spring-snail",
+    "stone-sentry",
+    "stone-sentry",
+    "water-magpie",
+    "water-magpie"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "willow-village@160,0": null,
+    "pond-village@3370,980": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "pond-village": {
+   "map": "pond-village",
+   "npcs": [
+    "kaya[sub-new]",
+    "odel",
+    "pond-villager-a",
+    "pond-villager-b",
+    "pond-villager-c",
+    "pond-villager-d"
+   ],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "pilgrim-road@0,1380": null,
+    "pond-backwood@860,80": "숲 안쪽으로 들어갈 일은 아직 없다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "pondStage",
+    "waterPuddles",
+    "gardenSkills"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "pond-backwood": {
+   "map": "pond-backwood",
+   "npcs": [],
+   "enemies": [
+    "pondweed-creeper",
+    "pondweed-creeper",
+    "shoal-toad",
+    "spring-snail",
+    "spring-snail"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "pond-village@1000,2180": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "waterPuddles",
+    "backwoodStage"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-willow-inn": {
+   "map": "in-willow-inn",
+   "npcs": [
+    "willow-innkeeper"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-willow-inn"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-willow-station": {
+   "map": "in-willow-station",
+   "npcs": [
+    "basque"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-willow-station"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "ferry-village": {
+   "map": "ferry-village",
+   "npcs": [
+    "evan[progress]",
+    "ferry-fisher[sub-new]",
+    "fishing-elder[sub-new]",
+    "joan[progress]",
+    "morgan"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-ferry-evan-cottage",
+    "door-ferry-fisherman-house",
+    "door-ferry-herbalist-shop",
+    "door-ferry-inn",
+    "door-ferry-marta-smithy",
+    "door-ferry-morgan-warehouse",
+    "door-ferry-village-house-a",
+    "door-ferry-village-house-b",
+    "door-ferry-watermill",
+    "ferry-east-bank-boat",
+    "ferry-gate-latch",
+    "ferry-island-boat"
+   ],
+   "doors": [
+    "door-ferry-inn[sub-new]",
+    "door-ferry-marta-smithy[sub-new]",
+    "door-ferry-village-house-a[sub-new]"
+   ],
+   "exits": {
+    "east-pass@75,1528": null,
+    "reed-swamp@560,2990": null,
+    "abandoned-foundry@2860,0": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-ferry-inn": {
+   "map": "in-ferry-inn",
+   "npcs": [
+    "finn[sub-new]",
+    "fog-innkeeper[target]",
+    "innkeeper-wife[sub-new]"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-inn"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-ferry-marta-smithy": {
+   "map": "in-ferry-marta-smithy",
+   "npcs": [
+    "marta[sub-new]",
+    "toby"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-marta-smithy"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-ferry-morgan-warehouse": {
+   "map": "in-ferry-morgan-warehouse",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-morgan-warehouse"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-ferry-watermill": {
+   "map": "in-ferry-watermill",
+   "npcs": [
+    "mill-apprentice"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-watermill"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-ferry-herbalist-shop": {
+   "map": "in-ferry-herbalist-shop",
+   "npcs": [
+    "herbalist-elder"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-herbalist-shop"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-ferry-fisherman-house": {
+   "map": "in-ferry-fisherman-house",
+   "npcs": [
+    "fisher-daughter"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-fisherman-house"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-ferry-evan-cottage": {
+   "map": "in-ferry-evan-cottage",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-evan-cottage"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-ferry-village-house-a": {
+   "map": "in-ferry-village-house-a",
+   "npcs": [
+    "bell-ringer-mother[sub-new]"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-village-house-a"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-ferry-village-house-b": {
+   "map": "in-ferry-village-house-b",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-village-house-b"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-home": {
+   "map": "in-home",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-home",
+    "rest-home"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-linea": {
+   "map": "in-linea",
+   "npcs": [
+    "eila",
+    "linea[sub-new]",
+    "serena"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-linea"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-chief": {
+   "map": "in-chief",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-chief"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-clinic": {
+   "map": "in-clinic",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-clinic",
+    "heal-clinic"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-hall": {
+   "map": "in-hall",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-hall"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-store": {
+   "map": "in-store",
+   "npcs": [
+    "merina"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-store"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-smithy": {
+   "map": "in-smithy",
+   "npcs": [
+    "doran[sub-new]"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-smithy"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-inn": {
+   "map": "in-inn",
+   "npcs": [
+    "rosetta"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-inn"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "저녁 순찰": {
+  "south-field": {
+   "map": "south-field",
+   "npcs": [],
+   "enemies": [
+    "ashen-moth",
+    "ashen-moth",
+    "ashen-moth",
+    "ashen-moth",
+    "slime",
+    "slime",
+    "slime",
+    "waterdrop-mushroom",
+    "waterdrop-mushroom",
+    "waterdrop-mushroom"
+   ],
+   "spots": [
+    "rowen-brush-hint",
+    "south-field-sign"
+   ],
+   "doors": [],
+   "exits": {
+    "village@1487,0": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  },
+  "village": {
+   "map": "village",
+   "npcs": [
+    "guard-east-north",
+    "guard-east-south",
+    "guard-plaza-east",
+    "guard-plaza-west",
+    "guard-south-east",
+    "guard-south-west",
+    "guard-west-north",
+    "guard-west-south",
+    "ruan",
+    "teon[sub-new]",
+    "vernel[sub-new]"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-hall",
+    "door-inn",
+    "door-smithy",
+    "door-store",
+    "story-south-watch",
+    "village-sign"
+   ],
+   "doors": [
+    "door-smithy[sub-new]"
+   ],
+   "exits": {
+    "village-north@1430,0": null,
+    "south-field@1474,2080": null,
+    "west-forest@0,1222": null,
+    "east-stream@3286,1248": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  }
+ },
+ "습격 남문": {
+  "village": {
+   "map": "village",
+   "npcs": [
+    "guard-east-north",
+    "guard-east-south",
+    "guard-plaza-east",
+    "guard-plaza-west",
+    "guard-south-east",
+    "guard-south-west",
+    "guard-west-north",
+    "guard-west-south",
+    "ruan[progress]",
+    "teon"
+   ],
+   "enemies": [
+    "ashen-moth",
+    "ashen-moth",
+    "corrosion-tracker",
+    "corrosion-tracker",
+    "corrosion-tracker",
+    "corrosion-tracker",
+    "corrosion-tracker"
+   ],
+   "spots": [
+    "door-hall",
+    "door-inn",
+    "door-smithy",
+    "door-store",
+    "village-sign"
+   ],
+   "doors": [
+    "door-inn[progress]"
+   ],
+   "exits": {
+    "village-north@1430,0": null,
+    "south-field@1474,2080": "습격을 막은 뒤 이동할 수 있습니다",
+    "west-forest@0,1222": "습격을 막은 뒤 이동할 수 있습니다",
+    "east-stream@3286,1248": "습격을 막은 뒤 이동할 수 있습니다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  },
+  "village-north": {
+   "map": "village-north",
+   "npcs": [
+    "doran",
+    "guard-homes-east",
+    "guard-homes-west"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-chief",
+    "door-clinic",
+    "door-home",
+    "door-linea"
+   ],
+   "doors": [],
+   "exits": {
+    "village@1430,1950": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  }
+ },
+ "습격 북쪽 길": {
+  "village": {
+   "map": "village",
+   "npcs": [
+    "guard-east-north",
+    "guard-east-south",
+    "guard-plaza-east",
+    "guard-plaza-west",
+    "guard-south-east",
+    "guard-south-west",
+    "guard-west-north",
+    "guard-west-south",
+    "ruan[progress]",
+    "teon"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-hall",
+    "door-inn",
+    "door-smithy",
+    "door-store",
+    "village-sign"
+   ],
+   "doors": [],
+   "exits": {
+    "village-north@1430,0": null,
+    "south-field@1474,2080": "습격을 막은 뒤 이동할 수 있습니다",
+    "west-forest@0,1222": "습격을 막은 뒤 이동할 수 있습니다",
+    "east-stream@3286,1248": "습격을 막은 뒤 이동할 수 있습니다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  },
+  "village-north": {
+   "map": "village-north",
+   "npcs": [
+    "doran",
+    "guard-homes-east",
+    "guard-homes-west"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-chief",
+    "door-clinic",
+    "door-home",
+    "door-linea",
+    "story-north-alley"
+   ],
+   "doors": [
+    "door-clinic[progress]"
+   ],
+   "exits": {
+    "village@1430,1950": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  }
+ },
+ "습격 뒤": {
+  "village": {
+   "map": "village",
+   "npcs": [
+    "guard-east-north",
+    "guard-east-south",
+    "guard-plaza-east",
+    "guard-plaza-west",
+    "guard-south-east",
+    "guard-south-west",
+    "guard-west-north",
+    "guard-west-south",
+    "ruan[progress]",
+    "teon",
+    "vernel"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-hall",
+    "door-inn",
+    "door-smithy",
+    "door-store",
+    "village-sign"
+   ],
+   "doors": [
+    "door-smithy[sub-new]"
+   ],
+   "exits": {
+    "village-north@1430,0": null,
+    "south-field@1474,2080": null,
+    "west-forest@0,1222": null,
+    "east-stream@3286,1248": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "village-north": {
+   "map": "village-north",
+   "npcs": [
+    "guard-homes-east",
+    "guard-homes-west",
+    "herman"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-chief",
+    "door-clinic",
+    "door-home",
+    "door-linea"
+   ],
+   "doors": [
+    "door-clinic[target]"
+   ],
+   "exits": {
+    "village@1430,1950": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-clinic": {
+   "map": "in-clinic",
+   "npcs": [
+    "eila",
+    "linea",
+    "serena[target]"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-clinic",
+    "heal-clinic"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-linea": {
+   "map": "in-linea",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-linea"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "떠날 채비": {
+  "village": {
+   "map": "village",
+   "npcs": [
+    "fern[sub-new]",
+    "guard-east-north",
+    "guard-east-south",
+    "guard-plaza-east",
+    "guard-plaza-west",
+    "guard-south-east",
+    "guard-south-west",
+    "guard-west-north",
+    "guard-west-south",
+    "ruan[progress]",
+    "teon",
+    "vernel"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-hall",
+    "door-inn",
+    "door-smithy",
+    "door-store",
+    "village-sign"
+   ],
+   "doors": [
+    "door-smithy[sub-new]"
+   ],
+   "exits": {
+    "village-north@1430,0": null,
+    "south-field@1474,2080": null,
+    "west-forest@0,1222": null,
+    "east-stream@3286,1248": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "village-north": {
+   "map": "village-north",
+   "npcs": [
+    "guard-homes-east",
+    "guard-homes-west",
+    "herman[progress]"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-chief",
+    "door-clinic",
+    "door-home",
+    "door-linea"
+   ],
+   "doors": [
+    "door-linea[target]"
+   ],
+   "exits": {
+    "village@1430,1950": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "east-stream": {
+   "map": "east-stream",
+   "npcs": [],
+   "enemies": [
+    "blink-fairy",
+    "blink-fairy",
+    "slime",
+    "slime",
+    "slime",
+    "slime",
+    "stone-sentry"
+   ],
+   "spots": [
+    "east-stream-sign"
+   ],
+   "doors": [],
+   "exits": {
+    "village@0,1066": null,
+    "east-pass@3220,1280": "아직 고개 너머로 갈 때가 아닙니다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "밤의 종소리": {
+  "ferry-village": {
+   "map": "ferry-village",
+   "npcs": [
+    "finn[progress]",
+    "fog-innkeeper[progress]"
+   ],
+   "enemies": [
+    "mist-phantom",
+    "mist-phantom",
+    "mist-phantom"
+   ],
+   "spots": [
+    "door-ferry-evan-cottage",
+    "door-ferry-fisherman-house",
+    "door-ferry-herbalist-shop",
+    "door-ferry-inn",
+    "door-ferry-marta-smithy",
+    "door-ferry-morgan-warehouse",
+    "door-ferry-village-house-a",
+    "door-ferry-village-house-b",
+    "door-ferry-watermill",
+    "ferry-gate-latch"
+   ],
+   "doors": [],
+   "exits": {
+    "east-pass@75,1528": "한밤중이다. 강가에서 들려오는 종소리부터 확인해야 한다",
+    "reed-swamp@560,2990": "한밤중이다. 강가에서 들려오는 종소리부터 확인해야 한다",
+    "abandoned-foundry@2860,0": "한밤중이다. 강가에서 들려오는 종소리부터 확인해야 한다"
+   },
+   "restart": {
+    "map": "ferry-village",
+    "x": 2070,
+    "y": 1432
+   },
+   "stages": [
+    "ferryScenery"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  },
+  "in-ferry-inn": {
+   "map": "in-ferry-inn",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-inn"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "ferry-village",
+    "x": 2070,
+    "y": 1432
+   },
+   "stages": [],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  }
+ },
+ "두 개의 종소리 해질녘": {
+  "ferry-village": {
+   "map": "ferry-village",
+   "npcs": [
+    "bell-ringer[target]",
+    "evan[progress]",
+    "ferry-fisher[sub-new]",
+    "fishing-elder",
+    "morgan"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-ferry-evan-cottage",
+    "door-ferry-fisherman-house",
+    "door-ferry-herbalist-shop",
+    "door-ferry-inn",
+    "door-ferry-marta-smithy",
+    "door-ferry-morgan-warehouse",
+    "door-ferry-village-house-a",
+    "door-ferry-village-house-b",
+    "door-ferry-watermill",
+    "ferry-gate-latch"
+   ],
+   "doors": [
+    "door-ferry-inn[sub-new]"
+   ],
+   "exits": {
+    "east-pass@75,1528": null,
+    "reed-swamp@560,2990": null,
+    "abandoned-foundry@2860,0": "강 상류로 올라갈 일은 아직 없다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "ferryScenery"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  }
+ },
+ "그날 밤에도": {
+  "ferry-village": {
+   "map": "ferry-village",
+   "npcs": [
+    "evan",
+    "marta[progress]"
+   ],
+   "enemies": [
+    "mist-phantom",
+    "mist-phantom",
+    "mist-phantom"
+   ],
+   "spots": [
+    "door-ferry-evan-cottage",
+    "door-ferry-fisherman-house",
+    "door-ferry-herbalist-shop",
+    "door-ferry-inn",
+    "door-ferry-marta-smithy",
+    "door-ferry-morgan-warehouse",
+    "door-ferry-village-house-a",
+    "door-ferry-village-house-b",
+    "door-ferry-watermill",
+    "ferry-gate-latch"
+   ],
+   "doors": [],
+   "exits": {
+    "east-pass@75,1528": "한밤중이다. 강가에서 들려오는 종소리부터 확인해야 한다",
+    "reed-swamp@560,2990": "한밤중이다. 강가에서 들려오는 종소리부터 확인해야 한다",
+    "abandoned-foundry@2860,0": "한밤중이다. 강가에서 들려오는 종소리부터 확인해야 한다"
+   },
+   "restart": {
+    "map": "ferry-village",
+    "x": 2070,
+    "y": 1432
+   },
+   "stages": [
+    "ferryScenery"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  },
+  "in-ferry-inn": {
+   "map": "in-ferry-inn",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-inn"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "ferry-village",
+    "x": 2070,
+    "y": 1432
+   },
+   "stages": [],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  }
+ },
+ "마르타의 노래": {
+  "abandoned-foundry": {
+   "map": "abandoned-foundry",
+   "npcs": [],
+   "enemies": [
+    "foundry-waterdrop-mushroom",
+    "foundry-waterdrop-mushroom",
+    "foundry-waterdrop-mushroom",
+    "foundry-waterdrop-mushroom",
+    "foundry-waterdrop-mushroom"
+   ],
+   "spots": [
+    "foundry-cracked-wall",
+    "story-ford-tracks"
+   ],
+   "doors": [],
+   "exits": {
+    "ferry-village@1480,2170": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "ferry-village": {
+   "map": "ferry-village",
+   "npcs": [
+    "evan",
+    "ferry-fisher[sub-new]",
+    "fishing-elder",
+    "morgan"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-ferry-evan-cottage",
+    "door-ferry-fisherman-house",
+    "door-ferry-herbalist-shop",
+    "door-ferry-inn",
+    "door-ferry-marta-smithy",
+    "door-ferry-morgan-warehouse",
+    "door-ferry-village-house-a",
+    "door-ferry-village-house-b",
+    "door-ferry-watermill",
+    "ferry-gate-latch"
+   ],
+   "doors": [
+    "door-ferry-inn[sub-new]",
+    "door-ferry-marta-smithy[progress]"
+   ],
+   "exits": {
+    "east-pass@75,1528": null,
+    "reed-swamp@560,2990": null,
+    "abandoned-foundry@2860,0": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "ferryScenery"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "사라진 청동 숨어들기": {
+  "in-ferry-morgan-warehouse": {
+   "map": "in-ferry-morgan-warehouse",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-morgan-warehouse",
+    "story-warehouse-ledger"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "stealth"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "ferry-village": {
+   "map": "ferry-village",
+   "npcs": [
+    "evan",
+    "ferry-fisher[sub-new]",
+    "fishing-elder",
+    "morgan"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-ferry-evan-cottage",
+    "door-ferry-fisherman-house",
+    "door-ferry-herbalist-shop",
+    "door-ferry-inn",
+    "door-ferry-marta-smithy",
+    "door-ferry-morgan-warehouse",
+    "door-ferry-village-house-a",
+    "door-ferry-village-house-b",
+    "door-ferry-watermill",
+    "ferry-gate-latch"
+   ],
+   "doors": [
+    "door-ferry-inn[sub-new]",
+    "door-ferry-marta-smithy[progress]"
+   ],
+   "exits": {
+    "east-pass@75,1528": null,
+    "reed-swamp@560,2990": null,
+    "abandoned-foundry@2860,0": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "ferryScenery"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "종의 혀 진흙 아가리": {
+  "reed-swamp": {
+   "map": "reed-swamp",
+   "npcs": [
+    "morgan"
+   ],
+   "enemies": [],
+   "spots": [
+    "swamp-deck-winch",
+    "swamp-gate-latch"
+   ],
+   "doors": [],
+   "exits": {
+    "ferry-village@0,805": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "안개섬": {
+  "mist-island": {
+   "map": "mist-island",
+   "npcs": [],
+   "enemies": [
+    "mist-phantom",
+    "mist-phantom",
+    "mist-phantom"
+   ],
+   "spots": [
+    "island-boat"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "islandStage"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "ferry-village": {
+   "map": "ferry-village",
+   "npcs": [
+    "evan[progress]",
+    "ferry-fisher[sub-new]",
+    "fishing-elder",
+    "morgan[target]"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-ferry-evan-cottage",
+    "door-ferry-fisherman-house",
+    "door-ferry-herbalist-shop",
+    "door-ferry-inn",
+    "door-ferry-marta-smithy",
+    "door-ferry-morgan-warehouse",
+    "door-ferry-village-house-a",
+    "door-ferry-village-house-b",
+    "door-ferry-watermill",
+    "ferry-gate-latch"
+   ],
+   "doors": [
+    "door-ferry-inn[sub-new]",
+    "door-ferry-marta-smithy[progress]",
+    "door-ferry-village-house-a[sub-new]"
+   ],
+   "exits": {
+    "east-pass@75,1528": null,
+    "reed-swamp@560,2990": null,
+    "abandoned-foundry@2860,0": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "ferryScenery"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "안개를 잣는 자": {
+  "mist-island": {
+   "map": "mist-island",
+   "npcs": [
+    "evan[progress]",
+    "morgan"
+   ],
+   "enemies": [
+    "mist-phantom",
+    "mist-phantom",
+    "mist-phantom"
+   ],
+   "spots": [
+    "island-boat"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "mist-island",
+    "x": 520,
+    "y": 1700
+   },
+   "stages": [
+    "islandStage"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "다시 뜨는 배": {
+  "ferry-village": {
+   "map": "ferry-village",
+   "npcs": [
+    "evan",
+    "ferry-fisher[sub-new]",
+    "fishing-elder[sub-new]",
+    "joan[sub-new]",
+    "morgan[target]"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-ferry-evan-cottage",
+    "door-ferry-fisherman-house",
+    "door-ferry-herbalist-shop",
+    "door-ferry-inn",
+    "door-ferry-marta-smithy",
+    "door-ferry-morgan-warehouse",
+    "door-ferry-village-house-a",
+    "door-ferry-village-house-b",
+    "door-ferry-watermill",
+    "ferry-gate-latch",
+    "ferry-island-boat"
+   ],
+   "doors": [
+    "door-ferry-inn[sub-new]",
+    "door-ferry-marta-smithy[sub-new]",
+    "door-ferry-village-house-a[sub-new]"
+   ],
+   "exits": {
+    "east-pass@75,1528": null,
+    "reed-swamp@560,2990": null,
+    "abandoned-foundry@2860,0": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  },
+  "in-ferry-marta-smithy": {
+   "map": "in-ferry-marta-smithy",
+   "npcs": [
+    "marta[sub-new]",
+    "toby"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-ferry-marta-smithy"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "흰 꽃 표식 순례자": {
+  "river-road": {
+   "map": "river-road",
+   "npcs": [
+    "enok",
+    "pilgrim-a",
+    "pilgrim-b"
+   ],
+   "enemies": [
+    "drifting-weight",
+    "drifting-weight",
+    "shoal-glider",
+    "shoal-glider",
+    "shoal-glider",
+    "shoal-glider",
+    "shoal-glider",
+    "shoal-toad",
+    "shoal-toad",
+    "water-magpie",
+    "water-magpie",
+    "water-magpie",
+    "waterdrop-mushroom"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "east-bank@0,1100": null,
+    "willow-village@4720,1330": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "east-bank": {
+   "map": "east-bank",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "east-bank-ferry-boat",
+    "east-bank-trail"
+   ],
+   "doors": [],
+   "exits": {
+    "river-road@1400,400": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "흰 꽃 표식 사냥개": {
+  "willow-field": {
+   "map": "willow-field",
+   "npcs": [],
+   "enemies": [
+    "ashen-hound",
+    "corrosion-tracker",
+    "corrosion-tracker",
+    "shoal-glider",
+    "shoal-glider",
+    "shoal-toad",
+    "shoal-toad",
+    "spring-snail"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "willow-village@1110,1990": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "willow-village": {
+   "map": "willow-village",
+   "npcs": [
+    "arin",
+    "dona"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-willow-inn",
+    "door-willow-station"
+   ],
+   "doors": [
+    "door-willow-inn[progress]"
+   ],
+   "exits": {
+    "river-road@0,1410": null,
+    "willow-field@1600,0": null,
+    "pilgrim-road@3060,3110": "남동쪽 순례자 길로 떠날 때가 아직 아니다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "arinPotStage"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "강 끝의 약속 나루터": {
+  "willow-village": {
+   "map": "willow-village",
+   "npcs": [
+    "arin",
+    "dona",
+    "joan[target]"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-willow-inn",
+    "door-willow-station"
+   ],
+   "doors": [
+    "door-willow-station[progress]"
+   ],
+   "exits": {
+    "river-road@0,1410": null,
+    "willow-field@1600,0": null,
+    "pilgrim-road@3060,3110": "남동쪽 순례자 길로 떠날 때가 아직 아니다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "arinPotStage"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "ferry-village": {
+   "map": "ferry-village",
+   "npcs": [
+    "evan[progress]",
+    "ferry-fisher[sub-new]",
+    "fishing-elder[sub-new]",
+    "morgan"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-ferry-evan-cottage",
+    "door-ferry-fisherman-house",
+    "door-ferry-herbalist-shop",
+    "door-ferry-inn",
+    "door-ferry-marta-smithy",
+    "door-ferry-morgan-warehouse",
+    "door-ferry-village-house-a",
+    "door-ferry-village-house-b",
+    "door-ferry-watermill",
+    "ferry-east-bank-boat",
+    "ferry-gate-latch",
+    "ferry-island-boat"
+   ],
+   "doors": [
+    "door-ferry-inn[sub-new]",
+    "door-ferry-marta-smithy[sub-new]",
+    "door-ferry-village-house-a[sub-new]"
+   ],
+   "exits": {
+    "east-pass@75,1528": null,
+    "reed-swamp@560,2990": null,
+    "abandoned-foundry@2860,0": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "강 끝의 약속 렌": {
+  "willow-village": {
+   "map": "willow-village",
+   "npcs": [
+    "arin",
+    "dona",
+    "ren"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-willow-inn",
+    "door-willow-station"
+   ],
+   "doors": [
+    "door-willow-station[progress]"
+   ],
+   "exits": {
+    "river-road@0,1410": null,
+    "willow-field@1600,0": null,
+    "pilgrim-road@3060,3110": "남동쪽 순례자 길로 떠날 때가 아직 아니다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "arinPotStage"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-willow-station": {
+   "map": "in-willow-station",
+   "npcs": [
+    "basque[progress]"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-willow-station",
+    "story-eila-note"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "정원 골목": {
+  "pond-village": {
+   "map": "pond-village",
+   "npcs": [
+    "enok[target]",
+    "odel",
+    "pilgrim-a",
+    "pilgrim-b",
+    "pond-villager-a",
+    "pond-villager-b",
+    "pond-villager-c",
+    "pond-villager-d"
+   ],
+   "enemies": [
+    "pondweed-creeper",
+    "pondweed-creeper",
+    "pondweed-creeper"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "pilgrim-road@0,1380": null,
+    "pond-backwood@860,80": "숲 안쪽으로 들어갈 일은 아직 없다"
+   },
+   "restart": {
+    "map": "pond-village",
+    "x": 230,
+    "y": 1540
+   },
+   "stages": [
+    "pondStage",
+    "waterPuddles",
+    "gardenSkills"
+   ],
+   "companion": "kaya",
+   "shade": false,
+   "errors": []
+  },
+  "pilgrim-road": {
+   "map": "pilgrim-road",
+   "npcs": [],
+   "enemies": [
+    "drifting-weight",
+    "drifting-weight",
+    "spring-snail",
+    "spring-snail",
+    "stone-sentry",
+    "stone-sentry",
+    "water-magpie",
+    "water-magpie"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "willow-village@160,0": null,
+    "pond-village@3370,980": null
+   },
+   "restart": {
+    "map": "pond-village",
+    "x": 230,
+    "y": 1540
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "정원 수로": {
+  "pond-village": {
+   "map": "pond-village",
+   "npcs": [
+    "enok",
+    "odel",
+    "pilgrim-a",
+    "pilgrim-b",
+    "pond-villager-a",
+    "pond-villager-b",
+    "pond-villager-c",
+    "pond-villager-d"
+   ],
+   "enemies": [
+    "channel-keeper",
+    "pondweed-creeper",
+    "pondweed-creeper",
+    "pondweed-creeper"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "pilgrim-road@0,1380": null,
+    "pond-backwood@860,80": "숲 안쪽으로 들어갈 일은 아직 없다"
+   },
+   "restart": {
+    "map": "pond-village",
+    "x": 230,
+    "y": 1540
+   },
+   "stages": [
+    "pondStage",
+    "waterPuddles",
+    "gardenSkills"
+   ],
+   "companion": "kaya",
+   "shade": false,
+   "errors": []
+  }
+ },
+ "정원지기": {
+  "pond-village": {
+   "map": "pond-village",
+   "npcs": [
+    "enok",
+    "odel",
+    "pilgrim-a",
+    "pilgrim-b",
+    "pond-villager-a",
+    "pond-villager-b",
+    "pond-villager-c",
+    "pond-villager-d"
+   ],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "pilgrim-road@0,1380": null,
+    "pond-backwood@860,80": "숲 안쪽으로 들어갈 일은 아직 없다"
+   },
+   "restart": {
+    "map": "pond-village",
+    "x": 230,
+    "y": 1540
+   },
+   "stages": [
+    "pondStage",
+    "waterPuddles",
+    "gardenSkills"
+   ],
+   "companion": "kaya",
+   "shade": false,
+   "errors": []
+  }
+ },
+ "다시 흐르는 아침": {
+  "pond-village": {
+   "map": "pond-village",
+   "npcs": [
+    "enok[target]",
+    "kaya",
+    "odel",
+    "pilgrim-a",
+    "pilgrim-b",
+    "pond-villager-a",
+    "pond-villager-b",
+    "pond-villager-c",
+    "pond-villager-d"
+   ],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "pilgrim-road@0,1380": null,
+    "pond-backwood@860,80": "숲 안쪽으로 들어갈 일은 아직 없다"
+   },
+   "restart": {
+    "map": "pond-village",
+    "x": 230,
+    "y": 1540
+   },
+   "stages": [
+    "pondStage",
+    "waterPuddles",
+    "gardenSkills"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "아린의 화분 미끄럼이": {
+  "willow-field": {
+   "map": "willow-field",
+   "npcs": [],
+   "enemies": [
+    "shoal-glider",
+    "shoal-glider",
+    "shoal-glider",
+    "shoal-glider",
+    "shoal-glider",
+    "shoal-toad",
+    "shoal-toad",
+    "spring-snail"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "willow-village@1110,1990": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "아린의 화분 우물": {
+  "willow-village": {
+   "map": "willow-village",
+   "npcs": [
+    "arin[progress]",
+    "dona"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-willow-inn",
+    "door-willow-station",
+    "story-willow-well"
+   ],
+   "doors": [
+    "door-willow-station[progress]"
+   ],
+   "exits": {
+    "river-road@0,1410": null,
+    "willow-field@1600,0": null,
+    "pilgrim-road@3060,3110": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "arinPotStage"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "카야의 덫 밭고랑": {
+  "pond-village": {
+   "map": "pond-village",
+   "npcs": [
+    "kaya[progress]",
+    "odel",
+    "pond-villager-a",
+    "pond-villager-b",
+    "pond-villager-c",
+    "pond-villager-d"
+   ],
+   "enemies": [
+    "pondweed-creeper",
+    "pondweed-creeper",
+    "pondweed-creeper"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "pilgrim-road@0,1380": null,
+    "pond-backwood@860,80": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "pondStage",
+    "waterPuddles",
+    "gardenSkills"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "카야의 덫 샘터": {
+  "pond-backwood": {
+   "map": "pond-backwood",
+   "npcs": [],
+   "enemies": [
+    "pondweed-creeper",
+    "pondweed-creeper",
+    "shoal-toad",
+    "spring-snail",
+    "spring-snail"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "pond-village@1000,2180": null
+   },
+   "restart": {
+    "map": "pond-village",
+    "x": 980,
+    "y": 270
+   },
+   "stages": [
+    "waterPuddles",
+    "backwoodStage"
+   ],
+   "companion": "kaya",
+   "shade": false,
+   "errors": []
+  },
+  "pond-village": {
+   "map": "pond-village",
+   "npcs": [
+    "odel",
+    "pond-villager-a",
+    "pond-villager-b",
+    "pond-villager-c",
+    "pond-villager-d"
+   ],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "pilgrim-road@0,1380": null,
+    "pond-backwood@860,80": null
+   },
+   "restart": {
+    "map": "pond-village",
+    "x": 980,
+    "y": 270
+   },
+   "stages": [
+    "pondStage",
+    "waterPuddles",
+    "gardenSkills"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ }
+}

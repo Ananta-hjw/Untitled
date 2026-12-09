@@ -1,0 +1,200 @@
+# GameScene 구조 개편 계획
+
+GameScene이 커지는 문제를 객체지향 설계로 나누고, 읽기 쉽고 고치기 쉬운 구조로 옮기기 위한 계획이다. 한 번에 갈아엎지 않고, 매 단계가 게임 동작을 바꾸지 않은 채 테스트를 통과하도록 나눈다.
+
+## 1. 지금 상태 (2026-12-09 기준)
+
+| 항목 | 지금 | 뜻 |
+|---|---|---|
+| `scenes/GameScene.ts` | 7,633줄 | 한 파일에 거의 모든 장면 연결이 있다 |
+| 메서드 | 약 240개 | 장·지역 연출 약 55개, 전투 약 40개, 상점·장비·가방·보상 약 28개 |
+| 필드 | 145개 | `resetState()`가 210줄(766–975행)로 이것을 하나하나 되돌린다 |
+| import 줄 | 145줄 | 거의 모든 모듈이 GameScene 하나로 모인다 |
+| `mapId === '...'` 비교 | 79곳 | `preload()` 12곳, `create()` 9곳, 나머지 약 58곳이 파일 곳곳에 흩어져 있다 |
+| 진행 저장 키 | 19개 (+ 설정 1, 옛 키 4) | 키마다 따로 저장하고, 버전 번호는 레벨·퀘스트 두 키에만 있다 |
+
+이미 잘 되어 있는 점도 있다. 이 계획은 이것을 지키면서 그 위에 쌓는다.
+
+- 규칙은 순수 모듈에 있다(`story/chapterThree.ts`, `combat/absorb.ts`, `combat/resonance.ts`, `combat/bossPattern.ts` 등). 그래서 Node 테스트 464개가 Phaser 없이 돈다.
+- 그림은 일부가 이미 객체로 나뉘어 있다(`PondStage`, `IslandStage`, `BackwoodStage`, `FerryScenery`, `EastPassScenery`). 다만 모양이 조금씩 다르고, 언제 만들고 부를지는 GameScene이 맵 이름으로 하나하나 정한다.
+- 게임 시계는 하나(`now`)이고, 장면은 `scene.restart()`를 견딘다.
+
+## 2. 설계 원칙
+
+1. **장면은 지휘자, 일은 객체가 한다.** GameScene에는 생성, 업데이트 순서, 입력 전달만 남긴다. 각 기능은 자기 상태를 가진 객체가 맡는다(단일 책임).
+2. **상속보다 조합.** 깊은 상속 계층(`BaseStage → ChapterStage → FerryStage …`)은 만들지 않는다. 작은 인터페이스를 구현하는 객체를 장면이 목록으로 들고 부른다.
+3. **좁은 인터페이스에 기대기(의존성 역전).** 새 객체는 `GameScene` 전체를 받지 않고, 필요한 기능만 담은 인터페이스(예: `StoryServices`)를 받는다. 그래야 무엇에 기대는지 한눈에 보이고, 서로를 직접 부르며 꼬이지 않는다.
+4. **맵이 자기 연출을 안다(개방-폐쇄).** 새 맵이나 새 장을 넣을 때 GameScene을 고치지 않고, 그 맵의 연출 목록에 객체 하나를 등록한다.
+5. **규칙은 계속 순수 모듈에.** 새 객체는 Phaser 쪽(그리기, 장면 연결)만 맡는다. 판단은 지금처럼 순수 함수로 두고 Node 테스트로 지킨다.
+6. **한 시계, 한 생명주기.** 모든 객체는 장면이 넘겨주는 `now`만 쓴다(`delayedCall`, `Date.now()` 금지). `create()`에서 만들고 장면이 끝날 때 `destroy()`한다. 그러면 `resetState()`가 필드를 하나하나 되돌릴 필요가 줄어든다.
+7. **명시적 호출을 우선한다.** 모든 것을 이벤트 버스로 바꾸면 흐름을 따라가기 어렵다. 여러 객체에 같은 일을 알릴 때만 목록을 돌며 부른다.
+8. **동작은 한 번에 하나만 바뀐다.** 구조를 옮기는 커밋과 동작을 고치는 커밋을 섞지 않는다.
+
+## 3. 목표 구조
+
+```
+src/scenes/GameScene.ts          지휘자: 생성, update 순서, 입력 전달 (목표 2,500줄 이하)
+src/scenes/game/
+  GameContext.ts                 객체들이 쓰는 좁은 인터페이스 모음
+  systems/                       장면 전체에 걸친 기능 (맵과 무관)
+    ResonanceSystem.ts           공명 게이지·버튼·금빛 고리
+    AbsorbSystem.ts              흡수 단계·원소·반사탄
+    AllySystem.ts                아군 화살·덫·축복, 수비병 회복
+    CompanionSystem.ts           동료·손님 동료(조안·카야)
+    BossArenaSystem.ts           결계 열기·닫기·걷기, 보스 경고·체력바
+    EconomySystem.ts             골드·가방·장비·물약·보상 지급, 상점 열기
+    QuestDirector.ts             questEvent, refreshQuests, 단계 보상, 서브 수락
+    AfterglowSystem.ts           잔광 남기기·되찾기
+src/world/stages/
+  MapStage.ts                    맵 연출 인터페이스
+  registry.ts                    맵 id → 연출 목록
+  ferry/ (FerryNightStage, StealthStage, BellRingerStage …)
+  island/ (IslandStage, HoldoutStage)
+  pond/ (PondStage, GardenStage, BackwoodStage, SnareStage)
+  village/ (FestivalStage, RaidStage, FernCartStage)
+  …
+src/save/
+  SaveStore.ts                   저장 하나로 묶기·버전·옮기기
+```
+
+### 3-1. 좁은 인터페이스 (`GameContext.ts`)
+
+```ts
+/** 시계와 지금 맵 (모든 객체가 읽기만 한다) */
+export interface Clock { readonly now: number; readonly mapId: MapId }
+
+/** 이야기 연출이 쓰는 장면 기능 */
+export interface StoryServices extends Clock {
+  readonly quests: QuestState;
+  callout(text: string): void;
+  travel(to: MapId, at: Point): void;
+  transitionToMorning(at: Point, map: MapId, caption: Caption): void;
+  sendNpcAway(npc: Npc, path: readonly Point[]): void;
+  questEvent(event: QuestEvent): void;
+}
+
+/** 적을 다루는 기능 */
+export interface CombatServices extends Clock {
+  readonly player: Character;
+  spawnStoryEnemy(kind: MonsterKind, at: Point, level: number): Enemy;
+  arena: ArenaControl;            // open / close / lift
+}
+```
+
+GameScene이 이 인터페이스들을 구현해 객체에 넘긴다. 객체는 인터페이스만 import하므로 GameScene과 서로 import하며 꼬이지 않는다.
+
+### 3-2. 맵 연출 (`MapStage`)
+
+정의(`StageDefinition`)와 만들어진 연출(`MapStage`)을 나눈다. 정의는 맵에 들어오기 전에 "쓸지·무엇을 불러올지"를 답하고, 연출은 맵에 있는 동안 살아 있다.
+
+```ts
+// world/stages/MapStage.ts
+export interface StageDefinition {
+  readonly id: string;
+  /** 이 맵·퀘스트 상태에서 쓰는가 (preload 전에 한 번 정한다) */
+  active?(quests: QuestState, mapId: MapId): boolean;
+  preload?(scene: Phaser.Scene, quests: QuestState, mapId: MapId): void;
+  create(ctx: StageContext): MapStage;
+}
+
+export interface MapStage {
+  /** 퀘스트가 바뀔 때 (지금의 refreshQuests 안 sync 호출들) */
+  sync?(quests: QuestState): void;
+  update?(now: number, dt: number): void;
+  /** 이 맵의 출구를 막는다면 그 까닭 (지금의 exitBlockReason 분기) */
+  exitBlock?(exit: MapExit, quests: QuestState): string | undefined;
+  destroy?(): void;
+}
+
+// world/stages/registry.ts
+export const MAP_STAGES: StageRegistry = {
+  'east-pass': [EAST_PASS_SCENERY],
+  'pond-village': [POND_STAGE, GARDEN_STAGE, SNARE_STAGE],
+  …
+};
+```
+
+GameScene은 `StageHost` 하나만 들고, 맵 이름 분기 대신 한 줄씩만 부른다.
+
+```ts
+this.stages.choose(this.mapId, this.quests);   // preload 처음
+this.stages.update(time, dt);                  // update
+const blocked = this.stages.exitBlock(exit, this.quests);
+```
+
+지금 있는 `PondStage`, `IslandStage` 등은 이미 `sync/update/destroy` 모양이라 이 약속에 거의 그대로 맞는다.
+
+쓰러졌을 때 다시 일어날 자리(`restartPoint`)는 지금 맵이 아니라 퀘스트 상태로 정해진다(예: 연못골의 일을 하는 동안에는 어느 맵에서 쓰러져도 연못골 어귀). 그래서 맵 연출에 넣지 않고, 3단계에서 순수 모듈의 "다시 일어날 자리 규칙" 목록으로 옮긴다.
+
+### 3-3. 장면 전체 기능 (`systems/`)
+
+맵과 상관없이 늘 있는 기능이다. 각자 자기 필드를 가진다. 예를 들어 `ResonanceSystem`이 `resonanceUntil`, 게이지, 버튼 고리를 들고, `resonanceDamage()`와 `onParry()`를 내놓는다. GameScene의 145개 필드가 기능별로 흩어져 들어간다. 장면이 다시 시작될 때는 객체를 새로 만들면 되므로 `resetState()`의 해당 줄이 사라진다.
+
+### 3-4. 저장 (`SaveStore`)
+
+- 진행 키 19개를 하나의 저장 `untitled-rpg.game`(버전 포함)에 칸(slice)으로 담는다. 한 번의 `setItem`으로 통째로 쓰므로, 일부만 새 값인 상태가 생기지 않는다.
+- 칸마다 지금의 순수 `parse…/serialize…` 함수를 그대로 쓴다. 잘못된 칸 하나만 버리는 지금의 방식도 유지한다.
+- `migrations` 목록으로 버전을 올린다. 첫 실행 때 옛 키 19개를 읽어 새 저장으로 옮기고, 성공한 뒤에만 옛 키를 지운다.
+- 직전 저장을 `untitled-rpg.game.bak`에 하나 남겨, 깨진 저장이면 그것을 읽는다.
+- 설정(`untitled-rpg.settings`)은 진행과 일부러 떼어 둔 것이라 그대로 둔다.
+
+## 4. 단계별 계획
+
+각 단계는 여러 개의 작은 커밋으로 나눈다. 커밋마다 `npm run typecheck`, `npm test`, 관련 화면 테스트를 통과시키고, 단계 끝에는 화면 테스트 전체(지금 177개)를 돌린다.
+
+### 0단계: 안전망 (작음) — 완료
+- 화면 테스트에 **맵 연기 테스트(smoke test)**를 더한다. 맵마다 대표적인 퀘스트 상태 몇 개로 불러와 몇 초 돌린 뒤 오류가 없고, 사람·연출 객체·출구 막기가 기대대로인지 본다. 구조를 옮겨도 겉모습이 같은지 이것으로 지킨다.
+- 지금 수치(줄 수, `mapId` 비교 수, 필드 수)를 기록해 단계마다 비교한다.
+- 한 일: `tools/map-smoke-browser.mjs`(`npm run test:smoke`, 약 20분)와 공용 브라우저 틀 `tools/browser-harness.mjs`. 36개 맵 × 처음·1장 끝·2장 끝·3장 끝, 그리고 습격·나루의 밤·숨어들기·늪·안개섬·버티기·3장 단계·서브 단계 등 26개 장면, 모두 190개의 지문을 `tools/map-smoke.snapshot.json`에 떴다(페이지 오류 0). 연출을 등록부로 옮길 때는 `MOVED_STAGES`에 새 id → 옛 필드 이름을 적어 지문을 그대로 둔다.
+
+### 1단계: 틀 만들기 (작음) — 완료
+- `GameContext.ts`, `MapStage.ts`, `registry.ts`를 만든다.
+- GameScene의 `preload/create/update/refreshQuests/exitBlockReason`과 장면 종료에 `StageHost` 호출을 한 줄씩 넣는다. 이 단계에서는 아직 아무 맵도 옮기지 않으므로 동작은 같다.
+- `StageHost`는 등록부를 생성자로 받아 Phaser 없이 Node 테스트(`tools/stage-host.test.mjs`)로 확인한다.
+
+### 2단계: 쉬운 맵부터 옮기기 (중간)
+- 동쪽 고갯길, 순례자 길, 버들목, 연못골 뒷숲처럼 분기가 적은 맵부터 옮긴다. 맵 하나가 커밋 하나다.
+- 옮길 때마다 GameScene에서 그 맵 이름의 분기가 사라졌는지 센다.
+
+### 3단계: 이야기가 무거운 맵 옮기기 (큼)
+- 연못골(정원지기, 덫), 안개섬(버티기), 물안개 나루(밤, 숨어들기, 종지기, 페른 수레), 로웬(축제, 습격) 순서로 옮긴다. 나루는 분기가 40곳이라 연출 단위(밤, 숨어들기, 종지기 …)로 나눠 여러 커밋으로 한다.
+- 이 단계가 끝나면 GameScene의 `mapId === '...'` 비교는 5곳 이하가 목표다(출구 처리처럼 정말 공통인 것만).
+
+### 4단계: 장면 전체 기능 떼어 내기 (큼)
+- 서로 덜 엉킨 것부터: `AfterglowSystem` → `ResonanceSystem` → `EconomySystem`(골드·가방·장비·물약·보상) → `CompanionSystem`/`AllySystem` → `BossArenaSystem` → `QuestDirector` → `AbsorbSystem`.
+- 주인공의 공격·회피·막기 판정(`updateAttackTrace`, `onEnemyStrike` 일대)은 타이밍이 가장 민감하고 가장 많이 얽혀 있다. 맨 마지막에 하거나, 득보다 위험이 크면 GameScene에 남긴다.
+
+### 5단계: 저장 하나로 묶기 (중간)
+- `SaveStore`와 옛 키 옮기기, 백업 저장을 만든다. 옛 저장으로 시작해도 이어지는지 Node 테스트(옮기기)와 화면 테스트(옛 키로 불러오기)로 확인한다.
+- 앞 단계와 독립적이라 우선순위를 바꿔 먼저 할 수도 있다.
+
+### 6단계: 정리 (작음)
+- `resetState()`에 남은 줄, 쓰지 않게 된 import, 문서(`CLAUDE.md`의 구조 설명)를 정리한다.
+
+## 5. 다 끝났을 때의 목표
+
+| 항목 | 지금 | 목표 |
+|---|---|---|
+| `GameScene.ts` | 7,633줄 | 2,500줄 이하 |
+| GameScene 필드 | 145개 | 60개 이하 |
+| GameScene의 `mapId` 비교 | 79곳 | 5곳 이하 |
+| 새 맵을 넣을 때 GameScene 수정 | 여러 곳 | 등록 한 줄 (또는 없음) |
+| 진행 저장 | 키 19개, 버전 2곳 | 저장 1개 + 백업, 버전 1곳 |
+
+## 6. 위험과 대응
+
+| 위험 | 대응 |
+|---|---|
+| `update()` 안 호출 순서가 바뀌어 미묘한 동작이 달라진다 | 연출 객체에 순서를 정하는 `phase`(예: `beforeCombat`, `afterCombat`)를 둔다. 옮기기 전과 같은 자리에서 부르게 하고, 순서 변경은 따로 커밋한다 |
+| 장면 재시작 때 객체가 남아 두 번 그려진다 | 모든 객체에 `destroy()`를 두고, 장면의 `shutdown` 때 목록을 비운다. 연기 테스트가 재시작을 포함한다 |
+| 휴대폰에서 매 프레임 메모리 할당이 늘어난다 | 목록은 `create()`에서 한 번 만들고, 매 프레임 배열이나 클로저를 새로 만들지 않는다 |
+| 이야기 작업과 동시에 진행하면 GameScene에서 충돌이 잦다 | 한 커밋을 작게(맵 하나, 기능 하나) 하고 바로 합친다. 장 하나를 새로 넣는 동안에는 개편을 쉰다 |
+| 옮기다가 "겸사겸사" 동작까지 고치게 된다 | 동작 수정은 따로 메모해 두었다가 개편 커밋과 분리한다 |
+| 저장 형식을 바꾸다 진행이 날아간다 | 옛 키는 옮기기에 성공한 뒤에만 지우고, 백업 저장을 둔다. 옮기기 함수는 순수 함수로 두고 Node 테스트로 지킨다 |
+
+## 7. 하지 않을 것
+
+- 한 번에 전부 다시 쓰기.
+- 게임 전체를 엔티티-컴포넌트 시스템(ECS) 같은 새 틀로 바꾸기. 지금 규모에는 과하다.
+- 전부를 이벤트 버스로 잇기. 흐름을 따라가기 어려워진다.
+- 순수 모듈에 Phaser 끌어들이기. Node 테스트가 멈춘다.

@@ -161,6 +161,9 @@ import { GardenSkills } from '../combat/GardenSkills';
 import { WaterPuddles } from '../combat/WaterPuddles';
 import { PondStage, drawPilgrimPath } from '../world/PondStage';
 import { ArinPotStage, BackwoodStage } from '../world/SideQuestStage';
+import { StageHost } from './game/StageHost';
+import type { StageContext } from './game/GameContext';
+import { MAP_STAGES } from '../world/stages/registry';
 import { SPRING_ARENA } from '../world/pondBackwood';
 import { ARIN_POT } from '../world/willowVillage';
 import {
@@ -480,6 +483,8 @@ export class GameScene extends Phaser.Scene {
   /** 서브 「카야의 덫」의 샘터 버티기: 지금 무리, 그 무리의 적, 다음 무리가 올라올 시각 */
   private springHoldout?: { wave: number; foes: Enemy[]; nextAt?: number; done?: boolean };
   private backwoodStage?: BackwoodStage;
+  // 맵에 등록된 연출(world/stages/registry.ts). 장면 재시작마다 preload에서 다시 고른다.
+  private readonly stages = new StageHost(MAP_STAGES);
   private arinPotStage?: ArinPotStage;
   private ferryScenery?: FerryScenery;
   private festivalStage?: FestivalStage;
@@ -975,6 +980,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   preload(): void {
+    this.stages.choose(this.mapId, this.quests);
+    this.stages.preload(this, this.quests, this.mapId);
     preloadHeroSprite(this);
     preloadRestArt(this, this.mapId);
     if (this.playFestival) {
@@ -1066,6 +1073,7 @@ export class GameScene extends Phaser.Scene {
         this.rebuildNavigation();
       }
     }
+    this.stages.create(this.stageContext());
     const preview = this.previewNpcGroup;
     if (isFerryArtPreview(preview)) drawFerryArtPreview(this, preview, this.map.spawn);
     this.effects = new CombatEffects(this);
@@ -1197,6 +1205,7 @@ export class GameScene extends Phaser.Scene {
       void this.backButtonListener?.then((listener) => listener.remove()).catch(() => undefined);
       this.backButtonListener = undefined;
       this.registry.set('quick-item-cooldown', Math.max(0, this.nextUseAt - this.now));
+      this.stages.destroy();
       this.resetState();
     });
     this.layout();
@@ -1409,6 +1418,7 @@ export class GameScene extends Phaser.Scene {
     this.passScenery?.update(time, this.player);
     this.ferryScenery?.update(time);
     this.pondStage?.update(time);
+    this.stages.update(time, dt);
     this.updatePond(time);
     this.updateSpringHoldout(time);
     this.updateFestivalRaiders(time, gameStep);
@@ -2138,6 +2148,8 @@ export class GameScene extends Phaser.Scene {
     if (this.arena !== undefined || this.bossWarningEnd !== undefined || this.boss !== undefined) {
       return '보스를 물리치기 전에는 벗어날 수 없습니다';
     }
+    const staged = this.stages.exitBlock(exit, this.quests);
+    if (staged) return staged;
     // 습격 중 광장에서는 바깥 사냥터로 나가지 못한다. 마을 북쪽(집들)으로는 갈 수 있다.
     if (chapterPhase(this.quests) === 'raid' && this.mapId === 'village' && exit.to !== 'village-north') {
       return '습격을 막은 뒤 이동할 수 있습니다';
@@ -2196,6 +2208,24 @@ export class GameScene extends Phaser.Scene {
     }
     this.travel(exit);
     return true;
+  }
+
+  /** 맵 연출에 넘기는 좁은 창구. 값은 부를 때마다 장면에서 읽는다. */
+  private stageContext(): StageContext {
+    const scene = this;
+    return {
+      scene,
+      get now() { return scene.now; },
+      get mapId() { return scene.mapId; },
+      get map() { return scene.map; },
+      get quests() { return scene.quests; },
+      get hero() { return scene.player ?? scene.map.spawn; },
+      callout: text => scene.hud.showCallout(text),
+      addObstacles: obstacles => {
+        scene.walkArea.obstacles.push(...obstacles);
+        scene.rebuildNavigation();
+      },
+    };
   }
 
   private rebuildNavigation(): void {
@@ -4536,6 +4566,7 @@ export class GameScene extends Phaser.Scene {
     this.syncFerryInnRoof();
     if (this.storyProps) this.drawStoryProps();
     this.islandStage?.sync(this.quests);
+    this.stages.sync(this.quests);
     this.ensureTutorialPracticeState();
     this.interactables = this.interactables.filter(spot => !spot.id.startsWith('story-'));
     for (const marker of this.storyMarkers) marker.destroy();

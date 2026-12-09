@@ -11,7 +11,8 @@
     "test": "node --test tools/*.test.mjs",
     "android:sync": "npm run build && cap sync android",
     "android:apk": "npm run android:sync && cd android && ./gradlew --no-daemon --max-workers=2 assembleDebug",
-    "test:browser": "node --test tools/gameplay-browser.mjs"
+    "test:browser": "node --test tools/gameplay-browser.mjs",
+    "test:smoke": "node --test tools/map-smoke-browser.mjs"
   },
   "repository": {
     "type": "git",

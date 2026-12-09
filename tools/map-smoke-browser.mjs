@@ -1,0 +1,150 @@
+// 맵 연기 테스트(구조 개편의 안전망, docs/refactor-plan.md 0단계).
+// 맵 × 대표 퀘스트 상태마다 실제 게임을 열어 1초 돌린 뒤, 겉으로 드러나는 상태의 "지문"을 뜬다:
+// 서 있는 사람과 머리 위 표시, 살아 있는 적, 말 걸기·살펴보기 자리, 출구마다 막는 까닭,
+// 쓰러지면 다시 일어날 자리, 만들어진 연출 객체, 페이지 오류. 지문은 tools/map-smoke.snapshot.json과 같아야 한다.
+// 구조만 옮기는 커밋은 지문을 바꾸지 않는다. 일부러 동작을 바꿨다면 UPDATE_SNAPSHOT=1로 다시 떠서 차이를 함께 커밋한다.
+//   CHROMIUM_PATH=/opt/pw-browsers/chromium node --test tools/map-smoke-browser.mjs
+//   UPDATE_SNAPSHOT=1 CHROMIUM_PATH=... node --test tools/map-smoke-browser.mjs
+import assert from 'node:assert/strict';
+import { readFile, writeFile } from 'node:fs/promises';
+import { after, before, test } from 'node:test';
+import { BrowserHarness } from './browser-harness.mjs';
+import { QUESTS, continueMainQuest, serializeQuests } from '../src/story/quests.ts';
+import { MAPS } from '../src/world/maps.ts';
+
+const SNAPSHOT = new URL('./map-smoke.snapshot.json', import.meta.url);
+const UPDATE = process.env.UPDATE_SNAPSHOT === '1';
+const ALL_MAPS = Object.keys(MAPS);
+
+// ---------------------------------------------------------------- 퀘스트 상태
+
+const doneEntry = q => ({ status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) });
+/** id까지(포함) 메인 퀘스트를 모두 마치고 다음 메인을 받은 상태 */
+function mainsThrough(id) {
+  const state = {};
+  for (const q of QUESTS) {
+    if (q.main) state[q.id] = doneEntry(q);
+    if (q.id === id) break;
+  }
+  return continueMainQuest(state);
+}
+/** 메인 id 바로 앞까지 마치고 id를 step 단계로 진행 중인 상태 */
+function mainAt(id, step) {
+  const mains = QUESTS.filter(q => q.main);
+  const i = mains.findIndex(q => q.id === id);
+  const base = i > 0 ? mainsThrough(mains[i - 1].id) : {};
+  return { ...base, [id]: { status: 'active', step, count: 0 } };
+}
+const withSide = (base, id, step) => ({ ...base, [id]: { status: 'active', step, count: 0 } });
+
+const ch3Done = mainsThrough('undying-garden');
+const village = ['village', 'village-north'];
+
+/** [이름, 퀘스트 상태, 맵 목록] */
+const SCENARIOS = [
+  ['처음', {}, ALL_MAPS],
+  ['1장 끝', mainsThrough('first-sword'), ALL_MAPS],
+  ['2장 끝', mainsThrough('rising-boat'), ALL_MAPS],
+  ['3장 끝', ch3Done, ALL_MAPS],
+  ['저녁 순찰', mainAt('evening-patrol', 0), ['south-field', 'village']],
+  ['습격 남문', mainAt('village-raid', 0), village],
+  ['습격 북쪽 길', mainAt('village-raid', 5), village],
+  ['습격 뒤', mainAt('missing-sia', 0), [...village, 'in-clinic', 'in-linea']],
+  ['떠날 채비', mainAt('farewell', 1), [...village, 'east-stream']],
+  ['밤의 종소리', mainAt('night-bell', 1), ['ferry-village', 'in-ferry-inn']],
+  ['두 개의 종소리 해질녘', mainAt('two-bells', 1), ['ferry-village']],
+  ['그날 밤에도', mainAt('that-night', 2), ['ferry-village', 'in-ferry-inn']],
+  ['마르타의 노래', mainAt('marta-song', 1), ['abandoned-foundry', 'ferry-village']],
+  ['사라진 청동 숨어들기', mainAt('missing-bronze', 1), ['in-ferry-morgan-warehouse', 'ferry-village']],
+  ['종의 혀 진흙 아가리', mainAt('bell-tongue', 3), ['reed-swamp']],
+  ['안개섬', mainAt('mist-island', 1), ['mist-island', 'ferry-village']],
+  ['안개를 잣는 자', mainAt('mist-weaver', 1), ['mist-island']],
+  ['다시 뜨는 배', mainAt('rising-boat', 2), ['ferry-village', 'in-ferry-marta-smithy']],
+  ['흰 꽃 표식 순례자', mainAt('white-flower-mark', 2), ['river-road', 'east-bank']],
+  ['흰 꽃 표식 사냥개', mainAt('white-flower-mark', 8), ['willow-field', 'willow-village']],
+  ['강 끝의 약속 나루터', mainAt('river-end-promise', 1), ['willow-village', 'ferry-village']],
+  ['강 끝의 약속 렌', mainAt('river-end-promise', 4), ['willow-village', 'in-willow-station']],
+  ['정원 골목', mainAt('undying-garden', 2), ['pond-village', 'pilgrim-road']],
+  ['정원 수로', mainAt('undying-garden', 4), ['pond-village']],
+  ['정원지기', mainAt('undying-garden', 11), ['pond-village']],
+  ['다시 흐르는 아침', mainAt('undying-garden', 14), ['pond-village']],
+  ['아린의 화분 미끄럼이', withSide(mainsThrough('river-end-promise'), 'arin-flowerpot', 3), ['willow-field']],
+  ['아린의 화분 우물', withSide(mainsThrough('river-end-promise'), 'arin-flowerpot', 11), ['willow-village']],
+  ['카야의 덫 밭고랑', withSide(ch3Done, 'kaya-snares', 2), ['pond-village']],
+  ['카야의 덫 샘터', withSide(ch3Done, 'kaya-snares', 6), ['pond-backwood', 'pond-village']],
+];
+
+// ---------------------------------------------------------------- 지문
+
+/** 연출 객체를 담는 장면 필드(있으면 지문에 이름을 남긴다) */
+const STAGE_FIELDS = ['stealth', 'opening', 'passScenery', 'pondStage', 'waterPuddles', 'gardenSkills', 'backwoodStage', 'arinPotStage',
+  'ferryScenery', 'festivalStage', 'nightBellStage', 'kiteStage', 'fogApparition', 'islandStage', 'holdout', 'boss', 'arena'];
+/**
+ * 등록부(world/stages/registry.ts)로 옮긴 연출의 id → 옮기기 전 장면 필드 이름.
+ * 구조만 옮긴 커밋에서 지문이 그대로이도록, 옮긴 연출은 옛 필드 이름으로 적는다. 연출을 옮길 때 여기에 한 줄 더한다.
+ */
+const MOVED_STAGES = {};
+
+const fingerprint = `(() => {
+  const game = window.__game, s = game.scene.getScene('game');
+  let time = performance.now();
+  for (let i = 0; i < 40; i++) {
+    game.headlessStep(time += 25, 25);
+    if (s.player) s.player.hp = s.player.maxHp;
+  }
+  const marker = m => m ? (typeof m === 'string' ? m : (m.kind ?? JSON.stringify(m))) : '';
+  const restart = s.restartPoint();
+  return {
+    map: s.mapId,
+    npcs: s.npcs.map(n => n.def.id + (n.questMarker ? '[' + marker(n.questMarker) + ']' : '')).sort(),
+    enemies: s.enemies.filter(e => e.character.alive).map(e => e.kind + (e.boss ? '!' : '') + (e.midBoss ? '!' + e.midBoss : '')).sort(),
+    spots: s.interactables.map(i => i.id).filter(id => !id.startsWith('npc-')).sort(),
+    doors: s.doorMarkers.filter(d => d.marker).map(d => d.spot.id + '[' + marker(d.marker) + ']').sort(),
+    exits: Object.fromEntries((s.map.exits ?? []).map(e => [e.to + '@' + Math.round(e.zone.left) + ',' + Math.round(e.zone.top), s.exitBlockReason(e) ?? null])),
+    restart: { map: restart.map, x: Math.round(restart.at.x), y: Math.round(restart.at.y) },
+    stages: (() => {
+      const moved = (s.stages?.activeIds ?? []).map(id => (${JSON.stringify(MOVED_STAGES)})[id] ?? id);
+      const fields = ${JSON.stringify(STAGE_FIELDS)};
+      return [...fields.filter(k => !!s[k] || moved.includes(k)), ...moved.filter(k => !fields.includes(k))];
+    })(),
+    companion: s.companionId ?? null,
+    shade: !!s.chapterShade?.visible,
+  };
+})()`;
+
+// ---------------------------------------------------------------- 실행
+
+const harness = new BrowserHarness();
+const results = {};
+let expected = {};
+
+before(async () => {
+  await harness.start();
+  if (!UPDATE) expected = JSON.parse(await readFile(SNAPSHOT, 'utf8'));
+}, { timeout: 70000 });
+
+after(async () => {
+  if (UPDATE) await writeFile(SNAPSHOT, JSON.stringify(results, null, 1) + '\n');
+  await harness.stop();
+});
+
+const guide = JSON.stringify(['attack-range', 'dodge', 'parry', 'parry-range', 'potion', 'resonance']);
+
+for (const [name, quests, maps] of SCENARIOS) {
+  test(`맵 연기 테스트: ${name}`, { timeout: 600000 }, async () => {
+    const storage = { 'untitled-rpg.guide': guide, 'untitled-rpg.quests': serializeQuests(quests) };
+    const got = {};
+    for (const map of maps) {
+      await harness.open(map, storage);
+      const print = await harness.evaluate(fingerprint);
+      const errors = harness.takePageErrors();
+      got[map] = { ...print, errors };
+      assert.equal(print.map, map, `${name}: ${map}을 열었다`);
+    }
+    results[name] = got;
+    if (UPDATE) return;
+    const want = expected[name];
+    assert.ok(want, `${name}: 기준 지문이 없다. UPDATE_SNAPSHOT=1로 떠 두어야 한다`);
+    for (const map of maps) assert.deepEqual(got[map], want[map], `${name} · ${map}의 지문이 바뀌었다`);
+  });
+}
