@@ -220,6 +220,25 @@ test('렌은 편지를 받기 전에는 시온을 모르는 척하고, 리네아
   assert.ok(three.CHAPTER_THREE_INSPECTIONS['story-linea-letter'].every(l => !l.text.includes('테온 아저씨')));
 });
 
+test('렌의 복선(동전·지도 귀퉁이 그림·고쳐 준 지도)과 조안의 약속이 대사에 남는다', async () => {
+  const three = await import('../src/story/chapterThree.ts');
+  const base = continueMainQuest(doneUpTo('white-flower-mark'));
+  const at = step => ({ ...base, 'river-end-promise': { status: 'active', count: 0, step } });
+  const text = lines => lines.map(l => l.text).join(' ');
+  for (const debt of ['paid', 'owed']) assert.match(text(three.renFarewellLines(debt)), /동전/);
+  assert.match(text(three.chapterThreeDialogue('arin', at(1))), /꽃 자국/, '렌이 오기 전');
+  assert.match(text(three.chapterThreeDialogue('arin', at(2))), /물고기/);
+  assert.match(text(three.chapterThreeDialogue('arin', at(2))), /새랑 나무/);
+  const done = { ...base, 'river-end-promise': { status: 'done', count: 0, step: 0 } };
+  assert.match(text(three.chapterThreeDialogue('basque', done)), /낡은 지도/);
+  assert.doesNotMatch(text(three.chapterThreeDialogue('basque', at(7))), /낡은 지도/, '렌이 떠나기 전');
+  assert.match(text(three.chapterThreeDialogue('joan', at(2))), /저어 줄게/, '작별 때 노를 저어 주겠다고 약속했다');
+  // 에녹 일행은 시온이 구한 날 연못골로 떠났으니, 이튿날 바스크는 "어제"라고 말한다.
+  const quest = QUESTS.find(q => q.id === 'river-end-promise');
+  const last = quest.steps.at(-1).lines.map(l => l.text).join(' ');
+  assert.match(last, /어제 흰 꽃 지팡이/);
+});
+
 test('메인 2의 사람·살펴볼 자리는 걸을 수 있는 곳에 있다', async () => {
   const three = await import('../src/story/chapterThree.ts');
   const { chapterTwoNpcs } = await import('../src/story/chapterTwo.ts');

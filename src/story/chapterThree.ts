@@ -289,7 +289,11 @@ export function chapterThreeDialogue(npc: NpcId, state: QuestState): DialogueLin
     case 'pilgrim-a': case 'pilgrim-b':
       return [{ speaker: '순례자', text: step <= 2 ? '어머니 아우레아시여… 제발 저 마물들을 물리쳐 주세요.' : '흰 꽃의 치유사님이 계신 곳까지는 아직 멀었어요. 그래도 걸어가야지요.' }];
     case 'basque': {
-      if (chapterThreeMainTwoDone(state)) return [basque('검은 무리 소식은 아직이오. 오면 연못골 역참 상자로도 보내 두리다.')];
+      if (chapterThreeMainTwoDone(state)) {
+        return [basque('검은 무리 소식은 아직이오. 오면 연못골 역참 상자로도 보내 두리다.'),
+          // 라젠 유대의 복선: 렌은 남의 지도는 공짜로 고쳐 준다(docs/story-chapter3.md 지도장수 렌).
+          basque('렌 녀석, 떠나기 전에 내 낡은 지도를 공짜로 고쳐 놓고 갔소. 제 지도값은 꼬박꼬박 받으면서.')];
+      }
       return [basque(step >= 6 ? '뱃사공들 돌아오면 물어봐 두리다. 소식이 오면 역참에 남겨 두겠소.' : '버들목 역참이오. 편지든 소문이든 여기 다 모이지.')];
     }
     case 'ren': {
@@ -302,10 +306,16 @@ export function chapterThreeDialogue(npc: NpcId, state: QuestState): DialogueLin
     // 2장의 조안은 story/chapterTwo.ts가 정한다. 나루터에서 헤어진 뒤로는 나루의 동쪽 강변 배터 곁에 있다.
     case 'joan':
       if (!joanBackAtFerry(state)) return undefined;
-      return [joan('왔구나, 시온! 동쪽 강변으로 건너가는 거지? 배는 바로 저기야. 아빠가 손질해 둔 거라 튼튼해.'),
+      // 작별 때의 약속("강을 건널 땐 내가 노를 저어 줄게")을 지킨다.
+      return [joan('왔구나, 시온! 동쪽 강변으로 건너가는 거지? 타, 내가 저어 줄게. 아빠가 손질해 둔 배라 튼튼해.'),
         joan('…시아는 아직이야? 서두르지 마. 강은 기다려 주지 않아도, 길은 기다려 줘.')];
     case 'dona': return [dona('아린이 또 뛰어다니네요. 다 나은 뒤로 하루도 가만있질 않아요.')];
-    case 'arin': return [arin('내 손등 봤어? 꽃 자국! 다 낫고 나면 이렇게 남는대!')];
+    case 'arin': {
+      // 렌이 역참 마당에 온 뒤로는 지도 귀퉁이 그림 이야기(라젠 유대 "지도 귀퉁이의 그림"의 복선: 물고기·새·나무)
+      const riverEnd = riverEndStep(state) ?? -1;
+      if (riverEnd >= 2) return [arin('역참 마당 지도 아저씨가 내 지도 귀퉁이에 물고기를 그려 줬어! 다른 애들은 새랑 나무를 받았대.')];
+      return [arin('내 손등 봤어? 꽃 자국! 다 낫고 나면 이렇게 남는대!')];
+    }
     case 'willow-innkeeper': return [innkeeper(chapterThreeMainOneDone(state) ? '방은 늘 비워 두었소. 쉬어 가시오.' : '버들목 여관이오. 강바람에 지친 몸 쉬어 가기엔 여기가 제일이지.')];
     default: return undefined;
   }
@@ -339,16 +349,23 @@ export function parseRenDebt(raw: string | null): RenDebt | undefined {
   return raw === 'paid' || raw === 'owed' ? raw : undefined;
 }
 
-/** 지도를 산 뒤 렌의 마지막 말: 나머지를 치렀는지에 따라, 끝은 같은 작별 인사 */
+/**
+ * 지도를 산 뒤 렌의 마지막 말: 나머지를 치렀는지에 따라, 끝은 같은 작별 인사.
+ * 떠나기 전에 동전을 던져 길을 고른다(정체를 숨길 때는 성물 주사위 대신 평범한 동전, docs/story.md 여섯 유산의 형태).
+ */
 export function renFarewellLines(debt: RenDebt, canPay = true): DialogueLine[] {
-  const farewell = ren('또 보자, 로웬 친구. 길이 엇갈리는 건 잘 안 되더라고.');
+  const farewell = [
+    scene('역참 마당', '렌이 동전을 튕겨 손등으로 받았다.'),
+    ren('앞면. 오늘은 강 아랫길이네. 이 녀석 말은 늘 맞거든.'),
+    ren('또 보자, 로웬 친구. 길이 엇갈리는 건 잘 안 되더라고.'),
+  ];
   if (debt === 'paid') {
     return [hero('깎아 주신 만큼은 따로 치를게요. 이야기 값으로 받기엔 너무 많아요.'),
-      ren('…거참, 셈이 바른 친구네. 그럼 고맙게 받지. 이건 내가 기억해 둘게.'), farewell];
+      ren('…거참, 셈이 바른 친구네. 그럼 고맙게 받지. 이건 내가 기억해 둘게.'), ...farewell];
   }
   return [
     hero(canPay ? '고맙습니다. 이 지도, 잘 쓸게요.' : '고맙습니다. …나머지 값은 지금은 모자라요. 다음에 만나면 꼭 드릴게요.'),
-    ren('고마우면 됐지. 남은 반값은… 그래, 언젠가 길에서 또 만나면 그때 받지 뭐.'), farewell,
+    ren('고마우면 됐지. 남은 반값은… 그래, 언젠가 길에서 또 만나면 그때 받지 뭐.'), ...farewell,
   ];
 }
 
