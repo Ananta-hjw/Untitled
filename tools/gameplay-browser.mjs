@@ -150,7 +150,8 @@ test('동료 조안은 따라오기·공격·피격·회복에 자신의 시트�
     const before = c.x;
     for (let i = 0; i < 15; i++) s.updateCompanion(s.now + i * 20, .02);
     const walking = pose();
-    const targets = [{ id: 0, x: c.x, y: c.y, alive: true, attacking: false }];
+    // 조안은 긴 무기(polearm)라 keepAway보다 붙은 적에게선 먼저 물러선다. 노 끝이 닿는 거리에 적을 둔다.
+    const targets = [{ id: 0, x: c.x + 120, y: c.y, alive: true, attacking: false }];
     c.updateCombat(s.now + 900, .02, targets, s.walkArea, () => true, () => {});
     const attack = pose();
     c.receiveCombatHit(s.now + 1000, {x:c.x, y:c.y-100}, 1);
@@ -4280,7 +4281,7 @@ test('잡화점 구매·판매 탭은 한 개씩 거래하고 부족·한도를 
     const objects=s.children.list.length, buyRows=m.visibleRows;
     m.rows[0].button.emit('pointerup');
     const bought={gold:s.inventory.gold,count:s.inventory.items['antidote-herb'],status:m.status.text};
-    m.sellTab.emit('pointerup');const sellRows=m.visibleRows;
+    m.sellTab.emit('pointerup');const sellRows=m.visibleRows,sellNames=m.rows.filter(r=>r.name.visible).map(r=>r.name.text);
     m.rows[m.rows.findIndex(r=>r.name.text==='슬라임 점액')].button.emit('pointerup');
     const sold={gold:s.inventory.gold,count:s.inventory.items['slime-gel'],status:m.status.text};
     const bounds=[];
@@ -4304,9 +4305,9 @@ test('잡화점 구매·판매 탭은 한 개씩 거래하고 부족·한도를 
     const now=s.now;s.update(0,50);const frozen=s.now===now;
     m.closeButton.emit('pointerup');
     if(saved===null)localStorage.removeItem('untitled-rpg.inventory');else localStorage.setItem('untitled-rpg.inventory',saved);
-    return {buyRows,sellRows,bought,sold,bounds,blocked,noPurchase,full,noOverflow,goldCap,empty,reused,frozen,closed:!m.isOpen};
+    return {buyRows,sellRows,sellNames,bought,sold,bounds,blocked,noPurchase,full,noOverflow,goldCap,empty,reused,frozen,closed:!m.isOpen};
   })()`);
-  assert.equal(result.buyRows,1,'메리나는 해독 약초만 판다 (체력 회복은 물약 병)');assert.equal(result.sellRows,3);
+  assert.equal(result.buyRows,1,'메리나는 해독 약초만 판다 (체력 회복은 물약 병)');assert.equal(result.sellRows,2,'승급 재료(철광석 조각)는 팔 수 없다');assert.ok(!result.sellNames.includes('철광석 조각'));
   assert.deepEqual([result.bought.gold,result.bought.count],[64,2]);assert.match(result.bought.status,/구매/);
   assert.deepEqual([result.sold.gold,result.sold.count],[68,5]);assert.match(result.sold.status,/판매/);
   assert.ok(result.bounds.every(Boolean));assert.equal(result.blocked.enabled,false);assert.match(result.blocked.reason,/골드/);
@@ -6792,7 +6793,9 @@ test('갈대밭 연습에서 시아의 환영과 안개 보스의 시트를 실�
     tick(35);
     p.placeAt(apparition.x, apparition.y);
     tick(); s.onAttackKeyDown(); tick();
-    const sawSia = s.dialogue.isOpen && s.dialogue.portrait.texture.key === 'portrait-sia';
+    // 환영은 시아의 목소리로 말하지 않는다: 말없이 손을 흔드는 아이(초상화 없는 서술)와 시온의 깨달음.
+    const sawIllusion = s.dialogue.isOpen && s.dialogue.lines[0].speaker === '안개 속' && !s.dialogue.portrait.visible
+      && !s.dialogue.lines.some(l => l.portrait === 'sia');
     while (s.dialogue.isOpen) s.dialogue.advance();
     tick(36);
     const dissolving = apparition.frame.name === 'dissolve' && apparition.visible;
@@ -6832,7 +6835,7 @@ test('갈대밭 연습에서 시아의 환영과 안개 보스의 시트를 실�
     tick(); s.onAttackKeyDown(); tick();
     const dormancy = effects.sleeping && effect.texture.key === 'mist-weaver-dormant' && !caster.character.visible;
     tick(50);
-    return {arrivedFromMist, sawSia, dissolving, gone, gust, opening, cocoon, cutsCocoon, disperses, reappears, dormancy,
+    return {arrivedFromMist, sawIllusion, dissolving, gone, gust, opening, cocoon, cutsCocoon, disperses, reappears, dormancy,
       ended: !effect.visible && !caster.character.visible && !threads.active};
   })()`);
   for (const [check, passed] of Object.entries(checks)) assert.equal(passed, true, check);
