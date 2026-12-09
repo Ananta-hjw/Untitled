@@ -37,8 +37,8 @@ export type QuestId = 'ruan-training' | 'ruan-dodge' | 'ruan-parry' | 'ruan-fiel
   | 'river-angler' | 'kite-again' | 'shrine-lantern'
   // 2장 서브 6
   | 'marta-bellows'
-  // 3장 메인 1 (docs/story-chapter3.md, story/chapterThree.ts)
-  | 'white-flower-mark';
+  // 3장 메인 1·2 (docs/story-chapter3.md, story/chapterThree.ts)
+  | 'white-flower-mark' | 'river-end-promise';
 
 /** 게임에서 일어나서 퀘스트 목표를 채우는 일 */
 export type QuestEvent =
@@ -72,7 +72,9 @@ export type InspectSpot =
   // 서브 6 "마르타의 풀무": 고갯길 도르의 숯가마
   | 'pass-charcoal'
   // 3장 메인 1 "흰 꽃 표식": 강가 길 바위 여울의 발자국, 여울가의 흰 꽃 표식 (story/chapterThree.ts)
-  | 'ford-footprints' | 'white-flower-mark';
+  | 'ford-footprints' | 'white-flower-mark'
+  // 3장 메인 2 "강 끝의 약속": 버들목 강길 끝 나루터, 역참에서 읽는 편지 셋
+  | 'willow-dock' | 'linea-letter' | 'eila-note' | 'fern-note';
 
 export interface QuestObjective {
   /** 추적 표시에 나오는 글 (예: "남쪽 들판의 슬라임") */
@@ -108,8 +110,15 @@ export interface QuestObjective {
   moveTo?: 'riverbank' | 'island-cocoons';
   /** talk: 이 대화로 단계를 마치려면 이만큼의 골드를 낸다 (서브 7: 약초 가게에서 약을 산다). 모자라면 단계가 넘어가지 않는다. */
   cost?: number;
+  /** cost를 낼 때 묻는 창의 글 (없으면 서브 7의 약값). what은 "약값"처럼 모자랄 때 알림에 쓰는 이름이다. */
+  purchase?: { title: string; text: string; what: string };
   /** ifDone 퀘스트를 끝냈으면 lines 대신 쓰는 대사 */
   linesIf?: LineVariant[];
+  /**
+   * talk: 다른 퀘스트가 이 단계 범위에 있는 동안은 단계를 마치지 않고 이 대사만 한다
+   * (서브 10: 조안이 버들목 나루터에서 작별을 기다리는 동안 에반은 사당 등불 보고를 미룬다).
+   */
+  waitWhile?: { quest: QuestId; steps: readonly [number, number]; lines: DialogueLine[] };
 }
 
 /** 단계를 마칠 때 주는 중간 보상 */
@@ -228,6 +237,7 @@ const basqueLine = (text: string): DialogueLine => ({ speaker: '바스크', port
 const arinLine = (text: string): DialogueLine => ({ speaker: '아린', portrait: 'arin', text });
 const donaLine = (text: string): DialogueLine => ({ speaker: '도나', portrait: 'dona', text });
 const innLine = (text: string): DialogueLine => ({ speaker: '여관 주인', portrait: 'willow-innkeeper', text });
+const renLine = (text: string): DialogueLine => ({ speaker: '렌', portrait: 'razen', text });
 
 export const QUESTS: QuestDef[] = [
   {
@@ -1211,7 +1221,87 @@ export const QUESTS: QuestDef[] = [
       arin: [{ steps: [7, 10], lines: [arinLine('엄마한테 얘기 들었어? 나 진짜 아팠었대!')] }],
       'willow-innkeeper': [{ steps: [5, 9], lines: [innLine('버들목 여관이오. 방은 있으니 쉬어 갈 거면 말하시오.')] }],
     },
-    done: [innLine('푹 주무셨소? 아침은 준비해 두었소.')],
+    // 대화가 끝난 뒤 하룻밤 연출(spendNight)이 이어지므로, 완료 대사와 다음 메인의 의뢰(조안)는 잠들기 전의 말이다.
+    done: [innLine('방은 이층 끝, 강이 보이는 쪽이오. 푹 쉬시오.')],
+  },
+  // ---------------------------------------------------------------- 3장 메인 2 (docs/story-chapter3.md, story/chapterThree.ts)
+  {
+    // 흰 꽃 표식을 마치면 저절로 받는다. 작은 단락 셋: 강 끝의 약속(조안이 나루로 돌아간다) · 역참의 편지 · 지도장수.
+    // 조안은 단계 0의 나루터에서 동료에서 빠져 그 자리에 서고(chapterThree.ts joanLeftParty), 단계 1의 대화 뒤 배를 저어 떠난다.
+    // 단계 7(지도 사기)을 마치면 장면이 "깎아 준 반값도 치를지"를 묻는다(라젠 유대 "렌의 외상값"의 시작, REN_DEBT_KEY).
+    id: 'river-end-promise', title: '강 끝의 약속', giver: 'joan', main: true, requires: 'white-flower-mark', completeOnTarget: true, turnIn: 'basque',
+    objective: { label: '조안과 강길 끝 나루터까지 걷기', need: 1, event: 'inspect', spot: 'willow-dock', map: 'willow-village' },
+    sections: [
+      { title: '강 끝의 약속', steps: 2 },
+      { title: '역참의 편지', steps: 4 },
+      { title: '지도장수', steps: 3 },
+    ],
+    steps: [
+      { label: '조안과 강길 끝 나루터까지 걷기', need: 1, event: 'inspect', spot: 'willow-dock', map: 'willow-village' },
+      { label: '나루터의 조안과 이야기하기', need: 1, event: 'talk', npc: 'joan', reward: { xp: 250, gold: 150 }, lines: [
+        line2('joan', '조안', '아버지 곁에 돌아갈게. 아빠 혼자 배를 띄우게 둘 수는 없잖아.'),
+        line2('joan', '조안', '하지만 언젠가 강 끝까지 가 볼 거야. 바다라는 데까지.'),
+        hero('…같이 와 줘서 고마웠어, 조안. 혼자였으면 여울에서 길을 잃었을 거야.'),
+        line2('joan', '조안', '시온. 그리운 목소리를 따라가지 마. …나는 엄마 목소리를 따라가다 고치 속에 갇혔어.'),
+        line2('joan', '조안', '시아한테는 네 목소리로 가.'),
+        hero('…응. 내 목소리로.'),
+        line2('joan', '조안', '나루에 오면 들러. 강을 건널 땐 내가 노를 저어 줄게.'),
+      ] },
+      { label: '버들목 역참의 바스크에게 가기', need: 1, event: 'talk', npc: 'basque', lines: [
+        basqueLine('아, 마침 잘 왔소. 로웬에서 온 편지 묶음이 있소.'),
+        basqueLine('물안개 나루 여관 앞으로 갔던 걸, 그 집 주인이 강 건너 역참들을 도는 배달꾼한테 맡겼다더군. 오늘 아침 렌이 날라 왔소.'),
+        hero('로웬에서요…?'),
+        narrate('버들목 역참', '바스크가 끈으로 묶은 편지 묶음을 내밀었다. 겉봉에 로웬과 시온의 이름이 적혀 있다.'),
+      ] },
+      { label: '리네아의 편지 읽기', need: 1, event: 'inspect', spot: 'linea-letter', map: 'in-willow-station' },
+      { label: '에일라의 쪽지 읽기', need: 1, event: 'inspect', spot: 'eila-note', map: 'in-willow-station' },
+      { label: '페른의 쪽지 읽기', need: 1, event: 'inspect', spot: 'fern-note', map: 'in-willow-station' },
+      { label: '역참 마당의 지도장수 렌에게 지도 묻기', need: 1, event: 'talk', npc: 'ren', lines: [
+        renLine('지도 한 장? 길 잃는 값보다는 싸.'),
+        renLine('…편지 겉봉 보니까 로웬에서 왔더군, 시온. 그 동쪽 고개 너머 마을? 아, 페른 그 수레꾼이 그쪽을 돌지. 오래 거래했거든.'),
+        hero('그 편지를 날라 주신 분이세요? 고맙습니다. …큰 길 지도는 얼마예요?'),
+        renLine('남동쪽 큰 길까지 다 담은 거면 300골드. 대신 로웬의 수확제 이야기 하나 해 주면 반값.'),
+        hero('수확제 이야기요?'),
+        renLine('역참을 돌다 보면 이야기가 제일 귀하거든. 다른 마을 축제 얘기는 지도 귀퉁이에 그려 넣기 좋아.'),
+        narrate('역참 마당', '시온은 수확제 밤 하늘로 오르던 등불 이야기를 했다. 그 밤이 어떻게 끝났는지는 말하지 않았다.'),
+        renLine('좋네, 그런 건 돈 주고도 못 사지. 150골드만 받을게.'),
+      ] },
+      { label: '렌에게 큰 길 지도 사기 (150골드)', need: 1, event: 'talk', npc: 'ren', cost: 150,
+        purchase: { title: '지도 사기', text: '렌의 큰 길 지도를 산다. 수확제 이야기로 값을 반으로 깎았다.', what: '지도값' }, lines: [
+          narrate('역참 마당', '렌이 가방에서 둘둘 만 지도를 꺼내 펼쳤다. 바람에 날린 귀퉁이 한 장이 마침 시온의 발치에 떨어졌다.'),
+          renLine('운이 좋네. 자, 여기가 버들목. 순례자 길은 마을 남동쪽 길목에서 시작해.'),
+          hero('혹시… 라젠이라는 정보상을 아세요? 사람을 찾으려면 그 사람이 제일 빠르다고 들었어요.'),
+          renLine('아, 그 사람? 찾으면 늘 딴 이름을 쓴다더라. 운이 좋으면 길에서 스칠지도.'),
+          hero('그럼 흰 꽃의 치유사는요? 로웬에 잿빛 반점으로 앓는 친구가 있어요.'),
+          renLine('흰 꽃의 치유사라면 남동쪽 교단의 하얀 샘 치유원에 있다더라. 여기서 순례자 길로 가면 먼저 연못골을 지나는데…'),
+          renLine('요 며칠 거기서 내려온 사람이 없어. 꽃이 너무 폈다나. 이상하지?'),
+          hero('(연못골… 에녹 씨 일행도 그쪽으로 갔는데.)'),
+        ] },
+      { label: '역참의 바스크에게 연못골 소식 묻기', need: 1, event: 'talk', npc: 'basque', lines: [
+        basqueLine('렌한테 지도를 샀소? 그 친구 지도라면 틀린 데가 없지. 렌 영감 뒤를 이은 젊은 렌이니까.'),
+        hero('렌 씨가 그러는데, 연못골에서 내려온 사람이 없대요.'),
+        basqueLine('맞소. 연못골 역참 상자가 열흘째 비어 있소. 늘 오던 편지가 한 통도 안 와. 올라간 사람은 있는데 내려온 사람이 없지.'),
+        basqueLine('엊그제 흰 꽃 지팡이를 든 순례자들도 그쪽으로 올라갔는데… 소식이 없소.'),
+        basqueLine('그리고 남쪽에서 피난민 행렬이 올라온다더군. 늙은 용병이 앞장선다나. 길이 어수선하니 조심하시오.'),
+        hero('하얀 샘에 가려면 연못골을 지나야 해요. 가 볼게요.'),
+        basqueLine('…말려도 갈 얼굴이로군. 검은 무리 소식이 오면 연못골 역참 상자로도 보내 두리다.'),
+      ] },
+    ],
+    rewardXp: 400, rewardGold: 200, rewardItems: [{ id: 'ren-road-map', count: 1 }, { id: 'linea-letter-willow', count: 1 }],
+    // 흰 꽃 표식의 끝(여관의 하룻밤 전)에 이어서 듣는다.
+    offer: [
+      line2('joan', '조안', '시온, 내일 아침엔 강길 끝 나루터까지 같이 걷자. 마을 동쪽 끝, 잔교가 있는 데야.'),
+      line2('joan', '조안', '거기까지가 내가 약속한 길이야.'),
+    ],
+    reminder: [line2('joan', '조안', '강길 끝 나루터는 마을 동쪽 끝이야. 잔교를 따라가면 돼.')],
+    // 단계: 0 나루터 · 1 조안 · 2 바스크 · 3~5 편지 · 6 렌 · 7 지도 사기 · 8 바스크
+    remindersByStep: {
+      basque: [
+        { steps: [3, 5], lines: [basqueLine('편지는 거기 탁자에서 천천히 읽으시오. 아무도 안 건드리니.')] },
+        { steps: [6, 7], lines: [basqueLine('길을 찾는다면 마당의 렌한테 지도부터 사시오. 그 편지 날라 온 친구요.')] },
+      ],
+    },
+    done: [basqueLine('편지는 내가 잘 맡아 두리다. 답장 쓸 일이 생기면 어느 역참 상자에든 넣으시오. 강을 따라 다 이어져 있으니.')],
   },
   // ---------------------------------------------------------------- 2장 서브 퀘스트 1~3
   {
@@ -1461,7 +1551,13 @@ export const QUESTS: QuestDef[] = [
         narrate('약초 가게', '할머니가 서랍 깊은 곳에서 손가락 길이의 쑥 심지 세 가닥을 꺼내 천에 싸 주었다.'),
         herbalist('섬에 가거든 사당 안 등잔에 꽂아 불을 붙이렴. 한 번 붙으면 오래 간단다.')] },
       { label: '안개섬 사당의 등잔에 불 밝히기', need: 1, event: 'inspect', spot: 'shrine-lantern', map: 'mist-island' },
-      { label: '강가의 에반에게 알리기', need: 1, event: 'talk', npc: 'evan', lines: [
+      { label: '강가의 에반에게 알리기', need: 1, event: 'talk', npc: 'evan',
+        // 3장 메인 2 단계 1: 조안은 아직 버들목 강길 끝 나루터에서 작별을 기다린다. 조안이 나루에 돌아온 뒤에 함께 듣는다.
+        waitWhile: { quest: 'river-end-promise', steps: [1, 1], lines: [
+          evan('섬 쪽에 작은 불빛이 보이더구나. …사당 등불이냐?'),
+          hero('네. 조안이 부탁한 등불이에요. 조안은… 버들목 강길 끝에서 기다리고 있어요.'),
+          evan('그럼 그 애가 돌아오거든 같이 듣자꾸나. 제가 밝혀 달라던 불이니, 그 애 앞에서 들어야지.'),
+        ] }, lines: [
         evan('섬 쪽에 작은 불빛이 보이더구나. …사당 등불이냐?'),
         line2('joan', '조안', '응, 아빠. 시온이 밝혀 줬어. 엄마가 늘 하던 것처럼.'),
         evan('그래. 그 사람이 보면 좋아하겠구나. 안개가 다시 끼어도 저 불을 보고 배를 대면 된다.'),
@@ -1776,6 +1872,10 @@ export function talkTo(npc: NpcId, state: QuestState): TalkResult | undefined {
   const ordered = QUESTS.filter(q => !isSubPaused(q, state)).sort((a, b) => Number(!!b.main) - Number(!!a.main));
   const talkStep = (def: QuestDef): TalkResult => {
     const objective = currentObjective(def, state[def.id]);
+    const wait = objective.waitWhile, other = wait && state[wait.quest];
+    if (wait && other?.status === 'active' && (other.step ?? 0) >= wait.steps[0] && (other.step ?? 0) <= wait.steps[1]) {
+      return { lines: wait.lines, state };
+    }
     const next = advance(state, def, 1);
     const lines = objective.lines ? pickLines(objective.lines, objective.linesIf, state) : pickLines(def.target ?? [], def.targetIf, state);
     if (def.completeOnTarget && next[def.id]?.status === 'ready') return { ...finish(next, def, lines), stepDone: objective };

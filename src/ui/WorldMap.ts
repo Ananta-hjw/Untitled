@@ -6,7 +6,7 @@ import { mapPreview, type MapPreview } from './mapPreview';
 
 const FONT = 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
 const DEPTH = DEPTH_UI + 50;
-interface Label { text: Phaser.GameObjects.Text; point: Point; direction?: Cardinal; target?: MapId; boat?: boolean; caption?: string }
+interface Label { text: Phaser.GameObjects.Text; point: Point; direction?: Cardinal; target?: MapId; boat?: boolean; caption?: string; planned?: boolean }
 interface Dots { npcs: Point[]; enemies: Point[]; objective?: Point & { caption: string } }
 
 /** Actual current-map art, with current positions. Opening pauses gameplay; it never travels on click. */
@@ -93,6 +93,13 @@ export class WorldMap {
     }
   }
 
+  /** 아직 갈 수 없지만 지도로 알게 된 길 (3장 렌의 큰 길 지도): 잠긴 길처럼 회색으로 그린다. 한 번만 단다. */
+  setPlannedRoad(point: Point, caption: string): void {
+    if (this.labels.some(l => l.planned)) return;
+    this.labels.push({ point, direction: 'south', planned: true, caption,
+      text: this.text(`◆ ${caption} · 아직 갈 수 없음`, 16, '#b6b4a6').setPadding(8, 5).setBackgroundColor('#17241d').setVisible(this.open) });
+  }
+
   show(player: Point, dots: Dots, blocked: boolean | ReadonlySet<MapId> = false, blockNote = ''): void {
     this.player = { x: player.x, y: player.y };
     this.dots = dots; this.blocked = blocked; this.blockNote = blockNote;
@@ -145,7 +152,7 @@ export class WorldMap {
     for (const label of this.labels) {
       const p = this.project(label.point), t = label.text;
       if (!label.direction) { t.setPosition(p.x, p.y + 5); continue; }
-      const locked = typeof this.blocked === 'boolean' ? this.blocked : !!label.target && this.blocked.has(label.target);
+      const locked = label.planned || (typeof this.blocked === 'boolean' ? this.blocked : !!label.target && this.blocked.has(label.target));
       dot(label.point, locked ? 0x9c9b8a : 0xf3c568, 5);
       t.setColor(locked ? '#b6b4a6' : '#ffe2a0');
       if (label.boat) t.setText(`◆ ${label.caption}${locked ? ' · 잠김' : ''}`);

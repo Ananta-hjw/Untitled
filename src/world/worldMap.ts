@@ -3,7 +3,7 @@ import type { MapId } from './maps.ts';
 /**
  * 지역 연결과 방문 기록. 현재 지도 UI는 ui/WorldMap.ts에서 실제 맵 원화를 보여 준다.
  *
- * 지역마다 지도 위의 칸 위치(gx, gy: 로웬 마을이 가운데 0, 0)와 이어진 길을 정한다.
+ * 지역마다 지도 위의 칸 위치(gx, gy: 로웬 마을이 가운데 0, 0)와 이어진 길을 정한다. 길은 가로·세로·대각선으로 이웃한 칸끼리 잇는다.
  * 건물 실내는 방문 기록상 건물이 있는 마을에 속한다.
  * 북쪽 유적처럼 아직 갈 수 없는 곳(mapId 없음)은 방문 기록에서 제외한다.
  * 가 본 지역은 기기에 따로 저장한다(untitled-rpg.visited).
@@ -11,7 +11,7 @@ import type { MapId } from './maps.ts';
  */
 
 export type RegionId = 'village' | 'south-field' | 'west-forest' | 'east-stream' | 'north-ruins' | 'east-pass' | 'reed-swamp' | 'ferry-village' | 'abandoned-foundry' | 'mist-island' | 'east-bank'
-  | 'river-road' | 'willow-village' | 'willow-field';
+  | 'river-road' | 'willow-village' | 'willow-field' | 'pilgrim-road' | 'pond-village';
 
 export interface Region {
   id: RegionId;
@@ -41,6 +41,9 @@ export const REGIONS: Region[] = [
   { id: 'river-road', name: '강가 길', mapId: 'river-road', gx: 6, gy: 0 },
   { id: 'willow-village', name: '버들목', mapId: 'willow-village', gx: 7, gy: 0 },
   { id: 'willow-field', name: '버들밭', mapId: 'willow-field', gx: 7, gy: -1 },
+  // 3장 메인 3에서 만들 맵. 메인 2에서 렌의 큰 길 지도를 사면 버들목 지도에 남동쪽 길로 표시된다(아직 갈 수 없다).
+  { id: 'pilgrim-road', name: '순례자 길', gx: 8, gy: 1 },
+  { id: 'pond-village', name: '연못골', gx: 9, gy: 1 },
   // 헤르만의 서신 뒤에 열리는 베르넬의 유적 (docs/story-chapter1.md). 아직 맵이 없다.
   { id: 'north-ruins', name: '북쪽 유적', gx: 0, gy: -1 },
 ];
@@ -58,6 +61,9 @@ export const ROUTES: Array<[RegionId, RegionId]> = [
   ['east-bank', 'river-road'],
   ['river-road', 'willow-village'],
   ['willow-village', 'willow-field'],
+  // 버들목의 남동쪽 길목에서 순례자 길로 (대각선 이웃)
+  ['willow-village', 'pilgrim-road'],
+  ['pilgrim-road', 'pond-village'],
 ];
 
 /** 맵이 속한 지역. */

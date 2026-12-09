@@ -10,7 +10,10 @@ import { FERN, FERRY_PEOPLE, JOAN } from '../src/story/chapterTwo.ts';
 import { CHAPTER_THREE_CAST } from '../src/story/chapterThree.ts';
 
 // 2장의 페른과 물안개 나루 사람들은 처음부터 있지 않고 story/chapterTwo.ts가 더한다. 도르는 동쪽 고갯길 맵의 사람이다.
-const names = Object.fromEntries([...NPCS, FERN, ...FERRY_PEOPLE, JOAN, ...MAPS['east-pass'].npcs, ...CHAPTER_THREE_CAST].map((n) => [n.id, n.name]));
+const people = [...NPCS, FERN, ...FERRY_PEOPLE, JOAN, ...MAPS['east-pass'].npcs, ...CHAPTER_THREE_CAST];
+const names = Object.fromEntries(people.map((n) => [n.id, n.name]));
+// 다른 사람의 그림(visualSkin)으로 그려지는 사람은 그 얼굴의 초상화로 말해도 된다(예: 렌은 라젠의 그림).
+const speaksWith = (portrait, speaker) => names[portrait] === speaker || people.some((n) => n.visualSkin === portrait && n.name === speaker);
 
 test('퀘스트는 마을 사람이 주고, 대사의 화자와 그림이 그 사람이다', () => {
   assert.equal(new Set(QUESTS.map((q) => q.id)).size, QUESTS.length);
@@ -20,8 +23,8 @@ test('퀘스트는 마을 사람이 주고, 대사의 화자와 그림이 그 �
     if (q.objective.map) assert.ok(MAPS[q.objective.map], q.id);
     if (q.objective.event === 'talk') assert.ok(names[q.objective.npc] && (q.target?.length || q.steps?.[0].lines?.length), q.id);
     assert.ok(q.objective.need > 0 && q.rewardXp > 0, q.id);
-    for (const l of [...q.offer, ...q.reminder, ...Object.values(q.remindersByNpc ?? {}).flat(), ...Object.values(q.remindersByStep ?? {}).flat().flatMap(r => r.lines), ...q.done, ...(q.target ?? []), ...(q.steps ?? []).flatMap(o => o.lines ?? [])]) {
-      if (l.portrait && l.portrait !== 'hero-neutral') assert.equal(l.speaker, names[l.portrait], `${q.id}: ${l.text}`);
+    for (const l of [...q.offer, ...q.reminder, ...Object.values(q.remindersByNpc ?? {}).flat(), ...Object.values(q.remindersByStep ?? {}).flat().flatMap(r => r.lines), ...q.done, ...(q.target ?? []), ...(q.steps ?? []).flatMap(o => [...(o.lines ?? []), ...(o.waitWhile?.lines ?? [])])]) {
+      if (l.portrait && l.portrait !== 'hero-neutral') assert.ok(speaksWith(l.portrait, l.speaker), `${q.id}: ${l.speaker} / ${l.portrait}: ${l.text}`);
     }
   }
 });

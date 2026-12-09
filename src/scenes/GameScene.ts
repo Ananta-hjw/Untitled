@@ -150,7 +150,8 @@ import { Minimap } from '../ui/Minimap';
 import { QuestTracker } from '../ui/QuestTracker';
 import { QuestJournal } from '../ui/QuestJournal';
 import { StoryChoice } from '../ui/StoryChoice';
-import { chapterThreeKillCounts, chapterThreeSpawns, chapterThreeSpawnsAnyStep, willowInnRestOpen } from '../story/chapterThree';
+import { CHAPTER_THREE_SPOT_LABELS, JOAN_DOCK, REN_DEBT_KEY, REN_LEAVE_PATH, REN_REMAINDER, chapterThreeKillCounts, chapterThreeNpcs, chapterThreeSpawns, chapterThreeSpawnsAnyStep, eastBankTrailDialogue, joanLeftParty, renFarewellLines, renMapBought, willowInnRestOpen, type RenDebt } from '../story/chapterThree';
+import { WILLOW_DOCK_END } from '../world/willowVillage';
 import { CLINIC_BED_SPOT, HOME_BED_SPOT, REST_POINTS, herbBonus, REST_SAVE_KEY, canRest, parseRestPoint, serializeRestPoint, type RestPointId } from '../story/restPoints';
 import { DUSK_MOTH_POINTS, SIA_KNOT_SPOT, chapterPhase, raidDoorBlock, chapterNpcs, chapterSpots, chapterDialogue, chapterCanTalk, hasDuskMoths, lineaRecovery, isDusk, raidSpawns, raidSpawnsAnyStep, villageSignDialogue, INSPECTION_LINES, type RaidSpawn } from '../story/chapterOne';
 import { BOSS, entersPhaseTwo } from '../combat/bossPattern';
@@ -3890,6 +3891,8 @@ export class GameScene extends Phaser.Scene {
         this.drawStoryProps();
         // 퀘스트 13: 시아의 환영은 웃으며 흩어지고, 고치를 찾으면 에반과 모르간을 사당 마당으로 불러온다.
         if (spot === 'sia-illusion') this.islandStage?.dissolveSia(this.now);
+        // 3장 메인 2: 강길 끝 나루터에 닿으면 조안이 동료에서 빠져 잔교 끝에 선다(다음 단계에서 말을 건다).
+        if (spot === 'willow-dock' && joanLeftParty(this.quests)) this.joanStaysAtDock();
         if (spot === 'island-cocoons' && islandBefore === 4 && mistIslandStep(this.quests) === 5) {
           this.transitionToMorning({ x: EVAN_AT_JOAN.x - 40, y: EVAN_AT_JOAN.y + 150 }, 'mist-island', { title: '사당 마당', sub: '에반과 모르간을 불러왔다' });
         }
@@ -3919,22 +3922,24 @@ export class GameScene extends Phaser.Scene {
       const sub = talkTo('rosetta', { 'teon-lunch': this.quests['teon-lunch'] });
       if (sub) quest = { ...sub, state: { ...this.quests, 'teon-lunch': sub.state['teon-lunch'] } };
     }
-    // 서브 7 "약값": 약초 가게에서 약을 사려면 골드를 낸다. 모자라면 단계가 넘어가지 않고 평소 대사를 한다.
+    // 서브 7 "약값", 3장 메인 2 렌의 지도: 사려면 골드를 낸다. 모자라면 단계가 넘어가지 않고 평소 대사를 한다.
     const cost = quest?.stepDone?.cost;
     if (cost) {
+      const purchase = quest?.stepDone?.purchase ?? { title: '약 사기', text: '기침에 듣는 약초 한 봉과 고약을 산다.', what: '약값' };
       if (this.inventory.gold < cost) {
-        this.hud.showCallout(`골드가 모자란다 (약값 ${cost}골드)`);
+        this.hud.showCallout(`골드가 모자란다 (${purchase.what} ${cost}골드)`);
         quest = undefined;
       } else if (!confirmed) {
         this.storyChoice?.open(() => this.openDialogue(target, true), {
-          title: '약 사기', text: '기침에 듣는 약초 한 봉과 고약을 산다.',
-          summary: `약값  ·  ${cost}골드 (가진 골드 ${this.inventory.gold})`,
+          title: purchase.title, text: purchase.text,
+          summary: `${purchase.what}  ·  ${cost}골드 (가진 골드 ${this.inventory.gold})`,
           yes: '사기', no: '그만두기',
         });
         return;
       }
     }
-    const signLines = target.id === 'village-sign' ? villageSignDialogue(this.quests) : undefined;
+    const signLines = target.id === 'village-sign' ? villageSignDialogue(this.quests)
+      : target.id === 'east-bank-trail' ? eastBankTrailDialogue(this.quests) : undefined;
     const lines = quest?.lines.length ? quest.lines
       : signLines ?? ((npc && (chapterTwoDialogue(npc, this.quests) ?? chapterDialogue(npc, this.quests))) || (target.dialogue ? DIALOGUES[target.dialogue] : []));
     const dialoguePoses = npc === 'sia' && quest?.progressed?.id === 'sia-knot'
@@ -3961,6 +3966,7 @@ export class GameScene extends Phaser.Scene {
         if (cost) {
           this.inventory = addGold(this.inventory, -cost);
           this.saveInventory();
+          this.refreshInventory();
           this.progressEffects.showPopup(player.x, player.y - 185, `-${cost} G`, '#ffd76a');
         }
         if (quest.next?.id === 'sia-knot' && this.mapId === 'village-north') {
@@ -4007,6 +4013,10 @@ export class GameScene extends Phaser.Scene {
       if (quest?.stepDone?.cutscene === 'river-wake') this.startRiverWake();
       // 퀘스트 12: 추를 가져가면 이튿날 밤 대장간의 둔한 종소리
       if (quest?.stepDone?.cutscene === 'dull-bell') this.startDullBell();
+      // 3장 메인 2: 나루터에서 작별한 조안이 작은 배를 저어 물길을 내려간다(그 뒤로는 물안개 나루에 있다).
+      if (quest?.progressed?.id === 'river-end-promise' && quest.stepDone?.npc === 'joan') {
+        this.transitionToMorning({ x: WILLOW_DOCK_END.x - 120, y: WILLOW_DOCK_END.y }, 'willow-village', { title: '강 끝의 약속', sub: '조안이 작은 배를 저어 물길을 내려갔다' });
+      }
       // 퀘스트 11: 고백한 모르간을 데리고 강가의 에반에게 간다.
       if (quest?.stepDone?.moveTo === 'riverbank') {
         this.transitionToMorning({ ...RIVERBANK_HERO }, 'ferry-village', { title: '강가', sub: '모르간을 데리고 에반에게 갔다' });
@@ -4379,6 +4389,7 @@ export class GameScene extends Phaser.Scene {
       'story-shrine-lantern': '◆ 사당 등잔',
       'story-north-alley': '◆ 골목의 단서',
       'story-reed-kite': '◆ 갈대에 걸린 연',
+      ...CHAPTER_THREE_SPOT_LABELS,
     };
     for (const spot of [...chapterSpots(this.quests, this.mapId), ...chapterTwoSpots(this.quests, this.mapId)]) {
       this.interactables.push(spot);
@@ -4848,6 +4859,10 @@ export class GameScene extends Phaser.Scene {
     const blockNote = boatBlockNote ?? (this.mapId === 'east-stream' ? '동쪽 고갯길은 떠날 채비를 마친 뒤 열립니다'
       : ferryNight(this.quests) ? '밤의 종소리가 멈출 때까지 물안개 나루를 떠날 수 없습니다'
       : '습격 중에는 마을 밖 사냥터로 나갈 수 없습니다');
+    // 3장 메인 2: 렌의 큰 길 지도를 산 뒤로 버들목 지도에 남동쪽 길(순례자 길 · 연못골)이 보인다. 아직 갈 수는 없다.
+    if (this.mapId === 'willow-village' && renMapBought(this.quests)) {
+      this.worldMap.setPlannedRoad({ x: 3420, y: 2700 }, '연못골 · 하얀 샘 (렌의 지도)');
+    }
     this.worldMap.show(this.player, { npcs: this.npcs.filter(n => n.visible).map(n => ({ x: n.x, y: n.y })),
       enemies: this.enemies.filter(e => e.character.alive).map(e => ({ x: e.character.x, y: e.character.y })),
       objective: this.mapId === 'ferry-village' || this.mapId === 'mist-island' ? this.mapQuestTarget() : undefined },
@@ -5972,6 +5987,12 @@ export class GameScene extends Phaser.Scene {
    * 서브 퀘스트 의뢰를 '나중에'로 미뤘을 때는 평소 대화처럼 이어 간다(quest 없이 부른다).
    */
   private afterTalk(target: Interactable, quest: ReturnType<typeof talkTo>): void {
+    // 3장 메인 2: 렌에게 지도값을 들은 뒤 이어서 지도를 살지 묻고(값을 내는 단계), 산 뒤에는 깎아 준 반값도 치를지 묻는다.
+    if (target.id === 'npc-ren' && quest?.progressed?.id === 'river-end-promise' && quest.stepDone) {
+      if (quest.stepDone.cost) this.offerRenRemainder();
+      else this.openDialogue(target);
+      return;
+    }
     // 메리나와의 평소 대화가 끝나면 잡화점을 연다.
     if (!quest && target.id === 'npc-merina') this.openItemPanel('shop');
     // 페른: "남문의 수레"를 끝낸 대화 뒤, 그리고 그 뒤의 평소 대화 뒤에 수레(상점)를 연다.
@@ -6510,7 +6531,65 @@ export class GameScene extends Phaser.Scene {
       if (fromUrl === 'none') id = undefined;
       else if (isCompanionId(fromUrl)) id = fromUrl;
     }
+    // 3장 메인 2에서 강길 끝 나루터에 닿은 뒤로 조안은 동료가 아니다(나루터에 서 있다가 나루로 돌아간다).
+    if (id === 'joan' && joanLeftParty(this.quests)) {
+      id = undefined;
+      try { this.storage?.removeItem(COMPANION_SAVE_KEY); } catch { /* 저장소가 막히면 이번 실행 동안만 */ }
+    }
     this.companionId = id;
+  }
+
+  /** 3장 메인 2: 동료 조안을 그 자리에서 떠나보내고, 같은 조안을 사람으로 세워 잔교 끝으로 걸어가게 한다. */
+  private joanStaysAtDock(): void {
+    const p = this.player;
+    // 동료가 멀리 떨어져 있었으면(막 순간이동하기 전 등) 주인공 곁에서 걷기 시작한다.
+    const near = this.companion && Math.hypot(this.companion.x - p.x, this.companion.y - p.y) < 400;
+    const from = near ? { x: this.companion!.x, y: this.companion!.y } : this.companionSpot();
+    this.setCompanion(undefined);
+    if (this.npcById('joan')) return;
+    const def = chapterThreeNpcs(this.quests, 'willow-village')?.find(n => n.id === 'joan');
+    if (!def) return;
+    const npc = new Npc(this, { ...def, ...from });
+    if (Math.hypot(from.x - JOAN_DOCK.x, from.y - JOAN_DOCK.y) > 8) npc.walkTo([{ ...JOAN_DOCK }], .8);
+    this.npcs.push(npc);
+    this.interactables.push(npc.spot);
+    this.refreshQuests();
+  }
+
+  /**
+   * 3장 메인 2: 지도를 산 뒤, 수확제 이야기로 깎아 준 반값도 마저 치를지 묻는다(라젠 유대 "렌의 외상값"의 시작).
+   * 고른 것은 REN_DEBT_KEY에 남긴다. 골드가 모자라면 묻지 않고 고맙다고만 한다. 작별 인사 뒤 렌은 서쪽 길로 떠난다.
+   */
+  private offerRenRemainder(): void {
+    const ren = this.npcById('ren');
+    const finish = (debt: RenDebt, canPay = true) => {
+      try { this.storage?.setItem(REN_DEBT_KEY, debt); } catch { /* 저장소가 막히면 기록 없이(외상으로 친다) */ }
+      this.attackButton.setVisible(false);
+      this.pauseButton.setVisible(false);
+      this.characterButton?.setVisible(false);
+      this.setQuickButtonsVisible(false);
+      this.hideTalkMarker();
+      this.dialogue.open(renFarewellLines(debt, canPay), () => {
+        if (ren && !this.leavingNpcs.has(ren)) this.sendNpcAway(ren, REN_LEAVE_PATH.map(p => ({ ...p })));
+        this.onResume();
+      });
+    };
+    if (this.inventory.gold < REN_REMAINDER) {
+      finish('owed', false);
+      return;
+    }
+    this.storyChoice?.open(() => {
+      this.inventory = addGold(this.inventory, -REN_REMAINDER);
+      this.saveInventory();
+      this.refreshInventory();
+      this.progressEffects.showPopup(this.player.x, this.player.y - 185, `-${REN_REMAINDER} G`, '#ffd76a');
+      finish('paid');
+    }, {
+      title: '나머지 지도값',
+      text: '렌은 수확제 이야기 하나로 지도값을 반으로 깎아 주었다.',
+      summary: `깎아 준 ${REN_REMAINDER}골드도 마저 치를까?  ·  가진 골드 ${this.inventory.gold}`,
+      yes: '마저 치르기', no: '고맙다고 하기',
+    }, () => finish('owed'));
   }
 
   /** 동료를 정하거나(이야기에서 부른다) 떠나보낸다. 저장되어 맵을 옮기거나 다시 켜도 이어진다. */

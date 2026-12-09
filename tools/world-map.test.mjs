@@ -24,10 +24,10 @@ test('지도의 길은 실제 맵의 출구와 같다 (아직 갈 수 없는 곳
   const drawn = new Set(ROUTES.filter(([a, b]) => [a, b].every((id) => REGIONS.find((r) => r.id === id).mapId))
     .map((pair) => [...pair].sort().join('-')));
   assert.deepEqual([...drawn].sort(), [...real].sort());
-  // 길로 이어진 두 지역은 지도에서 이웃한 칸이다.
+  // 길로 이어진 두 지역은 지도에서 이웃한 칸이다(버들목–순례자 길처럼 대각선 이웃도 된다).
   for (const [a, b] of ROUTES) {
     const ra = REGIONS.find((r) => r.id === a), rb = REGIONS.find((r) => r.id === b);
-    assert.equal(Math.abs(ra.gx - rb.gx) + Math.abs(ra.gy - rb.gy), 1, `${a}-${b}`);
+    assert.equal(Math.max(Math.abs(ra.gx - rb.gx), Math.abs(ra.gy - rb.gy)), 1, `${a}-${b}`);
   }
 });
 

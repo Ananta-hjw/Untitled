@@ -91,3 +91,168 @@ test('3장 사람은 모두 퀘스트 추적기에 이름이 있다', () => {
     assert.ok(CHAPTER_THREE_CAST.some(n => n.id === id), id);
   }
 });
+
+// ---------------------------------------------------------------- 메인 2 「강 끝의 약속」
+
+test('흰 꽃 표식을 끝내면 메인 2 "강 끝의 약속"이 이어지고, 조안의 약속은 잠들기 전에 듣는다', async () => {
+  const { riverEndStep } = await import('../src/story/chapterThree.ts');
+  const state = continueMainQuest(doneUpTo('white-flower-mark'));
+  assert.equal(riverEndStep(state), 0);
+  const quest = QUESTS.find(q => q.id === 'white-flower-mark');
+  // 흰 꽃 표식의 끝 대화 뒤 하룻밤 연출이 이어지므로, 완료 대사는 아침 인사가 아니다.
+  assert.ok(!quest.done.some(l => /주무셨|아침은/.test(l.text)), '하룻밤 전에 아침 인사를 하지 않는다');
+  const next = QUESTS.find(q => q.id === 'river-end-promise');
+  assert.ok(next.offer.some(l => /내일 아침/.test(l.text)));
+});
+
+test('강 끝의 약속을 처음부터 끝까지 진행할 수 있다', async () => {
+  const three = await import('../src/story/chapterThree.ts');
+  const { chapterTwoNpcs, chapterTwoDialogue, chapterTwoSpots } = await import('../src/story/chapterTwo.ts');
+  const { stepRewardsBetween } = await import('../src/story/quests.ts');
+  let state = continueMainQuest(doneUpTo('white-flower-mark'));
+  const inspect = (spot, map) => { state = recordEvent(state, { type: 'inspect', spot, map }).state; };
+  const talk = npc => { const r = talkTo(npc, state); state = r.state; return r; };
+
+  // 1. 강 끝의 약속: 나루터까지 조안은 동료다
+  assert.equal(three.joanLeftParty(state), false);
+  assert.ok(!chapterTwoNpcs(state, 'willow-village').some(n => n.id === 'joan'));
+  assert.deepEqual(chapterTwoSpots(state, 'willow-village').map(s => s.id), ['story-willow-dock']);
+  assert.ok(three.CHAPTER_THREE_INSPECTIONS['story-willow-dock'].some(l => /여기까지야/.test(l.text)));
+  inspect('willow-dock', 'willow-village');
+  assert.equal(three.joanLeftParty(state), true, '나루터에 닿으면 동료에서 빠진다');
+  assert.equal(chapterTwoNpcs(state, 'willow-village').filter(n => n.id === 'joan').length, 1, '조안이 잔교 끝에 선다');
+  assert.equal(three.joanBackAtFerry(state), false);
+  const before = state;
+  const farewell = talk('joan');
+  assert.ok(farewell.lines.some(l => /네 목소리로/.test(l.text)));
+  assert.deepEqual(stepRewardsBetween(before, state).map(r => r.reward), [{ xp: 250, gold: 150 }], '단락 1을 마치면 중간 보상');
+  assert.ok(!chapterTwoNpcs(state, 'willow-village').some(n => n.id === 'joan'), '조안은 배를 저어 떠난다');
+  assert.equal(three.joanBackAtFerry(state), true);
+  assert.ok(chapterTwoNpcs(state, 'ferry-village').some(n => n.id === 'joan'), '나루로 돌아가 단골이 된다');
+  assert.ok(chapterTwoDialogue('joan', state)?.length);
+
+  // 2. 역참의 편지: 렌이 마당에 와 있고, 편지 셋을 차례로 읽는다
+  assert.ok(chapterTwoNpcs(state, 'willow-village').some(n => n.id === 'ren'));
+  assert.ok(talk('basque').lines.some(l => /편지/.test(l.text)));
+  for (const spot of ['linea-letter', 'eila-note', 'fern-note']) {
+    assert.deepEqual(chapterTwoSpots(state, 'in-willow-station').map(s => s.id), [`story-${spot}`]);
+    inspect(spot, 'in-willow-station');
+  }
+  assert.ok(three.CHAPTER_THREE_INSPECTIONS['story-linea-letter'].some(l => /잿빛 점/.test(l.text)), '리네아의 부식 2단계');
+  assert.ok(three.CHAPTER_THREE_INSPECTIONS['story-fern-note'].some(l => /라젠/.test(l.text)));
+
+  // 3. 지도장수: 값 이야기 → 반값으로 사기(150골드) → 바스크의 연못골 소문
+  const price = talk('ren');
+  assert.ok(price.lines.some(l => /300골드/.test(l.text)) && price.lines.some(l => /150골드/.test(l.text)));
+  assert.ok(!price.lines.some(l => /라젠|렌이 라젠/.test(l.speaker)), '렌은 렌으로만 나온다');
+  assert.equal(three.renMapBought(state), false);
+  const buy = talk('ren');
+  assert.equal(buy.stepDone?.cost, three.REN_HALF_PRICE);
+  assert.ok(buy.lines.some(l => /하얀 샘/.test(l.text)) && buy.lines.some(l => /연못골/.test(l.text)));
+  assert.equal(three.renMapBought(state), true, '지도를 사면 남동쪽 길이 지도에 보인다');
+  assert.ok(!chapterTwoNpcs(state, 'willow-village').some(n => n.id === 'ren'), '지도를 판 렌은 떠난다');
+  const end = talk('basque');
+  assert.equal(end.completed?.id, 'river-end-promise');
+  assert.deepEqual(end.completed.rewardItems.map(i => i.id), ['ren-road-map', 'linea-letter-willow']);
+  assert.equal(three.chapterThreeMainTwoDone(end.state), true);
+  assert.equal(end.next, undefined, '아직 메인 3은 없다');
+});
+
+test('렌의 지도값: 제값 300골드, 수확제 이야기로 반값, 나머지를 치렀는지 저장한다', async () => {
+  const three = await import('../src/story/chapterThree.ts');
+  assert.equal(three.REN_FULL_PRICE, 300);
+  assert.equal(three.REN_HALF_PRICE, 150);
+  assert.equal(three.REN_REMAINDER, 150);
+  assert.equal(three.parseRenDebt('paid'), 'paid');
+  assert.equal(three.parseRenDebt('owed'), 'owed');
+  assert.equal(three.parseRenDebt(null), undefined);
+  assert.equal(three.parseRenDebt('maybe'), undefined);
+  for (const debt of ['paid', 'owed']) {
+    const lines = three.renFarewellLines(debt);
+    assert.match(lines.at(-1).text, /로웬 친구/, '끝은 같은 작별 인사');
+  }
+  assert.ok(three.renFarewellLines('owed', false).some(l => /모자라/.test(l.text)));
+});
+
+test('조안이 떠난 뒤로는 조안이 곁에 있는 것처럼 말하지 않는다', async () => {
+  const three = await import('../src/story/chapterThree.ts');
+  const { chapterTwoDialogue } = await import('../src/story/chapterTwo.ts');
+  const before = continueMainQuest(doneUpTo('white-flower-mark'));
+  assert.equal(three.eastBankTrailDialogue(before), undefined, '떠나기 전에는 기본 대사(조안이 짚어 준다)');
+  assert.equal(chapterTwoDialogue('joan', doneUpTo('mist-weaver')), undefined, '2장의 조안 대사는 그대로');
+  const after = { ...before, 'river-end-promise': { status: 'active', count: 0, step: 2 } };
+  assert.ok(three.eastBankTrailDialogue(after).every(l => l.speaker !== '조안'));
+  // 2장 서브 "사당의 등불"은 조안이 나루에 돌아와 있으니 에반 곁에서 말해도 된다.
+  assert.equal(three.joanBackAtFerry(after), true);
+  // 조안이 떠난 뒤의 메인 2 대사에는 조안이 나오지 않는다(단계 2부터).
+  const quest = QUESTS.find(q => q.id === 'river-end-promise');
+  for (const step of quest.steps.slice(2)) assert.ok(!(step.lines ?? []).some(l => l.speaker === '조안'), step.label);
+  for (const id of ['story-linea-letter', 'story-eila-note', 'story-fern-note']) {
+    assert.ok(!three.CHAPTER_THREE_INSPECTIONS[id].some(l => l.speaker === '조안'), id);
+  }
+  assert.ok(!quest.done.some(l => l.speaker === '조안'));
+});
+
+test('조안이 버들목 나루터에서 작별을 기다리는 동안 에반은 사당 등불 보고를 미룬다', () => {
+  const base = continueMainQuest(doneUpTo('white-flower-mark'));
+  const lantern = { status: 'active', count: 0, step: 3 };
+  const waiting = { ...base, 'shrine-lantern': lantern, 'river-end-promise': { status: 'active', count: 0, step: 1 } };
+  const held = talkTo('evan', waiting);
+  assert.deepEqual(held.state, waiting, '단계가 넘어가지 않는다');
+  assert.ok(held.lines.every(l => l.speaker !== '조안'), '그 자리에 없는 조안은 말하지 않는다');
+  for (const step of [0, 2]) {
+    const state = { ...base, 'shrine-lantern': lantern, 'river-end-promise': { status: 'active', count: 0, step } };
+    const report = talkTo('evan', state);
+    assert.equal(report.completed?.id, 'shrine-lantern', `메인 2 단계 ${step}: 조안이 곁(동료)이나 나루에 있다`);
+    assert.ok(report.lines.some(l => l.speaker === '조안'));
+  }
+});
+
+test('렌은 편지를 받기 전에는 시온을 모르는 척하고, 리네아의 편지는 테온을 이름으로 부른다', async () => {
+  const three = await import('../src/story/chapterThree.ts');
+  const base = continueMainQuest(doneUpTo('white-flower-mark'));
+  const at = step => ({ ...base, 'river-end-promise': { status: 'active', count: 0, step } });
+  const plain = step => three.chapterThreeDialogue('ren', at(step)).map(l => l.text).join(' ');
+  assert.ok(!/편지는 (다 )?(받|읽)/.test(plain(2)), '편지를 받기 전');
+  assert.match(plain(2), /역참/);
+  assert.match(plain(4), /읽었어/);
+  assert.match(plain(7), /150골드/);
+  assert.ok(three.CHAPTER_THREE_INSPECTIONS['story-linea-letter'].every(l => !l.text.includes('테온 아저씨')));
+});
+
+test('메인 2의 사람·살펴볼 자리는 걸을 수 있는 곳에 있다', async () => {
+  const three = await import('../src/story/chapterThree.ts');
+  const { chapterTwoNpcs } = await import('../src/story/chapterTwo.ts');
+  const base = continueMainQuest(doneUpTo('white-flower-mark'));
+  const at = step => ({ ...base, 'river-end-promise': { status: 'active', count: 0, step } });
+  for (const [map, step] of [['willow-village', 1], ['willow-village', 6], ['ferry-village', 4]]) {
+    const people = chapterTwoNpcs(at(step), map);
+    for (const npc of people) {
+      assert.ok(walkable(MAPS[map], talkSpot(npc).x, talkSpot(npc).y), `${map} ${npc.id} 말 거는 자리`);
+      assert.ok(!findExit(MAPS[map], npc.x, npc.y), `${npc.id}는 출구에 서지 않는다`);
+    }
+    // 서로의 대화 자리는 대화가 닿는 거리(110px)의 두 배보다 멀다.
+    for (const a of people) for (const b of people) {
+      if (a !== b) assert.ok(Math.hypot(talkSpot(a).x - talkSpot(b).x, talkSpot(a).y - talkSpot(b).y) > 220, `${map} ${a.id}-${b.id}`);
+    }
+  }
+  // 조안은 동쪽 강변으로 가는 배터와도 떨어져 선다.
+  const { FERRY_EAST_BANK_BOAT: boat } = await import('../src/world/eastBank.ts');
+  assert.ok(Math.hypot(boat.x - three.JOAN_FERRY_DOCK.x, boat.y - three.JOAN_FERRY_DOCK.y) > 220);
+  const { EAST_BANK } = await import('../src/world/eastBank.ts');
+  const landing = EAST_BANK.interactables.find(s => s.enter?.to === 'ferry-village').enter.at;
+  assert.ok(Math.hypot(landing.x - three.JOAN_FERRY_DOCK.x, landing.y - three.JOAN_FERRY_DOCK.y) > 220, '배에서 내리자마자 조안의 대화 범위에 들지 않는다');
+  for (const step of [0, 3, 4, 5]) {
+    for (const map of ['willow-village', 'in-willow-station']) {
+      for (const spot of three.chapterThreeSpots(at(step), map)) {
+        assert.ok(walkable(MAPS[map], spot.x, spot.y), spot.id);
+        assert.ok(three.CHAPTER_THREE_INSPECTIONS[spot.id]?.length, `${spot.id} 대사`);
+        assert.ok(three.CHAPTER_THREE_SPOT_LABELS[spot.id], `${spot.id} 이름표`);
+      }
+    }
+  }
+  assert.ok(walkable(MAPS['willow-village'], three.JOAN_DOCK.x, three.JOAN_DOCK.y));
+  for (const p of three.REN_LEAVE_PATH) assert.ok(walkable(MAPS['willow-village'], p.x, p.y), '렌이 떠나는 길');
+  const basque = chapterTwoNpcs(at(3), 'in-willow-station').find(n => n.id === 'basque');
+  assert.ok(Math.hypot(basque.x - three.LETTER_TABLE.x, basque.y - three.LETTER_TABLE.y) > 220, '편지 탁자와 바스크의 대화 자리가 겹치지 않는다');
+});

@@ -20,6 +20,8 @@ export type ItemId = 'slime-gel' | 'antidote-herb'
   | 'joan-oar'
   // 2장 퀘스트 13: 마르타가 되찾은 밀랍으로 빚은 귀마개 (섬에서 쓰고 기념으로 남는다)
   | 'marta-wax-earplug'
+  // 3장 메인 2 "강 끝의 약속": 렌에게 산 큰 길 지도, 역참에서 받은 리네아의 편지
+  | 'ren-road-map' | 'linea-letter-willow'
   // 대장간 승급 재료: 철광석 조각(무기), 청동 주괴(투구·갑옷), 무두질한 가죽(장갑·신발), 공명 광석(3~5단계)
   | 'iron-shard' | 'bronze-ingot' | 'tanned-leather' | 'resonance-ore';
 
@@ -47,6 +49,8 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   'linea-letter-paper': { id: 'linea-letter-paper', name: '리네아의 편지지', description: '리네아가 새 공책에서 떼어 준 편지지. "가는 곳마다 한 장씩 써 보내."', kind: 'keepsake', sellPrice: 0 },
   'joan-oar': { id: 'joan-oar', name: '조안의 나무 노', description: '조안이 처음 깎은 손바닥 두 뼘 길이의 노. 배는 못 젓지만, 쥐면 강이 어느 쪽으로 흐르는지 떠오른다.', kind: 'keepsake', sellPrice: 0 },
   'marta-wax-earplug': { id: 'marta-wax-earplug', name: '마르타의 밀랍 귀마개', description: '마르타가 창고에서 되찾은 노란 밀랍으로 빚은 귀마개. 안개섬에서 종소리와 그리운 목소리를 막아 주었다. 섬의 환영까지 막지는 못했다.', kind: 'keepsake', sellPrice: 0 },
+  'ren-road-map': { id: 'ren-road-map', name: '렌의 큰 길 지도', description: '버들목 역참 마당에서 지도장수 렌에게 산 큰 길 지도. 순례자 길을 따라 연못골을 지나 남동쪽 하얀 샘까지 이어진다. 귀퉁이에 작은 등불 그림이 그려져 있다.', kind: 'keepsake', sellPrice: 0 },
+  'linea-letter-willow': { id: 'linea-letter-willow', name: '리네아의 편지', description: '물안개 나루를 거쳐 버들목 역참에 닿은 리네아의 편지. 끝 무렵 글씨가 조금 삐뚤다. "걱정하지 마. 정말로."', kind: 'keepsake', sellPrice: 0 },
   'iron-shard': { id: 'iron-shard', name: '철광석 조각', description: '단단한 철광석 조각. 대장간에서 무기 승급 재료로 쓴다.', kind: 'material', sellPrice: 0 },
   'bronze-ingot': { id: 'bronze-ingot', name: '청동 주괴', description: '불순물을 걷어 낸 청동 주괴. 대장간에서 투구·갑옷 승급 재료로 쓴다.', kind: 'material', sellPrice: 0 },
   'tanned-leather': { id: 'tanned-leather', name: '무두질한 가죽', description: '질기게 무두질한 가죽. 대장간에서 장갑·신발 승급 재료로 쓴다.', kind: 'material', sellPrice: 0 },

@@ -157,6 +157,7 @@ export const DIALOGUES = {
   'npc-enok': [{ speaker: '에녹', text: '어머니 아우레아의 은총이 함께하시길.' }],
   'npc-pilgrim': [{ speaker: '순례자', text: '흰 꽃의 치유사님을 뵈러 가는 길이에요.' }],
   'npc-basque': [{ speaker: '바스크', portrait: 'basque', text: '버들목 역참이오.' }],
+  'npc-ren': [{ speaker: '렌', portrait: 'razen', text: '지도 한 장? 길 잃는 값보다는 싸.' }],
   'npc-dona': [{ speaker: '도나', portrait: 'dona', text: '어서 오세요.' }],
   'npc-arin': [{ speaker: '아린', portrait: 'arin', text: '안녕!' }],
   'npc-willow-innkeeper': [{ speaker: '여관 주인', portrait: 'willow-innkeeper', text: '버들목 여관이오.' }],

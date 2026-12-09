@@ -9,7 +9,7 @@ import type { Interactable, StorySpotArt } from '../world/interactables.ts';
 import type { ItemId } from '../items/inventory.ts';
 import type { Sentry } from '../world/stealth.ts';
 import { PASS_KILN } from '../world/eastPass.ts';
-import { CHAPTER_THREE_INSPECTIONS, chapterThreeDialogue, chapterThreeNpcs, chapterThreeSpots } from './chapterThree.ts';
+import { CHAPTER_THREE_INSPECTIONS, JOAN_AT_FERRY, chapterThreeDialogue, chapterThreeNpcs, chapterThreeSpots, joanBackAtFerry } from './chapterThree.ts';
 import { BELL_CARRY_PATH, EVAN_AT_JOAN, FORK, ISLAND_LANDING, MORGAN_AT_JOAN, SHRINE_LAMP_SPOT, SIA_ILLUSION, cocoonAt } from '../world/mistIsland.ts';
 
 /**
@@ -33,8 +33,8 @@ export function chapterTwoFinished(state: QuestState): boolean {
   return state['rising-boat']?.status === 'done';
 }
 
-/** 지금 만든 마지막 메인 퀘스트(3장 메인 1)를 마친 뒤 이어지는 메인 퀘스트가 없을 때 퀘스트 목록에 남기는 안내 */
-export const CHAPTER_END_NOTE = '◆ 3장 메인 1 끝 · 다음 이야기는 준비 중입니다';
+/** 지금 만든 마지막 메인 퀘스트(3장 메인 2)를 마친 뒤 이어지는 메인 퀘스트가 없을 때 퀘스트 목록에 남기는 안내 */
+export const CHAPTER_END_NOTE = '◆ 3장 메인 2 끝 · 다음 이야기는 준비 중입니다';
 
 /** 페른의 수레: 광장의 남문 안쪽, 남문 오른쪽 기둥 위(북동쪽)의 빈 풀밭. 발 위치(아래 가운데)와 화면 너비. */
 export const FERN_CART = { ...mapPoint({ x: 1470, y: 1420 }), width: mapLength(220) };
@@ -257,7 +257,9 @@ export function chapterTwoNpcs(state: QuestState, map: MapId): NpcDef[] {
     const ringer = twoBellsStep(state) === 1 ? [BELL_RINGER] : [];
     // 서브 9: 연을 날리는 동안 핀은 윗선착장 끝에서 얼레를 들고 기다린다.
     const kite = kiteFinnOutside(state) ? [{ ...FERRY_INN_PEOPLE[1], ...FINN_KITE_SPOT, facing: 'right' as const, storyAction: 'kite-ready', role: '연 날리는 소년' }] : [];
-    return riverbankPlacement(state, bronzePlacement(state, map, [...people, ...ringer, ...kite].map(n => ({ ...n }))));
+    // 3장 메인 2에서 버들목 나루터에서 헤어진 조안은 나루로 돌아와 동쪽 강변 배터 곁에 선다.
+    const joan = joanBackAtFerry(state) ? [JOAN_AT_FERRY] : [];
+    return riverbankPlacement(state, bronzePlacement(state, map, [...people, ...ringer, ...kite, ...joan].map(n => ({ ...n }))));
   }
   if (map === FERRY_INN) return FERRY_INN_PEOPLE.filter(n => n.id !== 'finn' || !kiteFinnOutside(state)).map(n => ({ ...n }));
   if (map === FERRY_SMITHY) return [...FERRY_SMITHY_PEOPLE, ...(tobyAtForge(state) ? [TOBY_AT_FORGE] : [])].map(n => ({ ...n }));

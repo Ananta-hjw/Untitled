@@ -972,8 +972,8 @@ test('2장의 마지막 메인 퀘스트를 마치면 다음 장이 준비 중�
   assert.equal(chapterTwoFinished({}), false);
   assert.equal(chapterTwoFinished({ 'rising-boat': { status: 'active', count: 0, step: 3 } }), false);
   assert.equal(chapterTwoFinished({ 'rising-boat': { status: 'done', count: 1 } }), true);
-  assert.match(CHAPTER_END_NOTE, /3장 메인 1 끝/);
-  assert.equal(QUESTS.some(q => q.requires === 'white-flower-mark' && q.main), false, '아직 3장 메인 2는 없다 (생기면 이 안내를 바꾼다)');
+  assert.match(CHAPTER_END_NOTE, /3장 메인 2 끝/);
+  assert.equal(QUESTS.some(q => q.requires === 'river-end-promise' && q.main), false, '아직 3장 메인 3은 없다 (생기면 이 안내를 바꾼다)');
 });
 
 test('퀘스트 14·15 정합성: 구출 후 고치 제거, 단계 2 에반·조안 비겹침과 저녁 노을, 구출 뒤 나루 NPC 대사 갱신', async () => {
