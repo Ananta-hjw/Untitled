@@ -152,13 +152,22 @@ const blocked = this.stages.exitBlock(exit, this.quests);
 - GameScene의 `preload/create/update/refreshQuests/exitBlockReason`과 장면 종료에 `StageHost` 호출을 한 줄씩 넣는다. 이 단계에서는 아직 아무 맵도 옮기지 않으므로 동작은 같다.
 - `StageHost`는 등록부를 생성자로 받아 Phaser 없이 Node 테스트(`tools/stage-host.test.mjs`)로 확인한다.
 
-### 2단계: 쉬운 맵부터 옮기기 (중간)
+### 2단계: 쉬운 맵부터 옮기기 (중간) — 완료
 - 동쪽 고갯길, 순례자 길, 버들목, 연못골 뒷숲처럼 분기가 적은 맵부터 옮긴다. 맵 하나가 커밋 하나다.
 - 옮길 때마다 GameScene에서 그 맵 이름의 분기가 사라졌는지 센다.
+- 한 일: `world/stages/`에 맵마다 파일 하나(`eastPass.ts`, `pilgrimRoad.ts`, `willowVillage.ts`, `pondBackwood.ts`). 고갯길 모닥불·쉼터 지붕과 나루 출구 막기, 순례자 길 흙길, 아린의 화분과 순례자 길 출구 막기, 뒷숲 샘터와 카야 그림을 옮겼다. 물웅덩이는 맵 이름 대신 맵 데이터의 `waterPuddles` 표시로 정한다. 장면 필드 3개(`passScenery`, `arinPotStage`, `backwoodStage`)가 빠지고 `mapId` 비교는 79 → 72곳. 연못골 쪽 출구(뒷숲으로 가는 길)와 샘터 버티기·덫은 연못골과 함께 3단계에서 옮긴다. 맵 연기 테스트 지문은 그대로다.
 
-### 3단계: 이야기가 무거운 맵 옮기기 (큼)
+### 3단계: 이야기가 무거운 맵 옮기기 (큼) — 진행 중
 - 연못골(정원지기, 덫), 안개섬(버티기), 물안개 나루(밤, 숨어들기, 종지기, 페른 수레), 로웬(축제, 습격) 순서로 옮긴다. 나루는 분기가 40곳이라 연출 단위(밤, 숨어들기, 종지기 …)로 나눠 여러 커밋으로 한다.
 - 이 단계가 끝나면 GameScene의 `mapId === '...'` 비교는 5곳 이하가 목표다(출구 처리처럼 정말 공통인 것만).
+- 진행 상황 (첫 묶음): 그리는 연출부터 옮겼다.
+  - 연못골 `world/stages/pondVillage.ts`: 흙길·`PondStage`·단계별 사람 맞추기(맥락의 `Cast`로 사람 세우기·치우기·떠나보내기)·뒷숲 출구 막기, 정원지기 기술 그림 `GARDEN_SKILLS`.
+  - 안개섬 `world/stages/mistIsland.ts`: `IslandStage`와 고치 장애물.
+  - 나루 `world/stages/ferryVillage.ts`: 나루 전용 그림 불러오기, 강 위 안개, 밤·주물터 출구 막기, 고친 여관 지붕.
+  - 로웬 `world/stages/rowen.ts`: 습격 중 광장 출구 막기, 골목 단서 그림, 남쪽 들판 조사 물건 그림, 페른의 수레.
+  - 장면에 남은 싸움·조사 코드가 연출 안의 객체를 써야 할 때는 `this.stages.get(정의)`로 받는다(`StageDefinition<T>`). 지금은 `gardenSkills`, `islandStage` 두 getter.
+  - `mapId` 비교 72 → 56곳, GameScene 7,637 → 7,516줄. 맵 연기 테스트 지문은 그대로다.
+- 남은 것: 정원지기 싸움·덫·샘터 버티기, 안개섬 버티기, 나루의 밤(`syncFerryNight`)·숨어들기·종지기·배 타는 곳, 축제·습격 무리, 강가 길 순례자, 맵에 들어설 때의 안내 문구(`Hud` 첫 문구)와 실내 대화 뒤 상점 열기, 다시 일어날 자리 규칙(`restartPoint`)을 순수 모듈 목록으로 옮기기. 싸움 쪽은 4단계의 `BossArenaSystem`·`CompanionSystem`과 함께 옮기는 편이 덜 위험하다.
 
 ### 4단계: 장면 전체 기능 떼어 내기 (큼)
 - 서로 덜 엉킨 것부터: `AfterglowSystem` → `ResonanceSystem` → `EconomySystem`(골드·가방·장비·물약·보상) → `CompanionSystem`/`AllySystem` → `BossArenaSystem` → `QuestDirector` → `AbsorbSystem`.

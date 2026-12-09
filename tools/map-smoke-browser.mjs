@@ -82,8 +82,26 @@ const STAGE_FIELDS = ['stealth', 'opening', 'passScenery', 'pondStage', 'waterPu
 /**
  * 등록부(world/stages/registry.ts)로 옮긴 연출의 id → 옮기기 전 장면 필드 이름.
  * 구조만 옮긴 커밋에서 지문이 그대로이도록, 옮긴 연출은 옛 필드 이름으로 적는다. 연출을 옮길 때 여기에 한 줄 더한다.
+ * 옛 필드가 없던 연출(그리기만 하던 것, 출구 막기만 하는 것)은 null로 적어 지문에서 뺀다.
  */
-const MOVED_STAGES = {};
+const MOVED_STAGES = {
+  'east-pass-scenery': 'passScenery',
+  'pilgrim-path': null,
+  'arin-pot': 'arinPotStage',
+  'pilgrim-road-gate': null,
+  'backwood': 'backwoodStage',
+  'pond': 'pondStage',
+  'garden-skills': 'gardenSkills',
+  'island': 'islandStage',
+  'ferry-art': null,
+  'ferry-scenery': 'ferryScenery',
+  'ferry-gates': null,
+  'ferry-inn-roof': null,
+  'raid-gate': null,
+  'alley-clue-art': null,
+  'field-spot-art': null,
+  'fern-cart': null,
+};
 
 const fingerprint = `(() => {
   const game = window.__game, s = game.scene.getScene('game');
@@ -103,7 +121,8 @@ const fingerprint = `(() => {
     exits: Object.fromEntries((s.map.exits ?? []).map(e => [e.to + '@' + Math.round(e.zone.left) + ',' + Math.round(e.zone.top), s.exitBlockReason(e) ?? null])),
     restart: { map: restart.map, x: Math.round(restart.at.x), y: Math.round(restart.at.y) },
     stages: (() => {
-      const moved = (s.stages?.activeIds ?? []).map(id => (${JSON.stringify(MOVED_STAGES)})[id] ?? id);
+      const aliases = ${JSON.stringify(MOVED_STAGES)};
+      const moved = (s.stages?.activeIds ?? []).map(id => id in aliases ? aliases[id] : id).filter(k => k !== null);
       const fields = ${JSON.stringify(STAGE_FIELDS)};
       return [...fields.filter(k => !!s[k] || moved.includes(k)), ...moved.filter(k => !fields.includes(k))];
     })(),

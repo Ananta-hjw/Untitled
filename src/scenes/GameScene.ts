@@ -1,13 +1,10 @@
 import { outdoorArtBounds } from '../world/maps';
-import { EastPassScenery } from '../world/eastPassArt';
 import { eastPassLadderMap, PASS_LADDER_BOTTOM, PASS_LADDER_BOTTOM_HINT, PASS_LADDER_KEY, PASS_LADDER_PROP, PASS_LADDER_TOP } from '../world/eastPass';
 import { FERRY_BACK_GATE_KEY, FERRY_BACK_GATE_PROP, FERRY_GATE_LATCH, ferrySwampShortcutMap, SWAMP_DECK_KEY, SWAMP_DECK_PROP,
   SWAMP_DECK_WINCH, SWAMP_GATE_LATCH } from '../world/ferrySwampShortcuts';
-import { FerryScenery, FERRY_INN_REPAIRED, FISHER_REUNION_ART, preloadStorySpotArt } from '../world/ferryVillageArt';
-import { CHAPTER_ONE_SPOT_ART, preloadChapterOneSpotArt } from '../world/chapterOneArt';
+import { FISHER_REUNION_ART, preloadStorySpotArt } from '../world/ferryVillageArt';
+import { CHAPTER_ONE_SPOT_ART } from '../world/chapterOneArt';
 import { EAST_BANK_ARRIVAL, FERRY_EAST_BANK_BOAT } from '../world/eastBank';
-import brokenLanternUrl from '../assets/village/alley-clues/broken-lantern.webp?url';
-import siaRibbonUrl from '../assets/village/alley-clues/sia-hair-ribbon.webp?url';
 import { mapPoint } from '../world/mapScale';
 import { interiorArtRect } from '../world/interiors';
 import Phaser from 'phaser';
@@ -130,7 +127,7 @@ import { NightBellStage } from './NightBellStage';
 import { StealthStage } from '../world/StealthStage';
 import { DULL_BELL, DULL_BELL_STEPS, INN_NIGHT, INN_SLEEPWALK_SPEED, NIGHT_BELL_INN, NIGHT_BELL_MORNING, NIGHT_BELL_WALK_SCALE, RIVER_WAKE_STEPS, THAT_NIGHT_CAPTION, THAT_NIGHT_MORNING } from '../story/nightBell';
 import { DeathPanel } from '../ui/DeathPanel';
-import { KiteStage, preloadKiteStage } from '../world/KiteStage';
+import { KiteStage } from '../world/KiteStage';
 import { deathReport, emptyDamageLog, recordDamage, type DamageLog } from '../combat/damageLog';
 import { justDodgeWindowMs, loadSettings, saveSettings, sizeScale, type Settings } from '../ui/settingsData';
 import { DIALOGUES, HERO_NAME } from '../story/dialogues';
@@ -143,9 +140,7 @@ import { NPCS, nextStressCount, npcSkin, stressNpcs } from '../world/npcs';
 import { drawFerryArtPreview, preloadFerryArtPreview } from '../world/ferryArtPreview';
 import { chapterTwoPreviewNpcs, isCastPreviewGroup, isFerryArtPreview, previewCastNpcs, type CastPreviewGroup } from '../world/chapterTwoNpcs';
 import { SWAMP_MAW as SWAMP_MAW_POINT, SWAMP_MAW_LEVEL, swampMawActive, warehouseDoorBlock, warehouseStealth, WAREHOUSE_SENTRIES, WAREHOUSE_WORKERS, WAREHOUSE_CAUGHT_LINES, WAREHOUSE_BELL, WAREHOUSE_LEDGER, RIVERBANK_HERO, BELL_CLAPPER, FISHER_REUNION } from '../story/chapterTwo';
-import { CHAPTER_TWO_INSPECTIONS, FERN, FERN_CART, FERN_CART_FOOTPRINT, chapterTwoDialogue, chapterTwoNpcs, chapterTwoSpots, eastPassBlockedDialogue, eastPassOpen, ferryBackGateUnlocked, foundryOpen, FERRY_PEOPLE, FERRY_WITNESS_POSES, FERRY_INN, FERRY_SMITHY, STORY_SPOT_ART, ferryInnRepaired, ferryOpen, martaShopOpen, BELL_RINGER_CAUGHT_POSES, BELL_RINGER_LEAVE_PATH, ferryDusk, FERRY_NIGHT_START, FERRY_NIGHT_LEVEL, FERRY_RIVERBANK, FERRY_SLEEPWALK_PATH, ferryInnRestOpen, ferryNight, ferryNightSpawns, ferryNightStep, riverAnglerPreload, riverAnglerSpawns, RIVER_ANGLER_LEVEL, kiteFlightReady, thatNightStep, fernCartState, fernCartVisible, fernMothHunt, fernShopOpen, shelterRestOpen } from '../story/chapterTwo';
-import fernCartDamagedUrl from '../assets/village/rowen/fern-cart-damaged.webp?url';
-import fernCartRepairedUrl from '../assets/village/rowen/fern-cart-repaired.webp?url';
+import { CHAPTER_TWO_INSPECTIONS, FERN, chapterTwoDialogue, chapterTwoNpcs, chapterTwoSpots, eastPassBlockedDialogue, eastPassOpen, ferryBackGateUnlocked, FERRY_PEOPLE, FERRY_WITNESS_POSES, FERRY_INN, FERRY_SMITHY, STORY_SPOT_ART, ferryOpen, martaShopOpen, BELL_RINGER_CAUGHT_POSES, BELL_RINGER_LEAVE_PATH, ferryDusk, FERRY_NIGHT_START, FERRY_NIGHT_LEVEL, FERRY_RIVERBANK, FERRY_SLEEPWALK_PATH, ferryInnRestOpen, ferryNight, ferryNightSpawns, ferryNightStep, riverAnglerPreload, riverAnglerSpawns, RIVER_ANGLER_LEVEL, kiteFlightReady, fernMothHunt, fernShopOpen, shelterRestOpen } from '../story/chapterTwo';
 import { PerfOverlay } from '../ui/PerfOverlay';
 import { Minimap } from '../ui/Minimap';
 import { QuestTracker } from '../ui/QuestTracker';
@@ -159,29 +154,29 @@ import { BOSS, entersPhaseTwo } from '../combat/bossPattern';
 import { GARDENER, creepersToSpawn } from '../combat/undyingGardener';
 import { GardenSkills } from '../combat/GardenSkills';
 import { WaterPuddles } from '../combat/WaterPuddles';
-import { PondStage, drawPilgrimPath } from '../world/PondStage';
-import { ArinPotStage, BackwoodStage } from '../world/SideQuestStage';
 import { StageHost } from './game/StageHost';
 import type { StageContext } from './game/GameContext';
 import { MAP_STAGES } from '../world/stages/registry';
+import { GARDEN_SKILLS } from '../world/stages/pondVillage';
+import { ISLAND_STAGE } from '../world/stages/mistIsland';
 import { SPRING_ARENA } from '../world/pondBackwood';
 import { ARIN_POT } from '../world/willowVillage';
 import {
-  KAYA_TO_BACKWOOD, SNARE_BIND_MS, SNARE_RADIUS, SNARE_REARM_MS, SPRING_WAVES, SPRING_WAVE_GAP_MS, arinStep, backwoodOpen, backwoodRestart,
-  kayaPondSpot, nextSpringWave, snareStep, snareTraps, snaresSet, springHoldoutActive,
+  SNARE_BIND_MS, SNARE_RADIUS, SNARE_REARM_MS, SPRING_WAVES, SPRING_WAVE_GAP_MS, arinStep, backwoodRestart,
+  nextSpringWave, snareStep, snareTraps, snaresSet, springHoldoutActive,
 } from '../story/chapterThreeSides';
 import { CHANNELS, CHANNEL_ORDER, GARDEN_ARENA, GARDENER_RISE, POND_FIRE, SHRINE_WELL, SOUTHEAST_FORK, WILTED_FLOWER } from '../world/pondVillage';
-import { CREEPER_LEVEL, ENOK_LEAVE_PATH, GARDEN_CREEPER_POINTS, GARDEN_QUEST, POND_ART, gardenStep, gardenerActive, kayaFightsAlong, pilgrimRoadOpen, pondRestOpen, pondRestart } from '../story/chapterThree';
+import { CREEPER_LEVEL, GARDEN_CREEPER_POINTS, GARDEN_QUEST, gardenStep, gardenerActive, kayaFightsAlong, pilgrimRoadOpen, pondRestOpen, pondRestart } from '../story/chapterThree';
 import { SWAMP_MAW, type MidBossId } from '../combat/swampMaw';
 import { COMPANION, COMPANIONS, COMPANION_SAVE_KEY, canEngage, companionDamage, companionNpcDef, followPlan, followSpot, isCompanionId, parseCompanion, type CompanionId } from '../entities/companion';
 import { ARENA, bossLanding, chooseArena, entryPoint, insideArena, pushTowardArena, type Arena } from '../combat/bossArena';
 import { BossHud } from '../ui/BossHud';
 import { MistHoldout } from '../combat/MistHoldout';
 import { FAILURE_LINES } from '../combat/holdout';
-import { IslandStage, preloadIslandStage } from '../world/IslandStage';
-import { preloadEastBankCrossing, preloadMistIsland, registerMistIslandArt, ISLAND_SHEETS, placeRescuePassengers } from '../world/mistIslandArt';
-import { COCOON_BODIES, HOLDOUT_ARENA, HOLDOUT_START, ISLAND_LANDING, EVAN_AT_JOAN } from '../world/mistIsland';
-import { FERRY_ISLAND_BOAT, JOAN, cocoonsOnIsland, holdoutActive, islandBoatBlock, islandOpen, islandRestart, mistIslandStep, mistWeaverStep, risingBoatStep } from '../story/chapterTwo';
+import type { IslandStage } from '../world/IslandStage';
+import { preloadEastBankCrossing, registerMistIslandArt, ISLAND_SHEETS, placeRescuePassengers } from '../world/mistIslandArt';
+import { HOLDOUT_ARENA, HOLDOUT_START, ISLAND_LANDING, EVAN_AT_JOAN } from '../world/mistIsland';
+import { FERRY_ISLAND_BOAT, JOAN, holdoutActive, islandBoatBlock, islandOpen, islandRestart, mistIslandStep, mistWeaverStep, risingBoatStep } from '../story/chapterTwo';
 import { GuideCard } from '../ui/GuideCard';
 import { RangeGuide } from '../ui/RangeGuide';
 import { GUIDE_SAVE_KEY, activeLesson, lessonToShow, parseSeenLessons, practiceRange, rangeHintToShow, serializeSeenLessons, type GuideButton, type GuideId } from '../story/tutorial';
@@ -462,13 +457,10 @@ export class GameScene extends Phaser.Scene {
   private playFestival = false;
   /** 지금 연출의 걷는 빠르기 (오프닝·축제가 다르다) */
   private cutsceneWalkScale = OPENING_WALK_SCALE;
-  private passScenery?: EastPassScenery;
-  /** 3장 메인 3 연못골: 연못·물길·수문·덩굴을 그린다(world/PondStage.ts) */
-  private pondStage?: PondStage;
   /** 물풀 덩굴이가 떨어진 자리, 비 장막이 적신 땅의 얕은 물웅덩이 (밟으면 조금 느려진다) */
   private waterPuddles?: WaterPuddles;
-  /** 정원지기의 기술 그림 (예고 원·물기둥·비 장막) */
-  private gardenSkills?: GardenSkills;
+  /** 정원지기의 기술 그림 (예고 원·물기둥·비 장막). 연못골 연출(world/stages/pondVillage.ts)이 들고 있다. */
+  private get gardenSkills(): GardenSkills | undefined { return this.stages.get(GARDEN_SKILLS)?.skills; }
   /** 비 장막 동안 다음 젖은 땅이 고일 때 */
   private downpourPuddleAt = 0;
   /** 정원지기가 물을 부를 때와 2페이즈에 기어 올라온 물풀 덩굴이 (정원지기가 쓰러지면 함께 흩어진다) */
@@ -482,11 +474,8 @@ export class GameScene extends Phaser.Scene {
   private respawnFoes = new Map<Enemy, { id: string; x: number; y: number }>();
   /** 서브 「카야의 덫」의 샘터 버티기: 지금 무리, 그 무리의 적, 다음 무리가 올라올 시각 */
   private springHoldout?: { wave: number; foes: Enemy[]; nextAt?: number; done?: boolean };
-  private backwoodStage?: BackwoodStage;
   // 맵에 등록된 연출(world/stages/registry.ts). 장면 재시작마다 preload에서 다시 고른다.
   private readonly stages = new StageHost(MAP_STAGES);
-  private arinPotStage?: ArinPotStage;
-  private ferryScenery?: FerryScenery;
   private festivalStage?: FestivalStage;
   /** 퀘스트 6 "밤의 종소리"의 종소리·안개 길 */
   private nightBellStage?: NightBellStage;
@@ -511,8 +500,8 @@ export class GameScene extends Phaser.Scene {
   private corrosionMarkUntil = 0;
   private slowSpeedScale = ASH_SLOW.speedScale;
   private fogApparition?: FogApparition;
-  /** 안개섬의 이야기 그림 (고치, 종, 등불 그림자, 시아의 환영) */
-  private islandStage?: IslandStage;
+  /** 안개섬의 이야기 그림 (고치, 종, 등불 그림자, 시아의 환영). 안개섬 연출(world/stages/mistIsland.ts)이 들고 있다. */
+  private get islandStage(): IslandStage | undefined { return this.stages.get(ISLAND_STAGE)?.island; }
   /** 퀘스트 14 버티기: 경고가 끝나는 시각, 진행 중인 버티기와 그 본체, 끝난 뒤 섬을 다시 여는 시각 */
   private holdoutWarningEnd?: number;
   private holdout?: MistHoldout;
@@ -780,7 +769,6 @@ export class GameScene extends Phaser.Scene {
     this.slowSpeedScale = ASH_SLOW.speedScale;
     this.mistWeaver = undefined;
     this.fogApparition = undefined;
-    this.islandStage = undefined;
     this.holdoutWarningEnd = undefined;
     this.holdout = undefined;
     this.holdoutCaster = undefined;
@@ -942,11 +930,7 @@ export class GameScene extends Phaser.Scene {
     this.awakenStage = undefined;
     this.afterglowGlow = undefined;
     this.afterglowNote = '';
-    this.passScenery = undefined;
-    this.ferryScenery = undefined;
-    this.pondStage = undefined;
     this.waterPuddles = undefined;
-    this.gardenSkills = undefined;
     this.downpourPuddleAt = 0;
     this.gardenCreepers = new Set();
     this.allyTraps = [];
@@ -954,8 +938,6 @@ export class GameScene extends Phaser.Scene {
     this.trapBoundUntil = new Map();
     this.respawnFoes = new Map();
     this.springHoldout = undefined;
-    this.backwoodStage = undefined;
-    this.arinPotStage = undefined;
     this.festivalRaiders = [];
     this.carriedResonance = undefined;
     this.resonanceCharge = 0;
@@ -990,44 +972,26 @@ export class GameScene extends Phaser.Scene {
     }
     preloadIcons(this);
     // 습격 중에는 이 맵에 나올 모든 무리의 그림을 미리 읽는다(대화 뒤 다음 무리가 바로 나타난다).
-    // 퀘스트 9의 밤에는 발자국을 따라가다 안개 환영이 나타나므로 미리 읽어 둔다.
-    const trailPhantoms = this.mapId === 'ferry-village' && thatNightStep(this.quests) !== undefined ? [{ key: 'mist-phantom' as const, x: 0, y: 0 }] : [];
-    preloadMonsters(this, [...this.map.enemies, ...this.duskSpawns(), ...ferryNightSpawns(this.quests, this.mapId), ...riverAnglerPreload(this.quests, this.mapId), ...chapterThreeSpawnsAnyStep(this.mapId), ...trailPhantoms, ...raidSpawnsAnyStep(this.quests, this.mapId), ...this.previewMonsters()]);
+    preloadMonsters(this, [...this.map.enemies, ...this.duskSpawns(), ...ferryNightSpawns(this.quests, this.mapId), ...riverAnglerPreload(this.quests, this.mapId), ...chapterThreeSpawnsAnyStep(this.mapId), ...raidSpawnsAnyStep(this.quests, this.mapId), ...this.previewMonsters()]);
     if (this.previewMistWeaver || holdoutActive(this.quests, this.mapId)) {
       preloadMistWeaverEffects(this);
       preloadMistWeaverClones(this);
       preloadFogEncounter(this);
     }
     if (holdoutActive(this.quests, this.mapId)) preloadMonsters(this, [{ key: 'mist-weaver' }]);
-    // 안개섬: 소품·고치·종·구출 그림. 나루에서는 배로 건너는 장면의 노 젓는 그림.
-    if (this.mapId === 'mist-island') preloadIslandStage(this);
-    else if (this.mapId === 'ferry-village' && (mistIslandStep(this.quests) !== undefined || risingBoatStep(this.quests) !== undefined)) preloadMistIsland(this);
     if (this.mapId === 'ferry-village' && (this.resumeEastBankCrossing || risingBoatStep(this.quests) !== undefined)) preloadEastBankCrossing(this);
-    if (this.mapId === 'village-north' && chapterPhase(this.quests) === 'raid') {
-      if (!this.textures.exists('alley-broken-lantern')) this.load.image('alley-broken-lantern', brokenLanternUrl);
-      if (!this.textures.exists('alley-sia-ribbon')) this.load.image('alley-sia-ribbon', siaRibbonUrl);
-    }
     preloadVillage(this, this.map);
     const preview = this.previewNpcGroup;
     preloadNpcs(this, [...NPCS, FERN, ...this.map.npcs, ...GUARDS, ...chapterTwoPreviewNpcs({ x: 0, y: 0 }),
       ...(this.mapId === 'ferry-village' || this.mapId === 'reed-swamp' || this.mapId.startsWith('in-ferry-') || this.mapId === 'mist-island' ? FERRY_PEOPLE : []),
       ...(this.mapId === 'river-road' ? RIVER_ROAD_PILGRIM_ART : []),
-      // 연못골: 단계마다 바뀌는 사람들과 함께 싸우는 카야(동료 그림)
-      ...(this.mapId === 'pond-village' ? [...POND_ART, companionNpcDef('kaya', { x: 0, y: 0 })] : []),
-      ...(this.mapId === 'pond-backwood' ? [companionNpcDef('kaya', { x: 0, y: 0 })] : []),
       ...chapterTwoNpcs(this.quests, this.mapId), ...this.islandActionNpcs()], !!preview);
     if (isFerryArtPreview(preview)) preloadFerryArtPreview(this, preview);
     preloadStorySpotArt(this, this.mapId);
-    if (this.mapId === 'south-field') preloadChapterOneSpotArt(this);
-    if (this.mapId === 'ferry-village') preloadKiteStage(this);
     preloadBronzeArt(this, this.mapId);
     if (swampMawActive(this.quests, this.mapId)) preloadMonsterArt(this, 'mud-maw');
     if (this.mapId === 'in-ferry-morgan-warehouse') {
       preloadNpcs(this, WAREHOUSE_WORKERS.map((look, i) => ({ ...look, id: `guard-warehouse-${i}` as NpcId, x: 0, y: 0 })));
-    }
-    if (fernCartVisible(this.quests, this.mapId)) {
-      this.load.image('fern-cart-damaged', fernCartDamagedUrl);
-      this.load.image('fern-cart-repaired', fernCartRepairedUrl);
     }
     preloadDialogue(this);
     preloadItemIcons(this);
@@ -1037,25 +1001,11 @@ export class GameScene extends Phaser.Scene {
     createPlaceholderArt(this);
     registerBronzeArt(this);
     this.walkArea = buildMap(this, this.map);
-    if (this.mapId === 'east-pass') this.passScenery = new EastPassScenery(this);
-    // 3장 메인 3: 순례자 길의 흙길, 연못골의 연못·물길·수문·사당과 물웅덩이·정원지기의 기술
-    if (this.mapId === 'pilgrim-road') drawPilgrimPath(this, 'pilgrim-road');
-    if (this.mapId === 'pond-village') {
-      drawPilgrimPath(this, 'pond-village');
-      this.pondStage = new PondStage(this);
-      this.waterPuddles = new WaterPuddles(this);
-      this.gardenSkills = new GardenSkills(this);
-    }
-    // 3장 서브: 연못골 뒷숲의 샘터와 물꼬, 도나의 집 앞 아린의 화분
-    if (this.mapId === 'pond-backwood') {
-      this.backwoodStage = new BackwoodStage(this);
-      this.waterPuddles = new WaterPuddles(this);
-    }
-    if (this.mapId === 'willow-village') this.arinPotStage = new ArinPotStage(this);
-    if (this.mapId === 'ferry-village' && this.quests['mist-weaver']?.status !== 'done') this.ferryScenery = new FerryScenery(this);
+    // 맵에 등록된 연출(world/stages/registry.ts)은 맵을 그린 바로 뒤에 만든다.
+    this.stages.create(this.stageContext());
+    if (this.map.waterPuddles) this.waterPuddles = new WaterPuddles(this);
     // 종소리의 밤, 여관 주인이 물가에 닿은 뒤에는 강 위에 안개 길이 깔려 있다.
     if (this.mapId === 'ferry-village' && ferryNightStep(this.quests) === 2) this.nightBellStage = new NightBellStage(this, { fogPath: true });
-    this.placeFernCart();
     this.rebuildNavigation();
     this.bossHud = new BossHud(this);
     this.buildCharacters();
@@ -1066,14 +1016,6 @@ export class GameScene extends Phaser.Scene {
       this.rebuildNavigation();
     }
     this.drawStoryProps();
-    if (this.mapId === 'mist-island') {
-      this.islandStage = new IslandStage(this, this.quests);
-      if (cocoonsOnIsland(this.quests)) {
-        this.walkArea.obstacles.push(...COCOON_BODIES);
-        this.rebuildNavigation();
-      }
-    }
-    this.stages.create(this.stageContext());
     const preview = this.previewNpcGroup;
     if (isFerryArtPreview(preview)) drawFerryArtPreview(this, preview, this.map.spawn);
     this.effects = new CombatEffects(this);
@@ -1415,9 +1357,6 @@ export class GameScene extends Phaser.Scene {
     this.nightBellStage?.update(time);
     this.fogApparition?.update(time);
     this.islandStage?.update(time, { x: this.player.x, y: this.player.y, facing: this.player.facing }, this.holdout?.shadowBodies);
-    this.passScenery?.update(time, this.player);
-    this.ferryScenery?.update(time);
-    this.pondStage?.update(time);
     this.stages.update(time, dt);
     this.updatePond(time);
     this.updateSpringHoldout(time);
@@ -2150,33 +2089,9 @@ export class GameScene extends Phaser.Scene {
     }
     const staged = this.stages.exitBlock(exit, this.quests);
     if (staged) return staged;
-    // 습격 중 광장에서는 바깥 사냥터로 나가지 못한다. 마을 북쪽(집들)으로는 갈 수 있다.
-    if (chapterPhase(this.quests) === 'raid' && this.mapId === 'village' && exit.to !== 'village-north') {
-      return '습격을 막은 뒤 이동할 수 있습니다';
-    }
-    // 2장 밤의 종소리 진행 중에는 나루를 벗어나 대낮 맵으로 이동하지 못한다.
-    if (this.mapId === 'ferry-village' && ferryNight(this.quests)) {
-      return '한밤중이다. 강가에서 들려오는 종소리부터 확인해야 한다';
-    }
     // 1장 완료(도란의 검) 전에는 동쪽 개울가에서 동쪽 고갯길로 넘어가지 못한다.
     if (this.mapId === 'east-stream' && exit.to === 'east-pass' && !eastPassOpen(this.quests)) {
       return '아직 고개 너머로 갈 때가 아닙니다';
-    }
-    // 퀘스트 10(마르타의 노래)을 받기 전에는 나루 북쪽 끝 흙길로 주물터에 올라가지 않는다.
-    if (this.mapId === 'ferry-village' && exit.to === 'abandoned-foundry' && !foundryOpen(this.quests)) {
-      return '강 상류로 올라갈 일은 아직 없다';
-    }
-    // 3장 메인 3을 받기 전에는 버들목 남동쪽 흙길로 순례자 길에 나서지 않는다.
-    if (this.mapId === 'willow-village' && exit.to === 'pilgrim-road' && !pilgrimRoadOpen(this.quests)) {
-      return '남동쪽 순례자 길로 떠날 때가 아직 아니다';
-    }
-    // 서브 「카야의 덫」을 받기 전에는 연못골 북쪽 숲길로 뒷숲에 들어가지 않는다.
-    if (this.mapId === 'pond-village' && exit.to === 'pond-backwood' && !backwoodOpen(this.quests)) {
-      return '숲 안쪽으로 들어갈 일은 아직 없다';
-    }
-    // 고갯길 쉼터 일정(pass-shelter) 완료 전에는 물안개 나루로 조기 진입할 수 없다.
-    if (this.mapId === 'east-pass' && exit.to === 'ferry-village' && !ferryOpen(this.quests)) {
-      return '먼저 고갯길 일정을 마쳐야 나루로 내려갈 수 있습니다';
     }
     return undefined;
   }
@@ -2220,6 +2135,22 @@ export class GameScene extends Phaser.Scene {
       get map() { return scene.map; },
       get quests() { return scene.quests; },
       get hero() { return scene.player ?? scene.map.spawn; },
+      get previewing() { return !!scene.previewNpcGroup; },
+      get npcs() { return scene.npcs; },
+      npcById: id => scene.npcById(id),
+      isLeaving: npc => scene.leavingNpcs.has(npc),
+      addNpc: def => {
+        const npc = new Npc(scene, def);
+        scene.npcs.push(npc);
+        scene.interactables.push(npc.spot);
+        return npc;
+      },
+      removeNpc: npc => {
+        scene.interactables = scene.interactables.filter(spot => spot !== npc.spot);
+        scene.npcs = scene.npcs.filter(n => n !== npc);
+        npc.destroy();
+      },
+      sendNpcAway: (npc, path, speed) => scene.sendNpcAway(npc, path, speed),
       callout: text => scene.hud.showCallout(text),
       addObstacles: obstacles => {
         scene.walkArea.obstacles.push(...obstacles);
@@ -4554,19 +4485,14 @@ export class GameScene extends Phaser.Scene {
       this.syncRiverAnglers();
       this.syncChapterThreeFoes();
       this.syncRiverRoadPilgrims();
-      this.syncPondPeople();
+      // 맵 연출(연못골 사람들 등)은 동료 바꾸기(syncGuestCompanion) 앞에서 맞춘다.
+      this.stages.sync(this.quests);
       this.syncGuestCompanion();
       this.syncPilgrimStaffCarriers();
     }
-    this.backwoodStage?.sync(this.quests);
-    this.arinPotStage?.sync(this.quests);
     if (!deferShade) this.drawChapterShade(this.scale.gameSize.width);
     this.syncFerryNight();
-    this.syncFernCart();
-    this.syncFerryInnRoof();
     if (this.storyProps) this.drawStoryProps();
-    this.islandStage?.sync(this.quests);
-    this.stages.sync(this.quests);
     this.ensureTutorialPracticeState();
     this.interactables = this.interactables.filter(spot => !spot.id.startsWith('story-'));
     for (const marker of this.storyMarkers) marker.destroy();
@@ -4759,48 +4685,6 @@ export class GameScene extends Phaser.Scene {
       this.npcs.push(npc);
       this.interactables.push(npc.spot);
     }
-  }
-
-  /**
-   * 연못골 사람들을 단계에 맞춘다(맵을 다시 열지 않는다). 풀려난 아침에 에녹과 이야기를 마치면 에녹 일행은 남동쪽 갈림길로
-   * 걸어가 떠나고, 답장을 맡긴 뒤에는 갈림길에 순례자가 쉬고 있다. 덩굴과 수문은 PondStage가 다시 그린다.
-   */
-  private syncPondPeople(): void {
-    if (this.mapId !== 'pond-village' || this.previewNpcGroup) return;
-    const defs = chapterThreeNpcs(this.quests, this.mapId) ?? [];
-    const pondPeople = new Set<string>(POND_ART.map(d => d.id));
-    const party = ['enok', 'pilgrim-a', 'pilgrim-b'];
-    for (const npc of [...this.npcs]) {
-      const id = npc.def.id;
-      if (!pondPeople.has(id) || this.leavingNpcs.has(npc)) continue;
-      const def = defs.find(d => d.id === id);
-      if (def && def.x === npc.def.x && def.y === npc.def.y) continue;
-      // 카야는 함께 싸우는 동안 동료로 바뀐다(syncGuestCompanion).
-      if (id === 'kaya' && kayaFightsAlong(this.quests, this.mapId)) continue;
-      // 서브 「카야의 덫」: 샘터로 가기로 한 카야는 북쪽 숲길로 먼저 걸어간다(뒷숲에서 함께 싸운다).
-      if (!def && id === 'kaya' && kayaPondSpot(this.quests) === null) {
-        this.sendNpcAway(npc, KAYA_TO_BACKWOOD.map(p => ({ ...p })), .95);
-        continue;
-      }
-      if (!def && party.includes(id)) {
-        const i = party.indexOf(id);
-        this.sendNpcAway(npc, ENOK_LEAVE_PATH.map(p => ({ x: p.x + (i - 1) * 50, y: p.y + Math.abs(i - 1) * 30 })), .85);
-        continue;
-      }
-      this.interactables = this.interactables.filter(spot => spot !== npc.spot);
-      this.npcs = this.npcs.filter(n => n !== npc);
-      npc.destroy();
-    }
-    for (const def of defs) {
-      if (this.npcById(def.id)) continue;
-      if (def.id === 'kaya' && kayaFightsAlong(this.quests, this.mapId)) continue;
-      const npc = new Npc(this, def);
-      this.npcs.push(npc);
-      this.interactables.push(npc.spot);
-    }
-    const bound = new Set(['odel', ...party, 'pond-villager-a', 'pond-villager-b', 'pond-villager-c', 'pond-villager-d']);
-    this.pondStage?.sync(this.quests, this.npcs.filter(n => bound.has(n.def.id) && !this.leavingNpcs.has(n))
-      .map(n => ({ x: n.x, y: n.y, height: n.def.height })));
   }
 
   /**
@@ -7014,38 +6898,6 @@ export class GameScene extends Phaser.Scene {
     this.impacts.screenFlash(0xffffff, 0.2, 300);
     this.cameras.main.shake(420, 0.01);
     this.hud.showCallout(`${enemy.stats.name}를 쓰러뜨렸다!`);
-  }
-
-  // ---------------------------------------------------------------- 2장
-
-  /** 광장 남문 안쪽에 페른의 수레를 세우고, 바퀴와 짐칸 자리는 지나가지 못하게 막는다(story/chapterTwo.ts). */
-  private placeFernCart(): void {
-    if (!fernCartVisible(this.quests, this.mapId)) return;
-    const key = `fern-cart-${fernCartState(this.quests)}`;
-    if (this.textures.exists(key)) {
-      const image = this.add.image(FERN_CART.x, FERN_CART.y, key).setOrigin(0.5, 1).setDepth(FERN_CART.y).setName('fern-cart');
-      image.setScale(FERN_CART.width / image.width);
-    }
-    this.walkArea.obstacles.push({ ...FERN_CART_FOOTPRINT });
-  }
-
-  /** 서브 퀘스트 "새는 지붕"을 끝내면 나루 여관을 지붕을 고친 그림으로 바꾼다(그림 크기가 같다). */
-  private syncFerryInnRoof(): void {
-    if (this.mapId !== 'ferry-village' || !ferryInnRepaired(this.quests) || !this.textures.exists(FERRY_INN_REPAIRED)) return;
-    const image = this.children.getByName('village-prop-inn') as Phaser.GameObjects.Image | null;
-    if (!image || image.texture.key === FERRY_INN_REPAIRED) return;
-    const width = image.displayWidth;
-    image.setTexture(FERRY_INN_REPAIRED).setScale(1);
-    image.setScale(width / image.width);
-  }
-
-  /** "행상인의 짐"으로 덮개를 갈면 그 자리에서 고친 수레 그림으로 바꾼다. */
-  private syncFernCart(): void {
-    const image = this.children.getByName('fern-cart') as Phaser.GameObjects.Image | null;
-    const key = `fern-cart-${fernCartState(this.quests)}`;
-    if (!image || image.texture.key === key || !this.textures.exists(key)) return;
-    image.setTexture(key).setScale(1);
-    image.setScale(FERN_CART.width / image.width);
   }
 
   // ---------------------------------------------------------------- 기술

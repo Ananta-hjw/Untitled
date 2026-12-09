@@ -9,6 +9,8 @@ import type { StageContext } from './GameContext';
 export class StageHost {
   private definitions: readonly StageDefinition[] = [];
   private stages: MapStage[] = [];
+  /** 정의 → 그 정의로 만든 연출 (get으로 돌려준다) */
+  private readonly byDefinition = new Map<StageDefinition, MapStage>();
   private readonly registry: StageRegistry;
 
   // Node의 타입 지우기는 생성자 매개변수 속성(private readonly …)을 받지 않아 필드로 적는다.
@@ -27,7 +29,11 @@ export class StageHost {
   }
 
   create(ctx: StageContext): void {
-    this.stages = this.definitions.map(d => d.create(ctx));
+    this.stages = this.definitions.map(d => {
+      const stage = d.create(ctx);
+      this.byDefinition.set(d, stage);
+      return stage;
+    });
   }
 
   sync(quests: QuestState): void {
@@ -47,6 +53,11 @@ export class StageHost {
     return undefined;
   }
 
+  /** 이 정의로 지금 맵에 만든 연출. 이 맵에 없으면 undefined. */
+  get<T extends MapStage>(definition: StageDefinition<T>): T | undefined {
+    return this.byDefinition.get(definition as StageDefinition) as T | undefined;
+  }
+
   /** 지금 쓰는 연출의 이름 (디버그·맵 연기 테스트용) */
   get activeIds(): readonly string[] {
     return this.definitions.map(d => d.id);
@@ -55,5 +66,7 @@ export class StageHost {
   destroy(): void {
     for (const stage of this.stages) stage.destroy?.();
     this.stages = [];
+    this.byDefinition.clear();
+    this.definitions = [];
   }
 }

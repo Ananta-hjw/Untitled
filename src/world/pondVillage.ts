@@ -118,6 +118,7 @@ const PROPS: VillageProp[] = [
 
 export const POND_VILLAGE: GameMap = {
   id: 'pond-village',
+  waterPuddles: true,
   name: '연못골',
   hint: '연못골 · 꽃이 너무 핀 마을',
   bounds: { left: 0, top: 80, right: 3432, bottom: 2250 },

@@ -24,13 +24,17 @@ export interface MapStage {
   destroy?(): void;
 }
 
-export interface StageDefinition {
+/**
+ * T는 create가 돌려주는 연출의 모양이다. 장면이 아직 연출 안의 것을 직접 써야 할 때(옮기는 중인 싸움 코드 등)
+ * StageHost.get(정의)로 같은 타입을 돌려받는다. 장면이 쓰지 않는 연출은 그냥 MapStage로 둔다.
+ */
+export interface StageDefinition<T extends MapStage = MapStage> {
   /** 지문·디버그용 이름 (예: 'east-pass-scenery') */
   readonly id: string;
   active?(quests: QuestState, mapId: MapId): boolean;
   preload?(scene: Phaser.Scene, quests: QuestState, mapId: MapId): void;
-  create(ctx: StageContext): MapStage;
+  create(ctx: StageContext): T;
 }
 
 /** 맵 id → 그 맵의 연출 목록 (등록 순서대로 부른다) */
-export type StageRegistry = Partial<Record<MapId, readonly StageDefinition[]>>;
+export type StageRegistry = Partial<Record<MapId, readonly StageDefinition<MapStage>[]>>;

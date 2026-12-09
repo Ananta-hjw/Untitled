@@ -5620,16 +5620,19 @@ test('동쪽 고갯길은 개울가에서 왕복하며 큰 카메라·지도·�
   })()`);
   await load('east-stream&companion=none');
   await evaluate(`(() => {const s=window.__game.scene.getScene('game');s.player.placeAt(3280,1400);window.__passTime=performance.now();})()`);
-  await until(()=>evaluate(`(() => {const g=window.__game;g.step(window.__passTime+=16,16);const s=g.scene.getScene('game');return s.mapId==='east-pass'&&s.sys.isActive()&&!!s.passScenery&&s.minimap&&!s.traveling;})()`));
+  await until(()=>evaluate(`(() => {const g=window.__game;g.step(window.__passTime+=16,16);const s=g.scene.getScene('game');return s.mapId==='east-pass'&&s.sys.isActive()&&s.stages.activeIds.includes('east-pass-scenery')&&s.minimap&&!s.traveling;})()`));
   const result=await evaluate(`(() => {
     const s=window.__game.scene.getScene('game');
     // 금 간 벽·밧줄 사다리처럼 id가 있는 관문 소품은 관문 코드가 따로 그린다.
     const props=s.map.props.filter(p=>p.texture&&!p.id);
     const painted=props.every(p=>s.children.list.some(o=>o.name==='village-prop-'+p.frame&&o.texture?.key===p.texture));
     const shelter=s.children.getByName('village-prop-stone-shelter');
-    s.passScenery.update(s.now,{x:1800,y:1380});const faded=shelter.alpha<1;
-    s.passScenery.update(s.now,{x:1800,y:1500});const restored=shelter.alpha===1;
-    const fire=s.children.getByName('pass-fire'), before=fire.frame.name;s.passScenery.update(s.now+110,s.player);
+    // 고갯길 연출(world/stages/eastPass.ts)은 주인공 자리를 보고 쉼터 지붕을 비친다.
+    const home={x:s.player.x,y:s.player.y};
+    s.player.placeAt(1800,1380);s.stages.update(s.now,0);const faded=shelter.alpha<1;
+    s.player.placeAt(1800,1500);s.stages.update(s.now,0);const restored=shelter.alpha===1;
+    s.player.placeAt(home.x,home.y);
+    const fire=s.children.getByName('pass-fire'), before=fire.frame.name;s.stages.update(s.now+110,0);
     return {painted,faded,restored,fire:fire.frame.name!==before,camera:s.cameras.main.getBounds().width,
       map:s.minimap.preview.bounds.right,dor:s.npcs.some(n=>n.def.id==='dor'),
       tiles:s.children.list.filter(o=>o.name==='map-art-background').map(o=>[o.x,o.y,o.width,o.height,o.displayWidth,o.displayHeight])};
@@ -5637,7 +5640,7 @@ test('동쪽 고갯길은 개울가에서 왕복하며 큰 카메라·지도·�
   const tiles = [0, 1600].flatMap(y => [0, 1600, 3200].map(x => [x, y, 1600, 1600, 1600, 1600]));
   assert.deepEqual(result,{painted:true,faded:true,restored:true,fire:true,camera:4800,map:4800,dor:true,tiles});
   await evaluate(`window.__game.scene.getScene('game').player.placeAt(120,2150)`);
-  await until(()=>evaluate(`(() => {const g=window.__game;g.step(window.__passTime+=16,16);const s=g.scene.getScene('game');return s.mapId==='east-stream'&&s.sys.isActive()&&!s.passScenery&&s.minimap&&!s.traveling;})()`));
+  await until(()=>evaluate(`(() => {const g=window.__game;g.step(window.__passTime+=16,16);const s=g.scene.getScene('game');return s.mapId==='east-stream'&&s.sys.isActive()&&!s.stages.activeIds.includes('east-pass-scenery')&&s.minimap&&!s.traveling;})()`));
   assert.equal(await evaluate(`window.__game.scene.getScene('game').walkArea.contains(3040,1420)`),true);
   await evaluate(`localStorage.removeItem('untitled-rpg.quests')`);
 });

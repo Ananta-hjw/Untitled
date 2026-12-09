@@ -46,6 +46,7 @@ test('지금 맵에 등록된 연출만, 등록 순서대로 생명주기를 부
   host.update(100, 0.025);
   host.destroy();
   host.destroy(); // 두 번 불러도 한 번만 정리한다
+  assert.deepEqual(host.activeIds, []);
   assert.deepEqual(log, ['a.preload', 'b.preload', 'a.create', 'b.create', 'a.sync', 'b.sync',
     'a.update 100 0.025', 'b.update 100 0.025', 'a.destroy', 'b.destroy']);
 });
@@ -83,4 +84,17 @@ test('맵을 다시 고르면 이전 연출을 먼저 정리한다', () => {
   host.choose('east-pass', {});
   host.create({});
   assert.deepEqual(log, ['v.create', 'v.destroy', 'p.create']);
+});
+
+test('get은 정의로 만든 연출을 돌려주고, 치운 뒤에는 돌려주지 않는다', () => {
+  const garden = { id: 'garden', create: () => ({ skills: 'drawn' }) };
+  const other = { id: 'other', create: () => ({}) };
+  const host = new StageHost({ 'pond-village': [garden] });
+  host.choose('pond-village', {});
+  assert.equal(host.get(garden), undefined);
+  host.create({});
+  assert.equal(host.get(garden)?.skills, 'drawn');
+  assert.equal(host.get(other), undefined);
+  host.destroy();
+  assert.equal(host.get(garden), undefined);
 });

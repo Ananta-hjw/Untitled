@@ -65,6 +65,7 @@ const PROPS: VillageProp[] = [
 
 export const POND_BACKWOOD: GameMap = {
   id: 'pond-backwood',
+  waterPuddles: true,
   name: '연못골 뒷숲',
   hint: '연못골 뒷숲 · 옛 샘터로 가는 숲길',
   bounds: { left: 0, top: 80, right: 3432, bottom: 2250 },

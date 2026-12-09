@@ -88,6 +88,8 @@ export interface GameMap {
   interior?: Interior;
   /** 문턱 좌표로 연결하는 별도 소품 방식의 실내. */
   indoorThreshold?: Point;
+  /** 덩굴이가 내려앉은 자리에 발을 늦추는 물웅덩이가 남는 맵 (연못골, 뒷숲) */
+  waterPuddles?: boolean;
 }
 
 const FULL_BOUNDS: Rect = { ...VILLAGE_BOUNDS };

@@ -2,8 +2,10 @@
 // 연출 객체는 GameScene 전체가 아니라 여기 적힌 것만 쓴다. 필요한 것이 늘면 기능별로 작은 인터페이스를 더하고,
 // 한 인터페이스에 모든 것을 몰아넣지 않는다. 이 파일은 타입만 담는다(실행 코드가 없다).
 import type Phaser from 'phaser';
+import type { Npc } from '../../entities/Npc';
 import type { QuestState } from '../../story/quests';
-import type { GameMap, MapId } from '../../world/maps';
+import type { GameMap, MapId, Point } from '../../world/maps';
+import type { NpcDef } from '../../world/npcs';
 import type { Obstacle } from '../../world/obstacles';
 
 /** 게임 시계(ms, 장면의 now)와 지금 맵. 연출은 이 시계만 쓴다(delayedCall·Date.now 금지). */
@@ -33,7 +35,23 @@ export interface Terrain {
   addObstacles(obstacles: readonly Obstacle[]): void;
 }
 
+/** 맵에 서 있는 사람들: 이야기 단계에 맞춰 세우고, 떠나보내고, 치운다 */
+export interface Cast {
+  /** 사람 그림 미리보기(?cast=…)로 연 장면이면 이야기 사람을 바꾸지 않는다 */
+  readonly previewing: boolean;
+  readonly npcs: readonly Npc[];
+  npcById(id: string): Npc | undefined;
+  /** 길을 따라 떠나는 중인 사람 (말을 걸 수 없고, 다 걸으면 사라진다) */
+  isLeaving(npc: Npc): boolean;
+  /** 사람을 세우고 말 걸기 자리를 더한다 */
+  addNpc(def: NpcDef): Npc;
+  /** 사람과 그 말 걸기 자리를 치운다 */
+  removeNpc(npc: Npc): void;
+  /** 길을 따라 걸어 떠나보낸다 (끝에 닿으면 사라진다) */
+  sendNpcAway(npc: Npc, path: Point[], speed?: number): void;
+}
+
 /** 맵 연출이 만들어질 때 받는 것 */
-export interface StageContext extends Clock, StoryView, HeroView, Notices, Terrain {
+export interface StageContext extends Clock, StoryView, HeroView, Notices, Terrain, Cast {
   readonly scene: Phaser.Scene;
 }
