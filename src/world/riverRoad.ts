@@ -20,8 +20,10 @@ export const RIVER_ROAD_FROM_BANK: Point = { x: 220, y: 1240 };
 export const RIVER_ROAD_FROM_WILLOW: Point = { x: 4560, y: 1440 };
 /** 발자국이 물속으로 사라지는 바위 여울 가장자리 */
 export const FORD_FOOTPRINTS: Point = { x: 2480, y: 1060 };
-/** 여울가 이끼 바위에 새긴 흰 꽃 표식 */
-export const WHITE_FLOWER_STONE: Point = { x: 3200, y: 1080 };
+export const WHITE_FLOWER_STONE_TEXTURE = 'river-road-white-flower-stone';
+export const WHITE_FLOWER_STAFF_TEXTURE = 'river-road-white-flower-staff';
+/** 여울가 이끼 바위의 바닥 접점 */
+export const WHITE_FLOWER_STONE: Point = { x: 3260, y: 1050 };
 /** 마물에게 둘러싸인 순례자 무리가 모인 풀밭 가운데 */
 export const PILGRIM_CAMP: Point = { x: 2700, y: 1900 };
 /** 옛 이정표가 서 있는 돌 테두리 공터 */
@@ -42,7 +44,7 @@ const PROPS: VillageProp[] = [
   { frame: 'ford-beast-tracks', texture: foundryTexture('ford-beast-tracks'), x: 2300, y: 1250, width: 215, depth: -50 },
   { frame: 'ford-beast-tracks', texture: foundryTexture('ford-beast-tracks'), x: FORD_FOOTPRINTS.x, y: 1155, width: 270, depth: -50 },
   // 여울가 바위와 이끼 바위(흰 꽃 표식)
-  { frame: 'boulders', x: WHITE_FLOWER_STONE.x + 60, y: WHITE_FLOWER_STONE.y - 30, width: 170, footprint: { rx: 74, ry: 28 } },
+  { frame: 'white-flower-stone', texture: WHITE_FLOWER_STONE_TEXTURE, ...WHITE_FLOWER_STONE, width: 170, footprint: { rx: 74, ry: 28 } },
   { frame: 'rock', x: 2180, y: 1070, width: 90, footprint: { rx: 34, ry: 15 } },
   // 남쪽 풀밭 둘레와 옛 이정표 공터
   tree('oak', 3300, 2290, 300), bush(3460, 1640, 120), tree('pine', 4600, 2250, 230), tree('oak', 4620, 1820, 280),

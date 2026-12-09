@@ -17,6 +17,7 @@ import { attackBladeSweep, bladeHitsEllipse, type Blade } from '../combat/blade'
 import { CombatEffects, type AttackEffect } from '../combat/CombatEffects';
 import { Enemy } from '../combat/Enemy';
 import { preloadMonsterArt, MonsterSprite, preloadMonsters } from '../combat/MonsterSprite';
+import { WHITE_FLOWER_STAFF_TEXTURE } from '../world/riverRoad';
 import { MistThreads } from '../combat/MistThreads';
 import { MistWeaverClones, preloadMistWeaverClones } from '../combat/MistWeaverClones';
 import { MistWeaverEffects, preloadMistWeaverEffects } from '../combat/MistWeaverEffects';
@@ -150,7 +151,7 @@ import { Minimap } from '../ui/Minimap';
 import { QuestTracker } from '../ui/QuestTracker';
 import { QuestJournal } from '../ui/QuestJournal';
 import { StoryChoice } from '../ui/StoryChoice';
-import { RIVER_ROAD_PILGRIM_ART, chapterThreeNpcs, chapterThreeKillCounts, chapterThreeSpawns, chapterThreeSpawnsAnyStep, willowInnRestOpen } from '../story/chapterThree';
+import { WHITE_FLOWER_QUEST, RIVER_ROAD_PILGRIM_ART, chapterThreeNpcs, chapterThreeKillCounts, chapterThreeSpawns, chapterThreeSpawnsAnyStep, whiteFlowerStep, willowInnRestOpen } from '../story/chapterThree';
 import { CLINIC_BED_SPOT, HOME_BED_SPOT, REST_POINTS, herbBonus, REST_SAVE_KEY, canRest, parseRestPoint, serializeRestPoint, type RestPointId } from '../story/restPoints';
 import { DUSK_MOTH_POINTS, SIA_KNOT_SPOT, chapterPhase, raidDoorBlock, chapterNpcs, chapterSpots, chapterDialogue, chapterCanTalk, hasDuskMoths, lineaRecovery, isDusk, raidSpawns, raidSpawnsAnyStep, villageSignDialogue, INSPECTION_LINES, type RaidSpawn } from '../story/chapterOne';
 import { BOSS, entersPhaseTwo } from '../combat/bossPattern';
@@ -3478,7 +3479,10 @@ export class GameScene extends Phaser.Scene {
     const c = enemy.character;
     if (died) {
       const wasBoss = enemy === this.boss;
+      const recoveringStaff = this.mapId === 'river-road' && enemy.kind === 'water-magpie' && whiteFlowerStep(this.quests) === 3;
+      const staff = recoveringStaff && c.sprite instanceof MonsterSprite ? c.sprite.takePilgrimStaff() : undefined;
       enemy.kill();
+      if (staff) this.animatePilgrimStaffPickup(staff, c.x, c.y);
       const lastKill = wasBoss || this.enemies.every(e => !e.character.alive || e.kind === 'mist-weaver');
       this.impacts.splatter(c.x, c.y, enemy.color, this.now);
       this.impacts.killBurst(c.x, c.y, enemy.color, dirX, dirY, lastKill, this.now);
@@ -3488,7 +3492,7 @@ export class GameScene extends Phaser.Scene {
       this.gainXp(xpForKill(enemy.stats.xp, enemy.level, this.progress.level), c.x, c.y - 185);
       const encounter = raid ? 'village-raid' as const : enemy.midBoss;
       // 3장 단계 2: 순례자를 둘러싼 미끄럼이만 센다(맵에 원래 사는 미끄럼이는 세지 않는다).
-      if (chapterThreeKillCounts(this.quests, this.mapId, enemy.kind, this.chapterThreeFoes.includes(enemy))) {
+      if ((!recoveringStaff || staff) && chapterThreeKillCounts(this.quests, this.mapId, enemy.kind, this.chapterThreeFoes.includes(enemy))) {
         this.questEvent({ type: 'kill', map: this.mapId, monster: enemy.kind, ...(encounter ? { encounter } : {}) });
       }
       this.collectDrop(c.x, c.y, enemy);
@@ -4341,6 +4345,7 @@ export class GameScene extends Phaser.Scene {
       this.syncRiverAnglers();
       this.syncChapterThreeFoes();
       this.syncRiverRoadPilgrims();
+      this.syncPilgrimStaffCarriers();
     }
     if (!deferShade) this.drawChapterShade(this.scale.gameSize.width);
     this.syncFerryNight();
@@ -4361,6 +4366,7 @@ export class GameScene extends Phaser.Scene {
     ]);
     const spotLabels: Record<string, string> = {
       'story-wildflower': '◆ 하늘색 들꽃',
+      'story-white-flower-mark': '◆ 흰 꽃 표식',
       'story-ancient-tablet': '◆ 석판 조각',
       'story-silver-herb-1': '◆ 은빛 풀',
       'story-silver-herb-2': '◆ 은빛 풀',
@@ -4494,6 +4500,30 @@ export class GameScene extends Phaser.Scene {
       this.enemies.push(enemy);
       this.riverAnglers.push(enemy);
     }
+  }
+
+  private syncPilgrimStaffCarriers(): void {
+    if (this.mapId !== 'river-road') return;
+    const magpies = this.enemies.flatMap(({ kind, character }) =>
+      kind === 'water-magpie' && character.alive && character.sprite instanceof MonsterSprite ? [character.sprite] : []);
+    // 저장된 회수 수만큼 제외한다. 같은 방문에서는 이미 물고 있는 까치에 우선 배정한다.
+    const remaining = whiteFlowerStep(this.quests) === 3 ? 3 - (this.quests[WHITE_FLOWER_QUEST]?.count ?? 0) : 0;
+    const carriers = [...magpies.filter(sprite => sprite.carriesPilgrimStaff), ...magpies.filter(sprite => !sprite.carriesPilgrimStaff)];
+    carriers.forEach((sprite, i) => sprite.setPilgrimStaff(i < remaining));
+  }
+
+  /** 처치 전리품과 마찬가지로 바로 회수하되, 부리에서 떨어졌다가 시온에게 들어가는 모습을 보여 준다. */
+  private animatePilgrimStaffPickup(from: Point & { angle: number }, x: number, y: number): void {
+    const staff = this.add.image(from.x, from.y, WHITE_FLOWER_STAFF_TEXTURE)
+      .setScale(86 / 512).setAngle(from.angle).setDepth(y + 1).setName('pilgrim-staff-drop');
+    this.tweens.chain({
+      targets: staff,
+      tweens: [
+        { x, y: y - 9, angle: 8, duration: 220, ease: 'Quad.easeIn' },
+        { x: () => this.player.x, y: () => this.player.y - 65, scale: .07, alpha: 0, delay: 230, duration: 300, ease: 'Sine.easeIn' },
+      ],
+      onComplete: () => staff.destroy(),
+    });
   }
 
   /** 순례자 등장, 에녹의 지팡이 회수, 일행의 출발을 같은 맵에서 바로 반영한다. */
@@ -6994,6 +7024,7 @@ export class GameScene extends Phaser.Scene {
       if (Math.abs(point.x - this.player.x) > ENEMY.aggroX + 80) break;
     }
     enemy.respawn(point.x, point.y);
+    if (enemy.kind === 'water-magpie') this.syncPilgrimStaffCarriers();
   }
 
   private showDamage(x: number, y: number, amount: number, color: string, size = 34, dirX = 0): void {

@@ -6778,7 +6778,7 @@ test('버들목 주민 네 명이 각자의 걷기 시트와 대화 초상화를
   }
 });
 
-test('3장 메인 1에서 순례자와 여울 발자국, 사냥개 숨결, 취침 그림을 재생한다', async () => {
+test('3장 메인 1에서 흰 꽃 표식과 지팡이 회수, 사냥개 숨결, 취침 그림을 재생한다', async () => {
   await load('river-road&companion=none');
   const storageKeys = ['untitled-rpg.quests', 'untitled-rpg.rest'];
   const saved = await evaluate(`${JSON.stringify(storageKeys)}.map(key => localStorage.getItem(key))`);
@@ -6798,21 +6798,48 @@ test('3장 메인 1에서 순례자와 여울 발자국, 사냥개 숨결, 취�
       const s = window.__game.scene.getScene('game');
       const enok = () => s.npcs.find(npc => npc.def.id === 'enok');
       const tracks = s.children.list.filter(o => o.name === 'village-prop-ford-beast-tracks' && o.texture.key !== '__MISSING').length;
-      s.questEvent({ type: 'inspect', map: 'river-road', spot: 'white-flower-mark' });
+      const stone = s.children.getByName('village-prop-white-flower-stone')?.texture.key;
+      s.openDialogue(s.interactables.find(spot => spot.id === 'story-white-flower-mark'));
+      while (s.dialogue.isOpen) s.dialogue.advance();
       const pilgrims = s.npcs.filter(npc => npc.def.id.startsWith('pilgrim-')).map(npc => npc.figure.texture.key);
       const earlyEnok = enok().figure.texture.key;
-      for (const monster of ['shoal-glider', 'water-magpie']) {
-        for (let i = 0; i < 3; i++) s.questEvent({ type: 'kill', map: 'river-road', monster });
+      for (let i = 0; i < 3; i++) s.questEvent({ type: 'kill', map: 'river-road', monster: 'shoal-glider' });
+      const magpies = s.enemies.filter(e => e.kind === 'water-magpie');
+      const first = magpies[0], sprite = first.character.sprite;
+      const carried = magpies.filter(e => e.character.sprite.carriesPilgrimStaff).length;
+      const staff = sprite.getByName('pilgrim-staff-carried');
+      const poses = new Set();
+      for (const [dx, dy] of [[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1],[1,0],[1,1]]) {
+        sprite.setMovement(dx, dy);
+        sprite.showAttack(50, 100, 100, 100);
+        if (Number.isFinite(staff.x) && Number.isFinite(staff.y)) poses.add(staff.x + ',' + staff.y);
+      }
+      first.character.alive = false;
+      s.resolveEnemyHit(first, true, 1, 0, 0);
+      const drop = s.children.getByName('pilgrim-staff-drop')?.texture.key;
+      return { tracks, stone, pilgrims, earlyEnok, carried, poses: poses.size, drop,
+        count: s.quests['white-flower-mark'].count, stillCarrying: first.character.sprite.carriesPilgrimStaff };
+    })()`);
+    assert.deepEqual(road, { tracks: 2, stone: 'river-road-white-flower-stone', pilgrims: ['npc-pilgrim-a-cardinal', 'npc-pilgrim-b-cardinal'],
+      earlyEnok: 'npc-mill-apprentice-cardinal', carried: 3, poses: 8, drop: 'river-road-white-flower-staff', count: 1, stillCarrying: false });
+
+    await load('river-road&companion=none');
+    const returned = await evaluate(`(() => {
+      const s = window.__game.scene.getScene('game');
+      const enok = () => s.npcs.find(npc => npc.def.id === 'enok');
+      const carriers = s.enemies.filter(e => e.kind === 'water-magpie' && e.character.sprite.carriesPilgrimStaff);
+      for (const bird of carriers) {
+        bird.character.alive = false;
+        s.resolveEnemyHit(bird, true, 1, 0, 0);
       }
       const recoveredEnok = enok().figure.texture.key;
       s.openDialogue(enok().spot);
       for (let i = 0; i < 4 && !s.dialogue.portrait.visible; i++) s.dialogue.advance();
       const portrait = s.dialogue.portrait.texture.key;
       while (s.dialogue.isOpen) s.dialogue.advance();
-      return { tracks, pilgrims, earlyEnok, recoveredEnok, portrait, departed: !enok() };
+      return { remaining: carriers.length, recoveredEnok, portrait, departed: !enok() };
     })()`);
-    assert.deepEqual(road, { tracks: 2, pilgrims: ['npc-pilgrim-a-cardinal', 'npc-pilgrim-b-cardinal'],
-      earlyEnok: 'npc-mill-apprentice-cardinal', recoveredEnok: 'npc-enok-cardinal', portrait: 'portrait-enok', departed: true });
+    assert.deepEqual(returned, { remaining: 2, recoveredEnok: 'npc-enok-cardinal', portrait: 'portrait-enok', departed: true });
 
     await visit('willow-field', 8);
     const breath = await evaluate(`(() => {

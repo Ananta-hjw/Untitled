@@ -129,7 +129,7 @@ export type ChapterThreeSpot = 'ford-footprints' | 'white-flower-mark';
 
 const SPOTS: ReadonlyArray<{ step: number; map: MapId; at: Interactable }> = [
   { step: 0, map: 'river-road', at: { id: 'story-ford-footprints', ...FORD_FOOTPRINTS, radius: 110, markerHeight: 90 } },
-  { step: 1, map: 'river-road', at: { id: 'story-white-flower-mark', x: WHITE_FLOWER_STONE.x - 40, y: WHITE_FLOWER_STONE.y + 30, radius: 110, markerHeight: 150 } },
+  { step: 1, map: 'river-road', at: { id: 'story-white-flower-mark', x: WHITE_FLOWER_STONE.x, y: WHITE_FLOWER_STONE.y + 60, radius: 110, markerHeight: 196 } },
 ];
 
 /** 지금 단계에서 살펴볼 자리 */

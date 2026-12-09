@@ -1152,7 +1152,7 @@ export const QUESTS: QuestDef[] = [
       { label: '강가 길 바위 여울의 발자국 살펴보기', need: 1, event: 'inspect', spot: 'ford-footprints', map: 'river-road' },
       { label: '여울가의 흰 꽃 표식 살펴보기', need: 1, event: 'inspect', spot: 'white-flower-mark', map: 'river-road' },
       { label: '순례자를 둘러싼 여울 미끄럼이', need: 3, event: 'kill', map: 'river-road', monster: 'shoal-glider' },
-      { label: '지팡이를 물고 간 물빛 까치', need: 3, event: 'kill', map: 'river-road', monster: 'water-magpie' },
+      { label: '물빛 까치에게서 흰 꽃 지팡이 되찾기', need: 3, event: 'kill', map: 'river-road', monster: 'water-magpie' },
       { label: '젊은 순례자 에녹과 이야기하기', need: 1, event: 'talk', npc: 'enok', reward: { xp: 300, gold: 150 }, lines: [
         narrate('강가 풀밭', '되찾은 지팡이 셋을 건네자, 흰 꽃 장식이 달린 지팡이를 받아 든 순례자들이 고개를 숙였다.'),
         enokLine('어머니 아우레아께서 보내 주신 분인가 봐요. 정말 고맙습니다.'),

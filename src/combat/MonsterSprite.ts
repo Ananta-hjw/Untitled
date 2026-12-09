@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { FROST_SHELL, MONSTERS, monsterKind, isWaterShooter, type EnemyKey, type MonsterKind } from './monsterTypes';
+import { WHITE_FLOWER_STAFF_TEXTURE } from '../world/riverRoad';
 import { direction8, type Direction8 } from '../world/npcs';
 import phantomFadeUrl from '../assets/monsters/mist-phantom/fade.webp?url';
 import phantomFade from '../assets/monsters/mist-phantom/fade-frames.json';
@@ -64,6 +65,26 @@ const TRANSITIONS: Partial<Record<MonsterArt, { frames: typeof SWAMP_TRANSITIONS
 const SWAMP_FRAME_MS = 120;
 const HOUND_BREATH_KEY = 'monster-ashen-hound-breath';
 const HOUND_BREATH_CELL = 188;
+
+/** 런타임 WebP(752×752)에서 잰 부리 좌표. 위를 본 자세는 머리 뒤로 겹친다. */
+const MAGPIE_BEAK: Record<string, ReadonlyArray<readonly [number, number]>> = {
+  'walk-down': [[94, 147], [281, 149], [467, 132], [658, 141]],
+  'walk-left': [[22, 306], [204, 310], [394, 291], [581, 306]],
+  'walk-right': [[165, 495], [352, 500], [538, 479], [726, 497]],
+  'walk-up': [[94, 617], [281, 621], [470, 612], [659, 618]],
+  'walk-down-left': [[28, 115], [207, 127], [393, 101], [588, 119]],
+  'walk-down-right': [[159, 301], [351, 308], [542, 278], [731, 300]],
+  'walk-up-left': [[31, 441], [221, 442], [401, 429], [589, 434]],
+  'walk-up-right': [[163, 615], [344, 617], [532, 596], [722, 609]],
+  'attack-down': [[94, 147], [281, 153], [470, 140], [656, 128]],
+  'attack-left': [[22, 306], [212, 328], [393, 306], [582, 299]],
+  'attack-right': [[165, 495], [347, 515], [541, 498], [731, 483]],
+  'attack-up': [[94, 617], [282, 637], [470, 636], [658, 616]],
+  'attack-down-left': [[28, 115], [230, 145], [417, 135], [606, 135]],
+  'attack-down-right': [[159, 301], [334, 323], [517, 323], [712, 323]],
+  'attack-up-left': [[31, 441], [223, 461], [412, 445], [596, 435]],
+  'attack-up-right': [[163, 615], [345, 642], [525, 628], [716, 611]],
+};
 // 입을 벌린 타격 프레임에서 잰 입 위치. 원본 시트 px, 프레임의 기준점 상대 좌표.
 const SWAMP_MOUTH: Record<Direction8, [number, number]> = {
   down: [13, -119], left: [-100, -97], right: [99, -97], up: [13, -223],
@@ -145,6 +166,7 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
   private motion: 'idle' | 'walk' = 'idle';
   private elapsed = 0;
   private attackPose?: number;
+  private pilgrimStaff?: Phaser.GameObjects.Image;
   private houndBreathFrame?: number;
   private riverPose?: number;
   private riverDefeated = false;
@@ -416,6 +438,28 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
       .setTint(0xbacbe0).setDepth(y);
   }
 
+  get carriesPilgrimStaff(): boolean { return this.pilgrimStaff !== undefined; }
+
+  setPilgrimStaff(carry: boolean): void {
+    if (this.kind !== 'water-magpie' || carry === this.carriesPilgrimStaff) return;
+    if (carry) {
+      this.pilgrimStaff = this.scene.add.image(0, 0, WHITE_FLOWER_STAFF_TEXTURE).setScale(86 / 512).setName('pilgrim-staff-carried');
+      this.add(this.pilgrimStaff);
+      this.showFrame();
+    } else {
+      this.pilgrimStaff?.destroy();
+      this.pilgrimStaff = undefined;
+    }
+  }
+
+  takePilgrimStaff(): { x: number; y: number; angle: number } | undefined {
+    const prop = this.pilgrimStaff;
+    if (!prop) return undefined;
+    const at = this.getWorldTransformMatrix().transformPoint(prop.x, prop.y);
+    this.setPilgrimStaff(false);
+    return { x: at.x, y: at.y, angle: prop.angle };
+  }
+
   private showFrame(): void {
     if (this.kind === 'river-fish-hunter') {
       const flip = this.direction.endsWith('left');
@@ -466,6 +510,17 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
     const sx = texture.getSourceImage().width / source.width, sy = texture.getSourceImage().height / source.height;
     this.image.setTexture(texture.key, f.name).setOrigin(f.originX, f.originY)
       .setScale(this.scale0 * f.scale / sx, this.scale0 * f.scale / sy).setFlipX(false);
+    const staff = this.pilgrimStaff;
+    if (staff) {
+      const [beakX, beakY] = MAGPIE_BEAK[`${f.animation}-${f.direction}`][f.pose];
+      const frame = this.image.frame;
+      staff.setPosition(
+        this.image.x + (beakX - frame.cutX - this.image.displayOriginX) * this.image.scaleX,
+        this.image.y + (beakY - frame.cutY - this.image.displayOriginY) * this.image.scaleY,
+      ).setAngle(this.direction.endsWith('left') ? -15 : this.direction.endsWith('right') ? 12 : 0);
+      if (this.direction === 'up') this.sendToBack(staff);
+      else this.bringToTop(staff);
+    }
   }
 
   /** 온몸이 보이는 칸을 걷기 그림의 오른쪽 아래 정지 자세와 같은 높이로 그린다. 왼쪽을 보면 뒤집는다. */
