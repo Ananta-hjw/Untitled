@@ -8334,3 +8334,56 @@ test('2장 후반 회귀: 방어구 승급 필요 재료 표시·낚시 노인 �
   })()`);
   assert.equal(continuedOnIsland, 'mist-island', '안개섬 진행 중 이어하기 시 섬 모래톱으로 복귀한다');
 });
+
+test('3장 메인 3: 연못골에서 카야가 손님으로 함께 싸우고, 정원지기를 쓰러뜨리면 덩굴이가 함께 풀어지며 중간 보상을 받는다', async () => {
+  // 강 끝의 약속까지 메인을 끝내고 시들지 않는 정원 단계 4(서쪽 물길의 수로지기)에 선 저장
+  const base = {};
+  for (const q of QUESTS) {
+    if (q.id === 'undying-garden') break;
+    if (q.main) base[q.id] = { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) };
+  }
+  const at = (step) => serializeQuests({ ...base, 'undying-garden': { status: 'active', count: 0, step } });
+  await load('pond-village');
+  const stash = await evaluate(`localStorage.getItem('untitled-rpg.companion')`);
+  try {
+    await evaluate(`localStorage.removeItem('untitled-rpg.companion'); localStorage.setItem('untitled-rpg.quests', ${JSON.stringify(at(4))}); true`);
+    await load('pond-village');
+    const channel = await evaluate(`(() => {
+      const s = window.__game.scene.getScene('game');
+      const alive = s.enemies.filter(e => e.character.alive);
+      return { companion: s.companionId, saved: localStorage.getItem('untitled-rpg.companion'), kayaStanding: s.npcs.some(n => n.def.id === 'kaya'),
+        keepers: alive.filter(e => e.kind === 'channel-keeper').length, creepers: alive.filter(e => e.kind === 'pondweed-creeper').length };
+    })()`);
+    assert.deepEqual(channel, { companion: 'kaya', saved: null, kayaStanding: false, keepers: 1, creepers: 3 },
+      '카야는 저장되지 않는 손님이고, 서쪽 물길에는 수로지기 하나와 골목의 덩굴이 셋');
+
+    await evaluate(`localStorage.setItem('untitled-rpg.quests', ${JSON.stringify(at(11))}); true`);
+    await load('pond-village');
+    const fight = await evaluate(`(() => {
+      const game = window.__game, s = game.scene.getScene('game');
+      let time = performance.now();
+      const step = (n, dt = 25) => { for (let i = 0; i < n; i++) { game.headlessStep(time += dt, dt); s.player.hp = s.player.maxHp; } };
+      s.player.placeAt(1880, 1260);
+      for (let i = 0; i < 160 && !s.boss; i++) step(1);
+      const boss = s.boss;
+      if (!boss) return { boss: false };
+      const risen = { boss: boss.midBoss, arena: !!s.arena, kayaInArena: !!s.companion?.visible };
+      boss.character.hp = Math.floor(boss.character.maxHp * 0.45);
+      step(40);
+      const phaseTwo = { phase: boss.phase, creepers: s.enemies.filter(e => e.kind === 'pondweed-creeper' && e.character.alive).length };
+      const bronzeBefore = s.inventory.items['bronze-ingot'] ?? 0;
+      s.allyStrike(s.companion, boss, boss.character.hp * 10, s.now);
+      step(4);
+      const quest = s.quests['undying-garden'];
+      return { risen, phaseTwo,
+        after: { boss: !!s.boss, fenced: s.arenaClosed, creepers: s.enemies.filter(e => e.kind === 'pondweed-creeper' && e.character.alive).length,
+          step: quest.step, bronze: (s.inventory.items['bronze-ingot'] ?? 0) - bronzeBefore } };
+    })()`);
+    assert.deepEqual(fight.risen, { boss: 'undying-gardener', arena: true, kayaInArena: true }, '앞마당에 들어서면 정원지기가 일어서고 카야는 결계 안에 남는다');
+    assert.equal(fight.phaseTwo.phase, 2);
+    assert.ok(fight.phaseTwo.creepers >= 2, `2페이즈에 덩굴이가 기어 올라온다 (${fight.phaseTwo.creepers})`);
+    assert.deepEqual(fight.after, { boss: false, fenced: false, creepers: 0, step: 12, bronze: 1 }, '정원지기와 함께 덩굴이가 풀어지고 중간 보상을 받는다');
+  } finally {
+    await evaluate(`localStorage.removeItem('untitled-rpg.quests'); ${stash === null ? `localStorage.removeItem('untitled-rpg.companion')` : `localStorage.setItem('untitled-rpg.companion', ${JSON.stringify(stash)})`}; true`);
+  }
+});

@@ -44,6 +44,8 @@ const MELEE_LUNGE_BY_KIND: Partial<Record<MonsterKind, MeleeLungeConfig>> = {
   'spring-snail': { distance: 40, stopGap: 46, reachForward: 52, radiusX: 72, radiusY: 54 },
   'stone-sentry': { distance: 22, stopGap: 50, reachForward: 54, radiusX: 72, radiusY: 54 },
   'frost-beetle': { distance: 60, stopGap: 44, reachForward: 48, radiusX: 70, radiusY: 52 },
+  // 정원지기의 물줄기 채찍: 몸이 크고 물줄기가 길게 뻗는다.
+  'undying-gardener': { distance: 70, stopGap: 70, reachForward: 120, radiusX: 112, radiusY: 74 },
 };
 
 const TURN_RATE_BY_KIND: Partial<Record<MonsterKind, number>> = {

@@ -155,7 +155,7 @@ test('강 끝의 약속을 처음부터 끝까지 진행할 수 있다', async (
   assert.equal(end.completed?.id, 'river-end-promise');
   assert.deepEqual(end.completed.rewardItems.map(i => i.id), ['ren-road-map', 'linea-letter-willow']);
   assert.equal(three.chapterThreeMainTwoDone(end.state), true);
-  assert.equal(end.next, undefined, '아직 메인 3은 없다');
+  assert.equal(end.next?.id, 'undying-garden', '메인 3 시들지 않는 정원이 이어진다');
 });
 
 test('렌의 지도값: 제값 300골드, 수확제 이야기로 반값, 나머지를 치렀는지 저장한다', async () => {
@@ -274,4 +274,143 @@ test('메인 2의 사람·살펴볼 자리는 걸을 수 있는 곳에 있다', 
   for (const p of three.REN_LEAVE_PATH) assert.ok(walkable(MAPS['willow-village'], p.x, p.y), '렌이 떠나는 길');
   const basque = chapterTwoNpcs(at(3), 'in-willow-station').find(n => n.id === 'basque');
   assert.ok(Math.hypot(basque.x - three.LETTER_TABLE.x, basque.y - three.LETTER_TABLE.y) > 220, '편지 탁자와 바스크의 대화 자리가 겹치지 않는다');
+});
+
+test('강 끝의 약속을 끝내면 메인 3 "시들지 않는 정원"이 이어지고, 그때부터 순례자 길이 열린다', async () => {
+  const three = await import('../src/story/chapterThree.ts');
+  assert.equal(three.pilgrimRoadOpen(continueMainQuest(doneUpTo('white-flower-mark'))), false);
+  const state = continueMainQuest(doneUpTo('river-end-promise'));
+  assert.equal(three.gardenStep(state), 0);
+  assert.equal(three.pilgrimRoadOpen(state), true);
+  assert.equal(state['undying-garden']?.status, 'active');
+});
+
+test('시들지 않는 정원을 처음부터 끝까지 진행할 수 있다', async () => {
+  const three = await import('../src/story/chapterThree.ts');
+  const { chapterTwoNpcs, chapterTwoSpots, chapterTwoDialogue } = await import('../src/story/chapterTwo.ts');
+  const { stepRewardsBetween } = await import('../src/story/quests.ts');
+  const POND = 'pond-village';
+  let state = continueMainQuest(doneUpTo('river-end-promise'));
+  const inspect = spot => {
+    assert.deepEqual(chapterTwoSpots(state, POND).map(s => s.id), [`story-${spot}`], `단계 ${three.gardenStep(state)}의 살펴볼 자리`);
+    state = recordEvent(state, { type: 'inspect', spot, map: POND }).state;
+  };
+  const kill = (monster, encounter) => { state = recordEvent(state, { type: 'kill', map: POND, monster, ...(encounter ? { encounter } : {}) }).state; };
+  const talk = npc => { const r = talkTo(npc, state); state = r.state; return r; };
+  const people = () => chapterTwoNpcs(state, POND).map(n => n.id);
+
+  // 1. 멈춘 꽃밭
+  assert.ok(!people().includes('kaya'), '골목을 살펴보기 전에는 카야가 없다');
+  assert.ok(people().includes('enok') && people().includes('odel'));
+  assert.equal(three.pondBound(state), 'tight');
+  assert.equal(three.pondFlooded(state), true);
+  inspect('flooded-lane');
+  assert.ok(people().includes('kaya'), '골목 끝에서 카야가 활을 겨눈다');
+  assert.equal(three.kayaFightsAlong(state, POND), false);
+  assert.equal(three.pondRestart(state)?.x, three.POND_ENTRY?.x ?? (await import('../src/world/pondVillage.ts')).POND_ENTRY.x);
+  assert.ok(talk('kaya').lines.some(l => /열흘 전/.test(l.text)));
+  assert.equal(three.kayaFightsAlong(state, POND), true, '카야와 이야기한 뒤부터 함께 싸운다');
+  assert.equal(three.kayaFightsAlong(state, 'pilgrim-road'), false, '연못골에서만');
+  assert.ok(!people().includes('kaya'), '함께 싸우는 동안 카야는 서 있는 사람이 아니다');
+  assert.ok(talk('enok').lines.some(l => /어머니 품/.test(l.text)));
+
+  // 2. 물길을 따라: 시든 꽃 → 물길 셋(수로지기 → 수문)
+  inspect('wilted-flower');
+  for (const id of three.CHANNEL_ORDER ?? ['west', 'north', 'east']) {
+    const spawns = three.chapterThreeSpawns(state, POND);
+    assert.deepEqual(spawns.filter(s => s.key === 'channel-keeper').map(s => s.id), [`keeper-${id}`], `${id} 물길에는 수로지기 하나`);
+    assert.equal(spawns.filter(s => s.key === 'pondweed-creeper').length, three.POND_CREEPERS.length, '골목의 물풀 덩굴이');
+    const step = three.gardenStep(state);
+    kill('pondweed-creeper');
+    assert.equal(three.gardenStep(state), step, '덩굴이를 잡아도 수로지기 단계는 넘어가지 않는다');
+    kill('channel-keeper');
+    assert.equal(three.sluiceClosed(state, id), false);
+    inspect(`sluice-${id}`);
+    assert.equal(three.sluiceClosed(state, id), true, `${id} 수문을 내렸다`);
+  }
+  assert.equal(three.pondFlooded(state), false, '물길 셋을 막으면 골목의 물이 빠진다');
+  assert.deepEqual(three.chapterThreeSpawns(state, POND), [], '앞마당으로 갈 때는 더 나오지 않는다');
+
+  // 3. 시들지 않는 정원지기
+  inspect('shrine-yard');
+  assert.equal(three.gardenerActive(state, POND), true);
+  const before = state;
+  kill('pondweed-creeper');
+  assert.equal(three.gardenStep(state), 11, '보스전의 덩굴이는 세지 않는다');
+  kill('undying-gardener', 'undying-gardener');
+  assert.equal(three.gardenerActive(state, POND), false);
+  assert.deepEqual(stepRewardsBetween(before, state).map(r => r.reward), [{ xp: 600, gold: 250, items: [{ id: 'bronze-ingot', count: 1 }] }], '정원지기를 쓰러뜨리면 중간 보상');
+  assert.equal(three.pondBound(state), 'loose', '물이 빠지며 덩굴이 느슨해진다');
+  inspect('fallen-petal');
+  assert.ok(three.CHAPTER_THREE_INSPECTIONS['story-fallen-petal'].length > 0);
+  inspect('loosened-vines');
+
+  // 4. 다시 흐르는 아침
+  assert.equal(three.gardenStep(state), 14);
+  assert.equal(three.pondBound(state), undefined, '사람들이 풀려났다');
+  assert.equal(three.kayaFightsAlong(state, POND), false, '아침부터 카야는 모닥불 곁에 선다');
+  assert.ok(people().includes('kaya'));
+  for (const id of three.CHANNEL_ORDER ?? ['west', 'north', 'east']) assert.equal(three.sluiceClosed(state, id), false, '마을 사람들이 수문을 다시 올렸다');
+  const enok = talk('enok');
+  assert.ok(enok.lines.some(l => /묶을 수도/.test(l.text)));
+  assert.ok(!people().includes('enok') && !people().includes('pilgrim-a'), '에녹 일행은 먼저 길을 나선다');
+  assert.ok(talk('odel').lines.some(l => /늦출 수는 있지만/.test(l.text)));
+  assert.ok(talk('kaya').lines.some(l => /여기 남을래/.test(l.text)));
+
+  // 5. 흰 꽃의 길
+  inspect('relay-reply');
+  assert.ok(people().includes('fork-pilgrim'), '갈림길에 순례자가 쉬고 있다');
+  const end = talk('fork-pilgrim');
+  assert.equal(end.completed?.id, 'undying-garden');
+  assert.ok(end.lines.some(l => /미렐/.test(l.text)), '미렐의 이름이 처음 들린다');
+  assert.deepEqual(end.completed.rewardItems, [{ id: 'bronze-ingot', count: 1 }]);
+  assert.equal(three.chapterThreeMainThreeDone(end.state), true);
+  assert.equal(end.next, undefined, '3장은 여기서 끝난다');
+  assert.equal(three.pondRestOpen(state), true, '오델의 모닥불에서 쉬어 갈 수 있다');
+  assert.equal(three.pondRestart(state), undefined);
+  assert.ok(!people().includes('fork-pilgrim'), '순례자는 지나갔다');
+  assert.ok(chapterTwoDialogue('odel', state)?.length && chapterTwoDialogue('kaya', state)?.length);
+});
+
+test('미렐의 이름은 갈림길에서 처음 듣고, 그 전의 연못골 대사에는 나오지 않는다', async () => {
+  const three = await import('../src/story/chapterThree.ts');
+  const quest = QUESTS.find(q => q.id === 'undying-garden');
+  const earlier = [...quest.offer, ...quest.steps.slice(0, -1).flatMap(s => s.lines ?? []),
+    ...Object.entries(three.CHAPTER_THREE_INSPECTIONS).filter(([id]) => /flooded|wilted|sluice|shrine|petal|vines|relay/.test(id)).flatMap(([, l]) => l)];
+  assert.ok(earlier.length > 10);
+  for (const line of earlier) assert.ok(!/미렐/.test(line.text), line.text);
+});
+
+test('메인 3의 사람·살펴볼 자리·적·쉼터는 걸을 수 있는 곳에 있고, 모닥불 곁 사람들은 대화 자리가 겹치지 않는다', async () => {
+  const three = await import('../src/story/chapterThree.ts');
+  const pondMap = await import('../src/world/pondVillage.ts');
+  const { chapterTwoSpots } = await import('../src/story/chapterTwo.ts');
+  const POND = MAPS['pond-village'];
+  const quest = QUESTS.find(q => q.id === 'undying-garden');
+  const base = continueMainQuest(doneUpTo('river-end-promise'));
+  for (let step = 0; step < quest.steps.length; step++) {
+    const state = { ...base, 'undying-garden': { status: 'active', step, count: 0 } };
+    const npcs = three.chapterThreeNpcs(state, 'pond-village');
+    for (const npc of npcs) {
+      assert.ok(walkable(POND, talkSpot(npc).x, talkSpot(npc).y), `단계 ${step} ${npc.id} 말 거는 자리`);
+      assert.ok(!findExit(POND, npc.x, npc.y), `단계 ${step} ${npc.id}는 출구 밖`);
+    }
+    // 이 단계에 말을 걸어야 하는 사람은 다른 사람과 대화 자리가 220px 넘게 떨어져 있다.
+    const target = quest.steps[step].event === 'talk' ? quest.steps[step].npc : undefined;
+    const who = npcs.find(n => n.id === target);
+    if (who) {
+      for (const other of npcs) {
+        if (other === who) continue;
+        const d = Math.hypot(talkSpot(other).x - talkSpot(who).x, talkSpot(other).y - talkSpot(who).y);
+        assert.ok(d > 200, `단계 ${step}: ${who.id}와 ${other.id}가 너무 가깝다 (${Math.round(d)})`);
+      }
+    }
+    for (const spot of chapterTwoSpots(state, 'pond-village')) assert.ok(walkable(POND, spot.x, spot.y), `단계 ${step} ${spot.id}`);
+    for (const spawn of three.chapterThreeSpawns(state, 'pond-village')) assert.ok(walkable(POND, spawn.x, spawn.y), `단계 ${step} ${spawn.id}`);
+  }
+  for (const p of three.ENOK_LEAVE_PATH) assert.ok(walkable(POND, p.x, p.y), '에녹 일행이 떠나는 길');
+  assert.ok(walkable(POND, pondMap.POND_ENTRY.x, pondMap.POND_ENTRY.y), '연못골 어귀(다시 일어나는 자리)');
+  const rest = REST_POINTS['pond-village'];
+  assert.ok(walkable(MAPS[rest.map], rest.at.x, rest.at.y), '연못골 모닥불 쉼터');
+  assert.ok(walkable(POND, three.SHRINE_YARD.x, three.SHRINE_YARD.y));
 });

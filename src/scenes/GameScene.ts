@@ -15,14 +15,14 @@ import { App } from '@capacitor/app';
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
 import { attackBladeSweep, bladeHitsEllipse, type Blade } from '../combat/blade';
 import { CombatEffects, type AttackEffect } from '../combat/CombatEffects';
-import { Enemy } from '../combat/Enemy';
+import { Enemy, type HazardKind } from '../combat/Enemy';
 import { preloadMonsterArt, MonsterSprite, preloadMonsters } from '../combat/MonsterSprite';
 import { WHITE_FLOWER_STAFF_TEXTURE } from '../world/riverRoad';
 import { MistThreads } from '../combat/MistThreads';
 import { MistWeaverClones, preloadMistWeaverClones } from '../combat/MistWeaverClones';
 import { MistWeaverEffects, preloadMistWeaverEffects } from '../combat/MistWeaverEffects';
 import { FogApparition, placePreviewBell, preloadFogEncounter, SHRINE_BELL_SPOT, SIA_APPARITION_SPOT } from '../story/fogApparition';
-import { ASH_SLOW, CORROSION_MARK, MONSTERS, enemyHitReaches, isCharger, monsterDamageTaken, shellBlocks, type EnemyHit, type EnemyKey } from '../combat/monsterTypes';
+import { ASH_SLOW, CORROSION_MARK, MONSTERS, WATER_PUDDLE, enemyHitReaches, isCharger, monsterDamageTaken, shellBlocks, type EnemyHit, type EnemyKey } from '../combat/monsterTypes';
 import { ABSORB, ABSORB_LOOK, NO_ABSORB, absorbDamageScale, absorbElementOf, absorbParry, absorbReach, activeAbsorb, elementReady, insidePool, spendElement, type AbsorbState } from '../combat/absorb';
 import { STAGGER, staggerDamageMultiplier, staggerStunRatio } from '../combat/stagger';
 import { isJustDodge, slowMotionScale, strikeReaches } from '../combat/justDodge';
@@ -79,7 +79,7 @@ import {
   RESONANCE,
   BLOCK,
 } from '../config';
-import { DUSK_MOTH_LEVEL, levelHint, spawnLevel, xpForKill } from '../combat/monsterLevel';
+import { DUSK_MOTH_LEVEL, GARDENER_LEVEL, levelHint, spawnLevel, xpForKill } from '../combat/monsterLevel';
 import { STAT_IDS, STAT_INFO, allocate, deriveStats, mitigate, pointsLeft, totalStats, type DerivedStats, type StatId } from '../entities/attributes';
 import { CHARACTER_SAVE_KEY, newCharacter, parseCharacter, serializeCharacter, type CharacterData } from '../entities/characterData';
 import {
@@ -136,10 +136,10 @@ import { justDodgeWindowMs, loadSettings, saveSettings, sizeScale, type Settings
 import { DIALOGUES, HERO_NAME } from '../story/dialogues';
 import { findInteractable, talkChoices, type Interactable } from '../world/interactables';
 import { MARKER_STYLE, Npc, preloadNpcs, type NpcCombatActs } from '../entities/Npc';
-import { BLESS_DURATION_MS, blessDamageScale, blessedTaken, type NpcCombatAlly } from '../entities/npcCombat';
+import { BLESS_DURATION_MS, blessDamageScale, blessedTaken, fighterSkills, insideTrap, isFighterSkin, type NpcCombatAlly } from '../entities/npcCombat';
 import { preloadNpcStoryActions, SIA_UNLIT_LANTERN } from '../entities/npcStoryActions';
 import { BRONZE_ART, placeBronzeProp, preloadBronzeArt, registerBronzeArt } from '../world/bronzeArt';
-import { NPCS, nextStressCount, stressNpcs } from '../world/npcs';
+import { NPCS, nextStressCount, npcSkin, stressNpcs } from '../world/npcs';
 import { drawFerryArtPreview, preloadFerryArtPreview } from '../world/ferryArtPreview';
 import { chapterTwoPreviewNpcs, isCastPreviewGroup, isFerryArtPreview, previewCastNpcs, type CastPreviewGroup } from '../world/chapterTwoNpcs';
 import { SWAMP_MAW as SWAMP_MAW_POINT, SWAMP_MAW_LEVEL, swampMawActive, warehouseDoorBlock, warehouseStealth, WAREHOUSE_SENTRIES, WAREHOUSE_WORKERS, WAREHOUSE_CAUGHT_LINES, WAREHOUSE_BELL, WAREHOUSE_LEDGER, RIVERBANK_HERO, BELL_CLAPPER, FISHER_REUNION } from '../story/chapterTwo';
@@ -156,8 +156,14 @@ import { WILLOW_DOCK_END } from '../world/willowVillage';
 import { CLINIC_BED_SPOT, HOME_BED_SPOT, REST_POINTS, herbBonus, REST_SAVE_KEY, canRest, parseRestPoint, serializeRestPoint, type RestPointId } from '../story/restPoints';
 import { DUSK_MOTH_POINTS, SIA_KNOT_SPOT, chapterPhase, raidDoorBlock, chapterNpcs, chapterSpots, chapterDialogue, chapterCanTalk, hasDuskMoths, lineaRecovery, isDusk, raidSpawns, raidSpawnsAnyStep, villageSignDialogue, INSPECTION_LINES, type RaidSpawn } from '../story/chapterOne';
 import { BOSS, entersPhaseTwo } from '../combat/bossPattern';
+import { GARDENER, creepersToSpawn } from '../combat/undyingGardener';
+import { GardenSkills } from '../combat/GardenSkills';
+import { WaterPuddles } from '../combat/WaterPuddles';
+import { PondStage, drawPilgrimPath } from '../world/PondStage';
+import { CHANNELS, CHANNEL_ORDER, GARDEN_ARENA, GARDENER_RISE, POND_FIRE, SHRINE_WELL, SOUTHEAST_FORK, WILTED_FLOWER } from '../world/pondVillage';
+import { CREEPER_LEVEL, ENOK_LEAVE_PATH, GARDEN_CREEPER_POINTS, GARDEN_QUEST, POND_ART, gardenStep, gardenerActive, kayaFightsAlong, pilgrimRoadOpen, pondRestOpen, pondRestart } from '../story/chapterThree';
 import { SWAMP_MAW, type MidBossId } from '../combat/swampMaw';
-import { COMPANION, COMPANION_SAVE_KEY, canEngage, companionDamage, companionNpcDef, followPlan, followSpot, isCompanionId, parseCompanion, type CompanionId } from '../entities/companion';
+import { COMPANION, COMPANIONS, COMPANION_SAVE_KEY, canEngage, companionDamage, companionNpcDef, followPlan, followSpot, isCompanionId, parseCompanion, type CompanionId } from '../entities/companion';
 import { ARENA, bossLanding, chooseArena, entryPoint, insideArena, pushTowardArena, type Arena } from '../combat/bossArena';
 import { BossHud } from '../ui/BossHud';
 import { MistHoldout } from '../combat/MistHoldout';
@@ -447,6 +453,19 @@ export class GameScene extends Phaser.Scene {
   /** 지금 연출의 걷는 빠르기 (오프닝·축제가 다르다) */
   private cutsceneWalkScale = OPENING_WALK_SCALE;
   private passScenery?: EastPassScenery;
+  /** 3장 메인 3 연못골: 연못·물길·수문·덩굴을 그린다(world/PondStage.ts) */
+  private pondStage?: PondStage;
+  /** 물풀 덩굴이가 떨어진 자리, 비 장막이 적신 땅의 얕은 물웅덩이 (밟으면 조금 느려진다) */
+  private waterPuddles?: WaterPuddles;
+  /** 정원지기의 기술 그림 (예고 원·물기둥·비 장막) */
+  private gardenSkills?: GardenSkills;
+  /** 비 장막 동안 다음 젖은 땅이 고일 때 */
+  private downpourPuddleAt = 0;
+  /** 정원지기가 물을 부를 때와 2페이즈에 기어 올라온 물풀 덩굴이 (정원지기가 쓰러지면 함께 흩어진다) */
+  private gardenCreepers = new Set<Enemy>();
+  /** 카야의 덫: 놓인 자리, 걸리기 시작하는 때(armAt), 사라지는 때. 걸린 적은 잠깐 묶인다. */
+  private allyTraps: Array<{ x: number; y: number; armAt: number; until: number; bindMs: number; radiusX: number; radiusY: number }> = [];
+  private trapGraphics?: Phaser.GameObjects.Graphics;
   private ferryScenery?: FerryScenery;
   private festivalStage?: FestivalStage;
   /** 퀘스트 6 "밤의 종소리"의 종소리·안개 길 */
@@ -539,6 +558,8 @@ export class GameScene extends Phaser.Scene {
   private riverAnglers: Enemy[] = [];
   /** 3장 메인 1의 단계에 따라 나오는 적 (여울 미끄럼이 무리, 버들밭 사냥개 무리) */
   private chapterThreeFoes: Enemy[] = [];
+  /** 이 맵에 이미 둔 3장 단계 적의 id (같은 적을 두 번 두지 않는다) */
+  private chapterThreeFoeIds = new Set<string>();
   /** 습격의 밤 그늘. Rectangle의 반투명 채우기는 Phaser 4에서 훨씬 옅게 그려져 Graphics로 그린다. */
   private chapterShade?: Phaser.GameObjects.Graphics;
   /** 마을의 가게 문 위 퀘스트 표시: 안에 있는 사람의 표시를 문 위에 보여 준다. */
@@ -759,6 +780,7 @@ export class GameScene extends Phaser.Scene {
     this.storyEnemies = new Set();
     this.riverAnglers = [];
     this.chapterThreeFoes = [];
+    this.chapterThreeFoeIds = new Set();
     this.stealth = undefined;
     this.storyProps = undefined;
     this.chapterShade = undefined;
@@ -902,6 +924,13 @@ export class GameScene extends Phaser.Scene {
     this.afterglowNote = '';
     this.passScenery = undefined;
     this.ferryScenery = undefined;
+    this.pondStage = undefined;
+    this.waterPuddles = undefined;
+    this.gardenSkills = undefined;
+    this.downpourPuddleAt = 0;
+    this.gardenCreepers = new Set();
+    this.allyTraps = [];
+    this.trapGraphics = undefined;
     this.festivalRaiders = [];
     this.carriedResonance = undefined;
     this.resonanceCharge = 0;
@@ -956,6 +985,8 @@ export class GameScene extends Phaser.Scene {
     preloadNpcs(this, [...NPCS, FERN, ...this.map.npcs, ...GUARDS, ...chapterTwoPreviewNpcs({ x: 0, y: 0 }),
       ...(this.mapId === 'ferry-village' || this.mapId === 'reed-swamp' || this.mapId.startsWith('in-ferry-') || this.mapId === 'mist-island' ? FERRY_PEOPLE : []),
       ...(this.mapId === 'river-road' ? RIVER_ROAD_PILGRIM_ART : []),
+      // 연못골: 단계마다 바뀌는 사람들과 함께 싸우는 카야(동료 그림)
+      ...(this.mapId === 'pond-village' ? [...POND_ART, companionNpcDef('kaya', { x: 0, y: 0 })] : []),
       ...chapterTwoNpcs(this.quests, this.mapId), ...this.islandActionNpcs()], !!preview);
     if (isFerryArtPreview(preview)) preloadFerryArtPreview(this, preview);
     preloadStorySpotArt(this, this.mapId);
@@ -979,6 +1010,14 @@ export class GameScene extends Phaser.Scene {
     registerBronzeArt(this);
     this.walkArea = buildMap(this, this.map);
     if (this.mapId === 'east-pass') this.passScenery = new EastPassScenery(this);
+    // 3장 메인 3: 순례자 길의 흙길, 연못골의 연못·물길·수문·사당과 물웅덩이·정원지기의 기술
+    if (this.mapId === 'pilgrim-road') drawPilgrimPath(this, 'pilgrim-road');
+    if (this.mapId === 'pond-village') {
+      drawPilgrimPath(this, 'pond-village');
+      this.pondStage = new PondStage(this);
+      this.waterPuddles = new WaterPuddles(this);
+      this.gardenSkills = new GardenSkills(this);
+    }
     if (this.mapId === 'ferry-village' && this.quests['mist-weaver']?.status !== 'done') this.ferryScenery = new FerryScenery(this);
     // 종소리의 밤, 여관 주인이 물가에 닿은 뒤에는 강 위에 안개 길이 깔려 있다.
     if (this.mapId === 'ferry-village' && ferryNightStep(this.quests) === 2) this.nightBellStage = new NightBellStage(this, { fogPath: true });
@@ -1009,6 +1048,7 @@ export class GameScene extends Phaser.Scene {
     this.placeAfterglowGlow();
     this.reflectedGraphics = this.add.graphics().setDepth(9000);
     this.allyShotGraphics = this.add.graphics().setDepth(9000);
+    this.trapGraphics = this.add.graphics().setDepth(-46);
     this.blessGround = this.add.graphics().setDepth(-47);
     this.buildUi();
     this.damageNumbers = new DamageNumbers(this);
@@ -1341,6 +1381,8 @@ export class GameScene extends Phaser.Scene {
     this.islandStage?.update(time, { x: this.player.x, y: this.player.y, facing: this.player.facing }, this.holdout?.shadowBodies);
     this.passScenery?.update(time, this.player);
     this.ferryScenery?.update(time);
+    this.pondStage?.update(time);
+    this.updatePond(time);
     this.updateFestivalRaiders(time, gameStep);
     this.updateRespawns(time);
     this.updateBoss(time, dt);
@@ -1367,6 +1409,7 @@ export class GameScene extends Phaser.Scene {
     this.updateNpcCombat(time, dt);
     this.updateCompanion(time, dt);
     this.updateAllyShots(time);
+    this.updateAllyTraps(time);
     this.drawBlessings();
     this.nav.setTarget(this.player.x, this.player.y);
     for (const enemy of this.enemies) {
@@ -1421,13 +1464,61 @@ export class GameScene extends Phaser.Scene {
         const enemy = this.enemies[id];
         if (enemy) this.allyStrike(npc, enemy, damageOf(enemy, damage), time);
       },
-      shoot: (id, damage, travelMs) => {
+      // 연사(카야)는 화살마다 delayMs씩 늦게 시위를 떠난다. 떠나기 전에는 그리지 않는다(updateAllyShots).
+      shoot: (id, damage, travelMs, delayMs = 0) => {
         const enemy = this.enemies[id];
         if (!enemy) return;
-        this.allyShots.push({ npc, enemy, fromX: npc.x, fromY: npc.y, startAt: time, arriveAt: time + travelMs, damage: damageOf(enemy, damage) });
+        const startAt = time + delayMs;
+        this.allyShots.push({ npc, enemy, fromX: npc.x, fromY: npc.y, startAt, arriveAt: startAt + travelMs, damage: damageOf(enemy, damage) });
       },
       bless: (allyId) => this.allyBless(allyId),
+      trap: (x, y) => this.placeAllyTrap(npc, x, y, time),
     };
+  }
+
+  /** 카야의 덫: 적의 발밑에 놓는다. armMs 뒤부터 lifeMs 동안, 처음 밟은 보통 적 하나를 bindMs 묶는다(보스는 묶지 않는다). */
+  private placeAllyTrap(npc: Npc, x: number, y: number, time: number): void {
+    const skin = npc.def.skin ?? npcSkin(npc.def);
+    const rules = isFighterSkin(skin) ? fighterSkills(skin).trap : undefined;
+    if (!rules) return;
+    if (this.allyTraps.length >= 3) this.allyTraps.shift();
+    this.allyTraps.push({ x, y, armAt: time + rules.armMs, until: time + rules.armMs + rules.lifeMs,
+      bindMs: rules.bindMs, radiusX: rules.radiusX, radiusY: rules.radiusY });
+  }
+
+  /** 덫: 걸린 적을 묶고 사라진다. 놓인 동안 바닥에 나무 테와 덩굴 올가미를 그린다. */
+  private updateAllyTraps(time: number): void {
+    const g = this.trapGraphics;
+    g?.clear();
+    if (!this.allyTraps.length) return;
+    this.allyTraps = this.allyTraps.filter((trap) => {
+      if (time >= trap.until) return false;
+      const armed = time >= trap.armAt;
+      if (armed) {
+        const caught = this.enemies.find(e => e.character.alive && !e.boss && !e.midBoss && !e.untouchable
+          && insideTrap(trap, trap, e.character.x, e.character.y));
+        if (caught) {
+          const c = caught.character;
+          caught.interrupt(time, trap.bindMs);
+          c.knockback.set(0, 0);
+          c.flash(0xd8f0b0);
+          this.progressEffects.showPopup(c.x, c.y - 150, '덫에 걸렸다', '#d8f0b0');
+          this.impacts.dust(c.x, c.y, 6, time, 60);
+          return false;
+        }
+      }
+      if (g) {
+        const a = armed ? 0.9 : 0.45;
+        g.lineStyle(4, 0x7a5a36, a).strokeEllipse(trap.x, trap.y, trap.radiusX * 2, trap.radiusY * 2);
+        g.lineStyle(2, 0x5f8a3a, a).strokeEllipse(trap.x, trap.y, trap.radiusX * 1.3, trap.radiusY * 1.3);
+        for (let i = 0; i < 6; i++) {
+          const angle = i / 6 * Math.PI * 2;
+          g.lineBetween(trap.x + Math.cos(angle) * trap.radiusX * 0.65, trap.y + Math.sin(angle) * trap.radiusY * 0.65,
+            trap.x + Math.cos(angle) * trap.radiusX, trap.y + Math.sin(angle) * trap.radiusY);
+        }
+      }
+      return true;
+    });
   }
 
   /**
@@ -1486,6 +1577,7 @@ export class GameScene extends Phaser.Scene {
     this.allyShots = this.allyShots.filter((shot) => {
       const c = shot.enemy.character;
       if (!c.alive || shot.enemy.untouchable) return false;
+      if (time < shot.startAt) return true;
       const t = shot.arriveAt <= shot.startAt ? 1 : Math.min(1, (time - shot.startAt) / (shot.arriveAt - shot.startAt));
       if (t >= 1) {
         this.allyStrike(shot.npc, shot.enemy, shot.damage, time);
@@ -1530,7 +1622,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   private defenderTarget(enemy: Enemy): Npc | undefined {
-    if (enemy.boss) return;
+    // 보스와 중간 보스는 주인공만 노린다.
+    if (enemy.boss || enemy.midBoss) return;
     const c = enemy.character;
     const playerDistance = Math.hypot(this.player.x-c.x, this.player.y-c.y);
     // 습격의 적은 가까운 수비대를, 어느 적이든 가까운 동료를 노릴 수 있다.
@@ -2016,6 +2109,10 @@ export class GameScene extends Phaser.Scene {
     // 퀘스트 10(마르타의 노래)을 받기 전에는 나루 북쪽 끝 흙길로 주물터에 올라가지 않는다.
     if (this.mapId === 'ferry-village' && exit.to === 'abandoned-foundry' && !foundryOpen(this.quests)) {
       return '강 상류로 올라갈 일은 아직 없다';
+    }
+    // 3장 메인 3을 받기 전에는 버들목 남동쪽 흙길로 순례자 길에 나서지 않는다.
+    if (this.mapId === 'willow-village' && exit.to === 'pilgrim-road' && !pilgrimRoadOpen(this.quests)) {
+      return '남동쪽 순례자 길로 떠날 때가 아직 아니다';
     }
     // 고갯길 쉼터 일정(pass-shelter) 완료 전에는 물안개 나루로 조기 진입할 수 없다.
     if (this.mapId === 'east-pass' && exit.to === 'ferry-village' && !ferryOpen(this.quests)) {
@@ -2708,7 +2805,9 @@ export class GameScene extends Phaser.Scene {
     if (gait !== 'idle') this.lastMoveGait = gait;
     const guardSpeedScale = chargingParry ? BLOCK.chargeMoveScale : this.blocking ? BLOCK.moveScale : 1;
     const indoorScale = indoors ? LOCOMOTION.indoorSpeedScale : 1;
-    const maxSpeed = PLAYER_SPEED * (this.now < this.slowedUntil ? this.slowSpeedScale : 1)
+    // 얕은 물웅덩이(물풀 덩굴이·비 장막)는 다른 둔화와 겹치지 않고 더 느린 쪽만 받는다.
+    const puddleScale = this.waterPuddles?.slows(player.x, player.y, this.now) ? WATER_PUDDLE.speedScale : 1;
+    const maxSpeed = PLAYER_SPEED * Math.min(this.now < this.slowedUntil ? this.slowSpeedScale : 1, puddleScale)
       * guardSpeedScale * indoorScale * resonanceSpeed(this.resonating, RESONANCE);
 
     let stepStarted = false;
@@ -3898,6 +3997,10 @@ export class GameScene extends Phaser.Scene {
         if (spot === 'sia-illusion') this.islandStage?.dissolveSia(this.now);
         // 3장 메인 2: 강길 끝 나루터에 닿으면 조안이 동료에서 빠져 잔교 끝에 선다(다음 단계에서 말을 건다).
         if (spot === 'willow-dock' && joanLeftParty(this.quests)) this.joanStaysAtDock();
+        // 3장 메인 3: 느슨해진 덩굴을 끊으면 사람들을 꺼내고, 약초 차를 나눈 다음 날 아침으로 넘어간다.
+        if (spot === 'loosened-vines' && gardenStep(this.quests) === 14) {
+          this.transitionToMorning({ x: POND_FIRE.x + 150, y: POND_FIRE.y + 130 }, 'pond-village', { title: '다시 흐르는 아침', sub: '덩굴을 끊고 사람들을 꺼냈다 · 연못골' });
+        }
         if (spot === 'island-cocoons' && islandBefore === 4 && mistIslandStep(this.quests) === 5) {
           this.transitionToMorning({ x: EVAN_AT_JOAN.x - 40, y: EVAN_AT_JOAN.y + 150 }, 'mist-island', { title: '사당 마당', sub: '에반과 모르간을 불러왔다' });
         }
@@ -4049,6 +4152,11 @@ export class GameScene extends Phaser.Scene {
           this.npcs.find(n => n.def.id === 'joan')?.setVisible(false);
           this.interactables = this.interactables.filter(spot => spot.id !== 'npc-joan');
           this.startEastBankCrossing();
+        }
+        // 3장 메인 3: 남동쪽 갈림길에서 교단 방면을 바라보며 3장을 마친다.
+        if (quest.completed.id === GARDEN_QUEST) {
+          this.hud.showCallout(`퀘스트 완료: ${quest.completed.title} · 3장 끝`);
+          this.transitionToMorning({ x: SOUTHEAST_FORK.x - 140, y: SOUTHEAST_FORK.y + 40 }, 'pond-village', { title: '흰 꽃이 지나간 길', sub: '3장 끝' });
         }
         // 퀘스트 8을 마치면 그날 밤으로 넘어간다(퀘스트 9: 진짜 종소리에 토비가 사라진다).
         if (quest.completed.id === 'two-bells') this.transitionToMorning({ ...FERRY_NIGHT_START }, 'ferry-village', THAT_NIGHT_CAPTION);
@@ -4355,6 +4463,8 @@ export class GameScene extends Phaser.Scene {
       this.syncRiverAnglers();
       this.syncChapterThreeFoes();
       this.syncRiverRoadPilgrims();
+      this.syncPondPeople();
+      this.syncGuestCompanion();
       this.syncPilgrimStaffCarriers();
     }
     if (!deferShade) this.drawChapterShade(this.scale.gameSize.width);
@@ -4557,10 +4667,51 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  /** 3장 메인 1: 단계가 되면 맵을 다시 열지 않고 그 단계의 적을 둔다(맵마다 한 번만). 쓰러져도 다시 나타나지 않는다(storyEnemies). */
+  /**
+   * 연못골 사람들을 단계에 맞춘다(맵을 다시 열지 않는다). 풀려난 아침에 에녹과 이야기를 마치면 에녹 일행은 남동쪽 갈림길로
+   * 걸어가 떠나고, 답장을 맡긴 뒤에는 갈림길에 순례자가 쉬고 있다. 덩굴과 수문은 PondStage가 다시 그린다.
+   */
+  private syncPondPeople(): void {
+    if (this.mapId !== 'pond-village' || this.previewNpcGroup) return;
+    const defs = chapterThreeNpcs(this.quests, this.mapId) ?? [];
+    const pondPeople = new Set<string>(POND_ART.map(d => d.id));
+    const party = ['enok', 'pilgrim-a', 'pilgrim-b'];
+    for (const npc of [...this.npcs]) {
+      const id = npc.def.id;
+      if (!pondPeople.has(id) || this.leavingNpcs.has(npc)) continue;
+      const def = defs.find(d => d.id === id);
+      if (def && def.x === npc.def.x && def.y === npc.def.y) continue;
+      // 카야는 함께 싸우는 동안 동료로 바뀐다(syncGuestCompanion).
+      if (id === 'kaya' && kayaFightsAlong(this.quests, this.mapId)) continue;
+      if (!def && party.includes(id)) {
+        const i = party.indexOf(id);
+        this.sendNpcAway(npc, ENOK_LEAVE_PATH.map(p => ({ x: p.x + (i - 1) * 50, y: p.y + Math.abs(i - 1) * 30 })), .85);
+        continue;
+      }
+      this.interactables = this.interactables.filter(spot => spot !== npc.spot);
+      this.npcs = this.npcs.filter(n => n !== npc);
+      npc.destroy();
+    }
+    for (const def of defs) {
+      if (this.npcById(def.id)) continue;
+      if (def.id === 'kaya' && kayaFightsAlong(this.quests, this.mapId)) continue;
+      const npc = new Npc(this, def);
+      this.npcs.push(npc);
+      this.interactables.push(npc.spot);
+    }
+    const bound = new Set(['odel', ...party, 'pond-villager-a', 'pond-villager-b', 'pond-villager-c', 'pond-villager-d']);
+    this.pondStage?.sync(this.quests, this.npcs.filter(n => bound.has(n.def.id) && !this.leavingNpcs.has(n))
+      .map(n => ({ x: n.x, y: n.y, height: n.def.height })));
+  }
+
+  /**
+   * 3장: 단계가 되면 맵을 다시 열지 않고 그 단계의 적을 둔다. 같은 적(id)은 이 맵에 머무는 동안 한 번만 둔다.
+   * 쓰러져도 다시 나타나지 않는다(storyEnemies). 연못골의 수로지기는 물길마다 id가 달라 다음 물길로 넘어가면 새로 선다.
+   */
   private syncChapterThreeFoes(): void {
-    if (this.chapterThreeFoes.length) return;
     for (const spawn of chapterThreeSpawns(this.quests, this.mapId)) {
+      if (this.chapterThreeFoeIds.has(spawn.id)) continue;
+      this.chapterThreeFoeIds.add(spawn.id);
       const enemy = new Enemy(this, spawn.key, spawn.x, spawn.y, spawn.level);
       this.enemies.push(enemy);
       this.chapterThreeFoes.push(enemy);
@@ -4913,10 +5064,11 @@ export class GameScene extends Phaser.Scene {
     }
     this.worldMap.setBoats(boats);
     const blockNote = boatBlockNote ?? (this.mapId === 'east-stream' ? '동쪽 고갯길은 떠날 채비를 마친 뒤 열립니다'
+      : this.mapId === 'willow-village' ? '순례자 길은 강 끝의 약속을 마친 뒤 열립니다'
       : ferryNight(this.quests) ? '밤의 종소리가 멈출 때까지 물안개 나루를 떠날 수 없습니다'
       : '습격 중에는 마을 밖 사냥터로 나갈 수 없습니다');
     // 3장 메인 2: 렌의 큰 길 지도를 산 뒤로 버들목 지도에 남동쪽 길(순례자 길 · 연못골)이 보인다. 아직 갈 수는 없다.
-    if (this.mapId === 'willow-village' && renMapBought(this.quests)) {
+    if (this.mapId === 'willow-village' && renMapBought(this.quests) && !pilgrimRoadOpen(this.quests)) {
       this.worldMap.setPlannedRoad({ x: 3420, y: 2700 }, '연못골 · 하얀 샘 (렌의 지도)');
     }
     this.worldMap.show(this.player, { npcs: this.npcs.filter(n => n.visible).map(n => ({ x: n.x, y: n.y })),
@@ -5642,8 +5794,12 @@ export class GameScene extends Phaser.Scene {
    * 부식의 장막(터질 때 범위 안이면 큰 피해와 넉백).
    * 일반 패링으로는 장막을 막지 못하지만, 회피 무적 또는 차지 패링 릴리즈로 파훼할 수 있다.
    */
-  private readonly onBossHazard = (enemy: Enemy, kind: 'pool' | 'veil' | 'emerge', hit: boolean, dirX: number, dirY: number): void => {
+  private readonly onBossHazard = (enemy: Enemy, kind: HazardKind, hit: boolean, dirX: number, dirY: number): void => {
     const player = this.player, now = this.now;
+    if (kind === 'rain' || kind === 'pillar' || kind === 'heal' || kind === 'downpour') {
+      this.onGardenHazard(enemy, kind, hit, dirX, dirY);
+      return;
+    }
     // 진흙 아가리가 발밑에서 튀어 오른다: 막을 수 없고, 구르기 무적이나 물결 밖으로 벗어나 피한다.
     if (kind === 'emerge') {
       const c = enemy.character;
@@ -5660,7 +5816,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     const veil = kind === 'veil';
-    const mud = !!enemy.midBoss;
+    const mud = enemy.midBoss === 'swamp-maw';
     // 차지 패링: 바라보는 8방향(±22.5°)에서 터진 부식의 장막 폭발을 정면으로 받아쳐 장막을 파훼한다(대경직 없음).
     if (veil && hit && player.alive && !this.dialogue.isOpen) {
       const c = enemy.character;
@@ -5695,6 +5851,111 @@ export class GameScene extends Phaser.Scene {
     this.drawHud();
     if (died) this.onPlayerDeath();
   };
+
+  /**
+   * 시들지 않는 정원지기의 기술 (combat/undyingGardener.ts):
+   *  - 물방울 비: 물빛 원 안이면 맞는다. 막을 수 없고, 회피(무적)나 원 밖으로 빠져 피한다.
+   *  - 물기둥: 범위 안이면 크게 맞고 밀려나 흠뻑 젖어 잠시 느려진다. 회피나 차지 패링(정면)으로 파훼한다.
+   *  - 회복 시도: 막아 둔 물길에서는 진흙과 물풀만 떨어지고 체력은 차지 않는다. 연못 기슭에서 물풀 덩굴이가 기어 올라온다.
+   *  - 비 장막: 굵은 비가 화면을 흐리고, 젖은 땅(얕은 물웅덩이)이 고여 걸음을 늦춘다.
+   */
+  private onGardenHazard(enemy: Enemy, kind: 'rain' | 'pillar' | 'heal' | 'downpour', hit: boolean, dirX: number, dirY: number): void {
+    const player = this.player, now = this.now;
+    const cast = enemy.gardenCast;
+    if (kind === 'heal') {
+      this.gardenSkills?.failedHeal(CHANNEL_ORDER.map(id => {
+        const path = CHANNELS[id].path;
+        return { ...path[path.length - 1]! };
+      }), now);
+      this.hud.showCallout('정원지기가 연못 물을 부른다… 막힌 물길에서는 진흙과 물풀만 흘러내린다');
+      this.spawnGardenCreepers(GARDENER.heal.creepers);
+      return;
+    }
+    if (kind === 'downpour') {
+      this.hud.showCallout('굵은 비가 쏟아진다! 정원지기의 얼굴에서 꽃잎만 빛난다');
+      this.cameras.main.shake(260, 0.004);
+      for (let i = 0; i < GARDENER.downpour.puddles; i++) this.addDownpourPuddle(now);
+      this.downpourPuddleAt = now + GARDENER.downpour.puddleEveryMs;
+      return;
+    }
+    if (kind === 'rain' && cast?.drops) this.gardenSkills?.splash(cast.drops, now);
+    if (kind === 'pillar' && cast?.center) {
+      this.gardenSkills?.pillar(cast.center, now);
+      this.cameras.main.shake(260, 0.009);
+      // 차지 패링: 바라보는 8방향(±22.5°)에서 솟구친 물기둥을 정면으로 받아쳐 흩어 버린다.
+      if (hit && player.alive && !this.dialogue.isOpen) {
+        const c = cast.center;
+        const heroDir = player.sprite instanceof HeroSprite ? player.sprite.lookDirection : (player.facing < 0 ? 'left' : 'right');
+        if (isUnboundActive(now, this.unboundUntil, isAttackInGuardDirection(heroDir, c.x - player.x, c.y - player.y))) {
+          const body = enemy.character;
+          const awayX = dirX || (body.x >= player.x ? -1 : 1);
+          this.triggerUnboundCounter(enemy, player.x, player.y - 95, awayX, dirY * 0.25,
+            Math.sign(body.x - player.x) || -awayX, Math.sign(body.y - player.y) * 0.25);
+          return;
+        }
+      }
+    }
+    if (!hit || !player.alive || now < player.invulnerableUntil || this.dialogue.isOpen) return;
+    const pillar = kind === 'pillar';
+    const scale = pillar ? GARDENER.pillar.damageScale : GARDENER.rain.damageScale;
+    const { taken, died } = this.hurtPlayer(enemy, enemy.stats.damage * scale, `${enemy.stats.name}(${pillar ? '솟구치는 물기둥' : '물방울 비'})`, false);
+    this.showDamage(player.x, player.y - 190, taken, '#9fdcff');
+    player.invulnerableUntil = now + PLAYER.invulnerableMs;
+    this.hitStop('hurt');
+    if (pillar) {
+      player.knockback.set(dirX * ENEMY.knockback * 1.5, dirY * ENEMY.knockback * 1.5 * VERTICAL_SPEED_RATIO);
+      if (now >= this.slowedUntil) this.hud.showCallout('흠뻑 젖어 몸이 무거워졌다');
+      this.slowSpeedScale = GARDENER.pillar.slowScale;
+      this.slowedUntil = Math.max(this.slowedUntil, now + GARDENER.pillar.slowMs);
+    }
+    this.drawHud();
+    if (died) this.onPlayerDeath();
+  }
+
+  /** 비 장막: 주인공 둘레에 젖은 땅(조금 큰 물웅덩이)이 하나 고인다 */
+  private addDownpourPuddle(now: number): void {
+    const area = this.walkArea;
+    for (let tries = 0; tries < 6; tries++) {
+      const angle = Math.random() * Math.PI * 2, r = 60 + Math.random() * 200;
+      const x = this.player.x + Math.cos(angle) * r, y = this.player.y + Math.sin(angle) * r * 0.55;
+      if (!area.contains(x, y)) continue;
+      this.waterPuddles?.add(x, y, now, 1.35, 5200);
+      return;
+    }
+  }
+
+  /** 정원지기의 부름으로 연못 기슭에서 물풀 덩굴이가 기어 올라온다 (결계 안, 다시 나오지 않는다) */
+  private spawnGardenCreepers(wanted: number): void {
+    const alive = [...this.gardenCreepers].filter(e => e.character.alive).length;
+    const count = creepersToSpawn(wanted, alive);
+    const points = GARDEN_CREEPER_POINTS.filter(p => !this.arena || insideArena(this.arena, p.x, p.y));
+    for (let i = 0; i < count; i++) {
+      const p = points[(alive + i) % points.length] ?? GARDEN_CREEPER_POINTS[0]!;
+      const creeper = new Enemy(this, 'pondweed-creeper', p.x, p.y, CREEPER_LEVEL);
+      this.enemies.push(creeper);
+      this.storyEnemies.add(creeper);
+      this.gardenCreepers.add(creeper);
+      this.impacts.dust(p.x, p.y, 8, this.now, 70);
+    }
+    if (count > 0 && this.companion?.def.id === 'companion-kaya') this.hud.showCallout('카야: 덩굴이는 내가 맡을게! 넌 저 큰 걸!');
+  }
+
+  /** 연못골: 물풀 덩굴이가 떨어진 자리의 물웅덩이, 비 장막 동안 고이는 젖은 땅, 정원지기의 기술 그림 */
+  private updatePond(time: number): void {
+    if (!this.waterPuddles) return;
+    for (const enemy of this.enemies) {
+      if (enemy.kind !== 'pondweed-creeper') continue;
+      const landing = enemy.takeLanding();
+      if (landing) this.waterPuddles.add(landing.x, landing.y, time);
+    }
+    const gardener = this.enemies.find(e => e.midBoss === 'undying-gardener' && e.character.alive);
+    if (gardener && time < gardener.downpourUntil && time >= this.downpourPuddleAt) {
+      this.addDownpourPuddle(time);
+      this.downpourPuddleAt = time + GARDENER.downpour.puddleEveryMs;
+    }
+    this.waterPuddles.update(time);
+    this.gardenSkills?.update(time, gardener);
+  }
 
   /** 흡수: 정밀 패링으로 막아 낸 적의 힘(속성)을 칼에 tiers단 담고 좌상단 흡수 뱃지를 갱신한다. */
   private gainAbsorb(enemy: Enemy, tiers: number): void {
@@ -6091,6 +6352,16 @@ export class GameScene extends Phaser.Scene {
         yes: '쉬어 가기', no: '돌아가기',
       });
     }
+    // 3장 메인 3을 마친 뒤: 연못골 오델의 모닥불에서 쉬어 간다(바깥 휴식 지점).
+    if (plainTalk && target.id === 'npc-odel' && pondRestOpen(this.quests)) {
+      this.storyChoice?.open(() => this.restWithPresentation('pond-village'), {
+        title: '연못골 모닥불에서 쉬어 가기',
+        text: '오델이 모닥불에 마른 갈대를 얹고 자리를 내준다.',
+        summary: `체력 회복  ·  ${this.player.hp} / ${this.player.maxHp} → ${this.player.maxHp} / ${this.player.maxHp}\n다음 시작 위치  ·  연못골 모닥불`,
+        hint: '휴식은 무료이며 퀘스트 진행과 시간대는 바뀌지 않습니다.',
+        yes: '쉬어 가기', no: '돌아가기',
+      });
+    }
     // 나루 여관 주인: 평소 대화나 퀘스트 안내(진행·완료가 아닌 대화) 뒤에 쉬어 갈지 묻는다.
     if (!quest?.accepted && !quest?.completed && !quest?.progressed && target.id === 'npc-fog-innkeeper' && ferryInnRestOpen(this.quests)) {
       this.storyChoice?.open(() => this.restWithPresentation('ferry-inn'), {
@@ -6414,6 +6685,17 @@ export class GameScene extends Phaser.Scene {
       for (const e of this.enemies) if (e.character.alive && !this.storyEnemies.has(e)) e.kill();
       this.hud.showCallout('늪 한가운데의 진흙이 크게 부풀어 오른다!');
     }
+    // 3장 메인 3: 사당 앞마당(결계 자리)에 들어서면 연못에서 정원지기가 일어선다.
+    if (!this.boss && this.bossWarningEnd === undefined && this.player.alive && !this.opening && !this.dialogue.isOpen
+      && gardenerActive(this.quests, this.mapId) && ![...this.storyEnemies].some(e => e.midBoss && e.character.alive)
+      && insideArena(GARDEN_ARENA, this.player.x, this.player.y)) {
+      this.pendingBoss = [{ key: 'undying-gardener', ...GARDENER_RISE, level: GARDENER_LEVEL, boss: true, midBoss: 'undying-gardener' }];
+      this.bossWarningEnd = this.now + BOSS.warningMs;
+      this.bossHud?.showWarning(GARDENER.name, this.now);
+      this.arena = undefined;
+      this.cameras.main.shake(BOSS.warningMs * 0.3, 0.003);
+      this.hud.showCallout('연못 물이 발치로 밀려온다… 묶인 사람들이 웃으며 "아프지 않아… 쉬어…"');
+    }
     if (this.bossAwaitingApproach && this.player.alive && this.bossWarningEnd === undefined && !this.boss) {
       const bossPoint = raidSpawns(this.quests, this.mapId).find((s) => s.boss);
       if (!bossPoint) this.bossAwaitingApproach = false;
@@ -6424,14 +6706,21 @@ export class GameScene extends Phaser.Scene {
     }
     if (this.bossWarningEnd !== undefined) {
       this.bossHud?.updateWarning(time);
-      if (!this.arena || this.arenaFadeAt !== undefined) this.openArena();
+      // 정원지기의 결계는 연못 남쪽 앞마당에 정해 둔 자리다(위쪽 끝이 연못 기슭에 닿는다).
+      const fixed = this.pendingBoss?.some(b => b.midBoss === 'undying-gardener') ? GARDEN_ARENA : undefined;
+      if (!this.arena || this.arenaFadeAt !== undefined) this.openArena(fixed);
       this.pushIntoArena(dt);
       if (time >= this.bossWarningEnd) this.spawnBoss(time);
     }
     const boss = this.boss;
     if (boss?.midBoss && boss.phase === 2 && !this.midBossPhaseShown && boss.character.alive) {
       this.midBossPhaseShown = true;
-      this.hud.showCallout(`${boss.stats.name}가 진흙을 토해 낸다! 진흙 웅덩이를 피하세요`);
+      if (boss.midBoss === 'undying-gardener') {
+        this.hud.showCallout(`${boss.stats.name}의 몸이 출렁인다! 연못 기슭에서 물풀 덩굴이가 더 기어 올라온다`);
+        this.spawnGardenCreepers(GARDENER.phaseTwoCreepers);
+      } else {
+        this.hud.showCallout(`${boss.stats.name}가 진흙을 토해 낸다! 진흙 웅덩이를 피하세요`);
+      }
       this.cameras.main.shake(300, 0.008);
     }
     if (boss) {
@@ -6456,14 +6745,16 @@ export class GameScene extends Phaser.Scene {
     this.bossHud?.hideWarning();
     this.closeArena();
     for (const spawn of spawns) {
-      // 보스는 결계 안에서 주인공의 반대편에 내려앉는다.
-      const point = spawn.boss && this.arena ? { ...spawn, ...bossLanding(this.arena, this.player, this.arenaOpen) } : spawn;
+      // 보스는 결계 안에서 주인공의 반대편에 내려앉는다. 정원지기는 연못 기슭(정해 둔 자리)에서 솟아오른다.
+      const gardener = spawn.midBoss === 'undying-gardener';
+      const point = spawn.boss && this.arena && !gardener ? { ...spawn, ...bossLanding(this.arena, this.player, this.arenaOpen) } : spawn;
       const enemy = new Enemy(this, point.key, point.x, point.y, point.level, !!point.boss && !point.midBoss, point.midBoss);
       this.enemies.push(enemy);
       // 중간 보스는 이야기 속 적: 다시 나타나지 않고, 처치는 그 싸움(encounter)으로 센다.
       if (point.midBoss) {
         this.storyEnemies.add(enemy);
-        enemy.startMidBoss(time);
+        // 정원지기는 회복 시도 때 솟아오른 연못 기슭으로 물러난다.
+        enemy.startMidBoss(time, gardener ? { ...GARDENER_RISE } : undefined);
         this.midBossPhaseShown = false;
       } else this.raidEnemies.add(enemy);
       if (!point.boss) continue;
@@ -6475,7 +6766,8 @@ export class GameScene extends Phaser.Scene {
       this.impacts.dust(c.x, c.y, 12, time, 90);
       this.impacts.screenFlash(0x2a0010, 0.3, 260);
       this.cameras.main.shake(380, 0.009);
-      this.hud.showCallout(point.midBoss ? `${enemy.stats.name}가 진흙을 뚫고 솟아오른다!` : `${enemy.stats.name}가 결계를 치고 길을 막아선다!`);
+      this.hud.showCallout(gardener ? `${enemy.stats.name}가 연못 물을 끌어올리며 일어선다!`
+        : point.midBoss ? `${enemy.stats.name}가 진흙을 뚫고 솟아오른다!` : `${enemy.stats.name}가 결계를 치고 길을 막아선다!`);
     }
   }
 
@@ -6523,6 +6815,15 @@ export class GameScene extends Phaser.Scene {
     this.bossHud?.hideBar();
     this.bossRoarUntil = 0;
     this.liftArena();
+    if (enemy.midBoss === 'undying-gardener') {
+      // 마지막 물줄기를 우물 쪽으로 뻗다가 흩어지고, 얼굴의 꽃잎이 이제야 시들며 우물가로 떨어진다.
+      const c = enemy.character;
+      this.gardenSkills?.collapse({ x: c.x, y: c.y }, enemy.stats.height, SHRINE_WELL, WILTED_FLOWER, this.now);
+      // 정원지기의 부름으로 올라온 덩굴이는 물이 빠지며 함께 풀어진다.
+      for (const creeper of this.gardenCreepers) if (creeper.character.alive) creeper.kill();
+      this.gardenCreepers.clear();
+      this.downpourPuddleAt = 0;
+    }
     this.impacts.screenFlash(0xffffff, 0.2, 300);
     this.cameras.main.shake(420, 0.01);
     this.hud.showCallout(`${enemy.stats.name}를 쓰러뜨렸다!`);
@@ -6597,7 +6898,30 @@ export class GameScene extends Phaser.Scene {
       id = undefined;
       try { this.storage?.removeItem(COMPANION_SAVE_KEY); } catch { /* 저장소가 막히면 이번 실행 동안만 */ }
     }
+    // 3장 메인 3: 연못골에서는 카야가 함께 싸운다(저장하지 않는 손님, 연못골을 떠나면 따라오지 않는다).
+    if (kayaFightsAlong(this.quests, this.mapId)) id = 'kaya';
     this.companionId = id;
+  }
+
+  /**
+   * 함께 싸우는 손님(카야)을 퀘스트 단계에 맞춘다. 골목 끝에 서 있던 카야와 이야기를 마치면 그 자리에서 동료가 되고,
+   * 덩굴을 다 끊은 아침(단계 14)부터는 다시 모닥불 곁의 사람이 된다.
+   */
+  private syncGuestCompanion(): void {
+    const want = kayaFightsAlong(this.quests, this.mapId);
+    if (want && this.companionId !== 'kaya') {
+      const standing = this.npcById('kaya');
+      const at = standing ? { x: standing.x, y: standing.y } : undefined;
+      if (standing) {
+        this.interactables = this.interactables.filter(spot => spot !== standing.spot);
+        this.npcs = this.npcs.filter(n => n !== standing);
+        standing.destroy();
+      }
+      this.setCompanion('kaya');
+      if (at && this.companion && this.walkArea.contains(at.x, at.y)) this.companion.placeAt(at.x, at.y);
+    } else if (!want && this.companionId === 'kaya') {
+      this.setCompanion(undefined);
+    }
   }
 
   /** 3장 메인 2: 동료 조안을 그 자리에서 떠나보내고, 같은 조안을 사람으로 세워 잔교 끝으로 걸어가게 한다. */
@@ -6655,10 +6979,12 @@ export class GameScene extends Phaser.Scene {
 
   /** 동료를 정하거나(이야기에서 부른다) 떠나보낸다. 저장되어 맵을 옮기거나 다시 켜도 이어진다. */
   setCompanion(id: CompanionId | undefined): void {
+    const wasGuest = !!this.companionId && !!COMPANIONS[this.companionId].guest;
     this.companionId = id;
+    // 함께 싸우는 손님(카야)은 저장하지 않는다. 손님이 떠날 때도 저장된 동료를 지우지 않는다.
     try {
-      if (id) this.storage?.setItem(COMPANION_SAVE_KEY, id);
-      else this.storage?.removeItem(COMPANION_SAVE_KEY);
+      if (id && !COMPANIONS[id].guest) this.storage?.setItem(COMPANION_SAVE_KEY, id);
+      else if (!id && !wasGuest) this.storage?.removeItem(COMPANION_SAVE_KEY);
     } catch { /* 저장소가 막히면 이번 실행 동안만 */ }
     this.companion?.destroy();
     this.companion = undefined;
@@ -6703,7 +7029,9 @@ export class GameScene extends Phaser.Scene {
   private updateCompanion(time: number, dt: number): void {
     const c = this.companion;
     if (!c) return;
-    const away = !!this.opening || this.arena !== undefined;
+    // 보스전(결계) 동안 동료는 물러나 있다. 손님(카야)은 결계 안에서 물풀 덩굴이를 맡아 함께 싸운다.
+    const guest = !!this.companionId && !!COMPANIONS[this.companionId].guest;
+    const away = !!this.opening || (this.arena !== undefined && !guest);
     c.setVisible(!away);
     if (away) return;
     if (c.downed) {
@@ -6716,7 +7044,7 @@ export class GameScene extends Phaser.Scene {
     const focus = this.companionFocus && time < this.companionFocus.until && this.companionFocus.enemy.character.alive ? this.companionFocus.enemy : undefined;
     if (!focus) this.companionFocus = undefined;
     const targets = this.enemies.map((e, id) => {
-      const ok = canEngage({ x: e.character.x, y: e.character.y, alive: e.character.alive && e.state !== 'dead' && !e.untouchable, boss: e.boss }, hero);
+      const ok = canEngage({ x: e.character.x, y: e.character.y, alive: e.character.alive && e.state !== 'dead' && !e.untouchable, boss: e.boss || !!e.midBoss }, hero);
       return { id, x: e.character.x, y: e.character.y, alive: ok && (!focus || e === focus), attacking: e.state === 'windup' };
     });
     const near = targets.some((t) => t.alive && Math.hypot(t.x - c.x, t.y - c.y) <= NPC_COMBAT.engageRadius);
@@ -6801,6 +7129,12 @@ export class GameScene extends Phaser.Scene {
     }
     this.walkArea = base.fenced((x, y) => insideArena(arena, x, y));
     this.arenaClosed = true;
+    // 결계 안에서 함께 싸우는 손님(카야)이 고리 밖에 있었으면 주인공 곁으로 들인다.
+    const guest = this.companion;
+    if (guest && this.companionId && COMPANIONS[this.companionId].guest && !insideArena(arena, guest.x, guest.y)) {
+      const at = this.companionSpot();
+      guest.placeAt(at.x, at.y);
+    }
   }
 
   /** 보스를 쓰러뜨리면 결계가 걷히고, 걸을 수 있는 영역과 물러났던 병사들이 돌아온다. */
@@ -7080,6 +7414,9 @@ export class GameScene extends Phaser.Scene {
     // 안개섬의 일을 하는 동안에는 섬의 모래톱(배와 사람들 곁)에서 다시 일어난다.
     const island = islandRestart(this.quests);
     if (island) return { name: '안개섬 모래톱', map: 'mist-island', at: island };
+    // 3장 메인 3: 연못골의 일을 하는 동안에는 연못골 어귀에서 다시 일어난다(버들목까지 되돌아가지 않는다).
+    const pond = pondRestart(this.quests);
+    if (pond) return { name: '연못골 어귀', map: 'pond-village', at: pond };
     const rested = this.loadRestPoint();
     return rested ? { name: `마지막으로 쉰 곳(${rested.name})`, map: rested.map, at: { ...rested.at }, id: rested.id }
       : { name: '처음 시작한 곳(시온의 집 앞)', map: START_MAP, at: { ...MAPS[START_MAP].spawn } };

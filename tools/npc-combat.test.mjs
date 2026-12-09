@@ -172,3 +172,39 @@ test('축복: 정해진 시간 동안 주는 피해 +10%, 받는 피해 -10%이�
   praying.hit(100, position, target, 5);
   assert.equal(praying.step(5000, position, [{ ...target, x: 280 }], clear, ally).bless, undefined);
 });
+
+test('카야(원거리)는 쉴 차례마다 덫을 적의 발치에 놓고, 연사는 쉴 차례가 끝난 화살에만 붙는다', async () => {
+  const { fighterSkills, insideTrap } = await import('../src/entities/npcCombat.ts');
+  const { volley, trap } = fighterSkills('kaya');
+  assert.ok(volley && trap, '카야만의 기술 둘');
+  assert.deepEqual(fighterSkills('joan'), { volley: undefined, trap: undefined }, '조안은 고유 기술이 없다');
+  const kaya = new NpcFighter('kaya');
+  const foe = { id: 7, x: 240, y: 0, alive: true, attacking: false };
+  const traps = [], volleys = [], shots = [];
+  for (let now = 0; now <= 30000; now += 50) {
+    const plan = kaya.step(now, position, [foe], clear);
+    if (plan.trap) traps.push({ now, ...plan.trap });
+    if (plan.shot) { shots.push(now); if (plan.shot.volley) volleys.push({ now, ...plan.shot.volley }); }
+  }
+  assert.ok(traps.length >= 3, `덫 ${traps.length}`);
+  for (const t of traps) assert.deepEqual({ x: t.x, y: t.y }, { x: foe.x, y: foe.y }, '덫은 노린 적의 발치');
+  for (let i = 1; i < traps.length; i++) assert.ok(traps[i].now - traps[i - 1].now >= trap.cooldownMs, '덫은 쉴 차례를 지킨다');
+  assert.ok(volleys.length >= 3 && shots.length > volleys.length, '연사가 아닌 보통 화살도 쏜다');
+  for (const v of volleys) assert.deepEqual({ shots: v.shots, gapMs: v.gapMs }, { shots: volley.shots, gapMs: volley.gapMs });
+  for (let i = 1; i < volleys.length; i++) assert.ok(volleys[i].now - volleys[i - 1].now >= volley.cooldownMs, '연사는 쉴 차례를 지킨다');
+
+  // 덫 거리 밖의 적에게는 덫을 놓지 않고 화살만 쏜다.
+  const far = new NpcFighter('kaya');
+  const distant = { ...foe, x: trap.range + 60 };
+  let farTraps = 0, farShots = 0;
+  for (let now = 0; now <= 12000; now += 50) {
+    const plan = far.step(now, position, [distant], clear);
+    if (plan.trap) farTraps++;
+    if (plan.shot) farShots++;
+  }
+  assert.equal(farTraps, 0);
+  assert.ok(farShots > 0, '멀리서도 쏜다');
+
+  assert.equal(insideTrap({ x: 0, y: 0 }, trap, trap.radiusX - 1, 0), true);
+  assert.equal(insideTrap({ x: 0, y: 0 }, trap, 0, trap.radiusY + 1), false, '덫은 바닥 타원');
+});

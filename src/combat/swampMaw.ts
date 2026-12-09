@@ -12,7 +12,8 @@ import type { MonsterStats } from './monsterTypes.ts';
  * 이 파일은 Phaser를 쓰지 않아 tools/swamp-maw.test.mjs가 직접 불러 검사한다.
  */
 
-export type MidBossId = 'swamp-maw';
+/** 중간 보스: 퀘스트 12의 진흙 아가리, 3장 메인 3의 시들지 않는 정원지기(combat/undyingGardener.ts) */
+export type MidBossId = 'swamp-maw' | 'undying-gardener';
 
 export const SWAMP_MAW = {
   name: '진흙 아가리',

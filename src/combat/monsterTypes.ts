@@ -69,6 +69,16 @@ export const MONSTERS = {
   // 네이룬(부식) 중급: 버들밭의 우두머리. 두 번 할퀴고, 맞으면 잿빛 반점이 남아 잠깐 방어가 약해지고 몸이 무거워진다(CORROSION_MARK).
   'ashen-hound': { name: '잿빛 반점의 사냥개', hp: 140, damage: 14, defense: 1.15, xp: 60, height: 130, speed: 165,
     windupMs: 420, strikeMs: 95, returnMs: 220, recoverMs: 1000, color: 0x5b5263 },
+  // 3장 메인 3 연못골 (docs/story-chapter3.md "3장의 일반 몬스터"). 물풀 덩굴이(하급)는 몸을 던져 철퍼덕 덮치고(짧은 돌진),
+  // 떨어진 자리에 작은 물웅덩이(WATER_PUDDLE)가 남는다.
+  'pondweed-creeper': { name: '물풀 덩굴이', hp: 46, damage: 11, xp: 22, height: 95, speed: 120,
+    windupMs: 560, strikeMs: 240, returnMs: 260, recoverMs: 1300, color: 0x5f9a6a },
+  // 수로지기(중급, 정예 아님): 물대포(길게 모았다 곧게 쏜다, 막기로 반사)와 몸 굴리기 돌진을 번갈아 쓴다(CHANNEL_KEEPER).
+  'channel-keeper': { name: '수로지기', hp: 150, damage: 16, defense: 1.15, xp: 70, height: 165, speed: 90,
+    windupMs: 900, strikeMs: 240, returnMs: 300, recoverMs: 1300, color: 0x4f8fa8 },
+  // 3장 보스 시들지 않는 정원지기(아우레아 중급 네임드, combat/undyingGardener.ts). 중간 보스로 나와 제 기술을 쓴다.
+  'undying-gardener': { name: '시들지 않는 정원지기', hp: 420, damage: 15, defense: 1.2, xp: 160, height: 290, speed: 95, rank: 'elite', stagger: 14,
+    windupMs: 640, strikeMs: 150, returnMs: 300, recoverMs: 1100, color: 0x8fc7c4 },
   // 1장 보스. 레벨 7에서 체력 1000·공격력 41·방어 1.2·노란 게이지 15 (combat/bossPattern.ts의 고속 연쇄 돌진·부식 패턴을 쓴다)
   'corrosion-executioner': { name: '부식의 집행자', hp: 400, damage: 21.6, defense: 1.2, xp: 80, height: 150, speed: 155, rank: 'elite', stagger: STAGGER.bossMax,
     // 돌진 빠르기를 20% 줄였다(strikeMs 175 → 219: 같은 거리를 1/0.8배 시간에 달린다).
@@ -92,7 +102,44 @@ export function staggerMaxOf(kind: MonsterKind | undefined, boss = false): numbe
 
 /** 잠근 방향으로 실제 위치를 옮겨 돌진·덮치기 공격을 하는 몬스터 */
 export function isCharger(kind: MonsterKind | undefined): boolean {
-  return kind === 'fog-crow' || kind === 'iron-scale-lizard' || kind === 'corrosion-executioner' || kind === 'drifting-weight';
+  return kind === 'fog-crow' || kind === 'iron-scale-lizard' || kind === 'corrosion-executioner' || kind === 'drifting-weight'
+    || kind === 'pondweed-creeper';
+}
+
+/** 보통 몬스터의 돌진 거리 (보스·안개 까마귀는 따로 정한다). 없으면 260 */
+const CHARGE_DISTANCE: Partial<Record<MonsterKind, number>> = { 'pondweed-creeper': 170, 'channel-keeper': 300 };
+export function chargeDistanceOf(kind: MonsterKind | undefined): number {
+  return (kind && CHARGE_DISTANCE[kind]) ?? 260;
+}
+
+/**
+ * 수로지기: 물대포와 몸 굴리기 돌진을 번갈아 쓴다(한 번에 하나). 첫 공격은 물대포다.
+ * 물대포는 물방울 버섯의 물방울보다 길게 모으고(cannonWindupScale) 크고 빠르게 곧게 날아간다. 막기·패링으로 되돌려 보낼 수 있다.
+ * 몸 굴리기는 돌진처럼 잠근 방향으로 굴러 오고(chargeDistanceOf), 막기로 받아 내거나 저스트 회피로 흘린다.
+ * 정예가 아니라 맞으면 움찔한다.
+ */
+export const CHANNEL_KEEPER = {
+  cannonRange: 420,
+  rollRange: 280,
+  cannonWindupScale: 1.25,
+  cannon: { speed: 640, lifetimeMs: 1500, radiusX: 34, radiusY: 40, damageScale: 1.2 },
+} as const;
+
+/** 이 공격(번갈아 쓰는 것 가운데 지금 고른 것)이 굴러 오는 돌진인지 */
+export function keeperRolls(attackIndex: number): boolean {
+  return attackIndex % 2 === 1;
+}
+
+/**
+ * 물풀 덩굴이가 떨어진 자리, 정원지기의 비 장막이 적신 땅에 고이는 얕은 물: 밟고 있는 동안 걸음이 조금 느려진다
+ * (아프지 않다). lifeMs(게임 시계) 뒤 마른다. 정원지기의 기술이 끝난 뒤에도 남는다(남은 효과는 다른 기술과 겹쳐도 된다).
+ */
+export const WATER_PUDDLE = { lifeMs: 4000, rx: 70, ry: 34, speedScale: 0.8, max: 12 } as const;
+
+/** (x, y)가 웅덩이(cx, cy, 크기 scale) 안인지 */
+export function insidePuddle(cx: number, cy: number, x: number, y: number, scale = 1): boolean {
+  const nx = (x - cx) / (WATER_PUDDLE.rx * scale), ny = (y - cy) / (WATER_PUDDLE.ry * scale);
+  return nx * nx + ny * ny <= 1;
 }
 
 /**

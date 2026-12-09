@@ -54,11 +54,13 @@ export function preloadVillage(scene: Phaser.Scene, map: GameMap): void {
     }
   }
   if (map.id === 'east-pass') preloadEastPass(scene);
-  if (map.id === 'ferry-village' || map.id === 'east-bank' || map.id === 'willow-village') preloadFerryVillage(scene);
+  if (map.id === 'ferry-village' || map.id === 'east-bank' || map.id === 'willow-village' || map.id === 'pond-village') preloadFerryVillage(scene);
   if (map.id === 'willow-village') preloadWillowVillage(scene);
   if (map.id === 'reed-swamp') preloadFerryVillage(scene, 'reeds');
   if (map.id === 'abandoned-foundry') preloadFoundry(scene);
   if (map.id === 'east-bank' || map.id === 'river-road') preloadFoundryTracks(scene);
+  // 연못골(3장 메인 3) 역참 길 어귀 우물가에 순례자들의 흰 꽃 지팡이가 기대어 있다.
+  if (map.id === 'pond-village' && !scene.textures.exists(WHITE_FLOWER_STAFF_TEXTURE)) scene.load.image(WHITE_FLOWER_STAFF_TEXTURE, flowerStaffUrl);
   if (map.id === 'river-road') {
     if (!scene.textures.exists(WHITE_FLOWER_STONE_TEXTURE)) scene.load.image(WHITE_FLOWER_STONE_TEXTURE, flowerStoneUrl);
     if (!scene.textures.exists(WHITE_FLOWER_STAFF_TEXTURE)) scene.load.image(WHITE_FLOWER_STAFF_TEXTURE, flowerStaffUrl);

@@ -114,6 +114,17 @@ export const NPC_COMBAT = {
      * 위의 공통 값(attackRange 등)을 이 사람만 바꾼다.
      */
     joan: { hp: 120, damage: 6, style: 'polearm', attackRange: 150, hitRange: 185, attackWindupMs: 280, attackMs: 620, attackCooldownMs: 1750 },
+    /**
+     * 카야(3장 메인 3, 연못골의 사냥꾼): 원거리 유형 위에 카야만의 기술 둘을 얹는다.
+     *  - volley 짧은 연사: cooldownMs마다 한 번, 화살 shots발을 gapMs 간격으로 이어 쏜다.
+     *  - trap 덫 놓기: range 안의 적 발치에 windupMs 동안 덫을 놓는다. 덫은 armMs 뒤 날이 서고 lifeMs 동안 남으며,
+     *    밟은 적(보스 아님)을 bindMs 동안 묶는다(공격이 끊긴다). 한 번 물면 사라진다.
+     */
+    kaya: {
+      hp: 110, damage: 5, style: 'ranged', attackCooldownMs: 1500,
+      volley: { shots: 3, gapMs: 140, cooldownMs: 6000 },
+      trap: { range: 300, windupMs: 500, cooldownMs: 9000, armMs: 300, lifeMs: 8000, bindMs: 1600, radiusX: 48, radiusY: 24 },
+    },
   },
 } as const;
 

@@ -20,6 +20,8 @@ const ASPECT: Record<FerryObjectId, number> = {
 };
 
 export const ferryTexture = (id: FerryObjectId): string => `ferry-${id}`;
+/** 나루 그림을 빌려 쓰는 다른 맵(연못골)이 벽 높이를 재는 데 쓴다. */
+export const FERRY_ASPECT: Readonly<Record<FerryObjectId, number>> = ASPECT;
 
 interface FerryBuilding {
   id: FerryObjectId;

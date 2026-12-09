@@ -41,9 +41,9 @@ export const REGIONS: Region[] = [
   { id: 'river-road', name: '강가 길', mapId: 'river-road', gx: 6, gy: 0 },
   { id: 'willow-village', name: '버들목', mapId: 'willow-village', gx: 7, gy: 0 },
   { id: 'willow-field', name: '버들밭', mapId: 'willow-field', gx: 7, gy: -1 },
-  // 3장 메인 3에서 만들 맵. 메인 2에서 렌의 큰 길 지도를 사면 버들목 지도에 남동쪽 길로 표시된다(아직 갈 수 없다).
-  { id: 'pilgrim-road', name: '순례자 길', gx: 8, gy: 1 },
-  { id: 'pond-village', name: '연못골', gx: 9, gy: 1 },
+  // 3장 메인 3 "시들지 않는 정원". 메인 2에서 렌의 큰 길 지도를 사면 버들목 지도에 남동쪽 길로 표시되고, 메인 3을 받으면 갈 수 있다.
+  { id: 'pilgrim-road', name: '순례자 길', mapId: 'pilgrim-road', gx: 8, gy: 1 },
+  { id: 'pond-village', name: '연못골', mapId: 'pond-village', gx: 9, gy: 1, tint: 0xc8e6b4 },
   // 헤르만의 서신 뒤에 열리는 베르넬의 유적 (docs/story-chapter1.md). 아직 맵이 없다.
   { id: 'north-ruins', name: '북쪽 유적', gx: 0, gy: -1 },
 ];

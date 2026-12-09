@@ -16,6 +16,7 @@ import riverAttackUrl from '../assets/chapter2/river-fish-hunter/breach-attack.w
 import riverAttack from '../assets/chapter2/river-fish-hunter/breach-attack-frames.json';
 import riverIdleUrl from '../assets/chapter2/river-fish-hunter/sd_idle.webp?url';
 import foundryShotUrl from '../assets/chapter2/foundry-waterdrop-mushroom/projectile.webp?url';
+import keeperShotFrame from '../assets/monsters/channel-keeper/projectile_frame.json';
 import blinkFrames from '../assets/monsters/blink-fairy/blink-frames.json';
 import executionerMotion from '../assets/monsters/corrosion-executioner/skill-motion-frames.json';
 
@@ -41,6 +42,19 @@ const RIVER_SHEETS = [
 ] as const;
 export const waterShotTexture = (kind?: MonsterKind): string =>
   kind === 'foundry-waterdrop-mushroom' ? 'monster-foundry-water-shot' : 'monster-water-shot';
+/** 수로지기의 물대포 그림 (원본 512×384에서 잰 칸을 런타임 WebP 크기에 맞춰 'cannon' 프레임으로 등록한다) */
+export const KEEPER_SHOT_TEXTURE = 'monster-channel-keeper-shot';
+const KEEPER_SHOT_SOURCE_WIDTH = 512;
+export function registerKeeperShot(scene: Phaser.Scene): boolean {
+  if (!scene.textures.exists(KEEPER_SHOT_TEXTURE)) return false;
+  const texture = scene.textures.get(KEEPER_SHOT_TEXTURE);
+  if (!texture.has('cannon')) {
+    const k = texture.getSourceImage().width / KEEPER_SHOT_SOURCE_WIDTH;
+    texture.add('cannon', 0, Math.round(keeperShotFrame.x * k), Math.round(keeperShotFrame.y * k),
+      Math.round(keeperShotFrame.w * k), Math.round(keeperShotFrame.h * k));
+  }
+  return true;
+}
 /** 종류와 다른 그림을 쓰는 적: 퀘스트 12의 중간 보스 진흙 아가리는 늪 숨은놈의 움직임에 전용 그림을 입힌다. */
 export type MonsterArt = MonsterKind | 'mud-maw';
 const keyFor = (kind: MonsterArt, sheet: string) => `monster-${kind}-${sheet.replace('.png', '')}`;
@@ -147,6 +161,9 @@ export function preloadMonsters(scene: Phaser.Scene, spawns: readonly { key: Ene
       }
     }
     if (kind === 'mist-weaver' && !scene.textures.exists(WEAVER_SHADOW)) scene.load.image(WEAVER_SHADOW, weaverShadowUrl);
+    if (kind === 'channel-keeper' && !scene.textures.exists(KEEPER_SHOT_TEXTURE)) {
+      scene.load.image(KEEPER_SHOT_TEXTURE, URLS['../assets/monsters/channel-keeper/projectile.webp']);
+    }
     if (kind === 'mist-phantom' && !scene.textures.exists(FADE_KEY)) scene.load.image(FADE_KEY, phantomFadeUrl);
     if (isWaterShooter(kind) && !scene.textures.exists(waterShotTexture(kind))) {
       scene.load.image(waterShotTexture(kind), kind === 'foundry-waterdrop-mushroom' ? foundryShotUrl
@@ -171,6 +188,8 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
   private riverPose?: number;
   private riverDefeated = false;
   private special?: { name: string; next?: string; remaining: number };
+  /** 걷기·공격 대신 보여 줄 기술 자세 (수로지기의 몸 굴리기, 정원지기의 기술): 프레임 이름 앞부분과 칸 번호 */
+  private pose?: { name: string; index: number };
   /** 서리 딱정벌레가 마지막으로 몸을 돌린 시각(이 스프라이트가 받은 게임 시간 누계) */
   private turnedAt = -Infinity;
   private clock = 0;
@@ -410,7 +429,34 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
     this.showFrame();
   }
 
+  /**
+   * 기술 자세를 보여 준다. 프레임은 `${name}-${방향}-${index}`이고, 그 방향이 없으면 가로 방향(대각선은 왼쪽·오른쪽),
+   * 그것도 없으면 왼쪽 아래 그림을 오른쪽에서는 뒤집어 쓴다(정원지기의 기술 그림은 왼쪽 아래 하나뿐이다).
+   */
+  showPose(name: string, index: number): void {
+    if (this.pose?.name === name && this.pose.index === index) return;
+    this.pose = { name, index };
+    this.showFrame();
+  }
+
+  endPose(): void {
+    if (!this.pose) return;
+    this.pose = undefined;
+    this.showFrame();
+  }
+
+  private poseFrame(name: string, index: number): { frame: Frame; flip: boolean } | undefined {
+    const own = this.frames.get(`${name}-${this.direction}-${index}`);
+    if (own) return { frame: own, flip: false };
+    const side = this.direction.includes('left') ? 'left' : this.direction.includes('right') ? 'right' : this.direction;
+    const cardinal = this.frames.get(`${name}-${side}-${index}`);
+    if (cardinal) return { frame: cardinal, flip: false };
+    const only = this.frames.get(`${name}-down-left-${index}`);
+    return only ? { frame: only, flip: this.direction.includes('right') } : undefined;
+  }
+
   endStrike(): void {
+    this.pose = undefined;
     this.houndBreathFrame = undefined;
     this.attackPose = undefined;
     this.riverPose = undefined;
@@ -494,6 +540,16 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
       // 원화 4×4 칸의 공통 발 기준선과 대기 자세의 몸 높이를 맞춘다.
       this.image.setTexture(HOUND_BREATH_KEY, String(this.houndBreathFrame)).setOrigin(.5, 165 / HOUND_BREATH_CELL)
         .setScale(MONSTERS['ashen-hound'].height / 155).setFlipX(false);
+      return;
+    }
+    const posed = this.pose && this.poseFrame(this.pose.name, this.pose.index);
+    if (posed) {
+      const f = posed.frame;
+      const texture = this.scene.textures.get(keyFor(this.art, f.sheet));
+      const source = this.sheetData.sheets[f.sheet];
+      const sx = texture.getSourceImage().width / source.width, sy = texture.getSourceImage().height / source.height;
+      this.image.setTexture(texture.key, f.name).setOrigin(f.originX, f.originY)
+        .setScale(this.scale0 * f.scale / sx, this.scale0 * f.scale / sy).setFlipX(posed.flip);
       return;
     }
     const flight = this.kind === 'fog-crow' || this.kind === 'blink-fairy';

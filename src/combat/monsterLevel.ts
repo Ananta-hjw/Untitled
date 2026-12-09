@@ -22,7 +22,12 @@ export const AREA_LEVELS: Partial<Record<MapId, LevelRange>> = {
   // 3장 (docs/story-chapter3.md "3장의 성장")
   'river-road': { min: 13, max: 15 },
   'willow-field': { min: 14, max: 15 },
+  'pilgrim-road': { min: 15, max: 16 },
+  'pond-village': { min: 16, max: 17 },
 };
+
+/** 3장 메인 3 연못골의 보스 시들지 않는 정원지기 */
+export const GARDENER_LEVEL = 18;
 
 /** 해 질 무렵 남쪽 들판의 잿빛 나방, 습격의 권속 */
 export const DUSK_MOTH_LEVEL = 4;

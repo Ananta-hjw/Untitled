@@ -7,10 +7,12 @@ import type { NpcDef, NpcId } from '../world/npcs.ts';
 import { FORD_FOOTPRINTS, PILGRIM_CAMP, WHITE_FLOWER_STONE } from '../world/riverRoad.ts';
 import { ASHEN_PATCH } from '../world/willowField.ts';
 import { WILLOW_DOCK_END } from '../world/willowVillage.ts';
+import { CHANNELS, CHANNEL_ORDER, FLOODED_LANE, GARDEN_ARENA, POND, POND_ENTRY, POND_FIRE, RELAY_BOX, SOUTHEAST_FORK, STATION_WELL, WILTED_FLOWER, type ChannelId } from '../world/pondVillage.ts';
 
 /**
- * 3장 메인 1 「흰 꽃 표식」·메인 2 「강 끝의 약속」 (docs/story-chapter3.md): 사람 배치, 살펴보는 자리, 단계별 몬스터, 평소 대사.
- * 퀘스트 정의는 story/quests.ts의 'white-flower-mark'·'river-end-promise'. 2장 함수들(story/chapterTwo.ts)이 3장 맵에서 이 모듈을 부른다.
+ * 3장 메인 1 「흰 꽃 표식」·메인 2 「강 끝의 약속」·메인 3 「시들지 않는 정원」 (docs/story-chapter3.md):
+ * 사람 배치, 살펴보는 자리, 단계별 몬스터, 평소 대사.
+ * 퀘스트 정의는 story/quests.ts의 'white-flower-mark'·'river-end-promise'·'undying-garden'. 2장 함수들(story/chapterTwo.ts)이 3장 맵에서 이 모듈을 부른다.
  *
  * Phaser를 쓰지 않아 tools/chapter-three.test.mjs가 직접 불러 검사한다.
  */
@@ -74,11 +76,90 @@ export function renMapBought(state: QuestState): boolean {
   return (riverEndStep(state) ?? -1) >= 8;
 }
 
+export const GARDEN_QUEST = 'undying-garden' as const;
+
+/**
+ * 「시들지 않는 정원」의 단계:
+ *  0 물이 고인 골목 · 1 카야 · 2 덩굴에 묶인 에녹 (멈춘 꽃밭)
+ *  3 우물가의 시든 흰 꽃 · 4 서쪽 수로지기 · 5 서쪽 수문 · 6 북쪽 수로지기 · 7 북쪽 수문 · 8 동쪽 수로지기 · 9 동쪽 수문 (물길을 따라)
+ *  10 사당 앞마당 · 11 정원지기 (중간 보상) · 12 시든 꽃잎 (시들지 않는 정원지기)
+ *  13 느슨해진 덩굴 (아침으로) · 14 에녹 · 15 오델 · 16 카야 (다시 흐르는 아침)
+ *  17 역참 상자에 답장 · 18 남동쪽 갈림길의 순례자 (흰 꽃의 길)
+ */
+export function gardenStep(state: QuestState): number | undefined {
+  const progress = state[GARDEN_QUEST];
+  if (!progress) return undefined;
+  return progress.status === 'done' ? Infinity : progress.step ?? 0;
+}
+
+/** 3장 메인 3을 마쳤는지 (3장의 끝) */
+export function chapterThreeMainThreeDone(state: QuestState): boolean {
+  return state[GARDEN_QUEST]?.status === 'done';
+}
+
+/** 버들목 남동쪽 흙길로 순례자 길에 나갈 수 있는지: 메인 3을 받은 뒤부터 */
+export function pilgrimRoadOpen(state: QuestState): boolean {
+  return gardenStep(state) !== undefined;
+}
+
+/** 이 물길의 수로지기를 잡을 단계와 수문을 내릴 단계 (서 4·5, 북 6·7, 동 8·9) */
+export function channelSteps(id: ChannelId): { keeper: number; sluice: number } {
+  const keeper = 4 + CHANNEL_ORDER.indexOf(id) * 2;
+  return { keeper, sluice: keeper + 1 };
+}
+
+/**
+ * 수문이 내려가 있는지: 수문을 살펴본 뒤부터, 사람들이 풀려난 아침 전까지.
+ * 아침(단계 14)부터는 마을 사람들이 다시 수문을 올려 물이 제 물길로 흐른다(넘치지 않는다).
+ */
+export function sluiceClosed(state: QuestState, id: ChannelId): boolean {
+  const step = gardenStep(state);
+  return step !== undefined && step > channelSteps(id).sluice && step < 14;
+}
+
+/** 우물물이 넘쳐 골목마다 고여 있는지: 물길 셋을 다 막기 전까지 */
+export function pondFlooded(state: QuestState): boolean {
+  const step = gardenStep(state);
+  return step === undefined || step < 10;
+}
+
+/** 사람들이 덩굴에 묶여 있는지: 덩굴을 끊는 단계(13)까지. 정원지기가 쓰러진 뒤(12~13)에는 덩굴이 시들어 느슨하다. */
+export function pondBound(state: QuestState): 'tight' | 'loose' | undefined {
+  const step = gardenStep(state) ?? -1;
+  if (step >= 14) return undefined;
+  return step >= 12 ? 'loose' : 'tight';
+}
+
+/** 카야가 시온과 함께 싸우는지 (연못골에서만, 카야를 만난 뒤부터 덩굴을 다 끊을 때까지) */
+export function kayaFightsAlong(state: QuestState, map: MapId): boolean {
+  const step = gardenStep(state);
+  return map === 'pond-village' && step !== undefined && step >= 2 && step <= 13;
+}
+
+/** 정원지기와 싸울 차례인지 (연못골, 단계 11) */
+export function gardenerActive(state: QuestState, map: MapId): boolean {
+  return map === 'pond-village' && gardenStep(state) === 11;
+}
+
+/** 연못골의 일을 하는 동안 쓰러지면 연못골 어귀에서 다시 일어난다(버들목까지 되돌아가지 않게). 카야를 만난 뒤부터 끝까지. */
+export function pondRestart(state: QuestState): Point | undefined {
+  const step = gardenStep(state);
+  return step !== undefined && step >= 1 && step !== Infinity ? { ...POND_ENTRY } : undefined;
+}
+
+/** 오델에게 쉬어 갈 수 있는지(연못골 모닥불): 메인 3을 마친 뒤 */
+export function pondRestOpen(state: QuestState): boolean {
+  return chapterThreeMainThreeDone(state);
+}
+
 // ---------------------------------------------------------------- 사람
 
 export type WillowResidentId = 'basque' | 'arin' | 'dona' | 'willow-innkeeper';
 export type PilgrimId = 'pilgrim-a' | 'pilgrim-b';
-export type ChapterThreeNpcId = 'enok' | PilgrimId | 'ren' | WillowResidentId;
+/** 연못골 사람들 (메인 3): 사냥꾼 카야, 촌장 오델, 덩굴에 묶인 마을 사람 넷, 남동쪽 갈림길을 지나가는 순례자 */
+export type PondVillagerId = 'pond-villager-a' | 'pond-villager-b' | 'pond-villager-c' | 'pond-villager-d';
+export type PondNpcId = 'kaya' | 'odel' | PondVillagerId | 'fork-pilgrim';
+export type ChapterThreeNpcId = 'enok' | PilgrimId | 'ren' | WillowResidentId | PondNpcId;
 
 export const ENOK: NpcDef = { id: 'enok', name: '에녹', role: '젊은 순례자', x: PILGRIM_CAMP.x, y: PILGRIM_CAMP.y, height: 142, dialogue: 'npc-enok', facing: 'down' };
 const ENOK_WITHOUT_STAFF: NpcDef = { ...ENOK, visualSkin: 'mill-apprentice' };
@@ -112,8 +193,52 @@ export const JOAN_AT_FERRY: NpcDef = { id: 'joan', name: '조안', role: '나루
 /** 역참 안 카운터 앞 탁자: 편지 묶음을 읽는 자리 (실내 원화 좌표) */
 export const LETTER_TABLE: Point = { x: 820, y: 640 };
 
+// ---- 연못골 (메인 3). 전용 그림이 오기 전까지 다른 사람의 그림을 빌린다(visualSkin). 덩굴은 world/PondStage.ts가 그린다.
+
+/** 카야: 처음에는 물이 고인 골목 끝에서 활을 겨누고, 사건 뒤에는 오델의 모닥불 곁을 지킨다 */
+export const KAYA_AT_LANE: NpcDef = { id: 'kaya', visualSkin: 'fisher-daughter', name: '카야', role: '연못골의 사냥꾼', x: 840, y: 1590, height: 140, dialogue: 'npc-kaya', facing: 'left' };
+export const KAYA_AT_FIRE: NpcDef = { ...KAYA_AT_LANE, x: 960, y: 1470, facing: 'up-right' };
+/** 촌장 오델: 사당 우물가에서 가장 오래 묶여 있다가, 풀려난 뒤에는 집 앞 모닥불을 지핀다 */
+export const ODEL_BOUND: NpcDef = { id: 'odel', visualSkin: 'dor', name: '오델', role: '연못골 촌장', x: 2330, y: 975, height: 140, dialogue: 'npc-odel', facing: 'left' };
+export const ODEL_AT_FIRE: NpcDef = { ...ODEL_BOUND, x: 1120, y: 1310, facing: 'left' };
+/** 역참 길 어귀 우물가: 하루 먼저 올라온 에녹 일행. 흰 꽃 지팡이 셋은 우물에 기대어 있다. */
+export const ENOK_AT_WELL: NpcDef = { ...ENOK, x: STATION_WELL.x + 150, y: STATION_WELL.y + 70, facing: 'left' };
+const PILGRIMS_AT_WELL: NpcDef[] = [
+  { ...PILGRIMS[0]!, x: STATION_WELL.x - 160, y: STATION_WELL.y + 60, facing: 'right' },
+  { ...PILGRIMS[1]!, x: STATION_WELL.x - 60, y: STATION_WELL.y + 170, facing: 'up-right' },
+];
+/** 덩굴에 묶인 마을 사람들 (밭고랑, 집 앞, 골목) */
+const POND_VILLAGERS: NpcDef[] = [
+  { id: 'pond-villager-a', visualSkin: 'ferry-fisher-crew-a', name: '연못골 사람', role: '', x: 1300, y: 1480, height: 140, dialogue: 'npc-pond-villager', facing: 'down' },
+  { id: 'pond-villager-b', visualSkin: 'innkeeper-wife', name: '연못골 사람', role: '', x: 1950, y: 1880, height: 136, dialogue: 'npc-pond-villager', facing: 'down-right' },
+  { id: 'pond-villager-c', visualSkin: 'ferry-fisher-crew-b', name: '연못골 사람', role: '', x: 2240, y: 2010, height: 140, dialogue: 'npc-pond-villager', facing: 'down-left' },
+  { id: 'pond-villager-d', visualSkin: 'herbalist-elder', name: '연못골 사람', role: '', x: 2780, y: 1500, height: 128, dialogue: 'npc-pond-villager', facing: 'left' },
+];
+/** 남동쪽 갈림길에서 쉬어 가는 순례자 (흰 꽃의 길) */
+export const FORK_PILGRIM: NpcDef = { id: 'fork-pilgrim', visualSkin: 'pilgrim-a', name: '순례자', role: '하얀 샘으로 가는 순례자', x: SOUTHEAST_FORK.x - 40, y: SOUTHEAST_FORK.y - 40, height: 140, dialogue: 'npc-fork-pilgrim', facing: 'down-left' };
+/** 풀려난 에녹 일행은 남동쪽 갈림길로 걸어가 하얀 샘으로 떠난다 */
+export const ENOK_LEAVE_PATH: readonly Point[] = [{ x: 1300, y: 1700 }, { x: 2500, y: 2060 }, { x: SOUTHEAST_FORK.x + 200, y: SOUTHEAST_FORK.y + 60 }];
+/** 연못골에서 미리 불러 둘 그림 (단계마다 사람이 바뀐다) */
+export const POND_ART: readonly NpcDef[] = [KAYA_AT_LANE, ODEL_BOUND, ENOK_AT_WELL, ...PILGRIMS_AT_WELL, ...POND_VILLAGERS, FORK_PILGRIM];
+
 /** 퀘스트 추적기·일지가 이름을 찾는 3장 사람들 */
-export const CHAPTER_THREE_CAST: readonly NpcDef[] = [ENOK, ...PILGRIMS, BASQUE, DONA, ARIN, WILLOW_INNKEEPER, REN];
+export const CHAPTER_THREE_CAST: readonly NpcDef[] = [ENOK, ...PILGRIMS, BASQUE, DONA, ARIN, WILLOW_INNKEEPER, REN, KAYA_AT_LANE, ODEL_BOUND, ...POND_VILLAGERS, FORK_PILGRIM];
+
+/** 연못골의 사람들 (단계마다) */
+function pondNpcs(state: QuestState): NpcDef[] {
+  const step = gardenStep(state);
+  if (step === undefined) return [];
+  const people: NpcDef[] = [];
+  // 카야: 골목을 살펴본 뒤 나타나고(단계 1), 함께 싸우는 동안(2~13)은 장면의 동료로 따라다닌다. 아침부터는 모닥불 곁.
+  if (step === 1) people.push(KAYA_AT_LANE);
+  if (step >= 14) people.push(KAYA_AT_FIRE);
+  // 에녹 일행: 덩굴을 끊을 때까지 우물가에 묶여 있고, 아침에 에녹과 이야기하면(단계 14) 떠난다.
+  if (step <= 14) people.push(ENOK_AT_WELL, ...PILGRIMS_AT_WELL);
+  people.push(step <= 13 ? ODEL_BOUND : ODEL_AT_FIRE);
+  people.push(...POND_VILLAGERS);
+  if (step === 18) people.push(FORK_PILGRIM);
+  return people.map(n => ({ ...n }));
+}
 
 /** 렌이 역참 마당에 있는지 */
 export function renInYard(state: QuestState): boolean {
@@ -138,7 +263,8 @@ export function chapterThreeNpcs(state: QuestState, map: MapId): NpcDef[] | unde
   }
   if (map === 'in-willow-station') return [{ ...BASQUE }];
   if (map === 'in-willow-inn') return [{ ...WILLOW_INNKEEPER }];
-  if (map === 'willow-field') return [];
+  if (map === 'willow-field' || map === 'pilgrim-road') return [];
+  if (map === 'pond-village') return pondNpcs(state);
   return undefined;
 }
 
@@ -159,14 +285,38 @@ export const HOUND_PACK: ReadonlyArray<{ key: 'ashen-hound' | 'corrosion-tracker
 /** 사냥개 무리의 레벨: 사냥개는 3장에서 가장 위험한 일반 적이다 */
 export const HOUND_LEVEL = 15;
 export const PILGRIM_RAIDER_LEVEL = 14;
+/** 연못골: 물길을 지키는 수로지기(중급)와 골목의 물풀 덩굴이 */
+export const KEEPER_LEVEL = 17;
+export const CREEPER_LEVEL = 16;
+/** 넘친 물을 따라 골목에 숨어 있던 물풀 덩굴이 (카야와 처음 함께 싸우는 상대, 물길을 다 막을 때까지) */
+export const POND_CREEPERS: readonly Point[] = [{ x: 1500, y: 1500 }, { x: 2500, y: 1700 }, { x: 900, y: 1900 }];
+/** 정원지기가 물을 부를 때 연못 가장자리에서 기어 올라오는 물풀 덩굴이 자리 (결계 안 위쪽, 연못 기슭) */
+export const GARDEN_CREEPER_POINTS: readonly Point[] = [
+  { x: GARDEN_ARENA.x - 330, y: POND.y + POND.ry + 80 },
+  { x: GARDEN_ARENA.x + 330, y: POND.y + POND.ry + 120 },
+  { x: GARDEN_ARENA.x - 120, y: POND.y + POND.ry + 120 },
+];
+
+/** 단계 몬스터. id로 같은 맵에서 한 번만 둔다(쓰러뜨린 뒤 같은 방문 중에는 다시 나오지 않는다). */
+export type ChapterThreeSpawn = MapEnemySpawn & { level: number; id: string };
 
 /** 퀘스트 단계에 따라 맵에 더 나오는 몬스터와 그 레벨 */
-export function chapterThreeSpawns(state: QuestState, map: MapId): Array<MapEnemySpawn & { level: number }> {
+export function chapterThreeSpawns(state: QuestState, map: MapId): ChapterThreeSpawn[] {
   const step = whiteFlowerStep(state);
   if (step === undefined) return [];
-  if (map === 'river-road' && step === 2) return PILGRIM_RAIDERS.map(p => ({ key: 'shoal-glider', ...p, level: PILGRIM_RAIDER_LEVEL }));
+  if (map === 'river-road' && step === 2) return PILGRIM_RAIDERS.map((p, i) => ({ key: 'shoal-glider', ...p, level: PILGRIM_RAIDER_LEVEL, id: `raider-${i}` }));
   // 우두머리를 쓰러뜨리면 무리는 더 나오지 않는다(도나에게 "쓰러뜨렸어요"라고 알린다).
-  if (map === 'willow-field' && step === 8) return HOUND_PACK.map(p => ({ ...p, level: HOUND_LEVEL }));
+  if (map === 'willow-field' && step === 8) return HOUND_PACK.map((p, i) => ({ ...p, level: HOUND_LEVEL, id: `hound-${i}` }));
+  if (map === 'pond-village') {
+    const garden = gardenStep(state);
+    if (garden === undefined || garden === Infinity) return [];
+    const spawns: ChapterThreeSpawn[] = [];
+    // 수로지기는 지금 막을 물길에 하나만 선다(물길을 하나씩 따라간다).
+    const channel = CHANNEL_ORDER.find(id => channelSteps(id).keeper === garden);
+    if (channel) spawns.push({ key: 'channel-keeper', ...CHANNELS[channel].keeper, level: KEEPER_LEVEL, id: `keeper-${channel}` });
+    if (garden >= 2 && garden <= 9) spawns.push(...POND_CREEPERS.map((p, i) => ({ key: 'pondweed-creeper' as const, ...p, level: CREEPER_LEVEL, id: `creeper-${i}` })));
+    return spawns;
+  }
   return [];
 }
 
@@ -182,12 +332,23 @@ export function chapterThreeKillCounts(state: QuestState, map: MapId, kind: stri
 export function chapterThreeSpawnsAnyStep(map: MapId): MapEnemySpawn[] {
   if (map === 'river-road') return [{ key: 'shoal-glider', ...PILGRIM_RAIDERS[0] }];
   if (map === 'willow-field') return HOUND_PACK.map(p => ({ ...p }));
+  if (map === 'pond-village') return [{ key: 'channel-keeper', ...CHANNELS.west.keeper }, { key: 'pondweed-creeper', ...POND_CREEPERS[0]! }, { key: 'undying-gardener', x: GARDEN_ARENA.x, y: GARDEN_ARENA.y }];
   return [];
 }
 
 // ---------------------------------------------------------------- 살펴보는 자리
 
-export type ChapterThreeSpot = 'ford-footprints' | 'white-flower-mark' | 'willow-dock' | 'linea-letter' | 'eila-note' | 'fern-note';
+export type ChapterThreeSpot = 'ford-footprints' | 'white-flower-mark' | 'willow-dock' | 'linea-letter' | 'eila-note' | 'fern-note'
+  | 'flooded-lane' | 'wilted-flower' | 'sluice-west' | 'sluice-north' | 'sluice-east' | 'shrine-yard' | 'fallen-petal' | 'loosened-vines' | 'relay-reply';
+
+/** 수문을 살펴보는 자리 (수문 바로 아래 물가) */
+const sluiceSpot = (id: ChannelId): Point => ({ x: CHANNELS[id].sluice.x + (id === 'north' ? 70 : 0), y: CHANNELS[id].sluice.y + (id === 'north' ? 10 : 70) });
+/** 사당 앞마당: 정원지기가 솟아오를 연못 기슭 앞 */
+export const SHRINE_YARD: Point = { x: GARDEN_ARENA.x, y: GARDEN_ARENA.y - 60 };
+/** 시든 꽃 앞 (꽃잎도 여기 떨어진다) */
+const FLOWER_SPOT: Point = { x: WILTED_FLOWER.x, y: WILTED_FLOWER.y + 40 };
+/** 오델을 감고 있던 덩굴 (사당 우물가) */
+const LOOSE_VINES: Point = { x: ODEL_BOUND.x - 120, y: ODEL_BOUND.y + 80 };
 
 const SPOTS: ReadonlyArray<{ quest: QuestId; step: number; map: MapId; at: Interactable }> = [
   { quest: WHITE_FLOWER_QUEST, step: 0, map: 'river-road', at: { id: 'story-ford-footprints', ...FORD_FOOTPRINTS, radius: 110, markerHeight: 90 } },
@@ -196,6 +357,15 @@ const SPOTS: ReadonlyArray<{ quest: QuestId; step: number; map: MapId; at: Inter
   { quest: RIVER_END_QUEST, step: 3, map: 'in-willow-station', at: { id: 'story-linea-letter', ...LETTER_TABLE, radius: 110, markerHeight: 110 } },
   { quest: RIVER_END_QUEST, step: 4, map: 'in-willow-station', at: { id: 'story-eila-note', ...LETTER_TABLE, radius: 110, markerHeight: 110 } },
   { quest: RIVER_END_QUEST, step: 5, map: 'in-willow-station', at: { id: 'story-fern-note', ...LETTER_TABLE, radius: 110, markerHeight: 110 } },
+  { quest: GARDEN_QUEST, step: 0, map: 'pond-village', at: { id: 'story-flooded-lane', ...FLOODED_LANE, radius: 120, markerHeight: 100 } },
+  { quest: GARDEN_QUEST, step: 3, map: 'pond-village', at: { id: 'story-wilted-flower', ...FLOWER_SPOT, radius: 110, markerHeight: 100 } },
+  { quest: GARDEN_QUEST, step: 5, map: 'pond-village', at: { id: 'story-sluice-west', ...sluiceSpot('west'), radius: 120, markerHeight: 150 } },
+  { quest: GARDEN_QUEST, step: 7, map: 'pond-village', at: { id: 'story-sluice-north', ...sluiceSpot('north'), radius: 120, markerHeight: 150 } },
+  { quest: GARDEN_QUEST, step: 9, map: 'pond-village', at: { id: 'story-sluice-east', ...sluiceSpot('east'), radius: 120, markerHeight: 150 } },
+  { quest: GARDEN_QUEST, step: 10, map: 'pond-village', at: { id: 'story-shrine-yard', ...SHRINE_YARD, radius: 130, markerHeight: 110 } },
+  { quest: GARDEN_QUEST, step: 12, map: 'pond-village', at: { id: 'story-fallen-petal', ...FLOWER_SPOT, radius: 110, markerHeight: 100 } },
+  { quest: GARDEN_QUEST, step: 13, map: 'pond-village', at: { id: 'story-loosened-vines', ...LOOSE_VINES, radius: 110, markerHeight: 120 } },
+  { quest: GARDEN_QUEST, step: 17, map: 'pond-village', at: { id: 'story-relay-reply', x: RELAY_BOX.x, y: RELAY_BOX.y + 60, radius: 110, markerHeight: 130 } },
 ];
 
 /** 살펴보는 자리 위에 띄우는 이름 (장면의 spotLabels) */
@@ -204,6 +374,15 @@ export const CHAPTER_THREE_SPOT_LABELS: Record<string, string> = {
   'story-linea-letter': '◆ 리네아의 편지',
   'story-eila-note': '◆ 에일라의 쪽지',
   'story-fern-note': '◆ 페른의 쪽지',
+  'story-flooded-lane': '◆ 물이 고인 골목',
+  'story-wilted-flower': '◆ 시든 흰 꽃',
+  'story-sluice-west': '◆ 서쪽 수문',
+  'story-sluice-north': '◆ 북쪽 수문',
+  'story-sluice-east': '◆ 동쪽 수문',
+  'story-shrine-yard': '◆ 연못 사당 앞마당',
+  'story-fallen-petal': '◆ 떨어진 꽃잎',
+  'story-loosened-vines': '◆ 느슨해진 덩굴',
+  'story-relay-reply': '◆ 연못골 역참 상자',
 };
 
 /** 지금 단계에서 살펴볼 자리 */
@@ -222,6 +401,8 @@ const letter = (text: string): DialogueLine => ({ speaker: '리네아의 편지'
 const eilaNote = (text: string): DialogueLine => ({ speaker: '에일라의 쪽지', portrait: 'eila', text });
 const fernNote = (text: string): DialogueLine => ({ speaker: '페른의 쪽지', portrait: 'fern', text });
 const basqueSays = (text: string): DialogueLine => ({ speaker: '바스크', portrait: 'basque', text });
+const kaya = (text: string): DialogueLine => ({ speaker: '카야', text });
+const reply = (text: string): DialogueLine => ({ speaker: '시온의 답장', portrait: 'hero-neutral', text });
 
 export const CHAPTER_THREE_INSPECTIONS: Record<string, DialogueLine[]> = {
   'story-ford-footprints': [
@@ -270,6 +451,72 @@ export const CHAPTER_THREE_INSPECTIONS: Record<string, DialogueLine[]> = {
     basqueSays('그러리다. 길을 찾는다면 마당의 렌한테 지도부터 사시오. 그 편지 날라 온 친구요.'),
     hero('(답장은… 치유사를 찾고 나서 쓰자. 아직은 쓸 말이 없어.)'),
   ],
+  // ---- 메인 3 「시들지 않는 정원」 · 1 멈춘 꽃밭
+  'story-flooded-lane': [
+    scene('연못골', '마을 전체가 꽃밭이다. 넘친 우물물이 골목마다 발목까지 고여 있고, 물이 닿은 자리마다 지붕까지 덩굴이 올랐다.'),
+    scene('연못골', '꽃가루가 눈처럼 떠다닌다. 집 앞에, 우물가에, 밭고랑에 사람들이 덩굴과 꽃에 감긴 채 눈을 뜨고 있다.'),
+    scene('연못골', '눈동자는 흐릿하고 입꼬리만 가볍게 올라가 있다. 불러도 대답 없이 나른하게 웃기만 한다.'),
+    hero('…다들 살아 있어. 그런데 아무도 움직이지 않아.'),
+    scene('연못골', '등 뒤에서 활시위를 당기는 소리가 났다.'),
+    kaya('움직이지 마.'),
+  ],
+  // · 2 물길을 따라
+  'story-wilted-flower': [
+    scene('사당 우물가', '연못 사당 앞마당에 맞닿은 우물. 온 마을이 흐드러지게 핀 가운데, 우물가의 흰 꽃 한 송이만 고개를 꺾고 시들어 있다.'),
+    kaya('치유사가 심고 간 꽃이야. 한 달쯤 전에. 온 마을이 저렇게 폈는데, 이것만 시들었어.'),
+    scene('사당 우물가', '우물 곁에 묶인 노인이 흐릿한 눈으로 웃으며 중얼거린다.'),
+    scene('덩굴에 묶인 노인', '아프지 않아… 아무것도 시들지 않아… 그냥 여기 앉아 있어…'),
+    kaya('…저렇게 웃고 있는데, 손끝 하나 못 움직여. 촌장님이야.'),
+    hero('우물이 넘치는 건… 연못에서 물이 밀려오는 거죠?'),
+    kaya('응. 마을 둘레의 큰 물길 셋이 연못으로 물을 대. 연못이 넘치니까 연못 물을 끌어 쓰는 우물도 넘쳐.'),
+    kaya('밤마다 연못 위에 뭔가 서 있는 걸 봤어. 사람 키 세 배쯤 되는 게.'),
+    kaya('물길마다 커다란 놈이 하나씩 버티고 있어서 수문을 못 내렸어. 혼자서는 못 해.'),
+    hero('수문을 다 내리면 물이 멈추겠네요. 같이 해요. 서쪽 물길부터.'),
+  ],
+  'story-sluice-west': [
+    scene('서쪽 수문', '녹슨 손잡이를 힘껏 돌리자 나무 수문이 덜컹 내려앉았다. 연못으로 쏟아지던 물줄기가 가늘어진다.'),
+    kaya('하나. 다음은 북쪽 물길이야. 연못 위쪽.'),
+  ],
+  'story-sluice-north': [
+    scene('북쪽 수문', '두 번째 수문이 내려앉았다. 연못 가장자리의 물이 한 뼘쯤 물러난다.'),
+    kaya('둘. 남은 건 동쪽 물길이야. 사당 너머.'),
+  ],
+  'story-sluice-east': [
+    scene('동쪽 수문', '세 번째 수문이 내려앉자, 골목마다 고여 있던 물이 천천히 빠지기 시작했다.'),
+    kaya('물이 멈췄어. …그런데 사람들은 그대로야.'),
+    hero('물을 넘치게 한 게 연못에 있다면, 그걸 멈춰야 해요. 사당 앞으로 가요.'),
+  ],
+  // · 3 시들지 않는 정원지기 (이 자리를 살펴본 뒤 결계가 서고 정원지기가 솟아오른다)
+  'story-shrine-yard': [
+    scene('연못 사당 앞마당', '물이 빠져 가는 연못 위로, 사람 키의 세 배쯤 되는 형상이 천천히 몸을 일으켰다.'),
+    scene('연못 사당 앞마당', '물과 물풀이 엉겨 굳은 몸에서 물이 쉼 없이 흘러내린다. 얼굴 자리에 맺힌 맑은 물방울 속에 흰 꽃잎 한 장이 떠 있다.'),
+    scene('연못 사당 앞마당', '형상은 말없이 연못 물을 시온의 발치로 밀어 보낸다. 차가운 물이 발목을 감고 덩굴처럼 기어오른다.'),
+    scene('덩굴에 묶인 사람들', '아프지 않아… 쉬어…'),
+    hero('(리네아의 흔들리던 글씨…)'),
+    hero('아프지 않다고 사는 게 아니야. 숨만 쉬고 멈춰 있는 건 사는 게 아니야.'),
+    kaya('연못 가장자리에서 덩굴이 기어 올라와. 그건 내가 맡을게. 넌 저 큰 놈만 봐!'),
+  ],
+  'story-fallen-petal': [
+    scene('사당 우물가', '흩어진 물이 우물가에 빗물처럼 떨어진다. 물방울에 갇혀 있던 흰 꽃잎이 그제야 시들어, 우물가의 시든 꽃 곁에 내려앉았다.'),
+    kaya('…이제야 시드네.'),
+    scene('사당 우물가', '사람들을 감고 있던 덩굴이 누렇게 바래며 느슨해진다.'),
+    kaya('덩굴이 풀려. 지금이면 끊을 수 있어. 촌장님부터!'),
+  ],
+  // · 4 다시 흐르는 아침 (이 자리를 살펴보면 아침으로 넘어간다)
+  'story-loosened-vines': [
+    scene('사당 우물가', '칼끝을 대자 시든 덩굴이 맥없이 끊어졌다. 오델이 길게 숨을 내쉬며 주저앉는다.'),
+    scene('연못골', '시온과 카야는 해가 질 때까지 마을을 돌며 덩굴을 끊었다. 에녹 일행도, 밭고랑의 사람들도 하나둘 풀려났다.'),
+    scene('연못골', '풀려난 사람들은 기운이 빠져 일어서지 못했다. 카야가 끓인 약초 차를 한 잔씩 나눠 주었다.'),
+    scene('연못골', '다들 같은 말을 했다. 온몸이 따스하게 풀려서, 아픔도 두려움도 잊고 그냥 멈춰 있고 싶었다고.'),
+  ],
+  // · 5 흰 꽃의 길
+  'story-relay-reply': [
+    scene('연못골 역참 상자', '다시 열린 역참 상자. 시온은 밤새 쓴 답장을 넣었다.'),
+    reply('리네아에게. 치유사를 찾았어. 아직 만나지는 못했지만, 길은 알아.'),
+    reply('손끝이 둔하면 일지는 세레나 어머니가 대신 써도 돼. 글씨가 삐뚤어도 다 읽혀.'),
+    reply('조금만 더 기다려 줘. 시간을 벌어 올게.'),
+    hero('(…늦지 않게 닿기를.)'),
+  ],
 };
 
 // ---------------------------------------------------------------- 평소 대사
@@ -281,13 +528,37 @@ const arin = (text: string): DialogueLine => ({ speaker: '아린', portrait: 'ar
 const innkeeper = (text: string): DialogueLine => ({ speaker: '여관 주인', portrait: 'willow-innkeeper', text });
 const ren = (text: string): DialogueLine => ({ speaker: '렌', portrait: 'razen', text });
 
+/** 덩굴에 묶인 연못골 사람들이 나른하게 되뇌는 말, 풀려난 뒤의 말 (사람마다) */
+const POND_MURMURS: Record<PondVillagerId, { bound: string; freed: string }> = {
+  'pond-villager-a': { bound: '아프지 않아… 아무것도 시들지 않아…', freed: '몸이 녹은 것처럼 따스했어요. 아픈 데도 무서운 것도 없고… 그냥 멈춰 있고 싶었어요.' },
+  'pond-villager-b': { bound: '쉬어… 그냥 여기 앉아 있어…', freed: '카야가 차를 끓여 줬어요. 열흘 만에 처음 목을 축이는 것 같아요.' },
+  'pond-villager-c': { bound: '물이 따뜻해… 아무 데도 안 가도 돼…', freed: '수문은 다시 올렸어요. 물은 이제 제 물길로만 흘러요.' },
+  'pond-villager-d': { bound: '시들지 않아… 아무것도…', freed: '그분이 심고 간 꽃이 시들어서 그렇게 서운했는데… 시드는 게 맞는 거였나 봐요.' },
+};
+const odel = (text: string): DialogueLine => ({ speaker: '오델', text });
+const villager = (text: string): DialogueLine => ({ speaker: '연못골 사람', text });
+
 /** 퀘스트와 상관없이 말을 걸었을 때 (3장 사람만) */
 export function chapterThreeDialogue(npc: NpcId, state: QuestState): DialogueLine[] | undefined {
   const step = whiteFlowerStep(state) ?? -1;
+  const garden = gardenStep(state);
+  const bound = pondBound(state);
   switch (npc) {
-    case 'enok': return [enok(step <= 2 ? '조심하세요! 저 마물들이 우리를 둘러쌌어요!' : '지팡이들을 저 까치들이 물고 갔어요. 강가 자갈 둑 쪽이에요.')];
+    // 연못골(메인 3)의 에녹 일행: 묶여 있는 동안은 시온을 알아보지 못하고 나른하게 웃는다.
+    case 'enok':
+      if (garden !== undefined) return [enok(bound ? '아프지 않아요… 어머니 품 같아요…' : '하얀 샘에서 그분께 여쭤볼 거예요. 꼭.')];
+      return [enok(step <= 2 ? '조심하세요! 저 마물들이 우리를 둘러쌌어요!' : '지팡이들을 저 까치들이 물고 갔어요. 강가 자갈 둑 쪽이에요.')];
     case 'pilgrim-a': case 'pilgrim-b':
+      if (garden !== undefined) return [{ speaker: '순례자', text: bound ? '어머니… 따뜻해요… 아무 데도 안 가도 돼요…' : '기운이 조금 돌아왔어요. 에녹이 길을 서두르네요.' }];
       return [{ speaker: '순례자', text: step <= 2 ? '어머니 아우레아시여… 제발 저 마물들을 물리쳐 주세요.' : '흰 꽃의 치유사님이 계신 곳까지는 아직 멀었어요. 그래도 걸어가야지요.' }];
+    case 'pond-villager-a': case 'pond-villager-b': case 'pond-villager-c': case 'pond-villager-d':
+      return [villager(bound ? POND_MURMURS[npc].bound : POND_MURMURS[npc].freed)];
+    case 'odel':
+      if (bound) return [odel('아프지 않아… 아무것도 시들지 않아… 그냥 여기 앉아 있어…')];
+      return [odel(chapterThreeMainThreeDone(state) ? '연못골에 묵어 가게. 불은 늘 피워 두지.' : '몸이 아직 무겁군. 그래도 불 곁에 있으니 살 것 같네.')];
+    case 'kaya':
+      return [kaya(chapterThreeMainThreeDone(state) ? '둘레 숲은 내가 볼게. 지나가다 목마르면 들러. 물은 내 물통 걸로 줄게.' : '덩굴이 또 기어 나오면 덫부터 놓을 거야.')];
+    case 'fork-pilgrim': return [{ speaker: '순례자', text: '하얀 샘까지는 아직 멀어요. 쉬엄쉬엄 가야지요.' }];
     case 'basque': {
       if (chapterThreeMainTwoDone(state)) {
         return [basque('검은 무리 소식은 아직이오. 오면 연못골 역참 상자로도 보내 두리다.'),

@@ -44,13 +44,18 @@ test('동료 저장은 아는 동료만 읽고, 동료의 NPC 정의는 전투 �
   assert.equal(parseCompanion('joan'), 'joan');
   assert.equal(parseCompanion('nope'), undefined);
   assert.equal(parseCompanion(null), undefined);
+  // 카야는 연못골에서만 함께 싸우는 손님이라 저장해 두지 않는다(저장소에 있어도 읽지 않는다).
+  assert.equal(COMPANIONS.kaya.guest, true);
+  assert.equal(parseCompanion('kaya'), undefined);
+  assert.notEqual(COMPANIONS.joan.guest, true);
   for (const def of Object.values(COMPANIONS)) {
     assert.ok(isFighterSkin(def.skin), `${def.id}: 수비대 전투 그림이 있어야 싸울 수 있다`);
     const npc = companionNpcDef(def.id, { x: 10, y: 20 });
     assert.equal(npc.id, `companion-${def.id}`);
     assert.equal(npc.name, def.name);
-    assert.equal(npcSkin(npc), 'joan', '외형은 조안 자신의 그림');
-    assert.equal(npc.dialogue, 'npc-joan');
+    assert.equal(npc.skin, def.skin, '싸움은 그 사람의 프로필로');
+    assert.equal(npcSkin(npc), def.visualSkin ?? def.skin);
+    assert.equal(npc.dialogue, `npc-${def.id}`);
     assert.deepEqual([npc.x, npc.y, npc.wander, npc.shop], [10, 20, undefined, undefined]);
   }
 });

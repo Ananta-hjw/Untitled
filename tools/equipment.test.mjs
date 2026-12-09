@@ -347,7 +347,8 @@ test('승급 재료는 몬스터가 떨어뜨리지 않고, 정해진 퀘스트 
     }
   }
   // 승급 재료를 주는 퀘스트는 사용자가 정한 것만 여기에 적는다.
-  const allowed = new Set(['marta-bellows']);
+  // 3장 메인 3(시들지 않는 정원)의 청동 주괴 둘은 docs/story-chapter3.md에 사용자가 적어 둔 보상이다.
+  const allowed = new Set(['marta-bellows', 'undying-garden']);
   for (const q of QUESTS) {
     if (allowed.has(q.id)) continue;
     const given = [...(q.rewardItems ?? []), ...(q.steps ?? [q.objective]).flatMap(o => o.reward?.items ?? [])];

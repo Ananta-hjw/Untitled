@@ -8,7 +8,7 @@ import type { FerryObjectId, VillageProp, WillowObjectId } from './villageLayout
  * 버들목 (3장 메인 1·2, docs/story-chapter3.md "3장 맵 구성").
  * 강가 마을. 4800×3200 바닥(src/assets/maps/willow-village/ground*.webp)을 원본 크기로 놓고, 빈 집터 위에 건물 그림을 얹는다
  * (물안개 나루와 같은 방식). 서쪽은 강가 길, 북쪽은 버들밭, 동쪽 강가에는 강길 끝 작은 나루터(메인 2)가 있다.
- * 남동쪽 길은 순례자 길(메인 3)로 이어지지만 아직 나가는 출구를 두지 않는다.
+ * 남동쪽 아래 흙길은 순례자 길(메인 3)로 이어진다. 메인 3 "시들지 않는 정원"을 받기 전에는 장면이 출구를 막는다.
  * 역참과 여관은 들어갈 수 있다(in-willow-station, in-willow-inn). 실내 그림은 가구까지 한 장이라, 가구는 보이지 않는 장애물로 막는다.
  * 이 파일은 Phaser를 쓰지 않아 tools/maps.test.mjs가 직접 불러 검사한다.
  */
@@ -101,6 +101,9 @@ export const WILLOW_VILLAGE: GameMap = {
       label: '◀ 강가 길', labelAt: { x: 210, y: 1390 } },
     { to: 'willow-field', zone: { left: 1600, top: 0, right: 1940, bottom: 80 }, arrive: { x: 1250, y: 1880 },
       label: '▲ 버들밭', labelAt: { x: 1770, y: 120 } },
+    // 남동쪽 흙길 (바닥 그림에서 길이 아래로 빠지는 곳)
+    { to: 'pilgrim-road', zone: { left: 3060, top: 3110, right: 3360, bottom: 3170 }, arrive: { x: 330, y: 210 },
+      label: '▼ 순례자 길', labelAt: { x: 3210, y: 3060 } },
   ],
   interactables: [],
 };

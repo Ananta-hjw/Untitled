@@ -28,20 +28,27 @@ export const COMPANION = {
 } as const;
 
 /** 함께 다닐 수 있는 동료 */
-export type CompanionId = 'joan';
+export type CompanionId = 'joan' | 'kaya';
 
 export interface CompanionDef {
   id: CompanionId;
   name: string;
-  /** 전투 프로필(config.ts NPC_COMBAT.profiles): 조안은 긴 노로 싸우는 창술사 프로필이다. */
-  skin: 'joan';
-  /** 그림: 조안 자신의 걷기·전투 SD */
-  visualSkin: 'joan';
+  /** 전투 프로필(config.ts NPC_COMBAT.profiles): 조안은 긴 노로 싸우는 창술사, 카야는 활과 덫을 쓰는 사냥꾼 프로필이다. */
+  skin: 'joan' | 'kaya';
+  /** 그림: 조안은 자신의 걷기·전투 SD, 카야는 전용 그림이 오기 전까지 다른 사람의 걷기 그림을 빌린다. */
+  visualSkin: 'joan' | 'fisher-daughter';
   height: number;
+  role: string;
+  /**
+   * 함께 싸우는 사람(guest): 동료처럼 따라다니며 싸우지만 저장되지 않고, 장면이 정한 맵과 단계에서만 나온다
+   * (3장 메인 3의 카야: 연못골에서만). 보스전 결계 안에서도 물러나지 않고 보스 대신 졸개를 맡는다.
+   */
+  guest?: boolean;
 }
 
 export const COMPANIONS: Record<CompanionId, CompanionDef> = {
-  joan: { id: 'joan', name: '조안', skin: 'joan', visualSkin: 'joan', height: 142 },
+  joan: { id: 'joan', name: '조안', skin: 'joan', visualSkin: 'joan', height: 142, role: '동료' },
+  kaya: { id: 'kaya', name: '카야', skin: 'kaya', visualSkin: 'fisher-daughter', height: 140, role: '연못골의 사냥꾼', guest: true },
 };
 
 export const COMPANION_SAVE_KEY = 'untitled-rpg.companion';
@@ -50,17 +57,17 @@ export function isCompanionId(id: unknown): id is CompanionId {
   return typeof id === 'string' && Object.hasOwn(COMPANIONS, id);
 }
 
-/** 저장된 동료를 읽는다. 깨졌거나 모르는 값이면 없음 */
+/** 저장된 동료를 읽는다. 깨졌거나 모르는 값, 저장하지 않는 사람(guest)이면 없음 */
 export function parseCompanion(raw: string | null): CompanionId | undefined {
-  return isCompanionId(raw) ? raw : undefined;
+  return isCompanionId(raw) && !COMPANIONS[raw].guest ? raw : undefined;
 }
 
 /** 동료를 그리는 데 쓰는 NPC 정의 (대화하지 않고, 돌아다니지 않는다) */
 export function companionNpcDef(id: CompanionId, at: { x: number; y: number }): NpcDef {
   const def = COMPANIONS[id];
   return {
-    id: `companion-${id}`, skin: def.skin, visualSkin: def.visualSkin, name: def.name, role: '동료',
-    x: at.x, y: at.y, height: def.height, dialogue: 'npc-joan',
+    id: `companion-${id}`, skin: def.skin, visualSkin: def.visualSkin, name: def.name, role: def.role,
+    x: at.x, y: at.y, height: def.height, dialogue: `npc-${id}`,
   };
 }
 
@@ -83,7 +90,7 @@ export function followPlan(self: { x: number; y: number }, hero: { x: number; y:
   return { kind: 'move', x: dx / distance, y: dy / distance, scale: distance >= COMPANION.runDistance ? COMPANION.runScale : COMPANION.walkScale };
 }
 
-/** 이 적을 노려도 되는지: 살아 있고, 보스가 아니고, 주인공에게서 leash 안 */
+/** 이 적을 노려도 되는지: 살아 있고, 보스(중간 보스 포함)가 아니고, 주인공에게서 leash 안 */
 export function canEngage(enemy: { x: number; y: number; alive: boolean; boss: boolean }, hero: { x: number; y: number }): boolean {
   return enemy.alive && !enemy.boss && Math.hypot(enemy.x - hero.x, enemy.y - hero.y) <= COMPANION.leash;
 }

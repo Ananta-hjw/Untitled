@@ -37,8 +37,8 @@ export type QuestId = 'ruan-training' | 'ruan-dodge' | 'ruan-parry' | 'ruan-fiel
   | 'river-angler' | 'kite-again' | 'shrine-lantern'
   // 2장 서브 6
   | 'marta-bellows'
-  // 3장 메인 1·2 (docs/story-chapter3.md, story/chapterThree.ts)
-  | 'white-flower-mark' | 'river-end-promise';
+  // 3장 메인 1·2·3 (docs/story-chapter3.md, story/chapterThree.ts)
+  | 'white-flower-mark' | 'river-end-promise' | 'undying-garden';
 
 /** 게임에서 일어나서 퀘스트 목표를 채우는 일 */
 export type QuestEvent =
@@ -52,8 +52,8 @@ export type QuestEvent =
   | { type: 'talk'; npc: NpcId }
   | { type: 'inspect'; spot: InspectSpot; map: MapId };
 
-/** 특정 싸움에서 쓰러뜨린 적만 세는 목표: 1장 습격, 퀘스트 12의 늪 중간 보스 "진흙 아가리" */
-export type QuestEncounter = 'village-raid' | 'swamp-maw' | 'mist-holdout';
+/** 특정 싸움에서 쓰러뜨린 적만 세는 목표: 1장 습격, 퀘스트 12의 늪 중간 보스 "진흙 아가리", 3장 메인 3의 "시들지 않는 정원지기" */
+export type QuestEncounter = 'village-raid' | 'swamp-maw' | 'mist-holdout' | 'undying-gardener';
 
 /** 살펴보기 지점 (story/chapterOne.ts의 SPOTS) */
 export type InspectSpot =
@@ -74,7 +74,9 @@ export type InspectSpot =
   // 3장 메인 1 "흰 꽃 표식": 강가 길 바위 여울의 발자국, 여울가의 흰 꽃 표식 (story/chapterThree.ts)
   | 'ford-footprints' | 'white-flower-mark'
   // 3장 메인 2 "강 끝의 약속": 버들목 강길 끝 나루터, 역참에서 읽는 편지 셋
-  | 'willow-dock' | 'linea-letter' | 'eila-note' | 'fern-note';
+  | 'willow-dock' | 'linea-letter' | 'eila-note' | 'fern-note'
+  // 3장 메인 3 "시들지 않는 정원": 연못골의 골목·시든 꽃·수문 셋·사당 앞마당·떨어진 꽃잎·느슨해진 덩굴·역참 상자
+  | 'flooded-lane' | 'wilted-flower' | 'sluice-west' | 'sluice-north' | 'sluice-east' | 'shrine-yard' | 'fallen-petal' | 'loosened-vines' | 'relay-reply';
 
 export interface QuestObjective {
   /** 추적 표시에 나오는 글 (예: "남쪽 들판의 슬라임") */
@@ -238,6 +240,9 @@ const arinLine = (text: string): DialogueLine => ({ speaker: '아린', portrait:
 const donaLine = (text: string): DialogueLine => ({ speaker: '도나', portrait: 'dona', text });
 const innLine = (text: string): DialogueLine => ({ speaker: '여관 주인', portrait: 'willow-innkeeper', text });
 const renLine = (text: string): DialogueLine => ({ speaker: '렌', portrait: 'razen', text });
+// 연못골 사람들은 아직 초상화가 없다(그림은 다른 사람의 것을 빌린다).
+const kayaLine = (text: string): DialogueLine => ({ speaker: '카야', text });
+const odelLine = (text: string): DialogueLine => ({ speaker: '오델', text });
 
 export const QUESTS: QuestDef[] = [
   {
@@ -1302,6 +1307,116 @@ export const QUESTS: QuestDef[] = [
       ],
     },
     done: [basqueLine('편지는 내가 잘 맡아 두리다. 답장 쓸 일이 생기면 어느 역참 상자에든 넣으시오. 강을 따라 다 이어져 있으니.')],
+  },
+  // ---------------------------------------------------------------- 3장 메인 3 (docs/story-chapter3.md, story/chapterThree.ts)
+  {
+    // 강 끝의 약속을 마치면 저절로 받는다. 작은 단락 다섯: 멈춘 꽃밭 · 물길을 따라 · 시들지 않는 정원지기 · 다시 흐르는 아침 · 흰 꽃의 길.
+    // 카야는 단계 1의 대화 뒤부터 덩굴을 끊는 단계(13)까지 연못골에서 함께 싸운다(저장되지 않는 동료, chapterThree.ts kayaFightsAlong).
+    // 단계 13을 살펴보면 아침으로 넘어간다. 마지막 대화 뒤 "3장 끝" 자막이 뜬다.
+    id: 'undying-garden', title: '시들지 않는 정원', giver: 'basque', main: true, requires: 'river-end-promise', completeOnTarget: true, turnIn: 'fork-pilgrim',
+    objective: { label: '순례자 길을 지나 연못골의 물이 고인 골목 살펴보기', need: 1, event: 'inspect', spot: 'flooded-lane', map: 'pond-village' },
+    sections: [
+      { title: '멈춘 꽃밭', steps: 3 },
+      { title: '물길을 따라', steps: 7 },
+      { title: '시들지 않는 정원지기', steps: 3 },
+      { title: '다시 흐르는 아침', steps: 4 },
+      { title: '흰 꽃의 길', steps: 2 },
+    ],
+    steps: [
+      { label: '순례자 길을 지나 연못골의 물이 고인 골목 살펴보기', need: 1, event: 'inspect', spot: 'flooded-lane', map: 'pond-village' },
+      { label: '활을 겨눈 사냥꾼과 이야기하기', need: 1, event: 'talk', npc: 'kaya', lines: [
+        narrate('물이 고인 골목', '활을 겨누던 젊은 사냥꾼이 시온의 얼굴을 보고 시위를 늦춘다.'),
+        kayaLine('…덩굴에 안 감긴 사람이네.'),
+        kayaLine('우물물 마시지 마. 그 물 마신 사람부터 다 저렇게 굳었어. 살아 있는데… 아무도 움직이질 않아.'),
+        hero('당신은 괜찮아요?'),
+        kayaLine('카야. 마을 사냥꾼이야. 며칠 바깥 숲에서 사냥하느라 내 물통 물만 마셨어. 돌아와 보니 마을이 이 꼴이었어. 그게 열흘 전이야.'),
+        kayaLine('다들 굶지도 않고, 여위지도 않아. …그게 더 무서워.'),
+        hero('저는 시온이에요. 남동쪽 하얀 샘으로 가는 길이에요. 어제 흰 꽃 지팡이를 든 순례자들이 이리로 올라오지 않았어요?'),
+        kayaLine('…역참 길 어귀 우물가로 가 봐.'),
+      ] },
+      { label: '역참 길 어귀 우물가의 에녹 찾기', need: 1, event: 'talk', npc: 'enok', lines: [
+        narrate('역참 길 어귀 우물가', '흰 꽃 지팡이 셋이 우물에 나란히 기대어 있다. 그 곁에 에녹과 순례자 둘이 덩굴에 감긴 채 웃고 있다.'),
+        hero('에녹 씨…!'),
+        { speaker: '에녹', portrait: 'enok', text: '아프지 않아요… 어머니 품 같아요…' },
+        narrate('역참 길 어귀 우물가', '에녹은 시온을 알아보지 못한다.'),
+        kayaLine('마지막으로 올라온 사람들이야. 목마르다고 우물물부터 마셨어. 말릴 새도 없었어.'),
+        hero('덩굴을 끊으면…'),
+        kayaLine('해 봤어. 물을 잔뜩 먹고 팽팽하게 불어서 칼이 안 들어. 끊어도 그 자리에서 또 자라.'),
+        kayaLine('꽃이 제일 짙은 쪽, 물기가 많은 쪽을 살펴보자. 연못 사당 쪽이야. …같이 가 줄래?'),
+        hero('같이 가요.'),
+      ] },
+      { label: '연못 사당 우물가 살펴보기', need: 1, event: 'inspect', spot: 'wilted-flower', map: 'pond-village' },
+      { label: '서쪽 물길의 수로지기', need: 1, event: 'kill', map: 'pond-village', monster: 'channel-keeper' },
+      { label: '서쪽 수문 내리기', need: 1, event: 'inspect', spot: 'sluice-west', map: 'pond-village' },
+      { label: '북쪽 물길의 수로지기', need: 1, event: 'kill', map: 'pond-village', monster: 'channel-keeper' },
+      { label: '북쪽 수문 내리기', need: 1, event: 'inspect', spot: 'sluice-north', map: 'pond-village' },
+      { label: '동쪽 물길의 수로지기', need: 1, event: 'kill', map: 'pond-village', monster: 'channel-keeper' },
+      { label: '동쪽 수문 내리기', need: 1, event: 'inspect', spot: 'sluice-east', map: 'pond-village' },
+      { label: '연못 사당 앞마당으로 가기', need: 1, event: 'inspect', spot: 'shrine-yard', map: 'pond-village' },
+      { label: '시들지 않는 정원지기', need: 1, event: 'kill', map: 'pond-village', encounter: 'undying-gardener',
+        reward: { xp: 600, gold: 250, items: [{ id: 'bronze-ingot', count: 1 }] } },
+      { label: '우물가에 떨어진 꽃잎 살펴보기', need: 1, event: 'inspect', spot: 'fallen-petal', map: 'pond-village' },
+      { label: '느슨해진 덩굴 끊기', need: 1, event: 'inspect', spot: 'loosened-vines', map: 'pond-village' },
+      { label: '깨어난 에녹과 이야기하기', need: 1, event: 'talk', npc: 'enok', lines: [
+        narrate('역참 길 어귀 우물가', '에녹이 손목에 남은 덩굴 자국을 한참 내려다본다.'),
+        { speaker: '에녹', portrait: 'enok', text: '시온 씨… 또 구해 주셨네요.' },
+        { speaker: '에녹', portrait: 'enok', text: '어머니의 물이… 사람을 이렇게 묶을 수도 있나요?' },
+        narrate('역참 길 어귀 우물가', '시온은 대답하지 못했다.'),
+        { speaker: '에녹', portrait: 'enok', text: '…그래도 하얀 샘까지는 가 볼게요. 그분께 여쭤봐야겠어요.' },
+        narrate('역참 길 어귀 우물가', '에녹은 지팡이의 흰 꽃을 매만지다, 기운을 차린 순례자들과 먼저 길을 나섰다.'),
+      ] },
+      { label: '촌장 오델에게 치유사 이야기 듣기', need: 1, event: 'talk', npc: 'odel', lines: [
+        narrate('오델의 집 앞 모닥불', '노인이 모닥불 곁에 앉아 손바닥 위의 시든 꽃잎을 들여다보고 있다.'),
+        odelLine('자네가 우리를 꺼내 주었다지. 고맙네. 연못골 촌장 오델일세.'),
+        odelLine('이 꽃잎, 우물가에 떨어져 있더군. 그분이 떠나던 날, 저 꽃을 심고 한참을 들여다보셨지. 꼭 시들지 말라고 비는 사람처럼.'),
+        hero('흰 꽃의 치유사요?'),
+        odelLine('그래. 한 달쯤 전, 그분이 우리 마을에 묵으며 병자들을 돌보셨네.'),
+        odelLine('그때 오래 묵은 부식 상처로 반점이 뼈까지 번진 나그네가 있었지. 그분이 그 사람 손을 잡고 울더군.'),
+        odelLine('"늦출 수는 있지만, 이미 곪아 붙은 뿌리까지 다 뽑아내지는 못해요."'),
+        hero('…다 고치지 못하셨다고요.'),
+        odelLine('그래도 그 나그네는 고맙다고 했어. 시간이 생겼다고.'),
+        hero('(늦출 수만 있어도… 리네아에게 시간이 생긴다.)'),
+        hero('(이제야 답장에 쓸 말을 알 것 같아.)'),
+        odelLine('역참 상자도 다시 열어 두었네. 열흘 치 편지가 강을 따라 내려가야지.'),
+      ] },
+      { label: '모닥불 곁의 카야와 이야기하기', need: 1, event: 'talk', npc: 'kaya', lines: [
+        kayaLine('난 여기 남을래. 사람들 기운 돌아올 때까지 누가 둘레 숲을 지켜야 해.'),
+        kayaLine('물풀 덩굴이가 또 기어 나오면 덫부터 놓을 거야.'),
+        hero('같이 싸워 줘서 고마웠어요, 카야.'),
+        kayaLine('고맙단 말은 나중에. 하얀 샘 가는 길에 또 지나가면 들러. 물은 내 물통 걸로 줄게.'),
+      ] },
+      { label: '연못골 역참 상자에 리네아에게 보낼 답장 맡기기', need: 1, event: 'inspect', spot: 'relay-reply', map: 'pond-village' },
+      { label: '남동쪽 첫 갈림길까지 걷기', need: 1, event: 'talk', npc: 'fork-pilgrim', lines: [
+        narrate('남동쪽 갈림길', '교단의 땅으로 꺾어 드는 첫 갈림길. 멀리 안개 낀 산맥 너머로 남동쪽 큰 길이 길게 이어진다.'),
+        narrate('남동쪽 갈림길', '흰 꽃 장식을 단 순례자 하나가 이정표 곁에서 숨을 고르고 있다.'),
+        { speaker: '순례자', text: '저 고개를 몇 개 더 넘고 한참을 가야 하얀 샘이에요. 흰 꽃의 치유사님, 미렐 님이 계신 곳.' },
+        hero('미렐…'),
+        { speaker: '순례자', text: '연못골 일은 들었어요. 길 조심하세요. 어머니 아우레아의 은총이 함께하시길.' },
+      ] },
+    ],
+    rewardXp: 900, rewardGold: 350, rewardItems: [{ id: 'bronze-ingot', count: 1 }],
+    // 강 끝의 약속의 끝(바스크)에 이어서 듣는다.
+    offer: [
+      basqueLine('순례자 길은 마을 남동쪽 흙길로 나가면 되오. 옛 역참 터는 돌 파수꾼들이 지키니 길을 따라 돌아가시오.'),
+      hero('(연못골. 에녹 씨 일행이 먼저 올라간 곳이야.)'),
+    ],
+    reminder: [basqueLine('연못골은 순례자 길 끝이오. 마을 남동쪽 흙길로 나가시오.')],
+    // 단계: 0 골목 · 1 카야 · 2 에녹 · 3 시든 꽃 · 4~9 물길 셋 · 10 앞마당 · 11 정원지기 · 12 꽃잎 · 13 덩굴 · 14 에녹 · 15 오델 · 16 카야 · 17 답장 · 18 갈림길
+    remindersByStep: {
+      kaya: [
+        { steps: [14, 14], lines: [kayaLine('우물가의 순례자가 너를 찾았어. 에녹이라고 했나.')] },
+        { steps: [15, 15], lines: [kayaLine('촌장님이 모닥불 곁에서 기다리셔. 치유사가 묵었을 때 일은 촌장님이 제일 잘 아셔.')] },
+        { steps: [17, 17], lines: [kayaLine('답장 쓴다며. 역참 상자는 마을 어귀 우물 옆이야.')] },
+        { steps: [18, 18], lines: [kayaLine('남동쪽 갈림길은 밭 너머야. 거기서부터는 교단의 땅이래. 조심해.')] },
+      ],
+      odel: [
+        { steps: [14, 14], lines: [odelLine('몸이 아직 무겁군… 순례자들부터 살펴 주게. 할 이야기는 그다음에 하지.')] },
+        { steps: [16, 16], lines: [odelLine('카야에게도 인사하고 가게. 저 아이가 열흘을 혼자 버텼으니.')] },
+        { steps: [17, 18], lines: [odelLine('역참 상자는 다시 열어 두었네. 편지는 강을 따라 내려갈 게야.')] },
+      ],
+    },
+    // 대화가 끝나면 갈림길에서 "3장 끝" 자막이 뜬다(GameScene).
+    done: [narrate('남동쪽 갈림길', '시온은 갈림길에 서서 산맥 너머를 오래 바라보았다.')],
   },
   // ---------------------------------------------------------------- 2장 서브 퀘스트 1~3
   {

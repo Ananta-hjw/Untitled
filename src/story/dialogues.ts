@@ -6,12 +6,12 @@
  * 이 파일은 Phaser를 쓰지 않아 tools/dialogue.test.mjs가 직접 불러 검사한다.
  */
 
-import type { PilgrimId } from './chapterThree.ts';
+import type { PilgrimId, PondNpcId } from './chapterThree.ts';
 import type { ExtraSkin, NpcSkin } from '../world/npcs.ts';
 
 /** 대화창 왼쪽에 크게 나오는 그림. 마을 사람은 자기 id를 쓴다. 그림이 없는 화자(표지판 등)는 비워 둔다. */
 /** 초상화가 없는 사람(창고 일꾼)은 빼고 */
-export type Portrait = 'hero-neutral' | Exclude<NpcSkin, ExtraSkin | PilgrimId | 'ren'>;
+export type Portrait = 'hero-neutral' | Exclude<NpcSkin, ExtraSkin | PilgrimId | 'ren' | PondNpcId>;
 
 export interface DialogueLine {
   speaker: string;
@@ -162,6 +162,11 @@ export const DIALOGUES = {
   'npc-dona': [{ speaker: '도나', portrait: 'dona', text: '어서 오세요.' }],
   'npc-arin': [{ speaker: '아린', portrait: 'arin', text: '안녕!' }],
   'npc-willow-innkeeper': [{ speaker: '여관 주인', portrait: 'willow-innkeeper', text: '버들목 여관이오.' }],
+  // 연못골 사람들 (3장 메인 3). 아직 초상화가 없다.
+  'npc-kaya': [{ speaker: '카야', text: '물은 내 물통 걸로 마셔.' }],
+  'npc-odel': [{ speaker: '오델', text: '연못골일세.' }],
+  'npc-pond-villager': [{ speaker: '연못골 사람', text: '아프지 않아…' }],
+  'npc-fork-pilgrim': [{ speaker: '순례자', text: '하얀 샘까지는 아직 멀어요.' }],
 } satisfies Record<string, DialogueLine[]>;
 
 export type DialogueId = keyof typeof DIALOGUES;

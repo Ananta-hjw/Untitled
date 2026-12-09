@@ -22,8 +22,11 @@ import fallenData from '../assets/characters/soldier/fallen-frames.json';
 /** 싸움 한 틱에서 장면이 처리할 일: 근접 일격, 원거리 화살, 회복 */
 export interface NpcCombatActs {
   strike: (id: number, damage: number) => void;
-  shoot?: (id: number, damage: number, travelMs: number) => void;
+  /** delayMs: 연사의 뒤 화살은 그만큼 늦게 시위를 떠난다. */
+  shoot?: (id: number, damage: number, travelMs: number, delayMs?: number) => void;
   bless?: (allyId: number) => void;
+  /** 덫을 놓았다(카야). */
+  trap?: (x: number, y: number) => void;
 }
 
 const FALLEN_SOLDIER = 'npc-soldier-fallen';
@@ -404,9 +407,14 @@ export class Npc extends Phaser.GameObjects.Container {
     const damage = NPC_COMBAT.profiles[this.fighter.skin].damage * blessDamageScale(this.fighter.blessed(now));
     if (plan.strike !== undefined) acts.strike(plan.strike, damage);
     if (plan.shot) {
-      if (acts.shoot) acts.shoot(plan.shot.id, damage, plan.shot.travelMs);
-      else acts.strike(plan.shot.id, damage);
+      // 짧은 연사(카야): 화살을 gapMs 간격으로 이어 쏜다. 화살마다 따로 날아가 맞는다.
+      const shots = plan.shot.volley?.shots ?? 1, gap = plan.shot.volley?.gapMs ?? 0;
+      for (let i = 0; i < shots; i++) {
+        if (acts.shoot) acts.shoot(plan.shot.id, damage, plan.shot.travelMs, i * gap);
+        else acts.strike(plan.shot.id, damage);
+      }
     }
+    if (plan.trap) acts.trap?.(plan.trap.x, plan.trap.y);
     if (plan.bless !== undefined) acts.bless?.(plan.bless);
   }
 
@@ -662,7 +670,13 @@ export class Npc extends Phaser.GameObjects.Container {
       return;
     }
     const frame = combatData(this.skin)?.frames.find(f => f.name === pose);
-    if (!frame) { this.showFrame(this.walk.idlePose, true); return; }
+    if (!frame) {
+      // 전투 그림이 없는 사람(빌린 걷기 그림, 카야)은 서 있는 그림으로 싸우되 노리는 쪽을 본다.
+      const f = this.fighter;
+      if (f && (f.facingX || f.facingY)) this.direction = direction8(f.facingX, f.facingY, this.direction);
+      this.showFrame(this.walk.idlePose, true);
+      return;
+    }
     this.figure.setTexture(`npc-${this.skin}-combat`, pose).setFlipX(this.fighter!.facingX < 0)
       .setOrigin(frame.originX, frame.originY).setScale(this.def.height / NPC_COMBAT.artHeight);
   }

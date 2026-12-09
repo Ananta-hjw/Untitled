@@ -14,7 +14,27 @@ export interface NpcCombatAlly extends Point { id: number; alive: boolean; bless
  */
 export interface CombatPlan {
   pose: NpcCombatPose; moveX: number; moveY: number; moveScale?: number; backstep?: boolean;
-  strike?: number; shot?: { id: number; travelMs: number }; bless?: number;
+  /** volley가 있으면 화살 shots발을 gapMs 간격으로 이어 쏜다(카야의 짧은 연사). */
+  strike?: number; shot?: { id: number; travelMs: number; volley?: { shots: number; gapMs: number } }; bless?: number;
+  /** 덫을 놓은 자리(카야). 장면이 덫을 그리고, 밟은 적을 묶는다. */
+  trap?: Point;
+}
+
+/** 그 사람만의 기술: 짧은 연사 (config.ts NPC_COMBAT.profiles.kaya) */
+export interface VolleyRules { shots: number; gapMs: number; cooldownMs: number }
+/** 그 사람만의 기술: 덫 놓기 */
+export interface TrapRules { range: number; windupMs: number; cooldownMs: number; armMs: number; lifeMs: number; bindMs: number; radiusX: number; radiusY: number }
+
+/** 프로필에 적힌 고유 기술 (없으면 undefined) */
+export function fighterSkills(skin: FighterSkin): { volley?: VolleyRules; trap?: TrapRules } {
+  const p: { hp: number; volley?: VolleyRules; trap?: TrapRules } = NPC_COMBAT.profiles[skin];
+  return { volley: p.volley, trap: p.trap };
+}
+
+/** 덫이 이 자리를 덮는지 (바닥 타원) */
+export function insideTrap(trap: Point, rules: Pick<TrapRules, 'radiusX' | 'radiusY'>, x: number, y: number): boolean {
+  const dx = (x - trap.x) / rules.radiusX, dy = (y - trap.y) / rules.radiusY;
+  return dx * dx + dy * dy <= 1;
 }
 
 export function isFighterSkin(skin: string): skin is FighterSkin {
@@ -103,6 +123,11 @@ export class NpcFighter {
   private invulnerableUntil = 0;
   /** 긴 무기: 공격할 수 있는데 붙어 있기 시작한 때 */
   private crowdedSince?: number;
+  private readonly skills: { volley?: VolleyRules; trap?: TrapRules };
+  private volleyReadyAt = 0;
+  private trapReadyAt = 0;
+  private trapAt?: number;
+  private trapSpot?: Point;
 
   /** style을 주면 프로필의 유형 대신 그 유형으로 싸운다(새 인물을 프로필에 넣기 전 시험할 때). */
   constructor(skin: FighterSkin, style: FightStyle = fighterStyle(skin)) {
@@ -110,12 +135,13 @@ export class NpcFighter {
     this.style = style;
     this.reach = fighterReach(skin, style);
     this.rules = styleRules(this.style);
+    this.skills = fighterSkills(skin);
     this.hp = NPC_COMBAT.profiles[skin].hp;
   }
 
   get maxHp(): number { return NPC_COMBAT.profiles[this.skin].hp; }
 
-  injure(): void { this.hp = 0; this.pose = 'injured'; this.strikeAt = undefined; this.blessAt = undefined; }
+  injure(): void { this.hp = 0; this.pose = 'injured'; this.strikeAt = undefined; this.blessAt = undefined; this.trapAt = undefined; }
 
   /** 보조 유형의 축복을 받는다(기도한 쪽이 아니라 받는 쪽). 겹치지 않고 끝나는 때만 새로 정한다. */
   receiveBlessing(now: number): void { if (this.hp > 0) this.blessedUntil = now + BLESS_DURATION_MS; }
@@ -132,10 +158,22 @@ export class NpcFighter {
         const target = targets.find(t => t.id === this.targetId && t.alive);
         const distance = target ? Math.hypot(target.x-position.x, target.y-position.y) : Infinity;
         if (target && distance <= this.reach.hitRange && clear(target)) {
-          if (this.rules.shotSpeed) plan.shot = { id: target.id, travelMs: shotTravelMs(distance, this.rules.shotSpeed) };
-          else plan.strike = target.id;
+          if (this.rules.shotSpeed) {
+            plan.shot = { id: target.id, travelMs: shotTravelMs(distance, this.rules.shotSpeed) };
+            // 짧은 연사: 쉴 차례가 끝났으면 이번 화살을 여러 발로 이어 쏜다.
+            const volley = this.skills.volley;
+            if (volley && now >= this.volleyReadyAt) {
+              plan.shot.volley = { shots: volley.shots, gapMs: volley.gapMs };
+              this.volleyReadyAt = now + volley.cooldownMs;
+            }
+          } else plan.strike = target.id;
         }
         this.strikeAt = undefined;
+      }
+      if (this.trapAt !== undefined && now >= this.trapAt) {
+        if (this.trapSpot) plan.trap = { ...this.trapSpot };
+        this.trapAt = undefined;
+        this.trapSpot = undefined;
       }
       if (this.blessAt !== undefined && now >= this.blessAt) {
         const ally = allies.find(a => a.id === this.blessTargetId && a.alive);
@@ -151,6 +189,7 @@ export class NpcFighter {
     if (!target) return plan;
     // 축복은 싸움 중에만(노릴 적이 있을 때) 건다.
     if (this.startBlessing(now, position, allies, clear)) { plan.pose = 'attack'; return plan; }
+    if (this.startTrap(now, position, target)) { plan.pose = 'attack'; return plan; }
     const dx = target.x-position.x, dy = target.y-position.y, distance = Math.hypot(dx, dy) || 1;
     this.facingX = dx / distance; this.facingY = dy / distance;
     if (now < this.guardUntil) return plan;
@@ -180,6 +219,21 @@ export class NpcFighter {
     return plan;
   }
 
+  /** 덫 놓기: 쉴 차례가 끝났고 노리는 적이 range 안이면 그 적의 발치에 덫을 놓기 시작한다(windupMs 뒤 놓인다). */
+  private startTrap(now: number, position: Point, target: Point): boolean {
+    const trap = this.skills.trap;
+    if (!trap || now < this.trapReadyAt || now < this.readyAt || this.trapAt !== undefined) return false;
+    const dx = target.x-position.x, dy = target.y-position.y, distance = Math.hypot(dx, dy);
+    if (distance > trap.range) return false;
+    this.pose = 'attack';
+    this.trapAt = now + trap.windupMs;
+    this.trapSpot = { x: target.x, y: target.y };
+    this.until = now + Math.max(trap.windupMs, this.reach.attackMs);
+    this.trapReadyAt = now + trap.cooldownMs;
+    if (distance > 0) { this.facingX = dx / distance; this.facingY = dy / distance; }
+    return true;
+  }
+
   /** 보조: 축복을 받지 않은 아군이 범위 안에 있으면 기도를 시작한다. 주인공(id 0)을 먼저, 그다음 가까운 사람. */
   private startBlessing(now: number, position: Point, allies: readonly NpcCombatAlly[], clear: (target: Point) => boolean): boolean {
     const bless = this.rules.bless;
@@ -206,6 +260,7 @@ export class NpcFighter {
     this.hp = Math.max(0, this.hp - blessedTaken(Math.max(1, Math.round(damage)), this.blessed(now)));
     this.strikeAt = undefined;
     this.blessAt = undefined;
+    this.trapAt = undefined;
     this.pose = this.hp > 0 ? 'hit' : 'injured';
     this.until = now + NPC_COMBAT.hitMs;
     return this.pose;
