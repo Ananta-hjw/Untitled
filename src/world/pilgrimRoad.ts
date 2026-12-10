@@ -3,12 +3,19 @@ import type { VillageProp } from './villageLayout.ts';
 
 /**
  * 순례자 길 (3장 메인 3 「시들지 않는 정원」, docs/story-chapter3.md "3장 맵 구성").
- * 버들목 남동쪽에서 연못골까지 이어지는 옛 순례 길. 땅 원화가 아직 없어 공용 땅 텍스처(색만 바꾼다)와 기존 소품으로 만든
- * 임시 맵이다(3432×2288, 흙길은 world/PondStage.ts가 바닥에 그린다).
+ * 버들목 남동쪽에서 연못골까지 이어지는 옛 순례 길. 3432×2288 바닥(src/assets/maps/pilgrim-road/ground*.webp)을
+ * 원본 크기로 놓고, 옛 역참 터에는 무너진 돌담과 역참 흔적 소품을 배치한다.
  * 왼쪽 위에서 버들목으로, 오른쪽 가운데에서 연못골로 이어진다. 가운데 아래의 옛 역참 터는 돌 파수꾼이 지켜,
  * 순례자들은 북쪽으로 돌아가는 새 길을 걷는다.
  * 이 파일은 Phaser를 쓰지 않아 tools/maps.test.mjs가 직접 불러 검사한다.
  */
+
+const WIDTH = 3432;
+const HEIGHT = 2288;
+
+export const PILGRIM_WALL_A_TEXTURE = 'pilgrim-ruined-wall-a';
+export const PILGRIM_WALL_B_TEXTURE = 'pilgrim-ruined-wall-b';
+export const PILGRIM_REMNANT_TEXTURE = 'pilgrim-station-remnant';
 
 /** 버들목에서 들어와 서는 자리 (왼쪽 위 길 입구) */
 export const PILGRIM_ROAD_FROM_WILLOW: Point = { x: 330, y: 210 };
@@ -34,9 +41,11 @@ const PROPS: VillageProp[] = [
   tree('pine', 2900, 350, 220), tree('oak', 3250, 560, 280), tree('pine', 3300, 1750, 230), tree('oak', 2950, 2150, 300),
   tree('pine', 1150, 1400, 220), tree('oak', 2600, 1500, 280), tree('pine', 1250, 2150, 220),
   rock('boulders', 680, 1050, 170), rock('rock', 2400, 760, 100), rock('rock', 3000, 1380, 90),
-  // 옛 역참 터: 무너진 돌 테두리와 이정표
-  rock('rock', OLD_STATION_RUIN.x - 260, OLD_STATION_RUIN.y - 120, 110), rock('rock', OLD_STATION_RUIN.x + 250, OLD_STATION_RUIN.y - 140, 120),
-  rock('boulders', OLD_STATION_RUIN.x - 300, OLD_STATION_RUIN.y + 170, 150), rock('rock', OLD_STATION_RUIN.x + 280, OLD_STATION_RUIN.y + 180, 100),
+  // 옛 역참 터: 무너진 돌담·기둥, 역참 흔적, 이정표
+  { frame: 'pilgrim-ruined-wall-a', texture: PILGRIM_WALL_A_TEXTURE, x: 1490, y: 1480, width: 250, footprint: { rx: 105, ry: 24, shape: 'rect' } },
+  { frame: 'pilgrim-station-remnant', texture: PILGRIM_REMNANT_TEXTURE, x: 2040, y: 1495, width: 260, footprint: { rx: 104, ry: 28, shape: 'rect' } },
+  { frame: 'pilgrim-ruined-wall-b', texture: PILGRIM_WALL_B_TEXTURE, x: 1360, y: 1920, width: 220, footprint: { rx: 84, ry: 26, shape: 'rect' } },
+  { frame: 'pilgrim-ruined-wall-a', texture: PILGRIM_WALL_A_TEXTURE, x: 2010, y: 1960, width: 230, footprint: { rx: 96, ry: 24, shape: 'rect' } },
   { frame: 'sign', x: OLD_STATION_RUIN.x, y: OLD_STATION_RUIN.y - 230, width: 84, label: '옛 역참 길', footprint: { rx: 15, ry: 11 } },
   { frame: 'flowers', x: 1980, y: 1000, width: 64 }, { frame: 'flowers', x: 2860, y: 1160, width: 60 },
   // 길 끝의 안내판
@@ -48,11 +57,11 @@ export const PILGRIM_ROAD: GameMap = {
   id: 'pilgrim-road',
   name: '순례자 길',
   hint: '순례자 길 · 흰 꽃을 단 이들이 걷는 옛 길',
-  bounds: { left: 40, top: 0, right: 3432, bottom: 2250 },
+  artBounds: { left: 0, top: 0, right: WIDTH, bottom: HEIGHT },
+  bounds: { left: 40, top: 0, right: WIDTH, bottom: 2250 },
   props: PROPS,
   buildings: [],
   npcs: [],
-  groundTint: 0xd9dfb8,
   spawn: PILGRIM_ROAD_FROM_WILLOW,
   enemies: [
     // 길가: 물빛 까치와 샘물 달팽이
