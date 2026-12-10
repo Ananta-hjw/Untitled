@@ -209,6 +209,31 @@ const blocked = this.stages.exitBlock(exit, this.quests);
   - 장면은 좁은 `CompanionHost`(장면, 지금 주인공, 지금 걷는 땅, 설 수 있는 곳)를 건네고, 프레임마다 `CompanionFrame`(연출 중인지, 결계, 적 목록, 수비대와 같은 행동·축복할 아군)을 넘긴다.
   - 장면에는 `setCompanion()`과 getter `companion`, `companionId`, `companionDownAt`(setter 포함)이 남았다(이야기와 화면 테스트가 쓴다). 카야를 서 있는 사람과 바꾸는 `syncGuestCompanion()`과 조안을 나루터에 남기는 `joanStaysAtDock()`은 사람(`npcs`)을 다루므로 장면에 둔다.
   - GameScene 7,225 → 7,169줄.
+- 진행 상황 (다섯 번째 묶음): `BossArenaSystem`.
+  - 결계의 상태(`arena`, 닫혔는지, 걷히는 중인지, 열린 때), 결계 전의 걷는 땅(`base`), 물러난 사람들(`away`), 고리 그림과 가림막 캐시를 시스템이 갖는다.
+  - 열기(`open`: 자리 고르기, 물러날 사람 받기), 경고 중 안으로 이끌기(`pushIn`), 닫기(`close`: 밖에 있던 주인공을 입구로 옮기고 걷는 땅을 고리 안으로 막는다), 걷기(`lift`: 걷는 땅을 되돌리고 돌아올 사람을 알린다), 그리기(`draw`), 결계 자리를 고르는 빈 땅 판정(`openGround`)과 결계 전 땅 판정(`baseContains`).
+  - 장면은 좁은 `BossArenaHost`(장면, 맵, 주인공, 걷는 땅 읽기·쓰기)를 건넨다. 대화 자리 빼고 되돌리기, 말풍선, 먼지, 손님 동료 끌어들이기, 잔광 옮기기는 장면에 남았다.
+  - 장면에는 getter `arena`(setter 포함), `arenaClosed`, `baseWalkArea`, `awayNpcs`가 남았다(보스 경고·잔광·화면 테스트가 쓴다).
+  - GameScene 7,169 → 7,083줄.
+- 진행 상황 (여섯 번째 묶음): `AllySystem`.
+  - 아군(수비대·동료·손님)의 화살(`shots`), 덫(`traps`, 덫에 묶인 적 `boundUntil`), 주인공의 축복(`blessUntil`)과 그 그림판 셋을 시스템이 갖는다.
+  - 싸우는 아군 한 사람의 행동(`acts`: 치기·쏘기·축복·덫), 축복할 아군 목록(`allies`)과 축복 걸기(`bless`), 덫 놓기(`placeTrap`), 밭고랑 덫 자리 놓기·거두기(`syncFixedTraps`), 한 프레임의 화살·덫·축복 고리(`update`), 묶였는지(`trapBound`).
+  - 장면은 좁은 `AllyHost`(장면, 주인공, 적 목록, 축복할 아군, 일격이 닿는 길, 말풍선, 먼지)를 건넨다. 일격이 닿는 일(`allyStrike`: 피해·처치·경험치)은 주인공의 일격과 같은 길이라 장면에 둔다.
+  - 수비병이 다쳤다 회복하는 일(`syncDefenderRecovery`)은 습격과 그 뒤 퀘스트 단계에 묶여 있어 장면에 남겼다.
+  - 장면에는 getter `heroBlessed`, `allyTraps`, `trapBoundUntil`이 남았다(받는 피해와 화면 테스트가 쓴다).
+  - GameScene 7,083 → 6,936줄.
+- 진행 상황 (일곱 번째 묶음): `QuestDirector` 첫 부분.
+  - 순수 모듈 `QuestDirector`(Node 테스트 `tools/quest-director.test.mjs`)가 퀘스트 상태와 그 저장을 갖는다: 만들 때 읽고 고친 결과를 다시 저장, 새 상태로 바꾸기(`commit`, 바뀌기 전 상태를 돌려준다), 받기로 한 서브 퀘스트 들이기(`accept`), 처치·살펴보기 같은 일 세기(`record`: 바뀌기 전 상태와 화면 알림 한 줄), 새로 마친 단계의 중간 보상(`stepRewards`).
+  - 살펴보기 자리 위의 이름과 색(서브는 초록, 메인은 노랑)은 `refreshQuests()` 안의 표에서 순수 `story/spotLabels.ts`(`storySpotLabel`)로 옮겼다.
+  - 장면에는 getter/setter `quests`(넣기만 한다)와 `saveQuests()`가 남았다(이야기 코드 130여 곳과 화면 테스트가 쓴다).
+  - 남은 것: `refreshQuests()`가 맞추는 일(소환, 조사 지점 그림, 머리 위·문 표시)과 대화가 단계를 넘긴 뒤 이어지는 연출(밤·아침·배 건너기·컷신)의 갈래. 연출 갈래는 `talkOffers.ts`처럼 순수 규칙 목록으로 옮기는 것이 다음 차례다.
+  - GameScene 6,936 → 6,883줄.
+- 진행 상황 (여덟 번째 묶음): 대화·살펴보기 뒤의 연출 규칙.
+  - 대화로 단계가 넘어가거나 퀘스트를 마친 뒤, 또는 살펴본 뒤에 이어지는 연출(하룻밤, 다음 날 아침, 배로 건너기, 권속이 일어서는 갈림길로 다시 들어가기, 여관·물가·대장간 컷신, 조안 합류, 시아의 환영, 조안이 잔교에 남기, 창고 문이 열리기)을 고르는 일을 순수 `story/talkScenes.ts`(Node 테스트 `tools/talk-scenes.test.mjs`)로 옮겼다.
+  - 연출 하나는 `TalkScene`(`morning`·`night`·`travel`·`reenter`·`cutscene`·`callout`·`joan-joins`·`dissolve-sia`·`joan-stays`)이다. 고르는 함수는 장면에서 부르던 자리 그대로 넷이다: `stepMorningScene`(물약 병이 커지는 알림 뒤로 미룰 수 있어 따로), `talkStepScenes`(완료 보상 앞), `completionScenes`(완료 보상 뒤), `inspectScenes`.
+  - 장면은 `playTalkScene()` 하나로 고른 것을 순서대로 하기만 한다. 대화 닫힘 콜백과 살펴보기 콜백의 `if` 갈래 스무 개와 그 import 열네 개가 빠졌다.
+  - GameScene 6,883 → 6,842줄.
+  - 남은 것: `refreshQuests()`가 맞추는 일(소환, 조사 지점 그림, 머리 위·문 표시).
 
 ### 5단계: 저장 하나로 묶기 (중간)
 - `SaveStore`와 옛 키 옮기기, 백업 저장을 만든다. 옛 저장으로 시작해도 이어지는지 Node 테스트(옮기기)와 화면 테스트(옛 키로 불러오기)로 확인한다.

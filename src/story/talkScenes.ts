@@ -1,0 +1,153 @@
+import type { MapId, Point } from '../world/maps.ts';
+import type { InspectSpot, QuestDef, QuestState, TalkResult } from './quests.ts';
+import { REST_POINTS, type RestPointId } from './restPoints.ts';
+import { FERRY_INN, FERRY_NIGHT_START, RIVERBANK_HERO, mistIslandStep, mistWeaverStep } from './chapterTwo.ts';
+import { GARDEN_QUEST, gardenStep, joanLeftParty } from './chapterThree.ts';
+import { arinStep, snareStep } from './chapterThreeSides.ts';
+import { NIGHT_BELL_MORNING, THAT_NIGHT_CAPTION, THAT_NIGHT_MORNING } from './nightBell.ts';
+import { EVAN_AT_JOAN, HOLDOUT_START, ISLAND_LANDING } from '../world/mistIsland.ts';
+import { ARIN_POT, WILLOW_DOCK_END } from '../world/willowVillage.ts';
+import { POND_FIRE, SOUTHEAST_FORK } from '../world/pondVillage.ts';
+
+/** 화면이 어두워졌다 밝아지며 넘어갈 때 가운데 뜨는 글(배를 타고 건너면 그 배의 그림). */
+export interface SceneCaption {
+  readonly title: string;
+  readonly sub: string;
+  readonly boat?: 'island' | 'rescue' | 'east-bank';
+}
+
+/**
+ * 대화나 살펴보기로 퀘스트가 넘어간 뒤 장면이 이어서 하는 연출.
+ * - `morning`: (쉼터를 저장하고) 어두워졌다가 다른 곳·다른 때로 넘어간다.
+ * - `night`: 그 자리에서 하룻밤을 보낸다.
+ * - `travel`: 그 맵의 그 자리로 다시 들어간다(권속이 일어서는 갈림길).
+ * - `reenter`: 지금 맵의 지금 자리로 다시 들어간다(창고 문이 열린다).
+ * - `cutscene`: 정해진 연출을 튼다.
+ * - `callout`: 알림 글을 바꾼다.
+ * - `joan-joins`: 조안이 동료가 되어 동쪽 강변으로 건너간다.
+ * - `dissolve-sia`, `joan-stays`: 시아의 환영이 흩어진다, 조안이 동료에서 빠져 잔교 끝에 선다.
+ * 장면은 고른 것을 순서대로 하기만 한다.
+ */
+export type TalkScene =
+  | { readonly kind: 'morning'; readonly at: Point; readonly map: MapId; readonly caption: SceneCaption; readonly rest?: RestPointId }
+  | { readonly kind: 'night'; readonly rest: RestPointId }
+  | { readonly kind: 'travel'; readonly map: MapId; readonly at: Point }
+  | { readonly kind: 'reenter' }
+  | { readonly kind: 'cutscene'; readonly id: 'night-bell' | 'river-wake' | 'dull-bell' }
+  | { readonly kind: 'callout'; readonly text: string }
+  | { readonly kind: 'joan-joins' }
+  | { readonly kind: 'dissolve-sia' }
+  | { readonly kind: 'joan-stays' };
+
+const morning = (at: Point, map: MapId, caption: SceneCaption, rest?: RestPointId): TalkScene =>
+  ({ kind: 'morning', at: { x: at.x, y: at.y }, map, caption, ...(rest ? { rest } : {}) });
+
+/**
+ * 단계의 `morning`: 여관에서 쉬고 아침을 맞는다(`wake`가 있으면 강가에서 깬다).
+ * 물약 병이 커지는 보상이 함께 오면 그 알림을 닫은 뒤에 하므로 따로 둔다.
+ */
+export function stepMorningScene(result: TalkResult | undefined): TalkScene | undefined {
+  const step = result?.stepDone;
+  if (!step?.morning) return undefined;
+  return step.wake
+    ? morning(RIVERBANK_HERO, 'ferry-village', step.wake, 'ferry-inn')
+    : morning(REST_POINTS['ferry-inn'].at, FERRY_INN, THAT_NIGHT_MORNING, 'ferry-inn');
+}
+
+/** 대화로 단계를 마친 뒤, 완료 보상보다 먼저 하는 연출. `state`는 대화가 반영된 퀘스트 상태. */
+export function talkStepScenes(result: TalkResult | undefined, state: QuestState, map: MapId): TalkScene[] {
+  const step = result?.stepDone;
+  const scenes: TalkScene[] = [];
+  if (!result) return scenes;
+  // 그 자리에서 하룻밤을 보내는 단계(고개의 쉼터, 버들목 여관)
+  if (step?.night) scenes.push({ kind: 'night', rest: map === 'in-willow-inn' ? 'willow-inn' : 'shelter' });
+  // 퀘스트 13·15: 모르간의 밀수선으로 안개 속을 건넌다.
+  if (step?.cutscene === 'island-crossing') {
+    scenes.push(morning(ISLAND_LANDING, 'mist-island', { title: '안개섬', sub: '모르간이 안개 속으로 노를 저었다', boat: 'island' }));
+  }
+  if (step?.cutscene === 'return-crossing') {
+    scenes.push(morning(RIVERBANK_HERO, 'ferry-village', { title: '다시 뜨는 배', sub: '깨어난 사람들을 싣고 나루로 돌아왔다', boat: 'rescue' }));
+  }
+  // 퀘스트 14: 모르간과 말을 마치면 권속이 일어선다(갈림길에서 종을 메고 버티기를 시작한다).
+  if (result.progressed?.id === 'mist-weaver' && mistWeaverStep(state) === 1 && map === 'mist-island') {
+    scenes.push({ kind: 'travel', map: 'mist-island', at: { ...HOLDOUT_START } });
+  }
+  // 퀘스트 6: 방을 얻으면 여관의 밤, 물가에서 깨우면 깨어나는 연출. 퀘스트 12: 대장간의 둔한 종소리.
+  if (step?.cutscene === 'night-bell' || step?.cutscene === 'river-wake' || step?.cutscene === 'dull-bell') {
+    scenes.push({ kind: 'cutscene', id: step.cutscene });
+  }
+  // 3장 메인 2: 나루터에서 작별한 조안이 작은 배를 저어 물길을 내려간다.
+  if (result.progressed?.id === 'river-end-promise' && step?.npc === 'joan') {
+    scenes.push(morning({ x: WILLOW_DOCK_END.x - 120, y: WILLOW_DOCK_END.y }, 'willow-village', { title: '강 끝의 약속', sub: '조안이 작은 배를 저어 물길을 내려갔다' }));
+  }
+  // 서브 「아린의 화분」: 화분에 물을 준 밤이 지나 아침이 된다(꽃이 고개를 든다).
+  if (result.progressed?.id === 'arin-flowerpot' && step?.npc === 'arin' && arinStep(state) === 13) {
+    scenes.push(morning({ x: ARIN_POT.x - 130, y: ARIN_POT.y + 70 }, 'willow-village', { title: '이튿날 아침', sub: '도나의 집 앞 · 아린의 화분' }));
+  }
+  // 퀘스트 11: 고백한 모르간을 데리고 강가의 에반에게 간다.
+  if (step?.moveTo === 'riverbank') {
+    scenes.push(morning(RIVERBANK_HERO, 'ferry-village', { title: '강가', sub: '모르간을 데리고 에반에게 갔다' }));
+  }
+  return scenes;
+}
+
+/** 퀘스트를 마치고 보상을 준 뒤에 하는 연출. `next`는 이어서 받은 퀘스트. */
+export function completionScenes(completed: QuestDef, next?: QuestDef): TalkScene[] {
+  switch (completed.id) {
+    // 퀘스트 14를 마치면 깨어난 사람들을 배에 태운 모래톱으로 옮긴다(퀘스트 15 단계 0: 모래톱의 모르간).
+    case 'mist-weaver':
+      return [morning(ISLAND_LANDING, 'mist-island', { title: '모래톱', sub: '깨어난 사람들을 배에 태웠다' })];
+    // 퀘스트 15: 조안과 배를 타고 동쪽 강변에 내려 2장을 마친다.
+    case 'rising-boat':
+      return [
+        { kind: 'callout', text: `퀘스트 완료: ${completed.title} · 2장 끝 → 3장 ${next?.title ?? ''}` },
+        { kind: 'joan-joins' },
+      ];
+    // 3장 메인 3: 남동쪽 갈림길에서 교단 방면을 바라보며 3장을 마친다.
+    case GARDEN_QUEST:
+      return [
+        { kind: 'callout', text: `퀘스트 완료: ${completed.title} · 3장 끝` },
+        morning({ x: SOUTHEAST_FORK.x - 140, y: SOUTHEAST_FORK.y + 40 }, 'pond-village', { title: '흰 꽃이 지나간 길', sub: '3장 끝' }),
+      ];
+    // 퀘스트 8을 마치면 그날 밤으로 넘어간다(퀘스트 9: 진짜 종소리에 토비가 사라진다).
+    case 'two-bells':
+      return [morning(FERRY_NIGHT_START, 'ferry-village', THAT_NIGHT_CAPTION)];
+    // 종소리의 밤이 끝나면 여관에서 아침을 맞는다.
+    case 'night-bell':
+      return [morning(REST_POINTS['ferry-inn'].at, FERRY_INN, NIGHT_BELL_MORNING, 'ferry-inn')];
+    default:
+      return [];
+  }
+}
+
+/**
+ * 살펴보기로 단계가 넘어간 뒤의 연출. `islandBefore`는 살펴보기 전 안개섬 퀘스트의 단계,
+ * `state`는 살펴보기가 반영된 상태.
+ */
+export function inspectScenes(spot: InspectSpot, islandBefore: number | undefined, state: QuestState): TalkScene[] {
+  const pond = { x: POND_FIRE.x + 150, y: POND_FIRE.y + 130 };
+  switch (spot) {
+    // 퀘스트 13: 시아의 환영은 웃으며 흩어진다.
+    case 'sia-illusion':
+      return [{ kind: 'dissolve-sia' }];
+    // 3장 메인 2: 강길 끝 나루터에 닿으면 조안이 동료에서 빠져 잔교 끝에 선다.
+    case 'willow-dock':
+      return joanLeftParty(state) ? [{ kind: 'joan-stays' }] : [];
+    // 3장 메인 3: 느슨해진 덩굴을 끊으면 사람들을 꺼내고, 약초 차를 나눈 다음 날 아침으로 넘어간다.
+    case 'loosened-vines':
+      return gardenStep(state) === 14 ? [morning(pond, 'pond-village', { title: '다시 흐르는 아침', sub: '덩굴을 끊고 사람들을 꺼냈다 · 연못골' })] : [];
+    // 서브 「카야의 덫」: 동쪽 물꼬까지 트면 연못골로 내려가 아침을 맞는다.
+    case 'outlet-east':
+      return snareStep(state) === 9 ? [morning(pond, 'pond-village', { title: '다시 흐르는 샘', sub: '물꼬를 트고 연못골로 내려왔다' })] : [];
+    // 퀘스트 13: 고치를 찾으면 에반과 모르간을 사당 마당으로 불러온다.
+    case 'island-cocoons':
+      return islandBefore === 4 && mistIslandStep(state) === 5
+        ? [morning({ x: EVAN_AT_JOAN.x - 40, y: EVAN_AT_JOAN.y + 150 }, 'mist-island', { title: '사당 마당', sub: '에반과 모르간을 불러왔다' })]
+        : [];
+    // 퀘스트 11: 종을 찾으면 등 뒤에서 창고 문이 열린다(모르간이 들어와 있고, 일꾼들은 물러났다).
+    case 'warehouse-bell':
+      return state['missing-bronze']?.step === 3 ? [{ kind: 'reenter' }] : [];
+    default:
+      return [];
+  }
+}

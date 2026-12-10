@@ -1,0 +1,238 @@
+import type Phaser from 'phaser';
+import type { Enemy } from '../../../combat/Enemy';
+import type { Npc, NpcCombatActs } from '../../../entities/Npc';
+import {
+  BLESS_DURATION_MS, blessDamageScale, fighterSkills, insideTrap, isFighterSkin, type NpcCombatAlly,
+} from '../../../entities/npcCombat';
+import { npcSkin } from '../../../world/npcs';
+
+/** 아군이 쏜 화살 하나 (startAt 전에는 아직 시위를 떠나지 않았다) */
+export interface AllyShot {
+  npc: Npc; enemy: Enemy; fromX: number; fromY: number; startAt: number; arriveAt: number; damage: number;
+}
+
+/** 바닥에 놓인 덫. fixed는 서브 「카야의 덫」의 밭고랑 덫 자리(세지도 거두지도 않고, 걸리면 다시 놓인다) */
+export interface AllyTrap {
+  x: number; y: number; armAt: number; until: number; bindMs: number; radiusX: number; radiusY: number; fixed?: boolean;
+}
+
+/** 아군 싸움이 장면에서 읽고 부르는 것 (모두 지금 값) */
+export interface AllyHost {
+  readonly scene: Phaser.Scene;
+  readonly hero: { readonly x: number; readonly y: number; readonly alive: boolean };
+  readonly enemies: readonly Enemy[];
+  /** 축복할 아군(주인공 다음, id 1부터): 싸울 수 있는 수비대, 그다음 동료 */
+  allyNpcs(): Npc[];
+  /** 아군의 일격·화살이 적에게 닿았다(피해, 처치, 경험치는 장면이 주인공의 일격과 같은 길로 처리한다) */
+  strike(npc: Npc, enemy: Enemy, damage: number, time: number): void;
+  popup(x: number, y: number, text: string, color: string): void;
+  dust(x: number, y: number, count: number, time: number, spread: number): void;
+}
+
+/** 카야가 싸우며 놓는 덫은 셋까지(밭고랑의 덫 자리는 세지 않는다) */
+const MAX_PLACED_TRAPS = 3;
+
+/**
+ * 아군(수비대·동료·손님)의 화살, 덫, 축복. 장면의 `init()`에서 새로 만들고 `create()`에서 `build()`로 그림판을 만든다.
+ * 근접 일격과 화살이 닿는 일은 장면(`host.strike`)이 한다. 수비병이 다쳤다 회복하는 일은 이야기 단계에 묶여 있어 장면에 둔다.
+ */
+export class AllySystem {
+  shots: AllyShot[] = [];
+  traps: AllyTrap[] = [];
+  /** 덫에 묶인 적과 풀리는 게임 시각 (서브 「카야의 덫」은 묶인 덩굴이만 센다) */
+  readonly boundUntil = new Map<Enemy, number>();
+  /** 주인공이 축복받은 동안의 끝 시각 */
+  blessUntil = 0;
+  private shotGraphics?: Phaser.GameObjects.Graphics;
+  private trapGraphics?: Phaser.GameObjects.Graphics;
+  private blessGround?: Phaser.GameObjects.Graphics;
+
+  constructor(private readonly host: AllyHost) {}
+
+  /** 화살·덫·축복 고리를 그릴 그림판 (장면의 create에서 한 번) */
+  build(): void {
+    const add = this.host.scene.add;
+    this.shotGraphics = add.graphics().setDepth(9000);
+    this.trapGraphics = add.graphics().setDepth(-46);
+    this.blessGround = add.graphics().setDepth(-47);
+  }
+
+  /** 주인공이 지금 축복받고 있는가 (주는 피해 +10%, 받는 피해 -10%) */
+  heroBlessed(now: number): boolean { return now < this.blessUntil; }
+
+  /** 이 적이 지금 덫에 묶여 있는가 */
+  trapBound(enemy: Enemy, now: number): boolean { return (this.boundUntil.get(enemy) ?? 0) > now; }
+
+  /**
+   * 아군 한 사람의 싸움 처리: 근접 일격, 화살, 축복, 덫. damageFor가 있으면 일격·화살 피해를 그것으로 바꾼다(동료).
+   * 동료 피해는 주인공 피해에서 오므로, 축복 배율은 여기서 한 번만 곱한다(Npc는 프로필 피해에만 곱한다).
+   */
+  acts(npc: Npc, time: number, damageFor?: (enemy: Enemy) => number): NpcCombatActs {
+    const damageOf = (enemy: Enemy, base: number): number => {
+      const given = damageFor?.(enemy);
+      return given === undefined ? base : given * blessDamageScale(npc.blessed(time));
+    };
+    return {
+      strike: (id, damage) => {
+        const enemy = this.host.enemies[id];
+        if (enemy) this.host.strike(npc, enemy, damageOf(enemy, damage), time);
+      },
+      // 연사(카야)는 화살마다 delayMs씩 늦게 시위를 떠난다. 떠나기 전에는 그리지 않는다(update).
+      shoot: (id, damage, travelMs, delayMs = 0) => {
+        const enemy = this.host.enemies[id];
+        if (!enemy) return;
+        const startAt = time + delayMs;
+        this.shots.push({ npc, enemy, fromX: npc.x, fromY: npc.y, startAt, arriveAt: startAt + travelMs, damage: damageOf(enemy, damage) });
+      },
+      bless: (allyId) => this.bless(allyId, time),
+      trap: (x, y) => this.placeTrap(npc, x, y, time),
+    };
+  }
+
+  /** 보조 유형이 축복할 아군 목록. id 0은 주인공, 1부터는 싸우는 아군(수비대·동료) 순서. bless가 같은 순서로 찾는다. */
+  allies(now: number): NpcCombatAlly[] {
+    const p = this.host.hero;
+    return [
+      { id: 0, x: p.x, y: p.y, alive: p.alive, blessed: this.heroBlessed(now) },
+      ...this.host.allyNpcs().map((n, i) => ({ id: i + 1, x: n.x, y: n.y, alive: n.canFight, blessed: n.blessed(now) })),
+    ];
+  }
+
+  /** 보조 유형의 기도가 끝났다: 그 아군에게 잠깐 축복을 건다(체력은 채우지 않는다). */
+  bless(allyId: number, now: number): void {
+    if (allyId === 0) {
+      const p = this.host.hero;
+      if (!p.alive) return;
+      this.blessUntil = now + BLESS_DURATION_MS;
+      this.host.popup(p.x, p.y - 200, '축복', '#cfe9a0');
+      return;
+    }
+    const npc = this.host.allyNpcs()[allyId - 1];
+    if (!npc) return;
+    npc.receiveBlessing(now);
+    this.host.popup(npc.x, npc.y - 180, '축복', '#cfe9a0');
+  }
+
+  /** 카야의 덫: 적의 발밑에 놓는다. armMs 뒤부터 lifeMs 동안, 처음 밟은 보통 적 하나를 bindMs 묶는다(보스는 묶지 않는다). */
+  placeTrap(npc: Npc, x: number, y: number, time: number): void {
+    const skin = npc.def.skin ?? npcSkin(npc.def);
+    const rules = isFighterSkin(skin) ? fighterSkills(skin).trap : undefined;
+    if (!rules) return;
+    const placed = this.traps.filter(t => !t.fixed);
+    if (placed.length >= MAX_PLACED_TRAPS) this.traps = this.traps.filter(t => t !== placed[0]);
+    this.traps.push({ x, y, armAt: time + rules.armMs, until: time + rules.armMs + rules.lifeMs,
+      bindMs: rules.bindMs, radiusX: rules.radiusX, radiusY: rules.radiusY });
+  }
+
+  /**
+   * 밭고랑의 덫 자리(서브 「카야의 덫」): spots가 있으면 아직 없을 때만 놓고, 없으면 거둔다.
+   * 놓인 덫은 사라지지 않고 걸린 뒤 rearmMs 지나 다시 놓인다(update).
+   */
+  syncFixedTraps(spots: readonly { x: number; y: number }[], now: number, rule: { bindMs: number; radiusX: number; radiusY: number }): void {
+    if (!spots.length) {
+      this.traps = this.traps.filter(t => !t.fixed);
+      return;
+    }
+    if (this.traps.some(t => t.fixed)) return;
+    for (const p of spots) {
+      this.traps.push({ x: p.x, y: p.y, armAt: now, until: Infinity, bindMs: rule.bindMs,
+        radiusX: rule.radiusX, radiusY: rule.radiusY, fixed: true });
+    }
+  }
+
+  /** 한 프레임: 화살을 날리고, 덫을 확인하고, 축복 고리를 그린다. rearmMs는 밭고랑 덫이 다시 놓이기까지의 시간 */
+  update(time: number, rearmMs: number): void {
+    this.updateShots(time);
+    this.updateTraps(time, rearmMs);
+    this.drawBlessings(time);
+  }
+
+  /** 아군 화살: 날아가는 동안 적의 지금 자리를 따라가고, 닿을 때 적이 살아 있으면 맞는다. */
+  private updateShots(time: number): void {
+    const g = this.shotGraphics;
+    g?.clear();
+    if (!this.shots.length) return;
+    this.shots = this.shots.filter((shot) => {
+      const c = shot.enemy.character;
+      if (!c.alive || shot.enemy.untouchable) return false;
+      if (time < shot.startAt) return true;
+      const t = shot.arriveAt <= shot.startAt ? 1 : Math.min(1, (time - shot.startAt) / (shot.arriveAt - shot.startAt));
+      if (t >= 1) {
+        this.host.strike(shot.npc, shot.enemy, shot.damage, time);
+        return false;
+      }
+      if (g) {
+        const fromY = shot.fromY - 80, toY = c.y - 65;
+        const x = shot.fromX + (c.x - shot.fromX) * t, y = fromY + (toY - fromY) * t - Math.sin(Math.PI * t) * 26;
+        const dx = c.x - shot.fromX, dy = toY - fromY, len = Math.hypot(dx, dy) || 1;
+        const tailX = x - dx / len * 30, tailY = y - dy / len * 30;
+        g.lineStyle(3, 0xf3e2b8, 0.95).lineBetween(tailX, tailY, x, y);
+        g.fillStyle(0xfff6dc, 1).fillCircle(x, y, 3);
+      }
+      return true;
+    });
+  }
+
+  /** 덫: 걸린 적을 묶고 사라진다. 놓인 동안 바닥에 나무 테와 덩굴 올가미를 그린다. */
+  private updateTraps(time: number, rearmMs: number): void {
+    const g = this.trapGraphics;
+    g?.clear();
+    if (!this.traps.length) return;
+    this.traps = this.traps.filter((trap) => {
+      if (time >= trap.until) return false;
+      const armed = time >= trap.armAt;
+      if (armed) {
+        const caught = this.host.enemies.find(e => e.character.alive && !e.boss && !e.midBoss && !e.untouchable
+          && insideTrap(trap, trap, e.character.x, e.character.y));
+        if (caught) {
+          const c = caught.character;
+          caught.interrupt(time, trap.bindMs);
+          this.boundUntil.set(caught, time + trap.bindMs);
+          c.knockback.set(0, 0);
+          c.flash(0xd8f0b0);
+          this.host.popup(c.x, c.y - 150, '덫에 걸렸다', '#d8f0b0');
+          this.host.dust(c.x, c.y, 6, time, 60);
+          // 밭고랑의 덫 자리(서브 「카야의 덫」)는 사라지지 않고 잠시 뒤 다시 놓인다.
+          if (!trap.fixed) return false;
+          trap.armAt = time + rearmMs;
+          return true;
+        }
+      }
+      if (g) {
+        const a = armed ? 0.9 : 0.45;
+        g.lineStyle(4, 0x7a5a36, a).strokeEllipse(trap.x, trap.y, trap.radiusX * 2, trap.radiusY * 2);
+        g.lineStyle(2, 0x5f8a3a, a).strokeEllipse(trap.x, trap.y, trap.radiusX * 1.3, trap.radiusY * 1.3);
+        for (let i = 0; i < 6; i++) {
+          const angle = i / 6 * Math.PI * 2;
+          g.lineBetween(trap.x + Math.cos(angle) * trap.radiusX * 0.65, trap.y + Math.sin(angle) * trap.radiusY * 0.65,
+            trap.x + Math.cos(angle) * trap.radiusX, trap.y + Math.sin(angle) * trap.radiusY);
+        }
+      }
+      return true;
+    });
+    // 덫에 묶인 적의 발밑에 덩굴 올가미를 그린다(묶여 있는 동안).
+    if (g) {
+      for (const [enemy, until] of this.boundUntil) {
+        if (until <= time || !enemy.character.alive) { this.boundUntil.delete(enemy); continue; }
+        const c = enemy.character;
+        g.lineStyle(4, 0x5f8a3a, 0.85).strokeEllipse(c.x, c.y, 70, 26);
+        g.lineStyle(2, 0xd8f0b0, 0.7).strokeEllipse(c.x, c.y, 50, 18);
+      }
+    }
+  }
+
+  /** 축복을 받은 사람 발밑에 옅은 연둣빛 고리를 그린다(게임 시계로 깜박인다). */
+  private drawBlessings(now: number): void {
+    const g = this.blessGround;
+    if (!g) return;
+    g.clear();
+    const ring = (x: number, y: number, size: number): void => {
+      const pulse = 0.7 + 0.2 * Math.sin(now / 220);
+      g.fillStyle(0xe4f5a8, 0.16 * pulse).fillEllipse(x, y + 2, size, size * 0.32);
+      g.lineStyle(4, 0xe4f5a8, pulse).strokeEllipse(x, y + 2, size, size * 0.32);
+    };
+    const p = this.host.hero;
+    if (this.heroBlessed(now) && p.alive) ring(p.x, p.y, 96);
+    for (const npc of this.host.allyNpcs()) if (npc.blessed(now)) ring(npc.x, npc.y, 86);
+  }
+}
