@@ -385,6 +385,15 @@ export interface Encounter {
 - 지킬 것: 적 하나는 기술을 한 번에 하나씩 쓴다는 규칙. 이 단계는 구조만 옮기고 기술 규칙은 건드리지 않는다.
 - 묶음: ① 틀과 `RaidWaves` ② 집행자 보스 ③ 늪·정원지기 ④ 두 버티기. 묶음마다 보스 화면 테스트 12개, 맵 연기 테스트, 전투 재생 지문을 확인한다.
 
+한 일 ① 틀과 습격 무리(2026-12-10):
+
+- `scenes/game/encounters/Encounter.ts`(타입): `EncounterDefinition`(`id`, `active?`, `preloadSpawns?`, `create(host)`), `Encounter`(`built?` 사람을 다 세운 뒤 한 번, `questsChanged?` refreshQuests마다, `update?`, `owns?` 그 사건이 부른 적인지, `destroy?`), 좁은 `EncounterHost`(퀘스트, 주인공, 밖에서 들어왔는지, 축제처럼 적을 내면 안 되는 연출, 보스 경고·보스 있음, 적 부르기, 보스 경고 띄우기, 말풍선). 처음 그린 안의 `update`만 있는 모양 대신 습격이 실제로 불리는 세 자리(만들 때·퀘스트가 바뀔 때·매 프레임)를 그대로 옮겼다. `onHazard`·`onDefeated`·`exitBlock`은 그것을 쓰는 보스를 옮기는 ②부터 더한다.
+- `EncounterRunner`(Phaser 없음, `tools/encounter-runner.test.mjs`): `StageHost`처럼 `choose` → `preloadSpawns` → `create` → `built`/`questsChanged`/`update` → `destroy`, 그리고 `get(definition)`, `ownerOf(enemy)`. 등록부는 `encounters/registry.ts`의 `MAP_ENCOUNTERS`.
+- `RaidWaves`(`village`, `village-north`): 습격이 부른 권속 묶음(`enemies`, 축제 연출의 첫 무리와 보스는 `adopt`), `sync(announce)`(예전 `syncRaidEnemies`), 보스 자리로 다가오기를 기다리는 `awaiting`(예전 `bossAwaitingApproach`)과 그 거리 확인(예전 `updateBoss` 가운데). 보스 경고 자체(`pendingBoss`, `bossWarningEnd`, HUD, 결계)는 ②까지 장면에 남고, 사건은 `host.warnBoss`로 부탁만 한다.
+- 순수 흐름 `combat/encounterFlow.ts`(`tools/encounter-flow.test.mjs`): 다가옴 거리 `APPROACH_RADIUS` 460(늪 진흙 아가리도 같은 거리를 쓴다), `withinApproach`, 보스 차례에 할 일 `bossEntry`(`hold`/`await`/`warn`).
+- 장면에는 화면 테스트가 쓰는 이름이 남는다: `syncRaidEnemies()`(사건에 넘긴다), 읽기 전용 getter `raidEnemies`, `bossAwaitingApproach`. 습격 권속 미리 읽기는 `encounters.preloadSpawns()`로 바뀌었다.
+- 확인: 타입 검사, `npm test` 531개, 전투 재생 지문(그대로). 습격·보스·축제 화면 테스트와 맵 연기 테스트는 이 커밋 뒤에 확인한다.
+
 ### 9단계: 대화 흐름을 `TalkFlow`로 (큼)
 
 `openDialogue`(200줄)는 다음 일을 한 곳에서 한다. 누구와 말하는지 고르고, 퀘스트에 먼저 묻고, 비용을 묻고, 줄을 고르고, 자세를 고르고, 연다. 닫은 뒤에는 퀘스트를 바꾸고, 연출을 고르고, 단계 보상을 주고, 서브 퀘스트 수락을 묻고, 가게·쉬기를 연다.

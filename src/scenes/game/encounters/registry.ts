@@ -1,0 +1,10 @@
+// 맵 id → 그 맵에서 일어나는 전투 사건 (docs/refactor-plan.md 8단계). 등록 순서대로 불린다.
+// 새 보스·버티기·습격은 GameScene을 고치지 않고 여기에 등록한다.
+import type { Enemy } from '../../../combat/Enemy';
+import type { EncounterRegistry } from './Encounter';
+import { RAID_WAVES_ENCOUNTER } from './RaidWaves.ts';
+
+export const MAP_ENCOUNTERS: EncounterRegistry<Enemy> = {
+  'village': [RAID_WAVES_ENCOUNTER],
+  'village-north': [RAID_WAVES_ENCOUNTER],
+};

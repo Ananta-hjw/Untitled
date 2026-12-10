@@ -159,12 +159,16 @@ import { QuestJournal } from '../ui/QuestJournal';
 import { StoryChoice } from '../ui/StoryChoice';
 import { JOAN_DOCK, REN_DEBT_KEY, REN_LEAVE_PATH, REN_REMAINDER, WHITE_FLOWER_QUEST, chapterThreeKillCounts, chapterThreeNpcs, chapterThreeSpawnsAnyStep, eastBankTrailDialogue, joanLeftParty, renFarewellLines, whiteFlowerStep, type RenDebt } from '../story/chapterThree';
 import { CLINIC_BED_SPOT, HOME_BED_SPOT, REST_POINTS, herbBonus, REST_SAVE_KEY, canRest, parseRestPoint, serializeRestPoint, storyRestart, type RestPointId } from '../story/restPoints';
-import { DUSK_MOTH_POINTS, chapterPhase, raidDoorBlock, chapterNpcs, chapterSpots, chapterDialogue, chapterCanTalk, hasDuskMoths, lineaRecovery, isDusk, raidSpawns, raidSpawnsAnyStep, villageSignDialogue, INSPECTION_LINES, type RaidSpawn } from '../story/chapterOne';
+import { DUSK_MOTH_POINTS, chapterPhase, raidDoorBlock, chapterNpcs, chapterSpots, chapterDialogue, chapterCanTalk, hasDuskMoths, lineaRecovery, isDusk, villageSignDialogue, INSPECTION_LINES, type RaidSpawn } from '../story/chapterOne';
 import { BOSS, entersPhaseTwo } from '../combat/bossPattern';
 import { GARDENER, creepersToSpawn } from '../combat/undyingGardener';
 import { GardenSkills } from '../combat/GardenSkills';
 import { WaterPuddles } from '../combat/WaterPuddles';
 import { StageHost } from './game/StageHost';
+import type { EncounterHost } from './game/encounters/Encounter';
+import { EncounterRunner } from './game/encounters/EncounterRunner';
+import { MAP_ENCOUNTERS } from './game/encounters/registry';
+import { RAID_WAVES_ENCOUNTER, type RaidWaves } from './game/encounters/RaidWaves';
 import type { StageContext } from './game/GameContext';
 import { MAP_STAGES } from '../world/stages/registry';
 import { GARDEN_SKILLS } from '../world/stages/pondVillage';
@@ -224,6 +228,7 @@ const NAV_CELL = 32;
 /** 결계 시스템이 만들어지기 전에 읽힐 때의 빈 집합 */
 const NO_NPCS: ReadonlySet<Npc> = new Set();
 const NO_BOUND: ReadonlyMap<Enemy, number> = new Map();
+const NO_ENEMIES: ReadonlySet<Enemy> = new Set();
 const NO_QUESTS: QuestState = {};
 /** 카메라가 시온을 따라갈 때 시온을 화면 가운데보다 이만큼 아래에 둔다 */
 const CAMERA_FOLLOW_OFFSET_Y = 170;
@@ -282,7 +287,6 @@ export class GameScene extends Phaser.Scene {
   /** 중간 보스(퀘스트 12의 진흙 아가리)의 2페이즈를 알렸는지 */
   private midBossPhaseShown = false;
   /** 보스전 패배 후 재진입 시 바로 결계에 가두지 않고 북쪽 길 전투 지점에 다가갔을 때 보스전을 연다. */
-  private bossAwaitingApproach = false;
   private bossRoarUntil = 0;
   /** 보스전 결계 (scenes/game/systems/BossArenaSystem.ts) */
   private arenas!: BossArenaSystem;
@@ -453,6 +457,8 @@ export class GameScene extends Phaser.Scene {
   private springHoldout?: { wave: number; foes: Enemy[]; nextAt?: number; done?: boolean };
   // 맵에 등록된 연출(world/stages/registry.ts). 장면 재시작마다 preload에서 다시 고른다.
   private readonly stages = new StageHost(MAP_STAGES);
+  /** 이 맵의 전투 사건 (scenes/game/encounters/registry.ts, docs/refactor-plan.md 8단계) */
+  private readonly encounters = new EncounterRunner<Enemy>(MAP_ENCOUNTERS);
   private festivalStage?: FestivalStage;
   /** 퀘스트 6 "밤의 종소리"의 종소리·안개 길 */
   private nightBellStage?: NightBellStage;
@@ -539,7 +545,6 @@ export class GameScene extends Phaser.Scene {
   private dialogueTap?: { id: number; downTime: number };
   /** 살펴보기 자리의 표시와 소품 그림 (퀘스트가 바뀔 때마다 지우고 다시 그린다) */
   private spotMarkers!: StorySpotMarkers;
-  private raidEnemies = new Set<Enemy>();
   /** 퀘스트 단계가 불러낸 적의 장부: 다시 나오지 않는 이야기의 적, 낚시꾼의 물 마물, 3장 단계의 적 */
   private storyFoes!: StoryFoes<Enemy>;
   /** 습격의 밤 그늘. Rectangle의 반투명 채우기는 Phaser 4에서 훨씬 옅게 그려져 Graphics로 그린다. */
@@ -733,7 +738,6 @@ export class GameScene extends Phaser.Scene {
 
   private resetState(): void {
     this.stageObstacles = [];
-    this.bossAwaitingApproach = false;
     this.midBossPhaseShown = false;
     this.shopId = 'merina';
     this.upgradeCelebration = undefined;
@@ -757,7 +761,6 @@ export class GameScene extends Phaser.Scene {
     this.storyChoice = undefined;
     this.crowdFocus = new Set();
     this.dialogueTap = undefined;
-    this.raidEnemies = new Set();
     this.storyProps = undefined;
     this.chapterShade = undefined;
     this.doorMarkers = [];
@@ -896,6 +899,7 @@ export class GameScene extends Phaser.Scene {
   preload(): void {
     this.stages.choose(this.mapId, this.quests);
     this.stages.preload(this, this.quests, this.mapId);
+    this.encounters.choose(this.mapId, this.quests);
     preloadHeroSprite(this);
     preloadRestArt(this, this.mapId);
     if (this.playFestival) {
@@ -904,7 +908,7 @@ export class GameScene extends Phaser.Scene {
     }
     preloadIcons(this);
     // 습격 중에는 이 맵에 나올 모든 무리의 그림을 미리 읽는다(대화 뒤 다음 무리가 바로 나타난다).
-    preloadMonsters(this, [...this.map.enemies, ...this.duskSpawns(), ...ferryNightSpawns(this.quests, this.mapId), ...riverAnglerPreload(this.quests, this.mapId), ...chapterThreeSpawnsAnyStep(this.mapId), ...raidSpawnsAnyStep(this.quests, this.mapId), ...this.previewMonsters()]);
+    preloadMonsters(this, [...this.map.enemies, ...this.duskSpawns(), ...ferryNightSpawns(this.quests, this.mapId), ...riverAnglerPreload(this.quests, this.mapId), ...chapterThreeSpawnsAnyStep(this.mapId), ...this.encounters.preloadSpawns(this.quests, this.mapId), ...this.previewMonsters()]);
     if (this.previewMistWeaver || holdoutActive(this.quests, this.mapId)) {
       preloadMistWeaverEffects(this);
       preloadMistWeaverClones(this);
@@ -931,6 +935,7 @@ export class GameScene extends Phaser.Scene {
     this.walkArea = buildMap(this, this.map);
     // 맵에 등록된 연출(world/stages/registry.ts)은 맵을 그린 바로 뒤에 만든다.
     this.stages.create(this.stageContext());
+    this.encounters.create(this.encounterHost());
     if (this.map.waterPuddles) this.waterPuddles = new WaterPuddles(this);
     this.rebuildNavigation();
     this.bossHud = new BossHud(this);
@@ -1057,6 +1062,7 @@ export class GameScene extends Phaser.Scene {
       this.backButtonListener = undefined;
       this.registry.set('quick-item-cooldown', this.economy.useCarryMs(this.now));
       this.stages.destroy();
+      this.encounters.destroy();
       this.resetState();
     });
     this.layout();
@@ -1682,7 +1688,7 @@ export class GameScene extends Phaser.Scene {
       c.sprite.clearTint();
       c.setVisible(true).setConcealed(false);
       this.enemies.push(enemy);
-      this.raidEnemies.add(enemy);
+      this.raidWaves?.adopt(enemy);
     }
     this.festivalRaiders = [];
     this.refreshQuests();
@@ -1832,7 +1838,7 @@ export class GameScene extends Phaser.Scene {
     this.resonance.begin(this.now);
     if (this.carriedHp !== undefined) this.player.hp = Phaser.Math.Clamp(Math.round(this.carriedHp), 1, this.player.maxHp);
     // 플레이어 생성 후 습격 무리/보스 접근 대기를 동기화한다.
-    this.syncRaidEnemies(false);
+    this.encounters.built();
     const weaver = this.enemies.find(enemy => enemy.kind === 'mist-weaver');
     const weaverSprite = weaver?.character.sprite;
     if (this.previewMistWeaver && weaver && weaverSprite instanceof MonsterSprite) {
@@ -1908,6 +1914,50 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** 맵 연출에 넘기는 좁은 창구. 값은 부를 때마다 장면에서 읽는다. */
+  /** 전투 사건이 빌려 쓰는 장면의 것 (scenes/game/encounters/Encounter.ts) */
+  private encounterHost(): EncounterHost<Enemy> {
+    const scene = this;
+    return {
+      get mapId() { return scene.mapId; },
+      quests: () => this.quests,
+      hero: () => this.player,
+      heroAlive: () => !!this.player?.alive,
+      arrived: () => this.awakenOnCreate || this.fromTitle || this.arrival !== undefined,
+      holdSpawns: () => !!this.playFestival,
+      bossWarning: () => this.bossWarningEnd !== undefined,
+      bossPresent: () => !!this.boss,
+      spawn: point => {
+        const enemy = new Enemy(this, point.key, point.x, point.y, point.level);
+        this.enemies.push(enemy);
+        return enemy;
+      },
+      fighting: enemy => enemy.character.alive && enemy.state !== 'dead',
+      warnBoss: (spawns, name) => {
+        this.pendingBoss = [...spawns];
+        this.bossWarningEnd = this.now + BOSS.warningMs;
+        this.bossHud?.showWarning(name, this.now);
+        // 결계는 다음 프레임(updateBoss)에 연다: 장면을 만드는 중이면 아직 병사와 HUD가 없다.
+        this.arena = undefined;
+        this.cameras.main.shake(BOSS.warningMs * 0.3, 0.003);
+      },
+      callout: text => this.hud.showCallout(text),
+    };
+  }
+
+  private get raidWaves(): RaidWaves<Enemy> | undefined {
+    return this.encounters.get(RAID_WAVES_ENCOUNTER);
+  }
+
+  /** 습격이 부른 권속 (화면 테스트도 읽는다) */
+  private get raidEnemies(): ReadonlySet<Enemy> {
+    return this.raidWaves?.enemies ?? NO_ENEMIES;
+  }
+
+  /** 습격 보스가 주인공이 다가오기를 기다리는 중 */
+  private get bossAwaitingApproach(): boolean {
+    return this.raidWaves?.awaiting ?? false;
+  }
+
   private stageContext(): StageContext {
     const scene = this;
     return {
@@ -4149,50 +4199,14 @@ export class GameScene extends Phaser.Scene {
     this.hud.showCallout(record.callout);
   }
 
-  /** 머리 위 표시와 퀘스트 목록을 지금 상태로 맞춘다. */
-  /**
-   * 습격의 다음 무리: 지금 단계에 이 맵에 나올 권속이 있고 살아 있는 권속이 없으면 소환한다.
-   * 장면을 만들 때와, 대화·처치로 퀘스트 단계가 바뀔 때마다 부른다.
-   */
+  /** 습격의 다음 무리 (encounters/RaidWaves.ts). 화면 테스트가 부른다. */
   private syncRaidEnemies(announce = true): void {
-    // 축제 연출 동안에는 싸울 무리를 내지 않는다(연출이 끝나면 광장을 다시 열면서 나온다).
-    if (this.playFestival) return;
-    if ([...this.raidEnemies].some((e) => e.character.alive && e.state !== 'dead') || this.bossWarningEnd !== undefined) return;
-    const spawns = raidSpawns(this.quests, this.mapId);
-    if (spawns.length === 0) {
-      this.bossAwaitingApproach = false;
-      return;
-    }
-    // 보스는 "보스 등장" 경고를 띄운 뒤 나타난다(updateBoss).
-    if (spawns.some((s) => s.boss)) {
-      if (!this.player?.alive) return;
-      if (this.bossAwaitingApproach && !announce) return;
-      const bossPoint = spawns.find((s) => s.boss)!;
-      // 패배·재진입·재접속으로 마을 북쪽에 들어왔을 때는 바로 결계에 가두지 않고, 전투 길목(460px)에 다가가면 시작한다.
-      const deferOnEntry = !announce && (this.awakenOnCreate || this.fromTitle || this.arrival !== undefined);
-      if (deferOnEntry && Math.hypot(this.player.x - bossPoint.x, this.player.y - bossPoint.y) > 460) {
-        this.bossAwaitingApproach = true;
-        return;
-      }
-      this.bossAwaitingApproach = false;
-      this.pendingBoss = spawns;
-      this.bossWarningEnd = this.now + BOSS.warningMs;
-      this.bossHud?.showWarning(MONSTERS[bossPoint.key].name, this.now);
-      // 결계는 다음 프레임(updateBoss)에 연다: 장면을 만드는 중이면 아직 병사와 HUD가 없다.
-      this.arena = undefined;
-      this.cameras.main.shake(BOSS.warningMs * 0.3, 0.003);
-      return;
-    }
-    for (const point of spawns) {
-      const enemy = new Enemy(this, point.key, point.x, point.y, point.level);
-      this.enemies.push(enemy);
-      this.raidEnemies.add(enemy);
-    }
-    if (announce) this.hud.showCallout('권속이 몰려온다!');
+    this.raidWaves?.sync(announce);
   }
 
+  /** 머리 위 표시와 퀘스트 목록을 지금 상태로 맞춘다. */
   private refreshQuests(deferShade = false): void {
-    if (this.player && !this.bossAwaitingApproach) this.syncRaidEnemies();
+    this.encounters.questsChanged();
     if (this.player) {
       this.syncStoryPhantoms();
       this.syncRiverAnglers();
@@ -6012,14 +6026,8 @@ export class GameScene extends Phaser.Scene {
       this.cameras.main.shake(BOSS.warningMs * 0.3, 0.003);
       this.hud.showCallout('연못 물이 발치로 밀려온다… 묶인 사람들이 웃으며 "아프지 않아… 쉬어…"');
     }
-    if (this.bossAwaitingApproach && this.player.alive && this.bossWarningEnd === undefined && !this.boss) {
-      const bossPoint = raidSpawns(this.quests, this.mapId).find((s) => s.boss);
-      if (!bossPoint) this.bossAwaitingApproach = false;
-      else if (Math.hypot(this.player.x - bossPoint.x, this.player.y - bossPoint.y) <= 460) {
-        this.bossAwaitingApproach = false;
-        this.syncRaidEnemies(true);
-      }
-    }
+    // 습격 보스가 주인공이 다가오기를 기다리는 중이면 거리를 본다(encounters/RaidWaves.ts).
+    this.encounters.update(time, dt);
     if (this.bossWarningEnd !== undefined) {
       this.bossHud?.updateWarning(time);
       // 정원지기의 결계는 연못 남쪽 앞마당에 정해 둔 자리다(위쪽 끝이 연못 기슭에 닿는다).
@@ -6072,7 +6080,7 @@ export class GameScene extends Phaser.Scene {
         // 정원지기는 회복 시도 때 솟아오른 연못 기슭으로 물러난다.
         enemy.startMidBoss(time, gardener ? { ...GARDENER_RISE } : undefined);
         this.midBossPhaseShown = false;
-      } else this.raidEnemies.add(enemy);
+      } else this.raidWaves?.adopt(enemy);
       if (!point.boss) continue;
       this.boss = enemy;
       const c = enemy.character;
