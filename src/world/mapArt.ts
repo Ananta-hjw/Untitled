@@ -16,19 +16,20 @@ import eastBank from '../assets/maps/east-bank/ground.webp?url';
 import willowField from '../assets/maps/willow-field/ground.webp?url';
 import riverRoadGround from '../assets/maps/river-road/ground.json';
 import willowGround from '../assets/maps/willow-village/ground.json';
+import pilgrimRoadGround from '../assets/maps/pilgrim-road/ground.json';
 import passAssets from '../assets/maps/east-pass/assets.json';
 import ferryGround from '../assets/maps/ferry-village/ground.json';
 import type { GameMap } from './maps';
 
 const URLS: Record<string, string> = { home, linea, chief, clinic, hall, store, smithy, inn, 'south-field': field, 'reed-swamp': swamp, 'abandoned-foundry': foundry, 'mist-island': island, 'east-bank': eastBank, 'willow-field': willowField };
 export const mapArtKey = (id: string): string => `map-art-${id}`;
-const tileUrls = import.meta.glob<string>('../assets/maps/{east-pass,ferry-village,river-road,willow-village}/ground-*.webp', { eager: true, query: '?url', import: 'default' });
+const tileUrls = import.meta.glob<string>('../assets/maps/{east-pass,ferry-village,river-road,willow-village,pilgrim-road}/ground-*.webp', { eager: true, query: '?url', import: 'default' });
 const interiorUrls = import.meta.glob<string>('../assets/maps/{ferry-village,willow-village}/interiors/rooms/*.webp', {
   eager: true, query: '?url', import: 'default',
 });
 interface GroundPiece { key: string; x: number; y: number; width: number; height: number }
 
-const tiledGround = new Map(Object.entries({ 'east-pass': passAssets.ground, 'ferry-village': ferryGround, 'river-road': riverRoadGround, 'willow-village': willowGround })
+const tiledGround = new Map(Object.entries({ 'east-pass': passAssets.ground, 'ferry-village': ferryGround, 'river-road': riverRoadGround, 'willow-village': willowGround, 'pilgrim-road': pilgrimRoadGround })
   .map(([id, { sourceWidth, sourceHeight, tiles }]) => [id, {
     sourceWidth, sourceHeight,
     tiles: tiles.map(({ file, ...bounds }, index) => ({

@@ -11,6 +11,10 @@ import flowerStaffUrl from '../assets/maps/river-road/white-flower-staff.webp?ur
 import ashenStumpUrl from '../assets/maps/willow-field/ashen-willow-stump.webp?url';
 import { ASHEN_WILLOW_STUMP } from './willowField';
 import { WHITE_FLOWER_STONE_TEXTURE, WHITE_FLOWER_STAFF_TEXTURE } from './riverRoad';
+import pilgrimWallAUrl from '../assets/maps/pilgrim-road/ruined-wall-a.webp?url';
+import pilgrimWallBUrl from '../assets/maps/pilgrim-road/ruined-wall-b.webp?url';
+import pilgrimRemnantUrl from '../assets/maps/pilgrim-road/old-station-remnant.webp?url';
+import { PILGRIM_REMNANT_TEXTURE, PILGRIM_WALL_A_TEXTURE, PILGRIM_WALL_B_TEXTURE } from './pilgrimRoad';
 import { preloadWillowVillage } from './willowArt';
 import ground from '../assets/village/ground.webp?url';
 import buildings from '../assets/village/rowen/buildings.webp?url';
@@ -67,6 +71,11 @@ export function preloadVillage(scene: Phaser.Scene, map: GameMap): void {
   if (map.id === 'river-road') {
     if (!scene.textures.exists(WHITE_FLOWER_STONE_TEXTURE)) scene.load.image(WHITE_FLOWER_STONE_TEXTURE, flowerStoneUrl);
     if (!scene.textures.exists(WHITE_FLOWER_STAFF_TEXTURE)) scene.load.image(WHITE_FLOWER_STAFF_TEXTURE, flowerStaffUrl);
+  }
+  if (map.id === 'pilgrim-road') {
+    if (!scene.textures.exists(PILGRIM_WALL_A_TEXTURE)) scene.load.image(PILGRIM_WALL_A_TEXTURE, pilgrimWallAUrl);
+    if (!scene.textures.exists(PILGRIM_WALL_B_TEXTURE)) scene.load.image(PILGRIM_WALL_B_TEXTURE, pilgrimWallBUrl);
+    if (!scene.textures.exists(PILGRIM_REMNANT_TEXTURE)) scene.load.image(PILGRIM_REMNANT_TEXTURE, pilgrimRemnantUrl);
   }
   if (map.indoorThreshold && map.props.length) preloadFerryInterior(scene, map.props);
   if (perimeterPieces(map.id).length && !scene.textures.exists(PERIMETER_TEXTURE)) scene.load.image(PERIMETER_TEXTURE, perimeter);
