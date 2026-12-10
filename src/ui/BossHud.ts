@@ -16,7 +16,6 @@ const BAR_RIGHT_MARGIN = 265;
  * 경고의 깜박임은 장면의 게임 시계로 움직여 일시정지·대화 중에는 멈춘다.
  */
 export class BossHud {
-  private readonly scene: Phaser.Scene;
   private readonly warnBands: Phaser.GameObjects.Graphics;
   private readonly warnTitle: Phaser.GameObjects.Text;
   private readonly warnName: Phaser.GameObjects.Text;
@@ -33,7 +32,6 @@ export class BossHud {
   };
 
   constructor(scene: Phaser.Scene) {
-    this.scene = scene;
     this.warnBands = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH_UI + 40);
     this.warnTitle = scene.add.text(0, VIEW_HEIGHT / 2 - 40, '⚠  보스 등장  ⚠', {
       fontFamily: FONT, fontSize: '64px', fontStyle: 'bold', color: '#ff4a3a', stroke: '#1a0505', strokeThickness: 10,

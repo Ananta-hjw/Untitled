@@ -85,3 +85,31 @@ test('살펴보기 자리 이름: 서브는 초록, 메인은 노랑, 없으면 
   for (const [id, text] of Object.entries(CHAPTER_THREE_SPOT_LABELS)) assert.equal(STORY_SPOT_LABELS[id], text);
   for (const id of SUB_STORY_SPOTS) assert.ok(id.startsWith('story-'), id);
 });
+
+test('머리 위·문 위 표시와 살펴볼 자리는 퀘스트 규칙에서 그대로 고른다', async () => {
+  const { MARKER_PRIORITY, markerFor } = await import('../src/story/quests.ts');
+  const { chapterCanTalk, chapterSpots } = await import('../src/story/chapterOne.ts');
+  const { chapterTwoSpots } = await import('../src/story/chapterTwo.ts');
+  const { NPCS } = await import('../src/world/npcs.ts');
+  const director = new QuestDirector(memory());
+  // 처음: 루안이 첫 수련을 맡긴다.
+  assert.equal(director.npcMarker('ruan'), 'new');
+  for (const state of [{}, { 'ruan-training': { status: 'ready', count: 3 } }, { 'village-raid': { status: 'active', count: 0, step: 4 } }]) {
+    director.state = state;
+    for (const npc of NPCS) {
+      assert.equal(director.npcMarker(npc.id), chapterCanTalk(npc.id, state) ? markerFor(npc.id, state) : undefined, npc.id);
+    }
+    const ids = NPCS.map(n => n.id);
+    const markers = ids.map(id => director.npcMarker(id)).filter(Boolean);
+    assert.equal(director.doorMarker(ids), MARKER_PRIORITY.find(m => markers.includes(m)));
+    for (const map of ['village', 'village-north', 'south-field', 'ferry-village']) {
+      assert.deepEqual(director.spots(map), [...chapterSpots(state, map), ...chapterTwoSpots(state, map)]);
+    }
+  }
+  director.state = { 'ruan-training': { status: 'ready', count: 3 } };
+  assert.equal(director.doorMarker(['ruan', 'herman']), 'ready', '보고할 사람이 먼저다');
+  assert.equal(director.doorMarker([]), undefined);
+  director.state = {};
+  assert.ok(director.peopleInside('in-smithy').includes('doran'), '대장간 안에는 도란이 있다');
+  assert.deepEqual(director.peopleInside('in-ferry-marta-smithy'), [], '나루가 열리기 전 마르타의 대장간은 비어 있다');
+});

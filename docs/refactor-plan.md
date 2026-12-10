@@ -233,24 +233,57 @@ const blocked = this.stages.exitBlock(exit, this.quests);
   - 연출 하나는 `TalkScene`(`morning`·`night`·`travel`·`reenter`·`cutscene`·`callout`·`joan-joins`·`dissolve-sia`·`joan-stays`)이다. 고르는 함수는 장면에서 부르던 자리 그대로 넷이다: `stepMorningScene`(물약 병이 커지는 알림 뒤로 미룰 수 있어 따로), `talkStepScenes`(완료 보상 앞), `completionScenes`(완료 보상 뒤), `inspectScenes`.
   - 장면은 `playTalkScene()` 하나로 고른 것을 순서대로 하기만 한다. 대화 닫힘 콜백과 살펴보기 콜백의 `if` 갈래 스무 개와 그 import 열네 개가 빠졌다.
   - GameScene 6,883 → 6,842줄.
-  - 남은 것: `refreshQuests()`가 맞추는 일(소환, 조사 지점 그림, 머리 위·문 표시).
+- 진행 상황 (아홉 번째 묶음): `refreshQuests()`가 맞추는 일.
+  - 머리 위 표시(`npcMarker`), 문 안의 사람(`peopleInside`)과 문 위 표시(`doorMarker`), 이 맵에서 살펴볼 자리(`spots`)를 `QuestDirector`가 고른다. 축제·오프닝·떠나는 사람의 표시를 감추는 것은 장면에 남았다.
+  - 살펴볼 자리 위의 물건 그림과 ◆ 이름표는 `scenes/game/StorySpotMarkers.ts`가 그린다(`sync`가 지우고 다시 그린다). 장면의 `storyMarkers`는 그 목록을 돌려주는 getter로 남았다(화면 테스트가 읽는다).
+  - 퀘스트 단계가 불러내는 적의 장부는 순수 `StoryFoes`(Node 테스트 `tools/story-foes.test.mjs`)로 옮겼다. 다시 나오지 않는 이야기의 적, 낚시꾼의 물 마물, 3장 단계의 적(id마다 한 번)과 덫 사냥의 다시 나오는 덩굴이를 맡는다. 장면의 필드 다섯(`storyEnemies`, `riverAnglers`, `chapterThreeFoes`, `chapterThreeFoeIds`, `respawnFoes`)이 빠졌다. 적을 만드는 일은 장면이 넘긴 함수가 하고, 단계가 지나 물러날 적은 돌려받아 장면이 먼지를 일으키고 물린다.
+  - GameScene 6,842 → 6,778줄.
+- 진행 상황 (열 번째 묶음): `AbsorbSystem`.
+  - 정밀 패링으로 칼에 담은 힘(단수와 속성)과 HUD 뱃지, 그 힘을 실은 첫 명중(`claimElement`, `release`: 서리는 얼림, 부식은 웅덩이), 패링으로 되돌려 보낸 원거리 공격(`reflect`, `updateShots`), 부식 웅덩이가 위에 선 적을 갉는 일과 칼날·발밑 고리·단수 마름모·서리 고리 그리기(`update`)를 옮겼다.
+  - Phaser를 직접 쓰지 않는다. 판(`AbsorbPainter`)과 효과·피해 처리는 좁은 `AbsorbHost`로 빌린다. 그래서 Node 테스트 `tools/absorb-system.test.mjs`가 가짜 판과 가짜 적으로 상한·흩어짐·첫 명중·웅덩이·되돌린 공격을 확인한다.
+  - 언제 담고(`gainAbsorb`, 잔광의 상한) 언제 흩어지는지(`lose`: 피격·불완전 막기·쓰러짐)와 칼질 피해 배율은 막기·공격 판정과 함께 장면에 남았다.
+  - 화면 테스트가 쓰던 `absorb`(넣기 포함), `reflectedShots`, `allyPools`, `gainAbsorb`는 getter와 얇은 메서드로 남겼다.
+  - GameScene 6,778 → 6,578줄.
+  - 4단계의 시스템은 모두 떼어 냈다. 주인공의 공격·회피·막기 판정(`updateAttackTrace`, `onEnemyStrike` 일대)은 계획대로 장면에 남는다.
 
-### 5단계: 저장 하나로 묶기 (중간)
+### 5단계: 저장 하나로 묶기 (중간) — 완료
 - `SaveStore`와 옛 키 옮기기, 백업 저장을 만든다. 옛 저장으로 시작해도 이어지는지 Node 테스트(옮기기)와 화면 테스트(옛 키로 불러오기)로 확인한다.
 - 앞 단계와 독립적이라 우선순위를 바꿔 먼저 할 수도 있다.
+- 진행 상황: `src/save/SaveStore.ts`(순수, `tools/save-store.test.mjs` 9개).
+  - `SaveStore`는 그 자체가 `SaveStorage`다. `browserStorage()`가 localStorage 대신 이것을 돌려주므로, 게임 코드의 `getItem(QUEST_SAVE_KEY)` 같은 부분은 그대로 두었다.
+  - 진행 키(`untitled-rpg.`로 시작하고 설정·묶은 저장·백업·시험 키가 아닌 키, `isProgressKey`)는 `untitled-rpg.game`의 칸이 되어 한 번의 `setItem`으로 통째로 쓰인다(`{ v, slices }`). 칸의 내용은 옛 키의 문자열 그대로라 칸마다 지금의 `parse…`가 읽고, 잘못된 칸만 버린다. 설정은 그대로 낱개 키다.
+  - 만들 때 낱개로 남은 옛 키를 칸으로 옮기고(낱개 키가 이긴다), 새 저장을 쓴 뒤에만 옛 키를 지운다. 쓰지 못하면 옛 키를 남기고 이번 실행은 메모리에서 읽는다.
+  - 쓸 때마다 직전에 제대로 읽거나 쓴 저장을 `untitled-rpg.game.bak`에 남기고, 묶은 저장이 깨졌으면 백업을 읽는다. 깨진 저장은 백업으로 덮지 않는다.
+  - 버전은 `GAME_SAVE_MIGRATIONS`의 길이 + 1이다(지금 1). 형식을 바꿀 때 옮기는 함수를 하나 더한다. 더 새 버전(앱을 되돌린 경우)은 칸을 그대로 읽는다.
+  - 매번 원래 저장소의 문자열을 보고 바뀌었을 때만 다시 풀어서, 같은 localStorage를 쓰는 다른 `SaveStore`(타이틀·장면·테스트 창구)가 쓴 것도 바로 보인다.
+  - 개발 빌드에는 `window.__saves`(같은 `SaveStore`)를 두었다. 화면 테스트가 진행 키를 읽고 바꾸던 `localStorage.getItem/setItem/removeItem` 234곳은 `__saves.…`로 바꾸었다. 테스트 틀이 페이지를 열기 전에 넣는 낱개 키는 옮기기가 칸으로 받으므로 그대로 둔다.
+  - 화면 테스트 「옛 저장 키로 시작해도 묶은 저장 하나로 옮겨 이어지고, 설정은 따로 남는다」: 낱개 키만 넣고 불러와 레벨·퀘스트·쉼터가 이어지고, 남은 키가 묶은 저장·백업·설정뿐이며, 묶은 저장을 깨뜨려도 백업으로 이어지는지 본다.
 
-### 6단계: 정리 (작음)
+### 6단계: 정리 (작음) — 완료
 - `resetState()`에 남은 줄, 쓰지 않게 된 import, 문서(`CLAUDE.md`의 구조 설명)를 정리한다.
+- 한 일:
+  - `tsc --noUnusedLocals`로 찾은 쓰지 않는 것들을 지웠다. GameScene의 import 3개(`ferryOpen`, `CHAPTER_THREE_SPOT_LABELS`, `countOf`)와 아무도 부르지 않던 `rest()`(쉬기는 `restWithPresentation`/`applyRest`가 한다), `BossHud`의 쓰지 않는 `scene` 필드, 다른 파일의 쓰지 않는 import·상수 5개(`ItemId`, `NpcDef`, `POND_FIRE`, `Motion`, `RIVER_RIGHT`)다.
+  - 남은 경고 13개는 화면 테스트가 쓰는 getter(`storyMarkers`, `reflectedShots`, `afterglowSave` …)와 `saveQuests`다. 테스트가 읽으므로 그대로 둔다.
+  - `resetState()`에는 장면이 직접 들고 있는 상태만 남았다. 주인공의 공격·회피·막기 상태, UI 객체, 이야기 연출 객체다. 4단계에서 시스템으로 옮긴 상태는 `init()`에서 시스템을 새로 만들면서 함께 초기화되므로 이미 빠졌다. 같은 필드를 두 번 비우는 줄은 없다.
+  - `CLAUDE.md`에서 옮기거나 이름이 바뀐 것을 가리키던 곳을 지금 이름으로 고쳤다. `storyEnemies`·`respawnFoes`·`chapterThreeFoeIds`는 `StoryFoes`로, `allyShots`·`placeAllyTrap`·`allyBless`는 `AllySystem`으로, 반사탄은 `AbsorbSystem.reflect`/`updateShots`로, `syncFerryNight`는 `FERRY_NIGHT` 연출로 바꿨다. 그 밖에 `useHealItem`, `reclaimAfterglow`, `acc1`/`acc2`, `fieldPoint`, `inRoom`, `plainTalk`, `NIGHT_FADE_MS`, `SLASH_GROW_MS`도 지금 이름이나 설명으로 고쳤다.
 
 ## 5. 다 끝났을 때의 목표
 
-| 항목 | 지금 | 목표 |
-|---|---|---|
-| `GameScene.ts` | 7,633줄 | 2,500줄 이하 |
-| GameScene 필드 | 145개 | 60개 이하 |
-| GameScene의 `mapId` 비교 | 79곳 | 5곳 이하 |
-| 새 맵을 넣을 때 GameScene 수정 | 여러 곳 | 등록 한 줄 (또는 없음) |
-| 진행 저장 | 키 19개, 버전 2곳 | 저장 1개 + 백업, 버전 1곳 |
+| 항목 | 계획 때 | 목표 | 0~6단계 뒤 |
+|---|---|---|---|
+| `GameScene.ts` | 7,633줄 | 2,500줄 이하 | 6,567줄 |
+| GameScene 필드 | 145개 | 60개 이하 | 줄었다(같은 방식으로 센 필드 선언 208 → 176) |
+| GameScene의 `mapId` 비교 | 79곳 | 5곳 이하 | 32곳 |
+| 새 맵을 넣을 때 GameScene 수정 | 여러 곳 | 등록 한 줄 (또는 없음) | 맵 연출은 등록부 한 줄. 이야기 분기가 있는 맵은 아직 장면도 고친다 |
+| 진행 저장 | 키 19개, 버전 2곳 | 저장 1개 + 백업, 버전 1곳 | 달성(`untitled-rpg.game` + `.bak`, 칸별 버전은 칸 안에 그대로) |
+
+줄 수·필드·`mapId` 비교는 목표에 못 미쳤다. 큰 덩어리가 아직 장면에 남아 있기 때문이다.
+- 계획대로 장면에 둔 주인공의 공격·회피·막기 판정
+- 습격·버티기·정원지기·샘터 버티기의 진행
+- `refreshQuests()`와 대화 흐름(`openDialogue`, `afterTalk`)
+- 맵마다 사람을 바꾸는 일(`syncGuestCompanion`, `syncInnEvacuation` …)
+
+이것들을 더 떼어 내려면 새 단계로 계획해야 한다(예: `HeroCombat`, `EncounterSystem`, 대화 흐름 감독).
 
 ## 6. 위험과 대응
 

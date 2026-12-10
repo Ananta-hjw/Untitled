@@ -1,11 +1,13 @@
 import { PROGRESSION } from '../config.ts';
 import { xpToNext, type Progress } from './progression.ts';
+import { SaveStore } from '../save/SaveStore.ts';
 
 /**
  * 진행 상황 저장.
  *
  * 브라우저와 안드로이드 앱(WebView) 모두 localStorage에 저장한다. 앱을 지우면 함께 지워진다.
- * 저장소는 인자로 받는다. 게임은 window.localStorage를, 테스트는 가짜 저장소를 넘긴다.
+ * 저장소는 인자로 받는다. 게임은 localStorage를 감싼 `SaveStore`(진행 키를 `untitled-rpg.game` 하나로 묶는다)를,
+ * 테스트는 가짜 저장소를 넘긴다.
  * 이 파일은 Phaser를 쓰지 않아 tools/save.test.mjs가 직접 불러 검사한다.
  */
 
@@ -80,7 +82,10 @@ export function clearProgress(storage: SaveStorage | undefined): void {
   }
 }
 
-/** 게임에서 쓸 저장소. 사생활 보호 모드 등으로 막혀 있으면 undefined. */
+/**
+ * 게임에서 쓸 저장소: localStorage를 감싼 `SaveStore`. 진행 키는 묶은 저장의 칸으로, 설정은 그대로 간다.
+ * 사생활 보호 모드 등으로 막혀 있으면 undefined.
+ */
 export function browserStorage(): SaveStorage | undefined {
   try {
     const storage = globalThis.localStorage;
@@ -88,7 +93,7 @@ export function browserStorage(): SaveStorage | undefined {
     const probe = `${SAVE_KEY}.probe`;
     storage.setItem(probe, '1');
     storage.removeItem(probe);
-    return storage;
+    return new SaveStore(storage);
   } catch {
     return undefined;
   }

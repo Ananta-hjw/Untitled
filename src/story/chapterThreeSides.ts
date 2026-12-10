@@ -3,7 +3,6 @@ import { HERO_NAME } from './dialogues.ts';
 import type { QuestId, QuestState } from './quests.ts';
 import type { Interactable } from '../world/interactables.ts';
 import type { MapId, MapEnemySpawn, Point } from '../world/maps.ts';
-import type { NpcDef } from '../world/npcs.ts';
 import { WHITE_FLOWER_STONE } from '../world/riverRoad.ts';
 import { ASHEN_PATCH } from '../world/willowField.ts';
 import { ARIN_POT, WILLOW_WELL } from '../world/willowVillage.ts';

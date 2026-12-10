@@ -3,7 +3,6 @@ import { eastPassLadderMap, PASS_LADDER_BOTTOM, PASS_LADDER_BOTTOM_HINT, PASS_LA
 import { FERRY_BACK_GATE_KEY, FERRY_BACK_GATE_PROP, FERRY_GATE_LATCH, ferrySwampShortcutMap, SWAMP_DECK_KEY, SWAMP_DECK_PROP,
   SWAMP_DECK_WINCH, SWAMP_GATE_LATCH } from '../world/ferrySwampShortcuts';
 import { FISHER_REUNION_ART, preloadStorySpotArt } from '../world/ferryVillageArt';
-import { CHAPTER_ONE_SPOT_ART } from '../world/chapterOneArt';
 import { EAST_BANK_ARRIVAL, FERRY_EAST_BANK_BOAT } from '../world/eastBank';
 import { mapPoint } from '../world/mapScale';
 import { interiorArtRect } from '../world/interiors';
@@ -20,7 +19,7 @@ import { MistWeaverClones, preloadMistWeaverClones } from '../combat/MistWeaverC
 import { MistWeaverEffects, preloadMistWeaverEffects } from '../combat/MistWeaverEffects';
 import { FogApparition, placePreviewBell, preloadFogEncounter, SHRINE_BELL_SPOT, SIA_APPARITION_SPOT } from '../story/fogApparition';
 import { ASH_SLOW, CORROSION_MARK, MONSTERS, WATER_PUDDLE, enemyHitReaches, hitParryKind, isCharger, monsterDamageTaken, shellBlocks, type EnemyHit, type EnemyKey } from '../combat/monsterTypes';
-import { ABSORB, ABSORB_LOOK, NO_ABSORB, absorbDamageScale, absorbElementOf, absorbParry, absorbReach, activeAbsorb, elementReady, insidePool, spendElement, type AbsorbState } from '../combat/absorb';
+import { ABSORB, ABSORB_LOOK, NO_ABSORB, absorbDamageScale, absorbReach, elementReady, type AbsorbState } from '../combat/absorb';
 import { STAGGER, staggerDamageMultiplier, staggerStunRatio } from '../combat/stagger';
 import { isJustDodge, slowMotionScale, strikeReaches } from '../combat/justDodge';
 import { critMultiplier, gameTimeScale, heavierKind, hitStopMs, strikeKind, type HitKind, type StrikeHitKind } from '../combat/hitFeel';
@@ -107,7 +106,7 @@ import { REST_OFFER_TEXT, talkOffer, type TalkOffer } from '../story/talkOffers'
 import { MAPS, START_MAP, findExit, isMapId, isTownMap, mapObstacles, type GameMap, type MapExit, type MapId, type Point } from '../world/maps';
 import { FOREST_BRIDGE_LEVER, ROWEN_SHORTCUT_KEY, ROWEN_SHORTCUT_PROP, rowenShortcutMap } from '../world/rowenShortcut';
 import { mapPreview } from '../ui/mapPreview';
-import { Hud, ORBS } from '../ui/Hud';
+import { Hud, ORBS, type HudAbsorbInfo } from '../ui/Hud';
 import { DamageNumbers } from '../ui/DamageNumbers';
 import { DialogueBox, preloadDialogue } from '../ui/DialogueBox';
 import { PauseMenu } from '../ui/PauseMenu';
@@ -131,7 +130,9 @@ import { CompanionSystem, type CompanionHost } from './game/systems/CompanionSys
 import { BossArenaSystem, type BossArenaHost } from './game/systems/BossArenaSystem';
 import { AllySystem, type AllyHost, type AllyTrap } from './game/systems/AllySystem';
 import { QuestDirector } from './game/systems/QuestDirector';
-import { storySpotLabel } from '../story/spotLabels';
+import { StoryFoes } from './game/systems/StoryFoes';
+import { StorySpotMarkers } from './game/StorySpotMarkers';
+import { AbsorbSystem, type AbsorbHost, type AllyPool, type ReflectedShot } from './game/systems/AbsorbSystem';
 import { completionScenes, inspectScenes, stepMorningScene, talkStepScenes, type TalkScene } from '../story/talkScenes';
 import { NightBellStage } from './NightBellStage';
 import type { StealthStage } from '../world/StealthStage';
@@ -150,13 +151,13 @@ import { NPCS, nextStressCount, stressNpcs } from '../world/npcs';
 import { drawFerryArtPreview, preloadFerryArtPreview } from '../world/ferryArtPreview';
 import { chapterTwoPreviewNpcs, isCastPreviewGroup, isFerryArtPreview, previewCastNpcs, type CastPreviewGroup } from '../world/chapterTwoNpcs';
 import { SWAMP_MAW as SWAMP_MAW_POINT, SWAMP_MAW_LEVEL, swampMawActive, warehouseDoorBlock, WAREHOUSE_CAUGHT_LINES, WAREHOUSE_BELL, WAREHOUSE_LEDGER, RIVERBANK_HERO, BELL_CLAPPER, FISHER_REUNION } from '../story/chapterTwo';
-import { CHAPTER_TWO_INSPECTIONS, FERN, chapterTwoDialogue, chapterTwoNpcs, chapterTwoSpots, ferryBackGateUnlocked, FERRY_PEOPLE, FERRY_INN, FERRY_SMITHY, STORY_SPOT_ART, ferryOpen, ferryDusk, FERRY_NIGHT_START, FERRY_NIGHT_LEVEL, FERRY_RIVERBANK, ferryNight, ferryNightSpawns, ferryNightStep, riverAnglerPreload, riverAnglerSpawns, RIVER_ANGLER_LEVEL, fernMothHunt } from '../story/chapterTwo';
+import { CHAPTER_TWO_INSPECTIONS, FERN, chapterTwoDialogue, chapterTwoNpcs, chapterTwoSpots, ferryBackGateUnlocked, FERRY_PEOPLE, FERRY_INN, FERRY_SMITHY, ferryDusk, FERRY_NIGHT_START, FERRY_NIGHT_LEVEL, FERRY_RIVERBANK, ferryNight, ferryNightSpawns, ferryNightStep, riverAnglerPreload, RIVER_ANGLER_LEVEL, fernMothHunt } from '../story/chapterTwo';
 import { PerfOverlay } from '../ui/PerfOverlay';
 import { Minimap } from '../ui/Minimap';
 import { QuestTracker } from '../ui/QuestTracker';
 import { QuestJournal } from '../ui/QuestJournal';
 import { StoryChoice } from '../ui/StoryChoice';
-import { CHAPTER_THREE_SPOT_LABELS, JOAN_DOCK, REN_DEBT_KEY, REN_LEAVE_PATH, REN_REMAINDER, WHITE_FLOWER_QUEST, chapterThreeKillCounts, chapterThreeNpcs, chapterThreeSpawns, chapterThreeSpawnsAnyStep, eastBankTrailDialogue, joanLeftParty, renFarewellLines, whiteFlowerStep, type RenDebt } from '../story/chapterThree';
+import { JOAN_DOCK, REN_DEBT_KEY, REN_LEAVE_PATH, REN_REMAINDER, WHITE_FLOWER_QUEST, chapterThreeKillCounts, chapterThreeNpcs, chapterThreeSpawnsAnyStep, eastBankTrailDialogue, joanLeftParty, renFarewellLines, whiteFlowerStep, type RenDebt } from '../story/chapterThree';
 import { CLINIC_BED_SPOT, HOME_BED_SPOT, REST_POINTS, herbBonus, REST_SAVE_KEY, canRest, parseRestPoint, serializeRestPoint, storyRestart, type RestPointId } from '../story/restPoints';
 import { DUSK_MOTH_POINTS, chapterPhase, raidDoorBlock, chapterNpcs, chapterSpots, chapterDialogue, chapterCanTalk, hasDuskMoths, lineaRecovery, isDusk, raidSpawns, raidSpawnsAnyStep, villageSignDialogue, INSPECTION_LINES, type RaidSpawn } from '../story/chapterOne';
 import { BOSS, entersPhaseTwo } from '../combat/bossPattern';
@@ -191,7 +192,7 @@ import { RangeGuide } from '../ui/RangeGuide';
 import { GUIDE_SAVE_KEY, activeLesson, lessonToShow, parseSeenLessons, practiceRange, rangeHintToShow, serializeSeenLessons, type GuideButton, type GuideId } from '../story/tutorial';
 import { maxCharge } from '../combat/resonance';
 import {
-  currentObjective, earnedStepFlaskCharges, MARKER_PRIORITY, markerFor, questFlaskHealBonus, reportTo, trackedQuests, talkTo, type QuestEvent, type QuestMarker, type QuestState,
+  currentObjective, earnedStepFlaskCharges, questFlaskHealBonus, reportTo, trackedQuests, talkTo, type QuestEvent, type QuestMarker, type QuestState,
   type InspectSpot, type QuestDef,
 } from '../story/quests';
 import { GUARDS, guardsForMap } from '../world/guards';
@@ -206,7 +207,7 @@ import { DoorVisuals } from '../ui/DoorVisuals';
 import { VISITED_SAVE_KEY, parseVisited, regionOf, serializeVisited, type RegionId } from '../world/worldMap';
 import { LEGACY_GATE_KEYS, WORLD_GATES_SAVE_KEY, emptyWorldGates, gateOpened, migrateLegacyGates, openGate, parseWorldGates,
   serializeWorldGates, type WorldGateState } from '../world/gates';
-import { ITEMS, buy, countOf, enemyDrop, sell, type Inventory, type ItemId, type ShopId, type UseStatus } from '../items/inventory';
+import { ITEMS, buy, enemyDrop, sell, type Inventory, type ItemId, type ShopId, type UseStatus } from '../items/inventory';
 import { ProgressEffects } from '../ui/ProgressEffects';
 import { UpgradeCelebration, type UpgradeRow } from '../ui/UpgradeCelebration';
 
@@ -366,17 +367,10 @@ export class GameScene extends Phaser.Scene {
   private lastMoveGait: 'walk' | 'run' = 'walk';
   /** 불완전 막기로 쌓인 회복 가능 내상(HP 단위)과 회복 시작 시각·누적 소수 */
   private internalDamage = 0;
-  /** 흡수: 정밀 패링으로 칼에 담은 적의 힘 (combat/absorb.ts) */
-  private absorb: AbsorbState = NO_ABSORB;
-  /** 흡수한 부식을 풀어 남긴 시온 편 웅덩이 */
-  private allyPools: Array<{ x: number; y: number; until: number; nextTick: number; tier: number }> = [];
-  /** 패링으로 원래 온 방향으로 반사된 원거리 탄환 */
-  private reflectedShots: Array<{ x: number; y: number; dx: number; dy: number; travelled: number; damage: number; unbound: boolean; source: Enemy }> = [];
-  private reflectedGraphics?: Phaser.GameObjects.Graphics;
+  /** 흡수: 정밀 패링으로 칼에 담은 힘, 되돌린 원거리 공격, 부식 일격의 웅덩이와 그 표시 (combat/absorb.ts) */
+  private absorbSystem!: AbsorbSystem;
   /** 아군(수비대·동료·손님)의 화살, 덫, 축복 */
   private allies!: AllySystem;
-  private absorbGround?: Phaser.GameObjects.Graphics;
-  private absorbGlow?: Phaser.GameObjects.Graphics;
   private internalHealAt = 0;
   private internalHealCarry = 0;
   /** Web Audio 기반 패링·전투 효과음 + 모바일 진동 */
@@ -455,8 +449,6 @@ export class GameScene extends Phaser.Scene {
   private downpourPuddleAt = 0;
   /** 정원지기가 물을 부를 때와 2페이즈에 기어 올라온 물풀 덩굴이 (정원지기가 쓰러지면 함께 흩어진다) */
   private gardenCreepers = new Set<Enemy>();
-  /** 쓰러져도 다시 나오는 3장 단계 몬스터(덫 사냥의 덩굴이)와 그 자리 */
-  private respawnFoes = new Map<Enemy, { id: string; x: number; y: number }>();
   /** 서브 「카야의 덫」의 샘터 버티기: 지금 무리, 그 무리의 적, 다음 무리가 올라올 시각 */
   private springHoldout?: { wave: number; foes: Enemy[]; nextAt?: number; done?: boolean };
   // 맵에 등록된 연출(world/stages/registry.ts). 장면 재시작마다 preload에서 다시 고른다.
@@ -546,16 +538,10 @@ export class GameScene extends Phaser.Scene {
   /** 마지막으로 대화를 넘긴 누름 (onDialoguePointer) */
   private dialogueTap?: { id: number; downTime: number };
   /** 살펴보기 자리의 표시와 소품 그림 (퀘스트가 바뀔 때마다 지우고 다시 그린다) */
-  private storyMarkers: Array<Phaser.GameObjects.Text | Phaser.GameObjects.Image> = [];
+  private spotMarkers!: StorySpotMarkers;
   private raidEnemies = new Set<Enemy>();
-  /** 2장 밤의 종소리 등 리스폰하지 않는 이야기 전용 적 */
-  private storyEnemies = new Set<Enemy>();
-  /** 서브 8의 물 마물 (보통 몬스터처럼 다시 솟아난다) */
-  private riverAnglers: Enemy[] = [];
-  /** 3장 메인 1의 단계에 따라 나오는 적 (여울 미끄럼이 무리, 버들밭 사냥개 무리) */
-  private chapterThreeFoes: Enemy[] = [];
-  /** 이 맵에 이미 둔 3장 단계 적의 id (같은 적을 두 번 두지 않는다) */
-  private chapterThreeFoeIds = new Set<string>();
+  /** 퀘스트 단계가 불러낸 적의 장부: 다시 나오지 않는 이야기의 적, 낚시꾼의 물 마물, 3장 단계의 적 */
+  private storyFoes!: StoryFoes<Enemy>;
   /** 습격의 밤 그늘. Rectangle의 반투명 채우기는 Phaser 4에서 훨씬 옅게 그려져 Graphics로 그린다. */
   private chapterShade?: Phaser.GameObjects.Graphics;
   /** 마을의 가게 문 위 퀘스트 표시: 안에 있는 사람의 표시를 문 위에 보여 준다. */
@@ -642,6 +628,13 @@ export class GameScene extends Phaser.Scene {
     this.afterglow = new AfterglowSystem(this, this.storage);
     this.resonance = new ResonanceSystem(this.storage, this.carriedResonance);
     this.questDirector = new QuestDirector(this.storage);
+    this.storyFoes = new StoryFoes((key, x, y, level) => {
+      const enemy = new Enemy(this, key, x, y, level);
+      this.enemies.push(enemy);
+      return enemy;
+    });
+    this.spotMarkers = new StorySpotMarkers(this);
+    this.absorbSystem = new AbsorbSystem(this.absorbHost);
     this.defenderInjuries = loadDefenderInjuries(this.storage, this.quests);
     this.economy = new EconomySystem(this.storage, this.registry.get('quick-item-cooldown'));
     this.companions = new CompanionSystem(this.companionHost, this.storage);
@@ -764,12 +757,7 @@ export class GameScene extends Phaser.Scene {
     this.storyChoice = undefined;
     this.crowdFocus = new Set();
     this.dialogueTap = undefined;
-    this.storyMarkers = [];
     this.raidEnemies = new Set();
-    this.storyEnemies = new Set();
-    this.riverAnglers = [];
-    this.chapterThreeFoes = [];
-    this.chapterThreeFoeIds = new Set();
     this.storyProps = undefined;
     this.chapterShade = undefined;
     this.doorMarkers = [];
@@ -896,16 +884,9 @@ export class GameScene extends Phaser.Scene {
     this.waterPuddles = undefined;
     this.downpourPuddleAt = 0;
     this.gardenCreepers = new Set();
-    this.respawnFoes = new Map();
     this.springHoldout = undefined;
     this.festivalRaiders = [];
     this.carriedResonance = undefined;
-    this.absorb = NO_ABSORB;
-    this.allyPools = [];
-    this.reflectedShots = [];
-    this.reflectedGraphics = undefined;
-    this.absorbGround = undefined;
-    this.absorbGlow = undefined;
     this.skillButtons = [];
     this.skillSlots = Array<SkillId | null>(SKILL_SLOT_COUNT).fill(null);
     this.learnedSkills = [];
@@ -959,10 +940,8 @@ export class GameScene extends Phaser.Scene {
     if (isFerryArtPreview(preview)) drawFerryArtPreview(this, preview, this.map.spawn);
     this.effects = new CombatEffects(this);
     this.impacts = new ImpactEffects(this);
-    this.absorbGround = this.add.graphics().setDepth(-48);
-    this.absorbGlow = this.add.graphics();
+    this.absorbSystem.build();
     this.afterglow.enter(this.mapId, this.now);
-    this.reflectedGraphics = this.add.graphics().setDepth(9000);
     this.allies.build();
     this.buildUi();
     this.damageNumbers = new DamageNumbers(this);
@@ -1333,8 +1312,8 @@ export class GameScene extends Phaser.Scene {
     this.finishLeavingNpcs();
     for (const door of this.doorMarkers) if (door.marker) door.text.setY(door.spot.y - 150 - Math.abs(Math.sin(time / 320)) * 8);
     this.applyKnockback(this.player, dt);
-    this.updateReflectedShots(time, dt);
-    this.updateAbsorb(time);
+    this.absorbSystem.updateShots(time, dt);
+    this.absorbSystem.update(time);
     this.updateInternalHeal(time, dt);
     if (this.hitCombo.count > 0 && !isHitComboActive(this.hitCombo, time)) this.resetHitCombo();
     this.damageNumbers.update(gameStep);
@@ -1392,6 +1371,38 @@ export class GameScene extends Phaser.Scene {
       dust: (x: number, y: number, count: number, time: number, spread: number) => scene.impacts.dust(x, y, count, time, spread),
     };
   })();
+
+  private readonly absorbHost: AbsorbHost = (() => {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    const scene = this;
+    return {
+      graphics: (depth?: number) => {
+        const g = scene.add.graphics();
+        return depth === undefined ? g : g.setDepth(depth);
+      },
+      get hero() { return scene.player; },
+      blade: () => scene.player.sprite instanceof HeroSprite ? scene.player.sprite.getBlade() : undefined,
+      swing: () => scene.player.isAttacking ? scene.attackTrace?.absorb : undefined,
+      get enemies() { return scene.enemies; },
+      shotImmune: (enemy: Enemy) => enemy === scene.mistWeaver?.caster || enemy === scene.holdoutCaster,
+      clearPath: (x1: number, y1: number, x2: number, y2: number) => scene.walkArea.hasClearPath(x1, y1, x2, y2),
+      heroDamageMax: () => scene.stats.damageMax,
+      resonanceDamage: () => scene.resonanceDamage(),
+      get impacts() { return scene.impacts; },
+      hud: (info: HudAbsorbInfo | undefined) => scene.hud?.setAbsorb(info),
+      callout: (text: string, style: { color: string; stroke: string; scale: number }) => scene.hud.showCallout(text, style),
+      popup: (x: number, y: number, text: string, color: string) => scene.progressEffects.showPopup(x, y, text, color),
+      showDamage: (x: number, y: number, amount: number, color: string, size?: number, dirX?: number) => scene.showDamage(x, y, amount, color, size, dirX),
+      resolveHit: (enemy: Enemy, died: boolean, dirX: number, dirY: number, push: number) => scene.resolveEnemyHit(enemy, died, dirX, dirY, push),
+      bossRoar: (enemy: Enemy) => scene.startBossRoar(enemy),
+    };
+  })();
+
+  /** 칼에 담긴 힘 (화면 테스트가 읽고 넣는다) */
+  private get absorb(): AbsorbState { return this.absorbSystem?.state ?? NO_ABSORB; }
+  private set absorb(state: AbsorbState) { this.absorbSystem.state = state; }
+  private get reflectedShots(): readonly ReflectedShot[] { return this.absorbSystem?.shots ?? []; }
+  private get allyPools(): readonly AllyPool[] { return this.absorbSystem?.pools ?? []; }
 
   private syncDefenderRecovery(npc: Npc): void {
     if (!npc.isFighter) return;
@@ -1736,11 +1747,7 @@ export class GameScene extends Phaser.Scene {
       this.map.enemies.forEach((spawn, i) => this.enemies.push(new Enemy(this, spawn.key, spawn.x, spawn.y, spawnLevel(this.mapId, i))));
     }
     for (const spawn of this.duskSpawns()) this.enemies.push(new Enemy(this, spawn.key, spawn.x, spawn.y, DUSK_MOTH_LEVEL));
-    for (const spawn of ferryNightSpawns(this.quests, this.mapId)) {
-      const phantom = new Enemy(this, spawn.key, spawn.x, spawn.y, FERRY_NIGHT_LEVEL);
-      this.enemies.push(phantom);
-      this.storyEnemies.add(phantom);
-    }
+    this.storyFoes.spawnPhantoms(this.quests, this.mapId, FERRY_NIGHT_LEVEL);
     // 서브 8 강가의 낚시꾼: 물 마물 잡기 단계 동안 아래 선착장 둘레 물속에 셋이 있다.
     this.syncRiverAnglers();
     this.syncChapterThreeFoes();
@@ -1794,8 +1801,7 @@ export class GameScene extends Phaser.Scene {
       // 문 위의 퀘스트 표시: 진행 중 실내 인원이 바뀌어도(예: 습격 step 5 치유소 에일라) refreshQuests에서 갱신한다.
       const to = spot.enter.to;
       if (!isMapId(to) || !(MAPS[to].interior || MAPS[to].indoorThreshold)) continue;
-      const inside = MAPS[to].interior ? chapterNpcs(MAPS[to].npcs, this.quests, to).map((n) => n.id)
-        : chapterTwoNpcs(this.quests, to).map((n) => n.id);
+      const inside = this.questDirector.peopleInside(to);
       const text = this.add.text(spot.x, spot.y - 150, '', {
         fontFamily: 'system-ui, sans-serif', fontSize: '40px', fontStyle: 'bold', color: '#ffd23f', stroke: '#1a1008', strokeThickness: 7,
       }).setOrigin(0.5, 1).setDepth(DEPTH_LIGHTING + 2).setResolution(2).setVisible(false);
@@ -2777,7 +2783,7 @@ export class GameScene extends Phaser.Scene {
     if (!evan || !morgan || !stage) return;
     const caster = new Enemy(this, 'mist-weaver', 1500, 600, 14);
     this.enemies.push(caster);
-    this.storyEnemies.add(caster);
+    this.storyFoes.add(caster);
     this.holdoutCaster = caster;
     const sprite = caster.character.sprite;
     if (!(sprite instanceof MonsterSprite)) return;
@@ -3094,7 +3100,7 @@ export class GameScene extends Phaser.Scene {
     }
     this.attackLunge = { startedAt: time, stage, direction, progress: 0, distance: lungeDistance, counter, nextGhostAt: time + 24 };
     // 칼에 담긴 힘(피격·불완전 막기 전까지 유지)만큼 일반 칼질이 세진다. 3단이고 아직 속성을 싣지 않았으면 첫 명중에 싣는다.
-    const absorbed = activeAbsorb(this.absorb);
+    const absorbed = this.absorbSystem.active;
     if (absorbed && elementReady(absorbed)) this.effects.spawnGhost(hero, player.x, player.y, player.y - 1, time, ABSORB_LOOK[absorbed.element].color, 0.4);
     this.attackTrace = { startedAt: time, stage, direction, previous: hero.getBlade(), elapsed: 0, hit: new Set(), counter, riposte, absorb: absorbed };
   }
@@ -3248,7 +3254,7 @@ export class GameScene extends Phaser.Scene {
         bounds.width * 0.42 + PLAYER.bladeRadius, hitHeight * 0.42 + PLAYER.bladeRadius)) continue;
       trace.hit.add(enemy);
       // 서리 딱정벌레의 얼음 껍질: 정면에서 벤 칼은 튕겨 나간다(반격과 흡수한 힘을 푸는 칼은 껍질을 뚫는다).
-      const elementHit = this.claimElement(trace, enemy);
+      const elementHit = this.absorbSystem.claimElement(trace, enemy);
       if (this.shellBlocked(enemy, trace.counter || elementHit, bounds.centerX, bounds.centerY)) continue;
 
       hitCount++;
@@ -3261,7 +3267,7 @@ export class GameScene extends Phaser.Scene {
       const staggerScale = staggerDamageMultiplier(enemy.stagger);
       const damage = monsterDamageTaken(Math.round(Phaser.Math.Between(this.stats.damageMin, this.stats.damageMax) * stageMultiplier * critMultiplier(strike.crit, this.derived.critDamage) * this.resonanceDamage() * absorbScale * staggerScale), enemy.stats.defense);
       const died = c.hurt(damage);
-      if (elementHit) this.releaseAbsorb(trace, enemy, bounds.centerX, bounds.centerY, died);
+      if (elementHit && trace.absorb) this.absorbSystem.release(trace.absorb, enemy, bounds.centerX, bounds.centerY, trace.direction, died, this.now);
       if (died) {
         killedCount++;
         if (enemy === this.boss) bossKilled = true;
@@ -3371,13 +3377,13 @@ export class GameScene extends Phaser.Scene {
       this.impacts.splatter(c.x, c.y, enemy.color, this.now);
       this.impacts.killBurst(c.x, c.y, enemy.color, dirX, dirY, lastKill, this.now);
       const raid = this.raidEnemies.has(enemy);
-      if (!raid && !this.storyEnemies.has(enemy) && enemy.kind !== 'swamp-lurker') this.enemyRespawns.push({ at: this.now + ENEMY.respawnMs, enemy });
+      if (!raid && !this.storyFoes.isStory(enemy) && enemy.kind !== 'swamp-lurker') this.enemyRespawns.push({ at: this.now + ENEMY.respawnMs, enemy });
       // 주인공이 몬스터보다 너무 높으면 경험치가 줄어든다.
       this.gainXp(xpForKill(enemy.stats.xp, enemy.level, this.progress.level), c.x, c.y - 185);
       const encounter = raid ? 'village-raid' as const : enemy.midBoss;
       // 3장 단계 2: 순례자를 둘러싼 미끄럼이만 센다(맵에 원래 사는 미끄럼이는 세지 않는다).
       const trapBound = this.allies.trapBound(enemy, this.now);
-      if ((!recoveringStaff || staff) && chapterThreeKillCounts(this.quests, this.mapId, enemy.kind, this.chapterThreeFoes.includes(enemy), trapBound)) {
+      if ((!recoveringStaff || staff) && chapterThreeKillCounts(this.quests, this.mapId, enemy.kind, this.storyFoes.isChapterThree(enemy), trapBound)) {
         this.questEvent({ type: 'kill', map: this.mapId, monster: enemy.kind, ...(encounter ? { encounter } : {}) });
       } else if (snaresSet(this.quests, this.mapId) && enemy.kind === 'pondweed-creeper') {
         // 서브 「카야의 덫」: 덫에 묶이지 않은 덩굴이는 흩어졌다가 다시 뭉친다(세지 않는다).
@@ -4100,17 +4106,6 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  /** 쉬기: 체력을 채우고 다음 시작 자리로 저장한다. */
-  private rest(id: RestPointId, callout?: string): void {
-    if (!canRest(this.quests)) {
-      this.hud.showCallout('지금은 쉴 때가 아니야');
-      return;
-    }
-    this.applyRest(id);
-    this.drawHud();
-    this.hud.showCallout(callout ?? `푹 쉬었다 · 다음에는 ${REST_POINTS[id].name}에서 시작한다`);
-  }
-
   /**
    * 치유소 침대: 체력을 채우고 둔화를 풀고, 약초 기운(최대 체력 보너스)을 준다.
    * 약초 기운은 처음 맞을 때까지 이어진다. 다시 시작할 자리는 저장하지 않는다.
@@ -4210,45 +4205,20 @@ export class GameScene extends Phaser.Scene {
     if (!deferShade) this.drawChapterShade(this.scale.gameSize.width);
     if (this.storyProps) this.drawStoryProps();
     this.ensureTutorialPracticeState();
-    this.interactables = this.interactables.filter(spot => !spot.id.startsWith('story-'));
-    for (const marker of this.storyMarkers) marker.destroy();
-    this.storyMarkers = [];
-    for (const spot of [...chapterSpots(this.quests, this.mapId), ...chapterTwoSpots(this.quests, this.mapId)]) {
-      this.interactables.push(spot);
-      if (spot.id === 'story-north-alley') {
-        this.storyMarkers.push(
-          this.add.image(spot.x - 19, spot.y + 10, 'alley-broken-lantern').setOrigin(.5, .94)
-            .setScale(.15).setDepth(spot.y + 10).setName('alley-broken-lantern'),
-          this.add.image(spot.x + 20, spot.y + 5, 'alley-sia-ribbon').setOrigin(.5, .94)
-            .setScale(.085).setDepth(spot.y + 5).setName('alley-sia-ribbon'),
-        );
-      }
-      // 갈대 묶음·엉킨 그물처럼 그 자리에 놓인 물건 그림 (story/chapterTwo.ts STORY_SPOT_ART)
-      for (const art of CHAPTER_ONE_SPOT_ART[spot.id] ?? STORY_SPOT_ART[spot.id] ?? []) {
-        if (!this.textures.exists(art.key)) continue;
-        const y = spot.y + (art.dy ?? (art.flat ? 0 : 18));
-        const image = this.add.image(spot.x + (art.dx ?? 0), y, art.key)
-          .setOrigin(0.5, art.flat ? 0.5 : 1).setDepth(art.flat ? -38 : y).setName(art.key);
-        this.storyMarkers.push(image.setScale(art.width / image.width));
-      }
-      const label = storySpotLabel(spot.id);
-      this.storyMarkers.push(this.add.text(spot.x, spot.y - spot.markerHeight, label.text, {
-        fontFamily: 'system-ui, sans-serif', fontSize: '22px', color: label.color, stroke: '#1a1008', strokeThickness: 5,
-      }).setOrigin(0.5, 1).setDepth(DEPTH_LIGHTING + 2).setResolution(2));
-    }
+    const spots = this.questDirector.spots(this.mapId);
+    this.interactables = [...this.interactables.filter(spot => !spot.id.startsWith('story-')), ...spots];
+    this.spotMarkers.sync(spots);
     for (const npc of this.npcs) {
       this.syncDefenderRecovery(npc);
       const recovery = npc.def.id === 'linea' ? lineaRecovery(this.quests) : undefined;
       if (recovery && npc.currentStoryAction !== recovery) npc.setStoryAction(recovery);
-      npc.setQuestMarker(this.playFestival || this.opening || this.leavingNpcs.has(npc) || !chapterCanTalk(npc.def.id, this.quests)
-        ? undefined : markerFor(npc.def.id, this.quests));
+      npc.setQuestMarker(this.playFestival || this.opening || this.leavingNpcs.has(npc) ? undefined : this.questDirector.npcMarker(npc.def.id));
     }
     for (const door of this.doorMarkers) {
       const to = door.spot.enter?.to;
       // 나루 실내(원화 실내)의 사람은 2장 배치에서 온다
-      if (to && isMapId(to)) door.npcs = (MAPS[to].interior ? chapterNpcs(MAPS[to].npcs, this.quests, to) : chapterTwoNpcs(this.quests, to)).map((n) => n.id);
-      const markers = door.npcs.filter(id => chapterCanTalk(id, this.quests)).map((id) => markerFor(id, this.quests)).filter((m): m is QuestMarker => !!m);
-      door.marker = MARKER_PRIORITY.find((m) => markers.includes(m));
+      if (to && isMapId(to)) door.npcs = this.questDirector.peopleInside(to);
+      door.marker = this.questDirector.doorMarker(door.npcs);
       if (door.marker) door.text.setText(MARKER_STYLE[door.marker].text).setColor(MARKER_STYLE[door.marker].color);
       door.text.setVisible(!!door.marker);
     }
@@ -4272,12 +4242,7 @@ export class GameScene extends Phaser.Scene {
 
   /** 나루의 밤에 나와야 할 안개 환영이 하나도 없으면 그 자리에 불러낸다 (퀘스트 9: 발자국을 따라가다 단계가 바뀌면 맵을 다시 열지 않고 나타난다). */
   private syncStoryPhantoms(): void {
-    if ([...this.storyEnemies].some(e => e.character.alive)) return;
-    for (const spawn of ferryNightSpawns(this.quests, this.mapId)) {
-      const phantom = new Enemy(this, spawn.key, spawn.x, spawn.y, FERRY_NIGHT_LEVEL);
-      this.enemies.push(phantom);
-      this.storyEnemies.add(phantom);
-    }
+    this.storyFoes.syncPhantoms(this.quests, this.mapId, FERRY_NIGHT_LEVEL);
   }
 
   /** 서브 9 다시 나는 연: 화면 UI를 숨기고 연 날리기를 시작한다. 성공하면 퀘스트 단계가 넘어가고, 실패하면 다시 말을 걸어 해 본다. */
@@ -4315,12 +4280,7 @@ export class GameScene extends Phaser.Scene {
 
   /** 서브 8 강가의 낚시꾼: 물 마물 잡기 단계가 되면 맵을 다시 열지 않고 아래 선착장 둘레에 물 마물 셋을 둔다(한 번만). */
   private syncRiverAnglers(): void {
-    if (this.riverAnglers.length) return;
-    for (const spawn of riverAnglerSpawns(this.quests, this.mapId)) {
-      const enemy = new Enemy(this, spawn.key, spawn.x, spawn.y, RIVER_ANGLER_LEVEL);
-      this.enemies.push(enemy);
-      this.riverAnglers.push(enemy);
-    }
+    this.storyFoes.syncAnglers(this.quests, this.mapId, RIVER_ANGLER_LEVEL);
   }
 
   private syncPilgrimStaffCarriers(): void {
@@ -4349,27 +4309,13 @@ export class GameScene extends Phaser.Scene {
 
   /**
    * 3장: 단계가 되면 맵을 다시 열지 않고 그 단계의 적을 둔다. 같은 적(id)은 이 맵에 머무는 동안 한 번만 둔다.
-   * 쓰러져도 다시 나타나지 않는다(storyEnemies). 연못골의 수로지기는 물길마다 id가 달라 다음 물길로 넘어가면 새로 선다.
+   * 쓰러져도 다시 나타나지 않는다(StoryFoes). 연못골의 수로지기는 물길마다 id가 달라 다음 물길로 넘어가면 새로 선다.
    */
   private syncChapterThreeFoes(): void {
-    const spawns = chapterThreeSpawns(this.quests, this.mapId);
-    for (const spawn of spawns) {
-      if (this.chapterThreeFoeIds.has(spawn.id)) continue;
-      this.chapterThreeFoeIds.add(spawn.id);
-      const enemy = new Enemy(this, spawn.key, spawn.x, spawn.y, spawn.level);
-      this.enemies.push(enemy);
-      this.chapterThreeFoes.push(enemy);
-      // 덫 사냥의 덩굴이는 쓰러져도 제자리에서 다시 나온다(respawnEnemy). 나머지는 한 번뿐이다.
-      if (spawn.respawn) this.respawnFoes.set(enemy, { id: spawn.id, x: spawn.x, y: spawn.y });
-      else this.storyEnemies.add(enemy);
-    }
     // 단계가 지나 더 나오지 않을 몬스터는 숲으로 물러난다(덫 사냥을 마친 뒤의 덩굴이).
-    for (const [enemy, spawn] of this.respawnFoes) {
-      if (spawns.some(s => s.id === spawn.id)) continue;
-      if (enemy.character.alive) {
-        this.impacts.dust(enemy.character.x, enemy.character.y, 8, this.now, 70);
-        enemy.kill();
-      }
+    for (const enemy of this.storyFoes.syncChapterThree(this.quests, this.mapId)) {
+      this.impacts.dust(enemy.character.x, enemy.character.y, 8, this.now, 70);
+      enemy.kill();
     }
     this.syncSnareTraps();
   }
@@ -4392,7 +4338,7 @@ export class GameScene extends Phaser.Scene {
       if (!this.player.alive || this.dialogue.isOpen || this.opening || this.traveling) return;
       if (!insideArena(SPRING_ARENA, this.player.x, this.player.y)) return;
       // 숲의 다른 마물은 물러나고, 싸움은 샘에서 올라오는 무리와만 한다.
-      for (const e of this.enemies) if (e.character.alive && !this.storyEnemies.has(e)) e.kill();
+      for (const e of this.enemies) if (e.character.alive && !this.storyFoes.isStory(e)) e.kill();
       this.openArena(SPRING_ARENA);
       this.closeArena();
       this.springHoldout = { wave: -1, foes: [], nextAt: time + 700 };
@@ -4409,7 +4355,7 @@ export class GameScene extends Phaser.Scene {
       h.foes = wave.map(f => {
         const enemy = new Enemy(this, f.key, f.x, f.y, f.level);
         this.enemies.push(enemy);
-        this.storyEnemies.add(enemy);
+        this.storyFoes.add(enemy);
         this.impacts.dust(f.x, f.y, 8, time, 80);
         return enemy;
       });
@@ -4449,6 +4395,8 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  /** 살펴보기 자리에 그려 둔 표시와 소품 (화면 테스트가 읽는다) */
+  private get storyMarkers(): readonly Phaser.GameObjects.GameObject[] { return this.spotMarkers?.objects ?? []; }
   /** 브라우저 테스트와 장면의 옛 이름: 퀘스트 상태는 QuestDirector에 있다(넣기만 하고 저장은 saveQuests). */
   private get quests(): QuestState { return this.questDirector?.state ?? NO_QUESTS; }
   private set quests(next: QuestState) { this.questDirector.state = next; }
@@ -5138,7 +5086,7 @@ export class GameScene extends Phaser.Scene {
         let total = 1;
         if (ranged && hit) {
           const refDir = reflectDirection(hit.dx, hit.dy);
-          this.launchReflectedShot(enemy, x, y, refDir.x, refDir.y, false, hit.damageScale ?? 1);
+          this.absorbSystem.reflect(enemy, x, y, refDir.x, refDir.y, false, hit.damageScale ?? 1, this.now);
         } else if (parryKind === 'melee') {
           const pass = charging && enemy.elite ? ('straight' as const) : undefined;
           const result = enemy.onParried(now, BLOCK.stunMs, enemyPushX, enemyPushY, BLOCK.enemyKnockback, true, pass);
@@ -5234,7 +5182,7 @@ export class GameScene extends Phaser.Scene {
           title: bannerTitle,
           accent: heavyBanner ? 0xffd866 : continuing || chain >= 2 ? 0xffe08a : 0x8be4ff,
           titleColor: heavyBanner || continuing || chain >= 2 ? '#fff0b2' : '#eefaff',
-          absorb: this.absorbBannerInfo(),
+          absorb: this.absorbSystem.banner(),
           chips: parryChips,
           heavy: heavyBanner,
         });
@@ -5266,9 +5214,7 @@ export class GameScene extends Phaser.Scene {
 
       // 불완전 막기(일반 막기): 담아 둔 정밀 패링 기운이 깨지고, 회복 가능한 내상만 입으며 밀려난다.
       this.parryMultiUntil = 0;
-      const lostAbsorb = !!activeAbsorb(this.absorb);
-      this.absorb = NO_ABSORB;
-      this.syncAbsorbHud();
+      const lostAbsorb = this.absorbSystem.lose();
       this.parryChain = { count: 0, lastAt: -Infinity };
       this.parryRiposteUntil = 0;
       this.moveVel = { vx: 0, vy: 0 };
@@ -5368,9 +5314,7 @@ export class GameScene extends Phaser.Scene {
       this.internalDamage = 0;
       this.internalHealCarry = 0;
       // 칼에 담아 둔 힘도 흩어진다.
-      if (activeAbsorb(this.absorb)) this.progressEffects.showPopup(player.x, player.y - 230, '기운이 흩어졌다', '#c8c8c8');
-      this.absorb = NO_ABSORB;
-      this.syncAbsorbHud();
+      if (this.absorbSystem.lose()) this.progressEffects.showPopup(player.x, player.y - 230, '기운이 흩어졌다', '#c8c8c8');
       this.parryChain = { count: 0, lastAt: -Infinity };
       this.parryRiposteUntil = 0;
       this.moveVel = { vx: 0, vy: 0 };
@@ -5553,7 +5497,7 @@ export class GameScene extends Phaser.Scene {
       const p = points[(alive + i) % points.length] ?? GARDEN_CREEPER_POINTS[0]!;
       const creeper = new Enemy(this, 'pondweed-creeper', p.x, p.y, CREEPER_LEVEL);
       this.enemies.push(creeper);
-      this.storyEnemies.add(creeper);
+      this.storyFoes.add(creeper);
       this.gardenCreepers.add(creeper);
       this.impacts.dust(p.x, p.y, 8, this.now, 70);
     }
@@ -5577,223 +5521,9 @@ export class GameScene extends Phaser.Scene {
     this.gardenSkills?.update(time, gardener);
   }
 
-  /** 흡수: 정밀 패링으로 막아 낸 적의 힘(속성)을 칼에 tiers단 담고 좌상단 흡수 뱃지를 갱신한다. */
-  private gainAbsorb(enemy: Enemy, tiers: number): void {
-    const element = absorbElementOf(enemy.kind);
-    // 잔광을 되찾기 전에는 정밀 패링으로 담는 힘이 1단까지만 찬다(story/afterglow.ts).
-    const cap = this.afterglow.absorbCap(ABSORB.maxTier);
-    const next = absorbParry(this.absorb, element, tiers);
-    this.absorb = next.tier > cap ? { ...next, tier: cap } : next;
-    this.syncAbsorbHud();
-  }
-
-  private absorbBannerInfo() {
-    const active = activeAbsorb(this.absorb);
-    if (!active) return undefined;
-    const look = ABSORB_LOOK[active.element];
-    return {
-      name: look.name,
-      tier: active.tier,
-      maxTier: ABSORB.maxTier,
-      color: look.color,
-      textColor: look.text,
-      elementReady: elementReady(active),
-    };
-  }
-
-  private syncAbsorbHud(): void {
-    const active = activeAbsorb(this.absorb);
-    if (!active) {
-      this.hud?.setAbsorb(undefined);
-      return;
-    }
-    const look = ABSORB_LOOK[active.element];
-    this.hud?.setAbsorb({
-      name: look.name,
-      tier: active.tier,
-      maxTier: ABSORB.maxTier,
-      color: look.color,
-      textColor: look.text,
-      damageScale: absorbDamageScale(active.tier),
-      elementReady: elementReady(active),
-    });
-  }
-
-  /**
-   * 이 명중에 속성을 싣는지: 3단일 때 정밀 패링 뒤 맨 첫 명중 한 번만 싣는다(같은 칼질의 다른 적에게는 싣지 않는다).
-   * 실으면 칼에 담긴 속성을 비운다(단수와 남은 시간은 그대로).
-   */
-  private claimElement(trace: NonNullable<typeof this.attackTrace>, enemy: Enemy): boolean {
-    if (trace.elementHit) return trace.elementHit === enemy;
-    if (!elementReady(trace.absorb) || !this.absorb.charged) return false;
-    trace.elementHit = enemy;
-    this.absorb = spendElement(this.absorb);
-    this.syncAbsorbHud();
-    return true;
-  }
-
-  /**
-   * 정밀 패링 뒤 첫 명중: 속성 효과(서리는 얼림, 부식은 웅덩이, 기운은 크게 밀어냄, 안개는 길어진 칼끝)와 알림.
-   */
-  private releaseAbsorb(trace: NonNullable<typeof this.attackTrace>, enemy: Enemy, x: number, y: number, died: boolean): void {
-    const absorbed = trace.absorb;
-    if (!absorbed) return;
-    const now = this.now, c = enemy.character, look = ABSORB_LOOK[absorbed.element];
-    this.hud.showCallout(`${look.name} 일격 ${'◆'.repeat(absorbed.tier)}`, { color: look.text, stroke: '#14202a', scale: 1.3 + absorbed.tier * 0.06 });
-    this.impacts.screenFlash(look.color, 0.1 + absorbed.tier * 0.03, 160);
-    this.impacts.parryBurst(x, y, trace.direction.x, trace.direction.y, absorbed.tier >= 3 ? 'chainBreak' : 'perfect', absorbed.tier, now, c.y + 2);
-    if (absorbed.element === 'frost' && !died) {
-      enemy.chill(now + ABSORB.frost.chillMs[absorbed.tier], ABSORB.frost.speedScale, ABSORB.frost.windupScale);
-      this.progressEffects.showPopup(c.x, c.y - 165, '얼어붙음', look.text);
-    } else if (absorbed.element === 'corrosion') {
-      this.allyPools.push({ x: c.x, y: c.y, until: now + ABSORB.corrosion.poolMs, nextTick: now + ABSORB.corrosion.tickMs, tier: absorbed.tier });
-    }
-  }
-
-  /**
-   * 패링·차지 패링으로 받아친 원거리 공격을 원래 온 방향(dir)으로 그대로 되돌려 보낸다.
-   */
-  private launchReflectedShot(
-    source: Enemy,
-    x: number,
-    y: number,
-    dx: number,
-    dy: number,
-    unbound: boolean,
-    damageScale = 1,
-  ): void {
-    const base = Math.max(this.stats.damageMax, source.stats.damage * damageScale);
-    const mult = unbound ? BOSS.unboundCounterScale : 1.5;
-    const damage = Math.max(1, Math.round(base * mult * this.resonanceDamage()));
-    this.reflectedShots.push({ x: this.player.x + dx * 24, y: this.player.y + dy * 24, dx, dy, travelled: 0, damage, unbound, source });
-    this.impacts.thrustCone(x, y, dx, dy * VERTICAL_SPEED_RATIO, unbound ? 0xffe478 : 0xbfe9ff, this.now);
-  }
-
-  /** 반사된 원거리 탄환이 날아가며 경로상의 첫 적(쏜 적 포함)에게 명중한다. */
-  private updateReflectedShots(time: number, dt: number): void {
-    const g = this.reflectedGraphics;
-    if (g) g.clear();
-    if (!this.reflectedShots.length) return;
-    const speed = 640;
-    const maxRange = 720;
-    const remain: typeof this.reflectedShots = [];
-    for (const shot of this.reflectedShots) {
-      const step = speed * dt;
-      const nx = shot.x + shot.dx * step;
-      const ny = shot.y + shot.dy * step;
-      if (!this.walkArea.hasClearPath(shot.x, shot.y, nx, ny) || shot.travelled + step >= maxRange) {
-        this.impacts.dust(shot.x, shot.y, 4, time, 28);
-        continue;
-      }
-      const hitBox: EnemyHit = {
-        fromX: shot.x, fromY: shot.y, toX: nx, toY: ny,
-        radiusX: 46, radiusY: 34, dx: shot.dx, dy: shot.dy,
-      };
-      let hitTarget: Enemy | undefined;
-      for (const enemy of this.enemies) {
-        const c = enemy.character;
-        if (!c.alive || enemy.untouchable || enemy === this.mistWeaver?.caster || enemy === this.holdoutCaster) continue;
-        if (enemyHitReaches(hitBox, c.x, c.y)) { hitTarget = enemy; break; }
-      }
-      if (hitTarget) {
-        const tc = hitTarget.character;
-        const damage = monsterDamageTaken(Math.round(shot.damage * staggerDamageMultiplier(hitTarget.stagger)), hitTarget.stats.defense);
-        const died = tc.hurt(damage, shot.unbound ? 0xfff0a0 : 0xbfe9ff);
-        this.showDamage(tc.x, tc.y - 110, damage, shot.unbound ? '#ffe878' : '#bfe9ff', shot.unbound ? 52 : 44, shot.dx);
-        this.impacts.impact(tc.x, tc.y - 60, shot.dx, shot.dy, shot.unbound ? 'finisher' : 'counter', time, tc.y);
-        this.impacts.slashCut(tc.x, tc.y - 60, Math.atan2(shot.dy * VERTICAL_SPEED_RATIO, shot.dx), 'counter', time);
-        this.resolveEnemyHit(hitTarget, died, shot.dx, shot.dy, PLAYER.knockback * (shot.unbound ? 1.5 : 1.1));
-        continue;
-      }
-      shot.x = nx;
-      shot.y = ny;
-      shot.travelled += step;
-      if (g) {
-        const vy = shot.y - 54;
-        const tailX = shot.x - shot.dx * 34;
-        const tailY = vy - shot.dy * 34;
-        const core = shot.unbound ? 0xfff4b0 : 0xe8fbff;
-        const aura = shot.unbound ? 0xffc84a : 0x67d6ff;
-        g.lineStyle(10, aura, 0.35).lineBetween(tailX, tailY, shot.x, vy);
-        g.lineStyle(4, core, 0.92).lineBetween(tailX, tailY, shot.x, vy);
-        g.fillStyle(aura, 0.55).fillCircle(shot.x, vy, shot.unbound ? 13 : 10);
-        g.fillStyle(core, 1).fillCircle(shot.x, vy, shot.unbound ? 7 : 5);
-      }
-      remain.push(shot);
-    }
-    this.reflectedShots = remain;
-  }
-
-  /**
-   * 흡수 표시와 시온 편 부식 웅덩이 (게임 시계).
-   *  - 칼에 힘이 담겨 있으면 칼날을 따라 속성 색으로 빛나고, 발밑에 단수만큼 마름모가 뜬다.
-   *  - 언 적의 발밑에는 서리 고리.
-   *  - 부식 웅덩이는 tickMs마다 위에 선 적을 갉는다.
-   */
-  private updateAbsorb(time: number): void {
-    const glow = this.absorbGlow, ground = this.absorbGround;
-    if (!glow || !ground) return;
-    glow.clear();
-    ground.clear();
-    const player = this.player;
-    const stored = player.alive ? activeAbsorb(this.absorb) : undefined;
-    const held = stored;
-    if (held && player.sprite instanceof HeroSprite) {
-      const look = ABSORB_LOOK[held.element];
-      // 속성을 실은 칼질 동안에는 안개의 길어진 칼끝까지 빛난다.
-      const swing = player.isAttacking ? this.attackTrace?.absorb : undefined;
-      const drawn = player.sprite.getBlade(), reach = swing ? absorbReach(swing) : 1;
-      const blade = { base: drawn.base, tip: { x: drawn.base.x + (drawn.tip.x - drawn.base.x) * reach, y: drawn.base.y + (drawn.tip.y - drawn.base.y) * reach } };
-      const pulse = 0.55 + 0.25 * Math.sin(time / 70);
-      glow.setDepth(player.y + 6);
-      // 칼을 뽑은 동안(공격·막기)은 칼날이 빛나고, 칼집에 있을 때는 발밑에 기운이 감돈다.
-      if (Math.hypot(blade.tip.x - blade.base.x, blade.tip.y - blade.base.y) > 10) {
-        glow.lineStyle(10 + held.tier * 4, look.color, 0.22 * pulse).lineBetween(blade.base.x, blade.base.y, blade.tip.x, blade.tip.y);
-        glow.lineStyle(3 + held.tier, look.color, 0.85).lineBetween(blade.base.x, blade.base.y, blade.tip.x, blade.tip.y);
-      }
-    }
-    if (stored && player.sprite instanceof HeroSprite) {
-      const look = ABSORB_LOOK[stored.element], held = stored;
-      const pulse = 0.55 + 0.25 * Math.sin(time / 70);
-      const ring = 1 + 0.06 * Math.sin(time / 120);
-      // 3단이고 속성을 아직 싣지 않았으면 고리가 또렷하고, 그 밖에는 흐리다.
-      const charge = elementReady(held) ? 1 : 0.4;
-      glow.lineStyle(2 + held.tier, look.color, 0.7 * charge).strokeEllipse(player.x, player.y, 96 * ring, 32 * ring);
-      glow.fillStyle(look.color, 0.12 * pulse).fillEllipse(player.x, player.y, 96 * ring, 32 * ring);
-      // 단수만큼의 마름모는 이름 위에 띄운다(발밑은 바위·풀에 가려진다).
-      for (let i = 0; i < held.tier; i++) {
-        const px = player.x + (i - (held.tier - 1) / 2) * 18, py = player.y - 236;
-        glow.fillStyle(look.color, 0.95).fillPoints([
-          new Phaser.Math.Vector2(px, py - 6), new Phaser.Math.Vector2(px + 5, py),
-          new Phaser.Math.Vector2(px, py + 6), new Phaser.Math.Vector2(px - 5, py),
-        ], true);
-      }
-    }
-    for (const enemy of this.enemies) {
-      const c = enemy.character;
-      if (!c.alive || !enemy.chilled(time)) continue;
-      const a = 0.55 + 0.2 * Math.sin(time / 90);
-      ground.lineStyle(3, ABSORB_LOOK.frost.color, a).strokeEllipse(c.x, c.y, 110, 38);
-      ground.fillStyle(ABSORB_LOOK.frost.color, 0.16).fillEllipse(c.x, c.y, 110, 38);
-    }
-    const { rx, ry, tickMs, tickRatio } = ABSORB.corrosion;
-    this.allyPools = this.allyPools.filter(pool => pool.until > time);
-    for (const pool of this.allyPools) {
-      const left = Math.min(1, (pool.until - time) / 600);
-      ground.fillStyle(ABSORB_LOOK.corrosion.color, 0.42 * left).fillEllipse(pool.x, pool.y, rx * 2, ry * 2);
-      ground.lineStyle(3, 0xe0c4ff, 0.75 * left).strokeEllipse(pool.x, pool.y, rx * 2 - 8 + Math.sin(time / 110) * 6, ry * 2 - 4);
-      if (time < pool.nextTick) continue;
-      pool.nextTick = time + tickMs;
-      for (const enemy of this.enemies) {
-        const c = enemy.character;
-        if (!c.alive || enemy.untouchable || !insidePool(c.x - pool.x, c.y - pool.y)) continue;
-        const damage = monsterDamageTaken(Math.round(this.stats.damageMax * tickRatio[pool.tier] * this.resonanceDamage() * staggerDamageMultiplier(enemy.stagger)), enemy.stats.defense);
-        const died = c.hurt(damage, ABSORB_LOOK.corrosion.color);
-        this.showDamage(c.x, c.y - 100, damage, ABSORB_LOOK.corrosion.text, 28);
-        if (died) this.resolveEnemyHit(enemy, true, 0, 0, 0);
-        else if (enemy.boss && entersPhaseTwo(enemy.phase, c.hp, c.maxHp)) this.startBossRoar(enemy);
-      }
-    }
+  /** 흡수: 정밀 패링으로 막아 낸 적의 힘(속성)을 칼에 tiers단 담는다. 잔광을 되찾기 전에는 1단까지만 찬다(story/afterglow.ts). */
+  private gainAbsorb(enemy: Pick<Enemy, 'kind'>, tiers: number): void {
+    this.absorbSystem.gain(enemy.kind, tiers, this.afterglow.absorbCap(ABSORB.maxTier));
   }
 
   /** 충돌 지점의 월드 좌표를 화면 좌표로 바꿔 HUD 공명 구슬로 빨려 들어가는 조각을 띄운다. */
@@ -5878,7 +5608,7 @@ export class GameScene extends Phaser.Scene {
     if (rangedHit) {
       // 원거리 공격을 차지 패링한 경우 원래 온 방향으로 강한 반사탄을 되돌려 보낸다.
       const refDir = reflectDirection(rangedHit.dx, rangedHit.dy);
-      this.launchReflectedShot(enemy, x, y, refDir.x, refDir.y, true, rangedHit.damageScale ?? 1);
+      this.absorbSystem.reflect(enemy, x, y, refDir.x, refDir.y, true, rangedHit.damageScale ?? 1, this.now);
     } else {
       // 보스·적 패턴 파훼 + 차지 패링 반사 충격파 피해 (대경직 없음)
       enemy.onUnboundParried(now, BOSS.unboundStunMs, enemyPushX, enemyPushY, BLOCK.enemyKnockback);
@@ -5905,7 +5635,7 @@ export class GameScene extends Phaser.Scene {
       title: '차지 패링',
       accent: 0xffd24c,
       titleColor: '#fff4b8',
-      absorb: this.absorbBannerInfo(),
+      absorb: this.absorbSystem.banner(),
       chips: unboundChips,
       heavy: true,
     });
@@ -6182,8 +5912,7 @@ export class GameScene extends Phaser.Scene {
 
   private onPlayerDeath(): void {
     const player = this.player;
-    this.absorb = NO_ABSORB;
-    this.syncAbsorbHud();
+    this.absorbSystem.lose();
     this.internalDamage = 0;
     this.internalHealCarry = 0;
     this.parryChain = { count: 0, lastAt: -Infinity };
@@ -6261,7 +5990,7 @@ export class GameScene extends Phaser.Scene {
     this.drawArena(time);
     // 퀘스트 12: 늪 한가운데에 다가가면 진흙 아가리가 나타난다(보스 경고 → 결계).
     if (!this.boss && this.bossWarningEnd === undefined && this.player.alive && !this.opening
-      && swampMawActive(this.quests, this.mapId) && ![...this.storyEnemies].some(e => e.midBoss && e.character.alive)
+      && swampMawActive(this.quests, this.mapId) && !this.storyFoes.midBossAlive()
       && Math.hypot(this.player.x - SWAMP_MAW_POINT.x, this.player.y - SWAMP_MAW_POINT.y) <= 460) {
       this.pendingBoss = [{ key: 'swamp-lurker', ...SWAMP_MAW_POINT, level: SWAMP_MAW_LEVEL, boss: true, midBoss: 'swamp-maw' }];
       this.bossWarningEnd = this.now + BOSS.warningMs;
@@ -6269,12 +5998,12 @@ export class GameScene extends Phaser.Scene {
       this.arena = undefined;
       this.cameras.main.shake(BOSS.warningMs * 0.3, 0.003);
       // 결계 안팎의 늪 마물은 진흙 속으로 흩어진다(싸움은 진흙 아가리 하나와).
-      for (const e of this.enemies) if (e.character.alive && !this.storyEnemies.has(e)) e.kill();
+      for (const e of this.enemies) if (e.character.alive && !this.storyFoes.isStory(e)) e.kill();
       this.hud.showCallout('늪 한가운데의 진흙이 크게 부풀어 오른다!');
     }
     // 3장 메인 3: 사당 앞마당(결계 자리)에 들어서면 연못에서 정원지기가 일어선다.
     if (!this.boss && this.bossWarningEnd === undefined && this.player.alive && !this.opening && !this.dialogue.isOpen
-      && gardenerActive(this.quests, this.mapId) && ![...this.storyEnemies].some(e => e.midBoss && e.character.alive)
+      && gardenerActive(this.quests, this.mapId) && !this.storyFoes.midBossAlive()
       && insideArena(GARDEN_ARENA, this.player.x, this.player.y)) {
       this.pendingBoss = [{ key: 'undying-gardener', ...GARDENER_RISE, level: GARDENER_LEVEL, boss: true, midBoss: 'undying-gardener' }];
       this.bossWarningEnd = this.now + BOSS.warningMs;
@@ -6339,7 +6068,7 @@ export class GameScene extends Phaser.Scene {
       this.enemies.push(enemy);
       // 중간 보스는 이야기 속 적: 다시 나타나지 않고, 처치는 그 싸움(encounter)으로 센다.
       if (point.midBoss) {
-        this.storyEnemies.add(enemy);
+        this.storyFoes.add(enemy);
         // 정원지기는 회복 시도 때 솟아오른 연못 기슭으로 물러난다.
         enemy.startMidBoss(time, gardener ? { ...GARDENER_RISE } : undefined);
         this.midBossPhaseShown = false;
@@ -6802,11 +6531,7 @@ export class GameScene extends Phaser.Scene {
 
   private respawnEnemy(enemy: Enemy): void {
     // 덫 사냥의 덩굴이: 그 단계 동안에만 제자리에서 다시 나온다.
-    const foe = this.respawnFoes.get(enemy);
-    if (foe) {
-      if (chapterThreeSpawns(this.quests, this.mapId).some(s => s.id === foe.id)) enemy.respawn(foe.x, foe.y);
-      return;
-    }
+    if (this.storyFoes.respawnFixed(enemy, this.quests, this.mapId)) return;
     // 플레이어 바로 옆에서 다시 나타나지 않게 한다.
     const point = this.scratch;
     for (let i = 0; i < 20; i++) {

@@ -5,6 +5,7 @@ import { stabilizeTextureSampling } from './core/textureSampling';
 import { GameScene } from './scenes/GameScene';
 import { PrologueScene } from './scenes/PrologueScene';
 import { TitleScene } from './scenes/TitleScene';
+import { browserStorage, type SaveStorage } from './entities/saveData';
 
 /** 화면 높이는 720으로 고정하고, 기기 비율에 맞춰 너비만 정한다. */
 function viewWidth(): number {
@@ -61,4 +62,9 @@ window.addEventListener('orientationchange', () => setTimeout(resize, 200));
 // 길게 눌렀을 때 뜨는 메뉴가 조작을 방해하지 않게 막는다.
 window.addEventListener('contextmenu', (event) => event.preventDefault());
 
-if (import.meta.env.DEV) (window as unknown as { __game: Phaser.Game }).__game = game;
+if (import.meta.env.DEV) {
+  const dev = window as unknown as { __game: Phaser.Game; __saves?: SaveStorage };
+  dev.__game = game;
+  // 화면 테스트가 진행 저장을 읽고 바꾸는 창구(진행 키는 묶은 저장 `untitled-rpg.game`의 칸이다).
+  dev.__saves = browserStorage();
+}

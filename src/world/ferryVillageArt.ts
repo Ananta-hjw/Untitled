@@ -76,7 +76,6 @@ export function ensureFogTexture(scene: Phaser.Scene): void {
 }
 /** 강물이 시작되는 x (걸을 수 있는 강둑의 동쪽 끝 너머) */
 const RIVER_LEFT = 3150;
-const RIVER_RIGHT = 4800;
 /** 사람·건물(깊이 = 발 y, 최대 3200)보다 위, 조명과 화면 효과(5000)보다 아래 */
 const DEPTH_FOG = 3400;
 

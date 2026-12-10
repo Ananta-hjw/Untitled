@@ -10,7 +10,7 @@ import { WILLOW_DOCK_END } from '../world/willowVillage.ts';
 import {
   SIDE_INSPECTIONS, SIDE_SPOT_LABELS, kayaInBackwood, kayaPondSpot, sideDialogue, sideKillCounts, sideSpawns, sideSpawnsAnyStep, sideSpots,
 } from './chapterThreeSides.ts';
-import { CHANNELS, CHANNEL_ORDER, FLOODED_LANE, GARDEN_ARENA, POND, POND_ENTRY, POND_FIRE, RELAY_BOX, SOUTHEAST_FORK, STATION_WELL, WILTED_FLOWER, type ChannelId } from '../world/pondVillage.ts';
+import { CHANNELS, CHANNEL_ORDER, FLOODED_LANE, GARDEN_ARENA, POND, POND_ENTRY, RELAY_BOX, SOUTHEAST_FORK, STATION_WELL, WILTED_FLOWER, type ChannelId } from '../world/pondVillage.ts';
 
 /**
  * 3장 메인 1 「흰 꽃 표식」·메인 2 「강 끝의 약속」·메인 3 「시들지 않는 정원」 (docs/story-chapter3.md):

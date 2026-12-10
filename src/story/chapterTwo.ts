@@ -6,7 +6,6 @@ import type { DialogueLine } from './dialogues.ts';
 import type { Obstacle } from '../world/obstacles.ts';
 import { currentObjective, questDef, type InspectSpot, type QuestId, type QuestState } from './quests.ts';
 import type { Interactable, StorySpotArt } from '../world/interactables.ts';
-import type { ItemId } from '../items/inventory.ts';
 import type { Sentry } from '../world/stealth.ts';
 import { PASS_KILN } from '../world/eastPass.ts';
 import { CHAPTER_THREE_INSPECTIONS, JOAN_AT_FERRY, chapterThreeDialogue, chapterThreeNpcs, chapterThreeSpots, joanBackAtFerry, joanLeftParty } from './chapterThree.ts';

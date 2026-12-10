@@ -1,8 +1,13 @@
 import type { SaveStorage } from '../../../entities/saveData.ts';
 import {
-  QUEST_SAVE_KEY, currentObjective, parseQuests, recordEvent, serializeQuests, stepRewardsBetween,
-  type EarnedStepReward, type QuestDef, type QuestEvent, type QuestState, type QuestUpdate,
+  MARKER_PRIORITY, QUEST_SAVE_KEY, currentObjective, markerFor, parseQuests, recordEvent, serializeQuests, stepRewardsBetween,
+  type EarnedStepReward, type QuestDef, type QuestEvent, type QuestMarker, type QuestState, type QuestUpdate,
 } from '../../../story/quests.ts';
+import { chapterCanTalk, chapterNpcs, chapterSpots } from '../../../story/chapterOne.ts';
+import { chapterTwoNpcs, chapterTwoSpots } from '../../../story/chapterTwo.ts';
+import { MAPS, type MapId } from '../../../world/maps.ts';
+import type { NpcId } from '../../../world/npcs.ts';
+import type { Interactable } from '../../../world/interactables.ts';
 
 /** 한 번의 일(처치·살펴보기·마무리 일격 …)이 바꾼 퀘스트 */
 export interface QuestRecord {
@@ -16,7 +21,7 @@ export interface QuestRecord {
 /**
  * 퀘스트 상태와 그 저장. 장면의 `init()`에서 새로 만들며, 만들 때 저장된 상태를 읽어 다시 저장한다
  * (`parseQuests`가 옛 저장을 고친 결과를 남긴다). Phaser를 쓰지 않는 순수 모듈이라 Node 테스트가 직접 부른다.
- * 퀘스트가 바뀐 뒤 머리 위 표시·조사 지점·소환을 맞추는 일(`refreshQuests`)과 보상을 건네는 일은 장면이 한다.
+ * 머리 위·문 위 표시와 살펴볼 자리는 여기서 고르고, 그것을 그리고 적을 불러내는 일(`refreshQuests`)과 보상을 건네는 일은 장면이 한다.
  */
 export class QuestDirector {
   /** 지금 퀘스트 상태. 화면 테스트처럼 저장 없이 바꿀 때는 직접 넣고 `save()`를 부른다. */
@@ -75,5 +80,27 @@ export class QuestDirector {
   /** before 이후 새로 마친 단계의 중간 보상 (대화로 마쳤든 처치·살펴보기로 마쳤든 한 번씩) */
   stepRewards(before: QuestState): EarnedStepReward[] {
     return stepRewardsBetween(before, this.state);
+  }
+
+  /** 이 맵에서 지금 살펴볼 자리 (진행 중인 퀘스트의 단계만, 1장 다음 2·3장 순서) */
+  spots(map: MapId): Interactable[] {
+    return [...chapterSpots(this.state, map), ...chapterTwoSpots(this.state, map)];
+  }
+
+  /** 그 사람의 머리 위 표시. 지금 말을 걸 수 없는 사람(습격 중 자리에 없는 사람 …)에게는 없다. */
+  npcMarker(id: NpcId): QuestMarker | undefined {
+    return chapterCanTalk(id, this.state) ? markerFor(id, this.state) : undefined;
+  }
+
+  /** 문 안(`to`)에 지금 있는 사람들. 로웬 실내는 1장 배치에서, 나루·3장 실내는 2장 이후 배치에서 온다. */
+  peopleInside(to: MapId): NpcId[] {
+    const map = MAPS[to];
+    return (map.interior ? chapterNpcs(map.npcs, this.state, to) : chapterTwoNpcs(this.state, to)).map(n => n.id);
+  }
+
+  /** 문 위 표시: 안에 있는 사람들의 표시 가운데 가장 앞서는 것(`MARKER_PRIORITY`) */
+  doorMarker(people: readonly NpcId[]): QuestMarker | undefined {
+    const markers = people.map(id => this.npcMarker(id)).filter((m): m is QuestMarker => !!m);
+    return MARKER_PRIORITY.find(m => markers.includes(m));
   }
 }

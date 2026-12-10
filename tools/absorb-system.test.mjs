@@ -1,0 +1,124 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { AbsorbSystem } from '../src/scenes/game/systems/AbsorbSystem.ts';
+import { ABSORB, NO_ABSORB } from '../src/combat/absorb.ts';
+import { BOSS } from '../src/combat/bossPattern.ts';
+
+/** 그린 것을 세기만 하는 판 */
+function painter() {
+  const p = { calls: 0, depth: undefined };
+  for (const name of ['clear', 'lineBetween', 'fillCircle', 'fillEllipse', 'strokeEllipse', 'fillPoints']) p[name] = () => { p.calls += 1; return p; };
+  p.lineStyle = () => p;
+  p.fillStyle = () => p;
+  p.setDepth = (d) => { p.depth = d; return p; };
+  return p;
+}
+
+function enemy(kind, x, y, hp = 100) {
+  return {
+    kind, untouchable: false, stagger: undefined, boss: false, phase: 1, stats: { defense: 1, damage: 10 },
+    character: {
+      alive: true, x, y, hp, maxHp: hp,
+      hurt(amount) { this.hp -= amount; if (this.hp <= 0) { this.hp = 0; this.alive = false; } return !this.alive; },
+    },
+    chilledUntil: undefined,
+    chill(until) { this.chilledUntil = until; },
+    chilled(time) { return this.chilledUntil !== undefined && time < this.chilledUntil; },
+  };
+}
+
+function setup({ enemies = [], wallAt = Infinity } = {}) {
+  const log = { hud: [], callouts: [], popups: [], damage: [], resolved: [], dust: 0, roars: [] };
+  const noop = () => {};
+  const host = {
+    graphics: (depth) => { const p = painter(); if (depth !== undefined) p.setDepth(depth); return p; },
+    hero: { x: 0, y: 0, alive: true },
+    blade: () => ({ base: { x: 0, y: -40 }, tip: { x: 60, y: -40 } }),
+    swing: () => undefined,
+    enemies,
+    shotImmune: () => false,
+    clearPath: (x1, y1, x2) => x2 < wallAt,
+    heroDamageMax: () => 20,
+    resonanceDamage: () => 1,
+    impacts: { dust: () => { log.dust += 1; }, thrustCone: noop, impact: noop, slashCut: noop, screenFlash: noop, parryBurst: noop },
+    hud: (info) => log.hud.push(info),
+    callout: (text) => log.callouts.push(text),
+    popup: (x, y, text) => log.popups.push(text),
+    showDamage: (x, y, amount) => log.damage.push(amount),
+    resolveHit: (e, died) => log.resolved.push({ e, died }),
+    bossRoar: (e) => log.roars.push(e),
+  };
+  const system = new AbsorbSystem(host);
+  system.build();
+  return { system, host, log };
+}
+
+test('정밀 패링마다 한 단씩 담기고(상한까지), 맞거나 불완전하게 막으면 흩어진다', () => {
+  const { system, log } = setup();
+  assert.equal(system.active, undefined);
+  system.gain('frost-beetle', 1);
+  assert.deepEqual(system.state, { tier: 1, element: 'frost', charged: true });
+  assert.equal(log.hud.at(-1).tier, 1);
+  system.gain('slime', 5);
+  assert.equal(system.state.tier, ABSORB.maxTier, '최대 단수를 넘지 않는다');
+  assert.equal(system.banner().elementReady, true);
+  assert.equal(system.lose(), true);
+  assert.equal(system.state, NO_ABSORB);
+  assert.equal(log.hud.at(-1), undefined, 'HUD 뱃지가 사라진다');
+  assert.equal(system.lose(), false, '담긴 힘이 없으면 흩어질 것도 없다');
+  // 잔광을 되찾기 전의 상한
+  system.gain('slime', 3, 1);
+  assert.equal(system.state.tier, 1);
+});
+
+test('3단의 속성은 그 칼질의 첫 적에게 한 번만 실린다', () => {
+  const { system } = setup();
+  const a = enemy('slime', 0, 0), b = enemy('slime', 10, 0);
+  system.gain('slime', 2);
+  assert.equal(system.claimElement({ absorb: system.state }, a), false, '3단이 아니면 싣지 않는다');
+  system.gain('slime', 1);
+  const trace = { absorb: system.state };
+  assert.equal(system.claimElement(trace, a), true);
+  assert.equal(system.claimElement(trace, a), true, '같은 적에게는 그 칼질 동안 계속 실린 것으로 본다');
+  assert.equal(system.claimElement(trace, b), false);
+  assert.equal(system.state.charged, false, '쓰고 나면 속성은 비고');
+  assert.equal(system.state.tier, 3, '단수는 그대로');
+  assert.equal(system.claimElement({ absorb: { tier: 3, element: 'force', charged: true } }, b), false, '칼에 속성이 남아 있지 않으면 싣지 않는다');
+});
+
+test('서리 일격은 적을 얼리고, 부식 일격은 웅덩이를 남겨 위에 선 적을 갉는다', () => {
+  const target = enemy('slime', 300, 300);
+  const { system, log } = setup({ enemies: [target] });
+  system.release({ tier: 3, element: 'frost', charged: true }, target, 300, 260, { x: 1, y: 0 }, false, 1000);
+  assert.equal(target.chilledUntil, 1000 + ABSORB.frost.chillMs[3]);
+  assert.deepEqual(log.popups, ['얼어붙음']);
+  assert.match(log.callouts[0], /일격 ◆◆◆$/);
+  system.release({ tier: 2, element: 'corrosion', charged: true }, target, 300, 260, { x: 1, y: 0 }, false, 1000);
+  assert.equal(system.pools.length, 1);
+  system.update(1000 + ABSORB.corrosion.tickMs);
+  const expected = Math.round(20 * ABSORB.corrosion.tickRatio[2]);
+  assert.deepEqual(log.damage, [expected]);
+  assert.equal(target.character.hp, 100 - expected);
+  system.update(1000 + ABSORB.corrosion.poolMs);
+  assert.equal(system.pools.length, 0, '시간이 다 되면 웅덩이가 마른다');
+});
+
+test('되돌린 원거리 공격은 그 방향으로 날아가 경로의 첫 적에게 맞고, 벽에서는 흩어진다', () => {
+  const shooter = enemy('shoal-toad', 200, 0);
+  const { system, log } = setup({ enemies: [shooter] });
+  system.reflect(shooter, 0, 0, 1, 0, false, 1, 0);
+  assert.equal(system.shots.length, 1);
+  assert.equal(system.shots[0].damage, Math.round(Math.max(20, 10) * 1.5), '주인공의 최대 피해와 쏜 공격 중 큰 쪽의 1.5배');
+  for (let i = 0; i < 30 && system.shots.length; i++) system.updateShots(i * 16, 0.016);
+  assert.equal(system.shots.length, 0);
+  assert.deepEqual(log.damage, [30]);
+  assert.equal(log.resolved[0].e, shooter);
+
+  const walled = setup({ enemies: [enemy('shoal-toad', 400, 0)], wallAt: 100 });
+  walled.system.reflect(shooter, 0, 0, 1, 0, true, 1, 0);
+  assert.equal(walled.system.shots[0].damage, Math.round(20 * BOSS.unboundCounterScale), '차지 패링으로 되돌리면 더 세다');
+  for (let i = 0; i < 30 && walled.system.shots.length; i++) walled.system.updateShots(i * 16, 0.016);
+  assert.equal(walled.system.shots.length, 0);
+  assert.deepEqual(walled.log.damage, [], '벽 너머의 적은 맞지 않는다');
+  assert.equal(walled.log.dust, 1);
+});

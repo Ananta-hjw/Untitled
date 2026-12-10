@@ -1,0 +1,281 @@
+import { PLAYER, VERTICAL_SPEED_RATIO } from '../../../config.ts';
+import {
+  ABSORB, ABSORB_LOOK, NO_ABSORB, absorbDamageScale, absorbElementOf, absorbParry, absorbReach, activeAbsorb,
+  elementReady, insidePool, spendElement, type AbsorbState,
+} from '../../../combat/absorb.ts';
+import { enemyHitReaches, monsterDamageTaken, type EnemyHit, type MonsterKind } from '../../../combat/monsterTypes.ts';
+import { staggerDamageMultiplier } from '../../../combat/stagger.ts';
+import { BOSS, entersPhaseTwo } from '../../../combat/bossPattern.ts';
+import type { Enemy } from '../../../combat/Enemy.ts';
+import type { ImpactEffects } from '../../../combat/ImpactEffects.ts';
+import type { HudAbsorbInfo } from '../../../ui/Hud.ts';
+
+interface Point { x: number; y: number }
+
+/** 이 시스템이 그리는 판 (Phaser Graphics가 그대로 맞는다) */
+export interface AbsorbPainter {
+  clear(): unknown;
+  setDepth(depth: number): unknown;
+  lineStyle(width: number, color: number, alpha?: number): AbsorbPainter;
+  lineBetween(x1: number, y1: number, x2: number, y2: number): unknown;
+  fillStyle(color: number, alpha?: number): AbsorbPainter;
+  fillCircle(x: number, y: number, radius: number): unknown;
+  fillEllipse(x: number, y: number, width: number, height: number): unknown;
+  strokeEllipse(x: number, y: number, width: number, height: number): unknown;
+  fillPoints(points: Point[], closeShape?: boolean): unknown;
+}
+
+/** 패링으로 되돌려 보낸 원거리 공격 */
+export interface ReflectedShot { x: number; y: number; dx: number; dy: number; travelled: number; damage: number; unbound: boolean; source: Enemy }
+/** 부식을 실은 일격이 남긴 시온 편 웅덩이 */
+export interface AllyPool { x: number; y: number; until: number; nextTick: number; tier: number }
+
+/** 장면이 이 시스템에 빌려주는 것 */
+export interface AbsorbHost {
+  graphics(depth?: number): AbsorbPainter;
+  readonly hero: { readonly x: number; readonly y: number; readonly alive: boolean };
+  /** 주인공 그림의 칼날 (주인공 그림이 아니면 undefined: 표시를 그리지 않는다) */
+  blade(): { base: Point; tip: Point } | undefined;
+  /** 지금 칼질에 실린 힘 (칼질 중이 아니면 undefined) */
+  swing(): AbsorbState | undefined;
+  readonly enemies: readonly Enemy[];
+  /** 되돌린 공격이 맞히지 않는 적 (안개를 잣는 자의 본체) */
+  shotImmune(enemy: Enemy): boolean;
+  clearPath(x1: number, y1: number, x2: number, y2: number): boolean;
+  heroDamageMax(): number;
+  resonanceDamage(): number;
+  readonly impacts: Pick<ImpactEffects, 'dust' | 'thrustCone' | 'impact' | 'slashCut' | 'screenFlash' | 'parryBurst'>;
+  hud(info: HudAbsorbInfo | undefined): void;
+  callout(text: string, style: { color: string; stroke: string; scale: number }): void;
+  popup(x: number, y: number, text: string, color: string): void;
+  showDamage(x: number, y: number, amount: number, color: string, size?: number, dirX?: number): void;
+  resolveHit(enemy: Enemy, died: boolean, dirX: number, dirY: number, push: number): void;
+  bossRoar(enemy: Enemy): void;
+}
+
+const SHOT_SPEED = 640;
+const SHOT_RANGE = 720;
+
+/**
+ * 흡수: 정밀 패링으로 칼에 담은 적의 힘(단수와 속성), 그 힘을 실은 첫 명중, 패링으로 되돌려 보낸 원거리 공격,
+ * 부식 일격의 웅덩이, 그리고 그 표시(칼날·발밑 고리·단수 마름모·언 적의 서리 고리). 규칙은 `combat/absorb.ts`.
+ * 장면의 `init`에서 새로 만들고, 판은 `create`에서 `build()`로 만든다. Phaser를 직접 쓰지 않아 Node 테스트가 부른다.
+ */
+export class AbsorbSystem {
+  /** 칼에 담긴 힘 (화면 테스트가 직접 넣기도 한다) */
+  state: AbsorbState = NO_ABSORB;
+  shots: ReflectedShot[] = [];
+  pools: AllyPool[] = [];
+
+  private readonly host: AbsorbHost;
+  private ground?: AbsorbPainter;
+  private glow?: AbsorbPainter;
+  private shotPainter?: AbsorbPainter;
+
+  constructor(host: AbsorbHost) {
+    this.host = host;
+  }
+
+  build(): void {
+    this.ground = this.host.graphics(-48);
+    this.glow = this.host.graphics();
+    this.shotPainter = this.host.graphics(9000);
+  }
+
+  /** 담긴 힘 (0단이면 undefined) */
+  get active(): AbsorbState | undefined {
+    return activeAbsorb(this.state);
+  }
+
+  /** 정밀 패링으로 막아 낸 적의 힘을 tiers단 담는다. cap은 잔광을 되찾기 전의 상한(1단). */
+  gain(kind: MonsterKind | undefined, tiers: number, cap: number = ABSORB.maxTier): void {
+    const next = absorbParry(this.state, absorbElementOf(kind), tiers);
+    this.state = next.tier > cap ? { ...next, tier: cap } : next;
+    this.syncHud();
+  }
+
+  /** 맞거나 불완전하게 막으면 담긴 힘이 흩어진다. 흩어질 힘이 있었는지 돌려준다. */
+  lose(): boolean {
+    const lost = !!this.active;
+    this.state = NO_ABSORB;
+    this.syncHud();
+    return lost;
+  }
+
+  /** 패링 알림 띠에 보일 담긴 힘 */
+  banner() {
+    const active = this.active;
+    if (!active) return undefined;
+    const look = ABSORB_LOOK[active.element];
+    return { name: look.name, tier: active.tier, maxTier: ABSORB.maxTier, color: look.color, textColor: look.text, elementReady: elementReady(active) };
+  }
+
+  syncHud(): void {
+    const active = this.active;
+    if (!active) {
+      this.host.hud(undefined);
+      return;
+    }
+    const look = ABSORB_LOOK[active.element];
+    this.host.hud({
+      name: look.name, tier: active.tier, maxTier: ABSORB.maxTier, color: look.color, textColor: look.text,
+      damageScale: absorbDamageScale(active.tier), elementReady: elementReady(active),
+    });
+  }
+
+  /**
+   * 이 명중에 속성을 싣는지: 3단일 때 정밀 패링 뒤 맨 첫 명중 한 번만 싣는다(같은 칼질의 다른 적에게는 싣지 않는다).
+   * 실으면 칼에 담긴 속성을 비운다(단수는 그대로).
+   */
+  claimElement(trace: { absorb?: AbsorbState; elementHit?: Enemy }, enemy: Enemy): boolean {
+    if (trace.elementHit) return trace.elementHit === enemy;
+    if (!elementReady(trace.absorb) || !this.state.charged) return false;
+    trace.elementHit = enemy;
+    this.state = spendElement(this.state);
+    this.syncHud();
+    return true;
+  }
+
+  /** 속성을 실은 첫 명중: 알림·번쩍임과 속성 효과(서리는 얼림, 부식은 웅덩이). */
+  release(absorbed: AbsorbState, enemy: Enemy, x: number, y: number, direction: Point, died: boolean, now: number): void {
+    const host = this.host, c = enemy.character, look = ABSORB_LOOK[absorbed.element];
+    host.callout(`${look.name} 일격 ${'◆'.repeat(absorbed.tier)}`, { color: look.text, stroke: '#14202a', scale: 1.3 + absorbed.tier * 0.06 });
+    host.impacts.screenFlash(look.color, 0.1 + absorbed.tier * 0.03, 160);
+    host.impacts.parryBurst(x, y, direction.x, direction.y, absorbed.tier >= 3 ? 'chainBreak' : 'perfect', absorbed.tier, now, c.y + 2);
+    if (absorbed.element === 'frost' && !died) {
+      enemy.chill(now + ABSORB.frost.chillMs[absorbed.tier], ABSORB.frost.speedScale, ABSORB.frost.windupScale);
+      host.popup(c.x, c.y - 165, '얼어붙음', look.text);
+    } else if (absorbed.element === 'corrosion') {
+      this.pools.push({ x: c.x, y: c.y, until: now + ABSORB.corrosion.poolMs, nextTick: now + ABSORB.corrosion.tickMs, tier: absorbed.tier });
+    }
+  }
+
+  /** 패링·차지 패링으로 받아친 원거리 공격을 원래 온 방향(dx, dy)으로 그대로 되돌려 보낸다. */
+  reflect(source: Enemy, x: number, y: number, dx: number, dy: number, unbound: boolean, damageScale: number, now: number): void {
+    const host = this.host;
+    const base = Math.max(host.heroDamageMax(), source.stats.damage * damageScale);
+    const mult = unbound ? BOSS.unboundCounterScale : 1.5;
+    const damage = Math.max(1, Math.round(base * mult * host.resonanceDamage()));
+    this.shots.push({ x: host.hero.x + dx * 24, y: host.hero.y + dy * 24, dx, dy, travelled: 0, damage, unbound, source });
+    host.impacts.thrustCone(x, y, dx, dy * VERTICAL_SPEED_RATIO, unbound ? 0xffe478 : 0xbfe9ff, now);
+  }
+
+  /** 되돌린 공격이 날아가며 경로의 첫 적(쏜 적 포함)에게 맞는다. 벽이나 사거리 끝에서 흩어진다. dt는 초. */
+  updateShots(time: number, dt: number): void {
+    const host = this.host, g = this.shotPainter;
+    g?.clear();
+    if (!this.shots.length) return;
+    const remain: ReflectedShot[] = [];
+    for (const shot of this.shots) {
+      const step = SHOT_SPEED * dt;
+      const nx = shot.x + shot.dx * step;
+      const ny = shot.y + shot.dy * step;
+      if (!host.clearPath(shot.x, shot.y, nx, ny) || shot.travelled + step >= SHOT_RANGE) {
+        host.impacts.dust(shot.x, shot.y, 4, time, 28);
+        continue;
+      }
+      const hitBox: EnemyHit = { fromX: shot.x, fromY: shot.y, toX: nx, toY: ny, radiusX: 46, radiusY: 34, dx: shot.dx, dy: shot.dy };
+      const target = host.enemies.find(enemy => {
+        const c = enemy.character;
+        return c.alive && !enemy.untouchable && !host.shotImmune(enemy) && enemyHitReaches(hitBox, c.x, c.y);
+      });
+      if (target) {
+        const tc = target.character;
+        const damage = monsterDamageTaken(Math.round(shot.damage * staggerDamageMultiplier(target.stagger)), target.stats.defense);
+        const died = tc.hurt(damage, shot.unbound ? 0xfff0a0 : 0xbfe9ff);
+        host.showDamage(tc.x, tc.y - 110, damage, shot.unbound ? '#ffe878' : '#bfe9ff', shot.unbound ? 52 : 44, shot.dx);
+        host.impacts.impact(tc.x, tc.y - 60, shot.dx, shot.dy, shot.unbound ? 'finisher' : 'counter', time, tc.y);
+        host.impacts.slashCut(tc.x, tc.y - 60, Math.atan2(shot.dy * VERTICAL_SPEED_RATIO, shot.dx), 'counter', time);
+        host.resolveHit(target, died, shot.dx, shot.dy, PLAYER.knockback * (shot.unbound ? 1.5 : 1.1));
+        continue;
+      }
+      shot.x = nx;
+      shot.y = ny;
+      shot.travelled += step;
+      if (g) {
+        const vy = shot.y - 54;
+        const tailX = shot.x - shot.dx * 34;
+        const tailY = vy - shot.dy * 34;
+        const core = shot.unbound ? 0xfff4b0 : 0xe8fbff;
+        const aura = shot.unbound ? 0xffc84a : 0x67d6ff;
+        g.lineStyle(10, aura, 0.35).lineBetween(tailX, tailY, shot.x, vy);
+        g.lineStyle(4, core, 0.92).lineBetween(tailX, tailY, shot.x, vy);
+        g.fillStyle(aura, 0.55).fillCircle(shot.x, vy, shot.unbound ? 13 : 10);
+        g.fillStyle(core, 1).fillCircle(shot.x, vy, shot.unbound ? 7 : 5);
+      }
+      remain.push(shot);
+    }
+    this.shots = remain;
+  }
+
+  /**
+   * 흡수 표시와 시온 편 부식 웅덩이 (게임 시계).
+   *  - 칼에 힘이 담겨 있으면 칼날을 따라 속성 색으로 빛나고, 발밑 고리와 이름 위에 단수만큼 마름모가 뜬다.
+   *  - 언 적의 발밑에는 서리 고리.
+   *  - 부식 웅덩이는 tickMs마다 위에 선 적을 갉는다.
+   */
+  update(time: number): void {
+    const glow = this.glow, ground = this.ground, host = this.host;
+    if (!glow || !ground) return;
+    glow.clear();
+    ground.clear();
+    const hero = host.hero;
+    const held = hero.alive ? this.active : undefined;
+    const drawn = held ? host.blade() : undefined;
+    if (held && drawn) {
+      const look = ABSORB_LOOK[held.element];
+      // 속성을 실은 칼질 동안에는 안개의 길어진 칼끝까지 빛난다.
+      const swing = host.swing(), reach = swing ? absorbReach(swing) : 1;
+      const blade = { base: drawn.base, tip: { x: drawn.base.x + (drawn.tip.x - drawn.base.x) * reach, y: drawn.base.y + (drawn.tip.y - drawn.base.y) * reach } };
+      const pulse = 0.55 + 0.25 * Math.sin(time / 70);
+      glow.setDepth(hero.y + 6);
+      // 칼을 뽑은 동안(공격·막기)은 칼날이 빛난다.
+      if (Math.hypot(blade.tip.x - blade.base.x, blade.tip.y - blade.base.y) > 10) {
+        glow.lineStyle(10 + held.tier * 4, look.color, 0.22 * pulse).lineBetween(blade.base.x, blade.base.y, blade.tip.x, blade.tip.y);
+        glow.lineStyle(3 + held.tier, look.color, 0.85).lineBetween(blade.base.x, blade.base.y, blade.tip.x, blade.tip.y);
+      }
+      const ring = 1 + 0.06 * Math.sin(time / 120);
+      // 3단이고 속성을 아직 싣지 않았으면 고리가 또렷하고, 그 밖에는 흐리다.
+      const charge = elementReady(held) ? 1 : 0.4;
+      glow.lineStyle(2 + held.tier, look.color, 0.7 * charge).strokeEllipse(hero.x, hero.y, 96 * ring, 32 * ring);
+      glow.fillStyle(look.color, 0.12 * pulse).fillEllipse(hero.x, hero.y, 96 * ring, 32 * ring);
+      // 단수만큼의 마름모는 이름 위에 띄운다(발밑은 바위·풀에 가려진다).
+      for (let i = 0; i < held.tier; i++) {
+        const px = hero.x + (i - (held.tier - 1) / 2) * 18, py = hero.y - 236;
+        glow.fillStyle(look.color, 0.95).fillPoints([
+          { x: px, y: py - 6 }, { x: px + 5, y: py }, { x: px, y: py + 6 }, { x: px - 5, y: py },
+        ], true);
+      }
+    }
+    for (const enemy of host.enemies) {
+      const c = enemy.character;
+      if (!c.alive || !enemy.chilled(time)) continue;
+      const a = 0.55 + 0.2 * Math.sin(time / 90);
+      ground.lineStyle(3, ABSORB_LOOK.frost.color, a).strokeEllipse(c.x, c.y, 110, 38);
+      ground.fillStyle(ABSORB_LOOK.frost.color, 0.16).fillEllipse(c.x, c.y, 110, 38);
+    }
+    this.updatePools(time, ground);
+  }
+
+  private updatePools(time: number, ground: AbsorbPainter): void {
+    const host = this.host;
+    const { rx, ry, tickMs, tickRatio } = ABSORB.corrosion;
+    this.pools = this.pools.filter(pool => pool.until > time);
+    for (const pool of this.pools) {
+      const left = Math.min(1, (pool.until - time) / 600);
+      ground.fillStyle(ABSORB_LOOK.corrosion.color, 0.42 * left).fillEllipse(pool.x, pool.y, rx * 2, ry * 2);
+      ground.lineStyle(3, 0xe0c4ff, 0.75 * left).strokeEllipse(pool.x, pool.y, rx * 2 - 8 + Math.sin(time / 110) * 6, ry * 2 - 4);
+      if (time < pool.nextTick) continue;
+      pool.nextTick = time + tickMs;
+      for (const enemy of host.enemies) {
+        const c = enemy.character;
+        if (!c.alive || enemy.untouchable || !insidePool(c.x - pool.x, c.y - pool.y)) continue;
+        const damage = monsterDamageTaken(Math.round(host.heroDamageMax() * tickRatio[pool.tier] * host.resonanceDamage() * staggerDamageMultiplier(enemy.stagger)), enemy.stats.defense);
+        const died = c.hurt(damage, ABSORB_LOOK.corrosion.color);
+        host.showDamage(c.x, c.y - 100, damage, ABSORB_LOOK.corrosion.text, 28);
+        if (died) host.resolveHit(enemy, true, 0, 0, 0);
+        else if (enemy.boss && entersPhaseTwo(enemy.phase, c.hp, c.maxHp)) host.bossRoar(enemy);
+      }
+    }
+  }
+}

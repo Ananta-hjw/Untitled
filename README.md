@@ -67,6 +67,7 @@ npm run test:browser
 | `src/entities/progression.ts` | 경험치·레벨 계산 (레벨별 체력·공격력, 필요 경험치) |
 | `src/ui/ProgressEffects.ts` | 경험치 획득·레벨 업 연출 |
 | `src/entities/saveData.ts` | 레벨·경험치 저장과 불러오기 (기기의 localStorage) |
+| `src/save/SaveStore.ts` | 진행 저장을 `untitled-rpg.game` 하나로 묶기(칸·버전·옛 키 옮기기·백업) |
 | `src/story/dialogues.ts` | 대사 모음 (표지판, 집 문, 마을 사람들의 첫날 대사) |
 | `src/world/interactables.ts` | 말을 걸 수 있는 곳과 범위 (집 문, 표지판. 마을 사람은 `Npc`가 직접 만든다) |
 | `src/ui/DialogueBox.ts` | 대화창 (초상화, 이름, 한 글자씩 나오는 대사) |

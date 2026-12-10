@@ -63,7 +63,7 @@ async function load(map = 'south-field', { guide = false } = {}) {
   // 긴 전체 실행의 끝무렵에는 헤드리스 Chromium에서 새 페이지가 가끔 아주 느리게(1초에 1프레임 남짓) 돌아
   // 준비 시간을 넘긴다(브라우저 디버깅 기능을 켜면 사라져 원인은 못 찾았다). 그럴 때 한 번 다시 불러온다.
   // 앞 테스트가 남긴 잔광(쓰러짐 페널티)이 공명·흡수를 막지 않게 지운다.
-  await evaluate(`(() => { try { localStorage.removeItem('untitled-rpg.afterglow'); } catch {} return true; })()`).catch(() => undefined);
+  await evaluate(`(() => { try { __saves.removeItem('untitled-rpg.afterglow'); } catch {} return true; })()`).catch(() => undefined);
   for (let attempt = 0; ; attempt++) {
     const search = '?test=' + ++navigation + '&map=' + map;
     await send('Page.navigate', { url: appUrl + search });
@@ -76,7 +76,7 @@ async function load(map = 'south-field', { guide = false } = {}) {
   }
   await evaluate('window.__game.loop.sleep()');
   if (!guide) await evaluate(`(() => { const all = ['attack-range', 'dodge', 'parry', 'parry-range', 'potion', 'resonance'];
-    localStorage.setItem('untitled-rpg.guide', JSON.stringify(all)); window.__game.scene.getScene('game').seenLessons = new Set(all); return true; })()`);
+    __saves.setItem('untitled-rpg.guide', JSON.stringify(all)); window.__game.scene.getScene('game').seenLessons = new Set(all); return true; })()`);
 }
 
 before(async () => {
@@ -462,7 +462,7 @@ test('갈대밭의 나무 데크는 바로 내릴 수 있지만, 창고 뒷문�
     const gateAction = interact(gateLever);
     return { closed, deckAction, deckOnly, gateAction, gate: gate.texture.key, exits: s.map.exits.some(e => e.shortcut),
       latch: s.interactables.includes(gateLever), callouts,
-      saved: (JSON.parse(localStorage.getItem('untitled-rpg.world-gates') ?? '{"opened":[]}').opened).includes('ferry-back-gate') };
+      saved: (JSON.parse(__saves.getItem('untitled-rpg.world-gates') ?? '{"opened":[]}').opened).includes('ferry-back-gate') };
   })()`);
   assert.deepEqual(before.closed, ['swamp-hinged-deck-closed', 'ferry-back-gate-closed', false, false]);
   assert.equal(before.deckAction, '데크 내리기');
@@ -475,7 +475,7 @@ test('갈대밭의 나무 데크는 바로 내릴 수 있지만, 창고 뒷문�
   assert.equal(before.saved, false, '잠긴 뒷문은 열린 것으로 저장하지 않는다');
 
   // 예전에 열어 둔 저장이 남아 있어도 퀘스트 11 전에는 닫힌 것으로 본다. 데크는 다시 불러와도 열려 있다.
-  await evaluate(`localStorage.setItem('untitled-rpg.ferry-back-gate', 'open')`);
+  await evaluate(`__saves.setItem('untitled-rpg.ferry-back-gate', 'open')`);
   for (const map of ['reed-swamp', 'ferry-village']) {
     await load(map);
     assert.deepEqual(await evaluate(`(() => {
@@ -485,8 +485,8 @@ test('갈대밭의 나무 데크는 바로 내릴 수 있지만, 창고 뒷문�
     })()`), { gate: 'ferry-back-gate-closed', exit: false, deck: true }, map);
   }
   // 예전 키는 탐색 기록(untitled-rpg.world-gates) 하나로 옮겨지고 지워진다.
-  assert.deepEqual(await evaluate(`(() => ({ legacy: localStorage.getItem('untitled-rpg.ferry-back-gate'),
-    opened: JSON.parse(localStorage.getItem('untitled-rpg.world-gates')).opened }))()`),
+  assert.deepEqual(await evaluate(`(() => ({ legacy: __saves.getItem('untitled-rpg.ferry-back-gate'),
+    opened: JSON.parse(__saves.getItem('untitled-rpg.world-gates')).opened }))()`),
     { legacy: null, opened: ['ferry-back-gate', 'reed-swamp-deck'] });
   // 나루 쪽 창고 뒷문도 퀘스트 11 전에는 잠겨 살펴보기만 되고, 퀘스트 11 완료 후에는 안쪽(나루)에서 직접 열 수 있다.
   const ferryGateCheck = await evaluate(`(() => {
@@ -515,7 +515,7 @@ test('갈대밭의 나무 데크는 바로 내릴 수 있지만, 창고 뒷문�
   assert.ok(ferryGateCheck.callouts.some(c => c.includes('잠겨 있다')));
   assert.ok(ferryGateCheck.callouts.some(c => c.includes('갈대밭 늪 지름길 개통')));
   await evaluate(`(() => {
-    localStorage.removeItem('untitled-rpg.world-gates');
+    __saves.removeItem('untitled-rpg.world-gates');
   })()`);
 });
 
@@ -599,7 +599,7 @@ test('고갯길 사다리는 위에서 내려 양쪽으로 쓰며 같은 맵의 
     const s = window.__game.scene.getScene('game');
     return Boolean(s.map.localShortcut) && s.interactables.some(a => a.id === 'pass-ladder-bottom');
   })()`), true);
-  await evaluate(`localStorage.removeItem('untitled-rpg.world-gates')`);
+  await evaluate(`__saves.removeItem('untitled-rpg.world-gates')`);
 });
 
 test('숲길에서 통나무 다리를 내리면 남쪽 들판 지름길이 열리고 재진입 후에도 양쪽으로 오간다', async () => {
@@ -650,7 +650,7 @@ test('숲길에서 통나무 다리를 내리면 남쪽 들판 지름길이 열�
   })()`), { x: 2470, y: 2005, open: true });
   await load('south-field');
   assert.equal(await evaluate(`window.__game.scene.getScene('game').map.exits.some(e => e.to === 'west-forest')`), true);
-  await evaluate(`localStorage.removeItem('untitled-rpg.world-gates')`);
+  await evaluate(`__saves.removeItem('untitled-rpg.world-gates')`);
 });
 
 test('공격 중에는 조이스틱으로 움직이지 않고 공격 자체의 전진만 하며, 공격이 끝나면 다시 걷는다', async () => {
@@ -1313,9 +1313,48 @@ test('이동·긴 회피 거리는 집과 바위를 통과하지 않고 나무 �
   assert.equal(result.front, true);
 });
 
+test('옛 저장 키로 시작해도 묶은 저장 하나로 옮겨 이어지고, 설정은 따로 남는다', async () => {
+  await load('village');
+  // 묶기 전 앱이 남긴 낱개 키만 있는 저장소를 흉내 낸다.
+  await evaluate(`(() => {
+    localStorage.clear();
+    localStorage.setItem('untitled-rpg.save', JSON.stringify({ version: 1, level: 5, xp: 3 }));
+    localStorage.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: { 'ruan-training': { status: 'done', count: 3 } } }));
+    localStorage.setItem('untitled-rpg.rest', JSON.stringify({ version: 1, point: 'inn' }));
+    localStorage.setItem('untitled-rpg.settings', JSON.stringify({ buttonScale: 1.2 }));
+    return true;
+  })()`);
+  await load('village');
+  const result = await evaluate(`(() => {
+    const s = window.__game.scene.getScene('game');
+    const keys = Object.keys(localStorage).filter((key) => key.startsWith('untitled-rpg.')).sort();
+    const file = JSON.parse(localStorage.getItem('untitled-rpg.game'));
+    return { level: s.progress.level, training: s.quests['ruan-training']?.status, keys, version: file.v,
+      slices: Object.keys(file.slices).sort(), rest: __saves.getItem('untitled-rpg.rest'),
+      settings: localStorage.getItem('untitled-rpg.settings') };
+  })()`);
+  assert.equal(result.level, 5);
+  assert.equal(result.training, 'done');
+  assert.equal(result.version, 1);
+  assert.ok(result.keys.every((key) => ['untitled-rpg.game', 'untitled-rpg.game.bak', 'untitled-rpg.settings'].includes(key)), result.keys.join());
+  for (const key of ['untitled-rpg.save', 'untitled-rpg.quests', 'untitled-rpg.rest']) assert.ok(result.slices.includes(key), key);
+  assert.equal(result.rest, JSON.stringify({ version: 1, point: 'inn' }));
+  assert.equal(result.settings, JSON.stringify({ buttonScale: 1.2 }), '설정은 낱개 키로 그대로 남는다');
+  // 깨진 묶은 저장은 직전 저장(백업)으로 읽는다.
+  const restored = await evaluate(`(() => {
+    const s = window.__game.scene.getScene('game'), g = window.__game;
+    s.gainXp(1, s.player.x, s.player.y);
+    localStorage.setItem('untitled-rpg.game', '{broken');
+    s.scene.restart(); g.step(performance.now(), 16); g.step(performance.now() + 16, 16);
+    return { level: s.progress.level, training: s.quests['ruan-training']?.status };
+  })()`);
+  assert.deepEqual(restored, { level: 5, training: 'done' });
+  await evaluate('localStorage.clear(); true');
+});
+
 test('적을 쓰러뜨리면 경험치가 쌓이고 레벨이 오르면 체력·공격력이 오르며 재시작해도 저장된 레벨로 이어진다', async () => {
   await load();
-  await evaluate(`localStorage.removeItem('untitled-rpg.save'); window.__game.scene.getScene('game').scene.restart(); window.__game.step(performance.now(), 16); window.__game.step(performance.now() + 16, 16); true`);
+  await evaluate(`__saves.removeItem('untitled-rpg.save'); window.__game.scene.getScene('game').scene.restart(); window.__game.step(performance.now(), 16); window.__game.step(performance.now() + 16, 16); true`);
   const result = await evaluate(`(() => {
     const g = window.__game, s = g.scene.getScene('game'), p = s.player;
     const before = { level: s.progress.level, xp: s.progress.xp, maxHp: p.maxHp, damageMax: s.stats.damageMax };
@@ -1332,7 +1371,7 @@ test('적을 쓰러뜨리면 경험치가 쌓이고 레벨이 오르면 체력·
     s2.gainXp(7, s2.player.x, s2.player.y);
     const restarted = { level: s2.progress.level, xp: s2.progress.xp, maxHp: s2.player.maxHp, hp: s2.player.hp,
       label: s2.player.list.find((o) => o.text?.startsWith?.('Lv.'))?.text };
-    return { before, hurtHp, twoKills, levelUp, restarted, saved: JSON.parse(localStorage.getItem('untitled-rpg.save')) };
+    return { before, hurtHp, twoKills, levelUp, restarted, saved: JSON.parse(__saves.getItem('untitled-rpg.save')) };
   })()`);
   // 레벨 1: 기본 체력, 공격력은 처음 끼고 있는 나무검(STR +1)만큼 높다.
   assert.deepEqual(result.before, { level: 1, xp: 0, maxHp: 100, damageMax: 14 });
@@ -1352,10 +1391,10 @@ test('적을 쓰러뜨리면 경험치가 쌓이고 레벨이 오르면 체력·
   const reopened = await evaluate(`(() => { const s = window.__game.scene.getScene('game');
     return { level: s.progress.level, xp: s.progress.xp, maxHp: s.player.maxHp }; })()`);
   assert.deepEqual(reopened, { level: 2, xp: 7, maxHp: 104 });
-  await evaluate(`localStorage.setItem('untitled-rpg.save', '{broken'); true`);
+  await evaluate(`__saves.setItem('untitled-rpg.save', '{broken'); true`);
   await load();
   const corrupted = await evaluate(`(() => { const s = window.__game.scene.getScene('game');
-    const r = { level: s.progress.level, xp: s.progress.xp }; localStorage.removeItem('untitled-rpg.save'); return r; })()`);
+    const r = { level: s.progress.level, xp: s.progress.xp }; __saves.removeItem('untitled-rpg.save'); return r; })()`);
   assert.deepEqual(corrupted, { level: 1, xp: 0 });
 });
 
@@ -1448,7 +1487,7 @@ test('공격이 닿기 직전의 회피만 저스트 회피가 되어 느린 화
 
 test('일시정지는 게임 시계를 멈추고, 뒤로가기·앱 전환으로도 열리며, 설정은 바로 적용되고 다시 열어도 유지된다', async () => {
   await load();
-  await evaluate(`localStorage.removeItem('untitled-rpg.settings'); true`);
+  await evaluate(`__saves.removeItem('untitled-rpg.settings'); true`);
   await load();
   const result = await evaluate(`(() => {
     const g = window.__game, s = g.scene.getScene('game');
@@ -1465,7 +1504,7 @@ test('일시정지는 게임 시계를 멈추고, 뒤로가기·앱 전환으로
     s.pauseMenu.rows[1].choices[0].button.emit('pointerup');
     s.pauseMenu.rows[2].choices[2].button.emit('pointerup');
     const changed = { attack: s.attackButton.size, joystick: s.joystick.size, window: s.justDodgeWindow,
-      saved: JSON.parse(localStorage.getItem('untitled-rpg.settings')) };
+      saved: JSON.parse(__saves.getItem('untitled-rpg.settings')) };
     // 메뉴를 누르던 공격 입력이 남아 있어도 닫은 뒤 공격하지 않는다.
     s.keyboardAttackPressed = true; s.attackBufferedUntil = s.now + 999;
     s.pauseMenu.close(); step(3);
@@ -1490,7 +1529,7 @@ test('일시정지는 게임 시계를 멈추고, 뒤로가기·앱 전환으로
 
   await load();
   const reopened = await evaluate(`(() => { const s = window.__game.scene.getScene('game');
-    const r = { settings: s.settings, window: s.justDodgeWindow }; localStorage.removeItem('untitled-rpg.settings'); return r; })()`);
+    const r = { settings: s.settings, window: s.justDodgeWindow }; __saves.removeItem('untitled-rpg.settings'); return r; })()`);
   assert.deepEqual(reopened.settings, { buttonSize: 'large', joystickSize: 'small', justDodgeTiming: 'lenient' });
   assert.equal(reopened.window, result.changed.window);
 });
@@ -1671,7 +1710,7 @@ test('퀘스트: 머리 위 표시, 대화로 받고 완료, 목록 표시, 저�
     const g = window.__game;
     let s = g.scene.getScene('game');
     let t = performance.now();
-    localStorage.removeItem('untitled-rpg.quests');
+    __saves.removeItem('untitled-rpg.quests');
     s.scene.restart({ map: 'village' }); g.step(t += 16, 16);
     const marker = (id) => s.npcs.find(n => n.def.id === id).questMarker;
     const talk = (id) => { const n = s.npcs.find(n => n.def.id === id); s.openDialogue(n.spot); const name = s.dialogue.nameText.text;
@@ -1719,9 +1758,9 @@ test('골드와 아이템: 슬라임이 골드를 떨어뜨리고, 물약 병 �
     let s = g.scene.getScene('game');
     let t = performance.now();
     // 이 테스트에서 오른 레벨과 가방은 끝날 때 되돌려, 다음 테스트에 영향을 주지 않는다.
-    const savedProgress = localStorage.getItem('untitled-rpg.save');
-    localStorage.removeItem('untitled-rpg.inventory');
-    localStorage.removeItem('untitled-rpg.flask');
+    const savedProgress = __saves.getItem('untitled-rpg.save');
+    __saves.removeItem('untitled-rpg.inventory');
+    __saves.removeItem('untitled-rpg.flask');
     s.scene.restart({ map: 'south-field' }); g.step(t += 16, 16);
     const start = { gold: s.inventory.gold, hud: s.hud.goldText.text, label: s.potionButton.text.text };
     // 슬라임을 한 번에 쓰러뜨린다.
@@ -1748,9 +1787,9 @@ test('골드와 아이템: 슬라임이 골드를 떨어뜨리고, 물약 병 �
     s.itemPanel.close();
     s.scene.restart(); g.step(t += 16, 16);
     const reloaded = { ...s.inventory, flask: s.flask.left };
-    if (savedProgress === null) localStorage.removeItem('untitled-rpg.save'); else localStorage.setItem('untitled-rpg.save', savedProgress);
-    localStorage.removeItem('untitled-rpg.inventory');
-    localStorage.removeItem('untitled-rpg.flask');
+    if (savedProgress === null) __saves.removeItem('untitled-rpg.save'); else __saves.setItem('untitled-rpg.save', savedProgress);
+    __saves.removeItem('untitled-rpg.inventory');
+    __saves.removeItem('untitled-rpg.flask');
     s.scene.restart(); g.step(t += 16, 16);
     return { start, afterKill, fullHp, healed, paused, shop, reloaded };
   })()`);
@@ -2133,8 +2172,8 @@ test('세레나는 여관 안에서 안전 확인 대화 뒤 여관 문으로 �
       if (q.id === 'festival-eve') break;
     }
     seed['village-raid'] = { status: 'active', step: 3, count: 0 };
-    localStorage.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
-    localStorage.setItem('untitled-rpg.festival', 'seen');
+    __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
+    __saves.setItem('untitled-rpg.festival', 'seen');
   })()`);
   await load('in-inn');
   const result = await evaluate(`(() => {
@@ -2172,8 +2211,8 @@ test('세레나는 치유소와 자택에서 간호·물수건 준비를 반복�
         seed[q.id] = { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) };
         if (q.id === ${JSON.stringify(through)}) break;
       }
-      localStorage.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
-      localStorage.setItem('untitled-rpg.festival', 'seen');
+      __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
+      __saves.setItem('untitled-rpg.festival', 'seen');
     })()`);
     await load(map);
     const result = await evaluate(`(() => {
@@ -2229,8 +2268,8 @@ test('여러 사람이 모여 손이 닿으면 이름표를 정리하고 대화 
       seed[q.id] = { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) };
       if (q.id === 'first-sword') break;
     }
-    localStorage.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
-    localStorage.setItem('untitled-rpg.festival', 'seen');
+    __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
+    __saves.setItem('untitled-rpg.festival', 'seen');
   })()`);
   await load('in-linea');
   const result = await evaluate(`(() => {
@@ -2273,8 +2312,8 @@ test('에일라는 약품 준비와 짧은 병상 치료를 반복하고, 대화
         seed[q.id] = { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) };
         if (q.id === ${JSON.stringify(through)}) break;
       }
-      localStorage.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
-      localStorage.setItem('untitled-rpg.festival', 'seen');
+      __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
+      __saves.setItem('untitled-rpg.festival', 'seen');
     })()`);
     await load(map);
     const result = await evaluate(`(() => {
@@ -2344,8 +2383,8 @@ test('리네아는 구조 후 병상에서 의식을 되찾고 출발 전 집에
         if (q.id === ${JSON.stringify(through)}) break;
       }
       if (${JSON.stringify(raidStep ?? null)} !== null) seed['village-raid'] = { status: 'active', step: 5, count: 0 };
-      localStorage.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
-      localStorage.setItem('untitled-rpg.festival', 'seen');
+      __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
+      __saves.setItem('untitled-rpg.festival', 'seen');
     })()`);
     await load(map);
     const result = await evaluate(`(() => {
@@ -2383,7 +2422,7 @@ test('후속 메인: 전달·매듭·순찰·축제 선택·습격 전투·수�
     // 루안의 숲 퀘스트(초반 수련 포함)까지 끝낸 저장에서 시작한다.
     const mains = QUESTS.filter(q => q.main);
     for (const q of mains.slice(0, mains.findIndex(q => q.id === 'ruan-forest') + 1)) seed[q.id] = { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) };
-    localStorage.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
+    __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
     const restart = async map => {
       s.scene.restart({ map }); g.step(t += 16, 16);
       for (let i = 0; i < 300; i++) {
@@ -2438,7 +2477,7 @@ test('후속 메인: 전달·매듭·순찰·축제 선택·습격 전투·수�
     const festival = { playing: !!s.opening && s.playFestival, sia: s.npcs.some(n => n.def.id === 'sia'), enemies: s.enemies.length };
     s.opening.skip(); await ready('village');
     const raid = { map: s.mapId, enemies: s.enemies.length, sia: s.npcs.some(n => n.def.id === 'sia'), shade: !!s.chapterShade,
-      festival: localStorage.getItem('untitled-rpg.festival') };
+      festival: __saves.getItem('untitled-rpg.festival') };
     s.player.placeAt(1180, 1130); s.player.invulnerableUntil = Infinity;
     s.stats.damageMin = 1000; s.stats.damageMax = 1000;
     for (const e of s.enemies) { e.character.placeAt(1250, 1130); e.character.hp = 1; }
@@ -2492,9 +2531,9 @@ test('후속 메인: 전달·매듭·순찰·축제 선택·습격 전투·수�
     // 1장의 메인 퀘스트는 모두 끝나고, 2장의 첫 퀘스트(남문의 수레)가 이어진다.
     const complete = mains.slice(0, mains.findIndex(q => q.id === 'first-sword') + 1).every(q => s.quests[q.id]?.status === 'done');
     const tracker = s.questTracker.text.text;
-    localStorage.removeItem('untitled-rpg.quests');
+    __saves.removeItem('untitled-rpg.quests');
     await restart('village');
-    localStorage.removeItem('untitled-rpg.festival');
+    __saves.removeItem('untitled-rpg.festival');
     return { sword, migrated, harvest, moths, patrolMarker, choice, frozen, cancelled, festival, raid, battle, noRespawn, wave2, wave3, warned, boss, cluesBefore, cluesAfter, plazaSafe, innMarked, serenaLeaving, aftermath, searchMarker, searchRestored, complete, tracker };
   })()`, 90000); // 여러 맵을 연속 재시작하며 원화를 읽는 긴 시나리오다.
   assert.equal(result.migrated, 'active');
@@ -2587,7 +2626,7 @@ test('맵을 지정하지 않으면 처음 화면에서 시작하고, 시작하�
   const fading = await evaluate(`(() => {
     const g = window.__game, t = g.scene.getScene('title');
     // 이 검사는 세계관 프롤로그를 이미 본 플레이어의 타이틀 → 게임 전환을 확인한다.
-    localStorage.setItem('untitled-rpg.prologue', 'seen');
+    __saves.setItem('untitled-rpg.prologue', 'seen');
     t.start(); t.start();
     return { fading: t.cameras.main.fadeEffect.isRunning, game: g.scene.isActive('game') };
   })()`);
@@ -2595,7 +2634,7 @@ test('맵을 지정하지 않으면 처음 화면에서 시작하고, 시작하�
   await until(() => evaluate(`!!window.__game.scene.getScene('game')?.damageNumbers && window.__game.scene.isActive('game')`));
   const after = await evaluate(`(() => {
     const g = window.__game, s = g.scene.getScene('game');
-    localStorage.removeItem('untitled-rpg.prologue');
+    __saves.removeItem('untitled-rpg.prologue');
     return { title: g.scene.isActive('title'), map: s.mapId, fadeIn: s.cameras.main.fadeEffect.isRunning || s.cameras.main.fadeEffect.progress > 0 };
   })()`);
   assert.equal(after.title, false);
@@ -2614,7 +2653,7 @@ test('조작 설정은 선택 표시·미리보기·저장을 갱신하고, 화�
     for(const row of m.rows) row.choices.find(c=>c.value===expected[row.key]).button.emit('pointerup');
     const selected=m.rows.every(r=>r.choices.filter(c=>c.button.text.startsWith('✓')).length===1 &&
       r.choices.find(c=>c.value===expected[r.key]).button.text.startsWith('✓'));
-    const saved=JSON.parse(localStorage.getItem('untitled-rpg.settings'));
+    const saved=JSON.parse(__saves.getItem('untitled-rpg.settings'));
     const preview=m.previewLabel.text;
     const bounds=[];
     for(const width of [960,1280,1728]) {
@@ -2631,11 +2670,11 @@ test('조작 설정은 선택 표시·미리보기·저장을 갱신하고, 화�
     const reused=s.children.list.length===count;
     const retained=m.rows.every(r=>r.choices.find(c=>c.value===expected[r.key]).button.text.startsWith('✓'));
     m.resetButton.emit('pointerup');
-    const reset={...s.settings}, resetSaved=JSON.parse(localStorage.getItem('untitled-rpg.settings'));
+    const reset={...s.settings}, resetSaved=JSON.parse(__saves.getItem('untitled-rpg.settings'));
     const defaultSelected=m.rows.every(r=>r.choices[1].button.text.startsWith('✓'));
     m.backButton.emit('pointerup');
     const closed=!m.isOpen;
-    localStorage.removeItem('untitled-rpg.settings');
+    __saves.removeItem('untitled-rpg.settings');
     return {selected,saved,preview,bounds,reused,retained,reset,resetSaved,defaultSelected,closed};
   })()`);
   assert.equal(result.selected,true);
@@ -2780,7 +2819,7 @@ test('새 몬스터도 실제 검날에 맞아 쓰러지고 종류별 경험치�
   const kills=[];
   for(const [map,kind] of [['south-field','slime'],['west-forest','waterdrop-mushroom'],['west-forest','iron-scale-lizard'],['east-pass','fog-crow']]) {
     // 레벨 1로 시작해야 경험치가 줄지 않는다(앞선 테스트가 남긴 레벨을 지운다).
-    await evaluate(`localStorage.removeItem('untitled-rpg.save'); true`);
+    await evaluate(`__saves.removeItem('untitled-rpg.save'); true`);
     await load(map);
     kills.push(await evaluate(`(() => {
       const s=window.__game.scene.getScene('game'),p=s.player,e=s.enemies.find(e=>e.kind==='${kind}');
@@ -2808,9 +2847,9 @@ test('새 몬스터도 실제 검날에 맞아 쓰러지고 종류별 경험치�
 
 test('캐릭터 창: 포인트로 능력치를 올리고, 도란에게 장비를 사서 끼면 전투 수치가 바뀌며, 다시 켜도 남는다', async () => {
   await load('village');
-  await evaluate(`localStorage.setItem('untitled-rpg.save', JSON.stringify({ version: 1, level: 3, xp: 0 }));
-    localStorage.setItem('untitled-rpg.inventory', JSON.stringify({ version: 1, gold: 500, items: {} }));
-    localStorage.removeItem('untitled-rpg.character'); localStorage.removeItem('untitled-rpg.quests');`);
+  await evaluate(`__saves.setItem('untitled-rpg.save', JSON.stringify({ version: 1, level: 3, xp: 0 }));
+    __saves.setItem('untitled-rpg.inventory', JSON.stringify({ version: 1, gold: 500, items: {} }));
+    __saves.removeItem('untitled-rpg.character'); __saves.removeItem('untitled-rpg.quests');`);
   await load('in-smithy');
   const result = await evaluate(`(() => {
     const g = window.__game, s = g.scene.getScene('game');
@@ -2865,7 +2904,7 @@ test('캐릭터 창: 포인트로 능력치를 올리고, 도란에게 장비를
   await load('in-smithy');
   const reloaded = await evaluate(`(() => { const s = window.__game.scene.getScene('game');
     const r = { hands: s.character.gear.enhance.hands, accessory1: s.character.gear.equipped.accessory1, vit: s.character.alloc.vit };
-    localStorage.removeItem('untitled-rpg.character'); localStorage.removeItem('untitled-rpg.save'); localStorage.removeItem('untitled-rpg.inventory'); localStorage.removeItem('untitled-rpg.quests');
+    __saves.removeItem('untitled-rpg.character'); __saves.removeItem('untitled-rpg.save'); __saves.removeItem('untitled-rpg.inventory'); __saves.removeItem('untitled-rpg.quests');
     return r; })()`);
   assert.deepEqual(reloaded, { hands: 1, accessory1: 'clover-charm', vit: 2 });
 });
@@ -3087,7 +3126,7 @@ test('패링마다 공명 구슬이 1/3씩 차고, 구슬 다섯 개가 다 차�
     const g = window.__game, s = g.scene.getScene('game'), p = s.player, e = s.enemies[0];
     let t = performance.now();
     const step = (n = 1) => { for (let i = 0; i < n; i++) g.step(t += 16, 16); };
-    localStorage.removeItem('untitled-rpg.resonance'); s.resonanceCharge = 0; s.resonanceUntil = 0;
+    __saves.removeItem('untitled-rpg.resonance'); s.resonanceCharge = 0; s.resonanceUntil = 0;
     // 앞선 시험의 약초 기운(보너스 최대 체력)이 남아 있으면 첫 피격 때 최대 체력이 바뀌어 피해를 잘못 잰다.
     s.herb = 0; p.setMaxHp(s.stats.maxHp, true);
     const hit = () => {
@@ -3111,7 +3150,7 @@ test('패링마다 공명 구슬이 1/3씩 차고, 구슬 다섯 개가 다 차�
     s.resonanceButton.pressed = true; step(30);
     const notYet = !s.resonating && s.resonanceCharge === 14;
     parry();
-    const one = s.resonanceCharge, saved = localStorage.getItem('untitled-rpg.resonance');
+    const one = s.resonanceCharge, saved = __saves.getItem('untitled-rpg.resonance');
     step(80);
     const normal = hit(); step(80);
     s.resonanceButton.pressed = true; step();
@@ -3138,7 +3177,7 @@ test('패링마다 공명 구슬이 1/3씩 차고, 구슬 다섯 개가 다 차�
 
 test('새 게임 오프닝: 시온이 스스로 걸으며 마을 사람과 이야기하고, 조작·버튼은 막히며, 건너뛰면 화면 UI가 돌아오고 다시 나오지 않는다', async () => {
   await load('village-north');
-  await evaluate(`localStorage.removeItem('untitled-rpg.opening'); true`);
+  await evaluate(`__saves.removeItem('untitled-rpg.opening'); true`);
   const search = '?test=' + ++navigation + '&map=village-north&opening';
   await send('Page.navigate', { url: appUrl + search });
   await until(() => evaluate(`location.search === ${JSON.stringify(search)} && !!window.__game?.scene.getScene('game')?.damageNumbers`));
@@ -3166,19 +3205,19 @@ test('새 게임 오프닝: 시온이 스스로 걸으며 마을 사람과 이�
     for (let i = 0; i < 5; i++) g.step(t += 16, 16);
     return { playing, hudHidden, talked: talked > 3, walked, noAttack,
       ended: !s.opening, hudBack: s.hud.hpText.visible && s.attackButton.text.visible,
-      seen: localStorage.getItem('untitled-rpg.opening'), released: !serena.scripted, dialogue: s.dialogue.isOpen };
+      seen: __saves.getItem('untitled-rpg.opening'), released: !serena.scripted, dialogue: s.dialogue.isOpen };
   })()`);
   assert.deepEqual(result, { playing: true, hudHidden: true, talked: true, walked: true, noAttack: true,
     ended: true, hudBack: true, seen: 'seen', released: true, dialogue: false });
   // 다시 열어도(같은 새 게임이라도) 한 번 본 오프닝은 나오지 않는다.
   await load('village-north');
-  const again = await evaluate(`(() => { const s = window.__game.scene.getScene('game'); const r = !s.opening; localStorage.removeItem('untitled-rpg.opening'); return r; })()`);
+  const again = await evaluate(`(() => { const s = window.__game.scene.getScene('game'); const r = !s.opening; __saves.removeItem('untitled-rpg.opening'); return r; })()`);
   assert.equal(again, true);
 });
 
 test('시온이 쓰러지면 누구에게 몇 번 얼마나 맞았는지 보여 주고, 확인하면 마지막으로 쉰 곳에서 체력을 채워 다시 시작한다', async () => {
   await load('south-field');
-  await evaluate(`localStorage.setItem('untitled-rpg.rest', JSON.stringify({ version: 1, point: 'inn' })); true`);
+  await evaluate(`__saves.setItem('untitled-rpg.rest', JSON.stringify({ version: 1, point: 'inn' })); true`);
   const result = await evaluate(`(() => {
     const g = window.__game, s = g.scene.getScene('game'), p = s.player;
     let t = performance.now();
@@ -3222,7 +3261,7 @@ test('시온이 쓰러지면 누구에게 몇 번 얼마나 맞았는지 보여 
     }
     const s = g.scene.getScene('game');
     const r = { map: s.mapId, alive: s.player.alive, full: s.player.hp === s.player.maxHp, open: !!s.deathPanel?.isOpen, log: s.damageLog.entries.length };
-    localStorage.removeItem('untitled-rpg.rest');
+    __saves.removeItem('untitled-rpg.rest');
     return r;
   })()`);
   assert.deepEqual(after, { map: 'in-inn', alive: true, full: true, open: false, log: 0 });
@@ -3230,7 +3269,7 @@ test('시온이 쓰러지면 누구에게 몇 번 얼마나 맞았는지 보여 
 
 test('잔광: 쓰러지면 골드·공명 전부가 그 자리에 남고 공명에 금이 가며(흡수 1단까지), 깨어남 연출 뒤 그 자리에 닿으면 되찾는다(빈 형상 없음)', { timeout: 120000 }, async () => {
   await load('south-field&companion=none');
-  await evaluate(`(() => { localStorage.setItem('untitled-rpg.rest', JSON.stringify({ version: 1, point: 'inn' })); localStorage.removeItem('untitled-rpg.afterglow'); return true; })()`);
+  await evaluate(`(() => { __saves.setItem('untitled-rpg.rest', JSON.stringify({ version: 1, point: 'inn' })); __saves.removeItem('untitled-rpg.afterglow'); return true; })()`);
   const died = await evaluate(`(() => {
     const g = window.__game, s = g.scene.getScene('game'), p = s.player;
     let t = performance.now();
@@ -3247,7 +3286,7 @@ test('잔광: 쓰러지면 골드·공명 전부가 그 자리에 남고 공명�
     let opened = false;
     for (let i = 0; i < 400 && !opened; i++) { g.step(t += 16, 16); opened = s.deathPanel.isOpen; }
     window.__t = t;
-    const saved = JSON.parse(localStorage.getItem('untitled-rpg.afterglow'));
+    const saved = JSON.parse(__saves.getItem('untitled-rpg.afterglow'));
     return { at, a: s.afterglowSave.afterglow, gold: s.inventory.gold, charge: s.resonanceCharge,
       glow: !!s.afterglowGlow, note: s.deathPanel.note.text, saved: saved.afterglow?.gold, deaths: saved.deaths };
   })()`);
@@ -3331,8 +3370,8 @@ test('잔광: 쓰러지면 골드·공명 전부가 그 자리에 남고 공명�
     // 쓰러진 자리로 걸어가 빛에 닿는다
     p.placeAt(a.x + 20, a.y); g.step(t += 16, 16);
     const r = { noNewEnemy, glows, stillThere, crackedParry, reclaimed: !s.afterglowSave.afterglow,
-      gold: s.inventory.gold, charge: s.resonanceCharge, glow: !!s.afterglowGlow, savedAfterglow: JSON.parse(localStorage.getItem('untitled-rpg.afterglow')).afterglow };
-    localStorage.removeItem('untitled-rpg.afterglow'); localStorage.removeItem('untitled-rpg.rest'); localStorage.removeItem('untitled-rpg.quests');
+      gold: s.inventory.gold, charge: s.resonanceCharge, glow: !!s.afterglowGlow, savedAfterglow: JSON.parse(__saves.getItem('untitled-rpg.afterglow')).afterglow };
+    __saves.removeItem('untitled-rpg.afterglow'); __saves.removeItem('untitled-rpg.rest'); __saves.removeItem('untitled-rpg.quests');
     return r;
   })()`);
   assert.equal(back.noNewEnemy, true, '잔광 곁에 몬스터(빈 형상)가 새로 나타나지 않는다');
@@ -3362,7 +3401,7 @@ test('잔광: 되찾기 전에 또 쓰러지면 앞의 잔광은 사라지고 �
     const before = !!s.afterglowSave.afterglow;
     p.placeAt(a.x, a.y); g.step(t += 16, 16);
     const r = { note, gold: a.gold, deaths, before, reclaimed: !s.afterglowSave.afterglow, wallet: s.inventory.gold };
-    localStorage.removeItem('untitled-rpg.afterglow'); localStorage.removeItem('untitled-rpg.quests');
+    __saves.removeItem('untitled-rpg.afterglow'); __saves.removeItem('untitled-rpg.quests');
     return r;
   })()`);
   assert.ok(result.note.includes('골드 50') && result.note.includes('삼켜졌다'), result.note);
@@ -3377,7 +3416,7 @@ test('잔광: 보스전에서 쓰러지면 잔광은 결계 정중앙에 남고,
   await load('village-north&companion=none');
   await evaluate(`(() => { const s = window.__game.scene.getScene('game');
     s.quests = { 'festival-eve': { status: 'done', count: 1 }, 'vernel-resonance': { status: 'done', count: 1 }, 'village-raid': { status: 'active', count: 6, step: 4 } };
-    localStorage.setItem('untitled-rpg.festival', 'seen'); localStorage.removeItem('untitled-rpg.afterglow'); s.saveQuests(); return true; })()`);
+    __saves.setItem('untitled-rpg.festival', 'seen'); __saves.removeItem('untitled-rpg.afterglow'); s.saveQuests(); return true; })()`);
   await load('village-north&companion=none');
   const result = await evaluate(`(async () => {
     const g = window.__game; let s = g.scene.getScene('game'); let t = performance.now();
@@ -3406,7 +3445,7 @@ test('잔광: 보스전에서 쓰러지면 잔광은 결계 정중앙에 남고,
     const arena2 = { ...s.arena };
     const a2 = { ...s.afterglowSave.afterglow };
     const moved = near(a2, arena2) && !!s.afterglowGlow;
-    const saved = JSON.parse(localStorage.getItem('untitled-rpg.afterglow')).afterglow;
+    const saved = JSON.parse(__saves.getItem('untitled-rpg.afterglow')).afterglow;
     // 경고 동안에는 정중앙에 서도 줍지 못한다
     s.player.placeAt(a2.x, a2.y); step(2);
     const blockedDuringWarning = !!s.afterglowSave.afterglow && s.bossWarningEnd !== undefined;
@@ -3417,7 +3456,7 @@ test('잔광: 보스전에서 쓰러지면 잔광은 결계 정중앙에 남고,
     const bossAlive = !!s.boss && s.boss.character.alive;
     const r = { first, atCenter1, moved, savedMoved: near(saved, arena2), blockedDuringWarning, again, reclaimed, bossAlive,
       quest: { ...s.quests['village-raid'] }, charge: s.resonanceCharge };
-    localStorage.removeItem('untitled-rpg.afterglow'); localStorage.removeItem('untitled-rpg.quests'); localStorage.removeItem('untitled-rpg.festival');
+    __saves.removeItem('untitled-rpg.afterglow'); __saves.removeItem('untitled-rpg.quests'); __saves.removeItem('untitled-rpg.festival');
     return r;
   })()`, 100000);
   assert.equal(result.first, true);
@@ -3435,7 +3474,7 @@ test('패링: 따라붙은 추적자가 몸이 겹칠 만큼 가까우면 조준
   await load('village-north&companion=none');
   await evaluate(`(() => { const s = window.__game.scene.getScene('game');
     s.quests = { 'festival-eve': { status: 'done', count: 1 }, 'village-raid': { status: 'active', count: 0, step: 4 } };
-    localStorage.setItem('untitled-rpg.festival', 'seen'); s.saveQuests(); return true; })()`);
+    __saves.setItem('untitled-rpg.festival', 'seen'); s.saveQuests(); return true; })()`);
   await load('village-north&companion=none');
   const out = await evaluate(`(() => {
     const s = window.__game.scene.getScene('game'), p = s.player;
@@ -3457,7 +3496,7 @@ test('패링: 따라붙은 추적자가 몸이 겹칠 만큼 가까우면 조준
     const close = [[8, 35], [0, 25], [-10, 20]].map(([x, y]) => run(x, y));
     // 겹치지 않은 채 옆(아래)에서 온 공격은 여전히 막지 못한다
     const side = run(0, 120);
-    localStorage.removeItem('untitled-rpg.quests'); localStorage.removeItem('untitled-rpg.festival');
+    __saves.removeItem('untitled-rpg.quests'); __saves.removeItem('untitled-rpg.festival');
     return { close, side };
   })()`);
   for (const r of out.close) {
@@ -3471,7 +3510,7 @@ test('몸 간격: 따라붙는 추적자와 시온의 공격 전진은 서로 �
   await load('village-north&companion=none');
   await evaluate(`(() => { const s = window.__game.scene.getScene('game');
     s.quests = { 'festival-eve': { status: 'done', count: 1 }, 'village-raid': { status: 'active', count: 0, step: 4 } };
-    localStorage.setItem('untitled-rpg.festival', 'seen'); s.saveQuests(); return true; })()`);
+    __saves.setItem('untitled-rpg.festival', 'seen'); s.saveQuests(); return true; })()`);
   await load('village-north&companion=none');
   const out = await evaluate(`(async () => {
     const { spacingNorm } = await import('/src/combat/spacing.ts');
@@ -3495,7 +3534,7 @@ test('몸 간격: 따라붙는 추적자와 시온의 공격 전진은 서로 �
     s.startAttack(s.now, 1, 0);
     let minHero = Infinity;
     for (let i = 0; i < 30; i++) { s.now += 16; s.updateAttackLunge(s.now); minHero = Math.min(minHero, spacingNorm(c.x - p.x, c.y - p.y)); }
-    localStorage.removeItem('untitled-rpg.quests'); localStorage.removeItem('untitled-rpg.festival');
+    __saves.removeItem('untitled-rpg.quests'); __saves.removeItem('untitled-rpg.festival');
     return { minTracker, minHero };
   })()`);
   assert.ok(out.minTracker >= 0.999, '추적자는 몸 간격 밖에 머문다: ' + out.minTracker);
@@ -3521,7 +3560,7 @@ test('돌진 잔상: 안개 까마귀가 아닌 적이 오른쪽 아래로 돌�
 
 test('초반 전투 가이드: 공격 수련은 창 없이 칼이 닿는 범위를 땅에 그려 보이고, 다른 수련은 여러 쪽 안내 창이 뜨며, 화면을 새로 눌러야만 넘어간다', async () => {
   await load('village');
-  await evaluate(`(() => { localStorage.removeItem('untitled-rpg.guide'); localStorage.removeItem('untitled-rpg.quests'); return true; })()`);
+  await evaluate(`(() => { __saves.removeItem('untitled-rpg.guide'); __saves.removeItem('untitled-rpg.quests'); return true; })()`);
   await load('village', { guide: true });
   const result = await evaluate(`(async () => {
     const g = window.__game; let s = g.scene.getScene('game');
@@ -3570,7 +3609,7 @@ test('초반 전투 가이드: 공격 수련은 창 없이 칼이 닿는 범위�
     // 물약 수련: 에일라에게 들은 뒤(두 번째 단계) 다친 채로 안내가 뜬다.
     s.quests = { 'ruan-training': { status: 'done', count: 3 }, 'ruan-dodge': { status: 'done', count: 3 }, 'ruan-parry': { status: 'done', count: 2 },
       'ruan-field': { status: 'done', count: 5 }, 'eila-potion': { status: 'active', count: 0, step: 1 } };
-    s.saveQuests(); localStorage.setItem('untitled-rpg.flask', JSON.stringify({ version: 1, left: 0, extraCharges: 0, extraHeal: 0 }));
+    s.saveQuests(); __saves.setItem('untitled-rpg.flask', JSON.stringify({ version: 1, left: 0, extraCharges: 0, extraHeal: 0 }));
     await restart('in-clinic');
     step(2);
     const potion = { open: s.guideCard.isOpen, title: s.guideCard.title.text, hurt: s.player.hp < s.player.maxHp, filled: s.flask.left > 0 };
@@ -3586,8 +3625,8 @@ test('초반 전투 가이드: 공격 수련은 창 없이 칼이 닿는 범위�
     readCard(); step(2);
     s.resonanceButton.pressed = true; step(3);
     const resonanceDone = s.quests['vernel-resonance'].status;
-    const seen = JSON.parse(localStorage.getItem('untitled-rpg.guide'));
-    localStorage.removeItem('untitled-rpg.quests'); localStorage.removeItem('untitled-rpg.resonance');
+    const seen = JSON.parse(__saves.getItem('untitled-rpg.guide'));
+    __saves.removeItem('untitled-rpg.quests'); __saves.removeItem('untitled-rpg.resonance');
     return { attack, frozen, early, heldFinger, closed, practice, again, parry, secondPage, potion, potionDone, resonance, resonanceDone, seen };
   })()`);
   assert.deepEqual(result.attack, { card: false, range: true, shape: 'attack', title: '칼이 닿는 범위', drawn: true }, '공격 수련은 안내 창 없이 범위를 그린다');
@@ -3700,7 +3739,7 @@ test('1장 보스 부식의 집행자: 경고 뒤 등장하고, 빠르게 두 �
     // 쓰러뜨리면 막대가 사라지고 다음 단계(북쪽 골목 살피기)로
     c.hp = 0; s.resolveEnemyHit(boss, true, 1, 0, 0);
     const after = { bar: s.bossHud.barVisible, boss: !!s.boss, step: s.quests['village-raid'].step };
-    localStorage.removeItem('untitled-rpg.quests');
+    __saves.removeItem('untitled-rpg.quests');
     return { warning, appearedAfter, spawned, gap1, gap2, chargePoses: [...chargePoses], returnedToWalk,
       armored, roar, roarFrames: [...roarFrames], frozen, retreated, farther: endDist > startDist + 150, phase, after };
   })()`);
@@ -3725,7 +3764,7 @@ test('습격의 부식의 추적자와 잿빛 나방은 8방향 전용 공격 �
   await load('village-north');
   await evaluate(`(() => { const s = window.__game.scene.getScene('game');
     s.quests = { 'festival-eve': { status: 'done', count: 1 }, 'village-raid': { status: 'active', count: 0, step: 4 } };
-    localStorage.setItem('untitled-rpg.festival', 'seen'); s.saveQuests(); return true; })()`);
+    __saves.setItem('untitled-rpg.festival', 'seen'); s.saveQuests(); return true; })()`);
   await load('village-north');
   const result = await evaluate(`(() => {
     const s = window.__game.scene.getScene('game');
@@ -3812,7 +3851,7 @@ test('보스전 결계: 경고와 함께 병사들이 물러나고 선명한 타
     const released = s.walkArea === s.baseWalkArea || s.baseWalkArea === undefined;
     const ringGone = s.arena === undefined;
     const exitRestored = !s.exitBlockReason(s.map.exits[0]);
-    localStorage.removeItem('untitled-rpg.quests');
+    __saves.removeItem('untitled-rpg.quests');
     return { fighters: fighters.length, away, hidden, inside, bossInside, held, fenced, invisibleExitWall, blockedInsideCount, exitBlocked, back, released, ringGone, exitRestored };
   })()`);
   assert.ok(result.fighters > 0, '북쪽 맵에 병사가 있다');
@@ -3909,7 +3948,7 @@ test('보스 노란색 게이지(15): 정밀 패링 1·2·3단 공격(-1·-2·-3
     step(Math.ceil(1000 / 16));
     const afterStun = { cur: boss.stagger.current, stunned: boss.staggerStunned, label: s.bossHud.staggerLabel.text };
 
-    localStorage.removeItem('untitled-rpg.quests');
+    __saves.removeItem('untitled-rpg.quests');
     return { initial, after0, after1, after2, after3, afterChainBreak, beforeRegen, afterRegen1, afterRegen2, brokeState, normalTier3Dmg, stunnedDuring, stunnedHit, stillStunnedAt1800, afterStun };
   })()`);
   assert.deepEqual(result.initial, { cur: 15, max: 15, label: '15 / 15' });
@@ -4045,7 +4084,7 @@ test('보스 2페이즈: 멀면 부식 산탄 3발(빗나가면 웅덩이), 돌�
     const log = s.damageLog.entries.map(e => e.name);
     c.hp = 0; s.resolveEnemyHit(boss, true, 1, 0, 0);
     const cleared = hz.poolCount === 0 && hz.shotCount === 0;
-    localStorage.removeItem('untitled-rpg.quests');
+    __saves.removeItem('untitled-rpg.quests');
     return { volley, fired, shotPools, poolHurt, slowed, noInvuln, chargePool, veil, veilHurt, once, log, cleared, skillFrames: [...skillFrames] };
   })()`);
   assert.equal(result.volley, true);
@@ -4069,7 +4108,7 @@ test('1장 수확제 연출: 경보 뒤 주민들이 피하고 남문을 넘은 
   await load('village');
   await evaluate(`(() => { const s = window.__game.scene.getScene('game');
     s.quests = { 'festival-eve': { status: 'done', count: 1 }, 'village-raid': { status: 'active', count: 0 } }; s.saveQuests();
-    localStorage.setItem('untitled-rpg.festival', 'pending'); return true; })()`);
+    __saves.setItem('untitled-rpg.festival', 'pending'); return true; })()`);
   await load('village');
   // 연출 전체(게임 시간 1분 남짓)를 여러 번에 나눠 진행한다(한 번의 evaluate는 30초 제한).
   await evaluate(`(() => {
@@ -4117,7 +4156,7 @@ test('1장 수확제 연출: 경보 뒤 주민들이 피하고 남문을 넘은 
     const f = window.__fest;
     return { playing: f.playing, named: f.named, hudHidden: f.hudHidden, noEnemies: f.noEnemies, lanterns: f.lanterns > 10, raiders: f.raiders, evacuated: f.evacuated,
       notEnemies: !f.fought, talked: f.talked > 30, attacked: f.attacked, ended: !window.__game.scene.getScene('game').opening,
-      seen: localStorage.getItem('untitled-rpg.festival'), siaHolds: f.siaHolds, siaEscapesWithLantern: f.siaEscapesWithLantern };
+      seen: __saves.getItem('untitled-rpg.festival'), siaHolds: f.siaHolds, siaEscapesWithLantern: f.siaEscapesWithLantern };
   })()`);
   assert.deepEqual(result, { playing: true, named: ['doran', 'eila', 'herman', 'linea', 'merina', 'rosetta', 'ruan', 'serena', 'sia', 'teon', 'vernel'],
     hudHidden: true, noEnemies: true, lanterns: true, raiders: 7,
@@ -4136,7 +4175,7 @@ test('1장 수확제 연출: 경보 뒤 주민들이 피하고 남문을 넘은 
       sameEnemies: window.__fest.cast.every(enemy => s.raidEnemies.has(enemy)),
       residentsTalkable: s.interactables.some(spot => spot.id === 'npc-sia' || spot.id === 'npc-serena'),
       hud: s.hud.hpText.visible };
-    localStorage.removeItem('untitled-rpg.quests'); localStorage.removeItem('untitled-rpg.festival');
+    __saves.removeItem('untitled-rpg.quests'); __saves.removeItem('untitled-rpg.festival');
     return r;
   })()`);
   assert.deepEqual(after, { map: 'village', festival: false, enemies: 7, sameEnemies: true, residentsTalkable: false, hud: true });
@@ -4182,8 +4221,8 @@ test('여관의 로제타에게 쉬어 가거나 집 침대에서 쉬면 체력�
   await load('in-inn');
   const inn = await evaluate(`(() => {
     const g = window.__game, s = g.scene.getScene('game');
-    localStorage.removeItem('untitled-rpg.rest');
-    localStorage.removeItem('untitled-rpg.quests');
+    __saves.removeItem('untitled-rpg.rest');
+    __saves.removeItem('untitled-rpg.quests');
     s.quests = {};
     s.player.hp = 10;
     const rosetta = s.npcs.find(n => n.def.id === 'rosetta');
@@ -4191,7 +4230,7 @@ test('여관의 로제타에게 쉬어 가거나 집 침대에서 쉬면 체력�
     while (s.dialogue.isOpen) s.dialogue.advance();
     const asked = s.storyChoice.isOpen;
     s.storyChoice.accept();
-    return { asked, hp: s.player.hp, max: s.player.maxHp, saved: JSON.parse(localStorage.getItem('untitled-rpg.rest')).point };
+    return { asked, hp: s.player.hp, max: s.player.maxHp, saved: JSON.parse(__saves.getItem('untitled-rpg.rest')).point };
   })()`);
   assert.equal(inn.asked, true, '평소 대화 뒤 쉬어 갈지 묻는다');
   assert.equal(inn.hp, inn.max);
@@ -4208,7 +4247,7 @@ test('여관의 로제타에게 쉬어 가거나 집 침대에서 쉬면 체력�
     s.openDialogue(bed);
     const asked = s.storyChoice.isOpen;
     s.storyChoice.accept();
-    return { label, asked, saved: JSON.parse(localStorage.getItem('untitled-rpg.rest')).point };
+    return { label, asked, saved: JSON.parse(__saves.getItem('untitled-rpg.rest')).point };
   })()`);
   assert.deepEqual(home, { label: '쉬기', asked: true, saved: 'home' });
 
@@ -4225,7 +4264,7 @@ test('여관의 로제타에게 쉬어 가거나 집 침대에서 쉬면 체력�
     const label = s.attackButton.text.text;
     s.openDialogue(bed);
     const base = s.stats.maxHp;
-    return { label, full: s.player.hp === s.player.maxHp, boosted: s.player.maxHp === base + s.herb && s.herb > 0, slowed: s.now < s.slowedUntil, saved: JSON.parse(localStorage.getItem('untitled-rpg.rest')).point };
+    return { label, full: s.player.hp === s.player.maxHp, boosted: s.player.maxHp === base + s.herb && s.herb > 0, slowed: s.now < s.slowedUntil, saved: JSON.parse(__saves.getItem('untitled-rpg.rest')).point };
   })()`);
   // 에일라와 평소 대화를 마치면 치료해 줄지 묻고, 받으면 체력이 찬다.
   const eilaHeal = await evaluate(`(() => {
@@ -4261,7 +4300,7 @@ test('여관의 로제타에게 쉬어 가거나 집 침대에서 쉬면 체력�
 
   // 처음 화면에서 시작하면 마지막으로 쉰 시온의 집 안에서 시작한다.
   // 저장된 진행이 없으면 처음 화면이 세계관 프롤로그부터 틀어 주므로(이 테스트만 돌릴 때), 본 것으로 적어 둔다.
-  await evaluate(`localStorage.setItem('untitled-rpg.prologue', 'seen'); true`);
+  await evaluate(`__saves.setItem('untitled-rpg.prologue', 'seen'); true`);
   const search = '?test=' + ++navigation;
   await send('Page.navigate', { url: appUrl + search });
   await until(() => evaluate(`location.search === ${JSON.stringify(search)} && !!window.__game?.scene.isActive('title')`));
@@ -4269,7 +4308,7 @@ test('여관의 로제타에게 쉬어 가거나 집 침대에서 쉬면 체력�
   await until(() => evaluate(`!!window.__game.scene.getScene('game')?.damageNumbers && window.__game.scene.isActive('game')`));
   const resumed = await evaluate(`(() => { const s = window.__game.scene.getScene('game'); return { map: s.mapId, walkable: s.walkArea.contains(s.player.x, s.player.y) }; })()`);
   assert.deepEqual(resumed, { map: 'in-home', walkable: true });
-  await evaluate(`localStorage.removeItem('untitled-rpg.rest'); localStorage.removeItem('untitled-rpg.prologue'); window.__game.loop.sleep()`);
+  await evaluate(`__saves.removeItem('untitled-rpg.rest'); __saves.removeItem('untitled-rpg.prologue'); window.__game.loop.sleep()`);
 });
 
 
@@ -4277,7 +4316,7 @@ test('잡화점 구매·판매 탭은 한 개씩 거래하고 부족·한도를 
   await load('in-store');
   const result=await evaluate(`(() => {
     const s=window.__game.scene.getScene('game'),m=s.itemPanel;
-    const saved=localStorage.getItem('untitled-rpg.inventory');
+    const saved=__saves.getItem('untitled-rpg.inventory');
     s.inventory={gold:79,items:{'antidote-herb':1,'slime-gel':6,'iron-shard':2}};
     s.openItemPanel('shop');
     const objects=s.children.list.length, buyRows=m.visibleRows;
@@ -4306,7 +4345,7 @@ test('잡화점 구매·판매 탭은 한 개씩 거래하고 부족·한도를 
     const reused=s.children.list.length===objects;
     const now=s.now;s.update(0,50);const frozen=s.now===now;
     m.closeButton.emit('pointerup');
-    if(saved===null)localStorage.removeItem('untitled-rpg.inventory');else localStorage.setItem('untitled-rpg.inventory',saved);
+    if(saved===null)__saves.removeItem('untitled-rpg.inventory');else __saves.setItem('untitled-rpg.inventory',saved);
     return {buyRows,sellRows,sellNames,bought,sold,bounds,blocked,noPurchase,full,noOverflow,goldCap,empty,reused,frozen,closed:!m.isOpen};
   })()`);
   assert.equal(result.buyRows,1,'메리나는 해독 약초만 판다 (체력 회복은 물약 병)');assert.equal(result.sellRows,2,'승급 재료(철광석 조각)는 팔 수 없다');assert.ok(!result.sellNames.includes('철광석 조각'));
@@ -4321,7 +4360,7 @@ test('창이 열려 있을 때 그 아래 전투 버튼 자리를 눌러도 버�
   await load('in-inn');
   const at = await evaluate(`(() => {
     const s = window.__game.scene.getScene('game');
-    localStorage.removeItem('untitled-rpg.rest'); s.quests = {};
+    __saves.removeItem('untitled-rpg.rest'); s.quests = {};
     s.setResonanceCharge(15); s.player.hp = 10;
     s.openDialogue(s.npcs.find(n => n.def.id === 'rosetta').spot);
     while (s.dialogue.isOpen) s.dialogue.advance();
@@ -4340,7 +4379,7 @@ test('창이 열려 있을 때 그 아래 전투 버튼 자리를 눌러도 버�
     const g = window.__game, s = g.scene.getScene('game');
     let t = performance.now(); for (let i = 0; i < 10; i++) g.step(t += 16, 16);
     const out = { choice: s.storyChoice.isOpen, resonating: s.resonating, charge: s.resonanceCharge, healed: s.player.hp === s.player.maxHp };
-    localStorage.removeItem('untitled-rpg.rest'); s.setResonanceCharge(0);
+    __saves.removeItem('untitled-rpg.rest'); s.setResonanceCharge(0);
     return out;
   })()`);
   assert.equal(result.resonating, false, '공명이 쓰이지 않는다');
@@ -4386,7 +4425,7 @@ test('동료는 주인공을 따라오고, 가까운 적과 스스로 싸우며,
     const before = !!s.companion;
     s.setCompanion('joan');
     const c = s.companion;
-    const saved = localStorage.getItem('untitled-rpg.companion');
+    const saved = __saves.getItem('untitled-rpg.companion');
     for (const e of s.enemies) e.character.placeAt(e.character.x + 6000, e.character.y);
     s.joystick.vector.set(1, 0); step(120); s.joystick.vector.set(0, 0); step(90);
     const follow = Math.hypot(c.x - p.x, c.y - p.y);
@@ -4419,7 +4458,7 @@ test('동료는 주인공을 따라오고, 가까운 적과 스스로 싸우며,
     }
     const near = s.companion && Math.hypot(s.companion.x - s.player.x, s.companion.y - s.player.y);
     s.setCompanion(undefined);
-    return { map: s.mapId, near, gone: !s.companion && localStorage.getItem('untitled-rpg.companion') === null };
+    return { map: s.mapId, near, gone: !s.companion && __saves.getItem('untitled-rpg.companion') === null };
   })()`);
   assert.equal(after.map, 'village');
   assert.ok(after.near < 250, '맵을 옮기면 주인공 곁에 함께 선다: ' + after.near);
@@ -4430,7 +4469,7 @@ test('여관 휴식 창은 회복량·다음 위치를 보여 주고 취소 시 
   await load('in-inn');
   const result=await evaluate(`(() => {
     const s=window.__game.scene.getScene('game'),m=s.storyChoice;
-    localStorage.removeItem('untitled-rpg.rest');s.quests={};s.player.hp=10;
+    __saves.removeItem('untitled-rpg.rest');s.quests={};s.player.hp=10;
     const n=s.npcs.find(n=>n.def.id==='rosetta');
     const ask=()=>{s.openDialogue(n.spot);while(s.dialogue.isOpen)s.dialogue.advance();};
     ask();const summary=m.summary.text, title=m.title.text;
@@ -4441,11 +4480,11 @@ test('여관 휴식 창은 회복량·다음 위치를 보여 주고 취소 시 
       bounds.push(a.left>=0&&a.right<b.left&&b.right<=width&&a.bottom<=720&&b.bottom<=720&&m.summary.getBounds().bottom<m.hint.y);
     }
     m.layout(s.scale.gameSize.width);m.no.emit('pointerup');
-    const cancelled=!m.isOpen&&s.player.hp===10&&localStorage.getItem('untitled-rpg.rest')===null;
+    const cancelled=!m.isOpen&&s.player.hp===10&&__saves.getItem('untitled-rpg.rest')===null;
     ask();m.yes.emit('pointerup');
-    const accepted=!m.isOpen&&s.player.hp===s.player.maxHp&&JSON.parse(localStorage.getItem('untitled-rpg.rest')).point==='inn';
+    const accepted=!m.isOpen&&s.player.hp===s.player.maxHp&&JSON.parse(__saves.getItem('untitled-rpg.rest')).point==='inn';
     s.player.hp=10;m.accept();const once=s.player.hp===10;
-    localStorage.removeItem('untitled-rpg.rest');
+    __saves.removeItem('untitled-rpg.rest');
     return {summary,title,frozen,bounds,cancelled,accepted,once};
   })()`);
   assert.match(result.title,/여관/);assert.match(result.summary,/10 \/ /);assert.match(result.summary,/다음 시작 위치/);
@@ -4507,7 +4546,7 @@ test('마을 돌담은 긴 이동·회피 거리도 막고 세 문은 통과하�
 
 test('일반 병사들은 그림을 공유하고 세 문에 두 명씩 서며 순찰·8방향 모션·대화가 동작한다', async () => {
   await load('village');
-  await evaluate(`localStorage.removeItem('untitled-rpg.quests')`);
+  await evaluate(`__saves.removeItem('untitled-rpg.quests')`);
   await load('village');
   const plaza=await evaluate(`(()=>{
     const s=window.__game.scene.getScene('game'),guards=s.npcs.filter(n=>n.def.skin==='soldier');
@@ -4547,7 +4586,7 @@ test('물약 병 버튼은 등록 없이 남은 횟수만큼 마시고, 메뉴 �
   await load('village');
   const result=await evaluate(`(()=>{
     const g=window.__game,s=g.scene.getScene('game');
-    localStorage.removeItem('untitled-rpg.flask');
+    __saves.removeItem('untitled-rpg.flask');
     s.flask={left:2,extraCharges:0,extraHeal:0};s.nextFlaskAt=0;s.refreshInventory();
     s.player.setMaxHp(200,true);s.player.hp=10;s.drawHud();
     const tick=(n=1)=>{for(let i=0;i<n;i++)s.update(0,50);};
@@ -4559,7 +4598,7 @@ test('물약 병 버튼은 등록 없이 남은 횟수만큼 마시고, 메뉴 �
     const glowShown=!!(glowObj?.active&&glowObj.visible&&glowObj.parentContainer===s.player);
     s.potionButton.pressed=true;tick();const tooSoon=s.player.hp===60&&s.flask.left===1;
     tick(30);s.potionButton.pressed=true;tick();
-    const second={hp:s.player.hp,left:s.flask.left,saved:JSON.parse(localStorage.getItem('untitled-rpg.flask')).left};
+    const second={hp:s.player.hp,left:s.flask.left,saved:JSON.parse(__saves.getItem('untitled-rpg.flask')).left};
     tick(30);s.potionButton.pressed=true;tick();const empty=s.player.hp===110&&s.flask.left===0&&s.hud.callout.text.includes('비었다');
     s.healAtClinic();const refilled={left:s.flask.left,label:s.potionButton.text.text};
     s.player.hp=10;s.drawHud();
@@ -4584,7 +4623,7 @@ test('물약 병 버튼은 등록 없이 남은 횟수만큼 마시고, 메뉴 �
       s.scale.gameSize.width=original;
     }
     s.applySettings({...s.settings,buttonSize:'normal',joystickSize:'normal'});
-    localStorage.removeItem('untitled-rpg.flask');
+    __saves.removeItem('untitled-rpg.flask');
     const glowFaded=!!glowObj&&!glowObj.active&&!glowObj.visible;
     return {glow:glowShown&&glowFaded,noSlots,first,tooSoon,second,empty,refilled,noBufferedUse,dialogueCleared,restored,layouts};
   })()`);
@@ -5206,8 +5245,8 @@ test('글자와 함께 그린 8방향 막기 검날은 실제 화면에서도 �
 test('수비대 부상은 보고 전 적용되고 경비병은 재접속 뒤에도 회복 중이며 치료 후 복귀한다', async () => {
   await load('village');
   await evaluate(`(() => {
-    localStorage.removeItem('untitled-rpg.defender-injuries');
-    localStorage.setItem('untitled-rpg.quests', JSON.stringify({version:1,quests:{
+    __saves.removeItem('untitled-rpg.defender-injuries');
+    __saves.setItem('untitled-rpg.quests', JSON.stringify({version:1,quests:{
       'festival-eve':{status:'done',count:0}, 'village-raid':{status:'active',step:0,count:0}
     }}));
   })()`);
@@ -5217,7 +5256,7 @@ test('수비대 부상은 보고 전 적용되고 경비병은 재접속 뒤에�
     const guard=s.npcs.find(n=>n.def.id==='guard-plaza-west');
     guard.receiveCombatHit(1000,{x:guard.x,y:guard.y+100},99999);
     s.updateNpcCombat(1001,0);
-    const saved=JSON.parse(localStorage.getItem('untitled-rpg.defender-injuries'));
+    const saved=JSON.parse(__saves.getItem('untitled-rpg.defender-injuries'));
     s.quests['village-raid'].step=1;s.refreshQuests();
     const teonBeforeTalk=teon.combatPose==='injured'&&!teon.canFight;
     teon.talkedTo(1100,s.player);s.updateNpcCombat(1101,0);
@@ -5254,12 +5293,12 @@ test('수비대 부상은 보고 전 적용되고 경비병은 재접속 뒤에�
   }
   await load('village');
   assert.equal(await evaluate(`(() => { const s=window.__game.scene.getScene('game');return s.npcs.filter(n=>['teon','guard-plaza-west'].includes(n.def.id)).every(n=>!n.isRecovering&&!n.combatControlled);})()`),true);
-  await evaluate(`localStorage.removeItem('untitled-rpg.defender-injuries')`);
+  await evaluate(`__saves.removeItem('untitled-rpg.defender-injuries')`);
 });
 
 test('건강한 병사는 목재 수리 동작 뒤 걸어서 다음 작업장으로 이동한다', async () => {
   await load('village');
-  await evaluate(`localStorage.removeItem('untitled-rpg.defender-injuries');localStorage.setItem('untitled-rpg.quests',JSON.stringify({version:1,quests:{'village-raid':{status:'done',count:0},'first-sword':{status:'done',count:0}}}))`);
+  await evaluate(`__saves.removeItem('untitled-rpg.defender-injuries');__saves.setItem('untitled-rpg.quests',JSON.stringify({version:1,quests:{'village-raid':{status:'done',count:0},'first-sword':{status:'done',count:0}}}))`);
   await load('village');
   const result=await evaluate(`(() => {
     const s=window.__game.scene.getScene('game'),n=s.npcs.find(n=>n.def.id==='guard-plaza-west');
@@ -5280,7 +5319,7 @@ test('마을 수비대는 습격 중 실제 공격·막기·피격·부상 그�
   await load('village');
   const result = await evaluate(`(() => {
     const s=window.__game.scene.getScene('game');
-    const savedQuests=localStorage.getItem('untitled-rpg.quests');
+    const savedQuests=__saves.getItem('untitled-rpg.quests');
     s.quests={'festival-eve':{status:'done',count:0},'village-raid':{status:'active',step:0,count:0}};
     s.syncRaidEnemies(false);
     const enemy=s.enemies[0];
@@ -5330,7 +5369,7 @@ test('마을 수비대는 습격 중 실제 공격·막기·피격·부상 그�
     const peace=s.npcs.filter(n=>['ruan','teon','soldier'].includes(n.skin)).every(n=>!n.combatControlled&&!n.figure.texture.key.endsWith('-combat'));
     s.quests={'village-raid':{status:'done',count:0}};s.updateNpcCombat(s.now,0);
     const aftermath=ruan.figure.frame.name.startsWith('ruan-rest-')&&!ruan.canFight;
-    if(savedQuests===null)localStorage.removeItem('untitled-rpg.quests');else localStorage.setItem('untitled-rpg.quests',savedQuests);
+    if(savedQuests===null)__saves.removeItem('untitled-rpg.quests');else __saves.setItem('untitled-rpg.quests',savedQuests);
     return {runs,credited,peace,aftermath};
   })()`);
   for (const run of result.runs) {
@@ -5344,7 +5383,7 @@ test('습격의 적 AI는 가까운 경비병을 추격하고 실시간 교전�
   await load('village');
   const result = await evaluate(`(() => {
     const s=window.__game.scene.getScene('game');
-    const savedQuests=localStorage.getItem('untitled-rpg.quests');
+    const savedQuests=__saves.getItem('untitled-rpg.quests');
     s.quests={'festival-eve':{status:'done',count:0},'village-raid':{status:'active',step:0,count:0}};
     s.syncRaidEnemies(false);
     const enemy=s.enemies[0];for(const e of s.enemies.slice(1))e.kill();
@@ -5367,7 +5406,7 @@ test('습격의 적 AI는 가까운 경비병을 추격하고 실시간 교전�
       poses.add(npc.combatPose);onGround&&=s.walkArea.contains(npc.x,npc.y);
       if(npc.combatPose==='injured')break;
     }
-    if(savedQuests===null)localStorage.removeItem('untitled-rpg.quests');else localStorage.setItem('untitled-rpg.quests',savedQuests);
+    if(savedQuests===null)__saves.removeItem('untitled-rpg.quests');else __saves.setItem('untitled-rpg.quests',savedQuests);
     return {poses:[...poses],enemyHurt:enemy.character.hp<initial,npcHurt:npc.fighter.hp<75,onGround};
   })()`);
   for (const key of ['enemyHurt','npcHurt','onGround']) assert.equal(result[key],true,JSON.stringify(result));
@@ -5378,11 +5417,11 @@ test('삭제된 회전 베기가 들어 있는 예전 저장을 불러오면 기
   await load('south-field');
   const result = await evaluate(`(() => {
     const g = window.__game, s = g.scene.getScene('game');
-    localStorage.setItem('untitled-rpg.skills', JSON.stringify({ version: 1, learned: ['spin'], slots: ['spin', null, null, null, null] }));
+    __saves.setItem('untitled-rpg.skills', JSON.stringify({ version: 1, learned: ['spin'], slots: ['spin', null, null, null, null] }));
     s.scene.restart(); g.step(performance.now(), 16); g.step(performance.now() + 16, 16);
     const r = g.scene.getScene('game');
     const restarted = { slots: r.skillSlots.slice(), label: r.skillButtons[0].text.text };
-    localStorage.removeItem('untitled-rpg.skills');
+    __saves.removeItem('untitled-rpg.skills');
     return { restarted };
   })()`);
   assert.deepEqual(result.restarted, { slots: [null, null, null, null], label: '' });
@@ -5430,8 +5469,8 @@ test('2장 남문의 수레: 광장에 페른과 삭은 수레가 서고, 들판
     const seed = {};
     const mains = QUESTS.filter(q => q.main);
     for (const q of mains.slice(0, mains.findIndex(q => q.id === 'first-sword') + 1)) seed[q.id] = { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) };
-    localStorage.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
-    localStorage.setItem('untitled-rpg.inventory', JSON.stringify({ version: 1, gold: 200, items: {} }));
+    __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
+    __saves.setItem('untitled-rpg.inventory', JSON.stringify({ version: 1, gold: 200, items: {} }));
     const restart = async map => {
       s.scene.restart({ map }); g.step(t += 16, 16);
       for (let i = 0; i < 300; i++) {
@@ -5473,7 +5512,7 @@ test('2장 남문의 수레: 광장에 페른과 삭은 수레가 서고, 들판
     if (s.itemPanel.isOpen) s.itemPanel.close();
     s.openDialogue(fern2.spot); flush(); goods();
     const again = cover === 'active' && s.itemPanel.isOpen; s.itemPanel.close();
-    localStorage.removeItem('untitled-rpg.quests'); localStorage.removeItem('untitled-rpg.inventory');
+    __saves.removeItem('untitled-rpg.quests'); __saves.removeItem('untitled-rpg.inventory');
     return { hint, hasFern: !!fern, fernName: fern?.def.name, cart: !!cart, blocked, quest, firstSpeaker, afterTalk, moths: moths.length, afterHunt, shop, done, herbs, again };
   })()`);
   assert.equal(result.hasFern, true);
@@ -5500,9 +5539,9 @@ test('2장 떠날 채비: 루안·세레나·리네아·에일라에게 인사�
     const seed = {};
     const mains = QUESTS.filter(q => q.main);
     for (const q of mains.slice(0, mains.findIndex(q => q.id === 'fern-cart') + 1)) seed[q.id] = { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) };
-    localStorage.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
-    localStorage.setItem('untitled-rpg.inventory', JSON.stringify({ version: 1, gold: 0, items: {} }));
-    localStorage.removeItem('untitled-rpg.skills');
+    __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
+    __saves.setItem('untitled-rpg.inventory', JSON.stringify({ version: 1, gold: 0, items: {} }));
+    __saves.removeItem('untitled-rpg.skills');
     const restart = async map => {
       s.scene.restart({ map }); g.step(t += 16, 16);
       for (let i = 0; i < 300; i++) {
@@ -5523,7 +5562,7 @@ test('2장 떠날 채비: 루안·세레나·리네아·에일라에게 인사�
     for (const id of ['serena', 'linea', 'eila']) talk(id);
     await restart('village-north'); talk('herman');
     const done = s.quests.farewell?.status, gold = s.inventory.gold;
-    localStorage.removeItem('untitled-rpg.quests'); localStorage.removeItem('untitled-rpg.inventory'); localStorage.removeItem('untitled-rpg.skills');
+    __saves.removeItem('untitled-rpg.quests'); __saves.removeItem('untitled-rpg.inventory'); __saves.removeItem('untitled-rpg.skills');
     return { started, skill, done, gold };
   })()`);
   assert.equal(result.started, 'active');
@@ -5618,7 +5657,7 @@ test('동쪽 고갯길은 개울가에서 왕복하며 큰 카메라·지도·�
       seed[q.id] = { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) };
       if (q.id === 'farewell') break;
     }
-    localStorage.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
+    __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
   })()`);
   await load('east-stream&companion=none');
   await evaluate(`(() => {const s=window.__game.scene.getScene('game');s.player.placeAt(3280,1400);window.__passTime=performance.now();})()`);
@@ -5644,7 +5683,7 @@ test('동쪽 고갯길은 개울가에서 왕복하며 큰 카메라·지도·�
   await evaluate(`window.__game.scene.getScene('game').player.placeAt(120,2150)`);
   await until(()=>evaluate(`(() => {const g=window.__game;g.step(window.__passTime+=16,16);const s=g.scene.getScene('game');return s.mapId==='east-stream'&&s.sys.isActive()&&!s.stages.activeIds.includes('east-pass-scenery')&&s.minimap&&!s.traveling;})()`));
   assert.equal(await evaluate(`window.__game.scene.getScene('game').walkArea.contains(3040,1420)`),true);
-  await evaluate(`localStorage.removeItem('untitled-rpg.quests')`);
+  await evaluate(`__saves.removeItem('untitled-rpg.quests')`);
 });
 
 test('물안개 나루는 바닥을 1:1로 표시하고 고갯길에서 왕복하며 두 선착장만 강 위로 걸을 수 있다', async () => {
@@ -5658,7 +5697,7 @@ test('물안개 나루는 바닥을 1:1로 표시하고 고갯길에서 왕복�
       seed[q.id] = { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) };
     }
     seed['still-ferry'] = { status: 'active', count: 0, step: 0 };
-    localStorage.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
+    __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
     return true;
   })()`);
   await load('east-pass&companion=none');
@@ -5685,7 +5724,7 @@ test('물안개 나루는 바닥을 1:1로 표시하고 고갯길에서 왕복�
     decks: [true, true], water: [false, false, false, false], spawn: [593.75, 1609.375] });
   await evaluate(`window.__game.scene.getScene('game').player.placeAt(181.25, 1609.375)`);
   await reached('east-pass');
-  await evaluate(`localStorage.removeItem('untitled-rpg.quests')`);
+  await evaluate(`__saves.removeItem('untitled-rpg.quests')`);
 });
 
 test('멈춘 나루: 나루 사람들이 제 그림으로 서고(여관 주인과 핀은 여관 안), 에반에게 말을 걸면 다음 단계로, 종소리의 밤 전에는 여관에서 쉬어 가지 않는다', async () => {
@@ -5697,8 +5736,8 @@ test('멈춘 나루: 나루 사람들이 제 그림으로 서고(여관 주인�
       if (q.id === 'pass-shelter') break;
     }
     seed['still-ferry'] = { status: 'active', count: 0 };
-    localStorage.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
-    localStorage.removeItem('untitled-rpg.rest');
+    __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
+    __saves.removeItem('untitled-rpg.rest');
   })()`);
   await load('ferry-village&companion=none');
   const outside = await evaluate(`window.__game.scene.getScene('game').npcs.map(n => ({ id: n.def.id, texture: n.figure.texture.key }))`);
@@ -5726,12 +5765,12 @@ test('멈춘 나루: 나루 사람들이 제 그림으로 서고(여관 주인�
     const innLines = talk('fog-innkeeper');
     const afterInn = s.quests['still-ferry'].step;
     // 멈춘 나루 동안에는 안내 대화 뒤에도 쉬어 갈지 묻지 않는다(여관의 첫 밤은 종소리의 밤)
-    localStorage.removeItem('untitled-rpg.rest');
+    __saves.removeItem('untitled-rpg.rest');
     talk('fog-innkeeper');
     const restOffered = s.storyChoice.isOpen;
     if (restOffered) s.storyChoice.accept();
     return { people, innSpeaks: innLines.some(l => l.portrait === 'fog-innkeeper'),
-      afterInn, restOffered, rest: localStorage.getItem('untitled-rpg.rest') };
+      afterInn, restOffered, rest: __saves.getItem('untitled-rpg.rest') };
   })()`);
   assert.deepEqual(outside.map(p => p.id).sort(), ['evan', 'ferry-fisher', 'morgan']);
   assert.deepEqual(result.people.map(p => p.id).sort(), ['finn', 'fog-innkeeper', 'innkeeper-wife']);
@@ -5753,8 +5792,8 @@ test('밤의 종소리: 여관에서 방을 얻으면 밤 연출 → 잠든 여�
       if (q.id === 'still-ferry') break;
     }
     seed['night-bell'] = { status: 'active', count: 0 };
-    localStorage.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
-    localStorage.removeItem('untitled-rpg.rest');
+    __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
+    __saves.removeItem('untitled-rpg.rest');
   })()`);
   await load('in-ferry-inn&companion=none');
   const result = await evaluate(`(async () => {
@@ -5781,7 +5820,7 @@ test('밤의 종소리: 여관에서 방을 얻으면 밤 연출 → 잠든 여�
     for (let i = 0; i < 200 && !s.opening; i++) { step(); await new Promise(r => setTimeout(r, 4)); }
     step();
     const inn = { opening: !!s.opening, shade: !!s.chapterShade, stage: !!s.nightBellStage, finn: npc('finn').figure.frame.name,
-      step: s.quests['night-bell'].step, rest: JSON.parse(localStorage.getItem('untitled-rpg.rest') ?? 'null')?.point ?? null };
+      step: s.quests['night-bell'].step, rest: JSON.parse(__saves.getItem('untitled-rpg.rest') ?? 'null')?.point ?? null };
     s.opening.skip(); await ready('ferry-village');
     const sleeper = npc('fog-innkeeper');
     const chase = { shade: !!s.chapterShade, phantoms: s.enemies.filter(e => e.kind === 'mist-phantom').length,
@@ -5802,8 +5841,8 @@ test('밤의 종소리: 여관에서 방을 얻으면 밤 연출 → 잠든 여�
     s.openDialogue(npc('finn').spot); flush();
     const status = s.quests['night-bell'].status;
     await ready('in-ferry-inn');
-    const morning = { people: s.npcs.map(n => n.def.id).sort(), shade: !!s.chapterShade, rest: JSON.parse(localStorage.getItem('untitled-rpg.rest')).point };
-    localStorage.removeItem('untitled-rpg.quests');
+    const morning = { people: s.npcs.map(n => n.def.id).sort(), shade: !!s.chapterShade, rest: JSON.parse(__saves.getItem('untitled-rpg.rest')).point };
+    __saves.removeItem('untitled-rpg.quests');
     return { day, inn, chase, bank, river, hug, status, morning, asleep, cues };
   })()`, 80000);
   assert.equal(result.asleep, 'asleep');
@@ -5855,8 +5894,8 @@ test('행상인의 짐: 메리나의 천을 페른에게 가져가면 그 자리
       if (q.id === 'fern-cart') break;
     }
     seed['fern-cover'] = { status: 'active', count: 0, step: 1 };
-    localStorage.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
-    localStorage.setItem('untitled-rpg.inventory', JSON.stringify({ version: 1, gold: 200, items: {} }));
+    __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
+    __saves.setItem('untitled-rpg.inventory', JSON.stringify({ version: 1, gold: 200, items: {} }));
   })()`);
   await load('village&companion=none');
   const result = await evaluate(`(() => {
@@ -5874,7 +5913,7 @@ test('행상인의 짐: 메리나의 천을 페른에게 가져가면 그 자리
     s.openItemPanel('shop', 'fern');
     const names = s.itemPanel.rows.filter(r => r.name.visible).map(r => r.name.text);
     s.itemPanel.close();
-    localStorage.removeItem('untitled-rpg.quests'); localStorage.removeItem('untitled-rpg.inventory');
+    __saves.removeItem('untitled-rpg.quests'); __saves.removeItem('untitled-rpg.inventory');
     return { before, marker, after, status, choice, gearShop, names };
   })()`);
   assert.deepEqual(result, { before: 'fern-cart-damaged', marker: 'target', after: 'fern-cart-repaired', status: 'done', choice: true,
@@ -5889,8 +5928,8 @@ test('마르타는 나루 대장간 안에 서 있고, 멈춘 나루를 끝낸 �
       seed[q.id] = { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) };
       if (q.id === 'still-ferry') break;
     }
-    localStorage.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
-    localStorage.setItem('untitled-rpg.inventory', JSON.stringify({ version: 1, gold: 1000, items: {} }));
+    __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
+    __saves.setItem('untitled-rpg.inventory', JSON.stringify({ version: 1, gold: 1000, items: {} }));
   })()`);
   await load('in-ferry-marta-smithy&companion=none');
   const result = await evaluate(`(() => {
@@ -5906,7 +5945,7 @@ test('마르타는 나루 대장간 안에 서 있고, 멈춘 나루를 끝낸 �
     s.tradeGear('bronze-bell-earring', 'buy');
     const bought = { gold: s.inventory.gold, bag: s.character.gear.bag['bronze-bell-earring'] };
     panel.close();
-    localStorage.removeItem('untitled-rpg.quests'); localStorage.removeItem('untitled-rpg.inventory'); localStorage.removeItem('untitled-rpg.character');
+    __saves.removeItem('untitled-rpg.quests'); __saves.removeItem('untitled-rpg.inventory'); __saves.removeItem('untitled-rpg.character');
     return { placed, open, title, tab, bodyLv, ids, bought };
   })()`);
   assert.deepEqual(result.placed.people, ['marta']);
@@ -5928,8 +5967,8 @@ test('사라진 다섯·새는 지붕·엉킨 그물: 증인은 각자 집에서
       seed[q.id] = { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) };
       if (q.id === 'night-bell') break;
     }
-    localStorage.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
-    localStorage.setItem('untitled-rpg.inventory', JSON.stringify({ version: 1, gold: 0, items: {} }));
+    __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
+    __saves.setItem('untitled-rpg.inventory', JSON.stringify({ version: 1, gold: 0, items: {} }));
   })()`);
   await load('in-ferry-inn&companion=none');
   const result = await evaluate(`(async () => {
@@ -5989,7 +6028,7 @@ test('사라진 다섯·새는 지붕·엉킨 그물: 증인은 각자 집에서
     const innAfter = s.children.getByName('village-prop-inn').texture.key;
     const result = { portraits, witnessPoses, missing, art, ready, roof: s.quests['leaky-roof'].status, nets: s.quests['tangled-nets'].status,
       reward: { gold: s.inventory.gold - goldBefore, fish: s.inventory.items['dried-fish'] ?? 0, lunch: s.inventory.items.lunch ?? 0 }, innBefore, innAfter };
-    localStorage.removeItem('untitled-rpg.quests'); localStorage.removeItem('untitled-rpg.inventory');
+    __saves.removeItem('untitled-rpg.quests'); __saves.removeItem('untitled-rpg.inventory');
     return result;
   })()`);
   assert.deepEqual(result.portraits, ['portrait-fisher-daughter', 'portrait-herbalist-elder', 'portrait-mill-apprentice']);
@@ -6034,7 +6073,7 @@ test('2장 동쪽 고갯길 퀘스트: 떠날 채비 뒤 고갯길로 가서 딱
     const seed = {};
     const mains = QUESTS.filter(q => q.main);
     for (const q of mains.slice(0, mains.findIndex(q => q.id === 'farewell') + 1)) seed[q.id] = { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) };
-    localStorage.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
+    __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
     const ready = () => s.sys.isActive() && s.minimap && !s.traveling;
     s.scene.restart({ map: 'east-stream' }); g.step(t += 16, 16);
     for (let i = 0; i < 300 && !(s.mapId === 'east-stream' && ready()); i++) { await new Promise(r => setTimeout(r, 10)); g.step(t += 16, 16); s = g.scene.getScene('game'); }
@@ -6049,7 +6088,7 @@ test('2장 동쪽 고갯길 퀘스트: 떠날 채비 뒤 고갯길로 가서 딱
     const dor = s.npcs.find(n => n.def.id === 'dor');
     s.openDialogue(dor.spot); while (s.dialogue.isOpen) s.dialogue.advance();
     const done = s.quests['mountain-pass']?.status;
-    localStorage.removeItem('untitled-rpg.quests');
+    __saves.removeItem('untitled-rpg.quests');
     return { started, arrived, beetles, tracker, step, done };
   })()`);
   assert.equal(result.started, 'active', '떠날 채비 뒤 이어진다');
@@ -6070,8 +6109,8 @@ test('2장 고개의 쉼터: 까마귀 넷 뒤 도르와 하룻밤을 보내 쉼
     const mains = QUESTS.filter(q => q.main);
     for (const q of mains.slice(0, mains.findIndex(q => q.id === 'mountain-pass') + 1)) seed[q.id] = { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) };
     seed['pass-shelter'] = { status: 'active', count: 0 };
-    localStorage.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
-    localStorage.removeItem('untitled-rpg.rest');
+    __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
+    __saves.removeItem('untitled-rpg.rest');
     const ready = () => s.sys.isActive() && s.minimap && !s.traveling;
     s.scene.restart({ map: 'east-pass' }); g.step(t += 16, 16);
     for (let i = 0; i < 300 && !(s.mapId === 'east-pass' && ready()); i++) { await new Promise(r => setTimeout(r, 10)); g.step(t += 16, 16); s = g.scene.getScene('game'); }
@@ -6083,7 +6122,7 @@ test('2장 고개의 쉼터: 까마귀 넷 뒤 도르와 하룻밤을 보내 쉼
     s.openDialogue(dor.spot); while (s.dialogue.isOpen) s.dialogue.advance();
     const sleeping = s.traveling;
     for (let i = 0; i < 400 && s.traveling; i++) { await new Promise(r => setTimeout(r, 10)); g.step(t += 16, 16); }
-    const rest = JSON.parse(localStorage.getItem('untitled-rpg.rest') ?? 'null')?.point;
+    const rest = JSON.parse(__saves.getItem('untitled-rpg.rest') ?? 'null')?.point;
     const healed = s.player.hp === s.player.maxHp;
     const summit = s.interactables.find(i => i.id === 'story-pass-summit');
     s.openDialogue(summit); while (s.dialogue.isOpen) s.dialogue.advance();
@@ -6108,8 +6147,8 @@ test('2장 고개의 쉼터: 까마귀 넷 뒤 도르와 하룻밤을 보내 쉼
     s.player.hp = 1;
     s.drinkFlask();
     const potion = { heal: s.player.hp - 1, before: beforeDrink, left: s.flask.left };
-    localStorage.removeItem('untitled-rpg.quests'); localStorage.removeItem('untitled-rpg.rest');
-    localStorage.removeItem('untitled-rpg.flask');
+    __saves.removeItem('untitled-rpg.quests'); __saves.removeItem('untitled-rpg.rest');
+    __saves.removeItem('untitled-rpg.flask');
     return { tracker, before, sleeping, rest, healed, summit: !!summit, step, done, offer, herbOffer, herbDone, flaskUpgrade, potion };
   })()`);
   assert.match(result.tracker, /고개의 쉼터/);
@@ -6214,7 +6253,7 @@ test('복구 상점 주민은 작업 그림을 유지하고 대화·거래·재�
     const doran = window.__game.scene.getScene('game').npcs.find(n => n.def.id === 'doran');
     return doran.currentStoryAction === 'hammer' && doran.figure.texture.key === 'npc-doran-hammer';
   })()`), true, '평상시에도 망치질한다');
-  await evaluate(`localStorage.setItem('untitled-rpg.quests',JSON.stringify({version:1,quests:{'village-raid':{status:'done',count:0},'doran-gel':{status:'done',count:5}}}))`);
+  await evaluate(`__saves.setItem('untitled-rpg.quests',JSON.stringify({version:1,quests:{'village-raid':{status:'done',count:0},'doran-gel':{status:'done',count:5}}}))`);
   for (const [map,id,action] of [['in-smithy','doran','hammer'],['in-store','merina','supplies'],['in-inn','rosetta','blankets']]) {
     await load(map);
     const result=await evaluate(`(() => {
@@ -6241,7 +6280,7 @@ test('복구 상점 주민은 작업 그림을 유지하고 대화·거래·재�
 
 test('서브 퀘스트는 의뢰를 들은 뒤 수락해야 받는다: 나중에를 고르면 받지 않은 채 남고 들판에 재료 자리도 생기지 않는다', async () => {
   await load('village-north');
-  await evaluate(`localStorage.setItem('untitled-rpg.quests',JSON.stringify({version:1,quests:{'ruan-training':{status:'done',count:3}}}))`);
+  await evaluate(`__saves.setItem('untitled-rpg.quests',JSON.stringify({version:1,quests:{'ruan-training':{status:'done',count:3}}}))`);
   await load('village-north');
   const result = await evaluate(`(() => {
     const s = window.__game.scene.getScene('game');
@@ -6254,7 +6293,7 @@ test('서브 퀘스트는 의뢰를 들은 뒤 수락해야 받는다: 나중에
     talk();
     const askedAgain = s.storyChoice.isOpen;
     s.storyChoice.accept();
-    const accepted = s.quests['linea-flowers']?.status, saved = JSON.parse(localStorage.getItem('untitled-rpg.quests')).quests['linea-flowers']?.status;
+    const accepted = s.quests['linea-flowers']?.status, saved = JSON.parse(__saves.getItem('untitled-rpg.quests')).quests['linea-flowers']?.status;
     return { asked, title, later, askedAgain, accepted, saved };
   })()`);
   assert.equal(result.asked, true, '의뢰 대사가 끝나면 수락 창이 뜬다');
@@ -6265,7 +6304,7 @@ test('서브 퀘스트는 의뢰를 들은 뒤 수락해야 받는다: 나중에
   assert.equal(result.saved, 'active');
   // 받지 않은 동안에는 들판에 들꽃 자리가 없다(받은 뒤에만 생긴다).
   const field = async (state) => {
-    await evaluate(`localStorage.setItem('untitled-rpg.quests',JSON.stringify({version:1,quests:${JSON.stringify(state)}}))`);
+    await evaluate(`__saves.setItem('untitled-rpg.quests',JSON.stringify({version:1,quests:${JSON.stringify(state)}}))`);
     await load('south-field');
     return evaluate(`window.__game.scene.getScene('game').interactables.some(i => i.id === 'story-wildflower')`);
   };
@@ -6283,8 +6322,8 @@ test('1장 채집 소품은 조사 위치와 일치하고 모은 뒤 사라진�
     'sia-pebble': { status: 'active', count: 0 },
   };
   const saved = await evaluate(`(() => {
-    const previous = localStorage.getItem('untitled-rpg.quests');
-    localStorage.setItem('untitled-rpg.quests', ${JSON.stringify(serializeQuests(quests))});
+    const previous = __saves.getItem('untitled-rpg.quests');
+    __saves.setItem('untitled-rpg.quests', ${JSON.stringify(serializeQuests(quests))});
     return previous;
   })()`);
   const collect = async (pairs) => evaluate(`(() => {
@@ -6313,15 +6352,15 @@ test('1장 채집 소품은 조사 위치와 일치하고 모은 뒤 사라진�
   } finally {
     await evaluate(`(() => {
       const saved = ${JSON.stringify(saved)};
-      if (saved === null) localStorage.removeItem('untitled-rpg.quests');
-      else localStorage.setItem('untitled-rpg.quests', saved);
+      if (saved === null) __saves.removeItem('untitled-rpg.quests');
+      else __saves.setItem('untitled-rpg.quests', saved);
     })()`);
   }
 });
 
 test('담금질 재료를 도란에게 보고하면 무기가 무료로 +1 강화되고 대장간 창이 열린다', async () => {
   await load('in-smithy');
-  await evaluate(`localStorage.setItem('untitled-rpg.quests',JSON.stringify({version:1,quests:{'ruan-training':{status:'done',count:3},'doran-gel':{status:'ready',count:5}}}))`);
+  await evaluate(`__saves.setItem('untitled-rpg.quests',JSON.stringify({version:1,quests:{'ruan-training':{status:'done',count:3},'doran-gel':{status:'ready',count:5}}}))`);
   await load('in-smithy');
   const result = await evaluate(`(() => {
     const s=window.__game.scene.getScene('game'),n=s.npcs.find(n=>n.def.id==='doran');
@@ -6329,7 +6368,7 @@ test('담금질 재료를 도란에게 보고하면 무기가 무료로 +1 강�
     s.openDialogue(n.spot);
     while(s.dialogue.isOpen)s.dialogue.advance();
     return {before,after:s.character.gear.enhance.weapon,gold,goldAfter:s.inventory.gold,status:s.quests['doran-gel'].status,panel:s.characterPanel.isOpen,
-      saved:JSON.parse(localStorage.getItem('untitled-rpg.character')).gear.enhance.weapon};
+      saved:JSON.parse(__saves.getItem('untitled-rpg.character')).gear.enhance.weapon};
   })()`);
   assert.equal(result.status, 'done');
   assert.equal(result.after, result.before + 1, JSON.stringify(result));
@@ -6340,7 +6379,7 @@ test('담금질 재료를 도란에게 보고하면 무기가 무료로 +1 강�
 
 test('헤르만과 베르넬은 기록·조사 동작에서 걷기로 전환하고 다음 현장에서 작업을 재개한다', async () => {
   await load('village');
-  await evaluate(`localStorage.setItem('untitled-rpg.quests',JSON.stringify({version:1,quests:{'village-raid':{status:'done',count:0}}}))`);
+  await evaluate(`__saves.setItem('untitled-rpg.quests',JSON.stringify({version:1,quests:{'village-raid':{status:'done',count:0}}}))`);
   for(const [map,id,action] of [['village-north','herman','record'],['village','vernel','inspect']]) {
     await load(map);
     const result=await evaluate(`(() => {
@@ -6363,7 +6402,7 @@ test('헤르만과 베르넬은 기록·조사 동작에서 걷기로 전환하�
 
 test('습격 중 메리나와 로제타는 치유소에서 구호 물품과 담요를 준비한다', async () => {
   await load('village');
-  await evaluate(`localStorage.setItem('untitled-rpg.quests',JSON.stringify({version:1,quests:{'festival-eve':{status:'done',count:0},'village-raid':{status:'active',step:5,count:0}}}))`);
+  await evaluate(`__saves.setItem('untitled-rpg.quests',JSON.stringify({version:1,quests:{'festival-eve':{status:'done',count:0},'village-raid':{status:'active',step:5,count:0}}}))`);
   await load('in-clinic');
   const result=await evaluate(`(() => {
     const s=window.__game.scene.getScene('game');
@@ -6596,7 +6635,7 @@ test('나루의 아홉 실내가 기본 행동 버튼으로 열리고 원본 크
     assert.deepEqual(room.background, [1536, 1024, 1, 1], room.map);
     assert.ok(room.safeArrival && room.props && room.returned, room.map);
   }
-  await evaluate("localStorage.removeItem('untitled-rpg.quests');");
+  await evaluate("__saves.removeItem('untitled-rpg.quests');");
 });
 
 test('나루의 후반부 원화와 늪 마물의 잠복·출현을 재생한다', { timeout: 120000 }, async () => {
@@ -6663,7 +6702,7 @@ test('1장 신규 시트: 시아의 매듭 대화와 개울가 전투에서 각 
       scene.dialogue.advance();
     }
     const result = { frames: [...frames], step: scene.quests['sia-knot'].step, idle: !sia.currentStoryAction };
-    localStorage.removeItem('untitled-rpg.quests');
+    __saves.removeItem('untitled-rpg.quests');
     return result;
   })()`);
   assert.deepEqual(knot, { frames: ['take-cord', 'first-wrap', 'second-wrap', 'finish-knot'], step: 1, idle: true });
@@ -6711,8 +6750,8 @@ test('낚시 노인은 나루에서 낚시를 하다가 대화 중 정면 SD와 
   const map = 'ferry-village&companion=none';
   await load(map);
   const saved = await evaluate(`(() => {
-    const save = localStorage.getItem('untitled-rpg.quests');
-    localStorage.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: {
+    const save = __saves.getItem('untitled-rpg.quests');
+    __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: {
       'first-sword': {status:'done',count:1}, 'still-ferry': {status:'done',count:1}
     } }));
     return save;
@@ -6738,8 +6777,8 @@ test('낚시 노인은 나루에서 낚시를 하다가 대화 중 정면 SD와 
     assert.deepEqual(checks, { fishing: true, reachable: true, dialogue: true, resumed: true });
   } finally {
     await evaluate(`(() => { const save = ${JSON.stringify(saved)};
-      if (save === null) localStorage.removeItem('untitled-rpg.quests');
-      else localStorage.setItem('untitled-rpg.quests', save);
+      if (save === null) __saves.removeItem('untitled-rpg.quests');
+      else __saves.setItem('untitled-rpg.quests', save);
     })()`);
   }
 });
@@ -6747,7 +6786,7 @@ test('낚시 노인은 나루에서 낚시를 하다가 대화 중 정면 SD와 
 test('버들목 주민 네 명이 각자의 걷기 시트와 대화 초상화를 사용한다', async () => {
   await load('willow-village&companion=none');
   const storageKey = 'untitled-rpg.quests';
-  const saved = await evaluate(`localStorage.getItem('${storageKey}')`);
+  const saved = await evaluate(`__saves.getItem('${storageKey}')`);
   const questIndex = QUESTS.findIndex(quest => quest.id === 'white-flower-mark');
   const completed = Object.fromEntries(QUESTS.slice(0, questIndex).filter(quest => quest.main).map(quest => [quest.id, {
     status: 'done', count: (quest.steps?.at(-1) ?? quest.objective).need,
@@ -6762,7 +6801,7 @@ test('버들목 주민 네 명이 각자의 걷기 시트와 대화 초상화를
   try {
     for (const { map, id, step } of visits) {
       const quests = { ...completed, 'white-flower-mark': { status: 'active', count: 0, step } };
-      await evaluate(`localStorage.setItem('${storageKey}', ${JSON.stringify(serializeQuests(quests))}); true`);
+      await evaluate(`__saves.setItem('${storageKey}', ${JSON.stringify(serializeQuests(quests))}); true`);
       await load(`${map}&companion=none`);
       const result = await evaluate(`(() => {
         const s = window.__game.scene.getScene('game');
@@ -6778,8 +6817,8 @@ test('버들목 주민 네 명이 각자의 걷기 시트와 대화 초상화를
     }
   } finally {
     await evaluate(`(() => { const saved = ${JSON.stringify(saved)};
-      if (saved === null) localStorage.removeItem('${storageKey}');
-      else localStorage.setItem('${storageKey}', saved);
+      if (saved === null) __saves.removeItem('${storageKey}');
+      else __saves.setItem('${storageKey}', saved);
     })()`);
   }
 });
@@ -6787,7 +6826,7 @@ test('버들목 주민 네 명이 각자의 걷기 시트와 대화 초상화를
 test('3장 메인 1에서 흰 꽃 표식과 지팡이 회수, 사냥개 숨결, 취침 그림을 재생한다', async () => {
   await load('river-road&companion=none');
   const storageKeys = ['untitled-rpg.quests', 'untitled-rpg.rest'];
-  const saved = await evaluate(`${JSON.stringify(storageKeys)}.map(key => localStorage.getItem(key))`);
+  const saved = await evaluate(`${JSON.stringify(storageKeys)}.map(key => __saves.getItem(key))`);
   const questIndex = QUESTS.findIndex(quest => quest.id === 'white-flower-mark');
   const completed = Object.fromEntries(QUESTS.slice(0, questIndex).filter(quest => quest.main).map(quest => [quest.id, {
     status: 'done', count: (quest.steps?.at(-1) ?? quest.objective).need,
@@ -6795,7 +6834,7 @@ test('3장 메인 1에서 흰 꽃 표식과 지팡이 회수, 사냥개 숨결, 
   }]));
   const visit = async (map, step) => {
     const quests = { ...completed, 'white-flower-mark': { status: 'active', count: 0, step } };
-    await evaluate(`localStorage.setItem('${storageKeys[0]}', ${JSON.stringify(serializeQuests(quests))}); true`);
+    await evaluate(`__saves.setItem('${storageKeys[0]}', ${JSON.stringify(serializeQuests(quests))}); true`);
     await load(`${map}&companion=none`);
   };
   try {
@@ -6878,8 +6917,8 @@ test('3장 메인 1에서 흰 꽃 표식과 지팡이 회수, 사냥개 숨결, 
   } finally {
     await evaluate(`${JSON.stringify(storageKeys)}.forEach((key, i) => {
       const value = ${JSON.stringify(saved)}[i];
-      if (value === null) localStorage.removeItem(key);
-      else localStorage.setItem(key, value);
+      if (value === null) __saves.removeItem(key);
+      else __saves.setItem(key, value);
     })`);
   }
 });
@@ -7145,7 +7184,7 @@ test('집 휴식은 시온이 앉아 쉬는 시트와 서서히 차는 회복 �
   await load('in-home&companion=none');
   const result = await evaluate(`(() => {
     const s = window.__game.scene.getScene('game'), p = s.player;
-    const saved = localStorage.getItem('untitled-rpg.rest');
+    const saved = __saves.getItem('untitled-rpg.rest');
     p.hp = 12; s.drawHud();
     const at = {x:p.x, y:p.y};
     const pose = () => s.children.getByName('rest-hero-pose');
@@ -7153,7 +7192,7 @@ test('집 휴식은 시온이 앉아 쉬는 시트와 서서히 차는 회복 �
     const tick = n => { for (let i=0; i<n; i++) s.update(0, 16); };
     s.openDialogue(s.interactables.find(spot => spot.id === 'rest-home'));
     s.storyChoice.accept();
-    const start = { locked: s.traveling, pose: pose()?.frame.name, hero: p.visible, saved: JSON.parse(localStorage.getItem('untitled-rpg.rest')).point };
+    const start = { locked: s.traveling, pose: pose()?.frame.name, hero: p.visible, saved: JSON.parse(__saves.getItem('untitled-rpg.rest')).point };
     tick(31);
     const during = { pose: pose()?.frame.name, hp: hp(), max: p.maxHp, hidden: !p.visible };
     s.openPause();
@@ -7161,7 +7200,7 @@ test('집 휴식은 시온이 앉아 쉬는 시트와 서서히 차는 회복 �
     tick(42);
     const ends = { released: !s.traveling, artGone: !pose(), hero: p.visible, filled: hp() === p.maxHp,
       samePlace: at.x === p.x && at.y === p.y };
-    if (saved === null) localStorage.removeItem('untitled-rpg.rest'); else localStorage.setItem('untitled-rpg.rest', saved);
+    if (saved === null) __saves.removeItem('untitled-rpg.rest'); else __saves.setItem('untitled-rpg.rest', saved);
     return { start, during, ends, inputLocked };
   })()`);
   assert.deepEqual(result.start, {locked: true, pose: 'lower', hero: false, saved: 'home'});
@@ -7176,7 +7215,7 @@ test('여관 숙박은 눕고 어두워진 뒤 아침빛과 일어서는 시트�
   const result = await evaluate(`(() => {
     const s = window.__game.scene.getScene('game');
     const cues = [];
-    const saved = localStorage.getItem('untitled-rpg.rest');
+    const saved = __saves.getItem('untitled-rpg.rest');
     s.combatAudio.playRestCue = cue => cues.push(cue);
     const tick = n => { for (let i=0; i<n; i++) s.update(0, 16); };
     s.restWithPresentation('inn');
@@ -7193,7 +7232,7 @@ test('여관 숙박은 눕고 어두워진 뒤 아침빛과 일어서는 시트�
     const stands = hero.frame.name === 'awake' && veil.alpha < .1 && light.commandBuffer.length > 0;
     tick(34);
     const finished = !s.traveling && !s.children.getByName('rest-bedroom-shot');
-    if (saved === null) localStorage.removeItem('untitled-rpg.rest'); else localStorage.setItem('untitled-rpg.rest', saved);
+    if (saved === null) __saves.removeItem('untitled-rpg.rest'); else __saves.setItem('untitled-rpg.rest', saved);
     return { initial, dark, sits, stands, finished, cues };
   })()`);
   assert.deepEqual(result, {initial: 'asleep', dark: true, sits: true, stands: true, finished: true, cues: ['room', 'morning']});
@@ -7214,7 +7253,7 @@ test('습격 중 리네아의 집은 북쪽 길을 막기 전까지 잠기고, �
       return seed;
     };
     const restart = async (map, quests) => {
-      localStorage.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests }));
+      __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests }));
       s.scene.restart({ map }); g.step(t += 16, 16);
       for (let i = 0; i < 300; i++) {
         s = g.scene.getScene('game');
@@ -7234,12 +7273,12 @@ test('습격 중 리네아의 집은 북쪽 길을 막기 전까지 잠기고, �
     const locked = tryLinea();
     await restart('village-north', { ...doneUntil('village-raid'), 'village-raid': { status: 'active', count: 0, step: 5 } });
     const open = tryLinea();
-    localStorage.setItem('untitled-rpg.rest', JSON.stringify({ version: 1, point: 'shelter' }));
+    __saves.setItem('untitled-rpg.rest', JSON.stringify({ version: 1, point: 'shelter' }));
     await restart('ferry-village', { ...doneUntil('night-bell'), 'night-bell': { status: 'active', count: 1, step: 1 } });
     const night = s.restartPoint();
     await restart('ferry-village', { ...doneUntil('missing-five'), 'missing-five': { status: 'active', count: 0 } });
     const day = s.restartPoint();
-    localStorage.removeItem('untitled-rpg.quests'); localStorage.removeItem('untitled-rpg.rest');
+    __saves.removeItem('untitled-rpg.quests'); __saves.removeItem('untitled-rpg.rest');
     return { locked, open, night: night.map, day: day.map };
   })()`);
   assert.deepEqual(result.locked, { dialogue: true, traveling: false }, '습격 초반에는 문 앞에서 독백만 한다');
@@ -7260,7 +7299,7 @@ test('퀘스트 8 두 개의 종소리: 핀의 제보 뒤 해 질 녘 나루, �
       if (q.id === 'missing-five') break;
     }
     seed['two-bells'] = { status: 'active', count: 0 };
-    localStorage.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
+    __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
     const restart = async map => {
       s.scene.restart({ map }); g.step(t += 16, 16);
       for (let i = 0; i < 300; i++) {
@@ -7301,7 +7340,7 @@ test('퀘스트 8 두 개의 종소리: 핀의 제보 뒤 해 질 녘 나루, �
     for (let i = 0; i < 800 && s.traveling; i++) { g.step(t += 16, 16); await new Promise(r => setTimeout(r, 5)); s = g.scene.getScene('game'); }
     for (let i = 0; i < 300 && !(s.mapId === 'ferry-village' && s.sys.isActive() && s.minimap && !s.traveling); i++) { await new Promise(r => setTimeout(r, 10)); g.step(t += 16, 16); s = g.scene.getScene('game'); }
     const nightAfter = transitioning && !!s.chapterShade && s.quests['that-night']?.status === 'active';
-    localStorage.removeItem('untitled-rpg.quests');
+    __saves.removeItem('untitled-rpg.quests');
     return { afterFinn, dusk, ringing, textureOk, caught: poses.includes('caught-startle') && poses.includes('caught-silent'), leading, talkable, gone, shard: !!shard, afterShard, done, nightAfter };
   })()`, 100000);
   assert.deepEqual(result, { afterFinn: 1, dusk: true, ringing: 'ring', textureOk: true, caught: true, leading: 1, talkable: false,
@@ -7320,7 +7359,7 @@ test('퀘스트 9 그날 밤에도: 밤의 나루에서 마르타의 외침 → 
       if (q.id === 'two-bells') break;
     }
     seed['that-night'] = { status: 'active', count: 0 };
-    localStorage.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
+    __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
     const ready = map => s.mapId === map && s.sys.isActive() && s.minimap && !s.traveling;
     const restart = async map => {
       s.scene.restart({ map }); g.step(t += 16, 16);
@@ -7344,11 +7383,11 @@ test('퀘스트 9 그날 밤에도: 밤의 나루에서 마르타의 외침 → 
     talk('evan');
     for (let i = 0; i < 800 && s.traveling; i++) { g.step(t += 16, 16); await new Promise(r => setTimeout(r, 5)); s = g.scene.getScene('game'); }
     for (let i = 0; i < 300 && !ready('in-ferry-inn'); i++) { await new Promise(r => setTimeout(r, 10)); g.step(t += 16, 16); s = g.scene.getScene('game'); }
-    const morning = { map: s.mapId, shade: !!s.chapterShade, rest: JSON.parse(localStorage.getItem('untitled-rpg.rest') ?? '{}').point };
+    const morning = { map: s.mapId, shade: !!s.chapterShade, rest: JSON.parse(__saves.getItem('untitled-rpg.rest') ?? '{}').point };
     await restart('in-ferry-marta-smithy');
     talk('marta');
     const done = s.quests['that-night'].status;
-    localStorage.removeItem('untitled-rpg.quests'); localStorage.removeItem('untitled-rpg.rest');
+    __saves.removeItem('untitled-rpg.quests'); __saves.removeItem('untitled-rpg.rest');
     return { night, people, phantoms, morning, done };
   })()`);
   assert.deepEqual(result, { night: true, people: ['evan', 'marta'], phantoms: 3,
@@ -7382,7 +7421,7 @@ test('퀘스트 10 마르타의 노래: 나루 북쪽 흙길로 주물터에 올
     const walkInto = async (x, y, map) => { s.player.placeAt(x, y); g.step(t += 16, 16); await settle(map); };
 
     // 퀘스트 9만 끝낸 저장: 주물터 길은 아직 닫혀 있다.
-    localStorage.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
+    __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
     await restart('ferry-village');
     const exit = s.map.exits.find(e => e.to === 'abandoned-foundry');
     // 저장을 읽으면 퀘스트 10이 바로 이어지므로, 이어지기 전 상태를 잠깐 넣어 닫혀 있는지 본다.
@@ -7407,7 +7446,7 @@ test('퀘스트 10 마르타의 노래: 나루 북쪽 흙길로 주물터에 올
     await restart('in-ferry-marta-smithy');
     talk('marta');
     const done = s.quests['marta-song'].status;
-    localStorage.removeItem('untitled-rpg.quests');
+    __saves.removeItem('untitled-rpg.quests');
     return { closedBefore, accepted, openAfter, arrived, back, done };
   })()`);
   assert.deepEqual(result, { closedBefore: true, accepted: 'active', openAfter: true,
@@ -7662,7 +7701,7 @@ test('스토리·UI·입력·오디오·마이너 버그 회귀: 동쪽 고개 �
     const s = window.__game.scene.getScene('game');
     s.quests = { 'still-ferry': { status: 'done', count: 1 }, 'night-bell': { status: 'active', count: 0, step: 1 } };
     s.saveQuests();
-    localStorage.setItem('untitled-rpg.rest', JSON.stringify({ version: 1, point: 'home' }));
+    __saves.setItem('untitled-rpg.rest', JSON.stringify({ version: 1, point: 'home' }));
     window.__game.loop.wake();
     s.scene.restart({ fromTitle: true });
   })()`);
@@ -7673,7 +7712,7 @@ test('스토리·UI·입력·오디오·마이너 버그 회귀: 동쪽 고개 �
     return { mapId: s.mapId, x: Math.round(s.player.x), y: Math.round(s.player.y) };
   })()`);
   assert.equal(nightSpawn.mapId, 'ferry-village', '종소리의 밤 이어하기는 물안개 나루로 복귀');
-  await evaluate("localStorage.removeItem('untitled-rpg.quests'); localStorage.removeItem('untitled-rpg.rest');");
+  await evaluate("__saves.removeItem('untitled-rpg.quests'); __saves.removeItem('untitled-rpg.rest');");
 
   // 3) 대화 모달 잠금·조이스틱 release·ActionButton holdTimer 해제·장신구 상세 비겹침·HeroSprite/Enemy/OrbAbsorb 마이너 5건
   await load('south-field&companion=none');
@@ -7831,7 +7870,7 @@ test('퀘스트 11·12 회귀: 창고 문 잠금·감시자 충돌체·진흙 �
     const inWarehouse = s.mapId === 'in-ferry-morgan-warehouse';
     const hasStealth = !!s.stealth;
     const sentryBlocked = hasStealth && s.stealth.guards.every(g => !s.walkArea.contains(g.sentry.x, g.sentry.y));
-    localStorage.removeItem('untitled-rpg.quests');
+    __saves.removeItem('untitled-rpg.quests');
     return { blocked, inWarehouse, hasStealth, sentryBlocked };
   })()`);
   assert.equal(warehouseCheck.blocked, true, '퀘스트 11 전에는 창고 문이 대사로 막힌다');
@@ -7871,7 +7910,7 @@ test('퀘스트 11·12 회귀: 창고 문 잠금·감시자 충돌체·진흙 �
     cur.questJournal.showDetail(firstSword);
     const rewardLine = cur.questJournal.detailReward.text;
     cur.questJournal.close();
-    localStorage.removeItem('untitled-rpg.quests');
+    __saves.removeItem('untitled-rpg.quests');
     return { diveCleared, mudScale, rewardLine };
   })()`);
   assert.equal(mawAndJournal.diveCleared, true, '잠수 중 스턴 시 dive 상태와 은신이 정리된다');
@@ -7885,7 +7924,7 @@ test('퀘스트 14 버티기: 결계에 들어서면 권속이 일어서고, 시
   for (const q of QUESTS) { if (q.id === 'mist-weaver') break; state[q.id] = { status: 'done', count: 0 }; }
   state['mist-weaver'] = { status: 'active', count: 0, step: 1 };
   await load('mist-island&companion=none');
-  await evaluate(`localStorage.setItem('untitled-rpg.quests', ${JSON.stringify(serializeQuests(state))}); true`);
+  await evaluate(`__saves.setItem('untitled-rpg.quests', ${JSON.stringify(serializeQuests(state))}); true`);
   await load('mist-island&companion=none');
   const run = (body) => evaluate(`(() => { const game = window.__game, cur = game.scene.getScene('game');
     let time = performance.now(); const step = (n, dt = 25) => { for (let i = 0; i < n; i++) game.headlessStep(time += dt, dt); };
@@ -7909,7 +7948,7 @@ test('퀘스트 14 버티기: 결계에 들어서면 권속이 일어서고, 시
     h.state.failed = 'morgan';
     step(2);
     const talking = cur.dialogue.isOpen;
-    const afterglow = localStorage.getItem('untitled-rpg.afterglow');
+    const afterglow = __saves.getItem('untitled-rpg.afterglow');
     return { talking, afterglow, quest: cur.quests['mist-weaver'].step };`);
   assert.deepEqual(failed, { talking: true, afterglow: null, quest: 1 });
 
@@ -7922,7 +7961,7 @@ test('퀘스트 14 버티기: 결계에 들어서면 권속이 일어서고, 시
     step(20);
     return { step: cur.quests['mist-weaver'].step, reload: cur.holdoutReloadAt !== undefined, arenaOpen: cur.walkArea.contains(600, 1700) };`);
   assert.deepEqual(done, { step: 2, reload: true, arenaOpen: true });
-  await evaluate(`localStorage.removeItem('untitled-rpg.quests'); true`);
+  await evaluate(`__saves.removeItem('untitled-rpg.quests'); true`);
 });
 
 test('나루 귀환: 약초 가게 할머니가 물약 병을 최대 3회로 늘려 주며 한 회분만 바로 채운다', async () => {
@@ -7934,9 +7973,9 @@ test('나루 귀환: 약초 가게 할머니가 물약 병을 최대 3회로 늘
   state['rising-boat'] = { status: 'active', count: 0, step: 1 };
   await load('ferry-village&companion=none');
   const oldFlask = await evaluate(`(() => {
-    const stash = localStorage.getItem('untitled-rpg.flask');
-    localStorage.setItem('untitled-rpg.quests', ${JSON.stringify(serializeQuests(state))});
-    localStorage.setItem('untitled-rpg.flask', JSON.stringify({ version: 1, left: 0, extraCharges: 0, extraHeal: 0 }));
+    const stash = __saves.getItem('untitled-rpg.flask');
+    __saves.setItem('untitled-rpg.quests', ${JSON.stringify(serializeQuests(state))});
+    __saves.setItem('untitled-rpg.flask', JSON.stringify({ version: 1, left: 0, extraCharges: 0, extraHeal: 0 }));
     return stash;
   })()`);
   try {
@@ -7962,8 +8001,8 @@ test('나루 귀환: 약초 가게 할머니가 물약 병을 최대 3회로 늘
       panel.confirmButton.emit('pointerdown');
       panel.confirmButton.emit('pointerup');
       const moved = s.traveling && !panel.isOpen;
-      const saved = JSON.parse(localStorage.getItem('untitled-rpg.flask'));
-      localStorage.setItem('untitled-rpg.flask', JSON.stringify({ ...saved, left: 0 }));
+      const saved = JSON.parse(__saves.getItem('untitled-rpg.flask'));
+      __saves.setItem('untitled-rpg.flask', JSON.stringify({ ...saved, left: 0 }));
       return { before, after, step, notice, waited, moved, onShore, duringReunion, reunionEnded };
     })()`);
     assert.deepEqual(result, { before: [0, 2], after: [1, 3], step: 2, waited: true, moved: true, onShore: true, duringReunion: true, reunionEnded: true,
@@ -7978,10 +8017,10 @@ test('나루 귀환: 약초 가게 할머니가 물약 병을 최대 3회로 늘
     assert.deepEqual(reload, [0, 3]);
   } finally {
     await evaluate(`(() => {
-      localStorage.removeItem('untitled-rpg.quests');
+      __saves.removeItem('untitled-rpg.quests');
       const oldFlask = ${JSON.stringify(oldFlask)};
-      if (oldFlask === null) localStorage.removeItem('untitled-rpg.flask');
-      else localStorage.setItem('untitled-rpg.flask', oldFlask);
+      if (oldFlask === null) __saves.removeItem('untitled-rpg.flask');
+      else __saves.setItem('untitled-rpg.flask', oldFlask);
     })()`);
   }
 });
@@ -7995,8 +8034,8 @@ test('2장 갈대밭 단서 소품은 조사가 끝나면 사라지고 보상·�
   state['still-ferry'] = { status: 'active', count: 0, step: 7 };
   await load('reed-swamp&companion=none');
   const saved = await evaluate(`(() => {
-    const previous = localStorage.getItem('untitled-rpg.quests');
-    localStorage.setItem('untitled-rpg.quests', ${JSON.stringify(serializeQuests(state))});
+    const previous = __saves.getItem('untitled-rpg.quests');
+    __saves.setItem('untitled-rpg.quests', ${JSON.stringify(serializeQuests(state))});
     return previous;
   })()`);
   try {
@@ -8030,8 +8069,8 @@ test('2장 갈대밭 단서 소품은 조사가 끝나면 사라지고 보상·�
   } finally {
     await evaluate(`(() => {
       const previous = ${JSON.stringify(saved)};
-      if (previous === null) localStorage.removeItem('untitled-rpg.quests');
-      else localStorage.setItem('untitled-rpg.quests', previous);
+      if (previous === null) __saves.removeItem('untitled-rpg.quests');
+      else __saves.setItem('untitled-rpg.quests', previous);
     })()`);
   }
 });
@@ -8046,11 +8085,11 @@ test('2장 마지막 도강: 앱을 닫아도 도강을 이어 보고 조안과 
   state['rising-boat'] = { status: 'active', count: 0, step: 3 };
   const previous = await evaluate(`(() => {
     const keys = ['untitled-rpg.quests', 'untitled-rpg.companion', 'untitled-rpg.visited', 'untitled-rpg.rest'];
-    const saved = keys.map(key => [key, localStorage.getItem(key)]);
-    localStorage.setItem(keys[0], ${JSON.stringify(serializeQuests(state))});
-    localStorage.removeItem(keys[1]);
-    localStorage.setItem(keys[2], '[]');
-    localStorage.setItem(keys[3], JSON.stringify({ version: 1, point: 'ferry-inn' }));
+    const saved = keys.map(key => [key, __saves.getItem(key)]);
+    __saves.setItem(keys[0], ${JSON.stringify(serializeQuests(state))});
+    __saves.removeItem(keys[1]);
+    __saves.setItem(keys[2], '[]');
+    __saves.setItem(keys[3], JSON.stringify({ version: 1, point: 'ferry-inn' }));
     return saved;
   })()`);
   try {
@@ -8120,8 +8159,8 @@ test('2장 마지막 도강: 앱을 닫아도 도강을 이어 보고 조안과 
   } finally {
     await evaluate(`(() => {
       for (const [key, value] of ${JSON.stringify(previous)}) {
-        if (value === null) localStorage.removeItem(key);
-        else localStorage.setItem(key, value);
+        if (value === null) __saves.removeItem(key);
+        else __saves.setItem(key, value);
       }
     })()`);
   }
@@ -8133,7 +8172,7 @@ test('2장 UI: 연 날리기는 전용 입력을 쓰며 일시정지 중에는 �
     .map(q => [q.id, { status: 'done', count: 0 }]));
   quests['kite-again'] = { status: 'active', count: 0 };
   await load('ferry-village&companion=none');
-  await evaluate(`localStorage.setItem('untitled-rpg.quests', ${JSON.stringify(serializeQuests(quests))}); true`);
+  await evaluate(`__saves.setItem('untitled-rpg.quests', ${JSON.stringify(serializeQuests(quests))}); true`);
   await load('ferry-village&companion=none');
   const result = await evaluate(`(() => {
     const game = window.__game, s = game.scene.getScene('game');
@@ -8163,7 +8202,7 @@ test('2장 UI: 연 날리기는 전용 입력을 쓰며 일시정지 중에는 �
     const layers = kite.kiteArt.depth < kite.ui.depth;
     kite.quitButton.emit('pointerup');
     const returned = !s.kiteStage && s.attackButton.visible && s.quests['kite-again'].status === 'active';
-    localStorage.removeItem('untitled-rpg.quests');
+    __saves.removeItem('untitled-rpg.quests');
     return { target: target?.caption, landmarks, paused, pulled, released, layers, returned };
   })()`);
   assert.equal(result.target, '다시 나는 연');
@@ -8184,8 +8223,8 @@ test('안개섬 구조 귀환 시트와 사당 등잔 상태가 장면 전환에
   state['shrine-lantern'] = { status: 'active', count: 0, step: 2 };
   await load('mist-island');
   const previous = await evaluate(`(() => {
-    const previous = localStorage.getItem('untitled-rpg.quests');
-    localStorage.setItem('untitled-rpg.quests', ${JSON.stringify(serializeQuests(state))});
+    const previous = __saves.getItem('untitled-rpg.quests');
+    __saves.setItem('untitled-rpg.quests', ${JSON.stringify(serializeQuests(state))});
     return previous;
   })()`);
   try {
@@ -8227,8 +8266,8 @@ test('안개섬 구조 귀환 시트와 사당 등잔 상태가 장면 전환에
   } finally {
     await evaluate(`(() => {
       const previous = ${JSON.stringify(previous)};
-      if (previous === null) localStorage.removeItem('untitled-rpg.quests');
-      else localStorage.setItem('untitled-rpg.quests', previous);
+      if (previous === null) __saves.removeItem('untitled-rpg.quests');
+      else __saves.setItem('untitled-rpg.quests', previous);
     })()`);
   }
 });
@@ -8239,7 +8278,7 @@ test('2장 UI: 안개섬 바닥은 1:1이고, 전체 지도와 갈림길에서 �
     .map(q => [q.id, { status: 'done', count: 0 }]));
   quests['mist-island'] = { status: 'active', count: 0, step: 2 };
   await load('mist-island&companion=none');
-  await evaluate(`localStorage.setItem('untitled-rpg.quests', ${JSON.stringify(serializeQuests(quests))}); true`);
+  await evaluate(`__saves.setItem('untitled-rpg.quests', ${JSON.stringify(serializeQuests(quests))}); true`);
   await load('mist-island&companion=none');
   const result = await evaluate(`(async () => {
     const { REAL_WAYMARKER, ILLUSION_WAYMARKER } = await import('/src/world/mistIsland.ts');
@@ -8260,7 +8299,7 @@ test('2장 UI: 안개섬 바닥은 1:1이고, 전체 지도와 갈림길에서 �
     hud.setHoldout(0.5, '종 설치 2/3', '고치 3/3');
     hud.layout(1280);
     const hudX = hud.barName.x;
-    localStorage.removeItem('untitled-rpg.quests');
+    __saves.removeItem('untitled-rpg.quests');
     return { ground: [ground.width, ground.height, ground.scaleX], route, reason, target, real, illusory, hudX };
   })()`);
   assert.deepEqual(result.ground, [3072, 2048, 1]);
@@ -8314,7 +8353,7 @@ test('2장 후반 회귀: 방어구 승급 필요 재료 표시·낚시 노인 �
     .map(q => [q.id, { status: 'done', count: 0 }]));
   q13['mist-island'] = { status: 'active', count: 0, step: 2 };
   await load('mist-island&companion=none');
-  await evaluate(`localStorage.setItem('untitled-rpg.quests', ${JSON.stringify(serializeQuests(q13))}); true`);
+  await evaluate(`__saves.setItem('untitled-rpg.quests', ${JSON.stringify(serializeQuests(q13))}); true`);
   await load('mist-island&companion=none');
   const islandCheck = await evaluate(`(() => {
     const s = window.__game.scene.getScene('game');
@@ -8322,7 +8361,7 @@ test('2장 후반 회귀: 방어구 승급 필요 재료 표시·낚시 노인 �
     s.questEvent({ type: 'inspect', map: 'mist-island', spot: 'island-fork' });
     const siaAfter = !!s.islandStage.sia;
     history.replaceState(null, '', '/');
-    localStorage.setItem('untitled-rpg.rest', JSON.stringify({ version: 1, point: 'ferry-inn' }));
+    __saves.setItem('untitled-rpg.rest', JSON.stringify({ version: 1, point: 'ferry-inn' }));
     window.__game.loop.wake();
     s.scene.restart({ fromTitle: true });
     return { siaBefore, siaAfter };
@@ -8333,8 +8372,8 @@ test('2장 후반 회귀: 방어구 승급 필요 재료 표시·낚시 노인 �
   const continuedOnIsland = await evaluate(`(() => {
     window.__game.loop.sleep();
     const s = window.__game.scene.getScene('game');
-    localStorage.removeItem('untitled-rpg.quests');
-    localStorage.removeItem('untitled-rpg.rest');
+    __saves.removeItem('untitled-rpg.quests');
+    __saves.removeItem('untitled-rpg.rest');
     return s.mapId;
   })()`);
   assert.equal(continuedOnIsland, 'mist-island', '안개섬 진행 중 이어하기 시 섬 모래톱으로 복귀한다');
@@ -8349,20 +8388,20 @@ test('3장 메인 3: 연못골에서 카야가 손님으로 함께 싸우고, �
   }
   const at = (step) => serializeQuests({ ...base, 'undying-garden': { status: 'active', count: 0, step } });
   await load('pond-village');
-  const stash = await evaluate(`localStorage.getItem('untitled-rpg.companion')`);
+  const stash = await evaluate(`__saves.getItem('untitled-rpg.companion')`);
   try {
-    await evaluate(`localStorage.removeItem('untitled-rpg.companion'); localStorage.setItem('untitled-rpg.quests', ${JSON.stringify(at(4))}); true`);
+    await evaluate(`__saves.removeItem('untitled-rpg.companion'); __saves.setItem('untitled-rpg.quests', ${JSON.stringify(at(4))}); true`);
     await load('pond-village');
     const channel = await evaluate(`(() => {
       const s = window.__game.scene.getScene('game');
       const alive = s.enemies.filter(e => e.character.alive);
-      return { companion: s.companionId, saved: localStorage.getItem('untitled-rpg.companion'), kayaStanding: s.npcs.some(n => n.def.id === 'kaya'),
+      return { companion: s.companionId, saved: __saves.getItem('untitled-rpg.companion'), kayaStanding: s.npcs.some(n => n.def.id === 'kaya'),
         keepers: alive.filter(e => e.kind === 'channel-keeper').length, creepers: alive.filter(e => e.kind === 'pondweed-creeper').length };
     })()`);
     assert.deepEqual(channel, { companion: 'kaya', saved: null, kayaStanding: false, keepers: 1, creepers: 3 },
       '카야는 저장되지 않는 손님이고, 서쪽 물길에는 수로지기 하나와 골목의 덩굴이 셋');
 
-    await evaluate(`localStorage.setItem('untitled-rpg.quests', ${JSON.stringify(at(11))}); true`);
+    await evaluate(`__saves.setItem('untitled-rpg.quests', ${JSON.stringify(at(11))}); true`);
     await load('pond-village');
     const fight = await evaluate(`(() => {
       const game = window.__game, s = game.scene.getScene('game');
@@ -8389,7 +8428,7 @@ test('3장 메인 3: 연못골에서 카야가 손님으로 함께 싸우고, �
     assert.ok(fight.phaseTwo.creepers >= 2, `2페이즈에 덩굴이가 기어 올라온다 (${fight.phaseTwo.creepers})`);
     assert.deepEqual(fight.after, { boss: false, fenced: false, creepers: 0, step: 12, bronze: 1 }, '정원지기와 함께 덩굴이가 풀어지고 중간 보상을 받는다');
   } finally {
-    await evaluate(`localStorage.removeItem('untitled-rpg.quests'); ${stash === null ? `localStorage.removeItem('untitled-rpg.companion')` : `localStorage.setItem('untitled-rpg.companion', ${JSON.stringify(stash)})`}; true`);
+    await evaluate(`__saves.removeItem('untitled-rpg.quests'); ${stash === null ? `__saves.removeItem('untitled-rpg.companion')` : `__saves.setItem('untitled-rpg.companion', ${JSON.stringify(stash)})`}; true`);
   }
 });
 
@@ -8401,9 +8440,9 @@ test('3장 서브 카야의 덫: 덫에 묶인 덩굴이만 세고, 뒷숲 샘�
   }
   const at = (step) => serializeQuests({ ...base, 'kaya-snares': { status: 'active', count: 0, step } });
   await load('pond-village');
-  const stash = await evaluate(`localStorage.getItem('untitled-rpg.companion')`);
+  const stash = await evaluate(`__saves.getItem('untitled-rpg.companion')`);
   try {
-    await evaluate(`localStorage.removeItem('untitled-rpg.companion'); localStorage.setItem('untitled-rpg.quests', ${JSON.stringify(at(2))}); true`);
+    await evaluate(`__saves.removeItem('untitled-rpg.companion'); __saves.setItem('untitled-rpg.quests', ${JSON.stringify(at(2))}); true`);
     await load('pond-village');
     const snare = await evaluate(`(() => {
       const game = window.__game, s = game.scene.getScene('game');
@@ -8437,7 +8476,7 @@ test('3장 서브 카야의 덫: 덫에 묶인 덩굴이만 세고, 뒷숲 샘�
     assert.deepEqual(snare, { before: { traps: 3, creepers: 3 }, countLoose: 0, respawned: 3, caught: true, countBound: 1, trapsAfter: 3 },
       '밭고랑의 덫 셋, 묶이지 않은 덩굴이는 세지 않고 다시 나오며, 덫에 묶인 덩굴이만 센다');
 
-    await evaluate(`localStorage.setItem('untitled-rpg.quests', ${JSON.stringify(at(6))}); true`);
+    await evaluate(`__saves.setItem('untitled-rpg.quests', ${JSON.stringify(at(6))}); true`);
     await load('pond-backwood');
     const hold = await evaluate(`(() => {
       const game = window.__game, s = game.scene.getScene('game');
@@ -8468,6 +8507,6 @@ test('3장 서브 카야의 덫: 덫에 묶인 덩굴이만 세고, 뒷숲 샘�
     assert.equal(hold.fenced, false, '결계가 걷힌다');
     assert.ok(hold.slime >= 3, '중간 보상(슬라임 젤)을 받는다');
   } finally {
-    await evaluate(`localStorage.removeItem('untitled-rpg.quests'); ${stash === null ? `localStorage.removeItem('untitled-rpg.companion')` : `localStorage.setItem('untitled-rpg.companion', ${JSON.stringify(stash)})`}; true`);
+    await evaluate(`__saves.removeItem('untitled-rpg.quests'); ${stash === null ? `__saves.removeItem('untitled-rpg.companion')` : `__saves.setItem('untitled-rpg.companion', ${JSON.stringify(stash)})`}; true`);
   }
 });

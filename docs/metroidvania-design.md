@@ -160,7 +160,7 @@
 
 ### 6-2. 순수 모듈 및 저장 키 초안
 
-| 모듈 | 역할 | 저장 키 (`localStorage`) |
+| 모듈 | 역할 | 저장 칸 (`untitled-rpg.game` 안, `SaveStore`) |
 |---|---|---|
 | `src/entities/abilities.ts` | 네 탐색 능력 ID, 보유 상태와 저장 형식 구현. 게임에서의 획득·사용은 후속 구현 | `untitled-rpg.abilities` |
 | `src/world/gates.ts` | 지름길과 금 간 벽 목록, 열림 상태 저장 및 기존 지름길 기록 이전 구현 | `untitled-rpg.world-gates` |

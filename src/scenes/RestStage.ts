@@ -16,7 +16,6 @@ const SHEETS = {
   sleep: { key: 'hero-rest-sleep', url: sleepUrl, data: sleep },
 };
 const ROOM_KEY = 'rest-guest-room';
-type Motion = keyof typeof SHEETS;
 type Sound = 'room' | 'fire' | 'morning' | 'bell';
 
 export function preloadRestArt(scene: Phaser.Scene, map: MapId): void {
