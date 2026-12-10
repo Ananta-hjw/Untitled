@@ -78,10 +78,10 @@ import {
 } from '../config';
 import { DUSK_MOTH_LEVEL, GARDENER_LEVEL, levelHint, spawnLevel, xpForKill } from '../combat/monsterLevel';
 import { STAT_IDS, STAT_INFO, allocate, deriveStats, mitigate, pointsLeft, totalStats, type DerivedStats, type StatId } from '../entities/attributes';
-import { CHARACTER_SAVE_KEY, newCharacter, parseCharacter, serializeCharacter, type CharacterData } from '../entities/characterData';
+import { newCharacter, type CharacterData } from '../entities/characterData';
 import {
-  CURRENT_CHAPTER_MAX_RANK, GEAR, MAX_RANK, SLOT_INFO, addGear, armorAppearanceRank, buyGear, enhanceSlot, equip, gearBonus,
-  grantEnhance, grantSlotRank, promoteSlotWithCost, promotionRecipe, rankLabel, sellGear, unequip, weaponAppearanceLabel, weaponAppearanceName,
+  CURRENT_CHAPTER_MAX_RANK, GEAR, MAX_RANK, SLOT_INFO, armorAppearanceRank, equip, gearBonus,
+  rankLabel, unequip, weaponAppearanceLabel, weaponAppearanceName,
   type EnhanceSlotId, type GearId, type GearShopId,
   gearScales,
 } from '../items/equipment';
@@ -113,7 +113,7 @@ import { DialogueBox, preloadDialogue } from '../ui/DialogueBox';
 import { PauseMenu } from '../ui/PauseMenu';
 import { TITLE_FADE_MS } from './TitleScene';
 import { IDLE_FPS, PLAY_FPS, frameRate } from '../core/frameRate';
-import { RESONANCE_SAVE_KEY, resonanceSpeed, resonanceTaken, canResonate, chargeOnParry, orbFill, parseCharge } from '../combat/resonance';
+import { resonanceSpeed, resonanceTaken, chargeOnParry, orbFill } from '../combat/resonance';
 import { BUTTON_RADIUS, JOYSTICK_REST, SKILL_SLOT_COUNT, combatButtonLayout, joystickRestPosition, joystickZone } from '../ui/buttonLayout';
 import { SKILLS, SKILL_SAVE_KEY, learnSkill, parseSkills, serializeSkills, type SkillId, type SkillState } from '../entities/skills';
 import { OpeningDirector } from './OpeningDirector';
@@ -123,8 +123,11 @@ import { FestivalStage, preloadFestival } from './FestivalStage';
 import { RestStage, preloadRestArt } from './RestStage';
 import { AwakenStage } from './AwakenStage';
 import { spacingStepScale } from '../combat/spacing';
-import { AFTERGLOW, AFTERGLOW_SAVE_KEY, EMPTY_AFTERGLOW_SAVE, absorbTierCap, afterglowApplies, afterglowSpot, arenaCenterSpot, dropAfterglow, moveAfterglow, parseAfterglow,
-  recoverAfterglow, resonanceCracked, serializeAfterglow, wakeLines, type Afterglow, type AfterglowSave } from '../story/afterglow';
+import { afterglowApplies, afterglowSpot, arenaCenterSpot, wakeLines, type AfterglowSave } from '../story/afterglow';
+import { AFTERGLOW_TRAINING_NOTE, AfterglowSystem } from './game/systems/AfterglowSystem';
+import { ResonanceSystem } from './game/systems/ResonanceSystem';
+import { EconomySystem } from './game/systems/EconomySystem';
+import { CompanionSystem, type CompanionHost } from './game/systems/CompanionSystem';
 import { NightBellStage } from './NightBellStage';
 import type { StealthStage } from '../world/StealthStage';
 import { DULL_BELL, DULL_BELL_STEPS, INN_NIGHT, INN_SLEEPWALK_SPEED, NIGHT_BELL_INN, NIGHT_BELL_MORNING, NIGHT_BELL_WALK_SCALE, RIVER_WAKE_STEPS, THAT_NIGHT_CAPTION, THAT_NIGHT_MORNING } from '../story/nightBell';
@@ -172,7 +175,7 @@ import {
 import { CHANNELS, CHANNEL_ORDER, GARDEN_ARENA, GARDENER_RISE, POND_FIRE, SHRINE_WELL, SOUTHEAST_FORK, WILTED_FLOWER } from '../world/pondVillage';
 import { CREEPER_LEVEL, GARDEN_CREEPER_POINTS, GARDEN_QUEST, gardenStep, gardenerActive, kayaFightsAlong } from '../story/chapterThree';
 import { SWAMP_MAW, type MidBossId } from '../combat/swampMaw';
-import { COMPANION, COMPANIONS, COMPANION_SAVE_KEY, canEngage, companionDamage, companionNpcDef, followPlan, followSpot, isCompanionId, parseCompanion, type CompanionId } from '../entities/companion';
+import { companionDamage, type CompanionId } from '../entities/companion';
 import { ARENA, bossLanding, chooseArena, entryPoint, insideArena, pushTowardArena, type Arena } from '../combat/bossArena';
 import { BossHud } from '../ui/BossHud';
 import { MistHoldout } from '../combat/MistHoldout';
@@ -192,7 +195,7 @@ import {
 import { GUARDS, guardsForMap } from '../world/guards';
 import { defenderRecovery, loadDefenderInjuries, saveDefenderInjuries } from '../story/defenderRecovery';
 import type { NpcId } from '../world/npcs';
-import { FLASK, applyStepFlaskCharges, canDrink, drinkFlask, flaskHeal, flaskMax, loadFlask, newFlask, refillFlask, saveFlask, upgradeFlask, type FlaskState } from '../items/healFlask';
+import { FLASK, flaskHeal, flaskMax, type FlaskState } from '../items/healFlask';
 import { ITEM_ICON_TEXTURE, preloadItemIcons, registerItemIcons } from '../ui/itemIcons';
 import { ItemPanel, type PanelAction } from '../ui/ItemPanel';
 import { WorldMap } from '../ui/WorldMap';
@@ -201,10 +204,7 @@ import { DoorVisuals } from '../ui/DoorVisuals';
 import { VISITED_SAVE_KEY, parseVisited, regionOf, serializeVisited, type RegionId } from '../world/worldMap';
 import { LEGACY_GATE_KEYS, WORLD_GATES_SAVE_KEY, emptyWorldGates, gateOpened, migrateLegacyGates, openGate, parseWorldGates,
   serializeWorldGates, type WorldGateState } from '../world/gates';
-import {
-  INVENTORY_SAVE_KEY, ITEMS, USE_COOLDOWN_MS, addGold, addItem, applyDrop, buy, countOf, enemyDrop, parseInventory,
-  sell, serializeInventory, useConsumable, type Inventory, type ItemId, type ShopId, type UseStatus,
-} from '../items/inventory';
+import { ITEMS, buy, countOf, enemyDrop, sell, type Inventory, type ItemId, type ShopId, type UseStatus } from '../items/inventory';
 import { ProgressEffects } from '../ui/ProgressEffects';
 import { UpgradeCelebration, type UpgradeRow } from '../ui/UpgradeCelebration';
 
@@ -290,14 +290,8 @@ export class GameScene extends Phaser.Scene {
   /** 맵을 다시 열지 않고 걸어가 사라지는 사람과 그 도착점 (퀘스트 8: 모르간에게 끌려가는 사내) */
   private leavingNpcs = new Map<Npc, Point>();
   private arenaRing?: Phaser.GameObjects.Graphics;
-  /**
-   * 동료(entities/companion.ts): 함께 다니는 사람(저장된다), 그려지는 NPC, 쓰러진 시각, 패링·저스트 회피로 먼저 노릴 적.
-   * 동료는 this.npcs에 넣지 않는다(대화·퀘스트 표시·결계·습격 배치에서 빠진다).
-   */
-  private companionId?: CompanionId;
-  private companion?: Npc;
-  private companionDownAt?: number;
-  private companionFocus?: { enemy: Enemy; until: number };
+  /** 동료와 함께 싸우는 손님 (scenes/game/systems/CompanionSystem.ts) */
+  private companions!: CompanionSystem;
   /** 초반 전투 가이드(story/tutorial.ts): 안내 창과 이미 본 안내 */
   private guideCard?: GuideCard;
   private seenLessons = new Set<GuideId>();
@@ -439,8 +433,6 @@ export class GameScene extends Phaser.Scene {
   /** 플레이어의 레벨과 경험치. 쓰러져도 잃지 않고, 바뀔 때마다 기기에 저장한다. */
   private progress: Progress = { level: 1, xp: 0 };
   private stats: LevelStats = statsForLevel(1);
-  /** 능력치 분배와 장비 (untitled-rpg.character에 저장) */
-  private character: CharacterData = newCharacter();
   /** 레벨·능력치·장비로 계산한 전투 수치. 바뀔 때마다 recomputeStats()로 다시 만든다. */
   private derived: DerivedStats = deriveStats(1, totalStats(newCharacter().alloc));
   private characterPanel?: CharacterPanel;
@@ -491,12 +483,8 @@ export class GameScene extends Phaser.Scene {
   /** 쓰러진 뒤 깨어나는 연출 (AwakenStage) */
   private awakenStage?: AwakenStage;
   private awakenOnCreate = false;
-  /** 잔광과 쓰러진 횟수 (story/afterglow.ts) */
-  private afterglowSave: AfterglowSave = EMPTY_AFTERGLOW_SAVE;
-  /** 이 맵에 남은 잔광의 빛 */
-  private afterglowGlow?: Phaser.GameObjects.Graphics;
-  /** 쓰러졌을 때 사망 창에 보일 잔광 안내 */
-  private afterglowNote = '';
+  /** 잔광: 저장·빛·되찾기·남기기 (scenes/game/systems/AfterglowSystem.ts). init에서 새로 만든다. */
+  private afterglow!: AfterglowSystem;
   /** 남문을 넘는 동안 연출로 움직이고, 끝나면 그대로 첫 전투에 참여한다. */
   private festivalRaiders: Array<{ enemy: Enemy; path: readonly Point[]; startedAt: number }> = [];
   /** 잿빛 나방의 가루에 닿아 느려진 상태가 끝나는 게임 시각 */
@@ -535,14 +523,9 @@ export class GameScene extends Phaser.Scene {
   private carriedHerb?: number;
   /** 약초 기운: 치유소에서 치료받으면 붙는 최대 체력 보너스. 처음 맞을 때 사라진다. 0이면 없음 */
   private herb = 0;
-  /** 공명 게이지(구슬 조각 수, combat/resonance.ts)와 공명이 끝나는 시각(게임 시계) */
-  private resonanceCharge = 0;
-  private resonanceUntil = 0;
+  /** 공명: 게이지·저장·끝나는 시각·버튼·금빛 고리 (scenes/game/systems/ResonanceSystem.ts). init에서 새로 만든다. */
+  private resonance!: ResonanceSystem;
   private carriedResonance?: number;
-  private resonanceButton?: ActionButton;
-  private resonanceKeys: Phaser.Input.Keyboard.Key[] = [];
-  /** 공명 중 발밑의 금빛 고리 (한 번 그려 두고 옮기기만 한다) */
-  private resonanceAura?: Phaser.GameObjects.Graphics;
   /** 공격 버튼 둘레의 기술 칸 넷. 기술은 배우면 칸에 넣는다(지금은 모두 비어 있다). 키 1~4. */
   private skillButtons: ActionButton[] = [];
   private skillSlots: (SkillId | null)[] = [];
@@ -593,8 +576,8 @@ export class GameScene extends Phaser.Scene {
   /** 퀘스트 창 (추적 목록을 누르거나 O) */
   private questJournal?: QuestJournal;
   private questKeys: Phaser.Input.Keyboard.Key[] = [];
-  /** 골드와 아이템. 바뀔 때마다 기기에 저장한다(진행 상황과 따로). */
-  private inventory: Inventory = { gold: 0, items: {} };
+  /** 골드·가방·물약 병과 그 저장 (scenes/game/systems/EconomySystem.ts) */
+  private economy!: EconomySystem;
   private itemPanel?: ItemPanel;
   /** 전체 지도 화면과 가 본 지역 (기기에 따로 저장) */
   private worldMap?: WorldMap;
@@ -606,12 +589,6 @@ export class GameScene extends Phaser.Scene {
   private mapKeys: Phaser.Input.Keyboard.Key[] = [];
   private potionButton?: ActionButton;
   private potionKeys: Phaser.Input.Keyboard.Key[] = [];
-  /** 다음에 회복 아이템을 쓸 수 있는 시각 (게임 시계) */
-  private nextUseAt = 0;
-  /** 회복 물약 병: 남은 횟수와 늘어난 최대 횟수·회복량 (items/healFlask.ts) */
-  private flask: FlaskState = newFlask();
-  /** 물약 병을 다시 마실 수 있는 게임 시각 */
-  private nextFlaskAt = 0;
   private readonly boundsScratch = new Phaser.Geom.Rectangle();
   private keys?: Record<'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd', Phaser.Input.Keyboard.Key>;
   private readonly input2 = new Phaser.Math.Vector2();
@@ -673,15 +650,14 @@ export class GameScene extends Phaser.Scene {
     data.resonance = undefined;
     // 저장된 진행 상황이 있으면 그 레벨로 시작한다 (재시작 포함).
     this.storage = browserStorage();
-    this.afterglowSave = this.loadAfterglow();
+    this.afterglow = new AfterglowSystem(this, this.storage);
+    this.resonance = new ResonanceSystem(this.storage, this.carriedResonance);
     this.quests = this.loadQuests();
     this.defenderInjuries = loadDefenderInjuries(this.storage, this.quests);
     this.saveQuests();
-    this.inventory = this.loadInventory();
-    this.flask = loadFlask(this.storage);
+    this.economy = new EconomySystem(this.storage, this.registry.get('quick-item-cooldown'));
+    this.companions = new CompanionSystem(this.companionHost, this.storage);
     this.claimStepFlaskCharges();
-    const cooldown = this.registry.get('quick-item-cooldown');
-    this.nextUseAt = typeof cooldown === 'number' && Number.isFinite(cooldown) ? Math.max(0, Math.min(USE_COOLDOWN_MS, cooldown)) : 0;
     this.worldGates = this.loadWorldGates();
     // 들어온 지역을 가 본 곳으로 기록한다.
     this.visited = this.loadVisited();
@@ -693,7 +669,7 @@ export class GameScene extends Phaser.Scene {
     if (saved) {
       this.progress = saved;
     }
-    this.character = this.loadCharacter();
+    this.economy.loadCharacter(this.progress.level);
     this.recomputeStats();
     // 새 게임을 처음 시작하면 오프닝을 보여 준다. 개발 빌드에서는 ?opening으로 언제든 볼 수 있다.
     const forced = import.meta.env.DEV && new URLSearchParams(location.search).has('opening');
@@ -813,7 +789,6 @@ export class GameScene extends Phaser.Scene {
     this.questTracker = undefined;
     this.questJournal = undefined;
     this.questKeys = [];
-    this.inventory = { gold: 0, items: {} };
     this.itemPanel = undefined;
     this.worldMap = undefined;
     this.exitHint = undefined;
@@ -823,8 +798,6 @@ export class GameScene extends Phaser.Scene {
     this.mapKeys = [];
     this.potionButton = undefined;
     this.potionKeys = [];
-    this.nextUseAt = 0;
-    this.nextFlaskAt = 0;
     this.attackKeys = [];
     this.dodgeKeys = [];
     this.keys = undefined;
@@ -854,8 +827,7 @@ export class GameScene extends Phaser.Scene {
     this.pauseKeys = [];
     this.progress = { level: 1, xp: 0 };
     this.stats = statsForLevel(1);
-    this.character = newCharacter();
-    this.derived = deriveStats(1, totalStats(this.character.alloc));
+    this.derived = deriveStats(1, totalStats(newCharacter().alloc));
     this.characterPanel = undefined;
     this.returnToPause = false;
     this.characterButton = undefined;
@@ -918,9 +890,6 @@ export class GameScene extends Phaser.Scene {
     this.baseWalkArea = undefined;
     this.awayNpcs = new Set();
     this.leavingNpcs = new Map();
-    this.companion = undefined;
-    this.companionDownAt = undefined;
-    this.companionFocus = undefined;
     this.arenaRing = undefined;
     this.occluderCache = undefined;
     this.guideCard = undefined;
@@ -943,8 +912,6 @@ export class GameScene extends Phaser.Scene {
     this.kiteStage = undefined;
     this.kiteHidden = [];
     this.awakenStage = undefined;
-    this.afterglowGlow = undefined;
-    this.afterglowNote = '';
     this.waterPuddles = undefined;
     this.downpourPuddleAt = 0;
     this.gardenCreepers = new Set();
@@ -955,8 +922,6 @@ export class GameScene extends Phaser.Scene {
     this.springHoldout = undefined;
     this.festivalRaiders = [];
     this.carriedResonance = undefined;
-    this.resonanceCharge = 0;
-    this.resonanceUntil = 0;
     this.absorb = NO_ABSORB;
     this.allyPools = [];
     this.reflectedShots = [];
@@ -967,9 +932,6 @@ export class GameScene extends Phaser.Scene {
     this.blessGround = undefined;
     this.absorbGround = undefined;
     this.absorbGlow = undefined;
-    this.resonanceButton = undefined;
-    this.resonanceKeys = [];
-    this.resonanceAura = undefined;
     this.skillButtons = [];
     this.skillSlots = Array<SkillId | null>(SKILL_SLOT_COUNT).fill(null);
     this.learnedSkills = [];
@@ -1025,7 +987,7 @@ export class GameScene extends Phaser.Scene {
     this.impacts = new ImpactEffects(this);
     this.absorbGround = this.add.graphics().setDepth(-48);
     this.absorbGlow = this.add.graphics();
-    this.placeAfterglowGlow();
+    this.afterglow.enter(this.mapId, this.now);
     this.reflectedGraphics = this.add.graphics().setDepth(9000);
     this.allyShotGraphics = this.add.graphics().setDepth(9000);
     this.trapGraphics = this.add.graphics().setDepth(-46);
@@ -1045,7 +1007,7 @@ export class GameScene extends Phaser.Scene {
     try { this.seenLessons = parseSeenLessons(this.storage?.getItem(GUIDE_SAVE_KEY) ?? null); } catch { this.seenLessons = new Set(); }
     this.loadCompanion();
     this.loadSkills();
-    this.spawnCompanion();
+    this.companions.spawn();
     this.drawChapterShade(this.scale.gameSize.width);
     if (chapterPhase(this.quests) === 'raid') {
       this.player.invulnerableUntil = 1500;
@@ -1099,14 +1061,7 @@ export class GameScene extends Phaser.Scene {
       },
     });
     // 공명 버튼: 물약 칸 위(자리는 layout). 키 F.
-    this.resonanceButton = new ActionButton(this, {
-      x: 0, y: 0, radius: BUTTON_RADIUS.resonance, label: '공명', icon: actionIcon('resonance'), color: 0x6a4a12, fontSize: 22, cooldown: true, ignore: this.ignoreCombatPress,
-    });
-    this.resonanceButton.setSizeScale(sizeScale(this.settings.buttonSize));
-    this.resonanceKeys = this.input.keyboard ? [this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.F)] : [];
-    this.resonanceAura = this.add.graphics().setVisible(false);
-    this.resonanceAura.lineStyle(5, 0xffd76a, 0.9).strokeEllipse(0, 0, 150, 150 * VERTICAL_SPEED_RATIO);
-    this.resonanceAura.lineStyle(12, 0xffd76a, 0.25).strokeEllipse(0, 0, 166, 166 * VERTICAL_SPEED_RATIO);
+    this.resonance.createUi(this, { ignore: this.ignoreCombatPress, sizeScale: sizeScale(this.settings.buttonSize) });
     // 캐릭터 창 버튼(일시정지 버튼 아래). I: 아이템, C: 상태
     this.characterButton = new ActionButton(this, { x: 0, y: 0, radius: 30, label: '정보', color: 0x2a2018, fontSize: 17 });
     this.characterKeys = this.input.keyboard
@@ -1149,7 +1104,7 @@ export class GameScene extends Phaser.Scene {
       this.game.events.off(Phaser.Core.Events.HIDDEN, this.openPause, this);
       void this.backButtonListener?.then((listener) => listener.remove()).catch(() => undefined);
       this.backButtonListener = undefined;
-      this.registry.set('quick-item-cooldown', Math.max(0, this.nextUseAt - this.now));
+      this.registry.set('quick-item-cooldown', this.economy.useCarryMs(this.now));
       this.stages.destroy();
       this.resetState();
     });
@@ -2020,8 +1975,7 @@ export class GameScene extends Phaser.Scene {
       this.player.setMaxHp(this.stats.maxHp + this.herb, true);
     }
     // 공명 게이지는 저장해 두고, 공명 중에 맵을 옮기면 남은 시간을 이어 받는다.
-    this.resonanceCharge = parseCharge(this.readResonanceSave(), RESONANCE);
-    this.resonanceUntil = this.carriedResonance !== undefined ? this.now + Math.max(0, this.carriedResonance) : 0;
+    this.resonance.begin(this.now);
     if (this.carriedHp !== undefined) this.player.hp = Phaser.Math.Clamp(Math.round(this.carriedHp), 1, this.player.maxHp);
     // 플레이어 생성 후 습격 무리/보스 접근 대기를 동기화한다.
     this.syncRaidEnemies(false);
@@ -2263,11 +2217,7 @@ export class GameScene extends Phaser.Scene {
     this.hideTalkMarker();
     camera.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       this.player.placeAt(destination.x, destination.y);
-      if (this.companion) {
-        const at = this.companionSpot();
-        this.companion.placeAt(at.x, at.y);
-        this.companion.release();
-      }
+      this.companions.bringToHero(true);
       camera.centerOn(destination.x, destination.y - CAMERA_FOLLOW_OFFSET_Y);
       camera.once(Phaser.Cameras.Scene2D.Events.FADE_IN_COMPLETE, () => {
         this.traveling = false;
@@ -2288,7 +2238,7 @@ export class GameScene extends Phaser.Scene {
     this.hideTalkMarker();
     const data: SceneData = revive
       ? { map: exit.to, at: exit.arrive, awaken: true }
-      : { map: exit.to, at: exit.arrive, hp: this.player.hp, herb: this.herb, resonance: Math.max(0, this.resonanceUntil - this.now) };
+      : { map: exit.to, at: exit.arrive, hp: this.player.hp, herb: this.herb, resonance: this.resonance.carryMs(this.now) };
     const camera = this.cameras.main;
     camera.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.restart(data));
     camera.fadeOut(TRAVEL_FADE_MS, 0, 0, 0);
@@ -2308,7 +2258,7 @@ export class GameScene extends Phaser.Scene {
     this.hideTalkMarker();
     const data: SceneData = {
       map, at, hp: this.player.hp, herb: this.herb,
-      resonance: Math.max(0, this.resonanceUntil - this.now), fadeInMs: 700,
+      resonance: this.resonance.carryMs(this.now), fadeInMs: 700,
     };
     this.time.delayedCall(650, () => {
       if (!this.scene.isActive()) return;
@@ -4063,8 +4013,7 @@ export class GameScene extends Phaser.Scene {
         this.saveQuests();
         this.grantStepRewards(before);
         if (cost) {
-          this.inventory = addGold(this.inventory, -cost);
-          this.saveInventory();
+          this.economy.changeGold(-cost);
           this.refreshInventory();
           this.progressEffects.showPopup(player.x, player.y - 185, `-${cost} G`, '#ffd76a');
         }
@@ -4800,8 +4749,16 @@ export class GameScene extends Phaser.Scene {
   // ---------------------------------------------------------------- 공명
 
   private get resonating(): boolean {
-    return this.now < this.resonanceUntil;
+    return this.resonance.isActive(this.now);
   }
+
+  // 공명 상태를 이전 이름으로도 읽고 쓴다 (장면 곳곳과 화면 테스트가 쓴다)
+  private get resonanceCharge(): number { return this.resonance.charge; }
+  private set resonanceCharge(charge: number) { this.resonance.charge = charge; }
+  private get resonanceUntil(): number { return this.resonance.until; }
+  private set resonanceUntil(until: number) { this.resonance.until = until; }
+  private get resonanceButton(): ActionButton | undefined { return this.resonance?.button; }
+  private get resonanceAura(): Phaser.GameObjects.Graphics | undefined { return this.resonance?.aura; }
 
   /** 공명 중 주는 피해 배율(보조 유형의 축복도 함께 곱한다) */
   private resonanceDamage(): number {
@@ -4809,51 +4766,28 @@ export class GameScene extends Phaser.Scene {
   }
 
   private setResonanceCharge(charge: number): void {
-    if (charge === this.resonanceCharge) return;
-    this.resonanceCharge = charge;
-    try { this.storage?.setItem(RESONANCE_SAVE_KEY, String(charge)); } catch { /* 저장이 막혀도 게임은 계속한다 */ }
-    this.drawOrbs();
-  }
-
-  private readResonanceSave(): string | null {
-    try { return this.storage?.getItem(RESONANCE_SAVE_KEY) ?? null; } catch { return null; }
+    if (this.resonance.setCharge(charge)) this.drawOrbs();
   }
 
   private drawOrbs(): void {
-    this.hud.setOrbs(orbFill(this.resonanceCharge, RESONANCE), this.resonating, resonanceCracked(this.afterglowSave));
+    this.hud.setOrbs(orbFill(this.resonanceCharge, RESONANCE), this.resonating, this.afterglow.cracked);
   }
 
   /** 공명 버튼(또는 F): 구슬 하나를 쓰고 durationMs 동안 강해진다. 남은 시간은 버튼의 원형 대기로 보인다. */
   private updateResonance(time: number): void {
-    const button = this.resonanceButton;
-    if (!button) return;
-    let pressed = button.consumePress();
-    for (const key of this.resonanceKeys) if (Phaser.Input.Keyboard.JustDown(key)) pressed = true;
-    const wasActive = this.resonanceAura?.visible ?? false;
-    const active = this.resonating;
-    const ready = this.player.alive && !this.opening && canResonate(this.resonanceCharge, RESONANCE, active);
-    if (pressed && ready) {
-      this.resonanceUntil = time + RESONANCE.durationMs;
+    const { press, toggled } = this.resonance.update(time, this.player, this.player.alive && !this.opening, this.afterglow.cracked);
+    if (press === 'started') {
       this.setResonanceCharge(this.resonanceCharge - RESONANCE.cost);
       this.questEvent({ type: 'resonance' });
       this.hud.showCallout('공명!');
       this.cameras.main.flash(160, 255, 215, 120);
       this.impacts.dust(this.player.x, this.player.y, 8, time, 60);
-    } else if (pressed && !active && resonanceCracked(this.afterglowSave)) {
+    } else if (press === 'cracked') {
       this.hud.showCallout('공명 구슬에 금이 가 있다');
-    } else if (pressed && !active) {
+    } else if (press === 'empty') {
       this.hud.showCallout('공명 구슬이 모자라다');
     }
-    const on = this.resonating;
-    button.setEnabled(on || ready);
-    button.setCooldown(on ? this.resonanceUntil - time : 0, RESONANCE.durationMs);
-    const aura = this.resonanceAura;
-    if (aura) {
-      aura.setVisible(on);
-      if (on) aura.setPosition(this.player.x, this.player.y).setDepth(this.player.depth - 1)
-        .setAlpha(0.65 + 0.35 * Math.sin(time / 120));
-    }
-    if (on !== wasActive) this.drawOrbs();
+    if (toggled) this.drawOrbs();
   }
 
   /** 기술 칸의 글자: 빈 칸은 비워 두고 흐리게, 기술이 든 칸은 이름 한 줄(작은 칸이라 대기 초와 겹치지 않게). */
@@ -4874,9 +4808,9 @@ export class GameScene extends Phaser.Scene {
     for (const key of this.potionKeys) if (Phaser.Input.Keyboard.JustDown(key)) pressed = true;
     if (this.opening) pressed = false;
     const player = this.player;
-    const ready = time >= this.nextFlaskAt && player.alive && canDrink(this.flask, player.hp, player.maxHp);
+    const ready = player.alive && this.economy.canDrink(time, player.hp, player.maxHp);
     button.setEnabled(ready);
-    button.setCooldown(Math.max(0, this.nextFlaskAt - time), FLASK.cooldownMs);
+    button.setCooldown(this.economy.flaskCooldown(time), FLASK.cooldownMs);
     if (pressed && ready) this.drinkFlask();
     else if (pressed && this.flask.left <= 0 && player.alive) this.hud.showCallout('물약 병이 비었다 · 치유소에서 다시 채울 수 있다');
   }
@@ -4884,14 +4818,11 @@ export class GameScene extends Phaser.Scene {
   /** 물약 병에서 한 모금 마신다. 완료한 퀘스트의 회복량 강화를 적용한다. */
   private drinkFlask(): boolean {
     const player = this.player;
-    const result = drinkFlask(this.flask, player.hp, player.maxHp, questFlaskHealBonus(this.quests));
-    if (!result || this.now < this.nextFlaskAt) return false;
-    this.flask = result.flask;
-    this.nextFlaskAt = this.now + FLASK.cooldownMs;
-    player.hp += result.heal;
-    this.showDamage(player.x, player.y - 190, result.heal, '#7dff8a', 38);
+    const heal = this.economy.drink(this.now, player.hp, player.maxHp, questFlaskHealBonus(this.quests));
+    if (heal === undefined) return false;
+    player.hp += heal;
+    this.showDamage(player.x, player.y - 190, heal, '#7dff8a', 38);
     this.effects.startPotionGlow(player, this.now);
-    saveFlask(this.storage, this.flask);
     this.drawHud();
     this.refreshFlaskButton();
     this.questEvent({ type: 'item' });
@@ -4900,28 +4831,20 @@ export class GameScene extends Phaser.Scene {
 
   /** 치유소에서 물약 병을 가득 채운다. 채운 만큼(0이면 이미 가득) 돌려준다. */
   private refillFlask(): number {
-    const before = this.flask.left;
-    this.flask = refillFlask(this.flask);
-    saveFlask(this.storage, this.flask);
+    const filled = this.economy.refillFlask();
     this.refreshFlaskButton();
-    return this.flask.left - before;
+    return filled;
   }
 
   /** 퀘스트 저장이 먼저 끝났으면 다음 로드에서 아직 받지 못한 단계 보상을 반영한다. */
   private claimStepFlaskCharges(): boolean {
-    const next = applyStepFlaskCharges(this.flask, earnedStepFlaskCharges(this.quests));
-    if (next === this.flask) return false;
-    this.flask = next;
-    saveFlask(this.storage, this.flask);
-    return true;
+    return this.economy.claimStepCharges(earnedStepFlaskCharges(this.quests));
   }
 
   /** 퀘스트 보상으로 병을 채우거나 키운다. */
   private applyFlaskReward(reward: { refill?: boolean; charges?: number; heal?: number }, oldHeal: number): void {
     const oldCapacity = flaskMax(this.flask), oldCharges = this.flask.left;
-    if (reward.charges) this.flask = upgradeFlask(this.flask, { charges: reward.charges });
-    if (reward.refill) this.flask = refillFlask(this.flask);
-    saveFlask(this.storage, this.flask);
+    this.economy.applyFlaskReward(reward);
     this.refreshFlaskButton();
     this.showFlaskUpgrade(oldHeal, oldCapacity, oldCharges);
   }
@@ -4956,8 +4879,8 @@ export class GameScene extends Phaser.Scene {
     this.blockButton?.consumePress();
     this.keyboardBlockPressed = false;
     this.parryBufferLeft = 0;
-    this.resonanceButton?.consumePress();
-    for (const key of [...this.blockKeys, ...this.resonanceKeys]) Phaser.Input.Keyboard.JustDown(key);
+    this.resonance.drainInput();
+    for (const key of this.blockKeys) Phaser.Input.Keyboard.JustDown(key);
     for (const key of this.potionKeys) Phaser.Input.Keyboard.JustDown(key);
   }
 
@@ -4970,10 +4893,8 @@ export class GameScene extends Phaser.Scene {
   /** 소모품을 쓴다: 느려짐을 푼다. 효과가 없으면 쓰지 않는다. */
   private useBagItem(id: ItemId): boolean {
     const player = this.player;
-    const result = useConsumable(this.inventory, id, this.useStatus());
-    if (!result || this.now < this.nextUseAt) return false;
-    this.inventory = result.inventory;
-    this.nextUseAt = this.now + USE_COOLDOWN_MS;
+    const result = this.economy.useItem(id, this.useStatus(), this.now);
+    if (!result) return false;
     if (result.cured) {
       this.slowedUntil = 0;
       this.slowSpeedScale = ASH_SLOW.speedScale;
@@ -4981,7 +4902,6 @@ export class GameScene extends Phaser.Scene {
     }
     this.impacts.dust(player.x, player.y, 3, this.now, 30);
     this.drawHud();
-    this.saveInventory();
     this.refreshInventory();
     return true;
   }
@@ -4989,10 +4909,9 @@ export class GameScene extends Phaser.Scene {
   /** 몬스터 보상을 바로 줍는다. 몬스터 레벨에 비례해 골드가 늘며, 슬라임은 점액을 떨어뜨린다(승급 재료는 퀘스트 보상으로만 얻는다). */
   private collectDrop(x: number, y: number, enemy: Enemy): void {
     const drop = enemyDrop(enemy.kind, Math.random, enemy.level);
-    this.inventory = applyDrop(this.inventory, drop);
+    this.economy.collect(drop);
     this.progressEffects.showPopup(x, y - 150, `+${drop.gold} G`, '#ffd23f');
     drop.items.forEach((item, i) => this.progressEffects.showPopup(x, y - 120 + i * 26, `${ITEMS[item.id].name} +${item.count}`, '#a8f0ff'));
-    this.saveInventory();
     this.refreshInventory();
   }
 
@@ -5013,30 +4932,11 @@ export class GameScene extends Phaser.Scene {
     enhance: Array<{ slot: EnhanceSlotId; levels: number }> = [],
   ): void {
     if (gold === 0 && items.length === 0 && gear.length === 0 && promote.length === 0 && enhance.length === 0) return;
-    this.inventory = addGold(this.inventory, gold);
-    for (const item of items) this.inventory = addItem(this.inventory, item.id, item.count);
-    const beforeGear = this.character.gear;
-    const enhanceLabels: string[] = [];
-    if (promote.length) {
-      let nextGear = this.character.gear;
-      for (const req of promote) {
-        const res = grantSlotRank(nextGear, req.slot, req.targetRank);
-        nextGear = res.gear;
-      }
-      this.character = { ...this.character, gear: nextGear };
-    }
+    this.economy.receive(gold, items);
+    const { before: beforeGear, enhanced } = this.economy.grantGear({ promote, enhance, gear });
     // 무료 강화 (1장 서브 '담금질 재료': 도란이 무기를 +1 강화해 준다)
-    for (const req of enhance) {
-      const res = grantEnhance(this.character.gear, req.slot, req.levels);
-      this.character = { ...this.character, gear: res.gear };
-      enhanceLabels.push(`${SLOT_INFO[req.slot].name} 강화 +${res.level}!`);
-    }
-    if (gear.length) {
-      // 보상 장신구는 가방에 들어간다. 장비 창에서 장신구 칸에 낀다.
-      for (const id of gear) this.character = { ...this.character, gear: addGear(this.character.gear, id) };
-    }
+    const enhanceLabels = enhanced.map(({ slot, level }) => `${SLOT_INFO[slot].name} 강화 +${level}!`);
     if (promote.length || enhance.length) this.applyCharacterChange();
-    else if (gear.length) this.saveCharacter();
     if (promote.length) this.showGearPromotion(beforeGear, promote.map(req => req.slot));
 
     const player = this.player;
@@ -5047,7 +4947,6 @@ export class GameScene extends Phaser.Scene {
       ...gear.map((id) => `${GEAR[id].name} 획득`),
     ].filter(Boolean);
     labels.forEach((label, i) => this.progressEffects.showPopup(player.x, player.y - 150 + i * 28, label, i === 0 && gold ? '#ffd23f' : '#a8f0ff'));
-    this.saveInventory();
     this.refreshInventory();
   }
 
@@ -5149,7 +5048,6 @@ export class GameScene extends Phaser.Scene {
       player.setMaxHp(max, false);
       if (max > beforeHp && player.alive) player.hp = Math.min(max, player.hp + (max - beforeHp));
     }
-    this.saveCharacter();
     this.drawHud();
     this.characterPanel?.refresh(this.characterView());
   }
@@ -5160,7 +5058,7 @@ export class GameScene extends Phaser.Scene {
       this.characterPanel?.setStatus('남은 포인트가 없어요. 레벨이 오르면 받을 수 있어요.', true);
       return;
     }
-    this.character = { ...this.character, alloc: next };
+    this.economy.setAlloc(next);
     this.applyCharacterChange();
     this.characterPanel?.setStatus(`능력치를 올렸어요 · 남은 포인트 ${pointsLeft(this.progress.level, next)}`);
   }
@@ -5170,21 +5068,18 @@ export class GameScene extends Phaser.Scene {
       this.characterPanel?.setStatus('이 칸에는 낄 수 없어요.', true);
       return;
     }
-    this.character = { ...this.character, gear: next };
+    this.economy.setGear(next);
     this.applyCharacterChange();
     this.characterPanel?.setStatus(message);
   }
 
   private enhanceGearSlot(slot: EnhanceSlotId): void {
     const shop = this.characterPanel?.shop ?? 'doran';
-    const result = enhanceSlot(this.inventory, this.character.gear, slot, shop);
+    const result = this.economy.enhance(slot, shop);
     if (!result) {
       this.characterPanel?.setStatus('골드가 부족해 강화할 수 없어요.', true);
       return;
     }
-    this.inventory = result.inventory;
-    this.character = { ...this.character, gear: result.gear };
-    this.saveInventory();
     this.refreshInventory();
     this.applyCharacterChange();
     this.characterPanel?.setStatus(`${SLOT_INFO[slot].name} +${result.level} 강화 · −${result.cost} G`);
@@ -5204,17 +5099,12 @@ export class GameScene extends Phaser.Scene {
       this.characterPanel?.setStatus(msg, true);
       return;
     }
-    const recipe = promotionRecipe(slot, current);
-    const result = promoteSlotWithCost(this.inventory, this.character.gear, slot, shop, CURRENT_CHAPTER_MAX_RANK);
-    if (!result) {
-      const needGold = recipe && this.inventory.gold < recipe.gold;
-      this.characterPanel?.setStatus(needGold ? '승급에 필요한 골드가 부족해요.' : '승급에 필요한 재료가 부족해요.', true);
+    const beforeGear = this.character.gear;
+    const result = this.economy.promote(slot, shop, CURRENT_CHAPTER_MAX_RANK);
+    if (typeof result === 'string') {
+      this.characterPanel?.setStatus(result === 'gold' ? '승급에 필요한 골드가 부족해요.' : '승급에 필요한 재료가 부족해요.', true);
       return;
     }
-    const beforeGear = this.character.gear;
-    this.inventory = result.inventory;
-    this.character = { ...this.character, gear: result.gear };
-    this.saveInventory();
     this.refreshInventory();
     this.applyCharacterChange();
     this.showGearPromotion(beforeGear, [slot]);
@@ -5266,16 +5156,11 @@ export class GameScene extends Phaser.Scene {
   }
 
   private tradeGear(id: GearId, type: 'buy' | 'sell'): void {
-    const result = type === 'buy' ? buyGear(this.inventory, this.character.gear, id, this.characterPanel?.shop ?? 'doran') : sellGear(this.inventory, this.character.gear, id);
-    if (!result) {
+    if (!this.economy.tradeGear(id, type, this.characterPanel?.shop ?? 'doran')) {
       this.characterPanel?.setStatus('거래할 수 없어요. 골드와 보유 수량을 확인해 주세요.', true);
       return;
     }
-    this.inventory = result.inventory;
-    this.character = { ...this.character, gear: result.gear };
-    this.saveInventory();
     this.refreshInventory();
-    this.saveCharacter();
     this.characterPanel?.refresh(this.characterView());
     const def = GEAR[id];
     this.characterPanel?.setStatus(type === 'buy' ? `${def.name} 구매 · −${def.price} G · 장비 탭 장신구 칸에 낄 수 있어요` : `${def.name} 판매 · +${def.sellPrice} G`);
@@ -5315,21 +5200,9 @@ export class GameScene extends Phaser.Scene {
     return true;
   }
 
-  private loadCharacter(): CharacterData {
-    try {
-      return parseCharacter(this.storage?.getItem(CHARACTER_SAVE_KEY) ?? null, this.progress.level);
-    } catch {
-      return newCharacter();
-    }
-  }
-
-  private saveCharacter(): void {
-    try {
-      this.storage?.setItem(CHARACTER_SAVE_KEY, serializeCharacter(this.character));
-    } catch {
-      // 저장소가 막혀 있으면 이번 실행 동안만 기억한다.
-    }
-  }
+  /** 브라우저 테스트와 장면의 옛 이름: 분배한 능력치와 장비는 EconomySystem에 있다. */
+  private get character(): CharacterData { return this.economy.character; }
+  private set character(next: CharacterData) { this.economy.character = next; }
 
   /** 가방이나 상점을 연다. 상점이면 shop이 파는 물건을 보여 준다. */
   private openItemPanel(mode: 'bag' | 'shop', shop: ShopId = 'merina'): void {
@@ -5378,8 +5251,7 @@ export class GameScene extends Phaser.Scene {
       this.itemPanel?.setStatus('거래할 수 없어요. 골드와 보유 수량을 확인해 주세요.', true);
       return;
     }
-    this.inventory = next;
-    this.saveInventory();
+    this.economy.setInventory(next);
     this.refreshInventory();
     this.itemPanel?.refresh(this.inventory);
     const item = ITEMS[action.id];
@@ -5397,25 +5269,19 @@ export class GameScene extends Phaser.Scene {
   /** 물약 버튼의 글자: 남은 횟수/최대 횟수 */
   private refreshFlaskButton(): void {
     const button = this.potionButton;
-    button?.setLabel(`물약 ${this.flask.left}/${flaskMax(this.flask)}`);
-    button?.setCooldown(Math.max(0, this.nextFlaskAt - this.now), FLASK.cooldownMs);
+    button?.setLabel(this.economy.flaskLabel());
+    button?.setCooldown(this.economy.flaskCooldown(this.now), FLASK.cooldownMs);
   }
 
-  private loadInventory(): Inventory {
-    try {
-      return parseInventory(this.storage?.getItem(INVENTORY_SAVE_KEY) ?? null);
-    } catch {
-      return { gold: 0, items: {} };
-    }
-  }
-
-  private saveInventory(): void {
-    try {
-      this.storage?.setItem(INVENTORY_SAVE_KEY, serializeInventory(this.inventory));
-    } catch {
-      // 저장소가 막혀 있으면 이번 실행 동안만 기억한다.
-    }
-  }
+  /** 브라우저 테스트와 장면의 옛 이름: 가진 것은 EconomySystem에 있다. */
+  private get inventory(): Inventory { return this.economy.inventory; }
+  private set inventory(next: Inventory) { this.economy.inventory = next; }
+  private get flask(): FlaskState { return this.economy.flask; }
+  private set flask(next: FlaskState) { this.economy.flask = next; }
+  private get nextFlaskAt(): number { return this.economy.nextFlaskAt; }
+  private set nextFlaskAt(at: number) { this.economy.nextFlaskAt = at; }
+  private get nextUseAt(): number { return this.economy.nextUseAt; }
+  private set nextUseAt(at: number) { this.economy.nextUseAt = at; }
 
   /** 미니맵이 다시 그릴 때만 부른다. */
   private readonly collectMinimap = () => ({
@@ -5425,7 +5291,7 @@ export class GameScene extends Phaser.Scene {
       ...[...chapterSpots(this.quests, this.mapId), ...chapterTwoSpots(this.quests, this.mapId)].map(spot => ({ x: spot.x, y: spot.y, marker: 'target' as const })),
     ],
     enemies: this.enemies.filter((e) => e.character.alive).map((e) => ({ x: e.character.x, y: e.character.y })),
-    glows: this.afterglowHere() ? [{ x: this.afterglowHere()!.x, y: this.afterglowHere()!.y }] : [],
+    glows: this.afterglow.here() ? [{ x: this.afterglow.here()!.x, y: this.afterglow.here()!.y }] : [],
   });
 
   /** 몬스터의 돌진이 닿는 순간. 화살표 함수라서 콜백으로 그대로 넘길 수 있다. */
@@ -5585,7 +5451,7 @@ export class GameScene extends Phaser.Scene {
         player.knockback.set(awayX * BLOCK.perfectRecoil, awayY * BLOCK.perfectRecoil * VERTICAL_SPEED_RATIO);
         // 패링마다 공명 구슬이 1/3씩 차고(보스 연타 파훼 시 +1 보너스), 충돌 지점에서 공명 조각이 HUD 구슬로 빨려 들어간다.
         // 잔광을 되찾기 전에는 구슬에 금이 가 있어 차지 않는다(story/afterglow.ts).
-        if (!resonanceCracked(this.afterglowSave)) {
+        if (!this.afterglow.cracked) {
           const bonusParts = chainBreak ? BLOCK.chainBreakResonanceBonus : 0;
           const prevCharge = this.resonanceCharge;
           const nextCharge = addResonanceParts(chargeOnParry(prevCharge, RESONANCE), bonusParts, maxCharge(RESONANCE));
@@ -5968,7 +5834,7 @@ export class GameScene extends Phaser.Scene {
   private gainAbsorb(enemy: Enemy, tiers: number): void {
     const element = absorbElementOf(enemy.kind);
     // 잔광을 되찾기 전에는 정밀 패링으로 담는 힘이 1단까지만 찬다(story/afterglow.ts).
-    const cap = absorbTierCap(this.afterglowSave, ABSORB.maxTier);
+    const cap = this.afterglow.absorbCap(ABSORB.maxTier);
     const next = absorbParry(this.absorb, element, tiers);
     this.absorb = next.tier > cap ? { ...next, tier: cap } : next;
     this.syncAbsorbHud();
@@ -6243,7 +6109,7 @@ export class GameScene extends Phaser.Scene {
     player.invulnerableUntil = Math.max(player.invulnerableUntil, now + 450);
 
     // 공명 구슬 1칸(3조각) 통째 충전 (잔광을 되찾기 전에는 금이 가 있어 차지 않는다)
-    if (!resonanceCracked(this.afterglowSave)) {
+    if (!this.afterglow.cracked) {
       const prevCharge = this.resonanceCharge;
       const nextCharge = addResonanceParts(prevCharge, BLOCK.unboundResonanceParts, maxCharge(RESONANCE));
       this.setResonanceCharge(nextCharge);
@@ -6829,21 +6695,13 @@ export class GameScene extends Phaser.Scene {
 
   /** 저장된 동료를 읽는다. 개발 빌드에서는 ?companion=joan으로 정할 수 있다(?companion=none은 해제). */
   private loadCompanion(): void {
-    let id: CompanionId | undefined;
-    try { id = parseCompanion(this.storage?.getItem(COMPANION_SAVE_KEY) ?? null); } catch { id = undefined; }
-    if (import.meta.env.DEV) {
-      const fromUrl = new URLSearchParams(location.search).get('companion');
-      if (fromUrl === 'none') id = undefined;
-      else if (isCompanionId(fromUrl)) id = fromUrl;
-    }
-    // 3장 메인 2에서 강길 끝 나루터에 닿은 뒤로 조안은 동료가 아니다(나루터에 서 있다가 나루로 돌아간다).
-    if (id === 'joan' && joanLeftParty(this.quests)) {
-      id = undefined;
-      try { this.storage?.removeItem(COMPANION_SAVE_KEY); } catch { /* 저장소가 막히면 이번 실행 동안만 */ }
-    }
-    // 3장 메인 3: 연못골에서는 카야가 함께 싸운다(저장하지 않는 손님, 연못골을 떠나면 따라오지 않는다).
-    if (kayaFightsAlong(this.quests, this.mapId)) id = 'kaya';
-    this.companionId = id;
+    this.companions.load({
+      urlCompanion: import.meta.env.DEV ? new URLSearchParams(location.search).get('companion') : undefined,
+      // 3장 메인 2에서 강길 끝 나루터에 닿은 뒤로 조안은 동료가 아니다(나루터에 서 있다가 나루로 돌아간다).
+      left: (id) => id === 'joan' && joanLeftParty(this.quests),
+      // 3장 메인 3: 연못골에서는 카야가 함께 싸운다(저장하지 않는 손님, 연못골을 떠나면 따라오지 않는다).
+      guest: kayaFightsAlong(this.quests, this.mapId) ? 'kaya' : undefined,
+    });
   }
 
   /**
@@ -6907,8 +6765,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     this.storyChoice?.open(() => {
-      this.inventory = addGold(this.inventory, -REN_REMAINDER);
-      this.saveInventory();
+      this.economy.changeGold(-REN_REMAINDER);
       this.refreshInventory();
       this.progressEffects.showPopup(this.player.x, this.player.y - 185, `-${REN_REMAINDER} G`, '#ffd76a');
       finish('paid');
@@ -6922,83 +6779,50 @@ export class GameScene extends Phaser.Scene {
 
   /** 동료를 정하거나(이야기에서 부른다) 떠나보낸다. 저장되어 맵을 옮기거나 다시 켜도 이어진다. */
   setCompanion(id: CompanionId | undefined): void {
-    const wasGuest = !!this.companionId && !!COMPANIONS[this.companionId].guest;
-    this.companionId = id;
-    // 함께 싸우는 손님(카야)은 저장하지 않는다. 손님이 떠날 때도 저장된 동료를 지우지 않는다.
-    try {
-      if (id && !COMPANIONS[id].guest) this.storage?.setItem(COMPANION_SAVE_KEY, id);
-      else if (!id && !wasGuest) this.storage?.removeItem(COMPANION_SAVE_KEY);
-    } catch { /* 저장소가 막히면 이번 실행 동안만 */ }
-    this.companion?.destroy();
-    this.companion = undefined;
-    this.companionDownAt = undefined;
-    this.spawnCompanion();
-  }
-
-  /** 주인공 뒤(걸을 수 있으면)에 동료를 세운다. */
-  private spawnCompanion(): void {
-    if (!this.companionId || this.companion || !this.player) return;
-    const at = this.companionSpot();
-    const npc = new Npc(this, companionNpcDef(this.companionId, at));
-    npc.setBattle(true);
-    this.companion = npc;
+    this.companions.set(id);
   }
 
   /** 동료가 설 자리: 주인공 뒤, 막혀 있으면 주인공 옆, 그것도 막히면 주인공 자리 */
   private companionSpot(): { x: number; y: number } {
-    const p = this.player;
-    const facing = { x: p.facing || 1, y: 0.4 };
-    for (const spot of [followSpot(p, facing), followSpot(p, { x: -facing.x, y: 0.4 }), { x: p.x, y: p.y + 40 }]) {
-      if (this.walkArea.contains(spot.x, spot.y) && this.npcCanStand(spot.x, spot.y)) return spot;
-    }
-    return { x: p.x, y: p.y };
+    return this.companions.spot();
   }
 
   /** 적이 노리거나 칠 수 있는 동료 (쓰러져 있거나 숨어 있으면 없음) */
   private companionFighters(): Npc[] {
-    const c = this.companion;
-    return c && c.visible && c.canFight ? [c] : [];
+    return this.companions.fighters();
   }
 
   /** 주인공이 패링·저스트 회피로 휘청이게 한 적을 동료가 먼저 노린다. */
   private focusCompanion(enemy: Enemy): void {
-    if (this.companion) this.companionFocus = { enemy, until: this.now + COMPANION.focusMs };
+    this.companions.focus(enemy, this.now);
   }
 
-  /**
-   * 동료: 연출과 보스전(결계) 동안에는 물러나 있고, 쓰러졌으면 recoverMs 뒤 다시 일어난다.
-   * 주인공 가까이(leash)에 적이 있으면 수비대와 같은 전투(NpcFighter)로 싸우고, 없으면 주인공을 따라온다.
-   */
+  /** 동료가 장면에서 읽는 것: 지금 주인공과 걷는 땅(결계가 서면 바뀐다) */
+  private readonly companionHost: CompanionHost = (() => {
+    const scene = this;
+    return {
+      scene,
+      get hero() { return scene.player; },
+      get walkArea() { return scene.walkArea; },
+      canStand: (x: number, y: number) => scene.npcCanStand(x, y),
+    };
+  })();
+
   private updateCompanion(time: number, dt: number): void {
-    const c = this.companion;
-    if (!c) return;
-    // 보스전(결계) 동안 동료는 물러나 있다. 손님(카야)은 결계 안에서 물풀 덩굴이를 맡아 함께 싸운다.
-    const guest = !!this.companionId && !!COMPANIONS[this.companionId].guest;
-    const away = !!this.opening || (this.arena !== undefined && !guest);
-    c.setVisible(!away);
-    if (away) return;
-    if (c.downed) {
-      this.companionDownAt ??= time;
-      if (time < this.companionDownAt + COMPANION.recoverMs) return;
-      c.revive();
-      this.companionDownAt = undefined;
-    }
-    const hero = this.player;
-    const focus = this.companionFocus && time < this.companionFocus.until && this.companionFocus.enemy.character.alive ? this.companionFocus.enemy : undefined;
-    if (!focus) this.companionFocus = undefined;
-    const targets = this.enemies.map((e, id) => {
-      const ok = canEngage({ x: e.character.x, y: e.character.y, alive: e.character.alive && e.state !== 'dead' && !e.untouchable, boss: e.boss || !!e.midBoss }, hero);
-      return { id, x: e.character.x, y: e.character.y, alive: ok && (!focus || e === focus), attacking: e.state === 'windup' };
+    this.companions.update(time, dt, {
+      cutscene: !!this.opening,
+      arenaUp: this.arena !== undefined,
+      enemies: this.enemies,
+      acts: (npc, focused) => this.allyActs(npc, time, (enemy) => companionDamage(this.stats.damageMin, this.stats.damageMax, focused(enemy))),
+      allies: () => this.combatAllies(),
     });
-    const near = targets.some((t) => t.alive && Math.hypot(t.x - c.x, t.y - c.y) <= NPC_COMBAT.engageRadius);
-    if (near || c.fighting) {
-      c.updateCombat(time, dt, targets, this.walkArea, this.npcCanStand,
-        this.allyActs(c, time, (enemy) => companionDamage(this.stats.damageMin, this.stats.damageMax, enemy === focus)),
-        this.combatAllies());
-      return;
-    }
-    c.followHero(hero, dt, PLAYER_SPEED, this.walkArea, followPlan(c, hero), this.companionSpot());
   }
+
+  /** 브라우저 테스트와 장면의 옛 이름: 동료는 CompanionSystem에 있다. */
+  private get companion(): Npc | undefined { return this.companions?.npc; }
+  private get companionId(): CompanionId | undefined { return this.companions?.id; }
+  private get companionDownAt(): number | undefined { return this.companions?.downAt; }
+  private set companionDownAt(at: number | undefined) { this.companions.downAt = at; }
 
   // ---------------------------------------------------------------- 보스전 결계
 
@@ -7033,12 +6857,9 @@ export class GameScene extends Phaser.Scene {
     this.baseWalkArea = this.walkArea;
     this.arena = fixed ? { ...fixed } : chooseArena(this.player, this.map.bounds, this.arenaOpen);
     // 이 맵에 잔광이 남아 있으면 결계의 정중앙으로 옮긴다: 싸우면서 가운데로 들어가 되찾는다(story/afterglow.ts).
-    if (this.afterglowHere()) {
+    if (this.afterglow.here()) {
       const base = this.baseWalkArea;
-      const spot = arenaCenterSpot(this.arena, (x, y) => base.contains(x, y));
-      this.afterglowSave = moveAfterglow(this.afterglowSave, this.mapId, spot);
-      this.saveAfterglow();
-      this.placeAfterglowGlow();
+      this.afterglow.moveTo(arenaCenterSpot(this.arena, (x, y) => base.contains(x, y)), this.now);
     }
     this.arenaClosed = false;
     this.arenaFadeAt = undefined;
@@ -7073,11 +6894,8 @@ export class GameScene extends Phaser.Scene {
     this.walkArea = base.fenced((x, y) => insideArena(arena, x, y));
     this.arenaClosed = true;
     // 결계 안에서 함께 싸우는 손님(카야)이 고리 밖에 있었으면 주인공 곁으로 들인다.
-    const guest = this.companion;
-    if (guest && this.companionId && COMPANIONS[this.companionId].guest && !insideArena(arena, guest.x, guest.y)) {
-      const at = this.companionSpot();
-      guest.placeAt(at.x, at.y);
-    }
+    const guest = this.companions.npc;
+    if (guest && this.companions.guest && !insideArena(arena, guest.x, guest.y)) this.companions.bringToHero();
   }
 
   /** 보스를 쓰러뜨리면 결계가 걷히고, 걸을 수 있는 영역과 물러났던 병사들이 돌아온다. */
@@ -7220,69 +7038,15 @@ export class GameScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- 잔광 (쓰러짐, story/afterglow.ts)
 
-  private loadAfterglow(): AfterglowSave {
-    try { return parseAfterglow(this.storage?.getItem(AFTERGLOW_SAVE_KEY) ?? null, Object.keys(MAPS)); } catch { return EMPTY_AFTERGLOW_SAVE; }
-  }
-
-  private saveAfterglow(): void {
-    try { this.storage?.setItem(AFTERGLOW_SAVE_KEY, serializeAfterglow(this.afterglowSave)); } catch { /* 저장이 막혀도 이번 실행 동안은 기억한다 */ }
-  }
-
-  /** 이 맵에 남은 잔광 */
-  private afterglowHere(): Afterglow | undefined {
-    const a = this.afterglowSave.afterglow;
-    return a && a.map === this.mapId ? a : undefined;
-  }
-
-  private placeAfterglowGlow(): void {
-    this.afterglowGlow?.destroy();
-    this.afterglowGlow = undefined;
-    const a = this.afterglowHere();
-    if (!a) return;
-    this.afterglowGlow = this.add.graphics().setDepth(a.y + 1).setName('afterglow');
-    this.drawAfterglowGlow(this.now);
-  }
-
-  /** 잔광: 바닥의 옅은 빛과, 그 위에 떠 있는 눈물방울 같은 흰금빛 한 점 */
-  private drawAfterglowGlow(time: number): void {
-    const a = this.afterglowHere(), g = this.afterglowGlow;
-    if (!a || !g) return;
-    const pulse = 1 + 0.12 * Math.sin(time / 260);
-    const r = 7 * pulse, x = a.x, y = a.y - 48 - 6 * Math.sin(time / 520);
-    g.clear();
-    g.fillStyle(0xffe6a0, 0.18).fillEllipse(a.x, a.y, 80 * pulse, 80 * VERTICAL_SPEED_RATIO * pulse);
-    for (let i = 4; i >= 1; i--) g.fillStyle(0xffe6a0, 0.07 * (5 - i)).fillCircle(x, y, r * (1 + i * 1.1));
-    g.fillStyle(0xfffbea, 1).fillCircle(x, y, r);
-    g.fillTriangle(x - r * 0.86, y - r * 0.5, x + r * 0.86, y - r * 0.5, x, y - r * 2.4);
-  }
-
-  /** 잔광을 비추고, 시온이 닿으면 되찾는다. */
+  /** 잔광을 비추고, 시온이 닿으면 되찾는다: 골드·공명이 돌아오고 금이 사라진다. */
   private updateAfterglow(time: number): void {
-    const a = this.afterglowHere();
-    if (!a) return;
-    this.drawAfterglowGlow(time);
     // 보스 등장 경고 동안에는 줍지 못한다: 결계 정중앙의 잔광은 보스가 내려앉은 뒤 싸우면서 되찾는다.
-    if (!this.player.alive || this.opening || this.traveling || this.menuOpen() || this.bossWarningEnd !== undefined || this.holdoutWarningEnd !== undefined) return;
-    if (Math.hypot(this.player.x - a.x, this.player.y - a.y) <= AFTERGLOW.pickupRadius) this.reclaimAfterglow();
-  }
-
-  /** 잔광을 되찾는다: 골드·공명이 돌아오고 금이 사라진다. */
-  private reclaimAfterglow(): void {
-    const a = this.afterglowHere();
-    if (!a) return;
-    const result = recoverAfterglow(this.afterglowSave);
-    this.afterglowSave = result.save;
-    this.saveAfterglow();
-    this.afterglowGlow?.destroy();
-    this.afterglowGlow = undefined;
-    // 빛이 시온에게 날아든다.
-    const spark = this.add.graphics().setDepth(DEPTH_LIGHTING + 3);
-    spark.fillStyle(0xffe6a0, 0.35).fillCircle(0, 0, 22).fillStyle(0xfffbea, 1).fillCircle(0, 0, 9);
-    spark.setPosition(a.x, a.y - 48);
-    this.tweens.add({ targets: spark, x: this.player.x, y: this.player.y - 90, scale: 0.4, duration: 420, ease: 'Sine.In', onComplete: () => spark.destroy() });
+    const canPickUp = this.player.alive && !this.opening && !this.traveling && !this.menuOpen()
+      && this.bossWarningEnd === undefined && this.holdoutWarningEnd === undefined;
+    const result = this.afterglow.update(time, this.player, canPickUp);
+    if (!result) return;
     if (result.gold > 0) {
-      this.inventory = { ...this.inventory, gold: this.inventory.gold + result.gold };
-      this.saveInventory();
+      this.economy.changeGold(result.gold);
       this.refreshInventory();
     }
     this.setResonanceCharge(Math.min(maxCharge(RESONANCE), result.resonance));
@@ -7297,36 +7061,28 @@ export class GameScene extends Phaser.Scene {
    * 앞의 잔광은 사라진다. 전투 수련을 마치기 전에는 남기지 않는다.
    */
   private leaveAfterglow(): void {
-    this.afterglowNote = '';
+    this.afterglow.note = '';
     if (this.opening) return;
     if (!afterglowApplies(this.quests)) {
-      this.afterglowNote = '전투 수련 중이라 쓰러져도 잃는 것이 없다 · 수련(칼끝의 울림)을 마치면 쓰러진 자리에 골드와 공명이 남는다';
+      this.afterglow.note = AFTERGLOW_TRAINING_NOTE;
       return;
     }
-    const player = this.player;
     const base = this.baseWalkArea ?? this.walkArea;
-    const spot = afterglowSpot(player, this.arena, (x, y) => base.contains(x, y));
-    const { save, lost } = dropAfterglow(this.afterglowSave, {
-      map: this.mapId, x: spot.x, y: spot.y, gold: this.inventory.gold, resonance: this.resonanceCharge,
-    });
-    const kept = save.afterglow!;
-    this.afterglowSave = save;
-    this.saveAfterglow();
+    const spot = afterglowSpot(this.player, this.arena, (x, y) => base.contains(x, y));
+    this.afterglow.leave({ map: this.mapId, x: spot.x, y: spot.y, gold: this.inventory.gold, resonance: this.resonanceCharge }, this.now);
     if (this.inventory.gold > 0) {
-      this.inventory = { ...this.inventory, gold: 0 };
-      this.saveInventory();
+      this.economy.changeGold(-this.economy.gold);
       this.refreshInventory();
     }
     this.resonanceUntil = 0;
     this.setResonanceCharge(0);
     this.drawOrbs();
-    this.placeAfterglowGlow();
-    const place = MAPS[kept.map].name;
-    const lines = [`쓰러진 자리(${place})에 빛 한 점이 남았다 · 골드 ${kept.gold} · 공명 구슬 전부`];
-    lines.push('되찾기 전까지 공명 구슬에 금이 간다 · 쓰러진 자리로 돌아가 빛에 닿으면 되찾는다');
-    if (lost) lines.push(`앞서 남긴 빛(골드 ${lost.gold})은 어둠에 삼켜졌다.`);
-    this.afterglowNote = lines.join('\n');
   }
+
+  // 화면 테스트가 보는 잔광 상태
+  private get afterglowSave(): AfterglowSave { return this.afterglow.save; }
+  private get afterglowGlow(): boolean { return this.afterglow.glowing; }
+  private get afterglowNote(): string { return this.afterglow.note; }
 
   /** 쓰러진 뒤 쉼터에서 깨어난다: 어둠 속 빛 한 점 연출 뒤, 꿈 혼잣말과 그 자리 사람의 물음. */
   private startAwaken(): void {
@@ -7344,7 +7100,7 @@ export class GameScene extends Phaser.Scene {
       this.traveling = false;
       this.clearHoldInputs();
       const present = (npc: string) => this.npcs.some((n) => n.def.id === npc && n.visible);
-      const lines = wakeLines(this.afterglowSave.deaths, point.map === this.mapId ? point.id : undefined, present);
+      const lines = wakeLines(this.afterglow.deaths, point.map === this.mapId ? point.id : undefined, present);
       if (lines.length > 0) this.dialogue.open(lines, () => this.onResume());
       else this.onResume();
     });
@@ -7368,7 +7124,7 @@ export class GameScene extends Phaser.Scene {
     const point = this.restartPoint();
     this.deathPanel?.open(deathReport(this.damageLog), point.name, () => {
       this.travel({ to: point.map, arrive: point.at, zone: { left: 0, top: 0, right: 0, bottom: 0 }, label: '', labelAt: point.at }, true);
-    }, this.afterglowNote);
+    }, this.afterglow.note);
   }
 
   private respawnEnemy(enemy: Enemy): void {

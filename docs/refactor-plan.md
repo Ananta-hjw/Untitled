@@ -187,6 +187,28 @@ const blocked = this.stages.exitBlock(exit, this.quests);
 ### 4단계: 장면 전체 기능 떼어 내기 (큼)
 - 서로 덜 엉킨 것부터: `AfterglowSystem` → `ResonanceSystem` → `EconomySystem`(골드·가방·장비·물약·보상) → `CompanionSystem`/`AllySystem` → `BossArenaSystem` → `QuestDirector` → `AbsorbSystem`.
 - 주인공의 공격·회피·막기 판정(`updateAttackTrace`, `onEnemyStrike` 일대)은 타이밍이 가장 민감하고 가장 많이 얽혀 있다. 맨 마지막에 하거나, 득보다 위험이 크면 GameScene에 남긴다.
+- 진행 상황 (첫 묶음): `src/scenes/game/systems/`를 만들었다.
+  - `AfterglowSystem`: 잔광 저장, 바닥의 빛, 되찾기(빛이 날아드는 연출), 쓰러질 때 남기기와 쓰러짐 창의 글, 보스 결계 가운데로 옮기기. 골드와 공명 게이지는 장면의 것이라 남길 때 값을 받고, 되찾을 때 돌려줄 값을 알린다.
+  - `ResonanceSystem`: 게이지와 저장, 끝나는 시각과 맵을 옮길 때 넘기는 남은 시간, 공명 버튼·F 키, 금빛 고리. 켰을 때의 알림·퀘스트 이벤트·화면 번쩍임과 구슬 그리기(잔광의 금 포함)는 장면이 한다.
+  - 둘 다 장면의 `init`에서 새로 만들므로 `resetState()`의 해당 줄이 없어졌다. 장면 곳곳과 화면 테스트가 쓰던 이름(`resonanceCharge`, `resonanceUntil`, `resonanceButton`, `afterglowSave` …)은 getter로 남겼다.
+  - GameScene 7,413 → 7,313줄. 맵 연기 테스트 지문은 그대로다.
+- 진행 상황 (두 번째 묶음): `EconomySystem`의 첫 부분.
+  - 골드·가방과 그 저장, 회복 물약 병(마시기·재사용 시간·채우기·단계 보상·퀘스트 보상)과 그 저장, 가방 소모품의 재사용 시간과 맵을 옮길 때 넘기는 남은 시간.
+  - Phaser를 모르는 순수 시스템이라 Node 테스트 `tools/economy-system.test.mjs`(5개)로 확인한다.
+  - 장면은 HUD 골드·물약 버튼·팝업·퀘스트 이벤트만 맡는다. 상점·대장간·보상은 계산한 새 가방을 `setInventory`/`receive`/`changeGold`로 넘긴다. `inventory`, `flask`, `nextFlaskAt`, `nextUseAt`은 getter/setter로 남겼다(화면 테스트가 쓴다).
+  - GameScene 7,313 → 7,268줄.
+- 진행 상황 (세 번째 묶음): `EconomySystem`에 능력치와 장비를 더했다.
+  - 캐릭터 저장(분배한 능력치·장비, `loadCharacter(level)`/`saveCharacter`), `setGear`/`setAlloc`.
+  - 대장간 강화(`enhance`)·승급(`promote`, 못 하면 `'gold'`/`'material'`)·장신구 거래(`tradeGear`)는 가방과 장비를 한 번에 바꿔 둘 다 저장한다.
+  - 퀘스트의 장비 보상(`grantGear`: 무료 승급 → 무료 강화 → 장신구)은 받기 전 장비와 오른 강화 단계를 돌려주고, 장면은 팝업·승급 축하 창·전투 수치 다시 계산만 한다.
+  - Node 테스트 3개를 더했다(모두 8개). 장면에는 `character` getter/setter가 남았다(화면 테스트가 쓴다).
+  - 상점·대장간 창을 여는 일과 승급 축하 창의 표 만들기(`showGearPromotion`)는 화면이라 장면에 둔다.
+  - GameScene 7,268 → 7,225줄.
+- 진행 상황 (네 번째 묶음): `CompanionSystem`.
+  - 동료(조안)와 함께 싸우는 손님(카야)의 저장·읽기(`load`: 이야기에서 떠난 동료 지우기, 개발 빌드의 `?companion=`, 이 맵의 손님), 정하기(`set`, 손님은 저장하지 않는다), 세우기(`spawn`), 설 자리(`spot`), 주인공 곁으로 옮기기(`bringToHero`), 적이 노릴 수 있는 동료(`fighters`), 패링 뒤 집중(`focus`), 따라오기·싸우기·쓰러졌다 일어나기(`update`).
+  - 장면은 좁은 `CompanionHost`(장면, 지금 주인공, 지금 걷는 땅, 설 수 있는 곳)를 건네고, 프레임마다 `CompanionFrame`(연출 중인지, 결계, 적 목록, 수비대와 같은 행동·축복할 아군)을 넘긴다.
+  - 장면에는 `setCompanion()`과 getter `companion`, `companionId`, `companionDownAt`(setter 포함)이 남았다(이야기와 화면 테스트가 쓴다). 카야를 서 있는 사람과 바꾸는 `syncGuestCompanion()`과 조안을 나루터에 남기는 `joanStaysAtDock()`은 사람(`npcs`)을 다루므로 장면에 둔다.
+  - GameScene 7,225 → 7,169줄.
 
 ### 5단계: 저장 하나로 묶기 (중간)
 - `SaveStore`와 옛 키 옮기기, 백업 저장을 만든다. 옛 저장으로 시작해도 이어지는지 Node 테스트(옮기기)와 화면 테스트(옛 키로 불러오기)로 확인한다.

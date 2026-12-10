@@ -1,0 +1,154 @@
+import type Phaser from 'phaser';
+import type { Enemy } from '../../../combat/Enemy';
+import { NPC_COMBAT, PLAYER_SPEED } from '../../../config';
+import {
+  COMPANION, COMPANIONS, COMPANION_SAVE_KEY, canEngage, companionNpcDef, followPlan, followSpot, isCompanionId, parseCompanion,
+  type CompanionId,
+} from '../../../entities/companion';
+import { Npc, type NpcCombatActs } from '../../../entities/Npc';
+import type { NpcCombatAlly } from '../../../entities/npcCombat';
+import type { SaveStorage } from '../../../entities/saveData';
+import type { WalkArea } from '../../../world/walkArea';
+
+/** 동료가 장면에서 읽는 것 (모두 지금 값: 결계가 서면 걷는 땅도 바뀐다) */
+export interface CompanionHost {
+  readonly scene: Phaser.Scene;
+  readonly hero: { readonly x: number; readonly y: number; readonly facing: number };
+  readonly walkArea: WalkArea;
+  canStand(x: number, y: number): boolean;
+}
+
+/** 한 프레임의 싸움 형편 */
+export interface CompanionFrame {
+  /** 연출 중이면 물러나 있다 */
+  readonly cutscene: boolean;
+  /** 보스 결계가 서 있는가 (손님이 아니면 물러나 있다) */
+  readonly arenaUp: boolean;
+  readonly enemies: readonly Enemy[];
+  /** 수비대와 같은 행동(치기·쏘기·축복). focused는 주인공이 휘청이게 한 그 적을 칠 때 true */
+  acts(npc: Npc, damageFor: (enemy: Enemy) => boolean): NpcCombatActs;
+  allies(): NpcCombatAlly[];
+}
+
+/**
+ * 동료(조안)와 함께 싸우는 손님(카야): 저장, 세우기, 따라오기와 싸우기, 쓰러졌다 일어나기, 패링 뒤 집중.
+ * 장면의 `init()`에서 새로 만든다. 동료 Npc는 `this.npcs` 밖에 두어 말 걸기·퀘스트 표시·결계 처리를 받지 않는다.
+ */
+export class CompanionSystem {
+  id?: CompanionId;
+  npc?: Npc;
+  /** 쓰러진 게임 시각 (recoverMs 뒤 일어난다) */
+  downAt?: number;
+  private focusOn?: { enemy: Enemy; until: number };
+  private readonly host: CompanionHost;
+  private readonly storage?: SaveStorage;
+
+  constructor(host: CompanionHost, storage: SaveStorage | undefined) {
+    this.host = host;
+    this.storage = storage;
+  }
+
+  /** 지금 동료가 저장하지 않는 손님(카야)인가 */
+  get guest(): boolean { return !!this.id && !!COMPANIONS[this.id].guest; }
+
+  /**
+   * 저장된 동료를 읽는다. 개발 빌드에서는 ?companion=joan으로 정할 수 있다(?companion=none은 해제).
+   * left: 이야기에서 떠난 동료(3장 메인 2 뒤의 조안)는 지운다. guest: 이 맵에서 함께 싸우는 손님이 있으면 그 손님이다.
+   */
+  load(options: { urlCompanion?: string | null; left?: (id: CompanionId) => boolean; guest?: CompanionId }): void {
+    let id: CompanionId | undefined;
+    try { id = parseCompanion(this.storage?.getItem(COMPANION_SAVE_KEY) ?? null); } catch { id = undefined; }
+    const fromUrl = options.urlCompanion;
+    if (fromUrl === 'none') id = undefined;
+    else if (isCompanionId(fromUrl)) id = fromUrl;
+    if (id && options.left?.(id)) {
+      id = undefined;
+      try { this.storage?.removeItem(COMPANION_SAVE_KEY); } catch { /* 저장소가 막히면 이번 실행 동안만 */ }
+    }
+    if (options.guest) id = options.guest;
+    this.id = id;
+  }
+
+  /** 동료를 정하거나 떠나보낸다. 손님은 저장하지 않고, 손님이 떠날 때도 저장된 동료를 지우지 않는다. */
+  set(id: CompanionId | undefined): void {
+    const wasGuest = this.guest;
+    this.id = id;
+    try {
+      if (id && !COMPANIONS[id].guest) this.storage?.setItem(COMPANION_SAVE_KEY, id);
+      else if (!id && !wasGuest) this.storage?.removeItem(COMPANION_SAVE_KEY);
+    } catch { /* 저장소가 막히면 이번 실행 동안만 */ }
+    this.npc?.destroy();
+    this.npc = undefined;
+    this.downAt = undefined;
+    this.spawn();
+  }
+
+  /** 주인공 뒤(걸을 수 있으면)에 동료를 세운다. */
+  spawn(): void {
+    if (!this.id || this.npc) return;
+    const npc = new Npc(this.host.scene, companionNpcDef(this.id, this.spot()));
+    npc.setBattle(true);
+    this.npc = npc;
+  }
+
+  /** 동료가 설 자리: 주인공 뒤, 막혀 있으면 주인공 옆, 그것도 막히면 주인공 자리 */
+  spot(): { x: number; y: number } {
+    const { hero: p, walkArea } = this.host;
+    const facing = { x: p.facing || 1, y: 0.4 };
+    for (const spot of [followSpot(p, facing), followSpot(p, { x: -facing.x, y: 0.4 }), { x: p.x, y: p.y + 40 }]) {
+      if (walkArea.contains(spot.x, spot.y) && this.host.canStand(spot.x, spot.y)) return spot;
+    }
+    return { x: p.x, y: p.y };
+  }
+
+  /** 주인공 곁으로 옮긴다 (화면이 바뀐 뒤, 결계 밖에 남은 손님 …) */
+  bringToHero(release = false): void {
+    if (!this.npc) return;
+    const at = this.spot();
+    this.npc.placeAt(at.x, at.y);
+    if (release) this.npc.release();
+  }
+
+  /** 적이 노리거나 칠 수 있는 동료 (쓰러져 있거나 숨어 있으면 없음) */
+  fighters(): Npc[] {
+    const c = this.npc;
+    return c && c.visible && c.canFight ? [c] : [];
+  }
+
+  /** 주인공이 패링·저스트 회피로 휘청이게 한 적을 동료가 먼저 노린다. */
+  focus(enemy: Enemy, now: number): void {
+    if (this.npc) this.focusOn = { enemy, until: now + COMPANION.focusMs };
+  }
+
+  /**
+   * 연출과 보스전(결계) 동안에는 물러나 있고(손님은 결계 안에서 함께 싸운다), 쓰러졌으면 recoverMs 뒤 다시 일어난다.
+   * 주인공 가까이(leash)에 적이 있으면 수비대와 같은 전투(NpcFighter)로 싸우고, 없으면 주인공을 따라온다.
+   */
+  update(time: number, dt: number, frame: CompanionFrame): void {
+    const c = this.npc;
+    if (!c) return;
+    const away = frame.cutscene || (frame.arenaUp && !this.guest);
+    c.setVisible(!away);
+    if (away) return;
+    if (c.downed) {
+      this.downAt ??= time;
+      if (time < this.downAt + COMPANION.recoverMs) return;
+      c.revive();
+      this.downAt = undefined;
+    }
+    const hero = this.host.hero;
+    const focus = this.focusOn && time < this.focusOn.until && this.focusOn.enemy.character.alive ? this.focusOn.enemy : undefined;
+    if (!focus) this.focusOn = undefined;
+    const targets = frame.enemies.map((e, id) => {
+      const ok = canEngage({ x: e.character.x, y: e.character.y, alive: e.character.alive && e.state !== 'dead' && !e.untouchable, boss: e.boss || !!e.midBoss }, hero);
+      return { id, x: e.character.x, y: e.character.y, alive: ok && (!focus || e === focus), attacking: e.state === 'windup' };
+    });
+    const near = targets.some((t) => t.alive && Math.hypot(t.x - c.x, t.y - c.y) <= NPC_COMBAT.engageRadius);
+    const area = this.host.walkArea;
+    if (near || c.fighting) {
+      c.updateCombat(time, dt, targets, area, (x, y) => this.host.canStand(x, y), frame.acts(c, (enemy) => enemy === focus), frame.allies());
+      return;
+    }
+    c.followHero(hero, dt, PLAYER_SPEED, area, followPlan(c, hero), this.spot());
+  }
+}
