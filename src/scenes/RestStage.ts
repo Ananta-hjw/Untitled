@@ -16,7 +16,7 @@ const SHEETS = {
   sleep: { key: 'hero-rest-sleep', url: sleepUrl, data: sleep },
 };
 const ROOM_KEY = 'rest-guest-room';
-type Sound = 'room' | 'fire' | 'morning' | 'bell';
+export type RestCue = 'room' | 'fire' | 'morning' | 'bell';
 
 export function preloadRestArt(scene: Phaser.Scene, map: MapId): void {
   const name = map === 'in-home' ? 'seat' : map === 'east-pass' ? 'camp'
@@ -32,7 +32,7 @@ type RestShot =
   | { kind: 'sleep'; interrupted?: boolean };
 
 interface RestPresentation {
-  sound(cue: Sound): void;
+  sound(cue: RestCue): void;
   recover(progress: number): void;
   finish(): void;
 }

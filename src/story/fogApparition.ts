@@ -3,14 +3,15 @@ import sheetUrl from '../assets/chapter2/sia-apparition/wave-and-dissolve.webp?u
 import sheet from '../assets/chapter2/sia-apparition/wave-and-dissolve-frames.json';
 import bellUrl from '../assets/chapter2/shrine-bell.webp?url';
 import type { Interactable } from '../world/interactables';
+import { SHRINE_BELL_ID, SIA_APPARITION_ID } from './talkPlan';
 
 const KEY = 'chapter2-sia-apparition';
 const BELL = 'chapter2-shrine-bell';
 export const SIA_APPARITION_SPOT: Interactable = {
-  id: 'fog-sia-apparition', x: 285, y: 753, radius: 118, markerHeight: 173, dialogue: 'fog-sia-illusion',
+  id: SIA_APPARITION_ID, x: 285, y: 753, radius: 118, markerHeight: 173, dialogue: 'fog-sia-illusion',
 };
 export const SHRINE_BELL_SPOT: Interactable = {
-  id: 'fog-shrine-bell', x: 872, y: 760, radius: 116, markerHeight: 177,
+  id: SHRINE_BELL_ID, x: 872, y: 760, radius: 116, markerHeight: 177,
 };
 
 export function preloadFogEncounter(scene: Phaser.Scene): void {

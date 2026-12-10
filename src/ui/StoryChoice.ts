@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import { DEPTH_UI, VIEW_HEIGHT } from '../config';
 
 /** 확인 대화창. 휴식 효과와 다음 시작 위치를 본 뒤 선택한다. 게임 시간은 멈춘다. */
-export interface ChoicePrompt { title?: string; text: string; yes: string; no: string; summary?: string; hint?: string }
+import type { ChoicePrompt } from '../story/choicePrompts';
+export type { ChoicePrompt };
 const FESTIVAL: ChoicePrompt = {
   title: '축제 전야',
   text: '축제 전야를 시작할까요?\n잔치가 끝나면 밤으로 넘어갑니다.\n남은 마을 의뢰와 탐색은 먼저 마쳐도 좋습니다.',

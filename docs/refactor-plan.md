@@ -428,6 +428,31 @@ export interface Encounter {
 - Phaser 쪽 `scenes/game/TalkFlow.ts`: 목록을 차례로 실행한다(대화 상자 열기 → 닫히면 다음 단계). 좁은 인터페이스 `TalkHost`를 받는다.
 - `updateInteraction`·`focusCrowd`·`enterDoor`·`setPrimaryAction`(가까운 대상 고르기와 대화 버튼)은 `InteractionSystem`으로 옮긴다.
 - 안전망: 대화 관련 화면 테스트가 이미 많다(퀘스트·서브 수락·값 치르기·쉬기·가게). 여기에 `talkPlan` Node 테스트를 장별 대표 대화 20개 안팎으로 붙인다.
+- 묶음: ① 순수 `talkPlan`과 장면이 그것을 따르게 ② 실행을 `TalkFlow`로 ③ `InteractionSystem`.
+
+한 일 ① 순수 대화 계획(2026-12-10):
+
+- `story/talkPlan.ts`(Phaser 없음, `tools/talk-plan.test.mjs` 19개): `talkPlan(target, quests, context)`가 말을 건 자리 하나를 계획으로 바꾼다. 대화 상자를 열기 전의 갈래는 `confirm-festival`(축제 전야의 로제타), `ring-bell`(안개섬 사당 종), `apparition`(시아의 환영), `home-bed`(쉴 수 있는지), `clinic-bed`, `inspect`(조사 지점의 줄), `purchase`(값 치르기 창), `talk`이다. `talk`은 퀘스트 결과, 보일 줄, 골드가 모자랄 때의 알림(`short`)과 닫힌 뒤 할 일 `after: TalkStep[]`를 가진다.
+- `TalkStep`: `side-offer`(서브 의뢰를 받을지, '나중에'면 `later`), `commit`(상태 바꾸기·단계 보상·값 치르기, 그늘을 늦게 칠지 `deferShade`), `stage-talked`, `learn-skill`, `step-flask`(물약 병이 커지면 알림 뒤 아침), `scene`(`story/talkScenes.ts`가 고른 연출), `callout`, `rewards`, `ren-remainder`, `talk-again`(렌에게 바로 다시 말 걸기), `offer`(`story/talkOffers.ts`), `clear-input`, `phase`(1장의 때가 바뀜: 수확제 연출을 남기고 광장으로, 또는 습격 뒤 아침). 지금까지 `openDialogue`의 닫힘 콜백이 차례로 하던 일을 같은 차례로 적은 것이다. 새 규칙은 없다.
+- 계획은 닫힌 뒤의 상태를 퀘스트 결과(`result.state`)로 미리 본다. 예전 코드는 닫힌 뒤 `this.quests`를 읽었지만, `commit`과 그 뒤 읽는 자리 사이에 퀘스트를 바꾸는 일이 없으므로(맵 연출의 `talked`, 기술 배우기, 물약 병 단계 보상) 같다.
+- 장면: `openDialogue`가 계획을 고르고 갈래마다 하던 일을 한다. 조사 지점은 `openInspection`, 대화는 `openConversation`(말 걸기 준비 `prepareTalk`, 줄마다 몸짓)과 `runTalkSteps`(단계 실행)로 나뉘었다. `afterTalk`는 `afterTalkSteps`로 빠졌다. 안개섬 종과 환영 자리의 id는 `SHRINE_BELL_ID`, `SIA_APPARITION_ID`로 옮겨 `story/fogApparition.ts`가 가져다 쓴다(Vite 전용 가져오기가 있어 Node 테스트가 읽지 못하므로).
+- 확인: 타입 검사, `npm test` 564개, 전투 재생 지문(그대로), 맵 연기 테스트 30개(그대로), 대화 관련 화면 테스트 63개 중 62개 통과. 남은 하나(「여관의 로제타에게 쉬어 가거나…」)는 묶음으로 돌릴 때 앞 테스트가 남긴 저장 때문에 여관에 로제타가 없어 대화를 열기도 전에 멈춘 것으로, 따로 돌리면 바꾸기 전·후 코드 모두 통과한다.
+
+한 일 ② 대화 흐름(2026-12-10):
+
+- `scenes/game/TalkFlow.ts`(Phaser 없음, `tools/talk-flow.test.mjs` 10개): 계획을 차례로 한다. `open(target, confirmed)`가 계획을 고르고 확인 창·대화 상자를 열며, 닫히면 `TalkStep`을 하나씩 한다(서브 의뢰는 '나중에'면 `later`, 렌의 나머지 값, 대화 뒤 상점·쉬기·치료·조안의 배·연). 장면의 일은 좁은 `TalkHost`(퀘스트·맵·골드·체력, 확인 창, 알림, 입력 비우기, 종 울리기, 환영, 쉬기, 치료, 살펴보기, 말 걸기 준비, 줄마다 몸짓, 대화 상자, 상태 바꾸기, 값 치르기, 맵 연출 알림, 기술, 물약 병 단계 보상, 연출, 완료 보상, 서브 수락, 렌의 작별, 상점, 배, 연, 1장의 때)로 빌린다.
+- 확인 창의 글은 순수 `story/choicePrompts.ts`(`tools/choice-prompts.test.mjs`)로 옮겼다: `restPrompt`(집 침대와 쉼터들), `purchasePrompt`, `sideQuestPrompt`, `renRemainderPrompt`, `JOAN_BOAT_PROMPT`, `EILA_HEAL_PROMPT`, `KITE_PROMPT`. `ui/StoryChoice.ts`의 `ChoicePrompt`는 여기 것을 쓴다.
+- 장면에서 `runTalkSteps`, `openConversation`, `openTalkOffer`, `offerSideQuest`, `offerRenRemainder`가 빠지고, `openDialogue`는 `talkFlow.open`을 부르는 한 줄(화면 테스트가 부르는 이름이라 남긴다)이 되었다. 값 치르기는 `payGold` 하나로 모았다. `openInspection`과 `prepareTalk`는 장면에 남는다(카메라·사람을 다룬다).
+- GameScene: 6,401줄 → 6,254줄.
+- 확인: 타입 검사, `npm test` 578개 통과. 화면 테스트는 ③과 함께 돌렸다(아래).
+
+한 일 ③ 상호작용(2026-12-10):
+
+- `scenes/game/systems/InteractionSystem.ts`(Phaser 없음, `tools/interaction-system.test.mjs` 7개): 장면의 `updateInteraction`, `focusCrowd`, `findDoorTarget`, `enterDoor`의 몸통과 `crowdFocus`가 여기로 왔다. `update()`가 가까운 자리를 찾고(싸우는 중에는 안개를 잣는 자 곁의 섬 종만), 모여 있는 사람의 이름표를 밝히거나 흐리고, 주 행동 버튼과 머리 위 표시를 바꾸고, 누르면 다리 내리기·늪 지름길·고개 사다리·문·살펴보기·대화·누구와 이야기할지 고르기를 한다. `doorTarget()`은 출구 안내와 문턱 빛이, `enterDoor()`는 출구 안내·조안의 배·화면 테스트가 쓴다. 장면의 일은 좁은 `InteractionHost`(오프닝·퀘스트·맵·사다리·주인공·회피·묶임·전투 여부, 자리 목록, 사람 목록, 버튼·표시, 눌림, 지름길, 대화, 알림, 고르기, 잠긴 문 대사, 이동)로 빌린다. `init()`에서 새로 만든다.
+- 버튼이 무엇이 될지(아이콘, 글, 머리 위 표시, 문 표시, 누르면 할 일 `use`)는 순수 `world/interactionButton.ts`의 `interactionButton()`(`tools/interaction-button.test.mjs` 4개), 문이 잠긴 까닭(나루의 밤 알림, 습격·창고·섬 배의 대사)은 그 `doorLock()`이 정한다.
+- 장면에는 공격 코드와 화면 테스트가 읽는 `primaryAction`과 `setPrimaryAction`, `talkPressed`, `hideTalkMarker`, 화면 테스트가 부르는 한 줄짜리 `updateInteraction`과 `enterDoor`가 남는다.
+- GameScene: 6,254줄 → 6,194줄.
+- 확인(②③ 함께): 타입 검사, `npm test` 581개, 전투 재생 지문 8개 그대로, 상호작용 화면 테스트 18개 통과(보스전 결계 하나는 부하로 `Runtime.evaluate` 30초를 넘겨 실패했으나 따로 돌리면 통과), 대화 화면 테스트 63개 중 62개 통과(남은 하나는 ①과 같은 로제타 저장 문제).
 
 ### 10단계: 연출·넘어가기를 `cutscenes/`로 (중간)
 
@@ -436,10 +461,37 @@ export interface Encounter {
 - `drawChapterShade`(밤·해 질 녘 그늘)는 맵 연출 등록부의 새 훅 `shade(quests) → ShadeKind`로 옮긴다. 그러면 나루 밤의 `mapId` 비교가 빠진다.
 - `drawStoryProps`(창고 종·늪 종의 혀·강변 배)도 각 맵의 연출로 옮긴다.
 - 안전망: 연출 화면 테스트(오프닝, 축제, 밤의 종, 물가, 둔한 종, 연)와 맵 연기 테스트.
+- 묶음: ① 그늘과 이야기 소품을 고르는 순수 규칙 ② 넘어가기(아침 자막, 쉬기, 깨어나기)를 `cutscenes/Transitions` ③ 연출(오프닝, 축제, 밤의 종, 물가, 둔한 종, 연)을 `cutscenes/`로, `playTalkScene`을 `cutscenes.play`로.
+
+한 일 ① 그늘과 이야기 소품(2026-12-10):
+
+- 순수 `story/storyShade.ts`(`tools/story-shade.test.mjs` 5개): `shadeFor(quests, map, interior)`가 그늘의 종류(`ferry-night`, `ferry-night-indoor`, `raid`, `raid-indoor`, `dusk`)를, `SHADE_FILL`이 색과 짙기를 정한다. `storyProps(quests, map)`는 땅에 놓을 이야기 소품(어부 가족 재회, 창고의 종·밀랍 자루·장부, 진흙 속 종의 추)을 그림 이름·자리·높이·깊이로 돌려준다.
+- 계획은 맵 연출 등록부의 `shade` 훅이었으나, 그늘은 습격(로웬 두 맵과 실내)·나루의 밤(나루와 여관)·해 질 녘처럼 여러 맵에 걸치므로 맵마다 나누지 않고 한 순수 함수로 두었다. 장면의 `drawChapterShade`와 `drawStoryProps`는 고른 것을 그리기만 하고, 그 안의 `mapId` 비교 7곳이 빠졌다.
+
+한 일 ② 넘어가기(2026-12-10):
+
+- `scenes/game/cutscenes/Transitions.ts`: 아침 자막(`morning(at, map, caption)`, 배로 건너는 그림과 누르면 일찍 넘어가기), 2장 끝 동쪽 강변 건너기(`eastBankCrossing`), 쉬기(`rest(id, options, finish)`: 집 침대·쉼터 모닥불·여관 잠, 체력이 차오르는 막대), 쓰러진 뒤 깨어나기(`awaken`)와 그 둘의 `RestStage`·`AwakenStage`가 여기로 왔다. 장면이 `init()`에서 새로 만들고, 좁은 `TransitionHost`(입력 멈추기·버튼 숨기기, 그 자리에서 다시 시작, 쉬기 적용, 주인공 체력, 내상, 체력 막대, 쉬기 소리, 되돌리기, 깨어날 때 할 말, 대사)로 빌린다. 자막·쉬기는 화면 연출이라 전처럼 그리기 시계를 쓴다.
+- 장면에는 `transitionToMorning`과 `playRestStage`가 한 줄로 남고(이야기 연출들이 부른다), 화면 테스트가 읽는 `restStage`·`awakenStage`는 getter가 되었다. `update()`는 `transitions.update(step)` 한 줄로 쉬기·깨어나기 동안 멈춘다.
+
+한 일 ③ 이야기 연출(2026-12-10):
+
+- `scenes/game/cutscenes/Cutscenes.ts`: 대본 연출을 돌리는 틀(`start`: 화면 고정 UI 숨기기, `OpeningDirector`, 대본이 정한 시온의 걸음 `input`·`walkScale`)과 오프닝(`opening`, 끝나면 다시 보지 않게 저장), 1장 수확제(`festival`: 음악, 경보, 주민 피난, 남문을 넘는 권속의 걸음 `updateFestivalRaiders`, 끝나면 권속을 넘긴다), 종소리의 밤(`nightBell`), 물가에서 깨우기(`riverWake`), 둔한 종소리(`dullBell`), 연 날리기(`kite`)가 여기로 왔다. 그 그림 객체(`FestivalStage`, `NightBellStage`, `KiteStage`)도 들고 있다. 장면이 `init()`에서 새로 만들고, 좁은 `CutsceneHost`(시계, 저장소, 주인공, 사람 목록, 맵과 걷는 땅, 밤 그늘, 안개 길, 입력 비우기, 대사, 안내 글, 버튼 숨기기, 되돌리기, 퀘스트 다시 보기, 연의 퀘스트 이벤트, 소리, 화면 번쩍임, 사람 떠나보내기, 이동, 쉬기, 아침 자막, 그늘, 수확제 뒤 광장 바꾸기)로 빌린다.
+- 계획과 다른 점: 장면의 `playTalkScene`은 남겼다. 그 갈래 가운데 연출은 `cutscenes.play(id)` 한 줄이 되었지만, 나머지(아침, 밤, 이동, 다시 들어가기, 알림, 조안 합류·남기, 시아 환영 흩기)는 장면의 일(쉬기 저장, `travel`, 동료)이라 그대로 두는 편이 짧다. 수확제가 끝난 뒤 광장 사람을 수비대로 바꾸고 권속을 `enemies`와 `RaidWaves`에 넘기는 일도 장면의 `festivalOver`에 남겼다.
+- 장면에는 화면 테스트가 읽는 `opening`, `festivalStage`, `nightBellStage`, `kiteStage`, `festivalRaiders`가 getter로 남는다.
+- GameScene: 6,194줄 → 5,766줄(①②③ 합쳐서).
+- 확인(①②③ 함께): 타입 검사, `npm test` 593개(`story-shade` 5개 포함), 연출 화면 테스트 31개 통과(오프닝·수확제·종소리·물가·둔한 종·연·쉬기·깨어나기·해 질 녘·창고·늪·2장 끝·처음 화면), 맵 연기 테스트 30개 그대로, 전투 재생 지문 8개 그대로.
 
 ### 11단계: 주인공 전투를 `HeroCombat`으로 (가장 큼) — 안전한 범위로 줄임
 
 **사용자 결정(2026-12-10): 안전한 방법으로 한다.** 그래서 11단계는 아래 ④의 순수 판정 `combat/strikeOutcome.ts`(와 그 Node 테스트)만 떼어 내고, `onEnemyStrike`가 그 결과를 쓰게만 바꾼다. 주인공의 공격·회피·막기 연출과 입력(①②③⑤, ④의 Phaser 쪽)은 장면에 그대로 둔다. 아래 묶음 목록은 나중에 다시 정할 때를 위해 남겨 둔다.
+
+한 일(2026-12-10):
+
+- 순수 `combat/strikeOutcome.ts`(새, Node 테스트 `tools/strike-outcome.test.mjs` 12개): 들어온 공격, 친 적(자리·정예·돌진 중·`lastStrikeAt`), 주인공의 막기·회피 상태, 닿는지 묻는 `reaches(x, y)`를 받아 결과 하나를 돌려준다. 판정 순서는 그대로다: 저스트 회피(`just-dodge`) → 회피 무적·닿지 않음(`miss`) → 차지 패링(`charge-parry`) → 정밀 패링(`perfect-parry`, 투사체는 `reflect`, 근접은 `melee`, 부채꼴은 `none`; 동시 다중 타격 연쇄는 `multi`) → 불완전 막기(`guard`) → 패링 직후 보호(`miss`) → 맞음(`hit`). 막기 방향 계산(몸이 겹친 근접은 정면, 막기 부채꼴, 밀어낼 방향, 정예 돌진 직진 통과 `pass`)은 `strikeGuard`가 한다.
+- 처음 계획의 결과 이름 중 `parry`·`chain-parry`·`pass-through`는 따로 두지 않았다. 지금 코드에는 일반 `parry`가 없고(불완전 막기는 `guard`), 연쇄 파훼와 직진 통과는 적이 패링을 겪은 뒤(`Enemy.onParried`)에야 정해지기 때문이다. "바뀐 상태"도 돌려주지 않는다. 상태를 바꾸는 일은 사용자가 고른 안전한 범위대로 장면에 남겼다.
+- `onEnemyStrike`는 주인공 대신 곁의 아군이 맞는 경우를 먼저 처리하고, 그다음 결과에 따라 흡수·공명·타격 정지·화면 효과·상태 변경을 한다. 칼날 위치는 막아 낸 경우에만 읽는다.
+- 확인: 타입 검사, `npm test` 605개 통과, 전투 재생 지문 8개 그대로(완벽 패링 경계, 저스트 회피, 돌진 통과, 반사 포함). 전투 화면 테스트(패링·막기·회피·반사·돌진·흡수·공명·차지·연타·내상·나방·반점·껍질·보스) 45개 중 44개 통과, 남은 보스전 결계 하나는 부하 때문이며 따로 돌리면 바꾸기 전(41초)·후(37초) 모두 통과. 휴대폰(APK)에서 패링·저스트 회피·연타를 손으로 해 보는 확인은 사용자에게 부탁한다.
+- GameScene: 5,766줄 → 5,761줄(판정은 빠졌지만 판정에 넘길 입력 묶음과 결과 분기가 들어와 줄 수는 거의 같다).
 
 1차 계획에서는 장면에 남기기로 했던 부분이다. 7단계의 전투 재생 지문이 생긴 뒤에야 옮긴다. 손맛이 걸려 있으므로 묶음을 가장 잘게 나누고, 묶음마다 전투 재생 지문이 그대로인지 확인한다.
 

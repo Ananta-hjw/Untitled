@@ -1,0 +1,147 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { BLOCK } from '../src/config.ts';
+import { strikeGuard, strikeOutcome } from '../src/combat/strikeOutcome.ts';
+
+const NOW = 10_000;
+
+/** 오른쪽을 보는 주인공, 막지도 피하지도 않는 상태. */
+function hero(over = {}) {
+  return {
+    x: 0, y: 0, dir: 'right',
+    invulnerableUntil: 0,
+    attacking: false,
+    dodgeProgress: 1,
+    dodgeOrigin: { x: 0, y: 0 },
+    dodgeStartedAt: undefined,
+    justDodged: false,
+    justDodgeWindow: 200,
+    unboundUntil: 0,
+    blocking: false,
+    parryStartedAt: -Infinity,
+    perfectWindowMs: BLOCK.whiffPerfectWindowsMs[0],
+    parryMultiUntil: 0,
+    guardDeflectUntil: 0,
+    guardPoseUntil: 0,
+    parryGraceUntil: 0,
+    parriedBefore: false,
+    ...over,
+  };
+}
+
+/** 오른쪽 앞(정면) 300 px에서 친 근접 공격. */
+function enemy(over = {}) {
+  return { x: 300, y: 0, elite: false, charging: false, lastStrikeAt: NOW, ...over };
+}
+
+function outcome({ h = {}, e = {}, hit, reaches = () => true, now = NOW } = {}) {
+  return strikeOutcome({ now, hit, enemy: enemy(e), hero: hero(h), reaches });
+}
+
+/** (fromX, fromY)에서 주인공 쪽으로 날아온 투사체. */
+function shot(fromX, fromY) {
+  const len = Math.hypot(fromX, fromY);
+  return { fromX, fromY, toX: 0, toY: 0, radiusX: 20, radiusY: 20, dx: -fromX / len, dy: -fromY / len };
+}
+
+test('막지도 피하지도 않으면 맞는다', () => {
+  assert.deepEqual(outcome(), { kind: 'hit' });
+});
+
+test('공격이 닿기 직전에 피했고 원래 자리에 닿는 공격이었으면 저스트 회피다', () => {
+  const dodged = { dodgeStartedAt: NOW - 50, dodgeProgress: 0.3, invulnerableUntil: NOW + 200, dodgeOrigin: { x: 5, y: 5 } };
+  assert.equal(outcome({ h: dodged }).kind, 'just-dodge');
+  // 원래 자리에 닿지 않는 공격이었으면 그냥 회피 무적으로 피한 것이다.
+  const fromOrigin = (x, y) => !(x === 5 && y === 5);
+  assert.deepEqual(outcome({ h: dodged, reaches: fromOrigin }), { kind: 'miss', reason: 'invulnerable' });
+  // 이번 회피에서 이미 저스트 회피가 났으면 다시 나지 않는다.
+  assert.deepEqual(outcome({ h: { ...dodged, justDodged: true } }), { kind: 'miss', reason: 'invulnerable' });
+  // 너무 일찍 피했으면 저스트 회피가 아니다.
+  assert.equal(outcome({ h: { ...dodged, dodgeStartedAt: NOW - 1000 } }).kind, 'miss');
+});
+
+test('닿지 않는 공격은 빗나가고, 패링 직후 보호 안에서는 피해만 막는다', () => {
+  assert.deepEqual(outcome({ reaches: () => false }), { kind: 'miss', reason: 'out-of-reach' });
+  assert.deepEqual(outcome({ h: { parryGraceUntil: NOW + 1 } }), { kind: 'miss', reason: 'parry-grace' });
+});
+
+test('막기 버튼을 누른 직후에는 정밀 패링, 조금 늦으면 불완전 막기, 창이 지나면 맞는다', () => {
+  const perfect = outcome({ h: { blocking: true, parryStartedAt: NOW - BLOCK.whiffPerfectWindowsMs[0] } });
+  assert.equal(perfect.kind, 'perfect-parry');
+  assert.equal(perfect.response, 'melee');
+  assert.equal(perfect.multi, false);
+  // 패링 판정 창의 경계는 1 ms 차이로 갈린다.
+  const late = outcome({ h: { blocking: true, parryStartedAt: NOW - BLOCK.whiffPerfectWindowsMs[0] - 1 } });
+  assert.equal(late.kind, 'guard');
+  assert.equal(outcome({ h: { blocking: true, parryStartedAt: NOW - BLOCK.windowMs - 1 } }).kind, 'hit');
+  // 헛막기 연타로 짧아진 정밀 창을 따른다.
+  assert.equal(outcome({ h: { blocking: true, parryStartedAt: NOW - 100, perfectWindowMs: 80 } }).kind, 'guard');
+});
+
+test('등 뒤에서 온 공격은 막지 못한다', () => {
+  assert.equal(outcome({ h: { blocking: true, parryStartedAt: NOW }, e: { x: -300 } }).kind, 'hit');
+});
+
+test('몸이 겹칠 만큼 붙은 근접 공격은 정면에서 온 것으로 치지만 투사체는 그렇지 않다', () => {
+  const behind = { x: -10, y: 0 };
+  const melee = outcome({ h: { blocking: true, parryStartedAt: NOW }, e: behind });
+  assert.equal(melee.kind, 'perfect-parry');
+  assert.equal(melee.guard.overlapping, true);
+  const projectile = outcome({ h: { blocking: true, parryStartedAt: NOW }, e: behind, hit: shot(-300, 0) });
+  assert.equal(projectile.kind, 'hit');
+});
+
+test('정밀 패링한 투사체는 되돌려 보내고, 부채꼴 가루는 받아치기만 한다', () => {
+  const reflect = outcome({ h: { blocking: true, parryStartedAt: NOW }, e: { x: 600 }, hit: shot(600, 0) });
+  assert.equal(reflect.kind, 'perfect-parry');
+  assert.equal(reflect.response, 'reflect');
+  assert.equal(reflect.guard.ranged, true);
+  const cone = { ...shot(200, 0), cone: { range: 260, halfAngle: 0.6 } };
+  const powder = outcome({ h: { blocking: true, parryStartedAt: NOW }, e: { x: 200 }, hit: cone });
+  assert.equal(powder.kind, 'perfect-parry');
+  assert.equal(powder.response, 'none');
+});
+
+test('정예·보스의 돌진을 받아 내면 꺾지 않고 직진 통과시킨다', () => {
+  const block = { blocking: true, parryStartedAt: NOW };
+  assert.equal(outcome({ h: block, e: { elite: true, charging: true } }).guard.pass, 'straight');
+  assert.equal(outcome({ h: block, e: { elite: true, charging: false } }).guard.pass, undefined);
+  assert.equal(outcome({ h: block, e: { elite: false, charging: true } }).guard.pass, undefined);
+});
+
+test('차지 패링 창 안에서는 정면 공격을 차지 패링으로 받고, 뒤에서 온 공격은 그렇지 않다', () => {
+  assert.equal(outcome({ h: { unboundUntil: NOW + 1 } }).kind, 'charge-parry');
+  assert.equal(outcome({ h: { unboundUntil: NOW + 1 }, e: { x: -300 } }).kind, 'hit');
+  assert.equal(outcome({ h: { unboundUntil: NOW } }).kind, 'hit');
+});
+
+test('동시 다중 타격은 막기 자세를 지킬 때만, 같은 적은 한 번만 연쇄로 받아친다', () => {
+  const stance = { parryMultiUntil: NOW, guardPoseUntil: NOW + 50 };
+  const chained = outcome({ h: stance });
+  assert.equal(chained.kind, 'perfect-parry');
+  assert.equal(chained.multi, true);
+  assert.equal(outcome({ h: { ...stance, parriedBefore: true } }).kind, 'hit');
+  // 투사체는 같은 적이 쏜 것도 다시 받아친다.
+  assert.equal(outcome({ h: { ...stance, parriedBefore: true }, e: { x: 600 }, hit: shot(600, 0) }).kind, 'perfect-parry');
+  assert.equal(outcome({ h: { ...stance, attacking: true } }).kind, 'hit');
+  assert.equal(outcome({ h: { ...stance, dodgeProgress: 0.5 } }).kind, 'hit');
+  assert.equal(outcome({ h: { ...stance, parryMultiUntil: NOW - 1 } }).kind, 'hit');
+  assert.equal(outcome({ h: stance, e: { x: -300 } }).kind, 'hit');
+});
+
+test('회피 무적 중에는 저스트 회피가 아닌 공격이 모두 빗나간다', () => {
+  assert.deepEqual(outcome({ h: { invulnerableUntil: NOW + 1, blocking: true, parryStartedAt: NOW } }),
+    { kind: 'miss', reason: 'invulnerable' });
+});
+
+test('밀려날 방향은 공격이 온 반대쪽이고, 적은 주인공 반대쪽으로 민다', () => {
+  const g = strikeGuard(undefined, enemy({ x: 300, y: 40 }), { x: 0, y: 0, dir: 'right' });
+  assert.equal(g.awayX, -1);
+  assert.equal(g.awayY, -0.25);
+  assert.equal(g.enemyPushX, 1);
+  assert.equal(g.enemyPushY, 0.25);
+  // 투사체는 날아온 방향 반대쪽에서 온 것으로 친다.
+  const s = strikeGuard(shot(-500, 0), enemy({ x: -500 }), { x: 0, y: 0, dir: 'left' });
+  assert.equal(s.inFront, true);
+  assert.equal(s.awayX, 1);
+});

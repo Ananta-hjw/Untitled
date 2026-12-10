@@ -1,0 +1,76 @@
+// 맵의 이야기 분위기 (10단계 ①, docs/refactor-plan.md): 화면을 덮는 그늘(밤·해 질 녘)과
+// 땅에 놓인 이야기 소품을 퀘스트 상태와 맵으로 고른다. 그리는 일은 장면(GameScene)이 한다.
+import type { QuestState } from './quests.ts';
+import type { MapId } from '../world/maps.ts';
+import { chapterPhase, isDusk } from './chapterOne.ts';
+import {
+  BELL_CLAPPER, FERRY_INN, FISHER_REUNION, WAREHOUSE_BELL, WAREHOUSE_LEDGER, ferryDusk, ferryNight, risingBoatStep,
+} from './chapterTwo.ts';
+
+/** 화면 그늘의 종류 */
+export type ShadeKind =
+  | 'ferry-night' | 'ferry-night-indoor' // 나루의 밤(종소리의 밤, 그날 밤에도): 나루 바깥과 여관 안
+  | 'raid' | 'raid-indoor'               // 1장 습격의 밤
+  | 'dusk';                              // 해 질 무렵(1장 순찰~축제 전야의 로웬, 2장 퀘스트 8의 나루 바깥)
+
+/** 한 장 칠하는 그늘의 색과 짙기. 해 질 녘은 노을 위에 위쪽 하늘빛 띠를 더 칠한다(장면). */
+export const SHADE_FILL: Record<ShadeKind, { readonly color: number; readonly alpha: number }> = {
+  'ferry-night': { color: 0x0e1a30, alpha: 0.5 },
+  'ferry-night-indoor': { color: 0x101830, alpha: 0.34 },
+  // 실내는 난로·등불이 켜져 있으므로 은은한 밤 분위기만 남기고, 야외는 깊은 밤 그늘을 덮는다.
+  raid: { color: 0x122137, alpha: 0.42 },
+  'raid-indoor': { color: 0x14182a, alpha: 0.09 },
+  dusk: { color: 0xc95a22, alpha: 0.15 },
+};
+
+export function shadeFor(quests: QuestState, map: MapId, interior: boolean): ShadeKind | undefined {
+  // 나루의 밤에는 나루와 여관 안이 어둡다.
+  if (ferryNight(quests) && (map === 'ferry-village' || map === FERRY_INN)) return map === FERRY_INN ? 'ferry-night-indoor' : 'ferry-night';
+  if (chapterPhase(quests) === 'raid') return interior ? 'raid-indoor' : 'raid';
+  if ((isDusk(quests) || (ferryDusk(quests) && map === 'ferry-village')) && !interior) return 'dusk';
+  return undefined;
+}
+
+/** 이야기 소품의 그림 */
+export type StoryPropArt = 'fisher-reunion' | 'bell-covered' | 'bell-bare' | 'wax' | 'ledger' | 'clapper-mud';
+
+/** 땅에 놓는 소품 하나: 발(아래 가운데) 자리, 그려지는 높이, 그리기 깊이(없으면 y) */
+export interface StoryProp {
+  readonly art: StoryPropArt;
+  readonly x: number;
+  readonly y: number;
+  readonly height: number;
+  readonly depth?: number;
+}
+
+/** 창고 장부 그림을 조사 자리에서 얼마나 옮겨 그릴지 */
+const LEDGER_ART = { dx: 0, dy: -8, height: 44 };
+
+/**
+ * 이야기 소품: 다시 뜨는 배 단계 1의 어부 가족 재회(나루),
+ * 퀘스트 11 창고 구석의 종(천을 덮었다가 모르간이 나타나면 걷힌다)과 밀랍 자루, 상자 위의 장부,
+ * 퀘스트 12 진흙 속 종의 추(진흙 아가리를 쓰러뜨린 뒤).
+ */
+export function storyProps(quests: QuestState, map: MapId): StoryProp[] {
+  const props: StoryProp[] = [];
+  if (map === 'ferry-village' && risingBoatStep(quests) === 1) {
+    props.push({ art: 'fisher-reunion', x: FISHER_REUNION.x, y: FISHER_REUNION.y, height: 150 });
+  }
+  const bronze = quests['missing-bronze'];
+  const bronzeStep = bronze?.step ?? 0;
+  if (map === 'in-ferry-morgan-warehouse' && bronze && bronze.status !== 'done' && bronzeStep <= 5) {
+    const { x, y } = WAREHOUSE_BELL;
+    const revealed = bronzeStep >= 3 || bronze.status === 'ready';
+    // 종(사람 키만 한 청동): 천을 걷었으면 추가 빈 입이 보인다.
+    props.push({ art: revealed ? 'bell-bare' : 'bell-covered', x: x - 10, y: y - 24, height: 150 });
+    // 노란 밀랍 자루 (강가로 옮겨 가기 전인 단계 3까지만 창고에 남아 있다)
+    if (bronzeStep < 4) props.push({ art: 'wax', x: x + 66, y: y - 14, height: 64 });
+    const ledger = WAREHOUSE_LEDGER;
+    props.push({ art: 'ledger', x: ledger.x + LEDGER_ART.dx, y: ledger.y + LEDGER_ART.dy, height: LEDGER_ART.height, depth: ledger.y + 40 });
+  }
+  const tongue = quests['bell-tongue'];
+  if (map === 'reed-swamp' && tongue?.status === 'active' && tongue.step === 4) {
+    props.push({ art: 'clapper-mud', x: BELL_CLAPPER.x, y: BELL_CLAPPER.y, height: 90, depth: BELL_CLAPPER.y - 40 });
+  }
+  return props;
+}

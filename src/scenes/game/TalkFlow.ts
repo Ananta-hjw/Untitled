@@ -1,0 +1,199 @@
+import type { MapId } from '../../world/maps.ts';
+import type { NpcId } from '../../world/npcs.ts';
+import type { SkillId } from '../../entities/skills.ts';
+import type { DialogueLine } from '../../story/dialogues.ts';
+import type { InspectSpot, QuestDef, QuestState, TalkResult } from '../../story/quests.ts';
+import type { RestPointId } from '../../story/restPoints.ts';
+import type { TalkOffer } from '../../story/talkOffers.ts';
+import type { TalkScene } from '../../story/talkScenes.ts';
+import { talkPlan, type TalkConversation, type TalkStep, type TalkTarget } from '../../story/talkPlan.ts';
+import {
+  EILA_HEAL_PROMPT, JOAN_BOAT_PROMPT, KITE_PROMPT, purchasePrompt, renRemainderPrompt, restPrompt, sideQuestPrompt, type ChoicePrompt,
+} from '../../story/choicePrompts.ts';
+import { REN_REMAINDER, renFarewellLines, type RenDebt } from '../../story/chapterThree.ts';
+
+/**
+ * 대화 흐름(9단계, docs/refactor-plan.md): `story/talkPlan.ts`가 고른 계획을 차례로 한다.
+ * 확인 창을 열고, 대화 상자를 열고, 닫히면 단계(`TalkStep`)를 하나씩 한다. Phaser는 모르고, 장면의 일은 좁은 `TalkHost`로 빌린다.
+ */
+
+/** 말을 건 사람: 줄마다 몸짓을 바꾸고, 대화가 끝나면 원래 몸짓으로 돌아온다 */
+export interface TalkPerson {
+  readonly currentStoryAction?: string;
+  setStoryAction(action?: string): void;
+  readonly def: { readonly id: string; readonly storyAction?: string };
+}
+
+/** 맵 연출에 넘기는 대화 하나 (`world/stages/MapStage.ts`의 `StageTalk`와 같은 모양) */
+export interface FlowTalk<P> {
+  readonly npc: NpcId;
+  readonly person: P | undefined;
+  readonly result: TalkResult | undefined;
+}
+
+export interface TalkHost<T extends TalkTarget, P extends TalkPerson> {
+  readonly quests: QuestState;
+  readonly map: MapId;
+  readonly gold: number;
+  readonly hp: number;
+  readonly maxHp: number;
+  /** 안개를 잣는 자가 깨어 있다 / 시아의 환영이 서 있다 */
+  readonly weaverAwake: boolean;
+  readonly apparition: boolean;
+  /** 확인 창이 열려 있다 */
+  readonly choosing: boolean;
+  /** 확인 창(`prompt`가 없으면 축제 전야) */
+  choose(yes: () => void, prompt?: ChoicePrompt, no?: () => void): void;
+  callout(text: string): void;
+  clearAttackInput(): void;
+  clearHoldInputs(): void;
+  /** 대화를 넘기려고 누른 공격·구르기·물약·공명 입력을 비운다 */
+  clearAfterTalk(): void;
+  ringBell(target: T): void;
+  showApparition(target: T, lines: readonly DialogueLine[]): void;
+  rest(point: RestPointId): void;
+  healAtClinic(): void;
+  inspect(target: T, spot: InspectSpot, lines: readonly DialogueLine[]): void;
+  /** 말 걸기 준비(사람을 세우고 주인공을 멈추고 버튼을 숨긴다). 말을 건 사람을 돌려준다. */
+  prepareTalk(target: T): P | undefined;
+  dialoguePoses(talk: FlowTalk<P>): readonly (string | undefined)[] | undefined;
+  showLines(lines: readonly DialogueLine[], onClose: () => void, onLine?: (index: number) => void): void;
+  /** 지금 물약 한 모금의 회복량 (완료 보상·단계 보상 알림이 비교한다) */
+  flaskHeal(): number;
+  /** 퀘스트 상태를 바꾸고 단계 보상을 준 뒤, 값을 치르고, 머리 위 표시를 맞춘다 */
+  commit(state: QuestState, cost: number | undefined, deferShade: boolean): void;
+  stageTalked(talk: FlowTalk<P>): void;
+  learnSkill(skill: SkillId): void;
+  /** 단계 보상 물약 병: 커지면 알림 창을 띄우고 닫은 뒤 `then`, 아니면 바로 `then` */
+  stepFlask(oldHeal: number, then?: () => void): void;
+  playScene(scene: TalkScene): void;
+  rewards(def: QuestDef, oldHeal: number): void;
+  acceptSide(def: QuestDef, state: QuestState): void;
+  pay(cost: number): void;
+  /** 렌의 작별: 기록을 남기고 작별 줄을 보인 뒤 렌이 떠난다 */
+  renFarewell(debt: RenDebt, lines: readonly DialogueLine[]): void;
+  openShop(offer: Extract<TalkOffer, { kind: 'item-shop' | 'fern-shop' | 'gear-shop' }>): void;
+  boardJoanBoat(): void;
+  startKite(): void;
+  /** 1장의 때가 바뀌었다 */
+  phase(festival: boolean, morning: boolean): void;
+}
+
+export class TalkFlow<T extends TalkTarget, P extends TalkPerson> {
+  private readonly host: TalkHost<T, P>;
+
+  constructor(host: TalkHost<T, P>) {
+    this.host = host;
+  }
+
+  /** 말을 건 자리 하나. `confirmed`는 확인 창에서 '예'를 골라 다시 부른 것. */
+  open(target: T, confirmed = false): void {
+    const host = this.host;
+    if (host.choosing) return;
+    const plan = talkPlan(target, host.quests, {
+      map: host.map, gold: host.gold, confirmed, weaverAwake: host.weaverAwake, apparition: host.apparition,
+    });
+    switch (plan.kind) {
+      case 'confirm-festival':
+        host.clearAttackInput();
+        host.choose(() => this.open(target, true));
+        return;
+      case 'ring-bell': host.ringBell(target); return;
+      case 'apparition': host.showApparition(target, plan.lines); return;
+      case 'home-bed':
+        host.clearHoldInputs();
+        if (!plan.canRest) host.callout('지금은 쉴 때가 아니야');
+        else host.choose(() => host.rest('home'), restPrompt('home', host.hp, host.maxHp));
+        return;
+      case 'clinic-bed':
+        host.clearAttackInput();
+        host.healAtClinic();
+        return;
+      case 'inspect': host.inspect(target, plan.spot, plan.lines); return;
+      case 'purchase':
+        host.prepareTalk(target);
+        host.choose(() => this.open(target, true), purchasePrompt(plan.cost, plan.purchase, host.gold));
+        return;
+      case 'talk': this.converse(target, plan);
+    }
+  }
+
+  /** 사람·표지판과의 대화: 줄을 보이고(줄마다 몸짓), 닫히면 단계를 차례로 한다. */
+  private converse(target: T, plan: TalkConversation): void {
+    const host = this.host;
+    const person = host.prepareTalk(target);
+    if (plan.short) host.callout(plan.short);
+    // 대사 줄마다 바뀌는 몸짓(시아의 매듭, 종지기, 사라진 다섯의 증인)은 그 맵의 연출이 정한다.
+    const talk: FlowTalk<P> | undefined = plan.npc ? { npc: plan.npc, person, result: plan.result } : undefined;
+    const poses = talk ? host.dialoguePoses(talk) : undefined;
+    const previousPose = person?.currentStoryAction;
+    host.showLines(plan.lines, () => {
+      if (poses) person?.setStoryAction(previousPose);
+      if (person?.def.id === 'fishing-elder') person.setStoryAction(person.def.storyAction);
+      this.run(target, plan.after, talk, host.flaskHeal());
+    }, poses ? index => person?.setStoryAction(poses[Math.min(index, poses.length - 1)]) : undefined);
+  }
+
+  /** 대화 상자가 닫힌 뒤 단계를 차례로 한다. */
+  private run(target: T, steps: readonly TalkStep[], talk: FlowTalk<P> | undefined, oldHeal: number): void {
+    const host = this.host;
+    for (const step of steps) {
+      switch (step.kind) {
+        case 'side-offer':
+          // 서브 퀘스트는 의뢰를 다 들은 뒤 받을지 고른다. '나중에'면 받지 않은 채 평소 대화처럼 이어 간다.
+          host.choose(() => host.acceptSide(step.def, step.state), sideQuestPrompt(step.def, step.state),
+            () => this.run(target, step.later, talk, oldHeal));
+          return;
+        case 'commit': host.commit(step.state, step.cost, step.deferShade); break;
+        case 'stage-talked': if (talk) host.stageTalked(talk); break;
+        case 'learn-skill': host.learnSkill(step.skill); break;
+        case 'step-flask': {
+          const morning = step.morning;
+          host.stepFlask(oldHeal, morning ? () => host.playScene(morning) : undefined);
+          break;
+        }
+        case 'scene': host.playScene(step.scene); break;
+        case 'callout': host.callout(step.text); break;
+        case 'rewards': host.rewards(step.def, oldHeal); break;
+        case 'ren-remainder': this.offerRenRemainder(); break;
+        case 'talk-again': this.open(target); break;
+        case 'offer': this.openOffer(step.offer); break;
+        case 'clear-input': host.clearAfterTalk(); break;
+        case 'phase': host.phase(step.festival, step.morning); break;
+      }
+    }
+  }
+
+  /** 대화 뒤에 이어서 여는 것(story/talkOffers.ts가 고른다) */
+  private openOffer(offer: TalkOffer): void {
+    const host = this.host;
+    switch (offer.kind) {
+      case 'item-shop': case 'fern-shop': case 'gear-shop': host.openShop(offer); return;
+      case 'joan-boat': host.choose(() => host.boardJoanBoat(), JOAN_BOAT_PROMPT); return;
+      case 'heal': host.choose(() => host.healAtClinic(), EILA_HEAL_PROMPT); return;
+      case 'kite': host.choose(() => host.startKite(), KITE_PROMPT); return;
+      case 'rest': {
+        const point = offer.point;
+        if (point === 'home') return;
+        host.choose(() => host.rest(point), restPrompt(point, host.hp, host.maxHp));
+      }
+    }
+  }
+
+  /**
+   * 3장 메인 2: 지도를 산 뒤, 수확제 이야기로 깎아 준 반값도 마저 치를지 묻는다(라젠 유대 "렌의 외상값"의 시작).
+   * 골드가 모자라면 묻지 않고 고맙다고만 한다.
+   */
+  private offerRenRemainder(): void {
+    const host = this.host;
+    const finish = (debt: RenDebt, canPay = true) => host.renFarewell(debt, renFarewellLines(debt, canPay));
+    if (host.gold < REN_REMAINDER) {
+      finish('owed', false);
+      return;
+    }
+    host.choose(() => {
+      host.pay(REN_REMAINDER);
+      finish('paid');
+    }, renRemainderPrompt(host.gold), () => finish('owed'));
+  }
+}

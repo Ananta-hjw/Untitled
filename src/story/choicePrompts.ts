@@ -1,0 +1,100 @@
+import { ITEMS } from '../items/inventory.ts';
+import { GEAR, SLOT_INFO } from '../items/equipment.ts';
+import { currentObjective, type QuestDef, type QuestObjective, type QuestState } from './quests.ts';
+import { REST_OFFER_TEXT } from './talkOffers.ts';
+import type { RestPointId } from './restPoints.ts';
+import { REN_REMAINDER } from './chapterThree.ts';
+
+/**
+ * 대화 뒤에 여는 확인 창의 글(9단계, docs/refactor-plan.md). `ui/StoryChoice.ts`의 `ChoicePrompt`와 같은 모양이다.
+ * 장면은 고른 글로 창을 열기만 한다.
+ */
+export interface ChoicePrompt {
+  readonly title?: string;
+  readonly text: string;
+  readonly yes: string;
+  readonly no: string;
+  readonly summary?: string;
+  readonly hint?: string;
+}
+
+const restSummary = (hp: number, maxHp: number, place: string): string =>
+  `체력 회복  ·  ${hp} / ${maxHp} → ${maxHp} / ${maxHp}\n다음 시작 위치  ·  ${place}`;
+
+/** 쉬어 가기: 시온의 집 침대, 여관, 쉼터, 모닥불 */
+export function restPrompt(point: RestPointId, hp: number, maxHp: number): ChoicePrompt {
+  if (point === 'home') {
+    return {
+      title: '시온의 집에서 쉬어 가기',
+      text: '익숙한 내 침대에서 잠시 쉬어 갈까?',
+      summary: restSummary(hp, maxHp, '시온의 집'),
+      hint: '휴식은 무료이며 퀘스트 진행과 시간대는 바뀌지 않습니다.',
+      yes: '쉬어 가기', no: '돌아가기',
+    };
+  }
+  const text = REST_OFFER_TEXT[point];
+  return { title: text.title, text: text.text, summary: restSummary(hp, maxHp, text.place), hint: text.hint, yes: text.yes, no: '돌아가기' };
+}
+
+/** 값 치르기(서브 7 약값, 3장 메인 2 렌의 지도) */
+export function purchasePrompt(cost: number, purchase: NonNullable<QuestObjective['purchase']>, gold: number): ChoicePrompt {
+  return {
+    title: purchase.title, text: purchase.text,
+    summary: `${purchase.what}  ·  ${cost}골드 (가진 골드 ${gold})`,
+    yes: '사기', no: '그만두기',
+  };
+}
+
+/** 서브 퀘스트 의뢰를 받을지: 첫 할 일과 보상 */
+export function sideQuestPrompt(def: QuestDef, accepted: QuestState): ChoicePrompt {
+  const first = currentObjective(def, accepted[def.id]);
+  const steps = def.steps?.length ?? 1;
+  const rewards = [
+    `경험치 ${def.rewardXp}`,
+    def.rewardGold ? `${def.rewardGold} G` : '',
+    ...(def.rewardItems ?? []).map(i => `${ITEMS[i.id].name}${i.count > 1 ? ` ×${i.count}` : ''}`),
+    ...(def.rewardGear ?? []).map(id => GEAR[id].name),
+    ...(def.rewardEnhance ?? []).map(e => `${SLOT_INFO[e.slot].name} 무료 강화 +${e.levels}`),
+    def.rewardFlask?.heal ? `한 모금 회복량 +${def.rewardFlask.heal} HP` : '',
+    def.rewardFlask?.charges ? `물약 최대 사용 횟수 +${def.rewardFlask.charges}회` : '',
+    def.rewardFlask?.refill ? '물약 병 채우기' : '',
+  ].filter(Boolean);
+  return {
+    title: `서브 퀘스트 · ${def.title}`,
+    text: '이 의뢰를 받을까요?',
+    summary: `할 일  ·  ${first.label}${steps > 1 ? ` (외 ${steps - 1}단계)` : ''}\n보상  ·  ${rewards.join(', ')}`,
+    hint: '나중에 받으려면 다시 말을 걸면 됩니다.',
+    yes: '수락', no: '나중에',
+  };
+}
+
+/** 3장 메인 2: 렌이 깎아 준 나머지 지도값 */
+export function renRemainderPrompt(gold: number): ChoicePrompt {
+  return {
+    title: '나머지 지도값',
+    text: '렌은 수확제 이야기 하나로 지도값을 반으로 깎아 주었다.',
+    summary: `깎아 준 ${REN_REMAINDER}골드도 마저 치를까?  ·  가진 골드 ${gold}`,
+    yes: '마저 치르기', no: '고맙다고 하기',
+  };
+}
+
+export const JOAN_BOAT_PROMPT: ChoicePrompt = {
+  title: '조안의 배',
+  text: '조안이 노를 쥐고 강 건너 동쪽 강변을 가리킨다.',
+  summary: '동쪽 강변으로 건너간다',
+  yes: '배 타기', no: '나중에',
+};
+
+export const EILA_HEAL_PROMPT: ChoicePrompt = {
+  title: '에일라의 치료',
+  text: '다친 데가 있으면 봐 줄게.',
+  summary: '체력 모두 회복 · 잿빛 둔화 해제\n약초 기운: 처음 맞을 때까지 최대 체력 +10%',
+  yes: '치료받기', no: '괜찮아요',
+};
+
+export const KITE_PROMPT: ChoicePrompt = {
+  title: '다시 나는 연',
+  text: '핀이 얼레를 내밀며 강 위 하늘을 가리킨다.',
+  summary: '줄 당기기 버튼을 누르고 있으면 당기고, 떼면 풀어요.\n바람이 불 때 당기면 연이 오른다 · 줄이 너무 팽팽하면 연이 떨어진다\n45초 안에 끝까지 띄우면 성공',
+  yes: '연 띄우기', no: '나중에',
+};
