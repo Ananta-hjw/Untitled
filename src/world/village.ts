@@ -8,6 +8,8 @@ import { preloadFoundry, preloadFoundryTracks } from './foundryArt';
 import { preloadFerryInterior, preloadFerryVillage } from './ferryVillageArt';
 import flowerStoneUrl from '../assets/maps/river-road/white-flower-stone.webp?url';
 import flowerStaffUrl from '../assets/maps/river-road/white-flower-staff.webp?url';
+import ashenStumpUrl from '../assets/maps/willow-field/ashen-willow-stump.webp?url';
+import { ASHEN_WILLOW_STUMP } from './willowField';
 import { WHITE_FLOWER_STONE_TEXTURE, WHITE_FLOWER_STAFF_TEXTURE } from './riverRoad';
 import { preloadWillowVillage } from './willowArt';
 import ground from '../assets/village/ground.webp?url';
@@ -56,6 +58,7 @@ export function preloadVillage(scene: Phaser.Scene, map: GameMap): void {
   if (map.id === 'east-pass') preloadEastPass(scene);
   if (map.id === 'ferry-village' || map.id === 'east-bank' || map.id === 'willow-village' || map.id === 'pond-village') preloadFerryVillage(scene);
   if (map.id === 'willow-village' || map.id === 'willow-field') preloadWillowVillage(scene);
+  if (map.id === 'willow-field' && !scene.textures.exists(ASHEN_WILLOW_STUMP)) scene.load.image(ASHEN_WILLOW_STUMP, ashenStumpUrl);
   if (map.id === 'reed-swamp') preloadFerryVillage(scene, 'reeds');
   if (map.id === 'abandoned-foundry') preloadFoundry(scene);
   if (map.id === 'east-bank' || map.id === 'river-road') preloadFoundryTracks(scene);

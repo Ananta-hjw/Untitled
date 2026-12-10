@@ -1,7 +1,15 @@
 // 버들목 (3장): 도나의 집 앞 아린의 화분(서브 「아린의 화분」), 순례자 길로 나서는 출구 막기와 전체 지도의 안내.
-import { pilgrimRoadOpen, renMapBought } from '../../story/chapterThree';
+import { WHITE_FLOWER_QUEST, pilgrimRoadOpen, renMapBought } from '../../story/chapterThree';
 import { ArinPotStage } from '../SideQuestStage';
 import type { StageDefinition } from './MapStage';
+
+export const ARIN_SCAR_STAGE: StageDefinition = {
+  id: 'arin-scar',
+  create: () => ({
+    dialoguePoses: talk => talk.npc === 'arin' && talk.result?.progressed?.id === WHITE_FLOWER_QUEST
+      ? ['lift-hand', 'show-scar'] : undefined,
+  }),
+};
 
 export const ARIN_POT_STAGE: StageDefinition = {
   id: 'arin-pot',

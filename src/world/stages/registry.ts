@@ -13,7 +13,7 @@ import { GARDEN_SKILLS, POND_STAGE } from './pondVillage';
 import { RIVER_ROAD_PILGRIMS } from './riverRoad';
 import { CLINIC_BED, FERN_CART_STAGE, HOME_BED, RAID_GATE, RAID_NORTH, SIA_KNOT, SOUTH_FIELD_STORY } from './rowen';
 import { WAREHOUSE_STEALTH, WAREHOUSE_WORKER_ART } from './warehouse';
-import { ARIN_POT_STAGE, PILGRIM_ROAD_GATE } from './willowVillage';
+import { ARIN_POT_STAGE, ARIN_SCAR_STAGE, PILGRIM_ROAD_GATE } from './willowVillage';
 
 export const MAP_STAGES: StageRegistry = {
   'village': [RAID_GATE, FERN_CART_STAGE],
@@ -26,7 +26,7 @@ export const MAP_STAGES: StageRegistry = {
   'east-bank': [EAST_BANK_HINT],
   'river-road': [RIVER_ROAD_PILGRIMS],
   'pilgrim-road': [PILGRIM_PATH],
-  'willow-village': [ARIN_POT_STAGE, PILGRIM_ROAD_GATE],
+  'willow-village': [ARIN_POT_STAGE, ARIN_SCAR_STAGE, PILGRIM_ROAD_GATE],
   'pond-backwood': [BACKWOOD_STAGE],
   'pond-village': [POND_STAGE, GARDEN_SKILLS],
   'mist-island': [ISLAND_STAGE],

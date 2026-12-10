@@ -113,6 +113,7 @@ const MOVED_STAGES = {
   'ferry-night': null,
   // 대화 훅만 쓰는 연출(그림 없음)
   'sia-knot': null,
+  'arin-scar': null,
   'bell-ringer': null,
   'ferry-witnesses': null,
 };

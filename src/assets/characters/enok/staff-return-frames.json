@@ -1,0 +1,31 @@
+{
+  "frames": [
+    {
+      "name": "receive-staff",
+      "x": 0,
+      "y": 0,
+      "w": 384,
+      "h": 384,
+      "originX": 0.5,
+      "originY": 0.9114583333333334
+    },
+    {
+      "name": "bow-with-staff",
+      "x": 384,
+      "y": 0,
+      "w": 384,
+      "h": 384,
+      "originX": 0.5,
+      "originY": 0.9114583333333334
+    },
+    {
+      "name": "rise-with-staff",
+      "x": 768,
+      "y": 0,
+      "w": 384,
+      "h": 384,
+      "originX": 0.5,
+      "originY": 0.9114583333333334
+    }
+  ]
+}

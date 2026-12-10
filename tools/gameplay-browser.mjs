@@ -6811,15 +6811,85 @@ test('버들목 주민 네 명이 각자의 걷기 시트와 대화 초상화를
         n.faceTowards(n.x + 100, n.y + 100);
         const diagonal = n.figure.texture.key;
         s.openDialogue(n.spot);
-        return { cardinal, diagonal, portrait: s.dialogue.portrait.texture.key, visible: s.dialogue.portrait.visible };
+        const result = { cardinal, diagonal, portrait: s.dialogue.portrait.texture.key, visible: s.dialogue.portrait.visible };
+        if (id === 'arin') {
+          const frames = new Set();
+          while (s.dialogue.isOpen) {
+            if (n.figure.texture.key === 'npc-arin-show-scar') frames.add(n.figure.frame.name);
+            s.dialogue.advance();
+          }
+          result.frames = [...frames];
+          result.resumed = n.currentStoryAction === undefined;
+        }
+        return result;
       })()`);
-      assert.deepEqual(result, { cardinal: `npc-${id}-cardinal`, diagonal: `npc-${id}-diagonal`, portrait: `portrait-${id}`, visible: true });
+      assert.deepEqual(result, {
+        cardinal: `npc-${id}-cardinal`, diagonal: `npc-${id}-diagonal`, portrait: `portrait-${id}`, visible: true,
+        ...(id === 'arin' ? { frames: ['lift-hand', 'show-scar'], resumed: true } : {}),
+      });
     }
   } finally {
     await evaluate(`(() => { const saved = ${JSON.stringify(saved)};
       if (saved === null) __saves.removeItem('${storageKey}');
       else __saves.setItem('${storageKey}', saved);
     })()`);
+  }
+});
+
+test('강 끝의 약속에서 역참 편지와 렌의 지도를 단계에 맞춰 표시한다', async () => {
+  const questKey = 'untitled-rpg.quests';
+  const saveKeys = [questKey, 'untitled-rpg.inventory', 'untitled-rpg.ren-debt'];
+  const questIndex = QUESTS.findIndex(quest => quest.id === 'river-end-promise');
+  const quests = Object.fromEntries(QUESTS.slice(0, questIndex).filter(quest => quest.main).map(quest => [quest.id, {
+    status: 'done', count: (quest.steps?.at(-1) ?? quest.objective).need,
+    ...(quest.steps ? { step: quest.steps.length - 1 } : {}),
+  }]));
+  quests['river-end-promise'] = { status: 'active', count: 0, step: 3 };
+  await load('in-willow-station&companion=none');
+  const saved = await evaluate(`${JSON.stringify(saveKeys)}.map(key => __saves.getItem(key))`);
+  try {
+    await evaluate(`__saves.setItem('${questKey}', ${JSON.stringify(serializeQuests(quests))}); true`);
+    await load('in-willow-station&companion=none');
+    const letters = await evaluate(`(() => {
+      const s = window.__game.scene.getScene('game');
+      const art = s.children.getByName('dialogue-illustration');
+      return ['story-linea-letter', 'story-eila-note', 'story-fern-note'].map(id => {
+        const spot = s.interactables.find(spot => spot.id === id);
+        const prop = s.spotMarkers.objects.find(object => object.type === 'Image');
+        s.openDialogue(spot);
+        const choice = [prop?.texture.key, art.visible ? art.texture.key : null];
+        while (s.dialogue.isOpen) s.dialogue.advance();
+        return [...choice, !art.visible];
+      });
+    })()`);
+    assert.deepEqual(letters, ['icon:items/linea-letter-willow', 'willow-eila-note', 'willow-fern-note']
+      .map(key => [key, key, true]));
+
+    await load('willow-village&companion=none');
+    const maps = await evaluate(`(() => {
+      const s = window.__game.scene.getScene('game');
+      const art = s.children.getByName('dialogue-illustration');
+      const ren = s.npcs.find(npc => npc.def.id === 'ren');
+      const flush = () => { while (s.dialogue.isOpen) s.dialogue.advance(); };
+      s.openDialogue(ren.spot);
+      const rolled = art.visible ? art.texture.key : null;
+      flush();
+      s.economy.changeGold(300);
+      s.openDialogue(ren.spot);
+      s.storyChoice.accept();
+      const unfolded = art.visible ? art.texture.key : null;
+      flush();
+      const icons = ['linea-letter-willow', 'ren-road-map'].every(id =>
+        s.textures.exists('icon:items/' + id) && s.textures.get('item-icons').has(id));
+      return { rolled, unfolded, icons, hidden: !art.visible };
+    })()`);
+    assert.deepEqual(maps, { rolled: 'icon:items/ren-road-map', unfolded: 'willow-ren-road-map-open', icons: true, hidden: true });
+  } finally {
+    await evaluate(`${JSON.stringify(saveKeys)}.forEach((key, i) => {
+      const value = ${JSON.stringify(saved)}[i];
+      if (value === null) __saves.removeItem(key);
+      else __saves.setItem(key, value);
+    })`);
   }
 });
 
@@ -6878,17 +6948,25 @@ test('3장 메인 1에서 흰 꽃 표식과 지팡이 회수, 사냥개 숨결, 
         s.resolveEnemyHit(bird, true, 1, 0, 0);
       }
       const recoveredEnok = enok().figure.texture.key;
-      s.openDialogue(enok().spot);
-      for (let i = 0; i < 4 && !s.dialogue.portrait.visible; i++) s.dialogue.advance();
-      const portrait = s.dialogue.portrait.texture.key;
-      while (s.dialogue.isOpen) s.dialogue.advance();
-      return { remaining: carriers.length, recoveredEnok, portrait, departed: !enok() };
+      const npc = enok(), poses = new Set();
+      s.openDialogue(npc.spot);
+      let portrait;
+      while (s.dialogue.isOpen) {
+        if (npc.figure.texture.key === 'npc-enok-staff-return') poses.add(npc.figure.frame.name);
+        if (s.dialogue.portrait.visible && !portrait) portrait = s.dialogue.portrait.texture.key;
+        s.dialogue.advance();
+      }
+      return { remaining: carriers.length, recoveredEnok, portrait, poses: [...poses], departed: !enok() };
     })()`);
-    assert.deepEqual(returned, { remaining: 2, recoveredEnok: 'npc-enok-cardinal', portrait: 'portrait-enok', departed: true });
+    assert.deepEqual(returned, { remaining: 2, recoveredEnok: 'npc-enok-cardinal', portrait: 'portrait-enok',
+      poses: ['receive-staff', 'bow-with-staff', 'rise-with-staff'], departed: true });
 
     await visit('willow-field', 8);
     const breath = await evaluate(`(() => {
       const s = window.__game.scene.getScene('game'), p = s.player;
+      const stump = s.children.getByName('village-prop-ashen-willow-stump');
+      const stumpArt = stump?.texture.key;
+      const stumpSolid = stump && !s.walkArea.contains(stump.x, stump.y - 8);
       const e = s.enemies.find(enemy => enemy.kind === 'ashen-hound');
       const c = e.character;
       p.placeAt(c.x - 150, c.y);
@@ -6898,9 +6976,9 @@ test('3장 메인 1에서 흰 꽃 표식과 지팡이 회수, 사냥개 숨결, 
         e.update(s.now, .016, p, s.walkArea, s.nav, s.onEnemyStrike);
         if (c.sprite.image.texture.key === 'monster-ashen-hound-breath') frames.add(c.sprite.image.frame.name);
       }
-      return { frames: frames.size, stationary: x === c.x && y === c.y, hit: p.hp < initialHp, marked: s.corrosionMarkUntil > s.now };
+      return { stumpArt, stumpSolid, frames: frames.size, stationary: x === c.x && y === c.y, hit: p.hp < initialHp, marked: s.corrosionMarkUntil > s.now };
     })()`);
-    assert.deepEqual(breath, { frames: 4, stationary: true, hit: true, marked: true });
+    assert.deepEqual(breath, { stumpArt: 'willow-field-ashen-willow-stump', stumpSolid: true, frames: 4, stationary: true, hit: true, marked: true });
 
     await visit('in-willow-inn', 10);
     const stay = await evaluate(`(() => {

@@ -12,11 +12,13 @@ import type { ExtraSkin, NpcSkin } from '../world/npcs.ts';
 /** 대화창 왼쪽에 크게 나오는 그림. 마을 사람은 자기 id를 쓴다. 그림이 없는 화자(표지판 등)는 비워 둔다. */
 /** 초상화가 없는 사람(창고 일꾼)은 빼고 */
 export type Portrait = 'hero-neutral' | Exclude<NpcSkin, ExtraSkin | PilgrimId | 'ren' | PondNpcId>;
+export type DialogueIllustration = 'linea-letter-willow' | 'eila-note' | 'fern-note' | 'ren-road-map-rolled' | 'ren-road-map-open';
 
 export interface DialogueLine {
   speaker: string;
   text: string;
   portrait?: Portrait;
+  illustration?: DialogueIllustration;
 }
 
 export const HERO_NAME = '시온';

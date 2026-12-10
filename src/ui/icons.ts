@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { ITEM_ICON_TEXTURE } from './itemIcons';
+import { preloadWillowQuestArt } from '../world/willowQuestArt';
 
 /**
  * 아이콘 그림. src/assets/icons/<group>/<id>.png(또는 .webp)를 넣으면 자동으로 읽어 쓴다.
@@ -28,6 +29,7 @@ export function preloadIcons(scene: Phaser.Scene): void {
     const key = `icon:${match[1]}/${match[2]}`;
     if (!scene.textures.exists(key)) scene.load.image(key, url);
   }
+  preloadWillowQuestArt(scene, ['linea-letter-willow', 'ren-road-map-rolled']);
 }
 
 export interface IconFallback {

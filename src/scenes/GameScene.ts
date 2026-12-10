@@ -925,7 +925,7 @@ export class GameScene extends Phaser.Scene {
     preloadStorySpotArt(this, this.mapId);
     preloadBronzeArt(this, this.mapId);
     if (swampMawActive(this.quests, this.mapId)) preloadMonsterArt(this, 'mud-maw');
-    preloadDialogue(this);
+    preloadDialogue(this, this.mapId);
     preloadItemIcons(this);
   }
 

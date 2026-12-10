@@ -17,6 +17,7 @@ const HEIGHT = 2048;
 export const WILLOW_FIELD_ENTRY: Point = { x: 1250, y: 1880 };
 /** 아린이 다친 잿빛 풀밭 */
 export const ASHEN_PATCH: Point = { x: 1100, y: 900 };
+export const ASHEN_WILLOW_STUMP = 'willow-field-ashen-willow-stump';
 
 const tree = (frame: 'oak' | 'pine', x: number, y: number, width: number): VillageProp =>
   ({ frame, x, y, width, footprint: { rx: Math.round(width * .11), ry: Math.round(width * .075) } });
@@ -27,7 +28,7 @@ const PROPS: VillageProp[] = [
   // 강가 버드나무와 숲 가장자리
   willowTree(1400, 760, 320), willowTree(760, 1220, 300), willowTree(2140, 1500, 320),
   tree('pine', 300, 400, 220), tree('pine', 2000, 250, 220), tree('oak', 520, 1820, 260),
-  { frame: 'stump', x: ASHEN_PATCH.x + 90, y: ASHEN_PATCH.y + 40, width: 110, footprint: { rx: 40, ry: 18 } },
+  { frame: 'ashen-willow-stump', texture: ASHEN_WILLOW_STUMP, x: ASHEN_PATCH.x + 90, y: ASHEN_PATCH.y + 40, width: 110, footprint: { rx: 40, ry: 18 } },
   { frame: 'sign', x: 1490, y: 1880, width: 78, label: '버들목', footprint: { rx: 14, ry: 10 } },
 ];
 

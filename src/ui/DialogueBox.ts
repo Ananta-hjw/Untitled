@@ -42,6 +42,8 @@ import fogInnkeeperPortrait from '../assets/characters/fog-innkeeper/dialogue-76
 import fernPortrait from '../assets/characters/fern/dialogue-768.webp?url';
 import { DEPTH_UI, VIEW_HEIGHT } from '../config';
 import type { DialogueLine, Portrait } from '../story/dialogues';
+import type { MapId } from '../world/maps';
+import { preloadWillowQuestArt, WILLOW_QUEST_ART } from '../world/willowQuestArt';
 
 /**
  * 화면 아래쪽 대화창.
@@ -102,10 +104,12 @@ const MARGIN = 22;
 const PORTRAIT_HEIGHT = 360;
 const PORTRAIT_WIDTH = 220;
 
-export function preloadDialogue(scene: Phaser.Scene): void {
+export function preloadDialogue(scene: Phaser.Scene, map: MapId): void {
   for (const { key, url } of Object.values(PORTRAITS)) {
     if (!scene.textures.exists(key)) scene.load.image(key, url);
   }
+  if (map === 'in-willow-station') preloadWillowQuestArt(scene, ['eila-note', 'fern-note']);
+  if (map === 'willow-village') preloadWillowQuestArt(scene, ['ren-road-map-open']);
 }
 
 export class DialogueBox {
@@ -113,6 +117,7 @@ export class DialogueBox {
   private readonly shade: Phaser.GameObjects.Rectangle;
   private readonly panel: Phaser.GameObjects.Graphics;
   private readonly portrait: Phaser.GameObjects.Image;
+  private readonly illustration: Phaser.GameObjects.Image;
   private readonly nameText: Phaser.GameObjects.Text;
   private readonly bodyText: Phaser.GameObjects.Text;
   private readonly nextMark: Phaser.GameObjects.Text;
@@ -129,6 +134,8 @@ export class DialogueBox {
     const depth = DEPTH_UI + 20;
     this.shade = scene.add.rectangle(0, 0, 10, 10, 0x000000, 0.35).setOrigin(0).setScrollFactor(0).setDepth(depth).setInteractive();
     this.portrait = scene.add.image(0, 0, PORTRAITS['hero-neutral'].key).setOrigin(0.5, 1).setScrollFactor(0).setDepth(depth + 1);
+    this.illustration = scene.add.image(0, 0, '__DEFAULT').setName('dialogue-illustration')
+      .setScrollFactor(0).setDepth(depth + 1);
     this.panel = scene.add.graphics().setScrollFactor(0).setDepth(depth + 2);
     this.nameText = scene.add
       .text(0, 0, '', {
@@ -240,6 +247,9 @@ export class DialogueBox {
     } else {
       this.portrait.setVisible(false);
     }
+    const art = line.illustration && WILLOW_QUEST_ART[line.illustration];
+    if (art && this.scene.textures.exists(art.key)) this.illustration.setTexture(art.key).setVisible(true);
+    else this.illustration.setVisible(false);
     this.drawPanel();
   }
 
@@ -258,6 +268,13 @@ export class DialogueBox {
     g.strokeRoundedRect(left, top, right - left, PANEL_HEIGHT, 14);
 
     this.portrait.setPosition(MARGIN + PORTRAIT_WIDTH / 2 + 10, VIEW_HEIGHT - MARGIN + 6);
+    if (this.illustration.visible) {
+      const unfoldedMap = this.lines[this.index].illustration === 'ren-road-map-open';
+      const maxWidth = Math.min(right - left - 32, unfoldedMap ? 540 : 245);
+      const maxHeight = unfoldedMap ? 300 : 236;
+      this.illustration.setPosition((left + right) / 2, top - 32 - maxHeight / 2)
+        .setScale(Math.min(maxWidth / this.illustration.width, maxHeight / this.illustration.height));
+    }
     this.nameText.setPosition(left + 22, top + 6);
     this.bodyText.setPosition(left + 28, top + 30).setWordWrapWidth(right - left - 70, true);
     this.nextMark.setPosition(right - 18, top + PANEL_HEIGHT - 12);
@@ -265,6 +282,9 @@ export class DialogueBox {
 
   private setVisible(visible: boolean): void {
     for (const object of [this.shade, this.panel, this.nameText, this.bodyText, this.nextMark]) object.setVisible(visible);
-    if (!visible) this.portrait.setVisible(false);
+    if (!visible) {
+      this.portrait.setVisible(false);
+      this.illustration.setVisible(false);
+    }
   }
 }

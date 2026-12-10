@@ -415,9 +415,9 @@ const joan = (text: string): DialogueLine => ({ speaker: '조안', portrait: 'jo
 const hero = (text: string): DialogueLine => ({ speaker: HERO_NAME, portrait: 'hero-neutral', text });
 const narrate = (text: string): DialogueLine => ({ speaker: '바위 여울', text });
 const scene = (speaker: string, text: string): DialogueLine => ({ speaker, text });
-const letter = (text: string): DialogueLine => ({ speaker: '리네아의 편지', portrait: 'linea', text });
-const eilaNote = (text: string): DialogueLine => ({ speaker: '에일라의 쪽지', portrait: 'eila', text });
-const fernNote = (text: string): DialogueLine => ({ speaker: '페른의 쪽지', portrait: 'fern', text });
+const letter = (text: string): DialogueLine => ({ speaker: '리네아의 편지', portrait: 'linea', illustration: 'linea-letter-willow', text });
+const eilaNote = (text: string): DialogueLine => ({ speaker: '에일라의 쪽지', portrait: 'eila', illustration: 'eila-note', text });
+const fernNote = (text: string): DialogueLine => ({ speaker: '페른의 쪽지', portrait: 'fern', illustration: 'fern-note', text });
 const basqueSays = (text: string): DialogueLine => ({ speaker: '바스크', portrait: 'basque', text });
 const kaya = (text: string): DialogueLine => ({ speaker: '카야', text });
 const reply = (text: string): DialogueLine => ({ speaker: '시온의 답장', portrait: 'hero-neutral', text });
@@ -447,20 +447,20 @@ export const CHAPTER_THREE_INSPECTIONS: Record<string, DialogueLine[]> = {
     letter('시온에게. 나 리네아야. 에일라 선생님이 매일 일지를 쓰래서, 편지도 일지 쓰듯 써 볼게.'),
     letter('손끝이 둔한 날엔 세레나 아주머니가 증상 칸을 대신 적어 주셔. 창가 메모는 내 자리라 내가 써. 오늘은 참새 세 마리.'),
     letter('테온네 경비대가 매일 아침 집 앞을 지나가. 일부러 큰 소리로 인사하고 가. 시끄러워.'),
-    scene('리네아의 편지', '끝 무렵, 글씨가 조금씩 흔들린다.'),
+    { ...scene('리네아의 편지', '끝 무렵, 글씨가 조금씩 흔들린다.'), illustration: 'linea-letter-willow' },
     letter('요즘 손끝이 좀 둔해. 그래서 글씨가 삐뚤어. 손등에 잿빛 점이 몇 개 생겼는데 에일라 선생님이 일지에 적어 두라고 하셨어.'),
     letter('걱정하지 마. 정말로.'),
     hero('(…잿빛 점. 아린의 팔에 번졌다던 것과 같은…)'),
   ],
   'story-eila-note': [
-    scene('에일라의 쪽지', '편지 사이에 접힌 쪽지 한 장. 에일라의 단정한 글씨다.'),
+    { ...scene('에일라의 쪽지', '편지 사이에 접힌 쪽지 한 장. 에일라의 단정한 글씨다.'), illustration: 'eila-note' },
     eilaNote('반점이 손끝까지 번졌어. 아직은 늦지 않아.'),
     eilaNote('아우레아의 교단이 있는 땅은 강 건너 남동쪽, 먼 고개 너머야. 창조의 권능을 가진 치유사를 찾아.'),
     eilaNote('그리고 떠날 때 당부한 검사 이야기도 잊지 마. 치유원 쪽에서 권하더라도 절대 응하면 안 돼.'),
     hero('(흰 꽃의 치유사… 에녹 씨가 말한 그분이라면.)'),
   ],
   'story-fern-note': [
-    scene('페른의 쪽지', '맨 아래에 뭉툭한 글씨의 쪽지가 끼어 있다. 물안개 나루까지 편지를 실어 온 페른의 것이다.'),
+    { ...scene('페른의 쪽지', '맨 아래에 뭉툭한 글씨의 쪽지가 끼어 있다. 물안개 나루까지 편지를 실어 온 페른의 것이다.'), illustration: 'fern-note' },
     fernNote('사람을 찾으려면 라젠이라는 정보상이 제일 빠르다. 강 건너 역참들을 돈다더라. 값은 비싸다. 조심해.'),
     hero('바스크 씨, 라젠이라는 정보상을 아세요?'),
     basqueSays('이름은 들어 봤소. 본 사람은 없지만.'),

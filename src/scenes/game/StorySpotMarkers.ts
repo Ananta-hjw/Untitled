@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { DEPTH_LIGHTING } from '../../config';
 import type { Interactable } from '../../world/interactables';
 import { CHAPTER_ONE_SPOT_ART } from '../../world/chapterOneArt';
+import { WILLOW_LETTER_SPOT_ART } from '../../world/willowQuestArt';
 import { STORY_SPOT_ART } from '../../story/chapterTwo';
 import { storySpotLabel } from '../../story/spotLabels';
 
@@ -40,12 +41,13 @@ export class StorySpotMarkers {
       );
     }
     // 갈대 묶음·엉킨 그물처럼 그 자리에 놓인 물건 그림 (story/chapterTwo.ts STORY_SPOT_ART)
-    for (const art of CHAPTER_ONE_SPOT_ART[spot.id] ?? STORY_SPOT_ART[spot.id] ?? []) {
+    for (const art of CHAPTER_ONE_SPOT_ART[spot.id] ?? STORY_SPOT_ART[spot.id] ?? WILLOW_LETTER_SPOT_ART[spot.id] ?? []) {
       if (!this.scene.textures.exists(art.key)) continue;
       const y = spot.y + (art.dy ?? (art.flat ? 0 : 18));
       const image = add.image(spot.x + (art.dx ?? 0), y, art.key)
         .setOrigin(0.5, art.flat ? 0.5 : 1).setDepth(art.flat ? -38 : y).setName(art.key);
-      this.objects.push(image.setScale(art.width / image.width));
+      image.setDisplaySize(art.width, art.height ?? image.height * art.width / image.width);
+      this.objects.push(image);
     }
     const label = storySpotLabel(spot.id);
     this.objects.push(add.text(spot.x, spot.y - spot.markerHeight, label.text, {

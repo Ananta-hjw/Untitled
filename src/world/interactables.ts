@@ -43,6 +43,7 @@ export interface Interactable {
 export interface StorySpotArt {
   key: string;
   width: number;
+  height?: number;
   flat?: boolean;
   dx?: number;
   dy?: number;

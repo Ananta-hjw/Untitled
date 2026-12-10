@@ -40,11 +40,13 @@ import joanStandData from '../assets/chapter2/rescue/joan/supported-stand-frames
 import fishingIdleUrl from '../assets/chapter2/fishing-elder/fish-idle.webp?url';
 import fishingIdle from '../assets/chapter2/fishing-elder/fish-idle-frames.json';
 
-// 실제 특수 동작 시트 18장만 명시적으로 묶어, 개별 원본 프레임·걷기/대기 중복 시트가 번들에 딸려 들어오지 않게 한다.
+// 사용하는 특수 동작 시트만 명시적으로 묶어, 개별 원본 프레임·걷기/대기 중복 시트가 번들에 딸려 들어오지 않게 한다.
 const SPECIAL_URLS = import.meta.glob<string>([
   '../assets/characters/bell-ringer/{caught,head-bowed}.webp',
   '../assets/characters/bell-ringer-mother/bed-rest.webp',
+  '../assets/characters/arin/show-scar.webp',
   '../assets/characters/dor/tend-fire.webp',
+  '../assets/characters/enok/staff-return.webp',
   '../assets/characters/evan/{defense,oar-swing,rowing,mooring,rope-pull,cocoon-guard,reunion,riverbank}.webp',
   '../assets/characters/finn/kite-flight.webp',
   '../assets/characters/marta/{bell-repair,wax-earplugs}.webp',
@@ -54,7 +56,9 @@ const SPECIAL_URLS = import.meta.glob<string>([
 const SPECIAL_DATA = import.meta.glob<{ frames: StoryFrame[] }>([
   '../assets/characters/bell-ringer/{caught,head-bowed}-frames.json',
   '../assets/characters/bell-ringer-mother/bed-rest-frames.json',
+  '../assets/characters/arin/show-scar-frames.json',
   '../assets/characters/dor/tend-fire-frames.json',
+  '../assets/characters/enok/staff-return-frames.json',
   '../assets/characters/evan/{defense,oar-swing,rowing,mooring,rope-pull,cocoon-guard,reunion,riverbank}-frames.json',
   '../assets/characters/finn/kite-flight-frames.json',
   '../assets/characters/marta/{bell-repair,wax-earplugs}-frames.json',
@@ -90,6 +94,8 @@ function singleFrames(action: StoryAction): Record<string, StoryAction> {
 const BED_REST_BODY = 400;
 const bellCaught = specialAction('bell-ringer', 'caught', 296);
 const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
+  arin: singleFrames({ ...specialAction('arin', 'show-scar', 340), deferred: false }),
+  enok: singleFrames({ ...specialAction('enok', 'staff-return', 310), deferred: false }),
   ...Object.fromEntries(([
     ['herman', 'record', '피해 상황 기록 중'],
     ['merina', 'supplies', '구호 물품 정리 중'], ['rosetta', 'blankets', '담요 준비 중'],
