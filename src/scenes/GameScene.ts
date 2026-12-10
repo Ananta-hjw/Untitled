@@ -159,7 +159,7 @@ import { QuestJournal } from '../ui/QuestJournal';
 import { StoryChoice } from '../ui/StoryChoice';
 import { JOAN_DOCK, REN_DEBT_KEY, REN_LEAVE_PATH, REN_REMAINDER, WHITE_FLOWER_QUEST, chapterThreeKillCounts, chapterThreeNpcs, chapterThreeSpawnsAnyStep, eastBankTrailDialogue, joanLeftParty, renFarewellLines, whiteFlowerStep, type RenDebt } from '../story/chapterThree';
 import { CLINIC_BED_SPOT, HOME_BED_SPOT, REST_POINTS, herbBonus, REST_SAVE_KEY, canRest, parseRestPoint, serializeRestPoint, storyRestart, type RestPointId } from '../story/restPoints';
-import { DUSK_MOTH_POINTS, chapterPhase, raidDoorBlock, chapterNpcs, chapterSpots, chapterDialogue, chapterCanTalk, hasDuskMoths, lineaRecovery, isDusk, villageSignDialogue, INSPECTION_LINES, type RaidSpawn } from '../story/chapterOne';
+import { DUSK_MOTH_POINTS, chapterPhase, raidDoorBlock, chapterNpcs, chapterSpots, chapterDialogue, chapterCanTalk, hasDuskMoths, lineaRecovery, isDusk, villageSignDialogue, INSPECTION_LINES } from '../story/chapterOne';
 import { BOSS, entersPhaseTwo } from '../combat/bossPattern';
 import { GARDENER, creepersToSpawn } from '../combat/undyingGardener';
 import { GardenSkills } from '../combat/GardenSkills';
@@ -169,6 +169,7 @@ import type { EncounterHost } from './game/encounters/Encounter';
 import { EncounterRunner } from './game/encounters/EncounterRunner';
 import { MAP_ENCOUNTERS } from './game/encounters/registry';
 import { RAID_WAVES_ENCOUNTER, type RaidWaves } from './game/encounters/RaidWaves';
+import { BossFight, type BossFightHost } from './game/encounters/BossFight';
 import type { StageContext } from './game/GameContext';
 import { MAP_STAGES } from '../world/stages/registry';
 import { GARDEN_SKILLS } from '../world/stages/pondVillage';
@@ -181,7 +182,7 @@ import {
 } from '../story/chapterThreeSides';
 import { CHANNELS, CHANNEL_ORDER, GARDEN_ARENA, GARDENER_RISE, SHRINE_WELL, WILTED_FLOWER } from '../world/pondVillage';
 import { CREEPER_LEVEL, GARDEN_CREEPER_POINTS, gardenerActive, kayaFightsAlong } from '../story/chapterThree';
-import { SWAMP_MAW, type MidBossId } from '../combat/swampMaw';
+import { SWAMP_MAW } from '../combat/swampMaw';
 import { companionDamage, type CompanionId } from '../entities/companion';
 import { bossLanding, insideArena, type Arena } from '../combat/bossArena';
 import { BossHud } from '../ui/BossHud';
@@ -277,15 +278,12 @@ export class GameScene extends Phaser.Scene {
   private deathPanel?: DeathPanel;
   /** 1장 보스: 경고·체력 막대, 싸우는 보스, 경고가 끝나는 시각과 그때 나올 무리, 포효가 끝나는 시각 (게임 시계) */
   private bossHud?: BossHud;
-  private boss?: Enemy;
-  private bossWarningEnd?: number;
-  private pendingBoss?: Array<Omit<RaidSpawn, 'key'> & { key: EnemyKey; midBoss?: MidBossId }>;
+  /** 보스전의 공통 흐름: 경고·결계·등장·체력 막대 (scenes/game/encounters/BossFight.ts) */
+  private bossFight!: BossFight<Enemy>;
   /** 숨어들기 (퀘스트 11의 모르간 창고, world/StealthStage.ts) */
   /** 연출이나 숨어들기 화면에서 코드로 그린 이야기 소품(천 덮인 종, 진흙 속 추, 대장간의 종) */
   /** 퀘스트 11·12의 이야기 소품 그림 (창고의 종·밀랍 자루·장부, 늪의 진흙 속 추) */
   private storyProps?: Phaser.GameObjects.Image[];
-  /** 중간 보스(퀘스트 12의 진흙 아가리)의 2페이즈를 알렸는지 */
-  private midBossPhaseShown = false;
   /** 보스전 패배 후 재진입 시 바로 결계에 가두지 않고 북쪽 길 전투 지점에 다가갔을 때 보스전을 연다. */
   private bossRoarUntil = 0;
   /** 보스전 결계 (scenes/game/systems/BossArenaSystem.ts) */
@@ -644,6 +642,7 @@ export class GameScene extends Phaser.Scene {
     this.economy = new EconomySystem(this.storage, this.registry.get('quick-item-cooldown'));
     this.companions = new CompanionSystem(this.companionHost, this.storage);
     this.arenas = new BossArenaSystem(this.arenaHost);
+    this.bossFight = new BossFight(this.bossFightHost(), BOSS.warningMs);
     this.allies = new AllySystem(this.allyHost);
     this.claimStepFlaskCharges();
     this.worldGates = this.loadWorldGates();
@@ -738,7 +737,6 @@ export class GameScene extends Phaser.Scene {
 
   private resetState(): void {
     this.stageObstacles = [];
-    this.midBossPhaseShown = false;
     this.shopId = 'merina';
     this.upgradeCelebration = undefined;
     this.potionPracticePrepared = false;
@@ -859,9 +857,6 @@ export class GameScene extends Phaser.Scene {
     this.damageLog = emptyDamageLog();
     this.deathPanel = undefined;
     this.bossHud = undefined;
-    this.boss = undefined;
-    this.bossWarningEnd = undefined;
-    this.pendingBoss = undefined;
     this.bossRoarUntil = 0;
     this.leavingNpcs = new Map();
     this.guideCard = undefined;
@@ -1932,16 +1927,71 @@ export class GameScene extends Phaser.Scene {
         return enemy;
       },
       fighting: enemy => enemy.character.alive && enemy.state !== 'dead',
-      warnBoss: (spawns, name) => {
-        this.pendingBoss = [...spawns];
-        this.bossWarningEnd = this.now + BOSS.warningMs;
-        this.bossHud?.showWarning(name, this.now);
-        // 결계는 다음 프레임(updateBoss)에 연다: 장면을 만드는 중이면 아직 병사와 HUD가 없다.
-        this.arena = undefined;
-        this.cameras.main.shake(BOSS.warningMs * 0.3, 0.003);
-      },
+      warnBoss: (spawns, name) => this.bossFight.warn(this.now, spawns, name, {
+        entrance: boss => `${boss.stats.name}가 결계를 치고 길을 막아선다!`,
+      }),
       callout: text => this.hud.showCallout(text),
     };
+  }
+
+  /** 보스전이 빌려 쓰는 장면의 것 (scenes/game/encounters/BossFight.ts) */
+  private bossFightHost(): BossFightHost<Enemy> {
+    return {
+      showWarning: (name, now) => this.bossHud?.showWarning(name, now),
+      updateWarning: now => this.bossHud?.updateWarning(now),
+      hideWarning: () => this.bossHud?.hideWarning(),
+      shake: (ms, intensity) => this.cameras.main.shake(ms, intensity),
+      clearArena: () => { this.arena = undefined; },
+      arenaNeeded: () => !this.arena || this.arenas.fadeAt !== undefined,
+      openArena: fixed => this.openArena(fixed),
+      pushIntoArena: dt => this.pushIntoArena(dt),
+      closeArena: () => this.closeArena(),
+      landing: () => this.arena ? bossLanding(this.arena, this.player, this.arenaOpen) : undefined,
+      spawn: (at, now, home) => {
+        const enemy = new Enemy(this, at.key, at.x, at.y, at.level, !!at.boss && !at.midBoss, at.midBoss);
+        this.enemies.push(enemy);
+        // 중간 보스는 이야기 속 적: 다시 나타나지 않고, 처치는 그 싸움(encounter)으로 센다.
+        if (at.midBoss) {
+          this.storyFoes.add(enemy);
+          enemy.startMidBoss(now, home);
+        } else this.raidWaves?.adopt(enemy);
+        return enemy;
+      },
+      enter: (boss, line, now) => {
+        const c = boss.character;
+        this.bossHud?.showBar(boss.stats.name, boss.level, c.hp, c.maxHp, boss.stagger?.current ?? 0, boss.stagger?.max ?? 0);
+        // 검은 먼지와 충격파 속에서 나타난다.
+        this.impacts.impact(c.x, c.y - 80, 0, -1, 'finisher', now, c.y);
+        this.impacts.dust(c.x, c.y, 12, now, 90);
+        this.impacts.screenFlash(0x2a0010, 0.3, 260);
+        this.cameras.main.shake(380, 0.009);
+        this.hud.showCallout(line);
+      },
+      syncBar: (boss, now) => {
+        this.bossHud?.setHp(boss.character.hp, boss.character.maxHp, boss.phase);
+        if (boss.stagger) {
+          this.bossHud?.setStagger(
+            boss.stagger.current,
+            boss.stagger.max,
+            boss.staggerStunned,
+            staggerStunRatio(boss.stagger),
+            boss.staggerRegenerating,
+            now,
+          );
+        }
+      },
+      inPhaseTwo: boss => !!boss.midBoss && boss.phase === 2 && boss.character.alive,
+    };
+  }
+
+  /** 싸우는 보스 (화면 테스트와 맵 연기 테스트도 읽는다) */
+  private get boss(): Enemy | undefined {
+    return this.bossFight?.boss;
+  }
+
+  /** 보스 경고가 끝나는 시각 (게임 시계, 경고 중이 아니면 undefined) */
+  private get bossWarningEnd(): number | undefined {
+    return this.bossFight?.warningEnd;
   }
 
   private get raidWaves(): RaidWaves<Enemy> | undefined {
@@ -6003,96 +6053,41 @@ export class GameScene extends Phaser.Scene {
   private updateBoss(time: number, dt: number): void {
     this.drawArena(time);
     // 퀘스트 12: 늪 한가운데에 다가가면 진흙 아가리가 나타난다(보스 경고 → 결계).
-    if (!this.boss && this.bossWarningEnd === undefined && this.player.alive && !this.opening
+    if (!this.bossFight.busy && this.player.alive && !this.opening
       && swampMawActive(this.quests, this.mapId) && !this.storyFoes.midBossAlive()
       && Math.hypot(this.player.x - SWAMP_MAW_POINT.x, this.player.y - SWAMP_MAW_POINT.y) <= 460) {
-      this.pendingBoss = [{ key: 'swamp-lurker', ...SWAMP_MAW_POINT, level: SWAMP_MAW_LEVEL, boss: true, midBoss: 'swamp-maw' }];
-      this.bossWarningEnd = this.now + BOSS.warningMs;
-      this.bossHud?.showWarning(SWAMP_MAW.name, this.now);
-      this.arena = undefined;
-      this.cameras.main.shake(BOSS.warningMs * 0.3, 0.003);
+      this.bossFight.warn(this.now, [{ key: 'swamp-lurker', ...SWAMP_MAW_POINT, level: SWAMP_MAW_LEVEL, boss: true, midBoss: 'swamp-maw' }], SWAMP_MAW.name, {
+        entrance: boss => `${boss.stats.name}가 진흙을 뚫고 솟아오른다!`,
+        phaseTwo: boss => {
+          this.hud.showCallout(`${boss.stats.name}가 진흙을 토해 낸다! 진흙 웅덩이를 피하세요`);
+          this.cameras.main.shake(300, 0.008);
+        },
+      });
       // 결계 안팎의 늪 마물은 진흙 속으로 흩어진다(싸움은 진흙 아가리 하나와).
       for (const e of this.enemies) if (e.character.alive && !this.storyFoes.isStory(e)) e.kill();
       this.hud.showCallout('늪 한가운데의 진흙이 크게 부풀어 오른다!');
     }
     // 3장 메인 3: 사당 앞마당(결계 자리)에 들어서면 연못에서 정원지기가 일어선다.
-    if (!this.boss && this.bossWarningEnd === undefined && this.player.alive && !this.opening && !this.dialogue.isOpen
+    if (!this.bossFight.busy && this.player.alive && !this.opening && !this.dialogue.isOpen
       && gardenerActive(this.quests, this.mapId) && !this.storyFoes.midBossAlive()
       && insideArena(GARDEN_ARENA, this.player.x, this.player.y)) {
-      this.pendingBoss = [{ key: 'undying-gardener', ...GARDENER_RISE, level: GARDENER_LEVEL, boss: true, midBoss: 'undying-gardener' }];
-      this.bossWarningEnd = this.now + BOSS.warningMs;
-      this.bossHud?.showWarning(GARDENER.name, this.now);
-      this.arena = undefined;
-      this.cameras.main.shake(BOSS.warningMs * 0.3, 0.003);
+      // 정원지기의 결계는 연못 남쪽 앞마당에 정해 둔 자리다(위쪽 끝이 연못 기슭에 닿는다).
+      // 정원지기는 연못 기슭에서 솟아오르고, 회복 시도 때 그 자리로 물러난다.
+      this.bossFight.warn(this.now, [{ key: 'undying-gardener', ...GARDENER_RISE, level: GARDENER_LEVEL, boss: true, midBoss: 'undying-gardener' }], GARDENER.name, {
+        arena: GARDEN_ARENA,
+        rise: true,
+        entrance: boss => `${boss.stats.name}가 연못 물을 끌어올리며 일어선다!`,
+        phaseTwo: boss => {
+          this.hud.showCallout(`${boss.stats.name}의 몸이 출렁인다! 연못 기슭에서 물풀 덩굴이가 더 기어 올라온다`);
+          this.spawnGardenCreepers(GARDENER.phaseTwoCreepers);
+          this.cameras.main.shake(300, 0.008);
+        },
+      });
       this.hud.showCallout('연못 물이 발치로 밀려온다… 묶인 사람들이 웃으며 "아프지 않아… 쉬어…"');
     }
     // 습격 보스가 주인공이 다가오기를 기다리는 중이면 거리를 본다(encounters/RaidWaves.ts).
     this.encounters.update(time, dt);
-    if (this.bossWarningEnd !== undefined) {
-      this.bossHud?.updateWarning(time);
-      // 정원지기의 결계는 연못 남쪽 앞마당에 정해 둔 자리다(위쪽 끝이 연못 기슭에 닿는다).
-      const fixed = this.pendingBoss?.some(b => b.midBoss === 'undying-gardener') ? GARDEN_ARENA : undefined;
-      if (!this.arena || this.arenas.fadeAt !== undefined) this.openArena(fixed);
-      this.pushIntoArena(dt);
-      if (time >= this.bossWarningEnd) this.spawnBoss(time);
-    }
-    const boss = this.boss;
-    if (boss?.midBoss && boss.phase === 2 && !this.midBossPhaseShown && boss.character.alive) {
-      this.midBossPhaseShown = true;
-      if (boss.midBoss === 'undying-gardener') {
-        this.hud.showCallout(`${boss.stats.name}의 몸이 출렁인다! 연못 기슭에서 물풀 덩굴이가 더 기어 올라온다`);
-        this.spawnGardenCreepers(GARDENER.phaseTwoCreepers);
-      } else {
-        this.hud.showCallout(`${boss.stats.name}가 진흙을 토해 낸다! 진흙 웅덩이를 피하세요`);
-      }
-      this.cameras.main.shake(300, 0.008);
-    }
-    if (boss) {
-      this.bossHud?.setHp(boss.character.hp, boss.character.maxHp, boss.phase);
-      if (boss.stagger) {
-        this.bossHud?.setStagger(
-          boss.stagger.current,
-          boss.stagger.max,
-          boss.staggerStunned,
-          staggerStunRatio(boss.stagger),
-          boss.staggerRegenerating,
-          time,
-        );
-      }
-    }
-  }
-
-  private spawnBoss(time: number): void {
-    const spawns = this.pendingBoss ?? [];
-    this.bossWarningEnd = undefined;
-    this.pendingBoss = undefined;
-    this.bossHud?.hideWarning();
-    this.closeArena();
-    for (const spawn of spawns) {
-      // 보스는 결계 안에서 주인공의 반대편에 내려앉는다. 정원지기는 연못 기슭(정해 둔 자리)에서 솟아오른다.
-      const gardener = spawn.midBoss === 'undying-gardener';
-      const point = spawn.boss && this.arena && !gardener ? { ...spawn, ...bossLanding(this.arena, this.player, this.arenaOpen) } : spawn;
-      const enemy = new Enemy(this, point.key, point.x, point.y, point.level, !!point.boss && !point.midBoss, point.midBoss);
-      this.enemies.push(enemy);
-      // 중간 보스는 이야기 속 적: 다시 나타나지 않고, 처치는 그 싸움(encounter)으로 센다.
-      if (point.midBoss) {
-        this.storyFoes.add(enemy);
-        // 정원지기는 회복 시도 때 솟아오른 연못 기슭으로 물러난다.
-        enemy.startMidBoss(time, gardener ? { ...GARDENER_RISE } : undefined);
-        this.midBossPhaseShown = false;
-      } else this.raidWaves?.adopt(enemy);
-      if (!point.boss) continue;
-      this.boss = enemy;
-      const c = enemy.character;
-      this.bossHud?.showBar(enemy.stats.name, enemy.level, c.hp, c.maxHp, enemy.stagger?.current ?? 0, enemy.stagger?.max ?? 0);
-      // 검은 먼지와 충격파 속에서 나타난다.
-      this.impacts.impact(c.x, c.y - 80, 0, -1, 'finisher', time, c.y);
-      this.impacts.dust(c.x, c.y, 12, time, 90);
-      this.impacts.screenFlash(0x2a0010, 0.3, 260);
-      this.cameras.main.shake(380, 0.009);
-      this.hud.showCallout(gardener ? `${enemy.stats.name}가 연못 물을 끌어올리며 일어선다!`
-        : point.midBoss ? `${enemy.stats.name}가 진흙을 뚫고 솟아오른다!` : `${enemy.stats.name}가 결계를 치고 길을 막아선다!`);
-    }
+    this.bossFight.update(time, dt);
   }
 
   /** 체력이 절반 아래: 보스와 주인공이 함께 멈추고, 보스가 포효한 뒤 물러나 2페이즈를 시작한다. */
@@ -6135,7 +6130,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private onBossDefeated(enemy: Enemy): void {
-    this.boss = undefined;
+    this.bossFight.defeated();
     this.bossHud?.hideBar();
     this.bossRoarUntil = 0;
     this.liftArena();

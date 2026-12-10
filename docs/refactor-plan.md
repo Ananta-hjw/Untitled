@@ -394,6 +394,13 @@ export interface Encounter {
 - 장면에는 화면 테스트가 쓰는 이름이 남는다: `syncRaidEnemies()`(사건에 넘긴다), 읽기 전용 getter `raidEnemies`, `bossAwaitingApproach`. 습격 권속 미리 읽기는 `encounters.preloadSpawns()`로 바뀌었다.
 - 확인: 타입 검사, `npm test` 531개, 전투 재생 지문(그대로). 습격·보스·축제 화면 테스트와 맵 연기 테스트는 이 커밋 뒤에 확인한다.
 
+한 일 ② 보스전의 공통 흐름(2026-12-10):
+
+- `scenes/game/encounters/BossFight.ts`(Phaser 없음, `tools/boss-fight.test.mjs`): 경고 → 결계 열기·주인공 끌어들이기 → 등장(내려앉을 자리, 체력 막대, 외침) → 2페이즈 알림(중간 보스마다 한 번) → 쓰러짐. 장면의 `pendingBoss`·`bossWarningEnd`·`boss`·`midBossPhaseShown`과 `spawnBoss()`, `updateBoss()` 뒷부분이 여기로 왔다. 장면은 `init()`에서 새로 만들고, 좁은 `BossFightHost`(경고 HUD, 흔들림, 결계 비우기·열기·끌어들이기·닫기, 내려앉을 자리, 적 부르기, 등장 효과, 체력 막대, 2페이즈 여부)로 빌려 준다.
+- 각 보스는 `warn(now, spawns, name, options)`로 부탁만 한다. `options`는 정해 둔 결계(`arena`), 자기 자리에서 솟아오르기(`rise`, 그 자리가 물러날 집), 등장 외침(`entrance`), 2페이즈에 할 일(`phaseTwo`). 습격의 `host.warnBoss`, 늪 진흙 아가리, 정원지기가 모두 이것을 쓴다. 늪과 정원지기가 언제 깨어나는지(장면의 `updateBoss()` 앞부분)와 쓰러진 뒤의 일(`onBossDefeated`)은 ③에서 각자의 사건으로 옮긴다.
+- 장면에는 화면 테스트와 맵 연기 테스트가 읽는 getter `boss`, `bossWarningEnd`가 남는다. 포효(`startBossRoar`, `bossRoarUntil`)는 주인공 입력을 멈추는 일이라 장면에 둔다.
+- 확인: 타입 검사, `npm test` 535개, 전투 재생 지문(그대로), 습격·보스·늪·정원지기 화면 테스트.
+
 ### 9단계: 대화 흐름을 `TalkFlow`로 (큼)
 
 `openDialogue`(200줄)는 다음 일을 한 곳에서 한다. 누구와 말하는지 고르고, 퀘스트에 먼저 묻고, 비용을 묻고, 줄을 고르고, 자세를 고르고, 연다. 닫은 뒤에는 퀘스트를 바꾸고, 연출을 고르고, 단계 보상을 주고, 서브 퀘스트 수락을 묻고, 가게·쉬기를 연다.
