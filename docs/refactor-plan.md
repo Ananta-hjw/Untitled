@@ -157,7 +157,7 @@ const blocked = this.stages.exitBlock(exit, this.quests);
 - 옮길 때마다 GameScene에서 그 맵 이름의 분기가 사라졌는지 센다.
 - 한 일: `world/stages/`에 맵마다 파일 하나(`eastPass.ts`, `pilgrimRoad.ts`, `willowVillage.ts`, `pondBackwood.ts`). 고갯길 모닥불·쉼터 지붕과 나루 출구 막기, 순례자 길 흙길, 아린의 화분과 순례자 길 출구 막기, 뒷숲 샘터와 카야 그림을 옮겼다. 물웅덩이는 맵 이름 대신 맵 데이터의 `waterPuddles` 표시로 정한다. 장면 필드 3개(`passScenery`, `arinPotStage`, `backwoodStage`)가 빠지고 `mapId` 비교는 79 → 72곳. 연못골 쪽 출구(뒷숲으로 가는 길)와 샘터 버티기·덫은 연못골과 함께 3단계에서 옮긴다. 맵 연기 테스트 지문은 그대로다.
 
-### 3단계: 이야기가 무거운 맵 옮기기 (큼) — 진행 중
+### 3단계: 이야기가 무거운 맵 옮기기 (큼) — 완료
 - 연못골(정원지기, 덫), 안개섬(버티기), 물안개 나루(밤, 숨어들기, 종지기, 페른 수레), 로웬(축제, 습격) 순서로 옮긴다. 나루는 분기가 40곳이라 연출 단위(밤, 숨어들기, 종지기 …)로 나눠 여러 커밋으로 한다.
 - 이 단계가 끝나면 GameScene의 `mapId === '...'` 비교는 5곳 이하가 목표다(출구 처리처럼 정말 공통인 것만).
 - 진행 상황 (첫 묶음): 그리는 연출부터 옮겼다.
@@ -184,7 +184,7 @@ const blocked = this.stages.exitBlock(exit, this.quests);
   - `mapId` 비교 37 → 31곳, GameScene 7,455 → 7,413줄. 맵 연기 테스트 지문은 그대로다.
 - 남은 것: 정원지기 싸움·덫·샘터 버티기, 안개섬 버티기, 축제·습격 무리. 모두 싸움과 묶여 있다. 싸움 쪽은 4단계의 `BossArenaSystem`·`CompanionSystem`과 함께 옮기는 편이 덜 위험하다.
 
-### 4단계: 장면 전체 기능 떼어 내기 (큼)
+### 4단계: 장면 전체 기능 떼어 내기 (큼) — 완료
 - 서로 덜 엉킨 것부터: `AfterglowSystem` → `ResonanceSystem` → `EconomySystem`(골드·가방·장비·물약·보상) → `CompanionSystem`/`AllySystem` → `BossArenaSystem` → `QuestDirector` → `AbsorbSystem`.
 - 주인공의 공격·회피·막기 판정(`updateAttackTrace`, `onEnemyStrike` 일대)은 타이밍이 가장 민감하고 가장 많이 얽혀 있다. 맨 마지막에 하거나, 득보다 위험이 크면 GameScene에 남긴다.
 - 진행 상황 (첫 묶음): `src/scenes/game/systems/`를 만들었다.
@@ -302,3 +302,122 @@ const blocked = this.stages.exitBlock(exit, this.quests);
 - 게임 전체를 엔티티-컴포넌트 시스템(ECS) 같은 새 틀로 바꾸기. 지금 규모에는 과하다.
 - 전부를 이벤트 버스로 잇기. 흐름을 따라가기 어려워진다.
 - 순수 모듈에 Phaser 끌어들이기. Node 테스트가 멈춘다.
+
+## 8. 2차 개편 계획 (7~12단계)
+
+0~6단계가 끝난 뒤(2026-12-10) GameScene에 남은 것을 영역별로 세고, 남은 덩어리를 떼어 내는 순서를 정한다. 원칙(2장)과 안전망(맵 연기 테스트, 화면 테스트, Node 테스트)은 그대로 쓴다. 다만 이번에는 손맛이 걸린 전투 코드가 들어 있다. 그래서 7단계에서 전투용 안전망을 하나 더 만든 뒤에 시작한다.
+
+### 8-1. 지금 남은 것 (6,567줄, 메서드 약 260개)
+
+| 영역 | 대표 메서드 | 대략 줄 수 |
+|---|---|---|
+| 주인공 전투 | `onEnemyStrike`(317), `updatePlayer`(256), `updateAttackTrace`(216), `triggerUnboundCounter`(110), `startAttack`(107), `drawShield`(71), `resolveEnemyHit`, `hurtPlayer`, `startDodge`/`updateDodge`, `updateAttackLunge`, `onJustDodge`, 입력 걸쇠·버퍼, 타격 정지·화면 확대 | 약 1,500 |
+| 장면 틀·UI | `update`(260), `resetState`(162), `init`(153), `create`(139), `buildCharacters`(128), `buildUi`(80), `layout`, `buildPause`, `stageContext`, `drawChapterShade` | 약 1,100 |
+| 전투 사건 | 보스(`updateBoss`, `spawnBoss`, `startBossRoar`, `onBossDefeated`, `onBossHazard`), 정원지기(`onGardenHazard`, `spawnGardenCreepers`, 비 웅덩이), 안개 버티기(`updateHoldout`, `startHoldout`, `fail`/`finishHoldout`, `updateMistWeaver`), 샘터 버티기, 습격 무리(`syncRaidEnemies`), 결계 연결 | 약 650 |
+| 대화 흐름 | `openDialogue`(200), `updateInteraction`(74), `openTalkOffer`, `offerSideQuest`, `offerRenRemainder`, `afterTalk`, `enterDoor`, `focusCrowd`, `playTalkScene`, `questEvent`, `refreshQuests` | 약 650 |
+| 연출·넘어가기 | 축제(`startFestival`, `finishFestival`, 습격자 걷기·피난), 오프닝, 밤의 종·물가 깨우기·둔한 종, `transitionToMorning`(91), 쉬기 연출, 깨어나기, 연 날리기, 동쪽 강변 건너기 | 약 550 |
+| 가진 것·장비 화면 연결 | `giveRewards`, `promoteGearSlot`, `showGearPromotion`, `onItemAction`, `openCharacterPanel`, 물약 병 버튼 | 약 350 |
+| 길·지름길 | `loadWorldGates`, `openPhysicalPassage`, `usePassLadder`, `openFerrySwampShortcut`, `checkExit`, `travel` | 약 200 |
+
+남은 `mapId` 비교 32곳은 대부분 `init()`/`preload()`의 미리 읽기(나루·늪·안개섬 사람, 미리보기 몬스터), 연출(`drawChapterShade`의 나루 밤), 조사 지점 그림(`drawStoryProps`), 습격·버티기에 있다.
+
+### 8-2. 순서와 이유
+
+손맛이 걸린 주인공 전투는 가장 위험하므로 맨 뒤(11단계)에 둔다. 그 앞에서는 덜 위험하고 `mapId` 비교를 많이 줄이는 일부터 한다.
+
+| 단계 | 내용 | 크기 | 줄어들 줄 수(어림) |
+|---|---|---|---|
+| 7 | 전투 안전망: 전투 재생 지문 | 작음 | 0 |
+| 8 | 전투 사건을 `Encounter`로 | 큼 | 약 550 |
+| 9 | 대화 흐름을 `TalkFlow`로 | 큼 | 약 450 |
+| 10 | 연출·넘어가기를 `cutscenes/`로 | 중간 | 약 450 |
+| 11 | 주인공 전투를 `HeroCombat`으로 | 가장 큼 | 약 1,200 |
+| 12 | 장면 틀·UI 정리 | 중간 | 약 500 |
+
+다 하면 GameScene은 약 3,000줄로 어림한다. 처음 목표인 2,500줄 이하는 12단계에서 UI 만들기(`buildUi`, `layout`, `buildPause`)와 가진 것·장비 화면 연결까지 옮겨야 닿는다. 그래서 12단계 끝에 다시 재고 결정한다.
+
+### 7단계: 전투 안전망 (작음)
+
+맵 연기 테스트는 사람·출구·연출을 본다. 하지만 패링이 몇 번 났는지, 피해가 얼마였는지 같은 전투의 결과는 보지 않는다. 그래서 주인공 전투를 옮기기 전에 전투 결과를 지문으로 남긴다.
+
+- `tools/combat-replay-browser.mjs`(새, `npm run test:replay`): 정해진 맵에서 정해진 적 앞에 서서, 프레임마다 정해진 입력(공격·회피·막기·차지 패링·공명)을 넣고 고정 간격으로 `game.step()`을 돌린다.
+- 무작위를 고정한다. 게임은 `Math.random`만 쓴다(7개 파일: 적의 연타 고르기·정원지기 비 위치, 치명타, 효과 입자 …). 그래서 테스트가 페이지를 열기 전에 시드를 받는 난수로 `Math.random`을 바꿔 끼운다(CDP `Page.addScriptToEvaluateOnNewDocument`). 게임 코드는 고치지 않는다.
+- 남기는 지문(시나리오마다): 주인공 체력의 흐름, 입힌 피해 합, 패링·저스트 회피·차지 패링·반사 횟수, 흡수 단계, 공명 게이지, 적 상태 순서(windup → strike …), 처치 시각. `tools/combat-replay.snapshot.json`과 비교한다.
+- 시나리오(8개 안팎): 슬라임 3연타, 추적자 연타 패링, 집행자 돌진 통과와 저스트 회피, 물 쏘는 적 반사, 서리 딱정벌레 껍질 막힘, 보스 1·2페이즈 일부, 카야와 함께 싸우기, 흡수 3단계와 원소.
+- 완료 기준: 같은 코드로 세 번 돌려 지문이 같다(재현성). 그다음 일부러 `BLOCK.perfectWindowMs`를 1 바꾸면 지문이 달라지는지 확인하고, 되돌린다(민감도).
+
+### 8단계: 전투 사건을 `Encounter`로 (큼)
+
+보스, 중간 보스, 버티기, 습격 무리는 모두 같은 모양으로 흘러간다. 시작 조건을 보고, 경고를 띄우고, 결계를 열고, 적을 부르고, 진행을 돌리고, 끝나면 보상을 기록하고 결계를 걷는다. 이 공통 흐름을 하나의 인터페이스로 묶는다.
+
+```ts
+/** 전투 사건 하나: 보스·중간 보스·버티기·습격 무리 */
+export interface Encounter {
+  readonly id: QuestEncounter | 'raid' | 'boss';
+  /** 지금 맵·퀘스트에서 이 사건이 열려 있나 */
+  active(quests: QuestState, map: MapId): boolean;
+  preload?(load: Preloader): void;
+  /** 주인공이 들어오면 경고 → 결계 → 적 부르기 */
+  update(now: number, dt: number): void;
+  onHazard?(kind: BossHazardKind, enemy: Enemy): void;
+  onDefeated?(enemy: Enemy): void;
+  exitBlock?(): string | undefined;
+  destroy(): void;
+}
+```
+
+- 새 파일: `scenes/game/encounters/` 아래에 `BossEncounter`(집행자: 경고·포효·장막·웅덩이), `SwampMawEncounter`, `GardenerEncounter`(정원지기: 회복 실패·덩굴이·비 장막·물기둥, `WaterPuddles`), `MistHoldoutEncounter`(안개 버티기, 지금의 `updateHoldout`·`startHoldout`·`fail`·`finish`), `SpringHoldoutEncounter`, `RaidWaves`.
+- 맵에 묶인 사건은 기존 맵 연출 등록부(`world/stages/registry.ts`)처럼 맵별로 등록한다(`MAP_ENCOUNTERS`). 그러면 `mapId === 'mist-island'` 같은 분기가 빠진다.
+- 좁은 인터페이스 `EncounterHost`: 결계(`BossArenaSystem`), 적 부르기(`StoryFoes`), 보스 HUD, 말풍선, 퀘스트 기록, 잔광 옮기기.
+- 순수 부분: 사건의 단계 전환(대기 → 경고 → 싸움 → 끝)을 `combat/encounterFlow.ts`로 떼고 Node 테스트를 붙인다. 버티기와 정원지기는 이미 순수 규칙(`combat/holdout.ts`, `combat/undyingGardener.ts`)이 있으므로 연결만 옮긴다.
+- 지킬 것: 적 하나는 기술을 한 번에 하나씩 쓴다는 규칙. 이 단계는 구조만 옮기고 기술 규칙은 건드리지 않는다.
+- 묶음: ① 틀과 `RaidWaves` ② 집행자 보스 ③ 늪·정원지기 ④ 두 버티기. 묶음마다 보스 화면 테스트 12개, 맵 연기 테스트, 전투 재생 지문을 확인한다.
+
+### 9단계: 대화 흐름을 `TalkFlow`로 (큼)
+
+`openDialogue`(200줄)는 다음 일을 한 곳에서 한다. 누구와 말하는지 고르고, 퀘스트에 먼저 묻고, 비용을 묻고, 줄을 고르고, 자세를 고르고, 연다. 닫은 뒤에는 퀘스트를 바꾸고, 연출을 고르고, 단계 보상을 주고, 서브 퀘스트 수락을 묻고, 가게·쉬기를 연다.
+
+- 순수 `story/talkPlan.ts`(새, Node 테스트): 대화 하나를 "무엇을 할지"의 목록으로 바꾼다. `talkPlan(target, quests, context) → TalkStep[]`. 단계에는 `cost-choice`(값 치르기 선택), `lines`, `commit`, `side-offer`, `scenes`, `step-rewards`, `offer`, `ren-remainder`가 있다. 지금 흩어진 판단(`talkTo`, `talkOffer`, `talkStepScenes`, `completionScenes`)을 한 줄로 엮는 일만 하고, 규칙은 새로 만들지 않는다.
+- Phaser 쪽 `scenes/game/TalkFlow.ts`: 목록을 차례로 실행한다(대화 상자 열기 → 닫히면 다음 단계). 좁은 인터페이스 `TalkHost`를 받는다.
+- `updateInteraction`·`focusCrowd`·`enterDoor`·`setPrimaryAction`(가까운 대상 고르기와 대화 버튼)은 `InteractionSystem`으로 옮긴다.
+- 안전망: 대화 관련 화면 테스트가 이미 많다(퀘스트·서브 수락·값 치르기·쉬기·가게). 여기에 `talkPlan` Node 테스트를 장별 대표 대화 20개 안팎으로 붙인다.
+
+### 10단계: 연출·넘어가기를 `cutscenes/`로 (중간)
+
+- `scenes/game/cutscenes/` 아래에 `FestivalCutscene`(축제·습격자 걷기·피난·끝내기), `OpeningCutscene`, `NightBellCutscene`(밤의 종·물가 깨우기), `DullBellCutscene`, `KiteCutscene`, `Transitions`(`transitionToMorning`, 쉬기 연출, 깨어나기, 동쪽 강변 건너기)를 둔다.
+- 장면에는 `cutscenes.play(scene: TalkScene)` 하나만 남긴다. 지금의 `playTalkScene`이 고른 것을 그대로 넘긴다.
+- `drawChapterShade`(밤·해 질 녘 그늘)는 맵 연출 등록부의 새 훅 `shade(quests) → ShadeKind`로 옮긴다. 그러면 나루 밤의 `mapId` 비교가 빠진다.
+- `drawStoryProps`(창고 종·늪 종의 혀·강변 배)도 각 맵의 연출로 옮긴다.
+- 안전망: 연출 화면 테스트(오프닝, 축제, 밤의 종, 물가, 둔한 종, 연)와 맵 연기 테스트.
+
+### 11단계: 주인공 전투를 `HeroCombat`으로 (가장 큼)
+
+1차 계획에서는 장면에 남기기로 했던 부분이다. 7단계의 전투 재생 지문이 생긴 뒤에야 옮긴다. 손맛이 걸려 있으므로 묶음을 가장 잘게 나누고, 묶음마다 전투 재생 지문이 그대로인지 확인한다.
+
+- ① `HeroInput`(순수): 공격·막기·회피의 키 걸쇠, 버퍼(`attackBufferedUntil`, `parryBufferLeft`), 손을 뗐다 눌러야 하는 막기(`blockNeedsRelease`), 차지 누르기 시작(`chargeHoldStart`). 지금 `resetState()`에 있는 입력 필드 약 15개가 빠진다.
+- ② `HeroDodge`: `startDodge`, `updateDodge`, 저스트 회피(`onJustDodge`, 반격 러시 열기), 회피 쿨다운(`dodgeCooldownMs`, 마을 쿨다운). 이동량은 지금처럼 적분된 진행 곡선(`entities/movement.ts`)을 쓴다.
+- ③ `HeroAttack`: `startAttack`, `updateAttackLunge`, `updateAttackTrace`(칼날 쓸기 판정), `resolveEnemyHit`, `shellBlocked`, 연타 단계·콤보 만료. "보이는 칼날이 맞힌다"는 규칙과, 세 가지 시간(config, `POSE_STARTS`, 그림)이 맞아야 한다는 규칙은 그대로 둔다.
+- ④ `HeroGuard`: `onEnemyStrike`(317줄)를 순수 판정과 연출로 쪼갠다. 순수 `combat/strikeOutcome.ts`(새)는 들어온 공격 하나와 주인공의 막기 상태를 받아 결과(`perfect-parry`, `parry`, `chain-parry`, `charge-parry`, `just-dodge`, `pass-through`, `reflect`, `hit`)와 바뀐 상태를 돌려준다. Node 테스트로 지금 화면 테스트가 보는 경우를 모두 옮겨 적는다. Phaser 쪽은 결과에 따라 흡수·공명·타격 정지·화면 확대·방패 그림(`drawShield`)만 한다. `triggerUnboundCounter`(차지 패링 충격파)도 여기로 온다.
+- ⑤ `HeroHurt`: `hurtPlayer`, 내상 회복(`updateInternalHeal`), 밀려남(`applyKnockback`), 약초 기운 잃기, 축복·공명·반점에 따른 받는 피해.
+- 장면에는 `heroCombat.update(now, dt, input)`과 적이 부르는 `heroCombat.onStrike(enemy, hit)`만 남긴다. 화면 테스트가 쓰는 이름(`attackTrace`, `parryUntil`, `comboStage` …)은 getter로 남긴다.
+
+### 12단계: 장면 틀·UI 정리 (중간)
+
+- `GameUi`(새): `buildUi`, `layout`, `buildPause`, `applySettings`, 버튼·조이스틱·HUD·미니맵·퀘스트 표시. `layout(width)`는 한 곳에서 부른다.
+- `EconomyUi`(새): 상점·대장간·가방·캐릭터 창 열기와 그 결과 처리(`onItemAction`, `promoteGearSlot`, `showGearPromotion`, `giveRewards`의 팝업). 규칙은 이미 `EconomySystem`에 있다.
+- `WorldGates`(새): 지름길 열기·사다리·뒷문(`openPhysicalPassage`, `usePassLadder`, `openFerrySwampShortcut`)과 그 저장.
+- `init()`/`preload()`의 미리 읽기 분기는 맵 연출 등록부의 `preload` 훅으로 옮긴다(나루 사람, 미리보기 몬스터, 동쪽 강변 건너기).
+- `resetState()`는 시스템을 새로 만드는 몇 줄과 장면 고유 상태만 남긴다.
+- 끝나면 줄 수, 필드 수, `mapId` 비교 수를 다시 재고 5장 표를 고친다. 2,500줄에 닿지 않으면 남은 것과 이유를 적고, 거기서 멈출지 정한다.
+
+### 8-3. 결정이 필요한 것
+
+- **주인공 전투를 옮길지(11단계).** 이점은 가장 큰 덩어리(약 1,500줄)가 빠지고, 패링 판정이 Node 테스트로 지켜진다는 것이다. 위험은 손맛이 바뀌는 것이다. 7단계의 전투 재생 지문으로 위험을 줄이지만, 실제 휴대폰에서 손으로 해 보는 확인도 묶음마다 필요하다. 사용자가 원하지 않으면 11단계를 빼고 ④의 순수 판정(`strikeOutcome`)만 떼어 낸다.
+- **전투 재생 지문의 범위(7단계).** 시나리오를 많이 넣을수록 안전하지만 테스트 시간이 는다. 8개 안팎(약 3분)을 제안한다. 난수는 테스트 쪽에서 `Math.random`을 바꿔 끼워 고정하므로 게임 코드는 그대로다.
+- **이야기 작업과의 순서.** 4장이나 다음 서브 퀘스트를 넣는 동안에는 개편을 쉰다(6장 위험표). 8·9단계는 이야기 코드와 많이 겹치므로, 새 장을 시작하기 전에 끝내 두는 편이 충돌이 적다.
+
+### 8-4. 단계마다 확인
+
+- 구조만 옮기는 커밋: `npm run typecheck`, `npm test`, 관련 화면 테스트, 맵 연기 테스트(스냅숏 그대로), 7단계 뒤로는 전투 재생 지문(그대로).
+- 단계 끝: 화면 테스트 전체(지금 178개).
+- 11단계는 묶음마다 휴대폰(APK)으로 패링·저스트 회피·연타를 직접 해 보는 확인을 사용자에게 부탁한다.
