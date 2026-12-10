@@ -313,7 +313,7 @@ const blocked = this.stages.exitBlock(exit, this.quests);
 |---|---|---|
 | 주인공 전투 | `onEnemyStrike`(317), `updatePlayer`(256), `updateAttackTrace`(216), `triggerUnboundCounter`(110), `startAttack`(107), `drawShield`(71), `resolveEnemyHit`, `hurtPlayer`, `startDodge`/`updateDodge`, `updateAttackLunge`, `onJustDodge`, 입력 걸쇠·버퍼, 타격 정지·화면 확대 | 약 1,500 |
 | 장면 틀·UI | `update`(260), `resetState`(162), `init`(153), `create`(139), `buildCharacters`(128), `buildUi`(80), `layout`, `buildPause`, `stageContext`, `drawChapterShade` | 약 1,100 |
-| 전투 사건 | 보스(`updateBoss`, `spawnBoss`, `startBossRoar`, `onBossDefeated`, `onBossHazard`), 정원지기(`onGardenHazard`, `spawnGardenCreepers`, 비 웅덩이), 안개 버티기(`updateHoldout`, `startHoldout`, `fail`/`finishHoldout`, `updateMistWeaver`), 샘터 버티기, 습격 무리(`syncRaidEnemies`), 결계 연결 | 약 650 |
+| 전투 사건 | 보스(`updateBoss`, `spawnBoss`, `startBossRoar`, `onBossDefeated`, `onBossHazard`), 정원지기(`onGardenHazard`, `spawnGardenCreepers`, 비 웅덩이), 안개 버티기(`updateHoldout`, `startHoldout`, `fail`/`finishHoldout`, `updateMistWeaver`), 샘터 버티기, 습격 무리(`syncRaidEnemies`), 결계 연결 (8단계에서 `encounters/`로, 아래 8단계 정리) | 약 650 |
 | 대화 흐름 | `openDialogue`(200), `updateInteraction`(74), `openTalkOffer`, `offerSideQuest`, `offerRenRemainder`, `afterTalk`, `enterDoor`, `focusCrowd`, `playTalkScene`, `questEvent`, `refreshQuests` | 약 650 |
 | 연출·넘어가기 | 축제(`startFestival`, `finishFestival`, 습격자 걷기·피난), 오프닝, 밤의 종·물가 깨우기·둔한 종, `transitionToMorning`(91), 쉬기 연출, 깨어나기, 연 날리기, 동쪽 강변 건너기 | 약 550 |
 | 가진 것·장비 화면 연결 | `giveRewards`, `promoteGearSlot`, `showGearPromotion`, `onItemAction`, `openCharacterPanel`, 물약 병 버튼 | 약 350 |
@@ -409,6 +409,16 @@ export interface Encounter {
 - `EncounterHost`가 늘었다: 이야기 속 적 부르기(`spawnStory`), 늪 마물 흩기, 중간 보스가 살아 있는지, 연출·대화 중인지, 지금 결계, 걸을 수 있는 땅, 물웅덩이, 먼지, 흔들림, 동료 id, 정원지기 기술 그림. `warnBoss`는 `BossWarnOptions`를 그대로 받고, 경고 뒤 부른 적을 넘겨받는 `spawned`가 생겨 습격 보스도 `RaidWaves`가 스스로 넘겨받는다(장면의 `bossFightHost.spawn`에서 `raidWaves.adopt`가 빠졌다).
 - 진흙 아가리의 그림 미리 읽기(`preloadMonsterArt('mud-maw')`)와 주인공이 맞는 기술 판정은 장면에 남는다.
 - 확인: 타입 검사, `npm test` 540개, 전투 재생 지문(그대로).
+
+한 일 ④ 두 버티기(2026-12-10):
+
+- `encounters/SpringHoldout.ts`(`pond-backwood`): 서브 「카야의 덫」의 샘터 버티기 전체. 샘 앞마당에 들어서면 숲 마물을 흩고 결계를 닫고, `SPRING_WAVES` 세 무리를 `SPRING_WAVE_GAP_MS` 간격으로 부르고, 다 버티면 결계를 걷고 `spring-holdout`을 기록한다. 버티는 동안 출구를 막는 말은 새 훅 `exitBlock()`(장면의 `exitBlockReason`이 맨 먼저 `encounters.exitBlock()`을 묻는다). 장면의 `springHoldout` 필드와 `updateSpringHoldout`이 빠지고, 화면 테스트가 읽는 `springHoldout`은 사건의 `state`를 돌려주는 getter가 되었다.
+- `encounters/MistHoldoutFight.ts`(`mist-island`): 퀘스트 14 종 버티기의 흐름. 결계 자리에 들어서면 경고(아래 작은 글) → 결계 → 시작, 매 프레임 진행 막대와 안개 실에 붙잡힘, 성공(종이 울림, 고치 풀림, `mist-holdout` 기록, `HOLDOUT_RELOAD_MS` 뒤 맵 다시 열기), 실패는 장면에 넘긴다. 이 흐름은 주인공이 움직인 뒤에 돌아야 하므로(실에 붙잡히면 그 프레임에 세운다) 새 훅 `afterHero(now, dt)`로 예전 `updateHoldout` 자리에서 부른다. 시온이 쓰러지면 새 훅 `heroDown()`이 버티기를 거두고 본체를 숨긴다.
+- `MistHoldout`(Phaser) 자체와 본체 만들기, 실패 대사·다시 시작(`failHoldout`), 칼로 본체를 흩는 일, 고치 베기, 안개 기술 효과는 장면에 남는다. 사건은 `host.startMistHoldout`이 만든 것을 `HoldoutRun`(진행, 이름표, 붙잡힘, 종 울리기, 치우기)으로만 쓴다. `MistHoldout`에 `heroCaught` getter를 더했다. 장면의 필드 `holdout`·`holdoutCaster`·`holdoutWarningEnd`·`holdoutReloadAt`은 사건을 읽는 getter가 되었다.
+- `EncounterHost`에 버티기용 창구를 더했다: 이동 중인지, 구르는 중인지, 주인공 세우기, 한 종류만 남기고 적 없애기, 적 숨기기, 결계 열기·닫기·걷기, 보스 HUD(경고·막대 숨기기·버티기 막대), 화면 번쩍임, 퀘스트 기록, 맵 다시 열기, 그리고 안개섬만 쓰는 `startMistHoldout`·`failMistHoldout`·`releaseCocoons`.
+- 확인: 타입 검사, `npm test` 545개, 전투 재생 지문(그대로), 맵 연기 테스트 30개(그대로), 전체 화면 테스트 179개 모두 통과. ①~③에서 보스 묶음만 골라 돌릴 때 실패하던 「2단 패링… 보스 산탄 직선 반사…」는 전체 순서로 돌리면 통과한다(앞에 도는 테스트에 따라 달라지는 문제로 보이며, 8단계 이전 커밋에서도 같았다).
+
+8단계 정리: 습격 무리, 보스전의 공통 흐름, 진흙 아가리, 정원지기, 두 버티기가 `scenes/game/encounters/`로 옮겨 갔다. 장면은 6,567줄에서 6,401줄로 줄었다(어림 550줄보다 적다). 주인공이 맞는 기술 판정(`onBossHazard`, `onGardenHazard`), 보스 포효(`startBossRoar`), 안개 버티기의 Phaser 객체와 실패 연출, 갈대밭의 안개를 잣는 자 미리보기(`updateMistWeaver`)는 장면에 남겼고, 사건에 빌려 주는 창구(`encounterHost`, `bossFightHost`)가 늘어난 만큼 줄 수가 덜 줄었다. 대신 사건마다 장면에 흩어져 있던 상태 필드 열세 개가 빠졌고(남은 것은 화면 테스트가 읽는 getter), 사건 여섯 개의 흐름이 Node 테스트로 덮였다(`tools/encounter-runner.test.mjs`, `tools/boss-fight.test.mjs`).
 
 ### 9단계: 대화 흐름을 `TalkFlow`로 (큼)
 

@@ -98,6 +98,8 @@ export class MistHoldout {
       : '종을 지키세요';
   }
   get bound(): boolean { return this.effects.bound; }
+  /** 시온이 안개 실에 붙잡혀 있는지 */
+  get heroCaught(): boolean { return this.threads.holds(this.hero); }
   get busy(): boolean { return !this.ended; }
   /** 등불에 그림자가 지는 몸: 짙게 뭉친 본체 (분신에는 그림자가 없다) */
   get shadowBodies(): Point[] { return this.caster.visible ? [{ x: this.caster.x, y: this.caster.y }] : []; }

@@ -1,6 +1,7 @@
 // 연못골 (3장 메인 3 「시들지 않는 정원」): 순례자 길에서 이어진 흙길, 연못·물길·수문·덩굴(PondStage),
 // 단계마다 바뀌는 사람들, 뒷숲으로 가는 출구 막기, 정원지기의 기술 그림(GardenSkills).
-// 정원지기 싸움 자체(기술 판정, 덩굴이 부르기, 결계)는 아직 GameScene에 있고 GARDEN_SKILLS로 그림만 빌려 쓴다.
+// 정원지기 싸움(깨어나기, 덩굴이 부르기, 비 장막, 무너짐)은 scenes/game/encounters/UndyingGardener.ts가 GARDEN_SKILLS의 그림을 빌려 쓰고,
+// 주인공이 맞는 기술 판정은 GameScene의 onGardenHazard가 맡는다.
 import { GardenSkills } from '../../combat/GardenSkills';
 import { companionNpcDef } from '../../entities/companion';
 import { preloadNpcs } from '../../entities/Npc';

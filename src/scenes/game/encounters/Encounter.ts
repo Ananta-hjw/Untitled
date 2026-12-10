@@ -10,20 +10,25 @@
 //   create   → 사건 객체 만들기 (장면의 create 중)
 //   built?   → 주인공과 사람을 다 세운 뒤 한 번 (buildCharacters)
 //   questsChanged? → 퀘스트가 바뀔 때마다 (refreshQuests)
-//   update?  → 매 프레임 게임 시계로 (dt는 초)
+//   update?  → 매 프레임 게임 시계로 (dt는 초). 보스 차례(updateBoss) 안에서 주인공이 움직이기 전에 부른다
+//   afterHero? → 매 프레임, 주인공이 움직인 뒤 (보스 포효·이동·메뉴 중에는 부르지 않는다)
 //   owns?    → 이 사건이 부른 적인지
 //   quietMap? → 이 사건이 도는 동안 맵의 사냥터 몬스터를 내지 않는지 (buildCharacters)
 //   hazard?  → 보스 기술이 터질 때. 다 맡았으면 true (주인공 피해와 차지 패링은 장면이 맡는다)
 //   defeated? → 보스나 중간 보스가 쓰러졌을 때
+//   heroDown? → 주인공이 쓰러졌을 때 (버티기를 거둔다)
+//   exitBlock? → 맵 출구를 막는 말 (보스 결계 다음에 묻는다)
 //   destroy? → 장면이 끝날 때 (scene.restart 포함)
 import type { Arena } from '../../../combat/bossArena';
 import type { GardenSkills } from '../../../combat/GardenSkills';
 import type { HazardKind } from '../../../combat/Enemy';
 import type { EnemyKey } from '../../../combat/monsterTypes';
 import type { RaidSpawn } from '../../../story/chapterOne';
-import type { QuestState } from '../../../story/quests';
+import type { QuestEvent, QuestState } from '../../../story/quests';
+import type { HoldoutFailure } from '../../../combat/holdout';
 import type { MapId, Point } from '../../../world/maps';
 import type { BossSpawn, BossWarnOptions } from './BossFight';
+import type { HoldoutRun } from './MistHoldoutFight';
 
 /** 사건이 장면에서 빌려 쓰는 것. E는 장면의 적(Enemy). 묶음마다 필요한 만큼만 늘린다. */
 export interface EncounterHost<E> {
@@ -69,16 +74,52 @@ export interface EncounterHost<E> {
   /** 연못골 연출이 그리는 정원지기의 기술 (pond-village가 아니면 undefined) */
   gardenSkills(): GardenSkills | undefined;
   callout(text: string): void;
+
+  // ---- 버티기가 쓰는 것 (8단계 ④)
+  /** 맵을 옮기는 중인지 */
+  traveling(): boolean;
+  /** 주인공이 구르는 중이거나 막 구른 뒤인지 */
+  heroDodging(): boolean;
+  /** 주인공을 그 자리에 세운다 (안개 실에 붙잡혔을 때) */
+  stopHero(): void;
+  /** 그 종류만 남기고 살아 있는 적을 모두 없앤다 (이야기 속 적 포함) */
+  clearFoesExcept(kind: EnemyKey): void;
+  /** 적을 쓰러뜨리고 숨긴다 */
+  vanish(enemy: E): void;
+  /** 결계: 정해 둔 자리에 열고, 닫아 가두고, 걷는다 */
+  openArena(fixed?: Arena): void;
+  closeArena(): void;
+  liftArena(): void;
+  /** 보스 HUD: 경고(아래 작은 글), 막대 숨기기, 버티기 진행 막대 */
+  showWarning(name: string, now: number, subtitle?: string): void;
+  updateWarning(now: number): void;
+  hideWarning(): void;
+  hideBossBar(): void;
+  holdoutBar(progress: number, label: string, detail: string): void;
+  flash(color: number, alpha: number, ms: number): void;
+  /** 퀘스트 사건을 기록한다 (버티기를 끝낸 처치) */
+  record(event: QuestEvent): void;
+  /** 같은 맵을 주인공 자리에서 다시 연다 */
+  reopenMap(): void;
+  /** 퀘스트 14: 안개를 잣는 자를 일으키고 종 버티기를 시작한다 (에반·모르간·섬 연출이 없으면 undefined) */
+  startMistHoldout(now: number, events: { fail(failure: HoldoutFailure): void; succeed(): void }): { run: HoldoutRun; caster: E } | undefined;
+  /** 시온이 쓰러지지 않은 버티기 실패: 그 장면의 대사 뒤 버티기 처음으로 */
+  failMistHoldout(failure: HoldoutFailure): void;
+  /** 안개섬 고치가 풀린다 */
+  releaseCocoons(): void;
 }
 
 export interface Encounter<E> {
   built?(): void;
   questsChanged?(): void;
   update?(now: number, dt: number): void;
+  afterHero?(now: number, dt: number): void;
   owns?(enemy: E): boolean;
   quietMap?(): boolean;
   hazard?(enemy: E, kind: HazardKind, hit: boolean, now: number): boolean;
   defeated?(enemy: E, now: number): void;
+  heroDown?(): void;
+  exitBlock?(): string | undefined;
   destroy?(): void;
 }
 

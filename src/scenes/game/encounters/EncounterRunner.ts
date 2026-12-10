@@ -48,6 +48,25 @@ export class EncounterRunner<E> {
     for (const e of this.encounters) e.update?.(now, dt);
   }
 
+  /** 주인공이 움직인 뒤 */
+  afterHero(now: number, dt: number): void {
+    for (const e of this.encounters) e.afterHero?.(now, dt);
+  }
+
+  /** 주인공이 쓰러졌다 */
+  heroDown(): void {
+    for (const e of this.encounters) e.heroDown?.();
+  }
+
+  /** 맵 출구를 막는 첫 사건의 말 */
+  exitBlock(): string | undefined {
+    for (const e of this.encounters) {
+      const reason = e.exitBlock?.();
+      if (reason) return reason;
+    }
+    return undefined;
+  }
+
   /** 사건 하나라도 맵의 사냥터 몬스터를 막는지 */
   quietMap(): boolean {
     return this.encounters.some(e => e.quietMap?.() ?? false);

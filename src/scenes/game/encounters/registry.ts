@@ -3,6 +3,8 @@
 import type { Enemy } from '../../../combat/Enemy';
 import type { EncounterRegistry } from './Encounter';
 import { RAID_WAVES_ENCOUNTER } from './RaidWaves.ts';
+import { MIST_HOLDOUT_ENCOUNTER } from './MistHoldoutFight.ts';
+import { SPRING_HOLDOUT_ENCOUNTER } from './SpringHoldout.ts';
 import { SWAMP_MAW_ENCOUNTER } from './SwampMaw.ts';
 import { UNDYING_GARDENER_ENCOUNTER } from './UndyingGardener.ts';
 
@@ -11,4 +13,6 @@ export const MAP_ENCOUNTERS: EncounterRegistry<Enemy> = {
   'village-north': [RAID_WAVES_ENCOUNTER],
   'reed-swamp': [SWAMP_MAW_ENCOUNTER],
   'pond-village': [UNDYING_GARDENER_ENCOUNTER],
+  'mist-island': [MIST_HOLDOUT_ENCOUNTER],
+  'pond-backwood': [SPRING_HOLDOUT_ENCOUNTER],
 };

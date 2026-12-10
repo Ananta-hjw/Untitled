@@ -9,6 +9,12 @@ import { SWAMP_MAW } from '../src/story/chapterTwo.ts';
 import { GARDEN_CREEPER_POINTS } from '../src/story/chapterThree.ts';
 import { GARDEN_ARENA, GARDENER_RISE } from '../src/world/pondVillage.ts';
 import { GARDENER } from '../src/combat/undyingGardener.ts';
+import { MIST_HOLDOUT_ENCOUNTER, HOLDOUT_RELOAD_MS } from '../src/scenes/game/encounters/MistHoldoutFight.ts';
+import { SPRING_HOLDOUT_ENCOUNTER } from '../src/scenes/game/encounters/SpringHoldout.ts';
+import { SPRING_WAVES, SPRING_WAVE_GAP_MS } from '../src/story/chapterThreeSides.ts';
+import { SPRING_ARENA } from '../src/world/pondBackwood.ts';
+import { HOLDOUT_ARENA } from '../src/world/mistIsland.ts';
+import { BOSS } from '../src/combat/bossPattern.ts';
 import { QUESTS, continueMainQuest } from '../src/story/quests.ts';
 import { RAID_WAVES, raidSpawnsAnyStep } from '../src/story/chapterOne.ts';
 
@@ -66,12 +72,30 @@ test('지금 맵에 등록된 사건만 등록 순서대로 부르고, 적의 �
   assert.equal(runner.get(b), undefined);
 });
 
-test('습격 무리는 로웬 두 맵, 진흙 아가리는 늪, 정원지기는 연못골에 등록된다', () => {
-  assert.deepEqual(Object.keys(MAP_ENCOUNTERS).sort(), ['pond-village', 'reed-swamp', 'village', 'village-north']);
+test('습격 무리는 로웬 두 맵, 진흙 아가리는 늪, 정원지기는 연못골, 두 버티기는 안개섬과 뒷숲에 등록된다', () => {
+  assert.deepEqual(Object.keys(MAP_ENCOUNTERS).sort(), ['mist-island', 'pond-backwood', 'pond-village', 'reed-swamp', 'village', 'village-north']);
+  assert.deepEqual(MAP_ENCOUNTERS['mist-island'], [MIST_HOLDOUT_ENCOUNTER]);
+  assert.deepEqual(MAP_ENCOUNTERS['pond-backwood'], [SPRING_HOLDOUT_ENCOUNTER]);
   assert.deepEqual(MAP_ENCOUNTERS['village'], [RAID_WAVES_ENCOUNTER]);
   assert.deepEqual(MAP_ENCOUNTERS['village-north'], [RAID_WAVES_ENCOUNTER]);
   assert.deepEqual(MAP_ENCOUNTERS['reed-swamp'], [SWAMP_MAW_ENCOUNTER]);
   assert.deepEqual(MAP_ENCOUNTERS['pond-village'], [UNDYING_GARDENER_ENCOUNTER]);
+});
+
+test('주인공이 움직인 뒤·쓰러짐은 모두에게 알리고, 출구는 먼저 막는 사건의 말을 쓴다', () => {
+  const log = [];
+  const runner = new EncounterRunner({ 'mist-island': [
+    { id: 'a', create: () => ({ afterHero: (now, dt) => log.push(`a ${now} ${dt}`), heroDown: () => log.push('a down') }) },
+    { id: 'b', create: () => ({ exitBlock: () => '막힘', heroDown: () => log.push('b down') }) },
+    { id: 'c', create: () => ({ exitBlock: () => '나중' }) },
+  ] });
+  runner.choose('mist-island', {});
+  assert.equal(runner.exitBlock(), undefined, '만들기 전');
+  runner.create({});
+  runner.afterHero(7, 0.02);
+  runner.heroDown();
+  assert.equal(runner.exitBlock(), '막힘');
+  assert.deepEqual(log, ['a 7 0.02', 'a down', 'b down']);
 });
 
 test('사건 셋 중 하나라도 맡으면 기술 처리와 맵 몬스터 막기가 멈추고, 쓰러짐은 모두에게 알린다', () => {
@@ -157,6 +181,36 @@ function fakeHost(mapId, quests, options = {}) {
     dust: () => {},
     shake: () => {},
     companionId: () => host.companion,
+    // 버티기가 쓰는 것
+    moving: false,
+    dodging: false,
+    stopped: 0,
+    arenaLog: [],
+    hud: [],
+    recorded: [],
+    reopened: 0,
+    failures: [],
+    cocoonsReleased: false,
+    holdoutStart: undefined,
+    traveling: () => host.moving,
+    heroDodging: () => host.dodging,
+    stopHero: () => { host.stopped += 1; },
+    clearFoesExcept: kind => host.arenaLog.push(`clear-except ${kind}`),
+    vanish: enemy => { enemy.vanished = true; },
+    openArena: fixed => host.arenaLog.push(fixed ? `open ${fixed.x},${fixed.y}` : 'open'),
+    closeArena: () => host.arenaLog.push('close'),
+    liftArena: () => host.arenaLog.push('lift'),
+    showWarning: (name, now, subtitle) => host.hud.push(`warn ${name} ${now} ${subtitle ?? ''}`),
+    updateWarning: () => {},
+    hideWarning: () => host.hud.push('hide'),
+    hideBossBar: () => host.hud.push('hide-bar'),
+    holdoutBar: (progress, label) => host.hud.push(`bar ${progress} ${label}`),
+    flash: () => {},
+    record: event => host.recorded.push(event),
+    reopenMap: () => { host.reopened += 1; },
+    startMistHoldout: (now, events) => host.holdoutStart?.(now, events),
+    failMistHoldout: failure => host.failures.push(failure),
+    releaseCocoons: () => { host.cocoonsReleased = true; },
     gardenSkills: () => ({
       failedHeal: mouths => host.skills.push(`heal ${mouths.length}`),
       splash: () => host.skills.push('splash'),
@@ -361,4 +415,135 @@ test('정원지기: 비 장막이 내리는 동안 젖은 땅이 이어서 고�
   assert.equal(host.puddles.length, GARDENER.downpour.puddles + 1);
   encounter.update(gardener.downpourUntil + 10);
   assert.equal(host.puddles.length, GARDENER.downpour.puddles + 1, '비가 그치면 멈춘다');
+});
+
+// ---------------------------------------------------------------- 샘터 버티기
+
+const snareState = step => ({ 'kaya-snares': { status: 'active', step, count: 0 } });
+
+test('샘터 버티기: 샘 앞마당에 들어서면 결계를 닫고 세 무리를 차례로 부른 뒤 결계를 걷고 기록한다', () => {
+  const host = fakeHost('pond-backwood', snareState(6), { hero: { x: SPRING_ARENA.x, y: SPRING_ARENA.y + SPRING_ARENA.ry + 60 } });
+  const spring = SPRING_HOLDOUT_ENCOUNTER.create(host);
+  spring.update(0);
+  assert.equal(spring.state, undefined, '결계 자리 밖');
+  assert.equal(spring.exitBlock(), undefined);
+  host.heroAt = { x: SPRING_ARENA.x, y: SPRING_ARENA.y };
+  host.moving = true;
+  spring.update(0);
+  assert.equal(spring.state, undefined, '맵을 옮기는 중에는 시작하지 않는다');
+  host.moving = false;
+  spring.update(1000);
+  assert.deepEqual(spring.state, { wave: -1, foes: [], nextAt: 1700 });
+  assert.equal(host.cleared, 1);
+  assert.deepEqual(host.arenaLog, [`open ${SPRING_ARENA.x},${SPRING_ARENA.y}`, 'close']);
+  assert.equal(spring.exitBlock(), '샘터의 덩굴이 무리를 막아 내기 전에는 벗어날 수 없다');
+  let now = 1700;
+  for (let wave = 0; wave < SPRING_WAVES.length; wave++) {
+    spring.update(now);
+    assert.equal(spring.state.wave, wave);
+    assert.equal(spring.state.foes.length, SPRING_WAVES[wave].length);
+    assert.ok(spring.state.foes.every(f => spring.owns(f)));
+    spring.update(now + 10);
+    assert.equal(spring.state.nextAt, undefined, '살아 있는 동안 다음 무리는 오지 않는다');
+    for (const foe of spring.state.foes) foe.kill();
+    spring.update(now + 20);
+    if (wave < SPRING_WAVES.length - 1) {
+      assert.equal(spring.state.nextAt, now + 20 + SPRING_WAVE_GAP_MS);
+      now = spring.state.nextAt;
+    }
+  }
+  assert.equal(spring.state.done, true);
+  assert.equal(host.arenaLog.at(-1), 'lift');
+  assert.deepEqual(host.recorded, [{ type: 'kill', map: 'pond-backwood', encounter: 'spring-holdout' }]);
+  assert.equal(spring.exitBlock(), undefined);
+  assert.ok(host.callouts.some(c => c.startsWith('마지막 무리')));
+});
+
+// ---------------------------------------------------------------- 안개섬 종 버티기
+
+const weaverState = step => ({ 'mist-weaver': { status: 'active', step, count: 0 } });
+
+function fakeRun() {
+  return {
+    busy: true, progress: 0.25, label: '종 설치 1/3', detail: '종을 지키세요', heroCaught: false,
+    updates: [], rung: undefined, cleared: false,
+    update(now, dodging) { this.updates.push([now, dodging]); },
+    ringBell(now) { this.rung = now; },
+    clear() { this.cleared = true; },
+  };
+}
+
+test('안개 버티기: 결계 자리에 들어서면 경고 → 결계를 닫고 시작, 매 프레임 진행 막대와 실에 붙잡힘을 맞춘다', () => {
+  const host = fakeHost('mist-island', weaverState(1), { hero: { x: HOLDOUT_ARENA.x, y: HOLDOUT_ARENA.y } });
+  const run = fakeRun();
+  const caster = { kind: 'mist-weaver' };
+  let events;
+  host.holdoutStart = (now, e) => { events = e; return { run, caster }; };
+  const fight = MIST_HOLDOUT_ENCOUNTER.create(host);
+  fight.afterHero(100);
+  assert.equal(fight.warningEnd, 100 + BOSS.warningMs);
+  assert.deepEqual(host.hud, ['warn 안개를 잣는 자 100 종이 걸릴 때까지 버티세요']);
+  assert.deepEqual(host.arenaLog, [`open ${HOLDOUT_ARENA.x},${HOLDOUT_ARENA.y}`, 'clear-except mist-weaver']);
+  fight.afterHero(200);
+  assert.equal(fight.run, undefined, '경고 중');
+  host.dodging = true;
+  fight.afterHero(100 + BOSS.warningMs);
+  assert.equal(fight.warningEnd, undefined);
+  assert.equal(fight.run, run);
+  assert.equal(fight.owns(caster), true);
+  assert.deepEqual(run.updates, [[100 + BOSS.warningMs, true]]);
+  assert.ok(host.arenaLog.includes('close'));
+  assert.equal(host.hud.at(-1), 'bar 0.25 종 설치 1/3');
+  run.heroCaught = true;
+  fight.afterHero(2000);
+  assert.equal(host.stopped, 1);
+  // 실패는 장면이 대사 뒤 처음부터 다시 연다.
+  events.fail('bell');
+  assert.deepEqual(host.failures, ['bell']);
+});
+
+test('안개 버티기: 성공하면 종이 울리고 고치가 풀리며 기록한 뒤, 종소리가 가라앉으면 맵을 다시 연다', () => {
+  const host = fakeHost('mist-island', weaverState(1), { hero: { x: HOLDOUT_ARENA.x, y: HOLDOUT_ARENA.y } });
+  const run = fakeRun();
+  let events;
+  host.holdoutStart = (now, e) => { events = e; return { run, caster: {} }; };
+  const fight = MIST_HOLDOUT_ENCOUNTER.create(host);
+  fight.afterHero(0);
+  fight.afterHero(BOSS.warningMs);
+  run.update = function (now) { this.updates.push(now); if (now === 5000) events.succeed(); };
+  fight.afterHero(5000);
+  assert.equal(run.rung, 5000);
+  assert.equal(host.cocoonsReleased, true);
+  assert.ok(host.arenaLog.includes('lift'));
+  assert.deepEqual(host.recorded, [{ type: 'kill', map: 'mist-island', monster: 'mist-weaver', encounter: 'mist-holdout' }]);
+  assert.equal(fight.reloadAt, 5000 + HOLDOUT_RELOAD_MS);
+  // 다시 열 때까지는 버티기 그림만 움직인다.
+  host.state = weaverState(2);
+  fight.afterHero(5000 + HOLDOUT_RELOAD_MS - 1);
+  assert.equal(host.reopened, 0);
+  fight.afterHero(5000 + HOLDOUT_RELOAD_MS);
+  assert.equal(host.reopened, 1);
+  assert.equal(fight.reloadAt, undefined);
+});
+
+test('안개 버티기: 시온이 쓰러지면 버티기를 거두고 본체를 숨긴다', () => {
+  const host = fakeHost('mist-island', weaverState(1), { hero: { x: HOLDOUT_ARENA.x, y: HOLDOUT_ARENA.y } });
+  const run = fakeRun();
+  const caster = {};
+  host.holdoutStart = () => ({ run, caster });
+  const fight = MIST_HOLDOUT_ENCOUNTER.create(host);
+  fight.afterHero(0);
+  fight.heroDown();
+  assert.equal(fight.warningEnd, undefined, '경고 중에 쓰러져도 거둔다');
+  fight.afterHero(10);
+  fight.afterHero(10 + BOSS.warningMs);
+  fight.heroDown();
+  assert.equal(run.cleared, true);
+  assert.equal(caster.vanished, true);
+  assert.equal(fight.run, undefined);
+  assert.equal(fight.caster, undefined);
+  // 다른 단계에서는 시작하지 않는다.
+  host.state = weaverState(2);
+  fight.afterHero(99999);
+  assert.equal(fight.warningEnd, undefined);
 });

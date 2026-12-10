@@ -170,26 +170,27 @@ import { EncounterRunner } from './game/encounters/EncounterRunner';
 import { MAP_ENCOUNTERS } from './game/encounters/registry';
 import { RAID_WAVES_ENCOUNTER, type RaidWaves } from './game/encounters/RaidWaves';
 import { BossFight, type BossFightHost } from './game/encounters/BossFight';
+import { MIST_HOLDOUT_ENCOUNTER, type MistHoldoutFight } from './game/encounters/MistHoldoutFight';
+import { SPRING_HOLDOUT_ENCOUNTER, type SpringHoldoutState } from './game/encounters/SpringHoldout';
 import type { StageContext } from './game/GameContext';
 import { MAP_STAGES } from '../world/stages/registry';
 import { GARDEN_SKILLS } from '../world/stages/pondVillage';
 import { ISLAND_STAGE } from '../world/stages/mistIsland';
 import { WAREHOUSE_STEALTH } from '../world/stages/warehouse';
 import { FERRY_NIGHT } from '../world/stages/ferryVillage';
-import { SPRING_ARENA } from '../world/pondBackwood';
 import {
-  SNARE_BIND_MS, SNARE_RADIUS, SNARE_REARM_MS, SPRING_WAVES, SPRING_WAVE_GAP_MS, nextSpringWave, snareTraps, snaresSet, springHoldoutActive,
+  SNARE_BIND_MS, SNARE_RADIUS, SNARE_REARM_MS, snareTraps, snaresSet,
 } from '../story/chapterThreeSides';
 import { kayaFightsAlong } from '../story/chapterThree';
 import { SWAMP_MAW } from '../combat/swampMaw';
 import { companionDamage, type CompanionId } from '../entities/companion';
 import { bossLanding, insideArena, type Arena } from '../combat/bossArena';
 import { BossHud } from '../ui/BossHud';
-import { MistHoldout } from '../combat/MistHoldout';
+import { MistHoldout, type HoldoutEvents } from '../combat/MistHoldout';
 import { FAILURE_LINES } from '../combat/holdout';
 import type { IslandStage } from '../world/IslandStage';
 import { preloadEastBankCrossing, registerMistIslandArt, ISLAND_SHEETS, placeRescuePassengers } from '../world/mistIslandArt';
-import { HOLDOUT_ARENA, HOLDOUT_START } from '../world/mistIsland';
+import { HOLDOUT_START } from '../world/mistIsland';
 import { JOAN, holdoutActive, islandBoatBlock, islandRestart, mistIslandStep, risingBoatStep } from '../story/chapterTwo';
 import { GuideCard } from '../ui/GuideCard';
 import { RangeGuide } from '../ui/RangeGuide';
@@ -446,8 +447,8 @@ export class GameScene extends Phaser.Scene {
   private waterPuddles?: WaterPuddles;
   /** 정원지기의 기술 그림 (예고 원·물기둥·비 장막). 연못골 연출(world/stages/pondVillage.ts)이 들고 있다. */
   private get gardenSkills(): GardenSkills | undefined { return this.stages.get(GARDEN_SKILLS)?.skills; }
-  /** 서브 「카야의 덫」의 샘터 버티기: 지금 무리, 그 무리의 적, 다음 무리가 올라올 시각 */
-  private springHoldout?: { wave: number; foes: Enemy[]; nextAt?: number; done?: boolean };
+  /** 서브 「카야의 덫」의 샘터 버티기 상태 (encounters/SpringHoldout.ts, 화면 테스트도 읽는다) */
+  private get springHoldout(): SpringHoldoutState<Enemy> | undefined { return this.encounters.get(SPRING_HOLDOUT_ENCOUNTER)?.state; }
   // 맵에 등록된 연출(world/stages/registry.ts). 장면 재시작마다 preload에서 다시 고른다.
   private readonly stages = new StageHost(MAP_STAGES);
   /** 이 맵의 전투 사건 (scenes/game/encounters/registry.ts, docs/refactor-plan.md 8단계) */
@@ -484,11 +485,12 @@ export class GameScene extends Phaser.Scene {
 
   /** 안개섬의 이야기 그림 (고치, 종, 등불 그림자, 시아의 환영). 안개섬 연출(world/stages/mistIsland.ts)이 들고 있다. */
   private get islandStage(): IslandStage | undefined { return this.stages.get(ISLAND_STAGE)?.island; }
-  /** 퀘스트 14 버티기: 경고가 끝나는 시각, 진행 중인 버티기와 그 본체, 끝난 뒤 섬을 다시 여는 시각 */
-  private holdoutWarningEnd?: number;
-  private holdout?: MistHoldout;
-  private holdoutCaster?: Enemy;
-  private holdoutReloadAt?: number;
+  /** 퀘스트 14 버티기 (encounters/MistHoldoutFight.ts): 진행 중인 버티기와 그 본체, 경고가 끝나는 시각, 끝난 뒤 섬을 다시 여는 시각 */
+  private get mistHoldout(): MistHoldoutFight<Enemy> | undefined { return this.encounters.get(MIST_HOLDOUT_ENCOUNTER); }
+  private get holdout(): MistHoldout | undefined { return this.mistHoldout?.run as MistHoldout | undefined; }
+  private get holdoutCaster(): Enemy | undefined { return this.mistHoldout?.caster; }
+  private get holdoutWarningEnd(): number | undefined { return this.mistHoldout?.warningEnd; }
+  private get holdoutReloadAt(): number | undefined { return this.mistHoldout?.reloadAt; }
   private mistWeaver?: {
     caster: Enemy; evan: Npc; threads: MistThreads; effects: MistWeaverEffects;
     clones: MistWeaverClones; nextCloneAt: number;
@@ -741,10 +743,6 @@ export class GameScene extends Phaser.Scene {
     this.slowSpeedScale = ASH_SLOW.speedScale;
     this.mistWeaver = undefined;
     this.fogApparition = undefined;
-    this.holdoutWarningEnd = undefined;
-    this.holdout = undefined;
-    this.holdoutCaster = undefined;
-    this.holdoutReloadAt = undefined;
     this.enemies = [];
     this.npcs = [];
     this.interactables = [];
@@ -875,7 +873,6 @@ export class GameScene extends Phaser.Scene {
     this.kiteHidden = [];
     this.awakenStage = undefined;
     this.waterPuddles = undefined;
-    this.springHoldout = undefined;
     this.festivalRaiders = [];
     this.carriedResonance = undefined;
     this.skillButtons = [];
@@ -1262,7 +1259,6 @@ export class GameScene extends Phaser.Scene {
     this.islandStage?.update(time, { x: this.player.x, y: this.player.y, facing: this.player.facing }, this.holdout?.shadowBodies);
     this.stages.update(time, dt);
     this.updatePond(time);
-    this.updateSpringHoldout(time);
     this.updateFestivalRaiders(time, gameStep);
     this.updateRespawns(time);
     this.updateBoss(time, dt);
@@ -1283,7 +1279,8 @@ export class GameScene extends Phaser.Scene {
       if (this.checkExit()) return;
       this.updateStealth(time, dt);
       this.updateMistWeaver(time);
-      this.updateHoldout(time);
+      // 안개섬 종 버티기처럼 주인공이 움직인 뒤에 도는 전투 사건 (scenes/game/encounters/)
+      this.encounters.afterHero(time, dt);
       this.updateAttackTrace(time);
     }
     this.updateNpcCombat(time, dt);
@@ -1863,7 +1860,9 @@ export class GameScene extends Phaser.Scene {
 
   /** 현재 이 출구로 넘어갈 수 없는 이유. 열려 있으면 undefined. */
   private exitBlockReason(exit: MapExit): string | undefined {
-    if (this.springHoldout && !this.springHoldout.done) return '샘터의 덩굴이 무리를 막아 내기 전에는 벗어날 수 없다';
+    // 샘터 버티기처럼 전투 사건이 막는 출구
+    const held = this.encounters.exitBlock();
+    if (held) return held;
     // 보스전 중에는 출구 영역에 투명 벽을 세우는 대신 맵 이동만 막아 결계 안쪽이 깔끔하게 유지되게 한다.
     if (this.arena !== undefined || this.bossWarningEnd !== undefined || this.boss !== undefined) {
       return '보스를 물리치기 전에는 벗어날 수 없습니다';
@@ -1941,6 +1940,33 @@ export class GameScene extends Phaser.Scene {
       companionId: () => this.companion?.def.id,
       gardenSkills: () => this.gardenSkills,
       callout: text => this.hud.showCallout(text),
+      traveling: () => this.traveling,
+      heroDodging: () => this.dodgeProgress < 1 || this.now <= this.dodgeUntil + DODGE.graceMs,
+      stopHero: () => this.player.setMotion(false),
+      clearFoesExcept: kind => {
+        for (const e of this.enemies) if (e.character.alive && e.kind !== kind) e.kill();
+      },
+      vanish: enemy => {
+        enemy.kill();
+        enemy.character.setVisible(false);
+      },
+      openArena: fixed => this.openArena(fixed),
+      closeArena: () => this.closeArena(),
+      liftArena: () => this.liftArena(),
+      showWarning: (name, now, subtitle) => this.bossHud?.showWarning(name, now, subtitle),
+      updateWarning: now => this.bossHud?.updateWarning(now),
+      hideWarning: () => this.bossHud?.hideWarning(),
+      hideBossBar: () => this.bossHud?.hideBar(),
+      holdoutBar: (progress, label, detail) => this.bossHud?.setHoldout(progress, label, detail),
+      flash: (color, alpha, ms) => this.impacts.screenFlash(color, alpha, ms),
+      record: event => this.questEvent(event),
+      reopenMap: () => {
+        const at = { x: this.player.x, y: this.player.y };
+        this.travel({ to: this.mapId, arrive: at, zone: { left: 0, top: 0, right: 0, bottom: 0 }, label: '', labelAt: at });
+      },
+      startMistHoldout: (now, events) => this.startHoldout(now, events),
+      failMistHoldout: failure => this.failHoldout(failure),
+      releaseCocoons: () => this.islandStage?.releaseCocoons(),
     };
   }
 
@@ -2845,81 +2871,7 @@ export class GameScene extends Phaser.Scene {
     ];
   }
 
-  /**
-   * 퀘스트 14 버티기 한 프레임: 결계 안에 들어서면 경고 뒤 권속이 일어서고, MistHoldout이 진행을 맡는다.
-   * 시온이 쓰러지는 것만 보통 죽음(잔광)이고, 나머지 실패는 대사 뒤 버티기를 처음부터 다시 한다.
-   */
-  private updateHoldout(time: number): void {
-    if (this.holdoutReloadAt !== undefined) {
-      this.holdout?.update(time, false);
-      if (time >= this.holdoutReloadAt) {
-        this.holdoutReloadAt = undefined;
-        const at = { x: this.player.x, y: this.player.y };
-        this.travel({ to: this.mapId, arrive: at, zone: { left: 0, top: 0, right: 0, bottom: 0 }, label: '', labelAt: at });
-      }
-      return;
-    }
-    if (!holdoutActive(this.quests, this.mapId) || !this.player.alive) return;
-    if (!this.holdout && this.holdoutWarningEnd === undefined && this.holdoutReloadAt === undefined
-      && insideArena(HOLDOUT_ARENA, this.player.x, this.player.y)) {
-      this.holdoutWarningEnd = time + BOSS.warningMs;
-      this.bossHud?.showWarning('안개를 잣는 자', time, '종이 걸릴 때까지 버티세요');
-      this.openArena(HOLDOUT_ARENA);
-      this.cameras.main.shake(BOSS.warningMs * 0.3, 0.003);
-      for (const e of this.enemies) if (e.character.alive && e.kind !== 'mist-weaver') e.kill();
-      this.hud.showCallout('사당 마당의 안개가 한데 뭉친다!');
-    }
-    if (this.holdoutWarningEnd !== undefined) {
-      this.bossHud?.updateWarning(time);
-      if (time < this.holdoutWarningEnd) return;
-      this.holdoutWarningEnd = undefined;
-      this.bossHud?.hideWarning();
-      this.closeArena();
-      this.startHoldout(time);
-    }
-    const holdout = this.holdout;
-    if (!holdout) return;
-    const dodging = this.dodgeProgress < 1 || time <= this.dodgeUntil + DODGE.graceMs;
-    holdout.update(time, dodging);
-    const caught = holdout.threads.holds(this.player);
-    if (caught) this.player.setMotion(false);
-    if (holdout.busy) this.bossHud?.setHoldout(holdout.progress, holdout.label, holdout.detail);
-  }
-
-  private startHoldout(time: number): void {
-    const evan = this.npcs.find(n => n.def.id === 'evan');
-    const morgan = this.npcs.find(n => n.def.id === 'morgan');
-    const stage = this.islandStage;
-    if (!evan || !morgan || !stage) return;
-    const caster = new Enemy(this, 'mist-weaver', 1500, 600, 14);
-    this.enemies.push(caster);
-    this.storyFoes.add(caster);
-    this.holdoutCaster = caster;
-    const sprite = caster.character.sprite;
-    if (!(sprite instanceof MonsterSprite)) return;
-    for (const npc of [evan, morgan]) this.interactables = this.interactables.filter(spot => spot !== npc.spot);
-    this.holdout = new MistHoldout(this, caster.character, sprite, this.player, evan, morgan, stage, {
-      placeCaster: at => caster.character.placeAt(at.x, at.y),
-      showCaster: visible => caster.character.setVisible(visible),
-      showCallout: text => this.hud.showCallout(text),
-      push: direction => {
-        this.player.knockback.set(direction.x * ENEMY.knockback * 1.6, direction.y * ENEMY.knockback * 1.6 * VERTICAL_SPEED_RATIO);
-        this.attackLunge = undefined;
-      },
-      bind: () => this.stopForMistBind(),
-      damage: () => {
-        const { taken, died } = this.hurtPlayer(caster, 6, '고치 감기', true);
-        this.showDamage(this.player.x, this.player.y - 125, taken, '#dec7ff', 37, 0);
-        if (died) this.onPlayerDeath();
-      },
-      fail: failure => this.failHoldout(failure),
-      succeed: () => this.finishHoldout(),
-    }, time);
-    this.impacts.screenFlash(0x1a1030, 0.3, 260);
-    this.hud.showCallout('안개를 잣는 자가 일어선다 · 종이 걸릴 때까지 지키세요');
-  }
-
-  /** 시온이 쓰러지지 않은 실패: 그 장면의 대사 뒤 버티기를 처음부터 다시 한다(잔광 없음, 잃는 것 없음). */
+  /** 시온이 쓰러지지 않은 버티기 실패: 그 장면의 대사 뒤 버티기를 처음부터 다시 한다(잔광 없음, 잃는 것 없음). */
   private failHoldout(failure: keyof typeof FAILURE_LINES): void {
     this.bossHud?.hideBar();
     this.cameras.main.shake(320, 0.007);
@@ -2933,19 +2885,38 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  /** 종이 걸리고 매듭이 묶였다: 종이 울려 권속이 가라앉고, 고치가 이슬처럼 풀린다. */
-  private finishHoldout(): void {
-    const time = this.now;
-    this.holdout?.ringBell(time);
-    this.islandStage?.releaseCocoons();
-    this.bossHud?.hideBar();
-    this.liftArena();
-    this.impacts.screenFlash(0xfff1c8, 0.45, 420);
-    this.cameras.main.shake(260, 0.004);
-    this.hud.showCallout('청동 종이 울렸다 · 안개를 잣는 자가 가라앉는다');
-    this.questEvent({ type: 'kill', map: this.mapId, monster: 'mist-weaver', encounter: 'mist-holdout' });
-    // 종소리가 가라앉으면 깨어난 사람들과 조안이 있는 사당 마당으로 다시 연다.
-    this.holdoutReloadAt = time + 2600;
+  /** 퀘스트 14: 안개를 잣는 자를 일으키고 MistHoldout을 만든다 (흐름은 encounters/MistHoldoutFight.ts) */
+  private startHoldout(time: number, events: Pick<HoldoutEvents, 'fail' | 'succeed'>): { run: MistHoldout; caster: Enemy } | undefined {
+    const evan = this.npcs.find(n => n.def.id === 'evan');
+    const morgan = this.npcs.find(n => n.def.id === 'morgan');
+    const stage = this.islandStage;
+    if (!evan || !morgan || !stage) return undefined;
+    const caster = new Enemy(this, 'mist-weaver', 1500, 600, 14);
+    this.enemies.push(caster);
+    this.storyFoes.add(caster);
+    const sprite = caster.character.sprite;
+    if (!(sprite instanceof MonsterSprite)) return undefined;
+    for (const npc of [evan, morgan]) this.interactables = this.interactables.filter(spot => spot !== npc.spot);
+    const run = new MistHoldout(this, caster.character, sprite, this.player, evan, morgan, stage, {
+      placeCaster: at => caster.character.placeAt(at.x, at.y),
+      showCaster: visible => caster.character.setVisible(visible),
+      showCallout: text => this.hud.showCallout(text),
+      push: direction => {
+        this.player.knockback.set(direction.x * ENEMY.knockback * 1.6, direction.y * ENEMY.knockback * 1.6 * VERTICAL_SPEED_RATIO);
+        this.attackLunge = undefined;
+      },
+      bind: () => this.stopForMistBind(),
+      damage: () => {
+        const { taken, died } = this.hurtPlayer(caster, 6, '고치 감기', true);
+        this.showDamage(this.player.x, this.player.y - 125, taken, '#dec7ff', 37, 0);
+        if (died) this.onPlayerDeath();
+      },
+      fail: events.fail,
+      succeed: events.succeed,
+    }, time);
+    this.impacts.screenFlash(0x1a1030, 0.3, 260);
+    this.hud.showCallout('안개를 잣는 자가 일어선다 · 종이 걸릴 때까지 지키세요');
+    return { run, caster };
   }
 
   private updateMistWeaver(time: number): void {
@@ -4398,57 +4369,6 @@ export class GameScene extends Phaser.Scene {
   private syncSnareTraps(): void {
     this.allies.syncFixedTraps(snareTraps(this.quests, this.mapId), this.now,
       { bindMs: SNARE_BIND_MS, radiusX: SNARE_RADIUS.x, radiusY: SNARE_RADIUS.y });
-  }
-
-  /**
-   * 서브 「카야의 덫」의 샘터 버티기: 샘 앞마당(결계 자리)에 들어서면 결계가 닫히고 덩굴이 무리가 세 차례 올라온다.
-   * 한 무리를 다 쓰러뜨리면 잠시 뒤 다음 무리가 오고, 마지막 무리에는 수로지기가 함께 일어선다. 셋을 다 버티면 결계가 걷힌다.
-   * 쓰러지면 맵을 다시 열 때 처음부터 다시 버틴다(단계는 그대로).
-   */
-  private updateSpringHoldout(time: number): void {
-    if (!springHoldoutActive(this.quests, this.mapId)) return;
-    const h = this.springHoldout;
-    if (!h) {
-      if (!this.player.alive || this.dialogue.isOpen || this.opening || this.traveling) return;
-      if (!insideArena(SPRING_ARENA, this.player.x, this.player.y)) return;
-      // 숲의 다른 마물은 물러나고, 싸움은 샘에서 올라오는 무리와만 한다.
-      for (const e of this.enemies) if (e.character.alive && !this.storyFoes.isStory(e)) e.kill();
-      this.openArena(SPRING_ARENA);
-      this.closeArena();
-      this.springHoldout = { wave: -1, foes: [], nextAt: time + 700 };
-      this.cameras.main.shake(300, 0.004);
-      this.hud.showCallout('샘에서 물풀 덩굴이가 밀려 올라온다! 세 차례를 버텨라');
-      return;
-    }
-    if (h.done) return;
-    if (h.nextAt !== undefined) {
-      if (time < h.nextAt) return;
-      h.nextAt = undefined;
-      h.wave += 1;
-      const wave = SPRING_WAVES[h.wave] ?? [];
-      h.foes = wave.map(f => {
-        const enemy = new Enemy(this, f.key, f.x, f.y, f.level);
-        this.enemies.push(enemy);
-        this.storyFoes.add(enemy);
-        this.impacts.dust(f.x, f.y, 8, time, 80);
-        return enemy;
-      });
-      const keeper = wave.some(f => f.key === 'channel-keeper');
-      this.hud.showCallout(keeper ? `마지막 무리 (${h.wave + 1}/${SPRING_WAVES.length}) · 샘물을 머금은 수로지기가 일어선다!`
-        : `덩굴이 무리 (${h.wave + 1}/${SPRING_WAVES.length})`);
-      return;
-    }
-    const next = nextSpringWave(h.wave, h.foes.filter(e => e.character.alive).length);
-    if (next === undefined) return;
-    if (next !== 'done') {
-      h.nextAt = time + SPRING_WAVE_GAP_MS;
-      return;
-    }
-    h.done = true;
-    this.liftArena();
-    this.impacts.screenFlash(0xd8f0ff, 0.15, 260);
-    this.hud.showCallout('샘에서 올라오던 무리가 멎었다. 물꼬를 트자');
-    this.questEvent({ type: 'kill', map: this.mapId, encounter: 'spring-holdout' });
   }
 
   /** 사람을 그 자리에서 대화할 수 없게 하고 to까지 걸어가게 한다. 닿으면 사라진다(finishLeavingNpcs). */
@@ -5963,17 +5883,11 @@ export class GameScene extends Phaser.Scene {
     this.mistWeaver?.threads.clear();
     this.mistWeaver?.effects.clear();
     this.mistWeaver?.clones.clear();
-    this.holdout?.clear();
-    this.holdout = undefined;
-    if (this.holdoutCaster) {
-      this.holdoutCaster.kill();
-      this.holdoutCaster.character.setVisible(false);
-      this.holdoutCaster = undefined;
-    }
+    // 안개섬 종 버티기는 거두고 본체를 숨긴다(다시 일어나면 처음부터, encounters/MistHoldoutFight.ts).
+    this.encounters.heroDown();
     if (this.mapId === 'mist-island') {
       for (const npc of this.npcs) if (npc.def.id === 'evan' || npc.def.id === 'morgan') npc.setVisible(true);
     }
-    this.holdoutWarningEnd = undefined;
     this.bossHud?.hideWarning();
     this.bossHud?.hideBar();
     this.clearHoldInputs();
