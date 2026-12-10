@@ -3,8 +3,12 @@
 import type { Enemy } from '../../../combat/Enemy';
 import type { EncounterRegistry } from './Encounter';
 import { RAID_WAVES_ENCOUNTER } from './RaidWaves.ts';
+import { SWAMP_MAW_ENCOUNTER } from './SwampMaw.ts';
+import { UNDYING_GARDENER_ENCOUNTER } from './UndyingGardener.ts';
 
 export const MAP_ENCOUNTERS: EncounterRegistry<Enemy> = {
   'village': [RAID_WAVES_ENCOUNTER],
   'village-north': [RAID_WAVES_ENCOUNTER],
+  'reed-swamp': [SWAMP_MAW_ENCOUNTER],
+  'pond-village': [UNDYING_GARDENER_ENCOUNTER],
 };

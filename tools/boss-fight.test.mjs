@@ -37,11 +37,12 @@ function fakeHost() {
 test('경고가 끝나면 결계 안 주인공 반대편에 보스가 내려앉고 체력 막대와 함께 외친다', () => {
   const host = fakeHost();
   const fight = new BossFight(host, WARNING_MS);
+  const adopted = [];
   assert.equal(fight.busy, false);
   fight.warn(100, [
     { key: 'corrosion-tracker', x: 10, y: 20, level: 5 },
     { key: 'corrosion-executioner', x: 30, y: 40, level: 7, boss: true },
-  ], '부식의 집행자', { entrance: boss => `${boss.name} 등장` });
+  ], '부식의 집행자', { entrance: boss => `${boss.name} 등장`, spawned: enemy => adopted.push(enemy.name) });
   assert.equal(fight.busy, true);
   assert.equal(fight.warningEnd, 1100);
   assert.equal(fight.pendingSpawns.length, 2);
@@ -61,6 +62,7 @@ test('경고가 끝나면 결계 안 주인공 반대편에 보스가 내려앉�
     'spawn corrosion-executioner 900,500',
     'enter corrosion-executioner: corrosion-executioner 등장',
   ]);
+  assert.deepEqual(adopted, ['corrosion-tracker', 'corrosion-executioner'], '부른 적은 모두 부탁한 사건이 넘겨받는다');
   fight.defeated();
   assert.equal(fight.boss, undefined);
   assert.equal(fight.busy, false);

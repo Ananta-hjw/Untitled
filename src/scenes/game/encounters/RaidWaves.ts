@@ -74,7 +74,12 @@ export class RaidWaves<E> implements Encounter<E> {
       });
       if (entry === 'hold') return;
       this.awaiting = entry === 'await';
-      if (entry === 'warn') host.warnBoss(spawns, MONSTERS[bossPoint.key].name);
+      if (entry === 'warn') {
+        host.warnBoss(spawns, MONSTERS[bossPoint.key].name, {
+          entrance: () => `${MONSTERS[bossPoint.key].name}가 결계를 치고 길을 막아선다!`,
+          spawned: enemy => this.adopt(enemy),
+        });
+      }
       return;
     }
     for (const point of spawns) this.enemies.add(host.spawn(point));

@@ -12,11 +12,18 @@
 //   questsChanged? → 퀘스트가 바뀔 때마다 (refreshQuests)
 //   update?  → 매 프레임 게임 시계로 (dt는 초)
 //   owns?    → 이 사건이 부른 적인지
+//   quietMap? → 이 사건이 도는 동안 맵의 사냥터 몬스터를 내지 않는지 (buildCharacters)
+//   hazard?  → 보스 기술이 터질 때. 다 맡았으면 true (주인공 피해와 차지 패링은 장면이 맡는다)
+//   defeated? → 보스나 중간 보스가 쓰러졌을 때
 //   destroy? → 장면이 끝날 때 (scene.restart 포함)
+import type { Arena } from '../../../combat/bossArena';
+import type { GardenSkills } from '../../../combat/GardenSkills';
+import type { HazardKind } from '../../../combat/Enemy';
 import type { EnemyKey } from '../../../combat/monsterTypes';
 import type { RaidSpawn } from '../../../story/chapterOne';
 import type { QuestState } from '../../../story/quests';
 import type { MapId, Point } from '../../../world/maps';
+import type { BossSpawn, BossWarnOptions } from './BossFight';
 
 /** 사건이 장면에서 빌려 쓰는 것. E는 장면의 적(Enemy). 묶음마다 필요한 만큼만 늘린다. */
 export interface EncounterHost<E> {
@@ -35,10 +42,32 @@ export interface EncounterHost<E> {
   bossPresent(): boolean;
   /** 적 하나를 불러 장면의 적 목록에 넣는다 */
   spawn(at: RaidSpawn): E;
+  /** 다시 나오지 않는 이야기 속 적 하나를 불러 장면의 적 목록에 넣는다 (StoryFoes) */
+  spawnStory(key: EnemyKey, x: number, y: number, level: number): E;
   /** 아직 싸우는 적인지 */
   fighting(enemy: E): boolean;
-  /** 보스 경고를 띄운다: 경고가 끝나면 장면이 spawns를 부른다 */
-  warnBoss(spawns: readonly RaidSpawn[], name: string): void;
+  /** 보스 경고를 띄운다: 경고가 끝나면 spawns를 부른다 (scenes/game/encounters/BossFight.ts) */
+  warnBoss(spawns: readonly BossSpawn[], name: string, options: BossWarnOptions<E>): void;
+  /** 이야기 속이 아닌 살아 있는 적을 모두 없앤다 (중간 보스와 단둘이 싸울 때) */
+  clearMapFoes(): void;
+  /** 이야기 속 중간 보스가 살아 있는지 */
+  midBossAlive(): boolean;
+  /** 오프닝·연출이 도는 중인지 */
+  cutscene(): boolean;
+  /** 대화 창이 열려 있는지 */
+  talking(): boolean;
+  /** 지금 결계 (없으면 undefined) */
+  arena(): Arena | undefined;
+  /** 걸을 수 있는 땅인지 */
+  walkable(x: number, y: number): boolean;
+  /** 젖은 땅(물웅덩이)을 하나 남긴다 (물웅덩이가 있는 맵에서만) */
+  puddle(x: number, y: number, now: number, scale: number, lifeMs: number): void;
+  dust(x: number, y: number, count: number, now: number, spread: number): void;
+  shake(ms: number, intensity: number): void;
+  /** 함께 다니는 동료의 사람 id (없으면 undefined) */
+  companionId(): string | undefined;
+  /** 연못골 연출이 그리는 정원지기의 기술 (pond-village가 아니면 undefined) */
+  gardenSkills(): GardenSkills | undefined;
   callout(text: string): void;
 }
 
@@ -47,6 +76,9 @@ export interface Encounter<E> {
   questsChanged?(): void;
   update?(now: number, dt: number): void;
   owns?(enemy: E): boolean;
+  quietMap?(): boolean;
+  hazard?(enemy: E, kind: HazardKind, hit: boolean, now: number): boolean;
+  defeated?(enemy: E, now: number): void;
   destroy?(): void;
 }
 

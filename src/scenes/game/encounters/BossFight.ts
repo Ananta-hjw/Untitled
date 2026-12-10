@@ -27,6 +27,8 @@ export interface BossWarnOptions<E> {
   entrance(boss: E): string;
   /** 2페이즈에 처음 들어섰을 때 한 번 (중간 보스) */
   phaseTwo?(boss: E): void;
+  /** 경고가 끝나 부른 적 하나하나 (보스를 부탁한 사건이 자기 적으로 넘겨받는다) */
+  spawned?(enemy: E): void;
 }
 
 export interface BossFightHost<E> {
@@ -127,6 +129,7 @@ export class BossFight<E> {
       const landing = spawn.boss && !rise ? host.landing() : undefined;
       const at = landing ? { ...spawn, ...landing } : spawn;
       const enemy = host.spawn(at, now, rise ? { x: spawn.x, y: spawn.y } : undefined);
+      options?.spawned?.(enemy);
       if (spawn.midBoss) this.phaseShown = false;
       if (!spawn.boss) continue;
       this.boss = enemy;

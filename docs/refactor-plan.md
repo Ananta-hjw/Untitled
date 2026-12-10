@@ -401,6 +401,15 @@ export interface Encounter {
 - 장면에는 화면 테스트와 맵 연기 테스트가 읽는 getter `boss`, `bossWarningEnd`가 남는다. 포효(`startBossRoar`, `bossRoarUntil`)는 주인공 입력을 멈추는 일이라 장면에 둔다.
 - 확인: 타입 검사, `npm test` 535개, 전투 재생 지문(그대로), 습격·보스·늪·정원지기 화면 테스트.
 
+한 일 ③ 늪 진흙 아가리와 정원지기(2026-12-10):
+
+- `encounters/SwampMaw.ts`(`reed-swamp`): 단계 3에 늪 한가운데 460px(`withinApproach`) 안으로 오면 늪 마물을 흩고(`host.clearMapFoes`) 보스 경고를 띄운다. 등장 외침과 2페이즈 외침도 여기 있다. 싸울 차례에 맵의 사냥터 몬스터를 막는 일은 새 훅 `quietMap()`이 맡는다(장면의 `buildCharacters`가 `encounters.quietMap()`을 묻는다).
+- `encounters/UndyingGardener.ts`(`pond-village`): 앞마당 결계 자리에 들어서면 정해 둔 결계에서 솟아오르게 경고하고, 회복 시도와 2페이즈의 물풀 덩굴이(`creepers`, 결계 안 자리에서만, 다시 나오지 않음), 비 장막의 젖은 땅, 기술 그림(연못골 연출의 `GardenSkills`), 쓰러질 때의 무너짐과 덩굴이 풀어짐을 맡는다. 장면의 `gardenCreepers`·`downpourPuddleAt`·`spawnGardenCreepers`·`addDownpourPuddle`이 빠졌다.
+- `Encounter`에 훅 셋을 더했다: `quietMap?()`, `hazard?(enemy, kind, hit, now)`(다 맡았으면 true), `defeated?(enemy, now)`. `EncounterRunner`가 그대로 넘긴다. 장면의 `onBossHazard`는 먼저 `encounters.hazard`에 묻고, 주인공이 맞는 일(피해, 넉백, 둔화)과 차지 패링 받아치기만 맡는다. `onBossDefeated`는 결계를 걷은 뒤 `encounters.defeated`를 부른다.
+- `EncounterHost`가 늘었다: 이야기 속 적 부르기(`spawnStory`), 늪 마물 흩기, 중간 보스가 살아 있는지, 연출·대화 중인지, 지금 결계, 걸을 수 있는 땅, 물웅덩이, 먼지, 흔들림, 동료 id, 정원지기 기술 그림. `warnBoss`는 `BossWarnOptions`를 그대로 받고, 경고 뒤 부른 적을 넘겨받는 `spawned`가 생겨 습격 보스도 `RaidWaves`가 스스로 넘겨받는다(장면의 `bossFightHost.spawn`에서 `raidWaves.adopt`가 빠졌다).
+- 진흙 아가리의 그림 미리 읽기(`preloadMonsterArt('mud-maw')`)와 주인공이 맞는 기술 판정은 장면에 남는다.
+- 확인: 타입 검사, `npm test` 540개, 전투 재생 지문(그대로).
+
 ### 9단계: 대화 흐름을 `TalkFlow`로 (큼)
 
 `openDialogue`(200줄)는 다음 일을 한 곳에서 한다. 누구와 말하는지 고르고, 퀘스트에 먼저 묻고, 비용을 묻고, 줄을 고르고, 자세를 고르고, 연다. 닫은 뒤에는 퀘스트를 바꾸고, 연출을 고르고, 단계 보상을 주고, 서브 퀘스트 수락을 묻고, 가게·쉬기를 연다.

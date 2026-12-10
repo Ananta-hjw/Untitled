@@ -75,7 +75,7 @@ import {
   RESONANCE,
   BLOCK,
 } from '../config';
-import { DUSK_MOTH_LEVEL, GARDENER_LEVEL, levelHint, spawnLevel, xpForKill } from '../combat/monsterLevel';
+import { DUSK_MOTH_LEVEL, levelHint, spawnLevel, xpForKill } from '../combat/monsterLevel';
 import { STAT_IDS, STAT_INFO, allocate, deriveStats, mitigate, pointsLeft, totalStats, type DerivedStats, type StatId } from '../entities/attributes';
 import { newCharacter, type CharacterData } from '../entities/characterData';
 import {
@@ -150,7 +150,7 @@ import { BRONZE_ART, placeBronzeProp, preloadBronzeArt, registerBronzeArt } from
 import { NPCS, nextStressCount, stressNpcs } from '../world/npcs';
 import { drawFerryArtPreview, preloadFerryArtPreview } from '../world/ferryArtPreview';
 import { chapterTwoPreviewNpcs, isCastPreviewGroup, isFerryArtPreview, previewCastNpcs, type CastPreviewGroup } from '../world/chapterTwoNpcs';
-import { SWAMP_MAW as SWAMP_MAW_POINT, SWAMP_MAW_LEVEL, swampMawActive, warehouseDoorBlock, WAREHOUSE_CAUGHT_LINES, WAREHOUSE_BELL, WAREHOUSE_LEDGER, RIVERBANK_HERO, BELL_CLAPPER, FISHER_REUNION } from '../story/chapterTwo';
+import { swampMawActive, warehouseDoorBlock, WAREHOUSE_CAUGHT_LINES, WAREHOUSE_BELL, WAREHOUSE_LEDGER, RIVERBANK_HERO, BELL_CLAPPER, FISHER_REUNION } from '../story/chapterTwo';
 import { CHAPTER_TWO_INSPECTIONS, FERN, chapterTwoDialogue, chapterTwoNpcs, chapterTwoSpots, ferryBackGateUnlocked, FERRY_PEOPLE, FERRY_INN, FERRY_SMITHY, ferryDusk, FERRY_NIGHT_START, FERRY_NIGHT_LEVEL, FERRY_RIVERBANK, ferryNight, ferryNightSpawns, ferryNightStep, riverAnglerPreload, RIVER_ANGLER_LEVEL, fernMothHunt } from '../story/chapterTwo';
 import { PerfOverlay } from '../ui/PerfOverlay';
 import { Minimap } from '../ui/Minimap';
@@ -161,7 +161,7 @@ import { JOAN_DOCK, REN_DEBT_KEY, REN_LEAVE_PATH, REN_REMAINDER, WHITE_FLOWER_QU
 import { CLINIC_BED_SPOT, HOME_BED_SPOT, REST_POINTS, herbBonus, REST_SAVE_KEY, canRest, parseRestPoint, serializeRestPoint, storyRestart, type RestPointId } from '../story/restPoints';
 import { DUSK_MOTH_POINTS, chapterPhase, raidDoorBlock, chapterNpcs, chapterSpots, chapterDialogue, chapterCanTalk, hasDuskMoths, lineaRecovery, isDusk, villageSignDialogue, INSPECTION_LINES } from '../story/chapterOne';
 import { BOSS, entersPhaseTwo } from '../combat/bossPattern';
-import { GARDENER, creepersToSpawn } from '../combat/undyingGardener';
+import { GARDENER } from '../combat/undyingGardener';
 import { GardenSkills } from '../combat/GardenSkills';
 import { WaterPuddles } from '../combat/WaterPuddles';
 import { StageHost } from './game/StageHost';
@@ -180,8 +180,7 @@ import { SPRING_ARENA } from '../world/pondBackwood';
 import {
   SNARE_BIND_MS, SNARE_RADIUS, SNARE_REARM_MS, SPRING_WAVES, SPRING_WAVE_GAP_MS, nextSpringWave, snareTraps, snaresSet, springHoldoutActive,
 } from '../story/chapterThreeSides';
-import { CHANNELS, CHANNEL_ORDER, GARDEN_ARENA, GARDENER_RISE, SHRINE_WELL, WILTED_FLOWER } from '../world/pondVillage';
-import { CREEPER_LEVEL, GARDEN_CREEPER_POINTS, gardenerActive, kayaFightsAlong } from '../story/chapterThree';
+import { kayaFightsAlong } from '../story/chapterThree';
 import { SWAMP_MAW } from '../combat/swampMaw';
 import { companionDamage, type CompanionId } from '../entities/companion';
 import { bossLanding, insideArena, type Arena } from '../combat/bossArena';
@@ -447,10 +446,6 @@ export class GameScene extends Phaser.Scene {
   private waterPuddles?: WaterPuddles;
   /** 정원지기의 기술 그림 (예고 원·물기둥·비 장막). 연못골 연출(world/stages/pondVillage.ts)이 들고 있다. */
   private get gardenSkills(): GardenSkills | undefined { return this.stages.get(GARDEN_SKILLS)?.skills; }
-  /** 비 장막 동안 다음 젖은 땅이 고일 때 */
-  private downpourPuddleAt = 0;
-  /** 정원지기가 물을 부를 때와 2페이즈에 기어 올라온 물풀 덩굴이 (정원지기가 쓰러지면 함께 흩어진다) */
-  private gardenCreepers = new Set<Enemy>();
   /** 서브 「카야의 덫」의 샘터 버티기: 지금 무리, 그 무리의 적, 다음 무리가 올라올 시각 */
   private springHoldout?: { wave: number; foes: Enemy[]; nextAt?: number; done?: boolean };
   // 맵에 등록된 연출(world/stages/registry.ts). 장면 재시작마다 preload에서 다시 고른다.
@@ -880,8 +875,6 @@ export class GameScene extends Phaser.Scene {
     this.kiteHidden = [];
     this.awakenStage = undefined;
     this.waterPuddles = undefined;
-    this.downpourPuddleAt = 0;
-    this.gardenCreepers = new Set();
     this.springHoldout = undefined;
     this.festivalRaiders = [];
     this.carriedResonance = undefined;
@@ -1744,7 +1737,7 @@ export class GameScene extends Phaser.Scene {
   private buildCharacters(): void {
     // 사냥터 몬스터는 그 맵의 권장 레벨 범위를 차례로 받는다. 해 질 무렵의 나방은 따로 정한 레벨.
     // 퀘스트 12의 진흙 아가리와 싸우는 동안 늪에는 다른 마물이 나오지 않는다.
-    if (!swampMawActive(this.quests, this.mapId)) {
+    if (!this.encounters.quietMap()) {
       this.map.enemies.forEach((spawn, i) => this.enemies.push(new Enemy(this, spawn.key, spawn.x, spawn.y, spawnLevel(this.mapId, i))));
     }
     for (const spawn of this.duskSpawns()) this.enemies.push(new Enemy(this, spawn.key, spawn.x, spawn.y, DUSK_MOTH_LEVEL));
@@ -1926,10 +1919,27 @@ export class GameScene extends Phaser.Scene {
         this.enemies.push(enemy);
         return enemy;
       },
+      spawnStory: (key, x, y, level) => {
+        const enemy = new Enemy(this, key, x, y, level);
+        this.enemies.push(enemy);
+        this.storyFoes.add(enemy);
+        return enemy;
+      },
       fighting: enemy => enemy.character.alive && enemy.state !== 'dead',
-      warnBoss: (spawns, name) => this.bossFight.warn(this.now, spawns, name, {
-        entrance: boss => `${boss.stats.name}가 결계를 치고 길을 막아선다!`,
-      }),
+      warnBoss: (spawns, name, options) => this.bossFight.warn(this.now, spawns, name, options),
+      clearMapFoes: () => {
+        for (const e of this.enemies) if (e.character.alive && !this.storyFoes.isStory(e)) e.kill();
+      },
+      midBossAlive: () => this.storyFoes.midBossAlive(),
+      cutscene: () => !!this.opening,
+      talking: () => this.dialogue.isOpen,
+      arena: () => this.arena,
+      walkable: (x, y) => this.walkArea.contains(x, y),
+      puddle: (x, y, now, scale, lifeMs) => this.waterPuddles?.add(x, y, now, scale, lifeMs),
+      dust: (x, y, count, now, spread) => this.impacts.dust(x, y, count, now, spread),
+      shake: (ms, intensity) => this.cameras.main.shake(ms, intensity),
+      companionId: () => this.companion?.def.id,
+      gardenSkills: () => this.gardenSkills,
       callout: text => this.hud.showCallout(text),
     };
   }
@@ -1954,7 +1964,7 @@ export class GameScene extends Phaser.Scene {
         if (at.midBoss) {
           this.storyFoes.add(enemy);
           enemy.startMidBoss(now, home);
-        } else this.raidWaves?.adopt(enemy);
+        }
         return enemy;
       },
       enter: (boss, line, now) => {
@@ -5424,7 +5434,9 @@ export class GameScene extends Phaser.Scene {
    */
   private readonly onBossHazard = (enemy: Enemy, kind: HazardKind, hit: boolean, dirX: number, dirY: number): void => {
     const player = this.player, now = this.now;
-    if (kind === 'rain' || kind === 'pillar' || kind === 'heal' || kind === 'downpour') {
+    // 정원지기의 회복 시도·비 장막과 기술 그림은 그 싸움(encounters/UndyingGardener.ts)이 맡는다.
+    if (this.encounters.hazard(enemy, kind, hit, now)) return;
+    if (kind === 'rain' || kind === 'pillar') {
       this.onGardenHazard(enemy, kind, hit, dirX, dirY);
       return;
     }
@@ -5481,46 +5493,23 @@ export class GameScene extends Phaser.Scene {
   };
 
   /**
-   * 시들지 않는 정원지기의 기술 (combat/undyingGardener.ts):
+   * 시들지 않는 정원지기의 기술이 주인공에게 닿을 때 (combat/undyingGardener.ts). 그림은 encounters/UndyingGardener.ts.
    *  - 물방울 비: 물빛 원 안이면 맞는다. 막을 수 없고, 회피(무적)나 원 밖으로 빠져 피한다.
    *  - 물기둥: 범위 안이면 크게 맞고 밀려나 흠뻑 젖어 잠시 느려진다. 회피나 차지 패링(정면)으로 파훼한다.
-   *  - 회복 시도: 막아 둔 물길에서는 진흙과 물풀만 떨어지고 체력은 차지 않는다. 연못 기슭에서 물풀 덩굴이가 기어 올라온다.
-   *  - 비 장막: 굵은 비가 화면을 흐리고, 젖은 땅(얕은 물웅덩이)이 고여 걸음을 늦춘다.
    */
-  private onGardenHazard(enemy: Enemy, kind: 'rain' | 'pillar' | 'heal' | 'downpour', hit: boolean, dirX: number, dirY: number): void {
+  private onGardenHazard(enemy: Enemy, kind: 'rain' | 'pillar', hit: boolean, dirX: number, dirY: number): void {
     const player = this.player, now = this.now;
     const cast = enemy.gardenCast;
-    if (kind === 'heal') {
-      this.gardenSkills?.failedHeal(CHANNEL_ORDER.map(id => {
-        const path = CHANNELS[id].path;
-        return { ...path[path.length - 1]! };
-      }), now);
-      this.hud.showCallout('정원지기가 연못 물을 부른다… 막힌 물길에서는 진흙과 물풀만 흘러내린다');
-      this.spawnGardenCreepers(GARDENER.heal.creepers);
-      return;
-    }
-    if (kind === 'downpour') {
-      this.hud.showCallout('굵은 비가 쏟아진다! 정원지기의 얼굴에서 꽃잎만 빛난다');
-      this.cameras.main.shake(260, 0.004);
-      for (let i = 0; i < GARDENER.downpour.puddles; i++) this.addDownpourPuddle(now);
-      this.downpourPuddleAt = now + GARDENER.downpour.puddleEveryMs;
-      return;
-    }
-    if (kind === 'rain' && cast?.drops) this.gardenSkills?.splash(cast.drops, now);
-    if (kind === 'pillar' && cast?.center) {
-      this.gardenSkills?.pillar(cast.center, now);
-      this.cameras.main.shake(260, 0.009);
-      // 차지 패링: 바라보는 8방향(±22.5°)에서 솟구친 물기둥을 정면으로 받아쳐 흩어 버린다.
-      if (hit && player.alive && !this.dialogue.isOpen) {
-        const c = cast.center;
-        const heroDir = player.sprite instanceof HeroSprite ? player.sprite.lookDirection : (player.facing < 0 ? 'left' : 'right');
-        if (isUnboundActive(now, this.unboundUntil, isAttackInGuardDirection(heroDir, c.x - player.x, c.y - player.y))) {
-          const body = enemy.character;
-          const awayX = dirX || (body.x >= player.x ? -1 : 1);
-          this.triggerUnboundCounter(enemy, player.x, player.y - 95, awayX, dirY * 0.25,
-            Math.sign(body.x - player.x) || -awayX, Math.sign(body.y - player.y) * 0.25);
-          return;
-        }
+    // 차지 패링: 바라보는 8방향(±22.5°)에서 솟구친 물기둥을 정면으로 받아쳐 흩어 버린다.
+    if (kind === 'pillar' && cast?.center && hit && player.alive && !this.dialogue.isOpen) {
+      const c = cast.center;
+      const heroDir = player.sprite instanceof HeroSprite ? player.sprite.lookDirection : (player.facing < 0 ? 'left' : 'right');
+      if (isUnboundActive(now, this.unboundUntil, isAttackInGuardDirection(heroDir, c.x - player.x, c.y - player.y))) {
+        const body = enemy.character;
+        const awayX = dirX || (body.x >= player.x ? -1 : 1);
+        this.triggerUnboundCounter(enemy, player.x, player.y - 95, awayX, dirY * 0.25,
+          Math.sign(body.x - player.x) || -awayX, Math.sign(body.y - player.y) * 0.25);
+        return;
       }
     }
     if (!hit || !player.alive || now < player.invulnerableUntil || this.dialogue.isOpen) return;
@@ -5540,34 +5529,6 @@ export class GameScene extends Phaser.Scene {
     if (died) this.onPlayerDeath();
   }
 
-  /** 비 장막: 주인공 둘레에 젖은 땅(조금 큰 물웅덩이)이 하나 고인다 */
-  private addDownpourPuddle(now: number): void {
-    const area = this.walkArea;
-    for (let tries = 0; tries < 6; tries++) {
-      const angle = Math.random() * Math.PI * 2, r = 60 + Math.random() * 200;
-      const x = this.player.x + Math.cos(angle) * r, y = this.player.y + Math.sin(angle) * r * 0.55;
-      if (!area.contains(x, y)) continue;
-      this.waterPuddles?.add(x, y, now, 1.35, 5200);
-      return;
-    }
-  }
-
-  /** 정원지기의 부름으로 연못 기슭에서 물풀 덩굴이가 기어 올라온다 (결계 안, 다시 나오지 않는다) */
-  private spawnGardenCreepers(wanted: number): void {
-    const alive = [...this.gardenCreepers].filter(e => e.character.alive).length;
-    const count = creepersToSpawn(wanted, alive);
-    const points = GARDEN_CREEPER_POINTS.filter(p => !this.arena || insideArena(this.arena, p.x, p.y));
-    for (let i = 0; i < count; i++) {
-      const p = points[(alive + i) % points.length] ?? GARDEN_CREEPER_POINTS[0]!;
-      const creeper = new Enemy(this, 'pondweed-creeper', p.x, p.y, CREEPER_LEVEL);
-      this.enemies.push(creeper);
-      this.storyFoes.add(creeper);
-      this.gardenCreepers.add(creeper);
-      this.impacts.dust(p.x, p.y, 8, this.now, 70);
-    }
-    if (count > 0 && this.companion?.def.id === 'companion-kaya') this.hud.showCallout('카야: 덩굴이는 내가 맡을게! 넌 저 큰 걸!');
-  }
-
   /** 연못골: 물풀 덩굴이가 떨어진 자리의 물웅덩이, 비 장막 동안 고이는 젖은 땅, 정원지기의 기술 그림 */
   private updatePond(time: number): void {
     if (!this.waterPuddles) return;
@@ -5577,10 +5538,6 @@ export class GameScene extends Phaser.Scene {
       if (landing) this.waterPuddles.add(landing.x, landing.y, time);
     }
     const gardener = this.enemies.find(e => e.midBoss === 'undying-gardener' && e.character.alive);
-    if (gardener && time < gardener.downpourUntil && time >= this.downpourPuddleAt) {
-      this.addDownpourPuddle(time);
-      this.downpourPuddleAt = time + GARDENER.downpour.puddleEveryMs;
-    }
     this.waterPuddles.update(time);
     this.gardenSkills?.update(time, gardener);
   }
@@ -6052,40 +6009,7 @@ export class GameScene extends Phaser.Scene {
   /** 보스: 경고가 끝나면 나타나게 하고, 결계와 체력 막대를 맞춘다. */
   private updateBoss(time: number, dt: number): void {
     this.drawArena(time);
-    // 퀘스트 12: 늪 한가운데에 다가가면 진흙 아가리가 나타난다(보스 경고 → 결계).
-    if (!this.bossFight.busy && this.player.alive && !this.opening
-      && swampMawActive(this.quests, this.mapId) && !this.storyFoes.midBossAlive()
-      && Math.hypot(this.player.x - SWAMP_MAW_POINT.x, this.player.y - SWAMP_MAW_POINT.y) <= 460) {
-      this.bossFight.warn(this.now, [{ key: 'swamp-lurker', ...SWAMP_MAW_POINT, level: SWAMP_MAW_LEVEL, boss: true, midBoss: 'swamp-maw' }], SWAMP_MAW.name, {
-        entrance: boss => `${boss.stats.name}가 진흙을 뚫고 솟아오른다!`,
-        phaseTwo: boss => {
-          this.hud.showCallout(`${boss.stats.name}가 진흙을 토해 낸다! 진흙 웅덩이를 피하세요`);
-          this.cameras.main.shake(300, 0.008);
-        },
-      });
-      // 결계 안팎의 늪 마물은 진흙 속으로 흩어진다(싸움은 진흙 아가리 하나와).
-      for (const e of this.enemies) if (e.character.alive && !this.storyFoes.isStory(e)) e.kill();
-      this.hud.showCallout('늪 한가운데의 진흙이 크게 부풀어 오른다!');
-    }
-    // 3장 메인 3: 사당 앞마당(결계 자리)에 들어서면 연못에서 정원지기가 일어선다.
-    if (!this.bossFight.busy && this.player.alive && !this.opening && !this.dialogue.isOpen
-      && gardenerActive(this.quests, this.mapId) && !this.storyFoes.midBossAlive()
-      && insideArena(GARDEN_ARENA, this.player.x, this.player.y)) {
-      // 정원지기의 결계는 연못 남쪽 앞마당에 정해 둔 자리다(위쪽 끝이 연못 기슭에 닿는다).
-      // 정원지기는 연못 기슭에서 솟아오르고, 회복 시도 때 그 자리로 물러난다.
-      this.bossFight.warn(this.now, [{ key: 'undying-gardener', ...GARDENER_RISE, level: GARDENER_LEVEL, boss: true, midBoss: 'undying-gardener' }], GARDENER.name, {
-        arena: GARDEN_ARENA,
-        rise: true,
-        entrance: boss => `${boss.stats.name}가 연못 물을 끌어올리며 일어선다!`,
-        phaseTwo: boss => {
-          this.hud.showCallout(`${boss.stats.name}의 몸이 출렁인다! 연못 기슭에서 물풀 덩굴이가 더 기어 올라온다`);
-          this.spawnGardenCreepers(GARDENER.phaseTwoCreepers);
-          this.cameras.main.shake(300, 0.008);
-        },
-      });
-      this.hud.showCallout('연못 물이 발치로 밀려온다… 묶인 사람들이 웃으며 "아프지 않아… 쉬어…"');
-    }
-    // 습격 보스가 주인공이 다가오기를 기다리는 중이면 거리를 본다(encounters/RaidWaves.ts).
+    // 늪 진흙 아가리·정원지기가 깨어날 때와 습격 보스가 주인공을 기다리는 거리(scenes/game/encounters/).
     this.encounters.update(time, dt);
     this.bossFight.update(time, dt);
   }
@@ -6134,15 +6058,8 @@ export class GameScene extends Phaser.Scene {
     this.bossHud?.hideBar();
     this.bossRoarUntil = 0;
     this.liftArena();
-    if (enemy.midBoss === 'undying-gardener') {
-      // 마지막 물줄기를 우물 쪽으로 뻗다가 흩어지고, 얼굴의 꽃잎이 이제야 시들며 우물가로 떨어진다.
-      const c = enemy.character;
-      this.gardenSkills?.collapse({ x: c.x, y: c.y }, enemy.stats.height, SHRINE_WELL, WILTED_FLOWER, this.now);
-      // 정원지기의 부름으로 올라온 덩굴이는 물이 빠지며 함께 풀어진다.
-      for (const creeper of this.gardenCreepers) if (creeper.character.alive) creeper.kill();
-      this.gardenCreepers.clear();
-      this.downpourPuddleAt = 0;
-    }
+    // 정원지기가 쓰러지면 무너지는 그림과 덩굴이 풀어짐 (encounters/UndyingGardener.ts)
+    this.encounters.defeated(enemy, this.now);
     this.impacts.screenFlash(0xffffff, 0.2, 300);
     this.cameras.main.shake(420, 0.01);
     this.hud.showCallout(`${enemy.stats.name}를 쓰러뜨렸다!`);

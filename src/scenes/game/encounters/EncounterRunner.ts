@@ -1,5 +1,6 @@
 // 지금 맵의 전투 사건들을 들고 생명주기에 맞춰 부른다 (docs/refactor-plan.md 8단계).
 // 등록부를 생성자로 받으므로 Phaser 없이 Node 테스트로 확인할 수 있다(tools/encounter-runner.test.mjs).
+import type { HazardKind } from '../../../combat/Enemy';
 import type { EnemyKey } from '../../../combat/monsterTypes';
 import type { QuestState } from '../../../story/quests';
 import type { MapId } from '../../../world/maps';
@@ -45,6 +46,21 @@ export class EncounterRunner<E> {
 
   update(now: number, dt: number): void {
     for (const e of this.encounters) e.update?.(now, dt);
+  }
+
+  /** 사건 하나라도 맵의 사냥터 몬스터를 막는지 */
+  quietMap(): boolean {
+    return this.encounters.some(e => e.quietMap?.() ?? false);
+  }
+
+  /** 보스 기술이 터졌다: 먼저 다 맡은 사건이 있으면 true */
+  hazard(enemy: E, kind: HazardKind, hit: boolean, now: number): boolean {
+    return this.encounters.some(e => e.hazard?.(enemy, kind, hit, now) ?? false);
+  }
+
+  /** 보스나 중간 보스가 쓰러졌다 */
+  defeated(enemy: E, now: number): void {
+    for (const e of this.encounters) e.defeated?.(enemy, now);
   }
 
   /** 이 적을 부른 사건 */
