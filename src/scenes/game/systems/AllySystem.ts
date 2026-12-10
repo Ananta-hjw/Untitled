@@ -6,14 +6,25 @@ import {
 } from '../../../entities/npcCombat';
 import { npcSkin } from '../../../world/npcs';
 
+import arrowUrl from '../../../assets/characters/kaya/arrow.webp?url';
+import snareUrl from '../../../assets/characters/kaya/snare.webp?url';
+
+const ARROW_TEXTURE = 'ally-kaya-arrow';
+const SNARE_TEXTURE = 'ally-kaya-snare';
+
+export function preloadKayaEffects(scene: Phaser.Scene): void {
+  if (!scene.textures.exists(ARROW_TEXTURE)) scene.load.image(ARROW_TEXTURE, arrowUrl);
+  if (!scene.textures.exists(SNARE_TEXTURE)) scene.load.image(SNARE_TEXTURE, snareUrl);
+}
+
 /** 아군이 쏜 화살 하나 (startAt 전에는 아직 시위를 떠나지 않았다) */
 export interface AllyShot {
-  npc: Npc; enemy: Enemy; fromX: number; fromY: number; startAt: number; arriveAt: number; damage: number;
+  npc: Npc; enemy: Enemy; fromX: number; fromY: number; startAt: number; arriveAt: number; damage: number; art?: Phaser.GameObjects.Image;
 }
 
 /** 바닥에 놓인 덫. fixed는 서브 「카야의 덫」의 밭고랑 덫 자리(세지도 거두지도 않고, 걸리면 다시 놓인다) */
 export interface AllyTrap {
-  x: number; y: number; armAt: number; until: number; bindMs: number; radiusX: number; radiusY: number; fixed?: boolean;
+  x: number; y: number; armAt: number; until: number; bindMs: number; radiusX: number; radiusY: number; fixed?: boolean; art?: Phaser.GameObjects.Image;
 }
 
 /** 아군 싸움이 장면에서 읽고 부르는 것 (모두 지금 값) */
@@ -119,7 +130,10 @@ export class AllySystem {
     const rules = isFighterSkin(skin) ? fighterSkills(skin).trap : undefined;
     if (!rules) return;
     const placed = this.traps.filter(t => !t.fixed);
-    if (placed.length >= MAX_PLACED_TRAPS) this.traps = this.traps.filter(t => t !== placed[0]);
+    if (placed.length >= MAX_PLACED_TRAPS) {
+      placed[0].art?.destroy();
+      this.traps = this.traps.filter(t => t !== placed[0]);
+    }
     this.traps.push({ x, y, armAt: time + rules.armMs, until: time + rules.armMs + rules.lifeMs,
       bindMs: rules.bindMs, radiusX: rules.radiusX, radiusY: rules.radiusY });
   }
@@ -130,6 +144,7 @@ export class AllySystem {
    */
   syncFixedTraps(spots: readonly { x: number; y: number }[], now: number, rule: { bindMs: number; radiusX: number; radiusY: number }): void {
     if (!spots.length) {
+      for (const trap of this.traps) if (trap.fixed) trap.art?.destroy();
       this.traps = this.traps.filter(t => !t.fixed);
       return;
     }
@@ -154,17 +169,29 @@ export class AllySystem {
     if (!this.shots.length) return;
     this.shots = this.shots.filter((shot) => {
       const c = shot.enemy.character;
-      if (!c.alive || shot.enemy.untouchable) return false;
+      if (!c.alive || shot.enemy.untouchable) {
+        shot.art?.destroy();
+        return false;
+      }
       if (time < shot.startAt) return true;
       const t = shot.arriveAt <= shot.startAt ? 1 : Math.min(1, (time - shot.startAt) / (shot.arriveAt - shot.startAt));
       if (t >= 1) {
+        shot.art?.destroy();
         this.host.strike(shot.npc, shot.enemy, shot.damage, time);
         return false;
       }
       if (g) {
         const fromY = shot.fromY - 80, toY = c.y - 65;
         const x = shot.fromX + (c.x - shot.fromX) * t, y = fromY + (toY - fromY) * t - Math.sin(Math.PI * t) * 26;
-        const dx = c.x - shot.fromX, dy = toY - fromY, len = Math.hypot(dx, dy) || 1;
+        const dx = c.x - shot.fromX, dy = toY - fromY;
+        const scene = this.host.scene;
+        if (npcSkin(shot.npc.def) === 'kaya' && scene.textures.exists(ARROW_TEXTURE)) {
+          shot.art ??= scene.add.image(x, y, ARROW_TEXTURE).setOrigin(.02, .5).setDepth(9000).setName(ARROW_TEXTURE);
+          shot.art.setPosition(x, y).setRotation(Math.atan2(dy - Math.cos(Math.PI * t) * Math.PI * 26, dx) + Math.PI)
+            .setScale(36 / shot.art.width);
+          return true;
+        }
+        const len = Math.hypot(dx, dy) || 1;
         const tailX = x - dx / len * 30, tailY = y - dy / len * 30;
         g.lineStyle(3, 0xf3e2b8, 0.95).lineBetween(tailX, tailY, x, y);
         g.fillStyle(0xfff6dc, 1).fillCircle(x, y, 3);
@@ -179,7 +206,10 @@ export class AllySystem {
     g?.clear();
     if (!this.traps.length) return;
     this.traps = this.traps.filter((trap) => {
-      if (time >= trap.until) return false;
+      if (time >= trap.until) {
+        trap.art?.destroy();
+        return false;
+      }
       const armed = time >= trap.armAt;
       if (armed) {
         const caught = this.host.enemies.find(e => e.character.alive && !e.boss && !e.midBoss && !e.untouchable
@@ -193,13 +223,23 @@ export class AllySystem {
           this.host.popup(c.x, c.y - 150, '덫에 걸렸다', '#d8f0b0');
           this.host.dust(c.x, c.y, 6, time, 60);
           // 밭고랑의 덫 자리(서브 「카야의 덫」)는 사라지지 않고 잠시 뒤 다시 놓인다.
-          if (!trap.fixed) return false;
+          if (!trap.fixed) {
+            trap.art?.destroy();
+            return false;
+          }
+          trap.art?.setAlpha(.45);
           trap.armAt = time + rearmMs;
           return true;
         }
       }
       if (g) {
         const a = armed ? 0.9 : 0.45;
+        const scene = this.host.scene;
+        if (scene.textures.exists(SNARE_TEXTURE)) {
+          trap.art ??= scene.add.image(trap.x, trap.y, SNARE_TEXTURE).setOrigin(.5, .76).setDepth(-46).setName(SNARE_TEXTURE);
+          trap.art.setScale(trap.radiusX * 2 / trap.art.width).setAlpha(a);
+          return true;
+        }
         g.lineStyle(4, 0x7a5a36, a).strokeEllipse(trap.x, trap.y, trap.radiusX * 2, trap.radiusY * 2);
         g.lineStyle(2, 0x5f8a3a, a).strokeEllipse(trap.x, trap.y, trap.radiusX * 1.3, trap.radiusY * 1.3);
         for (let i = 0; i < 6; i++) {

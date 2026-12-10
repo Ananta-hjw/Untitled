@@ -36,7 +36,7 @@ export interface CompanionDef {
   /** 전투 프로필(config.ts NPC_COMBAT.profiles): 조안은 긴 노로 싸우는 창술사, 카야는 활과 덫을 쓰는 사냥꾼 프로필이다. */
   skin: 'joan' | 'kaya';
   /** 그림: 조안은 자신의 걷기·전투 SD, 카야는 전용 그림이 오기 전까지 다른 사람의 걷기 그림을 빌린다. */
-  visualSkin: 'joan' | 'fisher-daughter';
+  visualSkin: 'joan' | 'kaya';
   height: number;
   role: string;
   /**
@@ -48,7 +48,7 @@ export interface CompanionDef {
 
 export const COMPANIONS: Record<CompanionId, CompanionDef> = {
   joan: { id: 'joan', name: '조안', skin: 'joan', visualSkin: 'joan', height: 142, role: '동료' },
-  kaya: { id: 'kaya', name: '카야', skin: 'kaya', visualSkin: 'fisher-daughter', height: 140, role: '연못골의 사냥꾼', guest: true },
+  kaya: { id: 'kaya', name: '카야', skin: 'kaya', visualSkin: 'kaya', height: 140, role: '연못골의 사냥꾼', guest: true },
 };
 
 export const COMPANION_SAVE_KEY = 'untitled-rpg.companion';

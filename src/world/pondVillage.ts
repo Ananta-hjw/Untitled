@@ -32,6 +32,8 @@ export const WILTED_FLOWER: Point = { x: 2130, y: 940 };
 /** 역참 길 어귀의 우물: 에녹과 순례자 둘이 묶여 있고, 흰 꽃 지팡이 셋이 기대어 있다 */
 export const STATION_WELL: Point = { x: 620, y: 1330 };
 /** 연못골 역참 상자 (사건 뒤 다시 열린다) */
+export const ODEL_HOUSE_TEXTURE = 'pond-odel-house';
+export const RELAY_BOX_TEXTURE = 'pond-relay-box';
 export const RELAY_BOX: Point = { x: 430, y: 1250 };
 /** 넘친 우물물이 고인 골목 (처음 살펴보는 자리) */
 export const FLOODED_LANE: Point = { x: 640, y: 1640 };
@@ -100,10 +102,12 @@ const tree = (frame: 'oak' | 'pine', x: number, y: number, width: number): Villa
   ({ frame, x, y, width, footprint: { rx: Math.round(width * .11), ry: Math.round(width * .075) } });
 
 const PROPS: VillageProp[] = [
-  ...POND_HOUSES.map(h => ferry(h.id, h.x, h.y, h.width, undefined, h.label || undefined)),
+  ...POND_HOUSES.map(h => ({ ...ferry(h.id, h.x, h.y, h.width, undefined, h.label || undefined),
+    ...(h.id === 'village-house-a' ? { texture: ODEL_HOUSE_TEXTURE } : {}),
+  })),
   ferry('well', STATION_WELL.x, STATION_WELL.y, 160, { rx: 58, ry: 28 }),
   ferry('well', SHRINE_WELL.x, SHRINE_WELL.y, 150, { rx: 54, ry: 26 }),
-  ferry('crates', RELAY_BOX.x, RELAY_BOX.y, 96, { rx: 40, ry: 17 }, '역참 상자'),
+  { ...ferry('crates', RELAY_BOX.x, RELAY_BOX.y, 82, { rx: 40, ry: 17 }, '역참 상자'), texture: RELAY_BOX_TEXTURE },
   ferry('lamp-post', 1180, 1180, 66, { rx: 12, ry: 8 }),
   // 마을 둘레의 나무
   tree('pine', 140, 300, 220), tree('oak', 620, 420, 300), tree('pine', 1180, 260, 220), tree('oak', 2600, 330, 300),

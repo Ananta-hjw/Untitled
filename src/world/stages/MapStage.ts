@@ -23,7 +23,7 @@ import type Phaser from 'phaser';
 import type { Npc } from '../../entities/Npc';
 import type { StageContext } from '../../scenes/game/GameContext';
 import type { DialogueLine } from '../../story/dialogues';
-import type { QuestState, TalkResult } from '../../story/quests';
+import type { InspectSpot, QuestState, TalkResult } from '../../story/quests';
 import type { Interactable } from '../interactables';
 import type { MapExit, MapId, Point } from '../maps';
 
@@ -55,6 +55,7 @@ export interface MapStage {
   plannedRoad?(quests: QuestState): { readonly at: Point; readonly label: string } | undefined;
   layout?(width: number): void;
   dialoguePoses?(talk: StageTalk): readonly string[] | undefined;
+  inspectionLine?(spot: InspectSpot, index: number): void;
   talked?(talk: StageTalk): void;
   destroy?(): void;
 }

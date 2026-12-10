@@ -8,6 +8,7 @@ import { HOME_BED_SPOT, REST_POINTS, type RestPointId } from '../../../story/res
 import type { MapId, Point } from '../../../world/maps';
 import { EAST_BANK_ARRIVAL } from '../../../world/eastBank';
 import { ISLAND_SHEETS, placeRescuePassengers, registerMistIslandArt } from '../../../world/mistIslandArt';
+import { JOAN_SOLO_ROW } from '../../../world/stages/willowVillage';
 import { RestStage, type RestCue } from '../../RestStage';
 import { AwakenStage } from '../../AwakenStage';
 
@@ -15,7 +16,7 @@ import { AwakenStage } from '../../AwakenStage';
 export interface MorningCaption {
   title: string;
   sub: string;
-  boat?: 'island' | 'rescue' | 'east-bank';
+  boat?: 'island' | 'rescue' | 'east-bank' | 'joan-solo';
 }
 
 export const RAID_MORNING: MorningCaption = { title: '습격 다음 날 아침', sub: '로웬 마을 광장' };
@@ -110,18 +111,20 @@ export class Transitions {
         fontFamily: FONT, fontSize: '17px', color: '#8fa399',
       }).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH_UI + 91).setAlpha(0).setResolution(2);
       const eastBank = text.boat === 'east-bank';
-      const rowSheet = eastBank ? ISLAND_SHEETS.eastBankRow : ISLAND_SHEETS.row;
+      const solo = text.boat === 'joan-solo';
+      const drifting = eastBank || solo;
+      const rowSheet = solo ? JOAN_SOLO_ROW : eastBank ? ISLAND_SHEETS.eastBankRow : ISLAND_SHEETS.row;
       const cast: Phaser.GameObjects.Image[] = [];
       let rowTimer: Phaser.Time.TimerEvent | undefined;
       if (text.boat && scene.textures.exists(rowSheet.key)) {
         registerMistIslandArt(scene);
         const first = rowSheet.frames[0];
-        const boat = scene.add.image(w / 2 - (eastBank ? 64 : 0), h * 0.36, rowSheet.key, first.name)
+        const boat = scene.add.image(w / 2 - (drifting ? 64 : 0), h * 0.36, rowSheet.key, first.name)
           .setOrigin(first.originX, first.originY).setScrollFactor(0).setDepth(DEPTH_UI + 91)
-          .setAlpha(0).setScale(320 / first.w).setName(eastBank ? 'east-bank-crossing-boat' : 'mist-island-crossing-boat');
+          .setAlpha(0).setScale(320 / first.w).setName(solo ? 'willow-joan-departure-boat' : eastBank ? 'east-bank-crossing-boat' : 'mist-island-crossing-boat');
         cast.push(boat);
         if (text.boat === 'rescue') cast.push(...placeRescuePassengers(scene, boat, true));
-        if (eastBank) {
+        if (drifting) {
           scene.tweens.add({ targets: boat, x: w / 2 + 64, duration: 4400, ease: 'Sine.InOut' });
           scene.tweens.add({ targets: boat, y: h * 0.36 + 6, duration: 720, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
         }

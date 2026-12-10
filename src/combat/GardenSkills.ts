@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { DEPTH_LIGHTING, VIEW_HEIGHT } from '../config';
 import type { Enemy } from './Enemy';
+import { POND_PETAL_TEXTURE } from '../world/PondStage';
 import { GARDENER, type Point } from './undyingGardener';
 
 type Effect =
@@ -23,6 +24,7 @@ export class GardenSkills {
   private readonly air: Phaser.GameObjects.Graphics;
   private readonly veil: Phaser.GameObjects.Graphics;
   private effects: Effect[] = [];
+  private petal?: Phaser.GameObjects.Image;
 
   constructor(private readonly scene: Phaser.Scene) {
     this.ground = scene.add.graphics().setDepth(-43);
@@ -53,18 +55,22 @@ export class GardenSkills {
   /** 쓰러질 때: 마지막 물줄기를 우물 쪽으로 뻗다가 흩어지고, 얼굴의 꽃잎이 시들며 우물가로 떨어진다 */
   collapse(body: Point, height: number, well: Point, flower: Point, now: number): void {
     this.push({ kind: 'stream', from: { x: body.x, y: body.y - height * 0.45 }, to: well, at: now, until: now + 900 });
-    this.push({ kind: 'petal', from: { x: body.x, y: body.y - height * 0.82 }, to: flower, at: now + 300, until: now + 2100 });
+    this.push({ kind: 'petal', from: { x: body.x, y: body.y - height * 0.82 }, to: { x: flower.x + 34, y: flower.y + 6 }, at: now + 300, until: now + 2100 });
   }
 
   update(now: number, gardener: Enemy | undefined): void {
     const ground = this.ground.clear();
     const air = this.air.clear();
     this.veil.clear();
+    this.petal?.setVisible(false);
     const cast = gardener?.character.alive ? gardener.gardenCast : undefined;
     if (cast && gardener) this.drawCast(cast, gardener, now, ground, air);
     if (gardener?.character.alive && now < gardener.downpourUntil) this.drawDownpour(gardener, now, air);
     this.effects = this.effects.filter(e => now < e.until);
     for (const e of this.effects) this.drawEffect(e, now, ground, air);
+    (this.scene.children.getByName(POND_PETAL_TEXTURE) as Phaser.GameObjects.Image | undefined)?.setAlpha(
+      this.effects.some(e => e.kind === 'petal') ? 0 : 1,
+    );
   }
 
   private drawCast(cast: NonNullable<Enemy['gardenCast']>, gardener: Enemy, now: number,
@@ -193,8 +199,9 @@ export class GardenSkills {
         // 꽃잎이 흔들리며 내려앉는다. 내려앉을수록 흰빛이 바랜다(이제야 시든다).
         const x = e.from.x + (e.to.x - e.from.x) * t + Math.sin(t * Math.PI * 4) * 26 * (1 - t);
         const y = e.from.y + (e.to.y - e.from.y) * t;
-        const mix = (from: number, to: number) => Math.round(from + (to - from) * t);
-        air.fillStyle((mix(0xff, 0xd6) << 16) | (mix(0xff, 0xca) << 8) | mix(0xff, 0xa0), 1).fillEllipse(x, y, 16, 9);
+        if (!this.scene.textures.exists(POND_PETAL_TEXTURE)) return;
+        this.petal ??= this.scene.add.image(x, y, POND_PETAL_TEXTURE).setScale(18 / 128).setDepth(8800).setName('gardener-falling-petal');
+        this.petal.setPosition(x, y).setRotation(Math.sin(t * Math.PI * 4) * .7 * (1 - t)).setVisible(true);
         return;
       }
     }
@@ -202,6 +209,7 @@ export class GardenSkills {
 
   clear(): void {
     this.effects = [];
+    this.petal?.setVisible(false);
     this.ground.clear();
     this.air.clear();
     this.veil.clear();

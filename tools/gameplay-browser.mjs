@@ -8473,11 +8473,18 @@ test('3장 메인 3: 연못골에서 카야가 손님으로 함께 싸우고, �
     const channel = await evaluate(`(() => {
       const s = window.__game.scene.getScene('game');
       const alive = s.enemies.filter(e => e.character.alive);
+      const children = s.children;
+      const ground = children.getAll('name', 'map-art-background');
+      const fixtures = ['pond-sluice-west', 'pond-sluice-north', 'pond-sluice-east', 'pond-campfire'];
       return { companion: s.companionId, saved: __saves.getItem('untitled-rpg.companion'), kayaStanding: s.npcs.some(n => n.def.id === 'kaya'),
-        keepers: alive.filter(e => e.kind === 'channel-keeper').length, creepers: alive.filter(e => e.kind === 'pondweed-creeper').length };
+        keepers: alive.filter(e => e.kind === 'channel-keeper').length, creepers: alive.filter(e => e.kind === 'pondweed-creeper').length,
+        nativeGround: ground.length === 6 && ground.every(tile => tile.texture.key.startsWith('map-art-pond-village') && tile.scaleX === 1 && tile.scaleY === 1),
+        flood: children.getByName('pond-flood-water')?.visible, bindings: children.getAll('name', 'pond-binding').length,
+        art: fixtures.map(name => children.getByName(name)?.frame.name) };
     })()`);
-    assert.deepEqual(channel, { companion: 'kaya', saved: null, kayaStanding: false, keepers: 1, creepers: 3 },
-      '카야는 저장되지 않는 손님이고, 서쪽 물길에는 수로지기 하나와 골목의 덩굴이 셋');
+    assert.deepEqual(channel, { companion: 'kaya', saved: null, kayaStanding: false, keepers: 1, creepers: 3,
+      nativeGround: true, flood: true, bindings: 8, art: ['east-west-open', 'north-open', 'east-west-open', 'unlit'] },
+      '손님 카야와 이야기 몬스터가 등장하고, 침수·수문·묶인 사람을 연못골 원화로 표시한다');
 
     await evaluate(`__saves.setItem('untitled-rpg.quests', ${JSON.stringify(at(11))}); true`);
     await load('pond-village');
@@ -8489,6 +8496,9 @@ test('3장 메인 3: 연못골에서 카야가 손님으로 함께 싸우고, �
       for (let i = 0; i < 160 && !s.boss; i++) step(1);
       const boss = s.boss;
       if (!boss) return { boss: false };
+      const drained = ['pond-sluice-west', 'pond-sluice-north', 'pond-sluice-east']
+        .every(name => s.children.getByName(name).frame.name.endsWith('-closed'))
+        && !s.children.getByName('pond-flood-water').visible && !s.children.getByName('pond-flood-growth').visible;
       const risen = { boss: boss.midBoss, arena: !!s.arena, kayaInArena: !!s.companion?.visible };
       boss.character.hp = Math.floor(boss.character.maxHp * 0.45);
       step(40);
@@ -8497,11 +8507,12 @@ test('3장 메인 3: 연못골에서 카야가 손님으로 함께 싸우고, �
       s.allyStrike(s.companion, boss, boss.character.hp * 10, s.now);
       step(4);
       const quest = s.quests['undying-garden'];
-      return { risen, phaseTwo,
+      return { risen, phaseTwo, drained,
         after: { boss: !!s.boss, fenced: s.arenaClosed, creepers: s.enemies.filter(e => e.kind === 'pondweed-creeper' && e.character.alive).length,
           step: quest.step, bronze: (s.inventory.items['bronze-ingot'] ?? 0) - bronzeBefore } };
     })()`);
     assert.deepEqual(fight.risen, { boss: 'undying-gardener', arena: true, kayaInArena: true }, '앞마당에 들어서면 정원지기가 일어서고 카야는 결계 안에 남는다');
+    assert.equal(fight.drained, true, '수문 셋이 닫히면 골목의 물과 꽃 레이어가 걷힌다');
     assert.equal(fight.phaseTwo.phase, 2);
     assert.ok(fight.phaseTwo.creepers >= 2, `2페이즈에 덩굴이가 기어 올라온다 (${fight.phaseTwo.creepers})`);
     assert.deepEqual(fight.after, { boss: false, fenced: false, creepers: 0, step: 12, bronze: 1 }, '정원지기와 함께 덩굴이가 풀어지고 중간 보상을 받는다');

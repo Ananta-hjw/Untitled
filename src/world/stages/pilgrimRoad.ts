@@ -6,7 +6,7 @@ import type { StageDefinition } from './MapStage';
 export const PILGRIM_PATH: StageDefinition = {
   id: 'pilgrim-path',
   create(ctx) {
-    if (!ctx.scene.textures.exists(mapArtKey('pilgrim-road'))) drawPilgrimPath(ctx.scene, 'pilgrim-road');
+    if (!ctx.scene.textures.exists(mapArtKey('pilgrim-road'))) drawPilgrimPath(ctx.scene);
     return {};
   },
 };

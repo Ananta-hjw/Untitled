@@ -1951,9 +1951,23 @@ export class GameScene extends Phaser.Scene {
         this.characterButton?.setVisible(false);
         this.setQuickButtonsVisible(false);
         this.hideTalkMarker();
+        let coinMotion: Phaser.Time.TimerEvent | undefined;
         this.dialogue.open(lines, () => {
+          coinMotion?.remove(false);
           if (ren && !this.leavingNpcs.has(ren)) this.sendNpcAway(ren, REN_LEAVE_PATH.map(p => ({ ...p })));
           this.onResume();
+        }, index => {
+          if (!ren || index < lines.length - 3) return;
+          coinMotion?.remove(false);
+          if (index > lines.length - 3) {
+            ren.setStoryAction(index === lines.length - 2 ? 'coin-caught' : undefined);
+            return;
+          }
+          ren.setStoryAction('coin-ready');
+          let frame = 0;
+          coinMotion = this.time.addEvent({ delay: 170, repeat: 1, callback: () => {
+            ren.setStoryAction(++frame === 1 ? 'coin-airborne' : 'coin-caught');
+          } });
         });
       },
       openShop: offer => {
@@ -3619,7 +3633,7 @@ export class GameScene extends Phaser.Scene {
       this.drawStoryProps();
       // 살펴본 뒤의 연출(환영이 흩어진다, 조안이 남는다, 아침, 창고 문 …)은 story/talkScenes.ts가 고른다.
       for (const scene of inspectScenes(spot, islandBefore, this.quests)) this.playTalkScene(scene);
-    });
+    }, index => this.stages.inspectionLine(spot, index));
   }
 
   /** 말을 걸기 전 준비: 그 사람을 세우고 주인공을 멈추고 버튼·표시를 숨긴다. 말을 건 사람을 돌려준다. */

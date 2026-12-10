@@ -1,7 +1,7 @@
 // 지금 맵의 연출들을 들고 생명주기에 맞춰 부른다 (docs/refactor-plan.md 3-2).
 // 등록부를 생성자로 받으므로 Phaser 없이 Node 테스트로 확인할 수 있다(tools/stage-host.test.mjs).
 import type Phaser from 'phaser';
-import type { QuestState } from '../../story/quests';
+import type { InspectSpot, QuestState } from '../../story/quests';
 import type { Interactable } from '../../world/interactables';
 import type { MapExit, MapId, Point } from '../../world/maps';
 import type { MapStage, StageDefinition, StageRegistry, StageTalk, TurnBack } from '../../world/stages/MapStage';
@@ -51,6 +51,10 @@ export class StageHost {
 
   dialoguePoses(talk: StageTalk): readonly string[] | undefined {
     return this.first(stage => stage.dialoguePoses?.(talk));
+  }
+
+  inspectionLine(spot: InspectSpot, index: number): void {
+    for (const stage of this.stages) stage.inspectionLine?.(spot, index);
   }
 
   talked(talk: StageTalk): void {

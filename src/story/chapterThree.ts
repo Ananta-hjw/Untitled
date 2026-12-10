@@ -184,9 +184,9 @@ export const WILLOW_INNKEEPER: NpcDef = { id: 'willow-innkeeper', name: '여관 
 
 /**
  * 지도장수 렌 (정체는 라젠, docs/story-chapter3.md "지도장수 렌"): 역참 마당, 역참 문 오른쪽의 빈터.
- * 평범한 여행자 차림의 라젠 그림을 쓴다. 편지 묶음이 닿은 날(단계 2)부터 지도를 판 뒤 떠날 때까지(단계 7) 있다.
+ * 평범한 지도장수의 옷차림과 얼굴로 나온다. 편지 묶음이 닿은 날(단계 2)부터 지도를 판 뒤 떠날 때까지(단계 7) 있다.
  */
-export const REN: NpcDef = { id: 'ren', visualSkin: 'razen', name: '렌', role: '떠돌이 지도장수', x: 1120, y: 1090, height: 150, dialogue: 'npc-ren', facing: 'down-left' };
+export const REN: NpcDef = { id: 'ren', name: '렌', role: '떠돌이 지도장수', x: 1120, y: 1090, height: 150, dialogue: 'npc-ren', facing: 'down-left' };
 /** 지도를 판 렌은 서쪽 강가 길로 걸어 나간다(다음 역참으로). */
 export const REN_LEAVE_PATH: readonly Point[] = [{ x: 1120, y: 1600 }, { x: 90, y: 1600 }];
 /** 강길 끝 나루터: 조안이 잔교 끝에 서고, 시온은 그 앞에서 살펴본다 */
@@ -198,13 +198,13 @@ export const JOAN_AT_FERRY: NpcDef = { id: 'joan', name: '조안', role: '나루
 /** 역참 안 카운터 앞 탁자: 편지 묶음을 읽는 자리 (실내 원화 좌표) */
 export const LETTER_TABLE: Point = { x: 820, y: 640 };
 
-// ---- 연못골 (메인 3). 전용 그림이 오기 전까지 다른 사람의 그림을 빌린다(visualSkin). 덩굴은 world/PondStage.ts가 그린다.
+// ---- 연못골 (메인 3). 주민은 구출 전 전용 자세를 쓰고, 풀려난 뒤에는 기존 서 있는 그림을 쓴다.
 
 /** 카야: 처음에는 물이 고인 골목 끝에서 활을 겨누고, 사건 뒤에는 오델의 모닥불 곁을 지킨다 */
-export const KAYA_AT_LANE: NpcDef = { id: 'kaya', visualSkin: 'fisher-daughter', name: '카야', role: '연못골의 사냥꾼', x: 840, y: 1590, height: 140, dialogue: 'npc-kaya', facing: 'left' };
+export const KAYA_AT_LANE: NpcDef = { id: 'kaya', name: '카야', role: '연못골의 사냥꾼', x: 840, y: 1590, height: 140, dialogue: 'npc-kaya', facing: 'left' };
 export const KAYA_AT_FIRE: NpcDef = { ...KAYA_AT_LANE, x: 960, y: 1470, facing: 'up-right' };
 /** 촌장 오델: 사당 우물가에서 가장 오래 묶여 있다가, 풀려난 뒤에는 집 앞 모닥불을 지핀다 */
-export const ODEL_BOUND: NpcDef = { id: 'odel', visualSkin: 'dor', name: '오델', role: '연못골 촌장', x: 2330, y: 975, height: 140, dialogue: 'npc-odel', facing: 'left' };
+export const ODEL_BOUND: NpcDef = { id: 'odel', name: '오델', role: '연못골 촌장', x: 2330, y: 975, height: 140, dialogue: 'npc-odel', facing: 'left' };
 export const ODEL_AT_FIRE: NpcDef = { ...ODEL_BOUND, x: 1120, y: 1310, facing: 'left' };
 /** 역참 길 어귀 우물가: 하루 먼저 올라온 에녹 일행. 흰 꽃 지팡이 셋은 우물에 기대어 있다. */
 export const ENOK_AT_WELL: NpcDef = { ...ENOK, x: STATION_WELL.x + 150, y: STATION_WELL.y + 70, facing: 'left' };
@@ -247,7 +247,11 @@ function pondNpcs(state: QuestState): NpcDef[] {
   people.push(step <= 13 ? ODEL_BOUND : ODEL_AT_FIRE);
   people.push(...POND_VILLAGERS);
   if (step === 18) people.push(FORK_PILGRIM);
-  return people.map(n => ({ ...n }));
+  return people.map(n => ({
+    ...n,
+    ...(n.id === 'kaya' && step === 1 ? { storyAction: 'bow-aim' } : {}),
+    ...(step <= 13 && n.id !== 'kaya' ? { storyAction: 'pond-seated', shadow: false } : {}),
+  }));
 }
 
 /** 렌이 역참 마당에 있는지 */
@@ -419,7 +423,7 @@ const letter = (text: string): DialogueLine => ({ speaker: '리네아의 편지'
 const eilaNote = (text: string): DialogueLine => ({ speaker: '에일라의 쪽지', portrait: 'eila', illustration: 'eila-note', text });
 const fernNote = (text: string): DialogueLine => ({ speaker: '페른의 쪽지', portrait: 'fern', illustration: 'fern-note', text });
 const basqueSays = (text: string): DialogueLine => ({ speaker: '바스크', portrait: 'basque', text });
-const kaya = (text: string): DialogueLine => ({ speaker: '카야', text });
+const kaya = (text: string): DialogueLine => ({ speaker: '카야', portrait: 'kaya', text });
 const reply = (text: string): DialogueLine => ({ speaker: '시온의 답장', portrait: 'hero-neutral', text });
 
 export const CHAPTER_THREE_INSPECTIONS: Record<string, DialogueLine[]> = {
@@ -523,6 +527,7 @@ export const CHAPTER_THREE_INSPECTIONS: Record<string, DialogueLine[]> = {
   // · 4 다시 흐르는 아침 (이 자리를 살펴보면 아침으로 넘어간다)
   'story-loosened-vines': [
     scene('사당 우물가', '칼끝을 대자 시든 덩굴이 맥없이 끊어졌다. 오델이 길게 숨을 내쉬며 주저앉는다.'),
+    scene('사당 우물가', '오델은 숨을 고르고 우물가에 떨어진 흰 꽃잎을 주웠다.'),
     scene('연못골', '시온과 카야는 해가 질 때까지 마을을 돌며 덩굴을 끊었다. 에녹 일행도, 밭고랑의 사람들도 하나둘 풀려났다.'),
     scene('연못골', '풀려난 사람들은 기운이 빠져 일어서지 못했다. 카야가 끓인 약초 차를 한 잔씩 나눠 주었다.'),
     scene('연못골', '다들 같은 말을 했다. 온몸이 따스하게 풀려서, 아픔도 두려움도 잊고 그냥 멈춰 있고 싶었다고.'),
@@ -546,7 +551,7 @@ const basque = (text: string): DialogueLine => ({ speaker: '바스크', portrait
 const dona = (text: string): DialogueLine => ({ speaker: '도나', portrait: 'dona', text });
 const arin = (text: string): DialogueLine => ({ speaker: '아린', portrait: 'arin', text });
 const innkeeper = (text: string): DialogueLine => ({ speaker: '여관 주인', portrait: 'willow-innkeeper', text });
-const ren = (text: string): DialogueLine => ({ speaker: '렌', portrait: 'razen', text });
+const ren = (text: string): DialogueLine => ({ speaker: '렌', portrait: 'ren', text });
 
 /** 덩굴에 묶인 연못골 사람들이 나른하게 되뇌는 말, 풀려난 뒤의 말 (사람마다) */
 const POND_MURMURS: Record<PondVillagerId, { bound: string; freed: string }> = {
@@ -555,7 +560,7 @@ const POND_MURMURS: Record<PondVillagerId, { bound: string; freed: string }> = {
   'pond-villager-c': { bound: '물이 따뜻해… 아무 데도 안 가도 돼…', freed: '수문은 다시 올렸어요. 물은 이제 제 물길로만 흘러요.' },
   'pond-villager-d': { bound: '시들지 않아… 아무것도…', freed: '그분이 심고 간 꽃이 시들어서 그렇게 서운했는데… 시드는 게 맞는 거였나 봐요.' },
 };
-const odel = (text: string): DialogueLine => ({ speaker: '오델', text });
+const odel = (text: string): DialogueLine => ({ speaker: '오델', portrait: 'odel', text });
 const villager = (text: string): DialogueLine => ({ speaker: '연못골 사람', text });
 
 /** 퀘스트와 상관없이 말을 걸었을 때 (3장 사람만) */

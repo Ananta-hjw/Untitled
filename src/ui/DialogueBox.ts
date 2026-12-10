@@ -54,6 +54,10 @@ import { preloadWillowQuestArt, WILLOW_QUEST_ART } from '../world/willowQuestArt
  */
 
 const FONT = 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+import kayaPortrait from '../assets/characters/kaya/dialogue-768.webp?url';
+import odelPortrait from '../assets/characters/odel/dialogue-768.webp?url';
+import renPortrait from '../assets/characters/ren/dialogue-768.webp?url';
+
 const PORTRAITS: Record<Portrait, { key: string; url: string }> = {
   enok: { key: 'portrait-enok', url: enokPortrait },
   'enok-empty': { key: 'portrait-enok-empty', url: enokEmptyPortrait },
@@ -90,6 +94,9 @@ const PORTRAITS: Record<Portrait, { key: string; url: string }> = {
   soldier: { key: 'portrait-soldier', url: soldierPortrait },
   evan: { key: 'portrait-evan', url: evanPortrait },
   joan: { key: 'portrait-joan', url: joanPortrait },
+  kaya: { key: 'portrait-kaya', url: kayaPortrait },
+  odel: { key: 'portrait-odel', url: odelPortrait },
+  ren: { key: 'portrait-ren', url: renPortrait },
   marta: { key: 'portrait-marta', url: martaPortrait },
   morgan: { key: 'portrait-morgan', url: morganPortrait },
   finn: { key: 'portrait-finn', url: finnPortrait },

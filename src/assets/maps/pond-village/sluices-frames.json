@@ -1,0 +1,40 @@
+{
+  "frames": [
+    {
+      "name": "north-open",
+      "x": 0,
+      "y": 0,
+      "w": 512,
+      "h": 512,
+      "originX": 0.5,
+      "originY": 0.87109375
+    },
+    {
+      "name": "north-closed",
+      "x": 512,
+      "y": 0,
+      "w": 512,
+      "h": 512,
+      "originX": 0.5,
+      "originY": 0.87109375
+    },
+    {
+      "name": "east-west-open",
+      "x": 0,
+      "y": 512,
+      "w": 512,
+      "h": 512,
+      "originX": 0.5,
+      "originY": 0.796875
+    },
+    {
+      "name": "east-west-closed",
+      "x": 512,
+      "y": 512,
+      "w": 512,
+      "h": 512,
+      "originX": 0.5,
+      "originY": 0.796875
+    }
+  ]
+}

@@ -18,7 +18,7 @@ CHARACTERS = [
     'herman', 'eila', 'teon', 'rosetta', 'vernel', 'fern',
     'bram', 'mirel', 'kairen', 'velka', 'razen', 'soldier', 'evan', 'joan', 'finn', 'morgan', 'marta', 'fog-innkeeper', 'dor',
     'warehouse-worker-a', 'warehouse-worker-b', 'bell-ringer-mother', 'enok', 'enok-empty', 'pilgrim-a', 'pilgrim-b',
-    'basque', 'dona', 'arin', 'willow-innkeeper',
+    'basque', 'dona', 'arin', 'willow-innkeeper', 'kaya', 'ren',
 ]
 
 

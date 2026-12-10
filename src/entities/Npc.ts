@@ -84,10 +84,10 @@ export function preloadNpcs(scene: Phaser.Scene, npcs: readonly NpcDef[], previe
     if (combatData(id) && !scene.textures.exists(`npc-${id}-combat`)) {
       scene.load.image(`npc-${id}-combat`, COMBAT_URLS[`../assets/characters/${id}/combat.webp`]);
     }
-    if (!walkData(id)) {
+    if (id === 'kaya' || id === 'ren' || !walkData(id)) {
       const key = `npc-${id}-idle`;
       if (!scene.textures.exists(key)) scene.load.image(key, idleUrl(id));
-      continue;
+      if (!walkData(id)) continue;
     }
     for (const sheet of ['walk_cardinal', 'walk_diagonal']) {
       const key = sheetKey(id, sheet);
@@ -154,6 +154,9 @@ export class Npc extends Phaser.GameObjects.Container {
   private storyAction?: StoryAction;
   private storyActionName?: string;
   private storyElapsed = 0;
+  private previousKayaAttack = false;
+  private snarePlacedAt?: number;
+  private volley?: { at: number; count: number; gap: number };
 
   constructor(scene: Phaser.Scene, def: NpcDef, rand: () => number = Math.random) {
     super(scene, def.x, def.y);
@@ -392,6 +395,7 @@ export class Npc extends Phaser.GameObjects.Container {
     if (!this.combatControlled || !this.fighter) return;
     const plan = this.fighter.step(now, this, targets, target => area.hasClearPath(this.x, this.y, target.x, target.y), allies);
     if (plan.moveX || plan.moveY) {
+      this.previousKayaAttack = false;
       const distance = NPC_COMBAT.speed * (plan.moveScale ?? 1) * dt;
       const next = area.move(this.x, this.y, plan.moveX * distance, plan.moveY * distance, this.step);
       const moved = Math.hypot(next.x-this.x, next.y-this.y);
@@ -403,7 +407,7 @@ export class Npc extends Phaser.GameObjects.Container {
       this.direction = plan.backstep ? direction8(-plan.moveX, -plan.moveY) : direction8(plan.moveX, plan.moveY);
       this.showFrame(walkPose(this.walked, this.def.height, this.walk.walkPoses), true);
       this.spot.x = this.x + (this.def.talkOffsetX ?? 0); this.spot.y = this.y + (this.def.talkOffset ?? 0);
-    } else this.showCombat(plan.pose);
+    } else if (this.skin !== 'kaya' || !this.showKayaCombat(now, plan)) this.showCombat(plan.pose);
     const damage = NPC_COMBAT.profiles[this.fighter.skin].damage * blessDamageScale(this.fighter.blessed(now));
     if (plan.strike !== undefined) acts.strike(plan.strike, damage);
     if (plan.shot) {
@@ -416,6 +420,35 @@ export class Npc extends Phaser.GameObjects.Container {
     }
     if (plan.trap) acts.trap?.(plan.trap.x, plan.trap.y);
     if (plan.bless !== undefined) acts.bless?.(plan.bless);
+  }
+
+  private showKayaCombat(now: number, plan: ReturnType<NpcFighter['step']>): boolean {
+    const fighter = this.fighter!;
+    const starting = plan.pose === 'attack' && !this.previousKayaAttack;
+    this.previousKayaAttack = plan.pose === 'attack';
+    if (starting || plan.pose === 'hit' || plan.pose === 'injured') {
+      this.snarePlacedAt = undefined;
+      this.volley = undefined;
+    }
+    if (plan.pose === 'hit' || plan.pose === 'injured') return false;
+    if (plan.trap) this.snarePlacedAt = now;
+    if (plan.shot) this.volley = { at: now, count: plan.shot.volley?.shots ?? 1, gap: plan.shot.volley?.gapMs ?? 0 };
+    let name: string;
+    if (fighter.trapPlacementAt !== undefined) {
+      name = fighter.trapPlacementAt - now > 140 ? 'snare-ready' : 'snare-kneel';
+    } else if (this.snarePlacedAt !== undefined && now - this.snarePlacedAt < 280) {
+      name = now - this.snarePlacedAt < 135 ? 'snare-place' : 'snare-recover';
+    } else if (this.volley && now - this.volley.at < (this.volley.count - 1) * this.volley.gap + 160) {
+      const elapsed = now - this.volley.at;
+      const sinceLast = elapsed - Math.min(this.volley.count - 1, Math.floor(elapsed / (this.volley.gap || 1))) * this.volley.gap;
+      name = sinceLast < 70 ? 'bow-release' : sinceLast < 115 ? 'bow-reload' : 'bow-draw';
+    } else if (plan.pose === 'attack' && this.snarePlacedAt === undefined && !this.volley) {
+      name = starting ? 'bow-nock' : 'bow-draw';
+    } else return false;
+    const action = npcStoryAction('kaya', name);
+    if (!action || !this.scene.textures.exists(action.key)) return false;
+    this.showActionFrame(action, 0, fighter.facingX > 0);
+    return true;
   }
 
   /** 보조 유형의 축복을 받는다. */
@@ -620,16 +653,20 @@ export class Npc extends Phaser.GameObjects.Container {
     this.showFrame(walkPose(this.walked, this.def.height, this.walk.walkPoses));
   }
 
+  private showActionFrame(action: StoryAction, index: number, flip: boolean): void {
+    const f = action.frames[index]!;
+    this.figure.setTexture(action.key, f.name).setFlipX(flip).setOrigin(flip ? 1 - f.originX : f.originX, f.originY)
+      .setScale(this.def.height / action.bodyHeight);
+  }
+
   private showFrame(pose: number, combatWalk = false): void {
     if (this.storyAction) {
       const a = this.storyAction;
       const elapsedFrames = Math.floor(this.storyElapsed * a.fps / 1000);
       const frameIndex = a.loop === false ? Math.min(elapsedFrames, a.frames.length - 1) : elapsedFrames % a.frames.length;
       const walkFrame = this.walking ? a.scriptedWalkFrame : undefined;
-      const f = a.frames[walkFrame ?? frameIndex];
       const flip = walkFrame === undefined ? (a.flipX ?? false) : this.direction.includes('left');
-      this.figure.setTexture(a.key, f.name).setFlipX(flip).setOrigin(flip ? 1 - f.originX : f.originX, f.originY)
-        .setScale(this.def.height / a.bodyHeight);
+      this.showActionFrame(a, walkFrame ?? frameIndex, flip);
       return;
     }
     if (this.sleeping) {
@@ -649,6 +686,12 @@ export class Npc extends Phaser.GameObjects.Container {
     if (this.idle) {
       this.figure.setTexture(`npc-${this.skin}-idle`).setFlipX(false)
         .setOrigin(this.idle.originX, this.idle.originY).setScale(this.scale0);
+      return;
+    }
+    if ((this.skin === 'kaya' || this.skin === 'ren') && this.direction === 'down' && pose === this.walk.idlePose) {
+      const idle = idleData(this.skin);
+      this.figure.setTexture(`npc-${this.skin}-idle`).setFlipX(false)
+        .setOrigin(idle.originX, idle.originY).setScale(this.def.height / idle.height);
       return;
     }
     if (this.combatControlled && !combatWalk) { this.showCombat(this.fighter!.pose); return; }

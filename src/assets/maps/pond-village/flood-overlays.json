@@ -1,0 +1,14 @@
+{
+  "flood-water": {
+    "x": 495,
+    "y": 1134,
+    "width": 2301,
+    "height": 722
+  },
+  "flood-growth": {
+    "x": 493,
+    "y": 1068,
+    "width": 2521,
+    "height": 964
+  }
+}

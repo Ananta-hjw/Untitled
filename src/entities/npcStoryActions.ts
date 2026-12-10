@@ -40,6 +40,24 @@ import joanStandData from '../assets/chapter2/rescue/joan/supported-stand-frames
 import fishingIdleUrl from '../assets/chapter2/fishing-elder/fish-idle.webp?url';
 import fishingIdle from '../assets/chapter2/fishing-elder/fish-idle-frames.json';
 
+import lowerPoleUrl from '../assets/characters/joan/lower-pole.webp?url';
+import lowerPoleData from '../assets/characters/joan/lower-pole-frames.json';
+import renMapUrl from '../assets/characters/razen/unfold-map.webp?url';
+import renMapData from '../assets/characters/razen/unfold-map-frames.json';
+import renCoinUrl from '../assets/characters/razen/coin-toss.webp?url';
+import renCoinData from '../assets/characters/razen/coin-toss-frames.json';
+import kayaAimUrl from '../assets/characters/kaya/bow-aim.webp?url';
+import kayaBowUrl from '../assets/characters/kaya/bow-volley.webp?url';
+import kayaBowData from '../assets/characters/kaya/bow-volley-frames.json';
+import kayaSnareUrl from '../assets/characters/kaya/set-snare.webp?url';
+import kayaSnareData from '../assets/characters/kaya/set-snare-frames.json';
+import odelPetalUrl from '../assets/maps/pond-village/odel-petal-pickup.webp?url';
+import odelPetalData from '../assets/maps/pond-village/odel-petal-pickup-frames.json';
+import seatedPilgrimsUrl from '../assets/maps/pond-village/seated-pilgrims.webp?url';
+import seatedPilgrimsData from '../assets/maps/pond-village/seated-pilgrims-frames.json';
+import seatedVillagersUrl from '../assets/maps/pond-village/seated-villagers.webp?url';
+import seatedVillagersData from '../assets/maps/pond-village/seated-villagers-frames.json';
+
 // 사용하는 특수 동작 시트만 명시적으로 묶어, 개별 원본 프레임·걷기/대기 중복 시트가 번들에 딸려 들어오지 않게 한다.
 const SPECIAL_URLS = import.meta.glob<string>([
   '../assets/characters/bell-ringer/{caught,head-bowed}.webp',
@@ -93,9 +111,41 @@ function singleFrames(action: StoryAction): Record<string, StoryAction> {
 /** 누운 어머니 그림의 키 기준(px): 인물 키(def.height)를 이 픽셀에 맞춰 줄인다. */
 const BED_REST_BODY = 400;
 const bellCaught = specialAction('bell-ringer', 'caught', 296);
+const pondSeated = (skin: NpcSkin, url: string, data: { frames: StoryFrame[] }): Record<string, StoryAction> => ({
+  'pond-seated': {
+    key: url === seatedPilgrimsUrl ? 'pond-seated-pilgrims' : 'pond-seated-villagers', url,
+    frames: data.frames.filter(f => f.name === skin), fps: 0, bodyHeight: 350, labelOffset: 117, onTalk: 'keep', deferred: true,
+  },
+});
+
+const kayaAim = { key: 'npc-kaya-aim', url: kayaAimUrl, frames: [
+  { name: 'aim', x: 0, y: 0, w: 384, h: 384, originX: .5, originY: 352 / 384 },
+], fps: 0, bodyHeight: 305, onTalk: 'keep' } as const;
+
+const markedFrames = (key: string, url: string, data: { frames: StoryFrame[] }, bodyHeight: number) =>
+  singleFrames({ key, url, frames: data.frames, fps: 0, bodyHeight, onTalk: 'keep' });
+
 const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
   arin: singleFrames({ ...specialAction('arin', 'show-scar', 340), deferred: false }),
-  enok: singleFrames({ ...specialAction('enok', 'staff-return', 310), deferred: false }),
+  enok: { ...singleFrames({ ...specialAction('enok', 'staff-return', 310), deferred: false }), ...pondSeated('enok', seatedPilgrimsUrl, seatedPilgrimsData) },
+  ...Object.fromEntries((['pilgrim-a', 'pilgrim-b'] as const).map(skin => [skin, pondSeated(skin, seatedPilgrimsUrl, seatedPilgrimsData)])),
+  ...Object.fromEntries(([
+    ['ferry-fisher-crew-a', 'pond-villager-a'], ['innkeeper-wife', 'pond-villager-b'],
+    ['ferry-fisher-crew-b', 'pond-villager-c'], ['herbalist-elder', 'pond-villager-d'],
+  ] as const).map(([skin, id]) => [skin, pondSeated(id, seatedVillagersUrl, seatedVillagersData)])),
+  odel: {
+    ...pondSeated('odel', seatedVillagersUrl, seatedVillagersData),
+    ...markedFrames('npc-odel-petal', odelPetalUrl, odelPetalData, 298),
+  },
+  kaya: {
+    'bow-aim': { ...kayaAim, frames: [...kayaAim.frames] },
+    ...markedFrames('npc-kaya-volley', kayaBowUrl, kayaBowData, 305),
+    ...markedFrames('npc-kaya-snare', kayaSnareUrl, kayaSnareData, 305),
+  },
+  ren: {
+    ...markedFrames('npc-ren-map', renMapUrl, renMapData, 304),
+    ...markedFrames('npc-ren-coin', renCoinUrl, renCoinData, 304),
+  },
   ...Object.fromEntries(([
     ['herman', 'record', '피해 상황 기록 중'],
     ['merina', 'supplies', '구호 물품 정리 중'], ['rosetta', 'blankets', '담요 준비 중'],
@@ -193,9 +243,9 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
   'fisher-daughter': Object.fromEntries(fisherDaughterData.frames.map(frame => [frame.name, {
     key: 'npc-fisher-daughter-testimony', url: fisherDaughterUrl, frames: [frame], fps: 0, bodyHeight: 350, onTalk: 'keep' as const,
   }])),
-  'herbalist-elder': Object.fromEntries(herbalistData.frames.map(frame => [frame.name, {
+  'herbalist-elder': { ...pondSeated('pond-villager-d', seatedVillagersUrl, seatedVillagersData), ...Object.fromEntries(herbalistData.frames.map(frame => [frame.name, {
     key: 'npc-herbalist-elder-tend', url: herbalistUrl, frames: [frame], fps: 0, bodyHeight: 350, onTalk: 'keep' as const,
-  }])),
+  }])) },
   'bell-ringer': {
     caught: bellCaught,
     'head-bowed': { ...specialAction('bell-ringer', 'head-bowed', 296), onTalk: 'keep' },
@@ -204,6 +254,9 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
     ring: { key: 'npc-bell-ringer-ring', url: ringUrl, frames: ringData.frames, fps: ringData.fps, bodyHeight: 296, onTalk: 'stop' },
   },
   joan: {
+    ...markedFrames('npc-joan-pole', lowerPoleUrl, lowerPoleData, 334),
+    'lower-pole': { key: 'npc-joan-pole', url: lowerPoleUrl, frames: lowerPoleData.frames, fps: 3,
+      bodyHeight: 334, onTalk: 'keep', loop: false },
     // 퀘스트 15: 에반에게 부축받아 일어서는 조안(두 사람이 한 그림). 대화마다 한 자세씩.
     'supported-stand': { key: 'npc-joan-supported-stand', url: joanStandUrl, frames: joanStandData.frames.slice(0, 1),
       fps: 0, bodyHeight: joanStandData.bodyHeight, onTalk: 'keep', deferred: true },
