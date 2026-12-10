@@ -63,6 +63,12 @@ export class BrowserHarness {
     await this.send('Runtime.enable');
   }
 
+  /** 앞으로 여는 모든 페이지에서 게임 코드보다 먼저 돌 스크립트를 넣는다(예: 난수 고정) */
+  async addInitScript(source) {
+    await this.send('Page.enable');
+    await this.send('Page.addScriptToEvaluateOnNewDocument', { source });
+  }
+
   async stop() {
     this.socket?.close();
     const stop = async (child) => {

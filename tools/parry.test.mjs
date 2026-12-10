@@ -29,11 +29,12 @@ import {
 import { gameTimeScale, hitStopMs } from '../src/combat/hitFeel.ts';
 import { guardMotion } from '../src/entities/guardMotion.ts';
 
-test('2단 패링: 앞쪽 공격은 정밀 구간(0~perfectWindowMs)에서 완벽 패링, 나머지는 불완전 막기, 뒤쪽·만료는 실패다', () => {
-  assert.ok(BLOCK.perfectWindowMs > 0 && BLOCK.perfectWindowMs < BLOCK.windowMs);
+test('2단 패링: 앞쪽 공격은 정밀 구간(0~whiffPerfectWindowsMs[0])에서 완벽 패링, 나머지는 불완전 막기, 뒤쪽·만료는 실패다', () => {
+  const perfect = BLOCK.whiffPerfectWindowsMs[0];
+  assert.ok(perfect > 0 && perfect < BLOCK.windowMs);
   assert.equal(gradeParry(true, 0, true), 'perfect');
-  assert.equal(gradeParry(true, BLOCK.perfectWindowMs, true), 'perfect');
-  assert.equal(gradeParry(true, BLOCK.perfectWindowMs + 1, true), 'imperfect');
+  assert.equal(gradeParry(true, perfect, true), 'perfect');
+  assert.equal(gradeParry(true, perfect + 1, true), 'imperfect');
   assert.equal(gradeParry(true, BLOCK.windowMs, true), 'imperfect');
   assert.equal(gradeParry(true, BLOCK.windowMs + 1, true), 'none');
   assert.equal(gradeParry(true, -1, true), 'none');
@@ -189,7 +190,7 @@ test('헛막기 쿨타임(450ms)과 정밀 패링 회피 쿨 감소(0.5초), 연
   assert.ok(BLOCK.parryBufferMs > 0 && BLOCK.multiParryGraceMs > 0 && BLOCK.parryGraceMs > 0, '다수전 연속 패링 버퍼·유예 존재');
   assert.ok(BLOCK.chainSlowOutMs < BLOCK.slowOutMs, '연속 패링 슬로우아웃은 더 짧고 경쾌하다');
   assert.ok(BLOCK.cooldownMs > BLOCK.windowMs, '막기 창 뒤에 빈틈이 남아 단순 연타는 위험하다');
-  assert.equal(BLOCK.perfectWindowMs, 170, '예비 동작이 짧아진 만큼 정밀 창은 넉넉하다');
+  assert.equal(BLOCK.whiffPerfectWindowsMs[0], 170, '예비 동작이 짧아진 만큼 정밀 창은 넉넉하다');
   assert.equal(BLOCK.windowMs, 300);
 
   let whiff = { count: 0, lastWhiffAt: -Infinity };

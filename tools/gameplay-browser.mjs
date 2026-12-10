@@ -7013,13 +7013,13 @@ test('2단 패링(내상·회복), 헛막기 연타, 차지 패링, 보스 산�
     step(40);
     const volleyHit = exec.character.hp < execHpBefore;
 
-    // 2) 불완전 막기(perfectWindowMs+20ms) → 담아 둔 기운이 깨지고 내상 발생(HP 감소, 치명적이지 않음)
+    // 2) 불완전 막기(정밀 창+20ms) → 담아 둔 기운이 깨지고 내상 발생(HP 감소, 치명적이지 않음)
     s.blockButton.isDown = false; step(40);
     const tierBeforeImperfect = s.absorb.tier;
     p.hp = p.maxHp; p.invulnerableUntil = 0; s.internalDamage = 0;
     exec.character.placeAt(p.x + 80, p.y);
     s.parryReadyAt = 0; s.blockButton.pressed = true; s.updatePlayer(s.now, 0);
-    s.now += BLOCK.perfectWindowMs + 20;
+    s.now += BLOCK.whiffPerfectWindowsMs[0] + 20;
     s.onEnemyStrike(exec, { fromX: p.x + 80, fromY: p.y, toX: p.x, toY: p.y, radiusX: 60, radiusY: 40, dx: -1, dy: 0, melee: true });
     const imperfectInternal = s.internalDamage > 0 && p.hp < p.maxHp && p.hp >= 1 && tierBeforeImperfect > 0 && s.absorb.tier === 0;
 
@@ -7031,7 +7031,7 @@ test('2단 패링(내상·회복), 헛막기 연타, 차지 패링, 보스 산�
     const afterWhiff = s.parryWhiff.count;
     s.now += BLOCK.cooldownMs;
     s.blockButton.pressed = true; s.updatePlayer(s.now, 0);
-    const shrunkWindow = s.activePerfectWindowMs < BLOCK.perfectWindowMs;
+    const shrunkWindow = s.activePerfectWindowMs < BLOCK.whiffPerfectWindowsMs[0];
 
     // 4) 차지 패링: chargeHoldMs 충전 후 해제 → unboundUntil 활성, 공격 시 반사 피해 + 3단 흡수 (대경직 없음)
     s.blockButton.isDown = false;

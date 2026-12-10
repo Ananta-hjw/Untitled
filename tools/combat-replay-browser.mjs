@@ -1,0 +1,371 @@
+// 전투 재생 지문(구조 개편의 전투 안전망, docs/refactor-plan.md 7단계).
+// 정해진 맵에서 정해진 적과, 정해진 규칙으로 버튼·조이스틱을 누르는 "손"이 싸운다. 시계는 16ms씩 직접 돌리고
+// Math.random은 시드를 받는 난수로 바꿔 끼우므로(게임 코드는 그대로) 같은 코드는 언제나 같은 싸움을 한다.
+// 싸움에서 일어난 일(소리 호출로 본 휘두르기·명중·패링·차지 패링, 적의 상태 순서와 체력, 주인공 체력,
+// 흡수 단계, 공명 게이지)을 지문으로 떠서 tools/combat-replay.snapshot.json과 비교한다.
+// 구조만 옮기는 커밋은 지문을 바꾸지 않는다. 일부러 전투를 바꿨다면 UPDATE_SNAPSHOT=1로 다시 떠서 차이를 함께 커밋한다.
+//   CHROMIUM_PATH=/opt/pw-browsers/chromium node --test tools/combat-replay-browser.mjs
+//   UPDATE_SNAPSHOT=1 CHROMIUM_PATH=... node --test tools/combat-replay-browser.mjs
+import assert from 'node:assert/strict';
+import { readFile, writeFile } from 'node:fs/promises';
+import { after, before, test } from 'node:test';
+import { BrowserHarness } from './browser-harness.mjs';
+import { QUESTS, continueMainQuest, serializeQuests } from '../src/story/quests.ts';
+import { serializeSave } from '../src/entities/saveData.ts';
+
+const SNAPSHOT = new URL('./combat-replay.snapshot.json', import.meta.url);
+const UPDATE = process.env.UPDATE_SNAPSHOT === '1';
+
+// ---------------------------------------------------------------- 페이지보다 먼저 도는 스크립트
+
+/** Math.random을 시드 난수(mulberry32)로 바꾸고, 소리를 끈다(소리 쪽 난수 호출이 비동기로 끼어들지 않게). */
+const INIT_SCRIPT = `(() => {
+  let state = 1;
+  Math.random = () => {
+    state = (state + 0x6D2B79F5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  window.__seedRandom = (seed) => { state = seed | 0; };
+  try { window.AudioContext = undefined; window.webkitAudioContext = undefined; } catch { /* 없음 */ }
+})();`;
+
+// ---------------------------------------------------------------- 퀘스트·저장
+
+const doneEntry = q => ({ status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) });
+function mainsThrough(id) {
+  const state = {};
+  for (const q of QUESTS) {
+    if (q.main) state[q.id] = doneEntry(q);
+    if (q.id === id) break;
+  }
+  return continueMainQuest(state);
+}
+function mainAt(id, step, count = 0) {
+  const mains = QUESTS.filter(q => q.main);
+  const i = mains.findIndex(q => q.id === id);
+  const base = i > 0 ? mainsThrough(mains[i - 1].id) : {};
+  return { ...base, [id]: { status: 'active', step, count } };
+}
+const guide = JSON.stringify(['attack-range', 'dodge', 'parry', 'parry-range', 'potion', 'resonance']);
+const storage = (quests, level) => ({
+  'untitled-rpg.guide': guide,
+  'untitled-rpg.quests': serializeQuests(quests),
+  'untitled-rpg.save': serializeSave({ level, xp: 0 }),
+});
+/** 전투 가이드를 다 마친 상태(가이드 퀘스트가 끼어들지 않는다) */
+const trained = mainsThrough('vernel-resonance');
+
+// ---------------------------------------------------------------- 페이지 안에서 도는 재생기
+
+/**
+ * 장면을 시드와 함께 다시 시작하고, setup으로 판을 차린 뒤 frames 프레임 동안 policy가 누르는 대로 싸운다.
+ * policy는 버튼(attack·block·dodge·resonance)과 조이스틱만 쓴다. 그래서 주인공 전투 코드를 옮겨도 그대로 쓸 수 있다.
+ */
+async function replay(spec, setup, policy) {
+  const g = window.__game, s = g.scene.getScene('game');
+  // 프레임 길이는 8~25ms 사이를 정해진 수열로 오간다(120Hz 휴대폰과 프레임이 떨어진 휴대폰이 섞인 것처럼).
+  // 16ms로 고정하거나 짧은 차례를 되풀이하면 누른 때와 맞은 때의 차이가 몇몇 값에만 몰려서, 막기 창이 1ms 바뀌어도
+  // 알아채지 못한다. 수열은 게임의 난수(Math.random)를 쓰지 않는다.
+  let t = 100000, lcg = 12345, lastDt = 16;
+  const step = () => {
+    lcg = (Math.imul(lcg, 1103515245) + 12345) & 0x7fffffff;
+    lastDt = 8 + ((lcg >>> 16) % 18);
+    g.headlessStep(t += lastDt, lastDt);
+  };
+  // 시드를 고정하고 장면을 처음부터 다시 연다. 그림이 이미 읽혀 있으므로 몇 프레임 안에 다시 선다.
+  window.__seedRandom(spec.seed);
+  const oldPlayer = s.player;
+  s.scene.restart();
+  for (let i = 0; i < 400; i++) {
+    step();
+    if (s.player && s.player !== oldPlayer && s.sys.settings.status === 5) break;
+    await new Promise(r => setTimeout(r, 0));
+  }
+  if (!s.player || s.player === oldPlayer) throw new Error('장면이 다시 서지 않았다');
+  window.__seedRandom(spec.seed + 1);
+
+  const p = s.player;
+  const log = [];
+  let frame = 0;
+  const say = (line) => log.push(frame + ' ' + line);
+
+  // 소리 호출로 전투에서 일어난 일을 본다(소리는 꺼져 있어도 호출은 된다).
+  const audio = s.combatAudio;
+  const counts = {};
+  for (const name of ['playParry', 'playSwing', 'playHit', 'playShellBlock', 'playChainBreak', 'playChargeReady',
+    'playUnboundRelease', 'playUnboundCounter', 'playOrbAbsorb', 'playGlint', 'playEnemySwing']) {
+    const original = audio[name].bind(audio);
+    audio[name] = (...args) => {
+      const short = name.slice(4);
+      counts[short] = (counts[short] ?? 0) + 1;
+      say(short + (args.length ? ' ' + args.map(a => typeof a === 'number' ? Math.round(a * 100) / 100 : String(a)).join(',') : ''));
+      return original(...args);
+    };
+  }
+
+  const ids = new Map();
+  const seen = new Map();
+  const idOf = (e) => {
+    if (!ids.has(e)) ids.set(e, 'E' + (ids.size + 1) + ':' + e.kind + (e.boss ? '!' : '') + (e.midBoss ? '!' + e.midBoss : ''));
+    return ids.get(e);
+  };
+  const alive = () => s.enemies.filter(e => e.character.alive);
+  const dist = (e) => Math.hypot(e.character.x - p.x, e.character.y - p.y);
+  const nearest = () => alive().sort((a, b) => dist(a) - dist(b))[0];
+  const stick = (x, y) => {
+    const l = Math.hypot(x, y);
+    s.joystick.vector.set(l ? x / l : 0, l ? y / l : 0);
+  };
+  const toward = (e, scale = 1) => stick((e.character.x - p.x) * scale, (e.character.y - p.y) * scale);
+  /** 버튼을 한 번 누른다. 누른 것도 기록에 남긴다(지문이 갈라지면 입력이 먼저 바뀌었는지 결과가 먼저 바뀌었는지 보인다). */
+  const press = (name) => {
+    const b = s[name + 'Button'];
+    if (!b) return;
+    b.pressed = true;
+    const v = s.joystick.vector;
+    say('in ' + name + (v.lengthSq() ? ' ' + Math.round(Math.atan2(v.y, v.x) * 180 / Math.PI) : ''));
+  };
+  /**
+   * 적의 공격이 닿기까지 남은 ms(준비 동작 중이 아니면 Infinity).
+   * 돌진은 준비 동작(windup) 안에서 달리므로, 달리는 동안에는 줄어드는 거리로 닿을 때를 어림한다.
+   */
+  const closing = new Map();
+  /** 프레임마다 한 번: 달려오는 적과의 거리를 앞 프레임 것과 함께 적어 둔다 */
+  const track = () => {
+    for (const e of s.enemies) {
+      const charging = e.character.alive && e.chargingNow?.(s.now);
+      closing.set(e, charging ? { d: dist(e), was: closing.get(e)?.d, dt: lastDt } : undefined);
+    }
+  };
+  const strikeIn = (e) => {
+    if (e.state !== 'windup' || e.attackStartedAt === undefined) return Infinity;
+    const run = closing.get(e);
+    if (run) {
+      // 달리기 시작한 첫 프레임은 빠르기를 아직 모르므로 어림값(1.6 px/ms)을 쓴다.
+      const speed = run.was !== undefined ? (run.was - run.d) / run.dt : 1.6;
+      return speed > 0 ? Math.max(0, run.d - 80) / speed : Infinity;
+    }
+    const windupLeft = e.attackStartedAt + e.windupMs - s.now;
+    return windupLeft + (e.charging ? Math.max(0, dist(e) - 80) / 1.6 : e.strikeMs ?? e.stats.strikeMs);
+  };
+  /** 날아오는 물방울이 주인공에게 닿기까지 남은 거리(없거나 멀어지면 Infinity) */
+  const shotIn = (e) => {
+    const shot = e.projectile;
+    if (!shot) return Infinity;
+    const dx = p.x - shot.x, dy = (p.y - 60) - shot.y;
+    return dx * shot.dx + dy * shot.dy > 0 ? Math.hypot(dx, dy) : Infinity;
+  };
+  const memo = {};
+  const api = { s, p, say, alive, dist, nearest, stick, toward, press, strikeIn, shotIn, memo, get frame() { return frame; } };
+
+  setup(api);
+  for (const e of s.enemies) idOf(e);
+
+  let lastHp = p.hp, lastTier = '', lastCharge = -1, lastSlow = false;
+  const observe = () => {
+    if (p.hp !== lastHp) { say('H hp ' + Math.round(p.hp)); lastHp = p.hp; }
+    const absorb = s.absorb;
+    const tier = absorb ? absorb.tier + (absorb.element ? '/' + absorb.element : '') + (absorb.charged ? '*' : '') : '';
+    if (tier !== lastTier) { say('H absorb ' + tier); lastTier = tier; }
+    const charge = s.resonanceCharge ?? 0;
+    if (charge !== lastCharge) { say('H resonance ' + charge); lastCharge = charge; }
+    const slow = (s.slowMotionLeft ?? 0) > 0;
+    if (slow !== lastSlow) { say('H slowmo ' + slow); lastSlow = slow; }
+    for (const e of s.enemies) {
+      const id = idOf(e);
+      const was = seen.get(e) ?? { state: '', hp: e.character.maxHp };
+      const state = e.state;
+      const hp = Math.round(e.character.hp);
+      if (state !== was.state) say(id + ' ' + state);
+      if (hp !== was.hp) say(id + ' hp ' + hp);
+      seen.set(e, { state, hp });
+    }
+  };
+  observe();
+  for (frame = 1; frame <= spec.frames; frame++) {
+    stick(0, 0);
+    track();
+    policy(api);
+    step();
+    observe();
+  }
+  return {
+    log,
+    summary: {
+      now: Math.round(s.now),
+      hero: { hp: Math.round(p.hp), alive: p.alive, x: Math.round(p.x), y: Math.round(p.y) },
+      enemies: [...ids].map(([e, id]) => id + ' ' + (e.character.alive ? Math.round(e.character.hp) + '/' + Math.round(e.character.maxHp) : 'dead')),
+      counts: Object.fromEntries(Object.entries(counts).sort()),
+      absorb: lastTier,
+      resonance: lastCharge,
+    },
+  };
+}
+
+// ---------------------------------------------------------------- 손(누르는 규칙)
+
+/** 적의 공격이 닿기 직전에 그쪽을 보고 막기를 한 번 누르고, 그 밖에는 다가가 벤다 */
+function fighter(api, options = {}) {
+  const { s, p, nearest, dist, toward, press, strikeIn, shotIn, memo, alive } = api;
+  // leads가 있으면 공격마다 차례로 그만큼 앞서 누른다(막기 창의 가장자리를 훑는다).
+  const leads = options.leads;
+  const parryAt = leads ? leads[(memo.lead ?? 0) % leads.length] : options.parryAt ?? 70;
+  // 막기·회피: 준비 동작마다, 날아오는 물방울마다 한 번만
+  const answered = memo.answered ??= new Map();
+  for (const e of alive()) {
+    const left = strikeIn(e);
+    if (!options.shotsOnly && left < parryAt && answered.get(e) !== e.attackStartedAt) {
+      answered.set(e, e.attackStartedAt);
+      api.say('lead ' + Math.round(left * 10) / 10);
+      memo.lead = (memo.lead ?? 0) + 1;
+      if (options.dodge?.(e)) { api.stick(-(e.character.y - p.y), e.character.x - p.x); press('dodge'); }
+      else { toward(e); press('block'); }
+      return;
+    }
+    if (shotIn(e) < 90 && answered.get(e) !== e.projectile) {
+      answered.set(e, e.projectile);
+      api.stick(e.projectile.x - p.x, e.projectile.y - (p.y - 60));
+      press('block');
+      return;
+    }
+  }
+  if (options.resonance && !memo.resonated && (s.resonanceCharge ?? 0) >= 15) { memo.resonated = true; press('resonance'); }
+  const e = nearest();
+  if (!e) return;
+  // 적이 곧 칠 참이면 베지 않고 기다린다(돌진이 지나간 뒤나 회복 중에는 다가가 벤다).
+  const busy = !options.aggressive && alive().some(x => strikeIn(x) < 300);
+  if (dist(e) > (options.reach ?? 115)) { if (!options.stand) toward(e); }
+  // 공명을 볼 때는 구슬이 다 찰 때까지 막기만 하다가, 공명을 켠 뒤에 벤다.
+  else if (!busy && !options.noAttack && api.frame % 6 === 0 && !(options.resonance && !memo.resonated)) press('attack');
+}
+
+// ---------------------------------------------------------------- 판 차리기
+
+/**
+ * 맵의 적을 모두 치우고, 고른 적만 주인공 둘레 offsets 자리에 세운다.
+ * 싸움터는 시작 자리에서 아래로 내려가며 반지름 450 안이 모두 걸을 수 있고 출구가 없는 첫 자리다
+ * (돌진·회피에 밀려 맵을 나가지 않게).
+ */
+function keepOnly(api, kind, offsets) {
+  const { s, p } = api;
+  const open = (x, y) => {
+    for (let a = 0; a < 16; a++) {
+      for (const r of [0, 225, 450]) {
+        const px = x + Math.cos(a * Math.PI / 8) * r, py = y + Math.sin(a * Math.PI / 8) * r * 0.6;
+        if (!s.walkArea.contains(px, py) || (s.map.exits ?? []).some(e => px >= e.zone.left && px <= e.zone.right && py >= e.zone.top && py <= e.zone.bottom)) return false;
+      }
+    }
+    return true;
+  };
+  let spawn = s.map.spawn;
+  for (let dy = 0; dy <= 1600; dy += 50) {
+    const at = [0, 300, -300, 600, -600].map(dx => ({ x: s.map.spawn.x + dx, y: s.map.spawn.y + dy })).find(c => open(c.x, c.y));
+    if (at) { spawn = at; break; }
+  }
+  api.say('setup arena ' + Math.round(spawn.x) + ',' + Math.round(spawn.y));
+  p.placeAt(spawn.x, spawn.y);
+  p.hp = p.maxHp;
+  const mine = s.enemies.filter(e => e.kind === kind).slice(0, offsets.length);
+  for (const e of s.enemies) if (!mine.includes(e)) e.character.placeAt(e.character.x, e.character.y + 4000);
+  s.enemies = mine;
+  mine.forEach((e, i) => { e.character.placeAt(spawn.x + offsets[i][0], spawn.y + offsets[i][1]); e.state = 'wander'; });
+}
+
+// ---------------------------------------------------------------- 시나리오
+
+/** [이름, 맵, 덧붙일 주소, 저장, 프레임 수, 판 차리기, 누르는 규칙] */
+const SCENARIOS = [
+  ['슬라임 3연타', 'south-field', '', storage(trained, 6), 900,
+    api => keepOnly(api, 'slime', [[160, 0], [-200, 60]]),
+    api => fighter(api, { parryAt: -1 })],
+  ['추적자 연타: 막기 창 가장자리', 'south-field', '&monsters=corrosion-tracker', storage(trained, 18), 3200,
+    api => keepOnly(api, 'corrosion-tracker', [[220, 0]]),
+    // 베지 않고 막기만 한다. 앞서 누르는 시간을 정밀 패링 창(170ms)·막기 창(300ms) 둘레로 바꿔 가며 받는다.
+    api => fighter(api, { noAttack: true, leads: [60, 184, 183, 185, 182, 186, 184, 181, 187, 185, 183, 188, 290] })],
+  ['집행자 돌진: 저스트 회피와 통과 패링', 'south-field', '&monsters=corrosion-executioner', storage(trained, 12), 1100,
+    api => keepOnly(api, 'corrosion-executioner', [[320, 0]]),
+    api => fighter(api, { parryAt: 90, dodge: e => { api.memo.charges = (api.memo.charges ?? 0) + 1; return api.memo.charges % 2 === 1; } })],
+  ['물방울 반사', 'south-field', '&monsters=waterdrop-mushroom', storage(trained, 10), 900,
+    api => keepOnly(api, 'waterdrop-mushroom', [[360, 0], [-300, -80]]),
+    // 제자리에서 날아오는 물방울만 막아 되돌려 보낸다(베러 다가가지 않는다).
+    api => fighter(api, { stand: true, noAttack: true, shotsOnly: true })],
+  ['서리 딱정벌레 껍질', 'east-pass', '&monsters=frost-beetle', storage(mainsThrough('farewell'), 12), 900,
+    api => keepOnly(api, 'frost-beetle', [[150, 0]]),
+    api => {
+      // 처음 4초는 정면에서 베어 껍질에 막히고, 그 뒤로는 등 뒤로 돌아가 벤다.
+      if (api.frame === 250) {
+        const e = api.nearest();
+        if (e) { const f = e.character.sprite.facingVector(); api.p.placeAt(e.character.x - f.x * 110, e.character.y - f.y * 60); }
+      }
+      fighter(api);
+    }],
+  ['보스 집행자 1·2페이즈', 'village-north', '', storage(mainAt('village-raid', 4, 6), 16), 1500,
+    api => { api.p.hp = api.p.maxHp; },
+    api => {
+      const boss = api.s.boss;
+      if (boss && !api.memo.boss) {
+        // 절반 조금 위에서 시작해 포효와 2페이즈까지 보게 한다.
+        api.memo.boss = true;
+        boss.character.hp = Math.ceil(boss.character.maxHp * 0.5) + 20;
+        api.say('setup boss hp ' + boss.character.hp);
+      }
+      fighter(api, { parryAt: 80, aggressive: true });
+    }],
+  ['카야와 함께 싸우기', 'pond-village', '', storage(mainAt('undying-garden', 2), 16), 1200,
+    api => {
+      const e = api.nearest();
+      api.p.hp = api.p.maxHp;
+      if (e) api.p.placeAt(e.character.x - 260, e.character.y);
+    },
+    api => fighter(api)],
+  ['흡수 3단계·원소와 공명', 'south-field', '&monsters=corrosion-tracker', storage(trained, 14), 2400,
+    api => keepOnly(api, 'corrosion-tracker', [[220, 0], [-240, 40], [0, 200]]),
+    api => fighter(api, { resonance: true })],
+];
+
+// ---------------------------------------------------------------- 실행
+
+const harness = new BrowserHarness();
+const results = {};
+let expected = {};
+
+before(async () => {
+  await harness.start();
+  await harness.addInitScript(INIT_SCRIPT);
+  if (!UPDATE) expected = JSON.parse(await readFile(SNAPSHOT, 'utf8'));
+}, { timeout: 70000 });
+
+after(async () => {
+  // 이름으로 몇 개만 돌려 다시 떴을 때 나머지 시나리오의 기준이 지워지지 않게 합친다.
+  if (UPDATE) {
+    const old = await readFile(SNAPSHOT, 'utf8').then(JSON.parse, () => ({}));
+    await writeFile(SNAPSHOT, JSON.stringify({ ...old, ...results }, null, 1) + '\n');
+  }
+  await harness.stop();
+});
+
+/** 두 기록이 처음 갈라지는 곳을 보여 준다 */
+function firstDifference(got, want) {
+  for (let i = 0; i < Math.max(got.length, want.length); i++) {
+    if (got[i] !== want[i]) return `${i}번째 줄: 지금 ${JSON.stringify(got[i])} / 기준 ${JSON.stringify(want[i])}`;
+  }
+  return '없음';
+}
+
+for (const [name, map, query, save, frames, setup, policy] of SCENARIOS) {
+  test(`전투 재생: ${name}`, { timeout: 300000 }, async () => {
+    await harness.open(map, save, query);
+    const expression = `(${replay})(${JSON.stringify({ seed: 7, frames })}, ${setup}, (api) => (${policy})(api))`;
+    const got = await harness.evaluate(`(() => { const fighter = ${fighter}; const keepOnly = ${keepOnly}; return ${expression}; })()`, 240000);
+    const errors = harness.takePageErrors();
+    results[name] = { ...got, errors };
+    assert.deepEqual(errors, [], `${name}: 페이지 오류`);
+    if (UPDATE) return;
+    const want = expected[name];
+    assert.ok(want, `${name}: 기준 지문이 없다. UPDATE_SNAPSHOT=1로 떠 두어야 한다`);
+    assert.deepEqual(got.log, want.log, `${name}: 전투 기록이 바뀌었다 — ${firstDifference(got.log, want.log)}`);
+    assert.deepEqual(got.summary, want.summary, `${name}: 요약이 바뀌었다`);
+  });
+}

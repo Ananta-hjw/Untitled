@@ -85,7 +85,7 @@ export function isAttackInGuardDirection(
 
 /**
  * 막기 버튼을 누른 뒤 elapsedMs가 지났을 때 막기 방향에서 온 공격을 어떻게 막았는지 판정한다.
- * - 0 ~ perfectWindowMs: 정밀 패링 ('perfect')
+ * - 0 ~ perfectWindowMs(평소 BLOCK.whiffPerfectWindowsMs[0], 헛막기 연타 중에는 더 짧다): 정밀 패링 ('perfect')
  * - perfectWindowMs ~ windowMs: 불완전 막기 ('imperfect')
  * - 그 밖이나 다른 방향 공격: 막지 못함 ('none')
  */
@@ -93,7 +93,7 @@ export function gradeParry(
   blocking: boolean,
   elapsedMs: number,
   inFront: boolean,
-  perfectWindowMs = BLOCK.perfectWindowMs,
+  perfectWindowMs: number = BLOCK.whiffPerfectWindowsMs[0],
   windowMs = BLOCK.windowMs,
 ): ParryGrade {
   if (!blocking || !inFront || elapsedMs < 0 || elapsedMs > windowMs) return 'none';

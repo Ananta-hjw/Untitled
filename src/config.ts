@@ -346,8 +346,8 @@ export const RESONANCE = {
 
 /**
  * 막기(2단 패링, 막기 버튼·키 L): 누르는 순간부터 windowMs 동안만 막는다(누르고 있어도 길어지지 않는다).
- *  - perfectWindowMs 안(정밀 패링): 피해 0, 공명 충전, 힘 흡수(피격·불완전 막기 전까지 유지), 회피 쿨 0.5초 감소, 막기 쿨 즉시 초기화(기절 없음).
- *  - perfectWindowMs ~ windowMs 사이(불완전 막기): 담아 둔 정밀 패링 기운이 흩어지고, 원래 피해의 일부를 회복 가능한 내상으로만 받으며(죽지 않음),
+ *  - 정밀 패링 창(whiffPerfectWindowsMs의 첫 값, 170ms) 안(정밀 패링): 피해 0, 공명 충전, 힘 흡수(피격·불완전 막기 전까지 유지), 회피 쿨 0.5초 감소, 막기 쿨 즉시 초기화(기절 없음).
+ *  - 정밀 패링 창 ~ windowMs 사이(불완전 막기): 담아 둔 정밀 패링 기운이 흩어지고, 원래 피해의 일부를 회복 가능한 내상으로만 받으며(죽지 않음),
  *    뒤로 밀리며 적은 짧게 멈칫한다. 막기 쿨은 헛막기보다 짧게 돌아온다.
  *  - 헛막으면 cooldownMs(450ms) 동안 다시 막을 수 없고, whiffMemoryMs(800ms) 안에 또 헛연타하면
  *    정밀 패링 창만 단계적으로 줄어든다(170 → 110 → 80ms). 성공하거나 잠깐 쉬면 즉시 170ms로 복구된다.
@@ -356,7 +356,7 @@ export const RESONANCE = {
 export const BLOCK = {
   /** 전방 패링·막기 판정 각도(총 130°, 바라보는 방향 기준 ±65°). 자동 보정 없이 입력·시선 방향 그대로 판정한다. */
   guardAngleDeg: 130,
-  perfectWindowMs: 170,
+  /** 정밀 패링 창(ms). 첫 값이 평소 창이고, 헛막기를 연타하면 다음 값으로 줄어든다(combat/parry.ts effectivePerfectWindowMs). */
   whiffPerfectWindowsMs: [170, 110, 80] as const,
   whiffMemoryMs: 800,
   windowMs: 300,

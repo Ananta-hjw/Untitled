@@ -343,7 +343,7 @@ export class GameScene extends Phaser.Scene {
   private parryPendingWhiff = false;
   private parryWhiffDeferred = false;
   private blockNeedsRelease = false;
-  private activePerfectWindowMs = BLOCK.perfectWindowMs;
+  private activePerfectWindowMs: number = BLOCK.whiffPerfectWindowsMs[0];
   /** 연속 정밀 패링 체인(음정 상승·연출 격상) */
   private parryChain: ParryChainState = { count: 0, lastAt: -Infinity };
   /** 정밀 패링·차지 패링 히트스톱 뒤 짧은 여운 슬로우아웃(실제 시간 ms) */
@@ -825,7 +825,7 @@ export class GameScene extends Phaser.Scene {
     this.parryPendingWhiff = false;
     this.parryWhiffDeferred = false;
     this.blockNeedsRelease = false;
-    this.activePerfectWindowMs = BLOCK.perfectWindowMs;
+    this.activePerfectWindowMs = BLOCK.whiffPerfectWindowsMs[0];
     this.parryChain = { count: 0, lastAt: -Infinity };
     this.parryRiposteUntil = 0;
     this.moveVel = { vx: 0, vy: 0 };
