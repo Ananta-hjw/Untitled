@@ -98,9 +98,23 @@ const MOVED_STAGES = {
   'ferry-gates': null,
   'ferry-inn-roof': null,
   'raid-gate': null,
-  'alley-clue-art': null,
-  'field-spot-art': null,
+  'raid-north': null,
+  'south-field-story': null,
   'fern-cart': null,
+  'home-bed': null,
+  'clinic-bed': null,
+  'east-pass-gate': null,
+  'east-bank-hint': null,
+  'river-road-pilgrims': null,
+  'ferry-boats': null,
+  'warehouse-worker-art': null,
+  'warehouse-stealth': 'stealth',
+  // 종소리의 밤 물가의 안개 길은 예전에 장면의 nightBellStage였다. 이제 FERRY_NIGHT 연출이 안개 길(fog)을 가질 때만 그 이름으로 적는다.
+  'ferry-night': null,
+  // 대화 훅만 쓰는 연출(그림 없음)
+  'sia-knot': null,
+  'bell-ringer': null,
+  'ferry-witnesses': null,
 };
 
 const fingerprint = `(() => {
@@ -124,7 +138,9 @@ const fingerprint = `(() => {
       const aliases = ${JSON.stringify(MOVED_STAGES)};
       const moved = (s.stages?.activeIds ?? []).map(id => id in aliases ? aliases[id] : id).filter(k => k !== null);
       const fields = ${JSON.stringify(STAGE_FIELDS)};
-      return [...fields.filter(k => !!s[k] || moved.includes(k)), ...moved.filter(k => !fields.includes(k))];
+      // 연출로 옮겼지만 조건에 따라 있을 수도 없을 수도 있는 것: 장면의 getter로 본다.
+      const getters = { nightBellStage: 'ferryFog' };
+      return [...fields.filter(k => !!s[k] || !!(getters[k] && s[getters[k]]) || moved.includes(k)), ...moved.filter(k => !fields.includes(k))];
     })(),
     companion: s.companionId ?? null,
     shade: !!s.chapterShade?.visible,

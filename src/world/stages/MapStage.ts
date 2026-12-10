@@ -11,16 +11,51 @@
 //   sync?    → 퀘스트가 바뀔 때마다 (refreshQuests)
 //   update?  → 매 프레임 게임 시계로 (dt는 초)
 //   exitBlock? → 이 맵의 출구를 막는다면 그 까닭
+//   turnBack? → 출구에 닿았을 때 독백으로 되돌려 보낸다면 그 대사와 물러설 자리
+//   spots?   → 맵에 더하는 자리(배 타기, 침대 …). 사람을 세울 때 한 번
+//   hint?    → 맵에 들어설 때 맵 이름 아래 안내 문구를 바꾼다면 그 문구
+//   worldMapNote? / plannedRoad? → 전체 지도의 막힌 길 설명, 아직 갈 수 없는 계획된 길
+//   layout?  → 화면 크기가 바뀔 때 (화면에 고정된 그림을 다시 놓는다)
+//   dialoguePoses? → 이 대화 동안 말하는 사람이 대사 줄마다 보일 이야기 동작 (처음 답한 연출)
+//   talked?  → 대화가 끝나고 퀘스트 변화를 반영한 뒤 (모든 연출에 알린다)
 //   destroy? → 장면이 끝날 때 (scene.restart 포함)
 import type Phaser from 'phaser';
+import type { Npc } from '../../entities/Npc';
 import type { StageContext } from '../../scenes/game/GameContext';
-import type { QuestState } from '../../story/quests';
-import type { MapExit, MapId } from '../maps';
+import type { DialogueLine } from '../../story/dialogues';
+import type { QuestState, TalkResult } from '../../story/quests';
+import type { Interactable } from '../interactables';
+import type { MapExit, MapId, Point } from '../maps';
+
+/** 출구에서 되돌려 보낼 때: 주인공을 at으로 물리고 lines를 보여 준다 */
+export interface TurnBack {
+  readonly lines: DialogueLine[];
+  readonly at: Point;
+}
+
+/** 사람과 나눈 대화 한 번: 누구와, 퀘스트가 어떻게 움직였는지 */
+export interface StageTalk {
+  /** 사람 id (예: 'bell-ringer') */
+  readonly npc: string;
+  /** 지금 맵에 서 있는 그 사람 */
+  readonly person?: Npc;
+  /** 퀘스트가 말한 대화면 그 결과 (평소 대화면 없음) */
+  readonly result?: TalkResult;
+}
 
 export interface MapStage {
   sync?(quests: QuestState): void;
   update?(now: number, dt: number): void;
   exitBlock?(exit: MapExit, quests: QuestState): string | undefined;
+  turnBack?(exit: MapExit, quests: QuestState, hero: Point): TurnBack | undefined;
+  spots?(quests: QuestState): readonly Interactable[];
+  /** 레벨 안내(권장 Lv.)는 장면이 뒤에 붙인다 */
+  hint?(quests: QuestState): string | undefined;
+  worldMapNote?(quests: QuestState): string | undefined;
+  plannedRoad?(quests: QuestState): { readonly at: Point; readonly label: string } | undefined;
+  layout?(width: number): void;
+  dialoguePoses?(talk: StageTalk): readonly string[] | undefined;
+  talked?(talk: StageTalk): void;
   destroy?(): void;
 }
 

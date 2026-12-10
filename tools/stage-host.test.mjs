@@ -98,3 +98,58 @@ test('get은 정의로 만든 연출을 돌려주고, 치운 뒤에는 돌려주
   host.destroy();
   assert.equal(host.get(garden), undefined);
 });
+
+test('되돌리기·입장 문구·지도 안내는 등록 순서대로 처음 답한 연출을 따르고, 자리는 모두 모은다', () => {
+  const stage = (answers) => ({ id: answers.id, create: () => answers });
+  const host = new StageHost({
+    'east-stream': [
+      stage({ id: 'quiet', spots: () => [{ id: 'bed' }] }),
+      stage({
+        id: 'gate',
+        turnBack: (exit, quests, hero) => exit.to === 'east-pass' ? { lines: [], at: { x: hero.x - 24, y: hero.y } } : undefined,
+        hint: quests => quests.dusk ? '해 질 무렵' : undefined,
+        worldMapNote: () => '고갯길은 아직',
+        plannedRoad: () => undefined,
+        spots: () => [{ id: 'boat-a' }, { id: 'boat-b' }],
+      }),
+      stage({ id: 'late', hint: () => '나중 문구', worldMapNote: () => '나중 안내' }),
+    ],
+  });
+  host.choose('east-stream', {});
+  host.create({});
+  assert.deepEqual(host.turnBack({ to: 'east-pass' }, {}, { x: 100, y: 50 })?.at, { x: 76, y: 50 });
+  assert.equal(host.turnBack({ to: 'south-field' }, {}, { x: 100, y: 50 }), undefined);
+  assert.equal(host.hint({ dusk: true }), '해 질 무렵');
+  assert.equal(host.hint({}), '나중 문구');
+  assert.equal(host.worldMapNote({}), '고갯길은 아직');
+  assert.equal(host.plannedRoad({}), undefined);
+  assert.deepEqual(host.spots({}).map(s => s.id), ['bed', 'boat-a', 'boat-b']);
+  host.destroy();
+  assert.deepEqual(host.spots({}), []);
+  assert.equal(host.hint({ dusk: true }), undefined);
+});
+
+test('대화 몸짓은 처음 답한 연출을 따르고, 대화가 끝났다는 알림은 모든 연출에 간다', () => {
+  const heard = [];
+  const host = new StageHost({
+    'ferry-village': [
+      { id: 'witnesses', create: () => ({
+        dialoguePoses: ({ npc, result }) => result?.progressed?.id === 'missing-five' && npc === 'evan' ? ['rise', 'point'] : undefined,
+        talked: ({ npc }) => heard.push(`witnesses:${npc}`),
+      }) },
+      { id: 'ringer', create: () => ({
+        dialoguePoses: ({ npc }) => npc === 'bell-ringer' ? ['caught'] : undefined,
+        talked: ({ npc }) => heard.push(`ringer:${npc}`),
+      }) },
+    ],
+  });
+  host.choose('ferry-village', {});
+  host.create({});
+  assert.deepEqual(host.dialoguePoses({ npc: 'evan', result: { progressed: { id: 'missing-five' } } }), ['rise', 'point']);
+  assert.deepEqual(host.dialoguePoses({ npc: 'bell-ringer' }), ['caught']);
+  assert.equal(host.dialoguePoses({ npc: 'marta' }), undefined);
+  host.talked({ npc: 'bell-ringer' });
+  assert.deepEqual(heard, ['witnesses:bell-ringer', 'ringer:bell-ringer']);
+  host.destroy();
+  assert.equal(host.dialoguePoses({ npc: 'bell-ringer' }), undefined);
+});

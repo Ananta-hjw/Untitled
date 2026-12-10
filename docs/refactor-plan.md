@@ -167,7 +167,22 @@ const blocked = this.stages.exitBlock(exit, this.quests);
   - 로웬 `world/stages/rowen.ts`: 습격 중 광장 출구 막기, 골목 단서 그림, 남쪽 들판 조사 물건 그림, 페른의 수레.
   - 장면에 남은 싸움·조사 코드가 연출 안의 객체를 써야 할 때는 `this.stages.get(정의)`로 받는다(`StageDefinition<T>`). 지금은 `gardenSkills`, `islandStage` 두 getter.
   - `mapId` 비교 72 → 56곳, GameScene 7,637 → 7,516줄. 맵 연기 테스트 지문은 그대로다.
-- 남은 것: 정원지기 싸움·덫·샘터 버티기, 안개섬 버티기, 나루의 밤(`syncFerryNight`)·숨어들기·종지기·배 타는 곳, 축제·습격 무리, 강가 길 순례자, 맵에 들어설 때의 안내 문구(`Hud` 첫 문구)와 실내 대화 뒤 상점 열기, 다시 일어날 자리 규칙(`restartPoint`)을 순수 모듈 목록으로 옮기기. 싸움 쪽은 4단계의 `BossArenaSystem`·`CompanionSystem`과 함께 옮기는 편이 덜 위험하다.
+- 진행 상황 (두 번째 묶음): 연출이 "대답"하는 훅을 더했다. 등록 순서대로 처음 답한 연출을 따른다.
+  - `turnBack`(출구에서 독백으로 되돌려 보내기), `hint`(맵에 들어설 때의 안내 문구, 권장 Lv.은 장면이 붙인다), `worldMapNote`·`plannedRoad`(전체 지도의 막힌 길 설명과 계획된 길), `spots`(모든 연출의 자리를 모아 맵 자리 뒤에 둔다).
+  - 옮긴 것: 습격 중 광장·북쪽 문구(`RAID_GATE`, `RAID_NORTH`), 남쪽 들판 나방 문구(`SOUTH_FIELD_STORY`), 동쪽 강변 문구(`world/stages/eastBank.ts`), 나루 배 타는 곳(`FERRY_BOATS`), 시온의 집·치유소 침대(`HOME_BED`, `CLINIC_BED`), 동쪽 개울가의 고갯길 되돌리기(`world/stages/eastStream.ts`), 버들목의 지도 안내·계획된 길, 강가 길 순례자(`world/stages/riverRoad.ts`, `Cast`로).
+  - `mapId` 비교 56 → 50곳, GameScene 7,516 → 7,476줄. 맵 연기 테스트 지문은 그대로다.
+- 진행 상황 (세 번째 묶음):
+  - 다시 일어날 자리 규칙: 이야기 때문에 정해지는 자리(나루의 밤 → 안개섬 → 연못골 → 뒷숲)를 순수 `story/restPoints.ts`의 `STORY_RESTARTS` 목록과 `storyRestart(quests)`로 옮겼다. `restartPoint()`는 그 답이 없을 때만 쉰 자리나 시온의 집 앞을 쓴다.
+  - 창고 숨어들기 `world/stages/warehouse.ts`: 일꾼 그림 불러오기(`WAREHOUSE_WORKER_ART`)와 감시자·시야·장애물(`WAREHOUSE_STEALTH`). 장면은 `stealth` getter로 받는다.
+  - 나루의 밤 `FERRY_NIGHT`(`world/stages/ferryVillage.ts`): 잠든 걸음, 여관 주인의 대화 가능 여부(`Cast.setTalkable`), 강 위 안개 길(`fog` getter, 장면은 `ferryFog`). `syncFerryNight`가 없어졌다.
+  - 새 훅 `layout(width)`: 화면 크기가 바뀔 때 연출이 화면 고정 그림을 다시 놓는다.
+  - `mapId` 비교 37곳(커밋된 3f328b2 기준 56곳), GameScene 7,455줄. 맵 연기 테스트는 `MOVED_STAGES`에 새 id를 더하고, 장면 필드가 getter가 된 것(`nightBellStage` → `ferryFog`)도 같은 지문으로 본다.
+- 진행 상황 (네 번째 묶음):
+  - 지름길이 열릴 때(`openPhysicalPassage`) 맵 장애물을 다시 만들면서 연출이 더한 장애물(감시자, 페른의 수레, 고치)이 빠지던 문제: 장면이 `stageObstacles`로 기억해 두었다가 함께 되살린다.
+  - 대화 훅 `dialoguePoses`(대사 줄마다 말하는 사람의 몸짓, 처음 답한 연출)와 `talked`(대화와 퀘스트 반영이 끝난 뒤, 모든 연출). 시아의 매듭(`SIA_KNOT`), 종지기(`BELL_RINGER_STAGE`), 사라진 다섯의 증인(`FERRY_WITNESSES`)을 옮겼다.
+  - 대화 뒤에 여는 것(잡화점, 대장간, 페른의 수레, 에일라의 치료, 쉬어 가기, 조안의 배, 핀의 연)은 순수 `story/talkOffers.ts`의 규칙 목록이 고르고, 장면은 `openTalkOffer()`로 열기만 한다. 렌의 지도값 흐름만 장면에 남았다.
+  - `mapId` 비교 37 → 31곳, GameScene 7,455 → 7,413줄. 맵 연기 테스트 지문은 그대로다.
+- 남은 것: 정원지기 싸움·덫·샘터 버티기, 안개섬 버티기, 축제·습격 무리. 모두 싸움과 묶여 있다. 싸움 쪽은 4단계의 `BossArenaSystem`·`CompanionSystem`과 함께 옮기는 편이 덜 위험하다.
 
 ### 4단계: 장면 전체 기능 떼어 내기 (큼)
 - 서로 덜 엉킨 것부터: `AfterglowSystem` → `ResonanceSystem` → `EconomySystem`(골드·가방·장비·물약·보상) → `CompanionSystem`/`AllySystem` → `BossArenaSystem` → `QuestDirector` → `AbsorbSystem`.

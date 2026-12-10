@@ -53,3 +53,32 @@ test('약초 기운은 기본 최대 체력의 일정 비율이고 최소 1이�
   assert.equal(herbBonus(100), Math.round(100 * HERB_BONUS_RATIO));
   assert.equal(herbBonus(1), 1);
 });
+
+test('이야기가 정한 다시 일어날 자리: 종소리의 밤 > 안개섬 > 연못골 > 뒷숲, 아무 일도 없으면 쉰 곳을 따른다', async () => {
+  const { storyRestart } = await import('../src/story/restPoints.ts');
+  const { FERRY_NIGHT_START, islandRestart } = await import('../src/story/chapterTwo.ts');
+  const { pondRestart } = await import('../src/story/chapterThree.ts');
+  const { backwoodRestart } = await import('../src/story/chapterThreeSides.ts');
+  const { ferryNight } = await import('../src/story/chapterTwo.ts');
+  assert.equal(storyRestart({}), undefined);
+  // 각 규칙이 맞는 대표 상태: 퀘스트 단계를 훑어 처음 맞는 것을 찾는다.
+  const { QUESTS } = await import('../src/story/quests.ts');
+  const states = [];
+  for (const q of QUESTS) {
+    const steps = q.steps?.length ?? 1;
+    for (let step = 0; step < steps; step++) states.push({ [q.id]: { status: 'active', step, count: 0 } });
+  }
+  const night = states.find(s => ferryNight(s));
+  assert.deepEqual(storyRestart(night), { name: '물안개 나루 여관 문 앞', map: 'ferry-village', at: FERRY_NIGHT_START, id: 'ferry-night' });
+  const island = states.find(s => !ferryNight(s) && islandRestart(s));
+  assert.deepEqual(storyRestart(island), { name: '안개섬 모래톱', map: 'mist-island', at: { ...islandRestart(island) } });
+  const pond = states.find(s => pondRestart(s));
+  assert.deepEqual(storyRestart(pond), { name: '연못골 어귀', map: 'pond-village', at: { ...pondRestart(pond) } });
+  const backwood = states.find(s => backwoodRestart(s));
+  assert.deepEqual(storyRestart(backwood), { name: '연못골 북쪽 숲길 입구', map: 'pond-village', at: { ...backwoodRestart(backwood) } });
+  // 앞선 규칙이 이긴다: 종소리의 밤과 연못골이 겹쳐도 나루에서 일어난다.
+  assert.equal(storyRestart({ ...pond, ...night }).id, 'ferry-night');
+  // 돌려준 자리는 복사본이라 고쳐도 원래 값이 바뀌지 않는다.
+  storyRestart(night).at.x = -1;
+  assert.notEqual(FERRY_NIGHT_START.x, -1);
+});

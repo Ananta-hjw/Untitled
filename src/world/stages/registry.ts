@@ -1,25 +1,37 @@
 // 맵 id → 그 맵에서 쓰는 연출 (docs/refactor-plan.md 3-2).
 // 새 맵이나 새 장의 맵 연출은 GameScene을 고치지 않고 여기에 등록한다. 등록 순서대로 불린다.
 // 2단계부터 GameScene의 맵 분기를 하나씩 옮겨 온다. 옮긴 연출은 tools/map-smoke-browser.mjs의 MOVED_STAGES에도 적는다.
+import { EAST_BANK_HINT } from './eastBank';
 import { EAST_PASS_SCENERY } from './eastPass';
-import { FERRY_ART, FERRY_GATES, FERRY_INN_ROOF, FERRY_SCENERY } from './ferryVillage';
+import { EAST_PASS_GATE } from './eastStream';
+import { BELL_RINGER_STAGE, FERRY_ART, FERRY_BOATS, FERRY_GATES, FERRY_INN_ROOF, FERRY_NIGHT, FERRY_SCENERY, FERRY_WITNESSES } from './ferryVillage';
 import type { StageRegistry } from './MapStage';
-import { ALLEY_CLUE_ART, FERN_CART_STAGE, FIELD_SPOT_ART, RAID_GATE } from './rowen';
 import { ISLAND_STAGE } from './mistIsland';
 import { PILGRIM_PATH } from './pilgrimRoad';
 import { BACKWOOD_STAGE } from './pondBackwood';
 import { GARDEN_SKILLS, POND_STAGE } from './pondVillage';
+import { RIVER_ROAD_PILGRIMS } from './riverRoad';
+import { CLINIC_BED, FERN_CART_STAGE, HOME_BED, RAID_GATE, RAID_NORTH, SIA_KNOT, SOUTH_FIELD_STORY } from './rowen';
+import { WAREHOUSE_STEALTH, WAREHOUSE_WORKER_ART } from './warehouse';
 import { ARIN_POT_STAGE, PILGRIM_ROAD_GATE } from './willowVillage';
 
 export const MAP_STAGES: StageRegistry = {
   'village': [RAID_GATE, FERN_CART_STAGE],
-  'village-north': [ALLEY_CLUE_ART],
-  'south-field': [FIELD_SPOT_ART],
+  'village-north': [RAID_NORTH, SIA_KNOT],
+  'in-home': [HOME_BED],
+  'in-clinic': [CLINIC_BED],
+  'south-field': [SOUTH_FIELD_STORY],
+  'east-stream': [EAST_PASS_GATE],
   'east-pass': [EAST_PASS_SCENERY],
+  'east-bank': [EAST_BANK_HINT],
+  'river-road': [RIVER_ROAD_PILGRIMS],
   'pilgrim-road': [PILGRIM_PATH],
   'willow-village': [ARIN_POT_STAGE, PILGRIM_ROAD_GATE],
   'pond-backwood': [BACKWOOD_STAGE],
   'pond-village': [POND_STAGE, GARDEN_SKILLS],
   'mist-island': [ISLAND_STAGE],
-  'ferry-village': [FERRY_ART, FERRY_SCENERY, FERRY_GATES, FERRY_INN_ROOF],
+  'in-ferry-morgan-warehouse': [WAREHOUSE_WORKER_ART, WAREHOUSE_STEALTH],
+  'ferry-village': [FERRY_ART, FERRY_SCENERY, FERRY_NIGHT, FERRY_GATES, FERRY_BOATS, FERRY_INN_ROOF, BELL_RINGER_STAGE, FERRY_WITNESSES],
+  'in-ferry-fisherman-house': [FERRY_WITNESSES],
+  'in-ferry-herbalist-shop': [FERRY_WITNESSES],
 };

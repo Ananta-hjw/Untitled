@@ -1,12 +1,13 @@
-// 로웬 마을 (1장, 2장 시작): 습격 중 광장 출구 막기, 북쪽 골목의 단서 그림, 남쪽 들판의 조사 물건 그림,
-// 남문 안쪽 페른의 수레. 축제와 습격 무리·수비병은 오프닝 감독·보스전과 엮여 있어 아직 GameScene에 있다.
+// 로웬 마을 (1장, 2장 시작): 습격 중 광장 출구 막기와 입장 문구, 북쪽 골목의 단서 그림, 남쪽 들판의 조사 물건 그림과
+// 나방 안내, 남문 안쪽 페른의 수레, 시온의 집 침대와 치유소 침대, 시아의 매듭 몸짓. 축제와 습격 무리·수비병은 오프닝 감독·보스전과 엮여 있어 아직 GameScene에 있다.
 import brokenLanternUrl from '../../assets/village/alley-clues/broken-lantern.webp?url';
 import siaRibbonUrl from '../../assets/village/alley-clues/sia-hair-ribbon.webp?url';
 import fernCartDamagedUrl from '../../assets/village/rowen/fern-cart-damaged.webp?url';
 import fernCartRepairedUrl from '../../assets/village/rowen/fern-cart-repaired.webp?url';
 import type Phaser from 'phaser';
-import { chapterPhase } from '../../story/chapterOne';
-import { FERN_CART, FERN_CART_FOOTPRINT, fernCartState, fernCartVisible } from '../../story/chapterTwo';
+import { SIA_KNOT_SPOT, chapterPhase, hasDuskMoths } from '../../story/chapterOne';
+import { FERN_CART, FERN_CART_FOOTPRINT, fernCartState, fernCartVisible, fernMothHunt } from '../../story/chapterTwo';
+import { CLINIC_BED_SPOT, HOME_BED_SPOT } from '../../story/restPoints';
 import { preloadChapterOneSpotArt } from '../chapterOneArt';
 import type { StageDefinition } from './MapStage';
 
@@ -17,25 +18,35 @@ export const RAID_GATE: StageDefinition = {
     exitBlock: (exit, quests) => chapterPhase(quests) === 'raid' && exit.to !== 'village-north'
       ? '습격을 막은 뒤 이동할 수 있습니다'
       : undefined,
+    hint: quests => chapterPhase(quests) === 'raid' ? '마을 습격 · 권속을 저지하고 주민들의 안전을 확인하세요' : undefined,
   }),
 };
 
-/** 습격 중 북쪽 골목의 단서: 깨진 등불과 시아의 머리끈 (조사 자리는 GameScene.refreshQuests가 놓는다) */
-export const ALLEY_CLUE_ART: StageDefinition = {
-  id: 'alley-clue-art',
+/**
+ * 습격 중 마을 북쪽: 입장 문구와 골목의 단서 그림(깨진 등불, 시아의 머리끈).
+ * 조사 자리는 GameScene.refreshQuests가 놓는다.
+ */
+export const RAID_NORTH: StageDefinition = {
+  id: 'raid-north',
   active: quests => chapterPhase(quests) === 'raid',
   preload(scene) {
     if (!scene.textures.exists('alley-broken-lantern')) scene.load.image('alley-broken-lantern', brokenLanternUrl);
     if (!scene.textures.exists('alley-sia-ribbon')) scene.load.image('alley-sia-ribbon', siaRibbonUrl);
   },
-  create: () => ({}),
+  create: () => ({
+    hint: () => '습격당한 마을 북쪽 · 길을 막은 권속을 물리치고 시아와 리네아를 찾으세요',
+  }),
 };
 
-/** 남쪽 들판의 조사 물건 그림 (들꽃·석판 조각 등, world/chapterOneArt.ts) */
-export const FIELD_SPOT_ART: StageDefinition = {
-  id: 'field-spot-art',
+/** 남쪽 들판: 조사 물건 그림(들꽃·석판 조각 등, world/chapterOneArt.ts)과 잿빛 나방이 나올 때의 입장 문구 */
+export const SOUTH_FIELD_STORY: StageDefinition = {
+  id: 'south-field-story',
   preload: scene => preloadChapterOneSpotArt(scene),
-  create: () => ({}),
+  create: () => ({
+    hint: quests => fernMothHunt(quests) ? '남쪽 들판 · 습격 뒤 남은 잿빛 나방이 날아다닙니다'
+      : hasDuskMoths(quests) ? '해 질 무렵의 남쪽 들판 · 처음 보는 잿빛 나방이 날아다닙니다'
+      : undefined,
+  }),
 };
 
 /** 2장부터 남문 안쪽에 선 페른의 수레. "행상인의 짐"으로 덮개를 갈면 그 자리에서 고친 수레 그림으로 바꾼다. */
@@ -64,4 +75,32 @@ export const FERN_CART_STAGE: StageDefinition = {
       },
     };
   },
+};
+
+/** 시온의 집 침대 앞: 쉬기 (쉬는 자리로 저장) */
+export const HOME_BED: StageDefinition = {
+  id: 'home-bed',
+  create: () => ({ spots: () => [{ ...HOME_BED_SPOT }] }),
+};
+
+/** 치유소 침대 옆: 치료받기 (저장하지 않음) */
+export const CLINIC_BED: StageDefinition = {
+  id: 'clinic-bed',
+  create: () => ({ spots: () => [{ ...CLINIC_BED_SPOT }] }),
+};
+
+/**
+ * 1장 "시아의 매듭": 시아가 매듭을 짓는 동안 대사 줄마다 끈을 잡고, 감고, 묶는다. 대화가 끝나면 시아를 놓아준다.
+ * 그 전 퀘스트를 끝내 이 퀘스트를 받으면 시아는 리네아의 집 앞 매듭 자리로 간다.
+ */
+export const SIA_KNOT: StageDefinition = {
+  id: 'sia-knot',
+  create: ctx => ({
+    dialoguePoses: ({ npc, result }) => npc === 'sia' && result?.progressed?.id === 'sia-knot'
+      ? ['take-cord', 'first-wrap', 'second-wrap', 'finish-knot'] : undefined,
+    talked: ({ npc, person, result }) => {
+      if (npc === 'sia' && result?.progressed?.id === 'sia-knot') person?.release();
+      if (result?.next?.id === 'sia-knot') ctx.npcById('sia')?.placeAt(SIA_KNOT_SPOT.x, SIA_KNOT_SPOT.y);
+    },
+  }),
 };

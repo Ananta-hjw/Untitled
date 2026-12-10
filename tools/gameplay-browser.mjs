@@ -4260,6 +4260,8 @@ test('여관의 로제타에게 쉬어 가거나 집 침대에서 쉬면 체력�
   assert.deepEqual(herb, { carried: true, struck: true, gone: true, hp: true });
 
   // 처음 화면에서 시작하면 마지막으로 쉰 시온의 집 안에서 시작한다.
+  // 저장된 진행이 없으면 처음 화면이 세계관 프롤로그부터 틀어 주므로(이 테스트만 돌릴 때), 본 것으로 적어 둔다.
+  await evaluate(`localStorage.setItem('untitled-rpg.prologue', 'seen'); true`);
   const search = '?test=' + ++navigation;
   await send('Page.navigate', { url: appUrl + search });
   await until(() => evaluate(`location.search === ${JSON.stringify(search)} && !!window.__game?.scene.isActive('title')`));
@@ -4267,7 +4269,7 @@ test('여관의 로제타에게 쉬어 가거나 집 침대에서 쉬면 체력�
   await until(() => evaluate(`!!window.__game.scene.getScene('game')?.damageNumbers && window.__game.scene.isActive('game')`));
   const resumed = await evaluate(`(() => { const s = window.__game.scene.getScene('game'); return { map: s.mapId, walkable: s.walkArea.contains(s.player.x, s.player.y) }; })()`);
   assert.deepEqual(resumed, { map: 'in-home', walkable: true });
-  await evaluate(`localStorage.removeItem('untitled-rpg.rest'); window.__game.loop.sleep()`);
+  await evaluate(`localStorage.removeItem('untitled-rpg.rest'); localStorage.removeItem('untitled-rpg.prologue'); window.__game.loop.sleep()`);
 });
 
 
@@ -6825,7 +6827,7 @@ test('3장 메인 1에서 흰 꽃 표식과 지팡이 회수, 사냥개 숨결, 
         count: s.quests['white-flower-mark'].count, stillCarrying: first.character.sprite.carriesPilgrimStaff };
     })()`);
     assert.deepEqual(road, { tracks: 2, stone: 'river-road-white-flower-stone', pilgrims: ['npc-pilgrim-a-cardinal', 'npc-pilgrim-b-cardinal'],
-      earlyEnok: 'npc-mill-apprentice-cardinal', carried: 3, poses: 8, drop: 'river-road-white-flower-staff', count: 1, stillCarrying: false });
+      earlyEnok: 'npc-enok-empty-cardinal', carried: 3, poses: 8, drop: 'river-road-white-flower-staff', count: 1, stillCarrying: false });
 
     await load('river-road&companion=none');
     const returned = await evaluate(`(() => {

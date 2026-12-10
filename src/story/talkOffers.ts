@@ -1,0 +1,91 @@
+import type { MapId } from '../world/maps.ts';
+import type { QuestState } from './quests.ts';
+import { canRest, type RestPointId } from './restPoints.ts';
+import { FERRY_SMITHY, fernShopOpen, ferryInnRestOpen, kiteFlightReady, martaShopOpen, shelterRestOpen } from './chapterTwo.ts';
+import { joanBackAtFerry, pondRestOpen, willowInnRestOpen } from './chapterThree.ts';
+
+/**
+ * 대화가 끝난 뒤 이어서 여는 것: 상점, 대장간, 치료, 쉬어 가기, 조안의 배, 핀의 연.
+ * 사람(말을 건 자리의 id)과 맵, 퀘스트 상태, 이번 대화의 결과로 정한다. 장면은 고른 것을 열기만 한다.
+ */
+export type TalkOffer =
+  | { readonly kind: 'item-shop' }
+  | { readonly kind: 'fern-shop' }
+  | { readonly kind: 'gear-shop'; readonly shop: 'doran' | 'marta' }
+  | { readonly kind: 'heal' }
+  | { readonly kind: 'kite' }
+  | { readonly kind: 'joan-boat' }
+  | { readonly kind: 'rest'; readonly point: RestPointId };
+
+/** 이번 대화가 퀘스트를 어떻게 움직였는지 (story/quests.ts의 TalkResult 중 필요한 것만). */
+export interface TalkOutcome {
+  readonly accepted?: { readonly id: string };
+  readonly progressed?: { readonly id: string };
+  readonly completed?: { readonly id: string };
+}
+
+/**
+ * 평소 대화: 퀘스트를 받거나 진행하거나 끝내지 않은 대화. 진행 안내(재촉 대사)도 평소 대화로 본다.
+ * 퀘스트가 아무 말도 하지 않은 대화만 보는 규칙(메리나, 로제타)은 `talk`가 없는지를 본다.
+ */
+function plain(talk: TalkOutcome | undefined): boolean {
+  return !talk?.accepted && !talk?.progressed && !talk?.completed;
+}
+
+interface OfferRule {
+  readonly who: string;
+  readonly when: (map: MapId, quests: QuestState, talk: TalkOutcome | undefined) => boolean;
+  readonly offer: TalkOffer;
+}
+
+/** 위에서부터 처음 맞는 규칙 하나만 쓴다. 한 사람에게 규칙이 둘이면 서로 겹치지 않는다. */
+export const TALK_OFFERS: readonly OfferRule[] = [
+  // 메리나: 퀘스트와 상관없는 평소 대화 뒤 잡화점.
+  { who: 'npc-merina', when: (_m, _q, talk) => !talk, offer: { kind: 'item-shop' } },
+  // 3장 메인 2 뒤 나루의 조안: 작별 때 약속대로 동쪽 강변으로 건네준다.
+  { who: 'npc-joan', when: (map, q, talk) => plain(talk) && map === 'ferry-village' && joanBackAtFerry(q), offer: { kind: 'joan-boat' } },
+  // 페른: "남문의 수레"를 끝낸 대화, "행상인의 짐"을 끝낸 대화, 그 뒤의 평소 대화 뒤에 수레(상점).
+  { who: 'npc-fern', when: (_m, q, talk) => fernShopOpen(q)
+      && (plain(talk) || talk?.completed?.id === 'fern-cart' || talk?.completed?.id === 'fern-cover'), offer: { kind: 'fern-shop' } },
+  // 마르타: "멈춘 나루" 뒤 대장간 안의 평소 대화 뒤에 청동 장비.
+  { who: 'npc-marta', when: (map, q, talk) => plain(talk) && map === FERRY_SMITHY && martaShopOpen(q), offer: { kind: 'gear-shop', shop: 'marta' } },
+  // 도란: 대장간 안의 평소 대화 뒤, 그리고 "담금질 재료"를 끝낸 직후(무료 강화를 보여 준다).
+  { who: 'npc-doran', when: (map, _q, talk) => map === 'in-smithy' && (plain(talk) || talk?.completed?.id === 'doran-gel'),
+    offer: { kind: 'gear-shop', shop: 'doran' } },
+  // 에일라: 치유소나 리네아의 집에서 평소 대화 뒤 치료.
+  { who: 'npc-eila', when: (map, _q, talk) => plain(talk) && (map === 'in-clinic' || map === 'in-linea'), offer: { kind: 'heal' } },
+  // 서브 9: 윗선착장의 핀에게 연 띄우기.
+  { who: 'npc-finn', when: (map, q, talk) => plain(talk) && map === 'ferry-village' && kiteFlightReady(q), offer: { kind: 'kite' } },
+  { who: 'npc-dor', when: (_m, q, talk) => plain(talk) && shelterRestOpen(q), offer: { kind: 'rest', point: 'shelter' } },
+  { who: 'npc-odel', when: (_m, q, talk) => plain(talk) && pondRestOpen(q), offer: { kind: 'rest', point: 'pond-village' } },
+  { who: 'npc-fog-innkeeper', when: (_m, q, talk) => plain(talk) && ferryInnRestOpen(q), offer: { kind: 'rest', point: 'ferry-inn' } },
+  { who: 'npc-willow-innkeeper', when: (_m, q, talk) => plain(talk) && willowInnRestOpen(q), offer: { kind: 'rest', point: 'willow-inn' } },
+  // 로제타: 퀘스트와 상관없는 평소 대화 뒤 (습격의 밤에는 묻지 않는다).
+  { who: 'npc-rosetta', when: (_m, q, talk) => !talk && canRest(q), offer: { kind: 'rest', point: 'inn' } },
+];
+
+/** `who`(말을 건 자리의 id)와의 대화가 끝난 뒤 열 것. 없으면 undefined. */
+export function talkOffer(who: string, map: MapId, quests: QuestState, talk: TalkOutcome | undefined): TalkOffer | undefined {
+  return TALK_OFFERS.find(rule => rule.who === who && rule.when(map, quests, talk))?.offer;
+}
+
+/** 쉬어 가기 창의 글. 요약의 체력 줄은 장면이 붙인다. */
+export interface RestOfferText {
+  readonly title: string;
+  readonly text: string;
+  /** 다음 시작 위치로 보이는 이름 */
+  readonly place: string;
+  readonly hint: string;
+  readonly yes: string;
+}
+
+const INN_HINT = '숙박은 무료입니다. 일반 숙박은 퀘스트 진행과 필드 시간대에 영향을 주지 않습니다.';
+const FREE_REST_HINT = '휴식은 무료이며 퀘스트 진행과 시간대는 바뀌지 않습니다.';
+
+export const REST_OFFER_TEXT: Readonly<Record<Exclude<RestPointId, 'home'>, RestOfferText>> = {
+  inn: { title: '여관에서 잠자기', text: '로제타가 준비한 방에서 잠시 쉬어 가세요.', place: '로웬 마을 여관', hint: INN_HINT, yes: '잠자기' },
+  shelter: { title: '고개 쉼터에서 쉬어 가기', text: '도르가 모닥불에 장작을 한 아름 더 얹는다.', place: '동쪽 고갯길 고개 쉼터', hint: FREE_REST_HINT, yes: '쉬어 가기' },
+  'ferry-inn': { title: '나루 여관에서 잠자기', text: '여관 주인이 강 쪽 창을 닫고 방을 내준다.', place: '물안개 나루 여관', hint: INN_HINT, yes: '잠자기' },
+  'willow-inn': { title: '버들목 여관에서 잠자기', text: '여관 주인이 버드나무 쪽 창을 닫고 방을 내준다.', place: '버들목 여관', hint: FREE_REST_HINT, yes: '잠자기' },
+  'pond-village': { title: '연못골 모닥불에서 쉬어 가기', text: '오델이 모닥불에 마른 갈대를 얹고 자리를 내준다.', place: '연못골 모닥불', hint: FREE_REST_HINT, yes: '쉬어 가기' },
+};

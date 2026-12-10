@@ -1,6 +1,8 @@
-import type { MapId } from '../world/maps.ts';
+import type { MapId, Point } from '../world/maps.ts';
 import { INTERIORS, interiorArtPoint, interiorShop } from '../world/interiors.ts';
-import { ferryNight } from './chapterTwo.ts';
+import { FERRY_NIGHT_START, ferryNight, islandRestart } from './chapterTwo.ts';
+import { pondRestart } from './chapterThree.ts';
+import { backwoodRestart } from './chapterThreeSides.ts';
 import { chapterPhase } from './chapterOne.ts';
 import { PASS_FIRE } from '../world/eastPass.ts';
 import { POND_FIRE } from '../world/pondVillage.ts';
@@ -92,3 +94,40 @@ export function parseRestPoint(raw: string | null): RestPoint | undefined {
   }
 }
 
+
+/** 이야기가 정한, 쉰 곳 대신 다시 일어날 자리 */
+export interface StoryRestart {
+  readonly name: string;
+  readonly map: MapId;
+  readonly at: Point;
+  /** 종소리의 밤에만: 깨어날 때의 말(wakeLines)이 핀의 밤 대사를 고른다 */
+  readonly id?: 'ferry-night';
+}
+
+/**
+ * 쓰러졌을 때 다시 일어날 자리는 지금 맵이 아니라 퀘스트 상태로 정해진다(docs/refactor-plan.md 3-2).
+ * 위에서부터 처음 맞는 규칙을 따르고, 어느 것도 맞지 않으면 undefined: 마지막으로 쉰 곳(없으면 시온의 집 앞)에서 일어난다.
+ * 새 장의 "일하는 동안에는 여기서 일어난다" 규칙은 이 목록에 한 줄 더한다.
+ */
+const STORY_RESTARTS: readonly ((state: QuestState) => StoryRestart | undefined)[] = [
+  // 종소리의 밤에 쓰러지면 밤의 나루(여관 문 앞)에서 다시 일어난다. 대낮의 다른 맵으로 가지 않는다.
+  state => ferryNight(state) ? { name: '물안개 나루 여관 문 앞', map: 'ferry-village', at: { ...FERRY_NIGHT_START }, id: 'ferry-night' } : undefined,
+  // 안개섬의 일을 하는 동안에는 섬의 모래톱(배와 사람들 곁)에서 다시 일어난다.
+  state => at('안개섬 모래톱', 'mist-island', islandRestart(state)),
+  // 3장 메인 3: 연못골의 일을 하는 동안에는 연못골 어귀에서 다시 일어난다(버들목까지 되돌아가지 않는다).
+  state => at('연못골 어귀', 'pond-village', pondRestart(state)),
+  // 서브 「카야의 덫」: 뒷숲의 일을 하는 동안에는 연못골 북쪽 숲길 입구에서 다시 일어난다.
+  state => at('연못골 북쪽 숲길 입구', 'pond-village', backwoodRestart(state)),
+];
+
+function at(name: string, map: MapId, point: Point | undefined): StoryRestart | undefined {
+  return point ? { name, map, at: { x: point.x, y: point.y } } : undefined;
+}
+
+export function storyRestart(state: QuestState): StoryRestart | undefined {
+  for (const rule of STORY_RESTARTS) {
+    const restart = rule(state);
+    if (restart) return restart;
+  }
+  return undefined;
+}

@@ -47,6 +47,8 @@ export interface Cast {
   addNpc(def: NpcDef): Npc;
   /** 사람과 그 말 걸기 자리를 치운다 */
   removeNpc(npc: Npc): void;
+  /** 사람은 그대로 두고 말 걸기 자리만 빼거나 다시 넣는다 (예: 잠든 채 걷는 동안에는 말을 걸 수 없다) */
+  setTalkable(npc: Npc, talkable: boolean): void;
   /** 길을 따라 걸어 떠나보낸다 (끝에 닿으면 사라진다) */
   sendNpcAway(npc: Npc, path: Point[], speed?: number): void;
 }

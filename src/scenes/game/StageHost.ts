@@ -2,8 +2,9 @@
 // 등록부를 생성자로 받으므로 Phaser 없이 Node 테스트로 확인할 수 있다(tools/stage-host.test.mjs).
 import type Phaser from 'phaser';
 import type { QuestState } from '../../story/quests';
-import type { MapExit, MapId } from '../../world/maps';
-import type { MapStage, StageDefinition, StageRegistry } from '../../world/stages/MapStage';
+import type { Interactable } from '../../world/interactables';
+import type { MapExit, MapId, Point } from '../../world/maps';
+import type { MapStage, StageDefinition, StageRegistry, StageTalk, TurnBack } from '../../world/stages/MapStage';
 import type { StageContext } from './GameContext';
 
 export class StageHost {
@@ -44,11 +45,49 @@ export class StageHost {
     for (const stage of this.stages) stage.update?.(now, dt);
   }
 
+  layout(width: number): void {
+    for (const stage of this.stages) stage.layout?.(width);
+  }
+
+  dialoguePoses(talk: StageTalk): readonly string[] | undefined {
+    return this.first(stage => stage.dialoguePoses?.(talk));
+  }
+
+  talked(talk: StageTalk): void {
+    for (const stage of this.stages) stage.talked?.(talk);
+  }
+
   /** 등록 순서대로 물어 처음 나온 막는 까닭 */
   exitBlock(exit: MapExit, quests: QuestState): string | undefined {
+    return this.first(stage => stage.exitBlock?.(exit, quests));
+  }
+
+  /** 등록 순서대로 물어 처음 나온 되돌려 보내기 */
+  turnBack(exit: MapExit, quests: QuestState, hero: Point): TurnBack | undefined {
+    return this.first(stage => stage.turnBack?.(exit, quests, hero));
+  }
+
+  /** 모든 연출이 더하는 자리를 등록 순서대로 */
+  spots(quests: QuestState): Interactable[] {
+    return this.stages.flatMap(stage => [...(stage.spots?.(quests) ?? [])]);
+  }
+
+  hint(quests: QuestState): string | undefined {
+    return this.first(stage => stage.hint?.(quests));
+  }
+
+  worldMapNote(quests: QuestState): string | undefined {
+    return this.first(stage => stage.worldMapNote?.(quests));
+  }
+
+  plannedRoad(quests: QuestState): { readonly at: Point; readonly label: string } | undefined {
+    return this.first(stage => stage.plannedRoad?.(quests));
+  }
+
+  private first<R>(ask: (stage: MapStage) => R | undefined): R | undefined {
     for (const stage of this.stages) {
-      const reason = stage.exitBlock?.(exit, quests);
-      if (reason) return reason;
+      const answer = ask(stage);
+      if (answer) return answer;
     }
     return undefined;
   }
