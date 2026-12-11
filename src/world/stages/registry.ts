@@ -4,18 +4,24 @@
 import { EAST_BANK_HINT } from './eastBank';
 import { EAST_PASS_SCENERY } from './eastPass';
 import { EAST_PASS_GATE } from './eastStream';
-import { BELL_RINGER_STAGE, FERRY_ART, FERRY_BOATS, FERRY_GATES, FERRY_INN_ROOF, FERRY_NIGHT, FERRY_SCENERY, FERRY_WITNESSES } from './ferryVillage';
+import { FERRY_INTERIOR_MAPS, type FerryRoomId } from '../ferryInteriors';
+import { BELL_RINGER_STAGE, FERRY_ART, FERRY_PEOPLE_ART, FERRY_BOATS, FERRY_GATES, FERRY_INN_ROOF, FERRY_NIGHT, FERRY_SCENERY, FERRY_WITNESSES } from './ferryVillage';
 import type { StageRegistry } from './MapStage';
 import { ISLAND_STAGE } from './mistIsland';
 import { PILGRIM_PATH } from './pilgrimRoad';
 import { BACKWOOD_STAGE } from './pondBackwood';
 import { GARDEN_SKILLS, POND_STAGE } from './pondVillage';
+import { SWAMP_MAW_ART } from './reedSwamp';
 import { RIVER_ROAD_PILGRIMS } from './riverRoad';
 import { CLINIC_BED, FERN_CART_STAGE, HOME_BED, RAID_GATE, RAID_NORTH, SIA_KNOT, SOUTH_FIELD_STORY } from './rowen';
 import { WAREHOUSE_STEALTH, WAREHOUSE_WORKER_ART } from './warehouse';
 import { ARIN_POT_STAGE, ARIN_SCAR_STAGE, PILGRIM_ROAD_GATE, WILLOW_DOCK_STORY } from './willowVillage';
 
+/** 나루의 실내 맵. 모두 나루 사람 그림(FERRY_PEOPLE_ART)을 불러 둔다. */
+const FERRY_ROOMS = Object.keys(FERRY_INTERIOR_MAPS) as FerryRoomId[];
+
 export const MAP_STAGES: StageRegistry = {
+  ...Object.fromEntries(FERRY_ROOMS.map(id => [id, [FERRY_PEOPLE_ART]])),
   'village': [RAID_GATE, FERN_CART_STAGE],
   'village-north': [RAID_NORTH, SIA_KNOT],
   'in-home': [HOME_BED],
@@ -29,9 +35,10 @@ export const MAP_STAGES: StageRegistry = {
   'willow-village': [ARIN_POT_STAGE, ARIN_SCAR_STAGE, PILGRIM_ROAD_GATE, WILLOW_DOCK_STORY],
   'pond-backwood': [BACKWOOD_STAGE],
   'pond-village': [POND_STAGE, GARDEN_SKILLS],
-  'mist-island': [ISLAND_STAGE],
-  'in-ferry-morgan-warehouse': [WAREHOUSE_WORKER_ART, WAREHOUSE_STEALTH],
-  'ferry-village': [FERRY_ART, FERRY_SCENERY, FERRY_NIGHT, FERRY_GATES, FERRY_BOATS, FERRY_INN_ROOF, BELL_RINGER_STAGE, FERRY_WITNESSES],
-  'in-ferry-fisherman-house': [FERRY_WITNESSES],
-  'in-ferry-herbalist-shop': [FERRY_WITNESSES],
+  'reed-swamp': [SWAMP_MAW_ART, FERRY_PEOPLE_ART],
+  'mist-island': [ISLAND_STAGE, FERRY_PEOPLE_ART],
+  'in-ferry-morgan-warehouse': [WAREHOUSE_WORKER_ART, WAREHOUSE_STEALTH, FERRY_PEOPLE_ART],
+  'ferry-village': [FERRY_ART, FERRY_SCENERY, FERRY_NIGHT, FERRY_GATES, FERRY_BOATS, FERRY_INN_ROOF, BELL_RINGER_STAGE, FERRY_WITNESSES, FERRY_PEOPLE_ART],
+  'in-ferry-fisherman-house': [FERRY_WITNESSES, FERRY_PEOPLE_ART],
+  'in-ferry-herbalist-shop': [FERRY_WITNESSES, FERRY_PEOPLE_ART],
 };

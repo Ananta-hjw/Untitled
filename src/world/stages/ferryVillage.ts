@@ -3,19 +3,21 @@
 // 연·도강은 대화와 연출 흐름에 묶여 있어 아직 GameScene에 있다. 종지기와 사라진 다섯의 증인 몸짓은 대화 훅으로 옮겼다.
 import type Phaser from 'phaser';
 import { preloadMonsters } from '../../combat/MonsterSprite';
+import { preloadNpcs } from '../../entities/Npc';
 import { NightBellStage } from '../../scenes/NightBellStage';
 import {
-  BELL_RINGER_CAUGHT_POSES, BELL_RINGER_LEAVE_PATH, FERRY_WITNESS_POSES, FERRY_ISLAND_BOAT, FERRY_RIVERBANK, FERRY_SLEEPWALK_PATH, ferryInnRepaired, ferryNight, ferryNightStep, foundryOpen, islandOpen,
+  BELL_RINGER_CAUGHT_POSES, FERRY_PEOPLE, JOAN, BELL_RINGER_LEAVE_PATH, FERRY_WITNESS_POSES, FERRY_ISLAND_BOAT, FERRY_RIVERBANK, FERRY_SLEEPWALK_PATH, ferryInnRepaired, ferryNight, ferryNightStep, foundryOpen, islandOpen,
   mistIslandStep, risingBoatStep, thatNightStep,
 } from '../../story/chapterTwo';
 import { FERRY_EAST_BANK_BOAT } from '../eastBank';
 import { FerryScenery, FERRY_INN_REPAIRED } from '../ferryVillageArt';
 import { preloadKiteStage } from '../KiteStage';
-import { preloadMistIsland } from '../mistIslandArt';
-import type { NpcId } from '../npcs';
+import { preloadEastBankCrossing, preloadMistIsland } from '../mistIslandArt';
+import type { MapId } from '../maps';
+import type { NpcDef, NpcId } from '../npcs';
 import type { MapStage, StageDefinition } from './MapStage';
 
-/** 나루에서만 쓰는 그림: 연 날리기, 안개섬으로 노 저어 건너는 장면, 퀘스트 9의 밤 발자국을 따라 나오는 안개 환영 */
+/** 나루에서만 쓰는 그림: 연 날리기, 안개섬으로 노 저어 건너는 장면, 동쪽 강변으로 건너는 장면, 퀘스트 9의 밤 발자국을 따라 나오는 안개 환영 */
 export const FERRY_ART: StageDefinition = {
   id: 'ferry-art',
   preload(scene, quests) {
@@ -23,7 +25,31 @@ export const FERRY_ART: StageDefinition = {
     if (thatNightStep(quests) !== undefined) preloadMonsters(scene, [{ key: 'mist-phantom' }]);
     preloadKiteStage(scene);
     if (mistIslandStep(quests) !== undefined || risingBoatStep(quests) !== undefined) preloadMistIsland(scene);
+    // 다시 뜨는 배 동안과 그 뒤(동쪽 강변에 내리기 전에 앱을 닫았으면 처음 화면에서 이어 할 때 도강을 다시 본다)
+    if (risingBoatStep(quests) !== undefined || quests['rising-boat']?.status === 'done') preloadEastBankCrossing(scene);
   },
+  create: () => ({}),
+};
+
+/** 섬 장면에서 쓰는 에반·모르간·조안의 연출 동작 그림(불러오기만, 놓는 것은 chapterTwoNpcs와 MistHoldout) */
+function islandActionNpcs(mapId: MapId): NpcDef[] {
+  if (mapId !== 'mist-island' && mapId !== 'ferry-village') return [];
+  const evan = FERRY_PEOPLE.find(n => n.id === 'evan'), morgan = FERRY_PEOPLE.find(n => n.id === 'morgan');
+  if (!evan || !morgan) return [];
+  return [
+    ...['cocoon-kneel', 'cocoon-protect', 'rope-pull-loop'].map(storyAction => ({ ...evan, storyAction })),
+    { ...morgan, storyAction: 'work-loop' },
+    ...['awaken', 'supported-stand'].map(storyAction => ({ ...JOAN, storyAction })),
+  ];
+}
+
+/**
+ * 나루 사람들의 걷기·이야기 동작 그림. 나루, 나루의 실내, 갈대밭 늪, 안개섬에서 불러 둔다
+ * (누가 서 있는지는 장면의 chapterTwoNpcs가 고른다). 나루와 섬에서는 섬 장면의 동작도 함께.
+ */
+export const FERRY_PEOPLE_ART: StageDefinition = {
+  id: 'ferry-people-art',
+  preload: (scene, _quests, mapId) => preloadNpcs(scene, [...FERRY_PEOPLE, ...islandActionNpcs(mapId)]),
   create: () => ({}),
 };
 

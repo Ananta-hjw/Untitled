@@ -95,6 +95,8 @@ const MOVED_STAGES = {
   'garden-skills': 'gardenSkills',
   'island': 'islandStage',
   'ferry-art': null,
+  'ferry-people-art': null,
+  'swamp-maw-art': null,
   'ferry-scenery': 'ferryScenery',
   'ferry-gates': null,
   'ferry-inn-roof': null,

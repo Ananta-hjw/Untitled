@@ -7,7 +7,7 @@ import Phaser from 'phaser';
 import { attackBladeSweep, bladeHitsEllipse, type Blade } from '../combat/blade';
 import { CombatEffects, type AttackEffect } from '../combat/CombatEffects';
 import { Enemy, type HazardKind } from '../combat/Enemy';
-import { preloadMonsterArt, MonsterSprite, preloadMonsters } from '../combat/MonsterSprite';
+import { MonsterSprite, preloadMonsters } from '../combat/MonsterSprite';
 import { WHITE_FLOWER_STAFF_TEXTURE } from '../world/riverRoad';
 import { MistThreads } from '../combat/MistThreads';
 import { MistWeaverClones, preloadMistWeaverClones } from '../combat/MistWeaverClones';
@@ -16,17 +16,18 @@ import { FogApparition, placePreviewBell, preloadFogEncounter, SHRINE_BELL_SPOT,
 import { ASH_SLOW, MONSTERS, WATER_PUDDLE, enemyHitReaches, hitParryKind, isCharger, monsterDamageTaken, shellBlocks, type EnemyHit, type EnemyKey } from '../combat/monsterTypes';
 import { ABSORB, ABSORB_LOOK, NO_ABSORB, absorbDamageScale, absorbReach, elementReady, type AbsorbState } from '../combat/absorb';
 import { STAGGER, staggerDamageMultiplier, staggerStunRatio } from '../combat/stagger';
-import { slowMotionScale, strikeReaches } from '../combat/justDodge';
+import { strikeReaches } from '../combat/justDodge';
 import { strikeOutcome } from '../combat/strikeOutcome';
 import { HeroInput } from './game/hero/HeroInput';
 import { HeroDodge, dodgeCooldownMs } from './game/hero/HeroDodge';
 import { HeroAttack, aimAttack, lungeDistanceFor } from './game/hero/HeroAttack';
 import { HeroGuard } from './game/hero/HeroGuard';
 import { HeroHurt, mitigatedTaken, type TakenScales } from './game/hero/HeroHurt';
+import { TimeFeel } from './game/hero/TimeFeel';
 import { WorldGates, type WorldGatesHost } from './game/systems/WorldGates';
 import { EconomyUi, type EconomyUiHost } from './game/systems/EconomyUi';
 import { GameUi, type GameUiHost } from './game/GameUi';
-import { critMultiplier, gameTimeScale, heavierKind, hitStopMs, strikeKind, type HitKind, type StrikeHitKind } from '../combat/hitFeel';
+import { critMultiplier, heavierKind, hitStopMs, strikeKind, type HitKind, type StrikeHitKind } from '../combat/hitFeel';
 import {
   addResonanceParts,
   chargeParryProgress,
@@ -34,7 +35,6 @@ import {
   isParryRiposteActive,
   isUnboundActive,
   parrySlowOutFor,
-  parryZoom,
   reflectDirection,
 } from '../combat/parry';
 import {
@@ -97,6 +97,7 @@ import { Cutscenes, type CutsceneHost } from './game/cutscenes/Cutscenes';
 import { RAID_MORNING, Transitions, type MorningCaption, type TransitionHost } from './game/cutscenes/Transitions';
 import { InteractionSystem, type InteractionHost } from './game/systems/InteractionSystem';
 import { TalkFlow, type TalkHost } from './game/TalkFlow';
+import { titleResume } from './game/startMap';
 import { MAPS, START_MAP, findExit, isMapId, isTownMap, mapObstacles, type GameMap, type MapExit, type MapId, type Point } from '../world/maps';
 import { mapPreview } from '../ui/mapPreview';
 import { Hud, ORBS, type HudAbsorbInfo } from '../ui/Hud';
@@ -140,8 +141,8 @@ import { BRONZE_ART, placeBronzeProp, preloadBronzeArt, registerBronzeArt } from
 import { NPCS, stressNpcs } from '../world/npcs';
 import { drawFerryArtPreview, preloadFerryArtPreview } from '../world/ferryArtPreview';
 import { chapterTwoPreviewNpcs, isCastPreviewGroup, isFerryArtPreview, previewCastNpcs, type CastPreviewGroup } from '../world/chapterTwoNpcs';
-import { swampMawActive, WAREHOUSE_CAUGHT_LINES, RIVERBANK_HERO } from '../story/chapterTwo';
-import { FERN, chapterTwoNpcs, chapterTwoSpots, FERRY_PEOPLE, FERRY_INN, FERRY_NIGHT_START, FERRY_NIGHT_LEVEL, ferryNight, ferryNightSpawns, ferryNightStep, riverAnglerPreload, RIVER_ANGLER_LEVEL, fernMothHunt } from '../story/chapterTwo';
+import { WAREHOUSE_CAUGHT_LINES } from '../story/chapterTwo';
+import { FERN, chapterTwoNpcs, chapterTwoSpots, FERRY_INN, FERRY_NIGHT_LEVEL, ferryNight, ferryNightSpawns, ferryNightStep, riverAnglerPreload, RIVER_ANGLER_LEVEL, fernMothHunt } from '../story/chapterTwo';
 import { PerfOverlay } from '../ui/PerfOverlay';
 import { Minimap } from '../ui/Minimap';
 import { QuestTracker } from '../ui/QuestTracker';
@@ -179,9 +180,8 @@ import { BossHud } from '../ui/BossHud';
 import { MistHoldout, type HoldoutEvents } from '../combat/MistHoldout';
 import { FAILURE_LINES } from '../combat/holdout';
 import type { IslandStage } from '../world/IslandStage';
-import { preloadEastBankCrossing } from '../world/mistIslandArt';
 import { HOLDOUT_START } from '../world/mistIsland';
-import { JOAN, holdoutActive, islandBoatBlock, islandRestart, mistIslandStep, risingBoatStep } from '../story/chapterTwo';
+import { islandBoatBlock, mistIslandStep } from '../story/chapterTwo';
 import { GuideCard } from '../ui/GuideCard';
 import { RangeGuide } from '../ui/RangeGuide';
 import { GUIDE_SAVE_KEY, activeLesson, lessonToShow, parseSeenLessons, practiceRange, rangeHintToShow, serializeSeenLessons, type GuideButton, type GuideId } from '../story/tutorial';
@@ -305,17 +305,8 @@ export class GameScene extends Phaser.Scene {
   /** 연속 히트 카운터와 반격 돌진 일섬의 우선 목표 적 */
   private hitCombo: HitComboState = { count: 0, lastAt: -Infinity };
   private counterTarget?: Enemy;
-  /** 현재 히트스톱이 패링·막기에서 비롯됐는지(연속 막기 입력 시 즉시 해제 가능) */
-  private hitStopIsParry = false;
-  /** 정밀 패링·차지 패링 히트스톱 뒤 짧은 여운 슬로우아웃(실제 시간 ms) */
-  private parrySlowOutLeft = 0;
-  private parrySlowOutScaleVal = BLOCK.slowOutScale;
-  private parrySlowOutDur = BLOCK.slowOutMs;
-  /** 패링·공격·처치 카메라 줌 펀치(실제 시간 ms, 비활성 -1) */
-  private parryZoomElapsed = -1;
-  private parryZoomPeak = 1;
-  private parryZoomInMs = BLOCK.zoomInMs;
-  private parryZoomOutMs = BLOCK.zoomOutMs;
+  /** 히트스톱·저스트 회피 슬로모션·여운 슬로우아웃·카메라 줌 펀치(12단계 ④). resetState()에서 새로 만든다. */
+  private timeFeel!: TimeFeel;
   /** 직전 이동 자세(실내·약입력 걷기에서 감속 정지 시 달리기로 튀지 않게 유지) */
   private lastMoveGait: 'walk' | 'run' = 'walk';
   /** 흡수: 정밀 패링으로 칼에 담은 힘, 되돌린 원거리 공격, 부식 일격의 웅덩이와 그 표시 (combat/absorb.ts) */
@@ -328,10 +319,6 @@ export class GameScene extends Phaser.Scene {
   private shield?: Phaser.GameObjects.Graphics;
   /** 회피 진행·무적·재사용 대기·저스트 회피 판정 자리(11단계 ②). init()에서 새로 만든다. */
   private dodge!: HeroDodge;
-  /** 느린 화면이 끝날 때까지 남은 실제 시간(ms) */
-  private slowMotionLeft = 0;
-  /** 히트스톱이 끝날 때까지 남은 실제 시간(ms). 그동안 게임 시간이 멈춘다. */
-  private hitStopLeft = 0;
   /** 섬광·불꽃·먼지·파편 (게임 시계로 움직인다) */
   private impacts!: ImpactEffects;
   /** 넉백으로 미끄러지는 캐릭터가 마지막으로 먼지를 일으킨 시각 */
@@ -597,49 +584,21 @@ export class GameScene extends Phaser.Scene {
     let festival: string | null = null;
     try { festival = this.storage?.getItem(FESTIVAL_SAVE_KEY) ?? null; } catch { festival = null; }
     if (import.meta.env.DEV && new URLSearchParams(location.search).has('festival')) festival = 'pending';
-    // 축제 연출 대기 중(pending)에 앱을 재실행하면 마지막 휴식처 대신 바로 광장으로 진입해 수확제 연출을 이어 본다.
-    if (this.fromTitle && !explicitMap && !this.previewNpcGroup && festival === 'pending'
-      && shouldPlayFestival({ map: 'village', quests: this.quests, saved: festival })) {
-      this.mapId = 'village';
-      this.map = MAPS.village;
-      this.arrival = undefined;
+    // 처음 화면에서 이어 하면 이야기가 붙잡는 자리(수확제 연출 대기, 나루의 밤, 안개섬, 마지막 도강)로 돌아간다
+    // (scenes/game/startMap.ts). 축제 연출 대기 중이면 마지막 휴식처 대신 광장에서 연출을 이어 본다.
+    const resume = this.fromTitle && !explicitMap && !this.previewNpcGroup
+      ? titleResume(this.quests, festival, this.visited.has('east-bank')) : undefined;
+    this.resumeEastBankCrossing = !!resume?.eastBankCrossing;
+    if (resume) {
+      this.mapId = resume.map;
+      this.map = MAPS[resume.map];
+      this.arrival = resume.at;
       this.playOpening = false;
-      if (!this.visited.has(regionOf('village'))) {
-        this.visited.add(regionOf('village'));
+      const fresh = resume.visits.map(regionOf).filter(region => !this.visited.has(region));
+      if (fresh.length) {
+        for (const region of fresh) this.visited.add(region);
         this.saveVisited();
       }
-    }
-    // 나루터 마을 밤 시퀀스(night-bell / that-night) 도중 타이틀에서 재시작하면 대낮 맵이나 빈 실내 대신 밤의 나루로 복귀한다.
-    if (this.fromTitle && !explicitMap && !this.previewNpcGroup && ferryNight(this.quests)) {
-      this.mapId = 'ferry-village';
-      this.map = MAPS['ferry-village'];
-      this.arrival = { ...FERRY_NIGHT_START };
-      this.playOpening = false;
-      if (!this.visited.has(regionOf('ferry-village'))) {
-        this.visited.add(regionOf('ferry-village'));
-        this.saveVisited();
-      }
-    }
-    // 안개섬 진행(퀘스트 13 단계 2 ~ 퀘스트 15 단계 0) 도중 타이틀 이어하기 시 섬 모래톱으로 복귀한다.
-    const islandAt = this.fromTitle && !explicitMap && !this.previewNpcGroup ? islandRestart(this.quests) : undefined;
-    if (islandAt) {
-      this.mapId = 'mist-island';
-      this.map = MAPS['mist-island'];
-      this.arrival = { ...islandAt };
-      this.playOpening = false;
-      if (!this.visited.has(regionOf('mist-island'))) {
-        this.visited.add(regionOf('mist-island'));
-        this.saveVisited();
-      }
-    }
-    // 퀘스트 완료는 먼저 저장된다. 동쪽 강변에 내리기 전에 앱을 닫았으면 마지막 도강을 다시 보여 준다.
-    this.resumeEastBankCrossing = this.fromTitle && !explicitMap && !this.previewNpcGroup
-      && this.quests['rising-boat']?.status === 'done' && !this.visited.has('east-bank');
-    if (this.resumeEastBankCrossing) {
-      this.mapId = 'ferry-village';
-      this.map = MAPS['ferry-village'];
-      this.arrival = { ...RIVERBANK_HERO };
-      this.playOpening = false;
     }
     if (!previewGroup && !(this.mapId === 'reed-swamp' && this.previewMonsterKey)) {
       this.map = this.gates.mapFor(this.mapId, this.map, this.quests);
@@ -656,12 +615,19 @@ export class GameScene extends Phaser.Scene {
     return DUSK_MOTH_POINTS.map(([x, y]) => ({ key: 'ashen-moth', x, y }));
   }
 
+  /**
+   * 한 판(장면 재시작 한 번) 동안만 쓰는 상태를 처음으로 되돌린다. 필드 초기값은 처음 한 번만 들어가므로
+   * scene.restart() 뒤에도 같게 하려고 init()이 맨 먼저 부른다(장면이 내려갈 때도 부른다). 주인공 전투 상태는 시스템을 새로 만들고,
+   * 나머지는 장면에만 있는 상태다. init()이 곧바로 다시 정하는 값(도착 자리, 이어 받은 체력·약초·공명,
+   * 가 본 곳, 수비대 부상, 오프닝·축제 여부, 전투 수치)은 여기서 되돌리지 않는다.
+   */
   private resetState(): void {
     this.heroInput = new HeroInput();
     this.dodge = new HeroDodge();
     this.heroAttack = new HeroAttack();
     this.guard = new HeroGuard<Enemy>();
     this.heroHurt = new HeroHurt();
+    this.timeFeel = new TimeFeel();
     this.stageObstacles = [];
     this.upgradeCelebration = undefined;
     this.potionPracticePrepared = false;
@@ -671,9 +637,7 @@ export class GameScene extends Phaser.Scene {
     this.enemies = [];
     this.npcs = [];
     this.interactables = [];
-
     this.perf = undefined;
-    this.defenderInjuries = new Set();
     this.storyChoice = undefined;
     this.dialogueTap = undefined;
     this.storyProps = undefined;
@@ -682,29 +646,16 @@ export class GameScene extends Phaser.Scene {
     // 지난 장면의 창은 재시작 때 사라지므로 새로 만들 때까지 비워 둔다.
     this.itemPanel = undefined;
     this.doorVisuals = undefined;
-    this.visited = new Set();
     this.now = 0;
     this.lastExitBlockCalloutAt = -Infinity;
     this.attackTrace = undefined;
-    this.slowMotionLeft = 0;
-    this.hitStopLeft = 0;
     this.input2.set(0, 0);
     this.scratch.set(0, 0);
     this.enemyRespawns = [];
     this.progress = { level: 1, xp: 0 };
-    this.stats = statsForLevel(1);
-    this.derived = deriveStats(1, totalStats(newCharacter().alloc));
     this.characterPanel = undefined;
-    this.hitStopIsParry = false;
     this.moveVel = { vx: 0, vy: 0 };
     this.nextStepDustAt = 0;
-    this.parrySlowOutLeft = 0;
-    this.parrySlowOutScaleVal = BLOCK.slowOutScale;
-    this.parrySlowOutDur = BLOCK.slowOutMs;
-    this.parryZoomElapsed = -1;
-    this.parryZoomPeak = 1;
-    this.parryZoomInMs = BLOCK.zoomInMs;
-    this.parryZoomOutMs = BLOCK.zoomOutMs;
     this.hitCombo = { count: 0, lastAt: -Infinity };
     this.counterTarget = undefined;
     this.lastMoveGait = 'walk';
@@ -720,13 +671,7 @@ export class GameScene extends Phaser.Scene {
     this.rangeGuide = undefined;
     this.seenLessons = new Set();
     this.traveling = false;
-    this.arrival = undefined;
-    this.carriedHp = undefined;
-    this.carriedHerb = undefined;
-    this.playOpening = false;
-    this.playFestival = false;
     this.waterPuddles = undefined;
-    this.carriedResonance = undefined;
     this.skillSlots = Array<SkillId | null>(SKILL_SLOT_COUNT).fill(null);
     this.learnedSkills = [];
   }
@@ -744,22 +689,19 @@ export class GameScene extends Phaser.Scene {
     preloadIcons(this);
     // 습격 중에는 이 맵에 나올 모든 무리의 그림을 미리 읽는다(대화 뒤 다음 무리가 바로 나타난다).
     preloadMonsters(this, [...this.map.enemies, ...this.duskSpawns(), ...ferryNightSpawns(this.quests, this.mapId), ...riverAnglerPreload(this.quests, this.mapId), ...chapterThreeSpawnsAnyStep(this.mapId), ...this.encounters.preloadSpawns(this.quests, this.mapId), ...this.previewMonsters()]);
-    if (this.previewMistWeaver || holdoutActive(this.quests, this.mapId)) {
+    // 개발용 갈대밭의 안개를 잣는 자 연습. 안개섬 버티기의 그림은 안개섬 연출(ISLAND_STAGE)이 불러 둔다.
+    if (this.previewMistWeaver) {
       preloadMistWeaverEffects(this);
       preloadMistWeaverClones(this);
       preloadFogEncounter(this);
     }
-    if (holdoutActive(this.quests, this.mapId)) preloadMonsters(this, [{ key: 'mist-weaver' }]);
-    if (this.mapId === 'ferry-village' && (this.resumeEastBankCrossing || risingBoatStep(this.quests) !== undefined)) preloadEastBankCrossing(this);
     preloadVillage(this, this.map);
     const preview = this.previewNpcGroup;
     preloadNpcs(this, [...NPCS, FERN, ...this.map.npcs, ...GUARDS, ...chapterTwoPreviewNpcs({ x: 0, y: 0 }),
-      ...(this.mapId === 'ferry-village' || this.mapId === 'reed-swamp' || this.mapId.startsWith('in-ferry-') || this.mapId === 'mist-island' ? FERRY_PEOPLE : []),
-      ...chapterTwoNpcs(this.quests, this.mapId), ...this.islandActionNpcs()], !!preview);
+      ...chapterTwoNpcs(this.quests, this.mapId)], !!preview);
     if (isFerryArtPreview(preview)) preloadFerryArtPreview(this, preview);
     preloadStorySpotArt(this, this.mapId);
     preloadBronzeArt(this, this.mapId);
-    if (swampMawActive(this.quests, this.mapId)) preloadMonsterArt(this, 'mud-maw');
     preloadDialogue(this, this.mapId);
     preloadItemIcons(this);
   }
@@ -1019,16 +961,8 @@ export class GameScene extends Phaser.Scene {
     if (this.showLessonIfNew()) return;
 
     // 패링·공격·처치 카메라 줌 펀치는 실제 시간으로 움직여 히트스톱 순간에도 즉각 반응한다.
-    if (this.parryZoomElapsed >= 0) {
-      this.parryZoomElapsed += step;
-      if (this.parryZoomElapsed >= this.parryZoomInMs + this.parryZoomOutMs) {
-        this.parryZoomElapsed = -1;
-        this.parryZoomPeak = 1;
-        this.cameras.main.setZoom(1);
-      } else {
-        this.cameras.main.setZoom(parryZoom(this.parryZoomElapsed, this.parryZoomPeak, this.parryZoomInMs, this.parryZoomOutMs));
-      }
-    }
+    const zoom = this.timeFeel.stepZoom(step);
+    if (zoom !== undefined) this.cameras.main.setZoom(zoom);
 
     // 타격 순간에는 게임 시간을 아주 잠깐 멈추고(히트스톱), 저스트 회피·정밀 패링 뒤에는 느리게 흘린다.
     // 적·플레이어·주인공 그림·타이머가 모두 이 시간을 따르므로 서로 어긋나지 않는다.
@@ -1037,26 +971,11 @@ export class GameScene extends Phaser.Scene {
       this.blockButton?.hasPendingPress ?? false, step);
     if (queuedBlockPress) {
       // 직전 패링 직후(쿨타임 초기화 상태)에 새 막기 입력이 들어오면 남은 패링 히트스톱을 즉시 풀어 ms 단위 연속 패링에 바로 반응한다.
-      if (this.hitStopLeft > 0 && this.hitStopIsParry && this.now >= this.guard.parryReadyAt) {
-        this.hitStopLeft = 0;
-        this.hitStopIsParry = false;
-      }
+      if (this.now >= this.guard.parryReadyAt) this.timeFeel.releaseParryStop();
     }
-    const slow = slowMotionScale(this.slowMotionLeft, JUST_DODGE.slowScale, JUST_DODGE.rampMs);
-    this.hud.setSlowMotion((1 - slow) / (1 - JUST_DODGE.slowScale));
-    const wasHitStop = this.hitStopLeft > 0;
-    const gameStep = step * gameTimeScale(
-      this.hitStopLeft,
-      this.slowMotionLeft,
-      this.parrySlowOutLeft,
-      this.parrySlowOutScaleVal,
-      this.parrySlowOutDur,
-    );
-    this.slowMotionLeft = Math.max(0, this.slowMotionLeft - step);
-    this.hitStopLeft = Math.max(0, this.hitStopLeft - step);
-    if (this.hitStopLeft === 0) this.hitStopIsParry = false;
-    // 패링 슬로우아웃은 히트스톱이 풀린 직후부터 카운트해 여운을 남긴다.
-    if (!wasHitStop) this.parrySlowOutLeft = Math.max(0, this.parrySlowOutLeft - step);
+    this.hud.setSlowMotion((1 - this.timeFeel.slowMotionScale()) / (1 - JUST_DODGE.slowScale));
+    // 패링 슬로우아웃은 히트스톱이 풀린 직후부터 카운트해 여운을 남긴다(TimeFeel.advance).
+    const gameStep = step * this.timeFeel.advance(step);
     // 멈춘 동안에는 아무것도 진행하지 않는다. 눌린 입력은 그대로 남아 있다가 다음 프레임에 처리된다.
     if (gameStep === 0) return;
 
@@ -2448,18 +2367,6 @@ export class GameScene extends Phaser.Scene {
   private get mistThreads(): MistThreads | undefined { return this.mistWeaver?.threads ?? this.holdout?.threads; }
   private get mistEffects(): MistWeaverEffects | undefined { return this.mistWeaver?.effects ?? this.holdout?.effects; }
 
-  /** 섬 장면에서 쓰는 에반·모르간·조안의 연출 동작 그림(불러오기만, 놓는 것은 chapterTwoNpcs와 MistHoldout) */
-  private islandActionNpcs(): typeof FERRY_PEOPLE[number][] {
-    if (this.mapId !== 'mist-island' && this.mapId !== 'ferry-village') return [];
-    const evan = FERRY_PEOPLE.find(n => n.id === 'evan'), morgan = FERRY_PEOPLE.find(n => n.id === 'morgan');
-    if (!evan || !morgan) return [];
-    return [
-      ...['cocoon-kneel', 'cocoon-protect', 'rope-pull-loop'].map(storyAction => ({ ...evan, storyAction })),
-      { ...morgan, storyAction: 'work-loop' },
-      ...['awaken', 'supported-stand'].map(storyAction => ({ ...JOAN, storyAction })),
-    ];
-  }
-
   /** 시온이 쓰러지지 않은 버티기 실패: 그 장면의 대사 뒤 버티기를 처음부터 다시 한다(잔광 없음, 잃는 것 없음). */
   private failHoldout(failure: keyof typeof FAILURE_LINES): void {
     this.bossHud?.hideBar();
@@ -2904,9 +2811,7 @@ export class GameScene extends Phaser.Scene {
       const zoomPeak = Math.max(attackZoomPeak(heaviest, killed, lastKill), staggerBroke ? 1.065 : 1);
       if (zoomPeak > 1) this.triggerCameraZoom(zoomPeak, ATTACK_FEEL.zoomInMs, lastKill ? 240 : ATTACK_FEEL.zoomOutMs);
       if (lastKill) {
-        this.parrySlowOutScaleVal = ATTACK_FEEL.lastKillSlowScale;
-        this.parrySlowOutDur = ATTACK_FEEL.lastKillSlowMs;
-        this.parrySlowOutLeft = ATTACK_FEEL.lastKillSlowMs;
+        this.timeFeel.slowOut(ATTACK_FEEL.lastKillSlowScale, ATTACK_FEEL.lastKillSlowMs);
       }
       if (heaviest === 'counter') {
         this.impacts.screenFlash(0x9fdcff, 0.16);
@@ -3974,9 +3879,7 @@ export class GameScene extends Phaser.Scene {
         // 1·2회 정밀 패링은 슬로우아웃 없이 '탁-탁!' 경쾌하게, 3연속·파훼에서만 여운 슬로우아웃을 건다.
         const slowOut = parrySlowOutFor(chain, chainBreak);
         if (slowOut.durationMs > 0) {
-          this.parrySlowOutScaleVal = slowOut.scale;
-          this.parrySlowOutDur = slowOut.durationMs;
-          this.parrySlowOutLeft = slowOut.durationMs;
+          this.timeFeel.slowOut(slowOut.scale, slowOut.durationMs);
         }
         return true;
       }
@@ -4303,9 +4206,7 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.shake(shakeMs, shakeIntensity);
     this.triggerCameraZoom(BLOCK.zoomUnboundPeak, BLOCK.zoomInMs, 240);
     this.hitStop('unbound');
-    this.parrySlowOutScaleVal = BLOCK.unboundSlowOutScale;
-    this.parrySlowOutDur = BLOCK.unboundSlowOutMs;
-    this.parrySlowOutLeft = BLOCK.unboundSlowOutMs;
+    this.timeFeel.slowOut(BLOCK.unboundSlowOutScale, BLOCK.unboundSlowOutMs);
     this.drawHud();
   }
 
@@ -4423,20 +4324,12 @@ export class GameScene extends Phaser.Scene {
   private hitStop(kind: HitKind): void {
     const ms = hitStopMs(kind);
     const isParry = kind === 'parry' || kind === 'parryHeavy' || kind === 'chainBreak' || kind === 'imperfectGuard';
-    if (ms >= this.hitStopLeft) {
-      this.hitStopLeft = ms;
-      this.hitStopIsParry = isParry;
-    }
+    this.timeFeel.hitStop(ms, isParry);
   }
 
   /** 카메라 줌 펀치(실제 시간 기준). 더 강한 줌이 진행 중이면 약한 줌으로 덮어쓰지 않는다. */
   private triggerCameraZoom(peak: number, inMs = BLOCK.zoomInMs, outMs = BLOCK.zoomOutMs): void {
-    if (peak <= 1) return;
-    if (this.parryZoomElapsed >= 0 && peak < this.parryZoomPeak) return;
-    this.parryZoomElapsed = 0;
-    this.parryZoomPeak = peak;
-    this.parryZoomInMs = inMs;
-    this.parryZoomOutMs = outMs;
+    this.timeFeel.zoom(peak, inMs, outMs);
   }
 
   private bumpHitCombo(add = 1, accent: 'normal' | 'counter' = 'normal'): void {
@@ -4454,7 +4347,7 @@ export class GameScene extends Phaser.Scene {
   private onJustDodge(enemy: Enemy): void {
     const now = this.now;
     this.dodge.markJust(now, this.dodgeCooldownMs(), JUST_DODGE.cooldownRefundRatio);
-    this.slowMotionLeft = JUST_DODGE.slowMs;
+    this.timeFeel.slowMotion(JUST_DODGE.slowMs);
     this.counterTarget = enemy;
     this.heroAttack.openCounter(now);
     this.dodgeButton.setEnabled(this.dodge.ready(now));
@@ -4474,12 +4367,11 @@ export class GameScene extends Phaser.Scene {
     this.nextStepDustAt = 0;
     this.heroAttack.clearStage();
     this.heroInput.dropBlock();
-    this.hitStopIsParry = false;
+    this.timeFeel.clearParryStop();
     this.heroInput.blockReleased();
     this.counterTarget = undefined;
     this.resetHitCombo();
-    this.parryZoomElapsed = -1;
-    this.parryZoomPeak = 1;
+    this.timeFeel.clearZoom();
     this.cameras.main.setZoom(1);
     this.mistWeaver?.threads.clear();
     this.mistWeaver?.effects.clear();
@@ -4910,6 +4802,11 @@ export class GameScene extends Phaser.Scene {
   private set slowedUntil(value: number) { this.heroHurt.slowedUntil = value; }
   private get corrosionMarkUntil(): number { return this.heroHurt.corrosionMarkUntil; }
   private get slowSpeedScale(): number { return this.heroHurt.slowSpeedScale; }
+  private get hitStopLeft(): number { return this.timeFeel.hitStopLeft; }
+  private set hitStopLeft(value: number) { this.timeFeel.hitStopLeft = value; }
+  private get slowMotionLeft(): number { return this.timeFeel.slowMotionLeft; }
+  private set slowMotionLeft(value: number) { this.timeFeel.slowMotionLeft = value; }
+  private get parrySlowOutLeft(): number { return this.timeFeel.slowOutLeft; }
   private get herb(): number { return this.heroHurt.herb; }
   private set herb(value: number) { this.heroHurt.herb = value; }
 
