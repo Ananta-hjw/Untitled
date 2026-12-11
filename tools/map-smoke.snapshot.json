@@ -326,7 +326,9 @@
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "monster-ground"
+   ],
    "companion": null,
    "shade": false,
    "errors": []
@@ -380,7 +382,9 @@
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "monster-ground"
+   ],
    "companion": null,
    "shade": false,
    "errors": []
@@ -409,7 +413,9 @@
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "monster-ground"
+   ],
    "companion": null,
    "shade": false,
    "errors": []
@@ -460,7 +466,8 @@
    },
    "stages": [
     "waterPuddles",
-    "backwoodStage"
+    "backwoodStage",
+    "monster-ground"
    ],
    "companion": null,
    "shade": false,
@@ -1201,7 +1208,9 @@
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "monster-ground"
+   ],
    "companion": null,
    "shade": false,
    "errors": []
@@ -1255,7 +1264,9 @@
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "monster-ground"
+   ],
    "companion": null,
    "shade": false,
    "errors": []
@@ -1284,7 +1295,9 @@
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "monster-ground"
+   ],
    "companion": null,
    "shade": false,
    "errors": []
@@ -1335,7 +1348,8 @@
    },
    "stages": [
     "waterPuddles",
-    "backwoodStage"
+    "backwoodStage",
+    "monster-ground"
    ],
    "companion": null,
    "shade": false,
@@ -2082,7 +2096,9 @@
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "monster-ground"
+   ],
    "companion": null,
    "shade": false,
    "errors": []
@@ -2138,7 +2154,9 @@
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "monster-ground"
+   ],
    "companion": null,
    "shade": false,
    "errors": []
@@ -2167,7 +2185,9 @@
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "monster-ground"
+   ],
    "companion": null,
    "shade": false,
    "errors": []
@@ -2218,7 +2238,8 @@
    },
    "stages": [
     "waterPuddles",
-    "backwoodStage"
+    "backwoodStage",
+    "monster-ground"
    ],
    "companion": null,
    "shade": false,
@@ -2987,7 +3008,9 @@
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "monster-ground"
+   ],
    "companion": null,
    "shade": false,
    "errors": []
@@ -3041,7 +3064,9 @@
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "monster-ground"
+   ],
    "companion": null,
    "shade": false,
    "errors": []
@@ -3070,7 +3095,9 @@
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "monster-ground"
+   ],
    "companion": null,
    "shade": false,
    "errors": []
@@ -3128,7 +3155,8 @@
    },
    "stages": [
     "waterPuddles",
-    "backwoodStage"
+    "backwoodStage",
+    "monster-ground"
    ],
    "companion": null,
    "shade": false,
@@ -4555,7 +4583,9 @@
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "monster-ground"
+   ],
    "companion": null,
    "shade": false,
    "errors": []
@@ -4607,7 +4637,9 @@
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "monster-ground"
+   ],
    "companion": null,
    "shade": false,
    "errors": []
@@ -4839,7 +4871,9 @@
     "x": 230,
     "y": 1540
    },
-   "stages": [],
+   "stages": [
+    "monster-ground"
+   ],
    "companion": null,
    "shade": false,
    "errors": []
@@ -4980,7 +5014,9 @@
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "monster-ground"
+   ],
    "companion": null,
    "shade": false,
    "errors": []
@@ -5080,7 +5116,8 @@
    },
    "stages": [
     "waterPuddles",
-    "backwoodStage"
+    "backwoodStage",
+    "monster-ground"
    ],
    "companion": "kaya",
    "shade": false,

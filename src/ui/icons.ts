@@ -14,7 +14,7 @@ export type IconGroup = 'items' | 'stats' | 'slots';
 
 const URLS = import.meta.glob<string>([
   '../assets/icons/*/*.{png,webp}',
-  '!../assets/icons/items/{short-sword.webp,bronze-helm.png,bronze-bracers.png,scale-armor.png,heron-feather-boots.png,dried-fig.png,dried-fish.webp,travel-biscuit.webp,dor-herb-pouch.png,blue-dew.webp}',
+  '!../assets/icons/items/{short-sword.webp,dried-fig.png,dried-fish.webp,travel-biscuit.webp,dor-herb-pouch.png,blue-dew.webp}',
   '!../assets/icons/stats/{int.png,luk.png}',
 ], { eager: true, query: '?url', import: 'default' });
 

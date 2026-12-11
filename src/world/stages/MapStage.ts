@@ -10,6 +10,8 @@
 //   create   → 연출 객체 만들기 (장면의 create 중 맵을 그린 뒤)
 //   sync?    → 퀘스트가 바뀔 때마다 (refreshQuests)
 //   update?  → 매 프레임 게임 시계로 (dt는 초)
+//   afterEnemies? → 적의 이동과 착지를 반영한 뒤 바닥 효과 갱신
+//   groundSpeedScale? / groundDodgeScale? → 발밑 효과가 주인공 이동과 회피 시작에 적용하는 배율
 //   exitBlock? → 이 맵의 출구를 막는다면 그 까닭
 //   turnBack? → 출구에 닿았을 때 독백으로 되돌려 보낸다면 그 대사와 물러설 자리
 //   spots?   → 맵에 더하는 자리(배 타기, 침대 …). 사람을 세울 때 한 번
@@ -20,6 +22,7 @@
 //   talked?  → 대화가 끝나고 퀘스트 변화를 반영한 뒤 (모든 연출에 알린다)
 //   destroy? → 장면이 끝날 때 (scene.restart 포함)
 import type Phaser from 'phaser';
+import type { Enemy } from '../../combat/Enemy';
 import type { Npc } from '../../entities/Npc';
 import type { StageContext } from '../../scenes/game/GameContext';
 import type { DialogueLine } from '../../story/dialogues';
@@ -46,6 +49,9 @@ export interface StageTalk {
 export interface MapStage {
   sync?(quests: QuestState): void;
   update?(now: number, dt: number): void;
+  afterEnemies?(now: number, enemies: readonly Enemy[]): void;
+  groundSpeedScale?(x: number, y: number, now: number): number;
+  groundDodgeScale?(x: number, y: number, now: number): number;
   exitBlock?(exit: MapExit, quests: QuestState): string | undefined;
   turnBack?(exit: MapExit, quests: QuestState, hero: Point): TurnBack | undefined;
   spots?(quests: QuestState): readonly Interactable[];

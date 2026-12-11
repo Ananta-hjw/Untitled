@@ -2,11 +2,23 @@ import Phaser from 'phaser';
 import type { QuestState } from '../story/quests';
 import { arinPot, outletOpen, snareStep } from '../story/chapterThreeSides';
 import { ARIN_POT } from './willowVillage';
+import droopingPotUrl from '../assets/maps/willow-village/quest-art/arin-pot-drooping.webp?url';
+import uprightPotUrl from '../assets/maps/willow-village/quest-art/arin-pot-upright.webp?url';
+
+const ARIN_POT_TEXTURES = {
+  drooping: 'arin-pot-drooping',
+  upright: 'arin-pot-upright',
+} as const;
+
+export function preloadArinPot(scene: Phaser.Scene): void {
+  if (!scene.textures.exists(ARIN_POT_TEXTURES.drooping)) scene.load.image(ARIN_POT_TEXTURES.drooping, droopingPotUrl);
+  if (!scene.textures.exists(ARIN_POT_TEXTURES.upright)) scene.load.image(ARIN_POT_TEXTURES.upright, uprightPotUrl);
+}
 import { BACKWOOD_TRAIL, OUTLET_STREAMS, SPRING, SPRING_OUTLETS, type OutletId } from './pondBackwood';
 
 /**
- * 연못골 뒷숲을 코드로 그린다 (3장 서브 「카야의 덫」, 그림이 오기 전까지):
- * 숲길과 그 위의 젖은 덩굴이 자국, 돌 테두리 안의 옛 샘, 물꼬 둘을 막은 물풀 뭉치, 물꼬를 튼 뒤 개울로 흘러가는 물.
+ * 연못골 뒷숲 바닥 위에 퀘스트 상태에 따라 변하는 샘과 자국을 그린다 (3장 서브 「카야의 덫」):
+ * 숲길 위의 젖은 덩굴이 자국, 돌 테두리 안의 옛 샘, 물꼬 둘을 막은 물풀 뭉치, 물꼬를 튼 뒤 개울로 흘러가는 물.
  * 샘과 물꼬는 퀘스트 단계(chapterThreeSides.ts outletOpen)에 맞춰 sync()로 다시 그린다.
  */
 export class BackwoodStage {
@@ -24,15 +36,6 @@ export class BackwoodStage {
 
   private drawGround(): void {
     const g = this.ground;
-    const stroke = (width: number, color: number, alpha: number) => {
-      g.lineStyle(width, color, alpha);
-      g.beginPath();
-      g.moveTo(BACKWOOD_TRAIL[0]!.x, BACKWOOD_TRAIL[0]!.y);
-      for (const p of BACKWOOD_TRAIL.slice(1)) g.lineTo(p.x, p.y);
-      g.strokePath();
-    };
-    stroke(140, 0x8c7a56, 0.45);
-    stroke(100, 0xa89470, 0.5);
     // 샘을 두른 옛 돌 테두리
     g.fillStyle(0x7d7f74, 0.9).fillEllipse(SPRING.x, SPRING.y + 6, SPRING.rx * 2 + 46, SPRING.ry * 2 + 34);
     g.fillStyle(0x9a9c8e, 0.9).fillEllipse(SPRING.x, SPRING.y, SPRING.rx * 2 + 30, SPRING.ry * 2 + 22);
@@ -100,43 +103,19 @@ export class BackwoodStage {
  * 물을 준 그날 밤까지는 흰 꽃이 고개를 숙이고 있다가 아침부터 고개를 든다.
  */
 export class ArinPotStage {
-  private readonly g: Phaser.GameObjects.Graphics;
-  private shown: ReturnType<typeof arinPot> | 'none' = 'none';
+  private readonly image: Phaser.GameObjects.Image;
+  private shown?: ReturnType<typeof arinPot>;
 
   constructor(scene: Phaser.Scene) {
-    this.g = scene.add.graphics().setDepth(ARIN_POT.y);
+    this.image = scene.add.image(ARIN_POT.x, ARIN_POT.y, ARIN_POT_TEXTURES.drooping)
+      .setOrigin(.5, 1).setDepth(ARIN_POT.y).setName('arin-flowerpot').setVisible(false);
   }
 
   sync(state: QuestState): void {
     const pot = arinPot(state);
     if (pot === this.shown) return;
     this.shown = pot;
-    const g = this.g.clear();
-    if (!pot) return;
-    const { x, y } = ARIN_POT;
-    g.fillStyle(0x000000, 0.2).fillEllipse(x, y, 56, 16);
-    // 이 빠진 질그릇 화분
-    g.fillStyle(0xa65a35, 1);
-    g.beginPath();
-    g.moveTo(x - 24, y - 40); g.lineTo(x + 24, y - 40); g.lineTo(x + 17, y); g.lineTo(x - 17, y);
-    g.closePath();
-    g.fillPath();
-    g.fillStyle(0xc27449, 1).fillRect(x - 28, y - 48, 56, 10);
-    g.fillStyle(0x5a3a24, 1).fillTriangle(x + 12, y - 48, x + 22, y - 48, x + 18, y - 40);
-    // 줄기와 흰 꽃 (고개 숙임: 꽃이 옆으로 휘어 아래를 본다)
-    const upright = pot === 'upright';
-    const head = upright ? { x, y: y - 96 } : { x: x + 22, y: y - 70 };
-    g.lineStyle(4, 0x4f8a47, 1);
-    g.beginPath();
-    g.moveTo(x, y - 48);
-    if (upright) g.lineTo(head.x, head.y);
-    else { g.lineTo(x + 6, y - 80); g.lineTo(head.x, head.y); }
-    g.strokePath();
-    g.fillStyle(0x6fae5a, 1).fillEllipse(x - 10, y - 66, 18, 8).fillEllipse(x + 10, y - 60, 16, 7);
-    for (let a = 0; a < 5; a++) {
-      const ang = (a * Math.PI * 2) / 5 - Math.PI / 2 + (upright ? 0 : 0.6);
-      g.fillStyle(0xffffff, 1).fillCircle(head.x + Math.cos(ang) * 8, head.y + Math.sin(ang) * (upright ? 8 : 6), 6.5);
-    }
-    g.fillStyle(0xf0c24a, 1).fillCircle(head.x, head.y, 4);
+    this.image.setVisible(pot !== undefined);
+    if (pot) this.image.setTexture(ARIN_POT_TEXTURES[pot]).setScale(0.24);
   }
 }

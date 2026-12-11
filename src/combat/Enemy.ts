@@ -164,7 +164,7 @@ export class Enemy {
   /** 수로지기: 지금까지 시작한 공격 수(짝수 번째는 물대포, 홀수 번째는 몸 굴리기)와 이번 공격이 굴러 오는지 */
   private keeperAttacks = 0;
   private keeperRoll = false;
-  /** 물풀 덩굴이가 덮친 뒤 떨어진 자리. 씬이 가져가 물웅덩이를 남긴다(takeLanding). */
+  /** 땅에 효과를 남기는 적의 착지 위치. takeLanding으로 한 번만 가져간다. */
   private landing?: { x: number; y: number };
   /** 정원지기(combat/undyingGardener.ts): 지금 쓰는 기술, 다음 기술을 쓸 수 있는 때, 바로 앞에 쓴 기술 */
   private garden?: GardenCast;
@@ -1465,6 +1465,7 @@ export class Enemy {
           area.move(c.x, c.y, this.aim.x * distance, this.aim.y * distance, this.scratch);
           c.placeAt(this.scratch.x, this.scratch.y);
           this.chargeProgress = progress;
+          if (progress === 1 && this.kind === 'drifting-weight') this.landing = { x: c.x, y: c.y };
           if (!this.strikeLanded) {
             this.lastStrikeAt = time;
             this.strikeLanded = onStrike(this, { fromX, fromY, toX: c.x, toY: c.y,

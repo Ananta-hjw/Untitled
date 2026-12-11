@@ -2,7 +2,8 @@
 import { WHITE_FLOWER_QUEST, pilgrimRoadOpen, renMapBought } from '../../story/chapterThree';
 import joanRowUrl from '../../assets/maps/willow-village/quest-art/joan-solo-row.webp?url';
 import joanRowData from '../../assets/maps/willow-village/quest-art/joan-solo-row-frames.json';
-import { ArinPotStage } from '../SideQuestStage';
+import { ARIN_QUEST, arinStep } from '../../story/chapterThreeSides';
+import { ArinPotStage, preloadArinPot } from '../SideQuestStage';
 import type { StageDefinition } from './MapStage';
 
 export const JOAN_SOLO_ROW = { key: 'willow-joan-solo-row', url: joanRowUrl, ...joanRowData };
@@ -39,9 +40,16 @@ export const ARIN_SCAR_STAGE: StageDefinition = {
 
 export const ARIN_POT_STAGE: StageDefinition = {
   id: 'arin-pot',
+  preload: preloadArinPot,
   create(ctx) {
     const pot = new ArinPotStage(ctx.scene);
-    return { sync: quests => pot.sync(quests) };
+    return {
+      sync: quests => pot.sync(quests),
+      dialoguePoses: ({ npc, result }) => npc === 'arin' && result?.progressed?.id === ARIN_QUEST
+        && arinStep(result.state) === 14
+        ? ['drawings-held', 'drawings-open', 'drawings-offer', 'drawings-hold']
+        : undefined,
+    };
   },
 };
 

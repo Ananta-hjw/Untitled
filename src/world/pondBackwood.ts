@@ -5,8 +5,8 @@ import type { VillageProp } from './villageLayout.ts';
 /**
  * 연못골 뒷숲 (3장 서브 「카야의 덫」, docs/story-chapter3.md "서브 2").
  * 연못골 북쪽 끝에서 이어지는 작은 숲. 정원지기가 쓰러질 때 넘친 물이 숲 아래 옛 샘터로 빠져 고였다.
- * 땅 원화가 아직 없어 공용 땅 텍스처(색만 바꾼다)와 기존 소품으로 만든 임시 맵이다(3432×2288).
- * 덩굴이 자국, 물풀에 막힌 샘과 물꼬 둘, 물꼬를 튼 뒤의 개울은 world/BackwoodStage.ts가 코드로 그린다.
+ * 3432×2288 바닥 원화를 원본 크기로 놓고 기존 나무와 바위를 소품으로 얹는다.
+ * 덩굴이 자국, 물풀에 막힌 샘과 물꼬 둘, 물꼬를 튼 뒤의 개울은 world/SideQuestStage.ts가 코드로 그린다.
  *
  *  - 남쪽 가운데 왼쪽: 연못골로 돌아가는 숲길 입구.
  *  - 숲길은 북동쪽으로 올라가 옛 샘터에 닿는다. 길가에 물풀 덩굴이가 끌고 간 젖은 자국이 이어진다.
@@ -73,7 +73,6 @@ export const POND_BACKWOOD: GameMap = {
   buildings: [],
   obstacles: [SPRING_BODY],
   npcs: [],
-  groundTint: 0xa9c99c,
   spawn: BACKWOOD_ENTRY,
   enemies: [
     // 숲길 둘레: 물풀 덩굴이와 샘물 달팽이 (샘터 결계 자리는 비운다)
