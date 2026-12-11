@@ -1,14 +1,9 @@
 import { outdoorArtBounds } from '../world/maps';
-import { eastPassLadderMap, PASS_LADDER_BOTTOM, PASS_LADDER_BOTTOM_HINT, PASS_LADDER_KEY, PASS_LADDER_PROP, PASS_LADDER_TOP } from '../world/eastPass';
-import { FERRY_BACK_GATE_KEY, FERRY_BACK_GATE_PROP, FERRY_GATE_LATCH, ferrySwampShortcutMap, SWAMP_DECK_KEY, SWAMP_DECK_PROP,
-  SWAMP_GATE_LATCH } from '../world/ferrySwampShortcuts';
 import { FISHER_REUNION_ART, preloadStorySpotArt } from '../world/ferryVillageArt';
 import { FERRY_EAST_BANK_BOAT } from '../world/eastBank';
 import { mapPoint } from '../world/mapScale';
 import { interiorArtRect } from '../world/interiors';
 import Phaser from 'phaser';
-import { App } from '@capacitor/app';
-import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
 import { attackBladeSweep, bladeHitsEllipse, type Blade } from '../combat/blade';
 import { CombatEffects, type AttackEffect } from '../combat/CombatEffects';
 import { Enemy, type HazardKind } from '../combat/Enemy';
@@ -28,6 +23,9 @@ import { HeroDodge, dodgeCooldownMs } from './game/hero/HeroDodge';
 import { HeroAttack, aimAttack, lungeDistanceFor } from './game/hero/HeroAttack';
 import { HeroGuard } from './game/hero/HeroGuard';
 import { HeroHurt, mitigatedTaken, type TakenScales } from './game/hero/HeroHurt';
+import { WorldGates, type WorldGatesHost } from './game/systems/WorldGates';
+import { EconomyUi, type EconomyUiHost } from './game/systems/EconomyUi';
+import { GameUi, type GameUiHost } from './game/GameUi';
 import { critMultiplier, gameTimeScale, heavierKind, hitStopMs, strikeKind, type HitKind, type StrikeHitKind } from '../combat/hitFeel';
 import {
   addResonanceParts,
@@ -69,11 +67,10 @@ import {
   BLOCK,
 } from '../config';
 import { DUSK_MOTH_LEVEL, levelHint, spawnLevel, xpForKill } from '../combat/monsterLevel';
-import { STAT_IDS, STAT_INFO, allocate, deriveStats, pointsLeft, totalStats, type DerivedStats, type StatId } from '../entities/attributes';
+import { deriveStats, pointsLeft, totalStats, type DerivedStats, type StatId } from '../entities/attributes';
 import { newCharacter, type CharacterData } from '../entities/characterData';
 import {
-  CURRENT_CHAPTER_MAX_RANK, GEAR, MAX_RANK, SLOT_INFO, armorAppearanceRank, equip, gearBonus,
-  rankLabel, unequip, weaponAppearanceLabel, weaponAppearanceName,
+  GEAR, SLOT_INFO, armorAppearanceRank, equip, gearBonus, unequip,
   type EnhanceSlotId, type GearId, type GearShopId,
   gearScales,
 } from '../items/equipment';
@@ -85,7 +82,7 @@ import { Character } from '../entities/Character';
 import { addXp, statsForLevel, xpToNext, type LevelStats, type Progress } from '../entities/progression';
 import { browserStorage, loadProgress, saveProgress, type SaveStorage } from '../entities/saveData';
 import { ActionButton } from '../ui/ActionButton';
-import { actionIcon, createActionIcons, type ActionIcon } from '../ui/actionIcons';
+import { actionIcon, type ActionIcon } from '../ui/actionIcons';
 import { VirtualJoystick } from '../ui/VirtualJoystick';
 import { HERO_SPRITE_HEIGHT, HeroSprite, preloadHeroSprite } from '../entities/HeroSprite';
 import { attackVector, dodgeFacingFor, insideAttackLane, insideDiagonalReach, insideFrontReach, insideUpDiagonalReach, movementFacing, strikePoseStart, type Facing } from '../entities/heroFrames';
@@ -101,7 +98,6 @@ import { RAID_MORNING, Transitions, type MorningCaption, type TransitionHost } f
 import { InteractionSystem, type InteractionHost } from './game/systems/InteractionSystem';
 import { TalkFlow, type TalkHost } from './game/TalkFlow';
 import { MAPS, START_MAP, findExit, isMapId, isTownMap, mapObstacles, type GameMap, type MapExit, type MapId, type Point } from '../world/maps';
-import { FOREST_BRIDGE_LEVER, ROWEN_SHORTCUT_KEY, ROWEN_SHORTCUT_PROP, rowenShortcutMap } from '../world/rowenShortcut';
 import { mapPreview } from '../ui/mapPreview';
 import { Hud, ORBS, type HudAbsorbInfo } from '../ui/Hud';
 import { DamageNumbers } from '../ui/DamageNumbers';
@@ -110,7 +106,7 @@ import { PauseMenu } from '../ui/PauseMenu';
 import { TITLE_FADE_MS } from './TitleScene';
 import { IDLE_FPS, PLAY_FPS, frameRate } from '../core/frameRate';
 import { resonanceSpeed, chargeOnParry, orbFill } from '../combat/resonance';
-import { BUTTON_RADIUS, JOYSTICK_REST, SKILL_SLOT_COUNT, combatButtonLayout, joystickRestPosition, joystickZone } from '../ui/buttonLayout';
+import { SKILL_SLOT_COUNT } from '../ui/buttonLayout';
 import { SKILLS, SKILL_SAVE_KEY, learnSkill, parseSkills, serializeSkills, type SkillId, type SkillState } from '../entities/skills';
 import { OpeningDirector } from './OpeningDirector';
 import { OPENING_SAVE_KEY, shouldPlayOpening } from '../story/opening';
@@ -134,18 +130,18 @@ import { NightBellStage } from './NightBellStage';
 import type { StealthStage } from '../world/StealthStage';
 import { DeathPanel } from '../ui/DeathPanel';
 import { deathReport, emptyDamageLog, recordDamage, type DamageLog } from '../combat/damageLog';
-import { justDodgeWindowMs, loadSettings, saveSettings, sizeScale, type Settings } from '../ui/settingsData';
+import { justDodgeWindowMs, sizeScale, type Settings } from '../ui/settingsData';
 import { HERO_NAME, type DialogueLine } from '../story/dialogues';
 import { type Interactable } from '../world/interactables';
 import { MARKER_STYLE, Npc, preloadNpcs, type NpcCombatActs } from '../entities/Npc';
 import { blessDamageScale, type NpcCombatAlly } from '../entities/npcCombat';
 import { preloadNpcStoryActions, SIA_UNLIT_LANTERN } from '../entities/npcStoryActions';
 import { BRONZE_ART, placeBronzeProp, preloadBronzeArt, registerBronzeArt } from '../world/bronzeArt';
-import { NPCS, nextStressCount, stressNpcs } from '../world/npcs';
+import { NPCS, stressNpcs } from '../world/npcs';
 import { drawFerryArtPreview, preloadFerryArtPreview } from '../world/ferryArtPreview';
 import { chapterTwoPreviewNpcs, isCastPreviewGroup, isFerryArtPreview, previewCastNpcs, type CastPreviewGroup } from '../world/chapterTwoNpcs';
 import { swampMawActive, WAREHOUSE_CAUGHT_LINES, RIVERBANK_HERO } from '../story/chapterTwo';
-import { FERN, chapterTwoNpcs, chapterTwoSpots, ferryBackGateUnlocked, FERRY_PEOPLE, FERRY_INN, FERRY_NIGHT_START, FERRY_NIGHT_LEVEL, ferryNight, ferryNightSpawns, ferryNightStep, riverAnglerPreload, RIVER_ANGLER_LEVEL, fernMothHunt } from '../story/chapterTwo';
+import { FERN, chapterTwoNpcs, chapterTwoSpots, FERRY_PEOPLE, FERRY_INN, FERRY_NIGHT_START, FERRY_NIGHT_LEVEL, ferryNight, ferryNightSpawns, ferryNightStep, riverAnglerPreload, RIVER_ANGLER_LEVEL, fernMothHunt } from '../story/chapterTwo';
 import { PerfOverlay } from '../ui/PerfOverlay';
 import { Minimap } from '../ui/Minimap';
 import { QuestTracker } from '../ui/QuestTracker';
@@ -198,17 +194,15 @@ import { GUARDS, guardsForMap } from '../world/guards';
 import { defenderRecovery, loadDefenderInjuries, saveDefenderInjuries } from '../story/defenderRecovery';
 import type { NpcId } from '../world/npcs';
 import { FLASK, flaskHeal, flaskMax, type FlaskState } from '../items/healFlask';
-import { ITEM_ICON_TEXTURE, preloadItemIcons, registerItemIcons } from '../ui/itemIcons';
+import { preloadItemIcons, registerItemIcons } from '../ui/itemIcons';
 import { ItemPanel, type PanelAction } from '../ui/ItemPanel';
 import { WorldMap } from '../ui/WorldMap';
 import { ExitHint } from '../ui/ExitHint';
 import { DoorVisuals } from '../ui/DoorVisuals';
 import { VISITED_SAVE_KEY, parseVisited, regionOf, serializeVisited, type RegionId } from '../world/worldMap';
-import { LEGACY_GATE_KEYS, WORLD_GATES_SAVE_KEY, emptyWorldGates, gateOpened, migrateLegacyGates, openGate, parseWorldGates,
-  serializeWorldGates, type WorldGateState } from '../world/gates';
-import { ITEMS, buy, enemyDrop, sell, type Inventory, type ItemId, type ShopId, type UseStatus } from '../items/inventory';
+import { type Inventory, type ItemId, type ShopId, type UseStatus } from '../items/inventory';
 import { ProgressEffects } from '../ui/ProgressEffects';
-import { UpgradeCelebration, type UpgradeRow } from '../ui/UpgradeCelebration';
+import { UpgradeCelebration } from '../ui/UpgradeCelebration';
 
 /** 고개의 쉼터에서 하룻밤을 보낼 때 화면이 어두워지고 밝아지는 시간 (ms, 연출만) */
 /** 일반 휴식(시온의 집·여관·쉼터)에서 화면이 스르르 어두워졌다 밝아지는 시간 (ms, 연출만) */
@@ -254,13 +248,10 @@ interface SceneData {
 export class GameScene extends Phaser.Scene {
   private player!: Character;
   private effects!: CombatEffects;
-  private joystick!: VirtualJoystick;
   private walkArea!: WalkArea;
   /** 연출이 `addObstacles`로 더한 장애물. 지름길이 열려 맵 장애물을 다시 만들 때 함께 되살린다. */
   private stageObstacles: Obstacle[] = [];
-  private attackButton!: ActionButton;
   private enemies: Enemy[] = [];
-  private attackKeys: Phaser.Input.Keyboard.Key[] = [];
   /** 게임 시계(ms). update()에서만 흐른다. */
   private now = 0;
   private enemyRespawns: Array<{ at: number; enemy: Enemy }> = [];
@@ -314,10 +305,6 @@ export class GameScene extends Phaser.Scene {
   /** 연속 히트 카운터와 반격 돌진 일섬의 우선 목표 적 */
   private hitCombo: HitComboState = { count: 0, lastAt: -Infinity };
   private counterTarget?: Enemy;
-  private dodgeButton!: ActionButton;
-  /** 막기 버튼(누르고 있는 동안 막는다) */
-  private blockButton?: ActionButton;
-  private blockKeys: Phaser.Input.Keyboard.Key[] = [];
   /** 현재 히트스톱이 패링·막기에서 비롯됐는지(연속 막기 입력 시 즉시 해제 가능) */
   private hitStopIsParry = false;
   /** 정밀 패링·차지 패링 히트스톱 뒤 짧은 여운 슬로우아웃(실제 시간 ms) */
@@ -339,7 +326,6 @@ export class GameScene extends Phaser.Scene {
   private readonly combatAudio = new CombatAudio();
   /** 막는 동안 주인공 앞에 그리는 방패 빛 */
   private shield?: Phaser.GameObjects.Graphics;
-  private dodgeKeys: Phaser.Input.Keyboard.Key[] = [];
   /** 회피 진행·무적·재사용 대기·저스트 회피 판정 자리(11단계 ②). init()에서 새로 만든다. */
   private dodge!: HeroDodge;
   /** 느린 화면이 끝날 때까지 남은 실제 시간(ms) */
@@ -350,22 +336,13 @@ export class GameScene extends Phaser.Scene {
   private impacts!: ImpactEffects;
   /** 넉백으로 미끄러지는 캐릭터가 마지막으로 먼지를 일으킨 시각 */
   private readonly slideDustAt = new WeakMap<Character, number>();
-  private hud!: Hud;
   private damageNumbers!: DamageNumbers;
   private progressEffects!: ProgressEffects;
   private upgradeCelebration?: UpgradeCelebration;
   private dialogue!: DialogueBox;
   private primaryAction: ActionIcon = 'attack';
-  private pauseButton!: ActionButton;
-  private pauseMenu!: PauseMenu;
-  private pauseKeys: Phaser.Input.Keyboard.Key[] = [];
-  /** 조작 설정. 바꿀 때마다 기기에 저장한다. */
-  private settings!: Settings;
   /** 설정에 따른 저스트 회피 인정 시간(ms) */
   private justDodgeWindow = JUST_DODGE.windowMs;
-  /** 안드로이드 뒤로가기 버튼 리스너 (앱에서만 동작) */
-  private backButtonListener?: Promise<PluginListenerHandle>;
-  private talkKeys: Phaser.Input.Keyboard.Key[] = [];
   /** 말풍선 표시. 대화할 수 있는 대상 위에 뜬다. */
   private talkMarker!: Phaser.GameObjects.Text;
   /** 플레이어의 레벨과 경험치. 쓰러져도 잃지 않고, 바뀔 때마다 기기에 저장한다. */
@@ -374,9 +351,6 @@ export class GameScene extends Phaser.Scene {
   /** 레벨·능력치·장비로 계산한 전투 수치. 바뀔 때마다 recomputeStats()로 다시 만든다. */
   private derived: DerivedStats = deriveStats(1, totalStats(newCharacter().alloc));
   private characterPanel?: CharacterPanel;
-  private returnToPause = false;
-  private characterButton?: ActionButton;
-  private characterKeys: Phaser.Input.Keyboard.Key[] = [];
   private storage?: SaveStorage;
   private arrivalFadeInMs?: number;
   private fromTitle = false;
@@ -440,14 +414,9 @@ export class GameScene extends Phaser.Scene {
   /** 공명: 게이지·저장·끝나는 시각·버튼·금빛 고리 (scenes/game/systems/ResonanceSystem.ts). init에서 새로 만든다. */
   private resonance!: ResonanceSystem;
   private carriedResonance?: number;
-  /** 공격 버튼 둘레의 기술 칸 넷. 기술은 배우면 칸에 넣는다(지금은 모두 비어 있다). 키 1~4. */
-  private skillButtons: ActionButton[] = [];
   private skillSlots: (SkillId | null)[] = [];
   /** 배운 기술 (저장). skillSlots는 그 칸 배치를 그대로 쓴다. */
   private learnedSkills: SkillId[] = [];
-  /** 지금 연 상점 (물품 창의 구매가 이 상점의 물건만 산다) */
-  private shopId: ShopId = 'merina';
-  private skillKeys: Phaser.Input.Keyboard.Key[] = [];
   /** 다른 맵으로 옮겨 가는 중(화면이 어두워지는 동안). 그동안 게임은 멈춘다. */
   private traveling = false;
   /** 막힌 출구에 닿았을 때 안내 콜아웃 중복 방지 시각 */
@@ -477,26 +446,50 @@ export class GameScene extends Phaser.Scene {
   private chapterShade?: Phaser.GameObjects.Graphics;
   /** 마을의 가게 문 위 퀘스트 표시: 안에 있는 사람의 표시를 문 위에 보여 준다. */
   private doorMarkers: Array<{ spot: Interactable; text: Phaser.GameObjects.Text; npcs: NpcId[]; marker?: QuestMarker }> = [];
-  private minimap?: Minimap;
-  private questTracker?: QuestTracker;
-  /** 퀘스트 창 (추적 목록을 누르거나 O) */
-  private questJournal?: QuestJournal;
-  private questKeys: Phaser.Input.Keyboard.Key[] = [];
   /** 골드·가방·물약 병과 그 저장 (scenes/game/systems/EconomySystem.ts) */
   private economy!: EconomySystem;
   private itemPanel?: ItemPanel;
-  /** 전체 지도 화면과 가 본 지역 (기기에 따로 저장) */
-  private worldMap?: WorldMap;
-  private exitHint?: ExitHint;
   private doorVisuals?: DoorVisuals;
   private visited = new Set<RegionId>();
-  /** 지름길·숨은 구역 열림 기록 (world/gates.ts) */
-  private worldGates: WorldGateState = emptyWorldGates();
-  private mapKeys: Phaser.Input.Keyboard.Key[] = [];
-  private potionButton?: ActionButton;
-  private potionKeys: Phaser.Input.Keyboard.Key[] = [];
+  /** 지름길·사다리·창고 뒷문과 그 열림 기록 (scenes/game/systems/WorldGates.ts). init에서 새로 만든다. */
+  private gates!: WorldGates;
+  private economyUi!: EconomyUi;
+  /** 버튼·조이스틱·키·HUD·일시정지 메뉴와 설정·미니맵·퀘스트 표시·월드맵·출구 안내 (scenes/game/GameUi.ts). init에서 새로 만든다. */
+  private ui!: GameUi;
+  /** 브라우저 테스트와 장면의 옛 이름: 화면 틀이 만든 것은 GameUi에 있다. */
+  private get joystick(): VirtualJoystick { return this.ui.joystick; }
+  private get attackButton(): ActionButton { return this.ui.attackButton; }
+  private get dodgeButton(): ActionButton { return this.ui.dodgeButton; }
+  /** 막기 버튼(누르고 있는 동안 막는다) */
+  private get blockButton(): ActionButton | undefined { return this.ui.blockButton; }
+  private get potionButton(): ActionButton | undefined { return this.ui.potionButton; }
+  /** 공격 버튼 둘레의 기술 칸 넷. 기술은 배우면 칸에 넣는다(지금은 모두 비어 있다). 키 1~4. */
+  private get skillButtons(): ActionButton[] { return this.ui.skillButtons; }
+  private get pauseButton(): ActionButton { return this.ui.pauseButton; }
+  private get characterButton(): ActionButton | undefined { return this.ui.characterButton; }
+  private get hud(): Hud { return this.ui.hud; }
+  private get pauseMenu(): PauseMenu { return this.ui.pauseMenu; }
+  /** 조작 설정. 바꿀 때마다 기기에 저장한다. */
+  private get settings(): Settings { return this.ui.settings; }
+  private get minimap(): Minimap | undefined { return this.ui.minimap; }
+  private get questTracker(): QuestTracker | undefined { return this.ui.questTracker; }
+  /** 퀘스트 창 (추적 목록을 누르거나 O) */
+  private get questJournal(): QuestJournal | undefined { return this.ui.questJournal; }
+  /** 전체 지도 화면 */
+  private get worldMap(): WorldMap | undefined { return this.ui.worldMap; }
+  private get exitHint(): ExitHint | undefined { return this.ui.exitHint; }
+  private get attackKeys(): Phaser.Input.Keyboard.Key[] { return this.ui.attackKeys; }
+  private get blockKeys(): Phaser.Input.Keyboard.Key[] { return this.ui.blockKeys; }
+  private get talkKeys(): Phaser.Input.Keyboard.Key[] { return this.ui.talkKeys; }
+  private get dodgeKeys(): Phaser.Input.Keyboard.Key[] { return this.ui.dodgeKeys; }
+  private get pauseKeys(): Phaser.Input.Keyboard.Key[] { return this.ui.pauseKeys; }
+  private get questKeys(): Phaser.Input.Keyboard.Key[] { return this.ui.questKeys; }
+  private get potionKeys(): Phaser.Input.Keyboard.Key[] { return this.ui.potionKeys; }
+  private get skillKeys(): Phaser.Input.Keyboard.Key[] { return this.ui.skillKeys; }
+  private get characterKeys(): Phaser.Input.Keyboard.Key[] { return this.ui.characterKeys; }
+  private get mapKeys(): Phaser.Input.Keyboard.Key[] { return this.ui.mapKeys; }
+  private get keys() { return this.ui.keys; }
   private readonly boundsScratch = new Phaser.Geom.Rectangle();
-  private keys?: Record<'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd', Phaser.Input.Keyboard.Key>;
   private readonly input2 = new Phaser.Math.Vector2();
   private readonly scratch = new Phaser.Math.Vector2();
 
@@ -577,7 +570,9 @@ export class GameScene extends Phaser.Scene {
     this.cutscenes = new Cutscenes(this.cutsceneHost());
     this.allies = new AllySystem(this.allyHost);
     this.claimStepFlaskCharges();
-    this.worldGates = this.loadWorldGates();
+    this.gates = new WorldGates(this.storage, this.registry);
+    this.economyUi = new EconomyUi(this.economy, this.economyUiHost());
+    this.ui = new GameUi(this.gameUiHost());
     // 들어온 지역을 가 본 곳으로 기록한다.
     this.visited = this.loadVisited();
     if (this.mapId !== 'east-bank' && !this.visited.has(regionOf(this.mapId))) {
@@ -647,13 +642,7 @@ export class GameScene extends Phaser.Scene {
       this.playOpening = false;
     }
     if (!previewGroup && !(this.mapId === 'reed-swamp' && this.previewMonsterKey)) {
-      if (this.mapId === 'east-pass') {
-        this.map = eastPassLadderMap(this.map, this.shortcutOpened(PASS_LADDER_KEY));
-      } else if (this.mapId === 'ferry-village' || this.mapId === 'reed-swamp') {
-        this.map = ferrySwampShortcutMap(this.map, this.ferryBackGateOpened(), this.shortcutOpened(SWAMP_DECK_KEY));
-      } else {
-        this.map = rowenShortcutMap(this.map, this.shortcutOpened(ROWEN_SHORTCUT_KEY));
-      }
+      this.map = this.gates.mapFor(this.mapId, this.map, this.quests);
     }
     this.playFestival = !this.playOpening && shouldPlayFestival({ map: this.mapId, quests: this.quests, saved: festival });
   }
@@ -674,7 +663,6 @@ export class GameScene extends Phaser.Scene {
     this.guard = new HeroGuard<Enemy>();
     this.heroHurt = new HeroHurt();
     this.stageObstacles = [];
-    this.shopId = 'merina';
     this.upgradeCelebration = undefined;
     this.potionPracticePrepared = false;
     this.resonancePracticePrepared = false;
@@ -691,23 +679,10 @@ export class GameScene extends Phaser.Scene {
     this.storyProps = undefined;
     this.chapterShade = undefined;
     this.doorMarkers = [];
-    // 지난 장면의 UI는 재시작 때 사라지므로 새로 만들 때까지 비워 둔다.
-    this.minimap = undefined;
-    this.questTracker = undefined;
-    this.questJournal = undefined;
-    this.questKeys = [];
+    // 지난 장면의 창은 재시작 때 사라지므로 새로 만들 때까지 비워 둔다.
     this.itemPanel = undefined;
-    this.worldMap = undefined;
-    this.exitHint = undefined;
     this.doorVisuals = undefined;
     this.visited = new Set();
-    this.worldGates = emptyWorldGates();
-    this.mapKeys = [];
-    this.potionButton = undefined;
-    this.potionKeys = [];
-    this.attackKeys = [];
-    this.dodgeKeys = [];
-    this.keys = undefined;
     this.now = 0;
     this.lastExitBlockCalloutAt = -Infinity;
     this.attackTrace = undefined;
@@ -716,17 +691,10 @@ export class GameScene extends Phaser.Scene {
     this.input2.set(0, 0);
     this.scratch.set(0, 0);
     this.enemyRespawns = [];
-    this.talkKeys = [];
-    this.pauseKeys = [];
     this.progress = { level: 1, xp: 0 };
     this.stats = statsForLevel(1);
     this.derived = deriveStats(1, totalStats(newCharacter().alloc));
     this.characterPanel = undefined;
-    this.returnToPause = false;
-    this.characterButton = undefined;
-    this.characterKeys = [];
-    this.blockButton = undefined;
-    this.blockKeys = [];
     this.hitStopIsParry = false;
     this.moveVel = { vx: 0, vy: 0 };
     this.nextStepDustAt = 0;
@@ -759,10 +727,8 @@ export class GameScene extends Phaser.Scene {
     this.playFestival = false;
     this.waterPuddles = undefined;
     this.carriedResonance = undefined;
-    this.skillButtons = [];
     this.skillSlots = Array<SkillId | null>(SKILL_SLOT_COUNT).fill(null);
     this.learnedSkills = [];
-    this.skillKeys = [];
   }
 
   preload(): void {
@@ -852,52 +818,27 @@ export class GameScene extends Phaser.Scene {
       .setDepth(DEPTH_LIGHTING + 4)
       .setResolution(2)
       .setVisible(false);
-    this.buildPause();
-    this.minimap = new Minimap(this, this.map);
-    this.questTracker = new QuestTracker(this, () => this.openQuestJournal());
-    this.questJournal = new QuestJournal(this, () => this.onResume());
-    this.questKeys = this.input.keyboard ? [this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.O)] : [];
+    // 화면 틀(scenes/game/GameUi.ts)은 그리는 순서를 지키려고 몇 번에 나눠 만든다.
+    this.ui.buildPause();
     registerItemIcons(this);
-    // 회복 물약 병 버튼 (키 Q): 등록 없이 늘 물약 병이다. 글자는 남은 횟수.
-    this.potionButton = new ActionButton(this, { x: 0, y: 0, radius: BUTTON_RADIUS.item, label: '', color: 0x3e2221, fontSize: 18, icon: { texture: ITEM_ICON_TEXTURE, frame: 'potion' }, cooldown: true, ignore: this.ignoreCombatPress });
-    this.potionButton.setSizeScale(sizeScale(this.settings.buttonSize));
-    this.potionKeys = this.input.keyboard ? [this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.Q)] : [];
-    this.skillButtons = this.skillSlots.map(() => new ActionButton(this, { x: 0, y: 0, radius: BUTTON_RADIUS.skill, label: '', color: 0x2a3140, fontSize: 13, cooldown: true, ignore: this.ignoreCombatPress }));
-    for (const button of this.skillButtons) button.setSizeScale(sizeScale(this.settings.buttonSize));
-    const digits = [Phaser.Input.Keyboard.KeyCodes.ONE, Phaser.Input.Keyboard.KeyCodes.TWO, Phaser.Input.Keyboard.KeyCodes.THREE,
-      Phaser.Input.Keyboard.KeyCodes.FOUR];
-    this.skillKeys = this.input.keyboard ? digits.slice(0, SKILL_SLOT_COUNT).map(code => this.input.keyboard!.addKey(code)) : [];
+    this.ui.buildQuickBar();
     this.refreshSkillButtons();
-    this.itemPanel = new ItemPanel(this, (action) => this.onItemAction(action), () => this.onResume());
+    this.itemPanel = new ItemPanel(this, (action) => this.economyUi.onItemAction(action), () => this.onResume());
+    const ui = this.economyUi;
     this.characterPanel = new CharacterPanel(this, {
-      allocate: (stat) => this.allocateStat(stat),
-      enhance: (slot) => this.enhanceGearSlot(slot),
-      promote: (slot) => this.promoteGearSlot(slot),
-      equip: (id, slot) => this.changeGear(equip(this.character.gear, id, slot), `${GEAR[id].name} 장착`),
-      unequip: (slot) => this.changeGear(unequip(this.character.gear, slot), `${SLOT_INFO[slot].name} 장신구 해제`),
-      use: (id) => this.onItemAction({ type: 'use', id }),
-      buy: (id) => this.tradeGear(id, 'buy'),
-      sell: (id) => this.tradeGear(id, 'sell'),
-      close: () => {
-        if (this.returnToPause) {
-          this.returnToPause = false;
-          this.openPause();
-        } else this.onResume();
-      },
+      allocate: (stat) => ui.allocateStat(stat),
+      enhance: (slot) => ui.enhanceGearSlot(slot),
+      promote: (slot) => ui.promoteGearSlot(slot),
+      equip: (id, slot) => ui.changeGear(equip(this.character.gear, id, slot), `${GEAR[id].name} 장착`),
+      unequip: (slot) => ui.changeGear(unequip(this.character.gear, slot), `${SLOT_INFO[slot].name} 장신구 해제`),
+      use: (id) => ui.onItemAction({ type: 'use', id }),
+      buy: (id) => ui.tradeGear(id, 'buy'),
+      sell: (id) => ui.tradeGear(id, 'sell'),
+      close: () => ui.closeCharacterPanel(),
     });
     // 공명 버튼: 물약 칸 위(자리는 layout). 키 F.
     this.resonance.createUi(this, { ignore: this.ignoreCombatPress, sizeScale: sizeScale(this.settings.buttonSize) });
-    // 캐릭터 창 버튼(일시정지 버튼 아래). I: 아이템, C: 상태
-    this.characterButton = new ActionButton(this, { x: 0, y: 0, radius: 30, label: '정보', color: 0x2a2018, fontSize: 17 });
-    this.characterKeys = this.input.keyboard
-      ? [this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.C), this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.I)] : [];
-    this.worldMap = new WorldMap(this, this.map, () => this.onResume());
-    this.exitHint = new ExitHint(this, this.map, (door) => {
-      if (this.traveling || this.menuOpen() || this.opening || !this.player?.alive) return;
-      this.enterDoor(door);
-    });
-    this.minimap.onTap(() => this.openWorldMap());
-    this.mapKeys = this.input.keyboard ? [this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.M)] : [];
+    this.ui.buildMapControls();
     this.refreshInventory();
     this.refreshQuests();
     this.layout();
@@ -927,8 +868,7 @@ export class GameScene extends Phaser.Scene {
       this.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this);
       this.game.events.off(Phaser.Core.Events.BLUR, this.clearHoldInputs, this);
       this.game.events.off(Phaser.Core.Events.HIDDEN, this.openPause, this);
-      void this.backButtonListener?.then((listener) => listener.remove()).catch(() => undefined);
-      this.backButtonListener = undefined;
+      this.ui.destroy();
       this.registry.set('quick-item-cooldown', this.economy.useCarryMs(this.now));
       this.stages.destroy();
       this.encounters.destroy();
@@ -1725,9 +1665,9 @@ export class GameScene extends Phaser.Scene {
         this.clearAttackInput();
         return pressed;
       },
-      lowerBridge: () => this.lowerForestBridge(),
-      openSwampShortcut: (target) => this.openFerrySwampShortcut(target),
-      usePassLadder: (fromTop) => this.usePassLadder(fromTop),
+      lowerBridge: () => this.gates.lowerForestBridge(this.gatesHost()),
+      openSwampShortcut: (target) => this.gates.openFerrySwampShortcut(this.gatesHost(), target),
+      usePassLadder: (fromTop) => this.gates.usePassLadder(this.gatesHost(), fromTop),
       openDialogue: (target) => this.openDialogue(target),
       callout: (text) => this.hud.showCallout(text),
       pick: (choices) => {
@@ -1798,7 +1738,7 @@ export class GameScene extends Phaser.Scene {
       flaskHeal: () => flaskHeal(this.flask, questFlaskHealBonus(this.quests)),
       commit: (state, cost, deferShade) => {
         this.grantStepRewards(this.questDirector.commit(state));
-        if (cost) this.payGold(cost);
+        if (cost) this.economyUi.payGold(cost);
         this.refreshQuests(deferShade);
       },
       // 대화가 끝난 뒤 맵 연출이 사람을 옮긴다(시아를 매듭 자리로, 붙잡힌 종지기를 모르간이 데려간다 …).
@@ -1810,7 +1750,7 @@ export class GameScene extends Phaser.Scene {
         const oldCharges = this.flask.left;
         if (this.claimStepFlaskCharges() && flaskMax(this.flask) > oldCapacity) {
           this.refreshFlaskButton();
-          this.showFlaskUpgrade(oldHeal, oldCapacity, oldCharges, then);
+          this.economyUi.showFlaskUpgrade(oldHeal, oldCapacity, oldCharges, then);
         } else {
           then?.();
         }
@@ -1819,9 +1759,9 @@ export class GameScene extends Phaser.Scene {
       rewards: (def, oldHeal) => {
         const player = this.player;
         this.gainXp(def.rewardXp, player.x, player.y - 185);
-        this.giveRewards(def.rewardGold ?? 0, def.rewardItems ?? [], def.rewardGear ?? [], def.rewardPromote ?? [], def.rewardEnhance ?? []);
+        this.economyUi.giveRewards(def.rewardGold ?? 0, def.rewardItems ?? [], def.rewardGear ?? [], def.rewardPromote ?? [], def.rewardEnhance ?? []);
         if (def.rewardSkill) this.learnSkill(def.rewardSkill);
-        if (def.rewardFlask) this.applyFlaskReward(def.rewardFlask, oldHeal);
+        if (def.rewardFlask) this.economyUi.applyFlaskReward(def.rewardFlask, oldHeal);
       },
       // 서브 퀘스트 수락: 그때 진행 중이 되어 필드에 재료 자리가 생긴다.
       acceptSide: (def, accepted) => {
@@ -1837,7 +1777,7 @@ export class GameScene extends Phaser.Scene {
         this.refreshQuests();
         this.hud.showCallout(`새 퀘스트: ${def.title}`);
       },
-      pay: cost => this.payGold(cost),
+      pay: cost => this.economyUi.payGold(cost),
       // 3장 메인 2: 고른 것은 REN_DEBT_KEY에 남긴다(라젠 유대 "렌의 외상값"). 작별 인사 뒤 렌은 서쪽 길로 떠난다.
       renFarewell: (debt, lines) => {
         const ren = this.npcById('ren');
@@ -1868,7 +1808,7 @@ export class GameScene extends Phaser.Scene {
       },
       openShop: offer => {
         if (offer.kind === 'item-shop') this.openItemPanel('shop');
-        else if (offer.kind === 'fern-shop') this.openFernShop();
+        else if (offer.kind === 'fern-shop') this.economyUi.openFernShop();
         else if (offer.shop === 'marta') this.openCharacterPanel('items', true, false, 'marta');
         else this.openCharacterPanel('items', true);
       },
@@ -1884,13 +1824,6 @@ export class GameScene extends Phaser.Scene {
         else this.travel({ to: 'village', arrive: at, zone: { left: 0, top: 0, right: 0, bottom: 0 }, label: '', labelAt: at });
       },
     };
-  }
-
-  /** 값을 치른다(약값, 렌의 지도값): 골드를 빼고 머리 위에 띄운다. */
-  private payGold(cost: number): void {
-    this.economy.changeGold(-cost);
-    this.refreshInventory();
-    this.progressEffects.showPopup(this.player.x, this.player.y - 185, `-${cost} G`, '#ffd76a');
   }
 
   /** 보스전이 빌려 쓰는 장면의 것 (scenes/game/encounters/BossFight.ts) */
@@ -2012,115 +1945,110 @@ export class GameScene extends Phaser.Scene {
       (x, y) => this.walkArea.contains(x, y));
   }
 
-  /** key는 각 지름길 모듈의 예전 저장 키다(world/gates.ts의 LEGACY_GATE_KEYS가 항목 id로 바꾼다). */
-  private shortcutOpened(key: string): boolean {
-    const id = LEGACY_GATE_KEYS[key];
-    return !!id && gateOpened(this.worldGates, id);
+  /** 지름길을 열 때 장면이 해 주는 일 (scenes/game/systems/WorldGates.ts) */
+  /** 화면 틀이 빌려 쓰는 장면의 것 (scenes/game/GameUi.ts) */
+  private gameUiHost(): GameUiHost {
+    const scene = this;
+    return {
+      scene: this,
+      get storage() { return scene.storage; },
+      get map() { return scene.map; },
+      get stressCount() { return scene.stressCount; },
+      get resonanceButton() { return scene.resonanceButton; },
+      ignoreCombatPress: pointer => this.ignoreCombatPress(pointer),
+      canGrabJoystick: () => !this.menuOpen() && !this.opening,
+      unlockAudio: () => this.combatAudio.unlock(),
+      dialoguePointer: pointer => this.onDialoguePointer(pointer),
+      attackKeyDown: () => this.onAttackKeyDown(),
+      blockKeyDown: (key, event) => this.onBlockKeyDown(key, event),
+      hudHint: () => this.bossAwaitingApproach
+        ? '리네아의 집 앞 북쪽 길에 강한 기운이 서려 있습니다 · 준비를 마치고 다가가세요'
+        : (this.stages.hint(this.quests) ?? this.map.hint) + levelHint(this.mapId),
+      drawHud: () => this.drawHud(),
+      settingsApplied: (settings, layout) => {
+        this.justDodgeWindow = justDodgeWindowMs(settings.justDodgeTiming);
+        if (layout) this.layout();
+      },
+      resume: () => this.onResume(),
+      backButton: () => this.onBackButton(),
+      openCharacterPanel: tab => this.openCharacterPanel(tab, false, true),
+      openQuestJournal: () => this.openQuestJournal(),
+      openWorldMap: () => this.openWorldMap(),
+      tapDoor: door => {
+        if (this.traveling || this.menuOpen() || this.opening || !this.player?.alive) return;
+        this.enterDoor(door);
+      },
+    };
   }
 
-  private saveOpenedShortcut(key: string): void {
-    const id = LEGACY_GATE_KEYS[key];
-    if (!id) return;
-    this.worldGates = openGate(this.worldGates, id);
-    this.saveWorldGates();
+  /** 상점·대장간·가방·캐릭터 창이 빌려 쓰는 장면의 것 (scenes/game/systems/EconomyUi.ts) */
+  private economyUiHost(): EconomyUiHost {
+    const scene = this;
+    return {
+      get now() { return scene.now; },
+      get quests() { return scene.quests; },
+      get level() { return scene.progress.level; },
+      get hero() { return scene.player; },
+      get derived() { return scene.derived; },
+      get baseMaxHp() { return scene.stats.maxHp; },
+      get herb() { return scene.heroHurt.herb; },
+      get characterPanel() { return scene.characterPanel; },
+      get itemPanel() { return scene.itemPanel; },
+      get celebration() { return scene.upgradeCelebration; },
+      slowed: () => this.heroHurt.slowed(this.now),
+      canOpenPanel: () => !this.opening && !this.menuOpen(),
+      hideForPanel: () => {
+        this.setQuickButtonsVisible(false);
+        this.clearHoldInputs();
+        this.attackButton.setVisible(false);
+        this.hideTalkMarker();
+        this.pauseButton.setVisible(false);
+        this.characterButton?.setVisible(false);
+      },
+      clearHoldInputs: () => this.clearHoldInputs(),
+      pick: (options, title, hint) => this.storyChoice?.pick(options, title, hint),
+      openPause: () => this.openPause(),
+      resume: () => this.onResume(),
+      applyCharacterChange: () => this.applyCharacterChange(),
+      refreshInventory: () => this.refreshInventory(),
+      popup: (x, y, text, color) => this.progressEffects.showPopup(x, y, text, color),
+      useBagItem: id => this.useBagItem(id),
+    };
   }
 
-  /**
-   * 지름길·숨은 구역 열림 기록을 읽는다. 저장소가 막혀도 이번 실행 동안은 registry에 남은 것을 쓴다.
-   * 예전에 지름길마다 따로 쓰던 키가 있으면 새 저장으로 옮기고 지운다.
-   */
-  private loadWorldGates(): WorldGateState {
-    const session = this.registry.get(WORLD_GATES_SAVE_KEY) as WorldGateState | undefined;
-    let state = session ?? emptyWorldGates();
-    try {
-      if (!session) state = parseWorldGates(this.storage?.getItem(WORLD_GATES_SAVE_KEY) ?? null);
-      const migrated = migrateLegacyGates(state, key => this.storage?.getItem(key) ?? null);
-      if (migrated.removeKeys.length) {
-        state = migrated.state;
-        this.storage?.setItem(WORLD_GATES_SAVE_KEY, serializeWorldGates(state));
-        for (const key of migrated.removeKeys) this.storage?.removeItem(key);
-      }
-    } catch {
-      // 저장소가 막혀 있으면 지금 가진 것만 쓴다.
-    }
-    this.registry.set(WORLD_GATES_SAVE_KEY, state);
-    return state;
+  private gatesHost(): WorldGatesHost {
+    const scene = this;
+    return {
+      get mapId() { return scene.mapId; },
+      get map() { return scene.map; },
+      get quests() { return scene.quests; },
+      swapProp: (artwork, keepDepth) => {
+        const image = this.children.getByName(`village-prop-${artwork.id}`);
+        if (!(image instanceof Phaser.GameObjects.Image) || !artwork.texture) return false;
+        image.setTexture(artwork.texture).setScale(artwork.width / image.width);
+        if (keepDepth) image.setDepth(artwork.depth ?? artwork.y);
+        return true;
+      },
+      applyMap: (opened, walls) => {
+        const newExits = opened.exits.filter(exit => !this.map.exits.includes(exit));
+        Object.assign(this.map, opened);
+        if (walls) {
+          this.walkArea.obstacles.splice(0, this.walkArea.obstacles.length, ...mapObstacles(this.map), ...this.stageObstacles);
+          this.rebuildNavigation();
+          for (const exit of newExits) this.worldMap?.addExit(exit);
+        }
+        mapPreview(this, this.map, true);
+      },
+      removeSpot: (spot) => { this.interactables = this.interactables.filter(other => other !== spot); },
+      addSpot: (spot) => { this.interactables.push(spot); },
+      callout: (text) => this.hud.showCallout(text),
+      hideTalkMarker: () => this.hideTalkMarker(),
+      climb: (destination) => this.climbLadder(destination),
+    };
   }
 
-  private saveWorldGates(): void {
-    this.registry.set(WORLD_GATES_SAVE_KEY, this.worldGates);
-    try { this.storage?.setItem(WORLD_GATES_SAVE_KEY, serializeWorldGates(this.worldGates)); } catch { /* 이번 실행 동안만 기억한다 */ }
-  }
-
-  private lowerForestBridge(): void {
-    if (!this.map.interactables.includes(FOREST_BRIDGE_LEVER)) return;
-    const opened = rowenShortcutMap(MAPS['west-forest'], true);
-    if (!this.openPhysicalPassage(opened, ROWEN_SHORTCUT_PROP, FOREST_BRIDGE_LEVER, ROWEN_SHORTCUT_KEY)) return;
-    this.hud.showCallout('통나무 다리를 내렸다 · 남쪽 들판 지름길 개통');
-  }
-
-  private openPhysicalPassage(opened: GameMap, propId: string, lever: Interactable, key: string): boolean {
-    const artwork = opened.props.find(prop => prop.id === propId);
-    const image = this.children.getByName(`village-prop-${propId}`);
-    if (!(image instanceof Phaser.GameObjects.Image) || !artwork?.texture) return false;
-    const newExits = opened.exits.filter(exit => !this.map.exits.includes(exit));
-    image.setTexture(artwork.texture).setScale(artwork.width / image.width).setDepth(artwork.depth ?? artwork.y);
-    Object.assign(this.map, opened);
-    this.walkArea.obstacles.splice(0, this.walkArea.obstacles.length, ...mapObstacles(this.map), ...this.stageObstacles);
-    this.rebuildNavigation();
-    this.interactables = this.interactables.filter(spot => spot !== lever);
-    for (const exit of newExits) this.worldMap?.addExit(exit);
-    mapPreview(this, this.map, true);
-    this.saveOpenedShortcut(key);
-    this.hideTalkMarker();
-    return true;
-  }
-
-  /** 창고 뒷문이 열려 있는지: 열어 둔 기록이 있어도 퀘스트 11 "사라진 청동" 전이면 닫힌 것으로 본다. */
-  private ferryBackGateOpened(): boolean {
-    return ferryBackGateUnlocked(this.quests) && this.shortcutOpened(FERRY_BACK_GATE_KEY);
-  }
-
-  private openFerrySwampShortcut(lever: Interactable): void {
-    const gate = lever === SWAMP_GATE_LATCH || lever === FERRY_GATE_LATCH;
-    if (gate && !ferryBackGateUnlocked(this.quests)) {
-      this.hud.showCallout(lever === FERRY_GATE_LATCH
-        ? '모르간 창고 뒤로 이어진 문이다 · 지금은 잠겨 있다'
-        : '안쪽에서 빗장이 질려 있다 · 열리지 않는다');
-      this.hideTalkMarker();
-      return;
-    }
-    const fromFerry = this.mapId === 'ferry-village';
-    const baseMap = fromFerry ? MAPS['ferry-village'] : MAPS['reed-swamp'];
-    const opened = ferrySwampShortcutMap(baseMap, gate || this.ferryBackGateOpened(),
-      !gate || this.shortcutOpened(SWAMP_DECK_KEY));
-    const key = gate ? FERRY_BACK_GATE_KEY : SWAMP_DECK_KEY;
-    const prop = gate ? FERRY_BACK_GATE_PROP : SWAMP_DECK_PROP;
-    if (!this.openPhysicalPassage(opened, prop, lever, key)) return;
-    this.hud.showCallout(gate
-      ? (fromFerry ? '창고 뒷문이 열렸다 · 갈대밭 늪 지름길 개통' : '창고 뒷문이 열렸다 · 물안개 나루 지름길 개통')
-      : '나무 데크를 내렸다 · 늪 입구 지름길 개통');
-  }
-
-  private usePassLadder(fromTop: boolean): void {
-    if (!this.map.localShortcut) {
-      if (!fromTop) return;
-      const opened = eastPassLadderMap(MAPS['east-pass'], true);
-      const artwork = opened.props.find(prop => prop.id === PASS_LADDER_PROP);
-      const ladder = this.children.getByName(`village-prop-${PASS_LADDER_PROP}`);
-      if (!(ladder instanceof Phaser.GameObjects.Image) || !artwork?.texture) return;
-      ladder.setTexture(artwork.texture).setScale(artwork.width / ladder.width);
-      Object.assign(this.map, opened);
-      this.interactables = this.interactables.filter(spot => spot !== PASS_LADDER_BOTTOM_HINT);
-      this.interactables.push(PASS_LADDER_BOTTOM);
-      mapPreview(this, this.map, true);
-      this.saveOpenedShortcut(PASS_LADDER_KEY);
-      this.hud.showCallout('사다리를 내렸다 · 고갯길 지름길 개통');
-      this.hideTalkMarker();
-      return;
-    }
-
-    const destination = fromTop ? PASS_LADDER_BOTTOM : PASS_LADDER_TOP;
+  /** 고갯길 사다리를 오르내린다: 화면을 어둡게 하고 같은 맵의 반대쪽 끝으로 옮긴다. */
+  private climbLadder(destination: Point): void {
     const camera = this.cameras.main;
     this.traveling = true;
     this.clearHoldInputs();
@@ -2165,82 +2093,9 @@ export class GameScene extends Phaser.Scene {
   // ---------------------------------------------------------------- UI
 
   private buildUi(): void {
-    // 포인터 수는 main.ts의 activePointers로 설정한다. 재시작 때 추가하지 않는다.
-    this.joystick = new VirtualJoystick(this, {
-      x: JOYSTICK_REST.x, y: VIEW_HEIGHT - JOYSTICK_REST.y,
-      // 메뉴·창·대화·오프닝 중에는 그 아래 버튼을 누르는 것이므로 조이스틱을 잡지 않는다.
-      canGrab: () => !this.menuOpen() && !this.opening,
-    });
-
-    createActionIcons(this);
     this.primaryAction = 'attack';
-    this.attackButton = new ActionButton(this, { x: 0, y: VIEW_HEIGHT - 170, label: '공격', fontSize: 22, icon: actionIcon('attack'), ignore: this.ignoreCombatPress });
-    // 대화창은 화면 어디를 눌러도 넘어간다. 첫 입력(터치·클릭·키보드) 시 전투 음원도 즉시 미리 디코딩한다.
-    const unlockAudio = () => this.combatAudio.unlock();
-    this.combatAudio.unlock();
-    this.input.on(Phaser.Input.Events.POINTER_DOWN, unlockAudio);
-    this.input.keyboard?.on('keydown', unlockAudio);
-    this.input.on(Phaser.Input.Events.POINTER_DOWN, this.onDialoguePointer, this);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      this.input.off(Phaser.Input.Events.POINTER_DOWN, unlockAudio);
-      this.input.keyboard?.off('keydown', unlockAudio);
-      this.input.off(Phaser.Input.Events.POINTER_DOWN, this.onDialoguePointer, this);
-    });
-    this.dodgeButton = new ActionButton(this, {
-      x: 0,
-      y: VIEW_HEIGHT - 95,
-      radius: BUTTON_RADIUS.dodge,
-      label: '회피',
-      icon: actionIcon('dodge'),
-      cooldown: true,
-      ignore: this.ignoreCombatPress,
-      color: 0x2f4a86,
-      fontSize: 24,
-    });
-    this.blockButton = new ActionButton(this, { x: 0, y: 0, radius: BUTTON_RADIUS.block, label: '막기', icon: actionIcon('block'), color: 0x5a6b7a, fontSize: 22, cooldown: true, ignore: this.ignoreCombatPress });
-    this.blockKeys = this.input.keyboard ? [this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.L)] : [];
-    for (const key of this.blockKeys) key.on('down', this.onBlockKeyDown, this);
-    const blockKeys = this.blockKeys;
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      for (const key of blockKeys) key.off('down', this.onBlockKeyDown, this);
-    });
+    this.ui.buildControls();
     this.shield = this.add.graphics().setVisible(false);
-
-    const keyboard = this.input.keyboard;
-    if (keyboard) {
-      this.attackKeys = [
-        keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE),
-        keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.J),
-      ];
-      for (const key of this.attackKeys) key.on('down', this.onAttackKeyDown, this);
-      const attackKeys = this.attackKeys;
-      this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-        for (const key of attackKeys) key.off('down', this.onAttackKeyDown, this);
-      });
-      this.talkKeys = [
-        keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E),
-        keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER),
-      ];
-      this.dodgeKeys = [
-        keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT),
-        keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.K),
-      ];
-      this.keys = keyboard.addKeys({
-        up: Phaser.Input.Keyboard.KeyCodes.UP,
-        down: Phaser.Input.Keyboard.KeyCodes.DOWN,
-        left: Phaser.Input.Keyboard.KeyCodes.LEFT,
-        right: Phaser.Input.Keyboard.KeyCodes.RIGHT,
-        w: Phaser.Input.Keyboard.KeyCodes.W,
-        a: Phaser.Input.Keyboard.KeyCodes.A,
-        s: Phaser.Input.Keyboard.KeyCodes.S,
-        d: Phaser.Input.Keyboard.KeyCodes.D,
-      }) as GameScene['keys'];
-    }
-
-    this.hud = new Hud(this, this.bossAwaitingApproach
-      ? '리네아의 집 앞 북쪽 길에 강한 기운이 서려 있습니다 · 준비를 마치고 다가가세요'
-      : (this.stages.hint(this.quests) ?? this.map.hint) + levelHint(this.mapId));
-    this.drawHud();
   }
 
   private drawHud(): void {
@@ -2275,32 +2130,13 @@ export class GameScene extends Phaser.Scene {
   private layout(): void {
     const { width } = this.scale.gameSize;
     if (this.map) this.setCameraBounds();
-    this.hud.layout(width);
+    // 버튼·조이스틱·HUD·미니맵·퀘스트 표시·월드맵·출구 안내·일시정지 메뉴
+    this.ui.layout(width);
     this.kiteStage?.layout(width);
-    // 전투 버튼 자리는 ui/buttonLayout.ts가 정한다(서로 겹치지 않음을 tools/button-layout.test.mjs가 검사).
-    const buttonScale = sizeScale(this.settings.buttonSize);
-    const buttons = combatButtonLayout(width, VIEW_HEIGHT, buttonScale);
-    this.joystick.setZone(joystickZone(width, VIEW_HEIGHT, buttonScale));
-    const rest = joystickRestPosition(width, VIEW_HEIGHT, buttonScale, this.joystick.size);
-    this.joystick.setPosition(rest.x, rest.y);
-    this.attackButton.setPosition(buttons.attack.x, buttons.attack.y);
-    this.dodgeButton.setPosition(buttons.dodge.x, buttons.dodge.y);
-    this.blockButton?.setPosition(buttons.block.x, buttons.block.y);
-    this.potionButton?.setPosition(buttons.item.x, buttons.item.y);
-    this.resonanceButton?.setPosition(buttons.resonance.x, buttons.resonance.y);
-    this.skillButtons.forEach((button, i) => button.setPosition(buttons.skills[i].x, buttons.skills[i].y));
-    this.pauseButton.setPosition(width - 46, 74);
-    this.characterButton?.setPosition(width - 46, 148);
     this.characterPanel?.layout(width);
     this.opening?.layout(width);
-    // 미니맵은 일시정지 버튼 왼쪽, 퀘스트 목록은 그 아래에 오른쪽으로 맞춘다.
-    this.minimap?.layout(width - 172, 92);
-    if (this.minimap) this.questTracker?.layout(width - 20, this.minimap.bottom + 4);
     this.itemPanel?.layout(width);
-    this.worldMap?.layout(width);
-    this.questJournal?.layout(width);
     this.upgradeCelebration?.layout(width);
-    this.exitHint?.layout(width);
     this.dialogue.layout(width);
     this.storyChoice?.layout(width);
     this.deathPanel?.layout(width);
@@ -2311,7 +2147,6 @@ export class GameScene extends Phaser.Scene {
     this.cutscenes.layout(width);
     this.stages.layout(width);
     this.transitions.layout();
-    this.pauseMenu.layout(width);
   }
 
   /** 밤·해 질 녘 그늘(고르는 것은 story/storyShade.ts의 shadeFor). */
@@ -3124,7 +2959,7 @@ export class GameScene extends Phaser.Scene {
         // 서브 「카야의 덫」: 덫에 묶이지 않은 덩굴이는 흩어졌다가 다시 뭉친다(세지 않는다).
         this.progressEffects.showPopup(c.x, c.y - 150, '흩어졌다… 덫에 묶어서 쳐야 한다', '#d8f0b0');
       }
-      this.collectDrop(c.x, c.y, enemy);
+      this.economyUi.collectDrop(c.x, c.y, enemy.kind, enemy.level);
       if (enemy === this.boss) this.onBossDefeated(enemy);
     } else if (enemy.boss) {
       // 보스는 보통 공격에 움찔하지 않고 조금만 밀린다. 체력이 절반 아래로 떨어지면 포효하며 2페이즈.
@@ -3173,52 +3008,8 @@ export class GameScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- 일시정지·설정
 
-  private buildPause(): void {
-    this.settings = loadSettings(this.storage);
-    this.pauseButton = new ActionButton(this, { x: 0, y: 0, radius: 30, label: 'II', color: 0x2a2018, fontSize: 22 });
-    this.pauseMenu = new PauseMenu(this, {
-      settings: this.settings,
-      onResume: () => this.onResume(),
-      onSettingsChange: (settings) => {
-        this.applySettings(settings);
-        saveSettings(this.storage, settings);
-      },
-      canExit: Capacitor.isNativePlatform(),
-      // 게임 종료: 앱 화면만 닫으면(finish) 같은 프로세스에 이전 게임(그림·WebGL·게임 루프)이 남아,
-      // 다시 켰을 때 두 게임 몫의 메모리로 버벅인다. 먼저 Phaser 게임을 완전히 정리하고 앱을 닫는다.
-      onExit: () => window.setTimeout(() => {
-        this.game.destroy(true);
-        void App.exitApp();
-      }, 0),
-      stressLabel: () => `성능 테스트: ${this.stressCount ? `${this.stressCount}명` : '끔'}`,
-      // 마을에서 사람 수를 바꿔 다시 시작한다. 끔 → 50 → 100 → 200 → 끔.
-      onStress: () => this.scene.restart({ map: 'village', stress: nextStressCount(this.stressCount) }),
-      onCharacter: tab => this.openCharacterPanel(tab, false, true),
-    });
-    this.pauseKeys = this.input.keyboard ? [this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC)] : [];
-    // 안드로이드 뒤로가기: 바로 앱을 끄지 않고 일시정지 메뉴를 연다 (웹에서는 아무 일도 없다).
-    try {
-      this.backButtonListener = App.addListener('backButton', () => this.onBackButton());
-      this.backButtonListener.catch(() => undefined);
-    } catch {
-      this.backButtonListener = undefined;
-    }
-    this.applySettings(this.settings);
-  }
-
-  private applySettings(settings: Settings): void {
-    this.settings = settings;
-    const buttons = sizeScale(settings.buttonSize);
-    this.attackButton.setSizeScale(buttons);
-    this.dodgeButton.setSizeScale(buttons);
-    this.blockButton?.setSizeScale(buttons);
-    this.potionButton?.setSizeScale(buttons);
-    this.resonanceButton?.setSizeScale(buttons);
-    for (const button of this.skillButtons) button.setSizeScale(buttons);
-    this.joystick.setSizeScale(sizeScale(settings.joystickSize));
-    this.justDodgeWindow = justDodgeWindowMs(settings.justDodgeTiming);
-    if (this.pauseMenu) this.layout();
-  }
+  /** 브라우저 테스트가 부르는 옛 이름: 설정 적용은 GameUi에 있다. */
+  private applySettings(settings: Settings): void { this.ui.applySettings(settings); }
 
   /** 뒤로가기 버튼: 메뉴가 열려 있으면 한 단계 뒤로, 아니면 일시정지. */
   private onBackButton(): void {
@@ -3788,30 +3579,6 @@ export class GameScene extends Phaser.Scene {
     return this.economy.claimStepCharges(earnedStepFlaskCharges(this.quests));
   }
 
-  /** 퀘스트 보상으로 병을 채우거나 키운다. */
-  private applyFlaskReward(reward: { refill?: boolean; charges?: number; heal?: number }, oldHeal: number): void {
-    const oldCapacity = flaskMax(this.flask), oldCharges = this.flask.left;
-    this.economy.applyFlaskReward(reward);
-    this.refreshFlaskButton();
-    this.showFlaskUpgrade(oldHeal, oldCapacity, oldCharges);
-  }
-
-  private showFlaskUpgrade(oldHeal: number, oldCapacity: number, oldCharges: number, afterConfirm?: () => void): void {
-    const heal = flaskHeal(this.flask, questFlaskHealBonus(this.quests)), capacity = flaskMax(this.flask);
-    const rows: UpgradeRow[] = [];
-    if (heal > oldHeal) rows.push({ label: '한 모금 회복량', before: `${oldHeal} HP`, after: `${heal} HP`, change: `+${heal - oldHeal} HP` });
-    if (capacity > oldCapacity) rows.push({ label: '최대 사용 횟수', before: `${oldCapacity}회`, after: `${capacity}회`, change: `+${capacity - oldCapacity}회` });
-    if (!rows.length) return;
-    const filled = this.flask.left - oldCharges;
-    this.clearHoldInputs();
-    this.upgradeCelebration?.show({
-      title: capacity > oldCapacity ? '물약 병 확장' : '회복 물약 강화',
-      subject: capacity > oldCapacity ? '회복 물약 병' : '도르의 약초 진액',
-      rows,
-      note: filled > 0 ? `물약 ${filled}회분을 채웠어요` : undefined,
-    }, afterConfirm);
-  }
-
   private setQuickButtonsVisible(visible: boolean): void {
     if (this.opening) visible = false;
     this.potionButton?.setVisible(visible);
@@ -3851,48 +3618,13 @@ export class GameScene extends Phaser.Scene {
     return true;
   }
 
-  /** 몬스터 보상을 바로 줍는다. 몬스터 레벨에 비례해 골드가 늘며, 슬라임은 점액을 떨어뜨린다(승급 재료는 퀘스트 보상으로만 얻는다). */
-  private collectDrop(x: number, y: number, enemy: Enemy): void {
-    const drop = enemyDrop(enemy.kind, Math.random, enemy.level);
-    this.economy.collect(drop);
-    this.progressEffects.showPopup(x, y - 150, `+${drop.gold} G`, '#ffd23f');
-    drop.items.forEach((item, i) => this.progressEffects.showPopup(x, y - 120 + i * 26, `${ITEMS[item.id].name} +${item.count}`, '#a8f0ff'));
-    this.refreshInventory();
-  }
-
   /** 큰 퀘스트의 중간 보상: before 이후 새로 마친 단계의 보상을 준다(대화로 마쳤든 처치·살펴보기로 마쳤든). */
   private grantStepRewards(before: QuestState): void {
     const player = this.player;
     for (const { reward } of this.questDirector.stepRewards(before)) {
       if (reward.xp && player) this.gainXp(reward.xp, player.x, player.y - 185);
-      this.giveRewards(reward.gold ?? 0, reward.items ?? [], reward.gear ?? []);
+      this.economyUi.giveRewards(reward.gold ?? 0, reward.items ?? [], reward.gear ?? []);
     }
-  }
-
-  private giveRewards(
-    gold: number,
-    items: Array<{ id: ItemId; count: number }>,
-    gear: GearId[] = [],
-    promote: Array<{ slot: EnhanceSlotId; targetRank: number }> = [],
-    enhance: Array<{ slot: EnhanceSlotId; levels: number }> = [],
-  ): void {
-    if (gold === 0 && items.length === 0 && gear.length === 0 && promote.length === 0 && enhance.length === 0) return;
-    this.economy.receive(gold, items);
-    const { before: beforeGear, enhanced } = this.economy.grantGear({ promote, enhance, gear });
-    // 무료 강화 (1장 서브 '담금질 재료': 도란이 무기를 +1 강화해 준다)
-    const enhanceLabels = enhanced.map(({ slot, level }) => `${SLOT_INFO[slot].name} 강화 +${level}!`);
-    if (promote.length || enhance.length) this.applyCharacterChange();
-    if (promote.length) this.showGearPromotion(beforeGear, promote.map(req => req.slot));
-
-    const player = this.player;
-    const labels = [
-      gold ? `+${gold} G` : '',
-      ...items.map((i) => `${ITEMS[i.id].name} +${i.count}`),
-      ...enhanceLabels,
-      ...gear.map((id) => `${GEAR[id].name} 획득`),
-    ].filter(Boolean);
-    labels.forEach((label, i) => this.progressEffects.showPopup(player.x, player.y - 150 + i * 28, label, i === 0 && gold ? '#ffd23f' : '#a8f0ff'));
-    this.refreshInventory();
   }
 
   /** 전체 지도를 연다. 대화·메뉴·이동 중에는 열지 않는다. */
@@ -3997,213 +3729,21 @@ export class GameScene extends Phaser.Scene {
     this.characterPanel?.refresh(this.characterView());
   }
 
-  private allocateStat(stat: StatId): void {
-    const next = allocate(this.character.alloc, stat, this.progress.level);
-    if (!next) {
-      this.characterPanel?.setStatus('남은 포인트가 없어요. 레벨이 오르면 받을 수 있어요.', true);
-      return;
-    }
-    this.economy.setAlloc(next);
-    this.applyCharacterChange();
-    this.characterPanel?.setStatus(`능력치를 올렸어요 · 남은 포인트 ${pointsLeft(this.progress.level, next)}`);
-  }
-
-  private changeGear(next: CharacterData['gear'] | null, message: string): void {
-    if (!next) {
-      this.characterPanel?.setStatus('이 칸에는 낄 수 없어요.', true);
-      return;
-    }
-    this.economy.setGear(next);
-    this.applyCharacterChange();
-    this.characterPanel?.setStatus(message);
-  }
-
-  private enhanceGearSlot(slot: EnhanceSlotId): void {
-    const shop = this.characterPanel?.shop ?? 'doran';
-    const result = this.economy.enhance(slot, shop);
-    if (!result) {
-      this.characterPanel?.setStatus('골드가 부족해 강화할 수 없어요.', true);
-      return;
-    }
-    this.refreshInventory();
-    this.applyCharacterChange();
-    this.characterPanel?.setStatus(`${SLOT_INFO[slot].name} +${result.level} 강화 · −${result.cost} G`);
-  }
-
-  private promoteGearSlot(slot: EnhanceSlotId): void {
-    if (this.quests['first-sword']?.status !== 'done') {
-      this.characterPanel?.setStatus("1장 '도란의 검' 퀘스트 완료 후 승급할 수 있어요.", true);
-      return;
-    }
-    const shop = this.characterPanel?.shop ?? 'doran';
-    const current = this.character.gear.rank[slot];
-    if (current >= CURRENT_CHAPTER_MAX_RANK) {
-      const msg = current >= MAX_RANK
-        ? `${SLOT_INFO[slot].name} 칸은 이미 최대 승급(${rankLabel(MAX_RANK)})입니다.`
-        : `현재 장에서는 ${rankLabel(CURRENT_CHAPTER_MAX_RANK)}(+${CURRENT_CHAPTER_MAX_RANK})까지 승급할 수 있어요.`;
-      this.characterPanel?.setStatus(msg, true);
-      return;
-    }
-    const beforeGear = this.character.gear;
-    const result = this.economy.promote(slot, shop, CURRENT_CHAPTER_MAX_RANK);
-    if (typeof result === 'string') {
-      this.characterPanel?.setStatus(result === 'gold' ? '승급에 필요한 골드가 부족해요.' : '승급에 필요한 재료가 부족해요.', true);
-      return;
-    }
-    this.refreshInventory();
-    this.applyCharacterChange();
-    this.showGearPromotion(beforeGear, [slot]);
-    const visualNote = result.appearanceChanged
-      ? (slot === 'weapon' ? ` · ${weaponAppearanceLabel(result.rank)} 외형 해금!` : ` · 방어구 4부위 일치 → ${rankLabel(result.armorStage)} 달성!`)
-      : '';
-    this.characterPanel?.setStatus(`${SLOT_INFO[slot].name} ${rankLabel(result.rank)} 승급 · −${result.gold} G${visualNote}`);
-  }
-
-  private showGearPromotion(previous: CharacterData['gear'], slots: EnhanceSlotId[]): void {
-    const gear = this.character.gear;
-    const promoted = [...new Set(slots)].filter(slot => gear.rank[slot] > previous.rank[slot]);
-    if (!promoted.length) return;
-
-    const before = totalStats(this.character.alloc, gearBonus(previous));
-    const after = totalStats(this.character.alloc, gearBonus(gear));
-    const oldDerived = deriveStats(this.progress.level, before, gearScales(previous)), newDerived = deriveStats(this.progress.level, after, gearScales(gear));
-    const rows: UpgradeRow[] = promoted.map(slot => ({
-      label: `${SLOT_INFO[slot].name} 승급 단계`, before: rankLabel(previous.rank[slot]), after: rankLabel(gear.rank[slot]),
-    }));
-    const add = (label: string, a: number, b: number) => {
-      if (a !== b) rows.push({ label, before: String(a), after: String(b), change: b > a ? `+${b - a}` : String(b - a) });
-    };
-    for (const id of STAT_IDS) add(STAT_INFO[id].name, before[id], after[id]);
-    const attack = (stats: DerivedStats) => `${stats.damageMin}–${stats.damageMax}`;
-    if (attack(oldDerived) !== attack(newDerived)) {
-      const delta = newDerived.damageMin - oldDerived.damageMin;
-      const change = delta === newDerived.damageMax - oldDerived.damageMax ? `+${delta}` : undefined;
-      rows.push({ label: '공격력', before: attack(oldDerived), after: attack(newDerived), change });
-    }
-    // 무기 승급은 힘 대신 최종 공격력 배율을 올린다.
-    const oldScale = gearScales(previous).damage, newScale = gearScales(gear).damage;
-    if (oldScale !== newScale) rows.push({ label: '공격력 배율', before: `×${oldScale}`, after: `×${newScale}`, change: `+${Math.round((newScale - oldScale) * 100)}%` });
-    add('최대 체력', oldDerived.maxHp + this.heroHurt.herb, newDerived.maxHp + this.heroHurt.herb);
-    const addPercent = (label: string, a: number, b: number) => {
-      const value = (n: number) => `${Math.round(n * 1000) / 10}%`;
-      if (value(a) !== value(b)) rows.push({ label, before: value(a), after: value(b) });
-    };
-    addPercent('받는 피해 감소', 1 - oldDerived.damageTaken, 1 - newDerived.damageTaken);
-    addPercent('치명타 확률', oldDerived.critChance, newDerived.critChance);
-    addPercent('치명타 피해', oldDerived.critDamage, newDerived.critDamage);
-    addPercent('회피 재사용 대기', oldDerived.dodgeCooldown, newDerived.dodgeCooldown);
-    const armor = armorAppearanceRank(gear);
-    const note = armor > armorAppearanceRank(previous) ? `방어구 ${rankLabel(armor)} 외형 해금` : undefined;
-    const subject = promoted.map(slot =>
-      (slot === 'weapon' ? weaponAppearanceName(gear.rank.weapon) : undefined) ?? SLOT_INFO[slot].name).join(' · ');
-    this.clearHoldInputs();
-    this.upgradeCelebration?.show({ title: '장비 승급', subject, rows, note });
-  }
-
-  private tradeGear(id: GearId, type: 'buy' | 'sell'): void {
-    if (!this.economy.tradeGear(id, type, this.characterPanel?.shop ?? 'doran')) {
-      this.characterPanel?.setStatus('거래할 수 없어요. 골드와 보유 수량을 확인해 주세요.', true);
-      return;
-    }
-    this.refreshInventory();
-    this.characterPanel?.refresh(this.characterView());
-    const def = GEAR[id];
-    this.characterPanel?.setStatus(type === 'buy' ? `${def.name} 구매 · −${def.price} G · 장비 탭 장신구 칸에 낄 수 있어요` : `${def.name} 판매 · +${def.sellPrice} G`);
-  }
-
-  private characterView(): CharacterView {
-    const bonus = gearBonus(this.character.gear);
-    return {
-      name: HERO_NAME,
-      level: this.progress.level,
-      hp: this.player?.hp ?? this.stats.maxHp,
-      slowed: this.heroHurt.slowed(this.now),
-      pointsLeft: pointsLeft(this.progress.level, this.character.alloc),
-      stats: totalStats(this.character.alloc, bonus),
-      bonus,
-      derived: { ...this.derived, maxHp: this.player?.maxHp ?? this.derived.maxHp },
-      inventory: this.inventory,
-      gear: this.character.gear,
-      promotionUnlocked: this.quests['first-sword']?.status === 'done',
-      maxPromotionRank: CURRENT_CHAPTER_MAX_RANK,
-    };
-  }
-
-  /** 캐릭터 창을 연다. smithy면 도란의 대장간(장비 구매·판매). 대화·메뉴·이동 중에는 열지 않는다. */
+  /** 브라우저 테스트가 부르는 옛 이름: 창 열기와 그 결과는 EconomyUi에 있다. */
+  private allocateStat(stat: StatId): void { this.economyUi.allocateStat(stat); }
+  private enhanceGearSlot(slot: EnhanceSlotId): void { this.economyUi.enhanceGearSlot(slot); }
+  private promoteGearSlot(slot: EnhanceSlotId): void { this.economyUi.promoteGearSlot(slot); }
+  private tradeGear(id: GearId, type: 'buy' | 'sell'): void { this.economyUi.tradeGear(id, type); }
+  private characterView(): CharacterView { return this.economyUi.characterView(); }
   private openCharacterPanel(tab: CharacterTab, smithy = false, fromPause = false, shop: GearShopId = 'doran'): boolean {
-    if (!this.player?.alive || this.opening) return false;
-    if (!this.characterPanel || this.menuOpen()) return false;
-    this.returnToPause = fromPause;
-    this.clearHoldInputs();
-    this.attackButton.setVisible(false);
-    this.hideTalkMarker();
-    this.pauseButton.setVisible(false);
-    this.characterButton?.setVisible(false);
-    this.setQuickButtonsVisible(false);
-    if (smithy) this.characterPanel.showSmithy(this.characterView(), shop);
-    else this.characterPanel.show(tab, this.characterView(), fromPause);
-    return true;
+    return this.economyUi.openCharacterPanel(tab, smithy, fromPause, shop);
   }
+  private openItemPanel(mode: 'bag' | 'shop', shop: ShopId = 'merina'): void { this.economyUi.openItemPanel(mode, shop); }
+  private onItemAction(action: PanelAction): void { this.economyUi.onItemAction(action); }
 
   /** 브라우저 테스트와 장면의 옛 이름: 분배한 능력치와 장비는 EconomySystem에 있다. */
   private get character(): CharacterData { return this.economy.character; }
   private set character(next: CharacterData) { this.economy.character = next; }
-
-  /** 가방이나 상점을 연다. 상점이면 shop이 파는 물건을 보여 준다. */
-  private openItemPanel(mode: 'bag' | 'shop', shop: ShopId = 'merina'): void {
-    this.shopId = shop;
-    this.setQuickButtonsVisible(false);
-    this.clearHoldInputs();
-    this.attackButton.setVisible(false);
-    this.hideTalkMarker();
-    this.pauseButton.setVisible(false);
-    this.characterButton?.setVisible(false);
-    this.itemPanel?.show(mode, this.inventory, shop);
-  }
-
-  /** 페른의 수레: 여행 물품(아이템 창)과 여행 장신구(장신구 상점 창) 가운데 고른다. */
-  private openFernShop(): void {
-    this.storyChoice?.pick([
-      { label: '여행 물품', onPick: () => this.openItemPanel('shop', 'fern') },
-      { label: '여행 장신구', onPick: () => { this.openCharacterPanel('items', true, false, 'fern'); } },
-    ], '페른의 수레', '무엇을 볼까요?');
-  }
-
-  private onItemAction(action: PanelAction): void {
-    let next: Inventory | null = null;
-    if (action.type === 'use') {
-      if (this.now < this.nextUseAt) {
-        const message = `재사용까지 ${Math.ceil((this.nextUseAt - this.now) / 1000)}초 · 창을 닫으면 시간이 흐릅니다.`;
-        this.itemPanel?.setStatus(message, true);
-        this.characterPanel?.setStatus(message, true);
-        return;
-      }
-      const before = this.useStatus();
-      const used = this.useBagItem(action.id);
-      const def = ITEMS[action.id];
-      const gained = before.slowed && !this.heroHurt.slowed(this.now) ? '느려짐 해소' : '';
-      this.itemPanel?.setStatus(used ? `${def.name} 사용 · ${gained}` : '지금은 이 물품을 사용할 수 없어요.', !used);
-      this.itemPanel?.refresh(this.inventory);
-      if (this.characterPanel?.isOpen) {
-        this.characterPanel.setStatus(used ? `${def.name} 사용 · ${gained}` : '지금은 사용할 수 없어요.', !used);
-        this.characterPanel.refresh(this.characterView());
-      }
-      return;
-    }
-    if (action.type === 'buy') next = buy(this.inventory, action.id, 1, this.shopId);
-    if (action.type === 'sell') next = sell(this.inventory, action.id);
-    if (!next) {
-      this.itemPanel?.setStatus('거래할 수 없어요. 골드와 보유 수량을 확인해 주세요.', true);
-      return;
-    }
-    this.economy.setInventory(next);
-    this.refreshInventory();
-    this.itemPanel?.refresh(this.inventory);
-    const item = ITEMS[action.id];
-    this.itemPanel?.setStatus(action.type === 'buy'
-      ? `${item.name} 1개 구매 · −${item.price} G`
-      : `${item.name} 1개 판매 · +${item.sellPrice} G`);
-  }
 
   /** HUD의 골드와 물약 버튼 숫자를 맞춘다. */
   private refreshInventory(): void {
@@ -5369,6 +4909,7 @@ export class GameScene extends Phaser.Scene {
   private get slowedUntil(): number { return this.heroHurt.slowedUntil; }
   private set slowedUntil(value: number) { this.heroHurt.slowedUntil = value; }
   private get corrosionMarkUntil(): number { return this.heroHurt.corrosionMarkUntil; }
+  private get slowSpeedScale(): number { return this.heroHurt.slowSpeedScale; }
   private get herb(): number { return this.heroHurt.herb; }
   private set herb(value: number) { this.heroHurt.herb = value; }
 

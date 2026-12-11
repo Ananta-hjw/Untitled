@@ -548,6 +548,32 @@ export interface Encounter {
 - `resetState()`는 시스템을 새로 만드는 몇 줄과 장면 고유 상태만 남긴다.
 - 끝나면 줄 수, 필드 수, `mapId` 비교 수를 다시 재고 5장 표를 고친다. 2,500줄에 닿지 않으면 남은 것과 이유를 적고, 거기서 멈출지 정한다.
 
+사용자 요청(2026-12-11): 11단계처럼 묶음을 하나씩 한다. 순서는 ① `WorldGates`, ② `EconomyUi`, ③ `GameUi`, ④ 미리 읽기 훅과 `resetState()` 정리.
+
+한 일 ①(2026-12-11):
+
+- `scenes/game/systems/WorldGates.ts`(새, Phaser 없음, Node 테스트 `tools/world-gates.test.mjs` 7개, `init()`에서 새로 만든다): 열림 기록(`untitled-rpg.world-gates`)을 읽고(예전 지름길별 키를 옮기고 지운다, 저장소가 막혀도 registry에 남긴 것을 쓴다) 쓰고, 맵에 들어올 때 이미 연 지름길을 연 모양으로 고르고(`mapFor`), 손잡이를 당기면 연다(`lowerForestBridge`, `openFerrySwampShortcut`: 사라진 청동 전에는 창고 뒷문이 잠겨 있다는 알림, `usePassLadder`: 처음에는 위에서 내리고 그 뒤로는 오르내린다). 열림 여부는 `opened(key)`와 `ferryBackGateOpened(quests)`.
+- 장면에는 좁은 `WorldGatesHost`(`gatesHost()`)만 남았다: 소품 그림 바꾸기(`swapProp`), 열린 맵 덮어쓰기와 장애물·길 찾기·월드맵 출구·미니맵 다시 만들기(`applyMap`), 손잡이 자리 빼고 넣기, 알림, 사다리를 오르내리는 화면 전환(`climbLadder`). 장면의 `worldGates` 필드와 `shortcutOpened`·`saveOpenedShortcut`·`loadWorldGates`·`saveWorldGates`·`lowerForestBridge`·`openPhysicalPassage`·`ferryBackGateOpened`·`openFerrySwampShortcut`·`usePassLadder`가 빠졌다.
+- GameScene: 5,463줄(11단계 커밋과 원격 커밋을 합친 뒤) → 5,376줄.
+- 확인: 타입 검사, `npm test` 662개 통과(새 7개 포함), 지름길 화면 테스트(나무 데크·창고 뒷문, 고갯길 사다리, 통나무 다리, 금 간 벽) 4개 통과, 전투 재생 지문 8개 그대로, 맵 연기 테스트 30개 스냅숏 그대로.
+
+한 일 ②(2026-12-11):
+
+- `scenes/game/systems/EconomyUi.ts`(새, Phaser 없음, Node 테스트 `tools/economy-ui.test.mjs` 9개, `init()`에서 `EconomySystem` 바로 뒤에 새로 만든다): 캐릭터 창의 보기(`characterView`), 캐릭터 창·대장간 열기와 닫기(`openCharacterPanel`, `closeCharacterPanel`: 일시정지에서 열었으면 메뉴로 돌아간다, `returnToPause`), 가방·물품 상점 열기(`openItemPanel`, `shopId`)와 페른의 수레 고르기(`openFernShop`), 창의 결과 처리(`onItemAction`, `allocateStat`, `changeGear`, `enhanceGearSlot`, `promoteGearSlot`, `tradeGear`: 상태 문구와 창 새로 그리기), 승급·물약 병 축하 카드(`showGearPromotion`, `applyFlaskReward`, `showFlaskUpgrade`), 퀘스트 보상·전리품·값 치르기의 머리 위 팝업(`giveRewards`, `collectDrop`, `payGold`). 규칙(골드·가방·장비 바꾸기와 저장)은 그대로 `EconomySystem`에 있다.
+- 창(`CharacterPanel`, `ItemPanel`, `UpgradeCelebration`)은 타입으로만 들여오고 좁은 `EconomyUiHost`(`economyUiHost()`)로 빌린다: 시각·퀘스트·레벨·주인공·전투 수치, 느려짐, 창을 열 수 있는지와 열 때 버튼 숨기기, 고르기 창, 일시정지 메뉴·게임으로 돌아가기, `applyCharacterChange`, `refreshInventory`, 팝업, `useBagItem`.
+- 장면에 남은 것: `recomputeStats`·`applyCharacterChange`(주인공 그림·HUD를 바꾼다), `drinkFlask`·`refillFlask`·`useBagItem`(주인공 체력·효과·퀘스트 이벤트), `grantStepRewards`(퀘스트 감독과 경험치를 잇는다), `refreshInventory`·`refreshFlaskButton`, 그리고 브라우저 테스트가 부르는 한 줄짜리 옛 이름(`allocateStat`, `enhanceGearSlot`, `promoteGearSlot`, `tradeGear`, `characterView`, `openCharacterPanel`, `openItemPanel`, `onItemAction`). 장면의 `returnToPause`·`shopId` 필드와 `payGold`·`applyFlaskReward`·`showFlaskUpgrade`·`collectDrop`·`giveRewards`·`changeGear`·`showGearPromotion`·`openFernShop`이 빠졌다.
+- GameScene: 5,376줄 → 5,147줄.
+- 확인: 타입 검사, `npm test` 671개 통과(새 9개 포함), 상점·대장간·가방·캐릭터 창·보상 관련 화면 테스트 19개 통과, 전투 재생 지문 8개 그대로.
+
+한 일 ③(2026-12-11):
+
+- `scenes/game/GameUi.ts`(새, Phaser를 쓰므로 Node 테스트는 없다, `init()`에서 `EconomyUi` 바로 뒤에 새로 만든다): 화면에 고정된 조작과 표시를 만들고 배치한다. `buildControls()`(조이스틱, 행동 아이콘, 공격·회피·막기 버튼, 소리 풀기와 대화 넘기기 터치, 공격·막기·대화·회피·방향 키, HUD), `buildPause()`(설정 읽기, 일시정지 버튼과 메뉴, Esc 키와 안드로이드 뒤로 버튼, 설정 적용, 미니맵·퀘스트 추적·퀘스트 창과 O 키), `buildQuickBar()`(물약 병 버튼과 Q 키, 기술 칸과 1–4 키), `buildMapControls()`(캐릭터 버튼과 C/I 키, 전체 지도, 출구 안내, 미니맵 누르기와 M 키), `applySettings()`(버튼·조이스틱 크기), `layout(width)`(HUD, 조이스틱 자리, 전투 버튼, 일시정지·캐릭터 버튼, 미니맵, 추적, 지도, 퀘스트 창, 출구 안내, 일시정지 메뉴), `destroy()`(뒤로 버튼 듣기 해제).
+- 장면과는 좁은 `GameUiHost`(`gameUiHost()`)로 잇는다: 장면·저장소·맵·스트레스 단계·공명 버튼, 전투 버튼 누름을 버릴지, 조이스틱을 잡을 수 있는지, 소리 풀기, 대화 넘기기, 공격·막기 키, HUD 안내 문구와 다시 그리기, 설정 적용 뒤 처리(저스트 회피 창, 다시 배치), 돌아가기, 뒤로 버튼, 캐릭터 창·퀘스트 창·전체 지도 열기, 출구 안내 누르기.
+- 장면에는 브라우저 테스트와 장면 코드가 쓰는 옛 이름의 getter(`joystick`, `attackButton`, `dodgeButton`, `blockButton`, `potionButton`, `skillButtons`, `pauseButton`, `characterButton`, `hud`, `pauseMenu`, `settings`, `minimap`, `questTracker`, `questJournal`, `worldMap`, `exitHint`와 키 묶음)가 남고, `buildUi()`는 세 줄, `layout()`은 카메라 범위와 `ui.layout()` 뒤에 창·연출만 배치한다. `onResume`·`openPause`·`onBackButton`·`setQuickButtonsVisible`·`menuOpen`·`drawHud`·`readInput`은 장면에 남는다. 장면의 `buildPause`와 UI 필드 선언·`resetState()`의 UI 줄이 빠졌다.
+- 11단계 ⑤에서 빠졌던 장면의 `slowSpeedScale` getter(브라우저 테스트가 읽는다)를 다시 넣었다.
+- GameScene: 5,147줄 → 5,004줄.
+- 확인: 타입 검사, `npm test` 671개 통과, 화면 테스트 전체 180개 통과, 전투 재생 지문 8개 그대로, 맵 연기 테스트 30개 스냅숏 그대로.
+
 ### 8-3. 결정이 필요한 것
 
 **사용자 결정(2026-12-10)**: ① 11단계는 안전한 방법으로(순수 판정 `strikeOutcome`만 떼어 낸다), ② 전투 재생 지문은 제안대로 8개 시나리오, ③ 이야기 작업보다 개편을 끝까지 먼저 한다. 아래는 결정 전에 적은 내용이다.

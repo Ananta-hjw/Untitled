@@ -1,0 +1,302 @@
+// 장면의 화면 틀 (12단계 ③, docs/refactor-plan.md): 조이스틱, 전투·물약·기술 버튼과 그 키, HUD,
+// 일시정지 버튼·메뉴와 설정, 미니맵·퀘스트 표시·퀘스트 창, 정보 버튼, 월드맵, 출구 안내를 만들고 자리를 잡는다.
+// 누를 때 무슨 일이 일어나는지(대화 넘기기, 창 열기, 일시정지 …)는 장면의 일이라 좁은 GameUiHost로 빌린다.
+// 장면의 init()에서 새로 만든다. 만든 것들은 재시작 때 장면과 함께 사라진다.
+import Phaser from 'phaser';
+import { App } from '@capacitor/app';
+import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
+import { VIEW_HEIGHT } from '../../config';
+import type { SaveStorage } from '../../entities/saveData';
+import { ActionButton } from '../../ui/ActionButton';
+import { actionIcon, createActionIcons } from '../../ui/actionIcons';
+import { BUTTON_RADIUS, JOYSTICK_REST, SKILL_SLOT_COUNT, combatButtonLayout, joystickRestPosition, joystickZone } from '../../ui/buttonLayout';
+import type { CharacterTab } from '../../ui/CharacterPanel';
+import { ExitHint } from '../../ui/ExitHint';
+import { Hud } from '../../ui/Hud';
+import { ITEM_ICON_TEXTURE } from '../../ui/itemIcons';
+import { Minimap } from '../../ui/Minimap';
+import { PauseMenu } from '../../ui/PauseMenu';
+import { QuestJournal } from '../../ui/QuestJournal';
+import { QuestTracker } from '../../ui/QuestTracker';
+import { loadSettings, saveSettings, sizeScale, type Settings } from '../../ui/settingsData';
+import { VirtualJoystick } from '../../ui/VirtualJoystick';
+import { WorldMap } from '../../ui/WorldMap';
+import type { Interactable } from '../../world/interactables';
+import type { GameMap } from '../../world/maps';
+import { nextStressCount } from '../../world/npcs';
+
+type Key = Phaser.Input.Keyboard.Key;
+type MoveKeys = Record<'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd', Key>;
+
+export interface GameUiHost {
+  readonly scene: Phaser.Scene;
+  readonly storage: SaveStorage | undefined;
+  readonly map: GameMap;
+  /** 성능 테스트로 더한 사람 수 (재시작해도 남는다) */
+  readonly stressCount: number;
+  /** 공명 버튼은 ResonanceSystem이 만든다. 크기와 자리만 여기서 맞춘다. */
+  readonly resonanceButton: ActionButton | undefined;
+  /** 전투 버튼이 이 누름을 받지 않을지 (대화·메뉴·창, 또는 대화를 넘긴 그 누름) */
+  ignoreCombatPress(pointer: Phaser.Input.Pointer): boolean;
+  /** 조이스틱을 잡아도 되는지 (메뉴·창·대화·오프닝 중에는 아니다) */
+  canGrabJoystick(): boolean;
+  unlockAudio(): void;
+  /** 대화창은 화면 어디를 눌러도 넘어간다. */
+  dialoguePointer(pointer?: Phaser.Input.Pointer): void;
+  attackKeyDown(): void;
+  blockKeyDown(key: Key, event?: KeyboardEvent): void;
+  /** 맵 이름 아래 들어올 때의 안내 */
+  hudHint(): string;
+  drawHud(): void;
+  /** 설정이 바뀐 뒤: 저스트 회피 시간과, 메뉴가 있으면 자리 다시 잡기 */
+  settingsApplied(settings: Settings, layout: boolean): void;
+  resume(): void;
+  backButton(): void;
+  openCharacterPanel(tab: CharacterTab): boolean;
+  openQuestJournal(): void;
+  openWorldMap(): void;
+  /** 출구 안내의 문을 눌렀을 때 */
+  tapDoor(door: Interactable): void;
+}
+
+export class GameUi {
+  joystick!: VirtualJoystick;
+  attackButton!: ActionButton;
+  dodgeButton!: ActionButton;
+  blockButton?: ActionButton;
+  potionButton?: ActionButton;
+  skillButtons: ActionButton[] = [];
+  pauseButton!: ActionButton;
+  characterButton?: ActionButton;
+  hud!: Hud;
+  pauseMenu!: PauseMenu;
+  settings!: Settings;
+  minimap?: Minimap;
+  questTracker?: QuestTracker;
+  questJournal?: QuestJournal;
+  worldMap?: WorldMap;
+  exitHint?: ExitHint;
+  attackKeys: Key[] = [];
+  blockKeys: Key[] = [];
+  talkKeys: Key[] = [];
+  dodgeKeys: Key[] = [];
+  pauseKeys: Key[] = [];
+  questKeys: Key[] = [];
+  potionKeys: Key[] = [];
+  skillKeys: Key[] = [];
+  characterKeys: Key[] = [];
+  mapKeys: Key[] = [];
+  keys?: MoveKeys;
+  private backButtonListener?: Promise<PluginListenerHandle>;
+  private readonly host: GameUiHost;
+
+  constructor(host: GameUiHost) {
+    this.host = host;
+  }
+
+  /**
+   * 조이스틱, 공격·회피·막기 버튼, 키, HUD. 버튼과 대화 넘기기는 같은 누름 이벤트를 듣는다:
+   * 공격 버튼 뒤, 회피 버튼 앞에서 대화 넘기기를 듣게 하는 순서를 지금처럼 지킨다.
+   */
+  buildControls(): void {
+    const { host } = this;
+    const scene = host.scene;
+    const ignore = (pointer: Phaser.Input.Pointer) => host.ignoreCombatPress(pointer);
+    // 포인터 수는 main.ts의 activePointers로 설정한다. 재시작 때 추가하지 않는다.
+    this.joystick = new VirtualJoystick(scene, {
+      x: JOYSTICK_REST.x, y: VIEW_HEIGHT - JOYSTICK_REST.y,
+      // 메뉴·창·대화·오프닝 중에는 그 아래 버튼을 누르는 것이므로 조이스틱을 잡지 않는다.
+      canGrab: () => host.canGrabJoystick(),
+    });
+
+    createActionIcons(scene);
+    this.attackButton = new ActionButton(scene, { x: 0, y: VIEW_HEIGHT - 170, label: '공격', fontSize: 22, icon: actionIcon('attack'), ignore });
+    // 대화창은 화면 어디를 눌러도 넘어간다. 첫 입력(터치·클릭·키보드) 시 전투 음원도 즉시 미리 디코딩한다.
+    const unlockAudio = () => host.unlockAudio();
+    const dialoguePointer = (pointer?: Phaser.Input.Pointer) => host.dialoguePointer(pointer);
+    host.unlockAudio();
+    scene.input.on(Phaser.Input.Events.POINTER_DOWN, unlockAudio);
+    scene.input.keyboard?.on('keydown', unlockAudio);
+    scene.input.on(Phaser.Input.Events.POINTER_DOWN, dialoguePointer);
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      scene.input.off(Phaser.Input.Events.POINTER_DOWN, unlockAudio);
+      scene.input.keyboard?.off('keydown', unlockAudio);
+      scene.input.off(Phaser.Input.Events.POINTER_DOWN, dialoguePointer);
+    });
+    this.dodgeButton = new ActionButton(scene, {
+      x: 0,
+      y: VIEW_HEIGHT - 95,
+      radius: BUTTON_RADIUS.dodge,
+      label: '회피',
+      icon: actionIcon('dodge'),
+      cooldown: true,
+      ignore,
+      color: 0x2f4a86,
+      fontSize: 24,
+    });
+    this.blockButton = new ActionButton(scene, { x: 0, y: 0, radius: BUTTON_RADIUS.block, label: '막기', icon: actionIcon('block'), color: 0x5a6b7a, fontSize: 22, cooldown: true, ignore });
+    const keyboard = scene.input.keyboard;
+    this.blockKeys = keyboard ? [keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.L)] : [];
+    const blockDown = (key: Key, event?: KeyboardEvent) => host.blockKeyDown(key, event);
+    for (const key of this.blockKeys) key.on('down', blockDown);
+    const blockKeys = this.blockKeys;
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      for (const key of blockKeys) key.off('down', blockDown);
+    });
+
+    if (keyboard) {
+      this.attackKeys = [
+        keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE),
+        keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.J),
+      ];
+      const attackDown = () => host.attackKeyDown();
+      for (const key of this.attackKeys) key.on('down', attackDown);
+      const attackKeys = this.attackKeys;
+      scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+        for (const key of attackKeys) key.off('down', attackDown);
+      });
+      this.talkKeys = [
+        keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E),
+        keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER),
+      ];
+      this.dodgeKeys = [
+        keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT),
+        keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.K),
+      ];
+      this.keys = keyboard.addKeys({
+        up: Phaser.Input.Keyboard.KeyCodes.UP,
+        down: Phaser.Input.Keyboard.KeyCodes.DOWN,
+        left: Phaser.Input.Keyboard.KeyCodes.LEFT,
+        right: Phaser.Input.Keyboard.KeyCodes.RIGHT,
+        w: Phaser.Input.Keyboard.KeyCodes.W,
+        a: Phaser.Input.Keyboard.KeyCodes.A,
+        s: Phaser.Input.Keyboard.KeyCodes.S,
+        d: Phaser.Input.Keyboard.KeyCodes.D,
+      }) as MoveKeys;
+    }
+
+    this.hud = new Hud(scene, host.hudHint());
+    host.drawHud();
+  }
+
+  /** 일시정지 버튼·메뉴(설정을 읽어 적용한다), Esc, 안드로이드 뒤로가기, 미니맵·퀘스트 표시·퀘스트 창 */
+  buildPause(): void {
+    const { host } = this;
+    const scene = host.scene;
+    this.settings = loadSettings(host.storage);
+    this.pauseButton = new ActionButton(scene, { x: 0, y: 0, radius: 30, label: 'II', color: 0x2a2018, fontSize: 22 });
+    this.pauseMenu = new PauseMenu(scene, {
+      settings: this.settings,
+      onResume: () => host.resume(),
+      onSettingsChange: (settings) => {
+        this.applySettings(settings);
+        saveSettings(host.storage, settings);
+      },
+      canExit: Capacitor.isNativePlatform(),
+      // 게임 종료: 앱 화면만 닫으면(finish) 같은 프로세스에 이전 게임(그림·WebGL·게임 루프)이 남아,
+      // 다시 켰을 때 두 게임 몫의 메모리로 버벅인다. 먼저 Phaser 게임을 완전히 정리하고 앱을 닫는다.
+      onExit: () => window.setTimeout(() => {
+        scene.game.destroy(true);
+        void App.exitApp();
+      }, 0),
+      stressLabel: () => `성능 테스트: ${host.stressCount ? `${host.stressCount}명` : '끔'}`,
+      // 마을에서 사람 수를 바꿔 다시 시작한다. 끔 → 50 → 100 → 200 → 끔.
+      onStress: () => scene.scene.restart({ map: 'village', stress: nextStressCount(host.stressCount) }),
+      onCharacter: tab => host.openCharacterPanel(tab),
+    });
+    const keyboard = scene.input.keyboard;
+    this.pauseKeys = keyboard ? [keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC)] : [];
+    // 안드로이드 뒤로가기: 바로 앱을 끄지 않고 일시정지 메뉴를 연다 (웹에서는 아무 일도 없다).
+    try {
+      this.backButtonListener = App.addListener('backButton', () => host.backButton());
+      this.backButtonListener.catch(() => undefined);
+    } catch {
+      this.backButtonListener = undefined;
+    }
+    this.applySettings(this.settings);
+    this.minimap = new Minimap(scene, host.map);
+    this.questTracker = new QuestTracker(scene, () => host.openQuestJournal());
+    this.questJournal = new QuestJournal(scene, () => host.resume());
+    this.questKeys = keyboard ? [keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.O)] : [];
+  }
+
+  /** 회복 물약 병 버튼(키 Q)과 기술 칸(키 1–4). 물약 그림은 registerItemIcons 뒤에 쓴다. */
+  buildQuickBar(): void {
+    const { host } = this;
+    const scene = host.scene;
+    const ignore = (pointer: Phaser.Input.Pointer) => host.ignoreCombatPress(pointer);
+    const scale = sizeScale(this.settings.buttonSize);
+    const keyboard = scene.input.keyboard;
+    // 회복 물약 병 버튼 (키 Q): 등록 없이 늘 물약 병이다. 글자는 남은 횟수.
+    this.potionButton = new ActionButton(scene, { x: 0, y: 0, radius: BUTTON_RADIUS.item, label: '', color: 0x3e2221, fontSize: 18, icon: { texture: ITEM_ICON_TEXTURE, frame: 'potion' }, cooldown: true, ignore });
+    this.potionButton.setSizeScale(scale);
+    this.potionKeys = keyboard ? [keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.Q)] : [];
+    this.skillButtons = Array.from({ length: SKILL_SLOT_COUNT }, () =>
+      new ActionButton(scene, { x: 0, y: 0, radius: BUTTON_RADIUS.skill, label: '', color: 0x2a3140, fontSize: 13, cooldown: true, ignore }));
+    for (const button of this.skillButtons) button.setSizeScale(scale);
+    const digits = [Phaser.Input.Keyboard.KeyCodes.ONE, Phaser.Input.Keyboard.KeyCodes.TWO, Phaser.Input.Keyboard.KeyCodes.THREE,
+      Phaser.Input.Keyboard.KeyCodes.FOUR];
+    this.skillKeys = keyboard ? digits.slice(0, SKILL_SLOT_COUNT).map(code => keyboard.addKey(code)) : [];
+  }
+
+  /** 정보 버튼(키 C·I), 월드맵(미니맵을 누르거나 M), 출구 안내 */
+  buildMapControls(): void {
+    const { host } = this;
+    const scene = host.scene;
+    const keyboard = scene.input.keyboard;
+    // 캐릭터 창 버튼(일시정지 버튼 아래). I: 아이템, C: 상태
+    this.characterButton = new ActionButton(scene, { x: 0, y: 0, radius: 30, label: '정보', color: 0x2a2018, fontSize: 17 });
+    this.characterKeys = keyboard
+      ? [keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.C), keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.I)] : [];
+    this.worldMap = new WorldMap(scene, host.map, () => host.resume());
+    this.exitHint = new ExitHint(scene, host.map, (door) => host.tapDoor(door));
+    this.minimap?.onTap(() => host.openWorldMap());
+    this.mapKeys = keyboard ? [keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.M)] : [];
+  }
+
+  /** 버튼·조이스틱 크기와 저스트 회피 시간. 메뉴가 이미 있으면(설정을 바꾼 것이면) 자리도 다시 잡는다. */
+  applySettings(settings: Settings): void {
+    this.settings = settings;
+    const buttons = sizeScale(settings.buttonSize);
+    this.attackButton.setSizeScale(buttons);
+    this.dodgeButton.setSizeScale(buttons);
+    this.blockButton?.setSizeScale(buttons);
+    this.potionButton?.setSizeScale(buttons);
+    this.host.resonanceButton?.setSizeScale(buttons);
+    for (const button of this.skillButtons) button.setSizeScale(buttons);
+    this.joystick.setSizeScale(sizeScale(settings.joystickSize));
+    this.host.settingsApplied(settings, !!this.pauseMenu);
+  }
+
+  /** 화면 너비가 바뀔 때 이 틀이 만든 것의 자리를 잡는다. 장면의 layout()이 부른다. */
+  layout(width: number): void {
+    this.hud.layout(width);
+    // 전투 버튼 자리는 ui/buttonLayout.ts가 정한다(서로 겹치지 않음을 tools/button-layout.test.mjs가 검사).
+    const buttonScale = sizeScale(this.settings.buttonSize);
+    const buttons = combatButtonLayout(width, VIEW_HEIGHT, buttonScale);
+    this.joystick.setZone(joystickZone(width, VIEW_HEIGHT, buttonScale));
+    const rest = joystickRestPosition(width, VIEW_HEIGHT, buttonScale, this.joystick.size);
+    this.joystick.setPosition(rest.x, rest.y);
+    this.attackButton.setPosition(buttons.attack.x, buttons.attack.y);
+    this.dodgeButton.setPosition(buttons.dodge.x, buttons.dodge.y);
+    this.blockButton?.setPosition(buttons.block.x, buttons.block.y);
+    this.potionButton?.setPosition(buttons.item.x, buttons.item.y);
+    this.host.resonanceButton?.setPosition(buttons.resonance.x, buttons.resonance.y);
+    this.skillButtons.forEach((button, i) => button.setPosition(buttons.skills[i].x, buttons.skills[i].y));
+    this.pauseButton.setPosition(width - 46, 74);
+    this.characterButton?.setPosition(width - 46, 148);
+    // 미니맵은 일시정지 버튼 왼쪽, 퀘스트 목록은 그 아래에 오른쪽으로 맞춘다.
+    this.minimap?.layout(width - 172, 92);
+    if (this.minimap) this.questTracker?.layout(width - 20, this.minimap.bottom + 4);
+    this.worldMap?.layout(width);
+    this.questJournal?.layout(width);
+    this.exitHint?.layout(width);
+    this.pauseMenu.layout(width);
+  }
+
+  /** 장면이 끝날 때: 안드로이드 뒤로가기 듣기를 멈춘다. */
+  destroy(): void {
+    void this.backButtonListener?.then((listener) => listener.remove()).catch(() => undefined);
+    this.backButtonListener = undefined;
+  }
+}
