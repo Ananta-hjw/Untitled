@@ -173,7 +173,9 @@ import {
   SNARE_BIND_MS, SNARE_RADIUS, SNARE_REARM_MS, snareTraps, snaresSet,
 } from '../story/chapterThreeSides';
 import { kayaFightsAlong } from '../story/chapterThree';
+import { chapterFourMainOneDone } from '../story/chapterFour';
 import { SWAMP_MAW } from '../combat/swampMaw';
+import { BRAM_DUEL, BRAM_DUEL_SAVE_KEY, parseBramDuel, rematchOffered, requestRematch, serializeBramDuel } from '../combat/bramDuel';
 import { companionDamage, type CompanionId } from '../entities/companion';
 import { bossLanding, insideArena, type Arena } from '../combat/bossArena';
 import { BossHud } from '../ui/BossHud';
@@ -1436,6 +1438,36 @@ export class GameScene extends Phaser.Scene {
       startMistHoldout: (now, events) => this.startHoldout(now, events),
       failMistHoldout: failure => this.failHoldout(failure),
       releaseCocoons: () => this.islandStage?.releaseCocoons(),
+      heroHealth: () => ({ hp: this.player.hp, maxHp: this.player.maxHp }),
+      setHeroFloor: hp => { if (this.player) this.player.hpFloor = hp; },
+      endBoss: () => {
+        this.bossFight.defeated();
+        this.bossHud?.hideBar();
+        this.bossRoarUntil = 0;
+        this.liftArena();
+      },
+      readSave: key => {
+        try { return this.storage?.getItem(key) ?? null; } catch { return null; }
+      },
+      writeSave: (key, value) => {
+        try { this.storage?.setItem(key, value); } catch { /* 저장소가 막히면 이번 실행 동안만 */ }
+      },
+      giveGear: ids => this.economyUi.giveRewards(0, [], ids),
+      standNpc: (id, at) => {
+        const npc = this.npcById(id);
+        if (!npc) return;
+        const talkable = this.interactables.includes(npc.spot);
+        if (!at) {
+          npc.setVisible(false);
+          if (talkable) this.interactables = this.interactables.filter(spot => spot !== npc.spot);
+          return;
+        }
+        npc.setVisible(true);
+        npc.placeAt(at.x, at.y);
+        npc.release();
+        if (!talkable) this.interactables.push(npc.spot);
+      },
+      playScript: (steps, finish) => this.cutscenes.script(steps, finish),
     };
   }
 
@@ -1618,6 +1650,7 @@ export class GameScene extends Phaser.Scene {
       get hp() { return scene.player.hp; },
       get maxHp() { return scene.player.maxHp; },
       get weaverAwake() { return !!scene.mistWeaver; },
+      get bramRematch() { return rematchOffered(parseBramDuel(scene.storage?.getItem(BRAM_DUEL_SAVE_KEY) ?? null), chapterFourMainOneDone(scene.quests)); },
       get apparition() { return !!scene.fogApparition; },
       get choosing() { return !!scene.storyChoice?.isOpen; },
       choose: (yes, prompt, no) => this.storyChoice?.open(yes, prompt, no),
@@ -1734,6 +1767,10 @@ export class GameScene extends Phaser.Scene {
       },
       boardJoanBoat: () => this.enterDoor(FERRY_EAST_BANK_BOAT),
       startKite: () => this.cutscenes.kite(),
+      startBramRematch: () => {
+        const record = parseBramDuel(this.storage?.getItem(BRAM_DUEL_SAVE_KEY) ?? null);
+        try { this.storage?.setItem(BRAM_DUEL_SAVE_KEY, serializeBramDuel(requestRematch(record))); } catch { /* 저장소가 막히면 겨루지 못한다 */ }
+      },
       phase: (festival, morning) => {
         // 잔치가 시작되면 광장에서 수확제 연출을 본다.
         if (festival) {
@@ -2835,6 +2872,13 @@ export class GameScene extends Phaser.Scene {
   private shellBlocked(enemy: Enemy, counter: boolean, x: number, y: number): boolean {
     const c = enemy.character;
     if (!(c.sprite instanceof MonsterSprite)) return false;
+    // 브람의 받아치기(combat/bramDuel.ts): 칼을 세운 앞에서 치면 막고 곧바로 되받아 벤다.
+    if (enemy.bladeContact(this.now, this.player.x, this.player.y, counter)) {
+      this.combatAudio.playShellBlock();
+      this.impacts.impact(x, y, Math.sign(c.x - this.player.x) || 1, 0, 'crit', this.now, c.y);
+      this.progressEffects.showPopup(c.x, c.y - (enemy.stats.height + 40), '받아치기!', '#ffe7a3');
+      return true;
+    }
     if (!shellBlocks(enemy.kind, c.sprite.facingVector(), this.player.x - c.x, this.player.y - c.y, counter)) return false;
     this.combatAudio.playShellBlock();
     this.impacts.impact(x, y, Math.sign(c.x - this.player.x) || 1, 0, 'normal', this.now, c.y);
@@ -3899,7 +3943,7 @@ export class GameScene extends Phaser.Scene {
       const raw = enemy.stats.damage * enemy.strikeDamageScale * (hit?.damageScale ?? 1);
       const { applied, nextHp } = this.heroHurt.guardInternal(now, mitigatedTaken(raw, this.takenScales()), player.hp, player.maxHp);
       if (applied > 0) {
-        player.hp = nextHp;
+        player.hp = Math.max(Math.min(player.hp, player.hpFloor), nextHp);
         this.showDamage(player.x, player.y - 190, applied, '#e896dc', 32);
       }
       player.flash(0xffaa55);
@@ -4002,16 +4046,19 @@ export class GameScene extends Phaser.Scene {
       this.onGardenHazard(enemy, kind, hit, dirX, dirY);
       return;
     }
-    // 진흙 아가리가 발밑에서 튀어 오른다: 막을 수 없고, 구르기 무적이나 물결 밖으로 벗어나 피한다.
-    if (kind === 'emerge') {
+    // 진흙 아가리가 발밑에서 튀어 오른다, 브람이 어깨로 밀쳐 낸다: 막을 수 없고, 구르기 무적이나 범위 밖으로 벗어나 피한다.
+    if (kind === 'emerge' || kind === 'shove') {
       const c = enemy.character;
-      this.cameras.main.shake(260, 0.01);
-      this.impacts.dust(c.x, c.y, 14, now, 110);
+      const shove = kind === 'shove';
+      this.cameras.main.shake(shove ? 200 : 260, shove ? 0.008 : 0.01);
+      this.impacts.dust(c.x, c.y, shove ? 8 : 14, now, shove ? 70 : 110);
       if (!hit || !player.alive || now < player.invulnerableUntil || this.dialogue.isOpen) return;
-      const { taken, died } = this.hurtPlayer(enemy, enemy.stats.damage * SWAMP_MAW.dive.damageScale, `${enemy.stats.name}(튀어 오르기)`, false);
+      const scale = shove ? BRAM_DUEL.shove.damageScale : SWAMP_MAW.dive.damageScale;
+      const { taken, died } = this.hurtPlayer(enemy, enemy.stats.damage * scale, `${enemy.stats.name}(${shove ? '어깨 밀치기' : '튀어 오르기'})`, false);
       this.showDamage(player.x, player.y - 190, taken, '#ffb47a');
       player.invulnerableUntil = now + PLAYER.invulnerableMs;
-      player.knockback.set(dirX * ENEMY.knockback * 1.8, dirY * ENEMY.knockback * 1.8 * VERTICAL_SPEED_RATIO);
+      const push = shove ? BRAM_DUEL.shove.knockback : 1.8;
+      player.knockback.set(dirX * ENEMY.knockback * push, dirY * ENEMY.knockback * push * VERTICAL_SPEED_RATIO);
       this.hitStop('hurt');
       this.drawHud();
       if (died) this.onPlayerDeath();

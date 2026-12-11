@@ -98,3 +98,11 @@ export const KITE_PROMPT: ChoicePrompt = {
   summary: '줄 당기기 버튼을 누르고 있으면 당기고, 떼면 풀어요.\n바람이 불 때 당기면 연이 오른다 · 줄이 너무 팽팽하면 연이 떨어진다\n45초 안에 끝까지 띄우면 성공',
   yes: '연 띄우기', no: '나중에',
 };
+
+/** 4장: 고갯길 결투에서 진 뒤 야영지의 브람이 청하는 재대결 */
+export const BRAM_REMATCH_PROMPT: ChoicePrompt = {
+  title: '브람과 겨루기',
+  text: '그날은 내가 먼저 칼을 뽑았지. 제대로 한번 겨뤄 볼 테냐?',
+  summary: '한쪽 체력이 20%가 되면 끝나는 겨루기 · 쓰러지지 않는다\n이기면 브람이 무언가를 건넬지도 모른다',
+  yes: '겨루기', no: '나중에',
+};

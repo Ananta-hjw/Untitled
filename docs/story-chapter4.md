@@ -1,6 +1,6 @@
 # 4장: 하얀 샘으로 가는 길 (초안)
 
-> 설계 초안이다. 메인 1 「행렬의 뒤」의 맵·퀘스트·인물·대사·일지가 들어갔다(아래 "메인 1 구현 현황"). 결투·곰·파쇄 일격은 아직이다. 세계관과 인물 설정은 `docs/story.md`를, 3장 흐름은 `docs/story-chapter3.md`를 따른다. 괄호 안의 A~H는 `docs/story.md`의 항목이다. 이름에 (가)가 붙은 지명과 인물은 가칭이다.
+> 설계 초안이다. 메인 1 「행렬의 뒤」의 맵·퀘스트·인물·대사·일지와 오해의 결투(재대결과 용병단 표식 포함)가 들어갔다(아래 "메인 1 구현 현황"). 곰·손님 동료 브람·파쇄 일격은 아직이다. 세계관과 인물 설정은 `docs/story.md`를, 3장 흐름은 `docs/story-chapter3.md`를 따른다. 괄호 안의 A~H는 `docs/story.md`의 항목이다. 이름에 (가)가 붙은 지명과 인물은 가칭이다.
 
 ## 4장의 한 줄
 
@@ -317,11 +317,20 @@
 
 - 맵 둘. 서릿재 고갯길(`frost-ridge-road`, `world/frostRidgeRoad.ts`, 3432×2250, 공용 땅에 차가운 색, 서리 늑대 다섯 Lv. 18–19)은 연못골 동쪽 끝 출구에서 이어지고, 「행렬의 뒤」를 받기 전에는 연못골 연출(`world/stages/pondVillage.ts`)이 시온을 돌려세운다. 피난민 야영지(`refugee-camp`, `world/refugeeCamp.ts`)는 고갯길 동쪽 끝에서 이어지고 몬스터가 없다. 월드맵에 두 지역과 길을 더했다.
 - 연출 `FROST_RIDGE_STAGE`/`REFUGEE_CAMP_STAGE`(`world/stages/frostRidge.ts`): 뒤집힌 수레와 식량 수레(페른 수레 그림을 빌림), 야영지 수레 셋과 모닥불(연못골 모닥불 그림), 코드로 그린 나무 바리케이드(단계 12까지). 4장 사람은 단계마다 더하고 빼며, 피오는 말을 건 뒤 `PIO_RUN_PATH`로 달아난다.
-- 퀘스트 `refugee-column`(15단계, 작은 단락 3/3/2/3/4, 곰을 쓰러뜨리면 중간 보상 700 XP·300 G, 완료 1000 XP·400 G). 단계 4(`bram-duel`)와 6(`frost-mane`)은 만남 처치로 넘어가므로 ②·③이 들어가기 전에는 그 자리에서 멈춘다.
+- 퀘스트 `refugee-column`(15단계, 작은 단락 3/3/2/3/4, 곰을 쓰러뜨리면 중간 보상 700 XP·300 G, 완료 1000 XP·400 G). 단계 4(`bram-duel`)와 6(`frost-mane`)은 만남 처치로 넘어간다. 단계 4는 ②에서 들어갔고, 단계 6은 ③이 들어가기 전에는 그 자리에서 멈춘다.
 - 순수 모듈 `story/chapterFour.ts`(`tools/chapter-four.test.mjs`): 단계 함수(`refugeeStep`, `frostRidgeOpen`, `campNight`(단계 8–10, 야영지 밤 그늘 `camp-night`), `campRestOpen`), 사람 배치(`chapterFourNpcs`, 피오·한나·오르사·탈영병 셋은 다른 사람 그림을 빌림), 단계 몬스터(수레 둘레 늑대 셋, 바위 틈 둘레 늑대 넷, 그 단계에는 단계 몬스터만 센다), 살펴보는 자리 넷과 그 대사, 평소 대사. 3장 함수들이 4장 맵에서 이 모듈을 부른다.
 - 서리 늑대(`frost-wolf`)는 잿빛 반점의 사냥개 그림을 빌린다(`BORROWED_ART`, `combat/monsterTypes.ts`).
 - 야영지 모닥불 쉼터(`REST_POINTS['refugee-camp']`): 퀘스트를 마친 뒤 한나와의 평소 대화 끝에 쉬어 가기.
 - 브람과의 대화 뒤(단계 7 → 8) 그날 밤으로, 탈영병과의 대화 뒤(10 → 11) 이튿날 아침으로 넘어간다(`story/talkScenes.ts`).
+
+②에서 넣은 것:
+
+- 순수 모듈 `combat/bramDuel.ts`(`tools/bram-duel.test.mjs`): `BRAM_DUEL`(레벨 20, 끝나는 비율 20%, 2페이즈 50%와 빠르기 배율 0.78, 기술 사이 틈 620/420 ms, 발놀림, 다섯 기술의 수치), 기술 고르기(`nextBramSkill`, 한 번에 하나, 같은 기술을 잇달아 쓰지 않음, 거리에 맞지 않는 기술은 건너뜀), 받아치기와 흘려 넘기기 판정(정면 ±75°/±60°, 1.5초 안 정면 세 번), 어깨 밀치기의 타원, 붙잡기 돌진 거리(`grabDistance`: 시온 50 px 앞에서 멈춘다), 체력 하한(`duelFloor`, `heroDuelFloor`: 상처 입은 채 들어와도 1은 깎일 수 있게)과 승패(`duelOutcome`), 저장 조각 `untitled-rpg.bram-duel`(`first`, `crest`, `rematch`)과 재대결 여부(`rematchOffered`).
+- 적 쪽은 `Enemy`의 `duel` 상태가 기술을 실제로 움직인다(중간 보스 `midBoss: 'bram-duel'`, 정예처럼 휘청이지 않음). `Character.hpFloor`로 브람과 시온 모두 20% 아래로 떨어지지 않고, 불완전 막기의 속 피해도 그 하한을 지킨다.
+- 조우 `BramDuel`(`scenes/game/encounters/BramDuel.ts`, 고갯길과 야영지에 등록): 고갯길 단계 4에서 `DUEL_ARENA`에 다가가면 경고(체력바 이름 「늙은 용병」), 고갯길 몬스터를 치우고 투기장을 친다. 둘 중 하나가 하한에 닿으면 싸움을 멈추고 끼어듦 연출(`bramDuelEndSteps`: 첫 싸움은 피오와 한나가 달려와 사이에 선다, 이기고 지는 대사가 갈린다, 마지막에 "그 칼, 어디서 본 버릇인데.")을 `Cutscenes.script`로 틀고, 첫 싸움이면 퀘스트 단계를 넘긴다. 사망 패널과 잔광은 없다.
+- 재대결: 메인 1을 마친 뒤 첫 싸움에서 졌다면 야영지 브람과의 평소 대화 끝에 「브람과 겨루기」 선택지(`talkOffers`의 `bram-rematch`, `BRAM_REMATCH_PROMPT`). 고르면 야영지에서 같은 규칙으로 싸우고, 이기면 표식을 받고 제안이 사라진다.
+- 장신구 녹슨 용병단 표식(`mercenary-crest`, 힘 +6 방어력 +5 체력 +4, 팔 수 없음). 아이콘은 그림이 생길 때까지 `ui/itemIcons.ts`가 코드로 그린다.
+- 원화는 임시다: 브람의 걷기 시트를 몬스터 시트로 옮겨(`tools/build_bram_duelist.py`, `monsters/bram-duelist`) 공격 자세로도 쓰고, 칼날의 번뜩임·베기 궤적은 `combat/BramDuelFx.ts`가 코드로 그린다. 공격 시트가 생기면 바꾼다.
 
 ## 정할 것
 

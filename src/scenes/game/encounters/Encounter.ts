@@ -29,6 +29,8 @@ import type { HoldoutFailure } from '../../../combat/holdout';
 import type { MapId, Point } from '../../../world/maps';
 import type { BossSpawn, BossWarnOptions } from './BossFight';
 import type { HoldoutRun } from './MistHoldoutFight';
+import type { GearId } from '../../../items/equipment';
+import type { OpeningStep } from '../../../story/opening';
 
 /** 사건이 장면에서 빌려 쓰는 것. E는 장면의 적(Enemy). 묶음마다 필요한 만큼만 늘린다. */
 export interface EncounterHost<E> {
@@ -107,6 +109,23 @@ export interface EncounterHost<E> {
   failMistHoldout(failure: HoldoutFailure): void;
   /** 안개섬 고치가 풀린다 */
   releaseCocoons(): void;
+
+  // ---- 4장 오해의 결투 (encounters/BramDuel.ts)
+  /** 주인공의 체력 */
+  heroHealth(): { hp: number; maxHp: number };
+  /** 주인공이 더 떨어지지 않을 체력 (0이면 보통처럼 쓰러질 수 있다) */
+  setHeroFloor(hp: number): void;
+  /** 보스를 쓰러뜨리지 않고 보스전을 끝낸다: 체력 막대를 숨기고 결계를 걷는다 */
+  endBoss(): void;
+  /** 진행 저장의 한 조각 (save/SaveStore.ts) */
+  readSave(key: string): string | null;
+  writeSave(key: string, value: string): void;
+  /** 장신구를 건넨다 (머리 위에 띄운다) */
+  giveGear(ids: readonly GearId[]): void;
+  /** 그 사람을 숨기거나(at 없음) 그 자리에 다시 세운다 */
+  standNpc(id: string, at: Point | undefined): void;
+  /** 화면 UI를 숨기고 짧은 연출 대본을 한다. 끝나면(건너뛰어도) finish */
+  playScript(steps: OpeningStep[], finish: () => void): void;
 }
 
 export interface Encounter<E> {

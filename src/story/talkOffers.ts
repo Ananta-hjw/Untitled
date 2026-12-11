@@ -16,6 +16,7 @@ export type TalkOffer =
   | { readonly kind: 'heal' }
   | { readonly kind: 'kite' }
   | { readonly kind: 'joan-boat' }
+  | { readonly kind: 'bram-rematch' }
   | { readonly kind: 'rest'; readonly point: RestPointId };
 
 /** 이번 대화가 퀘스트를 어떻게 움직였는지 (story/quests.ts의 TalkResult 중 필요한 것만). */
@@ -33,9 +34,15 @@ function plain(talk: TalkOutcome | undefined): boolean {
   return !talk?.accepted && !talk?.progressed && !talk?.completed;
 }
 
+/** 퀘스트 상태 밖의 저장에서 오는 것 (장면이 읽어 넘긴다) */
+export interface OfferFlags {
+  /** 4장: 야영지의 브람이 재대결을 청한다 (combat/bramDuel.ts의 rematchOffered) */
+  readonly bramRematch?: boolean;
+}
+
 interface OfferRule {
   readonly who: string;
-  readonly when: (map: MapId, quests: QuestState, talk: TalkOutcome | undefined) => boolean;
+  readonly when: (map: MapId, quests: QuestState, talk: TalkOutcome | undefined, flags: OfferFlags) => boolean;
   readonly offer: TalkOffer;
 }
 
@@ -62,14 +69,16 @@ export const TALK_OFFERS: readonly OfferRule[] = [
   { who: 'npc-fog-innkeeper', when: (_m, q, talk) => plain(talk) && ferryInnRestOpen(q), offer: { kind: 'rest', point: 'ferry-inn' } },
   { who: 'npc-willow-innkeeper', when: (_m, q, talk) => plain(talk) && willowInnRestOpen(q), offer: { kind: 'rest', point: 'willow-inn' } },
   // 4장: 「행렬의 뒤」를 마친 뒤 야영지 모닥불의 한나에게.
+  // 4장: 고갯길 결투에서 졌으면 「행렬의 뒤」를 마친 뒤 야영지의 브람이 다시 겨뤄 보자고 한다.
+  { who: 'npc-bram', when: (map, _q, talk, flags) => plain(talk) && map === 'refugee-camp' && !!flags.bramRematch, offer: { kind: 'bram-rematch' } },
   { who: 'npc-hanna', when: (_m, q, talk) => plain(talk) && campRestOpen(q), offer: { kind: 'rest', point: 'refugee-camp' } },
   // 로제타: 퀘스트와 상관없는 평소 대화 뒤 (습격의 밤에는 묻지 않는다).
   { who: 'npc-rosetta', when: (_m, q, talk) => !talk && canRest(q), offer: { kind: 'rest', point: 'inn' } },
 ];
 
 /** `who`(말을 건 자리의 id)와의 대화가 끝난 뒤 열 것. 없으면 undefined. */
-export function talkOffer(who: string, map: MapId, quests: QuestState, talk: TalkOutcome | undefined): TalkOffer | undefined {
-  return TALK_OFFERS.find(rule => rule.who === who && rule.when(map, quests, talk))?.offer;
+export function talkOffer(who: string, map: MapId, quests: QuestState, talk: TalkOutcome | undefined, flags: OfferFlags = {}): TalkOffer | undefined {
+  return TALK_OFFERS.find(rule => rule.who === who && rule.when(map, quests, talk, flags))?.offer;
 }
 
 /** 쉬어 가기 창의 글. 요약의 체력 줄은 장면이 붙인다. */

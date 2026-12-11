@@ -8,7 +8,7 @@ import type { TalkOffer } from '../../story/talkOffers.ts';
 import type { TalkScene } from '../../story/talkScenes.ts';
 import { talkPlan, type TalkConversation, type TalkStep, type TalkTarget } from '../../story/talkPlan.ts';
 import {
-  EILA_HEAL_PROMPT, JOAN_BOAT_PROMPT, KITE_PROMPT, purchasePrompt, renRemainderPrompt, restPrompt, sideQuestPrompt, type ChoicePrompt,
+  EILA_HEAL_PROMPT, JOAN_BOAT_PROMPT, BRAM_REMATCH_PROMPT, KITE_PROMPT, purchasePrompt, renRemainderPrompt, restPrompt, sideQuestPrompt, type ChoicePrompt,
 } from '../../story/choicePrompts.ts';
 import { REN_REMAINDER, renFarewellLines, type RenDebt } from '../../story/chapterThree.ts';
 
@@ -40,6 +40,8 @@ export interface TalkHost<T extends TalkTarget, P extends TalkPerson> {
   /** 안개를 잣는 자가 깨어 있다 / 시아의 환영이 서 있다 */
   readonly weaverAwake: boolean;
   readonly apparition: boolean;
+  /** 4장: 야영지의 브람이 재대결을 청한다 */
+  readonly bramRematch: boolean;
   /** 확인 창이 열려 있다 */
   readonly choosing: boolean;
   /** 확인 창(`prompt`가 없으면 축제 전야) */
@@ -75,6 +77,8 @@ export interface TalkHost<T extends TalkTarget, P extends TalkPerson> {
   openShop(offer: Extract<TalkOffer, { kind: 'item-shop' | 'fern-shop' | 'gear-shop' }>): void;
   boardJoanBoat(): void;
   startKite(): void;
+  /** 4장: 겨루기를 골랐다 (기록을 남기면 야영지의 결투가 시작된다) */
+  startBramRematch(): void;
   /** 1장의 때가 바뀌었다 */
   phase(festival: boolean, morning: boolean): void;
 }
@@ -92,6 +96,7 @@ export class TalkFlow<T extends TalkTarget, P extends TalkPerson> {
     if (host.choosing) return;
     const plan = talkPlan(target, host.quests, {
       map: host.map, gold: host.gold, confirmed, weaverAwake: host.weaverAwake, apparition: host.apparition,
+      bramRematch: host.bramRematch,
     });
     switch (plan.kind) {
       case 'confirm-festival':
@@ -172,6 +177,7 @@ export class TalkFlow<T extends TalkTarget, P extends TalkPerson> {
       case 'joan-boat': host.choose(() => host.boardJoanBoat(), JOAN_BOAT_PROMPT); return;
       case 'heal': host.choose(() => host.healAtClinic(), EILA_HEAL_PROMPT); return;
       case 'kite': host.choose(() => host.startKite(), KITE_PROMPT); return;
+      case 'bram-rematch': host.choose(() => host.startBramRematch(), BRAM_REMATCH_PROMPT); return;
       case 'rest': {
         const point = offer.point;
         if (point === 'home') return;

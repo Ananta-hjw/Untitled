@@ -77,6 +77,9 @@ export interface CutsceneHost {
   festivalOver(raiders: readonly Enemy[]): void;
 }
 
+/** 짧은 연출에서 시온이 걷는 빠르기 (쓰지는 않지만 대본 실행기가 받는다) */
+const SCRIPT_WALK_SCALE = 0.6;
+
 export class Cutscenes {
   private readonly host: CutsceneHost;
   /** 지금 도는 대본 연출. 없으면 undefined */
@@ -437,6 +440,25 @@ export class Cutscenes {
         host.hideButtons();
         host.say([{ speaker: '핀', portrait: 'finn', text: '아깝다! 바람은 늘 같은 차례로 불어. 돌풍 오기 전에 강 위에 바람결이 보이거든. 한 번 더 하자!' }], () => host.resume());
       }
+    });
+  }
+
+  // ---------------------------------------------------------------- 맵을 다시 열지 않는 짧은 연출
+
+  /**
+   * 그 자리에서 짧은 대본을 하고 그대로 이어서 논다(4장 오해의 결투 끝). 끝나거나 건너뛰면 화면 UI와 사람을 돌려주고
+   * 머리 위 표시를 다시 맞춘 뒤 finish.
+   */
+  script(steps: OpeningStep[], finish: () => void): void {
+    const host = this.host;
+    this.start(steps, SCRIPT_WALK_SCALE, () => {
+      this.stop();
+      this.restoreScreenUi();
+      for (const npc of host.npcs) npc.release();
+      host.scene.cameras.main.startFollow(host.hero, true, 0.12, 0.12, 0, host.cameraOffsetY);
+      finish();
+      host.resume();
+      host.refreshQuests();
     });
   }
 

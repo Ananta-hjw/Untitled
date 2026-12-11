@@ -88,6 +88,10 @@ export const MONSTERS = {
   // 3장 보스 시들지 않는 정원지기(아우레아 중급 네임드, combat/undyingGardener.ts). 중간 보스로 나와 제 기술을 쓴다.
   'undying-gardener': { name: '시들지 않는 정원지기', hp: 420, damage: 15, defense: 1.2, xp: 160, height: 290, speed: 95, rank: 'elite', stagger: 14,
     windupMs: 640, strikeMs: 150, returnMs: 300, recoverMs: 1100, color: 0x8fc7c4 },
+  // 4장 오해의 결투의 브람 (combat/bramDuel.ts). 넓은 칼과 빠른 발: 예비 동작이 짧고, 맞아도 휘청이지 않는다(정예).
+  // 체력 20%에서 싸움이 끝나므로 쓰러지지 않는다(경험치 없음). 공격 그림이 아직 없어 걷기 그림에 코드로 그린 칼빛을 더한다.
+  'bram-duelist': { name: '늙은 용병', hp: 380, damage: 14, defense: 1.2, xp: 0, height: 158, speed: 210, rank: 'elite', stagger: 16,
+    windupMs: 340, strikeMs: 110, returnMs: 190, recoverMs: 260, color: 0x8c7a62 },
   // 1장 보스. 레벨 7에서 체력 1000·공격력 41·방어 1.2·노란 게이지 15 (combat/bossPattern.ts의 고속 연쇄 돌진·부식 패턴을 쓴다)
   'corrosion-executioner': { name: '부식의 집행자', hp: 400, damage: 21.6, defense: 1.2, xp: 80, height: 150, speed: 155, rank: 'elite', stagger: STAGGER.bossMax,
     // 돌진 빠르기를 20% 줄였다(strikeMs 175 → 219: 같은 거리를 1/0.8배 시간에 달린다).

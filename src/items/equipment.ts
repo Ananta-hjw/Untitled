@@ -240,7 +240,9 @@ export type GearId =
   // 2장 서브 6: 마르타가 사당 종을 붓고 남은 청동으로 만들어 준 반지
   | 'bronze-ring'
   // 3장 서브 "카야의 덫": 카야가 활 끝에 매어 두었던 사냥꾼 표식
-  | 'kaya-feather';
+  | 'kaya-feather'
+  // 4장 메인 1 「행렬의 뒤」: 브람을 결투에서 이기면 건네는 옛 용병단 표식 (docs/story-chapter4.md)
+  | 'mercenary-crest';
 
 export interface GearDef {
   id: GearId;
@@ -269,6 +271,8 @@ export const GEAR: Record<GearId, GearDef> = {
   'finn-kite-charm': { id: 'finn-kite-charm', name: '핀의 행운 부적', description: '핀의 빨간 연 꼬리 천을 접어 만든 작은 부적. 몸이 가벼워지고 운이 따른다.', kind: 'accessory', stats: { dex: 4 }, sellPrice: 0 },
   // 3장 서브 "카야의 덫" 보상: 사냥꾼의 표식이라 팔 수 없다. 숲길을 잃지 않는 발걸음은 민첩으로 준다.
   'kaya-feather': { id: 'kaya-feather', name: '카야의 깃털 장신구', description: '카야가 활 끝에 매어 두었던 깃털 장식. 이걸 단 사람은 숲에서 길을 잃지 않는다고 한다. 발걸음이 가벼워진다.', kind: 'accessory', stats: { dex: 5 }, sellPrice: 0 },
+  // 4장: 브람을 이기면 받는 표식. 팔 수 없다. 용병의 칼(힘)과 버티는 몸(방어·체력)을 준다.
+  'mercenary-crest': { id: 'mercenary-crest', name: '녹슨 용병단 표식', description: '브람과 옛 동료들이 함께 달았던 용병단의 표식. 녹이 슬어 문양이 반쯤 지워졌다.', kind: 'accessory', stats: { str: 6, def: 5, vit: 4 }, sellPrice: 0 },
   'bronze-ring': { id: 'bronze-ring', name: '청동 반지', description: '마르타가 집안에 전해 내려온 사당 종의 남은 청동으로 두드려 만든 반지. 안쪽에 물결무늬가 새겨져 있다. 몸이 단단해진다.', kind: 'accessory', stats: { vit: 3, def: 3 }, sellPrice: 0 },
 };
 export const GEAR_IDS = Object.keys(GEAR) as GearId[];

@@ -49,6 +49,8 @@ export class Character extends Phaser.GameObjects.Container {
   /** 맞아서 밀려나는 속도(px/초). 씬이 매 프레임 적용하고 줄여 나간다. */
   readonly knockback = new Phaser.Math.Vector2();
   invulnerableUntil = 0;
+  /** 피해로 이 아래로는 떨어지지 않는다 (0이면 쓰러질 수 있다). 4장 오해의 결투에서 둘 다 체력 20%에서 멈춘다. */
+  hpFloor = 0;
 
   private readonly key: string;
   private readonly baseScale: number;
@@ -215,7 +217,7 @@ export class Character extends Phaser.GameObjects.Container {
   /** 피해를 준다. 이번 타격으로 쓰러졌으면 true. */
   hurt(amount: number, flashColor = 0xffffff): boolean {
     if (!this.alive) return false;
-    this.hp = Math.max(0, this.hp - amount);
+    this.hp = Math.max(Math.min(this.hp, this.hpFloor), this.hp - amount);
     this.flash(flashColor);
     this.drawHpBar();
     if (this.hp > 0) return false;

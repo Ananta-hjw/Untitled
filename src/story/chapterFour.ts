@@ -4,7 +4,9 @@ import type { QuestState } from './quests.ts';
 import type { Interactable } from '../world/interactables.ts';
 import type { MapId, MapEnemySpawn, Point } from '../world/maps.ts';
 import type { NpcDef, NpcId } from '../world/npcs.ts';
-import { BEAR_ARENA, CART_TRACKS, OVERTURNED_CART } from '../world/frostRidgeRoad.ts';
+import { BEAR_ARENA, CART_TRACKS, DUEL_ARENA, OVERTURNED_CART } from '../world/frostRidgeRoad.ts';
+import type { OpeningStep } from './opening.ts';
+import type { DuelOutcome } from '../combat/bramDuel.ts';
 import { CAMP_BACK_TRACKS, CAMP_FIRE, DESERTER_HOLLOW, PRACTICE_BARRICADE, ROCKFALL } from '../world/refugeeCamp.ts';
 
 /**
@@ -121,6 +123,77 @@ export function chapterFourNpcs(state: QuestState, map: MapId): NpcDef[] | undef
   const step = refugeeStep(state);
   if (step === undefined) return [];
   return map === 'frost-ridge-road' ? ridgeNpcs(step) : campNpcs(step);
+}
+
+// ---------------------------------------------------------------- 오해의 결투 (단계 4)
+
+/** 결투에서 브람이 일어서는 자리: 수레 곁에 서 있던 자리에서 결계 안쪽으로 조금 (그 자리가 물러날 집) */
+export const BRAM_DUEL_RISE: Point = { x: DUEL_ARENA.x + 220, y: DUEL_ARENA.y - 210 };
+export const BRAM_DUEL_LEVEL = 20;
+
+/** 결투가 끝난 뒤 피오와 한나가 달려 들어오는 곳 (고개 위 동쪽, 행렬 쪽) */
+const PIO_RUN_IN: Point = { x: DUEL_ARENA.x + DUEL_ARENA.rx + 260, y: DUEL_ARENA.y + 40 };
+const HANNA_RUN_IN: Point = { x: PIO_RUN_IN.x + 140, y: PIO_RUN_IN.y + 60 };
+
+/** 결투 연출이 끝나면(건너뛰어도) 사람들이 서 있을 자리 */
+export function bramDuelRestSpots(rematch: boolean): ReadonlyArray<{ id: 'bram' | 'pio' | 'hanna'; at: Point }> {
+  if (rematch) return [{ id: 'bram', at: { x: BRAM.x, y: BRAM.y } }];
+  return [{ id: 'bram', at: { ...BRAM_AFTER_DUEL } }, { id: 'pio', at: { ...PIO_AFTER_DUEL } }, { id: 'hanna', at: { ...HANNA_AFTER_DUEL } }];
+}
+
+/**
+ * 결투가 끝난 뒤의 짧은 연출. 첫 싸움(고갯길)은 피오가 한나를 끌고 달려 들어와 끼어든다.
+ * 야영지 재대결은 브람과 둘이서 말을 나누고 브람이 모닥불로 돌아간다.
+ * 이기면 녹슨 용병단 표식을 건넨다(표식을 이미 받았으면 그 말은 빠진다). bramAt·heroAt은 싸움이 끝난 자리.
+ */
+export function bramDuelEndSteps(outcome: DuelOutcome, rematch: boolean, crest: boolean, bramAt: Point, heroAt: Point): OpeningStep[] {
+  const between = { x: (bramAt.x + heroAt.x) / 2, y: (bramAt.y + heroAt.y) / 2 + 40 };
+  const steps: OpeningStep[] = [
+    { type: 'place', id: 'bram', at: bramAt },
+    { type: 'face', id: 'bram' },
+  ];
+  // 대본 실행기는 검은 막으로 시작해 첫 자막이 걷어 낸다(사람을 옮기는 것도 그 뒤에 가려진다).
+  if (!rematch) steps.push({ type: 'place', id: 'pio', at: PIO_RUN_IN }, { type: 'place', id: 'hanna', at: HANNA_RUN_IN });
+  steps.push({ type: 'caption', text: rematch ? '칼끝이 멈췄다' : '칼끝이 멈췄다\n고개 위에서 누군가 달려온다', ms: 1300 });
+  if (!rematch) {
+    steps.push(
+      { type: 'say', lines: [scene('서릿재 고갯길', '칼이 다시 맞부딪히려는 순간, 고개 위에서 아이 목소리가 날아들었다.')] },
+      // 대사가 떠 있는 동안에는 시계가 멈추므로 둘 다 먼저 달려 들어온다.
+      { type: 'npc', id: 'pio', path: [between], speed: 1.7 },
+      { type: 'npc', id: 'hanna', path: [{ x: between.x + 130, y: between.y + 20 }], speed: 1.7, wait: true },
+      { type: 'face', id: 'pio', to: 'bram' },
+      { type: 'say', lines: [
+        pio('아니에요! 그 형이 늑대를 쫓아 줬어요!'),
+        hanna('피오! …브람 씨, 이 아이 말이 맞아요. 이분이 피오를 구했대요.'),
+      ] },
+      { type: 'face', id: 'hanna', to: 'bram' },
+    );
+  }
+  if (outcome === 'won') {
+    steps.push({ type: 'say', lines: rematch
+      ? [bram('…제법이군. 이번엔 핑계 댈 것도 없다.')]
+      : [bram('…제법이군. 약탈자 칼은 아니었어.'), bram('요즘 행렬 뒤를 무는 놈들이 있어서 말이다. 먼저 칼을 뽑은 건 내 잘못이다.')] });
+    if (crest) {
+      steps.push({ type: 'emote', who: 'bram', text: '…' }, { type: 'say', lines: [
+        bram('받아라. 옛날 용병단 표식이다. 나한텐 이제 무거운 물건이라.'),
+        hero('(녹이 슬어 문양이 반쯤 지워진 표식이다.)'),
+      ] });
+    }
+  } else {
+    steps.push({ type: 'say', lines: rematch
+      ? [bram('아직 멀었다. …그래도 고갯길에서보단 낫군.'), bram('다음에 또 와라. 칼은 언제든 받아 주마.')]
+      : [bram('…내가 잘못 봤다. 요즘 뒤를 무는 놈들이 있어서.'), bram('칼을 거둬라. 아이를 구해 준 사람한테 겨눌 칼은 없다.')] });
+  }
+  if (!rematch) steps.push({ type: 'say', lines: [bram('그 칼, 어디서 본 버릇인데.')] });
+  if (rematch) steps.push({ type: 'npc', id: 'bram', path: [{ x: BRAM.x, y: BRAM.y }] });
+  else {
+    steps.push(
+      { type: 'npc', id: 'bram', path: [{ ...BRAM_AFTER_DUEL }] },
+      { type: 'npc', id: 'pio', path: [{ ...PIO_AFTER_DUEL }] },
+      { type: 'npc', id: 'hanna', path: [{ ...HANNA_AFTER_DUEL }], wait: true },
+    );
+  }
+  return steps;
 }
 
 // ---------------------------------------------------------------- 몬스터

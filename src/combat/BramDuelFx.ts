@@ -1,0 +1,84 @@
+// 오해의 결투에서 브람의 칼빛 (combat/bramDuel.ts). 브람은 아직 공격 그림이 없어(docs/story-chapter4.md "정할 것")
+// 걷기 자세 위에 코드로 칼을 그린다: 넓게 베기·되받아 베기·옆구리 베기의 반달 칼빛, 받아치기 자세의 세운 칼과 번뜩임,
+// 어깨 밀치기의 바람 줄. 공격 시트가 생기면 이 그림은 칼빛만 남기거나 지운다. 시간은 적의 게임 시계를 받는다.
+import Phaser from 'phaser';
+import { VERTICAL_SPEED_RATIO } from '../config';
+
+const BLADE = 0xe9eef2;
+const EDGE = 0xfff4c8;
+
+export class BramDuelFx {
+  private readonly g: Phaser.GameObjects.Graphics;
+
+  constructor(scene: Phaser.Scene) {
+    this.g = scene.add.graphics().setName('bram-duel-fx');
+  }
+
+  clear(): void {
+    this.g.clear();
+  }
+
+  destroy(): void {
+    this.g.destroy();
+  }
+
+  /**
+   * 반달 칼빛: 몸 앞 반원을 휩쓴다. t는 0(예비 동작이 끝난 순간)부터 1(되돌림 끝)까지,
+   * 앞 40%는 휘두르기(칼빛이 자라난다), 뒤는 사라짐.
+   */
+  slash(x: number, y: number, height: number, aim: { x: number; y: number }, t: number, side: 1 | -1, reach: number): void {
+    const g = this.g.clear().setDepth(y + 2);
+    if (t < 0 || t >= 1) return;
+    const swing = Math.min(1, t / 0.4);
+    const fade = t < 0.4 ? 1 : 1 - (t - 0.4) / 0.6;
+    const base = Math.atan2(aim.y, aim.x);
+    const from = base - side * 1.25, to = from + side * 2.5 * swing;
+    const cy = y - height * 0.45;
+    const steps = 14;
+    const outer: Phaser.Math.Vector2[] = [], inner: Phaser.Math.Vector2[] = [];
+    for (let i = 0; i <= steps; i++) {
+      const a = from + (to - from) * (i / steps);
+      const thick = Math.sin((i / steps) * Math.PI);
+      const r0 = reach * 0.55, r1 = reach * (0.75 + 0.25 * thick);
+      outer.push(new Phaser.Math.Vector2(x + Math.cos(a) * r1, cy + Math.sin(a) * r1 * VERTICAL_SPEED_RATIO));
+      inner.push(new Phaser.Math.Vector2(x + Math.cos(a) * r0, cy + Math.sin(a) * r0 * VERTICAL_SPEED_RATIO));
+    }
+    g.fillStyle(BLADE, 0.42 * fade).fillPoints([...outer, ...inner.reverse()], true);
+    g.lineStyle(3, EDGE, 0.9 * fade).strokePoints(outer, false);
+  }
+
+  /** 받아치기: 칼을 몸 앞에 세우고, 칼날 끝이 번뜩인다. caught면 막아 낸 순간의 불꽃 */
+  stance(x: number, y: number, height: number, facing: { x: number; y: number }, time: number, caught: boolean): void {
+    const g = this.g.clear().setDepth(y + 2);
+    const bx = x + facing.x * 34, by = y - height * 0.2 + facing.y * 10;
+    const top = by - height * 0.75;
+    g.lineStyle(7, 0x5b5f66, 0.95).lineBetween(bx, by, bx + facing.x * 6, top);
+    g.lineStyle(3, BLADE, 1).lineBetween(bx, by, bx + facing.x * 6, top);
+    const pulse = 0.55 + 0.45 * Math.sin(time / 70);
+    const tipX = bx + facing.x * 6, r = caught ? 20 : 9 + 5 * pulse;
+    g.fillStyle(EDGE, caught ? 1 : 0.65 + 0.35 * pulse);
+    g.fillPoints([
+      new Phaser.Math.Vector2(tipX, top - r), new Phaser.Math.Vector2(tipX + r * 0.3, top),
+      new Phaser.Math.Vector2(tipX, top + r), new Phaser.Math.Vector2(tipX - r * 0.3, top),
+    ], true);
+    g.fillPoints([
+      new Phaser.Math.Vector2(tipX - r, top), new Phaser.Math.Vector2(tipX, top - r * 0.3),
+      new Phaser.Math.Vector2(tipX + r, top), new Phaser.Math.Vector2(tipX, top + r * 0.3),
+    ], true);
+  }
+
+  /** 어깨 밀치기: 예비 동작 동안 어깨 앞이 붉게 달아오르고(막을 수 없다), 밀고 들어올 때 바람 줄이 뒤로 흐른다 */
+  shove(x: number, y: number, height: number, aim: { x: number; y: number }, windup: number, rushing: boolean): void {
+    const g = this.g.clear().setDepth(y + 2);
+    const sx = x + aim.x * 30, sy = y - height * 0.6 + aim.y * 8;
+    if (!rushing) {
+      g.fillStyle(0xff4d4d, 0.18 + 0.3 * windup).fillCircle(sx, sy, 22 + 16 * windup);
+      return;
+    }
+    for (let i = 0; i < 4; i++) {
+      const off = (i - 1.5) * 22;
+      const px = x - aim.y * off, py = y - height * (0.35 + i * 0.12) + aim.x * off * 0.3;
+      g.lineStyle(3, 0xf2e6d0, 0.6).lineBetween(px - aim.x * 70, py - aim.y * 30, px - aim.x * 20, py - aim.y * 8);
+    }
+  }
+}

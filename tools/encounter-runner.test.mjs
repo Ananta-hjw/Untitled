@@ -11,8 +11,10 @@ import { GARDEN_ARENA, GARDENER_RISE } from '../src/world/pondVillage.ts';
 import { GARDENER } from '../src/combat/undyingGardener.ts';
 import { MIST_HOLDOUT_ENCOUNTER, HOLDOUT_RELOAD_MS } from '../src/scenes/game/encounters/MistHoldoutFight.ts';
 import { SPRING_HOLDOUT_ENCOUNTER } from '../src/scenes/game/encounters/SpringHoldout.ts';
+import { BRAM_DUEL_ENCOUNTER } from '../src/scenes/game/encounters/BramDuel.ts';
 import { SPRING_WAVES, SPRING_WAVE_GAP_MS } from '../src/story/chapterThreeSides.ts';
 import { SPRING_ARENA } from '../src/world/pondBackwood.ts';
+import { DUEL_ARENA } from '../src/world/frostRidgeRoad.ts';
 import { HOLDOUT_ARENA } from '../src/world/mistIsland.ts';
 import { BOSS } from '../src/combat/bossPattern.ts';
 import { QUESTS, continueMainQuest } from '../src/story/quests.ts';
@@ -72,8 +74,10 @@ test('지금 맵에 등록된 사건만 등록 순서대로 부르고, 적의 �
   assert.equal(runner.get(b), undefined);
 });
 
-test('습격 무리는 로웬 두 맵, 진흙 아가리는 늪, 정원지기는 연못골, 두 버티기는 안개섬과 뒷숲에 등록된다', () => {
-  assert.deepEqual(Object.keys(MAP_ENCOUNTERS).sort(), ['mist-island', 'pond-backwood', 'pond-village', 'reed-swamp', 'village', 'village-north']);
+test('습격 무리는 로웬 두 맵, 진흙 아가리는 늪, 정원지기는 연못골, 두 버티기는 안개섬과 뒷숲, 브람과의 결투는 고갯길과 야영지에 등록된다', () => {
+  assert.deepEqual(Object.keys(MAP_ENCOUNTERS).sort(), ['frost-ridge-road', 'mist-island', 'pond-backwood', 'pond-village', 'reed-swamp', 'refugee-camp', 'village', 'village-north']);
+  assert.deepEqual(MAP_ENCOUNTERS['frost-ridge-road'], [BRAM_DUEL_ENCOUNTER]);
+  assert.deepEqual(MAP_ENCOUNTERS['refugee-camp'], [BRAM_DUEL_ENCOUNTER]);
   assert.deepEqual(MAP_ENCOUNTERS['mist-island'], [MIST_HOLDOUT_ENCOUNTER]);
   assert.deepEqual(MAP_ENCOUNTERS['pond-backwood'], [SPRING_HOLDOUT_ENCOUNTER]);
   assert.deepEqual(MAP_ENCOUNTERS['village'], [RAID_WAVES_ENCOUNTER]);
@@ -546,4 +550,122 @@ test('안개 버티기: 시온이 쓰러지면 버티기를 거두고 본체를 
   host.state = weaverState(2);
   fight.afterHero(99999);
   assert.equal(fight.warningEnd, undefined);
+});
+
+// ---------------------------------------------------------------- 4장 오해의 결투
+
+function duelHost(mapId, quests, options = {}) {
+  const host = fakeHost(mapId, quests, options);
+  Object.assign(host, {
+    heroHp: { hp: 300, maxHp: 400 },
+    heroFloorNow: 0,
+    saves: { ...(options.saves ?? {}) },
+    gear: [],
+    stood: [],
+    scripts: [],
+    ended: 0,
+    heroHealth: () => host.heroHp,
+    setHeroFloor: hp => { host.heroFloorNow = hp; },
+    endBoss: () => { host.ended += 1; host.boss = false; },
+    readSave: key => host.saves[key] ?? null,
+    writeSave: (key, value) => { host.saves[key] = value; },
+    giveGear: ids => host.gear.push(...ids),
+    standNpc: (id, at) => host.stood.push(at ? `${id} ${at.x},${at.y}` : `${id} hide`),
+    playScript: (steps, finish) => host.scripts.push({ steps, finish }),
+  });
+  return host;
+}
+
+const refugeeAt = step => ({ 'refugee-column': { status: 'active', step, count: 0 } });
+const bramEnemy = () => ({ kind: 'bram-duelist', character: { x: 1600, y: 1100, hp: 380, maxHp: 380, hpFloor: 0 } });
+
+test('고갯길 결투: 단계 4에 결계 가까이 오면 브람이 나서고, 브람이 20%에 닿으면 이긴 채 끝나 표식을 한 번 준다', () => {
+  const host = duelHost('frost-ridge-road', refugeeAt(4), { hero: { x: 0, y: 0 } });
+  const duel = BRAM_DUEL_ENCOUNTER.create(host);
+  assert.equal(duel.quietMap(), true, '결투 차례에는 늑대가 나오지 않는다');
+  duel.update(0, 0.016);
+  assert.equal(host.warnings.length, 0, '멀면 아직');
+  host.heroAt = { x: DUEL_ARENA.x, y: DUEL_ARENA.y + 200 };
+  duel.update(0, 0.016);
+  assert.deepEqual(host.warnings, [{ keys: ['bram-duelist'], name: '늙은 용병' }]);
+  assert.equal(host.warned.spawns[0].midBoss, 'bram-duel');
+  assert.deepEqual(host.warned.options.arena, DUEL_ARENA);
+  assert.equal(host.warned.options.rise, true);
+  assert.equal(host.cleared, 1);
+  // 경고가 끝나 브람이 나섰다: 둘 다 바닥이 생긴다.
+  const bram = bramEnemy();
+  host.warning = false;
+  host.boss = true;
+  host.warned.options.spawned(bram);
+  assert.equal(bram.character.hpFloor, 76);
+  assert.equal(host.heroFloorNow, 80);
+  assert.ok(duel.owns(bram));
+  duel.update(10, 0.016);
+  assert.equal(bram.vanished, undefined, '아직 싸운다');
+  bram.character.hp = 76;
+  duel.update(20, 0.016);
+  assert.equal(bram.vanished, true);
+  assert.equal(host.ended, 1);
+  assert.equal(host.heroFloorNow, 0, '싸움이 끝나면 다시 보통처럼');
+  assert.deepEqual(JSON.parse(host.saves['untitled-rpg.bram-duel']), { first: 'won', crest: true });
+  assert.deepEqual(host.recorded, [{ type: 'kill', map: 'frost-ridge-road', encounter: 'bram-duel' }]);
+  assert.equal(host.scripts.length, 1);
+  assert.ok(host.scripts[0].steps.some(s => s.type === 'npc' && s.id === 'pio'), '피오가 끼어든다');
+  assert.deepEqual(host.gear, [], '표식은 연출이 끝난 뒤');
+  host.scripts[0].finish();
+  assert.deepEqual(host.gear, ['mercenary-crest']);
+  assert.equal(host.stood.filter(s => s.startsWith('pio ')).length, 1);
+  // 끝난 뒤에는 같은 맵에서 다시 걸지 않는다.
+  duel.update(30, 0.016);
+  assert.equal(host.warnings.length, 1);
+});
+
+test('고갯길 결투에서 지면 퀘스트는 넘어가고 표식은 없다', () => {
+  const host = duelHost('frost-ridge-road', refugeeAt(4), { hero: { x: DUEL_ARENA.x, y: DUEL_ARENA.y } });
+  const duel = BRAM_DUEL_ENCOUNTER.create(host);
+  duel.update(0, 0.016);
+  const bram = bramEnemy();
+  host.warned.options.spawned(bram);
+  host.heroHp = { hp: 80, maxHp: 400 };
+  duel.update(10, 0.016);
+  assert.deepEqual(JSON.parse(host.saves['untitled-rpg.bram-duel']), { first: 'lost', crest: false });
+  assert.equal(host.recorded.length, 1);
+  host.scripts[0].finish();
+  assert.deepEqual(host.gear, []);
+});
+
+test('야영지 재대결: 겨루기를 골라 둔 기록이 있을 때만 브람이 일어서고, 이기면 표식을 받는다 (퀘스트 기록은 없다)', () => {
+  const done = { 'refugee-column': { status: 'done' } };
+  const idle = duelHost('refugee-camp', done, { saves: { 'untitled-rpg.bram-duel': JSON.stringify({ first: 'lost', crest: false }) } });
+  const quiet = BRAM_DUEL_ENCOUNTER.create(idle);
+  quiet.update(0, 0.016);
+  assert.equal(idle.warnings.length, 0, '겨루기를 고르기 전');
+  assert.equal(quiet.quietMap(), false);
+
+  const host = duelHost('refugee-camp', done, { saves: { 'untitled-rpg.bram-duel': JSON.stringify({ first: 'lost', crest: false, rematch: true }) } });
+  const duel = BRAM_DUEL_ENCOUNTER.create(host);
+  duel.update(0, 0.016);
+  assert.equal(host.warnings.length, 1);
+  assert.equal(host.warned.options.arena, undefined, '결계는 주인공 둘레의 트인 땅에서 고른다');
+  assert.deepEqual(host.stood, ['bram hide']);
+  const bram = bramEnemy();
+  host.warned.options.spawned(bram);
+  bram.character.hp = 10;
+  duel.update(10, 0.016);
+  assert.deepEqual(JSON.parse(host.saves['untitled-rpg.bram-duel']), { first: 'lost', crest: true });
+  assert.deepEqual(host.recorded, []);
+  assert.ok(!host.scripts[0].steps.some(s => s.type === 'npc' && s.id === 'pio'), '재대결에는 끼어드는 사람이 없다');
+  host.scripts[0].finish();
+  assert.deepEqual(host.gear, ['mercenary-crest']);
+});
+
+test('결투에 이미 다친 채 들어서면 시온의 바닥은 지금 체력보다 1 아래다', () => {
+  const host = duelHost('frost-ridge-road', refugeeAt(4), { hero: { x: DUEL_ARENA.x, y: DUEL_ARENA.y } });
+  host.heroHp = { hp: 40, maxHp: 400 };
+  const duel = BRAM_DUEL_ENCOUNTER.create(host);
+  duel.update(0, 0.016);
+  host.warned.options.spawned(bramEnemy());
+  assert.equal(host.heroFloorNow, 39);
+  duel.update(5, 0.016);
+  assert.equal(host.scripts.length, 0, '맞기 전에는 끝나지 않는다');
 });

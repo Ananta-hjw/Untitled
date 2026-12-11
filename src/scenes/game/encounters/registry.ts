@@ -7,6 +7,7 @@ import { MIST_HOLDOUT_ENCOUNTER } from './MistHoldoutFight.ts';
 import { SPRING_HOLDOUT_ENCOUNTER } from './SpringHoldout.ts';
 import { SWAMP_MAW_ENCOUNTER } from './SwampMaw.ts';
 import { UNDYING_GARDENER_ENCOUNTER } from './UndyingGardener.ts';
+import { BRAM_DUEL_ENCOUNTER } from './BramDuel.ts';
 
 export const MAP_ENCOUNTERS: EncounterRegistry<Enemy> = {
   'village': [RAID_WAVES_ENCOUNTER],
@@ -15,4 +16,6 @@ export const MAP_ENCOUNTERS: EncounterRegistry<Enemy> = {
   'pond-village': [UNDYING_GARDENER_ENCOUNTER],
   'mist-island': [MIST_HOLDOUT_ENCOUNTER],
   'pond-backwood': [SPRING_HOLDOUT_ENCOUNTER],
+  'frost-ridge-road': [BRAM_DUEL_ENCOUNTER],
+  'refugee-camp': [BRAM_DUEL_ENCOUNTER],
 };

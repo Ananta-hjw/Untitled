@@ -7,7 +7,7 @@ import { INSPECTION_LINES, chapterCanTalk, chapterDialogue, chapterPhase, villag
 import { CHAPTER_TWO_INSPECTIONS, chapterTwoDialogue } from './chapterTwo.ts';
 import { eastBankTrailDialogue } from './chapterThree.ts';
 import { CLINIC_BED_SPOT, HOME_BED_SPOT, canRest } from './restPoints.ts';
-import { talkOffer, type TalkOffer } from './talkOffers.ts';
+import { talkOffer, type OfferFlags, type TalkOffer } from './talkOffers.ts';
 import { completionScenes, stepMorningScene, talkStepScenes, type TalkScene } from './talkScenes.ts';
 
 /**
@@ -39,6 +39,8 @@ export interface TalkContext {
   readonly weaverAwake?: boolean;
   /** 시아의 환영이 서 있다 */
   readonly apparition?: boolean;
+  /** 4장: 야영지의 브람이 재대결을 청한다 */
+  readonly bramRematch?: boolean;
 }
 
 /** 대화 상자가 닫힌 뒤 차례로 할 일 */
@@ -102,20 +104,20 @@ function defersShade(result: TalkResult, before: QuestState): boolean {
 }
 
 /** 대화 뒤 그 사람에게 이어지는 일(렌의 값 치르기, 상점·쉬기·치료 …). `result`가 없으면 평소 대화. */
-export function afterTalkSteps(target: TalkTarget, quests: QuestState, map: MapId, result: TalkResult | undefined): TalkStep[] {
+export function afterTalkSteps(target: TalkTarget, quests: QuestState, map: MapId, result: TalkResult | undefined, flags: OfferFlags = {}): TalkStep[] {
   if (target.id === 'npc-ren' && result?.progressed?.id === 'river-end-promise' && result.stepDone) {
     return [result.stepDone.cost ? { kind: 'ren-remainder' } : { kind: 'talk-again' }];
   }
-  const offer = talkOffer(target.id, map, quests, result);
+  const offer = talkOffer(target.id, map, quests, result, flags);
   return offer ? [{ kind: 'offer', offer }] : [];
 }
 
 /** 대화 상자가 닫힌 뒤 할 일. `quests`는 대화 전 상태. */
 export function talkSteps(target: TalkTarget, npc: NpcId | undefined, result: TalkResult | undefined, cost: number | undefined,
-  quests: QuestState, map: MapId): TalkStep[] {
+  quests: QuestState, map: MapId, flags: OfferFlags = {}): TalkStep[] {
   // 서브 퀘스트는 의뢰를 다 들은 뒤 받을지 고른다. '나중에'면 받지 않은 채 평소 대화처럼 이어 간다.
   if (result?.accepted && !result.accepted.main) {
-    return [{ kind: 'side-offer', def: result.accepted, state: result.state, later: afterTalkSteps(target, quests, map, undefined) }];
+    return [{ kind: 'side-offer', def: result.accepted, state: result.state, later: afterTalkSteps(target, quests, map, undefined, flags) }];
   }
   const steps: TalkStep[] = [];
   const after = result?.state ?? quests;
@@ -137,7 +139,7 @@ export function talkSteps(target: TalkTarget, npc: NpcId | undefined, result: Ta
     const p = after[result.progressed.id]!;
     steps.push({ kind: 'callout', text: `${result.progressed.title}: ${p.status === 'ready' ? '보고하러 가기' : currentObjective(result.progressed, p).label}` });
   }
-  steps.push(...afterTalkSteps(target, after, map, result));
+  steps.push(...afterTalkSteps(target, after, map, result, flags));
   steps.push({ kind: 'clear-input' });
   const before = chapterPhase(quests), next = chapterPhase(after);
   if (before !== next) steps.push({ kind: 'phase', festival: next === 'raid', morning: before === 'raid' && next === 'aftermath' });
@@ -184,6 +186,6 @@ export function talkPlan(target: TalkTarget, quests: QuestState, context: TalkCo
     : signLines ?? ((npc && (chapterTwoDialogue(npc, quests) ?? chapterDialogue(npc, quests))) || dialogueLines(target.dialogue));
   return {
     kind: 'talk', ...(npc ? { npc } : {}), ...(result ? { result } : {}), lines, ...(short ? { short } : {}),
-    after: talkSteps(target, npc, result, result ? cost : undefined, quests, context.map),
+    after: talkSteps(target, npc, result, result ? cost : undefined, quests, context.map, { bramRematch: context.bramRematch }),
   };
 }

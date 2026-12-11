@@ -26,7 +26,8 @@ export function registerItemIcons(scene: Phaser.Scene): void {
   const source = scene.textures.get(SOURCE_TEXTURE).getSourceImage() as HTMLImageElement;
   const standalone = ITEM_IDS.filter((id) => scene.textures.exists(iconKey('items', id)));
   const standaloneSet = new Set<string>(standalone);
-  const missing: string[] = ITEM_IDS.filter((id) => !standaloneSet.has(id) && !atlas.frames.some((f) => f.name === id));
+  const missing: string[] = [...ITEM_IDS, ...DRAWN_GEAR].filter((id) => !standaloneSet.has(id) && !scene.textures.exists(iconKey('items', id))
+    && !atlas.frames.some((f) => f.name === id));
   const extra: string[] = [...standalone, ...missing];
   const extraTop = source.height + GAP;
   const width = Math.max(source.width, GAP + extra.length * (TILE + GAP));
@@ -52,6 +53,9 @@ export function registerItemIcons(scene: Phaser.Scene): void {
   }
   extra.forEach((id, i) => canvas.add(id, 0, GAP + i * (TILE + GAP), extraTop, TILE, TILE));
 }
+
+/** 원화가 없어 코드로 그리는 장신구 (그 밖의 장신구는 그림이 없으면 이름 두 글자로 보인다) */
+const DRAWN_GEAR: readonly string[] = ['mercenary-crest'];
 
 /** 원화가 없는 아이템의 임시 그림. */
 function drawCustomIcon(ctx: CanvasRenderingContext2D, x: number, y: number, id: string): boolean {
@@ -214,6 +218,38 @@ function drawCustomIcon(ctx: CanvasRenderingContext2D, x: number, y: number, id:
     ctx.lineTo(cx - 22, cy + 2);
     ctx.closePath();
     ctx.fill();
+    ctx.restore();
+    return true;
+  }
+  if (id === 'mercenary-crest') {
+    // 녹슨 쇠 방패꼴 표식: 엇갈린 두 칼, 반쯤 지워진 문양
+    ctx.fillStyle = '#7d6a55';
+    ctx.strokeStyle = '#2e241a';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(cx - 32, cy - 34);
+    ctx.lineTo(cx + 32, cy - 34);
+    ctx.lineTo(cx + 30, cy + 6);
+    ctx.quadraticCurveTo(cx + 18, cy + 30, cx, cy + 40);
+    ctx.quadraticCurveTo(cx - 18, cy + 30, cx - 30, cy + 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = '#c9b48f';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(cx - 18, cy - 20);
+    ctx.lineTo(cx + 16, cy + 20);
+    ctx.moveTo(cx + 18, cy - 20);
+    ctx.lineTo(cx - 16, cy + 20);
+    ctx.stroke();
+    // 녹 자국
+    ctx.fillStyle = 'rgba(150, 74, 34, 0.7)';
+    for (const [rx, ry, r] of [[-16, 12, 9], [14, -18, 7], [6, 22, 6]] as const) {
+      ctx.beginPath();
+      ctx.arc(cx + rx, cy + ry, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
     return true;
   }

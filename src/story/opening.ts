@@ -1,6 +1,7 @@
 import { mapLength, mapPoint } from '../world/mapScale.ts';
 import { HERO_NAME, type DialogueLine } from './dialogues.ts';
-import type { ChapterTwoNpcId, NamedNpcId } from '../world/npcs.ts';
+import type { ChapterTwoNpcId, NamedNpcId, SuccessorNpcId } from '../world/npcs.ts';
+import type { ChapterFourNpcId } from './chapterFour.ts';
 import { LINEA_YARD, PLAYER_SPAWN } from '../world/villageLayout.ts';
 import type { QuestState } from './quests.ts';
 
@@ -16,7 +17,7 @@ import type { QuestState } from './quests.ts';
 export interface Point { x: number; y: number }
 
 /** 연출에 나오는 사람: 로웬 마을 사람과 2장 인물(나루의 핀·여관 주인 등) */
-export type CutsceneNpcId = NamedNpcId | ChapterTwoNpcId | `guard-${string}`;
+export type CutsceneNpcId = NamedNpcId | ChapterTwoNpcId | ChapterFourNpcId | SuccessorNpcId | `guard-${string}`;
 
 /** 연출에서 바라보거나 다가갈 대상: 마을 사람, 시온, 또는 맵의 한 지점 */
 export type CutsceneTarget = CutsceneNpcId | 'hero' | Point;

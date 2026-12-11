@@ -14,7 +14,7 @@ import { BRONZE_ART, MUD_ART, RIPPLE_FRAMES } from '../world/bronzeArt';
 import { CHANNEL_KEEPER, HOUND_BREATH, MONSTERS, WATER_SHOT, chargeDistanceOf, isCharger, isEliteKind, isWaterShooter, keeperRolls, monsterKind, enemyHitReaches, staggerMaxOf, type EnemyHit, type EnemyKey, type MonsterKind, type MonsterStats } from './monsterTypes';
 import { STAGGER, applyStaggerAmount, applyStaggerHit, createStagger, isStaggerRegenerating, isStaggerStunned, resetStagger, staggerStunRatio, stepStagger, type StaggerHitResult, type StaggerState } from './stagger';
 import { ENEMY_COMBO, pickCombo, type ComboPattern } from './enemyCombo';
-import { buildMeleeLungeHit, plannedMeleeLunge, stepAimTracking, trackLockMs, trackingTurnRate } from './enemyTracking';
+import { buildMeleeLungeHit, meleeLungeConfig, plannedMeleeLunge, stepAimTracking, trackLockMs, trackingTurnRate } from './enemyTracking';
 import { FOG_CROW, fogEscape } from './fogCrow';
 import { STRIKE_FEEL, strikeAnticipation } from './strikeFeel';
 import { scaleMonster } from './monsterLevel';
@@ -23,20 +23,23 @@ import { BOSS, bossWindupMs, fanDirections, insideEllipse, retreatDone, shouldVe
 import { BossHazards } from './BossHazards';
 import { SWAMP_JET, SwampWaterJet } from './SwampWaterJet';
 import { SWAMP_MAW, insideEmerge, mawPhase, midBossStats, travelDone, wantsDive, type MidBossId } from './swampMaw';
+import { BRAM_DUEL, NO_FRONTAL_HITS, counterCatches, flankGoal, frontalHit, grabDistance, nextBramSkill, shoveReaches, sidestepVector, skillGap, tempo, wideWindups, withinArc, type BramSkill, type FrontalHits } from './bramDuel';
+import { BramDuelFx } from './BramDuelFx';
 import { GARDENER, insideDrop, insidePillar, nextGardenSkill, pillarCenter, rainDrops, retreatDone as gardenRetreatDone, type GardenSkill } from './undyingGardener';
 
 const FAIRY_BLINK = { cooldownMs: 2400, durationMs: 540, escapeDistance: 190, minPlayerDistance: 125 };
 const SENTRY_PATROL_HALF = 92;
 const BOSS_CAST_POSE_MS = 140;
 
-type State = 'wander' | 'chase' | 'windup' | 'recover' | 'roar' | 'retreat' | 'volley' | 'veil' | 'dive' | 'garden' | 'dead';
+type State = 'wander' | 'chase' | 'windup' | 'recover' | 'roar' | 'retreat' | 'volley' | 'veil' | 'dive' | 'garden' | 'duel' | 'dead';
 
 /**
  * 보스의 범위 기술이 터졌음을 알린다. hit: 주인공이 범위 안이었는지.
  * 부식(1장 보스): 웅덩이 틱, 장막. 진흙 아가리: 튀어 오르기. 정원지기(3장): 물방울 비, 물기둥,
  * 회복 시도(heal: 맞히지 않는다, 연출과 물풀 덩굴이), 비 장막(downpour: 맞히지 않는다, 비와 젖은 땅).
+ * 브람(4장 오해의 결투): 어깨 밀치기(shove: 막을 수 없다, 옆으로 피한다).
  */
-export type HazardKind = 'pool' | 'veil' | 'emerge' | 'rain' | 'pillar' | 'heal' | 'downpour';
+export type HazardKind = 'pool' | 'veil' | 'emerge' | 'rain' | 'pillar' | 'heal' | 'downpour' | 'shove';
 export type HazardHandler = (enemy: Enemy, kind: HazardKind, hit: boolean, dirX: number, dirY: number) => void;
 
 /** 정원지기가 지금 쓰는 기술 (씬의 combat/GardenSkills.ts가 예고 원·물기둥을 그린다) */
@@ -48,6 +51,24 @@ export interface GardenCast {
   center?: { x: number; y: number };
   /** 회복 시도: 물을 불렀다고 씬에 알렸는지 (한 번만) */
   called?: boolean;
+}
+/**
+ * 브람(combat/bramDuel.ts)이 지금 쓰는 앞 단계 기술: 받아치기 자세(stance), 흘려 넘기기 옆걸음(step), 어깨 밀치기(windup → strike).
+ * 넓게 베기·붙잡기 돌진과, 받아치기·흘려 넘기기 뒤의 한 칼은 보통 공격(windup 상태)으로 친다(패링·저스트 회피가 그대로 통한다).
+ */
+interface DuelCast {
+  skill: Exclude<BramSkill, 'wide' | 'grab'>;
+  step: 'stance' | 'step' | 'windup' | 'strike';
+  at: number;
+  side: 1 | -1;
+  /** 옆걸음 방향 (흘려 넘기기) */
+  dir?: { x: number; y: number };
+  /** 옆걸음·밀고 들어오기에서 지금까지 옮긴 비율 */
+  done: number;
+  /** 받아치기 자세에서 앞쪽 칼을 막았는지 */
+  caught?: boolean;
+  /** 어깨 밀치기가 닿았는지 */
+  landed?: boolean;
 }
 /** 적 공격이 닿기 직전 예고 안광을 띄울 위치와 막기 불가 여부 */
 export type GlintHandler = (enemy: Enemy, x: number, y: number, unblockable: boolean) => void;
@@ -176,12 +197,29 @@ export class Enemy {
   private downpourReadyAt = 0;
   /** 회복 시도 때 물러나는 연못 가장자리 */
   private gardenHome?: { x: number; y: number };
+  /** 브람(combat/bramDuel.ts): 앞 단계 기술, 다음 기술을 쓸 수 있는 때, 기술 차례 자리, 기술을 쓰는 중이었는지 */
+  private duel?: DuelCast;
+  private duelReadyAt = 0;
+  private duelIndex = 0;
+  private duelBusy = false;
+  /** 발놀림으로 도는 방향과 바꾼 때 */
+  private duelSide: 1 | -1 = 1;
+  private duelSideAt = 0;
+  /** 흘려 넘기기를 부르는 정면 연타 */
+  private frontal: FrontalHits = NO_FRONTAL_HITS;
+  /** 지금 공격의 피해 배율 (기술마다)과 붙잡기 돌진인지 */
+  private duelScale = 1;
+  private duelGrab = false;
+  /** 이번 붙잡기 돌진이 달려드는 거리 (시온 앞에서 멈춘다) */
+  private duelGrabDistance = 0;
+  private readonly duelFx?: BramDuelFx;
 
   constructor(scene: Phaser.Scene, key: EnemyKey, x: number, y: number, level = 1, boss = false, midBoss?: MidBossId) {
     this.scene = scene;
     this.boss = boss;
     this.midBoss = midBoss;
     if (boss || midBoss === 'swamp-maw') this.hazards = new BossHazards(scene, midBoss ? 'mud' : 'corrosion');
+    if (midBoss === 'bram-duel') this.duelFx = new BramDuelFx(scene);
     this.kind = monsterKind(key);
     if (this.kind === 'stone-sentry') this.patrolHome = { x, y };
     if (this.kind === 'river-fish-hunter') this.waterline = { x, y };
@@ -248,6 +286,7 @@ export class Enemy {
     this.updateGhosts(time);
     this.updateHitSquash(time);
     this.updateParryStun(time);
+    this.drawDuelFx(time);
     if (this.stagger) {
       const step = stepStagger(this.stagger, dt * 1000, this.state === 'roar');
       if (step.recoveredFromStun || step.regenerated > 0 || isStaggerStunned(this.stagger)) {
@@ -341,6 +380,11 @@ export class Enemy {
             break;
           }
         }
+        // 브람: 쉴 틈이 끝났으면 기술 하나(bramDuel.ts), 아니면 빠른 발로 옆으로 돈다.
+        if (this.midBoss === 'bram-duel' && opponent.alive) {
+          this.duelChase(time, dt, opponent, area, dx, dy);
+          break;
+        }
         // 진흙 아가리: 멀리 있으면 진흙 속으로 파고들어 발밑에서 튀어 오른다.
         if (this.midBoss === 'swamp-maw' && opponent.alive && wantsDive(Math.hypot(dx, dy), time, this.diveReadyAt)) {
           this.dive = { phase: 'sink', at: time };
@@ -404,6 +448,10 @@ export class Enemy {
 
       case 'garden':
         this.updateGarden(time, dt, opponent, area, onHazard, onGlint);
+        break;
+
+      case 'duel':
+        this.updateDuel(time, dt, opponent, area, onHazard, onGlint);
         break;
 
       case 'recover':
@@ -520,7 +568,7 @@ export class Enemy {
     pass?: 'straight',
   ): ParryBreakResult {
     const c = this.character;
-    if (this.state === 'dead' || this.state === 'roar' || this.state === 'retreat' || this.state === 'veil' || this.state === 'dive' || this.state === 'garden') {
+    if (this.state === 'dead' || this.state === 'roar' || this.state === 'retreat' || this.state === 'veil' || this.state === 'dive' || this.state === 'garden' || this.state === 'duel') {
       return { outcome: 'normalBreak', step: 1, total: 1 };
     }
     if (perfect) this.comboParries += 1;
@@ -602,6 +650,7 @@ export class Enemy {
     // 정원지기의 회복 시도는 공격이 아니라 끊기지 않는다. 물기둥·물방울 비는 차지 패링으로 파훼된다.
     if (this.garden?.skill === 'heal') return;
     this.clearGarden(time);
+    this.clearDuel();
     const c = this.character;
     this.hazards?.clearAim();
     this.hazards?.cancelVeil();
@@ -626,7 +675,7 @@ export class Enemy {
    * 이때 칼에 맞아도 공격은 끊기지 않는다(패링·저스트 회피·차지 패링만 끊는다).
    */
   get midAttack(): boolean {
-    return this.state === 'windup' || this.state === 'volley' || this.state === 'garden' || (this.state === 'recover' && this.chainPending);
+    return this.state === 'windup' || this.state === 'volley' || this.state === 'garden' || this.state === 'duel' || (this.state === 'recover' && this.chainPending);
   }
 
   /**
@@ -646,7 +695,7 @@ export class Enemy {
 
   /** 움찔하지 않고 맞았을 때: 몸만 잠깐 납작해졌다 돌아온다 (예비 동작·산탄·파고들기 중에는 자세를 건드리지 않는다) */
   flinchlessHit(time: number): void {
-    if (this.state === 'windup' || this.state === 'volley' || this.state === 'roar' || this.state === 'dive' || this.state === 'garden') return;
+    if (this.state === 'windup' || this.state === 'volley' || this.state === 'roar' || this.state === 'dive' || this.state === 'garden' || this.state === 'duel') return;
     this.hitAt = time;
     const { scaleX, scaleY } = hitSquash(0);
     this.character.sprite.setScale(scaleX, scaleY);
@@ -700,6 +749,7 @@ export class Enemy {
       c.setConcealed(false);
     }
     this.clearGarden(time);
+    this.clearDuel();
     this.hazards?.clearAim();
     this.hazards?.cancelVeil();
     this.cancelStrike();
@@ -728,7 +778,7 @@ export class Enemy {
 
   /** 맞으면 준비 동작이 끊기고 잠깐 멈칫한다. 이미 더 긴 패링 경직 중이거나 돌진 통과 경직 예약 중이면 덮어쓰지 않는다. */
   interrupt(time: number, durationMs: number = ENEMY.staggerMs): void {
-    if (this.state === 'dead' || this.state === 'roar' || this.state === 'retreat' || this.state === 'veil' || this.state === 'dive' || this.state === 'garden') return;
+    if (this.state === 'dead' || this.state === 'roar' || this.state === 'retreat' || this.state === 'veil' || this.state === 'dive' || this.state === 'garden' || this.state === 'duel') return;
     if (this.deferredParry !== undefined) return;
     if (this.state === 'recover' && this.timer > time + durationMs) return;
     this.hazards?.clearAim();
@@ -860,6 +910,7 @@ export class Enemy {
   startMidBoss(time: number, home?: { x: number; y: number }): void {
     this.diveReadyAt = time + SWAMP_MAW.dive.firstMs;
     this.gardenReadyAt = time + GARDENER.firstSkillMs;
+    this.duelReadyAt = time + BRAM_DUEL.firstSkillMs;
     this.gardenHome = home;
   }
 
@@ -1026,9 +1077,252 @@ export class Enemy {
     return landing;
   }
 
+  // ---------------------------------------------------------------- 브람 (4장 오해의 결투, combat/bramDuel.ts)
+
+  /**
+   * 브람의 칼에 시온의 칼이 닿았다 (장면이 피해를 주기 전에 묻는다). 받아치기 자세로 앞쪽 칼을 막았으면 true
+   * (막은 순간 곧바로 되받아 벤다). 아니면 정면 연타를 센다(세 번이면 흘려 넘기기). piercing: 저스트 회피 반격·흡수한 기운을 푸는 칼.
+   */
+  bladeContact(time: number, heroX: number, heroY: number, piercing: boolean): boolean {
+    if (this.midBoss !== 'bram-duel' || this.state === 'dead') return false;
+    const c = this.character;
+    const dx = heroX - c.x, dy = heroY - c.y;
+    const duel = this.duel;
+    if (this.state === 'duel' && duel?.skill === 'counter' && duel.step === 'stance' && !duel.caught
+      && counterCatches(true, this.aim, dx, dy, piercing)) {
+      duel.caught = true;
+      c.flash(0xfff4c8);
+      return true;
+    }
+    const facing = c.sprite instanceof MonsterSprite ? c.sprite.facingVector() : this.aim;
+    this.frontal = frontalHit(this.frontal, time, withinArc(facing, dx, dy, BRAM_DUEL.sidestep.frontHalfDeg));
+    return false;
+  }
+
+  /** 받아치기 자세로 칼을 세우고 있는지 (그리기·시험용) */
+  get duelStance(): boolean {
+    return this.state === 'duel' && this.duel?.skill === 'counter' && this.duel.step === 'stance';
+  }
+
+  /** 기술 사이: 쉴 틈이 끝났으면 다음 기술, 아니면 시온 둘레를 옆으로 돈다(정면에서 멈춰 서 있지 않는다). */
+  private duelChase(time: number, dt: number, opponent: { x: number; y: number; alive: boolean }, area: WalkArea, dx: number, dy: number): void {
+    const c = this.character;
+    if (this.duelBusy) {
+      // 방금 기술 하나가 끝났다: 다음 기술까지 짧은 틈 (2페이즈는 더 짧다)
+      this.duelBusy = false;
+      this.duelReadyAt = Math.max(this.duelReadyAt, time + skillGap(this.phase));
+    }
+    const choice = nextBramSkill({ phase: this.phase, distance: Math.hypot(dx, dy), now: time, readyAt: this.duelReadyAt,
+      frontal: this.frontal, index: this.duelIndex });
+    if (choice) {
+      this.duelIndex = choice.next;
+      this.frontal = NO_FRONTAL_HITS;
+      this.startDuelSkill(time, choice.skill, dx, dy);
+      return;
+    }
+    if (time - this.duelSideAt >= BRAM_DUEL.footwork.switchMs) {
+      this.duelSide = this.duelSide === 1 ? -1 : 1;
+      this.duelSideAt = time;
+    }
+    const goal = flankGoal(c, opponent, this.duelSide);
+    const step = this.stats.speed * BRAM_DUEL.footwork.speedScale[this.phase - 1] * this.speedScale(time) * dt;
+    if (!this.stepToward(goal.x, goal.y, step, area, opponent) && Math.hypot(goal.x - c.x, goal.y - c.y) >= 6) {
+      // 벽이나 결계에 막히면 반대쪽으로 돈다.
+      this.duelSide = this.duelSide === 1 ? -1 : 1;
+      this.duelSideAt = time;
+    }
+    // 옆으로 돌면서도 몸은 시온을 본다.
+    if (c.sprite instanceof MonsterSprite) c.sprite.setMovement(dx, dy);
+  }
+
+  /** 기술 하나를 시작한다 (한 번에 하나: 하던 공격은 이미 끝났다). */
+  private startDuelSkill(time: number, skill: BramSkill, dx: number, dy: number): void {
+    const c = this.character;
+    this.cancelStrike();
+    this.chainLeft = 0;
+    this.chainPending = false;
+    this.duelBusy = true;
+    const distance = Math.hypot(dx, dy) || 1;
+    this.aim.x = dx / distance;
+    this.aim.y = dy / distance;
+    if (skill === 'wide') {
+      this.duelScale = BRAM_DUEL.wide.damageScale;
+      this.startDuelAttack(time, wideWindups(this.phase), dx, dy);
+      return;
+    }
+    if (skill === 'grab') {
+      this.duelScale = BRAM_DUEL.grab.damageScale;
+      this.duelGrab = true;
+      this.duelGrabDistance = grabDistance(distance);
+      this.startDuelAttack(time, [tempo(BRAM_DUEL.grab.windupMs, this.phase)], dx, dy);
+      return;
+    }
+    this.state = 'duel';
+    this.glintShown = false;
+    this.duel = { skill, step: skill === 'counter' ? 'stance' : skill === 'sidestep' ? 'step' : 'windup', at: time,
+      side: this.duelSide, done: 0, ...(skill === 'sidestep' ? { dir: sidestepVector(c, { x: c.x + dx, y: c.y + dy }, this.duelSide) } : {}) };
+    c.setMotion(false, dx);
+    if (c.sprite instanceof MonsterSprite) c.sprite.setMovement(dx, dy);
+  }
+
+  /** 보통 공격(windup 상태)으로 친다: 넓게 베기는 연타 묶음처럼 타마다 패링할 수 있다. */
+  private startDuelAttack(time: number, windups: readonly number[], dx: number, dy: number): void {
+    this.duel = undefined;
+    this.comboWindups = windups;
+    this.comboIndex = 0;
+    this.chainTotal = windups.length;
+    this.chainLeft = windups.length - 1;
+    this.comboParries = 0;
+    this.beginWindup(time, dx, dy);
+  }
+
+  /** 받아치기 자세·흘려 넘기기 옆걸음·어깨 밀치기 (게임 시계) */
+  private updateDuel(time: number, dt: number, opponent: { x: number; y: number; alive: boolean }, area: WalkArea,
+    onHazard?: HazardHandler, onGlint?: GlintHandler): void {
+    const d = this.duel;
+    const c = this.character;
+    const sprite = c.sprite instanceof MonsterSprite ? c.sprite : undefined;
+    if (!d) {
+      this.state = 'chase';
+      return;
+    }
+    const elapsed = time - d.at;
+    const dx = opponent.x - c.x, dy = opponent.y - c.y;
+    const height = this.stats.height || 150;
+    const track = (): void => {
+      if (dt <= 0 || !opponent.alive) return;
+      const next = stepAimTracking(this.aim, dx, dy, dt, trackingTurnRate(this.kind));
+      this.aim.x = next.x;
+      this.aim.y = next.y;
+      sprite?.setMovement(this.aim.x, this.aim.y);
+    };
+    switch (d.skill) {
+      case 'counter': {
+        const C = BRAM_DUEL.counter;
+        c.setMotion(false, dx);
+        track();
+        // 칼을 세우는 순간 칼날이 번뜩인다: 치지 말고 기다리거나 뒤로 돌라는 예고
+        if (!this.glintShown) {
+          this.glintShown = true;
+          onGlint?.(this, c.x + this.aim.x * 40, c.y - height * 0.95, false);
+        }
+        if (d.caught) {
+          // 앞에서 친 칼을 막았다: 곧바로 되받아 벤다(이 한 칼은 패링할 수 있다).
+          this.duelScale = C.damageScale;
+          this.startDuelAttack(time, [tempo(C.riposteWindupMs, this.phase)], dx, dy);
+          return;
+        }
+        if (elapsed >= tempo(C.stanceMs, this.phase)) this.endDuel(time, C.recoverMs);
+        return;
+      }
+      case 'sidestep': {
+        const S = BRAM_DUEL.sidestep;
+        const t = Math.min(1, elapsed / S.stepMs);
+        const eased = 1 - (1 - t) ** 2;
+        const dir = d.dir ?? { x: 0, y: 1 };
+        const step = (eased - d.done) * S.distance;
+        if (step > 0) {
+          const next = area.move(c.x, c.y, dir.x * step, dir.y * step * VERTICAL_SPEED_RATIO, this.scratch);
+          c.placeAt(next.x, next.y);
+          d.done = eased;
+        }
+        c.setMotion(true, dx);
+        sprite?.setMovement(dx, dy);
+        if (elapsed >= S.stepMs * 0.4) this.spawnGhost(time);
+        if (t >= 1) {
+          // 옆구리로 들어섰다: 한 칼 (패링할 수 있다)
+          this.duelScale = S.damageScale;
+          this.startDuelAttack(time, [tempo(S.cutWindupMs, this.phase)], opponent.x - c.x, opponent.y - c.y);
+        }
+        return;
+      }
+      case 'shove': {
+        const S = BRAM_DUEL.shove;
+        if (d.step === 'windup') {
+          const windup = tempo(S.windupMs, this.phase);
+          c.setMotion(false, dx);
+          if (elapsed <= windup * 0.7) track();
+          // 막을 수 없는 기술: 붉은 안광
+          if (!this.glintShown && elapsed >= windup - BLOCK.glintLeadMs - 60) {
+            this.glintShown = true;
+            onGlint?.(this, c.x + this.aim.x * 30, c.y - height * 0.6, true);
+          }
+          if (elapsed >= windup) {
+            Object.assign(d, { step: 'strike', at: time, done: 0 });
+            this.swingCue = true;
+            c.flash(0xffffff);
+          }
+          return;
+        }
+        const t = Math.min(1, elapsed / S.strikeMs);
+        const eased = t * t;
+        const step = (eased - d.done) * S.distance;
+        if (step > 0) {
+          // 몸이 겹치기 직전에 멈춘다(밀쳐 내는 범위가 그 앞으로 닿는다).
+          const keep = opponent.alive ? spacingStepScale(c, this.aim.x * step, this.aim.y * step, [opponent]) : 1;
+          const next = area.move(c.x, c.y, this.aim.x * step * keep, this.aim.y * step * keep, this.scratch);
+          c.placeAt(next.x, next.y);
+          d.done = eased;
+        }
+        c.setMotion(true, this.aim.x);
+        this.spawnGhost(time);
+        if (!d.landed && opponent.alive && shoveReaches(c, this.aim, opponent.x, opponent.y)) {
+          d.landed = true;
+          this.lastStrikeAt = time;
+          onHazard?.(this, 'shove', true, this.aim.x, this.aim.y);
+          if (this.state !== 'duel') return;
+        }
+        if (t >= 1) this.endDuel(time, tempo(S.recoverMs, this.phase));
+        return;
+      }
+    }
+  }
+
+  /** 앞 단계 기술을 끝내고 숨을 고른다 (다음 기술까지의 틈은 duelChase가 잰다). */
+  private endDuel(time: number, recoverMs: number): void {
+    this.duel = undefined;
+    this.duelFx?.clear();
+    this.state = 'recover';
+    this.timer = time + recoverMs;
+  }
+
+  /** 기술이 끊겼을 때 (기절·차지 패링·쓰러짐) */
+  private clearDuel(): void {
+    this.duel = undefined;
+    this.duelGrab = false;
+    this.duelFx?.clear();
+  }
+
+  /** 브람의 칼빛 (공격 그림이 없어 코드로 그린다, combat/BramDuelFx.ts) */
+  private drawDuelFx(time: number): void {
+    const fx = this.duelFx;
+    if (!fx) return;
+    const c = this.character;
+    const height = this.stats.height || 150;
+    const duel = this.state === 'duel' ? this.duel : undefined;
+    if (duel?.skill === 'counter') {
+      fx.stance(c.x, c.y, height, this.aim, time, !!duel.caught);
+      return;
+    }
+    if (duel?.skill === 'shove') {
+      const windup = tempo(BRAM_DUEL.shove.windupMs, this.phase);
+      fx.shove(c.x, c.y, height, this.aim, Math.min(1, (time - duel.at) / windup), duel.step === 'strike');
+      return;
+    }
+    if (this.state === 'windup' && this.attackStartedAt !== undefined) {
+      const after = time - this.attackStartedAt - this.windupMs;
+      if (after >= 0) {
+        const reach = meleeLungeConfig(this.kind).reachForward + 70;
+        fx.slash(c.x, c.y, height, this.aim, after / (this.strikeMs + this.stats.returnMs), this.comboIndex % 2 === 0 ? 1 : -1, reach);
+        return;
+      }
+    }
+    fx.clear();
+  }
+
   /** 잠근 방향으로 몸이 실제로 옮겨 가는 공격인지 (돌진류, 수로지기의 몸 굴리기) */
   private get charging(): boolean {
-    return isCharger(this.kind) || (this.kind === 'channel-keeper' && this.keeperRoll);
+    return isCharger(this.kind) || (this.kind === 'channel-keeper' && this.keeperRoll) || this.duelGrab;
   }
 
   /** 물방울·물대포를 쏘는 공격인지 (수로지기는 몸 굴리기가 아닐 때) */
@@ -1047,6 +1341,7 @@ export class Enemy {
 
   /** 근접 적이 주인공 옆에서 설 거리 */
   private get meleeStandOff(): number {
+    if (this.midBoss === 'bram-duel') return BRAM_DUEL.footwork.standOff - 30;
     return this.midBoss === 'undying-gardener' ? GARDENER.whip.standOff : ENEMY.attackRangeX - 25;
   }
 
@@ -1140,6 +1435,7 @@ export class Enemy {
 
   get untouchable(): boolean {
     return this.state === 'roar' || this.kind === 'mist-weaver' || this.blink !== undefined
+      || (this.state === 'duel' && this.duel?.step === 'step')
       || (this.kind === 'river-fish-hunter' && this.character.sprite instanceof MonsterSprite && !this.character.sprite.riverExposed)
       || (this.character.sprite instanceof MonsterSprite && this.character.sprite.swampConcealed);
   }
@@ -1204,6 +1500,7 @@ export class Enemy {
       this.character.alive = false;
     }
     this.garden = undefined;
+    this.clearDuel();
     this.downpourUntil = 0;
     this.character.sprite.setAlpha(1);
     this.landing = undefined;
@@ -1307,6 +1604,7 @@ export class Enemy {
     this.waterJet?.clear();
     this.houndBreath = false;
     this.breathArea?.clear();
+    this.duelGrab = false;
     if (this.character.sprite instanceof MonsterSprite) this.character.sprite.endStrike();
   }
 
@@ -1460,7 +1758,7 @@ export class Enemy {
         const progress = Math.min(1, (elapsed - windupMs) / strikeMs);
         if (progress > this.chargeProgress) {
           const fromX = c.x, fromY = c.y;
-          const totalCharge = this.boss ? BOSS.chargeDistance + BOSS.chargeOvershoot : this.kind === 'fog-crow' ? FOG_CROW.swoopDistance : chargeDistanceOf(this.kind);
+          const totalCharge = this.duelGrab ? this.duelGrabDistance : this.boss ? BOSS.chargeDistance + BOSS.chargeOvershoot : this.kind === 'fog-crow' ? FOG_CROW.swoopDistance : chargeDistanceOf(this.kind);
           const distance = (progress - this.chargeProgress) * totalCharge;
           area.move(c.x, c.y, this.aim.x * distance, this.aim.y * distance, this.scratch);
           c.placeAt(this.scratch.x, this.scratch.y);
@@ -1576,6 +1874,7 @@ export class Enemy {
 
   /** 지금 치는 타의 공격력 배율: 연타의 둘째 타부터는 조금 약하다 */
   get strikeDamageScale(): number {
+    if (this.midBoss === 'bram-duel') return this.duelScale * (this.comboIndex > 0 ? ENEMY_COMBO.followDamageScale : 1);
     return !this.boss && this.comboIndex > 0 ? ENEMY_COMBO.followDamageScale : 1;
   }
 
