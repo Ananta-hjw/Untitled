@@ -370,7 +370,7 @@ test('시들지 않는 정원을 처음부터 끝까지 진행할 수 있다', a
   assert.ok(end.lines.some(l => /미렐/.test(l.text)), '미렐의 이름이 처음 들린다');
   assert.deepEqual(end.completed.rewardItems, [{ id: 'bronze-ingot', count: 1 }]);
   assert.equal(three.chapterThreeMainThreeDone(end.state), true);
-  assert.equal(end.next, undefined, '3장은 여기서 끝난다');
+  assert.equal(end.next?.id, 'refugee-column', '3장이 끝나면 4장 메인 1 「행렬의 뒤」가 이어진다');
   assert.equal(three.pondRestOpen(state), true, '오델의 모닥불에서 쉬어 갈 수 있다');
   assert.equal(three.pondRestart(state), undefined);
   assert.ok(!people().includes('fork-pilgrim'), '순례자는 지나갔다');

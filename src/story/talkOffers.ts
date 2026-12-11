@@ -3,6 +3,7 @@ import type { QuestState } from './quests.ts';
 import { canRest, type RestPointId } from './restPoints.ts';
 import { FERRY_SMITHY, fernShopOpen, ferryInnRestOpen, kiteFlightReady, martaShopOpen, shelterRestOpen } from './chapterTwo.ts';
 import { joanBackAtFerry, pondRestOpen, willowInnRestOpen } from './chapterThree.ts';
+import { campRestOpen } from './chapterFour.ts';
 
 /**
  * 대화가 끝난 뒤 이어서 여는 것: 상점, 대장간, 치료, 쉬어 가기, 조안의 배, 핀의 연.
@@ -60,6 +61,8 @@ export const TALK_OFFERS: readonly OfferRule[] = [
   { who: 'npc-odel', when: (_m, q, talk) => plain(talk) && pondRestOpen(q), offer: { kind: 'rest', point: 'pond-village' } },
   { who: 'npc-fog-innkeeper', when: (_m, q, talk) => plain(talk) && ferryInnRestOpen(q), offer: { kind: 'rest', point: 'ferry-inn' } },
   { who: 'npc-willow-innkeeper', when: (_m, q, talk) => plain(talk) && willowInnRestOpen(q), offer: { kind: 'rest', point: 'willow-inn' } },
+  // 4장: 「행렬의 뒤」를 마친 뒤 야영지 모닥불의 한나에게.
+  { who: 'npc-hanna', when: (_m, q, talk) => plain(talk) && campRestOpen(q), offer: { kind: 'rest', point: 'refugee-camp' } },
   // 로제타: 퀘스트와 상관없는 평소 대화 뒤 (습격의 밤에는 묻지 않는다).
   { who: 'npc-rosetta', when: (_m, q, talk) => !talk && canRest(q), offer: { kind: 'rest', point: 'inn' } },
 ];
@@ -88,4 +91,5 @@ export const REST_OFFER_TEXT: Readonly<Record<Exclude<RestPointId, 'home'>, Rest
   'ferry-inn': { title: '나루 여관에서 잠자기', text: '여관 주인이 강 쪽 창을 닫고 방을 내준다.', place: '물안개 나루 여관', hint: INN_HINT, yes: '잠자기' },
   'willow-inn': { title: '버들목 여관에서 잠자기', text: '여관 주인이 버드나무 쪽 창을 닫고 방을 내준다.', place: '버들목 여관', hint: FREE_REST_HINT, yes: '잠자기' },
   'pond-village': { title: '연못골 모닥불에서 쉬어 가기', text: '오델이 모닥불에 마른 갈대를 얹고 자리를 내준다.', place: '연못골 모닥불', hint: FREE_REST_HINT, yes: '쉬어 가기' },
+  'refugee-camp': { title: '야영지 모닥불에서 쉬어 가기', text: '한나가 김이 나는 죽 한 그릇을 건네고 모닥불 곁에 자리를 내준다.', place: '피난민 야영지 모닥불', hint: FREE_REST_HINT, yes: '쉬어 가기' },
 };

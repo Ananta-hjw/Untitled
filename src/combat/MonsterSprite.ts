@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { FROST_SHELL, MONSTERS, monsterKind, isWaterShooter, type EnemyKey, type MonsterKind } from './monsterTypes';
+import { BORROWED_ART, FROST_SHELL, MONSTERS, monsterKind, ownArt, isWaterShooter, type EnemyKey, type MonsterKind } from './monsterTypes';
 import { WHITE_FLOWER_STAFF_TEXTURE } from '../world/riverRoad';
 import { direction8, type Direction8 } from '../world/npcs';
 import phantomFadeUrl from '../assets/monsters/mist-phantom/fade.webp?url';
@@ -126,7 +126,7 @@ export function preloadMonsterArt(scene: Phaser.Scene, art: 'mud-maw'): void {
 
 /** Load only species that inhabit the current map; textures are reused on revisits. */
 export function preloadMonsters(scene: Phaser.Scene, spawns: readonly { key: EnemyKey }[]): void {
-  const kinds = new Set(spawns.map(s => monsterKind(s.key)).filter((k): k is MonsterKind => !!k));
+  const kinds = new Set(spawns.map(s => monsterKind(s.key)).filter((k): k is MonsterKind => !!k).map(ownArt));
   for (const kind of kinds) {
     if (kind === 'river-fish-hunter') {
       for (const { key, url } of RIVER_SHEETS) if (!scene.textures.exists(key)) scene.load.image(key, url);
@@ -210,7 +210,8 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
 
   constructor(scene: Phaser.Scene, readonly kind: MonsterKind, art?: MonsterArt) {
     super(scene, 0, 0);
-    const look = this.art = art && frameData(art) && scene.textures.exists(keyFor(art, 'walk_cardinal.png')) ? art : kind;
+    const wanted = art ?? BORROWED_ART[kind];
+    const look = this.art = wanted && frameData(wanted) && scene.textures.exists(keyFor(wanted, 'walk_cardinal.png')) ? wanted : kind;
     const data = this.sheetData = frameData(look);
     this.frames = new Map(data?.frames.map(f => [f.name, f]));
     if (kind === 'river-fish-hunter') {

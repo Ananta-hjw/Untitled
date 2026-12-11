@@ -3,6 +3,11 @@ import { STAGGER } from './stagger.ts';
 
 export type MonsterKind = keyof typeof MONSTERS;
 export type EnemyKey = Exclude<MonsterKind, 'slime'> | 'slime-green' | 'slime-blue' | 'retainer-ash';
+/** 아직 전용 그림이 없어 다른 종류의 그림을 빌려 쓰는 적 (그림이 생기면 여기서 빼면 된다) */
+export const BORROWED_ART: Partial<Record<MonsterKind, MonsterKind>> = { 'frost-wolf': 'ashen-hound' };
+/** 이 종류가 실제로 그리는 그림의 종류 */
+export const ownArt = (kind: MonsterKind): MonsterKind => BORROWED_ART[kind] ?? kind;
+
 export function monsterKind(key: EnemyKey): MonsterKind | undefined {
   if (key === 'slime-green' || key === 'slime-blue') return 'slime';
   return key === 'retainer-ash' ? undefined : key;
@@ -69,6 +74,10 @@ export const MONSTERS = {
   // 네이룬(부식) 중급: 버들밭의 우두머리. 두 번 할퀴고, 맞으면 잿빛 반점이 남아 잠깐 방어가 약해지고 몸이 무거워진다(CORROSION_MARK).
   'ashen-hound': { name: '잿빛 반점의 사냥개', hp: 140, damage: 14, defense: 1.15, xp: 60, height: 130, speed: 165,
     windupMs: 420, strikeMs: 95, returnMs: 220, recoverMs: 1000, color: 0x5b5263 },
+  // 4장 서릿재 고갯길 (docs/story-chapter4.md "4장의 일반 몬스터"): 무리로 다니며 두세 번 이어 문다(연타).
+  // 아직 전용 그림이 없어 잿빛 반점의 사냥개 그림을 빌린다(combat/MonsterSprite.ts BORROWED_ART).
+  'frost-wolf': { name: '서리 늑대', hp: 70, damage: 12, xp: 30, height: 118, speed: 175,
+    windupMs: 400, strikeMs: 90, returnMs: 210, recoverMs: 1000, color: 0xb8cfe0 },
   // 3장 메인 3 연못골 (docs/story-chapter3.md "3장의 일반 몬스터"). 물풀 덩굴이(하급)는 몸을 던져 철퍼덕 덮치고(짧은 돌진),
   // 떨어진 자리에 작은 물웅덩이(WATER_PUDDLE)가 남는다.
   'pondweed-creeper': { name: '물풀 덩굴이', hp: 46, damage: 11, xp: 22, height: 95, speed: 120,

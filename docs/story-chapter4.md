@@ -1,6 +1,6 @@
 # 4장: 하얀 샘으로 가는 길 (초안)
 
-> 설계 초안이다. 아직 게임에 들어가지 않았다. 세계관과 인물 설정은 `docs/story.md`를, 3장 흐름은 `docs/story-chapter3.md`를 따른다. 괄호 안의 A~H는 `docs/story.md`의 항목이다. 이름에 (가)가 붙은 지명과 인물은 가칭이다.
+> 설계 초안이다. 메인 1 「행렬의 뒤」의 맵·퀘스트·인물·대사·일지가 들어갔다(아래 "메인 1 구현 현황"). 결투·곰·파쇄 일격은 아직이다. 세계관과 인물 설정은 `docs/story.md`를, 3장 흐름은 `docs/story-chapter3.md`를 따른다. 괄호 안의 A~H는 `docs/story.md`의 항목이다. 이름에 (가)가 붙은 지명과 인물은 가칭이다.
 
 ## 4장의 한 줄
 
@@ -308,6 +308,20 @@
 - 재대결은 야영지 브람의 대화 뒤 선택지(`story/choicePrompts.ts`, `story/talkOffers.ts`)로 연다. 승패와 표식을 받았는지는 저장 조각 하나(`untitled-rpg.bram-duel`, 가안)로 남긴다.
 - 하겔의 시험은 2장 안개섬 버티기(`MistHoldoutFight`, `combat/holdout.ts`)의 틀을 따른 새 조우로 둔다.
 - 4장의 퀘스트와 인물, 조사 지점은 3장처럼 순수 모듈 `story/chapterFour.ts`(가안)에 모은다.
+
+## 메인 1 구현 현황
+
+네 묶음으로 나눠 넣는다. ① 맵·퀘스트·인물·대사·일지(끝), ② 오해의 결투(브람 적 AI, 20% 끼어듦, 재대결, 용병단 표식), ③ 손님 동료 브람과 서리갈기 곰, ④ 파쇄 일격과 바리케이드·바위 더미.
+
+①에서 넣은 것:
+
+- 맵 둘. 서릿재 고갯길(`frost-ridge-road`, `world/frostRidgeRoad.ts`, 3432×2250, 공용 땅에 차가운 색, 서리 늑대 다섯 Lv. 18–19)은 연못골 동쪽 끝 출구에서 이어지고, 「행렬의 뒤」를 받기 전에는 연못골 연출(`world/stages/pondVillage.ts`)이 시온을 돌려세운다. 피난민 야영지(`refugee-camp`, `world/refugeeCamp.ts`)는 고갯길 동쪽 끝에서 이어지고 몬스터가 없다. 월드맵에 두 지역과 길을 더했다.
+- 연출 `FROST_RIDGE_STAGE`/`REFUGEE_CAMP_STAGE`(`world/stages/frostRidge.ts`): 뒤집힌 수레와 식량 수레(페른 수레 그림을 빌림), 야영지 수레 셋과 모닥불(연못골 모닥불 그림), 코드로 그린 나무 바리케이드(단계 12까지). 4장 사람은 단계마다 더하고 빼며, 피오는 말을 건 뒤 `PIO_RUN_PATH`로 달아난다.
+- 퀘스트 `refugee-column`(15단계, 작은 단락 3/3/2/3/4, 곰을 쓰러뜨리면 중간 보상 700 XP·300 G, 완료 1000 XP·400 G). 단계 4(`bram-duel`)와 6(`frost-mane`)은 만남 처치로 넘어가므로 ②·③이 들어가기 전에는 그 자리에서 멈춘다.
+- 순수 모듈 `story/chapterFour.ts`(`tools/chapter-four.test.mjs`): 단계 함수(`refugeeStep`, `frostRidgeOpen`, `campNight`(단계 8–10, 야영지 밤 그늘 `camp-night`), `campRestOpen`), 사람 배치(`chapterFourNpcs`, 피오·한나·오르사·탈영병 셋은 다른 사람 그림을 빌림), 단계 몬스터(수레 둘레 늑대 셋, 바위 틈 둘레 늑대 넷, 그 단계에는 단계 몬스터만 센다), 살펴보는 자리 넷과 그 대사, 평소 대사. 3장 함수들이 4장 맵에서 이 모듈을 부른다.
+- 서리 늑대(`frost-wolf`)는 잿빛 반점의 사냥개 그림을 빌린다(`BORROWED_ART`, `combat/monsterTypes.ts`).
+- 야영지 모닥불 쉼터(`REST_POINTS['refugee-camp']`): 퀘스트를 마친 뒤 한나와의 평소 대화 끝에 쉬어 가기.
+- 브람과의 대화 뒤(단계 7 → 8) 그날 밤으로, 탈영병과의 대화 뒤(10 → 11) 이튿날 아침으로 넘어간다(`story/talkScenes.ts`).
 
 ## 정할 것
 

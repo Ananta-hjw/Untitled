@@ -3,6 +3,7 @@ import type { DialogueId } from '../story/dialogues.ts';
 import { interiorShop, type InteriorId } from './interiors.ts';
 import { LINEA_YARD, type VillageArea } from './villageLayout.ts';
 import type { ChapterThreeNpcId } from '../story/chapterThree.ts';
+import type { ChapterFourNpcId } from '../story/chapterFour.ts';
 
 /**
  * 로웬 마을 사람들 (docs/story.md 마을 사람들, docs/rowen-village.md 배치).
@@ -27,7 +28,7 @@ export type SuccessorNpcId = 'bram' | 'mirel' | 'kairen' | 'velka' | 'razen';
 /** 이름 없이 그림만 있는 사람들 (모르간 창고의 일꾼 둘, 나루 어부의 일꾼 둘: 3장 연못골 사람들이 빌린다) */
 export type ExtraSkin = 'warehouse-worker-a' | 'warehouse-worker-b' | 'ferry-fisher-crew-a' | 'ferry-fisher-crew-b';
 export type NpcSkin = NamedNpcId | ChapterTwoNpcId | ChapterThreeNpcId | SuccessorNpcId | ExtraSkin | 'enok-empty' | 'soldier';
-export type NpcId = NamedNpcId | ChapterTwoNpcId | ChapterThreeNpcId | SuccessorNpcId | `guard-${string}` | `companion-${string}`;
+export type NpcId = NamedNpcId | ChapterTwoNpcId | ChapterThreeNpcId | ChapterFourNpcId | SuccessorNpcId | `guard-${string}` | `companion-${string}`;
 
 export interface NpcDef {
   id: NpcId;

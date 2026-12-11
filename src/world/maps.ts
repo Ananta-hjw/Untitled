@@ -7,6 +7,8 @@ import { WILLOW_FIELD } from './willowField.ts';
 import { PILGRIM_ROAD } from './pilgrimRoad.ts';
 import { POND_VILLAGE } from './pondVillage.ts';
 import { POND_BACKWOOD } from './pondBackwood.ts';
+import { FROST_RIDGE_ROAD } from './frostRidgeRoad.ts';
+import { REFUGEE_CAMP } from './refugeeCamp.ts';
 import { WILLOW_DOORS, WILLOW_INTERIOR_MAPS, WILLOW_VILLAGE, type WillowRoomId } from './willowVillage.ts';
 import { FERRY_FROM_SWAMP, FERRY_VILLAGE, ferryTexture } from './ferryVillage.ts';
 import { FERRY_DOORS, FERRY_INTERIOR_MAPS, type FerryRoomId } from './ferryInteriors.ts';
@@ -39,7 +41,9 @@ import {
  */
 
 export type MapId = 'village' | 'village-north' | 'south-field' | 'west-forest' | 'east-stream' | 'east-pass' | 'reed-swamp' | 'ferry-village' | 'abandoned-foundry' | 'mist-island' | 'east-bank'
-  | 'river-road' | 'willow-village' | 'willow-field' | 'pilgrim-road' | 'pond-village' | 'pond-backwood' | `in-${InteriorId}` | FerryRoomId | WillowRoomId;
+  | 'river-road' | 'willow-village' | 'willow-field' | 'pilgrim-road' | 'pond-village' | 'pond-backwood'
+  // 4장 (docs/story-chapter4.md)
+  | 'frost-ridge-road' | 'refugee-camp' | `in-${InteriorId}` | FerryRoomId | WillowRoomId;
 
 export interface Rect { left: number; top: number; right: number; bottom: number }
 export interface Point { x: number; y: number }
@@ -353,6 +357,8 @@ export const MAPS = {
   'pilgrim-road': PILGRIM_ROAD,
   'pond-village': POND_VILLAGE,
   'pond-backwood': POND_BACKWOOD,
+  'frost-ridge-road': FROST_RIDGE_ROAD,
+  'refugee-camp': REFUGEE_CAMP,
   ...WILLOW_INTERIOR_MAPS,
   'ferry-village': { ...FERRY_VILLAGE, interactables: FERRY_DOORS },
   ...FERRY_INTERIOR_MAPS,

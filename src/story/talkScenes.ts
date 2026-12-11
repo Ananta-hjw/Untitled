@@ -8,6 +8,8 @@ import { NIGHT_BELL_MORNING, THAT_NIGHT_CAPTION, THAT_NIGHT_MORNING } from './ni
 import { EVAN_AT_JOAN, HOLDOUT_START, ISLAND_LANDING } from '../world/mistIsland.ts';
 import { ARIN_POT, WILLOW_DOCK_END } from '../world/willowVillage.ts';
 import { POND_FIRE, SOUTHEAST_FORK } from '../world/pondVillage.ts';
+import { REFUGEE_QUEST, refugeeStep } from './chapterFour.ts';
+import { CAMP_FIRE, PRACTICE_BARRICADE } from '../world/refugeeCamp.ts';
 
 /** 화면이 어두워졌다 밝아지며 넘어갈 때 가운데 뜨는 글(배를 타고 건너면 그 배의 그림). */
 export interface SceneCaption {
@@ -84,6 +86,13 @@ export function talkStepScenes(result: TalkResult | undefined, state: QuestState
   if (result.progressed?.id === 'arin-flowerpot' && step?.npc === 'arin' && arinStep(state) === 13) {
     scenes.push(morning({ x: ARIN_POT.x - 130, y: ARIN_POT.y + 70 }, 'willow-village', { title: '이튿날 아침', sub: '도나의 집 앞 · 아린의 화분' }));
   }
+  // 4장 메인 1: 야영지에 닿은 날 밤으로, 탈영병을 보낸 밤이 지나 아침으로 넘어간다.
+  if (result.progressed?.id === REFUGEE_QUEST && step?.npc === 'bram' && refugeeStep(state) === 8) {
+    scenes.push(morning({ x: CAMP_FIRE.x + 120, y: CAMP_FIRE.y - 200 }, 'refugee-camp', { title: '그날 밤', sub: '모닥불이 잦아든 피난민 야영지' }));
+  }
+  if (result.progressed?.id === REFUGEE_QUEST && step?.npc === 'deserter-a' && refugeeStep(state) === 11) {
+    scenes.push(morning({ x: PRACTICE_BARRICADE.x - 420, y: PRACTICE_BARRICADE.y + 160 }, 'refugee-camp', { title: '이튿날 아침', sub: '무너진 길 앞 · 피난민 야영지' }));
+  }
   // 퀘스트 11: 고백한 모르간을 데리고 강가의 에반에게 간다.
   if (step?.moveTo === 'riverbank') {
     scenes.push(morning(RIVERBANK_HERO, 'ferry-village', { title: '강가', sub: '모르간을 데리고 에반에게 갔다' }));
@@ -106,7 +115,7 @@ export function completionScenes(completed: QuestDef, next?: QuestDef): TalkScen
     // 3장 메인 3: 남동쪽 갈림길에서 교단 방면을 바라보며 3장을 마친다.
     case GARDEN_QUEST:
       return [
-        { kind: 'callout', text: `퀘스트 완료: ${completed.title} · 3장 끝` },
+        { kind: 'callout', text: `퀘스트 완료: ${completed.title} · 3장 끝${next ? ` → 4장 ${next.title}` : ''}` },
         morning({ x: SOUTHEAST_FORK.x - 140, y: SOUTHEAST_FORK.y + 40 }, 'pond-village', { title: '흰 꽃이 지나간 길', sub: '3장 끝' }),
       ];
     // 퀘스트 8을 마치면 그날 밤으로 넘어간다(퀘스트 9: 진짜 종소리에 토비가 사라진다).

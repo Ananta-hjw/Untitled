@@ -6,6 +6,7 @@ import { backwoodRestart } from './chapterThreeSides.ts';
 import { chapterPhase } from './chapterOne.ts';
 import { PASS_FIRE } from '../world/eastPass.ts';
 import { POND_FIRE } from '../world/pondVillage.ts';
+import { CAMP_FIRE } from '../world/refugeeCamp.ts';
 import type { QuestState } from './quests.ts';
 
 /**
@@ -18,7 +19,7 @@ import type { QuestState } from './quests.ts';
  * 이 파일은 Phaser를 쓰지 않아 tools/rest-points.test.mjs가 직접 불러 검사한다.
  */
 
-export type RestPointId = 'inn' | 'home' | 'shelter' | 'ferry-inn' | 'willow-inn' | 'pond-village';
+export type RestPointId = 'inn' | 'home' | 'shelter' | 'ferry-inn' | 'willow-inn' | 'pond-village' | 'refugee-camp';
 
 export interface RestPoint {
   id: RestPointId;
@@ -45,6 +46,8 @@ export const REST_POINTS: Record<RestPointId, RestPoint> = {
   'willow-inn': { id: 'willow-inn', name: '버들목 여관', map: 'in-willow-inn', at: { x: 745, y: 700 } },
   // 3장: 연못골 촌장 오델의 집 앞 모닥불 (메인 3 "시들지 않는 정원"을 마친 뒤 오델에게 말해 쉬어 간다)
   'pond-village': { id: 'pond-village', name: '연못골 모닥불', map: 'pond-village', at: { x: POND_FIRE.x - 70, y: POND_FIRE.y + 80 } },
+  // 4장: 피난민 야영지 모닥불 (메인 1 "행렬의 뒤"를 마친 뒤 한나에게 말해 쉬어 간다)
+  'refugee-camp': { id: 'refugee-camp', name: '피난민 야영지 모닥불', map: 'refugee-camp', at: { x: CAMP_FIRE.x + 40, y: CAMP_FIRE.y + 130 } },
 };
 
 /** 시온의 집 침대 앞의 "쉬기" 자리 */

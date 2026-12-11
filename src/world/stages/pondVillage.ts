@@ -9,6 +9,7 @@ import { preloadNpcs } from '../../entities/Npc';
 import type { StageContext } from '../../scenes/game/GameContext';
 import { ENOK_LEAVE_PATH, GARDEN_QUEST, POND_ART, chapterThreeNpcs, gardenStep, kayaFightsAlong } from '../../story/chapterThree';
 import { KAYA_TO_BACKWOOD, SNARE_QUEST, backwoodOpen, kayaPondSpot } from '../../story/chapterThreeSides';
+import { frostRidgeOpen } from '../../story/chapterFour';
 import { PondStage, preloadPondArt } from '../PondStage';
 import { WILTED_FLOWER } from '../pondVillage';
 import type { MapStage, StageDefinition } from './MapStage';
@@ -57,9 +58,12 @@ export const POND_STAGE: StageDefinition = {
         }
       },
       // 서브 「카야의 덫」을 받기 전에는 연못골 북쪽 숲길로 뒷숲에 들어가지 않는다.
-      exitBlock: (exit, quests) => exit.to === 'pond-backwood' && !backwoodOpen(quests)
-        ? '숲 안쪽으로 들어갈 일은 아직 없다'
-        : undefined,
+      exitBlock: (exit, quests) => {
+        if (exit.to === 'pond-backwood' && !backwoodOpen(quests)) return '숲 안쪽으로 들어갈 일은 아직 없다';
+        // 4장 메인 1을 받기 전(연못골 일을 마치기 전)에는 남동쪽 갈림길 너머 고개로 가지 않는다.
+        if (exit.to === 'frost-ridge-road' && !frostRidgeOpen(quests)) return '연못골 일을 마치기 전에는 고개를 넘지 않는다';
+        return undefined;
+      },
     };
   },
 };

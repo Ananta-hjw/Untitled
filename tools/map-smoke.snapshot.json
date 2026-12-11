@@ -428,7 +428,8 @@
    "doors": [],
    "exits": {
     "pilgrim-road@0,1380": null,
-    "pond-backwood@860,80": "숲 안쪽으로 들어갈 일은 아직 없다"
+    "pond-backwood@860,80": "숲 안쪽으로 들어갈 일은 아직 없다",
+    "frost-ridge-road@3362,1900": "연못골 일을 마치기 전에는 고개를 넘지 않는다"
    },
    "restart": {
     "map": "village-north",
@@ -468,6 +469,55 @@
     "waterPuddles",
     "backwoodStage",
     "monster-ground"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "frost-ridge-road": {
+   "map": "frost-ridge-road",
+   "npcs": [],
+   "enemies": [
+    "frost-wolf",
+    "frost-wolf",
+    "frost-wolf",
+    "frost-wolf",
+    "frost-wolf"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "pond-village@0,260": null,
+    "refugee-camp@3362,1820": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "frost-ridge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "refugee-camp": {
+   "map": "refugee-camp",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "frost-ridge-road@0,1500": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "refugee-camp"
    ],
    "companion": null,
    "shade": false,
@@ -1310,7 +1360,8 @@
    "doors": [],
    "exits": {
     "pilgrim-road@0,1380": null,
-    "pond-backwood@860,80": "숲 안쪽으로 들어갈 일은 아직 없다"
+    "pond-backwood@860,80": "숲 안쪽으로 들어갈 일은 아직 없다",
+    "frost-ridge-road@3362,1900": "연못골 일을 마치기 전에는 고개를 넘지 않는다"
    },
    "restart": {
     "map": "village-north",
@@ -1350,6 +1401,55 @@
     "waterPuddles",
     "backwoodStage",
     "monster-ground"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "frost-ridge-road": {
+   "map": "frost-ridge-road",
+   "npcs": [],
+   "enemies": [
+    "frost-wolf",
+    "frost-wolf",
+    "frost-wolf",
+    "frost-wolf",
+    "frost-wolf"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "pond-village@0,260": null,
+    "refugee-camp@3362,1820": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "frost-ridge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "refugee-camp": {
+   "map": "refugee-camp",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "frost-ridge-road@0,1500": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "refugee-camp"
    ],
    "companion": null,
    "shade": false,
@@ -2200,7 +2300,8 @@
    "doors": [],
    "exits": {
     "pilgrim-road@0,1380": null,
-    "pond-backwood@860,80": "숲 안쪽으로 들어갈 일은 아직 없다"
+    "pond-backwood@860,80": "숲 안쪽으로 들어갈 일은 아직 없다",
+    "frost-ridge-road@3362,1900": "연못골 일을 마치기 전에는 고개를 넘지 않는다"
    },
    "restart": {
     "map": "village-north",
@@ -2240,6 +2341,55 @@
     "waterPuddles",
     "backwoodStage",
     "monster-ground"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "frost-ridge-road": {
+   "map": "frost-ridge-road",
+   "npcs": [],
+   "enemies": [
+    "frost-wolf",
+    "frost-wolf",
+    "frost-wolf",
+    "frost-wolf",
+    "frost-wolf"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "pond-village@0,260": null,
+    "refugee-camp@3362,1820": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "frost-ridge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "refugee-camp": {
+   "map": "refugee-camp",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "frost-ridge-road@0,1500": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "refugee-camp"
    ],
    "companion": null,
    "shade": false,
@@ -3117,7 +3267,8 @@
    "doors": [],
    "exits": {
     "pilgrim-road@0,1380": null,
-    "pond-backwood@860,80": "숲 안쪽으로 들어갈 일은 아직 없다"
+    "pond-backwood@860,80": "숲 안쪽으로 들어갈 일은 아직 없다",
+    "frost-ridge-road@3362,1900": null
    },
    "restart": {
     "map": "village-north",
@@ -3157,6 +3308,59 @@
     "waterPuddles",
     "backwoodStage",
     "monster-ground"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "frost-ridge-road": {
+   "map": "frost-ridge-road",
+   "npcs": [
+    "pio"
+   ],
+   "enemies": [
+    "frost-wolf",
+    "frost-wolf",
+    "frost-wolf",
+    "frost-wolf",
+    "frost-wolf"
+   ],
+   "spots": [
+    "story-cart-tracks"
+   ],
+   "doors": [],
+   "exits": {
+    "pond-village@0,260": null,
+    "refugee-camp@3362,1820": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "frost-ridge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "refugee-camp": {
+   "map": "refugee-camp",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "frost-ridge-road@0,1500": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "refugee-camp"
    ],
    "companion": null,
    "shade": false,
@@ -4831,7 +5035,8 @@
    "doors": [],
    "exits": {
     "pilgrim-road@0,1380": null,
-    "pond-backwood@860,80": "숲 안쪽으로 들어갈 일은 아직 없다"
+    "pond-backwood@860,80": "숲 안쪽으로 들어갈 일은 아직 없다",
+    "frost-ridge-road@3362,1900": "연못골 일을 마치기 전에는 고개를 넘지 않는다"
    },
    "restart": {
     "map": "pond-village",
@@ -4902,7 +5107,8 @@
    "doors": [],
    "exits": {
     "pilgrim-road@0,1380": null,
-    "pond-backwood@860,80": "숲 안쪽으로 들어갈 일은 아직 없다"
+    "pond-backwood@860,80": "숲 안쪽으로 들어갈 일은 아직 없다",
+    "frost-ridge-road@3362,1900": "연못골 일을 마치기 전에는 고개를 넘지 않는다"
    },
    "restart": {
     "map": "pond-village",
@@ -4937,7 +5143,8 @@
    "doors": [],
    "exits": {
     "pilgrim-road@0,1380": null,
-    "pond-backwood@860,80": "숲 안쪽으로 들어갈 일은 아직 없다"
+    "pond-backwood@860,80": "숲 안쪽으로 들어갈 일은 아직 없다",
+    "frost-ridge-road@3362,1900": "연못골 일을 마치기 전에는 고개를 넘지 않는다"
    },
    "restart": {
     "map": "pond-village",
@@ -4973,7 +5180,8 @@
    "doors": [],
    "exits": {
     "pilgrim-road@0,1380": null,
-    "pond-backwood@860,80": "숲 안쪽으로 들어갈 일은 아직 없다"
+    "pond-backwood@860,80": "숲 안쪽으로 들어갈 일은 아직 없다",
+    "frost-ridge-road@3362,1900": "연못골 일을 마치기 전에는 고개를 넘지 않는다"
    },
    "restart": {
     "map": "pond-village",
@@ -5076,7 +5284,8 @@
    "doors": [],
    "exits": {
     "pilgrim-road@0,1380": null,
-    "pond-backwood@860,80": null
+    "pond-backwood@860,80": null,
+    "frost-ridge-road@3362,1900": null
    },
    "restart": {
     "map": "village-north",
@@ -5137,7 +5346,8 @@
    "doors": [],
    "exits": {
     "pilgrim-road@0,1380": null,
-    "pond-backwood@860,80": null
+    "pond-backwood@860,80": null,
+    "frost-ridge-road@3362,1900": null
    },
    "restart": {
     "map": "pond-village",
@@ -5148,6 +5358,170 @@
     "pondStage",
     "waterPuddles",
     "gardenSkills"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "행렬의 뒤 수레 늑대": {
+  "frost-ridge-road": {
+   "map": "frost-ridge-road",
+   "npcs": [
+    "pio"
+   ],
+   "enemies": [
+    "frost-wolf",
+    "frost-wolf",
+    "frost-wolf",
+    "frost-wolf",
+    "frost-wolf",
+    "frost-wolf",
+    "frost-wolf",
+    "frost-wolf"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "pond-village@0,260": null,
+    "refugee-camp@3362,1820": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "frost-ridge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "pond-village": {
+   "map": "pond-village",
+   "npcs": [
+    "kaya[sub-new]",
+    "odel",
+    "pond-villager-a",
+    "pond-villager-b",
+    "pond-villager-c",
+    "pond-villager-d"
+   ],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "pilgrim-road@0,1380": null,
+    "pond-backwood@860,80": "숲 안쪽으로 들어갈 일은 아직 없다",
+    "frost-ridge-road@3362,1900": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "pondStage",
+    "waterPuddles",
+    "gardenSkills"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "행렬의 뒤 결투 뒤": {
+  "frost-ridge-road": {
+   "map": "frost-ridge-road",
+   "npcs": [
+    "bram[target]",
+    "hanna",
+    "pio"
+   ],
+   "enemies": [
+    "frost-wolf",
+    "frost-wolf",
+    "frost-wolf",
+    "frost-wolf",
+    "frost-wolf"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "pond-village@0,260": null,
+    "refugee-camp@3362,1820": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "frost-ridge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "행렬의 뒤 야영지 밤": {
+  "refugee-camp": {
+   "map": "refugee-camp",
+   "npcs": [
+    "bram[progress]",
+    "hanna",
+    "orsa",
+    "pio"
+   ],
+   "enemies": [
+    "frost-wolf",
+    "frost-wolf",
+    "frost-wolf",
+    "frost-wolf"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "frost-ridge-road@0,1500": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "refugee-camp"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  }
+ },
+ "행렬의 뒤 바리케이드": {
+  "refugee-camp": {
+   "map": "refugee-camp",
+   "npcs": [
+    "bram[progress]",
+    "hanna",
+    "orsa",
+    "pio"
+   ],
+   "enemies": [],
+   "spots": [
+    "story-practice-barricade"
+   ],
+   "doors": [],
+   "exits": {
+    "frost-ridge-road@0,1500": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "refugee-camp"
    ],
    "companion": null,
    "shade": false,

@@ -169,6 +169,11 @@ export const DIALOGUES = {
   'npc-odel': [{ speaker: '오델', portrait: 'odel', text: '연못골일세.' }],
   'npc-pond-villager': [{ speaker: '연못골 사람', text: '아프지 않아…' }],
   'npc-fork-pilgrim': [{ speaker: '순례자', text: '하얀 샘까지는 아직 멀어요.' }],
+  // 4장 (story/chapterFour.ts). 초상화가 아직 없다.
+  'npc-pio': [{ speaker: '피오', text: '형 칼, 나도 언젠가 그렇게 휘두를 거야.' }],
+  'npc-hanna': [{ speaker: '한나', text: '고맙다는 말은 따뜻한 죽으로 할게요.' }],
+  'npc-orsa': [{ speaker: '오르사', text: '여기 적힌 이름은 다 살아서 북쪽에 닿아야 해.' }],
+  'npc-deserter': [{ speaker: '굶주린 탈영병', text: '…빵 고맙다.' }],
 } satisfies Record<string, DialogueLine[]>;
 
 export type DialogueId = keyof typeof DIALOGUES;

@@ -40,7 +40,9 @@ export type QuestId = 'ruan-training' | 'ruan-dodge' | 'ruan-parry' | 'ruan-fiel
   // 3장 메인 1·2·3 (docs/story-chapter3.md, story/chapterThree.ts)
   | 'white-flower-mark' | 'river-end-promise' | 'undying-garden'
   // 3장 서브 1·2 (docs/story-chapter3.md "서브 퀘스트 (2개)", story/chapterThreeSides.ts)
-  | 'arin-flowerpot' | 'kaya-snares';
+  | 'arin-flowerpot' | 'kaya-snares'
+  // 4장 메인 1 (docs/story-chapter4.md, story/chapterFour.ts)
+  | 'refugee-column';
 
 /** 게임에서 일어나서 퀘스트 목표를 채우는 일 */
 export type QuestEvent =
@@ -55,7 +57,9 @@ export type QuestEvent =
   | { type: 'inspect'; spot: InspectSpot; map: MapId };
 
 /** 특정 싸움에서 쓰러뜨린 적만 세는 목표: 1장 습격, 퀘스트 12의 늪 중간 보스 "진흙 아가리", 3장 메인 3의 "시들지 않는 정원지기", 3장 서브 "카야의 덫"의 샘터 버티기 */
-export type QuestEncounter = 'village-raid' | 'swamp-maw' | 'mist-holdout' | 'undying-gardener' | 'spring-holdout';
+export type QuestEncounter = 'village-raid' | 'swamp-maw' | 'mist-holdout' | 'undying-gardener' | 'spring-holdout'
+  // 4장 메인 1: 브람과의 오해의 결투, 브람과 나란히 싸우는 서리갈기 곰
+  | 'bram-duel' | 'frost-mane';
 
 /** 살펴보기 지점 (story/chapterOne.ts의 SPOTS) */
 export type InspectSpot =
@@ -81,7 +85,9 @@ export type InspectSpot =
   | 'flooded-lane' | 'wilted-flower' | 'sluice-west' | 'sluice-north' | 'sluice-east' | 'shrine-yard' | 'fallen-petal' | 'loosened-vines' | 'relay-reply'
   // 3장 서브 "아린의 화분"·"카야의 덫" (story/chapterThreeSides.ts)
   | 'arin-hurt-spot' | 'ashen-flowers' | 'mark-stone-flowers' | 'dig-white-flower' | 'willow-well'
-  | 'snare-line' | 'creeper-trail' | 'choked-spring' | 'outlet-west' | 'outlet-east';
+  | 'snare-line' | 'creeper-trail' | 'choked-spring' | 'outlet-west' | 'outlet-east'
+  // 4장 메인 1 "행렬의 뒤" (story/chapterFour.ts)
+  | 'cart-tracks' | 'camp-back-tracks' | 'practice-barricade' | 'camp-rockfall';
 
 export interface QuestObjective {
   /** 추적 표시에 나오는 글 (예: "남쪽 들판의 슬라임") */
@@ -248,6 +254,10 @@ const renLine = (text: string): DialogueLine => ({ speaker: '렌', portrait: 're
 // 연못골 사람들은 아직 초상화가 없다(그림은 다른 사람의 것을 빌린다).
 const kayaLine = (text: string): DialogueLine => ({ speaker: '카야', portrait: 'kaya', text });
 const odelLine = (text: string): DialogueLine => ({ speaker: '오델', portrait: 'odel', text });
+// 4장 (story/chapterFour.ts). 피오와 탈영병은 아직 초상화가 없다.
+const bramLine = (text: string): DialogueLine => ({ speaker: '브람', portrait: 'bram', text });
+const pioLine = (text: string): DialogueLine => ({ speaker: '피오', text });
+const desertLine = (text: string): DialogueLine => ({ speaker: '굶주린 탈영병', text });
 
 export const QUESTS: QuestDef[] = [
   {
@@ -1422,6 +1432,103 @@ export const QUESTS: QuestDef[] = [
     },
     // 대화가 끝나면 갈림길에서 "3장 끝" 자막이 뜬다(GameScene).
     done: [narrate('남동쪽 갈림길', '시온은 갈림길에 서서 산맥 너머를 오래 바라보았다.')],
+  },
+  // ---------------------------------------------------------------- 4장 메인 1 (docs/story-chapter4.md, story/chapterFour.ts)
+  {
+    // 시들지 않는 정원을 마치면 저절로 받는다. 작은 단락 다섯: 뒤집힌 수레 · 늙은 용병 · 행렬을 막은 짐승 · 뒤를 무는 자들 · 길을 내는 법.
+    // 단계 4는 브람과의 오해의 결투, 단계 6은 브람과 나란히 싸우는 서리갈기 곰(중간 보상)이다.
+    // 단계 7의 대화 뒤 야영지의 밤으로, 단계 10의 대화 뒤 이튿날 아침으로 넘어간다(story/talkScenes.ts).
+    id: 'refugee-column', title: '행렬의 뒤', giver: 'fork-pilgrim', main: true, requires: 'undying-garden', completeOnTarget: true, turnIn: 'bram',
+    objective: { label: '서릿재 고갯길의 겹친 바퀴 자국 살펴보기', need: 1, event: 'inspect', spot: 'cart-tracks', map: 'frost-ridge-road' },
+    sections: [
+      { title: '뒤집힌 수레', steps: 3 },
+      { title: '늙은 용병', steps: 3 },
+      { title: '행렬을 막은 짐승', steps: 2 },
+      { title: '뒤를 무는 자들', steps: 3 },
+      { title: '길을 내는 법', steps: 4 },
+    ],
+    steps: [
+      { label: '서릿재 고갯길의 겹친 바퀴 자국 살펴보기', need: 1, event: 'inspect', spot: 'cart-tracks', map: 'frost-ridge-road' },
+      { label: '뒤집힌 수레를 둘러싼 서리 늑대', need: 3, event: 'kill', map: 'frost-ridge-road', monster: 'frost-wolf' },
+      { label: '수레 밑에 웅크린 아이에게 말 걸기', need: 1, event: 'talk', npc: 'pio', lines: [
+        narrate('뒤집힌 수레', '늑대가 흩어지자, 수레 밑에서 작은 아이가 얼굴을 내민다. 무릎을 끌어안은 채 떨고 있다.'),
+        pioLine('오지 마… 오지 마!'),
+        hero('괜찮아. 늑대는 갔어. 다친 데는 없어?'),
+        narrate('뒤집힌 수레', '시온이 손을 내밀자, 아이는 그 손을 피해 고개 위쪽으로 뛰어간다.'),
+        hero('(저쪽이 행렬이구나. …그런데 이 수레는 왜 혼자 뒤집혀 있었지?)'),
+      ] },
+      { label: '달려온 늙은 용병과 이야기하기', need: 1, event: 'talk', npc: 'bram', lines: [
+        narrate('뒤집힌 수레', '눈을 차며 달려온 늙은 사내가 넓은 칼을 뽑아 든다. 머리는 반쯤 세었고, 어깨가 바위처럼 넓다.'),
+        bramLine('또 너희냐. 이번엔 애까지 건드려?'),
+        hero('잠깐, 저는—'),
+        bramLine('말은 칼 내려놓고 해.'),
+        narrate('뒤집힌 수레', '사내가 대답을 기다리지 않고 거리를 좁혀 온다.'),
+      ] },
+      { label: '늙은 용병과의 싸움', need: 1, event: 'kill', map: 'frost-ridge-road', encounter: 'bram-duel' },
+      { label: '브람과 이야기하기', need: 1, event: 'talk', npc: 'bram', lines: [
+        bramLine('브람이다. 저 행렬을 이끌고 있지.'),
+        bramLine('수레 둘을 잃었다. 밤마다 행렬 뒤를 무는 놈들이 있어. 그래서 칼부터 뽑았다.'),
+        hero('시온이에요. 하얀 샘으로 가는 길이었어요.'),
+        bramLine('하얀 샘이면 한동안 우리랑 길이 같군.'),
+        bramLine('그보다 지금 행렬 앞이 막혔다. 고개 위에 짐승이 하나 버티고 있어. 식량 수레 냄새를 맡았지.'),
+        bramLine('칼 쓸 줄 아는 건 방금 봤다. 앞을 같이 막아 다오.'),
+        hero('같이 가요.'),
+      ] },
+      { label: '행렬의 앞을 막은 서리갈기 곰', need: 1, event: 'kill', map: 'frost-ridge-road', encounter: 'frost-mane',
+        reward: { xp: 700, gold: 300 } },
+      { label: '피난민 야영지의 브람과 이야기하기', need: 1, event: 'talk', npc: 'bram', lines: [
+        narrate('피난민 야영지', '수레 서른이 모닥불을 둘러 멈춰 섰다. 사람들이 언 손을 불에 녹인다.'),
+        bramLine('오늘은 여기서 묵는다. 곰 덕에 하루가 다 갔어.'),
+        bramLine('행렬은 북동쪽 큰 도시로 간다. 받아 달라고 청하러. …받아 줄지는 모르지.'),
+        hero('하얀 샘 갈림길까지는 같은 길이라고 했죠.'),
+        bramLine('그래. 그때까지 행렬의 뒤를 맡아 다오. 앞은 내가 본다. 뒤를 무는 놈들이 또 올 거다.'),
+        narrate('피난민 야영지', '해가 지고, 모닥불이 낮게 잦아들었다.'),
+      ] },
+      { label: '야영지 뒤의 수레 자국 살펴보기', need: 1, event: 'inspect', spot: 'camp-back-tracks', map: 'refugee-camp' },
+      { label: '바위 틈을 둘러싼 서리 늑대', need: 4, event: 'kill', map: 'refugee-camp', monster: 'frost-wolf' },
+      { label: '바위 틈에 숨은 사내와 이야기하기', need: 1, event: 'talk', npc: 'deserter-a', lines: [
+        narrate('바위 틈', '늑대가 흩어진 바위 틈에 사내 셋이 웅크리고 있다. 해진 군복, 녹슨 칼. 손수레에는 행렬에서 사라진 곡식 자루가 실려 있다.'),
+        desertLine('죽일 거면 빨리 해. 사흘을 굶었어.'),
+        narrate('바위 틈', '뒤따라온 브람이 빵 자루를 사내들 발치에 던진다.'),
+        bramLine('배고픈 놈 칼은 배를 채우면 내려간다. 다시 행렬 근처에서 보이면 그땐 안 봐준다.'),
+        hero('그냥 보내도 돼요?'),
+        bramLine('저놈들도 남쪽에서 올라왔다. 우리랑 다른 건 수레가 없다는 것뿐이야.'),
+        narrate('바위 틈', '사내들은 빵 자루를 끌어안고 어둠 속으로 사라졌다. 곡식 자루는 행렬로 돌아왔다.'),
+      ] },
+      { label: '아침, 무너진 길 앞의 브람과 이야기하기', need: 1, event: 'talk', npc: 'bram', lines: [
+        narrate('야영지 동쪽 길', '밤새 바위와 쓰러진 나무가 무너져 행렬이 갈 동쪽 길을 막았다.'),
+        bramLine('돌아갈 길은 사흘이다. 그동안 늑대가 몇 번 올지 모르지.'),
+        bramLine('용병은 길이 막히면 돌아가지 않는다. 길을 낸다.'),
+        bramLine('저 바리케이드로 먼저 해 봐라. 팔로 치지 마라. 발에서 올려.'),
+      ] },
+      { label: '나무 바리케이드로 연습하기', need: 1, event: 'inspect', spot: 'practice-barricade', map: 'refugee-camp' },
+      { label: '무너진 바위 더미 깨기', need: 1, event: 'inspect', spot: 'camp-rockfall', map: 'refugee-camp' },
+      { label: '브람에게 길이 열렸다고 알리기', need: 1, event: 'talk', npc: 'bram', lines: [
+        bramLine('…됐다. 수레가 지나간다.'),
+        bramLine('그 칼, 몸으로 익힌 건 잊히지 않는다. 권능 같은 건 필요 없어.'),
+        hero('권능이요?'),
+        bramLine('아무것도 아니다. 오늘 밤은 모닥불 곁에서 쉬어라. 내일 아침 역참 마을로 간다.'),
+      ] },
+    ],
+    rewardXp: 1000, rewardGold: 400,
+    // 시들지 않는 정원의 끝(갈림길의 순례자)에 이어서 듣는다.
+    offer: [
+      narrate('남동쪽 갈림길', '이정표 너머 남동쪽 고개 위로, 눈 덮인 길이 구불구불 이어진다.'),
+      { speaker: '순례자', text: '저 고개가 서릿재예요. 요즘 남쪽에서 피난민 행렬이 올라온다더라고요. 늙은 용병이 앞장선대요.' },
+      { speaker: '순례자', text: '하얀 샘으로 가려면 그 고개를 넘어야 해요. 늑대가 많으니 조심하세요.' },
+      hero('(행렬… 버들목 역참에서 들은 소문이야. 고개를 넘어 보자.)'),
+    ],
+    reminder: [{ speaker: '순례자', text: '서릿재 고갯길은 이 갈림길 동쪽이에요.' }],
+    // 단계: 0 바퀴 자국 · 1 늑대 셋 · 2 피오 · 3 브람 · 4 결투 · 5 브람 · 6 곰 · 7 브람(야영지) · 8 수레 자국 · 9 늑대 넷 · 10 탈영병 · 11 브람 · 12 바리케이드 · 13 바위 더미 · 14 브람
+    remindersByStep: {
+      bram: [
+        { steps: [6, 6], lines: [bramLine('짐승은 고개 위, 식량 수레 곁이다. 앞을 막아라.')] },
+        { steps: [8, 9], lines: [bramLine('뒤쪽에서 소리가 났다. 수레 자국을 봐 다오. 나는 앞을 지킨다.')] },
+        { steps: [12, 12], lines: [bramLine('바리케이드부터. 발에서 올려라.')] },
+        { steps: [13, 13], lines: [bramLine('이제 진짜 바위다. 같은 칼이야.')] },
+      ],
+    },
+    done: [narrate('피난민 야영지', '모닥불 곁에서 피오가 막대기를 칼처럼 쥐고 시온의 자세를 흉내 냈다.')],
   },
   // ---------------------------------------------------------------- 3장 서브 1·2 (docs/story-chapter3.md "서브 퀘스트 (2개)", story/chapterThreeSides.ts)
   {

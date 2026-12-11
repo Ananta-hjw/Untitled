@@ -90,6 +90,7 @@ test('퀘스트를 마친 뒤의 연출', () => {
   const garden = completionScenes(quest('undying-garden'));
   assert.deepEqual(kinds(garden), ['callout', 'morning']);
   assert.match(garden[0].text, /3장 끝$/);
+  assert.match(completionScenes(quest('undying-garden'), quest('refugee-column'))[0].text, /3장 끝 → 4장 행렬의 뒤$/);
   const twoBells = completionScenes(quest('two-bells'))[0];
   assert.deepEqual(twoBells.at, FERRY_NIGHT_START);
   assert.equal(twoBells.rest, undefined);

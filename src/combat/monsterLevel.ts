@@ -26,6 +26,8 @@ export const AREA_LEVELS: Partial<Record<MapId, LevelRange>> = {
   'pond-village': { min: 16, max: 17 },
   // 서브 "카야의 덫"의 뒷숲 (권장 레벨 17)
   'pond-backwood': { min: 16, max: 17 },
+  // 4장 (docs/story-chapter4.md "4장의 성장")
+  'frost-ridge-road': { min: 18, max: 19 },
 };
 
 /** 3장 메인 3 연못골의 보스 시들지 않는 정원지기 */

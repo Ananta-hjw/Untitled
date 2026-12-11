@@ -4,7 +4,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { MAPS } from '../src/world/maps.ts';
 import { WORLD_WIDTH, WORLD_HEIGHT } from '../src/config.ts';
 import { INTERIORS } from '../src/world/interiors.ts';
-import { MONSTERS, monsterKind, enemyHitReaches } from '../src/combat/monsterTypes.ts';
+import { BORROWED_ART, MONSTERS, monsterKind, enemyHitReaches } from '../src/combat/monsterTypes.ts';
 import { recordEvent } from '../src/story/quests.ts';
 
 test('남쪽 들판은 슬라임·버섯, 서쪽 숲길은 버섯·도마뱀이 함께 나온다', () => {
@@ -16,6 +16,8 @@ test('남쪽 들판은 슬라임·버섯, 서쪽 숲길은 버섯·도마뱀이 
 test('방향별 몬스터 시트에는 실사용 WebP와 프레임 좌표가 있다', () => {
   for (const kind of Object.keys(MONSTERS)) {
     if (kind === 'river-fish-hunter') continue;
+    // 그림을 빌려 쓰는 종류는 빌려 온 종류의 시트를 검사하고, 그 종류도 MONSTERS에 있어야 한다.
+    if (BORROWED_ART[kind]) { assert.ok(MONSTERS[BORROWED_ART[kind]], kind); continue; }
     const foundry = kind === 'foundry-waterdrop-mushroom';
     const base = new URL(`../src/assets/monsters/${foundry ? 'waterdrop-mushroom' : kind}/`, import.meta.url);
     const root = foundry ? new URL(`../src/assets/chapter2/${kind}/`, import.meta.url) : base;

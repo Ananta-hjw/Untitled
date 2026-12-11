@@ -10,6 +10,10 @@ import { WILLOW_DOCK_END } from '../world/willowVillage.ts';
 import {
   SIDE_INSPECTIONS, SIDE_SPOT_LABELS, kayaInBackwood, kayaPondSpot, sideDialogue, sideKillCounts, sideSpawns, sideSpawnsAnyStep, sideSpots,
 } from './chapterThreeSides.ts';
+import {
+  CHAPTER_FOUR_INSPECTIONS, CHAPTER_FOUR_SPOT_LABELS, chapterFourDialogue, chapterFourKillCounts, chapterFourNpcs, chapterFourSpawns,
+  chapterFourSpawnsAnyStep, chapterFourSpots,
+} from './chapterFour.ts';
 import { CHANNELS, CHANNEL_ORDER, FLOODED_LANE, GARDEN_ARENA, POND, POND_ENTRY, RELAY_BOX, SOUTHEAST_FORK, STATION_WELL, WILTED_FLOWER, type ChannelId } from '../world/pondVillage.ts';
 
 /**
@@ -262,6 +266,9 @@ export function renInYard(state: QuestState): boolean {
 
 /** 3장 맵이면 그 맵의 사람들, 아니면 undefined (2장 배치를 그대로 쓴다) */
 export function chapterThreeNpcs(state: QuestState, map: MapId): NpcDef[] | undefined {
+  // 4장 맵은 4장 모듈이 정한다(story/chapterFour.ts).
+  const four = chapterFourNpcs(state, map);
+  if (four) return four;
   const step = whiteFlowerStep(state);
   if (map === 'river-road') {
     // 순례자들은 흰 꽃 표식을 본 뒤 풀밭에서 마물에 둘러싸여 있고, 에녹과 이야기를 마치면 연못골 쪽으로 떠난다.
@@ -316,7 +323,7 @@ export type ChapterThreeSpawn = MapEnemySpawn & { level: number; id: string; res
 
 /** 퀘스트 단계에 따라 맵에 더 나오는 몬스터와 그 레벨 */
 export function chapterThreeSpawns(state: QuestState, map: MapId): ChapterThreeSpawn[] {
-  return [...mainSpawns(state, map), ...sideSpawns(state, map)];
+  return [...mainSpawns(state, map), ...sideSpawns(state, map), ...chapterFourSpawns(state, map)];
 }
 
 function mainSpawns(state: QuestState, map: MapId): ChapterThreeSpawn[] {
@@ -345,12 +352,14 @@ function mainSpawns(state: QuestState, map: MapId): ChapterThreeSpawn[] {
 export function chapterThreeKillCounts(state: QuestState, map: MapId, kind: string | undefined, storyFoe: boolean, trapBound = false): boolean {
   // 서브: 꽃 둘레의 무리만, 덫에 묶인 덩굴이만 센다(chapterThreeSides.ts)
   if (!sideKillCounts(state, map, kind, storyFoe, trapBound)) return false;
+  // 4장: 수레 둘레와 바위 틈 둘레의 늑대만 센다(chapterFour.ts)
+  if (!chapterFourKillCounts(state, map, kind, storyFoe)) return false;
   return storyFoe || !(map === 'river-road' && kind === 'shoal-glider' && whiteFlowerStep(state) === 2);
 }
 
 /** 이 맵에서 나올 수 있는 3장 단계 몬스터 전부 (미리 불러 둔다) */
 export function chapterThreeSpawnsAnyStep(map: MapId): MapEnemySpawn[] {
-  const side = sideSpawnsAnyStep(map);
+  const side = [...sideSpawnsAnyStep(map), ...chapterFourSpawnsAnyStep(map)];
   if (map === 'river-road') return [{ key: 'shoal-glider', ...PILGRIM_RAIDERS[0] }, ...side];
   if (map === 'willow-field') return [...HOUND_PACK.map(p => ({ ...p })), ...side];
   if (map === 'pond-village') return [{ key: 'channel-keeper', ...CHANNELS.west.keeper }, { key: 'pondweed-creeper', ...POND_CREEPERS[0]! }, { key: 'undying-gardener', x: GARDEN_ARENA.x, y: GARDEN_ARENA.y }, ...side];
@@ -405,6 +414,7 @@ export const CHAPTER_THREE_SPOT_LABELS: Record<string, string> = {
   'story-loosened-vines': '◆ 느슨해진 덩굴',
   'story-relay-reply': '◆ 연못골 역참 상자',
   ...SIDE_SPOT_LABELS,
+  ...CHAPTER_FOUR_SPOT_LABELS,
 };
 
 /** 지금 단계에서 살펴볼 자리 */
@@ -412,7 +422,7 @@ export function chapterThreeSpots(state: QuestState, map: MapId): Interactable[]
   return [...SPOTS.filter(s => {
     const progress = state[s.quest];
     return s.map === map && progress?.status === 'active' && s.step === (progress.step ?? 0);
-  }).map(s => s.at), ...sideSpots(state, map)];
+  }).map(s => s.at), ...sideSpots(state, map), ...chapterFourSpots(state, map)];
 }
 
 const joan = (text: string): DialogueLine => ({ speaker: '조안', portrait: 'joan', text });
@@ -542,6 +552,8 @@ export const CHAPTER_THREE_INSPECTIONS: Record<string, DialogueLine[]> = {
   ],
   // 서브 「아린의 화분」·「카야의 덫」 (chapterThreeSides.ts)
   ...SIDE_INSPECTIONS,
+  // 4장 메인 1 「행렬의 뒤」 (chapterFour.ts)
+  ...CHAPTER_FOUR_INSPECTIONS,
 };
 
 // ---------------------------------------------------------------- 평소 대사
@@ -565,7 +577,7 @@ const villager = (text: string): DialogueLine => ({ speaker: '연못골 사람',
 
 /** 퀘스트와 상관없이 말을 걸었을 때 (3장 사람만) */
 export function chapterThreeDialogue(npc: NpcId, state: QuestState): DialogueLine[] | undefined {
-  const side = sideDialogue(npc, state);
+  const side = sideDialogue(npc, state) ?? chapterFourDialogue(npc, state);
   if (side) return side;
   const step = whiteFlowerStep(state) ?? -1;
   const garden = gardenStep(state);

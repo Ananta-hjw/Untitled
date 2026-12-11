@@ -139,6 +139,9 @@ export const POND_VILLAGE: GameMap = {
     // 서브 「카야의 덫」을 받기 전에는 닫혀 있다(GameScene.exitBlockReason, chapterThreeSides.ts backwoodOpen).
     { to: 'pond-backwood', zone: { left: 860, top: 80, right: 1100, bottom: 150 }, arrive: { x: 1150, y: 2040 },
       label: '▲ 뒷숲', labelAt: { x: 980, y: 190 } },
+    // 4장: 남동쪽 갈림길에서 서릿재 고갯길로. 4장 메인 1을 받기 전에는 닫혀 있다(world/stages/pondVillage.ts).
+    { to: 'frost-ridge-road', zone: { left: 3362, top: 1900, right: 3432, bottom: 2250 }, arrive: { x: 260, y: 420 },
+      label: '서릿재 고갯길 ▶', labelAt: { x: 3250, y: 1880 } },
   ],
   interactables: [],
 };

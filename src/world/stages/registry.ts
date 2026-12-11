@@ -4,6 +4,7 @@
 import { EAST_BANK_HINT } from './eastBank';
 import { EAST_PASS_SCENERY } from './eastPass';
 import { EAST_PASS_GATE } from './eastStream';
+import { FROST_RIDGE_STAGE, REFUGEE_CAMP_STAGE } from './frostRidge';
 import { FERRY_INTERIOR_MAPS, type FerryRoomId } from '../ferryInteriors';
 import { BELL_RINGER_STAGE, FERRY_ART, FERRY_PEOPLE_ART, FERRY_BOATS, FERRY_GATES, FERRY_INN_ROOF, FERRY_NIGHT, FERRY_SCENERY, FERRY_WITNESSES } from './ferryVillage';
 import type { StageRegistry } from './MapStage';
@@ -37,6 +38,9 @@ export const MAP_STAGES: StageRegistry = {
   'willow-village': [ARIN_POT_STAGE, ARIN_SCAR_STAGE, PILGRIM_ROAD_GATE, WILLOW_DOCK_STORY],
   'pond-backwood': [BACKWOOD_STAGE, MONSTER_GROUND_STAGE],
   'pond-village': [POND_STAGE, GARDEN_SKILLS],
+  // 4장 메인 1 「행렬의 뒤」
+  'frost-ridge-road': [FROST_RIDGE_STAGE],
+  'refugee-camp': [REFUGEE_CAMP_STAGE],
   'reed-swamp': [SWAMP_MAW_ART, FERRY_PEOPLE_ART],
   'mist-island': [ISLAND_STAGE, FERRY_PEOPLE_ART],
   'in-ferry-morgan-warehouse': [WAREHOUSE_WORKER_ART, WAREHOUSE_STEALTH, FERRY_PEOPLE_ART],
