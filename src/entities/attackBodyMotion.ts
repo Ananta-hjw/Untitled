@@ -25,17 +25,19 @@ export function attackBodyMotion(stage: number, elapsedMs: number, facing: Facin
   const strikeAt = strikePoseStart(stage, facing);
   const dir = cardinalPoseFacing(facing);
   const side = dir === 'left' ? -1 : dir === 'right' ? 1 : 0;
+  // 위쪽 원화에 그려진 웅크림과 몸통 기울기를 절차적 탄성이 과장하지 않게 한다.
+  const elasticity = dir === 'up' ? 0.5 : 1;
 
   // 1) 예비 구간: 힘을 모으는 압축과 뒤로 젖힘
   if (t < strikeAt) {
-    const p = Math.sin(Math.PI * Math.min(1, t / Math.max(1, strikeAt)) * 0.5);
+    const p = Math.sin(Math.PI * Math.min(1, t / Math.max(1, strikeAt)) * 0.5) * elasticity;
     if (stage === 2) {
       // 3타 관통 찌르기: 깊게 웅크리는 스프링 압축
       return {
         scaleX: 1 + 0.055 * p,
         scaleY: 1 - 0.075 * p,
         bodyAngle: -side * 0.075 * p,
-        offsetY: 5 * p,
+        offsetY: dir === 'up' ? 0 : 5 * p,
         weaponAlpha: 1,
       };
     }
@@ -58,7 +60,7 @@ export function attackBodyMotion(stage: number, elapsedMs: number, facing: Facin
 
   if (since < snapDur) {
     const u = since / snapDur;
-    const snap = Math.exp(-3.4 * u) * Math.sin(Math.min(1, u * 3.2) * Math.PI * 0.5);
+    const snap = Math.exp(-3.4 * u) * Math.sin(Math.min(1, u * 3.2) * Math.PI * 0.5) * elasticity;
     if (side !== 0) {
       return {
         scaleX: 1 + (stage === 2 ? 0.115 : 0.088) * snap,

@@ -49,6 +49,8 @@ interface CoverFrame { name: string; x: number; y: number; w: number; h: number 
 interface SpriteFrame {
   name: string; texture: string; x: number; y: number; w: number; h: number;
   originX: number; originY: number; scale: number; blade: Blade | null;
+  bodyScale?: number;
+  bodyScaleY?: number;
   sheathedBlade?: Blade;
   grip?: { x: number; y: number };
   gripCover?: CoverFrame & { atlasX: number; atlasY: number };
@@ -65,15 +67,16 @@ const FRAMES = new Map<string, SpriteFrame>([
   ...parryDeflectData.frames,
   ...runData.frames,
   ...dodgeData.frames,
-  ...attackSideData.frames,
-  ...attack2SideData.frames,
-  ...attack3SideData.frames,
+  // Match the walking body height while keeping the equipped blade at its authored length.
+  ...[...attackSideData.frames, ...attack2SideData.frames, ...attack3SideData.frames]
+    .map(frame => ({ ...frame, bodyScale: 0.96 })),
   ...attack1FrontData.frames,
   ...attack2FrontData.frames,
   ...attack3FrontData.frames,
-  ...attack1BackData.frames,
-  ...attack2BackData.frames,
-  ...attack3BackData.frames,
+  ...[...attack1BackData.frames, ...attack2BackData.frames, ...attack3BackData.frames]
+    .map(frame => ({ ...frame, bodyScale: 0.95,
+      // Ease the unusually deep 2nd-hit crouch while keeping the feet anchored.
+      bodyScaleY: frame.name === 'attack2-back6-1' ? 1.07 : 1 })),
 ].map((f) => [f.name, f]));
 
 export function preloadHeroSprite(scene: Phaser.Scene): void {
@@ -390,9 +393,10 @@ export class HeroSprite extends Phaser.GameObjects.Container {
       this.weaponAlpha = 1;
     }
     this.setRotation(bodyAngle);
+    const bodyScale = frame.scale * (frame.bodyScale ?? 1);
     this.image.setTexture(frame.texture, frame.name).setOrigin(frame.originX, frame.originY)
       .setPosition(0, offsetY)
-      .setScale(frame.scale * (mirrored ? -1 : 1) * scaleX, frame.scale * scaleY);
+      .setScale(bodyScale * (mirrored ? -1 : 1) * scaleX, bodyScale * scaleY * (frame.bodyScaleY ?? 1));
     this.applyWeapon();
   }
 
