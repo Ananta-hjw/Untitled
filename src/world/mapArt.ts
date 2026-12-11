@@ -15,6 +15,7 @@ import island from '../assets/maps/mist-island/ground.webp?url';
 import eastBank from '../assets/maps/east-bank/ground.webp?url';
 import willowField from '../assets/maps/willow-field/ground.webp?url';
 import riverRoadGround from '../assets/maps/river-road/ground.json';
+import backwoodGround from '../assets/maps/pond-backwood/ground.json';
 import pondGround from '../assets/maps/pond-village/ground.json';
 import willowGround from '../assets/maps/willow-village/ground.json';
 import pilgrimRoadGround from '../assets/maps/pilgrim-road/ground.json';
@@ -24,13 +25,13 @@ import type { GameMap } from './maps';
 
 const URLS: Record<string, string> = { home, linea, chief, clinic, hall, store, smithy, inn, 'south-field': field, 'reed-swamp': swamp, 'abandoned-foundry': foundry, 'mist-island': island, 'east-bank': eastBank, 'willow-field': willowField };
 export const mapArtKey = (id: string): string => `map-art-${id}`;
-const tileUrls = import.meta.glob<string>('../assets/maps/{east-pass,ferry-village,river-road,willow-village,pilgrim-road,pond-village}/ground-*.webp', { eager: true, query: '?url', import: 'default' });
+const tileUrls = import.meta.glob<string>('../assets/maps/{east-pass,ferry-village,river-road,willow-village,pilgrim-road,pond-village,pond-backwood}/ground-*.webp', { eager: true, query: '?url', import: 'default' });
 const interiorUrls = import.meta.glob<string>('../assets/maps/{ferry-village,willow-village}/interiors/rooms/*.webp', {
   eager: true, query: '?url', import: 'default',
 });
 interface GroundPiece { key: string; x: number; y: number; width: number; height: number }
 
-const tiledGround = new Map(Object.entries({ 'east-pass': passAssets.ground, 'ferry-village': ferryGround, 'river-road': riverRoadGround, 'willow-village': willowGround, 'pilgrim-road': pilgrimRoadGround, 'pond-village': pondGround })
+const tiledGround = new Map(Object.entries({ 'east-pass': passAssets.ground, 'ferry-village': ferryGround, 'river-road': riverRoadGround, 'willow-village': willowGround, 'pilgrim-road': pilgrimRoadGround, 'pond-village': pondGround, 'pond-backwood': backwoodGround })
   .map(([id, { sourceWidth, sourceHeight, tiles }]) => [id, {
     sourceWidth, sourceHeight,
     tiles: tiles.map(({ file, ...bounds }, index) => ({

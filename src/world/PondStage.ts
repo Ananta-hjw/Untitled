@@ -2,9 +2,11 @@ import type Phaser from 'phaser';
 import type { QuestState } from '../story/quests';
 import { gardenStep, pondBound, pondFlooded, sluiceClosed } from '../story/chapterThree';
 import { WHITE_FLOWER_STAFF_TEXTURE } from './riverRoad';
+import { snareStep } from '../story/chapterThreeSides';
+import snareLineUrl from '../assets/maps/pond-village/broken-snare-line.webp?url';
 import { PILGRIM_PATH } from './pilgrimRoad';
 import {
-  CHANNELS, CHANNEL_ORDER, ODEL_HOUSE_TEXTURE, POND_FIRE, POND_SHRINE, RELAY_BOX_TEXTURE, STATION_WELL, WILTED_FLOWER, type ChannelId,
+  CHANNELS, CHANNEL_ORDER, ODEL_HOUSE_TEXTURE, POND_FIRE, POND_SHRINE, RELAY_BOX_TEXTURE, SNARE_LINE, STATION_WELL, WILTED_FLOWER, type ChannelId,
 } from './pondVillage';
 import shrineUrl from '../assets/maps/pond-village/shrine.webp?url';
 import houseUrl from '../assets/maps/pond-village/odel-house.webp?url';
@@ -21,9 +23,10 @@ import vineData from '../assets/maps/pond-village/bound-vines-frames.json';
 import fireUrl from '../assets/maps/pond-village/odel-campfire.webp?url';
 import fireData from '../assets/maps/pond-village/odel-campfire-frames.json';
 
+const SNARE_LINE_TEXTURE = 'pond-broken-snare-line';
 export const POND_PETAL_TEXTURE = 'pond-fallen-petal';
 const ASSETS = {
-  'pond-shrine': shrineUrl, [ODEL_HOUSE_TEXTURE]: houseUrl, [RELAY_BOX_TEXTURE]: relayUrl,
+  [SNARE_LINE_TEXTURE]: snareLineUrl, 'pond-shrine': shrineUrl, [ODEL_HOUSE_TEXTURE]: houseUrl, [RELAY_BOX_TEXTURE]: relayUrl,
   'pond-flood-water': waterUrl, 'pond-flood-growth': growthUrl, 'pond-wilted-flower': flowerUrl,
   [POND_PETAL_TEXTURE]: petalUrl, 'pond-sluices': sluiceUrl, 'pond-bound-vines': vineUrl, 'pond-campfire': fireUrl,
 };
@@ -49,6 +52,7 @@ export class PondStage {
   private readonly shrine: Phaser.GameObjects.Image;
   private readonly flower: Phaser.GameObjects.Image;
   private readonly petal: Phaser.GameObjects.Image;
+  private readonly snareLine: Phaser.GameObjects.Image;
   private readonly fire: Phaser.GameObjects.Image;
   private readonly sluices = new Map<ChannelId, Phaser.GameObjects.Image>();
   private vines: Phaser.GameObjects.Image[] = [];
@@ -68,6 +72,8 @@ export class PondStage {
       .setOrigin(.07, .98).setDepth(WILTED_FLOWER.y).setScale(44 / 256).setName('pond-wilted-flower');
     this.petal = scene.add.image(WILTED_FLOWER.x + 34, WILTED_FLOWER.y + 6, POND_PETAL_TEXTURE)
       .setDepth(WILTED_FLOWER.y + 6).setScale(18 / 128).setVisible(false).setName('pond-fallen-petal');
+    this.snareLine = scene.add.image(SNARE_LINE.x, SNARE_LINE.y, SNARE_LINE_TEXTURE)
+      .setOrigin(.5, .9).setScale(.37).setDepth(SNARE_LINE.y).setName(SNARE_LINE_TEXTURE).setVisible(false);
     this.fire = scene.add.image(POND_FIRE.x, POND_FIRE.y, 'pond-campfire', 'unlit')
       .setDepth(POND_FIRE.y).setScale(.36).setName('pond-campfire');
     useFrame(this.fire, fireData.frames[0]!);
@@ -82,6 +88,8 @@ export class PondStage {
   }
 
   sync(state: QuestState, bound: readonly { x: number; y: number; height: number }[]): void {
+    const snare = snareStep(state);
+    this.snareLine.setVisible(snare !== undefined && snare >= 1 && snare <= 3);
     const step = gardenStep(state) ?? -1;
     for (const [id, image] of this.sluices) {
       useFrame(image, sluiceData.frames[(id === 'north' ? 0 : 2) + Number(sluiceClosed(state, id))]!);
@@ -125,7 +133,7 @@ export class PondStage {
   }
 
   destroy(): void {
-    for (const image of [this.water, this.growth, this.shrine, this.flower, this.petal, this.fire,
+    for (const image of [this.water, this.growth, this.shrine, this.flower, this.petal, this.fire, this.snareLine,
       ...this.sluices.values(), ...this.vines, ...this.staves]) image.destroy();
   }
 }

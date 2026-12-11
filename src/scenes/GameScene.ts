@@ -1026,6 +1026,7 @@ export class GameScene extends Phaser.Scene {
       if (enemy.kind !== 'river-fish-hunter') this.applyKnockback(enemy.character, dt);
     }
     this.separateEnemies(dt);
+    this.stages.afterEnemies(time, this.enemies);
     for (const npc of this.npcs) {
       if (!this.awayNpcs.has(npc) && !this.mistThreads?.holds(npc)) {
         npc.update(time, dt, this.player, this.walkArea, this.npcCanStand);
@@ -2245,7 +2246,8 @@ export class GameScene extends Phaser.Scene {
     const indoorScale = indoors ? LOCOMOTION.indoorSpeedScale : 1;
     // 얕은 물웅덩이(물풀 덩굴이·비 장막)는 다른 둔화와 겹치지 않고 더 느린 쪽만 받는다.
     const puddleScale = this.waterPuddles?.slows(player.x, player.y, this.now) ? WATER_PUDDLE.speedScale : 1;
-    const maxSpeed = PLAYER_SPEED * Math.min(this.heroHurt.speedScale(this.now), puddleScale)
+    const groundScale = this.stages.groundSpeedScale(player.x, player.y, time);
+    const maxSpeed = PLAYER_SPEED * Math.min(this.heroHurt.speedScale(time), puddleScale, groundScale)
       * guardSpeedScale * indoorScale * resonanceSpeed(this.resonating, RESONANCE);
 
     let stepStarted = false;
@@ -2523,7 +2525,8 @@ export class GameScene extends Phaser.Scene {
     if (hero instanceof HeroSprite) hero.setAttackFacing(facing);
 
     // 민첩(DEX)이 높을수록 회피를 빨리 다시 쓴다.
-    const invulnerableUntil = this.dodge.start(time, player, direction, this.dodgeCooldownMs());
+    const distanceScale = this.stages.groundDodgeScale(player.x, player.y, time);
+    const invulnerableUntil = this.dodge.start(time, player, direction, this.dodgeCooldownMs(), distanceScale);
     this.impacts.dust(player.x, player.y, 5, time, 50);
     this.questEvent({ type: 'dodge' });
     this.heroAttack.holdUntil(this.dodge.until);

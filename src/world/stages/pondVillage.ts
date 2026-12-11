@@ -2,13 +2,13 @@
 // 단계마다 바뀌는 사람들, 뒷숲으로 가는 출구 막기, 정원지기의 기술 그림(GardenSkills).
 // 정원지기 싸움(깨어나기, 덩굴이 부르기, 비 장막, 무너짐)은 scenes/game/encounters/UndyingGardener.ts가 GARDEN_SKILLS의 그림을 빌려 쓰고,
 // 주인공이 맞는 기술 판정은 GameScene의 onGardenHazard가 맡는다.
-import { GardenSkills } from '../../combat/GardenSkills';
+import { GardenSkills, preloadGardenWater } from '../../combat/GardenSkills';
 import { preloadKayaEffects } from '../../scenes/game/systems/AllySystem';
 import { companionNpcDef } from '../../entities/companion';
 import { preloadNpcs } from '../../entities/Npc';
 import type { StageContext } from '../../scenes/game/GameContext';
-import { ENOK_LEAVE_PATH, GARDEN_QUEST, POND_ART, chapterThreeNpcs, kayaFightsAlong } from '../../story/chapterThree';
-import { KAYA_TO_BACKWOOD, backwoodOpen, kayaPondSpot } from '../../story/chapterThreeSides';
+import { ENOK_LEAVE_PATH, GARDEN_QUEST, POND_ART, chapterThreeNpcs, gardenStep, kayaFightsAlong } from '../../story/chapterThree';
+import { KAYA_TO_BACKWOOD, SNARE_QUEST, backwoodOpen, kayaPondSpot } from '../../story/chapterThreeSides';
 import { PondStage, preloadPondArt } from '../PondStage';
 import { WILTED_FLOWER } from '../pondVillage';
 import type { MapStage, StageDefinition } from './MapStage';
@@ -34,7 +34,13 @@ export const POND_STAGE: StageDefinition = {
       sync: () => syncPondPeople(ctx, pond),
       destroy: () => pond.destroy(),
       dialoguePoses: ({ npc, result }) => {
+        if (npc === 'kaya' && result?.completed?.id === SNARE_QUEST && result.stepDone) {
+          return ['canteen-lap', 'canteen-feel', 'canteen-feel', 'canteen-close', 'canteen-close', 'canteen-look'];
+        }
         if (result?.progressed?.id !== GARDEN_QUEST || !result.stepDone) return;
+        if (npc === 'enok' && gardenStep(result.state) === 15) {
+          return ['wrist-rest', 'wrist-turn', 'wrist-check', 'wrist-check', 'wrist-settle'];
+        }
         if (npc === 'odel') return ['hold-petal'];
         if (npc === 'kaya' && ctx.npcById('kaya')?.currentStoryAction === 'bow-aim') return ['bow-aim', 'bow-nock'];
       },
@@ -61,7 +67,11 @@ export const POND_STAGE: StageDefinition = {
 /** 정원지기의 기술 그림 (예고 원·물기둥·비 장막·무너짐). 싸움 판정은 장면이 하고 그림만 여기서 그린다. */
 export const GARDEN_SKILLS: StageDefinition<MapStage & { readonly skills: GardenSkills }> = {
   id: 'garden-skills',
-  create: ctx => ({ skills: new GardenSkills(ctx.scene) }),
+  preload: preloadGardenWater,
+  create(ctx) {
+    const skills = new GardenSkills(ctx.scene);
+    return { skills, destroy: () => skills.destroy() };
+  },
 };
 
 /**

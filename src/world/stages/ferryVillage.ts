@@ -39,7 +39,7 @@ function islandActionNpcs(mapId: MapId): NpcDef[] {
   return [
     ...['cocoon-kneel', 'cocoon-protect', 'rope-pull-loop'].map(storyAction => ({ ...evan, storyAction })),
     { ...morgan, storyAction: 'work-loop' },
-    ...['awaken', 'supported-stand'].map(storyAction => ({ ...JOAN, storyAction })),
+    ...['awaken', 'supported-stand', 'reunion-embrace'].map(storyAction => ({ ...JOAN, storyAction })),
   ];
 }
 
@@ -50,7 +50,13 @@ function islandActionNpcs(mapId: MapId): NpcDef[] {
 export const FERRY_PEOPLE_ART: StageDefinition = {
   id: 'ferry-people-art',
   preload: (scene, _quests, mapId) => preloadNpcs(scene, [...FERRY_PEOPLE, ...islandActionNpcs(mapId)]),
-  create: () => ({}),
+  create: ctx => ({
+    dialoguePoses: ({ npc, result }) => ctx.mapId === 'ferry-village' && npc === 'joan'
+      && result?.progressed?.id === 'rising-boat' && risingBoatStep(result.state) === 2
+      ? ['reunion-shoulder', 'reunion-embrace', 'stand-lean', 'stand-straighten',
+        'stand-address', 'reunion-smile', 'reunion-support', 'stand-settle']
+      : undefined,
+  }),
 };
 
 /** 강 위를 떠도는 안개 (안개를 잣는 자를 가라앉히기 전까지) */

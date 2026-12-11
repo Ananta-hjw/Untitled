@@ -8551,6 +8551,48 @@ test('3장 메인 3: 연못골에서 카야가 손님으로 함께 싸우고, �
   }
 });
 
+test('샘물 달팽이 물길과 떠돌이 추 착지 지대가 순례자 길에서 생기고 만료된다', async () => {
+  await load('pilgrim-road&companion=none');
+  const ground = await evaluate(`(async () => {
+    const { MONSTER_GROUND } = await import('/src/combat/monsterGround.ts');
+    const s = window.__game.scene.getScene('game');
+    const snail = s.enemies.find(e => e.kind === 'spring-snail');
+    const weight = s.enemies.find(e => e.kind === 'drifting-weight');
+    const now = s.now;
+    const art = s.children.getByName('monster-ground-effects');
+    const initialCommands = art.commandBuffer.length;
+    const { x, y } = snail.character;
+    s.stages.afterEnemies(now, s.enemies);
+    snail.character.placeAt(x + MONSTER_GROUND.snailTrail.spacing, y);
+    s.stages.afterEnemies(now + 60, s.enemies);
+    const wet = s.stages.groundDodgeScale(x, y, now + 60);
+    s.player.placeAt(x, y);
+    s.startDodge(now + 60, { x: 1, y: 0 });
+    const dodge = s.dodge.step(s.dodge.until).dx;
+    const drawnTrail = art.commandBuffer.length > initialCommands;
+    const attackAt = now + 100;
+    weight.charging = true;
+    weight.beginWindup(attackAt, 1, 0);
+    const area = { move(x, y, dx, dy, out) { out.x = x + dx; out.y = y + dy; } };
+    const end = attackAt + weight.windupMs + weight.strikeMs;
+    weight.updateStrike(end - 10, 0, s.player, () => false, area);
+    s.stages.afterEnemies(end - 10, s.enemies);
+    const beforeLanding = s.stages.groundSpeedScale(weight.character.x, weight.character.y, end - 10);
+    weight.updateStrike(end + 1, 0, s.player, () => false, area);
+    s.stages.afterEnemies(end + 1, s.enemies);
+    const { x: lx, y: ly } = weight.character;
+    const heavy = s.stages.groundSpeedScale(lx, ly, end + 1);
+    const heavyCommands = art.commandBuffer.length;
+    const expired = end + 1 + MONSTER_GROUND.heavyGround.lifeMs;
+    s.stages.afterEnemies(expired, s.enemies);
+    return { wet, dodge, drawnTrail, beforeLanding, heavy, heavyDrawn: heavyCommands > initialCommands,
+      dry: s.stages.groundDodgeScale(x, y, expired), normal: s.stages.groundSpeedScale(lx, ly, expired),
+      clear: art.commandBuffer.length === initialCommands };
+  })()`);
+  assert.deepEqual(ground, { wet: .8, dodge: 200, drawnTrail: true, beforeLanding: 1, heavy: .75,
+    heavyDrawn: true, dry: 1, normal: 1, clear: true });
+});
+
 test('3장 서브 카야의 덫: 덫에 묶인 덩굴이만 세고, 뒷숲 샘터에서 세 무리를 버티면 결계가 걷히며 중간 보상을 받는다', async () => {
   const base = {};
   for (const q of QUESTS) {
@@ -8627,5 +8669,79 @@ test('3장 서브 카야의 덫: 덫에 묶인 덩굴이만 세고, 뒷숲 샘�
     assert.ok(hold.slime >= 3, '중간 보상(슬라임 젤)을 받는다');
   } finally {
     await evaluate(`__saves.removeItem('untitled-rpg.quests'); ${stash === null ? `__saves.removeItem('untitled-rpg.companion')` : `__saves.setItem('untitled-rpg.companion', ${JSON.stringify(stash)})`}; true`);
+  }
+});
+
+test('퀘스트 원화 연결: 재회·그림 전달·손목 확인·물통 대사와 전투 물 효과를 표시한다', async () => {
+  await load('village');
+  const visit = async (map, main, step, side) => {
+    const progress = {};
+    for (const q of QUESTS) {
+      if (!q.main) continue;
+      const active = q.id === main;
+      progress[q.id] = active && step !== undefined ? { status: 'active', count: 0, step }
+        : { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) };
+      if (active) break;
+    }
+    if (side) progress[side.id] = { status: 'active', count: 0, step: side.step };
+    await evaluate(`__saves.setItem('untitled-rpg.quests', ${JSON.stringify(serializeQuests(progress))}); true`);
+    await load(map);
+  };
+  const poses = (npcId, texture) => evaluate(`(() => {
+    const s = window.__game.scene.getScene('game');
+    const npc = s.npcs.find(n => n.def.id === ${JSON.stringify(npcId)});
+    s.openDialogue(npc.spot);
+    const frames = new Set();
+    for (let i = 0; i < 25 && s.dialogue.isOpen; i++) {
+      if (npc.figure.texture.key === ${JSON.stringify(texture)}) frames.add(npc.figure.frame.name);
+      s.dialogue.advance();
+    }
+    return [...frames];
+  })()`);
+  try {
+    await visit('ferry-village', 'rising-boat', 1);
+    assert.deepEqual(await poses('joan', 'npc-evan-reunion'),
+      ['reunion-shoulder', 'reunion-embrace', 'reunion-smile', 'reunion-support']);
+
+    await visit('willow-village', 'undying-garden', 0, { id: 'arin-flowerpot', step: 12 });
+    assert.equal(await evaluate(`window.__game.scene.getScene('game').children.getByName('arin-flowerpot').texture.key`), 'arin-pot-drooping');
+    await visit('willow-village', 'undying-garden', 0, { id: 'arin-flowerpot', step: 13 });
+    assert.equal(await evaluate(`window.__game.scene.getScene('game').children.getByName('arin-flowerpot').texture.key`), 'arin-pot-upright');
+    assert.deepEqual(await poses('arin', 'npc-arin-drawings'), ['drawings-held', 'drawings-open', 'drawings-offer', 'drawings-hold']);
+
+    await visit('pond-village', 'undying-garden', 14);
+    assert.deepEqual(await poses('enok', 'npc-enok-wrist'), ['wrist-rest', 'wrist-turn', 'wrist-check', 'wrist-settle']);
+    const water = await evaluate(`(() => {
+      const s = window.__game.scene.getScene('game');
+      const skills = s.gardenSkills;
+      const point = { x: 1900, y: 1250 };
+      skills.pillar(point, 1000);
+      skills.splash([point], 1000);
+      const framesAt = time => {
+        skills.update(time);
+        return s.children.getAll('name', 'gardener-water-impact').filter(image => image.visible).map(image => image.frame.name);
+      };
+      return [1000, 1140, 1340, 1530].map(framesAt);
+    })()`);
+    assert.deepEqual(water, [['pillar-rise', 'rain-hit'], ['pillar-peak', 'rain-spread'], ['pillar-break', 'rain-ripple'], []]);
+
+    await visit('pond-village', 'undying-garden', undefined, { id: 'kaya-snares', step: 1 });
+    assert.deepEqual(await evaluate(`(() => {
+      const s = window.__game.scene.getScene('game');
+      return [s.children.getByName('pond-broken-snare-line').visible, s.textures.exists('icon:items/arin-drawing'),
+        s.textures.exists('icon:items/kaya-feather')];
+    })()`), [true, true, true]);
+
+    await visit('pond-backwood', 'undying-garden', undefined, { id: 'kaya-snares', step: 6 });
+    const tiles = await evaluate(`window.__game.scene.getScene('game').children.getAll('name', 'map-art-background')
+      .map(tile => [tile.texture.key, tile.width * tile.height, tile.scaleX, tile.scaleY])`);
+    assert.equal(tiles.length, 6);
+    assert.ok(tiles.every(([key, , x, y]) => key.startsWith('map-art-pond-backwood') && x === 1 && y === 1));
+    assert.equal(tiles.reduce((area, [, size]) => area + size, 0), WORLD_WIDTH * WORLD_HEIGHT);
+
+    await visit('pond-village', 'undying-garden', undefined, { id: 'kaya-snares', step: 9 });
+    assert.deepEqual(await poses('kaya', 'npc-kaya-canteen'), ['canteen-lap', 'canteen-feel', 'canteen-close', 'canteen-look']);
+  } finally {
+    await evaluate(`__saves.removeItem('untitled-rpg.quests'); true`);
   }
 });

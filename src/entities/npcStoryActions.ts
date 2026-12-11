@@ -46,6 +46,9 @@ import renMapUrl from '../assets/characters/razen/unfold-map.webp?url';
 import renMapData from '../assets/characters/razen/unfold-map-frames.json';
 import renCoinUrl from '../assets/characters/razen/coin-toss.webp?url';
 import renCoinData from '../assets/characters/razen/coin-toss-frames.json';
+import arinDrawingsUrl from '../assets/characters/arin/offer-drawings.webp?url';
+import kayaCanteenUrl from '../assets/characters/kaya/campfire-canteen.webp?url';
+import enokWristUrl from '../assets/characters/enok/check-wrist.webp?url';
 import kayaAimUrl from '../assets/characters/kaya/bow-aim.webp?url';
 import kayaBowUrl from '../assets/characters/kaya/bow-volley.webp?url';
 import kayaBowData from '../assets/characters/kaya/bow-volley-frames.json';
@@ -104,6 +107,7 @@ export interface StoryAction {
 }
 export const SIA_UNLIT_LANTERN = 'unlit-sky-lantern';
 const evanRiverbank = specialAction('evan', 'riverbank');
+const evanReunion = specialAction('evan', 'reunion', 345);
 /** 시트의 칸마다 한 장짜리 동작(대화 중이나 정지 자세로 쓴다) */
 function singleFrames(action: StoryAction): Record<string, StoryAction> {
   return Object.fromEntries(action.frames.map(frame => [frame.name, { ...action, frames: [frame], fps: 0 }]));
@@ -125,9 +129,27 @@ const kayaAim = { key: 'npc-kaya-aim', url: kayaAimUrl, frames: [
 const markedFrames = (key: string, url: string, data: { frames: StoryFrame[] }, bodyHeight: number) =>
   singleFrames({ key, url, frames: data.frames, fps: 0, bodyHeight, onTalk: 'keep' });
 
+/** 대화용 2×2 원화는 모두 같은 발 기준선(512px 원본 셀의 445px)을 쓴다. */
+function dialogueSheet(key: string, url: string, bodyHeight: number, names: readonly string[]) {
+  const cell = 384;
+  return markedFrames(key, url, { frames: names.map((name, i) => ({
+    name, x: (i % 2) * cell, y: Math.floor(i / 2) * cell, w: cell, h: cell,
+    originX: .5, originY: 445 / 512,
+  })) }, bodyHeight);
+}
+
 const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
-  arin: singleFrames({ ...specialAction('arin', 'show-scar', 340), deferred: false }),
-  enok: { ...singleFrames({ ...specialAction('enok', 'staff-return', 310), deferred: false }), ...pondSeated('enok', seatedPilgrimsUrl, seatedPilgrimsData) },
+  arin: {
+    ...singleFrames({ ...specialAction('arin', 'show-scar', 340), deferred: false }),
+    ...dialogueSheet('npc-arin-drawings', arinDrawingsUrl, 202,
+      ['drawings-held', 'drawings-open', 'drawings-offer', 'drawings-hold']),
+  },
+  enok: {
+    ...singleFrames({ ...specialAction('enok', 'staff-return', 310), deferred: false }),
+    ...pondSeated('enok', seatedPilgrimsUrl, seatedPilgrimsData),
+    ...dialogueSheet('npc-enok-wrist', enokWristUrl, 236,
+      ['wrist-rest', 'wrist-turn', 'wrist-check', 'wrist-settle']),
+  },
   ...Object.fromEntries((['pilgrim-a', 'pilgrim-b'] as const).map(skin => [skin, pondSeated(skin, seatedPilgrimsUrl, seatedPilgrimsData)])),
   ...Object.fromEntries(([
     ['ferry-fisher-crew-a', 'pond-villager-a'], ['innkeeper-wife', 'pond-villager-b'],
@@ -138,6 +160,8 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
     ...markedFrames('npc-odel-petal', odelPetalUrl, odelPetalData, 298),
   },
   kaya: {
+    ...dialogueSheet('npc-kaya-canteen', kayaCanteenUrl, 225,
+      ['canteen-lap', 'canteen-feel', 'canteen-close', 'canteen-look']),
     'bow-aim': { ...kayaAim, frames: [...kayaAim.frames] },
     ...markedFrames('npc-kaya-volley', kayaBowUrl, kayaBowData, 305),
     ...markedFrames('npc-kaya-snare', kayaSnareUrl, kayaSnareData, 305),
@@ -177,7 +201,7 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
     }])),
     // 퀘스트 13~15 안개섬: 고치 앞에 무릎 꿇기·지키기·실에 묶임, 도르래 줄 당기기(되풀이), 재회
     ...singleFrames(specialAction('evan', 'cocoon-guard')),
-    ...singleFrames(specialAction('evan', 'reunion')),
+    ...singleFrames(evanReunion),
     'rope-pull-loop': { ...specialAction('evan', 'rope-pull', 320, true), fps: 2, activity: '줄 당기는 중' },
   },
   morgan: {
@@ -254,6 +278,7 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
     ring: { key: 'npc-bell-ringer-ring', url: ringUrl, frames: ringData.frames, fps: ringData.fps, bodyHeight: 296, onTalk: 'stop' },
   },
   joan: {
+    ...singleFrames({ ...evanReunion, onTalk: 'keep' }),
     ...markedFrames('npc-joan-pole', lowerPoleUrl, lowerPoleData, 334),
     'lower-pole': { key: 'npc-joan-pole', url: lowerPoleUrl, frames: lowerPoleData.frames, fps: 3,
       bodyHeight: 334, onTalk: 'keep', loop: false },

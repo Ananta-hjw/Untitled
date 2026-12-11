@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { DEPTH_LIGHTING, VIEW_HEIGHT } from '../config';
 import type { Enemy } from './Enemy';
 import { POND_PETAL_TEXTURE } from '../world/PondStage';
+import waterEffectsUrl from '../assets/monsters/undying-gardener/water-effects.webp?url';
 import { GARDENER, type Point } from './undyingGardener';
 
 type Effect =
@@ -12,6 +13,19 @@ type Effect =
   | { kind: 'petal'; from: Point; to: Point; at: number; until: number };
 
 const MAX_EFFECTS = 24;
+const WATER_TEXTURE = 'gardener-water-effects';
+const WATER_FRAMES = {
+  'pillar-rise': [110, 214, 290, 264],
+  'pillar-peak': [572, 16, 384, 470],
+  'pillar-break': [1084, 146, 384, 336],
+  'rain-hit': [126, 770, 256, 156],
+  'rain-spread': [554, 654, 412, 280],
+  'rain-ripple': [1076, 710, 392, 222],
+} as const;
+
+export function preloadGardenWater(scene: Phaser.Scene): void {
+  if (!scene.textures.exists(WATER_TEXTURE)) scene.load.image(WATER_TEXTURE, waterEffectsUrl);
+}
 
 /**
  * 시들지 않는 정원지기의 기술을 그린다 (combat/undyingGardener.ts, 게임 시계):
@@ -25,11 +39,17 @@ export class GardenSkills {
   private readonly veil: Phaser.GameObjects.Graphics;
   private effects: Effect[] = [];
   private petal?: Phaser.GameObjects.Image;
+  private readonly waterSprites: Phaser.GameObjects.Image[] = [];
+  private activeWaterSprites = 0;
 
   constructor(private readonly scene: Phaser.Scene) {
     this.ground = scene.add.graphics().setDepth(-43);
     this.air = scene.add.graphics().setDepth(8800);
     this.veil = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH_LIGHTING + 2);
+    const texture = scene.textures.get(WATER_TEXTURE);
+    for (const [name, [x, y, w, h]] of Object.entries(WATER_FRAMES)) {
+      if (!texture.has(name)) texture.add(name, 0, x, y, w, h);
+    }
   }
 
   private push(effect: Effect): void {
@@ -62,12 +82,14 @@ export class GardenSkills {
     const ground = this.ground.clear();
     const air = this.air.clear();
     this.veil.clear();
+    this.activeWaterSprites = 0;
     this.petal?.setVisible(false);
     const cast = gardener?.character.alive ? gardener.gardenCast : undefined;
     if (cast && gardener) this.drawCast(cast, gardener, now, ground, air);
     if (gardener?.character.alive && now < gardener.downpourUntil) this.drawDownpour(gardener, now, air);
     this.effects = this.effects.filter(e => now < e.until);
     for (const e of this.effects) this.drawEffect(e, now, ground, air);
+    for (let i = this.activeWaterSprites; i < this.waterSprites.length; i++) this.waterSprites[i]?.setVisible(false);
     (this.scene.children.getByName(POND_PETAL_TEXTURE) as Phaser.GameObjects.Image | undefined)?.setAlpha(
       this.effects.some(e => e.kind === 'petal') ? 0 : 1,
     );
@@ -153,23 +175,14 @@ export class GardenSkills {
     if (now < e.at) return;
     switch (e.kind) {
       case 'splash': {
-        const R = GARDENER.rain;
-        ground.lineStyle(3, 0xe8fbff, 0.8 * (1 - t)).strokeEllipse(e.x, e.y, R.rx * 2 * (0.6 + 0.6 * t), R.ry * 2 * (0.6 + 0.6 * t));
-        for (let i = 0; i < 5; i++) {
-          const angle = i / 5 * Math.PI * 2;
-          air.fillStyle(0xd8f4ff, 0.9 * (1 - t)).fillCircle(e.x + Math.cos(angle) * 40 * t, e.y - 40 * Math.sin(Math.PI * t) + Math.sin(angle) * 14 * t, 4);
-        }
+        const frame = t < .26 ? 'rain-hit' : t < .58 ? 'rain-spread' : 'rain-ripple';
+        this.showWater(frame, e.x, e.y + GARDENER.rain.ry * .55, GARDENER.rain.rx * (1.1 + t), 1 - t * t);
         return;
       }
       case 'pillar': {
-        const P = GARDENER.pillar;
-        const rise = Math.min(1, t * 3);
-        const height = 360 * rise;
-        const fade = 1 - Math.max(0, (t - 0.45) / 0.55);
-        air.fillStyle(0x5fb8e6, 0.55 * fade).fillRect(e.x - P.rx * 0.55, e.y - height, P.rx * 1.1, height);
-        air.fillStyle(0xd8f4ff, 0.6 * fade).fillRect(e.x - P.rx * 0.22, e.y - height, P.rx * 0.44, height);
-        air.fillStyle(0xe8fbff, 0.7 * fade).fillEllipse(e.x, e.y - height, P.rx * 1.3, 40);
-        ground.fillStyle(0x3f9fd0, 0.4 * fade).fillEllipse(e.x, e.y, P.rx * 2, P.ry * 2);
+        const frame = t < .22 ? 'pillar-rise' : t < .62 ? 'pillar-peak' : 'pillar-break';
+        const fade = 1 - Math.max(0, (t - .62) / .38);
+        this.showWater(frame, e.x, e.y + GARDENER.pillar.ry * .55, GARDENER.pillar.rx * (t < .22 ? 1.2 : 2), fade);
         return;
       }
       case 'drip': {
@@ -207,8 +220,16 @@ export class GardenSkills {
     }
   }
 
+  private showWater(frame: keyof typeof WATER_FRAMES, x: number, y: number, width: number, alpha: number): void {
+    const index = this.activeWaterSprites++;
+    const image = this.waterSprites[index] ??= this.scene.add.image(x, y, WATER_TEXTURE, frame)
+      .setOrigin(.5, .97).setDepth(8800).setName('gardener-water-impact');
+    image.setFrame(frame).setPosition(x, y).setScale(width / image.frame.width).setAlpha(alpha).setVisible(true);
+  }
+
   clear(): void {
     this.effects = [];
+    for (const sprite of this.waterSprites) sprite.setVisible(false);
     this.petal?.setVisible(false);
     this.ground.clear();
     this.air.clear();
@@ -219,5 +240,7 @@ export class GardenSkills {
     this.ground.destroy();
     this.air.destroy();
     this.veil.destroy();
+    this.petal?.destroy();
+    for (const sprite of this.waterSprites) sprite.destroy();
   }
 }

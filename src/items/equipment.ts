@@ -103,18 +103,18 @@ export function slotDisplayName(slot: EnhanceSlotId, enhance: number, rank: numb
  * 각 강화 칸의 표시 아이콘 ID.
  * - 무기: 무기 승급 단계(rank)에만 반응(강화로는 바뀌지 않는다).
  * - 몸: 방어구 4부위 일치 승급 단계(armorStage)에만 반응.
- * 세부 외형이 확정되면 단계별 전용 아이콘으로 교체한다.
+ * 전용 아이콘이 있는 단계부터 새 그림을 쓴다.
  */
 export function slotIconId(slot: EnhanceSlotId, rank: number, armorStage = 0): string {
   const r = clampRank(rank);
   if (slot === 'weapon') return r === 0 ? 'wooden-sword' : r === 1 ? 'iron-sword' : 'long-sword';
   if (slot === 'body') {
     const a = clampRank(armorStage);
-    return a === 0 ? 'worn-tunic' : a === 1 ? 'leather-armor' : 'travel-cloak';
+    return ['worn-tunic', 'leather-armor', 'scale-armor'][a] ?? 'travel-cloak';
   }
-  if (slot === 'head') return 'cloth-hood';
-  if (slot === 'hands') return 'leather-gloves';
-  return 'light-boots';
+  if (slot === 'head') return r >= 2 ? 'bronze-helm' : 'cloth-hood';
+  if (slot === 'hands') return r >= 1 ? 'bronze-bracers' : 'leather-gloves';
+  return r >= 2 ? 'heron-feather-boots' : 'light-boots';
 }
 
 /**

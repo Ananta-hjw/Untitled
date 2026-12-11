@@ -33,6 +33,7 @@ export class HeroDodge {
   readonly direction = { x: 0, y: 0 };
   /** 다음 잔상을 남길 시각 */
   nextGhostAt = 0;
+  private distance = DODGE.distance;
 
   /** 미끄러지는 중인지 */
   get active(): boolean {
@@ -49,11 +50,13 @@ export class HeroDodge {
   }
 
   /** 회피를 시작한다. 무적이 끝나는 시각(until + graceMs)을 돌려준다. */
-  start(time: number, from: { x: number; y: number }, direction: { x: number; y: number }, cooldownMs: number): number {
+  start(time: number, from: { x: number; y: number }, direction: { x: number; y: number }, cooldownMs: number, distanceScale = 1): number {
     this.direction.x = direction.x;
     this.direction.y = direction.y;
     this.until = time + DODGE.durationMs;
     this.progress = 0;
+    // 밟은 바닥이 도중에 마르거나 사라져도 시작할 때 정한 거리로 끝까지 간다.
+    this.distance = DODGE.distance * distanceScale;
     this.startedAt = time;
     this.origin.x = from.x;
     this.origin.y = from.y;
@@ -68,7 +71,7 @@ export class HeroDodge {
     const elapsed = time + 1e-6 >= this.until
       ? DODGE.durationMs : time - (this.until - DODGE.durationMs);
     const progress = dodgeDistanceRatio(elapsed / DODGE.durationMs);
-    const distance = (progress - this.progress) * DODGE.distance;
+    const distance = (progress - this.progress) * this.distance;
     this.progress = progress;
     return { dx: this.direction.x * distance, dy: this.direction.y * distance * VERTICAL_SPEED_RATIO };
   }

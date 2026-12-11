@@ -8,6 +8,7 @@ import { FERRY_INTERIOR_MAPS, type FerryRoomId } from '../ferryInteriors';
 import { BELL_RINGER_STAGE, FERRY_ART, FERRY_PEOPLE_ART, FERRY_BOATS, FERRY_GATES, FERRY_INN_ROOF, FERRY_NIGHT, FERRY_SCENERY, FERRY_WITNESSES } from './ferryVillage';
 import type { StageRegistry } from './MapStage';
 import { ISLAND_STAGE } from './mistIsland';
+import { MONSTER_GROUND_STAGE } from './monsterGround';
 import { PILGRIM_PATH } from './pilgrimRoad';
 import { BACKWOOD_STAGE } from './pondBackwood';
 import { GARDEN_SKILLS, POND_STAGE } from './pondVillage';
@@ -30,10 +31,11 @@ export const MAP_STAGES: StageRegistry = {
   'east-stream': [EAST_PASS_GATE],
   'east-pass': [EAST_PASS_SCENERY],
   'east-bank': [EAST_BANK_HINT],
-  'river-road': [RIVER_ROAD_PILGRIMS],
-  'pilgrim-road': [PILGRIM_PATH],
+  'river-road': [RIVER_ROAD_PILGRIMS, MONSTER_GROUND_STAGE],
+  'pilgrim-road': [PILGRIM_PATH, MONSTER_GROUND_STAGE],
+  'willow-field': [MONSTER_GROUND_STAGE],
   'willow-village': [ARIN_POT_STAGE, ARIN_SCAR_STAGE, PILGRIM_ROAD_GATE, WILLOW_DOCK_STORY],
-  'pond-backwood': [BACKWOOD_STAGE],
+  'pond-backwood': [BACKWOOD_STAGE, MONSTER_GROUND_STAGE],
   'pond-village': [POND_STAGE, GARDEN_SKILLS],
   'reed-swamp': [SWAMP_MAW_ART, FERRY_PEOPLE_ART],
   'mist-island': [ISLAND_STAGE, FERRY_PEOPLE_ART],

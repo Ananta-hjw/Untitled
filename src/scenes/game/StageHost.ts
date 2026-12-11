@@ -1,6 +1,7 @@
 // 지금 맵의 연출들을 들고 생명주기에 맞춰 부른다 (docs/refactor-plan.md 3-2).
 // 등록부를 생성자로 받으므로 Phaser 없이 Node 테스트로 확인할 수 있다(tools/stage-host.test.mjs).
 import type Phaser from 'phaser';
+import type { Enemy } from '../../combat/Enemy';
 import type { InspectSpot, QuestState } from '../../story/quests';
 import type { Interactable } from '../../world/interactables';
 import type { MapExit, MapId, Point } from '../../world/maps';
@@ -43,6 +44,22 @@ export class StageHost {
 
   update(now: number, dt: number): void {
     for (const stage of this.stages) stage.update?.(now, dt);
+  }
+
+  afterEnemies(now: number, enemies: readonly Enemy[]): void {
+    for (const stage of this.stages) stage.afterEnemies?.(now, enemies);
+  }
+
+  groundSpeedScale(x: number, y: number, now: number): number {
+    let scale = 1;
+    for (const stage of this.stages) scale = Math.min(scale, stage.groundSpeedScale?.(x, y, now) ?? 1);
+    return scale;
+  }
+
+  groundDodgeScale(x: number, y: number, now: number): number {
+    let scale = 1;
+    for (const stage of this.stages) scale = Math.min(scale, stage.groundDodgeScale?.(x, y, now) ?? 1);
+    return scale;
   }
 
   layout(width: number): void {
