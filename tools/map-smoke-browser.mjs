@@ -89,6 +89,7 @@ const MOVED_STAGES = {
   'pilgrim-path': null,
   'arin-pot': 'arinPotStage',
   'pilgrim-road-gate': null,
+  'willow-dock-story': null,
   'backwood': 'backwoodStage',
   'pond': 'pondStage',
   'garden-skills': 'gardenSkills',

@@ -139,6 +139,8 @@ export class NpcFighter {
     this.hp = NPC_COMBAT.profiles[skin].hp;
   }
 
+  get trapPlacementAt(): number | undefined { return this.trapAt; }
+
   get maxHp(): number { return NPC_COMBAT.profiles[this.skin].hp; }
 
   injure(): void { this.hp = 0; this.pose = 'injured'; this.strikeAt = undefined; this.blessAt = undefined; this.trapAt = undefined; }

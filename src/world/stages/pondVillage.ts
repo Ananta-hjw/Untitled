@@ -3,12 +3,14 @@
 // 정원지기 싸움(깨어나기, 덩굴이 부르기, 비 장막, 무너짐)은 scenes/game/encounters/UndyingGardener.ts가 GARDEN_SKILLS의 그림을 빌려 쓰고,
 // 주인공이 맞는 기술 판정은 GameScene의 onGardenHazard가 맡는다.
 import { GardenSkills } from '../../combat/GardenSkills';
+import { preloadKayaEffects } from '../../scenes/game/systems/AllySystem';
 import { companionNpcDef } from '../../entities/companion';
 import { preloadNpcs } from '../../entities/Npc';
 import type { StageContext } from '../../scenes/game/GameContext';
-import { ENOK_LEAVE_PATH, POND_ART, chapterThreeNpcs, kayaFightsAlong } from '../../story/chapterThree';
+import { ENOK_LEAVE_PATH, GARDEN_QUEST, POND_ART, chapterThreeNpcs, kayaFightsAlong } from '../../story/chapterThree';
 import { KAYA_TO_BACKWOOD, backwoodOpen, kayaPondSpot } from '../../story/chapterThreeSides';
-import { PondStage, drawPilgrimPath } from '../PondStage';
+import { PondStage, preloadPondArt } from '../PondStage';
+import { WILTED_FLOWER } from '../pondVillage';
 import type { MapStage, StageDefinition } from './MapStage';
 
 /** 에녹 일행 (풀려난 아침에 남동쪽 갈림길로 떠난다) */
@@ -20,13 +22,34 @@ const POND_PEOPLE = new Set<string>(POND_ART.map(d => d.id));
 export const POND_STAGE: StageDefinition = {
   id: 'pond',
   // 단계마다 바뀌는 사람들과 함께 싸우는 카야(동료 그림)
-  preload: scene => preloadNpcs(scene, [...POND_ART, companionNpcDef('kaya', { x: 0, y: 0 })]),
+  preload(scene) {
+    preloadPondArt(scene);
+    preloadKayaEffects(scene);
+    preloadNpcs(scene, [...POND_ART.map(def => BOUND.has(def.id) ? { ...def, storyAction: 'pond-seated' } : def),
+      companionNpcDef('kaya', { x: 0, y: 0 })]);
+  },
   create(ctx) {
-    drawPilgrimPath(ctx.scene, 'pond-village');
     const pond = new PondStage(ctx.scene);
     return {
       sync: () => syncPondPeople(ctx, pond),
-      update: now => pond.update(now),
+      destroy: () => pond.destroy(),
+      dialoguePoses: ({ npc, result }) => {
+        if (result?.progressed?.id !== GARDEN_QUEST || !result.stepDone) return;
+        if (npc === 'odel') return ['hold-petal'];
+        if (npc === 'kaya' && ctx.npcById('kaya')?.currentStoryAction === 'bow-aim') return ['bow-aim', 'bow-nock'];
+      },
+      inspectionLine(spot, index) {
+        if (spot !== 'loosened-vines' || index < 1) return;
+        const odel = ctx.npcById('odel');
+        if (!odel) return;
+        if (index === 1) {
+          pond.pickUpPetal(odel);
+          odel.placeAt(WILTED_FLOWER.x + 75, WILTED_FLOWER.y + 26);
+          odel.setStoryAction('pick-petal');
+        } else if (odel.currentStoryAction !== 'hold-petal') {
+          odel.setStoryAction('hold-petal');
+        }
+      },
       // 서브 「카야의 덫」을 받기 전에는 연못골 북쪽 숲길로 뒷숲에 들어가지 않는다.
       exitBlock: (exit, quests) => exit.to === 'pond-backwood' && !backwoodOpen(quests)
         ? '숲 안쪽으로 들어갈 일은 아직 없다'
@@ -53,7 +76,10 @@ function syncPondPeople(ctx: StageContext, pond: PondStage): void {
     const id = npc.def.id;
     if (!POND_PEOPLE.has(id) || ctx.isLeaving(npc)) continue;
     const def = defs.find(d => d.id === id);
-    if (def && def.x === npc.def.x && def.y === npc.def.y) continue;
+    if (def && def.x === npc.def.x && def.y === npc.def.y && def.shadow === npc.def.shadow) {
+      if (npc.currentStoryAction !== def.storyAction) npc.setStoryAction(def.storyAction);
+      continue;
+    }
     // 카야는 함께 싸우는 동안 동료로 바뀐다(GameScene.syncGuestCompanion).
     if (id === 'kaya' && kayaFightsAlong(quests, mapId)) continue;
     // 서브 「카야의 덫」: 샘터로 가기로 한 카야는 북쪽 숲길로 먼저 걸어간다(뒷숲에서 함께 싸운다).

@@ -1,0 +1,42 @@
+{
+  "frames": [
+    {
+      "name": "snare-ready",
+      "x": 0,
+      "y": 0,
+      "w": 384,
+      "h": 384,
+      "originX": 0.5,
+      "originY": 0.9166666666666666
+    },
+    {
+      "name": "snare-kneel",
+      "x": 384,
+      "y": 0,
+      "w": 384,
+      "h": 384,
+      "originX": 0.5,
+      "originY": 0.9166666666666666
+    },
+    {
+      "name": "snare-place",
+      "x": 0,
+      "y": 384,
+      "w": 384,
+      "h": 384,
+      "originX": 0.5,
+      "originY": 0.9166666666666666
+    },
+    {
+      "name": "snare-recover",
+      "x": 384,
+      "y": 384,
+      "w": 384,
+      "h": 384,
+      "originX": 0.5,
+      "originY": 0.9166666666666666
+    }
+  ],
+  "fps": 5,
+  "loop": false
+}

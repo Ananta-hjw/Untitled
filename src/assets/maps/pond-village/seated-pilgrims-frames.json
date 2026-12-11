@@ -1,0 +1,31 @@
+{
+  "frames": [
+    {
+      "name": "enok",
+      "x": 0,
+      "y": 0,
+      "w": 384,
+      "h": 384,
+      "originX": 0.5,
+      "originY": 0.890625
+    },
+    {
+      "name": "pilgrim-a",
+      "x": 384,
+      "y": 0,
+      "w": 384,
+      "h": 384,
+      "originX": 0.5,
+      "originY": 0.890625
+    },
+    {
+      "name": "pilgrim-b",
+      "x": 768,
+      "y": 0,
+      "w": 384,
+      "h": 384,
+      "originX": 0.5,
+      "originY": 0.890625
+    }
+  ]
+}

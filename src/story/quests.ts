@@ -244,10 +244,10 @@ const basqueLine = (text: string): DialogueLine => ({ speaker: '바스크', port
 const arinLine = (text: string): DialogueLine => ({ speaker: '아린', portrait: 'arin', text });
 const donaLine = (text: string): DialogueLine => ({ speaker: '도나', portrait: 'dona', text });
 const innLine = (text: string): DialogueLine => ({ speaker: '여관 주인', portrait: 'willow-innkeeper', text });
-const renLine = (text: string): DialogueLine => ({ speaker: '렌', portrait: 'razen', text });
+const renLine = (text: string): DialogueLine => ({ speaker: '렌', portrait: 'ren', text });
 // 연못골 사람들은 아직 초상화가 없다(그림은 다른 사람의 것을 빌린다).
-const kayaLine = (text: string): DialogueLine => ({ speaker: '카야', text });
-const odelLine = (text: string): DialogueLine => ({ speaker: '오델', text });
+const kayaLine = (text: string): DialogueLine => ({ speaker: '카야', portrait: 'kaya', text });
+const odelLine = (text: string): DialogueLine => ({ speaker: '오델', portrait: 'odel', text });
 
 export const QUESTS: QuestDef[] = [
   {
@@ -1371,7 +1371,7 @@ export const QUESTS: QuestDef[] = [
         narrate('역참 길 어귀 우물가', '에녹은 지팡이의 흰 꽃을 매만지다, 기운을 차린 순례자들과 먼저 길을 나섰다.'),
       ] },
       { label: '촌장 오델에게 치유사 이야기 듣기', need: 1, event: 'talk', npc: 'odel', lines: [
-        narrate('오델의 집 앞 모닥불', '노인이 모닥불 곁에 앉아 손바닥 위의 시든 꽃잎을 들여다보고 있다.'),
+        narrate('오델의 집 앞 모닥불', '노인이 모닥불 곁에서 우물가에서 주운 시든 꽃잎을 들여다보고 있다.'),
         odelLine('자네가 우리를 꺼내 주었다지. 고맙네. 연못골 촌장 오델일세.'),
         odelLine('이 꽃잎, 우물가에 떨어져 있더군. 그분이 떠나던 날, 저 꽃을 심고 한참을 들여다보셨지. 꼭 시들지 말라고 비는 사람처럼.'),
         hero('흰 꽃의 치유사요?'),

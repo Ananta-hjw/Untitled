@@ -11,7 +11,7 @@ import type { ExtraSkin, NpcSkin } from '../world/npcs.ts';
 
 /** 대화창 왼쪽에 크게 나오는 그림. 마을 사람은 자기 id를 쓴다. 그림이 없는 화자(표지판 등)는 비워 둔다. */
 /** 초상화가 없는 사람(창고 일꾼)은 빼고 */
-export type Portrait = 'hero-neutral' | Exclude<NpcSkin, ExtraSkin | PilgrimId | 'ren' | PondNpcId>;
+export type Portrait = 'hero-neutral' | Exclude<NpcSkin, ExtraSkin | PilgrimId | Exclude<PondNpcId, 'kaya' | 'odel'>>;
 export type DialogueIllustration = 'linea-letter-willow' | 'eila-note' | 'fern-note' | 'ren-road-map-rolled' | 'ren-road-map-open';
 
 export interface DialogueLine {
@@ -160,13 +160,13 @@ export const DIALOGUES = {
   'npc-enok': [{ speaker: '에녹', text: '어머니 아우레아의 은총이 함께하시길.' }],
   'npc-pilgrim': [{ speaker: '순례자', text: '흰 꽃의 치유사님을 뵈러 가는 길이에요.' }],
   'npc-basque': [{ speaker: '바스크', portrait: 'basque', text: '버들목 역참이오.' }],
-  'npc-ren': [{ speaker: '렌', portrait: 'razen', text: '지도 한 장? 길 잃는 값보다는 싸.' }],
+  'npc-ren': [{ speaker: '렌', portrait: 'ren', text: '지도 한 장? 길 잃는 값보다는 싸.' }],
   'npc-dona': [{ speaker: '도나', portrait: 'dona', text: '어서 오세요.' }],
   'npc-arin': [{ speaker: '아린', portrait: 'arin', text: '안녕!' }],
   'npc-willow-innkeeper': [{ speaker: '여관 주인', portrait: 'willow-innkeeper', text: '버들목 여관이오.' }],
   // 연못골 사람들 (3장 메인 3). 아직 초상화가 없다.
-  'npc-kaya': [{ speaker: '카야', text: '물은 내 물통 걸로 마셔.' }],
-  'npc-odel': [{ speaker: '오델', text: '연못골일세.' }],
+  'npc-kaya': [{ speaker: '카야', portrait: 'kaya', text: '물은 내 물통 걸로 마셔.' }],
+  'npc-odel': [{ speaker: '오델', portrait: 'odel', text: '연못골일세.' }],
   'npc-pond-villager': [{ speaker: '연못골 사람', text: '아프지 않아…' }],
   'npc-fork-pilgrim': [{ speaker: '순례자', text: '하얀 샘까지는 아직 멀어요.' }],
 } satisfies Record<string, DialogueLine[]>;

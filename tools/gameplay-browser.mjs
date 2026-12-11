@@ -1083,7 +1083,7 @@ test('8방향의 모든 콤보는 20·30·60·120fps에서 가까운 앞쪽만 �
       s.comboStage = stage; s.comboExpiresAt = 10000; s.now = 1000;
       fx = undefined; maxTrailError = 0; samples = 0; longestPath = 0; followThrough = false; maxFinishTurn = undefined; lastTip = undefined; maxFinishGap = 0;
       s.startAttack(1000, x, y);
-      const texture = hero.image.texture.key, mirrored = hero.image.scaleX < 0;
+      const mirrored = hero.image.scaleX < 0;
       for (let i = 1; i <= Math.ceil(fps * .32); i++) {
         hero.advance(1000 / fps); s.now = 1000 + i * 1000 / fps;
         s.updateAttackLunge(s.now); s.updateAttackTrace(s.now);
@@ -1093,7 +1093,7 @@ test('8방향의 모든 콤보는 20·30·60·120fps에서 가까운 앞쪽만 �
         }
       }
       const knockback = enemies[0].character.knockback;
-      runs.push({ fps, facing, stage, distance, hits, texture, mirrored, fx, maxTrailError, samples, longestPath, followThrough, maxFinishTurn, maxFinishGap, signX, signY,
+      runs.push({ fps, facing, stage, distance, hits, mirrored, fx, maxTrailError, samples, longestPath, followThrough, maxFinishTurn, maxFinishGap, signX, signY,
         dx: p.x - 1000, dy: p.y - 640, kx: knockback.x, ky: knockback.y });
     }
     return runs;
@@ -1108,9 +1108,8 @@ test('8방향의 모든 콤보는 20·30·60·120fps에서 가까운 앞쪽만 �
     const backSix = run.facing === 'up';
     // 공격 자세는 4방향(옆·정면·뒷면) 6자세 원화로 통일되어 대각선은 옆모습을 쓴다(heroFrames.cardinalPoseFacing)
     const view = frontSix ? 'front' : backSix ? 'back' : 'side';
-    assert.equal(run.texture, `hero-academy-attack${run.stage ? run.stage + 1 : ''}-${view}6`);
     assert.ok(run.fx, JSON.stringify(run));
-    assert.equal(Number(run.fx.frame.slice(run.fx.frame.lastIndexOf('-') + 1)), 3, '검기는 타격 자세부터 나온다: ' + JSON.stringify(run));
+    assert.equal(run.fx.frame, `attack${run.stage ? run.stage + 1 : ''}-${view}6-3`, '검기는 방향별 타격 자세부터 나온다: ' + JSON.stringify(run));
     assert.ok(run.samples >= 2, JSON.stringify(run));
     assert.ok(run.maxTrailError < 1e-6, JSON.stringify(run));
     if (run.stage !== 2) assert.ok(run.longestPath >= 100, '즉발 이중 공명 검호를 충분히 그린다: ' + JSON.stringify(run));
@@ -1236,6 +1235,35 @@ test('마지막 대각선과 자동 조준을 사용하고 공격 도중 반대 
   assert.deepEqual(result.after, result.before);
   assert.equal(result.aimed, 'hero-academy-attack-side6');
   assert.ok(result.direction.x > 0 && result.direction.y > 0);
+});
+
+test('좌우와 위쪽 1타의 몸 크기는 걷기와 자연스럽게 이어지고 검 길이는 유지된다', async () => {
+  await load();
+  const poses = await evaluate(`(() => {
+    const s = window.__game.scene.getScene('game'), p = s.player, hero = p.sprite;
+    s.enemies = [];
+    const height = () => hero.image.height * hero.image.originY * hero.image.scaleY - hero.image.y;
+    return [[-1, 0], [1, 0], [0, -1]].map(([dx, dy]) => {
+      p.revive(1000, 640); s.comboExpiresAt = 0;
+      hero.setWeapon('iron-sword');
+      hero.setLocomotion('walk', 1); hero.setMovement(dx, dy); hero.play('hero-walk');
+      const walk = height();
+      s.startAttack(1000, dx, dy);
+      const { base, tip } = hero.getBlade();
+      const bladeLength = Math.hypot(tip.x - base.x, tip.y - base.y);
+      const authored = hero.frame.blade;
+      const expectedLength = Math.hypot(authored.tip.x - authored.base.x, authored.tip.y - authored.base.y) * hero.frame.scale * hero.scaleX;
+      return { dx, dy, walk, attack: height(), frame: hero.image.frame.name, foot: hero.image.y, mirrored: hero.image.scaleX < 0,
+        bladeLength, expectedLength };
+    });
+  })()`);
+  for (const pose of poses) {
+    assert.equal(pose.frame, pose.dy ? 'attack-back6-0' : 'attack-side6-0');
+    assert.ok(Math.abs(pose.attack / pose.walk - 1) < .03, JSON.stringify(pose));
+    assert.equal(pose.foot, 0);
+    assert.equal(pose.mirrored, pose.dx < 0);
+    assert.ok(Math.abs(pose.bladeLength - pose.expectedLength) < .001, JSON.stringify(pose));
+  }
 });
 
 test('집 앞 마을에서 시작하고 새 지형과 세로 카메라 경계가 적용된다', async () => {
@@ -8473,11 +8501,18 @@ test('3장 메인 3: 연못골에서 카야가 손님으로 함께 싸우고, �
     const channel = await evaluate(`(() => {
       const s = window.__game.scene.getScene('game');
       const alive = s.enemies.filter(e => e.character.alive);
+      const children = s.children;
+      const ground = children.getAll('name', 'map-art-background');
+      const fixtures = ['pond-sluice-west', 'pond-sluice-north', 'pond-sluice-east', 'pond-campfire'];
       return { companion: s.companionId, saved: __saves.getItem('untitled-rpg.companion'), kayaStanding: s.npcs.some(n => n.def.id === 'kaya'),
-        keepers: alive.filter(e => e.kind === 'channel-keeper').length, creepers: alive.filter(e => e.kind === 'pondweed-creeper').length };
+        keepers: alive.filter(e => e.kind === 'channel-keeper').length, creepers: alive.filter(e => e.kind === 'pondweed-creeper').length,
+        nativeGround: ground.length === 6 && ground.every(tile => tile.texture.key.startsWith('map-art-pond-village') && tile.scaleX === 1 && tile.scaleY === 1),
+        flood: children.getByName('pond-flood-water')?.visible, bindings: children.getAll('name', 'pond-binding').length,
+        art: fixtures.map(name => children.getByName(name)?.frame.name) };
     })()`);
-    assert.deepEqual(channel, { companion: 'kaya', saved: null, kayaStanding: false, keepers: 1, creepers: 3 },
-      '카야는 저장되지 않는 손님이고, 서쪽 물길에는 수로지기 하나와 골목의 덩굴이 셋');
+    assert.deepEqual(channel, { companion: 'kaya', saved: null, kayaStanding: false, keepers: 1, creepers: 3,
+      nativeGround: true, flood: true, bindings: 8, art: ['east-west-open', 'north-open', 'east-west-open', 'unlit'] },
+      '손님 카야와 이야기 몬스터가 등장하고, 침수·수문·묶인 사람을 연못골 원화로 표시한다');
 
     await evaluate(`__saves.setItem('untitled-rpg.quests', ${JSON.stringify(at(11))}); true`);
     await load('pond-village');
@@ -8489,6 +8524,9 @@ test('3장 메인 3: 연못골에서 카야가 손님으로 함께 싸우고, �
       for (let i = 0; i < 160 && !s.boss; i++) step(1);
       const boss = s.boss;
       if (!boss) return { boss: false };
+      const drained = ['pond-sluice-west', 'pond-sluice-north', 'pond-sluice-east']
+        .every(name => s.children.getByName(name).frame.name.endsWith('-closed'))
+        && !s.children.getByName('pond-flood-water').visible && !s.children.getByName('pond-flood-growth').visible;
       const risen = { boss: boss.midBoss, arena: !!s.arena, kayaInArena: !!s.companion?.visible };
       boss.character.hp = Math.floor(boss.character.maxHp * 0.45);
       step(40);
@@ -8497,11 +8535,12 @@ test('3장 메인 3: 연못골에서 카야가 손님으로 함께 싸우고, �
       s.allyStrike(s.companion, boss, boss.character.hp * 10, s.now);
       step(4);
       const quest = s.quests['undying-garden'];
-      return { risen, phaseTwo,
+      return { risen, phaseTwo, drained,
         after: { boss: !!s.boss, fenced: s.arenaClosed, creepers: s.enemies.filter(e => e.kind === 'pondweed-creeper' && e.character.alive).length,
           step: quest.step, bronze: (s.inventory.items['bronze-ingot'] ?? 0) - bronzeBefore } };
     })()`);
     assert.deepEqual(fight.risen, { boss: 'undying-gardener', arena: true, kayaInArena: true }, '앞마당에 들어서면 정원지기가 일어서고 카야는 결계 안에 남는다');
+    assert.equal(fight.drained, true, '수문 셋이 닫히면 골목의 물과 꽃 레이어가 걷힌다');
     assert.equal(fight.phaseTwo.phase, 2);
     assert.ok(fight.phaseTwo.creepers >= 2, `2페이즈에 덩굴이가 기어 올라온다 (${fight.phaseTwo.creepers})`);
     assert.deepEqual(fight.after, { boss: false, fenced: false, creepers: 0, step: 12, bronze: 1 }, '정원지기와 함께 덩굴이가 풀어지고 중간 보상을 받는다');

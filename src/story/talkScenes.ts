@@ -13,7 +13,7 @@ import { POND_FIRE, SOUTHEAST_FORK } from '../world/pondVillage.ts';
 export interface SceneCaption {
   readonly title: string;
   readonly sub: string;
-  readonly boat?: 'island' | 'rescue' | 'east-bank';
+  readonly boat?: 'island' | 'rescue' | 'east-bank' | 'joan-solo';
 }
 
 /**
@@ -78,7 +78,7 @@ export function talkStepScenes(result: TalkResult | undefined, state: QuestState
   }
   // 3장 메인 2: 나루터에서 작별한 조안이 작은 배를 저어 물길을 내려간다.
   if (result.progressed?.id === 'river-end-promise' && step?.npc === 'joan') {
-    scenes.push(morning({ x: WILLOW_DOCK_END.x - 120, y: WILLOW_DOCK_END.y }, 'willow-village', { title: '강 끝의 약속', sub: '조안이 작은 배를 저어 물길을 내려갔다' }));
+    scenes.push(morning({ x: WILLOW_DOCK_END.x - 120, y: WILLOW_DOCK_END.y }, 'willow-village', { title: '강 끝의 약속', sub: '조안이 작은 배를 저어 물길을 내려갔다', boat: 'joan-solo' }));
   }
   // 서브 「아린의 화분」: 화분에 물을 준 밤이 지나 아침이 된다(꽃이 고개를 든다).
   if (result.progressed?.id === 'arin-flowerpot' && step?.npc === 'arin' && arinStep(state) === 13) {

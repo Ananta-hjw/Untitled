@@ -77,12 +77,19 @@ const FRONT_SIX = {
   attack3: { frame: 'attack3-front6', starts: SIDE_SIX.attack3.starts },
 } as const;
 
-/** 위쪽(뒷모습) 6자세: 같은 완급 타이밍을 공유한다. */
+/** 위쪽은 타격 시각을 공유하고 1·2타의 복귀 자세를 다음 입력 가능 시각 전에 보여 준다. */
 const BACK_SIX = {
-  attack1: { frame: 'attack-back6', starts: SIDE_SIX.attack1.starts },
-  attack2: { frame: 'attack2-back6', starts: SIDE_SIX.attack2.starts },
+  attack1: { frame: 'attack-back6', starts: [0, 12, 32, 56, 114, 155] },
+  attack2: { frame: 'attack2-back6', starts: [0, 12, 30, 46, 106, 144] },
   attack3: { frame: 'attack3-back6', starts: SIDE_SIX.attack3.starts },
 } as const;
+
+// Share the actual body and sword pose across each seam, including the loop back to 1.
+const BACK_COMBO_TRANSITIONS: Readonly<Record<string, string | undefined>> = {
+  'attack2-back6-0': 'attack-back6-5',
+  'attack3-back6-0': 'attack2-back6-5',
+  'attack3-back6-5': 'attack-back6-0',
+};
 
 function sixPoseAttack(action: HeroAction, facing: Facing) {
   if (action === 'idle' || action === 'walk' || action === 'dodge' || action === 'death') return undefined;
@@ -192,7 +199,8 @@ export function heroFrame(action: HeroAction, facing: Facing, elapsedMs: number)
   if (six) {
     let pose = 0;
     while (pose < six.starts.length - 1 && time + 1e-6 >= six.starts[pose + 1]) pose++;
-    return `${six.frame}-${pose}`;
+    const frame = `${six.frame}-${pose}`;
+    return BACK_COMBO_TRANSITIONS[frame] ?? frame;
   }
   const starts = POSE_STARTS[action];
   let column = 0;

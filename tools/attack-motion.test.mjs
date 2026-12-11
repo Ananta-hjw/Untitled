@@ -97,6 +97,15 @@ test('정면 콤보에서 이전 공격의 끝과 다음 공격의 시작이 같
   assert.equal(start.weaponPerspective, 'down');
 });
 
+test('위쪽 콤보는 다음 공격 입력 전에 복귀하고 같은 자세에서 다음 타를 시작한다', () => {
+  for (const [stage, combo] of PLAYER.combo.entries()) {
+    const action = `attack${stage + 1}`;
+    const nextAction = `attack${(stage + 1) % PLAYER.combo.length + 1}`;
+    assert.equal(heroFrame(action, 'up', combo.intervalMs - 1000 / 60), heroFrame(nextAction, 'up', 0));
+    assert.equal(strikePoseStart(stage, 'up'), strikePoseStart(stage, 'right'));
+  }
+});
+
 test('원근 검은 장착 무기마다 칼날과 손잡이의 기준점이 같다', () => {
   for (const id of ['wooden-sword', 'iron-sword', 'short-sword', 'long-sword']) {
     for (const angle of ['down', 'up']) {

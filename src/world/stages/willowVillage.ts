@@ -1,7 +1,33 @@
 // 버들목 (3장): 도나의 집 앞 아린의 화분(서브 「아린의 화분」), 순례자 길로 나서는 출구 막기와 전체 지도의 안내.
 import { WHITE_FLOWER_QUEST, pilgrimRoadOpen, renMapBought } from '../../story/chapterThree';
+import joanRowUrl from '../../assets/maps/willow-village/quest-art/joan-solo-row.webp?url';
+import joanRowData from '../../assets/maps/willow-village/quest-art/joan-solo-row-frames.json';
 import { ArinPotStage } from '../SideQuestStage';
 import type { StageDefinition } from './MapStage';
+
+export const JOAN_SOLO_ROW = { key: 'willow-joan-solo-row', url: joanRowUrl, ...joanRowData };
+
+export const WILLOW_DOCK_STORY: StageDefinition = {
+  id: 'willow-dock-story',
+  preload(scene) {
+    if (!scene.textures.exists(JOAN_SOLO_ROW.key)) scene.load.image(JOAN_SOLO_ROW.key, JOAN_SOLO_ROW.url);
+  },
+  create(ctx) {
+    if (ctx.scene.textures.exists(JOAN_SOLO_ROW.key)) {
+      const texture = ctx.scene.textures.get(JOAN_SOLO_ROW.key);
+      for (const f of JOAN_SOLO_ROW.frames) if (!texture.has(f.name)) texture.add(f.name, 0, f.x, f.y, f.w, f.h);
+    }
+    return {
+      update() {
+        const joan = ctx.npcById('joan');
+        if (!ctx.previewing && joan && !joan.walking && !joan.currentStoryAction) joan.setStoryAction('lower-pole');
+      },
+      dialoguePoses: ({ npc, result }) => npc === 'ren' && result?.progressed?.id === 'river-end-promise' && result.stepDone
+        ? result.stepDone.cost ? ['map-partly-rolled', 'map-open'] : ['map-partly-rolled']
+        : undefined,
+    };
+  },
+};
 
 export const ARIN_SCAR_STAGE: StageDefinition = {
   id: 'arin-scar',
