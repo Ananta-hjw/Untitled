@@ -493,6 +493,43 @@ export interface Encounter {
 - 확인: 타입 검사, `npm test` 605개 통과, 전투 재생 지문 8개 그대로(완벽 패링 경계, 저스트 회피, 돌진 통과, 반사 포함). 전투 화면 테스트(패링·막기·회피·반사·돌진·흡수·공명·차지·연타·내상·나방·반점·껍질·보스) 45개 중 44개 통과, 남은 보스전 결계 하나는 부하 때문이며 따로 돌리면 바꾸기 전(41초)·후(37초) 모두 통과. 휴대폰(APK)에서 패링·저스트 회피·연타를 손으로 해 보는 확인은 사용자에게 부탁한다.
 - GameScene: 5,766줄 → 5,761줄(판정은 빠졌지만 판정에 넘길 입력 묶음과 결과 분기가 들어와 줄 수는 거의 같다).
 
+**사용자 결정(2026-12-10, 휴대폰 확인 뒤): 처음 계획의 ①~⑤를 하나씩 한다.** 묶음마다 전투 재생 지문이 그대로인지 확인한다.
+
+한 일 ①(2026-12-10):
+
+- 순수 `scenes/game/hero/HeroInput.ts`(새, Node 테스트 `tools/hero-input.test.mjs` 9개): 키보드 공격·막기 걸쇠(`attackKeyDown`, `blockKeyDown(repeat)`, 한 프레임에 한 번 꺼내는 `takePresses`), 막기 버퍼(`bufferBlock`: 눌린 프레임에 `BLOCK.parryBufferMs`로 채우고 아니면 걸음만큼 줄인다; `bufferParry`, `wantsParry`, `takeParry`, `dropBlock`), 공격 버퍼(`bufferAttack(time, pressed, notBefore)`: 지난 버퍼를 지우고, 다음 공격까지 쉬는 동안이면 그 뒤까지 남긴다; `wantsAttack`, `takeAttack`), 버튼을 뗄 때까지 공격을 받지 않는 막음(`suppressAttack`, `releaseAttack`), 손을 뗐다 눌러야 하는 막기(`requireBlockRelease`, `noteBlockHeld`, `blockReleased`), `dropBuffers`, `clear`. `init()`의 `resetState()`에서 새로 만든다(공격 막음은 원래 `buildUi()`에서 풀었는데, 새로 만들면 같은 값이다).
+- 장면은 버튼·키를 읽어 넘기기만 한다. 히트스톱 중 막기 입력이 패링 히트스톱을 푸는 판단, 버튼 `consumePress()`, `chargeHoldStart`(④로 간다)는 장면에 남았다. 화면 테스트가 쓰는 `attackBufferedUntil`·`keyboardAttackPressed`·`keyboardBlockPressed`·`blockNeedsRelease`는 장면의 getter/setter로 남겼다.
+- GameScene: 5,761줄 → 5,745줄.
+- 확인: 타입 검사, `npm test` 614개 통과(새 9개 포함), 전투 재생 지문 8개 그대로. 입력 관련 화면 테스트(공격·막기·패링·연타·버퍼·대화·회피·키) 70개 중 69개 통과, 남은 하나(시아의 매듭 대화와 개울가 전투)는 긴 묶음에서 앞 테스트의 상태 때문에 시아를 못 찾은 것으로, 따로 돌리면 통과한다.
+
+한 일 ②(2026-12-10):
+
+- 순수 `scenes/game/hero/HeroDodge.ts`(새, Node 테스트 `tools/hero-dodge.test.mjs` 7개): 회피의 진행(`progress`, `active`), 끝나는 시각(`until`)과 유예를 더한 회피 중(`dodging(time)`), 재사용 대기(`readyAt`, `ready`, `refund`, `capCooldown`), 저스트 회피 판정에 쓰는 시작 시각과 자리(`startedAt`, `origin`), 한 번만 나는 저스트 회피(`justDodged`, `markJust`: 대기를 `cooldownRefundRatio`만큼 줄인다), 미끄러지는 방향과 잔상 간격(`ghostDue`, 45ms). `start(time, from, direction, cooldownMs)`는 무적이 끝나는 시각을 돌려주고, `step(time)`은 적분된 진행 곡선(`dodgeDistanceRatio`)의 차이로 이번 걸음의 거리(`dx`, 세로는 `VERTICAL_SPEED_RATIO`를 곱한 `dy`)를 돌려준다(테스트가 20/30/60/120fps에서 같은 거리임을 확인). `stop()`은 실에 묶임·죽음·보스 포효에서 쓴다. 회피 대기 규칙은 순수 `dodgeCooldownMs(town, fighting, dexScale)`.
+- 장면에는 방향 고르기(`dodgeFacingFor`, 그림 방향), 벽을 따라 옮기기(`walkArea.move`), 먼지·잔상 그림, 퀘스트 사건, 저스트 회피의 느린 화면·일섬(`counterUntil`, ③에서 공격과 함께 옮긴다)·적 멈칫·화면 섬광이 남았다. 화면 테스트가 쓰는 `dodgeProgress`·`dodgeUntil`·`dodgeReadyAt`은 장면의 getter/setter로, `justDodged`는 getter로 남겼다.
+- GameScene: 5,745줄 → 5,715줄.
+- 확인: 타입 검사, `npm test` 621개 통과(새 7개 포함), 전투 재생 지문 8개 그대로. 회피 관련 화면 테스트(회피·저스트·일섬·돌진·대기·패링·막기·묶임·포효·안개) 50개 중 48개 통과. 하나는 화면 테스트가 읽는 `justDodged` getter를 빠뜨려서였고, 넣은 뒤 통과했다. 다른 하나(추적자가 예비 동작 중 따라오는 거리 13.2 < 15)는 회피 코드를 쓰지 않는 테스트로, 따로 돌리면 통과한다.
+
+한 일 ③(2026-12-10):
+
+- 순수 `scenes/game/hero/HeroAttack.ts`(새, Node 테스트 `tools/hero-attack.test.mjs` 14개): 콤보의 상태(`comboStage`, `comboExpiresAt`, `nextAttackAt`, `startedAt`, `stageActive`)와 일섬 기한(`counterUntil`, `openCounter`), 칼질 시작(`begin(time, riposteActive)`: 일섬은 마지막 단계로 나가고 콤보를 처음으로 돌리며, 정밀 패링 뒤 발도 반격은 1단, 기한이 지나면 처음 단계), 다음 칼질 시각 조절(`ready`, `holdUntil`: 회피·패링·차지 패링이 늦추고, `allowBy`: 패링 성공이 앞당긴다), `clearStage`, `resetCombo`, 전진(`startLunge`, `stepLunge(time, canGhost)`: 적분된 `lungeProgress`의 차이로 이번 걸음의 거리와 잔상(일섬 26ms, 3타 44ms 간격)을 돌려주고, 끝나면 `lunge`를 비운다). 자동 조준은 순수 함수 `aimAttack`(입력 → 일섬 대상 → 실에 붙잡힌 대상 → 가까운 적 → 바라보던 쪽, 입력으로 방향을 정한 일섬은 앞쪽의 가장 가까운 적까지), 전진 거리는 `lungeDistanceFor`.
+- 장면에는 칼날 쓸기 판정(`updateAttackTrace`), 맞은 적 처리(`resolveEnemyHit`, `shellBlocked`), 전진의 간격 줄이기(`spacingStepScale`)와 벽을 따라 옮기기, 칼질 연출·소리·잔상 그림, 퀘스트 사건(3타)이 남았다. 화면 테스트가 쓰는 `comboStage`·`comboExpiresAt`·`nextAttackAt`·`attackStartedAt`·`attackLunge`·`counterUntil`은 장면의 getter/setter로 남겼다.
+- GameScene: 5,715줄 → 5,649줄.
+- 확인: 타입 검사, `npm test` 635개 통과(새 14개 포함), 전투 재생 지문 8개 그대로. 공격 관련 화면 테스트(공격·연타·콤보·일섬·반격·발도·돌진·껍질·전진·패링) 45개 모두 통과.
+
+한 일 ④(2026-12-10):
+
+- 순수 `scenes/game/hero/HeroGuard.ts`(새, Node 테스트 `tools/hero-guard.test.mjs` 10개): 막기 상태 18개(막는 중인지, 패링 창의 시작·끝·대기, 헛막기 연타와 미룬 헛막기, 이번 정밀 창, 정밀 패링 체인, 발도 반격 기한, 패링 직후 보호 유예·동시 다중 패링 유예와 이미 막은 적, 차지 충전 시작·완료·차지 패링 창, 리코일·튕겨내기 자세 기한)와 함께 바뀌던 묶음을 메서드로 모았다. 막기 누름(`startParry`: 패링 창이 끝나는 시각을 돌려준다), 대기 중 누르고 있던 막기의 충전(`beginCharge`), 충전(`holdCharge`: 이번에 다 찼으면 true), 떼기(`releaseCharge`: `'unbound'`·`'whiff'`·`'none'`), 매 프레임 정리(`settle`: 막는 중·충전 중을 정하고 헛막기를 기록하거나 미룬다), 막아 냄 공통(`land`), 정밀 패링(`perfect`: 체인 수를 돌려준다), 튕겨내기 자세(`deflect`), 불완전 막기(`imperfect`), 차지 패링 터짐(`unboundCounter`), 칼질 시작(`onSwing`), 막기 창 닫기(`breakBlock`), 자세·충전 풀기(`cancelStance`), 맞음(`hurt`), 쓰러짐(`down`: 막기 창과 자세 기한은 그대로 둔다, 원래 코드와 같게), 버튼 상태(`buttonEnabled`, `cooldownLeft`).
+- 장면에는 판정(`strikeOutcome`)을 부르고 그 뒤의 모든 일(흡수, 공명 구슬, 내상 회복, 적 경직·밀어내기, 섬광·소리·화면 흔들림·줌·히트스톱, 결과 카드, 퀘스트 사건, 회피 대기 돌려받기), 차지 패링의 충격파 피해와 반사(`triggerUnboundCounter`), 칼 자세와 검광·충전 고리 그림(`drawShield`), 막기 버튼과 키 읽기가 남았다. 화면 테스트가 쓰는 `blocking`·`parryStartedAt`·`parryUntil`·`parryReadyAt`·`parryWhiff`·`parryChain`·`parryGraceUntil`·`parryMultiUntil`·`guardDeflectUntil`은 장면의 getter/setter로, `parryRiposteUntil`·`activePerfectWindowMs`·`unboundUntil`·`guardPoseUntil`은 getter로 남겼다.
+- GameScene: 5,649줄 → 5,495줄.
+- 확인: 타입 검사, `npm test` 645개 통과(새 10개 포함), 전투 재생 지문 8개 그대로. 막기 관련 화면 테스트(막기·패링·차지·헛막기·흡수·반사·공명·체인·연타·파훼·포효·장막·물기둥·내상·일섬·발도) 25개 모두 통과.
+
+한 일 ⑤(2026-12-11):
+
+- 순수 `scenes/game/hero/HeroHurt.ts`(새, Node 테스트 `tools/hero-hurt.test.mjs` 9개): 맞을 때 남는 상태 7개(불완전 막기의 내상과 그 회복 시작 시각·소수 누적, 둔화가 끝나는 시각과 배율, 잿빛 반점이 끝나는 시각, 약초 기운)와 그것을 바꾸던 묶음을 메서드로 모았다. 받는 피해(`taken`: 방어력 → 공명 → 축복으로 줄이고 잿빛 반점이면 늘린다; 반점을 넣지 않는 불완전 막기 쪽은 함수 `mitigatedTaken`), 불완전 막기의 내상(`guardInternal`: 줄어든 체력과 입은 양을 돌려준다), 칼·정밀 패링·차지 패링의 즉시 회복(`recover`), 대기 뒤 서서히 회복(`stepHeal`), 내상 상한(`capInternal`), 둔화 셋(`ashDust`: 나방 가루는 시간을 새로 잰다, `corrode`: 잿빛 반점은 더 강한 둔화를 남긴다, `slow`: 웅덩이·진흙·물기둥은 더 긴 시간을 남긴다; 셋 다 이번에 새로 걸렸는지를 돌려주어 장면이 알림을 띄운다), 둔화 풀기(`cure`), 약초 기운(`grantHerb`, `rescaleHerb`, `loseHerb`), 정통으로 맞음(`hit`), 치유소(`clinic`), 내상 지우기(`clearInternal`: 쉬기·쓰러짐).
+- 장면에는 `hurtPlayer`(흡수 잃기와 팝업, 막기 풀기, 이동·콤보 끊기, 체력 깎기, 피해 기록, 최대 체력 되돌리기와 알림)와 체력 쓰기, 알림·피해 숫자·화면 흔들림이 남았다. 밀려남(`applyKnockback`)은 `walkArea`·안개 실·흙먼지를 쓰는 Phaser 쪽 일이라 장면에 두었다. 받는 피해 배율의 입력은 `takenScales()`가 모은다. 화면 테스트가 쓰는 `internalDamage`·`slowedUntil`·`herb`는 장면의 getter/setter로, `corrosionMarkUntil`은 getter로 남겼다.
+- GameScene: 5,495줄 → 5,449줄.
+- 확인: 타입 검사, `npm test` 654개 통과(새 9개 포함), 전투 재생 지문 8개 그대로. 맞음 관련 화면 테스트(맞음·내상·약초·치료·둔화·반점·나방·웅덩이·물기둥·장막·해독·불완전·막기·피해·쓰러짐) 49개 중 48개 통과; 남은 1개(쓰러짐 창의 잔광 확인)는 앞 테스트가 남긴 퀘스트 상태 탓이며 혼자 돌리면 통과한다.
+
 1차 계획에서는 장면에 남기기로 했던 부분이다. 7단계의 전투 재생 지문이 생긴 뒤에야 옮긴다. 손맛이 걸려 있으므로 묶음을 가장 잘게 나누고, 묶음마다 전투 재생 지문이 그대로인지 확인한다.
 
 - ① `HeroInput`(순수): 공격·막기·회피의 키 걸쇠, 버퍼(`attackBufferedUntil`, `parryBufferLeft`), 손을 뗐다 눌러야 하는 막기(`blockNeedsRelease`), 차지 누르기 시작(`chargeHoldStart`). 지금 `resetState()`에 있는 입력 필드 약 15개가 빠진다.
