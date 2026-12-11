@@ -1,7 +1,7 @@
 /**
  * 세계관 프롤로그 시놉시스(5컷 스틸컷 연출 대본).
  * - 본편의 핵심 스포일러(시온의 정체, 시아·리네아의 운명, 계승자·배신 등)는 전혀 드러내지 않는다.
- * - `src/assets/prologue/cut1.png` ~ `cut5.png` 정지 이미지를 교체하면 코드 수정 없이 일러스트가 반영된다.
+ * - `src/assets/prologue/cut1.jpg` ~ `cut5.jpg` 정지 이미지를 교체하면 코드 수정 없이 일러스트가 반영된다.
  * - 이 파일은 Phaser를 쓰지 않아 `tools/prologue.test.mjs`가 직접 검사한다.
  */
 

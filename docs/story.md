@@ -1,6 +1,6 @@
 # 스토리 설정
 
-> 세계관과 장기 이야기의 기획 문서다. 현재 플레이할 수 있는 범위는 [1장](story-chapter1.md), [2장](story-chapter2.md), [3장](story-chapter3.md) 메인 2까지의 구현 현황을 참고한다.
+> 세계관과 장기 이야기의 기획 문서다. 현재 플레이할 수 있는 범위는 [1장](story-chapter1.md), [2장](story-chapter2.md), [3장](story-chapter3.md)(메인 1~3과 서브 둘)의 구현 현황을 참고한다.
 
 ---
 

@@ -4761,7 +4761,6 @@ export class GameScene extends Phaser.Scene {
   }
 
   // 화면 테스트가 보는 잔광 상태
-  private get restStage() { return this.transitions.restStage; }
   private get awakenStage() { return this.transitions.awakenStage; }
   private get afterglowSave(): AfterglowSave { return this.afterglow.save; }
   private get afterglowGlow(): boolean { return this.afterglow.glowing; }
