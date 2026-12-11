@@ -3048,7 +3048,9 @@ test('연타와 흡수: 추적자는 예비 동작 중 따라오며 2연타를 �
     const tierAfterImperfect = s.absorb.tier;
     return { tracked, log, stunLeft, hpAfterParries, maxHp: p.maxHp, tierBefore, tierAfterHit, tierAfterWait, tierAfterImperfect, charged, pools, damage: enemyHp - e.character.hp };
   })()`);
-  assert.ok(result.tracked > 15, `예비 동작 중 물러선 주인공을 따라온다: ${JSON.stringify(result)}`);
+  // 예비 동작 중 따라붙기는 조준이 굳는 때(trackLockMs, 이 2연타에서는 약 96ms)까지만 한다. 예비 동작이 프레임의 어디서
+  // 시작했는지에 따라 그 안에 드는 걸음이 5~6걸음(13.2~15.8px)으로 갈리므로, 따라오지 않을 때(0)와만 확실히 가른다.
+  assert.ok(result.tracked > 10, `예비 동작 중 물러선 주인공을 따라온다: ${JSON.stringify(result)}`);
   assert.equal(result.log.length, 2, JSON.stringify(result));
   assert.equal(result.log[0].pending, true, '첫 타를 패링해도 연타가 이어진다');
   assert.equal(result.log[0].tier, 1);
