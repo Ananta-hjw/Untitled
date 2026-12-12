@@ -86,7 +86,7 @@ export class ResonanceSystem {
     if (pressed && ready) {
       this.until = now + RESONANCE.durationMs;
       press = 'started';
-    } else if (pressed && !active) {
+    } else if (pressed && canUse && !active) {
       press = cracked ? 'cracked' : 'empty';
     }
     const on = this.isActive(now);

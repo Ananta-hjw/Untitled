@@ -211,3 +211,16 @@ test('바위 더미는 시온 혼자 깨지 않는다: 받침돌을 깨고 행�
   const duelEnd = MAIN.steps[2].lines.map(l => l.text).join(' ');
   assert.match(duelEnd, /왜 혼자 뒤집혀/, '피오의 수레가 왜 혼자 뒤집혔는지 묻고');
 });
+
+test('고갯길 식량 수레와 야영지 수레·출구는 행렬 이동에 맞춰 열리고 비워진다', async () => {
+  const { campOccupied, campOpen, foodCartStands } = await import('../src/story/chapterFour.ts');
+  assert.equal(campOpen(atStep(6)), false, '곰을 쓰러뜨리기 전에는 야영지로 미리 못 간다');
+  assert.equal(campOpen(atStep(7)), true);
+  assert.equal(foodCartStands(atStep(6)), true);
+  assert.equal(foodCartStands(atStep(7)), true);
+  assert.equal(foodCartStands(atStep(8)), false, '야영지에 닿은 뒤에는 고갯길 식량 수레가 빠진다');
+  assert.equal(campOccupied(atStep(6)), false);
+  assert.equal(campOccupied(atStep(7)), true);
+  const moved = { ...chapterThreeDone, 'refugee-column': { status: 'done', count: 1, step: 14 }, 'station-informant': { status: 'active', step: 1, count: 0 } };
+  assert.equal(campOccupied(moved), false, '역참으로 떠난 뒤에는 야영지 수레와 모닥불이 빠진다');
+});

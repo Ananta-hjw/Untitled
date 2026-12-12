@@ -71,7 +71,8 @@ export const REFUGEE_CAMP: GameMap = {
   bounds: { left: 0, top: 80, right: 3432, bottom: 2250 },
   props: PROPS,
   buildings: [],
-  obstacles: [...CAMP_CARTS.map(cartFootprint), { x: CAMP_FIRE.x, y: CAMP_FIRE.y, rx: 44, ry: 20 }],
+  // 수레 셋은 행렬이 야영지에 머무는 동안에만 world/stages/frostRidge.ts가 그리고 막는다(모닥불 돌자리는 남는다).
+  obstacles: [{ x: CAMP_FIRE.x, y: CAMP_FIRE.y, rx: 44, ry: 20 }],
   npcs: [],
   groundTint: 0xe8ece6,
   spawn: CAMP_ENTRY,

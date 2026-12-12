@@ -178,7 +178,7 @@ import { guestCompanion } from '../story/chapterThree';
 import { chapterFourMainOneDone, chargeParryLearned } from '../story/chapterFour';
 import { SWAMP_MAW } from '../combat/swampMaw';
 import { BRAM_DUEL, BRAM_DUEL_SAVE_KEY, parseBramDuel, rematchOffered, requestRematch, serializeBramDuel } from '../combat/bramDuel';
-import { SNOW_MOLE } from '../combat/snowMole';
+import { SNOW_MOLE, insidePop } from '../combat/snowMole';
 import { FROST_MANE } from '../combat/frostMane';
 import { SHATTER } from '../combat/shatter';
 import { ABILITY_SAVE_KEY, learnAbility, parseAbilities, serializeAbilities } from '../entities/abilities';
@@ -1453,7 +1453,15 @@ export class GameScene extends Phaser.Scene {
       failMistHoldout: failure => this.failHoldout(failure),
       releaseCocoons: () => this.islandStage?.releaseCocoons(),
       heroHealth: () => ({ hp: this.player.hp, maxHp: this.player.maxHp }),
-      setHeroFloor: hp => { if (this.player) this.player.hpFloor = hp; },
+      setHeroFloor: hp => {
+        if (!this.player) return;
+        this.player.hpFloor = hp;
+        // 체력 1로 결투에 들어섰을 때 첫 프레임에 바로 지지 않게 1만 올려 "한 대만 맞아도 진다"가 되게 한다.
+        if (hp > 0 && this.player.hp <= hp) {
+          this.player.hp = Math.min(this.player.maxHp, hp + 1);
+          this.drawHud();
+        }
+      },
       endBoss: () => {
         this.bossFight.defeated();
         this.bossHud?.hideBar();
@@ -1713,7 +1721,17 @@ export class GameScene extends Phaser.Scene {
       inspect: (target, spot, lines) => this.openInspection(target, spot, lines),
       prepareTalk: target => this.prepareTalk(target),
       dialoguePoses: talk => this.stages.dialoguePoses(talk),
-      showLines: (lines, onClose, onLine) => this.dialogue.open(lines, onClose, onLine),
+      showLines: (lines, onClose, onLine) => {
+        this.attackButton.setVisible(false);
+        this.pauseButton.setVisible(false);
+        this.characterButton?.setVisible(false);
+        this.setQuickButtonsVisible(false);
+        this.hideTalkMarker();
+        this.dialogue.open(lines, () => {
+          onClose();
+          if (!this.menuOpen() && !this.opening) this.onResume();
+        }, onLine);
+      },
       flaskHeal: () => flaskHeal(this.flask, questFlaskHealBonus(this.quests)),
       commit: (state, cost, deferShade) => {
         this.grantStepRewards(this.questDirector.commit(state));
@@ -1835,9 +1853,9 @@ export class GameScene extends Phaser.Scene {
         }
         return enemy;
       },
-      enter: (boss, line, now) => {
+      enter: (boss, line, now, barName) => {
         const c = boss.character;
-        this.bossHud?.showBar(boss.stats.name, boss.level, c.hp, c.maxHp, boss.stagger?.current ?? 0, boss.stagger?.max ?? 0);
+        this.bossHud?.showBar(barName ?? boss.stats.name, boss.level, c.hp, c.maxHp, boss.stagger?.current ?? 0, boss.stagger?.max ?? 0);
         // 검은 먼지와 충격파 속에서 나타난다.
         this.impacts.impact(c.x, c.y - 80, 0, -1, 'finisher', now, c.y);
         this.impacts.dust(c.x, c.y, 12, now, 90);
@@ -3115,12 +3133,12 @@ export class GameScene extends Phaser.Scene {
   }
 
   private inCombat(): boolean {
-    return this.bossWarningEnd !== undefined
+    return this.bossFight.busy
       || !!this.mistWeaver?.threads.active
       || !!this.mistWeaver?.effects.active
       || !!this.mistWeaver?.clones.active
       || this.holdoutWarningEnd !== undefined || !!this.holdout?.busy
-      || this.enemies.some((e) => e.state === 'chase' || e.state === 'windup' || e.state === 'recover' || e.state === 'roar' || e.state === 'retreat' || e.state === 'volley' || e.state === 'veil' || e.state === 'dive');
+      || this.enemies.some((e) => e.state === 'chase' || e.state === 'windup' || e.state === 'recover' || e.state === 'roar' || e.state === 'retreat' || e.state === 'volley' || e.state === 'veil' || e.state === 'dive' || e.state === 'duel' || e.state === 'bear' || e.state === 'garden');
   }
 
   private setPrimaryAction(action: ActionIcon, label: string): void {
@@ -3559,11 +3577,11 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** 기술이 든 칸만 보인다. 빈 칸은 화면에서 숨긴다. */
-  private syncSkillButtonsVisible(): void {
-    const controls = this.attackButton?.isShown ?? false;
+  private syncSkillButtonsVisible(visible = this.attackButton?.isShown ?? false): void {
+    if (this.opening) visible = false;
     this.skillButtons.forEach((button, i) => {
       const skill = this.skillSlots[i];
-      button.setVisible(controls && !!skill && !!SKILLS[skill]);
+      button.setVisible(visible && !!skill && !!SKILLS[skill]);
     });
   }
 
@@ -3665,6 +3683,7 @@ export class GameScene extends Phaser.Scene {
   private setQuickButtonsVisible(visible: boolean): void {
     if (this.opening) visible = false;
     this.potionButton?.setVisible(visible);
+    this.syncSkillButtonsVisible(visible);
   }
 
   /**
@@ -4198,6 +4217,13 @@ export class GameScene extends Phaser.Scene {
         this.cameras.main.shake(shove || pop ? 200 : 260, shove || pop ? 0.006 : 0.01);
         this.impacts.dust(c.x, c.y, shove || pop ? 8 : 14, now, shove || pop ? 70 : 110);
       }
+      if (pop) {
+        for (const npc of this.companionFighters()) {
+          if (!insidePop(c.x, c.y, npc.x, npc.y)) continue;
+          const result = npc.receiveCombatHit(now, c, enemy.stats.damage * SNOW_MOLE.damageScale);
+          if (result !== 'miss') this.impacts.impact(npc.x, npc.y - 65, Math.sign(npc.x - c.x), 0, result === 'blocked' ? 'counter' : 'normal', now, npc.y + 2);
+        }
+      }
       if (!hit || !player.alive || now < player.invulnerableUntil || this.dialogue.isOpen) return;
       const scale = shove ? BRAM_DUEL.shove.damageScale : slam ? FROST_MANE.slam.damageScale : pop ? SNOW_MOLE.damageScale : SWAMP_MAW.dive.damageScale;
       const what = shove ? '어깨 밀치기' : slam ? '내려찍기' : pop ? '튀어나오기' : '튀어 오르기';
@@ -4538,6 +4564,7 @@ export class GameScene extends Phaser.Scene {
     this.absorbSystem.lose();
     this.heroHurt.clearInternal();
     this.guard.down();
+    this.shatterSkill?.cancel();
     this.moveVel = { vx: 0, vy: 0 };
     this.nextStepDustAt = 0;
     this.heroAttack.clearStage();
@@ -4553,6 +4580,7 @@ export class GameScene extends Phaser.Scene {
     this.mistWeaver?.clones.clear();
     // 안개섬 종 버티기는 거두고 본체를 숨긴다(다시 일어나면 처음부터, encounters/MistHoldoutFight.ts).
     this.encounters.heroDown();
+    this.bossFight.cancel();
     if (this.mapId === 'mist-island') {
       for (const npc of this.npcs) if (npc.def.id === 'evan' || npc.def.id === 'morgan') npc.setVisible(true);
     }
@@ -4606,6 +4634,7 @@ export class GameScene extends Phaser.Scene {
     this.dodge.stop();
     this.player.setDodging(false);
     this.heroInput.takeAttack();
+    this.shatterSkill?.cancel();
     this.attackTrace = undefined;
     this.heroAttack.lunge = undefined;
     this.guard.breakBlock();

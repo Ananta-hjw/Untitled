@@ -120,3 +120,30 @@ test('결계가 걷히는 중이면 경고 때 다시 연다', () => {
   fight.update(48, 16);
   assert.equal(opened, 2);
 });
+
+test('경고 중 cancel()은 보스 등장을 거두고 경고와 결계를 지운다', () => {
+  const host = fakeHost();
+  const fight = new BossFight(host, WARNING_MS);
+  fight.warn(0, [{ key: 'undying-gardener', x: 100, y: 200, level: 18, boss: true }], '정원지기', {
+    barName: '정원지기', entrance: () => '등장',
+  });
+  fight.update(100, 16);
+  fight.cancel();
+  assert.equal(fight.warningEnd, undefined);
+  assert.equal(fight.busy, false);
+  assert.equal(fight.pendingSpawns.length, 0);
+  fight.update(WARNING_MS + 500, 16);
+  assert.equal(fight.boss, undefined, '취소된 뒤에는 스폰하지 않는다');
+});
+
+test('barName을 넘기면 enter()의 체력 막대 이름으로 전달한다', () => {
+  const host = fakeHost();
+  let seenBar;
+  host.enter = (boss, line, _now, barName) => { seenBar = barName; };
+  const fight = new BossFight(host, WARNING_MS);
+  fight.warn(0, [{ key: 'bram-duelist', x: 0, y: 0, level: 20, boss: true, midBoss: 'bram-duel' }], '브람', {
+    barName: '브람', entrance: () => '',
+  });
+  fight.update(WARNING_MS, 16);
+  assert.equal(seenBar, '브람');
+});

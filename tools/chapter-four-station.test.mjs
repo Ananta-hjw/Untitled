@@ -191,3 +191,16 @@ test('메인 2 사람의 평소 대사는 그 사람이 말한다', () => {
     }
   }
 });
+
+test('역참 도착 직후(고드 허락·수레 배치 전)에는 자리 잡은 뒤 대사가 미리 나오지 않는다', () => {
+  const step1 = atStep(1);
+  assert.doesNotMatch(chapterFourDialogue('hanna', step1).map(l => l.text).join(' '), /자리 잡아 줘서/);
+  assert.doesNotMatch(chapterFourDialogue('pio', step1).map(l => l.text).join(' '), /우물물/);
+  assert.doesNotMatch(chapterFourDialogue('orsa', step1).map(l => l.text).join(' '), /헛간 처마/);
+  assert.doesNotMatch(chapterFourDialogue('toma', step1).map(l => l.text).join(' '), /고드 씨가 자리를/);
+  // 각 가족 수레가 옮긴 뒤에는 배치 완료 대사로 바뀐다.
+  assert.match(chapterFourDialogue('hanna', atStep(3)).map(l => l.text).join(' '), /자리 잡아 줘서/);
+  assert.match(chapterFourDialogue('pio', atStep(3)).map(l => l.text).join(' '), /우물물/);
+  assert.match(chapterFourDialogue('toma', atStep(4)).map(l => l.text).join(' '), /마구간/);
+  assert.match(chapterFourDialogue('orsa', atStep(5)).map(l => l.text).join(' '), /헛간 처마/);
+});
