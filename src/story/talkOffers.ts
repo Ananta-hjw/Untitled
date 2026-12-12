@@ -111,5 +111,6 @@ export const REST_OFFER_TEXT: Readonly<Record<Exclude<RestPointId, 'home'>, Rest
   'willow-inn': { title: '버들목 여관에서 잠자기', text: '여관 주인이 버드나무 쪽 창을 닫고 방을 내준다.', place: '버들목 여관', hint: FREE_REST_HINT, yes: '잠자기' },
   'pond-village': { title: '연못골 모닥불에서 쉬어 가기', text: '오델이 모닥불에 마른 갈대를 얹고 자리를 내준다.', place: '연못골 모닥불', hint: FREE_REST_HINT, yes: '쉬어 가기' },
   'jaeneomi-tavern': { title: '재너미 주막에서 잠자기', text: '주막 주인이 아궁이에 장작을 넣고 국 냄새가 밴 방을 내준다.', place: '재너미 주막', hint: FREE_REST_HINT, yes: '잠자기' },
+  'white-spring-fork': { title: '갈림길 쉼터에서 쉬어 가기', text: '바위 그늘에 눈을 쓸어 내고, 남은 장작에 불을 붙인다.', place: '하얀 샘 갈림길 쉼터', hint: FREE_REST_HINT, yes: '쉬어 가기' },
   'refugee-camp': { title: '야영지 모닥불에서 쉬어 가기', text: '한나가 김이 나는 죽 한 그릇을 건네고 모닥불 곁에 자리를 내준다.', place: '피난민 야영지 모닥불', hint: FREE_REST_HINT, yes: '쉬어 가기' },
 };

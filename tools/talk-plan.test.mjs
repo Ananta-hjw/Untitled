@@ -160,10 +160,11 @@ test('조사 지점은 살펴보기 줄을 1장·2장에서 찾는다', () => {
   assert.deepEqual(talkPlan({ id: two }, {}, ctx('ferry-village')), { kind: 'inspect', spot: two.slice(6), lines: CHAPTER_TWO_INSPECTIONS[two] });
 });
 
-test('침대: 시온의 집 침대는 쉴 수 있는지, 치유소 침대는 치료', () => {
-  assert.deepEqual(talkPlan({ id: HOME_BED_SPOT.id }, {}, ctx('in-home')), { kind: 'home-bed', canRest: true });
+test('쉬기 자리: 시온의 집 침대와 갈림길 쉼터는 쉴 수 있는지, 치유소 침대는 치료', () => {
+  assert.deepEqual(talkPlan({ id: HOME_BED_SPOT.id }, {}, ctx('in-home')), { kind: 'rest-spot', point: 'home', canRest: true });
+  assert.deepEqual(talkPlan({ id: 'rest-fork' }, {}, ctx('white-spring-fork')), { kind: 'rest-spot', point: 'white-spring-fork', canRest: true });
   const raid = { ...doneUpTo('festival-eve'), 'village-raid': { status: 'active', count: 0, step: 0 } };
-  assert.deepEqual(talkPlan({ id: HOME_BED_SPOT.id }, raid, ctx('in-home')), { kind: 'home-bed', canRest: false });
+  assert.deepEqual(talkPlan({ id: HOME_BED_SPOT.id }, raid, ctx('in-home')), { kind: 'rest-spot', point: 'home', canRest: false });
   assert.deepEqual(talkPlan({ id: CLINIC_BED_SPOT.id }, raid, ctx('in-clinic')), { kind: 'clinic-bed' });
 });
 

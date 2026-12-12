@@ -31,6 +31,7 @@ import type { BossSpawn, BossWarnOptions } from './BossFight';
 import type { HoldoutRun } from './MistHoldoutFight';
 import type { GearId } from '../../../items/equipment';
 import type { OpeningStep } from '../../../story/opening';
+import type { BlizzardPainter } from '../../../world/blizzardPainter';
 
 /** 사건이 장면에서 빌려 쓰는 것. E는 장면의 적(Enemy). 묶음마다 필요한 만큼만 늘린다. */
 export interface EncounterHost<E> {
@@ -130,6 +131,31 @@ export interface EncounterHost<E> {
   // ---- 4장 서리갈기 곰 (encounters/FrostMane.ts)
   /** 범위(inside) 안의 싸우는 동료가 source 쪽에서 damage만큼 맞는다. 맞은 동료가 있으면 true */
   hurtCompanionIn(inside: (x: number, y: number) => boolean, source: Point, damage: number): boolean;
+
+  // ---- 4장 메인 3 눈사태 길·하겔의 시험 (encounters/AvalancheRoad.ts, HagelTrial.ts)
+  /** 게임 시계 (ms) */
+  now(): number;
+  /** 눈보라 고개 연출이 그리는 눈사태·하겔의 기술 (blizzard-pass가 아니면 undefined) */
+  blizzard(): BlizzardPainter | undefined;
+  /** 적이 아닌 것(눈사태, 하겔의 기술)이 주인공을 친다. 무적·대화 중이면 맞지 않는다. 맞았으면 true */
+  groundHit(hit: GroundHit): boolean;
+  /** 주인공을 그 자리에 놓는다 (솟은 땅이 막을 때) */
+  placeHero(at: Point): void;
+}
+
+/** 적이 아닌 것이 주인공을 칠 때 */
+export interface GroundHit {
+  /** 쓰러졌을 때의 창에 보일 이름과 레벨 (-1이면 레벨을 쓰지 않는다)과 기술 */
+  readonly name: string;
+  readonly level: number;
+  readonly what: string;
+  readonly damage: number;
+  /** 친 쪽 (이 반대로 밀려난다)과 밀려나는 세기 (적의 밀치기 배율) */
+  readonly from: Point;
+  readonly push: number;
+  readonly slow?: { readonly scale: number; readonly ms: number; readonly callout: string };
+  /** 피해 숫자의 색 */
+  readonly color?: string;
 }
 
 export interface Encounter<E> {

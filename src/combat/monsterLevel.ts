@@ -30,6 +30,8 @@ export const AREA_LEVELS: Partial<Record<MapId, LevelRange>> = {
   'frost-ridge-road': { min: 18, max: 19 },
   // 메인 2 「역참의 정보상」의 전령 초소 언덕
   'messenger-post': { min: 19, max: 20 },
+  // 메인 3 「서리 수레」의 눈보라 고개
+  'blizzard-pass': { min: 20, max: 22 },
 };
 
 /** 3장 메인 3 연못골의 보스 시들지 않는 정원지기 */

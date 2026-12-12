@@ -69,6 +69,7 @@ const PROPS: VillageProp[] = [
   { frame: 'stump', x: 2700, y: 1600, width: 80, footprint: { rx: 28, ry: 12 } },
   { frame: 'sign', x: 420, y: 1360, width: 80, label: '피난민 야영지', footprint: { rx: 14, ry: 10 } },
   { frame: 'sign', x: 1930, y: 470, width: 80, label: '전령 초소', footprint: { rx: 14, ry: 10 } },
+  { frame: 'sign', x: 3180, y: 960, width: 80, label: '눈보라 고개', footprint: { rx: 14, ry: 10 } },
 ];
 
 export const JAENEOMI_STATION: GameMap = {
@@ -88,6 +89,9 @@ export const JAENEOMI_STATION: GameMap = {
       label: '◀ 피난민 야영지', labelAt: { x: 230, y: 1320 } },
     { to: 'messenger-post', zone: { left: 1880, top: 80, right: 2180, bottom: 150 }, arrive: { x: 1700, y: 2080 },
       label: '▲ 전령 초소 언덕', labelAt: { x: 2030, y: 200 } },
+    // 4장 메인 3: 행렬과 함께 눈보라 고개로 (브람과 이야기한 뒤 열린다, world/stages/jaeneomiStation.ts)
+    { to: 'blizzard-pass', zone: { left: 3362, top: 620, right: 3432, bottom: 900 }, arrive: { x: 260, y: 1200 },
+      label: '눈보라 고개 ▶', labelAt: { x: 3220, y: 590 } },
   ],
   interactables: [],
 };

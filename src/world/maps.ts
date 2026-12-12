@@ -11,6 +11,8 @@ import { FROST_RIDGE_ROAD } from './frostRidgeRoad.ts';
 import { REFUGEE_CAMP } from './refugeeCamp.ts';
 import { JAENEOMI_STATION, STATION_INTERIOR_MAPS, TAVERN_DOOR, type StationRoomId } from './jaeneomiStation.ts';
 import { MESSENGER_POST } from './messengerPost.ts';
+import { BLIZZARD_PASS } from './blizzardPass.ts';
+import { WHITE_SPRING_FORK } from './whiteSpringFork.ts';
 import { WILLOW_DOORS, WILLOW_INTERIOR_MAPS, WILLOW_VILLAGE, type WillowRoomId } from './willowVillage.ts';
 import { FERRY_FROM_SWAMP, FERRY_VILLAGE, ferryTexture } from './ferryVillage.ts';
 import { FERRY_DOORS, FERRY_INTERIOR_MAPS, type FerryRoomId } from './ferryInteriors.ts';
@@ -45,7 +47,7 @@ import {
 export type MapId = 'village' | 'village-north' | 'south-field' | 'west-forest' | 'east-stream' | 'east-pass' | 'reed-swamp' | 'ferry-village' | 'abandoned-foundry' | 'mist-island' | 'east-bank'
   | 'river-road' | 'willow-village' | 'willow-field' | 'pilgrim-road' | 'pond-village' | 'pond-backwood'
   // 4장 (docs/story-chapter4.md)
-  | 'frost-ridge-road' | 'refugee-camp' | 'jaeneomi-station' | 'messenger-post' | `in-${InteriorId}` | FerryRoomId | WillowRoomId | StationRoomId;
+  | 'frost-ridge-road' | 'refugee-camp' | 'jaeneomi-station' | 'messenger-post' | 'blizzard-pass' | 'white-spring-fork' | `in-${InteriorId}` | FerryRoomId | WillowRoomId | StationRoomId;
 
 export interface Rect { left: number; top: number; right: number; bottom: number }
 export interface Point { x: number; y: number }
@@ -365,6 +367,8 @@ export const MAPS = {
   'refugee-camp': REFUGEE_CAMP,
   'jaeneomi-station': { ...JAENEOMI_STATION, interactables: [TAVERN_DOOR] },
   'messenger-post': MESSENGER_POST,
+  'blizzard-pass': BLIZZARD_PASS,
+  'white-spring-fork': WHITE_SPRING_FORK,
   ...STATION_INTERIOR_MAPS,
   ...WILLOW_INTERIOR_MAPS,
   'ferry-village': { ...FERRY_VILLAGE, interactables: FERRY_DOORS },

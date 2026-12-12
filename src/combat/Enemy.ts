@@ -113,6 +113,15 @@ interface DeferredParry { outcome: BossParryOutcome; stun: number; perfect: bool
  *
  * 준비 동작(몸을 움츠림) 동안 플레이어가 옆으로 빠지면 공격이 빗나간다.
  */
+/** 사건이 정한 칼 닿음의 결과 (blocked면 피해·밀림이 없다). popup이 있으면 머리 위에 띄운다 */
+export interface ContactResult {
+  readonly blocked: boolean;
+  readonly popup?: string;
+  readonly color?: string;
+  /** 크게 흔들렸다 (불꽃·소리를 세게) */
+  readonly heavy?: boolean;
+}
+
 export class Enemy {
   readonly character: Character;
   readonly kind?: MonsterKind;
@@ -247,6 +256,8 @@ export class Enemy {
   /** 파쇄 일격에 등딱지가 깨져 정면도 막지 못하는 시각까지 (combat/shatter.ts) */
   private shellOpenUntil = 0;
   private cartGoal?: { x: number; y: number };
+  /** 칼이 닿을 때 싸움이 정하는 규칙 (하겔처럼 사건이 몸을 움직이는 적). 없으면 보통 */
+  private contactRule?: (hero: { x: number; y: number }) => ContactResult;
   private bearMark?: Phaser.GameObjects.Graphics;
 
   constructor(scene: Phaser.Scene, key: EnemyKey, x: number, y: number, level = 1, boss = false, midBoss?: MidBossId) {
@@ -272,8 +283,9 @@ export class Enemy {
       monsterArt: midBoss === 'swamp-maw' ? 'mud-maw' : undefined,
       shadowWidth: this.kind === 'mist-phantom' || this.kind === 'river-fish-hunter' ? 0 : this.kind === 'fog-crow' ? 54 : 100,
       maxHp: this.stats.hp,
-      alwaysShowHpBar: !boss && !midBoss && this.stagger !== undefined,
-      showHpBar: !midBoss,
+      // 하겔(4장 메인 3)은 쓰러뜨릴 수 없는 시험이라 체력 막대를 띄우지 않는다(버티기 진행 막대만 보인다).
+      alwaysShowHpBar: !boss && !midBoss && this.stagger !== undefined && this.kind !== 'hagel',
+      showHpBar: !midBoss && this.kind !== 'hagel',
       // 안개를 잣는 자는 정체를 알 수 없는 존재라 레벨 대신 ???를 띄운다.
       levelTag: key === 'mist-weaver' ? '???' : level,
       labelOffset: this.kind ? this.stats.height + (this.kind === 'fog-crow' ? 36 : 8) : 96,
@@ -310,7 +322,7 @@ export class Enemy {
     const c = this.character;
     // 쓰러진 안개 환영은 흩어지는 그림을 게임 시계로 마저 보여 준다.
     if (this.state === 'dead' && c.sprite instanceof MonsterSprite && c.sprite.hasFade) c.sprite.advance(dt * 1000);
-    if (this.state === 'dead' || this.kind === 'mist-weaver') return;
+    if (this.state === 'dead' || this.kind === 'mist-weaver' || this.kind === 'hagel') return;
     this.hazards?.update(time, dt, player, area, {
       strike: (hit) => {
         this.lastStrikeAt = time;
@@ -1396,6 +1408,30 @@ export class Enemy {
       }
     }
     fx.clear();
+  }
+
+  // ---------------------------------------------------------------- 사건이 몸을 움직이는 적 (4장 메인 3 하겔, encounters/HagelTrial.ts)
+
+  /** 칼이 닿을 때의 규칙을 정한다 (막힘 알림 등). 이 적의 스스로 움직이는 상태 기계는 돌지 않는다(update가 건너뛴다). */
+  setContactRule(rule: ((hero: { x: number; y: number }) => ContactResult) | undefined): void {
+    this.contactRule = rule;
+  }
+
+  /** 칼이 닿았다: 규칙이 있으면 그 결과 */
+  scriptedContact(heroX: number, heroY: number): ContactResult | undefined {
+    return this.contactRule?.({ x: heroX, y: heroY });
+  }
+
+  /** 싸움이 정한 자리에 세우고 그쪽을 보게 하고, 걷기·서기 그림을 게임 시계로 넘긴다 */
+  script(at: { x: number; y: number }, facing: { x: number; y: number }, walking: boolean, dtMs: number): void {
+    const c = this.character;
+    c.setPosition(at.x, at.y);
+    c.setDepth(at.y);
+    c.setMotion(walking, facing.x);
+    const sprite = c.sprite;
+    if (!(sprite instanceof MonsterSprite)) return;
+    sprite.snapFacing(facing.x, facing.y);
+    sprite.advance(dtMs);
   }
 
   // ---------------------------------------------------------------- 서리갈기 곰 (4장 메인 1 단계 6, combat/frostMane.ts)

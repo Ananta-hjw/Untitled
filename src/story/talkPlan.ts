@@ -6,7 +6,8 @@ import { currentObjective, talkTo, type InspectSpot, type QuestDef, type QuestOb
 import { INSPECTION_LINES, chapterCanTalk, chapterDialogue, chapterPhase, villageSignDialogue } from './chapterOne.ts';
 import { CHAPTER_TWO_INSPECTIONS, chapterTwoDialogue } from './chapterTwo.ts';
 import { eastBankTrailDialogue, type RenDebt } from './chapterThree.ts';
-import { CLINIC_BED_SPOT, HOME_BED_SPOT, canRest } from './restPoints.ts';
+import { CLINIC_BED_SPOT, REST_SPOTS, canRest } from './restPoints.ts';
+import type { RestPointId } from './restPoints.ts';
 import { talkOffer, type OfferFlags, type TalkOffer } from './talkOffers.ts';
 import { completionScenes, stepMorningScene, talkStepScenes, type TalkScene } from './talkScenes.ts';
 
@@ -87,7 +88,8 @@ export type TalkPlan =
   | { readonly kind: 'confirm-festival' }
   | { readonly kind: 'ring-bell' }
   | { readonly kind: 'apparition'; readonly lines: readonly DialogueLine[] }
-  | { readonly kind: 'home-bed'; readonly canRest: boolean }
+  /** 사람 없이 쉬는 자리(시온의 집 침대, 하얀 샘 갈림길 쉼터) */
+  | { readonly kind: 'rest-spot'; readonly point: RestPointId; readonly canRest: boolean }
   | { readonly kind: 'clinic-bed' }
   | { readonly kind: 'inspect'; readonly spot: InspectSpot; readonly lines: readonly DialogueLine[] }
   /** 값을 치를지 묻는다(예를 고르면 `confirmed`로 다시) */
@@ -157,7 +159,8 @@ export function talkPlan(target: TalkTarget, quests: QuestState, context: TalkCo
   if (!context.confirmed && !pendingTeonLunch && rosettaFestival) return { kind: 'confirm-festival' };
   if (target.id === SHRINE_BELL_ID && context.weaverAwake) return { kind: 'ring-bell' };
   if (target.id === SIA_APPARITION_ID && context.apparition) return { kind: 'apparition', lines: DIALOGUES['fog-sia-illusion'] };
-  if (target.id === HOME_BED_SPOT.id) return { kind: 'home-bed', canRest: canRest(quests) };
+  const restSpot = REST_SPOTS[target.id];
+  if (restSpot) return { kind: 'rest-spot', point: restSpot, canRest: canRest(quests) };
   if (target.id === CLINIC_BED_SPOT.id) return { kind: 'clinic-bed' };
   if (target.id.startsWith('story-')) {
     return { kind: 'inspect', spot: target.id.slice('story-'.length) as InspectSpot,

@@ -89,7 +89,7 @@ test('「역참의 정보상」을 처음부터 끝까지 진행할 수 있다',
   const end = talk('bram');
   assert.equal(end.completed?.id, 'station-informant');
   assert.equal(chapterFourMainTwoDone(end.state), true);
-  assert.equal(end.next, undefined, '4장 메인 3은 아직 없다');
+  assert.equal(end.next?.id, 'frost-cart', '4장 메인 3 「서리 수레」를 이어 받는다');
   assert.ok(chapterFourNpcs(end.state, 'in-jaeneomi-backroom').some(n => n.id === 'razen'), '라젠은 마친 뒤에도 뒷방에 있다');
 });
 

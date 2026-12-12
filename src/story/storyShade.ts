@@ -4,6 +4,7 @@ import type { QuestState } from './quests.ts';
 import type { MapId } from '../world/maps.ts';
 import { chapterPhase, isDusk } from './chapterOne.ts';
 import { campNight } from './chapterFour.ts';
+import { passNight } from './frostCart.ts';
 import {
   BELL_CLAPPER, FERRY_INN, FISHER_REUNION, WAREHOUSE_BELL, WAREHOUSE_LEDGER, ferryDusk, ferryNight, risingBoatStep,
 } from './chapterTwo.ts';
@@ -13,7 +14,7 @@ export type ShadeKind =
   | 'ferry-night' | 'ferry-night-indoor' // 나루의 밤(종소리의 밤, 그날 밤에도): 나루 바깥과 여관 안
   | 'raid' | 'raid-indoor'               // 1장 습격의 밤
   | 'dusk'                               // 해 질 무렵(1장 순찰~축제 전야의 로웬, 2장 퀘스트 8의 나루 바깥)
-  | 'camp-night';                        // 4장 피난민 야영지의 밤(수레 자국을 살피고 탈영병을 만날 때까지)
+  | 'camp-night';                        // 4장 피난민 야영지의 밤, 메인 3 눈보라 고개 마루의 밤
 
 /** 한 장 칠하는 그늘의 색과 짙기. 해 질 녘은 노을 위에 위쪽 하늘빛 띠를 더 칠한다(장면). */
 export const SHADE_FILL: Record<ShadeKind, { readonly color: number; readonly alpha: number }> = {
@@ -32,6 +33,7 @@ export function shadeFor(quests: QuestState, map: MapId, interior: boolean): Sha
   if (ferryNight(quests) && (map === 'ferry-village' || map === FERRY_INN)) return map === FERRY_INN ? 'ferry-night-indoor' : 'ferry-night';
   if (chapterPhase(quests) === 'raid') return interior ? 'raid-indoor' : 'raid';
   if (map === 'refugee-camp' && campNight(quests)) return 'camp-night';
+  if (map === 'blizzard-pass' && passNight(quests)) return 'camp-night';
   if ((isDusk(quests) || (ferryDusk(quests) && map === 'ferry-village')) && !interior) return 'dusk';
   return undefined;
 }

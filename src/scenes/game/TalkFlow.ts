@@ -110,11 +110,13 @@ export class TalkFlow<T extends TalkTarget, P extends TalkPerson> {
         return;
       case 'ring-bell': host.ringBell(target); return;
       case 'apparition': host.showApparition(target, plan.lines); return;
-      case 'home-bed':
+      case 'rest-spot': {
+        const point = plan.point;
         host.clearHoldInputs();
         if (!plan.canRest) host.callout('지금은 쉴 때가 아니야');
-        else host.choose(() => host.rest('home'), restPrompt('home', host.hp, host.maxHp));
+        else host.choose(() => host.rest(point), restPrompt(point, host.hp, host.maxHp));
         return;
+      }
       case 'clinic-bed':
         host.clearAttackInput();
         host.healAtClinic();

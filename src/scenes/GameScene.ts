@@ -158,7 +158,7 @@ import { GARDENER } from '../combat/undyingGardener';
 import { GardenSkills } from '../combat/GardenSkills';
 import { WaterPuddles } from '../combat/WaterPuddles';
 import { StageHost } from './game/StageHost';
-import type { EncounterHost } from './game/encounters/Encounter';
+import type { EncounterHost, GroundHit } from './game/encounters/Encounter';
 import { EncounterRunner } from './game/encounters/EncounterRunner';
 import { MAP_ENCOUNTERS } from './game/encounters/registry';
 import { RAID_WAVES_ENCOUNTER, type RaidWaves } from './game/encounters/RaidWaves';
@@ -171,6 +171,7 @@ import { GARDEN_SKILLS } from '../world/stages/pondVillage';
 import { ISLAND_STAGE } from '../world/stages/mistIsland';
 import { WAREHOUSE_STEALTH } from '../world/stages/warehouse';
 import { FERRY_NIGHT } from '../world/stages/ferryVillage';
+import { BLIZZARD_STAGE } from '../world/stages/blizzardPass';
 import {
   SNARE_BIND_MS, SNARE_RADIUS, SNARE_REARM_MS, snareTraps, snaresSet,
 } from '../story/chapterThreeSides';
@@ -1482,6 +1483,10 @@ export class GameScene extends Phaser.Scene {
         if (!talkable) this.interactables.push(npc.spot);
       },
       playScript: (steps, finish) => this.cutscenes.script(steps, finish),
+      now: () => this.now,
+      blizzard: () => this.stages.get(BLIZZARD_STAGE),
+      groundHit: hit => this.groundHit(hit),
+      placeHero: at => { this.player.x = at.x; this.player.y = at.y; },
       hurtCompanionIn: (inside, source, damage) => {
         let hurt = false;
         for (const npc of this.companionFighters()) {
@@ -2944,6 +2949,16 @@ export class GameScene extends Phaser.Scene {
   private shellBlocked(enemy: Enemy, counter: boolean, x: number, y: number): boolean {
     const c = enemy.character;
     if (!(c.sprite instanceof MonsterSprite)) return false;
+    // 하겔처럼 싸움이 몸을 움직이는 적은 그 싸움이 정한다 (encounters/HagelTrial.ts).
+    const scripted = enemy.scriptedContact(this.player.x, this.player.y);
+    if (scripted) {
+      if (scripted.popup) {
+        this.combatAudio.playShellBlock();
+        this.impacts.impact(x, y, Math.sign(c.x - this.player.x) || 1, 0, scripted.heavy ? 'crit' : 'normal', this.now, c.y);
+        this.progressEffects.showPopup(c.x, c.y - (enemy.stats.height + 40), scripted.popup, scripted.color ?? '#bfe8ff');
+      }
+      return scripted.blocked;
+    }
     // 브람의 받아치기(combat/bramDuel.ts): 칼을 세운 앞에서 치면 막고 곧바로 되받아 벤다.
     if (enemy.bladeContact(this.now, this.player.x, this.player.y, counter)) {
       this.combatAudio.playShellBlock();
@@ -4147,6 +4162,11 @@ export class GameScene extends Phaser.Scene {
    * source: 쓰러졌을 때의 창에 보일 이름
    */
   private hurtPlayer(enemy: Enemy, damage: number, source: string, dot = false): { taken: number; died: boolean } {
+    return this.hurtPlayerBy(enemy.kind === 'mist-weaver' ? -1 : enemy.level, damage, source, dot);
+  }
+
+  /** hurtPlayer와 같고, 적이 아닌 것(눈사태 …)에 맞을 때는 레벨만 받는다 (-1이면 레벨을 쓰지 않는다) */
+  private hurtPlayerBy(level: number, damage: number, source: string, dot = false): { taken: number; died: boolean } {
     const player = this.player;
     if (!dot) {
       // 막지 못하고 정통으로 맞으면 회복 가능했던 내상도 사라지고 연속 패링 체인·차지·콤보가 끊긴다.
@@ -4166,13 +4186,33 @@ export class GameScene extends Phaser.Scene {
     }
     const taken = this.heroHurt.taken(this.now, damage, this.takenScales());
     const died = player.hurt(taken, dot ? 0xb87ae6 : 0xff5a4a);
-    this.damageLog = recordDamage(this.damageLog, { name: source, level: enemy.kind === 'mist-weaver' ? -1 : enemy.level }, taken);
+    this.damageLog = recordDamage(this.damageLog, { name: source, level }, taken);
     // 약초 기운은 직접 피격 시 사라진다(바닥 웅덩이 틱 피해에는 유지). 남은 체력이 기본 최대보다 많으면 기본 최대로 맞춘다.
     if (!dot && this.heroHurt.loseHerb()) {
       player.setMaxHp(this.stats.maxHp, false);
       if (!died) this.hud.showCallout('약초 기운이 사라졌다');
     }
     return { taken, died };
+  }
+
+  /**
+   * 적이 아닌 것이 주인공을 친다 (4장 메인 3 눈사태, 하겔의 기술: scenes/game/encounters/). 바닥에 깔리는 공격처럼
+   * 패링은 받지 않고, 구르기 무적이나 대화 중이면 맞지 않는다. 맞으면 밀려나고(from 반대쪽), slow가 있으면 잠깐 느려진다.
+   */
+  private groundHit(hit: GroundHit): boolean {
+    const player = this.player, now = this.now;
+    if (!player?.alive || now < player.invulnerableUntil || this.dialogue.isOpen) return false;
+    const { taken, died } = this.hurtPlayerBy(hit.level, hit.damage, `${hit.name}(${hit.what})`, false);
+    this.showDamage(player.x, player.y - 190, taken, hit.color ?? '#ffb47a');
+    player.invulnerableUntil = now + PLAYER.invulnerableMs;
+    const dx = player.x - hit.from.x, dy = player.y - hit.from.y;
+    const d = Math.hypot(dx, dy) || 1;
+    player.knockback.set(dx / d * ENEMY.knockback * hit.push, dy / d * ENEMY.knockback * hit.push * VERTICAL_SPEED_RATIO);
+    if (hit.slow && this.heroHurt.slow(now, hit.slow.scale, hit.slow.ms)) this.hud.showCallout(hit.slow.callout);
+    this.hitStop('hurt');
+    this.drawHud();
+    if (died) this.onPlayerDeath();
+    return true;
   }
 
   /**

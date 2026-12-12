@@ -10,6 +10,7 @@ import { ARIN_POT, WILLOW_DOCK_END } from '../world/willowVillage.ts';
 import { POND_FIRE, SOUTHEAST_FORK } from '../world/pondVillage.ts';
 import { REFUGEE_QUEST, STATION_MORNING_AT, STATION_QUEST, refugeeStep, rockfallStands, stationStep } from './chapterFour.ts';
 import { CAMP_FIRE, PRACTICE_BARRICADE } from '../world/refugeeCamp.ts';
+import { BLIZZARD_LOST_AT, BLIZZARD_MORNING_AT, FORK_MORNING_AT, FROST_CART_QUEST, PASS_NIGHT_AT, fordRoped, frostCartStep } from './frostCart.ts';
 
 /** 화면이 어두워졌다 밝아지며 넘어갈 때 가운데 뜨는 글(배를 타고 건너면 그 배의 그림). */
 export interface SceneCaption {
@@ -97,6 +98,15 @@ export function talkStepScenes(result: TalkResult | undefined, state: QuestState
   if (result.progressed?.id === STATION_QUEST && step?.npc === 'bram' && stationStep(state) === 1) {
     scenes.push(morning(STATION_MORNING_AT, 'jaeneomi-station', { title: '재너미 역참', sub: '행렬과 함께 고개를 넘었다' }));
   }
+  // 4장 메인 3: 행렬과 함께 눈보라 고개의 아침으로, 오르사의 수레를 밀다 눈보라 속으로,
+  // 하겔이 물러간 그날 밤 고개 마루의 모닥불로, 방패 문양을 본 다음 날 아침 하얀 샘 갈림길로.
+  if (result.progressed?.id === FROST_CART_QUEST) {
+    const frost = frostCartStep(state);
+    if (frost === 1) scenes.push(morning(BLIZZARD_MORNING_AT, 'blizzard-pass', { title: '눈보라 고개', sub: '행렬과 함께 마지막 고개에 들어섰다' }));
+    if (frost === 7) scenes.push(morning(BLIZZARD_LOST_AT, 'blizzard-pass', { title: '눈보라', sub: '한 걸음 앞도 보이지 않는다 · 행렬을 놓쳤다' }));
+    if (frost === 9) scenes.push(morning(PASS_NIGHT_AT, 'blizzard-pass', { title: '그날 밤', sub: '고개 마루의 모닥불' }));
+    if (frost === 10) scenes.push(morning(FORK_MORNING_AT, 'white-spring-fork', { title: '하얀 샘 갈림길', sub: '고개를 넘었다' }));
+  }
   // 퀘스트 11: 고백한 모르간을 데리고 강가의 에반에게 간다.
   if (step?.moveTo === 'riverbank') {
     scenes.push(morning(RIVERBANK_HERO, 'ferry-village', { title: '강가', sub: '모르간을 데리고 에반에게 갔다' }));
@@ -122,6 +132,9 @@ export function completionScenes(completed: QuestDef, next?: QuestDef): TalkScen
         { kind: 'callout', text: `퀘스트 완료: ${completed.title} · 3장 끝${next ? ` → 4장 ${next.title}` : ''}` },
         morning({ x: SOUTHEAST_FORK.x - 140, y: SOUTHEAST_FORK.y + 40 }, 'pond-village', { title: '흰 꽃이 지나간 길', sub: '3장 끝' }),
       ];
+    // 4장 메인 3: 갈림길에서 행렬과 헤어지며 4장을 마친다.
+    case FROST_CART_QUEST:
+      return [{ kind: 'callout', text: `퀘스트 완료: ${completed.title} · 4장 끝${next ? ` → ${next.title}` : ''}` }];
     // 퀘스트 8을 마치면 그날 밤으로 넘어간다(퀘스트 9: 진짜 종소리에 토비가 사라진다).
     case 'two-bells':
       return [morning(FERRY_NIGHT_START, 'ferry-village', THAT_NIGHT_CAPTION)];
@@ -160,6 +173,9 @@ export function inspectScenes(spot: InspectSpot, islandBefore: number | undefine
     // 4장 메인 1: 바위 더미를 깨면 길이 열린 야영지로 다시 들어간다(바위를 치우고 막지 않는다).
     case 'camp-rockfall':
       return !rockfallStands(state) ? [{ kind: 'reenter' }] : [];
+    // 4장 메인 3: 브람이 여울에 밧줄을 걸면 얇은 얼음이 막던 여울로 다시 들어간다(두더지가 얼음 위로 나온다).
+    case 'frozen-ford':
+      return fordRoped(state) ? [{ kind: 'reenter' }] : [];
     // 퀘스트 11: 종을 찾으면 등 뒤에서 창고 문이 열린다(모르간이 들어와 있고, 일꾼들은 물러났다).
     case 'warehouse-bell':
       return state['missing-bronze']?.step === 3 ? [{ kind: 'reenter' }] : [];

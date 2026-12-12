@@ -7,6 +7,7 @@ import { chapterPhase } from './chapterOne.ts';
 import { PASS_FIRE } from '../world/eastPass.ts';
 import { POND_FIRE } from '../world/pondVillage.ts';
 import { CAMP_FIRE } from '../world/refugeeCamp.ts';
+import { FORK_REST_SPOT, frostCartRestart } from './frostCart.ts';
 import type { QuestState } from './quests.ts';
 
 /**
@@ -19,7 +20,8 @@ import type { QuestState } from './quests.ts';
  * 이 파일은 Phaser를 쓰지 않아 tools/rest-points.test.mjs가 직접 불러 검사한다.
  */
 
-export type RestPointId = 'inn' | 'home' | 'shelter' | 'ferry-inn' | 'willow-inn' | 'pond-village' | 'refugee-camp' | 'jaeneomi-tavern';
+export type RestPointId = 'inn' | 'home' | 'shelter' | 'ferry-inn' | 'willow-inn' | 'pond-village' | 'refugee-camp' | 'jaeneomi-tavern'
+  | 'white-spring-fork';
 
 export interface RestPoint {
   id: RestPointId;
@@ -50,10 +52,21 @@ export const REST_POINTS: Record<RestPointId, RestPoint> = {
   'refugee-camp': { id: 'refugee-camp', name: '피난민 야영지 모닥불', map: 'refugee-camp', at: { x: CAMP_FIRE.x + 40, y: CAMP_FIRE.y + 130 } },
   // 4장: 재너미 주막 안, 카운터 앞 (메인 2 "역참의 정보상"에서 뒷방이 열린 뒤 주막 주인에게 말해 쉬어 간다)
   'jaeneomi-tavern': { id: 'jaeneomi-tavern', name: '재너미 주막', map: 'in-jaeneomi-tavern', at: { x: 980, y: 640 } },
+  // 4장: 하얀 샘 갈림길의 바위 그늘 (메인 3 "서리 수레"를 마친 뒤 그 자리의 "쉬기"로 쉬어 간다)
+  'white-spring-fork': { id: 'white-spring-fork', name: '하얀 샘 갈림길 쉼터', map: 'white-spring-fork', at: { x: FORK_REST_SPOT.x, y: FORK_REST_SPOT.y + 70 } },
 };
 
 /** 시온의 집 침대 앞의 "쉬기" 자리 */
 export const HOME_BED_SPOT = { id: 'rest-home', ...interiorArtPoint(home, 1000, 520), radius: 95, markerHeight: 150 };
+
+/**
+ * 사람 없이 그 자리의 "쉬기"로 쉬는 곳(자리 id → 쉬는 곳). 시온의 집 침대와 하얀 샘 갈림길 쉼터.
+ * 갈림길 쉼터의 자리는 메인 3을 마친 뒤에만 무대(world/stages/whiteSpringFork.ts)가 내놓는다.
+ */
+export const REST_SPOTS: Readonly<Record<string, RestPointId>> = {
+  [HOME_BED_SPOT.id]: 'home',
+  [FORK_REST_SPOT.id]: 'white-spring-fork',
+};
 
 const clinic = INTERIORS.find((i) => i.id === 'clinic')!;
 
@@ -123,6 +136,8 @@ const STORY_RESTARTS: readonly ((state: QuestState) => StoryRestart | undefined)
   state => at('연못골 어귀', 'pond-village', pondRestart(state)),
   // 서브 「카야의 덫」: 뒷숲의 일을 하는 동안에는 연못골 북쪽 숲길 입구에서 다시 일어난다.
   state => at('연못골 북쪽 숲길 입구', 'pond-village', backwoodRestart(state)),
+  // 4장 메인 3: 눈보라 고개를 넘는 동안에는 고개 안(어귀·여울 기슭·고개 마루)에서 다시 일어난다.
+  state => { const r = frostCartRestart(state); return r && at(r.name, 'blizzard-pass', r.at); },
 ];
 
 function at(name: string, map: MapId, point: Point | undefined): StoryRestart | undefined {

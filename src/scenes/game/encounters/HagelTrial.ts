@@ -1,0 +1,209 @@
+// 4장 메인 3 「서리 수레」 단계 7의 하겔의 시험 (docs/story-chapter4.md "하겔"): 서리 수레를 지키는 버티기.
+// 눈보라 속 결계 자리에 들어서면 경고 → 결계 → 하겔이 걸어 나오고, 진행 막대가 다 찰 때까지 수레를 지킨다.
+// 규칙은 순수 combat/hagelTrial.ts, 기술 그림과 수레는 눈보라 고개 연출(world/stages/blizzardPass.ts)이 그린다.
+// 하겔은 쓰러뜨릴 수 없는 적(Enemy)으로, 이 사건이 매 프레임 자리와 몸짓을 정해 준다(Enemy.script).
+// 수레에 기술이 세 번 닿으면 하겔이 "지키지 못했군. 다시"라며 처음부터 다시 건다(잔광 없음). 시온이 쓰러지면 보통처럼 쓰러진다.
+// 진행 막대가 차고 시온이 수레 앞 표시에 서면 수레가 서리로 흩어지고 짧은 연출 뒤 처치 사건을 기록한다.
+import { insideArena } from '../../../combat/bossArena.ts';
+import { BOSS } from '../../../combat/bossPattern.ts';
+import { HAGEL, HagelTrialRun, keepWallSide } from '../../../combat/hagelTrial.ts';
+import type { HagelEvent } from '../../../combat/hagelTrial.ts';
+import { hagelGuardSteps, hagelTrialActive } from '../../../story/frostCart.ts';
+import { HAGEL_ARENA, HAGEL_RISE } from '../../../world/blizzardPass.ts';
+import type { Enemy } from '../../../combat/Enemy';
+import type { Encounter, EncounterDefinition, EncounterHost } from './Encounter';
+
+/** 수레 앞을 막아선 뒤 수레가 흩어지는 것을 보여 주고 연출로 넘어가기까지 (ms) */
+const GUARD_PAUSE_MS = 1700;
+
+export class HagelTrial implements Encounter<Enemy> {
+  run?: HagelTrialRun;
+  hagel?: Enemy;
+  warningEnd?: number;
+  /** 수레 앞을 막아선 때 */
+  private guardedAt?: number;
+  private scripted = false;
+  private readonly host: EncounterHost<Enemy>;
+
+  constructor(host: EncounterHost<Enemy>) {
+    this.host = host;
+  }
+
+  quietMap(): boolean {
+    return hagelTrialActive(this.host.quests(), this.host.mapId);
+  }
+
+  owns(enemy: Enemy): boolean {
+    return enemy === this.hagel;
+  }
+
+  afterHero(now: number, dt: number): void {
+    const host = this.host;
+    const painter = host.blizzard();
+    if (!hagelTrialActive(host.quests(), host.mapId)) {
+      if (this.run) this.clear();
+      return;
+    }
+    const hero = host.hero();
+    if (!hero || !host.heroAlive() || host.cutscene() || host.talking() || host.traveling()) return;
+    if (this.guardedAt !== undefined) {
+      host.stopHero();
+      if (!this.scripted && now - this.guardedAt >= GUARD_PAUSE_MS) {
+        this.scripted = true;
+        host.playScript(hagelGuardSteps(), () => this.finish());
+      }
+      return;
+    }
+    if (!this.run && this.warningEnd === undefined && insideArena(HAGEL_ARENA, hero.x, hero.y)) {
+      this.warningEnd = now + BOSS.warningMs;
+      host.showWarning(HAGEL.name, now, '서리 수레를 지키세요');
+      host.openArena(HAGEL_ARENA);
+      host.shake(BOSS.warningMs * .3, .003);
+      host.clearMapFoes();
+      host.callout('눈보라 속에서 거대한 방패가 먼저 보인다…');
+    }
+    if (this.warningEnd !== undefined) {
+      host.updateWarning(now);
+      if (now < this.warningEnd) return;
+      this.warningEnd = undefined;
+      host.hideWarning();
+      host.closeArena();
+      this.start(now);
+    }
+    const run = this.run;
+    const hagel = this.hagel;
+    if (!run || !hagel) return;
+    for (const event of run.step(now, dt, hero, host.heroDodging())) this.handle(event, now);
+    // 솟은 땅은 시온을 처음 있던 쪽에 붙잡아 둔다(끝을 돌아가는 것은 된다).
+    if (run.wall) {
+      const back = keepWallSide(run.wall, hero);
+      if (back && host.walkable(back.x, back.y)) host.placeHero(back);
+    }
+    hagel.script(run.hagel, run.facing, run.walking, dt * 1000);
+    const final = run.phase === 'final' ? Math.min(1, (now - run.phaseAt) / HAGEL.final.windupMs) : undefined;
+    host.holdoutBar(run.phase === 'final' ? 1 : run.progress, '서리 수레 지키기',
+      run.phase === 'final' ? '수레 앞을 막아서라' : `수레 ${HAGEL.cartHitsToFail - run.cartHits}/${HAGEL.cartHitsToFail}`);
+    painter?.trial({
+      now, hagel: run.hagel, facing: run.facing, cast: run.cast, elapsed: run.castElapsed(now), wall: run.wall,
+      cartHits: run.cartHits, final, failed: run.phase === 'failed',
+    });
+  }
+
+  /** 시온이 쓰러졌다: 시험을 거두고 하겔을 숨긴다 (다시 일어나면 처음부터) */
+  heroDown(): void {
+    this.clear();
+  }
+
+  destroy(): void {
+    this.host.blizzard()?.trial(undefined);
+  }
+
+  private start(now: number): void {
+    const host = this.host;
+    this.run = new HagelTrialRun(now);
+    const hagel = this.hagel = host.spawnStory('hagel', HAGEL_RISE.x, HAGEL_RISE.y, HAGEL.level);
+    // 쓰러뜨릴 수 없다: 무엇에 맞아도 체력이 깎이지 않는다.
+    hagel.character.hpFloor = hagel.character.maxHp;
+    hagel.setContactRule(hero => {
+      const result = this.run?.bladeContact(host.now(), hero) ?? 'quiet';
+      if (result === 'shaken') return { blocked: true, popup: '흔들렸다!', color: '#ffe7a3', heavy: true };
+      if (result === 'blocked') return { blocked: true, popup: '막힘', color: '#bfe8ff' };
+      if (result === 'glance') return { blocked: true, popup: '꿈쩍도 않는다', color: '#d6dde3' };
+      return { blocked: true };
+    });
+    host.callout('하겔: 뒤를 맡았다고 들었다. 지켜 봐라.');
+  }
+
+  private handle(event: HagelEvent, now: number): void {
+    const host = this.host;
+    const run = this.run!;
+    switch (event.kind) {
+      case 'skill':
+        if (event.skill === 'rise') host.callout('발밑이 갈라진다!');
+        else if (event.skill === 'shove') host.callout('하겔이 방패를 앞세운다! 옆으로 비켜라');
+        else if (event.skill === 'wall' && run.count <= 2) host.callout('하겔이 방패를 땅에 박는다 · 옆이나 뒤로 돌아라');
+        break;
+      case 'spike-hero':
+        host.dust(event.at.x, event.at.y, 8, now, 60);
+        if (event.hit) {
+          host.groundHit({
+            name: HAGEL.name, level: HAGEL.level, damage: HAGEL.spikes.damage, what: '서리 쐐기', from: run.hagel, push: .6,
+            slow: { scale: HAGEL.spikes.slowScale, ms: HAGEL.spikes.slowMs, callout: '서리 쐐기에 발이 얼어붙었다' }, color: '#bfe4ff',
+          });
+        }
+        break;
+      case 'rise':
+        host.shake(260, .007);
+        if (event.heroHit) {
+          const hero = host.hero()!;
+          host.groundHit({
+            name: HAGEL.name, level: HAGEL.level, damage: HAGEL.rise.damage, what: '솟는 땅',
+            from: { x: hero.x - event.push.x * 100, y: hero.y - event.push.y * 100 }, push: HAGEL.rise.push, color: '#e2c7a3',
+          });
+        }
+        break;
+      case 'shove-hero':
+        if (event.hit) {
+          const hero = host.hero()!;
+          host.groundHit({
+            name: HAGEL.name, level: HAGEL.level, damage: HAGEL.shove.damage, what: '방패 밀치기',
+            from: { x: hero.x - event.push.x * 100, y: hero.y - event.push.y * 100 }, push: HAGEL.shove.push, color: '#ffb47a',
+          });
+        }
+        break;
+      case 'cart-hit':
+        host.shake(220, .006);
+        host.flash(0xcfe6f7, .25, 200);
+        if (event.by !== 'final' && event.count < HAGEL.cartHitsToFail) host.callout(`서리 수레에 금이 갔다 (${event.count}/${HAGEL.cartHitsToFail})`);
+        break;
+      case 'shaken':
+        host.callout('하겔의 자세가 흔들렸다!');
+        break;
+      case 'fail':
+        host.callout('하겔: 지키지 못했군. 다시.');
+        break;
+      case 'restart':
+        host.callout('하겔이 다시 방패를 든다');
+        break;
+      case 'final':
+        host.callout('하겔이 수레를 향해 방패를 높이 든다! 수레 앞을 막아서라');
+        break;
+      case 'guarded':
+        this.guardedAt = now;
+        host.stopHero();
+        host.blizzard()?.crumbleFrostCart(now);
+        host.flash(0xeef7ff, .5, 500);
+        host.shake(300, .006);
+        break;
+    }
+  }
+
+  /** 연출이 끝났다: 결계를 걷고 하겔을 거두고, 시험을 마친 것으로 기록한다 */
+  private finish(): void {
+    const host = this.host;
+    host.hideBossBar();
+    host.liftArena();
+    if (this.hagel) host.vanish(this.hagel);
+    this.hagel = undefined;
+    host.blizzard()?.trial(undefined);
+    this.run = undefined;
+    host.record({ type: 'kill', map: host.mapId, monster: 'hagel', encounter: 'hagel-trial' });
+  }
+
+  private clear(): void {
+    const host = this.host;
+    if (this.hagel) host.vanish(this.hagel);
+    this.hagel = undefined;
+    this.run = undefined;
+    this.warningEnd = undefined;
+    this.guardedAt = undefined;
+    this.scripted = false;
+    host.blizzard()?.trial(undefined);
+  }
+}
+
+export const HAGEL_TRIAL_ENCOUNTER: EncounterDefinition<Enemy, HagelTrial> = {
+  id: 'hagel-trial',
+  preloadSpawns: (quests, map) => hagelTrialActive(quests, map) ? [{ key: 'hagel' }] : [],
+  create: host => new HagelTrial(host),
+};

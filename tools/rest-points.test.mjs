@@ -4,11 +4,11 @@ import { MAPS, findExit, walkable } from '../src/world/maps.ts';
 import { findInteractable } from '../src/world/interactables.ts';
 import { CLINIC_BED_SPOT, HERB_BONUS_RATIO, HOME_BED_SPOT, herbBonus, REST_POINTS, canRest, parseRestPoint, serializeRestPoint } from '../src/story/restPoints.ts';
 
-test('쉬는 곳(여관·시온의 집·고개 쉼터·나루 여관·버들목 여관·연못골 모닥불·피난민 야영지 모닥불)에서 다시 시작하는 자리는 걸을 수 있는 곳이고, 출구나 나가기 버튼 바로 앞이 아니다', () => {
+test('쉬는 곳(여관·시온의 집·고개 쉼터·나루 여관·버들목 여관·연못골 모닥불·피난민 야영지 모닥불·하얀 샘 갈림길 쉼터)에서 다시 시작하는 자리는 걸을 수 있는 곳이고, 출구나 나가기 버튼 바로 앞이 아니다', () => {
   for (const point of Object.values(REST_POINTS)) {
     const map = MAPS[point.map];
     // 마을과 나루의 쉬는 곳은 실내(나루 여관은 원화 실내 indoorThreshold), 2장의 고개 쉼터와 3장의 연못골 모닥불, 4장의 피난민 야영지 모닥불은 바깥
-    const outside = { shelter: 'east-pass', 'pond-village': 'pond-village', 'refugee-camp': 'refugee-camp' }[point.id];
+    const outside = { shelter: 'east-pass', 'pond-village': 'pond-village', 'refugee-camp': 'refugee-camp', 'white-spring-fork': 'white-spring-fork' }[point.id];
     assert.ok(outside ? point.map === outside : map?.interior || map?.indoorThreshold, point.id);
     assert.equal(walkable(map, point.at.x, point.at.y), true, point.id);
     assert.equal(findExit(map, point.at.x, point.at.y), undefined, point.id);

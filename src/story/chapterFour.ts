@@ -11,6 +11,10 @@ import { CAMP_BACK_TRACKS, CAMP_FIRE, DESERTER_HOLLOW, PRACTICE_BARRICADE, ROCKF
 import { CART_ARRIVALS, CART_SPOTS, RAZEN_MAP_TABLE, RAZEN_SPOT, STATION_YARD, TAVERN_KEEPER_SPOT } from '../world/jaeneomiStation.ts';
 import { MESSAGE_BOX, POST_BREACH, POST_COURT, POST_GATE } from '../world/messengerPost.ts';
 import type { RenDebt } from './chapterThree.ts';
+import {
+  FROST_CART_INSPECTIONS, FROST_CART_SPOT_LABELS, bramWalksAlong, columnLeftStation, frostCartDialogue, frostCartKillCounts,
+  frostCartPlaces, frostCartSpawns, frostCartSpawnsAnyStep, frostCartSpots, type FrostCartPerson,
+} from './frostCart.ts';
 
 /**
  * 4장 메인 1 「행렬의 뒤」와 메인 2 「역참의 정보상」 (docs/story-chapter4.md): 사람 배치, 살펴보는 자리, 단계별 몬스터, 평소 대사.
@@ -125,6 +129,9 @@ export const CHAPTER_FOUR_CAST: readonly NpcDef[] = [PIO, HANNA, ORSA, BRAM, ...
 
 const at = (def: NpcDef, p: Point, facing?: NpcDef['facing']): NpcDef => ({ ...def, x: p.x, y: p.y, ...(facing ? { facing } : {}) });
 
+/** 「서리 수레」에 서는 사람들의 정의 */
+const FROST_CART_DEFS: Record<FrostCartPerson, NpcDef> = { bram: BRAM, pio: PIO, hanna: HANNA, orsa: ORSA, toma: TOMA };
+
 function ridgeNpcs(step: number): NpcDef[] {
   // 수레 밑에 웅크린 피오: 늑대를 쫓아내고 말을 걸면 고개 쪽(행렬)으로 달아난다.
   if (step <= 2) return [{ ...PIO }];
@@ -142,7 +149,8 @@ function ridgeNpcs(step: number): NpcDef[] {
  */
 export function bramFightsAlong(state: QuestState, map: MapId): boolean {
   const step = refugeeStep(state);
-  return map === 'frost-ridge-road' && (step === 6 || step === 7);
+  // 메인 3 「서리 수레」: 눈보라 고개의 눈사태 길부터 여울의 두더지까지 함께 걷는다(story/frostCart.ts).
+  return (map === 'frost-ridge-road' && (step === 6 || step === 7)) || bramWalksAlong(state, map);
 }
 
 /** 고갯길에서 곰과 싸우는 차례인지 (encounters/FrostMane.ts) */
@@ -164,6 +172,9 @@ function campNpcs(step: number, state: QuestState): NpcDef[] {
 /** 4장 맵이면 그 맵의 사람들, 아니면 undefined (3장 배치를 그대로 쓴다) */
 export function chapterFourNpcs(state: QuestState, map: MapId): NpcDef[] | undefined {
   if (STATION_MAPS.has(map)) return stationNpcs(state, map);
+  // 메인 3 「서리 수레」의 눈보라 고개와 하얀 샘 갈림길: 자리는 story/frostCart.ts가 정한다.
+  const frost = frostCartPlaces(state, map);
+  if (frost) return frost.map(p => at(FROST_CART_DEFS[p.id], p.at, p.facing));
   if (map !== 'frost-ridge-road' && map !== 'refugee-camp') return undefined;
   const step = refugeeStep(state);
   if (step === undefined) return [];
@@ -272,7 +283,7 @@ export function chapterFourSpawns(state: QuestState, map: MapId): ChapterFourSpa
   if (map === 'refugee-camp' && step === 9) {
     return HOLLOW_WOLVES.map((p, i) => ({ key: 'frost-wolf', ...p, level: HOLLOW_WOLF_LEVEL, id: `hollow-wolf-${i}` }));
   }
-  return postSpawns(state, map);
+  return [...postSpawns(state, map), ...frostCartSpawns(state, map)];
 }
 
 /**
@@ -281,6 +292,7 @@ export function chapterFourSpawns(state: QuestState, map: MapId): ChapterFourSpa
  */
 export function chapterFourKillCounts(state: QuestState, map: MapId, kind: string | undefined, storyFoe: boolean): boolean {
   if (!storyFoe && map === 'messenger-post' && !postKillCounts(state, kind)) return false;
+  if (!frostCartKillCounts(state, map, kind, storyFoe)) return false;
   if (storyFoe || kind !== 'frost-wolf') return true;
   const step = refugeeStep(state);
   return !((map === 'frost-ridge-road' && step === 1) || (map === 'refugee-camp' && step === 9));
@@ -291,7 +303,7 @@ export function chapterFourSpawnsAnyStep(map: MapId): MapEnemySpawn[] {
   if (map === 'frost-ridge-road') return [{ key: 'frost-wolf', ...CART_WOLVES[0]! }];
   if (map === 'refugee-camp') return [{ key: 'frost-wolf', ...HOLLOW_WOLVES[0]! }];
   if (map === 'messenger-post') return [{ key: 'snow-mole', ...POST_MOLES[0]! }, { key: 'rock-shell', ...POST_SHELLS[0]! }];
-  return [];
+  return frostCartSpawnsAnyStep(map);
 }
 
 // ---------------------------------------------------------------- 살펴보는 자리
@@ -315,6 +327,7 @@ export const CHAPTER_FOUR_SPOT_LABELS: Record<string, string> = {
   'story-post-gate': '◆ 무너진 초소 정문',
   'story-message-box': '◆ 전언 상자',
   'story-razen-maps': '◆ 라젠의 지도',
+  ...FROST_CART_SPOT_LABELS,
 };
 
 /** 지금 단계에서 살펴볼 자리 */
@@ -324,7 +337,7 @@ export function chapterFourSpots(state: QuestState, map: MapId): Interactable[] 
   return [
     ...(progress?.status === 'active' ? SPOTS.filter(s => s.map === map && s.step === (progress.step ?? 0)) : []),
     ...(station?.status === 'active' ? STATION_SPOTS.filter(s => s.map === map && s.step === (station.step ?? 0)) : []),
-  ].map(s => ({ ...s.at }));
+  ].map(s => ({ ...s.at })).concat(frostCartSpots(state, map));
 }
 
 const hero = (text: string): DialogueLine => ({ speaker: HERO_NAME, portrait: 'hero-neutral', text });
@@ -385,6 +398,8 @@ export const CHAPTER_FOUR_INSPECTIONS: Record<string, DialogueLine[]> = {
     hero('(미렐이라는 치유사가 리네아를 살릴 수 있을지도 몰라. 시아는… 저 검은 점 너머에 있어.)'),
     hero('(지금은 갈 수 없는 길이야. 먼저 하얀 샘으로. 눈보라 고개를 넘자.)'),
   ],
+  // 메인 3 「서리 수레」 (story/frostCart.ts)
+  ...FROST_CART_INSPECTIONS,
 };
 
 // ---------------------------------------------------------------- 평소 대사
@@ -393,6 +408,11 @@ export const CHAPTER_FOUR_INSPECTIONS: Record<string, DialogueLine[]> = {
 export function chapterFourDialogue(npc: NpcId, state: QuestState): DialogueLine[] | undefined {
   const step = refugeeStep(state);
   if (step === undefined) return undefined;
+  // 메인 3 「서리 수레」로 행렬이 역참을 떠난 뒤에는 그 퀘스트가 정한다.
+  if (npc in FROST_CART_DEFS) {
+    const frost = frostCartDialogue(npc as FrostCartPerson, state);
+    if (frost) return frost;
+  }
   const done = step === Infinity;
   switch (npc) {
     case 'pio':
@@ -523,6 +543,8 @@ function stationNpcs(state: QuestState, map: MapId): NpcDef[] {
   if (map === 'in-jaeneomi-tavern') return [{ ...TAVERN_KEEPER }];
   if (map === 'in-jaeneomi-backroom') return step >= 7 ? [{ ...RAZEN }] : [];
   if (map !== 'jaeneomi-station') return [];
+  // 메인 3 「서리 수레」: 브람과 첫 대화를 마치면 행렬은 눈보라 고개로 떠나고 역참지기만 남는다.
+  if (columnLeftStation(state)) return [{ ...GORD }];
   const families = STATION_FAMILIES.map((id, i) => {
     const facing = cartSettled(state, i) ? (i === 1 ? 'right' : 'left') : 'right';
     return at(FAMILY_DEFS[id], familySpot(state, i), facing);

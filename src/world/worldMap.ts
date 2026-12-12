@@ -12,7 +12,8 @@ import type { MapId } from './maps.ts';
 
 export type RegionId = 'village' | 'south-field' | 'west-forest' | 'east-stream' | 'north-ruins' | 'east-pass' | 'reed-swamp' | 'ferry-village' | 'abandoned-foundry' | 'mist-island' | 'east-bank'
   | 'river-road' | 'willow-village' | 'willow-field' | 'pilgrim-road' | 'pond-village' | 'pond-backwood'
-  | 'frost-ridge-road' | 'refugee-camp' | 'jaeneomi-station' | 'messenger-post';
+  | 'frost-ridge-road' | 'refugee-camp' | 'jaeneomi-station' | 'messenger-post'
+  | 'blizzard-pass' | 'white-spring-fork';
 
 export interface Region {
   id: RegionId;
@@ -53,6 +54,9 @@ export const REGIONS: Region[] = [
   // 4장 메인 2 "역참의 정보상": 야영지 동쪽 고개 너머의 역참 마을과 그 뒤 언덕의 전령 초소.
   { id: 'jaeneomi-station', name: '재너미 역참', mapId: 'jaeneomi-station', gx: 12, gy: 2, tint: 0xe9edf0 },
   { id: 'messenger-post', name: '전령 초소 언덕', mapId: 'messenger-post', gx: 12, gy: 1, tint: 0xdfe4e8 },
+  // 4장 메인 3 "서리 수레": 역참 동쪽의 마지막 고개와 그 아래 갈림길.
+  { id: 'blizzard-pass', name: '눈보라 고개', mapId: 'blizzard-pass', gx: 13, gy: 2, tint: 0xf0f4f8 },
+  { id: 'white-spring-fork', name: '하얀 샘 갈림길', mapId: 'white-spring-fork', gx: 14, gy: 2, tint: 0xeef2f5 },
   // 헤르만의 서신 뒤에 열리는 베르넬의 유적 (docs/story-chapter1.md). 아직 맵이 없다.
   { id: 'north-ruins', name: '북쪽 유적', gx: 0, gy: -1 },
 ];
@@ -79,6 +83,8 @@ export const ROUTES: Array<[RegionId, RegionId]> = [
   ['frost-ridge-road', 'refugee-camp'],
   ['refugee-camp', 'jaeneomi-station'],
   ['jaeneomi-station', 'messenger-post'],
+  ['jaeneomi-station', 'blizzard-pass'],
+  ['blizzard-pass', 'white-spring-fork'],
 ];
 
 /** 맵이 속한 지역. */

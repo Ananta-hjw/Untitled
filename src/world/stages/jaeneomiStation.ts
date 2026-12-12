@@ -7,6 +7,7 @@ import { preloadNpcs } from '../../entities/Npc';
 import {
   CHAPTER_FOUR_CAST, STATION_FAMILIES, STATION_WALKERS, columnAtStation, familySpot, messageBoxThere, postOpen, stationCartAt,
 } from '../../story/chapterFour';
+import { columnLeftStation } from '../../story/frostCart';
 import { STATION_CART_WIDTH } from '../jaeneomiStation';
 import { MESSAGE_BOX, POST_BREACH, POST_WALLS } from '../messengerPost';
 import { loadStageImage, placeCart, syncChapterFourPeople } from './frostRidge';
@@ -46,7 +47,8 @@ export const STATION_STAGE: StageDefinition = {
         const at = stationCartAt(ctx.quests, i);
         // 사람이 걸어가는 동안은 수레가 사람 뒤를 따라간다(사람과 수레의 간격은 처음과 끝이 같다).
         const p = npc && ctx.isLeaving(npc) ? { x: npc.x - (spot.x - at.x), y: npc.y - (spot.y - at.y) } : at;
-        cart.setPosition(p.x, p.y).setDepth(p.y);
+        // 메인 3: 행렬이 눈보라 고개로 떠나면 수레도 없다.
+        cart.setPosition(p.x, p.y).setDepth(p.y).setVisible(columnAtStation(ctx.quests) && !columnLeftStation(ctx.quests));
       });
     };
     const sync = () => {
@@ -57,14 +59,17 @@ export const STATION_STAGE: StageDefinition = {
     return {
       sync,
       update() {
-        if (!defsShown || ctx.previewing || !columnAtStation(ctx.quests)) return;
+        if (!defsShown || ctx.previewing || !columnAtStation(ctx.quests) || columnLeftStation(ctx.quests)) return;
         placeCarts();
         // 새 자리까지 걸어간 사람은 그 자리에 다시 선다.
         if (STATION_FAMILIES.some(id => !ctx.npcById(id)) || !ctx.npcById('pio')) syncChapterFourPeople(ctx, walks);
       },
       exitBlock: (exit, quests) => exit.to === 'messenger-post' && !postOpen(quests)
         ? '전령 초소 언덕에 오를 일은 아직 없다'
-        : undefined,
+        // 메인 3: 행렬과 함께 떠나기 전(브람과 첫 대화 전)에는 눈보라 고개로 가지 않는다.
+        : exit.to === 'blizzard-pass' && !columnLeftStation(quests)
+          ? '눈보라 고개는 행렬과 함께 넘는다'
+          : undefined,
       destroy: () => { for (const c of carts) c?.destroy(); },
     } satisfies MapStage;
   },

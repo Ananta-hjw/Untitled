@@ -41,8 +41,8 @@ export type QuestId = 'ruan-training' | 'ruan-dodge' | 'ruan-parry' | 'ruan-fiel
   | 'white-flower-mark' | 'river-end-promise' | 'undying-garden'
   // 3장 서브 1·2 (docs/story-chapter3.md "서브 퀘스트 (2개)", story/chapterThreeSides.ts)
   | 'arin-flowerpot' | 'kaya-snares'
-  // 4장 메인 1·2 (docs/story-chapter4.md, story/chapterFour.ts)
-  | 'refugee-column' | 'station-informant';
+  // 4장 메인 1·2·3 (docs/story-chapter4.md, story/chapterFour.ts, story/frostCart.ts)
+  | 'refugee-column' | 'station-informant' | 'frost-cart';
 
 /** 게임에서 일어나서 퀘스트 목표를 채우는 일 */
 export type QuestEvent =
@@ -59,7 +59,9 @@ export type QuestEvent =
 /** 특정 싸움에서 쓰러뜨린 적만 세는 목표: 1장 습격, 퀘스트 12의 늪 중간 보스 "진흙 아가리", 3장 메인 3의 "시들지 않는 정원지기", 3장 서브 "카야의 덫"의 샘터 버티기 */
 export type QuestEncounter = 'village-raid' | 'swamp-maw' | 'mist-holdout' | 'undying-gardener' | 'spring-holdout'
   // 4장 메인 1: 브람과의 오해의 결투, 브람과 나란히 싸우는 서리갈기 곰
-  | 'bram-duel' | 'frost-mane';
+  | 'bram-duel' | 'frost-mane'
+  // 4장 메인 3: 하겔의 시험 (서리 수레 버티기, 쓰러뜨리지 않는다)
+  | 'hagel-trial';
 
 /** 살펴보기 지점 (story/chapterOne.ts의 SPOTS) */
 export type InspectSpot =
@@ -89,7 +91,9 @@ export type InspectSpot =
   // 4장 메인 1 "행렬의 뒤" (story/chapterFour.ts)
   | 'cart-tracks' | 'camp-back-tracks' | 'practice-barricade' | 'camp-rockfall'
   // 4장 메인 2 "역참의 정보상" (story/chapterFour.ts)
-  | 'post-gate' | 'message-box' | 'razen-maps';
+  | 'post-gate' | 'message-box' | 'razen-maps'
+  // 4장 메인 3 "서리 수레" (story/frostCart.ts): 눈사태 길은 살펴보는 자리가 아니라 수레를 세 번 바위 그늘에 숨기면 센다
+  | 'avalanche-road' | 'frozen-ford';
 
 export interface QuestObjective {
   /** 추적 표시에 나오는 글 (예: "남쪽 들판의 슬라임") */
@@ -1653,6 +1657,107 @@ export const QUESTS: QuestDef[] = [
       ],
     },
     done: [narrate('재너미 역참', '브람이 고개 쪽 하늘을 올려다보았다. 눈구름이 낮게 깔려 있었다.')],
+  },
+  // ---------------------------------------------------------------- 4장 메인 3 (docs/story-chapter4.md, story/frostCart.ts)
+  {
+    // 역참의 정보상을 마치면 저절로 받는다. 작은 단락 셋: 알리지 않은 길 · 행렬의 뒤(중간 보상) · 방패 문양.
+    // 단계 0의 대화 뒤 행렬과 함께 눈보라 고개의 아침으로, 단계 6의 대화 뒤 눈보라가 짙어지고(서리 수레),
+    // 단계 8의 대화 뒤 고개 마루의 밤으로, 단계 9의 대화 뒤 하얀 샘 갈림길의 아침으로 넘어간다(story/talkScenes.ts).
+    // 단계 1은 눈사태 길에서 수레를 세 번 바위 그늘로 이끌면(encounters/AvalancheRoad.ts), 단계 7은 하겔의 시험을 버티면 센다
+    // (encounters/HagelTrial.ts, 하겔은 쓰러지지 않는다).
+    id: 'frost-cart', title: '서리 수레', giver: 'bram', main: true, requires: 'station-informant', completeOnTarget: true, turnIn: 'bram',
+    objective: { label: '역참의 브람과 이야기하기', need: 1, event: 'talk', npc: 'bram' },
+    sections: [
+      { title: '알리지 않은 길', steps: 6 },
+      { title: '행렬의 뒤', steps: 3 },
+      { title: '방패 문양', steps: 5 },
+    ],
+    steps: [
+      { label: '역참의 브람과 이야기하기', need: 1, event: 'talk', npc: 'bram', lines: [
+        bramLine('채비는 끝났다. 해 뜨면 눈보라 고개로 간다.'),
+        bramLine('고개 초입에 눈사태 길이 있다. 비탈의 눈더미가 우르르 무너지는 데야. 무너지기 전에 땅이 먼저 운다.'),
+        bramLine('소리가 나면 수레를 길가 바위 그늘로 끌어 넣어. 사람은 굴러서라도 빠지면 되지만, 수레는 못 구른다.'),
+        hero('토마 씨 수레가 제일 무겁죠. 그건 제가 끌게요.'),
+        bramLine('…앞은 내가 본다. 뒤는 너다. 가자.'),
+      ] },
+      { label: '눈사태 길에서 수레를 바위 그늘로 이끌기 (세 번)', need: 1, event: 'inspect', spot: 'avalanche-road', map: 'blizzard-pass' },
+      { label: '여울 앞의 토마와 이야기하기', need: 1, event: 'talk', npc: 'toma', lines: [
+        tomaLine('…살았다. 세 번째 무너질 땐 바퀴가 눈에 반쯤 묻혔었는데.'),
+        tomaLine('애들이 수레 안에서 숨도 못 쉬고 있었소. 이제 울고 웃고 난리요. 고맙소, 젊은이.'),
+        narrate('눈보라 고개', '행렬의 앞이 얼어붙은 개울 앞에서 멈춰 섰다. 개울 한가운데 여울만 얼음이 얇게 덮여 있다.'),
+        tomaLine('저 여울을 건너야 고개 마루요. 브람 영감이 밧줄을 건다고 했는데…'),
+      ] },
+      { label: '얼어붙은 여울 살펴보기', need: 1, event: 'inspect', spot: 'frozen-ford', map: 'blizzard-pass' },
+      { label: '여울 얼음 위의 눈더미 두더지', need: 3, event: 'kill', map: 'blizzard-pass', monster: 'snow-mole' },
+      { label: '여울 건너편의 브람과 이야기하기', need: 1, event: 'talk', npc: 'bram', lines: [
+        bramLine('얼음 밑을 파먹던 놈들이다. 그냥 건넜으면 수레째 빠졌겠지.'),
+        hero('이 고개, 원래 이렇게 험해요? 눈사태에, 두더지에.'),
+        bramLine('…이 길은 원래 알리고 넘는 길이다. 고개에 지키는 놈이 있어. 위험한 데는 미리 표시를 해 두지.'),
+        bramLine('그런데 올해는 표시가 하나도 없더군. 알리지 않았다는 거다.'),
+        hero('지키는 사람이요?'),
+        bramLine('사람이라고 하기엔… 됐다. 행렬이 다 건너면 고개 마루까지 간다. 뒤를 부탁한다.'),
+      ] },
+      { label: '처진 오르사의 수레를 밀어 주기', need: 1, event: 'talk', npc: 'orsa', lines: [
+        orsaLine('바퀴가 눈 구덩이에 빠졌소. 다들 앞서 갔는데… 명부를 쥔 수레가 맨 뒤라니, 우습지.'),
+        hero('제가 밀게요. 오르사 씨는 고삐만 잡아 주세요.'),
+        narrate('눈보라 고개', '시온이 어깨로 수레 뒤를 밀었다. 바퀴가 한 번 헛돌고, 두 번째에 눈 구덩이를 넘었다.'),
+        narrate('눈보라 고개', '그 사이 바람이 바뀌었다. 하얀 눈보라가 고개를 덮어, 한 걸음 앞도 보이지 않는다.'),
+        orsaLine('시온? 어디 있소? …시온!'),
+      ] },
+      { label: '눈보라 속의 서리 수레 지키기', need: 1, event: 'kill', map: 'blizzard-pass', encounter: 'hagel-trial',
+        reward: { xp: 1000, gold: 380 } },
+      { label: '달려온 브람과 이야기하기', need: 1, event: 'talk', npc: 'bram', lines: [
+        hero('브람 씨, 저 사람… 브람 씨를 알아요. 계승자라고 했어요.'),
+        bramLine('…하겔이다. 이 고개를 지키는 놈. 시험하기 좋아하는 놈이지.'),
+        hero('수레는요? 아이들이—'),
+        bramLine('처음부터 없었다. 얼음과 흙으로 빚은 거다. 오르사는 무사해. 행렬은 고개 마루에서 기다린다.'),
+        bramLine('오늘 밤은 마루에서 묵는다. 불 피워 놓을 테니 와라.'),
+      ] },
+      { label: '고개 마루 모닥불의 브람과 이야기하기', need: 1, event: 'talk', npc: 'bram', lines: [
+        narrate('고개 마루', '행렬이 잠든 밤. 모닥불 곁에 브람과 시온만 남았다.'),
+        hero('계승자라고 했어요. 바르덴의 계승자.'),
+        narrate('고개 마루', '브람이 말없이 왼팔의 가죽 토시를 조금 걷는다. 살갗 아래 방패 모양의 문양이 희미하게 빛났다가 꺼진다.'),
+        bramLine('골라 달라고 한 적 없다. 안 쓴다.'),
+        hero('왜요? 그 힘이면 행렬을—'),
+        bramLine('사람은 칼로 지킨다. 칼이 안 되면 몸으로. 그다음은 없어.'),
+        bramLine('…오늘 너도 그랬지. 칼이 안 되니까 몸으로 섰다.'),
+        hero('….'),
+        bramLine('자라. 내일은 갈림길이다.'),
+      ] },
+      { label: '갈림길의 피오와 인사하기', need: 1, event: 'talk', npc: 'pio', lines: [
+        pioLine('형은 저쪽으로 가? 하얀 샘?'),
+        pioLine('…나 막대기로 연습 계속할 거야. 다음에 만나면 형이랑 겨뤄 볼 거야!'),
+        hero('그래. 그땐 봐주지 않을게.'),
+      ] },
+      { label: '갈림길의 한나와 인사하기', need: 1, event: 'talk', npc: 'hanna', lines: [
+        hannaLine('피오가 밤새 형 얘기만 했어요. 하겔인지 뭔지 큰 사람 앞에 섰다고.'),
+        hannaLine('이거 받아요. 길에서 먹을 거. …몸 조심해요. 다시 만날 거죠?'),
+      ] },
+      { label: '갈림길의 오르사와 인사하기', need: 1, event: 'talk', npc: 'orsa', lines: [
+        orsaLine('눈보라 속에서 이름을 불렀는데 대답이 없더군. 명부에서 지우는 줄 알았소.'),
+        orsaLine('명부에 행렬 사람만 적는 건 아니오. 행렬을 지킨 이름도 적지. 시온, 로웬. 여기 적어 두었소.'),
+      ] },
+      { label: '갈림길의 브람과 인사하기', need: 1, event: 'talk', npc: 'bram', lines: [
+        bramLine('행렬은 북동쪽 길로 간다. 넌 남동쪽, 하얀 샘이지.'),
+        hero('같이 와 줘서 고마웠어요. 브람 씨가 아니었으면 여기까지 못 왔어요.'),
+        bramLine('…그 칼 버릇, 누구한테 배웠는지는 다음에 묻지.'),
+        bramLine('뒤는 내가 맡는다. 넌 앞을 봐라.'),
+      ] },
+    ],
+    rewardXp: 1500, rewardGold: 500,
+    // 역참의 정보상의 끝(브람)에 이어서 듣는다.
+    offer: [bramLine('짐 꾸려 둬라. 떠날 때가 되면 내게 말하고.')],
+    reminder: [bramLine('떠날 채비가 되면 말해라. 눈보라 고개는 해가 높을 때 넘어야 한다.')],
+    // 단계: 0 브람 · 1 눈사태 길 · 2 토마 · 3 여울 · 4 두더지 · 5 브람 · 6 오르사 · 7 하겔 · 8 브람 · 9 브람(모닥불) · 10 피오 · 11 한나 · 12 오르사 · 13 브람
+    remindersByStep: {
+      toma: [{ steps: [1, 1], lines: [tomaLine('이 수레, 눈에 묻히면 끝이오. 땅이 울면 바위 그늘로.')] }],
+      bram: [
+        { steps: [6, 6], lines: [bramLine('오르사 수레가 뒤처졌다. 넌 뒤를 봐라.')] },
+        { steps: [10, 12], lines: [bramLine('인사부터 하고 와라. 행렬은 기다린다.')] },
+      ],
+      orsa: [{ steps: [10, 11], lines: [orsaLine('피오와 한나가 먼저 기다리오. 나는 명부를 마저 적고.')] }],
+    },
+    done: [narrate('하얀 샘 갈림길', '수레들이 북동쪽 길로 멀어졌다. 맨 뒤의 브람은 한 번도 돌아보지 않았다. 시온은 남동쪽 길로 돌아섰다.')],
   },
   // ---------------------------------------------------------------- 3장 서브 1·2 (docs/story-chapter3.md "서브 퀘스트 (2개)", story/chapterThreeSides.ts)
   {

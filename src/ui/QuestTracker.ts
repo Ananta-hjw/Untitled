@@ -5,7 +5,8 @@ import { NPCS } from '../world/npcs';
 import { CHAPTER_TWO_CAST, FOG_INNKEEPER, SUPPORTING_CAST } from '../world/chapterTwoNpcs';
 import { CHAPTER_END_NOTE, FERN, FISHING_ELDER } from '../story/chapterTwo';
 import { CHAPTER_THREE_CAST } from '../story/chapterThree';
-import { CHAPTER_FOUR_CAST, chapterFourMainTwoDone } from '../story/chapterFour';
+import { CHAPTER_FOUR_CAST } from '../story/chapterFour';
+import { frostCartDone } from '../story/frostCart';
 
 const FONT = 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
 // 보고할 사람의 이름: 1장 마을 사람, 2장 인물(페른, 도르, 나루 사람들), 3장 인물(버들목 사람들), 4장 인물(브람과 행렬)
@@ -34,7 +35,7 @@ export class QuestTracker {
   refresh(state: QuestState): void {
     const tracked = trackedQuests(state);
     // 마지막 장을 마치고 진행할 메인 퀘스트가 없으면, 이야기가 끝난 것이 아니라 다음 장이 준비 중임을 알린다.
-    const chapterEnd = chapterFourMainTwoDone(state) && !tracked.some(t => t.quest.main);
+    const chapterEnd = frostCartDone(state) && !tracked.some(t => t.quest.main);
     const lines = tracked.slice(0, chapterEnd ? MAX_LINES - 1 : MAX_LINES).map(({ quest, progress }) => {
       const tag = quest.main ? '◆ ' : '◇ ';
       if (progress.status === 'ready') return `${tag}${quest.title} · ${npcName(reportTo(quest))}에게 보고`;
