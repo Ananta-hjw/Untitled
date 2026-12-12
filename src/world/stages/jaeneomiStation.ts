@@ -1,28 +1,65 @@
-// 4장 메인 2 「역참의 정보상」의 맵 연출 (docs/story-chapter4.md): 재너미 역참, 주막과 뒷방, 전령 초소 언덕.
-// 역참의 수레 셋은 페른의 수레 그림을 빌리고, 수레를 이끄는 사람이 고드가 내준 자리로 걸어가면 수레도 따라간다.
-// 초소의 무너진 돌담과 전언 상자, 두더지 굴은 아직 그림이 없어 코드로 그린다(담이 막는 자리는 맵의 장애물이다).
 import type Phaser from 'phaser';
-import fernCartRepairedUrl from '../../assets/village/rowen/fern-cart-repaired.webp?url';
+import tavernExterior from '../../assets/chapter4/main2/post-village/objects/tavern.webp?url';
+import stationExterior from '../../assets/chapter4/main2/post-village/objects/station.webp?url';
+import moleMound from '../../assets/chapter4/main2/monsters/snowdrift-mole/mound-small.webp?url';
+import razenDie from '../../assets/chapter4/razen/relic-die.webp?url';
+import wagonUrl from '../../assets/chapter4/caravan/objects/wagon.webp?url';
+import type { NpcDef } from '../npcs';
 import { preloadNpcs } from '../../entities/Npc';
 import {
-  CHAPTER_FOUR_CAST, STATION_FAMILIES, STATION_WALKERS, columnAtStation, familySpot, messageBoxThere, postOpen, stationCartAt,
+  backroomOpen, razenRevealed, CHAPTER_FOUR_CAST, STATION_FAMILIES, STATION_WALKERS, columnAtStation, familySpot, messageBoxThere, postOpen, stationCartAt,
 } from '../../story/chapterFour';
 import { columnLeftStation } from '../../story/frostCart';
-import { STATION_CART_WIDTH } from '../jaeneomiStation';
-import { MESSAGE_BOX, POST_BREACH, POST_WALLS } from '../messengerPost';
+import { BACKROOM_DOOR, STATION_CART_WIDTH, STATION_FURNITURE, type StationRoomId } from '../jaeneomiStation';
+import { MESSAGE_BOX, POST_BREACH, POST_COURT, POST_WALLS } from '../messengerPost';
 import { loadStageImage, placeCart, syncChapterFourPeople } from './frostRidge';
 import type { MapStage, StageDefinition } from './MapStage';
 
-const CART = 'fern-cart-repaired';
+const CART = 'column-wagon';
+const tavernProps = import.meta.glob<string>('../../assets/chapter4/main2/tavern/objects/*.webp', { eager: true, query: '?url', import: 'default' });
+const postProps = import.meta.glob<string>('../../assets/chapter4/main2/messenger-outpost/objects/*.webp', { eager: true, query: '?url', import: 'default' });
+
+function preloadProps(scene: Phaser.Scene, area: 'tavern' | 'messenger-outpost', urls: Record<string, string>): void {
+  for (const [path, url] of Object.entries(urls)) {
+    const name = path.split('/').at(-1)!.slice(0, -5);
+    loadStageImage(scene, `${area}-${name}`, url);
+  }
+}
+
 /** 자리로 걸어가는 빠르기 (수레를 끌고 가니 조금 느리다) */
 const WALK_SPEED = .8;
 
 /** 그림을 불러 둘 사람들 (역참의 실내 맵에서도 쓴다) */
 export const STATION_PEOPLE: StageDefinition = {
   id: 'station-people',
-  preload(scene) { preloadNpcs(scene, [...CHAPTER_FOUR_CAST]); },
+  preload(scene) {
+    preloadNpcs(scene, [...CHAPTER_FOUR_CAST]);
+    preloadProps(scene, 'tavern', tavernProps);
+    loadStageImage(scene, 'razen-relic-die', razenDie);
+  },
   create(ctx) {
-    return { sync: () => syncChapterFourPeople(ctx) } satisfies MapStage;
+    const { scene } = ctx;
+    const room = ctx.mapId as StationRoomId;
+    const objects = (STATION_FURNITURE[room] ?? []).map(p => placeCart(scene, `tavern-${p.name}`, p, `tavern-${p.name}`));
+    const door = room === 'in-jaeneomi-tavern'
+      ? placeCart(scene, 'tavern-backroom-door-closed', { ...BACKROOM_DOOR, width: 252 }, 'tavern-backroom-door') : undefined;
+    const die = room === 'in-jaeneomi-backroom'
+      ? placeCart(scene, 'razen-relic-die', { x: 801, y: 498, width: 38 }, 'razen-relic-die')?.setDepth(556) : undefined;
+    const sync = () => {
+      syncChapterFourPeople(ctx);
+      if (door) {
+        door.setTexture(backroomOpen(ctx.quests) ? 'tavern-backroom-door-open' : 'tavern-backroom-door-closed');
+        door.setScale(252 / door.width);
+      }
+      die?.setVisible(razenRevealed(ctx.quests));
+    };
+    sync();
+    return {
+      sync,
+      dialoguePoses: ({ npc, result }) => npc === 'razen' && result?.progressed?.id === 'station-informant' && result.state['station-informant']?.step === 8
+        ? [undefined, undefined, undefined, undefined, undefined, 'die-reach', 'die-draw', 'die-palm', 'die-show', 'die-show'] : undefined,
+      destroy: () => { for (const object of [...objects, door, die]) object?.destroy(); },
+    } satisfies MapStage;
   },
 };
 
@@ -30,13 +67,16 @@ export const STATION_PEOPLE: StageDefinition = {
 export const STATION_STAGE: StageDefinition = {
   id: 'jaeneomi-station',
   preload(scene) {
-    loadStageImage(scene, CART, fernCartRepairedUrl);
+    loadStageImage(scene, CART, wagonUrl);
+    loadStageImage(scene, 'jaeneomi-tavern-building', tavernExterior);
+    loadStageImage(scene, 'jaeneomi-station-building', stationExterior);
     preloadNpcs(scene, [...CHAPTER_FOUR_CAST]);
   },
   create(ctx) {
     const carts = STATION_FAMILIES.map((_, i) =>
       placeCart(ctx.scene, CART, { ...stationCartAt(ctx.quests, i), width: STATION_CART_WIDTH, flip: i === 1 }, `station-cart-${i}`));
-    const walks = (def: { id: string }) => (STATION_WALKERS.has(def.id as never) ? WALK_SPEED : undefined);
+    const walks = (def: NpcDef) => STATION_WALKERS.has(def.id)
+      ? { speed: WALK_SPEED, action: def.id === 'toma' ? 'pull-cart' : undefined } : undefined;
     let defsShown = false;
     const placeCarts = () => {
       STATION_FAMILIES.forEach((id, i) => {
@@ -75,64 +115,49 @@ export const STATION_STAGE: StageDefinition = {
   },
 };
 
-/** 전령 초소 언덕: 무너진 돌담, 동쪽 틈 앞의 두더지 굴, 초소 마당의 전언 상자 */
+/** 전령 초소 언덕: 기존 담과 동쪽 틈 위에 원화를 놓는다. */
 export const POST_STAGE: StageDefinition = {
   id: 'messenger-post',
+  preload(scene) {
+    preloadProps(scene, 'messenger-outpost', postProps);
+    loadStageImage(scene, 'post-mole-mound', moleMound);
+  },
   create(ctx) {
     const { scene } = ctx;
-    const objects: Phaser.GameObjects.GameObject[] = POST_WALLS.map((wall, i) => drawWall(scene, wall, i));
-    objects.push(drawMoleHoles(scene));
-    const box = drawMessageBox(scene);
+    const place = (name: string, x: number, y: number, width: number, id = name) =>
+      placeCart(scene, `messenger-outpost-${name}`, { x, y, width }, `post-${id}`);
+    const objects: Array<Phaser.GameObjects.GameObject | undefined> = [];
+    POST_WALLS.forEach((wall, i) => {
+      if (wall.rx >= wall.ry) {
+        const count = Math.ceil(wall.rx * 2 / 240);
+        const width = wall.rx * 2 / count;
+        for (let j = 0; j < count; j += 1) {
+          const x = wall.x - wall.rx + (j + .5) * width;
+          objects.push(place('low-broken-wall', x, wall.y + wall.ry, width + 9, `wall-${i}-${j}`)?.setFlipX(j % 2 === 1));
+        }
+      } else {
+        const count = Math.ceil(wall.ry * 2 / 70);
+        for (let j = 0; j < count; j += 1) {
+          const y = wall.y - wall.ry + (j + 1) * wall.ry * 2 / count;
+          objects.push(place('low-broken-wall', wall.x, y, 86, `wall-${i}-${j}`)?.setFlipX(j % 2 === 1));
+        }
+      }
+    });
+    objects.push(
+      place('entrance-open', POST_BREACH.x - 8, POST_BREACH.top + 54, 123),
+      place('ruined-watch-post', POST_COURT.left + 73, POST_COURT.top + 42, 151),
+      place('stone-debris', POST_BREACH.x + 100, POST_BREACH.bottom + 102, 105),
+    );
+    for (const [dx, dy] of [[70, 30], [200, 120], [-60, 230], [330, 260]] as const) {
+      objects.push(placeCart(scene, 'post-mole-mound', { x: POST_BREACH.x + dx, y: POST_BREACH.bottom + dy, width: 87 }, 'post-mole-hole')?.setDepth(-40));
+    }
+    const box = place('dispatch-box', MESSAGE_BOX.x, MESSAGE_BOX.y, 112, 'message-box');
     objects.push(box);
-    const syncBox = () => box.setVisible(messageBoxThere(ctx.quests));
-    syncBox();
+    const sync = () => box?.setVisible(messageBoxThere(ctx.quests));
+    sync();
     return {
-      sync: syncBox,
-      destroy: () => { for (const o of objects) o.destroy(); },
+      sync,
+      destroy: () => { for (const object of objects) object?.destroy(); },
     } satisfies MapStage;
   },
 };
-
-/** 돌담 한 칸: 앞면(아래)과 윗면, 그리고 쌓은 돌의 줄눈 */
-function drawWall(scene: Phaser.Scene, wall: { x: number; y: number; rx: number; ry: number }, i: number): Phaser.GameObjects.Graphics {
-  const left = wall.x - wall.rx, right = wall.x + wall.rx, top = wall.y - wall.ry, bottom = wall.y + wall.ry;
-  const g = scene.add.graphics().setDepth(bottom).setName(`post-wall-${i}`);
-  const height = 70;
-  g.fillStyle(0x000000, .16).fillRect(left, bottom - 6, right - left, 16);
-  g.fillStyle(0x7c7871, 1).fillRect(left, top - height, right - left, bottom - top + height);
-  g.fillStyle(0x9a958c, 1).fillRect(left, top - height, right - left, Math.min(18, bottom - top + height));
-  g.lineStyle(2, 0x5f5b55, .7);
-  for (let y = top - height + 26; y < bottom; y += 22) g.lineBetween(left, y, right, y);
-  g.fillStyle(0xf3f6f8, .85).fillRect(left, top - height - 6, right - left, 8);
-  return g;
-}
-
-/** 무너진 동쪽 담 둘레에 줄지어 솟은 두더지 흙더미 */
-function drawMoleHoles(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
-  const g = scene.add.graphics().setDepth(-40).setName('post-mole-holes');
-  const holes = [
-    { x: POST_BREACH.x + 70, y: POST_BREACH.bottom + 30 }, { x: POST_BREACH.x + 200, y: POST_BREACH.bottom + 120 },
-    { x: POST_BREACH.x + 120, y: POST_BREACH.top - 90 }, { x: POST_BREACH.x - 60, y: POST_BREACH.bottom + 230 },
-    { x: POST_BREACH.x + 330, y: POST_BREACH.bottom + 260 },
-  ];
-  for (const h of holes) {
-    g.fillStyle(0x6b5a48, .9).fillEllipse(h.x, h.y, 86, 34);
-    g.fillStyle(0x2c241c, 1).fillEllipse(h.x, h.y + 2, 40, 16);
-    g.fillStyle(0xf3f6f8, .7).fillEllipse(h.x - 18, h.y - 10, 30, 8);
-  }
-  return g;
-}
-
-/** 쇠테를 두른 전언 상자 (쓰러진 선반 밑) */
-function drawMessageBox(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
-  const { x, y } = MESSAGE_BOX;
-  const g = scene.add.graphics().setDepth(y).setName('post-message-box');
-  g.fillStyle(0x000000, .2).fillEllipse(x, y, 90, 22);
-  g.fillStyle(0x6d4a2e, 1).fillRect(x - 36, y - 46, 72, 44);
-  g.fillStyle(0x8a6240, 1).fillRect(x - 36, y - 52, 72, 12);
-  g.fillStyle(0x4b4b50, 1).fillRect(x - 36, y - 34, 72, 5).fillRect(x - 4, y - 52, 8, 50);
-  g.fillStyle(0xd9c27a, 1).fillCircle(x, y - 24, 5);
-  // 쓰러진 선반
-  g.fillStyle(0x5a3b24, 1).fillRect(x - 70, y - 70, 140, 12);
-  return g;
-}

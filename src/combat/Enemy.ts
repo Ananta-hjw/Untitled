@@ -9,7 +9,7 @@ import { bossParryOutcome, type BossParryOutcome } from './parry';
 import { Character } from '../entities/Character';
 import type { NavGrid } from '../world/navGrid';
 import type { WalkArea } from '../world/walkArea';
-import { KEEPER_SHOT_TEXTURE, MonsterSprite, registerKeeperShot, waterShotTexture } from './MonsterSprite';
+import { KEEPER_SHOT_TEXTURE, SNOW_MOLE_MOUND, MonsterSprite, registerKeeperShot, waterShotTexture } from './MonsterSprite';
 import { BRONZE_ART, MUD_ART, RIPPLE_FRAMES } from '../world/bronzeArt';
 import { CHANNEL_KEEPER, HOUND_BREATH, MONSTERS, WATER_SHOT, chargeDistanceOf, hasShell, isCharger, isEliteKind, isWaterShooter, keeperRolls, monsterKind, enemyHitReaches, staggerMaxOf, type EnemyHit, type EnemyKey, type MonsterKind, type MonsterStats } from './monsterTypes';
 import { STAGGER, applyStaggerAmount, applyStaggerHit, createStagger, isStaggerRegenerating, isStaggerStunned, resetStagger, staggerStunRatio, stepStagger, type StaggerHitResult, type StaggerState } from './stagger';
@@ -215,6 +215,7 @@ export class Enemy {
   private burrow?: { phase: BurrowPhase; at: number };
   private burrowReadyAt = 0;
   private burrowMark?: Phaser.GameObjects.Graphics;
+  private burrowMound?: Phaser.GameObjects.Image;
   /** 파고들기 물결 그림 (mud-ripple: 작은 물결 → 번짐 → 크게 일렁임) */
   private diveRipple?: Phaser.GameObjects.Image;
   /** 수로지기: 지금까지 시작한 공격 수(짝수 번째는 물대포, 홀수 번째는 몸 굴리기)와 이번 공격이 굴러 오는지 */
@@ -299,7 +300,10 @@ export class Enemy {
         this.diveRipple = scene.add.image(x, y, BRONZE_ART.ripple, RIPPLE_FRAMES[0]).setDepth(-41).setVisible(false);
       }
     }
-    if (this.kind === 'snow-mole') this.burrowMark = scene.add.graphics().setDepth(-40);
+    if (this.kind === 'snow-mole') {
+      this.burrowMark = scene.add.graphics().setDepth(-40);
+      this.burrowMound = scene.add.image(x, y, SNOW_MOLE_MOUND.travel).setDepth(-41).setVisible(false);
+    }
     // 안개 환영은 안개 한 줄기에서 몸이 생기며 나타난다.
     if (this.character.sprite instanceof MonsterSprite) this.character.sprite.playFade('materialize');
     this.target.set(x + (this.patrolHome ? SENTRY_PATROL_HALF : 0), y);
@@ -789,6 +793,7 @@ export class Enemy {
   /** 파쇄 일격으로 등딱지를 깬다: until까지 정면에서 쳐도 막지 못한다. */
   breakShell(until: number): void {
     this.shellOpenUntil = Math.max(this.shellOpenUntil, until);
+    if (this.character.sprite instanceof MonsterSprite) this.character.sprite.reactToShell(true);
   }
 
   /** 등딱지가 깨져 있는지 */
@@ -1383,22 +1388,26 @@ export class Enemy {
     this.duelFx?.clear();
   }
 
-  /** 브람의 칼빛 (공격 그림이 없어 코드로 그린다, combat/BramDuelFx.ts) */
+  /** 브람의 공격 자세와 검기 (combat/BramDuelFx.ts) */
   private drawDuelFx(time: number): void {
     const fx = this.duelFx;
     if (!fx) return;
     const c = this.character;
+    const sprite = c.sprite instanceof MonsterSprite ? c.sprite : undefined;
     const height = this.stats.height || 150;
     const duel = this.state === 'duel' ? this.duel : undefined;
     if (duel?.skill === 'counter') {
+      sprite?.showPose('bram-defense', duel.caught ? 2 : 0);
       fx.stance(c.x, c.y, height, this.aim, time, !!duel.caught);
       return;
     }
     if (duel?.skill === 'shove') {
       const windup = tempo(BRAM_DUEL.shove.windupMs, this.phase);
+      sprite?.showPose('bram-shove', duel.step === 'strike' ? 2 : time - duel.at < windup / 2 ? 0 : 1);
       fx.shove(c.x, c.y, height, this.aim, Math.min(1, (time - duel.at) / windup), duel.step === 'strike');
       return;
     }
+    sprite?.endPose();
     if (this.state === 'windup' && this.attackStartedAt !== undefined) {
       const after = time - this.attackStartedAt - this.windupMs;
       if (after >= 0) {
@@ -1479,12 +1488,14 @@ export class Enemy {
       return;
     }
     const elapsed = time - b.at;
+    const sprite = c.sprite instanceof MonsterSprite ? c.sprite : undefined;
     const height = this.stats.height || 200;
     switch (b.skill) {
       case 'slam': {
         const S = FROST_MANE.slam;
         c.setMotion(false, this.aim.x);
         if (b.step === 'cast') {
+          sprite?.showPose('bear-slam', elapsed < S.castMs / 2 ? 0 : 1);
           // 앞발을 드는 동안만 상대 쪽으로 몸을 돌린다. 땅이 갈라지기 시작하면 굳는다.
           if (dt > 0 && opponent.alive) {
             const next = stepAimTracking(this.aim, opponent.x - c.x, opponent.y - c.y, dt, trackingTurnRate(this.kind));
@@ -1496,6 +1507,7 @@ export class Enemy {
           return;
         }
         if (b.step === 'telegraph') {
+          sprite?.showPose('bear-slam', 1);
           const center = b.center!;
           if (!this.glintShown && elapsed >= S.telegraphMs - BLOCK.glintLeadMs - 60) {
             this.glintShown = true;
@@ -1503,6 +1515,7 @@ export class Enemy {
           }
           if (elapsed < S.telegraphMs) return;
           Object.assign(b, { step: 'burst', at: time });
+          sprite?.showPose('bear-slam', 2);
           this.lastStrikeAt = time;
           this.swingCue = true;
           c.flash(0xffffff);
@@ -1511,6 +1524,7 @@ export class Enemy {
           onHazard?.(this, 'slam', hit, (player.x - center.x) / len, (player.y - center.y) / len);
           return;
         }
+        sprite?.showPose('bear-slam', elapsed < S.recoverMs / 2 ? 2 : 3);
         if (elapsed >= S.recoverMs) this.endBear(time, 160);
         return;
       }
@@ -1518,6 +1532,7 @@ export class Enemy {
         const C = FROST_MANE.cart;
         if (b.step === 'windup') {
           c.setMotion(false, this.aim.x);
+          sprite?.showPose('bear-charge', elapsed < C.windupMs / 2 ? 0 : 1);
           if (!this.glintShown && elapsed >= C.windupMs - BLOCK.glintLeadMs - 60) {
             this.glintShown = true;
             onGlint?.(this, c.x + this.aim.x * 40, c.y - height * 0.55, false);
@@ -1542,6 +1557,7 @@ export class Enemy {
           }
           c.setMotion(true, this.aim.x);
           if (c.sprite instanceof MonsterSprite) c.sprite.setMovement(this.aim.x, this.aim.y);
+          sprite?.showPose('bear-charge', Math.floor(elapsed / 100) % 2 + 2);
           this.spawnGhost(time);
           // 앞을 막아선 사람(주인공·브람)에게 닿으면 멈춘다: 맞든 패링하든 수레는 지켜진다.
           // onStrike가 주인공과 곁의 아군(호통이 꺼진 손님 브람 포함)을 모두 확인한다.
@@ -1565,12 +1581,14 @@ export class Enemy {
         }
         // 수레를 먹는다 (맞아도 멈추지 않는다)
         c.setMotion(false, this.aim.x);
+        sprite?.showPose('bear-charge', 3);
         if (elapsed >= C.eatMs) this.endBear(time, 200);
         return;
       }
       case 'roar': {
         const R = FROST_MANE.roar;
         c.setMotion(false, opponent.x - c.x);
+        sprite?.showPose('bear-roar', Math.min(3, Math.floor(4 * elapsed / R.castMs)));
         if (!b.called && elapsed >= R.castMs * 0.4) {
           b.called = true;
           c.flash(0xdff3ff);
@@ -1585,6 +1603,7 @@ export class Enemy {
   /** 곰의 기술을 끝내고 숨을 고른다. 다음 기술은 skillEveryMs 뒤 (그 사이는 앞발로 할퀸다). */
   private endBear(time: number, recoverMs: number): void {
     this.bear = undefined;
+    if (this.character.sprite instanceof MonsterSprite) this.character.sprite.endPose();
     this.bearMark?.clear();
     this.bearReadyAt = time + FROST_MANE.skillEveryMs;
     this.state = 'recover';
@@ -1595,6 +1614,7 @@ export class Enemy {
   private clearBear(time: number): void {
     if (!this.bear) return;
     this.bear = undefined;
+    if (this.character.sprite instanceof MonsterSprite) this.character.sprite.endPose();
     this.bearMark?.clear();
     this.bearReadyAt = Math.max(this.bearReadyAt, time + FROST_MANE.skillEveryMs * 0.6);
   }
@@ -1734,11 +1754,11 @@ export class Enemy {
     const c = this.character;
     const burrow = this.burrow!;
     const elapsed = time - burrow.at;
+    const sprite = c.sprite instanceof MonsterSprite ? c.sprite : undefined;
     c.setMotion(false);
     if (burrow.phase === 'sink') {
-      // 몸이 눈 속으로 가라앉는다(그림이 없어 납작해지며 사라진다).
       const t = Math.min(1, elapsed / SNOW_MOLE.sinkMs);
-      c.sprite.setScale(1 + 0.2 * t, 1 - 0.8 * t).setAlpha(1 - t);
+      sprite?.showPose('burrow', Math.min(3, Math.floor(t * 4)));
       if (t >= 1) {
         c.setConcealed(true);
         this.burrow = { phase: 'travel', at: time };
@@ -1762,7 +1782,7 @@ export class Enemy {
       if (elapsed < SNOW_MOLE.telegraphMs) return;
       this.burrow = { phase: 'rise', at: time };
       c.setConcealed(false);
-      c.sprite.setScale(0.8, 1.25).setAlpha(1);
+      sprite?.showPose('emerge', 2);
       const hit = player.alive && insidePop(c.x, c.y, player.x, player.y);
       const len = Math.hypot(player.x - c.x, player.y - c.y) || 1;
       this.lastStrikeAt = time;
@@ -1771,9 +1791,9 @@ export class Enemy {
     }
     // rise: 튀어나온 몸이 제 모양으로 돌아온 뒤 숨을 고른다.
     const t = Math.min(1, elapsed / SNOW_MOLE.riseMs);
-    c.sprite.setScale(0.8 + 0.2 * t, 1.25 - 0.25 * t);
+    sprite?.showPose('emerge', t < .5 ? 2 : 3);
     if (t < 1) return;
-    c.sprite.setScale(1);
+    sprite?.endPose();
     this.burrow = undefined;
     this.burrowReadyAt = time + SNOW_MOLE.cooldownMs;
     this.state = 'recover';
@@ -1785,8 +1805,9 @@ export class Enemy {
     if (!this.burrow) return;
     this.burrow = undefined;
     this.burrowMark?.clear();
+    this.burrowMound?.setVisible(false);
     this.burrowReadyAt = Math.max(this.burrowReadyAt, time + SNOW_MOLE.cooldownMs);
-    this.character.sprite.setScale(1).setAlpha(1);
+    if (this.character.sprite instanceof MonsterSprite) this.character.sprite.endPose();
     this.character.setConcealed(false);
   }
 
@@ -1795,17 +1816,16 @@ export class Enemy {
     const g = this.burrowMark!;
     g.clear();
     const burrow = this.burrow;
-    if (!burrow || this.state !== 'dive' || burrow.phase === 'rise') return;
+    const mound = this.burrowMound?.setVisible(false);
+    if (!burrow || this.state !== 'dive' || burrow.phase === 'rise' || burrow.phase === 'sink') return;
     const c = this.character;
-    if (burrow.phase === 'sink' || burrow.phase === 'travel') {
-      // 눈더미가 불룩하게 솟은 채 따라온다.
+    if (burrow.phase === 'travel') {
       const wobble = 1 + 0.06 * Math.sin(time / 70);
-      g.fillStyle(0x8fa3b5, 0.35).fillEllipse(c.x, c.y + 4, 84 * wobble, 30);
-      g.fillStyle(0xf3f7fb, 0.95).fillEllipse(c.x, c.y - 6, 62 * wobble, 26);
-      g.fillStyle(0xffffff, 1).fillEllipse(c.x - 10, c.y - 12, 22, 9);
+      mound?.setTexture(SNOW_MOLE_MOUND.travel).setPosition(c.x, c.y - 6).setDisplaySize(84 * wobble, 34).setVisible(true);
       return;
     }
     const t = Math.min(1, (time - burrow.at) / SNOW_MOLE.telegraphMs);
+    mound?.setTexture(SNOW_MOLE_MOUND.mark).setPosition(c.x, c.y - 8).setDisplaySize(90 + t * 18, 47).setVisible(true);
     const blink = 0.5 + 0.5 * Math.sin(time / 55);
     const { rx, ry } = SNOW_MOLE;
     g.fillStyle(0xdfe9f2, 0.35).fillEllipse(c.x, c.y, rx * 2, ry * 2);
@@ -1929,6 +1949,7 @@ export class Enemy {
     this.diveRipple?.setVisible(false);
     this.burrow = undefined;
     this.burrowMark?.clear();
+    this.burrowMound?.setVisible(false);
     this.clearDecoy();
     this.clearGhosts();
     this.hazards?.clear();

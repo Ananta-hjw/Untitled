@@ -43,12 +43,19 @@ interface WalkData { fps: number; idlePose: number; walkPoses: number[]; referen
 interface IdleData { width: number; height: number; originX: number; originY: number }
 
 // 인물마다 walk_cardinal-60.webp, walk_diagonal-60.webp(줄인 시트)와 walk_frames.json(원본 시트 좌표)이 있다.
-const SHEET_URLS = import.meta.glob<string>('../assets/characters/*/walk_*-60.webp', { eager: true, query: '?url', import: 'default' });
-const FRAME_DATA = import.meta.glob<WalkData>('../assets/characters/*/walk_frames.json', { eager: true, import: 'default' });
-const IDLE_URLS = import.meta.glob<string>('../assets/characters/*/sd_idle-256.webp', { eager: true, query: '?url', import: 'default' });
-const IDLE_DATA = import.meta.glob<IdleData>('../assets/characters/*/sd_idle.json', { eager: true, import: 'default' });
-const idleUrl = (id: NpcSkin) => id === 'fishing-elder' ? fishingElderIdleUrl : IDLE_URLS[`../assets/characters/${id}/sd_idle-256.webp`];
-const idleData = (id: NpcSkin) => id === 'fishing-elder' ? fishingElderIdleData : IDLE_DATA[`../assets/characters/${id}/sd_idle.json`];
+function npcArtRoot(skin: NpcSkin): string {
+  if (skin === 'gord' || skin === 'toma') return `../assets/chapter4/main2/characters/${skin}`;
+  if (skin === 'tavern-keeper') return '../assets/chapter4/main2/characters/tavernkeeper';
+  if (skin.startsWith('deserter-')) return `../assets/chapter4/caravan/deserters/${skin.at(-1)}`;
+  return `../assets/characters/${skin}`;
+}
+const FRONT_IDLE = new Set<NpcSkin>(['kaya', 'ren', 'toma', 'gord', 'pio', 'hanna', 'orsa']);
+const SHEET_URLS = import.meta.glob<string>('../assets/{characters,chapter4/main2/characters}/*/walk_*-60.webp', { eager: true, query: '?url', import: 'default' });
+const FRAME_DATA = import.meta.glob<WalkData>('../assets/{characters,chapter4/main2/characters}/*/walk_frames.json', { eager: true, import: 'default' });
+const IDLE_URLS = import.meta.glob<string>('../assets/{characters,chapter4/main2/characters,chapter4/caravan/deserters}/*/sd_idle-256.webp', { eager: true, query: '?url', import: 'default' });
+const IDLE_DATA = import.meta.glob<IdleData>('../assets/{characters,chapter4/main2/characters,chapter4/caravan/deserters}/*/sd_idle.json', { eager: true, import: 'default' });
+const idleUrl = (id: NpcSkin) => id === 'fishing-elder' ? fishingElderIdleUrl : IDLE_URLS[`${npcArtRoot(id)}/sd_idle-256.webp`];
+const idleData = (id: NpcSkin) => id === 'fishing-elder' ? fishingElderIdleData : IDLE_DATA[`${npcArtRoot(id)}/sd_idle.json`];
 const COMBAT_URLS = import.meta.glob<string>('../assets/characters/*/combat.webp', { eager: true, query: '?url', import: 'default' });
 interface CombatFrame { name: string; x: number; y: number; w: number; h: number; originX: number; originY: number }
 const COMBAT_DATA = import.meta.glob<{ frames: CombatFrame[] }>('../assets/characters/*/combat-frames.json', { eager: true, import: 'default' });
@@ -68,8 +75,8 @@ export const MARKER_STYLE: Record<QuestMarker, { text: string; color: string }> 
 };
 
 const sheetKey = (id: NpcSkin, sheet: string) => `npc-${id}-${sheet.startsWith('walk_cardinal') ? 'cardinal' : 'diagonal'}`;
-const sheetUrl = (id: NpcSkin, sheet: string) => SHEET_URLS[`../assets/characters/${id}/${sheet}-60.webp`];
-const walkData = (id: NpcSkin) => FRAME_DATA[`../assets/characters/${id}/walk_frames.json`];
+const sheetUrl = (id: NpcSkin, sheet: string) => SHEET_URLS[`${npcArtRoot(id)}/${sheet}-60.webp`];
+const walkData = (id: NpcSkin) => FRAME_DATA[`${npcArtRoot(id)}/walk_frames.json`];
 const combatData = (id: NpcSkin) => COMBAT_DATA[`../assets/characters/${id}/combat-frames.json`];
 
 export function preloadNpcs(scene: Phaser.Scene, npcs: readonly NpcDef[], preview = false): void {
@@ -88,7 +95,7 @@ export function preloadNpcs(scene: Phaser.Scene, npcs: readonly NpcDef[], previe
     if (combatData(id) && !scene.textures.exists(`npc-${id}-combat`)) {
       scene.load.image(`npc-${id}-combat`, COMBAT_URLS[`../assets/characters/${id}/combat.webp`]);
     }
-    if (id === 'kaya' || id === 'ren' || !walkData(id)) {
+    if (FRONT_IDLE.has(id) || !walkData(id)) {
       const key = `npc-${id}-idle`;
       if (!scene.textures.exists(key)) scene.load.image(key, idleUrl(id));
       if (!walkData(id)) continue;
@@ -411,7 +418,7 @@ export class Npc extends Phaser.GameObjects.Container {
       this.direction = plan.backstep ? direction8(-plan.moveX, -plan.moveY) : direction8(plan.moveX, plan.moveY);
       this.showFrame(walkPose(this.walked, this.def.height, this.walk.walkPoses), true);
       this.spot.x = this.x + (this.def.talkOffsetX ?? 0); this.spot.y = this.y + (this.def.talkOffset ?? 0);
-    } else if (this.skin !== 'kaya' || !this.showKayaCombat(now, plan)) this.showCombat(plan.pose);
+    } else if (this.skin !== 'kaya' || !this.showKayaCombat(now, plan)) this.showCombat(plan.pose, now);
     const damage = NPC_COMBAT.profiles[this.fighter.skin].damage * blessDamageScale(this.fighter.blessed(now));
     if (plan.strike !== undefined) acts.strike(plan.strike, damage);
     if (plan.shot) {
@@ -535,7 +542,7 @@ export class Npc extends Phaser.GameObjects.Container {
     // 퀘스트 표시는 위아래로 천천히 흔들려 눈에 띈다.
     if (this.questMarker) this.marker.setY(-this.labelHeight - 36 - Math.abs(Math.sin(now / 320)) * 8);
     if (this.combatControlled) return;
-    const walkingWithStoryAction = this.walking && this.storyAction?.scriptedWalkFrame !== undefined;
+    const walkingWithStoryAction = this.walking && (this.storyAction?.scriptedWalkFrame !== undefined || !!this.storyAction?.scriptedWalkCycle);
     if (this.storyAction && (!this.def.duty || this.recovering) && !walkingWithStoryAction) {
       if (!(this.storyAction.onTalk === 'pause' && now < this.talkUntil)) this.storyElapsed += dt * 1000;
       this.showFrame(0);
@@ -684,7 +691,9 @@ export class Npc extends Phaser.GameObjects.Container {
       const a = this.storyAction;
       const elapsedFrames = Math.floor(this.storyElapsed * a.fps / 1000);
       const frameIndex = a.loop === false ? Math.min(elapsedFrames, a.frames.length - 1) : elapsedFrames % a.frames.length;
-      const walkFrame = this.walking ? a.scriptedWalkFrame : undefined;
+      const walkFrame = this.walking
+        ? (a.scriptedWalkCycle ? walkPose(this.walked, this.def.height, a.scriptedWalkCycle) : a.scriptedWalkFrame)
+        : undefined;
       const flip = walkFrame === undefined ? (a.flipX ?? false) : this.direction.includes('left');
       this.showActionFrame(a, walkFrame ?? frameIndex, flip);
       return;
@@ -708,7 +717,7 @@ export class Npc extends Phaser.GameObjects.Container {
         .setOrigin(this.idle.originX, this.idle.originY).setScale(this.scale0);
       return;
     }
-    if ((this.skin === 'kaya' || this.skin === 'ren') && this.direction === 'down' && pose === this.walk.idlePose) {
+    if (FRONT_IDLE.has(this.skin) && this.direction === 'down' && pose === this.walk.idlePose) {
       const idle = idleData(this.skin);
       this.figure.setTexture(`npc-${this.skin}-idle`).setFlipX(false)
         .setOrigin(idle.originX, idle.originY).setScale(this.def.height / idle.height);
@@ -722,7 +731,7 @@ export class Npc extends Phaser.GameObjects.Container {
       .setScale(this.scale0 * frame.scale);
   }
 
-  private showCombat(pose: NpcCombatPose): void {
+  private showCombat(pose: NpcCombatPose, now = this.scene.time.now): void {
     if (this.skin === 'soldier' && pose === 'injured') {
       const variant = Math.abs(Math.round(this.def.x + this.def.y)) % fallenData.frames.length;
       const frame = fallenData.frames[variant];
@@ -731,6 +740,21 @@ export class Npc extends Phaser.GameObjects.Container {
       this.figure.setTexture(FALLEN_SOLDIER, frame.name).setFlipX(false)
         .setOrigin(frame.originX, frame.originY).setScale(fallenData.displayWidth / frame.w);
       return;
+    }
+    if (this.skin === 'bram' && pose !== 'injured') {
+      const fighter = this.fighter!;
+      const x = fighter.facingX, y = fighter.facingY;
+      const direction = Math.abs(x) >= Math.abs(y) ? x < 0 ? 'left' : 'right' : y < 0 ? 'up' : 'down';
+      const timing = fighter.bramMotion(now);
+      const name = pose === 'attack' ? timing.skill === 'slash'
+        ? `attack-${direction}-${timing.frame}`
+        : `bram-${timing.skill}-down-left-${timing.frame}`
+        : `bram-defense-down-left-${pose === 'hit' ? 1 : 0}`;
+      const action = npcStoryAction('bram', name);
+      if (action && this.scene.textures.exists(action.key)) {
+        this.showActionFrame(action, 0, !name.startsWith('attack-') && x > 0);
+        return;
+      }
     }
     const frame = combatData(this.skin)?.frames.find(f => f.name === pose);
     if (!frame) {

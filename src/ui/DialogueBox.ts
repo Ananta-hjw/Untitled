@@ -1,4 +1,7 @@
 import Phaser from 'phaser';
+import gordPortrait from '../assets/chapter4/main2/characters/gord/dialogue.webp?url';
+import tavernPortrait from '../assets/chapter4/main2/characters/tavernkeeper/dialogue.webp?url';
+import tomaPortrait from '../assets/chapter4/main2/characters/toma/dialogue-768.webp?url';
 import enokPortrait from '../assets/characters/enok/dialogue-768.webp?url';
 import enokEmptyPortrait from '../assets/characters/enok-empty/dialogue-768.webp?url';
 import basquePortrait from '../assets/characters/basque/dialogue-768.webp?url';
@@ -59,6 +62,9 @@ import odelPortrait from '../assets/characters/odel/dialogue-768.webp?url';
 import renPortrait from '../assets/characters/ren/dialogue-768.webp?url';
 
 const PORTRAITS: Record<Portrait, { key: string; url: string }> = {
+  gord: { key: 'portrait-gord', url: gordPortrait },
+  'tavern-keeper': { key: 'portrait-tavern-keeper', url: tavernPortrait },
+  toma: { key: 'portrait-toma', url: tomaPortrait },
   enok: { key: 'portrait-enok', url: enokPortrait },
   'enok-empty': { key: 'portrait-enok-empty', url: enokEmptyPortrait },
   'basque': { key: 'portrait-basque', url: basquePortrait },
@@ -117,6 +123,7 @@ export function preloadDialogue(scene: Phaser.Scene, map: MapId): void {
   }
   if (map === 'in-willow-station') preloadWillowQuestArt(scene, ['eila-note', 'fern-note']);
   if (map === 'willow-village') preloadWillowQuestArt(scene, ['ren-road-map-open']);
+  if (map === 'messenger-post') preloadWillowQuestArt(scene, ['dispatch-box']);
 }
 
 export class DialogueBox {

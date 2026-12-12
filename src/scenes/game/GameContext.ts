@@ -50,7 +50,7 @@ export interface Cast {
   /** 사람은 그대로 두고 말 걸기 자리만 빼거나 다시 넣는다 (예: 잠든 채 걷는 동안에는 말을 걸 수 없다) */
   setTalkable(npc: Npc, talkable: boolean): void;
   /** 길을 따라 걸어 떠나보낸다 (끝에 닿으면 사라진다) */
-  sendNpcAway(npc: Npc, path: Point[], speed?: number): void;
+  sendNpcAway(npc: Npc, path: Point[], speed?: number, keepStoryAction?: boolean): void;
 }
 
 /** 맵 연출이 만들어질 때 받는 것 */

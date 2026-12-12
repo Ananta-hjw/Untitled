@@ -1,24 +1,55 @@
 #!/usr/bin/env python3
 """4장 오해의 결투의 브람(monster kind 'bram-duelist')이 쓸 몬스터 그림을 만든다.
 
-브람은 아직 공격 시트가 없다(docs/story-chapter4.md "정할 것"). 그래서 브람의 걷기 시트
-(src/assets/characters/bram/walk_*-60.webp, 원본 좌표는 walk_frames.json)를 몬스터 그림 형식
-(src/assets/monsters/bram-duelist/animation_frames.json + walk_*.webp)으로 옮긴다.
-공격 칸(attack-<방향>-0..3)은 걷기 자세를 다시 쓴다: 선 자세(0), 예비 동작은 내딛기 전(2), 치는 순간은 크게 내디딘 발(1),
-되돌림은 선 자세(0). 칼빛은 combat/BramDuelFx.ts가 코드로 그린다.
-공격 시트가 생기면 이 스크립트 대신 다른 몬스터처럼 attack_*.webp와 프레임을 넣으면 된다.
-
-표준 라이브러리만 쓴다. 저장소 뿌리에서: python3 tools/build_bram_duelist.py
+걷기·공격·방어 원화를 몬스터 스프라이트 형식으로 변환한다.
+Pillow 필요. 저장소 뿌리에서: python3 tools/build_bram_duelist.py
 """
 import json
 import shutil
 from pathlib import Path
 
+from PIL import Image
+
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / 'src/assets/characters/bram'
 TARGET = ROOT / 'src/assets/monsters/bram-duelist'
-# 공격 칸 → 다시 쓸 걷기 자세
-ATTACK_POSES = {0: 0, 1: 2, 2: 1, 3: 0}
+ART = ROOT / 'src/assets/chapter4/bram'
+CARDINAL = ('down', 'left', 'right', 'up')
+DIAGONALS = {'left': ('down-left', 'up-left'), 'right': ('down-right', 'up-right')}
+
+
+def pack_sheet(name, cols, rows, count, height, describe, flip=False):
+    source = Image.open(ART / f'{name}.png').convert('RGBA')
+    width, total_h = source.size
+    frames = []
+    for i in range(count):
+        col, row = i % cols, i // cols
+        x, y = round(col * width / cols), round(row * total_h / rows)
+        w, h = round((col + 1) * width / cols) - x, round((row + 1) * total_h / rows) - y
+        cell = source.crop((x, y, x + w, y + h))
+        if flip:
+            cell = cell.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+            source.paste(cell, (x, y))
+        alpha = cell.getchannel('A').point(lambda a: 255 if a >= 100 else 0)
+        _, top, _, bottom = alpha.getbbox()
+        left_foot, _, right_foot, _ = alpha.crop((0, max(0, bottom - 28), w, bottom)).getbbox()
+        rect = dict(sheet=f'{name}.png', x=x, y=y, w=w, h=h,
+                    originX=(left_foot + right_foot) / (2 * w), originY=bottom / h,
+                    scale=height / (bottom - top))
+        frames.extend({**rect, **desc} for desc in describe(i))
+    source.thumbnail((900, 900), Image.Resampling.LANCZOS)
+    source.save(TARGET / f'{name}.webp', quality=88, method=6)
+    return {'width': width, 'height': total_h}, frames
+
+
+def strikes(i):
+    direction, pose = CARDINAL[i // 4], i % 4
+    return [dict(name=f'attack-{d}-{pose}', animation='attack', direction=d, pose=pose)
+            for d in (direction, *DIAGONALS.get(direction, ()))]
+
+
+def defense(i):
+    return [dict(name=f'bram-defense-down-left-{i}', animation='skill', direction='down-left', pose=i)]
 
 
 def main() -> None:
@@ -37,21 +68,23 @@ def main() -> None:
             'scale': f['scale'],
         }
         frames.append(walk)
-    by_name = {f['name']: f for f in frames}
-    for f in list(frames):
-        for attack, walk_pose in ATTACK_POSES.items():
-            if f['pose'] != walk_pose:
-                continue
-            frames.append({**f, 'name': f"attack-{f['direction']}-{attack}", 'animation': 'attack', 'pose': attack})
-    assert all(f"walk-{d}-0" in by_name for d in ('down', 'up', 'left', 'right'))
+    height = max(f['h'] * f['scale'] for f in frames if f['pose'] == 0)
+    attack, attack_frames = pack_sheet('attack_cardinal', 4, 4, 16, height, strikes)
+    guard, guard_frames = pack_sheet('defense-orders', 3, 2, 3, height, defense, flip=True)
+    def gestures(i):
+        action = 'bram-shove' if i < 3 else 'bram-shout'
+        pose = i % 3
+        return [dict(name=f'{action}-down-left-{pose}', animation=action, direction='down-left', pose=pose)]
+    gestures_sheet, gesture_frames = pack_sheet('shove-shout-source', 3, 2, 6, height, gestures)
+    frames.extend(attack_frames + guard_frames + gesture_frames)
     out = {
         'monster': 'bram-duelist',
-        'note': 'tools/build_bram_duelist.py가 브람의 걷기 시트에서 만든다. 공격 칸은 걷기 자세를 다시 쓴다.',
+        'note': 'tools/build_bram_duelist.py가 브람의 보행·검술·방어 원화를 사용한다.',
         'animations': {
             'idle': {'fps': 8, 'poses': [0], 'source': 'walk', 'loop': True},
             'walk': {'fps': data.get('fps', 8), 'poses': data.get('walkPoses', [1, 2, 3, 2]), 'source': 'walk', 'loop': True},
         },
-        'sheets': data['sheets'],
+        'sheets': {**data['sheets'], 'attack_cardinal.png': attack, 'defense-orders.png': guard, 'shove-shout-source.png': gestures_sheet},
         'frames': frames,
     }
     (TARGET / 'animation_frames.json').write_text(json.dumps(out, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')

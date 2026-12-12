@@ -211,7 +211,6 @@ const WEST_FOREST: GameMap = {
   }),
   buildings: [],
   npcs: [],
-  groundTint: 0xb9cfa4,
   spawn: mapPoint({ x: 2150, y: 1050 }),
   enemies: [
     ...[[900, 700], [1300, 1350], [400, 900]].map(([x, y]): MapEnemySpawn =>
@@ -253,7 +252,6 @@ const EAST_STREAM: GameMap = {
   ].map(p => mapProp(p as VillageProp)).concat(streamSign.prop),
   buildings: [],
   npcs: [],
-  groundTint: 0xd6e8da,
   water: { top: mapLength(230), bottom: mapLength(415) },
   spawn: mapPoint({ x: 240, y: 910 }),
   enemies: [

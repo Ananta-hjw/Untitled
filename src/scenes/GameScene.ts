@@ -1939,7 +1939,7 @@ export class GameScene extends Phaser.Scene {
         if (talkable && !has) scene.interactables.push(npc.spot);
         if (!talkable && has) scene.interactables = scene.interactables.filter(spot => spot !== npc.spot);
       },
-      sendNpcAway: (npc, path, speed) => scene.sendNpcAway(npc, path, speed),
+      sendNpcAway: (npc, path, speed, keepStoryAction) => scene.sendNpcAway(npc, path, speed, keepStoryAction),
       callout: text => scene.hud.showCallout(text),
       addObstacles: obstacles => {
         scene.stageObstacles.push(...obstacles);
@@ -2987,6 +2987,7 @@ export class GameScene extends Phaser.Scene {
     }
     if (enemy.shellOpen(this.now)) return false; // 파쇄 일격에 깨진 등딱지는 한동안 막지 못한다
     if (!shellBlocks(enemy.kind, c.sprite.facingVector(), this.player.x - c.x, this.player.y - c.y, counter)) return false;
+    c.sprite.reactToShell(false);
     this.combatAudio.playShellBlock();
     this.impacts.impact(x, y, Math.sign(c.x - this.player.x) || 1, 0, 'normal', this.now, c.y);
     this.progressEffects.showPopup(c.x, c.y - 140, '막힘', '#bfe8ff');

@@ -4,7 +4,7 @@ import type { VillageProp } from './villageLayout.ts';
 /**
  * 피난민 야영지 (4장 메인 1 「행렬의 뒤」의 3~5단락, docs/story-chapter4.md).
  * 서릿재 고갯길 동쪽 끝의 눈 덜 쌓인 분지. 피난민 행렬의 수레들이 모닥불을 둘러 하룻밤을 묵는다.
- * 아직 전용 바닥 원화가 없어 공용 바닥(3432×2288)을 물들이고, 수레·모닥불·바리케이드는 world/stages/frostRidge.ts가 그린다.
+ * 전용 바닥(3432×2288)에 수레·모닥불·바리케이드 원화를 상태에 맞춰 놓는다.
  *
  *  - 서쪽: 서릿재 고갯길로 돌아가는 길.
  *  - 가운데: 모닥불(CAMP_FIRE)과 둘러선 수레 셋. 브람·한나·오르사·피오가 머문다.
@@ -74,7 +74,6 @@ export const REFUGEE_CAMP: GameMap = {
   // 수레 셋은 행렬이 야영지에 머무는 동안에만 world/stages/frostRidge.ts가 그리고 막는다(모닥불 돌자리는 남는다).
   obstacles: [{ x: CAMP_FIRE.x, y: CAMP_FIRE.y, rx: 44, ry: 20 }],
   npcs: [],
-  groundTint: 0xe8ece6,
   spawn: CAMP_ENTRY,
   enemies: [],
   exits: [

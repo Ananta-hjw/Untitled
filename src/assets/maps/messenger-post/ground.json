@@ -1,0 +1,48 @@
+{
+  "sourceWidth": 3432,
+  "sourceHeight": 2288,
+  "tiles": [
+    {
+      "file": "ground-0.webp",
+      "x": 0,
+      "y": 0,
+      "width": 1716,
+      "height": 1024
+    },
+    {
+      "file": "ground-1.webp",
+      "x": 1716,
+      "y": 0,
+      "width": 1716,
+      "height": 1024
+    },
+    {
+      "file": "ground-2.webp",
+      "x": 0,
+      "y": 1024,
+      "width": 1716,
+      "height": 1024
+    },
+    {
+      "file": "ground-3.webp",
+      "x": 1716,
+      "y": 1024,
+      "width": 1716,
+      "height": 1024
+    },
+    {
+      "file": "ground-4.webp",
+      "x": 0,
+      "y": 2048,
+      "width": 1716,
+      "height": 240
+    },
+    {
+      "file": "ground-5.webp",
+      "x": 1716,
+      "y": 2048,
+      "width": 1716,
+      "height": 240
+    }
+  ]
+}

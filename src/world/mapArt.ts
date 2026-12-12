@@ -14,6 +14,14 @@ import foundry from '../assets/maps/abandoned-foundry/ground.webp?url';
 import island from '../assets/maps/mist-island/ground.webp?url';
 import eastBank from '../assets/maps/east-bank/ground.webp?url';
 import willowField from '../assets/maps/willow-field/ground.webp?url';
+import ridgeGround from '../assets/maps/frost-ridge-road/ground.json';
+import stationGround from '../assets/maps/jaeneomi-station/ground.json';
+import postGround from '../assets/maps/messenger-post/ground.json';
+import campGround from '../assets/maps/refugee-camp/ground.webp?url';
+import tavernGround from '../assets/chapter4/main2/tavern/hall-ground.webp?url';
+import backroomArt from '../assets/chapter4/main2/tavern/backroom-ground.webp?url';
+import forestGround from '../assets/maps/west-forest/ground.json';
+import streamGround from '../assets/maps/east-stream/ground.json';
 import riverRoadGround from '../assets/maps/river-road/ground.json';
 import backwoodGround from '../assets/maps/pond-backwood/ground.json';
 import pondGround from '../assets/maps/pond-village/ground.json';
@@ -23,15 +31,15 @@ import passAssets from '../assets/maps/east-pass/assets.json';
 import ferryGround from '../assets/maps/ferry-village/ground.json';
 import type { GameMap } from './maps';
 
-const URLS: Record<string, string> = { home, linea, chief, clinic, hall, store, smithy, inn, 'south-field': field, 'reed-swamp': swamp, 'abandoned-foundry': foundry, 'mist-island': island, 'east-bank': eastBank, 'willow-field': willowField };
+const URLS: Record<string, string> = { 'refugee-camp': campGround, 'in-jaeneomi-tavern': tavernGround, 'in-jaeneomi-backroom': backroomArt, home, linea, chief, clinic, hall, store, smithy, inn, 'south-field': field, 'reed-swamp': swamp, 'abandoned-foundry': foundry, 'mist-island': island, 'east-bank': eastBank, 'willow-field': willowField };
 export const mapArtKey = (id: string): string => `map-art-${id}`;
-const tileUrls = import.meta.glob<string>('../assets/maps/{east-pass,ferry-village,river-road,willow-village,pilgrim-road,pond-village,pond-backwood}/ground-*.webp', { eager: true, query: '?url', import: 'default' });
+const tileUrls = import.meta.glob<string>('../assets/maps/{east-pass,ferry-village,river-road,willow-village,pilgrim-road,pond-village,pond-backwood,west-forest,east-stream,frost-ridge-road,jaeneomi-station,messenger-post}/ground-*.webp', { eager: true, query: '?url', import: 'default' });
 const interiorUrls = import.meta.glob<string>('../assets/maps/{ferry-village,willow-village}/interiors/rooms/*.webp', {
   eager: true, query: '?url', import: 'default',
 });
 interface GroundPiece { key: string; x: number; y: number; width: number; height: number }
 
-const tiledGround = new Map(Object.entries({ 'east-pass': passAssets.ground, 'ferry-village': ferryGround, 'river-road': riverRoadGround, 'willow-village': willowGround, 'pilgrim-road': pilgrimRoadGround, 'pond-village': pondGround, 'pond-backwood': backwoodGround })
+const tiledGround = new Map(Object.entries({ 'frost-ridge-road': ridgeGround, 'jaeneomi-station': stationGround, 'messenger-post': postGround, 'east-pass': passAssets.ground, 'ferry-village': ferryGround, 'river-road': riverRoadGround, 'willow-village': willowGround, 'pilgrim-road': pilgrimRoadGround, 'pond-village': pondGround, 'pond-backwood': backwoodGround, 'west-forest': forestGround, 'east-stream': streamGround })
   .map(([id, { sourceWidth, sourceHeight, tiles }]) => [id, {
     sourceWidth, sourceHeight,
     tiles: tiles.map(({ file, ...bounds }, index) => ({
@@ -51,7 +59,7 @@ export function preloadMapArt(scene: Phaser.Scene, map: GameMap): void {
   // 원화가 아직 없는 실내는 다른 방의 그림을 빌려 이 맵의 키로 불러 둔다(roomArt).
   const art = map.roomArt ?? id;
   const folder = art.startsWith('in-willow-') ? 'willow-village' : 'ferry-village';
-  const url = map.indoorThreshold ? interiorUrls[`../assets/maps/${folder}/interiors/rooms/${art}.webp`] : URLS[id];
+  const url = URLS[id] ?? (map.indoorThreshold ? interiorUrls[`../assets/maps/${folder}/interiors/rooms/${art}.webp`] : undefined);
   if (map.indoorThreshold && !url) throw new Error(`Missing interior ground ${id}`);
   if (url && !scene.textures.exists(mapArtKey(id))) scene.load.image(mapArtKey(id), url);
 }

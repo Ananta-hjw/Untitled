@@ -105,17 +105,17 @@ export function campRestOpen(state: QuestState): boolean {
 // ---------------------------------------------------------------- 사람들
 
 export type DeserterId = 'deserter-a' | 'deserter-b' | 'deserter-c';
-/** 4장의 사람들 (브람은 계승자 그림이 있어 npcs.ts의 SuccessorNpcId다). 모두 다른 사람의 그림을 빌린다. */
+/** 4장의 사람들 (브람은 계승자 그림이 있어 npcs.ts의 SuccessorNpcId다). 각자의 SD 원화를 쓴다. */
 export type ChapterFourNpcId = 'pio' | 'hanna' | 'orsa' | DeserterId | 'gord' | 'toma' | 'tavern-keeper';
 
-export const PIO: NpcDef = { id: 'pio', visualSkin: 'finn', name: '피오', role: '행렬의 아이', x: OVERTURNED_CART.x - 200, y: OVERTURNED_CART.y + 40, height: 108, dialogue: 'npc-pio', facing: 'right' };
-export const HANNA: NpcDef = { id: 'hanna', visualSkin: 'bell-ringer-mother', name: '한나', role: '피오의 엄마', x: CAMP_FIRE.x - 210, y: CAMP_FIRE.y + 80, height: 140, dialogue: 'npc-hanna', facing: 'right' };
-export const ORSA: NpcDef = { id: 'orsa', visualSkin: 'herbalist-elder', name: '오르사', role: '행렬의 명부지기', x: CAMP_FIRE.x - 50, y: CAMP_FIRE.y - 170, height: 128, dialogue: 'npc-orsa', facing: 'down' };
+export const PIO: NpcDef = { id: 'pio', name: '피오', role: '행렬의 아이', x: OVERTURNED_CART.x - 200, y: OVERTURNED_CART.y + 40, height: 108, dialogue: 'npc-pio', facing: 'right' };
+export const HANNA: NpcDef = { id: 'hanna', name: '한나', role: '피오의 엄마', x: CAMP_FIRE.x - 210, y: CAMP_FIRE.y + 80, height: 140, dialogue: 'npc-hanna', facing: 'right' };
+export const ORSA: NpcDef = { id: 'orsa', name: '오르사', role: '행렬의 명부지기', x: CAMP_FIRE.x - 50, y: CAMP_FIRE.y - 170, height: 128, dialogue: 'npc-orsa', facing: 'down' };
 export const BRAM: NpcDef = { id: 'bram', name: '브람', role: '행렬의 늙은 용병', x: CAMP_FIRE.x + 200, y: CAMP_FIRE.y + 70, height: 158, dialogue: 'npc-bram', facing: 'left' };
 export const DESERTERS: readonly NpcDef[] = [
-  { id: 'deserter-a', visualSkin: 'soldier', name: '굶주린 탈영병', role: '행렬 뒤를 문 약탈자', x: DESERTER_HOLLOW.x, y: DESERTER_HOLLOW.y + 50, height: 150, dialogue: 'npc-deserter', facing: 'down' },
-  { id: 'deserter-b', visualSkin: 'warehouse-worker-a', name: '굶주린 탈영병', role: '행렬 뒤를 문 약탈자', x: DESERTER_HOLLOW.x - 250, y: DESERTER_HOLLOW.y - 20, height: 146, dialogue: 'npc-deserter', facing: 'down-right' },
-  { id: 'deserter-c', visualSkin: 'warehouse-worker-b', name: '굶주린 탈영병', role: '행렬 뒤를 문 약탈자', x: DESERTER_HOLLOW.x + 250, y: DESERTER_HOLLOW.y + 10, height: 146, dialogue: 'npc-deserter', facing: 'down-left' },
+  { id: 'deserter-a', name: '굶주린 탈영병', role: '행렬 뒤를 문 약탈자', x: DESERTER_HOLLOW.x, y: DESERTER_HOLLOW.y + 50, height: 150, dialogue: 'npc-deserter', facing: 'down' },
+  { id: 'deserter-b', name: '굶주린 탈영병', role: '행렬 뒤를 문 약탈자', x: DESERTER_HOLLOW.x - 250, y: DESERTER_HOLLOW.y - 20, height: 146, dialogue: 'npc-deserter', facing: 'down-right' },
+  { id: 'deserter-c', name: '굶주린 탈영병', role: '행렬 뒤를 문 약탈자', x: DESERTER_HOLLOW.x + 250, y: DESERTER_HOLLOW.y + 10, height: 146, dialogue: 'npc-deserter', facing: 'down-left' },
 ];
 
 /** 고갯길: 수레 곁에 나타난 브람, 오해가 풀린 뒤의 브람·피오·한나 (곰과 싸울 때는 함께 싸우는 손님이다) */
@@ -135,9 +135,9 @@ export const PIO_RUN_PATH: readonly Point[] = [
 ];
 
 /** 메인 2 「역참의 정보상」의 사람들: 역참지기 고드, 행렬의 토마, 주막 주인, 정보상 라젠(계승자 그림이 있다) */
-export const GORD: NpcDef = { id: 'gord', visualSkin: 'dor', name: '고드', role: '재너미 역참지기', x: STATION_YARD.x, y: STATION_YARD.y, height: 150, dialogue: 'npc-gord', facing: 'down' };
-export const TOMA: NpcDef = { id: 'toma', visualSkin: 'ferry-fisher', name: '토마', role: '행렬의 수레꾼', x: 0, y: 0, height: 146, dialogue: 'npc-toma', facing: 'right' };
-export const TAVERN_KEEPER: NpcDef = { id: 'tavern-keeper', visualSkin: 'fog-innkeeper', name: '주막 주인', role: '재너미 주막', x: TAVERN_KEEPER_SPOT.x, y: TAVERN_KEEPER_SPOT.y, height: 146, dialogue: 'npc-tavern-keeper', facing: 'down' };
+export const GORD: NpcDef = { id: 'gord', name: '고드', role: '재너미 역참지기', x: STATION_YARD.x, y: STATION_YARD.y, height: 150, dialogue: 'npc-gord', facing: 'down' };
+export const TOMA: NpcDef = { id: 'toma', name: '토마', role: '행렬의 수레꾼', x: 0, y: 0, height: 146, dialogue: 'npc-toma', facing: 'right' };
+export const TAVERN_KEEPER: NpcDef = { id: 'tavern-keeper', name: '주막 주인', role: '재너미 주막', x: TAVERN_KEEPER_SPOT.x, y: TAVERN_KEEPER_SPOT.y, height: 146, talkOffset: 103, dialogue: 'npc-tavern-keeper', facing: 'down' };
 export const RAZEN: NpcDef = { id: 'razen', name: '라젠', role: '정보상', x: RAZEN_SPOT.x, y: RAZEN_SPOT.y, height: 152, dialogue: 'npc-razen', facing: 'down-right' };
 
 /** 4장 사람들의 그림을 미리 불러 둘 때 쓰는 목록 */
@@ -150,7 +150,7 @@ const FROST_CART_DEFS: Record<FrostCartPerson, NpcDef> = { bram: BRAM, pio: PIO,
 
 function ridgeNpcs(step: number): NpcDef[] {
   // 수레 밑에 웅크린 피오: 늑대를 쫓아내고 말을 걸면 고개 쪽(행렬)으로 달아난다.
-  if (step <= 2) return [{ ...PIO }];
+  if (step <= 2) return [{ ...PIO, storyAction: step < 2 ? 'pio-shelter' : 'pio-wary' }];
   if (step === 3) return [at(BRAM, BRAM_AT_CART, 'left')];
   // 단계 4는 브람과 맞서는 싸움이다(사람이 아니라 적으로 선다).
   if (step === 4) return [];
@@ -177,7 +177,11 @@ export function frostManeActive(state: QuestState, map: MapId): boolean {
 function campNpcs(step: number, state: QuestState): NpcDef[] {
   // 행렬은 곰을 쓰러뜨린 뒤 야영지에 닿고, 「역참의 정보상」의 첫 대화(브람) 뒤 재너미 역참으로 떠난다.
   if (step < 7 || columnAtStation(state)) return [];
-  const people = [{ ...HANNA }, { ...ORSA }];
+  const hiding = step === 9;
+  const people = [
+    { ...HANNA, storyAction: hiding ? 'hanna-shelter' : undefined },
+    { ...ORSA, storyAction: hiding ? 'orsa-shelter' : undefined },
+  ];
   // 밤(단계 8~10)에는 피오가 수레 안에서 잠들어 있다(한나: "피오는 겨우 잠들었어요").
   if (step === 10) return [...people, at(BRAM, BRAM_AT_HOLLOW, 'up-right'), ...DESERTERS.map(d => ({ ...d }))];
   if (step === 8 || step === 9) return [...people, { ...BRAM }];
@@ -363,9 +367,9 @@ const pio = (text: string): DialogueLine => ({ speaker: '피오', text });
 const hanna = (text: string): DialogueLine => ({ speaker: '한나', text });
 const orsa = (text: string): DialogueLine => ({ speaker: '오르사', text });
 const deserter = (text: string): DialogueLine => ({ speaker: '굶주린 탈영병', text });
-const gord = (text: string): DialogueLine => ({ speaker: '고드', text });
-const toma = (text: string): DialogueLine => ({ speaker: '토마', text });
-const keeper = (text: string): DialogueLine => ({ speaker: '주막 주인', text });
+const gord = (text: string): DialogueLine => ({ speaker: '고드', portrait: 'gord', text });
+const toma = (text: string): DialogueLine => ({ speaker: '토마', portrait: 'toma', text });
+const keeper = (text: string): DialogueLine => ({ speaker: '주막 주인', portrait: 'tavern-keeper', text });
 const razen = (text: string): DialogueLine => ({ speaker: '라젠', portrait: 'razen', text });
 
 export const CHAPTER_FOUR_INSPECTIONS: Record<string, DialogueLine[]> = {
@@ -403,7 +407,7 @@ export const CHAPTER_FOUR_INSPECTIONS: Record<string, DialogueLine[]> = {
     hero('(두더지 굴이 담 밑을 파먹었어. 동쪽 틈으로 돌아 들어가자. …굴 주인이 아직 있겠지.)'),
   ],
   'story-message-box': [
-    scene('전언 상자', '초소 마당 구석, 쓰러진 선반 밑에 쇠테를 두른 작은 상자가 깔려 있다. 뚜껑에 전령의 날개 문양이 찍혀 있다.'),
+    { ...scene('전언 상자', '초소 마당 구석, 쓰러진 선반 밑에 쇠테를 두른 작은 상자가 깔려 있다. 뚜껑에 전령의 날개 문양이 찍혀 있다.'), illustration: 'dispatch-box' },
     hero('(이게 라젠이 말한 전언 상자구나. 자물쇠는 그대로야. 안에 뭐가 들었는지는… 열지 말자.)'),
     scene('전언 상자', '상자를 들어 올리자 안에서 종이 뭉치가 사각거렸다.'),
   ],
@@ -536,8 +540,9 @@ export const BRAM_AT_STATION: Point = { x: 1150, y: 1560 };
 export const STATION_MORNING_AT: Point = { x: 1100, y: 1300 };
 
 /** 수레를 이끄는 사람 셋: 처음 선 수레 곁(CART_ARRIVALS)과 고드가 내준 자리(CART_SPOTS) 곁에 선다 */
-const FAMILY_OFFSET: readonly Point[] = [{ x: 150, y: 30 }, { x: -170, y: 30 }, { x: 160, y: 30 }];
-const ARRIVAL_OFFSET: readonly Point[] = [{ x: 180, y: 30 }, { x: 180, y: 40 }, { x: 180, y: 40 }];
+const TOMA_CART_OFFSET = { x: 180, y: 40 };
+const FAMILY_OFFSET: readonly Point[] = [{ x: 150, y: 30 }, TOMA_CART_OFFSET, { x: 160, y: 30 }];
+const ARRIVAL_OFFSET: readonly Point[] = [{ x: 180, y: 30 }, TOMA_CART_OFFSET, { x: 180, y: 40 }];
 const add = (p: Point, d: Point): Point => ({ x: p.x + d.x, y: p.y + d.y });
 
 /** 행렬의 수레 셋 (순서: 한나네, 토마네, 오르사). 고드와 이야기한 뒤(단계 2부터) 한 대씩 자리로 옮긴다. */
@@ -574,7 +579,7 @@ function stationNpcs(state: QuestState, map: MapId): NpcDef[] {
   // 메인 3 「서리 수레」: 브람과 첫 대화를 마치면 행렬은 눈보라 고개로 떠나고 역참지기만 남는다.
   if (columnLeftStation(state)) return [{ ...GORD }];
   const families = STATION_FAMILIES.map((id, i) => {
-    const facing = cartSettled(state, i) ? (i === 1 ? 'right' : 'left') : 'right';
+    const facing = id === 'toma' ? 'down' : cartSettled(state, i) ? 'left' : 'right';
     return at(FAMILY_DEFS[id], familySpot(state, i), facing);
   });
   return [
