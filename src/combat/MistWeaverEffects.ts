@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import type { StoryFrame } from '../entities/npcStoryActions';
 import type { Point } from './blade';
+import type { GustLine } from './HoldoutGuide';
 import formUrl from '../assets/chapter2/mist-weaver/mist-form.webp?url';
 import form from '../assets/chapter2/mist-weaver/mist-form-frames.json';
 import dormantUrl from '../assets/chapter2/mist-weaver/mist-dormant.webp?url';
@@ -30,6 +31,11 @@ export function preloadMistWeaverEffects(scene: Phaser.Scene): void {
 
 const RANGE = 380;
 const GUST_RELEASE_MS = 520;
+/** 바람줄기의 반폭: 시온을 노린 돌풍, 사람·들보를 노린 돌풍(막아서기 쉽게 조금 넓다) */
+const GUST_HALF_WIDTH = 57;
+const GUST_AIMED_HALF_WIDTH = 80;
+/** 바람줄기가 시전자 앞에서 시작하는 거리 */
+const GUST_START = 36;
 const RING_FRAME_MS = 450;
 const RING_RADII = [143, 118, 89, 62];
 const RING_ASPECT = 0.67;
@@ -107,12 +113,28 @@ export class MistWeaverEffects {
 
   /** 지금 하는 일: 시전 중인 기술(아직 바람이 나가지 않은 돌풍 포함) */
   get motionKind(): MotionState['kind'] | undefined { return this.motion?.kind; }
+  /** 모으는 중이거나 막 나간 돌풍의 바람줄기 (땅 위 표시용, 판정과 같은 줄기) */
+  gustLine(now: number): GustLine | undefined {
+    const m = this.motion;
+    if (m?.kind !== 'gust') return undefined;
+    return {
+      from: { x: this.caster.x, y: this.caster.y }, direction: m.direction,
+      length: this.gustReach(m), halfWidth: m.aim ? GUST_AIMED_HALF_WIDTH : GUST_HALF_WIDTH,
+      aimed: !!m.aim, elapsed: now - m.start, releaseMs: GUST_RELEASE_MS,
+    };
+  }
+
+  /** 바람줄기가 닿는 거리: 사람·들보를 노리면 그곳까지, 시온을 노리면 RANGE */
+  private gustReach(m: { aim?: GustAim }): number {
+    return m.aim ? Math.hypot(m.aim.at.x - this.caster.x, m.aim.at.y - this.caster.y) : RANGE;
+  }
+
   /** 아직 바람을 내보내지 않은 돌풍인지 (진짜를 베면 흩어져 끊긴다) */
   get gustWinding(): boolean { return this.motion?.kind === 'gust' && !this.motion.released; }
 
   castCocoon(now: number): void {
     this.motion = { kind: 'ring', start: now, center: { x: this.player.x, y: this.player.y } };
-    this.events.showCallout('고치 감기 · 고리의 틈으로 회피하세요');
+    this.events.showCallout('안개 고리 · 고리의 틈으로 회피하세요');
   }
 
   relocate(now: number, destination: Point): void {
@@ -165,14 +187,14 @@ export class MistWeaverEffects {
         const reach = motion.aim ? Math.max(RANGE, Math.hypot(motion.aim.at.x - this.caster.x, motion.aim.at.y - this.caster.y)) : RANGE;
         const traveled = Math.min(elapsed / 880, 1) * (reach - 80);
         this.draw('gust', elapsed < 240 ? 0 : elapsed < GUST_RELEASE_MS ? 1 : elapsed < 730 ? 2 : 3, {
-          x: this.caster.x + d.x * (36 + traveled), y: this.caster.y + d.y * (36 + traveled) - 52,
+          x: this.caster.x + d.x * (GUST_START + traveled), y: this.caster.y + d.y * (GUST_START + traveled) - 52,
         }, Math.atan2(d.y, d.x));
         if (!motion.released && elapsed >= GUST_RELEASE_MS) {
           motion.released = true;
           const dx = this.player.x - this.caster.x, dy = this.player.y - this.caster.y;
           const forward = dx * d.x + dy * d.y;
-          const maxForward = motion.aim ? Math.hypot(motion.aim.at.x - this.caster.x, motion.aim.at.y - this.caster.y) : reach;
-          const inLine = forward >= 0 && forward <= maxForward && Math.abs(dx * d.y - dy * d.x) <= (motion.aim ? 80 : 57);
+          const maxForward = this.gustReach(motion);
+          const inLine = forward >= 0 && forward <= maxForward && Math.abs(dx * d.y - dy * d.x) <= (motion.aim ? GUST_AIMED_HALF_WIDTH : GUST_HALF_WIDTH);
           if (!dodging && inLine) this.events.push(d);
           if (motion.aim) {
             if (inLine && !dodging) motion.aim.blocked?.();
@@ -201,7 +223,7 @@ export class MistWeaverEffects {
         this.ring.setVisible(false);
         this.motion = { kind: 'wrap', start: now, expires: now + COCOON_HOLD_MS, nextDamage: now + 820 };
         this.events.bind();
-        this.events.showCallout('안개 고치에 갇혔다 · 공격으로 벗어나세요');
+        this.events.showCallout('안개 고리에 갇혔다 · 공격으로 벗어나세요');
         this.draw('wrap', 0, this.player);
         break;
       }

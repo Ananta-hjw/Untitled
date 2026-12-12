@@ -31,6 +31,7 @@ import type { BossSpawn, BossWarnOptions } from './BossFight';
 import type { HoldoutRun } from './MistHoldoutFight';
 import type { GearId } from '../../../items/equipment';
 import type { OpeningStep } from '../../../story/opening';
+import type { FightGuideId } from '../../../story/tutorial';
 import type { BlizzardPainter } from '../../../world/blizzardPainter';
 
 /** 사건이 장면에서 빌려 쓰는 것. E는 장면의 적(Enemy). 묶음마다 필요한 만큼만 늘린다. */
@@ -99,6 +100,8 @@ export interface EncounterHost<E> {
   hideWarning(): void;
   hideBossBar(): void;
   holdoutBar(progress: number, label: string, detail: string): void;
+  /** 처음 맞붙는 싸움의 안내 창을 한 번 띄운다 (본 적이 있으면 띄우지 않는다). 띄웠으면 true */
+  fightGuide(id: FightGuideId): boolean;
   flash(color: number, alpha: number, ms: number): void;
   /** 퀘스트 사건을 기록한다 (버티기를 끝낸 처치) */
   record(event: QuestEvent): void;

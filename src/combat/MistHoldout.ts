@@ -8,9 +8,10 @@ import {
 import { ISLAND_SHEETS } from '../world/mistIslandArt';
 import { bladeHitsEllipse, type BladeSweep, type Point } from './blade';
 import {
-  HOLDOUT, cloneDue, clonesReached, gustLanded, holdoutProgress, newHoldout, nextSkill, stageLabel, stalled, stepHoldout,
-  type HoldoutFailure, type HoldoutState,
+  CLONE_DIRECTIVE, HOLDOUT, cloneDue, clonesReached, guardMarks, gustLanded, holdoutProgress, newHoldout, nextSkill, stageDirective, stageLabel,
+  stalled, stepHoldout, type GuardTarget, type HoldoutFailure, type HoldoutState,
 } from './holdout';
+import { HoldoutGuide } from './HoldoutGuide';
 import { MistThreads } from './MistThreads';
 import { MistWeaverClones, type CloneSite } from './MistWeaverClones';
 import { MistWeaverEffects } from './MistWeaverEffects';
@@ -21,6 +22,8 @@ const CARRY_SCALE = 0.34;
 /** 매듭 단계에서 분신이 가는 자리: 매듭 기둥, 조안의 고치(에반이 지킨다), 그리고 돌아가며 다른 고치 하나 */
 const OTHER_COCOONS: readonly CocoonId[] = ['toby', 'millers-brother', 'martas-son-in-law', 'herbalist-husband', 'missing-fisher'];
 /** 본체가 옮겨 다닐 자리 (사당 마당 둘레) */
+/** 지킬 대상 머리 위 화살표의 높이 (발밑에서 px) */
+const MARK_HEIGHT: Record<GuardTarget, number> = { bell: 205, evan: 215, gantry: 235, knot: 150 };
 const PERCHES: readonly Point[] = [
   { x: 1500, y: 600 }, { x: 1700, y: 980 }, { x: 2100, y: 960 }, { x: 2420, y: 820 }, { x: 1320, y: 900 }, { x: 1960, y: 800 },
 ];
@@ -49,6 +52,8 @@ export class MistHoldout {
   readonly state: HoldoutState = newHoldout();
   readonly effects: MistWeaverEffects;
   readonly threads: MistThreads;
+  /** 단계별 지시, 지킬 대상 화살표, 돌풍의 바람줄기 (보이게만 하고 규칙은 바꾸지 않는다) */
+  readonly guide: HoldoutGuide;
   private clones?: MistWeaverClones;
   private readonly carry: Phaser.GameObjects.Image;
   private readonly carryLength: number;
@@ -73,6 +78,8 @@ export class MistHoldout {
   ) {
     this.effects = new MistWeaverEffects(scene, caster, hero, events, now);
     this.threads = new MistThreads(scene, sprite, now);
+    this.guide = new HoldoutGuide(scene);
+    this.guide.announce(stageDirective(this.state.stage)!, now);
     this.carryLength = BELL_CARRY_PATH.slice(1).reduce((sum, p, i) => sum + Math.hypot(p.x - BELL_CARRY_PATH[i].x, p.y - BELL_CARRY_PATH[i].y), 0);
     const first = ISLAND_SHEETS.carry.frames[0];
     this.carry = scene.add.image(BELL_CARRY_PATH[0].x, BELL_CARRY_PATH[0].y, ISLAND_SHEETS.carry.key, first.name)
@@ -146,10 +153,23 @@ export class MistHoldout {
       this.events.bind();
       this.events.showCallout('발이 묶였다 · 공격으로 실을 베세요');
     } else if (caught === this.evan) this.events.showCallout('에반이 묶였다 · 가까이서 실을 베세요');
-    this.checkEnd();
+    if (this.checkEnd()) return;
+    this.updateGuide(now);
   }
 
-  /** 칼질 한 번: 분신, 고치 감기, 붙든 실을 베고, 본체에 닿으면 흩어 놓는다. */
+  private updateGuide(now: number): void {
+    const evanBound = this.state.stage === 'lift' && this.threads.holds(this.evan);
+    this.guide.update(now, guardMarks(this.state, evanBound), target => this.markSpot(target), this.effects.gustLine(now));
+  }
+
+  /** 지킬 대상이 서 있는 곳과 화살표 높이 */
+  private markSpot(target: GuardTarget): { at: Point; height: number } | undefined {
+    const at = target === 'bell' ? this.bellPoint : target === 'evan' ? { x: this.evan.x, y: this.evan.y }
+      : target === 'gantry' ? MORGAN_GANTRY : ROPE_POST;
+    return { at, height: MARK_HEIGHT[target] };
+  }
+
+  /** 칼질 한 번: 분신, 안개 고리, 붙든 실을 베고, 본체에 닿으면 흩어 놓는다. */
   cut(sweep: BladeSweep, now: number, cocoonStruck: boolean): { cutCocoon: boolean; scattered: boolean } {
     if (this.ended) return { cutCocoon: false, scattered: false };
     this.clones?.cut(sweep, now);
@@ -248,6 +268,7 @@ export class MistHoldout {
     this.clones = new MistWeaverClones(this.scene, sites);
     this.clones.start(now, this.caster);
     this.events.showCallout('분신 · 매듭과 고치를 지키세요');
+    this.guide.announce(CLONE_DIRECTIVE, now);
   }
 
   /** 단계가 바뀌면 사람들을 제자리로: 나르기 → 들어 올리기 → 매듭 */
@@ -262,6 +283,8 @@ export class MistHoldout {
     if (s.stage === 'lift' || s.stage === 'tie') this.stage.hangBell(s.stage === 'lift' ? s.lifted / HOLDOUT.liftMs : 1);
     if (s.stage === this.shownStage) return;
     this.shownStage = s.stage;
+    const directive = stageDirective(s.stage);
+    if (directive) this.guide.announce(directive, now);
     if (s.stage === 'lift') {
       this.carry.setVisible(false);
       this.evan.setVisible(true).placeAt(EVAN_PULL.x, EVAN_PULL.y);
@@ -298,6 +321,7 @@ export class MistHoldout {
   }
 
   private stopAll(): void {
+    this.guide.hide();
     this.threads.clear();
     this.clones?.clear();
     this.effects.clear();
@@ -310,6 +334,7 @@ export class MistHoldout {
   }
 
   clear(): void {
+    this.guide.destroy();
     this.clones?.clear();
     this.threads.destroy();
     this.effects.destroy();

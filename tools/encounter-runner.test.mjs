@@ -211,6 +211,8 @@ function fakeHost(mapId, quests, options = {}) {
     hideWarning: () => host.hud.push('hide'),
     hideBossBar: () => host.hud.push('hide-bar'),
     holdoutBar: (progress, label) => host.hud.push(`bar ${progress} ${label}`),
+    guides: [],
+    fightGuide: id => { host.guides.push(id); return true; },
     flash: () => {},
     record: event => host.recorded.push(event),
     reopenMap: () => { host.reopened += 1; },
@@ -488,10 +490,12 @@ test('안개 버티기: 결계 자리에 들어서면 경고 → 결계를 닫�
   const fight = MIST_HOLDOUT_ENCOUNTER.create(host);
   fight.afterHero(100);
   assert.equal(fight.warningEnd, 100 + BOSS.warningMs);
+  assert.deepEqual(host.guides, ['mist-holdout'], '처음 들어설 때 안내 창을 띄운다');
   assert.deepEqual(host.hud, ['warn 안개를 잣는 자 100 종이 걸릴 때까지 버티세요']);
   assert.deepEqual(host.arenaLog, [`open ${HOLDOUT_ARENA.x},${HOLDOUT_ARENA.y}`, 'clear-except mist-weaver']);
   fight.afterHero(200);
   assert.equal(fight.run, undefined, '경고 중');
+  assert.deepEqual(host.guides, ['mist-holdout'], '안내 창은 한 번만 청한다');
   host.dodging = true;
   fight.afterHero(100 + BOSS.warningMs);
   assert.equal(fight.warningEnd, undefined);

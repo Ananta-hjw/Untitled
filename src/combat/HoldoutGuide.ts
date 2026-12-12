@@ -1,0 +1,206 @@
+import Phaser from 'phaser';
+import { DEPTH_UI } from '../config';
+import type { Point } from './blade';
+import { guardArrowPlacement, type GuardMark, type GuardTarget, type HoldoutDirective } from './holdout';
+
+const FONT = 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+/** 가운데 지시가 떠 있는 시간 (게임 시계 ms): 나타나기, 머물기, 사라지기 */
+const DIRECTIVE_IN_MS = 220;
+const DIRECTIVE_MS = 3400;
+const DIRECTIVE_OUT_MS = 600;
+/** 가운데 지시 제목의 높이: 버티기 막대 바로 아래, 알림 글(y 215) 위 */
+const DIRECTIVE_Y = 126;
+/** 화면 밖의 지킬 대상은 화면 가장자리에 화살표를 붙여 그쪽을 가리킨다 (위는 지시·미니맵·퀘스트 표, 아래는 조이스틱과 버튼을 비킨다) */
+const EDGE = { left: 70, right: 70, top: 115, bottom: 150 };
+/** 오른쪽 위의 미니맵과 퀘스트 표 자리 (화면 px) */
+const CORNER = { width: 270, height: 260 };
+/** 화살표가 오르내리는 폭과 주기 */
+const BOB_PX = 9;
+const BOB_MS = 230;
+/** 바람이 나간 뒤 바람줄기 표시가 사라지는 시간 */
+const GUST_FADE_MS = 320;
+/** 머리 위 화살표 색: 보통, 위태로울 때 */
+const MARK_COLOR = 0xffd866;
+const ALERT_COLOR = 0xff5a4a;
+/** 바람줄기 색: 막아설 줄기(사람·들보를 노린다), 피할 줄기(시온을 노린다) */
+const BLOCK_COLOR = 0xffd45a;
+const DODGE_COLOR = 0xff5a4a;
+
+/** 본체가 모으는 돌풍의 바람줄기 (combat/MistWeaverEffects.ts의 gustLine) */
+export interface GustLine {
+  from: Point;
+  direction: Point;
+  /** 줄기의 길이와 반폭 (px): 이 안에 서 있으면 맞거나(시온 겨냥) 막아선다(사람·들보 겨냥) */
+  length: number;
+  halfWidth: number;
+  /** 시온이 아닌 곳을 노렸는지: 그러면 막아설 자리로 금빛, 아니면 피할 자리로 붉게 그린다 */
+  aimed: boolean;
+  /** 모으기 시작한 뒤 흐른 시간, 바람이 나가는 때 (ms) */
+  elapsed: number;
+  releaseMs: number;
+}
+
+/**
+ * 종 버티기에서 "지금 무엇을 해야 하는지"를 보이게 한다 (규칙은 바꾸지 않는다).
+ *  - 단계가 바뀌거나 분신이 몰려올 때 화면 가운데에 크게 띄우는 지시
+ *  - 지킬 대상(종을 멘 두 사람, 에반, 들보, 매듭 기둥) 머리 위의 오르내리는 화살표와 이름
+ *  - 돌풍이 모일 때 땅 위의 바람줄기: 사람·들보를 노리면 막아설 금빛 띠, 시온을 노리면 피할 붉은 띠
+ * 모든 움직임은 장면의 게임 시계로 한다.
+ */
+export class HoldoutGuide {
+  private readonly panel: Phaser.GameObjects.Graphics;
+  private readonly title: Phaser.GameObjects.Text;
+  private readonly detail: Phaser.GameObjects.Text;
+  private readonly arrows: Phaser.GameObjects.Graphics;
+  private readonly labels: Phaser.GameObjects.Text[] = [];
+  private readonly band: Phaser.GameObjects.Graphics;
+  private readonly bandLabel: Phaser.GameObjects.Text;
+  private directiveAt?: number;
+
+  constructor(private readonly scene: Phaser.Scene) {
+    this.panel = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH_UI + 14).setName('holdout-directive-panel');
+    this.title = scene.add.text(0, 0, '', {
+      fontFamily: FONT, fontSize: '34px', fontStyle: 'bold', color: '#fff1c8', stroke: '#140d22', strokeThickness: 8,
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH_UI + 15).setResolution(2).setName('holdout-directive-title');
+    this.detail = scene.add.text(0, 0, '', {
+      fontFamily: FONT, fontSize: '21px', fontStyle: 'bold', color: '#e8dcff', stroke: '#140d22', strokeThickness: 6, align: 'center',
+    }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(DEPTH_UI + 15).setResolution(2).setName('holdout-directive-detail');
+    this.arrows = scene.add.graphics().setDepth(5020).setName('holdout-guard-arrows');
+    this.band = scene.add.graphics().setDepth(-38).setName('holdout-gust-band');
+    this.bandLabel = this.worldLabel('#fff1b0').setName('holdout-gust-label');
+    this.hide();
+  }
+
+  /** 화면 가운데에 크게 띄운다 (앞의 지시를 바로 바꾼다). */
+  announce(directive: HoldoutDirective, now: number): void {
+    this.directiveAt = now;
+    this.title.setText(directive.title);
+    this.detail.setText(directive.detail);
+  }
+
+  /** 지금 띄운 가운데 지시의 제목 (없으면 undefined) */
+  get directive(): string | undefined {
+    return this.directiveAt === undefined ? undefined : this.title.text;
+  }
+
+  update(now: number, marks: readonly GuardMark[], where: (target: GuardTarget) => { at: Point; height: number } | undefined, gust: GustLine | undefined): void {
+    this.drawDirective(now);
+    this.drawMarks(now, marks, where);
+    this.drawGust(gust);
+  }
+
+  hide(): void {
+    this.hideDirective();
+    this.arrows.clear();
+    for (const label of this.labels) label.setVisible(false);
+    this.band.clear();
+    this.bandLabel.setVisible(false);
+  }
+
+  destroy(): void {
+    for (const o of [this.panel, this.title, this.detail, this.arrows, this.band, this.bandLabel, ...this.labels]) o.destroy();
+  }
+
+  private drawDirective(now: number): void {
+    const start = this.directiveAt;
+    const t = start === undefined ? Infinity : now - start;
+    if (t >= DIRECTIVE_MS) {
+      if (start !== undefined) this.hideDirective();
+      return;
+    }
+    const alpha = Math.min(1, t / DIRECTIVE_IN_MS, (DIRECTIVE_MS - t) / DIRECTIVE_OUT_MS);
+    const width = this.scene.scale.gameSize.width;
+    const y = DIRECTIVE_Y;
+    this.title.setVisible(true).setPosition(width / 2, y).setAlpha(alpha).setScale(1 + 0.08 * Math.max(0, 1 - t / DIRECTIVE_IN_MS));
+    this.detail.setVisible(true).setPosition(width / 2, y + 26).setAlpha(alpha).setWordWrapWidth(Math.min(820, width - 80));
+    const w = Math.min(Math.max(this.title.width, this.detail.width) + 70, width - 40);
+    const h = 30 + this.title.height / 2 + this.detail.height + 22;
+    this.panel.setVisible(true).clear()
+      .fillStyle(0x140d22, 0.62 * alpha).fillRoundedRect(width / 2 - w / 2, y - this.title.height / 2 - 12, w, h, 14)
+      .lineStyle(2, 0xcdb8ff, 0.7 * alpha).strokeRoundedRect(width / 2 - w / 2, y - this.title.height / 2 - 12, w, h, 14);
+  }
+
+  private hideDirective(): void {
+    this.directiveAt = undefined;
+    this.panel.clear().setVisible(false);
+    this.title.setVisible(false);
+    this.detail.setVisible(false);
+  }
+
+  private drawMarks(now: number, marks: readonly GuardMark[], where: (target: GuardTarget) => { at: Point; height: number } | undefined): void {
+    const g = this.arrows.clear();
+    const bob = Math.sin(now / BOB_MS) * BOB_PX;
+    const blink = 0.5 + 0.5 * Math.sin(now / 90);
+    marks.forEach((mark, i) => {
+      const spot = where(mark.target);
+      const label = this.labels[i] ?? (this.labels[i] = this.worldLabel('#ffe9a8').setName('holdout-guard-label'));
+      if (!spot) {
+        label.setVisible(false);
+        return;
+      }
+      const color = mark.alert ? ALERT_COLOR : MARK_COLOR;
+      const alpha = mark.alert ? 0.55 + 0.45 * blink : 0.95;
+      const view = this.scene.cameras.main.worldView;
+      const screen = { left: view.x, top: view.y, right: view.right, bottom: view.bottom };
+      const room = { left: view.x + EDGE.left, top: view.y + EDGE.top, right: view.right - EDGE.right, bottom: view.bottom - EDGE.bottom };
+      const place = guardArrowPlacement({ x: spot.at.x, y: spot.at.y - spot.height }, spot.at, screen, room,
+        { left: view.right - CORNER.width, bottom: view.y + CORNER.height });
+      // 머리 위면 아래(대상)를 가리키며 오르내리고, 가장자리면 대상 쪽으로 오르내린다.
+      const inside = place.kind === 'over';
+      const angle = place.angle;
+      const at = { x: place.at.x + Math.cos(angle) * bob, y: place.at.y + Math.sin(angle) * bob };
+      const point = (along: number, side: number) => ({
+        x: at.x + Math.cos(angle) * along - Math.sin(angle) * side, y: at.y + Math.sin(angle) * along + Math.cos(angle) * side,
+      });
+      const arrow = (size: number, back: number) => [point(back, 0), point(back - size * 1.3, size), point(back - size * 1.3, -size)];
+      const [o0, o1, o2] = arrow(21, 3), [i0, i1, i2] = arrow(16, 0);
+      g.fillStyle(0x140d22, 0.75 * alpha).fillTriangle(o0.x, o0.y, o1.x, o1.y, o2.x, o2.y);
+      g.fillStyle(color, alpha).fillTriangle(i0.x, i0.y, i1.x, i1.y, i2.x, i2.y);
+      // 머리 위 글이 화면 위 막대에 닿으면 화살표 옆(화면 가운데 쪽)에 적는다.
+      const beside = inside && at.y - 34 - 24 < view.y + EDGE.top;
+      const side = at.x > view.centerX ? -1 : 1;
+      const labelAt = beside ? { x: at.x + side * 26, y: at.y - 14 } : inside ? { x: at.x, y: at.y - 34 } : point(-48, 0);
+      label.setVisible(true).setText(mark.label).setOrigin(beside ? (side < 0 ? 1 : 0) : 0.5, inside && !beside ? 1 : 0.5).setPosition(labelAt.x, labelAt.y).setAlpha(alpha)
+        .setColor(mark.alert ? '#ffb3a8' : '#ffe9a8');
+    });
+    for (let i = marks.length; i < this.labels.length; i++) this.labels[i].setVisible(false);
+  }
+
+  /** 모으는 동안 맥박치는 띠, 바람이 나간 뒤에는 옅어지며 사라진다. 막아설 띠에는 "여기 서서 막기"를 적는다. */
+  private drawGust(gust: GustLine | undefined): void {
+    const g = this.band.clear();
+    if (!gust) {
+      this.bandLabel.setVisible(false);
+      return;
+    }
+    const after = gust.elapsed - gust.releaseMs;
+    const alpha = after <= 0 ? 0.55 + 0.45 * Math.sin(gust.elapsed / 70) ** 2 : Math.max(0, 1 - after / GUST_FADE_MS);
+    const { from, direction: d, length, halfWidth: hw } = gust;
+    const nx = -d.y, ny = d.x;
+    const start = 36;
+    const corner = (along: number, side: number) => ({ x: from.x + d.x * along + nx * side, y: from.y + d.y * along + ny * side });
+    const quad = [corner(start, hw), corner(length, hw), corner(length, -hw), corner(start, -hw)].map(p => new Phaser.Math.Vector2(p.x, p.y));
+    const color = gust.aimed ? BLOCK_COLOR : DODGE_COLOR;
+    g.fillStyle(color, 0.42 * alpha).fillPoints(quad, true);
+    g.lineStyle(9, 0x2a1d08, 0.45 * alpha).strokePoints(quad, true);
+    g.lineStyle(4, gust.aimed ? 0xfff1b0 : 0xffc2b8, 0.95 * alpha).strokePoints(quad, true);
+    // 바람이 흐르는 쪽을 가리키는 무늬
+    g.lineStyle(5, gust.aimed ? 0xfff6d0 : 0xffd6cf, 0.85 * alpha);
+    const shift = (gust.elapsed * 0.45) % 70;
+    for (let along = start + 20 + shift; along < length - 10; along += 70) {
+      const tip = corner(along + 18, 0), left = corner(along - 6, hw * 0.55), right = corner(along - 6, -hw * 0.55);
+      g.lineBetween(left.x, left.y, tip.x, tip.y).lineBetween(right.x, right.y, tip.x, tip.y);
+    }
+    if (gust.aimed && after <= 0) {
+      // 대상 머리 위 화살표 글과 겹치지 않게 줄기의 시전자 쪽 가운데에 적는다.
+      const mid = corner(start + (length - start) * 0.4, 0);
+      this.bandLabel.setVisible(true).setText('여기 서서 막기').setPosition(mid.x, mid.y - 18).setAlpha(alpha);
+    } else this.bandLabel.setVisible(false);
+  }
+
+  private worldLabel(color: string): Phaser.GameObjects.Text {
+    return this.scene.add.text(0, 0, '', {
+      fontFamily: FONT, fontSize: '20px', fontStyle: 'bold', color, stroke: '#140d22', strokeThickness: 5,
+    }).setOrigin(0.5, 1).setDepth(5021).setResolution(2).setVisible(false);
+  }
+}

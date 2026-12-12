@@ -193,7 +193,7 @@ import { HOLDOUT_START } from '../world/mistIsland';
 import { islandBoatBlock, mistIslandStep } from '../story/chapterTwo';
 import { GuideCard } from '../ui/GuideCard';
 import { RangeGuide } from '../ui/RangeGuide';
-import { GUIDE_SAVE_KEY, activeLesson, lessonToShow, parseSeenLessons, practiceRange, rangeHintToShow, serializeSeenLessons, type GuideButton, type GuideId } from '../story/tutorial';
+import { GUIDE_SAVE_KEY, activeLesson, fightGuideToShow, lessonToShow, parseSeenLessons, practiceRange, rangeHintToShow, serializeSeenLessons, type FightGuideId, type GuideButton, type GuideId } from '../story/tutorial';
 import { maxCharge } from '../combat/resonance';
 import {
   currentObjective, earnedStepFlaskCharges, questFlaskHealBonus, reportTo, trackedQuests, type QuestEvent, type QuestMarker, type QuestState,
@@ -1328,7 +1328,7 @@ export class GameScene extends Phaser.Scene {
         },
         bind: () => this.stopForMistBind(),
         damage: () => {
-          const { taken, died } = this.hurtPlayer(weaver, 5, '고치 감기', true);
+          const { taken, died } = this.hurtPlayer(weaver, 5, '안개 고리', true);
           this.showDamage(this.player.x, this.player.y - 125, taken, '#dec7ff', 37, 0);
           if (died) this.onPlayerDeath();
         },
@@ -1444,6 +1444,7 @@ export class GameScene extends Phaser.Scene {
       hideWarning: () => this.bossHud?.hideWarning(),
       hideBossBar: () => this.bossHud?.hideBar(),
       holdoutBar: (progress, label, detail) => this.bossHud?.setHoldout(progress, label, detail),
+      fightGuide: id => this.showFightGuide(id),
       flash: (color, alpha, ms) => this.impacts.screenFlash(color, alpha, ms),
       record: event => this.questEvent(event),
       reopenMap: () => {
@@ -2537,7 +2538,7 @@ export class GameScene extends Phaser.Scene {
       },
       bind: () => this.stopForMistBind(),
       damage: () => {
-        const { taken, died } = this.hurtPlayer(caster, 6, '고치 감기', true);
+        const { taken, died } = this.hurtPlayer(caster, 6, '안개 고리', true);
         this.showDamage(this.player.x, this.player.y - 125, taken, '#dec7ff', 37, 0);
         if (died) this.onPlayerDeath();
       },
@@ -4934,6 +4935,17 @@ export class GameScene extends Phaser.Scene {
     this.markGuideSeen(hint.id);
     this.clearHoldInputs();
     this.rangeGuide.open(hint, this.player.x, this.player.y, this.heroLook(), () => this.onResume());
+    return true;
+  }
+
+  /** 특별한 싸움이 시작되기 직전, 본 적 없는 안내 창을 한 번 띄운다(열려 있는 동안 게임이 멈춘다). 띄웠으면 true */
+  private showFightGuide(id: FightGuideId): boolean {
+    if (!this.guideCard || this.menuOpen()) return false;
+    const guide = fightGuideToShow(id, this.seenLessons);
+    if (!guide) return false;
+    this.markGuideSeen(id);
+    this.clearHoldInputs();
+    this.guideCard.open(guide, () => this.onResume());
     return true;
   }
 

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  HOLDOUT, SKILL_ROTATION, cloneDue, clonesReached, gustLanded, holdoutProgress, newHoldout, nextSkill, stepHoldout,
+  CLONE_DIRECTIVE, HOLDOUT, SKILL_ROTATION, cloneDue, clonesReached, guardMarks, gustLanded, holdoutProgress, newHoldout, nextSkill,
+  guardArrowPlacement, stageDirective, stepHoldout,
 } from '../src/combat/holdout.ts';
 
 const run = (s, from, to, carry = 900, bound = () => false, dt = 50) => {
@@ -78,10 +79,57 @@ test('분신은 매듭 단계에서만, 간격마다 온다', () => {
   assert.equal(s.nextCloneAt, 1000 + HOLDOUT.cloneEveryMs);
 });
 
-test('고치 감기 바로 뒤에는 실 잣기가 오지 않는다 (한 바퀴 돌아 처음으로 이어질 때도)', () => {
+test('안개 고리 바로 뒤에는 실 잣기가 오지 않는다 (한 바퀴 돌아 처음으로 이어질 때도)', () => {
   for (const [stage, list] of Object.entries(SKILL_ROTATION)) {
     for (let i = 0; i < list.length; i++) {
       if (nextSkill(stage, i) === 'ring') assert.ok(!nextSkill(stage, i + 1).startsWith('threads'), `${stage} ${i}`);
     }
   }
+});
+
+test('단계마다 화면 가운데 지시가 있고, 분신 지시는 매듭부터 베라고 한다', () => {
+  assert.match(stageDirective('carry').title, /1단계/);
+  assert.match(stageDirective('lift').detail, /매듭/);
+  assert.match(stageDirective('tie').detail, /매듭 기둥/);
+  assert.equal(stageDirective('done'), undefined);
+  assert.match(CLONE_DIRECTIVE.detail, /매듭 기둥 → 고치/);
+});
+
+test('지킬 대상 화살표: 나르기는 두 사람, 들어 올리기는 에반과 들보, 매듭은 매듭 기둥과 들보', () => {
+  const s = newHoldout();
+  assert.deepEqual(guardMarks(s, false).map(m => m.target), ['bell']);
+  s.stage = 'lift';
+  assert.deepEqual(guardMarks(s, false).map(m => [m.target, m.alert]), [['evan', false], ['gantry', false]]);
+  // 묶인 에반은 붉게 깜박이며 매듭을 베라고 알린다.
+  const bound = guardMarks(s, true)[0];
+  assert.equal(bound.alert, true);
+  assert.match(bound.label, /매듭을 베/);
+  s.stage = 'tie';
+  s.grip = 1;
+  const marks = guardMarks(s, true);
+  assert.deepEqual(marks.map(m => m.target), ['knot', 'gantry']);
+  assert.equal(marks[1].label, `들보 1/${HOLDOUT.morganGrip}`);
+  assert.equal(marks[1].alert, true, '한 번만 더 맞으면 실패하는 들보');
+  s.failed = 'knot';
+  assert.deepEqual(guardMarks(s, false), []);
+});
+
+test('지킬 대상 화살표 자리: 머리 위가 비어 있으면 그대로, 발이 보이면 화면 안에서 대상 쪽을, 안 보이면 가장자리에서 대상 쪽을', () => {
+  const screen = { left: 0, top: 0, right: 1280, bottom: 720 };
+  const room = { left: 70, top: 115, right: 1210, bottom: 570 };
+  const corner = { left: 1010, bottom: 260 };
+  assert.deepEqual(guardArrowPlacement({ x: 600, y: 300 }, { x: 600, y: 500 }, screen, room, corner), { at: { x: 600, y: 300 }, angle: Math.PI / 2, kind: 'over' });
+  // 머리 위가 화면 위로 넘쳐도 발이 보이면 그 사람 위에서 아래를 가리킨다.
+  const tall = guardArrowPlacement({ x: 600, y: -40 }, { x: 600, y: 180 }, screen, room, corner);
+  assert.equal(tall.kind, 'over');
+  assert.deepEqual(tall.at, { x: 600, y: 115 });
+  // 미니맵 자리에 들어가면 왼쪽으로 비키고 대상 쪽을 가리킨다.
+  const hidden = guardArrowPlacement({ x: 1100, y: -40 }, { x: 1100, y: 180 }, screen, room, corner);
+  assert.equal(hidden.kind, 'edge');
+  assert.equal(hidden.at.x, 1010);
+  // 화면 밖이면 가장자리에서 대상 쪽(아래)을 가리킨다.
+  const below = guardArrowPlacement({ x: 400, y: 900 }, { x: 400, y: 1100 }, screen, room, corner);
+  assert.equal(below.kind, 'edge');
+  assert.deepEqual(below.at, { x: 400, y: 570 });
+  assert.ok(Math.abs(below.angle - Math.PI / 2) < 1e-9);
 });

@@ -1,3 +1,4 @@
+import { HOLDOUT } from '../combat/holdout.ts';
 import type { QuestId, QuestState } from './quests.ts';
 
 /**
@@ -14,7 +15,9 @@ import type { QuestId, QuestState } from './quests.ts';
 export type LessonId = 'dodge' | 'parry' | 'potion' | 'resonance' | 'charge-parry';
 /** 땅 위에 그려 보여 주는 범위 안내 */
 export type RangeHintId = 'attack-range' | 'parry-range';
-export type GuideId = LessonId | RangeHintId;
+/** 처음 맞붙는 특별한 싸움 앞에서 한 번 띄우는 안내 창 */
+export type FightGuideId = 'mist-holdout';
+export type GuideId = LessonId | RangeHintId | FightGuideId;
 /** 반짝여 알려 줄 버튼 */
 export type GuideButton = 'attack' | 'dodge' | 'block' | 'item' | 'resonance';
 
@@ -150,6 +153,46 @@ export const RANGE_HINTS: readonly RangeHint[] = [
   },
 ];
 
+/** 특별한 싸움의 안내 창: 싸움이 시작되기 직전에 한 번 띄운다 (본 것은 GUIDE_SAVE_KEY에 함께 적는다). */
+export interface FightGuide {
+  id: FightGuideId;
+  /** 창 머리의 띠 글 */
+  badge: string;
+  title: string;
+  pages: string[][];
+}
+
+const seconds = (ms: number) => `${Math.round(ms / 100) / 10}초`;
+
+export const FIGHT_GUIDES: Readonly<Record<FightGuideId, FightGuide>> = {
+  // 2장 퀘스트 14 「안개를 잣는 자」의 종 버티기 (combat/holdout.ts의 규칙과 숫자를 그대로 쓴다)
+  'mist-holdout': {
+    id: 'mist-holdout', badge: '보스 안내 · 종 버티기', title: '안개를 잣는 자',
+    pages: [
+      [
+        '안개를 잣는 자는 쓰러뜨릴 수 없습니다. 화면 위 막대가 끝까지 찰 때까지 종을 거는 사람들을 지키세요.',
+        '1단계 종 나르기: 에반과 모르간을 노린 돌풍이 모이면 땅에 금빛 바람줄기가 그려집니다. 그 줄기 안에 서 있으면 시온이 대신 막습니다. 구르는 중에는 막지 못합니다.',
+        '본체를 베면 흩어져 자리를 옮기고, 쓰려던 기술이 끊깁니다.',
+      ],
+      [
+        `2단계 종 들어 올리기: 에반 발밑에 타원이 그려지면 곧 안개 실에 묶입니다. 묶인 동안은 일이 멈추고, ${seconds(HOLDOUT.holdLimitMs)}를 넘기면 실패합니다.`,
+        '묶인 에반에게 달려가 머리 위 매듭을 칼로 베세요. 실을 잣는 동안 본체를 베면 미리 끊을 수 있습니다.',
+        `들보로 가는 돌풍은 ${HOLDOUT.morganGrip}번 맞으면 실패합니다(막대 아래 들보 n/${HOLDOUT.morganGrip}). 이것도 금빛 바람줄기 안에 서서 막으세요.`,
+      ],
+      [
+        `3단계 마지막 매듭: 분신 셋이 한꺼번에 옵니다. 매듭 기둥으로 간 분신을 ${seconds(HOLDOUT.untieMs)} 안에 베지 못하면 곧바로 실패하니 가장 먼저 베세요.`,
+        `고치로 간 분신을 놓치면 고치 n/${HOLDOUT.cocoonStrength}이 줄고, 0이 되면 실패합니다. 조안의 고치는 에반이 지켜 가장 오래 버팁니다.`,
+        '시온을 노리는 기술: 발밑 타원은 1초 안에 벗어나고, 붉은 바람줄기는 옆으로 비키고, 안개 고리는 고리의 틈 쪽으로 구르세요. 시온이 쓰러진 것이 아닌 실패는 잔광 없이 처음부터 다시 합니다.',
+      ],
+    ],
+  },
+};
+
+/** 이번에 띄울 싸움 안내: 본 적이 없을 때만 */
+export function fightGuideToShow(id: FightGuideId, seen: ReadonlySet<GuideId>): FightGuide | undefined {
+  return seen.has(id) ? undefined : FIGHT_GUIDES[id];
+}
+
 /** 연습하는 동안 땅 위에 옅게 그려 둘 범위 */
 export function practiceRange(state: QuestState): RangeHint['shape'] | undefined {
   return RANGE_HINTS.find((h) => isPracticing(state, h.quest, h.step))?.shape;
@@ -183,7 +226,7 @@ export function parseSeenLessons(raw: string | null): Set<GuideId> {
   try {
     const data: unknown = JSON.parse(raw);
     // 예전의 공격 안내 창('attack')처럼 이제 없는 값은 버린다.
-    const ids = new Set<GuideId>([...LESSONS.map((l) => l.id), ...RANGE_HINTS.map((h) => h.id)]);
+    const ids = new Set<GuideId>([...LESSONS.map((l) => l.id), ...RANGE_HINTS.map((h) => h.id), ...Object.keys(FIGHT_GUIDES) as FightGuideId[]]);
     return new Set(Array.isArray(data) ? data.filter((id): id is GuideId => ids.has(id as GuideId)) : []);
   } catch {
     return new Set();

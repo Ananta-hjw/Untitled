@@ -147,7 +147,69 @@ export function cloneDue(s: HoldoutState, now: number): boolean {
   return true;
 }
 
-/** 본체가 고를 기술. 고치 감기(ring) 바로 뒤에는 붙드는 실(threads)이 오지 않는다. */
+/** 단계가 바뀔 때 화면 가운데에 크게 띄우는 지시 (제목과 할 일 한 줄) */
+export interface HoldoutDirective { title: string; detail: string }
+
+const DIRECTIVES: Record<Exclude<HoldoutStage, 'done'>, HoldoutDirective> = {
+  carry: { title: '1단계 · 종 나르기', detail: '두 사람을 노린 돌풍은 금빛 바람줄기 안에 서서 대신 막으세요' },
+  lift: { title: '2단계 · 종 들어 올리기', detail: '에반이 묶이면 머리 위 매듭을 베고, 들보로 가는 돌풍을 막으세요' },
+  tie: { title: '3단계 · 마지막 매듭', detail: '분신이 오면 매듭 기둥으로 간 분신부터 베세요' },
+};
+
+export function stageDirective(stage: HoldoutStage): HoldoutDirective | undefined {
+  return stage === 'done' ? undefined : DIRECTIVES[stage];
+}
+
+/** 분신이 몰려올 때 화면 가운데에 띄우는 지시 */
+export const CLONE_DIRECTIVE: HoldoutDirective = { title: '분신 셋!', detail: '매듭 기둥 → 고치 순서로 베세요 · 매듭을 놓치면 곧바로 실패' };
+
+/** 머리 위 화살표로 알려 줄 지킬 대상: 종을 멘 두 사람, 줄을 당기는 에반, 들보의 모르간, 매듭 기둥 */
+export type GuardTarget = 'bell' | 'evan' | 'gantry' | 'knot';
+export interface GuardMark {
+  target: GuardTarget;
+  label: string;
+  /** 지금 위태로운지 (붉게 깜박인다) */
+  alert: boolean;
+}
+
+/** 이 단계에서 지킬 대상. evanBound: 줄을 당기는 에반이 지금 실에 묶여 있는지 */
+export function guardMarks(s: HoldoutState, evanBound: boolean): GuardMark[] {
+  if (s.failed) return [];
+  const gantry: GuardMark = { target: 'gantry', label: `들보 ${s.grip}/${HOLDOUT.morganGrip}`, alert: s.grip <= 1 };
+  switch (s.stage) {
+    case 'carry': return [{ target: 'bell', label: '종 나르는 두 사람', alert: false }];
+    case 'lift': return [{ target: 'evan', label: evanBound ? '에반의 매듭을 베세요' : '에반', alert: evanBound }, gantry];
+    case 'tie': return [{ target: 'knot', label: '매듭 기둥', alert: false }, gantry];
+    case 'done': return [];
+  }
+}
+
+interface Spot { x: number; y: number }
+export interface ViewRect { left: number; top: number; right: number; bottom: number }
+/** 화살표를 그릴 자리와 방향: over는 대상 머리 위에서 아래를 가리키고, edge는 화면 가장자리에서 대상 쪽을 가리킨다 */
+export interface ArrowPlacement { at: Spot; angle: number; kind: 'over' | 'edge' }
+
+/**
+ * 지킬 대상 화살표를 어디에 그릴지. tip: 대상 머리 위, feet: 대상의 발, screen: 카메라가 보는 땅,
+ * room: 화살표를 둘 수 있는 곳(screen에서 HUD·버튼을 뺀 사각형), blocked: 오른쪽 위 미니맵·퀘스트 표 자리(이 왼쪽·아래로 비킨다).
+ * 머리 위가 둘 수 있는 곳이면 그대로, 발이 보이면 둘 수 있는 곳 안에서 대상 쪽을, 발도 안 보이면 가장자리에서 대상 쪽을 가리킨다.
+ */
+export function guardArrowPlacement(tip: Spot, feet: Spot, screen: ViewRect, room: ViewRect, blocked?: { left: number; bottom: number }): ArrowPlacement {
+  const clamp = (p: Spot): Spot => {
+    const at = { x: Math.min(Math.max(p.x, room.left), room.right), y: Math.min(Math.max(p.y, room.top), room.bottom) };
+    if (blocked && at.x > blocked.left && at.y < blocked.bottom) at.x = blocked.left;
+    return at;
+  };
+  const toward = (at: Spot) => Math.atan2(feet.y - at.y, feet.x - at.x);
+  const placed = clamp(tip);
+  if (placed.x === tip.x && placed.y === tip.y) return { at: placed, angle: Math.PI / 2, kind: 'over' };
+  const feetSeen = feet.x >= screen.left && feet.x <= screen.right && feet.y >= screen.top && feet.y <= screen.bottom;
+  if (feetSeen && placed.y < feet.y - 20 && Math.abs(placed.x - feet.x) < 40) return { at: placed, angle: Math.PI / 2, kind: 'over' };
+  const at = feetSeen ? placed : clamp(feet);
+  return { at, angle: toward(at), kind: 'edge' };
+}
+
+/** 본체가 고를 기술. 안개 고리(ring) 바로 뒤에는 붙드는 실(threads)이 오지 않는다. */
 export type WeaverSkill = 'threads-player' | 'threads-evan' | 'gust-player' | 'gust-carriers' | 'gust-gantry' | 'ring' | 'relocate';
 const ROTATION: Record<Exclude<HoldoutStage, 'done'>, readonly WeaverSkill[]> = {
   carry: ['threads-player', 'gust-carriers', 'ring', 'relocate', 'gust-player'],

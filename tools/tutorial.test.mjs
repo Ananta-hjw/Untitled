@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { LESSONS, RANGE_HINTS, activeLesson, lessonToShow, parseSeenLessons, practiceRange, rangeHintToShow, serializeSeenLessons } from '../src/story/tutorial.ts';
+import { FIGHT_GUIDES, LESSONS, RANGE_HINTS, activeLesson, fightGuideToShow, lessonToShow, parseSeenLessons, practiceRange, rangeHintToShow, serializeSeenLessons } from '../src/story/tutorial.ts';
 import { QUESTS, currentObjective } from '../src/story/quests.ts';
 import { CHARGE_PARRY_STEP } from '../src/story/chapterFour.ts';
+import { HOLDOUT } from '../src/combat/holdout.ts';
 
 test('전투 가이드 창은 회피 → 막기 → 물약 → 공명(공격은 창 없음)과 4장의 차지 패링이고, 각 퀘스트의 단계와 맞물린다', () => {
   assert.deepEqual(LESSONS.map((l) => l.id), ['dodge', 'parry', 'potion', 'resonance', 'charge-parry']);
@@ -73,4 +74,18 @@ test('막기·공명 안내 창은 아직 배우지 않은 차지 패링을 말�
     const lesson = LESSONS.find((l) => l.id === id);
     assert.ok(lesson.pages.flat().every((line) => !line.includes('차지 패링')), id);
   }
+});
+
+test('안개를 잣는 자 안내 창: 세 쪽(단계마다), 규칙의 숫자를 그대로 쓰고, 본 뒤에는 다시 띄우지 않는다', () => {
+  const guide = FIGHT_GUIDES['mist-holdout'];
+  assert.equal(guide.pages.length, 3);
+  assert.match(guide.pages[0].join(' '), /1단계/);
+  assert.match(guide.pages[1].join(' '), new RegExp(`${HOLDOUT.holdLimitMs / 1000}초`));
+  assert.match(guide.pages[2].join(' '), new RegExp(`${HOLDOUT.untieMs / 1000}초`));
+  assert.match(guide.pages[2].join(' '), /안개 고리/);
+  assert.ok(!guide.pages.flat().some((l) => l.includes('고치 감기')), '옛 이름은 쓰지 않는다');
+  assert.equal(fightGuideToShow('mist-holdout', new Set()), guide);
+  const seen = parseSeenLessons(serializeSeenLessons(new Set(['mist-holdout', 'dodge'])));
+  assert.ok(seen.has('mist-holdout'), '본 안내로 저장되고 다시 읽힌다');
+  assert.equal(fightGuideToShow('mist-holdout', seen), undefined);
 });

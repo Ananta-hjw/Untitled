@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH_UI, VIEW_HEIGHT } from '../config';
-import { LESSONS, type Lesson } from '../story/tutorial';
+import { LESSONS, type FightGuide, type Lesson } from '../story/tutorial';
 
 const FONT = 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
 /** 창이 뜬 뒤 이 시간(실제 ms)이 지나기 전의 누름은 받지 않는다: 버튼을 누르던 손이 바로 넘기지 않게 한다. */
@@ -23,7 +23,7 @@ export class GuideCard {
   private readonly okButton: Phaser.GameObjects.Text;
   private readonly ring: Phaser.GameObjects.Graphics;
   private onClose?: () => void;
-  private lesson?: Lesson;
+  private lesson?: Lesson | FightGuide;
   private pageIndex = 0;
   private openedAt = 0;
   /** 창이 뜬 뒤에 새로 누른 손인지 */
@@ -51,14 +51,18 @@ export class GuideCard {
   get pageCount(): number { return this.lesson?.pages.length ?? 0; }
   get currentPage(): number { return this.pageIndex; }
 
-  open(lesson: Lesson, onClose: () => void): void {
+  /** 수련 안내(전투 가이드 n/5) 또는 특별한 싸움의 안내(띠 글을 스스로 가진다)를 띄운다. */
+  open(lesson: Lesson | FightGuide, onClose: () => void): void {
     this.onClose = onClose;
     this.lesson = lesson;
     this.pageIndex = 0;
     this.openedAt = this.scene.time.now;
     this.armed = false;
-    const index = LESSONS.findIndex((l) => l.id === lesson.id) + 1;
-    this.badge.setText(`  전투 가이드 ${index}/${LESSONS.length} · ${lesson.teacher}에게 배우기  `);
+    if ('badge' in lesson) this.badge.setText(`  ${lesson.badge}  `);
+    else {
+      const index = LESSONS.findIndex((l) => l.id === lesson.id) + 1;
+      this.badge.setText(`  전투 가이드 ${index}/${LESSONS.length} · ${lesson.teacher}에게 배우기  `);
+    }
     this.title.setText(lesson.title);
     for (const o of this.objects()) o.setVisible(true);
     this.showPage();
