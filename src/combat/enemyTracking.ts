@@ -47,6 +47,8 @@ const MELEE_LUNGE_BY_KIND: Partial<Record<MonsterKind, MeleeLungeConfig>> = {
   'spring-snail': { distance: 40, stopGap: 46, reachForward: 52, radiusX: 72, radiusY: 54 },
   'stone-sentry': { distance: 22, stopGap: 50, reachForward: 54, radiusX: 72, radiusY: 54 },
   'frost-beetle': { distance: 60, stopGap: 44, reachForward: 48, radiusX: 70, radiusY: 52 },
+  'rock-shell': { distance: 50, stopGap: 46, reachForward: 50, radiusX: 74, radiusY: 54 },
+  'snow-mole': { distance: 90, stopGap: 42, reachForward: 56, radiusX: 70, radiusY: 54 },
   // 브람의 넓은 칼: 한 걸음 크게 들어오며 앞쪽 반원을 휩쓴다.
   'bram-duelist': { distance: 120, stopGap: 50, reachForward: 92, radiusX: 118, radiusY: 74 },
   // 정원지기의 물줄기 채찍: 몸이 크고 물줄기가 길게 뻗는다.
@@ -56,6 +58,7 @@ const MELEE_LUNGE_BY_KIND: Partial<Record<MonsterKind, MeleeLungeConfig>> = {
 const TURN_RATE_BY_KIND: Partial<Record<MonsterKind, number>> = {
   // 서리 딱정벌레는 느리게 돌아 등 뒤를 잡는 개성을 유지한다.
   'frost-beetle': 2.2,
+  'rock-shell': 2.0,
   'stone-sentry': 2.4,
   'swamp-lurker': 3.2,
   'corrosion-executioner': 4.6,

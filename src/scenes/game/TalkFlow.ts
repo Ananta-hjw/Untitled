@@ -8,9 +8,10 @@ import type { TalkOffer } from '../../story/talkOffers.ts';
 import type { TalkScene } from '../../story/talkScenes.ts';
 import { talkPlan, type TalkConversation, type TalkStep, type TalkTarget } from '../../story/talkPlan.ts';
 import {
-  EILA_HEAL_PROMPT, JOAN_BOAT_PROMPT, BRAM_REMATCH_PROMPT, KITE_PROMPT, purchasePrompt, renRemainderPrompt, restPrompt, sideQuestPrompt, type ChoicePrompt,
+  EILA_HEAL_PROMPT, JOAN_BOAT_PROMPT, BRAM_REMATCH_PROMPT, KITE_PROMPT, purchasePrompt, renDebtPrompt, renRemainderPrompt, restPrompt, sideQuestPrompt, type ChoicePrompt,
 } from '../../story/choicePrompts.ts';
 import { REN_REMAINDER, renFarewellLines, type RenDebt } from '../../story/chapterThree.ts';
+import { renDebtLaterLines, renDebtPaidLines, renDebtSettledLines, renDebtShortLines } from '../../story/chapterFour.ts';
 
 /**
  * 대화 흐름(9단계, docs/refactor-plan.md): `story/talkPlan.ts`가 고른 계획을 차례로 한다.
@@ -42,6 +43,8 @@ export interface TalkHost<T extends TalkTarget, P extends TalkPerson> {
   readonly apparition: boolean;
   /** 4장: 야영지의 브람이 재대결을 청한다 */
   readonly bramRematch: boolean;
+  /** 3장에서 렌에게 남긴 지도값을 치렀는지 (REN_DEBT_KEY, 값이 없으면 undefined) */
+  readonly renDebt: RenDebt | undefined;
   /** 확인 창이 열려 있다 */
   readonly choosing: boolean;
   /** 확인 창(`prompt`가 없으면 축제 전야) */
@@ -79,6 +82,8 @@ export interface TalkHost<T extends TalkTarget, P extends TalkPerson> {
   startKite(): void;
   /** 4장: 겨루기를 골랐다 (기록을 남기면 야영지의 결투가 시작된다) */
   startBramRematch(): void;
+  /** 4장 메인 2: 렌의 외상값을 라젠에게 치렀다 (REN_DEBT_KEY에 'paid'를 남긴다) */
+  settleRenDebt(): void;
   /** 1장의 때가 바뀌었다 */
   phase(festival: boolean, morning: boolean): void;
 }
@@ -96,7 +101,7 @@ export class TalkFlow<T extends TalkTarget, P extends TalkPerson> {
     if (host.choosing) return;
     const plan = talkPlan(target, host.quests, {
       map: host.map, gold: host.gold, confirmed, weaverAwake: host.weaverAwake, apparition: host.apparition,
-      bramRematch: host.bramRematch,
+      bramRematch: host.bramRematch, renDebt: host.renDebt,
     });
     switch (plan.kind) {
       case 'confirm-festival':
@@ -178,12 +183,29 @@ export class TalkFlow<T extends TalkTarget, P extends TalkPerson> {
       case 'heal': host.choose(() => host.healAtClinic(), EILA_HEAL_PROMPT); return;
       case 'kite': host.choose(() => host.startKite(), KITE_PROMPT); return;
       case 'bram-rematch': host.choose(() => host.startBramRematch(), BRAM_REMATCH_PROMPT); return;
+      case 'ren-debt': this.offerRenDebt(); return;
       case 'rest': {
         const point = offer.point;
         if (point === 'home') return;
         host.choose(() => host.rest(point), restPrompt(point, host.hp, host.maxHp));
       }
     }
+  }
+
+  /**
+   * 4장 메인 2: 정체를 밝힌 라젠에게 렌의 외상값(3장에서 남긴 지도값의 반)을 치를지 묻는다.
+   * 이미 치렀으면 라젠이 그 일을 기억한다고만 하고, 골드가 모자라면 묻지 않는다.
+   */
+  private offerRenDebt(): void {
+    const host = this.host;
+    const done = () => host.clearAfterTalk();
+    if (host.renDebt === 'paid') { host.showLines(renDebtPaidLines(), done); return; }
+    if (host.gold < REN_REMAINDER) { host.showLines(renDebtShortLines(), done); return; }
+    host.choose(() => {
+      host.pay(REN_REMAINDER);
+      host.settleRenDebt();
+      host.showLines(renDebtSettledLines(), done);
+    }, renDebtPrompt(host.gold), () => host.showLines(renDebtLaterLines(), done));
   }
 
   /**

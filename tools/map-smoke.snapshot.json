@@ -509,7 +509,8 @@
    "spots": [],
    "doors": [],
    "exits": {
-    "frost-ridge-road@0,1500": null
+    "frost-ridge-road@0,1500": null,
+    "jaeneomi-station@3362,1350": "행렬이 떠날 채비를 마치면 함께 고개를 넘는다"
    },
    "restart": {
     "map": "village-north",
@@ -518,6 +519,98 @@
    },
    "stages": [
     "refugee-camp"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "jaeneomi-station": {
+   "map": "jaeneomi-station",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "door-jaeneomi-tavern"
+   ],
+   "doors": [],
+   "exits": {
+    "refugee-camp@0,1350": null,
+    "messenger-post@1880,80": "전령 초소 언덕에 오를 일은 아직 없다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "jaeneomi-station"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "messenger-post": {
+   "map": "messenger-post",
+   "npcs": [],
+   "enemies": [
+    "rock-shell",
+    "snow-mole",
+    "snow-mole"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "jaeneomi-station@1550,2180": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "messenger-post"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-jaeneomi-tavern": {
+   "map": "in-jaeneomi-tavern",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "door-jaeneomi-backroom",
+    "exit-jaeneomi-tavern"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "station-people"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-jaeneomi-backroom": {
+   "map": "in-jaeneomi-backroom",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-jaeneomi-backroom"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "station-people"
    ],
    "companion": null,
    "shade": false,
@@ -1441,7 +1534,8 @@
    "spots": [],
    "doors": [],
    "exits": {
-    "frost-ridge-road@0,1500": null
+    "frost-ridge-road@0,1500": null,
+    "jaeneomi-station@3362,1350": "행렬이 떠날 채비를 마치면 함께 고개를 넘는다"
    },
    "restart": {
     "map": "village-north",
@@ -1450,6 +1544,98 @@
    },
    "stages": [
     "refugee-camp"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "jaeneomi-station": {
+   "map": "jaeneomi-station",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "door-jaeneomi-tavern"
+   ],
+   "doors": [],
+   "exits": {
+    "refugee-camp@0,1350": null,
+    "messenger-post@1880,80": "전령 초소 언덕에 오를 일은 아직 없다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "jaeneomi-station"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "messenger-post": {
+   "map": "messenger-post",
+   "npcs": [],
+   "enemies": [
+    "rock-shell",
+    "snow-mole",
+    "snow-mole"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "jaeneomi-station@1550,2180": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "messenger-post"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-jaeneomi-tavern": {
+   "map": "in-jaeneomi-tavern",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "door-jaeneomi-backroom",
+    "exit-jaeneomi-tavern"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "station-people"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-jaeneomi-backroom": {
+   "map": "in-jaeneomi-backroom",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-jaeneomi-backroom"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "station-people"
    ],
    "companion": null,
    "shade": false,
@@ -2381,7 +2567,8 @@
    "spots": [],
    "doors": [],
    "exits": {
-    "frost-ridge-road@0,1500": null
+    "frost-ridge-road@0,1500": null,
+    "jaeneomi-station@3362,1350": "행렬이 떠날 채비를 마치면 함께 고개를 넘는다"
    },
    "restart": {
     "map": "village-north",
@@ -2390,6 +2577,98 @@
    },
    "stages": [
     "refugee-camp"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "jaeneomi-station": {
+   "map": "jaeneomi-station",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "door-jaeneomi-tavern"
+   ],
+   "doors": [],
+   "exits": {
+    "refugee-camp@0,1350": null,
+    "messenger-post@1880,80": "전령 초소 언덕에 오를 일은 아직 없다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "jaeneomi-station"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "messenger-post": {
+   "map": "messenger-post",
+   "npcs": [],
+   "enemies": [
+    "rock-shell",
+    "snow-mole",
+    "snow-mole"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "jaeneomi-station@1550,2180": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "messenger-post"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-jaeneomi-tavern": {
+   "map": "in-jaeneomi-tavern",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "door-jaeneomi-backroom",
+    "exit-jaeneomi-tavern"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "station-people"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-jaeneomi-backroom": {
+   "map": "in-jaeneomi-backroom",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-jaeneomi-backroom"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "station-people"
    ],
    "companion": null,
    "shade": false,
@@ -3352,7 +3631,8 @@
    "spots": [],
    "doors": [],
    "exits": {
-    "frost-ridge-road@0,1500": null
+    "frost-ridge-road@0,1500": null,
+    "jaeneomi-station@3362,1350": "행렬이 떠날 채비를 마치면 함께 고개를 넘는다"
    },
    "restart": {
     "map": "village-north",
@@ -3361,6 +3641,98 @@
    },
    "stages": [
     "refugee-camp"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "jaeneomi-station": {
+   "map": "jaeneomi-station",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "door-jaeneomi-tavern"
+   ],
+   "doors": [],
+   "exits": {
+    "refugee-camp@0,1350": null,
+    "messenger-post@1880,80": "전령 초소 언덕에 오를 일은 아직 없다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "jaeneomi-station"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "messenger-post": {
+   "map": "messenger-post",
+   "npcs": [],
+   "enemies": [
+    "rock-shell",
+    "snow-mole",
+    "snow-mole"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "jaeneomi-station@1550,2180": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "messenger-post"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-jaeneomi-tavern": {
+   "map": "in-jaeneomi-tavern",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "door-jaeneomi-backroom",
+    "exit-jaeneomi-tavern"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "station-people"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-jaeneomi-backroom": {
+   "map": "in-jaeneomi-backroom",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-jaeneomi-backroom"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "station-people"
    ],
    "companion": null,
    "shade": false,
@@ -5530,7 +5902,8 @@
    "spots": [],
    "doors": [],
    "exits": {
-    "frost-ridge-road@0,1500": null
+    "frost-ridge-road@0,1500": null,
+    "jaeneomi-station@3362,1350": "행렬이 떠날 채비를 마치면 함께 고개를 넘는다"
    },
    "restart": {
     "map": "village-north",
@@ -5560,7 +5933,8 @@
    ],
    "doors": [],
    "exits": {
-    "frost-ridge-road@0,1500": null
+    "frost-ridge-road@0,1500": null,
+    "jaeneomi-station@3362,1350": "행렬이 떠날 채비를 마치면 함께 고개를 넘는다"
    },
    "restart": {
     "map": "village-north",
@@ -5588,7 +5962,282 @@
    "spots": [],
    "doors": [],
    "exits": {
-    "frost-ridge-road@0,1500": null
+    "frost-ridge-road@0,1500": null,
+    "jaeneomi-station@3362,1350": "행렬이 떠날 채비를 마치면 함께 고개를 넘는다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "refugee-camp"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "역참의 정보상 수레": {
+  "jaeneomi-station": {
+   "map": "jaeneomi-station",
+   "npcs": [
+    "bram[progress]",
+    "gord",
+    "hanna[target]",
+    "orsa",
+    "pio",
+    "toma"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-jaeneomi-tavern"
+   ],
+   "doors": [],
+   "exits": {
+    "refugee-camp@0,1350": null,
+    "messenger-post@1880,80": "전령 초소 언덕에 오를 일은 아직 없다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "jaeneomi-station"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "refugee-camp": {
+   "map": "refugee-camp",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "frost-ridge-road@0,1500": null,
+    "jaeneomi-station@3362,1350": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "refugee-camp"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "역참의 정보상 뒷방": {
+  "in-jaeneomi-tavern": {
+   "map": "in-jaeneomi-tavern",
+   "npcs": [
+    "tavern-keeper"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-jaeneomi-backroom",
+    "exit-jaeneomi-tavern"
+   ],
+   "doors": [
+    "door-jaeneomi-backroom[target]"
+   ],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "station-people"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-jaeneomi-backroom": {
+   "map": "in-jaeneomi-backroom",
+   "npcs": [
+    "razen[target]"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-jaeneomi-backroom"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "station-people"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "jaeneomi-station": {
+   "map": "jaeneomi-station",
+   "npcs": [
+    "bram[progress]",
+    "gord",
+    "hanna",
+    "orsa",
+    "pio",
+    "toma"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-jaeneomi-tavern"
+   ],
+   "doors": [],
+   "exits": {
+    "refugee-camp@0,1350": null,
+    "messenger-post@1880,80": "전령 초소 언덕에 오를 일은 아직 없다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "jaeneomi-station"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "역참의 정보상 초소": {
+  "messenger-post": {
+   "map": "messenger-post",
+   "npcs": [],
+   "enemies": [
+    "rock-shell",
+    "snow-mole",
+    "snow-mole",
+    "snow-mole",
+    "snow-mole",
+    "snow-mole"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "jaeneomi-station@1550,2180": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "messenger-post"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "역참의 정보상 상자": {
+  "messenger-post": {
+   "map": "messenger-post",
+   "npcs": [],
+   "enemies": [
+    "rock-shell",
+    "snow-mole",
+    "snow-mole"
+   ],
+   "spots": [
+    "story-message-box"
+   ],
+   "doors": [],
+   "exits": {
+    "jaeneomi-station@1550,2180": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "messenger-post"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "역참의 정보상 끝": {
+  "jaeneomi-station": {
+   "map": "jaeneomi-station",
+   "npcs": [
+    "bram",
+    "gord",
+    "hanna",
+    "orsa",
+    "pio",
+    "toma"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-jaeneomi-tavern"
+   ],
+   "doors": [],
+   "exits": {
+    "refugee-camp@0,1350": null,
+    "messenger-post@1880,80": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "jaeneomi-station"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-jaeneomi-backroom": {
+   "map": "in-jaeneomi-backroom",
+   "npcs": [
+    "razen"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-jaeneomi-backroom"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "station-people"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "refugee-camp": {
+   "map": "refugee-camp",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "frost-ridge-road@0,1500": null,
+    "jaeneomi-station@3362,1350": null
    },
    "restart": {
     "map": "village-north",

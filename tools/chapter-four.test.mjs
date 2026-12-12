@@ -94,7 +94,7 @@ test('「행렬의 뒤」를 처음부터 끝까지 진행할 수 있다 (결투
   assert.equal(end.completed?.id, 'refugee-column');
   assert.equal(chapterFourMainOneDone(end.state), true);
   assert.equal(campRestOpen(end.state), true, '행렬의 뒤를 마친 뒤로 야영지 모닥불에서 쉬어 갈 수 있다');
-  assert.equal(end.next, undefined, '4장 메인 2는 아직 없다');
+  assert.equal(end.next?.id, 'station-informant', '행렬의 뒤를 마치면 4장 메인 2 「역참의 정보상」을 받는다');
 });
 
 test('곰을 쓰러뜨리면 중간 보상이 있고, 보상에 물약·최대 체력·승급 재료는 없다', () => {

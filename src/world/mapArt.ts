@@ -48,8 +48,10 @@ export function preloadMapArt(scene: Phaser.Scene, map: GameMap): void {
     return;
   }
   const id = map.interior?.id ?? map.id;
-  const folder = id.startsWith('in-willow-') ? 'willow-village' : 'ferry-village';
-  const url = map.indoorThreshold ? interiorUrls[`../assets/maps/${folder}/interiors/rooms/${id}.webp`] : URLS[id];
+  // 원화가 아직 없는 실내는 다른 방의 그림을 빌려 이 맵의 키로 불러 둔다(roomArt).
+  const art = map.roomArt ?? id;
+  const folder = art.startsWith('in-willow-') ? 'willow-village' : 'ferry-village';
+  const url = map.indoorThreshold ? interiorUrls[`../assets/maps/${folder}/interiors/rooms/${art}.webp`] : URLS[id];
   if (map.indoorThreshold && !url) throw new Error(`Missing interior ground ${id}`);
   if (url && !scene.textures.exists(mapArtKey(id))) scene.load.image(mapArtKey(id), url);
 }

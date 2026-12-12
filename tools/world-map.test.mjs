@@ -8,6 +8,7 @@ test('실내는 각 건물이 있는 마을의 지역으로 기록된다', () =>
     const region = regionOf(id);
     if (id.startsWith('in-ferry-')) assert.equal(region, 'ferry-village', id);
     else if (id.startsWith('in-willow-')) assert.equal(region, 'willow-village', id);
+    else if (id.startsWith('in-jaeneomi-')) assert.equal(region, 'jaeneomi-station', id);
     else if (id.startsWith('in-') || id === 'village-north') assert.equal(region, 'village', id);
     else assert.equal(REGIONS.find((r) => r.id === region).mapId, id);
   }

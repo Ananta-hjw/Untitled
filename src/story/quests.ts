@@ -41,8 +41,8 @@ export type QuestId = 'ruan-training' | 'ruan-dodge' | 'ruan-parry' | 'ruan-fiel
   | 'white-flower-mark' | 'river-end-promise' | 'undying-garden'
   // 3장 서브 1·2 (docs/story-chapter3.md "서브 퀘스트 (2개)", story/chapterThreeSides.ts)
   | 'arin-flowerpot' | 'kaya-snares'
-  // 4장 메인 1 (docs/story-chapter4.md, story/chapterFour.ts)
-  | 'refugee-column';
+  // 4장 메인 1·2 (docs/story-chapter4.md, story/chapterFour.ts)
+  | 'refugee-column' | 'station-informant';
 
 /** 게임에서 일어나서 퀘스트 목표를 채우는 일 */
 export type QuestEvent =
@@ -87,7 +87,9 @@ export type InspectSpot =
   | 'arin-hurt-spot' | 'ashen-flowers' | 'mark-stone-flowers' | 'dig-white-flower' | 'willow-well'
   | 'snare-line' | 'creeper-trail' | 'choked-spring' | 'outlet-west' | 'outlet-east'
   // 4장 메인 1 "행렬의 뒤" (story/chapterFour.ts)
-  | 'cart-tracks' | 'camp-back-tracks' | 'practice-barricade' | 'camp-rockfall';
+  | 'cart-tracks' | 'camp-back-tracks' | 'practice-barricade' | 'camp-rockfall'
+  // 4장 메인 2 "역참의 정보상" (story/chapterFour.ts)
+  | 'post-gate' | 'message-box' | 'razen-maps';
 
 export interface QuestObjective {
   /** 추적 표시에 나오는 글 (예: "남쪽 들판의 슬라임") */
@@ -258,6 +260,13 @@ const odelLine = (text: string): DialogueLine => ({ speaker: '오델', portrait:
 const bramLine = (text: string): DialogueLine => ({ speaker: '브람', portrait: 'bram', text });
 const pioLine = (text: string): DialogueLine => ({ speaker: '피오', text });
 const desertLine = (text: string): DialogueLine => ({ speaker: '굶주린 탈영병', text });
+// 4장 메인 2: 고드·토마·한나·오르사·주막 주인은 아직 초상화가 없다. 라젠은 계승자 초상화가 있다.
+const gordLine = (text: string): DialogueLine => ({ speaker: '고드', text });
+const tomaLine = (text: string): DialogueLine => ({ speaker: '토마', text });
+const hannaLine = (text: string): DialogueLine => ({ speaker: '한나', text });
+const orsaLine = (text: string): DialogueLine => ({ speaker: '오르사', text });
+const keeperLine = (text: string): DialogueLine => ({ speaker: '주막 주인', text });
+const razenLine = (text: string): DialogueLine => ({ speaker: '라젠', portrait: 'razen', text });
 
 export const QUESTS: QuestDef[] = [
   {
@@ -1532,6 +1541,118 @@ export const QUESTS: QuestDef[] = [
       ],
     },
     done: [narrate('피난민 야영지', '모닥불 곁에서 피오가 막대기를 칼처럼 쥐고 시온의 자세를 흉내 냈다.')],
+  },
+  // ---------------------------------------------------------------- 4장 메인 2 (docs/story-chapter4.md, story/chapterFour.ts)
+  {
+    // 행렬의 뒤를 마치면 저절로 받는다. 작은 단락 넷: 역참 마을 · 페른의 쪽지 · 정보의 값(중간 보상) · 팔린 조각.
+    // 단계 0의 대화 뒤 행렬과 함께 고개를 넘어 재너미 역참의 아침으로 넘어간다(story/talkScenes.ts).
+    // 문서의 "막힌 입구를 파쇄 일격으로 깬다"는 시온이 아직 파쇄 일격을 배우지 않으므로(사용자 결정),
+    // 두더지 굴에 무너진 동쪽 담의 틈으로 돌아 들어가는 것으로 바꿨다(단계 8).
+    // 단계 7의 대화를 마치면 장면이 렌의 외상값을 묻는다(story/talkOffers.ts 'ren-debt', REN_DEBT_KEY).
+    id: 'station-informant', title: '역참의 정보상', giver: 'bram', main: true, requires: 'refugee-column', completeOnTarget: true, turnIn: 'bram',
+    objective: { label: '모닥불 곁의 브람과 이야기하기', need: 1, event: 'talk', npc: 'bram' },
+    sections: [
+      { title: '역참 마을', steps: 6 },
+      { title: '페른의 쪽지', steps: 2 },
+      { title: '정보의 값', steps: 5 },
+      { title: '팔린 조각', steps: 2 },
+    ],
+    steps: [
+      { label: '모닥불 곁의 브람과 이야기하기', need: 1, event: 'talk', npc: 'bram', lines: [
+        bramLine('수레가 다 모였다. 해 뜨면 고개를 넘는다. 재너미 역참까지는 반나절이야.'),
+        bramLine('역참에서 며칠 숨을 고른다. 눈보라 고개를 넘으려면 사람도 노새도 쉬어야 해.'),
+        hero('저도 역참에 볼일이 있어요. 페른 씨가 사람을 찾으려면 라젠이라는 정보상이 제일 빠르다고 했어요.'),
+        bramLine('정보상이라. 그런 놈들은 값을 비싸게 부르지. …가자.'),
+      ] },
+      { label: '재너미 역참의 역참지기 고드와 이야기하기', need: 1, event: 'talk', npc: 'gord', lines: [
+        narrate('재너미 역참', '고개 너머 눈 덮인 비탈에 역참 마을이 앉아 있다. 수레 서른이 서쪽 마당에 엉켜 멈춰 섰다.'),
+        gordLine('역참지기 고드요. …브람 영감 행렬이구먼. 서른 대를 다 들일 자리는 없는데.'),
+        hero('사흘만 머물게 해 주세요. 아픈 사람도 있어요.'),
+        gordLine('허. 그럼 앞의 세 대부터 자리를 정해 주지. 한 대는 우물가, 한 대는 마구간 곁, 한 대는 헛간 처마 밑.'),
+        gordLine('나머지는 그 뒤로 줄지어 대면 돼. 브람 영감은 뒤를 보느라 바쁘니, 수레는 자네가 이끌게.'),
+      ] },
+      { label: '한나네 수레를 우물가로 안내하기', need: 1, event: 'talk', npc: 'hanna', lines: [
+        hannaLine('우리 수레요? 우물가라면… 피오 씻기기 좋겠네요.'),
+        hero('저기 우물 옆이에요. 바퀴는 제가 밀게요.'),
+        narrate('재너미 역참', '한나가 고삐를 쥐고 수레를 우물가로 끌어간다. 피오가 수레 뒤를 따라 뛴다.'),
+      ] },
+      { label: '토마네 수레를 마구간 곁으로 안내하기', need: 1, event: 'talk', npc: 'toma', lines: [
+        tomaLine('수레꾼 토마요. 마구간 곁? 말 냄새가 좀 나겠지만, 밤엔 따뜻하겠군.'),
+        tomaLine('…애들 셋이 이 수레에서 자. 고맙소, 젊은이.'),
+        narrate('재너미 역참', '토마가 삐걱거리는 수레를 마구간 쪽으로 몬다.'),
+      ] },
+      { label: '오르사의 수레를 헛간 처마 밑으로 안내하기', need: 1, event: 'talk', npc: 'orsa', lines: [
+        orsaLine('헛간 처마 밑이라. 아픈 이들을 눈에서 가려 줄 수 있겠군.'),
+        orsaLine('명부에 적어 두겠소. 재너미 역참, 헛간 처마 밑. 이름 하나 빠뜨리지 않고.'),
+        narrate('재너미 역참', '오르사의 수레가 헛간 처마 밑으로 들어간다. 뒤따르던 수레들이 그 뒤로 줄지어 선다.'),
+      ] },
+      { label: '고드에게 수레를 다 댔다고 알리기', need: 1, event: 'talk', npc: 'gord', lines: [
+        gordLine('…세 대가 서니 나머지도 알아서 줄을 서는군. 행렬은 앞이 서야 뒤가 서는 법이지.'),
+        hero('고드 씨, 이 근처에 라젠이라는 정보상이 있다던데요.'),
+        gordLine('정보상? 역참지기는 편지만 나르지 사람은 안 날라. …주막에나 물어보게. 그 집 국이 고개 아래서 제일 뜨거워.'),
+      ] },
+      { label: '주막 주인에게 정보상 묻기', need: 1, event: 'talk', npc: 'tavern-keeper', lines: [
+        hero('라젠이라는 정보상을 찾고 있어요.'),
+        keeperLine('정보상? 그런 사람 없는데.'),
+        hero('페른이 보냈어요.'),
+        narrate('재너미 주막', '주막 주인이 국자를 내려놓고, 시온을 한 번 위아래로 훑는다.'),
+        keeperLine('…뒷방. 노크는 세 번.'),
+      ] },
+      { label: '주막 뒷방의 정보상과 이야기하기', need: 1, event: 'talk', npc: 'razen', lines: [
+        narrate('주막 뒷방', '똑, 똑, 똑. 문이 저 혼자 스르르 열린다. 탁자 위에 지도가 잔뜩 펼쳐져 있다.'),
+        narrate('주막 뒷방', '고개를 든 사람은 둥근 지도통을 멘 그 얼굴이다. 버들목 역참 마당에서 지도를 팔던.'),
+        razenLine('렌이 더 부르기 쉬웠지?'),
+        hero('…처음부터 알고 있었어요?'),
+        razenLine('아는 걸 다 말하면 장사가 안 되거든. 로웬에서 온 시온, 흰 꽃의 치유사를 찾는 사람. 페른이 편지로 다 써 보냈어.'),
+        narrate('주막 뒷방', '시온이 들어서자 등 뒤에서 문이 딸깍 저절로 잠긴다.'),
+        hero('지금… 문이요.'),
+        razenLine('그냥 마법. 신경 쓰지 마.'),
+        razenLine('자, 이제부터는 값이 붙는다. 내 값은 돈이 아니라 일이야.'),
+        razenLine('역참 뒤 언덕에 무너진 전령 초소가 있어. 거기 전언 상자가 하나 남아 있지. 그걸 가져와. 열지 말고.'),
+      ] },
+      { label: '전령 초소 언덕의 무너진 정문 살펴보기', need: 1, event: 'inspect', spot: 'post-gate', map: 'messenger-post' },
+      { label: '무너진 담 둘레의 눈더미 두더지', need: 3, event: 'kill', map: 'messenger-post', monster: 'snow-mole' },
+      { label: '초소 마당의 바위 등딱지', need: 2, event: 'kill', map: 'messenger-post', monster: 'rock-shell' },
+      { label: '초소 마당의 전언 상자 찾기', need: 1, event: 'inspect', spot: 'message-box', map: 'messenger-post' },
+      { label: '라젠에게 전언 상자 건네기', need: 1, event: 'talk', npc: 'razen', lines: [
+        razenLine('열어 보지 않았네. 좋아, 그게 값의 반이야.'),
+        narrate('주막 뒷방', '라젠이 상자를 받아 자물쇠를 손끝으로 톡 건드린다. 쇠테가 저절로 풀린다. 안의 종이 뭉치를 넘기다 한 장을 뽑아 든다.'),
+        razenLine('일한 값은 쳐 줄게. 이건 덤이 아니라 품삯이야.'),
+        razenLine('흰 꽃의 치유사, 이름은 미렐. 하얀 샘 치유원에 있어. 눈보라 고개 너머야.'),
+        razenLine('그리고 네가 정말 알고 싶은 쪽. 검은 무리는 바위 고원 너머로 갔다. 지금 길로는 못 닿아.'),
+        hero('…시아가 그쪽에 있어요.'),
+        razenLine('알아. 그러니까 지금은 갈 수 있는 쪽부터 가. 지도는 탁자 위에 펼쳐 뒀어. 보는 건 공짜.'),
+      ], reward: { xp: 800, gold: 320 } },
+      { label: '탁자 위의 라젠의 지도 살펴보기', need: 1, event: 'inspect', spot: 'razen-maps', map: 'in-jaeneomi-backroom' },
+      { label: '역참의 브람에게 돌아가기', need: 1, event: 'talk', npc: 'bram', lines: [
+        hero('하얀 샘 치유원은 눈보라 고개 너머래요. 치유사 이름은 미렐이고요.'),
+        bramLine('눈보라 고개라. 행렬도 그 고개를 넘는다. 북동쪽 큰 도시로 가는 길이 거기서 갈리지.'),
+        bramLine('갈림길까지는 같이 간다. 뒤는 계속 너한테 맡기마.'),
+        hero('같이 넘어요.'),
+        bramLine('…정보상이란 놈, 공짜로는 안 주던가.'),
+        hero('일을 시켰어요. 그래도 덕분에 길이 보여요.'),
+      ] },
+    ],
+    rewardXp: 1200, rewardGold: 450, rewardItems: [{ id: 'razen-note', count: 1 }],
+    // 행렬의 뒤의 끝(브람)에 이어서 듣는다.
+    offer: [
+      bramLine('푹 쉬어라. 떠날 채비가 되면 모닥불 곁으로 와. 해 뜨면 바로 고개를 넘는다.'),
+    ],
+    reminder: [bramLine('떠날 채비가 되면 말해라. 수레는 다 모였다.')],
+    // 단계: 0 브람 · 1 고드 · 2 한나 · 3 토마 · 4 오르사 · 5 고드 · 6 주막 주인 · 7 라젠 · 8 정문 · 9 두더지 · 10 등딱지 · 11 상자 · 12 라젠 · 13 지도 · 14 브람
+    remindersByStep: {
+      bram: [
+        { steps: [1, 5], lines: [bramLine('수레는 네가 이끌어라. 나는 뒤를 본다.')] },
+        { steps: [6, 13], lines: [bramLine('정보상 일은 네 볼일이다. 행렬은 며칠 여기 있어.')] },
+      ],
+      gord: [{ steps: [2, 4], lines: [gordLine('우물가, 마구간 곁, 헛간 처마 밑. 앞의 세 대부터.')] }],
+      'tavern-keeper': [{ steps: [7, 13], lines: [keeperLine('뒷방은 저기요. 노크는 세 번.')] }],
+      razen: [
+        { steps: [8, 11], lines: [razenLine('초소는 역참 북쪽 비탈 위야. 상자는 열지 말고.')] },
+        { steps: [13, 13], lines: [razenLine('지도는 탁자 위에 있어. 보는 건 공짜라니까.')] },
+      ],
+    },
+    done: [narrate('재너미 역참', '브람이 고개 쪽 하늘을 올려다보았다. 눈구름이 낮게 깔려 있었다.')],
   },
   // ---------------------------------------------------------------- 3장 서브 1·2 (docs/story-chapter3.md "서브 퀘스트 (2개)", story/chapterThreeSides.ts)
   {

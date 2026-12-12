@@ -11,7 +11,7 @@ import type { NavGrid } from '../world/navGrid';
 import type { WalkArea } from '../world/walkArea';
 import { KEEPER_SHOT_TEXTURE, MonsterSprite, registerKeeperShot, waterShotTexture } from './MonsterSprite';
 import { BRONZE_ART, MUD_ART, RIPPLE_FRAMES } from '../world/bronzeArt';
-import { CHANNEL_KEEPER, HOUND_BREATH, MONSTERS, WATER_SHOT, chargeDistanceOf, isCharger, isEliteKind, isWaterShooter, keeperRolls, monsterKind, enemyHitReaches, staggerMaxOf, type EnemyHit, type EnemyKey, type MonsterKind, type MonsterStats } from './monsterTypes';
+import { CHANNEL_KEEPER, HOUND_BREATH, MONSTERS, WATER_SHOT, chargeDistanceOf, hasShell, isCharger, isEliteKind, isWaterShooter, keeperRolls, monsterKind, enemyHitReaches, staggerMaxOf, type EnemyHit, type EnemyKey, type MonsterKind, type MonsterStats } from './monsterTypes';
 import { STAGGER, applyStaggerAmount, applyStaggerHit, createStagger, isStaggerRegenerating, isStaggerStunned, resetStagger, staggerStunRatio, stepStagger, type StaggerHitResult, type StaggerState } from './stagger';
 import { ENEMY_COMBO, pickCombo, type ComboPattern } from './enemyCombo';
 import { buildMeleeLungeHit, meleeLungeConfig, plannedMeleeLunge, stepAimTracking, trackLockMs, trackingTurnRate } from './enemyTracking';
@@ -22,6 +22,7 @@ import { FRESH_POISE, poiseArmored, poiseHit, type PoiseState } from './poise';
 import { BOSS, bossWindupMs, fanDirections, insideEllipse, retreatDone, shouldVeil, wantsVolley, type BossPhase } from './bossPattern';
 import { BossHazards } from './BossHazards';
 import { SWAMP_JET, SwampWaterJet } from './SwampWaterJet';
+import { SNOW_MOLE, burrowArrived, insidePop, wantsBurrow, type BurrowPhase } from './snowMole';
 import { SWAMP_MAW, insideEmerge, mawPhase, midBossStats, travelDone, wantsDive, type MidBossId } from './swampMaw';
 import { BRAM_DUEL, NO_FRONTAL_HITS, counterCatches, flankGoal, frontalHit, grabDistance, nextBramSkill, shoveReaches, sidestepVector, skillGap, tempo, wideWindups, withinArc, type BramSkill, type FrontalHits } from './bramDuel';
 import { BramDuelFx } from './BramDuelFx';
@@ -42,7 +43,7 @@ type State = 'wander' | 'chase' | 'windup' | 'recover' | 'roar' | 'retreat' | 'v
  * 서리갈기 곰(4장): 내려찍기(slam: 막을 수 없다, hit는 주인공 기준), 수레를 먹음(feast: 맞히지 않는다, 회복),
  * 포효(bear-roar: 맞히지 않는다, 서리 늑대를 부른다).
  */
-export type HazardKind = 'pool' | 'veil' | 'emerge' | 'rain' | 'pillar' | 'heal' | 'downpour' | 'shove' | 'slam' | 'feast' | 'bear-roar';
+export type HazardKind = 'pool' | 'veil' | 'emerge' | 'pop' | 'rain' | 'pillar' | 'heal' | 'downpour' | 'shove' | 'slam' | 'feast' | 'bear-roar';
 export type HazardHandler = (enemy: Enemy, kind: HazardKind, hit: boolean, dirX: number, dirY: number) => void;
 
 /** 정원지기가 지금 쓰는 기술 (씬의 combat/GardenSkills.ts가 예고 원·물기둥을 그린다) */
@@ -201,6 +202,10 @@ export class Enemy {
   private dive?: { phase: 'sink' | 'travel' | 'mark' | 'rise'; at: number };
   private diveReadyAt = 0;
   private diveMark?: Phaser.GameObjects.Graphics;
+  /** 눈더미 두더지의 파고들기 (combat/snowMole.ts). 상태는 'dive'를 함께 쓴다(파고든 동안 다른 기술·경직을 받지 않는다). */
+  private burrow?: { phase: BurrowPhase; at: number };
+  private burrowReadyAt = 0;
+  private burrowMark?: Phaser.GameObjects.Graphics;
   /** 파고들기 물결 그림 (mud-ripple: 작은 물결 → 번짐 → 크게 일렁임) */
   private diveRipple?: Phaser.GameObjects.Image;
   /** 수로지기: 지금까지 시작한 공격 수(짝수 번째는 물대포, 홀수 번째는 몸 굴리기)와 이번 공격이 굴러 오는지 */
@@ -282,6 +287,7 @@ export class Enemy {
         this.diveRipple = scene.add.image(x, y, BRONZE_ART.ripple, RIPPLE_FRAMES[0]).setDepth(-41).setVisible(false);
       }
     }
+    if (this.kind === 'snow-mole') this.burrowMark = scene.add.graphics().setDepth(-40);
     // 안개 환영은 안개 한 줄기에서 몸이 생기며 나타난다.
     if (this.character.sprite instanceof MonsterSprite) this.character.sprite.playFade('materialize');
     this.target.set(x + (this.patrolHome ? SENTRY_PATROL_HALF : 0), y);
@@ -313,6 +319,7 @@ export class Enemy {
       pool: () => onHazard?.(this, 'pool', true, 0, 0),
     });
     if (this.midBoss) this.drawDiveMark(time);
+    if (this.burrowMark) this.drawBurrowMark(time);
     this.updateDecoy(time);
     this.updateGhosts(time);
     this.updateHitSquash(time);
@@ -347,7 +354,8 @@ export class Enemy {
       : this.boss || !!this.midBoss || (Math.abs(dx) < ENEMY.aggroX && Math.abs(dy) < ENEMY.aggroY));
     if (this.midBoss) this.phase = mawPhase(c.hp, c.maxHp);
     if (this.state === 'dive') {
-      this.updateDive(time, dt, opponent, area, onHazard);
+      if (this.burrow) this.updateBurrow(time, dt, opponent, area, onHazard);
+      else this.updateDive(time, dt, opponent, area, onHazard);
       return;
     }
     if (this.waterJet && c.sprite instanceof MonsterSprite) {
@@ -436,6 +444,16 @@ export class Enemy {
           this.state = 'dive';
           this.cancelStrike();
           break;
+        }
+        // 눈더미 두더지: 멀리 있으면 눈 속으로 파고들어 발밑에서 튀어나온다(snowMole.ts). 처음 본 뒤 조금 있다가 쓴다.
+        if (this.kind === 'snow-mole' && opponent.alive) {
+          if (this.burrowReadyAt === 0) this.burrowReadyAt = time + SNOW_MOLE.firstMs;
+          if (wantsBurrow(Math.hypot(dx, dy), time, this.burrowReadyAt)) {
+            this.burrow = { phase: 'sink', at: time };
+            this.state = 'dive';
+            this.cancelStrike();
+            break;
+          }
         }
         // 수로지기는 물대포와 몸 굴리기를 번갈아 쓴다: 이번에 쓸 것을 먼저 정하고 그 사거리로 잰다.
         if (this.kind === 'channel-keeper') this.keeperRoll = keeperRolls(this.keeperAttacks);
@@ -808,6 +826,7 @@ export class Enemy {
       if (c.sprite instanceof MonsterSprite) c.sprite.setSwampBurrowed(false);
       c.setConcealed(false);
     }
+    this.clearBurrow(time);
     this.clearGarden(time);
     this.clearDuel();
     this.clearBear(time);
@@ -1677,6 +1696,90 @@ export class Enemy {
     this.timer = time + SWAMP_MAW.dive.recoverMs;
   }
 
+  /** 눈더미 두더지의 파고들기 진행 (한 번에 기술 하나: 파고드는 동안에는 할퀴지 않는다). */
+  private updateBurrow(time: number, dt: number, opponent: { x: number; y: number; alive: boolean }, area: WalkArea, onHazard?: HazardHandler): void {
+    const c = this.character;
+    const burrow = this.burrow!;
+    const elapsed = time - burrow.at;
+    c.setMotion(false);
+    if (burrow.phase === 'sink') {
+      // 몸이 눈 속으로 가라앉는다(그림이 없어 납작해지며 사라진다).
+      const t = Math.min(1, elapsed / SNOW_MOLE.sinkMs);
+      c.sprite.setScale(1 + 0.2 * t, 1 - 0.8 * t).setAlpha(1 - t);
+      if (t >= 1) {
+        c.setConcealed(true);
+        this.burrow = { phase: 'travel', at: time };
+      }
+      return;
+    }
+    if (burrow.phase === 'travel') {
+      const dx = opponent.x - c.x, dy = opponent.y - c.y;
+      const distance = Math.hypot(dx, dy);
+      if (burrowArrived(elapsed, distance)) {
+        this.burrow = { phase: 'mark', at: time };
+        return;
+      }
+      const step = Math.min(distance, SNOW_MOLE.travelSpeed * dt);
+      const next = area.move(c.x, c.y, (dx / distance) * step, (dy / distance) * step, this.scratch);
+      if (next.x === c.x && next.y === c.y) this.burrow = { phase: 'mark', at: time };
+      c.placeAt(next.x, next.y);
+      return;
+    }
+    if (burrow.phase === 'mark') {
+      if (elapsed < SNOW_MOLE.telegraphMs) return;
+      this.burrow = { phase: 'rise', at: time };
+      c.setConcealed(false);
+      c.sprite.setScale(0.8, 1.25).setAlpha(1);
+      const hit = opponent.alive && insidePop(c.x, c.y, opponent.x, opponent.y);
+      const len = Math.hypot(opponent.x - c.x, opponent.y - c.y) || 1;
+      this.lastStrikeAt = time;
+      onHazard?.(this, 'pop', hit, (opponent.x - c.x) / len, (opponent.y - c.y) / len);
+      return;
+    }
+    // rise: 튀어나온 몸이 제 모양으로 돌아온 뒤 숨을 고른다.
+    const t = Math.min(1, elapsed / SNOW_MOLE.riseMs);
+    c.sprite.setScale(0.8 + 0.2 * t, 1.25 - 0.25 * t);
+    if (t < 1) return;
+    c.sprite.setScale(1);
+    this.burrow = undefined;
+    this.burrowReadyAt = time + SNOW_MOLE.cooldownMs;
+    this.state = 'recover';
+    this.timer = time + SNOW_MOLE.recoverMs;
+  }
+
+  /** 파고들기를 멈춘다 (경직·죽음): 몸을 다시 보인다 */
+  private clearBurrow(time: number): void {
+    if (!this.burrow) return;
+    this.burrow = undefined;
+    this.burrowMark?.clear();
+    this.burrowReadyAt = Math.max(this.burrowReadyAt, time + SNOW_MOLE.cooldownMs);
+    this.character.sprite.setScale(1).setAlpha(1);
+    this.character.setConcealed(false);
+  }
+
+  /** 눈 밑을 기어 오는 눈더미와, 튀어나오기 전 부푸는 범위 예고 (게임 시계) */
+  private drawBurrowMark(time: number): void {
+    const g = this.burrowMark!;
+    g.clear();
+    const burrow = this.burrow;
+    if (!burrow || this.state !== 'dive' || burrow.phase === 'rise') return;
+    const c = this.character;
+    if (burrow.phase === 'sink' || burrow.phase === 'travel') {
+      // 눈더미가 불룩하게 솟은 채 따라온다.
+      const wobble = 1 + 0.06 * Math.sin(time / 70);
+      g.fillStyle(0x8fa3b5, 0.35).fillEllipse(c.x, c.y + 4, 84 * wobble, 30);
+      g.fillStyle(0xf3f7fb, 0.95).fillEllipse(c.x, c.y - 6, 62 * wobble, 26);
+      g.fillStyle(0xffffff, 1).fillEllipse(c.x - 10, c.y - 12, 22, 9);
+      return;
+    }
+    const t = Math.min(1, (time - burrow.at) / SNOW_MOLE.telegraphMs);
+    const blink = 0.5 + 0.5 * Math.sin(time / 55);
+    const { rx, ry } = SNOW_MOLE;
+    g.fillStyle(0xdfe9f2, 0.35).fillEllipse(c.x, c.y, rx * 2, ry * 2);
+    g.fillStyle(0xffffff, 0.3 + 0.3 * t).fillEllipse(c.x, c.y, rx * 2 * t, ry * 2 * t);
+    g.lineStyle(4, 0xffb04a, 0.5 + 0.5 * blink).strokeEllipse(c.x, c.y, rx * 2, ry * 2);
+  }
+
   /** 진흙 속을 헤엄치는 물결과, 튀어 오르기 전 번지는 범위 예고 (게임 시계) */
   private drawDiveMark(time: number): void {
     const g = this.diveMark;
@@ -1717,6 +1820,7 @@ export class Enemy {
   get untouchable(): boolean {
     return this.state === 'roar' || this.kind === 'mist-weaver' || this.blink !== undefined
       || (this.state === 'duel' && this.duel?.step === 'step')
+      || (this.burrow !== undefined && this.burrow.phase !== 'rise')
       || (this.kind === 'river-fish-hunter' && this.character.sprite instanceof MonsterSprite && !this.character.sprite.riverExposed)
       || (this.character.sprite instanceof MonsterSprite && this.character.sprite.swampConcealed);
   }
@@ -1790,6 +1894,8 @@ export class Enemy {
     this.dive = undefined;
     this.diveMark?.clear();
     this.diveRipple?.setVisible(false);
+    this.burrow = undefined;
+    this.burrowMark?.clear();
     this.clearDecoy();
     this.clearGhosts();
     this.hazards?.clear();
@@ -1899,7 +2005,7 @@ export class Enemy {
     this.glintShown = false;
     const distance = Math.hypot(dx, dy) || 1;
     // 서리 딱정벌레는 느리게 도는 개성을 유지하기 위해 현재 몸이 향한 방향에서부터 서서히 추적한다.
-    if (this.kind === 'frost-beetle' && this.character.sprite instanceof MonsterSprite) {
+    if (hasShell(this.kind) && this.character.sprite instanceof MonsterSprite) {
       const f = this.character.sprite.facingVector();
       this.aim.x = f.x;
       this.aim.y = f.y;

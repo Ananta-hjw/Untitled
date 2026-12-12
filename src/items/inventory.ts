@@ -24,6 +24,8 @@ export type ItemId = 'slime-gel' | 'antidote-herb'
   | 'ren-road-map' | 'linea-letter-willow'
   // 3장 서브 "아린의 화분": 아린이 그려 준 그림
   | 'arin-drawing'
+  // 4장 메인 2 "역참의 정보상": 라젠이 하얀 샘 가는 길을 적어 준 쪽지
+  | 'razen-note'
   // 대장간 승급 재료: 철광석 조각(무기), 청동 주괴(투구·갑옷), 무두질한 가죽(장갑·신발), 공명 광석(3~5단계)
   | 'iron-shard' | 'bronze-ingot' | 'tanned-leather' | 'resonance-ore';
 
@@ -54,6 +56,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   'ren-road-map': { id: 'ren-road-map', name: '렌의 큰 길 지도', description: '버들목 역참 마당에서 지도장수 렌에게 산 큰 길 지도. 순례자 길을 따라 연못골을 지나 남동쪽 하얀 샘까지 이어진다. 귀퉁이에 작은 등불 그림이 그려져 있다.', kind: 'keepsake', sellPrice: 0 },
   'linea-letter-willow': { id: 'linea-letter-willow', name: '리네아의 편지', description: '물안개 나루를 거쳐 버들목 역참에 닿은 리네아의 편지. 끝 무렵 글씨가 조금 삐뚤다. "걱정하지 마. 정말로."', kind: 'keepsake', sellPrice: 0 },
   'arin-drawing': { id: 'arin-drawing', name: '아린의 그림', description: '버들목의 아린이 그려 준 그림. 화분의 흰 꽃과 꽃 자국이 난 손을 흔드는 아이. 귀퉁이에 작은 물고기가 있다. 같은 그림 한 장은 "반점 언니"에게 갔다.', kind: 'keepsake', sellPrice: 0 },
+  'razen-note': { id: 'razen-note', name: '라젠의 쪽지', description: '재너미 주막 뒷방에서 라젠이 적어 준 쪽지. 눈보라 고개를 넘어 하얀 샘 치유원까지 가는 길과 "미렐"이라는 이름. 끝에 작게 "값은 받았음"이라고 적혀 있다.', kind: 'keepsake', sellPrice: 0 },
   'iron-shard': { id: 'iron-shard', name: '철광석 조각', description: '단단한 철광석 조각. 대장간에서 무기 승급 재료로 쓴다.', kind: 'material', sellPrice: 0 },
   'bronze-ingot': { id: 'bronze-ingot', name: '청동 주괴', description: '불순물을 걷어 낸 청동 주괴. 대장간에서 투구·갑옷 승급 재료로 쓴다.', kind: 'material', sellPrice: 0 },
   'tanned-leather': { id: 'tanned-leather', name: '무두질한 가죽', description: '질기게 무두질한 가죽. 대장간에서 장갑·신발 승급 재료로 쓴다.', kind: 'material', sellPrice: 0 },

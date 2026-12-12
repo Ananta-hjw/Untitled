@@ -174,6 +174,9 @@ export const DIALOGUES = {
   'npc-hanna': [{ speaker: '한나', text: '고맙다는 말은 따뜻한 죽으로 할게요.' }],
   'npc-orsa': [{ speaker: '오르사', text: '여기 적힌 이름은 다 살아서 북쪽에 닿아야 해.' }],
   'npc-deserter': [{ speaker: '굶주린 탈영병', text: '…빵 고맙다.' }],
+  'npc-gord': [{ speaker: '고드', text: '재너미 역참지기 고드요. 편지든 사람이든, 고개를 넘는 건 다 여기서 쉬어 가지.' }],
+  'npc-toma': [{ speaker: '토마', text: '바퀴가 또 삐걱거려. 눈보라 고개까지는 버텨야 할 텐데.' }],
+  'npc-tavern-keeper': [{ speaker: '주막 주인', text: '뜨끈한 국 한 그릇? 행렬 사람이면 반값이오.' }],
 } satisfies Record<string, DialogueLine[]>;
 
 export type DialogueId = keyof typeof DIALOGUES;

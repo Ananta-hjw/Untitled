@@ -9,6 +9,8 @@ import { POND_VILLAGE } from './pondVillage.ts';
 import { POND_BACKWOOD } from './pondBackwood.ts';
 import { FROST_RIDGE_ROAD } from './frostRidgeRoad.ts';
 import { REFUGEE_CAMP } from './refugeeCamp.ts';
+import { JAENEOMI_STATION, STATION_INTERIOR_MAPS, TAVERN_DOOR, type StationRoomId } from './jaeneomiStation.ts';
+import { MESSENGER_POST } from './messengerPost.ts';
 import { WILLOW_DOORS, WILLOW_INTERIOR_MAPS, WILLOW_VILLAGE, type WillowRoomId } from './willowVillage.ts';
 import { FERRY_FROM_SWAMP, FERRY_VILLAGE, ferryTexture } from './ferryVillage.ts';
 import { FERRY_DOORS, FERRY_INTERIOR_MAPS, type FerryRoomId } from './ferryInteriors.ts';
@@ -43,7 +45,7 @@ import {
 export type MapId = 'village' | 'village-north' | 'south-field' | 'west-forest' | 'east-stream' | 'east-pass' | 'reed-swamp' | 'ferry-village' | 'abandoned-foundry' | 'mist-island' | 'east-bank'
   | 'river-road' | 'willow-village' | 'willow-field' | 'pilgrim-road' | 'pond-village' | 'pond-backwood'
   // 4장 (docs/story-chapter4.md)
-  | 'frost-ridge-road' | 'refugee-camp' | `in-${InteriorId}` | FerryRoomId | WillowRoomId;
+  | 'frost-ridge-road' | 'refugee-camp' | 'jaeneomi-station' | 'messenger-post' | `in-${InteriorId}` | FerryRoomId | WillowRoomId | StationRoomId;
 
 export interface Rect { left: number; top: number; right: number; bottom: number }
 export interface Point { x: number; y: number }
@@ -92,6 +94,8 @@ export interface GameMap {
   interior?: Interior;
   /** 문턱 좌표로 연결하는 별도 소품 방식의 실내. */
   indoorThreshold?: Point;
+  /** 이 실내의 원화가 아직 없어 빌려 그리는 다른 방의 id (4장 재너미 주막·뒷방은 버들목 여관·역참 그림을 빌린다) */
+  roomArt?: string;
   /** 덩굴이가 내려앉은 자리에 발을 늦추는 물웅덩이가 남는 맵 (연못골, 뒷숲) */
   waterPuddles?: boolean;
 }
@@ -359,6 +363,9 @@ export const MAPS = {
   'pond-backwood': POND_BACKWOOD,
   'frost-ridge-road': FROST_RIDGE_ROAD,
   'refugee-camp': REFUGEE_CAMP,
+  'jaeneomi-station': { ...JAENEOMI_STATION, interactables: [TAVERN_DOOR] },
+  'messenger-post': MESSENGER_POST,
+  ...STATION_INTERIOR_MAPS,
   ...WILLOW_INTERIOR_MAPS,
   'ferry-village': { ...FERRY_VILLAGE, interactables: FERRY_DOORS },
   ...FERRY_INTERIOR_MAPS,
@@ -372,9 +379,9 @@ export function isIndoorMap(map: GameMap): boolean {
 /** 새 게임은 시온의 집 앞(마을 북쪽)에서 시작한다. */
 export const START_MAP: MapId = 'village-north';
 
-/** 마을인지: 로웬(광장·북쪽), 물안개 나루, 버들목과 모든 실내. 싸우지 않을 때는 회피를 짧은 대기로 쓴다. */
+/** 마을인지: 로웬(광장·북쪽), 물안개 나루, 버들목, 재너미 역참과 모든 실내. 싸우지 않을 때는 회피를 짧은 대기로 쓴다. */
 export function isTownMap(id: MapId): boolean {
-  return id === 'village' || id === 'village-north' || id === 'ferry-village' || id === 'willow-village' || id.startsWith('in-');
+  return id === 'village' || id === 'village-north' || id === 'ferry-village' || id === 'willow-village' || id === 'jaeneomi-station' || id.startsWith('in-');
 }
 
 export function isMapId(value: unknown): value is MapId {

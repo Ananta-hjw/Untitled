@@ -8,7 +8,7 @@ import { NIGHT_BELL_MORNING, THAT_NIGHT_CAPTION, THAT_NIGHT_MORNING } from './ni
 import { EVAN_AT_JOAN, HOLDOUT_START, ISLAND_LANDING } from '../world/mistIsland.ts';
 import { ARIN_POT, WILLOW_DOCK_END } from '../world/willowVillage.ts';
 import { POND_FIRE, SOUTHEAST_FORK } from '../world/pondVillage.ts';
-import { REFUGEE_QUEST, refugeeStep, rockfallStands } from './chapterFour.ts';
+import { REFUGEE_QUEST, STATION_MORNING_AT, STATION_QUEST, refugeeStep, rockfallStands, stationStep } from './chapterFour.ts';
 import { CAMP_FIRE, PRACTICE_BARRICADE } from '../world/refugeeCamp.ts';
 
 /** 화면이 어두워졌다 밝아지며 넘어갈 때 가운데 뜨는 글(배를 타고 건너면 그 배의 그림). */
@@ -92,6 +92,10 @@ export function talkStepScenes(result: TalkResult | undefined, state: QuestState
   }
   if (result.progressed?.id === REFUGEE_QUEST && step?.npc === 'deserter-a' && refugeeStep(state) === 11) {
     scenes.push(morning({ x: PRACTICE_BARRICADE.x - 420, y: PRACTICE_BARRICADE.y + 160 }, 'refugee-camp', { title: '이튿날 아침', sub: '무너진 길 앞 · 피난민 야영지' }));
+  }
+  // 4장 메인 2: 모닥불의 브람과 이야기를 마치면 행렬과 함께 고개를 넘어 재너미 역참의 아침으로.
+  if (result.progressed?.id === STATION_QUEST && step?.npc === 'bram' && stationStep(state) === 1) {
+    scenes.push(morning(STATION_MORNING_AT, 'jaeneomi-station', { title: '재너미 역참', sub: '행렬과 함께 고개를 넘었다' }));
   }
   // 퀘스트 11: 고백한 모르간을 데리고 강가의 에반에게 간다.
   if (step?.moveTo === 'riverbank') {

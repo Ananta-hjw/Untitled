@@ -5,6 +5,7 @@ import type { DialogueLine } from '../story/dialogues.ts';
 import type { QuestState } from '../story/quests.ts';
 import { chapterCanTalk, raidDoorBlock } from '../story/chapterOne.ts';
 import { ferryBackGateUnlocked, ferryNight, islandBoatBlock, warehouseDoorBlock } from '../story/chapterTwo.ts';
+import { stationDoorBlock } from '../story/chapterFour.ts';
 import { SHRINE_BELL_ID, SIA_APPARITION_ID } from '../story/talkPlan.ts';
 import { FOREST_BRIDGE_LEVER } from './rowenShortcut.ts';
 import { PASS_LADDER_BOTTOM, PASS_LADDER_TOP } from './eastPass.ts';
@@ -72,6 +73,6 @@ export type DoorLock = { readonly callout: string } | { readonly lines: Dialogue
 
 export function doorLock(quests: QuestState, from: MapId, to: MapId): DoorLock | undefined {
   if (from === 'ferry-village' && ferryNight(quests)) return { callout: '한밤중이다. 강가의 종소리부터 확인하자' };
-  const lines = raidDoorBlock(quests, to) ?? warehouseDoorBlock(quests, to) ?? islandBoatBlock(quests, from, to);
+  const lines = raidDoorBlock(quests, to) ?? warehouseDoorBlock(quests, to) ?? islandBoatBlock(quests, from, to) ?? stationDoorBlock(quests, to);
   return lines ? { lines } : undefined;
 }

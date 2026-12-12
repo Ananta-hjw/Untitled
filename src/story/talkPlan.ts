@@ -5,7 +5,7 @@ import { DIALOGUES, type DialogueId, type DialogueLine } from './dialogues.ts';
 import { currentObjective, talkTo, type InspectSpot, type QuestDef, type QuestObjective, type QuestState, type TalkResult } from './quests.ts';
 import { INSPECTION_LINES, chapterCanTalk, chapterDialogue, chapterPhase, villageSignDialogue } from './chapterOne.ts';
 import { CHAPTER_TWO_INSPECTIONS, chapterTwoDialogue } from './chapterTwo.ts';
-import { eastBankTrailDialogue } from './chapterThree.ts';
+import { eastBankTrailDialogue, type RenDebt } from './chapterThree.ts';
 import { CLINIC_BED_SPOT, HOME_BED_SPOT, canRest } from './restPoints.ts';
 import { talkOffer, type OfferFlags, type TalkOffer } from './talkOffers.ts';
 import { completionScenes, stepMorningScene, talkStepScenes, type TalkScene } from './talkScenes.ts';
@@ -41,6 +41,8 @@ export interface TalkContext {
   readonly apparition?: boolean;
   /** 4장: 야영지의 브람이 재대결을 청한다 */
   readonly bramRematch?: boolean;
+  /** 3장에서 렌에게 남긴 지도값 (story/chapterThree.ts의 REN_DEBT_KEY) */
+  readonly renDebt?: RenDebt;
 }
 
 /** 대화 상자가 닫힌 뒤 차례로 할 일 */
@@ -186,6 +188,6 @@ export function talkPlan(target: TalkTarget, quests: QuestState, context: TalkCo
     : signLines ?? ((npc && (chapterTwoDialogue(npc, quests) ?? chapterDialogue(npc, quests))) || dialogueLines(target.dialogue));
   return {
     kind: 'talk', ...(npc ? { npc } : {}), ...(result ? { result } : {}), lines, ...(short ? { short } : {}),
-    after: talkSteps(target, npc, result, result ? cost : undefined, quests, context.map, { bramRematch: context.bramRematch }),
+    after: talkSteps(target, npc, result, result ? cost : undefined, quests, context.map, { bramRematch: context.bramRematch, renDebt: context.renDebt }),
   };
 }

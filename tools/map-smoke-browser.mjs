@@ -79,6 +79,11 @@ const SCENARIOS = [
   ['행렬의 뒤 야영지 밤', mainAt('refugee-column', 9), ['refugee-camp']],
   ['행렬의 뒤 바리케이드', mainAt('refugee-column', 12), ['refugee-camp']],
   ['행렬의 뒤 길이 열림', mainAt('refugee-column', 14), ['refugee-camp']],
+  ['역참의 정보상 수레', mainAt('station-informant', 2), ['jaeneomi-station', 'refugee-camp']],
+  ['역참의 정보상 뒷방', mainAt('station-informant', 7), ['in-jaeneomi-tavern', 'in-jaeneomi-backroom', 'jaeneomi-station']],
+  ['역참의 정보상 초소', mainAt('station-informant', 9), ['messenger-post']],
+  ['역참의 정보상 상자', mainAt('station-informant', 11), ['messenger-post']],
+  ['역참의 정보상 끝', mainsThrough('station-informant'), ['jaeneomi-station', 'in-jaeneomi-backroom', 'refugee-camp']],
 ];
 
 // ---------------------------------------------------------------- 지문

@@ -9,7 +9,7 @@ import type { VillageProp } from './villageLayout.ts';
  *  - 서쪽: 서릿재 고갯길로 돌아가는 길.
  *  - 가운데: 모닥불(CAMP_FIRE)과 둘러선 수레 셋. 브람·한나·오르사·피오가 머문다.
  *  - 북쪽: 야영지 뒤의 수레 자국과, 늑대에게 몰린 탈영병들이 숨은 바위 틈(DESERTER_HOLLOW).
- *  - 동쪽: 밤새 무너진 바위와 나무 더미가 행렬이 갈 길을 막는다(ROCKFALL, ROCKFALL_ROCKS; 단계 11~13만). 나무 바리케이드를 풀어
+ *  - 동쪽: 재너미 역참으로 가는 길(메인 2). 밤새 무너진 바위와 나무 더미가 행렬이 갈 길을 막는다(ROCKFALL, ROCKFALL_ROCKS; 단계 11~13만). 나무 바리케이드를 풀어
  *    지렛대를 내고, 받침돌을 깨 사내들이 바위를 굴려 낸다(그 뒤로는 그리지도 막지도 않는다).
  * 이 파일은 Phaser를 쓰지 않아 tools/maps.test.mjs가 직접 불러 검사한다.
  */
@@ -79,6 +79,9 @@ export const REFUGEE_CAMP: GameMap = {
   exits: [
     { to: 'frost-ridge-road', zone: { left: 0, top: 1500, right: 70, bottom: 1800 }, arrive: { x: 3180, y: 1980 },
       label: '◀ 서릿재 고갯길', labelAt: { x: 230, y: 1460 } },
+    // 4장 메인 2: 바위 더미를 치운 동쪽 길이 재너미 역참으로 이어진다(「역참의 정보상」을 받기 전에는 연출이 돌려세운다).
+    { to: 'jaeneomi-station', zone: { left: 3362, top: 1350, right: 3432, bottom: 1650 }, arrive: { x: 260, y: 1500 },
+      label: '재너미 역참 ▶', labelAt: { x: 3200, y: 1660 } },
   ],
   interactables: [],
 };

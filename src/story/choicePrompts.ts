@@ -78,6 +78,16 @@ export function renRemainderPrompt(gold: number): ChoicePrompt {
   };
 }
 
+/** 4장 메인 2: 정체를 밝힌 라젠에게 3장의 렌에게 남긴 지도값을 치를지 (라젠 유대 "렌의 외상값") */
+export function renDebtPrompt(gold: number): ChoicePrompt {
+  return {
+    title: '렌의 외상값',
+    text: '버들목에서 렌이 깎아 준 지도값의 반이 아직 남아 있다.',
+    summary: `남은 ${REN_REMAINDER}골드를 라젠에게 치를까?  ·  가진 골드 ${gold}`,
+    yes: '치르기', no: '나중에',
+  };
+}
+
 export const JOAN_BOAT_PROMPT: ChoicePrompt = {
   title: '조안의 배',
   text: '조안이 노를 쥐고 강 건너 동쪽 강변을 가리킨다.',

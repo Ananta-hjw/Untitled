@@ -149,7 +149,7 @@ import { Minimap } from '../ui/Minimap';
 import { QuestTracker } from '../ui/QuestTracker';
 import { QuestJournal } from '../ui/QuestJournal';
 import { StoryChoice } from '../ui/StoryChoice';
-import { JOAN_DOCK, REN_DEBT_KEY, REN_LEAVE_PATH, WHITE_FLOWER_QUEST, chapterThreeKillCounts, chapterThreeNpcs, chapterThreeSpawnsAnyStep, joanLeftParty, whiteFlowerStep } from '../story/chapterThree';
+import { JOAN_DOCK, REN_DEBT_KEY, REN_LEAVE_PATH, parseRenDebt, WHITE_FLOWER_QUEST, chapterThreeKillCounts, chapterThreeNpcs, chapterThreeSpawnsAnyStep, joanLeftParty, whiteFlowerStep } from '../story/chapterThree';
 import { REST_POINTS, REST_SAVE_KEY, canRest, parseRestPoint, serializeRestPoint, storyRestart, type RestPointId } from '../story/restPoints';
 import { DUSK_MOTH_POINTS, chapterPhase, chapterNpcs, chapterSpots, hasDuskMoths, lineaRecovery } from '../story/chapterOne';
 import { BOSS, entersPhaseTwo } from '../combat/bossPattern';
@@ -177,6 +177,7 @@ import { guestCompanion } from '../story/chapterThree';
 import { chapterFourMainOneDone, chargeParryLearned } from '../story/chapterFour';
 import { SWAMP_MAW } from '../combat/swampMaw';
 import { BRAM_DUEL, BRAM_DUEL_SAVE_KEY, parseBramDuel, rematchOffered, requestRematch, serializeBramDuel } from '../combat/bramDuel';
+import { SNOW_MOLE } from '../combat/snowMole';
 import { FROST_MANE } from '../combat/frostMane';
 import { SHATTER } from '../combat/shatter';
 import { ABILITY_SAVE_KEY, learnAbility, parseAbilities, serializeAbilities } from '../entities/abilities';
@@ -1672,6 +1673,7 @@ export class GameScene extends Phaser.Scene {
       get maxHp() { return scene.player.maxHp; },
       get weaverAwake() { return !!scene.mistWeaver; },
       get bramRematch() { return rematchOffered(parseBramDuel(scene.storage?.getItem(BRAM_DUEL_SAVE_KEY) ?? null), chapterFourMainOneDone(scene.quests)); },
+      get renDebt() { return parseRenDebt(scene.storage?.getItem(REN_DEBT_KEY) ?? null); },
       get apparition() { return !!scene.fogApparition; },
       get choosing() { return !!scene.storyChoice?.isOpen; },
       choose: (yes, prompt, no) => this.storyChoice?.open(yes, prompt, no),
@@ -1791,6 +1793,9 @@ export class GameScene extends Phaser.Scene {
       startBramRematch: () => {
         const record = parseBramDuel(this.storage?.getItem(BRAM_DUEL_SAVE_KEY) ?? null);
         try { this.storage?.setItem(BRAM_DUEL_SAVE_KEY, serializeBramDuel(requestRematch(record))); } catch { /* 저장소가 막히면 겨루지 못한다 */ }
+      },
+      settleRenDebt: () => {
+        try { this.storage?.setItem(REN_DEBT_KEY, 'paid'); } catch { /* 저장소가 막히면 기록 없이(다음에 또 묻는다) */ }
       },
       phase: (festival, morning) => {
         // 잔치가 시작되면 광장에서 수확제 연출을 본다.
@@ -3237,7 +3242,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     this.playRestStage(id, {}, () => {
-      const overnight = id === 'inn' || id === 'ferry-inn' || id === 'willow-inn';
+      const overnight = id === 'inn' || id === 'ferry-inn' || id === 'willow-inn' || id === 'jaeneomi-tavern';
       this.hud.showCallout(overnight ? '개운하게 일어났다 · 체력 회복' : '체력을 회복했다');
     });
   }
@@ -4149,20 +4154,21 @@ export class GameScene extends Phaser.Scene {
     }
     // 진흙 아가리가 발밑에서 튀어 오른다, 브람이 어깨로 밀쳐 낸다, 서리갈기 곰이 땅을 내리찍는다:
     // 막을 수 없고, 구르기 무적이나 범위 밖으로 벗어나 피한다. 곰의 내려찍기에 맞으면 얼음 조각에 발이 묶여 잠깐 느려진다.
-    if (kind === 'emerge' || kind === 'shove' || kind === 'slam') {
+    // 눈더미 두더지가 눈 속에서 튀어나오는 것도 같다(combat/snowMole.ts).
+    if (kind === 'emerge' || kind === 'pop' || kind === 'shove' || kind === 'slam') {
       const c = enemy.character;
-      const shove = kind === 'shove', slam = kind === 'slam';
+      const shove = kind === 'shove', slam = kind === 'slam', pop = kind === 'pop';
       if (!slam) {
-        this.cameras.main.shake(shove ? 200 : 260, shove ? 0.008 : 0.01);
-        this.impacts.dust(c.x, c.y, shove ? 8 : 14, now, shove ? 70 : 110);
+        this.cameras.main.shake(shove || pop ? 200 : 260, shove || pop ? 0.006 : 0.01);
+        this.impacts.dust(c.x, c.y, shove || pop ? 8 : 14, now, shove || pop ? 70 : 110);
       }
       if (!hit || !player.alive || now < player.invulnerableUntil || this.dialogue.isOpen) return;
-      const scale = shove ? BRAM_DUEL.shove.damageScale : slam ? FROST_MANE.slam.damageScale : SWAMP_MAW.dive.damageScale;
-      const what = shove ? '어깨 밀치기' : slam ? '내려찍기' : '튀어 오르기';
+      const scale = shove ? BRAM_DUEL.shove.damageScale : slam ? FROST_MANE.slam.damageScale : pop ? SNOW_MOLE.damageScale : SWAMP_MAW.dive.damageScale;
+      const what = shove ? '어깨 밀치기' : slam ? '내려찍기' : pop ? '튀어나오기' : '튀어 오르기';
       const { taken, died } = this.hurtPlayer(enemy, enemy.stats.damage * scale, `${enemy.stats.name}(${what})`, false);
       this.showDamage(player.x, player.y - 190, taken, slam ? '#bfe4ff' : '#ffb47a');
       player.invulnerableUntil = now + PLAYER.invulnerableMs;
-      const push = shove ? BRAM_DUEL.shove.knockback : slam ? 1.4 : 1.8;
+      const push = shove ? BRAM_DUEL.shove.knockback : slam ? 1.4 : pop ? SNOW_MOLE.push : 1.8;
       player.knockback.set(dirX * ENEMY.knockback * push, dirY * ENEMY.knockback * push * VERTICAL_SPEED_RATIO);
       if (slam && this.heroHurt.slow(now, FROST_MANE.slam.slowScale, FROST_MANE.slam.slowMs)) this.hud.showCallout('얼음 조각에 발이 묶였다');
       this.hitStop('hurt');

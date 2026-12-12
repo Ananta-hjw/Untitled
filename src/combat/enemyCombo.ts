@@ -42,6 +42,8 @@ export const COMBO_PATTERNS: Partial<Record<MonsterKind, readonly ComboPattern[]
   'mist-phantom': [[440, 340, 340], [440, 540]],
   // 무거운 한 방, 또는 한 방 뒤 더 무거운 지연 타.
   'frost-beetle': [[520], [520, 640]],
+  // 4장 바위 등딱지: 딱정벌레처럼 무거운 한 방, 또는 더 늦게 오는 둘째 방.
+  'rock-shell': [[600], [600, 700]],
   // 돌진 한 번, 또는 돌아서 한 번 더 돌진.
   'iron-scale-lizard': [[560], [560, 460]],
   // 습격의 집행자(보스가 아닐 때): 무거운 돌진 한 번, 또는 가속 2연속 돌진.

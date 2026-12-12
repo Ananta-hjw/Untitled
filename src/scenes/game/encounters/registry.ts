@@ -19,4 +19,5 @@ export const MAP_ENCOUNTERS: EncounterRegistry<Enemy> = {
   'pond-backwood': [SPRING_HOLDOUT_ENCOUNTER],
   'frost-ridge-road': [BRAM_DUEL_ENCOUNTER, FROST_MANE_ENCOUNTER],
   'refugee-camp': [BRAM_DUEL_ENCOUNTER],
+  'jaeneomi-station': [BRAM_DUEL_ENCOUNTER],
 };

@@ -4,7 +4,9 @@ import { STAGGER } from './stagger.ts';
 export type MonsterKind = keyof typeof MONSTERS;
 export type EnemyKey = Exclude<MonsterKind, 'slime'> | 'slime-green' | 'slime-blue' | 'retainer-ash';
 /** 아직 전용 그림이 없어 다른 종류의 그림을 빌려 쓰는 적 (그림이 생기면 여기서 빼면 된다) */
-export const BORROWED_ART: Partial<Record<MonsterKind, MonsterKind>> = { 'frost-wolf': 'ashen-hound', 'frost-mane': 'ashen-hound' };
+export const BORROWED_ART: Partial<Record<MonsterKind, MonsterKind>> = {
+  'frost-wolf': 'ashen-hound', 'frost-mane': 'ashen-hound', 'rock-shell': 'frost-beetle', 'snow-mole': 'iron-scale-lizard',
+};
 /** 이 종류가 실제로 그리는 그림의 종류 */
 export const ownArt = (kind: MonsterKind): MonsterKind => BORROWED_ART[kind] ?? kind;
 
@@ -78,6 +80,13 @@ export const MONSTERS = {
   // 아직 전용 그림이 없어 잿빛 반점의 사냥개 그림을 빌린다(combat/MonsterSprite.ts BORROWED_ART).
   'frost-wolf': { name: '서리 늑대', hp: 70, damage: 12, xp: 30, height: 118, speed: 175,
     windupMs: 400, strikeMs: 90, returnMs: 210, recoverMs: 1000, color: 0xb8cfe0 },
+  // 4장 메인 2 전령 초소 (docs/story-chapter4.md "4장의 일반 몬스터"). 하급이라 따로 싸움 특징을 두지 않는다.
+  // 바위 등딱지: 서리 딱정벌레처럼 등딱지로 정면을 막는다(shellBlocks). 더 느리고 단단하다. 서리 딱정벌레 그림을 빌린다.
+  'rock-shell': { name: '바위 등딱지', hp: 110, damage: 15, defense: 1.15, xp: 34, height: 112, speed: 58,
+    windupMs: 600, strikeMs: 150, returnMs: 260, recoverMs: 1500, color: 0x9a948a },
+  // 눈더미 두더지: 멀리 있으면 눈 속으로 파고들어 발밑에서 튀어나온다(combat/snowMole.ts). 가까우면 앞발로 할퀸다. 쇠비늘 도마뱀 그림을 빌린다.
+  'snow-mole': { name: '눈더미 두더지', hp: 58, damage: 12, xp: 28, height: 92, speed: 120,
+    windupMs: 460, strikeMs: 100, returnMs: 220, recoverMs: 1150, color: 0xd9e2ea },
   // 4장 메인 1의 중간 보스 서리갈기 곰 (combat/frostMane.ts): 내려찍기·수레 돌진·포효를 한 번에 하나씩 쓰고, 그 사이는 앞발로 할퀸다.
   // 무겁고 느리다(정예: 맞아도 휘청이지 않는다). 전용 그림이 없어 잿빛 반점의 사냥개 그림을 크게 빌린다.
   'frost-mane': { name: '서리갈기 곰', hp: 400, damage: 15, defense: 1.25, xp: 180, height: 215, speed: 115, rank: 'elite', stagger: 16,
@@ -166,9 +175,14 @@ export function insidePuddle(cx: number, cy: number, x: number, y: number, scale
  */
 export const FROST_SHELL = { frontDegrees: 60, turnMs: 260 };
 
+/** 등딱지로 정면을 막고 몸을 천천히 돌리는 몬스터: 서리 딱정벌레(2장), 바위 등딱지(4장) */
+export function hasShell(kind: MonsterKind | undefined): boolean {
+  return kind === 'frost-beetle' || kind === 'rock-shell';
+}
+
 /** 이 몬스터가 attacker 쪽에서 온 공격을 껍질로 막는지. facing은 몬스터가 바라보는 방향(화면 좌표). */
 export function shellBlocks(kind: MonsterKind | undefined, facing: { x: number; y: number }, toAttackerX: number, toAttackerY: number, counter = false): boolean {
-  if (kind !== 'frost-beetle' || counter) return false;
+  if (!hasShell(kind) || counter) return false;
   const a = Math.hypot(facing.x, facing.y), b = Math.hypot(toAttackerX, toAttackerY);
   if (!a || !b) return false;
   return (facing.x * toAttackerX + facing.y * toAttackerY) / (a * b) >= Math.cos(FROST_SHELL.frontDegrees * Math.PI / 180);

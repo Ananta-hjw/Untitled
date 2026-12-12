@@ -60,8 +60,10 @@ export function preloadVillage(scene: Phaser.Scene, map: GameMap): void {
     }
   }
   if (map.id === 'east-pass') preloadEastPass(scene);
-  if (map.id === 'ferry-village' || map.id === 'east-bank' || map.id === 'willow-village' || map.id === 'pond-village') preloadFerryVillage(scene);
-  if (map.id === 'willow-village' || map.id === 'willow-field') preloadWillowVillage(scene);
+  // 다른 맵의 그림을 빌려 쓰는 맵(4장 재너미 역참)도 소품의 텍스처 이름으로 알아본다.
+  const borrows = (prefix: string) => map.props.some(prop => prop.texture?.startsWith(prefix));
+  if (map.id === 'ferry-village' || map.id === 'east-bank' || map.id === 'willow-village' || map.id === 'pond-village' || (!map.indoorThreshold && borrows('ferry-'))) preloadFerryVillage(scene);
+  if (map.id === 'willow-village' || map.id === 'willow-field' || borrows('willow-')) preloadWillowVillage(scene);
   if (map.id === 'willow-field' && !scene.textures.exists(ASHEN_WILLOW_STUMP)) scene.load.image(ASHEN_WILLOW_STUMP, ashenStumpUrl);
   if (map.id === 'reed-swamp') preloadFerryVillage(scene, 'reeds');
   if (map.id === 'abandoned-foundry') preloadFoundry(scene);

@@ -8,10 +8,11 @@ import fireUrl from '../../assets/maps/pond-village/odel-campfire.webp?url';
 import fireData from '../../assets/maps/pond-village/odel-campfire-frames.json';
 import { preloadNpcs } from '../../entities/Npc';
 import type { StageContext } from '../../scenes/game/GameContext';
-import { CHAPTER_FOUR_CAST, PIO_RUN_PATH, chapterFourNpcs, refugeeStep, rockfallStands } from '../../story/chapterFour';
+import { CHAPTER_FOUR_CAST, PIO_RUN_PATH, chapterFourNpcs, refugeeStep, rockfallStands, stationOpen } from '../../story/chapterFour';
 import { FOOD_CART, OVERTURNED_CART } from '../frostRidgeRoad';
 import { CAMP_CARTS, CAMP_FIRE, PRACTICE_BARRICADE, ROCKFALL_FOOTPRINT, ROCKFALL_ROCKS } from '../refugeeCamp';
 import { propObstacles } from '../villageLayout';
+import type { NpcDef } from '../npcs';
 import type { MapStage, StageDefinition } from './MapStage';
 
 const CART_DAMAGED = 'fern-cart-damaged';
@@ -35,7 +36,7 @@ function placeCart(scene: Phaser.Scene, key: string, cart: { x: number; y: numbe
  * 4장 사람들을 단계에 맞춘다(맵을 다시 열지 않는다). 수레 밑의 피오는 말을 마치면 고개 위로 달아난다.
  * 그 밖에는 자리가 바뀐 사람은 다시 세우고, 없어진 사람은 치운다.
  */
-function syncChapterFourPeople(ctx: StageContext): void {
+export function syncChapterFourPeople(ctx: StageContext, walkTo?: (def: NpcDef) => number | undefined): void {
   if (ctx.previewing) return;
   const defs = chapterFourNpcs(ctx.quests, ctx.mapId) ?? [];
   for (const npc of [...ctx.npcs]) {
@@ -47,12 +48,20 @@ function syncChapterFourPeople(ctx: StageContext): void {
       ctx.sendNpcAway(npc, PIO_RUN_PATH.map(p => ({ ...p })), 1.2);
       continue;
     }
+    // 자리를 옮기는 사람은 새 자리까지 걸어간 뒤 다시 선다(다시 세우는 것은 그 맵 연출의 update가 한다).
+    const speed = def && walkTo?.(def);
+    if (def && speed) {
+      ctx.sendNpcAway(npc, [{ x: def.x, y: def.y }], speed);
+      continue;
+    }
     ctx.removeNpc(npc);
   }
   for (const def of defs) if (!ctx.npcById(def.id)) ctx.addNpc(def);
 }
 
 /** 서릿재 고갯길: 뒤집힌 수레와 식량 수레, 단계마다 바뀌는 사람들 */
+export { loadOnce as loadStageImage, placeCart };
+
 export const FROST_RIDGE_STAGE: StageDefinition = {
   id: 'frost-ridge',
   preload(scene) {
@@ -104,6 +113,10 @@ export const REFUGEE_CAMP_STAGE: StageDefinition = {
     syncBarricade();
     return {
       sync: () => { syncChapterFourPeople(ctx); syncBarricade(); },
+      // 4장 메인 2: 행렬과 함께 떠나기 전(브람과 첫 대화 전)에는 동쪽 길로 재너미 역참에 가지 않는다.
+      exitBlock: (exit, quests) => exit.to === 'jaeneomi-station' && !stationOpen(quests)
+        ? '행렬이 떠날 채비를 마치면 함께 고개를 넘는다'
+        : undefined,
       destroy: () => { for (const o of objects) o?.destroy(); },
     } satisfies MapStage;
   },

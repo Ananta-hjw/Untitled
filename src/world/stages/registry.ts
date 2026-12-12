@@ -5,6 +5,7 @@ import { EAST_BANK_HINT } from './eastBank';
 import { EAST_PASS_SCENERY } from './eastPass';
 import { EAST_PASS_GATE } from './eastStream';
 import { FROST_RIDGE_STAGE, REFUGEE_CAMP_STAGE } from './frostRidge';
+import { POST_STAGE, STATION_PEOPLE, STATION_STAGE } from './jaeneomiStation';
 import { FERRY_INTERIOR_MAPS, type FerryRoomId } from '../ferryInteriors';
 import { BELL_RINGER_STAGE, FERRY_ART, FERRY_PEOPLE_ART, FERRY_BOATS, FERRY_GATES, FERRY_INN_ROOF, FERRY_NIGHT, FERRY_SCENERY, FERRY_WITNESSES } from './ferryVillage';
 import type { StageRegistry } from './MapStage';
@@ -41,6 +42,11 @@ export const MAP_STAGES: StageRegistry = {
   // 4장 메인 1 「행렬의 뒤」
   'frost-ridge-road': [FROST_RIDGE_STAGE],
   'refugee-camp': [REFUGEE_CAMP_STAGE],
+  // 4장 메인 2 「역참의 정보상」
+  'jaeneomi-station': [STATION_STAGE],
+  'in-jaeneomi-tavern': [STATION_PEOPLE],
+  'in-jaeneomi-backroom': [STATION_PEOPLE],
+  'messenger-post': [POST_STAGE],
   'reed-swamp': [SWAMP_MAW_ART, FERRY_PEOPLE_ART],
   'mist-island': [ISLAND_STAGE, FERRY_PEOPLE_ART],
   'in-ferry-morgan-warehouse': [WAREHOUSE_WORKER_ART, WAREHOUSE_STEALTH, FERRY_PEOPLE_ART],

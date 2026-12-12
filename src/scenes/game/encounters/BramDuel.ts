@@ -1,20 +1,25 @@
 // 4장 메인 1 「행렬의 뒤」 단계 4의 오해의 결투, 그리고 메인 1을 마친 뒤 야영지의 재대결 (docs/story-chapter4.md).
 // 브람은 죽지 않는다: 시온도 브람도 체력이 20% 바닥(combat/bramDuel.ts)에서 더 떨어지지 않고, 둘 중 하나가 닿으면 싸움이 멈춘다.
-// 고갯길에서는 피오가 한나를 끌고 달려와 끼어들고(승패와 상관없이 퀘스트가 넘어간다), 야영지에서는 브람과 둘이서 끝난다.
+// 고갯길에서는 피오가 한나를 끌고 달려와 끼어들고(승패와 상관없이 퀘스트가 넘어간다), 재대결(야영지, 행렬이 옮긴 뒤로는 재너미 역참)은 브람과 둘이서 끝난다.
 // 이기면 녹슨 용병단 표식을 한 번만 받는다. 기술(받아치기 자세, 옆걸음, 넓게 베기, 어깨 밀치기, 거리 좁히기)은 적(Enemy) 안의 일.
 import { withinApproach } from '../../../combat/encounterFlow.ts';
 import {
   BRAM_DUEL, BRAM_DUEL_SAVE_KEY, afterDuel, duelFloor, duelOutcome, heroDuelFloor, parseBramDuel, serializeBramDuel, type DuelOutcome,
 } from '../../../combat/bramDuel.ts';
-import { BRAM, BRAM_DUEL_LEVEL, BRAM_DUEL_RISE, bramDuelEndSteps, bramDuelRestSpots, chapterFourMainOneDone, refugeeStep } from '../../../story/chapterFour.ts';
+import {
+  BRAM, BRAM_AT_STATION, BRAM_DUEL_LEVEL, BRAM_DUEL_RISE, bramDuelEndSteps, bramDuelRestSpots, chapterFourMainOneDone, columnAtStation, refugeeStep,
+} from '../../../story/chapterFour.ts';
+import type { Point } from '../../../world/maps.ts';
 import { DUEL_ARENA } from '../../../world/frostRidgeRoad.ts';
 import type { Enemy } from '../../../combat/Enemy';
 import type { Encounter, EncounterDefinition, EncounterHost } from './Encounter';
 
 export class BramDuel implements Encounter<Enemy> {
   private readonly host: EncounterHost<Enemy>;
-  /** 야영지의 재대결인지 (고갯길이면 첫 싸움) */
+  /** 야영지나 재너미 역참의 재대결인지 (고갯길이면 첫 싸움) */
   private readonly rematch: boolean;
+  /** 재대결에서 브람이 서 있던 자리 (야영지 모닥불 곁, 행렬이 옮긴 뒤로는 역참 마당) */
+  private readonly home: Point;
   private bram?: Enemy;
   private heroFloor = 0;
   private bramFloor = 0;
@@ -23,7 +28,8 @@ export class BramDuel implements Encounter<Enemy> {
 
   constructor(host: EncounterHost<Enemy>) {
     this.host = host;
-    this.rematch = host.mapId === 'refugee-camp';
+    this.rematch = host.mapId !== 'frost-ridge-road';
+    this.home = host.mapId === 'jaeneomi-station' ? BRAM_AT_STATION : BRAM;
   }
 
   /** 고갯길 결투 차례에는 늑대가 나오지 않는다 */
@@ -57,14 +63,17 @@ export class BramDuel implements Encounter<Enemy> {
   }
 
   private rematchPending(): boolean {
-    return chapterFourMainOneDone(this.host.quests()) && !!parseBramDuel(this.host.readSave(BRAM_DUEL_SAVE_KEY)).rematch;
+    const quests = this.host.quests();
+    // 브람은 행렬이 옮기기 전에는 야영지에, 옮긴 뒤로는 역참에 있다.
+    if (columnAtStation(quests) !== (this.host.mapId === 'jaeneomi-station')) return false;
+    return chapterFourMainOneDone(quests) && !!parseBramDuel(this.host.readSave(BRAM_DUEL_SAVE_KEY)).rematch;
   }
 
   private warn(): void {
     const host = this.host;
     const rematch = this.rematch;
-    const at = rematch ? { x: BRAM.x, y: BRAM.y } : BRAM_DUEL_RISE;
-    // 야영지에서는 모닥불 곁의 브람이 그대로 일어선다(사람 브람은 싸우는 동안 숨긴다).
+    const at = rematch ? { x: this.home.x, y: this.home.y } : BRAM_DUEL_RISE;
+    // 재대결에서는 서 있던 브람이 그대로 일어선다(사람 브람은 싸우는 동안 숨긴다).
     if (rematch) host.standNpc('bram', undefined);
     host.warnBoss([{ key: 'bram-duelist', ...at, level: BRAM_DUEL_LEVEL, boss: true, midBoss: 'bram-duel' }], BRAM_DUEL.name, {
       ...(rematch ? {} : { arena: DUEL_ARENA, rise: true }),
@@ -76,7 +85,7 @@ export class BramDuel implements Encounter<Enemy> {
       spawned: enemy => this.begin(enemy),
     });
     if (!rematch) host.clearMapFoes();
-    host.callout(rematch ? '모닥불 곁에서 사람들이 물러선다.' : '수레 곁의 늙은 용병이 칼자루에 손을 얹는다…');
+    host.callout(rematch ? (host.mapId === 'jaeneomi-station' ? '역참 마당의 사람들이 물러선다.' : '모닥불 곁에서 사람들이 물러선다.') : '수레 곁의 늙은 용병이 칼자루에 손을 얹는다…');
   }
 
   /** 브람이 나섰다: 둘 다 바닥을 정한다 */
@@ -115,8 +124,8 @@ export class BramDuel implements Encounter<Enemy> {
     // 첫 싸움은 승패와 상관없이 다음 단계로: 퀘스트가 넘어가면 맵 연출이 브람·피오·한나를 세운다.
     if (!this.rematch) host.record({ type: 'kill', map: 'frost-ridge-road', encounter: 'bram-duel' });
     host.standNpc('bram', at);
-    host.playScript(bramDuelEndSteps(outcome, this.rematch, crest, at, heroAt), () => {
-      for (const spot of bramDuelRestSpots(this.rematch)) host.standNpc(spot.id, spot.at);
+    host.playScript(bramDuelEndSteps(outcome, this.rematch, crest, at, heroAt, this.home), () => {
+      for (const spot of bramDuelRestSpots(this.rematch, this.home)) host.standNpc(spot.id, spot.at);
       if (crest) host.giveGear(['mercenary-crest']);
     });
   }
@@ -125,7 +134,7 @@ export class BramDuel implements Encounter<Enemy> {
 export const BRAM_DUEL_ENCOUNTER: EncounterDefinition<Enemy, BramDuel> = {
   id: 'bram-duel',
   // 단계 3에서 브람과 말을 마치면 맵을 다시 열지 않고 결투가 시작되므로, 고갯길에서는 단계 4까지 그림을 미리 읽어 둔다.
-  preloadSpawns: (quests, map) => (map === 'refugee-camp' ? chapterFourMainOneDone(quests) : (refugeeStep(quests) ?? Infinity) <= 4)
+  preloadSpawns: (quests, map) => (map !== 'frost-ridge-road' ? chapterFourMainOneDone(quests) : (refugeeStep(quests) ?? Infinity) <= 4)
     ? [{ key: 'bram-duelist' }] : [],
   create: host => new BramDuel(host),
 };

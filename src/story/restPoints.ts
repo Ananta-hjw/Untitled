@@ -19,7 +19,7 @@ import type { QuestState } from './quests.ts';
  * 이 파일은 Phaser를 쓰지 않아 tools/rest-points.test.mjs가 직접 불러 검사한다.
  */
 
-export type RestPointId = 'inn' | 'home' | 'shelter' | 'ferry-inn' | 'willow-inn' | 'pond-village' | 'refugee-camp';
+export type RestPointId = 'inn' | 'home' | 'shelter' | 'ferry-inn' | 'willow-inn' | 'pond-village' | 'refugee-camp' | 'jaeneomi-tavern';
 
 export interface RestPoint {
   id: RestPointId;
@@ -48,6 +48,8 @@ export const REST_POINTS: Record<RestPointId, RestPoint> = {
   'pond-village': { id: 'pond-village', name: '연못골 모닥불', map: 'pond-village', at: { x: POND_FIRE.x - 70, y: POND_FIRE.y + 80 } },
   // 4장: 피난민 야영지 모닥불 (메인 1 "행렬의 뒤"를 마친 뒤 한나에게 말해 쉬어 간다)
   'refugee-camp': { id: 'refugee-camp', name: '피난민 야영지 모닥불', map: 'refugee-camp', at: { x: CAMP_FIRE.x + 40, y: CAMP_FIRE.y + 130 } },
+  // 4장: 재너미 주막 안, 카운터 앞 (메인 2 "역참의 정보상"에서 뒷방이 열린 뒤 주막 주인에게 말해 쉬어 간다)
+  'jaeneomi-tavern': { id: 'jaeneomi-tavern', name: '재너미 주막', map: 'in-jaeneomi-tavern', at: { x: 980, y: 640 } },
 };
 
 /** 시온의 집 침대 앞의 "쉬기" 자리 */

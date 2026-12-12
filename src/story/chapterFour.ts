@@ -8,11 +8,14 @@ import { CART_TRACKS, DUEL_ARENA, OVERTURNED_CART } from '../world/frostRidgeRoa
 import type { OpeningStep } from './opening.ts';
 import type { DuelOutcome } from '../combat/bramDuel.ts';
 import { CAMP_BACK_TRACKS, CAMP_FIRE, DESERTER_HOLLOW, PRACTICE_BARRICADE, ROCKFALL } from '../world/refugeeCamp.ts';
+import { CART_ARRIVALS, CART_SPOTS, RAZEN_MAP_TABLE, RAZEN_SPOT, STATION_YARD, TAVERN_KEEPER_SPOT } from '../world/jaeneomiStation.ts';
+import { MESSAGE_BOX, POST_BREACH, POST_COURT, POST_GATE } from '../world/messengerPost.ts';
+import type { RenDebt } from './chapterThree.ts';
 
 /**
- * 4장 메인 1 「행렬의 뒤」 (docs/story-chapter4.md): 사람 배치, 살펴보는 자리, 단계별 몬스터, 평소 대사.
- * 퀘스트 정의는 story/quests.ts의 'refugee-column'. 3장 함수들(story/chapterThree.ts)이 4장 맵에서 이 모듈을 부른다
- * (이 모듈은 chapterThree.ts를 불러오지 않는다: 서로 부르면 Node가 모듈을 읽는 순서에 걸린다).
+ * 4장 메인 1 「행렬의 뒤」와 메인 2 「역참의 정보상」 (docs/story-chapter4.md): 사람 배치, 살펴보는 자리, 단계별 몬스터, 평소 대사.
+ * 퀘스트 정의는 story/quests.ts의 'refugee-column', 'station-informant'. 3장 함수들(story/chapterThree.ts)이 4장 맵에서 이 모듈을 부른다
+ * (이 모듈은 chapterThree.ts를 실행 코드로 불러오지 않는다(타입만): 서로 부르면 Node가 모듈을 읽는 순서에 걸린다).
  *
  * Phaser를 쓰지 않아 tools/chapter-four.test.mjs가 직접 불러 검사한다.
  */
@@ -83,7 +86,7 @@ export function campRestOpen(state: QuestState): boolean {
 
 export type DeserterId = 'deserter-a' | 'deserter-b' | 'deserter-c';
 /** 4장의 사람들 (브람은 계승자 그림이 있어 npcs.ts의 SuccessorNpcId다). 모두 다른 사람의 그림을 빌린다. */
-export type ChapterFourNpcId = 'pio' | 'hanna' | 'orsa' | DeserterId;
+export type ChapterFourNpcId = 'pio' | 'hanna' | 'orsa' | DeserterId | 'gord' | 'toma' | 'tavern-keeper';
 
 export const PIO: NpcDef = { id: 'pio', visualSkin: 'finn', name: '피오', role: '행렬의 아이', x: OVERTURNED_CART.x - 200, y: OVERTURNED_CART.y + 40, height: 108, dialogue: 'npc-pio', facing: 'right' };
 export const HANNA: NpcDef = { id: 'hanna', visualSkin: 'bell-ringer-mother', name: '한나', role: '피오의 엄마', x: CAMP_FIRE.x - 210, y: CAMP_FIRE.y + 80, height: 140, dialogue: 'npc-hanna', facing: 'right' };
@@ -111,8 +114,14 @@ export const PIO_RUN_PATH: readonly Point[] = [
   { x: OVERTURNED_CART.x + 200, y: OVERTURNED_CART.y + 260 }, { x: 2400, y: 1250 }, { x: 3300, y: 1960 },
 ];
 
+/** 메인 2 「역참의 정보상」의 사람들: 역참지기 고드, 행렬의 토마, 주막 주인, 정보상 라젠(계승자 그림이 있다) */
+export const GORD: NpcDef = { id: 'gord', visualSkin: 'dor', name: '고드', role: '재너미 역참지기', x: STATION_YARD.x, y: STATION_YARD.y, height: 150, dialogue: 'npc-gord', facing: 'down' };
+export const TOMA: NpcDef = { id: 'toma', visualSkin: 'ferry-fisher', name: '토마', role: '행렬의 수레꾼', x: 0, y: 0, height: 146, dialogue: 'npc-toma', facing: 'right' };
+export const TAVERN_KEEPER: NpcDef = { id: 'tavern-keeper', visualSkin: 'fog-innkeeper', name: '주막 주인', role: '재너미 주막', x: TAVERN_KEEPER_SPOT.x, y: TAVERN_KEEPER_SPOT.y, height: 146, dialogue: 'npc-tavern-keeper', facing: 'down' };
+export const RAZEN: NpcDef = { id: 'razen', name: '라젠', role: '정보상', x: RAZEN_SPOT.x, y: RAZEN_SPOT.y, height: 152, dialogue: 'npc-razen', facing: 'down-right' };
+
 /** 4장 사람들의 그림을 미리 불러 둘 때 쓰는 목록 */
-export const CHAPTER_FOUR_CAST: readonly NpcDef[] = [PIO, HANNA, ORSA, BRAM, ...DESERTERS];
+export const CHAPTER_FOUR_CAST: readonly NpcDef[] = [PIO, HANNA, ORSA, BRAM, ...DESERTERS, GORD, TOMA, TAVERN_KEEPER, RAZEN];
 
 const at = (def: NpcDef, p: Point, facing?: NpcDef['facing']): NpcDef => ({ ...def, x: p.x, y: p.y, ...(facing ? { facing } : {}) });
 
@@ -141,9 +150,9 @@ export function frostManeActive(state: QuestState, map: MapId): boolean {
   return map === 'frost-ridge-road' && refugeeStep(state) === 6;
 }
 
-function campNpcs(step: number): NpcDef[] {
-  // 행렬은 곰을 쓰러뜨린 뒤 야영지에 닿는다.
-  if (step < 7) return [];
+function campNpcs(step: number, state: QuestState): NpcDef[] {
+  // 행렬은 곰을 쓰러뜨린 뒤 야영지에 닿고, 「역참의 정보상」의 첫 대화(브람) 뒤 재너미 역참으로 떠난다.
+  if (step < 7 || columnAtStation(state)) return [];
   const people = [{ ...HANNA }, { ...ORSA }];
   // 밤(단계 8~10)에는 피오가 수레 안에서 잠들어 있다(한나: "피오는 겨우 잠들었어요").
   if (step === 10) return [...people, at(BRAM, BRAM_AT_HOLLOW, 'up-right'), ...DESERTERS.map(d => ({ ...d }))];
@@ -154,10 +163,11 @@ function campNpcs(step: number): NpcDef[] {
 
 /** 4장 맵이면 그 맵의 사람들, 아니면 undefined (3장 배치를 그대로 쓴다) */
 export function chapterFourNpcs(state: QuestState, map: MapId): NpcDef[] | undefined {
+  if (STATION_MAPS.has(map)) return stationNpcs(state, map);
   if (map !== 'frost-ridge-road' && map !== 'refugee-camp') return undefined;
   const step = refugeeStep(state);
   if (step === undefined) return [];
-  return map === 'frost-ridge-road' ? ridgeNpcs(step) : campNpcs(step);
+  return map === 'frost-ridge-road' ? ridgeNpcs(step) : campNpcs(step, state);
 }
 
 // ---------------------------------------------------------------- 오해의 결투 (단계 4)
@@ -171,17 +181,17 @@ const PIO_RUN_IN: Point = { x: DUEL_ARENA.x + DUEL_ARENA.rx + 260, y: DUEL_ARENA
 const HANNA_RUN_IN: Point = { x: PIO_RUN_IN.x + 140, y: PIO_RUN_IN.y + 60 };
 
 /** 결투 연출이 끝나면(건너뛰어도) 사람들이 서 있을 자리 */
-export function bramDuelRestSpots(rematch: boolean): ReadonlyArray<{ id: 'bram' | 'pio' | 'hanna'; at: Point }> {
-  if (rematch) return [{ id: 'bram', at: { x: BRAM.x, y: BRAM.y } }];
+export function bramDuelRestSpots(rematch: boolean, home: Point = BRAM): ReadonlyArray<{ id: 'bram' | 'pio' | 'hanna'; at: Point }> {
+  if (rematch) return [{ id: 'bram', at: { x: home.x, y: home.y } }];
   return [{ id: 'bram', at: { ...BRAM_AFTER_DUEL } }, { id: 'pio', at: { ...PIO_AFTER_DUEL } }, { id: 'hanna', at: { ...HANNA_AFTER_DUEL } }];
 }
 
 /**
  * 결투가 끝난 뒤의 짧은 연출. 첫 싸움(고갯길)은 피오가 한나를 끌고 달려 들어와 끼어든다.
- * 야영지 재대결은 브람과 둘이서 말을 나누고 브람이 모닥불로 돌아간다.
+ * 재대결(야영지나 재너미 역참)은 브람과 둘이서 말을 나누고 브람이 제자리(home)로 돌아간다.
  * 이기면 녹슨 용병단 표식을 건넨다(표식을 이미 받았으면 그 말은 빠진다). bramAt·heroAt은 싸움이 끝난 자리.
  */
-export function bramDuelEndSteps(outcome: DuelOutcome, rematch: boolean, crest: boolean, bramAt: Point, heroAt: Point): OpeningStep[] {
+export function bramDuelEndSteps(outcome: DuelOutcome, rematch: boolean, crest: boolean, bramAt: Point, heroAt: Point, home: Point = BRAM): OpeningStep[] {
   const between = { x: (bramAt.x + heroAt.x) / 2, y: (bramAt.y + heroAt.y) / 2 + 40 };
   const steps: OpeningStep[] = [
     { type: 'place', id: 'bram', at: bramAt },
@@ -221,7 +231,7 @@ export function bramDuelEndSteps(outcome: DuelOutcome, rematch: boolean, crest: 
       : [bram('…내가 잘못 봤다. 요즘 뒤를 무는 놈들이 있어서.'), bram('칼을 거둬라. 아이를 구해 준 사람한테 겨눌 칼은 없다.')] });
   }
   if (!rematch) steps.push({ type: 'say', lines: [bram('그 칼, 어디서 본 버릇인데.')] });
-  if (rematch) steps.push({ type: 'npc', id: 'bram', path: [{ x: BRAM.x, y: BRAM.y }] });
+  if (rematch) steps.push({ type: 'npc', id: 'bram', path: [{ x: home.x, y: home.y }] });
   else {
     steps.push(
       { type: 'npc', id: 'bram', path: [{ ...BRAM_AFTER_DUEL }] },
@@ -262,7 +272,7 @@ export function chapterFourSpawns(state: QuestState, map: MapId): ChapterFourSpa
   if (map === 'refugee-camp' && step === 9) {
     return HOLLOW_WOLVES.map((p, i) => ({ key: 'frost-wolf', ...p, level: HOLLOW_WOLF_LEVEL, id: `hollow-wolf-${i}` }));
   }
-  return [];
+  return postSpawns(state, map);
 }
 
 /**
@@ -270,6 +280,7 @@ export function chapterFourSpawns(state: QuestState, map: MapId): ChapterFourSpa
  * 고갯길에 원래 사는 늑대를 잡아 단계가 넘어가면, 피오가 아직 늑대에게 몰린 채 말을 하게 된다.
  */
 export function chapterFourKillCounts(state: QuestState, map: MapId, kind: string | undefined, storyFoe: boolean): boolean {
+  if (!storyFoe && map === 'messenger-post' && !postKillCounts(state, kind)) return false;
   if (storyFoe || kind !== 'frost-wolf') return true;
   const step = refugeeStep(state);
   return !((map === 'frost-ridge-road' && step === 1) || (map === 'refugee-camp' && step === 9));
@@ -279,12 +290,14 @@ export function chapterFourKillCounts(state: QuestState, map: MapId, kind: strin
 export function chapterFourSpawnsAnyStep(map: MapId): MapEnemySpawn[] {
   if (map === 'frost-ridge-road') return [{ key: 'frost-wolf', ...CART_WOLVES[0]! }];
   if (map === 'refugee-camp') return [{ key: 'frost-wolf', ...HOLLOW_WOLVES[0]! }];
+  if (map === 'messenger-post') return [{ key: 'snow-mole', ...POST_MOLES[0]! }, { key: 'rock-shell', ...POST_SHELLS[0]! }];
   return [];
 }
 
 // ---------------------------------------------------------------- 살펴보는 자리
 
-export type ChapterFourSpot = 'cart-tracks' | 'camp-back-tracks' | 'practice-barricade' | 'camp-rockfall';
+export type ChapterFourSpot = 'cart-tracks' | 'camp-back-tracks' | 'practice-barricade' | 'camp-rockfall'
+  | 'post-gate' | 'message-box' | 'razen-maps';
 
 const SPOTS: ReadonlyArray<{ step: number; map: MapId; at: Interactable }> = [
   { step: 0, map: 'frost-ridge-road', at: { id: 'story-cart-tracks', ...CART_TRACKS, radius: 120, markerHeight: 100 } },
@@ -299,13 +312,19 @@ export const CHAPTER_FOUR_SPOT_LABELS: Record<string, string> = {
   'story-camp-back-tracks': '◆ 야영지 뒤의 수레 자국',
   'story-practice-barricade': '◆ 나무 바리케이드',
   'story-camp-rockfall': '◆ 무너진 바위 더미',
+  'story-post-gate': '◆ 무너진 초소 정문',
+  'story-message-box': '◆ 전언 상자',
+  'story-razen-maps': '◆ 라젠의 지도',
 };
 
 /** 지금 단계에서 살펴볼 자리 */
 export function chapterFourSpots(state: QuestState, map: MapId): Interactable[] {
   const progress = state[REFUGEE_QUEST];
-  if (progress?.status !== 'active') return [];
-  return SPOTS.filter(s => s.map === map && s.step === (progress.step ?? 0)).map(s => ({ ...s.at }));
+  const station = state[STATION_QUEST];
+  return [
+    ...(progress?.status === 'active' ? SPOTS.filter(s => s.map === map && s.step === (progress.step ?? 0)) : []),
+    ...(station?.status === 'active' ? STATION_SPOTS.filter(s => s.map === map && s.step === (station.step ?? 0)) : []),
+  ].map(s => ({ ...s.at }));
 }
 
 const hero = (text: string): DialogueLine => ({ speaker: HERO_NAME, portrait: 'hero-neutral', text });
@@ -315,6 +334,10 @@ const pio = (text: string): DialogueLine => ({ speaker: '피오', text });
 const hanna = (text: string): DialogueLine => ({ speaker: '한나', text });
 const orsa = (text: string): DialogueLine => ({ speaker: '오르사', text });
 const deserter = (text: string): DialogueLine => ({ speaker: '굶주린 탈영병', text });
+const gord = (text: string): DialogueLine => ({ speaker: '고드', text });
+const toma = (text: string): DialogueLine => ({ speaker: '토마', text });
+const keeper = (text: string): DialogueLine => ({ speaker: '주막 주인', text });
+const razen = (text: string): DialogueLine => ({ speaker: '라젠', portrait: 'razen', text });
 
 export const CHAPTER_FOUR_INSPECTIONS: Record<string, DialogueLine[]> = {
   'story-cart-tracks': [
@@ -343,6 +366,25 @@ export const CHAPTER_FOUR_INSPECTIONS: Record<string, DialogueLine[]> = {
     scene('무너진 바위 더미', '받침돌이 갈라지자, 브람의 구령에 맞춰 사내들이 지렛대를 눌렀다. 바위가 하나씩 길가로 굴러 내려갔다.'),
     scene('무너진 바위 더미', '수레 하나가 지나갈 만한 틈이 열렸다. 브람은 고개를 끄덕이고, 다음 수레를 불렀다.'),
   ],
+  // 메인 2 「역참의 정보상」
+  'story-post-gate': [
+    scene('무너진 초소 정문', '돌담을 두른 작은 초소다. 정문 자리는 무너진 돌더미에 꽉 막혀 있다. 혼자서는 꿈쩍도 하지 않을 크기다.'),
+    hero('(정문으로는 못 들어가. …저건 뭐지?)'),
+    scene('무너진 초소 정문', '눈밭에 둥근 흙더미가 줄지어 솟아 있다. 흙더미는 담을 따라 동쪽으로 이어지고, 동쪽 담 한 칸이 굴 위로 내려앉아 틈이 나 있다.'),
+    hero('(두더지 굴이 담 밑을 파먹었어. 동쪽 틈으로 돌아 들어가자. …굴 주인이 아직 있겠지.)'),
+  ],
+  'story-message-box': [
+    scene('전언 상자', '초소 마당 구석, 쓰러진 선반 밑에 쇠테를 두른 작은 상자가 깔려 있다. 뚜껑에 전령의 날개 문양이 찍혀 있다.'),
+    hero('(이게 라젠이 말한 전언 상자구나. 자물쇠는 그대로야. 안에 뭐가 들었는지는… 열지 말자.)'),
+    scene('전언 상자', '상자를 들어 올리자 안에서 종이 뭉치가 사각거렸다.'),
+  ],
+  'story-razen-maps': [
+    scene('라젠의 지도', '탁자 위에 라젠이 지도 두 장을 겹쳐 펼쳐 두었다. 위의 것은 큰 길 지도, 아래 것은 손으로 그린 산길 지도다.'),
+    scene('라젠의 지도', '산길 지도에는 고개 너머로 붉은 선이 하나 그어져 있다. 끝에 작은 샘 그림과 「하얀 샘 치유원」이라는 글씨.'),
+    scene('라젠의 지도', '그보다 북쪽, 바위 고원 쪽으로 검은 점이 줄지어 찍혀 있다. 점들은 고원 가장자리에서 끊기고, 그 위에 「길 없음」이라고 적혀 있다.'),
+    hero('(미렐이라는 치유사가 리네아를 살릴 수 있을지도 몰라. 시아는… 저 검은 점 너머에 있어.)'),
+    hero('(지금은 갈 수 없는 길이야. 먼저 하얀 샘으로. 눈보라 고개를 넘자.)'),
+  ],
 };
 
 // ---------------------------------------------------------------- 평소 대사
@@ -354,13 +396,16 @@ export function chapterFourDialogue(npc: NpcId, state: QuestState): DialogueLine
   const done = step === Infinity;
   switch (npc) {
     case 'pio':
+      if (columnAtStation(state)) return [pio('형, 여기 우물물은 이가 시려! 그래도 엄마가 씻으래.')];
       if (step <= 2) return [pio('오지 마… 오지 마!')];
       if (step >= 11 && !done) return [pio('형, 아저씨들이 바위를 굴린대! 나도 밀어 봐도 돼?')];
       return [pio(done ? '형 칼, 나도 언젠가 그렇게 휘두를 거야. …근데 막대기로는 안 되겠지?' : '형이 늑대를 쫓아 줬어. 엄마한테도 말했어.')];
     case 'hanna':
+      if (columnAtStation(state)) return [hanna('우물 곁이라 피오 씻기기도 좋아요. 자리 잡아 줘서 고마워요.')];
       if (done) return [hanna('모닥불은 밤새 꺼지지 않게 할게요. 쉬어 가요. 먹을 건 우리가 챙길게.')];
       return [hanna(step >= 8 && step <= 10 ? '피오는 겨우 잠들었어요. 밤에는 늑대 우는 소리에 자꾸 깨요.' : '피오를 구해 줘서 고마워요. 고맙다는 말은… 이따 따뜻한 죽으로 할게요.')];
     case 'orsa':
+      if (columnAtStation(state)) return [orsa('헛간 처마 밑이면 아픈 이들도 눈을 피하겠소. 명부에 이 역참 이름도 적어 두었다오.')];
       if (step >= 8 && step <= 10) return [orsa('명부에 오늘 이름은 줄지 않았다오. 다행이지.')];
       return [orsa(done ? '길이 열렸으니 내일은 수레 서른이 다 지나갈 게요. 이름 하나 빠뜨리지 않고.' : '행렬의 명부를 맡은 오르사라오. 여기 적힌 이름은 다 살아서 북쪽에 닿아야 해.')];
     case 'deserter-a': case 'deserter-b': case 'deserter-c':
@@ -370,9 +415,229 @@ export function chapterFourDialogue(npc: NpcId, state: QuestState): DialogueLine
       if (step === 3) return [bram('말은 칼 내려놓고 해.')];
       if (step === 10) return [bram('겁먹은 놈들이다. 칼 내려라.')];
       if (step >= 11 && !done) return [bram('용병은 길이 막히면 돌아가지 않는다. 길을 낸다.')];
-      if (done) return [bram('앞은 내가 본다. 뒤는 너한테 맡기마.')];
+      if (done) {
+        const informant = stationStep(state);
+        if (informant !== undefined && informant >= 1) {
+          return [bram(informant === Infinity ? '눈보라 고개는 사흘 뒤에 넘는다. 짐은 가볍게, 칼은 손에.' : '행렬은 며칠 여기서 숨을 고른다. 네 볼일 보고 와라.')];
+        }
+        return [bram('앞은 내가 본다. 뒤는 너한테 맡기마.')];
+      }
       if (step >= 7) return [bram('앞은 내가 본다. 행렬의 뒤를 부탁한다.')];
       return [bram('행렬은 고개 위에 있다. 사람들이 기다려.')];
+    default: return stationDialogue(npc, state);
+  }
+}
+
+// ================================================================ 메인 2 「역참의 정보상」
+
+export const STATION_QUEST = 'station-informant' as const;
+
+/**
+ * 「역참의 정보상」의 단계:
+ *  0 야영지의 브람 (재너미 역참으로, 아침) · 1 역참지기 고드 · 2 한나네 수레 · 3 토마네 수레 · 4 오르사의 수레 · 5 고드
+ *  6 주막 주인 (페른의 쪽지) · 7 뒷방의 라젠 (렌이 더 부르기 쉬웠지?)
+ *  8 무너진 초소 정문 · 9 눈더미 두더지 셋 · 10 바위 등딱지 둘 · 11 전언 상자 · 12 라젠 (중간 보상)
+ *  13 라젠의 지도 · 14 역참의 브람
+ */
+export function stationStep(state: QuestState): number | undefined {
+  const progress = state[STATION_QUEST];
+  if (!progress) return undefined;
+  return progress.status === 'done' ? Infinity : progress.step ?? 0;
+}
+
+const stationAtLeast = (state: QuestState, step: number) => (stationStep(state) ?? -1) >= step;
+
+/** 행렬이 재너미 역참으로 옮겼는지 (브람과 첫 대화를 마친 뒤): 야영지는 비고 사람들은 역참에 선다 */
+export function columnAtStation(state: QuestState): boolean {
+  return stationAtLeast(state, 1);
+}
+/** 야영지 동쪽 길로 재너미 역참에 갈 수 있는지 (행렬과 함께 넘어간 뒤) */
+export function stationOpen(state: QuestState): boolean {
+  return columnAtStation(state);
+}
+/** 주막 뒷방 문이 열렸는지 (주막 주인이 "노크는 세 번"이라고 한 뒤) */
+export function backroomOpen(state: QuestState): boolean {
+  return stationAtLeast(state, 7);
+}
+/** 라젠이 렌이었다고 밝힌 뒤인지 (뒷방에서 처음 말을 마친 뒤) */
+export function razenRevealed(state: QuestState): boolean {
+  return stationAtLeast(state, 8);
+}
+/** 역참 북쪽 비탈로 전령 초소 언덕에 오를 수 있는지 (라젠이 전언 상자를 맡긴 뒤) */
+export function postOpen(state: QuestState): boolean {
+  return razenRevealed(state);
+}
+/**
+ * 재너미 주막에서 쉬어 갈 수 있는지: 뒷방이 열린 뒤부터(문서에는 메인 2를 마친 뒤로 되어 있지만,
+ * 전령 초소 언덕에서 쓰러지면 야영지까지 돌아가지 않도록 버들목 여관처럼 일찍 연다).
+ */
+export function stationRestOpen(state: QuestState): boolean {
+  return backroomOpen(state);
+}
+/** 「역참의 정보상」을 마쳤는지 */
+export function chapterFourMainTwoDone(state: QuestState): boolean {
+  return state[STATION_QUEST]?.status === 'done';
+}
+
+/** 메인 2의 사람들이 서는 맵 */
+const STATION_MAPS: ReadonlySet<MapId> = new Set<MapId>(['jaeneomi-station', 'in-jaeneomi-tavern', 'in-jaeneomi-backroom', 'messenger-post']);
+
+/** 역참에서 브람이 서는 자리 (역참 앞마당 아래, 수레들을 내려다본다) */
+export const BRAM_AT_STATION: Point = { x: 1150, y: 1560 };
+/** 브람과 이야기한 다음 날 아침, 역참에 들어선 시온의 자리 */
+export const STATION_MORNING_AT: Point = { x: 1100, y: 1300 };
+
+/** 수레를 이끄는 사람 셋: 처음 선 수레 곁(CART_ARRIVALS)과 고드가 내준 자리(CART_SPOTS) 곁에 선다 */
+const FAMILY_OFFSET: readonly Point[] = [{ x: 150, y: 30 }, { x: -170, y: 30 }, { x: 160, y: 30 }];
+const ARRIVAL_OFFSET: readonly Point[] = [{ x: 180, y: 30 }, { x: 180, y: 40 }, { x: 180, y: 40 }];
+const add = (p: Point, d: Point): Point => ({ x: p.x + d.x, y: p.y + d.y });
+
+/** 행렬의 수레 셋 (순서: 한나네, 토마네, 오르사). 고드와 이야기한 뒤(단계 2부터) 한 대씩 자리로 옮긴다. */
+export const STATION_FAMILIES = ['hanna', 'toma', 'orsa'] as const;
+export type StationFamily = typeof STATION_FAMILIES[number];
+
+/** 그 수레가 자리로 옮겼는지: 수레 i는 단계 2+i의 대화를 마치면 옮긴다 */
+export function cartSettled(state: QuestState, index: number): boolean {
+  return stationAtLeast(state, 3 + index);
+}
+
+/** 수레 i가 지금 서 있는 자리 */
+export function stationCartAt(state: QuestState, index: number): Point {
+  return cartSettled(state, index) ? CART_SPOTS[index]! : CART_ARRIVALS[index]!;
+}
+
+/** 수레 i를 이끄는 사람이 지금 서는 자리 */
+export function familySpot(state: QuestState, index: number): Point {
+  return cartSettled(state, index) ? add(CART_SPOTS[index]!, FAMILY_OFFSET[index]!) : add(CART_ARRIVALS[index]!, ARRIVAL_OFFSET[index]!);
+}
+
+/** 피오: 처음에는 한나네 수레 뒤에, 자리를 잡은 뒤로는 우물가에서 논다 */
+const PIO_AT_ARRIVAL: Point = { x: 620, y: 1380 };
+const PIO_AT_WELL: Point = { x: 2180, y: 1500 };
+
+const FAMILY_DEFS: Record<StationFamily, NpcDef> = { hanna: HANNA, toma: TOMA, orsa: ORSA };
+
+function stationNpcs(state: QuestState, map: MapId): NpcDef[] {
+  const step = stationStep(state);
+  if (step === undefined || step < 1) return [];
+  if (map === 'in-jaeneomi-tavern') return [{ ...TAVERN_KEEPER }];
+  if (map === 'in-jaeneomi-backroom') return step >= 7 ? [{ ...RAZEN }] : [];
+  if (map !== 'jaeneomi-station') return [];
+  const families = STATION_FAMILIES.map((id, i) => {
+    const facing = cartSettled(state, i) ? (i === 1 ? 'right' : 'left') : 'right';
+    return at(FAMILY_DEFS[id], familySpot(state, i), facing);
+  });
+  return [
+    { ...GORD },
+    ...families,
+    at(PIO, cartSettled(state, 0) ? PIO_AT_WELL : PIO_AT_ARRIVAL, cartSettled(state, 0) ? 'left' : 'right'),
+    at(BRAM, BRAM_AT_STATION, 'up'),
+  ];
+}
+
+/** 메인 2에서 자리를 옮기는 사람: 수레를 이끌고 걸어간다(장면이 다시 열리지 않는다) */
+export const STATION_WALKERS: ReadonlySet<NpcId> = new Set<NpcId>(['hanna', 'toma', 'orsa', 'pio']);
+
+// ---------------------------------------------------------------- 메인 2 몬스터
+
+/** 무너진 동쪽 담 둘레의 두더지 굴에서 나오는 눈더미 두더지 셋 (단계 9) */
+export const POST_MOLES: readonly Point[] = [
+  { x: POST_BREACH.x + 300, y: POST_BREACH.top - 60 },
+  { x: POST_BREACH.x + 420, y: POST_BREACH.bottom + 140 },
+  { x: POST_BREACH.x + 160, y: POST_BREACH.bottom + 320 },
+];
+/** 초소 마당 안의 바위 등딱지 둘 (단계 10) */
+export const POST_SHELLS: readonly Point[] = [
+  { x: POST_COURT.x - 200, y: POST_COURT.y + 80 },
+  { x: POST_COURT.x + 160, y: POST_COURT.y - 60 },
+];
+export const POST_MOLE_LEVEL = 19;
+export const POST_SHELL_LEVEL = 20;
+
+function postSpawns(state: QuestState, map: MapId): ChapterFourSpawn[] {
+  if (map !== 'messenger-post') return [];
+  const step = stationStep(state);
+  if (step === 9) return POST_MOLES.map((p, i) => ({ key: 'snow-mole', ...p, level: POST_MOLE_LEVEL, id: `post-mole-${i}` }));
+  if (step === 10) return POST_SHELLS.map((p, i) => ({ key: 'rock-shell', ...p, level: POST_SHELL_LEVEL, id: `post-shell-${i}` }));
+  return [];
+}
+
+/** 초소 언덕의 두더지(단계 9)와 등딱지(단계 10)는 단계 몬스터만 센다: 언덕에 원래 사는 것들로 굴 둘레를 치운 셈이 되면 안 된다 */
+function postKillCounts(state: QuestState, kind: string | undefined): boolean {
+  const step = stationStep(state);
+  return !((step === 9 && kind === 'snow-mole') || (step === 10 && kind === 'rock-shell'));
+}
+
+// ---------------------------------------------------------------- 메인 2 살펴보는 자리
+
+const STATION_SPOTS: ReadonlyArray<{ step: number; map: MapId; at: Interactable }> = [
+  { step: 8, map: 'messenger-post', at: { id: 'story-post-gate', x: POST_GATE.x, y: POST_GATE.y + 30, radius: 130, markerHeight: 200 } },
+  { step: 11, map: 'messenger-post', at: { id: 'story-message-box', x: MESSAGE_BOX.x, y: MESSAGE_BOX.y + 40, radius: 110, markerHeight: 110 } },
+  { step: 13, map: 'in-jaeneomi-backroom', at: { id: 'story-razen-maps', ...RAZEN_MAP_TABLE, radius: 110, markerHeight: 150 } },
+];
+
+/** 전언 상자가 아직 초소 마당에 있는지 (살펴보고 들고 나오기 전) */
+export function messageBoxThere(state: QuestState): boolean {
+  return !stationAtLeast(state, 12);
+}
+
+// ---------------------------------------------------------------- 메인 2 평소 대사
+
+function stationDialogue(npc: NpcId, state: QuestState): DialogueLine[] | undefined {
+  const step = stationStep(state);
+  if (step === undefined) return undefined;
+  const done = step === Infinity;
+  switch (npc) {
+    case 'gord':
+      if (step <= 5) return [gord('수레는 내가 일러 준 자리에. 마구간 말들은 겁이 많으니 너무 붙이지 말고.')];
+      return [gord(done ? '눈보라 고개는 이 역참에서 사흘. 짐 실을 노새가 모자라면 말해.' : '주막 뒷방 사람? …나는 모르는 일이야. 역참지기는 편지만 나르지.')];
+    case 'toma':
+      return [toma(cartSettled(state, 1) ? '마구간 곁이라 밤에도 덜 춥겠어. 수레 바퀴도 이참에 손봐야지.' : '고드 씨가 자리를 내줬다고? …우리 수레는 어디로 끌면 돼?')];
+    case 'tavern-keeper':
+      if (step < 6) return [keeper('뜨끈한 국 한 그릇? 행렬 사람이면 반값이오.')];
+      return [keeper(done ? '뒷방 손님은 또 지도만 들여다보고 있소. 셈은 꼬박꼬박 하니 됐지.' : '뒷방은 저기요. 노크는 세 번. …난 아무 말도 안 했소.')];
+    case 'razen':
+      if (step >= 8 && step <= 11) return [razen('상자는 초소 마당 안에 있을 거야. 정문은 막혔다던데, 길은 늘 하나 더 있는 법이지.')];
+      if (step === 13) return [razen('지도는 탁자 위에 있어. 보는 값은 이미 받았고.')];
+      if (step === 14) return [razen('브람 영감한테 가 봐. 고개 넘는 건 그 양반이 잘 알아.')];
+      return [razen(done ? '또 왔네. 오늘은 뭘 사러? …아니면 그냥 얼굴 보러? 그건 공짜야.' : '어서 와. 값은 그때그때 달라.')];
     default: return undefined;
   }
+}
+
+/** 라젠에게 렌의 외상값(남은 지도값)을 물을지: 정체를 밝힌 뒤 뒷방에서 */
+export function renDebtOpen(state: QuestState, map: MapId): boolean {
+  return razenRevealed(state) && map === 'in-jaeneomi-backroom';
+}
+
+/** 렌의 외상값을 이미 치렀을 때 */
+export function renDebtPaidLines(): DialogueLine[] {
+  return [razen('그때 깎아 준 반값까지 치른 손님은 너밖에 없었어. 셈이 바른 친구는 오래 기억하지.')];
+}
+/** 렌의 외상값을 지금 치렀을 때 */
+export function renDebtSettledLines(): DialogueLine[] {
+  return [
+    hero('버들목에서 못 다 치른 지도값이에요. 렌 씨한테 갚기로 했으니까, 라젠 씨한테 드릴게요.'),
+    razen('…이걸 아직 기억하고 있었어? 거참.'),
+    razen('받았다. 「렌」의 외상은 이걸로 끝. 장부에서 지워 두지.'),
+  ];
+}
+/** 렌의 외상값을 다음으로 미뤘을 때 */
+export function renDebtLaterLines(): DialogueLine[] {
+  return [razen('급할 거 없어. 장부엔 적어 뒀으니까. 길에서 또 만나면 그때 받지.')];
+}
+/** 렌의 외상값을 치를 돈이 모자랄 때 */
+export function renDebtShortLines(): DialogueLine[] {
+  return [hero('(버들목에서 남긴 지도값… 지금은 돈이 모자라.)'), razen('표정 보니 알겠네. 장부엔 적혀 있으니 천천히 와.')];
+}
+
+/** 렌의 외상이 아직 남았는지 (값이 없으면 고르기 전에 앱이 꺼진 것이라 외상으로 친다) */
+export function renDebtOwed(debt: RenDebt | undefined): boolean {
+  return debt !== 'paid';
+}
+
+/** 주막 뒷방 문이 잠긴 까닭 (뒷방이 열리기 전), 아니면 undefined */
+export function stationDoorBlock(state: QuestState, to: MapId): DialogueLine[] | undefined {
+  if (to !== 'in-jaeneomi-backroom' || backroomOpen(state)) return undefined;
+  return [hero('(문이 잠겨 있다. 안쪽에서 종이 넘기는 소리가 난다. …함부로 두드릴 문은 아닌 것 같아.)')];
 }

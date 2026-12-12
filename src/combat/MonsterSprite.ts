@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { BORROWED_ART, FROST_SHELL, MONSTERS, monsterKind, ownArt, isWaterShooter, type EnemyKey, type MonsterKind } from './monsterTypes';
+import { BORROWED_ART, FROST_SHELL, MONSTERS, hasShell, monsterKind, ownArt, isWaterShooter, type EnemyKey, type MonsterKind } from './monsterTypes';
 import { WHITE_FLOWER_STAFF_TEXTURE } from '../world/riverRoad';
 import { direction8, type Direction8 } from '../world/npcs';
 import phantomFadeUrl from '../assets/monsters/mist-phantom/fade.webp?url';
@@ -310,8 +310,8 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
   }
   setMovement(dx: number, dy: number): void {
     const wanted = direction8(dx, dy, this.direction);
-    // 서리 딱정벌레는 무거워서 한 번에 8방향 한 칸씩, 천천히 몸을 돌린다(등 뒤를 잡을 틈).
-    if (this.kind === 'frost-beetle' && wanted !== this.direction) {
+    // 서리 딱정벌레·바위 등딱지는 무거워서 한 번에 8방향 한 칸씩, 천천히 몸을 돌린다(등 뒤를 잡을 틈).
+    if (hasShell(this.kind) && wanted !== this.direction) {
       if (this.clock - this.turnedAt < FROST_SHELL.turnMs) return;
       this.turnedAt = this.clock;
       const order: Direction8[] = ['right', 'down-right', 'down', 'down-left', 'left', 'up-left', 'up', 'up-right'];

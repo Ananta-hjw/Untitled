@@ -972,9 +972,9 @@ test('2장의 마지막 메인 퀘스트를 마치면 다음 장이 준비 중�
   assert.equal(chapterTwoFinished({}), false);
   assert.equal(chapterTwoFinished({ 'rising-boat': { status: 'active', count: 0, step: 3 } }), false);
   assert.equal(chapterTwoFinished({ 'rising-boat': { status: 'done', count: 1 } }), true);
-  // 안내는 지금까지 만든 마지막 메인(4장 「행렬의 뒤」)을 가리키고, 그 뒤를 잇는 메인은 아직 없다.
-  assert.match(CHAPTER_END_NOTE, /4장 「행렬의 뒤」 끝/);
-  assert.equal(QUESTS.some(q => q.requires === 'refugee-column' && q.main), false, '아직 4장 메인 2는 없다 (생기면 이 안내를 바꾼다)');
+  // 안내는 지금까지 만든 마지막 메인(4장 「역참의 정보상」)을 가리키고, 그 뒤를 잇는 메인은 아직 없다.
+  assert.match(CHAPTER_END_NOTE, /4장 「역참의 정보상」 끝/);
+  assert.equal(QUESTS.some(q => q.requires === 'station-informant' && q.main), false, '아직 4장 메인 3은 없다 (생기면 이 안내를 바꾼다)');
 });
 
 test('퀘스트 14·15 정합성: 구출 후 고치 제거, 단계 2 에반·조안 비겹침과 저녁 노을, 구출 뒤 나루 NPC 대사 갱신', async () => {

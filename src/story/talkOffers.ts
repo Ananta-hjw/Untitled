@@ -2,8 +2,8 @@ import type { MapId } from '../world/maps.ts';
 import type { QuestState } from './quests.ts';
 import { canRest, type RestPointId } from './restPoints.ts';
 import { FERRY_SMITHY, fernShopOpen, ferryInnRestOpen, kiteFlightReady, martaShopOpen, shelterRestOpen } from './chapterTwo.ts';
-import { joanBackAtFerry, pondRestOpen, willowInnRestOpen } from './chapterThree.ts';
-import { campRestOpen } from './chapterFour.ts';
+import { joanBackAtFerry, pondRestOpen, willowInnRestOpen, type RenDebt } from './chapterThree.ts';
+import { STATION_QUEST, campRestOpen, renDebtOpen, stationRestOpen, stationStep } from './chapterFour.ts';
 
 /**
  * 대화가 끝난 뒤 이어서 여는 것: 상점, 대장간, 치료, 쉬어 가기, 조안의 배, 핀의 연.
@@ -17,6 +17,7 @@ export type TalkOffer =
   | { readonly kind: 'kite' }
   | { readonly kind: 'joan-boat' }
   | { readonly kind: 'bram-rematch' }
+  | { readonly kind: 'ren-debt' }
   | { readonly kind: 'rest'; readonly point: RestPointId };
 
 /** 이번 대화가 퀘스트를 어떻게 움직였는지 (story/quests.ts의 TalkResult 중 필요한 것만). */
@@ -38,6 +39,8 @@ function plain(talk: TalkOutcome | undefined): boolean {
 export interface OfferFlags {
   /** 4장: 야영지의 브람이 재대결을 청한다 (combat/bramDuel.ts의 rematchOffered) */
   readonly bramRematch?: boolean;
+  /** 3장에서 렌에게 남긴 지도값을 치렀는지 (story/chapterThree.ts의 REN_DEBT_KEY). 값이 없으면 외상으로 본다. */
+  readonly renDebt?: RenDebt;
 }
 
 interface OfferRule {
@@ -68,10 +71,17 @@ export const TALK_OFFERS: readonly OfferRule[] = [
   { who: 'npc-odel', when: (_m, q, talk) => plain(talk) && pondRestOpen(q), offer: { kind: 'rest', point: 'pond-village' } },
   { who: 'npc-fog-innkeeper', when: (_m, q, talk) => plain(talk) && ferryInnRestOpen(q), offer: { kind: 'rest', point: 'ferry-inn' } },
   { who: 'npc-willow-innkeeper', when: (_m, q, talk) => plain(talk) && willowInnRestOpen(q), offer: { kind: 'rest', point: 'willow-inn' } },
-  // 4장: 「행렬의 뒤」를 마친 뒤 야영지 모닥불의 한나에게.
-  // 4장: 고갯길 결투에서 졌으면 「행렬의 뒤」를 마친 뒤 야영지의 브람이 다시 겨뤄 보자고 한다.
-  { who: 'npc-bram', when: (map, _q, talk, flags) => plain(talk) && map === 'refugee-camp' && !!flags.bramRematch, offer: { kind: 'bram-rematch' } },
-  { who: 'npc-hanna', when: (_m, q, talk) => plain(talk) && campRestOpen(q), offer: { kind: 'rest', point: 'refugee-camp' } },
+  // 4장: 고갯길 결투에서 졌으면 「행렬의 뒤」를 마친 뒤 브람(야영지, 행렬이 옮긴 뒤로는 재너미 역참)이 다시 겨뤄 보자고 한다.
+  { who: 'npc-bram', when: (map, _q, talk, flags) => plain(talk) && (map === 'refugee-camp' || map === 'jaeneomi-station') && !!flags.bramRematch,
+    offer: { kind: 'bram-rematch' } },
+  // 4장: 「행렬의 뒤」를 마친 뒤 야영지 모닥불의 한나에게 (행렬이 역참으로 옮긴 뒤로는 야영지에 아무도 없다).
+  { who: 'npc-hanna', when: (map, q, talk) => plain(talk) && map === 'refugee-camp' && campRestOpen(q), offer: { kind: 'rest', point: 'refugee-camp' } },
+  // 4장 메인 2: 뒷방이 열린 뒤 재너미 주막 주인에게.
+  { who: 'npc-tavern-keeper', when: (_m, q, talk) => plain(talk) && stationRestOpen(q), offer: { kind: 'rest', point: 'jaeneomi-tavern' } },
+  // 4장 메인 2: 라젠이 렌이었다고 밝힌 직후(이미 치렀으면 그 말만), 그 뒤로는 외상이 남은 동안 평소 대화 뒤에 렌의 외상값.
+  { who: 'npc-razen', when: (map, q, talk, flags) => renDebtOpen(q, map)
+      && ((talk?.progressed?.id === STATION_QUEST && stationStep(q) === 8) || (plain(talk) && flags.renDebt !== 'paid')),
+    offer: { kind: 'ren-debt' } },
   // 로제타: 퀘스트와 상관없는 평소 대화 뒤 (습격의 밤에는 묻지 않는다).
   { who: 'npc-rosetta', when: (_m, q, talk) => !talk && canRest(q), offer: { kind: 'rest', point: 'inn' } },
 ];
@@ -100,5 +110,6 @@ export const REST_OFFER_TEXT: Readonly<Record<Exclude<RestPointId, 'home'>, Rest
   'ferry-inn': { title: '나루 여관에서 잠자기', text: '여관 주인이 강 쪽 창을 닫고 방을 내준다.', place: '물안개 나루 여관', hint: INN_HINT, yes: '잠자기' },
   'willow-inn': { title: '버들목 여관에서 잠자기', text: '여관 주인이 버드나무 쪽 창을 닫고 방을 내준다.', place: '버들목 여관', hint: FREE_REST_HINT, yes: '잠자기' },
   'pond-village': { title: '연못골 모닥불에서 쉬어 가기', text: '오델이 모닥불에 마른 갈대를 얹고 자리를 내준다.', place: '연못골 모닥불', hint: FREE_REST_HINT, yes: '쉬어 가기' },
+  'jaeneomi-tavern': { title: '재너미 주막에서 잠자기', text: '주막 주인이 아궁이에 장작을 넣고 국 냄새가 밴 방을 내준다.', place: '재너미 주막', hint: FREE_REST_HINT, yes: '잠자기' },
   'refugee-camp': { title: '야영지 모닥불에서 쉬어 가기', text: '한나가 김이 나는 죽 한 그릇을 건네고 모닥불 곁에 자리를 내준다.', place: '피난민 야영지 모닥불', hint: FREE_REST_HINT, yes: '쉬어 가기' },
 };

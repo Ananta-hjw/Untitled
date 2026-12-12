@@ -12,7 +12,7 @@ import type { MapId } from './maps.ts';
 
 export type RegionId = 'village' | 'south-field' | 'west-forest' | 'east-stream' | 'north-ruins' | 'east-pass' | 'reed-swamp' | 'ferry-village' | 'abandoned-foundry' | 'mist-island' | 'east-bank'
   | 'river-road' | 'willow-village' | 'willow-field' | 'pilgrim-road' | 'pond-village' | 'pond-backwood'
-  | 'frost-ridge-road' | 'refugee-camp';
+  | 'frost-ridge-road' | 'refugee-camp' | 'jaeneomi-station' | 'messenger-post';
 
 export interface Region {
   id: RegionId;
@@ -50,6 +50,9 @@ export const REGIONS: Region[] = [
   // 4장 메인 1 "행렬의 뒤": 연못골 남동쪽 갈림길에서 고개를 넘는다(docs/story-chapter4.md).
   { id: 'frost-ridge-road', name: '서릿재 고갯길', mapId: 'frost-ridge-road', gx: 10, gy: 2, tint: 0xe4ebf2 },
   { id: 'refugee-camp', name: '피난민 야영지', mapId: 'refugee-camp', gx: 11, gy: 2, tint: 0xe8ece6 },
+  // 4장 메인 2 "역참의 정보상": 야영지 동쪽 고개 너머의 역참 마을과 그 뒤 언덕의 전령 초소.
+  { id: 'jaeneomi-station', name: '재너미 역참', mapId: 'jaeneomi-station', gx: 12, gy: 2, tint: 0xe9edf0 },
+  { id: 'messenger-post', name: '전령 초소 언덕', mapId: 'messenger-post', gx: 12, gy: 1, tint: 0xdfe4e8 },
   // 헤르만의 서신 뒤에 열리는 베르넬의 유적 (docs/story-chapter1.md). 아직 맵이 없다.
   { id: 'north-ruins', name: '북쪽 유적', gx: 0, gy: -1 },
 ];
@@ -74,12 +77,15 @@ export const ROUTES: Array<[RegionId, RegionId]> = [
   // 연못골 남동쪽 갈림길에서 서릿재 고갯길로 (대각선 이웃)
   ['pond-village', 'frost-ridge-road'],
   ['frost-ridge-road', 'refugee-camp'],
+  ['refugee-camp', 'jaeneomi-station'],
+  ['jaeneomi-station', 'messenger-post'],
 ];
 
 /** 맵이 속한 지역. */
 export function regionOf(mapId: MapId): RegionId {
   if (mapId.startsWith('in-ferry-')) return 'ferry-village';
   if (mapId.startsWith('in-willow-')) return 'willow-village';
+  if (mapId.startsWith('in-jaeneomi-')) return 'jaeneomi-station';
   if (mapId.startsWith('in-') || mapId === 'village-north') return 'village';
   return REGIONS.find((r) => r.mapId === mapId)?.id ?? 'village';
 }

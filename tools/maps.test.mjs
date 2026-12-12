@@ -209,9 +209,12 @@ test('사냥터의 표지판은 대사가 있고, 시작점에서는 대화 버�
         // 실내의 "나가기": 나가면 바깥 마을의 걸을 수 있는 자리에 선다.
         const target = MAPS[spot.enter.to];
         const indoor = isIndoorMap(map);
-        assert.notEqual(isIndoorMap(target), indoor, spot.id);
+        // 재너미 주막의 뒷방 문과 뒷방의 나가기는 실내에서 실내로 간다. 뒷방 문은 안벽에 있어 그 앞(아래)에 선다.
+        const roomToRoom = indoor && isIndoorMap(target);
+        const wallDoor = roomToRoom && spot.id.startsWith('door-');
+        if (!roomToRoom) assert.notEqual(isIndoorMap(target), indoor, spot.id);
         assert.equal(walkable(target, spot.enter.at.x, spot.enter.at.y), true, spot.id);
-        const y = indoor ? spot.y - 20 : spot.y + 20;
+        const y = indoor && !wallDoor ? spot.y - 20 : spot.y + 20;
         assert.equal(findInteractable(spot.x, y, map.interactables)?.id, spot.id);
         if (indoor || map.id === 'ferry-village') assert.equal(walkable(map, spot.x, y), true, `${spot.id} 문 앞`);
         continue;
