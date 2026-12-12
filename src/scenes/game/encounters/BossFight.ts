@@ -23,6 +23,8 @@ export interface BossWarnOptions<E> {
   readonly arena?: Arena;
   /** 결계 안 주인공 반대편에 내려앉지 않고 자기 자리에서 솟아오른다 (그 자리가 물러날 집이 된다) */
   readonly rise?: boolean;
+  /** 체력 막대에 띄울 이름 (없으면 적의 기본 이름) */
+  readonly barName?: string;
   /** 보스가 나타날 때 외치는 말 */
   entrance(boss: E): string;
   /** 2페이즈에 처음 들어섰을 때 한 번 (중간 보스) */
@@ -48,7 +50,7 @@ export interface BossFightHost<E> {
   /** 적을 불러 장면의 목록에 넣는다. home은 솟아오른 보스가 물러날 자리 */
   spawn(at: BossSpawn, now: number, home: Point | undefined): E;
   /** 보스의 체력 막대를 띄우고 등장 효과와 함께 line을 외친다 */
-  enter(boss: E, line: string, now: number): void;
+  enter(boss: E, line: string, now: number, barName?: string): void;
   /** 매 프레임 보스의 체력·게이지 막대 */
   syncBar(boss: E, now: number): void;
   /** 2페이즈에 들어선 채 살아 있나 */
@@ -115,6 +117,16 @@ export class BossFight<E> {
     this.boss = undefined;
   }
 
+  /** 주인공이 쓰러져 진행 중인 등장 경고를 거둔다 */
+  cancel(): void {
+    if (this.warningEnd === undefined) return;
+    this.warningEnd = undefined;
+    this.pending = [];
+    this.options = undefined;
+    this.host.hideWarning();
+    this.host.clearArena();
+  }
+
   private spawn(now: number): void {
     const host = this.host;
     const spawns = this.pending;
@@ -133,7 +145,7 @@ export class BossFight<E> {
       if (spawn.midBoss) this.phaseShown = false;
       if (!spawn.boss) continue;
       this.boss = enemy;
-      host.enter(enemy, options?.entrance(enemy) ?? '', now);
+      host.enter(enemy, options?.entrance(enemy) ?? '', now, options?.barName);
     }
   }
 }

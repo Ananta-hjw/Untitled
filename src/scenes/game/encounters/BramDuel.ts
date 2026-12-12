@@ -75,8 +75,10 @@ export class BramDuel implements Encounter<Enemy> {
     const at = rematch ? { x: this.home.x, y: this.home.y } : BRAM_DUEL_RISE;
     // 재대결에서는 서 있던 브람이 그대로 일어선다(사람 브람은 싸우는 동안 숨긴다).
     if (rematch) host.standNpc('bram', undefined);
-    host.warnBoss([{ key: 'bram-duelist', ...at, level: BRAM_DUEL_LEVEL, boss: true, midBoss: 'bram-duel' }], BRAM_DUEL.name, {
+    const title = rematch ? '브람' : BRAM_DUEL.name;
+    host.warnBoss([{ key: 'bram-duelist', ...at, level: BRAM_DUEL_LEVEL, boss: true, midBoss: 'bram-duel' }], title, {
       ...(rematch ? {} : { arena: DUEL_ARENA, rise: true }),
+      barName: title,
       entrance: () => rematch ? '브람이 칼을 고쳐 쥔다. "들어와라. 이번엔 제대로."' : '늙은 용병이 칼을 뽑았다! "아이를 어디로 데려가려 했나."',
       phaseTwo: () => {
         host.callout('브람의 발이 빨라진다! "이제 몸이 풀렸군."');
@@ -112,7 +114,8 @@ export class BramDuel implements Encounter<Enemy> {
     const host = this.host;
     const bram = this.bram!;
     this.bram = undefined;
-    this.done = true;
+    // 재대결에서 졌을 때는 같은 맵에서 곧바로 다시 걸 수 있어야 한다(afterDuel이 rematch 예약을 지운다).
+    if (!this.rematch || outcome === 'won') this.done = true;
     const at = { x: bram.character.x, y: bram.character.y };
     const hero = host.hero()!;
     const heroAt = { x: hero.x, y: hero.y };

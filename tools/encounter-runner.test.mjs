@@ -648,6 +648,8 @@ test('야영지 재대결: 겨루기를 골라 둔 기록이 있을 때만 브�
   const duel = BRAM_DUEL_ENCOUNTER.create(host);
   duel.update(0, 0.016);
   assert.equal(host.warnings.length, 1);
+  assert.equal(host.warnings[0].name, '브람', '재대결은 정체를 안 뒤라 이름으로 뜬다');
+  assert.equal(host.warned.options.barName, '브람');
   assert.equal(host.warned.options.arena, undefined, '결계는 주인공 둘레의 트인 땅에서 고른다');
   assert.deepEqual(host.stood, ['bram hide']);
   const bram = bramEnemy();
@@ -659,6 +661,37 @@ test('야영지 재대결: 겨루기를 골라 둔 기록이 있을 때만 브�
   assert.ok(!host.scripts[0].steps.some(s => s.type === 'npc' && s.id === 'pio'), '재대결에는 끼어드는 사람이 없다');
   host.scripts[0].finish();
   assert.deepEqual(host.gear, ['mercenary-crest']);
+});
+
+test('재대결에서 진 뒤에는 같은 맵에서 다시 겨루기를 걸어도 곧바로 시작된다', () => {
+  const done = { 'refugee-column': { status: 'done' } };
+  const host = duelHost('refugee-camp', done, { saves: { 'untitled-rpg.bram-duel': JSON.stringify({ first: 'lost', crest: false, rematch: true }) } });
+  const duel = BRAM_DUEL_ENCOUNTER.create(host);
+  duel.update(0, 0.016);
+  assert.equal(host.warnings.length, 1);
+  host.warning = false;
+  host.warned.options.spawned(bramEnemy());
+  host.heroHp = { hp: 80, maxHp: 400 };
+  duel.update(10, 0.016);
+  assert.deepEqual(JSON.parse(host.saves['untitled-rpg.bram-duel']), { first: 'lost', crest: false });
+  // 예약이 비어 있으므로 자동으로 다시 시작하지 않는다.
+  duel.update(20, 0.016);
+  assert.equal(host.warnings.length, 1);
+  // 같은 맵에서 다시 겨루기를 고르면 곧바로 두 번째 재대결이 열린다.
+  host.saves['untitled-rpg.bram-duel'] = JSON.stringify({ first: 'lost', crest: false, rematch: true });
+  duel.update(30, 0.016);
+  assert.equal(host.warnings.length, 2);
+});
+
+test('샘터 버티기: 주인공이 쓰러진 상태에서는 무리가 더 나오거나 성공으로 기록되지 않는다', () => {
+  const host = fakeHost('pond-backwood', snareState(6), { hero: { x: SPRING_ARENA.x, y: SPRING_ARENA.y } });
+  const holdout = SPRING_HOLDOUT_ENCOUNTER.create(host);
+  holdout.update(0, 0.016);
+  assert.ok(holdout.state, '결계가 닫히며 시작');
+  host.alive = false;
+  holdout.update(10000, 0.016);
+  assert.equal(holdout.state.wave, -1, '죽은 동안 다음 무리가 나오지 않는다');
+  assert.equal(host.recorded.length, 0, '죽은 동안 버티기가 끝나지 않는다');
 });
 
 test('결투에 이미 다친 채 들어서면 시온의 바닥은 지금 체력보다 1 아래다', () => {

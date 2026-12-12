@@ -45,7 +45,7 @@ export class SpringHoldout<E extends Foe> implements Encounter<E> {
       host.callout('샘에서 물풀 덩굴이가 밀려 올라온다! 세 차례를 버텨라');
       return;
     }
-    if (h.done) return;
+    if (h.done || !host.heroAlive()) return;
     if (h.nextAt !== undefined) {
       if (now < h.nextAt) return;
       h.nextAt = undefined;

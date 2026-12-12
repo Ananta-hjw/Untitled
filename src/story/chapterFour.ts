@@ -50,6 +50,22 @@ export function frostRidgeOpen(state: QuestState): boolean {
   return refugeeStep(state) !== undefined;
 }
 
+/** 서릿재 고갯길에서 피난민 야영지로 넘어갈 수 있는지 (서리갈기 곰을 쓰러뜨린 뒤) */
+export function campOpen(state: QuestState): boolean {
+  return (refugeeStep(state) ?? -1) >= 7;
+}
+
+/** 고갯길의 식량 수레가 아직 길 위에 서 있는지 (곰을 물리치고 야영지에 닿기 전) */
+export function foodCartStands(state: QuestState): boolean {
+  const step = refugeeStep(state);
+  return step !== undefined && step <= 7;
+}
+
+/** 야영지에 행렬이 머물고 있는지 (수레 셋과 모닥불이 켜져 있다: 야영지 도착 뒤 ~ 역참으로 떠나기 전) */
+export function campOccupied(state: QuestState): boolean {
+  return campOpen(state) && !columnAtStation(state);
+}
+
 /** 「행렬의 뒤」를 마쳤는지 */
 export function chapterFourMainOneDone(state: QuestState): boolean {
   return state[REFUGEE_QUEST]?.status === 'done';
@@ -354,7 +370,7 @@ const razen = (text: string): DialogueLine => ({ speaker: '라젠', portrait: 'r
 
 export const CHAPTER_FOUR_INSPECTIONS: Record<string, DialogueLine[]> = {
   'story-cart-tracks': [
-    scene('서릿재 고갯길', '언 흙길에 바퀴 자국이 여러 겹 겹쳐 있다. 짐 보따리 몇 개와 깨진 항아리가 길가에 흩어져 있다.'),
+    scene('서릿재 고갯길', '남쪽 비탈 샛길에서 올라온 바퀴 자국이 고갯길과 합쳐져 여러 겹 겹쳐 있다. 짐 보따리 몇 개와 깨진 항아리가 길가에 흩어져 있다.'),
     hero('(수레가 여럿 지나갔어. 이렇게 많이… 마을 하나가 통째로 움직인 것 같아.)'),
     hero('(버들목 역참에서 들은 소문. 남쪽에서 피난민 행렬이 올라온다고 했지.)'),
     scene('서릿재 고갯길', '고개 위쪽에서 늑대 우는 소리와, 아이의 비명이 짧게 들렸다.'),
@@ -395,7 +411,7 @@ export const CHAPTER_FOUR_INSPECTIONS: Record<string, DialogueLine[]> = {
     scene('라젠의 지도', '탁자 위에 라젠이 지도 두 장을 겹쳐 펼쳐 두었다. 위의 것은 큰 길 지도, 아래 것은 손으로 그린 산길 지도다.'),
     scene('라젠의 지도', '산길 지도에는 고개 너머로 붉은 선이 하나 그어져 있다. 끝에 작은 샘 그림과 「하얀 샘 치유원」이라는 글씨.'),
     scene('라젠의 지도', '그보다 북쪽, 바위 고원 쪽으로 검은 점이 줄지어 찍혀 있다. 점들은 고원 가장자리에서 끊기고, 그 위에 「길 없음」이라고 적혀 있다.'),
-    hero('(미렐이라는 치유사가 리네아를 살릴 수 있을지도 몰라. 시아는… 저 검은 점 너머에 있어.)'),
+    hero('(미렐 님이 리네아를 살릴 수 있을지도 몰라. 시아는… 저 검은 점 너머에 있어.)'),
     hero('(지금은 갈 수 없는 길이야. 먼저 하얀 샘으로. 눈보라 고개를 넘자.)'),
   ],
   // 메인 3 「서리 수레」 (story/frostCart.ts)
@@ -416,16 +432,28 @@ export function chapterFourDialogue(npc: NpcId, state: QuestState): DialogueLine
   const done = step === Infinity;
   switch (npc) {
     case 'pio':
-      if (columnAtStation(state)) return [pio('형, 여기 우물물은 이가 시려! 그래도 엄마가 씻으래.')];
+      if (columnAtStation(state)) {
+        return [pio(cartSettled(state, 0) ? '형, 여기 우물물은 이가 시려! 그래도 엄마가 씻으래.' : '형, 여기가 역참이야? 우리 수레 어디다 세워?')];
+      }
       if (step <= 2) return [pio('오지 마… 오지 마!')];
       if (step >= 11 && !done) return [pio('형, 아저씨들이 바위를 굴린대! 나도 밀어 봐도 돼?')];
       return [pio(done ? '형 칼, 나도 언젠가 그렇게 휘두를 거야. …근데 막대기로는 안 되겠지?' : '형이 늑대를 쫓아 줬어. 엄마한테도 말했어.')];
     case 'hanna':
-      if (columnAtStation(state)) return [hanna('우물 곁이라 피오 씻기기도 좋아요. 자리 잡아 줘서 고마워요.')];
+      if (columnAtStation(state)) {
+        const s = stationStep(state) ?? 0;
+        return [hanna(cartSettled(state, 0) ? '우물 곁이라 피오 씻기기도 좋아요. 자리 잡아 줘서 고마워요.'
+          : s <= 1 ? '역참지기 어른께 먼저 여쭤봐야 할 텐데… 일단 마당 끝에서 기다리고 있을게요.'
+          : '우물가 쪽으로 옮기면 될까요? 말씀해 주시면 바로 끌게요.')];
+      }
       if (done) return [hanna('모닥불은 밤새 꺼지지 않게 할게요. 쉬어 가요. 먹을 건 우리가 챙길게.')];
       return [hanna(step >= 8 && step <= 10 ? '피오는 겨우 잠들었어요. 밤에는 늑대 우는 소리에 자꾸 깨요.' : '피오를 구해 줘서 고마워요. 고맙다는 말은… 이따 따뜻한 죽으로 할게요.')];
     case 'orsa':
-      if (columnAtStation(state)) return [orsa('헛간 처마 밑이면 아픈 이들도 눈을 피하겠소. 명부에 이 역참 이름도 적어 두었다오.')];
+      if (columnAtStation(state)) {
+        const s = stationStep(state) ?? 0;
+        return [orsa(cartSettled(state, 2) ? '헛간 처마 밑이면 아픈 이들도 눈을 피하겠소. 명부에 이 역참 이름도 적어 두었다오.'
+          : s <= 1 ? '역참지기 허락이 나야 수레를 들이지. 여기서 기다리고 있겠소.'
+          : '앞 수레들이 자리를 잡으면 내 수레도 뒤따라 옮기겠소.')];
+      }
       if (step >= 8 && step <= 10) return [orsa('명부에 오늘 이름은 줄지 않았다오. 다행이지.')];
       return [orsa(done ? '길이 열렸으니 내일은 수레 서른이 다 지나갈 게요. 이름 하나 빠뜨리지 않고.' : '행렬의 명부를 맡은 오르사라오. 여기 적힌 이름은 다 살아서 북쪽에 닿아야 해.')];
     case 'deserter-a': case 'deserter-b': case 'deserter-c':
@@ -614,7 +642,9 @@ function stationDialogue(npc: NpcId, state: QuestState): DialogueLine[] | undefi
       if (step <= 5) return [gord('수레는 내가 일러 준 자리에. 마구간 말들은 겁이 많으니 너무 붙이지 말고.')];
       return [gord(done ? '눈보라 고개는 이 역참에서 사흘. 짐 실을 노새가 모자라면 말해.' : '주막 뒷방 사람? …나는 모르는 일이야. 역참지기는 편지만 나르지.')];
     case 'toma':
-      return [toma(cartSettled(state, 1) ? '마구간 곁이라 밤에도 덜 춥겠어. 수레 바퀴도 이참에 손봐야지.' : '고드 씨가 자리를 내줬다고? …우리 수레는 어디로 끌면 돼?')];
+      return [toma(cartSettled(state, 1) ? '마구간 곁이라 밤에도 덜 춥겠어. 수레 바퀴도 이참에 손봐야지.'
+        : step <= 1 ? '역참지기 허락이 떨어져야 수레를 풀 텐데… 앞쪽 얘기부터 듣고 와 줘.'
+        : '고드 씨가 자리를 내줬다고? …우리 수레는 어디로 끌면 돼?')];
     case 'tavern-keeper':
       if (step < 6) return [keeper('뜨끈한 국 한 그릇? 행렬 사람이면 반값이오.')];
       return [keeper(done ? '뒷방 손님은 또 지도만 들여다보고 있소. 셈은 꼬박꼬박 하니 됐지.' : '뒷방은 저기요. 노크는 세 번. …난 아무 말도 안 했소.')];

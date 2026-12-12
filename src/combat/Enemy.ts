@@ -366,7 +366,7 @@ export class Enemy {
       : this.boss || !!this.midBoss || (Math.abs(dx) < ENEMY.aggroX && Math.abs(dy) < ENEMY.aggroY));
     if (this.midBoss) this.phase = mawPhase(c.hp, c.maxHp);
     if (this.state === 'dive') {
-      if (this.burrow) this.updateBurrow(time, dt, opponent, area, onHazard);
+      if (this.burrow) this.updateBurrow(time, dt, player, opponent, area, onHazard);
       else this.updateDive(time, dt, opponent, area, onHazard);
       return;
     }
@@ -821,7 +821,7 @@ export class Enemy {
   applyStaggerAmount(time: number, amount: number): StaggerHitResult {
     if (!this.stagger || this.state === 'dead') return { lost: 0, broke: false };
     const result = applyStaggerAmount(this.stagger, amount, {
-      preventBreak: this.state === 'roar' || this.garden?.skill === 'heal',
+      preventBreak: this.state === 'roar' || this.garden?.skill === 'heal' || this.bear?.skill === 'roar',
     });
     if (result.broke) this.triggerStaggerStun(time, STAGGER.stunMs);
     if (result.lost > 0 || result.broke) this.syncStaggerBar();
@@ -1544,16 +1544,13 @@ export class Enemy {
           if (c.sprite instanceof MonsterSprite) c.sprite.setMovement(this.aim.x, this.aim.y);
           this.spawnGhost(time);
           // 앞을 막아선 사람(주인공·브람)에게 닿으면 멈춘다: 맞든 패링하든 수레는 지켜진다.
+          // onStrike가 주인공과 곁의 아군(호통이 꺼진 손님 브람 포함)을 모두 확인한다.
           const hit: EnemyHit = { fromX: prev.x, fromY: prev.y, toX: c.x, toY: c.y, radiusX: C.rx, radiusY: C.ry,
             dx: this.aim.x, dy: this.aim.y, damageScale: C.damageScale, melee: true };
-          const blocking = (player.alive && enemyHitReaches(hit, player.x, player.y))
-            || (opponent !== player && opponent.alive && enemyHitReaches(hit, opponent.x, opponent.y));
-          if (blocking) {
-            this.lastStrikeAt = time;
-            if (onStrike(this, hit) === true) {
-              if (this.state === 'bear' && this.bear === b) this.endBear(time, C.blockedRecoverMs);
-              return;
-            }
+          this.lastStrikeAt = time;
+          if (onStrike(this, hit) === true) {
+            if (this.state === 'bear' && this.bear === b) this.endBear(time, C.blockedRecoverMs);
+            return;
           }
           // 벽에 막혔거나 다 달렸으면: 수레 앞에 닿았으면 먹는다.
           const stuck = step > 0 && Math.hypot(c.x - prev.x, c.y - prev.y) < 0.5;
@@ -1733,7 +1730,7 @@ export class Enemy {
   }
 
   /** 눈더미 두더지의 파고들기 진행 (한 번에 기술 하나: 파고드는 동안에는 할퀴지 않는다). */
-  private updateBurrow(time: number, dt: number, opponent: { x: number; y: number; alive: boolean }, area: WalkArea, onHazard?: HazardHandler): void {
+  private updateBurrow(time: number, dt: number, player: Character, opponent: { x: number; y: number; alive: boolean }, area: WalkArea, onHazard?: HazardHandler): void {
     const c = this.character;
     const burrow = this.burrow!;
     const elapsed = time - burrow.at;
@@ -1766,10 +1763,10 @@ export class Enemy {
       this.burrow = { phase: 'rise', at: time };
       c.setConcealed(false);
       c.sprite.setScale(0.8, 1.25).setAlpha(1);
-      const hit = opponent.alive && insidePop(c.x, c.y, opponent.x, opponent.y);
-      const len = Math.hypot(opponent.x - c.x, opponent.y - c.y) || 1;
+      const hit = player.alive && insidePop(c.x, c.y, player.x, player.y);
+      const len = Math.hypot(player.x - c.x, player.y - c.y) || 1;
       this.lastStrikeAt = time;
-      onHazard?.(this, 'pop', hit, (opponent.x - c.x) / len, (opponent.y - c.y) / len);
+      onHazard?.(this, 'pop', hit, (player.x - c.x) / len, (player.y - c.y) / len);
       return;
     }
     // rise: 튀어나온 몸이 제 모양으로 돌아온 뒤 숨을 고른다.

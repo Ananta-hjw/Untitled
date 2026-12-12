@@ -129,7 +129,10 @@ export class CompanionSystem {
 
   /** 주인공이 패링·저스트 회피로 휘청이게 한 적을 동료가 먼저 노린다. */
   focus(enemy: Enemy, now: number): void {
-    if (this.npc) this.focusOn = { enemy, until: now + COMPANION.focusMs };
+    if (!this.npc) return;
+    // 보스를 노리지 않는 동료(카야)가 보스 패링 때문에 주변 잡몹까지 놓치지 않게 한다.
+    if ((enemy.boss || enemy.midBoss) && (!this.id || !COMPANIONS[this.id].fightsBosses)) return;
+    this.focusOn = { enemy, until: now + COMPANION.focusMs };
   }
 
   /**
@@ -149,9 +152,10 @@ export class CompanionSystem {
       this.downAt = undefined;
     }
     const hero = this.host.hero;
-    const focus = this.focusOn && time < this.focusOn.until && this.focusOn.enemy.character.alive ? this.focusOn.enemy : undefined;
-    if (!focus) this.focusOn = undefined;
     const fightsBosses = !!this.id && !!COMPANIONS[this.id].fightsBosses;
+    const rawFocus = this.focusOn && time < this.focusOn.until && this.focusOn.enemy.character.alive ? this.focusOn.enemy : undefined;
+    const focus = rawFocus && (fightsBosses || (!rawFocus.boss && !rawFocus.midBoss)) ? rawFocus : undefined;
+    if (!focus) this.focusOn = undefined;
     const targets = frame.enemies.map((e, id) => {
       const ok = canEngage({ x: e.character.x, y: e.character.y, alive: e.character.alive && e.state !== 'dead' && !e.untouchable, boss: e.boss || !!e.midBoss }, hero, fightsBosses);
       return { id, x: e.character.x, y: e.character.y, alive: ok && (!focus || e === focus), attacking: e.state === 'windup' };

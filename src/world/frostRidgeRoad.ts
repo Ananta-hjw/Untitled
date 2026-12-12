@@ -64,7 +64,8 @@ export const FROST_RIDGE_ROAD: GameMap = {
   bounds: { left: 0, top: 80, right: 3432, bottom: 2250 },
   props: PROPS,
   buildings: [],
-  obstacles: [{ ...OVERTURNED_CART_FOOTPRINT }, { ...FOOD_CART_FOOTPRINT }],
+  // 식량 수레는 행렬이 야영지로 넘어가기 전까지만 길 위에 서 있어 world/stages/frostRidge.ts가 그리고 막는다.
+  obstacles: [{ ...OVERTURNED_CART_FOOTPRINT }],
   npcs: [],
   groundTint: 0xe4ebf2,
   spawn: RIDGE_ENTRY,
