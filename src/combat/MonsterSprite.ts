@@ -32,8 +32,8 @@ interface Frame {
   x: number; y: number; w: number; h: number; originX: number; originY: number; scale: number;
 }
 interface FrameData { animations?: { walk: { fps: number; poses: number[] } }; frames: Frame[]; bounds: { top: number; bottom: number }; sheets: Record<string, { width: number; height: number }> }
-const DATA = import.meta.glob<FrameData>('../assets/monsters/*/animation_frames.json', { eager: true, import: 'default' });
-const URLS = import.meta.glob<string>('../assets/monsters/*/*.webp', { eager: true, query: '?url', import: 'default' });
+const DATA = import.meta.glob<FrameData>('../assets/{monsters,chapter4/main2/monsters}/*/animation_frames.json', { eager: true, import: 'default' });
+const URLS = import.meta.glob<string>('../assets/{monsters,chapter4/main2/monsters}/*/*.webp', { eager: true, query: '?url', import: 'default' });
 const FOUNDRY_URLS = import.meta.glob<string>('../assets/chapter2/foundry-waterdrop-mushroom/*.webp',
   { eager: true, query: '?url', import: 'default' });
 const RIVER_SHEETS = [
@@ -61,7 +61,11 @@ export function registerKeeperShot(scene: Phaser.Scene): boolean {
 /** 종류와 다른 그림을 쓰는 적: 퀘스트 12의 중간 보스 진흙 아가리는 늪 숨은놈의 움직임에 전용 그림을 입힌다. */
 export type MonsterArt = MonsterKind | 'mud-maw';
 const keyFor = (kind: MonsterArt, sheet: string) => `monster-${kind}-${sheet.replace('.png', '')}`;
-const frameData = (kind: MonsterArt): FrameData | undefined => DATA[`../assets/monsters/${kind === 'foundry-waterdrop-mushroom' ? 'waterdrop-mushroom' : kind}/animation_frames.json`];
+const monsterArtPath = (kind: MonsterArt): string => kind === 'snow-mole' ? '../assets/chapter4/main2/monsters/snowdrift-mole'
+  : kind === 'rock-shell' ? '../assets/chapter4/main2/monsters/rock-shell'
+    : `../assets/monsters/${kind}`;
+const frameData = (kind: MonsterArt): FrameData | undefined => DATA[`${monsterArtPath(kind === 'foundry-waterdrop-mushroom' ? 'waterdrop-mushroom' : kind)}/animation_frames.json`];
+export const SNOW_MOLE_MOUND = { travel: 'monster-snow-mole-mound-small', mark: 'monster-snow-mole-mound-warning' } as const;
 const idleKey = (kind: MonsterKind) => keyFor(kind, 'idle');
 /**
  * 안개 환영의 등장(안개 한 줄기에서 몸이 생긴다)·쓰러짐(몸이 흩어져 사라진다) 4칸씩 (tools/build_mist_phantom_fade.py).
@@ -133,6 +137,12 @@ export function preloadMonsters(scene: Phaser.Scene, spawns: readonly { key: Ene
       if (!scene.textures.exists(idleKey(kind))) scene.load.image(idleKey(kind), riverIdleUrl);
       continue;
     }
+    if (kind === 'snow-mole') {
+      for (const [phase, key] of Object.entries(SNOW_MOLE_MOUND)) {
+        const file = phase === 'travel' ? 'mound-small' : 'mound-warning';
+        if (!scene.textures.exists(key)) scene.load.image(key, URLS[`${monsterArtPath(kind)}/${file}.webp`]);
+      }
+    }
     const data = frameData(kind);
     if (!data) {
       const key = idleKey(kind);
@@ -144,7 +154,7 @@ export function preloadMonsters(scene: Phaser.Scene, spawns: readonly { key: Ene
       if (scene.textures.exists(key)) continue;
       const file = sheet.replace('.png', '.webp');
       const url = kind === 'foundry-waterdrop-mushroom' ? FOUNDRY_URLS[`../assets/chapter2/${kind}/${file}`]
-        : URLS[`../assets/monsters/${kind}/${file}`];
+        : URLS[`${monsterArtPath(kind)}/${file}`];
       scene.load.image(key, url);
     }
     const special = specialAtlas(kind);
@@ -422,6 +432,11 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
   }
 
   showAttack(elapsed: number, windup: number, strike: number, recovery: number): void {
+    if (this.kind === 'frost-mane') {
+      if (elapsed >= windup + strike + recovery) this.endPose();
+      else this.showPose('bear-slam', elapsed < windup * .55 ? 0 : elapsed < windup ? 1 : elapsed < windup + strike ? 2 : 3);
+      return;
+    }
     if (this.kind === 'river-fish-hunter') {
       this.riverPose = elapsed < windup * 0.55 ? 0 : elapsed < windup ? 1
         : elapsed < windup + strike ? 2 : 3;
@@ -449,6 +464,14 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
   endPose(): void {
     if (!this.pose) return;
     this.pose = undefined;
+    this.showFrame();
+  }
+
+  private shellReaction?: { name: string; until: number };
+
+  reactToShell(broken: boolean): void {
+    if (this.kind !== 'rock-shell') return;
+    this.shellReaction = { name: broken ? 'shell-break' : 'shell-guard', until: this.clock + 240 };
     this.showFrame();
   }
 
@@ -549,7 +572,10 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
         .setScale(MONSTERS['ashen-hound'].height / 155).setFlipX(false);
       return;
     }
-    const posed = this.pose && this.poseFrame(this.pose.name, this.pose.index);
+    const reaction = this.shellReaction;
+    const posed = reaction && reaction.until > this.clock
+      ? this.poseFrame(reaction.name, Math.min(3, Math.floor((240 - (reaction.until - this.clock)) / 60)))
+      : this.pose && this.poseFrame(this.pose.name, this.pose.index);
     if (posed) {
       const f = posed.frame;
       const texture = this.scene.textures.get(keyFor(this.art, f.sheet));

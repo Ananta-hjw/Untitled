@@ -264,12 +264,12 @@ const odelLine = (text: string): DialogueLine => ({ speaker: '오델', portrait:
 const bramLine = (text: string): DialogueLine => ({ speaker: '브람', portrait: 'bram', text });
 const pioLine = (text: string): DialogueLine => ({ speaker: '피오', text });
 const desertLine = (text: string): DialogueLine => ({ speaker: '굶주린 탈영병', text });
-// 4장 메인 2: 고드·토마·한나·오르사·주막 주인은 아직 초상화가 없다. 라젠은 계승자 초상화가 있다.
-const gordLine = (text: string): DialogueLine => ({ speaker: '고드', text });
-const tomaLine = (text: string): DialogueLine => ({ speaker: '토마', text });
+// 4장 메인 2: 고드·한나·오르사·주막 주인은 아직 초상화가 없다.
+const gordLine = (text: string): DialogueLine => ({ speaker: '고드', portrait: 'gord', text });
+const tomaLine = (text: string): DialogueLine => ({ speaker: '토마', portrait: 'toma', text });
 const hannaLine = (text: string): DialogueLine => ({ speaker: '한나', text });
 const orsaLine = (text: string): DialogueLine => ({ speaker: '오르사', text });
-const keeperLine = (text: string): DialogueLine => ({ speaker: '주막 주인', text });
+const keeperLine = (text: string): DialogueLine => ({ speaker: '주막 주인', portrait: 'tavern-keeper', text });
 const razenLine = (text: string): DialogueLine => ({ speaker: '라젠', portrait: 'razen', text });
 
 export const QUESTS: QuestDef[] = [

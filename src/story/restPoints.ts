@@ -51,7 +51,7 @@ export const REST_POINTS: Record<RestPointId, RestPoint> = {
   // 4장: 피난민 야영지 모닥불 (메인 1 "행렬의 뒤"를 마친 뒤 한나에게 말해 쉬어 간다)
   'refugee-camp': { id: 'refugee-camp', name: '피난민 야영지 모닥불', map: 'refugee-camp', at: { x: CAMP_FIRE.x + 40, y: CAMP_FIRE.y + 130 } },
   // 4장: 재너미 주막 안, 카운터 앞 (메인 2 "역참의 정보상"에서 뒷방이 열린 뒤 주막 주인에게 말해 쉬어 간다)
-  'jaeneomi-tavern': { id: 'jaeneomi-tavern', name: '재너미 주막', map: 'in-jaeneomi-tavern', at: { x: 980, y: 640 } },
+  'jaeneomi-tavern': { id: 'jaeneomi-tavern', name: '재너미 주막', map: 'in-jaeneomi-tavern', at: { x: 500, y: 674 } },
   // 4장: 하얀 샘 갈림길의 바위 그늘 (메인 3 "서리 수레"를 마친 뒤 그 자리의 "쉬기"로 쉬어 간다)
   'white-spring-fork': { id: 'white-spring-fork', name: '하얀 샘 갈림길 쉼터', map: 'white-spring-fork', at: { x: FORK_REST_SPOT.x, y: FORK_REST_SPOT.y + 70 } },
 };

@@ -1,0 +1,34 @@
+{
+  "frames": [
+    {
+      "name": "intact",
+      "x": 0,
+      "y": 0,
+      "w": 724,
+      "h": 724,
+      "originX": 0.494475,
+      "originY": 0.984807,
+      "bodyHeight": 705
+    },
+    {
+      "name": "cracked",
+      "x": 724,
+      "y": 0,
+      "w": 724,
+      "h": 724,
+      "originX": 0.493785,
+      "originY": 0.984807,
+      "bodyHeight": 705
+    },
+    {
+      "name": "broken",
+      "x": 1448,
+      "y": 0,
+      "w": 724,
+      "h": 724,
+      "originX": 0.494475,
+      "originY": 0.935083,
+      "bodyHeight": 404
+    }
+  ]
+}

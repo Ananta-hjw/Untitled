@@ -137,6 +137,7 @@ export class NpcFighter {
   private volleyReadyAt = 0;
   /** 어깨 밀치기: 이번 공격이 밀치기인지, 다음에 쓸 수 있는 때 */
   private shoving = false;
+  private bramAttack?: { skill: 'slash' | 'shove' | 'shout'; start: number; hit: number };
   private shoveReadyAt = 0;
   /** 호통: 외치는 때, 노린 적, 다음에 쓸 수 있는 때 */
   private tauntAt?: number;
@@ -244,6 +245,7 @@ export class NpcFighter {
       if (this.shoving) this.shoveReadyAt = now + shove!.cooldownMs;
       this.strikeAt = now + (this.shoving ? shove!.windupMs : this.reach.attackWindupMs);
       this.until = now + this.reach.attackMs;
+      if (this.skin === 'bram') this.bramAttack = { skill: this.shoving ? 'shove' : 'slash', start: now, hit: this.strikeAt };
       this.readyAt = now + this.reach.attackCooldownMs;
     } else if (tooClose) {
       plan.moveX = -dx / distance; plan.moveY = -dy / distance;
@@ -276,11 +278,20 @@ export class NpcFighter {
     if (distance > taunt.range) return false;
     this.pose = 'attack';
     this.tauntAt = now + taunt.windupMs;
+    if (this.skin === 'bram') this.bramAttack = { skill: 'shout', start: now, hit: this.tauntAt };
     this.tauntTargetId = target.id;
     this.until = now + Math.max(taunt.windupMs, this.reach.attackMs * 0.6);
     this.tauntReadyAt = now + taunt.cooldownMs;
     if (distance > 0) { this.facingX = dx / distance; this.facingY = dy / distance; }
     return true;
+  }
+
+  bramMotion(now: number): { skill: 'slash' | 'shove' | 'shout'; frame: number } {
+    const a = this.bramAttack;
+    if (!a) return { skill: 'slash', frame: 0 };
+    const frame = now < (a.start + a.hit) / 2 ? 0 : now < a.hit ? 1
+      : a.skill !== 'slash' || now < (a.hit + this.until) / 2 ? 2 : 3;
+    return { skill: a.skill, frame };
   }
 
   /** 호통의 규칙 (없으면 undefined): 장면이 시선을 끄는 시간을 읽는다 */

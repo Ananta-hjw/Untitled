@@ -66,7 +66,7 @@ export class StageHost {
     for (const stage of this.stages) stage.layout?.(width);
   }
 
-  dialoguePoses(talk: StageTalk): readonly string[] | undefined {
+  dialoguePoses(talk: StageTalk): readonly (string | undefined)[] | undefined {
     return this.first(stage => stage.dialoguePoses?.(talk));
   }
 

@@ -4,7 +4,7 @@ import type { VillageProp } from './villageLayout.ts';
 /**
  * 서릿재 고갯길 (4장 메인 1 「행렬의 뒤」, docs/story-chapter4.md).
  * 연못골 남동쪽 갈림길에서 이어지는 눈 덮인 고갯길. 피난민 행렬이 이 길로 올라온다.
- * 아직 전용 바닥 원화가 없어 공용 바닥(3432×2288)을 눈빛으로 물들이고, 나무와 바위를 소품으로 얹는다.
+ * 전용 바닥(3432×2288)에 나무와 바위를 소품으로 얹는다.
  *
  *  - 서쪽 위: 연못골로 돌아가는 갈림길 어귀.
  *  - 가운데 위: 뒤집힌 수레(world/stages/frostRidge.ts가 그린다)와 흩어진 짐. 그 아래 마당이 브람과 맞서는 자리(DUEL_ARENA).
@@ -67,7 +67,6 @@ export const FROST_RIDGE_ROAD: GameMap = {
   // 식량 수레는 행렬이 야영지로 넘어가기 전까지만 길 위에 서 있어 world/stages/frostRidge.ts가 그리고 막는다.
   obstacles: [{ ...OVERTURNED_CART_FOOTPRINT }],
   npcs: [],
-  groundTint: 0xe4ebf2,
   spawn: RIDGE_ENTRY,
   enemies: [
     // 고갯길의 서리 늑대 무리 (수레 둘레와 두 결계 자리는 비운다)

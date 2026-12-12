@@ -5,7 +5,6 @@ export type MonsterKind = keyof typeof MONSTERS;
 export type EnemyKey = Exclude<MonsterKind, 'slime'> | 'slime-green' | 'slime-blue' | 'retainer-ash';
 /** 아직 전용 그림이 없어 다른 종류의 그림을 빌려 쓰는 적 (그림이 생기면 여기서 빼면 된다) */
 export const BORROWED_ART: Partial<Record<MonsterKind, MonsterKind>> = {
-  'frost-wolf': 'ashen-hound', 'frost-mane': 'ashen-hound', 'rock-shell': 'frost-beetle', 'snow-mole': 'iron-scale-lizard',
   'hagel': 'bram-duelist',
 };
 /** 이 종류가 실제로 그리는 그림의 종류 */
@@ -78,7 +77,6 @@ export const MONSTERS = {
   'ashen-hound': { name: '잿빛 반점의 사냥개', hp: 140, damage: 14, defense: 1.15, xp: 60, height: 130, speed: 165,
     windupMs: 420, strikeMs: 95, returnMs: 220, recoverMs: 1000, color: 0x5b5263 },
   // 4장 서릿재 고갯길 (docs/story-chapter4.md "4장의 일반 몬스터"): 무리로 다니며 두세 번 이어 문다(연타).
-  // 아직 전용 그림이 없어 잿빛 반점의 사냥개 그림을 빌린다(combat/MonsterSprite.ts BORROWED_ART).
   'frost-wolf': { name: '서리 늑대', hp: 70, damage: 12, xp: 30, height: 118, speed: 175,
     windupMs: 400, strikeMs: 90, returnMs: 210, recoverMs: 1000, color: 0xb8cfe0 },
   // 4장 메인 2 전령 초소 (docs/story-chapter4.md "4장의 일반 몬스터"). 하급이라 따로 싸움 특징을 두지 않는다.
@@ -103,7 +101,7 @@ export const MONSTERS = {
   'undying-gardener': { name: '시들지 않는 정원지기', hp: 420, damage: 15, defense: 1.2, xp: 160, height: 290, speed: 95, rank: 'elite', stagger: 14,
     windupMs: 640, strikeMs: 150, returnMs: 300, recoverMs: 1100, color: 0x8fc7c4 },
   // 4장 오해의 결투의 브람 (combat/bramDuel.ts). 넓은 칼과 빠른 발: 예비 동작이 짧고, 맞아도 휘청이지 않는다(정예).
-  // 체력 20%에서 싸움이 끝나므로 쓰러지지 않는다(경험치 없음). 공격 그림이 아직 없어 걷기 그림에 코드로 그린 칼빛을 더한다.
+  // 체력 20%에서 싸움이 끝나므로 쓰러지지 않는다(경험치 없음). 공격 자세에 칼빛을 더한다.
   'bram-duelist': { name: '늙은 용병', hp: 380, damage: 14, defense: 1.2, xp: 0, height: 158, speed: 210, rank: 'elite', stagger: 16,
     windupMs: 340, strikeMs: 110, returnMs: 190, recoverMs: 260, color: 0x8c7a62 },
   // 4장 메인 3 하겔의 시험 (combat/hagelTrial.ts): 쓰러뜨릴 수 없는 거인 사령관. 체력은 깎이지 않고 사건(encounters/HagelTrial.ts)이

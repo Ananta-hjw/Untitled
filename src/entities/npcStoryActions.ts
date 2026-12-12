@@ -1,6 +1,18 @@
 import type Phaser from 'phaser';
 import type { NpcSkin } from '../world/npcs';
 import type { DialogueId } from '../story/dialogues';
+import revealDieUrl from '../assets/chapter4/razen/reveal-die.webp?url';
+import revealDie from '../assets/chapter4/razen/reveal-die-frames.json';
+import bramDuel from '../assets/monsters/bram-duelist/animation_frames.json';
+import bramAttackUrl from '../assets/monsters/bram-duelist/attack_cardinal.webp?url';
+import bramDefenseUrl from '../assets/monsters/bram-duelist/defense-orders.webp?url';
+import bramSkillsUrl from '../assets/monsters/bram-duelist/shove-shout-source.webp?url';
+import bramOrdersUrl from '../assets/chapter4/bram/defense-orders.webp?url';
+import bramOrders from '../assets/chapter4/bram/defense-orders-frames.json';
+import refugeeShelterUrl from '../assets/chapter4/refugees/shelter.webp?url';
+import refugeeShelter from '../assets/chapter4/refugees/shelter-frames.json';
+import tomaPullUrl from '../assets/chapter4/main2/characters/toma/pull-cart.webp?url';
+import tomaPull from '../assets/chapter4/main2/characters/toma/pull-cart-frames.json';
 import ringUrl from '../assets/characters/bell-ringer/ring.webp?url';
 import ringData from '../assets/characters/bell-ringer/ring-frames.json';
 import bellowsUrl from '../assets/characters/toby/bellows.webp?url';
@@ -104,6 +116,8 @@ export interface StoryAction {
   deferred?: boolean;
   /** Frame index used while the NPC follows a scripted path. */
   scriptedWalkFrame?: number;
+  /** 걸은 거리에 맞춰 반복하는 이야기 자세. */
+  scriptedWalkCycle?: readonly number[];
 }
 export const SIA_UNLIT_LANTERN = 'unlit-sky-lantern';
 const evanRiverbank = specialAction('evan', 'riverbank');
@@ -138,7 +152,49 @@ function dialogueSheet(key: string, url: string, bodyHeight: number, names: read
   })) }, bodyHeight);
 }
 
+function measuredPoses(key: string, url: string, frames: readonly (StoryFrame & { bodyHeight: number })[]) {
+  return Object.fromEntries(frames.map(frame => [frame.name, {
+    key, url, frames: [frame], fps: 0, bodyHeight: frame.bodyHeight, onTalk: 'keep' as const,
+  }]));
+}
+
+const deserterUrls = import.meta.glob<string>('../assets/chapter4/caravan/deserters/*/surrender.webp', { eager: true, query: '?url', import: 'default' });
+const deserterFrames = import.meta.glob<{ frames: StoryFrame[] }>('../assets/chapter4/caravan/deserters/*/surrender-frames.json',
+  { eager: true, import: 'default' });
+
+const bramIdleHeight = Math.max(...bramDuel.frames
+  .filter(frame => frame.animation === 'walk' && frame.pose === 0).map(frame => frame.h * frame.scale));
+
+function bramCombatPoses(sheet: keyof typeof bramDuel.sheets, url: string) {
+  const ratio = 900 / bramDuel.sheets[sheet].width;
+  return measuredPoses(`npc-bram-${sheet.slice(0, -4)}`, url, bramDuel.frames.filter(f => f.sheet === sheet)
+    .map(f => ({ ...f, x: Math.round(f.x * ratio), y: Math.round(f.y * ratio),
+      w: Math.round((f.x + f.w) * ratio) - Math.round(f.x * ratio),
+      h: Math.round((f.y + f.h) * ratio) - Math.round(f.y * ratio), bodyHeight: bramIdleHeight * ratio / f.scale })));
+}
+
 const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
+  ...Object.fromEntries((['a', 'b', 'c'] as const).map(letter => {
+    const root = `../assets/chapter4/caravan/deserters/${letter}/surrender`;
+    return [`deserter-${letter}`, markedFrames(`npc-deserter-${letter}-surrender`,
+      deserterUrls[`${root}.webp`], deserterFrames[`${root}-frames.json`], 300)];
+  })),
+  razen: markedFrames('npc-razen-reveal-die', revealDieUrl, revealDie, revealDie.frames[0].bodyHeight),
+  bram: {
+    ...measuredPoses('npc-bram-orders', bramOrdersUrl, bramOrders.frames.slice(3)),
+    ...bramCombatPoses('attack_cardinal.png', bramAttackUrl),
+    ...bramCombatPoses('defense-orders.png', bramDefenseUrl),
+    ...bramCombatPoses('shove-shout-source.png', bramSkillsUrl),
+  },
+  ...Object.fromEntries((['pio', 'hanna', 'orsa'] as const).map(skin => [skin,
+    measuredPoses('npc-refugee-shelter', refugeeShelterUrl,
+      refugeeShelter.frames.filter(frame => frame.name.startsWith(`${skin}-`))
+        .map(frame => ({ ...frame, bodyHeight: refugeeShelter.frames.find(f => f.name === `${skin}-wary`)!.bodyHeight }))),
+  ])),
+  toma: {
+    'pull-cart': { key: 'npc-toma-pull-cart', url: tomaPullUrl, frames: tomaPull.frames,
+      bodyHeight: tomaPull.bodyHeight, fps: 0, onTalk: 'keep', scriptedWalkCycle: [0, 1, 2, 1] },
+  },
   arin: {
     ...singleFrames({ ...specialAction('arin', 'show-scar', 340), deferred: false }),
     ...dialogueSheet('npc-arin-drawings', arinDrawingsUrl, 202,

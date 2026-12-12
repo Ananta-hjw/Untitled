@@ -1,0 +1,44 @@
+{
+  "frames": [
+    {
+      "name": "die-reach",
+      "x": 0,
+      "y": 0,
+      "w": 627,
+      "h": 627,
+      "originX": 0.523126,
+      "originY": 0.923445,
+      "bodyHeight": 567
+    },
+    {
+      "name": "die-draw",
+      "x": 627,
+      "y": 0,
+      "w": 627,
+      "h": 627,
+      "originX": 0.482456,
+      "originY": 0.923445,
+      "bodyHeight": 567
+    },
+    {
+      "name": "die-palm",
+      "x": 0,
+      "y": 627,
+      "w": 627,
+      "h": 627,
+      "originX": 0.523126,
+      "originY": 0.923445,
+      "bodyHeight": 567
+    },
+    {
+      "name": "die-show",
+      "x": 627,
+      "y": 627,
+      "w": 627,
+      "h": 627,
+      "originX": 0.481659,
+      "originY": 0.923445,
+      "bodyHeight": 567
+    }
+  ]
+}

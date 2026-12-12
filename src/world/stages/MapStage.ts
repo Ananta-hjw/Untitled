@@ -60,7 +60,7 @@ export interface MapStage {
   worldMapNote?(quests: QuestState): string | undefined;
   plannedRoad?(quests: QuestState): { readonly at: Point; readonly label: string } | undefined;
   layout?(width: number): void;
-  dialoguePoses?(talk: StageTalk): readonly string[] | undefined;
+  dialoguePoses?(talk: StageTalk): readonly (string | undefined)[] | undefined;
   inspectionLine?(spot: InspectSpot, index: number): void;
   talked?(talk: StageTalk): void;
   destroy?(): void;

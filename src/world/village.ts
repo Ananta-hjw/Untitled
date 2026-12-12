@@ -89,7 +89,7 @@ export function preloadVillage(scene: Phaser.Scene, map: GameMap): void {
 /**
  * 맵 하나를 그린다. 지면, 건물, 소품을 따로 두어 바닥 접점과 충돌 영역이 일치하게 한다.
  * 건물 이름은 지붕 위에 띄운다. 마을 사람(NPC)은 씬이 따로 만든다.
- * 남쪽 들판은 전용 원화, 숲길·개울가는 공용 지면과 소품을 쓴다.
+ * 전용 바닥이 있는 맵은 원본 해상도로 표시한다.
  */
 export function buildMap(scene: Phaser.Scene, map: GameMap): WalkArea {
   if (map.interior) {

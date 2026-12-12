@@ -8755,3 +8755,138 @@ test('퀘스트 원화 연결: 재회·그림 전달·손목 확인·물통 대�
     await evaluate(`__saves.removeItem('untitled-rpg.quests'); true`);
   }
 });
+
+test('토마가 대화 뒤 전용 동작으로 수레를 끌고 새 바닥은 원본 배율로 그린다', async () => {
+  await load('jaeneomi-station');
+  const prior = Object.fromEntries(QUESTS.slice(0, QUESTS.findIndex(q => q.id === 'station-informant')).filter(q => q.main)
+    .map(q => [q.id, { status: 'done', count: 1, ...(q.steps ? { step: q.steps.length - 1 } : {}) }]));
+  const saved = serializeQuests({ ...prior, 'station-informant': { status: 'active', count: 0, step: 3 } });
+  await evaluate(`__saves.setItem('untitled-rpg.quests', ${JSON.stringify(saved)}); true`);
+  await load('jaeneomi-station');
+  const station = await evaluate(`(() => {
+    const game = __game, s = game.scene.getScene('game');
+    const toma = s.npcs.find(n => n.def.id === 'toma');
+    const cart = s.children.getByName('station-cart-1');
+    const idle = toma.figure.texture.key;
+    const walkTextures = ['npc-toma-cardinal', 'npc-toma-diagonal'].every(key => s.textures.exists(key));
+    const oldCartX = cart.x;
+    s.openDialogue(toma.spot);
+    const portrait = s.dialogue.portrait.texture.key;
+    for (let i = 0; i < 20 && s.dialogue.isOpen; i++) s.dialogue.advance();
+    const frames = new Set();
+    let pulling = false, stillBehind = true, finished, time = performance.now();
+    for (let i = 0; i < 1700; i++) {
+      game.headlessStep(time += 25, 25);
+      const current = s.npcs.find(n => n.def.id === 'toma');
+      if (!current) continue;
+      if (current !== toma && cart.x > oldCartX + 100) {
+        finished = current.figure.texture.key;
+        break;
+      }
+      if (current.figure.texture.key === 'npc-toma-pull-cart' && cart.x > oldCartX + 90) {
+        pulling = true;
+        frames.add(current.figure.frame.name);
+        stillBehind &&= cart.x < current.x;
+      }
+    }
+    return { idle, walkTextures, portrait, pulling, frames: [...frames].sort(), stillBehind, finished, cartX: cart.x };
+  })()`);
+  assert.deepEqual(station, { idle: 'npc-toma-idle', walkTextures: true, portrait: 'portrait-toma', pulling: true,
+    frames: ['pull-0', 'pull-1', 'pull-2'], stillBehind: true, finished: 'npc-toma-idle', cartX: 2900 });
+
+  for (const map of ['west-forest', 'east-stream']) {
+    await load(map);
+    const ground = await evaluate(`(() => {
+      const s = __game.scene.getScene('game');
+      return s.children.getAll('name', 'map-art-background').map(tile =>
+        [tile.texture.key, tile.x, tile.y, tile.width, tile.height, tile.scaleX, tile.scaleY]);
+    })()`);
+    assert.deepEqual(ground, [0, 1600].flatMap((y, row) => [0, 1600, 3200].map((x, column) => {
+      const index = row * 3 + column;
+      return [`map-art-${map}${index ? `-${index}` : ''}`, x, y,
+        Math.min(1600, 3432 - x), Math.min(1600, 2288 - y), 1, 1];
+    })));
+  }
+});
+
+test('4장 원화는 지도·실내·몬스터 기술에 연결된다', { timeout: 120000 }, async () => {
+  await load('jaeneomi-station');
+  const quests = Object.fromEntries(QUESTS.slice(0, QUESTS.findIndex(q => q.id === 'station-informant')).filter(q => q.main)
+    .map(q => [q.id, { status: 'done', count: 1, ...(q.steps ? { step: q.steps.length - 1 } : {}) }]));
+  const save = async step => {
+    const state = { ...quests, 'station-informant': { status: 'active', count: 0, step } };
+    await evaluate(`__saves.setItem('untitled-rpg.quests', ${JSON.stringify(serializeQuests(state))}); true`);
+  };
+  await save(6);
+  await load('in-jaeneomi-tavern');
+  const tavern = await evaluate(`(() => {
+    const s = __game.scene.getScene('game');
+    const inn = s.npcs.find(n => n.def.id === 'tavern-keeper');
+    const bg = s.children.getByName('map-art-background');
+    const door = s.children.getByName('tavern-backroom-door');
+    return { npc: inn.figure.texture.key, door: door.texture.key, counter: s.children.getByName('tavern-counter').texture.key,
+      ground: [bg.width, bg.height, bg.scaleX, bg.scaleY] };
+  })()`);
+  assert.deepEqual(tavern, { npc: 'npc-tavern-keeper-idle', door: 'tavern-backroom-door-closed',
+    counter: 'tavern-counter', ground: [1536, 1024, 1, 1] });
+  await save(7);
+  await load('in-jaeneomi-backroom');
+  const razen = await evaluate(`(() => {
+    const s = __game.scene.getScene('game');
+    const npc = s.npcs.find(n => n.def.id === 'razen');
+    s.openDialogue(npc.spot);
+    const frames = new Set();
+    for (let i = 0; i < 30 && s.dialogue.isOpen; i++) {
+      frames.add(npc.figure.frame.name);
+      s.dialogue.advance();
+    }
+    return [...frames].filter(frame => frame.startsWith('die-'));
+  })()`);
+  assert.deepEqual(razen, ['die-reach', 'die-draw', 'die-palm', 'die-show']);
+  await save(9);
+  await load('messenger-post');
+  const post = await evaluate(`(async () => {
+    const s = __game.scene.getScene('game');
+    const { Enemy } = await import('/src/combat/Enemy.ts');
+    const hero = s.player;
+    const mole = s.enemies.find(e => e.kind === 'snow-mole') ?? new Enemy(s, 'snow-mole', hero.x + 250, hero.y, 12);
+    const rock = new Enemy(s, 'rock-shell', hero.x + 200, hero.y, 12);
+    mole.state = 'dive';
+    mole.burrow = { phase: 'sink', at: 0 };
+    mole.updateBurrow(20, 0, hero, hero, s.area);
+    const sink = mole.character.sprite.image.frame.name;
+    mole.burrow = { phase: 'mark', at: 0 };
+    mole.drawBurrowMark(20);
+    const mound = mole.burrowMound.texture.key;
+    mole.updateBurrow(2000, 0, hero, hero, s.area);
+    const emerge = mole.character.sprite.image.frame.name;
+    rock.character.sprite.reactToShell(false);
+    const guard = rock.character.sprite.image.frame.name;
+    rock.breakShell(4000);
+    const broken = rock.character.sprite.image.frame.name;
+    return { sink, emerge, guard, broken, mound, box: s.children.getByName('post-message-box').texture.key,
+      groundAtScale: s.children.getAll('name', 'map-art-background').every(tile => tile.scaleX === 1 && tile.scaleY === 1) };
+  })()`);
+  assert.deepEqual(post, { sink: 'burrow-down-left-0', emerge: 'emerge-down-left-2', guard: 'shell-guard-down-left-0',
+    broken: 'shell-break-down-left-0', mound: 'monster-snow-mole-mound-warning', box: 'messenger-outpost-dispatch-box', groundAtScale: true });
+
+  await load('frost-ridge-road');
+  const ridge = await evaluate(`(async () => {
+    const s = __game.scene.getScene('game');
+    const { Enemy } = await import('/src/combat/Enemy.ts');
+    const hero = s.player;
+    const bear = new Enemy(s, 'frost-mane', hero.x + 250, hero.y, 22);
+    const wolf = new Enemy(s, 'frost-wolf', hero.x + 350, hero.y, 21);
+    const skills = ['slam', 'cart', 'roar'].map(skill => {
+      bear.startBear(100, skill, -1, 0);
+      bear.updateBear(120, 0, hero, hero, s.area, () => false);
+      return bear.character.sprite.image.frame.name;
+    });
+    return { skills, wolf: wolf.character.sprite.image.texture.key,
+      cart: s.children.getByName('ridge-overturned-cart').texture.key,
+      track: s.children.getByName('convoy-wheel-tracks').texture.key };
+  })()`);
+  assert.deepEqual(ridge, { skills: ['bear-slam-down-left-0', 'bear-charge-down-left-0', 'bear-roar-down-left-0'],
+    wolf: 'monster-frost-wolf-walk_cardinal', cart: 'column-overturned-wagon', track: 'column-convoy-wheel-tracks' });
+
+});

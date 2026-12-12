@@ -1,0 +1,44 @@
+{
+  "frames": [
+    {
+      "name": "treat-0",
+      "x": 0,
+      "y": 0,
+      "w": 627,
+      "h": 627,
+      "originX": 0.502392,
+      "originY": 0.933014,
+      "bodyHeight": 567
+    },
+    {
+      "name": "treat-1",
+      "x": 627,
+      "y": 0,
+      "w": 627,
+      "h": 627,
+      "originX": 0.488836,
+      "originY": 0.929825,
+      "bodyHeight": 513
+    },
+    {
+      "name": "treat-2",
+      "x": 0,
+      "y": 627,
+      "w": 627,
+      "h": 627,
+      "originX": 0.522329,
+      "originY": 0.956938,
+      "bodyHeight": 565
+    },
+    {
+      "name": "treat-3",
+      "x": 627,
+      "y": 627,
+      "w": 627,
+      "h": 627,
+      "originX": 0.505582,
+      "originY": 0.958533,
+      "bodyHeight": 586
+    }
+  ]
+}

@@ -19,16 +19,18 @@ test('방향별 몬스터 시트에는 실사용 WebP와 프레임 좌표가 있
     // 그림을 빌려 쓰는 종류는 빌려 온 종류의 시트를 검사하고, 그 종류도 MONSTERS에 있어야 한다.
     if (BORROWED_ART[kind]) { assert.ok(MONSTERS[BORROWED_ART[kind]], kind); continue; }
     const foundry = kind === 'foundry-waterdrop-mushroom';
-    const base = new URL(`../src/assets/monsters/${foundry ? 'waterdrop-mushroom' : kind}/`, import.meta.url);
+    const mainTwo = kind === 'snow-mole' ? 'snowdrift-mole' : kind === 'rock-shell' ? kind : undefined;
+    const base = new URL(mainTwo ? `../src/assets/chapter4/main2/monsters/${mainTwo}/`
+      : `../src/assets/monsters/${foundry ? 'waterdrop-mushroom' : kind}/`, import.meta.url);
     const root = foundry ? new URL(`../src/assets/chapter2/${kind}/`, import.meta.url) : base;
     const data = JSON.parse(readFileSync(new URL('animation_frames.json', base)));
-    const actions = ['walk', 'attack'];
-    // 추가 기술 시트(사냥개의 부식 가루 breath 등)는 따로 센다.
-    assert.equal(data.frames.filter(f => actions.includes(f.animation)).length, actions.length * 32, kind);
+    const directions = ['down', 'left', 'right', 'up', 'down-left', 'down-right', 'up-left', 'up-right'];
+    const attackDirections = kind === 'frost-mane' ? [] : directions;
     for (const sheet of Object.keys(data.sheets)) assert.ok(existsSync(new URL(sheet.replace('.png', '.webp'), root)));
-    for (const direction of ['down', 'left', 'right', 'up', 'down-left', 'down-right', 'up-left', 'up-right']) {
-      for (const action of actions) for (let pose = 0; pose < 4; pose++) {
-        assert.ok(data.frames.some(f => f.name === `${action}-${direction}-${pose}`));
+    for (const [action, facings] of [['walk', directions], ['attack', attackDirections]]) {
+      assert.equal(data.frames.filter(f => f.animation === action).length, facings.length * 4, kind);
+      for (const direction of facings) for (let pose = 0; pose < 4; pose++) {
+        assert.ok(data.frames.some(f => f.name === `${action}-${direction}-${pose}`), `${kind}/${action}-${direction}-${pose}`);
       }
     }
   }

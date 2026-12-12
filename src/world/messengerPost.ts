@@ -5,8 +5,7 @@ import type { VillageProp } from './villageLayout.ts';
 /**
  * 전령 초소 언덕 (4장 메인 2 「역참의 정보상」 3단락 「정보의 값」, docs/story-chapter4.md).
  * 재너미 역참 뒤 비탈 위, 무너진 전령 초소. 라젠이 찾아오라고 한 전언 상자가 초소 안에 남아 있다.
- * 아직 전용 원화가 없어 공용 바닥을 회색 눈빛으로 물들이고, 무너진 담은 world/stages/jaeneomiStation.ts가 코드로 그린다
- * (담이 막는 자리는 이 맵의 장애물이다).
+ * 전용 바닥 위에 초소 벽과 동쪽 틈의 원화를 얹는다. 담의 충돌 범위는 이 맵에서 관리한다.
  *
  *  - 남쪽: 역참으로 내려가는 비탈길.
  *  - 가운데 위: 돌담을 두른 초소 마당(POST_COURT). 정문(남쪽)은 무너진 돌더미가 막았고, 동쪽 담은 두더지가 판 굴 때문에
@@ -44,7 +43,8 @@ const rock = (frame: 'rock' | 'boulders', x: number, y: number, width: number): 
 
 const PROPS: VillageProp[] = [
   // 무너진 정문을 막은 돌더미
-  rock('boulders', 1700, 1075, 210), rock('rock', 1590, 1110, 100),
+  { ...rock('boulders', 1700, 1075, 210), id: 'post-entrance-blocked', texture: 'messenger-outpost-entrance-blocked' },
+  { ...rock('rock', 1590, 1110, 100), id: 'post-gate-debris', texture: 'messenger-outpost-stone-debris' },
   // 동쪽 틈 앞의 무너진 담 돌과 두더지 굴 둘레의 흙더미
   rock('rock', 2260, 960, 90), { frame: 'stump', x: 2290, y: 640, width: 70, footprint: { rx: 24, ry: 10 } },
   // 언덕의 소나무와 바위
@@ -63,7 +63,6 @@ export const MESSENGER_POST: GameMap = {
   buildings: [],
   obstacles: [...POST_WALLS],
   npcs: [],
-  groundTint: 0xdfe4e8,
   spawn: POST_ENTRY,
   enemies: [
     { key: 'snow-mole', x: 800, y: 1500 },

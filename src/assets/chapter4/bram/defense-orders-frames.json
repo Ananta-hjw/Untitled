@@ -1,0 +1,64 @@
+{
+  "frames": [
+    {
+      "name": "bram-guard",
+      "x": 0,
+      "y": 0,
+      "w": 384,
+      "h": 384,
+      "originX": 0.502604,
+      "originY": 0.932292,
+      "bodyHeight": 350
+    },
+    {
+      "name": "bram-hit",
+      "x": 384,
+      "y": 0,
+      "w": 384,
+      "h": 384,
+      "originX": 0.502604,
+      "originY": 0.929688,
+      "bodyHeight": 346
+    },
+    {
+      "name": "bram-recover",
+      "x": 768,
+      "y": 0,
+      "w": 384,
+      "h": 384,
+      "originX": 0.470052,
+      "originY": 0.932292,
+      "bodyHeight": 352
+    },
+    {
+      "name": "bram-halt",
+      "x": 0,
+      "y": 384,
+      "w": 384,
+      "h": 384,
+      "originX": 0.497396,
+      "originY": 0.966146,
+      "bodyHeight": 362
+    },
+    {
+      "name": "bram-forward",
+      "x": 384,
+      "y": 384,
+      "w": 384,
+      "h": 384,
+      "originX": 0.479167,
+      "originY": 0.966146,
+      "bodyHeight": 361
+    },
+    {
+      "name": "bram-relax",
+      "x": 768,
+      "y": 384,
+      "w": 384,
+      "h": 384,
+      "originX": 0.497396,
+      "originY": 0.96875,
+      "bodyHeight": 363
+    }
+  ]
+}

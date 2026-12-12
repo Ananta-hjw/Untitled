@@ -3,13 +3,12 @@ import type { Interactable } from './interactables.ts';
 import type { GameMap, Point } from './maps.ts';
 import type { Obstacle } from './obstacles.ts';
 import type { VillageProp, WillowObjectId } from './villageLayout.ts';
-import { WILLOW_ROOMS, willowTexture } from './willowVillage.ts';
+import { willowTexture } from './willowVillage.ts';
 
 /**
  * 재너미 역참 (4장 메인 2 「역참의 정보상」, docs/story-chapter4.md).
  * 피난민 야영지 동쪽, 고개 너머의 역참 마을. 행렬이 며칠 머물며 숨을 고른다.
- * 아직 전용 원화가 없어 공용 바닥(3432×2288)을 눈빛으로 물들이고, 건물은 버들목 건물 그림을 빌려 얹는다(이름은 따로).
- * 주막과 그 뒷방은 들어갈 수 있다. 실내 그림도 버들목 여관(주막)과 버들목 역참(뒷방: 지도 탁자)을 빌린다(roomArt).
+ * 역참과 주막에는 전용 바깥 그림을 쓴다. 주막 안과 뒷방은 별도의 바닥과 가구로 구성한다.
  *
  *  - 서쪽: 피난민 야영지로 돌아가는 길, 행렬의 수레가 처음 서는 마당(CART_ARRIVALS).
  *  - 가운데 위: 역참(고드), 그 오른쪽 주막. 둘 사이 뒤쪽 비탈길이 전령 초소 언덕으로 오른다(메인 2의 3단락부터).
@@ -59,7 +58,7 @@ const tree = (frame: 'oak' | 'pine', x: number, y: number, width: number): Villa
   ({ frame, x, y, width, footprint: { rx: Math.round(width * .11), ry: Math.round(width * .075) } });
 
 const PROPS: VillageProp[] = [
-  ...STATION_BUILDINGS.map((b): VillageProp => ({ frame: b.id, texture: willowTexture(b.id), x: b.x, y: b.y, width: b.width, ...(b.label ? { label: b.label } : {}) })),
+  ...STATION_BUILDINGS.map((b): VillageProp => ({ frame: b.id, texture: b.id === 'willow-station' ? 'jaeneomi-station-building' : b.id === 'willow-inn' ? 'jaeneomi-tavern-building' : willowTexture(b.id), x: b.x, y: b.y, width: b.width, ...(b.label ? { label: b.label } : {}) })),
   tree('pine', 900, 260, 240), tree('pine', 1350, 230, 230), tree('pine', 2750, 250, 240), tree('pine', 3250, 420, 230),
   tree('pine', 160, 2150, 230), tree('pine', 3260, 2150, 240), tree('pine', 2300, 2180, 220), tree('pine', 3300, 1500, 220),
   { frame: 'well', texture: ferryTexture('well'), ...STATION_WELL, width: 150, footprint: { rx: 54, ry: 26 } },
@@ -81,7 +80,6 @@ export const JAENEOMI_STATION: GameMap = {
   buildings: [],
   obstacles: STATION_BUILDINGS.map(buildingWall),
   npcs: [],
-  groundTint: 0xe9edf0,
   spawn: STATION_ENTRY,
   enemies: [],
   exits: [
@@ -101,59 +99,71 @@ export const JAENEOMI_STATION: GameMap = {
 export type StationRoomId = 'in-jaeneomi-tavern' | 'in-jaeneomi-backroom';
 
 /** 주막 안, 왼쪽 안벽의 뒷방 문 (주막 주인이 "뒷방. 노크는 세 번"이라고 한 뒤에 열린다) */
-export const BACKROOM_DOOR: Point = { x: 430, y: 455 };
+export const BACKROOM_DOOR: Point = { x: 995, y: 385 };
 /** 뒷방에서 나오면 서는 자리 (뒷방 문에서 조금 앞) */
-const FROM_BACKROOM: Point = { x: 440, y: 640 };
+const FROM_BACKROOM: Point = { x: 995, y: 524 };
 /** 주막 주인이 서는 자리 (카운터 오른쪽 끝, 뒷방 문과 멀리) */
-export const TAVERN_KEEPER_SPOT: Point = { x: 1120, y: 480 };
+export const TAVERN_KEEPER_SPOT: Point = { x: 491, y: 421 };
 /** 뒷방에서 라젠이 서는 자리 (지도 탁자 왼쪽) */
-export const RAZEN_SPOT: Point = { x: 990, y: 730 };
+export const RAZEN_SPOT: Point = { x: 688, y: 483 };
 /** 뒷방 지도 탁자 앞 (라젠이 펼쳐 둔 지도를 살펴보는 자리) */
-export const RAZEN_MAP_TABLE: Point = { x: 1230, y: 820 };
+export const RAZEN_MAP_TABLE: Point = { x: 843, y: 631 };
 
-function tavernDoor(): Point {
-  const b = STATION_BUILDINGS.find(w => w.id === 'willow-inn')!;
-  return { x: Math.round(b.x + b.width * (WILLOW_ROOMS['in-willow-inn'].doorFraction - .5)), y: b.y + 43 };
-}
+const HALL_DOOR = { x: 353, y: 917 };
+const BACK_EXIT = { x: 736, y: 915 };
+const HALL_ARRIVAL = { x: HALL_DOOR.x, y: 798 };
+const BACKROOM_ARRIVAL = { x: BACK_EXIT.x, y: 802 };
+const outside = { x: 2468, y: 1043 };
 
-/** 마을에서 주막으로 들어가는 문 */
-export const TAVERN_DOOR: Interactable = (() => {
-  const room = WILLOW_ROOMS['in-willow-inn'];
-  return {
-    id: 'door-jaeneomi-tavern', ...tavernDoor(), radius: 72, markerHeight: 163, reach: { rx: 85, up: 41, down: 58 },
-    enter: { to: 'in-jaeneomi-tavern', at: { x: room.door.x, y: room.door.y - 160 }, label: '주막' },
-  };
-})();
+export const TAVERN_DOOR: Interactable = {
+  id: 'door-jaeneomi-tavern', ...outside, radius: 72, markerHeight: 163, reach: { rx: 85, up: 41, down: 58 },
+  enter: { to: 'in-jaeneomi-tavern', at: HALL_ARRIVAL, label: '주막' },
+};
 
-function room(id: StationRoomId, borrowed: 'in-willow-inn' | 'in-willow-station', name: string, out: Interactable['enter'], extra: Interactable[] = []): GameMap {
-  const art = WILLOW_ROOMS[borrowed];
-  const spawn = { x: art.door.x, y: art.door.y - 160 };
+interface StationFurniture { name: string; x: number; y: number; width: number; footprint: { rx: number; ry: number } }
+
+export const STATION_FURNITURE: Record<StationRoomId, StationFurniture[]> = {
+  'in-jaeneomi-tavern': [
+    { name: 'counter', x: 505, y: 479, width: 290, footprint: { rx: 126, ry: 30 } },
+    { name: 'round-table', x: 760, y: 659, width: 166, footprint: { rx: 64, ry: 42 } },
+    { name: 'bench', x: 1260, y: 560, width: 146, footprint: { rx: 63, ry: 23 } },
+  ],
+  'in-jaeneomi-backroom': [
+    { name: 'map-table', x: 853, y: 555, width: 228, footprint: { rx: 100, ry: 33 } },
+    { name: 'chair', x: 1055, y: 559, width: 99, footprint: { rx: 36, ry: 24 } },
+    { name: 'shelf', x: 275, y: 419, width: 157, footprint: { rx: 68, ry: 23 } },
+  ],
+};
+
+function room(id: StationRoomId, name: string, out: Interactable['enter'], extra: Interactable[] = []): GameMap {
+  const hall = id === 'in-jaeneomi-tavern';
+  const door = hall ? HALL_DOOR : BACK_EXIT;
+  const spawn = hall ? HALL_ARRIVAL : BACKROOM_ARRIVAL;
   return {
     id,
     name,
     hint: `${name} · 문 앞에서 나가기를 누르면 밖으로 나가요`,
     artBounds: { left: 0, top: 0, right: 1536, bottom: 1024 },
-    roomArt: borrowed,
-    bounds: { left: 60, top: 400, right: 1470, bottom: art.door.y + 10 },
-    walkPolygon: art.floor,
-    indoorThreshold: art.door,
-    obstacles: art.furniture,
+    bounds: hall ? { left: 93, top: 382, right: 1435, bottom: 897 } : { left: 108, top: 370, right: 1423, bottom: 897 },
+    indoorThreshold: door,
+    obstacles: [
+      ...STATION_FURNITURE[id].map(p => ({ x: p.x, y: p.y - 12, ...p.footprint })),
+      ...(hall ? [{ x: 248, y: 411, rx: 101, ry: 35 }, { x: 1370, y: 425, rx: 56, ry: 65 }] : []),
+    ],
     props: [], buildings: [], npcs: [], enemies: [], exits: [],
     spawn,
     interactables: [{
-      id: `exit-${id.slice('in-'.length)}`, x: art.door.x, y: art.door.y - 20, radius: 75, markerHeight: 108,
+      id: `exit-${id.slice('in-'.length)}`, x: door.x, y: door.y - 47, radius: 75, markerHeight: 108,
       reach: { rx: 120, up: 55, down: 35 }, enter: out,
     }, ...extra],
   };
 }
 
-const outside = tavernDoor();
-
 export const STATION_INTERIOR_MAPS: Record<StationRoomId, GameMap> = {
-  'in-jaeneomi-tavern': room('in-jaeneomi-tavern', 'in-willow-inn', '재너미 주막',
+  'in-jaeneomi-tavern': room('in-jaeneomi-tavern', '재너미 주막',
     { to: 'jaeneomi-station', at: { x: outside.x, y: outside.y + 85 }, label: '나가기' },
     [{ id: 'door-jaeneomi-backroom', ...BACKROOM_DOOR, radius: 70, markerHeight: 150, reach: { rx: 80, up: 40, down: 60 },
-      enter: { to: 'in-jaeneomi-backroom', at: { x: WILLOW_ROOMS['in-willow-station'].door.x, y: WILLOW_ROOMS['in-willow-station'].door.y - 160 }, label: '뒷방' } }]),
-  'in-jaeneomi-backroom': room('in-jaeneomi-backroom', 'in-willow-station', '주막 뒷방',
+      enter: { to: 'in-jaeneomi-backroom', at: BACKROOM_ARRIVAL, label: '뒷방' } }]),
+  'in-jaeneomi-backroom': room('in-jaeneomi-backroom', '주막 뒷방',
     { to: 'in-jaeneomi-tavern', at: FROM_BACKROOM, label: '나가기' }),
 };

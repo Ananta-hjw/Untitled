@@ -3,13 +3,14 @@
 import { preloadKayaEffects } from '../../scenes/game/systems/AllySystem';
 import { companionNpcDef } from '../../entities/companion';
 import { preloadNpcs } from '../../entities/Npc';
-import { BackwoodStage } from '../SideQuestStage';
+import { BackwoodStage, preloadBackwoodSpring } from '../SideQuestStage';
 import type { StageDefinition } from './MapStage';
 
 export const BACKWOOD_STAGE: StageDefinition = {
   id: 'backwood',
   preload(scene) {
     preloadKayaEffects(scene);
+    preloadBackwoodSpring(scene);
     preloadNpcs(scene, [companionNpcDef('kaya', { x: 0, y: 0 })]);
   },
   create(ctx) {

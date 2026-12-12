@@ -24,7 +24,7 @@ export function preloadItemIcons(scene: Phaser.Scene): void {
 export function registerItemIcons(scene: Phaser.Scene): void {
   if (scene.textures.exists(ITEM_ICON_TEXTURE) || !scene.textures.exists(SOURCE_TEXTURE)) return;
   const source = scene.textures.get(SOURCE_TEXTURE).getSourceImage() as HTMLImageElement;
-  const standalone = ITEM_IDS.filter((id) => scene.textures.exists(iconKey('items', id)));
+  const standalone = [...ITEM_IDS, ...DRAWN_GEAR].filter((id) => scene.textures.exists(iconKey('items', id)));
   const standaloneSet = new Set<string>(standalone);
   const missing: string[] = [...ITEM_IDS, ...DRAWN_GEAR].filter((id) => !standaloneSet.has(id) && !scene.textures.exists(iconKey('items', id))
     && !atlas.frames.some((f) => f.name === id));

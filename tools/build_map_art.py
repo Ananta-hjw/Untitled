@@ -39,7 +39,7 @@ def main():
             image.save(target, 'WEBP', quality=84, method=6)
             print(f'{target.relative_to(ROOT)}: {image.width}×{image.height}, {target.stat().st_size / 1024:.0f} KiB')
 
-    for name in ('ferry-village', 'river-road', 'willow-village', 'pond-backwood'):
+    for name in ('ferry-village', 'river-road', 'willow-village', 'pond-backwood', 'west-forest', 'east-stream', 'frost-ridge-road', 'jaeneomi-station', 'messenger-post'):
         tiled = ROOT / f'maps/{name}/ground.png'
         if tiled.exists():
             tiled.with_suffix('.json').write_text(json.dumps(encode_ground_tiles(tiled), indent=2) + '\n')

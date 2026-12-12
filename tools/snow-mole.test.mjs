@@ -35,6 +35,6 @@ test('바위 등딱지는 서리 딱정벌레처럼 앞쪽 껍데기가 칼을 �
   assert.equal(shellBlocks('snow-mole', { x: 1, y: 0 }, 1, 0), false);
   assert.ok(MONSTERS['rock-shell'].defense > 1, '등딱지는 단단하다');
   assert.ok(MONSTERS['snow-mole'].hp < MONSTERS['rock-shell'].hp);
-  assert.equal(ownArt('rock-shell'), 'frost-beetle', '그림이 생기기 전까지 딱정벌레 그림을 빌린다');
-  assert.equal(ownArt('snow-mole'), 'iron-scale-lizard');
+  assert.equal(ownArt('rock-shell'), 'rock-shell');
+  assert.equal(ownArt('snow-mole'), 'snow-mole');
 });

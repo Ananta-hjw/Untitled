@@ -7,7 +7,10 @@ import fernNote from '../assets/maps/willow-village/quest-art/fern-note.webp?url
 import renMapRolled from '../assets/maps/willow-village/quest-art/ren-road-map-rolled.webp?url';
 import renMapOpen from '../assets/maps/willow-village/quest-art/ren-road-map-open.webp?url';
 
+import dispatchBox from '../assets/chapter4/main2/items/dispatch-box.webp?url';
+
 export const WILLOW_QUEST_ART: Record<DialogueIllustration, { key: string; url: string }> = {
+  'dispatch-box': { key: 'chapter-four-dispatch-box', url: dispatchBox },
   'linea-letter-willow': { key: 'icon:items/linea-letter-willow', url: lineaLetter },
   'eila-note': { key: 'willow-eila-note', url: eilaNote },
   'fern-note': { key: 'willow-fern-note', url: fernNote },

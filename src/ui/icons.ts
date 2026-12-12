@@ -1,3 +1,5 @@
+import crestUrl from '../assets/chapter4/caravan/mercenary-crest.webp?url';
+import noteUrl from '../assets/chapter4/main2/items/razen-note.webp?url';
 import Phaser from 'phaser';
 import { ITEM_ICON_TEXTURE } from './itemIcons';
 import { preloadWillowQuestArt } from '../world/willowQuestArt';
@@ -23,6 +25,10 @@ export function iconKey(group: IconGroup, id: string): string {
 }
 
 export function preloadIcons(scene: Phaser.Scene): void {
+  for (const [id, url] of [['mercenary-crest', crestUrl], ['razen-note', noteUrl]]) {
+    const key = iconKey('items', id);
+    if (!scene.textures.exists(key)) scene.load.image(key, url);
+  }
   for (const [path, url] of Object.entries(URLS)) {
     const match = /icons\/([^/]+)\/([^/]+)\.(png|webp)$/.exec(path);
     if (!match) continue;
