@@ -4,8 +4,10 @@ Source sheets and portraits are 1–4 MB each; a phone does not need that much d
 the game draws them. This script writes:
 
 - src/assets/village/rowen/buildings.webp + buildings.json: the eight buildings from
-  residential.png and commerce.png, scaled by BUILDING_SCALE, plus Linea's cottage from
-  linea-house.png (SINGLES, scaled to its own width), packed in one sheet.
+  residential.png and commerce.png plus Linea's cottage from linea-house.png (SINGLES), each
+  scaled to the width the game draws it (BUILDING_WIDTHS, the layout width × mapLength's 1.3)
+  but never above its source size, packed in one sheet. A sheet drawn larger than its pixels
+  looks blocky on a phone.
 - src/assets/characters/<id>/dialogue-768.webp: the dialogue portrait cropped to its art, 768 px tall.
 - src/assets/characters/<id>/walk_*-60.webp: walk sheets scaled by WALK_SCALE (frames come from
   walk_frames.json multiplied by the same factor).
@@ -18,7 +20,11 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1] / 'src/assets'
 VILLAGE = ROOT / 'village/rowen'
 CHARACTERS = ROOT / 'characters'
-BUILDING_SCALE = .75
+# World width each building is drawn at (villageLayout.ts BUILDINGS width × 1.3, mapScale.ts).
+BUILDING_WIDTHS = {
+    'family-house': 650, 'chief-house': 494, 'clinic': 702, 'linea-house': 650,
+    'training-hall': 676, 'general-store': 546, 'smithy': 676, 'inn': 780, 'south-gate': 832,
+}
 WALK_SCALE = .6
 SHEETS = {
     'residential.png': ['family-house', 'training-hall', 'chief-house', 'clinic'],
@@ -28,7 +34,7 @@ SHEETS = {
 CELL_OVERRIDES = {'clinic': (700, 512, 1536, 1024)}
 
 # Buildings drawn alone on one image: name -> (file, width in the sheet)
-SINGLES = {'linea-house': ('linea-house.png', 420)}
+SINGLES = {'linea-house': 'linea-house.png'}
 NPCS = ['ruan', 'serena', 'linea', 'sia', 'herman', 'eila', 'merina', 'doran', 'rosetta', 'vernel', 'teon', 'soldier', 'fern', 'evan', 'joan', 'finn', 'morgan', 'marta', 'fog-innkeeper', 'dor']
 
 
@@ -70,6 +76,13 @@ def main_part(image, step=4):
     return region[0] + rx0, region[1] + ry0, region[0] + rx1, region[1] + ry1
 
 
+def fit_width(art, width):
+    """Scale down to the drawn width; a source narrower than that stays at its own size."""
+    if art.width <= width:
+        return art
+    return art.resize((width, round(art.height * width / art.width)), Image.LANCZOS)
+
+
 def buildings():
     crops = []
     for filename, names in SHEETS.items():
@@ -83,14 +96,13 @@ def buildings():
                 art = sheet.crop(cell)
                 x0, y0, x1, y1 = main_part(art)
                 art = art.crop((max(0, x0 - 2), max(0, y0 - 2), min(art.width, x1 + 2), min(art.height, y1 + 2)))
-                size = (round(art.width * BUILDING_SCALE), round(art.height * BUILDING_SCALE))
-                crops.append((name, art.resize(size, Image.LANCZOS)))
-    for name, (filename, target) in SINGLES.items():
+                crops.append((name, fit_width(art, BUILDING_WIDTHS[name])))
+    for name, filename in SINGLES.items():
         with Image.open(VILLAGE / filename) as image:
             art = image.convert('RGBA')
             x0, y0, x1, y1 = main_part(art)
             art = art.crop((max(0, x0 - 2), max(0, y0 - 2), min(art.width, x1 + 2), min(art.height, y1 + 2)))
-            crops.append((name, art.resize((target, round(art.height * target / art.width)), Image.LANCZOS)))
+            crops.append((name, fit_width(art, BUILDING_WIDTHS[name])))
     # Rows of four, packed left to right.
     rows = [crops[i:i + 4] for i in range(0, len(crops), 4)]
     width = max(sum(c.width for _, c in row) for row in rows) + 8

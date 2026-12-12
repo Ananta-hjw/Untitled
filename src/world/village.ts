@@ -123,7 +123,9 @@ export function buildMap(scene: Phaser.Scene, map: GameMap): WalkArea {
   for (const p of map.props) {
     const texture = scene.textures.get(p.texture ?? 'village-props');
     const image = scene.add.image(p.x, p.y, texture.key, texture.has(p.frame) ? p.frame : '__BASE').setOrigin(.5, 1).setDepth(p.depth ?? p.y).setName(`village-prop-${p.id ?? p.frame}`);
-    image.setScale(p.width / image.width);
+    // 소품은 원본 그림보다 크게 늘리지 않는다(늘리면 폰에서 픽셀이 뭉개진다). 로웬 맵을 1.3배로 키우며
+    // 참나무·소나무가 원본보다 크게 그려지던 것도 여기서 원본 크기에 멈춘다. 발 위치와 발밑 충돌은 그대로다.
+    image.setScale(Math.min(1, p.width / image.width));
     if (p.label) addBuildingLabel(scene, p.x, p.y - image.displayHeight - 4, p.y, p.label);
   }
   for (const b of map.buildings) {
