@@ -150,6 +150,7 @@ import { QuestTracker } from '../ui/QuestTracker';
 import { QuestJournal } from '../ui/QuestJournal';
 import { StoryChoice } from '../ui/StoryChoice';
 import { JOAN_DOCK, REN_DEBT_KEY, REN_LEAVE_PATH, parseRenDebt, WHITE_FLOWER_QUEST, chapterThreeKillCounts, chapterThreeNpcs, chapterThreeSpawnsAnyStep, joanLeftParty, whiteFlowerStep } from '../story/chapterThree';
+import { BOSS_PRACTICES, BossPracticeSession, practiceStorage, type BossPracticeId } from '../story/bossPractice';
 import { REST_POINTS, REST_SAVE_KEY, canRest, parseRestPoint, serializeRestPoint, storyRestart, type RestPointId } from '../story/restPoints';
 import { DUSK_MOTH_POINTS, chapterPhase, chapterNpcs, chapterSpots, hasDuskMoths, lineaRecovery } from '../story/chapterOne';
 import { BOSS, entersPhaseTwo } from '../combat/bossPattern';
@@ -495,6 +496,8 @@ export class GameScene extends Phaser.Scene {
 
   init(data: SceneData = {}): void {
     this.resetState();
+    // 처음 화면에서 시작하면(앱을 껐다 켠 경우 포함) 보스 연습을 끝내고 맡겨 둔 저장을 되돌린다.
+    if (data.fromTitle) new BossPracticeSession(practiceStorage(browserStorage())).end();
     // 맵: 넘겨받은 값 → (개발 빌드) 주소의 ?map= → 지금 맵 순서로 정한다.
     const explicitMap = data.map;
     const fromUrl = import.meta.env.DEV ? new URLSearchParams(location.search).get('map') : null;
@@ -1961,7 +1964,35 @@ export class GameScene extends Phaser.Scene {
         if (this.traveling || this.menuOpen() || this.opening || !this.player?.alive) return;
         this.enterDoor(door);
       },
+      practice: {
+        bosses: BOSS_PRACTICES.map(p => ({ id: p.id, label: `${p.chapter} · ${p.name}` })),
+        active: () => this.bossPractice.active?.name,
+        start: id => this.startBossPractice(id as BossPracticeId),
+        end: () => this.endBossPractice(),
+      },
     };
+  }
+
+  // ---------------------------------------------------------------- 보스 연습 (디버그)
+
+  /** 상태는 저장소에만 있어 쓸 때마다 만든다 (story/bossPractice.ts). */
+  private get bossPractice(): BossPracticeSession {
+    return new BossPracticeSession(practiceStorage(this.storage));
+  }
+
+  /** 지금 저장을 맡겨 두고, 그 보스의 단계로 바꾼 저장으로 보스 앞에서 다시 시작한다. */
+  private startBossPractice(id: BossPracticeId): void {
+    const practice = this.bossPractice.begin(id);
+    if (!practice) {
+      this.hud.showCallout('저장소를 쓸 수 없어 보스 연습을 시작하지 못했다');
+      return;
+    }
+    this.restartWithFade({ map: practice.map, at: { ...practice.at } });
+  }
+
+  /** 맡겨 둔 저장을 되돌리고, 처음 화면에서 이어 하듯 마지막으로 쉰 곳에서 다시 시작한다. */
+  private endBossPractice(): void {
+    if (this.bossPractice.end()) this.restartWithFade({ fromTitle: true });
   }
 
   /** 상점·대장간·가방·캐릭터 창이 빌려 쓰는 장면의 것 (scenes/game/systems/EconomyUi.ts) */
@@ -2055,14 +2086,19 @@ export class GameScene extends Phaser.Scene {
   /** 화면을 어둡게 한 뒤 장면을 새 맵으로 다시 시작한다. 레벨·경험치는 저장되어 있어 그대로 이어진다. */
   /** revive: 쓰러진 뒤 다시 시작하는 이동. 체력을 다 채워 도착한다. */
   private travel(exit: MapExit, revive = false): void {
+    const data: SceneData = revive
+      ? { map: exit.to, at: exit.arrive, awaken: true }
+      : { map: exit.to, at: exit.arrive, hp: this.player.hp, herb: this.heroHurt.herb, resonance: this.resonance.carryMs(this.now) };
+    this.restartWithFade(data);
+  }
+
+  /** 화면을 어둡게 한 뒤 장면을 data로 다시 시작한다 (이동, 보스 연습). */
+  private restartWithFade(data: SceneData): void {
     this.traveling = true;
     this.clearAttackInput();
     this.player.setMotion(false);
     this.attackButton.setVisible(false);
     this.hideTalkMarker();
-    const data: SceneData = revive
-      ? { map: exit.to, at: exit.arrive, awaken: true }
-      : { map: exit.to, at: exit.arrive, hp: this.player.hp, herb: this.heroHurt.herb, resonance: this.resonance.carryMs(this.now) };
     const camera = this.cameras.main;
     camera.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.restart(data));
     camera.fadeOut(TRAVEL_FADE_MS, 0, 0, 0);
@@ -5001,6 +5037,12 @@ export class GameScene extends Phaser.Scene {
     this.clearHoldInputs();
     this.attackButton.setVisible(false);
     this.hideTalkMarker();
+    const practice = this.bossPractice.active;
+    if (practice) {
+      // 보스 연습 중에 쓰러지면 맡겨 둔 저장에서 같은 보스 앞으로 다시 시작한다(잔광도 남지 않는다).
+      this.deathPanel?.open(deathReport(this.damageLog), `보스 연습 다시(${practice.name})`, () => this.startBossPractice(practice.id));
+      return;
+    }
     const point = this.restartPoint();
     this.deathPanel?.open(deathReport(this.damageLog), point.name, () => {
       this.travel({ to: point.map, arrive: point.at, zone: { left: 0, top: 0, right: 0, bottom: 0 }, label: '', labelAt: point.at }, true);

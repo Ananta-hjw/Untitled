@@ -123,9 +123,14 @@ export class SaveStore implements SaveStorage {
     this.write(rest);
   }
 
-  /** 지금 칸 전부(테스트·점검용) */
+  /** 지금 칸 전부(테스트·점검·보스 연습의 맡겨 두기용) */
   snapshot(): SaveSlices {
     return this.load();
+  }
+
+  /** 칸 전부를 한 번에 바꿔 쓴다(보스 연습의 시작과 되돌리기, story/bossPractice.ts). 진행 키가 아닌 칸은 버린다. */
+  replaceAll(slices: SaveSlices): void {
+    this.write(Object.fromEntries(Object.entries(slices).filter(([key, value]) => isProgressKey(key) && typeof value === 'string')));
   }
 
   /** 다른 곳(같은 저장소를 쓰는 다른 `SaveStore`)이 쓴 것도 보이도록 매번 원래 저장소의 문자열을 본다. */

@@ -1,0 +1,169 @@
+import { AFTERGLOW_SAVE_KEY } from './afterglow.ts';
+import { BRAM_DUEL_SAVE_KEY } from '../combat/bramDuel.ts';
+import { FESTIVAL_SAVE_KEY } from './festival.ts';
+import { QUESTS, QUEST_SAVE_KEY, continueMainQuest, serializeQuests, type QuestId, type QuestState } from './quests.ts';
+import { SAVE_KEY, parseSave, serializeSave, type SaveStorage } from '../entities/saveData.ts';
+import type { MapId, Point } from '../world/maps.ts';
+import type { SaveSlices } from '../save/SaveStore.ts';
+
+/**
+ * 보스 연습 (디버그, 설정 → 보스 연습).
+ *
+ * 각 장의 보스 앞에 바로 서서 싸워 볼 수 있게 한다. 보스전은 퀘스트 단계로 열리므로, 연습을 시작하면
+ *  1. 지금 저장 전부(묶은 저장의 칸)를 진행 키 밖의 키(PRACTICE_KEY)에 맡겨 두고,
+ *  2. 그 보스의 단계까지 메인 퀘스트를 진행한 상태로 저장을 바꿔 쓴 뒤 보스 앞으로 옮긴다.
+ * 연습을 끝내면(일시정지 메뉴의 「연습 끝내기」, 또는 처음 화면에서 다시 시작) 맡겨 둔 저장을 그대로 되돌린다.
+ * 연습 중에 얻은 경험치·골드·아이템도 함께 사라진다. 연습 중에 쓰러지면 같은 보스 앞에서 다시 시작한다.
+ *
+ * Phaser를 쓰지 않아 tools/boss-practice.test.mjs가 직접 불러 검사한다.
+ */
+
+/** 진행 키(untitled-rpg.)가 아니라서 묶은 저장의 칸이 되지 않고, 연습 상태를 바꿔 써도 지워지지 않는다. */
+export const PRACTICE_KEY = 'untitled-rpg-practice';
+
+export type BossPracticeId = 'executioner' | 'swamp-maw' | 'mist-weaver' | 'gardener' | 'bram-duel' | 'frost-mane';
+
+export interface BossPractice {
+  id: BossPracticeId;
+  /** 목록에 보이는 장 이름 */
+  chapter: string;
+  name: string;
+  /** 보스가 나오는 메인 퀘스트와 그 단계 */
+  quest: QuestId;
+  step: number;
+  /** 그 단계에서 이미 센 수 (1장 습격은 앞 떼를 다 잡은 수여야 보스가 나온다) */
+  count?: number;
+  map: MapId;
+  /** 시온이 서는 자리: 보스가 깨어나는 범위 바로 바깥 */
+  at: Point;
+  /** 이보다 레벨이 낮으면 연습 동안만 이 레벨로 올린다 */
+  level: number;
+}
+
+export const BOSS_PRACTICES: readonly BossPractice[] = [
+  { id: 'executioner', chapter: '1장', name: '부식의 집행자', quest: 'village-raid', step: 4, count: 6, map: 'village-north', at: { x: 655, y: 1183 }, level: 7 },
+  { id: 'swamp-maw', chapter: '2장', name: '진흙 아가리', quest: 'bell-tongue', step: 3, map: 'reed-swamp', at: { x: 1890, y: 840 }, level: 13 },
+  { id: 'mist-weaver', chapter: '2장', name: '안개를 잣는 자 (버티기)', quest: 'mist-weaver', step: 1, map: 'mist-island', at: { x: 1000, y: 1600 }, level: 14 },
+  { id: 'gardener', chapter: '3장', name: '시들지 않는 정원지기', quest: 'undying-garden', step: 11, map: 'pond-village', at: { x: 1140, y: 1300 }, level: 18 },
+  { id: 'bram-duel', chapter: '4장', name: '브람 (오해의 결투)', quest: 'refugee-column', step: 4, map: 'frost-ridge-road', at: { x: 800, y: 1200 }, level: 20 },
+  { id: 'frost-mane', chapter: '4장', name: '서리갈기 곰', quest: 'refugee-column', step: 6, map: 'frost-ridge-road', at: { x: 2000, y: 1450 }, level: 20 },
+];
+
+export function bossPractice(id: string | undefined | null): BossPractice | undefined {
+  return BOSS_PRACTICES.find((p) => p.id === id);
+}
+
+/** 퀘스트 하나를 마친 기록 */
+function doneEntry(id: QuestId): QuestState[QuestId] {
+  const q = QUESTS.find((quest) => quest.id === id)!;
+  const last = q.steps?.at(-1) ?? q.objective;
+  return { status: 'done', count: last.need, ...(q.steps ? { step: q.steps.length - 1 } : {}) };
+}
+
+/** 그 보스의 메인 퀘스트 앞까지 메인을 모두 마치고, 그 퀘스트를 보스 단계로 진행 중인 상태 (서브 퀘스트는 없다) */
+export function practiceQuests(practice: BossPractice): QuestState {
+  let state: QuestState = {};
+  for (const q of QUESTS) {
+    if (q.id === practice.quest) break;
+    if (q.main) state[q.id] = doneEntry(q.id);
+  }
+  state = continueMainQuest(state);
+  return { ...state, [practice.quest]: { status: 'active', step: practice.step, count: practice.count ?? 0 } };
+}
+
+/**
+ * 연습 동안의 저장 칸: 맡긴 저장에서 퀘스트를 바꾸고, 레벨이 모자라면 올리고,
+ * 연습을 흐리는 것(남겨 둔 잔광, 결투 기록, 축제 대기)을 뺀다.
+ */
+export function practiceSlices(base: SaveSlices, practice: BossPractice): SaveSlices {
+  const { [AFTERGLOW_SAVE_KEY]: _afterglow, [BRAM_DUEL_SAVE_KEY]: _duel, [FESTIVAL_SAVE_KEY]: _festival, ...rest } = base;
+  const progress = parseSave(base[SAVE_KEY] ?? null);
+  const level = Math.max(progress?.level ?? 1, practice.level);
+  return {
+    ...rest,
+    [QUEST_SAVE_KEY]: serializeQuests(practiceQuests(practice)),
+    [SAVE_KEY]: serializeSave({ level, xp: progress && progress.level >= level ? progress.xp : 0 }),
+  };
+}
+
+/** 묶은 저장 전부를 읽고 바꿔 쓸 수 있는 저장소 (`SaveStore`) */
+export interface PracticeStorage extends SaveStorage {
+  snapshot(): SaveSlices;
+  replaceAll(slices: SaveSlices): void;
+}
+
+/** 묶은 저장을 통째로 다룰 수 있는 저장소인가 (`browserStorage()`의 `SaveStore`) */
+export function practiceStorage(storage: SaveStorage | undefined): PracticeStorage | undefined {
+  const s = storage as Partial<PracticeStorage> | undefined;
+  return typeof s?.snapshot === 'function' && typeof s.replaceAll === 'function' ? s as PracticeStorage : undefined;
+}
+
+interface PracticeFile {
+  id: BossPracticeId;
+  /** 연습을 시작하기 전의 저장 칸 */
+  slices: Record<string, string>;
+}
+
+function parsePractice(raw: string | null): PracticeFile | null {
+  if (!raw) return null;
+  try {
+    const data = JSON.parse(raw) as Partial<PracticeFile>;
+    if (!bossPractice(data.id) || typeof data.slices !== 'object' || data.slices === null || Array.isArray(data.slices)) return null;
+    const slices = Object.fromEntries(Object.entries(data.slices).filter(([, value]) => typeof value === 'string')) as Record<string, string>;
+    return { id: data.id!, slices };
+  } catch {
+    return null;
+  }
+}
+
+/** 보스 연습의 시작과 끝. 상태는 저장소에만 있어, 필요할 때마다 만들어 써도 된다. */
+export class BossPracticeSession {
+  private readonly storage: PracticeStorage | undefined;
+
+  constructor(storage: PracticeStorage | undefined) {
+    this.storage = storage;
+  }
+
+  /** 지금 연습 중인 보스 */
+  get active(): BossPractice | undefined {
+    return bossPractice(this.read()?.id);
+  }
+
+  /**
+   * 연습을 시작한다(이미 연습 중이면 처음 맡긴 저장을 그대로 두고 다시 시작한다).
+   * 저장 칸을 바꿔 쓴 뒤, 옮겨 갈 보스를 돌려준다. 저장소가 없으면 시작하지 않는다.
+   */
+  begin(id: BossPracticeId): BossPractice | undefined {
+    const practice = bossPractice(id);
+    if (!practice || !this.storage) return undefined;
+    try {
+      const base = this.read()?.slices ?? this.storage.snapshot();
+      this.storage.setItem(PRACTICE_KEY, JSON.stringify({ id, slices: base } satisfies PracticeFile));
+      this.storage.replaceAll(practiceSlices(base, practice));
+      return practice;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** 연습을 끝내고 맡겨 둔 저장을 되돌린다. 연습 중이 아니었으면 false. */
+  end(): boolean {
+    const file = this.read();
+    if (!file || !this.storage) return false;
+    try {
+      this.storage.replaceAll(file.slices);
+      this.storage.removeItem(PRACTICE_KEY);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  private read(): PracticeFile | null {
+    try {
+      return parsePractice(this.storage?.getItem(PRACTICE_KEY) ?? null);
+    } catch {
+      return null;
+    }
+  }
+}
