@@ -73,7 +73,8 @@ const SCENARIOS = [
   ['카야의 덫 밭고랑', withSide(ch3Done, 'kaya-snares', 2), ['pond-village']],
   ['카야의 덫 샘터', withSide(ch3Done, 'kaya-snares', 6), ['pond-backwood', 'pond-village']],
   ['행렬의 뒤 수레 늑대', mainAt('refugee-column', 1), ['frost-ridge-road', 'pond-village']],
-  ['행렬의 뒤 결투 뒤', mainAt('refugee-column', 5), ['frost-ridge-road']],
+  ['행렬의 뒤 결투 앞', mainAt('refugee-column', 4), ['frost-ridge-road']],
+  ['행렬의 뒤 결투 뒤',mainAt('refugee-column', 5), ['frost-ridge-road']],
   ['행렬의 뒤 야영지 밤', mainAt('refugee-column', 9), ['refugee-camp']],
   ['행렬의 뒤 바리케이드', mainAt('refugee-column', 12), ['refugee-camp']],
 ];

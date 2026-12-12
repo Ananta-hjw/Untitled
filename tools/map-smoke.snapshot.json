@@ -5431,6 +5431,30 @@
    "errors": []
   }
  },
+ "행렬의 뒤 결투 앞": {
+  "frost-ridge-road": {
+   "map": "frost-ridge-road",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "pond-village@0,260": null,
+    "refugee-camp@3362,1820": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "frost-ridge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
  "행렬의 뒤 결투 뒤": {
   "frost-ridge-road": {
    "map": "frost-ridge-road",
