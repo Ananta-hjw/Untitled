@@ -8,7 +8,7 @@ import type { VillageProp } from './villageLayout.ts';
  *
  *  - 서쪽 위: 연못골로 돌아가는 갈림길 어귀.
  *  - 가운데 위: 뒤집힌 수레(world/stages/frostRidge.ts가 그린다)와 흩어진 짐. 그 아래 마당이 브람과 맞서는 자리(DUEL_ARENA).
- *  - 동쪽 아래: 행렬의 앞, 식량 수레를 노린 짐승이 길을 막는 자리(BEAR_ARENA). 동쪽 끝에서 피난민 야영지로 이어진다.
+ *  - 동쪽: 행렬의 앞, 식량 수레를 노린 짐승이 길을 막는 자리(BEAR_ARENA, 수레가 결계 안에 든다). 동쪽 끝에서 피난민 야영지로 이어진다.
  * 이 파일은 Phaser를 쓰지 않아 tools/maps.test.mjs가 직접 불러 검사한다.
  */
 
@@ -22,8 +22,13 @@ export const OVERTURNED_CART = { x: 1500, y: 780, width: 300 } as const;
 export const OVERTURNED_CART_FOOTPRINT = { x: OVERTURNED_CART.x, y: OVERTURNED_CART.y - 30, rx: 130, ry: 42 } as const;
 /** 브람과 맞서는 결계: 뒤집힌 수레 아래 눈밭. 맵의 다른 소품이 들지 않게 비워 둔다. */
 export const DUEL_ARENA = { x: 1500, y: 1170, rx: 560, ry: 310 } as const;
-/** 식량 수레를 노린 짐승과 싸우는 결계: 행렬의 앞(동쪽 아래). */
-export const BEAR_ARENA = { x: 2620, y: 1560, rx: 560, ry: 310 } as const;
+/**
+ * 식량 수레를 노린 짐승과 싸우는 결계: 행렬의 앞(동쪽). 식량 수레(FOOD_CART)가 결계의 오른쪽 위 안쪽에 든다:
+ * 곰이 수레로 달려들면 시온이나 브람이 그 앞을 막아야 한다(combat/frostMane.ts).
+ */
+export const BEAR_ARENA = { x: 2700, y: 1420, rx: 560, ry: 310 } as const;
+/** 곰이 솟아오르는 자리: 결계의 왼쪽 아래 (수레와 마주 본다) */
+export const BEAR_RISE: Point = { x: BEAR_ARENA.x - 250, y: BEAR_ARENA.y + 170 };
 /** 행렬의 식량 수레 (짐승이 노린다) */
 export const FOOD_CART = { x: 3000, y: 1270, width: 280 } as const;
 export const FOOD_CART_FOOTPRINT = { x: FOOD_CART.x, y: FOOD_CART.y - 30, rx: 120, ry: 40 } as const;

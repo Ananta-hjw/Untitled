@@ -8,7 +8,7 @@ import { NIGHT_BELL_MORNING, THAT_NIGHT_CAPTION, THAT_NIGHT_MORNING } from './ni
 import { EVAN_AT_JOAN, HOLDOUT_START, ISLAND_LANDING } from '../world/mistIsland.ts';
 import { ARIN_POT, WILLOW_DOCK_END } from '../world/willowVillage.ts';
 import { POND_FIRE, SOUTHEAST_FORK } from '../world/pondVillage.ts';
-import { REFUGEE_QUEST, refugeeStep } from './chapterFour.ts';
+import { REFUGEE_QUEST, refugeeStep, rockfallStands } from './chapterFour.ts';
 import { CAMP_FIRE, PRACTICE_BARRICADE } from '../world/refugeeCamp.ts';
 
 /** 화면이 어두워졌다 밝아지며 넘어갈 때 가운데 뜨는 글(배를 타고 건너면 그 배의 그림). */
@@ -153,6 +153,9 @@ export function inspectScenes(spot: InspectSpot, islandBefore: number | undefine
       return islandBefore === 4 && mistIslandStep(state) === 5
         ? [morning({ x: EVAN_AT_JOAN.x - 40, y: EVAN_AT_JOAN.y + 150 }, 'mist-island', { title: '사당 마당', sub: '에반과 모르간을 불러왔다' })]
         : [];
+    // 4장 메인 1: 바위 더미를 깨면 길이 열린 야영지로 다시 들어간다(바위를 치우고 막지 않는다).
+    case 'camp-rockfall':
+      return !rockfallStands(state) ? [{ kind: 'reenter' }] : [];
     // 퀘스트 11: 종을 찾으면 등 뒤에서 창고 문이 열린다(모르간이 들어와 있고, 일꾼들은 물러났다).
     case 'warehouse-bell':
       return state['missing-bronze']?.step === 3 ? [{ kind: 'reenter' }] : [];

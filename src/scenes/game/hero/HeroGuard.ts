@@ -70,9 +70,10 @@ export class HeroGuard<E = unknown> {
 
   /**
    * 막기를 누른 순간: 2단 패링 창을 연다(헛막기 연타면 정밀 창이 줄어든다).
-   * 길게 누르면 차지 패링으로 이어지도록 충전도 이 시각부터 잰다. 패링 창이 끝나는 시각을 돌려준다.
+   * 길게 누르면 차지 패링으로 이어지도록 충전도 이 시각부터 잰다(canCharge가 false면, 곧 차지 패링을 아직 배우지 않았으면 재지 않는다).
+   * 패링 창이 끝나는 시각을 돌려준다.
    */
-  startParry(time: number): number {
+  startParry(time: number, canCharge = true): number {
     this.parryMultiUntil = 0;
     this.parryMultiHitEnemies.clear();
     this.dropPose();
@@ -83,7 +84,7 @@ export class HeroGuard<E = unknown> {
     this.parryPendingWhiff = true;
     this.parryUntil = time + BLOCK.windowMs;
     this.parryReadyAt = time + BLOCK.cooldownMs;
-    this.chargeHoldStart = time;
+    this.chargeHoldStart = canCharge ? time : undefined;
     this.chargeParryReady = false;
     return this.parryUntil;
   }

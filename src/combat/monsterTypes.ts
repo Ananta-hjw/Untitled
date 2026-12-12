@@ -4,7 +4,7 @@ import { STAGGER } from './stagger.ts';
 export type MonsterKind = keyof typeof MONSTERS;
 export type EnemyKey = Exclude<MonsterKind, 'slime'> | 'slime-green' | 'slime-blue' | 'retainer-ash';
 /** 아직 전용 그림이 없어 다른 종류의 그림을 빌려 쓰는 적 (그림이 생기면 여기서 빼면 된다) */
-export const BORROWED_ART: Partial<Record<MonsterKind, MonsterKind>> = { 'frost-wolf': 'ashen-hound' };
+export const BORROWED_ART: Partial<Record<MonsterKind, MonsterKind>> = { 'frost-wolf': 'ashen-hound', 'frost-mane': 'ashen-hound' };
 /** 이 종류가 실제로 그리는 그림의 종류 */
 export const ownArt = (kind: MonsterKind): MonsterKind => BORROWED_ART[kind] ?? kind;
 
@@ -78,6 +78,10 @@ export const MONSTERS = {
   // 아직 전용 그림이 없어 잿빛 반점의 사냥개 그림을 빌린다(combat/MonsterSprite.ts BORROWED_ART).
   'frost-wolf': { name: '서리 늑대', hp: 70, damage: 12, xp: 30, height: 118, speed: 175,
     windupMs: 400, strikeMs: 90, returnMs: 210, recoverMs: 1000, color: 0xb8cfe0 },
+  // 4장 메인 1의 중간 보스 서리갈기 곰 (combat/frostMane.ts): 내려찍기·수레 돌진·포효를 한 번에 하나씩 쓰고, 그 사이는 앞발로 할퀸다.
+  // 무겁고 느리다(정예: 맞아도 휘청이지 않는다). 전용 그림이 없어 잿빛 반점의 사냥개 그림을 크게 빌린다.
+  'frost-mane': { name: '서리갈기 곰', hp: 400, damage: 15, defense: 1.25, xp: 180, height: 215, speed: 115, rank: 'elite', stagger: 16,
+    windupMs: 560, strikeMs: 130, returnMs: 300, recoverMs: 1000, color: 0xcfe3ef },
   // 3장 메인 3 연못골 (docs/story-chapter3.md "3장의 일반 몬스터"). 물풀 덩굴이(하급)는 몸을 던져 철퍼덕 덮치고(짧은 돌진),
   // 떨어진 자리에 작은 물웅덩이(WATER_PUDDLE)가 남는다.
   'pondweed-creeper': { name: '물풀 덩굴이', hp: 46, damage: 11, xp: 22, height: 95, speed: 120,

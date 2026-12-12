@@ -11,7 +11,7 @@ import {
   SIDE_INSPECTIONS, SIDE_SPOT_LABELS, kayaInBackwood, kayaPondSpot, sideDialogue, sideKillCounts, sideSpawns, sideSpawnsAnyStep, sideSpots,
 } from './chapterThreeSides.ts';
 import {
-  CHAPTER_FOUR_INSPECTIONS, CHAPTER_FOUR_SPOT_LABELS, chapterFourDialogue, chapterFourKillCounts, chapterFourNpcs, chapterFourSpawns,
+  CHAPTER_FOUR_INSPECTIONS, CHAPTER_FOUR_SPOT_LABELS, bramFightsAlong, chapterFourDialogue, chapterFourKillCounts, chapterFourNpcs, chapterFourSpawns,
   chapterFourSpawnsAnyStep, chapterFourSpots,
 } from './chapterFour.ts';
 import { CHANNELS, CHANNEL_ORDER, FLOODED_LANE, GARDEN_ARENA, POND, POND_ENTRY, RELAY_BOX, SOUTHEAST_FORK, STATION_WELL, WILTED_FLOWER, type ChannelId } from '../world/pondVillage.ts';
@@ -143,6 +143,16 @@ export function kayaFightsAlong(state: QuestState, map: MapId): boolean {
   if (kayaInBackwood(state, map)) return true;
   const step = gardenStep(state);
   return map === 'pond-village' && step !== undefined && step >= 2 && step <= 13;
+}
+
+/**
+ * 이 맵에서 함께 싸우는 손님 동료 (저장하지 않는다, entities/companion.ts): 연못골과 뒷숲의 카야(3장),
+ * 서릿재 고갯길에서 곰과 싸우고 야영지로 가는 브람(4장 메인 1 단계 6~7). 없으면 undefined.
+ */
+export function guestCompanion(state: QuestState, map: MapId): 'kaya' | 'bram' | undefined {
+  if (kayaFightsAlong(state, map)) return 'kaya';
+  if (bramFightsAlong(state, map)) return 'bram';
+  return undefined;
 }
 
 /** 정원지기와 싸울 차례인지 (연못골, 단계 11) */

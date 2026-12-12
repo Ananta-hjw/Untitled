@@ -122,6 +122,7 @@ import { EconomySystem } from './game/systems/EconomySystem';
 import { CompanionSystem, type CompanionHost } from './game/systems/CompanionSystem';
 import { BossArenaSystem, type BossArenaHost } from './game/systems/BossArenaSystem';
 import { AllySystem, type AllyHost, type AllyTrap } from './game/systems/AllySystem';
+import { ShatterSkill, type ShatterHost } from './game/systems/ShatterSkill';
 import { QuestDirector } from './game/systems/QuestDirector';
 import { StoryFoes } from './game/systems/StoryFoes';
 import { StorySpotMarkers } from './game/StorySpotMarkers';
@@ -172,10 +173,13 @@ import { FERRY_NIGHT } from '../world/stages/ferryVillage';
 import {
   SNARE_BIND_MS, SNARE_RADIUS, SNARE_REARM_MS, snareTraps, snaresSet,
 } from '../story/chapterThreeSides';
-import { kayaFightsAlong } from '../story/chapterThree';
-import { chapterFourMainOneDone } from '../story/chapterFour';
+import { guestCompanion } from '../story/chapterThree';
+import { chapterFourMainOneDone, chargeParryLearned } from '../story/chapterFour';
 import { SWAMP_MAW } from '../combat/swampMaw';
 import { BRAM_DUEL, BRAM_DUEL_SAVE_KEY, parseBramDuel, rematchOffered, requestRematch, serializeBramDuel } from '../combat/bramDuel';
+import { FROST_MANE } from '../combat/frostMane';
+import { SHATTER } from '../combat/shatter';
+import { ABILITY_SAVE_KEY, learnAbility, parseAbilities, serializeAbilities } from '../entities/abilities';
 import { companionDamage, type CompanionId } from '../entities/companion';
 import { bossLanding, insideArena, type Arena } from '../combat/bossArena';
 import { BossHud } from '../ui/BossHud';
@@ -315,6 +319,8 @@ export class GameScene extends Phaser.Scene {
   private absorbSystem!: AbsorbSystem;
   /** 아군(수비대·동료·손님)의 화살, 덫, 축복 */
   private allies!: AllySystem;
+  /** 기술 「파쇄 일격」 (combat/shatter.ts): create()에서 만든다 */
+  private shatterSkill!: ShatterSkill;
   /** Web Audio 기반 패링·전투 효과음 + 모바일 진동 */
   private readonly combatAudio = new CombatAudio();
   /** 막는 동안 주인공 앞에 그리는 방패 빛 */
@@ -727,6 +733,7 @@ export class GameScene extends Phaser.Scene {
     this.absorbSystem.build();
     this.afterglow.enter(this.mapId, this.now);
     this.allies.build();
+    this.shatterSkill = new ShatterSkill(this, this.shatterHost());
     this.buildUi();
     this.damageNumbers = new DamageNumbers(this);
     this.progressEffects = new ProgressEffects(this);
@@ -1091,7 +1098,7 @@ export class GameScene extends Phaser.Scene {
       get hero() { return scene.player; },
       get enemies() { return scene.enemies; },
       allyNpcs: () => scene.combatAllyNpcs(),
-      strike: (npc: Npc, enemy: Enemy, damage: number, time: number) => scene.allyStrike(npc, enemy, damage, time),
+      strike: (npc: Npc, enemy: Enemy, damage: number, time: number, push?: number) => scene.allyStrike(npc, enemy, damage, time, push),
       popup: (x: number, y: number, text: string, color: string) => scene.progressEffects.showPopup(x, y, text, color),
       dust: (x: number, y: number, count: number, time: number, spread: number) => scene.impacts.dust(x, y, count, time, spread),
     };
@@ -1144,7 +1151,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** 아군(수비대·동료)의 일격이 적에게 닿았다. 처치·다음 무리·경험치는 주인공의 일격과 같은 경로로 처리한다. */
-  private allyStrike(npc: Npc, enemy: Enemy, damage: number, time: number): void {
+  private allyStrike(npc: Npc, enemy: Enemy, damage: number, time: number, push: number = NPC_COMBAT.knockback): void {
     if (!enemy.character.alive || enemy.untouchable) return;
     const c = enemy.character, distance = Math.hypot(c.x-npc.x, c.y-npc.y) || 1;
     const dx = (c.x-npc.x)/distance, dy = (c.y-npc.y)/distance;
@@ -1152,10 +1159,13 @@ export class GameScene extends Phaser.Scene {
     const died = c.hurt(taken);
     this.showDamage(c.x, c.y-95, taken, '#bfe9ff', 26);
     this.impacts.impact(c.x, c.y-65, dx, dy, 'normal', time, c.y);
-    this.resolveEnemyHit(enemy, died, dx, dy, NPC_COMBAT.knockback);
+    this.resolveEnemyHit(enemy, died, dx, dy, push);
   }
 
   private defenderTarget(enemy: Enemy): Npc | undefined {
+    // 호통(손님 브람)에 시선이 끌린 적은 보스라도 그 사람을 노린다.
+    const taunter = this.allies.tauntedBy(enemy, this.now);
+    if (taunter) return taunter;
     // 보스와 중간 보스는 주인공만 노린다.
     if (enemy.boss || enemy.midBoss) return;
     const c = enemy.character;
@@ -1468,6 +1478,17 @@ export class GameScene extends Phaser.Scene {
         if (!talkable) this.interactables.push(npc.spot);
       },
       playScript: (steps, finish) => this.cutscenes.script(steps, finish),
+      hurtCompanionIn: (inside, source, damage) => {
+        let hurt = false;
+        for (const npc of this.companionFighters()) {
+          if (!inside(npc.x, npc.y)) continue;
+          const result = npc.receiveCombatHit(this.now, source, damage);
+          if (result === 'miss') continue;
+          hurt = true;
+          this.impacts.impact(npc.x, npc.y - 65, Math.sign(npc.x - source.x), 0, result === 'blocked' ? 'counter' : 'normal', this.now, npc.y + 2);
+        }
+        return hurt;
+      },
     };
   }
 
@@ -2171,6 +2192,14 @@ export class GameScene extends Phaser.Scene {
       this.heroInput.takeAttack();
       return;
     }
+    // 파쇄 일격을 모으거나 내려치는 동안은 움직이지도, 다른 동작을 하지도 않는다.
+    if (this.shatterSkill.active) {
+      this.shatterSkill.update(time);
+      this.heroInput.dropBuffers();
+      this.heroInput.takeAttack();
+      this.dodgeButton.setEnabled(false);
+      return;
+    }
 
     const followPause = player.sprite instanceof HeroSprite && player.sprite.isInFollowPause;
     this.heroInput.bufferAttack(time, attackPressed && !this.opening && this.primaryAction === 'attack',
@@ -2218,7 +2247,7 @@ export class GameScene extends Phaser.Scene {
       this.heroAttack.lunge = undefined;
       this.heroAttack.resetCombo();
       this.heroInput.blockReleased();
-      this.heroAttack.holdUntil(this.guard.startParry(time));
+      this.heroAttack.holdUntil(this.guard.startParry(time, chargeParryLearned(this.quests)));
       this.dismissHint();
       // 막기 시전 즉시 방어 자세를 적용하고 검날 앞쪽에 나인솔즈식 찰나 방어 검호('탁!')를 띄운다.
       if (player.sprite instanceof HeroSprite) {
@@ -2238,7 +2267,9 @@ export class GameScene extends Phaser.Scene {
           );
         }
       }
-    } else if (blockHeld && !this.heroInput.blockNeedsRelease && !this.guard.charging && this.guard.ready(time) && !player.isAttacking) {
+    } else if (blockHeld && !this.heroInput.blockNeedsRelease && !this.guard.charging && this.guard.ready(time) && !player.isAttacking
+      // 차지 패링은 4장 「행렬의 뒤」에서 브람에게 배운 뒤에만 모은다.
+      && chargeParryLearned(this.quests)) {
       this.combatAudio.unlock();
       this.guard.beginCharge(time);
     }
@@ -2879,6 +2910,7 @@ export class GameScene extends Phaser.Scene {
       this.progressEffects.showPopup(c.x, c.y - (enemy.stats.height + 40), '받아치기!', '#ffe7a3');
       return true;
     }
+    if (enemy.shellOpen(this.now)) return false; // 파쇄 일격에 깨진 등딱지는 한동안 막지 못한다
     if (!shellBlocks(enemy.kind, c.sprite.facingVector(), this.player.x - c.x, this.player.y - c.y, counter)) return false;
     this.combatAudio.playShellBlock();
     this.impacts.impact(x, y, Math.sign(c.x - this.player.x) || 1, 0, 'normal', this.now, c.y);
@@ -3416,15 +3448,73 @@ export class GameScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- 기술 칸
 
-  /** 빈 기술 칸 입력을 비워 둔다. 기술이 든 칸만 공격 버튼과 함께 보인다(지금은 배울 기술이 없어 모두 숨는다). */
-  private updateSkill(_time: number, _gameStep: number): void {
+  /**
+   * 기술 칸(키 1–4): 기술이 든 칸을 누르면 그 기술을 쓴다. 지금 기술은 「파쇄 일격」 하나(ShatterSkill).
+   * 빈 칸의 입력은 버린다. 기술이 든 칸만 공격 버튼과 함께 보인다.
+   */
+  private updateSkill(time: number, _gameStep: number): void {
+    const player = this.player;
+    const bound = this.mistThreads?.holds(player) || this.mistEffects?.bound;
+    const canUse = player.alive && !this.opening && !this.traveling && !this.menuOpen() && !bound
+      && !this.dodge.active && !this.guard.charging && time >= this.bossRoarUntil;
     this.skillButtons.forEach((button, i) => {
-      button.consumePress();
+      let pressed = button.consumePress();
       const key = this.skillKeys[i];
-      if (key) Phaser.Input.Keyboard.JustDown(key);
-      button.setEnabled(false);
+      if (key && Phaser.Input.Keyboard.JustDown(key)) pressed = true;
+      if (this.skillSlots[i] !== 'shatter') { button.setEnabled(false); return; }
+      button.setEnabled(this.shatterSkill.ready(time));
+      button.setCooldown(this.shatterSkill.cooldownLeft(time), SHATTER.cooldownMs);
+      if (!pressed || !canUse || !this.shatterSkill.start(time)) return;
+      this.combatAudio.unlock();
+      this.attackTrace = undefined;
+      this.heroAttack.lunge = undefined;
+      this.heroAttack.resetCombo();
+      this.clearAttackInput();
+      this.guard.cancelStance();
+      this.moveVel = { vx: 0, vy: 0 };
+      this.dismissHint();
     });
     this.syncSkillButtonsVisible();
+  }
+
+  /** 파쇄 일격이 장면에 바라는 것 (ShatterHost) */
+  private shatterHost(): ShatterHost {
+    const scene = this;
+    return {
+      get player() { return scene.player; },
+      get impacts() { return scene.impacts; },
+      enemies: () => this.enemies,
+      spots: () => this.interactables,
+      input: () => { const v = this.readInput(); return { x: v.x, y: v.y }; },
+      heroDamage: () => ({ max: this.stats.damageMax, scale: this.resonanceDamage() }),
+      strikeEnemy: (enemy, damage, dirX, dirY) => this.shatterStrike(enemy, damage, dirX, dirY),
+      breakSpot: (spot) => this.openDialogue(spot),
+      shake: (ms, intensity) => this.cameras.main.shake(ms, intensity),
+      sound: () => this.combatAudio.playSwing(2, true, this.resonating),
+    };
+  }
+
+  /**
+   * 파쇄 일격이 적 하나를 내려쳤다: 큰 피해, 등딱지 깨기, 정예·보스의 노란 게이지 크게 깎기.
+   * 보통 적은 공격 중이어도 끊기고 밀려난다(무거운 한 방). 쓰러지면 보통 처치와 같은 뒤처리를 한다.
+   */
+  private shatterStrike(enemy: Enemy, damage: number, dirX: number, dirY: number): void {
+    const c = enemy.character, now = this.now;
+    enemy.breakShell(now + SHATTER.shellBreakMs);
+    if (enemy.stagger) enemy.applyStaggerAmount(now, SHATTER.staggerDamage);
+    const taken = monsterDamageTaken(Math.round(damage * staggerDamageMultiplier(enemy.stagger)), enemy.stats.defense);
+    const died = c.hurt(taken, 0xffe0a0);
+    this.showDamage(c.x, c.y - 125, taken, '#ffd27a', 58, dirX);
+    this.impacts.impact(c.x, c.y - enemy.stats.height * .45, dirX, dirY, 'finisher', now, c.y);
+    this.hitStop('finisher');
+    this.bumpHitCombo(1, 'counter');
+    if (died || enemy.boss || enemy.elite) {
+      this.resolveEnemyHit(enemy, died, dirX, dirY, SHATTER.push);
+      return;
+    }
+    c.knockback.set(dirX * SHATTER.push, dirY * SHATTER.push * VERTICAL_SPEED_RATIO);
+    enemy.interrupt(now);
+    enemy.onHit(now, this.walkArea, this.player);
   }
 
   /** 기술이 든 칸만 보인다. 빈 칸은 화면에서 숨긴다. */
@@ -3972,6 +4062,16 @@ export class GameScene extends Phaser.Scene {
       this.drawHud();
       return true;
     }
+    // 막아서기(손님 브람): 막지 못한 일격 하나를 곁의 동료가 대신 받아 막는다(쉴 차례가 길다).
+    const source = hit ? { x: player.x - hit.dx * 80, y: player.y - hit.dy * 80 } : { x: c.x, y: c.y };
+    const guardian = this.companions.intercept(now, source);
+    if (guardian) {
+      this.impacts.impact(guardian.x, guardian.y - 65, Math.sign(source.x - guardian.x) || 1, 0, 'counter', now, guardian.y + 2);
+      this.progressEffects.showPopup(guardian.x, guardian.y - 200, '막아서기!', '#ffd9a0');
+      if (hitParryKind(hit) === 'melee') enemy.interrupt(now, NPC_COMBAT.blockStunMs);
+      this.cameras.main.shake(120, 0.004);
+      return true;
+    }
     // 막지 못하고 맞았을 때만 잠깐 무적이 된다. 막았을 때 무적을 주면 연타의 다음 타가 그냥 지나가 버린다.
     player.invulnerableUntil = now + PLAYER.invulnerableMs;
     // 방어력(DEF)만큼 받는 피해가 줄어든다.
@@ -4013,6 +4113,7 @@ export class GameScene extends Phaser.Scene {
       // 칼에 담아 둔 힘도 흩어진다.
       if (this.absorbSystem.lose()) this.progressEffects.showPopup(player.x, player.y - 230, '기운이 흩어졌다', '#c8c8c8');
       this.guard.hurt();
+      this.shatterSkill?.cancel();
       this.moveVel = { vx: 0, vy: 0 };
       this.nextStepDustAt = 0;
       if (!player.isAttacking) {
@@ -4046,19 +4147,24 @@ export class GameScene extends Phaser.Scene {
       this.onGardenHazard(enemy, kind, hit, dirX, dirY);
       return;
     }
-    // 진흙 아가리가 발밑에서 튀어 오른다, 브람이 어깨로 밀쳐 낸다: 막을 수 없고, 구르기 무적이나 범위 밖으로 벗어나 피한다.
-    if (kind === 'emerge' || kind === 'shove') {
+    // 진흙 아가리가 발밑에서 튀어 오른다, 브람이 어깨로 밀쳐 낸다, 서리갈기 곰이 땅을 내리찍는다:
+    // 막을 수 없고, 구르기 무적이나 범위 밖으로 벗어나 피한다. 곰의 내려찍기에 맞으면 얼음 조각에 발이 묶여 잠깐 느려진다.
+    if (kind === 'emerge' || kind === 'shove' || kind === 'slam') {
       const c = enemy.character;
-      const shove = kind === 'shove';
-      this.cameras.main.shake(shove ? 200 : 260, shove ? 0.008 : 0.01);
-      this.impacts.dust(c.x, c.y, shove ? 8 : 14, now, shove ? 70 : 110);
+      const shove = kind === 'shove', slam = kind === 'slam';
+      if (!slam) {
+        this.cameras.main.shake(shove ? 200 : 260, shove ? 0.008 : 0.01);
+        this.impacts.dust(c.x, c.y, shove ? 8 : 14, now, shove ? 70 : 110);
+      }
       if (!hit || !player.alive || now < player.invulnerableUntil || this.dialogue.isOpen) return;
-      const scale = shove ? BRAM_DUEL.shove.damageScale : SWAMP_MAW.dive.damageScale;
-      const { taken, died } = this.hurtPlayer(enemy, enemy.stats.damage * scale, `${enemy.stats.name}(${shove ? '어깨 밀치기' : '튀어 오르기'})`, false);
-      this.showDamage(player.x, player.y - 190, taken, '#ffb47a');
+      const scale = shove ? BRAM_DUEL.shove.damageScale : slam ? FROST_MANE.slam.damageScale : SWAMP_MAW.dive.damageScale;
+      const what = shove ? '어깨 밀치기' : slam ? '내려찍기' : '튀어 오르기';
+      const { taken, died } = this.hurtPlayer(enemy, enemy.stats.damage * scale, `${enemy.stats.name}(${what})`, false);
+      this.showDamage(player.x, player.y - 190, taken, slam ? '#bfe4ff' : '#ffb47a');
       player.invulnerableUntil = now + PLAYER.invulnerableMs;
-      const push = shove ? BRAM_DUEL.shove.knockback : 1.8;
+      const push = shove ? BRAM_DUEL.shove.knockback : slam ? 1.4 : 1.8;
       player.knockback.set(dirX * ENEMY.knockback * push, dirY * ENEMY.knockback * push * VERTICAL_SPEED_RATIO);
+      if (slam && this.heroHurt.slow(now, FROST_MANE.slam.slowScale, FROST_MANE.slam.slowMs)) this.hud.showCallout('얼음 조각에 발이 묶였다');
       this.hitStop('hurt');
       this.drawHud();
       if (died) this.onPlayerDeath();
@@ -4066,19 +4172,7 @@ export class GameScene extends Phaser.Scene {
     }
     const veil = kind === 'veil';
     const mud = enemy.midBoss === 'swamp-maw';
-    // 차지 패링: 바라보는 8방향(±22.5°)에서 터진 부식의 장막 폭발을 정면으로 받아쳐 장막을 파훼한다(대경직 없음).
-    if (veil && hit && player.alive && !this.dialogue.isOpen) {
-      const c = enemy.character;
-      const heroDir = player.sprite instanceof HeroSprite ? player.sprite.lookDirection : (player.facing < 0 ? 'left' : 'right');
-      if (isUnboundActive(now, this.guard.unboundUntil, isAttackInGuardDirection(heroDir, c.x - player.x, c.y - player.y))) {
-        const awayX = dirX || (c.x >= player.x ? -1 : 1);
-        const awayY = dirY * 0.25;
-        const enemyPushX = Math.sign(c.x - player.x) || -awayX;
-        const enemyPushY = Math.sign(c.y - player.y) * 0.25;
-        this.triggerUnboundCounter(enemy, player.x, player.y - 95, awayX, awayY, enemyPushX, enemyPushY);
-        return;
-      }
-    }
+    // 부식의 장막처럼 바닥에 깔리는 범위 공격은 패링도 차지 패링도 받지 않는다: 회피(무적)나 범위 밖으로 빠져 피한다.
     if (veil) {
       this.cameras.main.shake(320, 0.012);
       this.impacts.screenFlash(0x8a2bd0, 0.18, 260);
@@ -4103,24 +4197,13 @@ export class GameScene extends Phaser.Scene {
 
   /**
    * 시들지 않는 정원지기의 기술이 주인공에게 닿을 때 (combat/undyingGardener.ts). 그림은 encounters/UndyingGardener.ts.
-   *  - 물방울 비: 물빛 원 안이면 맞는다. 막을 수 없고, 회피(무적)나 원 밖으로 빠져 피한다.
-   *  - 물기둥: 범위 안이면 크게 맞고 밀려나 흠뻑 젖어 잠시 느려진다. 회피나 차지 패링(정면)으로 파훼한다.
+   * 둘 다 바닥에 깔리는 범위 공격이라 패링도 차지 패링도 받지 않는다: 회피(무적)나 범위 밖으로 빠져 피한다.
+   *  - 물방울 비: 물빛 원 안이면 맞는다.
+   *  - 물기둥: 범위 안이면 크게 맞고 밀려나 흠뻑 젖어 잠시 느려진다.
+   * 평소의 물줄기 채찍은 보통 공격이라 정밀 패링으로 막힌다(onEnemyStrike).
    */
   private onGardenHazard(enemy: Enemy, kind: 'rain' | 'pillar', hit: boolean, dirX: number, dirY: number): void {
     const player = this.player, now = this.now;
-    const cast = enemy.gardenCast;
-    // 차지 패링: 바라보는 8방향(±22.5°)에서 솟구친 물기둥을 정면으로 받아쳐 흩어 버린다.
-    if (kind === 'pillar' && cast?.center && hit && player.alive && !this.dialogue.isOpen) {
-      const c = cast.center;
-      const heroDir = player.sprite instanceof HeroSprite ? player.sprite.lookDirection : (player.facing < 0 ? 'left' : 'right');
-      if (isUnboundActive(now, this.guard.unboundUntil, isAttackInGuardDirection(heroDir, c.x - player.x, c.y - player.y))) {
-        const body = enemy.character;
-        const awayX = dirX || (body.x >= player.x ? -1 : 1);
-        this.triggerUnboundCounter(enemy, player.x, player.y - 95, awayX, dirY * 0.25,
-          Math.sign(body.x - player.x) || -awayX, Math.sign(body.y - player.y) * 0.25);
-        return;
-      }
-    }
     if (!hit || !player.alive || now < player.invulnerableUntil || this.dialogue.isOpen) return;
     const pillar = kind === 'pillar';
     const scale = pillar ? GARDENER.pillar.damageScale : GARDENER.rain.damageScale;
@@ -4526,6 +4609,14 @@ export class GameScene extends Phaser.Scene {
     this.learnedSkills = result.state.learned;
     this.skillSlots = result.state.slots;
     try { this.storage?.setItem(SKILL_SAVE_KEY, serializeSkills(result.state)); } catch { /* 저장소가 막히면 이번 실행 동안만 */ }
+    // 파쇄 일격처럼 탐색 능력이 딸린 기술은 그 능력도 함께 얻는다(entities/abilities.ts).
+    const ability = SKILLS[id].ability;
+    if (ability) {
+      try {
+        const owned = parseAbilities(this.storage?.getItem(ABILITY_SAVE_KEY) ?? null);
+        this.storage?.setItem(ABILITY_SAVE_KEY, serializeAbilities(learnAbility(owned, ability)));
+      } catch { /* 저장소가 막히면 이번 실행 동안만 */ }
+    }
     this.refreshSkillButtons();
     this.progressEffects.showPopup(this.player.x, this.player.y - 220, `새 기술: ${SKILLS[id].name}`, '#ffe08a');
   }
@@ -4538,28 +4629,28 @@ export class GameScene extends Phaser.Scene {
       urlCompanion: import.meta.env.DEV ? new URLSearchParams(location.search).get('companion') : undefined,
       // 3장 메인 2에서 강길 끝 나루터에 닿은 뒤로 조안은 동료가 아니다(나루터에 서 있다가 나루로 돌아간다).
       left: (id) => id === 'joan' && joanLeftParty(this.quests),
-      // 3장 메인 3: 연못골에서는 카야가 함께 싸운다(저장하지 않는 손님, 연못골을 떠나면 따라오지 않는다).
-      guest: kayaFightsAlong(this.quests, this.mapId) ? 'kaya' : undefined,
+      // 3장 메인 3의 연못골에서는 카야, 4장 메인 1의 고갯길에서는 브람이 함께 싸운다(저장하지 않는 손님, 그 맵을 떠나면 따라오지 않는다).
+      guest: guestCompanion(this.quests, this.mapId),
     });
   }
 
   /**
-   * 함께 싸우는 손님(카야)을 퀘스트 단계에 맞춘다. 골목 끝에 서 있던 카야와 이야기를 마치면 그 자리에서 동료가 되고,
-   * 덩굴을 다 끊은 아침(단계 14)부터는 다시 모닥불 곁의 사람이 된다.
+   * 함께 싸우는 손님(카야·브람)을 퀘스트 단계에 맞춘다. 서 있던 그 사람과 이야기를 마치면 그 자리에서 동료가 되고,
+   * 그 단계가 지나면(카야: 덩굴을 다 끊은 아침, 브람: 야영지) 다시 서 있는 사람이 된다.
    */
   private syncGuestCompanion(): void {
-    const want = kayaFightsAlong(this.quests, this.mapId);
-    if (want && this.companionId !== 'kaya') {
-      const standing = this.npcById('kaya');
+    const want = guestCompanion(this.quests, this.mapId);
+    if (want && this.companionId !== want) {
+      const standing = this.npcById(want);
       const at = standing ? { x: standing.x, y: standing.y } : undefined;
       if (standing) {
         this.interactables = this.interactables.filter(spot => spot !== standing.spot);
         this.npcs = this.npcs.filter(n => n !== standing);
         standing.destroy();
       }
-      this.setCompanion('kaya');
+      this.setCompanion(want);
       if (at && this.companion && this.walkArea.contains(at.x, at.y)) this.companion.placeAt(at.x, at.y);
-    } else if (!want && this.companionId === 'kaya') {
+    } else if (!want && this.companions.guest) {
       this.setCompanion(undefined);
     }
   }
@@ -4748,7 +4839,9 @@ export class GameScene extends Phaser.Scene {
 
   /** 연습 중인 수련의 버튼 둘레에 고리를 반짝인다. 메뉴·대화·연출 중에는 숨긴다. */
   private updateGuideHighlight(): void {
-    const lesson = this.player && !this.opening && !this.traveling && !this.menuOpen() ? activeLesson(this.quests) : undefined;
+    const active = this.player && !this.opening && !this.traveling && !this.menuOpen() ? activeLesson(this.quests) : undefined;
+    // 이야기 중에 배우고 따로 연습 단계가 없는 기술(차지 패링)은 버튼을 반짝이지 않는다.
+    const lesson = active?.pulse === false ? undefined : active;
     const buttons: Record<GuideButton, ActionButton | undefined> = {
       attack: this.attackButton, dodge: this.dodgeButton, block: this.blockButton, item: this.potionButton, resonance: this.resonanceButton,
     };

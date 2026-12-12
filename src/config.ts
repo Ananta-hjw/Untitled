@@ -125,6 +125,19 @@ export const NPC_COMBAT = {
       volley: { shots: 3, gapMs: 140, cooldownMs: 6000 },
       trap: { range: 300, windupMs: 500, cooldownMs: 9000, armMs: 300, lifeMs: 8000, bindMs: 1600, radiusX: 48, radiusY: 24 },
     },
+    /**
+     * 브람(4장 메인 1, 행렬의 늙은 용병): 근접 유형, 무겁고 느리게 크게 친다. 보스도 노린다(entities/companion.ts).
+     * 브람만의 기술 셋:
+     *  - shove 어깨 밀치기: range 안에 붙은 적을 windupMs 뒤 밀쳐 낸다(피해 × damageScale, 밀어내기 push).
+     *  - taunt 호통: range 안의 가장 가까운 적의 시선을 durationMs 동안 자기에게 끈다(보스도 끌린다).
+     *  - intercept 막아서기: 주인공에게 닿으려는 일격 하나를 range 안에서 대신 막는다(cooldownMs마다 한 번, 맞지 않는다).
+     */
+    bram: {
+      hp: 220, damage: 10, style: 'melee', attackRange: 115, hitRange: 150, attackWindupMs: 360, attackMs: 760, attackCooldownMs: 1900,
+      shove: { range: 130, windupMs: 300, cooldownMs: 7000, damageScale: 1.3, push: 420 },
+      taunt: { range: 380, windupMs: 450, cooldownMs: 12000, durationMs: 4500 },
+      intercept: { range: 280, cooldownMs: 16000 },
+    },
   },
 } as const;
 

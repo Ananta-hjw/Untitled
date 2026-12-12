@@ -33,7 +33,7 @@ export const BOSS = {
   parryChainGapMs: 240,
   /** 보스 연타 파훼는 별도 대경직 없이 노란색 게이지 추가 감소(STAGGER.chainBreakDamage = 2)로 일원화한다. */
   parryChainStunMs: 0,
-  /** 차지 패링으로 보스 강공격·장막을 파훼할 때의 반사 피해 배율 (대경직 없음) */
+  /** 차지 패링으로 보스 강공격을 파훼할 때의 반사 피해 배율 (대경직 없음). 장막 같은 바닥 범위 공격은 차지 패링을 받지 않는다. */
   unboundStunMs: 0,
   unboundCounterScale: 1.6,
   phaseTwoAt: 0.5,

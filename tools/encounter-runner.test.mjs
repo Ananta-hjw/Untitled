@@ -12,9 +12,10 @@ import { GARDENER } from '../src/combat/undyingGardener.ts';
 import { MIST_HOLDOUT_ENCOUNTER, HOLDOUT_RELOAD_MS } from '../src/scenes/game/encounters/MistHoldoutFight.ts';
 import { SPRING_HOLDOUT_ENCOUNTER } from '../src/scenes/game/encounters/SpringHoldout.ts';
 import { BRAM_DUEL_ENCOUNTER } from '../src/scenes/game/encounters/BramDuel.ts';
+import { FROST_MANE_ENCOUNTER } from '../src/scenes/game/encounters/FrostMane.ts';
 import { SPRING_WAVES, SPRING_WAVE_GAP_MS } from '../src/story/chapterThreeSides.ts';
 import { SPRING_ARENA } from '../src/world/pondBackwood.ts';
-import { DUEL_ARENA } from '../src/world/frostRidgeRoad.ts';
+import { BEAR_ARENA, DUEL_ARENA, FOOD_CART } from '../src/world/frostRidgeRoad.ts';
 import { HOLDOUT_ARENA } from '../src/world/mistIsland.ts';
 import { BOSS } from '../src/combat/bossPattern.ts';
 import { QUESTS, continueMainQuest } from '../src/story/quests.ts';
@@ -74,9 +75,9 @@ test('지금 맵에 등록된 사건만 등록 순서대로 부르고, 적의 �
   assert.equal(runner.get(b), undefined);
 });
 
-test('습격 무리는 로웬 두 맵, 진흙 아가리는 늪, 정원지기는 연못골, 두 버티기는 안개섬과 뒷숲, 브람과의 결투는 고갯길과 야영지에 등록된다', () => {
+test('습격 무리는 로웬 두 맵, 진흙 아가리는 늪, 정원지기는 연못골, 두 버티기는 안개섬과 뒷숲, 브람과의 결투는 고갯길과 야영지, 서리갈기 곰은 고갯길에 등록된다', () => {
   assert.deepEqual(Object.keys(MAP_ENCOUNTERS).sort(), ['frost-ridge-road', 'mist-island', 'pond-backwood', 'pond-village', 'reed-swamp', 'refugee-camp', 'village', 'village-north']);
-  assert.deepEqual(MAP_ENCOUNTERS['frost-ridge-road'], [BRAM_DUEL_ENCOUNTER]);
+  assert.deepEqual(MAP_ENCOUNTERS['frost-ridge-road'], [BRAM_DUEL_ENCOUNTER, FROST_MANE_ENCOUNTER]);
   assert.deepEqual(MAP_ENCOUNTERS['refugee-camp'], [BRAM_DUEL_ENCOUNTER]);
   assert.deepEqual(MAP_ENCOUNTERS['mist-island'], [MIST_HOLDOUT_ENCOUNTER]);
   assert.deepEqual(MAP_ENCOUNTERS['pond-backwood'], [SPRING_HOLDOUT_ENCOUNTER]);
@@ -668,4 +669,64 @@ test('결투에 이미 다친 채 들어서면 시온의 바닥은 지금 체력
   assert.equal(host.heroFloorNow, 39);
   duel.update(5, 0.016);
   assert.equal(host.scripts.length, 0, '맞기 전에는 끝나지 않는다');
+});
+
+const bearEnemy = (over = {}) => ({
+  midBoss: 'frost-mane', kind: 'frost-mane', stats: { damage: 50 },
+  character: { x: BEAR_ARENA.x, y: BEAR_ARENA.y, hp: 1000, maxHp: 2000, alive: true },
+  cartGoal: undefined, setCartGoal(at) { this.cartGoal = at; }, ...over,
+});
+
+test('서리갈기 곰: 단계 6에 결계 가까이 오면 깨어나 수레를 노리고, 수레를 먹으면 조금 회복하고, 포효에 늑대 둘을 부르며 쓰러지면 늑대도 흩어진다', () => {
+  const host = fakeHost('frost-ridge-road', refugeeAt(6), { hero: { x: 0, y: 0 } });
+  const hurt = [];
+  host.hurtCompanionIn = (inside, source, damage) => { hurt.push({ inside, source, damage }); return false; };
+  const fight = FROST_MANE_ENCOUNTER.create(host);
+  assert.equal(fight.quietMap(), true, '곰과 싸우는 차례에는 고갯길 늑대가 나오지 않는다');
+  fight.update(0, 0.016);
+  assert.equal(host.warnings.length, 0, '멀면 아직');
+  host.heroAt = { x: BEAR_ARENA.x - 300, y: BEAR_ARENA.y };
+  fight.update(0, 0.016);
+  assert.deepEqual(host.warnings, [{ keys: ['frost-mane'], name: '서리갈기 곰' }]);
+  assert.equal(host.warned.spawns[0].midBoss, 'frost-mane');
+  assert.deepEqual(host.warned.options.arena, BEAR_ARENA);
+  assert.equal(host.cleared, 1);
+  const bear = bearEnemy();
+  host.warned.options.spawned(bear);
+  assert.deepEqual(bear.cartGoal, { ...FOOD_CART });
+  assert.ok(fight.owns(bear));
+  // 경고 중이거나 곰이 있으면 다시 깨우지 않는다.
+  host.boss = true;
+  fight.update(10, 0.016);
+  assert.equal(host.warnings.length, 1);
+
+  assert.equal(fight.hazard(bear, 'feast', false, 100), true);
+  assert.equal(bear.character.hp, 1080, '최대 체력의 4%');
+  assert.equal(fight.hazard(bear, 'bear-roar', false, 200), true);
+  const wolves = host.spawned.filter(e => e.kind === 'frost-wolf');
+  assert.equal(wolves.length, 2);
+  for (const w of wolves) assert.ok(fight.owns(w));
+  // 내려찍기: 주인공 피해는 장면이, 브람은 이 사건이 본다.
+  bear.bearCast = { center: { x: 10, y: 20 } };
+  assert.equal(fight.hazard(bear, 'slam', true, 300), false);
+  assert.equal(hurt.length, 1);
+  assert.equal(hurt[0].damage, 50 * 1.6);
+  assert.ok(hurt[0].inside(10, 20) && !hurt[0].inside(10, 400));
+  // 곰이 아닌 적의 기술은 모른다.
+  assert.equal(fight.hazard({ midBoss: 'undying-gardener' }, 'feast', false, 0), false);
+
+  fight.defeated(bear, 400);
+  for (const w of wolves) assert.equal(w.character.alive, false, '늑대는 꼬리를 말고 흩어진다');
+  assert.equal(fight.owns(bear), false);
+});
+
+test('서리갈기 곰은 단계 6이 아니거나 고갯길이 아니면 깨어나지 않는다', () => {
+  for (const [map, step] of [['frost-ridge-road', 5], ['frost-ridge-road', 7], ['refugee-camp', 6]]) {
+    const host = fakeHost(map, refugeeAt(step), { hero: { x: BEAR_ARENA.x, y: BEAR_ARENA.y } });
+    const fight = FROST_MANE_ENCOUNTER.create(host);
+    fight.update(0, 0.016);
+    assert.equal(host.warnings.length, 0, `${map} ${step}`);
+  }
+  assert.deepEqual(FROST_MANE_ENCOUNTER.preloadSpawns(refugeeAt(5), 'frost-ridge-road').map(s => s.key), ['frost-mane', 'frost-wolf']);
+  assert.deepEqual(FROST_MANE_ENCOUNTER.preloadSpawns(refugeeAt(6), 'refugee-camp'), []);
 });

@@ -7,7 +7,7 @@ import type { DialogueLine } from '../../../story/dialogues.ts';
 import type { QuestState } from '../../../story/quests.ts';
 import { findInteractable, talkChoices, type Interactable } from '../../../world/interactables.ts';
 import { isMapId, type MapId } from '../../../world/maps.ts';
-import { doorLock, interactionButton } from '../../../world/interactionButton.ts';
+import { NEEDS_SHATTER_HINT, doorLock, interactionButton } from '../../../world/interactionButton.ts';
 
 /** 모여 있는 사람 하나: 이름표를 밝히거나 흐린다. */
 export interface CrowdPerson {
@@ -118,6 +118,7 @@ export class InteractionSystem<N extends CrowdPerson> {
       case 'ladder-top': host.usePassLadder(true); break;
       case 'ladder-bottom': host.usePassLadder(false); break;
       case 'door': this.enterDoor(target); break;
+      case 'needs-shatter': host.callout(NEEDS_SHATTER_HINT); break;
       case 'inspect':
         if (target.dialogue) host.openDialogue(target);
         else host.callout(target.inspect?.text ?? '');

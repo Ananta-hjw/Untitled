@@ -28,15 +28,18 @@ export const COMPANION = {
 } as const;
 
 /** 함께 다닐 수 있는 동료 */
-export type CompanionId = 'joan' | 'kaya';
+export type CompanionId = 'joan' | 'kaya' | 'bram';
 
 export interface CompanionDef {
   id: CompanionId;
   name: string;
-  /** 전투 프로필(config.ts NPC_COMBAT.profiles): 조안은 긴 노로 싸우는 창술사, 카야는 활과 덫을 쓰는 사냥꾼 프로필이다. */
-  skin: 'joan' | 'kaya';
-  /** 그림: 조안은 자신의 걷기·전투 SD, 카야는 전용 그림이 오기 전까지 다른 사람의 걷기 그림을 빌린다. */
-  visualSkin: 'joan' | 'kaya';
+  /**
+   * 전투 프로필(config.ts NPC_COMBAT.profiles): 조안은 긴 노로 싸우는 창술사, 카야는 활과 덫을 쓰는 사냥꾼,
+   * 브람은 넓은 칼로 막아서고 밀쳐 내는 늙은 용병 프로필이다.
+   */
+  skin: 'joan' | 'kaya' | 'bram';
+  /** 그림: 조안은 자신의 걷기·전투 SD, 카야와 브람은 전투 그림이 오기 전까지 걷기 그림으로 싸운다. */
+  visualSkin: 'joan' | 'kaya' | 'bram';
   height: number;
   role: string;
   /**
@@ -44,11 +47,14 @@ export interface CompanionDef {
    * (3장 메인 3의 카야: 연못골에서만). 보스전 결계 안에서도 물러나지 않고 보스 대신 졸개를 맡는다.
    */
   guest?: boolean;
+  /** 보스(중간 보스 포함)도 노린다 (브람: 행렬의 앞을 막은 곰과 시온 곁에서 맞선다). 없으면 졸개만 맡는다. */
+  fightsBosses?: boolean;
 }
 
 export const COMPANIONS: Record<CompanionId, CompanionDef> = {
   joan: { id: 'joan', name: '조안', skin: 'joan', visualSkin: 'joan', height: 142, role: '동료' },
   kaya: { id: 'kaya', name: '카야', skin: 'kaya', visualSkin: 'kaya', height: 140, role: '연못골의 사냥꾼', guest: true },
+  bram: { id: 'bram', name: '브람', skin: 'bram', visualSkin: 'bram', height: 158, role: '행렬의 늙은 용병', guest: true, fightsBosses: true },
 };
 
 export const COMPANION_SAVE_KEY = 'untitled-rpg.companion';
@@ -90,9 +96,15 @@ export function followPlan(self: { x: number; y: number }, hero: { x: number; y:
   return { kind: 'move', x: dx / distance, y: dy / distance, scale: distance >= COMPANION.runDistance ? COMPANION.runScale : COMPANION.walkScale };
 }
 
-/** 이 적을 노려도 되는지: 살아 있고, 보스(중간 보스 포함)가 아니고, 주인공에게서 leash 안 */
-export function canEngage(enemy: { x: number; y: number; alive: boolean; boss: boolean }, hero: { x: number; y: number }): boolean {
-  return enemy.alive && !enemy.boss && Math.hypot(enemy.x - hero.x, enemy.y - hero.y) <= COMPANION.leash;
+/** 이 적을 노려도 되는지: 살아 있고, 보스(중간 보스 포함)가 아니고(fightsBosses면 보스도), 주인공에게서 leash 안 */
+export function canEngage(enemy: { x: number; y: number; alive: boolean; boss: boolean }, hero: { x: number; y: number }, fightsBosses = false): boolean {
+  return enemy.alive && (fightsBosses || !enemy.boss) && Math.hypot(enemy.x - hero.x, enemy.y - hero.y) <= COMPANION.leash;
+}
+
+/** 막아서기로 동료가 설 자리: 주인공에게서 일격이 오는 쪽(source)으로 stepDistance (바닥 원근으로 세로는 짧게) */
+export function interceptSpot(hero: { x: number; y: number }, source: { x: number; y: number }, stepDistance = 60): { x: number; y: number } {
+  const dx = source.x - hero.x, dy = source.y - hero.y, distance = Math.hypot(dx, dy) || 1;
+  return { x: hero.x + (dx / distance) * stepDistance, y: hero.y + (dy / distance) * stepDistance * 0.6 };
 }
 
 /** 동료가 한 번 칠 때의 피해 (최소 1) */

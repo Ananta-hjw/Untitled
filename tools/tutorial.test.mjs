@@ -2,16 +2,25 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { LESSONS, RANGE_HINTS, activeLesson, lessonToShow, parseSeenLessons, practiceRange, rangeHintToShow, serializeSeenLessons } from '../src/story/tutorial.ts';
 import { QUESTS, currentObjective } from '../src/story/quests.ts';
+import { CHARGE_PARRY_STEP } from '../src/story/chapterFour.ts';
 
-test('전투 가이드 창은 회피 → 막기 → 물약 → 공명 네 가지이고(공격은 창 없음), 각 수련 퀘스트의 연습 단계와 맞물린다', () => {
-  assert.deepEqual(LESSONS.map((l) => l.id), ['dodge', 'parry', 'potion', 'resonance']);
+test('전투 가이드 창은 회피 → 막기 → 물약 → 공명(공격은 창 없음)과 4장의 차지 패링이고, 각 퀘스트의 단계와 맞물린다', () => {
+  assert.deepEqual(LESSONS.map((l) => l.id), ['dodge', 'parry', 'potion', 'resonance', 'charge-parry']);
   const events = { dodge: 'dodge', parry: 'parry', potion: 'item', resonance: 'resonance' };
   const mains = QUESTS.filter((q) => q.main);
   let last = -1;
   for (const lesson of LESSONS) {
     const quest = QUESTS.find((q) => q.id === lesson.quest);
-    assert.ok(quest?.tutorial, lesson.id);
-    assert.equal(currentObjective(quest, { status: 'active', count: 0, step: lesson.step }).event, events[lesson.id], lesson.id);
+    if (lesson.id === 'charge-parry') {
+      // 수련 퀘스트가 아니라 「행렬의 뒤」에서 브람에게 배운다: 그 대화를 마친 단계에 창만 띄우고 버튼은 반짝이지 않는다.
+      assert.equal(quest.id, 'refugee-column');
+      assert.equal(lesson.step, CHARGE_PARRY_STEP);
+      assert.equal(lesson.pulse, false);
+      assert.equal(currentObjective(quest, { status: 'active', count: 0, step: lesson.step - 1 }).npc, 'bram', '바로 앞 단계가 브람과의 대화');
+    } else {
+      assert.ok(quest?.tutorial, lesson.id);
+      assert.equal(currentObjective(quest, { status: 'active', count: 0, step: lesson.step }).event, events[lesson.id], lesson.id);
+    }
     const index = mains.indexOf(quest);
     assert.ok(index > last, `${lesson.id}: 이야기 순서대로`);
     last = index;
@@ -57,4 +66,11 @@ test('본 안내 목록은 저장했다가 그대로 읽고, 깨진 값·모르�
   assert.deepEqual([...parseSeenLessons('["dodge","attack","nope",3]')], ['dodge']);
   assert.equal(parseSeenLessons('{broken').size, 0);
   assert.equal(parseSeenLessons(null).size, 0);
+});
+
+test('막기·공명 안내 창은 아직 배우지 않은 차지 패링을 말하지 않는다', () => {
+  for (const id of ['parry', 'resonance']) {
+    const lesson = LESSONS.find((l) => l.id === id);
+    assert.ok(lesson.pages.flat().every((line) => !line.includes('차지 패링')), id);
+  }
 });

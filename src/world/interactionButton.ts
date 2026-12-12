@@ -20,6 +20,7 @@ export type InteractionUse =
   | 'ladder-top' | 'ladder-bottom' // 고개 쉼터 사다리의 위·아래 자리
   | 'door'            // 문·배·나가기 (travel)
   | 'inspect'         // 살펴보기 (대사가 없으면 알림 글만)
+  | 'needs-shatter'   // 파쇄 일격으로 쳐야 하는 자리: 그 방법만 알린다
   | 'talk';           // 대화 (여럿이 모여 있으면 고르기)
 
 export interface InteractionButton {
@@ -35,6 +36,9 @@ export interface InteractionContext {
   /** 고갯길 사다리가 이미 내려와 있다(맵의 지름길이 열렸다) */
   readonly ladderDown: boolean;
 }
+
+/** 파쇄 일격으로 쳐야 하는 자리에서 살펴보기를 누르면 띄우는 알림 */
+export const NEEDS_SHATTER_HINT = '손으로는 꿈쩍도 않는다 · 기술 칸의 「파쇄」로 내려쳐 보자';
 
 export function interactionButton(target: Interactable, context: InteractionContext): InteractionButton {
   const id = target.id;
@@ -56,10 +60,10 @@ export function interactionButton(target: Interactable, context: InteractionCont
     : passLadder ? ladderLabel : bridgeLever ? '다리 내리기' : leaving ? '나가기' : boat ? '배 타기' : enter ? '들어가기'
     : id === SHRINE_BELL_ID ? '종 울리기' : action === 'inspect' ? '살펴보기' : action === 'rest' ? '쉬기' : action === 'heal' ? '치료받기' : '대화';
   const marker = swampGate ? '창고 뒷문' : swampDeck ? '나무 데크' : passLadder ? '쉼터 사다리' : bridgeLever ? '통나무 다리'
-    : leaving ? '▼ 나가기' : enter ? `▲ ${enter.label}` : target.inspect?.label ?? '···';
+    : leaving ? '▼ 나가기' : enter ? `▲ ${enter.label}` : target.needs === 'shatter' ? '파쇄 일격으로' : target.inspect?.label ?? '···';
   const use: InteractionUse = bridgeLever ? 'bridge' : swampGate || swampDeck ? 'swamp-shortcut'
     : passLadder ? (id === PASS_LADDER_TOP.id ? 'ladder-top' : 'ladder-bottom')
-    : enter && isMapId(enter.to) ? 'door' : target.inspect ? 'inspect' : 'talk';
+    : enter && isMapId(enter.to) ? 'door' : target.needs === 'shatter' ? 'needs-shatter' : target.inspect ? 'inspect' : 'talk';
   return { action, label, marker, badge: leaving ? 'exit' : enter ? 'enter' : 'talk', use };
 }
 

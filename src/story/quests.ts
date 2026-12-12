@@ -1467,7 +1467,7 @@ export const QUESTS: QuestDef[] = [
       { label: '늙은 용병과의 싸움', need: 1, event: 'kill', map: 'frost-ridge-road', encounter: 'bram-duel' },
       { label: '브람과 이야기하기', need: 1, event: 'talk', npc: 'bram', lines: [
         bramLine('브람이다. 저 행렬을 이끌고 있지.'),
-        bramLine('수레 둘을 잃었다. 밤마다 행렬 뒤를 무는 놈들이 있어. 그래서 칼부터 뽑았다.'),
+        bramLine('곡식 자루가 자꾸 사라진다. 밤마다 행렬 뒤를 무는 놈들이 있어. 그래서 칼부터 뽑았다.'),
         hero('시온이에요. 하얀 샘으로 가는 길이었어요.'),
         bramLine('하얀 샘이면 한동안 우리랑 길이 같군.'),
         bramLine('그보다 지금 행렬 앞이 막혔다. 고개 위에 짐승이 하나 버티고 있어. 식량 수레 냄새를 맡았지.'),
@@ -1488,7 +1488,7 @@ export const QUESTS: QuestDef[] = [
       { label: '바위 틈을 둘러싼 서리 늑대', need: 4, event: 'kill', map: 'refugee-camp', monster: 'frost-wolf' },
       { label: '바위 틈에 숨은 사내와 이야기하기', need: 1, event: 'talk', npc: 'deserter-a', lines: [
         narrate('바위 틈', '늑대가 흩어진 바위 틈에 사내 셋이 웅크리고 있다. 해진 군복, 녹슨 칼. 손수레에는 행렬에서 사라진 곡식 자루가 실려 있다.'),
-        desertLine('죽일 거면 빨리 해. 사흘을 굶었어.'),
+        desertLine('죽일 거면 빨리 해. 사흘을 굶다 겨우 집어 왔는데, 한 줌 끓이기도 전에 늑대가 왔어.'),
         narrate('바위 틈', '뒤따라온 브람이 빵 자루를 사내들 발치에 던진다.'),
         bramLine('배고픈 놈 칼은 배를 채우면 내려간다. 다시 행렬 근처에서 보이면 그땐 안 봐준다.'),
         hero('그냥 보내도 돼요?'),
@@ -1498,11 +1498,15 @@ export const QUESTS: QuestDef[] = [
       { label: '아침, 무너진 길 앞의 브람과 이야기하기', need: 1, event: 'talk', npc: 'bram', lines: [
         narrate('야영지 동쪽 길', '밤새 바위와 쓰러진 나무가 무너져 행렬이 갈 동쪽 길을 막았다.'),
         bramLine('돌아갈 길은 사흘이다. 그동안 늑대가 몇 번 올지 모르지.'),
-        bramLine('용병은 길이 막히면 돌아가지 않는다. 길을 낸다.'),
-        bramLine('저 바리케이드로 먼저 해 봐라. 팔로 치지 마라. 발에서 올려.'),
+        bramLine('길을 내기 전에 하나 가르쳐 주마. 어제 곰 앞에서 보니, 넌 받아 내기만 하더군.'),
+        bramLine('막는 칼을 쥔 채 버텨라. 힘이 칼에 다 모였다 싶을 때 놓아. 그 순간 들어오는 놈은 제 힘을 통째로 돌려받는다.'),
+        narrate('야영지 동쪽 길', '브람이 천천히 내리친 칼을 시온이 막은 채 버티다 놓자, 브람의 칼이 튕겨 나갔다. (막기 버튼을 길게 눌렀다 떼면 차지 패링)'),
+        bramLine('그거다. 다만 땅에서 솟는 것, 발밑에 깔리는 것은 칼로 받는 게 아니다. 그건 피해라.'),
+        bramLine('자, 이제 길을 내자. 용병은 길이 막히면 돌아가지 않는다. 큰 바위는 지렛대로 굴린다.'),
+        bramLine('어젯밤 세운 바리케이드를 풀어 지렛대로 쓸 통나무를 내라. 팔로 치지 말고 발에서 올려.'),
       ] },
-      { label: '나무 바리케이드로 연습하기', need: 1, event: 'inspect', spot: 'practice-barricade', map: 'refugee-camp' },
-      { label: '무너진 바위 더미 깨기', need: 1, event: 'inspect', spot: 'camp-rockfall', map: 'refugee-camp' },
+      { label: '나무 바리케이드를 풀어 지렛대 내기', need: 1, event: 'inspect', spot: 'practice-barricade', map: 'refugee-camp' },
+      { label: '무너진 바위 더미 치우기', need: 1, event: 'inspect', spot: 'camp-rockfall', map: 'refugee-camp' },
       { label: '브람에게 길이 열렸다고 알리기', need: 1, event: 'talk', npc: 'bram', lines: [
         bramLine('…됐다. 수레가 지나간다.'),
         bramLine('그 칼, 몸으로 익힌 건 잊히지 않는다. 권능 같은 건 필요 없어.'),
@@ -1522,10 +1526,9 @@ export const QUESTS: QuestDef[] = [
     // 단계: 0 바퀴 자국 · 1 늑대 셋 · 2 피오 · 3 브람 · 4 결투 · 5 브람 · 6 곰 · 7 브람(야영지) · 8 수레 자국 · 9 늑대 넷 · 10 탈영병 · 11 브람 · 12 바리케이드 · 13 바위 더미 · 14 브람
     remindersByStep: {
       bram: [
-        { steps: [6, 6], lines: [bramLine('짐승은 고개 위, 식량 수레 곁이다. 앞을 막아라.')] },
         { steps: [8, 9], lines: [bramLine('뒤쪽에서 소리가 났다. 수레 자국을 봐 다오. 나는 앞을 지킨다.')] },
-        { steps: [12, 12], lines: [bramLine('바리케이드부터. 발에서 올려라.')] },
-        { steps: [13, 13], lines: [bramLine('이제 진짜 바위다. 같은 칼이야.')] },
+        { steps: [12, 12], lines: [bramLine('바리케이드를 풀어 지렛대부터 내라. 발에서 올려라.')] },
+        { steps: [13, 13], lines: [bramLine('바위는 사내들이 굴린다. 넌 받침돌만 깨라. 같은 칼이야.')] },
       ],
     },
     done: [narrate('피난민 야영지', '모닥불 곁에서 피오가 막대기를 칼처럼 쥐고 시온의 자세를 흉내 냈다.')],

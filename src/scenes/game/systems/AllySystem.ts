@@ -34,8 +34,8 @@ export interface AllyHost {
   readonly enemies: readonly Enemy[];
   /** 축복할 아군(주인공 다음, id 1부터): 싸울 수 있는 수비대, 그다음 동료 */
   allyNpcs(): Npc[];
-  /** 아군의 일격·화살이 적에게 닿았다(피해, 처치, 경험치는 장면이 주인공의 일격과 같은 길로 처리한다) */
-  strike(npc: Npc, enemy: Enemy, damage: number, time: number): void;
+  /** 아군의 일격·화살이 적에게 닿았다(피해, 처치, 경험치는 장면이 주인공의 일격과 같은 길로 처리한다). push는 밀어내는 힘 */
+  strike(npc: Npc, enemy: Enemy, damage: number, time: number, push?: number): void;
   popup(x: number, y: number, text: string, color: string): void;
   dust(x: number, y: number, count: number, time: number, spread: number): void;
 }
@@ -54,6 +54,8 @@ export class AllySystem {
   readonly boundUntil = new Map<Enemy, number>();
   /** 주인공이 축복받은 동안의 끝 시각 */
   blessUntil = 0;
+  /** 호통(브람)에 시선이 끌린 적: 누구를 노리는지와 풀리는 게임 시각 */
+  readonly taunts = new Map<Enemy, { npc: Npc; until: number }>();
   private shotGraphics?: Phaser.GameObjects.Graphics;
   private trapGraphics?: Phaser.GameObjects.Graphics;
   private blessGround?: Phaser.GameObjects.Graphics;
@@ -97,7 +99,33 @@ export class AllySystem {
       },
       bless: (allyId) => this.bless(allyId, time),
       trap: (x, y) => this.placeTrap(npc, x, y, time),
+      // 어깨 밀치기(브람): 세게 치고 멀리 밀어낸다(보스는 장면이 조금만 민다).
+      shove: (id, damage, push) => {
+        const enemy = this.host.enemies[id];
+        if (!enemy) return;
+        this.host.strike(npc, enemy, damageOf(enemy, damage), time, push);
+        this.host.popup(npc.x, npc.y - 190, '밀치기', '#ffd9a0');
+        this.host.dust(enemy.character.x, enemy.character.y, 6, time, 60);
+      },
+      // 호통(브람): 그 적이 durationMs 동안 이 사람을 노린다.
+      taunt: (id, durationMs) => {
+        const enemy = this.host.enemies[id];
+        if (!enemy || !enemy.character.alive) return;
+        this.taunts.set(enemy, { npc, until: time + durationMs });
+        this.host.popup(npc.x, npc.y - 200, '호통!', '#ffb47a');
+      },
     };
+  }
+
+  /** 호통에 시선이 끌려 이 적이 지금 노리는 아군 (없거나 풀렸거나 그 아군이 싸울 수 없으면 undefined) */
+  tauntedBy(enemy: Enemy, now: number): Npc | undefined {
+    const taunt = this.taunts.get(enemy);
+    if (!taunt) return undefined;
+    if (now >= taunt.until || !enemy.character.alive || !taunt.npc.canFight || !taunt.npc.visible) {
+      this.taunts.delete(enemy);
+      return undefined;
+    }
+    return taunt.npc;
   }
 
   /** 보조 유형이 축복할 아군 목록. id 0은 주인공, 1부터는 싸우는 아군(수비대·동료) 순서. bless가 같은 순서로 찾는다. */

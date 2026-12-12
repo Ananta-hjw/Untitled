@@ -126,6 +126,10 @@ export interface EncounterHost<E> {
   standNpc(id: string, at: Point | undefined): void;
   /** 화면 UI를 숨기고 짧은 연출 대본을 한다. 끝나면(건너뛰어도) finish */
   playScript(steps: OpeningStep[], finish: () => void): void;
+
+  // ---- 4장 서리갈기 곰 (encounters/FrostMane.ts)
+  /** 범위(inside) 안의 싸우는 동료가 source 쪽에서 damage만큼 맞는다. 맞은 동료가 있으면 true */
+  hurtCompanionIn(inside: (x: number, y: number) => boolean, source: Point, damage: number): boolean;
 }
 
 export interface Encounter<E> {

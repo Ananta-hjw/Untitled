@@ -169,3 +169,12 @@ test('빈 체인·헛막기 상태는 매번 새 객체다', () => {
   assert.notEqual(a.parryChain, b.parryChain);
   assert.notEqual(a.parryWhiff, b.parryWhiff);
 });
+
+test('차지 패링을 아직 배우지 않았으면(canCharge false) 막기를 길게 눌러도 모으지 않고, 짧은 패링 창만 연다', () => {
+  const g = new HeroGuard();
+  assert.equal(g.startParry(0, false), BLOCK.windowMs);
+  assert.equal(g.charging, false);
+  assert.equal(g.holdCharge(BLOCK.chargeHoldMs + 10), false);
+  assert.equal(g.releaseCharge(BLOCK.chargeHoldMs + 20, false), 'none');
+  assert.equal(g.unboundUntil, 0);
+});

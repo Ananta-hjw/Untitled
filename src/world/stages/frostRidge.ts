@@ -1,6 +1,6 @@
 // 4장 메인 1 「행렬의 뒤」의 맵 연출 (docs/story-chapter4.md): 서릿재 고갯길과 피난민 야영지.
 // 수레(뒤집힌 수레, 식량 수레, 야영지 수레 셋)는 페른의 수레 그림을, 모닥불은 연못골 모닥불 그림을 빌린다.
-// 나무 바리케이드는 아직 그림이 없어 코드로 그린다. 사람들은 단계마다 chapterFourNpcs가 고르고 여기서 맞춘다.
+// 나무 바리케이드는 아직 그림이 없어 코드로 그린다. 동쪽 길의 바위 더미는 무너진 아침부터 치우기 전까지만 그리고 막는다. 사람들은 단계마다 chapterFourNpcs가 고르고 여기서 맞춘다.
 import type Phaser from 'phaser';
 import fernCartDamagedUrl from '../../assets/village/rowen/fern-cart-damaged.webp?url';
 import fernCartRepairedUrl from '../../assets/village/rowen/fern-cart-repaired.webp?url';
@@ -8,9 +8,10 @@ import fireUrl from '../../assets/maps/pond-village/odel-campfire.webp?url';
 import fireData from '../../assets/maps/pond-village/odel-campfire-frames.json';
 import { preloadNpcs } from '../../entities/Npc';
 import type { StageContext } from '../../scenes/game/GameContext';
-import { CHAPTER_FOUR_CAST, PIO_RUN_PATH, chapterFourNpcs, refugeeStep } from '../../story/chapterFour';
+import { CHAPTER_FOUR_CAST, PIO_RUN_PATH, chapterFourNpcs, refugeeStep, rockfallStands } from '../../story/chapterFour';
 import { FOOD_CART, OVERTURNED_CART } from '../frostRidgeRoad';
-import { CAMP_CARTS, CAMP_FIRE, PRACTICE_BARRICADE } from '../refugeeCamp';
+import { CAMP_CARTS, CAMP_FIRE, PRACTICE_BARRICADE, ROCKFALL_FOOTPRINT, ROCKFALL_ROCKS } from '../refugeeCamp';
+import { propObstacles } from '../villageLayout';
 import type { MapStage, StageDefinition } from './MapStage';
 
 const CART_DAMAGED = 'fern-cart-damaged';
@@ -71,7 +72,7 @@ export const FROST_RIDGE_STAGE: StageDefinition = {
   },
 };
 
-/** 피난민 야영지: 모닥불과 둘러선 수레 셋, 연습용 나무 바리케이드(길을 낸 뒤 치운다), 단계마다 바뀌는 사람들 */
+/** 피난민 야영지: 모닥불과 둘러선 수레 셋, 늑대를 막는 나무 바리케이드(풀어 지렛대로 쓴 뒤 치운다), 단계마다 바뀌는 사람들 */
 export const REFUGEE_CAMP_STAGE: StageDefinition = {
   id: 'refugee-camp',
   preload(scene) {
@@ -88,6 +89,14 @@ export const REFUGEE_CAMP_STAGE: StageDefinition = {
       const lit = fireData.frames[1]!;
       objects.push(scene.add.image(CAMP_FIRE.x, CAMP_FIRE.y, CAMP_FIRE_TEXTURE, lit.name).setOrigin(lit.originX, lit.originY)
         .setDepth(CAMP_FIRE.y).setScale(.36).setName('camp-fire'));
+    }
+    // 동쪽 길을 막은 바위 더미: 밤새 무너진 뒤(단계 11)부터 치우기 전까지 그리고 막는다(치우면 맵을 다시 열어 없앤다).
+    if (rockfallStands(ctx.quests)) {
+      for (const rock of ROCKFALL_ROCKS) {
+        const image = scene.add.image(rock.x, rock.y, 'village-props', rock.frame).setOrigin(.5, 1).setDepth(rock.y).setName(`camp-rockfall-${rock.frame}`);
+        objects.push(image.setScale(rock.width / image.width));
+      }
+      ctx.addObstacles([...propObstacles(ROCKFALL_ROCKS), { ...ROCKFALL_FOOTPRINT }]);
     }
     const barricade = drawBarricade(scene);
     objects.push(barricade);

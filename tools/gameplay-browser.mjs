@@ -75,7 +75,7 @@ async function load(map = 'south-field', { guide = false } = {}) {
     }
   }
   await evaluate('window.__game.loop.sleep()');
-  if (!guide) await evaluate(`(() => { const all = ['attack-range', 'dodge', 'parry', 'parry-range', 'potion', 'resonance'];
+  if (!guide) await evaluate(`(() => { const all = ['attack-range', 'dodge', 'parry', 'parry-range', 'potion', 'resonance', 'charge-parry'];
     __saves.setItem('untitled-rpg.guide', JSON.stringify(all)); window.__game.scene.getScene('game').seenLessons = new Set(all); return true; })()`);
 }
 
@@ -3668,7 +3668,7 @@ test('초반 전투 가이드: 공격 수련은 창 없이 칼이 닿는 범위�
   assert.equal(result.again, false, '한 번 본 안내는 다시 뜨지 않는다');
   assert.equal(result.parry.open, true);
   assert.equal(result.parry.title, '막기 · 패링');
-  assert.match(result.parry.badge, /전투 가이드 2\/4 · 루안/);
+  assert.match(result.parry.badge, /전투 가이드 2\/5 · 루안/);
   assert.equal(result.parry.pages, result.parry.pageCount, '쪽마다 한 번씩 눌러 넘긴다');
   assert.equal(result.secondPage, 1, 'Enter·E로도 다음 쪽으로');
   assert.deepEqual(result.parry.range, { open: true, shape: 'parry', title: '막을 수 있는 방향' }, '안내 창 뒤에 막는 방향을 그린다');
@@ -7142,6 +7142,15 @@ test('2단 패링(내상·회복), 헛막기 연타, 차지 패링, 보스 산�
     const shrunkWindow = s.activePerfectWindowMs < BLOCK.whiffPerfectWindowsMs[0];
 
     // 4) 차지 패링: chargeHoldMs 충전 후 해제 → unboundUntil 활성, 공격 시 반사 피해 + 3단 흡수 (대경직 없음)
+    //    4장 「행렬의 뒤」에서 브람에게 배운 뒤에만 모은다(chargeParryLearned). 배우기 전에는 길게 눌러도 모으지 않는다.
+    s.blockButton.isDown = false;
+    s.now += BLOCK.cooldownMs + 50;
+    s.parryReadyAt = 0; s.blockNeedsRelease = false;
+    s.blockButton.pressed = true; s.blockButton.isDown = true; s.updatePlayer(s.now, 0);
+    s.now += BLOCK.chargeHoldMs + 20; s.updatePlayer(s.now, 0);
+    s.blockButton.isDown = false; s.updatePlayer(s.now, 0);
+    const lockedBeforeBram = !(s.unboundUntil > s.now);
+    s.quests = { ...s.quests, 'refugee-column': { status: 'done', count: 0 } };
     s.blockButton.isDown = false;
     s.now += BLOCK.cooldownMs + 50;
     s.parryReadyAt = 0; s.blockNeedsRelease = false;
@@ -7170,7 +7179,7 @@ test('2단 패링(내상·회복), 헛막기 연타, 차지 패링, 보스 산�
     return {
       volleyParried, volleyShots, volleyDx, volleyHit,
       imperfectInternal, afterWhiff, shrunkWindow,
-      unboundArmed, unboundWorked,
+      unboundArmed, unboundWorked, lockedBeforeBram,
       armorBeforeFourth, armorAfterFourth, feetAfterCap,
     };
   })()`);
@@ -7181,6 +7190,7 @@ test('2단 패링(내상·회복), 헛막기 연타, 차지 패링, 보스 산�
   assert.equal(result.imperfectInternal, true, '불완전 막기 내상 적용');
   assert.equal(result.afterWhiff, 1, '헛막기 누적');
   assert.equal(result.shrunkWindow, true, '연타 시 정밀 창 축소');
+  assert.equal(result.lockedBeforeBram, true, '브람에게 배우기 전에는 차지 패링이 모이지 않는다');
   assert.equal(result.unboundArmed, true, '차지 패링 방출 창 활성');
   assert.equal(result.unboundWorked, true, '차지 패링 발동');
   assert.equal(result.armorBeforeFourth, 0);

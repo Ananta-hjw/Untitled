@@ -5489,14 +5489,37 @@
    "errors": []
   }
  },
+ "행렬의 뒤 곰": {
+  "frost-ridge-road": {
+   "map": "frost-ridge-road",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "pond-village@0,260": null,
+    "refugee-camp@3362,1820": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "frost-ridge"
+   ],
+   "companion": "bram",
+   "shade": false,
+   "errors": []
+  }
+ },
  "행렬의 뒤 야영지 밤": {
   "refugee-camp": {
    "map": "refugee-camp",
    "npcs": [
     "bram[progress]",
     "hanna",
-    "orsa",
-    "pio"
+    "orsa"
    ],
    "enemies": [
     "frost-wolf",
@@ -5535,6 +5558,34 @@
    "spots": [
     "story-practice-barricade"
    ],
+   "doors": [],
+   "exits": {
+    "frost-ridge-road@0,1500": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "refugee-camp"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "행렬의 뒤 길이 열림": {
+  "refugee-camp": {
+   "map": "refugee-camp",
+   "npcs": [
+    "bram[target]",
+    "hanna",
+    "orsa",
+    "pio"
+   ],
+   "enemies": [],
+   "spots": [],
    "doors": [],
    "exits": {
     "frost-ridge-road@0,1500": null

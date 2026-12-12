@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import type { Enemy } from '../../../combat/Enemy';
 import { NPC_COMBAT, PLAYER_SPEED } from '../../../config';
 import {
-  COMPANION, COMPANIONS, COMPANION_SAVE_KEY, canEngage, companionNpcDef, followPlan, followSpot, isCompanionId, parseCompanion,
+  COMPANION, COMPANIONS, COMPANION_SAVE_KEY, canEngage, companionNpcDef, followPlan, followSpot, interceptSpot, isCompanionId, parseCompanion,
   type CompanionId,
 } from '../../../entities/companion';
 import { Npc, type NpcCombatActs } from '../../../entities/Npc';
@@ -115,6 +115,18 @@ export class CompanionSystem {
     return c && c.visible && c.canFight ? [c] : [];
   }
 
+  /**
+   * 막아서기(브람): 주인공에게 닿으려는 일격(source 쪽에서 오는)을 곁의 동료가 대신 막을 수 있으면, 그 동료를 주인공과 일격 사이로
+   * 옮겨 세우고 돌려준다. 막아서기 기술이 없거나 쉴 차례이거나 멀면 undefined.
+   */
+  intercept(now: number, source: { x: number; y: number }): Npc | undefined {
+    const c = this.npc;
+    if (!c || !c.visible || !c.intercept(now, this.host.hero, source)) return undefined;
+    const at = interceptSpot(this.host.hero, source);
+    if (this.host.walkArea.contains(at.x, at.y) && this.host.canStand(at.x, at.y)) c.placeAt(at.x, at.y);
+    return c;
+  }
+
   /** 주인공이 패링·저스트 회피로 휘청이게 한 적을 동료가 먼저 노린다. */
   focus(enemy: Enemy, now: number): void {
     if (this.npc) this.focusOn = { enemy, until: now + COMPANION.focusMs };
@@ -139,8 +151,9 @@ export class CompanionSystem {
     const hero = this.host.hero;
     const focus = this.focusOn && time < this.focusOn.until && this.focusOn.enemy.character.alive ? this.focusOn.enemy : undefined;
     if (!focus) this.focusOn = undefined;
+    const fightsBosses = !!this.id && !!COMPANIONS[this.id].fightsBosses;
     const targets = frame.enemies.map((e, id) => {
-      const ok = canEngage({ x: e.character.x, y: e.character.y, alive: e.character.alive && e.state !== 'dead' && !e.untouchable, boss: e.boss || !!e.midBoss }, hero);
+      const ok = canEngage({ x: e.character.x, y: e.character.y, alive: e.character.alive && e.state !== 'dead' && !e.untouchable, boss: e.boss || !!e.midBoss }, hero, fightsBosses);
       return { id, x: e.character.x, y: e.character.y, alive: ok && (!focus || e === focus), attacking: e.state === 'windup' };
     });
     const near = targets.some((t) => t.alive && Math.hypot(t.x - c.x, t.y - c.y) <= NPC_COMBAT.engageRadius);

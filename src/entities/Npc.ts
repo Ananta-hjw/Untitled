@@ -3,7 +3,7 @@ import { npcStoryAction, preloadNpcStoryActions, registerNpcStoryActions, type S
 import innSleepUrl from '../assets/characters/fog-innkeeper/sleepwalk.webp?url';
 import innSleepFrames from '../assets/characters/fog-innkeeper/sleepwalk-frames.json';
 import { NPC_COMBAT } from '../config';
-import { blessDamageScale, isFighterSkin, NpcFighter, type NpcCombatAlly, type NpcCombatPose, type NpcCombatTarget } from './npcCombat';
+import { blessDamageScale, fighterSkills, isFighterSkin, NpcFighter, type NpcCombatAlly, type NpcCombatPose, type NpcCombatTarget } from './npcCombat';
 
 import type { Interactable } from '../world/interactables';
 import type { QuestMarker } from '../story/quests';
@@ -27,6 +27,10 @@ export interface NpcCombatActs {
   bless?: (allyId: number) => void;
   /** 덫을 놓았다(카야). */
   trap?: (x: number, y: number) => void;
+  /** 어깨로 밀쳐 냈다(브람): damage는 밀치기 피해, push는 밀어내는 힘 */
+  shove?: (id: number, damage: number, push: number) => void;
+  /** 호통으로 그 적의 시선을 durationMs 동안 끌었다(브람). */
+  taunt?: (id: number, durationMs: number) => void;
 }
 
 const FALLEN_SOLDIER = 'npc-soldier-fallen';
@@ -420,6 +424,22 @@ export class Npc extends Phaser.GameObjects.Container {
     }
     if (plan.trap) acts.trap?.(plan.trap.x, plan.trap.y);
     if (plan.bless !== undefined) acts.bless?.(plan.bless);
+    const skills = fighterSkills(this.fighter.skin);
+    if (plan.shove !== undefined && skills.shove) {
+      if (acts.shove) acts.shove(plan.shove, damage * skills.shove.damageScale, skills.shove.push);
+      else acts.strike(plan.shove, damage * skills.shove.damageScale);
+    }
+    if (plan.taunt !== undefined && skills.taunt) acts.taunt?.(plan.taunt, skills.taunt.durationMs);
+  }
+
+  /** 막아서기(브람, entities/npcCombat.ts): 주인공에게 닿으려는 일격을 대신 막는다. 막았으면 true (막는 자세로 돌아선다). */
+  intercept(now: number, hero: { x: number; y: number }, source: { x: number; y: number }): boolean {
+    if (!this.fighter || !this.canFight || !this.fighter.intercept(now, this, hero)) return false;
+    const dx = source.x - this.x, dy = source.y - this.y, distance = Math.hypot(dx, dy) || 1;
+    this.fighter.facingX = dx / distance;
+    this.fighter.facingY = dy / distance;
+    this.showCombat('guard');
+    return true;
   }
 
   private showKayaCombat(now: number, plan: ReturnType<NpcFighter['step']>): boolean {

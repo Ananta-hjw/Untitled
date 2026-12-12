@@ -75,8 +75,10 @@ const SCENARIOS = [
   ['행렬의 뒤 수레 늑대', mainAt('refugee-column', 1), ['frost-ridge-road', 'pond-village']],
   ['행렬의 뒤 결투 앞', mainAt('refugee-column', 4), ['frost-ridge-road']],
   ['행렬의 뒤 결투 뒤',mainAt('refugee-column', 5), ['frost-ridge-road']],
+  ['행렬의 뒤 곰', mainAt('refugee-column', 6), ['frost-ridge-road']],
   ['행렬의 뒤 야영지 밤', mainAt('refugee-column', 9), ['refugee-camp']],
   ['행렬의 뒤 바리케이드', mainAt('refugee-column', 12), ['refugee-camp']],
+  ['행렬의 뒤 길이 열림', mainAt('refugee-column', 14), ['refugee-camp']],
 ];
 
 // ---------------------------------------------------------------- 지문

@@ -177,7 +177,7 @@ test('카야(원거리)는 쉴 차례마다 덫을 적의 발치에 놓고, 연�
   const { fighterSkills, insideTrap } = await import('../src/entities/npcCombat.ts');
   const { volley, trap } = fighterSkills('kaya');
   assert.ok(volley && trap, '카야만의 기술 둘');
-  assert.deepEqual(fighterSkills('joan'), { volley: undefined, trap: undefined }, '조안은 고유 기술이 없다');
+  assert.deepEqual(fighterSkills('joan'), { volley: undefined, trap: undefined, shove: undefined, taunt: undefined, intercept: undefined }, '조안은 고유 기술이 없다');
   const kaya = new NpcFighter('kaya');
   const foe = { id: 7, x: 240, y: 0, alive: true, attacking: false };
   const traps = [], volleys = [], shots = [];

@@ -135,6 +135,7 @@ test('끝 연출: 첫 싸움은 피오와 한나가 끼어들고, 표식 말은 
   const says = steps => steps.filter(s => s.type === 'say').flatMap(s => s.lines.map(l => l.text)).join('\n');
   const first = bramDuelEndSteps('lost', false, false, at, hero);
   assert.match(says(first), /그 형이 늑대를 쫓아 줬어요/);
+  assert.match(says(first), /바퀴가 빠져서 우리 수레만 뒤처졌어요/, '피오가 수레가 왜 혼자 뒤집혔는지 말한다');
   assert.match(says(first), /그 칼, 어디서 본 버릇인데/);
   assert.doesNotMatch(says(first), /용병단 표식/);
   assert.match(says(bramDuelEndSteps('won', false, true, at, hero)), /용병단 표식/);

@@ -18,17 +18,27 @@ export interface CombatPlan {
   strike?: number; shot?: { id: number; travelMs: number; volley?: { shots: number; gapMs: number } }; bless?: number;
   /** 덫을 놓은 자리(카야). 장면이 덫을 그리고, 밟은 적을 묶는다. */
   trap?: Point;
+  /** 어깨로 밀쳐 낸 적(브람). 장면이 피해를 주고 멀리 밀어낸다. */
+  shove?: number;
+  /** 호통으로 시선을 끈 적(브람). 장면이 그동안 그 적이 이 사람을 노리게 한다. */
+  taunt?: number;
 }
 
 /** 그 사람만의 기술: 짧은 연사 (config.ts NPC_COMBAT.profiles.kaya) */
 export interface VolleyRules { shots: number; gapMs: number; cooldownMs: number }
 /** 그 사람만의 기술: 덫 놓기 */
 export interface TrapRules { range: number; windupMs: number; cooldownMs: number; armMs: number; lifeMs: number; bindMs: number; radiusX: number; radiusY: number }
+/** 그 사람만의 기술(브람): 어깨 밀치기, 호통, 막아서기 */
+export interface ShoveRules { range: number; windupMs: number; cooldownMs: number; damageScale: number; push: number }
+export interface TauntRules { range: number; windupMs: number; cooldownMs: number; durationMs: number }
+export interface InterceptRules { range: number; cooldownMs: number }
+
+export interface FighterSkills { volley?: VolleyRules; trap?: TrapRules; shove?: ShoveRules; taunt?: TauntRules; intercept?: InterceptRules }
 
 /** 프로필에 적힌 고유 기술 (없으면 undefined) */
-export function fighterSkills(skin: FighterSkin): { volley?: VolleyRules; trap?: TrapRules } {
-  const p: { hp: number; volley?: VolleyRules; trap?: TrapRules } = NPC_COMBAT.profiles[skin];
-  return { volley: p.volley, trap: p.trap };
+export function fighterSkills(skin: FighterSkin): FighterSkills {
+  const p: { hp: number } & FighterSkills = NPC_COMBAT.profiles[skin];
+  return { volley: p.volley, trap: p.trap, shove: p.shove, taunt: p.taunt, intercept: p.intercept };
 }
 
 /** 덫이 이 자리를 덮는지 (바닥 타원) */
@@ -123,8 +133,17 @@ export class NpcFighter {
   private invulnerableUntil = 0;
   /** 긴 무기: 공격할 수 있는데 붙어 있기 시작한 때 */
   private crowdedSince?: number;
-  private readonly skills: { volley?: VolleyRules; trap?: TrapRules };
+  private readonly skills: FighterSkills;
   private volleyReadyAt = 0;
+  /** 어깨 밀치기: 이번 공격이 밀치기인지, 다음에 쓸 수 있는 때 */
+  private shoving = false;
+  private shoveReadyAt = 0;
+  /** 호통: 외치는 때, 노린 적, 다음에 쓸 수 있는 때 */
+  private tauntAt?: number;
+  private tauntTargetId?: number;
+  private tauntReadyAt = 0;
+  /** 막아서기를 다시 쓸 수 있는 때 */
+  private interceptReadyAt = 0;
   private trapReadyAt = 0;
   private trapAt?: number;
   private trapSpot?: Point;
@@ -143,7 +162,7 @@ export class NpcFighter {
 
   get maxHp(): number { return NPC_COMBAT.profiles[this.skin].hp; }
 
-  injure(): void { this.hp = 0; this.pose = 'injured'; this.strikeAt = undefined; this.blessAt = undefined; this.trapAt = undefined; }
+  injure(): void { this.hp = 0; this.pose = 'injured'; this.strikeAt = undefined; this.blessAt = undefined; this.trapAt = undefined; this.tauntAt = undefined; }
 
   /** 보조 유형의 축복을 받는다(기도한 쪽이 아니라 받는 쪽). 겹치지 않고 끝나는 때만 새로 정한다. */
   receiveBlessing(now: number): void { if (this.hp > 0) this.blessedUntil = now + BLESS_DURATION_MS; }
@@ -160,7 +179,8 @@ export class NpcFighter {
         const target = targets.find(t => t.id === this.targetId && t.alive);
         const distance = target ? Math.hypot(target.x-position.x, target.y-position.y) : Infinity;
         if (target && distance <= this.reach.hitRange && clear(target)) {
-          if (this.rules.shotSpeed) {
+          if (this.shoving) plan.shove = target.id;
+          else if (this.rules.shotSpeed) {
             plan.shot = { id: target.id, travelMs: shotTravelMs(distance, this.rules.shotSpeed) };
             // 짧은 연사: 쉴 차례가 끝났으면 이번 화살을 여러 발로 이어 쏜다.
             const volley = this.skills.volley;
@@ -171,6 +191,13 @@ export class NpcFighter {
           } else plan.strike = target.id;
         }
         this.strikeAt = undefined;
+        this.shoving = false;
+      }
+      if (this.tauntAt !== undefined && now >= this.tauntAt) {
+        const target = targets.find(t => t.id === this.tauntTargetId && t.alive);
+        if (target) plan.taunt = target.id;
+        this.tauntAt = undefined;
+        this.tauntTargetId = undefined;
       }
       if (this.trapAt !== undefined && now >= this.trapAt) {
         if (this.trapSpot) plan.trap = { ...this.trapSpot };
@@ -192,6 +219,7 @@ export class NpcFighter {
     // 축복은 싸움 중에만(노릴 적이 있을 때) 건다.
     if (this.startBlessing(now, position, allies, clear)) { plan.pose = 'attack'; return plan; }
     if (this.startTrap(now, position, target)) { plan.pose = 'attack'; return plan; }
+    if (this.startTaunt(now, position, target)) { plan.pose = 'attack'; return plan; }
     const dx = target.x-position.x, dy = target.y-position.y, distance = Math.hypot(dx, dy) || 1;
     this.facingX = dx / distance; this.facingY = dy / distance;
     if (now < this.guardUntil) return plan;
@@ -210,7 +238,11 @@ export class NpcFighter {
       this.crowdedSince = undefined;
       this.pose = plan.pose = 'attack';
       this.targetId = target.id;
-      this.strikeAt = now + this.reach.attackWindupMs;
+      // 어깨 밀치기(브람): 쉴 차례가 끝났고 바짝 붙어 있으면 이번 공격은 짧게 준비해 밀쳐 낸다.
+      const shove = this.skills.shove;
+      this.shoving = !!shove && now >= this.shoveReadyAt && distance <= shove.range;
+      if (this.shoving) this.shoveReadyAt = now + shove!.cooldownMs;
+      this.strikeAt = now + (this.shoving ? shove!.windupMs : this.reach.attackWindupMs);
       this.until = now + this.reach.attackMs;
       this.readyAt = now + this.reach.attackCooldownMs;
     } else if (tooClose) {
@@ -233,6 +265,43 @@ export class NpcFighter {
     this.until = now + Math.max(trap.windupMs, this.reach.attackMs);
     this.trapReadyAt = now + trap.cooldownMs;
     if (distance > 0) { this.facingX = dx / distance; this.facingY = dy / distance; }
+    return true;
+  }
+
+  /** 호통(브람): 쉴 차례가 끝났고 노리는 적이 range 안이면 외치기 시작한다(windupMs 뒤 그 적의 시선을 끈다). */
+  private startTaunt(now: number, position: Point, target: NpcCombatTarget): boolean {
+    const taunt = this.skills.taunt;
+    if (!taunt || now < this.tauntReadyAt || now < this.readyAt || this.tauntAt !== undefined) return false;
+    const dx = target.x-position.x, dy = target.y-position.y, distance = Math.hypot(dx, dy);
+    if (distance > taunt.range) return false;
+    this.pose = 'attack';
+    this.tauntAt = now + taunt.windupMs;
+    this.tauntTargetId = target.id;
+    this.until = now + Math.max(taunt.windupMs, this.reach.attackMs * 0.6);
+    this.tauntReadyAt = now + taunt.cooldownMs;
+    if (distance > 0) { this.facingX = dx / distance; this.facingY = dy / distance; }
+    return true;
+  }
+
+  /** 호통의 규칙 (없으면 undefined): 장면이 시선을 끄는 시간을 읽는다 */
+  get tauntRules(): TauntRules | undefined { return this.skills.taunt; }
+
+  /**
+   * 막아서기(브람): 주인공(hero)에게 닿으려는 일격을 대신 막을 수 있으면 막고 true. 쓰러져 있거나, 맞는 중이거나,
+   * 주인공이 range 밖이거나, 쉴 차례면 false. 막으면 잠깐 막는 자세로 서고 다음 공격까지 조금 쉰다.
+   */
+  intercept(now: number, position: Point, hero: Point): boolean {
+    const rules = this.skills.intercept;
+    if (!rules || this.hp <= 0 || now < this.interceptReadyAt || (this.pose === 'hit' && now < this.until)) return false;
+    if (Math.hypot(hero.x-position.x, hero.y-position.y) > rules.range) return false;
+    this.interceptReadyAt = now + rules.cooldownMs;
+    this.strikeAt = undefined;
+    this.shoving = false;
+    this.tauntAt = undefined;
+    this.pose = 'guard';
+    this.guardUntil = now + NPC_COMBAT.guardMs;
+    this.readyAt = Math.max(this.readyAt, now + NPC_COMBAT.guardMs);
+    this.invulnerableUntil = now + NPC_COMBAT.invulnerableMs;
     return true;
   }
 
@@ -261,8 +330,10 @@ export class NpcFighter {
       && (source.x-position.x)*this.facingX + (source.y-position.y)*this.facingY >= 0) return 'blocked';
     this.hp = Math.max(0, this.hp - blessedTaken(Math.max(1, Math.round(damage)), this.blessed(now)));
     this.strikeAt = undefined;
+    this.shoving = false;
     this.blessAt = undefined;
     this.trapAt = undefined;
+    this.tauntAt = undefined;
     this.pose = this.hp > 0 ? 'hit' : 'injured';
     this.until = now + NPC_COMBAT.hitMs;
     return this.pose;

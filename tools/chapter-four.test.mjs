@@ -3,7 +3,7 @@ import test from 'node:test';
 import {
   CART_WOLVES, CHAPTER_FOUR_CAST, CHAPTER_FOUR_INSPECTIONS, CHAPTER_FOUR_SPOT_LABELS, HOLLOW_WOLVES, PIO_RUN_PATH,
   campNight, campRestOpen, chapterFourDialogue, chapterFourKillCounts, chapterFourMainOneDone, chapterFourNpcs,
-  chapterFourSpawns, chapterFourSpots, chapterFourStarted, frostRidgeOpen, refugeeStep,
+  chapterFourSpawns, chapterFourSpots, chapterFourStarted, frostRidgeOpen, refugeeStep, rockfallStands,
 } from '../src/story/chapterFour.ts';
 import { chapterThreeNpcs, chapterThreeSpots } from '../src/story/chapterThree.ts';
 import { QUESTS, continueMainQuest, recordEvent, talkTo } from '../src/story/quests.ts';
@@ -11,9 +11,10 @@ import { QUEST_JOURNAL } from '../src/story/questJournal.ts';
 import { REST_POINTS } from '../src/story/restPoints.ts';
 import { shadeFor } from '../src/story/storyShade.ts';
 import { talkStepScenes } from '../src/story/talkScenes.ts';
-import { arenaOpenness } from '../src/combat/bossArena.ts';
+import { arenaOpenness, insideArena } from '../src/combat/bossArena.ts';
 import { MAPS, findExit, walkable } from '../src/world/maps.ts';
-import { BEAR_ARENA, DUEL_ARENA } from '../src/world/frostRidgeRoad.ts';
+import { BEAR_ARENA, BEAR_RISE, DUEL_ARENA, FOOD_CART, FOOD_CART_FOOTPRINT } from '../src/world/frostRidgeRoad.ts';
+import { cartFar } from '../src/combat/frostMane.ts';
 import { CAMP_FIRE, PRACTICE_BARRICADE } from '../src/world/refugeeCamp.ts';
 
 // 3장 마지막 메인 「시들지 않는 정원」까지 메인 퀘스트를 모두 끝낸 저장
@@ -141,10 +142,20 @@ test('4장 사람·살펴보는 자리·늑대·달아나는 길은 모두 걸�
   assert.ok(open('refugee-camp')(CAMP_FIRE.x + 120, CAMP_FIRE.y - 200), '밤에 서는 자리');
 });
 
-test('결투와 곰의 결계는 출구·장애물에 걸리지 않는 트인 땅이다', () => {
-  for (const arena of [DUEL_ARENA, BEAR_ARENA]) {
-    assert.equal(arenaOpenness(arena.x, arena.y, open('frost-ridge-road'), arena.rx, arena.ry), 1, `${arena.x},${arena.y}`);
+test('결투와 곰의 결계는 출구·장애물에 걸리지 않는 트인 땅이다 (곰의 결계에는 식량 수레만 든다)', () => {
+  assert.equal(arenaOpenness(DUEL_ARENA.x, DUEL_ARENA.y, open('frost-ridge-road'), DUEL_ARENA.rx, DUEL_ARENA.ry), 1, '결투');
+  // 곰이 노리는 식량 수레는 결계 안에 든다: 수레 자리만 빼면 트인 땅이다.
+  const ridge = open('frost-ridge-road');
+  const nearCart = (x, y) => ((x - FOOD_CART_FOOTPRINT.x) / (FOOD_CART_FOOTPRINT.rx + 40)) ** 2 + ((y - FOOD_CART_FOOTPRINT.y) / (FOOD_CART_FOOTPRINT.ry + 40)) ** 2 <= 1;
+  assert.equal(arenaOpenness(BEAR_ARENA.x, BEAR_ARENA.y, (x, y) => nearCart(x, y) || ridge(x, y), BEAR_ARENA.rx, BEAR_ARENA.ry), 1, '곰');
+  assert.ok(insideArena(BEAR_ARENA, FOOD_CART.x, FOOD_CART.y), '식량 수레가 결계 안에 든다');
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+    const x = FOOD_CART_FOOTPRINT.x + dx * FOOD_CART_FOOTPRINT.rx, y = FOOD_CART_FOOTPRINT.y + dy * FOOD_CART_FOOTPRINT.ry;
+    assert.ok(insideArena(BEAR_ARENA, x, y), `수레 끝 ${dx},${dy}`);
   }
+  assert.ok(insideArena(BEAR_ARENA, BEAR_RISE.x, BEAR_RISE.y) && ridge(BEAR_RISE.x, BEAR_RISE.y), '곰이 솟아오르는 자리');
+  // 수레 돌진: 솟아오른 자리에서 수레까지 곧게 달릴 수 있다.
+  assert.ok(cartFar(BEAR_RISE, FOOD_CART));
 });
 
 test('4장 사람의 평소 대사는 그 사람이 말한다', () => {
@@ -155,4 +166,48 @@ test('4장 사람의 평소 대사는 그 사람이 말한다', () => {
     }
   }
   assert.equal(chapterFourDialogue('pio', {}), undefined, '퀘스트를 받기 전에는 말이 없다');
+});
+
+test('차지 패링은 브람에게 배운 뒤(단계 12부터, 마친 뒤도)만 쓸 수 있다', async () => {
+  const { chargeParryLearned, CHARGE_PARRY_STEP } = await import('../src/story/chapterFour.ts');
+  assert.equal(chargeParryLearned({}), false, '4장 전에는 못 쓴다');
+  assert.equal(chargeParryLearned({ 'refugee-column': { status: 'active', count: 0, step: CHARGE_PARRY_STEP - 1 } }), false, '브람과 이야기하기 전');
+  assert.equal(chargeParryLearned({ 'refugee-column': { status: 'active', count: 0, step: CHARGE_PARRY_STEP } }), true);
+  assert.equal(chargeParryLearned({ 'refugee-column': { status: 'done', count: 0 } }), true);
+});
+
+test('야영지의 시간 순서가 맞다: 바위 더미는 밤새 무너져 아침(단계 11)부터 있고, 밤에는 피오가 잠들어 있다', () => {
+  for (const step of [7, 8, 9, 10]) assert.equal(rockfallStands(atStep(step)), false, `단계 ${step}: 아직 무너지지 않았다`);
+  for (const step of [11, 12, 13]) assert.equal(rockfallStands(atStep(step)), true, `단계 ${step}: 길이 막혔다`);
+  assert.equal(rockfallStands(atStep(14)), false);
+  assert.equal(rockfallStands({ ...chapterThreeDone, 'refugee-column': { status: 'done', count: 0 } }), false);
+  for (const step of [8, 9, 10]) assert.ok(!chapterFourNpcs(atStep(step), 'refugee-camp').some(n => n.id === 'pio'), `단계 ${step}: 피오는 잠들어 있다`);
+  assert.ok(chapterFourNpcs(atStep(7), 'refugee-camp').some(n => n.id === 'pio'));
+  assert.ok(chapterFourNpcs(atStep(11), 'refugee-camp').some(n => n.id === 'pio'));
+});
+
+test('브람은 앞을, 시온은 행렬의 뒤를 맡는다 (야영지에 닿은 뒤 평소 대사가 약속과 같다)', () => {
+  const done = { ...chapterThreeDone, 'refugee-column': { status: 'done', count: 0 } };
+  for (const state of [atStep(7), done]) {
+    const text = chapterFourDialogue('bram', state).map(l => l.text).join(' ');
+    assert.match(text, /앞은 내가 본다/);
+    assert.match(text, /뒤/);
+  }
+  assert.ok(!(MAIN.remindersByStep?.bram ?? []).some(r => r.steps[0] <= 6 && r.steps[1] >= 6), '곰과 싸우는 동안 브람은 서 있지 않아 재촉할 수 없다');
+});
+
+test('탈영병은 곡식을 훔쳤지만 끓이기도 전에 늑대에 몰렸고, 빵을 받기 전에는 빵 인사를 하지 않는다', () => {
+  const desert = MAIN.steps[10].lines.map(l => l.text).join(' ');
+  assert.match(desert, /끓이기도 전에/);
+  for (const id of ['deserter-a', 'deserter-b', 'deserter-c']) {
+    assert.ok(!chapterFourDialogue(id, atStep(10)).some(l => l.text.includes('빵')), id);
+  }
+});
+
+test('바위 더미는 시온 혼자 깨지 않는다: 받침돌을 깨고 행렬 사람들이 지렛대로 굴린다', () => {
+  const rockfall = CHAPTER_FOUR_INSPECTIONS['story-camp-rockfall'].map(l => l.text).join(' ');
+  assert.match(rockfall, /받침돌/);
+  assert.match(rockfall, /지렛대/);
+  const duelEnd = MAIN.steps[2].lines.map(l => l.text).join(' ');
+  assert.match(duelEnd, /왜 혼자 뒤집혀/, '피오의 수레가 왜 혼자 뒤집혔는지 묻고');
 });
