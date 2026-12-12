@@ -488,7 +488,7 @@
    "doors": [],
    "exits": {
     "pond-village@0,260": null,
-    "refugee-camp@3362,1820": null
+    "refugee-camp@3362,1820": "아직 고갯길 앞을 가로막은 일을 해결해야 한다"
    },
    "restart": {
     "map": "village-north",
@@ -534,7 +534,8 @@
    "doors": [],
    "exits": {
     "refugee-camp@0,1350": null,
-    "messenger-post@1880,80": "전령 초소 언덕에 오를 일은 아직 없다"
+    "messenger-post@1880,80": "전령 초소 언덕에 오를 일은 아직 없다",
+    "blizzard-pass@3362,620": "눈보라 고개는 행렬과 함께 넘는다"
    },
    "restart": {
     "map": "village-north",
@@ -568,6 +569,55 @@
    },
    "stages": [
     "messenger-post"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "blizzard-pass": {
+   "map": "blizzard-pass",
+   "npcs": [],
+   "enemies": [
+    "frost-wolf",
+    "frost-wolf",
+    "frost-wolf",
+    "rock-shell",
+    "rock-shell"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "jaeneomi-station@0,1050": null,
+    "white-spring-fork@3362,480": "행렬과 함께 고개를 마저 넘는다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "blizzard-pass"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "white-spring-fork": {
+   "map": "white-spring-fork",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "blizzard-pass@0,1150": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "white-spring-fork"
    ],
    "companion": null,
    "shade": false,
@@ -1513,7 +1563,7 @@
    "doors": [],
    "exits": {
     "pond-village@0,260": null,
-    "refugee-camp@3362,1820": null
+    "refugee-camp@3362,1820": "아직 고갯길 앞을 가로막은 일을 해결해야 한다"
    },
    "restart": {
     "map": "village-north",
@@ -1559,7 +1609,8 @@
    "doors": [],
    "exits": {
     "refugee-camp@0,1350": null,
-    "messenger-post@1880,80": "전령 초소 언덕에 오를 일은 아직 없다"
+    "messenger-post@1880,80": "전령 초소 언덕에 오를 일은 아직 없다",
+    "blizzard-pass@3362,620": "눈보라 고개는 행렬과 함께 넘는다"
    },
    "restart": {
     "map": "village-north",
@@ -1593,6 +1644,55 @@
    },
    "stages": [
     "messenger-post"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "blizzard-pass": {
+   "map": "blizzard-pass",
+   "npcs": [],
+   "enemies": [
+    "frost-wolf",
+    "frost-wolf",
+    "frost-wolf",
+    "rock-shell",
+    "rock-shell"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "jaeneomi-station@0,1050": null,
+    "white-spring-fork@3362,480": "행렬과 함께 고개를 마저 넘는다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "blizzard-pass"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "white-spring-fork": {
+   "map": "white-spring-fork",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "blizzard-pass@0,1150": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "white-spring-fork"
    ],
    "companion": null,
    "shade": false,
@@ -2546,7 +2646,7 @@
    "doors": [],
    "exits": {
     "pond-village@0,260": null,
-    "refugee-camp@3362,1820": null
+    "refugee-camp@3362,1820": "아직 고갯길 앞을 가로막은 일을 해결해야 한다"
    },
    "restart": {
     "map": "village-north",
@@ -2592,7 +2692,8 @@
    "doors": [],
    "exits": {
     "refugee-camp@0,1350": null,
-    "messenger-post@1880,80": "전령 초소 언덕에 오를 일은 아직 없다"
+    "messenger-post@1880,80": "전령 초소 언덕에 오를 일은 아직 없다",
+    "blizzard-pass@3362,620": "눈보라 고개는 행렬과 함께 넘는다"
    },
    "restart": {
     "map": "village-north",
@@ -2626,6 +2727,55 @@
    },
    "stages": [
     "messenger-post"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "blizzard-pass": {
+   "map": "blizzard-pass",
+   "npcs": [],
+   "enemies": [
+    "frost-wolf",
+    "frost-wolf",
+    "frost-wolf",
+    "rock-shell",
+    "rock-shell"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "jaeneomi-station@0,1050": null,
+    "white-spring-fork@3362,480": "행렬과 함께 고개를 마저 넘는다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "blizzard-pass"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "white-spring-fork": {
+   "map": "white-spring-fork",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "blizzard-pass@0,1150": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "white-spring-fork"
    ],
    "companion": null,
    "shade": false,
@@ -3610,7 +3760,7 @@
    "doors": [],
    "exits": {
     "pond-village@0,260": null,
-    "refugee-camp@3362,1820": null
+    "refugee-camp@3362,1820": "아직 고갯길 앞을 가로막은 일을 해결해야 한다"
    },
    "restart": {
     "map": "village-north",
@@ -3656,7 +3806,8 @@
    "doors": [],
    "exits": {
     "refugee-camp@0,1350": null,
-    "messenger-post@1880,80": "전령 초소 언덕에 오를 일은 아직 없다"
+    "messenger-post@1880,80": "전령 초소 언덕에 오를 일은 아직 없다",
+    "blizzard-pass@3362,620": "눈보라 고개는 행렬과 함께 넘는다"
    },
    "restart": {
     "map": "village-north",
@@ -3690,6 +3841,55 @@
    },
    "stages": [
     "messenger-post"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "blizzard-pass": {
+   "map": "blizzard-pass",
+   "npcs": [],
+   "enemies": [
+    "frost-wolf",
+    "frost-wolf",
+    "frost-wolf",
+    "rock-shell",
+    "rock-shell"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "jaeneomi-station@0,1050": null,
+    "white-spring-fork@3362,480": "행렬과 함께 고개를 마저 넘는다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "blizzard-pass"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "white-spring-fork": {
+   "map": "white-spring-fork",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "blizzard-pass@0,1150": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "white-spring-fork"
    ],
    "companion": null,
    "shade": false,
@@ -5756,7 +5956,7 @@
    "doors": [],
    "exits": {
     "pond-village@0,260": null,
-    "refugee-camp@3362,1820": null
+    "refugee-camp@3362,1820": "아직 고갯길 앞을 가로막은 일을 해결해야 한다"
    },
    "restart": {
     "map": "village-north",
@@ -5812,7 +6012,7 @@
    "doors": [],
    "exits": {
     "pond-village@0,260": null,
-    "refugee-camp@3362,1820": null
+    "refugee-camp@3362,1820": "아직 고갯길 앞을 가로막은 일을 해결해야 한다"
    },
    "restart": {
     "map": "village-north",
@@ -5846,7 +6046,7 @@
    "doors": [],
    "exits": {
     "pond-village@0,260": null,
-    "refugee-camp@3362,1820": null
+    "refugee-camp@3362,1820": "아직 고갯길 앞을 가로막은 일을 해결해야 한다"
    },
    "restart": {
     "map": "village-north",
@@ -5870,7 +6070,7 @@
    "doors": [],
    "exits": {
     "pond-village@0,260": null,
-    "refugee-camp@3362,1820": null
+    "refugee-camp@3362,1820": "아직 고갯길 앞을 가로막은 일을 해결해야 한다"
    },
    "restart": {
     "map": "village-north",
@@ -5996,7 +6196,8 @@
    "doors": [],
    "exits": {
     "refugee-camp@0,1350": null,
-    "messenger-post@1880,80": "전령 초소 언덕에 오를 일은 아직 없다"
+    "messenger-post@1880,80": "전령 초소 언덕에 오를 일은 아직 없다",
+    "blizzard-pass@3362,620": "눈보라 고개는 행렬과 함께 넘는다"
    },
    "restart": {
     "map": "village-north",
@@ -6100,7 +6301,8 @@
    "doors": [],
    "exits": {
     "refugee-camp@0,1350": null,
-    "messenger-post@1880,80": "전령 초소 언덕에 오를 일은 아직 없다"
+    "messenger-post@1880,80": "전령 초소 언덕에 오를 일은 아직 없다",
+    "blizzard-pass@3362,620": "눈보라 고개는 행렬과 함께 넘는다"
    },
    "restart": {
     "map": "village-north",
@@ -6178,7 +6380,7 @@
   "jaeneomi-station": {
    "map": "jaeneomi-station",
    "npcs": [
-    "bram",
+    "bram[target]",
     "gord",
     "hanna",
     "orsa",
@@ -6192,7 +6394,8 @@
    "doors": [],
    "exits": {
     "refugee-camp@0,1350": null,
-    "messenger-post@1880,80": null
+    "messenger-post@1880,80": null,
+    "blizzard-pass@3362,620": "눈보라 고개는 행렬과 함께 넘는다"
    },
    "restart": {
     "map": "village-north",
@@ -6246,6 +6449,260 @@
    },
    "stages": [
     "refugee-camp"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "서리 수레 눈사태 길": {
+  "blizzard-pass": {
+   "map": "blizzard-pass",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "jaeneomi-station@0,1050": null,
+    "white-spring-fork@3362,480": "행렬과 함께 고개를 마저 넘는다"
+   },
+   "restart": {
+    "map": "blizzard-pass",
+    "x": 340,
+    "y": 1200
+   },
+   "stages": [
+    "blizzard-pass"
+   ],
+   "companion": "bram",
+   "shade": false,
+   "errors": []
+  },
+  "jaeneomi-station": {
+   "map": "jaeneomi-station",
+   "npcs": [
+    "gord"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-jaeneomi-tavern"
+   ],
+   "doors": [],
+   "exits": {
+    "refugee-camp@0,1350": null,
+    "messenger-post@1880,80": null,
+    "blizzard-pass@3362,620": null
+   },
+   "restart": {
+    "map": "blizzard-pass",
+    "x": 340,
+    "y": 1200
+   },
+   "stages": [
+    "jaeneomi-station"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "서리 수레 여울": {
+  "blizzard-pass": {
+   "map": "blizzard-pass",
+   "npcs": [
+    "hanna",
+    "orsa",
+    "pio",
+    "toma"
+   ],
+   "enemies": [
+    "frost-wolf",
+    "frost-wolf",
+    "frost-wolf",
+    "rock-shell",
+    "rock-shell"
+   ],
+   "spots": [
+    "story-frozen-ford"
+   ],
+   "doors": [],
+   "exits": {
+    "jaeneomi-station@0,1050": null,
+    "white-spring-fork@3362,480": "행렬과 함께 고개를 마저 넘는다"
+   },
+   "restart": {
+    "map": "blizzard-pass",
+    "x": 1660,
+    "y": 1250
+   },
+   "stages": [
+    "blizzard-pass"
+   ],
+   "companion": "bram",
+   "shade": false,
+   "errors": []
+  }
+ },
+ "서리 수레 하겔": {
+  "blizzard-pass": {
+   "map": "blizzard-pass",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "jaeneomi-station@0,1050": null,
+    "white-spring-fork@3362,480": "행렬과 함께 고개를 마저 넘는다"
+   },
+   "restart": {
+    "map": "blizzard-pass",
+    "x": 2210,
+    "y": 1280
+   },
+   "stages": [
+    "blizzard-pass"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "서리 수레 그날 밤": {
+  "blizzard-pass": {
+   "map": "blizzard-pass",
+   "npcs": [
+    "bram[target]"
+   ],
+   "enemies": [
+    "frost-wolf",
+    "frost-wolf",
+    "frost-wolf",
+    "rock-shell",
+    "rock-shell"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "jaeneomi-station@0,1050": null,
+    "white-spring-fork@3362,480": "행렬과 함께 고개를 마저 넘는다"
+   },
+   "restart": {
+    "map": "blizzard-pass",
+    "x": 2730,
+    "y": 710
+   },
+   "stages": [
+    "blizzard-pass"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  }
+ },
+ "서리 수레 갈림길": {
+  "white-spring-fork": {
+   "map": "white-spring-fork",
+   "npcs": [
+    "bram[progress]",
+    "hanna",
+    "orsa",
+    "pio[target]",
+    "toma"
+   ],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "blizzard-pass@0,1150": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "white-spring-fork"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "blizzard-pass": {
+   "map": "blizzard-pass",
+   "npcs": [],
+   "enemies": [
+    "frost-wolf",
+    "frost-wolf",
+    "frost-wolf",
+    "rock-shell",
+    "rock-shell"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "jaeneomi-station@0,1050": null,
+    "white-spring-fork@3362,480": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "blizzard-pass"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "서리 수레 끝": {
+  "white-spring-fork": {
+   "map": "white-spring-fork",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "rest-fork"
+   ],
+   "doors": [],
+   "exits": {
+    "blizzard-pass@0,1150": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "white-spring-fork"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "blizzard-pass": {
+   "map": "blizzard-pass",
+   "npcs": [],
+   "enemies": [
+    "frost-wolf",
+    "frost-wolf",
+    "frost-wolf",
+    "rock-shell",
+    "rock-shell"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "jaeneomi-station@0,1050": null,
+    "white-spring-fork@3362,480": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "blizzard-pass"
    ],
    "companion": null,
    "shade": false,
