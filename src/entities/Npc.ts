@@ -10,7 +10,7 @@ import type { QuestMarker } from '../story/quests';
 import type { WalkArea } from '../world/walkArea';
 import type { FollowPlan } from './companion';
 import {
-  NPC_TALK_PAUSE_MS, NPC_WALK_SPEED, dutyPauseMs, npcSkin, direction8, pickRoamTarget, pickWanderTarget, roamsFreely, walkPose, wanderPauseMs,
+  NPC_TALK_PAUSE_MS, NPC_WALK_SPEED, capWalkStep, dutyPauseMs, npcSkin, direction8, direction8Smooth, pickRoamTarget, pickWanderTarget, roamsFreely, walkPose, wanderPauseMs,
   type Direction8, type DutyPoint, type NpcDef, type NpcSkin,
 } from '../world/npcs';
 
@@ -412,10 +412,12 @@ export class Npc extends Phaser.GameObjects.Container {
       const moved = Math.hypot(next.x-this.x, next.y-this.y);
       if (canStand(next.x, next.y)) {
         this.setPosition(next.x, next.y).setDepth(next.y + (this.def.depthOffset ?? 0));
-        this.walked += moved;
+        this.walked += capWalkStep(moved, dt, this.def.height, this.walk.walkPoses.length);
       }
       // 뒷걸음질은 적 쪽을 본 채로 물러선다.
-      this.direction = plan.backstep ? direction8(-plan.moveX, -plan.moveY) : direction8(plan.moveX, plan.moveY);
+      this.direction = plan.backstep
+        ? direction8Smooth(-plan.moveX, -plan.moveY, this.direction)
+        : direction8Smooth(plan.moveX, plan.moveY, this.direction);
       this.showFrame(walkPose(this.walked, this.def.height, this.walk.walkPoses), true);
       this.spot.x = this.x + (this.def.talkOffsetX ?? 0); this.spot.y = this.y + (this.def.talkOffset ?? 0);
     } else if (this.skin !== 'kaya' || !this.showKayaCombat(now, plan)) this.showCombat(plan.pose, now);
@@ -508,9 +510,10 @@ export class Npc extends Phaser.GameObjects.Container {
     } else if (plan.kind === 'move') {
       const distance = speed * plan.scale * dt;
       const next = area.move(this.x, this.y, plan.x * distance, plan.y * distance, this.step);
-      this.walked += Math.hypot(next.x - this.x, next.y - this.y);
+      const moved = Math.hypot(next.x - this.x, next.y - this.y);
+      this.walked += capWalkStep(moved, dt, this.def.height, this.walk.walkPoses.length);
       this.setPosition(next.x, next.y).setDepth(next.y + (this.def.depthOffset ?? 0));
-      this.direction = direction8(plan.x, plan.y, this.direction);
+      this.direction = direction8Smooth(plan.x, plan.y, this.direction);
       this.showFrame(walkPose(this.walked, this.def.height, this.walk.walkPoses), true);
     }
     if (plan.kind !== 'move') {
@@ -618,7 +621,7 @@ export class Npc extends Phaser.GameObjects.Container {
       return;
     }
     area.move(this.x, this.y, (dx / distance) * travel, (dy / distance) * travel, this.step);
-    this.direction = direction8(dx, dy, this.direction);
+    this.direction = direction8Smooth(dx, dy, this.direction);
     this.walked += Math.hypot(this.step.x - this.x, this.step.y - this.y);
     this.setPosition(this.step.x, this.step.y).setDepth(this.step.y + (this.def.depthOffset ?? 0));
     this.spot.x = this.x + (this.def.talkOffsetX ?? 0);
@@ -672,7 +675,7 @@ export class Npc extends Phaser.GameObjects.Container {
       return;
     }
     area.move(this.x, this.y, (dx / distance) * travel, (dy / distance) * travel, this.step);
-    this.direction = direction8(dx, dy, this.direction);
+    this.direction = direction8Smooth(dx, dy, this.direction);
     this.walked += Math.hypot(this.step.x - this.x, this.step.y - this.y);
     this.setPosition(this.step.x, this.step.y).setDepth(this.step.y + (this.def.depthOffset ?? 0));
     this.spot.x = this.x + (this.def.talkOffsetX ?? 0);

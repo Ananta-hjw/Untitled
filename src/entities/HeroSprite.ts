@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { HERO_BLADE_WIDTH_SCALE, HERO_HURT_FEEL } from '../config';
 import { heroHurtRecoil } from '../combat/hitFeel';
+import { armorTexture, type ArmorFrame } from './armorAppearance';
 import { attackBodyMotion } from './attackBodyMotion';
 import { guardMotion, type GuardMode } from './guardMotion';
 import { locomotionBodyMotion, type LocomotionGait } from './locomotion';
@@ -78,6 +79,34 @@ const FRAMES = new Map<string, SpriteFrame>([
     .map(frame => ({ ...frame, bodyScale: 0.95 })),
 ].map((f) => [f.name, f]));
 
+const GUARD_COVERS = (guardData as { covers?: Array<CoverFrame & { texture: string }> }).covers ?? [];
+const BASE_PALETTE_SHEETS = new Set([
+  'hero-academy-guard', 'hero-academy-parry-deflect', 'hero-academy-dodge-cardinal', 'hero-academy-combat',
+]);
+const ARMOR_FRAMES = new Map<string, ArmorFrame[]>();
+for (const frame of FRAMES.values()) {
+  const list = ARMOR_FRAMES.get(frame.texture) ?? [];
+  list.push(frame);
+  ARMOR_FRAMES.set(frame.texture, list);
+}
+for (const cover of GUARD_COVERS) ARMOR_FRAMES.get(cover.texture)?.push({ ...cover, detail: true });
+for (const frame of FRAMES.values()) {
+  const cover = frame.gripCover;
+  if (cover) ARMOR_FRAMES.get(frame.texture)?.push({ ...cover, x: cover.atlasX, y: cover.atlasY, detail: true });
+}
+
+/** 축하 카드 미리보기용 정면 시온(`walk-0`) 텍스처 키를 돌려준다. */
+export function heroPreviewWalkTexture(scene: Phaser.Scene, stage: number): string {
+  const baseKey = 'hero-academy-walk';
+  const frames = ARMOR_FRAMES.get(baseKey);
+  if (!frames || !scene.textures.exists(baseKey)) return baseKey;
+  if (stage >= 1) return armorTexture(scene, baseKey, frames, 'bronze');
+  const tex = scene.textures.get(baseKey);
+  const f0 = FRAMES.get('walk-0');
+  if (f0 && !tex.has('walk-0')) tex.add('walk-0', 0, f0.x, f0.y, f0.w, f0.h);
+  return baseKey;
+}
+
 export function preloadHeroSprite(scene: Phaser.Scene): void {
   if (!scene.textures.exists('hero-academy-death')) scene.load.image('hero-academy-death', deathSheet);
   if (!scene.textures.exists('hero-academy-dodge-cardinal')) scene.load.image('hero-academy-dodge-cardinal', dodgeSheet);
@@ -109,8 +138,7 @@ export class HeroSprite extends Phaser.GameObjects.Container {
   private readonly weaponFront: Phaser.GameObjects.Image;
   private readonly supportHand: Phaser.GameObjects.Image;
   private weapon: WeaponId | null = 'wooden-sword';
-  /** 방어구 4부위(머리·몸·장갑·신발) 승급 일치로 결정되는 외형 단계 (0: 기본, 1~5: N단계 진화, 세부 색·외형 추후 확정). */
-  /** 방어구 외형 단계 (0, 1, 3, 5). 외형은 추후 정해지며 아직 그림에 쓰이지 않는다. */
+  /** 방어구 4부위가 공유하는 외형 단계 (0, 1, 3, 5). */
   private armorStage = 0;
   private animation: HeroAction = 'idle';
   private facing: Facing = 'down';
@@ -138,8 +166,7 @@ export class HeroSprite extends Phaser.GameObjects.Container {
 
   constructor(scene: Phaser.Scene) {
     super(scene, 0, 0);
-    const guardCovers = (guardData as { covers?: Array<{ name: string; texture: string; x: number; y: number; w: number; h: number }> }).covers ?? [];
-    for (const f of [...FRAMES.values(), ...guardCovers]) {
+    for (const f of [...FRAMES.values(), ...GUARD_COVERS]) {
       const texture = scene.textures.get(f.texture);
       if (!texture.has(f.name)) texture.add(f.name, 0, f.x, f.y, f.w, f.h);
       const cover = FRAMES.get(f.name)?.gripCover;
@@ -278,7 +305,10 @@ export class HeroSprite extends Phaser.GameObjects.Container {
 
   /** 방어구 4부위가 모두 같은 승급 단계 이상에 도달했을 때 외형 단계(0~5)를 반영한다. */
   setArmorStage(stage: number): void {
-    this.armorStage = Math.max(0, Math.floor(stage));
+    const next = Math.max(0, Math.floor(stage));
+    if (this.armorStage === next) return;
+    this.armorStage = next;
+    this.applyFrame();
   }
 
   setTint(color: number): this { for (const part of this.parts) part.setTint(color); return this; }
@@ -426,7 +456,9 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     }
     this.setRotation(bodyAngle);
     const bodyScale = frame.scale * (frame.bodyScale ?? 1);
-    this.image.setTexture(frame.texture, frame.name).setOrigin(frame.originX, frame.originY)
+    const palette = this.armorStage >= 1 ? 'bronze' : BASE_PALETTE_SHEETS.has(frame.texture) ? 'base-match' : undefined;
+    const texture = palette ? armorTexture(this.scene, frame.texture, ARMOR_FRAMES.get(frame.texture)!, palette) : frame.texture;
+    this.image.setTexture(texture, frame.name).setOrigin(frame.originX, frame.originY)
       .setPosition(offsetX, offsetY)
       .setScale(bodyScale * (mirrored ? -1 : 1) * scaleX, bodyScale * scaleY * (frame.bodyScaleY ?? 1));
     this.applyWeapon();
@@ -506,7 +538,7 @@ export class HeroSprite extends Phaser.GameObjects.Container {
   }
 
   private showHandCover(f: SpriteFrame, cover: CoverFrame): void {
-    this.supportHand.setTexture(f.texture, cover.name).setOrigin(0, 0)
+    this.supportHand.setTexture(this.image.texture.key, cover.name).setOrigin(0, 0)
       .setScale(this.image.scaleX, this.image.scaleY)
       .setPosition(this.image.x + (cover.x - f.originX * f.w) * this.image.scaleX, this.image.y + (cover.y - f.originY * f.h) * this.image.scaleY)
       .setVisible(true);

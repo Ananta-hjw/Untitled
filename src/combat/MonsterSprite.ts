@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { BORROWED_ART, FROST_SHELL, MONSTERS, hasShell, monsterKind, ownArt, isWaterShooter, type EnemyKey, type MonsterKind } from './monsterTypes';
 import { WHITE_FLOWER_STAFF_TEXTURE } from '../world/riverRoad';
-import { direction8, type Direction8 } from '../world/npcs';
+import { direction8, direction8Smooth, type Direction8 } from '../world/npcs';
 import phantomFadeUrl from '../assets/monsters/mist-phantom/fade.webp?url';
 import phantomFade from '../assets/monsters/mist-phantom/fade-frames.json';
 import weaverShadowUrl from '../assets/monsters/mist-weaver/shadowless-pounce-shadow.png?url';
@@ -345,7 +345,7 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
     return this;
   }
   setMovement(dx: number, dy: number): void {
-    const wanted = direction8(dx, dy, this.direction);
+    const wanted = direction8Smooth(dx, dy, this.direction);
     // 서리 딱정벌레·바위 등딱지는 무거워서 한 번에 8방향 한 칸씩, 천천히 몸을 돌린다(등 뒤를 잡을 틈).
     if (hasShell(this.kind) && wanted !== this.direction) {
       if (this.clock - this.turnedAt < FROST_SHELL.turnMs) return;
@@ -622,11 +622,16 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
         .setScale(MONSTERS.hagel.height / frame.cutHeight).setFlipX(this.direction.endsWith('left'));
       return;
     }
-    const flight = this.kind === 'fog-crow' || this.kind === 'blink-fairy';
+    const flight = this.kind === 'fog-crow' || this.kind === 'blink-fairy' || this.kind === 'ashen-moth';
     const cycle = this.sheetData.animations?.walk;
-    const poses = flight ? (cycle?.poses ?? [0, 1, 2, 3]) : [1, 2, 3, 2];
+    const poses = cycle?.poses ?? (flight ? [0, 1, 2, 3] : [1, 2, 3, 2]);
     const animate = this.motion === 'walk' || flight;
-    const fps = flight ? (cycle?.fps ?? 10) : 8;
+    const baseFps = cycle?.fps ?? (flight ? 10 : 8);
+    const stats = MONSTERS[this.kind];
+    // 지상 몬스터·보스는 체급(키) 대비 이동 속도에 맞춰 보폭 템포를 조율해 거구의 종종걸음·빠른 적의 미끄러짐을 줄인다.
+    const fps = flight
+      ? baseFps
+      : Phaser.Math.Clamp(baseFps * (stats.speed / Math.max(85, stats.height * 0.92)), 5.2, 10.5);
     const pose = this.attackPose ?? (animate ? poses[Math.floor(this.elapsed * fps / 1000) % poses.length] : 0);
     this.castShadow?.setFrame(`shadow-${this.direction}-${pose}`);
     const f = this.frames.get(`${this.attackPose === undefined ? 'walk' : 'attack'}-${this.direction}-${pose}`)

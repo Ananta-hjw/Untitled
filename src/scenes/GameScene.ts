@@ -213,7 +213,8 @@ import { DoorVisuals } from '../ui/DoorVisuals';
 import { VISITED_SAVE_KEY, parseVisited, regionOf, serializeVisited, type RegionId } from '../world/worldMap';
 import { type Inventory, type ItemId, type ShopId, type UseStatus } from '../items/inventory';
 import { ProgressEffects } from '../ui/ProgressEffects';
-import { UpgradeCelebration } from '../ui/UpgradeCelebration';
+import { UpgradeCelebration, type UpgradeVisual } from '../ui/UpgradeCelebration';
+import { upgradeStageTheme } from '../ui/upgradeTheme';
 
 /** 고개의 쉼터에서 하룻밤을 보낼 때 화면이 어두워지고 밝아지는 시간 (ms, 연출만) */
 /** 일반 휴식(시온의 집·여관·쉼터)에서 화면이 스르르 어두워졌다 밝아지는 시간 (ms, 연출만) */
@@ -342,6 +343,8 @@ export class GameScene extends Phaser.Scene {
   private damageNumbers!: DamageNumbers;
   private progressEffects!: ProgressEffects;
   private upgradeCelebration?: UpgradeCelebration;
+  /** 대장간·축하창을 닫고 필드로 돌아온 직후 재생할 시온 외형 진화 변신 연출 */
+  private pendingAppearanceReveal?: UpgradeVisual;
   private dialogue!: DialogueBox;
   private primaryAction: ActionIcon = 'attack';
   /** 설정에 따른 저스트 회피 인정 시간(ms) */
@@ -656,6 +659,7 @@ export class GameScene extends Phaser.Scene {
     this.timeFeel = new TimeFeel();
     this.stageObstacles = [];
     this.upgradeCelebration = undefined;
+    this.pendingAppearanceReveal = undefined;
     this.potionPracticePrepared = false;
     this.resonancePracticePrepared = false;
     this.mistWeaver = undefined;
@@ -2102,6 +2106,11 @@ export class GameScene extends Phaser.Scene {
       refreshInventory: () => this.refreshInventory(),
       popup: (x, y, text, color) => this.progressEffects.showPopup(x, y, text, color),
       useBagItem: id => this.useBagItem(id),
+      onForgeUpgrade: (evolved, stage) => {
+        this.combatAudio.unlock();
+        this.combatAudio.playForgeUpgrade(evolved, stage);
+      },
+      onAppearanceUpgrade: visual => this.queueAppearanceReveal(visual),
     };
   }
 
@@ -3186,6 +3195,52 @@ export class GameScene extends Phaser.Scene {
     this.setQuickButtonsVisible(!keepControlsHidden);
     this.clearHoldInputs();
     for (const key of [...this.dodgeKeys, ...this.talkKeys, ...this.attackKeys, ...this.blockKeys, ...this.mapKeys]) Phaser.Input.Keyboard.JustDown(key);
+    if (!keepControlsHidden && this.pendingAppearanceReveal && this.player?.alive) {
+      const reveal = this.pendingAppearanceReveal;
+      this.pendingAppearanceReveal = undefined;
+      this.time.delayedCall(120, () => this.playFieldAppearanceReveal(reveal));
+    }
+  }
+
+  /** 무기·방어구 외형 진화가 메뉴 안에서 일어나면 필드로 돌아왔을 때 한 번에 변신 연출을 보여 준다. */
+  private queueAppearanceReveal(visual: UpgradeVisual): void {
+    const prev = this.pendingAppearanceReveal;
+    if (prev) {
+      const kind = prev.kind === visual.kind ? visual.kind : 'both';
+      this.pendingAppearanceReveal = {
+        kind,
+        stage: Math.max(prev.stage, visual.stage),
+        weaponId: visual.weaponId ?? prev.weaponId,
+        armorBefore: prev.armorBefore ?? visual.armorBefore,
+        armorAfter: visual.armorAfter ?? prev.armorAfter,
+        badge: prev.badge && visual.badge && prev.badge !== visual.badge ? `${prev.badge} · ${visual.badge}` : (visual.badge ?? prev.badge),
+      };
+    } else {
+      this.pendingAppearanceReveal = visual;
+    }
+    if (!this.menuOpen() && this.player?.alive) {
+      const reveal = this.pendingAppearanceReveal;
+      this.pendingAppearanceReveal = undefined;
+      this.playFieldAppearanceReveal(reveal);
+    }
+  }
+
+  /** 필드 위 시온에게 무기·방어구 외형 해금 변신 이펙트(빛기둥·광륜·칼날 별빛·줌·사운드)를 터뜨린다. */
+  private playFieldAppearanceReveal(visual: UpgradeVisual): void {
+    const player = this.player;
+    if (!player?.alive || this.menuOpen()) return;
+    const theme = upgradeStageTheme(visual.stage);
+    let bladeMid: { x: number; y: number } | undefined;
+    if (player.sprite instanceof HeroSprite) {
+      const blade = player.sprite.getBlade();
+      bladeMid = { x: (blade.base.x + blade.tip.x) / 2, y: (blade.base.y + blade.tip.y) / 2 };
+    }
+    player.flash(theme.glow);
+    this.progressEffects.gearTransformBurst(player.x, player.y, visual, bladeMid);
+    this.impacts.screenFlash(theme.primary, visual.stage >= 5 ? 0.16 : 0.1, 220);
+    this.triggerCameraZoom(theme.zoomPeak, 40, 260);
+    this.combatAudio.unlock();
+    this.combatAudio.playForgeUpgrade(true, visual.stage);
   }
 
   // ---------------------------------------------------------------- 대화
@@ -3389,7 +3444,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private playRestStage(id: RestPointId, options: { overnight?: boolean; interrupted?: boolean }, finish: () => void): void {
-    this.transitions.rest(id, options, finish);
+    this.transitions.rest(id, { ...options, armorStage: armorAppearanceStage(this.character.gear) }, finish);
   }
 
   /** 체력 회복과 다음 시작 자리 저장만 수행한다 (HUD 갱신·알림은 호출 측 타이밍에 맞춘다). */

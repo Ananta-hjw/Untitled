@@ -5,7 +5,7 @@ import { DIALOGUES } from '../src/story/dialogues.ts';
 import { MAPS, findExit, walkable } from '../src/world/maps.ts';
 import { BUILDINGS, PLAYER_SPAWN } from '../src/world/villageLayout.ts';
 import {
-  NPCS, NPC_ROAM_HOP, NPC_STEP_RATIO, pickRoamTarget, roamsFreely, STRESS_STEPS, walkPose, direction8, nextStressCount, pickWanderTarget, stressNpcs, wanderPauseMs,
+  NPCS, NPC_ROAM_HOP, NPC_STEP_RATIO, capWalkStep, direction8, direction8Smooth, pickRoamTarget, roamsFreely, STRESS_STEPS, walkPose, nextStressCount, pickWanderTarget, stressNpcs, wanderPauseMs,
 } from '../src/world/npcs.ts';
 
 const village = MAPS.village;
@@ -107,6 +107,16 @@ test('이동 방향을 8방향 그림 중 가장 가까운 것으로 고른다',
   assert.equal(direction8(-1, -1), 'up-left');
   assert.equal(direction8(-1, 0.3), 'left');
   assert.equal(direction8(0, 0, 'up-right'), 'up-right');
+});
+
+test('연속 이동 방향(direction8Smooth)은 경계 각도에서 흔들리지 않고, 빠른 추종 보폭(capWalkStep)은 최대 템포로 제한한다', () => {
+  // 오른쪽(0°)에서 24° 기울어져도 히스테리시스(28°) 안이라 기존 방향 유지
+  assert.equal(direction8Smooth(Math.cos(24 * Math.PI / 180), Math.sin(24 * Math.PI / 180), 'right'), 'right');
+  // 34° 이상 벗어나면 새 대각선으로 전환
+  assert.equal(direction8Smooth(Math.cos(34 * Math.PI / 180), Math.sin(34 * Math.PI / 180), 'right'), 'down-right');
+  // 보통 걷기 이동량은 그대로 통과하고, 과속 추종 이동량만 상한(10.5fps)으로 완화
+  assert.equal(capWalkStep(1.2, 1 / 60, 140, 4), 1.2);
+  assert.ok(capWalkStep(12, 1 / 60, 140, 4) < 12);
 });
 
 test('성능 테스트는 끔 → 50 → 100 → 200 → 끔으로 바뀌고, 사람들을 걸을 수 있는 곳에 세운다', () => {

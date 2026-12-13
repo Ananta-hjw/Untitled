@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { armorTexture } from '../entities/armorAppearance';
 import { DEPTH_UI, VIEW_HEIGHT } from '../config';
 import type { MapId } from '../world/maps';
 import type { Point } from '../story/opening';
@@ -32,6 +33,7 @@ type RestShot =
   | { kind: 'sleep'; interrupted?: boolean };
 
 interface RestPresentation {
+  armorStage?: number;
   sound(cue: RestCue): void;
   recover(progress: number): void;
   finish(): void;
@@ -54,7 +56,8 @@ export class RestStage {
     for (const f of data.frames) {
       if (!texture.has(f.name)) texture.add(f.name, 0, f.x, f.y, f.w, f.h);
     }
-    this.actor = scene.add.image(0, 0, key, data.frames[0].name).setName('rest-hero-pose');
+    const figureKey = (host.armorStage ?? 0) >= 1 && shot.kind !== 'sleep' ? armorTexture(scene, key, data.frames, 'bronze') : key;
+    this.actor = scene.add.image(0, 0, figureKey, data.frames[0].name).setName('rest-hero-pose');
     this.veil = scene.add.rectangle(0, 0, 1, VIEW_HEIGHT, 0x091426).setOrigin(0).setScrollFactor(0)
       .setDepth(DEPTH_UI - 1).setAlpha(0).setInteractive().setName('rest-veil');
     if (shot.kind === 'sleep') {

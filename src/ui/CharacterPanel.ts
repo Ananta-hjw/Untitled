@@ -1,4 +1,4 @@
-import type Phaser from 'phaser';
+import Phaser from 'phaser';
 import { DEPTH_UI, VIEW_HEIGHT } from '../config';
 import { STAT_IDS, STAT_INFO, statCardDetail, type DerivedStats, type StatBlock, type StatId } from '../entities/attributes';
 import {
@@ -11,6 +11,7 @@ import {
 import { ITEMS, ITEM_IDS, canUse, countOf, itemEffectText, type Inventory, type ItemId } from '../items/inventory';
 import { IconView, type IconFallback } from './icons';
 import { MENU_COLOR, drawMenuCard, drawMenuFrame, menuButton, menuText, placeMenuButton } from './menuSkin';
+import { upgradeStageTheme } from './upgradeTheme';
 
 /**
  * 캐릭터 창: 상태(능력치 분배) · 장비(5개 기본 칸 + 장신구 2칸) · 아이템(가방) 탭.
@@ -104,6 +105,9 @@ export class CharacterPanel {
   private readonly metrics: { label: Phaser.GameObjects.Text; value: Phaser.GameObjects.Text }[] = [];
   // 장비·강화·승급 칸 (일곱 칸: 0~4는 기본 칸, 5~6은 장신구 칸)
   private readonly slots: { icon: IconView; label: Phaser.GameObjects.Text; hit: Phaser.GameObjects.Zone }[] = [];
+  private readonly slotRects = new Map<SlotId, { left: number; top: number; width: number; height: number }>();
+  private readonly slotFx: Phaser.GameObjects.Graphics;
+  private slotFxTween?: Phaser.Tweens.Tween;
   // 가방·상점 격자와 설명
   private readonly cells: IconView[] = [];
   private readonly cellNames: Phaser.GameObjects.Text[] = [];
@@ -139,6 +143,7 @@ export class CharacterPanel {
     this.shade = scene.add.rectangle(0, 0, 10, VIEW_HEIGHT, 0x080604, .70)
       .setOrigin(0).setScrollFactor(0).setDepth(DEPTH).setInteractive();
     this.panel = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH + 1);
+    this.slotFx = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH + 5).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
     this.title = this.text('', 32, MENU_COLOR.ink, true).setOrigin(0, .5);
     this.gold = this.text('', 19, MENU_COLOR.gold, true).setOrigin(1, 0.5);
     this.status = this.text('', 17, MENU_COLOR.muted).setOrigin(0, 0.5);
@@ -251,6 +256,46 @@ export class CharacterPanel {
 
   setStatus(message: string, error = false): void {
     this.status.setText(message).setColor(error ? MENU_COLOR.danger : MENU_COLOR.gold).setVisible(this.open && !!message);
+  }
+
+  /** 강화·승급 직후 해당 장비 슬롯 카드 위로 금빛 테두리 펄스 + 대각선 광택 스윕을 흘린다. */
+  flashSlot(slot: EnhanceSlotId, evolved = false, stage = 1): void {
+    if (!this.open) return;
+    const rect = this.slotRects.get(slot);
+    if (!rect) return;
+    const theme = upgradeStageTheme(stage);
+    const fx = this.slotFx;
+    this.slotFxTween?.stop();
+    const proxy = { t: 0 };
+    fx.setVisible(true);
+    this.slotFxTween = this.scene.tweens.add({
+      targets: proxy,
+      t: 1,
+      duration: evolved ? 520 : 380,
+      ease: 'Quad.easeOut',
+      onUpdate: () => {
+        const p = proxy.t;
+        const { left, top, width, height } = rect;
+        fx.clear();
+        // 테두리 발광 펄스
+        const borderAlpha = Math.sin(p * Math.PI) * (evolved ? 0.95 : 0.72);
+        fx.lineStyle(evolved ? 3.5 : 2.5, evolved ? theme.primary : 0xe8c474, borderAlpha);
+        fx.strokeRoundedRect(left, top, width, height, 10);
+        // 대각선 광택 스윕(슬롯 좌→우 통과)
+        const sweepW = evolved ? 42 : 30;
+        const sx = left - sweepW + (width + sweepW * 2) * p;
+        const x1 = Math.max(left + 2, sx);
+        const x2 = Math.min(left + width - 2, sx + sweepW);
+        if (x2 > x1) {
+          const sweepAlpha = Math.sin(p * Math.PI) * (evolved ? 0.58 : 0.36);
+          fx.fillStyle(evolved ? theme.glow : 0xfff0c4, sweepAlpha);
+          fx.fillRoundedRect(x1, top + 2, x2 - x1, height - 4, 6);
+        }
+      },
+      onComplete: () => {
+        fx.clear().setVisible(false);
+      },
+    });
   }
 
   /** 장면이 바뀐 상태를 넘겨 다시 그린다. */
@@ -496,6 +541,7 @@ export class CharacterPanel {
   private renderSlotCard(slot: SlotId, index: number, view: CharacterView, left: number, top: number, tileWidth: number): void {
     const g = this.panel;
     const info = SLOT_INFO[slot], cell = this.slots[index];
+    this.slotRects.set(slot, { left, top, width: tileWidth, height: 76 });
     drawMenuCard(g, left, top, tileWidth, 76, slot === this.selectedSlot);
     if (isEnhanceSlot(slot)) {
       const lv = view.gear.enhance[slot];
@@ -849,6 +895,8 @@ export class CharacterPanel {
   }
 
   private hideAll(): void {
+    this.slotFxTween?.stop();
+    this.slotFx.clear().setVisible(false);
     for (const o of [this.shade, this.panel, this.title, this.gold, this.status, this.closeButton, this.header, this.summaryTitle,
       this.gridLabel, this.pageLabel, this.previous, this.next, this.detailName, this.detailBadge, this.detailText, this.detailNote, this.actionButton, this.secondButton,
       ...Object.values(this.tabs), ...Object.values(this.shopTabs)]) o.setVisible(false);

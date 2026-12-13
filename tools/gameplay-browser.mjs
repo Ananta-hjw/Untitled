@@ -9186,3 +9186,79 @@ test('재너미 약방 전용 원화와 마그다 치료·걷기 시트를 재�
       : `__saves.setItem('${storageKey}', ${JSON.stringify(previous)})`);
   }
 });
+
+test('방어구 네 부위 승급으로 청동 경갑을 입고 위쪽 공격 자세와 검 좌표를 유지한다', { timeout: 90000 }, async () => {
+  await load('village');
+  const result = await evaluate(`(async () => {
+    const { grantSlotRank, startingGear } = await import('/src/items/equipment.ts');
+    const s = __game.scene.getScene('game');
+    const hero = s.player.sprite;
+    const original = s.character;
+    const snapshot = () => ({
+      key: hero.image.texture.key, frame: hero.image.frame.name,
+      origin: [hero.image.originX, hero.image.originY],
+      blade: hero.getBlade(),
+    });
+    const upper = () => [1, 2, 3].map(hit => {
+      hero.setAttackFacing('up');
+      hero.play('hero-attack' + hit);
+      const frames = [];
+      for (let i = 0; i < 16; i++) {
+        frames.push(snapshot());
+        hero.advance(24);
+      }
+      return frames;
+    });
+    const apply = gear => { s.character = { ...original, gear }; s.applyCharacterChange(); };
+    try {
+      hero.play('hero-idle');
+      let gear = startingGear();
+      apply(gear);
+      const from = snapshot().key;
+      for (const slot of ['head', 'body', 'hands']) gear = grantSlotRank(gear, slot, 1).gear;
+      apply(gear);
+      const partial = snapshot().key;
+      const basicDefenses = [[0, 1], [1, 0], [0, -1]].map(([dx, dy]) => {
+        hero.play('hero-idle');
+        hero.setMovement(dx, dy);
+        hero.setGuarding(true);
+        const basicGuard = snapshot().key;
+        hero.setGuardMode('deflect');
+        const basicParry = snapshot().key;
+        hero.play('hero-dodge');
+        return [basicGuard, basicParry, snapshot().key];
+      });
+      const before = upper();
+      gear = grantSlotRank(gear, 'feet', 1).gear;
+      apply(gear);
+      const after = upper();
+      hero.play('hero-idle');
+      hero.setMovement(0, 1);
+      const idle = snapshot().key;
+      hero.setGuarding(true);
+      const guard = snapshot().key;
+      const cover = hero.supportHand.visible && hero.supportHand.texture.key === guard;
+      hero.play('hero-dodge');
+      const dodge = snapshot().key;
+      hero.play('hero-death');
+      const death = snapshot().key;
+      return { from, partial, basicDefenses, idle, guard, cover, dodge, death,
+        upgraded: hero.currentArmorStage,
+        sameUp: JSON.stringify(before) === JSON.stringify(after.map(hit => hit.map(f =>
+          ({ ...f, key: f.key.replace(/-bronze$/, '') })))),
+        allUp: [...new Set(after.flat().map(f => f.key))].sort(),
+      };
+    } finally {
+      hero.play('hero-idle');
+      apply(original.gear);
+    }
+  })()`);
+  assert.deepEqual(result, {
+    from: 'hero-academy-walk', partial: 'hero-academy-walk', idle: 'hero-academy-walk-bronze',
+    basicDefenses: ['hero-academy-dodge-cardinal', 'hero-academy-combat', 'hero-academy-dodge-cardinal']
+      .map(sheet => ['hero-academy-guard-base-match', 'hero-academy-parry-deflect-base-match', sheet + '-base-match']),
+    guard: 'hero-academy-guard-bronze', cover: true,
+    dodge: 'hero-academy-dodge-cardinal-bronze', death: 'hero-academy-death-bronze', upgraded: 1, sameUp: true,
+    allUp: ['hero-academy-attack-back6-bronze', 'hero-academy-attack2-back6-bronze', 'hero-academy-attack3-back6-bronze'],
+  });
+});

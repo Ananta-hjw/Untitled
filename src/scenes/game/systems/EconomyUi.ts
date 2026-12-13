@@ -2,10 +2,11 @@ import type { MonsterKind } from '../../../combat/monsterTypes.ts';
 import { STAT_IDS, STAT_INFO, allocate, deriveStats, pointsLeft, totalStats, type DerivedStats, type StatId } from '../../../entities/attributes.ts';
 import type { CharacterData } from '../../../entities/characterData.ts';
 import {
-  CURRENT_CHAPTER_MAX_RANK, GEAR, MAX_RANK, SLOT_INFO, armorAppearanceStage, armorSetRank, gearBonus, gearScales,
+  CURRENT_CHAPTER_MAX_RANK, GEAR, MAX_RANK, SLOT_INFO, appearanceStage, armorAppearanceStage, armorSetRank, gearBonus, gearScales,
   rankLabel, weaponAppearanceLabel, weaponAppearanceName,
   type EnhanceSlotId, type GearId, type GearShopId,
 } from '../../../items/equipment.ts';
+import { weaponVisualForRank } from '../../../entities/weaponPose.ts';
 import { flaskHeal, flaskMax } from '../../../items/healFlask.ts';
 import { ITEMS, buy, enemyDrop, sell, type Inventory, type ItemId, type ShopId } from '../../../items/inventory.ts';
 import { HERO_NAME } from '../../../story/dialogues.ts';
@@ -13,7 +14,7 @@ import { questFlaskHealBonus, type QuestState } from '../../../story/quests.ts';
 import type { CharacterPanel, CharacterTab, CharacterView } from '../../../ui/CharacterPanel.ts';
 import type { PanelAction } from '../../../ui/ItemPanel.ts';
 import type { ChoiceOption } from '../../../ui/StoryChoice.ts';
-import type { UpgradeNotice, UpgradeRow } from '../../../ui/UpgradeCelebration.ts';
+import type { UpgradeNotice, UpgradeRow, UpgradeVisual } from '../../../ui/UpgradeCelebration.ts';
 import type { EconomySystem, FlaskReward } from './EconomySystem.ts';
 
 /**
@@ -24,7 +25,9 @@ import type { EconomySystem, FlaskReward } from './EconomySystem.ts';
  */
 
 /** 캐릭터 창 가운데 이 모듈이 쓰는 것 */
-export type CharacterPanelView = Pick<CharacterPanel, 'isOpen' | 'shop' | 'show' | 'showSmithy' | 'setStatus' | 'refresh'>;
+export type CharacterPanelView = Pick<CharacterPanel, 'isOpen' | 'shop' | 'show' | 'showSmithy' | 'setStatus' | 'refresh'> & {
+  flashSlot?: (slot: EnhanceSlotId, evolved?: boolean, stage?: number) => void;
+};
 
 /** 가방·상점 창 가운데 이 모듈이 쓰는 것 */
 export interface ItemPanelView {
@@ -72,6 +75,10 @@ export interface EconomyUiHost {
   popup(x: number, y: number, text: string, color: string): void;
   /** 가방의 소모품을 쓴다. 효과가 없으면 쓰지 않고 false. */
   useBagItem(id: ItemId): boolean;
+  /** 강화·승급 효과음 재생 */
+  onForgeUpgrade?: (evolved: boolean, stage: number) => void;
+  /** 무기·방어구 외형 진화 시 필드로 돌아온 뒤 시온 변신 연출 예약 */
+  onAppearanceUpgrade?: (visual: UpgradeVisual) => void;
 }
 
 export class EconomyUi {
@@ -217,6 +224,8 @@ export class EconomyUi {
     }
     host.refreshInventory();
     host.applyCharacterChange();
+    host.onForgeUpgrade?.(false, 1);
+    host.characterPanel?.flashSlot?.(slot, false, 1);
     host.characterPanel?.setStatus(`${SLOT_INFO[slot].name} +${result.level} 강화 · −${result.cost} G`);
   }
 
@@ -243,6 +252,8 @@ export class EconomyUi {
     }
     host.refreshInventory();
     host.applyCharacterChange();
+    const visualStage = slot === 'weapon' ? appearanceStage(result.rank) : armorAppearanceStage(economy.character.gear);
+    panel?.flashSlot?.(slot, result.appearanceChanged, Math.max(1, visualStage));
     this.showGearPromotion(beforeGear, [slot]);
     const look = result.appearanceChanged ? ' · 외형 해금' : '';
     const visualNote = slot === 'weapon'
@@ -286,12 +297,33 @@ export class EconomyUi {
     addPercent('치명타 확률', oldDerived.critChance, newDerived.critChance);
     addPercent('치명타 피해', oldDerived.critDamage, newDerived.critDamage);
     addPercent('회피 재사용 대기', oldDerived.dodgeCooldown, newDerived.dodgeCooldown);
+    const prevArmor = armorAppearanceStage(previous);
     const armor = armorAppearanceStage(gear);
-    const note = armor > armorAppearanceStage(previous) ? `방어구 ${rankLabel(armor)} 외형 해금` : undefined;
+    const armorEvolved = armor > prevArmor;
+    const prevWeaponStage = appearanceStage(previous.rank.weapon);
+    const weaponStage = appearanceStage(gear.rank.weapon);
+    const weaponEvolved = promoted.includes('weapon') && weaponStage > prevWeaponStage;
+    const visualStage = Math.max(weaponEvolved ? weaponStage : 0, armorEvolved ? armor : 0);
+    let visual: UpgradeVisual | undefined;
+    if (weaponEvolved || armorEvolved) {
+      const kind = weaponEvolved && armorEvolved ? 'both' : weaponEvolved ? 'weapon' : 'armor';
+      const weaponBadge = `${weaponAppearanceLabel(gear.rank.weapon)} 외형 해금`;
+      const armorBadge = `방어구 ${rankLabel(armor)} 외형 해금`;
+      visual = {
+        kind,
+        stage: visualStage,
+        ...(weaponEvolved ? { weaponId: weaponVisualForRank(gear.rank.weapon) } : {}),
+        ...(armorEvolved ? { armorBefore: prevArmor, armorAfter: armor } : {}),
+        badge: kind === 'both' ? `${weaponBadge} · ${armorBadge}` : weaponEvolved ? weaponBadge : armorBadge,
+      };
+    }
+    const note = armorEvolved ? `방어구 ${rankLabel(armor)} 외형 해금` : undefined;
     const subject = promoted.map(slot =>
       (slot === 'weapon' ? weaponAppearanceName(gear.rank.weapon) : undefined) ?? SLOT_INFO[slot].name).join(' · ');
     host.clearHoldInputs();
-    host.celebration?.show({ title: '장비 승급', subject, rows, note });
+    host.onForgeUpgrade?.(!!visual, Math.max(1, visualStage));
+    if (visual) host.onAppearanceUpgrade?.(visual);
+    host.celebration?.show({ title: '장비 승급', subject, rows, note, visual });
   }
 
   /** 대장간·수레의 장신구를 사거나 판다. */
