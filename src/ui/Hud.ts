@@ -30,6 +30,15 @@ export interface HudAbsorbInfo {
   elementReady: boolean;
 }
 
+export interface CalloutStyle {
+  color?: string;
+  stroke?: string;
+  scale?: number;
+}
+
+const CALLOUT_Y = 212;
+const CALLOUT_MAX_QUEUE = 3;
+
 export class Hud {
   private readonly scene: Phaser.Scene;
   private readonly bar: Phaser.GameObjects.Graphics;
@@ -39,7 +48,12 @@ export class Hud {
   private readonly xpText: Phaser.GameObjects.Text;
   private readonly goldText: Phaser.GameObjects.Text;
   private readonly levelUpText: Phaser.GameObjects.Text;
+  private readonly calloutBox: Phaser.GameObjects.Container;
+  private readonly calloutBg: Phaser.GameObjects.Graphics;
   private readonly callout: Phaser.GameObjects.Text;
+  private readonly calloutQueue: Array<{ text: string; style?: CalloutStyle }> = [];
+  private calloutActive?: string;
+  private viewWidth = 1280;
   private readonly parryBanner: Phaser.GameObjects.Container;
   private readonly parryBg: Phaser.GameObjects.Graphics;
   private readonly parryTitle: Phaser.GameObjects.Text;
@@ -134,20 +148,25 @@ export class Hud {
       .setResolution(2)
       .setVisible(false);
 
-    // 저스트 회피 같은 짧은 알림. 한 개를 다시 쓴다.
+    // 저스트 회피·퀘스트·전투 알림: 다크 리본 배경 + 자동 줄바꿈 + 대기열로 겹침을 방지한다.
+    this.calloutBg = scene.add.graphics();
     this.callout = scene.add
-      .text(0, 215, '', {
+      .text(0, 0, '', {
         fontFamily: FONT,
-        fontSize: '34px',
+        fontSize: '26px',
         fontStyle: 'bold',
-        color: '#bfe9ff',
-        stroke: '#0b2236',
-        strokeThickness: 6,
+        color: '#f6eddd',
+        stroke: '#160f09',
+        strokeThickness: 5,
+        align: 'center',
+        lineSpacing: 6,
       })
       .setOrigin(0.5)
+      .setResolution(2);
+    this.calloutBox = scene.add
+      .container(0, CALLOUT_Y, [this.calloutBg, this.callout])
       .setScrollFactor(0)
-      .setDepth(DEPTH_UI + 4)
-      .setResolution(2)
+      .setDepth(DEPTH_UI + 22)
       .setVisible(false);
 
     // 정밀 패링·막기 전용 세련된 피드백 배너(화면 상단 중앙, 깔끔한 다크 글라스 카드 + 하단 정보 칩)
@@ -214,18 +233,72 @@ export class Hud {
       .setVisible(false);
   }
 
-  /** 화면 위쪽에 짧은 알림을 띄웠다가 지운다. */
-  showCallout(text: string, style?: { color?: string; stroke?: string; scale?: number }): void {
+  /**
+   * 화면 위쪽에 짧은 알림을 띄웠다가 지운다.
+   * 이미 알림이 떠 있으면 최대 3건까지 대기열에 쌓아 차례로 보여 주며, 연속 중복 문구는 생략한다.
+   * 강조 배율(scale >= 1.3)의 즉시 전투 알림은 바로 전환한다.
+   */
+  showCallout(text: string, style?: CalloutStyle): void {
+    const clean = text.trim();
+    if (!clean) return;
+    const urgent = (style?.scale ?? 1) >= 1.3;
+    if (!urgent) {
+      if (this.calloutActive === clean || this.calloutQueue.at(-1)?.text === clean) return;
+      if (this.calloutActive !== undefined) {
+        if (this.calloutQueue.length >= CALLOUT_MAX_QUEUE) this.calloutQueue.shift();
+        this.calloutQueue.push({ text: clean, style });
+        return;
+      }
+    }
+    this.playCallout(clean, style);
+  }
+
+  private playCallout(text: string, style?: CalloutStyle): void {
+    const box = this.calloutBox;
     const label = this.callout;
-    this.scene.tweens.killTweensOf(label);
-    label.setColor(style?.color ?? '#bfe9ff');
-    label.setStroke(style?.stroke ?? '#0b2236', 6);
-    label.setText(text).setVisible(true).setAlpha(1).setScale(style?.scale ?? 1.24);
+    this.calloutActive = text;
+    this.scene.tweens.killTweensOf(box);
+    const maxWrap = Math.max(260, Math.min(760, this.viewWidth - 120));
+    label.setWordWrapWidth(maxWrap, true);
+    label.setColor(style?.color ?? '#f6eddd');
+    label.setStroke(style?.stroke ?? '#160f09', 5);
+    label.setText(text);
+
+    const w = Math.max(180, Math.ceil(label.width + 52));
+    const h = Math.max(46, Math.ceil(label.height + 22));
+    const accent = (style?.scale ?? 1) >= 1.3 ? 0xe8c474 : 0x9d774b;
+    const g = this.calloutBg.clear();
+    g.fillStyle(0x16120f, 0.86).fillRoundedRect(-w / 2, -h / 2, w, h, 11);
+    g.lineStyle(1.5, accent, 0.88).strokeRoundedRect(-w / 2, -h / 2, w, h, 11);
+    for (const sx of [-1, 1]) {
+      const dx = sx * (w / 2 + 3);
+      g.fillStyle(accent, 0.92).fillPoints([
+        new Phaser.Math.Vector2(dx, -4),
+        new Phaser.Math.Vector2(dx + 4, 0),
+        new Phaser.Math.Vector2(dx, 4),
+        new Phaser.Math.Vector2(dx - 4, 0),
+      ], true);
+    }
+
+    const popScale = Math.min(1.22, style?.scale ?? 1.08);
+    const holdMs = this.calloutQueue.length > 0 ? 780 : text.length >= 26 ? 1450 : 1050;
+    box.setPosition(this.viewWidth / 2, CALLOUT_Y + 6).setVisible(true).setAlpha(0).setScale(popScale);
     this.scene.tweens.chain({
-      targets: label,
+      targets: box,
       tweens: [
-        { scale: 1, duration: 130, ease: 'Back.easeOut' },
-        { alpha: 0, duration: 320, delay: 600, onComplete: () => label.setVisible(false) },
+        { y: CALLOUT_Y, alpha: 1, scale: 1, duration: 140, ease: 'Back.easeOut' },
+        {
+          y: CALLOUT_Y - 6, alpha: 0, duration: 260, delay: holdMs, ease: 'Quad.easeIn',
+          onComplete: () => {
+            const next = this.calloutQueue.shift();
+            if (next) {
+              this.playCallout(next.text, next.style);
+              return;
+            }
+            this.calloutActive = undefined;
+            box.setVisible(false);
+          },
+        },
       ],
     });
   }
@@ -536,10 +609,11 @@ export class Hud {
   }
 
   layout(width: number): void {
+    this.viewWidth = width;
     this.badge.setX(width / 2);
     this.hint?.setX(width / 2);
     this.levelUpText.setX(width / 2);
-    this.callout.setX(width / 2);
+    this.calloutBox.setX(width / 2);
     this.parryBanner.setX(width / 2);
     this.slowTint.setSize(width, VIEW_HEIGHT);
   }

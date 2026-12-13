@@ -50,6 +50,7 @@ import fernPortrait from '../assets/characters/fern/dialogue-768.webp?url';
 import { DEPTH_UI, VIEW_HEIGHT } from '../config';
 import type { DialogueLine, Portrait } from '../story/dialogues';
 import type { MapId } from '../world/maps';
+import { CHAPTER_FOUR_SIDE_ART, preloadChapterFourSideArt } from '../world/chapterFourSideArt';
 import { preloadWillowQuestArt, WILLOW_QUEST_ART } from '../world/willowQuestArt';
 
 /**
@@ -120,12 +121,14 @@ const PORTRAITS: Record<Portrait, { key: string; url: string }> = {
 };
 /** 초당 나오는 글자 수 (38자는 읽기 전에 지나가서 조금 늦췄다) */
 const CHARS_PER_SECOND = 28;
+const QUEST_ILLUSTRATIONS = { ...WILLOW_QUEST_ART, ...CHAPTER_FOUR_SIDE_ART };
 const PANEL_HEIGHT = 168;
 const MARGIN = 22;
 const PORTRAIT_HEIGHT = 360;
 const PORTRAIT_WIDTH = 220;
 
 export function preloadDialogue(scene: Phaser.Scene, map: MapId): void {
+  preloadChapterFourSideArt(scene, map);
   for (const { key, url } of Object.values(PORTRAITS)) {
     if (key === PORTRAITS.hagel.key && map !== 'blizzard-pass') continue;
     if (!scene.textures.exists(key)) scene.load.image(key, url);
@@ -270,7 +273,7 @@ export class DialogueBox {
     } else {
       this.portrait.setVisible(false);
     }
-    const art = line.illustration && WILLOW_QUEST_ART[line.illustration];
+    const art = line.illustration && QUEST_ILLUSTRATIONS[line.illustration];
     if (art && this.scene.textures.exists(art.key)) this.illustration.setTexture(art.key).setVisible(true);
     else this.illustration.setVisible(false);
     this.drawPanel();

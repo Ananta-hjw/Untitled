@@ -6,6 +6,7 @@ import fireData from '../../assets/maps/pond-village/odel-campfire-frames.json';
 import { preloadNpcs } from '../../entities/Npc';
 import type { StageContext } from '../../scenes/game/GameContext';
 import { CHAPTER_FOUR_CAST, PIO_RUN_PATH, campOccupied, campOpen, chapterFourNpcs, foodCartStands, refugeeStep, rockfallStands, stationOpen } from '../../story/chapterFour';
+import { scatteredNamesStep } from '../../story/chapterFourSides';
 import { CART_TRACKS, FOOD_CART, FOOD_CART_FOOTPRINT, OVERTURNED_CART } from '../frostRidgeRoad';
 import { CAMP_BACK_TRACKS, CAMP_CARTS, CAMP_FIRE, PRACTICE_BARRICADE, ROCKFALL_FOOTPRINT, ROCKFALL_ROCKS, cartFootprint } from '../refugeeCamp';
 import { propObstacles } from '../villageLayout';
@@ -94,8 +95,17 @@ export const FROST_RIDGE_STAGE: StageDefinition = {
       objects.push(placeCart(ctx.scene, CART_REPAIRED, { ...FOOD_CART, flip: true }, 'ridge-food-cart'));
       ctx.addObstacles([{ ...FOOD_CART_FOOTPRINT }]);
     }
+    const ravine = ctx.scene.children.getByName('village-prop-blocked-ravine') as Phaser.GameObjects.Image | null;
+    const syncRavine = () => {
+      // 노인이 빠져나온 뒤에는 쓰러진 소나무 대신 바위만 남는다.
+      if (ravine?.texture.key === 'side-blocked-ravine' && (scatteredNamesStep(ctx.quests) ?? 0) > 2) {
+        const width = ravine.displayWidth;
+        ravine.setTexture('village-props', 'boulders').setScale(width / ravine.width);
+      }
+    };
+    syncRavine();
     return {
-      sync: () => syncChapterFourPeople(ctx),
+      sync: () => { syncChapterFourPeople(ctx); syncRavine(); },
       // 서리갈기 곰을 쓰러뜨리기 전에는 행렬의 야영지로 미리 넘어가지 않는다.
       exitBlock: (exit, quests) => exit.to === 'refugee-camp' && !campOpen(quests)
         ? '아직 고갯길 앞을 가로막은 일을 해결해야 한다'
@@ -133,8 +143,12 @@ export const REFUGEE_CAMP_STAGE: StageDefinition = {
       const texture = scene.textures.get(CAMP_FIRE_TEXTURE);
       for (const f of fireData.frames) if (!texture.has(f.name)) texture.add(f.name, 0, f.x, f.y, f.w, f.h);
       const fire = fireData.frames[occupied ? 1 : 0]!;
-      objects.push(scene.add.image(CAMP_FIRE.x, CAMP_FIRE.y, CAMP_FIRE_TEXTURE, fire.name).setOrigin(fire.originX, fire.originY)
-        .setDepth(CAMP_FIRE.y).setScale(.36).setName('camp-fire'));
+      const image = scene.add.image(CAMP_FIRE.x, CAMP_FIRE.y, CAMP_FIRE_TEXTURE, fire.name).setOrigin(fire.originX, fire.originY)
+        .setDepth(CAMP_FIRE.y).setScale(.36).setName('camp-fire');
+      if (occupied) {
+        scene.tweens.add({ targets: image, scaleX: .378, scaleY: .344, alpha: .92, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      }
+      objects.push(image);
     }
     // 동쪽 길을 막은 바위 더미: 밤새 무너진 뒤(단계 11)부터 치우기 전까지 그리고 막는다(치우면 맵을 다시 열어 없앤다).
     if (rockfallStands(ctx.quests)) {

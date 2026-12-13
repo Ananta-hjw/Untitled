@@ -12,7 +12,12 @@ import type { ExtraSkin, NpcSkin } from '../world/npcs.ts';
 /** 대화창 왼쪽에 크게 나오는 그림. 마을 사람은 자기 id를 쓴다. 그림이 없는 화자(표지판 등)는 비워 둔다. */
 /** 초상화가 없는 사람(창고 일꾼)은 빼고 */
 export type Portrait = 'hero-neutral' | 'hagel' | Exclude<NpcSkin, ExtraSkin | PilgrimId | 'deserter-a' | 'deserter-b' | 'deserter-c' | Exclude<PondNpcId, 'kaya' | 'odel'>>;
-export type DialogueIllustration = 'linea-letter-willow' | 'eila-note' | 'fern-note' | 'ren-road-map-rolled' | 'ren-road-map-open' | 'dispatch-box';
+export type WillowQuestIllustration = 'linea-letter-willow' | 'eila-note' | 'fern-note' | 'ren-road-map-rolled' | 'ren-road-map-open' | 'dispatch-box';
+
+export type ChapterFourSideIllustration =
+  | 'pio-branch-practice' | 'pio-wooden-sword-guard' | 'bram-woodcarving'
+  | 'ravine-elder-rescue' | 'hollow-pine-boy' | 'shoeless-teamster' | 'goat-girl-reunion';
+export type DialogueIllustration = WillowQuestIllustration | ChapterFourSideIllustration;
 
 export interface DialogueLine {
   speaker: string;
@@ -157,7 +162,7 @@ export const DIALOGUES = {
     { speaker: '테온', portrait: 'teon', text: '그래도 남쪽 입구는 내가 지키니까 걱정 마! 오늘 밤 잔치 때도 자리 안 비울 거야.' },
   ],
   // 3장 사람들 (평소 대사는 story/chapterThree.ts chapterThreeDialogue가 먼저 고른다)
-  'npc-enok': [{ speaker: '에녹', text: '어머니 아우레아의 은총이 함께하시길.' }],
+  'npc-enok': [{ speaker: '에녹', portrait: 'enok', text: '어머니 아우레아의 은총이 함께하시길.' }],
   'npc-pilgrim': [{ speaker: '순례자', text: '흰 꽃의 치유사님을 뵈러 가는 길이에요.' }],
   'npc-basque': [{ speaker: '바스크', portrait: 'basque', text: '버들목 역참이오.' }],
   'npc-ren': [{ speaker: '렌', portrait: 'ren', text: '지도 한 장? 길 잃는 값보다는 싸.' }],

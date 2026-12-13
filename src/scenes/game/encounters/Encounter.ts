@@ -34,6 +34,9 @@ import type { OpeningStep } from '../../../story/opening';
 import type { FightGuideId } from '../../../story/tutorial';
 import type { BlizzardPainter } from '../../../world/blizzardPainter';
 
+/** 사건이 장면에 요청하는 전투 효과음 */
+export type EncounterSound = 'heavy' | 'frost-crack' | 'roar' | 'warn';
+
 /** 사건이 장면에서 빌려 쓰는 것. E는 장면의 적(Enemy). 묶음마다 필요한 만큼만 늘린다. */
 export interface EncounterHost<E> {
   readonly mapId: MapId;
@@ -144,6 +147,8 @@ export interface EncounterHost<E> {
   groundHit(hit: GroundHit): boolean;
   /** 주인공을 그 자리에 놓는다 (솟은 땅이 막을 때) */
   placeHero(at: Point): void;
+  /** 사건 효과음 (눈사태·서리 균열·포효 등) */
+  sound?(cue: EncounterSound): void;
 }
 
 /** 적이 아닌 것이 주인공을 칠 때 */

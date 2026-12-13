@@ -57,8 +57,8 @@ export interface GameUiHost {
   openWorldMap(): void;
   /** 출구 안내의 문을 눌렀을 때 */
   tapDoor(door: Interactable): void;
-  /** 보스 연습(디버그): 조작 설정 아래의 목록과 시작·끝내기 (story/bossPractice.ts) */
-  readonly practice: PracticeMenuOptions;
+  /** 보스 연습(디버그): 조작 설정 아래의 목록과 시작·끝내기 (story/bossPractice.ts, DEV 전용) */
+  readonly practice?: PracticeMenuOptions;
 }
 
 export class GameUi {
@@ -201,9 +201,9 @@ export class GameUi {
         scene.game.destroy(true);
         void App.exitApp();
       }, 0),
-      stressLabel: () => `성능 테스트: ${host.stressCount ? `${host.stressCount}명` : '끔'}`,
-      // 마을에서 사람 수를 바꿔 다시 시작한다. 끔 → 50 → 100 → 200 → 끔.
-      onStress: () => scene.scene.restart({ map: 'village', stress: nextStressCount(host.stressCount) }),
+      stressLabel: import.meta.env.DEV ? () => `성능 테스트: ${host.stressCount ? `${host.stressCount}명` : '끔'}` : undefined,
+      // 마을에서 사람 수를 바꿔 다시 시작한다. 끔 → 50 → 100 → 200 → 끔 (DEV 전용).
+      onStress: import.meta.env.DEV ? () => scene.scene.restart({ map: 'village', stress: nextStressCount(host.stressCount) }) : undefined,
       onCharacter: tab => host.openCharacterPanel(tab),
       practice: host.practice,
     });
@@ -235,7 +235,9 @@ export class GameUi {
     this.potionButton.setSizeScale(scale);
     this.potionKeys = keyboard ? [keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.Q)] : [];
     this.skillButtons = Array.from({ length: SKILL_SLOT_COUNT }, () =>
-      new ActionButton(scene, { x: 0, y: 0, radius: BUTTON_RADIUS.skill, label: '', color: 0x2a3140, fontSize: 13, cooldown: true, ignore }));
+      new ActionButton(scene, {
+        x: 0, y: 0, radius: BUTTON_RADIUS.skill, label: '', icon: actionIcon('shatter'), color: 0x3b2d22, fontSize: 13, cooldown: true, ignore,
+      }));
     for (const button of this.skillButtons) button.setSizeScale(scale);
     const digits = [Phaser.Input.Keyboard.KeyCodes.ONE, Phaser.Input.Keyboard.KeyCodes.TWO, Phaser.Input.Keyboard.KeyCodes.THREE,
       Phaser.Input.Keyboard.KeyCodes.FOUR];

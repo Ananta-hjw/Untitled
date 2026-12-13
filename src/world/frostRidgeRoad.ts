@@ -45,10 +45,13 @@ const PROPS: VillageProp[] = [
   tree('pine', 140, 170, 230), tree('pine', 620, 200, 250), tree('pine', 1080, 170, 230), tree('pine', 2050, 220, 260),
   tree('pine', 2500, 180, 240), tree('pine', 2950, 240, 250), tree('pine', 3330, 520, 230),
   // 남쪽 비탈
-  tree('pine', 160, 1350, 240), tree('pine', 420, 1900, 260), tree('pine', 900, 2150, 230), tree('pine', 1500, 2180, 250),
-  tree('pine', 3320, 1050, 220), tree('oak', 700, 1650, 260),
+  tree('pine', 160, 1350, 240), tree('pine', 420, 1900, 260), tree('pine', 1500, 2180, 250),
+  tree('pine', 3320, 1050, 220),
+  { frame: 'oak', id: 'dry-ash', texture: 'side-dry-ash', x: 700, y: 1650, width: 184, footprint: { rx: 29, ry: 19 } },
+  { frame: 'pine', id: 'hollow-pine', texture: 'side-hollow-pine', x: 960, y: 2150, width: 176, footprint: { rx: 29, ry: 17 } },
   // 길가의 바위
-  rock('boulders', 2250, 720, 190), rock('rock', 380, 900, 110), rock('rock', 1950, 2050, 100),
+  rock('boulders', 2250, 720, 190), rock('rock', 1950, 2050, 100),
+  { frame: 'boulders', id: 'blocked-ravine', texture: 'side-blocked-ravine', x: 420, y: 907, width: 204, footprint: { rx: 79, ry: 31 } },
   rock('boulders', 3330, 1580, 170), rock('rock', 2700, 820, 100),
   { frame: 'stump', x: 960, y: 1450, width: 100, footprint: { rx: 36, ry: 16 } },
   { frame: 'shrub', x: 2350, y: 2120, width: 110, footprint: { rx: 44, ry: 19 } },

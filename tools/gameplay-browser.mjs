@@ -9045,3 +9045,74 @@ test('눈보라 고개와 하얀 샘 갈림길 원화가 퀘스트 단계에 맞
   })()`);
   assert.deepEqual(fork, { native: true, portrait: 'portrait-pio', hanna: true });
 });
+
+test('4장 서브 원화가 조사·대화·인벤토리에서 나온다', { timeout: 150000 }, async () => {
+  const index = QUESTS.findIndex(q => q.id === 'station-informant');
+  const prior = Object.fromEntries(QUESTS.slice(0, index).filter(q => q.main)
+    .map(q => [q.id, { status: 'done', count: 1, ...(q.steps ? { step: q.steps.length - 1 } : {}) }]));
+  const visit = async (map, side = {}) => {
+    const quests = serializeQuests({ ...prior, 'station-informant': { status: 'active', step: 6, count: 0 }, ...side });
+    await evaluate(`__saves.setItem('untitled-rpg.quests', ${JSON.stringify(quests)});
+      __saves.setItem('untitled-rpg.inventory', JSON.stringify({ version: 1, gold: 100, items: {} })); true`);
+    await load(map);
+  };
+  const active = step => ({ status: 'active', step, count: 0 });
+  const play = `
+    const s = __game.scene.getScene('game');
+    const find = name => s.children.getByName(name);
+    const see = (id, acceptPurchase = false) => {
+      const spot = s.interactables.find(i => i.id === id);
+      if (!spot) throw Error('상호작용 없음: ' + id);
+      s.openDialogue(spot);
+      if (acceptPurchase) s.storyChoice.accept();
+      const seen = new Set();
+      for (let i = 0; i < 50 && s.dialogue.isOpen; i++) {
+        const art = find('dialogue-illustration');
+        if (art.visible) seen.add(art.texture.key);
+        s.dialogue.advance();
+      }
+      if (s.dialogue.isOpen || find('dialogue-illustration').visible) throw Error('대화 그림이 닫히지 않음');
+      return [...seen];
+    };
+  `;
+  await load('jaeneomi-station');
+  await visit('jaeneomi-station', { 'scattered-names': active(6) });
+  const station = await evaluate(`(() => { ${play}
+    const tracks = find('station-goat-tracks');
+    const before = tracks.visible && tracks.texture.key === 'side-goat-tracks';
+    const reunion = see('story-goat-girl');
+    const inactive = !tracks.visible;
+    const branch = see('npc-bram');
+    const atlas = s.textures.get('item-icons');
+    const icons = ['pio-carving', 'orsa-ledger-page'].map(id => [s.textures.exists('icon:items/' + id), atlas.has(id)]);
+    return { before, reunion, inactive, branch, icons };
+  })()`);
+  assert.deepEqual(station, { before: true, reunion: ['side-goat-girl-reunion'], inactive: true,
+    branch: ['side-pio-branch-practice'], icons: [[true, true], [true, true]] });
+
+  await visit('jaeneomi-station', { 'wooden-sword': active(4) });
+  assert.deepEqual(await evaluate(`(() => { ${play}
+    return [see('npc-bram'), see('npc-pio')];
+  })()`), [['side-bram-woodcarving'], ['side-pio-wooden-sword-guard']]);
+
+  await visit('frost-ridge-road', { 'wooden-sword': active(3), 'scattered-names': active(2) });
+  const ridge = await evaluate(`(() => { ${play}
+    const props = ['dry-ash', 'blocked-ravine', 'hollow-pine'].map(id => find('village-prop-' + id).texture.key);
+    see('story-dry-ash');
+    const elder = see('story-ravine-elder');
+    const cleared = find('village-prop-blocked-ravine').texture.key;
+    return { props, elder, cleared };
+  })()`);
+  assert.deepEqual(ridge, { props: ['side-dry-ash', 'side-blocked-ravine', 'side-hollow-pine'],
+    elder: ['side-ravine-elder-rescue'], cleared: 'village-props' });
+
+  await visit('frost-ridge-road', { 'scattered-names': active(4) });
+  assert.deepEqual(await evaluate(`(() => { ${play} return see('story-hollow-pine'); })()`), ['side-hollow-pine-boy']);
+
+  await visit('in-jaeneomi-tavern', { 'scattered-names': active(5) });
+  assert.deepEqual(await evaluate(`(() => { ${play}
+    const main = see('npc-tavern-keeper');
+    const purchase = see('npc-tavern-keeper', true);
+    return { main, purchase, gold: s.inventory.gold };
+  })()`), { main: [], purchase: ['side-shoeless-teamster'], gold: 60 });
+});

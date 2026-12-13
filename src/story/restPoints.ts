@@ -23,11 +23,15 @@ import type { QuestState } from './quests.ts';
 export type RestPointId = 'inn' | 'home' | 'shelter' | 'ferry-inn' | 'willow-inn' | 'pond-village' | 'refugee-camp' | 'jaeneomi-tavern'
   | 'white-spring-fork';
 
+export type RestKind = 'seat' | 'camp' | 'sleep';
+
 export interface RestPoint {
   id: RestPointId;
   /** 처음 화면 등에 보여 줄 장소 이름 */
   name: string;
   map: MapId;
+  /** 쉬기 연출 종류 (집 침대·야외 모닥불·여관 잠) */
+  kind: RestKind;
   /** 다시 시작할 때 서는 자리 */
   at: { x: number; y: number };
 }
@@ -37,24 +41,32 @@ const rosetta = interiorShop('inn');
 
 export const REST_POINTS: Record<RestPointId, RestPoint> = {
   // 로제타의 카운터 바로 앞
-  inn: { id: 'inn', name: '여관', map: 'in-inn', at: { x: rosetta.x, y: rosetta.y + rosetta.talkOffset + 40 } },
+  inn: { id: 'inn', name: '여관', map: 'in-inn', kind: 'sleep', at: { x: rosetta.x, y: rosetta.y + rosetta.talkOffset + 40 } },
   // 시온의 집 침대 앞 (원화 좌표)
-  home: { id: 'home', name: '시온의 집', map: 'in-home', at: interiorArtPoint(home, 1000, 530) },
+  home: { id: 'home', name: '시온의 집', map: 'in-home', kind: 'seat', at: interiorArtPoint(home, 1000, 530) },
   // 2장: 동쪽 고갯길의 돌 쉼터, 도르의 모닥불 앞 (퀘스트 "고개의 쉼터" 뒤로 도르에게 말해 쉬어 간다)
-  shelter: { id: 'shelter', name: '고개 쉼터', map: 'east-pass', at: { x: PASS_FIRE.x - 70, y: PASS_FIRE.y + 80 } },
+  shelter: { id: 'shelter', name: '고개 쉼터', map: 'east-pass', kind: 'camp', at: { x: PASS_FIRE.x - 70, y: PASS_FIRE.y + 80 } },
   // 2장: 물안개 나루 여관 안 (퀘스트 "밤의 종소리"를 마친 뒤 여관 주인에게 말해 쉬어 간다).
-  'ferry-inn': { id: 'ferry-inn', name: '물안개 나루 여관', map: 'in-ferry-inn', at: { x: 860, y: 700 } },
+  'ferry-inn': { id: 'ferry-inn', name: '물안개 나루 여관', map: 'in-ferry-inn', kind: 'sleep', at: { x: 860, y: 700 } },
   // 3장: 버들목 여관, 여관 주인 카운터 앞 (메인 1 "흰 꽃 표식"의 하룻밤 뒤로 쉬어 간다)
-  'willow-inn': { id: 'willow-inn', name: '버들목 여관', map: 'in-willow-inn', at: { x: 745, y: 700 } },
+  'willow-inn': { id: 'willow-inn', name: '버들목 여관', map: 'in-willow-inn', kind: 'sleep', at: { x: 745, y: 700 } },
   // 3장: 연못골 촌장 오델의 집 앞 모닥불 (메인 3 "시들지 않는 정원"을 마친 뒤 오델에게 말해 쉬어 간다)
-  'pond-village': { id: 'pond-village', name: '연못골 모닥불', map: 'pond-village', at: { x: POND_FIRE.x - 70, y: POND_FIRE.y + 80 } },
+  'pond-village': { id: 'pond-village', name: '연못골 모닥불', map: 'pond-village', kind: 'camp', at: { x: POND_FIRE.x - 70, y: POND_FIRE.y + 80 } },
   // 4장: 피난민 야영지 모닥불 (메인 1 "행렬의 뒤"를 마친 뒤 한나에게 말해 쉬어 간다)
-  'refugee-camp': { id: 'refugee-camp', name: '피난민 야영지 모닥불', map: 'refugee-camp', at: { x: CAMP_FIRE.x + 40, y: CAMP_FIRE.y + 130 } },
+  'refugee-camp': { id: 'refugee-camp', name: '피난민 야영지 모닥불', map: 'refugee-camp', kind: 'camp', at: { x: CAMP_FIRE.x + 40, y: CAMP_FIRE.y + 130 } },
   // 4장: 재너미 주막 안, 카운터 앞 (메인 2 "역참의 정보상"에서 뒷방이 열린 뒤 주막 주인에게 말해 쉬어 간다)
-  'jaeneomi-tavern': { id: 'jaeneomi-tavern', name: '재너미 주막', map: 'in-jaeneomi-tavern', at: { x: 500, y: 674 } },
+  'jaeneomi-tavern': { id: 'jaeneomi-tavern', name: '재너미 주막', map: 'in-jaeneomi-tavern', kind: 'sleep', at: { x: 500, y: 674 } },
   // 4장: 하얀 샘 갈림길의 바위 그늘 (메인 3 "서리 수레"를 마친 뒤 그 자리의 "쉬기"로 쉬어 간다)
-  'white-spring-fork': { id: 'white-spring-fork', name: '하얀 샘 갈림길 쉼터', map: 'white-spring-fork', at: { x: FORK_REST_SPOT.x, y: FORK_REST_SPOT.y + 70 } },
+  'white-spring-fork': { id: 'white-spring-fork', name: '하얀 샘 갈림길 쉼터', map: 'white-spring-fork', kind: 'camp', at: { x: FORK_REST_SPOT.x, y: FORK_REST_SPOT.y + 70 } },
 };
+
+/** 이 맵에 쉴 곳이 있으면 그 연출 종류를 돌려준다 (RestStage.preloadRestArt가 미리 그림을 읽는다) */
+export function restKindForMap(map: MapId): RestKind | undefined {
+  for (const point of Object.values(REST_POINTS)) {
+    if (point.map === map) return point.kind;
+  }
+  return undefined;
+}
 
 /** 시온의 집 침대 앞의 "쉬기" 자리 */
 export const HOME_BED_SPOT = { id: 'rest-home', ...interiorArtPoint(home, 1000, 520), radius: 95, markerHeight: 150 };

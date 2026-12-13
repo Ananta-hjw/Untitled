@@ -13,8 +13,9 @@ export interface PauseMenuOptions {
   onSettingsChange: (settings: Settings) => void;
   canExit: boolean;
   onExit: () => void;
-  stressLabel: () => string;
-  onStress: () => void;
+  /** 성능 테스트(디버그): 있으면 일시정지 하단에 보인다 */
+  stressLabel?: () => string;
+  onStress?: () => void;
   onCharacter: (tab: 'status' | 'items') => boolean;
   /** 보스 연습(디버그): 있으면 조작 설정 아래에 「보스 연습」을 보인다 (처음 화면의 설정에는 없다). */
   practice?: PracticeMenuOptions;
@@ -80,7 +81,7 @@ export class PauseMenu {
     this.settingsButton = button('조작 설정', () => this.show('settings'));
     this.exitButton = button('게임 종료', () => this.show('exit'), 17);
     this.confirmExitButton = button('게임 종료', options.onExit);
-    this.stressButton = button(options.stressLabel(), options.onStress, 17);
+    this.stressButton = button(options.stressLabel?.() ?? '', () => options.onStress?.(), 17);
     this.backButton = button('완료', () => this.back());
     this.resetButton = button('기본값 복원', () => this.apply({ ...DEFAULT_SETTINGS }), 18);
     this.practiceButton = button('보스 연습 (디버그)', () => this.show('practice'), 18);
@@ -175,7 +176,8 @@ export class PauseMenu {
     this.title.setVisible(open);
     this.help.setVisible(settings);
     this.genre.setVisible(settings);
-    for (const object of [this.resumeButton, this.characterButton, this.bagButton, this.settingsButton, this.stressButton]) object.setVisible(main);
+    for (const object of [this.resumeButton, this.characterButton, this.bagButton, this.settingsButton]) object.setVisible(main);
+    this.stressButton.setVisible(main && !!this.options.stressLabel && !!this.options.onStress);
     this.exitButton.setVisible(main && this.options.canExit);
     this.backButton.setVisible(settings || exit || practice);
     this.practiceButton.setVisible(settings && !!this.options.practice);
@@ -193,8 +195,11 @@ export class PauseMenu {
   private place(): void {
     const width = this.width || this.scene.scale.gameSize.width;
     const cx = width / 2, settings = this.view === 'settings', exit = this.view === 'exit', practice = this.view === 'practice';
+    const hasStress = !!(this.options.stressLabel && this.options.onStress);
+    const hasPracticeEnd = !!this.options.practice?.active();
+    const hasFooter = hasStress || this.options.canExit || hasPracticeEnd;
     const w = Math.min(width - 48, settings || practice ? 868 : exit ? 530 : 702);
-    const h = settings || practice ? 610 : exit ? 203 : 344;
+    const h = settings || practice ? 610 : exit ? 203 : hasFooter ? 344 : 272;
     const x = cx - w / 2, y = (VIEW_HEIGHT - h) / 2, right = x + w;
     const g = this.panel;
     drawMenuFrame(g, x, y, w, h);
@@ -217,13 +222,17 @@ export class PauseMenu {
       [this.characterButton, this.bagButton, this.settingsButton].forEach((button, index) => {
         placeMenuButton(g, button, x + 30 + buttonWidth / 2 + index * (buttonWidth + 12), y + 215, buttonWidth, 62);
       });
-      g.lineStyle(1, 0x493b2f).lineBetween(x + 30, y + 264, right - 30, y + 264);
-      this.stressButton.setText(this.options.stressLabel());
-      placeMenuButton(g, this.stressButton, x + 137, y + 302, 214, 44);
-      if (this.options.canExit) placeMenuButton(g, this.exitButton, right - 95, y + 302, 130, 44, 'danger');
-      if (this.options.practice?.active()) {
-        const left = x + 254, end = this.options.canExit ? right - 170 : right - 30;
-        placeMenuButton(g, this.practiceEndButton, (left + end) / 2, y + 302, Math.min(240, end - left - 12), 44, 'danger');
+      if (hasFooter) {
+        g.lineStyle(1, 0x493b2f).lineBetween(x + 30, y + 264, right - 30, y + 264);
+        if (hasStress) {
+          this.stressButton.setText(this.options.stressLabel!());
+          placeMenuButton(g, this.stressButton, x + 137, y + 302, 214, 44);
+        }
+        if (this.options.canExit) placeMenuButton(g, this.exitButton, right - 95, y + 302, 130, 44, 'danger');
+        if (hasPracticeEnd) {
+          const left = hasStress ? x + 254 : x + 30, end = this.options.canExit ? right - 170 : right - 30;
+          placeMenuButton(g, this.practiceEndButton, (left + end) / 2, y + 302, Math.min(240, end - left - 12), 44, 'danger');
+        }
       }
       return;
     }

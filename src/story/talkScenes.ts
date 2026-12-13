@@ -134,7 +134,10 @@ export function completionScenes(completed: QuestDef, next?: QuestDef): TalkScen
       ];
     // 4장 메인 3: 갈림길에서 행렬과 헤어지며 4장을 마친다.
     case FROST_CART_QUEST:
-      return [{ kind: 'callout', text: `퀘스트 완료: ${completed.title} · 4장 끝${next ? ` → ${next.title}` : ''}` }];
+      return [
+        { kind: 'callout', text: `퀘스트 완료: ${completed.title} · 4장 끝${next ? ` → ${next.title}` : ''}` },
+        morning(FORK_MORNING_AT, 'white-spring-fork', { title: '하얀 샘 갈림길', sub: '행렬은 북동쪽으로 떠났다 · 4장 끝' }),
+      ];
     // 퀘스트 8을 마치면 그날 밤으로 넘어간다(퀘스트 9: 진짜 종소리에 토비가 사라진다).
     case 'two-bells':
       return [morning(FERRY_NIGHT_START, 'ferry-village', THAT_NIGHT_CAPTION)];

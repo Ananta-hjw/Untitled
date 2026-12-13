@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
 import { DEPTH_UI, VIEW_HEIGHT } from '../config';
 import { LESSONS, type FightGuide, type Lesson } from '../story/tutorial';
+import { MENU_COLOR, drawMenuFrame, menuText } from './menuSkin';
 
-const FONT = 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
 /** 창이 뜬 뒤 이 시간(실제 ms)이 지나기 전의 누름은 받지 않는다: 버튼을 누르던 손이 바로 넘기지 않게 한다. */
 export const GUIDE_MIN_SHOW_MS = 700;
 
@@ -37,11 +37,11 @@ export class GuideCard {
     this.blocker.on('pointerup', () => { if (this.armed) this.next(); this.armed = false; });
     this.shade = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH_UI + 60);
     this.panel = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH_UI + 61);
-    this.badge = this.label(20, '#1a302a');
-    this.title = this.label(34, '#f7ebd0');
-    this.page = this.label(22, '#b9c9bd').setOrigin(1, 0);
-    this.body = this.label(23, '#e3ece5').setLineSpacing(12).setStyle({ fontStyle: 'normal' });
-    this.okButton = this.label(24, '#dfc18a').setOrigin(0.5, 0).setAlign('center');
+    this.badge = menuText(scene, DEPTH_UI + 62, '', 18, '#241a13', true);
+    this.title = menuText(scene, DEPTH_UI + 62, '', 34, MENU_COLOR.ink, true);
+    this.page = menuText(scene, DEPTH_UI + 62, '', 20, MENU_COLOR.muted, true).setOrigin(1, 0);
+    this.body = menuText(scene, DEPTH_UI + 62, '', 22, MENU_COLOR.ink).setLineSpacing(12);
+    this.okButton = menuText(scene, DEPTH_UI + 62, '', 22, MENU_COLOR.gold, true).setOrigin(0.5, 0).setAlign('center');
     // 버튼 강조 고리는 메뉴보다 아래, 버튼보다 위에 그린다.
     this.ring = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH_UI + 30);
     this.hide();
@@ -58,10 +58,10 @@ export class GuideCard {
     this.pageIndex = 0;
     this.openedAt = this.scene.time.now;
     this.armed = false;
-    if ('badge' in lesson) this.badge.setText(`  ${lesson.badge}  `);
+    if ('badge' in lesson) this.badge.setText(lesson.badge);
     else {
       const index = LESSONS.findIndex((l) => l.id === lesson.id) + 1;
-      this.badge.setText(`  전투 가이드 ${index}/${LESSONS.length} · ${lesson.teacher}에게 배우기  `);
+      this.badge.setText(`전투 가이드 ${index}/${LESSONS.length} · ${lesson.teacher}에게 배우기`);
     }
     this.title.setText(lesson.title);
     for (const o of this.objects()) o.setVisible(true);
@@ -103,20 +103,24 @@ export class GuideCard {
     this.width = width;
     this.blocker.setSize(width, VIEW_HEIGHT);
     this.blocker.input?.hitArea.setSize(width, VIEW_HEIGHT);
-    this.shade.clear().fillStyle(0x050e0b, 0.55).fillRect(0, 0, width, VIEW_HEIGHT);
+    this.shade.clear().fillStyle(0x080604, 0.65).fillRect(0, 0, width, VIEW_HEIGHT);
+    if (!this.isOpen) return;
     const w = Math.min(900, width - 80), left = (width - w) / 2;
     this.body.setWordWrapWidth(w - 80);
-    const height = Math.max(400, 168 + this.body.height + 90);
+    const height = Math.max(400, 174 + this.body.height + 90);
     const top = Math.max(24, (VIEW_HEIGHT - height) / 2);
-    const g = this.panel.clear();
-    g.fillStyle(0x10271f, 0.98).fillRoundedRect(left, top, w, height, 18);
-    g.lineStyle(2, 0xdfc18a, 0.95).strokeRoundedRect(left, top, w, height, 18);
-    this.badge.setBackgroundColor('#dfc18a').setPosition(left + 36, top + 28);
-    this.page.setPosition(left + w - 36, top + 32);
-    this.title.setPosition(left + 36, top + 66);
-    g.lineStyle(1, 0x6b8064, 0.6).lineBetween(left + 36, top + 122, left + w - 36, top + 122);
-    this.body.setPosition(left + 40, top + 142);
-    this.okButton.setPosition(left + w / 2, top + height - 58);
+    const g = this.panel;
+    drawMenuFrame(g, left, top, w, height);
+    const badgeX = left + 36, badgeY = top + 26;
+    const badgeW = this.badge.width + 24, badgeH = 30;
+    g.fillStyle(0xe4be79).fillRoundedRect(badgeX, badgeY, badgeW, badgeH, 7);
+    g.lineStyle(1, 0xf3d69e).strokeRoundedRect(badgeX, badgeY, badgeW, badgeH, 7);
+    this.badge.setPosition(badgeX + 12, badgeY + 4);
+    this.page.setPosition(left + w - 36, top + 30);
+    this.title.setPosition(left + 36, top + 68);
+    g.lineStyle(1, 0x574737).lineBetween(left + 36, top + 124, left + w - 36, top + 124);
+    this.body.setPosition(left + 40, top + 146);
+    this.okButton.setPosition(left + w / 2, top + height - 56);
   }
 
   /** 연습 중인 버튼 둘레에 반짝이는 고리. 없으면 지운다. realMs: 실제 시간(깜박임용) */
@@ -151,10 +155,5 @@ export class GuideCard {
     this.onClose = undefined;
     this.lesson = undefined;
     for (const o of this.objects()) o.setVisible(false);
-  }
-
-  private label(size: number, color: string): Phaser.GameObjects.Text {
-    return this.scene.add.text(0, 0, '', { fontFamily: FONT, fontSize: `${size}px`, color, fontStyle: 'bold' })
-      .setScrollFactor(0).setDepth(DEPTH_UI + 62).setResolution(2);
   }
 }

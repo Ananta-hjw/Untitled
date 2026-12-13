@@ -47,15 +47,16 @@ export class BramDuelFx {
     g.lineStyle(3, EDGE, 0.9 * fade).strokePoints(outer, false);
   }
 
-  /** 받아치기: 칼을 몸 앞에 세우고, 칼날 끝이 번뜩인다. caught면 막아 낸 순간의 불꽃 */
+  /** 받아치기: 브람의 방어 자세 위 칼날 끝이 번뜩인다. caught면 막아 낸 순간의 불꽃과 호광 */
   stance(x: number, y: number, height: number, facing: { x: number; y: number }, time: number, caught: boolean): void {
     const g = this.g.clear().setDepth(y + 2);
     const bx = x + facing.x * 34, by = y - height * 0.2 + facing.y * 10;
-    const top = by - height * 0.75;
-    g.lineStyle(7, 0x5b5f66, 0.95).lineBetween(bx, by, bx + facing.x * 6, top);
-    g.lineStyle(3, BLADE, 1).lineBetween(bx, by, bx + facing.x * 6, top);
+    const top = by - height * 0.72;
     const pulse = 0.55 + 0.45 * Math.sin(time / 70);
-    const tipX = bx + facing.x * 6, r = caught ? 20 : 9 + 5 * pulse;
+    const tipX = bx + facing.x * 6, r = caught ? 22 : 9 + 5 * pulse;
+    if (caught) {
+      g.lineStyle(3, EDGE, 0.85).strokeCircle(tipX, top, 24);
+    }
     g.fillStyle(EDGE, caught ? 1 : 0.65 + 0.35 * pulse);
     g.fillPoints([
       new Phaser.Math.Vector2(tipX, top - r), new Phaser.Math.Vector2(tipX + r * 0.3, top),
@@ -67,12 +68,14 @@ export class BramDuelFx {
     ], true);
   }
 
-  /** 어깨 밀치기: 예비 동작 동안 어깨 앞이 붉게 달아오르고(막을 수 없다), 밀고 들어올 때 바람 줄이 뒤로 흐른다 */
+  /** 어깨 밀치기: 예비 동작 동안 어깨 앞에 붉은 경고 고리가 조여 들고(막을 수 없다), 밀고 들어올 때 바람 줄이 뒤로 흐른다 */
   shove(x: number, y: number, height: number, aim: { x: number; y: number }, windup: number, rushing: boolean): void {
     const g = this.g.clear().setDepth(y + 2);
     const sx = x + aim.x * 30, sy = y - height * 0.6 + aim.y * 8;
     if (!rushing) {
-      g.fillStyle(0xff4d4d, 0.18 + 0.3 * windup).fillCircle(sx, sy, 22 + 16 * windup);
+      const outer = 34 - 14 * windup;
+      g.fillStyle(0xff4d4d, 0.1 + 0.16 * windup).fillCircle(sx, sy, 14 + 8 * windup);
+      g.lineStyle(2.5, 0xff6b5a, 0.45 + 0.45 * windup).strokeCircle(sx, sy, outer);
       return;
     }
     for (let i = 0; i < 4; i++) {

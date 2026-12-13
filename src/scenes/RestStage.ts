@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { DEPTH_UI, VIEW_HEIGHT } from '../config';
 import type { MapId } from '../world/maps';
 import type { Point } from '../story/opening';
+import { restKindForMap } from '../story/restPoints';
 import seatUrl from '../assets/hero/academy/rest/seat.webp?url';
 import seat from '../assets/hero/academy/rest/seat-frames.json';
 import campUrl from '../assets/hero/academy/rest/camp.webp?url';
@@ -19,8 +20,7 @@ const ROOM_KEY = 'rest-guest-room';
 export type RestCue = 'room' | 'fire' | 'morning' | 'bell';
 
 export function preloadRestArt(scene: Phaser.Scene, map: MapId): void {
-  const name = map === 'in-home' ? 'seat' : map === 'east-pass' ? 'camp'
-    : map === 'in-inn' || map === 'in-ferry-inn' || map === 'in-willow-inn' ? 'sleep' : undefined;
+  const name = restKindForMap(map);
   if (!name) return;
   const { key, url } = SHEETS[name];
   if (!scene.textures.exists(key)) scene.load.image(key, url);

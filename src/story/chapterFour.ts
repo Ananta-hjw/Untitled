@@ -234,7 +234,7 @@ export function bramDuelEndSteps(outcome: DuelOutcome, rematch: boolean, crest: 
   ];
   // 대본 실행기는 검은 막으로 시작해 첫 자막이 걷어 낸다(사람을 옮기는 것도 그 뒤에 가려진다).
   if (!rematch) steps.push({ type: 'place', id: 'pio', at: PIO_RUN_IN }, { type: 'place', id: 'hanna', at: HANNA_RUN_IN });
-  steps.push({ type: 'caption', text: rematch ? '칼끝이 멈췄다' : '칼끝이 멈췄다\n고개 위에서 누군가 달려온다', ms: 1300 });
+  steps.push({ type: 'caption', text: rematch ? '칼끝이 멈췄다' : '칼끝이 멈췄다\n고개 위에서 누군가 달려온다', ms: 1300 }, { type: 'wait', ms: 650 });
   if (!rematch) {
     steps.push(
       { type: 'say', lines: [scene('서릿재 고갯길', '칼이 다시 맞부딪히려는 순간, 고개 위에서 아이 목소리가 날아들었다.')] },

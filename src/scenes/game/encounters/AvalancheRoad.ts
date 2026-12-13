@@ -42,10 +42,12 @@ export class AvalancheRoad implements Encounter<Enemy> {
       switch (event.kind) {
         case 'warn':
           host.shake(AVALANCHE.warningMs * .25, .002);
+          host.sound?.('warn');
           host.callout(event.zone === 0 ? '비탈의 눈이 일어난다! 수레를 바위 그늘로!' : '또 비탈이 운다! 바위 그늘로!');
           break;
         case 'fall':
           host.shake(420, .009);
+          host.sound?.('heavy');
           break;
         case 'land': {
           const zone = run.zones[event.zone]!;

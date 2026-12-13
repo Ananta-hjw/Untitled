@@ -3,6 +3,7 @@ import { DEPTH_UI, VIEW_HEIGHT } from '../config';
 import { MAPS, isIndoorMap, type GameMap, type MapExit, type MapId, type Point } from '../world/maps';
 import { CARDINAL, exitDirection, exitPoint, type Cardinal } from '../world/mapNavigation';
 import { mapPreview, type MapPreview } from './mapPreview';
+import { MENU_COLOR, drawMenuFrame, menuButton, placeMenuButton } from './menuSkin';
 
 const FONT = 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
 const DEPTH = DEPTH_UI + 50;
@@ -34,34 +35,33 @@ export class WorldMap {
 
   constructor(private readonly scene: Phaser.Scene, private readonly map: GameMap, private readonly onClose: () => void) {
     this.preview = mapPreview(scene, map);
-    this.shade = scene.add.rectangle(0, 0, 10, VIEW_HEIGHT, 0x030907, .84).setOrigin(0).setScrollFactor(0).setDepth(DEPTH);
+    this.shade = scene.add.rectangle(0, 0, 10, VIEW_HEIGHT, 0x080604, .82).setOrigin(0).setScrollFactor(0).setDepth(DEPTH);
     this.shade.setInteractive().on('pointerup', () => this.close());
     this.panel = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH + 1);
     this.image = scene.add.image(0, 0, this.preview.key, this.preview.frame).setOrigin(0).setScrollFactor(0).setDepth(DEPTH + 2);
     // Inspecting the map should not accidentally dismiss it.
     this.image.setInteractive();
     this.marks = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH + 3);
-    this.title = this.text(map.name, 30, '#f6edd9');
-    this.subtitle = this.text('현재 지역 전체 · 파란 점이 내 위치입니다', 16, '#b8c6b3');
-    this.closeButton = this.text('닫기 ×', 20, '#f5deb0').setOrigin(.5).setPadding(16, 10).setBackgroundColor('#344337');
-    this.closeButton.setInteractive({ useHandCursor: true }).on('pointerup', () => this.close());
-    this.compass = this.text('북 ↑', 16, '#f5deb0').setPadding(8, 5).setBackgroundColor('#17241d');
+    this.title = this.text(map.name, 30, MENU_COLOR.ink);
+    this.subtitle = this.text('현재 지역 전체 · 파란 점이 내 위치입니다', 16, MENU_COLOR.muted);
+    this.closeButton = menuButton(scene, DEPTH + 5, '닫기 ×', () => this.close(), 19);
+    this.compass = this.text('북 ↑', 16, MENU_COLOR.gold).setPadding(8, 5).setBackgroundColor('#231c17');
     this.here = scene.add.circle(0, 0, 7, 0x67d6ff).setStrokeStyle(2.5, 0xffffff).setScrollFactor(0).setDepth(DEPTH + 6);
-    this.objective = this.text('', 15, '#d5c5ff').setOrigin(.5, 1).setPadding(6, 4).setBackgroundColor('#252037');
+    this.objective = this.text('', 15, '#e2d4ff').setOrigin(.5, 1).setPadding(6, 4).setBackgroundColor('#272034');
     if (map.id === 'ferry-village') {
       for (const [caption, x, y] of [['윗선착장', 3520, 1040], ['아래 선착장', 3520, 2110]] as const) {
-        this.labels.push({ point: { x, y }, text: this.text(caption, 15, '#bde9e9').setOrigin(.5, 0).setStroke('#142019', 4) });
+        this.labels.push({ point: { x, y }, text: this.text(caption, 15, '#bde9e9').setOrigin(.5, 0).setStroke('#17120e', 4) });
       }
     }
     this.legend = [this.text('● 내 위치', 16, '#67d6ff'), this.text('● 마을 사람', 16, '#f8edce'),
       this.text('● 몬스터', 16, '#ff8a78'), this.text('◆ 연결 통로', 16, '#f3c568')];
     for (const building of map.buildings) {
       if (building.label) this.labels.push({ point: building,
-        text: this.text(building.label, 16, '#fff4dd').setOrigin(.5, 0).setStroke('#142019', 4) });
+        text: this.text(building.label, 16, '#fff4dd').setOrigin(.5, 0).setStroke('#17120e', 4) });
     }
     for (const prop of map.props) {
       if (prop.label) this.labels.push({ point: prop,
-        text: this.text(prop.label, 15, '#fff4dd').setOrigin(.5, 0).setStroke('#142019', 4) });
+        text: this.text(prop.label, 15, '#fff4dd').setOrigin(.5, 0).setStroke('#17120e', 4) });
     }
     for (const exit of map.exits) this.addExit(exit);
     if (isIndoorMap(map)) {
@@ -81,7 +81,7 @@ export class WorldMap {
   private addPassage(point: Point, target: MapId, direction: Cardinal, shortcut = false): void {
     this.labels.push({ point, direction, target,
       text: this.text(`${CARDINAL[direction].arrow} ${MAPS[target].name}${shortcut ? ' 지름길' : ''}`, 17, '#ffe2a0')
-        .setPadding(8, 5).setBackgroundColor('#17241d').setVisible(this.open) });
+        .setPadding(8, 5).setBackgroundColor('#231c17').setVisible(this.open) });
   }
   setBoats(boats: readonly (Point & { target: MapId })[]): void {
     for (let i = this.labels.length - 1; i >= 0; i--) {
@@ -89,7 +89,7 @@ export class WorldMap {
     }
     for (const point of boats) {
       this.labels.push({ point, target: point.target, direction: 'south', boat: true, caption: `${MAPS[point.target].name}행`,
-        text: this.text('', 17, '#ffe2a0').setPadding(8, 5).setBackgroundColor('#17241d') });
+        text: this.text('', 17, '#ffe2a0').setPadding(8, 5).setBackgroundColor('#231c17') });
     }
   }
 
@@ -97,7 +97,7 @@ export class WorldMap {
   setPlannedRoad(point: Point, caption: string): void {
     if (this.labels.some(l => l.planned)) return;
     this.labels.push({ point, direction: 'south', planned: true, caption,
-      text: this.text(`◆ ${caption} · 아직 갈 수 없음`, 16, '#b6b4a6').setPadding(8, 5).setBackgroundColor('#17241d').setVisible(this.open) });
+      text: this.text(`◆ ${caption} · 아직 갈 수 없음`, 16, '#b6b4a6').setPadding(8, 5).setBackgroundColor('#231c17').setVisible(this.open) });
   }
 
   show(player: Point, dots: Dots, blocked: boolean | ReadonlySet<MapId> = false, blockNote = ''): void {
@@ -125,17 +125,17 @@ export class WorldMap {
   private draw(): void {
     const width = this.width || this.scene.scale.gameSize.width;
     const panelW = Math.min(width - 48, 1180), left = (width - panelW) / 2;
-    this.panel.clear().fillStyle(0x142019, .99).fillRoundedRect(left, 26, panelW, 668, 18)
-      .lineStyle(1.5, 0xc4aa72, .9).strokeRoundedRect(left, 26, panelW, 668, 18);
-    this.title.setPosition(left + 28, 48); this.subtitle.setPosition(left + 29, 91);
-    this.closeButton.setPosition(left + panelW - 75, 72);
+    drawMenuFrame(this.panel, left, 26, panelW, 668);
+    this.panel.lineStyle(1, 0x574737).lineBetween(left + 28, 118, left + panelW - 28, 118);
+    this.title.setPosition(left + 28, 44); this.subtitle.setPosition(left + 29, 86);
+    placeMenuButton(this.panel, this.closeButton, left + panelW - 82, 72, 108, 42, 'quiet');
     const fit = Math.min((panelW - 60) / this.preview.width, 494 / this.preview.height);
     const w = this.preview.width * fit, h = this.preview.height * fit;
     this.mapRect = { x: (width - w) / 2, y: 134 + (494 - h) / 2, w, h };
     const r = this.mapRect;
     this.image.setPosition(r.x, r.y).setDisplaySize(w, h);
     this.compass.setPosition(r.x + 10, r.y + 10);
-    const g = this.marks.clear().lineStyle(2, 0x8a986b, .8).strokeRect(r.x - 1, r.y - 1, w + 2, h + 2);
+    const g = this.marks.clear().lineStyle(2, 0x9d774b, .85).strokeRect(r.x - 1, r.y - 1, w + 2, h + 2);
     const dot = (point: Point, color: number, size: number) => {
       const p = this.project(point);
       g.fillStyle(0x10190f, .8).fillCircle(p.x, p.y, size + 2).fillStyle(color).fillCircle(p.x, p.y, size);

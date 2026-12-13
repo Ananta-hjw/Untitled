@@ -83,6 +83,12 @@ export class HagelTrial implements Encounter<Enemy> {
     const hagel = this.hagel;
     if (!run || !hagel) return;
     for (const event of run.step(now, dt, hero, host.heroDodging())) this.handle(event, now);
+    if (this.guardedAt !== undefined) {
+      hagel.script(run.hagel, run.facing, false, dt * 1000, { name: 'hagel-shove', index: 1 });
+      host.hideBossBar();
+      painter?.trial(undefined);
+      return;
+    }
     // 솟은 땅은 시온을 처음 있던 쪽에 붙잡아 둔다(끝을 돌아가는 것은 된다).
     if (run.wall) {
       const back = keepWallSide(run.wall, hero);
@@ -121,7 +127,12 @@ export class HagelTrial implements Encounter<Enemy> {
     hagel.character.hpFloor = hagel.character.maxHp;
     hagel.setContactRule(hero => {
       const result = this.run?.bladeContact(host.now(), hero) ?? 'quiet';
-      if (result === 'shaken') return { blocked: true, popup: '흔들렸다!', color: '#ffe7a3', heavy: true };
+      if (result === 'shaken') {
+        host.callout('하겔의 자세가 흔들렸다!');
+        host.shake(180, .005);
+        host.sound?.('frost-crack');
+        return { blocked: true, popup: '흔들렸다!', color: '#ffe7a3', heavy: true };
+      }
       if (result === 'blocked') return { blocked: true, popup: '막힘', color: '#bfe8ff' };
       if (result === 'glance') return { blocked: true, popup: '꿈쩍도 않는다', color: '#d6dde3' };
       return { blocked: true };
@@ -140,6 +151,7 @@ export class HagelTrial implements Encounter<Enemy> {
         break;
       case 'spike-hero':
         host.dust(event.at.x, event.at.y, 8, now, 60);
+        host.sound?.('frost-crack');
         if (event.hit) {
           host.groundHit({
             name: HAGEL.name, level: HAGEL.level, damage: HAGEL.spikes.damage, what: '서리 쐐기', from: run.hagel, push: .6,
@@ -149,6 +161,7 @@ export class HagelTrial implements Encounter<Enemy> {
         break;
       case 'rise':
         host.shake(260, .007);
+        host.sound?.('heavy');
         if (event.heroHit) {
           const hero = host.hero()!;
           host.groundHit({
@@ -158,6 +171,7 @@ export class HagelTrial implements Encounter<Enemy> {
         }
         break;
       case 'shove-hero':
+        host.sound?.('heavy');
         if (event.hit) {
           const hero = host.hero()!;
           host.groundHit({
@@ -168,6 +182,7 @@ export class HagelTrial implements Encounter<Enemy> {
         break;
       case 'cart-hit':
         host.shake(220, .006);
+        host.sound?.('frost-crack');
         host.flash(0xcfe6f7, .25, 200);
         if (event.by !== 'final' && event.count < HAGEL.cartHitsToFail) host.callout(`서리 수레에 금이 갔다 (${event.count}/${HAGEL.cartHitsToFail})`);
         break;
@@ -186,6 +201,7 @@ export class HagelTrial implements Encounter<Enemy> {
       case 'guarded':
         this.guardedAt = now;
         host.stopHero();
+        host.sound?.('frost-crack');
         host.blizzard()?.crumbleFrostCart(now);
         host.flash(0xeef7ff, .5, 500);
         host.shake(300, .006);

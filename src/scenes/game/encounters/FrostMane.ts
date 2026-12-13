@@ -72,6 +72,7 @@ export class FrostMane implements Encounter<Enemy> {
     if (kind === 'bear-roar') {
       host.callout(`${FROST_MANE.name}이 포효한다! 눈보라 속에서 서리 늑대가 달려온다`);
       host.shake(320, 0.01);
+      host.sound?.('roar');
       this.callWolves(enemy, now);
       if (host.companionId() === 'companion-bram') host.callout('브람: 늑대는 내가 맡는다! 넌 곰만 봐라!');
       return true;
@@ -79,6 +80,7 @@ export class FrostMane implements Encounter<Enemy> {
     if (kind === 'slam') {
       const center = enemy.bearCast?.center;
       host.shake(260, 0.011);
+      host.sound?.('heavy');
       if (center) {
         host.dust(center.x, center.y, 14, now, FROST_MANE.slam.rx * 0.7);
         host.hurtCompanionIn(

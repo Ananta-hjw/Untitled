@@ -33,11 +33,11 @@ export class BossHud {
 
   constructor(scene: Phaser.Scene) {
     this.warnBands = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH_UI + 40);
-    this.warnTitle = scene.add.text(0, VIEW_HEIGHT / 2 - 40, '⚠  보스 등장  ⚠', {
-      fontFamily: FONT, fontSize: '64px', fontStyle: 'bold', color: '#ff4a3a', stroke: '#1a0505', strokeThickness: 10,
+    this.warnTitle = scene.add.text(0, VIEW_HEIGHT / 2 - 34, '보스 등장', {
+      fontFamily: FONT, fontSize: '58px', fontStyle: 'bold', color: '#ffe6cf', stroke: '#2c0b09', strokeThickness: 9,
     }).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH_UI + 41).setResolution(2);
-    this.warnName = scene.add.text(0, VIEW_HEIGHT / 2 + 40, '', {
-      fontFamily: FONT, fontSize: '30px', fontStyle: 'bold', color: '#ffe0d6', stroke: '#1a0505', strokeThickness: 7,
+    this.warnName = scene.add.text(0, VIEW_HEIGHT / 2 + 38, '', {
+      fontFamily: FONT, fontSize: '27px', fontStyle: 'bold', color: '#f0cb85', stroke: '#1c0c08', strokeThickness: 6,
     }).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH_UI + 41).setResolution(2);
     this.bar = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH_UI + 20);
     this.barName = scene.add.text(0, BAR_Y - 6, '', {
@@ -83,21 +83,34 @@ export class BossHud {
     if (this.warnStart === undefined) return;
     const t = now - this.warnStart;
     const fade = Math.min(1, t / 200, (BOSS.warningMs - t) / 300);
-    const pulse = 0.5 + 0.5 * Math.sin(t / 110);
-    const w = this.width, band = 92;
+    const pulse = 0.5 + 0.5 * Math.sin(t / 120);
+    const w = this.width, cy = VIEW_HEIGHT / 2, band = 92;
     const g = this.warnBands.clear();
-    g.fillStyle(0x6a0000, 0.28 * fade).fillRect(0, 0, w, VIEW_HEIGHT);
-    g.fillStyle(0x2a0000, 0.85 * fade).fillRect(0, VIEW_HEIGHT / 2 - band, w, band * 2);
-    g.lineStyle(4, 0xff3a2a, (0.5 + 0.5 * pulse) * fade);
-    g.lineBetween(0, VIEW_HEIGHT / 2 - band, w, VIEW_HEIGHT / 2 - band).lineBetween(0, VIEW_HEIGHT / 2 + band, w, VIEW_HEIGHT / 2 + band);
-    // 띠 위아래로 흐르는 경고 무늬
-    g.fillStyle(0xff3a2a, 0.55 * fade);
-    const shift = (t / 6) % 60;
-    for (let x = -60 + shift; x < w + 60; x += 60) {
-      g.fillTriangle(x, VIEW_HEIGHT / 2 - band - 14, x + 24, VIEW_HEIGHT / 2 - band - 14, x + 12, VIEW_HEIGHT / 2 - band - 2);
-      g.fillTriangle(x, VIEW_HEIGHT / 2 + band + 14, x + 24, VIEW_HEIGHT / 2 + band + 14, x + 12, VIEW_HEIGHT / 2 + band + 2);
+    g.fillStyle(0x180504, 0.42 * fade).fillRect(0, 0, w, VIEW_HEIGHT);
+    g.fillStyle(0x1a0b09, 0.9 * fade).fillRect(0, cy - band, w, band * 2);
+    // 위·아래 금빛+진홍 이중 테두리
+    g.lineStyle(3, 0xb8382c, (0.65 + 0.35 * pulse) * fade);
+    g.lineBetween(0, cy - band, w, cy - band).lineBetween(0, cy + band, w, cy + band);
+    g.lineStyle(1, 0xe0b66c, 0.72 * fade);
+    g.lineBetween(0, cy - band + 6, w, cy - band + 6).lineBetween(0, cy + band - 6, w, cy + band - 6);
+    // 제목 양옆 장식선과 마름모 노드
+    const wingInner = Math.max(140, this.warnTitle.width / 2 + 26);
+    const wingOuter = Math.min(w / 2 - 32, wingInner + 96);
+    if (wingOuter > wingInner) {
+      g.lineStyle(2, 0xe0b66c, (0.55 + 0.35 * pulse) * fade);
+      g.lineBetween(w / 2 - wingInner, cy - 34, w / 2 - wingOuter, cy - 34);
+      g.lineBetween(w / 2 + wingInner, cy - 34, w / 2 + wingOuter, cy - 34);
+      for (const sx of [-1, 1]) {
+        const dx = w / 2 + sx * wingInner;
+        g.fillStyle(0xe8c474, fade).fillPoints([
+          new Phaser.Math.Vector2(dx, cy - 40),
+          new Phaser.Math.Vector2(dx + 6, cy - 34),
+          new Phaser.Math.Vector2(dx, cy - 28),
+          new Phaser.Math.Vector2(dx - 6, cy - 34),
+        ], true);
+      }
     }
-    this.warnTitle.setAlpha((0.55 + 0.45 * pulse) * fade).setScale(1 + 0.04 * pulse);
+    this.warnTitle.setAlpha((0.72 + 0.28 * pulse) * fade).setScale(1 + 0.025 * pulse);
     this.warnName.setAlpha(fade);
   }
 

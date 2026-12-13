@@ -291,6 +291,7 @@ export { FORK_MORNING_AT };
 export function hagelGuardSteps(): OpeningStep[] {
   return [
     { type: 'caption', text: '방패가 코앞에서 멈췄다', ms: 1400 },
+    { type: 'wait', ms: 650 },
     { type: 'say', lines: [
       scene('눈보라 고개', '거대한 방패가 시온의 코앞에서 멈췄다. 등 뒤에서 수레가 서리가 되어 흩어진다.'),
       scene('눈보라 고개', '수레 안에는 아무도 없었다. 아이들도, 짐도. 얼음과 흙으로 빚은 껍데기뿐이었다.'),
