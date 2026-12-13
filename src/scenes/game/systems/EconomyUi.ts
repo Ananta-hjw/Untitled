@@ -2,7 +2,7 @@ import type { MonsterKind } from '../../../combat/monsterTypes.ts';
 import { STAT_IDS, STAT_INFO, allocate, deriveStats, pointsLeft, totalStats, type DerivedStats, type StatId } from '../../../entities/attributes.ts';
 import type { CharacterData } from '../../../entities/characterData.ts';
 import {
-  CURRENT_CHAPTER_MAX_RANK, GEAR, MAX_RANK, SLOT_INFO, armorAppearanceRank, gearBonus, gearScales,
+  CURRENT_CHAPTER_MAX_RANK, GEAR, MAX_RANK, SLOT_INFO, armorAppearanceStage, armorSetRank, gearBonus, gearScales,
   rankLabel, weaponAppearanceLabel, weaponAppearanceName,
   type EnhanceSlotId, type GearId, type GearShopId,
 } from '../../../items/equipment.ts';
@@ -244,9 +244,10 @@ export class EconomyUi {
     host.refreshInventory();
     host.applyCharacterChange();
     this.showGearPromotion(beforeGear, [slot]);
-    const visualNote = result.appearanceChanged
-      ? (slot === 'weapon' ? ` · ${weaponAppearanceLabel(result.rank)} 외형 해금!` : ` · 방어구 4부위 일치 → ${rankLabel(result.armorStage)} 달성!`)
-      : '';
+    const look = result.appearanceChanged ? ' · 외형 해금' : '';
+    const visualNote = slot === 'weapon'
+      ? (result.appearanceChanged ? ` · ${weaponAppearanceLabel(result.rank)} 외형 해금!` : '')
+      : result.armorStage > armorSetRank(beforeGear) ? ` · 방어구 4부위 일치 → ${rankLabel(result.armorStage)} 달성${look}!` : '';
     panel?.setStatus(`${SLOT_INFO[slot].name} ${rankLabel(result.rank)} 승급 · −${result.gold} G${visualNote}`);
   }
 
@@ -285,8 +286,8 @@ export class EconomyUi {
     addPercent('치명타 확률', oldDerived.critChance, newDerived.critChance);
     addPercent('치명타 피해', oldDerived.critDamage, newDerived.critDamage);
     addPercent('회피 재사용 대기', oldDerived.dodgeCooldown, newDerived.dodgeCooldown);
-    const armor = armorAppearanceRank(gear);
-    const note = armor > armorAppearanceRank(previous) ? `방어구 ${rankLabel(armor)} 외형 해금` : undefined;
+    const armor = armorAppearanceStage(gear);
+    const note = armor > armorAppearanceStage(previous) ? `방어구 ${rankLabel(armor)} 외형 해금` : undefined;
     const subject = promoted.map(slot =>
       (slot === 'weapon' ? weaponAppearanceName(gear.rank.weapon) : undefined) ?? SLOT_INFO[slot].name).join(' · ');
     host.clearHoldInputs();

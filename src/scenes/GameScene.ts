@@ -71,7 +71,7 @@ import { DUSK_MOTH_LEVEL, levelHint, spawnLevel, xpForKill } from '../combat/mon
 import { deriveStats, pointsLeft, totalStats, type DerivedStats, type StatId } from '../entities/attributes';
 import { newCharacter, type CharacterData } from '../entities/characterData';
 import {
-  GEAR, SLOT_INFO, armorAppearanceRank, equip, gearBonus, gearCount, unequip,
+  GEAR, SLOT_INFO, armorAppearanceStage, equip, gearBonus, gearCount, unequip,
   type EnhanceSlotId, type GearId, type GearShopId,
   gearScales,
 } from '../items/equipment';
@@ -1306,7 +1306,7 @@ export class GameScene extends Phaser.Scene {
     });
     if (this.player.sprite instanceof HeroSprite) {
       this.player.sprite.setWeapon(weaponVisualForRank(this.character.gear.rank.weapon));
-      this.player.sprite.setArmorRank(armorAppearanceRank(this.character.gear));
+      this.player.sprite.setArmorStage(armorAppearanceStage(this.character.gear));
     }
     if (this.carriedHerb) {
       // 맵을 옮겨도 약초 기운은 이어진다.
@@ -3910,7 +3910,7 @@ export class GameScene extends Phaser.Scene {
     if (player) {
       if (player.sprite instanceof HeroSprite) {
         player.sprite.setWeapon(weaponVisualForRank(this.character.gear.rank.weapon));
-        player.sprite.setArmorRank(armorAppearanceRank(this.character.gear));
+        player.sprite.setArmorStage(armorAppearanceStage(this.character.gear));
       }
       const max = this.stats.maxHp + this.heroHurt.herb;
       player.setMaxHp(max, false);

@@ -1,5 +1,5 @@
 import type { Blade } from '../combat/blade.ts';
-import { clampRank } from '../items/equipment.ts';
+import { appearanceStage } from '../items/equipment.ts';
 
 const BLADE_LENGTH_SCALE = {
   'wooden-sword': 1,
@@ -15,15 +15,15 @@ export function weaponId(id: string | undefined): WeaponId | null {
 
 /**
  * 무기 칸 승급 단계(rank)에 대응하는 인게임 검 외형 ID.
- * 강화(+N)로는 외형이 바뀌지 않고 오직 승급 단계에 의해서만 바뀐다.
+ * 강화(+N)로는 외형이 바뀌지 않고, 승급 단계가 1·3·5에 닿을 때만 바뀐다(`appearanceStage`).
  * - 기본(0): 나무검
- * - 1단계 진화(1): 도란의 검 (철검 외형)
- * - 2~5단계 진화(2~5): 임시 장검 외형 (세부 외형은 추후 확정 시 단계별 교체)
+ * - 1·2단계 진화: 도란의 검 (철검 외형)
+ * - 3·4단계, 5단계 진화: 임시 장검 외형 (세부 외형은 추후 확정 시 3단계와 5단계를 따로 교체)
  */
 export function weaponVisualForRank(rank: number): WeaponId {
-  const r = clampRank(rank);
-  if (r <= 0) return 'wooden-sword';
-  if (r === 1) return 'iron-sword';
+  const stage = appearanceStage(rank);
+  if (stage === 0) return 'wooden-sword';
+  if (stage === 1) return 'iron-sword';
   return 'long-sword';
 }
 

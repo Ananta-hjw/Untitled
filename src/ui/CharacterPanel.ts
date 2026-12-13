@@ -3,7 +3,7 @@ import { DEPTH_UI, VIEW_HEIGHT } from '../config';
 import { STAT_IDS, STAT_INFO, statCardDetail, type DerivedStats, type StatBlock, type StatId } from '../entities/attributes';
 import {
   ENHANCE_SLOT_IDS, GEAR, GEAR_IDS, MAX_RANK, SLOT_IDS, SLOT_INFO,
-  armorAppearanceLabel, armorAppearanceRank, armorPromotionStatus, canAffordPromotion, canSmithyWork,
+  appearanceStage, armorAppearanceLabel, armorPromotionStatus, armorSetRank, nextAppearanceRank, canAffordPromotion, canSmithyWork,
   enhanceCost, fits, gearCount, gearForSale, isEnhanceSlot, promotionRecipe, rankLabel,
   slotDisplayName, slotIconId, slotStats, weaponAppearanceLabel, weaponDamageScale, gearScales, armorTakenScale,
   type AccessorySlotId, type EnhanceSlotId, type Gear, type GearId, type GearShopId, type SlotId,
@@ -500,7 +500,7 @@ export class CharacterPanel {
     if (isEnhanceSlot(slot)) {
       const lv = view.gear.enhance[slot];
       const rk = view.gear.rank[slot];
-      const armorStage = armorAppearanceRank(view.gear);
+      const armorStage = armorSetRank(view.gear);
       const dim = lv === 0 && rk === 0 && slot !== 'weapon' && slot !== 'body';
       cell.icon.set('items', slotIconId(slot, rk, armorStage), { glyph: info.name.slice(0, 2), color: 0x5a4a32 }, undefined, dim);
       cell.label.setText(`${info.name}  +${lv}\n${rankLabel(rk)}`)
@@ -653,12 +653,12 @@ export class CharacterPanel {
       specs.push({ label: `다음 강화 (+${lv + 1})`, value: effect(lv + 1, rk), color: MENU_COLOR.gold });
       if (slot !== 'weapon' && armor.nextStage !== null) {
         const miss = armor.missing.map((s) => SLOT_INFO[s].name).join('·');
-        specs.push({ label: `방어구 외형 (${rankLabel(armor.nextStage)})`, value: `${armor.readyCount}/${armor.total} · 미달 ${miss}`, color: '#d8ccb6' });
+        specs.push({ label: armorMatchLabel(armor.nextStage), value: `${armor.readyCount}/${armor.total} · 미달 ${miss}`, color: '#d8ccb6' });
       }
       this.renderDetailBody(
         x, right, y, bottom, specs,
         SLOT_INFO[slot].description,
-        { text: '※ 대장간 [강화] 골드로 능력치 상승(상한 없음) · [승급] 골드+재료로 외형 진화' },
+        { text: '※ 대장간 [강화] 골드로 능력치 상승(상한 없음) · [승급] 골드+재료, 1·3·5단계에서 외형 진화' },
         false,
       );
       return;
@@ -712,10 +712,10 @@ export class CharacterPanel {
 
     specs.push({ label: `승급 시 (${rankLabel(recipe.targetRank)})`, value: effect(lv, recipe.targetRank), color: MENU_COLOR.gold });
     if (slot === 'weapon') {
-      specs.push({ label: '외형 변화', value: `${weaponAppearanceLabel(rk)} → ${weaponAppearanceLabel(recipe.targetRank)}`, color: '#d8ccb6' });
+      specs.push({ label: '외형 변화', value: weaponAppearanceChange(rk, recipe.targetRank), color: '#d8ccb6' });
     } else if (armor.nextStage !== null) {
       const miss = armor.missing.map((s) => SLOT_INFO[s].name).join('·');
-      specs.push({ label: `4부위 일치 (${rankLabel(armor.nextStage)})`, value: `${armor.readyCount}/${armor.total} · 미달 ${miss}`, color: '#d8ccb6' });
+      specs.push({ label: armorMatchLabel(armor.nextStage), value: `${armor.readyCount}/${armor.total} · 미달 ${miss}`, color: '#d8ccb6' });
       specs.push({ label: '세트 보너스', value: `받는 피해 −${Math.round((1 - armorTakenScale(armor.nextStage)) * 100)}%`, color: '#d8ccb6' });
     }
     const goldOk = view.inventory.gold >= recipe.gold;
@@ -877,4 +877,16 @@ export class CharacterPanel {
   private button(label: string, onTap: () => void): Phaser.GameObjects.Text {
     return menuButton(this.scene, DEPTH + 3, label, onTap);
   }
+}
+
+/** 방어구 네 부위 일치 행의 제목: 그 단계에서 외형도 바뀌면 알린다. */
+function armorMatchLabel(stage: number): string {
+  return `4부위 일치 (${rankLabel(stage)}${appearanceStage(stage) === stage ? ' · 외형' : ''})`;
+}
+
+/** 무기 승급의 외형 변화: 1·3·5단계에 닿을 때만 바뀌고, 아니면 다음 외형 단계를 알린다. */
+function weaponAppearanceChange(rank: number, target: number): string {
+  if (appearanceStage(target) > appearanceStage(rank)) return `${weaponAppearanceLabel(rank)} → ${weaponAppearanceLabel(target)}`;
+  const next = nextAppearanceRank(target);
+  return next === null ? '없음' : `없음 · 다음 외형 ${rankLabel(next)}`;
 }

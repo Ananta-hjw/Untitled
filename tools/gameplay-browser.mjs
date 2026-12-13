@@ -7098,7 +7098,7 @@ test('2단 패링(내상·회복), 헛막기 연타, 차지 패링, 보스 산�
   await until(() => evaluate(`(() => { const g = window.__game, s = g.scene.getScene('game'); g.step(performance.now(), 16); return s.enemies.some(e => e.kind === 'corrosion-executioner'); })()`));
   const result = await evaluate(`(async () => {
     const { BLOCK } = await import('/src/config.ts');
-    const { armorAppearanceRank } = await import('/src/items/equipment.ts');
+    const { armorAppearanceStage: armorAppearanceRank } = await import('/src/items/equipment.ts');
     const g = window.__game, s = g.scene.getScene('game'), p = s.player;
     let t = performance.now();
     const step = (n = 1) => { for (let i = 0; i < n; i++) g.step(t += 16, 16); };
@@ -7163,7 +7163,7 @@ test('2단 패링(내상·회복), 헛막기 연타, 차지 패링, 보스 산�
     s.onEnemyStrike(exec, { fromX: p.x + 80, fromY: p.y, toX: p.x, toY: p.y, radiusX: 60, radiusY: 40, dx: -1, dy: 0, melee: true });
     const unboundWorked = exec.character.hp < hpBeforeUnbound && exec.parryStunUntil <= s.now && s.absorb.tier === 3;
 
-    // 5) 방어구 4부위(head/body/hands/feet) 모두 1단계 승급 시 armorAppearanceRank === 1
+    // 5) 방어구 4부위(head/body/hands/feet) 모두 1단계 승급 시 armorAppearanceStage === 1
     s.quests['first-sword'] = { status: 'done', count: 1 };
     s.inventory = { gold: 50000, items: { 'iron-shard': 50, 'slime-gel': 50, 'bronze-ingot': 50, 'tanned-leather': 50 } };
     s.openCharacterPanel('items', true);

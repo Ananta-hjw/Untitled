@@ -6,10 +6,10 @@ import { MAX_GOLD, countOf, removeItem, type Inventory, type ItemId } from './in
  * 장비 시스템 (강화 / 승급 분리 + 장신구 교체 하이브리드):
  * - 기본 5칸(무기·머리·몸·장갑·신발):
  *   1) 강화(enhance): 골드만 필요, 상한 없음(단계가 높을수록 골드 비용이 커짐). 능력치만 오르며 외형은 바뀌지 않는다.
- *   2) 승급(rank, 0~5): 골드 + 재료가 필요. 승급 능력치 보너스와 함께 외형이 'N단계 진화'로 바뀐다.
- *      - 무기: 무기 칸을 승급할 때마다 즉시 외형이 바뀐다 (1장 끝 도란의 검 이벤트로 1단계 진화 무료 부여).
- *      - 방어구(머리·몸·장갑·신발): 4부위의 승급 단계가 전부 1 이상이면 1단계 진화, 전부 2 이상이면 2단계 진화 식으로
- *        네 부위가 모두 같은 승급 이상에 도달할 때마다 방어구 외형(색)이 바뀐다.
+ *   2) 승급(rank, 0~5): 골드 + 재료가 필요. 단계마다 승급 보너스가 오르고, 외형은 1·3·5단계(APPEARANCE_RANKS)에서만 바뀐다.
+ *      - 무기: 무기 칸이 1·3·5단계에 닿을 때 외형이 바뀐다 (1장 끝 도란의 검 이벤트로 1단계 진화 무료 부여).
+ *      - 방어구(머리·몸·장갑·신발): 네 부위 승급 단계의 최솟값(세트 단계)이 오를 때마다 세트 보너스가 오르고,
+ *        세트 단계가 1·3·5에 닿을 때만 방어구 외형(색)이 바뀐다. 2·4단계 외형은 그 아래 단계와 같다.
  * - 장신구 2칸(accessory1·accessory2): 퀘스트 유품·상점 장신구를 기존처럼 자유롭게 교체 착용한다.
  * Phaser를 쓰지 않아 tools/equipment.test.mjs가 직접 불러 검사한다.
  */
@@ -27,11 +27,11 @@ export const SLOT_IDS: SlotId[] = [...ENHANCE_SLOT_IDS, ...ACCESSORY_SLOT_IDS];
 export type GearKind = 'weapon' | 'head' | 'body' | 'hands' | 'feet' | 'accessory';
 
 export const SLOT_INFO: Record<SlotId, { name: string; kind: GearKind; enhanceable: boolean; description: string }> = {
-  weapon: { name: '무기', kind: 'weapon', enhanceable: true, description: '공격력(힘)을 높이는 주 무기 칸. 승급 시 검 외형이 진화한다.' },
-  head: { name: '머리', kind: 'head', enhanceable: true, description: '방어력과 체력을 높이는 머리 칸. 방어구 4부위 모두 같은 단계로 승급하면 방어구 외형이 진화한다.' },
-  body: { name: '몸', kind: 'body', enhanceable: true, description: '방어력과 체력을 높이는 몸통 칸. 방어구 4부위 모두 같은 단계로 승급하면 방어구 외형이 진화한다.' },
-  hands: { name: '장갑', kind: 'hands', enhanceable: true, description: '힘과 민첩을 높이는 장갑 칸. 방어구 4부위 모두 같은 단계로 승급하면 방어구 외형이 진화한다.' },
-  feet: { name: '신발', kind: 'feet', enhanceable: true, description: '민첩과 방어력을 높이는 신발 칸. 방어구 4부위 모두 같은 단계로 승급하면 방어구 외형이 진화한다.' },
+  weapon: { name: '무기', kind: 'weapon', enhanceable: true, description: '공격력(힘)을 높이는 주 무기 칸. 1·3·5단계로 승급하면 검 외형이 진화한다.' },
+  head: { name: '머리', kind: 'head', enhanceable: true, description: '방어력과 체력을 높이는 머리 칸. 방어구 4부위를 모두 1·3·5단계로 맞추면 방어구 외형이 진화한다.' },
+  body: { name: '몸', kind: 'body', enhanceable: true, description: '방어력과 체력을 높이는 몸통 칸. 방어구 4부위를 모두 1·3·5단계로 맞추면 방어구 외형이 진화한다.' },
+  hands: { name: '장갑', kind: 'hands', enhanceable: true, description: '힘과 민첩을 높이는 장갑 칸. 방어구 4부위를 모두 1·3·5단계로 맞추면 방어구 외형이 진화한다.' },
+  feet: { name: '신발', kind: 'feet', enhanceable: true, description: '민첩과 방어력을 높이는 신발 칸. 방어구 4부위를 모두 1·3·5단계로 맞추면 방어구 외형이 진화한다.' },
   accessory1: { name: '장신구 1', kind: 'accessory', enhanceable: false, description: '유품·부적 등 장신구를 자유롭게 끼고 뺄 수 있는 칸.' },
   accessory2: { name: '장신구 2', kind: 'accessory', enhanceable: false, description: '유품·부적 등 장신구를 자유롭게 끼고 뺄 수 있는 칸.' },
 };
@@ -77,21 +77,40 @@ export function rankLabel(rank: number): string {
   return PROMOTION_STAGES[clampRank(rank)].label;
 }
 
-/** 현재 공개된 무기 외형의 이름. */
+/** 외형이 바뀌는 승급 단계. 그 사이 단계(2·4)는 바로 아래 외형을 그대로 쓴다. */
+export const APPEARANCE_RANKS = [1, 3, 5] as const;
+
+/** 승급 단계가 보여 줄 외형 단계: 0(기본), 1, 3, 5 중 그 단계 이하로 가장 높은 것. */
+export function appearanceStage(rank: number): number {
+  const r = clampRank(rank);
+  return APPEARANCE_RANKS.filter((stage) => stage <= r).at(-1) ?? 0;
+}
+
+/** rank보다 높은 다음 외형 단계. 마지막 외형이면 null */
+export function nextAppearanceRank(rank: number): number | null {
+  const r = clampRank(rank);
+  return APPEARANCE_RANKS.find((stage) => stage > r) ?? null;
+}
+
+/** 현재 공개된 무기 외형의 이름 (3·5단계 외형은 추후 확정). */
 export function weaponAppearanceName(rank: number): string | undefined {
-  return ['나무검', '도란의 검'][clampRank(rank)];
+  return ({ 0: '나무검', 1: '도란의 검' } as Record<number, string>)[appearanceStage(rank)];
 }
 
-/** 무기 외형 설명(1단계는 1장 도란의 검, 2~5단계는 추후 확정 예정). */
+function undecidedAppearance(stage: number): string {
+  return `외형 ${stage}단계 · 추후 확정`;
+}
+
+/** 무기 외형 설명 (예: "2단계 진화 (도란의 검)", "3단계 진화 (외형 3단계 · 추후 확정)"). */
 export function weaponAppearanceLabel(rank: number): string {
-  return `${rankLabel(rank)} (${weaponAppearanceName(rank) ?? '외형 추후 확정'})`;
+  return `${rankLabel(rank)} (${weaponAppearanceName(rank) ?? undecidedAppearance(appearanceStage(rank))})`;
 }
 
-/** 방어구 세트 외형 설명(4부위 승급 일치 시 진화, 세부 색·외형은 추후 확정 예정). */
-export function armorAppearanceLabel(stage: number): string {
-  const s = clampRank(stage);
+/** 방어구 세트 설명: 세트 단계와 그 단계가 보여 줄 외형 단계(세부 색·외형은 추후 확정). */
+export function armorAppearanceLabel(setRank: number): string {
+  const s = clampRank(setRank);
   if (s === 0) return '기본';
-  return `${s}단계 진화 (외형 추후 확정)`;
+  return `${rankLabel(s)} (${undecidedAppearance(appearanceStage(s))})`;
 }
 
 /** 장비 창·대장간에 표시할 칸 제목 (예: "무기 +3 · 1단계 진화"). */
@@ -105,16 +124,15 @@ export function slotDisplayName(slot: EnhanceSlotId, enhance: number, rank: numb
  * - 몸: 방어구 4부위 일치 승급 단계(armorStage)에만 반응.
  * 전용 아이콘이 있는 단계부터 새 그림을 쓴다.
  */
-export function slotIconId(slot: EnhanceSlotId, rank: number, armorStage = 0): string {
-  const r = clampRank(rank);
+export function slotIconId(slot: EnhanceSlotId, rank: number, armorSet = 0): string {
+  const r = appearanceStage(rank);
   if (slot === 'weapon') return r === 0 ? 'wooden-sword' : r === 1 ? 'iron-sword' : 'long-sword';
   if (slot === 'body') {
-    const a = clampRank(armorStage);
-    return ['worn-tunic', 'leather-armor', 'scale-armor'][a] ?? 'travel-cloak';
+    return ({ 0: 'worn-tunic', 1: 'leather-armor', 3: 'scale-armor' } as Record<number, string>)[appearanceStage(armorSet)] ?? 'travel-cloak';
   }
-  if (slot === 'head') return r >= 2 ? 'bronze-helm' : 'cloth-hood';
+  if (slot === 'head') return r >= 3 ? 'bronze-helm' : 'cloth-hood';
   if (slot === 'hands') return r >= 1 ? 'bronze-bracers' : 'leather-gloves';
-  return r >= 2 ? 'heron-feather-boots' : 'light-boots';
+  return r >= 3 ? 'heron-feather-boots' : 'light-boots';
 }
 
 /**
@@ -283,7 +301,7 @@ export type SlotLevels = Record<EnhanceSlotId, number>;
 export interface Gear {
   /** 기본 5칸의 강화 단계 (+0, +1, ... 제한 없음 · 능력치만 상승) */
   enhance: SlotLevels;
-  /** 기본 5칸의 승급 단계 (0~5 · 외형 진화 + 승급 보너스) */
+  /** 기본 5칸의 승급 단계 (0~5 · 승급 보너스, 외형은 1·3·5단계에서 진화) */
   rank: SlotLevels;
   /** 가방에 있는(끼지 않은) 장신구 개수 */
   bag: Partial<Record<GearId, number>>;
@@ -301,11 +319,16 @@ export function startingGear(): Gear {
 }
 
 /**
- * 방어구 세트 외형 단계: 머리·몸·장갑·신발 네 부위 승급 단계의 최솟값.
- * 전부 1 이상이면 1단계 진화, 전부 2 이상이면 2단계 진화 식으로 4부위가 모두 맞춰질 때만 외형이 바뀐다.
+ * 방어구 세트 단계: 머리·몸·장갑·신발 네 부위 승급 단계의 최솟값.
+ * 전부 1 이상이면 1단계, 전부 2 이상이면 2단계 식으로 네 부위가 모두 맞춰질 때만 오르며, 세트 보너스(받는 피해 감소)를 정한다.
  */
-export function armorAppearanceRank(gear: Gear): number {
+export function armorSetRank(gear: Gear): number {
   return clampRank(Math.min(...ARMOR_SLOT_IDS.map((slot) => clampRank(gear.rank[slot]))));
+}
+
+/** 방어구 외형 단계: 세트 단계가 1·3·5에 닿을 때만 오른다 (0, 1, 3, 5). */
+export function armorAppearanceStage(gear: Gear): number {
+  return appearanceStage(armorSetRank(gear));
 }
 
 export interface ArmorPromotionStatus {
@@ -317,7 +340,7 @@ export interface ArmorPromotionStatus {
 }
 
 export function armorPromotionStatus(gear: Gear): ArmorPromotionStatus {
-  const stage = armorAppearanceRank(gear);
+  const stage = armorSetRank(gear);
   if (stage >= MAX_RANK) {
     return { stage, nextStage: null, readyCount: ARMOR_SLOT_IDS.length, total: ARMOR_SLOT_IDS.length, missing: [] };
   }
@@ -359,14 +382,15 @@ export interface PromoteResult {
   rank: number;
   gold: number;
   materials: readonly MaterialNeed[];
-  /** 이번 승급으로 실제 인게임 외형(무기 외형 또는 방어구 4부위 일치 외형)이 바뀌었는지 */
+  /** 이번 승급으로 실제 인게임 외형(무기 외형 또는 방어구 외형)이 바뀌었는지: 1·3·5단계에 닿을 때만 true */
   appearanceChanged: boolean;
+  /** 승급 뒤 방어구 세트 단계(네 부위의 최솟값) */
   armorStage: number;
 }
 
 /**
  * 대장간 승급: 골드 + 재료를 소모해 지정 칸의 승급 단계를 +1 올린다(최대 5단계 진화).
- * 무기는 승급 즉시 외형이 바뀌며, 방어구는 4부위(머리·몸·장갑·신발) 승급이 모두 맞춰졌을 때 외형이 바뀐다.
+ * 외형은 1·3·5단계에서만 바뀐다: 무기는 그 칸이, 방어구는 네 부위(머리·몸·장갑·신발)의 세트 단계가 그 단계에 닿을 때.
  */
 export function promoteSlotWithCost(
   inv: Inventory,
@@ -386,11 +410,10 @@ export function promoteSlotWithCost(
     if (!after) return null;
     nextInv = after;
   }
-  const armorBefore = armorAppearanceRank(gear);
   const rank = current + 1;
   const nextGear: Gear = { ...gear, rank: { ...gear.rank, [slot]: rank } };
-  const armorAfter = armorAppearanceRank(nextGear);
-  const appearanceChanged = slot === 'weapon' ? true : armorAfter > armorBefore;
+  const armorAfter = armorSetRank(nextGear);
+  const appearanceChanged = appearanceRaised(gear, nextGear, slot);
   return {
     inventory: nextInv,
     gear: nextGear,
@@ -417,11 +440,15 @@ export function grantSlotRank(gear: Gear, slot: EnhanceSlotId, targetRank: numbe
   const current = clampRank(gear.rank[slot]);
   const desired = current < targetRank ? targetRank : current + 1;
   const rank = clampRank(desired);
-  const armorBefore = armorAppearanceRank(gear);
   const nextGear: Gear = { ...gear, rank: { ...gear.rank, [slot]: rank } };
-  const armorAfter = armorAppearanceRank(nextGear);
-  const appearanceChanged = rank > current && (slot === 'weapon' || armorAfter > armorBefore);
-  return { gear: nextGear, rank, appearanceChanged, armorStage: armorAfter };
+  return { gear: nextGear, rank, appearanceChanged: appearanceRaised(gear, nextGear, slot), armorStage: armorSetRank(nextGear) };
+}
+
+/** slot을 승급해 before → after가 될 때 그 칸이 보여 주는 외형 단계가 올랐는지 */
+function appearanceRaised(before: Gear, after: Gear, slot: EnhanceSlotId): boolean {
+  return slot === 'weapon'
+    ? appearanceStage(after.rank.weapon) > appearanceStage(before.rank.weapon)
+    : armorAppearanceStage(after) > armorAppearanceStage(before);
 }
 
 export function gearCount(gear: Gear, id: GearId): number {
@@ -477,7 +504,7 @@ export function armorTakenScale(stage: number): number {
 
 /** 승급이 주는 배율: deriveStats의 세 번째 인자로 넘긴다. */
 export function gearScales(gear: Gear): StatScales {
-  return { damage: weaponDamageScale(gear.rank.weapon), taken: armorTakenScale(armorAppearanceRank(gear)) };
+  return { damage: weaponDamageScale(gear.rank.weapon), taken: armorTakenScale(armorSetRank(gear)) };
 }
 
 /** 기본 5칸(강화 + 승급) 보너스 + 착용 중인 장신구 2칸의 능력치 합계 */

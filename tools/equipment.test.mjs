@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   ACCESSORY_SLOT_IDS, ARMOR_SLOT_IDS, CURRENT_CHAPTER_MAX_RANK, ENHANCE_SLOT_IDS, GEAR, GEAR_IDS, MAX_RANK, PROMOTION_STAGES, SLOT_IDS,
-  addGear, armorAppearanceLabel, armorAppearanceRank, armorPromotionStatus, buyGear, canAffordPromotion, canSmithyWork,
+  APPEARANCE_RANKS, addGear, appearanceStage, armorAppearanceLabel, armorAppearanceStage, armorPromotionStatus, armorSetRank, nextAppearanceRank, buyGear, canAffordPromotion, canSmithyWork,
   enhanceCost, enhanceSlot, equip, gearBonus, gearForSale, grantEnhance, grantSlotRank, isArmorSlot, isEnhanceSlot,
   promoteSlotWithCost, promotionRecipe, SLOT_MATERIAL, RESONANCE_ORE_FROM_RANK, rankLabel, sellGear, slotDisplayName, slotFor, slotIconId, slotStats, gearScales, armorTakenScale, weaponDamageScale,
   startingGear, unequip, weaponAppearanceLabel, zeroSlotLevels,
@@ -68,13 +68,24 @@ test('강화는 골드만 필요하고 상한이 없으며 높을수록 비용�
   assert.equal(gearBonus(gear).str, 31, '강화는 능력치만 올린다');
 });
 
-test('승급은 골드+재료가 모두 필요하며, 무기 승급 시 즉시 외형이 바뀐다(1단계=도란의 검, 2~5단계=N단계 진화)', () => {
+test('외형은 승급 1·3·5단계에서만 바뀐다', () => {
+  assert.deepEqual([...APPEARANCE_RANKS], [1, 3, 5]);
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map(appearanceStage), [0, 1, 1, 3, 3, 5]);
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map(nextAppearanceRank), [1, 3, 3, 5, 5, null]);
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map(r => slotIconId('weapon', r)),
+    ['wooden-sword', 'iron-sword', 'iron-sword', 'long-sword', 'long-sword', 'long-sword']);
+  assert.match(weaponAppearanceLabel(2), /도란의 검/, '2단계는 도란의 검 외형 그대로');
+  assert.match(weaponAppearanceLabel(3), /외형 3단계/);
+  assert.match(armorAppearanceLabel(4), /4단계 진화 \(외형 3단계/);
+});
+
+test('승급은 골드+재료가 모두 필요하며, 무기는 1·3·5단계에서 외형이 바뀐다(1단계=도란의 검)', () => {
   assert.deepEqual(
     PROMOTION_STAGES.map(s => [s.rank, s.label]),
     [[0, '기본'], [1, '1단계 진화'], [2, '2단계 진화'], [3, '3단계 진화'], [4, '4단계 진화'], [5, '5단계 진화']],
   );
   assert.match(weaponAppearanceLabel(1), /도란의 검/);
-  assert.match(weaponAppearanceLabel(2), /2단계 진화/);
+  assert.match(weaponAppearanceLabel(2), /2단계 진화 \(도란의 검\)/);
   assert.equal(rankLabel(MAX_RANK), '5단계 진화');
 
   const gear0 = startingGear();
@@ -111,8 +122,17 @@ test('승급은 골드+재료가 모두 필요하며, 무기 승급 시 즉시 �
   const res2 = promoteSlotWithCost(inv2, res1.gear, 'weapon', 'marta');
   assert.ok(res2);
   assert.equal(res2.rank, 2);
-  assert.equal(res2.appearanceChanged, true);
-  assert.equal(weaponVisualForRank(res2.gear.rank.weapon), 'long-sword');
+  assert.equal(res2.appearanceChanged, false, '2단계는 외형이 바뀌지 않는다');
+  assert.equal(weaponVisualForRank(res2.gear.rank.weapon), 'iron-sword');
+
+  // 3단계 승급: 외형이 바뀐다
+  const recipe3 = promotionRecipe('weapon', 2);
+  let inv3 = addGold(emptyInventory(), recipe3.gold);
+  for (const m of recipe3.materials) inv3 = addItem(inv3, m.id, m.count);
+  const res3 = promoteSlotWithCost(inv3, res2.gear, 'weapon', 'marta');
+  assert.ok(res3);
+  assert.equal(res3.appearanceChanged, true);
+  assert.equal(weaponVisualForRank(res3.gear.rank.weapon), 'long-sword');
 
   // 현재 장 승급 상한(+1 = 1단계 진화): 1단계까지는 가능하고, 1단계 → 2단계는 상한에 막힌다
   assert.equal(CURRENT_CHAPTER_MAX_RANK, 1);
@@ -123,7 +143,7 @@ test('승급은 골드+재료가 모두 필요하며, 무기 승급 시 즉시 �
   assert.equal(promotionRecipe('weapon', MAX_RANK), null);
 });
 
-test('방어구 외형은 머리·몸·장갑·신발 4부위의 승급이 모두 같아질 때(전부 1, 전부 2...)마다 바뀐다', () => {
+test('방어구 세트 단계는 4부위가 모두 같아질 때마다 오르고, 외형은 세트 1·3·5단계에서만 바뀐다', () => {
   let gear = startingGear();
   let inv = addGold(emptyInventory(), 50_000);
   inv = addItem(inv, 'iron-shard', 50);
@@ -136,7 +156,7 @@ test('방어구 외형은 머리·몸·장갑·신발 4부위의 승급이 모�
     const res = promoteSlotWithCost(inv, gear, slot, 'doran');
     assert.ok(res);
     assert.equal(res.appearanceChanged, false, `${slot}만 올려서는 아직 방어구 외형 변화 없음`);
-    assert.equal(armorAppearanceRank(res.gear), 0);
+    assert.equal(armorSetRank(res.gear), 0);
     inv = res.inventory;
     gear = res.gear;
   }
@@ -151,7 +171,8 @@ test('방어구 외형은 머리·몸·장갑·신발 4부위의 승급이 모�
   assert.ok(fourth);
   assert.equal(fourth.appearanceChanged, true);
   assert.equal(fourth.armorStage, 1);
-  assert.equal(armorAppearanceRank(fourth.gear), 1);
+  assert.equal(armorSetRank(fourth.gear), 1);
+  assert.equal(armorAppearanceStage(fourth.gear), 1);
   assert.match(armorAppearanceLabel(1), /1단계 진화/);
   inv = fourth.inventory;
   gear = fourth.gear;
@@ -160,16 +181,29 @@ test('방어구 외형은 머리·몸·장갑·신발 4부위의 승급이 모�
   const body2 = promoteSlotWithCost(inv, gear, 'body', 'marta');
   assert.ok(body2);
   assert.equal(body2.appearanceChanged, false);
-  assert.equal(armorAppearanceRank(body2.gear), 1);
+  assert.equal(armorSetRank(body2.gear), 1);
   inv = body2.inventory;
   gear = body2.gear;
 
-  // 나머지 3부위(머리·장갑·신발)까지 전부 2단계가 되는 순간 2단계 진화 외형 해금!
+  // 나머지 3부위(머리·장갑·신발)까지 전부 2단계: 세트 2단계(받는 피해 감소는 오르지만) 외형은 1단계 그대로
   for (const [idx, slot] of ['head', 'hands', 'feet'].entries()) {
     const res = promoteSlotWithCost(inv, gear, slot, 'marta');
     assert.ok(res);
-    assert.equal(res.appearanceChanged, idx === 2);
-    assert.equal(armorAppearanceRank(res.gear), idx === 2 ? 2 : 1);
+    assert.equal(res.appearanceChanged, false);
+    assert.equal(armorSetRank(res.gear), idx === 2 ? 2 : 1);
+    assert.equal(armorAppearanceStage(res.gear), 1);
+    inv = res.inventory;
+    gear = res.gear;
+  }
+  assert.ok(gearScales(gear).taken < 0.9, '세트 2단계 보너스는 외형과 따로 오른다');
+
+  // 네 부위 모두 3단계가 되는 순간 외형 3단계 해금
+  for (const [idx, slot] of ['head', 'body', 'hands', 'feet'].entries()) {
+    inv = addItem(inv, 'resonance-ore', 1);
+    const res = promoteSlotWithCost(inv, gear, slot, 'marta');
+    assert.ok(res);
+    assert.equal(res.appearanceChanged, idx === 3);
+    assert.equal(armorAppearanceStage(res.gear), idx === 3 ? 3 : 1);
     inv = res.inventory;
     gear = res.gear;
   }

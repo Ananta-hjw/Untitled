@@ -111,7 +111,8 @@ export class HeroSprite extends Phaser.GameObjects.Container {
   private readonly supportHand: Phaser.GameObjects.Image;
   private weapon: WeaponId | null = 'wooden-sword';
   /** 방어구 4부위(머리·몸·장갑·신발) 승급 일치로 결정되는 외형 단계 (0: 기본, 1~5: N단계 진화, 세부 색·외형 추후 확정). */
-  private armorRank = 0;
+  /** 방어구 외형 단계 (0, 1, 3, 5). 외형은 추후 정해지며 아직 그림에 쓰이지 않는다. */
+  private armorStage = 0;
   private animation: HeroAction = 'idle';
   private facing: Facing = 'down';
   private attackFacing: AttackFacing = 'right';
@@ -182,7 +183,7 @@ export class HeroSprite extends Phaser.GameObjects.Container {
 
   get equippedWeapon(): WeaponId | null { return this.weapon; }
 
-  get currentArmorRank(): number { return this.armorRank; }
+  get currentArmorStage(): number { return this.armorStage; }
 
   get lookDirection(): Facing { return this.facing; }
 
@@ -257,8 +258,8 @@ export class HeroSprite extends Phaser.GameObjects.Container {
   }
 
   /** 방어구 4부위가 모두 같은 승급 단계 이상에 도달했을 때 외형 단계(0~5)를 반영한다. */
-  setArmorRank(rank: number): void {
-    this.armorRank = Math.max(0, Math.floor(rank));
+  setArmorStage(stage: number): void {
+    this.armorStage = Math.max(0, Math.floor(stage));
   }
 
   setTint(color: number): this { for (const part of this.parts) part.setTint(color); return this; }
