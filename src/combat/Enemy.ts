@@ -92,8 +92,8 @@ export interface BearCast {
   /** 포효로 늑대를 불렀다고 알렸는지 */
   called?: boolean;
 }
-/** 적 공격이 닿기 직전 예고 안광을 띄울 위치와 막기 불가 여부 */
-export type GlintHandler = (enemy: Enemy, x: number, y: number, unblockable: boolean) => void;
+/** 적 공격이 닿기 직전 예고 안광을 띄울 위치, 막기 불가 여부, 실제 타격까지 남은 예고 시간(ms) */
+export type GlintHandler = (enemy: Enemy, x: number, y: number, unblockable: boolean, leadMs?: number) => void;
 /** 패링 처리 결과: 보스 연타가 이어지는지, 연타 마지막을 파훼했는지, 일반 경직인지 */
 export interface ParryBreakResult {
   outcome: BossParryOutcome;
@@ -562,9 +562,9 @@ export class Enemy {
           this.hazards?.showAim(c.x, c.y, this.volleyDirs, time, this.timer);
           if (c.sprite instanceof MonsterSprite) c.sprite.setMovement(this.aim.x, this.aim.y);
         }
-        if (!this.glintShown && this.timer - time <= BLOCK.glintLeadMs) {
+        if (!this.glintShown && this.timer - time <= BLOCK.bossGlintLeadMs) {
           this.glintShown = true;
-          onGlint?.(this, c.x + this.aim.x * 36, c.y - Math.round((this.stats.height || 120) * 0.56), false);
+          onGlint?.(this, c.x + this.aim.x * 36, c.y - Math.round((this.stats.height || 120) * 0.56), false, BLOCK.bossGlintLeadMs);
         }
         c.setMotion(false, this.aim.x);
         if (time >= this.timer) {
@@ -584,9 +584,9 @@ export class Enemy {
         c.setMotion(false, dx);
         const shake = Math.sin(time / 30) * 3;
         c.sprite.setPosition(shake, 0);
-        if (!this.glintShown && this.timer - time <= BLOCK.glintLeadMs + 60) {
+        if (!this.glintShown && this.timer - time <= BLOCK.unblockableGlintLeadMs) {
           this.glintShown = true;
-          onGlint?.(this, c.x, c.y - Math.round((this.stats.height || 100) * 0.65), true);
+          onGlint?.(this, c.x, c.y - Math.round((this.stats.height || 100) * 0.65), true, BLOCK.unblockableGlintLeadMs);
         }
         if (time >= this.timer) {
           c.sprite.setPosition(0, 0);
@@ -1335,12 +1335,13 @@ export class Enemy {
         const S = BRAM_DUEL.shove;
         if (d.step === 'windup') {
           const windup = tempo(S.windupMs, this.phase);
+          const glintAt = Math.max(0, windup - BLOCK.unblockableGlintLeadMs);
           c.setMotion(false, dx);
-          if (elapsed <= windup * 0.7) track();
-          // 막을 수 없는 기술: 붉은 안광
-          if (!this.glintShown && elapsed >= windup - BLOCK.glintLeadMs - 60) {
+          if (elapsed <= Math.min(windup * 0.6, Math.max(windup * 0.25, glintAt))) track();
+          // 막을 수 없는 기술: 붉은 안광 (타격 전 충분한 회피·반응 여유 확보)
+          if (!this.glintShown && elapsed >= glintAt) {
             this.glintShown = true;
-            onGlint?.(this, c.x + this.aim.x * 30, c.y - height * 0.6, true);
+            onGlint?.(this, c.x + this.aim.x * 30, c.y - height * 0.6, true, Math.min(windup, BLOCK.unblockableGlintLeadMs));
           }
           if (elapsed >= windup) {
             Object.assign(d, { step: 'strike', at: time, done: 0 });
@@ -1511,9 +1512,9 @@ export class Enemy {
         if (b.step === 'telegraph') {
           sprite?.showPose('bear-slam', 1);
           const center = b.center!;
-          if (!this.glintShown && elapsed >= S.telegraphMs - BLOCK.glintLeadMs - 60) {
+          if (!this.glintShown && elapsed >= Math.max(0, S.telegraphMs - BLOCK.unblockableGlintLeadMs)) {
             this.glintShown = true;
-            onGlint?.(this, c.x + this.aim.x * 40, c.y - height * 0.8, true);
+            onGlint?.(this, c.x + this.aim.x * 40, c.y - height * 0.8, true, BLOCK.unblockableGlintLeadMs);
           }
           if (elapsed < S.telegraphMs) return;
           Object.assign(b, { step: 'burst', at: time });
@@ -1535,9 +1536,9 @@ export class Enemy {
         if (b.step === 'windup') {
           c.setMotion(false, this.aim.x);
           sprite?.showPose('bear-charge', elapsed < C.windupMs / 2 ? 0 : 1);
-          if (!this.glintShown && elapsed >= C.windupMs - BLOCK.glintLeadMs - 60) {
+          if (!this.glintShown && elapsed >= Math.max(0, C.windupMs - BLOCK.bossGlintLeadMs)) {
             this.glintShown = true;
-            onGlint?.(this, c.x + this.aim.x * 40, c.y - height * 0.55, false);
+            onGlint?.(this, c.x + this.aim.x * 40, c.y - height * 0.55, false, BLOCK.bossGlintLeadMs);
           }
           if (elapsed < C.windupMs) return;
           const goal = this.cartGoal ?? { x: c.x + this.aim.x * 400, y: c.y + this.aim.y * 400 };
@@ -2104,7 +2105,10 @@ export class Enemy {
     const strikeAt = windupMs + strikeMs;
     const endAt = strikeAt + returnMs;
     const immediate = this.waterJet !== undefined || this.charging;
-    const lockAt = trackLockMs(windupMs, strikeMs, immediate);
+    const unblockable = this.houndBreath;
+    const glintLead = unblockable ? BLOCK.unblockableGlintLeadMs
+      : (this.boss || !!this.midBoss || this.elite) ? BLOCK.bossGlintLeadMs : BLOCK.glintLeadMs;
+    const lockAt = trackLockMs(windupMs, strikeMs, immediate, glintLead);
 
     // 1) 지연 추적(Late Tracking): 예고 앞쪽(안광 전) 구간에는 적이 플레이어 쪽으로 계속 방향을 틀며 조준한다.
     if (elapsed <= lockAt && dt > 0 && opponent.alive) {
@@ -2125,13 +2129,13 @@ export class Enemy {
       }
     }
 
-    // 2) 공격이 닿기 BLOCK.glintLeadMs 전: 조준 잠금과 맞물려 십자 안광이 번쩍인다.
+    // 2) 공격이 닿기 glintLead 전: 조준 잠금과 맞물려 십자 안광이 번쩍인다.
     const impactLeadAt = immediate ? windupMs : strikeAt;
-    if (!this.glintShown && elapsed >= Math.max(0, impactLeadAt - BLOCK.glintLeadMs)) {
+    if (!this.glintShown && elapsed >= Math.max(0, impactLeadAt - glintLead)) {
       this.glintShown = true;
       const gx = c.x + this.aim.x * 36;
       const gy = c.y - Math.round((this.stats.height || 96) * 0.56) + this.aim.y * 12;
-      onGlint?.(this, gx, gy, false);
+      onGlint?.(this, gx, gy, unblockable, Math.min(impactLeadAt, glintLead));
     }
 
     // 치는 순간: 몸이 하얗게 번쩍이고 씬이 날 선 빛줄기와 바람 소리를 낸다(strikeFeel.ts). 장전은 그 직전에 몸을 뒤로 당긴다.

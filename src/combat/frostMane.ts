@@ -23,8 +23,8 @@ export const FROST_MANE = {
    */
   slam: {
     range: 380,
-    castMs: 460,
-    telegraphMs: 760,
+    castMs: 480,
+    telegraphMs: 1050,
     recoverMs: 620,
     /** 갈라짐의 가운데는 몸 앞 forward(바닥 원근으로 세로는 짧게) */
     forward: 150,
@@ -39,7 +39,7 @@ export const FROST_MANE = {
    * 그 자리에서 멈추고 잠깐 휘청인다. 아무도 막지 않으면 수레에 닿아 잠깐 먹고 체력을 조금 채운다.
    */
   cart: {
-    windupMs: 900,
+    windupMs: 1100,
     speed: 620,
     /** 수레 바로 앞(수레 가운데에서 이 거리)에서 멈춘다 */
     stopShort: 150,

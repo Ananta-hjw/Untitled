@@ -22,8 +22,9 @@ const GUST_FADE_MS = 320;
 /** 머리 위 화살표 색: 보통, 위태로울 때 */
 const MARK_COLOR = 0xffd866;
 const ALERT_COLOR = 0xff5a4a;
-/** 바람줄기 색: 막아설 줄기(사람·들보를 노린다), 피할 줄기(시온을 노린다) */
+/** 바람줄기 색: 막아설 줄기(사람·들보를 노린다), 막을 위치 완료(초록), 피할 줄기(시온을 노린다) */
 const BLOCK_COLOR = 0xffd45a;
+const BLOCK_READY_COLOR = 0x5ae6a0;
 const DODGE_COLOR = 0xff5a4a;
 
 /** 본체가 모으는 돌풍의 바람줄기 (combat/MistWeaverEffects.ts의 gustLine) */
@@ -38,6 +39,17 @@ export interface GustLine {
   /** 모으기 시작한 뒤 흐른 시간, 바람이 나가는 때 (ms) */
   elapsed: number;
   releaseMs: number;
+  /** 시온이 지금 바람줄기 안에 서 있는지 / 구르는 중인지 */
+  playerInLine?: boolean;
+  playerDodging?: boolean;
+}
+
+/** 보스 머리 위에 띄우는 실시간 시전 상태 */
+export interface BossCastHint {
+  at: Point;
+  label: string;
+  progress: number;
+  tone: 'block' | 'dodge' | 'mist';
 }
 
 /**
@@ -55,6 +67,8 @@ export class HoldoutGuide {
   private readonly labels: Phaser.GameObjects.Text[] = [];
   private readonly band: Phaser.GameObjects.Graphics;
   private readonly bandLabel: Phaser.GameObjects.Text;
+  private readonly castBox: Phaser.GameObjects.Graphics;
+  private readonly castLabel: Phaser.GameObjects.Text;
   private directiveAt?: number;
 
   constructor(private readonly scene: Phaser.Scene) {
@@ -68,6 +82,10 @@ export class HoldoutGuide {
     this.arrows = scene.add.graphics().setDepth(5020).setName('holdout-guard-arrows');
     this.band = scene.add.graphics().setDepth(-38).setName('holdout-gust-band');
     this.bandLabel = this.worldLabel('#fff1b0').setName('holdout-gust-label');
+    this.castBox = scene.add.graphics().setDepth(5018).setName('holdout-cast-box');
+    this.castLabel = scene.add.text(0, 0, '', {
+      fontFamily: FONT, fontSize: '18px', fontStyle: 'bold', color: '#fff3d2', stroke: '#140d22', strokeThickness: 5,
+    }).setOrigin(0.5, 1).setDepth(5019).setResolution(2).setName('holdout-cast-label');
     this.hide();
   }
 
@@ -83,10 +101,12 @@ export class HoldoutGuide {
     return this.directiveAt === undefined ? undefined : this.title.text;
   }
 
-  update(now: number, marks: readonly GuardMark[], where: (target: GuardTarget) => { at: Point; height: number } | undefined, gust: GustLine | undefined): void {
+  update(now: number, marks: readonly GuardMark[], where: (target: GuardTarget) => { at: Point; height: number } | undefined,
+    gust: GustLine | undefined, bossCast?: BossCastHint): void {
     this.drawDirective(now);
     this.drawMarks(now, marks, where);
     this.drawGust(gust);
+    this.drawBossCast(bossCast);
   }
 
   hide(): void {
@@ -95,10 +115,12 @@ export class HoldoutGuide {
     for (const label of this.labels) label.setVisible(false);
     this.band.clear();
     this.bandLabel.setVisible(false);
+    this.castBox.clear();
+    this.castLabel.setVisible(false);
   }
 
   destroy(): void {
-    for (const o of [this.panel, this.title, this.detail, this.arrows, this.band, this.bandLabel, ...this.labels]) o.destroy();
+    for (const o of [this.panel, this.title, this.detail, this.arrows, this.band, this.bandLabel, this.castBox, this.castLabel, ...this.labels]) o.destroy();
   }
 
   private drawDirective(now: number): void {
@@ -166,7 +188,7 @@ export class HoldoutGuide {
     for (let i = marks.length; i < this.labels.length; i++) this.labels[i].setVisible(false);
   }
 
-  /** 모으는 동안 맥박치는 띠, 바람이 나간 뒤에는 옅어지며 사라진다. 막아설 띠에는 "여기 서서 막기"를 적는다. */
+  /** 모으는 동안 차오르는 띠, 바람이 나간 뒤에는 옅어지며 사라진다. 금빛 띠는 시온이 안에 서면 초록빛으로 바뀌어 막을 준비 완료를 알린다. */
   private drawGust(gust: GustLine | undefined): void {
     const g = this.band.clear();
     if (!gust) {
@@ -174,28 +196,67 @@ export class HoldoutGuide {
       return;
     }
     const after = gust.elapsed - gust.releaseMs;
-    const alpha = after <= 0 ? 0.55 + 0.45 * Math.sin(gust.elapsed / 70) ** 2 : Math.max(0, 1 - after / GUST_FADE_MS);
+    const progress = Math.max(0, Math.min(1, gust.elapsed / Math.max(1, gust.releaseMs)));
+    const alpha = after <= 0 ? 0.62 + 0.38 * Math.sin(gust.elapsed / 95) ** 2 : Math.max(0, 1 - after / GUST_FADE_MS);
     const { from, direction: d, length, halfWidth: hw } = gust;
     const nx = -d.y, ny = d.x;
     const start = 36;
     const corner = (along: number, side: number) => ({ x: from.x + d.x * along + nx * side, y: from.y + d.y * along + ny * side });
     const quad = [corner(start, hw), corner(length, hw), corner(length, -hw), corner(start, -hw)].map(p => new Phaser.Math.Vector2(p.x, p.y));
-    const color = gust.aimed ? BLOCK_COLOR : DODGE_COLOR;
-    g.fillStyle(color, 0.42 * alpha).fillPoints(quad, true);
-    g.lineStyle(9, 0x2a1d08, 0.45 * alpha).strokePoints(quad, true);
-    g.lineStyle(4, gust.aimed ? 0xfff1b0 : 0xffc2b8, 0.95 * alpha).strokePoints(quad, true);
-    // 바람이 흐르는 쪽을 가리키는 무늬
-    g.lineStyle(5, gust.aimed ? 0xfff6d0 : 0xffd6cf, 0.85 * alpha);
-    const shift = (gust.elapsed * 0.45) % 70;
+    const blockingReady = gust.aimed && !!gust.playerInLine && !gust.playerDodging;
+    const color = blockingReady ? BLOCK_READY_COLOR : gust.aimed ? BLOCK_COLOR : DODGE_COLOR;
+    const rim = blockingReady ? 0xc8ffdf : gust.aimed ? 0xfff1b0 : 0xffc2b8;
+    // 바탕 띠
+    g.fillStyle(color, 0.24 * alpha).fillPoints(quad, true);
+    // 발사까지 차오르는 진행 띠 (시전자에서 목표 쪽으로 차오른다)
+    if (after <= 0) {
+      const fillEnd = start + (length - start) * progress;
+      const fillQuad = [corner(start, hw), corner(fillEnd, hw), corner(fillEnd, -hw), corner(start, -hw)]
+        .map(p => new Phaser.Math.Vector2(p.x, p.y));
+      g.fillStyle(color, 0.34 * alpha).fillPoints(fillQuad, true);
+    }
+    g.lineStyle(9, 0x1d1408, 0.45 * alpha).strokePoints(quad, true);
+    g.lineStyle(4, rim, 0.95 * alpha).strokePoints(quad, true);
+    // 바람이 흐르는 쪽을 가리키는 화살 무늬
+    g.lineStyle(5, blockingReady ? 0xe6fff0 : gust.aimed ? 0xfff6d0 : 0xffd6cf, 0.88 * alpha);
+    const shift = (gust.elapsed * 0.42) % 70;
     for (let along = start + 20 + shift; along < length - 10; along += 70) {
       const tip = corner(along + 18, 0), left = corner(along - 6, hw * 0.55), right = corner(along - 6, -hw * 0.55);
       g.lineBetween(left.x, left.y, tip.x, tip.y).lineBetween(right.x, right.y, tip.x, tip.y);
     }
-    if (gust.aimed && after <= 0) {
-      // 대상 머리 위 화살표 글과 겹치지 않게 줄기의 시전자 쪽 가운데에 적는다.
-      const mid = corner(start + (length - start) * 0.4, 0);
-      this.bandLabel.setVisible(true).setText('여기 서서 막기').setPosition(mid.x, mid.y - 18).setAlpha(alpha);
+    if (after <= 0) {
+      const mid = corner(start + (length - start) * 0.44, 0);
+      const label = gust.aimed
+        ? blockingReady
+          ? '✓ 막을 위치 OK! 그대로 서 계세요'
+          : gust.playerInLine && gust.playerDodging
+            ? '구르지 말고 서서 막으세요!'
+            : '★ 여기 안으로 서서 몸으로 막기!'
+        : '옆으로 피하기!';
+      const textColor = blockingReady ? '#b8ffd6' : gust.aimed ? '#fff1b0' : '#ffc2b8';
+      this.bandLabel.setVisible(true).setColor(textColor).setText(label).setPosition(mid.x, mid.y - 18).setAlpha(Math.max(0.85, alpha));
     } else this.bandLabel.setVisible(false);
+  }
+
+  /** 보스 머리 위에 현재 시전 중인 기술과 대처법, 시전 진행 막대를 표시한다. */
+  private drawBossCast(cast: BossCastHint | undefined): void {
+    const g = this.castBox.clear();
+    if (!cast) {
+      this.castLabel.setVisible(false);
+      return;
+    }
+    const x = cast.at.x, y = cast.at.y - 235;
+    const accent = cast.tone === 'block' ? 0xffd45a : cast.tone === 'dodge' ? 0xff6b5a : 0xc5a8ff;
+    const textColor = cast.tone === 'block' ? '#fff0b8' : cast.tone === 'dodge' ? '#ffd0c8' : '#efe3ff';
+    this.castLabel.setVisible(true).setColor(textColor).setText(cast.label).setPosition(x, y - 10);
+    const w = Math.max(210, Math.ceil(this.castLabel.width + 28));
+    const h = 42;
+    g.fillStyle(0x140d22, 0.86).fillRoundedRect(x - w / 2, y - h + 6, w, h, 9);
+    g.lineStyle(1.5, accent, 0.92).strokeRoundedRect(x - w / 2, y - h + 6, w, h, 9);
+    // 하단 시전 진행 막대
+    const barW = w - 24, barX = x - barW / 2, barY = y - 3;
+    g.fillStyle(0x2a1f3d, 0.95).fillRoundedRect(barX, barY, barW, 5, 2.5);
+    g.fillStyle(accent, 0.95).fillRoundedRect(barX, barY, Math.max(4, barW * Math.max(0, Math.min(1, cast.progress))), 5, 2.5);
   }
 
   private worldLabel(color: string): Phaser.GameObjects.Text {

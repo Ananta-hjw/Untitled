@@ -491,40 +491,43 @@ export class ImpactEffects {
    * - 패링 가능: 선명한 황금·앰버 수평 플래어 + 별빛 + 안쪽으로 모여드는 수축 경고 링
    * - 패링 불가(회피·차지 패링 전용): 진홍색 X자 경고선 + 2중 붉은 수축 링
    */
-  glint(x: number, y: number, now: number, unblockable = false): void {
+  glint(x: number, y: number, now: number, unblockable = false, leadMs?: number): void {
     const topDepth = DEPTH_UI - 3;
     const coreColor = unblockable ? 0xff4d6a : 0xffe45e;
     const outerColor = unblockable ? 0xff163a : 0xff8c1a;
+    // 수축 링과 플래어 수명을 실제 안광→타격 딜레이(leadMs)에 맞춰 원이 모이는 박자를 정확히 읽을 수 있게 한다.
+    const ringLife = Math.max(320, Math.min(820, Math.round(leadMs ?? (unblockable ? 740 : 420))));
+    const flareLife = Math.round(ringLife * 0.92);
     // 첫 프레임부터 굵고 또렷하게 꽂히는 수평 안광 플래어(패링 불가 시 X자 경고선)
     if (unblockable) {
       for (const rot of [-0.68, 0.68]) {
         this.spawn(TEX.slash, now, {
-          x, y, life: 360, scale0: 1.38, scale1: 0.24, alpha0: 1,
+          x, y, life: flareLife, scale0: 1.45, scale1: 0.24, alpha0: 1,
           tint: outerColor, rotation: rot, depthOverride: topDepth,
         });
       }
     } else {
       this.spawn(TEX.slash, now, {
-        x, y, life: 320, scale0: 1.28, scale1: 0.16, alpha0: 1,
+        x, y, life: flareLife, scale0: 1.32, scale1: 0.16, alpha0: 1,
         tint: coreColor, rotation: 0, depthOverride: topDepth,
       });
     }
     this.spawn(TEX.star, now, {
-      x, y, life: 330, scale0: unblockable ? 1.25 : 1.05, scale1: 0.28, alpha0: 1,
+      x, y, life: flareLife, scale0: unblockable ? 1.3 : 1.08, scale1: 0.28, alpha0: 1,
       tint: unblockable ? 0xff9aae : 0xffffff, rotation: 0, spin: 0.55, depthOverride: topDepth,
     });
     this.spawn(TEX.flash, now, {
-      x, y, life: 280, scale0: unblockable ? 0.95 : 0.72, scale1: 0.22, alpha0: 0.72,
+      x, y, life: Math.round(ringLife * 0.78), scale0: unblockable ? 1.0 : 0.74, scale1: 0.22, alpha0: 0.74,
       tint: outerColor, depthOverride: topDepth - 1,
     });
-    // 바깥에서 안쪽으로 수축하는 타이밍 링: 원이 모이는 박자(360ms)에 맞춰 패링할 수 있다.
+    // 바깥에서 안쪽으로 수축하는 타이밍 링: 원이 모이는 박자에 맞춰 패링·차지 패링·회피할 수 있다.
     this.spawn(TEX.ring, now, {
-      x, y, life: 345, scale0: unblockable ? 1.55 : 1.35, scale1: 0.18, alpha0: 0.92,
+      x, y, life: ringLife, scale0: unblockable ? 1.65 : 1.42, scale1: 0.18, alpha0: 0.94,
       tint: coreColor, depthOverride: topDepth - 1,
     });
     if (unblockable) {
       this.spawn(TEX.ring, now, {
-        x, y, life: 375, scale0: 1.85, scale1: 0.28, alpha0: 0.68,
+        x, y, life: ringLife + 40, scale0: 2.0, scale1: 0.28, alpha0: 0.72,
         tint: outerColor, depthOverride: topDepth - 1,
       });
     }

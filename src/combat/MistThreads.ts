@@ -30,6 +30,12 @@ export class MistThreads {
   get active(): boolean { return this.weave !== undefined || this.held !== undefined; }
   /** 실을 잣는 중(아직 내려앉기 전·회수 중)인지. 이미 붙든 실만 남았으면 false */
   get weaving(): boolean { return this.weave !== undefined; }
+  /** 아직 내려앉지 않은 실 잣기의 대상과 진행도 (보스 머리 위 시전 표시용) */
+  weaveStatus(now: number): { target: Point; progress: number } | undefined {
+    const w = this.weave;
+    if (!w || w.resolved) return undefined;
+    return { target: w.target, progress: Math.min(1, Math.max(0, (now - w.startedAt) / THREADS.windupMs)) };
+  }
   holds(target: Point): boolean { return target === this.held; }
 
   cast(now: number, from: Point, target: Point): boolean {

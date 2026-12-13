@@ -7,6 +7,7 @@ import {
 } from '../src/combat/bramDuel.ts';
 import { MONSTERS } from '../src/combat/monsterTypes.ts';
 import { BRAM_DUEL_RISE, bramDuelEndSteps, bramDuelRestSpots } from '../src/story/chapterFour.ts';
+import { BLOCK } from '../src/config.ts';
 import { DUEL_ARENA } from '../src/world/frostRidgeRoad.ts';
 import { insideArena } from '../src/combat/bossArena.ts';
 import { GEAR } from '../src/items/equipment.ts';
@@ -35,8 +36,9 @@ test('2페이즈(절반 아래)는 더 빠르고 넓게 베기가 세 번이 된
   assert.equal(wideWindups(2).length, 3);
   assert.ok(tempo(400, 2) < tempo(400, 1));
   assert.ok(skillGap(2) < skillGap(1));
-  // 상급 적보다 빠르다: 넓게 베기 첫 예비 동작이 정원지기 같은 상급 적의 평타 예비보다 짧다.
-  assert.ok(wideWindups(1)[0] < 400);
+  // 상급 적보다 빠르다: 넓게 베기 첫 예비 동작이 정원지기 같은 상급 적의 평타 예비보다 짧고, 어깨 밀치기는 붉은 안광을 보고 피할 여유를 확보한다.
+  assert.ok(wideWindups(1)[0] < MONSTERS['undying-gardener'].windupMs);
+  assert.ok(BRAM_DUEL.shove.windupMs >= BLOCK.unblockableGlintLeadMs);
 });
 
 test('기술은 한 번에 하나: 틈이 남았으면 아무것도 쓰지 않고, 멀면 붙잡기 돌진, 가까우면 차례대로', () => {

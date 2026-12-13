@@ -18,11 +18,11 @@ export const BRAM_DUEL = {
   /** 체력이 이 비율 아래로 내려가면 "몸이 풀렸다": 더 빨라지고 넓게 베기가 세 번 베기가 된다 */
   phaseTwoRatio: 0.5,
   /** 2페이즈의 예비 동작·틈 배율 */
-  phaseTwoTempo: 0.78,
+  phaseTwoTempo: 0.86,
   /** 나타나서 첫 기술까지 */
-  firstSkillMs: 700,
-  /** 기술과 기술 사이의 틈 (페이즈마다). 3장 정원지기(1700 ms 안팎)보다 훨씬 짧다. */
-  skillGapMs: [620, 420] as const,
+  firstSkillMs: 950,
+  /** 기술과 기술 사이의 틈 (페이즈마다). 3장 정원지기보다 빠르되 보고 대응할 여유를 남긴다. */
+  skillGapMs: [880, 680] as const,
   /** 기술을 쓰지 않는 동안의 발놀림: 시온 둘레를 이 거리에서 옆으로 돈다 */
   footwork: {
     standOff: 150,
@@ -36,7 +36,7 @@ export const BRAM_DUEL = {
   counter: {
     stanceMs: 1250,
     /** 칼을 세울 때 번뜩임을 띄우고, 막은 뒤 되받아 베기까지의 예비 동작 */
-    riposteWindupMs: 150,
+    riposteWindupMs: 380,
     /** 앞쪽으로 치는 칼을 막는 범위(바라보는 방향에서 ±도) */
     guardHalfDeg: 75,
     damageScale: 1.25,
@@ -50,26 +50,26 @@ export const BRAM_DUEL = {
     chainMs: 1500,
     /** 정면으로 치는 칼이라고 볼 범위(±도) */
     frontHalfDeg: 60,
-    stepMs: 200,
+    stepMs: 220,
     distance: 150,
-    cutWindupMs: 170,
+    cutWindupMs: 420,
     damageScale: 1.1,
   },
   /** 넓게 베기: 앞쪽 반원을 두 번(2페이즈 세 번) 휩쓴다. 패링할 수 있다. */
   wide: {
-    /** 타마다의 예비 동작 (보통 상급 적의 절반쯤) */
-    windupsMs: [[340, 230], [300, 200, 200]] as const,
+    /** 타마다의 예비 동작 (보고 패링·회피할 수 있는 박자) */
+    windupsMs: [[620, 520], [580, 500, 460]] as const,
     range: 190,
     damageScale: 1,
   },
   /** 어깨 밀치기: 몇 걸음 밀고 들어와 밀쳐 낸다. 막을 수 없어 옆으로 피해야 한다. */
   shove: {
     range: 170,
-    windupMs: 380,
+    windupMs: 840,
     /** 밀고 들어오는 거리와 시간 */
     distance: 150,
     strikeMs: 170,
-    recoverMs: 380,
+    recoverMs: 420,
     /** 밀쳐 내는 범위 (몸 앞의 타원) */
     reachForward: 70,
     rx: 95,
@@ -80,7 +80,7 @@ export const BRAM_DUEL = {
   /** 붙잡기 돌진: 거리가 벌어지면 짧게 달려들어 칼등으로 내려친다. */
   grab: {
     minDistance: 330,
-    windupMs: 340,
+    windupMs: 680,
     /** 가장 멀리 달려드는 거리 */
     distance: 380,
     /** 시온 몸에 겹치지 않게 이만큼 앞에서 멈춘다 (돌진의 맞는 범위 65 안) */

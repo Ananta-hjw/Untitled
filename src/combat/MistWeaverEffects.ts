@@ -30,10 +30,12 @@ export function preloadMistWeaverEffects(scene: Phaser.Scene): void {
 }
 
 const RANGE = 380;
-const GUST_RELEASE_MS = 520;
+/** 돌풍 시전 예고 시간(ms): 금빛 바람줄기를 보고 안으로 걸어 들어가 몸으로 막거나 본체를 베어 끊을 충분한 여유를 준다 */
+const GUST_RELEASE_MS = 1450;
+const GUST_TRAVEL_MS = 460;
 /** 바람줄기의 반폭: 시온을 노린 돌풍, 사람·들보를 노린 돌풍(막아서기 쉽게 조금 넓다) */
 const GUST_HALF_WIDTH = 57;
-const GUST_AIMED_HALF_WIDTH = 80;
+const GUST_AIMED_HALF_WIDTH = 86;
 /** 바람줄기가 시전자 앞에서 시작하는 거리 */
 const GUST_START = 36;
 const RING_FRAME_MS = 450;
@@ -108,19 +110,44 @@ export class MistWeaverEffects {
     const dx = to.x - this.caster.x, dy = to.y - this.caster.y;
     const length = Math.hypot(dx, dy);
     this.motion = { kind: 'gust', start: now, direction: length ? { x: dx / length, y: dy / length } : { x: 1, y: 0 }, released: false, aim };
-    this.events.showCallout(aim ? '돌풍 · 바람줄기 앞을 막아서세요' : '돌풍 · 바람줄기 옆으로 피하세요');
+    this.events.showCallout(aim
+      ? '돌풍 준비! 금빛 길에 서서 몸으로 막으세요 (또는 본체 베기)'
+      : '시온 겨냥 돌풍! 붉은 길 옆으로 피하세요');
   }
 
   /** 지금 하는 일: 시전 중인 기술(아직 바람이 나가지 않은 돌풍 포함) */
   get motionKind(): MotionState['kind'] | undefined { return this.motion?.kind; }
+
+  /** 지금 시전 중인 기술의 이름·대처법·진행도 (보스 머리 위 시전 바용) */
+  castStatus(now: number): { label: string; progress: number; tone: 'block' | 'dodge' | 'mist' } | undefined {
+    const m = this.motion;
+    if (!m) return undefined;
+    const elapsed = Math.max(0, now - m.start);
+    if (m.kind === 'gust' && !m.released) {
+      return m.aim
+        ? { label: '돌풍 준비 · 금빛 길에 서서 막기 (본체 베기로 취소)', progress: Math.min(1, elapsed / GUST_RELEASE_MS), tone: 'block' }
+        : { label: '돌풍 준비 · 붉은 길 옆으로 피하기', progress: Math.min(1, elapsed / GUST_RELEASE_MS), tone: 'dodge' };
+    }
+    if (m.kind === 'ring') {
+      return { label: '안개 고리 · 뚫린 틈으로 구르기', progress: Math.min(1, elapsed / (RING_FRAME_MS * 4)), tone: 'dodge' };
+    }
+    return undefined;
+  }
+
   /** 모으는 중이거나 막 나간 돌풍의 바람줄기 (땅 위 표시용, 판정과 같은 줄기) */
-  gustLine(now: number): GustLine | undefined {
+  gustLine(now: number, dodging = false): GustLine | undefined {
     const m = this.motion;
     if (m?.kind !== 'gust') return undefined;
+    const length = this.gustReach(m);
+    const halfWidth = m.aim ? GUST_AIMED_HALF_WIDTH : GUST_HALF_WIDTH;
+    const dx = this.player.x - this.caster.x, dy = this.player.y - this.caster.y;
+    const forward = dx * m.direction.x + dy * m.direction.y;
+    const playerInLine = forward >= 0 && forward <= length && Math.abs(dx * m.direction.y - dy * m.direction.x) <= halfWidth;
     return {
       from: { x: this.caster.x, y: this.caster.y }, direction: m.direction,
-      length: this.gustReach(m), halfWidth: m.aim ? GUST_AIMED_HALF_WIDTH : GUST_HALF_WIDTH,
+      length, halfWidth,
       aimed: !!m.aim, elapsed: now - m.start, releaseMs: GUST_RELEASE_MS,
+      playerInLine, playerDodging: dodging,
     };
   }
 
@@ -185,8 +212,10 @@ export class MistWeaverEffects {
       case 'gust': {
         const d = motion.direction;
         const reach = motion.aim ? Math.max(RANGE, Math.hypot(motion.aim.at.x - this.caster.x, motion.aim.at.y - this.caster.y)) : RANGE;
-        const traveled = Math.min(elapsed / 880, 1) * (reach - 80);
-        this.draw('gust', elapsed < 240 ? 0 : elapsed < GUST_RELEASE_MS ? 1 : elapsed < 730 ? 2 : 3, {
+        const afterRelease = Math.max(0, elapsed - GUST_RELEASE_MS);
+        const traveled = Math.min(afterRelease / GUST_TRAVEL_MS, 1) * (reach - 80);
+        const frame = elapsed < GUST_RELEASE_MS * 0.5 ? 0 : elapsed < GUST_RELEASE_MS ? 1 : afterRelease < GUST_TRAVEL_MS * 0.55 ? 2 : 3;
+        this.draw('gust', frame, {
           x: this.caster.x + d.x * (GUST_START + traveled), y: this.caster.y + d.y * (GUST_START + traveled) - 52,
         }, Math.atan2(d.y, d.x));
         if (!motion.released && elapsed >= GUST_RELEASE_MS) {
@@ -201,7 +230,7 @@ export class MistWeaverEffects {
             else motion.aim.landed();
           }
         }
-        if (elapsed >= 950) this.clear();
+        if (elapsed >= GUST_RELEASE_MS + GUST_TRAVEL_MS + 120) this.clear();
         break;
       }
       case 'ring': {

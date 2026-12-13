@@ -36,7 +36,7 @@ export const SWAMP_MAW = {
     /** 발밑에 닿았다고 보는 거리 */
     arriveDistance: 36,
     /** 물결 예고 시간: 이 동안 벗어나면 피한다 */
-    telegraphMs: 850,
+    telegraphMs: 1050,
     /** 튀어 오르며 덮치는 범위 (바닥 타원) */
     rx: 150,
     ry: 82,

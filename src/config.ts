@@ -85,7 +85,7 @@ export const DODGE = {
 export const MIST_THREADS = {
   name: '안개 실 잣기',
   firstCastMs: 1500,
-  windupMs: 1050,
+  windupMs: 1300,
   strikeMs: 220,
   recoveryMs: 390,
   cooldownMs: 4900,
@@ -417,7 +417,12 @@ export const BLOCK = {
   unboundDodgeRefundMs: 2000,
   chainBreakResonanceBonus: 1,
   unboundResonanceParts: 3,
-  glintLeadMs: 360,
+  /** 일반 몬스터 안광 예고 → 타격까지의 여유(ms) */
+  glintLeadMs: 420,
+  /** 보스·중간 보스·정예의 일반 안광 예고 → 타격까지의 여유(ms) */
+  bossGlintLeadMs: 540,
+  /** 빨간 안광(회피·차지 패링 대상) 예고 → 타격까지의 여유(ms): 반응 + 차지 패링 충전(380ms)까지 확보 */
+  unblockableGlintLeadMs: 740,
   cooldownMs: 450,
   /** 일반 정밀 패링은 기절(스턴)을 주지 않고 공격만 끊어 평소 회복으로 넘긴다(연속 파훼·차지 패링만 특수 경직). */
   stunMs: 0,

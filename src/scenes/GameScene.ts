@@ -2870,7 +2870,13 @@ export class GameScene extends Phaser.Scene {
       if (cut.cutCocoon) trace.cutCocoon = true;
       if (cut.scattered && this.holdoutCaster) {
         const c = this.holdoutCaster.character;
-        this.impacts.impact(c.x, c.y - 90, trace.direction.x, trace.direction.y, 'normal', time, c.y);
+        this.impacts.impact(c.x, c.y - 90, trace.direction.x, trace.direction.y, cut.interrupted ? 'finisher' : 'normal', time, c.y);
+        this.combatAudio.playHit(cut.interrupted ? 'finisher' : 'normal');
+        this.progressEffects.showPopup(c.x, c.y - 170, cut.interrupted ? '기술 끊김!' : '안개 흩어짐!', cut.interrupted ? '#ffe88a' : '#e5d4ff');
+      } else if (cut.brushed && this.holdoutCaster) {
+        const c = this.holdoutCaster.character;
+        this.impacts.dust(c.x, c.y - 80, 4, time, 45);
+        this.progressEffects.showPopup(c.x, c.y - 160, '안개라 쓰러지지 않는다', '#d2c2f0');
       }
     }
     this.mistWeaver?.clones.cut(sweep, time);
@@ -4551,9 +4557,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** 적 공격이 닿기 직전 예고 안광 + 짧은 경고음 */
-  private readonly onEnemyGlint = (_enemy: Enemy, x: number, y: number, unblockable: boolean): void => {
+  private readonly onEnemyGlint = (_enemy: Enemy, x: number, y: number, unblockable: boolean, leadMs?: number): void => {
     if (!this.player.alive || this.dialogue.isOpen || this.opening) return;
-    this.impacts.glint(x, y, this.now, unblockable);
+    this.impacts.glint(x, y, this.now, unblockable, leadMs);
     this.combatAudio.playGlint(unblockable);
   };
 
