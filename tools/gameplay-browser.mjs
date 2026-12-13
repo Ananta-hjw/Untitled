@@ -10,6 +10,7 @@ import { ENEMY, PLAYER, WORLD_HEIGHT, WORLD_WIDTH } from '../src/config.ts';
 import { mapLength } from '../src/world/mapScale.ts';
 import { PLAYER_SPAWN } from '../src/world/villageLayout.ts';
 import { QUESTS, serializeQuests } from '../src/story/quests.ts';
+import { FIGHT_GUIDES, LESSONS, RANGE_HINTS } from '../src/story/tutorial.ts';
 import { VILLAGE_EDGE, VILLAGE_GATES, WALL_HALF_WIDTH, WALL_INNER_LEFT, WALL_INNER_RIGHT } from '../src/world/villagePerimeter.ts';
 
 let vite;
@@ -59,6 +60,9 @@ async function evaluate(expression, timeoutMs = 30000) {
 
 /** 전투 테스트는 몬스터가 있는 남쪽 들판에서, 마을 지형 테스트는 마을에서 시작한다. */
 /** guide: 초반 전투 가이드 창을 그대로 둔다. 기본은 모두 본 것으로 적어 다른 테스트를 막지 않게 한다. */
+/** 모든 안내(전투 가이드 카드·범위 보기·보스전 전투 가이드)의 id. 새 안내가 생겨도 여기서 저절로 따라온다. */
+const ALL_GUIDES = [...LESSONS.map((l) => l.id), ...RANGE_HINTS.map((h) => h.id), ...Object.keys(FIGHT_GUIDES)];
+
 async function load(map = 'south-field', { guide = false } = {}) {
   // 긴 전체 실행의 끝무렵에는 헤드리스 Chromium에서 새 페이지가 가끔 아주 느리게(1초에 1프레임 남짓) 돌아
   // 준비 시간을 넘긴다(브라우저 디버깅 기능을 켜면 사라져 원인은 못 찾았다). 그럴 때 한 번 다시 불러온다.
@@ -75,7 +79,7 @@ async function load(map = 'south-field', { guide = false } = {}) {
     }
   }
   await evaluate('window.__game.loop.sleep()');
-  if (!guide) await evaluate(`(() => { const all = ['attack-range', 'dodge', 'parry', 'parry-range', 'potion', 'resonance', 'charge-parry'];
+  if (!guide) await evaluate(`(() => { const all = ${JSON.stringify(ALL_GUIDES)};
     __saves.setItem('untitled-rpg.guide', JSON.stringify(all)); window.__game.scene.getScene('game').seenLessons = new Set(all); return true; })()`);
 }
 
@@ -7062,8 +7066,11 @@ test('갈대밭 연습에서 시아의 환영과 안개 보스의 시트를 실�
     s.mistWeaver.nextSkillAt = s.now;
     p.placeAt(caster.character.x - 240, caster.character.y);
     const beforeX = p.x;
-    tick(40);
+    // 돌풍은 예고(바람줄기)를 한참 보인 뒤에 나가므로, 시온이 밀려날 때까지 기다린다.
+    for (let i = 0; i < 200 && !(p.x < beforeX); i++) tick();
     const gust = effect.texture.key === 'mist-weaver-gust' && p.x < beforeX;
+    // 돌풍이 다 지나가야 다음 기술(안개 고리)이 나온다.
+    for (let i = 0; i < 200 && effects.motionKind; i++) tick();
     p.knockback.set(0, 0);
     p.placeAt(caster.character.x - 130, caster.character.y);
     s.mistWeaver.nextSkillAt = s.now + 100;

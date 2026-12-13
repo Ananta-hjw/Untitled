@@ -142,6 +142,7 @@ export function attackVector(facing: AttackFacing): { x: number; y: number } {
 /**
  * 정면(아래 방향) 공격의 사거리 판정: 적의 발이 캐릭터 발에서 지면 거리 reach 안쪽 앞에 있는지.
  * 화면 세로는 지면 거리 × verticalRatio로 줄어 보이므로 되돌려 잰다. (옆 범위는 insideAttackLane이 본다)
+ * 뒷모습(위 방향) 공격은 dy의 부호를 뒤집어 넘겨 같은 판정을 쓴다.
  */
 export function insideFrontReach(dy: number, reach: number, verticalRatio: number): boolean {
   return dy >= 0 && dy / verticalRatio <= reach;

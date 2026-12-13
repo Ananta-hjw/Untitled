@@ -2929,8 +2929,10 @@ export class GameScene extends Phaser.Scene {
       // 정면·대각선 공격 사거리 보정(3단 안개 흡수로 늘어난 사거리 reach도 함께 반영한다).
       const facing = rig.activeAttackFacing;
       const scaledReach = PLAYER.frontReach[trace.stage] * reach;
-      const frontHit = facing === 'down'
-        ? insideFrontReach(c.y - player.y, scaledReach, VERTICAL_SPEED_RATIO)
+      // 뒷모습(위쪽) 공격도 화면 안쪽으로 뻗는 칼이라, 2타처럼 몸 옆에서 올려 베는 그림은 바로 앞의 적 몸통을
+      // 지나가지 않는다. 정면과 같은 지면 거리까지 맞힌다.
+      const frontHit = facing === 'down' || facing === 'up'
+        ? insideFrontReach(facing === 'down' ? c.y - player.y : player.y - c.y, scaledReach, VERTICAL_SPEED_RATIO)
         : facing.startsWith('down-')
           ? insideDiagonalReach(c.x - player.x, c.y - player.y, scaledReach, VERTICAL_SPEED_RATIO)
           : facing.startsWith('up-') && (trace.stage === 2 || trace.counter)
