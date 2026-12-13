@@ -6,9 +6,11 @@ import { currentObjective, talkTo, type InspectSpot, type QuestDef, type QuestOb
 import { INSPECTION_LINES, chapterCanTalk, chapterDialogue, chapterPhase, villageSignDialogue } from './chapterOne.ts';
 import { CHAPTER_TWO_INSPECTIONS, chapterTwoDialogue } from './chapterTwo.ts';
 import { eastBankTrailDialogue, type RenDebt } from './chapterThree.ts';
-import { CLINIC_BED_SPOT, REST_SPOTS, canRest } from './restPoints.ts';
+import { REST_SPOTS, canRest } from './restPoints.ts';
 import type { RestPointId } from './restPoints.ts';
 import { talkOffer, type OfferFlags, type TalkOffer } from './talkOffers.ts';
+import { departureLeftovers, type DepartureLeftover } from './departure.ts';
+import { FROST_CART_QUEST } from './frostCart.ts';
 import { completionScenes, stepMorningScene, talkStepScenes, type TalkScene } from './talkScenes.ts';
 
 /**
@@ -34,7 +36,7 @@ export interface TalkTarget {
 export interface TalkContext {
   readonly map: MapId;
   readonly gold: number;
-  /** 확인 창(축제 전야, 값 치르기)에서 '예'를 골라 다시 부른 대화 */
+  /** 확인 창(축제 전야, 값 치르기, 떠나기 전 확인)에서 '예'를 골라 다시 부른 대화 */
   readonly confirmed?: boolean;
   /** 안개를 잣는 자가 깨어 있다(사당 종을 울릴 수 있다) */
   readonly weaverAwake?: boolean;
@@ -94,6 +96,8 @@ export type TalkPlan =
   | { readonly kind: 'inspect'; readonly spot: InspectSpot; readonly lines: readonly DialogueLine[] }
   /** 값을 치를지 묻는다(예를 고르면 `confirmed`로 다시) */
   | { readonly kind: 'purchase'; readonly cost: number; readonly purchase: NonNullable<QuestObjective['purchase']> }
+  /** 4장: 행렬이 떠나면 놓치는 서브·표식이 남았다. 떠날지 묻는다(떠나면 `confirmed`로 다시) */
+  | { readonly kind: 'confirm-departure'; readonly left: readonly DepartureLeftover[] }
   | TalkConversation;
 
 const dialogueLines = (id: string | undefined): readonly DialogueLine[] =>
@@ -161,7 +165,8 @@ export function talkPlan(target: TalkTarget, quests: QuestState, context: TalkCo
   if (target.id === SIA_APPARITION_ID && context.apparition) return { kind: 'apparition', lines: DIALOGUES['fog-sia-illusion'] };
   const restSpot = REST_SPOTS[target.id];
   if (restSpot) return { kind: 'rest-spot', point: restSpot, canRest: canRest(quests) };
-  if (target.id === CLINIC_BED_SPOT.id) return { kind: 'clinic-bed' };
+  // 치유소 침대(로웬)와 약방 침대(재너미 역참): id가 heal-로 시작하는 자리 (world/interactionButton.ts의 치료받기)
+  if (target.id.startsWith('heal-')) return { kind: 'clinic-bed' };
   if (target.id.startsWith('story-')) {
     return { kind: 'inspect', spot: target.id.slice('story-'.length) as InspectSpot,
       lines: INSPECTION_LINES[target.id] ?? CHAPTER_TWO_INSPECTIONS[target.id] ?? [] };
@@ -172,6 +177,11 @@ export function talkPlan(target: TalkTarget, quests: QuestState, context: TalkCo
   if (pendingTeonLunch) {
     const sub = talkTo('rosetta', { 'teon-lunch': quests['teon-lunch'] });
     if (sub) result = { ...sub, state: { ...quests, 'teon-lunch': sub.state['teon-lunch'] } };
+  }
+  // 4장 서리 수레: 브람과 출발하면 역참의 서브와 재대결을 놓친다. 남은 게 있으면 먼저 묻는다.
+  if (!context.confirmed && npc === 'bram' && result?.progressed?.id === FROST_CART_QUEST) {
+    const left = departureLeftovers(quests, !!context.bramRematch);
+    if (left.length) return { kind: 'confirm-departure', left };
   }
   // 서브 7 "약값", 3장 메인 2 렌의 지도: 사려면 골드를 낸다. 모자라면 단계가 넘어가지 않고 평소 대사를 한다.
   const cost = result?.stepDone?.cost;

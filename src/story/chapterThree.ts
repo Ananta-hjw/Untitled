@@ -63,7 +63,7 @@ export function riverEndStep(state: QuestState): number | undefined {
   return progress.status === 'done' ? Infinity : progress.step ?? 0;
 }
 
-/** 3장 메인 2를 마쳤는지 (그 뒤의 이야기는 아직 없다) */
+/** 3장 메인 2를 마쳤는지 (메인 3 「시들지 않는 정원」이 이어진다) */
 export function chapterThreeMainTwoDone(state: QuestState): boolean {
   return state[RIVER_END_QUEST]?.status === 'done';
 }
@@ -570,6 +570,8 @@ export const CHAPTER_THREE_INSPECTIONS: Record<string, DialogueLine[]> = {
 
 const enok = (text: string): DialogueLine => ({ speaker: '에녹', portrait: 'enok-empty', text });
 const basque = (text: string): DialogueLine => ({ speaker: '바스크', portrait: 'basque', text });
+/** 평소 대화 끝: 이어서 카운터의 여행 물품이 열린다 (story/talkOffers.ts의 바스크 규칙) */
+const BASQUE_SUPPLIES = basque('길 채비가 모자라면 카운터를 보시오. 이 너머로는 물건 파는 데가 드무니.');
 const dona = (text: string): DialogueLine => ({ speaker: '도나', portrait: 'dona', text });
 const arin = (text: string): DialogueLine => ({ speaker: '아린', portrait: 'arin', text });
 const innkeeper = (text: string): DialogueLine => ({ speaker: '여관 주인', portrait: 'willow-innkeeper', text });
@@ -612,9 +614,9 @@ export function chapterThreeDialogue(npc: NpcId, state: QuestState): DialogueLin
       if (chapterThreeMainTwoDone(state)) {
         return [basque('검은 무리 소식은 아직이오. 오면 연못골 역참 상자로도 보내 두리다.'),
           // 라젠 유대의 복선: 렌은 남의 지도는 공짜로 고쳐 준다(docs/story-chapter3.md 지도장수 렌).
-          basque('렌 녀석, 떠나기 전에 내 낡은 지도를 공짜로 고쳐 놓고 갔소. 제 지도값은 꼬박꼬박 받으면서.')];
+          basque('렌 녀석, 떠나기 전에 내 낡은 지도를 공짜로 고쳐 놓고 갔소. 제 지도값은 꼬박꼬박 받으면서.'), BASQUE_SUPPLIES];
       }
-      return [basque(step >= 6 ? '뱃사공들 돌아오면 물어봐 두리다. 소식이 오면 역참에 남겨 두겠소.' : '버들목 역참이오. 편지든 소문이든 여기 다 모이지.')];
+      return [basque(step >= 6 ? '뱃사공들 돌아오면 물어봐 두리다. 소식이 오면 역참에 남겨 두겠소.' : '버들목 역참이오. 편지든 소문이든 여기 다 모이지.'), BASQUE_SUPPLIES];
     }
     case 'ren': {
       const riverEnd = riverEndStep(state) ?? -1;

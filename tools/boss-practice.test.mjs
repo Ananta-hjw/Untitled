@@ -19,6 +19,8 @@ import { APPROACH_RADIUS } from '../src/combat/encounterFlow.ts';
 import { GARDEN_ARENA } from '../src/world/pondVillage.ts';
 import { DUEL_ARENA, BEAR_ARENA } from '../src/world/frostRidgeRoad.ts';
 import { HOLDOUT_ARENA } from '../src/world/mistIsland.ts';
+import { HAGEL_ARENA } from '../src/world/blizzardPass.ts';
+import { frostCartRestart, frostCartStep } from '../src/story/frostCart.ts';
 
 class MemoryStorage {
   constructor() { this.items = new Map(); }
@@ -33,7 +35,7 @@ const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const insideEllipse = (p, e) => ((p.x - e.x) / e.rx) ** 2 + ((p.y - e.y) / e.ry) ** 2 <= 1;
 
 test('보스 연습: 각 장의 보스와 브람이 모두 있고, 연습 키는 묶은 저장의 칸이 아니다', () => {
-  assert.deepEqual(BOSS_PRACTICES.map(p => p.id), ['executioner', 'swamp-maw', 'mist-weaver', 'gardener', 'bram-duel', 'frost-mane']);
+  assert.deepEqual(BOSS_PRACTICES.map(p => p.id), ['executioner', 'swamp-maw', 'mist-weaver', 'gardener', 'bram-duel', 'frost-mane', 'hagel']);
   assert.equal(isProgressKey(PRACTICE_KEY), false);
   assert.equal(bossPractice('bram-duel')?.name, '브람 (오해의 결투)');
   assert.equal(bossPractice('nobody'), undefined);
@@ -50,6 +52,7 @@ test('보스 연습: 시작 자리는 걸을 수 있고 보스가 깨어나는 �
   assert.ok(distance(at('bram-duel'), DUEL_ARENA) > APPROACH_RADIUS && !insideEllipse(at('bram-duel'), DUEL_ARENA));
   assert.ok(distance(at('frost-mane'), BEAR_ARENA) > APPROACH_RADIUS && !insideEllipse(at('frost-mane'), BEAR_ARENA));
   assert.ok(!insideEllipse(at('mist-weaver'), HOLDOUT_ARENA));
+  assert.ok(!insideEllipse(at('hagel'), HAGEL_ARENA) && distance(at('hagel'), HAGEL_ARENA) < 700, '하겔: 결계 바로 바깥');
   const boss = raidSpawns(practiceQuests(bossPractice('executioner')), 'village-north')[0];
   assert.ok(distance(at('executioner'), boss) > APPROACH_RADIUS);
 });
@@ -74,6 +77,8 @@ test('보스 연습: 퀘스트는 앞의 메인을 다 마치고 그 보스의 �
   assert.ok(gardenerActive(quests('gardener'), 'pond-village'));
   assert.equal(refugeeStep(quests('bram-duel')), 4);
   assert.ok(frostManeActive(quests('frost-mane'), 'frost-ridge-road'));
+  assert.equal(frostCartStep(quests('hagel')), 7);
+  assert.deepEqual(frostCartRestart(quests('hagel'))?.at, bossPractice('hagel').at, '하겔: 쓰러지면 다시 서는 자리와 같다');
 });
 
 test('보스 연습: 연습 저장은 레벨을 올리고 잔광·결투 기록을 빼며, 나머지 칸은 그대로 둔다', () => {

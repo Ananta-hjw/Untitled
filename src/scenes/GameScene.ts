@@ -1708,6 +1708,7 @@ export class GameScene extends Phaser.Scene {
       get apparition() { return !!scene.fogApparition; },
       get choosing() { return !!scene.storyChoice?.isOpen; },
       choose: (yes, prompt, no) => this.storyChoice?.open(yes, prompt, no),
+      pick: (options, title, hint) => this.storyChoice?.pick(options, title, hint),
       callout: text => this.hud.showCallout(text),
       clearAttackInput: () => this.clearAttackInput(),
       clearHoldInputs: () => this.clearHoldInputs(),
@@ -1825,7 +1826,7 @@ export class GameScene extends Phaser.Scene {
         });
       },
       openShop: offer => {
-        if (offer.kind === 'item-shop') this.openItemPanel('shop');
+        if (offer.kind === 'item-shop') this.openItemPanel('shop', offer.shop);
         else if (offer.kind === 'fern-shop') this.economyUi.openFernShop();
         else if (offer.shop === 'marta') this.openCharacterPanel('items', true, false, 'marta');
         else this.openCharacterPanel('items', true);
@@ -3375,7 +3376,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   /**
-   * 치유소 침대: 체력을 채우고 둔화를 풀고, 약초 기운(최대 체력 보너스)을 준다.
+   * 치유소 침대(로웬)·약방 침대(재너미 역참)와 에일라·마그다의 치료: 체력을 채우고 둔화를 풀고, 약초 기운(최대 체력 보너스)을 준다.
    * 약초 기운은 처음 맞을 때까지 이어진다. 다시 시작할 자리는 저장하지 않는다.
    */
   private healAtClinic(): void {

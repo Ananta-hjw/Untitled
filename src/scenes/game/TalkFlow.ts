@@ -7,8 +7,10 @@ import type { RestPointId } from '../../story/restPoints.ts';
 import type { TalkOffer } from '../../story/talkOffers.ts';
 import type { TalkScene } from '../../story/talkScenes.ts';
 import { talkPlan, type TalkConversation, type TalkStep, type TalkTarget } from '../../story/talkPlan.ts';
+import { QUESTS } from '../../story/quests.ts';
+import type { DepartureLeftover } from '../../story/departure.ts';
 import {
-  EILA_HEAL_PROMPT, JOAN_BOAT_PROMPT, BRAM_REMATCH_PROMPT, KITE_PROMPT, purchasePrompt, renDebtPrompt, renRemainderPrompt, restPrompt, sideQuestPrompt, type ChoicePrompt,
+  HEAL_PROMPTS, JOAN_BOAT_PROMPT, BRAM_REMATCH_PROMPT, KITE_PROMPT, departurePrompt, purchasePrompt, renDebtPrompt, renRemainderPrompt, restPrompt, sideQuestPrompt, type ChoicePrompt,
 } from '../../story/choicePrompts.ts';
 import { REN_REMAINDER, renFarewellLines, type RenDebt } from '../../story/chapterThree.ts';
 import { renDebtLaterLines, renDebtPaidLines, renDebtSettledLines, renDebtShortLines } from '../../story/chapterFour.ts';
@@ -49,6 +51,8 @@ export interface TalkHost<T extends TalkTarget, P extends TalkPerson> {
   readonly choosing: boolean;
   /** 확인 창(`prompt`가 없으면 축제 전야) */
   choose(yes: () => void, prompt?: ChoicePrompt, no?: () => void): void;
+  /** 고르기 창(최대 넷, 취소하면 아무것도 하지 않는다) */
+  pick(options: readonly { label: string; onPick: () => void }[], title: string, hint: string): void;
   callout(text: string): void;
   clearAttackInput(): void;
   clearHoldInputs(): void;
@@ -127,8 +131,33 @@ export class TalkFlow<T extends TalkTarget, P extends TalkPerson> {
         host.prepareTalk(target);
         host.choose(() => this.open(target, true), purchasePrompt(plan.cost, plan.purchase, host.gold));
         return;
+      case 'confirm-departure':
+        host.prepareTalk(target);
+        this.confirmDeparture(target, plan.left);
+        return;
       case 'talk': this.converse(target, plan);
     }
+  }
+
+  /**
+   * 4장: 행렬이 떠나기 전, 놓칠 서브·표식이 남았으면 묻는다(story/departure.ts).
+   * 피오의 목검 일 맡기(브람만 의뢰하므로 여기서 받는다), 브람과 다시 겨루기, 그래도 떠나기 중에서 고르고, 취소하면 남은 일을 하러 간다.
+   */
+  private confirmDeparture(target: T, left: readonly DepartureLeftover[]): void {
+    const host = this.host;
+    const prompt = departurePrompt(left);
+    const options: { label: string; onPick: () => void }[] = [];
+    const sword = QUESTS.find(q => q.id === 'wooden-sword');
+    if (left.includes('wooden-sword') && sword) {
+      options.push({ label: prompt.sword, onPick: () => host.showLines(sword.offer, () => {
+        host.acceptSide(sword, { ...host.quests, [sword.id]: { status: 'active', count: 0 } });
+        host.clearAfterTalk();
+      }) });
+    }
+    if (left.includes('crest')) options.push({ label: prompt.duel, onPick: () => host.startBramRematch() });
+    // 떠나기는 맨 끝: 고르기 창의 Enter는 첫 항목을 고르므로, 남은 일이 있으면 Enter로 떠나 버리지 않게 한다.
+    options.push({ label: prompt.go, onPick: () => this.open(target, true) });
+    host.pick(options, prompt.title, prompt.hint);
   }
 
   /** 사람·표지판과의 대화: 줄을 보이고(줄마다 몸짓), 닫히면 단계를 차례로 한다. */
@@ -188,7 +217,7 @@ export class TalkFlow<T extends TalkTarget, P extends TalkPerson> {
     switch (offer.kind) {
       case 'item-shop': case 'fern-shop': case 'gear-shop': host.openShop(offer); return;
       case 'joan-boat': host.choose(() => host.boardJoanBoat(), JOAN_BOAT_PROMPT); return;
-      case 'heal': host.choose(() => host.healAtClinic(), EILA_HEAL_PROMPT); return;
+      case 'heal': host.choose(() => host.healAtClinic(), HEAL_PROMPTS[offer.healer]); return;
       case 'kite': host.choose(() => host.startKite(), KITE_PROMPT); return;
       case 'bram-rematch': host.choose(() => host.startBramRematch(), BRAM_REMATCH_PROMPT); return;
       case 'ren-debt': this.offerRenDebt(); return;

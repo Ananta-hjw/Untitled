@@ -4,7 +4,7 @@ import { TalkFlow } from '../src/scenes/game/TalkFlow.ts';
 import { QUESTS, continueMainQuest } from '../src/story/quests.ts';
 import { HOME_BED_SPOT } from '../src/story/restPoints.ts';
 import { REN_REMAINDER } from '../src/story/chapterThree.ts';
-import { EILA_HEAL_PROMPT } from '../src/story/choicePrompts.ts';
+import { EILA_HEAL_PROMPT, MAGDA_HEAL_PROMPT } from '../src/story/choicePrompts.ts';
 
 const quest = id => QUESTS.find(q => q.id === id);
 const doneUpTo = id => Object.fromEntries(QUESTS.slice(0, QUESTS.findIndex(q => q.id === id) + 1)
@@ -142,6 +142,15 @@ test('에일라의 치료 권하기는 치료 창을 연다', () => {
   new TalkFlow(fake.host).open({ id: 'npc-eila', dialogue: 'npc-eila' });
   fake.close();
   assert.deepEqual(fake.prompt, EILA_HEAL_PROMPT);
+  fake.yes();
+  assert.equal(fake.log.at(-1), 'heal');
+});
+
+test('재너미 약방의 마그다도 같은 치료 창을 자기 말로 연다', () => {
+  const fake = fakeHost({}, { map: 'in-jaeneomi-apothecary' });
+  new TalkFlow(fake.host).open({ id: 'npc-magda', dialogue: 'npc-magda' });
+  fake.close();
+  assert.deepEqual(fake.prompt, MAGDA_HEAL_PROMPT);
   fake.yes();
   assert.equal(fake.log.at(-1), 'heal');
 });

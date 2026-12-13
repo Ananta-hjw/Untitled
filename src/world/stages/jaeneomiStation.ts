@@ -11,7 +11,7 @@ import {
 } from '../../story/chapterFour';
 import { GOAT_SLOPE, scatteredNamesStep } from '../../story/chapterFourSides';
 import { columnLeftStation } from '../../story/frostCart';
-import { BACKROOM_DOOR, STATION_CART_WIDTH, STATION_FURNITURE, type StationRoomId } from '../jaeneomiStation';
+import { APOTHECARY_BED_SPOT, BACKROOM_DOOR, STATION_CART_WIDTH, STATION_FURNITURE, type StationRoomId } from '../jaeneomiStation';
 import { MESSAGE_BOX, POST_BREACH, POST_COURT, POST_WALLS } from '../messengerPost';
 import { loadStageImage, placeCart, syncChapterFourPeople } from './frostRidge';
 import type { MapStage, StageDefinition } from './MapStage';
@@ -62,6 +62,12 @@ export const STATION_PEOPLE: StageDefinition = {
       destroy: () => { for (const object of [...objects, door, die]) object?.destroy(); },
     } satisfies MapStage;
   },
+};
+
+/** 재너미 약방(4장의 치료소) 침대 발치: 치료받기 (로웬 치유소 침대와 같다. 저장하지 않음) */
+export const APOTHECARY_BED: StageDefinition = {
+  id: 'apothecary-bed',
+  create: () => ({ spots: () => [{ ...APOTHECARY_BED_SPOT }] }),
 };
 
 /** 재너미 역참: 행렬의 수레 셋, 수레를 자리로 이끄는 사람들, 초소 언덕으로 오르는 북쪽 길 막기 */

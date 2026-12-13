@@ -22,7 +22,8 @@ import { CART_GUARD_MARK, FROST_CART, HAGEL_ARENA, HAGEL_RISE } from '../world/b
  * 장면과 잇는 것은 scenes/game/encounters/HagelTrial.ts, 그림은 world/stages/blizzardPass.ts.
  */
 export const HAGEL = {
-  name: '하겔',
+  /** 시험 동안 화면에 보이는 이름. 브람이 이름을 대기 전이라 「하겔」이라 부르지 않는다. */
+  name: '방패의 거인',
   level: 23,
   /** 진행 막대가 다 차는 시간 */
   durationMs: 70_000,

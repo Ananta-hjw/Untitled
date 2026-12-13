@@ -157,3 +157,20 @@ function interiorMap(key: FerryRoomKey, room: Room): GameMap {
 }
 
 export const FERRY_INTERIOR_MAPS = Object.fromEntries(rooms.map(([key, room]) => [roomId(key), interiorMap(key, room)]));
+
+/** 다른 마을의 실내를 나루 방 원화로 꾸밀 때 놓는 가구 한 점 (방 원화의 픽셀 좌표) */
+export type BorrowedFurniture = Placement;
+
+/**
+ * 원화가 아직 없는 다른 마을의 실내: 나루 방 하나의 바닥 원화와 걷는 자리를 빌리고(roomArt),
+ * 가구와 이름, 바깥으로 나가는 문만 바꾼다. 가구는 나루 실내 소품 그림을 그대로 쓴다.
+ */
+export function borrowFerryRoom(key: FerryRoomKey, id: GameMap['id'], name: string,
+  out: NonNullable<Interactable['enter']>, furniture: readonly BorrowedFurniture[]): GameMap {
+  const base = interiorMap(key, { ...ROOMS[key], name, furniture: [...furniture] });
+  const exit = base.interactables[0]!;
+  return {
+    ...base, id, roomArt: roomId(key),
+    interactables: [{ ...exit, id: `exit-${id.slice('in-'.length)}`, enter: out }],
+  };
+}

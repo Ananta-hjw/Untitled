@@ -170,7 +170,7 @@ export function chapterFourSideDialogue(npc: NpcId, state: QuestState): Dialogue
       if (woodenSwordStep(state) === Infinity) return [pio('형, 봐! 막을 때는 발을 이렇게 벌리는 거지? 브람 아저씨는 아무 말도 안 하는데, 그래도 고개는 끄덕였어.')];
       return undefined;
     case 'orsa':
-      if (scatteredNamesStep(state) === Infinity) return [orsa('넷의 이름 옆에 점을 찍었다오. 이 점이 서른 줄 다 찍히는 날, 행렬은 북쪽에 닿는 게지.')];
+      if (scatteredNamesStep(state) === Infinity) return [orsa('넷의 이름 옆에 점을 찍었다오. 이 점이 명부의 모든 줄에 다 찍히는 날, 행렬은 북쪽에 닿는 게지.')];
       return undefined;
     case 'bram':
       if (woodenSwordStep(state) === Infinity) return [bram('…피오 녀석, 칼끝을 사람한테 안 겨누더군. 그거면 됐다.')];

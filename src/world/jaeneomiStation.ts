@@ -1,3 +1,4 @@
+import { borrowFerryRoom } from './ferryInteriors.ts';
 import { ferryTexture } from './ferryVillage.ts';
 import type { Interactable } from './interactables.ts';
 import type { GameMap, Point } from './maps.ts';
@@ -12,6 +13,7 @@ import { willowTexture } from './willowVillage.ts';
  *
  *  - 서쪽: 피난민 야영지로 돌아가는 길, 행렬의 수레가 처음 서는 마당(CART_ARRIVALS).
  *  - 가운데 위: 역참(고드), 그 오른쪽 주막. 둘 사이 뒤쪽 비탈길이 전령 초소 언덕으로 오른다(메인 2의 3단락부터).
+ *  - 오른쪽: 눈보라 고개로 나가는 길목의 약방(마그다). 로웬 치유소처럼 치료받을 수 있는 4장의 치료소다.
  *  - 아래: 행렬이 머물 세 자리(CART_SPOTS: 우물가, 마구간 곁, 헛간 처마 밑).
  * 이 파일은 Phaser를 쓰지 않아 tools/maps.test.mjs가 직접 불러 검사한다.
  */
@@ -42,7 +44,7 @@ interface StationBuilding { id: WillowObjectId; label: string; x: number; y: num
 export const STATION_BUILDINGS: StationBuilding[] = [
   { id: 'willow-station', label: '재너미 역참', x: 1500, y: 960, width: 760 },
   { id: 'willow-inn', label: '주막', x: 2500, y: 1000, width: 640 },
-  { id: 'willow-dona-house', label: '', x: 3000, y: 1150, width: 440 },
+  { id: 'willow-dona-house', label: '약방', x: 3000, y: 1150, width: 440 },
   { id: 'willow-store', label: '', x: 1620, y: 2140, width: 520 },
   { id: 'willow-house', label: '', x: 400, y: 900, width: 400 },
 ];
@@ -166,4 +168,36 @@ export const STATION_INTERIOR_MAPS: Record<StationRoomId, GameMap> = {
       enter: { to: 'in-jaeneomi-backroom', at: BACKROOM_ARRIVAL, label: '뒷방' } }]),
   'in-jaeneomi-backroom': room('in-jaeneomi-backroom', '주막 뒷방',
     { to: 'in-jaeneomi-tavern', at: FROM_BACKROOM, label: '나가기' }),
+};
+
+// ---------------------------------------------------------------- 약방 (4장의 치료소)
+
+export type ApothecaryId = 'in-jaeneomi-apothecary';
+export const APOTHECARY_ID: ApothecaryId = 'in-jaeneomi-apothecary';
+
+/** 약방 문 앞 (약방 건물 그림 가운데의 문) */
+const APOTHECARY_OUTSIDE: Point = { x: 2996, y: 1193 };
+/** 약방 안의 치료 침대 옆 "치료받기" 자리 (안쪽 침대의 발치) */
+export const APOTHECARY_BED_SPOT: Interactable = { id: 'heal-jaeneomi', x: 1010, y: 640, radius: 75, markerHeight: 150 };
+/** 마그다가 서는 자리 (약재 카운터 뒤) */
+export const APOTHECARY_KEEPER_SPOT: Point = { x: 420, y: 495 };
+
+/**
+ * 재너미 약방: 원화가 아직 없어 나루 약초 가게의 바닥 원화를 빌린다.
+ * 왼쪽은 약재 선반과 카운터, 오른쪽은 치료 침대 둘. 침대 발치에서 치료받을 수 있다.
+ */
+const apothecary = borrowFerryRoom('herbalist-shop', APOTHECARY_ID, '재너미 약방',
+  { to: 'jaeneomi-station', at: { x: APOTHECARY_OUTSIDE.x, y: APOTHECARY_OUTSIDE.y + 85 }, label: '나가기' }, [
+    ['herb-shelf', 291, 461, 223, 91, 29], ['herb-counter', 375, 572, 244, 107, 31],
+    ['herb-box', 233, 711, 126, 50, 24], ['cupboard', 1290, 458, 172, 67, 25],
+    ['bed', 1010, 560, 133, 56, 62], ['bed', 1240, 640, 133, 56, 62],
+    ['barrel', 1350, 740, 93, 34, 22], ['rug', 700, 702, 222],
+  ]);
+
+/** 침대의 치료받기 자리는 맵 연출(world/stages/jaeneomiStation.ts의 APOTHECARY_BED)이 붙인다. */
+export const APOTHECARY_MAP: GameMap = { ...apothecary, hint: '재너미 약방 · 침대 곁에서 치료받을 수 있어요' };
+
+export const APOTHECARY_DOOR: Interactable = {
+  id: 'door-jaeneomi-apothecary', ...APOTHECARY_OUTSIDE, radius: 72, markerHeight: 163, reach: { rx: 85, up: 41, down: 58 },
+  enter: { to: APOTHECARY_ID, at: APOTHECARY_MAP.spawn, label: '약방' },
 };

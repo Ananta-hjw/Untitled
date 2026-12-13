@@ -68,11 +68,13 @@ export const ITEMS: Record<ItemId, ItemDef> = {
 };
 
 /** 상점 */
-export type ShopId = 'merina' | 'fern';
+export type ShopId = 'merina' | 'fern' | 'willow';
 /** 상점마다 파는 물건 (보여 주는 순서) */
 export const SHOP_STOCK: Record<ShopId, ItemId[]> = {
   merina: ['antidote-herb'],
   fern: ['antidote-herb'],
+  // 3장 버들목 역참의 카운터 (바스크). 길 위의 마지막 상점이고, 4장에는 상점이 없다.
+  willow: ['antidote-herb'],
 };
 
 /** 물품 창에 보여 줄 효과 한 줄 (예: "느려짐 해소") */

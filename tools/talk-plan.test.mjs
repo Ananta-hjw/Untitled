@@ -22,7 +22,7 @@ test('퀘스트가 아무 말도 하지 않는 평소 대화: 연출에 알리�
   assert.equal(plan.kind, 'talk');
   assert.equal(plan.result, undefined);
   assert.equal(plan.npc, 'merina');
-  assert.deepEqual(plan.after, [{ kind: 'stage-talked' }, { kind: 'offer', offer: { kind: 'item-shop' } }, { kind: 'clear-input' }]);
+  assert.deepEqual(plan.after, [{ kind: 'stage-talked' }, { kind: 'offer', offer: { kind: 'item-shop', shop: 'merina' } }, { kind: 'clear-input' }]);
 });
 
 test('메인 퀘스트를 받는 대화: 상태를 바꾸고 새 퀘스트를 알린다', () => {
@@ -166,6 +166,8 @@ test('쉬기 자리: 시온의 집 침대와 갈림길 쉼터는 쉴 수 있는�
   const raid = { ...doneUpTo('festival-eve'), 'village-raid': { status: 'active', count: 0, step: 0 } };
   assert.deepEqual(talkPlan({ id: HOME_BED_SPOT.id }, raid, ctx('in-home')), { kind: 'rest-spot', point: 'home', canRest: false });
   assert.deepEqual(talkPlan({ id: CLINIC_BED_SPOT.id }, raid, ctx('in-clinic')), { kind: 'clinic-bed' });
+  // 4장의 치료소: 재너미 약방 침대도 같은 치료
+  assert.deepEqual(talkPlan({ id: 'heal-jaeneomi' }, {}, ctx('in-jaeneomi-apothecary')), { kind: 'clinic-bed' });
 });
 
 test('안개섬: 종은 안개를 잣는 자가 깨어 있을 때만 울리고, 환영은 서 있을 때만 말한다', () => {

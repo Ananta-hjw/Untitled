@@ -9,7 +9,7 @@ import { POND_VILLAGE } from './pondVillage.ts';
 import { POND_BACKWOOD } from './pondBackwood.ts';
 import { FROST_RIDGE_ROAD } from './frostRidgeRoad.ts';
 import { REFUGEE_CAMP } from './refugeeCamp.ts';
-import { JAENEOMI_STATION, STATION_INTERIOR_MAPS, TAVERN_DOOR, type StationRoomId } from './jaeneomiStation.ts';
+import { APOTHECARY_DOOR, APOTHECARY_MAP, JAENEOMI_STATION, STATION_INTERIOR_MAPS, TAVERN_DOOR, type ApothecaryId, type StationRoomId } from './jaeneomiStation.ts';
 import { MESSENGER_POST } from './messengerPost.ts';
 import { BLIZZARD_PASS } from './blizzardPass.ts';
 import { WHITE_SPRING_FORK } from './whiteSpringFork.ts';
@@ -47,7 +47,7 @@ import {
 export type MapId = 'village' | 'village-north' | 'south-field' | 'west-forest' | 'east-stream' | 'east-pass' | 'reed-swamp' | 'ferry-village' | 'abandoned-foundry' | 'mist-island' | 'east-bank'
   | 'river-road' | 'willow-village' | 'willow-field' | 'pilgrim-road' | 'pond-village' | 'pond-backwood'
   // 4장 (docs/story-chapter4.md)
-  | 'frost-ridge-road' | 'refugee-camp' | 'jaeneomi-station' | 'messenger-post' | 'blizzard-pass' | 'white-spring-fork' | `in-${InteriorId}` | FerryRoomId | WillowRoomId | StationRoomId;
+  | 'frost-ridge-road' | 'refugee-camp' | 'jaeneomi-station' | 'messenger-post' | 'blizzard-pass' | 'white-spring-fork' | `in-${InteriorId}` | FerryRoomId | WillowRoomId | StationRoomId | ApothecaryId;
 
 export interface Rect { left: number; top: number; right: number; bottom: number }
 export interface Point { x: number; y: number }
@@ -363,11 +363,12 @@ export const MAPS = {
   'pond-backwood': POND_BACKWOOD,
   'frost-ridge-road': FROST_RIDGE_ROAD,
   'refugee-camp': REFUGEE_CAMP,
-  'jaeneomi-station': { ...JAENEOMI_STATION, interactables: [TAVERN_DOOR] },
+  'jaeneomi-station': { ...JAENEOMI_STATION, interactables: [TAVERN_DOOR, APOTHECARY_DOOR] },
   'messenger-post': MESSENGER_POST,
   'blizzard-pass': BLIZZARD_PASS,
   'white-spring-fork': WHITE_SPRING_FORK,
   ...STATION_INTERIOR_MAPS,
+  'in-jaeneomi-apothecary': APOTHECARY_MAP,
   ...WILLOW_INTERIOR_MAPS,
   'ferry-village': { ...FERRY_VILLAGE, interactables: FERRY_DOORS },
   ...FERRY_INTERIOR_MAPS,

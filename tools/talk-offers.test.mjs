@@ -7,7 +7,11 @@ import { NPCS } from '../src/world/npcs.ts';
 const done = (...ids) => Object.fromEntries(ids.map(id => [id, { status: 'done', count: 1 }]));
 
 test('메리나와 로제타는 퀘스트가 아무 말도 하지 않은 대화 뒤에만 상점·쉬어 가기를 연다', () => {
-  assert.deepEqual(talkOffer('npc-merina', 'in-store', {}, undefined), { kind: 'item-shop' });
+  assert.deepEqual(talkOffer('npc-merina', 'in-store', {}, undefined), { kind: 'item-shop', shop: 'merina' });
+  // 3장 버들목 역참의 바스크: 역참 안의 평소 대화 뒤에만 여행 물품
+  assert.deepEqual(talkOffer('npc-basque', 'in-willow-station', {}, {}), { kind: 'item-shop', shop: 'willow' });
+  assert.equal(talkOffer('npc-basque', 'in-willow-station', {}, { progressed: { id: 'white-flower-mark' } }), undefined);
+  assert.equal(talkOffer('npc-basque', 'willow-village', {}, {}), undefined);
   // 재촉 대사(퀘스트가 말한 평소 대화)에는 열지 않는다
   assert.equal(talkOffer('npc-merina', 'in-store', {}, {}), undefined);
   assert.deepEqual(talkOffer('npc-rosetta', 'in-inn', {}, undefined), { kind: 'rest', point: 'inn' });
@@ -35,10 +39,15 @@ test('대장간 상점은 대장간 안에서만, 퀘스트를 받거나 진행�
 });
 
 test('에일라는 치유소와 리네아의 집에서만 치료를 권한다', () => {
-  assert.deepEqual(talkOffer('npc-eila', 'in-clinic', {}, undefined), { kind: 'heal' });
-  assert.deepEqual(talkOffer('npc-eila', 'in-linea', {}, {}), { kind: 'heal' });
+  assert.deepEqual(talkOffer('npc-eila', 'in-clinic', {}, undefined), { kind: 'heal', healer: 'eila' });
+  assert.deepEqual(talkOffer('npc-eila', 'in-linea', {}, {}), { kind: 'heal', healer: 'eila' });
   assert.equal(talkOffer('npc-eila', 'village', {}, undefined), undefined);
   assert.equal(talkOffer('npc-eila', 'in-clinic', {}, { completed: { id: 'eila-potion' } }), undefined);
+});
+
+test('4장의 치료소: 재너미 약방의 마그다는 약방 안의 평소 대화 뒤에 치료를 권한다', () => {
+  assert.deepEqual(talkOffer('npc-magda', 'in-jaeneomi-apothecary', {}, undefined), { kind: 'heal', healer: 'magda' });
+  assert.equal(talkOffer('npc-magda', 'jaeneomi-station', {}, undefined), undefined);
 });
 
 test('바깥 쉬는 곳은 그곳이 열린 뒤 평소 대화 뒤에 쉬어 가기를 권한다', () => {

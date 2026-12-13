@@ -54,7 +54,7 @@ export function registerItemIcons(scene: Phaser.Scene): void {
   extra.forEach((id, i) => canvas.add(id, 0, GAP + i * (TILE + GAP), extraTop, TILE, TILE));
 }
 
-/** 원화가 없어 코드로 그리는 장신구 (그 밖의 장신구는 그림이 없으면 이름 두 글자로 보인다) */
+/** 코드로 그리는 장신구. 원화(ui/icons.ts가 따로 싣는 그림)가 있으면 그 그림이 이기고, 이 그림은 그 파일을 못 읽었을 때의 대체 그림이다. 그 밖의 장신구는 그림이 없으면 이름 두 글자로 보인다. */
 const DRAWN_GEAR: readonly string[] = ['mercenary-crest'];
 
 /** 원화가 없는 아이템의 임시 그림. */

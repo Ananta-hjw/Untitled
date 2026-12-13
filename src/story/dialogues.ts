@@ -181,6 +181,7 @@ export const DIALOGUES = {
   'npc-deserter': [{ speaker: '굶주린 탈영병', text: '…빵 고맙다.' }],
   'npc-gord': [{ speaker: '고드', portrait: 'gord', text: '재너미 역참지기 고드요. 편지든 사람이든, 고개를 넘는 건 다 여기서 쉬어 가지.' }],
   'npc-toma': [{ speaker: '토마', portrait: 'toma', text: '바퀴가 또 삐걱거려. 눈보라 고개까지는 버텨야 할 텐데.' }],
+  'npc-magda': [{ speaker: '마그다', text: '언 손발은 쑥물에 담그고, 베인 데는 이리 보여요.' }],
   'npc-tavern-keeper': [{ speaker: '주막 주인', portrait: 'tavern-keeper', text: '뜨끈한 국 한 그릇? 행렬 사람이면 반값이오.' }],
 } satisfies Record<string, DialogueLine[]>;
 

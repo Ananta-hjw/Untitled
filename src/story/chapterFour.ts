@@ -8,7 +8,7 @@ import { CART_TRACKS, DUEL_ARENA, OVERTURNED_CART } from '../world/frostRidgeRoa
 import type { OpeningStep } from './opening.ts';
 import type { DuelOutcome } from '../combat/bramDuel.ts';
 import { CAMP_BACK_TRACKS, CAMP_FIRE, DESERTER_HOLLOW, PRACTICE_BARRICADE, ROCKFALL } from '../world/refugeeCamp.ts';
-import { CART_ARRIVALS, CART_SPOTS, RAZEN_MAP_TABLE, RAZEN_SPOT, STATION_YARD, TAVERN_KEEPER_SPOT } from '../world/jaeneomiStation.ts';
+import { APOTHECARY_ID, APOTHECARY_KEEPER_SPOT, CART_ARRIVALS, CART_SPOTS, RAZEN_MAP_TABLE, RAZEN_SPOT, STATION_YARD, TAVERN_KEEPER_SPOT } from '../world/jaeneomiStation.ts';
 import { MESSAGE_BOX, POST_BREACH, POST_COURT, POST_GATE } from '../world/messengerPost.ts';
 import type { RenDebt } from './chapterThree.ts';
 import {
@@ -110,7 +110,7 @@ export function campRestOpen(state: QuestState): boolean {
 
 export type DeserterId = 'deserter-a' | 'deserter-b' | 'deserter-c';
 /** 4장의 사람들 (브람은 계승자 그림이 있어 npcs.ts의 SuccessorNpcId다). 각자의 SD 원화를 쓴다. */
-export type ChapterFourNpcId = 'pio' | 'hanna' | 'orsa' | DeserterId | 'gord' | 'toma' | 'tavern-keeper';
+export type ChapterFourNpcId = 'pio' | 'hanna' | 'orsa' | DeserterId | 'gord' | 'toma' | 'tavern-keeper' | 'magda';
 
 export const PIO: NpcDef = { id: 'pio', name: '피오', role: '행렬의 아이', x: OVERTURNED_CART.x - 200, y: OVERTURNED_CART.y + 40, height: 108, dialogue: 'npc-pio', facing: 'right' };
 export const HANNA: NpcDef = { id: 'hanna', name: '한나', role: '피오의 엄마', x: CAMP_FIRE.x - 210, y: CAMP_FIRE.y + 80, height: 140, dialogue: 'npc-hanna', facing: 'right' };
@@ -142,10 +142,15 @@ export const PIO_RUN_PATH: readonly Point[] = [
 export const GORD: NpcDef = { id: 'gord', name: '고드', role: '재너미 역참지기', x: STATION_YARD.x, y: STATION_YARD.y, height: 150, dialogue: 'npc-gord', facing: 'down' };
 export const TOMA: NpcDef = { id: 'toma', name: '토마', role: '행렬의 수레꾼', x: 0, y: 0, height: 146, dialogue: 'npc-toma', facing: 'right' };
 export const TAVERN_KEEPER: NpcDef = { id: 'tavern-keeper', name: '주막 주인', role: '재너미 주막', x: TAVERN_KEEPER_SPOT.x, y: TAVERN_KEEPER_SPOT.y, height: 146, talkOffset: 103, dialogue: 'npc-tavern-keeper', facing: 'down' };
+/**
+ * 약방 의원 마그다: 눈보라 고개로 나가는 길목에서 약방을 지킨다. 4장의 치료소(로웬 치유소의 에일라와 같은 치료).
+ * 싸우지 않는다. 전용 그림이 아직 없어 나루 약초 가게 할머니의 걷기 그림을 빌리고, 초상화는 없다.
+ */
+export const MAGDA: NpcDef = { id: 'magda', visualSkin: 'herbalist-elder', name: '마그다', role: '재너미 약방', x: APOTHECARY_KEEPER_SPOT.x, y: APOTHECARY_KEEPER_SPOT.y, height: 126, talkOffset: 105, dialogue: 'npc-magda', facing: 'down' };
 export const RAZEN: NpcDef = { id: 'razen', name: '라젠', role: '정보상', x: RAZEN_SPOT.x, y: RAZEN_SPOT.y, height: 152, dialogue: 'npc-razen', facing: 'down-right' };
 
 /** 4장 사람들의 그림을 미리 불러 둘 때 쓰는 목록 */
-export const CHAPTER_FOUR_CAST: readonly NpcDef[] = [PIO, HANNA, ORSA, BRAM, ...DESERTERS, GORD, TOMA, TAVERN_KEEPER, RAZEN];
+export const CHAPTER_FOUR_CAST: readonly NpcDef[] = [PIO, HANNA, ORSA, BRAM, ...DESERTERS, GORD, TOMA, TAVERN_KEEPER, MAGDA, RAZEN];
 
 const at = (def: NpcDef, p: Point, facing?: NpcDef['facing']): NpcDef => ({ ...def, x: p.x, y: p.y, ...(facing ? { facing } : {}) });
 
@@ -376,6 +381,8 @@ const deserter = (text: string): DialogueLine => ({ speaker: '굶주린 탈영�
 const gord = (text: string): DialogueLine => ({ speaker: '고드', portrait: 'gord', text });
 const toma = (text: string): DialogueLine => ({ speaker: '토마', portrait: 'toma', text });
 const keeper = (text: string): DialogueLine => ({ speaker: '주막 주인', portrait: 'tavern-keeper', text });
+/** 마그다는 초상화가 아직 없다. */
+const magda = (text: string): DialogueLine => ({ speaker: '마그다', text });
 const razen = (text: string): DialogueLine => ({ speaker: '라젠', portrait: 'razen', text });
 
 export const CHAPTER_FOUR_INSPECTIONS: Record<string, DialogueLine[]> = {
@@ -545,7 +552,7 @@ export function chapterFourMainTwoDone(state: QuestState): boolean {
 }
 
 /** 메인 2의 사람들이 서는 맵 */
-const STATION_MAPS: ReadonlySet<MapId> = new Set<MapId>(['jaeneomi-station', 'in-jaeneomi-tavern', 'in-jaeneomi-backroom', 'messenger-post']);
+const STATION_MAPS: ReadonlySet<MapId> = new Set<MapId>(['jaeneomi-station', 'in-jaeneomi-tavern', 'in-jaeneomi-backroom', APOTHECARY_ID, 'messenger-post']);
 
 /** 역참에서 브람이 서는 자리 (역참 앞마당 아래, 수레들을 내려다본다) */
 export const BRAM_AT_STATION: Point = { x: 1150, y: 1560 };
@@ -587,6 +594,8 @@ function stationNpcs(state: QuestState, map: MapId): NpcDef[] {
   const step = stationStep(state);
   if (step === undefined || step < 1) return [];
   if (map === 'in-jaeneomi-tavern') return [{ ...TAVERN_KEEPER }];
+  // 약방은 행렬이 떠난 뒤에도, 4장을 마친 뒤에도 열려 있다.
+  if (map === APOTHECARY_ID) return [{ ...MAGDA }];
   if (map === 'in-jaeneomi-backroom') return step >= 7 ? [{ ...RAZEN }] : [];
   if (map !== 'jaeneomi-station') return [];
   // 메인 3 「서리 수레」: 브람과 첫 대화를 마치면 행렬은 눈보라 고개로 떠나고 역참지기만 남는다.
@@ -658,7 +667,7 @@ function stationDialogue(npc: NpcId, state: QuestState): DialogueLine[] | undefi
   switch (npc) {
     case 'gord':
       if (step <= 5) return [gord('수레는 내가 일러 준 자리에. 마구간 말들은 겁이 많으니 너무 붙이지 말고.')];
-      return [gord(done ? '눈보라 고개는 이 역참에서 사흘. 짐 실을 노새가 모자라면 말해.' : '주막 뒷방 사람? …나는 모르는 일이야. 역참지기는 편지만 나르지.')];
+      return [gord(done ? '눈보라 고개는 역참 바로 동쪽이야. 해가 높을 때 넘어. 짐 실을 노새가 모자라면 말해.' : '주막 뒷방 사람? …나는 모르는 일이야. 역참지기는 편지만 나르지.')];
     case 'toma':
       return [toma(cartSettled(state, 1) ? '마구간 곁이라 밤에도 덜 춥겠어. 수레 바퀴도 이참에 손봐야지.'
         : step <= 1 ? '역참지기 허락이 떨어져야 수레를 풀 텐데… 앞쪽 얘기부터 듣고 와 줘.'
@@ -666,6 +675,10 @@ function stationDialogue(npc: NpcId, state: QuestState): DialogueLine[] | undefi
     case 'tavern-keeper':
       if (step < 6) return [keeper('뜨끈한 국 한 그릇? 행렬 사람이면 반값이오.')];
       return [keeper(done ? '뒷방 손님은 또 지도만 들여다보고 있소. 셈은 꼬박꼬박 하니 됐지.' : '뒷방은 저기요. 노크는 세 번. …난 아무 말도 안 했소.')];
+    case 'magda':
+      if (state['frost-cart']?.status === 'done') return [magda('갈림길까지 넘어갔다 왔다고? 얼굴이 허옇구먼. 누워요, 봐 줄 테니.')];
+      if (columnLeftStation(state)) return [magda('눈보라 고개는 손끝부터 얼어요. 다치면 참지 말고 이리 돌아와요.')];
+      return [magda('고개 넘어온 행렬 사람이구먼. 언 손발은 쑥물에 담그고, 베인 데는 이리 보여요. 값은 됐수.')];
     case 'razen':
       if (step >= 8 && step <= 11) return [razen('상자는 초소 마당 안에 있을 거야. 정문은 막혔다던데, 길은 늘 하나 더 있는 법이지.')];
       if (step === 13) return [razen('지도는 탁자 위에 있어. 보는 값은 이미 받았고.')];

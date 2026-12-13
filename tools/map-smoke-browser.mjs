@@ -81,6 +81,7 @@ const SCENARIOS = [
   ['행렬의 뒤 길이 열림', mainAt('refugee-column', 14), ['refugee-camp']],
   ['역참의 정보상 수레', mainAt('station-informant', 2), ['jaeneomi-station', 'refugee-camp']],
   ['역참의 정보상 뒷방', mainAt('station-informant', 7), ['in-jaeneomi-tavern', 'in-jaeneomi-backroom', 'jaeneomi-station']],
+  ['역참의 정보상 약방', mainAt('station-informant', 3), ['in-jaeneomi-apothecary']],
   ['역참의 정보상 초소', mainAt('station-informant', 9), ['messenger-post']],
   ['역참의 정보상 상자', mainAt('station-informant', 11), ['messenger-post']],
   ['역참의 정보상 끝', mainsThrough('station-informant'), ['jaeneomi-station', 'in-jaeneomi-backroom', 'refugee-camp']],
@@ -90,6 +91,7 @@ const SCENARIOS = [
   ['서리 수레 그날 밤', mainAt('frost-cart', 9), ['blizzard-pass']],
   ['서리 수레 갈림길', mainAt('frost-cart', 10), ['white-spring-fork', 'blizzard-pass']],
   ['서리 수레 끝', mainsThrough('frost-cart'), ['white-spring-fork', 'blizzard-pass']],
+  ['서리 수레 끝 약방', mainsThrough('frost-cart'), ['in-jaeneomi-apothecary', 'jaeneomi-station']],
 ];
 
 // ---------------------------------------------------------------- 지문

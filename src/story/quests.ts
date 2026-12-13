@@ -281,7 +281,7 @@ const arinLine = (text: string): DialogueLine => ({ speaker: '아린', portrait:
 const donaLine = (text: string): DialogueLine => ({ speaker: '도나', portrait: 'dona', text });
 const innLine = (text: string): DialogueLine => ({ speaker: '여관 주인', portrait: 'willow-innkeeper', text });
 const renLine = (text: string): DialogueLine => ({ speaker: '렌', portrait: 'ren', text });
-// 연못골 사람들은 아직 초상화가 없다(그림은 다른 사람의 것을 빌린다).
+// 연못골: 카야와 오델은 초상화가 있다. 마을 사람들은 아직 없다(걷기 그림은 다른 사람의 것을 빌린다).
 const kayaLine = (text: string): DialogueLine => ({ speaker: '카야', portrait: 'kaya', text });
 const odelLine = (text: string): DialogueLine => ({ speaker: '오델', portrait: 'odel', text });
 // 4장 (story/chapterFour.ts). 탈영병은 아직 초상화가 없다.
@@ -1597,7 +1597,7 @@ export const QUESTS: QuestDef[] = [
         gordLine('역참지기 고드요. …브람 영감 행렬이구먼. 서른 대를 다 들일 자리는 없는데.'),
         hero('사흘만 머물게 해 주세요. 아픈 사람도 있어요.'),
         gordLine('허. 그럼 앞의 세 대부터 자리를 정해 주지. 한 대는 우물가, 한 대는 마구간 곁, 한 대는 헛간 처마 밑.'),
-        gordLine('나머지는 그 뒤로 줄지어 대면 돼. 브람 영감은 뒤를 보느라 바쁘니, 수레는 자네가 이끌게.'),
+        gordLine('나머지는 그 뒤로 줄지어 대면 돼. 브람 영감은 행렬 앞을 추스르느라 바쁘니, 수레는 자네가 이끌게.'),
       ] },
       { label: '한나네 수레를 우물가로 안내하기', need: 1, event: 'talk', npc: 'hanna', lines: [
         hannaLine('우리 수레요? 우물가라면… 피오 씻기기 좋겠네요.'),
@@ -1670,7 +1670,7 @@ export const QUESTS: QuestDef[] = [
     // 단계: 0 브람 · 1 고드 · 2 한나 · 3 토마 · 4 오르사 · 5 고드 · 6 주막 주인 · 7 라젠 · 8 정문 · 9 두더지 · 10 등딱지 · 11 상자 · 12 라젠 · 13 지도 · 14 브람
     remindersByStep: {
       bram: [
-        { steps: [1, 5], lines: [bramLine('수레는 네가 이끌어라. 나는 뒤를 본다.')] },
+        { steps: [1, 5], lines: [bramLine('수레는 네가 이끌어라. 나는 앞을 본다.')] },
         { steps: [6, 13], lines: [bramLine('정보상 일은 네 볼일이다. 행렬은 며칠 여기 있어.')] },
       ],
       gord: [{ steps: [2, 4], lines: [gordLine('우물가, 마구간 곁, 헛간 처마 밑. 앞의 세 대부터.')] }],
@@ -1733,8 +1733,9 @@ export const QUESTS: QuestDef[] = [
         narrate('눈보라 고개', '시온이 어깨로 수레 뒤를 밀었다. 바퀴가 한 번 헛돌고, 두 번째에 눈 구덩이를 넘었다.'),
         narrate('눈보라 고개', '그 사이 바람이 바뀌었다. 하얀 눈보라가 고개를 덮어, 한 걸음 앞도 보이지 않는다.'),
         orsaLine('시온? 어디 있소? …시온!'),
+        narrate('눈보라 고개', '목소리를 쫓아 몇 걸음 헤치자, 눈보라 너머로 수레 한 대가 보였다. 오르사의 수레인가— 그 곁에 무언가 거대한 것이 서 있다.'),
       ] },
-      { label: '눈보라 속의 서리 수레 지키기', need: 1, event: 'kill', map: 'blizzard-pass', encounter: 'hagel-trial',
+      { label: '눈보라 속의 수레 지키기', need: 1, event: 'kill', map: 'blizzard-pass', encounter: 'hagel-trial',
         reward: { xp: 1000, gold: 380 } },
       { label: '달려온 브람과 이야기하기', need: 1, event: 'talk', npc: 'bram', lines: [
         hero('브람 씨, 저 사람… 브람 씨를 알아요. 계승자라고 했어요.'),
@@ -1760,7 +1761,7 @@ export const QUESTS: QuestDef[] = [
         hero('그래. 그땐 봐주지 않을게.'),
       ] },
       { label: '갈림길의 한나와 인사하기', need: 1, event: 'talk', npc: 'hanna', lines: [
-        hannaLine('피오가 밤새 형 얘기만 했어요. 하겔인지 뭔지 큰 사람 앞에 섰다고.'),
+        hannaLine('브람 영감님이 어젯밤 그러시더라고요. 형이 하겔인지 뭔지 큰 사람 앞에 섰다고. 피오가 그 얘기만 밤새 했어요.'),
         hannaLine('이거 받아요. 길에서 먹을 거. …몸 조심해요. 다시 만날 거죠?'),
       ] },
       { label: '갈림길의 오르사와 인사하기', need: 1, event: 'talk', npc: 'orsa', lines: [
@@ -2036,7 +2037,7 @@ export const QUESTS: QuestDef[] = [
     steps: [
       { label: '역참지기 고드에게 도착 장부 묻기', need: 1, event: 'talk', npc: 'gord', lines: [
         hero('고드 씨, 오르사 씨 명부에 소식 없는 이름이 넷 있어요. 역참 장부에 혹시 적혀 있나요?'),
-        gordLine('도착 장부라. …행렬 서른 대 말고 따로 들어온 사람은 없어. 그 넷은 여기 안 왔다는 거지.'),
+        gordLine('도착 장부라. …행렬 서른 대 말고 따로 적힌 이름은 없어. 그 넷은 장부엔 없다는 거지. 장부에 없다고 안 왔다는 건 아니지만.'),
         gordLine('고갯길에서 처진 거라면 길가 바위 틈이나 큰 나무 밑을 봐. 늑대가 돌면 사람은 좁은 데로 숨거든.'),
         gordLine('그리고 어젯밤 주막에서 빵값 대신 신발을 내놓은 사내가 있었다더군. 여자애 하나는 염소를 부르며 북쪽 비탈로 올라가는 걸 본 사람이 있고.'),
         hero('고갯길 둘부터 찾을게요.'),
@@ -2077,7 +2078,7 @@ export const QUESTS: QuestDef[] = [
     remindersByStep: {
       gord: [{ steps: [1, 6], lines: [gordLine('고갯길은 길가 바위 틈과 큰 나무 밑. 주막엔 맨발인 사내, 북쪽 비탈 어귀엔 염소 찾는 애.')] }],
     },
-    done: [orsaLine('명부는 내일도 펼칠 거요. 서른 줄, 하나도 빠짐없이.')],
+    done: [orsaLine('명부는 내일도 펼칠 거요. 한 줄도 빠짐없이.')],
   },
   // ---------------------------------------------------------------- 2장 서브 퀘스트 1~3
   {
@@ -2581,6 +2582,12 @@ export function isSubPaused(def: QuestDef, state: QuestState): boolean {
   if (def.main) return false;
   if (state['festival-eve']?.status !== 'done') return false;
   return !!def.dayOnly || state['village-raid']?.status !== 'done';
+}
+
+/** 아직 받지 않았고 지금 받을 수 있는 퀘스트인가 (떠나기 전 확인, story/departure.ts) */
+export function canStartQuest(id: QuestId, state: QuestState): boolean {
+  const def = QUESTS.find(q => q.id === id);
+  return !!def && canStart(def, state);
 }
 
 function canStart(def: QuestDef, state: QuestState): boolean {

@@ -529,6 +529,7 @@
    "npcs": [],
    "enemies": [],
    "spots": [
+    "door-jaeneomi-apothecary",
     "door-jaeneomi-tavern"
    ],
    "doors": [],
@@ -661,6 +662,29 @@
    },
    "stages": [
     "station-people"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-jaeneomi-apothecary": {
+   "map": "in-jaeneomi-apothecary",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-jaeneomi-apothecary",
+    "heal-jaeneomi"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "station-people",
+    "apothecary-bed"
    ],
    "companion": null,
    "shade": false,
@@ -1604,6 +1628,7 @@
    "npcs": [],
    "enemies": [],
    "spots": [
+    "door-jaeneomi-apothecary",
     "door-jaeneomi-tavern"
    ],
    "doors": [],
@@ -1736,6 +1761,29 @@
    },
    "stages": [
     "station-people"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-jaeneomi-apothecary": {
+   "map": "in-jaeneomi-apothecary",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-jaeneomi-apothecary",
+    "heal-jaeneomi"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "station-people",
+    "apothecary-bed"
    ],
    "companion": null,
    "shade": false,
@@ -2687,6 +2735,7 @@
    "npcs": [],
    "enemies": [],
    "spots": [
+    "door-jaeneomi-apothecary",
     "door-jaeneomi-tavern"
    ],
    "doors": [],
@@ -2819,6 +2868,29 @@
    },
    "stages": [
     "station-people"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-jaeneomi-apothecary": {
+   "map": "in-jaeneomi-apothecary",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-jaeneomi-apothecary",
+    "heal-jaeneomi"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "station-people",
+    "apothecary-bed"
    ],
    "companion": null,
    "shade": false,
@@ -3801,6 +3873,7 @@
    "npcs": [],
    "enemies": [],
    "spots": [
+    "door-jaeneomi-apothecary",
     "door-jaeneomi-tavern"
    ],
    "doors": [],
@@ -3933,6 +4006,29 @@
    },
    "stages": [
     "station-people"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-jaeneomi-apothecary": {
+   "map": "in-jaeneomi-apothecary",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-jaeneomi-apothecary",
+    "heal-jaeneomi"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "station-people",
+    "apothecary-bed"
    ],
    "companion": null,
    "shade": false,
@@ -6191,6 +6287,7 @@
    ],
    "enemies": [],
    "spots": [
+    "door-jaeneomi-apothecary",
     "door-jaeneomi-tavern"
    ],
    "doors": [],
@@ -6296,6 +6393,7 @@
    ],
    "enemies": [],
    "spots": [
+    "door-jaeneomi-apothecary",
     "door-jaeneomi-tavern"
    ],
    "doors": [
@@ -6391,6 +6489,7 @@
    ],
    "enemies": [],
    "spots": [
+    "door-jaeneomi-apothecary",
     "door-jaeneomi-tavern"
    ],
    "doors": [],
@@ -6487,6 +6586,7 @@
    ],
    "enemies": [],
    "spots": [
+    "door-jaeneomi-apothecary",
     "door-jaeneomi-tavern"
    ],
    "doors": [],
@@ -6705,6 +6805,88 @@
    },
    "stages": [
     "blizzard-pass"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "역참의 정보상 약방": {
+  "in-jaeneomi-apothecary": {
+   "map": "in-jaeneomi-apothecary",
+   "npcs": [
+    "magda"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-jaeneomi-apothecary",
+    "heal-jaeneomi"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "station-people",
+    "apothecary-bed"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "서리 수레 끝 약방": {
+  "in-jaeneomi-apothecary": {
+   "map": "in-jaeneomi-apothecary",
+   "npcs": [
+    "magda"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-jaeneomi-apothecary",
+    "heal-jaeneomi"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "station-people",
+    "apothecary-bed"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "jaeneomi-station": {
+   "map": "jaeneomi-station",
+   "npcs": [
+    "gord"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-jaeneomi-apothecary",
+    "door-jaeneomi-tavern"
+   ],
+   "doors": [],
+   "exits": {
+    "refugee-camp@0,1350": null,
+    "messenger-post@1880,80": null,
+    "blizzard-pass@3362,620": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "jaeneomi-station"
    ],
    "companion": null,
    "shade": false,

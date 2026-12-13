@@ -23,7 +23,7 @@ import type { SaveSlices } from '../save/SaveStore.ts';
 /** 진행 키(untitled-rpg.)가 아니라서 묶은 저장의 칸이 되지 않고, 연습 상태를 바꿔 써도 지워지지 않는다. */
 export const PRACTICE_KEY = 'untitled-rpg-practice';
 
-export type BossPracticeId = 'executioner' | 'swamp-maw' | 'mist-weaver' | 'gardener' | 'bram-duel' | 'frost-mane';
+export type BossPracticeId = 'executioner' | 'swamp-maw' | 'mist-weaver' | 'gardener' | 'bram-duel' | 'frost-mane' | 'hagel';
 
 export interface BossPractice {
   id: BossPracticeId;
@@ -49,6 +49,8 @@ export const BOSS_PRACTICES: readonly BossPractice[] = [
   { id: 'gardener', chapter: '3장', name: '시들지 않는 정원지기', quest: 'undying-garden', step: 11, map: 'pond-village', at: { x: 1140, y: 1300 }, level: 18 },
   { id: 'bram-duel', chapter: '4장', name: '브람 (오해의 결투)', quest: 'refugee-column', step: 4, map: 'frost-ridge-road', at: { x: 800, y: 1200 }, level: 20 },
   { id: 'frost-mane', chapter: '4장', name: '서리갈기 곰', quest: 'refugee-column', step: 6, map: 'frost-ridge-road', at: { x: 2000, y: 1450 }, level: 20 },
+  // 결계(HAGEL_ARENA) 서쪽 바깥, 단계 6~8에 쓰러지면 다시 서는 여울 동쪽 기슭과 같은 자리
+  { id: 'hagel', chapter: '4장', name: '하겔 (수레 지키기)', quest: 'frost-cart', step: 7, map: 'blizzard-pass', at: { x: 2210, y: 1280 }, level: 23 },
 ];
 
 export function bossPractice(id: string | undefined | null): BossPractice | undefined {

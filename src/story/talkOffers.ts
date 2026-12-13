@@ -1,4 +1,6 @@
+import type { ShopId } from '../items/inventory.ts';
 import type { MapId } from '../world/maps.ts';
+import { APOTHECARY_ID } from '../world/jaeneomiStation.ts';
 import type { QuestState } from './quests.ts';
 import { canRest, type RestPointId } from './restPoints.ts';
 import { FERRY_SMITHY, fernShopOpen, ferryInnRestOpen, kiteFlightReady, martaShopOpen, shelterRestOpen } from './chapterTwo.ts';
@@ -6,19 +8,22 @@ import { joanBackAtFerry, pondRestOpen, willowInnRestOpen, type RenDebt } from '
 import { STATION_QUEST, campRestOpen, renDebtOpen, stationRestOpen, stationStep } from './chapterFour.ts';
 
 /**
- * 대화가 끝난 뒤 이어서 여는 것: 상점, 대장간, 치료, 쉬어 가기, 조안의 배, 핀의 연.
+ * 대화가 끝난 뒤 이어서 여는 것: 상점(메리나·페른·버들목 역참), 대장간, 치료(에일라·마그다), 쉬어 가기, 조안의 배, 핀의 연.
  * 사람(말을 건 자리의 id)과 맵, 퀘스트 상태, 이번 대화의 결과로 정한다. 장면은 고른 것을 열기만 한다.
  */
 export type TalkOffer =
-  | { readonly kind: 'item-shop' }
+  | { readonly kind: 'item-shop'; readonly shop: ShopId }
   | { readonly kind: 'fern-shop' }
   | { readonly kind: 'gear-shop'; readonly shop: 'doran' | 'marta' }
-  | { readonly kind: 'heal' }
+  | { readonly kind: 'heal'; readonly healer: Healer }
   | { readonly kind: 'kite' }
   | { readonly kind: 'joan-boat' }
   | { readonly kind: 'bram-rematch' }
   | { readonly kind: 'ren-debt' }
   | { readonly kind: 'rest'; readonly point: RestPointId };
+
+/** 치료해 주는 사람: 로웬 치유소의 에일라, 4장 재너미 약방의 마그다 */
+export type Healer = 'eila' | 'magda';
 
 /** 이번 대화가 퀘스트를 어떻게 움직였는지 (story/quests.ts의 TalkResult 중 필요한 것만). */
 export interface TalkOutcome {
@@ -52,7 +57,9 @@ interface OfferRule {
 /** 위에서부터 처음 맞는 규칙 하나만 쓴다. 한 사람에게 규칙이 둘이면 서로 겹치지 않는다. */
 export const TALK_OFFERS: readonly OfferRule[] = [
   // 메리나: 퀘스트와 상관없는 평소 대화 뒤 잡화점.
-  { who: 'npc-merina', when: (_m, _q, talk) => !talk, offer: { kind: 'item-shop' } },
+  { who: 'npc-merina', when: (_m, _q, talk) => !talk, offer: { kind: 'item-shop', shop: 'merina' } },
+  // 3장: 버들목 역참 안의 바스크. 평소 대화 뒤 카운터의 여행 물품(4장 길에는 상점이 없다).
+  { who: 'npc-basque', when: (map, _q, talk) => plain(talk) && map === 'in-willow-station', offer: { kind: 'item-shop', shop: 'willow' } },
   // 3장 메인 2 뒤 나루의 조안: 작별 때 약속대로 동쪽 강변으로 건네준다.
   { who: 'npc-joan', when: (map, q, talk) => plain(talk) && map === 'ferry-village' && joanBackAtFerry(q), offer: { kind: 'joan-boat' } },
   // 페른: "남문의 수레"를 끝낸 대화, "행상인의 짐"을 끝낸 대화, 그 뒤의 평소 대화 뒤에 수레(상점).
@@ -64,7 +71,9 @@ export const TALK_OFFERS: readonly OfferRule[] = [
   { who: 'npc-doran', when: (map, _q, talk) => map === 'in-smithy' && (plain(talk) || talk?.completed?.id === 'doran-gel'),
     offer: { kind: 'gear-shop', shop: 'doran' } },
   // 에일라: 치유소나 리네아의 집에서 평소 대화 뒤 치료.
-  { who: 'npc-eila', when: (map, _q, talk) => plain(talk) && (map === 'in-clinic' || map === 'in-linea'), offer: { kind: 'heal' } },
+  { who: 'npc-eila', when: (map, _q, talk) => plain(talk) && (map === 'in-clinic' || map === 'in-linea'), offer: { kind: 'heal', healer: 'eila' } },
+  // 마그다: 4장 재너미 약방 안의 평소 대화 뒤 치료(에일라와 같다).
+  { who: 'npc-magda', when: (map, _q, talk) => plain(talk) && map === APOTHECARY_ID, offer: { kind: 'heal', healer: 'magda' } },
   // 서브 9: 윗선착장의 핀에게 연 띄우기.
   { who: 'npc-finn', when: (map, q, talk) => plain(talk) && map === 'ferry-village' && kiteFlightReady(q), offer: { kind: 'kite' } },
   { who: 'npc-dor', when: (_m, q, talk) => plain(talk) && shelterRestOpen(q), offer: { kind: 'rest', point: 'shelter' } },

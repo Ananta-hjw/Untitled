@@ -1,9 +1,10 @@
 import { ITEMS } from '../items/inventory.ts';
 import { GEAR, SLOT_INFO } from '../items/equipment.ts';
 import { currentObjective, type QuestDef, type QuestObjective, type QuestState } from './quests.ts';
-import { REST_OFFER_TEXT } from './talkOffers.ts';
+import { REST_OFFER_TEXT, type Healer } from './talkOffers.ts';
 import type { RestPointId } from './restPoints.ts';
 import { REN_REMAINDER } from './chapterThree.ts';
+import type { DepartureLeftover } from './departure.ts';
 
 /**
  * 대화 뒤에 여는 확인 창의 글(9단계, docs/refactor-plan.md). `ui/StoryChoice.ts`의 `ChoicePrompt`와 같은 모양이다.
@@ -95,12 +96,24 @@ export const JOAN_BOAT_PROMPT: ChoicePrompt = {
   yes: '배 타기', no: '나중에',
 };
 
+/** 치료가 해 주는 것 (GameScene.healAtClinic: 체력·둔화·물약 병·약초 기운) */
+const HEAL_SUMMARY = '체력 모두 회복 · 둔화 해제 · 물약 병 가득\n약초 기운: 처음 맞을 때까지 최대 체력 +10%';
+
 export const EILA_HEAL_PROMPT: ChoicePrompt = {
   title: '에일라의 치료',
   text: '다친 데가 있으면 봐 줄게.',
-  summary: '체력 모두 회복 · 잿빛 둔화 해제\n약초 기운: 처음 맞을 때까지 최대 체력 +10%',
+  summary: HEAL_SUMMARY,
   yes: '치료받기', no: '괜찮아요',
 };
+
+export const MAGDA_HEAL_PROMPT: ChoicePrompt = {
+  title: '마그다의 치료',
+  text: '어디 봅시다. 언 데부터 녹이고, 베인 데는 싸매 줄 테니.',
+  summary: HEAL_SUMMARY,
+  yes: '치료받기', no: '괜찮아요',
+};
+
+export const HEAL_PROMPTS: Readonly<Record<Healer, ChoicePrompt>> = { eila: EILA_HEAL_PROMPT, magda: MAGDA_HEAL_PROMPT };
 
 export const KITE_PROMPT: ChoicePrompt = {
   title: '다시 나는 연',
@@ -116,3 +129,28 @@ export const BRAM_REMATCH_PROMPT: ChoicePrompt = {
   summary: '한쪽 체력이 20%가 되면 끝나는 겨루기 · 쓰러지지 않는다\n이기면 브람이 무언가를 건넬지도 모른다',
   yes: '겨루기', no: '나중에',
 };
+
+/** 떠나기 전 확인 (4장 서리 수레 단계 0, story/departure.ts): 고르기 창의 제목·안내와 항목 이름 */
+export interface DeparturePrompt {
+  readonly title: string;
+  readonly hint: string;
+  readonly go: string;
+  readonly sword: string;
+  readonly duel: string;
+}
+
+const LEFTOVER_NAME: Readonly<Record<DepartureLeftover, string>> = {
+  'wooden-sword': '「목검 하나」(브람)',
+  'scattered-names': '「흩어진 이름」(헛간 처마 밑의 오르사)',
+  crest: '브람과의 재대결(녹슨 용병단 표식)',
+};
+
+export function departurePrompt(left: readonly DepartureLeftover[]): DeparturePrompt {
+  return {
+    title: '행렬이 떠나기 전에',
+    hint: `떠나면 다시 할 수 없어요: ${left.map(id => LEFTOVER_NAME[id]).join(' · ')}`,
+    go: '그래도 떠난다',
+    sword: '피오의 목검 일 맡기',
+    duel: '브람과 다시 겨루기',
+  };
+}

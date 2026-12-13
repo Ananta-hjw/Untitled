@@ -65,7 +65,7 @@ export class HagelTrial implements Encounter<Enemy> {
     }
     if (!this.run && this.warningEnd === undefined && insideArena(HAGEL_ARENA, hero.x, hero.y)) {
       this.warningEnd = now + BOSS.warningMs;
-      host.showWarning(HAGEL.name, now, '서리 수레를 지키세요');
+      host.showWarning(HAGEL.name, now, '수레를 지키세요');
       host.openArena(HAGEL_ARENA);
       host.shake(BOSS.warningMs * .3, .003);
       host.clearMapFoes();
@@ -102,7 +102,7 @@ export class HagelTrial implements Encounter<Enemy> {
       : spawnedWall ? { name: 'hagel-rise', index: 2 } : undefined;
     hagel.script(run.hagel, run.facing, run.walking, dt * 1000, pose);
     const final = run.phase === 'final' ? Math.min(1, (now - run.phaseAt) / HAGEL.final.windupMs) : undefined;
-    host.holdoutBar(run.phase === 'final' ? 1 : run.progress, '서리 수레 지키기',
+    host.holdoutBar(run.phase === 'final' ? 1 : run.progress, '수레 지키기',
       run.phase === 'final' ? '수레 앞을 막아서라' : `수레 ${HAGEL.cartHitsToFail - run.cartHits}/${HAGEL.cartHitsToFail}`);
     painter?.trial({
       now, hagel: run.hagel, facing: run.facing, cast: run.cast, elapsed, wall: run.wall,
@@ -128,7 +128,7 @@ export class HagelTrial implements Encounter<Enemy> {
     hagel.setContactRule(hero => {
       const result = this.run?.bladeContact(host.now(), hero) ?? 'quiet';
       if (result === 'shaken') {
-        host.callout('하겔의 자세가 흔들렸다!');
+        host.callout('거인의 자세가 흔들렸다!');
         host.shake(180, .005);
         host.sound?.('frost-crack');
         return { blocked: true, popup: '흔들렸다!', color: '#ffe7a3', heavy: true };
@@ -137,7 +137,7 @@ export class HagelTrial implements Encounter<Enemy> {
       if (result === 'glance') return { blocked: true, popup: '꿈쩍도 않는다', color: '#d6dde3' };
       return { blocked: true };
     });
-    host.callout('하겔: 뒤를 맡았다고 들었다. 지켜 봐라.');
+    host.callout('거인: 뒤를 맡았다고 들었다. 지켜 봐라.');
   }
 
   private handle(event: HagelEvent, now: number): void {
@@ -146,8 +146,8 @@ export class HagelTrial implements Encounter<Enemy> {
     switch (event.kind) {
       case 'skill':
         if (event.skill === 'rise') host.callout('발밑이 갈라진다!');
-        else if (event.skill === 'shove') host.callout('하겔이 방패를 앞세운다! 옆으로 비켜라');
-        else if (event.skill === 'wall' && run.count <= 2) host.callout('하겔이 방패를 땅에 박는다 · 옆이나 뒤로 돌아라');
+        else if (event.skill === 'shove') host.callout('거인이 방패를 앞세운다! 옆으로 비켜라');
+        else if (event.skill === 'wall' && run.count <= 2) host.callout('거인이 방패를 땅에 박는다 · 옆이나 뒤로 돌아라');
         break;
       case 'spike-hero':
         host.dust(event.at.x, event.at.y, 8, now, 60);
@@ -184,19 +184,19 @@ export class HagelTrial implements Encounter<Enemy> {
         host.shake(220, .006);
         host.sound?.('frost-crack');
         host.flash(0xcfe6f7, .25, 200);
-        if (event.by !== 'final' && event.count < HAGEL.cartHitsToFail) host.callout(`서리 수레에 금이 갔다 (${event.count}/${HAGEL.cartHitsToFail})`);
+        if (event.by !== 'final' && event.count < HAGEL.cartHitsToFail) host.callout(`수레에 금이 갔다 (${event.count}/${HAGEL.cartHitsToFail})`);
         break;
       case 'shaken':
-        host.callout('하겔의 자세가 흔들렸다!');
+        host.callout('거인의 자세가 흔들렸다!');
         break;
       case 'fail':
-        host.callout('하겔: 지키지 못했군. 다시.');
+        host.callout('거인: 지키지 못했군. 다시.');
         break;
       case 'restart':
-        host.callout('하겔이 다시 방패를 든다');
+        host.callout('거인이 다시 방패를 든다');
         break;
       case 'final':
-        host.callout('하겔이 수레를 향해 방패를 높이 든다! 수레 앞을 막아서라');
+        host.callout('거인이 수레를 향해 방패를 높이 든다! 수레 앞을 막아서라');
         break;
       case 'guarded':
         this.guardedAt = now;
