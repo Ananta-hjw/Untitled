@@ -5,7 +5,7 @@ import {
 } from '../../../story/quests.ts';
 import { chapterCanTalk, chapterNpcs, chapterSpots } from '../../../story/chapterOne.ts';
 import { chapterTwoNpcs, chapterTwoSpots } from '../../../story/chapterTwo.ts';
-import { MAPS, type MapId } from '../../../world/maps.ts';
+import { MAPS, isMapId, type MapId } from '../../../world/maps.ts';
 import type { NpcId } from '../../../world/npcs.ts';
 import type { Interactable } from '../../../world/interactables.ts';
 
@@ -92,10 +92,23 @@ export class QuestDirector {
     return chapterCanTalk(id, this.state) ? markerFor(id, this.state) : undefined;
   }
 
-  /** 문 안(`to`)에 지금 있는 사람들. 로웬 실내는 1장 배치에서, 나루·3장 실내는 2장 이후 배치에서 온다. */
-  peopleInside(to: MapId): NpcId[] {
+  /**
+   * 문 안(`to`)에 지금 있는 사람들(안쪽 문으로 이어지는 중첩 실내—예: 재너미 주막 안의 뒷방—까지 함께 본다).
+   * 로웬 실내는 1장 배치에서, 나루·3·4장 실내는 2장 이후 배치에서 온다.
+   */
+  peopleInside(to: MapId, seen: Set<MapId> = new Set()): NpcId[] {
+    if (seen.has(to)) return [];
+    seen.add(to);
     const map = MAPS[to];
-    return (map.interior ? chapterNpcs(map.npcs, this.state, to) : chapterTwoNpcs(this.state, to)).map(n => n.id);
+    const direct = (map.interior ? chapterNpcs(map.npcs, this.state, to) : chapterTwoNpcs(this.state, to)).map(n => n.id);
+    const nested: NpcId[] = [];
+    for (const spot of map.interactables) {
+      const next = spot.enter?.to;
+      if (next && isMapId(next) && next.startsWith('in-') && !seen.has(next)) {
+        nested.push(...this.peopleInside(next, seen));
+      }
+    }
+    return [...direct, ...nested];
   }
 
   /** 문 위 표시: 안에 있는 사람들의 표시 가운데 가장 앞서는 것(`MARKER_PRIORITY`) */
