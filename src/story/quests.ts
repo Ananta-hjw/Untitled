@@ -1772,10 +1772,12 @@ export const QUESTS: QuestDef[] = [
         bramLine('행렬은 북동쪽 길로 간다. 넌 남동쪽, 하얀 샘이지.'),
         hero('같이 와 줘서 고마웠어요. 브람 씨가 아니었으면 여기까지 못 왔어요.'),
         bramLine('…그 칼 버릇, 누구한테 배웠는지는 다음에 묻지.'),
+        bramLine('이건 오르사가 너 주라더라. 수레 덮개 덧대고 남은 가죽이다. 장갑이든 신발이든 손봐 둬.'),
         bramLine('뒤는 내가 맡는다. 넌 앞을 봐라.'),
       ] },
     ],
-    rewardXp: 1500, rewardGold: 500,
+    // 무두질한 가죽 한 장: 사용자가 정한 승급 재료 보상(손·발 승급, tools/equipment.test.mjs의 허용 목록).
+    rewardXp: 1500, rewardGold: 500, rewardItems: [{ id: 'tanned-leather', count: 1 }],
     // 역참의 정보상의 끝(브람)에 이어서 듣는다.
     offer: [bramLine('짐 꾸려 둬라. 떠날 때가 되면 내게 말하고.')],
     reminder: [bramLine('떠날 채비가 되면 말해라. 눈보라 고개는 해가 높을 때 넘어야 한다.')],
