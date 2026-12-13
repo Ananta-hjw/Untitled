@@ -5,6 +5,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
 from build_map_art import encode_ground_tiles
+from ground_patches import scatter
 
 ASSETS = Path(__file__).resolve().parents[1] / 'src/assets'
 SIZE = (3432, 2288)
@@ -12,25 +13,22 @@ SOURCE = ASSETS / 'chapter4/southeast-pass/ground.png'
 TARGET = ASSETS / 'maps/frost-ridge-road/ground.png'
 
 
-def surface(patch, low, mid, high):
-    tinted = ImageOps.colorize(ImageOps.grayscale(patch), low, high, mid,
-                               blackpoint=25, midpoint=120, whitepoint=225)
-    image = Image.new('RGB', SIZE)
-    w, h = tinted.size
-    mirror = ImageOps.mirror(tinted)
-    for y in range(0, SIZE[1], h):
-        for x in range(0, SIZE[0], w):
-            tile = mirror if x // w % 2 else tinted
-            if y // h % 2:
-                tile = ImageOps.flip(tile)
-            image.paste(tile, (x, y))
-    return image
+# 원화에서 길·빈터·어두운 가장자리를 뺀 풀밭과 흙 빈터 (원화 픽셀 좌표)
+GRASS = [(260, 20, 1496, 280), (1000, 30, 1496, 500), (40, 440, 330, 990), (40, 760, 1496, 990)]
+DIRT = [(420, 400, 880, 680)]
+
+
+def surface(source, regions, seed, low, mid, high):
+    """원화 조각을 무작위로 흩어 맵 전체를 덮고(거울 반복 무늬 없이) 눈·흙 빛으로 물들인다."""
+    patches = scatter(source, regions, SIZE, patch=256, step=100, seed=seed)
+    return ImageOps.colorize(ImageOps.grayscale(patches), low, high, mid,
+                             blackpoint=25, midpoint=120, whitepoint=225)
 
 
 def main():
     with Image.open(SOURCE) as source:
-        snow = surface(source.crop((45, 25, 1510, 225)), '#606b6b', '#a8b3b6', '#e3e6df')
-        dirt = surface(source.crop((696, 424, 975, 568)), '#696455', '#a99d88', '#d1c3a8')
+        snow = surface(source, GRASS, 41, '#606b6b', '#a8b3b6', '#e3e6df')
+        dirt = surface(source, DIRT, 42, '#696455', '#a99d88', '#d1c3a8')
 
     mask = Image.new('L', SIZE)
     draw = ImageDraw.Draw(mask)
