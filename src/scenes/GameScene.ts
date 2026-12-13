@@ -2009,12 +2009,13 @@ export class GameScene extends Phaser.Scene {
         if (this.traveling || this.menuOpen() || this.opening || !this.player?.alive) return;
         this.enterDoor(door);
       },
-      practice: import.meta.env.DEV ? {
+      // 보스 연습은 APK(정식 빌드)에서도 항상 보인다(사용자 요청).
+      practice: {
         bosses: BOSS_PRACTICES.map(p => ({ id: p.id, label: `${p.chapter} · ${p.name}` })),
         active: () => this.bossPractice.active?.name,
         start: id => this.startBossPractice(id as BossPracticeId),
         end: () => this.endBossPractice(),
-      } : undefined,
+      },
     };
   }
 
