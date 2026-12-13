@@ -1,6 +1,7 @@
 import orsaPortrait from '../assets/characters/orsa/dialogue-768.webp?url';
 import hannaPortrait from '../assets/characters/hanna/dialogue-768.webp?url';
 import pioPortrait from '../assets/characters/pio/dialogue-768.webp?url';
+import magdaPortrait from '../assets/characters/magda/dialogue-768.webp?url';
 import hagelPortrait from '../assets/chapter4/hagel/dialogue-768.webp?url';
 import Phaser from 'phaser';
 import gordPortrait from '../assets/chapter4/main2/characters/gord/dialogue.webp?url';
@@ -71,6 +72,7 @@ const PORTRAITS: Record<Portrait, { key: string; url: string }> = {
   hanna: { key: 'portrait-hanna', url: hannaPortrait },
   orsa: { key: 'portrait-orsa', url: orsaPortrait },
   hagel: { key: 'portrait-hagel', url: hagelPortrait },
+  magda: { key: 'portrait-magda', url: magdaPortrait },
   gord: { key: 'portrait-gord', url: gordPortrait },
   'tavern-keeper': { key: 'portrait-tavern-keeper', url: tavernPortrait },
   toma: { key: 'portrait-toma', url: tomaPortrait },
@@ -130,6 +132,7 @@ const PORTRAIT_WIDTH = 220;
 export function preloadDialogue(scene: Phaser.Scene, map: MapId): void {
   preloadChapterFourSideArt(scene, map);
   for (const { key, url } of Object.values(PORTRAITS)) {
+    if (key === PORTRAITS.magda.key && map !== 'in-jaeneomi-apothecary') continue;
     if (key === PORTRAITS.hagel.key && map !== 'blizzard-pass') continue;
     if (!scene.textures.exists(key)) scene.load.image(key, url);
   }

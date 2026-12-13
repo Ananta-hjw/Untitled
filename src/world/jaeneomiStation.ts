@@ -1,4 +1,4 @@
-import { borrowFerryRoom } from './ferryInteriors.ts';
+import { reuseFerryRoomLayout } from './ferryInteriors.ts';
 import { ferryTexture } from './ferryVillage.ts';
 import type { Interactable } from './interactables.ts';
 import type { GameMap, Point } from './maps.ts';
@@ -35,16 +35,17 @@ export const STATION_CART_WIDTH = 270;
 export const stationCartFootprint = (p: Point) => ({ x: p.x, y: p.y - 30, rx: Math.round(STATION_CART_WIDTH * .42), ry: 40 });
 
 /** 그림의 세로/가로 비율 (src/assets/maps/willow-village/objects.json) */
-const ASPECT: Partial<Record<WillowObjectId, number>> = {
-  'willow-station': 680 / 1024, 'willow-inn': 755 / 1024, 'willow-store': 742 / 1024, 'willow-dona-house': 745 / 1024, 'willow-house': 736 / 1024,
+type StationBuildingId = WillowObjectId | 'jaeneomi-apothecary';
+const ASPECT: Partial<Record<StationBuildingId, number>> = {
+  'willow-station': 680 / 1024, 'willow-inn': 755 / 1024, 'willow-store': 742 / 1024, 'jaeneomi-apothecary': 745 / 1024, 'willow-house': 736 / 1024,
 };
 
-interface StationBuilding { id: WillowObjectId; label: string; x: number; y: number; width: number }
+interface StationBuilding { id: StationBuildingId; label: string; x: number; y: number; width: number }
 
 export const STATION_BUILDINGS: StationBuilding[] = [
   { id: 'willow-station', label: '재너미 역참', x: 1500, y: 960, width: 760 },
   { id: 'willow-inn', label: '주막', x: 2500, y: 1000, width: 640 },
-  { id: 'willow-dona-house', label: '약방', x: 3000, y: 1150, width: 440 },
+  { id: 'jaeneomi-apothecary', label: '약방', x: 3000, y: 1150, width: 440 },
   { id: 'willow-store', label: '', x: 1620, y: 2140, width: 520 },
   { id: 'willow-house', label: '', x: 400, y: 900, width: 400 },
 ];
@@ -60,7 +61,12 @@ const tree = (frame: 'oak' | 'pine', x: number, y: number, width: number): Villa
   ({ frame, x, y, width, footprint: { rx: Math.round(width * .11), ry: Math.round(width * .075) } });
 
 const PROPS: VillageProp[] = [
-  ...STATION_BUILDINGS.map((b): VillageProp => ({ frame: b.id, texture: b.id === 'willow-station' ? 'jaeneomi-station-building' : b.id === 'willow-inn' ? 'jaeneomi-tavern-building' : willowTexture(b.id), x: b.x, y: b.y, width: b.width, ...(b.label ? { label: b.label } : {}) })),
+  ...STATION_BUILDINGS.map((b): VillageProp => ({
+    frame: b.id,
+    texture: b.id === 'jaeneomi-apothecary' ? b.id : b.id === 'willow-station' ? 'jaeneomi-station-building'
+      : b.id === 'willow-inn' ? 'jaeneomi-tavern-building' : willowTexture(b.id),
+    x: b.x, y: b.y, width: b.width, ...(b.label ? { label: b.label } : {}),
+  })),
   tree('pine', 900, 260, 240), tree('pine', 1350, 230, 230), tree('pine', 2750, 250, 240), tree('pine', 3250, 420, 230),
   tree('pine', 160, 2150, 230), tree('pine', 3260, 2150, 240), tree('pine', 2300, 2180, 220), tree('pine', 3300, 1500, 220),
   { frame: 'well', texture: ferryTexture('well'), ...STATION_WELL, width: 150, footprint: { rx: 54, ry: 26 } },
@@ -181,12 +187,14 @@ const APOTHECARY_OUTSIDE: Point = { x: 2996, y: 1193 };
 export const APOTHECARY_BED_SPOT: Interactable = { id: 'heal-jaeneomi', x: 1010, y: 640, radius: 75, markerHeight: 150 };
 /** 마그다가 서는 자리 (약재 카운터 뒤) */
 export const APOTHECARY_KEEPER_SPOT: Point = { x: 420, y: 495 };
+/** 치료 중 마그다가 서는 침대 왼쪽 통로. */
+export const APOTHECARY_TREATMENT_SPOT: Point = { x: 910, y: 605 };
 
 /**
- * 재너미 약방: 원화가 아직 없어 나루 약초 가게의 바닥 원화를 빌린다.
+ * 재너미 약방: 전용 바닥 원화 위에 약초 가게와 같은 통로와 출입구를 쓴다.
  * 왼쪽은 약재 선반과 카운터, 오른쪽은 치료 침대 둘. 침대 발치에서 치료받을 수 있다.
  */
-const apothecary = borrowFerryRoom('herbalist-shop', APOTHECARY_ID, '재너미 약방',
+const apothecary = reuseFerryRoomLayout('herbalist-shop', APOTHECARY_ID, '재너미 약방',
   { to: 'jaeneomi-station', at: { x: APOTHECARY_OUTSIDE.x, y: APOTHECARY_OUTSIDE.y + 85 }, label: '나가기' }, [
     ['herb-shelf', 291, 461, 223, 91, 29], ['herb-counter', 375, 572, 244, 107, 31],
     ['herb-box', 233, 711, 126, 50, 24], ['cupboard', 1290, 458, 172, 67, 25],

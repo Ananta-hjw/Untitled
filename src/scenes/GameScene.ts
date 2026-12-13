@@ -3416,6 +3416,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     this.heroHurt.clinic(this.stats.maxHp);
+    this.stages.clinicTreated();
     this.player.setMaxHp(this.stats.maxHp + this.heroHurt.herb, true);
     const refilled = this.refillFlask();
     this.drawHud();

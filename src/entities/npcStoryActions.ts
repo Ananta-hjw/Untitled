@@ -46,6 +46,8 @@ import innRiverUrl from '../assets/characters/fog-innkeeper/river-wake.webp?url'
 import innRiverData from '../assets/characters/fog-innkeeper/river-wake-frames.json';
 import fisherDaughterUrl from '../assets/characters/fisher-daughter/testimony.webp?url';
 import fisherDaughterData from '../assets/characters/fisher-daughter/testimony-frames.json';
+import magdaTreatmentUrl from '../assets/characters/magda/tend-patient.webp?url';
+import magdaTreatment from '../assets/characters/magda/tend-patient-frames.json';
 import herbalistUrl from '../assets/characters/herbalist-elder/tend-patient.webp?url';
 import herbalistData from '../assets/characters/herbalist-elder/tend-patient-frames.json';
 
@@ -329,6 +331,10 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
   'herbalist-elder': { ...pondSeated('pond-villager-d', seatedVillagersUrl, seatedVillagersData), ...Object.fromEntries(herbalistData.frames.map(frame => [frame.name, {
     key: 'npc-herbalist-elder-tend', url: herbalistUrl, frames: [frame], fps: 0, bodyHeight: 350, onTalk: 'keep' as const,
   }])) },
+  magda: {
+    'tend-patient': { key: 'npc-magda-tend', url: magdaTreatmentUrl, frames: magdaTreatment.frames,
+      fps: 2, bodyHeight: magdaTreatment.bodyHeight, onTalk: 'keep', loop: false },
+  },
   'bell-ringer': {
     caught: bellCaught,
     'head-bowed': { ...specialAction('bell-ringer', 'head-bowed', 296), onTalk: 'keep' },

@@ -9116,3 +9116,64 @@ test('4장 서브 원화가 조사·대화·인벤토리에서 나온다', { tim
     return { main, purchase, gold: s.inventory.gold };
   })()`), { main: [], purchase: ['side-shoeless-teamster'], gold: 60 });
 });
+
+test('재너미 약방 전용 원화와 마그다 치료·걷기 시트를 재생한다', { timeout: 110000 }, async () => {
+  await load('jaeneomi-station');
+  const index = QUESTS.findIndex(q => q.id === 'station-informant');
+  const quests = Object.fromEntries(QUESTS.slice(0, index).filter(q => q.main)
+    .map(q => [q.id, { status: 'done', count: 1, ...(q.steps ? { step: q.steps.length - 1 } : {}) }]));
+  quests['station-informant'] = { status: 'active', step: 1, count: 0 };
+  const storageKey = 'untitled-rpg.quests';
+  const previous = await evaluate(`__saves.getItem('${storageKey}')`);
+  try {
+    await evaluate(`__saves.setItem('${storageKey}', ${JSON.stringify(serializeQuests(quests))})`);
+    await load('jaeneomi-station');
+    const outside = await evaluate(`(() => {
+      const s = __game.scene.getScene('game');
+      const building = s.children.getByName('village-prop-jaeneomi-apothecary');
+      const door = s.interactables.find(i => i.id === 'door-jaeneomi-apothecary');
+      return { art: building.texture.key, width: building.displayWidth, to: door.enter.to };
+    })()`);
+    assert.deepEqual(outside, { art: 'jaeneomi-apothecary', width: 440, to: 'in-jaeneomi-apothecary' });
+
+    await load('in-jaeneomi-apothecary');
+    const inside = await evaluate(`(() => {
+      const s = __game.scene.getScene('game');
+      const ground = s.children.getByName('map-art-background');
+      const magda = s.npcs.find(n => n.def.id === 'magda');
+      const start = { x: magda.x, y: magda.y };
+      const idle = magda.figure.texture.key;
+      const directions = ['down-left','down-right','up-left','up-right'].every(d =>
+        ['0','1','2','3'].every(i => s.textures.get('npc-magda-diagonal').has(d + '-' + i)));
+      const bed = s.interactables.find(i => i.id === 'heal-jaeneomi');
+      let time = performance.now();
+      const tick = (n) => { for (let i = 0; i < n; i++) s.update(time += 25, 25); };
+      s.player.placeAt(magda.spot.x, magda.spot.y + 20);
+      s.openDialogue(magda.spot);
+      const portrait = s.dialogue.portrait.texture.key;
+      while (s.dialogue.isOpen) s.dialogue.advance();
+      s.storyChoice.accept();
+      const counter = magda.figure.frame.name;
+      tick(70);
+      s.player.placeAt(bed.x, bed.y);
+      s.player.hp = 1;
+      s.openDialogue(bed);
+      const treatedAtBed = magda.x > 850 && magda.figure.frame.name === 'unroll-bandage';
+      const healed = s.player.hp > 1;
+      tick(25);
+      const herbs = magda.figure.frame.name;
+      tick(50);
+      const walks = magda.walking && magda.figure.texture.key === 'npc-magda-cardinal';
+      tick(200);
+      const returned = magda.x === start.x && magda.y === start.y && !magda.walking;
+      return { art: ground.texture.key, size: [ground.displayWidth, ground.displayHeight], idle, directions,
+        portrait, counter, treatedAtBed, healed, herbs, walks, returned };
+    })()`);
+    assert.deepEqual(inside, { art: 'map-art-in-jaeneomi-apothecary', size: [1536, 1024], idle: 'npc-magda-idle',
+      directions: true, portrait: 'portrait-magda', counter: 'unroll-bandage', treatedAtBed: true, healed: true,
+      herbs: 'offer-herbs', walks: true, returned: true });
+  } finally {
+    await evaluate(previous === null ? `__saves.removeItem('${storageKey}')`
+      : `__saves.setItem('${storageKey}', ${JSON.stringify(previous)})`);
+  }
+});

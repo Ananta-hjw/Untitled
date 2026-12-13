@@ -14,7 +14,7 @@ import { talkOffer } from '../src/story/talkOffers.ts';
 import { doorLock } from '../src/world/interactionButton.ts';
 import { ITEMS } from '../src/items/inventory.ts';
 import { MAPS, findExit, walkable } from '../src/world/maps.ts';
-import { APOTHECARY_BED_SPOT, APOTHECARY_ID, CART_ARRIVALS, CART_SPOTS, RAZEN_MAP_TABLE, STATION_ENTRY } from '../src/world/jaeneomiStation.ts';
+import { APOTHECARY_BED_SPOT, APOTHECARY_ID, APOTHECARY_TREATMENT_SPOT, CART_ARRIVALS, CART_SPOTS, RAZEN_MAP_TABLE, STATION_ENTRY } from '../src/world/jaeneomiStation.ts';
 import { MESSAGE_BOX, POST_BREACH, POST_COURT, POST_ENTRY } from '../src/world/messengerPost.ts';
 
 const doneUpTo = id => Object.fromEntries(QUESTS.slice(0, QUESTS.findIndex(q => q.id === id) + 1)
@@ -209,12 +209,14 @@ test('4장의 치료소: 역참 약방에 들어가면 마그다가 있고, 침�
   const station = MAPS['jaeneomi-station'];
   const door = station.interactables.find(i => i.enter?.to === APOTHECARY_ID);
   assert.ok(door, '역참 바깥의 약방 문');
+  assert.ok(station.props.some(p => p.texture === 'jaeneomi-apothecary'), '전용 약방 외관');
   const room = MAPS[APOTHECARY_ID];
   assert.equal(walkable(room, door.enter.at.x, door.enter.at.y), true, '약방에 들어서는 자리');
   const out = room.interactables.find(i => i.enter?.to === 'jaeneomi-station');
   assert.ok(out && open('jaeneomi-station')(out.enter.at.x, out.enter.at.y), '약방에서 나가는 자리');
   assert.equal(walkable(room, APOTHECARY_BED_SPOT.x, APOTHECARY_BED_SPOT.y), true, '치료받기 자리');
   assert.ok(APOTHECARY_BED_SPOT.id.startsWith('heal-'));
+  assert.equal(walkable(room, APOTHECARY_TREATMENT_SPOT.x, APOTHECARY_TREATMENT_SPOT.y), true, '마그다가 치료하는 자리');
   // 행렬이 역참에 닿은 뒤로는 늘, 「서리 수레」를 마친 뒤에도 마그다가 약방을 지킨다.
   assert.deepEqual(chapterFourNpcs(atStep(0), APOTHECARY_ID).map(n => n.id), []);
   for (const state of [atStep(1), atStep(10), continueMainQuest(doneUpTo('station-informant')), doneUpTo('frost-cart')]) {
@@ -223,7 +225,7 @@ test('4장의 치료소: 역참 약방에 들어가면 마그다가 있고, 침�
     const spot = talkSpot(npcs[0]);
     assert.equal(walkable(room, spot.x, spot.y), true, '마그다에게 말을 거는 자리');
     assert.ok(Math.hypot(spot.x - APOTHECARY_BED_SPOT.x, spot.y - APOTHECARY_BED_SPOT.y) > 220, '마그다와 침대 자리는 떨어져 있다');
-    assert.ok(chapterFourDialogue('magda', state)?.length, '마그다의 평소 대사');
+    assert.equal(chapterFourDialogue('magda', state)?.[0].portrait, 'magda');
     assert.deepEqual(talkOffer('npc-magda', APOTHECARY_ID, state, undefined), { kind: 'heal', healer: 'magda' });
   }
 });

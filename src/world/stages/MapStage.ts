@@ -67,6 +67,7 @@ export interface MapStage {
   dialogueUpdate?(elapsedMs: number): void;
   inspectionLine?(spot: InspectSpot, index: number): void;
   talked?(talk: StageTalk): void;
+  clinicTreated?(): void;
   destroy?(): void;
 }
 

@@ -49,7 +49,7 @@ function npcArtRoot(skin: NpcSkin): string {
   if (skin.startsWith('deserter-')) return `../assets/chapter4/caravan/deserters/${skin.at(-1)}`;
   return `../assets/characters/${skin}`;
 }
-const FRONT_IDLE = new Set<NpcSkin>(['kaya', 'ren', 'toma', 'gord', 'pio', 'hanna', 'orsa']);
+const FRONT_IDLE = new Set<NpcSkin>(['kaya', 'ren', 'toma', 'gord', 'magda', 'pio', 'hanna', 'orsa']);
 const SHEET_URLS = import.meta.glob<string>('../assets/{characters,chapter4/main2/characters}/*/walk_*-60.webp', { eager: true, query: '?url', import: 'default' });
 const FRAME_DATA = import.meta.glob<WalkData>('../assets/{characters,chapter4/main2/characters}/*/walk_frames.json', { eager: true, import: 'default' });
 const IDLE_URLS = import.meta.glob<string>('../assets/{characters,chapter4/main2/characters,chapter4/caravan/deserters}/*/sd_idle-256.webp', { eager: true, query: '?url', import: 'default' });

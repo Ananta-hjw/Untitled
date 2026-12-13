@@ -1,0 +1,23 @@
+{
+  "bodyHeight": 510,
+  "frames": [
+    {
+      "name": "unroll-bandage",
+      "x": 0,
+      "y": 0,
+      "w": 532,
+      "h": 532,
+      "originX": 0.442669,
+      "originY": 0.984962
+    },
+    {
+      "name": "offer-herbs",
+      "x": 532,
+      "y": 0,
+      "w": 532,
+      "h": 532,
+      "originX": 0.389098,
+      "originY": 0.988722
+    }
+  ]
+}

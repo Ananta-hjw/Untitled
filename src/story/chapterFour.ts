@@ -146,7 +146,7 @@ export const TAVERN_KEEPER: NpcDef = { id: 'tavern-keeper', name: '주막 주인
  * 약방 의원 마그다: 눈보라 고개로 나가는 길목에서 약방을 지킨다. 4장의 치료소(로웬 치유소의 에일라와 같은 치료).
  * 싸우지 않는다. 전용 그림이 아직 없어 나루 약초 가게 할머니의 걷기 그림을 빌리고, 초상화는 없다.
  */
-export const MAGDA: NpcDef = { id: 'magda', visualSkin: 'herbalist-elder', name: '마그다', role: '재너미 약방', x: APOTHECARY_KEEPER_SPOT.x, y: APOTHECARY_KEEPER_SPOT.y, height: 126, talkOffset: 105, dialogue: 'npc-magda', facing: 'down' };
+export const MAGDA: NpcDef = { id: 'magda', name: '마그다', role: '재너미 약방', x: APOTHECARY_KEEPER_SPOT.x, y: APOTHECARY_KEEPER_SPOT.y, height: 126, talkOffset: 105, dialogue: 'npc-magda', facing: 'down' };
 export const RAZEN: NpcDef = { id: 'razen', name: '라젠', role: '정보상', x: RAZEN_SPOT.x, y: RAZEN_SPOT.y, height: 152, dialogue: 'npc-razen', facing: 'down-right' };
 
 /** 4장 사람들의 그림을 미리 불러 둘 때 쓰는 목록 */
@@ -382,7 +382,7 @@ const gord = (text: string): DialogueLine => ({ speaker: '고드', portrait: 'go
 const toma = (text: string): DialogueLine => ({ speaker: '토마', portrait: 'toma', text });
 const keeper = (text: string): DialogueLine => ({ speaker: '주막 주인', portrait: 'tavern-keeper', text });
 /** 마그다는 초상화가 아직 없다. */
-const magda = (text: string): DialogueLine => ({ speaker: '마그다', text });
+const magda = (text: string): DialogueLine => ({ speaker: '마그다', portrait: 'magda', text });
 const razen = (text: string): DialogueLine => ({ speaker: '라젠', portrait: 'razen', text });
 
 export const CHAPTER_FOUR_INSPECTIONS: Record<string, DialogueLine[]> = {

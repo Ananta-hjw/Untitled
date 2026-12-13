@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import apothecaryExterior from '../../assets/chapter4/main2/apothecary/exterior.webp?url';
 import tavernExterior from '../../assets/chapter4/main2/post-village/objects/tavern.webp?url';
 import stationExterior from '../../assets/chapter4/main2/post-village/objects/station.webp?url';
 import moleMound from '../../assets/chapter4/main2/monsters/snowdrift-mole/mound-small.webp?url';
@@ -11,7 +12,7 @@ import {
 } from '../../story/chapterFour';
 import { GOAT_SLOPE, scatteredNamesStep } from '../../story/chapterFourSides';
 import { columnLeftStation } from '../../story/frostCart';
-import { APOTHECARY_BED_SPOT, BACKROOM_DOOR, STATION_CART_WIDTH, STATION_FURNITURE, type StationRoomId } from '../jaeneomiStation';
+import { APOTHECARY_BED_SPOT, APOTHECARY_KEEPER_SPOT, APOTHECARY_TREATMENT_SPOT, BACKROOM_DOOR, STATION_CART_WIDTH, STATION_FURNITURE, type StationRoomId } from '../jaeneomiStation';
 import { MESSAGE_BOX, POST_BREACH, POST_COURT, POST_WALLS } from '../messengerPost';
 import { loadStageImage, placeCart, syncChapterFourPeople } from './frostRidge';
 import type { MapStage, StageDefinition } from './MapStage';
@@ -29,6 +30,9 @@ function preloadProps(scene: Phaser.Scene, area: 'tavern' | 'messenger-outpost',
 
 /** 자리로 걸어가는 빠르기 (수레를 끌고 가니 조금 느리다) */
 const WALK_SPEED = .8;
+const TREATMENT_DURATION_MS = 1400;
+const RETURN_FROM_BED = [{ x: 540, y: 605 }, { x: 540, y: 495 }, APOTHECARY_KEEPER_SPOT];
+const TREATMENT_WALK_SPEED = 1.45;
 
 /** 그림을 불러 둘 사람들 (역참의 실내 맵에서도 쓴다) */
 export const STATION_PEOPLE: StageDefinition = {
@@ -67,7 +71,39 @@ export const STATION_PEOPLE: StageDefinition = {
 /** 재너미 약방(4장의 치료소) 침대 발치: 치료받기 (로웬 치유소 침대와 같다. 저장하지 않음) */
 export const APOTHECARY_BED: StageDefinition = {
   id: 'apothecary-bed',
-  create: () => ({ spots: () => [{ ...APOTHECARY_BED_SPOT }] }),
+  create(ctx) {
+    let treatmentUntil: number | undefined;
+    let returning = false;
+    return {
+      spots: () => [{ ...APOTHECARY_BED_SPOT }],
+      clinicTreated() {
+        const magda = ctx.npcById('magda');
+        if (!magda?.setStoryAction('tend-patient')) return;
+        const bed = APOTHECARY_BED_SPOT;
+        if (Math.hypot(ctx.hero.x - bed.x, ctx.hero.y - bed.y) <= bed.radius) {
+          magda.placeAt(APOTHECARY_TREATMENT_SPOT.x, APOTHECARY_TREATMENT_SPOT.y);
+        }
+        returning = false;
+        treatmentUntil = ctx.now + TREATMENT_DURATION_MS;
+      },
+      update(now) {
+        if (treatmentUntil === undefined && !returning) return;
+        const magda = ctx.npcById('magda');
+        if (returning && !magda?.walking) {
+          returning = false;
+          magda?.release();
+        }
+        if (treatmentUntil === undefined || now < treatmentUntil) return;
+        treatmentUntil = undefined;
+        if (!magda || magda.currentStoryAction !== 'tend-patient') return;
+        magda.setStoryAction();
+        if (magda.x !== APOTHECARY_KEEPER_SPOT.x || magda.y !== APOTHECARY_KEEPER_SPOT.y) {
+          magda.walkTo(RETURN_FROM_BED, TREATMENT_WALK_SPEED);
+          returning = true;
+        }
+      },
+    };
+  },
 };
 
 /** 재너미 역참: 행렬의 수레 셋, 수레를 자리로 이끄는 사람들, 초소 언덕으로 오르는 북쪽 길 막기 */
@@ -76,6 +112,7 @@ export const STATION_STAGE: StageDefinition = {
   preload(scene) {
     loadStageImage(scene, CART, wagonUrl);
     loadStageImage(scene, 'jaeneomi-tavern-building', tavernExterior);
+    loadStageImage(scene, 'jaeneomi-apothecary', apothecaryExterior);
     loadStageImage(scene, 'jaeneomi-station-building', stationExterior);
     preloadNpcs(scene, [...CHAPTER_FOUR_CAST]);
   },

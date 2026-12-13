@@ -82,6 +82,10 @@ export class StageHost {
     for (const stage of this.stages) stage.inspectionLine?.(spot, index);
   }
 
+  clinicTreated(): void {
+    for (const stage of this.stages) stage.clinicTreated?.();
+  }
+
   talked(talk: StageTalk): void {
     for (const stage of this.stages) stage.talked?.(talk);
   }
