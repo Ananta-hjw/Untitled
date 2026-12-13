@@ -1,6 +1,6 @@
 {
   "monster": "slime",
-  "referenceArea": 33458.0,
+  "referenceArea": 33458,
   "bounds": {
     "left": -196.7009772045635,
     "top": -263.16004772727206,
@@ -17,12 +17,12 @@
       "loop": true
     },
     "walk": {
-      "fps": 8,
+      "fps": 7.5,
       "poses": [
+        0,
         1,
         2,
-        3,
-        2
+        3
       ],
       "source": "walk",
       "loop": true
@@ -678,7 +678,7 @@
       "w": 243,
       "h": 226,
       "originX": 0.487654,
-      "originY": 1.0,
+      "originY": 1,
       "scale": 0.984554
     },
     {

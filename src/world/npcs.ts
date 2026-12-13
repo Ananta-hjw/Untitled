@@ -130,6 +130,16 @@ export function walkPose(distance: number, height: number, poses: readonly numbe
   return poses[Math.floor(Math.max(0, distance) / perPose) % poses.length];
 }
 
+/**
+ * 빠른 추종·전투 이동 시 걷기 사이클이 과속(18fps+)되어 발이 허둥거리는 현상을 막기 위해
+ * 한 프레임에 누적되는 보폭 거리를 최대 maxFps 기준으로 완만하게 제한한다.
+ */
+export function capWalkStep(moved: number, dt: number, height: number, posesLen: number, maxFps = 10.5): number {
+  if (moved <= 0 || dt <= 0 || posesLen <= 0) return Math.max(0, moved);
+  const perPose = (NPC_STEP_RATIO * height * 2) / posesLen;
+  return Math.min(moved, perPose * maxFps * dt);
+}
+
 export type Direction8 = 'down' | 'down-right' | 'right' | 'up-right' | 'up' | 'up-left' | 'left' | 'down-left';
 
 const DIRECTIONS: Direction8[] = ['right', 'down-right', 'down', 'down-left', 'left', 'up-left', 'up', 'up-right'];
@@ -139,6 +149,22 @@ export function direction8(dx: number, dy: number, fallback: Direction8 = 'down'
   if (dx === 0 && dy === 0) return fallback;
   const index = Math.round(Math.atan2(dy, dx) / (Math.PI / 4));
   return DIRECTIONS[(index + 8) % 8];
+}
+
+/**
+ * 연속 이동 중 45° 경계에서 방향이 덜덜 깜박이는 현상을 막기 위한 히스테리시스 포함 8방향 판정.
+ * 현재 방향(previous)의 중심각에서 ±marginDeg 안쪽이면 기존 방향을 유지한다.
+ */
+export function direction8Smooth(dx: number, dy: number, previous: Direction8, marginDeg = 28): Direction8 {
+  if (dx === 0 && dy === 0) return previous;
+  const angle = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
+  const prevIdx = DIRECTIONS.indexOf(previous);
+  if (prevIdx >= 0) {
+    const prevAngle = prevIdx * 45;
+    const diff = Math.abs((angle - prevAngle + 540) % 360 - 180);
+    if (diff <= marginDeg) return previous;
+  }
+  return DIRECTIONS[Math.round(angle / 45) % 8];
 }
 
 /**
