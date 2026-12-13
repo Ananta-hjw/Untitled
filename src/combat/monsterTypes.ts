@@ -4,9 +4,7 @@ import { STAGGER } from './stagger.ts';
 export type MonsterKind = keyof typeof MONSTERS;
 export type EnemyKey = Exclude<MonsterKind, 'slime'> | 'slime-green' | 'slime-blue' | 'retainer-ash';
 /** 아직 전용 그림이 없어 다른 종류의 그림을 빌려 쓰는 적 (그림이 생기면 여기서 빼면 된다) */
-export const BORROWED_ART: Partial<Record<MonsterKind, MonsterKind>> = {
-  'hagel': 'bram-duelist',
-};
+export const BORROWED_ART: Partial<Record<MonsterKind, MonsterKind>> = {};
 /** 이 종류가 실제로 그리는 그림의 종류 */
 export const ownArt = (kind: MonsterKind): MonsterKind => BORROWED_ART[kind] ?? kind;
 
@@ -105,7 +103,7 @@ export const MONSTERS = {
   'bram-duelist': { name: '늙은 용병', hp: 380, damage: 14, defense: 1.2, xp: 0, height: 158, speed: 210, rank: 'elite', stagger: 16,
     windupMs: 340, strikeMs: 110, returnMs: 190, recoverMs: 260, color: 0x8c7a62 },
   // 4장 메인 3 하겔의 시험 (combat/hagelTrial.ts): 쓰러뜨릴 수 없는 거인 사령관. 체력은 깎이지 않고 사건(encounters/HagelTrial.ts)이
-  // 자리와 몸짓을 정한다. 전용 그림이 없어 늙은 용병(브람)의 걷기 그림을 크게, 얼음빛으로 빌린다.
+  // 자리와 방패 기술 자세를 정한다.
   'hagel': { name: '하겔', hp: 9999, damage: 30, defense: 9, xp: 0, height: 300, speed: 95, rank: 'elite', stagger: 99,
     windupMs: 900, strikeMs: 200, returnMs: 300, recoverMs: 1200, color: 0x9fc4dc },
   // 1장 보스. 레벨 7에서 체력 1000·공격력 41·방어 1.2·노란 게이지 15 (combat/bossPattern.ts의 고속 연쇄 돌진·부식 패턴을 쓴다)

@@ -1432,7 +1432,7 @@ export class Enemy {
   }
 
   /** 싸움이 정한 자리에 세우고 그쪽을 보게 하고, 걷기·서기 그림을 게임 시계로 넘긴다 */
-  script(at: { x: number; y: number }, facing: { x: number; y: number }, walking: boolean, dtMs: number): void {
+  script(at: { x: number; y: number }, facing: { x: number; y: number }, walking: boolean, dtMs: number, pose?: { name: string; index: number }): void {
     const c = this.character;
     c.setPosition(at.x, at.y);
     c.setDepth(at.y);
@@ -1440,6 +1440,8 @@ export class Enemy {
     const sprite = c.sprite;
     if (!(sprite instanceof MonsterSprite)) return;
     sprite.snapFacing(facing.x, facing.y);
+    if (pose) sprite.showPose(pose.name, pose.index);
+    else sprite.endPose();
     sprite.advance(dtMs);
   }
 

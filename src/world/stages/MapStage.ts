@@ -61,6 +61,10 @@ export interface MapStage {
   plannedRoad?(quests: QuestState): { readonly at: Point; readonly label: string } | undefined;
   layout?(width: number): void;
   dialoguePoses?(talk: StageTalk): readonly (string | undefined)[] | undefined;
+  /** 말하는 사람 이외의 장면 동작. 대화가 닫히면 undefined를 받는다. */
+  dialogueCue?(talk: StageTalk): ((line?: number) => void) | undefined;
+  /** 대화 시간(ms). 전투와 이동의 시계는 정지한다. */
+  dialogueUpdate?(elapsedMs: number): void;
   inspectionLine?(spot: InspectSpot, index: number): void;
   talked?(talk: StageTalk): void;
   destroy?(): void;

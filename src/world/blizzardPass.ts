@@ -4,8 +4,7 @@ import type { VillageProp } from './villageLayout.ts';
 
 /**
  * 눈보라 고개 (4장 메인 3 「서리 수레」, docs/story-chapter4.md).
- * 재너미 역참 동쪽, 행렬이 북쪽으로 넘어가는 마지막 고개. 아직 전용 원화가 없어 공용 바닥(3432×2288)을 하얗게 물들이고
- * 나무와 바위를 소품으로 얹는다. 눈사태 길의 눈더미, 얼어붙은 여울, 서리 수레는 world/stages/blizzardPass.ts가 그린다.
+ * 재너미 역참 동쪽, 행렬이 북쪽으로 넘어가는 마지막 고개. 전용 바닥 원화 위에 눈사태와 여울의 상태별 소품을 얹는다.
  *
  *  - 서쪽: 재너미 역참에서 들어오는 어귀와 눈사태 길. 북쪽 비탈에서 눈더미가 무너져 내리는 자리 셋(AVALANCHE_ZONES),
  *    그 길 남쪽에 수레를 숨길 바위 그늘 셋.
@@ -108,7 +107,6 @@ export const BLIZZARD_PASS: GameMap = {
   buildings: [],
   obstacles: STREAM_BANKS,
   npcs: [],
-  groundTint: 0xf0f4f8,
   spawn: BLIZZARD_ENTRY,
   enemies: [
     // 서리 늑대와 바위 등딱지 (눈사태 길과 여울, 결계 자리는 비운다)

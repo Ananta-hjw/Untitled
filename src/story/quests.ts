@@ -285,13 +285,13 @@ const kayaLine = (text: string): DialogueLine => ({ speaker: '카야', portrait:
 const odelLine = (text: string): DialogueLine => ({ speaker: '오델', portrait: 'odel', text });
 // 4장 (story/chapterFour.ts). 피오와 탈영병은 아직 초상화가 없다.
 const bramLine = (text: string): DialogueLine => ({ speaker: '브람', portrait: 'bram', text });
-const pioLine = (text: string): DialogueLine => ({ speaker: '피오', text });
+const pioLine = (text: string): DialogueLine => ({ speaker: '피오', portrait: 'pio', text });
 const desertLine = (text: string): DialogueLine => ({ speaker: '굶주린 탈영병', text });
 // 4장 메인 2: 고드·한나·오르사·주막 주인은 아직 초상화가 없다.
 const gordLine = (text: string): DialogueLine => ({ speaker: '고드', portrait: 'gord', text });
 const tomaLine = (text: string): DialogueLine => ({ speaker: '토마', portrait: 'toma', text });
-const hannaLine = (text: string): DialogueLine => ({ speaker: '한나', text });
-const orsaLine = (text: string): DialogueLine => ({ speaker: '오르사', text });
+const hannaLine = (text: string): DialogueLine => ({ speaker: '한나', portrait: 'hanna', text });
+const orsaLine = (text: string): DialogueLine => ({ speaker: '오르사', portrait: 'orsa', text });
 const keeperLine = (text: string): DialogueLine => ({ speaker: '주막 주인', portrait: 'tavern-keeper', text });
 const razenLine = (text: string): DialogueLine => ({ speaker: '라젠', portrait: 'razen', text });
 

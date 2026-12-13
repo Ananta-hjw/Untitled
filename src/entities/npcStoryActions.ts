@@ -1,3 +1,5 @@
+import bramMarkUrl from '../assets/chapter4/bram/shield-mark.webp?url';
+import bramMark from '../assets/chapter4/bram/shield-mark-frames.json';
 import type Phaser from 'phaser';
 import type { NpcSkin } from '../world/npcs';
 import type { DialogueId } from '../story/dialogues';
@@ -181,6 +183,7 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
   })),
   razen: markedFrames('npc-razen-reveal-die', revealDieUrl, revealDie, revealDie.frames[0].bodyHeight),
   bram: {
+    ...measuredPoses('npc-bram-shield-mark', bramMarkUrl, bramMark.frames),
     ...measuredPoses('npc-bram-orders', bramOrdersUrl, bramOrders.frames.slice(3)),
     ...bramCombatPoses('attack_cardinal.png', bramAttackUrl),
     ...bramCombatPoses('defense-orders.png', bramDefenseUrl),

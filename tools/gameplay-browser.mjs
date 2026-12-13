@@ -8890,3 +8890,158 @@ test('4장 원화는 지도·실내·몬스터 기술에 연결된다', { timeou
     wolf: 'monster-frost-wolf-walk_cardinal', cart: 'column-overturned-wagon', track: 'column-convoy-wheel-tracks' });
 
 });
+
+test('서리 수레 시험에서 하겔 시트와 효과, 수레 상태, 초상화를 표시한다', { timeout: 120000 }, async () => {
+  await load('blizzard-pass');
+  const index = QUESTS.findIndex(q => q.id === 'frost-cart');
+  const quests = Object.fromEntries(QUESTS.slice(0, index).filter(q => q.main)
+    .map(q => [q.id, { status: 'done', count: 1, ...(q.steps ? { step: q.steps.length - 1 } : {}) }]));
+  const saved = serializeQuests({ ...quests, 'frost-cart': { status: 'active', count: 0, step: 7 } });
+  await evaluate(`__saves.setItem('untitled-rpg.quests', ${JSON.stringify(saved)}); true`);
+  await load('blizzard-pass');
+  const frames = await evaluate(`(async () => {
+    const s = __game.scene.getScene('game');
+    const { HAGEL_TRIAL_ENCOUNTER } = await import('/src/scenes/game/encounters/HagelTrial.ts');
+    const { BLIZZARD_STAGE } = await import('/src/world/stages/blizzardPass.ts');
+    const { HAGEL } = await import('/src/combat/hagelTrial.ts');
+    const { BOSS } = await import('/src/combat/bossPattern.ts');
+    const { hagelGuardSteps } = await import('/src/story/frostCart.ts');
+    const trial = s.encounters.get(HAGEL_TRIAL_ENCOUNTER);
+    const stage = s.stages.get(BLIZZARD_STAGE);
+    const cart = s.children.getByName('blizzard-frost-cart');
+    const now = s.now + 3000;
+    const hero = s.player;
+    hero.placeAt(2690, 1570);
+    trial.afterHero(now, .016);
+    trial.afterHero(now + BOSS.warningMs + 1, .016);
+    const { run, hagel } = trial;
+    if (!run || !hagel) throw Error('하겔의 시험이 시작되지 않았다');
+    const sprite = hagel.character.sprite;
+    const normal = cart.frame.name;
+    const walk = [];
+    for (const [x, y] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]) {
+      hagel.script(run.hagel, { x, y }, true, 130);
+      walk.push(sprite.image.texture.key + '/' + sprite.image.frame.name);
+    }
+    hagel.script(run.hagel, { x: 1, y: 1 }, false, 0);
+    const idle = sprite.image.texture.key;
+    const at = now + 6000;
+    const line = { from: { x: 2400, y: 1160 }, dir: { x: 1, y: 0 }, length: 540 };
+    const wall = { center: { x: 2740, y: 1250 }, along: { x: 1, y: 0 }, length: 600, thickness: 64 };
+    const pairs = [
+      [{ skill: 'wall', at, facing: line.dir }, at + 300],
+      [{ skill: 'spikes', at, line, stop: 400, resolved: 'hero' }, at + HAGEL.spikes.telegraphMs + 290],
+      [{ skill: 'rise', at, wall }, at + HAGEL.rise.telegraphMs],
+      [{ skill: 'shove', at, line }, at + HAGEL.shove.windupMs + 80],
+    ];
+    const skills = pairs.map(([cast, time]) => {
+      run.cast = cast; run.wall = undefined; run.phase = 'fight';
+      trial.afterHero(time, .08);
+      stage.update(time);
+      return [sprite.image.frame.name, s.children.getAll('name', 'hagel-shield-effect')
+        .filter(o => o.visible).map(o => o.frame.name)];
+    });
+    run.cartHits = 1; run.phase = 'fight'; run.cast = undefined; run.wall = undefined;
+    trial.afterHero(at + 5000, .016); stage.update(at + 5000);
+    const cracked = cart.frame.name;
+    run.cartHits = 3; run.phase = 'failed'; run.phaseAt = at + 5000;
+    trial.afterHero(at + 5001, .016); stage.update(at + 5001);
+    const failed = cart.frame.name;
+    trial.afterHero(at + 5100 + HAGEL.resetMs, .016); stage.update(at + 5100 + HAGEL.resetMs);
+    const reset = cart.frame.name;
+    stage.crumbleFrostCart(at + 9000); stage.update(at + 9300);
+    const collapse = cart.visible && cart.frame.name;
+    stage.update(at + 10500);
+    const faded = !cart.visible;
+    const lines = hagelGuardSteps().find(step => step.type === 'say').lines;
+    s.dialogue.open(lines);
+    const portraits = new Set();
+    for (let i = 0; i < 25 && s.dialogue.isOpen; i++) {
+      if (s.dialogue.portrait.visible) portraits.add(s.dialogue.portrait.texture.key);
+      s.dialogue.advance();
+    }
+    return { walk, idle, skills, normal, cracked, failed, reset, collapse, faded, portrait: portraits.has('portrait-hagel') };
+  })()`);
+  assert.equal(new Set(frames.walk).size, 8);
+  assert.ok(frames.walk.every(name => /^monster-hagel-walk_(cardinal|diagonal)\/walk-/.test(name)));
+  assert.equal(frames.idle, 'monster-hagel-idle');
+  for (const [i, [pose, effects]] of frames.skills.entries()) {
+    assert.match(pose, new RegExp(`^hagel-${['wall','spikes','rise','shove'][i]}-down-right-[012]$`));
+    assert.ok(effects.length && effects.every(name => name.startsWith(`effect-${i}-`)), pose);
+  }
+  assert.deepEqual([frames.normal, frames.cracked, frames.failed, frames.reset, frames.collapse, frames.faded, frames.portrait],
+    ['intact', 'cracked', 'broken', 'intact', 'broken', true, true]);
+});
+
+test('눈보라 고개와 하얀 샘 갈림길 원화가 퀘스트 단계에 맞춰 나온다', { timeout: 150000 }, async () => {
+  const index = QUESTS.findIndex(q => q.id === 'frost-cart');
+  const prior = Object.fromEntries(QUESTS.slice(0, index).filter(q => q.main)
+    .map(q => [q.id, { status: 'done', count: 1, ...(q.steps ? { step: q.steps.length - 1 } : {}) }]));
+  const visit = async (map, step) => {
+    const saved = serializeQuests({ ...prior, 'frost-cart': { status: 'active', count: 0, step } });
+    await evaluate(`__saves.setItem('untitled-rpg.quests', ${JSON.stringify(saved)}); true`);
+    await load(map);
+  };
+  await load('blizzard-pass');
+  await visit('blizzard-pass', 3);
+  const snowy = await evaluate(`(async () => {
+    const s = __game.scene.getScene('game');
+    const { BLIZZARD_STAGE } = await import('/src/world/stages/blizzardPass.ts');
+    const stage = s.stages.get(BLIZZARD_STAGE);
+    const find = name => s.children.getByName(name);
+    const view = { now: 0, cart: { x: 800, y: 1300 }, buried: false, zone: 0, warning: .7, falling: 0, piles: [] };
+    stage.avalanche(view); stage.update(0);
+    const warning = find('blizzard-avalanche-plume').frame.name;
+    stage.avalanche({ ...view, warning: 0, falling: .8, buried: true, piles: [{ zone: 1, age: 30 }] }); stage.update(30);
+    const effects = ['blizzard-avalanche-plume','blizzard-avalanche-buried','blizzard-avalanche-deposit-1']
+      .map(name => [find(name).frame.name, find(name).visible]);
+    const ground = s.children.getAll('name', 'map-art-background');
+    return { warning, effects, ford: find('blizzard-stream').frame.name,
+      blocked: !s.walkArea.contains(2050, 1240),
+      native: ground.length === 6 && ground.every(o => o.scaleX === 1 && o.scaleY === 1),
+      leather: s.textures.exists('icon:items/tanned-leather') };
+  })()`);
+  assert.deepEqual(snowy, { warning: 'warning-1', effects: [['fall-1', true], ['buried-cart-snow', true], ['deposit', true]],
+    ford: 'thin-ice', blocked: true, native: true, leather: true });
+
+  await visit('blizzard-pass', 6);
+  const pushing = await evaluate(`(() => {
+    const s = __game.scene.getScene('game');
+    const npc = s.npcs.find(n => n.def.id === 'orsa');
+    const prop = s.children.getByName('blizzard-hero-push');
+    const ford = s.children.getByName('blizzard-stream').frame.name;
+    s.openDialogue(npc.spot);
+    const portrait = s.dialogue.portrait.texture.key;
+    for (let i = 0; i < 12 && s.dialogue.index < 2; i++) s.dialogue.advance();
+    const began = prop.visible && !s.player.visible && prop.frame.name === 'push-brace';
+    let t = performance.now();
+    for (let i = 0; i < 45; i++) __game.headlessStep(t += 25, 25);
+    const drove = prop.visible && prop.frame.name !== 'push-brace';
+    for (let i = 0; i < 7 && s.dialogue.index < 3; i++) s.dialogue.advance();
+    return { ford, portrait, began, drove, restored: s.player.visible && !prop.visible };
+  })()`);
+  assert.deepEqual(pushing, { ford: 'roped', portrait: 'portrait-orsa', began: true, drove: true, restored: true });
+
+  await visit('blizzard-pass', 9);
+  const mark = await evaluate(`(() => {
+    const s = __game.scene.getScene('game');
+    const bram = s.npcs.find(n => n.def.id === 'bram');
+    s.openDialogue(bram.spot);
+    const frames = new Set();
+    for (let i = 0; i < 11; i++) { frames.add(bram.currentStoryAction); s.dialogue.advance(); }
+    return [...frames].filter(f => f?.startsWith('mark-'));
+  })()`);
+  assert.deepEqual(mark, ['mark-covered', 'mark-revealed']);
+
+  await visit('white-spring-fork', 10);
+  const fork = await evaluate(`(() => {
+    const s = __game.scene.getScene('game');
+    const ground = s.children.getAll('name', 'map-art-background');
+    const pio = s.npcs.find(n => n.def.id === 'pio');
+    s.openDialogue(pio.spot);
+    return { native: ground.length === 6 && ground.every(o => o.texture.key.startsWith('map-art-white-spring-fork')
+      && o.scaleX === 1 && o.scaleY === 1), portrait: s.dialogue.portrait.texture.key,
+      hanna: s.textures.exists('portrait-hanna') };
+  })()`);
+  assert.deepEqual(fork, { native: true, portrait: 'portrait-pio', hanna: true });
+});

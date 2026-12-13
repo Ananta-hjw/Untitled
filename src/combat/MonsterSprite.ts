@@ -18,6 +18,12 @@ import riverIdleUrl from '../assets/chapter2/river-fish-hunter/sd_idle.webp?url'
 import foundryShotUrl from '../assets/chapter2/foundry-waterdrop-mushroom/projectile.webp?url';
 import keeperShotFrame from '../assets/monsters/channel-keeper/projectile_frame.json';
 import blinkFrames from '../assets/monsters/blink-fairy/blink-frames.json';
+import hagelWalk from '../assets/chapter4/hagel/walk_frames.json';
+import hagelShield from '../assets/chapter4/hagel/shield-skills-frames.json';
+import hagelCardinalUrl from '../assets/chapter4/hagel/walk_cardinal-60.webp?url';
+import hagelDiagonalUrl from '../assets/chapter4/hagel/walk_diagonal-60.webp?url';
+import hagelShieldUrl from '../assets/chapter4/hagel/shield-skills.webp?url';
+import hagelIdleUrl from '../assets/chapter4/hagel/sd_idle.webp?url';
 import executionerMotion from '../assets/monsters/corrosion-executioner/skill-motion-frames.json';
 
 const SPECIAL_ATLASES = {
@@ -31,7 +37,7 @@ interface Frame {
   name: string; animation: string; direction: string; pose: number; sheet: string;
   x: number; y: number; w: number; h: number; originX: number; originY: number; scale: number;
 }
-interface FrameData { animations?: { walk: { fps: number; poses: number[] } }; frames: Frame[]; bounds: { top: number; bottom: number }; sheets: Record<string, { width: number; height: number }> }
+interface FrameData { animations?: { walk: { fps: number; poses: number[] } }; frames: Frame[]; sheets: Record<string, { width: number; height: number }> }
 const DATA = import.meta.glob<FrameData>('../assets/{monsters,chapter4/main2/monsters}/*/animation_frames.json', { eager: true, import: 'default' });
 const URLS = import.meta.glob<string>('../assets/{monsters,chapter4/main2/monsters}/*/*.webp', { eager: true, query: '?url', import: 'default' });
 const FOUNDRY_URLS = import.meta.glob<string>('../assets/chapter2/foundry-waterdrop-mushroom/*.webp',
@@ -64,7 +70,26 @@ const keyFor = (kind: MonsterArt, sheet: string) => `monster-${kind}-${sheet.rep
 const monsterArtPath = (kind: MonsterArt): string => kind === 'snow-mole' ? '../assets/chapter4/main2/monsters/snowdrift-mole'
   : kind === 'rock-shell' ? '../assets/chapter4/main2/monsters/rock-shell'
     : `../assets/monsters/${kind}`;
-const frameData = (kind: MonsterArt): FrameData | undefined => DATA[`${monsterArtPath(kind === 'foundry-waterdrop-mushroom' ? 'waterdrop-mushroom' : kind)}/animation_frames.json`];
+// 이동 시트와 방패 시트는 원본 배율에 맞춘 좌표를 각각 갖고 있다.
+const HAGEL_ART_URLS: Record<string, string> = {
+  'walk_cardinal.png': hagelCardinalUrl,
+  'walk_diagonal.png': hagelDiagonalUrl,
+  'shield-skills.png': hagelShieldUrl,
+};
+const HAGEL_SKILLS = ['wall', 'spikes', 'rise', 'shove'] as const;
+const HAGEL_ART: FrameData = {
+  sheets: { ...hagelWalk.sheets, 'shield-skills.png': { width: 1536, height: 1024 } },
+  frames: [
+    ...hagelWalk.frames.map(f => ({ ...f, name: `walk-${f.name}`, animation: 'walk' })),
+    ...hagelShield.frames.map((f, index) => {
+      const skill = HAGEL_SKILLS[index % HAGEL_SKILLS.length];
+      const pose = Math.floor(index / HAGEL_SKILLS.length);
+      return { ...f, animation: skill, pose, sheet: 'shield-skills.png', direction: 'down-right',
+        name: `hagel-${skill}-down-right-${pose}`, scale: 1 };
+    }),
+  ],
+};
+const frameData = (kind: MonsterArt): FrameData | undefined => kind === 'hagel' ? HAGEL_ART : DATA[`${monsterArtPath(kind === 'foundry-waterdrop-mushroom' ? 'waterdrop-mushroom' : kind)}/animation_frames.json`];
 export const SNOW_MOLE_MOUND = { travel: 'monster-snow-mole-mound-small', mark: 'monster-snow-mole-mound-warning' } as const;
 const idleKey = (kind: MonsterKind) => keyFor(kind, 'idle');
 /**
@@ -137,6 +162,7 @@ export function preloadMonsters(scene: Phaser.Scene, spawns: readonly { key: Ene
       if (!scene.textures.exists(idleKey(kind))) scene.load.image(idleKey(kind), riverIdleUrl);
       continue;
     }
+    if (kind === 'hagel' && !scene.textures.exists(idleKey(kind))) scene.load.image(idleKey(kind), hagelIdleUrl);
     if (kind === 'snow-mole') {
       for (const [phase, key] of Object.entries(SNOW_MOLE_MOUND)) {
         const file = phase === 'travel' ? 'mound-small' : 'mound-warning';
@@ -154,7 +180,7 @@ export function preloadMonsters(scene: Phaser.Scene, spawns: readonly { key: Ene
       if (scene.textures.exists(key)) continue;
       const file = sheet.replace('.png', '.webp');
       const url = kind === 'foundry-waterdrop-mushroom' ? FOUNDRY_URLS[`../assets/chapter2/${kind}/${file}`]
-        : URLS[`${monsterArtPath(kind)}/${file}`];
+        : kind === 'hagel' ? HAGEL_ART_URLS[sheet] : URLS[`${monsterArtPath(kind)}/${file}`];
       scene.load.image(key, url);
     }
     const special = specialAtlas(kind);
@@ -482,7 +508,10 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
     const cardinal = this.frames.get(`${name}-${side}-${index}`);
     if (cardinal) return { frame: cardinal, flip: false };
     const only = this.frames.get(`${name}-down-left-${index}`);
-    return only ? { frame: only, flip: this.direction.includes('right') } : undefined;
+    if (only) return { frame: only, flip: this.direction.includes('right') };
+    if (this.kind !== 'hagel') return undefined;
+    const right = this.frames.get(`${name}-down-right-${index}`);
+    return right && { frame: right, flip: this.direction.includes('left') };
   }
 
   endStrike(): void {
@@ -581,8 +610,16 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
       const texture = this.scene.textures.get(keyFor(this.art, f.sheet));
       const source = this.sheetData.sheets[f.sheet];
       const sx = texture.getSourceImage().width / source.width, sy = texture.getSourceImage().height / source.height;
-      this.image.setTexture(texture.key, f.name).setOrigin(f.originX, f.originY)
+      const originX = this.kind === 'hagel' && posed.flip ? 1 - f.originX : f.originX;
+      this.image.setTexture(texture.key, f.name).setOrigin(originX, f.originY)
         .setScale(this.scale0 * f.scale / sx, this.scale0 * f.scale / sy).setFlipX(posed.flip);
+      return;
+    }
+    if (this.kind === 'hagel' && this.motion === 'idle' && this.direction.startsWith('down')) {
+      const key = idleKey(this.kind);
+      const frame = this.scene.textures.getFrame(key);
+      this.image.setTexture(key).setOrigin(.5, 1)
+        .setScale(MONSTERS.hagel.height / frame.cutHeight).setFlipX(this.direction.endsWith('left'));
       return;
     }
     const flight = this.kind === 'fog-crow' || this.kind === 'blink-fairy';

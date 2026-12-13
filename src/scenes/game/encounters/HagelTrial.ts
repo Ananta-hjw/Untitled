@@ -7,7 +7,7 @@
 import { insideArena } from '../../../combat/bossArena.ts';
 import { BOSS } from '../../../combat/bossPattern.ts';
 import { HAGEL, HagelTrialRun, keepWallSide } from '../../../combat/hagelTrial.ts';
-import type { HagelEvent } from '../../../combat/hagelTrial.ts';
+import type { HagelCast, HagelEvent } from '../../../combat/hagelTrial.ts';
 import { hagelGuardSteps, hagelTrialActive } from '../../../story/frostCart.ts';
 import { HAGEL_ARENA, HAGEL_RISE } from '../../../world/blizzardPass.ts';
 import type { Enemy } from '../../../combat/Enemy';
@@ -15,6 +15,15 @@ import type { Encounter, EncounterDefinition, EncounterHost } from './Encounter'
 
 /** 수레 앞을 막아선 뒤 수레가 흩어지는 것을 보여 주고 연출로 넘어가기까지 (ms) */
 const GUARD_PAUSE_MS = 1700;
+
+function skillPose(cast: HagelCast, elapsed: number): number {
+  switch (cast.skill) {
+    case 'wall': return elapsed < 220 ? 0 : elapsed < HAGEL.wall.holdMs - 240 ? 1 : 2;
+    case 'spikes': return elapsed < HAGEL.spikes.telegraphMs ? 0 : elapsed < HAGEL.spikes.telegraphMs + 350 ? 1 : 2;
+    case 'rise': return elapsed < HAGEL.rise.telegraphMs * .55 ? 0 : 1;
+    case 'shove': return cast.endAt !== undefined ? 2 : elapsed < HAGEL.shove.windupMs ? 0 : 1;
+  }
+}
 
 export class HagelTrial implements Encounter<Enemy> {
   run?: HagelTrialRun;
@@ -79,12 +88,18 @@ export class HagelTrial implements Encounter<Enemy> {
       const back = keepWallSide(run.wall, hero);
       if (back && host.walkable(back.x, back.y)) host.placeHero(back);
     }
-    hagel.script(run.hagel, run.facing, run.walking, dt * 1000);
+    const elapsed = run.castElapsed(now);
+    const spawnedWall = run.wall && run.wall.until - now > HAGEL.rise.holdMs - 230;
+    const pose = run.phase === 'guarded' ? { name: 'hagel-shove', index: 1 }
+      : run.phase === 'final' && !run.walking ? { name: 'hagel-shove', index: 0 }
+      : run.cast ? { name: `hagel-${run.cast.skill}`, index: skillPose(run.cast, elapsed) }
+      : spawnedWall ? { name: 'hagel-rise', index: 2 } : undefined;
+    hagel.script(run.hagel, run.facing, run.walking, dt * 1000, pose);
     const final = run.phase === 'final' ? Math.min(1, (now - run.phaseAt) / HAGEL.final.windupMs) : undefined;
     host.holdoutBar(run.phase === 'final' ? 1 : run.progress, '서리 수레 지키기',
       run.phase === 'final' ? '수레 앞을 막아서라' : `수레 ${HAGEL.cartHitsToFail - run.cartHits}/${HAGEL.cartHitsToFail}`);
     painter?.trial({
-      now, hagel: run.hagel, facing: run.facing, cast: run.cast, elapsed: run.castElapsed(now), wall: run.wall,
+      now, hagel: run.hagel, facing: run.facing, cast: run.cast, elapsed, wall: run.wall,
       cartHits: run.cartHits, final, failed: run.phase === 'failed',
     });
   }

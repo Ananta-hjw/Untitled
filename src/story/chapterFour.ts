@@ -369,9 +369,9 @@ export function chapterFourSpots(state: QuestState, map: MapId): Interactable[] 
 const hero = (text: string): DialogueLine => ({ speaker: HERO_NAME, portrait: 'hero-neutral', text });
 const scene = (speaker: string, text: string): DialogueLine => ({ speaker, text });
 const bram = (text: string): DialogueLine => ({ speaker: '브람', portrait: 'bram', text });
-const pio = (text: string): DialogueLine => ({ speaker: '피오', text });
-const hanna = (text: string): DialogueLine => ({ speaker: '한나', text });
-const orsa = (text: string): DialogueLine => ({ speaker: '오르사', text });
+const pio = (text: string): DialogueLine => ({ speaker: '피오', portrait: 'pio', text });
+const hanna = (text: string): DialogueLine => ({ speaker: '한나', portrait: 'hanna', text });
+const orsa = (text: string): DialogueLine => ({ speaker: '오르사', portrait: 'orsa', text });
 const deserter = (text: string): DialogueLine => ({ speaker: '굶주린 탈영병', text });
 const gord = (text: string): DialogueLine => ({ speaker: '고드', portrait: 'gord', text });
 const toma = (text: string): DialogueLine => ({ speaker: '토마', portrait: 'toma', text });

@@ -1,0 +1,64 @@
+{
+  "frames": [
+    {
+      "name": "warning-0",
+      "x": 0,
+      "y": 0,
+      "w": 512,
+      "h": 512,
+      "originX": 0.5,
+      "originY": 0.5,
+      "bodyHeight": 411
+    },
+    {
+      "name": "warning-1",
+      "x": 512,
+      "y": 0,
+      "w": 512,
+      "h": 512,
+      "originX": 0.5,
+      "originY": 0.5,
+      "bodyHeight": 428
+    },
+    {
+      "name": "fall-0",
+      "x": 1024,
+      "y": 0,
+      "w": 512,
+      "h": 512,
+      "originX": 0.5,
+      "originY": 0.5,
+      "bodyHeight": 461
+    },
+    {
+      "name": "fall-1",
+      "x": 0,
+      "y": 512,
+      "w": 512,
+      "h": 512,
+      "originX": 0.5,
+      "originY": 0.5,
+      "bodyHeight": 467
+    },
+    {
+      "name": "deposit",
+      "x": 512,
+      "y": 512,
+      "w": 512,
+      "h": 512,
+      "originX": 0.5,
+      "originY": 0.5,
+      "bodyHeight": 210
+    },
+    {
+      "name": "buried-cart-snow",
+      "x": 1024,
+      "y": 512,
+      "w": 512,
+      "h": 512,
+      "originX": 0.5,
+      "originY": 0.5,
+      "bodyHeight": 231
+    }
+  ]
+}

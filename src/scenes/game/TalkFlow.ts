@@ -62,6 +62,7 @@ export interface TalkHost<T extends TalkTarget, P extends TalkPerson> {
   /** 말 걸기 준비(사람을 세우고 주인공을 멈추고 버튼을 숨긴다). 말을 건 사람을 돌려준다. */
   prepareTalk(target: T): P | undefined;
   dialoguePoses(talk: FlowTalk<P>): readonly (string | undefined)[] | undefined;
+  dialogueCue?(talk: FlowTalk<P>): ((line?: number) => void) | undefined;
   showLines(lines: readonly DialogueLine[], onClose: () => void, onLine?: (index: number) => void): void;
   /** 지금 물약 한 모금의 회복량 (완료 보상·단계 보상 알림이 비교한다) */
   flaskHeal(): number;
@@ -138,12 +139,17 @@ export class TalkFlow<T extends TalkTarget, P extends TalkPerson> {
     // 대사 줄마다 바뀌는 몸짓(시아의 매듭, 종지기, 사라진 다섯의 증인)은 그 맵의 연출이 정한다.
     const talk: FlowTalk<P> | undefined = plan.npc ? { npc: plan.npc, person, result: plan.result } : undefined;
     const poses = talk ? host.dialoguePoses(talk) : undefined;
+    const cue = talk && host.dialogueCue?.(talk);
     const previousPose = person?.currentStoryAction;
     host.showLines(plan.lines, () => {
       if (poses) person?.setStoryAction(previousPose);
+      cue?.();
       if (person?.def.id === 'fishing-elder') person.setStoryAction(person.def.storyAction);
       this.run(target, plan.after, talk, host.flaskHeal());
-    }, poses ? index => person?.setStoryAction(poses[Math.min(index, poses.length - 1)]) : undefined);
+    }, poses || cue ? index => {
+      if (poses) person?.setStoryAction(poses[Math.min(index, poses.length - 1)]);
+      cue?.(index);
+    } : undefined);
   }
 
   /** 대화 상자가 닫힌 뒤 단계를 차례로 한다. */

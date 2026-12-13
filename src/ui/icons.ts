@@ -1,3 +1,4 @@
+import leatherUrl from '../assets/chapter4/frost-cart/tanned-leather.webp?url';
 import crestUrl from '../assets/chapter4/caravan/mercenary-crest.webp?url';
 import noteUrl from '../assets/chapter4/main2/items/razen-note.webp?url';
 import Phaser from 'phaser';
@@ -25,7 +26,7 @@ export function iconKey(group: IconGroup, id: string): string {
 }
 
 export function preloadIcons(scene: Phaser.Scene): void {
-  for (const [id, url] of [['mercenary-crest', crestUrl], ['razen-note', noteUrl]]) {
+  for (const [id, url] of [['mercenary-crest', crestUrl], ['razen-note', noteUrl], ['tanned-leather', leatherUrl]]) {
     const key = iconKey('items', id);
     if (!scene.textures.exists(key)) scene.load.image(key, url);
   }

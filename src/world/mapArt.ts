@@ -20,6 +20,8 @@ import postGround from '../assets/maps/messenger-post/ground.json';
 import campGround from '../assets/maps/refugee-camp/ground.webp?url';
 import tavernGround from '../assets/chapter4/main2/tavern/hall-ground.webp?url';
 import backroomArt from '../assets/chapter4/main2/tavern/backroom-ground.webp?url';
+import blizzardGround from '../assets/maps/blizzard-pass/ground.json';
+import forkGround from '../assets/maps/white-spring-fork/ground.json';
 import forestGround from '../assets/maps/west-forest/ground.json';
 import streamGround from '../assets/maps/east-stream/ground.json';
 import riverRoadGround from '../assets/maps/river-road/ground.json';
@@ -33,13 +35,13 @@ import type { GameMap } from './maps';
 
 const URLS: Record<string, string> = { 'refugee-camp': campGround, 'in-jaeneomi-tavern': tavernGround, 'in-jaeneomi-backroom': backroomArt, home, linea, chief, clinic, hall, store, smithy, inn, 'south-field': field, 'reed-swamp': swamp, 'abandoned-foundry': foundry, 'mist-island': island, 'east-bank': eastBank, 'willow-field': willowField };
 export const mapArtKey = (id: string): string => `map-art-${id}`;
-const tileUrls = import.meta.glob<string>('../assets/maps/{east-pass,ferry-village,river-road,willow-village,pilgrim-road,pond-village,pond-backwood,west-forest,east-stream,frost-ridge-road,jaeneomi-station,messenger-post}/ground-*.webp', { eager: true, query: '?url', import: 'default' });
+const tileUrls = import.meta.glob<string>('../assets/maps/{east-pass,ferry-village,river-road,willow-village,pilgrim-road,pond-village,pond-backwood,west-forest,east-stream,frost-ridge-road,jaeneomi-station,messenger-post,blizzard-pass,white-spring-fork}/ground-*.webp', { eager: true, query: '?url', import: 'default' });
 const interiorUrls = import.meta.glob<string>('../assets/maps/{ferry-village,willow-village}/interiors/rooms/*.webp', {
   eager: true, query: '?url', import: 'default',
 });
 interface GroundPiece { key: string; x: number; y: number; width: number; height: number }
 
-const tiledGround = new Map(Object.entries({ 'frost-ridge-road': ridgeGround, 'jaeneomi-station': stationGround, 'messenger-post': postGround, 'east-pass': passAssets.ground, 'ferry-village': ferryGround, 'river-road': riverRoadGround, 'willow-village': willowGround, 'pilgrim-road': pilgrimRoadGround, 'pond-village': pondGround, 'pond-backwood': backwoodGround, 'west-forest': forestGround, 'east-stream': streamGround })
+const tiledGround = new Map(Object.entries({ 'blizzard-pass': blizzardGround, 'white-spring-fork': forkGround, 'frost-ridge-road': ridgeGround, 'jaeneomi-station': stationGround, 'messenger-post': postGround, 'east-pass': passAssets.ground, 'ferry-village': ferryGround, 'river-road': riverRoadGround, 'willow-village': willowGround, 'pilgrim-road': pilgrimRoadGround, 'pond-village': pondGround, 'pond-backwood': backwoodGround, 'west-forest': forestGround, 'east-stream': streamGround })
   .map(([id, { sourceWidth, sourceHeight, tiles }]) => [id, {
     sourceWidth, sourceHeight,
     tiles: tiles.map(({ file, ...bounds }, index) => ({

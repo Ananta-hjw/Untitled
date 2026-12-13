@@ -1,3 +1,7 @@
+import orsaPortrait from '../assets/characters/orsa/dialogue-768.webp?url';
+import hannaPortrait from '../assets/characters/hanna/dialogue-768.webp?url';
+import pioPortrait from '../assets/characters/pio/dialogue-768.webp?url';
+import hagelPortrait from '../assets/chapter4/hagel/dialogue-768.webp?url';
 import Phaser from 'phaser';
 import gordPortrait from '../assets/chapter4/main2/characters/gord/dialogue.webp?url';
 import tavernPortrait from '../assets/chapter4/main2/characters/tavernkeeper/dialogue.webp?url';
@@ -62,6 +66,10 @@ import odelPortrait from '../assets/characters/odel/dialogue-768.webp?url';
 import renPortrait from '../assets/characters/ren/dialogue-768.webp?url';
 
 const PORTRAITS: Record<Portrait, { key: string; url: string }> = {
+  pio: { key: 'portrait-pio', url: pioPortrait },
+  hanna: { key: 'portrait-hanna', url: hannaPortrait },
+  orsa: { key: 'portrait-orsa', url: orsaPortrait },
+  hagel: { key: 'portrait-hagel', url: hagelPortrait },
   gord: { key: 'portrait-gord', url: gordPortrait },
   'tavern-keeper': { key: 'portrait-tavern-keeper', url: tavernPortrait },
   toma: { key: 'portrait-toma', url: tomaPortrait },
@@ -119,6 +127,7 @@ const PORTRAIT_WIDTH = 220;
 
 export function preloadDialogue(scene: Phaser.Scene, map: MapId): void {
   for (const { key, url } of Object.values(PORTRAITS)) {
+    if (key === PORTRAITS.hagel.key && map !== 'blizzard-pass') continue;
     if (!scene.textures.exists(key)) scene.load.image(key, url);
   }
   if (map === 'in-willow-station') preloadWillowQuestArt(scene, ['eila-note', 'fern-note']);

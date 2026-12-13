@@ -5,7 +5,7 @@ import type { VillageProp } from './villageLayout.ts';
  * 하얀 샘 갈림길 (4장 메인 3 「서리 수레」의 끝, docs/story-chapter4.md).
  * 눈보라 고개를 넘어 내려선 갈림길. 행렬은 북동쪽 길로, 시온은 남동쪽 하얀 샘 길로 갈라진다.
  * 두 길 너머는 아직 맵이 없어(5장) 이정표만 선다. 갈림길 쉼터(모닥불)는 메인 3을 마친 뒤 쉬어 가는 자리다.
- * 아직 전용 원화가 없어 공용 바닥을 눈빛으로 물들이고 나무와 바위, 이정표를 얹는다.
+ * 눈 덮인 들과 길을 그린 전용 바닥 위에 나무·바위·이정표를 얹는다.
  * 이 파일은 Phaser를 쓰지 않아 tools/maps.test.mjs가 직접 불러 검사한다.
  */
 
@@ -50,7 +50,6 @@ export const WHITE_SPRING_FORK: GameMap = {
   // 행렬의 수레는 행렬이 떠나기 전까지만 서 있어 연출(world/stages/blizzardPass.ts)이 장애물로 더한다.
   obstacles: [],
   npcs: [],
-  groundTint: 0xeef2f5,
   spawn: FORK_ENTRY,
   enemies: [],
   exits: [

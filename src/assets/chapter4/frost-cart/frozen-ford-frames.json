@@ -1,0 +1,24 @@
+{
+  "frames": [
+    {
+      "name": "thin-ice",
+      "x": 0,
+      "y": 0,
+      "w": 768,
+      "h": 1024,
+      "originX": 0.5,
+      "originY": 0.5,
+      "bodyHeight": 982
+    },
+    {
+      "name": "roped",
+      "x": 768,
+      "y": 0,
+      "w": 768,
+      "h": 1024,
+      "originX": 0.5,
+      "originY": 0.5,
+      "bodyHeight": 983
+    }
+  ]
+}

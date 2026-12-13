@@ -56,4 +56,5 @@ export interface Cast {
 /** 맵 연출이 만들어질 때 받는 것 */
 export interface StageContext extends Clock, StoryView, HeroView, Notices, Terrain, Cast {
   readonly scene: Phaser.Scene;
+  setHeroVisible(visible: boolean): void;
 }

@@ -70,6 +70,14 @@ export class StageHost {
     return this.first(stage => stage.dialoguePoses?.(talk));
   }
 
+  dialogueCue(talk: StageTalk): ((line?: number) => void) | undefined {
+    return this.first(stage => stage.dialogueCue?.(talk));
+  }
+
+  dialogueUpdate(elapsedMs: number): void {
+    for (const stage of this.stages) stage.dialogueUpdate?.(elapsedMs);
+  }
+
   inspectionLine(spot: InspectSpot, index: number): void {
     for (const stage of this.stages) stage.inspectionLine?.(spot, index);
   }

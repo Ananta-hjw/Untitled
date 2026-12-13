@@ -14,14 +14,14 @@ ASSETS = Path(__file__).resolve().parents[1] / 'src/assets'
 CHAPTER = ASSETS / 'chapter4'
 
 
-def webp(source, size=None, trim=False, target=None):
+def webp(source, size=None, trim=False, target=None, quality=88):
     with Image.open(source) as im:
         if trim:
             mask = im.convert('RGBA').getchannel('A').point(lambda a: 255 if a > 30 else 0)
             im = im.crop(mask.getbbox())
         if size:
             im.thumbnail(size, Image.Resampling.LANCZOS)
-        im.save(target or source.with_suffix('.webp'), quality=88, method=6)
+        im.save(target or source.with_suffix('.webp'), quality=quality, method=6)
         return im.size
 
 
@@ -72,6 +72,9 @@ def build():
     frame_sheet('hagel/shield-skills.png', 4, 3, [f'shield-{p}-{i}' for i in range(3) for p in range(4)])
     frame_sheet('hagel/shield-effects.png', 4, 3, [f'effect-{p}-{i}' for i in range(3) for p in range(4)], False)
     frame_sheet('hagel/frost-wagon.png', 3, 1, ['intact', 'cracked', 'broken'], False)
+    commander = ASSETS / 'commanders/hagel'
+    webp(commander / 'dialogue.png', (768, 768), target=CHAPTER / 'hagel/dialogue-768.webp', quality=90)
+    webp(commander / 'sd_idle.png', (512, 512), trim=True, target=CHAPTER / 'hagel/sd_idle.webp', quality=90)
     npcs.build('hagel', CHAPTER)
     for sheet in npcs.SHEETS:
         webp(CHAPTER / 'hagel' / sheet, (752, 752), target=CHAPTER / 'hagel' / (Path(sheet).stem + '-60.webp'))

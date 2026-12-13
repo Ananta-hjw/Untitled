@@ -936,6 +936,7 @@ export class GameScene extends Phaser.Scene {
       this.pauseButton.consumePress();
       this.characterButton?.consumePress();
       this.dialogue.update(step);
+      this.stages.dialogueUpdate(step);
       // 대화 키(E·Enter)와 공격 키(Space·J) 모두 넘기기로 쓴다.
       let advance = this.talkPressed();
       for (const key of this.attackKeys) {
@@ -1732,6 +1733,7 @@ export class GameScene extends Phaser.Scene {
       inspect: (target, spot, lines) => this.openInspection(target, spot, lines),
       prepareTalk: target => this.prepareTalk(target),
       dialoguePoses: talk => this.stages.dialoguePoses(talk),
+      dialogueCue: talk => this.stages.dialogueCue(talk),
       showLines: (lines, onClose, onLine) => {
         this.attackButton.setVisible(false);
         this.pauseButton.setVisible(false);
@@ -1924,6 +1926,7 @@ export class GameScene extends Phaser.Scene {
       get map() { return scene.map; },
       get quests() { return scene.quests; },
       get hero() { return scene.player ?? scene.map.spawn; },
+      setHeroVisible: visible => scene.player?.setVisible(visible),
       get previewing() { return !!scene.previewNpcGroup; },
       get npcs() { return scene.npcs; },
       npcById: id => scene.npcById(id),

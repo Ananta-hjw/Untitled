@@ -1,0 +1,24 @@
+{
+  "frames": [
+    {
+      "name": "mark-covered",
+      "x": 0,
+      "y": 0,
+      "w": 384,
+      "h": 512,
+      "originX": 0.5,
+      "originY": 0.949219,
+      "bodyHeight": 467
+    },
+    {
+      "name": "mark-revealed",
+      "x": 384,
+      "y": 0,
+      "w": 384,
+      "h": 512,
+      "originX": 0.5,
+      "originY": 0.949219,
+      "bodyHeight": 465
+    }
+  ]
+}

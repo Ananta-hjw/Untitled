@@ -18,6 +18,17 @@ test('방향별 몬스터 시트에는 실사용 WebP와 프레임 좌표가 있
     if (kind === 'river-fish-hunter') continue;
     // 그림을 빌려 쓰는 종류는 빌려 온 종류의 시트를 검사하고, 그 종류도 MONSTERS에 있어야 한다.
     if (BORROWED_ART[kind]) { assert.ok(MONSTERS[BORROWED_ART[kind]], kind); continue; }
+    if (kind === 'hagel') {
+      const root = new URL('../src/assets/chapter4/hagel/', import.meta.url);
+      const { frames } = JSON.parse(readFileSync(new URL('walk_frames.json', root)));
+      for (const direction of ['down', 'left', 'right', 'up', 'down-left', 'down-right', 'up-left', 'up-right']) {
+        assert.equal(frames.filter(f => f.direction === direction).length, 4);
+      }
+      for (const sheet of ['walk_cardinal-60', 'walk_diagonal-60', 'sd_idle', 'dialogue-768', 'shield-skills', 'shield-effects', 'frost-wagon']) {
+        assert.ok(existsSync(new URL(`${sheet}.webp`, root)), sheet);
+      }
+      continue;
+    }
     const foundry = kind === 'foundry-waterdrop-mushroom';
     const mainTwo = kind === 'snow-mole' ? 'snowdrift-mole' : kind === 'rock-shell' ? kind : undefined;
     const base = new URL(mainTwo ? `../src/assets/chapter4/main2/monsters/${mainTwo}/`
