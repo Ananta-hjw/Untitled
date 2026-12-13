@@ -682,7 +682,7 @@ export class Npc extends Phaser.GameObjects.Container {
 
   private showActionFrame(action: StoryAction, index: number, flip: boolean): void {
     const f = action.frames[index]!;
-    this.figure.setTexture(action.key, f.name).setFlipX(flip).setOrigin(flip ? 1 - f.originX : f.originX, f.originY)
+    this.figure.setAlpha(1).setY(0).setTexture(action.key, f.name).setFlipX(flip).setOrigin(flip ? 1 - f.originX : f.originX, f.originY)
       .setScale(this.def.height / action.bodyHeight);
   }
 
@@ -725,13 +725,15 @@ export class Npc extends Phaser.GameObjects.Container {
     }
     if (this.combatControlled && !combatWalk) { this.showCombat(this.fighter!.pose); return; }
     const frame = this.frames.get(`${this.direction}-${pose}`)!;
-    this.figure.setTexture(sheetKey(this.skin, frame.sheet), frame.name)
+    this.figure.setAlpha(1).setY(0)
+      .setTexture(sheetKey(this.skin, frame.sheet), frame.name)
       .setFlipX(false)
       .setOrigin(frame.originX, frame.originY)
       .setScale(this.scale0 * frame.scale);
   }
 
   private showCombat(pose: NpcCombatPose, now = this.scene.time.now): void {
+    this.figure.setAlpha(1).setY(0);
     if (this.skin === 'soldier' && pose === 'injured') {
       const variant = Math.abs(Math.round(this.def.x + this.def.y)) % fallenData.frames.length;
       const frame = fallenData.frames[variant];
@@ -758,10 +760,14 @@ export class Npc extends Phaser.GameObjects.Container {
     }
     const frame = combatData(this.skin)?.frames.find(f => f.name === pose);
     if (!frame) {
-      // 전투 그림이 없는 사람(빌린 걷기 그림, 카야)은 서 있는 그림으로 싸우되 노리는 쪽을 본다.
+      // 전투 그림이 없는 사람(빌린 걷기 그림, 카야, 브람의 쓰러짐)은 서 있는 그림으로 싸우되 노리는 쪽을 본다.
+      // 쓰러졌을 때는 한쪽 무릎을 꿇은 듯 낮추고 흐리게 표시해 전투 불능 상태를 알아볼 수 있게 한다.
       const f = this.fighter;
       if (f && (f.facingX || f.facingY)) this.direction = direction8(f.facingX, f.facingY, this.direction);
       this.showFrame(this.walk.idlePose, true);
+      if (pose === 'injured') {
+        this.figure.setAlpha(0.55).setY(16).setScale(this.figure.scaleX, this.figure.scaleY * 0.82);
+      }
       return;
     }
     this.figure.setTexture(`npc-${this.skin}-combat`, pose).setFlipX(this.fighter!.facingX < 0)

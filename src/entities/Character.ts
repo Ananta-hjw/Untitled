@@ -246,19 +246,32 @@ export class Character extends Phaser.GameObjects.Container {
       return;
     }
     // 레벨 글씨도 몸과 함께 사라진다(예전에는 몸이 사라진 뒤에도 남아 있었다).
+    const heavy = this.alwaysShowHpBar || this.sprite.displayHeight >= 180;
+    const fadeMs = heavy ? 520 : 380;
     this.scene.tweens.add({
       targets: this.levelTagText ? [this.sprite, this.shadow, this.levelTagText] : [this.sprite, this.shadow],
       alpha: 0,
-      duration: 380,
+      duration: fadeMs,
       ease: 'Quad.easeIn',
     });
-    this.scene.tweens.add({
-      targets: this.sprite,
-      scaleY: this.baseScale * 0.25,
-      scaleX: this.baseScale * 1.3,
-      duration: 380,
-      ease: 'Quad.easeIn',
-    });
+    if (heavy) {
+      // 키가 큰 정예·보스는 납작하게 찌그러뜨리지 않고 무릎이 꺾이듯 가라앉으며 사라진다.
+      this.scene.tweens.add({
+        targets: this.sprite,
+        y: 26,
+        scaleY: this.baseScale * 0.88,
+        duration: fadeMs,
+        ease: 'Quad.easeIn',
+      });
+    } else {
+      this.scene.tweens.add({
+        targets: this.sprite,
+        scaleY: this.baseScale * 0.25,
+        scaleX: this.baseScale * 1.3,
+        duration: fadeMs,
+        ease: 'Quad.easeIn',
+      });
+    }
   }
 
   revive(x: number, y: number): void {

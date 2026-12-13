@@ -72,6 +72,10 @@ export class ShatterSkill {
   cancel(): void {
     if (!this.swing.active) return;
     this.swing.cancel();
+    if (this.posed) {
+      this.posed = false;
+      this.host.player.endAttack();
+    }
     this.mark.clear();
   }
 

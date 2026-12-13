@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH_UI, VIEW_HEIGHT } from '../config';
+import { MENU_COLOR, drawMenuCard, drawMenuFrame, menuButton, menuText, placeMenuButton } from './menuSkin';
 
 /** 확인 대화창. 휴식 효과와 다음 시작 위치를 본 뒤 선택한다. 게임 시간은 멈춘다. */
 import type { ChoicePrompt } from '../story/choicePrompts';
@@ -35,16 +36,16 @@ export class StoryChoice {
 
   constructor(scene: Phaser.Scene, private readonly onClose: () => void) {
     this.scene = scene;
-    this.shade = scene.add.rectangle(0, 0, 10, VIEW_HEIGHT, 0x050e0b, 0.72).setOrigin(0).setScrollFactor(0)
+    this.shade = scene.add.rectangle(0, 0, 10, VIEW_HEIGHT, 0x080604, 0.72).setOrigin(0).setScrollFactor(0)
       .setDepth(DEPTH_UI + 60).setInteractive();
     this.panel = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH_UI + 61);
-    this.title = this.label('', 34, '#f7ebd0');
-    this.text = this.label('', 24, '#d3dfd5').setLineSpacing(14);
-    this.summary = this.label('', 25, '#f3e4be').setLineSpacing(24);
-    this.hint = this.label('', 19, '#b8cbbd');
-    this.yes = this.button(() => this.accept(), true);
-    this.no = this.button(() => this.cancel(), false);
-    for (let i = 0; i < MAX_OPTIONS; i++) this.options.push(this.button(() => this.choose(i), true));
+    this.title = menuText(scene, DEPTH_UI + 62, '', 34, MENU_COLOR.gold, true);
+    this.text = menuText(scene, DEPTH_UI + 62, '', 23, MENU_COLOR.ink).setLineSpacing(12);
+    this.summary = menuText(scene, DEPTH_UI + 62, '', 22, MENU_COLOR.gold, true).setLineSpacing(18);
+    this.hint = menuText(scene, DEPTH_UI + 62, '', 18, MENU_COLOR.muted);
+    this.yes = menuButton(scene, DEPTH_UI + 62, '', () => this.accept(), 24);
+    this.no = menuButton(scene, DEPTH_UI + 62, '', () => this.cancel(), 24);
+    for (let i = 0; i < MAX_OPTIONS; i++) this.options.push(menuButton(scene, DEPTH_UI + 62, '', () => this.choose(i), 23));
     this.hide();
   }
 
@@ -64,6 +65,7 @@ export class StoryChoice {
     this.picks = [];
     for (const object of this.objects()) object.setVisible(true);
     this.summary.setVisible(this.hasSummary);
+    for (const button of this.options) button.setVisible(false);
     this.layout(this.width || this.scene.scale.gameSize.width);
   }
 
@@ -119,32 +121,34 @@ export class StoryChoice {
     this.width = width;
     this.shade.setSize(width, VIEW_HEIGHT);
     this.shade.input?.hitArea.setSize(width, VIEW_HEIGHT);
+    if (!this.isOpen) return;
     const w = Math.min(860, width - 80), left = (width - w) / 2, top = 88, height = 544;
-    const g = this.panel.clear();
-    g.fillStyle(0x10271f, 0.99).fillRoundedRect(left, top, w, height, 18);
-    g.lineStyle(1, 0xcbb17c, 0.95).strokeRoundedRect(left, top, w, height, 18);
-    g.lineStyle(1, 0x6b8064, 0.5).lineBetween(left + 36, top + 100, left + w - 36, top + 100);
-    this.title.setPosition(left + 36, top + 35);
-    this.text.setPosition(left + 36, top + 128).setWordWrapWidth(w - 72);
+    const g = this.panel;
+    drawMenuFrame(g, left, top, w, height);
+    g.lineStyle(1, 0x574737).lineBetween(left + 36, top + 98, left + w - 36, top + 98);
+    this.title.setPosition(left + 36, top + 34);
+    this.text.setPosition(left + 36, top + 124).setWordWrapWidth(w - 72);
     if (this.hasSummary) {
-      g.fillStyle(0x203b2e, 1).fillRoundedRect(left + 28, top + 210, w - 56, 144, 10);
-      this.summary.setPosition(left + 48, top + 234).setWordWrapWidth(w - 96);
+      drawMenuCard(g, left + 28, top + 206, w - 56, 148, false);
+      this.summary.setPosition(left + 48, top + 228).setWordWrapWidth(w - 96);
     }
-    this.hint.setPosition(left + 36, top + 385).setWordWrapWidth(w - 72);
+    this.hint.setPosition(left + 36, top + 382).setWordWrapWidth(w - 72);
     const buttonWidth = (w - 88) / 2;
-    for (const button of [this.no, this.yes]) {
-      button.setFixedSize(buttonWidth, 84);
-      // 화면 너비에 맞춰 버튼을 늘릴 때 터치 영역도 함께 바꾼다.
-      button.input?.hitArea.setSize(buttonWidth, 84);
+    if (this.picks.length > 0) {
+      // 고르기: 두 줄 두 칸으로 이름 버튼을 놓는다.
+      this.options.forEach((button, i) => {
+        if (i >= this.picks.length) { button.setVisible(false); return; }
+        const cx = left + 36 + buttonWidth / 2 + (i % 2) * (16 + buttonWidth);
+        const cy = top + 180 + Math.floor(i / 2) * 98;
+        placeMenuButton(g, button, cx, cy, buttonWidth, 74, 'primary');
+      });
+      this.yes.setVisible(false);
+      placeMenuButton(g, this.no, left + w / 2, top + 474, Math.min(300, buttonWidth), 66, 'quiet');
+    } else {
+      for (const button of this.options) button.setVisible(false);
+      placeMenuButton(g, this.no, left + 36 + buttonWidth / 2, top + 474, buttonWidth, 72, 'quiet');
+      placeMenuButton(g, this.yes, left + 52 + buttonWidth + buttonWidth / 2, top + 474, buttonWidth, 72, 'primary');
     }
-    this.no.setPosition(left + 36, top + 432);
-    this.yes.setPosition(left + 52 + buttonWidth, top + 432);
-    // 고르기: 두 줄 두 칸으로 이름 버튼을 놓는다.
-    this.options.forEach((button, i) => {
-      button.setFixedSize(buttonWidth, 84);
-      button.input?.hitArea.setSize(buttonWidth, 84);
-      button.setPosition(left + 36 + (i % 2) * (16 + buttonWidth), top + 140 + Math.floor(i / 2) * 104);
-    });
   }
 
   private objects(): Phaser.GameObjects.Components.Visible[] {
@@ -155,18 +159,5 @@ export class StoryChoice {
     this.callback = undefined;
     this.picks = [];
     for (const object of [...this.objects(), ...this.options]) object.setVisible(false);
-  }
-
-  private label(content: string, size: number, color: string): Phaser.GameObjects.Text {
-    return this.scene.add.text(0, 0, content, {
-      fontFamily: 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif', fontSize: `${size}px`, color,
-      fontStyle: 'bold',
-    }).setScrollFactor(0).setDepth(DEPTH_UI + 62).setResolution(2);
-  }
-
-  private button(onTap: () => void, primary: boolean): Phaser.GameObjects.Text {
-    return this.label('', 26, primary ? '#1a302a' : '#f1e2c5').setFixedSize(340, 84).setAlign('center')
-      .setPadding(0, 25, 0, 0).setBackgroundColor(primary ? '#dfc18a' : '#304c3d')
-      .setInteractive({ useHandCursor: true }).on('pointerup', onTap);
   }
 }

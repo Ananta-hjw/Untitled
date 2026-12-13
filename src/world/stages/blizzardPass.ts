@@ -18,8 +18,9 @@ import {
   AVALANCHE_ZONES, CART_GUARD_MARK, FORD_THIN_ICE, FROST_CART, ORSA_STUCK_CART, PASS_FIRE,
 } from '../blizzardPass';
 import type { AvalancheView, BlizzardPainter, TrialView } from '../blizzardPainter';
-import { FORK_CARTS, FORK_SHELTER } from '../whiteSpringFork';
+import { FORK_CARTS, FORK_SHELTER, forkCartFootprint } from '../whiteSpringFork';
 import type { Point } from '../maps';
+import type { Obstacle } from '../obstacles';
 import { loadStageImage, placeCart, syncChapterFourPeople } from './frostRidge';
 import { HagelTrialArt, preloadHagelTrialArt } from '../hagelTrialArt';
 import { AvalancheArt, CartPushArt, placeFordArt, preloadBlizzardQuestArt, registerBlizzardQuestArt } from '../blizzardQuestArt';
@@ -32,14 +33,19 @@ const FORD_CARTS = [{ x: 1250, y: 1560, width: 240 }, { x: 1380, y: 1820, width:
 /** 눈발: 화면을 덮는 눈송이 수 (평소, 눈보라) */
 const FLAKES = { calm: 46, thick: 130 } as const;
 
-/** 모닥불 그림 하나 (불 붙은 칸) */
+/** 모닥불 그림 하나 (불 붙은 칸) + 은은한 불꽃 일렁임 */
 function placeFire(scene: Phaser.Scene, at: Point, name: string): Phaser.GameObjects.Image | undefined {
   if (!scene.textures.exists(FIRE)) return undefined;
   const texture = scene.textures.get(FIRE);
   for (const f of fireData.frames) if (!texture.has(f.name)) texture.add(f.name, 0, f.x, f.y, f.w, f.h);
   const lit = fireData.frames[1]!;
-  return scene.add.image(at.x, at.y, FIRE, lit.name).setOrigin(lit.originX, lit.originY).setDepth(at.y).setScale(.36).setName(name);
+  const fire = scene.add.image(at.x, at.y, FIRE, lit.name).setOrigin(lit.originX, lit.originY).setDepth(at.y).setScale(.36).setName(name);
+  scene.tweens.add({ targets: fire, scaleX: .378, scaleY: .344, alpha: .92, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+  return fire;
 }
+
+const cartObstacle = (c: { x: number; y: number; width: number }): Obstacle =>
+  ({ x: c.x, y: c.y - 28, rx: Math.round(c.width * .41), ry: 36 });
 
 /** 눈사태 길·하겔의 시험을 그리는 연출 (장면은 StageHost.get(BLIZZARD_STAGE)로 받아 싸움에 넘긴다) */
 export interface BlizzardStage extends MapStage, BlizzardPainter {}
@@ -61,8 +67,6 @@ export const BLIZZARD_STAGE: StageDefinition<BlizzardStage> = {
     const ford = placeFordArt(scene);
     const avalancheArt = new AvalancheArt(scene);
     objects.push(ford);
-    // 밧줄을 걸기 전의 얇은 얼음은 건널 수 없다(밧줄을 걸면 맵을 다시 열어 없앤다: story/talkScenes.ts).
-    if (fordBlocked(ctx.quests)) ctx.addObstacles([{ ...FORD_THIN_ICE }]);
     const fordCarts = FORD_CARTS.map((c, i) => placeCart(scene, CART, c, `blizzard-ford-cart-${i}`));
     const orsaCart = placeCart(scene, CART, { ...ORSA_STUCK_CART, flip: true }, 'blizzard-orsa-cart');
     orsaCart?.setAngle(-6);
@@ -78,6 +82,24 @@ export const BLIZZARD_STAGE: StageDefinition<BlizzardStage> = {
     let avalanche: AvalancheView | undefined;
     let trial: TrialView | undefined;
     let crumbleAt: number | undefined;
+    let obstacleKey = '';
+
+    const syncObstacles = () => {
+      const blocked = fordBlocked(ctx.quests);
+      const atFord = columnAtFord(ctx.quests);
+      const stuck = orsaCartStuck(ctx.quests);
+      const frost = crumbleAt === undefined && frostCartStands(ctx.quests);
+      const key = `${blocked ? 1 : 0}${atFord ? 1 : 0}${stuck ? 1 : 0}${frost ? 1 : 0}`;
+      if (key === obstacleKey) return;
+      obstacleKey = key;
+      const list: Obstacle[] = [];
+      // 밧줄을 걸기 전의 얇은 얼음은 건널 수 없다(밧줄을 걸면 맵을 다시 열어 없앤다: story/talkScenes.ts).
+      if (blocked) list.push({ ...FORD_THIN_ICE });
+      if (atFord) list.push(...FORD_CARTS.map(cartObstacle));
+      if (stuck) list.push(cartObstacle(ORSA_STUCK_CART));
+      if (frost) list.push(cartObstacle(FROST_CART));
+      ctx.setObstacles(list);
+    };
 
     const syncProps = () => {
       ford.setFrame(fordRoped(ctx.quests) ? 'roped' : 'thin-ice');
@@ -85,6 +107,7 @@ export const BLIZZARD_STAGE: StageDefinition<BlizzardStage> = {
       orsaCart?.setVisible(orsaCartStuck(ctx.quests));
       if (crumbleAt === undefined) trialArt.setVisible(frostCartStands(ctx.quests));
       fire?.setVisible(passFireLit(ctx.quests));
+      syncObstacles();
     };
     syncProps();
 
@@ -124,7 +147,7 @@ export const BLIZZARD_STAGE: StageDefinition<BlizzardStage> = {
       dialogueUpdate(elapsedMs) { push.advance(elapsedMs); },
       avalanche(view) { avalanche = view; },
       trial(view) { trial = view; },
-      crumbleFrostCart(now) { crumbleAt ??= now; },
+      crumbleFrostCart(now) { crumbleAt ??= now; syncObstacles(); },
       destroy: () => {
         trialArt.destroy();
         avalancheArt.destroy();
@@ -149,9 +172,15 @@ export const FORK_STAGE: StageDefinition = {
     const carts = FORK_CARTS.map((c, i) => placeCart(scene, CART, c, `fork-cart-${i}`));
     const fire = placeFire(scene, { x: FORK_SHELTER.x, y: FORK_SHELTER.y }, 'fork-shelter-fire');
     const snow = scene.add.graphics().setDepth(DEPTH_LIGHTING - 10).setName('fork-snow');
+    let cartsBlocked: boolean | undefined;
     const sync = () => {
-      for (const c of carts) c?.setVisible(columnAtFork(ctx.quests));
+      const present = columnAtFork(ctx.quests);
+      for (const c of carts) c?.setVisible(present);
       fire?.setVisible(forkRestOpen(ctx.quests));
+      if (cartsBlocked !== present) {
+        cartsBlocked = present;
+        ctx.setObstacles(present ? FORK_CARTS.map(forkCartFootprint) : []);
+      }
     };
     sync();
     return {

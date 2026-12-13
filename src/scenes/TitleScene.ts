@@ -52,8 +52,7 @@ export class TitleScene extends Phaser.Scene {
     this.menu = new PauseMenu(this, {
       settings: loadSettings(storage), onResume: () => undefined,
       onSettingsChange: settings => { saveSettings(storage, settings); },
-      canExit: false, onExit: () => undefined, stressLabel: () => '',
-      onStress: () => undefined, onCharacter: () => false,
+      canExit: false, onExit: () => undefined, onCharacter: () => false,
     });
     this.input.keyboard?.on('keydown-ENTER', () => { if (!this.menu.isOpen) this.start(); });
     this.input.keyboard?.on('keydown-SPACE', () => { if (!this.menu.isOpen) this.start(); });

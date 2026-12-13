@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
 import { DEPTH_UI, VIEW_HEIGHT } from '../config';
 import type { DeathReport } from '../combat/damageLog';
+import { MENU_COLOR, drawMenuFrame, menuButton, menuText, placeMenuButton } from './menuSkin';
 
-const FONT = 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
 /** 표에 보이는 줄 수 (deathReport의 maxRows와 같다) */
 export const DEATH_ROWS = 5;
 const ROW_HEIGHT = 38;
@@ -36,18 +36,26 @@ export class DeathPanel {
     this.blocker = scene.add.zone(0, 0, 10, VIEW_HEIGHT).setOrigin(0).setScrollFactor(0).setDepth(DEPTH_UI + 60).setInteractive();
     this.shade = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH_UI + 60);
     this.panel = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH_UI + 61);
-    this.title = this.label('쓰러졌습니다', 36, '#ffb3a6');
-    this.killer = this.label('', 24, '#f3e4be');
-    this.header = [this.label('상대', 20, '#9fb6a6'), this.label('맞은 횟수', 20, '#9fb6a6').setOrigin(1, 0), this.label('받은 피해', 20, '#9fb6a6').setOrigin(1, 0)];
+    this.title = menuText(scene, DEPTH_UI + 62, '쓰러졌습니다', 36, MENU_COLOR.danger, true);
+    this.killer = menuText(scene, DEPTH_UI + 62, '', 22, MENU_COLOR.gold, true);
+    this.header = [
+      menuText(scene, DEPTH_UI + 62, '상대', 19, MENU_COLOR.muted, true),
+      menuText(scene, DEPTH_UI + 62, '맞은 횟수', 19, MENU_COLOR.muted, true).setOrigin(1, 0),
+      menuText(scene, DEPTH_UI + 62, '받은 피해', 19, MENU_COLOR.muted, true).setOrigin(1, 0),
+    ];
     this.rows = Array.from({ length: DEATH_ROWS }, () => [
-      this.label('', 24, '#e8eee9'), this.label('', 24, '#c9d6cc').setOrigin(1, 0), this.label('', 24, '#ff9d8a').setOrigin(1, 0),
+      menuText(scene, DEPTH_UI + 62, '', 22, MENU_COLOR.ink, true),
+      menuText(scene, DEPTH_UI + 62, '', 22, MENU_COLOR.muted, true).setOrigin(1, 0),
+      menuText(scene, DEPTH_UI + 62, '', 22, MENU_COLOR.danger, true).setOrigin(1, 0),
     ]);
-    this.total = [this.label('합계', 24, '#f7ebd0'), this.label('', 24, '#f7ebd0').setOrigin(1, 0), this.label('', 24, '#ff8a7a').setOrigin(1, 0)];
-    this.destination = this.label('', 21, '#b8cbbd').setLineSpacing(8);
-    this.note = this.label('', 19, '#f4e2a8').setLineSpacing(4);
-    this.confirmButton = this.label('확인', 28, '#1a302a').setFixedSize(300, 76).setAlign('center')
-      .setPadding(0, 21, 0, 0).setBackgroundColor('#dfc18a')
-      .setInteractive({ useHandCursor: true }).on('pointerup', () => this.confirm());
+    this.total = [
+      menuText(scene, DEPTH_UI + 62, '합계', 23, MENU_COLOR.gold, true),
+      menuText(scene, DEPTH_UI + 62, '', 23, MENU_COLOR.gold, true).setOrigin(1, 0),
+      menuText(scene, DEPTH_UI + 62, '', 23, MENU_COLOR.danger, true).setOrigin(1, 0),
+    ];
+    this.destination = menuText(scene, DEPTH_UI + 62, '', 20, MENU_COLOR.muted).setLineSpacing(8);
+    this.note = menuText(scene, DEPTH_UI + 62, '', 19, MENU_COLOR.gold).setLineSpacing(6);
+    this.confirmButton = menuButton(scene, DEPTH_UI + 62, '확인', () => this.confirm(), 25);
     this.hide();
   }
 
@@ -86,32 +94,33 @@ export class DeathPanel {
     this.width = width;
     this.blocker.setSize(width, VIEW_HEIGHT);
     this.blocker.input?.hitArea.setSize(width, VIEW_HEIGHT);
-    this.shade.clear().fillStyle(0x0a0404, 0.7).fillRect(0, 0, width, VIEW_HEIGHT);
-    const w = Math.min(820, width - 80), left = (width - w) / 2, top = 24, height = 680;
-    const g = this.panel.clear();
-    g.fillStyle(0x1d1414, 0.98).fillRoundedRect(left, top, w, height, 18);
-    g.lineStyle(1, 0xc98a7c, 0.9).strokeRoundedRect(left, top, w, height, 18);
+    this.shade.clear().fillStyle(0x0a0505, 0.74).fillRect(0, 0, width, VIEW_HEIGHT);
+    if (!this.isOpen) return;
+    const w = Math.min(820, width - 80), left = (width - w) / 2, top = 24, height = 672;
+    const g = this.panel;
+    drawMenuFrame(g, left, top, w, height);
+    g.lineStyle(1, 0x995348, 0.7).strokeRoundedRect(left + 5, top + 5, w - 10, height - 10, 12);
     this.title.setPosition(left + 36, top + 28);
     this.killer.setPosition(left + 36, top + 84);
-    g.lineStyle(1, 0x6b4a44, 0.7).lineBetween(left + 36, top + 128, left + w - 36, top + 128);
+    g.lineStyle(1, 0x574737).lineBetween(left + 36, top + 126, left + w - 36, top + 126);
     const colHits = left + w - 220, colDamage = left + w - 40;
     const place = (cells: Phaser.GameObjects.Text[], y: number) => {
       cells[0].setPosition(left + 40, y);
       cells[1].setPosition(colHits, y);
       cells[2].setPosition(colDamage, y);
     };
-    place(this.header, top + 142);
+    place(this.header, top + 140);
     this.rows.forEach((row, i) => {
-      const y = top + 180 + i * ROW_HEIGHT;
-      if (i < this.shownRows && i % 2 === 0) g.fillStyle(0x2a1d1c, 1).fillRect(left + 28, y - 8, w - 56, ROW_HEIGHT);
+      const y = top + 178 + i * ROW_HEIGHT;
+      if (i < this.shownRows && i % 2 === 0) g.fillStyle(0x261f1b).fillRoundedRect(left + 28, y - 7, w - 56, ROW_HEIGHT, 6);
       place(row, y);
     });
-    const totalY = top + 180 + Math.max(1, this.shownRows) * ROW_HEIGHT + 10;
-    g.lineStyle(1, 0x6b4a44, 0.7).lineBetween(left + 36, totalY - 6, left + w - 36, totalY - 6);
+    const totalY = top + 178 + Math.max(1, this.shownRows) * ROW_HEIGHT + 10;
+    g.lineStyle(1, 0x574737).lineBetween(left + 36, totalY - 6, left + w - 36, totalY - 6);
     place(this.total, totalY + 4);
-    this.note.setPosition(left + 36, top + 420).setWordWrapWidth(w - 72);
-    this.destination.setPosition(left + 36, top + 522).setWordWrapWidth(w - 72);
-    this.confirmButton.setPosition(left + (w - 300) / 2, top + height - 90);
+    this.note.setPosition(left + 36, top + 418).setWordWrapWidth(w - 72);
+    this.destination.setPosition(left + 36, top + 512).setWordWrapWidth(w - 72);
+    placeMenuButton(g, this.confirmButton, left + w / 2, top + height - 54, 280, 62, 'primary');
   }
 
   private objects(): Phaser.GameObjects.Components.Visible[] {
@@ -121,10 +130,5 @@ export class DeathPanel {
   private hide(): void {
     this.onConfirm = undefined;
     for (const object of this.objects()) object.setVisible(false);
-  }
-
-  private label(content: string, size: number, color: string): Phaser.GameObjects.Text {
-    return this.scene.add.text(0, 0, content, { fontFamily: FONT, fontSize: `${size}px`, color, fontStyle: 'bold' })
-      .setScrollFactor(0).setDepth(DEPTH_UI + 62).setResolution(2);
   }
 }

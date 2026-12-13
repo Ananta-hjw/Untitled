@@ -143,8 +143,12 @@ export const REFUGEE_CAMP_STAGE: StageDefinition = {
       const texture = scene.textures.get(CAMP_FIRE_TEXTURE);
       for (const f of fireData.frames) if (!texture.has(f.name)) texture.add(f.name, 0, f.x, f.y, f.w, f.h);
       const fire = fireData.frames[occupied ? 1 : 0]!;
-      objects.push(scene.add.image(CAMP_FIRE.x, CAMP_FIRE.y, CAMP_FIRE_TEXTURE, fire.name).setOrigin(fire.originX, fire.originY)
-        .setDepth(CAMP_FIRE.y).setScale(.36).setName('camp-fire'));
+      const image = scene.add.image(CAMP_FIRE.x, CAMP_FIRE.y, CAMP_FIRE_TEXTURE, fire.name).setOrigin(fire.originX, fire.originY)
+        .setDepth(CAMP_FIRE.y).setScale(.36).setName('camp-fire');
+      if (occupied) {
+        scene.tweens.add({ targets: image, scaleX: .378, scaleY: .344, alpha: .92, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      }
+      objects.push(image);
     }
     // 동쪽 길을 막은 바위 더미: 밤새 무너진 뒤(단계 11)부터 치우기 전까지 그리고 막는다(치우면 맵을 다시 열어 없앤다).
     if (rockfallStands(ctx.quests)) {

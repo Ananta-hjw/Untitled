@@ -245,7 +245,7 @@ export function snareTraps(state: QuestState, map: MapId): readonly Point[] {
 
 const hero = (text: string): DialogueLine => ({ speaker: HERO_NAME, portrait: 'hero-neutral', text });
 const scene = (speaker: string, text: string): DialogueLine => ({ speaker, text });
-const kaya = (text: string): DialogueLine => ({ speaker: '카야', text });
+const kaya = (text: string): DialogueLine => ({ speaker: '카야', portrait: 'kaya', text });
 
 export const SIDE_INSPECTIONS: Record<string, DialogueLine[]> = {
   // 「아린의 화분」 · 2 버들밭의 흰 꽃

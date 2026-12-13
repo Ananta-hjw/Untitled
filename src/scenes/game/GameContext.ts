@@ -30,9 +30,10 @@ export interface Notices {
   callout(text: string): void;
 }
 
-/** 걷는 땅: 연출이 세운 물건을 장애물로 더하고 길찾기를 다시 만든다 */
+/** 걷는 땅: 연출이 세운 물건을 장애물로 더하거나 교체하고 길찾기를 다시 만든다 */
 export interface Terrain {
   addObstacles(obstacles: readonly Obstacle[]): void;
+  setObstacles(obstacles: readonly Obstacle[]): void;
 }
 
 /** 맵에 서 있는 사람들: 이야기 단계에 맞춰 세우고, 떠나보내고, 치운다 */

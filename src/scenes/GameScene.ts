@@ -427,8 +427,10 @@ export class GameScene extends Phaser.Scene {
   private readonly npcCanStand = (x: number, y: number): boolean => !findExit(this.map, x, y);
   /** 말을 걸 수 있는 대상: 맵의 표지판·문과 마을 사람들 */
   private interactables: Interactable[] = [];
-  /** 성능 테스트로 마을에 더 세우는 사람 수 (0 = 끔). 재시작해도 유지한다. ?stress=100으로도 켤 수 있다. */
-  private stressCount = Math.max(0, Math.min(500, Number(new URLSearchParams(location.search).get('stress')) || 0));
+  /** 성능 테스트로 마을에 더 세우는 사람 수 (0 = 끔). 재시작해도 유지한다. DEV에서는 ?stress=100으로도 켤 수 있다. */
+  private stressCount = import.meta.env.DEV
+    ? Math.max(0, Math.min(500, Number(new URLSearchParams(location.search).get('stress')) || 0))
+    : 0;
   private perf?: PerfOverlay;
   /** 퀘스트 진행. 바뀔 때마다 기기에 저장한다(진행 상황과 따로). */
   /** 퀘스트 상태와 저장 */
@@ -535,7 +537,7 @@ export class GameScene extends Phaser.Scene {
           spawn: { x: 600, y: 915 }, enemies: [] };
       }
     }
-    if (data.stress !== undefined) this.stressCount = data.stress;
+    if (import.meta.env.DEV && data.stress !== undefined) this.stressCount = data.stress;
     this.arrival = data.at;
     this.arrivalFadeInMs = data.fadeInMs;
     data.fadeInMs = undefined;
@@ -837,7 +839,7 @@ export class GameScene extends Phaser.Scene {
     });
     this.layout();
 
-    if (new URLSearchParams(location.search).has('debug')) this.drawDebug();
+    if (import.meta.env.DEV && new URLSearchParams(location.search).has('debug')) this.drawDebug();
   }
 
   update(_time: number, delta: number): void {
@@ -1502,6 +1504,12 @@ export class GameScene extends Phaser.Scene {
       blizzard: () => this.stages.get(BLIZZARD_STAGE),
       groundHit: hit => this.groundHit(hit),
       placeHero: at => { this.player.x = at.x; this.player.y = at.y; },
+      sound: cue => {
+        if (cue === 'heavy') this.combatAudio.playHeavyImpact(true);
+        else if (cue === 'frost-crack') this.combatAudio.playFrostCrack();
+        else if (cue === 'roar') this.combatAudio.playRoar();
+        else if (cue === 'warn') this.combatAudio.playGlint(true);
+      },
       hurtCompanionIn: (inside, source, damage) => {
         let hurt = false;
         for (const npc of this.companionFighters()) {
@@ -1954,6 +1962,11 @@ export class GameScene extends Phaser.Scene {
         scene.walkArea.obstacles.push(...obstacles);
         scene.rebuildNavigation();
       },
+      setObstacles: obstacles => {
+        scene.stageObstacles = [...obstacles];
+        scene.walkArea.obstacles.splice(0, scene.walkArea.obstacles.length, ...mapObstacles(scene.map), ...scene.stageObstacles);
+        scene.rebuildNavigation();
+      },
     };
   }
 
@@ -1996,12 +2009,12 @@ export class GameScene extends Phaser.Scene {
         if (this.traveling || this.menuOpen() || this.opening || !this.player?.alive) return;
         this.enterDoor(door);
       },
-      practice: {
+      practice: import.meta.env.DEV ? {
         bosses: BOSS_PRACTICES.map(p => ({ id: p.id, label: `${p.chapter} · ${p.name}` })),
         active: () => this.bossPractice.active?.name,
         start: id => this.startBossPractice(id as BossPracticeId),
         end: () => this.endBossPractice(),
-      },
+      } : undefined,
     };
   }
 
@@ -3592,7 +3605,10 @@ export class GameScene extends Phaser.Scene {
       strikeEnemy: (enemy, damage, dirX, dirY) => this.shatterStrike(enemy, damage, dirX, dirY),
       breakSpot: (spot) => this.openDialogue(spot),
       shake: (ms, intensity) => this.cameras.main.shake(ms, intensity),
-      sound: () => this.combatAudio.playSwing(2, true, this.resonating),
+      sound: () => {
+        this.combatAudio.playSwing(2, true, this.resonating);
+        this.combatAudio.playHeavyImpact(false);
+      },
     };
   }
 
@@ -3605,6 +3621,7 @@ export class GameScene extends Phaser.Scene {
     enemy.breakShell(now + SHATTER.shellBreakMs);
     const taken = monsterDamageTaken(Math.round(damage * staggerDamageMultiplier(enemy.stagger)), enemy.stats.defense);
     const died = c.hurt(taken, 0xffe0a0);
+    this.combatAudio.playHit('finisher', died, died && this.enemies.every(e => !e.character.alive), 2);
     this.showDamage(c.x, c.y - 125, taken, '#ffd27a', 58, dirX);
     this.impacts.impact(c.x, c.y - enemy.stats.height * .45, dirX, dirY, 'finisher', now, c.y);
     this.hitStop('finisher');
@@ -3684,9 +3701,11 @@ export class GameScene extends Phaser.Scene {
 
   /** 기술 칸의 글자: 빈 칸은 비워 두고 흐리게, 기술이 든 칸은 이름 한 줄(작은 칸이라 대기 초와 겹치지 않게). */
   private refreshSkillButtons(): void {
+    const shatterIcon = actionIcon('shatter');
     this.skillButtons.forEach((button, i) => {
       const skill = this.skillSlots[i];
       button.setLabel(skill && SKILLS[skill] ? SKILLS[skill].label : '');
+      button.setIcon(shatterIcon.texture, skill === 'shatter' ? shatterIcon.frame : null);
       if (!skill || !SKILLS[skill]) button.setEnabled(false);
     });
     this.syncSkillButtonsVisible();
@@ -4189,6 +4208,7 @@ export class GameScene extends Phaser.Scene {
     const guardian = this.companions.intercept(now, source);
     if (guardian) {
       this.impacts.impact(guardian.x, guardian.y - 65, Math.sign(source.x - guardian.x) || 1, 0, 'counter', now, guardian.y + 2);
+      this.combatAudio.playParry('perfect', 1);
       this.progressEffects.showPopup(guardian.x, guardian.y - 200, '막아서기!', '#ffd9a0');
       if (hitParryKind(hit) === 'melee') enemy.interrupt(now, NPC_COMBAT.blockStunMs);
       this.cameras.main.shake(120, 0.004);
@@ -4200,6 +4220,7 @@ export class GameScene extends Phaser.Scene {
     // 공명 중에는 받는 피해가 더 준다(최소 1).
     // 보스의 부식 산탄처럼 공격마다 배율(damageScale)이 다를 수 있다.
     const { taken, died } = this.hurtPlayer(enemy, enemy.stats.damage * enemy.strikeDamageScale * (hit?.damageScale ?? 1), enemy.stats.name);
+    this.combatAudio.playHeroHurt();
     player.knockback.set((hit?.dx ?? c.facing) * ENEMY.knockback, (hit?.dy ?? 0) * ENEMY.knockback * VERTICAL_SPEED_RATIO);
     this.showDamage(player.x, player.y - 190, taken, '#ff8a7a');
     if (enemy.kind === 'ashen-moth') {
@@ -4269,6 +4290,7 @@ export class GameScene extends Phaser.Scene {
     const player = this.player, now = this.now;
     if (!player?.alive || now < player.invulnerableUntil || this.dialogue.isOpen) return false;
     const { taken, died } = this.hurtPlayerBy(hit.level, hit.damage, `${hit.name}(${hit.what})`, false);
+    this.combatAudio.playHeroHurt();
     this.showDamage(player.x, player.y - 190, taken, hit.color ?? '#ffb47a');
     player.invulnerableUntil = now + PLAYER.invulnerableMs;
     const dx = player.x - hit.from.x, dy = player.y - hit.from.y;
@@ -4302,6 +4324,7 @@ export class GameScene extends Phaser.Scene {
       const shove = kind === 'shove', slam = kind === 'slam', pop = kind === 'pop';
       if (!slam) {
         this.cameras.main.shake(shove || pop ? 200 : 260, shove || pop ? 0.006 : 0.01);
+        this.combatAudio.playHeavyImpact(kind === 'emerge');
         this.impacts.dust(c.x, c.y, shove || pop ? 8 : 14, now, shove || pop ? 70 : 110);
       }
       if (pop) {
@@ -4315,6 +4338,7 @@ export class GameScene extends Phaser.Scene {
       const scale = shove ? BRAM_DUEL.shove.damageScale : slam ? FROST_MANE.slam.damageScale : pop ? SNOW_MOLE.damageScale : SWAMP_MAW.dive.damageScale;
       const what = shove ? '어깨 밀치기' : slam ? '내려찍기' : pop ? '튀어나오기' : '튀어 오르기';
       const { taken, died } = this.hurtPlayer(enemy, enemy.stats.damage * scale, `${enemy.stats.name}(${what})`, false);
+      this.combatAudio.playHeroHurt();
       this.showDamage(player.x, player.y - 190, taken, slam ? '#bfe4ff' : '#ffb47a');
       player.invulnerableUntil = now + PLAYER.invulnerableMs;
       const push = shove ? BRAM_DUEL.shove.knockback : slam ? 1.4 : pop ? SNOW_MOLE.push : 1.8;
@@ -4330,11 +4354,13 @@ export class GameScene extends Phaser.Scene {
     // 부식의 장막처럼 바닥에 깔리는 범위 공격은 패링도 차지 패링도 받지 않는다: 회피(무적)나 범위 밖으로 빠져 피한다.
     if (veil) {
       this.cameras.main.shake(320, 0.012);
+      this.combatAudio.playHeavyImpact(true);
       this.impacts.screenFlash(0x8a2bd0, 0.18, 260);
     }
     if (!hit || !player.alive || now < player.invulnerableUntil || this.dialogue.isOpen) return;
     const scale = veil ? BOSS.veil.damageScale : mud ? SWAMP_MAW.mud.damageScale : BOSS.pool.damageScale;
     const { taken, died } = this.hurtPlayer(enemy, enemy.stats.damage * scale, `${enemy.stats.name}(${veil ? '부식의 장막' : mud ? '진흙 웅덩이' : '부식 웅덩이'})`, !veil);
+    if (veil) this.combatAudio.playHeroHurt();
     this.showDamage(player.x, player.y - 190, taken, veil ? '#ff8a7a' : '#c9a3e6');
     if (veil) {
       player.invulnerableUntil = now + PLAYER.invulnerableMs;

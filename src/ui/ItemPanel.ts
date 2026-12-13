@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { itemIcon } from './itemIcons';
+import { MENU_COLOR, drawMenuCard, drawMenuFrame, menuButton, menuText, placeMenuButton } from './menuSkin';
 import { DEPTH_UI, VIEW_HEIGHT } from '../config';
 import { ITEMS, ITEM_IDS, MAX_STACK, MAX_GOLD, SHOP_STOCK, countOf, itemEffectText, type Inventory, type ItemId, type ShopId } from '../items/inventory';
 
@@ -7,7 +8,6 @@ import { ITEMS, ITEM_IDS, MAX_STACK, MAX_GOLD, SHOP_STOCK, countOf, itemEffectTe
 const ROWS_PER_PAGE = 3;
 const SHOP_TITLE: Record<ShopId, string> = { merina: '메리나의 잡화점', fern: '페른의 수레' };
 
-const FONT = 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
 interface ItemRow {
   icon: Phaser.GameObjects.Image;
   name: Phaser.GameObjects.Text;
@@ -15,6 +15,7 @@ interface ItemRow {
   stock: Phaser.GameObjects.Text;
   button: Phaser.GameObjects.Text;
   action?: PanelAction;
+  enabled: boolean;
 }
 export interface PanelAction { type: 'use' | 'buy' | 'sell'; id: ItemId }
 
@@ -49,25 +50,26 @@ export class ItemPanel {
     this.scene = scene;
     this.onAction = onAction;
     this.onClose = onClose;
-    this.shade = scene.add.rectangle(0, 0, 10, VIEW_HEIGHT, 0x06130f, 0.74)
+    this.shade = scene.add.rectangle(0, 0, 10, VIEW_HEIGHT, 0x080604, 0.72)
       .setOrigin(0).setScrollFactor(0).setDepth(DEPTH_UI + 40).setInteractive();
     this.panel = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH_UI + 41);
-    this.title = this.text('', 32, '#fff0cf').setOrigin(0, 0.5);
-    this.gold = this.text('', 24, '#efd18e').setOrigin(1, 0.5);
-    this.empty = this.text('', 25, '#c3d2c8').setOrigin(0.5).setAlign('center').setLineSpacing(16);
-    this.status = this.text('', 20, '#bcd4c5').setOrigin(0, 0.5);
-    this.closeButton = this.button('닫기', 170, () => this.close());
-    this.buyTab = this.button('구매', 190, () => this.switchTab('buy'));
-    this.sellTab = this.button('판매', 190, () => this.switchTab('sell'));
-    this.prevButton = this.button('◀', 96, () => this.turnPage(-1));
-    this.nextButton = this.button('▶', 96, () => this.turnPage(1));
+    this.title = menuText(scene, DEPTH_UI + 42, '', 32, MENU_COLOR.ink, true).setOrigin(0, 0.5);
+    this.gold = menuText(scene, DEPTH_UI + 42, '', 24, MENU_COLOR.gold, true).setOrigin(1, 0.5);
+    this.empty = menuText(scene, DEPTH_UI + 42, '', 23, MENU_COLOR.muted).setOrigin(0.5).setAlign('center').setLineSpacing(14);
+    this.status = menuText(scene, DEPTH_UI + 42, '', 19, MENU_COLOR.muted).setOrigin(0, 0.5);
+    this.closeButton = menuButton(scene, DEPTH_UI + 42, '닫기', () => this.close(), 21);
+    this.buyTab = menuButton(scene, DEPTH_UI + 42, '구매', () => this.switchTab('buy'), 21);
+    this.sellTab = menuButton(scene, DEPTH_UI + 42, '판매', () => this.switchTab('sell'), 21);
+    this.prevButton = menuButton(scene, DEPTH_UI + 42, '◀', () => this.turnPage(-1), 21);
+    this.nextButton = menuButton(scene, DEPTH_UI + 42, '▶', () => this.turnPage(1), 21);
     for (let i = 0; i < ROWS_PER_PAGE; i++) {
       const row: ItemRow = {
         icon: itemIcon(scene, 'slime-gel').setDepth(DEPTH_UI + 42),
-        name: this.text('', 26, '#f7ecd2').setOrigin(0, 0.5),
-        note: this.text('', 20, '#c4d3c9').setOrigin(0, 0.5),
-        stock: this.text('', 17, '#acbfb2').setOrigin(0, 0.5),
-        button: this.button('', 210, () => { if (row.action) this.onAction(row.action); }),
+        name: menuText(scene, DEPTH_UI + 42, '', 24, MENU_COLOR.ink, true).setOrigin(0, 0.5),
+        note: menuText(scene, DEPTH_UI + 42, '', 19, MENU_COLOR.muted).setOrigin(0, 0.5),
+        stock: menuText(scene, DEPTH_UI + 42, '', 16, MENU_COLOR.faint).setOrigin(0, 0.5),
+        button: menuButton(scene, DEPTH_UI + 42, '', () => { if (row.action) this.onAction(row.action); }, 20),
+        enabled: false,
       };
       this.rows.push(row);
     }
@@ -96,7 +98,7 @@ export class ItemPanel {
   }
 
   setStatus(message: string, error = false): void {
-    this.status.setText(message).setColor(error ? '#f0b5a0' : '#d9e8c6');
+    this.status.setText(message).setColor(error ? MENU_COLOR.danger : MENU_COLOR.gold);
   }
 
   private turnPage(by: number): void {
@@ -128,6 +130,7 @@ export class ItemPanel {
       const id = ids[i];
       for (const object of [row.icon, row.name, row.note, row.stock, row.button]) object.setVisible(!!id);
       row.action = undefined;
+      row.enabled = false;
       if (!id) { row.button.disableInteractive(); return; }
       const def = ITEMS[id], count = countOf(inventory, id);
       const type = this.mode === 'bag' ? 'use' : this.tab;
@@ -136,34 +139,21 @@ export class ItemPanel {
       const capped = type === 'sell' && inventory.gold + def.sellPrice > MAX_GOLD;
       const usable = type !== 'use' || def.kind === 'consumable';
       const enabled = usable && !full && !short && !capped;
-      row.icon.setFrame(id).setDisplaySize(88, 88);
+      row.enabled = enabled;
+      row.icon.setFrame(id).setDisplaySize(82, 82);
       row.name.setText(def.name);
       row.note.setText(itemEffectText(id));
       row.stock.setText(full ? `보유 ${count} / ${MAX_STACK}개 · 가방이 가득 찼어요`
         : short ? `보유 ${count}개 · 골드 ${(def.price! - inventory.gold).toLocaleString()} G 부족`
         : capped ? `보유 ${count}개 · 골드 보관 한도에 도달해요`
         : `보유 ${count}개${type === 'sell' ? ` · 1개당 ${def.sellPrice} G` : ''}`)
-        .setColor(full || short || capped ? '#f0b5a0' : '#aebfb2');
-      row.button.setText(type === 'buy' ? `구매 ${def.price} G` : type === 'sell' ? `판매 ${def.sellPrice} G` : usable ? '1개 사용' : def.kind === 'keepsake' ? '기념품' : '재료')
-        .setBackgroundColor(enabled ? '#dfc18a' : '#344a40').setColor(enabled ? '#1a302a' : '#bac8bd');
-      if (enabled) {
-        row.action = { type, id };
-        row.button.setInteractive({ useHandCursor: true });
-      } else row.button.disableInteractive();
+        .setColor(full || short || capped ? MENU_COLOR.danger : MENU_COLOR.faint);
+      row.button.setText(type === 'buy' ? `구매 ${def.price} G` : type === 'sell' ? `판매 ${def.sellPrice} G` : usable ? '1개 사용' : def.kind === 'keepsake' ? '기념품' : '재료');
+      if (enabled) row.action = { type, id };
     });
     this.title.setText(this.mode === 'bag' ? '가방' : SHOP_TITLE[this.shop]);
     this.gold.setText(`보유 골드  ${inventory.gold.toLocaleString()} G`);
     this.empty.setText(this.mode === 'shop' ? '판매할 물품이 없어요.\n모험에서 얻은 재료를 가져와 주세요.' : '가방이 비어 있어요.\n잡화점에서 필요한 물품을 준비해 보세요.').setVisible(ids.length === 0);
-    const paged = this.pages > 1;
-    this.prevButton.setVisible(paged).setAlpha(this.page > 0 ? 1 : 0.4);
-    this.nextButton.setVisible(paged).setAlpha(this.page < this.pages - 1 ? 1 : 0.4);
-    // 가방에는 탭이 없다 (물약은 등록하지 않는 물약 병이다).
-    this.buyTab.setVisible(this.mode === 'shop');
-    this.sellTab.setVisible(this.mode === 'shop');
-    for (const [button, selected] of [[this.buyTab, this.tab === 'buy'], [this.sellTab, this.tab === 'sell']] as const) {
-      const active = this.mode === 'shop' && selected;
-      button.setBackgroundColor(active ? '#dfc18a' : '#294337').setColor(active ? '#1a302a' : '#e4dfc8');
-    }
     this.place();
   }
 
@@ -177,32 +167,44 @@ export class ItemPanel {
   private place(): void {
     const width = this.width || this.scene.scale.gameSize.width;
     const panelWidth = Math.min(1000, width - 64), left = (width - panelWidth) / 2, top = 40, height = 640;
-    const g = this.panel.clear();
-    g.fillStyle(0x10271f, 0.99).fillRoundedRect(left, top, panelWidth, height, 18);
-    g.lineStyle(1, 0xcbb17c, 0.95).strokeRoundedRect(left, top, panelWidth, height, 18);
+    const g = this.panel;
+    drawMenuFrame(g, left, top, panelWidth, height);
+    g.lineStyle(1, 0x574737).lineBetween(left + 30, top + 82, left + panelWidth - 30, top + 82);
     this.title.setPosition(left + 32, top + 46);
     this.gold.setPosition(left + panelWidth - 32, top + 46);
-    this.buyTab.setPosition(left + 127, top + 122);
-    this.sellTab.setPosition(left + 329, top + 122);
-    this.empty.setPosition(width / 2, top + 330);
-    this.prevButton.setPosition(left + panelWidth - 172, top + 122);
-    this.nextButton.setPosition(left + panelWidth - 64, top + 122);
+    if (this.mode === 'shop') {
+      placeMenuButton(g, this.buyTab, left + 122, top + 122, 180, 52, this.tab === 'buy' ? 'selected' : 'quiet');
+      placeMenuButton(g, this.sellTab, left + 314, top + 122, 180, 52, this.tab === 'sell' ? 'selected' : 'quiet');
+    } else {
+      this.buyTab.setVisible(false);
+      this.sellTab.setVisible(false);
+    }
+    if (this.pages > 1) {
+      placeMenuButton(g, this.prevButton, left + panelWidth - 156, top + 122, 76, 52, this.page > 0 ? 'quiet' : 'disabled');
+      placeMenuButton(g, this.nextButton, left + panelWidth - 68, top + 122, 76, 52, this.page < this.pages - 1 ? 'quiet' : 'disabled');
+    } else {
+      this.prevButton.setVisible(false);
+      this.nextButton.setVisible(false);
+    }
+    this.empty.setPosition(width / 2, top + 336);
     this.rows.forEach((row, i) => {
-      const y = top + 232 + i * 116;
+      const y = top + 228 + i * 114;
       if (i < this.visibleRows) {
-        g.fillStyle(0x1c362b, 1).fillRoundedRect(left + 20, y - 52, panelWidth - 40, 108, 10);
-        g.fillStyle(0x0b2019, 1).fillRoundedRect(left + 36, y - 42, 88, 88, 8);
-        g.lineStyle(1, 0x887c50, 0.7).strokeRoundedRect(left + 36, y - 42, 88, 88, 8);
+        drawMenuCard(g, left + 24, y - 50, panelWidth - 48, 102, false);
+        g.fillStyle(0x181411).fillRoundedRect(left + 38, y - 41, 82, 82, 8);
+        g.lineStyle(1, 0x6d5841).strokeRoundedRect(left + 38, y - 41, 82, 82, 8);
+        row.icon.setPosition(left + 79, y);
+        row.name.setPosition(left + 140, y - 26);
+        row.note.setPosition(left + 140, y + 4);
+        row.stock.setPosition(left + 140, y + 32);
+        placeMenuButton(g, row.button, left + panelWidth - 134, y, 192, 62, row.enabled ? 'primary' : 'disabled');
+      } else {
+        row.button.setVisible(false);
       }
-      row.icon.setPosition(left + 80, y + 2);
-      row.name.setPosition(left + 144, y - 26);
-      row.note.setPosition(left + 144, y + 5);
-      row.stock.setPosition(left + 144, y + 33);
-      row.button.setPosition(left + panelWidth - 137, y + 2);
     });
-    g.lineStyle(1, 0x6b8064, 0.5).lineBetween(left + 32, top + 543, left + panelWidth - 32, top + 543);
-    this.status.setPosition(left + 32, top + 588).setWordWrapWidth(panelWidth - 270);
-    this.closeButton.setPosition(left + panelWidth - 117, top + 588);
+    g.lineStyle(1, 0x574737).lineBetween(left + 30, top + 544, left + panelWidth - 30, top + 544);
+    this.status.setPosition(left + 32, top + 588).setWordWrapWidth(panelWidth - 250);
+    placeMenuButton(g, this.closeButton, left + panelWidth - 112, top + 588, 156, 54, 'quiet');
   }
 
   private setVisible(visible: boolean): void {
@@ -215,16 +217,5 @@ export class ItemPanel {
       this.empty.setVisible(false);
       for (const row of this.rows) for (const o of [row.icon, row.name, row.note, row.stock, row.button]) o.setVisible(false);
     }
-  }
-
-  private text(content: string, size: number, color: string): Phaser.GameObjects.Text {
-    return this.scene.add.text(0, 0, content, { fontFamily: FONT, fontSize: `${size}px`, fontStyle: 'bold', color })
-      .setScrollFactor(0).setDepth(DEPTH_UI + 42).setResolution(2);
-  }
-
-  private button(label: string, width: number, onTap: () => void): Phaser.GameObjects.Text {
-    return this.text(label, 23, '#1a302a').setOrigin(0.5).setFixedSize(width, 84).setAlign('center')
-      .setPadding(0, 27, 0, 0).setBackgroundColor('#dfc18a').setInteractive({ useHandCursor: true })
-      .on('pointerup', onTap);
   }
 }

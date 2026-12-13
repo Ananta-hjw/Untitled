@@ -378,6 +378,51 @@ export class CombatAudio {
     }
   }
 
+  /** 눈사태·내려찍기·솟는 땅·파쇄 일격 등 묵직한 지면 충격음 */
+  playHeavyImpact(heavy = true): void {
+    this.vibrate(heavy ? [18, 20, 28] : 14);
+    const ctx = this.readyContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.playTone(ctx, now, 'sine', heavy ? 120 : 145, 34, heavy ? 0.32 : 0.22, heavy ? 0.34 : 0.26);
+    this.playNoise(ctx, now, heavy ? 0.28 : 0.18, heavy ? 320 : 480, 'lowpass', 0.8, heavy ? 0.26 : 0.18);
+    this.playNoise(ctx, now + 0.02, heavy ? 0.14 : 0.09, 1100, 'bandpass', 1.2, heavy ? 0.12 : 0.09);
+  }
+
+  /** 서리 쐐기·얼음 균열·서리 수레 붕괴의 차가운 파열음 */
+  playFrostCrack(): void {
+    this.vibrate(14);
+    const ctx = this.readyContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.playNoise(ctx, now, 0.07, 3600, 'highpass', 1.0, 0.22);
+    this.playTone(ctx, now, 'triangle', 2680, 1420, 0.14, 0.12);
+    this.playTone(ctx, now + 0.025, 'sine', 3450, 2180, 0.18, 0.09);
+    this.playTone(ctx, now, 'sine', 190, 68, 0.14, 0.18);
+  }
+
+  /** 서리갈기 곰 포효 등 대형 짐승의 울부짖음 */
+  playRoar(): void {
+    this.vibrate([22, 24, 34]);
+    const ctx = this.readyContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.playTone(ctx, now, 'sawtooth', 165, 62, 0.52, 0.16);
+    this.playTone(ctx, now + 0.02, 'triangle', 240, 88, 0.46, 0.14);
+    this.playNoise(ctx, now, 0.48, 520, 'bandpass', 1.5, 0.22);
+  }
+
+  /** 시온이 막지 못하고 정통으로 맞았을 때의 둔탁한 피격음 */
+  playHeroHurt(): void {
+    this.vibrate(16);
+    const ctx = this.readyContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.playNoise(ctx, now, 0.075, 460, 'lowpass', 0.9, 0.24);
+    this.playTone(ctx, now, 'sine', 138, 46, 0.15, 0.28);
+    this.playTone(ctx, now, 'triangle', 280, 120, 0.1, 0.1);
+  }
+
   private preloadSamples(ctx: AudioContext): void {
     for (const key of Object.keys(COMBAT_SFX_URLS)) {
       this.loadSample(ctx, key);

@@ -193,8 +193,9 @@ export class Transitions {
     host.hideControls();
     host.holdHero();
     host.setTraveling(true);
-    const pose = id === 'home' ? { kind: 'seat' as const, at: { x: HOME_BED_SPOT.x, y: HOME_BED_SPOT.y - 12 } }
-      : id === 'shelter' ? { kind: 'camp' as const, at: REST_POINTS.shelter.at, overnight: options.overnight }
+    const point = REST_POINTS[id];
+    const pose = point.kind === 'seat' ? { kind: 'seat' as const, at: { x: HOME_BED_SPOT.x, y: HOME_BED_SPOT.y - 12 } }
+      : point.kind === 'camp' ? { kind: 'camp' as const, at: point.at, overnight: options.overnight }
       : { kind: 'sleep' as const, interrupted: options.interrupted };
     if (pose.kind !== 'sleep') hero.setVisible(false);
     this.restStage = new RestStage(host.scene, pose, {

@@ -128,8 +128,8 @@ export function chapterFourSideSpots(state: QuestState, map: MapId): Interactabl
 const hero = (text: string): DialogueLine => ({ speaker: HERO_NAME, portrait: 'hero-neutral', text });
 const scene = (speaker: string, text: string, illustration?: DialogueLine['illustration']): DialogueLine =>
   ({ speaker, text, ...(illustration ? { illustration } : {}) });
-const pio = (text: string): DialogueLine => ({ speaker: '피오', text });
-const orsa = (text: string): DialogueLine => ({ speaker: '오르사', text });
+const pio = (text: string): DialogueLine => ({ speaker: '피오', portrait: 'pio', text });
+const orsa = (text: string): DialogueLine => ({ speaker: '오르사', portrait: 'orsa', text });
 const bram = (text: string): DialogueLine => ({ speaker: '브람', portrait: 'bram', text });
 
 export const CHAPTER_FOUR_SIDE_INSPECTIONS: Record<string, DialogueLine[]> = {
