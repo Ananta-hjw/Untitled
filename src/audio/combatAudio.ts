@@ -435,6 +435,39 @@ export class CombatAudio {
     this.playTone(ctx, now, 'triangle', 290, 115, 0.1, 0.12);
   }
 
+  /**
+   * 장비 강화·승급·외형 진화 단조 효과음 + 진동.
+   * - 일반 강화/승급(evolved=false): 대장간 모루 금속 타격음 + 짧은 상승 화음
+   * - 외형 해금(evolved=true): 묵직한 모루 단조음 뒤 단계(1·3·5)에 따라 화려해지는 맑은 아르페지오 팡파르
+   */
+  playForgeUpgrade(evolved = false, stage = 1): void {
+    this.vibrate(evolved ? (stage >= 3 ? [20, 26, 36] : [16, 24, 28]) : 14);
+    const ctx = this.readyContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // 대장간 모루 타격(금속 울림 + 불꽃 노이즈)
+    this.playNoise(ctx, now, evolved ? 0.09 : 0.055, 3200, 'highpass', 1.1, evolved ? 0.18 : 0.12);
+    this.playTone(ctx, now, 'triangle', evolved ? 1320 : 1180, evolved ? 940 : 880, evolved ? 0.24 : 0.15, evolved ? 0.16 : 0.12);
+    this.playTone(ctx, now, 'sine', evolved ? 2640 : 2360, evolved ? 1960 : 1820, evolved ? 0.26 : 0.14, evolved ? 0.09 : 0.07);
+    this.playTone(ctx, now, 'sine', evolved ? 158 : 185, 58, evolved ? 0.18 : 0.11, evolved ? 0.24 : 0.14);
+    if (!evolved) {
+      this.playTone(ctx, now + 0.06, 'triangle', 523.25, 659.25, 0.16, 0.11);
+      return;
+    }
+    // 외형 진화 해금: 단계(1·3·5)가 높을수록 배음과 아르페지오가 풍성해진다.
+    const notes = stage >= 5
+      ? [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98]
+      : stage >= 3
+        ? [523.25, 659.25, 783.99, 1046.5, 1318.5]
+        : [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, idx) => {
+      const t = now + 0.08 + idx * 0.068;
+      const last = idx === notes.length - 1;
+      this.playTone(ctx, t, 'triangle', freq, freq * 1.004, last ? 0.42 : 0.22, last ? 0.15 : 0.11);
+      this.playTone(ctx, t, 'sine', freq * 2, freq * 2.003, last ? 0.36 : 0.16, last ? 0.08 : 0.05);
+    });
+  }
+
   private preloadSamples(ctx: AudioContext): void {
     for (const key of Object.keys(COMBAT_SFX_URLS)) {
       this.loadSample(ctx, key);

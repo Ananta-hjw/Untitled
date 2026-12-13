@@ -95,6 +95,18 @@ for (const frame of FRAMES.values()) {
   if (cover) ARMOR_FRAMES.get(frame.texture)?.push({ ...cover, x: cover.atlasX, y: cover.atlasY, detail: true });
 }
 
+/** 축하 카드 미리보기용 정면 시온(`walk-0`) 텍스처 키를 돌려준다. */
+export function heroPreviewWalkTexture(scene: Phaser.Scene, stage: number): string {
+  const baseKey = 'hero-academy-walk';
+  const frames = ARMOR_FRAMES.get(baseKey);
+  if (!frames || !scene.textures.exists(baseKey)) return baseKey;
+  if (stage >= 1) return armorTexture(scene, baseKey, frames, 'bronze');
+  const tex = scene.textures.get(baseKey);
+  const f0 = FRAMES.get('walk-0');
+  if (f0 && !tex.has('walk-0')) tex.add('walk-0', 0, f0.x, f0.y, f0.w, f0.h);
+  return baseKey;
+}
+
 export function preloadHeroSprite(scene: Phaser.Scene): void {
   if (!scene.textures.exists('hero-academy-death')) scene.load.image('hero-academy-death', deathSheet);
   if (!scene.textures.exists('hero-academy-dodge-cardinal')) scene.load.image('hero-academy-dodge-cardinal', dodgeSheet);

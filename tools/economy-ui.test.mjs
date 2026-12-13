@@ -6,6 +6,7 @@ import { deriveStats, totalStats } from '../src/entities/attributes.ts';
 import { ITEMS, USE_COOLDOWN_MS } from '../src/items/inventory.ts';
 import { gearCount } from '../src/items/equipment.ts';
 import { FLASK } from '../src/items/healFlask.ts';
+import { upgradeStageTheme } from '../src/ui/upgradeTheme.ts';
 
 function memory() {
   const data = new Map();
@@ -206,4 +207,41 @@ test('페른의 수레는 물품과 장신구 가운데 고르게 한다', () =>
   assert.equal(log.at(-1), 'items:shop:fern');
   host.options[1].onPick();
   assert.equal(log.at(-1), 'smithy:fern');
+});
+
+test('외형 진화 승급은 단계별 테마·축하 프리뷰 정보·필드 변신 예약을 함께 전달한다', () => {
+  const { ui, host, cards } = setup();
+  const audioLog = [];
+  const reveals = [];
+  host.onForgeUpgrade = (evolved, stage) => audioLog.push({ evolved, stage });
+  host.onAppearanceUpgrade = (visual) => reveals.push(visual);
+
+  // 무기 1단계 승급 → 무기 외형 해금(iron-sword, stage 1)
+  ui.giveRewards(0, [], [], [{ slot: 'weapon', targetRank: 1 }]);
+  assert.equal(cards.length, 1);
+  assert.equal(cards[0].visual?.kind, 'weapon');
+  assert.equal(cards[0].visual?.stage, 1);
+  assert.equal(cards[0].visual?.weaponId, 'iron-sword');
+  assert.deepEqual(audioLog.at(-1), { evolved: true, stage: 1 });
+  assert.equal(reveals.length, 1);
+
+  // 방어구 4부위 1단계 일치 → 방어구 외형 해금(armorBefore 0 → armorAfter 1)
+  ui.giveRewards(0, [], [], [
+    { slot: 'head', targetRank: 1 },
+    { slot: 'body', targetRank: 1 },
+    { slot: 'hands', targetRank: 1 },
+    { slot: 'feet', targetRank: 1 },
+  ]);
+  assert.equal(cards.at(-1).visual?.kind, 'armor');
+  assert.equal(cards.at(-1).visual?.armorBefore, 0);
+  assert.equal(cards.at(-1).visual?.armorAfter, 1);
+  assert.equal(reveals.length, 2);
+
+  // 단계별 테마(1·3·5단계)가 위계에 따라 강화된다
+  const t1 = upgradeStageTheme(1), t3 = upgradeStageTheme(3), t5 = upgradeStageTheme(5);
+  assert.equal(t1.doubleRing, false);
+  assert.equal(t3.doubleRing, true);
+  assert.equal(t5.doubleRing, true);
+  assert.ok(t1.sparkCount < t3.sparkCount && t3.sparkCount < t5.sparkCount);
+  assert.ok(t1.zoomPeak < t3.zoomPeak && t3.zoomPeak < t5.zoomPeak);
 });
