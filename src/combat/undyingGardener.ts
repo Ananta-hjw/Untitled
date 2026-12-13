@@ -29,7 +29,7 @@ export const GARDENER = {
     /** 떨어지는 물방울 수와, 주인공 둘레로 흩어지는 거리 */
     drops: 5,
     spread: 240,
-    telegraphMs: 1000,
+    telegraphMs: 1150,
     rx: 92,
     ry: 50,
     damageScale: 0.9,
@@ -57,8 +57,8 @@ export const GARDENER = {
     recoverMs: 300,
   },
   pillar: {
-    castMs: 420,
-    telegraphMs: 1050,
+    castMs: 460,
+    telegraphMs: 1250,
     /** 몸에서 물기둥 범위 가운데까지 */
     reach: 230,
     rx: 165,

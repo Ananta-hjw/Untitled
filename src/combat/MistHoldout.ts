@@ -154,12 +154,27 @@ export class MistHoldout {
       this.events.showCallout('발이 묶였다 · 공격으로 실을 베세요');
     } else if (caught === this.evan) this.events.showCallout('에반이 묶였다 · 가까이서 실을 베세요');
     if (this.checkEnd()) return;
-    this.updateGuide(now);
+    this.updateGuide(now, dodging);
   }
 
-  private updateGuide(now: number): void {
+  private updateGuide(now: number, dodging: boolean): void {
     const evanBound = this.state.stage === 'lift' && this.threads.holds(this.evan);
-    this.guide.update(now, guardMarks(this.state, evanBound), target => this.markSpot(target), this.effects.gustLine(now));
+    const fxCast = this.effects.castStatus(now);
+    const weave = !fxCast ? this.threads.weaveStatus(now) : undefined;
+    const bossCast = this.caster.visible && fxCast
+      ? { at: { x: this.caster.x, y: this.caster.y }, ...fxCast }
+      : this.caster.visible && weave
+        ? {
+          at: { x: this.caster.x, y: this.caster.y },
+          label: weave.target === this.evan
+            ? '안개 실 잣기 · 에반 노림 (본체 베기로 취소)'
+            : '안개 실 잣기 · 발밑 보라 원에서 벗어나기',
+          progress: weave.progress,
+          tone: 'mist' as const,
+        }
+        : undefined;
+    this.guide.update(now, guardMarks(this.state, evanBound), target => this.markSpot(target),
+      this.effects.gustLine(now, dodging), bossCast);
   }
 
   /** 지킬 대상이 서 있는 곳과 화살표 높이 */
@@ -170,8 +185,8 @@ export class MistHoldout {
   }
 
   /** 칼질 한 번: 분신, 안개 고리, 붙든 실을 베고, 본체에 닿으면 흩어 놓는다. */
-  cut(sweep: BladeSweep, now: number, cocoonStruck: boolean): { cutCocoon: boolean; scattered: boolean } {
-    if (this.ended) return { cutCocoon: false, scattered: false };
+  cut(sweep: BladeSweep, now: number, cocoonStruck: boolean): { cutCocoon: boolean; scattered: boolean; interrupted: boolean; brushed: boolean } {
+    if (this.ended) return { cutCocoon: false, scattered: false, interrupted: false, brushed: false };
     this.clones?.cut(sweep, now);
     let cutCocoon = false;
     if (this.effects.bound && !cocoonStruck) {
@@ -179,23 +194,30 @@ export class MistHoldout {
       this.effects.strikeCocoon(now);
     }
     if (this.threads.cutWithBlade(this.hero, sweep, now)) this.events.showCallout('안개 실을 끊었다');
-    return { cutCocoon, scattered: this.hitCaster(sweep, now) };
+    const hit = this.hitCaster(sweep, now);
+    return { cutCocoon, ...hit };
   }
 
   /** 진짜 몸을 베면: 시전 중인 기술이 끊기고(돌풍이 나가기 전, 실이 내려앉기 전) 본체가 흩어져 자리를 옮긴다. 쓰러지지는 않는다. */
-  private hitCaster(sweep: BladeSweep, now: number): boolean {
-    if (!this.caster.visible || now < this.scatterReadyAt) return false;
+  private hitCaster(sweep: BladeSweep, now: number): { scattered: boolean; interrupted: boolean; brushed: boolean } {
+    if (!this.caster.visible) return { scattered: false, interrupted: false, brushed: false };
     const motion = this.effects.motionKind;
-    if (motion === 'relocate' || motion === 'arrive' || motion === 'wrap' || motion === 'break') return false;
-    if (!bladeHitsEllipse(sweep.previous, sweep.current, { x: this.caster.x, y: this.caster.y - 95 }, 62, 96)) return false;
+    if (motion === 'relocate' || motion === 'arrive' || motion === 'wrap' || motion === 'break') {
+      return { scattered: false, interrupted: false, brushed: false };
+    }
+    if (!bladeHitsEllipse(sweep.previous, sweep.current, { x: this.caster.x, y: this.caster.y - 95 }, 62, 96)) {
+      return { scattered: false, interrupted: false, brushed: false };
+    }
+    if (now < this.scatterReadyAt) return { scattered: false, interrupted: false, brushed: true };
     const interrupted = this.effects.gustWinding || motion === 'ring';
     this.effects.clear();
     const cancelled = this.threads.cancelWeave(now);
     this.effects.relocate(now, this.perchAwayFrom(this.hero));
     this.scatterReadyAt = now + HOLDOUT.scatterCooldownMs;
     this.nextSkillAt = Math.max(this.nextSkillAt, now + HOLDOUT.scatterDelayMs);
-    this.events.showCallout(interrupted || cancelled ? '진짜를 베었다 · 기술이 끊겼다' : '진짜를 베었다 · 안개가 흩어진다');
-    return true;
+    const broke = interrupted || cancelled;
+    this.events.showCallout(broke ? '본체를 베어 기술을 끊었다!' : '본체를 베었다 · 안개가 흩어져 물러난다');
+    return { scattered: true, interrupted: broke, brushed: false };
   }
 
   private castSkill(now: number): void {
@@ -222,7 +244,7 @@ export class MistHoldout {
             gustLanded(this.state, this.lastStep, false);
             this.events.showCallout('돌풍에 두 사람이 멈춰 섰다');
           },
-          blocked: () => this.events.showCallout('돌풍을 막아섰다'),
+          blocked: () => this.events.showCallout('몸으로 돌풍을 막아냈다!'),
         });
         break;
       case 'gust-gantry':
@@ -233,7 +255,7 @@ export class MistHoldout {
             this.stage.swingBell(0.12, this.lastStep);
             if (!this.state.failed) this.events.showCallout(`돌풍이 들보를 흔든다 · 들보 ${this.state.grip}/${HOLDOUT.morganGrip}`);
           },
-          blocked: () => this.events.showCallout('돌풍을 막아섰다'),
+          blocked: () => this.events.showCallout('몸으로 돌풍을 막아냈다!'),
         });
         break;
       case 'ring':

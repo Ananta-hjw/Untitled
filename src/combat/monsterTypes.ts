@@ -44,7 +44,7 @@ export const MONSTERS = {
   'frost-beetle': { name: '서리 딱정벌레', hp: 70, damage: 12, xp: 22, height: 105, speed: 70,
     windupMs: 520, strikeMs: 140, returnMs: 240, recoverMs: 1400, color: 0x9fd8ee },
   'fog-crow': { name: '안개 까마귀', hp: 22, damage: 5, xp: 12, height: 76, speed: 205,
-    windupMs: 520, strikeMs: 125, returnMs: 180, recoverMs: 900, color: 0x9daac7 },
+    windupMs: 600, strikeMs: 125, returnMs: 180, recoverMs: 900, color: 0x9daac7 },
   'blink-fairy': { name: '깜빡이 요정', hp: 33, damage: 8, xp: 18, height: 92, speed: 150,
     windupMs: 500, strikeMs: 95, returnMs: 195, recoverMs: 1150, color: 0x91b99d },
   'stone-sentry': { name: '돌 파수꾼', hp: 85, damage: 14, defense: 1.2, xp: 27, height: 132, speed: 62,
@@ -87,7 +87,7 @@ export const MONSTERS = {
   // 4장 메인 1의 중간 보스 서리갈기 곰 (combat/frostMane.ts): 내려찍기·수레 돌진·포효를 한 번에 하나씩 쓰고, 그 사이는 앞발로 할퀸다.
   // 무겁고 느리다(정예: 맞아도 휘청이지 않는다). 전용 그림이 없어 잿빛 반점의 사냥개 그림을 크게 빌린다.
   'frost-mane': { name: '서리갈기 곰', hp: 400, damage: 15, defense: 1.25, xp: 180, height: 215, speed: 115, rank: 'elite', stagger: 16,
-    windupMs: 560, strikeMs: 130, returnMs: 300, recoverMs: 1000, color: 0xcfe3ef },
+    windupMs: 720, strikeMs: 130, returnMs: 300, recoverMs: 1000, color: 0xcfe3ef },
   // 3장 메인 3 연못골 (docs/story-chapter3.md "3장의 일반 몬스터"). 물풀 덩굴이(하급)는 몸을 던져 철퍼덕 덮치고(짧은 돌진),
   // 떨어진 자리에 작은 물웅덩이(WATER_PUDDLE)가 남는다.
   'pondweed-creeper': { name: '물풀 덩굴이', hp: 46, damage: 11, xp: 22, height: 95, speed: 120,
@@ -97,11 +97,11 @@ export const MONSTERS = {
     windupMs: 900, strikeMs: 240, returnMs: 300, recoverMs: 1300, color: 0x4f8fa8 },
   // 3장 보스 시들지 않는 정원지기(아우레아 중급 네임드, combat/undyingGardener.ts). 중간 보스로 나와 제 기술을 쓴다.
   'undying-gardener': { name: '시들지 않는 정원지기', hp: 420, damage: 15, defense: 1.2, xp: 160, height: 290, speed: 95, rank: 'elite', stagger: 14,
-    windupMs: 640, strikeMs: 150, returnMs: 300, recoverMs: 1100, color: 0x8fc7c4 },
+    windupMs: 760, strikeMs: 150, returnMs: 300, recoverMs: 1100, color: 0x8fc7c4 },
   // 4장 오해의 결투의 브람 (combat/bramDuel.ts). 넓은 칼과 빠른 발: 예비 동작이 짧고, 맞아도 휘청이지 않는다(정예).
   // 체력 20%에서 싸움이 끝나므로 쓰러지지 않는다(경험치 없음). 공격 자세에 칼빛을 더한다.
   'bram-duelist': { name: '늙은 용병', hp: 380, damage: 14, defense: 1.2, xp: 0, height: 158, speed: 210, rank: 'elite', stagger: 16,
-    windupMs: 340, strikeMs: 110, returnMs: 190, recoverMs: 260, color: 0x8c7a62 },
+    windupMs: 620, strikeMs: 110, returnMs: 190, recoverMs: 260, color: 0x8c7a62 },
   // 4장 메인 3 하겔의 시험 (combat/hagelTrial.ts): 쓰러뜨릴 수 없는 거인 사령관. 체력은 깎이지 않고 사건(encounters/HagelTrial.ts)이
   // 자리와 방패 기술 자세를 정한다.
   'hagel': { name: '하겔', hp: 9999, damage: 30, defense: 9, xp: 0, height: 300, speed: 95, rank: 'elite', stagger: 99,
@@ -109,7 +109,7 @@ export const MONSTERS = {
   // 1장 보스. 레벨 7에서 체력 1000·공격력 41·방어 1.2·노란 게이지 15 (combat/bossPattern.ts의 고속 연쇄 돌진·부식 패턴을 쓴다)
   'corrosion-executioner': { name: '부식의 집행자', hp: 400, damage: 21.6, defense: 1.2, xp: 80, height: 150, speed: 155, rank: 'elite', stagger: STAGGER.bossMax,
     // 돌진 빠르기를 20% 줄였다(strikeMs 175 → 219: 같은 거리를 1/0.8배 시간에 달린다).
-    windupMs: 580, strikeMs: 219, returnMs: 160, recoverMs: 750, color: 0x5e5468 },
+    windupMs: 760, strikeMs: 219, returnMs: 160, recoverMs: 750, color: 0x5e5468 },
 } as const;
 
 /**
@@ -206,7 +206,7 @@ export function monsterDamageTaken(damage: number, defense = 1): number {
   return Math.max(1, Math.round(damage / defense));
 }
 
-export const HOUND_BREATH = { minRange: 95, range: 185, halfAngle: Math.PI / 6, windupMs: 640, cooldownMs: 5000 };
+export const HOUND_BREATH = { minRange: 95, range: 185, halfAngle: Math.PI / 6, windupMs: 840, cooldownMs: 5000 };
 
 /**
  * 잿빛 반점의 사냥개에게 맞으면 몸에 잿빛 반점이 남아 durationMs(게임 시계) 동안 받는 피해가 takenScale배가 된다

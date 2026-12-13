@@ -151,8 +151,8 @@ export function cloneDue(s: HoldoutState, now: number): boolean {
 export interface HoldoutDirective { title: string; detail: string }
 
 const DIRECTIVES: Record<Exclude<HoldoutStage, 'done'>, HoldoutDirective> = {
-  carry: { title: '1단계 · 종 나르기', detail: '두 사람을 노린 돌풍은 금빛 바람줄기 안에 서서 대신 막으세요' },
-  lift: { title: '2단계 · 종 들어 올리기', detail: '에반이 묶이면 머리 위 매듭을 베고, 들보로 가는 돌풍을 막으세요' },
+  carry: { title: '1단계 · 종 나르기', detail: '금빛 바람줄기 안에 서서 몸으로 돌풍을 막으세요 (버튼 불필요 · 구르지 마세요)' },
+  lift: { title: '2단계 · 종 들어 올리기', detail: '에반이 묶이면 머리 위 매듭을 베고, 들보로 가는 돌풍은 금빛 길에 서서 막으세요' },
   tie: { title: '3단계 · 마지막 매듭', detail: '분신이 오면 매듭 기둥으로 간 분신부터 베세요' },
 };
 
