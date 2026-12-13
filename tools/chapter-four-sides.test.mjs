@@ -81,7 +81,7 @@ test('행렬이 역참을 떠나면(서리 수레 단계 1) 받지 않은 서브
 
 test('「목검 하나」를 처음부터 끝까지 진행할 수 있다', () => {
   const w = walker(atStation(6));
-  w.talk('bram');
+  assert.ok(w.talk('bram').lines.some(l => l.illustration === 'pio-branch-practice'));
   assert.equal(woodenSwordStep(w.state), 0);
   w.talk('pio');
   w.talk('toma');
@@ -98,8 +98,9 @@ test('「목검 하나」를 처음부터 끝까지 진행할 수 있다', () =>
   assert.deepEqual(chapterFourSpots(w.state, 'frost-ridge-road').map(s => s.id), ['story-dry-ash']);
   w.inspect('dry-ash', 'frost-ridge-road');
   assert.equal(woodenSwordStep(w.state), 4);
-  w.talk('bram');
+  assert.ok(w.talk('bram').lines.some(l => l.illustration === 'bram-woodcarving'));
   const last = w.talk('pio');
+  assert.ok(last.lines.some(l => l.illustration === 'pio-wooden-sword-guard'));
   assert.equal(last.completed?.id, 'wooden-sword');
   assert.ok(last.lines.some(l => l.text.includes('칼은 사람을 지키라고 있는 거다')));
   assert.equal(woodenSwordStep(w.state), Infinity);
@@ -135,7 +136,7 @@ test('「흩어진 이름」을 처음부터 끝까지 진행할 수 있고, 신
   assert.equal(short.result, undefined, '모자라면 단계가 넘어가지 않는다');
   const paid = talkPlan(keeper, w.state, ctx(500, true));
   assert.equal(paid.after.find(s => s.kind === 'commit').cost, SHOE_PRICE);
-  w.talk('tavern-keeper');
+  assert.ok(w.talk('tavern-keeper').lines.some(l => l.illustration === 'shoeless-teamster'));
   assert.equal(scatteredNamesStep(w.state), 6);
   assert.deepEqual(chapterFourSpots(w.state, 'jaeneomi-station').map(s => s.id), ['story-goat-girl']);
   w.inspect('goat-girl', 'jaeneomi-station');
@@ -174,6 +175,11 @@ test('받은 서브를 마치기 전에는 브람이 떠나지 않고, 그동안
 
 test('서브의 자리와 몬스터는 걸을 수 있는 땅 위에 있고, 출구 밖이다', () => {
   const ridge = open('frost-ridge-road');
+  for (const id of ['dry-ash', 'blocked-ravine', 'hollow-pine']) {
+    const prop = MAPS['frost-ridge-road'].props.find(p => p.id === id);
+    assert.equal(prop?.texture, `side-${id}`);
+    assert.ok(!ridge(prop.x, prop.y - prop.footprint.ry / 2), id);
+  }
   for (const p of [DRY_ASH, RAVINE_CREVICE, HOLLOW_PINE, ...ASH_MOLES, ...CREVICE_WOLVES, ...PINE_WOLVES]) assert.ok(ridge(p.x, p.y), JSON.stringify(p));
   assert.ok(open('jaeneomi-station')(GOAT_SLOPE.x, GOAT_SLOPE.y));
   // 미리 불러 두는 몬스터에 두더지가 든다(고갯길에는 원래 없다).

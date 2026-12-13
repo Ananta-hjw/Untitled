@@ -12,7 +12,12 @@ import type { ExtraSkin, NpcSkin } from '../world/npcs.ts';
 /** 대화창 왼쪽에 크게 나오는 그림. 마을 사람은 자기 id를 쓴다. 그림이 없는 화자(표지판 등)는 비워 둔다. */
 /** 초상화가 없는 사람(창고 일꾼)은 빼고 */
 export type Portrait = 'hero-neutral' | 'hagel' | Exclude<NpcSkin, ExtraSkin | PilgrimId | 'deserter-a' | 'deserter-b' | 'deserter-c' | Exclude<PondNpcId, 'kaya' | 'odel'>>;
-export type DialogueIllustration = 'linea-letter-willow' | 'eila-note' | 'fern-note' | 'ren-road-map-rolled' | 'ren-road-map-open' | 'dispatch-box';
+export type WillowQuestIllustration = 'linea-letter-willow' | 'eila-note' | 'fern-note' | 'ren-road-map-rolled' | 'ren-road-map-open' | 'dispatch-box';
+
+export type ChapterFourSideIllustration =
+  | 'pio-branch-practice' | 'pio-wooden-sword-guard' | 'bram-woodcarving'
+  | 'ravine-elder-rescue' | 'hollow-pine-boy' | 'shoeless-teamster' | 'goat-girl-reunion';
+export type DialogueIllustration = WillowQuestIllustration | ChapterFourSideIllustration;
 
 export interface DialogueLine {
   speaker: string;

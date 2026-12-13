@@ -12,7 +12,7 @@ import type { NpcId } from '../world/npcs.ts';
  * (이 모듈은 chapterFour.ts를 부르지 않는다. 서로 부르면 Node가 모듈을 읽는 순서에 걸린다).
  *
  * 두 서브는 행렬이 재너미 역참에 자리를 잡은 뒤(역참의 정보상 단계 5)부터 받고, 행렬이 역참을 떠나면(서리 수레 단계 1) 더는 받지 않는다.
- * 받은 뒤 마치지 않았으면 브람이 떠나기를 미룬다(서리 수레 단계 0의 waitWhile). 구한 사람들은 그림이 없어 살펴보기로만 만난다.
+ * 받은 뒤 마치지 않았으면 브람이 떠나기를 미룬다(서리 수레 단계 0의 waitWhile). 구한 사람들은 조사 대화에 붙인 장면 그림으로 보여 준다.
  *
  * Phaser를 쓰지 않아 tools/chapter-four-sides.test.mjs가 직접 불러 검사한다.
  */
@@ -48,7 +48,7 @@ export const SHOE_PRICE = 40;
 
 // ---------------------------------------------------------------- 자리 (world/frostRidgeRoad.ts의 소품 곁)
 
-/** 고갯길 남쪽 비탈의 마른 물푸레 (참나무 소품 앞) */
+/** 고갯길 남쪽 비탈의 마른 물푸레 (나무 발치 앞) */
 export const DRY_ASH: Point = { x: 700, y: 1720 };
 /** 고갯길 서쪽 길가 바위의 골짜기 틈: 쓰러진 나무에 갇힌 노인 */
 export const RAVINE_CREVICE: Point = { x: 420, y: 960 };
@@ -126,7 +126,8 @@ export function chapterFourSideSpots(state: QuestState, map: MapId): Interactabl
 // ---------------------------------------------------------------- 대사
 
 const hero = (text: string): DialogueLine => ({ speaker: HERO_NAME, portrait: 'hero-neutral', text });
-const scene = (speaker: string, text: string): DialogueLine => ({ speaker, text });
+const scene = (speaker: string, text: string, illustration?: DialogueLine['illustration']): DialogueLine =>
+  ({ speaker, text, ...(illustration ? { illustration } : {}) });
 const pio = (text: string): DialogueLine => ({ speaker: '피오', text });
 const orsa = (text: string): DialogueLine => ({ speaker: '오르사', text });
 const bram = (text: string): DialogueLine => ({ speaker: '브람', portrait: 'bram', text });
@@ -142,8 +143,8 @@ export const CHAPTER_FOUR_SIDE_INSPECTIONS: Record<string, DialogueLine[]> = {
     scene('서릿재 고갯길', '길가 바위 사이 좁은 골짜기 틈에서 가는 신음이 새어 나온다. 쓰러진 소나무가 틈의 입구를 비스듬히 막고 있다.'),
     scene('갇힌 노인', '…거기 누구요. 늑대가 아니면… 이 나무 좀 같이 밀어 주시오. 혼자서는 꿈쩍을 안 해.'),
     hero('제가 이쪽을 들게요. 하나, 둘—'),
-    scene('서릿재 고갯길', '둘이 함께 어깨를 대자 언 줄기가 삐걱거리며 옆으로 굴러 내린다. 노인이 지팡이를 짚고 기어 나온다.'),
-    scene('구한 노인', '행렬 뒤에서 미끄러져 굴렀다오. 늑대가 밤새 틈 앞을 서성이더군. …오르사가 날 찾았다고? 그 사람 명부, 참 질기지.'),
+    scene('서릿재 고갯길', '둘이 함께 어깨를 대자 언 줄기가 삐걱거리며 옆으로 굴러 내린다. 노인이 지팡이를 짚고 기어 나온다.', 'ravine-elder-rescue'),
+    scene('구한 노인', '행렬 뒤에서 미끄러져 굴렀다오. 늑대가 밤새 틈 앞을 서성이더군. …오르사가 날 찾았다고? 그 사람 명부, 참 질기지.', 'ravine-elder-rescue'),
     hero('역참까지는 길이 평평해요. 천천히 내려가세요. 행렬이 거기 있어요.'),
   ],
   'story-hollow-pine': [
@@ -151,14 +152,14 @@ export const CHAPTER_FOUR_SIDE_INSPECTIONS: Record<string, DialogueLine[]> = {
     hero('늑대는 갔어. 나와도 돼. 오르사 할머니가 네 이름을 들고 기다리셔.'),
     scene('숨은 소년', '…명부 할머니가? 나, 나 줄 서다가 늑대 소리 듣고 도망쳤어요. 다들 나 버리고 간 줄 알았어.'),
     hero('아무도 안 버렸어. 이름이 아직 거기 있는걸.'),
-    scene('서릿재 고갯길', '소년이 시온의 소매를 꼭 쥐고 구멍에서 나온다. 두 사람은 역참으로 가는 길 어귀까지 함께 걷는다.'),
+    scene('서릿재 고갯길', '소년이 시온의 소매를 꼭 쥐고 구멍에서 나온다. 두 사람은 역참으로 가는 길 어귀까지 함께 걷는다.', 'hollow-pine-boy'),
   ],
   'story-goat-girl': [
     scene('재너미 역참', '북쪽 비탈 어귀의 눈 위에 작은 발자국과 염소 발굽 자국이 엉켜 빙빙 돈다. 바위 뒤에서 훌쩍이는 소리.'),
     scene('염소 찾던 소녀', '…얼룩이가 없어졌어요. 늑대 소리에 줄을 끊고 달아났어. 찾을 때까지 안 돌아갈 거예요.'),
     hero('저기 좀 봐. 이정표 뒤에서 뭔가 우는데.'),
-    scene('재너미 역참', '전령 초소 이정표 뒤 덤불에서 얼룩 염소가 고개를 내민다. 소녀가 달려가 목을 끌어안는다.'),
-    scene('염소 찾던 소녀', '얼룩아! …오르사 할머니한테 혼나겠다. 같이 가 줄래요?'),
+    scene('재너미 역참', '전령 초소 이정표 뒤 덤불에서 얼룩 염소가 고개를 내민다. 소녀가 달려가 목을 끌어안는다.', 'goat-girl-reunion'),
+    scene('염소 찾던 소녀', '얼룩아! …오르사 할머니한테 혼나겠다. 같이 가 줄래요?', 'goat-girl-reunion'),
   ],
 };
 

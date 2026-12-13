@@ -6,6 +6,7 @@ import fireData from '../../assets/maps/pond-village/odel-campfire-frames.json';
 import { preloadNpcs } from '../../entities/Npc';
 import type { StageContext } from '../../scenes/game/GameContext';
 import { CHAPTER_FOUR_CAST, PIO_RUN_PATH, campOccupied, campOpen, chapterFourNpcs, foodCartStands, refugeeStep, rockfallStands, stationOpen } from '../../story/chapterFour';
+import { scatteredNamesStep } from '../../story/chapterFourSides';
 import { CART_TRACKS, FOOD_CART, FOOD_CART_FOOTPRINT, OVERTURNED_CART } from '../frostRidgeRoad';
 import { CAMP_BACK_TRACKS, CAMP_CARTS, CAMP_FIRE, PRACTICE_BARRICADE, ROCKFALL_FOOTPRINT, ROCKFALL_ROCKS, cartFootprint } from '../refugeeCamp';
 import { propObstacles } from '../villageLayout';
@@ -94,8 +95,17 @@ export const FROST_RIDGE_STAGE: StageDefinition = {
       objects.push(placeCart(ctx.scene, CART_REPAIRED, { ...FOOD_CART, flip: true }, 'ridge-food-cart'));
       ctx.addObstacles([{ ...FOOD_CART_FOOTPRINT }]);
     }
+    const ravine = ctx.scene.children.getByName('village-prop-blocked-ravine') as Phaser.GameObjects.Image | null;
+    const syncRavine = () => {
+      // 노인이 빠져나온 뒤에는 쓰러진 소나무 대신 바위만 남는다.
+      if (ravine?.texture.key === 'side-blocked-ravine' && (scatteredNamesStep(ctx.quests) ?? 0) > 2) {
+        const width = ravine.displayWidth;
+        ravine.setTexture('village-props', 'boulders').setScale(width / ravine.width);
+      }
+    };
+    syncRavine();
     return {
-      sync: () => syncChapterFourPeople(ctx),
+      sync: () => { syncChapterFourPeople(ctx); syncRavine(); },
       // 서리갈기 곰을 쓰러뜨리기 전에는 행렬의 야영지로 미리 넘어가지 않는다.
       exitBlock: (exit, quests) => exit.to === 'refugee-camp' && !campOpen(quests)
         ? '아직 고갯길 앞을 가로막은 일을 해결해야 한다'

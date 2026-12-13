@@ -272,7 +272,8 @@ const angler = (text: string): DialogueLine => ({ speaker: '낚시 노인', port
 const innkeeper = (text: string): DialogueLine => ({ speaker: '여관 주인', portrait: 'fog-innkeeper', text });
 const morgan = (text: string): DialogueLine => ({ speaker: '모르간', portrait: 'morgan', text });
 const ringer = (text: string): DialogueLine => ({ speaker: '종을 울리던 사내', portrait: 'bell-ringer', text });
-const narrate = (speaker: string, text: string): DialogueLine => ({ speaker, text });
+const narrate = (speaker: string, text: string, illustration?: DialogueLine['illustration']): DialogueLine =>
+  ({ speaker, text, ...(illustration ? { illustration } : {}) });
 const line2 = (portrait: DialogueLine['portrait'], speaker: string, text: string): DialogueLine => ({ speaker, portrait, text });
 const enokLine = (text: string): DialogueLine => ({ speaker: '에녹', portrait: 'enok', text });
 const basqueLine = (text: string): DialogueLine => ({ speaker: '바스크', portrait: 'basque', text });
@@ -1989,22 +1990,22 @@ export const QUESTS: QuestDef[] = [
       { label: '역참의 브람에게 가지 건네기', need: 1, event: 'talk', npc: 'bram', lines: [
         hero('브람 씨, 마른 물푸레요. 토마 씨가 이게 제일 단단하대요.'),
         narrate('재너미 역참', '브람이 가지를 받아 결을 손가락으로 쓸어 본다. 아무 말 없이 허리춤의 단검을 꺼낸다.'),
-        narrate('재너미 역참', '마당 한쪽에 앉아 깎기 시작한다. 껍질이 벗겨지고, 칼날 모양이 드러나고, 손잡이에 낡은 천이 감긴다. 브람은 끝까지 한마디도 하지 않는다.'),
+        narrate('재너미 역참', '마당 한쪽에 앉아 깎기 시작한다. 껍질이 벗겨지고, 칼날 모양이 드러나고, 손잡이에 낡은 천이 감긴다. 브람은 끝까지 한마디도 하지 않는다.', 'bram-woodcarving'),
         bramLine('…네가 줘라.'),
       ] },
       { label: '우물가의 피오에게 목검 건네기', need: 1, event: 'talk', npc: 'pio', lines: [
         hero('피오, 받아. 브람 씨가 깎으셨어.'),
         pioLine('…이거, 진짜 칼 같아! 형, 형 칼처럼 휘둘러 볼게!'),
-        narrate('재너미 역참', '피오가 목검을 머리 위로 치켜든다. 시온이 무릎을 굽혀 피오의 발을 벌려 주고, 손목을 잡아 칼끝을 세워 준다.'),
+        narrate('재너미 역참', '피오가 목검을 머리 위로 치켜든다. 시온이 무릎을 굽혀 피오의 발을 벌려 주고, 손목을 잡아 칼끝을 세워 준다.', 'pio-wooden-sword-guard'),
         narrate('재너미 역참', '수레 곁에서 브람이 그 모습을 지켜본다. 무언가 말하려다 그만둔다.'),
         bramLine('칼은 사람을 지키라고 있는 거다.'),
-        narrate('재너미 역참', '브람은 그 말만 하고 수레 쪽으로 돌아선다. 피오가 그 등을 한참 바라보다, 다시 자세를 잡는다.'),
+        narrate('재너미 역참', '브람은 그 말만 하고 수레 쪽으로 돌아선다. 피오가 그 등을 한참 바라보다, 다시 자세를 잡는다.', 'pio-wooden-sword-guard'),
         pioLine('형, 이거 받아. 깎고 남은 조각에 내가 새긴 거야. …형 얼굴인데, 좀 이상하게 됐어.'),
       ] },
     ],
     rewardXp: 700, rewardGold: 160, rewardItems: [{ id: 'pio-carving', count: 1 }],
     offer: [
-      narrate('재너미 역참', '우물가에서 피오가 막대기를 휘두른다. 위로, 옆으로, 앞으로. 결투 때 본 칼을 흉내 내는 모양이다.'),
+      narrate('재너미 역참', '우물가에서 피오가 막대기를 휘두른다. 위로, 옆으로, 앞으로. 결투 때 본 칼을 흉내 내는 모양이다.', 'pio-branch-practice'),
       bramLine('…봤냐. 저 녀석, 아침부터 저러고 있다.'),
       bramLine('막대기로 저러다간 손바닥이 다 까진다. 제대로 된 걸 하나 깎아 주자. 나무는 네가 구해 와.'),
       hero('목검이요? 좋아요. 피오한테 먼저 말해 볼게요.'),
@@ -2047,9 +2048,9 @@ export const QUESTS: QuestDef[] = [
         reward: { xp: 500, gold: 120 } },
       { label: '주막에서 수레꾼의 신발 되찾기 (40골드)', need: 1, event: 'talk', npc: 'tavern-keeper', cost: 40,
         purchase: { title: '신발 되찾기', text: '수레꾼이 빵값으로 내놓은 신발을 주막 주인에게서 되산다.', what: '신발값' }, lines: [
-        narrate('재너미 주막', '주막 구석, 맨발에 헝겊을 감은 사내가 빈 국그릇만 붙들고 앉아 있다.'),
+        narrate('재너미 주막', '주막 구석, 맨발에 헝겊을 감은 사내가 빈 국그릇만 붙들고 앉아 있다.', 'shoeless-teamster'),
         hero('행렬의 수레꾼이시죠? 오르사 씨가 찾으세요.'),
-        narrate('수레꾼', '…명부에서 날 지우라고 하시오. 빵값으로 신발을 팔았소. 맨발로 행렬에 돌아갈 낯이 없어.'),
+        narrate('수레꾼', '…명부에서 날 지우라고 하시오. 빵값으로 신발을 팔았소. 맨발로 행렬에 돌아갈 낯이 없어.', 'shoeless-teamster'),
         keeperLine('그 신발, 아직 내가 갖고 있소. 값만 치르면 돌려주지. 나도 장사는 해야 해서.'),
         narrate('재너미 주막', '시온이 값을 치르자 주막 주인이 계산대 밑에서 낡은 가죽 신을 꺼내 사내 앞에 놓는다.'),
         narrate('수레꾼', '…고맙소. 오르사에게 가서, 내 이름 지우지 말라고 하겠소.'),

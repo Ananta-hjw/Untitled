@@ -9,6 +9,7 @@ import { preloadNpcs } from '../../entities/Npc';
 import {
   backroomOpen, razenRevealed, CHAPTER_FOUR_CAST, STATION_FAMILIES, STATION_WALKERS, columnAtStation, familySpot, messageBoxThere, postOpen, stationCartAt,
 } from '../../story/chapterFour';
+import { GOAT_SLOPE, scatteredNamesStep } from '../../story/chapterFourSides';
 import { columnLeftStation } from '../../story/frostCart';
 import { BACKROOM_DOOR, STATION_CART_WIDTH, STATION_FURNITURE, type StationRoomId } from '../jaeneomiStation';
 import { MESSAGE_BOX, POST_BREACH, POST_COURT, POST_WALLS } from '../messengerPost';
@@ -73,6 +74,8 @@ export const STATION_STAGE: StageDefinition = {
     preloadNpcs(scene, [...CHAPTER_FOUR_CAST]);
   },
   create(ctx) {
+    const tracks = placeCart(ctx.scene, 'side-goat-tracks', { ...GOAT_SLOPE, width: 135 }, 'station-goat-tracks')
+      ?.setOrigin(.5).setDepth(-90).setVisible(scatteredNamesStep(ctx.quests) === 6);
     const carts = STATION_FAMILIES.map((_, i) =>
       placeCart(ctx.scene, CART, { ...stationCartAt(ctx.quests, i), width: STATION_CART_WIDTH, flip: i === 1 }, `station-cart-${i}`));
     const walks = (def: NpcDef) => STATION_WALKERS.has(def.id)
@@ -94,6 +97,7 @@ export const STATION_STAGE: StageDefinition = {
     const sync = () => {
       syncChapterFourPeople(ctx, walks);
       defsShown = true;
+      tracks?.setVisible(scatteredNamesStep(ctx.quests) === 6);
       placeCarts();
     };
     return {
@@ -110,7 +114,7 @@ export const STATION_STAGE: StageDefinition = {
         : exit.to === 'blizzard-pass' && !columnLeftStation(quests)
           ? '눈보라 고개는 행렬과 함께 넘는다'
           : undefined,
-      destroy: () => { for (const c of carts) c?.destroy(); },
+      destroy: () => { tracks?.destroy(); for (const c of carts) c?.destroy(); },
     } satisfies MapStage;
   },
 };

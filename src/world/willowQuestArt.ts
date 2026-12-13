@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import type { DialogueIllustration } from '../story/dialogues';
+import type { WillowQuestIllustration } from '../story/dialogues';
 import type { StorySpotArt } from './interactables';
 import lineaLetter from '../assets/maps/willow-village/quest-art/linea-letter-willow.webp?url';
 import eilaNote from '../assets/maps/willow-village/quest-art/eila-note.webp?url';
@@ -9,7 +9,7 @@ import renMapOpen from '../assets/maps/willow-village/quest-art/ren-road-map-ope
 
 import dispatchBox from '../assets/chapter4/main2/items/dispatch-box.webp?url';
 
-export const WILLOW_QUEST_ART: Record<DialogueIllustration, { key: string; url: string }> = {
+export const WILLOW_QUEST_ART: Record<WillowQuestIllustration, { key: string; url: string }> = {
   'dispatch-box': { key: 'chapter-four-dispatch-box', url: dispatchBox },
   'linea-letter-willow': { key: 'icon:items/linea-letter-willow', url: lineaLetter },
   'eila-note': { key: 'willow-eila-note', url: eilaNote },
@@ -18,7 +18,7 @@ export const WILLOW_QUEST_ART: Record<DialogueIllustration, { key: string; url: 
   'ren-road-map-open': { key: 'willow-ren-road-map-open', url: renMapOpen },
 };
 
-export function preloadWillowQuestArt(scene: Phaser.Scene, ids: readonly DialogueIllustration[]): void {
+export function preloadWillowQuestArt(scene: Phaser.Scene, ids: readonly WillowQuestIllustration[]): void {
   for (const id of ids) {
     const { key, url } = WILLOW_QUEST_ART[id];
     if (!scene.textures.exists(key)) scene.load.image(key, url);
