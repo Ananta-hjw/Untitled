@@ -218,7 +218,7 @@ const bram = (text: string): DialogueLine => ({ speaker: '브람', portrait: 'br
 const pio = (text: string): DialogueLine => ({ speaker: '피오', portrait: 'pio', text });
 const hanna = (text: string): DialogueLine => ({ speaker: '한나', portrait: 'hanna', text });
 const orsa = (text: string): DialogueLine => ({ speaker: '오르사', portrait: 'orsa', text });
-const toma = (text: string): DialogueLine => ({ speaker: '토마', text });
+const toma = (text: string): DialogueLine => ({ speaker: '토마', portrait: 'toma', text });
 const hagel = (text: string): DialogueLine => ({ speaker: '하겔', portrait: 'hagel', text });
 
 export const FROST_CART_INSPECTIONS: Record<string, DialogueLine[]> = {

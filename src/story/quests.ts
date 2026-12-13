@@ -283,11 +283,11 @@ const renLine = (text: string): DialogueLine => ({ speaker: '렌', portrait: 're
 // 연못골 사람들은 아직 초상화가 없다(그림은 다른 사람의 것을 빌린다).
 const kayaLine = (text: string): DialogueLine => ({ speaker: '카야', portrait: 'kaya', text });
 const odelLine = (text: string): DialogueLine => ({ speaker: '오델', portrait: 'odel', text });
-// 4장 (story/chapterFour.ts). 피오와 탈영병은 아직 초상화가 없다.
+// 4장 (story/chapterFour.ts). 탈영병은 아직 초상화가 없다.
 const bramLine = (text: string): DialogueLine => ({ speaker: '브람', portrait: 'bram', text });
 const pioLine = (text: string): DialogueLine => ({ speaker: '피오', portrait: 'pio', text });
 const desertLine = (text: string): DialogueLine => ({ speaker: '굶주린 탈영병', text });
-// 4장 메인 2: 고드·한나·오르사·주막 주인은 아직 초상화가 없다.
+// 4장 메인 2의 사람들
 const gordLine = (text: string): DialogueLine => ({ speaker: '고드', portrait: 'gord', text });
 const tomaLine = (text: string): DialogueLine => ({ speaker: '토마', portrait: 'toma', text });
 const hannaLine = (text: string): DialogueLine => ({ speaker: '한나', portrait: 'hanna', text });

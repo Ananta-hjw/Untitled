@@ -117,4 +117,7 @@ test('머리 위·문 위 표시와 살펴볼 자리는 퀘스트 규칙에서 �
   assert.ok(!director.peopleInside('in-jaeneomi-tavern').includes('razen'), '뒷방 열리기 전에는 라젠이 없다');
   director.state = { 'refugee-column': { status: 'done', count: 1, step: 14 }, 'station-informant': { status: 'active', count: 0, step: 7 } };
   assert.ok(director.peopleInside('in-jaeneomi-tavern').includes('razen'), '주막 안 뒷방의 라젠까지 함께 찾는다');
+  assert.ok(director.peopleInside('in-jaeneomi-tavern', 'jaeneomi-station').includes('razen'), '역참 바깥의 주막 문도 뒷방까지 본다');
+  assert.ok(!director.peopleInside('in-jaeneomi-tavern', 'in-jaeneomi-backroom').includes('razen'),
+    '뒷방에서 주막으로 나가는 문은 지금 서 있는 뒷방의 라젠을 가리키지 않는다');
 });

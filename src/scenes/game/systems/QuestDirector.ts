@@ -96,7 +96,8 @@ export class QuestDirector {
    * 문 안(`to`)에 지금 있는 사람들(안쪽 문으로 이어지는 중첩 실내—예: 재너미 주막 안의 뒷방—까지 함께 본다).
    * 로웬 실내는 1장 배치에서, 나루·3·4장 실내는 2장 이후 배치에서 온다.
    */
-  peopleInside(to: MapId, seen: Set<MapId> = new Set()): NpcId[] {
+  peopleInside(to: MapId, from?: MapId, seen: Set<MapId> = new Set(from ? [from] : [])): NpcId[] {
+    // 지금 서 있는 맵(from)은 세지 않는다: 뒷방에서 주막으로 나가는 문이 뒷방의 라젠을 가리키면 안 된다.
     if (seen.has(to)) return [];
     seen.add(to);
     const map = MAPS[to];
@@ -105,7 +106,7 @@ export class QuestDirector {
     for (const spot of map.interactables) {
       const next = spot.enter?.to;
       if (next && isMapId(next) && next.startsWith('in-') && !seen.has(next)) {
-        nested.push(...this.peopleInside(next, seen));
+        nested.push(...this.peopleInside(next, undefined, seen));
       }
     }
     return [...direct, ...nested];

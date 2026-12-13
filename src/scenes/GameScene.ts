@@ -1284,7 +1284,7 @@ export class GameScene extends Phaser.Scene {
       // 문 위의 퀘스트 표시: 진행 중 실내 인원이 바뀌어도(예: 습격 step 5 치유소 에일라) refreshQuests에서 갱신한다.
       const to = spot.enter.to;
       if (!isMapId(to) || !(MAPS[to].interior || MAPS[to].indoorThreshold)) continue;
-      const inside = this.questDirector.peopleInside(to);
+      const inside = this.questDirector.peopleInside(to, this.map.id);
       const text = this.add.text(spot.x, spot.y - 150, '', {
         fontFamily: 'system-ui, sans-serif', fontSize: '40px', fontStyle: 'bold', color: '#ffd23f', stroke: '#1a1008', strokeThickness: 7,
       }).setOrigin(0.5, 1).setDepth(DEPTH_LIGHTING + 2).setResolution(2).setVisible(false);
@@ -3431,7 +3431,7 @@ export class GameScene extends Phaser.Scene {
     for (const door of this.doorMarkers) {
       const to = door.spot.enter?.to;
       // 나루 실내(원화 실내)의 사람은 2장 배치에서 온다
-      if (to && isMapId(to)) door.npcs = this.questDirector.peopleInside(to);
+      if (to && isMapId(to)) door.npcs = this.questDirector.peopleInside(to, this.map.id);
       door.marker = this.questDirector.doorMarker(door.npcs);
       if (door.marker) door.text.setText(MARKER_STYLE[door.marker].text).setColor(MARKER_STYLE[door.marker].color);
       door.text.setVisible(!!door.marker);

@@ -6298,7 +6298,9 @@
    "spots": [
     "door-jaeneomi-tavern"
    ],
-   "doors": [],
+   "doors": [
+    "door-jaeneomi-tavern[target]"
+   ],
    "exits": {
     "refugee-camp@0,1350": null,
     "messenger-post@1880,80": "전령 초소 언덕에 오를 일은 아직 없다",
