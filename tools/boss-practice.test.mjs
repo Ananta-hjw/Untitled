@@ -9,6 +9,8 @@ import { SaveStore, isProgressKey } from '../src/save/SaveStore.ts';
 import { SAVE_KEY, parseSave, serializeSave } from '../src/entities/saveData.ts';
 import { AFTERGLOW_SAVE_KEY } from '../src/story/afterglow.ts';
 import { BRAM_DUEL_SAVE_KEY } from '../src/combat/bramDuel.ts';
+import { COMPANION_SAVE_KEY } from '../src/entities/companion.ts';
+import { DEFENDER_SAVE_KEY } from '../src/story/defenderRecovery.ts';
 import { raidSpawns } from '../src/story/chapterOne.ts';
 import { holdoutActive, swampMawActive, SWAMP_MAW } from '../src/story/chapterTwo.ts';
 import { gardenerActive } from '../src/story/chapterThree.ts';
@@ -79,12 +81,16 @@ test('보스 연습: 연습 저장은 레벨을 올리고 잔광·결투 기록�
     [SAVE_KEY]: serializeSave({ level: 3, xp: 40 }),
     [AFTERGLOW_SAVE_KEY]: '{"gold":10}',
     [BRAM_DUEL_SAVE_KEY]: '{"first":"won"}',
+    [COMPANION_SAVE_KEY]: 'joan',
+    [DEFENDER_SAVE_KEY]: '["ruan"]',
     'untitled-rpg.inventory': 'bag',
   };
   const slices = practiceSlices(base, bossPractice('frost-mane'));
   assert.deepEqual(parseSave(slices[SAVE_KEY]), { level: 20, xp: 0 });
   assert.equal(slices[AFTERGLOW_SAVE_KEY], undefined);
   assert.equal(slices[BRAM_DUEL_SAVE_KEY], undefined);
+  assert.equal(slices[COMPANION_SAVE_KEY], undefined);
+  assert.equal(slices[DEFENDER_SAVE_KEY], undefined);
   assert.equal(slices['untitled-rpg.inventory'], 'bag');
   assert.ok(slices[QUEST_SAVE_KEY].includes('refugee-column'));
   // 이미 레벨이 높으면 그대로 둔다.
@@ -131,4 +137,21 @@ test('보스 연습: 묶은 저장을 다룰 수 없는 저장소나 깨진 연�
   const session = new BossPracticeSession(practiceStorage(saves));
   assert.equal(session.active, undefined);
   assert.equal(session.end(), false);
+});
+
+test('보스 연습: replaceAll이 실패하면 PRACTICE_KEY를 되돌려 고아 백업을 남기지 않는다', () => {
+  const raw = new MemoryStorage();
+  const saves = new SaveStore(raw);
+  saves.setItem(SAVE_KEY, serializeSave({ level: 9, xp: 10 }));
+  const broken = {
+    getItem: k => saves.getItem(k),
+    setItem: (k, v) => saves.setItem(k, v),
+    removeItem: k => saves.removeItem(k),
+    snapshot: () => saves.snapshot(),
+    replaceAll: () => { throw new Error('quota'); },
+  };
+  const session = new BossPracticeSession(broken);
+  assert.equal(session.begin('gardener'), undefined);
+  assert.equal(raw.getItem(PRACTICE_KEY), null, '실패 시 연습 키가 남지 않는다');
+  assert.equal(session.active, undefined);
 });

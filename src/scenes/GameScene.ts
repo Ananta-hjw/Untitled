@@ -25,6 +25,7 @@ import { HeroGuard } from './game/hero/HeroGuard';
 import { HeroHurt, mitigatedTaken, type TakenScales } from './game/hero/HeroHurt';
 import { TimeFeel } from './game/hero/TimeFeel';
 import { WorldGates, type WorldGatesHost } from './game/systems/WorldGates';
+import { WORLD_GATES_SAVE_KEY } from '../world/gates';
 import { EconomyUi, type EconomyUiHost } from './game/systems/EconomyUi';
 import { GameUi, type GameUiHost } from './game/GameUi';
 import { critMultiplier, heavierKind, hitStopMs, strikeKind, type HitKind, type StrikeHitKind } from '../combat/hitFeel';
@@ -70,7 +71,7 @@ import { DUSK_MOTH_LEVEL, levelHint, spawnLevel, xpForKill } from '../combat/mon
 import { deriveStats, pointsLeft, totalStats, type DerivedStats, type StatId } from '../entities/attributes';
 import { newCharacter, type CharacterData } from '../entities/characterData';
 import {
-  GEAR, SLOT_INFO, armorAppearanceRank, equip, gearBonus, unequip,
+  GEAR, SLOT_INFO, armorAppearanceRank, equip, gearBonus, gearCount, unequip,
   type EnhanceSlotId, type GearId, type GearShopId,
   gearScales,
 } from '../items/equipment';
@@ -498,8 +499,10 @@ export class GameScene extends Phaser.Scene {
   init(data: SceneData = {}): void {
     this.resetState();
     // 처음 화면에서 시작하면(앱을 껐다 켠 경우 포함) 보스 연습을 끝내고 맡겨 둔 저장을 되돌린다.
-    if (data.fromTitle) new BossPracticeSession(practiceStorage(browserStorage())).end();
-    // 맵: 넘겨받은 값 → (개발 빌드) 주소의 ?map= → 지금 맵 순서로 정한다.
+    if (data.fromTitle && new BossPracticeSession(practiceStorage(browserStorage())).end()) {
+      this.clearPracticeRegistry();
+    }
+    // 맵: 넘겨받은 값 → (개발 빌드) 주소의 ?map= → (처음 화면/연습 끝내기) 시작 맵 → 지금 맵 순서로 정한다.
     const explicitMap = data.map;
     const fromUrl = import.meta.env.DEV ? new URLSearchParams(location.search).get('map') : null;
     // 처음 화면에서 시작할 때는 마지막으로 쉰 곳(여관·시온의 집)에서 시작한다. 쉰 적이 없으면 시온의 집 앞.
@@ -507,6 +510,7 @@ export class GameScene extends Phaser.Scene {
     if (rested) { data.map = rested.map; data.at = { ...rested.at }; }
     if (isMapId(data.map)) this.mapId = data.map;
     else if (isMapId(fromUrl)) this.mapId = fromUrl;
+    else if (data.fromTitle) this.mapId = START_MAP;
     this.map = MAPS[this.mapId];
     const previewGroup = this.previewNpcGroup;
     if (previewGroup) {
@@ -570,6 +574,7 @@ export class GameScene extends Phaser.Scene {
     this.cutscenes = new Cutscenes(this.cutsceneHost());
     this.allies = new AllySystem(this.allyHost);
     this.claimStepFlaskCharges();
+    this.claimBramCrest();
     this.gates = new WorldGates(this.storage, this.registry);
     this.economyUi = new EconomyUi(this.economy, this.economyUiHost());
     this.ui = new GameUi(this.gameUiHost());
@@ -2004,19 +2009,37 @@ export class GameScene extends Phaser.Scene {
     return new BossPracticeSession(practiceStorage(this.storage));
   }
 
+  /** 보스 연습을 들어가거나 나올 때 세션 캐시(지름길·물약 대기)가 본편 저장에 섞이지 않게 비운다. */
+  private clearPracticeRegistry(): void {
+    this.registry.remove(WORLD_GATES_SAVE_KEY);
+    this.registry.remove('quick-item-cooldown');
+  }
+
   /** 지금 저장을 맡겨 두고, 그 보스의 단계로 바꾼 저장으로 보스 앞에서 다시 시작한다. */
   private startBossPractice(id: BossPracticeId): void {
     const practice = this.bossPractice.begin(id);
     if (!practice) {
       this.hud.showCallout('저장소를 쓸 수 없어 보스 연습을 시작하지 못했다');
+      if (this.player?.alive) this.onResume();
+      else {
+        const point = this.restartPoint();
+        this.travel({ to: point.map, arrive: point.at, zone: { left: 0, top: 0, right: 0, bottom: 0 }, label: '', labelAt: point.at }, true);
+      }
       return;
     }
+    this.clearPracticeRegistry();
     this.restartWithFade({ map: practice.map, at: { ...practice.at } });
   }
 
   /** 맡겨 둔 저장을 되돌리고, 처음 화면에서 이어 하듯 마지막으로 쉰 곳에서 다시 시작한다. */
   private endBossPractice(): void {
-    if (this.bossPractice.end()) this.restartWithFade({ fromTitle: true });
+    if (!this.bossPractice.end()) {
+      this.hud.showCallout('저장소를 되돌리지 못해 보스 연습을 끝내지 못했다');
+      if (this.player?.alive) this.onResume();
+      return;
+    }
+    this.clearPracticeRegistry();
+    this.restartWithFade({ fromTitle: true });
   }
 
   /** 상점·대장간·가방·캐릭터 창이 빌려 쓰는 장면의 것 (scenes/game/systems/EconomyUi.ts) */
@@ -3577,7 +3600,6 @@ export class GameScene extends Phaser.Scene {
   private shatterStrike(enemy: Enemy, damage: number, dirX: number, dirY: number): void {
     const c = enemy.character, now = this.now;
     enemy.breakShell(now + SHATTER.shellBreakMs);
-    if (enemy.stagger) enemy.applyStaggerAmount(now, SHATTER.staggerDamage);
     const taken = monsterDamageTaken(Math.round(damage * staggerDamageMultiplier(enemy.stagger)), enemy.stats.defense);
     const died = c.hurt(taken, 0xffe0a0);
     this.showDamage(c.x, c.y - 125, taken, '#ffd27a', 58, dirX);
@@ -3586,11 +3608,22 @@ export class GameScene extends Phaser.Scene {
     this.bumpHitCombo(1, 'counter');
     if (died || enemy.boss || enemy.elite) {
       this.resolveEnemyHit(enemy, died, dirX, dirY, SHATTER.push);
-      return;
+    } else {
+      c.knockback.set(dirX * SHATTER.push, dirY * SHATTER.push * VERTICAL_SPEED_RATIO);
+      enemy.interrupt(now);
+      enemy.onHit(now, this.walkArea, this.player);
     }
-    c.knockback.set(dirX * SHATTER.push, dirY * SHATTER.push * VERTICAL_SPEED_RATIO);
-    enemy.interrupt(now);
-    enemy.onHit(now, this.walkArea, this.player);
+    // 2페이즈 포효 전환(resolveEnemyHit) 뒤에 자세를 깎아 포효 중 preventBreak가 지켜지고, 깨졌을 때 기절 연출도 함께 뜬다.
+    if (!died && enemy.stagger) {
+      const staggerHit = enemy.applyStaggerAmount(now, SHATTER.staggerDamage);
+      if (staggerHit.broke) {
+        this.impacts.parryBurst(c.x, c.y - enemy.stats.height * .45, dirX, dirY, 'chainBreak', 3, now, c.y + 2);
+        this.impacts.screenFlash(0xffe066, 0.18, 220);
+        this.combatAudio.playChainBreak();
+        this.hud.showCallout(`${enemy.stats.name} 기절!`, { color: '#ffe875', stroke: '#2a1600', scale: 1.38 });
+        this.progressEffects.showPopup(c.x, c.y - (enemy.stats.height + 55), '기절!', '#ffe875');
+      }
+    }
   }
 
   /** 기술이 든 칸만 보인다. 빈 칸은 화면에서 숨긴다. */
@@ -3695,6 +3728,15 @@ export class GameScene extends Phaser.Scene {
   /** 퀘스트 저장이 먼저 끝났으면 다음 로드에서 아직 받지 못한 단계 보상을 반영한다. */
   private claimStepFlaskCharges(): boolean {
     return this.economy.claimStepCharges(earnedStepFlaskCharges(this.quests));
+  }
+
+  /** 브람 결투 승리 기록(crest)은 남았는데 연출 도중 앱을 닫아 표식을 못 받았으면 다음 로드에서 채워 준다. */
+  private claimBramCrest(): void {
+    try {
+      if (!parseBramDuel(this.storage?.getItem(BRAM_DUEL_SAVE_KEY) ?? null).crest) return;
+    } catch { return; }
+    const has = gearCount(this.economy.gear, 'mercenary-crest') > 0 || Object.values(this.economy.gear.equipped).includes('mercenary-crest');
+    if (!has) this.economy.grantGear({ gear: ['mercenary-crest'] });
   }
 
   private setQuickButtonsVisible(visible: boolean): void {

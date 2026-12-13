@@ -1,5 +1,7 @@
 import { AFTERGLOW_SAVE_KEY } from './afterglow.ts';
 import { BRAM_DUEL_SAVE_KEY } from '../combat/bramDuel.ts';
+import { COMPANION_SAVE_KEY } from '../entities/companion.ts';
+import { DEFENDER_SAVE_KEY } from './defenderRecovery.ts';
 import { FESTIVAL_SAVE_KEY } from './festival.ts';
 import { QUESTS, QUEST_SAVE_KEY, continueMainQuest, serializeQuests, type QuestId, type QuestState } from './quests.ts';
 import { SAVE_KEY, parseSave, serializeSave, type SaveStorage } from '../entities/saveData.ts';
@@ -73,10 +75,17 @@ export function practiceQuests(practice: BossPractice): QuestState {
 
 /**
  * 연습 동안의 저장 칸: 맡긴 저장에서 퀘스트를 바꾸고, 레벨이 모자라면 올리고,
- * 연습을 흐리는 것(남겨 둔 잔광, 결투 기록, 축제 대기)을 뺀다.
+ * 연습을 흐리는 것(남겨 둔 잔광, 결투 기록, 축제 대기, 저장된 동료, 1장 경비병 부상)을 뺀다.
  */
 export function practiceSlices(base: SaveSlices, practice: BossPractice): SaveSlices {
-  const { [AFTERGLOW_SAVE_KEY]: _afterglow, [BRAM_DUEL_SAVE_KEY]: _duel, [FESTIVAL_SAVE_KEY]: _festival, ...rest } = base;
+  const {
+    [AFTERGLOW_SAVE_KEY]: _afterglow,
+    [BRAM_DUEL_SAVE_KEY]: _duel,
+    [FESTIVAL_SAVE_KEY]: _festival,
+    [COMPANION_SAVE_KEY]: _companion,
+    [DEFENDER_SAVE_KEY]: _defenders,
+    ...rest
+  } = base;
   const progress = parseSave(base[SAVE_KEY] ?? null);
   const level = Math.max(progress?.level ?? 1, practice.level);
   return {
@@ -136,12 +145,19 @@ export class BossPracticeSession {
   begin(id: BossPracticeId): BossPractice | undefined {
     const practice = bossPractice(id);
     if (!practice || !this.storage) return undefined;
+    let prevRaw: string | null = null;
+    try { prevRaw = this.storage.getItem(PRACTICE_KEY); } catch { return undefined; }
     try {
       const base = this.read()?.slices ?? this.storage.snapshot();
       this.storage.setItem(PRACTICE_KEY, JSON.stringify({ id, slices: base } satisfies PracticeFile));
       this.storage.replaceAll(practiceSlices(base, practice));
       return practice;
     } catch {
+      // replaceAll이 실패하면 방금 써 둔 PRACTICE_KEY를 되돌려 다음 실행에서 본편 저장이 덮어써지지 않게 한다.
+      try {
+        if (prevRaw === null) this.storage.removeItem(PRACTICE_KEY);
+        else this.storage.setItem(PRACTICE_KEY, prevRaw);
+      } catch { /* 되돌리기도 막히면 포기한다 */ }
       return undefined;
     }
   }

@@ -112,4 +112,9 @@ test('머리 위·문 위 표시와 살펴볼 자리는 퀘스트 규칙에서 �
   director.state = {};
   assert.ok(director.peopleInside('in-smithy').includes('doran'), '대장간 안에는 도란이 있다');
   assert.deepEqual(director.peopleInside('in-ferry-marta-smithy'), [], '나루가 열리기 전 마르타의 대장간은 비어 있다');
+  // 중첩 실내(재너미 주막 안의 뒷방): 뒷방이 열리면 주막 문 위에서도 라젠의 표시가 잡힌다.
+  director.state = { 'refugee-column': { status: 'done', count: 1, step: 14 }, 'station-informant': { status: 'active', count: 0, step: 6 } };
+  assert.ok(!director.peopleInside('in-jaeneomi-tavern').includes('razen'), '뒷방 열리기 전에는 라젠이 없다');
+  director.state = { 'refugee-column': { status: 'done', count: 1, step: 14 }, 'station-informant': { status: 'active', count: 0, step: 7 } };
+  assert.ok(director.peopleInside('in-jaeneomi-tavern').includes('razen'), '주막 안 뒷방의 라젠까지 함께 찾는다');
 });
