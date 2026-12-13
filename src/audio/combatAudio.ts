@@ -412,15 +412,27 @@ export class CombatAudio {
     this.playNoise(ctx, now, 0.48, 520, 'bandpass', 1.5, 0.22);
   }
 
-  /** 시온이 막지 못하고 정통으로 맞았을 때의 둔탁한 피격음 */
-  playHeroHurt(): void {
-    this.vibrate(16);
+  /**
+   * 시온이 막지 못하고 정통으로 맞았을 때의 2단 피격음.
+   * heavy=true(큰 피해·보스 강타)일 때는 묵직한 저음 타격과 옷/갑옷이 찢어지는 고역 파열음·2단 진동을 더한다.
+   */
+  playHeroHurt(heavy = false): void {
+    this.vibrate(heavy ? [26, 20, 42] : 18);
     const ctx = this.readyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
-    this.playNoise(ctx, now, 0.075, 460, 'lowpass', 0.9, 0.24);
-    this.playTone(ctx, now, 'sine', 138, 46, 0.15, 0.28);
-    this.playTone(ctx, now, 'triangle', 280, 120, 0.1, 0.1);
+    if (heavy) {
+      this.playNoise(ctx, now, 0.16, 380, 'lowpass', 0.85, 0.3);
+      this.playNoise(ctx, now, 0.09, 2400, 'highpass', 1.1, 0.24);
+      this.playTone(ctx, now, 'sine', 118, 34, 0.25, 0.38);
+      this.playTone(ctx, now + 0.01, 'sawtooth', 165, 52, 0.18, 0.14);
+      this.playTone(ctx, now, 'triangle', 340, 110, 0.12, 0.14);
+      return;
+    }
+    this.playNoise(ctx, now, 0.08, 420, 'lowpass', 0.9, 0.24);
+    this.playNoise(ctx, now, 0.065, 1150, 'bandpass', 1.2, 0.19);
+    this.playTone(ctx, now, 'sine', 148, 46, 0.16, 0.3);
+    this.playTone(ctx, now, 'triangle', 290, 115, 0.1, 0.12);
   }
 
   private preloadSamples(ctx: AudioContext): void {

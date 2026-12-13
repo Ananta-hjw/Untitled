@@ -70,3 +70,14 @@ test('카메라 줌 펀치: 약한 줌은 강한 줌을 덮지 않고, 끝나면
   t.clearZoom();
   assert.equal(t.stepZoom(16), undefined);
 });
+
+test('시온 피격 역줌 펀치: 1 미만으로 밀렸다가 1로 복구된다', () => {
+  const t = new TimeFeel();
+  t.hurtZoom(1);
+  assert.equal(t.stepZoom(16), undefined, '1 이상은 무시');
+  t.hurtZoom(0.96, 30, 120);
+  const mid = t.stepZoom(30);
+  assert.ok(mid !== undefined && mid < 1 && Math.abs(mid - 0.96) < 1e-6);
+  assert.equal(t.stepZoom(200), 1);
+  assert.equal(t.stepZoom(16), undefined);
+});

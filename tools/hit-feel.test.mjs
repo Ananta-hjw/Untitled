@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { HIT_FEEL, JUST_DODGE } from '../src/config.ts';
-import { gameTimeScale, hitSquash, hitStopMs } from '../src/combat/hitFeel.ts';
+import { HERO_HURT_FEEL, HIT_FEEL, JUST_DODGE } from '../src/config.ts';
+import { gameTimeScale, hitSquash, hitStopMs, heroHurtRecoil, hurtZoom } from '../src/combat/hitFeel.ts';
 
 test('히트스톱 중에는 게임 시간이 멈추고, 끝나면 느린 화면 또는 원래 속도로 흐른다', () => {
   assert.equal(gameTimeScale(10, 0), 0);
@@ -49,4 +49,18 @@ test('치명타는 일반과 마무리 일격 사이의 무게이고, 반격에�
   assert.equal(heavierKind('normal', 'finisher'), 'finisher');
   assert.equal(heavierKind('counter', 'finisher'), 'counter');
   for (const [ms, intensity] of Object.values(HIT_FEEL.shake)) assert.ok(ms <= 200 && intensity <= 0.015);
+});
+
+test('시온 피격 반동·강피격 히트스톱·역줌 펀치는 방향과 강도를 반영하고 끝나면 원위치로 돌아온다', () => {
+  assert.ok(hitStopMs('hurtHeavy') > hitStopMs('hurt') && hitStopMs('hurtHeavy') <= 150);
+  const light = heroHurtRecoil(0, HERO_HURT_FEEL.recoilMs, 1, false);
+  const heavy = heroHurtRecoil(0, HERO_HURT_FEEL.heavyRecoilMs, -1, true);
+  assert.ok(light.bodyAngle > 0 && light.scaleX > 1 && light.scaleY < 1);
+  assert.ok(heavy.bodyAngle < 0 && Math.abs(heavy.bodyAngle) > Math.abs(light.bodyAngle));
+  assert.deepEqual(heroHurtRecoil(HERO_HURT_FEEL.recoilMs, HERO_HURT_FEEL.recoilMs, 1, false), {
+    bodyAngle: 0, scaleX: 1, scaleY: 1, offsetX: 0, offsetY: 0,
+  });
+  assert.equal(hurtZoom(0, HERO_HURT_FEEL.zoomOutPeak, HERO_HURT_FEEL.zoomInMs, HERO_HURT_FEEL.zoomOutMs), 1);
+  assert.ok(Math.abs(hurtZoom(HERO_HURT_FEEL.zoomInMs, HERO_HURT_FEEL.zoomOutPeak, HERO_HURT_FEEL.zoomInMs, HERO_HURT_FEEL.zoomOutMs) - HERO_HURT_FEEL.zoomOutPeak) < 1e-6);
+  assert.equal(hurtZoom(HERO_HURT_FEEL.zoomInMs + HERO_HURT_FEEL.zoomOutMs, HERO_HURT_FEEL.zoomOutPeak, HERO_HURT_FEEL.zoomInMs, HERO_HURT_FEEL.zoomOutMs), 1);
 });

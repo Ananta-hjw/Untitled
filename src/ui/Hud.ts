@@ -43,6 +43,14 @@ export class Hud {
   private readonly scene: Phaser.Scene;
   private readonly bar: Phaser.GameObjects.Graphics;
   private readonly hpText: Phaser.GameObjects.Text;
+  private hpInitialized = false;
+  private hpState = { hp: 1, maxHp: 1, herb: 0, internal: 0 };
+  private hpGhostRatio = 1;
+  private hpShakeX = 0;
+  private hpFlashAlpha = 0;
+  private hpGhostTween?: Phaser.Tweens.Tween;
+  private hpShakeTween?: Phaser.Tweens.Tween;
+  private hpFlashTween?: Phaser.Tweens.Tween;
   private readonly badge: Phaser.GameObjects.Text;
   private readonly xpBar: Phaser.GameObjects.Graphics;
   private readonly xpText: Phaser.GameObjects.Text;
@@ -574,14 +582,103 @@ export class Hud {
    * internal: 불완전 막기로 쌓인 회복 가능한 내상(체력 끝에서 이어지는 분홍-보라 구간).
    */
   setHp(hp: number, maxHp: number, herb = 0, internal = 0): void {
-    const { x, y, width, height } = BAR;
-    const ratio = hp / maxHp;
+    const safeMax = Math.max(1, maxHp);
+    const ratio = Phaser.Math.Clamp(hp / safeMax, 0, 1);
+    const prev = this.hpState;
+    const prevRatio = Phaser.Math.Clamp(prev.hp / Math.max(1, prev.maxHp), 0, 1);
+    const lost = this.hpInitialized && hp < prev.hp;
+    const dropRatio = lost ? Math.max(0, prevRatio - ratio) : 0;
+    this.hpState = { hp, maxHp: safeMax, herb, internal };
+
+    if (!this.hpInitialized) {
+      this.hpInitialized = true;
+      this.hpGhostRatio = ratio;
+    } else if (lost) {
+      this.hpGhostRatio = Math.max(this.hpGhostRatio, prevRatio);
+      this.hpGhostTween?.stop();
+      const proxy = { ghost: this.hpGhostRatio };
+      this.hpGhostTween = this.scene.tweens.add({
+        targets: proxy,
+        ghost: ratio,
+        delay: 120,
+        duration: 360,
+        ease: 'Cubic.easeOut',
+        onUpdate: () => {
+          this.hpGhostRatio = proxy.ghost;
+          this.renderHpBar();
+        },
+        onComplete: () => {
+          this.hpGhostRatio = ratio;
+          this.renderHpBar();
+        },
+      });
+      // 불완전 막기(내상 증가)가 아닌 직접 피격으로 체력이 깎이면 체력바 흔들림 + 붉은 테두리 번쩍임을 준다.
+      if (internal <= prev.internal && dropRatio > 0.005) {
+        const heavy = dropRatio >= 0.15;
+        const amp = heavy ? 8 : 5;
+        this.hpShakeTween?.stop();
+        const shakeProxy = { t: 0 };
+        this.hpShakeTween = this.scene.tweens.add({
+          targets: shakeProxy,
+          t: 1,
+          duration: heavy ? 220 : 170,
+          onUpdate: () => {
+            const p = shakeProxy.t;
+            this.hpShakeX = Math.round(Math.sin(p * Math.PI * 5) * amp * (1 - p));
+            this.renderHpBar();
+          },
+          onComplete: () => {
+            this.hpShakeX = 0;
+            this.renderHpBar();
+          },
+        });
+        this.hpFlashTween?.stop();
+        const flashProxy = { a: heavy ? 1 : 0.78 };
+        this.hpFlashAlpha = flashProxy.a;
+        this.hpFlashTween = this.scene.tweens.add({
+          targets: flashProxy,
+          a: 0,
+          duration: heavy ? 260 : 190,
+          ease: 'Quad.easeOut',
+          onUpdate: () => {
+            this.hpFlashAlpha = flashProxy.a;
+            this.renderHpBar();
+          },
+          onComplete: () => {
+            this.hpFlashAlpha = 0;
+            this.renderHpBar();
+          },
+        });
+      }
+    } else if (hp > prev.hp || ratio >= this.hpGhostRatio) {
+      this.hpGhostTween?.stop();
+      this.hpGhostRatio = ratio;
+    }
+
+    this.renderHpBar();
+    const suffix = [herb > 0 ? `약초 +${herb}` : '', internal > 0 ? `내상 ${internal}` : ''].filter(Boolean).join(' · ');
+    this.hpText.setText(suffix ? `HP ${hp} / ${maxHp}  ${suffix}` : `HP ${hp} / ${maxHp}`);
+  }
+
+  private renderHpBar(): void {
+    const { hp, maxHp, herb, internal } = this.hpState;
+    const { y, width, height } = BAR;
+    const x = BAR.x + this.hpShakeX;
+    const ratio = Phaser.Math.Clamp(hp / maxHp, 0, 1);
     const bar = this.bar;
     bar.clear();
     bar.fillStyle(0x1a1008, 0.85);
     bar.fillRoundedRect(x - 3, y - 3, width + 6, height + 6, 9);
     bar.fillStyle(0x3a1512);
     bar.fillRoundedRect(x, y, width, height, 7);
+    // 피격 잔상 게이지(Delayed Ghost Bar): 방금 잃은 체력이 흰-주황빛으로 잠깐 남았다가 따라 줄어든다.
+    if (this.hpGhostRatio > ratio + 0.002) {
+      const ghostW = Math.max(14, width * Phaser.Math.Clamp(this.hpGhostRatio, 0, 1));
+      bar.fillStyle(0xffd796, 0.92);
+      bar.fillRoundedRect(x, y, ghostW, height, 7);
+      bar.fillStyle(0xfff7e2, 0.55);
+      bar.fillRoundedRect(x, y, ghostW, Math.round(height * 0.34), { tl: 7, tr: 7, bl: 0, br: 0 });
+    }
     // 회복 가능한 내상(나인솔즈 내상 바): 현재 체력 바로 뒤에 연보라-장밋빛으로 표시한다.
     if (internal > 0 && hp < maxHp) {
       const cap = Math.min(maxHp, hp + internal);
@@ -604,8 +701,11 @@ export class Hud {
         bar.fillRoundedRect(x, y, filled, height, 7);
       }
     }
-    const suffix = [herb > 0 ? `약초 +${herb}` : '', internal > 0 ? `내상 ${internal}` : ''].filter(Boolean).join(' · ');
-    this.hpText.setText(suffix ? `HP ${hp} / ${maxHp}  ${suffix}` : `HP ${hp} / ${maxHp}`);
+    if (this.hpFlashAlpha > 0.01) {
+      bar.lineStyle(2.5, 0xff6e5e, this.hpFlashAlpha);
+      bar.strokeRoundedRect(x - 3, y - 3, width + 6, height + 6, 9);
+    }
+    this.hpText.setX(x + 10);
   }
 
   layout(width: number): void {

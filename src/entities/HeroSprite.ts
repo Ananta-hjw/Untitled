@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { HERO_BLADE_WIDTH_SCALE } from '../config';
+import { HERO_BLADE_WIDTH_SCALE, HERO_HURT_FEEL } from '../config';
+import { heroHurtRecoil } from '../combat/hitFeel';
 import { attackBodyMotion } from './attackBodyMotion';
 import { guardMotion, type GuardMode } from './guardMotion';
 import { locomotionBodyMotion, type LocomotionGait } from './locomotion';
@@ -132,6 +133,10 @@ export class HeroSprite extends Phaser.GameObjects.Container {
   private locomotionTime = 0;
   private runStartAt = -Infinity;
   private runStopAt = -Infinity;
+  private hurtRecoilElapsed = -1;
+  private hurtRecoilDuration: number = HERO_HURT_FEEL.recoilMs;
+  private hurtRecoilDirX = 1;
+  private hurtRecoilHeavy = false;
 
   constructor(scene: Phaser.Scene) {
     super(scene, 0, 0);
@@ -229,6 +234,22 @@ export class HeroSprite extends Phaser.GameObjects.Container {
   /** 패링·막기로 충격을 받아낸 순간 검과 상체에 짧은 반동을 준다. */
   triggerGuardRecoil(): void {
     this.guardRecoilAt = this.guardTime;
+    this.applyFrame();
+  }
+
+  /** 막지 못하고 정통으로 맞았을 때 상체가 뒤로 젖혀지며 찌그러졌다 복구되는 반동을 준다. */
+  triggerHurtRecoil(dirX: number, heavy = false): void {
+    if (this.animation === 'death') return;
+    this.hurtRecoilElapsed = 0;
+    this.hurtRecoilDuration = heavy ? HERO_HURT_FEEL.heavyRecoilMs : HERO_HURT_FEEL.recoilMs;
+    this.hurtRecoilDirX = dirX < 0 ? -1 : 1;
+    this.hurtRecoilHeavy = heavy;
+    this.applyFrame();
+  }
+
+  clearHurtRecoil(): void {
+    if (this.hurtRecoilElapsed < 0) return;
+    this.hurtRecoilElapsed = -1;
     this.applyFrame();
   }
 
@@ -335,6 +356,10 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     const clamped = Math.max(0, Math.min(delta, 50));
     this.locomotionTime += clamped;
     if (this.guarding) this.guardTime += clamped;
+    if (this.hurtRecoilElapsed >= 0) {
+      this.hurtRecoilElapsed += clamped;
+      if (this.hurtRecoilElapsed >= this.hurtRecoilDuration) this.hurtRecoilElapsed = -1;
+    }
     this.time += clamped * (loop ? this.anims.timeScale : 1);
     let complete = false;
     if (!loop && this.time + 1e-6 >= ACTION_DURATION[this.animation as keyof typeof ACTION_DURATION] && !this.finished) {
@@ -356,7 +381,7 @@ export class HeroSprite extends Phaser.GameObjects.Container {
       : attacking ? this.attackFacing.includes('left')
         : (running || this.animation === 'dodge' || this.animation === 'death') && this.facing.includes('left');
     this.frame = frame;
-    let bodyAngle = 0, scaleX = 1, scaleY = 1, offsetY = 0;
+    let bodyAngle = 0, scaleX = 1, scaleY = 1, offsetX = 0, offsetY = 0;
     if (this.guarding) {
       const guardRecoil = this.guardRecoilAt >= 0 ? this.guardTime - this.guardRecoilAt : undefined;
       const gm = guardMotion(this.guardTime, this.facing, guardRecoil, this.guardMode, this.parryTier);
@@ -393,10 +418,18 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     } else {
       this.weaponAlpha = 1;
     }
+    if (this.hurtRecoilElapsed >= 0 && this.animation !== 'death') {
+      const hr = heroHurtRecoil(this.hurtRecoilElapsed, this.hurtRecoilDuration, this.hurtRecoilDirX, this.hurtRecoilHeavy);
+      bodyAngle += hr.bodyAngle;
+      scaleX *= hr.scaleX;
+      scaleY *= hr.scaleY;
+      offsetX += hr.offsetX;
+      offsetY += hr.offsetY;
+    }
     this.setRotation(bodyAngle);
     const bodyScale = frame.scale * (frame.bodyScale ?? 1);
     this.image.setTexture(frame.texture, frame.name).setOrigin(frame.originX, frame.originY)
-      .setPosition(0, offsetY)
+      .setPosition(offsetX, offsetY)
       .setScale(bodyScale * (mirrored ? -1 : 1) * scaleX, bodyScale * scaleY * (frame.bodyScaleY ?? 1));
     this.applyWeapon();
   }
@@ -435,7 +468,7 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     const uniformX = f.scale * (this.image.scaleX < 0 ? -1 : 1);
     const uniformY = f.scale;
     const grip = f.grip ?? base;
-    const x = (grip.x - f.originX * f.w) * this.image.scaleX + (base.x - grip.x) * uniformX;
+    const x = this.image.x + (grip.x - f.originX * f.w) * this.image.scaleX + (base.x - grip.x) * uniformX;
     const y = this.image.y + (grip.y - f.originY * f.h) * this.image.scaleY + (base.y - grip.y) * uniformY;
     const dx = (tip.x - base.x) * uniformX;
     const dy = (tip.y - base.y) * uniformY;
@@ -477,7 +510,7 @@ export class HeroSprite extends Phaser.GameObjects.Container {
   private showHandCover(f: SpriteFrame, cover: CoverFrame): void {
     this.supportHand.setTexture(f.texture, cover.name).setOrigin(0, 0)
       .setScale(this.image.scaleX, this.image.scaleY)
-      .setPosition((cover.x - f.originX * f.w) * this.image.scaleX, this.image.y + (cover.y - f.originY * f.h) * this.image.scaleY)
+      .setPosition(this.image.x + (cover.x - f.originX * f.w) * this.image.scaleX, this.image.y + (cover.y - f.originY * f.h) * this.image.scaleY)
       .setVisible(true);
   }
 }

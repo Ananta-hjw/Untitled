@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { HERO_HURT_FEEL } from '../config';
 import { HeroSprite } from './HeroSprite';
 import { FADE_FRAME_MS, MonsterSprite, type MonsterArt } from '../combat/MonsterSprite';
 import type { MonsterKind } from '../combat/monsterTypes';
@@ -67,6 +68,7 @@ export class Character extends Phaser.GameObjects.Container {
   private moving = false;
   private attacking = false;
   private dodging = false;
+  private blinking = false;
   private flashTimer?: Phaser.Time.TimerEvent;
 
   constructor(scene: Phaser.Scene, x: number, y: number, options: CharacterOptions) {
@@ -204,8 +206,27 @@ export class Character extends Phaser.GameObjects.Container {
   setDodging(dodging: boolean): void {
     if (dodging === this.dodging) return;
     this.dodging = dodging;
+    this.blinking = false;
     this.sprite.setAlpha(dodging ? 0.85 : 1);
     this.sprite.play(`${this.key}-${dodging ? 'dodge' : this.moving ? 'walk' : 'idle'}`);
+  }
+
+  /** 피격 후 무적 시간 동안 몸을 깜박여 무적 상태를 알린다. 회피 중이거나 쓰러졌을 때는 건드리지 않는다. */
+  setInvulnerableBlink(active: boolean, now: number): void {
+    if (!this.alive || this.dodging) {
+      this.blinking = false;
+      return;
+    }
+    if (!active) {
+      if (this.blinking) {
+        this.blinking = false;
+        this.sprite.setAlpha(1);
+      }
+      return;
+    }
+    this.blinking = true;
+    const phase = Math.floor(now / HERO_HURT_FEEL.blinkPeriodMs) % 2;
+    this.sprite.setAlpha(phase === 0 ? HERO_HURT_FEEL.blinkMinAlpha : 1);
   }
 
   /** 발 위치를 옮기고 깊이(Y정렬)를 갱신한다. */
@@ -231,9 +252,11 @@ export class Character extends Phaser.GameObjects.Container {
     this.knockback.set(0, 0);
     this.hpBar?.setVisible(false);
     if (this.sprite instanceof HeroSprite) {
+      this.blinking = false;
       this.moving = false;
       this.nameText?.setVisible(false);
       this.levelText?.setVisible(false);
+      this.sprite.clearHurtRecoil();
       this.sprite.setAlpha(1).play(`${this.key}-death`);
       return;
     }
@@ -283,8 +306,10 @@ export class Character extends Phaser.GameObjects.Container {
     this.hp = this.maxHp;
     this.attacking = false;
     this.dodging = false;
+    this.blinking = false;
     this.moving = false;
     this.knockback.set(0, 0);
+    if (this.sprite instanceof HeroSprite) this.sprite.clearHurtRecoil();
     this.sprite.setScale(this.baseScale).setAngle(0).setAlpha(1).setPosition(0, 0);
     this.sprite.play(`${this.key}-idle`);
     this.shadow.setAlpha(0.45);

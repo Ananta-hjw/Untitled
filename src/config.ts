@@ -237,6 +237,8 @@ export const HIT_FEEL = {
   /** 적을 쓰러뜨린 막타의 시원한 짧은 정지 */
   killHitStopMs: 55,
   hurtHitStopMs: 60,
+  /** 보스 강타·큰 피해(최대 체력 15% 이상) 피격 시 더 묵직한 정지 */
+  hurtHeavyHitStopMs: 92,
   /** 치명타 확률(기본 10%)과 기본 치명타 피해 배율(160%, 반격에는 치명타가 붙지 않는다) */
   critChance: 0.1,
   critDamage: 1.6,
@@ -251,14 +253,43 @@ export const HIT_FEEL = {
     chainBreak: [130, 0.011],
     unbound: [155, 0.0135],
     imperfectGuard: [65, 0.0045],
-    hurt: [120, 0.01],
+    hurt: [125, 0.0105],
+    hurtHeavy: [185, 0.0138],
     kill: [90, 0.006],
-  } as Record<'normal' | 'crit' | 'finisher' | 'counter' | 'parry' | 'parryHeavy' | 'chainBreak' | 'unbound' | 'imperfectGuard' | 'hurt' | 'kill', readonly [number, number]>,
+  } as Record<'normal' | 'crit' | 'finisher' | 'counter' | 'parry' | 'parryHeavy' | 'chainBreak' | 'unbound' | 'imperfectGuard' | 'hurt' | 'hurtHeavy' | 'kill', readonly [number, number]>,
   /** 마무리 일격·치명타의 넉백 배율 */
   heavyKnockback: 1.35,
   squashMs: 280,
   squash: 0.32,
 };
+
+/**
+ * 시온이 막지 못하고 정통으로 맞았을 때의 피격 손맛 설정.
+ * 반동·경직·무적 깜박임·가장자리 붉은 비네트·카메라 역줌 펀치를 한곳에서 조율한다.
+ */
+export const HERO_HURT_FEEL = {
+  /** 최대 체력 대비 이 비율 이상 한 번에 잃으면 강피격(묵직한 연출·사운드·진동)으로 처리한다 */
+  heavyDamageRatio: 0.15,
+  /** 직접 피격 시 조작이 잠깐 멈추는 짧은 경직(ms) — 일반 / 강피격 */
+  hitstunMs: 110,
+  heavyHitstunMs: 155,
+  /** 신체 젖힘·찌그러짐 탄성 반동 지속 시간(ms) — 일반 / 강피격 */
+  recoilMs: 220,
+  heavyRecoilMs: 280,
+  /** 피격 후 무적 시간 동안 깜박이는 주기(ms)와 최소 투명도 */
+  blinkPeriodMs: 75,
+  blinkMinAlpha: 0.38,
+  /** 피격 역줌 펀치(화면이 살짝 뒤로 밀렸다가 복구) */
+  zoomOutPeak: 0.976,
+  heavyZoomOutPeak: 0.958,
+  zoomInMs: 28,
+  zoomOutMs: 185,
+  /** 화면 가장자리 붉은 비네트 세기와 지속 시간(ms) */
+  vignetteAlpha: 0.46,
+  heavyVignetteAlpha: 0.68,
+  vignetteMs: 240,
+  heavyVignetteMs: 330,
+} as const;
 
 /**
  * 공격 손맛·반격 돌진 일섬·처치 피니시·히트 카운터 설정.

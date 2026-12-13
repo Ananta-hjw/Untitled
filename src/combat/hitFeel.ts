@@ -8,7 +8,7 @@ import { parrySlowOutScale } from './parry.ts';
  */
 
 export type StrikeHitKind = 'normal' | 'crit' | 'finisher' | 'counter';
-export type HitKind = StrikeHitKind | 'kill' | 'parry' | 'parryHeavy' | 'chainBreak' | 'unbound' | 'imperfectGuard' | 'hurt';
+export type HitKind = StrikeHitKind | 'kill' | 'parry' | 'parryHeavy' | 'chainBreak' | 'unbound' | 'imperfectGuard' | 'hurt' | 'hurtHeavy';
 
 /** 이 종류의 타격에서 게임 시간을 멈출 길이(실제 시간 ms) */
 export function hitStopMs(kind: HitKind): number {
@@ -23,6 +23,7 @@ export function hitStopMs(kind: HitKind): number {
     case 'unbound': return HIT_FEEL.unboundHitStopMs;
     case 'imperfectGuard': return HIT_FEEL.imperfectGuardHitStopMs;
     case 'hurt': return HIT_FEEL.hurtHitStopMs;
+    case 'hurtHeavy': return HIT_FEEL.hurtHeavyHitStopMs;
     default: return HIT_FEEL.hitStopMs;
   }
 }
@@ -69,6 +70,52 @@ export function critMultiplier(crit: boolean, critDamage = HIT_FEEL.critDamage):
 
 /** 여러 적을 한 번에 베었을 때는 가장 무거운 타격 하나로 연출한다. */
 export function heavierKind<K extends HitKind>(a: K | undefined, b: K): K {
-  const order: HitKind[] = ['normal', 'imperfectGuard', 'crit', 'kill', 'finisher', 'parry', 'counter', 'parryHeavy', 'chainBreak', 'unbound', 'hurt'];
+  const order: HitKind[] = ['normal', 'imperfectGuard', 'crit', 'kill', 'finisher', 'parry', 'counter', 'parryHeavy', 'chainBreak', 'unbound', 'hurt', 'hurtHeavy'];
   return a === undefined || order.indexOf(b) > order.indexOf(a) ? b : a;
+}
+
+/**
+ * 시온이 막지 못하고 맞았을 때의 상체 젖힘·찌그러짐 탄성 반동.
+ * dirX는 밀려나는 방향(+1 오른쪽, -1 왼쪽)이며, 맞는 순간 상체가 뒤로 꺾이며 찌그러졌다가 탄성으로 복구된다.
+ */
+export function heroHurtRecoil(
+  elapsedMs: number,
+  durationMs: number,
+  dirX: number,
+  heavy = false,
+): { bodyAngle: number; scaleX: number; scaleY: number; offsetX: number; offsetY: number } {
+  if (elapsedMs < 0 || elapsedMs >= durationMs || durationMs <= 0) {
+    return { bodyAngle: 0, scaleX: 1, scaleY: 1, offsetX: 0, offsetY: 0 };
+  }
+  const t = elapsedMs / durationMs;
+  const decay = (1 - t) * (1 - t);
+  const swing = decay * Math.cos(t * Math.PI * 2.2);
+  const squash = decay * Math.cos(t * Math.PI * 2.5);
+  const sign = dirX < 0 ? -1 : 1;
+  const maxAngle = heavy ? 0.25 : 0.165;
+  const maxSquash = heavy ? 0.2 : 0.135;
+  const shiftX = heavy ? 11 : 7;
+  const shiftY = heavy ? 6 : 3.5;
+  return {
+    bodyAngle: sign * maxAngle * swing,
+    scaleX: 1 + maxSquash * squash,
+    scaleY: 1 - maxSquash * 0.88 * squash,
+    offsetX: sign * shiftX * decay,
+    offsetY: shiftY * decay,
+  };
+}
+
+/**
+ * 시온 피격 시 카메라 역줌 펀치(peak < 1): 순간적으로 화면이 살짝 뒤로 밀렸다가(peak) 부드럽게 1로 돌아온다.
+ */
+export function hurtZoom(elapsedMs: number, peak: number, inMs: number, outMs: number): number {
+  if (elapsedMs < 0 || elapsedMs >= inMs + outMs || peak >= 1 || peak <= 0) return 1;
+  if (elapsedMs < inMs) {
+    const t = elapsedMs / inMs;
+    const ease = 1 - (1 - t) * (1 - t);
+    return 1 + (peak - 1) * ease;
+  }
+  const t = (elapsedMs - inMs) / outMs;
+  const ease = (1 - t) * (1 - t);
+  return 1 + (peak - 1) * ease;
 }

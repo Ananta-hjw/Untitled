@@ -62,6 +62,7 @@ import {
   VERTICAL_SPEED_RATIO,
   VIEW_HEIGHT,
   HIT_FEEL,
+  HERO_HURT_FEEL,
   ATTACK_FEEL,
   HERO_WALK_NATURAL_SPEED,
   RESONANCE,
@@ -309,6 +310,9 @@ export class GameScene extends Phaser.Scene {
   private guard!: HeroGuard<Enemy>;
   /** 맞음: 내상과 그 회복, 둔화, 잿빛 반점, 약초 기운, 받는 피해 배율(11단계 ⑤). init()에서 새로 만든다. */
   private heroHurt!: HeroHurt;
+  /** 직접 피격 직후의 짧은 경직 기한(ms)과 피격 무적 깜박임 기한(ms) */
+  private heroHitstunUntil = 0;
+  private heroHurtBlinkUntil = 0;
   /** 주인공 이동 물리 속도(60ms 가속 / 70ms 정지)와 달리기 발먼지 타이머 */
   private moveVel: LocomotionVelocity = { vx: 0, vy: 0 };
   private nextStepDustAt = 0;
@@ -647,6 +651,8 @@ export class GameScene extends Phaser.Scene {
     this.heroAttack = new HeroAttack();
     this.guard = new HeroGuard<Enemy>();
     this.heroHurt = new HeroHurt();
+    this.heroHitstunUntil = 0;
+    this.heroHurtBlinkUntil = 0;
     this.timeFeel = new TimeFeel();
     this.stageObstacles = [];
     this.upgradeCelebration = undefined;
@@ -1057,6 +1063,7 @@ export class GameScene extends Phaser.Scene {
     this.finishLeavingNpcs();
     for (const door of this.doorMarkers) if (door.marker) door.text.setY(door.spot.y - 150 - Math.abs(Math.sin(time / 320)) * 8);
     this.applyKnockback(this.player, dt);
+    this.player.setInvulnerableBlink(time < this.heroHurtBlinkUntil, time);
     this.absorbSystem.updateShots(time, dt);
     this.absorbSystem.update(time);
     this.updateInternalHeal(time, dt);
@@ -1337,7 +1344,10 @@ export class GameScene extends Phaser.Scene {
         bind: () => this.stopForMistBind(),
         damage: () => {
           const { taken, died } = this.hurtPlayer(weaver, 5, '안개 고리', true);
+          this.combatAudio.playHeroHurt(false);
+          this.impacts.hurtVignette(0.28, 170);
           this.showDamage(this.player.x, this.player.y - 125, taken, '#dec7ff', 37, 0);
+          this.drawHud();
           if (died) this.onPlayerDeath();
         },
       }, this.now);
@@ -2216,6 +2226,7 @@ export class GameScene extends Phaser.Scene {
     if (this.map) this.setCameraBounds();
     // 버튼·조이스틱·HUD·미니맵·퀘스트 표시·월드맵·출구 안내·일시정지 메뉴
     this.ui.layout(width);
+    this.impacts?.layout(width);
     this.kiteStage?.layout(width);
     this.characterPanel?.layout(width);
     this.opening?.layout(width);
@@ -2323,6 +2334,13 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     player.setDodging(false);
+
+    // 정통 피격 직후 짧은 경직 동안은 밀려남만 이어가고 공격·이동·막기·회피는 잠깐 묶는다(입력 버퍼는 유지).
+    if (time < this.heroHitstunUntil) {
+      player.setMotion(false);
+      this.dodgeButton.setEnabled(false);
+      return;
+    }
 
     if (!bound && dodgePressed && this.dodge.ready(time)) {
       this.combatAudio.unlock();
@@ -2580,7 +2598,10 @@ export class GameScene extends Phaser.Scene {
       bind: () => this.stopForMistBind(),
       damage: () => {
         const { taken, died } = this.hurtPlayer(caster, 6, '안개 고리', true);
+        this.combatAudio.playHeroHurt(false);
+        this.impacts.hurtVignette(0.28, 170);
         this.showDamage(this.player.x, this.player.y - 125, taken, '#dec7ff', 37, 0);
+        this.drawHud();
         if (died) this.onPlayerDeath();
       },
       fail: events.fail,
@@ -4227,10 +4248,13 @@ export class GameScene extends Phaser.Scene {
     // 방어력(DEF)만큼 받는 피해가 줄어든다.
     // 공명 중에는 받는 피해가 더 준다(최소 1).
     // 보스의 부식 산탄처럼 공격마다 배율(damageScale)이 다를 수 있다.
-    const { taken, died } = this.hurtPlayer(enemy, enemy.stats.damage * enemy.strikeDamageScale * (hit?.damageScale ?? 1), enemy.stats.name);
-    this.combatAudio.playHeroHurt();
-    player.knockback.set((hit?.dx ?? c.facing) * ENEMY.knockback, (hit?.dy ?? 0) * ENEMY.knockback * VERTICAL_SPEED_RATIO);
-    this.showDamage(player.x, player.y - 190, taken, '#ff8a7a');
+    const strikeScale = enemy.strikeDamageScale * (hit?.damageScale ?? 1);
+    const { taken, died } = this.hurtPlayer(enemy, enemy.stats.damage * strikeScale, enemy.stats.name);
+    const pushX = hit?.dx ?? c.facing;
+    const pushY = hit?.dy ?? 0;
+    const heavy = enemy.boss || !!enemy.midBoss || enemy.chargingNow(now) || strikeScale >= 1.25;
+    player.knockback.set(pushX * ENEMY.knockback, pushY * ENEMY.knockback * VERTICAL_SPEED_RATIO);
+    this.showDamage(player.x, player.y - 190, taken, heavy ? '#ff6454' : '#ff8a7a');
     if (enemy.kind === 'ashen-moth') {
       // 부식성 가루: 잠깐 몸이 무거워진다.
       if (this.heroHurt.ashDust(now)) this.hud.showCallout('잿빛 가루에 몸이 무거워졌다');
@@ -4241,15 +4265,51 @@ export class GameScene extends Phaser.Scene {
       // 기력 저하(둔화): 이미 더 강한 둔화(나방 가루·진흙)가 걸려 있으면 그쪽을 남긴다.
       if (this.heroHurt.corrode(now)) this.hud.showCallout('잿빛 반점이 번졌다 · 방어 약화 · 둔화');
     }
-    const [shakeMs, shakeIntensity] = HIT_FEEL.shake.hurt;
-    this.cameras.main.shake(shakeMs, shakeIntensity);
-    this.impacts.screenFlash(0xff3b2f, 0.14, 160);
-    this.impacts.dust(player.x, player.y, 4, now);
-    this.hitStop('hurt');
+    this.applyHeroHurtFeedback(taken, died, pushX, pushY, heavy);
     this.drawHud();
     if (died) this.onPlayerDeath();
     return true;
   };
+
+  /**
+   * 시온이 막지 못하고 정통으로 맞았을 때의 통합 피격 손맛 연출:
+   *  - 피해 크기(최대 체력 15% 이상) 또는 보스·강공격 여부에 따라 일반/강피격 2단 연출
+   *  - 신체 뒤로 젖힘·찌그러짐 반동 + 짧은 피격 경직 + 무적 깜박임 예약
+   *  - 피격 지점 붉은 충격 섬광·참격선·방향성 스파크 + 발밑 먼지
+   *  - 화면 가장자리 붉은 비네트 + 카메라 흔들림 + 역줌 펀치 + 히트스톱 + 2단 피격음·진동
+   */
+  private applyHeroHurtFeedback(
+    taken: number,
+    died: boolean,
+    dirX: number,
+    dirY: number,
+    forceHeavy = false,
+  ): void {
+    const player = this.player, now = this.now;
+    const len = Math.hypot(dirX, dirY);
+    const nx = len > 1e-4 ? dirX / len : -player.facing;
+    const ny = len > 1e-4 ? dirY / len : 0;
+    const heavy = forceHeavy || taken >= Math.max(1, player.maxHp * HERO_HURT_FEEL.heavyDamageRatio);
+
+    this.combatAudio.playHeroHurt(heavy);
+    if (!died) {
+      this.heroHurtBlinkUntil = now + PLAYER.invulnerableMs;
+      this.heroHitstunUntil = now + (heavy ? HERO_HURT_FEEL.heavyHitstunMs : HERO_HURT_FEEL.hitstunMs);
+      this.heroAttack.lunge = undefined;
+      player.endAttack();
+      if (player.sprite instanceof HeroSprite) player.sprite.triggerHurtRecoil(nx, heavy);
+    }
+    this.impacts.heroHurtBurst(player.x, player.y - 72, nx, ny, now, heavy, player.y + 2);
+    this.impacts.dust(player.x, player.y, heavy ? 8 : 5, now, heavy ? 46 : 28);
+    this.impacts.hurtVignette(
+      heavy ? HERO_HURT_FEEL.heavyVignetteAlpha : HERO_HURT_FEEL.vignetteAlpha,
+      heavy ? HERO_HURT_FEEL.heavyVignetteMs : HERO_HURT_FEEL.vignetteMs,
+    );
+    const [shakeMs, shakeIntensity] = heavy ? HIT_FEEL.shake.hurtHeavy : HIT_FEEL.shake.hurt;
+    this.cameras.main.shake(shakeMs, shakeIntensity);
+    this.timeFeel.hurtZoom(heavy ? HERO_HURT_FEEL.heavyZoomOutPeak : HERO_HURT_FEEL.zoomOutPeak);
+    this.hitStop(heavy ? 'hurtHeavy' : 'hurt');
+  }
 
   /**
    * 주인공이 피해를 받는다: 방어력(DEF)과 공명을 반영하고(최소 1), 받은 피해를 기록한다.
@@ -4298,14 +4358,13 @@ export class GameScene extends Phaser.Scene {
     const player = this.player, now = this.now;
     if (!player?.alive || now < player.invulnerableUntil || this.dialogue.isOpen) return false;
     const { taken, died } = this.hurtPlayerBy(hit.level, hit.damage, `${hit.name}(${hit.what})`, false);
-    this.combatAudio.playHeroHurt();
     this.showDamage(player.x, player.y - 190, taken, hit.color ?? '#ffb47a');
     player.invulnerableUntil = now + PLAYER.invulnerableMs;
     const dx = player.x - hit.from.x, dy = player.y - hit.from.y;
     const d = Math.hypot(dx, dy) || 1;
     player.knockback.set(dx / d * ENEMY.knockback * hit.push, dy / d * ENEMY.knockback * hit.push * VERTICAL_SPEED_RATIO);
     if (hit.slow && this.heroHurt.slow(now, hit.slow.scale, hit.slow.ms)) this.hud.showCallout(hit.slow.callout);
-    this.hitStop('hurt');
+    this.applyHeroHurtFeedback(taken, died, dx / d, dy / d, hit.push >= 1.3);
     this.drawHud();
     if (died) this.onPlayerDeath();
     return true;
@@ -4346,13 +4405,12 @@ export class GameScene extends Phaser.Scene {
       const scale = shove ? BRAM_DUEL.shove.damageScale : slam ? FROST_MANE.slam.damageScale : pop ? SNOW_MOLE.damageScale : SWAMP_MAW.dive.damageScale;
       const what = shove ? '어깨 밀치기' : slam ? '내려찍기' : pop ? '튀어나오기' : '튀어 오르기';
       const { taken, died } = this.hurtPlayer(enemy, enemy.stats.damage * scale, `${enemy.stats.name}(${what})`, false);
-      this.combatAudio.playHeroHurt();
       this.showDamage(player.x, player.y - 190, taken, slam ? '#bfe4ff' : '#ffb47a');
       player.invulnerableUntil = now + PLAYER.invulnerableMs;
       const push = shove ? BRAM_DUEL.shove.knockback : slam ? 1.4 : pop ? SNOW_MOLE.push : 1.8;
       player.knockback.set(dirX * ENEMY.knockback * push, dirY * ENEMY.knockback * push * VERTICAL_SPEED_RATIO);
       if (slam && this.heroHurt.slow(now, FROST_MANE.slam.slowScale, FROST_MANE.slam.slowMs)) this.hud.showCallout('얼음 조각에 발이 묶였다');
-      this.hitStop('hurt');
+      this.applyHeroHurtFeedback(taken, died, dirX, dirY, !pop);
       this.drawHud();
       if (died) this.onPlayerDeath();
       return;
@@ -4368,14 +4426,13 @@ export class GameScene extends Phaser.Scene {
     if (!hit || !player.alive || now < player.invulnerableUntil || this.dialogue.isOpen) return;
     const scale = veil ? BOSS.veil.damageScale : mud ? SWAMP_MAW.mud.damageScale : BOSS.pool.damageScale;
     const { taken, died } = this.hurtPlayer(enemy, enemy.stats.damage * scale, `${enemy.stats.name}(${veil ? '부식의 장막' : mud ? '진흙 웅덩이' : '부식 웅덩이'})`, !veil);
-    if (veil) this.combatAudio.playHeroHurt();
     this.showDamage(player.x, player.y - 190, taken, veil ? '#ff8a7a' : '#c9a3e6');
     if (veil) {
       player.invulnerableUntil = now + PLAYER.invulnerableMs;
       player.knockback.set(dirX * ENEMY.knockback * 1.6, dirY * ENEMY.knockback * 1.6 * VERTICAL_SPEED_RATIO);
-      this.impacts.screenFlash(0xff3b2f, 0.18, 200);
-      this.hitStop('hurt');
+      this.applyHeroHurtFeedback(taken, died, dirX, dirY, true);
     } else {
+      this.impacts.hurtVignette(0.22, 160);
       if (this.heroHurt.slow(now, mud ? SWAMP_MAW.mud.slowScale : ASH_SLOW.speedScale, mud ? SWAMP_MAW.mud.slowMs : BOSS.pool.slowMs)) {
         this.hud.showCallout(mud ? '진흙이 발을 붙잡는다' : '부식 웅덩이에 발이 무거워졌다');
       }
@@ -4399,11 +4456,11 @@ export class GameScene extends Phaser.Scene {
     const { taken, died } = this.hurtPlayer(enemy, enemy.stats.damage * scale, `${enemy.stats.name}(${pillar ? '솟구치는 물기둥' : '물방울 비'})`, false);
     this.showDamage(player.x, player.y - 190, taken, '#9fdcff');
     player.invulnerableUntil = now + PLAYER.invulnerableMs;
-    this.hitStop('hurt');
     if (pillar) {
       player.knockback.set(dirX * ENEMY.knockback * 1.5, dirY * ENEMY.knockback * 1.5 * VERTICAL_SPEED_RATIO);
       if (this.heroHurt.slow(now, GARDENER.pillar.slowScale, GARDENER.pillar.slowMs)) this.hud.showCallout('흠뻑 젖어 몸이 무거워졌다');
     }
+    this.applyHeroHurtFeedback(taken, died, dirX, dirY, pillar);
     this.drawHud();
     if (died) this.onPlayerDeath();
   }
@@ -4684,6 +4741,8 @@ export class GameScene extends Phaser.Scene {
     const player = this.player;
     this.absorbSystem.lose();
     this.heroHurt.clearInternal();
+    this.heroHitstunUntil = 0;
+    this.heroHurtBlinkUntil = 0;
     this.guard.down();
     this.shatterSkill?.cancel();
     this.moveVel = { vx: 0, vy: 0 };

@@ -1,8 +1,8 @@
 // 손맛의 시간 (docs/refactor-plan.md 12단계 ④): 타격 히트스톱, 저스트 회피 슬로모션, 패링·처치 뒤 여운 슬로우아웃,
 // 카메라 줌 펀치. 모두 실제 시간(ms)으로 줄고, 장면은 매 프레임 advance()가 돌려주는 배율로 게임 시계를 움직인다.
 // Phaser 없이 Node 테스트로 확인한다(tools/time-feel.test.mjs). 장면이 resetState()에서 새로 만든다.
-import { BLOCK, JUST_DODGE } from '../../../config.ts';
-import { gameTimeScale } from '../../../combat/hitFeel.ts';
+import { BLOCK, HERO_HURT_FEEL, JUST_DODGE } from '../../../config.ts';
+import { gameTimeScale, hurtZoom } from '../../../combat/hitFeel.ts';
 import { slowMotionScale } from '../../../combat/justDodge.ts';
 import { parryZoom } from '../../../combat/parry.ts';
 
@@ -73,7 +73,17 @@ export class TimeFeel {
   /** 카메라 줌 펀치. 더 강한 줌이 진행 중이면 약한 줌으로 덮어쓰지 않는다. */
   zoom(peak: number, inMs = BLOCK.zoomInMs, outMs = BLOCK.zoomOutMs): void {
     if (peak <= 1) return;
-    if (this.zoomElapsed >= 0 && peak < this.zoomPeak) return;
+    if (this.zoomElapsed >= 0 && this.zoomPeak > 1 && peak < this.zoomPeak) return;
+    this.zoomElapsed = 0;
+    this.zoomPeak = peak;
+    this.zoomInMs = inMs;
+    this.zoomOutMs = outMs;
+  }
+
+  /** 시온 피격 시 카메라 역줌 펀치(peak < 1). 더 큰 변위의 줌이 진행 중이면 덮어쓰지 않는다. */
+  hurtZoom(peak: number, inMs = HERO_HURT_FEEL.zoomInMs, outMs = HERO_HURT_FEEL.zoomOutMs): void {
+    if (peak >= 1 || peak <= 0) return;
+    if (this.zoomElapsed >= 0 && Math.abs(peak - 1) < Math.abs(this.zoomPeak - 1)) return;
     this.zoomElapsed = 0;
     this.zoomPeak = peak;
     this.zoomInMs = inMs;
@@ -88,7 +98,9 @@ export class TimeFeel {
       this.clearZoom();
       return 1;
     }
-    return parryZoom(this.zoomElapsed, this.zoomPeak, this.zoomInMs, this.zoomOutMs);
+    return this.zoomPeak < 1
+      ? hurtZoom(this.zoomElapsed, this.zoomPeak, this.zoomInMs, this.zoomOutMs)
+      : parryZoom(this.zoomElapsed, this.zoomPeak, this.zoomInMs, this.zoomOutMs);
   }
 
   clearZoom(): void {

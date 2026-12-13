@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { DEPTH_UI } from '../config';
+import { DEPTH_UI, VIEW_HEIGHT } from '../config';
 import { parryImpactShadeAlpha } from './parry';
 
 /**
@@ -27,6 +27,7 @@ const TEX = {
   star: 'fx-star',
   slash: 'fx-slash',
   orb: 'fx-orb',
+  hurtVignette: 'fx-hurt-vignette',
 } as const;
 
 interface Particle {
@@ -78,6 +79,11 @@ export class ImpactEffects {
   private screenLeft = 0;
   private screenAlpha = 0;
   private screenMs = 1;
+  /** 시온 피격 시 화면 가장자리에 번지는 붉은 비네트 (실제 시간으로 사라진다) */
+  private readonly vignette: Phaser.GameObjects.Image;
+  private vignetteLeft = 0;
+  private vignetteAlpha = 0;
+  private vignetteMs = 1;
   /** 패링 1~2프레임 임팩트 프레임용 어두운 화면 덮개(별빛·불꽃이 이 위에서 눈부시게 튄다) */
   private readonly impactShade: Phaser.GameObjects.Rectangle;
   private impactShadeElapsed = -1;
@@ -98,6 +104,9 @@ export class ImpactEffects {
       .setOrigin(0).setScrollFactor(0).setDepth(DEPTH_UI - 2).setVisible(false);
     this.screen = scene.add.rectangle(0, 0, 4000, 4000, 0xffffff, 0)
       .setOrigin(0).setScrollFactor(0).setDepth(DEPTH_UI - 1).setVisible(false);
+    this.vignette = scene.add.image(0, 0, TEX.hurtVignette)
+      .setOrigin(0).setScrollFactor(0).setDepth(DEPTH_UI - 1)
+      .setDisplaySize(scene.scale.gameSize.width || 1280, VIEW_HEIGHT).setVisible(false);
     for (let i = 0; i < MAX_SCREEN_ORBS; i++) {
       const image = scene.add.image(0, 0, TEX.orb)
         .setScrollFactor(0).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH_UI + 3).setVisible(false);
@@ -584,6 +593,62 @@ export class ImpactEffects {
     this.spawn(TEX.flash, now, { x, y: y - 30, life: 160, scale0: 0.6, scale1: 1.6, alpha0: 0.8, tint: 0xffffff, depthOffset: 400 });
   }
 
+  /** 화면 크기가 바뀔 때 비네트 크기를 맞춘다. */
+  layout(width: number): void {
+    this.vignette.setDisplaySize(width, VIEW_HEIGHT);
+  }
+
+  /** 시온이 막지 못하고 정통으로 맞은 자리의 붉은 충격 섬광·참격선·방향성 스파크·충격 고리 */
+  heroHurtBurst(
+    x: number,
+    y: number,
+    dirX: number,
+    dirY: number,
+    now: number,
+    heavy: boolean,
+    groundY: number,
+  ): void {
+    const base = Math.atan2(dirY, dirX);
+    const scale = heavy ? 1.18 : 0.88;
+    // 피격 지점 중심 섬광(짧고 날카로운 붉은-살구 코어)
+    this.spawn(TEX.flash, now, { x, y, life: heavy ? 95 : 75, scale0: 0.24 * scale, scale1: 0.72 * scale, alpha0: 0.82, tint: 0xffdcd4, depthOffset: 412 });
+    this.spawn(TEX.flash, now, { x, y, life: heavy ? 150 : 120, scale0: 0.36 * scale, scale1: 1.05 * scale, alpha0: 0.48, tint: 0xff3228, depthOffset: 411 });
+    // 피격 참격선(강피격 시 교차 X자 추가)
+    const slashAngle = base + (dirX >= 0 ? -0.55 : 0.55);
+    this.spawn(TEX.slash, now, { x, y, life: heavy ? 130 : 100, scale0: 0.72 * scale, scale1: 0.18, alpha0: 0.84, tint: 0xffc8be, rotation: slashAngle, depthOffset: 414 });
+    this.spawn(TEX.slash, now, { x, y, life: heavy ? 160 : 125, scale0: 0.92 * scale, scale1: 0.24, alpha0: 0.58, tint: 0xff2e24, rotation: slashAngle, depthOffset: 413 });
+    if (heavy) {
+      this.spawn(TEX.slash, now, { x, y, life: 145, scale0: 0.82, scale1: 0.2, alpha0: 0.62, tint: 0xff4234, rotation: slashAngle + Math.PI * 0.52, depthOffset: 413 });
+    }
+    // 밀려나는 방향 뒤쪽으로 튀어 나가는 붉은 불꽃 스파크
+    const count = heavy ? 10 : 6;
+    const speedBase = heavy ? 780 : 600;
+    for (let i = 0; i < count; i++) {
+      const angle = base + (Math.random() - 0.5) * 1.45;
+      const speed = speedBase * (0.55 + Math.random() * 0.6);
+      this.spawn(TEX.streak, now, {
+        x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed * 0.78,
+        life: (heavy ? 155 : 120) + Math.random() * 65,
+        scale0: (heavy ? 0.68 : 0.52) + Math.random() * 0.32, scale1: 0.1,
+        alpha0: 0.9, tint: i % 3 === 0 ? 0xffd2c4 : i % 2 === 0 ? 0xff4538 : 0xff7b4a,
+        drag: 5.2, align: true, depthOffset: 415,
+      });
+    }
+    // 몸통 중심 충격 고리 (+ 강피격 시 바닥 충격파 고리)
+    this.spawn(TEX.ring, now, { x, y, life: heavy ? 220 : 170, scale0: 0.2, scale1: heavy ? 1.25 : 0.92, alpha0: heavy ? 0.74 : 0.56, tint: 0xff453a, depthOffset: 410 });
+    if (heavy) {
+      this.spawn(TEX.ring, now, { x, y: groundY, life: 240, scale0: 0.28, scale1: 1.55, alpha0: 0.52, tint: 0xff5a45, flat: 0.42, depthOffset: -1 });
+    }
+  }
+
+  /** 시온 피격 시 화면 가장자리만 붉게 조이는 비네트(실제 시간으로 사라진다). */
+  hurtVignette(alpha: number, ms = 240): void {
+    this.vignette.setVisible(true).setAlpha(alpha);
+    this.vignetteAlpha = Math.max(this.vignetteAlpha * (this.vignetteLeft > 0 ? this.vignetteLeft / this.vignetteMs : 0), alpha);
+    this.vignetteLeft = ms;
+    this.vignetteMs = ms;
+  }
+
   /** 화면 전체를 아주 잠깐 물들인다 (실제 시간으로 사라진다). */
   screenFlash(color: number, alpha: number, ms = 130): void {
     this.screen.setFillStyle(color, alpha).setVisible(true);
@@ -636,6 +701,12 @@ export class ImpactEffects {
       const k = Math.max(0, this.screenLeft / this.screenMs);
       this.screen.setAlpha(1).setFillStyle(this.screen.fillColor, this.screenAlpha * k);
       if (k === 0) this.screen.setVisible(false);
+    }
+    if (this.vignetteLeft > 0) {
+      this.vignetteLeft -= realDelta;
+      const k = Math.max(0, this.vignetteLeft / this.vignetteMs);
+      this.vignette.setAlpha(this.vignetteAlpha * k * k);
+      if (k === 0) this.vignette.setVisible(false);
     }
     for (const orb of this.screenOrbs) {
       if (!orb.image.visible) continue;
@@ -739,4 +810,25 @@ function makeTextures(scene: Phaser.Scene): void {
   // 공명 흡입 조각 오브
   radial(TEX.orb, 16, 10, 1.8);
   g.destroy();
+  // 시온 피격용 화면 가장자리 붉은 비네트(가운데는 완전히 비워 시야를 가리지 않는다)
+  if (!scene.textures.exists(TEX.hurtVignette)) {
+    const w = 512, h = 288;
+    const canvas = scene.textures.createCanvas(TEX.hurtVignette, w, h);
+    if (canvas) {
+      const ctx = canvas.getContext();
+      ctx.clearRect(0, 0, w, h);
+      ctx.save();
+      ctx.translate(w / 2, h / 2);
+      ctx.scale(1, h / w);
+      const grad = ctx.createRadialGradient(0, 0, w * 0.28, 0, 0, w * 0.62);
+      grad.addColorStop(0, 'rgba(180, 18, 22, 0)');
+      grad.addColorStop(0.55, 'rgba(190, 22, 26, 0.24)');
+      grad.addColorStop(0.84, 'rgba(165, 14, 18, 0.72)');
+      grad.addColorStop(1, 'rgba(108, 6, 12, 0.96)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(-w, -w, w * 2, w * 2);
+      ctx.restore();
+      canvas.refresh();
+    }
+  }
 }
