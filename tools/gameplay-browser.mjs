@@ -3747,7 +3747,9 @@ test('1장 보스 부식의 집행자: 경고 뒤 등장하고, 빠르게 두 �
     for (let i = 0; i < 300 && boss.state !== 'windup'; i++) step();
     c.hurt(1); s.resolveEnemyHit(boss, false, 1, 0, 300);
     const armored = boss.state === 'windup';
-    // 절반 아래로: 포효, 주인공도 멈춘다.
+    // 절반 아래로: 포효, 주인공도 멈춘다. 보스는 공격 사이에 거리를 재며 결계 가장자리로 갈 수 있으므로,
+    // 물러날 자리가 있는 결계 가운데에서 가까이 붙은 채 포효하게 둔다.
+    p.placeAt(s.arena.x - 100, s.arena.y); c.placeAt(s.arena.x + 40, s.arena.y);
     c.hp = Math.floor(c.maxHp / 2) + 3; c.hurt(5); s.resolveEnemyHit(boss, false, 1, 0, 300);
     const roar = { state: boss.state, untouchable: boss.untouchable, until: s.bossRoarUntil > s.now };
     const roarFrames = new Set([c.sprite.image.frame.name]);

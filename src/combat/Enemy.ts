@@ -27,13 +27,14 @@ import { SWAMP_MAW, insideEmerge, mawPhase, midBossStats, travelDone, wantsDive,
 import { BRAM_DUEL, NO_FRONTAL_HITS, counterCatches, flankGoal, frontalHit, grabDistance, nextBramSkill, shoveReaches, sidestepVector, skillGap, tempo, wideWindups, withinArc, type BramSkill, type FrontalHits } from './bramDuel';
 import { BramDuelFx } from './BramDuelFx';
 import { FROST_MANE, cartFar, cartRunMs, cartStop, insideSlam, nextBearSkill, slamCenter, type BearSkill } from './frostMane';
+import { footworkId, footworkSpeed, footworkStep, nextFootwork, SLIDE_TURNS, startFootwork, turnVector, type Footwork, type FootworkId } from './bossFootwork';
 import { GARDENER, insideDrop, insidePillar, nextGardenSkill, pillarCenter, rainDrops, retreatDone as gardenRetreatDone, type GardenSkill } from './undyingGardener';
 
 const FAIRY_BLINK = { cooldownMs: 2400, durationMs: 540, escapeDistance: 190, minPlayerDistance: 125 };
 const SENTRY_PATROL_HALF = 92;
 const BOSS_CAST_POSE_MS = 140;
 
-type State = 'wander' | 'chase' | 'windup' | 'recover' | 'roar' | 'retreat' | 'volley' | 'veil' | 'dive' | 'garden' | 'duel' | 'bear' | 'dead';
+type State = 'wander' | 'chase' | 'footwork' | 'windup' | 'recover' | 'roar' | 'retreat' | 'volley' | 'veil' | 'dive' | 'garden' | 'duel' | 'bear' | 'dead';
 
 /**
  * 보스의 범위 기술이 터졌음을 알린다. hit: 주인공이 범위 안이었는지.
@@ -213,6 +214,8 @@ export class Enemy {
   private diveMark?: Phaser.GameObjects.Graphics;
   /** 눈더미 두더지의 파고들기 (combat/snowMole.ts). 상태는 'dive'를 함께 쓴다(파고든 동안 다른 기술·경직을 받지 않는다). */
   private burrow?: { phase: BurrowPhase; at: number };
+  /** 보스의 거리 재기 (combat/bossFootwork.ts): 공격 하나가 끝날 때마다 물러서고 옆으로 돌거나 노려본 뒤 다음 공격을 고른다. */
+  private footwork?: Footwork;
   private burrowReadyAt = 0;
   private burrowMark?: Phaser.GameObjects.Graphics;
   private burrowMound?: Phaser.GameObjects.Image;
@@ -376,7 +379,8 @@ export class Enemy {
     }
     if (this.waterJet && c.sprite instanceof MonsterSprite) {
       if (playerNear && c.sprite.swampConcealed) c.sprite.setMovement(dx, dy);
-      const transitioning = c.sprite.setSwampBurrowed(this.state === 'wander' && !playerNear);
+      const transitioning = c.sprite.setSwampBurrowed((this.state === 'wander' && !playerNear)
+        || (this.state === 'footwork' && this.footwork?.move === 'sink'));
       c.setConcealed(c.sprite.swampConcealed);
       if (transitioning) {
         c.setMotion(false);
@@ -547,8 +551,13 @@ export class Enemy {
           this.beginWindup(time, dx, dy);
         } else {
           this.chainPending = false;
-          this.state = 'chase';
+          // 보스는 곧장 다시 붙지 않고 거리를 잰 뒤 다음 공격을 고른다.
+          if (!this.beginFootwork(time) || !opponent.alive) this.state = 'chase';
         }
+        break;
+
+      case 'footwork':
+        this.updateFootwork(time, dt, opponent, area);
         break;
 
       case 'volley': {
@@ -620,10 +629,9 @@ export class Enemy {
       case 'retreat': {
         // 주인공을 바라본 채 뒤로 물러나 거리를 벌린 뒤 2페이즈를 시작한다.
         const distance = Math.hypot(dx, dy) || 1;
+        // 곧장 뒤가 결계에 막히면 결계를 따라 비스듬히 미끄러지며 물러난다.
         const step = BOSS.retreatSpeed * dt;
-        const next = area.move(c.x, c.y, (-dx / distance) * step, (-dy / distance) * step, this.scratch);
-        const blocked = Math.hypot(next.x - c.x, next.y - c.y) < step * 0.2;
-        if (!blocked) c.placeAt(next.x, next.y);
+        const blocked = !this.slideMove((-dx / distance) * step, (-dy / distance) * step, step, area);
         c.setMotion(!blocked, dx);
         if (c.sprite instanceof MonsterSprite) c.sprite.setMovement(dx, dy);
         if (retreatDone(distance, time - this.retreatStartedAt, blocked)) {
@@ -1941,6 +1949,7 @@ export class Enemy {
       this.character.alive = false;
     }
     this.garden = undefined;
+    this.footwork = undefined;
     this.clearDuel();
     this.bear = undefined;
     this.bearMark?.clear();
@@ -2406,6 +2415,62 @@ export class Enemy {
   private clearProjectile(): void {
     this.projectile?.image.destroy();
     this.projectile = undefined;
+  }
+
+  /** 이 적의 거리 재기 방식 (다섯 보스만) */
+  private get footworkKind(): FootworkId | undefined {
+    return footworkId(this.kind, this.boss, this.midBoss);
+  }
+
+  /** 공격 하나가 끝났을 때: 거리 재기를 하는 보스면 시작하고 true */
+  private beginFootwork(time: number): boolean {
+    const id = this.footworkKind;
+    if (!id) return false;
+    this.footwork = startFootwork(id, this.phase, time);
+    this.state = 'footwork';
+    return true;
+  }
+
+  /** 거리 재기 진행 (게임 시계): 주인공을 바라본 채 물러서기·가라앉기·옆걸음·노려보기. 끝나면 다시 쫓는다. */
+  private updateFootwork(time: number, dt: number, opponent: { x: number; y: number; alive: boolean }, area: WalkArea): void {
+    const c = this.character;
+    const fw = this.footwork;
+    if (!fw || !opponent.alive) {
+      this.footwork = undefined;
+      this.state = 'chase';
+      return;
+    }
+    const step = footworkSpeed(fw) * this.speedScale(time) * dt;
+    const move = footworkStep(fw, c, opponent, step);
+    const blocked = step > 0 && !this.slideMove(move.x, move.y, step, area);
+    const dx = opponent.x - c.x, dy = opponent.y - c.y;
+    // 진흙 속으로 가라앉아 옮길 때는 걷는 그림을 쓰지 않는다. 몸은 늘 주인공을 본다.
+    c.setMotion(step > 0 && !blocked && fw.move !== 'sink', dx);
+    if (c.sprite instanceof MonsterSprite) c.sprite.setMovement(dx, dy);
+    const after = nextFootwork(fw, { now: time, distance: Math.hypot(dx, dy), blocked });
+    this.footwork = after ?? undefined;
+    if (!after) this.state = 'chase';
+  }
+
+  /**
+   * (mx, my)만큼 옮기되, 막히면 SLIDE_TURNS 차례로 비스듬히 틀어 벽·결계를 따라 미끄러진다.
+   * step의 20% 이상 옮겼으면 true. 어느 쪽도 막혔으면 갈 수 있는 만큼만 가고 false.
+   */
+  private slideMove(mx: number, my: number, step: number, area: WalkArea): boolean {
+    const c = this.character;
+    let fallback: { x: number; y: number } | undefined;
+    for (const turn of SLIDE_TURNS) {
+      const v = turnVector(mx, my, turn);
+      const next = area.move(c.x, c.y, v.x, v.y, this.scratch);
+      const moved = Math.hypot(next.x - c.x, next.y - c.y);
+      if (moved >= step * 0.2) {
+        c.placeAt(next.x, next.y);
+        return true;
+      }
+      if (turn === 0 && moved > 0) fallback = { x: next.x, y: next.y };
+    }
+    if (fallback) c.placeAt(fallback.x, fallback.y);
+    return false;
   }
 
   /** 목표를 향해 한 걸음. 도착했거나 막혔으면 false. keepClear: 몸이 겹치지 않게 간격을 둘 상대(combat/spacing.ts) */
