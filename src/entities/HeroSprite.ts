@@ -75,9 +75,7 @@ const FRAMES = new Map<string, SpriteFrame>([
   ...attack2FrontData.frames,
   ...attack3FrontData.frames,
   ...[...attack1BackData.frames, ...attack2BackData.frames, ...attack3BackData.frames]
-    .map(frame => ({ ...frame, bodyScale: 0.95,
-      // Ease the unusually deep 2nd-hit crouch while keeping the feet anchored.
-      bodyScaleY: frame.name === 'attack2-back6-1' ? 1.07 : 1 })),
+    .map(frame => ({ ...frame, bodyScale: 0.95 })),
 ].map((f) => [f.name, f]));
 
 export function preloadHeroSprite(scene: Phaser.Scene): void {
