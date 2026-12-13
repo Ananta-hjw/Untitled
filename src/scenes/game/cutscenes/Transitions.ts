@@ -184,7 +184,7 @@ export class Transitions {
    * 쉬기 연출: 집 침대에 앉기, 쉼터 모닥불, 여관 잠(종소리에 깨면 interrupted).
    * 체력은 연출 동안 차오르고, 이야기의 밤(interrupted)에는 쉰 자리를 저장하지 않는다.
    */
-  rest(id: RestPointId, options: { overnight?: boolean; interrupted?: boolean }, finish: () => void): void {
+  rest(id: RestPointId, options: { overnight?: boolean; interrupted?: boolean; armorStage?: number }, finish: () => void): void {
     const host = this.host;
     if (host.traveling) return;
     const hero = host.hero;
@@ -199,6 +199,7 @@ export class Transitions {
       : { kind: 'sleep' as const, interrupted: options.interrupted };
     if (pose.kind !== 'sleep') hero.setVisible(false);
     this.restStage = new RestStage(host.scene, pose, {
+      armorStage: options.armorStage,
       sound: cue => host.restSound(cue),
       recover: progress => host.showRecovery(Math.round(hp + (hero.hp - hp) * progress), Math.round(internal * (1 - progress))),
       finish: () => {

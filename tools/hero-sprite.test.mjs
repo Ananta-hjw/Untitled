@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { ACTION_DURATION, attackVector, dodgeFacingFor, guardFrame, heroFrame, insideAttackLane, movementFacing, parryDeflectFrame, runFrame } from '../src/entities/heroFrames.ts';
 import { PLAYER } from '../src/config.ts';
+import { paintArmorMaterials } from '../src/entities/armorMaterials.ts';
 import { attackPoseTime, isAttackFollowPause } from '../src/entities/attackTiming.ts';
 
 const root = new URL('../src/assets/hero/academy/', import.meta.url);
@@ -319,4 +320,34 @@ test('Phase 3 8방향 달리기 시트는 5방향 6프레임(좌측 3방향은 �
     assert.ok(f.scale >= 0.85 && f.scale <= 1.05, f.name);
     assert.ok(f.sheathedBlade?.base && f.sheathedBlade?.tip, f.name);
   }
+});
+
+
+test('경갑 코트는 가드·대기 원화의 색 차이를 맞추고 주름의 명암을 유지한다', () => {
+  const base = (coat, palette) => {
+    const pixels = new Uint8ClampedArray(20 * 20 * 4);
+    const put = (x, y, color) => pixels.set(color, (y * 20 + x) * 4);
+    for (let y = 6; y < 20; y++) {
+      for (let x = 0; x < 20; x++) put(x, y, [...coat, 255]);
+    }
+    put(10, 12, coat.map(channel => channel - 18).concat(255));
+    put(10, 13, coat.map(channel => channel + 30).concat(255));
+    put(10, 2, [248, 209, 180, 254]);
+    paintArmorMaterials(pixels, 20, 20, palette);
+    const read = (x, y) => [...pixels.subarray((y * 20 + x) * 4, (y * 20 + x + 1) * 4)];
+    return { coat: read(10, 10), shadow: read(10, 12), highlight: read(10, 13), skin: read(10, 2), clear: read(0, 0) };
+  };
+
+  const idle = base([143, 57, 57], 'bronze');
+  const guard = base([114, 60, 53], 'bronze');
+  assert.deepEqual(guard.coat, idle.coat);
+  const basicGuard = base([114, 60, 53], 'base-match');
+  assert.deepEqual(basicGuard.coat, base([143, 57, 57], 'base-match').coat);
+  assert.ok(guard.coat[2] - basicGuard.coat[2] >= 12);
+  assert.ok(idle.coat[0] < idle.coat[1] && idle.coat[1] < idle.coat[2]);
+  assert.ok(idle.highlight[0] > idle.coat[0] && idle.highlight[2] > idle.coat[2]);
+  assert.ok(idle.highlight[2] - idle.highlight[0] < idle.coat[2] - idle.coat[0]);
+  assert.ok(guard.shadow[0] < guard.coat[0]);
+  assert.deepEqual(guard.skin, [248, 209, 180, 254]);
+  assert.deepEqual(guard.clear, [0, 0, 0, 0]);
 });

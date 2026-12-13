@@ -3387,7 +3387,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private playRestStage(id: RestPointId, options: { overnight?: boolean; interrupted?: boolean }, finish: () => void): void {
-    this.transitions.rest(id, options, finish);
+    this.transitions.rest(id, { ...options, armorStage: armorAppearanceStage(this.character.gear) }, finish);
   }
 
   /** 체력 회복과 다음 시작 자리 저장만 수행한다 (HUD 갱신·알림은 호출 측 타이밍에 맞춘다). */
