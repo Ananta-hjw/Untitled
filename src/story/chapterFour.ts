@@ -15,6 +15,10 @@ import {
   FROST_CART_INSPECTIONS, FROST_CART_SPOT_LABELS, bramWalksAlong, columnLeftStation, frostCartDialogue, frostCartKillCounts,
   frostCartPlaces, frostCartSpawns, frostCartSpawnsAnyStep, frostCartSpots, type FrostCartPerson,
 } from './frostCart.ts';
+import {
+  CHAPTER_FOUR_SIDE_INSPECTIONS, CHAPTER_FOUR_SIDE_SPOT_LABELS, chapterFourSideDialogue, chapterFourSideKillCounts,
+  chapterFourSideSpawns, chapterFourSideSpawnsAnyStep, chapterFourSideSpots,
+} from './chapterFourSides.ts';
 
 /**
  * 4장 메인 1 「행렬의 뒤」와 메인 2 「역참의 정보상」 (docs/story-chapter4.md): 사람 배치, 살펴보는 자리, 단계별 몬스터, 평소 대사.
@@ -303,7 +307,7 @@ export function chapterFourSpawns(state: QuestState, map: MapId): ChapterFourSpa
   if (map === 'refugee-camp' && step === 9) {
     return HOLLOW_WOLVES.map((p, i) => ({ key: 'frost-wolf', ...p, level: HOLLOW_WOLF_LEVEL, id: `hollow-wolf-${i}` }));
   }
-  return [...postSpawns(state, map), ...frostCartSpawns(state, map)];
+  return [...postSpawns(state, map), ...frostCartSpawns(state, map), ...chapterFourSideSpawns(state, map)];
 }
 
 /**
@@ -313,6 +317,7 @@ export function chapterFourSpawns(state: QuestState, map: MapId): ChapterFourSpa
 export function chapterFourKillCounts(state: QuestState, map: MapId, kind: string | undefined, storyFoe: boolean): boolean {
   if (!storyFoe && map === 'messenger-post' && !postKillCounts(state, kind)) return false;
   if (!frostCartKillCounts(state, map, kind, storyFoe)) return false;
+  if (!chapterFourSideKillCounts(state, map, kind, storyFoe)) return false;
   if (storyFoe || kind !== 'frost-wolf') return true;
   const step = refugeeStep(state);
   return !((map === 'frost-ridge-road' && step === 1) || (map === 'refugee-camp' && step === 9));
@@ -320,7 +325,7 @@ export function chapterFourKillCounts(state: QuestState, map: MapId, kind: strin
 
 /** 이 맵에서 나올 수 있는 4장 단계 몬스터 전부 (미리 불러 둔다) */
 export function chapterFourSpawnsAnyStep(map: MapId): MapEnemySpawn[] {
-  if (map === 'frost-ridge-road') return [{ key: 'frost-wolf', ...CART_WOLVES[0]! }];
+  if (map === 'frost-ridge-road') return [{ key: 'frost-wolf', ...CART_WOLVES[0]! }, ...chapterFourSideSpawnsAnyStep(map)];
   if (map === 'refugee-camp') return [{ key: 'frost-wolf', ...HOLLOW_WOLVES[0]! }];
   if (map === 'messenger-post') return [{ key: 'snow-mole', ...POST_MOLES[0]! }, { key: 'rock-shell', ...POST_SHELLS[0]! }];
   return frostCartSpawnsAnyStep(map);
@@ -348,6 +353,7 @@ export const CHAPTER_FOUR_SPOT_LABELS: Record<string, string> = {
   'story-message-box': '◆ 전언 상자',
   'story-razen-maps': '◆ 라젠의 지도',
   ...FROST_CART_SPOT_LABELS,
+  ...CHAPTER_FOUR_SIDE_SPOT_LABELS,
 };
 
 /** 지금 단계에서 살펴볼 자리 */
@@ -357,7 +363,7 @@ export function chapterFourSpots(state: QuestState, map: MapId): Interactable[] 
   return [
     ...(progress?.status === 'active' ? SPOTS.filter(s => s.map === map && s.step === (progress.step ?? 0)) : []),
     ...(station?.status === 'active' ? STATION_SPOTS.filter(s => s.map === map && s.step === (station.step ?? 0)) : []),
-  ].map(s => ({ ...s.at })).concat(frostCartSpots(state, map));
+  ].map(s => ({ ...s.at })).concat(frostCartSpots(state, map), chapterFourSideSpots(state, map));
 }
 
 const hero = (text: string): DialogueLine => ({ speaker: HERO_NAME, portrait: 'hero-neutral', text });
@@ -420,6 +426,8 @@ export const CHAPTER_FOUR_INSPECTIONS: Record<string, DialogueLine[]> = {
   ],
   // 메인 3 「서리 수레」 (story/frostCart.ts)
   ...FROST_CART_INSPECTIONS,
+  // 서브 「목검 하나」·「흩어진 이름」 (story/chapterFourSides.ts)
+  ...CHAPTER_FOUR_SIDE_INSPECTIONS,
 };
 
 // ---------------------------------------------------------------- 평소 대사
@@ -434,6 +442,11 @@ export function chapterFourDialogue(npc: NpcId, state: QuestState): DialogueLine
     if (frost) return frost;
   }
   const done = step === Infinity;
+  // 서브를 마친 뒤 역참에서 (행렬이 떠나기 전)
+  if (columnAtStation(state)) {
+    const side = chapterFourSideDialogue(npc, state);
+    if (side) return side;
+  }
   switch (npc) {
     case 'pio':
       if (columnAtStation(state)) {

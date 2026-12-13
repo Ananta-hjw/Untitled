@@ -26,6 +26,8 @@ export type ItemId = 'slime-gel' | 'antidote-herb'
   | 'arin-drawing'
   // 4장 메인 2 "역참의 정보상": 라젠이 하얀 샘 가는 길을 적어 준 쪽지
   | 'razen-note'
+  // 4장 서브 "목검 하나": 피오가 목검을 깎고 남은 조각에 새긴 얼굴, "흩어진 이름": 오르사가 옮겨 적어 준 이름 넷
+  | 'pio-carving' | 'orsa-ledger-page'
   // 대장간 승급 재료: 철광석 조각(무기), 청동 주괴(투구·갑옷), 무두질한 가죽(장갑·신발), 공명 광석(3~5단계)
   | 'iron-shard' | 'bronze-ingot' | 'tanned-leather' | 'resonance-ore';
 
@@ -57,6 +59,8 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   'linea-letter-willow': { id: 'linea-letter-willow', name: '리네아의 편지', description: '물안개 나루를 거쳐 버들목 역참에 닿은 리네아의 편지. 끝 무렵 글씨가 조금 삐뚤다. "걱정하지 마. 정말로."', kind: 'keepsake', sellPrice: 0 },
   'arin-drawing': { id: 'arin-drawing', name: '아린의 그림', description: '버들목의 아린이 그려 준 그림. 화분의 흰 꽃과 꽃 자국이 난 손을 흔드는 아이. 귀퉁이에 작은 물고기가 있다. 같은 그림 한 장은 "반점 언니"에게 갔다.', kind: 'keepsake', sellPrice: 0 },
   'razen-note': { id: 'razen-note', name: '라젠의 쪽지', description: '재너미 주막 뒷방에서 라젠이 적어 준 쪽지. 눈보라 고개를 넘어 하얀 샘 치유원까지 가는 길과 "미렐"이라는 이름. 끝에 작게 "값은 받았음"이라고 적혀 있다.', kind: 'keepsake', sellPrice: 0 },
+  'pio-carving': { id: 'pio-carving', name: '피오의 나뭇조각', description: '재너미 역참에서 브람이 목검을 깎고 남긴 물푸레 조각. 피오가 칼끝으로 서툴게 시온의 얼굴을 새겼다. 눈이 하나 더 큰 것 같다.', kind: 'keepsake', sellPrice: 0 },
+  'orsa-ledger-page': { id: 'orsa-ledger-page', name: '명부의 한 장', description: '오르사가 행렬의 명부에서 옮겨 적어 준 이름 넷. 고갯길의 노인과 소년, 주막의 수레꾼, 염소 키우는 소녀. 이름마다 옆에 작은 점이 찍혀 있다.', kind: 'keepsake', sellPrice: 0 },
   'iron-shard': { id: 'iron-shard', name: '철광석 조각', description: '단단한 철광석 조각. 대장간에서 무기 승급 재료로 쓴다.', kind: 'material', sellPrice: 0 },
   'bronze-ingot': { id: 'bronze-ingot', name: '청동 주괴', description: '불순물을 걷어 낸 청동 주괴. 대장간에서 투구·갑옷 승급 재료로 쓴다.', kind: 'material', sellPrice: 0 },
   'tanned-leather': { id: 'tanned-leather', name: '무두질한 가죽', description: '질기게 무두질한 가죽. 대장간에서 장갑·신발 승급 재료로 쓴다.', kind: 'material', sellPrice: 0 },

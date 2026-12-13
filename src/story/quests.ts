@@ -42,7 +42,9 @@ export type QuestId = 'ruan-training' | 'ruan-dodge' | 'ruan-parry' | 'ruan-fiel
   // 3장 서브 1·2 (docs/story-chapter3.md "서브 퀘스트 (2개)", story/chapterThreeSides.ts)
   | 'arin-flowerpot' | 'kaya-snares'
   // 4장 메인 1·2·3 (docs/story-chapter4.md, story/chapterFour.ts, story/frostCart.ts)
-  | 'refugee-column' | 'station-informant' | 'frost-cart';
+  | 'refugee-column' | 'station-informant' | 'frost-cart'
+  // 4장 서브 1·2 (docs/story-chapter4.md "서브 퀘스트 (2개)", story/chapterFourSides.ts)
+  | 'wooden-sword' | 'scattered-names';
 
 /** 게임에서 일어나서 퀘스트 목표를 채우는 일 */
 export type QuestEvent =
@@ -93,7 +95,9 @@ export type InspectSpot =
   // 4장 메인 2 "역참의 정보상" (story/chapterFour.ts)
   | 'post-gate' | 'message-box' | 'razen-maps'
   // 4장 메인 3 "서리 수레" (story/frostCart.ts): 눈사태 길은 살펴보는 자리가 아니라 수레를 세 번 바위 그늘에 숨기면 센다
-  | 'avalanche-road' | 'frozen-ford';
+  | 'avalanche-road' | 'frozen-ford'
+  // 4장 서브 「목검 하나」·「흩어진 이름」 (story/chapterFourSides.ts)
+  | 'dry-ash' | 'ravine-elder' | 'hollow-pine' | 'goat-girl';
 
 export interface QuestObjective {
   /** 추적 표시에 나오는 글 (예: "남쪽 들판의 슬라임") */
@@ -136,8 +140,22 @@ export interface QuestObjective {
   /**
    * talk: 다른 퀘스트가 이 단계 범위에 있는 동안은 단계를 마치지 않고 이 대사만 한다
    * (서브 10: 조안이 버들목 나루터에서 작별을 기다리는 동안 에반은 사당 등불 보고를 미룬다).
+   * 여럿이면 앞의 것부터 본다(4장 서리 수레: 역참의 서브를 마칠 때까지 브람이 떠나기를 미룬다).
+   * 그동안 같은 사람에게 서브의 완료나 목표 대화가 있으면 그쪽을 먼저 한다(talkTo).
    */
-  waitWhile?: { quest: QuestId; steps: readonly [number, number]; lines: DialogueLine[] };
+  waitWhile?: WaitRule | readonly WaitRule[];
+}
+
+/** waitWhile 하나: quest가 steps 범위(진행 중)에 있는 동안 기다린다 */
+export interface WaitRule { quest: QuestId; steps: readonly [number, number]; lines: DialogueLine[] }
+
+/** 이 목표가 지금 기다리는 중이면 그 대사 (waitWhile) */
+export function waitingLines(objective: QuestObjective, state: QuestState): DialogueLine[] | undefined {
+  const rules = objective.waitWhile === undefined ? [] : 'quest' in objective.waitWhile ? [objective.waitWhile] : objective.waitWhile;
+  return rules.find(r => {
+    const other = state[r.quest];
+    return other?.status === 'active' && (other.step ?? 0) >= r.steps[0] && (other.step ?? 0) <= r.steps[1];
+  })?.lines;
 }
 
 /** 단계를 마칠 때 주는 중간 보상 */
@@ -174,6 +192,11 @@ export interface QuestDef {
   requires?: QuestId;
   /** 진행 중인 특정 퀘스트의 최소 단계(minStep 이상이거나 완료 시 해금) */
   requiresStep?: { quest: QuestId; minStep: number };
+  /**
+   * 이 퀘스트가 이 단계에 이르거나 끝나면 더는 받을 수 없다(받은 것은 그대로 이어 간다).
+   * 4장 서브: 행렬이 재너미 역참을 떠나면(서리 수레 단계 1) 브람과 오르사가 맡기던 일도 사라진다.
+   */
+  closesAt?: { quest: QuestId; step: number };
   /**
    * 서브 의뢰: 이 퀘스트가 끝날 때까지 받지 않았으면 그때 저절로 받는다(그 뒤로는 의뢰인에게 말을 걸 수 없을 때.
    * 서브 10: 조안은 다시 뜨는 배가 끝나면 동료가 된다). 완료 대사 뒤에 의뢰 대사가 이어진다.
@@ -1673,7 +1696,13 @@ export const QUESTS: QuestDef[] = [
       { title: '방패 문양', steps: 5 },
     ],
     steps: [
-      { label: '역참의 브람과 이야기하기', need: 1, event: 'talk', npc: 'bram', lines: [
+      { label: '역참의 브람과 이야기하기', need: 1, event: 'talk', npc: 'bram',
+        // 역참에서 받은 서브를 마치기 전에는 떠나지 않는다(행렬이 떠나면 피오와 오르사의 일도 끝난다).
+        waitWhile: [
+          { quest: 'wooden-sword', steps: [0, 5], lines: [bramLine('피오 목검 일부터 마치고 와라. 행렬은 기다린다.')] },
+          { quest: 'scattered-names', steps: [0, 7], lines: [bramLine('오르사가 명부를 못 덮고 있다. 그 이름 넷, 찾고 와라. 행렬은 기다린다.')] },
+        ],
+        lines: [
         bramLine('채비는 끝났다. 해 뜨면 눈보라 고개로 간다.'),
         bramLine('고개 초입에 눈사태 길이 있다. 비탈의 눈더미가 우르르 무너지는 데야. 무너지기 전에 땅이 먼저 운다.'),
         bramLine('소리가 나면 수레를 길가 바위 그늘로 끌어 넣어. 사람은 굴러서라도 빠지면 되지만, 수레는 못 구른다.'),
@@ -1927,6 +1956,127 @@ export const QUESTS: QuestDef[] = [
       ],
     },
     done: [kayaLine('가다가 목마르면 들러. 물은 내 물통 걸로 줄게.')],
+  },
+  // ---------------------------------------------------------------- 4장 서브 퀘스트 1~2 (story/chapterFourSides.ts)
+  // 행렬이 재너미 역참에 자리를 잡은 뒤(역참의 정보상 단계 5)부터 받고, 행렬이 역참을 떠나면(서리 수레 단계 1) 더는 받지 않는다.
+  {
+    id: 'wooden-sword', title: '목검 하나', giver: 'bram', turnIn: 'pio', completeOnTarget: true,
+    requiresStep: { quest: 'station-informant', minStep: 5 }, closesAt: { quest: 'frost-cart', step: 1 },
+    objective: { label: '우물가의 피오와 이야기하기', need: 1, event: 'talk', npc: 'pio' },
+    sections: [
+      { title: '막대기 칼', steps: 1 },
+      { title: '물푸레 가지', steps: 3 },
+      { title: '마당의 칼', steps: 2 },
+    ],
+    // 단계: 0 피오 · 1 토마 · 2 두더지 둘 · 3 마른 물푸레 · 4 브람 · 5 피오
+    steps: [
+      { label: '우물가의 피오와 이야기하기', need: 1, event: 'talk', npc: 'pio', lines: [
+        pioLine('형! 봐 봐, 이렇게 휘두르면— 이얍!'),
+        narrate('재너미 역참', '막대기가 휘청 꺾여 눈 위로 날아간다.'),
+        pioLine('…또 부러졌다. 이걸로 벌써 세 번째야.'),
+        hero('브람 씨가 목검을 하나 깎아 주신대. 나무는 내가 구해 올게.'),
+        pioLine('진짜? 브람 아저씨가? …나 혼나는 줄 알았는데.'),
+      ] },
+      { label: '마구간 곁의 토마에게 나무 묻기', need: 1, event: 'talk', npc: 'toma', lines: [
+        hero('토마 씨, 목검을 깎으려는데 어떤 나무가 좋을까요?'),
+        tomaLine('목검? 하하, 피오 녀석이구먼. 수레 바퀴살 깎는 나무가 곧 목검 나무지.'),
+        tomaLine('마른 물푸레가 제일 단단하지. 서릿재 고갯길 남쪽 비탈에 잎 다 떨군 놈이 하나 서 있소. 행렬이 올라올 때 봤어.'),
+        tomaLine('다만 그 둘레 눈밭에 두더지 놈들이 굴을 팠더군. 발밑 조심하시오.'),
+      ] },
+      { label: '마른 물푸레 둘레의 눈더미 두더지', need: 2, event: 'kill', map: 'frost-ridge-road', monster: 'snow-mole' },
+      { label: '서릿재 고갯길의 마른 물푸레 가지 꺾기', need: 1, event: 'inspect', spot: 'dry-ash', map: 'frost-ridge-road',
+        reward: { xp: 400, gold: 90 } },
+      { label: '역참의 브람에게 가지 건네기', need: 1, event: 'talk', npc: 'bram', lines: [
+        hero('브람 씨, 마른 물푸레요. 토마 씨가 이게 제일 단단하대요.'),
+        narrate('재너미 역참', '브람이 가지를 받아 결을 손가락으로 쓸어 본다. 아무 말 없이 허리춤의 단검을 꺼낸다.'),
+        narrate('재너미 역참', '마당 한쪽에 앉아 깎기 시작한다. 껍질이 벗겨지고, 칼날 모양이 드러나고, 손잡이에 낡은 천이 감긴다. 브람은 끝까지 한마디도 하지 않는다.'),
+        bramLine('…네가 줘라.'),
+      ] },
+      { label: '우물가의 피오에게 목검 건네기', need: 1, event: 'talk', npc: 'pio', lines: [
+        hero('피오, 받아. 브람 씨가 깎으셨어.'),
+        pioLine('…이거, 진짜 칼 같아! 형, 형 칼처럼 휘둘러 볼게!'),
+        narrate('재너미 역참', '피오가 목검을 머리 위로 치켜든다. 시온이 무릎을 굽혀 피오의 발을 벌려 주고, 손목을 잡아 칼끝을 세워 준다.'),
+        narrate('재너미 역참', '수레 곁에서 브람이 그 모습을 지켜본다. 무언가 말하려다 그만둔다.'),
+        bramLine('칼은 사람을 지키라고 있는 거다.'),
+        narrate('재너미 역참', '브람은 그 말만 하고 수레 쪽으로 돌아선다. 피오가 그 등을 한참 바라보다, 다시 자세를 잡는다.'),
+        pioLine('형, 이거 받아. 깎고 남은 조각에 내가 새긴 거야. …형 얼굴인데, 좀 이상하게 됐어.'),
+      ] },
+    ],
+    rewardXp: 700, rewardGold: 160, rewardItems: [{ id: 'pio-carving', count: 1 }],
+    offer: [
+      narrate('재너미 역참', '우물가에서 피오가 막대기를 휘두른다. 위로, 옆으로, 앞으로. 결투 때 본 칼을 흉내 내는 모양이다.'),
+      bramLine('…봤냐. 저 녀석, 아침부터 저러고 있다.'),
+      bramLine('막대기로 저러다간 손바닥이 다 까진다. 제대로 된 걸 하나 깎아 주자. 나무는 네가 구해 와.'),
+      hero('목검이요? 좋아요. 피오한테 먼저 말해 볼게요.'),
+    ],
+    reminder: [bramLine('나무는 네가 구해 와. 깎는 건 내가 한다.')],
+    remindersByStep: {
+      bram: [
+        { steps: [0, 0], lines: [bramLine('피오한테 먼저 가 봐라. 우물가에 있다.')] },
+        { steps: [1, 3], lines: [bramLine('나무는 네가 구해 와. 깎는 건 내가 한다.')] },
+        { steps: [5, 5], lines: [bramLine('…네가 줘라. 나는 됐다.')] },
+      ],
+      pio: [{ steps: [1, 4], lines: [pioLine('형, 나무 구했어? 나 막대기로 연습하면서 기다릴게!')] }],
+      toma: [{ steps: [2, 3], lines: [tomaLine('남쪽 비탈의 잎 다 떨군 물푸레요. 두드려 보면 쇠처럼 울지.')] }],
+    },
+    done: [pioLine('내일도 연습할 거야. 형이 봐 줘!')],
+  },
+  {
+    id: 'scattered-names', title: '흩어진 이름', giver: 'orsa', completeOnTarget: true,
+    requiresStep: { quest: 'station-informant', minStep: 5 }, closesAt: { quest: 'frost-cart', step: 1 },
+    objective: { label: '역참지기 고드에게 도착 장부 묻기', need: 1, event: 'talk', npc: 'gord' },
+    sections: [
+      { title: '빈 칸', steps: 1 },
+      { title: '고갯길의 둘', steps: 4 },
+      { title: '역참의 둘', steps: 2 },
+      { title: '다시 쓴 이름', steps: 1 },
+    ],
+    // 단계: 0 고드 · 1 바위 틈의 늑대 둘 · 2 갇힌 노인 · 3 소나무의 늑대 셋 · 4 숨은 소년 · 5 주막 주인 (신발값) · 6 염소 찾던 소녀 · 7 오르사
+    steps: [
+      { label: '역참지기 고드에게 도착 장부 묻기', need: 1, event: 'talk', npc: 'gord', lines: [
+        hero('고드 씨, 오르사 씨 명부에 소식 없는 이름이 넷 있어요. 역참 장부에 혹시 적혀 있나요?'),
+        gordLine('도착 장부라. …행렬 서른 대 말고 따로 들어온 사람은 없어. 그 넷은 여기 안 왔다는 거지.'),
+        gordLine('고갯길에서 처진 거라면 길가 바위 틈이나 큰 나무 밑을 봐. 늑대가 돌면 사람은 좁은 데로 숨거든.'),
+        gordLine('그리고 어젯밤 주막에서 빵값 대신 신발을 내놓은 사내가 있었다더군. 여자애 하나는 염소를 부르며 북쪽 비탈로 올라가는 걸 본 사람이 있고.'),
+        hero('고갯길 둘부터 찾을게요.'),
+      ] },
+      { label: '고갯길 바위 틈 둘레의 서리 늑대', need: 2, event: 'kill', map: 'frost-ridge-road', monster: 'frost-wolf' },
+      { label: '바위 틈에 갇힌 노인 꺼내기', need: 1, event: 'inspect', spot: 'ravine-elder', map: 'frost-ridge-road' },
+      { label: '속 빈 소나무 둘레의 서리 늑대', need: 3, event: 'kill', map: 'frost-ridge-road', monster: 'frost-wolf' },
+      { label: '속 빈 소나무에 숨은 소년 찾기', need: 1, event: 'inspect', spot: 'hollow-pine', map: 'frost-ridge-road',
+        reward: { xp: 500, gold: 120 } },
+      { label: '주막에서 수레꾼의 신발 되찾기 (40골드)', need: 1, event: 'talk', npc: 'tavern-keeper', cost: 40,
+        purchase: { title: '신발 되찾기', text: '수레꾼이 빵값으로 내놓은 신발을 주막 주인에게서 되산다.', what: '신발값' }, lines: [
+        narrate('재너미 주막', '주막 구석, 맨발에 헝겊을 감은 사내가 빈 국그릇만 붙들고 앉아 있다.'),
+        hero('행렬의 수레꾼이시죠? 오르사 씨가 찾으세요.'),
+        narrate('수레꾼', '…명부에서 날 지우라고 하시오. 빵값으로 신발을 팔았소. 맨발로 행렬에 돌아갈 낯이 없어.'),
+        keeperLine('그 신발, 아직 내가 갖고 있소. 값만 치르면 돌려주지. 나도 장사는 해야 해서.'),
+        narrate('재너미 주막', '시온이 값을 치르자 주막 주인이 계산대 밑에서 낡은 가죽 신을 꺼내 사내 앞에 놓는다.'),
+        narrate('수레꾼', '…고맙소. 오르사에게 가서, 내 이름 지우지 말라고 하겠소.'),
+      ] },
+      { label: '역참 북쪽 비탈 어귀에서 염소 찾던 소녀 찾기', need: 1, event: 'inspect', spot: 'goat-girl', map: 'jaeneomi-station' },
+      { label: '헛간 처마 밑의 오르사에게 돌아가기', need: 1, event: 'talk', npc: 'orsa', lines: [
+        hero('오르사 씨, 넷 다 찾았어요. 할아버지는 바위 틈에, 아이는 속 빈 소나무에, 수레꾼 아저씨는 주막에, 염소 키우는 아이는 북쪽 비탈에요.'),
+        narrate('재너미 역참', '오르사가 명부를 펼쳐 네 이름 옆에 붓끝으로 작은 점을 하나씩 찍는다.'),
+        orsaLine('이 점은 "다시 만났다"는 표시라오. 늑대가 다녀간 뒤로는 붓을 대지 못했지. 혹시 지워야 할까 봐.'),
+        orsaLine('명부는 살아 있는 사람만 적는 거라오. 그러니 이 넷은 오늘 다시 적은 게지.'),
+        orsaLine('이건 젊은이 몫이오. 그 넷의 이름을 한 장에 옮겨 적었소. 길에서 독 오른 데 쓰라고 해독초도 몇 줄기 싸 두었다오.'),
+      ] },
+    ],
+    rewardXp: 900, rewardGold: 200, rewardItems: [{ id: 'antidote-herb', count: 2 }, { id: 'orsa-ledger-page', count: 1 }],
+    offer: [
+      orsaLine('젊은이. 잠깐 이 명부 좀 보겠소.'),
+      narrate('재너미 역참', '오르사가 낡은 명부를 펼친다. 빼곡한 이름들 사이, 네 줄 옆이 비어 있다.'),
+      orsaLine('늑대 습격 뒤로 소식이 없는 이름 넷이오. 고갯길에서 처진 노인 하나, 사내아이 하나, 수레꾼 하나, 염소 키우는 계집아이 하나.'),
+      orsaLine('행렬은 사람의 이름으로 지켜진다오. 빈 칸으로 두고 북쪽에 갈 수는 없지.'),
+      hero('찾아볼게요. 어디서부터 볼까요?'),
+      orsaLine('역참지기 고드에게 먼저 물어보시오. 역참에 들어온 사람은 다 그 장부에 적히니까.'),
+    ],
+    reminder: [orsaLine('고갯길 둘, 역참 둘. 이름 넷이오. 서두르지 말고, 빠뜨리지만 마시오.')],
+    remindersByStep: {
+      gord: [{ steps: [1, 6], lines: [gordLine('고갯길은 길가 바위 틈과 큰 나무 밑. 주막엔 맨발인 사내, 북쪽 비탈 어귀엔 염소 찾는 애.')] }],
+    },
+    done: [orsaLine('명부는 내일도 펼칠 거요. 서른 줄, 하나도 빠짐없이.')],
   },
   // ---------------------------------------------------------------- 2장 서브 퀘스트 1~3
   {
@@ -2440,6 +2590,10 @@ function canStart(def: QuestDef, state: QuestState): boolean {
     if (!req) return false;
     if (req.status !== 'done' && (req.step ?? 0) < def.requiresStep.minStep) return false;
   }
+  if (def.closesAt) {
+    const gate = state[def.closesAt.quest];
+    if (gate && (gate.status === 'done' || (gate.step ?? 0) >= def.closesAt.step)) return false;
+  }
   return true;
 }
 
@@ -2497,10 +2651,8 @@ export function talkTo(npc: NpcId, state: QuestState): TalkResult | undefined {
   const ordered = QUESTS.filter(q => !isSubPaused(q, state)).sort((a, b) => Number(!!b.main) - Number(!!a.main));
   const talkStep = (def: QuestDef): TalkResult => {
     const objective = currentObjective(def, state[def.id]);
-    const wait = objective.waitWhile, other = wait && state[wait.quest];
-    if (wait && other?.status === 'active' && (other.step ?? 0) >= wait.steps[0] && (other.step ?? 0) <= wait.steps[1]) {
-      return { lines: wait.lines, state };
-    }
+    const waiting = waitingLines(objective, state);
+    if (waiting) return { lines: waiting, state };
     const next = advance(state, def, 1);
     const lines = objective.lines ? pickLines(objective.lines, objective.linesIf, state) : pickLines(def.target ?? [], def.targetIf, state);
     if (def.completeOnTarget && next[def.id]?.status === 'ready') return { ...finish(next, def, lines), stepDone: objective };
@@ -2509,10 +2661,12 @@ export function talkTo(npc: NpcId, state: QuestState): TalkResult | undefined {
   const mainReady = ordered.find(q => q.main && reportTo(q) === npc && state[q.id]?.status === 'ready');
   if (mainReady) return finish(state, mainReady, []);
   const mainTarget = ordered.find(q => q.main && state[q.id]?.status === 'active' && currentObjective(q, state[q.id]).event === 'talk' && currentObjective(q, state[q.id]).npc === npc);
-  if (mainTarget) return talkStep(mainTarget);
   const subReady = ordered.find(q => !q.main && reportTo(q) === npc && state[q.id]?.status === 'ready');
-  if (subReady) return finish(state, subReady, []);
   const subTarget = ordered.find(q => !q.main && state[q.id]?.status === 'active' && currentObjective(q, state[q.id]).event === 'talk' && currentObjective(q, state[q.id]).npc === npc);
+  // 메인이 서브를 기다리는 중이면(waitWhile) 같은 사람의 서브 대화를 먼저 한다: 그래야 기다리는 까닭이 풀린다.
+  const mainWaits = mainTarget && waitingLines(currentObjective(mainTarget, state[mainTarget.id]), state) && (subReady || subTarget);
+  if (mainTarget && !mainWaits) return talkStep(mainTarget);
+  if (subReady) return finish(state, subReady, []);
   if (subTarget) return talkStep(subTarget);
   const offer = ordered.find(q => q.giver === npc && canStart(q, state));
   if (offer) return { lines: offer.offer, state: { ...state, [offer.id]: { status: 'active', count: 0 } }, accepted: offer };

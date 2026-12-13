@@ -6287,10 +6287,10 @@
   "jaeneomi-station": {
    "map": "jaeneomi-station",
    "npcs": [
-    "bram[progress]",
+    "bram[sub-new]",
     "gord",
     "hanna",
-    "orsa",
+    "orsa[sub-new]",
     "pio",
     "toma"
    ],
@@ -6383,7 +6383,7 @@
     "bram[target]",
     "gord",
     "hanna",
-    "orsa",
+    "orsa[sub-new]",
     "pio",
     "toma"
    ],
