@@ -4,6 +4,7 @@
 // 장면과 Phaser 없이 Node 테스트로 확인한다(tools/boss-fight.test.mjs). 적 하나는 기술을 한 번에 하나씩 쓴다는
 // 규칙은 적(Enemy) 안의 일이라 여기서 건드리지 않는다.
 import type { Arena } from '../../../combat/bossArena';
+import { bossTitle } from '../../../combat/bossTitles.ts';
 import type { EnemyKey } from '../../../combat/monsterTypes';
 import type { MidBossId } from '../../../combat/swampMaw';
 import type { Point } from '../../../world/maps';
@@ -34,7 +35,8 @@ export interface BossWarnOptions<E> {
 }
 
 export interface BossFightHost<E> {
-  showWarning(name: string, now: number): void;
+  /** epithet: 보스의 칭호 (combat/bossTitles.ts, 없으면 HUD의 기본 말) */
+  showWarning(name: string, now: number, epithet?: string): void;
   updateWarning(now: number): void;
   hideWarning(): void;
   shake(ms: number, intensity: number): void;
@@ -49,8 +51,8 @@ export interface BossFightHost<E> {
   landing(): Point | undefined;
   /** 적을 불러 장면의 목록에 넣는다. home은 솟아오른 보스가 물러날 자리 */
   spawn(at: BossSpawn, now: number, home: Point | undefined): E;
-  /** 보스의 체력 막대를 띄우고 등장 효과와 함께 line을 외친다 */
-  enter(boss: E, line: string, now: number, barName?: string): void;
+  /** 보스의 체력 막대를 띄우고 등장 효과와 함께 line을 외친다. epithet이 있으면 이름 카드를 띄운다 */
+  enter(boss: E, line: string, now: number, barName?: string, epithet?: string): void;
   /** 매 프레임 보스의 체력·게이지 막대 */
   syncBar(boss: E, now: number): void;
   /** 2페이즈에 들어선 채 살아 있나 */
@@ -90,7 +92,8 @@ export class BossFight<E> {
     this.pending = [...spawns];
     this.options = options;
     this.warningEnd = now + this.warningMs;
-    this.host.showWarning(name, now);
+    const lead = spawns.find(spawn => spawn.boss);
+    this.host.showWarning(name, now, lead ? bossTitle(lead.key, lead.midBoss)?.epithet : undefined);
     this.host.clearArena();
     this.host.shake(this.warningMs * 0.3, 0.003);
   }
@@ -145,7 +148,7 @@ export class BossFight<E> {
       if (spawn.midBoss) this.phaseShown = false;
       if (!spawn.boss) continue;
       this.boss = enemy;
-      host.enter(enemy, options?.entrance(enemy) ?? '', now, options?.barName);
+      host.enter(enemy, options?.entrance(enemy) ?? '', now, options?.barName, bossTitle(spawn.key, spawn.midBoss)?.epithet);
     }
   }
 }

@@ -174,6 +174,7 @@ import { BOSS_PRACTICES, BossPracticeSession, practiceStorage, type BossPractice
 import { REST_POINTS, REST_SAVE_KEY, canRest, parseRestPoint, serializeRestPoint, storyRestart, type RestPointId } from '../story/restPoints';
 import { DUSK_MOTH_POINTS, chapterPhase, chapterNpcs, chapterSpots, hasDuskMoths, lineaRecovery } from '../story/chapterOne';
 import { BOSS, entersPhaseTwo } from '../combat/bossPattern';
+import { BOSS_FINALE, bossTitle } from '../combat/bossTitles';
 import { GARDENER } from '../combat/undyingGardener';
 import { GardenSkills } from '../combat/GardenSkills';
 import { WaterPuddles } from '../combat/WaterPuddles';
@@ -1709,7 +1710,8 @@ export class GameScene extends Phaser.Scene {
       get combatSpot() { return scene.mistWeaver && scene.interactables.includes(SHRINE_BELL_SPOT) ? SHRINE_BELL_SPOT : undefined; },
       get people() { return scene.npcs; },
       showButton: (visible) => this.attackButton.setVisible(visible),
-      setPrimary: (action, label) => this.setPrimaryAction(action, label),
+      // 기절한 적이 브레이크 일섬 거리 안에 있으면 공격 버튼이 「결정타」가 된다.
+      setPrimary: (action, label) => this.setPrimaryAction(action, action === 'attack' && this.findBreakFinisherTarget() ? '결정타' : label),
       hideMarker: () => this.hideTalkMarker(),
       showMarker: (target, text, badge) => {
         const marker = this.talkMarker;
@@ -1909,7 +1911,7 @@ export class GameScene extends Phaser.Scene {
   /** 보스전이 빌려 쓰는 장면의 것 (scenes/game/encounters/BossFight.ts) */
   private bossFightHost(): BossFightHost<Enemy> {
     return {
-      showWarning: (name, now) => this.bossHud?.showWarning(name, now),
+      showWarning: (name, now, epithet) => this.bossHud?.showWarning(name, now, epithet),
       updateWarning: now => this.bossHud?.updateWarning(now),
       hideWarning: () => this.bossHud?.hideWarning(),
       shake: (ms, intensity) => this.cameras.main.shake(ms, intensity),
@@ -1929,9 +1931,11 @@ export class GameScene extends Phaser.Scene {
         }
         return enemy;
       },
-      enter: (boss, line, now, barName) => {
+      enter: (boss, line, now, barName, epithet) => {
         const c = boss.character;
         this.bossHud?.showBar(barName ?? boss.stats.name, boss.level, c.hp, c.maxHp, boss.stagger?.current ?? 0, boss.stagger?.max ?? 0);
+        // 칭호가 있는 보스는 이름 카드를 띄운다 (combat/bossTitles.ts).
+        if (epithet) this.bossHud?.showTitleCard(barName ?? boss.stats.name, epithet, now);
         // 검은 먼지와 충격파 속에서 나타난다.
         this.impacts.impact(c.x, c.y - 80, 0, -1, 'finisher', now, c.y);
         this.impacts.dust(c.x, c.y, 12, now, 90);
@@ -3071,7 +3075,10 @@ export class GameScene extends Phaser.Scene {
           this.setResonanceCharge(nextCharge);
           if (nextCharge > prevCharge) this.launchOrbAbsorb(bounds.centerX, bounds.centerY, nextCharge);
         }
-        this.hud.showCallout('브레이크 일섬!', { color: '#ffe49c', stroke: '#4d0e06', scale: 1.45 });
+        // 보스에게 들어간 결정타는 위아래 띠와 화면을 가르는 참격선을 짧게 덧그린다.
+        const onBoss = enemy === this.boss;
+        if (onBoss) this.bossHud?.showBreakCutIn(this.now);
+        this.hud.showCallout(onBoss ? '결정타!' : '브레이크 일섬!', { color: '#ffe49c', stroke: '#4d0e06', scale: 1.45 });
         this.progressEffects.showPopup(c.x, c.y - (enemy.stats.height + 58), '처형 일격!', '#ff8d64');
         styleActionForSwing = 'breakFinisher';
       } else {
@@ -3166,7 +3173,8 @@ export class GameScene extends Phaser.Scene {
       if (zoomPeak > 1) this.triggerCameraZoom(zoomPeak, ATTACK_FEEL.zoomInMs, (lastKill || breakExecuted) ? 240 : ATTACK_FEEL.zoomOutMs);
       if (lastKill) {
         if (lastKillSpot) this.impacts.finishCut(lastKillSpot.x, lastKillSpot.y, cutAngle, this.now);
-        this.timeFeel.slowOut(ATTACK_FEEL.lastKillSlowScale, ATTACK_FEEL.lastKillSlowMs);
+        // 칭호 있는 보스를 쓰러뜨렸으면 onBossDefeated가 건 더 긴 마무리 느린 화면을 덮지 않는다.
+        if (!(bossKilled && this.bossHud?.cinematic === 'finale')) this.timeFeel.slowOut(ATTACK_FEEL.lastKillSlowScale, ATTACK_FEEL.lastKillSlowMs);
       } else if (breakExecuted) {
         this.timeFeel.slowOut(STYLE_COMBAT.breakFinisherSlowScale, STYLE_COMBAT.breakFinisherSlowMs);
       }
@@ -5145,6 +5153,7 @@ export class GameScene extends Phaser.Scene {
     }
     this.bossHud?.hideWarning();
     this.bossHud?.hideBar();
+    this.bossHud?.hideCinematic();
     this.clearHoldInputs();
     this.dodge.stop();
     player.setDodging(false);
@@ -5180,6 +5189,7 @@ export class GameScene extends Phaser.Scene {
     // 늪 진흙 아가리·정원지기가 깨어날 때와 습격 보스가 주인공을 기다리는 거리(scenes/game/encounters/).
     this.encounters.update(time, dt);
     this.bossFight.update(time, dt);
+    this.bossHud?.update(time);
   }
 
   /** 체력이 절반 아래: 보스와 주인공이 함께 멈추고, 보스가 포효한 뒤 물러나 2페이즈를 시작한다. */
@@ -5219,7 +5229,14 @@ export class GameScene extends Phaser.Scene {
     this.encounters.defeated(enemy, this.now);
     this.impacts.screenFlash(0xffffff, 0.2, 300);
     this.cameras.main.shake(420, 0.01);
-    this.hud.showCallout(`${enemy.stats.name}를 쓰러뜨렸다!`);
+    // 칭호가 있는 보스는 느린 화면과 위아래 띠 속에 「격파」와 이름, 칭호를 띄운다 (combat/bossTitles.ts).
+    const title = bossTitle(enemy.kind, enemy.midBoss);
+    if (title && this.bossHud) {
+      this.bossHud.showFinale(enemy.stats.name, title.epithet, this.now);
+      this.timeFeel.slowOut(BOSS_FINALE.slowScale, BOSS_FINALE.slowMs);
+    } else {
+      this.hud.showCallout(`${enemy.stats.name}를 쓰러뜨렸다!`);
+    }
   }
 
   // ---------------------------------------------------------------- 기술

@@ -1,0 +1,87 @@
+// 보스 이름 카드와 결정타 연출 (할로우 나이트의 보스 칭호, 세키로의 인살 같은 마무리).
+// 보스마다 등장 때와 쓰러뜨렸을 때 띄울 칭호를 정한다. 카드가 어떻게 나타나고 사라지는지도
+// 여기서 시간으로만 정하고, 그리는 일은 ui/BossHud.ts가 한다. Phaser 없이 tools/boss-titles.test.mjs로 확인한다.
+// 칭호에는 이오르하·균열·공허·태초 같은 말을 쓰지 않는다(docs/story.md의 정체 공개 순서).
+import type { MidBossId } from './swampMaw.ts';
+
+export interface BossTitle {
+  /** 경고 띠와 이름 카드에 띄우는 칭호 */
+  readonly epithet: string;
+}
+
+type BossTitleId = MidBossId | 'corrosion-executioner';
+
+/** 보스별 칭호와 마무리 (중간 보스는 그 싸움의 이름, 습격 보스는 몬스터 종류로 찾는다) */
+export const BOSS_TITLES: Readonly<Record<BossTitleId, BossTitle>> = {
+  // 1장: 습격 무리의 선두. 축제 밤의 등불을 끄며 북쪽 길까지 밀고 들어왔다.
+  'corrosion-executioner': {
+    epithet: '등불을 끄러 온 습격의 선두',
+  },
+  // 2장: 마르타 가문의 종 추(혀)를 삼키고 늪 바닥에 숨은 큰 물 마물.
+  'swamp-maw': {
+    epithet: '종의 혀를 삼킨 늪',
+  },
+  // 3장: 아무것도 시들지 않게 마을을 물과 덩굴로 붙잡아 둔 중급 네임드.
+  'undying-gardener': {
+    epithet: '연못골을 잠재운 물',
+  },
+  // 4장: 오해의 결투. 쓰러뜨리지 않고 바닥(20%)에서 끝나므로 등장 카드만 쓴다.
+  'bram-duel': { epithet: '행렬을 지키는 늙은 칼' },
+  // 4장: 행렬의 양식 수레를 노리는 굶주린 곰.
+  'frost-mane': {
+    epithet: '눈길의 양식을 노리는 굶주림',
+  },
+};
+
+/** 보스 칭호를 찾는다: 중간 보스면 그 싸움의 이름으로, 아니면 몬스터 종류로. 없으면 undefined */
+export function bossTitle(key: string | undefined, midBoss?: MidBossId): BossTitle | undefined {
+  const id = midBoss ?? key;
+  if (id === undefined) return undefined;
+  return Object.hasOwn(BOSS_TITLES, id) ? BOSS_TITLES[id as BossTitleId] : undefined;
+}
+
+/** 칭호가 없는 보스의 경고 띠 아랫줄 (예전부터 쓰던 말) */
+export const DEFAULT_BOSS_EPITHET = '습격 무리의 우두머리';
+
+/** 게임 시계(ms) 기준의 카드 시간. 슬로 모션 중에는 그만큼 길게 보인다. */
+export const BOSS_CARD = {
+  /** 등장 이름 카드가 떠 있는 시간 */
+  titleMs: 2800,
+  fadeInMs: 280,
+  fadeOutMs: 600,
+} as const;
+
+/** 보스에게 브레이크 일섬(결정타)이 들어갈 때의 짧은 컷인 */
+export const BREAK_CUT_IN = {
+  ms: 720,
+  /** 위아래 검은 띠가 밀려 들어오고 나가는 시간 */
+  slideMs: 110,
+  /** 띠 높이 (화면 높이에 대한 비율) */
+  barRatio: 0.075,
+} as const;
+
+/** 보스를 쓰러뜨렸을 때의 마무리: 느린 화면, 위아래 띠, 「격파」와 이름, 칭호 */
+export const BOSS_FINALE = {
+  ms: 3600,
+  slideMs: 260,
+  barRatio: 0.11,
+  fadeInMs: 360,
+  fadeOutMs: 700,
+  /** 실제 시간(ms) 동안 게임 시계를 늦춘다 (TimeFeel.slowOut) */
+  slowScale: 0.22,
+  slowMs: 1100,
+} as const;
+
+/** 나타나고(fadeIn) 머물다 사라지는(fadeOut) 투명도 0~1. 시간 밖이면 0 */
+export function cardAlpha(elapsed: number, total: number, fadeInMs: number, fadeOutMs: number): number {
+  if (elapsed < 0 || elapsed >= total) return 0;
+  const fadeIn = fadeInMs > 0 ? elapsed / fadeInMs : 1;
+  const fadeOut = fadeOutMs > 0 ? (total - elapsed) / fadeOutMs : 1;
+  return Math.max(0, Math.min(1, fadeIn, fadeOut));
+}
+
+/** 위아래 띠가 들어와 있는 정도 0~1 (부드럽게 밀려 들어오고 나간다) */
+export function letterboxAmount(elapsed: number, total: number, slideMs: number): number {
+  const t = cardAlpha(elapsed, total, slideMs, slideMs);
+  return t * t * (3 - 2 * t);
+}

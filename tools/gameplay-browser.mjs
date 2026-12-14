@@ -3885,7 +3885,8 @@ test('보스전 결계: 경고와 함께 병사들이 물러나고 선명한 타
     // 보스전 중 출구 이탈도 exitBlockReason으로 차단된다.
     const exitBlocked = !!s.exitBlockReason(s.map.exits[0]);
     c.hp = 0; s.resolveEnemyHit(boss, true, 1, 0, 0);
-    step(90);
+    // 쓰러뜨린 뒤의 마무리 느린 화면(combat/bossTitles.ts BOSS_FINALE)만큼 더 기다린다.
+    step(170);
     const back = fighters.every((n) => n.visible && n.alpha === 1 && s.interactables.includes(n.spot)) && s.awayNpcs.size === 0;
     const released = s.walkArea === s.baseWalkArea || s.baseWalkArea === undefined;
     const ringGone = s.arena === undefined;
@@ -3907,6 +3908,57 @@ test('보스전 결계: 경고와 함께 병사들이 물러나고 선명한 타
   assert.equal(result.released, true, '걸을 수 있는 영역도 원래대로');
   assert.equal(result.ringGone, true, '결계 고리가 걷힌다');
   assert.equal(result.exitRestored, true, '보스를 쓰러뜨리면 출구가 다시 열린다');
+});
+
+test('보스 이름 카드와 결정타: 등장 때 칭호 카드, 기절하면 공격 버튼이 결정타가 되고 컷인, 쓰러뜨리면 느린 화면 속 격파 카드', async () => {
+  await load('village-north');
+  await evaluate(`(() => { const s = window.__game.scene.getScene('game');
+    s.quests = { 'festival-eve': { status: 'done', count: 1 }, 'village-raid': { status: 'active', count: 6, step: 4 } }; s.saveQuests(); return true; })()`);
+  await load('village-north');
+  const result = await evaluate(`(() => {
+    const g = window.__game, s = g.scene.getScene('game'), p = s.player, hud = s.bossHud;
+    let t = performance.now();
+    const step = (n = 1) => { for (let i = 0; i < n; i++) g.step(t += 16, 16); };
+    step(2);
+    const warnText = hud.warnName.text;
+    for (let i = 0; i < 400 && !s.boss; i++) step();
+    step(10);
+    const title = { kind: hud.cinematic, top: hud.cardTop.text, name: hud.cardName.text, visible: hud.cardName.visible };
+    step(Math.ceil(3000 / 16));
+    const titleGone = hud.cinematic === undefined && !hud.cardName.visible;
+    // 보스를 기절시키고 바로 앞에 선다: 공격 버튼이 결정타가 된다.
+    const boss = s.boss, c = boss.character;
+    p.invulnerableUntil = Infinity;
+    boss.applyStaggerAmount(s.now, 99);
+    p.placeAt(c.x - 90, c.y);
+    s.updateInteraction();
+    const label = s.attackButton.text.text;
+    s.startAttack(s.now, 1, 0);
+    let cutIn = false;
+    for (let i = 0; i < 40 && !cutIn; i++) { step(); cutIn = hud.cinematic === 'cut-in'; }
+    const callout = s.hud.calloutActive;
+    // 쓰러뜨리면 「격파」와 이름·칭호, 그리고 긴 느린 화면.
+    c.hp = 1; c.hurt(1); s.resolveEnemyHit(boss, true, 1, 0, 0);
+    const finale = { kind: hud.cinematic, top: hud.cardTop.text, line: hud.cardLine.text, slow: s.timeFeel.slowOutLeft };
+    step(20);
+    finale.letterbox = hud.letterbox.visible;
+    step(Math.ceil(6000 / 16));
+    const finaleGone = hud.cinematic === undefined && !hud.letterbox.visible;
+    __saves.removeItem('untitled-rpg.quests');
+    return { warnText, title, titleGone, label, cutIn, callout, finale, finaleGone };
+  })()`);
+  assert.equal(result.warnText, '부식의 집행자 — 등불을 끄러 온 습격의 선두', '경고 띠에도 칭호가 나온다');
+  assert.deepEqual(result.title, { kind: 'title', top: '등불을 끄러 온 습격의 선두', name: '부식의 집행자', visible: true });
+  assert.equal(result.titleGone, true, '이름 카드는 잠시 뒤 사라진다');
+  assert.equal(result.label, '결정타', '기절한 보스가 가까우면 공격 버튼이 결정타가 된다');
+  assert.equal(result.cutIn, true, '보스에게 결정타가 들어가면 컷인이 뜬다');
+  assert.equal(result.callout, '결정타!');
+  assert.equal(result.finale.kind, 'finale');
+  assert.equal(result.finale.top, '격 파');
+  assert.equal(result.finale.line, '등불을 끄러 온 습격의 선두', '마무리 카드에는 대사 없이 칭호만');
+  assert.ok(result.finale.slow > 1000, `마무리 느린 화면 ${result.finale.slow}`);
+  assert.equal(result.finale.letterbox, true, '위아래 띠가 밀려 들어온다');
+  assert.equal(result.finaleGone, true, '마무리 카드와 띠는 끝나면 걷힌다');
 });
 
 test('보스 노란색 게이지(15): 정밀 패링 1·2·3단 공격(-1·-2·-3), 연속 파훼(-2), 0에서 2.5초 기절(피해 1.2배), 15초 미피격 후 2초마다 1씩 회복', async () => {

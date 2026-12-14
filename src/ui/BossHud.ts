@@ -1,6 +1,9 @@
 import Phaser from 'phaser';
 import { DEPTH_UI, VIEW_HEIGHT } from '../config';
 import { BOSS, type BossPhase } from '../combat/bossPattern';
+import {
+  BOSS_CARD, BOSS_FINALE, BREAK_CUT_IN, DEFAULT_BOSS_EPITHET, cardAlpha, letterboxAmount,
+} from '../combat/bossTitles';
 
 const FONT = 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
 /** 화면 위쪽, 왼쪽 HUD(체력·구슬)와 오른쪽 미니맵 사이의 빈 띠에 막대를 둔다 */
@@ -10,6 +13,8 @@ const STAGGER_GAP = 4;
 const STAGGER_HEIGHT = 9;
 const BAR_LEFT = 505;
 const BAR_RIGHT_MARGIN = 265;
+/** 이름 카드(등장·쓰러뜨림)의 이름 줄 높이: 주인공(화면 가운데)과 아래쪽 전투 버튼 사이 */
+const CARD_Y = VIEW_HEIGHT * 0.69;
 
 /**
  * 보스 화면 표시: 나타나기 전의 "보스 등장" 경고(붉은 띠와 깜박이는 글)와, 싸우는 동안 화면 위 가운데의 체력 막대.
@@ -22,6 +27,17 @@ export class BossHud {
   private readonly bar: Phaser.GameObjects.Graphics;
   private readonly barName: Phaser.GameObjects.Text;
   private readonly staggerLabel: Phaser.GameObjects.Text;
+  /** 결정타·쓰러뜨림 때 위아래로 밀려드는 검은 띠 (전투 버튼 아래에 그린다) */
+  private readonly letterbox: Phaser.GameObjects.Graphics;
+  /** 이름 카드의 장식선과 결정타의 참격선 */
+  private readonly cardLines: Phaser.GameObjects.Graphics;
+  private readonly cardTop: Phaser.GameObjects.Text;
+  private readonly cardName: Phaser.GameObjects.Text;
+  private readonly cardLine: Phaser.GameObjects.Text;
+  /** 지금 떠 있는 이름 카드 (등장 또는 쓰러뜨림), 시작 시각은 게임 시계 */
+  private card?: { kind: 'title' | 'finale'; start: number };
+  /** 보스에게 결정타가 들어간 시각 (게임 시계) */
+  private cutInStart?: number;
   private width = 0;
   private warnStart?: number;
   private holdout?: { progress: number; label: string; detail: string };
@@ -46,9 +62,137 @@ export class BossHud {
     this.staggerLabel = scene.add.text(0, BAR_Y + BAR_HEIGHT + STAGGER_GAP + STAGGER_HEIGHT + 3, '', {
       fontFamily: FONT, fontSize: '14px', fontStyle: 'bold', color: '#f5d87a', stroke: '#1a1004', strokeThickness: 4,
     }).setOrigin(1, 0).setScrollFactor(0).setDepth(DEPTH_UI + 21).setResolution(2);
+    this.letterbox = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH_UI - 2).setVisible(false);
+    this.cardLines = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH_UI + 30).setVisible(false);
+    this.cardTop = scene.add.text(0, CARD_Y - 44, '', {
+      fontFamily: FONT, fontSize: '22px', fontStyle: 'bold', color: '#d9c49a', stroke: '#140b06', strokeThickness: 5,
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH_UI + 31).setResolution(2).setVisible(false);
+    this.cardName = scene.add.text(0, CARD_Y, '', {
+      fontFamily: FONT, fontSize: '46px', fontStyle: 'bold', color: '#fff1d6', stroke: '#1a0a06', strokeThickness: 8,
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH_UI + 31).setResolution(2).setVisible(false);
+    this.cardLine = scene.add.text(0, CARD_Y + 50, '', {
+      fontFamily: FONT, fontSize: '23px', fontStyle: 'italic', color: '#f3e3bf', stroke: '#140b06', strokeThickness: 5,
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH_UI + 31).setResolution(2).setVisible(false);
     this.hideWarning();
     this.hideBar();
     this.layout(scene.scale.gameSize.width);
+  }
+
+  /** 이름 카드나 결정타 컷인이 떠 있다 (화면 테스트가 읽는다) */
+  get cinematic(): 'title' | 'finale' | 'cut-in' | undefined {
+    return this.card?.kind ?? (this.cutInStart !== undefined ? 'cut-in' : undefined);
+  }
+
+  /**
+   * 보스가 나타날 때의 이름 카드: 칭호 아래로 이름을 크게 띄웠다가 사라진다 (할로우 나이트의 보스 칭호처럼).
+   */
+  showTitleCard(name: string, epithet: string, now: number): void {
+    this.card = { kind: 'title', start: now };
+    this.cardTop.setText(epithet).setColor('#d9c49a');
+    this.cardName.setText(name);
+    this.cardLine.setText('');
+    this.update(now);
+  }
+
+  /** 보스를 쓰러뜨렸다: 위아래 띠가 들어오고 「격파」와 이름, 그 아래 칭호를 띄운다. */
+  showFinale(name: string, epithet: string, now: number): void {
+    this.cutInStart = undefined;
+    this.card = { kind: 'finale', start: now };
+    this.cardTop.setText('격 파').setColor('#ff9c74');
+    this.cardName.setText(name);
+    this.cardLine.setText(epithet);
+    this.update(now);
+  }
+
+  /** 보스에게 결정타(브레이크 일섬)가 들어갔다: 짧게 띠가 들어오고 화면을 가로지르는 참격선이 그어진다. */
+  showBreakCutIn(now: number): void {
+    if (this.card?.kind === 'finale') return;
+    this.cutInStart = now;
+    this.update(now);
+  }
+
+  /** 매 프레임 (게임 시계): 이름 카드·컷인을 그리고, 끝나면 거둔다. 일시정지 중에는 멈춰 있다. */
+  update(now: number): void {
+    const w = this.width;
+    const lines = this.cardLines.clear();
+    const box = this.letterbox.clear();
+    let bars = 0;
+    let barRatio = 0;
+    let drew = false;
+
+    if (this.cutInStart !== undefined) {
+      const t = now - this.cutInStart;
+      if (t >= BREAK_CUT_IN.ms) this.cutInStart = undefined;
+      else {
+        bars = letterboxAmount(t, BREAK_CUT_IN.ms, BREAK_CUT_IN.slideMs);
+        barRatio = BREAK_CUT_IN.barRatio;
+        // 왼쪽 아래에서 오른쪽 위로 화면을 가르는 참격선: 앞쪽 절반 동안 뻗고, 뒤쪽 절반 동안 흐려진다.
+        const grow = Math.min(1, t / (BREAK_CUT_IN.ms * 0.35));
+        const fade = cardAlpha(t, BREAK_CUT_IN.ms, 1, BREAK_CUT_IN.ms * 0.55);
+        const x0 = -40, y0 = VIEW_HEIGHT * 0.62, x1 = w + 40, y1 = VIEW_HEIGHT * 0.38;
+        const xe = x0 + (x1 - x0) * grow, ye = y0 + (y1 - y0) * grow;
+        lines.lineStyle(16, 0xff6a3c, 0.22 * fade).lineBetween(x0, y0, xe, ye);
+        lines.lineStyle(6, 0xffc27a, 0.6 * fade).lineBetween(x0, y0, xe, ye);
+        lines.lineStyle(2, 0xfffbea, 0.95 * fade).lineBetween(x0, y0, xe, ye);
+        drew = true;
+      }
+    }
+
+    const card = this.card;
+    if (card) {
+      const finale = card.kind === 'finale';
+      const total = finale ? BOSS_FINALE.ms : BOSS_CARD.titleMs;
+      const t = now - card.start;
+      if (t >= total) this.hideCard();
+      else {
+        const alpha = finale
+          ? cardAlpha(t, total, BOSS_FINALE.fadeInMs, BOSS_FINALE.fadeOutMs)
+          : cardAlpha(t, total, BOSS_CARD.fadeInMs, BOSS_CARD.fadeOutMs);
+        if (finale) {
+          bars = Math.max(bars, letterboxAmount(t, total, BOSS_FINALE.slideMs));
+          barRatio = Math.max(barRatio, BOSS_FINALE.barRatio);
+        }
+        // 이름이 아래에서 살짝 떠오르며 자리 잡는다.
+        const rise = (1 - Math.min(1, t / (finale ? BOSS_FINALE.fadeInMs : BOSS_CARD.fadeInMs))) * 14;
+        this.cardTop.setVisible(true).setPosition(w / 2, CARD_Y - 46 + rise).setAlpha(alpha);
+        this.cardName.setVisible(true).setPosition(w / 2, CARD_Y + rise).setAlpha(alpha);
+        this.cardLine.setVisible(this.cardLine.text !== '').setPosition(w / 2, CARD_Y + 52 + rise).setAlpha(alpha);
+        // 이름 아래 금빛 선이 가운데서 양옆으로 펼쳐지고, 끝에 마름모가 달린다.
+        const spread = Math.min(1, t / 420) * Math.max(120, this.cardName.width / 2 + 40);
+        const ly = CARD_Y + 28 + rise;
+        lines.lineStyle(2, finale ? 0xff9c74 : 0xe0b66c, 0.85 * alpha).lineBetween(w / 2 - spread, ly, w / 2 + spread, ly);
+        for (const side of [-1, 1]) {
+          const dx = w / 2 + side * spread;
+          lines.fillStyle(0xf1d08a, alpha).fillPoints([
+            new Phaser.Math.Vector2(dx, ly - 5), new Phaser.Math.Vector2(dx + 5, ly),
+            new Phaser.Math.Vector2(dx, ly + 5), new Phaser.Math.Vector2(dx - 5, ly),
+          ], true);
+        }
+        drew = true;
+      }
+    }
+
+    if (bars > 0) {
+      const h = VIEW_HEIGHT * barRatio * bars;
+      box.fillStyle(0x050304, 0.92).fillRect(0, 0, w, h).fillRect(0, VIEW_HEIGHT - h, w, h);
+    }
+    this.letterbox.setVisible(bars > 0);
+    this.cardLines.setVisible(drew);
+  }
+
+  /** 이름 카드와 컷인을 모두 거둔다 (장면을 떠날 때) */
+  hideCinematic(): void {
+    this.cutInStart = undefined;
+    this.hideCard();
+    this.cardLines.clear().setVisible(false);
+    this.letterbox.clear().setVisible(false);
+  }
+
+  private hideCard(): void {
+    this.card = undefined;
+    this.cardTop.setVisible(false);
+    this.cardName.setVisible(false);
+    this.cardLine.setVisible(false);
   }
 
   get warning(): boolean { return this.warnStart !== undefined; }
@@ -62,7 +206,7 @@ export class BossHud {
     else this.drawBar();
   }
 
-  showWarning(name: string, now: number, subtitle = '습격 무리의 우두머리'): void {
+  showWarning(name: string, now: number, subtitle = DEFAULT_BOSS_EPITHET): void {
     this.warnStart = now;
     this.warnName.setText(`${name} — ${subtitle}`);
     this.warnBands.setVisible(true);
