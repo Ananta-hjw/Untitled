@@ -33,6 +33,8 @@ export class HagelTrial implements Encounter<Enemy> {
   /** 수레 앞을 막아선 때 */
   private guardedAt?: number;
   private scripted = false;
+  /** 현재 기술에서 예고 안광을 이미 띄웠는지 */
+  private glintCastAt = -Infinity;
   private readonly host: EncounterHost<Enemy>;
 
   constructor(host: EncounterHost<Enemy>) {
@@ -65,6 +67,8 @@ export class HagelTrial implements Encounter<Enemy> {
       return;
     }
     if (!this.run && this.warningEnd === undefined && insideArena(HAGEL_ARENA, hero.x, hero.y)) {
+      // 안개를 잣는 자처럼 처음 맞붙을 때 대처법 안내 창을 한 번 띄운다(열린 동안 게임 시계가 멈춘다).
+      host.fightGuide('hagel-trial');
       this.warningEnd = now + BOSS.warningMs;
       host.showWarning(HAGEL.name, now, '수레를 지키세요', HOLDOUT_TITLES['hagel-trial']);
       host.openArena(HAGEL_ARENA);
@@ -83,7 +87,25 @@ export class HagelTrial implements Encounter<Enemy> {
     const run = this.run;
     const hagel = this.hagel;
     if (!run || !hagel) return;
-    for (const event of run.step(now, dt, hero, host.heroDodging())) this.handle(event, now);
+    const tryParry = host.parryProjectile
+      ? (line: { readonly from: { x: number; y: number }; readonly dir: { x: number; y: number } }, chargeOnly = false) =>
+          host.parryProjectile!(line.from, line.dir, chargeOnly ? HAGEL.shove.damage : HAGEL.spikes.damage, hagel, chargeOnly)
+      : undefined;
+    for (const event of run.step(now, dt, hero, host.heroDodging(), tryParry)) this.handle(event, now);
+    // 예고 안광: 서리 창(황금 패링), 방패 밀치기(진홍 차지 패링), 솟는 땅(보라 회피 전용)
+    if (run.cast && this.glintCastAt !== run.cast.at) {
+      const castElapsed = now - run.cast.at;
+      if (run.cast.skill === 'spikes' && castElapsed >= HAGEL.spikes.telegraphMs - 480) {
+        this.glintCastAt = run.cast.at;
+        host.glint?.(run.hagel.x + run.cast.line.dir.x * 52, run.hagel.y - 68, 'parry', 480);
+      } else if (run.cast.skill === 'shove' && castElapsed >= Math.max(0, HAGEL.shove.windupMs - 700)) {
+        this.glintCastAt = run.cast.at;
+        host.glint?.(run.hagel.x + run.cast.line.dir.x * 46, run.hagel.y - 72, 'charge', 700);
+      } else if (run.cast.skill === 'rise' && castElapsed >= Math.max(0, HAGEL.rise.telegraphMs - 740)) {
+        this.glintCastAt = run.cast.at;
+        host.glint?.(run.hagel.x, run.hagel.y - 78, 'dodge', 740);
+      }
+    }
     if (this.guardedAt !== undefined) {
       hagel.script(run.hagel, run.facing, false, dt * 1000, { name: 'hagel-shove', index: 1 });
       host.hideBossBar();
@@ -147,17 +169,25 @@ export class HagelTrial implements Encounter<Enemy> {
     const run = this.run!;
     switch (event.kind) {
       case 'skill':
-        if (event.skill === 'rise') host.callout('발밑이 갈라진다!');
-        else if (event.skill === 'shove') host.callout('거인이 방패를 앞세운다! 옆으로 비켜라');
-        else if (event.skill === 'wall' && run.count <= 2) host.callout('거인이 방패를 땅에 박는다 · 옆이나 뒤로 돌아라');
+        if (event.skill === 'rise') {
+          host.callout('발밑이 갈라진다! 벽을 돌아 다음 서리 창에 대비하라');
+        } else if (event.skill === 'shove') {
+          host.callout('거인이 방패를 앞세운다! 수레 밖으로 비켜라');
+        } else if (event.skill === 'wall' && run.count <= 3) {
+          host.callout('거인이 방패를 땅에 박는다 · 옆이나 뒤로 돌아라');
+        }
         break;
       case 'spike-hero':
         host.dust(event.at.x, event.at.y, 8, now, 60);
         host.sound?.('frost-crack');
-        if (event.hit) {
+        if (event.parried !== 'none') {
+          if (event.parried === 'perfect' || event.parried === 'unbound') {
+            host.callout('서리 창을 쳐냈다!');
+          }
+        } else if (event.hit) {
           host.groundHit({
-            name: HAGEL.name, level: HAGEL.level, damage: HAGEL.spikes.damage, what: '서리 쐐기', from: run.hagel, push: .6,
-            slow: { scale: HAGEL.spikes.slowScale, ms: HAGEL.spikes.slowMs, callout: '서리 쐐기에 발이 얼어붙었다' }, color: '#bfe4ff',
+            name: HAGEL.name, level: HAGEL.level, damage: HAGEL.spikes.damage, what: '서리 창', from: run.hagel, push: .6,
+            slow: { scale: HAGEL.spikes.slowScale, ms: HAGEL.spikes.slowMs, callout: '서리 창에 꿰뚫려 발이 얼어붙었다' }, color: '#bfe4ff',
           });
         }
         break;
@@ -174,7 +204,10 @@ export class HagelTrial implements Encounter<Enemy> {
         break;
       case 'shove-hero':
         host.sound?.('heavy');
-        if (event.hit) {
+        if (event.parried) {
+          host.shake(220, .009);
+          host.callout('거인의 돌진을 받아쳐 멈춰 세웠다!');
+        } else if (event.hit) {
           const hero = host.hero()!;
           host.groundHit({
             name: HAGEL.name, level: HAGEL.level, damage: HAGEL.shove.damage, what: '방패 밀치기',
@@ -231,6 +264,7 @@ export class HagelTrial implements Encounter<Enemy> {
     this.warningEnd = undefined;
     this.guardedAt = undefined;
     this.scripted = false;
+    this.glintCastAt = -Infinity;
     host.blizzard()?.trial(undefined);
   }
 }

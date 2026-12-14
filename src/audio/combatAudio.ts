@@ -203,12 +203,18 @@ export class CombatAudio {
     }
   }
 
-  /** 적 공격 직전 예고 안광 소리(흰빛 = 패링 가능, 붉은빛 = 회피 전용 강공격) */
-  playGlint(unblockable = false): void {
+  /** 적 공격 직전 예고 안광 소리(parry=황금 핑, charge=진홍 경고음, dodge=보라 회피 전용 이중 경보) */
+  playGlint(kind: 'parry' | 'charge' | 'dodge' | boolean = 'parry'): void {
     const ctx = this.readyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
-    if (unblockable) {
+    const resolved = typeof kind === 'boolean' ? (kind ? 'charge' : 'parry') : kind;
+    if (resolved === 'dodge') {
+      this.playTone(ctx, now, 'triangle', 420, 210, 0.12, 0.085);
+      this.playTone(ctx, now + 0.085, 'sine', 300, 140, 0.16, 0.1);
+      return;
+    }
+    if (resolved === 'charge') {
       this.playTone(ctx, now, 'sawtooth', 520, 290, 0.16, 0.07);
       this.playTone(ctx, now, 'sine', 260, 170, 0.18, 0.09);
       return;

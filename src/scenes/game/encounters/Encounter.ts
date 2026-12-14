@@ -152,6 +152,10 @@ export interface EncounterHost<E> {
   placeHero(at: Point): void;
   /** 사건 효과음 (눈사태·서리 균열·포효 등) */
   sound?(cue: EncounterSound): void;
+  /** 사건의 패링 가능한 투사체·강돌진(하겔의 서리 창·방패 밀치기 등)을 막기·정밀 패링·차지 패링으로 판정한다 */
+  parryProjectile?(from: Point, dir: Point, damage: number, source?: E, chargeOnly?: boolean): 'perfect' | 'unbound' | 'imperfect' | 'none';
+  /** 사건의 보스 예고 안광(parry=황금 패링, charge=진홍 차지 패링, dodge=보라 회피 전용) */
+  glint?(x: number, y: number, kind: 'parry' | 'charge' | 'dodge', leadMs?: number): void;
 }
 
 /** 적이 아닌 것이 주인공을 칠 때 */

@@ -66,7 +66,7 @@ import {
 import { canMoveCancelAttack } from '../entities/attackTiming';
 import { LOCOMOTION, locomotionGait, stepLocomotionVelocity, type LocomotionVelocity } from '../entities/locomotion';
 import { CombatAudio, swingCueAt } from '../audio/combatAudio';
-import { ImpactEffects } from '../combat/ImpactEffects';
+import { ImpactEffects, type GlintKind } from '../combat/ImpactEffects';
 import {
   DEPTH_LIGHTING,
   JUST_DODGE,
@@ -1567,6 +1567,11 @@ export class GameScene extends Phaser.Scene {
         else if (cue === 'roar') this.combatAudio.playRoar();
         else if (cue === 'warn') this.combatAudio.playGlint(true);
       },
+      glint: (x, y, kind, leadMs) => {
+        this.impacts.glint(x, y, this.now, kind, leadMs);
+        this.combatAudio.playGlint(kind);
+      },
+      parryProjectile: (from, dir, damage, source, chargeOnly) => this.parryEncounterProjectile(from, dir, damage, source, chargeOnly),
       hurtCompanionIn: (inside, source, damage) => {
         let hurt = false;
         for (const npc of this.companionFighters()) {
@@ -4648,6 +4653,176 @@ export class GameScene extends Phaser.Scene {
   }
 
   /**
+   * 사건(하겔의 서리 창 등)의 패링 가능한 투사체가 시온에게 닿을 때 막기·정밀 패링·차지 패링을 판정한다.
+   * 바라보는 방향이 투사체가 날아오는 쪽과 맞고, 막기/차지 패링 창 안이면 파쇄 연출·보상과 함께 결과를 돌려준다.
+   */
+  private parryEncounterProjectile(
+    from: { x: number; y: number },
+    dir: { x: number; y: number },
+    damage: number,
+    _source?: Enemy,
+    chargeOnly = false,
+  ): 'perfect' | 'unbound' | 'imperfect' | 'none' {
+    const player = this.player, now = this.now;
+    if (!player?.alive || this.dialogue.isOpen) return 'none';
+    const len = Math.hypot(dir.x, dir.y) || 1;
+    const awayX = dir.x / len;
+    const awayY = dir.y / len;
+    // 투사체가 날아오는 쪽(시온 → 발사 원점 방향)을 바라보고 있어야 막힌다.
+    const incomingFromX = -awayX;
+    const incomingFromY = -awayY;
+    const heroDir = player.sprite instanceof HeroSprite ? player.sprite.lookDirection : (player.facing < 0 ? 'left' : 'right');
+    if (!isAttackInGuardDirection(heroDir, incomingFromX, incomingFromY)) return 'none';
+
+    const unbound = isUnboundActive(now, this.guard.unboundUntil);
+    const blocking = !chargeOnly && this.guard.blocking;
+    if (!unbound && !blocking) return 'none';
+
+    const blade = player.sprite instanceof HeroSprite ? player.sprite.getBlade() : undefined;
+    const bladeDx = blade ? blade.tip.x - blade.base.x : 0;
+    const bladeDy = blade ? blade.tip.y - blade.base.y : 0;
+    const clashX = blade ? blade.base.x + bladeDx * 0.55 : player.x + incomingFromX * 48;
+    const clashY = blade ? blade.base.y + bladeDy * 0.55 : player.y - 72;
+    const blockDown = (this.blockButton?.isDown ?? false) || this.blockKeys.some(k => k.isDown);
+    if (blockDown) this.heroInput.requireBlockRelease();
+    this.heroInput.takeParry();
+
+    if (unbound) {
+      this.guard.unboundCounter(now);
+      this.heroAttack.allowBy(now);
+      if (player.sprite instanceof HeroSprite) {
+        player.sprite.setParryTier(3);
+        player.sprite.setGuarding(true);
+        player.sprite.setGuardMode('deflect');
+        player.sprite.triggerGuardRecoil();
+      }
+      this.combatAudio.playUnboundCounter();
+      this.impacts.parryBurst(clashX, clashY, incomingFromX, incomingFromY, 'unbound', 3, now, player.y + 2);
+      player.flash(0xfff4b0);
+      player.knockback.set(awayX * BLOCK.perfectRecoil * 1.1, awayY * BLOCK.perfectRecoil * VERTICAL_SPEED_RATIO);
+      player.invulnerableUntil = Math.max(player.invulnerableUntil, now + 400);
+      if (!this.afterglow.cracked) {
+        const prevCharge = this.resonanceCharge;
+        const nextCharge = addResonanceParts(prevCharge, BLOCK.unboundResonanceParts, maxCharge(RESONANCE));
+        this.setResonanceCharge(nextCharge);
+        if (nextCharge > prevCharge) this.launchOrbAbsorb(clashX, clashY, nextCharge);
+      }
+      this.absorbSystem.gain('frost-beetle', ABSORB.maxTier, this.afterglow.absorbCap(ABSORB.maxTier));
+      const unboundHeal = this.heroHurt.recover(player.hp, player.maxHp, this.heroHurt.internalDamage);
+      player.hp = unboundHeal.hp;
+      this.heroHurt.capInternal(player.hp, player.maxHp);
+      this.bumpHitCombo(1, 'counter');
+      this.recordStyleAction('unbound');
+      this.dodge.refund(now, BLOCK.unboundDodgeRefundMs);
+      this.questEvent({ type: 'parry' });
+      this.hud.showParryFeedback({
+        title: chargeOnly ? '차지 패링 · 돌진 저지' : '차지 패링 · 서리 창 파쇄',
+        accent: 0xffd24c,
+        titleColor: '#fff4b8',
+        absorb: this.absorbSystem.banner(),
+        chips: [{ label: '수레 방어', color: '#9fe6ff' }],
+        heavy: true,
+      });
+      const [shakeMs, shakeIntensity] = HIT_FEEL.shake.unbound;
+      this.cameras.main.shake(shakeMs, shakeIntensity);
+      this.triggerCameraZoom(BLOCK.zoomUnboundPeak, BLOCK.zoomInMs, 240);
+      this.hitStop('unbound');
+      this.timeFeel.slowOut(BLOCK.unboundSlowOutScale, BLOCK.unboundSlowOutMs);
+      this.drawHud();
+      return 'unbound';
+    }
+
+    this.guard.land(now);
+    const perfect = now - this.guard.parryStartedAt <= this.guard.activePerfectWindowMs || now <= this.guard.parryMultiUntil;
+    if (perfect) {
+      const chain = this.guard.perfect(now, undefined);
+      this.absorbSystem.gain('frost-beetle', 1, this.afterglow.absorbCap(ABSORB.maxTier));
+      const tier: 1 | 2 | 3 = Math.min(3, Math.max(1, chain, this.absorb.tier)) as 1 | 2 | 3;
+      this.guard.deflect(now, tier === 3 ? 225 : tier === 2 ? 190 : 165);
+      if (player.sprite instanceof HeroSprite) {
+        player.sprite.setParryTier(tier);
+        player.sprite.setGuarding(true);
+        player.sprite.setGuardMode('deflect');
+        player.sprite.triggerGuardRecoil();
+      }
+      const sourceAngle = Math.atan2(incomingFromY, incomingFromX);
+      const bladeAngle = bladeDx || bladeDy ? Math.atan2(bladeDy, bladeDx) : sourceAngle + Math.PI / 2;
+      this.impacts.parryClash(clashX, clashY, bladeAngle, sourceAngle, chain, now, player.y + 2);
+      this.impacts.resonanceRipple(clashX, clashY, 0x9fe6ff, tier, now, player.y + 2);
+      this.combatAudio.playParry('perfect', chain);
+      player.flash(0xd0f4ff);
+      player.knockback.set(awayX * BLOCK.perfectRecoil, awayY * BLOCK.perfectRecoil * VERTICAL_SPEED_RATIO);
+      if (!this.afterglow.cracked) {
+        const rankBonus = styleResonanceBonusParts(styleRankOf(this.styleRank.score));
+        const prevCharge = this.resonanceCharge;
+        const nextCharge = addResonanceParts(chargeOnParry(prevCharge, RESONANCE), rankBonus, maxCharge(RESONANCE));
+        this.setResonanceCharge(nextCharge);
+        if (nextCharge > prevCharge) this.launchOrbAbsorb(clashX, clashY, nextCharge);
+      }
+      const healed = this.heroHurt.recover(player.hp, player.maxHp, BLOCK.internalHealOnParry);
+      if (healed.recovered > 0) {
+        player.hp = healed.hp;
+        this.drawHud();
+      }
+      this.hud.showParryFeedback({
+        title: chain >= 2 ? `서리 창 패링 ×${chain}` : '서리 창 패링',
+        accent: 0x8be4ff,
+        titleColor: '#eefaff',
+        absorb: this.absorbSystem.banner(),
+        chips: [{ label: '수레 방어', color: '#9fe6ff' }],
+      });
+      this.bumpHitCombo(1, 'counter');
+      this.recordStyleAction('parry');
+      this.heroAttack.allowBy(now);
+      this.dodge.refund(now, BLOCK.dodgeRefundMs);
+      this.questEvent({ type: 'parry' });
+      const stopKind: HitKind = chain >= 3 ? 'parryHeavy' : 'parry';
+      const [shakeMs, shakeIntensity] = HIT_FEEL.shake[stopKind];
+      this.cameras.main.shake(shakeMs, shakeIntensity);
+      this.triggerCameraZoom(chain >= 2 ? BLOCK.zoomChainPeak : BLOCK.zoomPeak);
+      this.hitStop(stopKind);
+      return 'perfect';
+    }
+
+    // 불완전 막기(일반 막기): 내상만 일부 받고 서리 창은 시온 앞에서 막아내 수레를 지킨다.
+    this.guard.imperfect(now);
+    const lostAbsorb = this.absorbSystem.lose();
+    this.moveVel = { vx: 0, vy: 0 };
+    this.nextStepDustAt = 0;
+    this.heroAttack.clearStage();
+    this.combatAudio.playParry('imperfect', 1);
+    this.impacts.parryBurst(clashX, clashY, incomingFromX, incomingFromY, 'imperfect', 1, now, player.y + 2);
+    const { applied, nextHp } = this.heroHurt.guardInternal(now, mitigatedTaken(damage, this.takenScales()), player.hp, player.maxHp);
+    if (applied > 0) {
+      player.hp = Math.max(Math.min(player.hp, player.hpFloor), nextHp);
+      this.showDamage(player.x, player.y - 190, applied, '#e896dc', 32);
+    }
+    player.flash(0xffaa55);
+    player.knockback.set(awayX * BLOCK.imperfectKnockback, awayY * BLOCK.imperfectKnockback * VERTICAL_SPEED_RATIO);
+    if (player.sprite instanceof HeroSprite) {
+      player.sprite.setGuarding(true);
+      player.sprite.setGuardMode('guard');
+      player.sprite.triggerGuardRecoil();
+    }
+    this.heroAttack.allowBy(now + 90);
+    const guardChips: Array<{ label: string; color: string }> = [{ label: '수레 방어', color: '#9fe6ff' }];
+    if (applied > 0) guardChips.push({ label: `내상 ${applied}`, color: '#f2a4e4' });
+    if (lostAbsorb) guardChips.push({ label: '기운 흩어짐', color: '#b4becd' });
+    this.hud.showParryFeedback({
+      title: '막기',
+      accent: 0xe89348,
+      titleColor: '#ffd4a3',
+      chips: guardChips,
+    });
+    const [shakeMs, shakeIntensity] = HIT_FEEL.shake.imperfectGuard;
+    this.cameras.main.shake(shakeMs, shakeIntensity);
+    this.hitStop('imperfectGuard');
+    this.drawHud();
+    void from;
+    return 'imperfect';
+  }
+
+  /**
    * 보스 2페이즈의 부식: 웅덩이 틱(작은 피해와 짧은 둔화, 무적 시간을 주지 않는다)과
    * 부식의 장막(터질 때 범위 안이면 큰 피해와 넉백).
    * 일반 패링으로는 장막을 막지 못하지만, 회피 무적 또는 차지 패링 릴리즈로 파훼할 수 있다.
@@ -4896,10 +5071,10 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** 적 공격이 닿기 직전 예고 안광 + 짧은 경고음 */
-  private readonly onEnemyGlint = (_enemy: Enemy, x: number, y: number, unblockable: boolean, leadMs?: number): void => {
+  private readonly onEnemyGlint = (_enemy: Enemy, x: number, y: number, kind: GlintKind, leadMs?: number): void => {
     if (!this.player.alive || this.dialogue.isOpen || this.opening) return;
-    this.impacts.glint(x, y, this.now, unblockable, leadMs);
-    this.combatAudio.playGlint(unblockable);
+    this.impacts.glint(x, y, this.now, kind, leadMs);
+    this.combatAudio.playGlint(kind);
   };
 
   /** 대기 시간이 지난 내상(회복 가능 체력)을 서서히 체력으로 되돌린다. */

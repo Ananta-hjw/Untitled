@@ -4,6 +4,7 @@ import shotFrame from '../assets/monsters/waterdrop-mushroom/projectile_frame.js
 import toadShotFrame from '../assets/monsters/shoal-toad/projectile_frame.json';
 import magpieShotFrame from '../assets/monsters/water-magpie/projectile_frame.json';
 import { BLOCK, ENEMY, VERTICAL_SPEED_RATIO } from '../config';
+import type { GlintKind } from './ImpactEffects';
 import { hitSquash } from './hitFeel';
 import { bossParryOutcome, type BossParryOutcome } from './parry';
 import { Character } from '../entities/Character';
@@ -93,8 +94,8 @@ export interface BearCast {
   /** 포효로 늑대를 불렀다고 알렸는지 */
   called?: boolean;
 }
-/** 적 공격이 닿기 직전 예고 안광을 띄울 위치, 막기 불가 여부, 실제 타격까지 남은 예고 시간(ms) */
-export type GlintHandler = (enemy: Enemy, x: number, y: number, unblockable: boolean, leadMs?: number) => void;
+/** 적 공격이 닿기 직전 예고 안광을 띄울 위치, 안광 종류(parry/charge/dodge), 실제 타격까지 남은 예고 시간(ms) */
+export type GlintHandler = (enemy: Enemy, x: number, y: number, kind: GlintKind, leadMs?: number) => void;
 /** 패링 처리 결과: 보스 연타가 이어지는지, 연타 마지막을 파훼했는지, 일반 경직인지 */
 export interface ParryBreakResult {
   outcome: BossParryOutcome;
@@ -577,7 +578,7 @@ export class Enemy {
         }
         if (!this.glintShown && this.timer - time <= BLOCK.bossGlintLeadMs) {
           this.glintShown = true;
-          onGlint?.(this, c.x + this.aim.x * 36, c.y - Math.round((this.stats.height || 120) * 0.56), false, BLOCK.bossGlintLeadMs);
+          onGlint?.(this, c.x + this.aim.x * 36, c.y - Math.round((this.stats.height || 120) * 0.56), 'parry', BLOCK.bossGlintLeadMs);
         }
         c.setMotion(false, this.aim.x);
         if (time >= this.timer) {
@@ -599,7 +600,8 @@ export class Enemy {
         c.sprite.setPosition(shake, 0);
         if (!this.glintShown && this.timer - time <= BLOCK.unblockableGlintLeadMs) {
           this.glintShown = true;
-          onGlint?.(this, c.x, c.y - Math.round((this.stats.height || 100) * 0.65), true, BLOCK.unblockableGlintLeadMs);
+          // 부식의 장막은 바닥 범위 공격이라 패링·차지 패링 모두 불가(보라색 회피 전용 안광)
+          onGlint?.(this, c.x, c.y - Math.round((this.stats.height || 100) * 0.65), 'dodge', BLOCK.unblockableGlintLeadMs);
         }
         if (time >= this.timer) {
           c.sprite.setPosition(0, 0);
@@ -1325,7 +1327,7 @@ export class Enemy {
         // 칼을 세우는 순간 칼날이 번뜩인다: 치지 말고 기다리거나 뒤로 돌라는 예고
         if (!this.glintShown) {
           this.glintShown = true;
-          onGlint?.(this, c.x + this.aim.x * 40, c.y - height * 0.95, false);
+          onGlint?.(this, c.x + this.aim.x * 40, c.y - height * 0.95, 'parry');
         }
         if (d.caught) {
           // 앞에서 친 칼을 막았다: 곧바로 되받아 벤다(이 한 칼은 패링할 수 있다).
@@ -1364,10 +1366,10 @@ export class Enemy {
           const glintAt = Math.max(0, windup - BLOCK.unblockableGlintLeadMs);
           c.setMotion(false, dx);
           if (elapsed <= Math.min(windup * 0.6, Math.max(windup * 0.25, glintAt))) track();
-          // 막을 수 없는 기술: 붉은 안광 (타격 전 충분한 회피·반응 여유 확보)
+          // 막을 수 없는 회피 전용 기술: 보라색 회피 전용 안광
           if (!this.glintShown && elapsed >= glintAt) {
             this.glintShown = true;
-            onGlint?.(this, c.x + this.aim.x * 30, c.y - height * 0.6, true, Math.min(windup, BLOCK.unblockableGlintLeadMs));
+            onGlint?.(this, c.x + this.aim.x * 30, c.y - height * 0.6, 'dodge', Math.min(windup, BLOCK.unblockableGlintLeadMs));
           }
           if (elapsed >= windup) {
             Object.assign(d, { step: 'strike', at: time, done: 0 });
@@ -1540,7 +1542,8 @@ export class Enemy {
           const center = b.center!;
           if (!this.glintShown && elapsed >= Math.max(0, S.telegraphMs - BLOCK.unblockableGlintLeadMs)) {
             this.glintShown = true;
-            onGlint?.(this, c.x + this.aim.x * 40, c.y - height * 0.8, true, BLOCK.unblockableGlintLeadMs);
+            // 내려찍기는 바닥 범위 공격이라 패링·차지 패링 불가(보라색 회피 전용 안광)
+            onGlint?.(this, c.x + this.aim.x * 40, c.y - height * 0.8, 'dodge', BLOCK.unblockableGlintLeadMs);
           }
           if (elapsed < S.telegraphMs) return;
           Object.assign(b, { step: 'burst', at: time });
@@ -1564,7 +1567,7 @@ export class Enemy {
           sprite?.showPose('bear-charge', elapsed < C.windupMs / 2 ? 0 : 1);
           if (!this.glintShown && elapsed >= Math.max(0, C.windupMs - BLOCK.bossGlintLeadMs)) {
             this.glintShown = true;
-            onGlint?.(this, c.x + this.aim.x * 40, c.y - height * 0.55, false, BLOCK.bossGlintLeadMs);
+            onGlint?.(this, c.x + this.aim.x * 40, c.y - height * 0.55, 'parry', BLOCK.bossGlintLeadMs);
           }
           if (elapsed < C.windupMs) return;
           const goal = this.cartGoal ?? { x: c.x + this.aim.x * 400, y: c.y + this.aim.y * 400 };
@@ -2163,7 +2166,7 @@ export class Enemy {
       this.glintShown = true;
       const gx = c.x + this.aim.x * 36;
       const gy = c.y - Math.round((this.stats.height || 96) * 0.56) + this.aim.y * 12;
-      onGlint?.(this, gx, gy, unblockable, Math.min(impactLeadAt, glintLead));
+      onGlint?.(this, gx, gy, unblockable ? 'charge' : 'parry', Math.min(impactLeadAt, glintLead));
     }
 
     // 치는 순간: 몸이 하얗게 번쩍이고 씬이 날 선 빛줄기와 바람 소리를 낸다(strikeFeel.ts). 장전은 그 직전에 몸을 뒤로 당긴다.

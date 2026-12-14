@@ -223,10 +223,28 @@ function drawTrialMarkers(ground: Phaser.GameObjects.Graphics, view: TrialView):
   } else if (cast?.skill === 'spikes') {
     const s = HAGEL.spikes;
     const { from, dir, length } = cast.line;
+    const endX = from.x + dir.x * length;
+    const endY = from.y + dir.y * length;
     if (view.elapsed < s.telegraphMs) {
-      // 눈 바닥에서 보이도록 짙은 푸른 줄 위에 밝은 속줄
-      ground.lineStyle(9, 0x2f6aa8, .4 + .45 * pulse).lineBetween(from.x, from.y, from.x + dir.x * length, from.y + dir.y * length);
-      ground.lineStyle(3, 0xe6f4ff, .8).lineBetween(from.x, from.y, from.x + dir.x * length, from.y + dir.y * length);
+      // 패링 가능한 공중 서리 창 궤적: 짙은 빙청 외곽 + 밝은 백금-하늘 중심선 + 진행 방향 화살촉
+      ground.lineStyle(14, 0x2674c0, .32 + .34 * pulse).lineBetween(from.x, from.y, endX, endY);
+      ground.lineStyle(5, 0x8ae8ff, .55 + .35 * pulse).lineBetween(from.x, from.y, endX, endY);
+      ground.lineStyle(2.2, 0xfff4cf, .85).lineBetween(from.x, from.y, endX, endY);
+      const px = -dir.y, py = dir.x;
+      const step = 110;
+      const shift = (view.now / 5) % step;
+      for (let d = shift + 40; d < length - 50; d += step) {
+        const cx = from.x + dir.x * d, cy = from.y + dir.y * d;
+        ground.lineStyle(3, 0xfff3c4, .72);
+        ground.lineBetween(cx - dir.x * 12 + px * 11, cy - dir.y * 12 + py * 11, cx + dir.x * 6, cy + dir.y * 6);
+        ground.lineBetween(cx - dir.x * 12 - px * 11, cy - dir.y * 12 - py * 11, cx + dir.x * 6, cy + dir.y * 6);
+      }
+    } else if (!cast.resolved) {
+      // 비행 중 바닥 레인 표시 + 서리 창 바로 아래 그림자(패링 위치 가독성)
+      const front = Math.min(length, s.speed * (view.elapsed - s.telegraphMs) / 1000);
+      const sx = from.x + dir.x * front, sy = from.y + dir.y * front;
+      ground.lineStyle(4, 0x70d4ff, .26).lineBetween(sx, sy, endX, endY);
+      ground.fillStyle(0x0c1e34, .34).fillEllipse(sx - dir.x * 36, sy - dir.y * 36, 78, 20);
     }
   } else if (cast?.skill === 'rise') {
     const t = Math.min(1, view.elapsed / HAGEL.rise.telegraphMs);

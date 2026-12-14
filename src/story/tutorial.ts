@@ -1,3 +1,4 @@
+import { HAGEL } from '../combat/hagelTrial.ts';
 import { HOLDOUT } from '../combat/holdout.ts';
 import type { QuestId, QuestState } from './quests.ts';
 
@@ -16,7 +17,7 @@ export type LessonId = 'dodge' | 'parry' | 'potion' | 'resonance' | 'charge-parr
 /** 땅 위에 그려 보여 주는 범위 안내 */
 export type RangeHintId = 'attack-range' | 'parry-range';
 /** 처음 맞붙는 특별한 싸움 앞에서 한 번 띄우는 안내 창 */
-export type FightGuideId = 'mist-holdout';
+export type FightGuideId = 'mist-holdout' | 'hagel-trial';
 export type GuideId = LessonId | RangeHintId | FightGuideId;
 /** 반짝여 알려 줄 버튼 */
 export type GuideButton = 'attack' | 'dodge' | 'block' | 'item' | 'resonance';
@@ -115,8 +116,8 @@ export const LESSONS: readonly Lesson[] = [
         '보스의 강공격이나 연타도 끊고 밀쳐 내며, 칼에 흡수한 힘이 단번에 가득 차고 공명 구슬 하나가 찹니다.',
       ],
       [
-        '정밀 패링처럼 바라보는 쪽에서 오는 공격만 받아 냅니다. 다 모이기 전에 떼면 헛막기가 됩니다.',
-        '장막·물기둥·내려찍기처럼 바닥에 깔리는 범위 공격은 받아 낼 수 없습니다. 회피로 피하세요.',
+        '정밀 패링처럼 바라보는 쪽에서 오는 공격만 받아 냅니다. 붉은 X자 안광의 강공격은 차지 패링으로 파훼할 수 있습니다.',
+        '보라색 마름모 안광이 뜨는 바닥 범위 공격(장막·내려찍기 등)은 막을 수 없으니 회피로 피하세요.',
       ],
     ],
   },
@@ -183,6 +184,22 @@ export const FIGHT_GUIDES: Readonly<Record<FightGuideId, FightGuide>> = {
         `3단계 마지막 매듭: 분신 셋이 한꺼번에 옵니다. 매듭 기둥으로 간 분신을 ${seconds(HOLDOUT.untieMs)} 안에 베지 못하면 곧바로 실패하니 가장 먼저 베세요.`,
         `고치로 간 분신을 놓치면 고치 n/${HOLDOUT.cocoonStrength}이 줄고, 0이 되면 실패합니다. 조안의 고치는 에반이 지켜 가장 오래 버팁니다.`,
         '시온을 노리는 기술: 발밑 타원은 1초 안에 벗어나고, 붉은 바람줄기는 옆으로 비키고, 안개 고리는 고리의 틈 쪽으로 구르세요. 시온이 쓰러진 것이 아닌 실패는 잔광 없이 처음부터 다시 합니다.',
+      ],
+    ],
+  },
+  // 4장 메인 3 「서리 수레」 하겔의 시험 (combat/hagelTrial.ts의 규칙과 숫자를 그대로 쓴다)
+  'hagel-trial': {
+    id: 'hagel-trial', badge: '보스 안내 · 수레 지키기', title: HAGEL.name,
+    pages: [
+      [
+        `${HAGEL.name}은 쓰러뜨릴 수 없습니다. 화면 위 막대가 끝까지 찰 때까지 서리 수레를 지키세요.`,
+        '서리 창: 거인이 수레를 향해 푸른 궤적선을 긋고 얼음 창을 쏩니다. 줄 위에 서서 거인을 마주 보고 막기·패링(L)으로 쳐내세요. 패링으로 막지 못하면 창이 수레까지 뚫고 들어갑니다.',
+        '성벽 세우기: 거인이 방패를 땅에 박으면 정면은 막힙니다. 옆이나 뒤로 돌아가 베면 자세가 흔들리며 진행 막대가 더 빨리 찹니다.',
+      ],
+      [
+        '솟는 땅: 보라색 안광 뒤 시온과 수레 사이에 벽이 솟습니다. 곧바로 서리 창이 날아오니 벽 끝을 돌아 빠르게 수레 앞으로 복귀하세요.',
+        '방패 밀치기: 붉은 X자 안광 뒤 돌진합니다. 차지 패링으로 정면에서 받아쳐 멈춰 세우거나, 등 뒤에 수레가 놓이지 않게 옆으로 피하세요.',
+        `수레가 ${HAGEL.cartHitsToFail}번 맞으면 잔광 없이 처음부터 다시 시작합니다. 진행 막대가 다 차면 수레 앞 노란 원 안에 서서 마지막 일격을 막아내세요.`,
       ],
     ],
   },

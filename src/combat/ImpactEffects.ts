@@ -14,6 +14,8 @@ import { parryImpactShadeAlpha } from './parry';
  */
 
 export type ImpactStrength = 'normal' | 'crit' | 'finisher' | 'counter';
+/** 예고 안광 종류: 일반 패링(황금) · 차지 패링 파훼 가능(진홍 X) · 회피 전용(보라 ◇) */
+export type GlintKind = 'parry' | 'charge' | 'dodge';
 
 const MAX_PARTICLES = 180;
 const MAX_SCREEN_ORBS = 18;
@@ -529,20 +531,55 @@ export class ImpactEffects {
   }
 
   /**
-   * 적 공격 직전 예고 안광 — 플레이어 공격 이펙트(은청·물안개)와 색상·실루엣·깊이를 완전히 분리해
+   * 적 공격 직전 예고 안광 — 플레이어 공격 이펙트와 색상·실루엣·깊이를 완전히 분리해
    * 콤보 연타 중에도 최상단(DEPTH_UI - 3)에 즉각 읽히게 한다.
-   * - 패링 가능: 선명한 황금·앰버 수평 플래어 + 별빛 + 안쪽으로 모여드는 수축 경고 링
-   * - 패링 불가(회피·차지 패링 전용): 진홍색 X자 경고선 + 2중 붉은 수축 링
+   * - parry(황금): 일반 패링·막기 가능 — 수평 황금 플래어 + 별빛 + 원형 수축 링
+   * - charge(진홍): 차지 패링으로 정면 파훼 가능(또는 회피) — 진홍 X자 경고선 + 2중 붉은 수축 링
+   * - dodge(보라): 패링·차지 패링 모두 불가(회피/이탈 전용) — 보라·자주 마름모(◇) 프레임 + 보라 경고 링
    */
-  glint(x: number, y: number, now: number, unblockable = false, leadMs?: number): void {
+  glint(x: number, y: number, now: number, kind: GlintKind | boolean = 'parry', leadMs?: number): void {
+    const resolved: GlintKind = typeof kind === 'boolean' ? (kind ? 'charge' : 'parry') : kind;
     const topDepth = DEPTH_UI - 3;
-    const coreColor = unblockable ? 0xff4d6a : 0xffe45e;
-    const outerColor = unblockable ? 0xff163a : 0xff8c1a;
-    // 수축 링과 플래어 수명을 실제 안광→타격 딜레이(leadMs)에 맞춰 원이 모이는 박자를 정확히 읽을 수 있게 한다.
-    const ringLife = Math.max(320, Math.min(820, Math.round(leadMs ?? (unblockable ? 740 : 420))));
+    const coreColor = resolved === 'dodge' ? 0xe58cff : resolved === 'charge' ? 0xff4d6a : 0xffe45e;
+    const outerColor = resolved === 'dodge' ? 0x9b28ff : resolved === 'charge' ? 0xff163a : 0xff8c1a;
+    // 수축 링과 플래어 수명을 실제 안광→타격 딜레이(leadMs)에 맞춰 박자를 정확히 읽을 수 있게 한다.
+    const defaultLead = resolved === 'parry' ? 420 : 740;
+    const ringLife = Math.max(320, Math.min(820, Math.round(leadMs ?? defaultLead)));
     const flareLife = Math.round(ringLife * 0.92);
-    // 첫 프레임부터 굵고 또렷하게 꽂히는 수평 안광 플래어(패링 불가 시 X자 경고선)
-    if (unblockable) {
+
+    if (resolved === 'dodge') {
+      // 회피 전용: 붉은 X자와 확실히 구분되는 보라색 마름모(◇) 4변 경고 프레임 + 보라 파동
+      const offset = 28;
+      for (const [ox, oy, rot] of [
+        [0, -offset, 0.58],
+        [0, -offset, -0.58],
+        [0, offset, 0.58],
+        [0, offset, -0.58],
+      ] as const) {
+        this.spawn(TEX.slash, now, {
+          x: x + ox, y: y + oy, life: flareLife, scale0: 0.72, scale1: 0.16, alpha0: 0.98,
+          tint: coreColor, rotation: rot, depthOverride: topDepth,
+        });
+      }
+      this.spawn(TEX.flash, now, {
+        x, y, life: Math.round(ringLife * 0.8), scale0: 1.05, scale1: 0.28, alpha0: 0.78,
+        tint: outerColor, depthOverride: topDepth - 1,
+      });
+      // 바깥으로 번졌다가 경고하는 보라 2중 링(수축하는 패링·차지 패링 링과 움직임까지 다르게)
+      this.spawn(TEX.ring, now, {
+        x, y, life: ringLife, scale0: 0.32, scale1: 1.85, alpha0: 0.94,
+        tint: coreColor, depthOverride: topDepth - 1,
+      });
+      this.spawn(TEX.ring, now, {
+        x, y, life: ringLife + 40, scale0: 0.55, scale1: 2.25, alpha0: 0.72,
+        tint: outerColor, depthOverride: topDepth - 1,
+      });
+      return;
+    }
+
+    const charge = resolved === 'charge';
+    // 패링 가능: 수평 황금 플래어 / 차지 패링 가능: 진홍 X자 경고선
+    if (charge) {
       for (const rot of [-0.68, 0.68]) {
         this.spawn(TEX.slash, now, {
           x, y, life: flareLife, scale0: 1.45, scale1: 0.24, alpha0: 1,
@@ -556,19 +593,19 @@ export class ImpactEffects {
       });
     }
     this.spawn(TEX.star, now, {
-      x, y, life: flareLife, scale0: unblockable ? 1.3 : 1.08, scale1: 0.28, alpha0: 1,
-      tint: unblockable ? 0xff9aae : 0xffffff, rotation: 0, spin: 0.55, depthOverride: topDepth,
+      x, y, life: flareLife, scale0: charge ? 1.3 : 1.08, scale1: 0.28, alpha0: 1,
+      tint: charge ? 0xff9aae : 0xffffff, rotation: 0, spin: 0.55, depthOverride: topDepth,
     });
     this.spawn(TEX.flash, now, {
-      x, y, life: Math.round(ringLife * 0.78), scale0: unblockable ? 1.0 : 0.74, scale1: 0.22, alpha0: 0.74,
+      x, y, life: Math.round(ringLife * 0.78), scale0: charge ? 1.0 : 0.74, scale1: 0.22, alpha0: 0.74,
       tint: outerColor, depthOverride: topDepth - 1,
     });
-    // 바깥에서 안쪽으로 수축하는 타이밍 링: 원이 모이는 박자에 맞춰 패링·차지 패링·회피할 수 있다.
+    // 바깥에서 안쪽으로 수축하는 타이밍 링: 원이 모이는 박자에 맞춰 패링·차지 패링할 수 있다.
     this.spawn(TEX.ring, now, {
-      x, y, life: ringLife, scale0: unblockable ? 1.65 : 1.42, scale1: 0.18, alpha0: 0.94,
+      x, y, life: ringLife, scale0: charge ? 1.65 : 1.42, scale1: 0.18, alpha0: 0.94,
       tint: coreColor, depthOverride: topDepth - 1,
     });
-    if (unblockable) {
+    if (charge) {
       this.spawn(TEX.ring, now, {
         x, y, life: ringLife + 40, scale0: 2.0, scale1: 0.28, alpha0: 0.72,
         tint: outerColor, depthOverride: topDepth - 1,
