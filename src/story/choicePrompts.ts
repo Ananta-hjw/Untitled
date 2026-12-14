@@ -18,6 +18,7 @@ export interface ChoicePrompt {
   readonly no: string;
   readonly summary?: string;
   readonly hint?: string;
+  readonly presentation?: 'campfire';
 }
 
 const restSummary = (hp: number, maxHp: number, place: string): string =>
@@ -46,7 +47,7 @@ export const CAMPFIRE_HINT = '잠들기 전에 나눌 이야기가 있습니다.
 
 /** 모닥불 대화 속 두 갈래 선택 */
 export function campfireChoicePrompt(choice: CampfireChoice): ChoicePrompt {
-  return { title: choice.title, text: choice.text, yes: choice.options[0].label, no: choice.options[1].label, hint: '어느 쪽을 골라도 이야기는 이어집니다.' };
+  return { title: choice.title, text: choice.text, yes: choice.options[0].label, no: choice.options[1].label, presentation: 'campfire' };
 }
 
 /** 값 치르기(서브 7 약값, 3장 메인 2 렌의 지도) */

@@ -5,6 +5,8 @@
 import { HERO_NAME, type DialogueLine } from './dialogues.ts';
 import type { QuestId, QuestState } from './quests.ts';
 import type { RestPointId } from './restPoints.ts';
+import { kayaPondSpot } from './chapterThreeSides.ts';
+import { columnAtStation } from './chapterFour.ts';
 
 export const CAMPFIRE_SAVE_KEY = 'untitled-rpg.campfire';
 
@@ -45,14 +47,18 @@ export interface CampfireChoice {
 export interface CampfireOption {
   readonly answer: string;
   readonly label: string;
-  readonly lines: readonly DialogueLine[];
+  readonly lines: readonly CampfireLine[];
+}
+
+export interface CampfireLine extends DialogueLine {
+  readonly gesture?: 'tend-fire' | 'look' | 'look-down' | 'settle' | 'stir-fire';
 }
 
 /** 틀 대사: 앞줄 → (선택 → 고른 갈래의 줄) → 뒷줄 */
 export interface CampfireScript {
-  readonly lines: readonly DialogueLine[];
+  readonly lines: readonly CampfireLine[];
   readonly choice?: CampfireChoice;
-  readonly tail?: readonly DialogueLine[];
+  readonly tail?: readonly CampfireLine[];
 }
 
 export interface CampfireTalk {
@@ -116,12 +122,12 @@ const seen = (ctx: CampfireContext, id: CampfireTalkId): boolean => ctx.save.see
 // ---------------------------------------------------------------- 대사
 
 const hero = (text: string): DialogueLine => ({ speaker: HERO_NAME, portrait: 'hero-neutral', text });
-const narrate = (place: string, text: string): DialogueLine => ({ speaker: place, text });
+const narrate = (place: string, text: string, gesture?: CampfireLine['gesture']): CampfireLine => ({ speaker: place, text, gesture });
 const rosetta = (text: string): DialogueLine => ({ speaker: '로제타', portrait: 'rosetta', text });
 const serena = (text: string): DialogueLine => ({ speaker: '세레나', portrait: 'serena', text });
 const dor = (text: string): DialogueLine => ({ speaker: '도르', portrait: 'dor', text });
 const innkeeper = (text: string): DialogueLine => ({ speaker: '여관 주인', portrait: 'fog-innkeeper', text });
-const joan = (text: string): DialogueLine => ({ speaker: '조안', portrait: 'joan', text });
+const joan = (text: string, gesture?: CampfireLine['gesture']): CampfireLine => ({ speaker: '조안', portrait: 'joan', text, gesture });
 const kaya = (text: string): DialogueLine => ({ speaker: '카야', portrait: 'kaya', text });
 const odel = (text: string): DialogueLine => ({ speaker: '오델', portrait: 'odel', text });
 const bram = (text: string): DialogueLine => ({ speaker: '브람', portrait: 'bram', text });
@@ -135,11 +141,17 @@ export const CAMPFIRE_TALKS: readonly CampfireTalk[] = [
   {
     id: 'joan-why', by: 'companion', points: JOAN_REST_POINTS,
     when: ctx => ctx.companion === 'joan',
-    script: () => ({
+    script: ctx => ({
       lines: [
-        narrate('잠들기 전', '등잔 불이 낮게 깜박인다. 조안이 벽에 기대어 앉아 있다.'),
-        joan('나루 밖에서 자 보는 건 처음이야. 강 소리가 안 들리니까 잠이 안 오네.'),
-        joan('넌 왜 떠나왔어? 아빠한테 대충 들었는데, 네 입으로 듣고 싶어.'),
+        narrate('잠들기 전', ctx.point === 'shelter'
+          ? '불티가 낮게 오른다. 조안이 불가에 한쪽 무릎을 세우고 앉아 있다.'
+          : '등잔 불이 낮게 깜박인다. 조안이 등잔 곁에 한쪽 무릎을 세우고 앉아 있다.', 'settle'),
+        ctx.point === 'ferry-inn'
+          ? joan('늘 지나다니던 여관인데, 떠나기 전이라 그런가 잠이 안 오네.')
+          : ctx.point === 'willow-inn'
+            ? joan('나루를 벗어나서 자 보는 건 처음이야. 강물 소리가 여긴 좀 다르네.')
+            : joan('나루 밖에서 자 보는 건 처음이야. 강 소리가 안 들리니까 잠이 안 오네.'),
+        joan('넌 왜 떠나왔어? 아빠한테 대충 들었는데, 네 입으로 듣고 싶어.', 'look'),
       ],
       choice: {
         title: '조안의 물음',
@@ -147,16 +159,16 @@ export const CAMPFIRE_TALKS: readonly CampfireTalk[] = [
         options: [
           { answer: 'linea', label: '리네아를 살릴 방법을 찾으려고', lines: [
             hero('리네아가 아파. 마을 치유사도 못 고치는 병이야.'),
-            joan('…그 사람한테 편지 자주 쓰더라. 그래서 그렇게 꼬박꼬박 썼구나.'),
+            joan('…그래서 강 건널 때도 계속 로웬 쪽만 돌아봤구나.', 'look-down'),
           ] },
           { answer: 'sia', label: '동생을 찾으려고', lines: [
             hero('시아가 습격 날 밤에 사라졌어. 아무도 어디로 갔는지 몰라.'),
-            joan('나도 꿈속에 갇혀서 사라졌던 사람이잖아. 그러니까 찾을 수 있어.'),
+            joan('나도 꿈속에 갇혀서 사라졌던 사람이잖아. 그러니까 찾을 수 있어.', 'look'),
             joan('사라졌다는 건, 아직 어딘가 있다는 뜻이니까.'),
           ] },
         ],
       },
-      tail: [joan('좋아. 강이 이어진 데까지는 내가 길을 아니까, 거기까진 내가 데려다줄게.')],
+      tail: [joan('좋아. 강이 이어진 데까지는 내가 길을 아니까, 거기까진 내가 데려다줄게.', 'look')],
     }),
   },
   {
@@ -166,11 +178,11 @@ export const CAMPFIRE_TALKS: readonly CampfireTalk[] = [
       lines: [
         joan('섬 사당에 불 켜는 거, 원래 엄마 일이었어. 철마다 기름 단지를 들고 배를 저어 갔지.'),
         hero('그래서 그렇게 서둘렀구나.'),
-        joan('꺼진 채로 두면 엄마가 정말 없는 것 같아서. 켜 두면 그냥 잠깐 자리를 비운 것 같고. …이상하지?'),
-        hero('아니. 나도 리네아가 쓰던 잉크병을 못 버려.'),
+        joan('꺼진 채로 두면 엄마가 정말 없는 것 같아서. 켜 두면 그냥 잠깐 자리를 비운 것 같고. …이상하지?', 'look-down'),
+        hero('아니. 나도 시아가 두고 간 머리끈을 아직 품에 두고 있어. 꼭 돌려줄 거니까.'),
         ctx.save.answers['joan-why'] === 'sia'
           ? joan('동생 찾으면 꼭 데려와. 내가 강 건너편까지 태워 줄 테니까.')
-          : joan('넌 그 사람 얘기만 나오면 목소리가 달라져. 알아?'),
+          : joan('넌 소중한 사람 얘기만 나오면 목소리가 달라져. 알아?'),
       ],
     }),
   },
@@ -217,14 +229,14 @@ export const CAMPFIRE_TALKS: readonly CampfireTalk[] = [
         dor('처음엔 둘이었지. 같이 약초 캐던 친구가 있었는데, 고개 너머로 장사를 하겠다고 떠났어.'),
         dor('돌아오는 길에 불이 꺼져 있으면 서운할까 봐, 그 뒤로 매일 피우게 됐네.'),
         hero('그분은 돌아오셨어요?'),
-        narrate('고개 쉼터', '도르가 대답 대신 장작을 하나 더 넣는다.'),
+        narrate('고개 쉼터', '도르가 대답 대신 장작을 하나 더 넣는다.', 'tend-fire'),
         dor('불은 그런 걸 묻지 않고 그냥 타는 거야. 자네도 돌아갈 데가 있으면, 그거면 됐네.'),
       ],
     }),
   },
   {
     id: 'innkeeper-finn', by: 'host', points: ['ferry-inn'],
-    when: ctx => done(ctx.quests, 'night-bell'),
+    when: ctx => done(ctx.quests, 'mist-weaver'),
     script: () => ({
       lines: [
         narrate('물안개 나루 여관 · 밤', '계단 위에서 핀의 고른 숨소리가 들린다.'),
@@ -252,7 +264,7 @@ export const CAMPFIRE_TALKS: readonly CampfireTalk[] = [
   // ---- 3장: 연못골 모닥불
   {
     id: 'kaya-awake', by: 'host', points: ['pond-village'],
-    when: ctx => done(ctx.quests, 'undying-garden'),
+    when: ctx => done(ctx.quests, 'undying-garden') && kayaPondSpot(ctx.quests) !== null,
     script: () => ({
       lines: [
         narrate('연못골 모닥불 · 밤', '오델은 먼저 잠들고, 카야가 불가에서 화살 깃을 고르고 있다.'),
@@ -271,10 +283,10 @@ export const CAMPFIRE_TALKS: readonly CampfireTalk[] = [
     script: () => ({
       lines: [
         narrate('연못골 모닥불 · 밤', '오델이 무릎을 주무르며 불 쪽으로 몸을 기울인다.'),
-        odel('덩굴에 묶여 있는 동안 꿈을 꿨다네. 젊을 적 연못에서 처음 고기를 잡던 날 꿈이었어.'),
-        odel('깨고 나니 무릎은 쑤시고 머리는 하얗고… 그런데도 이쪽이 낫더군.'),
-        hero('꿈속이 더 좋지 않으셨어요?'),
-        odel('꿈에선 아무도 늙지 않아. 그런데 아무도 자라지도 않지. 카야가 그새 활을 저렇게 잘 쏘게 된 걸 꿈속에선 못 봤을 거야.'),
+        odel('덩굴에 묶여 있는 동안은 무릎이 하나도 안 쑤셨다네. 눈은 뜬 채로 따스하고 아무 걱정도 없었지.'),
+        odel('풀려나고 나니 무릎은 쑤시고 머리는 하얗고… 그런데도 이쪽이 낫더군.'),
+        hero('아프지 않았던 쪽이 더 좋지 않으셨어요?'),
+        odel('그대로 멈춰 있으면 아무도 늙지 않아. 그런데 아무도 자라지도 않지. 카야가 활을 저렇게 잘 쏘게 된 걸 멈춘 채로는 못 봤을 거야.'),
         odel('시드는 게 있어야 다음 꽃도 피는 법이네. …늙은이 잔소리는 여기까지. 푹 자게.'),
       ],
     }),
@@ -282,7 +294,7 @@ export const CAMPFIRE_TALKS: readonly CampfireTalk[] = [
   // ---- 4장: 야영지, 재너미 주막, 하얀 샘 갈림길
   {
     id: 'bram-stance', by: 'host', points: ['refugee-camp'],
-    when: ctx => done(ctx.quests, 'refugee-column'),
+    when: ctx => done(ctx.quests, 'refugee-column') && !columnAtStation(ctx.quests),
     script: ctx => ({
       lines: [
         narrate('피난민 야영지 · 밤', '행렬이 잠든 뒤, 브람이 모닥불 건너편에서 칼날을 닦고 있다.'),
@@ -293,10 +305,10 @@ export const CAMPFIRE_TALKS: readonly CampfireTalk[] = [
           bram('그날 표식을 넘긴 건 진 값이다. 오래 들고 다닌 물건이니 녹이 좀 슬어도 버리진 마라.'),
           hero('무슨 표식인지 물어봐도 돼요?'),
           bram('안 돼.'),
-          narrate('피난민 야영지', '브람이 불을 쑤신다. 불티가 잠깐 높이 오른다.'),
+          narrate('피난민 야영지', '장작이 안으로 무너지고 불티가 잠깐 높이 오른다.', 'stir-fire'),
           bram('…언젠가 알아보는 사람이 있으면, 그때 듣든가.'),
         ] : [
-          bram('그날 네가 진 건 칼이 느려서가 아니다. 네 뒤에 누가 있는지 계속 돌아봤지.'),
+          bram('그날 네가 진 건 칼이 느려서가 아니다. 뒤에 누군가를 둔 것처럼 발을 빼더군.'),
           bram('지키는 놈은 원래 그렇게 진다. 그래서 더 버텨야 하는 거고.'),
           hero('다시 붙으면 안 돌아볼게요.'),
           bram('아니, 돌아봐. 돌아보면서도 버텨. 그게 늘어야 할 실력이다.'),
@@ -314,7 +326,7 @@ export const CAMPFIRE_TALKS: readonly CampfireTalk[] = [
         hero('세 번이면요?'),
         razen('세 번이면 인연이라고 해 두지. 그건 공짜야. 드물게.'),
         ...(ctx.renDebt === 'paid' ? [
-          razen('그때 버들목에서 나머지까지 치른 거, 솔직히 놀랐다. 그런 손님은 나중에 꼭 큰 걸 물어 오거든.'),
+          razen('나머지 지도값까지 마저 치른 거, 솔직히 놀랐다. 그런 손님은 나중에 꼭 큰 걸 물어 오거든.'),
           razen('그날이 오면 값은 좀 깎아 주지. 아주 조금.'),
         ] : [
           razen('그러고 보니 장부에 네 이름이 아직 남아 있더라. 아, 지금 달라는 건 아니야.'),
@@ -331,7 +343,7 @@ export const CAMPFIRE_TALKS: readonly CampfireTalk[] = [
         narrate('하얀 샘 갈림길 · 밤', '행렬이 떠난 쉼터. 처음으로 혼자 피운 불이다.'),
         hero('(수레 바퀴 소리가 없으니까 이렇게 조용하구나.)'),
         hero('(브람 씨가 그랬지. 그 칼 버릇, 누구한테 배웠는지는 다음에 묻겠다고.)'),
-        hero('(루안 선생님 이야기를 할 걸 그랬나. 선생님 다리는 좀 나으셨을까.)'),
+        hero('(루안 선생님 이야기를 할 걸 그랬나. 선생님 상처는 좀 나으셨을까.)'),
         narrate('하얀 샘 갈림길', '불씨가 하나 튀어 눈 위에서 꺼진다. 남동쪽 하늘이 희미하게 밝다.'),
         hero('(뒤는 브람 씨가 맡았어. 나는 앞을 보자.)'),
       ],

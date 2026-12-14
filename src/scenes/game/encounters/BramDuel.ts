@@ -81,7 +81,7 @@ export class BramDuel implements Encounter<Enemy> {
       barName: title,
       entrance: () => rematch ? '브람이 칼을 고쳐 쥔다. "들어와라. 이번엔 제대로."' : '늙은 용병이 칼을 뽑았다! "아이를 어디로 데려가려 했나."',
       phaseTwo: () => {
-        host.callout('브람의 발이 빨라진다! "이제 몸이 풀렸군."');
+        host.callout(`${title}의 발이 빨라진다! "이제 몸이 풀렸군."`);
         host.shake(220, 0.006);
       },
       spawned: enemy => this.begin(enemy),

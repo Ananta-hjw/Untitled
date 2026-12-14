@@ -55,3 +55,12 @@
 - `?map=east-stream&npcs=support&actor=toby&action=sleepwalk`에서 토비가 몽유로 걷는다. `actor=fisher-daughter&action=walk`처럼 지정하면 인물의 보행을 확인할 수 있다.
 - `?map=east-stream&npcs=all&actor=evan&action=rope-pull`처럼 인물 ID와 등록된 동작 이름을 지정해 다음 장면의 원화를 본다. 예를 들어 `actor=bell-ringer&action=caught`로 붙잡힌 종 사내를 확인할 수 있다.
 - `?map=east-stream&npcs=rescue`와 `?map=east-stream&npcs=bell-carry`는 각각 조안·토비를 제외한 실종자 네 명의 구출과 종 운반을 재생한다. `?map=reed-swamp&monsters=mist-weaver`에서 안개를 잣는 자와 본체 그림자를 확인한다.
+
+
+## 인게임 시트의 인물 크기
+
+같은 인물의 대기·걷기 그림을 기준으로 머리와 어깨 폭을 맞춘다. 앉거나 무릎 꿇으면 화면에서 낮아지고, 누우면 가로로 길어진다. 여러 인물이 한 장에 있으면 각각의 단독 그림과 비교해 키 차이를 맞춘다. 일러스트 제작과 배치에 쓰는 계산 방식은 [AGENTS.md의 원화 작업 기준](../AGENTS.md#asset-workflow)을 따른다.
+
+2장 「다시 뜨는 배」의 모르간은 무릎 자세를, 조안과 에반은 부축·재회에 쓰는 두 시트의 공통 기준을 확인한다. 새 자세를 추가할 때는 같은 카메라 배율에서 직전·직후 장면을 비교하고, 발끝·좌판·침대에 닿는 지점도 확인한다.
+
+모닥불 대화 전용 4칸 시트(`campfire.webp`)는 조안·브람·향후 엘라 같은 **핵심 동료·주연 인물에만** 제작한다. 여관 주인이나 마을 조연 NPC는 별도 모닥불 시트를 새로 그리지 않고 대사·초상화 또는 기존 이야기 동작 시트로만 진행한다.

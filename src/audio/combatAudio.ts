@@ -203,12 +203,18 @@ export class CombatAudio {
     }
   }
 
-  /** 적 공격 직전 예고 안광 소리(흰빛 = 패링 가능, 붉은빛 = 회피 전용 강공격) */
-  playGlint(unblockable = false): void {
+  /** 적 공격 직전 예고 안광 소리(parry=황금 핑, charge=진홍 경고음, dodge=보라 회피 전용 이중 경보) */
+  playGlint(kind: 'parry' | 'charge' | 'dodge' | boolean = 'parry'): void {
     const ctx = this.readyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
-    if (unblockable) {
+    const resolved = typeof kind === 'boolean' ? (kind ? 'charge' : 'parry') : kind;
+    if (resolved === 'dodge') {
+      this.playTone(ctx, now, 'triangle', 420, 210, 0.12, 0.085);
+      this.playTone(ctx, now + 0.085, 'sine', 300, 140, 0.16, 0.1);
+      return;
+    }
+    if (resolved === 'charge') {
       this.playTone(ctx, now, 'sawtooth', 520, 290, 0.16, 0.07);
       this.playTone(ctx, now, 'sine', 260, 170, 0.18, 0.09);
       return;
@@ -244,10 +250,11 @@ export class CombatAudio {
     const now = ctx.currentTime;
     const pitch = Math.max(0.92, Math.min(1.22, pitchRatio));
     if (counter) {
-      // 반격 돌진 일섬: 날카로운 고속 관통음 + 맑은 청백 잔향("슈파악!")
-      this.playNoise(ctx, now, 0.085, 2200 * pitch, 'bandpass', 1.4, 0.19);
-      this.playTone(ctx, now, 'triangle', 1480 * pitch, 560 * pitch, 0.11, 0.1);
-      this.playTone(ctx, now, 'sine', 240, 90, 0.09, 0.15);
+      // 반격 돌진 일섬: 차가운 고주파 강철 절단음 + 압축 저음("슈악!")
+      this.playNoise(ctx, now, 0.055, 3900 * pitch, 'highpass', 0.9, 0.22);
+      this.playNoise(ctx, now, 0.08, 2100 * pitch, 'bandpass', 1.5, 0.18);
+      this.playTone(ctx, now, 'sawtooth', 1620 * pitch, 640 * pitch, 0.065, 0.055);
+      this.playTone(ctx, now, 'sine', 210, 72, 0.085, 0.16);
       return;
     }
     this.loadSwingBuffers(ctx);
@@ -261,17 +268,18 @@ export class CombatAudio {
       swing.connect(gain).connect(ctx.destination);
       swing.start(now);
     } else if (stage >= 2) {
-      // 3타 마무리 찌르기: 묵직하고 깊은 관통 바람음("슈우욱—!")
-      this.playNoise(ctx, now, 0.095, 1150 * pitch, 'bandpass', 1.1, 0.18);
-      this.playTone(ctx, now, 'sine', 260, 88, 0.1, 0.14);
+      // 3타 마무리 찌르기: 강철 마찰음 + 깊은 관통 바람음
+      this.playNoise(ctx, now, 0.045, 3600 * pitch, 'highpass', 0.9, 0.14);
+      this.playNoise(ctx, now, 0.09, 1300 * pitch, 'bandpass', 1.2, 0.18);
+      this.playTone(ctx, now, 'sine', 220, 76, 0.09, 0.14);
     } else if (stage === 1) {
-      // 2타 올려 베기: 빠르고 올라가는 경쾌한 바람음("휘익!")
-      this.playNoise(ctx, now, 0.065, 1650 * pitch, 'bandpass', 1.5, 0.14);
-      this.playTone(ctx, now, 'sine', 420 * pitch, 720 * pitch, 0.065, 0.055);
+      // 2타 올려 베기: 건조하고 예리한 칼날 스침음
+      this.playNoise(ctx, now, 0.036, 3800 * pitch, 'highpass', 0.9, 0.12);
+      this.playNoise(ctx, now, 0.06, 1850 * pitch, 'bandpass', 1.6, 0.14);
     } else {
-      // 1타 내려 베기: 깔끔하고 날카로운 하강 바람음("쉭!")
-      this.playNoise(ctx, now, 0.06, 1400 * pitch, 'bandpass', 1.6, 0.13);
-      this.playTone(ctx, now, 'sine', 520 * pitch, 260 * pitch, 0.06, 0.05);
+      // 1타 내려 베기: 짧고 날 선 하강 절단음
+      this.playNoise(ctx, now, 0.032, 3400 * pitch, 'highpass', 0.9, 0.11);
+      this.playNoise(ctx, now, 0.055, 1550 * pitch, 'bandpass', 1.7, 0.13);
     }
     if (resonating) {
       this.playTone(ctx, now, 'sine', 1320 * pitch, 1760 * pitch, 0.08, 0.048);
@@ -295,14 +303,15 @@ export class CombatAudio {
     const ctx = this.readyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
-    // 1) 예리한 고속 발도 절단음
-    this.playNoise(ctx, now, 0.065, 2700, 'highpass', 0.9, 0.28);
+    // 1) 예리한 고속 발도 강철 절단음
+    this.playNoise(ctx, now, 0.055, 4200, 'highpass', 0.85, 0.30);
+    this.playNoise(ctx, now + 0.015, 0.09, 1750, 'bandpass', 1.1, 0.22);
     // 2) 깊은 서브 베이스 충격
-    this.playTone(ctx, now, 'sine', 155, 34, 0.3, 0.38);
-    // 3) 교차 일섬 금속 공명 화음
-    this.playTone(ctx, now + 0.01, 'triangle', 1568, 1244, 0.38, 0.16);
-    this.playTone(ctx, now + 0.025, 'sine', 2349, 1976, 0.44, 0.12);
-    this.playTone(ctx, now + 0.05, 'triangle', 3136, 2637, 0.36, 0.08);
+    this.playTone(ctx, now, 'sine', 138, 30, 0.28, 0.40);
+    // 3) 건조한 비화성 금속 칼날 울림(방울 화음 대신 쇠가 울리는 배음)
+    this.playTone(ctx, now + 0.008, 'sawtooth', 1480, 1180, 0.16, 0.07);
+    this.playTone(ctx, now + 0.016, 'triangle', 2217, 1980, 0.30, 0.11);
+    this.playTone(ctx, now + 0.028, 'triangle', 3390, 3120, 0.24, 0.065);
   }
 
   /** 공명 각성 시전: 묵직한 기운 방출 + 상승 황금 화음 */
@@ -346,34 +355,35 @@ export class CombatAudio {
 
     if (!playedSample) {
       if (kind === 'counter') {
-        this.playNoise(ctx, now, 0.05, 2100 * pitch, 'bandpass', 1.2, 0.24);
-        this.playTone(ctx, now, 'sine', 185, 48, 0.16, 0.3);
-        this.playTone(ctx, now, 'triangle', 1240 * pitch, 620 * pitch, 0.17, 0.13);
+        this.playNoise(ctx, now, 0.036, 4200 * pitch, 'highpass', 0.9, 0.26);
+        this.playNoise(ctx, now, 0.05, 1950 * pitch, 'bandpass', 1.3, 0.22);
+        this.playTone(ctx, now, 'sine', 170, 42, 0.15, 0.32);
+        this.playTone(ctx, now, 'sawtooth', 1380 * pitch, 720 * pitch, 0.09, 0.06);
       } else if (kind === 'finisher') {
-        this.playNoise(ctx, now, 0.05, 1300 * pitch, 'bandpass', 1.1, 0.22);
-        this.playTone(ctx, now, 'sine', 165, 42, 0.15, 0.29);
-        this.playTone(ctx, now, 'triangle', 680 * pitch, 290 * pitch, 0.12, 0.1);
+        this.playNoise(ctx, now, 0.032, 3600 * pitch, 'highpass', 0.9, 0.22);
+        this.playNoise(ctx, now, 0.055, 1350 * pitch, 'bandpass', 1.1, 0.22);
+        this.playTone(ctx, now, 'sine', 155, 38, 0.15, 0.31);
+        this.playTone(ctx, now, 'sawtooth', 620 * pitch, 240 * pitch, 0.075, 0.055);
       } else if (kind === 'crit') {
-        this.playNoise(ctx, now, 0.038, 2400 * pitch, 'highpass', 1.0, 0.2);
-        this.playTone(ctx, now, 'sine', 175, 56, 0.12, 0.24);
-        this.playTone(ctx, now, 'triangle', 1920 * pitch, 1340 * pitch, 0.18, 0.12);
+        this.playNoise(ctx, now, 0.032, 3900 * pitch, 'highpass', 0.9, 0.24);
+        this.playTone(ctx, now, 'sine', 165, 50, 0.115, 0.25);
+        this.playTone(ctx, now, 'triangle', 2180 * pitch, 1680 * pitch, 0.13, 0.085);
       } else {
-        this.playNoise(ctx, now, 0.032, 1550 * pitch, 'bandpass', 1.4, 0.16);
-        this.playTone(ctx, now, 'sine', 150, 62, 0.085, 0.2);
+        this.playNoise(ctx, now, 0.024, 3400 * pitch, 'highpass', 0.95, 0.15);
+        this.playNoise(ctx, now, 0.032, 1600 * pitch, 'bandpass', 1.5, 0.16);
+        this.playTone(ctx, now, 'sine', 142, 54, 0.08, 0.22);
       }
-    }
-
-    if (pitch >= 1.1) {
-      // 높은 콤보·스타일 랭크(A·S) 타격에는 맑은 고음 배음을 얇게 얹어 기세를 체감하게 한다.
-      this.playTone(ctx, now, 'sine', 1560 * pitch, 1420 * pitch, 0.09, 0.045);
+    } else {
+      // 샘플 타격음 위에도 찰나의 고주파 칼날 마찰을 얇게 얹어 날카로움을 세운다.
+      this.playNoise(ctx, now, 0.022, 4100 * pitch, 'highpass', 0.9, kind === 'crit' || kind === 'finisher' ? 0.12 : 0.07);
     }
 
     if (killed) {
-      // 처치 피니시: 시원하게 터지며 빠지는 잔향(마지막 적/보스 막타는 웅장한 화음 추가)
-      this.playTone(ctx, now + 0.015, 'sine', 125, 34, lastKill ? 0.28 : 0.18, lastKill ? 0.32 : 0.22);
-      this.playTone(ctx, now + 0.02, 'triangle', 1080 * pitch, 640 * pitch, lastKill ? 0.32 : 0.18, 0.1);
+      // 처치 피니시: 건조한 절단 잔향과 묵직한 저음 드롭
+      this.playNoise(ctx, now + 0.01, 0.045, 3200 * pitch, 'highpass', 0.9, lastKill ? 0.22 : 0.14);
+      this.playTone(ctx, now + 0.012, 'sine', 118, 30, lastKill ? 0.28 : 0.17, lastKill ? 0.34 : 0.24);
       if (lastKill) {
-        this.playTone(ctx, now + 0.035, 'sine', 1620 * pitch, 1280 * pitch, 0.38, 0.1);
+        this.playTone(ctx, now + 0.02, 'triangle', 1780 * pitch, 1460 * pitch, 0.28, 0.085);
       }
     }
   }

@@ -60,8 +60,8 @@ export class MistHoldoutFight<E> implements Encounter<E> {
     const hero = host.hero();
     if (!hero || !holdoutActive(host.quests(), host.mapId) || !host.heroAlive()) return;
     if (!this.run && this.warningEnd === undefined && insideArena(HOLDOUT_ARENA, hero.x, hero.y)) {
-      // 처음 맞붙을 때는 단계별로 할 일을 알려 주는 안내 창부터 띄운다 (열린 동안 게임 시계가 멈춰 경고는 닫은 뒤에 흐른다).
-      host.fightGuide('mist-holdout');
+      // 처음 맞붙을 때는 안내 창을 먼저 띄우고, 닫힌 다음 프레임에 경고·흔들림·알림을 시작한다.
+      if (host.fightGuide('mist-holdout')) return;
       this.warningEnd = now + BOSS.warningMs;
       host.showWarning('안개를 잣는 자', now, '종이 걸릴 때까지 버티세요', HOLDOUT_TITLES['mist-holdout']);
       host.openArena(HOLDOUT_ARENA);

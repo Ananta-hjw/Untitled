@@ -10,6 +10,10 @@ import {
 } from './pondVillage';
 import shrineUrl from '../assets/maps/pond-village/shrine.webp?url';
 import houseUrl from '../assets/maps/pond-village/odel-house.webp?url';
+import houseEastUrl from '../assets/maps/pond-village/house-east.webp?url';
+import houseSmallUrl from '../assets/maps/pond-village/house-small.webp?url';
+import houseSouthUrl from '../assets/maps/pond-village/house-south.webp?url';
+import houseWestUrl from '../assets/maps/pond-village/house-west.webp?url';
 import relayUrl from '../assets/maps/pond-village/relay-box.webp?url';
 import waterUrl from '../assets/maps/pond-village/flood-water-overlay.webp?url';
 import growthUrl from '../assets/maps/pond-village/flood-growth-overlay.webp?url';
@@ -26,7 +30,9 @@ import fireData from '../assets/maps/pond-village/odel-campfire-frames.json';
 const SNARE_LINE_TEXTURE = 'pond-broken-snare-line';
 export const POND_PETAL_TEXTURE = 'pond-fallen-petal';
 const ASSETS = {
-  [SNARE_LINE_TEXTURE]: snareLineUrl, 'pond-shrine': shrineUrl, [ODEL_HOUSE_TEXTURE]: houseUrl, [RELAY_BOX_TEXTURE]: relayUrl,
+  [SNARE_LINE_TEXTURE]: snareLineUrl, 'pond-shrine': shrineUrl, [ODEL_HOUSE_TEXTURE]: houseUrl,
+  'pond-house-east': houseEastUrl, 'pond-house-small': houseSmallUrl, 'pond-house-south': houseSouthUrl, 'pond-house-west': houseWestUrl,
+  [RELAY_BOX_TEXTURE]: relayUrl,
   'pond-flood-water': waterUrl, 'pond-flood-growth': growthUrl, 'pond-wilted-flower': flowerUrl,
   [POND_PETAL_TEXTURE]: petalUrl, 'pond-sluices': sluiceUrl, 'pond-bound-vines': vineUrl, 'pond-campfire': fireUrl,
 };

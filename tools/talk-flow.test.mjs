@@ -27,12 +27,15 @@ function fakeHost(quests, extra = {}) {
     showApparition: () => log.push('apparition'),
     rest: point => log.push(`rest:${point}`),
     campfire: () => undefined,
+    openCampfire: (point, id) => log.push(`camp-scene:${point}:${id}`),
+    campfireLine: line => log.push(`camp-line:${line.speaker}`),
+    campfireChoice: () => log.push('camp-choice'),
     campfireSeen: (id, answer) => log.push(`campfire:${id}:${answer ?? ''}`),
     healAtClinic: () => log.push('heal'),
     inspect: (_t, spot) => log.push(`inspect:${spot}`),
     prepareTalk: () => { log.push('prepare'); return person; },
     dialoguePoses: () => undefined,
-    showLines: (l, onClose) => { lines = onClose; log.push(`lines:${l.length}`); },
+    showLines: (l, onClose, onLine) => { lines = onClose; log.push(`lines:${l.length}`); onLine?.(0); },
     flaskHeal: () => 50,
     commit: (state, cost, defer) => { host.quests = state; log.push(`commit:${cost ?? ''}:${defer}`); },
     stageTalked: () => log.push('stage'),
@@ -108,7 +111,7 @@ test('모닥불 대화가 기다리면 불꽃 표시를 달고, 대화 → 선�
   fake.no();
   fake.close();
   fake.close();
-  assert.deepEqual(fake.log.slice(2), ['lines:1', 'choose:조안의 물음', 'lines:2', 'lines:1', 'campfire:joan-why:sia', 'rest:home']);
+  assert.deepEqual(fake.log.slice(2), ['camp-scene:home:joan-why', 'lines:1', 'camp-line:조안', 'camp-choice', 'choose:조안의 물음', 'lines:2', 'camp-line:시온', 'lines:1', 'camp-line:조안', 'campfire:joan-why:sia', 'rest:home']);
 });
 
 test('선택이 없는 모닥불 대화는 줄을 다 보면 바로 기록하고 쉰다', () => {
@@ -117,7 +120,7 @@ test('선택이 없는 모닥불 대화는 줄을 다 보면 바로 기록하고
   new TalkFlow(fake.host).open({ id: HOME_BED_SPOT.id });
   fake.yes();
   fake.close();
-  assert.deepEqual(fake.log.slice(2), ['lines:1', 'campfire:dor-fire:', 'rest:home']);
+  assert.deepEqual(fake.log.slice(2), ['camp-scene:home:dor-fire', 'lines:1', 'camp-line:도르', 'campfire:dor-fire:', 'rest:home']);
 });
 
 test('축제 전야의 로제타: 잔치 창에서 예를 고르면 다시 말을 걸어 대화한다', () => {

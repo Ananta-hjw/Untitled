@@ -9,21 +9,21 @@ const DT = 1 / 60;
 const FRAME = 1000 / 60;
 
 /** 시온을 hero(함수면 매 걸음 자리를 정한다)에 두고 ms만큼 걸음을 돌린다. */
-function run(r, clock, hero, ms, dodging = false) {
+function run(r, clock, hero, ms, dodging = false, tryParry = undefined) {
   const events = [];
   for (let t = 0; t < ms; t += FRAME) {
     clock.now += FRAME;
     const at = typeof hero === 'function' ? hero(r) : hero;
-    events.push(...r.step(clock.now, DT, at, dodging));
+    events.push(...r.step(clock.now, DT, at, dodging, tryParry));
   }
   return events;
 }
 
 /** 그 일이 생길 때까지 (최대 120초) */
-function until(r, clock, hero, pick, dodging = false) {
+function until(r, clock, hero, pick, dodging = false, tryParry = undefined) {
   const events = [];
   for (let t = 0; t < 120_000; t += FRAME) {
-    const got = run(r, clock, hero, FRAME, dodging);
+    const got = run(r, clock, hero, FRAME, dodging, tryParry);
     events.push(...got);
     if (got.some(pick)) return events;
   }
@@ -78,27 +78,62 @@ test('첫 기술은 openingMs 뒤에, 한 번에 하나씩 쓴다', () => {
   assert.ok(casting >= 3);
 });
 
-test('서리 쐐기: 줄 위의 시온에게서 멈추고, 구르지 않으면 맞는다', () => {
+test('서리 창: 경로 위에서 패링으로 쳐내면 시온 무피해·수레 방어·진행 보너스', () => {
   const { r, clock } = atSkill('spikes', farAway);
   const block = onSpikeLine(r);
-  const events = until(r, clock, block, e => e.kind === 'spike-hero');
+  const beforeProgress = r.progress;
+  const events = until(r, clock, block, e => e.kind === 'spike-hero', false, () => 'perfect');
   const hit = events.find(e => e.kind === 'spike-hero');
-  assert.equal(hit.hit, true);
-  assert.equal(events.some(e => e.kind === 'cart-hit'), false, '수레에는 닿지 않는다');
+  assert.equal(hit.hit, false);
+  assert.equal(hit.parried, 'perfect');
+  assert.equal(events.some(e => e.kind === 'cart-hit'), false, '패링하면 수레에 닿지 않는다');
   assert.equal(r.cartHits, 0);
   assert.ok(r.cast?.stop < lineCoords(r.cast.line, r.cart).along);
+  assert.ok(r.progress >= beforeProgress + HAGEL.spikes.parryBonus, '정밀 패링 시 진행 막대 보너스');
+  // 잔여 비행 시간 동안 수레에 닿지 않아야 한다
+  const rest = run(r, clock, block, 1500, false, () => 'perfect');
+  assert.equal(rest.some(e => e.kind === 'cart-hit'), false);
 });
 
-test('서리 쐐기: 구르는 중이면 멈추기만 하고 맞지 않는다', () => {
+test('서리 창: 패링하지 않고 그냥 맞으면 시온도 피해를 입고 수레까지 관통해 맞는다', () => {
   const { r, clock } = atSkill('spikes', farAway);
-  const hit = until(r, clock, onSpikeLine(r), e => e.kind === 'spike-hero', true).find(e => e.kind === 'spike-hero');
-  assert.equal(hit.hit, false);
+  const block = onSpikeLine(r);
+  const events = until(r, clock, block, e => e.kind === 'cart-hit', false, () => 'none');
+  const heroHit = events.find(e => e.kind === 'spike-hero');
+  assert.equal(heroHit?.hit, true, '패링하지 않아 시온이 맞는다');
+  assert.equal(heroHit?.parried, 'none');
+  assert.deepEqual(events.find(e => e.kind === 'cart-hit'), { kind: 'cart-hit', count: 1, by: 'spikes' });
+  assert.equal(r.cartHits, 1);
 });
 
-test('서리 쐐기: 아무도 막지 않으면 수레에 닿는다', () => {
+test('서리 창: 패링 대신 구르기만 하면 시온은 안 맞지만 수레까지 날아가 닿는다', () => {
+  const { r, clock } = atSkill('spikes', farAway);
+  const events = until(r, clock, onSpikeLine(r), e => e.kind === 'cart-hit', true, () => 'perfect');
+  assert.equal(events.some(e => e.kind === 'spike-hero'), false);
+  assert.equal(r.cartHits, 1, '구르기로 피하면 수레를 막지 못한다');
+});
+
+test('서리 창: 아무도 막지 않으면 수레에 닿는다', () => {
   const { r, clock } = atSkill('spikes', farAway);
   const events = until(r, clock, farAway, e => e.kind === 'cart-hit');
   assert.deepEqual(events.find(e => e.kind === 'cart-hit'), { kind: 'cart-hit', count: 1, by: 'spikes' });
+  assert.equal(r.cartHits, 1);
+});
+
+test('서리 창: 이미 지나간 경로 뒤로 걸어 들어가면 빈 허공에 맞거나 창이 되돌아오지 않는다', () => {
+  const { r, clock } = atSkill('spikes', farAway);
+  const line = r.cast.line;
+  const cartAlong = lineCoords(line, r.cart).along;
+  const behindAlong = Math.min(110, cartAlong * 0.25);
+  const nearOrigin = { x: line.from.x + line.dir.x * behindAlong, y: line.from.y + line.dir.y * behindAlong };
+  // 창이 behindAlong보다 120px 이상 앞을 지나갈 때까지 멀리 서 있는다
+  const flyPastMs = HAGEL.spikes.telegraphMs + ((behindAlong + 120) / HAGEL.spikes.speed) * 1000;
+  run(r, clock, farAway, flyPastMs);
+  assert.equal(r.cast?.skill, 'spikes');
+  assert.equal(r.cast?.resolved, undefined, '아직 수레에 닿기 전 비행 중이다');
+  // 창 뒤쪽 경로 위로 걸어 들어가도 피격·패링 판정이 일어나지 않고 창은 그대로 수레까지 진행한다
+  const after = until(r, clock, nearOrigin, e => e.kind === 'cart-hit', false, () => 'perfect');
+  assert.equal(after.some(e => e.kind === 'spike-hero'), false, '이미 지나간 창 뒤에서 맞거나 패링되지 않는다');
   assert.equal(r.cartHits, 1);
 });
 
@@ -184,6 +219,24 @@ test('방패 밀치기: 시온에게 닿으면 크게 밀고, 막지 않으면 �
   const dodge = atSkill('shove', hero);
   const missed = until(dodge.r, dodge.clock, hero, e => e.kind === 'shove-hero', true).find(e => e.kind === 'shove-hero');
   assert.equal(missed.hit, false, '구르는 중이면 맞지 않는다');
+
+  // 차지 패링으로 정면에서 받아치면 시온 무피해, 돌진 즉시 정지(수레 방어), 진행 막대 보너스
+  const cp = atSkill('shove', hero);
+  const beforeProg = cp.r.progress;
+  const cpEvents = until(cp.r, cp.clock, hero, e => e.kind === 'shove-hero', false, (_line, chargeOnly) => chargeOnly ? 'unbound' : 'none');
+  const cpHit = cpEvents.find(e => e.kind === 'shove-hero');
+  assert.equal(cpHit.hit, false);
+  assert.equal(cpHit.parried, true);
+  assert.ok(cp.r.progress >= beforeProg + HAGEL.shove.chargeParryBonus);
+  const afterCp = run(cp.r, cp.clock, hero, 1200, false, () => 'unbound');
+  assert.equal(afterCp.some(e => e.kind === 'cart-hit'), false, '차지 패링으로 멈춰 수레가 무사하다');
+  assert.equal(cp.r.cartHits, 0);
+
+  // 일반 패링('perfect')으로는 방패 밀치기를 멈추지 못한다
+  const norm = atSkill('shove', hero);
+  const normHit = until(norm.r, norm.clock, hero, e => e.kind === 'shove-hero', false, () => 'perfect').find(e => e.kind === 'shove-hero');
+  assert.equal(normHit.hit, true);
+  assert.equal(normHit.parried, false);
 
   // 옆으로 비켜서 있으면 시온에게는 닿지 않는다
   const aside = atSkill('shove', farAway);

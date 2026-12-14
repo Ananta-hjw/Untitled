@@ -12,7 +12,7 @@ import { damageNumberMotion } from '../combat/attackFeel';
 const TEXTURE = 'damage-digits';
 /** 텍스처에 그리는 글자 크기. 화면에는 축소해서 쓰므로 크게 그려 선명하게 한다. */
 const GLYPH_SIZE = 92;
-const CELL_WIDTH = 84;
+const CELL_WIDTH = 90;
 const CELL_HEIGHT = 124;
 const DURATION_MS = 680;
 const HEAVY_DURATION_MS = 780;
@@ -118,7 +118,7 @@ export class DamageNumbers {
   }
 
   private buildTexture(): void {
-    const font = `bold ${GLYPH_SIZE}px system-ui, sans-serif`;
+    const font = `italic 700 ${GLYPH_SIZE}px Georgia, "Noto Serif KR", "Batang", serif`;
     const existing = this.scene.textures.exists(TEXTURE);
     const texture = existing
       ? (this.scene.textures.get(TEXTURE) as Phaser.Textures.CanvasTexture)
@@ -127,14 +127,15 @@ export class DamageNumbers {
 
     const ctx = texture.getContext();
     ctx.font = font;
-    for (let digit = 0; digit < 10; digit++) this.advance[digit] = ctx.measureText(String(digit)).width;
+    for (let digit = 0; digit < 10; digit++) this.advance[digit] = Math.round(ctx.measureText(String(digit)).width * 0.94);
     if (existing) return;
 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#1a1008';
-    ctx.lineWidth = 14;
+    ctx.lineJoin = 'miter';
+    ctx.miterLimit = 3;
+    ctx.strokeStyle = '#090b12';
+    ctx.lineWidth = 7;
     ctx.fillStyle = '#ffffff';
     for (let digit = 0; digit < 10; digit++) {
       const cx = digit * CELL_WIDTH + CELL_WIDTH / 2;

@@ -10,6 +10,8 @@ import { EAST_BANK_ARRIVAL } from '../../../world/eastBank';
 import { ISLAND_SHEETS, placeRescuePassengers, registerMistIslandArt } from '../../../world/mistIslandArt';
 import { JOAN_SOLO_ROW } from '../../../world/stages/willowVillage';
 import { RestStage, type RestCue } from '../../RestStage';
+import type { CampfireLine, CampfireTalkId } from '../../../story/campfireTalks';
+import { CampfireStage, type CampfireView } from './CampfireStage';
 import { AwakenStage } from '../../AwakenStage';
 import { ChapterCardStage } from '../../ChapterCardStage';
 import {
@@ -83,6 +85,7 @@ export class Transitions {
   chapterStage?: ChapterCardStage;
   /** 본 장 카드. 처음 쓸 때 읽는다(퀘스트를 다 읽은 뒤). */
   private chapterSeen?: Set<ChapterCardId>;
+  private campfireStage?: CampfireStage;
 
   constructor(host: TransitionHost) {
     this.host = host;
@@ -95,6 +98,7 @@ export class Transitions {
 
   /** 쉬기·깨어나기 연출을 한 프레임 돌린다. 연출이 있으면 true(그 프레임의 게임은 멈춘다). */
   update(step: number): boolean {
+    this.campfireStage?.update(step);
     if (this.restStage) {
       this.restStage.update(step);
       return true;
@@ -108,7 +112,7 @@ export class Transitions {
       return true;
     }
     // 새 장에 들어섰거나 장을 마쳤으면, 게임이 한숨 돌린 때 카드를 띄운다.
-    if (this.host.chapterCardsReady()) {
+    if (!this.campfireStage && this.host.chapterCardsReady()) {
       const due = dueChapterCards(this.host.quests, this.seenChapters(), this.host.openingSeen);
       if (due.length > 0) {
         this.playChapterCards(due);
@@ -122,6 +126,22 @@ export class Transitions {
     this.restStage?.layout();
     this.awakenStage?.layout();
     this.chapterStage?.layout();
+    this.campfireStage?.layout();
+  }
+
+  openCampfire(point: RestPointId, id: CampfireTalkId, view: CampfireView): void {
+    this.closeCampfire();
+    this.host.hideControls();
+    this.host.holdHero();
+    this.campfireStage = new CampfireStage(this.host.scene, point, id, view);
+  }
+
+  campfireLine(line: CampfireLine): void { this.campfireStage?.line(line); }
+  campfireChoice(): void { this.campfireStage?.waitForAnswer(); }
+
+  closeCampfire(restore = true): void {
+    this.campfireStage?.destroy(restore);
+    this.campfireStage = undefined;
   }
 
   // ---------------------------------------------------------------- 장 카드
@@ -275,8 +295,11 @@ export class Transitions {
     host.holdHero();
     host.setTraveling(true);
     const point = REST_POINTS[id];
-    const pose = point.kind === 'seat' ? { kind: 'seat' as const, at: { x: HOME_BED_SPOT.x, y: HOME_BED_SPOT.y - 12 } }
-      : point.kind === 'camp' ? { kind: 'camp' as const, at: point.at, overnight: options.overnight }
+    const seated = !!this.campfireStage;
+    if (point.kind === 'sleep') this.closeCampfire();
+    const flip = this.campfireStage?.handoff();
+    const pose = point.kind === 'seat' ? { kind: 'seat' as const, at: { x: HOME_BED_SPOT.x, y: HOME_BED_SPOT.y - 12 }, seated, flip }
+      : point.kind === 'camp' ? { kind: 'camp' as const, at: point.at, overnight: options.overnight, seated, flip }
       : { kind: 'sleep' as const, interrupted: options.interrupted };
     if (pose.kind !== 'sleep') hero.setVisible(false);
     this.restStage = new RestStage(host.scene, pose, {
@@ -285,6 +308,7 @@ export class Transitions {
       recover: progress => host.showRecovery(Math.round(hp + (hero.hp - hp) * progress), Math.round(internal * (1 - progress))),
       finish: () => {
         this.restStage = undefined;
+        this.closeCampfire();
         hero.setVisible(true);
         host.setTraveling(false);
         host.resume();

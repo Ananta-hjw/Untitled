@@ -89,3 +89,15 @@ test('안개를 잣는 자 안내 창: 세 쪽(단계마다), 규칙의 숫자�
   assert.ok(seen.has('mist-holdout'), '본 안내로 저장되고 다시 읽힌다');
   assert.equal(fightGuideToShow('mist-holdout', seen), undefined);
 });
+
+test('하겔의 시험 안내 창: 두 쪽으로 서리 창 패링·성벽·솟는 땅·방패 밀치기 대처법을 안내한다', () => {
+  const guide = FIGHT_GUIDES['hagel-trial'];
+  assert.equal(guide.pages.length, 2);
+  assert.match(guide.pages[0].join(' '), /서리 창/);
+  assert.match(guide.pages[0].join(' '), /패링/);
+  assert.match(guide.pages[1].join(' '), /방패 밀치기/);
+  assert.equal(fightGuideToShow('hagel-trial', new Set()), guide);
+  const seen = parseSeenLessons(serializeSeenLessons(new Set(['hagel-trial'])));
+  assert.ok(seen.has('hagel-trial'));
+  assert.equal(fightGuideToShow('hagel-trial', seen), undefined);
+});

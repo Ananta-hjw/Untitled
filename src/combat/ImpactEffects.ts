@@ -14,6 +14,8 @@ import { parryImpactShadeAlpha } from './parry';
  */
 
 export type ImpactStrength = 'normal' | 'crit' | 'finisher' | 'counter';
+/** 예고 안광 종류: 일반 패링(황금) · 차지 패링 파훼 가능(진홍 X) · 회피 전용(보라 ◇) */
+export type GlintKind = 'parry' | 'charge' | 'dodge';
 
 const MAX_PARTICLES = 180;
 const MAX_SCREEN_ORBS = 18;
@@ -28,10 +30,13 @@ const TEX = {
   drop: 'fx-drop',
   star: 'fx-star',
   slash: 'fx-slash',
+  slashInk: 'fx-slash-ink',
   orb: 'fx-orb',
   hurtVignette: 'fx-hurt-vignette',
   scarSlash: 'fx-scar-slash',
   scarCrater: 'fx-scar-crater',
+  sealInk: 'fx-seal-ink',
+  sealCross: 'fx-seal-cross',
 } as const;
 
 interface Particle {
@@ -86,10 +91,10 @@ interface GroundScar {
 }
 
 const STYLE: Record<ImpactStrength, { streaks: number; speed: number; flash: number; color: number; ring: boolean }> = {
-  normal: { streaks: 4, speed: 620, flash: 0.56, color: 0xfff1cf, ring: false },
-  crit: { streaks: 6, speed: 740, flash: 0.78, color: 0xffd25a, ring: true },
-  finisher: { streaks: 7, speed: 820, flash: 0.90, color: 0xffb35a, ring: true },
-  counter: { streaks: 8, speed: 900, flash: 1.05, color: 0x9fdcff, ring: true },
+  normal: { streaks: 5, speed: 740, flash: 0.42, color: 0xd6e4f0, ring: false },
+  crit: { streaks: 8, speed: 880, flash: 0.62, color: 0xe6c062, ring: true },
+  finisher: { streaks: 9, speed: 960, flash: 0.72, color: 0xe4864a, ring: true },
+  counter: { streaks: 10, speed: 1040, flash: 0.84, color: 0x7cd8ff, ring: true },
 };
 
 export class ImpactEffects {
@@ -172,36 +177,39 @@ export class ImpactEffects {
     }
   }
 
-  /** 베인 각도 그대로 적 몸을 가르는 날카로운 참격선(Cut Line) + 치명타·반격 시 절제된 보조 섬광 */
+  /** 베인 각도 그대로 적 몸을 가르는 날카로운 먹선 + 백은 참격선(Cut Line) */
   slashCut(x: number, y: number, angle: number, strength: ImpactStrength, now: number): void {
     const color = STYLE[strength].color;
-    const scale = strength === 'counter' ? 1.04 : strength === 'finisher' ? 0.88 : strength === 'crit' ? 0.82 : 0.62;
-    const life = strength === 'normal' ? 85 : 115;
-    this.spawn(TEX.slash, now, { x, y, life, scale0: scale, scale1: scale * 0.22, alpha0: 0.72, tint: 0xffffff, rotation: angle, depthOffset: 406 });
-    this.spawn(TEX.slash, now, { x, y, life: life + 25, scale0: scale * 1.12, scale1: scale * 0.28, alpha0: 0.34, tint: color, rotation: angle, depthOffset: 405 });
+    const scale = strength === 'counter' ? 1.12 : strength === 'finisher' ? 0.96 : strength === 'crit' ? 0.88 : 0.70;
+    const life = strength === 'normal' ? 88 : 122;
+    // 비-가산 먹빛 칼자국을 뒤에 깔아 밝은 낮 맵에서도 공간이 예리하게 베이는 대비를 만든다.
+    this.spawn(TEX.slashInk, now, { x, y, life: life + 18, scale0: scale * 1.06, scale1: scale * 0.32, alpha0: 0.76, tint: 0x0a0d14, rotation: angle, depthOffset: 404 });
+    this.spawn(TEX.slash, now, { x, y, life: life + 22, scale0: scale * 1.14, scale1: scale * 0.24, alpha0: 0.44, tint: color, rotation: angle, depthOffset: 405 });
+    this.spawn(TEX.slash, now, { x, y, life, scale0: scale, scale1: scale * 0.16, alpha0: 0.92, tint: 0xffffff, rotation: angle, depthOffset: 406 });
     if (strength === 'crit' || strength === 'counter') {
-      this.spawn(TEX.star, now, { x, y, life: 110, scale0: scale * 0.46, scale1: 0.14, alpha0: 0.58, tint: strength === 'counter' ? 0xc2f0ff : 0xffe478, rotation: angle, spin: 0.5, depthOffset: 407 });
+      this.spawn(TEX.star, now, { x, y, life: 105, scale0: scale * 0.42, scale1: 0.10, alpha0: 0.68, tint: strength === 'counter' ? 0xb4ecff : 0xf0cf74, rotation: angle, spin: 0.35, depthOffset: 407 });
     }
   }
 
-  /** 물안개·공명 검호 끝자락에서 흩날리는 맑은 잔광 입자 (오리식 경쾌한 흐름감) */
+  /** 검호 끝자락에서 흩날리는 극세 강철 불티(둥근 방울 대신 날카로운 바늘 파편) */
   slashMistSparks(x: number, y: number, dirX: number, dirY: number, color: number, count: number, now: number): void {
     const base = Math.atan2(dirY, dirX);
-    const trimmed = Math.max(1, Math.ceil(count * 0.65));
+    const trimmed = Math.max(1, Math.ceil(count * 0.7));
     for (let i = 0; i < trimmed; i++) {
-      const a = base + (Math.random() - 0.5) * 1.25;
-      const sp = 100 + Math.random() * 160;
-      this.spawn(TEX.orb, now, {
-        x: x + (Math.random() - 0.5) * 14,
-        y: y + (Math.random() - 0.5) * 14,
+      const a = base + (Math.random() - 0.5) * 1.05;
+      const sp = 220 + Math.random() * 260;
+      this.spawn(TEX.streak, now, {
+        x: x + (Math.random() - 0.5) * 12,
+        y: y + (Math.random() - 0.5) * 12,
         vx: Math.cos(a) * sp,
-        vy: Math.sin(a) * sp * 0.75 - 16,
-        life: 120 + Math.random() * 75,
-        scale0: 0.28 + Math.random() * 0.20,
-        scale1: 0.05,
-        alpha0: 0.50,
+        vy: Math.sin(a) * sp * 0.75 - 10,
+        life: 95 + Math.random() * 65,
+        scale0: 0.36 + Math.random() * 0.24,
+        scale1: 0.06,
+        alpha0: 0.72,
         tint: i % 2 === 0 ? 0xffffff : color,
-        drag: 4.8,
+        drag: 5.8,
+        align: true,
         depthOffset: 405,
       });
     }
@@ -529,20 +537,55 @@ export class ImpactEffects {
   }
 
   /**
-   * 적 공격 직전 예고 안광 — 플레이어 공격 이펙트(은청·물안개)와 색상·실루엣·깊이를 완전히 분리해
+   * 적 공격 직전 예고 안광 — 플레이어 공격 이펙트와 색상·실루엣·깊이를 완전히 분리해
    * 콤보 연타 중에도 최상단(DEPTH_UI - 3)에 즉각 읽히게 한다.
-   * - 패링 가능: 선명한 황금·앰버 수평 플래어 + 별빛 + 안쪽으로 모여드는 수축 경고 링
-   * - 패링 불가(회피·차지 패링 전용): 진홍색 X자 경고선 + 2중 붉은 수축 링
+   * - parry(황금): 일반 패링·막기 가능 — 수평 황금 플래어 + 별빛 + 원형 수축 링
+   * - charge(진홍): 차지 패링으로 정면 파훼 가능(또는 회피) — 진홍 X자 경고선 + 2중 붉은 수축 링
+   * - dodge(보라): 패링·차지 패링 모두 불가(회피/이탈 전용) — 보라·자주 마름모(◇) 프레임 + 보라 경고 링
    */
-  glint(x: number, y: number, now: number, unblockable = false, leadMs?: number): void {
+  glint(x: number, y: number, now: number, kind: GlintKind | boolean = 'parry', leadMs?: number): void {
+    const resolved: GlintKind = typeof kind === 'boolean' ? (kind ? 'charge' : 'parry') : kind;
     const topDepth = DEPTH_UI - 3;
-    const coreColor = unblockable ? 0xff4d6a : 0xffe45e;
-    const outerColor = unblockable ? 0xff163a : 0xff8c1a;
-    // 수축 링과 플래어 수명을 실제 안광→타격 딜레이(leadMs)에 맞춰 원이 모이는 박자를 정확히 읽을 수 있게 한다.
-    const ringLife = Math.max(320, Math.min(820, Math.round(leadMs ?? (unblockable ? 740 : 420))));
+    const coreColor = resolved === 'dodge' ? 0xe58cff : resolved === 'charge' ? 0xff4d6a : 0xffe45e;
+    const outerColor = resolved === 'dodge' ? 0x9b28ff : resolved === 'charge' ? 0xff163a : 0xff8c1a;
+    // 수축 링과 플래어 수명을 실제 안광→타격 딜레이(leadMs)에 맞춰 박자를 정확히 읽을 수 있게 한다.
+    const defaultLead = resolved === 'parry' ? 420 : 740;
+    const ringLife = Math.max(320, Math.min(820, Math.round(leadMs ?? defaultLead)));
     const flareLife = Math.round(ringLife * 0.92);
-    // 첫 프레임부터 굵고 또렷하게 꽂히는 수평 안광 플래어(패링 불가 시 X자 경고선)
-    if (unblockable) {
+
+    if (resolved === 'dodge') {
+      // 회피 전용: 붉은 X자와 확실히 구분되는 보라색 마름모(◇) 4변 경고 프레임 + 보라 파동
+      const offset = 28;
+      for (const [ox, oy, rot] of [
+        [0, -offset, 0.58],
+        [0, -offset, -0.58],
+        [0, offset, 0.58],
+        [0, offset, -0.58],
+      ] as const) {
+        this.spawn(TEX.slash, now, {
+          x: x + ox, y: y + oy, life: flareLife, scale0: 0.72, scale1: 0.16, alpha0: 0.98,
+          tint: coreColor, rotation: rot, depthOverride: topDepth,
+        });
+      }
+      this.spawn(TEX.flash, now, {
+        x, y, life: Math.round(ringLife * 0.8), scale0: 1.05, scale1: 0.28, alpha0: 0.78,
+        tint: outerColor, depthOverride: topDepth - 1,
+      });
+      // 바깥으로 번졌다가 경고하는 보라 2중 링(수축하는 패링·차지 패링 링과 움직임까지 다르게)
+      this.spawn(TEX.ring, now, {
+        x, y, life: ringLife, scale0: 0.32, scale1: 1.85, alpha0: 0.94,
+        tint: coreColor, depthOverride: topDepth - 1,
+      });
+      this.spawn(TEX.ring, now, {
+        x, y, life: ringLife + 40, scale0: 0.55, scale1: 2.25, alpha0: 0.72,
+        tint: outerColor, depthOverride: topDepth - 1,
+      });
+      return;
+    }
+
+    const charge = resolved === 'charge';
+    // 패링 가능: 수평 황금 플래어 / 차지 패링 가능: 진홍 X자 경고선
+    if (charge) {
       for (const rot of [-0.68, 0.68]) {
         this.spawn(TEX.slash, now, {
           x, y, life: flareLife, scale0: 1.45, scale1: 0.24, alpha0: 1,
@@ -556,19 +599,19 @@ export class ImpactEffects {
       });
     }
     this.spawn(TEX.star, now, {
-      x, y, life: flareLife, scale0: unblockable ? 1.3 : 1.08, scale1: 0.28, alpha0: 1,
-      tint: unblockable ? 0xff9aae : 0xffffff, rotation: 0, spin: 0.55, depthOverride: topDepth,
+      x, y, life: flareLife, scale0: charge ? 1.3 : 1.08, scale1: 0.28, alpha0: 1,
+      tint: charge ? 0xff9aae : 0xffffff, rotation: 0, spin: 0.55, depthOverride: topDepth,
     });
     this.spawn(TEX.flash, now, {
-      x, y, life: Math.round(ringLife * 0.78), scale0: unblockable ? 1.0 : 0.74, scale1: 0.22, alpha0: 0.74,
+      x, y, life: Math.round(ringLife * 0.78), scale0: charge ? 1.0 : 0.74, scale1: 0.22, alpha0: 0.74,
       tint: outerColor, depthOverride: topDepth - 1,
     });
-    // 바깥에서 안쪽으로 수축하는 타이밍 링: 원이 모이는 박자에 맞춰 패링·차지 패링·회피할 수 있다.
+    // 바깥에서 안쪽으로 수축하는 타이밍 링: 원이 모이는 박자에 맞춰 패링·차지 패링할 수 있다.
     this.spawn(TEX.ring, now, {
-      x, y, life: ringLife, scale0: unblockable ? 1.65 : 1.42, scale1: 0.18, alpha0: 0.94,
+      x, y, life: ringLife, scale0: charge ? 1.65 : 1.42, scale1: 0.18, alpha0: 0.94,
       tint: coreColor, depthOverride: topDepth - 1,
     });
-    if (unblockable) {
+    if (charge) {
       this.spawn(TEX.ring, now, {
         x, y, life: ringLife + 40, scale0: 2.0, scale1: 0.28, alpha0: 0.72,
         tint: outerColor, depthOverride: topDepth - 1,
@@ -737,14 +780,19 @@ export class ImpactEffects {
   }
 
   /**
-   * 태세 붕괴 브레이크 일섬(처형 일격) 전용 연출:
-   * - 고대비 암전 + X자 화면 관통 일섬선 2줄 + 진홍-황금 별빛·충격파·바닥 균열·검흔
+   * 태세 붕괴 일섬 전용 연출:
+   * - 고대비 암전 + 먹빛 원형 바탕 + 붉은-금빛 기하학 검광 인장 + X자 화면 관통 일섬선 + 바닥 균열·검흔
    */
   breakFinisherBurst(x: number, y: number, angle: number, now: number, groundY: number): void {
     const popDepth = DEPTH_UI - 1;
     this.triggerImpactShade(0x14050c, 0.56, 52, 34);
+    // 먹빛 원형 인장 바탕: 밝은 설원·낮 배경에서도 검광 인장이 또렷하게 살아난다.
+    this.spawn(TEX.sealInk, now, { x, y, life: 300, scale0: 0.62, scale1: 1.38, alpha0: 0.88, tint: 0x26050a, rotation: angle, spin: 0.25, depthOverride: popDepth - 0.2 });
     this.iaidoCut(x, y, angle - 0.36, 0xff5a4a, now, { lengthScale: 3.6, thickScale: 1.08, holdMs: 145, fadeMs: 95, depthOverride: popDepth });
     this.iaidoCut(x, y, angle + 0.44, 0xffe06e, now, { lengthScale: 3.3, thickScale: 0.96, holdMs: 135, fadeMs: 90, depthOverride: popDepth });
+    // 기하학 검광 인장(글자 대신 순간적으로 번쩍이는 십자·마름모 인장)
+    this.spawn(TEX.sealCross, now, { x, y, life: 250, scale0: 0.42, scale1: 1.34, alpha0: 0.96, tint: 0xff6e4a, rotation: angle, spin: 0.18, depthOverride: popDepth + 0.15 });
+    this.spawn(TEX.sealCross, now, { x, y, life: 195, scale0: 0.34, scale1: 1.04, alpha0: 1, tint: 0xfff3be, rotation: angle + Math.PI / 4, spin: -0.22, depthOverride: popDepth + 0.2 });
     this.spawn(TEX.star, now, { x, y, life: 220, scale0: 1.85, scale1: 0.42, alpha0: 1, tint: 0xffffff, rotation: angle, spin: 0.65, depthOverride: popDepth });
     this.spawn(TEX.star, now, { x, y, life: 290, scale0: 2.35, scale1: 0.68, alpha0: 0.84, tint: 0xffc857, rotation: angle + Math.PI / 4, spin: -0.5, depthOverride: popDepth });
     this.spawn(TEX.flash, now, { x, y, life: 165, scale0: 0.52, scale1: 1.95, alpha0: 0.92, tint: 0xffe8a6, depthOverride: popDepth });
@@ -970,8 +1018,8 @@ export class ImpactEffects {
       alpha0: o.alpha0, align: o.align ?? false, rotation: o.rotation ?? 0, spin: o.spin ?? 0,
       depthOffset: o.depthOffset ?? 0, depthOverride: o.depthOverride,
     });
-    // 흙먼지와 슬라임 파편은 빛이 아니라서 더하기 합성을 쓰지 않는다.
-    const additive = texture !== TEX.dust && texture !== TEX.drop;
+    // 흙먼지·슬라임 파편·먹빛 인장/칼자국 바탕은 빛이 아니라서 더하기 합성을 쓰지 않는다.
+    const additive = texture !== TEX.dust && texture !== TEX.drop && texture !== TEX.sealInk && texture !== TEX.slashInk;
     const initRot = o.align && (o.vx || o.vy) ? Math.atan2(o.vy ?? 0, o.vx ?? 0) : (o.rotation ?? 0);
     p.image.setTexture(texture).setTint(o.tint).setRotation(initRot)
       .setBlendMode(additive ? Phaser.BlendModes.ADD : Phaser.BlendModes.NORMAL)
@@ -994,11 +1042,11 @@ function makeTextures(scene: Phaser.Scene): void {
   };
   radial(TEX.flash, 64, 16, 1.6);
   radial(TEX.dust, 24, 8, 1.2);
-  // 불꽃 한 줄기: 가운데가 굵고 양끝이 가는 마름모
+  // 면도날 스파크 한 줄기: 극도로 가늘고 길게 뻗는 강철 불티
   g.clear().fillStyle(0xffffff, 1).fillPoints([
-    new Phaser.Math.Vector2(0, 4), new Phaser.Math.Vector2(30, 0), new Phaser.Math.Vector2(56, 4), new Phaser.Math.Vector2(30, 8),
+    new Phaser.Math.Vector2(0, 2), new Phaser.Math.Vector2(62, 0), new Phaser.Math.Vector2(96, 2), new Phaser.Math.Vector2(62, 4),
   ], true);
-  g.generateTexture(TEX.streak, 56, 8);
+  g.generateTexture(TEX.streak, 96, 4);
   // 충격파 고리
   g.clear().lineStyle(6, 0xffffff, 0.9).strokeCircle(64, 64, 58).lineStyle(14, 0xffffff, 0.25).strokeCircle(64, 64, 52);
   g.generateTexture(TEX.ring, 128, 128);
@@ -1013,27 +1061,33 @@ function makeTextures(scene: Phaser.Scene): void {
   // 파편 방울
   g.clear().fillStyle(0xffffff, 1).fillCircle(9, 9, 8).fillStyle(0xffffff, 0.5).fillCircle(9, 9, 9);
   g.generateTexture(TEX.drop, 18, 18);
-  // 4방향 십자 별빛(패링 섬광 · 공격 예고 안광)
+  // 4방향 예리한 십자 섬광(패링 섬광 · 공격 예고 안광)
   const s = 64;
   g.clear();
-  g.fillStyle(0xffffff, 0.35).fillCircle(s, s, 22);
-  g.fillStyle(0xffffff, 0.95).fillPoints([
-    new Phaser.Math.Vector2(s, 0), new Phaser.Math.Vector2(s + 9, s - 9),
-    new Phaser.Math.Vector2(s * 2, s), new Phaser.Math.Vector2(s + 9, s + 9),
-    new Phaser.Math.Vector2(s, s * 2), new Phaser.Math.Vector2(s - 9, s + 9),
-    new Phaser.Math.Vector2(0, s), new Phaser.Math.Vector2(s - 9, s - 9),
+  g.fillStyle(0xffffff, 0.28).fillCircle(s, s, 14);
+  g.fillStyle(0xffffff, 0.96).fillPoints([
+    new Phaser.Math.Vector2(s, 0), new Phaser.Math.Vector2(s + 5, s - 5),
+    new Phaser.Math.Vector2(s * 2, s), new Phaser.Math.Vector2(s + 5, s + 5),
+    new Phaser.Math.Vector2(s, s * 2), new Phaser.Math.Vector2(s - 5, s + 5),
+    new Phaser.Math.Vector2(0, s), new Phaser.Math.Vector2(s - 5, s - 5),
   ], true);
-  g.fillStyle(0xffffff, 1).fillCircle(s, s, 10);
+  g.fillStyle(0xffffff, 1).fillCircle(s, s, 6);
   g.generateTexture(TEX.star, s * 2, s * 2);
-  // X자 패링 충돌 빛줄기
+  // 날카롭게 찢어지는 백은 참격선
   g.clear();
-  g.fillStyle(0xffffff, 0.35).fillPoints([
-    new Phaser.Math.Vector2(0, 12), new Phaser.Math.Vector2(90, 2), new Phaser.Math.Vector2(180, 12), new Phaser.Math.Vector2(90, 22),
+  g.fillStyle(0xffffff, 0.34).fillPoints([
+    new Phaser.Math.Vector2(0, 6), new Phaser.Math.Vector2(120, 0.5), new Phaser.Math.Vector2(240, 6), new Phaser.Math.Vector2(120, 11.5),
   ], true);
   g.fillStyle(0xffffff, 1).fillPoints([
-    new Phaser.Math.Vector2(8, 12), new Phaser.Math.Vector2(90, 7), new Phaser.Math.Vector2(172, 12), new Phaser.Math.Vector2(90, 17),
+    new Phaser.Math.Vector2(10, 6), new Phaser.Math.Vector2(120, 3.5), new Phaser.Math.Vector2(230, 6), new Phaser.Math.Vector2(120, 8.5),
   ], true);
-  g.generateTexture(TEX.slash, 180, 24);
+  g.generateTexture(TEX.slash, 240, 12);
+  // 참격선 뒤의 비-가산 먹빛 칼자국(대비 강화)
+  g.clear();
+  g.fillStyle(0xffffff, 0.92).fillPoints([
+    new Phaser.Math.Vector2(0, 8), new Phaser.Math.Vector2(120, 1), new Phaser.Math.Vector2(240, 8), new Phaser.Math.Vector2(120, 15),
+  ], true);
+  g.generateTexture(TEX.slashInk, 240, 16);
   // 공명 흡입 조각 오브
   radial(TEX.orb, 16, 10, 1.8);
   // 바닥 검흔(어두운 패임 + 미세한 잔열)
@@ -1067,6 +1121,38 @@ function makeTextures(scene: Phaser.Scene): void {
       .strokePath();
   }
   g.generateTexture(TEX.scarCrater, cr * 2, cr * 2);
+  // 일섬 먹빛 원형 바탕(끊어진 붓선 느낌의 어두운 인장 원)
+  const ir = 96;
+  g.clear();
+  g.fillStyle(0xffffff, 0.44).fillCircle(ir, ir, 46);
+  g.lineStyle(11, 0xffffff, 0.86);
+  g.beginPath().arc(ir, ir, 66, -0.35, Math.PI * 1.48, false).strokePath();
+  g.lineStyle(5, 0xffffff, 0.62);
+  g.beginPath().arc(ir, ir, 74, Math.PI * 0.15, Math.PI * 1.72, false).strokePath();
+  g.generateTexture(TEX.sealInk, ir * 2, ir * 2);
+  // 일섬 기하학 검광 인장(가는 원 + 안쪽 마름모 + 4방향 바늘 끝)
+  const sr = 110;
+  g.clear();
+  g.lineStyle(2.5, 0xffffff, 0.85).strokeCircle(sr, sr, 58);
+  g.lineStyle(1.5, 0xffffff, 0.48).strokeCircle(sr, sr, 72);
+  g.lineStyle(3, 0xffffff, 0.95).strokePoints([
+    new Phaser.Math.Vector2(sr, sr - 42),
+    new Phaser.Math.Vector2(sr + 42, sr),
+    new Phaser.Math.Vector2(sr, sr + 42),
+    new Phaser.Math.Vector2(sr - 42, sr),
+  ], true);
+  // 4방향 날카로운 검광 바늘
+  const needle = (dx: number, dy: number) => {
+    const px = -dy * 4.5, py = dx * 4.5;
+    g.fillStyle(0xffffff, 0.96).fillPoints([
+      new Phaser.Math.Vector2(sr + dx * 16 + px, sr + dy * 16 + py),
+      new Phaser.Math.Vector2(sr + dx * 104, sr + dy * 104),
+      new Phaser.Math.Vector2(sr + dx * 16 - px, sr + dy * 16 - py),
+      new Phaser.Math.Vector2(sr + dx * 6, sr + dy * 6),
+    ], true);
+  };
+  needle(1, 0); needle(-1, 0); needle(0, 1); needle(0, -1);
+  g.generateTexture(TEX.sealCross, sr * 2, sr * 2);
   g.destroy();
   // 시온 피격용 화면 가장자리 붉은 비네트(가운데는 완전히 비워 시야를 가리지 않는다)
   if (!scene.textures.exists(TEX.hurtVignette)) {

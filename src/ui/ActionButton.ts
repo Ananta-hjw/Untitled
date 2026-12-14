@@ -52,6 +52,9 @@ export class ActionButton {
   private readonly cooldownText?: Phaser.GameObjects.Text;
   private cooldownStep = 0;
   private cooldownSeconds = 0;
+  private highlightRing?: Phaser.GameObjects.Graphics;
+  private highlighted = false;
+  private highlightColor = 0xffd25a;
 
   constructor(scene: Phaser.Scene, options: ActionButtonOptions) {
     this.scene = scene;
@@ -190,6 +193,7 @@ export class ActionButton {
     this.text.setVisible(visible);
     this.icon?.setVisible(visible && this.iconAssigned);
     this.drawCooldown();
+    this.drawHighlight();
     if (!visible) {
       this.pressed = false;
       this.release();
@@ -251,6 +255,30 @@ export class ActionButton {
     this.refresh();
   }
 
+  /** 일섬 등 특수 조건이 열렸을 때 버튼 테두리에 금빛 강조 고리를 띄운다. */
+  setHighlight(active: boolean, color = 0xffd25a): void {
+    if (this.highlighted === active && this.highlightColor === color) return;
+    this.highlighted = active;
+    this.highlightColor = color;
+    if (active && !this.highlightRing) {
+      this.highlightRing = this.scene.add.graphics().setScrollFactor(0).setDepth(DEPTH_UI + 1);
+    }
+    this.drawHighlight();
+  }
+
+  private drawHighlight(): void {
+    const active = this.shown && this.highlighted;
+    this.highlightRing?.setVisible(active);
+    const g = this.highlightRing?.clear();
+    if (!g || !active) return;
+    const scale = (this.isDown ? 0.96 : 1) * this.sizeScale;
+    const r = this.radius * scale;
+    const x = this.image.x, y = this.image.y;
+    g.lineStyle(7, this.highlightColor, 0.24).strokeCircle(x, y, r + 4);
+    g.lineStyle(3, this.highlightColor, 0.92).strokeCircle(x, y, r + 1);
+    g.lineStyle(1.5, 0xfff7d6, 0.9).strokeCircle(x, y, r - 2);
+  }
+
   private refresh(): void {
     const scale = (this.isDown ? 0.96 : 1) * this.sizeScale;
     const cooling = this.cooldownStep > 0;
@@ -260,5 +288,6 @@ export class ActionButton {
     this.text.setY(this.image.y + (this.iconAssigned ? this.radius * .57 * scale : cooling ? this.radius * .48 * scale : 0));
     this.icon?.setY(this.image.y - this.radius * .2 * scale);
     this.drawCooldown();
+    this.drawHighlight();
   }
 }

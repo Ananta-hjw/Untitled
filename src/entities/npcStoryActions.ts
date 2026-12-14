@@ -103,7 +103,7 @@ const SPECIAL_DATA = import.meta.glob<{ frames: StoryFrame[] }>([
   '../assets/characters/morgan/{pole-row,work,bell-ring,confession,confession-kneel,boat-work}-frames.json',
 ], { eager: true, import: 'default' });
 
-function specialAction(skin: NpcSkin, name: string, bodyHeight = 320, loop = false): StoryAction {
+function specialAction(skin: NpcSkin, name: string, bodyHeight: number, loop = false): StoryAction {
   const base = `../assets/characters/${skin}/${name}`;
   return { key: `npc-${skin}-${name}`, url: SPECIAL_URLS[`${base}.webp`],
     frames: SPECIAL_DATA[`${base}-frames.json`].frames, fps: 3, bodyHeight, onTalk: 'pause', loop, deferred: true };
@@ -111,7 +111,11 @@ function specialAction(skin: NpcSkin, name: string, bodyHeight = 320, loop = fal
 
 export interface StoryFrame { name: string; x: number; y: number; w: number; h: number; originX: number; originY: number }
 export interface StoryAction {
-  key: string; url: string; frames: StoryFrame[]; fps: number; bodyHeight: number;
+  key: string; url: string; frames: StoryFrame[]; fps: number;
+  /** 인물이 같은 비율로 섰을 때의 시트 픽셀 높이. 소품이나 투명 여백은 제외한다. */
+  bodyHeight: number;
+  /** 다인 시트를 누가 재생하든 같은 배율을 쓰도록 기준 인물의 월드 키를 지정한다. */
+  referenceHeight?: number;
   onTalk: 'stop' | 'pause' | 'keep'; dialogue?: DialogueId;
   flipX?: boolean;
   labelOffset?: number;
@@ -124,15 +128,24 @@ export interface StoryAction {
   scriptedWalkCycle?: readonly number[];
 }
 export const SIA_UNLIT_LANTERN = 'unlit-sky-lantern';
-const evanRiverbank = specialAction('evan', 'riverbank');
-const evanReunion = specialAction('evan', 'reunion', 345);
+const evanRiverbank = specialAction('evan', 'riverbank', 365);
+const evanRopePull = specialAction('evan', 'rope-pull', 350);
+const evanCocoonGuard = specialAction('evan', 'cocoon-guard', 350);
+const EVAN_HEIGHT = 148;
+const evanReunion = { ...specialAction('evan', 'reunion', 350), referenceHeight: EVAN_HEIGHT };
+const joanSupportedStand = {
+  key: 'npc-joan-supported-stand', url: joanStandUrl, frames: joanStandData.frames,
+  fps: 0, bodyHeight: joanStandData.bodyHeight, referenceHeight: EVAN_HEIGHT, onTalk: 'keep', deferred: true,
+} satisfies StoryAction;
+const MORGAN_CONFESSION_BODY = 385;
+const morganWork = specialAction('morgan', 'work', 345);
 /** 시트의 칸마다 한 장짜리 동작(대화 중이나 정지 자세로 쓴다) */
 function singleFrames(action: StoryAction): Record<string, StoryAction> {
   return Object.fromEntries(action.frames.map(frame => [frame.name, { ...action, frames: [frame], fps: 0 }]));
 }
 /** 누운 어머니 그림의 키 기준(px): 인물 키(def.height)를 이 픽셀에 맞춰 줄인다. */
 const BED_REST_BODY = 400;
-const bellCaught = specialAction('bell-ringer', 'caught', 296);
+const bellCaught = specialAction('bell-ringer', 'caught', 350);
 const pondSeated = (skin: NpcSkin, url: string, data: { frames: StoryFrame[] }): Record<string, StoryAction> => ({
   'pond-seated': {
     key: url === seatedPilgrimsUrl ? 'pond-seated-pilgrims' : 'pond-seated-villagers', url,
@@ -253,33 +266,41 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
   },
   dor: { 'tend-fire': { ...specialAction('dor', 'tend-fire', 430, true), deferred: false, labelOffset: 118 } },
   evan: {
-    ...Object.fromEntries(['defense', 'oar-swing', 'rowing', 'mooring', 'rope-pull', 'cocoon-guard', 'reunion']
-      .map(name => [name, specialAction('evan', name)])),
+    defense: specialAction('evan', 'defense', 344),
+    'oar-swing': specialAction('evan', 'oar-swing', 335),
+    rowing: specialAction('evan', 'rowing', 380),
+    mooring: specialAction('evan', 'mooring', 350),
+    'rope-pull': evanRopePull,
+    'cocoon-guard': evanCocoonGuard,
+    reunion: evanReunion,
     riverbank: evanRiverbank,
     ...Object.fromEntries(evanRiverbank.frames.map(frame => [frame.name, {
       ...evanRiverbank, frames: [frame], fps: 0, deferred: frame.name !== 'riverbank-sit',
     }])),
     // 퀘스트 13~15 안개섬: 고치 앞에 무릎 꿇기·지키기·실에 묶임, 도르래 줄 당기기(되풀이), 재회
-    ...singleFrames(specialAction('evan', 'cocoon-guard')),
+    ...singleFrames(evanCocoonGuard),
     ...singleFrames(evanReunion),
-    'rope-pull-loop': { ...specialAction('evan', 'rope-pull', 320, true), fps: 2, activity: '줄 당기는 중' },
+    'rope-pull-loop': { ...evanRopePull, loop: true, fps: 2, activity: '줄 당기는 중' },
   },
   morgan: {
-    ...Object.fromEntries(['pole-row', 'work', 'bell-ring', 'confession', 'confession-kneel']
-      .map(name => [name, specialAction('morgan', name)])),
+    'pole-row': specialAction('morgan', 'pole-row', 350),
+    work: morganWork,
+    'bell-ring': specialAction('morgan', 'bell-ring', 350),
+    confession: specialAction('morgan', 'confession', MORGAN_CONFESSION_BODY),
+    'confession-kneel': specialAction('morgan', 'confession-kneel', MORGAN_CONFESSION_BODY),
     // 퀘스트 11 뒤 강가에서 배 이음매를 손본다(점검 → 쐐기 준비 → 두드리기 → 확인을 되풀이).
-    'boat-work': { ...specialAction('morgan', 'boat-work', 320, true), fps: 2, activity: '배 손질 중' },
+    'boat-work': { ...specialAction('morgan', 'boat-work', 390, true), fps: 2, activity: '배 손질 중' },
     // 퀘스트 14: 들보의 고리를 쐐기로 고정하고 줄을 묶는다(되풀이). 한 자세씩도 쓴다.
-    'work-loop': { ...specialAction('morgan', 'work', 320, true), fps: 2, activity: '종 고정 중' },
-    ...singleFrames(specialAction('morgan', 'work')),
+    'work-loop': { ...morganWork, loop: true, fps: 2, activity: '종 고정 중' },
+    ...singleFrames(morganWork),
   },
   marta: {
-    'bell-repair': specialAction('marta', 'bell-repair'),
-    'wax-earplugs': specialAction('marta', 'wax-earplugs'),
+    'bell-repair': specialAction('marta', 'bell-repair', 350),
+    'wax-earplugs': specialAction('marta', 'wax-earplugs', 350),
   },
   'mill-apprentice': {
-    'bell-strike': specialAction('mill-apprentice', 'bell-strike'),
-    'head-bowed': specialAction('mill-apprentice', 'head-bowed'),
+    'bell-strike': specialAction('mill-apprentice', 'bell-strike', 340),
+    'head-bowed': specialAction('mill-apprentice', 'head-bowed', 350),
   },
   // 서브 7 "약값": 침대에 누워 쉬는 어머니(침대는 실내 그림의 것), 돌아와 고개를 숙이는 아들.
   'bell-ringer-mother': { 'bed-rest': { ...specialAction('bell-ringer-mother', 'bed-rest', BED_REST_BODY), onTalk: 'keep' } },
@@ -308,7 +329,7 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
   },
   linea: Object.fromEntries(lineaRecoveryData.frames.map(frame => [frame.name, {
     key: 'npc-linea-recovery', url: lineaRecoveryUrl, frames: [frame], fps: 0,
-    bodyHeight: frame.name === 'journal' ? 480 : 370, onTalk: 'keep' as const,
+    bodyHeight: frame.name === 'journal' ? 650 : 385, onTalk: 'keep' as const,
   }])),
   // 퀘스트 6 "밤의 종소리": 핀의 밤샘(솜 끼고 깨어 있기 → 시온 깨우기 → 아버지가 간 쪽 가리키기 → 아버지 끌어안기),
   // 물가에서 깨어나는 여관 주인(깨어남 → 발이 물에 빠짐 → 뒤로 물러섬 → 정신 차림). 한 자세씩 쓴다.
@@ -336,7 +357,7 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
   },
   'bell-ringer': {
     caught: bellCaught,
-    'head-bowed': { ...specialAction('bell-ringer', 'head-bowed', 296), onTalk: 'keep' },
+    'head-bowed': { ...specialAction('bell-ringer', 'head-bowed', 372), onTalk: 'keep' },
     // 대화 중에는 게임 시계가 멈춰 애니메이션이 넘어가지 않으므로, 대사마다 한 자세씩 보여 준다(퀘스트 8).
     ...Object.fromEntries(bellCaught.frames.map(frame => [frame.name, { ...bellCaught, frames: [frame], fps: 0 }])),
     ring: { key: 'npc-bell-ringer-ring', url: ringUrl, frames: ringData.frames, fps: ringData.fps, bodyHeight: 296, onTalk: 'stop' },
@@ -347,15 +368,12 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
     'lower-pole': { key: 'npc-joan-pole', url: lowerPoleUrl, frames: lowerPoleData.frames, fps: 3,
       bodyHeight: 334, onTalk: 'keep', loop: false },
     // 퀘스트 15: 에반에게 부축받아 일어서는 조안(두 사람이 한 그림). 대화마다 한 자세씩.
-    'supported-stand': { key: 'npc-joan-supported-stand', url: joanStandUrl, frames: joanStandData.frames.slice(0, 1),
-      fps: 0, bodyHeight: joanStandData.bodyHeight, onTalk: 'keep', deferred: true },
-    ...Object.fromEntries(joanStandData.frames.map(frame => [`stand-${frame.name}`, {
-      key: 'npc-joan-supported-stand', url: joanStandUrl, frames: [frame], fps: 0, bodyHeight: joanStandData.bodyHeight, onTalk: 'keep' as const, deferred: true,
-    }])),
+    'supported-stand': { ...joanSupportedStand, frames: joanSupportedStand.frames.slice(0, 1) },
+    ...Object.fromEntries(Object.entries(singleFrames(joanSupportedStand)).map(([name, action]) => [`stand-${name}`, action])),
     cocoon: { key: 'npc-joan-cocoon-awaken', url: joanCocoonUrl, frames: joanCocoonData.frames.slice(0, 1),
-      fps: 0, bodyHeight: 286, labelOffset: 172, onTalk: 'keep' },
+      fps: 0, bodyHeight: 305, labelOffset: 157, onTalk: 'keep' },
     awaken: { key: 'npc-joan-cocoon-awaken', url: joanCocoonUrl, frames: joanCocoonData.frames,
-      fps: 3, bodyHeight: 286, labelOffset: 172, onTalk: 'keep', loop: false },
+      fps: 3, bodyHeight: 305, labelOffset: 157, onTalk: 'keep', loop: false },
   },
   toby: {
     bellows: { key: 'npc-toby-bellows', url: bellowsUrl, frames: bellowsData.frames, fps: 3, bodyHeight: 430, onTalk: 'pause' },

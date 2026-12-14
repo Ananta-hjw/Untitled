@@ -53,6 +53,16 @@ export function hitSquash(elapsedMs: number, durationMs = HIT_FEEL.squashMs, amo
 }
 
 /**
+ * 슬라임 외의 몬스터·보스 피격 시 날카로운 수평 경직 떨림(px).
+ * 젤리처럼 찌그러지지 않고 단단한 몸이 충격을 받아 짧게 진동하다 즉시 멎는다.
+ */
+export function hitJolt(elapsedMs: number, durationMs = 115, amplitude = 7): number {
+  if (elapsedMs >= durationMs || elapsedMs < 0) return 0;
+  const t = elapsedMs / durationMs;
+  return (1 - t) * (1 - t) * Math.cos(t * Math.PI * 4.5) * amplitude;
+}
+
+/**
  * 한 번의 칼질이 어떤 타격인지 정한다. 반격 > 마무리 일격 > 치명타 > 일반 순으로 무겁다.
  * 반격에는 치명타를 굴리지 않는다. roll은 0 이상 1 미만의 수다.
  */

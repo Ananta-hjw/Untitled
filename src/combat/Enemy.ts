@@ -4,7 +4,8 @@ import shotFrame from '../assets/monsters/waterdrop-mushroom/projectile_frame.js
 import toadShotFrame from '../assets/monsters/shoal-toad/projectile_frame.json';
 import magpieShotFrame from '../assets/monsters/water-magpie/projectile_frame.json';
 import { BLOCK, ENEMY, VERTICAL_SPEED_RATIO } from '../config';
-import { hitSquash } from './hitFeel';
+import type { GlintKind } from './ImpactEffects';
+import { hitJolt, hitSquash } from './hitFeel';
 import { bossParryOutcome, type BossParryOutcome } from './parry';
 import { Character } from '../entities/Character';
 import type { NavGrid } from '../world/navGrid';
@@ -93,8 +94,8 @@ export interface BearCast {
   /** 포효로 늑대를 불렀다고 알렸는지 */
   called?: boolean;
 }
-/** 적 공격이 닿기 직전 예고 안광을 띄울 위치, 막기 불가 여부, 실제 타격까지 남은 예고 시간(ms) */
-export type GlintHandler = (enemy: Enemy, x: number, y: number, unblockable: boolean, leadMs?: number) => void;
+/** 적 공격이 닿기 직전 예고 안광을 띄울 위치, 안광 종류(parry/charge/dodge), 실제 타격까지 남은 예고 시간(ms) */
+export type GlintHandler = (enemy: Enemy, x: number, y: number, kind: GlintKind, leadMs?: number) => void;
 /** 패링 처리 결과: 보스 연타가 이어지는지, 연타 마지막을 파훼했는지, 일반 경직인지 */
 export interface ParryBreakResult {
   outcome: BossParryOutcome;
@@ -377,8 +378,8 @@ export class Enemy {
       : this.boss || !!this.midBoss || (Math.abs(dx) < ENEMY.aggroX && Math.abs(dy) < ENEMY.aggroY));
     if (this.midBoss) this.phase = mawPhase(c.hp, c.maxHp);
     if (this.state === 'dive') {
-      if (this.burrow) this.updateBurrow(time, dt, player, opponent, area, onHazard);
-      else this.updateDive(time, dt, opponent, area, onHazard);
+      if (this.burrow) this.updateBurrow(time, dt, player, opponent, area, onHazard, onGlint);
+      else this.updateDive(time, dt, opponent, area, onHazard, onGlint);
       return;
     }
     if (this.waterJet && c.sprite instanceof MonsterSprite) {
@@ -534,7 +535,7 @@ export class Enemy {
         break;
 
       case 'garden':
-        this.updateGarden(time, dt, opponent, area, onHazard);
+        this.updateGarden(time, dt, opponent, area, onHazard, onGlint);
         break;
 
       case 'duel':
@@ -577,7 +578,7 @@ export class Enemy {
         }
         if (!this.glintShown && this.timer - time <= BLOCK.bossGlintLeadMs) {
           this.glintShown = true;
-          onGlint?.(this, c.x + this.aim.x * 36, c.y - Math.round((this.stats.height || 120) * 0.56), false, BLOCK.bossGlintLeadMs);
+          onGlint?.(this, c.x + this.aim.x * 36, c.y - Math.round((this.stats.height || 120) * 0.56), 'parry', BLOCK.bossGlintLeadMs);
         }
         c.setMotion(false, this.aim.x);
         if (time >= this.timer) {
@@ -599,7 +600,8 @@ export class Enemy {
         c.sprite.setPosition(shake, 0);
         if (!this.glintShown && this.timer - time <= BLOCK.unblockableGlintLeadMs) {
           this.glintShown = true;
-          onGlint?.(this, c.x, c.y - Math.round((this.stats.height || 100) * 0.65), true, BLOCK.unblockableGlintLeadMs);
+          // 부식의 장막은 바닥 범위 공격이라 패링·차지 패링 모두 불가(보라색 회피 전용 안광)
+          onGlint?.(this, c.x, c.y - Math.round((this.stats.height || 100) * 0.65), 'dodge', BLOCK.unblockableGlintLeadMs);
         }
         if (time >= this.timer) {
           c.sprite.setPosition(0, 0);
@@ -693,9 +695,7 @@ export class Enemy {
       this.staggerMark.setVisible(false);
       this.state = 'recover';
       this.timer = time + (this.boss ? BOSS.parryChainGapMs : ENEMY_COMBO.parryGapMs);
-      this.hitAt = time;
-      const { scaleX, scaleY } = hitSquash(0);
-      c.sprite.setScale(scaleX, scaleY).setPosition(0, 0);
+      this.triggerHitReaction(time, true);
       c.flash(perfect ? 0xbef0ff : 0xffb35a);
       c.knockback.set(dirX * push * 0.45, dirY * push * 0.45 * VERTICAL_SPEED_RATIO);
       return { outcome, step, total };
@@ -714,16 +714,13 @@ export class Enemy {
       this.staggerMark.setVisible(false);
       this.state = 'recover';
       this.timer = time + this.stats.recoverMs;
-      this.hitAt = time;
-      const { scaleX, scaleY } = hitSquash(0);
-      c.sprite.setScale(scaleX, scaleY);
+      this.triggerHitReaction(time);
       c.flash(0xbef0ff);
       c.knockback.set(dirX * push * pushScale, dirY * push * pushScale * VERTICAL_SPEED_RATIO);
       return { outcome, step, total };
     }
     this.interrupt(time, stun);
     if (this.state === 'recover') {
-      this.hitAt = time;
       if (outcome === 'chainBreak') {
         this.parryStunUntil = time + stun;
         this.parryStunPerfect = true;
@@ -731,8 +728,7 @@ export class Enemy {
         this.parryStunUntil = 0;
         this.staggerMark.setVisible(false);
       }
-      const { scaleX, scaleY } = hitSquash(0);
-      c.sprite.setScale(scaleX, scaleY);
+      this.triggerHitReaction(time);
       c.flash(outcome === 'chainBreak' ? 0xffe880 : perfect ? 0xbef0ff : 0xffb35a);
       c.knockback.set(dirX * push * pushScale, dirY * push * pushScale * VERTICAL_SPEED_RATIO);
     }
@@ -756,12 +752,8 @@ export class Enemy {
     this.comboParries = 0;
     this.state = 'recover';
     this.timer = time + (durationMs > 0 ? durationMs : this.stats.recoverMs);
-    this.hitAt = time;
-    this.parryStunUntil = durationMs > 0 ? time + durationMs : 0;
-    this.parryStunPerfect = durationMs > 0;
     if (durationMs <= 0) this.staggerMark.setVisible(false);
-    const { scaleX, scaleY } = hitSquash(0);
-    c.sprite.setScale(scaleX, scaleY).setPosition(0, 0);
+    this.triggerHitReaction(time, true);
     c.flash(0xfff2a6);
     c.knockback.set(dirX * push * 1.65, dirY * push * 1.65 * VERTICAL_SPEED_RATIO);
   }
@@ -789,12 +781,10 @@ export class Enemy {
     return poiseArmored(this.poise, time);
   }
 
-  /** 움찔하지 않고 맞았을 때: 몸만 잠깐 납작해졌다 돌아온다 (예비 동작·산탄·파고들기 중에는 자세를 건드리지 않는다) */
+  /** 움찔하지 않고 맞았을 때: 슬라임만 탄성 찌그러짐, 나머지는 단단한 수평 진동으로 충격을 표현한다. */
   flinchlessHit(time: number): void {
     if (this.state === 'windup' || this.state === 'volley' || this.state === 'roar' || this.state === 'dive' || this.state === 'garden' || this.state === 'duel' || this.state === 'bear') return;
-    this.hitAt = time;
-    const { scaleX, scaleY } = hitSquash(0);
-    this.character.sprite.setScale(scaleX, scaleY);
+    this.triggerHitReaction(time);
   }
 
   /** 현재 패링 경직 상태인지 */
@@ -883,9 +873,7 @@ export class Enemy {
     this.timer = Math.max(this.timer, time + durationMs);
     this.parryStunUntil = Math.max(this.parryStunUntil, time + durationMs);
     this.parryStunPerfect = true;
-    this.hitAt = time;
-    const { scaleX, scaleY } = hitSquash(0);
-    c.sprite.setScale(scaleX, scaleY).setPosition(0, 0);
+    this.triggerHitReaction(time, true);
     c.flash(0xffe870);
   }
 
@@ -982,9 +970,7 @@ export class Enemy {
       }
     }
     if (this.state === 'roar') return;
-    this.hitAt = time;
-    const { scaleX, scaleY } = hitSquash(0);
-    this.character.sprite.setScale(scaleX, scaleY);
+    this.triggerHitReaction(time);
   }
 
   private updateDecoy(time: number): void {
@@ -1019,11 +1005,39 @@ export class Enemy {
     return true;
   }
 
+  /** 슬라임은 탄성 찌그러짐, 그 외 몬스터·보스는 날카로운 수평 진동으로 피격 반응을 시작한다. */
+  private triggerHitReaction(time: number, resetPos = false): void {
+    this.hitAt = time;
+    if (this.kind === 'slime') {
+      const { scaleX, scaleY } = hitSquash(0);
+      this.character.sprite.setScale(scaleX, scaleY);
+      if (resetPos) this.character.sprite.setPosition(0, 0);
+    } else {
+      const amp = this.boss ? 5.5 : 7.5;
+      this.character.sprite.setScale(1, 1);
+      if (resetPos) this.character.sprite.setPosition(hitJolt(0, this.boss ? 105 : 120, amp), 0);
+      else this.character.sprite.setX(hitJolt(0, this.boss ? 105 : 120, amp));
+    }
+  }
+
   private updateHitSquash(time: number): void {
     if (this.hitAt === undefined || this.state === 'windup' || this.state === 'volley') return;
-    const { scaleX, scaleY } = hitSquash(time - this.hitAt);
-    this.character.sprite.setScale(scaleX, scaleY);
-    if (scaleX === 1 && scaleY === 1) this.hitAt = undefined;
+    if (this.kind === 'slime') {
+      const { scaleX, scaleY } = hitSquash(time - this.hitAt);
+      this.character.sprite.setScale(scaleX, scaleY);
+      if (scaleX === 1 && scaleY === 1) this.hitAt = undefined;
+      return;
+    }
+    const dur = this.boss ? 105 : 120;
+    const elapsed = time - this.hitAt;
+    if (elapsed >= dur) {
+      if (!(this.state === 'recover' && time < this.parryStunUntil)) this.character.sprite.setX(0);
+      this.hitAt = undefined;
+      return;
+    }
+    if (!(this.state === 'recover' && time < this.parryStunUntil)) {
+      this.character.sprite.setX(hitJolt(elapsed, dur, this.boss ? 5.5 : 7.5));
+    }
   }
 
   /**
@@ -1081,7 +1095,7 @@ export class Enemy {
 
   /** 정원지기의 기술 진행 (게임 시계). 예고가 끝나면 씬에 범위 안이었는지 알린다(onHazard). */
   private updateGarden(time: number, dt: number, opponent: { x: number; y: number; alive: boolean }, area: WalkArea,
-    onHazard?: HazardHandler): void {
+    onHazard?: HazardHandler, onGlint?: GlintHandler): void {
     const g = this.garden;
     const c = this.character;
     const sprite = c.sprite instanceof MonsterSprite ? c.sprite : undefined;
@@ -1098,7 +1112,10 @@ export class Enemy {
         const R = GARDENER.rain;
         if (g.step === 'cast') {
           sprite?.showPose('water-drop-rain', elapsed < R.castMs * 0.5 ? 0 : 1);
-          if (elapsed >= R.castMs) Object.assign(g, { step: 'telegraph', at: time, drops: rainDrops(opponent, Math.random) });
+          if (elapsed >= R.castMs) {
+            Object.assign(g, { step: 'telegraph', at: time, drops: rainDrops(opponent, Math.random) });
+            onGlint?.(this, c.x, c.y - Math.round((this.stats.height || 110) * 0.7), 'dodge', Math.min(R.telegraphMs, BLOCK.unblockableGlintLeadMs));
+          }
           return;
         }
         if (g.step === 'telegraph') {
@@ -1125,7 +1142,10 @@ export class Enemy {
             sprite?.setMovement(this.aim.x, this.aim.y);
           }
           sprite?.showPose('water-pillar', 0);
-          if (elapsed >= P.castMs) Object.assign(g, { step: 'telegraph', at: time, center: pillarCenter(c, this.aim) });
+          if (elapsed >= P.castMs) {
+            Object.assign(g, { step: 'telegraph', at: time, center: pillarCenter(c, this.aim) });
+            onGlint?.(this, c.x + this.aim.x * 36, c.y - Math.round((this.stats.height || 110) * 0.7), 'dodge', Math.min(P.telegraphMs, BLOCK.unblockableGlintLeadMs));
+          }
           return;
         }
         if (g.step === 'telegraph') {
@@ -1322,11 +1342,7 @@ export class Enemy {
         const C = BRAM_DUEL.counter;
         c.setMotion(false, dx);
         track();
-        // 칼을 세우는 순간 칼날이 번뜩인다: 치지 말고 기다리거나 뒤로 돌라는 예고
-        if (!this.glintShown) {
-          this.glintShown = true;
-          onGlint?.(this, c.x + this.aim.x * 40, c.y - height * 0.95, false);
-        }
+        // 받아치기 대기 자세는 아직 공격이 아니므로 패링 안광을 띄우지 않는다(BramDuelFx 자세로 표시, 반격 시 별도 안광).
         if (d.caught) {
           // 앞에서 친 칼을 막았다: 곧바로 되받아 벤다(이 한 칼은 패링할 수 있다).
           this.duelScale = C.damageScale;
@@ -1364,10 +1380,10 @@ export class Enemy {
           const glintAt = Math.max(0, windup - BLOCK.unblockableGlintLeadMs);
           c.setMotion(false, dx);
           if (elapsed <= Math.min(windup * 0.6, Math.max(windup * 0.25, glintAt))) track();
-          // 막을 수 없는 기술: 붉은 안광 (타격 전 충분한 회피·반응 여유 확보)
+          // 막을 수 없는 회피 전용 기술: 보라색 회피 전용 안광
           if (!this.glintShown && elapsed >= glintAt) {
             this.glintShown = true;
-            onGlint?.(this, c.x + this.aim.x * 30, c.y - height * 0.6, true, Math.min(windup, BLOCK.unblockableGlintLeadMs));
+            onGlint?.(this, c.x + this.aim.x * 30, c.y - height * 0.6, 'dodge', Math.min(windup, BLOCK.unblockableGlintLeadMs));
           }
           if (elapsed >= windup) {
             Object.assign(d, { step: 'strike', at: time, done: 0 });
@@ -1540,7 +1556,8 @@ export class Enemy {
           const center = b.center!;
           if (!this.glintShown && elapsed >= Math.max(0, S.telegraphMs - BLOCK.unblockableGlintLeadMs)) {
             this.glintShown = true;
-            onGlint?.(this, c.x + this.aim.x * 40, c.y - height * 0.8, true, BLOCK.unblockableGlintLeadMs);
+            // 내려찍기는 바닥 범위 공격이라 패링·차지 패링 불가(보라색 회피 전용 안광)
+            onGlint?.(this, c.x + this.aim.x * 40, c.y - height * 0.8, 'dodge', BLOCK.unblockableGlintLeadMs);
           }
           if (elapsed < S.telegraphMs) return;
           Object.assign(b, { step: 'burst', at: time });
@@ -1564,7 +1581,7 @@ export class Enemy {
           sprite?.showPose('bear-charge', elapsed < C.windupMs / 2 ? 0 : 1);
           if (!this.glintShown && elapsed >= Math.max(0, C.windupMs - BLOCK.bossGlintLeadMs)) {
             this.glintShown = true;
-            onGlint?.(this, c.x + this.aim.x * 40, c.y - height * 0.55, false, BLOCK.bossGlintLeadMs);
+            onGlint?.(this, c.x + this.aim.x * 40, c.y - height * 0.55, 'parry', BLOCK.bossGlintLeadMs);
           }
           if (elapsed < C.windupMs) return;
           const goal = this.cartGoal ?? { x: c.x + this.aim.x * 400, y: c.y + this.aim.y * 400 };
@@ -1728,7 +1745,7 @@ export class Enemy {
   }
 
   /** 파고들기 진행 (한 번에 기술 하나: 파고드는 동안에는 물줄기를 쓰지 않는다). */
-  private updateDive(time: number, dt: number, opponent: { x: number; y: number; alive: boolean }, area: WalkArea, onHazard?: HazardHandler): void {
+  private updateDive(time: number, dt: number, opponent: { x: number; y: number; alive: boolean }, area: WalkArea, onHazard?: HazardHandler, onGlint?: GlintHandler): void {
     const c = this.character;
     const dive = this.dive;
     const sprite = c.sprite instanceof MonsterSprite ? c.sprite : undefined;
@@ -1749,11 +1766,15 @@ export class Enemy {
       const distance = Math.hypot(dx, dy);
       if (travelDone(time - dive.at, distance)) {
         this.dive = { phase: 'mark', at: time };
+        onGlint?.(this, c.x, c.y - 36, 'dodge', Math.min(SWAMP_MAW.dive.telegraphMs, BLOCK.unblockableGlintLeadMs));
         return;
       }
       const step = Math.min(distance, SWAMP_MAW.dive.travelSpeed * dt);
       const next = area.move(c.x, c.y, (dx / distance) * step, (dy / distance) * step, this.scratch);
-      if (next.x === c.x && next.y === c.y) this.dive = { phase: 'mark', at: time };
+      if (next.x === c.x && next.y === c.y) {
+        this.dive = { phase: 'mark', at: time };
+        onGlint?.(this, c.x, c.y - 36, 'dodge', Math.min(SWAMP_MAW.dive.telegraphMs, BLOCK.unblockableGlintLeadMs));
+      }
       c.placeAt(next.x, next.y);
       return;
     }
@@ -1779,7 +1800,7 @@ export class Enemy {
   }
 
   /** 눈더미 두더지의 파고들기 진행 (한 번에 기술 하나: 파고드는 동안에는 할퀴지 않는다). */
-  private updateBurrow(time: number, dt: number, player: Character, opponent: { x: number; y: number; alive: boolean }, area: WalkArea, onHazard?: HazardHandler): void {
+  private updateBurrow(time: number, dt: number, player: Character, opponent: { x: number; y: number; alive: boolean }, area: WalkArea, onHazard?: HazardHandler, onGlint?: GlintHandler): void {
     const c = this.character;
     const burrow = this.burrow!;
     const elapsed = time - burrow.at;
@@ -1799,11 +1820,15 @@ export class Enemy {
       const distance = Math.hypot(dx, dy);
       if (burrowArrived(elapsed, distance)) {
         this.burrow = { phase: 'mark', at: time };
+        onGlint?.(this, c.x, c.y - 28, 'dodge', Math.min(SNOW_MOLE.telegraphMs, BLOCK.unblockableGlintLeadMs));
         return;
       }
       const step = Math.min(distance, SNOW_MOLE.travelSpeed * dt);
       const next = area.move(c.x, c.y, (dx / distance) * step, (dy / distance) * step, this.scratch);
-      if (next.x === c.x && next.y === c.y) this.burrow = { phase: 'mark', at: time };
+      if (next.x === c.x && next.y === c.y) {
+        this.burrow = { phase: 'mark', at: time };
+        onGlint?.(this, c.x, c.y - 28, 'dodge', Math.min(SNOW_MOLE.telegraphMs, BLOCK.unblockableGlintLeadMs));
+      }
       c.placeAt(next.x, next.y);
       return;
     }
@@ -2133,8 +2158,8 @@ export class Enemy {
     const strikeAt = windupMs + strikeMs;
     const endAt = strikeAt + returnMs;
     const immediate = this.waterJet !== undefined || this.charging;
-    const unblockable = this.houndBreath;
-    const glintLead = unblockable ? BLOCK.unblockableGlintLeadMs
+    const longTelegraph = this.houndBreath;
+    const glintLead = longTelegraph ? BLOCK.unblockableGlintLeadMs
       : (this.boss || !!this.midBoss || this.elite) ? BLOCK.bossGlintLeadMs : BLOCK.glintLeadMs;
     const lockAt = trackLockMs(windupMs, strikeMs, immediate, glintLead);
 
@@ -2157,13 +2182,13 @@ export class Enemy {
       }
     }
 
-    // 2) 공격이 닿기 glintLead 전: 조준 잠금과 맞물려 십자 안광이 번쩍인다.
+    // 2) 공격이 닿기 glintLead 전: 조준 잠금과 맞물려 십자 안광이 번쩍인다(사냥개 브레스도 일반 패링 가능하므로 황금 'parry').
     const impactLeadAt = immediate ? windupMs : strikeAt;
     if (!this.glintShown && elapsed >= Math.max(0, impactLeadAt - glintLead)) {
       this.glintShown = true;
       const gx = c.x + this.aim.x * 36;
       const gy = c.y - Math.round((this.stats.height || 96) * 0.56) + this.aim.y * 12;
-      onGlint?.(this, gx, gy, unblockable, Math.min(impactLeadAt, glintLead));
+      onGlint?.(this, gx, gy, 'parry', Math.min(impactLeadAt, glintLead));
     }
 
     // 치는 순간: 몸이 하얗게 번쩍이고 씬이 날 선 빛줄기와 바람 소리를 낸다(strikeFeel.ts). 장전은 그 직전에 몸을 뒤로 당긴다.
@@ -2310,9 +2335,7 @@ export class Enemy {
       this.timer = time + (this.boss ? BOSS.parryChainGapMs : ENEMY_COMBO.parryGapMs);
       return;
     }
-    const { scaleX, scaleY } = hitSquash(0);
-    this.character.sprite.setScale(scaleX, scaleY);
-    this.hitAt = time;
+    this.triggerHitReaction(time);
     if (d.stun <= 0) {
       this.parryStunUntil = 0;
       this.staggerMark.setVisible(false);

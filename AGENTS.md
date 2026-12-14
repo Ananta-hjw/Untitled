@@ -49,6 +49,12 @@ Village source art lives in `src/assets/village/`. After replacing house/prop sh
 
 For the active hero, run `python3 tools/build_hero_frames.py` after changing measured frame/foot/blade anchors. Keep source sheets intact and inspect all eight walking directions, all six attack directions, and dodge. Source attribution is in `src/assets/hero/academy/README.md`.
 
+For in-world character sheets, use each actor's shipped idle/walk sprite at its canonical world height as the scale reference. Compare head and shoulder size at the same camera angle and zoom. Keep the actor's proportions and relative height when kneeling, sitting, lying down, carrying a prop, or sharing a cell with other actors. Use a common pixel scale for every actor in a group sheet and compare each actor with their own standing sprite. Use separate layers if one scale cannot match everyone.
+
+Record the equivalent standing height in source pixels as `bodyHeight`, and place the frame with a measured origin at the planted foot, seat, or contact point. Size the art with a uniform scale of world reference height divided by `bodyHeight`. For shared NPC actions, set `referenceHeight` to the world height of the person used to calibrate the sheet, so switching which NPC displays it cannot resize the group. Measure the character's body independently of transparent margins, cloth, weapons, and scenery. Check pose changes and group shots side by side in the game at the same zoom, including animation transitions and the ground or seat contact. Full-screen illustrations can use their own framing.
+
+For campfire scenes (`CampfireStage.ts`, `campfireTalks.ts`), create dedicated campfire sprite sheets **only for core companions and major leads** (currently Joan and Bram; future key companions such as Ella). Do not create dedicated campfire sheets for minor or rest-point NPCs (innkeepers, villagers, etc.) — keep those on dialogue/portraits or existing story poses.
+
 Keep generated build directories out of commits.
 
 Asset generators using `PIL` require Python and Pillow. `python3 tools/build_map_art.py` regenerates runtime WebP map backgrounds from source PNGs; preserve the source composition. Create ground artwork at the intended world dimensions and place each texture pixel at one world pixel. For large maps, cut the source into native-size tiles and use their source pixel offsets for placement. Measure walkable areas, exits, and props in the same world coordinates. Keep terrain separate from solid props so collision and depth ordering match the displayed objects.

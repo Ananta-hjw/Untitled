@@ -112,7 +112,7 @@ export class WorldGates {
       return;
     }
     if (!fromTop) return;
-    const opened = eastPassLadderMap(MAPS['east-pass'], true);
+    const opened = eastPassLadderMap(crackedWallArtMap(MAPS['east-pass'], this.state), true);
     const artwork = opened.props.find(prop => prop.id === PASS_LADDER_PROP);
     if (!artwork?.texture || !host.swapProp(artwork, false)) return;
     host.applyMap(opened, false);

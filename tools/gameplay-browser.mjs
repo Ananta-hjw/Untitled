@@ -3955,9 +3955,9 @@ test('보스 이름 카드와 결정타: 등장 때 칭호 카드, 기절하면 
   assert.equal(result.warnText, '부식의 집행자 — 등불을 끄러 온 습격의 선두', '경고 띠에도 칭호가 나온다');
   assert.deepEqual(result.title, { kind: 'title', top: '등불을 끄러 온 습격의 선두', rank: '중급 · 정예', name: '부식의 집행자', visible: true });
   assert.equal(result.titleGone, true, '이름 카드는 잠시 뒤 사라진다');
-  assert.equal(result.label, '결정타', '기절한 보스가 가까우면 공격 버튼이 결정타가 된다');
-  assert.equal(result.cutIn, true, '보스에게 결정타가 들어가면 컷인이 뜬다');
-  assert.equal(result.callout, '결정타!');
+  assert.equal(result.label, '일섬', '기절한 보스가 가까우면 공격 버튼이 일섬이 된다');
+  assert.equal(result.cutIn, true, '보스에게 일섬이 들어가면 컷인이 뜬다');
+  assert.equal(result.callout, undefined, '일섬은 문구 없이 컷인과 검광 인장으로만 표현한다');
   assert.equal(result.finale.kind, 'finale');
   assert.equal(result.finale.top, '격 파');
   assert.equal(result.finale.line, '등불을 끄러 온 습격의 선두', '마무리 카드에는 대사 없이 칭호만');
@@ -6284,9 +6284,16 @@ test('모닥불 대화: 고개 쉼터에서 쉬기 전에 도르와 한 번 이�
     const first = { open: s.storyChoice.isOpen, yes: s.storyChoice.yes.text, hint: s.storyChoice.hint.text };
     s.storyChoice.accept();
     const talk = { open: s.dialogue.isOpen, lines: s.dialogue.lines.map(l => l.text) };
+    const campHero = s.children.getByName('campfire-hero');
+    const campDor = s.children.getByName('campfire-partner');
+    while (s.dialogue.isOpen && s.dialogue.index < 6) s.dialogue.advance();
+    const before = s.now;
+    for (let i = 0; i < 24; i++) g.headlessStep(t += 16, 16);
+    const presentation = { hero: campHero?.frame.name, dor: campDor?.frame.name, frozen: s.now === before };
     while (s.dialogue.isOpen) s.dialogue.advance();
-    const resting = s.traveling;
+    const resting = s.traveling && s.children.getByName('rest-hero-pose')?.frame.name === 'breathe' && !campHero.visible;
     for (let i = 0; i < 400 && s.traveling; i++) { await new Promise(r => setTimeout(r, 10)); g.step(t += 16, 16); }
+    const restored = !s.children.getByName('campfire-shade') && s.player.visible && dor.visible;
     const saved = JSON.parse(__saves.getItem('untitled-rpg.campfire') ?? 'null');
     s.openDialogue(dor.spot); while (s.dialogue.isOpen) s.dialogue.advance();
     const second = { open: s.storyChoice.isOpen, yes: s.storyChoice.yes.text };
@@ -6294,14 +6301,16 @@ test('모닥불 대화: 고개 쉼터에서 쉬기 전에 도르와 한 번 이�
     const secondTalk = s.dialogue.isOpen;
     for (let i = 0; i < 400 && s.traveling; i++) { await new Promise(r => setTimeout(r, 10)); g.step(t += 16, 16); }
     __saves.removeItem('untitled-rpg.quests'); __saves.removeItem('untitled-rpg.rest'); __saves.removeItem('untitled-rpg.campfire');
-    return { first, talk, resting, saved, second, secondTalk };
+    return { first, talk, presentation, resting, restored, saved, second, secondTalk };
   })()`);
   assert.equal(result.first.open, true, '도르의 평소 대화 뒤에 쉬어 갈지 묻는다');
   assert.match(result.first.yes, /🔥/, '나눌 이야기가 있으면 쉬기 버튼에 모닥불 표시가 붙는다');
   assert.match(result.first.hint, /잠들기 전에 나눌 이야기/);
   assert.equal(result.talk.open, true, '쉬기를 고르면 먼저 모닥불 대화가 열린다');
   assert.match(result.talk.lines[0], /장작 타는 소리/);
-  assert.equal(result.resting, true, '대화가 끝나면 그대로 쉰다');
+  assert.deepEqual(result.presentation, { hero: 'breathe', dor: 'fire-strike', frozen: true });
+  assert.equal(result.resting, true, '대화가 끝나면 모닥불에 앉은 자세로 그대로 쉰다');
+  assert.equal(result.restored, true, '쉰 뒤에는 불빛과 대화용 자세를 치우고 두 인물을 복원한다');
   assert.deepEqual(result.saved?.seen, ['dor-fire']);
   assert.equal(result.second.open, true);
   assert.doesNotMatch(result.second.yes, /🔥/, '본 대화는 다시 나오지 않는다');
@@ -8888,6 +8897,33 @@ test('퀘스트 원화 연결: 재회·그림 전달·손목 확인·물통 대�
     await visit('ferry-village', 'rising-boat', 1);
     assert.deepEqual(await poses('joan', 'npc-evan-reunion'),
       ['reunion-shoulder', 'reunion-embrace', 'reunion-smile', 'reunion-support']);
+
+    await visit('ferry-village', 'rising-boat', 2);
+    const scale = await evaluate(`(() => {
+      const s = window.__game.scene.getScene('game');
+      const [morgan, evan] = ['morgan', 'evan'].map(id => s.npcs.find(n => n.def.id === id));
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const bodyHeight = ({ figure }) => {
+        const f = figure.frame;
+        canvas.width = f.cutWidth;
+        canvas.height = f.cutHeight;
+        ctx.drawImage(figure.texture.getSourceImage(), f.cutX, f.cutY, f.cutWidth, f.cutHeight, 0, 0, f.cutWidth, f.cutHeight);
+        const rgba = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        let top = canvas.height, bottom = -1;
+        for (let i = 3; i < rgba.length; i += 4) {
+          if (rgba[i] < 100) continue;
+          const y = Math.floor((i >> 2) / canvas.width);
+          top = Math.min(top, y);
+          bottom = Math.max(bottom, y);
+        }
+        return (bottom - top + 1) * figure.scaleY;
+      };
+      return { frame: morgan.figure.frame.name, kneeling: bodyHeight(morgan), standing: bodyHeight(evan) };
+    })()`);
+    assert.equal(scale.frame, 'confession-kneel');
+    assert.ok(scale.kneeling / scale.standing > .68 && scale.kneeling / scale.standing < .86,
+      `무릎을 꿇은 모르간은 서 있는 에반보다 낮다 (${scale.kneeling} / ${scale.standing})`);
 
     await visit('willow-village', 'undying-garden', 0, { id: 'arin-flowerpot', step: 12 });
     assert.equal(await evaluate(`window.__game.scene.getScene('game').children.getByName('arin-flowerpot').texture.key`), 'arin-pot-drooping');

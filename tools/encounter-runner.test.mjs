@@ -213,7 +213,11 @@ function fakeHost(mapId, quests, options = {}) {
     titleCard: (name, title) => host.hud.push(`card ${name} ${title.epithet}`),
     holdoutBar: (progress, label) => host.hud.push(`bar ${progress} ${label}`),
     guides: [],
-    fightGuide: id => { host.guides.push(id); return true; },
+    fightGuide: id => {
+      const unseen = !host.guides.includes(id);
+      if (unseen) host.guides.push(id);
+      return unseen;
+    },
     flash: () => {},
     record: event => host.recorded.push(event),
     reopenMap: () => { host.reopened += 1; },
@@ -490,8 +494,10 @@ test('안개 버티기: 결계 자리에 들어서면 경고 → 결계를 닫�
   host.holdoutStart = (now, e) => { events = e; return { run, caster }; };
   const fight = MIST_HOLDOUT_ENCOUNTER.create(host);
   fight.afterHero(100);
-  assert.equal(fight.warningEnd, 100 + BOSS.warningMs);
   assert.deepEqual(host.guides, ['mist-holdout'], '처음 들어설 때 안내 창을 띄운다');
+  assert.equal(fight.warningEnd, undefined, '안내 창이 열린 동안은 경고를 미룬다');
+  fight.afterHero(100);
+  assert.equal(fight.warningEnd, 100 + BOSS.warningMs);
   assert.deepEqual(host.hud, ['warn 안개를 잣는 자 100 종이 걸릴 때까지 버티세요']);
   assert.deepEqual(host.arenaLog, [`open ${HOLDOUT_ARENA.x},${HOLDOUT_ARENA.y}`, 'clear-except mist-weaver']);
   fight.afterHero(200);
@@ -520,6 +526,7 @@ test('안개 버티기: 성공하면 종이 울리고 고치가 풀리며 기록
   host.holdoutStart = (now, e) => { events = e; return { run, caster: {} }; };
   const fight = MIST_HOLDOUT_ENCOUNTER.create(host);
   fight.afterHero(0);
+  fight.afterHero(0);
   fight.afterHero(BOSS.warningMs);
   run.update = function (now) { this.updates.push(now); if (now === 5000) events.succeed(); };
   fight.afterHero(5000);
@@ -543,6 +550,7 @@ test('안개 버티기: 시온이 쓰러지면 버티기를 거두고 본체를 
   const caster = {};
   host.holdoutStart = () => ({ run, caster });
   const fight = MIST_HOLDOUT_ENCOUNTER.create(host);
+  fight.afterHero(0);
   fight.afterHero(0);
   fight.heroDown();
   assert.equal(fight.warningEnd, undefined, '경고 중에 쓰러져도 거둔다');

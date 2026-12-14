@@ -7,13 +7,14 @@ import { CART_GUARD_MARK, FROST_CART, HAGEL_ARENA, HAGEL_RISE } from '../world/b
  *  - 하겔은 쓰러뜨릴 수 없다. 칼이 닿아도 꿈쩍하지 않고, 체력 막대 대신 버티기 진행 막대(durationMs)가 찬다.
  *  - 기술은 한 번에 하나씩, 정해진 차례(HAGEL_ORDER)로 쓴다. 기술 사이에는 수레 서쪽의 자리로 천천히 걸어간다.
  *    - 성벽 세우기(wall): 방패를 박고 버틴다. 앞에서 치면 막히고, 옆이나 뒤에서 치면 흔들려 자세가 풀린다(진행 막대가 조금 찬다).
- *    - 서리 쐐기(spikes): 방패 끝으로 수레를 향해 땅을 긋는다. 예고 줄이 그어진 뒤 쐐기가 하겔 쪽부터 솟아 나간다.
- *      쐐기는 처음 닿은 몸에서 멈춘다: 시온이 줄 위에 서면 수레 대신 시온에게서 멈추고(구르는 중이 아니면 맞아 느려진다),
- *      아무도 막지 않으면 수레에 닿는다. 바닥에 깔리는 공격이라 패링은 받지 않는다.
+ *    - 서리 창(spikes): 방패 끝으로 수레를 향해 푸른 궤적선을 긋고 공중으로 얼음 창을 쏜다.
+ *      시온이 경로 위에 서서 하겔을 마주 보고 패링·막기(차지 패링 포함)로 쳐내면 창이 부서지며 수레를 지킨다(정밀·차지 패링 시 진행 보너스).
+ *      패링으로 막지 못하면(그냥 맞거나, 굴러 피하거나, 줄 밖에 있으면) 시온을 관통해 수레까지 피해가 들어간다.
  *    - 솟는 땅(rise): 시온과 수레 사이의 땅이 갈라지는 예고 뒤에 벽처럼 솟는다. 줄 위에 있으면 맞아 밀려난다.
- *      솟은 벽은 holdMs 동안 남아(끝난 기술이 땅에 남기는 것) 시온이 수레 쪽으로 넘지 못하게 하고, 바로 다음 기술은 서리 쐐기다.
- *    - 방패 밀치기(shove): 방패를 앞세우고 시온이 서 있던 쪽으로 밀고 들어온다. 막을 수 없어 옆으로 피해야 하고,
- *      닿으면 크게 밀려난다. 밀고 가는 길에 수레가 있으면 수레에 닿는다.
+ *      솟은 벽은 holdMs 동안 남아(끝난 기술이 땅에 남기는 것) 시온이 수레 쪽으로 넘지 못하게 하고, 바로 다음 기술은 서리 창이다.
+ *    - 방패 밀치기(shove): 방패를 앞세우고 시온이 서 있던 쪽으로 밀고 들어온다. 일반 막기로는 못 막지만,
+ *      차지 패링으로 정면에서 받아치면 돌진이 멈추고 수레를 지킬 수 있다(진행 보너스). 준비가 안 됐으면 옆으로 피한다.
+ *      밀고 가는 길에 수레가 있으면 수레에 닿는다.
  *  - 하겔의 기술이 수레에 cartHitsToFail번 닿으면 "지키지 못했군. 다시": 시험을 처음부터 다시 건다(잔광 없음).
  *  - 진행 막대가 다 차면 하겔이 수레를 향해 큰 일격을 든다(final). 수레 앞의 표시(CART_GUARD_MARK)에 시온이 서면
  *    'guarded': 연출로 넘어간다. 그 전에 일격이 떨어지면 수레가 부서진 것으로 치고 다시 건다.
@@ -42,9 +43,9 @@ export const HAGEL = {
   /** 수레의 몸 (쐐기·밀치기가 닿는 반지름) */
   cartRadius: 110,
   wall: { holdMs: 3400, frontHalfDeg: 65, shakenBonus: .05 },
-  spikes: { telegraphMs: 1000, speed: 950, width: 62, overshoot: 40, damage: 30, slowScale: .6, slowMs: 1800, holdMs: 700 },
+  spikes: { telegraphMs: 1000, speed: 760, width: 66, overshoot: 40, damage: 30, slowScale: .6, slowMs: 1800, holdMs: 420, parryLead: 32, parryBonus: .03 },
   rise: { telegraphMs: 1150, length: 600, thickness: 64, holdMs: 5200, damage: 26, push: 1.5 },
-  shove: { windupMs: 850, distance: 560, speed: 1000, reach: 88, damage: 36, push: 2.6, recoverMs: 600 },
+  shove: { windupMs: 850, distance: 560, speed: 1000, reach: 88, damage: 36, push: 2.6, recoverMs: 600, chargeParryBonus: .06 },
   final: { windupMs: 9000, markRadius: 80 },
   /** 칼이 닿았을 때 "꿈쩍도 않는다"를 다시 띄우기까지 */
   glanceMs: 1400,
@@ -75,18 +76,20 @@ export interface RisenWall {
   readonly side: number;
 }
 
+export type HagelParryResult = 'perfect' | 'unbound' | 'imperfect' | 'none';
+
 export type HagelCast =
   | { readonly skill: 'wall'; readonly at: number; readonly facing: Point }
-  | { readonly skill: 'spikes'; readonly at: number; readonly line: GroundLine; stop?: number; resolved?: 'hero' | 'cart' | 'none' }
+  | { readonly skill: 'spikes'; readonly at: number; readonly line: GroundLine; stop?: number; resolved?: 'hero' | 'cart' | 'none'; heroChecked?: boolean; parried?: Exclude<HagelParryResult, 'none'> }
   | { readonly skill: 'rise'; readonly at: number; readonly wall: Omit<RisenWall, 'until' | 'side'>; resolved?: boolean }
   | { readonly skill: 'shove'; readonly at: number; readonly line: GroundLine; travelled?: number; heroHit?: boolean; cartHit?: boolean; endAt?: number };
 
 export type HagelEvent =
   | { readonly kind: 'skill'; readonly skill: HagelSkill }
-  /** 쐐기가 시온에게서 멈췄다 (hit: 구르지 않아 맞았다) */
-  | { readonly kind: 'spike-hero'; readonly hit: boolean; readonly at: Point }
+  /** 서리 창이 시온과 만났다 (parried !== 'none'이면 패링·막기로 부숴 수레를 지켰고, 'none'이면 관통해 수레까지 향한다) */
+  | { readonly kind: 'spike-hero'; readonly hit: boolean; readonly parried: HagelParryResult; readonly at: Point }
   | { readonly kind: 'rise'; readonly heroHit: boolean; readonly push: Point }
-  | { readonly kind: 'shove-hero'; readonly hit: boolean; readonly push: Point }
+  | { readonly kind: 'shove-hero'; readonly hit: boolean; readonly parried?: boolean; readonly push: Point }
   | { readonly kind: 'cart-hit'; readonly count: number; readonly by: HagelSkill | 'final' }
   | { readonly kind: 'shaken' }
   | { readonly kind: 'fail' }
@@ -198,8 +201,14 @@ export class HagelTrialRun {
     this.readyAt = now + HAGEL.openingMs;
   }
 
-  /** 한 걸음. dt는 초. */
-  step(now: number, dt: number, hero: Point, dodging: boolean): HagelEvent[] {
+  /** 한 걸음. dt는 초. tryParry는 서리 창(일반/차지 패링)·방패 밀치기(차지 패링 전용) 판정 결과를 돌려준다. */
+  step(
+    now: number,
+    dt: number,
+    hero: Point,
+    dodging: boolean,
+    tryParry?: (line: GroundLine, chargeOnly?: boolean) => HagelParryResult,
+  ): HagelEvent[] {
     const events: HagelEvent[] = [];
     if (this.wall && now > this.wall.until) this.wall = undefined;
     this.walking = false;
@@ -225,7 +234,7 @@ export class HagelTrialRun {
     }
     // 싸우는 동안: 진행 막대가 차고, 기술 하나를 끝까지 쓰고, 틈에는 자리로 걷는다.
     this.progress = Math.min(1, this.progress + dt * 1000 / HAGEL.durationMs);
-    if (this.cast) this.runCast(now, dt, hero, dodging, events);
+    if (this.cast) this.runCast(now, dt, hero, dodging, tryParry, events);
     else if (this.progress >= 1) {
       this.setPhase('final', now);
       events.push({ kind: 'final' });
@@ -283,7 +292,7 @@ export class HagelTrialRun {
     }
   }
 
-  private runCast(now: number, dt: number, hero: Point, dodging: boolean, events: HagelEvent[]): void {
+  private runCast(now: number, dt: number, hero: Point, dodging: boolean, tryParry: ((line: GroundLine, chargeOnly?: boolean) => HagelParryResult) | undefined, events: HagelEvent[]): void {
     const cast = this.cast!;
     const elapsed = now - cast.at;
     if (cast.skill === 'wall') {
@@ -298,14 +307,30 @@ export class HagelTrialRun {
       }
       if (elapsed < s.telegraphMs) return;
       const front = (elapsed - s.telegraphMs) / 1000 * s.speed;
+      const prevFront = Math.max(0, front - dt * s.speed);
       const h = lineCoords(cast.line, hero);
       const c = lineCoords(cast.line, this.cart);
       const heroOn = h.off <= s.width && h.along > 0 && h.along < c.along;
-      if (heroOn && front >= h.along) {
-        cast.stop = h.along;
-        cast.resolved = 'hero';
-        events.push({ kind: 'spike-hero', hit: !dodging, at: { x: hero.x, y: hero.y } });
-      } else if (front >= c.along - HAGEL.cartRadius * .5) {
+      // 창이 이미 시온을 지나쳐 간 뒤 줄 안으로 걸어 들어온 경우는 맞거나 뒤로 되돌아가지 않게 통과 구간으로 제한한다.
+      if (heroOn && !cast.heroChecked && front >= h.along - s.parryLead && prevFront <= h.along + 48) {
+        cast.heroChecked = true;
+        const parried: HagelParryResult = !dodging && tryParry ? tryParry(cast.line) : 'none';
+        if (parried !== 'none') {
+          cast.stop = h.along;
+          cast.resolved = 'hero';
+          cast.parried = parried;
+          if (parried === 'perfect' || parried === 'unbound') {
+            this.progress = Math.min(1, this.progress + s.parryBonus);
+          }
+          events.push({ kind: 'spike-hero', hit: false, parried, at: { x: hero.x, y: hero.y } });
+          return;
+        }
+        // 패링으로 막지 못하면(맞거나 회피로 흘려보내면) 서리 창은 멈추지 않고 수레까지 그대로 날아간다.
+        if (!dodging) {
+          events.push({ kind: 'spike-hero', hit: true, parried: 'none', at: { x: hero.x, y: hero.y } });
+        }
+      }
+      if (front >= c.along - HAGEL.cartRadius * .5) {
         cast.stop = Math.min(cast.line.length, c.along);
         cast.resolved = 'cart';
         events.push(...this.hitCart('spikes', now));
@@ -349,7 +374,15 @@ export class HagelTrialRun {
     cast.travelled = travelled;
     if (!cast.heroHit && length(hero.x - this.hagel.x, hero.y - this.hagel.y) <= sh.reach) {
       cast.heroHit = true;
-      events.push({ kind: 'shove-hero', hit: !dodging, push: { ...cast.line.dir } });
+      const chargeParried = !dodging && tryParry?.(cast.line, true) === 'unbound';
+      if (chargeParried) {
+        this.progress = Math.min(1, this.progress + sh.chargeParryBonus);
+        cast.cartHit = true;
+        cast.endAt = now + sh.recoverMs;
+        events.push({ kind: 'shove-hero', hit: false, parried: true, push: { ...cast.line.dir } });
+        return;
+      }
+      events.push({ kind: 'shove-hero', hit: !dodging, parried: false, push: { ...cast.line.dir } });
     }
     if (!cast.cartHit && length(this.cart.x - this.hagel.x, this.cart.y - this.hagel.y) <= HAGEL.cartRadius) {
       cast.cartHit = true;

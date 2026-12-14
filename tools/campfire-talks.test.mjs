@@ -32,13 +32,15 @@ test('조건에 맞을 때만, 한 번만 나온다', () => {
 });
 
 test('동료의 대화가 쉼터 사람의 대화보다 먼저다', () => {
-  const quests = done('night-bell');
+  const quests = done('mist-weaver');
   assert.equal(pick('ferry-inn', quests), 'innkeeper-finn');
   assert.equal(pick('ferry-inn', quests, { companion: 'joan' }), 'joan-why');
+  // 나루 여관에서는 안개를 잣는 자 완료 전(밤의 종만 완료)에 핀의 안개 풀린 이야기를 하지 않는다
+  assert.equal(pick('ferry-inn', done('night-bell')), undefined);
 });
 
 test('이어지는 대화는 앞의 대화를 본 뒤에 나온다', () => {
-  const quests = done('night-bell', 'shrine-lantern');
+  const quests = done('mist-weaver', 'shrine-lantern');
   assert.equal(pick('ferry-inn', quests, { deaths: 5 }), 'innkeeper-finn');
   const sawFinn = markCampfireSeen(EMPTY_CAMPFIRE_SAVE, 'innkeeper-finn');
   assert.equal(pick('ferry-inn', quests, { deaths: 2, save: sawFinn }), undefined);
@@ -46,7 +48,7 @@ test('이어지는 대화는 앞의 대화를 본 뒤에 나온다', () => {
   // 조안: 물음 → 사당의 등불
   const sawWhy = markCampfireSeen(EMPTY_CAMPFIRE_SAVE, 'joan-why', 'sia');
   assert.equal(pick('willow-inn', quests, { companion: 'joan', save: sawWhy }), 'joan-lamp');
-  assert.equal(pick('willow-inn', done('night-bell'), { companion: 'joan', save: sawWhy }), undefined);
+  assert.equal(pick('willow-inn', done('mist-weaver'), { companion: 'joan', save: sawWhy }), undefined);
 });
 
 test('지난 선택에 따라 대사가 갈린다', () => {
@@ -73,11 +75,20 @@ test('장마다의 대화가 그 때에 열린다', () => {
   assert.equal(pick('home', { farewell: { status: 'active', count: 0, step: 1 } }), undefined);
   assert.equal(pick('home', { farewell: { status: 'active', count: 0, step: 2 } }), 'serena-lantern-box');
   assert.equal(pick('pond-village', done('undying-garden')), 'kaya-awake');
+  // 카야의 덫 진행 중 카야가 뒷숲에 나가 있는 단계(4~8)에는 연못골 모닥불에 카야 대화가 뜨지 않는다
+  assert.equal(pick('pond-village', { ...done('undying-garden'), 'kaya-snares': { status: 'active', count: 0, step: 5 } }), undefined);
   assert.equal(pick('pond-village', done('undying-garden'), { save: markCampfireSeen(EMPTY_CAMPFIRE_SAVE, 'kaya-awake') }), 'odel-dream');
   assert.equal(pick('refugee-camp', done('refugee-column')), 'bram-stance');
+  // 행렬이 역참으로 떠난 뒤에는 빈 야영지에 브람 대화가 뜨지 않는다
+  assert.equal(pick('refugee-camp', { ...done('refugee-column'), 'station-informant': { status: 'active', count: 0, step: 1 } }), undefined);
   assert.equal(pick('jaeneomi-tavern', { 'station-informant': { status: 'active', count: 0, step: 7 } }), undefined);
   assert.equal(pick('jaeneomi-tavern', { 'station-informant': { status: 'active', count: 0, step: 8 } }), 'razen-ledger');
   assert.equal(pick('white-spring-fork', done('frost-cart')), 'fork-alone');
+
+  // 조안 첫 대화는 나루 여관에서 '나루를 벗어나면'처럼 장소와 어긋난 말을 하지 않는다
+  const joanWhy = CAMPFIRE_TALKS.find(t => t.id === 'joan-why');
+  const ferryOpening = joanWhy.script(ctx('ferry-inn', done('night-bell'), { companion: 'joan' })).lines[0].text;
+  assert.ok(!ferryOpening.includes('나루를 벗어나면'));
 });
 
 test('대사에는 아직 밝히지 않은 말이 없다', () => {

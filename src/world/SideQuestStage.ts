@@ -28,11 +28,12 @@ export function preloadBackwoodSpring(scene: Phaser.Scene): void {
   }
 }
 
-/** 두 물꼬의 상태에 맞춰 샘과 흐르는 물을 갱신한다. */
+/** 두 물꼬의 상태에 맞춰 샘과 흐르는 개울·물풀 자국 원화를 갱신한다. */
 export class BackwoodStage {
   private readonly spring: Phaser.GameObjects.Image;
   private readonly outlets: Record<OutletId, Phaser.GameObjects.Image>;
-  private readonly water: Phaser.GameObjects.Graphics;
+  private readonly streams: Record<OutletId, Phaser.GameObjects.Image[]>;
+  private readonly trails: Phaser.GameObjects.Image[] = [];
   private key = '';
 
   constructor(scene: Phaser.Scene) {
@@ -42,7 +43,50 @@ export class BackwoodStage {
       east: scene.add.image(SPRING_OUTLETS.east.x, SPRING_OUTLETS.east.y, 'backwood-outlet-east-blocked'),
     };
     for (const id of OUTLETS) this.outlets[id].setDepth(SPRING_OUTLETS[id].y).setName(`backwood-outlet-${id}`);
-    this.water = scene.add.graphics().setDepth(-89);
+
+    this.streams = { west: [], east: [] };
+    for (const id of OUTLETS) {
+      const path = OUTLET_STREAMS[id];
+      for (let i = 0; i < path.length - 1; i++) {
+        const a = path[i]!, b = path[i + 1]!;
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const dist = Math.hypot(dx, dy);
+        const angle = Math.atan2(dy, dx);
+        const seg = scene.add.image((a.x + b.x) / 2, (a.y + b.y) / 2, 'backwood-stream-segment')
+          .setDisplaySize(dist + 68, 92)
+          .setRotation(angle)
+          .setFlipY(i % 2 === 1)
+          .setDepth(-89)
+          .setVisible(false)
+          .setName(`backwood-stream-${id}-${i}`);
+        this.streams[id].push(seg);
+      }
+    }
+
+    let idx = 0;
+    for (let i = 0; i < BACKWOOD_TRAIL.length - 1; i++) {
+      const a = BACKWOOD_TRAIL[i]!, b = BACKWOOD_TRAIL[i + 1]!;
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const dist = Math.hypot(dx, dy);
+      const angle = Math.atan2(dy, dx);
+      const count = Math.max(1, Math.round(dist / 230));
+      for (let k = 0; k < count; k++) {
+        const t = (k + 0.5) / count;
+        const wobble = (idx % 2 === 0 ? 1 : -1) * 0.08;
+        const scale = 0.72 + (idx % 3) * 0.07;
+        const offset = (idx % 2 === 0 ? 1 : -1) * 10;
+        const nx = -dy / dist, ny = dx / dist;
+        const decal = scene.add.image(a.x + dx * t + nx * offset, a.y + dy * t + ny * offset, 'backwood-creeper-trail')
+          .setRotation(angle + wobble)
+          .setScale(scale)
+          .setFlipY(idx % 2 === 1)
+          .setAlpha(0.92)
+          .setDepth(-88)
+          .setName(`backwood-trail-${idx}`);
+        this.trails.push(decal);
+        idx++;
+      }
+    }
   }
 
   sync(state: QuestState): void {
@@ -54,29 +98,12 @@ export class BackwoodStage {
     this.key = key;
     this.spring.setTexture(west && east ? 'backwood-spring-flowing' : 'backwood-spring-stagnant')
       .setDisplaySize(SPRING.rx * 2 + 46, SPRING.ry * 2 + 34);
-    const w = this.water.clear();
     for (const id of OUTLETS) {
       const open = id === 'west' ? west : east;
       this.outlets[id].setTexture(`backwood-outlet-${id}-${open ? 'open' : 'blocked'}`).setDisplaySize(114, 80);
-      if (!open) continue;
-      const path = OUTLET_STREAMS[id];
-      for (const [width, color, alpha] of [[70, 0x4c8fae, 0.55], [40, 0x8cc7de, 0.6]] as const) {
-        w.lineStyle(width, color, alpha);
-        w.beginPath();
-        w.moveTo(path[0]!.x, path[0]!.y);
-        for (const p of path.slice(1)) w.lineTo(p.x, p.y);
-        w.strokePath();
-      }
+      for (const seg of this.streams[id]) seg.setVisible(open);
     }
-    if (!trail) return;
-    w.fillStyle(0x3d6a3c, 0.55);
-    for (let i = 0; i < BACKWOOD_TRAIL.length - 1; i++) {
-      const a = BACKWOOD_TRAIL[i]!, b = BACKWOOD_TRAIL[i + 1]!;
-      for (let t = 0.1; t < 1; t += 0.2) {
-        const x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t;
-        w.fillEllipse(x - 18, y, 26, 10).fillEllipse(x + 20, y + 14, 22, 9);
-      }
-    }
+    for (const decal of this.trails) decal.setVisible(trail);
   }
 }
 

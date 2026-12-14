@@ -3,7 +3,7 @@ import { armorTexture } from '../entities/armorAppearance';
 import { DEPTH_UI, VIEW_HEIGHT } from '../config';
 import type { MapId } from '../world/maps';
 import type { Point } from '../story/opening';
-import { restKindForMap } from '../story/restPoints';
+import { restKindForMap, type RestKind } from '../story/restPoints';
 import seatUrl from '../assets/hero/academy/rest/seat.webp?url';
 import seat from '../assets/hero/academy/rest/seat-frames.json';
 import campUrl from '../assets/hero/academy/rest/camp.webp?url';
@@ -23,13 +23,36 @@ export type RestCue = 'room' | 'fire' | 'morning' | 'bell';
 export function preloadRestArt(scene: Phaser.Scene, map: MapId): void {
   const name = restKindForMap(map);
   if (!name) return;
-  const { key, url } = SHEETS[name];
-  if (!scene.textures.exists(key)) scene.load.image(key, url);
+  for (const kind of name === 'sleep' ? ['sleep', 'camp'] as const : [name]) {
+    const { key, url } = SHEETS[kind];
+    if (!scene.textures.exists(key)) scene.load.image(key, url);
+  }
   if (name === 'sleep' && !scene.textures.exists(ROOM_KEY)) scene.load.image(ROOM_KEY, roomUrl);
 }
 
+/** 대화와 쉬기 연출이 같은 앉는 자세와 장비 색을 쓴다. */
+export class RestFigure {
+  readonly image: Phaser.GameObjects.Image;
+
+  constructor(scene: Phaser.Scene, private readonly kind: RestKind, armorStage = 0) {
+    const { key, data } = SHEETS[kind];
+    const texture = scene.textures.get(key);
+    for (const f of data.frames) {
+      if (!texture.has(f.name)) texture.add(f.name, 0, f.x, f.y, f.w, f.h);
+    }
+    const look = armorStage >= 1 && kind !== 'sleep' ? armorTexture(scene, key, data.frames, 'bronze') : key;
+    this.image = scene.add.image(0, 0, look, data.frames[0]!.name);
+  }
+
+  pose(index: number): void {
+    const data = SHEETS[this.kind].data;
+    const frame = data.frames[index]!;
+    this.image.setFrame(frame.name).setOrigin(frame.originX, frame.originY).setScale(150 / data.bodyHeight);
+  }
+}
+
 type RestShot =
-  | { kind: 'seat' | 'camp'; at: Point; overnight?: boolean }
+  | { kind: 'seat' | 'camp'; at: Point; overnight?: boolean; seated?: boolean; flip?: boolean }
   | { kind: 'sleep'; interrupted?: boolean };
 
 interface RestPresentation {
@@ -41,6 +64,7 @@ interface RestPresentation {
 
 /** One short presentation on the render clock. The game scene owns input and saves. */
 export class RestStage {
+  private readonly figure: RestFigure;
   private readonly actor: Phaser.GameObjects.Image;
   private readonly veil: Phaser.GameObjects.Rectangle;
   private readonly room?: Phaser.GameObjects.Image;
@@ -51,13 +75,8 @@ export class RestStage {
   private done = false;
 
   constructor(private readonly scene: Phaser.Scene, private readonly shot: RestShot, private readonly host: RestPresentation) {
-    const { key, data } = SHEETS[shot.kind];
-    const texture = scene.textures.get(key);
-    for (const f of data.frames) {
-      if (!texture.has(f.name)) texture.add(f.name, 0, f.x, f.y, f.w, f.h);
-    }
-    const figureKey = (host.armorStage ?? 0) >= 1 && shot.kind !== 'sleep' ? armorTexture(scene, key, data.frames, 'bronze') : key;
-    this.actor = scene.add.image(0, 0, figureKey, data.frames[0].name).setName('rest-hero-pose');
+    this.figure = new RestFigure(scene, shot.kind, host.armorStage);
+    this.actor = this.figure.image.setName('rest-hero-pose');
     this.veil = scene.add.rectangle(0, 0, 1, VIEW_HEIGHT, 0x091426).setOrigin(0).setScrollFactor(0)
       .setDepth(DEPTH_UI - 1).setAlpha(0).setInteractive().setName('rest-veil');
     if (shot.kind === 'sleep') {
@@ -70,11 +89,11 @@ export class RestStage {
       this.screen.bringToTop(this.veil);
       this.screen.setAlpha(0);
     } else {
-      this.actor.setPosition(shot.at.x, shot.at.y).setDepth(shot.at.y + 1);
+      this.actor.setPosition(shot.at.x, shot.at.y).setDepth(shot.at.y + 1).setFlipX(!!shot.flip);
     }
-    this.paintActor(0);
+    this.figure.pose(shot.kind !== 'sleep' && shot.seated ? 2 : 0);
     this.layout();
-    host.sound(shot.kind === 'camp' ? 'fire' : 'room');
+    if (shot.kind === 'sleep' || !shot.seated) host.sound(shot.kind === 'camp' ? 'fire' : 'room');
   }
 
   layout(): void {
@@ -98,8 +117,9 @@ export class RestStage {
   private updateSeat(overnight: boolean): void {
     const t = this.elapsed;
     const rise = overnight ? 1660 : 850;
-    const pose = t < 140 ? 0 : t < 380 ? 1 : t < rise ? 2 : 3;
-    this.paintActor(pose);
+    const seated = this.shot.kind !== 'sleep' && this.shot.seated;
+    const pose = t >= rise ? 3 : seated || t >= 380 ? 2 : t >= 140 ? 1 : 0;
+    this.figure.pose(pose);
     if (overnight) {
       this.veil.setFillStyle(0x071024).setAlpha(0.90 * Math.min(this.progress(390, 480), 1 - this.progress(1110, 490)));
       if (t >= 1220) this.playCue('morning');
@@ -133,7 +153,7 @@ export class RestStage {
     const w = this.room.displayWidth, h = this.room.displayHeight;
     const left = this.room.x - w / 2, top = this.room.y - h / 2;
     const pose = interrupted ? (t < 1400 ? 0 : 1) : t < 1790 ? 0 : t < 1990 ? 1 : t < 2180 ? 2 : 3;
-    this.paintActor(pose);
+    this.figure.pose(pose);
     // sleep.webp의 취침(pose 0) 원화는 좌상→우하 약 30° 기울어 그려져 있으므로,
     // 수직 침대 축에 맞춰 시계 방향 28° 회전하고 베개 중앙~이불 안쪽에 똑바로 눕도록 정렬한다.
     this.actor.setAngle(pose === 0 ? 28 : 0);
@@ -154,12 +174,6 @@ export class RestStage {
       .fillTriangle(left + 0.257 * w, top + 0.24 * h, left + 0.330 * w, top + 0.27 * h, left + 0.581 * w, top + 0.76 * h);
     this.light.fillStyle(0xffe0aa, morning * 0.10)
       .fillTriangle(left + 0.283 * w, top + 0.23 * h, left + 0.326 * w, top + 0.25 * h, left + 0.584 * w, top + 0.72 * h);
-  }
-
-  private paintActor(pose: number): void {
-    const data = SHEETS[this.shot.kind].data;
-    const frame = data.frames[pose];
-    this.actor.setFrame(frame.name).setOrigin(frame.originX, frame.originY).setScale(150 / data.bodyHeight);
   }
 
   private progress(start: number, duration: number): number {

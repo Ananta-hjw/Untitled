@@ -4,12 +4,11 @@ import type { Interactable } from './interactables.ts';
 import type { GameMap, Point } from './maps.ts';
 import type { Obstacle } from './obstacles.ts';
 import type { VillageProp, WillowObjectId } from './villageLayout.ts';
-import { willowTexture } from './willowVillage.ts';
 
 /**
  * 재너미 역참 (4장 메인 2 「역참의 정보상」, docs/story-chapter4.md).
  * 피난민 야영지 동쪽, 고개 너머의 역참 마을. 행렬이 며칠 머물며 숨을 고른다.
- * 역참과 주막에는 전용 바깥 그림을 쓴다. 주막 안과 뒷방은 별도의 바닥과 가구로 구성한다.
+ * 역참·주막·약방·마구간·민가 모두 전용 바깥 그림을 쓴다. 주막 안과 뒷방은 별도의 바닥과 가구로 구성한다.
  *
  *  - 서쪽: 피난민 야영지로 돌아가는 길, 행렬의 수레가 처음 서는 마당(CART_ARRIVALS).
  *  - 가운데 위: 역참(고드), 그 오른쪽 주막. 둘 사이 뒤쪽 비탈길이 전령 초소 언덕으로 오른다(메인 2의 3단락부터).
@@ -34,10 +33,17 @@ export const STATION_CART_WIDTH = 270;
 /** 수레가 막는 자리 */
 export const stationCartFootprint = (p: Point) => ({ x: p.x, y: p.y - 30, rx: Math.round(STATION_CART_WIDTH * .42), ry: 40 });
 
-/** 그림의 세로/가로 비율 (src/assets/maps/willow-village/objects.json) */
-type StationBuildingId = WillowObjectId | 'jaeneomi-apothecary';
-const ASPECT: Partial<Record<StationBuildingId, number>> = {
-  'willow-station': 680 / 1024, 'willow-inn': 755 / 1024, 'willow-store': 742 / 1024, 'jaeneomi-apothecary': 745 / 1024, 'willow-house': 736 / 1024,
+/** 건물 원화의 세로/가로 비율 */
+type StationBuildingId = Extract<WillowObjectId, 'willow-station' | 'willow-inn' | 'willow-store' | 'willow-house'> | 'jaeneomi-apothecary';
+const ASPECT: Record<StationBuildingId, number> = {
+  'willow-station': 792 / 1210, 'willow-inn': 852 / 1083, 'willow-store': 665 / 1024, 'jaeneomi-apothecary': 745 / 1024, 'willow-house': 735 / 1024,
+};
+const STATION_BUILDING_TEXTURE: Record<StationBuildingId, string> = {
+  'willow-station': 'jaeneomi-station-building',
+  'willow-inn': 'jaeneomi-tavern-building',
+  'jaeneomi-apothecary': 'jaeneomi-apothecary',
+  'willow-store': 'jaeneomi-stable-building',
+  'willow-house': 'jaeneomi-cottage-building',
 };
 
 interface StationBuilding { id: StationBuildingId; label: string; x: number; y: number; width: number }
@@ -63,8 +69,7 @@ const tree = (frame: 'oak' | 'pine', x: number, y: number, width: number): Villa
 const PROPS: VillageProp[] = [
   ...STATION_BUILDINGS.map((b): VillageProp => ({
     frame: b.id,
-    texture: b.id === 'jaeneomi-apothecary' ? b.id : b.id === 'willow-station' ? 'jaeneomi-station-building'
-      : b.id === 'willow-inn' ? 'jaeneomi-tavern-building' : willowTexture(b.id),
+    texture: STATION_BUILDING_TEXTURE[b.id],
     x: b.x, y: b.y, width: b.width, ...(b.label ? { label: b.label } : {}),
   })),
   tree('pine', 900, 260, 240), tree('pine', 1350, 230, 230), tree('pine', 2750, 250, 240), tree('pine', 3250, 420, 230),
