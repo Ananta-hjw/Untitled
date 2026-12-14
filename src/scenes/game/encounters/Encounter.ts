@@ -102,6 +102,8 @@ export interface EncounterHost<E> {
   updateWarning(now: number): void;
   hideWarning(): void;
   hideBossBar(): void;
+  /** 보스 이름 카드 (칭호 위에 큰 이름): 버티기 싸움이 시작될 때 */
+  titleCard(name: string, epithet: string, now: number): void;
   holdoutBar(progress: number, label: string, detail: string): void;
   /** 처음 맞붙는 싸움의 안내 창을 한 번 띄운다 (본 적이 있으면 띄우지 않는다). 띄웠으면 true */
   fightGuide(id: FightGuideId): boolean;

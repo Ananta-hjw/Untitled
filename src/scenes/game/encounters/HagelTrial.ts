@@ -6,6 +6,7 @@
 // 진행 막대가 차고 시온이 수레 앞 표시에 서면 수레가 서리로 흩어지고 짧은 연출 뒤 처치 사건을 기록한다.
 import { insideArena } from '../../../combat/bossArena.ts';
 import { BOSS } from '../../../combat/bossPattern.ts';
+import { HOLDOUT_TITLES } from '../../../combat/bossTitles.ts';
 import { HAGEL, HagelTrialRun, keepWallSide } from '../../../combat/hagelTrial.ts';
 import type { HagelCast, HagelEvent } from '../../../combat/hagelTrial.ts';
 import { hagelGuardSteps, hagelTrialActive } from '../../../story/frostCart.ts';
@@ -123,6 +124,7 @@ export class HagelTrial implements Encounter<Enemy> {
     const host = this.host;
     this.run = new HagelTrialRun(now);
     const hagel = this.hagel = host.spawnStory('hagel', HAGEL_RISE.x, HAGEL_RISE.y, HAGEL.level);
+    host.titleCard(HAGEL.name, HOLDOUT_TITLES['hagel-trial'].epithet, now);
     // 쓰러뜨릴 수 없다: 무엇에 맞아도 체력이 깎이지 않는다.
     hagel.character.hpFloor = hagel.character.maxHp;
     hagel.setContactRule(hero => {

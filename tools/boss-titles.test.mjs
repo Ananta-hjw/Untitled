@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BOSS_CARD, BOSS_FINALE, BOSS_TITLES, BREAK_CUT_IN, bossTitle, cardAlpha, letterboxAmount,
+  BOSS_CARD, BOSS_FINALE, BOSS_TITLES, HOLDOUT_TITLES, BREAK_CUT_IN, bossTitle, cardAlpha, letterboxAmount,
 } from '../src/combat/bossTitles.ts';
 
 test('보스 칭호는 중간 보스면 싸움 이름으로, 습격 보스면 몬스터 종류로 찾는다', () => {
@@ -13,6 +13,13 @@ test('보스 칭호는 중간 보스면 싸움 이름으로, 습격 보스면 �
   assert.equal(bossTitle('slime'), undefined);
 });
 
+test('버티기 싸움의 칭호는 이름 카드에만 쓰고 보스 종류로는 찾지 않는다', () => {
+  assert.equal(HOLDOUT_TITLES['mist-holdout'].epithet, '그리움을 실로 잣는 안개');
+  assert.equal(HOLDOUT_TITLES['hagel-trial'].epithet, '눈보라를 거느린 무너지지 않는 성벽');
+  assert.equal(bossTitle('mist-weaver'), undefined);
+  assert.equal(bossTitle('hagel'), undefined);
+});
+
 test('보스 칭호에는 마무리 대사가 없고 칭호만 있다', () => {
   for (const [id, title] of Object.entries(BOSS_TITLES)) {
     assert.ok(title.epithet.length > 0, id);
@@ -21,8 +28,8 @@ test('보스 칭호에는 마무리 대사가 없고 칭호만 있다', () => {
 });
 
 test('칭호에는 아직 밝히지 않은 말이 없다', () => {
-  const words = ['이오르하', '균열', '공허', '태초'];
-  for (const [id, title] of Object.entries(BOSS_TITLES)) {
+  const words = ['이오르하', '균열', '공허', '태초', '바르덴', '수호'];
+  for (const [id, title] of [...Object.entries(BOSS_TITLES), ...Object.entries(HOLDOUT_TITLES)]) {
     for (const word of words) assert.ok(!title.epithet.includes(word), `${id}: ${word}`);
   }
 });

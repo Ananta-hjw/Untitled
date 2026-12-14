@@ -1506,6 +1506,7 @@ export class GameScene extends Phaser.Scene {
       updateWarning: now => this.bossHud?.updateWarning(now),
       hideWarning: () => this.bossHud?.hideWarning(),
       hideBossBar: () => this.bossHud?.hideBar(),
+      titleCard: (name, epithet, now) => this.bossHud?.showTitleCard(name, epithet, now),
       holdoutBar: (progress, label, detail) => this.bossHud?.setHoldout(progress, label, detail),
       fightGuide: id => this.showFightGuide(id),
       flash: (color, alpha, ms) => this.impacts.screenFlash(color, alpha, ms),

@@ -5,6 +5,7 @@
 // 규칙은 순수 combat/holdout.ts, 본체를 베어 흩는 일과 고치 베기는 장면의 칼 판정이 맡는다.
 import { insideArena } from '../../../combat/bossArena.ts';
 import { BOSS } from '../../../combat/bossPattern.ts';
+import { HOLDOUT_TITLES } from '../../../combat/bossTitles.ts';
 import { holdoutActive } from '../../../story/chapterTwo.ts';
 import { HOLDOUT_ARENA } from '../../../world/mistIsland.ts';
 import type { Enemy } from '../../../combat/Enemy';
@@ -106,6 +107,7 @@ export class MistHoldoutFight<E> implements Encounter<E> {
     if (!started) return;
     this.run = started.run;
     this.caster = started.caster;
+    this.host.titleCard('안개를 잣는 자', HOLDOUT_TITLES['mist-holdout'].epithet, now);
   }
 
   private fail(failure: HoldoutFailure): void {

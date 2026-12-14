@@ -210,6 +210,7 @@ function fakeHost(mapId, quests, options = {}) {
     updateWarning: () => {},
     hideWarning: () => host.hud.push('hide'),
     hideBossBar: () => host.hud.push('hide-bar'),
+    titleCard: (name, epithet) => host.hud.push(`card ${name} ${epithet}`),
     holdoutBar: (progress, label) => host.hud.push(`bar ${progress} ${label}`),
     guides: [],
     fightGuide: id => { host.guides.push(id); return true; },

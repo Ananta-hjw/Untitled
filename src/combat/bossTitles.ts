@@ -33,6 +33,17 @@ export const BOSS_TITLES: Readonly<Record<BossTitleId, BossTitle>> = {
   },
 };
 
+/** 쓰러뜨리지 않는 버티기 싸움의 칭호. 경고 띠에는 할 일을 그대로 두고, 싸움이 시작될 때 이름 카드로만 띄운다.
+ * 보스가 죽지 않으므로 격파 카드는 없고, bossTitle()로는 찾지 않는다. */
+export type HoldoutTitleId = 'mist-holdout' | 'hagel-trial';
+
+export const HOLDOUT_TITLES: Readonly<Record<HoldoutTitleId, BossTitle>> = {
+  // 2장: 그리운 사람의 목소리와 모습으로 사람들을 홀려 고치에 감아 둔 안개섬의 상급 권속.
+  'mist-holdout': { epithet: '그리움을 실로 잣는 안개' },
+  // 4장: 성벽 같은 방패를 진 거인 사령관. 눈보라 한가운데서 흔들림 없이 길을 막아선다.
+  'hagel-trial': { epithet: '눈보라를 거느린 무너지지 않는 성벽' },
+};
+
 /** 보스 칭호를 찾는다: 중간 보스면 그 싸움의 이름으로, 아니면 몬스터 종류로. 없으면 undefined */
 export function bossTitle(key: string | undefined, midBoss?: MidBossId): BossTitle | undefined {
   const id = midBoss ?? key;
