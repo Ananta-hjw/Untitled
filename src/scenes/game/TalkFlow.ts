@@ -4,7 +4,7 @@ import type { SkillId } from '../../entities/skills.ts';
 import type { DialogueLine } from '../../story/dialogues.ts';
 import type { InspectSpot, QuestDef, QuestState, TalkResult } from '../../story/quests.ts';
 import type { RestPointId } from '../../story/restPoints.ts';
-import type { CampfireScript, CampfireTalkId } from '../../story/campfireTalks.ts';
+import type { CampfireLine, CampfireScript, CampfireTalkId } from '../../story/campfireTalks.ts';
 import type { TalkOffer } from '../../story/talkOffers.ts';
 import type { TalkScene } from '../../story/talkScenes.ts';
 import { talkPlan, type TalkConversation, type TalkStep, type TalkTarget } from '../../story/talkPlan.ts';
@@ -64,6 +64,9 @@ export interface TalkHost<T extends TalkTarget, P extends TalkPerson> {
   rest(point: RestPointId): void;
   /** 이 쉼터에서 잠들기 전에 나눌 모닥불 대화 (없으면 undefined, story/campfireTalks.ts가 고른다) */
   campfire(point: RestPointId): { readonly id: CampfireTalkId; readonly script: CampfireScript } | undefined;
+  openCampfire(point: RestPointId, id: CampfireTalkId): void;
+  campfireLine(line: CampfireLine): void;
+  campfireChoice(): void;
   /** 모닥불 대화를 다 봤다 (고른 대답과 함께 남긴다) */
   campfireSeen(id: CampfireTalkId, answer?: string): void;
   healAtClinic(): void;
@@ -247,20 +250,25 @@ export class TalkFlow<T extends TalkTarget, P extends TalkPerson> {
   /** 모닥불 대화: 앞줄 → (두 갈래 선택 → 고른 갈래) → 뒷줄, 다 보면 기록을 남기고 쉬기로 넘어간다. */
   private campfireTalk(point: RestPointId, id: CampfireTalkId, script: CampfireScript): void {
     const host = this.host;
+    host.openCampfire(point, id);
+    const show = (lines: readonly CampfireLine[], next: () => void) => {
+      host.showLines(lines, next, index => host.campfireLine(lines[index]!));
+    };
     const finish = (answer?: string) => {
       host.campfireSeen(id, answer);
       host.rest(point);
     };
     const tail = (answer?: string) => {
-      if (script.tail && script.tail.length > 0) host.showLines(script.tail, () => finish(answer));
+      if (script.tail?.length) show(script.tail, () => finish(answer));
       else finish(answer);
     };
-    host.showLines(script.lines, () => {
+    show(script.lines, () => {
       const choice = script.choice;
       if (!choice) { tail(); return; }
+      host.campfireChoice();
       const [first, second] = choice.options;
-      host.choose(() => host.showLines(first.lines, () => tail(first.answer)), campfireChoicePrompt(choice),
-        () => host.showLines(second.lines, () => tail(second.answer)));
+      host.choose(() => show(first.lines, () => tail(first.answer)), campfireChoicePrompt(choice),
+        () => show(second.lines, () => tail(second.answer)));
     });
   }
 

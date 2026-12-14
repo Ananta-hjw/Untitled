@@ -1,0 +1,41 @@
+{
+  "bodyHeight": 308,
+  "frames": [
+    {
+      "name": "hold",
+      "x": 0,
+      "y": 0,
+      "w": 256,
+      "h": 256,
+      "originX": 0.5,
+      "originY": 0.9375
+    },
+    {
+      "name": "wipe",
+      "x": 256,
+      "y": 0,
+      "w": 256,
+      "h": 256,
+      "originX": 0.5,
+      "originY": 0.9375
+    },
+    {
+      "name": "look",
+      "x": 0,
+      "y": 256,
+      "w": 256,
+      "h": 256,
+      "originX": 0.5,
+      "originY": 0.9375
+    },
+    {
+      "name": "lower",
+      "x": 256,
+      "y": 256,
+      "w": 256,
+      "h": 256,
+      "originX": 0.5,
+      "originY": 0.9375
+    }
+  ]
+}

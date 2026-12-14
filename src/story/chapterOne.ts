@@ -72,7 +72,7 @@ function lineaCareNpcs(state: QuestState): NpcDef[] {
   const bedside = at(clinic ? [545, 490] : [1150, 830]);
   const patient: NpcDef = {
     ...NPCS.find(n => n.id === 'linea')!, ...body, inside, wander: undefined,
-    storyAction: action, shadow: false, labelOffset: clinic ? 75 : 200,
+    storyAction: action, shadow: false, labelOffset: clinic ? 75 : 153,
     depthOffset: clinic ? at([340, 515]).y - body.y : 0,
     talkOffsetX: bedside.x - body.x, talkOffset: bedside.y - body.y,
   };

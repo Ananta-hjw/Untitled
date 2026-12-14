@@ -134,6 +134,7 @@ import { OPENING_SAVE_KEY, shouldPlayOpening } from '../story/opening';
 import { FESTIVAL_SAVE_KEY, festivalNpcs, shouldPlayFestival } from '../story/festival';
 import { preloadFestival } from './FestivalStage';
 import { preloadRestArt } from './RestStage';
+import { campfirePartner, preloadCampfireArt } from './game/cutscenes/CampfireStage';
 import { spacingStepScale } from '../combat/spacing';
 import { afterglowApplies, afterglowSpot, arenaCenterSpot, wakeLines, type AfterglowSave } from '../story/afterglow';
 import { CAMPFIRE_SAVE_KEY, campfireTalk, markCampfireSeen, parseCampfireSave, serializeCampfireSave, type CampfireContext } from '../story/campfireTalks';
@@ -748,6 +749,7 @@ export class GameScene extends Phaser.Scene {
     this.encounters.choose(this.mapId, this.quests);
     preloadHeroSprite(this);
     preloadRestArt(this, this.mapId);
+    preloadCampfireArt(this, this.mapId);
     if (this.playFestival) {
       preloadFestival(this);
       preloadNpcStoryActions(this, 'sia', false, new Set([SIA_UNLIT_LANTERN]));
@@ -882,6 +884,7 @@ export class GameScene extends Phaser.Scene {
       this.game.events.off(Phaser.Core.Events.HIDDEN, this.openPause, this);
       this.ui.destroy();
       this.registry.set('quick-item-cooldown', this.economy.useCarryMs(this.now));
+      this.transitions.closeCampfire(false);
       this.stages.destroy();
       this.encounters.destroy();
       this.resetState();
@@ -1813,6 +1816,19 @@ export class GameScene extends Phaser.Scene {
         const talk = campfireTalk(ctx);
         return talk ? { id: talk.id, script: talk.script(ctx) } : undefined;
       },
+      openCampfire: (point, id) => {
+        const partnerId = campfirePartner(id);
+        this.transitions.openCampfire(point, id, {
+          hero: this.player,
+          partner: partnerId === this.companionId ? this.companion : partnerId ? this.npcById(partnerId) : undefined,
+          armorStage: armorAppearanceStage(this.character.gear),
+          sound: cue => this.combatAudio.playRestCue(cue),
+          followHero: () => this.cameras.main.startFollow(this.player, true, 0.12, 0.12, 0, CAMERA_FOLLOW_OFFSET_Y),
+          walkable: (x, y) => this.walkArea.contains(x, y),
+        });
+      },
+      campfireLine: line => this.transitions.campfireLine(line),
+      campfireChoice: () => this.transitions.campfireChoice(),
       campfireSeen: (id, answer) => {
         const save = parseCampfireSave(this.storage?.getItem(CAMPFIRE_SAVE_KEY) ?? null);
         try {
@@ -3613,6 +3629,7 @@ export class GameScene extends Phaser.Scene {
   private restWithPresentation(id: RestPointId): void {
     if (this.traveling) return;
     if (!canRest(this.quests)) {
+      this.transitions.closeCampfire();
       this.hud.showCallout('지금은 쉴 때가 아니야');
       return;
     }

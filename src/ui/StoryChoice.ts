@@ -33,6 +33,7 @@ export class StoryChoice {
   private cancelCallback?: () => void;
   private width = 0;
   private hasSummary = false;
+  private campfire = false;
 
   constructor(scene: Phaser.Scene, private readonly onClose: () => void) {
     this.scene = scene;
@@ -56,6 +57,7 @@ export class StoryChoice {
     this.callback = callback;
     this.cancelCallback = onCancel;
     this.hasSummary = !!prompt.summary;
+    this.campfire = prompt.presentation === 'campfire';
     this.title.setText(prompt.title ?? '확인');
     this.text.setText(prompt.text);
     this.summary.setText(prompt.summary ?? '');
@@ -65,6 +67,7 @@ export class StoryChoice {
     this.picks = [];
     for (const object of this.objects()) object.setVisible(true);
     this.summary.setVisible(this.hasSummary);
+    this.hint.setVisible(!this.campfire);
     for (const button of this.options) button.setVisible(false);
     this.layout(this.width || this.scene.scale.gameSize.width);
   }
@@ -79,6 +82,7 @@ export class StoryChoice {
     this.callback = this.picks[0].onPick;
     this.cancelCallback = undefined;
     this.hasSummary = false;
+    this.campfire = false;
     this.title.setText(title);
     this.text.setText('');
     this.hint.setText(hint);
@@ -122,6 +126,13 @@ export class StoryChoice {
     this.shade.setSize(width, VIEW_HEIGHT);
     this.shade.input?.hitArea.setSize(width, VIEW_HEIGHT);
     if (!this.isOpen) return;
+    this.shade.setFillStyle(0x080604, this.campfire ? 0.17 : 0.72);
+    if (this.campfire) {
+      this.layoutCampfire(width);
+      return;
+    }
+    this.title.setFontSize(34);
+    this.text.setFontSize(23);
     const w = Math.min(860, width - 80), left = (width - w) / 2, top = 88, height = 544;
     const g = this.panel;
     drawMenuFrame(g, left, top, w, height);
@@ -149,6 +160,17 @@ export class StoryChoice {
       placeMenuButton(g, this.no, left + 36 + buttonWidth / 2, top + 474, buttonWidth, 72, 'quiet');
       placeMenuButton(g, this.yes, left + 52 + buttonWidth + buttonWidth / 2, top + 474, buttonWidth, 72, 'primary');
     }
+  }
+
+  /** 질문을 화면 아래에 두어 선택하는 동안에도 불가의 인물을 가리지 않는다. */
+  private layoutCampfire(width: number): void {
+    const w = Math.min(760, width - 48), left = (width - w) / 2, top = VIEW_HEIGHT - 199;
+    drawMenuFrame(this.panel, left, top, w, 175);
+    this.title.setFontSize(24).setPosition(left + 27, top + 20);
+    this.text.setFontSize(20).setWordWrapWidth(w - 54).setPosition(left + 27, top + 56);
+    const buttonWidth = (w - 66) / 2;
+    placeMenuButton(this.panel, this.yes, left + 26 + buttonWidth / 2, top + 125, buttonWidth, 56, 'primary');
+    placeMenuButton(this.panel, this.no, left + 40 + buttonWidth * 1.5, top + 125, buttonWidth, 56, 'primary');
   }
 
   private objects(): Phaser.GameObjects.Components.Visible[] {

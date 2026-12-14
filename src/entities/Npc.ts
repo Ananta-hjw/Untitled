@@ -686,7 +686,7 @@ export class Npc extends Phaser.GameObjects.Container {
   private showActionFrame(action: StoryAction, index: number, flip: boolean): void {
     const f = action.frames[index]!;
     this.figure.setAlpha(1).setY(0).setTexture(action.key, f.name).setFlipX(flip).setOrigin(flip ? 1 - f.originX : f.originX, f.originY)
-      .setScale(this.def.height / action.bodyHeight);
+      .setScale((action.referenceHeight ?? this.def.height) / action.bodyHeight);
   }
 
   private showFrame(pose: number, combatWalk = false): void {
@@ -706,7 +706,7 @@ export class Npc extends Phaser.GameObjects.Container {
       if (action) {
         const frame = action.frames[Math.floor(this.sleepElapsed * action.fps / 1000) % action.frames.length];
         this.figure.setTexture(action.key, frame.name).setFlipX(false)
-          .setOrigin(frame.originX, frame.originY).setScale(this.def.height / action.bodyHeight);
+          .setOrigin(frame.originX, frame.originY).setScale((action.referenceHeight ?? this.def.height) / action.bodyHeight);
         return;
       }
       const f = innSleepFrames.frames[Math.floor(this.sleepElapsed * innSleepFrames.fps / 1000) % innSleepFrames.frames.length];

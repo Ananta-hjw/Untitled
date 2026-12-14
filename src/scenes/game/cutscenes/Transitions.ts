@@ -10,6 +10,8 @@ import { EAST_BANK_ARRIVAL } from '../../../world/eastBank';
 import { ISLAND_SHEETS, placeRescuePassengers, registerMistIslandArt } from '../../../world/mistIslandArt';
 import { JOAN_SOLO_ROW } from '../../../world/stages/willowVillage';
 import { RestStage, type RestCue } from '../../RestStage';
+import type { CampfireLine, CampfireTalkId } from '../../../story/campfireTalks';
+import { CampfireStage, type CampfireView } from './CampfireStage';
 import { AwakenStage } from '../../AwakenStage';
 
 /** 아침 자막의 글과, 건너는 배를 그릴지 */
@@ -61,6 +63,7 @@ export class Transitions {
   restStage?: RestStage;
   /** 쓰러진 뒤 깨어나기 연출 (그동안 게임이 멈춘다) */
   awakenStage?: AwakenStage;
+  private campfireStage?: CampfireStage;
 
   constructor(host: TransitionHost) {
     this.host = host;
@@ -73,6 +76,7 @@ export class Transitions {
 
   /** 쉬기·깨어나기 연출을 한 프레임 돌린다. 연출이 있으면 true(그 프레임의 게임은 멈춘다). */
   update(step: number): boolean {
+    this.campfireStage?.update(step);
     if (this.restStage) {
       this.restStage.update(step);
       return true;
@@ -87,6 +91,22 @@ export class Transitions {
   layout(): void {
     this.restStage?.layout();
     this.awakenStage?.layout();
+    this.campfireStage?.layout();
+  }
+
+  openCampfire(point: RestPointId, id: CampfireTalkId, view: CampfireView): void {
+    this.closeCampfire();
+    this.host.hideControls();
+    this.host.holdHero();
+    this.campfireStage = new CampfireStage(this.host.scene, point, id, view);
+  }
+
+  campfireLine(line: CampfireLine): void { this.campfireStage?.line(line); }
+  campfireChoice(): void { this.campfireStage?.waitForAnswer(); }
+
+  closeCampfire(restore = true): void {
+    this.campfireStage?.destroy(restore);
+    this.campfireStage = undefined;
   }
 
   /**
@@ -194,8 +214,11 @@ export class Transitions {
     host.holdHero();
     host.setTraveling(true);
     const point = REST_POINTS[id];
-    const pose = point.kind === 'seat' ? { kind: 'seat' as const, at: { x: HOME_BED_SPOT.x, y: HOME_BED_SPOT.y - 12 } }
-      : point.kind === 'camp' ? { kind: 'camp' as const, at: point.at, overnight: options.overnight }
+    const seated = !!this.campfireStage;
+    if (point.kind === 'sleep') this.closeCampfire();
+    const flip = this.campfireStage?.handoff();
+    const pose = point.kind === 'seat' ? { kind: 'seat' as const, at: { x: HOME_BED_SPOT.x, y: HOME_BED_SPOT.y - 12 }, seated, flip }
+      : point.kind === 'camp' ? { kind: 'camp' as const, at: point.at, overnight: options.overnight, seated, flip }
       : { kind: 'sleep' as const, interrupted: options.interrupted };
     if (pose.kind !== 'sleep') hero.setVisible(false);
     this.restStage = new RestStage(host.scene, pose, {
@@ -204,6 +227,7 @@ export class Transitions {
       recover: progress => host.showRecovery(Math.round(hp + (hero.hp - hp) * progress), Math.round(internal * (1 - progress))),
       finish: () => {
         this.restStage = undefined;
+        this.closeCampfire();
         hero.setVisible(true);
         host.setTraveling(false);
         host.resume();
