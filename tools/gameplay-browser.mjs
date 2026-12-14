@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 // 맵 크기·좌표는 게임 코드에서 그대로 가져온다(맵을 넓히거나 줄여도 기대값이 따라간다).
 import { ENEMY, PLAYER, WORLD_HEIGHT, WORLD_WIDTH } from '../src/config.ts';
+import { HOUND_BREATH } from '../src/combat/monsterTypes.ts';
 import { mapLength } from '../src/world/mapScale.ts';
 import { PLAYER_SPAWN } from '../src/world/villageLayout.ts';
 import { QUESTS, serializeQuests } from '../src/story/quests.ts';
@@ -62,6 +63,8 @@ async function evaluate(expression, timeoutMs = 30000) {
 /** guide: 초반 전투 가이드 창을 그대로 둔다. 기본은 모두 본 것으로 적어 다른 테스트를 막지 않게 한다. */
 /** 모든 안내(전투 가이드 카드·범위 보기·보스전 전투 가이드)의 id. 새 안내가 생겨도 여기서 저절로 따라온다. */
 const ALL_GUIDES = [...LESSONS.map((l) => l.id), ...RANGE_HINTS.map((h) => h.id), ...Object.keys(FIGHT_GUIDES)];
+/** 시온 몸 그림은 갑옷 단계에 따라 원래 시트를 다른 팔레트로 칠한 복사본(…-base-match, …-bronze)으로 그려진다. 어느 시트인지만 볼 때 쓴다. */
+const baseSheet = (key) => key.replace(/-(?:base-match|bronze)$/, '');
 
 async function load(map = 'south-field', { guide = false } = {}) {
   // 긴 전체 실행의 끝무렵에는 헤드리스 Chromium에서 새 페이지가 가끔 아주 느리게(1초에 1프레임 남짓) 돌아
@@ -4998,7 +5001,7 @@ test('검 막기 자세는 여섯 방향에서 장착 검을 들어 올리고 �
       s.comboStage=0;s.comboExpiresAt=0;s.nextAttackAt=0;
       h.setWeapon('iron-sword');s.startAttack(s.now,dx,dy);s.blockButton.pressed=true;
       s.updatePlayer(s.now,0);s.drawShield(s.now);
-      const name=h.image.frame.name,texture=h.image.texture.key,mirror=h.image.scaleX<0;
+      const name=h.image.frame.name,texture=h.image.texture.key.replace(/-(?:base-match|bronze)$/,''),mirror=h.image.scaleX<0;
       const lengths=[];for(let i=0;i<5;i++){h.advance(20);s.now+=20;s.drawShield(s.now);const b=h.getBlade();lengths.push(Math.hypot(b.tip.x-b.base.x,b.tip.y-b.base.y));}
       const blade=h.getBlade(),raised=blade.tip.y<blade.base.y&&(blade.tip.x-blade.base.x)*dx>0;
       const tilt=Math.atan2(Math.abs(blade.tip.x-blade.base.x),Math.abs(blade.tip.y-blade.base.y))*180/Math.PI;
@@ -5017,7 +5020,7 @@ test('검 막기 자세는 여섯 방향에서 장착 검을 들어 올리고 �
       const contact=contacts.at(-1),error=Math.hypot(contact.x-deflectBlade.base.x-dvx*.55,contact.y-deflectBlade.base.y-dvy*.55);
       const aligned=contact.crescentAngle!==undefined&&Math.abs(Math.sin(contact.crescentAngle-Math.atan2(dvy,dvx)))<.001;
       // 정밀 패링 뒤 막기 자세는 반동(guardPoseUntil)만큼 유지되고 그다음 돌아온다.
-      s.now=Math.max(s.now,s.guardPoseUntil??0)+5;s.updatePlayer(s.now,0);s.drawShield(s.now);const restored=!h.isGuarding&&h.image.texture.key!=='hero-academy-guard';
+      s.now=Math.max(s.now,s.guardPoseUntil??0)+5;s.updatePlayer(s.now,0);s.drawShield(s.now);const restored=!h.isGuarding&&!h.image.texture.key.startsWith('hero-academy-guard');
       runs.push({facing,name,texture,mirror,raised,slanted,gripDistance,fistVisible,held,wood,lengths,error,aligned,chain:contact.chain,shapes:contact.shapes,inwardCount:contact.inwardCount,shadeVisible:contact.shadeVisible,restored,protected:p.hp===hp&&s.parryChain.count>0&&s.counterUntil<=s.now});
     }
     const verticalPoses=[];
@@ -5031,7 +5034,7 @@ test('검 막기 자세는 여섯 방향에서 장착 검을 들어 올리고 �
     h.setWeapon(undefined);s.drawShield(s.now);const empty=h.getBlade();
     const unequipped=!h.weaponFront.visible&&!h.weaponBack.visible&&!h.supportHand.visible&&Math.hypot(empty.tip.x-empty.base.x,empty.tip.y-empty.base.y)===0;
     s.dodgeButton.pressed=true;s.updatePlayer(s.now,0);s.drawShield(s.now);
-    const dodged=p.dodging&&!h.isGuarding&&h.image.texture.key!=='hero-academy-guard';
+    const dodged=p.dodging&&!h.isGuarding&&!h.image.texture.key.startsWith('hero-academy-guard');
     s.impacts.parryClash=clash;return {runs,unequipped,dodged,verticalPoses};
   })()`);
   assert.deepEqual(result.runs.map(run=>run.chain),[1,2,3,4,1,2]);
@@ -7007,7 +7010,8 @@ test('3장 메인 1에서 흰 꽃 표식과 지팡이 회수, 사냥개 숨결, 
       const c = e.character;
       p.placeAt(c.x - 150, c.y);
       const initialHp = p.hp, x = c.x, y = c.y, frames = new Set();
-      for (let i = 0; i < 59; i++) {
+      // 숨결 준비 시간(HOUND_BREATH.windupMs)이 조정되어도 숨결이 닿고 끝날 때까지 본다.
+      for (let i = 0; i < ${Math.ceil((HOUND_BREATH.windupMs + 304) / 16)}; i++) {
         s.now = 10000 + i * 16;
         e.update(s.now, .016, p, s.walkArea, s.nav, s.onEnemyStrike);
         if (c.sprite.image.texture.key === 'monster-ashen-hound-breath') frames.add(c.sprite.image.frame.name);
@@ -7718,17 +7722,17 @@ test('Phase 3 8방향 달리기: 야외 전속력은 전용 달리기 시트(좌
     s.joystick.vector.set(0, 0);
     return { rightRun, leftRun, downRightRun, upRun, slowWalk };
   })()`);
-  assert.equal(out.rightRun.tex, 'hero-academy-run');
+  assert.equal(baseSheet(out.rightRun.tex), 'hero-academy-run');
   assert.ok(out.rightRun.frame.startsWith('run-right-'), JSON.stringify(out.rightRun));
   assert.ok(out.rightRun.scaleX > 0 && out.rightRun.weaponVisible);
-  assert.equal(out.leftRun.tex, 'hero-academy-run');
+  assert.equal(baseSheet(out.leftRun.tex), 'hero-academy-run');
   assert.ok(out.leftRun.frame.startsWith('run-right-'), JSON.stringify(out.leftRun));
   assert.ok(out.leftRun.scaleX < 0, '좌측 달리기는 좌우 반전');
-  assert.equal(out.downRightRun.tex, 'hero-academy-run');
+  assert.equal(baseSheet(out.downRightRun.tex), 'hero-academy-run');
   assert.ok(out.downRightRun.frame.startsWith('run-down-right-'), JSON.stringify(out.downRightRun));
-  assert.equal(out.upRun.tex, 'hero-academy-run');
+  assert.equal(baseSheet(out.upRun.tex), 'hero-academy-run');
   assert.ok(out.upRun.frame.startsWith('run-up-'), JSON.stringify(out.upRun));
-  assert.equal(out.slowWalk.tex, 'hero-academy-walk', '약입력은 걷기 시트 유지');
+  assert.equal(baseSheet(out.slowWalk.tex), 'hero-academy-walk', '약입력은 걷기 시트 유지');
 });
 
 test('전투·모션 버그 회귀: 민첩 확률 회피 삭제·play 가드 초기화·피격 후 가드 해제·감속 걷기 유지·다중 패링 공격 중 차단·스파크 첫 프레임 회전·포효 상태 정리', async () => {
@@ -7806,7 +7810,7 @@ test('전투·모션 버그 회귀: 민첩 확률 회피 삭제·play 가드 초
   assert.equal(out.multiClearedOnAttack, true);
   assert.equal(out.stillAttackingAfterWindupHit, true);
   assert.equal(out.guardClearedAfterRearHit, true);
-  assert.equal(out.decelTexFromWalk, 'hero-academy-walk', '약입력 걷기 감속 시 달리기 시트로 튀지 않음');
+  assert.equal(baseSheet(out.decelTexFromWalk), 'hero-academy-walk', '약입력 걷기 감속 시 달리기 시트로 튀지 않음');
   assert.equal(out.alignedRotated, true, '스파크 생성 첫 프레임부터 속도 방향 회전');
   assert.equal(out.roarClean, true, '보스 포효 시 가드/회피/블록 입력 깔끔 정리');
 });
