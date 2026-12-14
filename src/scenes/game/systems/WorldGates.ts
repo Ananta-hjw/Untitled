@@ -8,7 +8,7 @@ import { eastPassLadderMap, PASS_LADDER_BOTTOM, PASS_LADDER_BOTTOM_HINT, PASS_LA
 import { FERRY_BACK_GATE_KEY, FERRY_BACK_GATE_PROP, FERRY_GATE_LATCH, ferrySwampShortcutMap, SWAMP_DECK_KEY, SWAMP_DECK_PROP,
   SWAMP_GATE_LATCH } from '../../../world/ferrySwampShortcuts.ts';
 import { FOREST_BRIDGE_LEVER, ROWEN_SHORTCUT_KEY, ROWEN_SHORTCUT_PROP, rowenShortcutMap } from '../../../world/rowenShortcut.ts';
-import { LEGACY_GATE_KEYS, WORLD_GATES_SAVE_KEY, emptyWorldGates, gateOpened, migrateLegacyGates, openGate, parseWorldGates,
+import { LEGACY_GATE_KEYS, WORLD_GATES_SAVE_KEY, crackedWallArtMap, emptyWorldGates, gateOpened, migrateLegacyGates, openGate, parseWorldGates,
   serializeWorldGates, type WorldGateState } from '../../../world/gates.ts';
 
 /** 저장소가 막혀도 이번 실행 동안 열림 기록을 기억해 두는 곳 (장면의 registry) */
@@ -67,6 +67,7 @@ export class WorldGates {
 
   /** 맵에 들어올 때 이미 연 지름길을 연 모양으로 고른다. */
   mapFor(mapId: MapId, map: GameMap, quests: QuestState): GameMap {
+    map = crackedWallArtMap(map, this.state);
     if (mapId === 'east-pass') return eastPassLadderMap(map, this.opened(PASS_LADDER_KEY));
     if (mapId === 'ferry-village' || mapId === 'reed-swamp') {
       return ferrySwampShortcutMap(map, this.ferryBackGateOpened(quests), this.opened(SWAMP_DECK_KEY));
@@ -77,7 +78,7 @@ export class WorldGates {
   /** 서쪽 숲의 통나무 다리 */
   lowerForestBridge(host: WorldGatesHost): void {
     if (!host.map.interactables.includes(FOREST_BRIDGE_LEVER)) return;
-    const opened = rowenShortcutMap(MAPS['west-forest'], true);
+    const opened = rowenShortcutMap(crackedWallArtMap(MAPS['west-forest'], this.state), true);
     if (!this.openPassage(host, opened, ROWEN_SHORTCUT_PROP, FOREST_BRIDGE_LEVER, ROWEN_SHORTCUT_KEY)) return;
     host.callout('통나무 다리를 내렸다 · 남쪽 들판 지름길 개통');
   }

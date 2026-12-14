@@ -34,7 +34,7 @@ const shortcutUrls = import.meta.glob<string>('../assets/maps/rowen-shortcut/*.w
 const ferryShortcutUrls = import.meta.glob<string>('../assets/maps/ferry-swamp-shortcuts/*.webp', {
   eager: true, query: '?url', import: 'default',
 });
-const crackedWallUrls = import.meta.glob<string>('../assets/maps/cracked-walls/*-closed.webp', {
+const crackedWallUrls = import.meta.glob<string>('../assets/maps/cracked-walls/*-{closed,open}.webp', {
   eager: true, query: '?url', import: 'default',
 });
 

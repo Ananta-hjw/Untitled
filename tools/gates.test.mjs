@@ -6,6 +6,7 @@ import {
   openGate, parseWorldGates, serializeWorldGates,
 } from '../src/world/gates.ts';
 import { MAPS } from '../src/world/maps.ts';
+import { WorldGates } from '../src/scenes/game/systems/WorldGates.ts';
 
 test('탐색 능력 넷은 처음에 하나도 없고, 저장했다 불러와도 얻은 것만 남으며 모르는 값은 버린다', () => {
   assert.deepEqual([...parseAbilities(null)], []);
@@ -39,6 +40,20 @@ test('열림 기록은 하나의 저장에 남고, 깨진 값과 모르는 항�
   assert.deepEqual([...dirty.opened], ['east-pass-ladder']);
   assert.deepEqual(parseWorldGates('깨짐'), emptyWorldGates());
   assert.deepEqual(parseWorldGates('{"version":2,"opened":["east-pass-ladder"]}'), emptyWorldGates());
+});
+
+test('세 금 간 벽 원화는 맵에 들어올 때 각 벽의 열림 기록을 따른다', () => {
+  for (const { id } of HIDDEN_GATES) {
+    const map = Object.values(MAPS).find(map => map.props.some(prop => prop.id === id));
+    const closed = new WorldGates(undefined, new Map()).mapFor(map.id, map, {});
+    const session = new Map([['untitled-rpg.world-gates', openGate(emptyWorldGates(), id)]]);
+    const opened = new WorldGates(undefined, session).mapFor(map.id, map, {});
+    const closedProp = closed.props.find(prop => prop.id === id);
+    assert.equal(closedProp.texture, `${id}-closed`);
+    assert.deepEqual(opened.props.find(prop => prop.id === id), { ...closedProp, texture: `${id}-open` });
+    assert.deepEqual(opened.obstacles, closed.obstacles);
+    assert.deepEqual(opened.exits, closed.exits);
+  }
 });
 
 test('예전 지름길 저장 키 네 개는 새 저장으로 옮겨 담고 지운다', () => {

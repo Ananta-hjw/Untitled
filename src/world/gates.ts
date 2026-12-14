@@ -1,4 +1,5 @@
 import type { AbilityId } from '../entities/abilities.ts';
+import type { GameMap } from './maps.ts';
 
 /**
  * 지름길·숨은 구역의 열림 기록 (docs/metroidvania-design.md 6-2).
@@ -87,6 +88,16 @@ export function migrateLegacyGates(state: WorldGateState, read: (key: string) =>
 
 export function gateOpened(state: WorldGateState, id: string): boolean {
   return state.opened.has(id);
+}
+
+/** 저장된 열림 상태에 맞춰 금 간 벽의 원화를 고른다. */
+export function crackedWallArtMap(map: GameMap, state: WorldGateState): GameMap {
+  if (!map.props.some(prop => prop.frame === 'cracked-wall')) return map;
+  return { ...map, props: map.props.map(prop => {
+    if (prop.frame !== 'cracked-wall' || !prop.id) return prop;
+    const texture = `${prop.id}-${gateOpened(state, prop.id) ? 'open' : 'closed'}`;
+    return prop.texture === texture ? prop : { ...prop, texture };
+  }) };
 }
 
 /** 연 기록을 더한 새 상태. 이미 열렸거나 모르는 id면 같은 상태를 돌려준다. */
