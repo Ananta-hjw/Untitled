@@ -30,6 +30,7 @@ const TEX = {
   drop: 'fx-drop',
   star: 'fx-star',
   slash: 'fx-slash',
+  slashInk: 'fx-slash-ink',
   orb: 'fx-orb',
   hurtVignette: 'fx-hurt-vignette',
   scarSlash: 'fx-scar-slash',
@@ -90,10 +91,10 @@ interface GroundScar {
 }
 
 const STYLE: Record<ImpactStrength, { streaks: number; speed: number; flash: number; color: number; ring: boolean }> = {
-  normal: { streaks: 4, speed: 620, flash: 0.56, color: 0xfff1cf, ring: false },
-  crit: { streaks: 6, speed: 740, flash: 0.78, color: 0xffd25a, ring: true },
-  finisher: { streaks: 7, speed: 820, flash: 0.90, color: 0xffb35a, ring: true },
-  counter: { streaks: 8, speed: 900, flash: 1.05, color: 0x9fdcff, ring: true },
+  normal: { streaks: 5, speed: 740, flash: 0.42, color: 0xd6e4f0, ring: false },
+  crit: { streaks: 8, speed: 880, flash: 0.62, color: 0xe6c062, ring: true },
+  finisher: { streaks: 9, speed: 960, flash: 0.72, color: 0xe4864a, ring: true },
+  counter: { streaks: 10, speed: 1040, flash: 0.84, color: 0x7cd8ff, ring: true },
 };
 
 export class ImpactEffects {
@@ -176,36 +177,39 @@ export class ImpactEffects {
     }
   }
 
-  /** 베인 각도 그대로 적 몸을 가르는 날카로운 참격선(Cut Line) + 치명타·반격 시 절제된 보조 섬광 */
+  /** 베인 각도 그대로 적 몸을 가르는 날카로운 먹선 + 백은 참격선(Cut Line) */
   slashCut(x: number, y: number, angle: number, strength: ImpactStrength, now: number): void {
     const color = STYLE[strength].color;
-    const scale = strength === 'counter' ? 1.04 : strength === 'finisher' ? 0.88 : strength === 'crit' ? 0.82 : 0.62;
-    const life = strength === 'normal' ? 85 : 115;
-    this.spawn(TEX.slash, now, { x, y, life, scale0: scale, scale1: scale * 0.22, alpha0: 0.72, tint: 0xffffff, rotation: angle, depthOffset: 406 });
-    this.spawn(TEX.slash, now, { x, y, life: life + 25, scale0: scale * 1.12, scale1: scale * 0.28, alpha0: 0.34, tint: color, rotation: angle, depthOffset: 405 });
+    const scale = strength === 'counter' ? 1.12 : strength === 'finisher' ? 0.96 : strength === 'crit' ? 0.88 : 0.70;
+    const life = strength === 'normal' ? 88 : 122;
+    // 비-가산 먹빛 칼자국을 뒤에 깔아 밝은 낮 맵에서도 공간이 예리하게 베이는 대비를 만든다.
+    this.spawn(TEX.slashInk, now, { x, y, life: life + 18, scale0: scale * 1.06, scale1: scale * 0.32, alpha0: 0.76, tint: 0x0a0d14, rotation: angle, depthOffset: 404 });
+    this.spawn(TEX.slash, now, { x, y, life: life + 22, scale0: scale * 1.14, scale1: scale * 0.24, alpha0: 0.44, tint: color, rotation: angle, depthOffset: 405 });
+    this.spawn(TEX.slash, now, { x, y, life, scale0: scale, scale1: scale * 0.16, alpha0: 0.92, tint: 0xffffff, rotation: angle, depthOffset: 406 });
     if (strength === 'crit' || strength === 'counter') {
-      this.spawn(TEX.star, now, { x, y, life: 110, scale0: scale * 0.46, scale1: 0.14, alpha0: 0.58, tint: strength === 'counter' ? 0xc2f0ff : 0xffe478, rotation: angle, spin: 0.5, depthOffset: 407 });
+      this.spawn(TEX.star, now, { x, y, life: 105, scale0: scale * 0.42, scale1: 0.10, alpha0: 0.68, tint: strength === 'counter' ? 0xb4ecff : 0xf0cf74, rotation: angle, spin: 0.35, depthOffset: 407 });
     }
   }
 
-  /** 물안개·공명 검호 끝자락에서 흩날리는 맑은 잔광 입자 (오리식 경쾌한 흐름감) */
+  /** 검호 끝자락에서 흩날리는 극세 강철 불티(둥근 방울 대신 날카로운 바늘 파편) */
   slashMistSparks(x: number, y: number, dirX: number, dirY: number, color: number, count: number, now: number): void {
     const base = Math.atan2(dirY, dirX);
-    const trimmed = Math.max(1, Math.ceil(count * 0.65));
+    const trimmed = Math.max(1, Math.ceil(count * 0.7));
     for (let i = 0; i < trimmed; i++) {
-      const a = base + (Math.random() - 0.5) * 1.25;
-      const sp = 100 + Math.random() * 160;
-      this.spawn(TEX.orb, now, {
-        x: x + (Math.random() - 0.5) * 14,
-        y: y + (Math.random() - 0.5) * 14,
+      const a = base + (Math.random() - 0.5) * 1.05;
+      const sp = 220 + Math.random() * 260;
+      this.spawn(TEX.streak, now, {
+        x: x + (Math.random() - 0.5) * 12,
+        y: y + (Math.random() - 0.5) * 12,
         vx: Math.cos(a) * sp,
-        vy: Math.sin(a) * sp * 0.75 - 16,
-        life: 120 + Math.random() * 75,
-        scale0: 0.28 + Math.random() * 0.20,
-        scale1: 0.05,
-        alpha0: 0.50,
+        vy: Math.sin(a) * sp * 0.75 - 10,
+        life: 95 + Math.random() * 65,
+        scale0: 0.36 + Math.random() * 0.24,
+        scale1: 0.06,
+        alpha0: 0.72,
         tint: i % 2 === 0 ? 0xffffff : color,
-        drag: 4.8,
+        drag: 5.8,
+        align: true,
         depthOffset: 405,
       });
     }
@@ -1014,8 +1018,8 @@ export class ImpactEffects {
       alpha0: o.alpha0, align: o.align ?? false, rotation: o.rotation ?? 0, spin: o.spin ?? 0,
       depthOffset: o.depthOffset ?? 0, depthOverride: o.depthOverride,
     });
-    // 흙먼지·슬라임 파편·먹빛 인장 바탕은 빛이 아니라서 더하기 합성을 쓰지 않는다.
-    const additive = texture !== TEX.dust && texture !== TEX.drop && texture !== TEX.sealInk;
+    // 흙먼지·슬라임 파편·먹빛 인장/칼자국 바탕은 빛이 아니라서 더하기 합성을 쓰지 않는다.
+    const additive = texture !== TEX.dust && texture !== TEX.drop && texture !== TEX.sealInk && texture !== TEX.slashInk;
     const initRot = o.align && (o.vx || o.vy) ? Math.atan2(o.vy ?? 0, o.vx ?? 0) : (o.rotation ?? 0);
     p.image.setTexture(texture).setTint(o.tint).setRotation(initRot)
       .setBlendMode(additive ? Phaser.BlendModes.ADD : Phaser.BlendModes.NORMAL)
@@ -1038,11 +1042,11 @@ function makeTextures(scene: Phaser.Scene): void {
   };
   radial(TEX.flash, 64, 16, 1.6);
   radial(TEX.dust, 24, 8, 1.2);
-  // 불꽃 한 줄기: 가운데가 굵고 양끝이 가는 마름모
+  // 면도날 스파크 한 줄기: 극도로 가늘고 길게 뻗는 강철 불티
   g.clear().fillStyle(0xffffff, 1).fillPoints([
-    new Phaser.Math.Vector2(0, 4), new Phaser.Math.Vector2(30, 0), new Phaser.Math.Vector2(56, 4), new Phaser.Math.Vector2(30, 8),
+    new Phaser.Math.Vector2(0, 2), new Phaser.Math.Vector2(62, 0), new Phaser.Math.Vector2(96, 2), new Phaser.Math.Vector2(62, 4),
   ], true);
-  g.generateTexture(TEX.streak, 56, 8);
+  g.generateTexture(TEX.streak, 96, 4);
   // 충격파 고리
   g.clear().lineStyle(6, 0xffffff, 0.9).strokeCircle(64, 64, 58).lineStyle(14, 0xffffff, 0.25).strokeCircle(64, 64, 52);
   g.generateTexture(TEX.ring, 128, 128);
@@ -1057,27 +1061,33 @@ function makeTextures(scene: Phaser.Scene): void {
   // 파편 방울
   g.clear().fillStyle(0xffffff, 1).fillCircle(9, 9, 8).fillStyle(0xffffff, 0.5).fillCircle(9, 9, 9);
   g.generateTexture(TEX.drop, 18, 18);
-  // 4방향 십자 별빛(패링 섬광 · 공격 예고 안광)
+  // 4방향 예리한 십자 섬광(패링 섬광 · 공격 예고 안광)
   const s = 64;
   g.clear();
-  g.fillStyle(0xffffff, 0.35).fillCircle(s, s, 22);
-  g.fillStyle(0xffffff, 0.95).fillPoints([
-    new Phaser.Math.Vector2(s, 0), new Phaser.Math.Vector2(s + 9, s - 9),
-    new Phaser.Math.Vector2(s * 2, s), new Phaser.Math.Vector2(s + 9, s + 9),
-    new Phaser.Math.Vector2(s, s * 2), new Phaser.Math.Vector2(s - 9, s + 9),
-    new Phaser.Math.Vector2(0, s), new Phaser.Math.Vector2(s - 9, s - 9),
+  g.fillStyle(0xffffff, 0.28).fillCircle(s, s, 14);
+  g.fillStyle(0xffffff, 0.96).fillPoints([
+    new Phaser.Math.Vector2(s, 0), new Phaser.Math.Vector2(s + 5, s - 5),
+    new Phaser.Math.Vector2(s * 2, s), new Phaser.Math.Vector2(s + 5, s + 5),
+    new Phaser.Math.Vector2(s, s * 2), new Phaser.Math.Vector2(s - 5, s + 5),
+    new Phaser.Math.Vector2(0, s), new Phaser.Math.Vector2(s - 5, s - 5),
   ], true);
-  g.fillStyle(0xffffff, 1).fillCircle(s, s, 10);
+  g.fillStyle(0xffffff, 1).fillCircle(s, s, 6);
   g.generateTexture(TEX.star, s * 2, s * 2);
-  // X자 패링 충돌 빛줄기
+  // 날카롭게 찢어지는 백은 참격선
   g.clear();
-  g.fillStyle(0xffffff, 0.35).fillPoints([
-    new Phaser.Math.Vector2(0, 12), new Phaser.Math.Vector2(90, 2), new Phaser.Math.Vector2(180, 12), new Phaser.Math.Vector2(90, 22),
+  g.fillStyle(0xffffff, 0.34).fillPoints([
+    new Phaser.Math.Vector2(0, 6), new Phaser.Math.Vector2(120, 0.5), new Phaser.Math.Vector2(240, 6), new Phaser.Math.Vector2(120, 11.5),
   ], true);
   g.fillStyle(0xffffff, 1).fillPoints([
-    new Phaser.Math.Vector2(8, 12), new Phaser.Math.Vector2(90, 7), new Phaser.Math.Vector2(172, 12), new Phaser.Math.Vector2(90, 17),
+    new Phaser.Math.Vector2(10, 6), new Phaser.Math.Vector2(120, 3.5), new Phaser.Math.Vector2(230, 6), new Phaser.Math.Vector2(120, 8.5),
   ], true);
-  g.generateTexture(TEX.slash, 180, 24);
+  g.generateTexture(TEX.slash, 240, 12);
+  // 참격선 뒤의 비-가산 먹빛 칼자국(대비 강화)
+  g.clear();
+  g.fillStyle(0xffffff, 0.92).fillPoints([
+    new Phaser.Math.Vector2(0, 8), new Phaser.Math.Vector2(120, 1), new Phaser.Math.Vector2(240, 8), new Phaser.Math.Vector2(120, 15),
+  ], true);
+  g.generateTexture(TEX.slashInk, 240, 16);
   // 공명 흡입 조각 오브
   radial(TEX.orb, 16, 10, 1.8);
   // 바닥 검흔(어두운 패임 + 미세한 잔열)

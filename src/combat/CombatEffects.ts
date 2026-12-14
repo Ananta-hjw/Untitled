@@ -16,14 +16,14 @@ const POTION_GLOW_MS = 840;
 const POTION_MOTES = 13;
 
 const TRAIL_PALETTE: Record<TrailStyle, { outer: number; outerAlpha: number; inner: number; innerAlpha: number; core: number; widthScale: number }> = {
-  stage1: { outer: 0x8ab8d8, outerAlpha: 0.22, inner: 0xdcf0ff, innerAlpha: 0.48, core: 0xf4fbff, widthScale: 0.80 },
-  stage2: { outer: 0x7ac8e6, outerAlpha: 0.26, inner: 0xe6f6ff, innerAlpha: 0.54, core: 0xf8fcff, widthScale: 0.86 },
-  finisher: { outer: 0xf09640, outerAlpha: 0.28, inner: 0xfff0c8, innerAlpha: 0.58, core: 0xfffdf2, widthScale: 0.94 },
-  riposte: { outer: 0x66d4f8, outerAlpha: 0.32, inner: 0xe2f8ff, innerAlpha: 0.62, core: 0xffffff, widthScale: 0.96 },
-  counter: { outer: 0x52bef5, outerAlpha: 0.34, inner: 0xe2f8ff, innerAlpha: 0.66, core: 0xffffff, widthScale: 1.04 },
-  dash: { outer: 0x58d8ff, outerAlpha: 0.32, inner: 0xe8fbff, innerAlpha: 0.64, core: 0xffffff, widthScale: 0.98 },
-  breakFinisher: { outer: 0xff4c3b, outerAlpha: 0.38, inner: 0xffe494, innerAlpha: 0.72, core: 0xffffff, widthScale: 1.18 },
-  resonance: { outer: 0xf0be36, outerAlpha: 0.30, inner: 0xfff4bc, innerAlpha: 0.60, core: 0xfffdf0, widthScale: 0.94 },
+  stage1: { outer: 0x364d68, outerAlpha: 0.34, inner: 0xbdd6eb, innerAlpha: 0.56, core: 0xf4f9ff, widthScale: 0.72 },
+  stage2: { outer: 0x2c4a6b, outerAlpha: 0.38, inner: 0xcce2f5, innerAlpha: 0.62, core: 0xffffff, widthScale: 0.78 },
+  finisher: { outer: 0x993524, outerAlpha: 0.40, inner: 0xf2cfa0, innerAlpha: 0.66, core: 0xfff8eb, widthScale: 0.88 },
+  riposte: { outer: 0x2b6488, outerAlpha: 0.42, inner: 0xcceeff, innerAlpha: 0.68, core: 0xffffff, widthScale: 0.90 },
+  counter: { outer: 0x1a5685, outerAlpha: 0.46, inner: 0xd0f0ff, innerAlpha: 0.74, core: 0xffffff, widthScale: 0.98 },
+  dash: { outer: 0x24587c, outerAlpha: 0.40, inner: 0xd4f2ff, innerAlpha: 0.70, core: 0xffffff, widthScale: 0.90 },
+  breakFinisher: { outer: 0xb81d24, outerAlpha: 0.52, inner: 0xffd28a, innerAlpha: 0.78, core: 0xffffff, widthScale: 1.12 },
+  resonance: { outer: 0xb58624, outerAlpha: 0.38, inner: 0xf7e4a8, innerAlpha: 0.66, core: 0xfffdf2, widthScale: 0.88 },
 };
 
 export interface AttackEffect {
@@ -240,8 +240,8 @@ export class CombatEffects {
       for (let i = 0; i <= segs; i++) {
         const local = i / segs;
         const frac = tailFrac + (headFrac - tailFrac) * local;
-        // 앞쪽(local ~ 0.76)이 가장 두껍고 양 끝은 날카로운 초승달 단면
-        const taper = Math.sin(Math.PI * local) ** 0.72 * (0.45 + 0.55 * local);
+        // 앞쪽(local ~ 0.82)이 면도날처럼 예리하게 치우치고 양 끝은 바늘처럼 좁아지는 단면
+        const taper = Math.sin(Math.PI * local) ** 0.58 * (0.28 + 0.72 * local);
         const w = maxWidth * taper;
         outerPts.push(pointAt(frac, radius + radiusOffset));
         innerPts.push(pointAt(frac, Math.max(18, radius + radiusOffset - w)));
@@ -253,15 +253,16 @@ export class CombatEffects {
       g.closePath().fillPath();
     };
 
-    // 1) 안쪽 물안개 본체 → 2) 밝은 공명 중층 → 3) 백은빛 예리한 날 끝 (적 공격 예고가 가리지 않도록 슬림·반투명 유지)
-    drawCrescent(26 * p.widthScale, 2, p.outer, p.outerAlpha);
-    drawCrescent(12 * p.widthScale, 4, p.inner, p.innerAlpha);
-    drawCrescent(4.2 * p.widthScale, 5.5, p.core, 0.72);
+    // 0) 먹남색 강철 음영 바탕 → 1) 강철 외곽 → 2) 백은 중층 → 3) 면도날 코어 (밝은 낮 맵에서도 시퍼렇게 살아나는 대비)
+    drawCrescent(22 * p.widthScale, 1, 0x0b121e, 0.34 * (1 - tear * 0.7));
+    drawCrescent(19 * p.widthScale, 2.5, p.outer, p.outerAlpha);
+    drawCrescent(9.5 * p.widthScale, 4.5, p.inner, p.innerAlpha);
+    drawCrescent(3.0 * p.widthScale, 6, p.core, 0.86);
 
-    // 4) 이중 공명 잔선: 바깥쪽을 따라 살짝 떨어져 흐르는 얇은 물안개 실선(고유 시그니처)
-    const rimAlpha = Math.max(0, (1 - tear) * 0.42);
+    // 4) 이중 공명 잔선: 바깥쪽을 따라 살짝 떨어져 흐르는 극세 백은 칼선
+    const rimAlpha = Math.max(0, (1 - tear) * 0.48);
     if (rimAlpha > 0.05) {
-      g.lineStyle(1.6 * Math.min(1.25, p.widthScale), p.inner, rimAlpha).beginPath();
+      g.lineStyle(1.3 * Math.min(1.2, p.widthScale), p.core, rimAlpha).beginPath();
       for (let i = 0; i <= segs; i++) {
         const local = i / segs;
         const frac = tailFrac + (headFrac - tailFrac) * local;

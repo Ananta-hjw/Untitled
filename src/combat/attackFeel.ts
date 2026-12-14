@@ -106,17 +106,17 @@ export function attackZoomPeak(
 }
 
 /**
- * 데미지 숫자의 탄성 팝인 배율과 알파.
- * t ∈ [0, 1]: 초반 0~0.16 구간에서 크게 튀었다가 탄성 있게 안착하고, 끝 0.72~1에서 사라진다.
+ * 데미지 숫자의 예리한 스냅 팝인 배율과 알파.
+ * t ∈ [0, 1]: 초반 0~0.09 구간에서 짧고 날카롭게 찍힌 뒤 안착하고, 끝 0.72~1에서 사라진다.
  */
 export function damageNumberMotion(t: number, heavy: boolean): { scaleMult: number; riseRatio: number; alpha: number } {
   const clamped = Math.max(0, Math.min(1, t));
-  const peak = heavy ? 1.75 : 1.48;
-  const pop = clamped < 0.16
-    ? peak - (peak - 1) * (1 - (1 - clamped / 0.16) * (1 - clamped / 0.16))
+  const peak = heavy ? 1.52 : 1.34;
+  const pop = clamped < 0.09
+    ? peak - (peak - 1) * (1 - (1 - clamped / 0.09) * (1 - clamped / 0.09))
     : 1;
   const riseRatio = 1 - (1 - clamped) * (1 - clamped);
-  const alpha = clamped >= 1 ? 0 : clamped < 0.68 ? 1 : Math.max(0, 1 - (clamped - 0.68) / 0.32);
+  const alpha = clamped >= 1 ? 0 : clamped < 0.72 ? 1 : Math.max(0, 1 - (clamped - 0.72) / 0.28);
   return { scaleMult: pop, riseRatio, alpha };
 }
 

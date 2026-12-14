@@ -228,24 +228,24 @@ export class Hud {
     this.styleBg = scene.add.graphics();
     this.styleBar = scene.add.graphics();
     this.styleLetter = scene.add
-      .text(24, -4, 'D', {
-        fontFamily: FONT,
-        fontSize: '34px',
-        fontStyle: 'bold',
-        color: '#ffe072',
-        stroke: '#241206',
-        strokeThickness: 7,
+      .text(24, -3, 'D', {
+        fontFamily: 'Georgia, "Noto Serif KR", "Batang", serif',
+        fontSize: '32px',
+        fontStyle: 'italic bold',
+        color: '#e6c878',
+        stroke: '#0a0d14',
+        strokeThickness: 4,
       })
       .setOrigin(0.5)
       .setResolution(2);
     this.styleLabel = scene.add
       .text(48, -6, '', {
         fontFamily: FONT,
-        fontSize: '15px',
+        fontSize: '14px',
         fontStyle: 'bold',
-        color: '#f5ead2',
-        stroke: '#160d06',
-        strokeThickness: 4,
+        color: '#e8e2d4',
+        stroke: '#0a0d14',
+        strokeThickness: 3,
       })
       .setOrigin(0, 0.5)
       .setResolution(2);
@@ -255,15 +255,15 @@ export class Hud {
       .setDepth(DEPTH_UI + 3)
       .setVisible(false);
 
-    // 연속 히트 카운터: 스타일 랭크 오른쪽(또는 단독 시 왼쪽)에 작고 선명하게 띄운다.
+    // 연속 히트 카운터: 느낌표 없는 날카로운 세리프 표기.
     this.comboText = scene.add
       .text(BAR.x, styleY - 4, '', {
-        fontFamily: FONT,
-        fontSize: '28px',
-        fontStyle: 'bold',
-        color: '#ffe082',
-        stroke: '#241206',
-        strokeThickness: 7,
+        fontFamily: 'Georgia, "Noto Serif KR", "Batang", serif',
+        fontSize: '26px',
+        fontStyle: 'italic bold',
+        color: '#e6e2d6',
+        stroke: '#090b12',
+        strokeThickness: 4,
       })
       .setOrigin(0, 0.5)
       .setScrollFactor(0)
@@ -384,18 +384,31 @@ export class Hud {
     const titleW = this.parryTitle.width;
     const subW = hasSub ? this.parrySub.width : 0;
     const w = Math.max(heavy ? 228 : 184, Math.ceil(Math.max(titleW, subW) + 56));
-    const h = hasSub ? 60 : 42;
-    const r = 10;
+    const h = hasSub ? 58 : 40;
+    const cut = 8;
 
     g.clear();
-    // 외부 미세 글로우
-    g.fillStyle(info.accent, heavy ? 0.16 : 0.10).fillRoundedRect(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8, r + 3);
-    // 다크 글라스 배경
-    g.fillStyle(0x0a111d, 0.88).fillRoundedRect(-w / 2, -h / 2, w, h, r);
-    // 상단 미세 광택
-    g.fillStyle(0xffffff, 0.06).fillRoundedRect(-w / 2 + 2, -h / 2 + 2, w - 4, Math.round(h * 0.42), { tl: r - 2, tr: r - 2, bl: 0, br: 0 });
-    // 테두리
-    g.lineStyle(heavy ? 2 : 1.5, info.accent, heavy ? 0.96 : 0.82).strokeRoundedRect(-w / 2, -h / 2, w, h, r);
+    // 모서리가 비스듬히 깎인 다크 석판 명판(보스 명판과 통일된 각진 실루엣)
+    const drawChamfer = (x: number, y: number, bw: number, bh: number, c: number) => {
+      g.beginPath();
+      g.moveTo(x + c, y);
+      g.lineTo(x + bw - c, y);
+      g.lineTo(x + bw, y + c);
+      g.lineTo(x + bw, y + bh - c);
+      g.lineTo(x + bw - c, y + bh);
+      g.lineTo(x + c, y + bh);
+      g.lineTo(x, y + bh - c);
+      g.lineTo(x, y + c);
+      g.closePath();
+    };
+    drawChamfer(-w / 2 - 3, -h / 2 - 3, w + 6, h + 6, cut + 2);
+    g.fillStyle(info.accent, heavy ? 0.14 : 0.08).fillPath();
+    drawChamfer(-w / 2, -h / 2, w, h, cut);
+    g.fillStyle(0x090c14, 0.92).fillPath();
+    drawChamfer(-w / 2, -h / 2, w, h, cut);
+    g.lineStyle(heavy ? 1.8 : 1.3, info.accent, heavy ? 0.94 : 0.78).strokePath();
+    // 상단 금속 강조선
+    g.lineStyle(1.5, info.accent, 0.85).lineBetween(-w / 4, -h / 2, w / 4, -h / 2);
     // 본문과 하단 정보 칩 사이 얇은 구분선
     if (hasSub) {
       g.lineStyle(1, info.accent, 0.28).beginPath();
@@ -506,7 +519,7 @@ export class Hud {
     this.comboText.setPosition(BAR.x + this.styleBoxWidth + 12, baseY);
   }
 
-  /** 연속 히트 카운터를 갱신한다. 2히트 이상부터 탄성 있게 팝인 표시한다. */
+  /** 연속 히트 카운터를 갱신한다. 느낌표 없이 날카롭게 스냅 표시한다. */
   setCombo(count: number, accent: 'normal' | 'counter' = 'normal'): void {
     const label = this.comboText;
     if (count < 2) {
@@ -514,16 +527,16 @@ export class Hud {
       return;
     }
     this.scene.tweens.killTweensOf(label);
-    const color = accent === 'counter' ? '#aeeeff' : count >= 10 ? '#fff2a6' : count >= 5 ? '#ffd45a' : '#ffe8b2';
-    const stroke = accent === 'counter' ? '#0b263d' : count >= 10 ? '#5c1808' : '#261206';
+    const color = accent === 'counter' ? '#bde6ff' : count >= 10 ? '#e86a58' : count >= 5 ? '#e6c26e' : '#e6e2d6';
+    const stroke = '#090b12';
     this.positionCombo();
-    label.setColor(color).setStroke(stroke, 7);
-    label.setText(count >= 10 ? `${count} HIT!!` : `${count} HIT!`).setVisible(true).setAlpha(1).setScale(1.38);
+    label.setColor(color).setStroke(stroke, 4);
+    label.setText(`${count} 연격`).setVisible(true).setAlpha(1).setScale(1.18);
     this.scene.tweens.add({
       targets: label,
       scale: 1,
-      duration: 130,
-      ease: 'Back.easeOut',
+      duration: 95,
+      ease: 'Expo.easeOut',
     });
   }
 
@@ -553,31 +566,58 @@ export class Hud {
     const changed = this.lastStyleRank !== rank;
     if (changed) {
       this.lastStyleRank = rank;
-      this.styleLetter.setText(rank).setColor(meta.color).setStroke(meta.stroke, 7);
+      this.styleLetter.setText(rank).setColor(meta.color).setStroke('#0a0d14', 4);
       const perk = rank === 'S' ? '절정 · 화력↑' : rank === 'A' ? '압도 · 공명+' : meta.label;
       this.styleLabel.setText(perk).setColor(meta.color);
       const w = Math.max(118, Math.ceil(48 + this.styleLabel.width + 14));
       this.styleBoxWidth = w;
-      const h = 44;
+      const h = 42;
+      const cut = 7;
       const g = this.styleBg.clear();
+      const drawBevel = (x: number, y: number, bw: number, bh: number, c: number) => {
+        g.beginPath();
+        g.moveTo(x + c, y);
+        g.lineTo(x + bw - c, y);
+        g.lineTo(x + bw, y + c);
+        g.lineTo(x + bw, y + bh - c);
+        g.lineTo(x + bw - c, y + bh);
+        g.lineTo(x + c, y + bh);
+        g.lineTo(x, y + bh - c);
+        g.lineTo(x, y + c);
+        g.closePath();
+      };
       // 외부 은은한 글로우(A·S 랭크 강조)
       if (rank === 'A' || rank === 'S') {
-        g.fillStyle(meta.accent, rank === 'S' ? 0.24 : 0.14).fillRoundedRect(-4, -h / 2 - 4, w + 8, h + 8, 12);
+        drawBevel(-3, -h / 2 - 3, w + 6, h + 6, cut + 2);
+        g.fillStyle(meta.accent, rank === 'S' ? 0.20 : 0.12).fillPath();
       }
-      g.fillStyle(0x0b1019, 0.86).fillRoundedRect(0, -h / 2, w, h, 9);
-      g.lineStyle(rank === 'S' ? 2.2 : 1.5, meta.accent, rank === 'S' ? 0.98 : 0.82).strokeRoundedRect(0, -h / 2, w, h, 9);
-      // 왼쪽 랭크 다이아몬드 배경
-      g.fillStyle(meta.accent, 0.2).fillCircle(24, -4, 15);
+      drawBevel(0, -h / 2, w, h, cut);
+      g.fillStyle(0x090c14, 0.90).fillPath();
+      drawBevel(0, -h / 2, w, h, cut);
+      g.lineStyle(rank === 'S' ? 1.8 : 1.3, meta.accent, rank === 'S' ? 0.96 : 0.78).strokePath();
+      // 왼쪽 랭크 마름모 문양(원 대신 각진 다이아몬드)
+      g.fillStyle(meta.accent, 0.18).fillPoints([
+        new Phaser.Math.Vector2(24, -18),
+        new Phaser.Math.Vector2(38, -4),
+        new Phaser.Math.Vector2(24, 10),
+        new Phaser.Math.Vector2(10, -4),
+      ], true);
+      g.lineStyle(1, meta.accent, 0.55).strokePoints([
+        new Phaser.Math.Vector2(24, -18),
+        new Phaser.Math.Vector2(38, -4),
+        new Phaser.Math.Vector2(24, 10),
+        new Phaser.Math.Vector2(10, -4),
+      ], true);
     }
-    // 하단 스타일 게이지 바(박스 폭에 맞춰 자동 확장)
+    // 하단 스타일 게이지 바(각진 직선 바)
     const barX = 48;
     const barY = 9;
     const barW = Math.max(60, this.styleBoxWidth - 60);
-    const barH = 5;
+    const barH = 4;
     const bg = this.styleBar.clear();
-    bg.fillStyle(0x1b2230, 0.9).fillRoundedRect(barX, barY, barW, barH, 2.5);
+    bg.fillStyle(0x161c28, 0.92).fillRect(barX, barY, barW, barH);
     const fillW = Math.max(2, Math.round(barW * Math.max(0, Math.min(1, progress))));
-    bg.fillStyle(meta.accent, 0.96).fillRoundedRect(barX, barY, fillW, barH, 2.5);
+    bg.fillStyle(meta.accent, 0.96).fillRect(barX, barY, fillW, barH);
 
     if (!box.visible || box.alpha < 1) {
       this.scene.tweens.killTweensOf(box);
@@ -586,8 +626,8 @@ export class Hud {
     if (this.comboText.visible) this.positionCombo();
     if (rankedUp || changed) {
       this.scene.tweens.killTweensOf(box);
-      box.setScale(rankedUp ? 1.32 : 1.12);
-      this.scene.tweens.add({ targets: box, scale: 1, duration: 155, ease: 'Back.easeOut' });
+      box.setScale(rankedUp ? 1.2 : 1.06);
+      this.scene.tweens.add({ targets: box, scale: 1, duration: 115, ease: 'Expo.easeOut' });
     }
   }
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { HERO_HURT_FEEL, HIT_FEEL, JUST_DODGE } from '../src/config.ts';
-import { gameTimeScale, hitSquash, hitStopMs, heroHurtRecoil, hurtZoom } from '../src/combat/hitFeel.ts';
+import { gameTimeScale, hitJolt, hitSquash, hitStopMs, heroHurtRecoil, hurtZoom } from '../src/combat/hitFeel.ts';
 
 test('히트스톱 중에는 게임 시간이 멈추고, 끝나면 느린 화면 또는 원래 속도로 흐른다', () => {
   assert.equal(gameTimeScale(10, 0), 0);
@@ -63,4 +63,14 @@ test('시온 피격 반동·강피격 히트스톱·역줌 펀치는 방향과 �
   assert.equal(hurtZoom(0, HERO_HURT_FEEL.zoomOutPeak, HERO_HURT_FEEL.zoomInMs, HERO_HURT_FEEL.zoomOutMs), 1);
   assert.ok(Math.abs(hurtZoom(HERO_HURT_FEEL.zoomInMs, HERO_HURT_FEEL.zoomOutPeak, HERO_HURT_FEEL.zoomInMs, HERO_HURT_FEEL.zoomOutMs) - HERO_HURT_FEEL.zoomOutPeak) < 1e-6);
   assert.equal(hurtZoom(HERO_HURT_FEEL.zoomInMs + HERO_HURT_FEEL.zoomOutMs, HERO_HURT_FEEL.zoomOutPeak, HERO_HURT_FEEL.zoomInMs, HERO_HURT_FEEL.zoomOutMs), 1);
+});
+
+test('슬라임 외 적의 피격 진동(hitJolt)은 타격 즉시 최대폭으로 흔들리고 감쇠해 0으로 돌아온다', () => {
+  assert.equal(hitJolt(0, 115, 7), 7);
+  assert.equal(hitJolt(-1, 115, 7), 0);
+  assert.equal(hitJolt(115, 115, 7), 0);
+  let flipped = false;
+  for (let t = 5; t < 115; t += 5) if (hitJolt(t, 115, 7) < 0) flipped = true;
+  assert.ok(flipped, '반대 방향으로도 짧게 진동한다');
+  assert.ok(Math.abs(hitJolt(95, 115, 7)) < 1.5);
 });

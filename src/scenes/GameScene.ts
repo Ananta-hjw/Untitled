@@ -3107,10 +3107,10 @@ export class GameScene extends Phaser.Scene {
         lastKillSpot = { x: bounds.centerX, y: hitCenterY };
         if (enemy === this.boss) bossKilled = true;
       }
-      if (isBreakExec) this.showDamage(c.x, c.y - 118, damage, '#ff8e62', 64, trace.direction.x);
-      else if (trace.counter) this.showDamage(c.x, c.y - 100, damage, '#9fdcff', 52, trace.direction.x);
-      else if (strike.crit) this.showDamage(c.x, c.y - 100, damage, '#ffd23f', finisher ? 58 : 52, trace.direction.x);
-      else this.showDamage(c.x, c.y - 100, damage, trace.dash ? '#8ee8ff' : finisher ? '#ffb35a' : '#fff3c4', finisher ? 46 : 34, trace.direction.x);
+      if (isBreakExec) this.showDamage(c.x, c.y - 118, damage, '#e85a4a', 60, trace.direction.x);
+      else if (trace.counter) this.showDamage(c.x, c.y - 100, damage, '#c8ecff', 50, trace.direction.x);
+      else if (strike.crit) this.showDamage(c.x, c.y - 100, damage, '#e5be62', finisher ? 54 : 48, trace.direction.x);
+      else this.showDamage(c.x, c.y - 100, damage, trace.dash ? '#b8dff2' : finisher ? '#e0c28c' : '#eceae4', finisher ? 44 : 33, trace.direction.x);
 
       // 칼이 닿은 자리(몸 가운데)에서 섬광·불꽃과 베인 각도 그대로의 참격선·바닥 검흔이 튄다.
       const impactKind = strike.crit && strike.kind === 'finisher' ? 'finisher' : strike.kind;

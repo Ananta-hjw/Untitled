@@ -5,7 +5,7 @@ import toadShotFrame from '../assets/monsters/shoal-toad/projectile_frame.json';
 import magpieShotFrame from '../assets/monsters/water-magpie/projectile_frame.json';
 import { BLOCK, ENEMY, VERTICAL_SPEED_RATIO } from '../config';
 import type { GlintKind } from './ImpactEffects';
-import { hitSquash } from './hitFeel';
+import { hitJolt, hitSquash } from './hitFeel';
 import { bossParryOutcome, type BossParryOutcome } from './parry';
 import { Character } from '../entities/Character';
 import type { NavGrid } from '../world/navGrid';
@@ -695,9 +695,7 @@ export class Enemy {
       this.staggerMark.setVisible(false);
       this.state = 'recover';
       this.timer = time + (this.boss ? BOSS.parryChainGapMs : ENEMY_COMBO.parryGapMs);
-      this.hitAt = time;
-      const { scaleX, scaleY } = hitSquash(0);
-      c.sprite.setScale(scaleX, scaleY).setPosition(0, 0);
+      this.triggerHitReaction(time, true);
       c.flash(perfect ? 0xbef0ff : 0xffb35a);
       c.knockback.set(dirX * push * 0.45, dirY * push * 0.45 * VERTICAL_SPEED_RATIO);
       return { outcome, step, total };
@@ -716,16 +714,13 @@ export class Enemy {
       this.staggerMark.setVisible(false);
       this.state = 'recover';
       this.timer = time + this.stats.recoverMs;
-      this.hitAt = time;
-      const { scaleX, scaleY } = hitSquash(0);
-      c.sprite.setScale(scaleX, scaleY);
+      this.triggerHitReaction(time);
       c.flash(0xbef0ff);
       c.knockback.set(dirX * push * pushScale, dirY * push * pushScale * VERTICAL_SPEED_RATIO);
       return { outcome, step, total };
     }
     this.interrupt(time, stun);
     if (this.state === 'recover') {
-      this.hitAt = time;
       if (outcome === 'chainBreak') {
         this.parryStunUntil = time + stun;
         this.parryStunPerfect = true;
@@ -733,8 +728,7 @@ export class Enemy {
         this.parryStunUntil = 0;
         this.staggerMark.setVisible(false);
       }
-      const { scaleX, scaleY } = hitSquash(0);
-      c.sprite.setScale(scaleX, scaleY);
+      this.triggerHitReaction(time);
       c.flash(outcome === 'chainBreak' ? 0xffe880 : perfect ? 0xbef0ff : 0xffb35a);
       c.knockback.set(dirX * push * pushScale, dirY * push * pushScale * VERTICAL_SPEED_RATIO);
     }
@@ -758,12 +752,8 @@ export class Enemy {
     this.comboParries = 0;
     this.state = 'recover';
     this.timer = time + (durationMs > 0 ? durationMs : this.stats.recoverMs);
-    this.hitAt = time;
-    this.parryStunUntil = durationMs > 0 ? time + durationMs : 0;
-    this.parryStunPerfect = durationMs > 0;
     if (durationMs <= 0) this.staggerMark.setVisible(false);
-    const { scaleX, scaleY } = hitSquash(0);
-    c.sprite.setScale(scaleX, scaleY).setPosition(0, 0);
+    this.triggerHitReaction(time, true);
     c.flash(0xfff2a6);
     c.knockback.set(dirX * push * 1.65, dirY * push * 1.65 * VERTICAL_SPEED_RATIO);
   }
@@ -791,12 +781,10 @@ export class Enemy {
     return poiseArmored(this.poise, time);
   }
 
-  /** 움찔하지 않고 맞았을 때: 몸만 잠깐 납작해졌다 돌아온다 (예비 동작·산탄·파고들기 중에는 자세를 건드리지 않는다) */
+  /** 움찔하지 않고 맞았을 때: 슬라임만 탄성 찌그러짐, 나머지는 단단한 수평 진동으로 충격을 표현한다. */
   flinchlessHit(time: number): void {
     if (this.state === 'windup' || this.state === 'volley' || this.state === 'roar' || this.state === 'dive' || this.state === 'garden' || this.state === 'duel' || this.state === 'bear') return;
-    this.hitAt = time;
-    const { scaleX, scaleY } = hitSquash(0);
-    this.character.sprite.setScale(scaleX, scaleY);
+    this.triggerHitReaction(time);
   }
 
   /** 현재 패링 경직 상태인지 */
@@ -885,9 +873,7 @@ export class Enemy {
     this.timer = Math.max(this.timer, time + durationMs);
     this.parryStunUntil = Math.max(this.parryStunUntil, time + durationMs);
     this.parryStunPerfect = true;
-    this.hitAt = time;
-    const { scaleX, scaleY } = hitSquash(0);
-    c.sprite.setScale(scaleX, scaleY).setPosition(0, 0);
+    this.triggerHitReaction(time, true);
     c.flash(0xffe870);
   }
 
@@ -984,9 +970,7 @@ export class Enemy {
       }
     }
     if (this.state === 'roar') return;
-    this.hitAt = time;
-    const { scaleX, scaleY } = hitSquash(0);
-    this.character.sprite.setScale(scaleX, scaleY);
+    this.triggerHitReaction(time);
   }
 
   private updateDecoy(time: number): void {
@@ -1021,11 +1005,39 @@ export class Enemy {
     return true;
   }
 
+  /** 슬라임은 탄성 찌그러짐, 그 외 몬스터·보스는 날카로운 수평 진동으로 피격 반응을 시작한다. */
+  private triggerHitReaction(time: number, resetPos = false): void {
+    this.hitAt = time;
+    if (this.kind === 'slime') {
+      const { scaleX, scaleY } = hitSquash(0);
+      this.character.sprite.setScale(scaleX, scaleY);
+      if (resetPos) this.character.sprite.setPosition(0, 0);
+    } else {
+      const amp = this.boss ? 5.5 : 7.5;
+      this.character.sprite.setScale(1, 1);
+      if (resetPos) this.character.sprite.setPosition(hitJolt(0, this.boss ? 105 : 120, amp), 0);
+      else this.character.sprite.setX(hitJolt(0, this.boss ? 105 : 120, amp));
+    }
+  }
+
   private updateHitSquash(time: number): void {
     if (this.hitAt === undefined || this.state === 'windup' || this.state === 'volley') return;
-    const { scaleX, scaleY } = hitSquash(time - this.hitAt);
-    this.character.sprite.setScale(scaleX, scaleY);
-    if (scaleX === 1 && scaleY === 1) this.hitAt = undefined;
+    if (this.kind === 'slime') {
+      const { scaleX, scaleY } = hitSquash(time - this.hitAt);
+      this.character.sprite.setScale(scaleX, scaleY);
+      if (scaleX === 1 && scaleY === 1) this.hitAt = undefined;
+      return;
+    }
+    const dur = this.boss ? 105 : 120;
+    const elapsed = time - this.hitAt;
+    if (elapsed >= dur) {
+      if (!(this.state === 'recover' && time < this.parryStunUntil)) this.character.sprite.setX(0);
+      this.hitAt = undefined;
+      return;
+    }
+    if (!(this.state === 'recover' && time < this.parryStunUntil)) {
+      this.character.sprite.setX(hitJolt(elapsed, dur, this.boss ? 5.5 : 7.5));
+    }
   }
 
   /**
@@ -2323,9 +2335,7 @@ export class Enemy {
       this.timer = time + (this.boss ? BOSS.parryChainGapMs : ENEMY_COMBO.parryGapMs);
       return;
     }
-    const { scaleX, scaleY } = hitSquash(0);
-    this.character.sprite.setScale(scaleX, scaleY);
-    this.hitAt = time;
+    this.triggerHitReaction(time);
     if (d.stun <= 0) {
       this.parryStunUntil = 0;
       this.staggerMark.setVisible(false);
