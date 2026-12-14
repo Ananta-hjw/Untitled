@@ -37,6 +37,10 @@ export function campfirePartner(id: CampfireTalkId): NpcId | undefined {
   }
 }
 
+/**
+ * 모닥불 전용 4칸 시트는 핵심 동료·주연(조안·브람·향후 엘라 등)에게만 제작한다.
+ * 조연·쉼터 NPC는 새 모닥불 시트를 그리지 않고 기존 동작 시트를 재사용하거나 대사·초상화만으로 진행한다.
+ */
 function partnerArt(id: NpcId | undefined): Pick<StoryAction, 'key' | 'url' | 'frames' | 'bodyHeight'> | undefined {
   switch (id) {
     case 'joan': return JOAN;

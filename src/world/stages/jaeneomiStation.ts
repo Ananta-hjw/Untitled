@@ -2,6 +2,8 @@ import type Phaser from 'phaser';
 import apothecaryExterior from '../../assets/chapter4/main2/apothecary/exterior.webp?url';
 import tavernExterior from '../../assets/chapter4/main2/post-village/objects/tavern.webp?url';
 import stationExterior from '../../assets/chapter4/main2/post-village/objects/station.webp?url';
+import stableExterior from '../../assets/chapter4/main2/post-village/objects/stable.webp?url';
+import cottageExterior from '../../assets/chapter4/main2/post-village/objects/cottage.webp?url';
 import moleMound from '../../assets/chapter4/main2/monsters/snowdrift-mole/mound-small.webp?url';
 import razenDie from '../../assets/chapter4/razen/relic-die.webp?url';
 import wagonUrl from '../../assets/chapter4/caravan/objects/wagon.webp?url';
@@ -114,6 +116,8 @@ export const STATION_STAGE: StageDefinition = {
     loadStageImage(scene, 'jaeneomi-tavern-building', tavernExterior);
     loadStageImage(scene, 'jaeneomi-apothecary', apothecaryExterior);
     loadStageImage(scene, 'jaeneomi-station-building', stationExterior);
+    loadStageImage(scene, 'jaeneomi-stable-building', stableExterior);
+    loadStageImage(scene, 'jaeneomi-cottage-building', cottageExterior);
     preloadNpcs(scene, [...CHAPTER_FOUR_CAST]);
   },
   create(ctx) {

@@ -6,8 +6,7 @@ import type { FerryObjectId, VillageProp } from './villageLayout.ts';
 /**
  * 연못골 (3장 메인 3 「시들지 않는 정원」, docs/story-chapter3.md "3장 맵 구성").
  * 순례자 길 끝의 연못 마을. 하룻밤 사이 우물물이 넘쳐 골목마다 얕게 고이고, 물이 닿은 자리마다 꽃과 덩굴이 피었다.
- * 땅 원화가 아직 없어 공용 땅 텍스처(색만 바꾼다)와 물안개 나루의 집 그림을 빌려 쓴 임시 맵이다(3432×2288).
- * 연못·사당·물길 셋·수문·고인 물·덩굴·모닥불은 world/PondStage.ts가 코드로 그린다.
+ * 3432×2288 전용 바닥 위에 연못골 전용 집 다섯 채, 사당, 수문, 덩굴, 모닥불을 얹는다(world/PondStage.ts).
  *
  *  - 서쪽: 순례자 길에서 들어오는 역참 길 어귀. 어귀의 우물가에 에녹 일행이 묶여 있고, 역참 상자가 있다.
  *  - 가운데 위: 연못과, 그 북동쪽 기슭의 연못 사당. 사당 앞마당에 맞닿은 중심 우물가에 치유사가 심은 흰 꽃이 시들어 있다.
@@ -33,6 +32,20 @@ export const WILTED_FLOWER: Point = { x: 2130, y: 940 };
 export const STATION_WELL: Point = { x: 620, y: 1330 };
 /** 연못골 역참 상자 (사건 뒤 다시 열린다) */
 export const ODEL_HOUSE_TEXTURE = 'pond-odel-house';
+export const POND_HOUSE_TEXTURES: Partial<Record<FerryObjectId, string>> = {
+  'village-house-a': ODEL_HOUSE_TEXTURE,
+  'fisherman-house': 'pond-house-east',
+  'herbalist-shop': 'pond-house-small',
+  'village-house-b': 'pond-house-south',
+  'evan-cottage': 'pond-house-west',
+};
+const POND_HOUSE_ASPECT: Partial<Record<FerryObjectId, number>> = {
+  'village-house-a': 594 / 900,
+  'fisherman-house': 640 / 900,
+  'herbalist-shop': 760 / 820,
+  'village-house-b': 612 / 900,
+  'evan-cottage': 603 / 920,
+};
 export const RELAY_BOX_TEXTURE = 'pond-relay-box';
 export const RELAY_BOX: Point = { x: 430, y: 1250 };
 /** 넘친 우물물이 고인 골목 (처음 살펴보는 자리) */
@@ -80,7 +93,7 @@ export const CHANNEL_ORDER: readonly ChannelId[] = ['west', 'north', 'east'];
 
 interface PondHouse { id: FerryObjectId; label: string; x: number; y: number; width: number }
 
-/** 집은 물안개 나루의 그림을 빌린다(전용 그림이 오면 바꾼다). */
+/** 연못골 전용 민가 다섯 채 (src/assets/maps/pond-village/) */
 export const POND_HOUSES: readonly PondHouse[] = [
   { id: 'village-house-a', label: '촌장 오델의 집', x: 880, y: 1120, width: 520 },
   { id: 'fisherman-house', label: '', x: 2800, y: 1340, width: 470 },
@@ -91,7 +104,7 @@ export const POND_HOUSES: readonly PondHouse[] = [
 
 const FRONT = 6;
 function houseWall(b: PondHouse): Obstacle {
-  const height = b.width * FERRY_ASPECT[b.id];
+  const height = b.width * (POND_HOUSE_ASPECT[b.id] ?? FERRY_ASPECT[b.id]);
   const top = b.y - height * .5;
   return { x: b.x, y: (top + b.y + FRONT) / 2, rx: b.width * .45, ry: (b.y + FRONT - top) / 2, shape: 'rect' };
 }
@@ -103,7 +116,7 @@ const tree = (frame: 'oak' | 'pine', x: number, y: number, width: number): Villa
 
 const PROPS: VillageProp[] = [
   ...POND_HOUSES.map(h => ({ ...ferry(h.id, h.x, h.y, h.width, undefined, h.label || undefined),
-    ...(h.id === 'village-house-a' ? { texture: ODEL_HOUSE_TEXTURE } : {}),
+    ...(POND_HOUSE_TEXTURES[h.id] ? { texture: POND_HOUSE_TEXTURES[h.id] } : {}),
   })),
   ferry('well', STATION_WELL.x, STATION_WELL.y, 160, { rx: 58, ry: 28 }),
   ferry('well', SHRINE_WELL.x, SHRINE_WELL.y, 150, { rx: 54, ry: 26 }),
