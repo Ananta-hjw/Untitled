@@ -3943,9 +3943,9 @@ test('보스 이름 카드와 결정타: 등장 때 칭호 카드, 기절하면 
     let cutIn = false;
     for (let i = 0; i < 40 && !cutIn; i++) { step(); cutIn = hud.cinematic === 'cut-in'; }
     const callout = s.hud.calloutActive;
-    const edge = s.children.list.find(o => o.visible && o.texture?.key === 'fx-cut-edge');
-    const localCut = !!edge && edge.scrollFactorX === 1 && edge.displayWidth <= 300
-      && Math.abs(edge.x - c.x) < 60 && Math.abs(edge.y - c.y) < boss.stats.height;
+    const seal = s.children.list.find(o => o.visible && o.texture?.key === 'fx-seal-cross');
+    const impactSeal = !!seal && seal.scrollFactorX === 1
+      && Math.abs(seal.x - c.x) < 60 && Math.abs(seal.y - c.y) < boss.stats.height;
     for (let i = 0; i < 30 && !hud.letterbox.visible && hud.cinematic === 'cut-in'; i++) step();
     const barsOnly = hud.letterbox.visible && !hud.cardLines.visible;
     // 쓰러뜨리면 「격파」와 이름·칭호, 그리고 긴 느린 화면.
@@ -3956,7 +3956,7 @@ test('보스 이름 카드와 결정타: 등장 때 칭호 카드, 기절하면 
     step(Math.ceil(6000 / 16));
     const finaleGone = hud.cinematic === undefined && !hud.letterbox.visible;
     __saves.removeItem('untitled-rpg.quests');
-    return { warnText, title, titleGone, label, cutIn, newCallout: !!callout && callout !== previousCallout, localCut, barsOnly, finale, finaleGone };
+    return { warnText, title, titleGone, label, cutIn, newCallout: !!callout && callout !== previousCallout, impactSeal, barsOnly, finale, finaleGone };
   })()`);
   assert.equal(result.warnText, '부식의 집행자 — 등불을 끄러 온 습격의 선두', '경고 띠에도 칭호가 나온다');
   assert.deepEqual(result.title, { kind: 'title', top: '등불을 끄러 온 습격의 선두', rank: '중급 · 정예', name: '부식의 집행자', visible: true });
@@ -3964,7 +3964,7 @@ test('보스 이름 카드와 결정타: 등장 때 칭호 카드, 기절하면 
   assert.equal(result.label, '일섬', '기절한 보스가 가까우면 공격 버튼이 일섬이 된다');
   assert.equal(result.cutIn, true, '보스에게 일섬이 들어가면 컷인이 뜬다');
   assert.equal(result.newCallout, false, '일섬의 컷인에는 별도 문구를 띄우지 않는다');
-  assert.equal(result.localCut, true, '검광이 타격 지점의 월드 좌표에 그려진다');
+  assert.equal(result.impactSeal, true, '기존 검광 인장이 타격 지점에 나타난다');
   assert.equal(result.barsOnly, true, '컷인에 화면 전체를 가르는 선이 없다');
   assert.equal(result.finale.kind, 'finale');
   assert.equal(result.finale.top, '격 파');
