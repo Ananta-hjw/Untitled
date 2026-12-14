@@ -19,7 +19,18 @@ export interface PauseMenuOptions {
   onCharacter: (tab: 'status' | 'items') => boolean;
   /** 보스 연습(디버그): 있으면 조작 설정 아래에 「보스 연습」을 보인다 (처음 화면의 설정에는 없다). */
   practice?: PracticeMenuOptions;
+  /** 지난 장 다시 보기: 있으면 일시정지 첫 화면에 「지난 장」을 보인다 (story/chapterCards.ts) */
+  chapters?: ChapterMenuOptions;
 }
+
+export interface ChapterMenuOptions {
+  /** 시작 카드를 본 장, 이야기 순서대로 (많아야 CHAPTER_SLOTS개를 보인다) */
+  list: () => ReadonlyArray<{ n: number; label: string }>;
+  play: (n: number) => void;
+}
+
+/** 「지난 장」 목록에 놓을 단추 수 */
+const CHAPTER_SLOTS = 8;
 
 export interface PracticeMenuOptions {
   bosses: ReadonlyArray<{ id: string; label: string }>;
@@ -36,7 +47,7 @@ interface OptionRow {
   choices: Array<{ value: string; button: Phaser.GameObjects.Text }>;
 }
 
-type PauseView = 'closed' | 'main' | 'settings' | 'exit' | 'practice';
+type PauseView = 'closed' | 'main' | 'settings' | 'exit' | 'practice' | 'chapters';
 
 export class PauseMenu {
   private readonly shade: Phaser.GameObjects.Rectangle;
@@ -57,6 +68,9 @@ export class PauseMenu {
   private readonly practiceEndButton: Phaser.GameObjects.Text;
   private readonly practiceNote: Phaser.GameObjects.Text;
   private readonly practiceChoices: Array<{ id: string; button: Phaser.GameObjects.Text }> = [];
+  private readonly chaptersButton: Phaser.GameObjects.Text;
+  private readonly chapterNote: Phaser.GameObjects.Text;
+  private readonly chapterChoices: Array<{ n: number; button: Phaser.GameObjects.Text }> = [];
   private readonly preview: Phaser.GameObjects.Graphics;
   private readonly previewLabel: Phaser.GameObjects.Text;
   private readonly rows: OptionRow[] = [];
@@ -89,6 +103,12 @@ export class PauseMenu {
     this.practiceNote = menuText(scene, DEPTH + 2, '', 17, MENU_COLOR.muted).setOrigin(0, .5).setLineSpacing(6);
     for (const boss of options.practice?.bosses ?? []) {
       this.practiceChoices.push({ id: boss.id, button: button(boss.label, () => this.startPractice(boss.id), 18) });
+    }
+    this.chaptersButton = button('지난 장', () => this.show('chapters'));
+    this.chapterNote = menuText(scene, DEPTH + 2, '', 17, MENU_COLOR.muted).setOrigin(0, .5).setLineSpacing(6);
+    for (let i = 0; i < CHAPTER_SLOTS; i++) {
+      const choice = { n: 0, button: button('', () => this.playChapter(choice.n), 19) };
+      this.chapterChoices.push(choice);
     }
     this.preview = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH + 2);
     this.previewLabel = menuText(scene, DEPTH + 2, '', 17, MENU_COLOR.muted).setOrigin(0, .5).setLineSpacing(7);
@@ -133,6 +153,7 @@ export class PauseMenu {
 
   back(): void {
     if (this.view === 'practice') this.show('settings');
+    else if (this.view === 'chapters') this.show('main');
     else if (this.view === 'exit' || (this.view === 'settings' && !this.settingsOnly)) this.show('main');
     else this.close();
   }
@@ -155,6 +176,12 @@ export class PauseMenu {
     this.options.practice?.start(id);
   }
 
+  private playChapter(n: number): void {
+    if (this.view !== 'chapters' || !n) return;
+    this.show('closed');
+    this.options.chapters?.play(n);
+  }
+
   private endPractice(): void {
     if (!this.options.practice?.active()) return;
     this.show('closed');
@@ -170,6 +197,14 @@ export class PauseMenu {
   private show(view: PauseView): void {
     this.view = view;
     const open = this.isOpen, main = view === 'main', settings = view === 'settings', exit = view === 'exit', practice = view === 'practice';
+    const chapters = view === 'chapters';
+    const list = chapters ? this.options.chapters?.list().slice(0, CHAPTER_SLOTS) ?? [] : [];
+    this.chapterChoices.forEach((choice, i) => {
+      choice.n = list[i]?.n ?? 0;
+      choice.button.setText(list[i]?.label ?? '').setVisible(i < list.length);
+    });
+    this.chapterNote.setVisible(chapters);
+    this.chaptersButton.setVisible(main && !!this.options.chapters);
     const practicing = !!this.options.practice?.active();
     this.shade.setVisible(open);
     this.panel.setVisible(open);
@@ -179,7 +214,7 @@ export class PauseMenu {
     for (const object of [this.resumeButton, this.characterButton, this.bagButton, this.settingsButton]) object.setVisible(main);
     this.stressButton.setVisible(main && !!this.options.stressLabel && !!this.options.onStress);
     this.exitButton.setVisible(main && this.options.canExit);
-    this.backButton.setVisible(settings || exit || practice);
+    this.backButton.setVisible(settings || exit || practice || chapters);
     this.practiceButton.setVisible(settings && !!this.options.practice);
     this.practiceEndButton.setVisible((main || practice) && practicing);
     this.practiceNote.setVisible(practice);
@@ -195,15 +230,16 @@ export class PauseMenu {
   private place(): void {
     const width = this.width || this.scene.scale.gameSize.width;
     const cx = width / 2, settings = this.view === 'settings', exit = this.view === 'exit', practice = this.view === 'practice';
+    const chapters = this.view === 'chapters';
     const hasStress = !!(this.options.stressLabel && this.options.onStress);
     const hasPracticeEnd = !!this.options.practice?.active();
     const hasFooter = hasStress || this.options.canExit || hasPracticeEnd;
-    const w = Math.min(width - 48, settings || practice ? 868 : exit ? 530 : 702);
-    const h = settings || practice ? 610 : exit ? 203 : hasFooter ? 344 : 272;
+    const w = Math.min(width - 48, settings || practice || chapters ? 868 : exit ? 530 : 702);
+    const h = settings || practice || chapters ? 610 : exit ? 203 : hasFooter ? 344 : 272;
     const x = cx - w / 2, y = (VIEW_HEIGHT - h) / 2, right = x + w;
     const g = this.panel;
     drawMenuFrame(g, x, y, w, h);
-    this.title.setPosition(x + 30, y + 51).setText(settings ? '조작 설정' : practice ? '보스 연습 (디버그)' : exit ? '게임을 종료할까요?' : '일시정지');
+    this.title.setPosition(x + 30, y + 51).setText(settings ? '조작 설정' : practice ? '보스 연습 (디버그)' : chapters ? '지난 장' : exit ? '게임을 종료할까요?' : '일시정지');
     g.lineStyle(1, 0x574737).lineBetween(x + 30, y + 86, right - 30, y + 86);
 
     if (exit) {
@@ -216,10 +252,17 @@ export class PauseMenu {
       this.placePractice(g, x, y, w, right);
       return;
     }
+    if (chapters) {
+      this.placeChapters(g, x, y, w, right);
+      return;
+    }
     if (!settings) {
       placeMenuButton(g, this.resumeButton, cx, y + 136, w - 60, 62, 'primary');
-      const buttonWidth = (w - 84) / 3;
-      [this.characterButton, this.bagButton, this.settingsButton].forEach((button, index) => {
+      const row = this.options.chapters
+        ? [this.characterButton, this.bagButton, this.chaptersButton, this.settingsButton]
+        : [this.characterButton, this.bagButton, this.settingsButton];
+      const buttonWidth = (w - 60 - 12 * (row.length - 1)) / row.length;
+      row.forEach((button, index) => {
         placeMenuButton(g, button, x + 30 + buttonWidth / 2 + index * (buttonWidth + 12), y + 215, buttonWidth, 62);
       });
       if (hasFooter) {
@@ -267,6 +310,21 @@ export class PauseMenu {
       this.genre.setPosition(cx, y + 552);
     }
     placeMenuButton(g, this.resetButton, x + 114, y + 552, 176, 54);
+    placeMenuButton(g, this.backButton, right - 123, y + 552, 196, 54, 'primary');
+  }
+
+  /** 지난 장 목록: 시작 카드를 본 장을 두 줄로 놓는다. 누르면 그 장의 카드를 다시 튼다. */
+  private placeChapters(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, right: number): void {
+    const shown = this.chapterChoices.filter(choice => choice.button.visible);
+    this.chapterNote.setPosition(x + 36, y + 124).setText(shown.length
+      ? '장을 고르면 그 장의 시작 카드와, 마친 장이면 정리 화면을 다시 본다.'
+      : '아직 다시 볼 장이 없다.');
+    const columns = 2, gap = 14, cardW = (w - 48 - gap) / columns;
+    shown.forEach((choice, index) => {
+      const column = index % columns, row = Math.floor(index / columns);
+      placeMenuButton(g, choice.button, x + 24 + cardW / 2 + column * (cardW + gap), y + 210 + row * 76, cardW, 60, 'quiet');
+    });
+    this.backButton.setOrigin(.5).setText('돌아가기');
     placeMenuButton(g, this.backButton, right - 123, y + 552, 196, 54, 'primary');
   }
 

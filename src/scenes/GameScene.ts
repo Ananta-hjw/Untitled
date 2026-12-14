@@ -131,6 +131,7 @@ import { SKILL_SLOT_COUNT } from '../ui/buttonLayout';
 import { SKILLS, SKILL_SAVE_KEY, learnSkill, parseSkills, serializeSkills, type SkillId, type SkillState } from '../entities/skills';
 import { OpeningDirector } from './OpeningDirector';
 import { OPENING_SAVE_KEY, shouldPlayOpening } from '../story/opening';
+import type { ChapterNumber } from '../story/chapterCards';
 import { FESTIVAL_SAVE_KEY, festivalNpcs, shouldPlayFestival } from '../story/festival';
 import { preloadFestival } from './FestivalStage';
 import { preloadRestArt } from './RestStage';
@@ -1694,6 +1695,23 @@ export class GameScene extends Phaser.Scene {
         return wakeLines(this.afterglow.deaths, point.map === this.mapId ? point.id : undefined, present);
       },
       say: (lines, done) => this.dialogue.open(lines, done),
+      get quests() { return scene.quests; },
+      get hasProgress() { return !!loadProgress(scene.storage) || Object.keys(scene.quests).length > 0; },
+      openingSeen: () => {
+        try { return this.storage?.getItem(OPENING_SAVE_KEY) === 'seen'; } catch { return false; }
+      },
+      chapterCardsReady: () => !!this.player?.alive && !this.menuOpen() && !this.opening && !this.boss && !this.inCombat(),
+      chapterRecap: () => {
+        const read = (key: string) => { try { return this.storage?.getItem(key) ?? null; } catch { return null; } };
+        return {
+          quests: this.quests,
+          renDebt: parseRenDebt(read(REN_DEBT_KEY)),
+          bramCrest: parseBramDuel(read(BRAM_DUEL_SAVE_KEY)).crest,
+          joanAnswer: parseCampfireSave(read(CAMPFIRE_SAVE_KEY)).answers['joan-why'],
+        };
+      },
+      readSave: key => { try { return this.storage?.getItem(key) ?? null; } catch { return null; } },
+      writeSave: (key, value) => { try { this.storage?.setItem(key, value); } catch { /* 저장소가 막혀 있으면 이번 실행에서만 기억한다 */ } },
     };
   }
 
@@ -2091,6 +2109,10 @@ export class GameScene extends Phaser.Scene {
         this.enterDoor(door);
       },
       // 보스 연습은 APK(정식 빌드)에서도 항상 보인다(사용자 요청).
+      chapters: {
+        list: () => this.transitions.replayableChapters(),
+        play: n => this.transitions.replayChapter(n as ChapterNumber),
+      },
       practice: {
         bosses: BOSS_PRACTICES.map(p => ({ id: p.id, label: `${p.chapter} · ${p.name}` })),
         active: () => this.bossPractice.active?.name,
@@ -3166,6 +3188,7 @@ export class GameScene extends Phaser.Scene {
       if (styleActionForSwing) this.recordStyleAction(styleActionForSwing);
       if (killedCount > 0) {
         this.recordStyleAction('kill', killedCount);
+        // 스타일 랭크 A·S에서 쓰러뜨리면 공명 조각 하나를 더 얻는다.
         const bonusParts = styleResonanceBonusParts(styleRankOf(this.styleRank.score));
         if (bonusParts > 0 && !this.afterglow.cracked && lastKillSpot) {
           const prevCharge = this.resonanceCharge;
@@ -4407,11 +4430,10 @@ export class GameScene extends Phaser.Scene {
           player.flash(chain >= 2 ? 0xfff0b0 : 0xd0f4ff);
         }
         player.knockback.set(awayX * BLOCK.perfectRecoil, awayY * BLOCK.perfectRecoil * VERTICAL_SPEED_RATIO);
-        // 패링마다 공명 구슬이 1/3씩 차고(보스 연타 파훼·A/S 스타일 랭크 시 추가 보너스), 충돌 지점에서 공명 조각이 HUD 구슬로 빨려 들어간다.
-        // 잔광을 되찾기 전에는 구슬에 금이 가 있어 차지 않는다(story/afterglow.ts).
+        // 패링마다 공명 구슬이 1/3씩 차고(보스 연타 파훼 때만 한 칸 더), 충돌 지점에서 공명 조각이 HUD 구슬로 빨려 들어간다.
+        // 스타일 랭크는 패링의 충전량을 바꾸지 않는다. 잔광을 되찾기 전에는 구슬에 금이 가 있어 차지 않는다(story/afterglow.ts).
         if (!this.afterglow.cracked) {
-          const rankBonus = styleResonanceBonusParts(styleRankOf(this.styleRank.score));
-          const bonusParts = (chainBreak ? BLOCK.chainBreakResonanceBonus : 0) + rankBonus;
+          const bonusParts = chainBreak ? BLOCK.chainBreakResonanceBonus : 0;
           const prevCharge = this.resonanceCharge;
           const nextCharge = addResonanceParts(chargeOnParry(prevCharge, RESONANCE), bonusParts, maxCharge(RESONANCE));
           this.setResonanceCharge(nextCharge);

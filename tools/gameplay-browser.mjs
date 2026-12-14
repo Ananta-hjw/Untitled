@@ -11,6 +11,7 @@ import { HOUND_BREATH } from '../src/combat/monsterTypes.ts';
 import { mapLength } from '../src/world/mapScale.ts';
 import { PLAYER_SPAWN } from '../src/world/villageLayout.ts';
 import { QUESTS, serializeQuests } from '../src/story/quests.ts';
+import { CHAPTER_CARD_IDS } from '../src/story/chapterCards.ts';
 import { FIGHT_GUIDES, LESSONS, RANGE_HINTS } from '../src/story/tutorial.ts';
 import { VILLAGE_EDGE, VILLAGE_GATES, WALL_HALF_WIDTH, WALL_INNER_LEFT, WALL_INNER_RIGHT } from '../src/world/villagePerimeter.ts';
 
@@ -84,6 +85,9 @@ async function load(map = 'south-field', { guide = false } = {}) {
   await evaluate('window.__game.loop.sleep()');
   if (!guide) await evaluate(`(() => { const all = ${JSON.stringify(ALL_GUIDES)};
     __saves.setItem('untitled-rpg.guide', JSON.stringify(all)); window.__game.scene.getScene('game').seenLessons = new Set(all); return true; })()`);
+  // 장 카드도 모두 본 것으로 적는다: 테스트 안에서 장을 마쳐도 카드가 게임을 멈추지 않게.
+  await evaluate(`(() => { __saves.setItem('untitled-rpg.chapter-cards', JSON.stringify({ seen: ${JSON.stringify(CHAPTER_CARD_IDS)} }));
+    window.__game.scene.getScene('game').transitions.reloadChapterCards(); return true; })()`);
 }
 
 before(async () => {
@@ -1015,7 +1019,8 @@ test('1·2·3타 명중음과 1.8초 이내 1·2·3연속 정밀 패링 음원�
     'parry-3': 760,
   });
   assert.deepEqual(result.played, ['hit-1', 'hit-2', 'hit-3', 'parry-1', 'parry-2', 'parry-3', 'parry-3']);
-  assert.equal(result.synthOscillators, 0, '커스텀 음원이 재생되므로 합성 오실레이터로 폴백하지 않는다');
+  // 음원이 재생되므로 합성음으로 폴백하지 않는다. 연속 패링(2·3·4번째)만 음원 위에 고음 배음 하나씩을 얇게 얹는다.
+  assert.equal(result.synthOscillators, 3, '커스텀 음원이 재생되므로 합성 오실레이터로 폴백하지 않는다');
 });
 
 test('새 공격 그림의 실제 검날은 20·30·60·120fps와 좌우 모든 콤보에서 적을 한 번 맞힌다', async () => {
@@ -3201,7 +3206,7 @@ test('패링마다 공명 구슬이 1/3씩 차고, 구슬 다섯 개가 다 차�
   })()`, 90000); // 10초 공명을 프레임 단위로 다 돌려 30초 기본 제한에 가깝다.
   assert.equal(result.noCharge, true);
   assert.equal(result.third, 1, '패링 한 번 = 구슬 1/3');
-  assert.equal(result.notYet, true, '구슬 다섯 개가 다 차야 쓴다');
+  assert.equal(result.notYet, true, '구슬 다섯 개가 다 차야 쓴다 ' + JSON.stringify(result));
   assert.equal(result.one, 15);
   assert.equal(result.saved, '15');
   assert.equal(result.active, true);
@@ -5217,7 +5222,7 @@ test('공격 버튼 하나가 가까운 대상에 따라 대화·입장으로 �
     const door=s.interactables.find(i=>i.id==='door-inn');
     p.placeAt(door.x,door.y+10);s.update(0,16);
     const enter={label:b.text.text,icon:b.icon.texture.key,x:b.image.x,y:b.image.y};
-    s.enemies=[{state:'chase'}];s.updateInteraction(s.now);
+    s.enemies=[{state:'chase',character:{alive:false}}];s.updateInteraction(s.now);
     const combat=b.text.text==='공격'&&b.icon.texture.key==='action-icon-attack';s.enemies=[];
     return {near,far,enter,opened,attacks,combat,icons:[s.dodgeButton.icon.texture.key,s.blockButton.icon.texture.key]};
   })()`);
@@ -6301,6 +6306,64 @@ test('모닥불 대화: 고개 쉼터에서 쉬기 전에 도르와 한 번 이�
   assert.equal(result.second.open, true);
   assert.doesNotMatch(result.second.yes, /🔥/, '본 대화는 다시 나오지 않는다');
   assert.equal(result.secondTalk, false, '두 번째에는 대화 없이 바로 쉰다');
+});
+
+test('장 카드: 1장을 마치면 장 끝 정리와 2장 시작이 차례로 뜨고, 지난 장에서 다시 볼 수 있다', async () => {
+  await load('village');
+  const result = await evaluate(`(async () => {
+    const { QUESTS } = await import('/src/story/quests.ts');
+    const g = window.__game;
+    let s = g.scene.getScene('game'), t = performance.now();
+    const seed = {};
+    const mains = QUESTS.filter(q => q.main);
+    for (const q of mains.slice(0, mains.findIndex(q => q.id === 'first-sword') + 1)) seed[q.id] = { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) };
+    __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
+    __saves.setItem('untitled-rpg.chapter-cards', JSON.stringify({ seen: ['start-1'] }));
+    const ready = () => s.sys.isActive() && s.minimap && !s.traveling;
+    s.scene.restart({ map: 'village' }); g.step(t += 16, 16);
+    for (let i = 0; i < 300 && !(ready() && s.transitions.chapterStage); i++) { await new Promise(r => setTimeout(r, 10)); g.step(t += 16, 16); s = g.scene.getScene('game'); }
+    const stage = s.transitions.chapterStage;
+    const first = stage?.current;
+    const nowBefore = s.now;
+    for (let i = 0; i < 20; i++) g.step(t += 16, 16);
+    const frozen = s.now === nowBefore;
+    const early = (stage.press(), stage.current?.id);
+    for (let i = 0; i < 120; i++) g.step(t += 16, 16);
+    stage.press();
+    for (let i = 0; i < 40; i++) g.step(t += 16, 16);
+    const second = stage.current;
+    for (let i = 0; i < 120; i++) g.step(t += 16, 16);
+    stage.press();
+    for (let i = 0; i < 40; i++) g.step(t += 16, 16);
+    const closed = !s.transitions.chapterStage;
+    const saved = JSON.parse(__saves.getItem('untitled-rpg.chapter-cards')).seen;
+    const list = s.transitions.replayableChapters();
+    s.pauseMenu.open();
+    s.pauseMenu.show('chapters');
+    const buttons = s.pauseMenu.chapterChoices.filter(c => c.button.visible).map(c => c.button.text);
+    s.pauseMenu.playChapter(1);
+    const replay = s.transitions.chapterStage?.current?.id;
+    const menuClosed = !s.pauseMenu.isOpen;
+    for (let i = 0; i < 400 && s.transitions.chapterStage; i++) { s.transitions.chapterStage.press(); g.step(t += 16, 16); }
+    const savedAfter = JSON.parse(__saves.getItem('untitled-rpg.chapter-cards')).seen;
+    __saves.removeItem('untitled-rpg.quests');
+    return { first: first && { id: first.id, title: first.title, recap: first.recap.map(r => r.value) }, frozen, early,
+      second: second && { id: second.id, heading: second.heading, title: second.title, lines: second.lines },
+      closed, saved, list, buttons, replay, menuClosed, savedAfter };
+  })()`);
+  assert.equal(result.first?.id, 'end-1', '1장을 마친 저장으로 들어오면 1장 끝 정리가 먼저 뜬다');
+  assert.equal(result.first.title, '꺼져 가는 등불');
+  assert.ok(result.first.recap.includes('부식의 집행자'));
+  assert.equal(result.frozen, true, '카드가 떠 있는 동안 게임 시계가 멈춘다');
+  assert.equal(result.early, 'end-1', '뜨자마자 누르면 넘어가지 않는다');
+  assert.deepEqual(result.second, { id: 'start-2', heading: '제2장', title: '물안개 나루의 종소리',
+    lines: ['처음으로 고개를 넘는다. 등 뒤로 로웬이 작아진다.', '강 건너 나루에서는, 밤마다 울리지 않아야 할 종이 운다.'] });
+  assert.equal(result.closed, true);
+  assert.deepEqual(result.saved, ['start-1', 'end-1', 'start-2']);
+  assert.deepEqual(result.buttons, ['제1장 · 로웬의 하루', '제2장 · 물안개 나루의 종소리']);
+  assert.equal(result.replay, 'start-1', '지난 장을 고르면 그 장의 시작 카드부터 다시 튼다');
+  assert.equal(result.menuClosed, true);
+  assert.deepEqual(result.savedAfter, result.saved, '다시 보기는 저장을 바꾸지 않는다');
 });
 
 test('미연결 조연: 토비·종 사내·어머니는 전용 외형과 초상화, 풀무·종·고치 동작을 쓴다', async () => {

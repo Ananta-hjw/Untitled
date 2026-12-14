@@ -11,6 +11,12 @@ import { ISLAND_SHEETS, placeRescuePassengers, registerMistIslandArt } from '../
 import { JOAN_SOLO_ROW } from '../../../world/stages/willowVillage';
 import { RestStage, type RestCue } from '../../RestStage';
 import { AwakenStage } from '../../AwakenStage';
+import { ChapterCardStage } from '../../ChapterCardStage';
+import {
+  CHAPTER_CARD_SAVE_KEY, chapterCardView, dueChapterCards, loadChapterSeen, replayCards, replayableChapters, serializeChapterSeen,
+  type ChapterCardId, type ChapterNumber, type ChapterRecapContext,
+} from '../../../story/chapterCards';
+import type { QuestState } from '../../../story/quests';
 
 /** 아침 자막의 글과, 건너는 배를 그릴지 */
 export interface MorningCaption {
@@ -51,6 +57,18 @@ export interface TransitionHost {
   /** 깨어날 때 할 말(꿈 혼잣말, 그 자리 사람의 물음) */
   wakeLines(): DialogueLine[];
   say(lines: DialogueLine[], done: () => void): void;
+
+  // 장 카드 (story/chapterCards.ts)
+  readonly quests: QuestState;
+  /** 이 기능 전의 저장인지 가를 때: 레벨·퀘스트 같은 진행이 있는지 */
+  readonly hasProgress: boolean;
+  readonly openingSeen: () => boolean;
+  /** 카드를 띄워도 되는지: 메뉴·대화·연출·싸움이 없고 주인공이 서 있다 */
+  chapterCardsReady(): boolean;
+  /** 장 끝 정리가 읽는 저장값 */
+  chapterRecap(): ChapterRecapContext;
+  readSave(key: string): string | null;
+  writeSave(key: string, value: string): void;
 }
 
 const FONT = 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
@@ -61,6 +79,10 @@ export class Transitions {
   restStage?: RestStage;
   /** 쓰러진 뒤 깨어나기 연출 (그동안 게임이 멈춘다) */
   awakenStage?: AwakenStage;
+  /** 장 시작·끝 카드 (그동안 게임이 멈춘다) */
+  chapterStage?: ChapterCardStage;
+  /** 본 장 카드. 처음 쓸 때 읽는다(퀘스트를 다 읽은 뒤). */
+  private chapterSeen?: Set<ChapterCardId>;
 
   constructor(host: TransitionHost) {
     this.host = host;
@@ -68,7 +90,7 @@ export class Transitions {
 
   /** 쉬기나 깨어나기가 그리기 시계를 쥐고 있다 */
   get active(): boolean {
-    return !!this.restStage || !!this.awakenStage;
+    return !!this.restStage || !!this.awakenStage || !!this.chapterStage;
   }
 
   /** 쉬기·깨어나기 연출을 한 프레임 돌린다. 연출이 있으면 true(그 프레임의 게임은 멈춘다). */
@@ -81,12 +103,70 @@ export class Transitions {
       this.awakenStage.update(step);
       return true;
     }
+    if (this.chapterStage) {
+      this.chapterStage.update(step);
+      return true;
+    }
+    // 새 장에 들어섰거나 장을 마쳤으면, 게임이 한숨 돌린 때 카드를 띄운다.
+    if (this.host.chapterCardsReady()) {
+      const due = dueChapterCards(this.host.quests, this.seenChapters(), this.host.openingSeen);
+      if (due.length > 0) {
+        this.playChapterCards(due);
+        return true;
+      }
+    }
     return false;
   }
 
   layout(): void {
     this.restStage?.layout();
     this.awakenStage?.layout();
+    this.chapterStage?.layout();
+  }
+
+  // ---------------------------------------------------------------- 장 카드
+
+  private seenChapters(): Set<ChapterCardId> {
+    if (!this.chapterSeen) {
+      const host = this.host;
+      const loaded = loadChapterSeen(host.readSave(CHAPTER_CARD_SAVE_KEY), host.quests, host.hasProgress, host.openingSeen);
+      this.chapterSeen = loaded.seen;
+      if (loaded.write) host.writeSave(CHAPTER_CARD_SAVE_KEY, serializeChapterSeen(loaded.seen));
+    }
+    return this.chapterSeen;
+  }
+
+  /** 저장소를 다시 읽는다(브라우저 테스트가 본 카드를 바꾼 뒤) */
+  reloadChapterCards(): void {
+    this.chapterSeen = undefined;
+  }
+
+  /** 일시정지 메뉴의 「지난 장」 목록 */
+  replayableChapters(): Array<{ n: ChapterNumber; label: string }> {
+    return replayableChapters(this.seenChapters());
+  }
+
+  /** 지난 장의 카드를 다시 튼다 */
+  replayChapter(n: ChapterNumber): void {
+    this.playChapterCards(replayCards(n, this.seenChapters()), false);
+  }
+
+  /** 카드를 차례로 튼다. 처음 보는 카드면 틀기 시작할 때 본 것으로 저장한다. */
+  private playChapterCards(ids: readonly ChapterCardId[], fresh = true): void {
+    const host = this.host;
+    if (this.active || ids.length === 0) return;
+    if (fresh) {
+      const seen = this.seenChapters();
+      for (const id of ids) seen.add(id);
+      host.writeSave(CHAPTER_CARD_SAVE_KEY, serializeChapterSeen(seen));
+    }
+    const recap = host.chapterRecap();
+    host.hideControls();
+    this.chapterStage = new ChapterCardStage(host.scene, ids.map(id => chapterCardView(id, recap)), () => {
+      this.chapterStage = undefined;
+      host.clearInputs();
+      host.resume();
+    });
   }
 
   /**
@@ -177,7 +257,8 @@ export class Transitions {
 
   /** 2장 끝: 조안과 함께 동쪽 강변으로 건너간다. */
   eastBankCrossing(): void {
-    this.morning(EAST_BANK_ARRIVAL, 'east-bank', { title: '2장 끝', sub: '동쪽 강변 · 조안이 동료로 합류했다', boat: 'east-bank' });
+    // 2장 끝 정리 화면(story/chapterCards.ts)은 강변에 내린 뒤 따로 뜬다.
+    this.morning(EAST_BANK_ARRIVAL, 'east-bank', { title: '동쪽 강변', sub: '조안이 동료로 합류했다', boat: 'east-bank' });
   }
 
   /**

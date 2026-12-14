@@ -98,6 +98,8 @@ test('보스 연습: 연습 저장은 레벨을 올리고 잔광·결투 기록�
   assert.equal(slices[DEFENDER_SAVE_KEY], undefined);
   assert.equal(slices['untitled-rpg.inventory'], 'bag');
   assert.ok(slices[QUEST_SAVE_KEY].includes('refugee-column'));
+  // 앞 장을 모두 끝낸 것으로 두므로 장 카드는 모두 본 것으로 둔다(연습을 시작하자마자 카드가 줄줄이 뜨지 않게).
+  assert.equal(JSON.parse(slices['untitled-rpg.chapter-cards']).seen.length, 8);
   // 이미 레벨이 높으면 그대로 둔다.
   const high = practiceSlices({ [SAVE_KEY]: serializeSave({ level: 25, xp: 7 }) }, bossPractice('executioner'));
   assert.deepEqual(parseSave(high[SAVE_KEY]), { level: 25, xp: 7 });

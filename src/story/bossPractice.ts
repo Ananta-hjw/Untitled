@@ -1,5 +1,6 @@
 import { AFTERGLOW_SAVE_KEY } from './afterglow.ts';
 import { BRAM_DUEL_SAVE_KEY } from '../combat/bramDuel.ts';
+import { CHAPTER_CARD_IDS, CHAPTER_CARD_SAVE_KEY, serializeChapterSeen } from './chapterCards.ts';
 import { COMPANION_SAVE_KEY } from '../entities/companion.ts';
 import { DEFENDER_SAVE_KEY } from './defenderRecovery.ts';
 import { FESTIVAL_SAVE_KEY } from './festival.ts';
@@ -94,6 +95,8 @@ export function practiceSlices(base: SaveSlices, practice: BossPractice): SaveSl
     ...rest,
     [QUEST_SAVE_KEY]: serializeQuests(practiceQuests(practice)),
     [SAVE_KEY]: serializeSave({ level, xp: progress && progress.level >= level ? progress.xp : 0 }),
+    // 연습은 앞 장들을 모두 끝낸 것으로 두므로, 장 시작·끝 카드가 줄줄이 뜨지 않게 모두 본 것으로 둔다.
+    [CHAPTER_CARD_SAVE_KEY]: serializeChapterSeen(new Set(CHAPTER_CARD_IDS)),
   };
 }
 

@@ -35,6 +35,7 @@ export interface StyleRankMeta {
   readonly accent: number;
   readonly decayPerSec: number;
   readonly damageScale: number;
+  /** 처치할 때 더 얻는 공명 조각 (패링에는 붙지 않는다) */
   readonly bonusResonanceParts: number;
   readonly pitchSteps: number;
 }
@@ -174,7 +175,7 @@ export function styleDamageScale(rank: StyleRank | undefined): number {
   return rank ? styleRankMeta(rank).damageScale : 1;
 }
 
-/** 스타일 랭크 A·S에서 정밀 패링·처치 시 추가로 얻는 공명 조각 수. */
+/** 스타일 랭크 A·S에서 적을 쓰러뜨릴 때 추가로 얻는 공명 조각 수 (패링의 충전량은 바꾸지 않는다). */
 export function styleResonanceBonusParts(rank: StyleRank | undefined): number {
   return rank ? styleRankMeta(rank).bonusResonanceParts : 0;
 }

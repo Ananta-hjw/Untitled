@@ -19,13 +19,18 @@ const UPDATE = process.env.UPDATE_SNAPSHOT === '1';
 // ---------------------------------------------------------------- 페이지보다 먼저 도는 스크립트
 
 /** Math.random을 시드 난수(mulberry32)로 바꾸고, 소리를 끈다(소리 쪽 난수 호출이 비동기로 끼어들지 않게). */
+// Phaser는 글자(Text)를 만들 때마다 UUID()로 텍스처 이름을 지으며 Math.random을 쓴다. 그 호출이 전투 난수와 같은
+// 수열을 쓰면 화면 글자 하나만 늘어도 적의 배회 타이머·치명타가 밀려 싸움이 바뀐 것처럼 보이므로, UUID에는 따로 둔 수열을 준다.
 const INIT_SCRIPT = `(() => {
-  let state = 1;
-  Math.random = () => {
-    state = (state + 0x6D2B79F5) | 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+  let state = 1, uuidState = 99;
+  const next = (s) => {
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  Math.random = () => {
+    if (new Error().stack.includes('UUID')) return next(uuidState = (uuidState + 0x6D2B79F5) | 0);
+    return next(state = (state + 0x6D2B79F5) | 0);
   };
   window.__seedRandom = (seed) => { state = seed | 0; };
   try { window.AudioContext = undefined; window.webkitAudioContext = undefined; } catch { /* 없음 */ }

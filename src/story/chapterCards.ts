@@ -1,0 +1,182 @@
+// 장 시작 카드와 장 끝 정리 화면: 새 장에 들어서면 검은 화면에 장 번호·제목·해설 두 줄이 뜨고,
+// 장의 마지막 퀘스트를 마치면 레터박스 화면에 닫는 해설과 이 장에서 있었던 일이 한 줄씩 올라온다.
+// 어느 카드를 언제 보일지, 무엇을 적을지는 여기서만 정한다. 장면(scenes/ChapterCardStage.ts)은 받은 글을 그리기만 한다.
+// 정리 줄은 이미 저장된 값(퀘스트, 렌의 외상값, 브람과의 결투, 모닥불 대답)만 읽는다.
+// Phaser 없이 tools/chapter-cards.test.mjs로 확인한다. 글에는 이오르하·균열·공허·태초와 아직 드러나지 않은 이름을 쓰지 않는다.
+import type { QuestId, QuestState } from './quests.ts';
+
+export const CHAPTER_CARD_SAVE_KEY = 'untitled-rpg.chapter-cards';
+
+export type ChapterNumber = 1 | 2 | 3 | 4;
+export type ChapterCardId = `start-${ChapterNumber}` | `end-${ChapterNumber}`;
+
+/** 장 끝 정리의 한 줄 */
+export interface RecapRow {
+  readonly label: string;
+  readonly value: string;
+}
+
+/** 화면에 그릴 카드 하나 */
+export interface ChapterCardView {
+  readonly id: ChapterCardId;
+  readonly kind: 'start' | 'end';
+  /** 작은 윗줄: 「제2장」, 「제2장 끝」 */
+  readonly heading: string;
+  readonly title: string;
+  /** 시작 카드는 해설 두 줄, 끝 카드는 닫는 해설 한 줄 */
+  readonly lines: readonly string[];
+  /** 끝 카드의 정리 줄 */
+  readonly recap: readonly RecapRow[];
+}
+
+/** 정리 줄이 읽는 저장값 */
+export interface ChapterRecapContext {
+  readonly quests: QuestState;
+  readonly renDebt?: 'paid' | 'owed';
+  /** 브람과의 결투에서 이겨 용병 문장을 받았는지 */
+  readonly bramCrest: boolean;
+  /** 모닥불에서 조안에게 한 대답(campfireTalks의 joan-why) */
+  readonly joanAnswer?: string;
+}
+
+interface ChapterDef {
+  readonly n: ChapterNumber;
+  readonly title: string;
+  readonly opening: readonly [string, string];
+  readonly endTitle: string;
+  readonly closing: string;
+  /** 이 퀘스트를 마치면 장이 끝난다 */
+  readonly endsWith: QuestId;
+  readonly recap: (ctx: ChapterRecapContext) => RecapRow[];
+}
+
+const done = (state: QuestState, id: QuestId): boolean => state[id]?.status === 'done';
+const row = (label: string, value: string): RecapRow => ({ label, value });
+
+export const CHAPTERS: readonly ChapterDef[] = [
+  {
+    n: 1, title: '로웬의 하루',
+    opening: ['내일은 수확제다. 마을의 등불이 하나씩 걸린다.', '그 등불이 모두 켜지는 밤을, 시온은 아직 모른다.'],
+    endTitle: '꺼져 가는 등불', closing: '축제는 끝내 열리지 못했다. 그래도 로웬은 다시 아침을 맞는다.',
+    endsWith: 'first-sword',
+    recap: () => [
+      row('지켜 낸 곳', '로웬 마을'),
+      row('쓰러뜨린 적', '부식의 집행자'),
+      row('얻은 것', '도란의 검'),
+    ],
+  },
+  {
+    n: 2, title: '물안개 나루의 종소리',
+    opening: ['처음으로 고개를 넘는다. 등 뒤로 로웬이 작아진다.', '강 건너 나루에서는, 밤마다 울리지 않아야 할 종이 운다.'],
+    endTitle: '다시 뜨는 배', closing: '종은 제자리에서 다시 울렸고, 나루에는 배가 뜬다.',
+    endsWith: 'rising-boat',
+    recap: ctx => [
+      row('돌아온 사람', '안개섬 고치 속의 여섯 사람'),
+      row('쓰러뜨린 적', '진흙 아가리'),
+      row('버텨 낸 싸움', '안개를 잣는 자'),
+      row('함께하는 사람', '조안'),
+      ...(done(ctx.quests, 'kite-again') ? [row('나루의 하늘', '핀의 연이 다시 떴다')] : []),
+    ],
+  },
+  {
+    n: 3, title: '흰 꽃이 지나간 길',
+    opening: ['강은 끝나고 길은 남쪽으로 이어진다.', '누군가 걸어간 자리마다, 하얀 꽃 표식이 남아 있다.'],
+    endTitle: '흰 꽃이 지나간 길', closing: '소문은 하나의 이름이 되었다. 길은 교단의 땅을 가리킨다.',
+    endsWith: 'undying-garden',
+    recap: ctx => [
+      row('다시 흐르게 한 곳', '연못골의 세 물길'),
+      row('쓰러뜨린 적', '시들지 않는 정원사'),
+      row('헤어진 사람', '조안 · 나루로 돌아갔다'),
+      ...(ctx.joanAnswer === 'linea' ? [row('모닥불에서 한 대답', '리네아를 살릴 방법을 찾으려고')]
+        : ctx.joanAnswer === 'sia' ? [row('모닥불에서 한 대답', '동생을 찾으려고')] : []),
+      ...(ctx.renDebt === 'paid' ? [row('렌의 지도값', '마저 치렀다')]
+        : ctx.renDebt === 'owed' ? [row('렌의 지도값', '외상으로 남겼다')] : []),
+    ],
+  },
+  {
+    n: 4, title: '하얀 샘으로 가는 길',
+    opening: ['갈림길을 넘자 바람이 차가워진다.', '북쪽에서 내려오는 긴 행렬이, 같은 눈길을 걷고 있었다.'],
+    endTitle: '하얀 샘으로 가는 길', closing: '행렬은 북동쪽으로 떠났다. 시온은 하얀 샘 쪽으로 발을 돌린다.',
+    endsWith: 'frost-cart',
+    recap: ctx => [
+      row('지켜 낸 사람', '피난민 행렬'),
+      row('겨룬 사람', ctx.bramCrest ? '브람 · 이겨서 용병 문장을 받았다' : '브람 · 끝내 이기지 못했다'),
+      row('쓰러뜨린 적', '서리갈기 곰'),
+      row('견뎌 낸 시험', '하겔 · 서리 수레를 지켜 냈다'),
+      row('배운 것', '차지 패링'),
+    ],
+  },
+];
+
+export const CHAPTER_CARD_IDS: readonly ChapterCardId[] = CHAPTERS.flatMap(c => [`start-${c.n}`, `end-${c.n}`] as const);
+
+const chapterOf = (id: ChapterCardId): ChapterDef => CHAPTERS[Number(id.slice(id.indexOf('-') + 1)) - 1];
+
+/**
+ * 지금 보일 수 있는 카드(아직 안 본 것은 거르지 않는다), 이야기 순서대로.
+ * 1장 시작은 오프닝을 보았거나 퀘스트가 하나라도 있을 때, 다음 장의 시작은 앞 장이 끝났을 때다.
+ * `openingSeen`은 1장 시작을 가를 때만 부른다(저장소 읽기를 줄인다).
+ */
+export function reachedChapterCards(quests: QuestState, openingSeen: () => boolean): ChapterCardId[] {
+  const cards: ChapterCardId[] = [];
+  if (Object.keys(quests).length > 0 || openingSeen()) cards.push('start-1');
+  else return cards;
+  for (const chapter of CHAPTERS) {
+    if (!done(quests, chapter.endsWith)) break;
+    cards.push(`end-${chapter.n}`);
+    const next = CHAPTERS[chapter.n];
+    if (next) cards.push(`start-${next.n}`);
+  }
+  return cards;
+}
+
+/** 아직 보지 않은 카드, 이야기 순서대로 */
+export function dueChapterCards(quests: QuestState, seen: ReadonlySet<ChapterCardId>, openingSeen: () => boolean): ChapterCardId[] {
+  return reachedChapterCards(quests, openingSeen).filter(id => !seen.has(id));
+}
+
+/** 카드의 글. 끝 카드는 정리 줄을 저장값으로 채운다. */
+export function chapterCardView(id: ChapterCardId, ctx: ChapterRecapContext): ChapterCardView {
+  const chapter = chapterOf(id);
+  if (id.startsWith('start-')) {
+    return { id, kind: 'start', heading: `제${chapter.n}장`, title: chapter.title, lines: chapter.opening, recap: [] };
+  }
+  return { id, kind: 'end', heading: `제${chapter.n}장 끝`, title: chapter.endTitle, lines: [chapter.closing], recap: chapter.recap(ctx) };
+}
+
+/** 일시정지 메뉴의 「지난 장」 목록: 시작 카드를 본 장 */
+export function replayableChapters(seen: ReadonlySet<ChapterCardId>): Array<{ n: ChapterNumber; label: string }> {
+  return CHAPTERS.filter(c => seen.has(`start-${c.n}`)).map(c => ({ n: c.n, label: `제${c.n}장 · ${c.title}` }));
+}
+
+/** 다시 볼 때 트는 카드: 그 장의 시작과, 끝을 보았으면 끝도 */
+export function replayCards(n: ChapterNumber, seen: ReadonlySet<ChapterCardId>): ChapterCardId[] {
+  return [`start-${n}`, ...(seen.has(`end-${n}`) ? [`end-${n}` as const] : [])];
+}
+
+/**
+ * 저장된 본 카드를 읽는다. 저장이 아예 없는데 이미 진행한 저장이면(이 기능 전의 저장, 보스 연습)
+ * 지나온 카드를 모두 본 것으로 친다: 지난 장의 카드가 한꺼번에 뜨지 않게. `write`면 그 값을 저장해 둔다.
+ */
+export function loadChapterSeen(raw: string | null, quests: QuestState, hasProgress: boolean, openingSeen: () => boolean)
+  : { seen: Set<ChapterCardId>; write: boolean } {
+  if (raw === null) {
+    return { seen: new Set(hasProgress ? reachedChapterCards(quests, openingSeen) : []), write: true };
+  }
+  return { seen: parseChapterSeen(raw), write: false };
+}
+
+export function parseChapterSeen(raw: string | null): Set<ChapterCardId> {
+  if (!raw) return new Set();
+  try {
+    const data = JSON.parse(raw) as { seen?: unknown };
+    const ids = new Set<string>(CHAPTER_CARD_IDS);
+    return new Set(Array.isArray(data.seen) ? data.seen.filter((id): id is ChapterCardId => typeof id === 'string' && ids.has(id)) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+export function serializeChapterSeen(seen: ReadonlySet<ChapterCardId>): string {
+  return JSON.stringify({ seen: CHAPTER_CARD_IDS.filter(id => seen.has(id)) });
+}

@@ -15,7 +15,7 @@ import { ExitHint } from '../../ui/ExitHint';
 import { Hud } from '../../ui/Hud';
 import { ITEM_ICON_TEXTURE } from '../../ui/itemIcons';
 import { Minimap } from '../../ui/Minimap';
-import { PauseMenu, type PracticeMenuOptions } from '../../ui/PauseMenu';
+import { PauseMenu, type ChapterMenuOptions, type PracticeMenuOptions } from '../../ui/PauseMenu';
 import { QuestJournal } from '../../ui/QuestJournal';
 import { QuestTracker } from '../../ui/QuestTracker';
 import { loadSettings, saveSettings, sizeScale, type Settings } from '../../ui/settingsData';
@@ -59,6 +59,7 @@ export interface GameUiHost {
   tapDoor(door: Interactable): void;
   /** 보스 연습(디버그): 조작 설정 아래의 목록과 시작·끝내기 (story/bossPractice.ts, DEV 전용) */
   readonly practice?: PracticeMenuOptions;
+  readonly chapters?: ChapterMenuOptions;
 }
 
 export class GameUi {
@@ -206,6 +207,7 @@ export class GameUi {
       onStress: import.meta.env.DEV ? () => scene.scene.restart({ map: 'village', stress: nextStressCount(host.stressCount) }) : undefined,
       onCharacter: tab => host.openCharacterPanel(tab),
       practice: host.practice,
+      chapters: host.chapters,
     });
     const keyboard = scene.input.keyboard;
     this.pauseKeys = keyboard ? [keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC)] : [];

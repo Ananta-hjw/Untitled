@@ -42,7 +42,7 @@ test('「역참의 정보상」을 마치면 4장 메인 3 「서리 수레」�
   assert.equal(QUEST_JOURNAL['frost-cart'].sections.length, MAIN.sections.length);
   assert.equal(columnLeftStation(mainTwoDone), false);
   assert.equal(QUESTS.some(q => q.main && q.requires === 'frost-cart'), false, '지금은 4장의 마지막 메인 퀘스트');
-  assert.match(CHAPTER_END_NOTE, /4장 「서리 수레」 끝/);
+  assert.match(CHAPTER_END_NOTE, /4장 「하얀 샘으로 가는 길」 끝/);
 });
 
 test('「서리 수레」를 처음부터 끝까지 진행할 수 있다', () => {

@@ -330,9 +330,9 @@ export const STYLE_COMBAT = {
   dashStrikeReachScale: 1.18,
   /** 태세 붕괴(기절) 적에게 브레이크 일섬(처형 일격)이 발동하는 땅 위 거리(px) */
   breakFinisherRange: 235,
-  /** 브레이크 일섬 피해 배율과 보너스 공명 조각(구슬 1칸 = 3조각) */
+  /** 브레이크 일섬 피해 배율과 보너스 공명 조각(구슬 하나 = 3조각, 일섬은 1조각) */
   breakFinisherDamageScale: 2.8,
-  breakFinisherResonanceParts: 3,
+  breakFinisherResonanceParts: 1,
   breakFinisherZoomPeak: 1.095,
   breakFinisherSlowMs: 165,
   breakFinisherSlowScale: 0.42,
