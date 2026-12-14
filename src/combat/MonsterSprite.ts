@@ -25,6 +25,10 @@ import hagelDiagonalUrl from '../assets/chapter4/hagel/walk_diagonal-60.webp?url
 import hagelShieldUrl from '../assets/chapter4/hagel/shield-skills.webp?url';
 import hagelIdleUrl from '../assets/chapter4/hagel/sd_idle.webp?url';
 import executionerMotion from '../assets/monsters/corrosion-executioner/skill-motion-frames.json';
+import bearRearArt from '../assets/monsters/frost-mane/rear-skill-frames.json';
+import gardenerRearArt from '../assets/monsters/undying-gardener/rear-skill-frames.json';
+import bearSlamGroundUrl from '../assets/effects/monster-ground/frost-mane-slam.webp?url';
+import bearCartTracksUrl from '../assets/effects/monster-ground/frost-mane-cart-tracks.webp?url';
 
 const SPECIAL_ATLASES = {
   'blink-fairy': { sheet: 'blink', data: blinkFrames },
@@ -89,8 +93,15 @@ const HAGEL_ART: FrameData = {
     }),
   ],
 };
+const REAR_SKILL_ART = { 'frost-mane': bearRearArt, 'undying-gardener': gardenerRearArt };
+for (const [kind, rear] of Object.entries(REAR_SKILL_ART)) {
+  const path = `${monsterArtPath(kind as keyof typeof REAR_SKILL_ART)}/animation_frames.json`;
+  const base = DATA[path]!;
+  DATA[path] = { ...base, sheets: { ...base.sheets, ...rear.sheets }, frames: [...base.frames, ...rear.frames] };
+}
 const frameData = (kind: MonsterArt): FrameData | undefined => kind === 'hagel' ? HAGEL_ART : DATA[`${monsterArtPath(kind === 'foundry-waterdrop-mushroom' ? 'waterdrop-mushroom' : kind)}/animation_frames.json`];
 export const SNOW_MOLE_MOUND = { travel: 'monster-snow-mole-mound-small', mark: 'monster-snow-mole-mound-warning' } as const;
+export const BEAR_GROUND = { slam: 'bear-ground-slam', cart: 'bear-ground-cart' } as const;
 const idleKey = (kind: MonsterKind) => keyFor(kind, 'idle');
 /**
  * 안개 환영의 등장(안개 한 줄기에서 몸이 생긴다)·쓰러짐(몸이 흩어져 사라진다) 4칸씩 (tools/build_mist_phantom_fade.py).
@@ -163,6 +174,10 @@ export function preloadMonsters(scene: Phaser.Scene, spawns: readonly { key: Ene
       continue;
     }
     if (kind === 'hagel' && !scene.textures.exists(idleKey(kind))) scene.load.image(idleKey(kind), hagelIdleUrl);
+    if (kind === 'frost-mane') {
+      if (!scene.textures.exists(BEAR_GROUND.slam)) scene.load.image(BEAR_GROUND.slam, bearSlamGroundUrl);
+      if (!scene.textures.exists(BEAR_GROUND.cart)) scene.load.image(BEAR_GROUND.cart, bearCartTracksUrl);
+    }
     if (kind === 'snow-mole') {
       for (const [phase, key] of Object.entries(SNOW_MOLE_MOUND)) {
         const file = phase === 'travel' ? 'mound-small' : 'mound-warning';

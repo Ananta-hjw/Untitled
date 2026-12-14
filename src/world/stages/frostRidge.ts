@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import overturnedUrl from '../../assets/chapter4/caravan/objects/overturned-wagon.webp?url';
 import wagonUrl from '../../assets/chapter4/caravan/objects/wagon.webp?url';
+import rockfallUrl from '../../assets/maps/refugee-camp/camp-rockfall.webp?url';
 import fireUrl from '../../assets/maps/pond-village/odel-campfire.webp?url';
 import fireData from '../../assets/maps/pond-village/odel-campfire-frames.json';
 import { preloadNpcs } from '../../entities/Npc';
@@ -8,7 +9,7 @@ import type { StageContext } from '../../scenes/game/GameContext';
 import { CHAPTER_FOUR_CAST, PIO_RUN_PATH, campOccupied, campOpen, chapterFourNpcs, foodCartStands, refugeeStep, rockfallStands, stationOpen } from '../../story/chapterFour';
 import { scatteredNamesStep } from '../../story/chapterFourSides';
 import { CART_TRACKS, FOOD_CART, FOOD_CART_FOOTPRINT, OVERTURNED_CART } from '../frostRidgeRoad';
-import { CAMP_BACK_TRACKS, CAMP_CARTS, CAMP_FIRE, PRACTICE_BARRICADE, ROCKFALL_FOOTPRINT, ROCKFALL_ROCKS, cartFootprint } from '../refugeeCamp';
+import { CAMP_BACK_TRACKS, CAMP_CARTS, CAMP_FIRE, PRACTICE_BARRICADE, ROCKFALL, ROCKFALL_FOOTPRINT, ROCKFALL_ROCKS, cartFootprint } from '../refugeeCamp';
 import { propObstacles } from '../villageLayout';
 import type { NpcDef } from '../npcs';
 import type { MapStage, StageDefinition } from './MapStage';
@@ -16,6 +17,7 @@ import type { MapStage, StageDefinition } from './MapStage';
 const CART_DAMAGED = 'column-overturned-wagon';
 const CART_REPAIRED = 'column-wagon';
 const CAMP_FIRE_TEXTURE = 'pond-campfire';
+const CAMP_ROCKFALL_TEXTURE = 'camp-rockfall';
 const props = import.meta.glob<string>('../../assets/chapter4/caravan/objects/*.webp', {
   eager: true, query: '?url', import: 'default',
 });
@@ -121,6 +123,7 @@ export const REFUGEE_CAMP_STAGE: StageDefinition = {
   preload(scene) {
     loadOnce(scene, CART_REPAIRED, wagonUrl);
     loadOnce(scene, CAMP_FIRE_TEXTURE, fireUrl);
+    loadOnce(scene, CAMP_ROCKFALL_TEXTURE, rockfallUrl);
     preloadColumnProps(scene, ['handcart-wheel-track', 'barricade-intact', 'barricade-cracked', 'barricade-collapsed', 'bundles', 'tent', 'water-cask']);
     preloadNpcs(scene, [...CHAPTER_FOUR_CAST]);
   },
@@ -152,10 +155,7 @@ export const REFUGEE_CAMP_STAGE: StageDefinition = {
     }
     // 동쪽 길을 막은 바위 더미: 밤새 무너진 뒤(단계 11)부터 치우기 전까지 그리고 막는다(치우면 맵을 다시 열어 없앤다).
     if (rockfallStands(ctx.quests)) {
-      for (const rock of ROCKFALL_ROCKS) {
-        const image = scene.add.image(rock.x, rock.y, 'village-props', rock.frame).setOrigin(.5, 1).setDepth(rock.y).setName(`camp-rockfall-${rock.frame}`);
-        objects.push(image.setScale(rock.width / image.width));
-      }
+      objects.push(placeCart(scene, CAMP_ROCKFALL_TEXTURE, { x: ROCKFALL.x, y: ROCKFALL.y + 100, width: 470 }, 'camp-rockfall'));
       ctx.addObstacles([...propObstacles(ROCKFALL_ROCKS), { ...ROCKFALL_FOOTPRINT }]);
     }
     const barricade = placeCart(scene, 'column-barricade-intact', { ...PRACTICE_BARRICADE, width: 269 }, 'camp-barricade');

@@ -287,7 +287,7 @@ const odelLine = (text: string): DialogueLine => ({ speaker: '오델', portrait:
 // 4장 (story/chapterFour.ts). 탈영병은 아직 초상화가 없다.
 const bramLine = (text: string): DialogueLine => ({ speaker: '브람', portrait: 'bram', text });
 const pioLine = (text: string): DialogueLine => ({ speaker: '피오', portrait: 'pio', text });
-const desertLine = (text: string): DialogueLine => ({ speaker: '굶주린 탈영병', text });
+const desertLine = (text: string): DialogueLine => ({ speaker: '굶주린 탈영병', portrait: 'deserter-a', text });
 // 4장 메인 2의 사람들
 const gordLine = (text: string): DialogueLine => ({ speaker: '고드', portrait: 'gord', text });
 const tomaLine = (text: string): DialogueLine => ({ speaker: '토마', portrait: 'toma', text });

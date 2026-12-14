@@ -9,7 +9,7 @@ import { bossParryOutcome, type BossParryOutcome } from './parry';
 import { Character } from '../entities/Character';
 import type { NavGrid } from '../world/navGrid';
 import type { WalkArea } from '../world/walkArea';
-import { KEEPER_SHOT_TEXTURE, SNOW_MOLE_MOUND, MonsterSprite, registerKeeperShot, waterShotTexture } from './MonsterSprite';
+import { BEAR_GROUND, KEEPER_SHOT_TEXTURE, SNOW_MOLE_MOUND, MonsterSprite, registerKeeperShot, waterShotTexture } from './MonsterSprite';
 import { BRONZE_ART, MUD_ART, RIPPLE_FRAMES } from '../world/bronzeArt';
 import { CHANNEL_KEEPER, HOUND_BREATH, MONSTERS, WATER_SHOT, chargeDistanceOf, hasShell, isCharger, isEliteKind, isWaterShooter, keeperRolls, monsterKind, enemyHitReaches, staggerMaxOf, type EnemyHit, type EnemyKey, type MonsterKind, type MonsterStats } from './monsterTypes';
 import { STAGGER, applyStaggerAmount, applyStaggerHit, createStagger, isStaggerRegenerating, isStaggerStunned, resetStagger, staggerStunRatio, stepStagger, type StaggerHitResult, type StaggerState } from './stagger';
@@ -263,6 +263,7 @@ export class Enemy {
   /** 칼이 닿을 때 싸움이 정하는 규칙 (하겔처럼 사건이 몸을 움직이는 적). 없으면 보통 */
   private contactRule?: (hero: { x: number; y: number }) => ContactResult;
   private bearMark?: Phaser.GameObjects.Graphics;
+  private bearGround?: Phaser.GameObjects.Image;
 
   constructor(scene: Phaser.Scene, key: EnemyKey, x: number, y: number, level = 1, boss = false, midBoss?: MidBossId) {
     this.scene = scene;
@@ -270,7 +271,10 @@ export class Enemy {
     this.midBoss = midBoss;
     if (boss || midBoss === 'swamp-maw') this.hazards = new BossHazards(scene, midBoss ? 'mud' : 'corrosion');
     if (midBoss === 'bram-duel') this.duelFx = new BramDuelFx(scene);
-    if (midBoss === 'frost-mane') this.bearMark = scene.add.graphics().setDepth(-40);
+    if (midBoss === 'frost-mane') {
+      this.bearMark = scene.add.graphics().setDepth(-40);
+      this.bearGround = scene.add.image(0, 0, BEAR_GROUND.slam).setDepth(-41).setVisible(false).setName('bear-ground-effect');
+    }
     this.kind = monsterKind(key);
     if (this.kind === 'stone-sentry') this.patrolHome = { x, y };
     if (this.kind === 'river-fish-hunter') this.waterline = { x, y };
@@ -1628,6 +1632,7 @@ export class Enemy {
     this.bear = undefined;
     if (this.character.sprite instanceof MonsterSprite) this.character.sprite.endPose();
     this.bearMark?.clear();
+    this.bearGround?.setVisible(false);
     this.bearReadyAt = time + FROST_MANE.skillEveryMs;
     this.state = 'recover';
     this.timer = time + recoverMs;
@@ -1639,14 +1644,17 @@ export class Enemy {
     this.bear = undefined;
     if (this.character.sprite instanceof MonsterSprite) this.character.sprite.endPose();
     this.bearMark?.clear();
+    this.bearGround?.setVisible(false);
     this.bearReadyAt = Math.max(this.bearReadyAt, time + FROST_MANE.skillEveryMs * 0.6);
   }
 
-  /** 내려찍기의 갈라지는 땅과 수레 돌진의 달릴 줄 (그림이 없어 코드로 그린다) */
+  /** 원화 위에 기존 공격 범위와 예고선을 표시한다. */
   private drawBearMark(time: number): void {
     const g = this.bearMark;
-    if (!g) return;
+    const art = this.bearGround;
+    if (!g || !art) return;
     g.clear();
+    art.setVisible(false);
     const b = this.state === 'bear' ? this.bear : undefined;
     if (!b) return;
     const c = this.character;
@@ -1655,26 +1663,16 @@ export class Enemy {
       const { rx, ry, telegraphMs } = FROST_MANE.slam;
       const t = Math.min(1, (time - b.at) / telegraphMs);
       const { x, y } = b.center;
-      g.fillStyle(0x9ec9e8, 0.16 + 0.18 * t).fillEllipse(x, y, rx * 2, ry * 2);
-      // 갈라지는 금: 가운데에서 바깥으로 자란다
-      g.lineStyle(3, 0xeaf6ff, 0.55 + 0.35 * blink);
-      for (let i = 0; i < 7; i++) {
-        const angle = (i / 7) * Math.PI * 2 + 0.4;
-        const r = t;
-        const mx = x + Math.cos(angle) * rx * 0.5 * r, my = y + Math.sin(angle) * ry * 0.5 * r;
-        const ex = x + Math.cos(angle + 0.18) * rx * 0.95 * r, ey = y + Math.sin(angle + 0.18) * ry * 0.95 * r;
-        g.beginPath();
-        g.moveTo(x, y);
-        g.lineTo(mx, my);
-        g.lineTo(ex, ey);
-        g.strokePath();
-      }
+      art.setTexture(BEAR_GROUND.slam).setRotation(0).setPosition(x, y)
+        .setDisplaySize(rx * 2, ry * 2).setAlpha(.25 + .6 * t).setVisible(true);
       g.lineStyle(4, 0xffb04a, 0.5 + 0.5 * blink).strokeEllipse(x, y, rx * 2, ry * 2);
       return;
     }
     if (b.skill === 'slam' && b.step === 'burst' && b.center) {
       const t = Math.min(1, (time - b.at) / 320);
       const { rx, ry } = FROST_MANE.slam;
+      art.setTexture(BEAR_GROUND.slam).setRotation(0).setPosition(b.center.x, b.center.y)
+        .setDisplaySize(rx * 2, ry * 2).setAlpha(1 - t).setVisible(t < 1);
       g.lineStyle(6, 0xeaf6ff, 0.8 * (1 - t)).strokeEllipse(b.center.x, b.center.y, rx * 2 * (1 + 0.25 * t), ry * 2 * (1 + 0.25 * t));
       return;
     }
@@ -1683,6 +1681,12 @@ export class Enemy {
       const t = Math.min(1, (time - b.at) / FROST_MANE.cart.windupMs);
       const nx = -this.aim.y, ny = this.aim.x;
       const w = FROST_MANE.cart.ry * 1.4;
+      const dx = stop.x - c.x, dy = stop.y - c.y;
+      const length = Math.hypot(dx, dy);
+      if (length > 0) {
+        art.setTexture(BEAR_GROUND.cart).setPosition(c.x + dx / 2, c.y + dy / 2)
+          .setRotation(Math.atan2(dy, dx)).setDisplaySize(length, w * 2).setAlpha(.25 + .6 * t).setVisible(true);
+      }
       g.fillStyle(0xff9a5a, 0.12 + 0.16 * t);
       g.beginPath();
       g.moveTo(c.x + nx * w, c.y + ny * w);
@@ -1965,6 +1969,7 @@ export class Enemy {
     this.clearDuel();
     this.bear = undefined;
     this.bearMark?.clear();
+    this.bearGround?.setVisible(false);
     this.downpourUntil = 0;
     this.character.sprite.setAlpha(1);
     this.landing = undefined;

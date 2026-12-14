@@ -213,9 +213,8 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
   },
   ...Object.fromEntries((['pilgrim-a', 'pilgrim-b'] as const).map(skin => [skin, pondSeated(skin, seatedPilgrimsUrl, seatedPilgrimsData)])),
   ...Object.fromEntries(([
-    ['ferry-fisher-crew-a', 'pond-villager-a'], ['innkeeper-wife', 'pond-villager-b'],
-    ['ferry-fisher-crew-b', 'pond-villager-c'], ['herbalist-elder', 'pond-villager-d'],
-  ] as const).map(([skin, id]) => [skin, pondSeated(id, seatedVillagersUrl, seatedVillagersData)])),
+    'pond-villager-a', 'pond-villager-b', 'pond-villager-c', 'pond-villager-d',
+  ] as const).map(skin => [skin, pondSeated(skin, seatedVillagersUrl, seatedVillagersData)])),
   odel: {
     ...pondSeated('odel', seatedVillagersUrl, seatedVillagersData),
     ...markedFrames('npc-odel-petal', odelPetalUrl, odelPetalData, 298),
@@ -328,9 +327,9 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
   'fisher-daughter': Object.fromEntries(fisherDaughterData.frames.map(frame => [frame.name, {
     key: 'npc-fisher-daughter-testimony', url: fisherDaughterUrl, frames: [frame], fps: 0, bodyHeight: 350, onTalk: 'keep' as const,
   }])),
-  'herbalist-elder': { ...pondSeated('pond-villager-d', seatedVillagersUrl, seatedVillagersData), ...Object.fromEntries(herbalistData.frames.map(frame => [frame.name, {
+  'herbalist-elder': Object.fromEntries(herbalistData.frames.map(frame => [frame.name, {
     key: 'npc-herbalist-elder-tend', url: herbalistUrl, frames: [frame], fps: 0, bodyHeight: 350, onTalk: 'keep' as const,
-  }])) },
+  }])),
   magda: {
     'tend-patient': { key: 'npc-magda-tend', url: magdaTreatmentUrl, frames: magdaTreatment.frames,
       fps: 2, bodyHeight: magdaTreatment.bodyHeight, onTalk: 'keep', loop: false },

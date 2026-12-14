@@ -11,7 +11,7 @@ import type { ExtraSkin, NpcSkin } from '../world/npcs.ts';
 
 /** 대화창 왼쪽에 크게 나오는 그림. 마을 사람은 자기 id를 쓴다. 그림이 없는 화자(표지판 등)는 비워 둔다. */
 /** 초상화가 없는 사람(창고 일꾼)은 빼고 */
-export type Portrait = 'hero-neutral' | 'hagel' | Exclude<NpcSkin, ExtraSkin | PilgrimId | 'deserter-a' | 'deserter-b' | 'deserter-c' | Exclude<PondNpcId, 'kaya' | 'odel'>>;
+export type Portrait = 'hero-neutral' | 'hagel' | Exclude<NpcSkin, ExtraSkin | PilgrimId | 'deserter-b' | 'deserter-c' | Exclude<PondNpcId, 'kaya' | 'odel'>>;
 export type WillowQuestIllustration = 'linea-letter-willow' | 'eila-note' | 'fern-note' | 'ren-road-map-rolled' | 'ren-road-map-open' | 'dispatch-box';
 
 export type ChapterFourSideIllustration =
@@ -174,7 +174,7 @@ export const DIALOGUES = {
   'npc-odel': [{ speaker: '오델', portrait: 'odel', text: '연못골일세.' }],
   'npc-pond-villager': [{ speaker: '연못골 사람', text: '아프지 않아…' }],
   'npc-fork-pilgrim': [{ speaker: '순례자', text: '하얀 샘까지는 아직 멀어요.' }],
-  // 4장 (story/chapterFour.ts). 탈영병만 아직 초상화가 없다.
+  // 4장 (story/chapterFour.ts). 탈영병 일행 중 첫째 사내가 대표로 이야기한다.
   'npc-pio': [{ speaker: '피오', portrait: 'pio', text: '형 칼, 나도 언젠가 그렇게 휘두를 거야.' }],
   'npc-hanna': [{ speaker: '한나', portrait: 'hanna', text: '고맙다는 말은 따뜻한 죽으로 할게요.' }],
   'npc-orsa': [{ speaker: '오르사', portrait: 'orsa', text: '여기 적힌 이름은 다 살아서 북쪽에 닿아야 해.' }],

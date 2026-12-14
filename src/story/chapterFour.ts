@@ -377,7 +377,6 @@ const bram = (text: string): DialogueLine => ({ speaker: '브람', portrait: 'br
 const pio = (text: string): DialogueLine => ({ speaker: '피오', portrait: 'pio', text });
 const hanna = (text: string): DialogueLine => ({ speaker: '한나', portrait: 'hanna', text });
 const orsa = (text: string): DialogueLine => ({ speaker: '오르사', portrait: 'orsa', text });
-const deserter = (text: string): DialogueLine => ({ speaker: '굶주린 탈영병', text });
 const gord = (text: string): DialogueLine => ({ speaker: '고드', portrait: 'gord', text });
 const toma = (text: string): DialogueLine => ({ speaker: '토마', portrait: 'toma', text });
 const keeper = (text: string): DialogueLine => ({ speaker: '주막 주인', portrait: 'tavern-keeper', text });
@@ -482,7 +481,7 @@ export function chapterFourDialogue(npc: NpcId, state: QuestState): DialogueLine
       return [orsa(done ? '길이 열렸으니 내일은 수레 서른이 다 지나갈 게요. 이름 하나 빠뜨리지 않고.' : '행렬의 명부를 맡은 오르사라오. 여기 적힌 이름은 다 살아서 북쪽에 닿아야 해.')];
     case 'deserter-a': case 'deserter-b': case 'deserter-c':
       // 단계 10에만 서 있다(빵은 첫째 사내와 이야기할 때 받고, 그 뒤로는 떠난다).
-      return [deserter('가까이 오지 마… 우린 늑대한테 몰렸을 뿐이야.')];
+      return [{ speaker: '굶주린 탈영병', portrait: npc === 'deserter-a' ? npc : undefined, text: '가까이 오지 마… 우린 늑대한테 몰렸을 뿐이야.' }];
     case 'bram':
       if (step === 3) return [bram('말은 칼 내려놓고 해.')];
       if (step === 10) return [bram('겁먹은 놈들이다. 칼 내려라.')];

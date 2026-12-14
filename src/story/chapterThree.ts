@@ -228,10 +228,10 @@ const PILGRIMS_AT_WELL: NpcDef[] = [
 ];
 /** 덩굴에 묶인 마을 사람들 (밭고랑, 집 앞, 골목) */
 const POND_VILLAGERS: NpcDef[] = [
-  { id: 'pond-villager-a', visualSkin: 'ferry-fisher-crew-a', name: '연못골 사람', role: '', x: 1300, y: 1480, height: 140, dialogue: 'npc-pond-villager', facing: 'down' },
-  { id: 'pond-villager-b', visualSkin: 'innkeeper-wife', name: '연못골 사람', role: '', x: 1950, y: 1880, height: 136, dialogue: 'npc-pond-villager', facing: 'down-right' },
-  { id: 'pond-villager-c', visualSkin: 'ferry-fisher-crew-b', name: '연못골 사람', role: '', x: 2240, y: 2010, height: 140, dialogue: 'npc-pond-villager', facing: 'down-left' },
-  { id: 'pond-villager-d', visualSkin: 'herbalist-elder', name: '연못골 사람', role: '', x: 2780, y: 1500, height: 128, dialogue: 'npc-pond-villager', facing: 'left' },
+  { id: 'pond-villager-a', name: '연못골 사람', role: '', x: 1300, y: 1480, height: 140, dialogue: 'npc-pond-villager', facing: 'down' },
+  { id: 'pond-villager-b', name: '연못골 사람', role: '', x: 1950, y: 1880, height: 136, dialogue: 'npc-pond-villager', facing: 'down-right' },
+  { id: 'pond-villager-c', name: '연못골 사람', role: '', x: 2240, y: 2010, height: 140, dialogue: 'npc-pond-villager', facing: 'down-left' },
+  { id: 'pond-villager-d', name: '연못골 사람', role: '', x: 2780, y: 1500, height: 128, dialogue: 'npc-pond-villager', facing: 'left' },
 ];
 /** 남동쪽 갈림길에서 쉬어 가는 순례자 (흰 꽃의 길) */
 export const FORK_PILGRIM: NpcDef = { id: 'fork-pilgrim', visualSkin: 'pilgrim-a', name: '순례자', role: '하얀 샘으로 가는 순례자', x: SOUTHEAST_FORK.x - 40, y: SOUTHEAST_FORK.y - 40, height: 140, dialogue: 'npc-fork-pilgrim', facing: 'down-left' };
