@@ -26,6 +26,8 @@ function fakeHost(quests, extra = {}) {
     ringBell: () => log.push('ring'),
     showApparition: () => log.push('apparition'),
     rest: point => log.push(`rest:${point}`),
+    campfire: () => undefined,
+    campfireSeen: (id, answer) => log.push(`campfire:${id}:${answer ?? ''}`),
     healAtClinic: () => log.push('heal'),
     inspect: (_t, spot) => log.push(`inspect:${spot}`),
     prepareTalk: () => { log.push('prepare'); return person; },
@@ -84,6 +86,38 @@ test('집 침대: 쉴 수 있으면 쉬어 가기 창, 고르면 쉰다', () => 
   assert.match(fake.prompt.summary, /50 \/ 100 → 100 \/ 100/);
   fake.yes();
   assert.deepEqual(fake.log, ['clear-hold', 'choose:시온의 집에서 쉬어 가기', 'rest:home']);
+});
+
+test('모닥불 대화가 기다리면 불꽃 표시를 달고, 대화 → 선택 → 갈래 → 뒷줄 → 기록 → 쉬기 순서로 간다', () => {
+  const script = {
+    lines: [{ speaker: '조안', text: '왜 떠나왔어?' }],
+    choice: { title: '조안의 물음', text: '왜?', options: [
+      { answer: 'linea', label: '리네아', lines: [{ speaker: '시온', text: '리네아' }] },
+      { answer: 'sia', label: '시아', lines: [{ speaker: '시온', text: '시아' }, { speaker: '조안', text: '찾을 수 있어' }] },
+    ] },
+    tail: [{ speaker: '조안', text: '데려다줄게' }],
+  };
+  const fake = fakeHost({}, { campfire: point => point === 'home' ? { id: 'joan-why', script } : undefined });
+  new TalkFlow(fake.host).open({ id: HOME_BED_SPOT.id });
+  assert.match(fake.prompt.yes, /🔥/);
+  assert.match(fake.prompt.hint, /나눌 이야기/);
+  fake.yes();
+  fake.close();
+  assert.equal(fake.prompt.yes, '리네아');
+  assert.equal(fake.prompt.no, '시아');
+  fake.no();
+  fake.close();
+  fake.close();
+  assert.deepEqual(fake.log.slice(2), ['lines:1', 'choose:조안의 물음', 'lines:2', 'lines:1', 'campfire:joan-why:sia', 'rest:home']);
+});
+
+test('선택이 없는 모닥불 대화는 줄을 다 보면 바로 기록하고 쉰다', () => {
+  const script = { lines: [{ speaker: '도르', text: '불' }] };
+  const fake = fakeHost({}, { campfire: () => ({ id: 'dor-fire', script }) });
+  new TalkFlow(fake.host).open({ id: HOME_BED_SPOT.id });
+  fake.yes();
+  fake.close();
+  assert.deepEqual(fake.log.slice(2), ['lines:1', 'campfire:dor-fire:', 'rest:home']);
 });
 
 test('축제 전야의 로제타: 잔치 창에서 예를 고르면 다시 말을 걸어 대화한다', () => {

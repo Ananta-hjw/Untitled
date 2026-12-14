@@ -6258,6 +6258,51 @@ test('2장 고개의 쉼터: 까마귀 넷 뒤 도르와 하룻밤을 보내 쉼
   assert.deepEqual(result.potion, { heal: 75, before: 1, left: 0 }, '약초 의뢰를 보고하면 기존 병에서 75를 회복한다');
 });
 
+test('모닥불 대화: 고개 쉼터에서 쉬기 전에 도르와 한 번 이야기하고, 다음에는 그냥 쉰다', async () => {
+  await load('east-pass&companion=none');
+  const result = await evaluate(`(async () => {
+    const { QUESTS } = await import('/src/story/quests.ts');
+    const g = window.__game;
+    let s = g.scene.getScene('game'), t = performance.now();
+    const seed = {};
+    const mains = QUESTS.filter(q => q.main);
+    const fill = q => seed[q.id] = { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) };
+    for (const q of mains.slice(0, mains.findIndex(q => q.id === 'pass-shelter') + 1)) fill(q);
+    fill(QUESTS.find(q => q.id === 'dor-herbs'));
+    __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
+    __saves.removeItem('untitled-rpg.campfire');
+    const ready = () => s.sys.isActive() && s.minimap && !s.traveling;
+    s.scene.restart({ map: 'east-pass' }); g.step(t += 16, 16);
+    for (let i = 0; i < 300 && !(s.mapId === 'east-pass' && ready()); i++) { await new Promise(r => setTimeout(r, 10)); g.step(t += 16, 16); s = g.scene.getScene('game'); }
+    const dor = s.npcs.find(n => n.def.id === 'dor');
+    s.openDialogue(dor.spot); while (s.dialogue.isOpen) s.dialogue.advance();
+    const first = { open: s.storyChoice.isOpen, yes: s.storyChoice.yes.text, hint: s.storyChoice.hint.text };
+    s.storyChoice.accept();
+    const talk = { open: s.dialogue.isOpen, lines: s.dialogue.lines.map(l => l.text) };
+    while (s.dialogue.isOpen) s.dialogue.advance();
+    const resting = s.traveling;
+    for (let i = 0; i < 400 && s.traveling; i++) { await new Promise(r => setTimeout(r, 10)); g.step(t += 16, 16); }
+    const saved = JSON.parse(__saves.getItem('untitled-rpg.campfire') ?? 'null');
+    s.openDialogue(dor.spot); while (s.dialogue.isOpen) s.dialogue.advance();
+    const second = { open: s.storyChoice.isOpen, yes: s.storyChoice.yes.text };
+    s.storyChoice.accept();
+    const secondTalk = s.dialogue.isOpen;
+    for (let i = 0; i < 400 && s.traveling; i++) { await new Promise(r => setTimeout(r, 10)); g.step(t += 16, 16); }
+    __saves.removeItem('untitled-rpg.quests'); __saves.removeItem('untitled-rpg.rest'); __saves.removeItem('untitled-rpg.campfire');
+    return { first, talk, resting, saved, second, secondTalk };
+  })()`);
+  assert.equal(result.first.open, true, '도르의 평소 대화 뒤에 쉬어 갈지 묻는다');
+  assert.match(result.first.yes, /🔥/, '나눌 이야기가 있으면 쉬기 버튼에 모닥불 표시가 붙는다');
+  assert.match(result.first.hint, /잠들기 전에 나눌 이야기/);
+  assert.equal(result.talk.open, true, '쉬기를 고르면 먼저 모닥불 대화가 열린다');
+  assert.match(result.talk.lines[0], /장작 타는 소리/);
+  assert.equal(result.resting, true, '대화가 끝나면 그대로 쉰다');
+  assert.deepEqual(result.saved?.seen, ['dor-fire']);
+  assert.equal(result.second.open, true);
+  assert.doesNotMatch(result.second.yes, /🔥/, '본 대화는 다시 나오지 않는다');
+  assert.equal(result.secondTalk, false, '두 번째에는 대화 없이 바로 쉰다');
+});
+
 test('미연결 조연: 토비·종 사내·어머니는 전용 외형과 초상화, 풀무·종·고치 동작을 쓴다', async () => {
   await load('east-stream&npcs=support&companion=none');
   const result=await evaluate(`(()=>{

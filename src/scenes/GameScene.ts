@@ -136,6 +136,7 @@ import { preloadFestival } from './FestivalStage';
 import { preloadRestArt } from './RestStage';
 import { spacingStepScale } from '../combat/spacing';
 import { afterglowApplies, afterglowSpot, arenaCenterSpot, wakeLines, type AfterglowSave } from '../story/afterglow';
+import { CAMPFIRE_SAVE_KEY, campfireTalk, markCampfireSeen, parseCampfireSave, serializeCampfireSave, type CampfireContext } from '../story/campfireTalks';
 import { AFTERGLOW_TRAINING_NOTE, AfterglowSystem } from './game/systems/AfterglowSystem';
 import { ResonanceSystem } from './game/systems/ResonanceSystem';
 import { EconomySystem } from './game/systems/EconomySystem';
@@ -1795,6 +1796,26 @@ export class GameScene extends Phaser.Scene {
         });
       },
       rest: point => this.restWithPresentation(point),
+      campfire: point => {
+        const save = parseCampfireSave(this.storage?.getItem(CAMPFIRE_SAVE_KEY) ?? null);
+        const ctx: CampfireContext = {
+          point, quests: this.quests, save,
+          companion: this.companions?.guest ? undefined : this.companionId,
+          deaths: this.afterglow.deaths,
+          renDebt: parseRenDebt(this.storage?.getItem(REN_DEBT_KEY) ?? null),
+          bramCrest: parseBramDuel(this.storage?.getItem(BRAM_DUEL_SAVE_KEY) ?? null).crest,
+        };
+        const talk = campfireTalk(ctx);
+        return talk ? { id: talk.id, script: talk.script(ctx) } : undefined;
+      },
+      campfireSeen: (id, answer) => {
+        const save = parseCampfireSave(this.storage?.getItem(CAMPFIRE_SAVE_KEY) ?? null);
+        try {
+          this.storage?.setItem(CAMPFIRE_SAVE_KEY, serializeCampfireSave(markCampfireSeen(save, id, answer)));
+        } catch {
+          // 저장이 막혀 있으면 이번 판에서만 다시 볼 수 있다.
+        }
+      },
       healAtClinic: () => this.healAtClinic(),
       inspect: (target, spot, lines) => this.openInspection(target, spot, lines),
       prepareTalk: target => this.prepareTalk(target),

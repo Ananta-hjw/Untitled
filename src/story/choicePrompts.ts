@@ -5,6 +5,7 @@ import { REST_OFFER_TEXT, type Healer } from './talkOffers.ts';
 import type { RestPointId } from './restPoints.ts';
 import { REN_REMAINDER } from './chapterThree.ts';
 import type { DepartureLeftover } from './departure.ts';
+import type { CampfireChoice } from './campfireTalks.ts';
 
 /**
  * 대화 뒤에 여는 확인 창의 글(9단계, docs/refactor-plan.md). `ui/StoryChoice.ts`의 `ChoicePrompt`와 같은 모양이다.
@@ -23,18 +24,29 @@ const restSummary = (hp: number, maxHp: number, place: string): string =>
   `체력 회복  ·  ${hp} / ${maxHp} → ${maxHp} / ${maxHp}\n다음 시작 위치  ·  ${place}`;
 
 /** 쉬어 가기: 시온의 집 침대, 여관, 쉼터, 모닥불 */
-export function restPrompt(point: RestPointId, hp: number, maxHp: number): ChoicePrompt {
-  if (point === 'home') {
-    return {
-      title: '시온의 집에서 쉬어 가기',
-      text: '익숙한 내 침대에서 잠시 쉬어 갈까?',
-      summary: restSummary(hp, maxHp, '시온의 집'),
-      hint: '휴식은 무료이며 퀘스트 진행과 시간대는 바뀌지 않습니다.',
-      yes: '쉬어 가기', no: '돌아가기',
-    };
-  }
-  const text = REST_OFFER_TEXT[point];
-  return { title: text.title, text: text.text, summary: restSummary(hp, maxHp, text.place), hint: text.hint, yes: text.yes, no: '돌아가기' };
+export function restPrompt(point: RestPointId, hp: number, maxHp: number, campfire = false): ChoicePrompt {
+  const prompt: ChoicePrompt = point === 'home' ? {
+    title: '시온의 집에서 쉬어 가기',
+    text: '익숙한 내 침대에서 잠시 쉬어 갈까?',
+    summary: restSummary(hp, maxHp, '시온의 집'),
+    hint: '휴식은 무료이며 퀘스트 진행과 시간대는 바뀌지 않습니다.',
+    yes: '쉬어 가기', no: '돌아가기',
+  } : (() => {
+    const text = REST_OFFER_TEXT[point];
+    return { title: text.title, text: text.text, summary: restSummary(hp, maxHp, text.place), hint: text.hint, yes: text.yes, no: '돌아가기' };
+  })();
+  // 모닥불 대화(story/campfireTalks.ts)가 기다리고 있으면 불꽃 표시와 한 줄 안내를 붙인다.
+  if (!campfire) return prompt;
+  return { ...prompt, yes: `${prompt.yes} ${CAMPFIRE_MARK}`, hint: `${CAMPFIRE_MARK} ${CAMPFIRE_HINT}\n${prompt.hint ?? ''}`.trimEnd() };
+}
+
+/** 쉬어 가기 버튼에 붙는 불꽃 표시와 안내 */
+export const CAMPFIRE_MARK = '🔥';
+export const CAMPFIRE_HINT = '잠들기 전에 나눌 이야기가 있습니다.';
+
+/** 모닥불 대화 속 두 갈래 선택 */
+export function campfireChoicePrompt(choice: CampfireChoice): ChoicePrompt {
+  return { title: choice.title, text: choice.text, yes: choice.options[0].label, no: choice.options[1].label, hint: '어느 쪽을 골라도 이야기는 이어집니다.' };
 }
 
 /** 값 치르기(서브 7 약값, 3장 메인 2 렌의 지도) */

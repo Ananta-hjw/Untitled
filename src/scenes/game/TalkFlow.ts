@@ -4,13 +4,14 @@ import type { SkillId } from '../../entities/skills.ts';
 import type { DialogueLine } from '../../story/dialogues.ts';
 import type { InspectSpot, QuestDef, QuestState, TalkResult } from '../../story/quests.ts';
 import type { RestPointId } from '../../story/restPoints.ts';
+import type { CampfireScript, CampfireTalkId } from '../../story/campfireTalks.ts';
 import type { TalkOffer } from '../../story/talkOffers.ts';
 import type { TalkScene } from '../../story/talkScenes.ts';
 import { talkPlan, type TalkConversation, type TalkStep, type TalkTarget } from '../../story/talkPlan.ts';
 import { QUESTS } from '../../story/quests.ts';
 import type { DepartureLeftover } from '../../story/departure.ts';
 import {
-  HEAL_PROMPTS, JOAN_BOAT_PROMPT, BRAM_REMATCH_PROMPT, KITE_PROMPT, departurePrompt, purchasePrompt, renDebtPrompt, renRemainderPrompt, restPrompt, sideQuestPrompt, type ChoicePrompt,
+  HEAL_PROMPTS, JOAN_BOAT_PROMPT, BRAM_REMATCH_PROMPT, KITE_PROMPT, departurePrompt, purchasePrompt, renDebtPrompt, renRemainderPrompt, restPrompt, sideQuestPrompt, campfireChoicePrompt, type ChoicePrompt,
 } from '../../story/choicePrompts.ts';
 import { REN_REMAINDER, renFarewellLines, type RenDebt } from '../../story/chapterThree.ts';
 import { renDebtLaterLines, renDebtPaidLines, renDebtSettledLines, renDebtShortLines } from '../../story/chapterFour.ts';
@@ -61,6 +62,10 @@ export interface TalkHost<T extends TalkTarget, P extends TalkPerson> {
   ringBell(target: T): void;
   showApparition(target: T, lines: readonly DialogueLine[]): void;
   rest(point: RestPointId): void;
+  /** 이 쉼터에서 잠들기 전에 나눌 모닥불 대화 (없으면 undefined, story/campfireTalks.ts가 고른다) */
+  campfire(point: RestPointId): { readonly id: CampfireTalkId; readonly script: CampfireScript } | undefined;
+  /** 모닥불 대화를 다 봤다 (고른 대답과 함께 남긴다) */
+  campfireSeen(id: CampfireTalkId, answer?: string): void;
   healAtClinic(): void;
   inspect(target: T, spot: InspectSpot, lines: readonly DialogueLine[]): void;
   /** 말 걸기 준비(사람을 세우고 주인공을 멈추고 버튼을 숨긴다). 말을 건 사람을 돌려준다. */
@@ -119,7 +124,7 @@ export class TalkFlow<T extends TalkTarget, P extends TalkPerson> {
         const point = plan.point;
         host.clearHoldInputs();
         if (!plan.canRest) host.callout('지금은 쉴 때가 아니야');
-        else host.choose(() => host.rest(point), restPrompt(point, host.hp, host.maxHp));
+        else this.offerRest(point);
         return;
       }
       case 'clinic-bed':
@@ -224,9 +229,39 @@ export class TalkFlow<T extends TalkTarget, P extends TalkPerson> {
       case 'rest': {
         const point = offer.point;
         if (point === 'home') return;
-        host.choose(() => host.rest(point), restPrompt(point, host.hp, host.maxHp));
+        this.offerRest(point);
       }
     }
+  }
+
+  /** 쉬어 가기를 묻는다. 모닥불 대화가 기다리고 있으면 불꽃 표시를 달고, 고르면 대화부터 나눈 뒤 잠든다. */
+  private offerRest(point: RestPointId): void {
+    const host = this.host;
+    const talk = host.campfire(point);
+    host.choose(() => {
+      if (talk) this.campfireTalk(point, talk.id, talk.script);
+      else host.rest(point);
+    }, restPrompt(point, host.hp, host.maxHp, !!talk));
+  }
+
+  /** 모닥불 대화: 앞줄 → (두 갈래 선택 → 고른 갈래) → 뒷줄, 다 보면 기록을 남기고 쉬기로 넘어간다. */
+  private campfireTalk(point: RestPointId, id: CampfireTalkId, script: CampfireScript): void {
+    const host = this.host;
+    const finish = (answer?: string) => {
+      host.campfireSeen(id, answer);
+      host.rest(point);
+    };
+    const tail = (answer?: string) => {
+      if (script.tail && script.tail.length > 0) host.showLines(script.tail, () => finish(answer));
+      else finish(answer);
+    };
+    host.showLines(script.lines, () => {
+      const choice = script.choice;
+      if (!choice) { tail(); return; }
+      const [first, second] = choice.options;
+      host.choose(() => host.showLines(first.lines, () => tail(first.answer)), campfireChoicePrompt(choice),
+        () => host.showLines(second.lines, () => tail(second.answer)));
+    });
   }
 
   /**
