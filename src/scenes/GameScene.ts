@@ -322,7 +322,7 @@ export class GameScene extends Phaser.Scene {
   private rangeGuide?: RangeGuide;
   private potionPracticePrepared = false;
   private resonancePracticePrepared = false;
-  private attackTrace?: { startedAt: number; stage: number; direction: { x: number; y: number }; previous: Blade; elapsed: number; hit: Set<Enemy>; effect?: AttackEffect; counter: boolean; riposte?: boolean; dash?: boolean; breakFinisher?: boolean; coneShown?: boolean; mistSparksShown?: boolean; recoiled?: boolean; counterCallout?: boolean; breakTriggered?: boolean; cutCocoon?: boolean;
+  private attackTrace?: { startedAt: number; stage: number; direction: { x: number; y: number }; previous: Blade; elapsed: number; hit: Set<Enemy>; effect?: AttackEffect; counter: boolean; riposte?: boolean; dash?: boolean; breakFinisher?: boolean; coneShown?: boolean; mistSparksShown?: boolean; recoiled?: boolean; breakTriggered?: boolean; cutCocoon?: boolean;
     /** 이 칼질을 시작할 때 칼에 담겨 있던 힘 (combat/absorb.ts). 속성은 첫 명중 한 번에만 실린다 */
     absorb?: AbsorbState; elementHit?: Enemy };
   /** 콤보·다음 칼질 시각·일섬 기한·칼질의 전진(11단계 ③). init()에서 새로 만든다. */
@@ -3068,7 +3068,7 @@ export class GameScene extends Phaser.Scene {
     let bossKilled = false;
     let staggerBroke = false;
     let breakExecuted = false;
-    let lastKillSpot: { x: number; y: number } | undefined;
+    let lastKillSpot: { x: number; y: number; groundY: number; heavyCutShown: boolean } | undefined;
     let styleActionForSwing: StyleAction | undefined;
     const cutAngle = Math.hypot(sweep.current.tip.x - sweep.previous.tip.x, sweep.current.tip.y - sweep.previous.tip.y) > 4
       ? Math.atan2(sweep.current.tip.y - sweep.previous.tip.y, sweep.current.tip.x - sweep.previous.tip.x)
@@ -3126,7 +3126,9 @@ export class GameScene extends Phaser.Scene {
       if (elementHit && trace.absorb) this.absorbSystem.release(trace.absorb, enemy, bounds.centerX, bounds.centerY, trace.direction, died, this.now);
       if (died) {
         killedCount++;
-        lastKillSpot = { x: bounds.centerX, y: hitCenterY };
+        if (!bossKilled || enemy === this.boss) {
+          lastKillSpot = { x: bounds.centerX, y: hitCenterY, groundY: c.y, heavyCutShown: isBreakExec || trace.counter };
+        }
         if (enemy === this.boss) bossKilled = true;
       }
       if (isBreakExec) this.showDamage(c.x, c.y - 118, damage, '#e85a4a', 60, trace.direction.x);
@@ -3137,27 +3139,26 @@ export class GameScene extends Phaser.Scene {
       // 칼이 닿은 자리(몸 가운데)에서 섬광·불꽃과 베인 각도 그대로의 참격선·바닥 검흔이 튄다.
       const impactKind = strike.crit && strike.kind === 'finisher' ? 'finisher' : strike.kind;
       if (isBreakExec) {
-        this.impacts.breakFinisherBurst(bounds.centerX, bounds.centerY, cutAngle, this.now, c.y);
+        this.impacts.heavyCut('break', bounds.centerX, hitCenterY, cutAngle, this.now, c.y);
         if (!this.afterglow.cracked) {
           const prevCharge = this.resonanceCharge;
           const nextCharge = addResonanceParts(prevCharge, STYLE_COMBAT.breakFinisherResonanceParts, maxCharge(RESONANCE));
           this.setResonanceCharge(nextCharge);
           if (nextCharge > prevCharge) this.launchOrbAbsorb(bounds.centerX, bounds.centerY, nextCharge);
         }
-        // 보스에게 들어간 일섬은 문구 없이 위아래 띠·참격선·검광 인장으로만 표현한다.
+        // 보스에게 들어간 일섬은 문구 없이 위아래 띠와 타격 지점의 검광으로 표현한다.
         // 이 한 방으로 칭호 있는 보스가 그대로 쓰러지면 바로 이어질 격파 연출과 겹치지 않게 생략한다.
         const onBoss = enemy === this.boss;
         const killsTitledBoss = onBoss && died && !!bossTitle(enemy.kind, enemy.midBoss);
         if (onBoss && !killsTitledBoss) this.bossHud?.showBreakCutIn(this.now);
         styleActionForSwing = 'breakFinisher';
+      } else if (trace.counter) {
+        this.impacts.heavyCut('counter', bounds.centerX, hitCenterY, cutAngle, this.now, c.y);
+        styleActionForSwing = 'counter';
       } else {
         this.impacts.impact(bounds.centerX, bounds.centerY, trace.direction.x, trace.direction.y, impactKind, this.now, c.y);
         this.impacts.slashCut(bounds.centerX, bounds.centerY, cutAngle, impactKind, this.now);
-        if (trace.counter) {
-          this.impacts.iaidoCut(bounds.centerX, bounds.centerY, cutAngle, 0x8ce4ff, this.now, { lengthScale: 3.3, thickScale: 0.94 });
-          this.impacts.groundScar(c.x, c.y, cutAngle, 'slash', this.now, 1.0);
-          styleActionForSwing = 'counter';
-        } else if (trace.dash) {
+        if (trace.dash) {
           styleActionForSwing = styleActionForSwing ?? 'dashStrike';
         } else if (finisher) {
           this.impacts.groundScar(c.x, c.y, cutAngle, 'slash', this.now, 0.85);
@@ -3170,7 +3171,7 @@ export class GameScene extends Phaser.Scene {
       }
       // 흡수 기운이 담긴 타격이나 3타 일섬 관통 끝단에서는 맑은 공명 파문이 터진다(A·S 랭크에도 가벼운 잔광 추가).
       const absorbTier = trace.absorb?.tier ?? 0;
-      if (absorbTier > 0 || trace.stage === 2 || trace.riposte || trace.dash || currentRank === 'A' || currentRank === 'S') {
+      if (!trace.counter && !isBreakExec && (absorbTier > 0 || trace.stage === 2 || trace.riposte || trace.dash || currentRank === 'A' || currentRank === 'S')) {
         const rippleColor = trace.absorb ? ABSORB_LOOK[trace.absorb.element].color
           : (trace.riposte || trace.dash) ? 0x9ceeff : this.resonating || currentRank === 'S' ? 0xffe066 : 0xd6f2ff;
         this.impacts.resonanceRipple(bounds.centerX, bounds.centerY, rippleColor, Math.max(1, absorbTier, trace.stage === 2 ? 2 : 1), this.now, c.y);
@@ -3244,21 +3245,16 @@ export class GameScene extends Phaser.Scene {
       );
       if (zoomPeak > 1) this.triggerCameraZoom(zoomPeak, ATTACK_FEEL.zoomInMs, (lastKill || breakExecuted) ? 240 : ATTACK_FEEL.zoomOutMs);
       if (lastKill) {
-        if (lastKillSpot) this.impacts.finishCut(lastKillSpot.x, lastKillSpot.y, cutAngle, this.now);
+        if (lastKillSpot && !lastKillSpot.heavyCutShown) {
+          this.impacts.heavyCut('finish', lastKillSpot.x, lastKillSpot.y, cutAngle, this.now, lastKillSpot.groundY);
+        }
         // 칭호 있는 보스를 쓰러뜨렸으면 onBossDefeated가 건 더 긴 마무리 느린 화면을 덮지 않는다.
         if (!bossFinaleActive) this.timeFeel.slowOut(ATTACK_FEEL.lastKillSlowScale, ATTACK_FEEL.lastKillSlowMs);
       } else if (breakExecuted) {
         this.timeFeel.slowOut(STYLE_COMBAT.breakFinisherSlowScale, STYLE_COMBAT.breakFinisherSlowMs);
       }
-      if (!bossFinaleActive) {
-        if (breakExecuted) {
-          this.impacts.screenFlash(0xffb874, 0.18, 160);
-        } else if (heaviest === 'counter') {
-          this.impacts.screenFlash(0x9fdcff, 0.16);
-          if (trace.counter && !trace.counterCallout) trace.counterCallout = true;
-        } else if (heaviest !== 'normal' || lastKill) {
-          this.impacts.screenFlash(0xffffff, lastKill ? 0.14 : heaviest === 'finisher' ? 0.1 : 0.07);
-        }
+      if (!bossFinaleActive && !breakExecuted && !trace.counter && !lastKill && heaviest !== 'normal') {
+        this.impacts.screenFlash(0xffffff, heaviest === 'finisher' ? 0.1 : 0.07);
       }
     }
   }
@@ -3939,7 +3935,7 @@ export class GameScene extends Phaser.Scene {
     this.impacts.impact(c.x, c.y - enemy.stats.height * .45, dirX, dirY, 'finisher', now, c.y);
     const killsTitledBoss = died && enemy === this.boss && !!bossTitle(enemy.kind, enemy.midBoss);
     if (lastKill) {
-      this.impacts.finishCut(c.x, c.y - enemy.stats.height * .45, Math.atan2(dirY * VERTICAL_SPEED_RATIO, dirX), now);
+      this.impacts.heavyCut('finish', c.x, c.y - enemy.stats.height * .45, Math.atan2(dirY * VERTICAL_SPEED_RATIO, dirX), now, c.y);
       if (!killsTitledBoss) this.timeFeel.slowOut(ATTACK_FEEL.lastKillSlowScale, ATTACK_FEEL.lastKillSlowMs);
     }
     this.hitStop('finisher');
