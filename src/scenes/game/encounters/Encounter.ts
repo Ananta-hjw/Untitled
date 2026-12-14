@@ -19,6 +19,7 @@
 //   heroDown? → 주인공이 쓰러졌을 때 (버티기를 거둔다)
 //   exitBlock? → 맵 출구를 막는 말 (보스 결계 다음에 묻는다)
 //   destroy? → 장면이 끝날 때 (scene.restart 포함)
+import type { BossTitle } from '../../../combat/bossTitles.ts';
 import type { Arena } from '../../../combat/bossArena';
 import type { GardenSkills } from '../../../combat/GardenSkills';
 import type { HazardKind } from '../../../combat/Enemy';
@@ -98,12 +99,12 @@ export interface EncounterHost<E> {
   closeArena(): void;
   liftArena(): void;
   /** 보스 HUD: 경고(아래 작은 글), 막대 숨기기, 버티기 진행 막대 */
-  showWarning(name: string, now: number, subtitle?: string): void;
+  showWarning(name: string, now: number, subtitle?: string, title?: BossTitle): void;
   updateWarning(now: number): void;
   hideWarning(): void;
   hideBossBar(): void;
   /** 보스 이름 카드 (칭호 위에 큰 이름): 버티기 싸움이 시작될 때 */
-  titleCard(name: string, epithet: string, now: number): void;
+  titleCard(name: string, title: BossTitle, now: number): void;
   holdoutBar(progress: number, label: string, detail: string): void;
   /** 처음 맞붙는 싸움의 안내 창을 한 번 띄운다 (본 적이 있으면 띄우지 않는다). 띄웠으면 true */
   fightGuide(id: FightGuideId): boolean;

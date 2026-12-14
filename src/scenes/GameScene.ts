@@ -1502,11 +1502,11 @@ export class GameScene extends Phaser.Scene {
       openArena: fixed => this.openArena(fixed),
       closeArena: () => this.closeArena(),
       liftArena: () => this.liftArena(),
-      showWarning: (name, now, subtitle) => this.bossHud?.showWarning(name, now, subtitle),
+      showWarning: (name, now, subtitle, title) => this.bossHud?.showWarning(name, now, subtitle, title),
       updateWarning: now => this.bossHud?.updateWarning(now),
       hideWarning: () => this.bossHud?.hideWarning(),
       hideBossBar: () => this.bossHud?.hideBar(),
-      titleCard: (name, epithet, now) => this.bossHud?.showTitleCard(name, epithet, now),
+      titleCard: (name, title, now) => this.bossHud?.showTitleCard(name, title, now),
       holdoutBar: (progress, label, detail) => this.bossHud?.setHoldout(progress, label, detail),
       fightGuide: id => this.showFightGuide(id),
       flash: (color, alpha, ms) => this.impacts.screenFlash(color, alpha, ms),
@@ -1912,7 +1912,7 @@ export class GameScene extends Phaser.Scene {
   /** 보스전이 빌려 쓰는 장면의 것 (scenes/game/encounters/BossFight.ts) */
   private bossFightHost(): BossFightHost<Enemy> {
     return {
-      showWarning: (name, now, epithet) => this.bossHud?.showWarning(name, now, epithet),
+      showWarning: (name, now, epithet, title) => this.bossHud?.showWarning(name, now, epithet, title),
       updateWarning: now => this.bossHud?.updateWarning(now),
       hideWarning: () => this.bossHud?.hideWarning(),
       shake: (ms, intensity) => this.cameras.main.shake(ms, intensity),
@@ -1932,11 +1932,11 @@ export class GameScene extends Phaser.Scene {
         }
         return enemy;
       },
-      enter: (boss, line, now, barName, epithet) => {
+      enter: (boss, line, now, barName, title) => {
         const c = boss.character;
         this.bossHud?.showBar(barName ?? boss.stats.name, boss.level, c.hp, c.maxHp, boss.stagger?.current ?? 0, boss.stagger?.max ?? 0);
         // 칭호가 있는 보스는 이름 카드를 띄운다 (combat/bossTitles.ts).
-        if (epithet) this.bossHud?.showTitleCard(barName ?? boss.stats.name, epithet, now);
+        if (title) this.bossHud?.showTitleCard(barName ?? boss.stats.name, title, now);
         // 검은 먼지와 충격파 속에서 나타난다.
         this.impacts.impact(c.x, c.y - 80, 0, -1, 'finisher', now, c.y);
         this.impacts.dust(c.x, c.y, 12, now, 90);
@@ -5233,7 +5233,7 @@ export class GameScene extends Phaser.Scene {
     // 칭호가 있는 보스는 느린 화면과 위아래 띠 속에 「격파」와 이름, 칭호를 띄운다 (combat/bossTitles.ts).
     const title = bossTitle(enemy.kind, enemy.midBoss);
     if (title && this.bossHud) {
-      this.bossHud.showFinale(enemy.stats.name, title.epithet, this.now);
+      this.bossHud.showFinale(enemy.stats.name, title, this.now);
       this.timeFeel.slowOut(BOSS_FINALE.slowScale, BOSS_FINALE.slowMs);
     } else {
       this.hud.showCallout(`${enemy.stats.name}를 쓰러뜨렸다!`);

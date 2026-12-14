@@ -63,7 +63,7 @@ export class MistHoldoutFight<E> implements Encounter<E> {
       // 처음 맞붙을 때는 단계별로 할 일을 알려 주는 안내 창부터 띄운다 (열린 동안 게임 시계가 멈춰 경고는 닫은 뒤에 흐른다).
       host.fightGuide('mist-holdout');
       this.warningEnd = now + BOSS.warningMs;
-      host.showWarning('안개를 잣는 자', now, '종이 걸릴 때까지 버티세요');
+      host.showWarning('안개를 잣는 자', now, '종이 걸릴 때까지 버티세요', HOLDOUT_TITLES['mist-holdout']);
       host.openArena(HOLDOUT_ARENA);
       host.shake(BOSS.warningMs * 0.3, 0.003);
       host.clearFoesExcept('mist-weaver');
@@ -107,7 +107,7 @@ export class MistHoldoutFight<E> implements Encounter<E> {
     if (!started) return;
     this.run = started.run;
     this.caster = started.caster;
-    this.host.titleCard('안개를 잣는 자', HOLDOUT_TITLES['mist-holdout'].epithet, now);
+    this.host.titleCard('안개를 잣는 자', HOLDOUT_TITLES['mist-holdout'], now);
   }
 
   private fail(failure: HoldoutFailure): void {

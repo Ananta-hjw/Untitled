@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { DEPTH_UI, VIEW_HEIGHT } from '../config';
 import { BOSS, type BossPhase } from '../combat/bossPattern';
 import {
-  BOSS_CARD, BOSS_FINALE, BREAK_CUT_IN, DEFAULT_BOSS_EPITHET, cardAlpha, letterboxAmount,
+  BOSS_CARD, BOSS_FINALE, BREAK_CUT_IN, DEFAULT_BOSS_EPITHET, bossRankLabel, cardAlpha, letterboxAmount, type BossRank, type BossTitle,
 } from '../combat/bossTitles';
 
 const FONT = 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
@@ -14,7 +14,20 @@ const STAGGER_HEIGHT = 9;
 const BAR_LEFT = 505;
 const BAR_RIGHT_MARGIN = 265;
 /** 이름 카드(등장·쓰러뜨림)의 이름 줄 높이: 주인공(화면 가운데)과 아래쪽 전투 버튼 사이 */
-const CARD_Y = VIEW_HEIGHT * 0.69;
+const CARD_Y = VIEW_HEIGHT * 0.67;
+const CARD_TITLE_WIDTH = 536;
+
+interface BossCardTheme { field: number; bronze: number; ink: string; weight: number }
+/** 낮은 등급의 차분한 금속빛에서 사령관의 백금빛과 진홍으로 강도를 높인다. */
+const THEMES: Record<BossRank | 'neutral', BossCardTheme> = {
+  neutral:   { field: 0x17191a, bronze: 0x828e91, ink: '#d6e0df', weight: 1 },
+  low:       { field: 0x1c1915, bronze: 0x9b865f, ink: '#e4d3b5', weight: 1 },
+  mid:       { field: 0x23180e, bronze: 0xd9a65d, ink: '#ffe0a7', weight: 2 },
+  high:      { field: 0x211327, bronze: 0xb18add, ink: '#efd9ff', weight: 3 },
+  supreme:   { field: 0x260e17, bronze: 0xd95368, ink: '#ffc4cf', weight: 4 },
+  commander: { field: 0x190b13, bronze: 0xe35962, ink: '#fff0cf', weight: 5 },
+};
+const cardTheme = (title?: BossTitle): BossCardTheme => THEMES[title?.rank ?? 'neutral'];
 
 /**
  * 보스 화면 표시: 나타나기 전의 "보스 등장" 경고(붉은 띠와 깜박이는 글)와, 싸우는 동안 화면 위 가운데의 체력 막대.
@@ -31,15 +44,17 @@ export class BossHud {
   private readonly letterbox: Phaser.GameObjects.Graphics;
   /** 이름 카드의 장식선과 결정타의 참격선 */
   private readonly cardLines: Phaser.GameObjects.Graphics;
+  private readonly cardRank: Phaser.GameObjects.Text;
   private readonly cardTop: Phaser.GameObjects.Text;
   private readonly cardName: Phaser.GameObjects.Text;
   private readonly cardLine: Phaser.GameObjects.Text;
   /** 지금 떠 있는 이름 카드 (등장 또는 쓰러뜨림), 시작 시각은 게임 시계 */
-  private card?: { kind: 'title' | 'finale'; start: number };
+  private card?: { kind: 'title' | 'finale'; start: number; theme: BossCardTheme };
   /** 보스에게 결정타가 들어간 시각 (게임 시계) */
   private cutInStart?: number;
   private width = 0;
   private warnStart?: number;
+  private warningTheme = THEMES.neutral;
   private holdout?: { progress: number; label: string; detail: string };
   private shown?: {
     name: string; hp: number; maxHp: number; phase: BossPhase;
@@ -50,10 +65,10 @@ export class BossHud {
   constructor(scene: Phaser.Scene) {
     this.warnBands = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH_UI + 40);
     this.warnTitle = scene.add.text(0, VIEW_HEIGHT / 2 - 34, '보스 등장', {
-      fontFamily: FONT, fontSize: '58px', fontStyle: 'bold', color: '#ffe6cf', stroke: '#2c0b09', strokeThickness: 9,
+      fontFamily: FONT, fontSize: '31px', fontStyle: 'bold', color: '#ffe6cf',
     }).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH_UI + 41).setResolution(2);
     this.warnName = scene.add.text(0, VIEW_HEIGHT / 2 + 38, '', {
-      fontFamily: FONT, fontSize: '27px', fontStyle: 'bold', color: '#f0cb85', stroke: '#1c0c08', strokeThickness: 6,
+      fontFamily: FONT, fontSize: '18px', color: '#ece1d0',
     }).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH_UI + 41).setResolution(2);
     this.bar = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH_UI + 20);
     this.barName = scene.add.text(0, BAR_Y - 6, '', {
@@ -64,14 +79,17 @@ export class BossHud {
     }).setOrigin(1, 0).setScrollFactor(0).setDepth(DEPTH_UI + 21).setResolution(2);
     this.letterbox = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH_UI - 2).setVisible(false);
     this.cardLines = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH_UI + 30).setVisible(false);
-    this.cardTop = scene.add.text(0, CARD_Y - 44, '', {
-      fontFamily: FONT, fontSize: '22px', fontStyle: 'bold', color: '#d9c49a', stroke: '#140b06', strokeThickness: 5,
+    this.cardRank = scene.add.text(0, 0, '', {
+      fontFamily: FONT, fontSize: '17px', fontStyle: 'bold',
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH_UI + 31).setResolution(2).setVisible(false);
+    this.cardTop = scene.add.text(0, 0, '', {
+      fontFamily: FONT, fontSize: '19px', color: '#d7cdbf',
     }).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH_UI + 31).setResolution(2).setVisible(false);
     this.cardName = scene.add.text(0, CARD_Y, '', {
-      fontFamily: FONT, fontSize: '46px', fontStyle: 'bold', color: '#fff1d6', stroke: '#1a0a06', strokeThickness: 8,
+      fontFamily: FONT, fontSize: '43px', fontStyle: 'bold', color: '#fff4e6', stroke: '#140e11', strokeThickness: 2,
     }).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH_UI + 31).setResolution(2).setVisible(false);
     this.cardLine = scene.add.text(0, CARD_Y + 50, '', {
-      fontFamily: FONT, fontSize: '23px', fontStyle: 'italic', color: '#f3e3bf', stroke: '#140b06', strokeThickness: 5,
+      fontFamily: FONT, fontSize: '19px', color: '#d7cdbf',
     }).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH_UI + 31).setResolution(2).setVisible(false);
     this.hideWarning();
     this.hideBar();
@@ -83,24 +101,26 @@ export class BossHud {
     return this.card?.kind ?? (this.cutInStart !== undefined ? 'cut-in' : undefined);
   }
 
-  /**
-   * 보스가 나타날 때의 이름 카드: 칭호 아래로 이름을 크게 띄웠다가 사라진다 (할로우 나이트의 보스 칭호처럼).
-   */
-  showTitleCard(name: string, epithet: string, now: number): void {
-    this.card = { kind: 'title', start: now };
-    this.cardTop.setText(epithet).setColor('#d9c49a');
+  /** 등급과 개체 구분, 이름, 칭호 순서로 표시한다. */
+  showTitleCard(name: string, title: BossTitle, now: number): void {
+    const theme = cardTheme(title);
+    this.card = { kind: 'title', start: now, theme };
+    this.cardRank.setText(bossRankLabel(title)).setColor(theme.ink);
+    this.cardTop.setText(title.epithet).setColor('#dfd4c6');
     this.cardName.setText(name);
     this.cardLine.setText('');
     this.update(now);
   }
 
   /** 보스를 쓰러뜨렸다: 위아래 띠가 들어오고 「격파」와 이름, 그 아래 칭호를 띄운다. */
-  showFinale(name: string, epithet: string, now: number): void {
+  showFinale(name: string, title: BossTitle, now: number): void {
     this.cutInStart = undefined;
-    this.card = { kind: 'finale', start: now };
-    this.cardTop.setText('격 파').setColor('#ff9c74');
+    const theme = cardTheme(title);
+    this.card = { kind: 'finale', start: now, theme };
+    this.cardRank.setText('');
+    this.cardTop.setText('격 파').setColor(theme.ink);
     this.cardName.setText(name);
-    this.cardLine.setText(epithet);
+    this.cardLine.setText(title.epithet);
     this.update(now);
   }
 
@@ -152,22 +172,8 @@ export class BossHud {
           bars = Math.max(bars, letterboxAmount(t, total, BOSS_FINALE.slideMs));
           barRatio = Math.max(barRatio, BOSS_FINALE.barRatio);
         }
-        // 이름이 아래에서 살짝 떠오르며 자리 잡는다.
-        const rise = (1 - Math.min(1, t / (finale ? BOSS_FINALE.fadeInMs : BOSS_CARD.fadeInMs))) * 14;
-        this.cardTop.setVisible(true).setPosition(w / 2, CARD_Y - 46 + rise).setAlpha(alpha);
-        this.cardName.setVisible(true).setPosition(w / 2, CARD_Y + rise).setAlpha(alpha);
-        this.cardLine.setVisible(this.cardLine.text !== '').setPosition(w / 2, CARD_Y + 52 + rise).setAlpha(alpha);
-        // 이름 아래 금빛 선이 가운데서 양옆으로 펼쳐지고, 끝에 마름모가 달린다.
-        const spread = Math.min(1, t / 420) * Math.max(120, this.cardName.width / 2 + 40);
-        const ly = CARD_Y + 28 + rise;
-        lines.lineStyle(2, finale ? 0xff9c74 : 0xe0b66c, 0.85 * alpha).lineBetween(w / 2 - spread, ly, w / 2 + spread, ly);
-        for (const side of [-1, 1]) {
-          const dx = w / 2 + side * spread;
-          lines.fillStyle(0xf1d08a, alpha).fillPoints([
-            new Phaser.Math.Vector2(dx, ly - 5), new Phaser.Math.Vector2(dx + 5, ly),
-            new Phaser.Math.Vector2(dx, ly + 5), new Phaser.Math.Vector2(dx - 5, ly),
-          ], true);
-        }
+        const rise = (1 - Math.min(1, t / (finale ? BOSS_FINALE.fadeInMs : BOSS_CARD.fadeInMs))) ** 3 * 15;
+        this.drawNameCard(card.theme, finale, CARD_Y + rise, alpha);
         drew = true;
       }
     }
@@ -180,6 +186,44 @@ export class BossHud {
     this.cardLines.setVisible(drew);
   }
 
+  private drawNameCard(theme: BossCardTheme, finale: boolean, y: number, alpha: number): void {
+    const x = this.width / 2;
+    const w = Math.min(CARD_TITLE_WIDTH + 12 * theme.weight, this.width - 48);
+    const hasRank = !finale && this.cardRank.text !== '';
+    const hasKicker = hasRank || finale;
+    const top = y - (hasKicker ? 65 : 46);
+    const bottom = y + 68;
+    this.drawPlaque(this.cardLines, x, top, w, bottom - top, theme, alpha);
+    this.cardRank.setVisible(hasRank).setPosition(x, y - 38).setAlpha(alpha);
+    this.cardTop.setVisible(true).setPosition(x, y + (finale ? -38 : 43)).setAlpha(alpha);
+    this.cardName.setVisible(true).setPosition(x, y).setAlpha(alpha);
+    this.cardLine.setVisible(finale).setPosition(x, y + 43).setAlpha(alpha);
+    for (const text of [this.cardName, this.cardTop, this.cardLine]) {
+      text.setScale(Math.min(1, (w - 54) / Math.max(1, text.width)));
+    }
+    this.cardLines.lineStyle(1, theme.bronze, 0.58 * alpha).lineBetween(x - 56, y + 27, x + 56, y + 27);
+  }
+
+  private drawPlaque(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, theme: BossCardTheme, alpha: number): void {
+    const l = x - w / 2, r = x + w / 2, b = y + h, corner = 12;
+    g.beginPath();
+    g.moveTo(l + corner, y);
+    g.lineTo(r - corner, y);
+    g.lineTo(r, y + corner);
+    g.lineTo(r, b - corner);
+    g.lineTo(r - corner, b);
+    g.lineTo(l + corner, b);
+    g.lineTo(l, b - corner);
+    g.lineTo(l, y + corner);
+    g.closePath();
+    g.fillStyle(theme.field, .96 * alpha).fillPath();
+    g.lineStyle(1, theme.bronze, (.4 + .09 * theme.weight) * alpha).strokePath();
+    // 등급이 높을수록 위쪽 금속선이 길고 두꺼워진다.
+    const inlay = 34 + 15 * theme.weight;
+    g.lineStyle(1 + theme.weight / 2, theme.bronze, .91 * alpha).lineBetween(x - inlay, y, x + inlay, y);
+    g.lineStyle(1, 0xffe3b9, .12 * alpha).lineBetween(l + 19, b - 5, r - 19, b - 5);
+  }
+
   /** 이름 카드와 컷인을 모두 거둔다 (장면을 떠날 때) */
   hideCinematic(): void {
     this.cutInStart = undefined;
@@ -190,6 +234,7 @@ export class BossHud {
 
   private hideCard(): void {
     this.card = undefined;
+    this.cardRank.setVisible(false);
     this.cardTop.setVisible(false);
     this.cardName.setVisible(false);
     this.cardLine.setVisible(false);
@@ -206,8 +251,10 @@ export class BossHud {
     else this.drawBar();
   }
 
-  showWarning(name: string, now: number, subtitle = DEFAULT_BOSS_EPITHET): void {
+  showWarning(name: string, now: number, subtitle = DEFAULT_BOSS_EPITHET, title?: BossTitle): void {
     this.warnStart = now;
+    this.warningTheme = cardTheme(title);
+    this.warnTitle.setColor(this.warningTheme.ink);
     this.warnName.setText(`${name} — ${subtitle}`);
     this.warnBands.setVisible(true);
     this.warnTitle.setVisible(true);
@@ -222,40 +269,18 @@ export class BossHud {
     this.warnName.setVisible(false);
   }
 
-  /** 경고: 붉은 띠가 맥박치고 글이 깜박인다. 끝나기 직전에 흐려진다. */
+  /** 화면을 살짝 어둡게 하고 경고 제목과 만남 안내를 짧게 보여 준다. */
   updateWarning(now: number): void {
     if (this.warnStart === undefined) return;
     const t = now - this.warnStart;
-    const fade = Math.min(1, t / 200, (BOSS.warningMs - t) / 300);
-    const pulse = 0.5 + 0.5 * Math.sin(t / 120);
-    const w = this.width, cy = VIEW_HEIGHT / 2, band = 92;
+    const alpha = cardAlpha(t, BOSS.warningMs, 200, 300);
+    const w = this.width, cy = VIEW_HEIGHT / 2;
+    const panelWidth = Math.min(640, w - 48);
     const g = this.warnBands.clear();
-    g.fillStyle(0x180504, 0.42 * fade).fillRect(0, 0, w, VIEW_HEIGHT);
-    g.fillStyle(0x1a0b09, 0.9 * fade).fillRect(0, cy - band, w, band * 2);
-    // 위·아래 금빛+진홍 이중 테두리
-    g.lineStyle(3, 0xb8382c, (0.65 + 0.35 * pulse) * fade);
-    g.lineBetween(0, cy - band, w, cy - band).lineBetween(0, cy + band, w, cy + band);
-    g.lineStyle(1, 0xe0b66c, 0.72 * fade);
-    g.lineBetween(0, cy - band + 6, w, cy - band + 6).lineBetween(0, cy + band - 6, w, cy + band - 6);
-    // 제목 양옆 장식선과 마름모 노드
-    const wingInner = Math.max(140, this.warnTitle.width / 2 + 26);
-    const wingOuter = Math.min(w / 2 - 32, wingInner + 96);
-    if (wingOuter > wingInner) {
-      g.lineStyle(2, 0xe0b66c, (0.55 + 0.35 * pulse) * fade);
-      g.lineBetween(w / 2 - wingInner, cy - 34, w / 2 - wingOuter, cy - 34);
-      g.lineBetween(w / 2 + wingInner, cy - 34, w / 2 + wingOuter, cy - 34);
-      for (const sx of [-1, 1]) {
-        const dx = w / 2 + sx * wingInner;
-        g.fillStyle(0xe8c474, fade).fillPoints([
-          new Phaser.Math.Vector2(dx, cy - 40),
-          new Phaser.Math.Vector2(dx + 6, cy - 34),
-          new Phaser.Math.Vector2(dx, cy - 28),
-          new Phaser.Math.Vector2(dx - 6, cy - 34),
-        ], true);
-      }
-    }
-    this.warnTitle.setAlpha((0.72 + 0.28 * pulse) * fade).setScale(1 + 0.025 * pulse);
-    this.warnName.setAlpha(fade);
+    g.fillStyle(0x0c080c, .26 * alpha).fillRect(0, 0, w, VIEW_HEIGHT);
+    this.drawPlaque(g, w / 2, cy - 61, panelWidth, 122, this.warningTheme, alpha);
+    this.warnTitle.setY(cy - 18).setAlpha(alpha);
+    this.warnName.setY(cy + 25).setAlpha(alpha).setScale(Math.min(1, (panelWidth - 50) / Math.max(1, this.warnName.width)));
   }
 
   showBar(name: string, level: number, hp: number, maxHp: number, stagger = 0, maxStagger = 0): void {
