@@ -3918,12 +3918,12 @@ test('보스 이름 카드와 결정타: 등장 때 칭호 카드, 기절하면 
   const result = await evaluate(`(() => {
     const g = window.__game, s = g.scene.getScene('game'), p = s.player, hud = s.bossHud;
     let t = performance.now();
-    const step = (n = 1) => { for (let i = 0; i < n; i++) g.step(t += 16, 16); };
+    const step = (n = 1) => { for (let i = 0; i < n; i++) g.headlessStep(t += 16, 16); };
     step(2);
     const warnText = hud.warnName.text;
     for (let i = 0; i < 400 && !s.boss; i++) step();
     step(10);
-    const title = { kind: hud.cinematic, top: hud.cardTop.text, name: hud.cardName.text, visible: hud.cardName.visible };
+    const title = { kind: hud.cinematic, top: hud.cardTop.text, rank: hud.cardRank.text, name: hud.cardName.text, visible: hud.cardName.visible };
     step(Math.ceil(3000 / 16));
     const titleGone = hud.cinematic === undefined && !hud.cardName.visible;
     // 보스를 기절시키고 바로 앞에 선다: 공격 버튼이 결정타가 된다.
@@ -3948,7 +3948,7 @@ test('보스 이름 카드와 결정타: 등장 때 칭호 카드, 기절하면 
     return { warnText, title, titleGone, label, cutIn, callout, finale, finaleGone };
   })()`);
   assert.equal(result.warnText, '부식의 집행자 — 등불을 끄러 온 습격의 선두', '경고 띠에도 칭호가 나온다');
-  assert.deepEqual(result.title, { kind: 'title', top: '등불을 끄러 온 습격의 선두', name: '부식의 집행자', visible: true });
+  assert.deepEqual(result.title, { kind: 'title', top: '등불을 끄러 온 습격의 선두', rank: '중급 · 정예', name: '부식의 집행자', visible: true });
   assert.equal(result.titleGone, true, '이름 카드는 잠시 뒤 사라진다');
   assert.equal(result.label, '결정타', '기절한 보스가 가까우면 공격 버튼이 결정타가 된다');
   assert.equal(result.cutIn, true, '보스에게 결정타가 들어가면 컷인이 뜬다');
@@ -8164,12 +8164,12 @@ test('퀘스트 14 버티기: 결계에 들어서면 권속이 일어서고, 시
     const warned = cur.holdoutWarningEnd !== undefined && !!cur.arena;
     let n = 0; while (!cur.holdout && n++ < 400) step(1);
     step(2);
-    const card = { up: cur.bossHud.cinematic, name: cur.bossHud.cardName.text, line: cur.bossHud.cardTop.text };
+    const card = { up: cur.bossHud.cinematic, name: cur.bossHud.cardName.text, line: cur.bossHud.cardTop.text, rank: cur.bossHud.cardRank.text };
     step(200);
     const h = cur.holdout;
     return { before, warned, card, stage: h?.state.stage, caster: !!cur.holdoutCaster, evanHidden: !cur.npcs.find(n => n.def.id === 'evan').visible,
       fenced: !cur.walkArea.contains(600, 1700), inCombat: cur.inCombat() };`);
-  assert.deepEqual(started, { before: false, warned: true, card: { up: 'title', name: '안개를 잣는 자', line: '그리움을 실로 잣는 안개' }, stage: 'carry', caster: true, evanHidden: true, fenced: true, inCombat: true });
+  assert.deepEqual(started, { before: false, warned: true, card: { up: 'title', name: '안개를 잣는 자', line: '그리움을 실로 잣는 안개', rank: '상급 · 네임드' }, stage: 'carry', caster: true, evanHidden: true, fenced: true, inCombat: true });
 
   // 들보에 돌풍이 세 번 닿으면 모르간이 버티지 못한다: 잔광 없이 실패 대사 뒤 버티기를 처음부터
   const failed = await run(`
@@ -9030,7 +9030,7 @@ test('서리 수레 시험에서 하겔 시트와 효과, 수레 상태, 초상�
     const { run, hagel } = trial;
     if (!run || !hagel) throw Error('하겔의 시험이 시작되지 않았다');
     const sprite = hagel.character.sprite;
-    const card = [s.bossHud.cardName.text, s.bossHud.cardTop.text];
+    const card = [s.bossHud.cardName.text, s.bossHud.cardTop.text, s.bossHud.cardRank.text];
     const normal = cart.frame.name;
     const walk = [];
     for (const [x, y] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]) {
@@ -9076,7 +9076,7 @@ test('서리 수레 시험에서 하겔 시트와 효과, 수레 상태, 초상�
     }
     return { card, walk, idle, skills, normal, cracked, failed, reset, collapse, faded, portrait: portraits.has('portrait-hagel') };
   })()`);
-  assert.deepEqual(frames.card, ['방패의 거인', '눈보라를 거느린 무너지지 않는 성벽']);
+  assert.deepEqual(frames.card, ['방패의 거인', '눈보라를 거느린 무너지지 않는 성벽', '사령관']);
   assert.equal(new Set(frames.walk).size, 8);
   assert.ok(frames.walk.every(name => /^monster-hagel-walk_(cardinal|diagonal)\/walk-/.test(name)));
   assert.equal(frames.idle, 'monster-hagel-idle');

@@ -4,7 +4,12 @@
 // 칭호에는 이오르하·균열·공허·태초 같은 말을 쓰지 않는다(docs/story.md의 정체 공개 순서).
 import type { MidBossId } from './swampMaw.ts';
 
+export const BOSS_RANK_LABELS = { low: '하급', mid: '중급', high: '상급', supreme: '최상급', commander: '사령관' } as const;
+export type BossRank = keyof typeof BOSS_RANK_LABELS;
+
 export interface BossTitle {
+  readonly rank?: BossRank;
+  readonly distinction?: 'elite' | 'named';
   /** 경고 띠와 이름 카드에 띄우는 칭호 */
   readonly epithet: string;
 }
@@ -15,21 +20,21 @@ type BossTitleId = MidBossId | 'corrosion-executioner';
 export const BOSS_TITLES: Readonly<Record<BossTitleId, BossTitle>> = {
   // 1장: 습격 무리의 선두. 축제 밤의 등불을 끄며 북쪽 길까지 밀고 들어왔다.
   'corrosion-executioner': {
-    epithet: '등불을 끄러 온 습격의 선두',
+    epithet: '등불을 끄러 온 습격의 선두', rank: 'mid', distinction: 'elite',
   },
   // 2장: 마르타 가문의 종 추(혀)를 삼키고 늪 바닥에 숨은 큰 물 마물.
   'swamp-maw': {
-    epithet: '종의 혀를 삼킨 늪',
+    epithet: '종의 혀를 삼킨 늪', rank: 'low', distinction: 'elite',
   },
   // 3장: 아무것도 시들지 않게 마을을 물과 덩굴로 붙잡아 둔 중급 네임드.
   'undying-gardener': {
-    epithet: '연못골을 잠재운 물',
+    epithet: '연못골을 잠재운 물', rank: 'mid', distinction: 'named',
   },
   // 4장: 오해의 결투. 쓰러뜨리지 않고 바닥(20%)에서 끝나므로 등장 카드만 쓴다.
   'bram-duel': { epithet: '행렬을 지키는 늙은 칼' },
   // 4장: 행렬의 양식 수레를 노리는 굶주린 곰.
   'frost-mane': {
-    epithet: '눈길의 양식을 노리는 굶주림',
+    epithet: '눈길의 양식을 노리는 굶주림', distinction: 'elite',
   },
 };
 
@@ -39,9 +44,9 @@ export type HoldoutTitleId = 'mist-holdout' | 'hagel-trial';
 
 export const HOLDOUT_TITLES: Readonly<Record<HoldoutTitleId, BossTitle>> = {
   // 2장: 그리운 사람의 목소리와 모습으로 사람들을 홀려 고치에 감아 둔 안개섬의 상급 권속.
-  'mist-holdout': { epithet: '그리움을 실로 잣는 안개' },
+  'mist-holdout': { epithet: '그리움을 실로 잣는 안개', rank: 'high', distinction: 'named' },
   // 4장: 성벽 같은 방패를 진 거인 사령관. 눈보라 한가운데서 흔들림 없이 길을 막아선다.
-  'hagel-trial': { epithet: '눈보라를 거느린 무너지지 않는 성벽' },
+  'hagel-trial': { epithet: '눈보라를 거느린 무너지지 않는 성벽', rank: 'commander' },
 };
 
 /** 보스 칭호를 찾는다: 중간 보스면 그 싸움의 이름으로, 아니면 몬스터 종류로. 없으면 undefined */
@@ -49,6 +54,13 @@ export function bossTitle(key: string | undefined, midBoss?: MidBossId): BossTit
   const id = midBoss ?? key;
   if (id === undefined) return undefined;
   return Object.hasOwn(BOSS_TITLES, id) ? BOSS_TITLES[id as BossTitleId] : undefined;
+}
+
+/** 권속 등급과 개체 구분을 등장 카드 한 줄에 함께 보여 준다. */
+export function bossRankLabel(title: BossTitle): string {
+  const rank = title.rank && BOSS_RANK_LABELS[title.rank];
+  const distinction = title.distinction === 'elite' ? '정예' : title.distinction === 'named' ? '네임드' : '';
+  return [rank, distinction].filter(Boolean).join(' · ');
 }
 
 /** 칭호가 없는 보스의 경고 띠 아랫줄 (예전부터 쓰던 말) */

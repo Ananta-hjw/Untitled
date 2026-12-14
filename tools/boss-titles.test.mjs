@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BOSS_CARD, BOSS_FINALE, BOSS_TITLES, HOLDOUT_TITLES, BREAK_CUT_IN, bossTitle, cardAlpha, letterboxAmount,
+  BOSS_CARD, BOSS_FINALE, BOSS_TITLES, HOLDOUT_TITLES, BREAK_CUT_IN, BOSS_RANK_LABELS, bossRankLabel, bossTitle, cardAlpha, letterboxAmount,
 } from '../src/combat/bossTitles.ts';
 
 test('보스 칭호는 중간 보스면 싸움 이름으로, 습격 보스면 몬스터 종류로 찾는다', () => {
@@ -20,11 +20,13 @@ test('버티기 싸움의 칭호는 이름 카드에만 쓰고 보스 종류로�
   assert.equal(bossTitle('hagel'), undefined);
 });
 
-test('보스 칭호에는 마무리 대사가 없고 칭호만 있다', () => {
-  for (const [id, title] of Object.entries(BOSS_TITLES)) {
-    assert.ok(title.epithet.length > 0, id);
-    assert.deepEqual(Object.keys(title), ['epithet'], id);
-  }
+test('이름 카드 등급과 개체 구분은 이야기 설정을 따른다', () => {
+  assert.deepEqual(Object.values(BOSS_RANK_LABELS), ['하급', '중급', '상급', '최상급', '사령관']);
+  assert.deepEqual(Object.values(BOSS_TITLES).map(bossRankLabel), [
+    '중급 · 정예', '하급 · 정예', '중급 · 네임드', '', '정예',
+  ]);
+  assert.equal(bossRankLabel(HOLDOUT_TITLES['mist-holdout']), '상급 · 네임드');
+  assert.equal(bossRankLabel(HOLDOUT_TITLES['hagel-trial']), '사령관');
 });
 
 test('칭호에는 아직 밝히지 않은 말이 없다', () => {

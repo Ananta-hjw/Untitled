@@ -66,7 +66,7 @@ export class HagelTrial implements Encounter<Enemy> {
     }
     if (!this.run && this.warningEnd === undefined && insideArena(HAGEL_ARENA, hero.x, hero.y)) {
       this.warningEnd = now + BOSS.warningMs;
-      host.showWarning(HAGEL.name, now, '수레를 지키세요');
+      host.showWarning(HAGEL.name, now, '수레를 지키세요', HOLDOUT_TITLES['hagel-trial']);
       host.openArena(HAGEL_ARENA);
       host.shake(BOSS.warningMs * .3, .003);
       host.clearMapFoes();
@@ -124,7 +124,7 @@ export class HagelTrial implements Encounter<Enemy> {
     const host = this.host;
     this.run = new HagelTrialRun(now);
     const hagel = this.hagel = host.spawnStory('hagel', HAGEL_RISE.x, HAGEL_RISE.y, HAGEL.level);
-    host.titleCard(HAGEL.name, HOLDOUT_TITLES['hagel-trial'].epithet, now);
+    host.titleCard(HAGEL.name, HOLDOUT_TITLES['hagel-trial'], now);
     // 쓰러뜨릴 수 없다: 무엇에 맞아도 체력이 깎이지 않는다.
     hagel.character.hpFloor = hagel.character.maxHp;
     hagel.setContactRule(hero => {
