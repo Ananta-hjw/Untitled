@@ -21,6 +21,8 @@ const TRAIL_PALETTE: Record<TrailStyle, { outer: number; outerAlpha: number; inn
   finisher: { outer: 0xf09640, outerAlpha: 0.28, inner: 0xfff0c8, innerAlpha: 0.58, core: 0xfffdf2, widthScale: 0.94 },
   riposte: { outer: 0x66d4f8, outerAlpha: 0.32, inner: 0xe2f8ff, innerAlpha: 0.62, core: 0xffffff, widthScale: 0.96 },
   counter: { outer: 0x52bef5, outerAlpha: 0.34, inner: 0xe2f8ff, innerAlpha: 0.66, core: 0xffffff, widthScale: 1.04 },
+  dash: { outer: 0x58d8ff, outerAlpha: 0.32, inner: 0xe8fbff, innerAlpha: 0.64, core: 0xffffff, widthScale: 0.98 },
+  breakFinisher: { outer: 0xff4c3b, outerAlpha: 0.38, inner: 0xffe494, innerAlpha: 0.72, core: 0xffffff, widthScale: 1.18 },
   resonance: { outer: 0xf0be36, outerAlpha: 0.30, inner: 0xfff4bc, innerAlpha: 0.60, core: 0xfffdf0, widthScale: 0.94 },
 };
 

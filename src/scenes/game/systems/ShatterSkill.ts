@@ -101,6 +101,7 @@ export class ShatterSkill {
     if (!this.posed) hero.playAttack(3);
     this.host.sound();
     this.host.impacts.impact(center.x, center.y - 20, dir.x, dir.y, 'finisher', time, center.y);
+    this.host.impacts.groundScar(center.x, center.y, Math.atan2(dir.y, dir.x), 'crater', time, 1.05);
     this.host.impacts.dust(center.x, center.y, 12, time, SHATTER.rx * .6);
     this.host.shake(150, 0.012);
     const { max, scale } = this.host.heroDamage();

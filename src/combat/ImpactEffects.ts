@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { DEPTH_UI, VIEW_HEIGHT } from '../config';
+import { DEPTH_UI, STYLE_COMBAT, VIEW_HEIGHT } from '../config';
 import { parryImpactShadeAlpha } from './parry';
 
 /**
@@ -15,8 +15,10 @@ import { parryImpactShadeAlpha } from './parry';
 
 export type ImpactStrength = 'normal' | 'crit' | 'finisher' | 'counter';
 
-const MAX_PARTICLES = 140;
+const MAX_PARTICLES = 180;
 const MAX_SCREEN_ORBS = 18;
+const MAX_IAIDO_CUTS = 8;
+const MAX_GROUND_SCARS = 18;
 const TEX = {
   flash: 'fx-flash',
   streak: 'fx-streak',
@@ -28,6 +30,8 @@ const TEX = {
   slash: 'fx-slash',
   orb: 'fx-orb',
   hurtVignette: 'fx-hurt-vignette',
+  scarSlash: 'fx-scar-slash',
+  scarCrater: 'fx-scar-crater',
 } as const;
 
 interface Particle {
@@ -64,6 +68,23 @@ interface ScreenOrb {
   onArrive?: () => void;
 }
 
+interface IaidoCut {
+  glow: Phaser.GameObjects.Image;
+  core: Phaser.GameObjects.Image;
+  born: number;
+  holdMs: number;
+  fadeMs: number;
+  lengthScale: number;
+  thickScale: number;
+}
+
+interface GroundScar {
+  image: Phaser.GameObjects.Image;
+  born: number;
+  life: number;
+  alpha0: number;
+}
+
 const STYLE: Record<ImpactStrength, { streaks: number; speed: number; flash: number; color: number; ring: boolean }> = {
   normal: { streaks: 4, speed: 620, flash: 0.56, color: 0xfff1cf, ring: false },
   crit: { streaks: 6, speed: 740, flash: 0.78, color: 0xffd25a, ring: true },
@@ -92,6 +113,10 @@ export class ImpactEffects {
   private impactShadeMax = 0.46;
   private readonly screenOrbs: ScreenOrb[] = [];
   private nextOrb = 0;
+  private readonly iaidoCuts: IaidoCut[] = [];
+  private nextIaido = 0;
+  private readonly groundScars: GroundScar[] = [];
+  private nextScar = 0;
 
   constructor(scene: Phaser.Scene) {
     makeTextures(scene);
@@ -99,6 +124,15 @@ export class ImpactEffects {
     for (let i = 0; i < MAX_PARTICLES; i++) {
       const image = scene.add.image(0, 0, TEX.flash).setVisible(false);
       this.particles.push({ image } as Particle);
+    }
+    for (let i = 0; i < MAX_GROUND_SCARS; i++) {
+      const image = scene.add.image(0, 0, TEX.scarSlash).setVisible(false);
+      this.groundScars.push({ image, born: -Infinity, life: 1, alpha0: 0.7 });
+    }
+    for (let i = 0; i < MAX_IAIDO_CUTS; i++) {
+      const glow = scene.add.image(0, 0, TEX.slash).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
+      const core = scene.add.image(0, 0, TEX.slash).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
+      this.iaidoCuts.push({ glow, core, born: -Infinity, holdMs: 110, fadeMs: 80, lengthScale: 3.2, thickScale: 1 });
     }
     this.impactShade = scene.add.rectangle(0, 0, 4000, 4000, 0x050a16, 0)
       .setOrigin(0).setScrollFactor(0).setDepth(DEPTH_UI - 2).setVisible(false);
@@ -649,6 +683,168 @@ export class ImpactEffects {
     this.vignetteMs = ms;
   }
 
+  /**
+   * 1~2프레임 고대비 임팩트 암전(실제 시간 기준).
+   * 이미 더 진한 암전이 진행 중이면 약한 암전으로 덮어쓰지 않는다.
+   */
+  triggerImpactShade(color: number, alpha: number, holdMs: number, fadeMs: number): void {
+    if (this.impactShadeElapsed >= 0 && alpha < this.impactShadeMax) return;
+    this.impactShadeElapsed = 0;
+    this.impactShadeHold = holdMs;
+    this.impactShadeFade = fadeMs;
+    this.impactShadeMax = alpha;
+    this.impactShade.setFillStyle(color, alpha).setVisible(true);
+  }
+
+  /**
+   * 화면을 가로지르는 예리한 일섬 참격선(Iaido Cut).
+   * 히트스톱·슬로우아웃 동안 선명하게 머문 뒤 가늘게 조여지며 번쩍 사라진다.
+   */
+  iaidoCut(
+    x: number,
+    y: number,
+    angle: number,
+    color: number,
+    now: number,
+    opts?: { lengthScale?: number; thickScale?: number; holdMs?: number; fadeMs?: number; depthOverride?: number },
+  ): void {
+    const cut = this.iaidoCuts[this.nextIaido];
+    this.nextIaido = (this.nextIaido + 1) % MAX_IAIDO_CUTS;
+    const lengthScale = opts?.lengthScale ?? 3.1;
+    const thickScale = opts?.thickScale ?? 0.92;
+    const depth = opts?.depthOverride ?? DEPTH_UI - 1;
+    cut.born = now;
+    cut.holdMs = opts?.holdMs ?? 120;
+    cut.fadeMs = opts?.fadeMs ?? 85;
+    cut.lengthScale = lengthScale;
+    cut.thickScale = thickScale;
+    cut.glow
+      .setPosition(x, y)
+      .setRotation(angle)
+      .setTint(color)
+      .setScale(lengthScale * 1.06, thickScale * 1.45)
+      .setAlpha(0.76)
+      .setDepth(depth)
+      .setVisible(true);
+    cut.core
+      .setPosition(x, y)
+      .setRotation(angle)
+      .setTint(0xffffff)
+      .setScale(lengthScale, thickScale * 0.56)
+      .setAlpha(1)
+      .setDepth(depth + 0.1)
+      .setVisible(true);
+  }
+
+  /**
+   * 태세 붕괴 브레이크 일섬(처형 일격) 전용 연출:
+   * - 고대비 암전 + X자 화면 관통 일섬선 2줄 + 진홍-황금 별빛·충격파·바닥 균열·검흔
+   */
+  breakFinisherBurst(x: number, y: number, angle: number, now: number, groundY: number): void {
+    const popDepth = DEPTH_UI - 1;
+    this.triggerImpactShade(0x14050c, 0.56, 52, 34);
+    this.iaidoCut(x, y, angle - 0.36, 0xff5a4a, now, { lengthScale: 3.6, thickScale: 1.08, holdMs: 145, fadeMs: 95, depthOverride: popDepth });
+    this.iaidoCut(x, y, angle + 0.44, 0xffe06e, now, { lengthScale: 3.3, thickScale: 0.96, holdMs: 135, fadeMs: 90, depthOverride: popDepth });
+    this.spawn(TEX.star, now, { x, y, life: 220, scale0: 1.85, scale1: 0.42, alpha0: 1, tint: 0xffffff, rotation: angle, spin: 0.65, depthOverride: popDepth });
+    this.spawn(TEX.star, now, { x, y, life: 290, scale0: 2.35, scale1: 0.68, alpha0: 0.84, tint: 0xffc857, rotation: angle + Math.PI / 4, spin: -0.5, depthOverride: popDepth });
+    this.spawn(TEX.flash, now, { x, y, life: 165, scale0: 0.52, scale1: 1.95, alpha0: 0.92, tint: 0xffe8a6, depthOverride: popDepth });
+    this.spawn(TEX.ring, now, { x, y, life: 260, scale0: 0.25, scale1: 2.45, alpha0: 0.92, tint: 0xff6e4a, depthOverride: popDepth });
+    this.spawn(TEX.ring, now, { x, y: groundY, life: 320, scale0: 0.32, scale1: 2.6, alpha0: 0.82, tint: 0xffd25a, flat: 0.42, depthOffset: -1 });
+    for (let i = 0; i < 20; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 560 + Math.random() * 640;
+      this.spawn(TEX.streak, now, {
+        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.8,
+        life: 160 + Math.random() * 120, scale0: 0.92 + Math.random() * 0.55, scale1: 0.12,
+        alpha0: 0.96, tint: i % 3 === 0 ? 0xffffff : i % 2 === 0 ? 0xffd25a : 0xff5a4a,
+        drag: 4.4, align: true, depthOverride: popDepth,
+      });
+    }
+    this.dust(x, groundY, 12, now, 95);
+    this.groundScar(x, groundY, angle - 0.36, 'slash', now, 1.15);
+    this.groundScar(x, groundY, angle + 0.44, 'slash', now, 0.95);
+    this.groundScar(x, groundY, angle, 'crater', now, 0.95);
+  }
+
+  /**
+   * 보스·마지막 적 처치 "피니시 컷":
+   * - 1~2프레임 고대비 흑백 암전 위를 가르는 백금 대각선 일섬선
+   */
+  finishCut(x: number, y: number, angle: number, now: number): void {
+    const popDepth = DEPTH_UI - 1;
+    this.triggerImpactShade(0x040712, 0.58, 54, 42);
+    this.iaidoCut(x, y, angle, 0xffe68a, now, { lengthScale: 4.1, thickScale: 1.04, holdMs: 155, fadeMs: 105, depthOverride: popDepth });
+    this.spawn(TEX.flash, now, { x, y, life: 150, scale0: 0.42, scale1: 1.65, alpha0: 0.88, tint: 0xffffff, depthOverride: popDepth });
+  }
+
+  /** 공명 각성 시전 폭발: 2중 금빛 충격파 고리 + 방사형 잔광 + 상승 불티 */
+  resonanceBurst(x: number, y: number, now: number): void {
+    const popDepth = DEPTH_UI - 1;
+    this.spawn(TEX.ring, now, { x, y, life: 340, scale0: 0.3, scale1: 2.85, alpha0: 0.95, tint: 0xffe478, flat: 0.46, depthOffset: -1 });
+    this.spawn(TEX.ring, now, { x, y: y - 55, life: 260, scale0: 0.25, scale1: 2.25, alpha0: 0.9, tint: 0xffffff, depthOverride: popDepth });
+    this.spawn(TEX.flash, now, { x, y: y - 65, life: 210, scale0: 0.45, scale1: 1.9, alpha0: 0.88, tint: 0xffe27a, depthOverride: popDepth });
+    this.spawn(TEX.star, now, { x, y: y - 70, life: 280, scale0: 1.65, scale1: 0.4, alpha0: 0.96, tint: 0xfff3b2, rotation: 0, spin: 0.45, depthOverride: popDepth });
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2 + (Math.random() - 0.5) * 0.2;
+      const sp = 240 + Math.random() * 260;
+      this.spawn(TEX.orb, now, {
+        x: x + Math.cos(a) * 18,
+        y: y - 48 + Math.sin(a) * 12,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp * 0.48 - 110 - Math.random() * 90,
+        life: 320 + Math.random() * 200,
+        scale0: 0.44 + Math.random() * 0.26,
+        scale1: 0.06,
+        alpha0: 0.9,
+        tint: i % 2 === 0 ? 0xffffff : 0xffd552,
+        drag: 3.4,
+        depthOffset: 412,
+      });
+    }
+    this.dust(x, y, 10, now, 85);
+  }
+
+  /** 공명 유지 중 시온 주변에서 부드럽게 피어오르는 금빛 불티 */
+  resonanceEmber(x: number, y: number, now: number): void {
+    const ox = (Math.random() - 0.5) * 58;
+    const oy = (Math.random() - 0.5) * 20;
+    this.spawn(TEX.orb, now, {
+      x: x + ox,
+      y: y - 16 + oy,
+      vx: (Math.random() - 0.5) * 28,
+      vy: -78 - Math.random() * 68,
+      life: 360 + Math.random() * 220,
+      scale0: 0.26 + Math.random() * 0.2,
+      scale1: 0.04,
+      alpha0: 0.72,
+      tint: Math.random() < 0.35 ? 0xfff8d2 : 0xffd24c,
+      drag: 1.4,
+      depthOffset: 24,
+    });
+  }
+
+  /**
+   * 바닥에 남는 검흔(slash) 또는 충격 균열(crater) 잔흔.
+   * 캐릭터 발 아래 깊이(y - 8)에 깔려 약 3초 동안 천천히 식으며 사라진다.
+   */
+  groundScar(x: number, y: number, angle: number, kind: 'slash' | 'crater', now: number, scale = 1): void {
+    const scar = this.groundScars[this.nextScar];
+    this.nextScar = (this.nextScar + 1) % MAX_GROUND_SCARS;
+    const isCrater = kind === 'crater';
+    scar.born = now;
+    scar.life = isCrater ? STYLE_COMBAT.groundScarCraterMs : STYLE_COMBAT.groundScarSlashMs;
+    scar.alpha0 = isCrater ? 0.66 : 0.72;
+    scar.image
+      .setTexture(isCrater ? TEX.scarCrater : TEX.scarSlash)
+      .setPosition(x, y)
+      .setRotation(isCrater ? angle * 0.35 : angle)
+      .setScale(scale, scale * (isCrater ? 0.54 : 0.68))
+      .setBlendMode(Phaser.BlendModes.NORMAL)
+      .setAlpha(scar.alpha0)
+      .setDepth(y - 8)
+      .setVisible(true);
+  }
+
   /** 화면 전체를 아주 잠깐 물들인다 (실제 시간으로 사라진다). */
   screenFlash(color: number, alpha: number, ms = 130): void {
     this.screen.setFillStyle(color, alpha).setVisible(true);
@@ -685,6 +881,37 @@ export class ImpactEffects {
         .setDepth(p.depthOverride ?? p.y + p.depthOffset);
       if (p.align && (p.vx || p.vy)) p.image.setRotation(Math.atan2(p.vy, p.vx));
       else p.image.setRotation(p.rotation);
+    }
+    for (const cut of this.iaidoCuts) {
+      if (!cut.core.visible) continue;
+      const age = now - cut.born;
+      const total = cut.holdMs + cut.fadeMs;
+      if (age < 0 || age >= total) {
+        cut.core.setVisible(false);
+        cut.glow.setVisible(false);
+        continue;
+      }
+      if (age <= cut.holdMs) {
+        const pulse = 1 - (age / Math.max(1, cut.holdMs)) * 0.16;
+        cut.glow.setScale(cut.lengthScale * 1.06, cut.thickScale * 1.45 * pulse).setAlpha(0.76);
+        cut.core.setScale(cut.lengthScale, cut.thickScale * 0.56 * pulse).setAlpha(1);
+      } else {
+        const f = (age - cut.holdMs) / Math.max(1, cut.fadeMs);
+        const squeeze = Math.max(0.04, (1 - f) * (1 - f));
+        cut.glow.setScale(cut.lengthScale * (1.06 + f * 0.14), cut.thickScale * 1.2 * squeeze).setAlpha(0.76 * (1 - f));
+        cut.core.setScale(cut.lengthScale * (1 + f * 0.12), cut.thickScale * 0.48 * squeeze).setAlpha(1 - f);
+      }
+    }
+    for (const scar of this.groundScars) {
+      if (!scar.image.visible) continue;
+      const t = (now - scar.born) / scar.life;
+      if (t < 0 || t >= 1) {
+        scar.image.setVisible(false);
+        continue;
+      }
+      // 초반 45%는 또렷하게 남고, 후반 55%에서 부드럽게 스며 사라진다.
+      const fade = t < 0.45 ? 1 : Math.max(0, 1 - (t - 0.45) / 0.55);
+      scar.image.setAlpha(scar.alpha0 * fade * fade);
     }
     if (this.impactShadeElapsed >= 0) {
       this.impactShadeElapsed += realDelta;
@@ -809,6 +1036,37 @@ function makeTextures(scene: Phaser.Scene): void {
   g.generateTexture(TEX.slash, 180, 24);
   // 공명 흡입 조각 오브
   radial(TEX.orb, 16, 10, 1.8);
+  // 바닥 검흔(어두운 패임 + 미세한 잔열)
+  g.clear();
+  g.fillStyle(0x0c0908, 0.56).fillPoints([
+    new Phaser.Math.Vector2(4, 14), new Phaser.Math.Vector2(80, 4), new Phaser.Math.Vector2(156, 14), new Phaser.Math.Vector2(80, 24),
+  ], true);
+  g.fillStyle(0x1c1410, 0.78).fillPoints([
+    new Phaser.Math.Vector2(14, 14), new Phaser.Math.Vector2(80, 8), new Phaser.Math.Vector2(146, 14), new Phaser.Math.Vector2(80, 20),
+  ], true);
+  g.lineStyle(2, 0xd8a86a, 0.42).beginPath().moveTo(24, 14).lineTo(136, 14).strokePath();
+  g.generateTexture(TEX.scarSlash, 160, 28);
+  // 바닥 충격 균열(방사형 갈라짐 + 어두운 분화구)
+  const cr = 72;
+  g.clear();
+  g.fillStyle(0x100b08, 0.46).fillCircle(cr, cr, 34);
+  g.fillStyle(0x070504, 0.62).fillCircle(cr, cr, 18);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + (i % 2 === 0 ? 0.12 : -0.1);
+    const r1 = 12;
+    const r2 = i % 2 === 0 ? 64 : 50;
+    const midA = a + (i % 2 === 0 ? 0.14 : -0.14);
+    g.lineStyle(i % 2 === 0 ? 3.2 : 2.2, 0x0a0706, 0.8).beginPath()
+      .moveTo(cr + Math.cos(a) * r1, cr + Math.sin(a) * r1)
+      .lineTo(cr + Math.cos(midA) * (r2 * 0.55), cr + Math.sin(midA) * (r2 * 0.55))
+      .lineTo(cr + Math.cos(a) * r2, cr + Math.sin(a) * r2)
+      .strokePath();
+    g.lineStyle(1, 0xcab08a, 0.22).beginPath()
+      .moveTo(cr + Math.cos(a) * (r1 + 2), cr + Math.sin(a) * (r1 + 2))
+      .lineTo(cr + Math.cos(midA) * (r2 * 0.52), cr + Math.sin(midA) * (r2 * 0.52))
+      .strokePath();
+  }
+  g.generateTexture(TEX.scarCrater, cr * 2, cr * 2);
   g.destroy();
   // 시온 피격용 화면 가장자리 붉은 비네트(가운데는 완전히 비워 시야를 가리지 않는다)
   if (!scene.textures.exists(TEX.hurtVignette)) {

@@ -1,4 +1,4 @@
-import { DODGE, VERTICAL_SPEED_RATIO } from '../../../config.ts';
+import { DODGE, STYLE_COMBAT, VERTICAL_SPEED_RATIO } from '../../../config.ts';
 import { dodgeDistanceRatio } from '../../../entities/movement.ts';
 
 /** 잔상을 남기는 간격(게임 시계 ms) */
@@ -20,6 +20,8 @@ export function dodgeCooldownMs(town: boolean, fighting: boolean, dexScale: numb
 export class HeroDodge {
   /** 회피가 끝나는 시각(게임 시계) */
   until = 0;
+  /** 마지막 정상 회피가 끝난 시각(대시 공격 창 판정용) */
+  lastEndedAt = -Infinity;
   /** 진행(0~1). 1이면 회피 중이 아니다. */
   progress = 1;
   /** 다음 회피를 쓸 수 있는 시각 */
@@ -54,6 +56,7 @@ export class HeroDodge {
     this.direction.x = direction.x;
     this.direction.y = direction.y;
     this.until = time + DODGE.durationMs;
+    this.lastEndedAt = this.until;
     this.progress = 0;
     // 밟은 바닥이 도중에 마르거나 사라져도 시작할 때 정한 거리로 끝까지 간다.
     this.distance = DODGE.distance * distanceScale;
@@ -83,10 +86,28 @@ export class HeroDodge {
     return true;
   }
 
+  /** 회피 끝자락에서 공격 입력으로 즉시 대시 공격에 이어 갈 수 있는지 */
+  canCancelToStrike(): boolean {
+    return this.active && this.progress >= STYLE_COMBAT.dashCancelProgress;
+  }
+
+  /** 대시 공격으로 회피를 매끄럽게 마무리한다(대시 공격 창 시각은 현재로 유지). */
+  finishForStrike(time: number): void {
+    this.progress = 1;
+    this.until = time;
+    this.lastEndedAt = time;
+  }
+
+  /** 대시 공격을 소모해 같은 회피에서 두 번 발동하지 않게 한다. */
+  consumeDashStrike(): void {
+    this.lastEndedAt = -Infinity;
+  }
+
   /** 회피를 바로 끝낸다(실에 묶임·죽음·보스 포효). */
   stop(): void {
     this.progress = 1;
     this.until = 0;
+    this.lastEndedAt = -Infinity;
   }
 
   /** 재사용 대기를 ms만큼 줄인다(지금보다 앞당기지는 않는다). */

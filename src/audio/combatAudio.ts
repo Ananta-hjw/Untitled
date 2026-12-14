@@ -144,9 +144,15 @@ export class CombatAudio {
     }
 
     const slot = Math.max(1, Math.min(3, Math.floor(chain)));
-    if (this.playSample(ctx, `parry-${slot}`, heavy ? 1.05 : 0.95)) return;
-
     const pitch = parryPitchRatio(chain);
+    const sampleRate = Math.min(1.16, 1 + Math.max(0, chain - 1) * 0.045);
+    if (this.playSample(ctx, `parry-${slot}`, heavy ? 1.05 : 0.95, sampleRate)) {
+      if (chain >= 2) {
+        // 연속 패링 시 맑은 배음 상승 공명을 얇게 얹어 음정이 올라가는 쾌감을 강조한다.
+        this.playTone(ctx, now + 0.01, 'sine', 2200 * pitch, 2180 * pitch, 0.28, 0.055);
+      }
+      return;
+    }
     // 1) 어택: 날카로운 금속 스파크 클릭("딱!")
     this.playNoise(ctx, now, 0.028, 2800 * Math.min(1.25, pitch), 'highpass', 0.9, 0.22);
     // 2) 바디: 묵직한 서브 베이스 펀치("쿵!")
@@ -231,15 +237,16 @@ export class CombatAudio {
     }
   }
 
-  /** 콤보 단계·반격·공명에 따라 달라지는 칼 휘두르기 바람음(Whoosh) */
-  playSwing(stage: number, counter = false, resonating = false): void {
+  /** 콤보 단계·반격·공명·스타일 피치에 따라 달라지는 칼 휘두르기 바람음(Whoosh) */
+  playSwing(stage: number, counter = false, resonating = false, pitchRatio = 1): void {
     const ctx = this.readyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
+    const pitch = Math.max(0.92, Math.min(1.22, pitchRatio));
     if (counter) {
       // 반격 돌진 일섬: 날카로운 고속 관통음 + 맑은 청백 잔향("슈파악!")
-      this.playNoise(ctx, now, 0.085, 2200, 'bandpass', 1.4, 0.19);
-      this.playTone(ctx, now, 'triangle', 1480, 560, 0.11, 0.1);
+      this.playNoise(ctx, now, 0.085, 2200 * pitch, 'bandpass', 1.4, 0.19);
+      this.playTone(ctx, now, 'triangle', 1480 * pitch, 560 * pitch, 0.11, 0.1);
       this.playTone(ctx, now, 'sine', 240, 90, 0.09, 0.15);
       return;
     }
@@ -250,28 +257,74 @@ export class CombatAudio {
       const gain = ctx.createGain();
       gain.gain.value = 0.42;
       swing.buffer = buffer;
+      swing.playbackRate.value = Math.min(1.18, 0.96 + (pitch - 1) * 0.75 + (resonating ? 0.04 : 0));
       swing.connect(gain).connect(ctx.destination);
       swing.start(now);
     } else if (stage >= 2) {
       // 3타 마무리 찌르기: 묵직하고 깊은 관통 바람음("슈우욱—!")
-      this.playNoise(ctx, now, 0.095, 1150, 'bandpass', 1.1, 0.18);
+      this.playNoise(ctx, now, 0.095, 1150 * pitch, 'bandpass', 1.1, 0.18);
       this.playTone(ctx, now, 'sine', 260, 88, 0.1, 0.14);
     } else if (stage === 1) {
       // 2타 올려 베기: 빠르고 올라가는 경쾌한 바람음("휘익!")
-      this.playNoise(ctx, now, 0.065, 1650, 'bandpass', 1.5, 0.14);
-      this.playTone(ctx, now, 'sine', 420, 720, 0.065, 0.055);
+      this.playNoise(ctx, now, 0.065, 1650 * pitch, 'bandpass', 1.5, 0.14);
+      this.playTone(ctx, now, 'sine', 420 * pitch, 720 * pitch, 0.065, 0.055);
     } else {
       // 1타 내려 베기: 깔끔하고 날카로운 하강 바람음("쉭!")
-      this.playNoise(ctx, now, 0.06, 1400, 'bandpass', 1.6, 0.13);
-      this.playTone(ctx, now, 'sine', 520, 260, 0.06, 0.05);
+      this.playNoise(ctx, now, 0.06, 1400 * pitch, 'bandpass', 1.6, 0.13);
+      this.playTone(ctx, now, 'sine', 520 * pitch, 260 * pitch, 0.06, 0.05);
     }
     if (resonating) {
-      this.playTone(ctx, now, 'sine', 1320, 1760, 0.08, 0.045);
+      this.playTone(ctx, now, 'sine', 1320 * pitch, 1760 * pitch, 0.08, 0.048);
     }
   }
 
-  /** 검 명중 타격음(1·2·3타는 hit-1~3 파일 우선, 없으면 합성음) + 단계별 모바일 진동 */
-  playHit(kind: StrikeHitKind, killed = false, lastKill = false, stage?: number): void {
+  /** 대시 공격(Dash Strike): 미끄러지며 칼을 뽑아 가르는 고속 바람음("슈팟!") */
+  playDashStrike(): void {
+    this.vibrate(10);
+    const ctx = this.readyContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.playNoise(ctx, now, 0.075, 2500, 'bandpass', 1.5, 0.18);
+    this.playTone(ctx, now, 'triangle', 1280, 740, 0.09, 0.085);
+    this.playTone(ctx, now, 'sine', 340, 140, 0.075, 0.11);
+  }
+
+  /** 태세 붕괴 브레이크 일섬(처형 일격): 묵직한 저음 붕괴 + 예리한 일섬 발도음 + 진홍-황금 공명 */
+  playBreakFinisher(): void {
+    this.vibrate([22, 24, 48]);
+    const ctx = this.readyContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // 1) 예리한 고속 발도 절단음
+    this.playNoise(ctx, now, 0.065, 2700, 'highpass', 0.9, 0.28);
+    // 2) 깊은 서브 베이스 충격
+    this.playTone(ctx, now, 'sine', 155, 34, 0.3, 0.38);
+    // 3) 교차 일섬 금속 공명 화음
+    this.playTone(ctx, now + 0.01, 'triangle', 1568, 1244, 0.38, 0.16);
+    this.playTone(ctx, now + 0.025, 'sine', 2349, 1976, 0.44, 0.12);
+    this.playTone(ctx, now + 0.05, 'triangle', 3136, 2637, 0.36, 0.08);
+  }
+
+  /** 공명 각성 시전: 묵직한 기운 방출 + 상승 황금 화음 */
+  playResonanceActivate(): void {
+    this.vibrate([16, 20, 32]);
+    const ctx = this.readyContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.playNoise(ctx, now, 0.14, 1400, 'bandpass', 1.0, 0.16);
+    this.playTone(ctx, now, 'sine', 130, 58, 0.24, 0.28);
+    for (const [freq, delay, dur, gain] of [
+      [587.33, 0, 0.38, 0.12],
+      [880, 0.035, 0.44, 0.13],
+      [1174.66, 0.07, 0.5, 0.12],
+      [1760, 0.105, 0.56, 0.09],
+    ] as const) {
+      this.playTone(ctx, now + delay, 'triangle', freq, freq * 1.005, dur, gain);
+    }
+  }
+
+  /** 검 명중 타격음(1·2·3타는 hit-1~3 파일 우선, 없으면 합성음) + 피치 에스컬레이션 + 단계별 모바일 진동 */
+  playHit(kind: StrikeHitKind, killed = false, lastKill = false, stage?: number, pitchRatio = 1): void {
     const vib = lastKill ? [20, 24, 34]
       : killed ? [14, 18, 22]
       : kind === 'counter' ? 22
@@ -281,37 +334,46 @@ export class CombatAudio {
     const ctx = this.readyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
+    const pitch = Math.max(0.94, Math.min(1.24, pitchRatio));
 
+    let playedSample = false;
     if (kind !== 'counter') {
       const slot = stage !== undefined
         ? Math.max(1, Math.min(3, Math.floor(stage) + 1))
         : (kind === 'finisher' ? 3 : 1);
-      if (this.playSample(ctx, `hit-${slot}`, kind === 'crit' ? 0.95 : 0.85)) return;
+      playedSample = this.playSample(ctx, `hit-${slot}`, kind === 'crit' ? 0.95 : 0.85, pitch);
     }
 
-    if (kind === 'counter') {
-      this.playNoise(ctx, now, 0.05, 2100, 'bandpass', 1.2, 0.24);
-      this.playTone(ctx, now, 'sine', 185, 48, 0.16, 0.3);
-      this.playTone(ctx, now, 'triangle', 1240, 620, 0.17, 0.13);
-    } else if (kind === 'finisher') {
-      this.playNoise(ctx, now, 0.05, 1300, 'bandpass', 1.1, 0.22);
-      this.playTone(ctx, now, 'sine', 165, 42, 0.15, 0.29);
-      this.playTone(ctx, now, 'triangle', 680, 290, 0.12, 0.1);
-    } else if (kind === 'crit') {
-      this.playNoise(ctx, now, 0.038, 2400, 'highpass', 1.0, 0.2);
-      this.playTone(ctx, now, 'sine', 175, 56, 0.12, 0.24);
-      this.playTone(ctx, now, 'triangle', 1920, 1340, 0.18, 0.12);
-    } else {
-      this.playNoise(ctx, now, 0.032, 1550, 'bandpass', 1.4, 0.16);
-      this.playTone(ctx, now, 'sine', 150, 62, 0.085, 0.2);
+    if (!playedSample) {
+      if (kind === 'counter') {
+        this.playNoise(ctx, now, 0.05, 2100 * pitch, 'bandpass', 1.2, 0.24);
+        this.playTone(ctx, now, 'sine', 185, 48, 0.16, 0.3);
+        this.playTone(ctx, now, 'triangle', 1240 * pitch, 620 * pitch, 0.17, 0.13);
+      } else if (kind === 'finisher') {
+        this.playNoise(ctx, now, 0.05, 1300 * pitch, 'bandpass', 1.1, 0.22);
+        this.playTone(ctx, now, 'sine', 165, 42, 0.15, 0.29);
+        this.playTone(ctx, now, 'triangle', 680 * pitch, 290 * pitch, 0.12, 0.1);
+      } else if (kind === 'crit') {
+        this.playNoise(ctx, now, 0.038, 2400 * pitch, 'highpass', 1.0, 0.2);
+        this.playTone(ctx, now, 'sine', 175, 56, 0.12, 0.24);
+        this.playTone(ctx, now, 'triangle', 1920 * pitch, 1340 * pitch, 0.18, 0.12);
+      } else {
+        this.playNoise(ctx, now, 0.032, 1550 * pitch, 'bandpass', 1.4, 0.16);
+        this.playTone(ctx, now, 'sine', 150, 62, 0.085, 0.2);
+      }
+    }
+
+    if (pitch >= 1.1) {
+      // 높은 콤보·스타일 랭크(A·S) 타격에는 맑은 고음 배음을 얇게 얹어 기세를 체감하게 한다.
+      this.playTone(ctx, now, 'sine', 1560 * pitch, 1420 * pitch, 0.09, 0.045);
     }
 
     if (killed) {
       // 처치 피니시: 시원하게 터지며 빠지는 잔향(마지막 적/보스 막타는 웅장한 화음 추가)
       this.playTone(ctx, now + 0.015, 'sine', 125, 34, lastKill ? 0.28 : 0.18, lastKill ? 0.32 : 0.22);
-      this.playTone(ctx, now + 0.02, 'triangle', 1080, 640, lastKill ? 0.32 : 0.18, 0.1);
+      this.playTone(ctx, now + 0.02, 'triangle', 1080 * pitch, 640 * pitch, lastKill ? 0.32 : 0.18, 0.1);
       if (lastKill) {
-        this.playTone(ctx, now + 0.035, 'sine', 1620, 1280, 0.36, 0.09);
+        this.playTone(ctx, now + 0.035, 'sine', 1620 * pitch, 1280 * pitch, 0.38, 0.1);
       }
     }
   }

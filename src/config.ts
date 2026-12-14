@@ -314,6 +314,48 @@ export const ATTACK_FEEL = {
   lastKillSlowScale: 0.35,
 };
 
+/**
+ * 스타일리시 전투 연출·기믹 상수:
+ *  - 대시 공격(Dash Strike), 태세 붕괴 브레이크 일섬(Break Finisher),
+ *    공명 각성 충격파, 동적 전투 카메라 선행/보스 대치 프레이밍, 바닥 검흔·균열 수명.
+ */
+export const STYLE_COMBAT = {
+  /** 회피 종료 직후 대시 공격으로 이어지는 입력 창(게임 시계 ms) */
+  dashStrikeWindowMs: 220,
+  /** 회피 진행률이 이 값 이상일 때 공격을 누르면 회피 끝자락을 캔슬하고 즉시 대시 공격으로 전환 */
+  dashCancelProgress: 0.80,
+  /** 대시 공격 추가 전진 거리(px), 피해 배율, 검날 리치 배율 */
+  dashStrikeLungeBonus: 68,
+  dashStrikeDamageScale: 1.25,
+  dashStrikeReachScale: 1.18,
+  /** 태세 붕괴(기절) 적에게 브레이크 일섬(처형 일격)이 발동하는 땅 위 거리(px) */
+  breakFinisherRange: 235,
+  /** 브레이크 일섬 피해 배율과 보너스 공명 조각(구슬 1칸 = 3조각) */
+  breakFinisherDamageScale: 2.8,
+  breakFinisherResonanceParts: 3,
+  breakFinisherZoomPeak: 1.095,
+  breakFinisherSlowMs: 165,
+  breakFinisherSlowScale: 0.42,
+  /** 공명 각성 시 주변 비보스 적을 밀쳐 내며 경직시키는 반경(px)과 경직 시간(ms) */
+  resonanceBurstRadius: 210,
+  resonanceBurstPush: 320,
+  resonanceBurstStunMs: 420,
+  resonanceBurstZoomPeak: 1.075,
+  resonanceBurstSlowMs: 170,
+  resonanceBurstSlowScale: 0.48,
+  /** 동적 전투 카메라: 공격 방향 선행 오프셋과 보스전 2인 대치 프레이밍 상한(px) */
+  cameraLeadX: 24,
+  cameraLeadY: 14,
+  cameraLeadDecayMs: 420,
+  cameraBossWeight: 0.28,
+  cameraBossMaxX: 110,
+  cameraBossMaxY: 54,
+  cameraBossMaxRange: 680,
+  /** 바닥 검흔·균열 잔흔 유지 시간(게임 시계 ms) */
+  groundScarSlashMs: 2800,
+  groundScarCraterMs: 3400,
+} as const;
+
 /** 밀려나는 속도가 줄어드는 정도(초당) */
 export const KNOCKBACK_DAMPING = 7;
 

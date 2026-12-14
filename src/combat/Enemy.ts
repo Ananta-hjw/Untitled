@@ -814,6 +814,18 @@ export class Enemy {
     return this.stagger !== undefined && isStaggerStunned(this.stagger);
   }
 
+  /** 브레이크 일섬(처형 일격)이 적중했을 때 기절 상태를 한 번 깔끔하게 소모하고 태세 게이지를 복구한다. */
+  consumeStaggerBreak(): boolean {
+    if (!this.stagger || !isStaggerStunned(this.stagger)) return false;
+    resetStagger(this.stagger);
+    this.parryStunUntil = 0;
+    this.parryStunPerfect = false;
+    this.staggerMark.setVisible(false);
+    this.character.sprite.setPosition(0, 0);
+    this.syncStaggerBar();
+    return true;
+  }
+
   /** 노란색 게이지가 15초 미피격 이후 회복 중인지 */
   get staggerRegenerating(): boolean {
     return this.stagger !== undefined && isStaggerRegenerating(this.stagger);

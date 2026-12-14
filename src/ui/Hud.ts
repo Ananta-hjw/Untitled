@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH_UI, VIEW_HEIGHT } from '../config';
+import type { StyleRankSnapshot } from '../combat/styleRank';
 
 /** 화면에 고정된 정보 표시: 체력·경험치 막대, 버전 표시, 첫 조작 안내, 레벨 업 알림. */
 
@@ -70,6 +71,12 @@ export class Hud {
   private readonly absorbBg: Phaser.GameObjects.Graphics;
   private readonly absorbLabel: Phaser.GameObjects.Text;
   private readonly comboText: Phaser.GameObjects.Text;
+  private readonly styleBox: Phaser.GameObjects.Container;
+  private readonly styleBg: Phaser.GameObjects.Graphics;
+  private readonly styleLetter: Phaser.GameObjects.Text;
+  private readonly styleLabel: Phaser.GameObjects.Text;
+  private readonly styleBar: Phaser.GameObjects.Graphics;
+  private lastStyleRank?: string;
   private readonly slowTint: Phaser.GameObjects.Rectangle;
   private hint?: Phaser.GameObjects.Text;
   private readonly orbs: Phaser.GameObjects.Graphics;
@@ -215,11 +222,43 @@ export class Hud {
       .setDepth(DEPTH_UI + 1)
       .setVisible(false);
 
-    // 연속 히트 카운터: 골드 표시 아래 왼쪽에 작고 선명하게 띄운다.
-    this.comboText = scene.add
-      .text(BAR.x, XP_BAR.y + XP_BAR.height + 54, '', {
+    // 전투 스타일 랭크(D → S) 뱃지 + 게이지: 골드 표시 아래 왼쪽에 배치한다.
+    const styleY = XP_BAR.y + XP_BAR.height + 58;
+    this.styleBg = scene.add.graphics();
+    this.styleBar = scene.add.graphics();
+    this.styleLetter = scene.add
+      .text(24, -4, 'D', {
         fontFamily: FONT,
-        fontSize: '30px',
+        fontSize: '34px',
+        fontStyle: 'bold',
+        color: '#ffe072',
+        stroke: '#241206',
+        strokeThickness: 7,
+      })
+      .setOrigin(0.5)
+      .setResolution(2);
+    this.styleLabel = scene.add
+      .text(48, -6, '', {
+        fontFamily: FONT,
+        fontSize: '15px',
+        fontStyle: 'bold',
+        color: '#f5ead2',
+        stroke: '#160d06',
+        strokeThickness: 4,
+      })
+      .setOrigin(0, 0.5)
+      .setResolution(2);
+    this.styleBox = scene.add
+      .container(BAR.x, styleY, [this.styleBg, this.styleBar, this.styleLetter, this.styleLabel])
+      .setScrollFactor(0)
+      .setDepth(DEPTH_UI + 3)
+      .setVisible(false);
+
+    // 연속 히트 카운터: 스타일 랭크 오른쪽(또는 단독 시 왼쪽)에 작고 선명하게 띄운다.
+    this.comboText = scene.add
+      .text(BAR.x, styleY - 4, '', {
+        fontFamily: FONT,
+        fontSize: '28px',
         fontStyle: 'bold',
         color: '#ffe082',
         stroke: '#241206',
@@ -455,6 +494,7 @@ export class Hud {
     this.scene.tweens.killTweensOf(label);
     const color = accent === 'counter' ? '#aeeeff' : count >= 10 ? '#fff2a6' : count >= 5 ? '#ffd45a' : '#ffe8b2';
     const stroke = accent === 'counter' ? '#0b263d' : count >= 10 ? '#5c1808' : '#261206';
+    label.setX(this.styleBox.visible ? BAR.x + 128 : BAR.x);
     label.setColor(color).setStroke(stroke, 7);
     label.setText(count >= 10 ? `${count} HIT!!` : `${count} HIT!`).setVisible(true).setAlpha(1).setScale(1.38);
     this.scene.tweens.add({
@@ -463,6 +503,69 @@ export class Hud {
       duration: 130,
       ease: 'Back.easeOut',
     });
+  }
+
+  /**
+   * 전투 스타일 랭크(D → C → B → A → S) 뱃지와 잔여 게이지를 갱신한다.
+   * 랭크가 오르는 순간 탄성 팝인 연출로 기세를 강조한다.
+   */
+  setStyleRank(snapshot: StyleRankSnapshot | undefined, rankedUp = false): void {
+    const box = this.styleBox;
+    if (!snapshot) {
+      if (this.lastStyleRank !== undefined) {
+        this.lastStyleRank = undefined;
+        this.scene.tweens.killTweensOf(box);
+        this.scene.tweens.add({
+          targets: box,
+          alpha: 0,
+          duration: 200,
+          onComplete: () => {
+            box.setVisible(false);
+            if (this.comboText.visible) this.comboText.setX(BAR.x);
+          },
+        });
+      }
+      return;
+    }
+    const { rank, meta, progress } = snapshot;
+    const changed = this.lastStyleRank !== rank;
+    if (changed) {
+      this.lastStyleRank = rank;
+      const w = 118;
+      const h = 44;
+      const g = this.styleBg.clear();
+      // 외부 은은한 글로우(A·S 랭크 강조)
+      if (rank === 'A' || rank === 'S') {
+        g.fillStyle(meta.accent, rank === 'S' ? 0.24 : 0.14).fillRoundedRect(-4, -h / 2 - 4, w + 8, h + 8, 12);
+      }
+      g.fillStyle(0x0b1019, 0.86).fillRoundedRect(0, -h / 2, w, h, 9);
+      g.lineStyle(rank === 'S' ? 2.2 : 1.5, meta.accent, rank === 'S' ? 0.98 : 0.82).strokeRoundedRect(0, -h / 2, w, h, 9);
+      // 왼쪽 랭크 다이아몬드 배경
+      g.fillStyle(meta.accent, 0.2).fillCircle(24, -4, 15);
+      this.styleLetter.setText(rank).setColor(meta.color).setStroke(meta.stroke, 7);
+      const perk = rank === 'S' ? '절정 · 화력↑' : rank === 'A' ? '압도 · 공명+' : meta.label;
+      this.styleLabel.setText(perk).setColor(meta.color);
+    }
+    // 하단 스타일 게이지 바
+    const barX = 48;
+    const barY = 9;
+    const barW = 60;
+    const barH = 5;
+    const bg = this.styleBar.clear();
+    bg.fillStyle(0x1b2230, 0.9).fillRoundedRect(barX, barY, barW, barH, 2.5);
+    const fillW = Math.max(2, Math.round(barW * Math.max(0, Math.min(1, progress))));
+    bg.fillStyle(meta.accent, 0.96).fillRoundedRect(barX, barY, fillW, barH, 2.5);
+
+    if (!box.visible || box.alpha < 1) {
+      this.scene.tweens.killTweensOf(box);
+      box.setVisible(true).setAlpha(1);
+    }
+    if (this.comboText.visible) this.comboText.setX(BAR.x + 128);
+    if (rankedUp || changed) {
+      this.scene.tweens.killTweensOf(box);
+      box.setScale(rankedUp ? 1.32 : 1.12);
+      this.scene.tweens.add({ targets: box, scale: 1, duration: 155, ease: 'Back.easeOut' });
+    }
   }
 
   /** 히트 카운터가 끊겼을 때 부드럽게 지운다. */

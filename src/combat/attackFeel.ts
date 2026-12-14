@@ -1,23 +1,32 @@
-import { ATTACK_FEEL } from '../config.ts';
+import { ATTACK_FEEL, STYLE_COMBAT } from '../config.ts';
 import type { StrikeHitKind } from './hitFeel.ts';
 
 /**
  * 공격 손맛 계산: 상태별 검기 스타일, 연속 히트 카운터, 반격 돌진 일섬 거리,
- * 공격·처치 미세 줌 펀치, 탄성 데미지 숫자 모션.
+ * 공격·처치 미세 줌 펀치, 탄성 데미지 숫자 모션, 대시 공격 창, 음정 상승, 동적 카메라 오프셋.
  * Phaser를 쓰지 않는 순수 모듈이라 tools/attack-feel.test.mjs가 직접 불러 검사한다.
  */
 
-export type TrailStyle = 'stage1' | 'stage2' | 'finisher' | 'counter' | 'resonance' | 'riposte';
+export type TrailStyle = 'stage1' | 'stage2' | 'finisher' | 'counter' | 'resonance' | 'riposte' | 'dash' | 'breakFinisher';
 
 export interface HitComboState {
   count: number;
   lastAt: number;
 }
 
-/** 콤보 단계·반격·발도 반격·공명 상태에 따라 검기 색과 질감을 결정한다. */
-export function attackTrailStyle(stage: number, counter: boolean, resonating: boolean, riposte = false): TrailStyle {
+/** 콤보 단계·반격·브레이크 일섬·발도 반격·대시 공격·공명 상태에 따라 검기 색과 질감을 결정한다. */
+export function attackTrailStyle(
+  stage: number,
+  counter: boolean,
+  resonating: boolean,
+  riposte = false,
+  dash = false,
+  breakFinisher = false,
+): TrailStyle {
   if (counter) return 'counter';
+  if (breakFinisher) return 'breakFinisher';
   if (riposte) return 'riposte';
+  if (dash) return 'dash';
   if (resonating) return 'resonance';
   if (stage >= 2) return 'finisher';
   if (stage === 1) return 'stage2';
@@ -109,4 +118,82 @@ export function damageNumberMotion(t: number, heavy: boolean): { scaleMult: numb
   const riseRatio = 1 - (1 - clamped) * (1 - clamped);
   const alpha = clamped >= 1 ? 0 : clamped < 0.68 ? 1 : Math.max(0, 1 - (clamped - 0.68) / 0.32);
   return { scaleMult: pop, riseRatio, alpha };
+}
+
+/** 회피가 끝난 직후 windowMs 안이면 대시 공격(Dash Strike)이 발동한다. */
+export function isDashStrikeWindow(
+  now: number,
+  dodgeEndedAt: number,
+  windowMs = STYLE_COMBAT.dashStrikeWindowMs,
+): boolean {
+  return Number.isFinite(dodgeEndedAt) && now >= dodgeEndedAt - 1e-6 && now - dodgeEndedAt <= windowMs;
+}
+
+/**
+ * 연속 타격·콤보 단계·스타일 랭크에 따른 피치(재생 속도·주파수) 배율.
+ * 1.00에서 시작해 과하게 날카로워지지 않도록 최대 1.24까지만 매끄럽게 상승한다.
+ */
+export function hitPitchRatio(stage: number, comboCount: number, styleSteps = 0): number {
+  const stageSteps = Math.max(0, Math.min(2, Math.floor(stage))) * 0.65;
+  const comboSteps = Math.min(6, Math.max(0, Math.floor(comboCount) - 1)) * 0.35;
+  const totalSemitones = Math.min(3.7, stageSteps + comboSteps + Math.max(0, styleSteps) * 0.45);
+  return Math.pow(2, totalSemitones / 12);
+}
+
+/**
+ * 동적 전투 카메라 목표 오프셋(월드 기준 +x 오른쪽, +y 아래쪽으로 시선을 옮기는 양).
+ * - 공격 선행 오프셋: 휘두르는 방향으로 시선을 아주 살짝 앞서 뻗어 속도감을 준다.
+ * - 보스전 2인 대치 프레이밍: 살아 있는 보스가 사거리 안에 있으면 시온과 보스 사이로 부드럽게 당겨 둘을 한 화면에 담는다.
+ */
+export function combatCameraOffset(
+  hero: { x: number; y: number },
+  attackDir: { x: number; y: number } | undefined,
+  attackLeadRatio: number,
+  boss: { x: number; y: number } | undefined,
+): { x: number; y: number } {
+  let x = 0;
+  let y = 0;
+  if (attackDir && attackLeadRatio > 0) {
+    const k = Math.max(0, Math.min(1, attackLeadRatio));
+    x += attackDir.x * STYLE_COMBAT.cameraLeadX * k;
+    y += attackDir.y * STYLE_COMBAT.cameraLeadY * k;
+  }
+  if (boss) {
+    const dx = boss.x - hero.x;
+    const dy = boss.y - hero.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist > 1 && dist <= STYLE_COMBAT.cameraBossMaxRange) {
+      // 너무 멀어지면 서서히 빠지도록 경계에서 부드럽게 줄인다.
+      const fade = dist > STYLE_COMBAT.cameraBossMaxRange * 0.8
+        ? Math.max(0, 1 - (dist - STYLE_COMBAT.cameraBossMaxRange * 0.8) / (STYLE_COMBAT.cameraBossMaxRange * 0.2))
+        : 1;
+      const pullX = Math.max(-STYLE_COMBAT.cameraBossMaxX, Math.min(STYLE_COMBAT.cameraBossMaxX, dx * STYLE_COMBAT.cameraBossWeight * fade));
+      const pullY = Math.max(-STYLE_COMBAT.cameraBossMaxY, Math.min(STYLE_COMBAT.cameraBossMaxY, dy * STYLE_COMBAT.cameraBossWeight * fade));
+      x += pullX;
+      y += pullY;
+    }
+  }
+  const maxX = STYLE_COMBAT.cameraBossMaxX + STYLE_COMBAT.cameraLeadX;
+  const maxY = STYLE_COMBAT.cameraBossMaxY + STYLE_COMBAT.cameraLeadY;
+  return {
+    x: Math.max(-maxX, Math.min(maxX, x)) || 0,
+    y: Math.max(-maxY, Math.min(maxY, y)) || 0,
+  };
+}
+
+/** 프레임률에 독립적인 지수 보간으로 카메라 오프셋을 부드럽게 따라간다. */
+export function smoothCameraOffset(
+  current: { x: number; y: number },
+  target: { x: number; y: number },
+  dtSec: number,
+  speed = 6.5,
+): { x: number; y: number } {
+  if (dtSec <= 0) return { x: current.x, y: current.y };
+  const alpha = 1 - Math.exp(-Math.max(0, speed) * dtSec);
+  const nx = current.x + (target.x - current.x) * alpha;
+  const ny = current.y + (target.y - current.y) * alpha;
+  return {
+    x: Math.abs(nx) < 0.05 && target.x === 0 ? 0 : nx,
+    y: Math.abs(ny) < 0.05 && target.y === 0 ? 0 : ny,
+  };
 }
