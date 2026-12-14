@@ -120,6 +120,23 @@ test('서리 창: 아무도 막지 않으면 수레에 닿는다', () => {
   assert.equal(r.cartHits, 1);
 });
 
+test('서리 창: 이미 지나간 경로 뒤로 걸어 들어가면 빈 허공에 맞거나 창이 되돌아오지 않는다', () => {
+  const { r, clock } = atSkill('spikes', farAway);
+  const line = r.cast.line;
+  const cartAlong = lineCoords(line, r.cart).along;
+  const behindAlong = Math.min(110, cartAlong * 0.25);
+  const nearOrigin = { x: line.from.x + line.dir.x * behindAlong, y: line.from.y + line.dir.y * behindAlong };
+  // 창이 behindAlong보다 120px 이상 앞을 지나갈 때까지 멀리 서 있는다
+  const flyPastMs = HAGEL.spikes.telegraphMs + ((behindAlong + 120) / HAGEL.spikes.speed) * 1000;
+  run(r, clock, farAway, flyPastMs);
+  assert.equal(r.cast?.skill, 'spikes');
+  assert.equal(r.cast?.resolved, undefined, '아직 수레에 닿기 전 비행 중이다');
+  // 창 뒤쪽 경로 위로 걸어 들어가도 피격·패링 판정이 일어나지 않고 창은 그대로 수레까지 진행한다
+  const after = until(r, clock, nearOrigin, e => e.kind === 'cart-hit', false, () => 'perfect');
+  assert.equal(after.some(e => e.kind === 'spike-hero'), false, '이미 지나간 창 뒤에서 맞거나 패링되지 않는다');
+  assert.equal(r.cartHits, 1);
+});
+
 test('성벽 세우기: 앞에서 치면 막히고, 옆이나 뒤에서 치면 흔들려 진행 막대가 찬다', () => {
   const front = atSkill('wall', farAway);
   const facing = front.r.cast.facing;

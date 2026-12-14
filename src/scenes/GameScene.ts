@@ -1568,7 +1568,7 @@ export class GameScene extends Phaser.Scene {
         if (cue === 'heavy') this.combatAudio.playHeavyImpact(true);
         else if (cue === 'frost-crack') this.combatAudio.playFrostCrack();
         else if (cue === 'roar') this.combatAudio.playRoar();
-        else if (cue === 'warn') this.combatAudio.playGlint(true);
+        else if (cue === 'warn') this.combatAudio.playGlint('dodge');
       },
       glint: (x, y, kind, leadMs) => {
         this.impacts.glint(x, y, this.now, kind, leadMs);
@@ -1720,8 +1720,12 @@ export class GameScene extends Phaser.Scene {
       get combatSpot() { return scene.mistWeaver && scene.interactables.includes(SHRINE_BELL_SPOT) ? SHRINE_BELL_SPOT : undefined; },
       get people() { return scene.npcs; },
       showButton: (visible) => this.attackButton.setVisible(visible),
-      // 기절한 적이 브레이크 일섬 거리 안에 있으면 공격 버튼이 「결정타」가 된다.
-      setPrimary: (action, label) => this.setPrimaryAction(action, action === 'attack' && this.findBreakFinisherTarget() ? '결정타' : label),
+      // 기절한 적이 일섬 사거리 안에 있으면 공격 버튼이 「일섬」이 되고 금빛 테두리가 빛난다.
+      setPrimary: (action, label) => {
+        const finisherReady = action === 'attack' && !!this.findBreakFinisherTarget();
+        this.setPrimaryAction(action, finisherReady ? '일섬' : label);
+        this.attackButton.setHighlight(finisherReady, 0xffd25a);
+      },
       hideMarker: () => this.hideTalkMarker(),
       showMarker: (target, text, badge) => {
         const marker = this.talkMarker;
@@ -3118,11 +3122,11 @@ export class GameScene extends Phaser.Scene {
           this.setResonanceCharge(nextCharge);
           if (nextCharge > prevCharge) this.launchOrbAbsorb(bounds.centerX, bounds.centerY, nextCharge);
         }
-        // 보스에게 들어간 결정타는 위아래 띠와 화면을 가르는 참격선을 짧게 덧그린다.
+        // 보스에게 들어간 일섬은 문구 없이 위아래 띠·참격선·검광 인장으로만 표현한다.
+        // 이 한 방으로 칭호 있는 보스가 그대로 쓰러지면 바로 이어질 격파 연출과 겹치지 않게 생략한다.
         const onBoss = enemy === this.boss;
-        if (onBoss) this.bossHud?.showBreakCutIn(this.now);
-        this.hud.showCallout(onBoss ? '결정타!' : '브레이크 일섬!', { color: '#ffe49c', stroke: '#4d0e06', scale: 1.45 });
-        this.progressEffects.showPopup(c.x, c.y - (enemy.stats.height + 58), '처형 일격!', '#ff8d64');
+        const killsTitledBoss = onBoss && died && !!bossTitle(enemy.kind, enemy.midBoss);
+        if (onBoss && !killsTitledBoss) this.bossHud?.showBreakCutIn(this.now);
         styleActionForSwing = 'breakFinisher';
       } else {
         this.impacts.impact(bounds.centerX, bounds.centerY, trace.direction.x, trace.direction.y, impactKind, this.now, c.y);
@@ -3176,8 +3180,7 @@ export class GameScene extends Phaser.Scene {
           this.impacts.parryBurst(bounds.centerX, bounds.centerY, trace.direction.x, trace.direction.y, 'chainBreak', 3, this.now, c.y + 2);
           this.impacts.screenFlash(0xffe066, 0.18, 220);
           this.combatAudio.playChainBreak();
-          this.hud.showCallout(`${enemy.stats.name} 기절!`, { color: '#ffe875', stroke: '#2a1600', scale: 1.38 });
-          this.progressEffects.showPopup(c.x, c.y - (enemy.stats.height + 55), '기절!', '#ffe875');
+          this.progressEffects.showPopup(c.x, c.y - (enemy.stats.height + 55), '붕괴', '#ffe875');
         }
       }
     }
@@ -3199,8 +3202,11 @@ export class GameScene extends Phaser.Scene {
     if (heaviest) {
       const killed = killedCount > 0;
       const lastKill = killed && (bossKilled || this.enemies.every(e => !e.character.alive || e.kind === 'mist-weaver'));
-      const [ms, intensity] = HIT_FEEL.shake[heaviest];
-      this.cameras.main.shake(ms, intensity);
+      const bossFinaleActive = bossKilled && this.bossHud?.cinematic === 'finale';
+      if (!bossFinaleActive) {
+        const [ms, intensity] = HIT_FEEL.shake[heaviest];
+        this.cameras.main.shake(ms, intensity);
+      }
       this.hitStop(breakExecuted ? 'chainBreak' : killed ? heavierKind(heaviest, 'kill') : heaviest);
       const pitch = this.currentPitchRatio(trace.stage);
       if (breakExecuted) {
@@ -3217,20 +3223,19 @@ export class GameScene extends Phaser.Scene {
       if (lastKill) {
         if (lastKillSpot) this.impacts.finishCut(lastKillSpot.x, lastKillSpot.y, cutAngle, this.now);
         // 칭호 있는 보스를 쓰러뜨렸으면 onBossDefeated가 건 더 긴 마무리 느린 화면을 덮지 않는다.
-        if (!(bossKilled && this.bossHud?.cinematic === 'finale')) this.timeFeel.slowOut(ATTACK_FEEL.lastKillSlowScale, ATTACK_FEEL.lastKillSlowMs);
+        if (!bossFinaleActive) this.timeFeel.slowOut(ATTACK_FEEL.lastKillSlowScale, ATTACK_FEEL.lastKillSlowMs);
       } else if (breakExecuted) {
         this.timeFeel.slowOut(STYLE_COMBAT.breakFinisherSlowScale, STYLE_COMBAT.breakFinisherSlowMs);
       }
-      if (breakExecuted) {
-        this.impacts.screenFlash(0xffb874, 0.18, 160);
-      } else if (heaviest === 'counter') {
-        this.impacts.screenFlash(0x9fdcff, 0.16);
-        if (trace.counter && !trace.counterCallout) {
-          trace.counterCallout = true;
-          this.hud.showCallout('반격 일섬!', { color: '#b4f0ff', stroke: '#0a2540', scale: 1.4 });
+      if (!bossFinaleActive) {
+        if (breakExecuted) {
+          this.impacts.screenFlash(0xffb874, 0.18, 160);
+        } else if (heaviest === 'counter') {
+          this.impacts.screenFlash(0x9fdcff, 0.16);
+          if (trace.counter && !trace.counterCallout) trace.counterCallout = true;
+        } else if (heaviest !== 'normal' || lastKill) {
+          this.impacts.screenFlash(0xffffff, lastKill ? 0.14 : heaviest === 'finisher' ? 0.1 : 0.07);
         }
-      } else if (heaviest !== 'normal' || lastKill) {
-        this.impacts.screenFlash(0xffffff, lastKill ? 0.14 : heaviest === 'finisher' ? 0.1 : 0.07);
       }
     }
   }
@@ -3909,9 +3914,10 @@ export class GameScene extends Phaser.Scene {
     this.combatAudio.playHit('finisher', died, lastKill, 2, this.currentPitchRatio(2));
     this.showDamage(c.x, c.y - 125, taken, '#ffd27a', 58, dirX);
     this.impacts.impact(c.x, c.y - enemy.stats.height * .45, dirX, dirY, 'finisher', now, c.y);
+    const killsTitledBoss = died && enemy === this.boss && !!bossTitle(enemy.kind, enemy.midBoss);
     if (lastKill) {
       this.impacts.finishCut(c.x, c.y - enemy.stats.height * .45, Math.atan2(dirY * VERTICAL_SPEED_RATIO, dirX), now);
-      this.timeFeel.slowOut(ATTACK_FEEL.lastKillSlowScale, ATTACK_FEEL.lastKillSlowMs);
+      if (!killsTitledBoss) this.timeFeel.slowOut(ATTACK_FEEL.lastKillSlowScale, ATTACK_FEEL.lastKillSlowMs);
     }
     this.hitStop('finisher');
     this.bumpHitCombo(1, 'counter');
@@ -3931,8 +3937,7 @@ export class GameScene extends Phaser.Scene {
         this.impacts.parryBurst(c.x, c.y - enemy.stats.height * .45, dirX, dirY, 'chainBreak', 3, now, c.y + 2);
         this.impacts.screenFlash(0xffe066, 0.18, 220);
         this.combatAudio.playChainBreak();
-        this.hud.showCallout(`${enemy.stats.name} 기절!`, { color: '#ffe875', stroke: '#2a1600', scale: 1.38 });
-        this.progressEffects.showPopup(c.x, c.y - (enemy.stats.height + 55), '기절!', '#ffe875');
+        this.progressEffects.showPopup(c.x, c.y - (enemy.stats.height + 55), '붕괴', '#ffe875');
       }
     }
   }
@@ -3979,7 +3984,6 @@ export class GameScene extends Phaser.Scene {
     if (press === 'started') {
       this.setResonanceCharge(this.resonanceCharge - RESONANCE.cost);
       this.questEvent({ type: 'resonance' });
-      this.hud.showCallout('공명 각성!', { color: '#fff2a6', stroke: '#3d2202', scale: 1.38 });
       this.cameras.main.flash(180, 255, 224, 132);
       this.cameras.main.shake(125, 0.0085);
       this.triggerCameraZoom(STYLE_COMBAT.resonanceBurstZoomPeak, 32, 260);
@@ -4419,7 +4423,7 @@ export class GameScene extends Phaser.Scene {
               this.combatAudio.playChainBreak();
               this.impacts.parryBurst(ec.x, ec.y - 60, -awayX, -awayY, 'chainBreak', 3, now, ec.y + 2);
               this.impacts.screenFlash(0xffe066, 0.2, 240);
-              this.progressEffects.showPopup(ec.x, ec.y - (enemy.stats.height + 55), '기절!', '#ffe875');
+              this.progressEffects.showPopup(ec.x, ec.y - (enemy.stats.height + 55), '붕괴', '#ffe875');
             } else if (staggerHit.lost > 0) {
               this.progressEffects.showPopup(ec.x, ec.y - (enemy.stats.height + 45), `태세 -${staggerHit.lost}`, '#ffe066');
             }
@@ -5020,6 +5024,7 @@ export class GameScene extends Phaser.Scene {
     player.hp = unboundHeal.hp;
     this.heroHurt.capInternal(player.hp, player.maxHp);
 
+    let killedTitledBoss = false;
     if (rangedHit) {
       // 원거리 공격을 차지 패링한 경우 원래 온 방향으로 강한 반사탄을 되돌려 보낸다.
       const refDir = reflectDirection(rangedHit.dx, rangedHit.dy);
@@ -5034,8 +5039,10 @@ export class GameScene extends Phaser.Scene {
         );
         const died = c.hurt(shockDamage, 0xfff0a0);
         this.showDamage(c.x, c.y - 125, shockDamage, '#ffe878', 56);
-        if (died) this.resolveEnemyHit(enemy, true, enemyPushX, enemyPushY, BLOCK.enemyKnockback * 1.5);
-        else if (enemy.boss && entersPhaseTwo(enemy.phase, c.hp, c.maxHp)) this.startBossRoar(enemy);
+        if (died) {
+          killedTitledBoss = enemy === this.boss && !!bossTitle(enemy.kind, enemy.midBoss);
+          this.resolveEnemyHit(enemy, true, enemyPushX, enemyPushY, BLOCK.enemyKnockback * 1.5);
+        } else if (enemy.boss && entersPhaseTwo(enemy.phase, c.hp, c.maxHp)) this.startBossRoar(enemy);
       }
     }
 
@@ -5055,11 +5062,16 @@ export class GameScene extends Phaser.Scene {
       chips: unboundChips,
       heavy: true,
     });
-    const [shakeMs, shakeIntensity] = HIT_FEEL.shake.unbound;
-    this.cameras.main.shake(shakeMs, shakeIntensity);
+    const bossFinaleActive = killedTitledBoss && this.bossHud?.cinematic === 'finale';
+    if (!bossFinaleActive) {
+      const [shakeMs, shakeIntensity] = HIT_FEEL.shake.unbound;
+      this.cameras.main.shake(shakeMs, shakeIntensity);
+    }
     this.triggerCameraZoom(BLOCK.zoomUnboundPeak, BLOCK.zoomInMs, 240);
     this.hitStop('unbound');
-    this.timeFeel.slowOut(BLOCK.unboundSlowOutScale, BLOCK.unboundSlowOutMs);
+    if (!bossFinaleActive) {
+      this.timeFeel.slowOut(BLOCK.unboundSlowOutScale, BLOCK.unboundSlowOutMs);
+    }
     this.drawHud();
   }
 
@@ -5327,7 +5339,6 @@ export class GameScene extends Phaser.Scene {
     if (this.player.sprite instanceof HeroSprite) {
       this.effects.spawnGhost(this.player.sprite, this.player.x, this.player.y, this.player.y - 1, now, 0x8eeeff, 0.56);
     }
-    this.hud.showCallout('저스트 회피!');
     this.impacts.dust(this.player.x, this.player.y, 6, now, 60);
     this.cameras.main.flash(120, 170, 220, 255);
   }

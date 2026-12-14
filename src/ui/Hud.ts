@@ -76,6 +76,7 @@ export class Hud {
   private readonly styleLetter: Phaser.GameObjects.Text;
   private readonly styleLabel: Phaser.GameObjects.Text;
   private readonly styleBar: Phaser.GameObjects.Graphics;
+  private styleBoxWidth = 118;
   private lastStyleRank?: string;
   private readonly slowTint: Phaser.GameObjects.Rectangle;
   private hint?: Phaser.GameObjects.Text;
@@ -479,9 +480,30 @@ export class Hud {
       }
     }
 
+    this.positionAbsorbBadge();
     this.scene.tweens.killTweensOf(badge);
     badge.setVisible(true).setAlpha(1).setScale(1.1);
     this.scene.tweens.add({ targets: badge, scale: 1, duration: 120, ease: 'Back.easeOut' });
+  }
+
+  private positionAbsorbBadge(): void {
+    const minX = ABSORB_BADGE.x;
+    const nextX = Math.max(minX, Math.ceil(this.goldText.x + this.goldText.width + 14));
+    this.absorbBadge.setX(nextX);
+  }
+
+  private positionCombo(): void {
+    const baseY = XP_BAR.y + XP_BAR.height + 54;
+    if (!this.styleBox.visible) {
+      this.comboText.setPosition(BAR.x, baseY);
+      return;
+    }
+    // 4:3 등 좁은 화면(<1100px)에서는 패링 배너(중앙 y=126)와 겹치지 않게 스타일 뱃지 아래에 쌓는다.
+    if (this.viewWidth < 1100) {
+      this.comboText.setPosition(BAR.x + 2, baseY + 42);
+      return;
+    }
+    this.comboText.setPosition(BAR.x + this.styleBoxWidth + 12, baseY);
   }
 
   /** 연속 히트 카운터를 갱신한다. 2히트 이상부터 탄성 있게 팝인 표시한다. */
@@ -494,7 +516,7 @@ export class Hud {
     this.scene.tweens.killTweensOf(label);
     const color = accent === 'counter' ? '#aeeeff' : count >= 10 ? '#fff2a6' : count >= 5 ? '#ffd45a' : '#ffe8b2';
     const stroke = accent === 'counter' ? '#0b263d' : count >= 10 ? '#5c1808' : '#261206';
-    label.setX(this.styleBox.visible ? BAR.x + 128 : BAR.x);
+    this.positionCombo();
     label.setColor(color).setStroke(stroke, 7);
     label.setText(count >= 10 ? `${count} HIT!!` : `${count} HIT!`).setVisible(true).setAlpha(1).setScale(1.38);
     this.scene.tweens.add({
@@ -521,7 +543,7 @@ export class Hud {
           duration: 200,
           onComplete: () => {
             box.setVisible(false);
-            if (this.comboText.visible) this.comboText.setX(BAR.x);
+            if (this.comboText.visible) this.positionCombo();
           },
         });
       }
@@ -531,7 +553,11 @@ export class Hud {
     const changed = this.lastStyleRank !== rank;
     if (changed) {
       this.lastStyleRank = rank;
-      const w = 118;
+      this.styleLetter.setText(rank).setColor(meta.color).setStroke(meta.stroke, 7);
+      const perk = rank === 'S' ? '절정 · 화력↑' : rank === 'A' ? '압도 · 공명+' : meta.label;
+      this.styleLabel.setText(perk).setColor(meta.color);
+      const w = Math.max(118, Math.ceil(48 + this.styleLabel.width + 14));
+      this.styleBoxWidth = w;
       const h = 44;
       const g = this.styleBg.clear();
       // 외부 은은한 글로우(A·S 랭크 강조)
@@ -542,14 +568,11 @@ export class Hud {
       g.lineStyle(rank === 'S' ? 2.2 : 1.5, meta.accent, rank === 'S' ? 0.98 : 0.82).strokeRoundedRect(0, -h / 2, w, h, 9);
       // 왼쪽 랭크 다이아몬드 배경
       g.fillStyle(meta.accent, 0.2).fillCircle(24, -4, 15);
-      this.styleLetter.setText(rank).setColor(meta.color).setStroke(meta.stroke, 7);
-      const perk = rank === 'S' ? '절정 · 화력↑' : rank === 'A' ? '압도 · 공명+' : meta.label;
-      this.styleLabel.setText(perk).setColor(meta.color);
     }
-    // 하단 스타일 게이지 바
+    // 하단 스타일 게이지 바(박스 폭에 맞춰 자동 확장)
     const barX = 48;
     const barY = 9;
-    const barW = 60;
+    const barW = Math.max(60, this.styleBoxWidth - 60);
     const barH = 5;
     const bg = this.styleBar.clear();
     bg.fillStyle(0x1b2230, 0.9).fillRoundedRect(barX, barY, barW, barH, 2.5);
@@ -560,7 +583,7 @@ export class Hud {
       this.scene.tweens.killTweensOf(box);
       box.setVisible(true).setAlpha(1);
     }
-    if (this.comboText.visible) this.comboText.setX(BAR.x + 128);
+    if (this.comboText.visible) this.positionCombo();
     if (rankedUp || changed) {
       this.scene.tweens.killTweensOf(box);
       box.setScale(rankedUp ? 1.32 : 1.12);
@@ -678,6 +701,7 @@ export class Hud {
   /** 체력이 바뀔 때만 부른다. */
   setGold(gold: number): void {
     this.goldText.setText(`● ${gold.toLocaleString()} G`);
+    this.positionAbsorbBadge();
   }
 
   /**
@@ -819,6 +843,7 @@ export class Hud {
     this.calloutBox.setX(width / 2);
     this.parryBanner.setX(width / 2);
     this.slowTint.setSize(width, VIEW_HEIGHT);
+    if (this.comboText.visible) this.positionCombo();
   }
 
   /** 안내 문구를 바꿔 다시 띄운다(오프닝이 끝난 뒤 첫 목적지 안내). */

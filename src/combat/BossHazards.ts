@@ -169,31 +169,33 @@ export class BossHazards {
         }
       }
     }
-    // 장막의 범위(적 위험 폭발 예고): 검붉은 바닥 + X자 위험 표식 + 굵은 진홍 이중 경고 테두리
+    // 장막의 범위(회피 전용 폭발 예고): 보라 마름모(◇) 안광 규칙과 통일된 검보라 바닥 + 보라 마름모선 + 굵은 보라 이중 경고선
     if (this.veil) {
       const v = this.veil, t = Math.min(1, (now - v.from) / (v.until - v.from));
       const { rx, ry } = BOSS.veil;
       const blink = 0.5 + 0.5 * Math.sin(now / (90 - 50 * t));
-      g.fillStyle(0x260618, 0.36).fillEllipse(v.x, v.y, rx * 2, ry * 2);
-      g.fillStyle(0x8c1244, 0.38 + 0.24 * t).fillEllipse(v.x, v.y, rx * 2 * t, ry * 2 * t);
-      // 내부 X자 위험선 + 안쪽으로 수축하는 진홍 타이밍 고리
-      const diagX = rx * 0.62;
-      const diagY = ry * 0.62;
-      g.lineStyle(2.2, 0xff3864, 0.28 + 0.32 * t);
-      g.lineBetween(v.x - diagX, v.y - diagY, v.x + diagX, v.y + diagY);
-      g.lineBetween(v.x + diagX, v.y - diagY, v.x - diagX, v.y + diagY);
-      const shrink = 1 - t * 0.84;
-      g.lineStyle(2.5, 0xff7090, 0.65 * (1 - t * 0.3)).strokeEllipse(v.x, v.y, rx * 2 * shrink, ry * 2 * shrink);
-      g.lineStyle(4.5, 0xff2956, 0.62 + 0.38 * blink).strokeEllipse(v.x, v.y, rx * 2, ry * 2);
-      g.lineStyle(2, 0xff94aa, 0.55 + 0.45 * blink).strokeEllipse(v.x, v.y, rx * 2 + 10, ry * 2 + 6);
+      g.fillStyle(0x1f0830, 0.38).fillEllipse(v.x, v.y, rx * 2, ry * 2);
+      g.fillStyle(0x6b189e, 0.36 + 0.24 * t).fillEllipse(v.x, v.y, rx * 2 * t, ry * 2 * t);
+      // 내부 보라 마름모(◇) 프레임(붉은 X와 구분되는 회피 전용 기호)
+      const dx = rx * 0.68;
+      const dy = ry * 0.68;
+      g.lineStyle(2.4, 0xdc7eff, 0.36 + 0.36 * t);
+      g.lineBetween(v.x, v.y - dy, v.x + dx, v.y);
+      g.lineBetween(v.x + dx, v.y, v.x, v.y + dy);
+      g.lineBetween(v.x, v.y + dy, v.x - dx, v.y);
+      g.lineBetween(v.x - dx, v.y, v.x, v.y - dy);
+      const expand = 0.22 + t * 0.78;
+      g.lineStyle(2.5, 0xe89eff, 0.68 * (1 - t * 0.2)).strokeEllipse(v.x, v.y, rx * 2 * expand, ry * 2 * expand);
+      g.lineStyle(4.5, 0xb53dff, 0.62 + 0.38 * blink).strokeEllipse(v.x, v.y, rx * 2, ry * 2);
+      g.lineStyle(2, 0xf0beff, 0.55 + 0.45 * blink).strokeEllipse(v.x, v.y, rx * 2 + 10, ry * 2 + 6);
     }
     if (this.burst) {
       const t = (now - this.burst.at) / 450;
       if (t >= 1) this.burst = undefined;
       else {
         const { rx, ry } = BOSS.veil;
-        g.lineStyle(10 * (1 - t), 0xff3864, 1 - t).strokeEllipse(this.burst.x, this.burst.y, rx * 2 * (0.8 + 0.4 * t), ry * 2 * (0.8 + 0.4 * t));
-        g.fillStyle(0x6e144c, 0.42 * (1 - t)).fillEllipse(this.burst.x, this.burst.y, rx * 2, ry * 2);
+        g.lineStyle(10 * (1 - t), 0xcf6bff, 1 - t).strokeEllipse(this.burst.x, this.burst.y, rx * 2 * (0.8 + 0.4 * t), ry * 2 * (0.8 + 0.4 * t));
+        g.fillStyle(0x5d1888, 0.42 * (1 - t)).fillEllipse(this.burst.x, this.burst.y, rx * 2, ry * 2);
       }
     }
     const a = this.air.clear();

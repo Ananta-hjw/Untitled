@@ -307,10 +307,12 @@ export class HagelTrialRun {
       }
       if (elapsed < s.telegraphMs) return;
       const front = (elapsed - s.telegraphMs) / 1000 * s.speed;
+      const prevFront = Math.max(0, front - dt * s.speed);
       const h = lineCoords(cast.line, hero);
       const c = lineCoords(cast.line, this.cart);
       const heroOn = h.off <= s.width && h.along > 0 && h.along < c.along;
-      if (heroOn && !cast.heroChecked && front >= h.along - s.parryLead) {
+      // 창이 이미 시온을 지나쳐 간 뒤 줄 안으로 걸어 들어온 경우는 맞거나 뒤로 되돌아가지 않게 통과 구간으로 제한한다.
+      if (heroOn && !cast.heroChecked && front >= h.along - s.parryLead && prevFront <= h.along + 48) {
         cast.heroChecked = true;
         const parried: HagelParryResult = !dodging && tryParry ? tryParry(cast.line) : 'none';
         if (parried !== 'none') {

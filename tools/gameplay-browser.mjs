@@ -3950,9 +3950,9 @@ test('보스 이름 카드와 결정타: 등장 때 칭호 카드, 기절하면 
   assert.equal(result.warnText, '부식의 집행자 — 등불을 끄러 온 습격의 선두', '경고 띠에도 칭호가 나온다');
   assert.deepEqual(result.title, { kind: 'title', top: '등불을 끄러 온 습격의 선두', rank: '중급 · 정예', name: '부식의 집행자', visible: true });
   assert.equal(result.titleGone, true, '이름 카드는 잠시 뒤 사라진다');
-  assert.equal(result.label, '결정타', '기절한 보스가 가까우면 공격 버튼이 결정타가 된다');
-  assert.equal(result.cutIn, true, '보스에게 결정타가 들어가면 컷인이 뜬다');
-  assert.equal(result.callout, '결정타!');
+  assert.equal(result.label, '일섬', '기절한 보스가 가까우면 공격 버튼이 일섬이 된다');
+  assert.equal(result.cutIn, true, '보스에게 일섬이 들어가면 컷인이 뜬다');
+  assert.equal(result.callout, undefined, '일섬은 문구 없이 컷인과 검광 인장으로만 표현한다');
   assert.equal(result.finale.kind, 'finale');
   assert.equal(result.finale.top, '격 파');
   assert.equal(result.finale.line, '등불을 끄러 온 습격의 선두', '마무리 카드에는 대사 없이 칭호만');

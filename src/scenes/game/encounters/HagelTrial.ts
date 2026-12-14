@@ -67,8 +67,8 @@ export class HagelTrial implements Encounter<Enemy> {
       return;
     }
     if (!this.run && this.warningEnd === undefined && insideArena(HAGEL_ARENA, hero.x, hero.y)) {
-      // 안개를 잣는 자처럼 처음 맞붙을 때 대처법 안내 창을 한 번 띄운다(열린 동안 게임 시계가 멈춘다).
-      host.fightGuide('hagel-trial');
+      // 안개를 잣는 자처럼 처음 맞붙을 때 안내 창을 먼저 띄우고, 닫힌 다음 프레임에 경고·흔들림·알림을 시작한다.
+      if (host.fightGuide('hagel-trial')) return;
       this.warningEnd = now + BOSS.warningMs;
       host.showWarning(HAGEL.name, now, '수레를 지키세요', HOLDOUT_TITLES['hagel-trial']);
       host.openArena(HAGEL_ARENA);
@@ -172,7 +172,7 @@ export class HagelTrial implements Encounter<Enemy> {
         if (event.skill === 'rise') {
           host.callout('발밑이 갈라진다! 벽을 돌아 다음 서리 창에 대비하라');
         } else if (event.skill === 'shove') {
-          host.callout('거인이 방패를 앞세운다! 수레 밖으로 비켜라');
+          host.callout('거인이 방패를 앞세운다! 차지 패링으로 받아치거나 수레 밖으로 비켜라');
         } else if (event.skill === 'wall' && run.count <= 3) {
           host.callout('거인이 방패를 땅에 박는다 · 옆이나 뒤로 돌아라');
         }

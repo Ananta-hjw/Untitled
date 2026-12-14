@@ -34,6 +34,8 @@ const TEX = {
   hurtVignette: 'fx-hurt-vignette',
   scarSlash: 'fx-scar-slash',
   scarCrater: 'fx-scar-crater',
+  sealInk: 'fx-seal-ink',
+  sealCross: 'fx-seal-cross',
 } as const;
 
 interface Particle {
@@ -774,14 +776,19 @@ export class ImpactEffects {
   }
 
   /**
-   * 태세 붕괴 브레이크 일섬(처형 일격) 전용 연출:
-   * - 고대비 암전 + X자 화면 관통 일섬선 2줄 + 진홍-황금 별빛·충격파·바닥 균열·검흔
+   * 태세 붕괴 일섬 전용 연출:
+   * - 고대비 암전 + 먹빛 원형 바탕 + 붉은-금빛 기하학 검광 인장 + X자 화면 관통 일섬선 + 바닥 균열·검흔
    */
   breakFinisherBurst(x: number, y: number, angle: number, now: number, groundY: number): void {
     const popDepth = DEPTH_UI - 1;
     this.triggerImpactShade(0x14050c, 0.56, 52, 34);
+    // 먹빛 원형 인장 바탕: 밝은 설원·낮 배경에서도 검광 인장이 또렷하게 살아난다.
+    this.spawn(TEX.sealInk, now, { x, y, life: 300, scale0: 0.62, scale1: 1.38, alpha0: 0.88, tint: 0x26050a, rotation: angle, spin: 0.25, depthOverride: popDepth - 0.2 });
     this.iaidoCut(x, y, angle - 0.36, 0xff5a4a, now, { lengthScale: 3.6, thickScale: 1.08, holdMs: 145, fadeMs: 95, depthOverride: popDepth });
     this.iaidoCut(x, y, angle + 0.44, 0xffe06e, now, { lengthScale: 3.3, thickScale: 0.96, holdMs: 135, fadeMs: 90, depthOverride: popDepth });
+    // 기하학 검광 인장(글자 대신 순간적으로 번쩍이는 십자·마름모 인장)
+    this.spawn(TEX.sealCross, now, { x, y, life: 250, scale0: 0.42, scale1: 1.34, alpha0: 0.96, tint: 0xff6e4a, rotation: angle, spin: 0.18, depthOverride: popDepth + 0.15 });
+    this.spawn(TEX.sealCross, now, { x, y, life: 195, scale0: 0.34, scale1: 1.04, alpha0: 1, tint: 0xfff3be, rotation: angle + Math.PI / 4, spin: -0.22, depthOverride: popDepth + 0.2 });
     this.spawn(TEX.star, now, { x, y, life: 220, scale0: 1.85, scale1: 0.42, alpha0: 1, tint: 0xffffff, rotation: angle, spin: 0.65, depthOverride: popDepth });
     this.spawn(TEX.star, now, { x, y, life: 290, scale0: 2.35, scale1: 0.68, alpha0: 0.84, tint: 0xffc857, rotation: angle + Math.PI / 4, spin: -0.5, depthOverride: popDepth });
     this.spawn(TEX.flash, now, { x, y, life: 165, scale0: 0.52, scale1: 1.95, alpha0: 0.92, tint: 0xffe8a6, depthOverride: popDepth });
@@ -1007,8 +1014,8 @@ export class ImpactEffects {
       alpha0: o.alpha0, align: o.align ?? false, rotation: o.rotation ?? 0, spin: o.spin ?? 0,
       depthOffset: o.depthOffset ?? 0, depthOverride: o.depthOverride,
     });
-    // 흙먼지와 슬라임 파편은 빛이 아니라서 더하기 합성을 쓰지 않는다.
-    const additive = texture !== TEX.dust && texture !== TEX.drop;
+    // 흙먼지·슬라임 파편·먹빛 인장 바탕은 빛이 아니라서 더하기 합성을 쓰지 않는다.
+    const additive = texture !== TEX.dust && texture !== TEX.drop && texture !== TEX.sealInk;
     const initRot = o.align && (o.vx || o.vy) ? Math.atan2(o.vy ?? 0, o.vx ?? 0) : (o.rotation ?? 0);
     p.image.setTexture(texture).setTint(o.tint).setRotation(initRot)
       .setBlendMode(additive ? Phaser.BlendModes.ADD : Phaser.BlendModes.NORMAL)
@@ -1104,6 +1111,38 @@ function makeTextures(scene: Phaser.Scene): void {
       .strokePath();
   }
   g.generateTexture(TEX.scarCrater, cr * 2, cr * 2);
+  // 일섬 먹빛 원형 바탕(끊어진 붓선 느낌의 어두운 인장 원)
+  const ir = 96;
+  g.clear();
+  g.fillStyle(0xffffff, 0.44).fillCircle(ir, ir, 46);
+  g.lineStyle(11, 0xffffff, 0.86);
+  g.beginPath().arc(ir, ir, 66, -0.35, Math.PI * 1.48, false).strokePath();
+  g.lineStyle(5, 0xffffff, 0.62);
+  g.beginPath().arc(ir, ir, 74, Math.PI * 0.15, Math.PI * 1.72, false).strokePath();
+  g.generateTexture(TEX.sealInk, ir * 2, ir * 2);
+  // 일섬 기하학 검광 인장(가는 원 + 안쪽 마름모 + 4방향 바늘 끝)
+  const sr = 110;
+  g.clear();
+  g.lineStyle(2.5, 0xffffff, 0.85).strokeCircle(sr, sr, 58);
+  g.lineStyle(1.5, 0xffffff, 0.48).strokeCircle(sr, sr, 72);
+  g.lineStyle(3, 0xffffff, 0.95).strokePoints([
+    new Phaser.Math.Vector2(sr, sr - 42),
+    new Phaser.Math.Vector2(sr + 42, sr),
+    new Phaser.Math.Vector2(sr, sr + 42),
+    new Phaser.Math.Vector2(sr - 42, sr),
+  ], true);
+  // 4방향 날카로운 검광 바늘
+  const needle = (dx: number, dy: number) => {
+    const px = -dy * 4.5, py = dx * 4.5;
+    g.fillStyle(0xffffff, 0.96).fillPoints([
+      new Phaser.Math.Vector2(sr + dx * 16 + px, sr + dy * 16 + py),
+      new Phaser.Math.Vector2(sr + dx * 104, sr + dy * 104),
+      new Phaser.Math.Vector2(sr + dx * 16 - px, sr + dy * 16 - py),
+      new Phaser.Math.Vector2(sr + dx * 6, sr + dy * 6),
+    ], true);
+  };
+  needle(1, 0); needle(-1, 0); needle(0, 1); needle(0, -1);
+  g.generateTexture(TEX.sealCross, sr * 2, sr * 2);
   g.destroy();
   // 시온 피격용 화면 가장자리 붉은 비네트(가운데는 완전히 비워 시야를 가리지 않는다)
   if (!scene.textures.exists(TEX.hurtVignette)) {
