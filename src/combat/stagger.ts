@@ -40,6 +40,8 @@ export interface StaggerState {
   regenCarryMs: number;
   /** 남은 기절 시간(게임 시계 ms). 0보다 크면 기절 중 */
   stunLeftMs: number;
+  /** 이번 기절에서 브레이크 일섬(처형 일격)을 이미 사용했는지 */
+  breakConsumed?: boolean;
 }
 
 export interface StaggerHitResult {
@@ -58,7 +60,7 @@ export interface StaggerStepResult {
 
 export function createStagger(max: number): StaggerState {
   const safeMax = Math.max(1, Math.floor(max));
-  return { max: safeMax, current: safeMax, idleMs: 0, regenCarryMs: 0, stunLeftMs: 0 };
+  return { max: safeMax, current: safeMax, idleMs: 0, regenCarryMs: 0, stunLeftMs: 0, breakConsumed: false };
 }
 
 /** 정밀 패링 흡수 단수에 따른 노란색 게이지 감소량 (0단: 0, 1단: 1, 2단: 2, 3단: 3) */
@@ -69,6 +71,21 @@ export function staggerDamageForTier(tier: number): number {
 
 export function isStaggerStunned(state: StaggerState): boolean {
   return state.stunLeftMs > 0;
+}
+
+/** 현재 기절 상태에서 아직 브레이크 일섬(처형 일격)을 쓰지 않아 발동할 수 있는지 */
+export function canBreakExecute(state: StaggerState | undefined): boolean {
+  return state !== undefined && state.stunLeftMs > 0 && !state.breakConsumed;
+}
+
+/**
+ * 이번 기절의 브레이크 일섬을 소모한다.
+ * 태세 게이지는 바로 채우지 않고 기절이 끝나 깨어날 때(stepStagger) 비로소 최대치로 복구한다.
+ */
+export function consumeBreakExecute(state: StaggerState): boolean {
+  if (!canBreakExecute(state)) return false;
+  state.breakConsumed = true;
+  return true;
 }
 
 export function isStaggerRegenerating(state: StaggerState): boolean {
@@ -109,6 +126,7 @@ export function applyStaggerAmount(
 
   if (next === 0) {
     state.stunLeftMs = options?.stunMs ?? STAGGER.stunMs;
+    state.breakConsumed = false;
     return { lost, broke: true };
   }
   return { lost, broke: false };
@@ -141,6 +159,7 @@ export function stepStagger(
       state.current = state.max;
       state.idleMs = 0;
       state.regenCarryMs = 0;
+      state.breakConsumed = false;
       return { recoveredFromStun: true, regenerated: 0 };
     }
     return { recoveredFromStun: false, regenerated: 0 };
@@ -181,4 +200,5 @@ export function resetStagger(state: StaggerState): void {
   state.idleMs = 0;
   state.regenCarryMs = 0;
   state.stunLeftMs = 0;
+  state.breakConsumed = false;
 }

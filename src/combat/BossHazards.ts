@@ -139,31 +139,61 @@ export class BossHazards {
         p.image.setFrame(frame).setScale(rx * 2 / MUD_ART.puddle.w, ry * 2 / MUD_ART.puddle.h).setAlpha(0.95 * fade);
         continue;
       }
-      g.fillStyle(mud ? 0x2e2313 : 0x2a1a33, 0.55 * fade).fillEllipse(p.x, p.y, rx * 2, ry * 2);
-      g.fillStyle(mud ? 0x5e4a2a : 0x5d3f73, 0.45 * fade).fillEllipse(p.x, p.y, rx * 1.5, ry * 1.4);
-      // 부글거리는 거품
-      for (let i = 0; i < 5; i++) {
-        const t = ((now / 700) + i / 5) % 1;
-        const a = i * 2.4 + p.born;
-        g.fillStyle(mud ? 0x9c8459 : 0x9a7bb3, (1 - t) * 0.7 * fade).fillCircle(p.x + Math.cos(a) * rx * 0.5, p.y + Math.sin(a) * ry * 0.5, 3 + t * 5);
+      if (mud) {
+        g.fillStyle(0x2e2313, 0.55 * fade).fillEllipse(p.x, p.y, rx * 2, ry * 2);
+        g.fillStyle(0x5e4a2a, 0.45 * fade).fillEllipse(p.x, p.y, rx * 1.5, ry * 1.4);
+        for (let i = 0; i < 5; i++) {
+          const t = ((now / 700) + i / 5) % 1;
+          const a = i * 2.4 + p.born;
+          g.fillStyle(0x9c8459, (1 - t) * 0.7 * fade).fillCircle(p.x + Math.cos(a) * rx * 0.5, p.y + Math.sin(a) * ry * 0.5, 3 + t * 5);
+        }
+      } else {
+        // 적/보스 부식 웅덩이: 어두운 검보라 독기 + 불규칙 가장자리 + 진홍 위험 테두리
+        const warnPulse = 0.5 + 0.5 * Math.sin(now / 150 + p.born * 0.01);
+        g.fillStyle(0x1c0824, 0.68 * fade).fillEllipse(p.x, p.y, rx * 2, ry * 2);
+        // 불규칙하게 번지는 어두운 독기 가장자리
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2 + p.born * 0.002 + Math.sin(now / 420 + i) * 0.12;
+          const lx = p.x + Math.cos(a) * rx * 0.78;
+          const ly = p.y + Math.sin(a) * ry * 0.78;
+          g.fillStyle(0x280b32, 0.56 * fade).fillEllipse(lx, ly, rx * 0.56, ry * 0.54);
+        }
+        g.fillStyle(0x521759, 0.56 * fade).fillEllipse(p.x, p.y, rx * 1.48, ry * 1.38);
+        g.lineStyle(2.6, 0xff3b6b, (0.48 + 0.34 * warnPulse) * fade).strokeEllipse(p.x, p.y, rx * 2.02, ry * 2.02);
+        // 부글거리는 검붉은 독기 거품
+        for (let i = 0; i < 5; i++) {
+          const t = ((now / 650) + i / 5) % 1;
+          const a = i * 2.4 + p.born;
+          g.fillStyle(i % 2 === 0 ? 0xb848c8 : 0xff5a8a, (1 - t) * 0.78 * fade)
+            .fillCircle(p.x + Math.cos(a) * rx * 0.5, p.y + Math.sin(a) * ry * 0.5, 3 + t * 5.5);
+        }
       }
     }
-    // 장막의 범위: 바깥 테두리가 깜박이고, 안쪽이 가운데에서 차오른다
+    // 장막의 범위(적 위험 폭발 예고): 검붉은 바닥 + X자 위험 표식 + 굵은 진홍 이중 경고 테두리
     if (this.veil) {
       const v = this.veil, t = Math.min(1, (now - v.from) / (v.until - v.from));
       const { rx, ry } = BOSS.veil;
       const blink = 0.5 + 0.5 * Math.sin(now / (90 - 50 * t));
-      g.fillStyle(0x3a0d2a, 0.25).fillEllipse(v.x, v.y, rx * 2, ry * 2);
-      g.fillStyle(0x8a1d5c, 0.35 + 0.2 * t).fillEllipse(v.x, v.y, rx * 2 * t, ry * 2 * t);
-      g.lineStyle(4, 0xff4a8a, 0.5 + 0.5 * blink).strokeEllipse(v.x, v.y, rx * 2, ry * 2);
+      g.fillStyle(0x260618, 0.36).fillEllipse(v.x, v.y, rx * 2, ry * 2);
+      g.fillStyle(0x8c1244, 0.38 + 0.24 * t).fillEllipse(v.x, v.y, rx * 2 * t, ry * 2 * t);
+      // 내부 X자 위험선 + 안쪽으로 수축하는 진홍 타이밍 고리
+      const diagX = rx * 0.62;
+      const diagY = ry * 0.62;
+      g.lineStyle(2.2, 0xff3864, 0.28 + 0.32 * t);
+      g.lineBetween(v.x - diagX, v.y - diagY, v.x + diagX, v.y + diagY);
+      g.lineBetween(v.x + diagX, v.y - diagY, v.x - diagX, v.y + diagY);
+      const shrink = 1 - t * 0.84;
+      g.lineStyle(2.5, 0xff7090, 0.65 * (1 - t * 0.3)).strokeEllipse(v.x, v.y, rx * 2 * shrink, ry * 2 * shrink);
+      g.lineStyle(4.5, 0xff2956, 0.62 + 0.38 * blink).strokeEllipse(v.x, v.y, rx * 2, ry * 2);
+      g.lineStyle(2, 0xff94aa, 0.55 + 0.45 * blink).strokeEllipse(v.x, v.y, rx * 2 + 10, ry * 2 + 6);
     }
     if (this.burst) {
       const t = (now - this.burst.at) / 450;
       if (t >= 1) this.burst = undefined;
       else {
         const { rx, ry } = BOSS.veil;
-        g.lineStyle(10 * (1 - t), 0xd76bff, 1 - t).strokeEllipse(this.burst.x, this.burst.y, rx * 2 * (0.8 + 0.4 * t), ry * 2 * (0.8 + 0.4 * t));
-        g.fillStyle(0x6a2a8a, 0.4 * (1 - t)).fillEllipse(this.burst.x, this.burst.y, rx * 2, ry * 2);
+        g.lineStyle(10 * (1 - t), 0xff3864, 1 - t).strokeEllipse(this.burst.x, this.burst.y, rx * 2 * (0.8 + 0.4 * t), ry * 2 * (0.8 + 0.4 * t));
+        g.fillStyle(0x6e144c, 0.42 * (1 - t)).fillEllipse(this.burst.x, this.burst.y, rx * 2, ry * 2);
       }
     }
     const a = this.air.clear();

@@ -263,8 +263,48 @@ export class AbsorbSystem {
     this.pools = this.pools.filter(pool => pool.until > time);
     for (const pool of this.pools) {
       const left = Math.min(1, (pool.until - time) / 600);
-      ground.fillStyle(ABSORB_LOOK.corrosion.color, 0.42 * left).fillEllipse(pool.x, pool.y, rx * 2, ry * 2);
-      ground.lineStyle(3, 0xe0c4ff, 0.75 * left).strokeEllipse(pool.x, pool.y, rx * 2 - 8 + Math.sin(time / 110) * 6, ry * 2 - 4);
+      const pulse = 0.5 + 0.5 * Math.sin(time / 130);
+      const rot = time / 720;
+      const ringRx = rx - 2 + pulse * 3;
+      const ringRy = ry - 1 + pulse * 1.5;
+
+      // 시온 편 정화 공명 결계진: 적의 어두운 검보라·진홍 독기와 확실히 구분되는 금빛·청백 결계
+      ground.fillStyle(0x78dcff, 0.14 * left).fillEllipse(pool.x, pool.y, rx * 2, ry * 2);
+      ground.fillStyle(0xd8b8ff, 0.22 * left).fillEllipse(pool.x, pool.y, rx * 1.38, ry * 1.38);
+      // 이중 공명 테두리(바깥 금빛 + 안쪽 청백)
+      ground.lineStyle(3.2, 0xffe074, (0.82 + 0.16 * pulse) * left).strokeEllipse(pool.x, pool.y, ringRx * 2, ringRy * 2);
+      ground.lineStyle(1.8, 0xb8f2ff, 0.76 * left).strokeEllipse(pool.x, pool.y, rx * 1.56, ry * 1.56);
+
+      // 회전하는 4방향 공명 결계선 + 다이아몬드(◆) 노드
+      for (let i = 0; i < 4; i++) {
+        const a = rot + (i * Math.PI) / 2;
+        const cos = Math.cos(a);
+        const sin = Math.sin(a);
+        const ix = pool.x + cos * rx * 0.34;
+        const iy = pool.y + sin * ry * 0.34;
+        const nx = pool.x + cos * ringRx;
+        const ny = pool.y + sin * ringRy;
+        ground.lineStyle(1.5, 0xffe488, 0.36 * left).lineBetween(ix, iy, nx, ny);
+        const r = 6.5;
+        ground.fillStyle(i % 2 === 0 ? 0xffe478 : 0xb8f4ff, 0.94 * left).fillPoints([
+          { x: nx, y: ny - r * 0.72 },
+          { x: nx + r, y: ny },
+          { x: nx, y: ny + r * 0.72 },
+          { x: nx - r, y: ny },
+        ], true);
+        ground.fillStyle(0xffffff, 0.85 * left).fillCircle(nx, ny, 2);
+      }
+
+      // 맑게 위로 피어오르는 금청색 빛 입자(독기 거품과 반대 인상)
+      for (let i = 0; i < 6; i++) {
+        const t = ((time / 680) + i / 6) % 1;
+        const a = i * 2.15 + pool.until * 0.001;
+        const px = pool.x + Math.cos(a) * rx * 0.62;
+        const py = pool.y + Math.sin(a) * ry * 0.56 - t * 28;
+        const alpha = Math.sin(Math.PI * t) * 0.82 * left;
+        ground.fillStyle(i % 2 === 0 ? 0xfff3b8 : 0x9ceeff, alpha).fillCircle(px, py, 2.2 + (1 - t) * 1.6);
+      }
+
       if (time < pool.nextTick) continue;
       pool.nextTick = time + tickMs;
       for (const enemy of host.enemies) {
