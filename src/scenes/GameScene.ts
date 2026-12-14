@@ -3028,7 +3028,7 @@ export class GameScene extends Phaser.Scene {
       if (!frontHit && !bladeHitsEllipse(sweep.previous, sweep.current, { x: bounds.centerX, y: hitCenterY },
         bounds.width * 0.42 + PLAYER.bladeRadius, hitHeight * 0.42 + PLAYER.bladeRadius)) continue;
       trace.hit.add(enemy);
-      const isBreakExec = !!trace.breakFinisher && !trace.breakTriggered && enemy.staggerStunned;
+      const isBreakExec = !!trace.breakFinisher && !trace.breakTriggered && enemy.canBreakExecute;
       // 서리 딱정벌레의 얼음 껍질: 정면에서 벤 칼은 튕겨 나간다(반격·브레이크 일섬과 흡수한 힘을 푸는 칼은 껍질을 뚫는다).
       const elementHit = this.absorbSystem.claimElement(trace, enemy);
       if (this.shellBlocked(enemy, trace.counter || isBreakExec || elementHit, bounds.centerX, bounds.centerY)) continue;
@@ -5004,13 +5004,13 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  /** 사거리 안에서 태세 붕괴(기절) 상태인 가장 가까운 적을 찾는다(브레이크 일섬 대상). */
+  /** 사거리 안에서 태세 붕괴(기절) 상태이며 아직 브레이크 일섬을 맞지 않은 가장 가까운 적을 찾는다. */
   private findBreakFinisherTarget(): Enemy | undefined {
     let best: Enemy | undefined;
     let bestDist: number = STYLE_COMBAT.breakFinisherRange;
     for (const enemy of this.enemies) {
       const c = enemy.character;
-      if (!c.alive || enemy.untouchable || !enemy.staggerStunned) continue;
+      if (!c.alive || enemy.untouchable || !enemy.canBreakExecute) continue;
       const dist = Math.hypot(c.x - this.player.x, (c.y - this.player.y) / VERTICAL_SPEED_RATIO);
       if (dist <= bestDist) {
         bestDist = dist;
@@ -5035,7 +5035,7 @@ export class GameScene extends Phaser.Scene {
     const spin = time / 320;
     for (const enemy of this.enemies) {
       const c = enemy.character;
-      if (!c.alive || enemy.untouchable || !enemy.staggerStunned) continue;
+      if (!c.alive || enemy.untouchable || !enemy.canBreakExecute) continue;
       drawn = true;
       const dist = Math.hypot(c.x - this.player.x, (c.y - this.player.y) / VERTICAL_SPEED_RATIO);
       const inRange = dist <= STYLE_COMBAT.breakFinisherRange;

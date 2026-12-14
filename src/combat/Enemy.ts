@@ -12,7 +12,7 @@ import type { WalkArea } from '../world/walkArea';
 import { BEAR_GROUND, KEEPER_SHOT_TEXTURE, SNOW_MOLE_MOUND, MonsterSprite, registerKeeperShot, waterShotTexture } from './MonsterSprite';
 import { BRONZE_ART, MUD_ART, RIPPLE_FRAMES } from '../world/bronzeArt';
 import { CHANNEL_KEEPER, HOUND_BREATH, MONSTERS, WATER_SHOT, chargeDistanceOf, hasShell, isCharger, isEliteKind, isWaterShooter, keeperRolls, monsterKind, enemyHitReaches, staggerMaxOf, type EnemyHit, type EnemyKey, type MonsterKind, type MonsterStats } from './monsterTypes';
-import { STAGGER, applyStaggerAmount, applyStaggerHit, createStagger, isStaggerRegenerating, isStaggerStunned, resetStagger, staggerStunRatio, stepStagger, type StaggerHitResult, type StaggerState } from './stagger';
+import { STAGGER, applyStaggerAmount, applyStaggerHit, canBreakExecute, consumeBreakExecute, createStagger, isStaggerRegenerating, isStaggerStunned, resetStagger, staggerStunRatio, stepStagger, type StaggerHitResult, type StaggerState } from './stagger';
 import { ENEMY_COMBO, pickCombo, type ComboPattern } from './enemyCombo';
 import { buildMeleeLungeHit, meleeLungeConfig, plannedMeleeLunge, stepAimTracking, trackLockMs, trackingTurnRate } from './enemyTracking';
 import { FOG_CROW, fogEscape } from './fogCrow';
@@ -818,16 +818,18 @@ export class Enemy {
     return this.stagger !== undefined && isStaggerStunned(this.stagger);
   }
 
-  /** 브레이크 일섬(처형 일격)이 적중했을 때 기절 상태를 한 번 깔끔하게 소모하고 태세 게이지를 복구한다. */
+  /** 이번 기절에서 브레이크 일섬(처형 일격)을 아직 발동할 수 있는지 */
+  get canBreakExecute(): boolean {
+    return canBreakExecute(this.stagger);
+  }
+
+  /**
+   * 브레이크 일섬(처형 일격)이 적중했을 때 이번 기절의 처형 기회만 소모한다.
+   * 태세 게이지는 기절 중에 미리 채우지 않고, 기절에서 깨어날 때(stepStagger) 다시 가득 채운다.
+   */
   consumeStaggerBreak(): boolean {
-    if (!this.stagger || !isStaggerStunned(this.stagger)) return false;
-    resetStagger(this.stagger);
-    this.parryStunUntil = 0;
-    this.parryStunPerfect = false;
-    this.staggerMark.setVisible(false);
-    this.character.sprite.setPosition(0, 0);
-    this.syncStaggerBar();
-    return true;
+    if (!this.stagger) return false;
+    return consumeBreakExecute(this.stagger);
   }
 
   /** 노란색 게이지가 15초 미피격 이후 회복 중인지 */

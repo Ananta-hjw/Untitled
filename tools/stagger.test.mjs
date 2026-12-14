@@ -4,6 +4,8 @@ import {
   STAGGER,
   applyStaggerAmount,
   applyStaggerHit,
+  canBreakExecute,
+  consumeBreakExecute,
   createStagger,
   isStaggerRegenerating,
   isStaggerStunned,
@@ -151,4 +153,36 @@ test('일시정지(보스 포효 등) 동안은 회복 타이머가 흐르지 �
 
   resetStagger(s);
   assert.equal(s.current, 15);
+});
+
+test('브레이크 일섬을 써도 기절 중에는 태세 게이지가 즉시 차지 않고, 기절에서 깨어난 뒤에야 다시 채워져 깎을 수 있다', () => {
+  const s = createStagger(15);
+  assert.equal(canBreakExecute(s), false);
+
+  applyStaggerAmount(s, 15);
+  assert.equal(isStaggerStunned(s), true);
+  assert.equal(canBreakExecute(s), true);
+
+  // 첫 브레이크 일섬 소모: 처형 기회는 1회만 허용되고, 기절과 빈 게이지(0)는 그대로 유지된다.
+  assert.equal(consumeBreakExecute(s), true);
+  assert.equal(consumeBreakExecute(s), false, '같은 기절에서 브레이크 일섬은 두 번 발동하지 않는다');
+  assert.equal(canBreakExecute(s), false);
+  assert.equal(isStaggerStunned(s), true);
+  assert.equal(s.current, 0, '기절이 끝나기 전에는 태세 게이지가 다시 채워지지 않는다');
+
+  // 기절 중 계속 때려도 태세 게이지가 깎이거나 재기절하지 않는다.
+  assert.deepEqual(applyStaggerHit(s, 3), { lost: 0, broke: false });
+  assert.equal(s.current, 0);
+
+  // 기절 종료 전(1.5초 경과): 여전히 기절·게이지 0
+  stepStagger(s, 1500);
+  assert.equal(isStaggerStunned(s), true);
+  assert.equal(s.current, 0);
+
+  // 기절에서 깨어남(남은 1.0초 경과): 이제야 태세 게이지가 최대치(15)로 채워지고 다시 깎을 수 있다.
+  assert.deepEqual(stepStagger(s, 1000), { recoveredFromStun: true, regenerated: 0 });
+  assert.equal(isStaggerStunned(s), false);
+  assert.equal(s.current, 15);
+  assert.deepEqual(applyStaggerHit(s, 3), { lost: 3, broke: false });
+  assert.equal(s.current, 12);
 });
