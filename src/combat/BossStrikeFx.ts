@@ -8,6 +8,8 @@
 // 시간은 적의 게임 시계를 받는다(보는 것만, 판정은 bossMoves.ts).
 import Phaser from 'phaser';
 import { VERTICAL_SPEED_RATIO } from '../config';
+import { BOSS_IMPACT_ART, registerBossEffect } from './bossEffectArt';
+import { BEAR_GROUND } from './MonsterSprite';
 import type { BossStrikeTheme } from './bossMoves';
 
 interface ThemePalette {
@@ -26,16 +28,32 @@ const PALETTES: Record<BossStrikeTheme, ThemePalette> = {
 };
 
 const TOOTH = 0xf4ecd6;
+const WATER_SEGMENTS = 24;
+
+interface WaterSample {
+  x: number; y: number; nx: number; ny: number; width: number;
+}
 
 export class BossStrikeFx {
   private readonly g: Phaser.GameObjects.Graphics;
   private readonly ground: Phaser.GameObjects.Graphics;
   private readonly theme: BossStrikeTheme;
+  private readonly strikeArt?: Phaser.GameObjects.Image;
+  private readonly frostGround?: Phaser.GameObjects.Image;
+  private readonly water = Array.from({ length: WATER_SEGMENTS + 1 },
+    (): WaterSample => ({ x: 0, y: 0, nx: 0, ny: 0, width: 0 }));
 
   constructor(scene: Phaser.Scene, theme: BossStrikeTheme = 'frost') {
     this.theme = theme;
     this.g = scene.add.graphics().setName('boss-strike-fx');
     this.ground = scene.add.graphics().setName('boss-strike-ground').setDepth(-39);
+    if ((theme === 'mud' || theme === 'frost') && registerBossEffect(scene, BOSS_IMPACT_ART)) {
+      this.strikeArt = scene.add.image(0, 0, BOSS_IMPACT_ART, theme === 'mud' ? 'maw-open' : 'frost-land')
+        .setName('boss-strike-art').setVisible(false);
+    }
+    if (theme === 'frost' && scene.textures.exists(BEAR_GROUND.slam)) {
+      this.frostGround = scene.add.image(0, 0, BEAR_GROUND.slam).setName('bear-leap-ground').setDepth(-40).setVisible(false);
+    }
   }
 
   private get pal(): ThemePalette {
@@ -45,11 +63,15 @@ export class BossStrikeFx {
   clear(): void {
     this.g.clear();
     this.ground.clear();
+    this.strikeArt?.setVisible(false);
+    this.frostGround?.setVisible(false);
   }
 
   destroy(): void {
     this.g.destroy();
     this.ground.destroy();
+    this.strikeArt?.destroy();
+    this.frostGround?.destroy();
   }
 
   /**
@@ -98,57 +120,95 @@ export class BossStrikeFx {
     }
   }
 
-  /**
-   * 물줄기 채찍 (전진·백스텝 공용): 짙은 심해 먹선 위에 몸 앞을 크게 긋는 수압 리본과 튀는 물방울.
-   */
-  whip(x: number, y: number, height: number, aim: { x: number; y: number }, t: number, side: 1 | -1, reach: number): void {
+  /** 타격 프레임에 물살이 정면까지 펴지고, 채찍 끝이 지나간 뒤 포말이 아래로 흩어진다. */
+  whip(x: number, y: number, height: number, aim: { x: number; y: number }, t: number, contact: number, side: 1 | -1, reach: number): void {
     this.ground.clear();
-    const g = this.g.clear().setDepth(y + 3);
+    this.g.clear().setDepth(y + 3);
     if (t < 0 || t >= 1) return;
-    const p = this.pal;
-    const swing = Math.min(1, t / 0.3);
-    const fade = t < 0.3 ? 1 : 1 - (t - 0.3) / 0.7;
-    const base = Math.atan2(aim.y, aim.x);
-    const cy = y - height * 0.38;
-    const from = base - side * 1.24, to = from + side * 2.48 * swing;
-    const steps = 16;
-    const outer: Phaser.Math.Vector2[] = [], inner: Phaser.Math.Vector2[] = [];
-    const inkOut: Phaser.Math.Vector2[] = [], inkIn: Phaser.Math.Vector2[] = [];
-    for (let i = 0; i <= steps; i++) {
-      const k = i / steps;
-      const a = from + (to - from) * k;
-      const thick = Math.sin(Math.min(1, k * 1.15) * Math.PI) * 15 + 3;
-      const r = reach * (0.52 + 0.48 * k);
-      const cos = Math.cos(a), sin = Math.sin(a) * VERTICAL_SPEED_RATIO;
-      outer.push(new Phaser.Math.Vector2(x + cos * (r + thick * 0.5), cy + sin * (r + thick * 0.5)));
-      inner.push(new Phaser.Math.Vector2(x + cos * (r - thick), cy + sin * (r - thick)));
-      inkOut.push(new Phaser.Math.Vector2(x + cos * (r + thick * 0.5 + 4), cy + sin * (r + thick * 0.5 + 4)));
-      inkIn.push(new Phaser.Math.Vector2(x + cos * (r - thick - 3), cy + sin * (r - thick - 3)));
+    const load = Math.min(1, t / contact);
+    const release = Math.max(0, (t - contact) / (1 - contact));
+    const snap = load ** 2;
+    const front = Math.atan2(aim.y, aim.x);
+    const tipAngle = front + side * ((snap - 1) * 1.30 + (1 - (1 - release) ** 2) * 1.18);
+    this.waterRibbon(x, y - height * 0.39, reach * (0.37 + 0.63 * snap), reach * VERTICAL_SPEED_RATIO * (0.37 + 0.63 * snap),
+      tipAngle, side * (0.68 + 0.60 * snap), t, (0.26 + 0.74 * snap) * (1 - release) ** 1.3, false);
+  }
+
+  private waterRibbon(x: number, y: number, rx: number, ry: number, tip: number, arc: number, t: number, alpha: number, circle: boolean): void {
+    const g = this.g;
+    for (let i = 0; i <= WATER_SEGMENTS; i++) {
+      const k = i / WATER_SEGMENTS;
+      const a = tip - arc * (1 - k);
+      const bend = 0.052 * Math.sin(15 * k - 15 * t) * Math.sin(Math.PI * k);
+      const radius = (circle ? 1 : 0.28 + 0.72 * k ** 0.76) + bend;
+      const cos = Math.cos(a), sin = Math.sin(a);
+      const p = this.water[i]!;
+      p.x = x + cos * rx * radius;
+      p.y = y + sin * ry * radius - (circle ? 0 : 27 * Math.sin(Math.PI * k)) + 10 * t * t;
+      p.nx = cos;
+      p.ny = sin * ry / rx;
+      p.width = 0.4 + (circle ? 16 : 23) * Math.sin(Math.PI * k) ** 0.7 * (0.73 + 0.21 * Math.sin(21 * k - 17 * t));
     }
-    g.fillStyle(p.ink, 0.52 * fade).fillPoints([...inkOut, ...inkIn.reverse()], true);
-    g.fillStyle(p.main, 0.72 * fade).fillPoints([...outer, ...inner.reverse()], true);
-    g.lineStyle(2.4, p.edge, 0.95 * fade).strokePoints(outer, false);
-    const scatter = Math.max(0, (t - 0.14) / 0.86);
-    for (let i = 0; i < 8; i++) {
-      const a = to - side * i * 0.16;
-      const r = reach * (0.96 + 0.04 * (i % 3)) + 68 * scatter * (1 + (i % 3) * 0.35);
-      g.fillStyle(p.edge, 0.85 * fade)
-        .fillCircle(x + Math.cos(a) * r, cy + Math.sin(a) * r * VERTICAL_SPEED_RATIO + 30 * scatter * scatter, 4.2 - (i % 3));
+    // 짙은 수심색, 투과광, 표면 반사를 분리한다. 끊긴 포말은 물결을 따라 앞쪽으로 흐른다.
+    this.waterBand(-0.9, 0.72, 0x16384a, alpha * 0.86);
+    this.waterBand(-0.53, 0.58, 0x498ba3, alpha * 0.90);
+    this.waterBand(0.06, 0.48, 0xa5d5e0, alpha * 0.76);
+    for (let i = 2; i < WATER_SEGMENTS - 1; i += 2) {
+      const p = this.water[i]!, q = this.water[i + 1]!;
+      const wash = 0.4 + 0.6 * Math.sin(i * 0.84 - 15 * t) ** 2;
+      g.lineStyle(0.9 + wash, 0xe5f4ef, alpha * wash * 0.78).lineBetween(
+        p.x + p.nx * p.width * 0.43, p.y + p.ny * p.width * 0.43,
+        q.x + q.nx * q.width * 0.3, q.y + q.ny * q.width * 0.3,
+      );
     }
+    for (let i = 0; i < 15; i++) {
+      const p = this.water[10 + (i * 7) % 14]!;
+      const drift = 4 + t * (24 + (i % 5) * 13);
+      const fall = (44 + (i % 4) * 15) * t * t - (25 + (i % 3) * 13) * t;
+      const px = p.x + p.nx * drift, py = p.y + p.ny * drift + fall;
+      const size = (1.7 + (i % 4) * 0.8) * (1 - 0.55 * t);
+      g.fillStyle(0x3e7f99, alpha * 0.6).fillEllipse(px, py + 1.2, size * 1.55, size * 2.2);
+      g.fillStyle(0xd8f1ee, alpha * 0.8).fillEllipse(px - 0.4, py, size, size * 1.55);
+    }
+  }
+
+  private waterBand(inner: number, outer: number, color: number, alpha: number): void {
+    const g = this.g.fillStyle(color, alpha).beginPath();
+    const root = this.water[0]!;
+    g.moveTo(root.x + root.nx * root.width * outer, root.y + root.ny * root.width * outer);
+    for (let i = 1; i <= WATER_SEGMENTS; i++) {
+      const p = this.water[i]!;
+      g.lineTo(p.x + p.nx * p.width * outer, p.y + p.ny * p.width * outer);
+    }
+    for (let i = WATER_SEGMENTS; i >= 0; i--) {
+      const p = this.water[i]!;
+      g.lineTo(p.x + p.nx * p.width * inner, p.y + p.ny * p.width * inner);
+    }
+    g.closePath().fillPath();
   }
 
   /**
    * 아가리 물어뜯기: 짙은 먹선 윤곽 + 위아래 턱이 앞에서 맞물리는 두 호와 송곳니, 튀는 진흙.
    */
-  bite(x: number, y: number, height: number, aim: { x: number; y: number }, t: number): void {
-    this.ground.clear();
+  bite(x: number, y: number, height: number, aim: { x: number; y: number }, t: number, contact: number): void {
+    this.clear();
     const g = this.g.clear().setDepth(y + 3);
     if (t < 0 || t >= 1) return;
     const p = this.pal;
-    const close = Math.min(1, t / 0.25);
-    const fade = t < 0.25 ? 1 : 1 - (t - 0.25) / 0.75;
+    const close = Math.min(1, t / contact);
+    const fade = 1 - Math.max(0, (t - contact) / (1 - contact));
     const base = Math.atan2(aim.y, aim.x);
     const cx = x + aim.x * 95, cy = y - height * 0.3 + aim.y * 95 * VERTICAL_SPEED_RATIO;
+    if (this.strikeArt) {
+      const frame = t < contact ? 'maw-open' : 'maw-close';
+      const width = 152 + 42 * close;
+      const art = this.strikeArt.setFrame(frame);
+      const flip = aim.x < 0;
+      const tilt = Math.atan2(aim.y * VERTICAL_SPEED_RATIO, Math.abs(aim.x));
+      art.setPosition(cx, cy).setOrigin(0.5).setFlipX(flip).setRotation(flip ? -tilt : tilt)
+        .setDisplaySize(width, width * art.frame.height / art.frame.width).setAlpha(fade).setDepth(y + 4).setVisible(true);
+      return;
+    }
     const open = 0.9 * (1 - close) + 0.12;
     for (const jaw of [-1, 1]) {
       const pts: Phaser.Math.Vector2[] = [];
@@ -216,12 +276,24 @@ export class BossStrikeFx {
 
   /** 도약 덮치기 착지 충격파: 방사형 지면 균열 + 충격 고리 + 파편 폭발 (t 0~1) */
   leapBurst(x: number, y: number, rx: number, ry: number, t: number): void {
-    const ground = this.ground.clear();
+    this.clear();
+    const ground = this.ground;
     const g = this.g.clear().setDepth(y + 3);
     if (t < 0 || t >= 1) return;
     const p = this.pal;
     const fade = 1 - t;
     const spread = 0.65 + 0.55 * Math.min(1, t * 1.5);
+    if (this.frostGround) {
+      this.frostGround.setPosition(x, y).setDisplaySize(rx * 2 * spread, ry * 2 * spread)
+        .setAlpha(0.86 * fade).setVisible(true);
+    }
+    if (this.theme === 'frost' && this.strikeArt) {
+      const art = this.strikeArt;
+      const width = rx * (1.62 + t * 0.5);
+      art.setFrame('frost-land').setOrigin(0.5, 0.70).setPosition(x, y).setDepth(y + 3)
+        .setDisplaySize(width, width * art.frame.height / art.frame.width).setAlpha(fade).setVisible(true);
+      return;
+    }
     // 바닥 충격파 고리와 지면 균열 방사선
     ground.fillStyle(p.main, 0.22 * fade).fillEllipse(x, y, rx * 2 * spread, ry * 2 * spread);
     ground.lineStyle(7, p.ink, 0.55 * fade).strokeEllipse(x, y, rx * 2 * spread, ry * 2 * spread);
@@ -263,12 +335,23 @@ export class BossStrikeFx {
    * - corrosion(부식의 집행자): 거대한 부식 갑각 오른팔의 3줄 갈고리 횡쓸기 궤적
    * - frost/water/mud: 먹선 테두리 + 보스 고유 색감 회전 궤적과 파편 비산
    */
-  sweepBurst(x: number, y: number, height: number, rx: number, ry: number, t: number, startAngle: number): void {
+  sweepBurst(x: number, y: number, height: number, rx: number, ry: number, t: number, startAngle: number, contact: number): void {
     const ground = this.ground.clear();
     const g = this.g.clear().setDepth(y + 3);
     if (t < 0 || t >= 1) return;
     const p = this.pal;
     const fade = 1 - t;
+    if (this.theme === 'water') {
+      const turn = Math.min(1, t / contact);
+      const release = Math.max(0, (t - contact) / (1 - contact));
+      const spread = 1 + release * 0.15;
+      ground.fillStyle(0x2c7189, 0.10 * fade).fillEllipse(x, y, rx * 2 * spread, ry * 2 * spread);
+      ground.lineStyle(2.1, 0xb6dde0, 0.52 * fade).strokeEllipse(x, y, rx * 2 * spread, ry * 2 * spread);
+      const angle = Math.PI * 2 * turn ** 1.4;
+      this.waterRibbon(x, y - height * 0.27, rx * 0.95, ry * 0.95, startAngle + angle,
+        Math.min(2.35, 0.20 + angle), t, (0.40 + 0.60 * turn) * (1 - release) ** 1.3, true);
+      return;
+    }
     ground.lineStyle(8, p.ink, 0.5 * fade).strokeEllipse(x, y, rx * 2 * (0.9 + 0.24 * t), ry * 2 * (0.9 + 0.24 * t));
     ground.lineStyle(4.5, p.edge, 0.85 * fade).strokeEllipse(x, y, rx * 2 * (0.9 + 0.24 * t), ry * 2 * (0.9 + 0.24 * t));
     ground.fillStyle(p.main, 0.18 * fade).fillEllipse(x, y, rx * 2, ry * 2);

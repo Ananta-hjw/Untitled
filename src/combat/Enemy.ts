@@ -2787,7 +2787,7 @@ export class Enemy {
     const span = this.strikeMs + this.stats.returnMs;
     if (strike.shape === 'around') {
       if (after < 0) fx.sweepTelegraph(c.x, c.y, strike.radiusX, strike.radiusY, Math.min(1, started / this.windupMs), time);
-      else fx.sweepBurst(c.x, c.y, height, strike.radiusX, strike.radiusY, after / span, Math.atan2(this.aim.y, this.aim.x) + Math.PI);
+      else fx.sweepBurst(c.x, c.y, height, strike.radiusX, strike.radiusY, after / span, Math.atan2(this.aim.y, this.aim.x) + Math.PI, this.strikeMs / span);
       return;
     }
     if (after < 0) {
@@ -2803,7 +2803,8 @@ export class Enemy {
       }
       return;
     }
-    if (strike.pose === 'rush' && after < this.strikeMs) {
+    const waterRush = strike.pose === 'rush' && this.moves?.rushEnd === 'whip';
+    if (strike.pose === 'rush' && after < this.strikeMs * (waterRush ? 0.70 : 1)) {
       fx.rush(c.x, c.y, height, this.aim, after / this.strikeMs);
       this.spawnGhost(time);
       return;
@@ -2812,17 +2813,17 @@ export class Enemy {
       if (after < this.strikeMs) this.spawnGhost(time);
       const side = this.comboIndex % 2 === 0 ? 1 : -1;
       // 백스텝은 빠지기 시작한 자리(lungeStart)의 전방을 긋는다.
-      fx.whip(this.lungeStartX, this.lungeStartY, height, this.aim, after / span, side, strike.reach + 85);
+      fx.whip(this.lungeStartX, this.lungeStartY, height, this.aim, after / span, this.strikeMs / span, side, strike.reach + 50);
       return;
     }
     const from = strike.pose === 'rush' ? this.strikeMs * 0.7 : 0;
     const side = this.comboIndex % 2 === 0 ? 1 : -1;
     if (strike.pose === 'bite') {
-      fx.bite(c.x, c.y, height, this.aim, after / span);
+      fx.bite(c.x, c.y, height, this.aim, after / span, this.strikeMs / span);
       return;
     }
-    if (strike.pose === 'whip' || (strike.pose === 'rush' && this.moves?.rushEnd === 'whip')) {
-      fx.whip(c.x, c.y, height, this.aim, (after - from) / (span - from), side, strike.reach + 90);
+    if (strike.pose === 'whip' || waterRush) {
+      fx.whip(c.x, c.y, height, this.aim, (after - from) / (span - from), (this.strikeMs - from) / (span - from), side, strike.reach + 55);
       return;
     }
     fx.claw(c.x, c.y, height, this.aim, (after - from) / (span - from), side, strike.reach + 70);

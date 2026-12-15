@@ -4591,6 +4591,11 @@ export class GameScene extends Phaser.Scene {
       // 기력 저하(둔화): 이미 더 강한 둔화(나방 가루·진흙)가 걸려 있으면 그쪽을 남긴다.
       if (this.heroHurt.corrode(now)) this.hud.showCallout('잿빛 반점이 번졌다 · 방어 약화 · 둔화');
     }
+    const pose = enemy.strikePose;
+    if (enemy.strikeTheme === 'water' && (pose === 'whip' || pose === 'backstep' || pose === 'rush' || pose === 'sweep')) {
+      this.gardenSkills?.whipImpact(player.x, player.y, pushX, now);
+      this.combatAudio.playWaterWhipImpact();
+    }
     this.applyHeroHurtFeedback(taken, died, pushX, pushY, heavy);
     this.drawHud();
     if (died) this.onPlayerDeath();
@@ -5130,8 +5135,12 @@ export class GameScene extends Phaser.Scene {
       this.combatAudio.playEnemySwing(false);
       return;
     }
+    if (pose === 'whip') {
+      this.combatAudio.playEnemySwing(true);
+      return;
+    }
     if (pose === 'rush') {
-      this.impacts.thrustCone(c.x + aim.x * 90, c.y - Math.round((enemy.stats.height || 96) * 0.4), aim.x, aim.y * VERTICAL_SPEED_RATIO, themeColor, this.now);
+      if (enemy.strikeTheme !== 'water') this.impacts.thrustCone(c.x + aim.x * 90, c.y - Math.round((enemy.stats.height || 96) * 0.4), aim.x, aim.y * VERTICAL_SPEED_RATIO, themeColor, this.now);
       this.impacts.dust(c.x, c.y, 8, this.now, 110);
       this.cameras.main.shake(90, 0.0035);
       this.combatAudio.playEnemySwing(true);

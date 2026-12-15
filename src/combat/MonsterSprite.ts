@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { preloadBossImpact } from './bossEffectArt';
 import { BORROWED_ART, FROST_SHELL, MONSTERS, hasShell, monsterKind, ownArt, isWaterShooter, type EnemyKey, type MonsterKind } from './monsterTypes';
 import { WHITE_FLOWER_STAFF_TEXTURE } from '../world/riverRoad';
 import { direction8, direction8Smooth, type Direction8 } from '../world/npcs';
@@ -167,6 +168,7 @@ export function preloadMonsterArt(scene: Phaser.Scene, art: 'mud-maw'): void {
 /** Load only species that inhabit the current map; textures are reused on revisits. */
 export function preloadMonsters(scene: Phaser.Scene, spawns: readonly { key: EnemyKey }[]): void {
   const kinds = new Set(spawns.map(s => monsterKind(s.key)).filter((k): k is MonsterKind => !!k).map(ownArt));
+  if (kinds.has('corrosion-executioner') || kinds.has('frost-mane') || kinds.has('swamp-lurker')) preloadBossImpact(scene);
   for (const kind of kinds) {
     if (kind === 'river-fish-hunter') {
       for (const { key, url } of RIVER_SHEETS) if (!scene.textures.exists(key)) scene.load.image(key, url);
