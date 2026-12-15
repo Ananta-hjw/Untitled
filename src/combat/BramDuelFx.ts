@@ -4,6 +4,7 @@
 import Phaser from 'phaser';
 import { VERTICAL_SPEED_RATIO } from '../config';
 
+const INK = 0x101318;
 const BLADE = 0xe9eef2;
 const EDGE = 0xfff4c8;
 
@@ -23,28 +24,42 @@ export class BramDuelFx {
   }
 
   /**
-   * 반달 칼빛: 몸 앞 반원을 휩쓴다. t는 0(예비 동작이 끝난 순간)부터 1(되돌림 끝)까지,
-   * 앞 40%는 휘두르기(칼빛이 자라난다), 뒤는 사라짐.
+   * 반달 칼빛: 짙은 흑철 먹선 위에 날카로운 강철 반달 호와 불꽃 파편.
+   * t는 0(예비 동작이 끝난 순간)부터 1(되돌림 끝)까지, 앞 40%는 휘두르기, 뒤는 사라짐.
    */
   slash(x: number, y: number, height: number, aim: { x: number; y: number }, t: number, side: 1 | -1, reach: number): void {
     const g = this.g.clear().setDepth(y + 2);
     if (t < 0 || t >= 1) return;
-    const swing = Math.min(1, t / 0.4);
-    const fade = t < 0.4 ? 1 : 1 - (t - 0.4) / 0.6;
+    const swing = Math.min(1, t / 0.36);
+    const fade = t < 0.36 ? 1 : 1 - (t - 0.36) / 0.64;
     const base = Math.atan2(aim.y, aim.x);
-    const from = base - side * 1.25, to = from + side * 2.5 * swing;
+    const from = base - side * 1.28, to = from + side * 2.56 * swing;
     const cy = y - height * 0.45;
     const steps = 14;
     const outer: Phaser.Math.Vector2[] = [], inner: Phaser.Math.Vector2[] = [];
+    const inkOut: Phaser.Math.Vector2[] = [], inkIn: Phaser.Math.Vector2[] = [];
     for (let i = 0; i <= steps; i++) {
       const a = from + (to - from) * (i / steps);
       const thick = Math.sin((i / steps) * Math.PI);
-      const r0 = reach * 0.55, r1 = reach * (0.75 + 0.25 * thick);
-      outer.push(new Phaser.Math.Vector2(x + Math.cos(a) * r1, cy + Math.sin(a) * r1 * VERTICAL_SPEED_RATIO));
-      inner.push(new Phaser.Math.Vector2(x + Math.cos(a) * r0, cy + Math.sin(a) * r0 * VERTICAL_SPEED_RATIO));
+      const r0 = reach * 0.56, r1 = reach * (0.76 + 0.26 * thick);
+      const cos = Math.cos(a), sin = Math.sin(a) * VERTICAL_SPEED_RATIO;
+      outer.push(new Phaser.Math.Vector2(x + cos * r1, cy + sin * r1));
+      inner.push(new Phaser.Math.Vector2(x + cos * r0, cy + sin * r0));
+      inkOut.push(new Phaser.Math.Vector2(x + cos * (r1 + 4), cy + sin * (r1 + 4)));
+      inkIn.push(new Phaser.Math.Vector2(x + cos * (r0 - 3), cy + sin * (r0 - 3)));
     }
-    g.fillStyle(BLADE, 0.42 * fade).fillPoints([...outer, ...inner.reverse()], true);
-    g.lineStyle(3, EDGE, 0.9 * fade).strokePoints(outer, false);
+    g.fillStyle(INK, 0.55 * fade).fillPoints([...inkOut, ...inkIn.reverse()], true);
+    g.fillStyle(BLADE, 0.62 * fade).fillPoints([...outer, ...inner.reverse()], true);
+    g.lineStyle(2.8, EDGE, 0.95 * fade).strokePoints(outer, false);
+    const spark = Math.max(0, (t - 0.12) / 0.88);
+    if (spark > 0) {
+      for (let i = 0; i < 4; i++) {
+        const a = to - side * i * 0.22;
+        const r = reach * (0.95 + 0.28 * spark);
+        const sx = x + Math.cos(a) * r, sy = cy + Math.sin(a) * r * VERTICAL_SPEED_RATIO;
+        g.lineStyle(2, EDGE, 0.85 * fade).lineBetween(sx, sy, sx + Math.cos(a) * 14, sy + Math.sin(a) * 14 * VERTICAL_SPEED_RATIO);
+      }
+    }
   }
 
   /** 받아치기: 브람의 방어 자세 위 칼날 끝이 번뜩인다. caught면 막아 낸 순간의 불꽃과 호광 */
