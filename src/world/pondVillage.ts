@@ -55,7 +55,7 @@ export const POND_FIRE: Point = { x: 1010, y: 1290 };
 /** 교단의 땅으로 꺾어 드는 남동쪽 첫 갈림길 (3장의 끝) */
 export const SOUTHEAST_FORK: Point = { x: 3150, y: 2060 };
 /** 정원지기와 싸우는 결계: 연못 남쪽 앞마당. 위쪽 끝이 연못 기슭에 닿는다. */
-export const GARDEN_ARENA = { x: 1900, y: 1200, rx: 560, ry: 310 } as const;
+export const GARDEN_ARENA = { x: 1900, y: 1280, rx: 728, ry: 403 } as const;
 /** 정원지기가 연못에서 솟아오르는 자리 (연못 남동쪽 기슭) */
 export const GARDENER_RISE: Point = { x: 1900, y: 1010 };
 

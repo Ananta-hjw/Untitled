@@ -11,6 +11,9 @@ import { HOUND_BREATH } from '../src/combat/monsterTypes.ts';
 import { mapLength } from '../src/world/mapScale.ts';
 import { PLAYER_SPAWN } from '../src/world/villageLayout.ts';
 import { QUESTS, serializeQuests } from '../src/story/quests.ts';
+import { bossPractice, practiceQuests } from '../src/story/bossPractice.ts';
+import { ARENA_POSTS } from '../src/story/arenaPosts.ts';
+import { BEAR_ARENA } from '../src/world/frostRidgeRoad.ts';
 import { CHAPTER_CARD_IDS } from '../src/story/chapterCards.ts';
 import { FIGHT_GUIDES, LESSONS, RANGE_HINTS } from '../src/story/tutorial.ts';
 import { VILLAGE_EDGE, VILLAGE_GATES, WALL_HALF_WIDTH, WALL_INNER_LEFT, WALL_INNER_RIGHT } from '../src/world/villagePerimeter.ts';
@@ -8733,6 +8736,11 @@ test('3장 메인 3: 연못골에서 카야가 손님으로 함께 싸우고, �
         .every(name => s.children.getByName(name).frame.name.endsWith('-closed'))
         && !s.children.getByName('pond-flood-water').visible && !s.children.getByName('pond-flood-growth').visible;
       const risen = { boss: boss.midBoss, arena: !!s.arena, kayaInArena: !!s.companion?.visible };
+      // 결계 안의 카야는 시온을 따라다니지 않고 서쪽 물가의 자리를 지킨다.
+      const post = { x: 1400, y: 1150 }; // ARENA_POSTS.kaya['undying-gardener']
+      for (let i = 0; i < 200; i++) { s.player.placeAt(post.x + 950, post.y + 230); step(1); }
+      const kaya = s.companion;
+      const kayaPost = { fromPost: Math.round(Math.hypot(kaya.x - post.x, kaya.y - post.y)), fromHero: Math.round(Math.hypot(kaya.x - s.player.x, kaya.y - s.player.y)) };
       boss.character.hp = Math.floor(boss.character.maxHp * 0.45);
       step(40);
       const phaseTwo = { phase: boss.phase, creepers: s.enemies.filter(e => e.kind === 'pondweed-creeper' && e.character.alive).length };
@@ -8740,11 +8748,12 @@ test('3장 메인 3: 연못골에서 카야가 손님으로 함께 싸우고, �
       s.allyStrike(s.companion, boss, boss.character.hp * 10, s.now);
       step(4);
       const quest = s.quests['undying-garden'];
-      return { risen, phaseTwo, drained,
+      return { risen, kayaPost, phaseTwo, drained,
         after: { boss: !!s.boss, fenced: s.arenaClosed, creepers: s.enemies.filter(e => e.kind === 'pondweed-creeper' && e.character.alive).length,
           step: quest.step, bronze: (s.inventory.items['bronze-ingot'] ?? 0) - bronzeBefore } };
     })()`);
     assert.deepEqual(fight.risen, { boss: 'undying-gardener', arena: true, kayaInArena: true }, '앞마당에 들어서면 정원지기가 일어서고 카야는 결계 안에 남는다');
+    assert.ok(fight.kayaPost.fromPost < 120 && fight.kayaPost.fromHero > 500, `카야는 시온을 따라다니지 않고 물가 자리를 지킨다 ${JSON.stringify(fight.kayaPost)}`);
     assert.equal(fight.drained, true, '수문 셋이 닫히면 골목의 물과 꽃 레이어가 걷힌다');
     assert.equal(fight.phaseTwo.phase, 2);
     assert.ok(fight.phaseTwo.creepers >= 2, `2페이즈에 덩굴이가 기어 올라온다 (${fight.phaseTwo.creepers})`);
@@ -9232,6 +9241,172 @@ test('서리갈기 곰은 떨어진 자리에서 파고들며 연계로 치고, 
   assert.ok(result.landed <= 140, `일격이 끝난 거리 ${result.landed}`);
   assert.equal(result.swept, 1, '붙어서 두들기면 휩쓸기로 쳐낸다');
   assert.ok(result.ring && result.start);
+});
+
+test('정원지기는 기술 사이에 채찍 연계를 치며 미끄러져 들어오고, 붙어서 두들기면 채찍을 휘돌린다', { timeout: 120000 }, async () => {
+  await load('frost-ridge-road');
+  const result = await evaluate(`(async () => {
+    const s = __game.scene.getScene('game');
+    const { Enemy } = await import('/src/combat/Enemy.ts');
+    for (const e of s.enemies) e.kill();
+    s.enemies.length = 0;
+    const hero = s.player;
+    hero.maxHp = 999999; hero.hp = 999999;
+    const boss = new Enemy(s, 'undying-gardener', hero.x + 420, hero.y + 40, 18, false, 'undying-gardener');
+    // 첫 상처의 회복 시도는 따로 검사한다: 여기서는 연계와 휩쓸기만 본다.
+    boss.healUsed = true;
+    s.enemies.push(boss);
+    let t = performance.now();
+    const step = () => { hero.hp = hero.maxHp; t += 16; __game.step(t, 16); };
+    // 1) 기술을 쓸 수 있어도 먼저 연계를 친다: 떨어진 자리에서 물살을 타고 파고든다.
+    for (let i = 0; i < 20 && boss.state !== 'windup' && boss.state !== 'garden'; i++) step();
+    const opener = { state: boss.state, pose: boss.strikePose, from: Math.round(boss.character.x - hero.x) };
+    for (let i = 0; i < 120 && boss.state === 'windup'; i++) step();
+    const landed = Math.round(Math.hypot(boss.character.x - hero.x, boss.character.y - hero.y));
+    // 2) 연계가 끝나면 이제 제 기술(물방울 비)을 쓴다.
+    let skill;
+    for (let i = 0; i < 400 && !skill; i++) { step(); skill = boss.gardenCast?.skill; }
+    for (let i = 0; i < 400 && boss.state === 'garden'; i++) step();
+    // 3) 빈틈에 붙어서 연달아 맞히면 몸 둘레로 채찍을 휘돌린다.
+    for (let i = 0; i < 200 && (boss.state === 'windup' || boss.chainPending); i++) step();
+    let swept = 0;
+    for (let i = 0; i < 200 && !swept; i++) {
+      if (boss.state !== 'windup' && boss.state !== 'garden' && i % 10 === 0) boss.character.hp -= 5;
+      hero.placeAt(boss.character.x - 130, boss.character.y);
+      step();
+      if (boss.strikePose === 'sweep') swept++;
+    }
+    return { opener, landed, skill, swept };
+  })()`);
+  assert.equal(result.opener.state, 'windup', '기술보다 연계를 먼저 친다');
+  assert.equal(result.opener.pose, 'rush', '멀리서는 미끄러져 들어오는 연계로 연다');
+  assert.ok(result.opener.from >= 380, `연계를 시작한 거리 ${result.opener.from}`);
+  assert.ok(result.landed <= 170, `일격이 끝난 거리 ${result.landed}`);
+  assert.equal(result.skill, 'rain', '연계를 친 뒤에는 제 기술을 쓴다');
+  assert.equal(result.swept, 1, '붙어서 두들기면 휘돌려 쳐낸다');
+});
+
+test('서리갈기 곰과 싸울 때 브람은 시온을 따라다니지 않고 식량 수레 앞을 막는다', { timeout: 120000 }, async () => {
+  await load('frost-ridge-road');
+  const stash = await evaluate(`__saves.getItem('untitled-rpg.quests')`);
+  try {
+    const quests = serializeQuests(practiceQuests(bossPractice('frost-mane')));
+    await evaluate(`__saves.setItem('untitled-rpg.quests', ${JSON.stringify(quests)}); true`);
+    await load('frost-ridge-road');
+    const post = ARENA_POSTS.bram['frost-mane'];
+    const result = await evaluate(`(() => {
+      const game = window.__game, s = game.scene.getScene('game');
+      let time = performance.now();
+      const step = (n, dt = 25) => { for (let i = 0; i < n; i++) { game.headlessStep(time += dt, dt); s.player.hp = s.player.maxHp; } };
+      s.player.placeAt(${BEAR_ARENA.x}, ${BEAR_ARENA.y});
+      for (let i = 0; i < 240 && !s.boss; i++) step(1);
+      if (!s.boss) return { boss: false };
+      // 시온은 결계 서쪽 끝에서 싸운다. 곰이 쫓아오는 동안 브람은 수레 앞을 지킨다.
+      const posts = [];
+      for (let i = 0; i < 240; i++) {
+        s.player.placeAt(${BEAR_ARENA.x - 560}, ${BEAR_ARENA.y + 60});
+        if (s.boss.state === 'bear') s.boss.character.placeAt(${BEAR_ARENA.x - 420}, ${BEAR_ARENA.y + 60});
+        step(1);
+      }
+      const bram = s.companion;
+      return { boss: s.boss.midBoss, companion: s.companionId, visible: bram.visible,
+        fromPost: Math.round(Math.hypot(bram.x - ${post.x}, bram.y - ${post.y})),
+        fromHero: Math.round(Math.hypot(bram.x - s.player.x, bram.y - s.player.y)) };
+    })()`);
+    assert.equal(result.boss, 'frost-mane');
+    assert.equal(result.companion, 'bram');
+    assert.ok(result.visible && result.fromPost < 120 && result.fromHero > 600, `브람은 수레 앞을 지킨다 ${JSON.stringify(result)}`);
+  } finally {
+    await evaluate(`(() => { const v = ${JSON.stringify(stash)}; if (v === null) __saves.removeItem('untitled-rpg.quests'); else __saves.setItem('untitled-rpg.quests', v); return true; })()`);
+  }
+});
+
+test('진흙 아가리는 떨어져 있으면 물대포·파고들기를 쓰고, 코앞에서는 물어뜯고, 붙어서 두들기면 몸부림쳐 쳐낸다', { timeout: 120000 }, async () => {
+  await load('reed-swamp');
+  const result = await evaluate(`(async () => {
+    const s = __game.scene.getScene('game');
+    const { Enemy } = await import('/src/combat/Enemy.ts');
+    for (const e of s.enemies) e.kill();
+    s.enemies.length = 0;
+    const hero = s.player;
+    hero.maxHp = 999999; hero.hp = 999999;
+    // 주인공을 아가리 곁으로 계속 옮기므로 지도 출구에 닿아도 넘어가지 않게 한다.
+    s.checkExit = () => {};
+    let t = performance.now();
+    const step = () => { hero.hp = hero.maxHp; t += 16; __game.step(t, 16); };
+    const spawn = (gap) => {
+      const maw = new Enemy(s, 'swamp-lurker', hero.x + gap, hero.y, 13, false, 'swamp-maw');
+      s.enemies.push(maw);
+      return maw;
+    };
+    const firstAttack = (maw, gap) => {
+      for (let i = 0; i < 200 && maw.state !== 'windup'; i++) { hero.placeAt(maw.character.x - gap, maw.character.y); step(); }
+      return { state: maw.state, pose: maw.strikePose ?? 'jet' };
+    };
+    // 1) 코앞(110px)에서는 물어뜯기 연계
+    const maw = spawn(110);
+    const bite = firstAttack(maw, 110);
+    for (let i = 0; i < 300 && (maw.state === 'windup' || maw.chainPending); i++) step();
+    // 2) 빈틈에 붙어서 두들기면 몸부림으로 쳐낸다.
+    let swept = 0;
+    for (let i = 0; i < 300 && !swept; i++) {
+      if (maw.state !== 'windup' && i % 10 === 0) maw.character.hp -= 5;
+      hero.placeAt(maw.character.x - 120, maw.character.y);
+      step();
+      if (maw.strikePose === 'sweep') swept++;
+    }
+    for (let i = 0; i < 300 && (maw.state === 'windup' || maw.chainPending); i++) step();
+    // 3) 떨어져(240px) 있으면 물어뜯지 않고 원래대로 물대포를 뱉거나 진흙 속으로 파고든다.
+    let far;
+    for (let i = 0; i < 600 && !far; i++) {
+      hero.placeAt(maw.character.x + 240, maw.character.y);
+      step();
+      if (maw.state === 'dive') far = 'dive';
+      else if (maw.state === 'windup') far = maw.strikePose ?? 'jet';
+    }
+    return { far, bite, swept };
+  })()`);
+  assert.ok(result.far === 'jet' || result.far === 'dive', `떨어져 있으면 물대포나 파고들기 (${result.far})`);
+  assert.deepEqual(result.bite, { state: 'windup', pose: 'bite' }, '코앞에서는 물어뜯는다');
+  assert.equal(result.swept, 1, '붙어서 두들기면 몸부림쳐 쳐낸다');
+});
+
+test('부식의 집행자는 돌진을 그대로 쓰고, 돌진 뒤 빈틈에 붙어서 두들기면 칼날을 휘둘러 쳐낸다', { timeout: 120000 }, async () => {
+  await load('frost-ridge-road');
+  const result = await evaluate(`(async () => {
+    const s = __game.scene.getScene('game');
+    const { Enemy } = await import('/src/combat/Enemy.ts');
+    for (const e of s.enemies) e.kill();
+    s.enemies.length = 0;
+    const hero = s.player;
+    hero.maxHp = 999999; hero.hp = 999999;
+    const boss = new Enemy(s, 'corrosion-executioner', hero.x + 380, hero.y, 7, true);
+    s.enemies.push(boss);
+    let t = performance.now();
+    const step = () => { hero.hp = hero.maxHp; t += 16; __game.step(t, 16); };
+    // 1) 처음 공격은 여전히 돌진이다 (휘두르기가 아니다).
+    for (let i = 0; i < 200 && boss.state !== 'windup'; i++) step();
+    const opener = { state: boss.state, pose: boss.strikePose ?? 'charge' };
+    let charged = false;
+    for (let i = 0; i < 400 && (boss.state === 'windup' || boss.chainPending); i++) { step(); charged ||= boss.chargingNow(s.now); }
+    // 2) 돌진이 끝난 빈틈에 붙어서 두들기면 몸 둘레를 휘두른다.
+    let swept = 0, sweepCharging = false;
+    for (let i = 0; i < 400 && !swept; i++) {
+      if (boss.state !== 'windup' && boss.state !== 'roar' && i % 10 === 0) boss.character.hp -= 3;
+      hero.placeAt(boss.character.x - 120, boss.character.y);
+      step();
+      if (boss.strikePose === 'sweep') { swept++; sweepCharging = boss.chargingNow(s.now); }
+    }
+    const before = { x: Math.round(boss.character.x), y: Math.round(boss.character.y) };
+    for (let i = 0; i < 80 && boss.strikePose === 'sweep'; i++) { hero.placeAt(boss.character.x - 120, boss.character.y); step(); }
+    const moved = Math.round(Math.hypot(boss.character.x - before.x, boss.character.y - before.y));
+    return { opener, charged, swept, sweepCharging, moved };
+  })()`);
+  assert.deepEqual(result.opener, { state: 'windup', pose: 'charge' });
+  assert.ok(result.charged, '돌진은 몸이 실제로 달린다');
+  assert.equal(result.swept, 1, '붙어서 두들기면 휘둘러 쳐낸다');
+  assert.equal(result.sweepCharging, false, '휘두르기는 돌진이 아니다');
+  assert.ok(result.moved <= 10, `휘두르는 동안 제자리에서 버틴다 (${result.moved}px)`);
 });
 
 test('눈보라 고개와 하얀 샘 갈림길 원화가 퀘스트 단계에 맞춰 나온다', { timeout: 150000 }, async () => {

@@ -19,7 +19,7 @@ test('트인 곳에 선 주인공은 고리 안쪽에 들고, 고리 안 바닥�
 test('집 바로 옆에 서도 고리가 집을 덮지 않도록 100% 트인 쪽으로 옮겨진다', () => {
   const hero = { x: 1200, y: 950 };
   const arena = chooseArena(hero, bounds, open);
-  assert.equal(arenaOpenness(arena.x, arena.y, open), 1, '집 모서리를 끼지 않고 100% 트인 자리를 고른다');
+  assert.equal(arenaOpenness(arena.x, arena.y, open, arena.rx, arena.ry), 1, '집 모서리를 끼지 않고 100% 트인 자리를 고른다');
   assert.ok(arena.x > hero.x || arena.y > hero.y, '집에서 멀어지는 쪽');
   assert.ok(insideArena(arena, hero.x, hero.y), '주인공은 여전히 고리 안');
 });
@@ -30,8 +30,20 @@ test('실제 로웬 북쪽 맵에서도 남쪽 길목·집 옆 어디서 열어�
   const mapOpen = (x, y) => walkable(map, x, y, obs) && !findExit(map, x, y);
   for (const hero of [{ x: 1305, y: 1183 }, { x: 1534, y: 1800 }, { x: 1534, y: 1920 }, { x: 950, y: 1100 }]) {
     const arena = chooseArena(hero, map.bounds, mapOpen);
-    assert.equal(arenaOpenness(arena.x, arena.y, mapOpen), 1, `hero=(${hero.x},${hero.y}) -> arena=(${arena.x},${arena.y})`);
+    assert.equal(arenaOpenness(arena.x, arena.y, mapOpen, arena.rx, arena.ry), 1, `hero=(${hero.x},${hero.y}) -> arena=(${arena.x},${arena.y})`);
   }
+});
+
+test('결계는 예전(560×310)보다 30% 넓고, 트인 곳이 모자라는 좁은 맵에서만 예전 크기까지 줄인다', () => {
+  assert.deepEqual([ARENA.rx, ARENA.ry], [728, 403]);
+  const wide = { left: 0, top: 0, right: 4000, bottom: 3000 };
+  const open = chooseArena({ x: 2000, y: 1500 }, wide, () => true);
+  assert.deepEqual([open.rx, open.ry], [ARENA.rx, ARENA.ry], '넓은 곳에서는 제 크기');
+  const map = MAPS['village-north'];
+  const obs = mapObstacles(map);
+  const mapOpen = (x, y) => walkable(map, x, y, obs) && !findExit(map, x, y);
+  const arena = chooseArena({ x: 1305, y: 1183 }, map.bounds, mapOpen);
+  assert.ok(arena.rx >= 560 && arena.rx <= ARENA.rx && Math.abs(arena.rx / arena.ry - ARENA.rx / ARENA.ry) < 1e-9);
 });
 
 test('고리 밖의 주인공은 중심 쪽으로 밀려 들어오고, 안쪽에 들면 더 밀리지 않는다', () => {

@@ -34,9 +34,8 @@ export const COMBO_PATTERNS: Partial<Record<MonsterKind, readonly ComboPattern[]
   'ashen-hound': [[420, 320], [420, 300, 520]],
   // 4장: 서리 늑대는 두 번, 또는 세 번 빠르게 이어 문다.
   'frost-wolf': [[400, 300], [400, 300, 300]],
-  // 4장 중간 보스 서리갈기 곰의 연타는 보스 연계(combat/bossMoves.ts)가 맡는다.
+  // 4장 중간 보스 서리갈기 곰과 3장 정원지기의 연타는 보스 연계(combat/bossMoves.ts)가 맡는다.
   // 3장 보스 정원지기의 물줄기 채찍: 두세 번 이어 친다(셋째 타는 늦게). 막기와 저스트 회피 연습의 중심.
-  'undying-gardener': [[760, 540], [760, 520, 700]],
   // 흐르듯 세 번 이어 치거나, 한 번 치고 길게 숨을 들였다 친다.
   'mist-phantom': [[440, 340, 340], [440, 540]],
   // 무거운 한 방, 또는 한 방 뒤 더 무거운 지연 타.

@@ -21,12 +21,12 @@ export const OVERTURNED_CART = { x: 1500, y: 780, width: 300 } as const;
 /** 뒤집힌 수레가 막는 자리 */
 export const OVERTURNED_CART_FOOTPRINT = { x: OVERTURNED_CART.x, y: OVERTURNED_CART.y - 30, rx: 130, ry: 42 } as const;
 /** 브람과 맞서는 결계: 뒤집힌 수레 아래 눈밭. 맵의 다른 소품이 들지 않게 비워 둔다. */
-export const DUEL_ARENA = { x: 1500, y: 1170, rx: 560, ry: 310 } as const;
+export const DUEL_ARENA = { x: 1500, y: 1210, rx: 728, ry: 403 } as const;
 /**
  * 식량 수레를 노린 짐승과 싸우는 결계: 행렬의 앞(동쪽). 식량 수레(FOOD_CART)가 결계의 오른쪽 위 안쪽에 든다:
  * 곰이 수레로 달려들면 시온이나 브람이 그 앞을 막아야 한다(combat/frostMane.ts).
  */
-export const BEAR_ARENA = { x: 2700, y: 1420, rx: 560, ry: 310 } as const;
+export const BEAR_ARENA = { x: 2660, y: 1360, rx: 728, ry: 403 } as const;
 /** 곰이 솟아오르는 자리: 결계의 왼쪽 아래 (수레와 마주 본다) */
 export const BEAR_RISE: Point = { x: BEAR_ARENA.x - 250, y: BEAR_ARENA.y + 170 };
 /** 행렬의 식량 수레 (짐승이 노린다) */

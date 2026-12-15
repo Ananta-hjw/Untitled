@@ -9,9 +9,9 @@ import { insideEllipse } from './bossPattern.ts';
  * 보스는 고리 안에서 주인공의 반대편에 내려앉는다. 보스를 쓰러뜨리면 결계가 걷히고 물러났던 병사들이 돌아온다.
  */
 export const ARENA = {
-  /** 고리의 가로·세로 반지름 (바닥 원근이라 세로가 짧다. 고속 보스 돌진에 맞춰 넉넉하게 잡는다) */
-  rx: 560,
-  ry: 310,
+  /** 고리의 가로·세로 반지름 (바닥 원근이라 세로가 짧다. 보스가 물러서고 돌며 거리를 재도록 처음 560×310보다 30% 넓다) */
+  rx: 728,
+  ry: 403,
   /** 완전히 트인 자리가 없을 때 차선으로 허용하는 열린 바닥 몫 */
   minOpen: 0.9,
   /** 주인공이 이만큼(반지름 비율) 안쪽에 있어야 "고리 안"으로 친다 (테두리에 붙어 시작하지 않게) */
@@ -19,7 +19,9 @@ export const ARENA = {
   /** 밖에서 밀려 들어오는 주인공은 이만큼 안쪽까지 들어온다 */
   pushInner: 0.6,
   /** 경고 동안 안개가 주인공을 안쪽으로 미는 빠르기 (px/s) */
-  pushSpeed: 300,
+  pushSpeed: 390,
+  /** 맵이 좁아 제 크기로 트인 자리가 없을 때 차례로 줄여 볼 크기 (마지막은 예전 560×310) */
+  fitScales: [1, 0.9, 0.8, 560 / 728],
   /** 후보 중심을 찍는 간격 */
   gridStep: 40,
   /** 보스가 내려앉는 자리: 중심에서 주인공 반대쪽으로 반지름의 이만큼 */
@@ -66,14 +68,27 @@ export function arenaOpenness(x: number, y: number, open: (x: number, y: number)
  * 결계 중심을 고른다.
  * 1) 고리 전체가 100% 열려 있는(건물 벽·나무·출구와 겹치지 않는) 후보를 최우선으로 고른다.
  * 2) 그 안에서 주인공이 heroInner 안쪽에 드는 가장 가까운 자리, 없으면 가장 가까운 100% 열린 자리.
- * 3) 맵이 좁아 100% 열린 자리가 전혀 없을 때만 minOpen 이상 후보(inner → nearest)로 내린다.
+ *    맵이 좁아 제 크기로는 그런 자리가 없으면 고리를 fitScales 차례로 줄여 다시 찾는다 (주인공이 드는 자리를 먼저).
+ * 3) 어느 크기로도 100% 열린 자리가 없을 때만 제 크기의 minOpen 이상 후보(inner → nearest)로 내린다.
  */
 export function chooseArena(hero: Point, bounds: Box, open: (x: number, y: number) => boolean): Arena {
-  const { rx, ry, gridStep } = ARENA;
+  const found = ARENA.fitScales.map((scale) => searchArena(hero, bounds, open, ARENA.rx * scale, ARENA.ry * scale));
+  const clean = found.find((f) => f.cleanInner)?.cleanInner
+    ?? found.find((f) => f.cleanNearest)?.cleanNearest;
+  if (clean) return clean;
+  const full = found[0];
+  return full.inner ?? full.nearest ?? { x: hero.x, y: hero.y, rx: ARENA.rx, ry: ARENA.ry };
+}
+
+interface ArenaSearch { cleanInner?: Arena; cleanNearest?: Arena; inner?: Arena; nearest?: Arena }
+
+function searchArena(hero: Point, bounds: Box, open: (x: number, y: number) => boolean, rx: number, ry: number): ArenaSearch {
+  const { gridStep } = ARENA;
   const minX = bounds.right - bounds.left >= rx * 2 ? bounds.left + rx : bounds.left + rx * 0.5;
   const maxX = bounds.right - bounds.left >= rx * 2 ? bounds.right - rx : bounds.right - rx * 0.5;
   const minY = bounds.bottom - bounds.top >= ry * 2 ? bounds.top + ry : bounds.top + ry * 0.5;
   const maxY = bounds.bottom - bounds.top >= ry * 2 ? bounds.bottom - ry : bounds.bottom - ry * 0.5;
+  const samples = arenaSamples(rx, ry);
 
   let cleanInner: { p: Point; d: number } | undefined;
   let cleanNearest: { p: Point; d: number } | undefined;
@@ -83,7 +98,7 @@ export function chooseArena(hero: Point, bounds: Box, open: (x: number, y: numbe
   for (let y = minY; y <= maxY; y += gridStep) {
     for (let x = minX; x <= maxX; x += gridStep) {
       if (!open(x, y)) continue;
-      const ratio = arenaOpenness(x, y, open);
+      const ratio = samples.filter((s) => open(x + s.x, y + s.y)).length / samples.length;
       if (ratio < ARENA.minOpen) continue;
       // 가로·세로 반지름이 달라 바닥 원근 거리로 잰다.
       const d = Math.hypot((hero.x - x) / rx, (hero.y - y) / ry);
@@ -95,8 +110,8 @@ export function chooseArena(hero: Point, bounds: Box, open: (x: number, y: numbe
       if (d <= ARENA.heroInner && (!inner || d < inner.d)) inner = { p: { x, y }, d };
     }
   }
-  const p = (cleanInner ?? cleanNearest ?? inner ?? nearest)?.p ?? hero;
-  return { x: p.x, y: p.y, rx, ry };
+  const arena = (c?: { p: Point }): Arena | undefined => c && { x: c.p.x, y: c.p.y, rx, ry };
+  return { cleanInner: arena(cleanInner), cleanNearest: arena(cleanNearest), inner: arena(inner), nearest: arena(nearest) };
 }
 
 /** 고리 밖(또는 테두리 가까이)의 주인공을 중심 쪽으로 distance만큼 민다. pushInner 안쪽이면 그대로. */

@@ -291,9 +291,10 @@ export class Enemy {
       this.bearMark = scene.add.graphics().setDepth(-40);
       this.bearGround = scene.add.image(0, 0, BEAR_GROUND.slam).setDepth(-41).setVisible(false).setName('bear-ground-effect');
     }
-    this.moves = bossMovesFor(midBoss);
-    if (this.moves) this.strikeFx = new BossStrikeFx(scene);
     this.kind = monsterKind(key);
+    // 보스 연계(bossMoves.ts): 중간 보스는 id로, 1장 보스는 몬스터 종류로 찾는다.
+    this.moves = bossMovesFor(midBoss, boss ? this.kind : undefined);
+    if (this.moves) this.strikeFx = new BossStrikeFx(scene);
     if (this.kind === 'stone-sentry') this.patrolHome = { x, y };
     if (this.kind === 'river-fish-hunter') this.waterline = { x, y };
     if (this.kind === 'swamp-lurker') this.waterJet = new SwampWaterJet(scene, midBoss === 'swamp-maw');
@@ -404,10 +405,11 @@ export class Enemy {
     }
     if (this.waterJet && c.sprite instanceof MonsterSprite) {
       if (playerNear && c.sprite.swampConcealed) c.sprite.setMovement(dx, dy);
-      const transitioning = c.sprite.setSwampBurrowed((this.state === 'wander' && !playerNear)
-        || (this.state === 'footwork' && this.footwork?.move === 'sink'));
+      const sinking = this.state === 'footwork' && this.footwork?.move === 'sink';
+      const transitioning = c.sprite.setSwampBurrowed((this.state === 'wander' && !playerNear) || sinking);
       c.setConcealed(c.sprite.swampConcealed);
-      if (transitioning) {
+      // 숨은 상태는 가라앉아 있는 내내 이어지므로, 거리 재기로 가라앉은 동안에는 멈추지 않고 진흙 속을 옮겨 간다.
+      if (transitioning && !sinking) {
         c.setMotion(false);
         return;
       }
@@ -457,7 +459,7 @@ export class Enemy {
         }
         // 정원지기: 쉴 차례가 아니면 물방울 비·물기둥·비 장막, 첫 상처 때는 회복 시도(undyingGardener.ts). 아니면 채찍으로 붙는다.
         if (this.midBoss === 'undying-gardener' && opponent.alive) {
-          const skill = nextGardenSkill({ phase: this.phase, distance: Math.hypot(dx, dy), now: time, readyAt: this.gardenReadyAt,
+          const skill = this.waitsForString ? undefined : nextGardenSkill({ phase: this.phase, distance: Math.hypot(dx, dy), now: time, readyAt: this.gardenReadyAt,
             healUsed: this.healUsed, hpRatio: c.hp / c.maxHp, downpourUntil: this.downpourUntil, downpourReadyAt: this.downpourReadyAt,
             last: this.gardenLast });
           if (skill) {
@@ -475,7 +477,7 @@ export class Enemy {
           const cart = this.cartGoal;
           // 수레 한가운데는 수레 장애물 안이라, 수레 앞에서 멈출 자리까지 길이 트였는지 본다.
           const stop = cart ? cartStop(c, cart) : undefined;
-          const skill = this.bearWaitsForString ? undefined : nextBearSkill({ now: time, readyAt: this.bearReadyAt, hpRatio: c.hp / c.maxHp, roared: this.roared,
+          const skill = this.waitsForString ? undefined : nextBearSkill({ now: time, readyAt: this.bearReadyAt, hpRatio: c.hp / c.maxHp, roared: this.roared,
             distance: Math.hypot(dx, dy), cartReadyAt: this.cartReadyAt,
             cartOpen: !!cart && !!stop && cartFar(c, cart) && area.hasClearPath(c.x, c.y, stop.x, stop.y) });
           if (skill) {
@@ -486,7 +488,8 @@ export class Enemy {
         // 연계가 있는 보스(bossMoves.ts): 첫 타가 닿는 거리면 안광과 함께 파고들어 친다. 아직 멀면 다가간다.
         if (this.moves && opponent.alive) {
           if (this.tryPunish(time, dx, dy)) break;
-          const string = area.hasClearPath(c.x, c.y, opponent.x, opponent.y)
+          // 연계가 없는 보스(집행자)는 고르지 않는다: 난수를 쓰지 않아야 전투 재생이 그대로다.
+          const string = this.moves.strings.length && area.hasClearPath(c.x, c.y, opponent.x, opponent.y)
             ? pickBossString(this.moves, Math.hypot(dx, dy), Math.random()) : undefined;
           if (string) {
             this.beginBossString(time, string, dx, dy);
@@ -514,8 +517,10 @@ export class Enemy {
         if (this.kind === 'channel-keeper') this.keeperRoll = keeperRolls(this.keeperAttacks);
         const ranged = this.shooting || this.waterJet !== undefined;
         const charge = this.charging;
-        const inRange = this.moves ? false : ranged ? Math.hypot(dx, dy) <= (this.waterJet ? SWAMP_JET.attackRange : this.kind === 'channel-keeper' ? CHANNEL_KEEPER.cannonRange : 350) && area.hasClearPath(c.x, c.y, opponent.x, opponent.y)
+        // 연계가 있는 보스는 근접 연타 대신 연계를 쓴다(위). 물대포·돌진은 그대로 쓴다.
+        const inRange = ranged ? Math.hypot(dx, dy) <= (this.waterJet ? SWAMP_JET.attackRange : this.kind === 'channel-keeper' ? CHANNEL_KEEPER.cannonRange : 350) && area.hasClearPath(c.x, c.y, opponent.x, opponent.y)
           : charge ? Math.hypot(dx, dy) <= this.chargeRange && area.hasClearPath(c.x, c.y, opponent.x, opponent.y)
+          : this.moves ? false
           : this.kind === 'river-fish-hunter' ? Math.hypot(dx, dy) <= 145
           : this.midBoss === 'undying-gardener' ? Math.abs(dx) < GARDENER.whip.rangeX && Math.abs(dy) < GARDENER.whip.rangeY
           : Math.abs(dx) < ENEMY.attackRangeX && Math.abs(dy) < ENEMY.attackRangeY;
@@ -526,6 +531,7 @@ export class Enemy {
           if (this.houndBreath) this.breathReadyAt = time + HOUND_BREATH.cooldownMs;
           // 보스는 1페이즈 2연타(BOSS.chain), 2페이즈 3연타(BOSS.phaseTwoChain) 돌진을 잇달아 한다.
           // 연타를 쓰는 적은 연타 묶음(enemyCombo.ts) 하나를 골라 몰아친다.
+          this.bossString = undefined;
           const pattern = this.boss || this.houndBreath ? undefined : pickCombo(this.kind, Math.random());
           const total = this.boss ? (this.phase === 2 ? BOSS.phaseTwoChain : BOSS.chain) : pattern?.length ?? 1;
           this.comboWindups = pattern;
@@ -596,7 +602,9 @@ export class Enemy {
         break;
 
       case 'footwork':
-        if (this.moves && opponent.alive && (this.tryPunish(time, dx, dy) || this.tryPressOn(time, dx, dy, area))) break;
+        // 진흙 속에 가라앉아 옮기는 동안에는 치지 않는다 (떠오른 뒤에 쫓으며 고른다).
+        if (this.moves && opponent.alive && this.footwork?.move !== 'sink'
+          && (this.tryPunish(time, dx, dy) || this.tryPressOn(time, dx, dy, area))) break;
         this.updateFootwork(time, dt, opponent, area);
         break;
 
@@ -1105,6 +1113,8 @@ export class Enemy {
     this.state = 'garden';
     this.glintShown = false;
     this.gardenLast = skill;
+    this.stringsSinceSkill = 0;
+    this.bossString = undefined;
     if (skill === 'heal') this.healUsed = true;
     this.garden = { skill, step: skill === 'heal' && this.gardenHome ? 'retreat' : skill === 'heal' ? 'channel' : 'cast', at: time };
     c.setMotion(false, dx);
@@ -1757,7 +1767,14 @@ export class Enemy {
 
   /** 잠근 방향으로 몸이 실제로 옮겨 가는 공격인지 (돌진류, 수로지기의 몸 굴리기) */
   private get charging(): boolean {
+    // 연계 타(휩쓸기 포함)는 돌진이 아니다: 제자리에서 몸 둘레를 치거나 lunge만큼 파고든다.
+    if (this.bossString) return false;
     return isCharger(this.kind) || (this.kind === 'channel-keeper' && this.keeperRoll) || this.duelGrab;
+  }
+
+  /** 이번 공격이 물대포인지 (진흙 아가리의 물어뜯기·몸부림 연계 중에는 물대포를 쓰지 않는다) */
+  private get jet(): SwampWaterJet | undefined {
+    return this.bossString ? undefined : this.waterJet;
   }
 
   /** 물방울·물대포를 쏘는 공격인지 (수로지기는 몸 굴리기가 아닐 때) */
@@ -2163,7 +2180,8 @@ export class Enemy {
     }
     this.chargeProgress = 0;
     this.swingCued = false;
-    const base = this.boss ? bossWindupMs(this.phase, this.comboIndex) : (this.houndBreath ? HOUND_BREATH.windupMs : this.comboWindups?.[this.comboIndex] ?? this.stats.windupMs);
+    const base = this.bossString ? this.bossString[this.comboIndex].windupMs
+      : this.boss ? bossWindupMs(this.phase, this.comboIndex) : (this.houndBreath ? HOUND_BREATH.windupMs : this.comboWindups?.[this.comboIndex] ?? this.stats.windupMs);
     // 수로지기의 물대포는 길게 모은다. 공격을 시작할 때마다 물대포와 몸 굴리기를 번갈아 센다.
     const cannon = this.kind === 'channel-keeper' && !this.keeperRoll ? CHANNEL_KEEPER.cannonWindupScale : 1;
     if (this.kind === 'channel-keeper') this.keeperAttacks++;
@@ -2195,7 +2213,7 @@ export class Enemy {
     const windupMs = this.windupMs;
     const strikeAt = windupMs + strikeMs;
     const endAt = strikeAt + returnMs;
-    const immediate = this.waterJet !== undefined || this.charging;
+    const immediate = this.jet !== undefined || this.charging;
     const longTelegraph = this.houndBreath;
     const glintLead = longTelegraph ? BLOCK.unblockableGlintLeadMs
       : (this.boss || !!this.midBoss || this.elite) ? BLOCK.bossGlintLeadMs : BLOCK.glintLeadMs;
@@ -2213,9 +2231,9 @@ export class Enemy {
         this.lungeDist = this.plannedLunge(tdist);
         c.face(this.aim.x);
         if (sprite instanceof MonsterSprite) sprite.setMovement(this.aim.x, this.aim.y);
-        if (this.waterJet && sprite instanceof MonsterSprite) {
+        if (this.jet && sprite instanceof MonsterSprite) {
           const mouth = sprite.swampMouthOffset();
-          this.waterJet.prepare(area, c, { x: c.x + mouth.x, y: c.y + mouth.y }, this.aim.x, this.aim.y, tdist);
+          this.jet.prepare(area, c, { x: c.x + mouth.x, y: c.y + mouth.y }, this.aim.x, this.aim.y, tdist);
         }
       }
     }
@@ -2238,7 +2256,7 @@ export class Enemy {
     }
 
     // 3) 근접 적 전진 스텝(Forward Lunge): 잠근 2D 방향으로 실제 몸을 훅 미끄러뜨려 걷기 날먹 회피를 차단한다.
-    const meleeLunge = !this.houndBreath && !this.waterJet && !this.charging && !this.shooting;
+    const meleeLunge = !this.houndBreath && !this.jet && !this.charging && !this.shooting;
     if (meleeLunge && elapsed >= windupMs) {
       if (this.lungeProgress === 0) {
         this.lungeStartX = c.x;
@@ -2270,11 +2288,12 @@ export class Enemy {
       } else {
         sprite.showAttack(elapsed, windupMs, strikeMs, returnMs);
       }
-      if (this.waterJet) {
-        if (elapsed < windupMs) this.waterJet.warn(elapsed / windupMs);
-        else if (elapsed >= strikeAt) this.waterJet.fade(elapsed - strikeAt, returnMs);
+      const jet = this.jet;
+      if (jet) {
+        if (elapsed < windupMs) jet.warn(elapsed / windupMs);
+        else if (elapsed >= strikeAt) jet.fade(elapsed - strikeAt, returnMs);
         else {
-          const hit = this.waterJet.strike(elapsed - windupMs, strikeMs);
+          const hit = jet.strike(elapsed - windupMs, strikeMs);
           if (hit && !this.strikeLanded) {
             this.lastStrikeAt = time;
             this.strikeLanded = onStrike(this, hit) === true;
@@ -2331,7 +2350,7 @@ export class Enemy {
       const p = 1 - (1 - Math.min(1, (elapsed - strikeAt) / returnMs)) ** 2;
       sprite.setPosition(this.aim.x * 18 * (1 - p), this.aim.y * 18 * (1 - p)).setScale(0.9 + 0.1 * p, 1.15 - 0.15 * p);
     }
-    if (elapsed >= strikeAt && !this.strikeLanded && !this.waterJet && !this.charging) {
+    if (elapsed >= strikeAt && !this.strikeLanded && !this.jet && !this.charging) {
       this.strikeLanded = true;
       this.lastStrikeAt = this.attackStartedAt + strikeAt;
       if (this.houndBreath) {
@@ -2352,7 +2371,7 @@ export class Enemy {
     }
     if (elapsed >= endAt) {
       // 2페이즈: 돌진이 끝난 자리에 부식 웅덩이가 남는다.
-      if (this.boss && this.phase === 2 && isCharger(this.kind)) this.hazards?.addPool(this.character.x, this.character.y, 1, time);
+      if (this.boss && this.phase === 2 && isCharger(this.kind) && !this.bossString) this.hazards?.addPool(this.character.x, this.character.y, 1, time);
       // 물풀 덩굴이가 철퍼덕 떨어진 자리에 작은 물웅덩이가 남는다(씬이 takeLanding으로 가져간다).
       if (this.kind === 'pondweed-creeper') this.landing = { x: this.character.x, y: this.character.y };
       this.state = 'recover';
@@ -2451,7 +2470,7 @@ export class Enemy {
    */
   private trackDuringWindup(time: number, dt: number, opponent: { x: number; y: number }, area: WalkArea): void {
     // 방향 고치기는 updateStrike의 지연 추적(enemyTracking.ts)이 맡는다. 여기서는 근접 연타 적이 옆자리로 다가서기만 한다.
-    if (!this.comboWindups || this.boss || this.attackStartedAt === undefined || this.waterJet || this.charging) return;
+    if (!this.comboWindups || this.boss || this.attackStartedAt === undefined || this.jet || this.charging) return;
     // 몸 둘레 휩쓸기는 제자리에서 버티며 모은다.
     if (this.currentStrike?.shape === 'around') return;
     if (time - this.attackStartedAt > trackLockMs(this.windupMs, this.strikeMs, false)) return;
@@ -2531,10 +2550,24 @@ export class Enemy {
     return strike && this.moves ? bossLunge(strike, distance, this.moves.stopGap) : plannedMeleeLunge(this.kind, distance);
   }
 
-  /** 곰이 아직 기술을 쓰지 않고 연계를 칠 차례인지 (포효는 체력이 절반 아래로 떨어지면 곧바로 쓴다) */
-  private get bearWaitsForString(): boolean {
-    const c = this.character;
-    return !!this.moves && this.stringsSinceSkill < 1 && !(!this.roared && c.hp / c.maxHp < FROST_MANE.roar.below);
+  /**
+   * 아직 기술을 쓰지 않고 연계를 칠 차례인지: 기술 사이에는 연계를 한 번은 친다.
+   * 곰의 포효(체력 절반 아래)와 정원지기의 회복 시도(첫 상처)는 기다리지 않는다.
+   */
+  private get waitsForString(): boolean {
+    if (!this.moves || this.stringsSinceSkill >= 1) return false;
+    const ratio = this.character.hp / this.character.maxHp;
+    if (this.midBoss === 'frost-mane') return !(!this.roared && ratio < FROST_MANE.roar.below);
+    if (this.midBoss === 'undying-gardener') return !(!this.healUsed && ratio < GARDENER.heal.below);
+    return true;
+  }
+
+  /** 연계 말고 제 기술(곰: 내려찍기·수레·포효, 정원지기: 비·물기둥·비 장막)을 쓸 때가 됐는지 */
+  private skillDue(time: number): boolean {
+    if (this.waitsForString) return false;
+    if (this.midBoss === 'frost-mane') return time >= this.bearReadyAt;
+    if (this.midBoss === 'undying-gardener') return time >= this.gardenReadyAt;
+    return false;
   }
 
   /** 연계 하나를 시작한다 (한 번에 기술 하나: 연계가 곧 기술이다). 타마다 패링은 기존 연타 규칙을 따른다. */
@@ -2556,7 +2589,8 @@ export class Enemy {
   private trackPressure(time: number, distance: number): void {
     const m = this.moves!;
     const hp = this.character.hp;
-    const busy = this.state === 'windup' || this.state === 'bear' || this.state === 'roar' || this.chainPending;
+    const busy = this.state === 'windup' || this.state === 'bear' || this.state === 'garden' || this.state === 'roar'
+      || this.state === 'retreat' || this.state === 'volley' || this.state === 'veil' || this.state === 'dive' || this.chainPending;
     const stunned = this.staggerStunned || time < this.parryStunUntil;
     if (busy) this.openSince = undefined;
     else this.openSince ??= time;
@@ -2581,8 +2615,8 @@ export class Enemy {
     const m = this.moves;
     if (!m || this.openSince === undefined) return false;
     const c = this.character, distance = Math.hypot(dx, dy);
-    // 곰의 기술(내려찍기·수레 돌진·포효) 차례면 쫓기로 넘겨 기술을 고르게 한다 (기술은 쫓는 동안에 고른다).
-    if (this.midBoss === 'frost-mane' && !this.bearWaitsForString && time >= this.bearReadyAt && time - this.openSince >= m.pressOnMs) {
+    // 제 기술 차례면 쫓기로 넘겨 기술을 고르게 한다 (기술은 쫓는 동안에 고른다).
+    if (this.skillDue(time) && time - this.openSince >= m.pressOnMs) {
       this.footwork = undefined;
       this.state = 'chase';
       return true;
@@ -2679,7 +2713,16 @@ export class Enemy {
       return;
     }
     const from = strike.pose === 'rush' ? this.strikeMs * 0.7 : 0;
-    fx.claw(c.x, c.y, height, this.aim, (after - from) / (span - from), this.comboIndex % 2 === 0 ? 1 : -1, strike.reach + 70);
+    const side = this.comboIndex % 2 === 0 ? 1 : -1;
+    if (strike.pose === 'bite') {
+      fx.bite(c.x, c.y, height, this.aim, after / span);
+      return;
+    }
+    if (strike.pose === 'whip' || (strike.pose === 'rush' && this.moves?.rushEnd === 'whip')) {
+      fx.whip(c.x, c.y, height, this.aim, (after - from) / (span - from), side, strike.reach + 90);
+      return;
+    }
+    fx.claw(c.x, c.y, height, this.aim, (after - from) / (span - from), side, strike.reach + 70);
   }
 
   /** 이 적의 거리 재기 방식 (다섯 보스만) */

@@ -96,6 +96,32 @@ export function followPlan(self: { x: number; y: number }, hero: { x: number; y:
   return { kind: 'move', x: dx / distance, y: dy / distance, scale: distance >= COMPANION.runDistance ? COMPANION.runScale : COMPANION.walkScale };
 }
 
+/**
+ * 보스전에서 손님 동료가 지키는 자리 (story/arenaPosts.ts). 주인공을 따라다니지 않고 이 자리를 지키며,
+ * 자리에서 radius 안에 든 적만 친다. line은 결계가 설 때 동료가 외치는 한마디.
+ */
+export interface ArenaPost {
+  readonly x: number;
+  readonly y: number;
+  readonly radius: number;
+  readonly line: string;
+}
+
+/** 자리에 이만큼 가까우면 섰다고 본다 */
+export const POST_STAY_DISTANCE = 30;
+
+/** 자리를 지키는 동료가 이 적을 노려도 되는지: 살아 있고, 보스가 아니고(fightsBosses면 보스도), 자리에서 radius 안 */
+export function canEngageFromPost(enemy: { x: number; y: number; alive: boolean; boss: boolean }, post: ArenaPost, fightsBosses = false): boolean {
+  return enemy.alive && (fightsBosses || !enemy.boss) && Math.hypot(enemy.x - post.x, enemy.y - post.y) <= post.radius;
+}
+
+/** 자리로 돌아가는 걸음: 서 있거나 걷거나 뛴다 (결계 안이라 옮겨 오지는 않는다) */
+export function postPlan(self: { x: number; y: number }, post: { x: number; y: number }): FollowPlan {
+  const dx = post.x - self.x, dy = post.y - self.y, distance = Math.hypot(dx, dy);
+  if (distance <= POST_STAY_DISTANCE) return { kind: 'stay' };
+  return { kind: 'move', x: dx / distance, y: dy / distance, scale: distance >= COMPANION.runDistance ? COMPANION.runScale : COMPANION.walkScale };
+}
+
 /** 이 적을 노려도 되는지: 살아 있고, 보스(중간 보스 포함)가 아니고(fightsBosses면 보스도), 주인공에게서 leash 안 */
 export function canEngage(enemy: { x: number; y: number; alive: boolean; boss: boolean }, hero: { x: number; y: number }, fightsBosses = false): boolean {
   return enemy.alive && (fightsBosses || !enemy.boss) && Math.hypot(enemy.x - hero.x, enemy.y - hero.y) <= COMPANION.leash;

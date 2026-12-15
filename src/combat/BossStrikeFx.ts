@@ -1,5 +1,5 @@
 // 보스 연계(combat/bossMoves.ts)의 그림 보강. 공격 그림이 몇 장뿐이라 몸만 바뀌면 "팔만 쓱" 나오므로
-// 코드로 궤적을 그린다: 앞발 할퀴기의 세 갈래 발톱 자국, 어깨 들이받기의 바람 줄,
+// 코드로 궤적을 그린다: 앞발 할퀴기의 세 갈래 발톱 자국, 물줄기 채찍의 굵은 물줄기, 아가리가 맞물리는 턱, 어깨 들이받기의 바람 줄,
 // 휩쓸기의 바닥 예고(조여 드는 고리)와 터지는 고리. 시간은 적의 게임 시계를 받는다(보는 것만, 판정은 bossMoves.ts).
 import Phaser from 'phaser';
 import { VERTICAL_SPEED_RATIO } from '../config';
@@ -7,6 +7,10 @@ import { VERTICAL_SPEED_RATIO } from '../config';
 const CLAW = 0xeaf6ff;
 const CLAW_EDGE = 0xbfe4ff;
 const WARN = 0xffc44d;
+const WATER = 0x8fd8ff;
+const MUD = 0x8a7a52;
+const TOOTH = 0xf4ecd6;
+const WATER_EDGE = 0xe6f8ff;
 
 export class BossStrikeFx {
   private readonly g: Phaser.GameObjects.Graphics;
@@ -52,6 +56,75 @@ export class BossStrikeFx {
       }
       g.fillStyle(CLAW, (k === 0 ? 0.75 : 0.55) * fade).fillPoints([...outer, ...inner.reverse()], true);
       g.lineStyle(2, CLAW_EDGE, 0.8 * fade).strokePoints(outer, false);
+    }
+  }
+
+  /**
+   * 물줄기 채찍: 몸 앞을 크게 긋는 굵은 물줄기 하나와 끝에서 튀는 물방울.
+   * t는 일격 시작(0)부터 되돌림 끝(1)까지, 앞 30%에 그어지며 끝이 가늘어지고 나머지 동안 흩어진다.
+   */
+  whip(x: number, y: number, height: number, aim: { x: number; y: number }, t: number, side: 1 | -1, reach: number): void {
+    const g = this.g.clear().setDepth(y + 3);
+    if (t < 0 || t >= 1) return;
+    const swing = Math.min(1, t / 0.3);
+    const fade = t < 0.3 ? 1 : 1 - (t - 0.3) / 0.7;
+    const base = Math.atan2(aim.y, aim.x);
+    const cy = y - height * 0.38;
+    const from = base - side * 1.2, to = from + side * 2.4 * swing;
+    const steps = 16;
+    const outer: Phaser.Math.Vector2[] = [], inner: Phaser.Math.Vector2[] = [];
+    for (let i = 0; i <= steps; i++) {
+      const k = i / steps;
+      const a = from + (to - from) * k;
+      // 손잡이 쪽은 가늘고, 휘두른 끝으로 갈수록 굵어졌다가 끝에서 다시 가늘어진다.
+      const thick = Math.sin(Math.min(1, k * 1.15) * Math.PI) * 15 + 3;
+      const r = reach * (0.55 + 0.45 * k);
+      outer.push(new Phaser.Math.Vector2(x + Math.cos(a) * (r + thick * 0.5), cy + Math.sin(a) * (r + thick * 0.5) * VERTICAL_SPEED_RATIO));
+      inner.push(new Phaser.Math.Vector2(x + Math.cos(a) * (r - thick), cy + Math.sin(a) * (r - thick) * VERTICAL_SPEED_RATIO));
+    }
+    g.fillStyle(WATER, 0.62 * fade).fillPoints([...outer, ...inner.reverse()], true);
+    g.lineStyle(2, WATER_EDGE, 0.9 * fade).strokePoints(outer, false);
+    // 끝에서 튀는 물방울: 그어진 끝을 따라 바깥으로 흩어진다.
+    const scatter = Math.max(0, (t - 0.15) / 0.85);
+    for (let i = 0; i < 6; i++) {
+      const a = to - side * i * 0.18;
+      const r = reach * (1 + 0.03 * (i % 3)) + 60 * scatter * (1 + (i % 3) * 0.4);
+      g.fillStyle(WATER_EDGE, 0.8 * fade)
+        .fillCircle(x + Math.cos(a) * r, cy + Math.sin(a) * r * VERTICAL_SPEED_RATIO + 30 * scatter * scatter, 4 - (i % 3));
+    }
+  }
+
+  /**
+   * 아가리 물어뜯기: 위아래 턱이 앞에서 맞물리는 두 호와 이빨, 튀는 진흙.
+   * t는 일격 시작(0)부터 되돌림 끝(1)까지, 앞 25%에 닫히고 나머지 동안 흩어진다.
+   */
+  bite(x: number, y: number, height: number, aim: { x: number; y: number }, t: number): void {
+    const g = this.g.clear().setDepth(y + 3);
+    if (t < 0 || t >= 1) return;
+    const close = Math.min(1, t / 0.25);
+    const fade = t < 0.25 ? 1 : 1 - (t - 0.25) / 0.75;
+    const base = Math.atan2(aim.y, aim.x);
+    const cx = x + aim.x * 95, cy = y - height * 0.3 + aim.y * 95 * VERTICAL_SPEED_RATIO;
+    const open = 0.9 * (1 - close) + 0.12;
+    for (const jaw of [-1, 1]) {
+      const pts: Phaser.Math.Vector2[] = [];
+      for (let i = 0; i <= 10; i++) {
+        const a = base + jaw * (open + 0.9 * (i / 10 - 0.5));
+        const r = 58;
+        pts.push(new Phaser.Math.Vector2(cx - aim.x * 30 + Math.cos(a) * r, cy + Math.sin(a) * r * VERTICAL_SPEED_RATIO + jaw * 18 * (1 - close)));
+      }
+      g.lineStyle(7, MUD, 0.75 * fade).strokePoints(pts, false);
+      g.lineStyle(2, TOOTH, 0.9 * fade).strokePoints(pts, false);
+      for (let i = 2; i <= 8; i += 2) {
+        const p = pts[i];
+        g.fillStyle(TOOTH, 0.9 * fade).fillTriangle(p.x - 4, p.y, p.x + 4, p.y, p.x, p.y - jaw * 11);
+      }
+    }
+    const splash = Math.max(0, (t - 0.2) / 0.8);
+    for (let i = 0; i < 6; i++) {
+      const a = base + (i - 2.5) * 0.45;
+      const r = 40 + 70 * splash;
+      g.fillStyle(MUD, 0.7 * fade).fillCircle(cx + Math.cos(a) * r, cy + Math.sin(a) * r * VERTICAL_SPEED_RATIO + 40 * splash * splash, 5 - (i % 3));
     }
   }
 

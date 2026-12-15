@@ -2,8 +2,8 @@ import type Phaser from 'phaser';
 import type { Enemy } from '../../../combat/Enemy';
 import { NPC_COMBAT, PLAYER_SPEED } from '../../../config';
 import {
-  COMPANION, COMPANIONS, COMPANION_SAVE_KEY, canEngage, companionNpcDef, followPlan, followSpot, interceptSpot, isCompanionId, parseCompanion,
-  type CompanionId,
+  COMPANION, COMPANIONS, COMPANION_SAVE_KEY, canEngage, canEngageFromPost, companionNpcDef, followPlan, followSpot, interceptSpot, isCompanionId,
+  parseCompanion, postPlan, type ArenaPost, type CompanionId,
 } from '../../../entities/companion';
 import { Npc, type NpcCombatActs } from '../../../entities/Npc';
 import type { NpcCombatAlly } from '../../../entities/npcCombat';
@@ -16,6 +16,8 @@ export interface CompanionHost {
   readonly hero: { readonly x: number; readonly y: number; readonly facing: number };
   readonly walkArea: WalkArea;
   canStand(x: number, y: number): boolean;
+  /** 동료가 보스전의 자리를 잡으며 외치는 한마디 */
+  say(line: string): void;
 }
 
 /** 한 프레임의 싸움 형편 */
@@ -24,6 +26,8 @@ export interface CompanionFrame {
   readonly cutscene: boolean;
   /** 보스 결계가 서 있는가 (손님이 아니면 물러나 있다) */
   readonly arenaUp: boolean;
+  /** 이 보스전에서 손님이 지킬 자리 (story/arenaPosts.ts). 있으면 주인공을 따라다니지 않는다 */
+  readonly post?: ArenaPost;
   readonly enemies: readonly Enemy[];
   /** 수비대와 같은 행동(치기·쏘기·축복). focused는 주인공이 휘청이게 한 그 적을 칠 때 true */
   acts(npc: Npc, damageFor: (enemy: Enemy) => boolean): NpcCombatActs;
@@ -40,6 +44,8 @@ export class CompanionSystem {
   /** 쓰러진 게임 시각 (recoverMs 뒤 일어난다) */
   downAt?: number;
   private focusOn?: { enemy: Enemy; until: number };
+  /** 한마디를 외친 자리 (같은 싸움에서 다시 외치지 않는다) */
+  private posted?: ArenaPost;
   private readonly host: CompanionHost;
   private readonly storage?: SaveStorage;
 
@@ -138,10 +144,16 @@ export class CompanionSystem {
   /**
    * 연출과 보스전(결계) 동안에는 물러나 있고(손님은 결계 안에서 함께 싸운다), 쓰러졌으면 recoverMs 뒤 다시 일어난다.
    * 주인공 가까이(leash)에 적이 있으면 수비대와 같은 전투(NpcFighter)로 싸우고, 없으면 주인공을 따라온다.
+   * 보스전에 지킬 자리(post)가 있으면 주인공을 따라다니지 않고 그 자리로 가서, 자리 가까이(radius)에 든 적만 치고 돌아온다.
    */
   update(time: number, dt: number, frame: CompanionFrame): void {
     const c = this.npc;
     if (!c) return;
+    const post = frame.arenaUp && this.guest ? frame.post : undefined;
+    if (post !== this.posted) {
+      if (post) this.host.say(post.line);
+      this.posted = post;
+    }
     const away = frame.cutscene || (frame.arenaUp && !this.guest);
     c.setVisible(!away);
     if (away) return;
@@ -157,7 +169,8 @@ export class CompanionSystem {
     const focus = rawFocus && (fightsBosses || (!rawFocus.boss && !rawFocus.midBoss)) ? rawFocus : undefined;
     if (!focus) this.focusOn = undefined;
     const targets = frame.enemies.map((e, id) => {
-      const ok = canEngage({ x: e.character.x, y: e.character.y, alive: e.character.alive && e.state !== 'dead' && !e.untouchable, boss: e.boss || !!e.midBoss }, hero, fightsBosses);
+      const enemy = { x: e.character.x, y: e.character.y, alive: e.character.alive && e.state !== 'dead' && !e.untouchable, boss: e.boss || !!e.midBoss };
+      const ok = post ? canEngageFromPost(enemy, post, fightsBosses) : canEngage(enemy, hero, fightsBosses);
       return { id, x: e.character.x, y: e.character.y, alive: ok && (!focus || e === focus), attacking: e.state === 'windup' };
     });
     const near = targets.some((t) => t.alive && Math.hypot(t.x - c.x, t.y - c.y) <= NPC_COMBAT.engageRadius);
@@ -166,6 +179,7 @@ export class CompanionSystem {
       c.updateCombat(time, dt, targets, area, (x, y) => this.host.canStand(x, y), frame.acts(c, (enemy) => enemy === focus), frame.allies());
       return;
     }
-    c.followHero(hero, dt, PLAYER_SPEED, area, followPlan(c, hero), this.spot());
+    if (post) c.followHero(hero, dt, PLAYER_SPEED, area, postPlan(c, post), post);
+    else c.followHero(hero, dt, PLAYER_SPEED, area, followPlan(c, hero), this.spot());
   }
 }

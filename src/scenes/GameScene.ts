@@ -208,6 +208,7 @@ import { FROST_MANE } from '../combat/frostMane';
 import { SHATTER } from '../combat/shatter';
 import { ABILITY_SAVE_KEY, learnAbility, parseAbilities, serializeAbilities } from '../entities/abilities';
 import { companionDamage, type CompanionId } from '../entities/companion';
+import { arenaPost } from '../story/arenaPosts';
 import { bossLanding, insideArena, type Arena } from '../combat/bossArena';
 import { BossHud } from '../ui/BossHud';
 import { MistHoldout, type HoldoutEvents } from '../combat/MistHoldout';
@@ -5609,6 +5610,7 @@ export class GameScene extends Phaser.Scene {
       get hero() { return scene.player; },
       get walkArea() { return scene.walkArea; },
       canStand: (x: number, y: number) => scene.npcCanStand(x, y),
+      say: (line: string) => scene.hud.showCallout(line),
     };
   })();
 
@@ -5616,6 +5618,7 @@ export class GameScene extends Phaser.Scene {
     this.companions.update(time, dt, {
       cutscene: !!this.opening,
       arenaUp: this.arena !== undefined,
+      post: arenaPost(this.companionId, this.boss?.midBoss),
       enemies: this.enemies,
       acts: (npc, focused) => this.allyActs(npc, time, (enemy) => companionDamage(this.stats.damageMin, this.stats.damageMax, focused(enemy))),
       allies: () => this.combatAllies(),

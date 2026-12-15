@@ -1,14 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BOSS_MOVES, FRESH_PRESSURE, FROST_MANE_MOVES, bossLunge, bossMovesFor, bossStrikeHit, noteCloseness, notePressureHit,
+import { BOSS_MOVES, EXECUTIONER_MOVES, FRESH_PRESSURE, FROST_MANE_MOVES, SWAMP_MAW_MOVES, UNDYING_GARDENER_MOVES, bossLunge, bossMovesFor, bossStrikeHit, noteCloseness, notePressureHit,
   pickBossString, pressesOn, punishDue, spendPunish, startRange, strikeReach } from '../src/combat/bossMoves.ts';
 import { enemyHitReaches } from '../src/combat/monsterTypes.ts';
 import { BLOCK } from '../src/config.ts';
 
-test('곰의 연계는 기술 하나씩이고 모든 타가 안광을 볼 만큼 예비 동작을 가진다', () => {
+test('보스 연계는 기술 하나씩이고 모든 타가 안광을 볼 만큼 예비 동작을 가진다', () => {
   assert.equal(bossMovesFor('frost-mane'), FROST_MANE_MOVES);
   assert.equal(bossMovesFor(undefined), undefined);
-  assert.equal(bossMovesFor('swamp-maw'), undefined);
+  assert.equal(bossMovesFor('undying-gardener'), UNDYING_GARDENER_MOVES);
+  assert.equal(bossMovesFor('swamp-maw'), SWAMP_MAW_MOVES);
+  assert.equal(bossMovesFor(undefined, 'corrosion-executioner'), EXECUTIONER_MOVES, '1장 보스는 몬스터 종류로 찾는다');
+  assert.equal(bossMovesFor('bram-duel'), undefined, '브람은 제 결투 규칙(bramDuel.ts)으로 싸운다');
+  assert.equal(bossMovesFor(undefined, undefined), undefined);
   for (const set of Object.values(BOSS_MOVES)) {
     for (const string of [...set.strings, [set.punish.strike]]) {
       assert.ok(string.length >= 1 && string.length <= 4);
@@ -84,4 +88,42 @@ test('거리를 재다가도 상대가 계속 붙어 있으면 연계로 밀고 
   assert.equal(pressesOn(m, 5000, m.pressOnRange + 1), false, '떨어져 있으면 거리 재기를 마저 한다');
   assert.ok(m.pressOnMs > m.punish.minOpenMs && m.pressOnMs < m.punish.closeMs);
   assert.ok(pickBossString(m, m.pressOnRange, 0), '붙은 거리에서 쓸 연계가 있다');
+});
+
+test('정원지기는 곰보다 긴 채찍으로 떨어진 자리에서 미끄러져 들어오고, 더 넓게 휘돌린다', () => {
+  const set = UNDYING_GARDENER_MOVES;
+  assert.ok(startRange(set) >= 380, `시작 거리 ${startRange(set)}`);
+  assert.equal(pickBossString(set, 400, 0)?.[0].pose, 'rush');
+  const near = [0, 0.4, 0.8].map(roll => pickBossString(set, 180, roll));
+  assert.equal(new Set(near).size, 3);
+  for (const string of set.strings) for (const strike of string) {
+    if (strike.pose === 'whip') assert.ok(strike.reach > FROST_MANE_MOVES.strings[0][0].reach, '채찍은 앞발보다 길다');
+  }
+  assert.ok(set.punish.strike.radiusX > FROST_MANE_MOVES.punish.strike.radiusX);
+  // 한 박자 늦춘 채찍: 앞 타보다 예비 동작이 확실히 길다
+  const [first, late] = set.strings[2];
+  assert.ok(late.windupMs - first.windupMs >= 300);
+});
+
+test('진흙 아가리는 물대포 거리에서는 물대포를, 코앞에서만 물어뜯는다', () => {
+  // SwampWaterJet.ts의 SWAMP_JET.standOff (그 파일은 그림을 불러와 Node에서 읽지 못한다)
+  const SWAMP_JET = { standOff: 215 };
+  const set = SWAMP_MAW_MOVES;
+  assert.ok(startRange(set) < SWAMP_JET.standOff, `물어뜯기 시작 거리 ${startRange(set)}`);
+  assert.equal(pickBossString(set, SWAMP_JET.standOff, 0), undefined, '물대포 자리에서는 연계를 고르지 않는다');
+  assert.ok(pickBossString(set, 120, 0));
+  for (const string of set.strings) for (const strike of string) assert.equal(strike.pose, 'bite');
+  assert.ok(pressesOn(set, set.pressOnMs, set.pressOnRange));
+});
+
+test('부식의 집행자는 연계 없이 돌진을 그대로 쓰고, 붙어서 두들길 때만 휘둘러 쳐낸다', () => {
+  const set = EXECUTIONER_MOVES;
+  assert.equal(set.strings.length, 0);
+  assert.equal(startRange(set), 0);
+  assert.equal(pickBossString(set, 50, 0), undefined);
+  assert.equal(pressesOn(set, 99999, 0), false, '밀고 들어올 연계가 없다');
+  const p = set.punish;
+  let state = FRESH_PRESSURE;
+  for (let i = 0; i < p.hits; i++) state = notePressureHit(state, 1000 + i * 200, p);
+  assert.ok(punishDue(state, 1000 + p.hits * 200, p.minOpenMs, p));
 });

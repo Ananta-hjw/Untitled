@@ -13,8 +13,8 @@ import type { EnemyHit } from './monsterTypes.ts';
  */
 
 export type StrikeShape = 'front' | 'around';
-/** 그림 자세: 앞발 할퀴기, 어깨로 들이받기, 몸 둘레 휩쓸기 */
-export type StrikePose = 'claw' | 'rush' | 'sweep';
+/** 그림 자세: 앞발 할퀴기, 어깨로 들이받기, 몸 둘레 휩쓸기, 물줄기 채찍, 아가리 물어뜯기 */
+export type StrikePose = 'claw' | 'rush' | 'sweep' | 'whip' | 'bite';
 
 export interface BossStrike {
   /** 예비 동작 (안광은 끝나기 조금 전에 뜬다) */
@@ -52,6 +52,7 @@ export interface BossMoveSet {
   recoverMs: number;
   /** 몸 앞 최소 간격: 나아가다가 상대 앞 이 거리에서 멈춘다 */
   stopGap: number;
+  /** 정해진 연계. 비어 있으면 연계 없이 제 공격(돌진 등)을 그대로 쓰고, 붙어서 두들길 때 쳐내기만 더한다. */
   strings: readonly (readonly BossStrike[])[];
   punish: BossPunish;
   /**
@@ -60,6 +61,8 @@ export interface BossMoveSet {
    */
   pressOnMs: number;
   pressOnRange: number;
+  /** 들이받기가 끝날 때 남기는 궤적 (곰은 발톱 자국, 정원지기는 채찍 물줄기) */
+  rushEnd: 'claw' | 'whip';
 }
 
 const claw = (windupMs: number, lunge: number, damageScale = 1): BossStrike => ({
@@ -95,15 +98,98 @@ export const FROST_MANE_MOVES: BossMoveSet = {
   },
   pressOnMs: 1000,
   pressOnRange: 230,
+  rushEnd: 'claw',
 };
 
 /** 중간 보스별 연계 (아직 곰만) */
-export const BOSS_MOVES: Partial<Record<string, BossMoveSet>> = {
-  'frost-mane': FROST_MANE_MOVES,
+/** 물줄기 채찍 한 타: 곰 앞발보다 길게 뻗고(reach) 덜 나아간다 */
+function whip(windupMs: number, lunge: number, damageScale = 1): BossStrike {
+  return { windupMs, strikeMs: 190, lunge, reach: 150, radiusX: 120, radiusY: 70, shape: 'front', pose: 'whip', damageScale };
+}
+
+/**
+ * 시들지 않는 정원지기 (3장 메인 3). 물줄기 채찍을 휘두르며 미끄러지듯 다가온다.
+ * 곰보다 가볍고 길다: 한 걸음씩 밀고 들어오며 채찍을 긋고, 멀면 물살을 타고 미끄러져 들어와 휘감는다.
+ * 붙어서 두들기면 채찍을 몸 둘레로 한 바퀴 돌려 쳐낸다(곰보다 넓고 낮다).
+ */
+export const UNDYING_GARDENER_MOVES: BossMoveSet = {
+  recoverMs: 760,
+  stopGap: 70,
+  strings: [
+    // 채찍 → 이어 채찍 → (늦게) 내려 감기
+    [whip(600, 150), whip(420, 100, 0.8), { ...whip(880, 160, 1.25), strikeMs: 220 }],
+    // 물살 미끄럼으로 파고들기 → 채찍 한 번
+    [{ windupMs: 700, strikeMs: 280, lunge: 320, reach: 120, radiusX: 120, radiusY: 72, shape: 'front', pose: 'rush', damageScale: 1.1 },
+      whip(460, 100, 0.8)],
+    // 채찍 → 한 박자 늦춘 채찍 (서두르면 맞는다)
+    [whip(600, 150), whip(980, 170, 1.15)],
+  ],
+  punish: {
+    strike: { windupMs: 600, strikeMs: 240, lunge: 0, reach: 0, radiusX: 255, radiusY: 142, shape: 'around', pose: 'sweep', damageScale: 1.15 },
+    hits: 3, windowMs: 1800, closeRadius: 180, closeMs: 1500, minOpenMs: 420, cooldownMs: 4600,
+  },
+  pressOnMs: 1100,
+  pressOnRange: 240,
+  rushEnd: 'whip',
 };
 
-export function bossMovesFor(midBoss: string | undefined): BossMoveSet | undefined {
-  return midBoss ? BOSS_MOVES[midBoss] : undefined;
+/** 아가리 물어뜯기 한 타: 짧게 튀어나와 문다 (첫 타가 물대포 거리 SWAMP_JET.standOff 215보다 짧게 닿는다) */
+function bite(windupMs: number, lunge: number, damageScale = 1): BossStrike {
+  return { windupMs, strikeMs: 180, lunge, reach: 50, radiusX: 100, radiusY: 62, shape: 'front', pose: 'bite', damageScale };
+}
+
+/**
+ * 진흙 아가리 (2장 중간 보스). 떨어져 있으면 물대포를 뱉고 멀면 진흙 속으로 파고든다(swampMaw.ts, 그대로).
+ * 붙으면 서서 맞지 않고 아가리를 내밀어 물어뜯는다. 연계는 첫 타가 물대포를 쏘는 거리보다 짧아서,
+ * 물대포 자리에서는 물대포를, 코앞에서는 물어뜯기를 쓴다. 붙어서 두들기면 진흙을 튀기며 몸부림쳐 쳐낸다.
+ */
+export const SWAMP_MAW_MOVES: BossMoveSet = {
+  recoverMs: 760,
+  stopGap: 60,
+  strings: [
+    // 물기 → 이어 물기
+    [bite(600, 90), bite(440, 70, 0.85)],
+    // 물기 → 한 박자 늦게 크게 물어 삼키기
+    [bite(600, 90), bite(980, 110, 1.2)],
+  ],
+  punish: {
+    strike: { windupMs: 620, strikeMs: 240, lunge: 0, reach: 0, radiusX: 235, radiusY: 132, shape: 'around', pose: 'sweep', damageScale: 1.1 },
+    hits: 3, windowMs: 1800, closeRadius: 175, closeMs: 1500, minOpenMs: 420, cooldownMs: 4600,
+  },
+  pressOnMs: 1100,
+  pressOnRange: 200,
+  rushEnd: 'claw',
+};
+
+/**
+ * 부식의 집행자 (1장 보스). 연이은 돌진(bossPattern.ts)이 이미 "다가오며 치는" 공격이라 연계는 더하지 않는다.
+ * 돌진이 끝난 빈틈에 붙어서 두들기면 부식 칼날을 몸 둘레로 휘둘러 쳐낸다.
+ */
+export const EXECUTIONER_MOVES: BossMoveSet = {
+  recoverMs: 0,
+  stopGap: 60,
+  strings: [],
+  punish: {
+    strike: { windupMs: 640, strikeMs: 230, lunge: 0, reach: 0, radiusX: 240, radiusY: 135, shape: 'around', pose: 'sweep', damageScale: 1.1 },
+    hits: 3, windowMs: 1800, closeRadius: 170, closeMs: 1600, minOpenMs: 380, cooldownMs: 5000,
+  },
+  pressOnMs: 0,
+  pressOnRange: 0,
+  rushEnd: 'claw',
+};
+
+/** 중간 보스 id, 또는 보스(boss)는 몬스터 종류로 찾는다 */
+export const BOSS_MOVES: Partial<Record<string, BossMoveSet>> = {
+  'frost-mane': FROST_MANE_MOVES,
+  'undying-gardener': UNDYING_GARDENER_MOVES,
+  'swamp-maw': SWAMP_MAW_MOVES,
+  'corrosion-executioner': EXECUTIONER_MOVES,
+};
+
+/** 이 적의 연계 (중간 보스 id가 먼저, 아니면 보스일 때만 몬스터 종류로) */
+export function bossMovesFor(midBoss: string | undefined, bossKind?: string): BossMoveSet | undefined {
+  const id = midBoss ?? bossKind;
+  return id ? BOSS_MOVES[id] : undefined;
 }
 
 /** 이 타가 닿을 수 있는 거리 (나아가는 거리 + 앞발 + 범위) */
@@ -132,7 +218,7 @@ export function pickBossString(set: BossMoveSet, distance: number, roll: number)
 
 /** 이 연계를 시작할 수 있는 가장 먼 거리 */
 export function startRange(set: BossMoveSet): number {
-  return Math.max(...set.strings.map(s => strikeReach(s[0])));
+  return set.strings.length ? Math.max(...set.strings.map(s => strikeReach(s[0]))) : 0;
 }
 
 interface Point { x: number; y: number }
@@ -187,7 +273,7 @@ export function punishDue(state: PressureState, time: number, openMs: number, pu
 
 /** 거리 재기를 끊고 연계로 밀고 들어올 차례인지 */
 export function pressesOn(set: BossMoveSet, openMs: number, distance: number): boolean {
-  return openMs >= set.pressOnMs && distance <= set.pressOnRange;
+  return set.strings.length > 0 && openMs >= set.pressOnMs && distance <= set.pressOnRange;
 }
 
 /** 쳐냈다: 쌓인 것을 비우고 쿨타임을 건다 */
