@@ -5106,6 +5106,21 @@ export class GameScene extends Phaser.Scene {
       this.combatAudio.playEnemySwing(false);
       return;
     }
+    // 보스 연계(combat/bossMoves.ts): 휩쓸기는 발밑 먼지 고리, 들이받기는 앞쪽 충격과 묵직한 떨림.
+    const pose = enemy.strikePose;
+    if (pose === 'sweep') {
+      this.impacts.dust(c.x, c.y, 12, this.now, 140);
+      this.cameras.main.shake(110, 0.004);
+      this.combatAudio.playEnemySwing(true);
+      return;
+    }
+    if (pose === 'rush') {
+      this.impacts.thrustCone(c.x + aim.x * 90, c.y - Math.round((enemy.stats.height || 96) * 0.4), aim.x, aim.y * VERTICAL_SPEED_RATIO, 0xdff3ff, this.now);
+      this.impacts.dust(c.x, c.y, 8, this.now, 110);
+      this.cameras.main.shake(90, 0.0035);
+      this.combatAudio.playEnemySwing(true);
+      return;
+    }
     // 돌진은 몸이 빛줄기를 지나쳐 가므로 더 앞쪽에 띄운다.
     const lead = enemy.boss ? 150 : isCharger(enemy.kind) ? 120 : 46;
     const x = c.x + aim.x * lead, y = c.y - Math.round((enemy.stats.height || 96) * 0.45) + aim.y * lead * 0.4;

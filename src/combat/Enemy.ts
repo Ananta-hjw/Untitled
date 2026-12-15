@@ -27,6 +27,9 @@ import { SNOW_MOLE, burrowArrived, insidePop, wantsBurrow, type BurrowPhase } fr
 import { SWAMP_MAW, insideEmerge, mawPhase, midBossStats, travelDone, wantsDive, type MidBossId } from './swampMaw';
 import { BRAM_DUEL, NO_FRONTAL_HITS, counterCatches, flankGoal, frontalHit, grabDistance, nextBramSkill, shoveReaches, sidestepVector, skillGap, tempo, wideWindups, withinArc, type BramSkill, type FrontalHits } from './bramDuel';
 import { BramDuelFx } from './BramDuelFx';
+import { BossStrikeFx } from './BossStrikeFx';
+import { FRESH_PRESSURE, bossLunge, bossMovesFor, bossStrikeHit, noteCloseness, notePressureHit, pickBossString, pressesOn, punishDue, spendPunish,
+  type BossMoveSet, type BossStrike, type PressureState, type StrikePose } from './bossMoves';
 import { FROST_MANE, cartFar, cartRunMs, cartStop, insideSlam, nextBearSkill, slamCenter, type BearSkill } from './frostMane';
 import { footworkId, footworkSpeed, footworkStep, nextFootwork, SLIDE_TURNS, startFootwork, turnVector, type Footwork, type FootworkId } from './bossFootwork';
 import { GARDENER, insideDrop, insidePillar, nextGardenSkill, pillarCenter, rainDrops, retreatDone as gardenRetreatDone, type GardenSkill } from './undyingGardener';
@@ -265,6 +268,18 @@ export class Enemy {
   private contactRule?: (hero: { x: number; y: number }) => ContactResult;
   private bearMark?: Phaser.GameObjects.Graphics;
   private bearGround?: Phaser.GameObjects.Image;
+  /**
+   * 보스 연계(combat/bossMoves.ts): 공격하면서 다가오는 근접 연타와, 빈틈에 붙어 두들기는 주인공을 쳐내는 휩쓸기.
+   * 지금 치는 연계(타는 comboIndex), 응징 판정, 빈틈이 열린 때, 휘두르기 그림.
+   */
+  private readonly moves?: BossMoveSet;
+  private bossString?: readonly BossStrike[];
+  private pressure: PressureState = FRESH_PRESSURE;
+  private pressureHp = 0;
+  private openSince?: number;
+  private readonly strikeFx?: BossStrikeFx;
+  /** 지난 기술 뒤로 친 연계 수 (곰은 기술 사이에 연계를 하나 이상 친다) */
+  private stringsSinceSkill = 0;
 
   constructor(scene: Phaser.Scene, key: EnemyKey, x: number, y: number, level = 1, boss = false, midBoss?: MidBossId) {
     this.scene = scene;
@@ -276,6 +291,8 @@ export class Enemy {
       this.bearMark = scene.add.graphics().setDepth(-40);
       this.bearGround = scene.add.image(0, 0, BEAR_GROUND.slam).setDepth(-41).setVisible(false).setName('bear-ground-effect');
     }
+    this.moves = bossMovesFor(midBoss);
+    if (this.moves) this.strikeFx = new BossStrikeFx(scene);
     this.kind = monsterKind(key);
     if (this.kind === 'stone-sentry') this.patrolHome = { x, y };
     if (this.kind === 'river-fish-hunter') this.waterline = { x, y };
@@ -300,6 +317,7 @@ export class Enemy {
       labelOffset: this.kind ? this.stats.height + (this.kind === 'fog-crow' ? 36 : 8) : 96,
     });
     this.syncStaggerBar();
+    this.pressureHp = this.character.hp;
     this.staggerMark = scene.add.graphics().setVisible(false);
     if (midBoss === 'swamp-maw' && this.character.sprite instanceof MonsterSprite) {
       this.character.sprite.grow(this.stats.height / MONSTERS[this.kind ?? 'slime'].height);
@@ -350,6 +368,7 @@ export class Enemy {
     this.updateParryStun(time);
     this.drawDuelFx(time);
     this.drawBearMark(time);
+    this.drawStrikeFx(time);
     if (this.stagger) {
       const step = stepStagger(this.stagger, dt * 1000, this.state === 'roar');
       if (step.recoveredFromStun || step.regenerated > 0 || isStaggerStunned(this.stagger)) {
@@ -377,6 +396,7 @@ export class Enemy {
         && area.hasClearPath(c.x, c.y, opponent.x, opponent.y)
       : this.boss || !!this.midBoss || (Math.abs(dx) < ENEMY.aggroX && Math.abs(dy) < ENEMY.aggroY));
     if (this.midBoss) this.phase = mawPhase(c.hp, c.maxHp);
+    if (this.moves) this.trackPressure(time, opponent.alive ? Math.hypot(dx, dy) : Infinity);
     if (this.state === 'dive') {
       if (this.burrow) this.updateBurrow(time, dt, player, opponent, area, onHazard, onGlint);
       else this.updateDive(time, dt, opponent, area, onHazard, onGlint);
@@ -455,11 +475,21 @@ export class Enemy {
           const cart = this.cartGoal;
           // 수레 한가운데는 수레 장애물 안이라, 수레 앞에서 멈출 자리까지 길이 트였는지 본다.
           const stop = cart ? cartStop(c, cart) : undefined;
-          const skill = nextBearSkill({ now: time, readyAt: this.bearReadyAt, hpRatio: c.hp / c.maxHp, roared: this.roared,
+          const skill = this.bearWaitsForString ? undefined : nextBearSkill({ now: time, readyAt: this.bearReadyAt, hpRatio: c.hp / c.maxHp, roared: this.roared,
             distance: Math.hypot(dx, dy), cartReadyAt: this.cartReadyAt,
             cartOpen: !!cart && !!stop && cartFar(c, cart) && area.hasClearPath(c.x, c.y, stop.x, stop.y) });
           if (skill) {
             this.startBear(time, skill, dx, dy);
+            break;
+          }
+        }
+        // 연계가 있는 보스(bossMoves.ts): 첫 타가 닿는 거리면 안광과 함께 파고들어 친다. 아직 멀면 다가간다.
+        if (this.moves && opponent.alive) {
+          if (this.tryPunish(time, dx, dy)) break;
+          const string = area.hasClearPath(c.x, c.y, opponent.x, opponent.y)
+            ? pickBossString(this.moves, Math.hypot(dx, dy), Math.random()) : undefined;
+          if (string) {
+            this.beginBossString(time, string, dx, dy);
             break;
           }
         }
@@ -484,7 +514,7 @@ export class Enemy {
         if (this.kind === 'channel-keeper') this.keeperRoll = keeperRolls(this.keeperAttacks);
         const ranged = this.shooting || this.waterJet !== undefined;
         const charge = this.charging;
-        const inRange = ranged ? Math.hypot(dx, dy) <= (this.waterJet ? SWAMP_JET.attackRange : this.kind === 'channel-keeper' ? CHANNEL_KEEPER.cannonRange : 350) && area.hasClearPath(c.x, c.y, opponent.x, opponent.y)
+        const inRange = this.moves ? false : ranged ? Math.hypot(dx, dy) <= (this.waterJet ? SWAMP_JET.attackRange : this.kind === 'channel-keeper' ? CHANNEL_KEEPER.cannonRange : 350) && area.hasClearPath(c.x, c.y, opponent.x, opponent.y)
           : charge ? Math.hypot(dx, dy) <= this.chargeRange && area.hasClearPath(c.x, c.y, opponent.x, opponent.y)
           : this.kind === 'river-fish-hunter' ? Math.hypot(dx, dy) <= 145
           : this.midBoss === 'undying-gardener' ? Math.abs(dx) < GARDENER.whip.rangeX && Math.abs(dy) < GARDENER.whip.rangeY
@@ -548,6 +578,9 @@ export class Enemy {
 
       case 'recover':
         c.setMotion(false);
+        // 빈틈에 붙어서 계속 두들기면 숨 고르기를 끊고 몸 둘레를 휩쓴다 (기절·패링 경직 중에는 하지 않는다).
+        if (this.moves && !this.chainPending && opponent.alive && time >= this.parryStunUntil && !this.staggerStunned
+          && this.tryPunish(time, dx, dy)) break;
         if (time < this.timer) break;
         if (c.sprite instanceof MonsterSprite) c.sprite.endSpecial();
         if (this.chainPending && opponent.alive) {
@@ -556,12 +589,14 @@ export class Enemy {
           this.beginWindup(time, dx, dy);
         } else {
           this.chainPending = false;
+          this.bossString = undefined;
           // 보스는 곧장 다시 붙지 않고 거리를 잰 뒤 다음 공격을 고른다.
           if (!this.beginFootwork(time) || !opponent.alive) this.state = 'chase';
         }
         break;
 
       case 'footwork':
+        if (this.moves && opponent.alive && (this.tryPunish(time, dx, dy) || this.tryPressOn(time, dx, dy, area))) break;
         this.updateFootwork(time, dt, opponent, area);
         break;
 
@@ -1508,6 +1543,7 @@ export class Enemy {
     this.chainPending = false;
     this.state = 'bear';
     this.glintShown = false;
+    this.stringsSinceSkill = 0;
     if (skill === 'roar') this.roared = true;
     let aimX = dx, aimY = dy;
     if (skill === 'cart' && this.cartGoal) {
@@ -1997,6 +2033,8 @@ export class Enemy {
     this.bear = undefined;
     this.bearMark?.clear();
     this.bearGround?.setVisible(false);
+    this.bossString = undefined;
+    this.strikeFx?.clear();
     this.downpourUntil = 0;
     this.character.sprite.setAlpha(1);
     this.landing = undefined;
@@ -2130,7 +2168,7 @@ export class Enemy {
     const cannon = this.kind === 'channel-keeper' && !this.keeperRoll ? CHANNEL_KEEPER.cannonWindupScale : 1;
     if (this.kind === 'channel-keeper') this.keeperAttacks++;
     this.windupMs = base * cannon * (time < this.chillUntil ? this.chillWindup : 1);
-    this.lungeDist = plannedMeleeLunge(this.kind, distance);
+    this.lungeDist = this.plannedLunge(distance);
     this.lungeProgress = 0;
     this.lungeStartX = this.character.x;
     this.lungeStartY = this.character.y;
@@ -2172,7 +2210,7 @@ export class Enemy {
         const next = stepAimTracking(this.aim, tdx, tdy, dt, trackingTurnRate(this.kind));
         this.aim.x = next.x;
         this.aim.y = next.y;
-        this.lungeDist = plannedMeleeLunge(this.kind, tdist);
+        this.lungeDist = this.plannedLunge(tdist);
         c.face(this.aim.x);
         if (sprite instanceof MonsterSprite) sprite.setMovement(this.aim.x, this.aim.y);
         if (this.waterJet && sprite instanceof MonsterSprite) {
@@ -2227,6 +2265,8 @@ export class Enemy {
         this.breathArea.clear().setDepth(c.y - 1).fillStyle(0x9a819d, alpha).beginPath()
           .slice(c.x, c.y, HOUND_BREATH.range, angle - HOUND_BREATH.halfAngle, angle + HOUND_BREATH.halfAngle)
           .closePath().fillPath();
+      } else if (this.currentStrike) {
+        this.showStrikePose(sprite, this.currentStrike.pose, elapsed, windupMs, strikeMs, returnMs);
       } else {
         sprite.showAttack(elapsed, windupMs, strikeMs, returnMs);
       }
@@ -2274,6 +2314,8 @@ export class Enemy {
             if (this.state !== 'windup') return;
           }
         }
+      } else if (meleeLunge && this.currentStrike) {
+        this.bossBodyMotion(sprite, this.currentStrike, elapsed, windupMs, strikeMs, returnMs, cock);
       } else if (meleeLunge) {
         const reach = elapsed < windupMs ? -cock : elapsed < strikeAt ? 18 * ((elapsed - windupMs) / strikeMs) ** 2
           : 18 * (1 - Math.min(1, (elapsed - strikeAt) / returnMs));
@@ -2299,7 +2341,12 @@ export class Enemy {
       } else {
         if (sprite instanceof MonsterSprite) sprite.showAttack(strikeAt - 1, windupMs, strikeMs, returnMs);
         if (this.shooting) this.fireProjectile(time);
-        else onStrike(this, buildMeleeLungeHit(this.kind, this.lungeStartX, this.lungeStartY, c.x, c.y, this.aim));
+        else {
+          const strike = this.currentStrike;
+          onStrike(this, strike
+            ? bossStrikeHit(strike, { x: this.lungeStartX, y: this.lungeStartY }, c, this.aim, { x: opponent.x - c.x, y: opponent.y - c.y })
+            : buildMeleeLungeHit(this.kind, this.lungeStartX, this.lungeStartY, c.x, c.y, this.aim));
+        }
       }
       if (this.state !== 'windup') return;
     }
@@ -2315,7 +2362,8 @@ export class Enemy {
         this.comboIndex++;
       }
       this.chainPending = chained;
-      this.timer = this.attackStartedAt + endAt + (chained ? (this.boss ? BOSS.chainGapMs : ENEMY_COMBO.gapMs) : recoverMs);
+      this.timer = this.attackStartedAt + endAt + (chained ? (this.boss ? BOSS.chainGapMs : ENEMY_COMBO.gapMs)
+        : this.moves && this.bossString ? this.moves.recoverMs : recoverMs);
       this.attackStartedAt = undefined;
       this.waterJet?.clear();
       this.houndBreath = false;
@@ -2363,6 +2411,8 @@ export class Enemy {
    * 빠르기는 그대로 두고 그 거리만큼 길어진다.
    */
   private get strikeMs(): number {
+    const strike = this.currentStrike;
+    if (strike) return strike.strikeMs;
     const base = this.stats.strikeMs;
     return this.boss && isCharger(this.kind) ? base * (BOSS.chargeDistance + BOSS.chargeOvershoot) / BOSS.chargeDistance : base;
   }
@@ -2375,6 +2425,8 @@ export class Enemy {
   /** 지금 치는 타의 공격력 배율: 연타의 둘째 타부터는 조금 약하다 */
   get strikeDamageScale(): number {
     if (this.midBoss === 'bram-duel') return this.duelScale * (this.comboIndex > 0 ? ENEMY_COMBO.followDamageScale : 1);
+    // 보스 연계의 타는 타마다 정한 배율(bossStrikeHit의 damageScale)만 쓴다.
+    if (this.currentStrike) return 1;
     return !this.boss && this.comboIndex > 0 ? ENEMY_COMBO.followDamageScale : 1;
   }
 
@@ -2400,6 +2452,8 @@ export class Enemy {
   private trackDuringWindup(time: number, dt: number, opponent: { x: number; y: number }, area: WalkArea): void {
     // 방향 고치기는 updateStrike의 지연 추적(enemyTracking.ts)이 맡는다. 여기서는 근접 연타 적이 옆자리로 다가서기만 한다.
     if (!this.comboWindups || this.boss || this.attackStartedAt === undefined || this.waterJet || this.charging) return;
+    // 몸 둘레 휩쓸기는 제자리에서 버티며 모은다.
+    if (this.currentStrike?.shape === 'around') return;
     if (time - this.attackStartedAt > trackLockMs(this.windupMs, this.strikeMs, false)) return;
     const c = this.character;
     const dx = opponent.x - c.x;
@@ -2457,6 +2511,175 @@ export class Enemy {
   private clearProjectile(): void {
     this.projectile?.image.destroy();
     this.projectile = undefined;
+  }
+
+  // ---------------------------------------------------------------- 보스 연계 (combat/bossMoves.ts)
+
+  /** 지금 치고 있는 연계의 타 (연계 중이 아니면 없음) */
+  private get currentStrike(): BossStrike | undefined {
+    return this.bossString?.[this.comboIndex];
+  }
+
+  /** 휘두르기 연출이 고르는 자세 (씬의 onEnemySwing) */
+  get strikePose(): StrikePose | undefined {
+    return this.state === 'windup' ? this.currentStrike?.pose : undefined;
+  }
+
+  /** 일격 동안 나아갈 거리: 연계 타는 타마다, 아니면 몬스터마다 */
+  private plannedLunge(distance: number): number {
+    const strike = this.currentStrike;
+    return strike && this.moves ? bossLunge(strike, distance, this.moves.stopGap) : plannedMeleeLunge(this.kind, distance);
+  }
+
+  /** 곰이 아직 기술을 쓰지 않고 연계를 칠 차례인지 (포효는 체력이 절반 아래로 떨어지면 곧바로 쓴다) */
+  private get bearWaitsForString(): boolean {
+    const c = this.character;
+    return !!this.moves && this.stringsSinceSkill < 1 && !(!this.roared && c.hp / c.maxHp < FROST_MANE.roar.below);
+  }
+
+  /** 연계 하나를 시작한다 (한 번에 기술 하나: 연계가 곧 기술이다). 타마다 패링은 기존 연타 규칙을 따른다. */
+  private beginBossString(time: number, string: readonly BossStrike[], dx: number, dy: number): void {
+    // 쳐내는 휩쓸기는 세지 않는다: 정해진 연계만 센다.
+    if (this.moves?.strings.includes(string)) this.stringsSinceSkill++;
+    this.footwork = undefined;
+    this.bossString = string;
+    this.comboWindups = string.map(s => s.windupMs);
+    this.comboIndex = 0;
+    this.chainTotal = string.length;
+    this.chainLeft = string.length - 1;
+    this.comboParries = 0;
+    this.chainPending = false;
+    this.beginWindup(time, dx, dy);
+  }
+
+  /** 빈틈에 맞은 것과 몸 곁에 붙은 것을 센다. 공격·포효 중이나 기절 중에는 세지 않는다. */
+  private trackPressure(time: number, distance: number): void {
+    const m = this.moves!;
+    const hp = this.character.hp;
+    const busy = this.state === 'windup' || this.state === 'bear' || this.state === 'roar' || this.chainPending;
+    const stunned = this.staggerStunned || time < this.parryStunUntil;
+    if (busy) this.openSince = undefined;
+    else this.openSince ??= time;
+    if (hp < this.pressureHp && !busy && !stunned) this.pressure = notePressureHit(this.pressure, time, m.punish);
+    this.pressureHp = hp;
+    this.pressure = busy || stunned ? { ...this.pressure, closeSince: undefined } : noteCloseness(this.pressure, time, distance, m.punish);
+  }
+
+  /** 쳐낼 차례면 몸 둘레 휩쓸기를 시작하고 true */
+  private tryPunish(time: number, dx: number, dy: number): boolean {
+    const m = this.moves;
+    if (!m) return false;
+    const open = this.openSince === undefined ? 0 : time - this.openSince;
+    if (!punishDue(this.pressure, time, open, m.punish)) return false;
+    this.pressure = spendPunish(time, m.punish);
+    this.beginBossString(time, [m.punish.strike], dx, dy);
+    return true;
+  }
+
+  /** 거리를 재다가 상대가 계속 붙어 있으면 연계로 밀고 들어오고 true */
+  private tryPressOn(time: number, dx: number, dy: number, area: WalkArea): boolean {
+    const m = this.moves;
+    if (!m || this.openSince === undefined) return false;
+    const c = this.character, distance = Math.hypot(dx, dy);
+    // 곰의 기술(내려찍기·수레 돌진·포효) 차례면 쫓기로 넘겨 기술을 고르게 한다 (기술은 쫓는 동안에 고른다).
+    if (this.midBoss === 'frost-mane' && !this.bearWaitsForString && time >= this.bearReadyAt && time - this.openSince >= m.pressOnMs) {
+      this.footwork = undefined;
+      this.state = 'chase';
+      return true;
+    }
+    if (!pressesOn(m, time - this.openSince, distance) || !area.hasClearPath(c.x, c.y, c.x + dx, c.y + dy)) return false;
+    const string = pickBossString(m, distance, Math.random());
+    if (!string) return false;
+    this.beginBossString(time, string, dx, dy);
+    return true;
+  }
+
+  /**
+   * 연계 타의 몸 움직임 (그림이 몇 장뿐이라 몸 전체로 무게를 싣는다).
+   * 앞으로 치는 타: 예비 동작 동안 뒤로 젖히며 몸을 일으키고, 일격에 낮고 길게 늘어나며 앞으로 쏠린다.
+   * 휩쓸기: 웅크려 떨며 모았다가 몸을 크게 부풀리며 돈다.
+   */
+  private bossBodyMotion(sprite: MonsterSprite, strike: BossStrike, elapsed: number, windupMs: number, strikeMs: number,
+    returnMs: number, cock: number): void {
+    const ax = this.aim.x, ay = this.aim.y;
+    const strikeAt = windupMs + strikeMs;
+    if (strike.shape === 'around') {
+      if (elapsed < windupMs) {
+        const p = elapsed / windupMs;
+        const shake = p > 0.55 ? Math.sin(elapsed / 17) * 4 * p : 0;
+        sprite.setPosition(shake, 5 * p).setScale(1 + 0.1 * p, 1 - 0.12 * p);
+      } else if (elapsed < strikeAt) {
+        const p = (elapsed - windupMs) / strikeMs;
+        sprite.setPosition(0, -14 * Math.sin(p * Math.PI)).setScale(1.16 - 0.06 * p, 1.12 - 0.04 * p);
+      } else {
+        const p = Math.min(1, (elapsed - strikeAt) / returnMs);
+        sprite.setPosition(0, 0).setScale(1.1 - 0.1 * p, 1.08 - 0.08 * p);
+      }
+      return;
+    }
+    const heavy = strike.pose === 'rush' ? 1.5 : 1;
+    if (elapsed < windupMs) {
+      const p = 1 - (1 - elapsed / windupMs) ** 2;
+      const back = (7 * p + cock * 1.6) * heavy;
+      sprite.setPosition(-ax * back, -ay * back * 0.5 - 7 * p * heavy).setScale(1 - 0.05 * p * heavy, 1 + 0.08 * p * heavy);
+    } else if (elapsed < strikeAt) {
+      const p = ((elapsed - windupMs) / strikeMs) ** 0.6;
+      const forward = 30 * heavy * p;
+      sprite.setPosition(ax * forward, ay * forward * 0.5 + 4 * p).setScale(1 + 0.12 * heavy * p, 1 - 0.09 * heavy * p);
+    } else {
+      const p = 1 - (1 - Math.min(1, (elapsed - strikeAt) / returnMs)) ** 2;
+      const forward = 30 * heavy * (1 - p);
+      sprite.setPosition(ax * forward, ay * forward * 0.5 + 4 * (1 - p))
+        .setScale(1 + 0.12 * heavy * (1 - p), 1 - 0.09 * heavy * (1 - p));
+    }
+  }
+
+  /** 연계 타의 그림 자세 (곰: 할퀴기는 내려찍기 그림, 들이받기는 돌진 그림, 휩쓸기는 일어섰다 내려치는 그림) */
+  private showStrikePose(sprite: MonsterSprite, pose: StrikePose, elapsed: number, windup: number, strike: number, recovery: number): void {
+    if (this.kind !== 'frost-mane') {
+      sprite.showAttack(elapsed, windup, strike, recovery);
+      return;
+    }
+    if (elapsed >= windup + strike + recovery) {
+      sprite.endPose();
+      return;
+    }
+    const step = elapsed < windup * 0.55 ? 0 : elapsed < windup ? 1 : elapsed < windup + strike ? 2 : 3;
+    if (pose === 'rush') sprite.showPose('bear-charge', step);
+    else if (pose === 'sweep') sprite.showPose(step < 2 ? 'bear-roar' : 'bear-slam', step < 2 ? step + 1 : step);
+    else sprite.showPose('bear-slam', step);
+  }
+
+  /** 연계 타의 궤적 (combat/BossStrikeFx.ts). 보는 것만, 판정은 bossStrikeHit */
+  private drawStrikeFx(time: number): void {
+    const fx = this.strikeFx;
+    if (!fx) return;
+    const strike = this.state === 'windup' && this.attackStartedAt !== undefined ? this.currentStrike : undefined;
+    if (!strike || this.attackStartedAt === undefined) {
+      fx.clear();
+      return;
+    }
+    const c = this.character;
+    const height = this.stats.height || 200;
+    const started = time - this.attackStartedAt;
+    const after = started - this.windupMs;
+    const span = this.strikeMs + this.stats.returnMs;
+    if (strike.shape === 'around') {
+      if (after < 0) fx.sweepTelegraph(c.x, c.y, strike.radiusX, strike.radiusY, Math.min(1, started / this.windupMs), time);
+      else fx.sweepBurst(c.x, c.y, height, strike.radiusX, strike.radiusY, after / span, Math.atan2(this.aim.y, this.aim.x) + Math.PI);
+      return;
+    }
+    if (after < 0) {
+      fx.clear();
+      return;
+    }
+    if (strike.pose === 'rush' && after < this.strikeMs) {
+      fx.rush(c.x, c.y, height, this.aim, after / this.strikeMs);
+      this.spawnGhost(time);
+      return;
+    }
+    const from = strike.pose === 'rush' ? this.strikeMs * 0.7 : 0;
+    fx.claw(c.x, c.y, height, this.aim, (after - from) / (span - from), this.comboIndex % 2 === 0 ? 1 : -1, strike.reach + 70);
   }
 
   /** 이 적의 거리 재기 방식 (다섯 보스만) */

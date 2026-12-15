@@ -9187,6 +9187,45 @@ test('서리 수레 시험에서 하겔 시트와 효과, 수레 상태, 초상�
     ['intact', 'cracked', 'broken', 'intact', 'broken', true, true]);
 });
 
+test('서리갈기 곰은 떨어진 자리에서 파고들며 연계로 치고, 붙어서 두들기면 몸 둘레를 휩쓴다', { timeout: 120000 }, async () => {
+  await load('frost-ridge-road');
+  const result = await evaluate(`(async () => {
+    const s = __game.scene.getScene('game');
+    const { Enemy } = await import('/src/combat/Enemy.ts');
+    const { FROST_MANE_MOVES } = await import('/src/combat/bossMoves.ts');
+    for (const e of s.enemies) e.kill();
+    s.enemies.length = 0;
+    const hero = s.player;
+    hero.maxHp = 999999; hero.hp = 999999;
+    const bear = new Enemy(s, 'frost-mane', hero.x + 420, hero.y + 40, 20, false, 'frost-mane');
+    s.enemies.push(bear);
+    let t = performance.now();
+    const step = () => { hero.hp = hero.maxHp; t += 16; __game.step(t, 16); };
+    // 1) 떨어진 자리(420px)에서 걸어오지 않고 곧장 연계를 시작해, 일격 동안 크게 파고든다.
+    for (let i = 0; i < 20 && bear.state !== 'windup'; i++) step();
+    const opener = { state: bear.state, pose: bear.strikePose, from: Math.round(bear.character.x - hero.x) };
+    for (let i = 0; i < 120 && bear.state === 'windup'; i++) step();
+    const landed = Math.round(Math.hypot(bear.character.x - hero.x, bear.character.y - hero.y));
+    // 2) 빈틈에 붙어서 연달아 맞히면 몸 둘레 휩쓸기로 쳐낸다.
+    for (let i = 0; i < 200 && (bear.state === 'windup' || bear.chainPending); i++) step();
+    const swept = [];
+    for (let i = 0; i < 160 && !swept.length; i++) {
+      if (bear.state !== 'windup' && i % 10 === 0) bear.character.hp -= 5;
+      hero.placeAt(bear.character.x - 120, bear.character.y);
+      step();
+      if (bear.strikePose === 'sweep') swept.push(Math.round(s.now));
+    }
+    return { opener, landed, swept: swept.length, ring: s.children.getByName('boss-strike-ground') !== null,
+      start: FROST_MANE_MOVES.strings.some(str => str[0].pose === 'rush') };
+  })()`);
+  assert.equal(result.opener.state, 'windup');
+  assert.equal(result.opener.pose, 'rush', '멀리서는 달려드는 연계로 연다');
+  assert.ok(result.opener.from >= 380, `연계를 시작한 거리 ${result.opener.from}`);
+  assert.ok(result.landed <= 140, `일격이 끝난 거리 ${result.landed}`);
+  assert.equal(result.swept, 1, '붙어서 두들기면 휩쓸기로 쳐낸다');
+  assert.ok(result.ring && result.start);
+});
+
 test('눈보라 고개와 하얀 샘 갈림길 원화가 퀘스트 단계에 맞춰 나온다', { timeout: 150000 }, async () => {
   const index = QUESTS.findIndex(q => q.id === 'frost-cart');
   const prior = Object.fromEntries(QUESTS.slice(0, index).filter(q => q.main)
