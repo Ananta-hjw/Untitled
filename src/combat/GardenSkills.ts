@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { GARDEN_CURRENT_ART, GARDEN_RAIN_ART, preloadGardenCurrent, registerBossEffect } from './bossEffectArt';
 import { DEPTH_LIGHTING, VIEW_HEIGHT } from '../config';
 import type { Enemy } from './Enemy';
 import { POND_PETAL_TEXTURE } from '../world/PondStage';
@@ -7,6 +8,7 @@ import { GARDENER, type Point } from './undyingGardener';
 
 type Effect =
   | { kind: 'splash'; x: number; y: number; at: number; until: number }
+  | { kind: 'whip-impact'; x: number; groundY: number; dx: number; at: number; until: number }
   | { kind: 'pillar'; x: number; y: number; at: number; until: number }
   | { kind: 'drip'; x: number; y: number; at: number; until: number }
   | { kind: 'stream'; from: Point; to: Point; at: number; until: number }
@@ -25,6 +27,7 @@ const WATER_FRAMES = {
 
 export function preloadGardenWater(scene: Phaser.Scene): void {
   if (!scene.textures.exists(WATER_TEXTURE)) scene.load.image(WATER_TEXTURE, waterEffectsUrl);
+  preloadGardenCurrent(scene);
 }
 
 /**
@@ -39,6 +42,8 @@ export class GardenSkills {
   private readonly veil: Phaser.GameObjects.Graphics;
   private effects: Effect[] = [];
   private petal?: Phaser.GameObjects.Image;
+  private readonly current?: Phaser.GameObjects.Image;
+  private readonly rain?: Phaser.GameObjects.TileSprite;
   private readonly waterSprites: Phaser.GameObjects.Image[] = [];
   private activeWaterSprites = 0;
 
@@ -46,6 +51,14 @@ export class GardenSkills {
     this.ground = scene.add.graphics().setDepth(-43);
     this.air = scene.add.graphics().setDepth(8800);
     this.veil = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH_LIGHTING + 2);
+    if (registerBossEffect(scene, GARDEN_CURRENT_ART)) {
+      this.current = scene.add.image(0, 0, GARDEN_CURRENT_ART, 'cast-gather')
+        .setDepth(8799).setName('gardener-current-art').setVisible(false);
+    }
+    if (scene.textures.exists(GARDEN_RAIN_ART)) {
+      this.rain = scene.add.tileSprite(0, 0, scene.scale.gameSize.width, VIEW_HEIGHT, GARDEN_RAIN_ART)
+        .setOrigin(0).setScrollFactor(0).setDepth(DEPTH_LIGHTING + 3).setName('gardener-rain-art').setVisible(false);
+    }
     const texture = scene.textures.get(WATER_TEXTURE);
     for (const [name, [x, y, w, h]] of Object.entries(WATER_FRAMES)) {
       if (!texture.has(name)) texture.add(name, 0, x, y, w, h);
@@ -60,6 +73,11 @@ export class GardenSkills {
   /** 물방울이 떨어져 튄다 */
   splash(drops: readonly Point[], now: number): void {
     for (const d of drops) this.push({ kind: 'splash', x: d.x, y: d.y, at: now, until: now + 380 });
+  }
+
+  /** 채찍을 맞은 자리에 물보라가 터진 뒤 흘러내린다. */
+  whipImpact(x: number, groundY: number, dx: number, now: number): void {
+    this.push({ kind: 'whip-impact', x, groundY, dx, at: now, until: now + 270 });
   }
 
   /** 물기둥이 솟구친다 */
@@ -83,7 +101,7 @@ export class GardenSkills {
     const air = this.air.clear();
     this.veil.clear();
     this.activeWaterSprites = 0;
-    this.petal?.setVisible(false);
+    this.hideTransientArt();
     const cast = gardener?.character.alive ? gardener.gardenCast : undefined;
     if (cast && gardener) this.drawCast(cast, gardener, now, ground, air);
     if (gardener?.character.alive && now < gardener.downpourUntil) this.drawDownpour(gardener, now, air);
@@ -102,10 +120,8 @@ export class GardenSkills {
     if (cast.skill === 'rain') {
       const R = GARDENER.rain;
       if (cast.step === 'cast') {
-        // 연못 물을 하늘로 쏘아 올린다.
         const t = Math.min(1, elapsed / R.castMs);
-        air.lineStyle(5, 0xbfeaff, 0.7);
-        for (let i = -1; i <= 1; i++) air.lineBetween(c.x + i * 22, c.y - 120, c.x + i * 30, c.y - 120 - 260 * t);
+        this.drawWaterCast(c.x, c.y - 108, t);
         return;
       }
       if (cast.step !== 'telegraph' || !cast.drops) return;
@@ -136,7 +152,7 @@ export class GardenSkills {
     }
     if (cast.skill === 'downpour' && cast.step === 'cast') {
       const t = Math.min(1, elapsed / GARDENER.downpour.castMs);
-      air.fillStyle(0x6fb6d8, 0.25 * t).fillEllipse(c.x, c.y - 330, 360 * t, 90 * t);
+      this.drawWaterCast(c.x, c.y - 96, t);
       return;
     }
     if (cast.skill === 'heal' && cast.step === 'channel') {
@@ -155,12 +171,11 @@ export class GardenSkills {
     const width = this.scene.scale.gameSize.width;
     const v = this.veil;
     v.fillStyle(0x1c3448, 0.34 * a).fillRect(0, 0, width, VIEW_HEIGHT);
-    v.lineStyle(2, 0xcfe9f6, 0.45 * a);
-    // 비 줄기: 정해진 자리를 시간에 따라 아래로 흘려보낸다(매 프레임 새로 만들지 않는다).
-    for (let i = 0; i < 70; i++) {
-      const x = (i * 137.5 + (now * 0.12)) % (width + 80) - 40;
-      const y = (i * 61.3 + now * 1.3) % (VIEW_HEIGHT + 120) - 60;
-      v.lineBetween(x, y, x - 10, y + 34);
+    if (this.rain) {
+      if (this.rain.width !== width) this.rain.setSize(width, VIEW_HEIGHT);
+      this.rain.tilePositionX = now * 0.22;
+      this.rain.tilePositionY = -now * 0.96;
+      this.rain.setAlpha(0.74 * a).setVisible(true);
     }
     const c = gardener.character;
     const headY = c.y - (gardener.stats.height ?? 290) * 0.82;
@@ -177,6 +192,13 @@ export class GardenSkills {
       case 'splash': {
         const frame = t < .26 ? 'rain-hit' : t < .58 ? 'rain-spread' : 'rain-ripple';
         this.showWater(frame, e.x, e.y + GARDENER.rain.ry * .55, GARDENER.rain.rx * (1.1 + t), 1 - t * t);
+        return;
+      }
+      case 'whip-impact': {
+        const frame = t < 0.23 ? 'rain-hit' : t < 0.66 ? 'rain-spread' : 'rain-ripple';
+        const height = 51 * (1 - t) ** 1.35;
+        this.showWater(frame, e.x + e.dx * (8 + 25 * t), e.groundY - height,
+          92 + 60 * t, 0.88 * (1 - t * t), e.dx < 0);
         return;
       }
       case 'pillar': {
@@ -196,16 +218,16 @@ export class GardenSkills {
         return;
       }
       case 'stream': {
-        // 물줄기가 우물 쪽으로 뻗다가(앞 절반) 흩어진다(뒤 절반).
-        const reach = Math.min(1, t * 2);
-        const scatter = Math.max(0, t * 2 - 1);
-        const ex = e.from.x + (e.to.x - e.from.x) * reach, ey = e.from.y + (e.to.y - e.from.y) * reach - Math.sin(Math.PI * reach) * 60;
-        air.lineStyle(10 * (1 - scatter), 0x8fd8f0, 0.8 * (1 - scatter)).lineBetween(e.from.x, e.from.y, ex, ey);
-        for (let i = 0; i < 6; i++) {
-          const k = i / 6;
-          air.fillStyle(0xd8f4ff, 0.9 * (1 - scatter)).fillCircle(e.from.x + (ex - e.from.x) * k + Math.cos(i * 2.1) * 30 * scatter,
-            e.from.y + (ey - e.from.y) * k + Math.sin(i * 1.7) * 24 * scatter + 40 * scatter, 4);
-        }
+        const art = this.current;
+        if (!art) return;
+        const reach = Math.min(1, t * 2.6);
+        const dx = (e.to.x - e.from.x) * reach;
+        const dy = (e.to.y - e.from.y) * reach;
+        const width = Math.hypot(dx, dy);
+        if (width < 1) return;
+        art.setFrame(t < 0.26 ? 'stream-gather' : t < 0.65 ? 'stream-peak' : 'stream-break')
+          .setOrigin(0, 0.5).setPosition(e.from.x, e.from.y).setRotation(Math.atan2(dy, dx))
+          .setDisplaySize(width, 26 + 44 * Math.sin(Math.PI * t)).setAlpha(Math.min(1, (1 - t) * 2.5)).setVisible(true);
         return;
       }
       case 'petal': {
@@ -220,17 +242,32 @@ export class GardenSkills {
     }
   }
 
-  private showWater(frame: keyof typeof WATER_FRAMES, x: number, y: number, width: number, alpha: number): void {
+  private drawWaterCast(x: number, y: number, t: number): void {
+    const art = this.current;
+    if (!art) return;
+    const height = 74 + 225 * (1 - (1 - t) ** 2);
+    art.setFrame(t < 0.3 ? 'cast-gather' : t < 0.76 ? 'cast-peak' : 'cast-break')
+      .setRotation(0).setOrigin(0.5, 0.98).setPosition(x, y)
+      .setDisplaySize(height * art.frame.width / art.frame.height, height).setAlpha(0.65 + t * 0.3).setVisible(true);
+  }
+
+  private hideTransientArt(): void {
+    this.petal?.setVisible(false);
+    this.current?.setVisible(false);
+    this.rain?.setVisible(false);
+  }
+
+  private showWater(frame: keyof typeof WATER_FRAMES, x: number, y: number, width: number, alpha: number, flip = false): void {
     const index = this.activeWaterSprites++;
     const image = this.waterSprites[index] ??= this.scene.add.image(x, y, WATER_TEXTURE, frame)
       .setOrigin(.5, .97).setDepth(8800).setName('gardener-water-impact');
-    image.setFrame(frame).setPosition(x, y).setScale(width / image.frame.width).setAlpha(alpha).setVisible(true);
+    image.setFrame(frame).setPosition(x, y).setScale(width / image.frame.width).setFlipX(flip).setAlpha(alpha).setVisible(true);
   }
 
   clear(): void {
     this.effects = [];
     for (const sprite of this.waterSprites) sprite.setVisible(false);
-    this.petal?.setVisible(false);
+    this.hideTransientArt();
     this.ground.clear();
     this.air.clear();
     this.veil.clear();
@@ -241,6 +278,8 @@ export class GardenSkills {
     this.air.destroy();
     this.veil.destroy();
     this.petal?.destroy();
+    this.current?.destroy();
+    this.rain?.destroy();
     for (const sprite of this.waterSprites) sprite.destroy();
   }
 }

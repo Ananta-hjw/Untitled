@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BOSS_MOVES, EXECUTIONER_MOVES, FRESH_PRESSURE, FROST_MANE_MOVES, SWAMP_MAW_MOVES, UNDYING_GARDENER_MOVES, bossLunge, bossMovesFor, bossStrikeHit, noteCloseness, notePressureHit,
+import { BOSS_MOVES, EXECUTIONER_MOVES, FRESH_PRESSURE, FROST_MANE_MOVES, SWAMP_MAW_MOVES, UNDYING_GARDENER_MOVES, bossLunge, bossMovesFor, bossStrikeHit, followUpDue, noteCloseness, notePressureHit,
   pickBossString, pressesOn, punishDue, spendPunish, startRange, strikeReach } from '../src/combat/bossMoves.ts';
 import { enemyHitReaches } from '../src/combat/monsterTypes.ts';
 import { BLOCK } from '../src/config.ts';
@@ -126,4 +126,34 @@ test('부식의 집행자는 연계 없이 돌진을 그대로 쓰고, 붙어서
   let state = FRESH_PRESSURE;
   for (let i = 0; i < p.hits; i++) state = notePressureHit(state, 1000 + i * 200, p);
   assert.ok(punishDue(state, 1000 + p.hits * 200, p.minOpenMs, p));
+});
+
+test('곰의 도약 덮치기(leap), 정원지기의 백스텝 채찍(backstep), 조건부 근접 후속타(followUp), 보스 테마 색감이 일관된다', () => {
+  // 서리갈기 곰 도약 덮치기: 중·원거리에서 선택 가능하고 공중 높이(arcHeight)를 가진다.
+  const bearLeap = FROST_MANE_MOVES.strings[3][0];
+  assert.equal(bearLeap.pose, 'leap');
+  assert.ok((bearLeap.arcHeight ?? 0) >= 60);
+  assert.equal(pickBossString(FROST_MANE_MOVES, 400, 0.7)?.[0].pose, 'leap');
+
+  // 정원지기 백스텝 채찍: 음수 lunge로 뒤로 빠지되, 판정은 빠지기 전 자리(from)의 전방을 훑는다.
+  const backstep = UNDYING_GARDENER_MOVES.strings[3][0];
+  assert.equal(backstep.pose, 'backstep');
+  assert.ok(bossLunge(backstep, 120, UNDYING_GARDENER_MOVES.stopGap) < 0);
+  const backHit = bossStrikeHit(backstep, { x: 200, y: 0 }, { x: 70, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 0 });
+  assert.ok(enemyHitReaches(backHit, 320, 0), '뒤로 빠지기 전 정면의 상대를 채찍으로 견제한다');
+  assert.ok(!enemyHitReaches(backHit, 40, 0), '뒤로 빠진 쪽 등 뒤는 맞지 않는다');
+
+  // 조건부 근접 후속타: 연계 직후 가까우면 발동, 멀어지거나 쿨타임이면 발동하지 않는다.
+  const fu = FROST_MANE_MOVES.followUp;
+  assert.ok(fu);
+  assert.equal(followUpDue(FROST_MANE_MOVES, fu.radius, 5000, 0), true);
+  assert.equal(followUpDue(FROST_MANE_MOVES, fu.radius + 1, 5000, 0), false);
+  assert.equal(followUpDue(FROST_MANE_MOVES, fu.radius - 20, 4999, 5000), false);
+  assert.equal(followUpDue(EXECUTIONER_MOVES, 50, 5000, 0), false);
+
+  // 보스마다 고유 테마가 분리되어 있다(집행자가 서리색을 쓰지 않는다).
+  assert.equal(FROST_MANE_MOVES.theme, 'frost');
+  assert.equal(UNDYING_GARDENER_MOVES.theme, 'water');
+  assert.equal(SWAMP_MAW_MOVES.theme, 'mud');
+  assert.equal(EXECUTIONER_MOVES.theme, 'corrosion');
 });

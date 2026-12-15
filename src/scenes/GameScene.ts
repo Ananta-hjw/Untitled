@@ -1099,6 +1099,8 @@ export class GameScene extends Phaser.Scene {
       enemy.update(time, dt, this.player, this.walkArea, this.nav, this.onEnemyStrike, this.onBossHazard,
         defender ? { x: defender.x, y: defender.y, alive: defender.canFight } : undefined, this.onEnemyGlint);
       if (enemy.takeSwingCue() && enemy.character.alive) this.onEnemySwing(enemy);
+      const impactCue = enemy.takeBossImpactCue();
+      if (impactCue && enemy.character.alive) this.onBossImpactCue(enemy, impactCue);
       if (enemy.kind !== 'river-fish-hunter') this.applyKnockback(enemy.character, dt);
     }
     this.separateEnemies(dt);
@@ -4589,6 +4591,11 @@ export class GameScene extends Phaser.Scene {
       // 기력 저하(둔화): 이미 더 강한 둔화(나방 가루·진흙)가 걸려 있으면 그쪽을 남긴다.
       if (this.heroHurt.corrode(now)) this.hud.showCallout('잿빛 반점이 번졌다 · 방어 약화 · 둔화');
     }
+    const pose = enemy.strikePose;
+    if (enemy.strikeTheme === 'water' && (pose === 'whip' || pose === 'backstep' || pose === 'rush' || pose === 'sweep')) {
+      this.gardenSkills?.whipImpact(player.x, player.y, pushX, now);
+      this.combatAudio.playWaterWhipImpact();
+    }
     this.applyHeroHurtFeedback(taken, died, pushX, pushY, heavy);
     this.drawHud();
     if (died) this.onPlayerDeath();
@@ -5107,16 +5114,33 @@ export class GameScene extends Phaser.Scene {
       this.combatAudio.playEnemySwing(false);
       return;
     }
-    // 보스 연계(combat/bossMoves.ts): 휩쓸기는 발밑 먼지 고리, 들이받기는 앞쪽 충격과 묵직한 떨림.
+    // 보스 연계(combat/bossMoves.ts): 보스 고유 색감·체급에 맞춘 도약·백스텝·들이받기·휩쓸기 연출.
     const pose = enemy.strikePose;
+    const themeColor = enemy.strikeTheme === 'water' ? 0x8be2ff
+      : enemy.strikeTheme === 'mud' ? 0xb59c6b
+      : enemy.strikeTheme === 'corrosion' ? 0xc77dff : 0xdff4ff;
     if (pose === 'sweep') {
       this.impacts.dust(c.x, c.y, 12, this.now, 140);
       this.cameras.main.shake(110, 0.004);
       this.combatAudio.playEnemySwing(true);
       return;
     }
+    if (pose === 'leap') {
+      this.impacts.dust(c.x, c.y, 10, this.now, 120);
+      this.combatAudio.playEnemySwing(true);
+      return;
+    }
+    if (pose === 'backstep') {
+      this.impacts.dust(c.x, c.y, 6, this.now, 85);
+      this.combatAudio.playEnemySwing(false);
+      return;
+    }
+    if (pose === 'whip') {
+      this.combatAudio.playEnemySwing(true);
+      return;
+    }
     if (pose === 'rush') {
-      this.impacts.thrustCone(c.x + aim.x * 90, c.y - Math.round((enemy.stats.height || 96) * 0.4), aim.x, aim.y * VERTICAL_SPEED_RATIO, 0xdff3ff, this.now);
+      if (enemy.strikeTheme !== 'water') this.impacts.thrustCone(c.x + aim.x * 90, c.y - Math.round((enemy.stats.height || 96) * 0.4), aim.x, aim.y * VERTICAL_SPEED_RATIO, themeColor, this.now);
       this.impacts.dust(c.x, c.y, 8, this.now, 110);
       this.cameras.main.shake(90, 0.0035);
       this.combatAudio.playEnemySwing(true);
@@ -5135,6 +5159,20 @@ export class GameScene extends Phaser.Scene {
       this.impacts.thrustCone(x, y, aim.x, aim.y * VERTICAL_SPEED_RATIO, enemy.elite ? 0xffb6a0 : 0xfff2ea, this.now);
     }
     this.combatAudio.playEnemySwing(enemy.elite);
+  }
+
+  /** 도약 덮치기 착지·연쇄 돌진 급제동 등 보스 기동 전환 순간의 묵직한 충격 연출 */
+  private onBossImpactCue(enemy: Enemy, cue: 'leap-land' | 'skid'): void {
+    if (!this.player.alive || this.dialogue.isOpen || this.opening || this.playFestival) return;
+    const c = enemy.character, aim = enemy.aimVector;
+    if (cue === 'leap-land') {
+      this.impacts.dust(c.x + aim.x * 45, c.y + aim.y * 22, 14, this.now, 155);
+      this.cameras.main.shake(135, 0.0055);
+      if (enemy.strikeTheme === 'frost') this.combatAudio.playFrostCrack();
+      else this.combatAudio.playEnemySwing(true);
+      return;
+    }
+    this.impacts.dust(c.x, c.y, 9, this.now, 105);
   }
 
   /** 적 공격이 닿기 직전 예고 안광 + 짧은 경고음 */

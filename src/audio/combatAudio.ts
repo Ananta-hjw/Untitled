@@ -505,6 +505,15 @@ export class CombatAudio {
     this.playTone(ctx, now, 'sine', 155, 52, 0.13, 0.18);
   }
 
+  /** 물채찍이 몸에 닿으면 짧은 파열음 뒤 낮게 흩어지는 물보라. */
+  playWaterWhipImpact(): void {
+    const ctx = this.readyContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.playNoise(ctx, now, 0.042, 2900, 'highpass', 0.82, 0.15);
+    this.playSweptNoise(ctx, now + 0.012, 0.155, 1450, 460, 'bandpass', 1.35, 0.20);
+  }
+
   /** 서리갈기 곰 포효 등 대형 짐승의 울부짖음(로우패스 필터링된 저음 울림 + 거친 숨결 노이즈) */
   playRoar(): void {
     this.vibrate([22, 24, 34]);

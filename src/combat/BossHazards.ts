@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { BOSS_IMPACT_ART, registerBossEffect } from './bossEffectArt';
 import type { Character } from '../entities/Character';
 import type { WalkArea } from '../world/walkArea';
 import { BOSS, insideEllipse } from './bossPattern';
@@ -6,6 +7,7 @@ import { enemyHitReaches, type EnemyHit } from './monsterTypes';
 import { BRONZE_ART, MUD_ART, PUDDLE_FRAMES } from '../world/bronzeArt';
 
 interface Pool { x: number; y: number; scale: number; born: number; image?: Phaser.GameObjects.Image }
+interface Splash { image: Phaser.GameObjects.Image; born: number; scale: number }
 interface Shot { x: number; y: number; dx: number; dy: number; travelled: number }
 
 /** 바닥 효과는 땅(-100) 바로 위, 캐릭터·소품보다 아래에 그린다 */
@@ -28,6 +30,8 @@ export class BossHazards {
   private readonly air: Phaser.GameObjects.Graphics;
   private pools: Pool[] = [];
   private shots: Shot[] = [];
+  private readonly splashes: Splash[] = [];
+  private readonly hasCorrosionArt: boolean;
   private aim?: { x: number; y: number; dirs: Array<{ x: number; y: number }>; from: number; until: number };
   private veil?: { x: number; y: number; from: number; until: number };
   private burst?: { x: number; y: number; at: number };
@@ -38,6 +42,7 @@ export class BossHazards {
 
   constructor(scene: Phaser.Scene, readonly palette: 'corrosion' | 'mud' = 'corrosion') {
     this.scene = scene;
+    this.hasCorrosionArt = palette === 'corrosion' && registerBossEffect(scene, BOSS_IMPACT_ART);
     this.ground = scene.add.graphics().setDepth(GROUND_DEPTH);
     this.air = scene.add.graphics();
   }
@@ -48,8 +53,12 @@ export class BossHazards {
 
   addPool(x: number, y: number, scale: number, now: number): void {
     // 진흙 웅덩이는 그림(mud-puddle: 퍼짐 → 일렁임 → 가라앉음)으로 그린다. 웅덩이는 몇 개뿐이라 그때그때 만든다.
-    const image = this.palette === 'mud' && this.scene.textures.exists(BRONZE_ART.puddle)
+    let image = this.palette === 'mud' && this.scene.textures.exists(BRONZE_ART.puddle)
       ? this.scene.add.image(x, y, BRONZE_ART.puddle, PUDDLE_FRAMES[0]).setDepth(GROUND_DEPTH - 1) : undefined;
+    if (this.hasCorrosionArt) {
+      image = this.scene.add.image(x, y, BOSS_IMPACT_ART, 'corrosion-pool-shallow')
+        .setName('corrosion-pool-art').setDepth(GROUND_DEPTH - 1).setVisible(false);
+    }
     this.pools.push({ x, y, scale, born: now, image });
   }
 
@@ -85,6 +94,8 @@ export class BossHazards {
     for (const p of this.pools) p.image?.destroy();
     this.pools = [];
     this.shots = [];
+    for (const splash of this.splashes) splash.image.destroy();
+    this.splashes.length = 0;
     this.aim = undefined;
     this.veil = undefined;
     this.burst = undefined;
@@ -117,6 +128,7 @@ export class BossHazards {
       const x = shot.x + shot.dx * step, y = shot.y + shot.dy * step;
       if (!area.hasClearPath(shot.x, shot.y, x, y) || shot.travelled + step >= s.range) {
         this.addPool(shot.x, shot.y, s.poolScale, now);
+        this.splash(shot.x, shot.y, now, s.poolScale);
         return false;
       }
       const hit: EnemyHit = { fromX: shot.x, fromY: shot.y, toX: x, toY: y, radiusX: s.radiusX, radiusY: s.radiusY, dx: shot.dx, dy: shot.dy, damageScale: s.damageScale };
@@ -127,16 +139,43 @@ export class BossHazards {
     this.draw(now);
   }
 
+  private splash(x: number, y: number, now: number, scale: number): void {
+    if (!this.hasCorrosionArt) return;
+    if (this.splashes.length >= 12) this.splashes.shift()?.image.destroy();
+    const image = this.scene.add.image(x, y, BOSS_IMPACT_ART, 'corrosion-splash')
+      .setOrigin(0.5, 0.86).setDepth(y + 1).setName('corrosion-splash-art');
+    this.splashes.push({ image, born: now, scale });
+  }
+
   private draw(now: number): void {
     const g = this.ground.clear();
+    for (let i = this.splashes.length - 1; i >= 0; i--) {
+      const { image, born, scale } = this.splashes[i]!;
+      const t = (now - born) / 285;
+      if (t >= 1) {
+        image.destroy();
+        this.splashes.splice(i, 1);
+        continue;
+      }
+      const width = (86 + 90 * t) * Math.sqrt(scale);
+      image.setDisplaySize(width, width * image.frame.height / image.frame.width).setAlpha(1 - t * t);
+    }
     for (const p of this.pools) {
       const age = now - p.born, left = BOSS.pool.durationMs - age;
       const grow = Math.min(1, age / 250), fade = Math.min(1, left / 600);
       const rx = BOSS.pool.rx * p.scale * grow, ry = BOSS.pool.ry * p.scale * grow;
       const mud = this.palette === 'mud';
       if (p.image) {
-        const frame = PUDDLE_FRAMES[age < 400 ? 0 : left < 900 ? 2 : 1];
-        p.image.setFrame(frame).setScale(rx * 2 / MUD_ART.puddle.w, ry * 2 / MUD_ART.puddle.h).setAlpha(0.95 * fade);
+        if (mud) {
+          const frame = PUDDLE_FRAMES[age < 400 ? 0 : left < 900 ? 2 : 1];
+          p.image.setFrame(frame).setScale(rx * 2 / MUD_ART.puddle.w, ry * 2 / MUD_ART.puddle.h);
+        } else {
+          p.image.setFrame(age < 300 || left < 550 ? 'corrosion-pool-shallow' : 'corrosion-pool-active')
+            .setDisplaySize(rx * 2, ry * 2).setVisible(true);
+          g.lineStyle(2.1, 0xe34e83, (0.4 + 0.24 * Math.sin(now / 150 + p.born * 0.01)) * fade)
+            .strokeEllipse(p.x, p.y, rx * 2, ry * 2);
+        }
+        p.image.setAlpha(0.95 * fade);
         continue;
       }
       if (mud) {

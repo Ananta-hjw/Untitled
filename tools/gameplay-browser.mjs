@@ -9263,6 +9263,12 @@ test('정원지기는 기술 사이에 채찍 연계를 치며 미끄러져 들�
     // 1) 기술을 쓸 수 있어도 먼저 연계를 친다: 떨어진 자리에서 물살을 타고 파고든다.
     for (let i = 0; i < 20 && boss.state !== 'windup' && boss.state !== 'garden'; i++) step();
     const opener = { state: boss.state, pose: boss.strikePose, from: Math.round(boss.character.x - hero.x) };
+    const whip = boss.strikeFx.whip.bind(boss.strikeFx);
+    let drawsBeforeImpact = false;
+    boss.strikeFx.whip = (x, y, height, aim, progress, contact, side, reach) => {
+      if (progress > 0 && progress < contact) drawsBeforeImpact = true;
+      whip(x, y, height, aim, progress, contact, side, reach);
+    };
     for (let i = 0; i < 120 && boss.state === 'windup'; i++) step();
     const landed = Math.round(Math.hypot(boss.character.x - hero.x, boss.character.y - hero.y));
     // 2) 연계가 끝나면 이제 제 기술(물방울 비)을 쓴다.
@@ -9278,12 +9284,13 @@ test('정원지기는 기술 사이에 채찍 연계를 치며 미끄러져 들�
       step();
       if (boss.strikePose === 'sweep') swept++;
     }
-    return { opener, landed, skill, swept };
+    return { opener, landed, skill, swept, drawsBeforeImpact };
   })()`);
   assert.equal(result.opener.state, 'windup', '기술보다 연계를 먼저 친다');
   assert.equal(result.opener.pose, 'rush', '멀리서는 미끄러져 들어오는 연계로 연다');
   assert.ok(result.opener.from >= 380, `연계를 시작한 거리 ${result.opener.from}`);
   assert.ok(result.landed <= 170, `일격이 끝난 거리 ${result.landed}`);
+  assert.equal(result.drawsBeforeImpact, true, '돌진 채찍의 물줄기는 실제 타격보다 먼저 펼쳐진다');
   assert.equal(result.skill, 'rain', '연계를 친 뒤에는 제 기술을 쓴다');
   assert.equal(result.swept, 1, '붙어서 두들기면 휘돌려 쳐낸다');
 });
