@@ -9169,7 +9169,7 @@ test('서리 수레 시험에서 하겔 시트와 효과, 수레 상태, 초상�
       trial.afterHero(time, .08);
       stage.update(time);
       return [sprite.image.frame.name, s.children.getAll('name', 'hagel-shield-effect')
-        .filter(o => o.visible).map(o => o.frame.name)];
+        .filter(o => o.visible).map(o => o.frame.name), s.children.getByName('hagel-frost-spear').visible];
     });
     run.cartHits = 1; run.phase = 'fight'; run.cast = undefined; run.wall = undefined;
     trial.afterHero(at + 5000, .016); stage.update(at + 5000);
@@ -9196,9 +9196,11 @@ test('서리 수레 시험에서 하겔 시트와 효과, 수레 상태, 초상�
   assert.equal(new Set(frames.walk).size, 8);
   assert.ok(frames.walk.every(name => /^monster-hagel-walk_(cardinal|diagonal)\/walk-/.test(name)));
   assert.equal(frames.idle, 'monster-hagel-idle');
-  for (const [i, [pose, effects]] of frames.skills.entries()) {
+  for (const [i, [pose, effects, spear]] of frames.skills.entries()) {
     assert.match(pose, new RegExp(`^hagel-${['wall','spikes','rise','shove'][i]}-down-right-[012]$`));
-    assert.ok(effects.length && effects.every(name => name.startsWith(`effect-${i}-`)), pose);
+    // 서리 창은 방패 효과 시트가 아니라 코드로 그린 창(hagel-frost-spear)으로 보인다.
+    if (i === 1) assert.ok(spear && !effects.length, pose);
+    else assert.ok(effects.length && effects.every(name => name.startsWith(`effect-${i}-`)) && !spear, pose);
   }
   assert.deepEqual([frames.normal, frames.cracked, frames.failed, frames.reset, frames.collapse, frames.faded, frames.portrait],
     ['intact', 'cracked', 'broken', 'intact', 'broken', true, true]);
