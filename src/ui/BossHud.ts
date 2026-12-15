@@ -124,7 +124,7 @@ export class BossHud {
     this.update(now);
   }
 
-  /** 보스에게 결정타(브레이크 일섬)가 들어갔다: 짧게 띠가 들어오고 화면을 가로지르는 참격선이 그어진다. */
+  /** 보스에게 결정타(브레이크 일섬)가 들어갔다: 짧게 위아래 띠가 들어온다. 타격은 월드에서 그린다. */
   showBreakCutIn(now: number): void {
     if (this.card?.kind === 'finale') return;
     this.cutInStart = now;
@@ -134,7 +134,7 @@ export class BossHud {
   /** 매 프레임 (게임 시계): 이름 카드·컷인을 그리고, 끝나면 거둔다. 일시정지 중에는 멈춰 있다. */
   update(now: number): void {
     const w = this.width;
-    const lines = this.cardLines.clear();
+    this.cardLines.clear();
     const box = this.letterbox.clear();
     let bars = 0;
     let barRatio = 0;
@@ -146,15 +146,6 @@ export class BossHud {
       else {
         bars = letterboxAmount(t, BREAK_CUT_IN.ms, BREAK_CUT_IN.slideMs);
         barRatio = BREAK_CUT_IN.barRatio;
-        // 왼쪽 아래에서 오른쪽 위로 화면을 가르는 참격선: 앞쪽 절반 동안 뻗고, 뒤쪽 절반 동안 흐려진다.
-        const grow = Math.min(1, t / (BREAK_CUT_IN.ms * 0.35));
-        const fade = cardAlpha(t, BREAK_CUT_IN.ms, 1, BREAK_CUT_IN.ms * 0.55);
-        const x0 = -40, y0 = VIEW_HEIGHT * 0.62, x1 = w + 40, y1 = VIEW_HEIGHT * 0.38;
-        const xe = x0 + (x1 - x0) * grow, ye = y0 + (y1 - y0) * grow;
-        lines.lineStyle(16, 0xff6a3c, 0.22 * fade).lineBetween(x0, y0, xe, ye);
-        lines.lineStyle(6, 0xffc27a, 0.6 * fade).lineBetween(x0, y0, xe, ye);
-        lines.lineStyle(2, 0xfffbea, 0.95 * fade).lineBetween(x0, y0, xe, ye);
-        drew = true;
       }
     }
 

@@ -203,32 +203,63 @@ export class CombatAudio {
     }
   }
 
-  /** 적 공격 직전 예고 안광 소리(parry=황금 핑, charge=진홍 경고음, dodge=보라 회피 전용 이중 경보) */
+  /** 적 공격 직전 예고 안광 소리(parry=건조한 강철 섬광, charge=묵직한 위협 긴장음, dodge=어두운 공명 회피 경보) */
   playGlint(kind: 'parry' | 'charge' | 'dodge' | boolean = 'parry'): void {
     const ctx = this.readyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
     const resolved = typeof kind === 'boolean' ? (kind ? 'charge' : 'parry') : kind;
     if (resolved === 'dodge') {
-      this.playTone(ctx, now, 'triangle', 420, 210, 0.12, 0.085);
-      this.playTone(ctx, now + 0.085, 'sine', 300, 140, 0.16, 0.1);
+      // 보라 회피 전용: 만화 피치 다운 대신 어두운 진공 흡입 + 깊은 저음 맥동 + 불협화 잔향
+      this.playSweptNoise(ctx, now, 0.18, 620, 210, 'bandpass', 1.8, 0.14);
+      this.playTone(ctx, now, 'sine', 112, 54, 0.19, 0.16);
+      this.playFilteredTone(ctx, now + 0.03, 'triangle', 680, 665, 0.13, 0.045, 1100, 720);
+      this.playFilteredTone(ctx, now + 0.03, 'triangle', 962, 945, 0.11, 0.035, 1400, 900);
       return;
     }
     if (resolved === 'charge') {
-      this.playTone(ctx, now, 'sawtooth', 520, 290, 0.16, 0.07);
-      this.playTone(ctx, now, 'sine', 260, 170, 0.18, 0.09);
+      // 진홍 차지 패링 예고: 부저 같은 생 톱니파 대신 로우패스 필터링된 묵직한 강철 긴장음 + 짧은 쇠 불티
+      this.playNoise(ctx, now, 0.028, 3600, 'highpass', 0.9, 0.14);
+      this.playSweptNoise(ctx, now, 0.21, 900, 320, 'bandpass', 1.4, 0.15);
+      this.playFilteredTone(ctx, now, 'sawtooth', 195, 178, 0.22, 0.09, 520, 260);
+      this.playTone(ctx, now, 'sine', 135, 76, 0.22, 0.16);
       return;
     }
-    this.playTone(ctx, now, 'sine', 1320, 2240, 0.095, 0.075);
+    // 황금 일반 패링 예고: '삐융!' 피치 상승 대신 짧고 건조한 칼날 스침 + 미세한 강철 공명('스윽-팅')
+    this.playNoise(ctx, now, 0.024, 4400, 'highpass', 0.95, 0.11);
+    this.playFilteredTone(ctx, now, 'triangle', 2637, 2610, 0.075, 0.05, 4200, 2800);
+    this.playFilteredTone(ctx, now + 0.006, 'sine', 3951, 3920, 0.065, 0.032, 5200, 3400);
   }
 
-  /** 적이 치는 순간: 짧고 날 선 바람 소리 (heavy: 정예·보스의 묵직한 한 방) */
+  /** 적이 치는 순간: 녹음된 실제 휘두르기 음원을 낮고 무겁게 재생(폴백은 필터링된 건조 바람음, 만화 피치 다운 제거) */
   playEnemySwing(heavy = false): void {
     const ctx = this.readyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
-    this.playNoise(ctx, now, heavy ? 0.11 : 0.07, heavy ? 1500 : 3200, 'bandpass', heavy ? 1.1 : 2.2, heavy ? 0.16 : 0.11);
-    this.playTone(ctx, now, 'triangle', heavy ? 820 : 1900, heavy ? 260 : 700, heavy ? 0.09 : 0.055, heavy ? 0.06 : 0.04);
+    this.loadSwingBuffers(ctx);
+    const buffer = this.swingBuffers?.[heavy ? 2 : 0];
+    if (buffer) {
+      const src = ctx.createBufferSource();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      src.buffer = buffer;
+      // 적의 공격은 주인공보다 한 옥타브 가까이 낮고 묵직하게 깔아 위협감을 구분한다.
+      src.playbackRate.value = heavy ? 0.62 : 0.80;
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(heavy ? 1750 : 2800, now);
+      gain.gain.value = heavy ? 0.44 : 0.30;
+      src.connect(filter).connect(gain).connect(ctx.destination);
+      src.start(now);
+      if (heavy) {
+        this.playNoise(ctx, now, 0.08, 2200, 'bandpass', 1.2, 0.12);
+        this.playTone(ctx, now, 'sine', 115, 46, 0.11, 0.16);
+      }
+      return;
+    }
+    // 샘플 로딩 전 폴백: 피치 떨어지는 삼각파('휘유웅') 없이 건조한 공기 가름 + 저음 펀치만 사용
+    this.playSweptNoise(ctx, now, heavy ? 0.13 : 0.085, heavy ? 1400 : 2800, heavy ? 360 : 880, 'bandpass', heavy ? 1.1 : 1.6, heavy ? 0.22 : 0.14);
+    this.playNoise(ctx, now, heavy ? 0.05 : 0.03, 3600, 'highpass', 0.9, heavy ? 0.11 : 0.08);
+    if (heavy) this.playTone(ctx, now, 'sine', 125, 48, 0.11, 0.16);
   }
 
   /** 공명 조각이 구슬에 빨려 들어갔을 때 맑은 종소리(가득 차면 화음) */
@@ -461,32 +492,35 @@ export class CombatAudio {
     this.playNoise(ctx, now + 0.02, heavy ? 0.14 : 0.09, 1100, 'bandpass', 1.2, heavy ? 0.12 : 0.09);
   }
 
-  /** 서리 쐐기·얼음 균열·서리 수레 붕괴의 차가운 파열음 */
+  /** 서리 창·얼음 균열·서리 수레 붕괴의 차가운 파열음(전자음 슬라이드 대신 날카로운 결정 파쇄음) */
   playFrostCrack(): void {
     this.vibrate(14);
     const ctx = this.readyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
-    this.playNoise(ctx, now, 0.07, 3600, 'highpass', 1.0, 0.22);
-    this.playTone(ctx, now, 'triangle', 2680, 1420, 0.14, 0.12);
-    this.playTone(ctx, now + 0.025, 'sine', 3450, 2180, 0.18, 0.09);
-    this.playTone(ctx, now, 'sine', 190, 68, 0.14, 0.18);
+    this.playNoise(ctx, now, 0.032, 4600, 'highpass', 0.9, 0.24);
+    this.playNoise(ctx, now + 0.022, 0.055, 2900, 'bandpass', 1.6, 0.18);
+    this.playFilteredTone(ctx, now, 'triangle', 3680, 3520, 0.065, 0.08, 5200, 3200);
+    this.playFilteredTone(ctx, now + 0.018, 'sine', 5120, 4980, 0.055, 0.055, 6200, 4000);
+    this.playTone(ctx, now, 'sine', 155, 52, 0.13, 0.18);
   }
 
-  /** 서리갈기 곰 포효 등 대형 짐승의 울부짖음 */
+  /** 서리갈기 곰 포효 등 대형 짐승의 울부짖음(로우패스 필터링된 저음 울림 + 거친 숨결 노이즈) */
   playRoar(): void {
     this.vibrate([22, 24, 34]);
     const ctx = this.readyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
-    this.playTone(ctx, now, 'sawtooth', 165, 62, 0.52, 0.16);
-    this.playTone(ctx, now + 0.02, 'triangle', 240, 88, 0.46, 0.14);
-    this.playNoise(ctx, now, 0.48, 520, 'bandpass', 1.5, 0.22);
+    this.playFilteredTone(ctx, now, 'sawtooth', 128, 58, 0.56, 0.22, 420, 150);
+    this.playFilteredTone(ctx, now + 0.015, 'sawtooth', 192, 84, 0.48, 0.14, 540, 190);
+    this.playTone(ctx, now, 'sine', 86, 36, 0.52, 0.26);
+    this.playSweptNoise(ctx, now, 0.54, 720, 240, 'bandpass', 1.3, 0.26);
+    this.playNoise(ctx, now + 0.04, 0.36, 260, 'lowpass', 0.8, 0.22);
   }
 
   /**
    * 시온이 막지 못하고 정통으로 맞았을 때의 2단 피격음.
-   * heavy=true(큰 피해·보스 강타)일 때는 묵직한 저음 타격과 옷/갑옷이 찢어지는 고역 파열음·2단 진동을 더한다.
+   * heavy=true(큰 피해·보스 강타)일 때는 묵직한 저음 타격과 갑주·옷이 찢어지는 고역 파열음·2단 진동을 더한다.
    */
   playHeroHurt(heavy = false): void {
     this.vibrate(heavy ? [26, 20, 42] : 18);
@@ -494,17 +528,15 @@ export class CombatAudio {
     if (!ctx) return;
     const now = ctx.currentTime;
     if (heavy) {
-      this.playNoise(ctx, now, 0.16, 380, 'lowpass', 0.85, 0.3);
-      this.playNoise(ctx, now, 0.09, 2400, 'highpass', 1.1, 0.24);
-      this.playTone(ctx, now, 'sine', 118, 34, 0.25, 0.38);
-      this.playTone(ctx, now + 0.01, 'sawtooth', 165, 52, 0.18, 0.14);
-      this.playTone(ctx, now, 'triangle', 340, 110, 0.12, 0.14);
+      this.playNoise(ctx, now, 0.16, 360, 'lowpass', 0.85, 0.32);
+      this.playNoise(ctx, now, 0.065, 3100, 'highpass', 0.95, 0.24);
+      this.playTone(ctx, now, 'sine', 112, 30, 0.25, 0.4);
+      this.playFilteredTone(ctx, now + 0.008, 'sawtooth', 148, 46, 0.18, 0.16, 460, 140);
       return;
     }
-    this.playNoise(ctx, now, 0.08, 420, 'lowpass', 0.9, 0.24);
-    this.playNoise(ctx, now, 0.065, 1150, 'bandpass', 1.2, 0.19);
-    this.playTone(ctx, now, 'sine', 148, 46, 0.16, 0.3);
-    this.playTone(ctx, now, 'triangle', 290, 115, 0.1, 0.12);
+    this.playNoise(ctx, now, 0.085, 400, 'lowpass', 0.9, 0.26);
+    this.playNoise(ctx, now, 0.045, 2200, 'bandpass', 1.2, 0.19);
+    this.playTone(ctx, now, 'sine', 138, 42, 0.15, 0.3);
   }
 
   /**
@@ -666,12 +698,68 @@ export class CombatAudio {
 
   private ensureNoise(ctx: AudioContext): AudioBuffer {
     if (this.noise && this.noise.sampleRate === ctx.sampleRate) return this.noise;
-    const length = Math.max(1, Math.floor(ctx.sampleRate * 0.12));
+    // 긴 포효·충격음에서도 기계적 루프 떨림이 생기지 않도록 1.5초짜리 백색소음 버퍼를 만든다.
+    const length = Math.max(1, Math.floor(ctx.sampleRate * 1.5));
     const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
     this.noise = buffer;
     return buffer;
+  }
+
+  private playFilteredTone(
+    ctx: AudioContext,
+    start: number,
+    type: OscillatorType,
+    freq0: number,
+    freq1: number,
+    duration: number,
+    peakGain: number,
+    cutoff0: number,
+    cutoff1: number,
+  ): void {
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(Math.max(20, freq0), start);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(20, freq1), start + duration);
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(Math.max(40, cutoff0), start);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(40, cutoff1), start + duration);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(peakGain, start + 0.005);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    osc.connect(filter).connect(gain).connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + duration + 0.02);
+  }
+
+  private playSweptNoise(
+    ctx: AudioContext,
+    start: number,
+    duration: number,
+    freq0: number,
+    freq1: number,
+    filterType: BiquadFilterType,
+    q: number,
+    peakGain: number,
+  ): void {
+    const src = ctx.createBufferSource();
+    src.buffer = this.ensureNoise(ctx);
+    src.loop = true;
+    const filter = ctx.createBiquadFilter();
+    filter.type = filterType;
+    filter.frequency.setValueAtTime(Math.max(40, freq0), start);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(40, freq1), start + duration);
+    filter.Q.setValueAtTime(q, start);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(peakGain, start + Math.min(0.015, duration * 0.2));
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    src.connect(filter).connect(gain).connect(ctx.destination);
+    src.start(start);
+    src.stop(start + duration + 0.02);
   }
 
   private playTone(
