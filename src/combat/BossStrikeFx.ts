@@ -8,7 +8,7 @@
 // 시간은 적의 게임 시계를 받는다(보는 것만, 판정은 bossMoves.ts).
 import Phaser from 'phaser';
 import { VERTICAL_SPEED_RATIO } from '../config';
-import { BOSS_IMPACT_ART, registerBossEffect } from './bossEffectArt';
+import { BOSS_IMPACT_ART, EXECUTIONER_ATTACK_ART, GARDEN_WHIP_ART, registerBossEffect } from './bossEffectArt';
 import { BEAR_GROUND } from './MonsterSprite';
 import type { BossStrikeTheme } from './bossMoves';
 
@@ -39,6 +39,7 @@ export class BossStrikeFx {
   private readonly ground: Phaser.GameObjects.Graphics;
   private readonly theme: BossStrikeTheme;
   private readonly strikeArt?: Phaser.GameObjects.Image;
+  private readonly attackTrail?: Phaser.GameObjects.Image;
   private readonly frostGround?: Phaser.GameObjects.Image;
   private readonly water = Array.from({ length: WATER_SEGMENTS + 1 },
     (): WaterSample => ({ x: 0, y: 0, nx: 0, ny: 0, width: 0 }));
@@ -50,6 +51,12 @@ export class BossStrikeFx {
     if ((theme === 'mud' || theme === 'frost') && registerBossEffect(scene, BOSS_IMPACT_ART)) {
       this.strikeArt = scene.add.image(0, 0, BOSS_IMPACT_ART, theme === 'mud' ? 'maw-open' : 'frost-land')
         .setName('boss-strike-art').setVisible(false);
+    }
+    if (theme === 'water' || theme === 'corrosion') {
+      const key = theme === 'water' ? GARDEN_WHIP_ART : EXECUTIONER_ATTACK_ART;
+      if (registerBossEffect(scene, key)) {
+        this.attackTrail = scene.add.image(0, 0, key).setName(key).setVisible(false);
+      }
     }
     if (theme === 'frost' && scene.textures.exists(BEAR_GROUND.slam)) {
       this.frostGround = scene.add.image(0, 0, BEAR_GROUND.slam).setName('bear-leap-ground').setDepth(-40).setVisible(false);
@@ -64,6 +71,7 @@ export class BossStrikeFx {
     this.g.clear();
     this.ground.clear();
     this.strikeArt?.setVisible(false);
+    this.attackTrail?.setVisible(false);
     this.frostGround?.setVisible(false);
   }
 
@@ -71,6 +79,7 @@ export class BossStrikeFx {
     this.g.destroy();
     this.ground.destroy();
     this.strikeArt?.destroy();
+    this.attackTrail?.destroy();
     this.frostGround?.destroy();
   }
 
@@ -122,7 +131,7 @@ export class BossStrikeFx {
 
   /** 타격 프레임에 물살이 정면까지 펴지고, 채찍 끝이 지나간 뒤 포말이 아래로 흩어진다. */
   whip(x: number, y: number, height: number, aim: { x: number; y: number }, t: number, contact: number, side: 1 | -1, reach: number): void {
-    this.ground.clear();
+    this.clear();
     this.g.clear().setDepth(y + 3);
     if (t < 0 || t >= 1) return;
     const load = Math.min(1, t / contact);
@@ -130,6 +139,16 @@ export class BossStrikeFx {
     const snap = load ** 2;
     const front = Math.atan2(aim.y, aim.x);
     const tipAngle = front + side * ((snap - 1) * 1.30 + (1 - (1 - release) ** 2) * 1.18);
+    if (this.attackTrail) {
+      const frame = load < 0.78 ? 'whip-load' : release < 0.22 ? 'whip-snap' : 'whip-release';
+      const art = this.attackTrail.setFrame(frame);
+      const width = reach * (0.40 + 0.60 * snap);
+      art.setPosition(x, y - height * 0.39).setOrigin(0.025, side === 1 ? 0.83 : 0.17)
+        .setFlipY(side < 0).setRotation(Math.atan2(Math.sin(tipAngle) * VERTICAL_SPEED_RATIO, Math.cos(tipAngle)))
+        .setScale(width / art.frame.width).setAlpha((0.48 + 0.52 * snap) * (1 - release) ** 1.3)
+        .setDepth(y + 3).setVisible(true);
+      return;
+    }
     this.waterRibbon(x, y - height * 0.39, reach * (0.37 + 0.63 * snap), reach * VERTICAL_SPEED_RATIO * (0.37 + 0.63 * snap),
       tipAngle, side * (0.68 + 0.60 * snap), t, (0.26 + 0.74 * snap) * (1 - release) ** 1.3, false);
   }
@@ -320,8 +339,8 @@ export class BossStrikeFx {
 
   /** 휩쓸기 예고: 몸 둘레 바닥에 범위가 차오르고, 바깥 고리가 범위 끝으로 조여 든다 (p 0~1) */
   sweepTelegraph(x: number, y: number, rx: number, ry: number, p: number, time: number): void {
-    this.g.clear();
-    const g = this.ground.clear();
+    this.clear();
+    const g = this.ground;
     const pal = this.pal;
     const blink = 0.5 + 0.5 * Math.sin(time / 55);
     g.fillStyle(pal.warn, 0.08 + 0.16 * p).fillEllipse(x, y, rx * 2 * p, ry * 2 * p);
@@ -336,11 +355,28 @@ export class BossStrikeFx {
    * - frost/water/mud: 먹선 테두리 + 보스 고유 색감 회전 궤적과 파편 비산
    */
   sweepBurst(x: number, y: number, height: number, rx: number, ry: number, t: number, startAngle: number, contact: number): void {
-    const ground = this.ground.clear();
-    const g = this.g.clear().setDepth(y + 3);
+    this.clear();
+    const ground = this.ground;
+    const g = this.g.setDepth(y + 3);
     if (t < 0 || t >= 1) return;
     const p = this.pal;
     const fade = 1 - t;
+    if (this.attackTrail) {
+      const turn = Math.min(1, t / contact);
+      const release = Math.max(0, (t - contact) / (1 - contact));
+      const water = this.theme === 'water';
+      const frame = water
+        ? (turn < 0.72 ? 'sweep-start' : release < 0.24 ? 'sweep-crest' : 'sweep-release')
+        : (turn < 0.72 ? 'claw-start' : release < 0.24 ? 'claw-sweep' : 'claw-release');
+      const spread = 0.88 + 0.12 * turn + 0.12 * release;
+      const art = this.attackTrail.setFrame(frame);
+      ground.lineStyle(2.1, p.edge, 0.43 * fade).strokeEllipse(x, y, rx * 2, ry * 2);
+      art.setPosition(x, y - height * 0.22).setOrigin(0.5)
+        .setRotation(0).setFlipY(false).setFlipX(Math.cos(startAngle + Math.PI) < 0)
+        .setDisplaySize(rx * 2 * spread, ry * 2 * spread)
+        .setDepth(y + 3).setAlpha((0.62 + 0.38 * turn) * (1 - release) ** 1.2).setVisible(true);
+      return;
+    }
     if (this.theme === 'water') {
       const turn = Math.min(1, t / contact);
       const release = Math.max(0, (t - contact) / (1 - contact));
