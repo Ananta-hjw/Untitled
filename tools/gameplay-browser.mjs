@@ -6746,16 +6746,20 @@ test('안개 실 잣기는 바닥을 예고하고 시온·에반을 묶으며 �
     const s = window.__game.scene.getScene('game'), p = s.player;
     const {threads, caster, evan} = s.mistWeaver;
     const pattern = s.children.getByName('mist-thread-pattern');
-    const tethers = s.children.getByName('mist-thread-bind');
+    const weaveArt = s.children.getByName('mist-thread-pattern-art');
+    const bindArt = s.children.getByName('mist-thread-bind-art');
+    const cutArt = s.children.getByName('mist-thread-cut-art');
     const tick = (n = 1) => { for (let i = 0; i < n; i++) s.update(0, 16); };
     const until = (condition) => { for (let i = 0; !condition() && i < 450; i++) tick(); return condition(); };
     until(() => threads.active);
-    const warned = pattern.commandBuffer.length > 0 && !threads.holds(p)
+    const warned = pattern.commandBuffer.length > 0 && weaveArt.visible && weaveArt.frame.name === 'weave-start' && !threads.holds(p)
       && caster.character.sprite.list[0].frame.name === 'attack-left-1';
     const realShadow = caster.character.shadow.frame.name === 'shadow-left-1';
     const hp = p.hp, bossHp = caster.character.hp;
     const caught = until(() => threads.holds(p));
-    const heldArt = tethers.commandBuffer.length > 0;
+    const heldArt = bindArt.visible && bindArt.frame.name === 'bind-rise';
+    tick(8);
+    const knotVisible = bindArt.visible && bindArt.frame.name === 'bind-knot';
     const before = p.x;
     s.joystick.vector.set(1,0); s.dodgeButton.pressed = true;
     tick(16);
@@ -6763,6 +6767,7 @@ test('안개 실 잣기는 바닥을 예고하고 시온·에반을 묶으며 �
     s.joystick.vector.set(0,0);
     s.onAttackKeyDown();
     const selfFreed = until(() => !threads.holds(p));
+    const cutVisible = cutArt.visible && cutArt.frame.name === 'sever' && !bindArt.visible;
 
     tick(35); s.joystick.vector.set(1,0); tick(6); s.joystick.vector.set(0,0);
     const walkingAgain = p.x > before;
@@ -6781,7 +6786,7 @@ test('안개 실 잣기는 바닥을 예고하고 시온·에반을 묶으며 �
     const evanFreed = until(() => !threads.holds(evan));
     tick(8);
     const evanWalked = evan.x !== evanX;
-    return {warned,realShadow,caught,heldArt,rooted,selfFreed,walkingAgain,evanCaught,evanRooted,bodyUnaffected,missedEvan,evanFreed,evanWalked};
+    return {warned,realShadow,caught,heldArt,knotVisible,cutVisible,rooted,selfFreed,walkingAgain,evanCaught,evanRooted,bodyUnaffected,missedEvan,evanFreed,evanWalked};
   })()`);
   for (const [key, ok] of Object.entries(bound)) assert.equal(ok, true, key);
 
@@ -9171,6 +9176,22 @@ test('서리 수레 시험에서 하겔 시트와 효과, 수레 상태, 초상�
       return [sprite.image.frame.name, s.children.getAll('name', 'hagel-shield-effect')
         .filter(o => o.visible).map(o => o.frame.name), s.children.getByName('hagel-frost-spear').visible];
     });
+    const spear = s.children.getByName('hagel-frost-spear');
+    const flightAt = at + HAGEL.spikes.telegraphMs;
+    const stop = 400;
+    const collisionAt = flightAt + stop / HAGEL.spikes.speed * 1000;
+    const phases = [
+      [{}, at + 200], [{}, at + 750], [{ heroChecked: true }, flightAt + 100],
+      [{ stop, resolved: 'hero', parried: 'perfect' }, collisionAt + 20],
+      [{ stop, resolved: 'cart' }, collisionAt + 20],
+      [{ stop, resolved: 'cart' }, collisionAt + 300],
+    ].map(([extra, time]) => {
+      run.cast = { skill: 'spikes', at, line, ...extra };
+      trial.afterHero(time, .016);
+      stage.update(time);
+      return [spear.texture.key, spear.frame.name, Math.round(spear.x),
+        s.children.getAll('name', 'hagel-shield-effect').filter(o => o.visible).map(o => o.frame.name)];
+    });
     run.cartHits = 1; run.phase = 'fight'; run.cast = undefined; run.wall = undefined;
     trial.afterHero(at + 5000, .016); stage.update(at + 5000);
     const cracked = cart.frame.name;
@@ -9190,7 +9211,7 @@ test('서리 수레 시험에서 하겔 시트와 효과, 수레 상태, 초상�
       if (s.dialogue.portrait.visible) portraits.add(s.dialogue.portrait.texture.key);
       s.dialogue.advance();
     }
-    return { card, walk, idle, skills, normal, cracked, failed, reset, collapse, faded, portrait: portraits.has('portrait-hagel') };
+    return { card, walk, idle, skills, phases, spearHidden: !spear.visible, normal, cracked, failed, reset, collapse, faded, portrait: portraits.has('portrait-hagel') };
   })()`);
   assert.deepEqual(frames.card, ['방패의 거인', '눈보라를 거느린 무너지지 않는 성벽', '사령관']);
   assert.equal(new Set(frames.walk).size, 8);
@@ -9198,10 +9219,15 @@ test('서리 수레 시험에서 하겔 시트와 효과, 수레 상태, 초상�
   assert.equal(frames.idle, 'monster-hagel-idle');
   for (const [i, [pose, effects, spear]] of frames.skills.entries()) {
     assert.match(pose, new RegExp(`^hagel-${['wall','spikes','rise','shove'][i]}-down-right-[012]$`));
-    // 서리 창은 방패 효과 시트가 아니라 코드로 그린 창(hagel-frost-spear)으로 보인다.
     if (i === 1) assert.ok(spear && !effects.length, pose);
     else assert.ok(effects.length && effects.every(name => name.startsWith(`effect-${i}-`)) && !spear, pose);
   }
+  assert.ok(frames.phases.every(([texture]) => texture === 'hagel-frost-spear'));
+  assert.deepEqual(frames.phases.map(([, frame, x, extra]) => [frame, x, extra]), [
+    ['gather', 2469, []], ['formed', 2482, []], ['flight', 2476, []], ['parry', 2801, []],
+    ['collision', 2801, ['effect-1-0']], ['shards', 2816, ['effect-1-2']],
+  ]);
+  assert.equal(frames.spearHidden, true);
   assert.deepEqual([frames.normal, frames.cracked, frames.failed, frames.reset, frames.collapse, frames.faded, frames.portrait],
     ['intact', 'cracked', 'broken', 'intact', 'broken', true, true]);
 });
@@ -9221,9 +9247,21 @@ test('서리갈기 곰은 떨어진 자리에서 파고들며 연계로 치고, 
     let t = performance.now();
     const step = () => { hero.hp = hero.maxHp; t += 16; __game.step(t, 16); };
     // 1) 떨어진 자리(420px)에서 걸어오지 않고 곧장 연계를 시작해, 일격 동안 크게 파고든다.
-    for (let i = 0; i < 20 && bear.state !== 'windup'; i++) step();
+    const random = Math.random;
+    try {
+      // 이 거리에서 도약과 돌진을 모두 고를 수 있다. 이 검사는 돌진을 고정한다.
+      Math.random = () => 0;
+      for (let i = 0; i < 20 && bear.state !== 'windup'; i++) step();
+    } finally {
+      Math.random = random;
+    }
     const opener = { state: bear.state, pose: bear.strikePose, from: Math.round(bear.character.x - hero.x) };
-    for (let i = 0; i < 120 && bear.state === 'windup'; i++) step();
+    const motion = s.children.getByName('frost-mane-motion');
+    const rushFrames = new Set();
+    for (let i = 0; i < 120 && bear.state === 'windup'; i++) {
+      step();
+      if (motion?.visible) rushFrames.add(motion.frame.name);
+    }
     const landed = Math.round(Math.hypot(bear.character.x - hero.x, bear.character.y - hero.y));
     // 2) 빈틈에 붙어서 연달아 맞히면 몸 둘레 휩쓸기로 쳐낸다.
     for (let i = 0; i < 200 && (bear.state === 'windup' || bear.chainPending); i++) step();
@@ -9234,13 +9272,14 @@ test('서리갈기 곰은 떨어진 자리에서 파고들며 연계로 치고, 
       step();
       if (bear.strikePose === 'sweep') swept.push(Math.round(s.now));
     }
-    return { opener, landed, swept: swept.length, ring: s.children.getByName('boss-strike-ground') !== null,
+    return { opener, landed, rushFrames: [...rushFrames], swept: swept.length, ring: s.children.getByName('boss-strike-ground') !== null,
       start: FROST_MANE_MOVES.strings.some(str => str[0].pose === 'rush') };
   })()`);
   assert.equal(result.opener.state, 'windup');
   assert.equal(result.opener.pose, 'rush', '멀리서는 달려드는 연계로 연다');
   assert.ok(result.opener.from >= 380, `연계를 시작한 거리 ${result.opener.from}`);
   assert.ok(result.landed <= 140, `일격이 끝난 거리 ${result.landed}`);
+  assert.deepEqual(result.rushFrames, ['frost-rush-start', 'frost-rush-fast']);
   assert.equal(result.swept, 1, '붙어서 두들기면 휩쓸기로 쳐낸다');
   assert.ok(result.ring && result.start);
 });
@@ -9373,11 +9412,27 @@ test('진흙 아가리는 떨어져 있으면 물대포·파고들기를 쓰고,
       if (maw.state === 'dive') far = 'dive';
       else if (maw.state === 'windup') far = maw.strikePose ?? 'jet';
     }
-    return { far, bite, swept };
+    const sweep = [0.12, 0.5, 0.88].map(progress => {
+      maw.strikeFx.sweepBurst(hero.x, hero.y, 160, 150, 80, progress, 0, 0.5);
+      return s.children.getAll('name', 'mud-maw-effect-art').find(image => image.visible)?.frame.name;
+    });
+    maw.strikeFx.clear();
+    const jet = maw.waterJet;
+    jet.prepare({ hasClearPath: () => true }, hero, { x: hero.x, y: hero.y - 20 }, 1, 0, 160);
+    jet.strike(245, 440);
+    const impact = s.children.getByName('mud-maw-jet-impact');
+    const impactFrames = [impact?.frame.name];
+    jet.fade(110, 300); impactFrames.push(impact?.frame.name);
+    jet.fade(220, 300); impactFrames.push(impact?.frame.name);
+    jet.clear();
+    return { far, bite, swept, sweep, impactFrames, impactHidden: impact?.visible === false };
   })()`);
   assert.ok(result.far === 'jet' || result.far === 'dive', `떨어져 있으면 물대포나 파고들기 (${result.far})`);
   assert.deepEqual(result.bite, { state: 'windup', pose: 'bite' }, '코앞에서는 물어뜯는다');
   assert.equal(result.swept, 1, '붙어서 두들기면 몸부림쳐 쳐낸다');
+  assert.deepEqual(result.sweep, ['mud-sweep-start', 'mud-sweep-crest', 'mud-sweep-release']);
+  assert.deepEqual(result.impactFrames, ['jet-splash', 'jet-spread', 'jet-ripple']);
+  assert.equal(result.impactHidden, true);
 });
 
 test('부식의 집행자는 돌진을 그대로 쓰고, 돌진 뒤 빈틈에 붙어서 두들기면 칼날을 휘둘러 쳐낸다', { timeout: 120000 }, async () => {

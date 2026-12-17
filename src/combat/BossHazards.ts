@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { BOSS_IMPACT_ART, registerBossEffect } from './bossEffectArt';
+import { BOSS_IMPACT_ART, EXECUTIONER_ATTACK_ART, registerBossEffect } from './bossEffectArt';
 import type { Character } from '../entities/Character';
 import type { WalkArea } from '../world/walkArea';
 import { BOSS, insideEllipse } from './bossPattern';
@@ -32,6 +32,9 @@ export class BossHazards {
   private shots: Shot[] = [];
   private readonly splashes: Splash[] = [];
   private readonly hasCorrosionArt: boolean;
+  private readonly hasAttackArt: boolean;
+  private readonly shotArt: Phaser.GameObjects.Image[] = [];
+  private readonly veilArt?: Phaser.GameObjects.Image;
   private aim?: { x: number; y: number; dirs: Array<{ x: number; y: number }>; from: number; until: number };
   private veil?: { x: number; y: number; from: number; until: number };
   private burst?: { x: number; y: number; at: number };
@@ -43,6 +46,11 @@ export class BossHazards {
   constructor(scene: Phaser.Scene, readonly palette: 'corrosion' | 'mud' = 'corrosion') {
     this.scene = scene;
     this.hasCorrosionArt = palette === 'corrosion' && registerBossEffect(scene, BOSS_IMPACT_ART);
+    this.hasAttackArt = palette === 'corrosion' && registerBossEffect(scene, EXECUTIONER_ATTACK_ART);
+    if (this.hasAttackArt) {
+      this.veilArt = scene.add.image(0, 0, EXECUTIONER_ATTACK_ART, 'veil-erupt')
+        .setName('executioner-veil').setVisible(false);
+    }
     this.ground = scene.add.graphics().setDepth(GROUND_DEPTH);
     this.air = scene.add.graphics();
   }
@@ -99,6 +107,8 @@ export class BossHazards {
     this.aim = undefined;
     this.veil = undefined;
     this.burst = undefined;
+    this.veilArt?.setVisible(false);
+    for (const image of this.shotArt) image.setVisible(false);
     this.ground.clear();
     this.air.clear();
   }
@@ -107,6 +117,8 @@ export class BossHazards {
     this.clear();
     this.ground.destroy();
     this.air.destroy();
+    this.veilArt?.destroy();
+    for (const image of this.shotArt) image.destroy();
   }
 
   update(now: number, dt: number, player: Character, area: WalkArea, callbacks: HazardCallbacks): void {
@@ -149,6 +161,7 @@ export class BossHazards {
 
   private draw(now: number): void {
     const g = this.ground.clear();
+    this.veilArt?.setVisible(false);
     for (let i = this.splashes.length - 1; i >= 0; i--) {
       const { image, born, scale } = this.splashes[i]!;
       const t = (now - born) / 285;
@@ -234,7 +247,14 @@ export class BossHazards {
       else {
         const { rx, ry } = BOSS.veil;
         g.lineStyle(10 * (1 - t), 0xcf6bff, 1 - t).strokeEllipse(this.burst.x, this.burst.y, rx * 2 * (0.8 + 0.4 * t), ry * 2 * (0.8 + 0.4 * t));
-        g.fillStyle(0x5d1888, 0.42 * (1 - t)).fillEllipse(this.burst.x, this.burst.y, rx * 2, ry * 2);
+        if (this.veilArt) {
+          this.veilArt.setFrame(t < 0.40 ? 'veil-erupt' : 'veil-release').setOrigin(0.5, 0.80)
+            .setPosition(this.burst.x, this.burst.y).setDepth(this.burst.y + 2)
+            .setDisplaySize(rx * (1.48 + 0.70 * t), ry * (1.55 + 0.32 * t))
+            .setAlpha(1 - t ** 1.5).setVisible(true);
+        } else {
+          g.fillStyle(0x5d1888, 0.42 * (1 - t)).fillEllipse(this.burst.x, this.burst.y, rx * 2, ry * 2);
+        }
       }
     }
     const a = this.air.clear();
@@ -246,13 +266,21 @@ export class BossHazards {
           .lineBetween(this.aim.x, this.aim.y - SHOT_HEIGHT, this.aim.x + d.x * BOSS.shot.range * 0.6, this.aim.y + d.y * BOSS.shot.range * 0.6 - SHOT_HEIGHT);
       }
     }
-    for (const shot of this.shots) {
+    for (const [index, shot] of this.shots.entries()) {
       a.setDepth(shot.y + 1);
       a.fillStyle(0x000000, 0.25).fillEllipse(shot.x, shot.y, 34, 12);
+      if (this.hasAttackArt) {
+        const art = this.shotArt[index] ??= this.scene.add.image(0, 0, EXECUTIONER_ATTACK_ART, 'corrosion-shot')
+          .setName('executioner-shot').setOrigin(0.78, 0.50).setDisplaySize(78, 34);
+        art.setPosition(shot.x, shot.y - SHOT_HEIGHT).setRotation(Math.atan2(shot.dy, shot.dx))
+          .setDepth(shot.y + 2).setVisible(true);
+        continue;
+      }
       a.fillStyle(0x6a3d8a, 0.35).fillCircle(shot.x - shot.dx * 22, shot.y - SHOT_HEIGHT - shot.dy * 22, 9);
       a.fillStyle(0x4b2a63, 1).fillCircle(shot.x, shot.y - SHOT_HEIGHT, 14);
       a.fillStyle(0xb98ad8, 0.9).fillCircle(shot.x - 4, shot.y - SHOT_HEIGHT - 4, 5);
     }
+    for (let i = this.shots.length; i < this.shotArt.length; i++) this.shotArt[i]!.setVisible(false);
     if (!this.shots.length) a.setDepth(this.aim ? this.aim.y + 1 : 0);
   }
 }

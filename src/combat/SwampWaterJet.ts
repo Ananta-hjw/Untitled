@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { MUD_MAW_EFFECT_ART, registerBossEffect } from './bossEffectArt';
 import type { WalkArea } from '../world/walkArea';
 import type { EnemyHit } from './monsterTypes';
 import { BRONZE_ART, JET_FRAME, JET_FRAMES } from '../world/bronzeArt';
@@ -26,12 +27,18 @@ export class SwampWaterJet {
   private aim?: Aim;
   /** 진흙 아가리의 물줄기 그림 (water-jet: 뿜기 시작 → 뻗음 → 줄기 → 흩어짐, 오른쪽을 본다) */
   private readonly jet?: Phaser.GameObjects.Image;
+  private readonly ripple?: Phaser.GameObjects.Image;
+  private reachedEnd = false;
 
   constructor(scene: Phaser.Scene, art = false) {
     this.warning = scene.add.graphics().setDepth(-50).setName('swamp-jet-warning');
     this.water = scene.add.graphics().setName('swamp-water-jet');
     if (art && scene.textures.exists(BRONZE_ART.jet)) {
       this.jet = scene.add.image(0, 0, BRONZE_ART.jet, JET_FRAMES[0]).setOrigin(JET_FRAME.originX, 0.5).setVisible(false);
+    }
+    if (art && registerBossEffect(scene, MUD_MAW_EFFECT_ART)) {
+      this.ripple = scene.add.image(0, 0, MUD_MAW_EFFECT_ART, 'jet-splash')
+        .setName('mud-maw-jet-impact').setDepth(-48).setVisible(false);
     }
   }
 
@@ -61,6 +68,7 @@ export class SwampWaterJet {
     if (!aim || !aim.length) return;
     const { start, dx, dy, length } = aim;
     const travelled = length * Math.min(1, elapsed / SWAMP_JET.reachMs);
+    this.reachedEnd = travelled >= length;
     this.draw(aim, travelled, elapsed, duration);
     return { fromX: start.x, fromY: start.y, toX: start.x + dx * travelled, toY: start.y + dy * travelled,
       radiusX: SWAMP_JET.radius, radiusY: SWAMP_JET.radius * 0.82, dx, dy };
@@ -68,12 +76,15 @@ export class SwampWaterJet {
 
   fade(elapsed: number, duration: number): void {
     this.water.clear();
+    this.ripple?.setVisible(false);
     this.jet?.setVisible(false);
     if (!this.aim || elapsed >= duration) return;
     this.draw(this.aim, this.aim.length, elapsed, duration, 1 - elapsed / duration);
   }
 
   clear(): void {
+    this.reachedEnd = false;
+    this.ripple?.setVisible(false);
     this.jet?.setVisible(false);
     this.aim = undefined;
     this.warning.clear();
@@ -84,6 +95,16 @@ export class SwampWaterJet {
     const { start, mouth, dx, dy, length } = aim;
     const g = this.water;
     const fade = Math.min(1, 0.35 + elapsed / 65, (duration - elapsed) / 70 + 0.35) * (release ?? 1);
+    if (this.ripple && this.reachedEnd) {
+      const releasePhase = 1 - (release ?? 1);
+      const pulse = release === undefined ? ((elapsed - SWAMP_JET.reachMs) % 240) / 240 : releasePhase;
+      const frame = release === undefined && pulse < 0.30 ? 'jet-splash'
+        : pulse < 0.62 ? 'jet-spread' : 'jet-ripple';
+      const width = 42 + 46 * pulse;
+      this.ripple.setFrame(frame).setPosition(start.x + dx * length, start.y + dy * length)
+        .setOrigin(0.5, frame === 'jet-splash' ? 0.77 : 0.55).setScale(width / this.ripple.frame.width)
+        .setAlpha(Math.max(0, fade)).setVisible(true);
+    }
     if (this.jet) {
       // 입에서 물줄기 끝(바닥 위 같은 높이)까지 그림 한 장을 늘여 놓는다. 칸은 뿜는 동안 넘어가고, 거둘 때는 흩어짐.
       const lift = 18;
@@ -94,7 +115,7 @@ export class SwampWaterJet {
       this.jet.setVisible(true).setPosition(mouth.x, mouth.y).setFrame(JET_FRAMES[frame])
         .setRotation(Math.atan2(endY - mouth.y, endX - mouth.x))
         .setScale(reach / (JET_FRAME.w * (1 - JET_FRAME.originX)), 0.55).setAlpha(fade);
-      if (length > 0 && travelled >= length) {
+      if (!this.ripple && length > 0 && travelled >= length) {
         const phase = elapsed / 140 % 1;
         g.lineStyle(2, 0xbdeeed, fade * (1 - phase) * 0.74).strokeEllipse(endX, endY + lift - 4, 18 + 37 * phase, 11 + 16 * phase);
       }
@@ -147,7 +168,7 @@ export class SwampWaterJet {
       g.fillStyle(i % 3 ? 0xbbe9dd : 0xf3fce9, fade * (1 - t * 0.66))
         .fillCircle(p.x - dy * spread, p.y + dx * spread, 1.3 + i % 4 * 0.63);
     }
-    if (length > 0 && travelled >= length) {
+    if (!this.ripple && length > 0 && travelled >= length) {
       const impact = center(length);
       const phase = elapsed / 140 % 1;
       g.lineStyle(2, 0xbdeeed, fade * (1 - phase) * 0.74)

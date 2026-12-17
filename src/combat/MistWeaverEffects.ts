@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { MIST_THREAD_ART, preloadBossEffect } from './bossEffectArt';
 import type { StoryFrame } from '../entities/npcStoryActions';
 import type { Point } from './blade';
 import type { GustLine } from './HoldoutGuide';
@@ -23,6 +24,7 @@ const SHEETS = {
 type Motion = keyof typeof SHEETS;
 const keyFor = (motion: Motion) => `mist-weaver-${motion}`;
 export function preloadMistWeaverEffects(scene: Phaser.Scene): void {
+  preloadBossEffect(scene, MIST_THREAD_ART);
   for (const motion of Object.keys(SHEETS) as Motion[]) {
     const key = keyFor(motion);
     if (!scene.textures.exists(key)) scene.load.image(key, SHEETS[motion].url);
