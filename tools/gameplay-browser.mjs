@@ -9171,6 +9171,22 @@ test('서리 수레 시험에서 하겔 시트와 효과, 수레 상태, 초상�
       return [sprite.image.frame.name, s.children.getAll('name', 'hagel-shield-effect')
         .filter(o => o.visible).map(o => o.frame.name), s.children.getByName('hagel-frost-spear').visible];
     });
+    const spear = s.children.getByName('hagel-frost-spear');
+    const flightAt = at + HAGEL.spikes.telegraphMs;
+    const stop = 400;
+    const collisionAt = flightAt + stop / HAGEL.spikes.speed * 1000;
+    const phases = [
+      [{}, at + 200], [{}, at + 750], [{ heroChecked: true }, flightAt + 100],
+      [{ stop, resolved: 'hero', parried: 'perfect' }, collisionAt + 20],
+      [{ stop, resolved: 'cart' }, collisionAt + 20],
+      [{ stop, resolved: 'cart' }, collisionAt + 300],
+    ].map(([extra, time]) => {
+      run.cast = { skill: 'spikes', at, line, ...extra };
+      trial.afterHero(time, .016);
+      stage.update(time);
+      return [spear.texture.key, spear.frame.name, Math.round(spear.x),
+        s.children.getAll('name', 'hagel-shield-effect').filter(o => o.visible).map(o => o.frame.name)];
+    });
     run.cartHits = 1; run.phase = 'fight'; run.cast = undefined; run.wall = undefined;
     trial.afterHero(at + 5000, .016); stage.update(at + 5000);
     const cracked = cart.frame.name;
@@ -9190,7 +9206,7 @@ test('서리 수레 시험에서 하겔 시트와 효과, 수레 상태, 초상�
       if (s.dialogue.portrait.visible) portraits.add(s.dialogue.portrait.texture.key);
       s.dialogue.advance();
     }
-    return { card, walk, idle, skills, normal, cracked, failed, reset, collapse, faded, portrait: portraits.has('portrait-hagel') };
+    return { card, walk, idle, skills, phases, spearHidden: !spear.visible, normal, cracked, failed, reset, collapse, faded, portrait: portraits.has('portrait-hagel') };
   })()`);
   assert.deepEqual(frames.card, ['방패의 거인', '눈보라를 거느린 무너지지 않는 성벽', '사령관']);
   assert.equal(new Set(frames.walk).size, 8);
@@ -9198,10 +9214,15 @@ test('서리 수레 시험에서 하겔 시트와 효과, 수레 상태, 초상�
   assert.equal(frames.idle, 'monster-hagel-idle');
   for (const [i, [pose, effects, spear]] of frames.skills.entries()) {
     assert.match(pose, new RegExp(`^hagel-${['wall','spikes','rise','shove'][i]}-down-right-[012]$`));
-    // 서리 창은 방패 효과 시트가 아니라 코드로 그린 창(hagel-frost-spear)으로 보인다.
     if (i === 1) assert.ok(spear && !effects.length, pose);
     else assert.ok(effects.length && effects.every(name => name.startsWith(`effect-${i}-`)) && !spear, pose);
   }
+  assert.ok(frames.phases.every(([texture]) => texture === 'hagel-frost-spear'));
+  assert.deepEqual(frames.phases.map(([, frame, x, extra]) => [frame, x, extra]), [
+    ['gather', 2469, []], ['formed', 2482, []], ['flight', 2476, []], ['parry', 2801, []],
+    ['collision', 2801, ['effect-1-0']], ['shards', 2816, ['effect-1-2']],
+  ]);
+  assert.equal(frames.spearHidden, true);
   assert.deepEqual([frames.normal, frames.cracked, frames.failed, frames.reset, frames.collapse, frames.faded, frames.portrait],
     ['intact', 'cracked', 'broken', 'intact', 'broken', true, true]);
 });
