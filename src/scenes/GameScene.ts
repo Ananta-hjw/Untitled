@@ -14,7 +14,7 @@ import { MistWeaverClones, preloadMistWeaverClones } from '../combat/MistWeaverC
 import { MistWeaverEffects, preloadMistWeaverEffects } from '../combat/MistWeaverEffects';
 import { FogApparition, placePreviewBell, preloadFogEncounter, SHRINE_BELL_SPOT, SIA_APPARITION_SPOT } from '../story/fogApparition';
 import { ASH_SLOW, MONSTERS, WATER_PUDDLE, enemyHitReaches, hitParryKind, isCharger, monsterDamageTaken, shellBlocks, type EnemyHit, type EnemyKey } from '../combat/monsterTypes';
-import { ABSORB, ABSORB_LOOK, NO_ABSORB, absorbDamageScale, absorbReach, elementReady, type AbsorbState } from '../combat/absorb';
+import { ABSORB, ABSORB_LOOK, NO_ABSORB, absorbDamageScale, absorbReach, elementReady, waterMobilityActive, type AbsorbState } from '../combat/absorb';
 import { STAGGER, staggerDamageMultiplier, staggerStunRatio } from '../combat/stagger';
 import { strikeReaches } from '../combat/justDodge';
 import { strikeOutcome } from '../combat/strikeOutcome';
@@ -182,6 +182,8 @@ import { GARDENER } from '../combat/undyingGardener';
 import { LOTUS } from '../combat/lotusMother';
 import { GardenSkills } from '../combat/GardenSkills';
 import { WaterPuddles } from '../combat/WaterPuddles';
+import { MobGroundZones } from '../combat/MobGroundZones';
+import { DRIFTING_WEIGHT, isMidLateMob } from '../combat/mobPatterns';
 import { StageHost } from './game/StageHost';
 import type { EncounterHost, GroundHit } from './game/encounters/Encounter';
 import { EncounterRunner } from './game/encounters/EncounterRunner';
@@ -403,6 +405,9 @@ export class GameScene extends Phaser.Scene {
   private playFestival = false;
   /** 물풀 덩굴이가 떨어진 자리, 비 장막이 적신 땅의 얕은 물웅덩이 (밟으면 조금 느려진다) */
   private waterPuddles?: WaterPuddles;
+  private mobGroundZones?: MobGroundZones;
+  /** 관통 일섬 직후 보스 몸에서 늦게 터지는 지연 참격 폭발 예약 목록 */
+  private delayedSevers: Array<{ enemy: Enemy; x: number; y: number; angle: number; triggerAt: number; damage: number }> = [];
   /** 정원지기의 기술 그림 (예고 원·물기둥·비 장막). 연못골 연출(world/stages/pondVillage.ts)이 들고 있다. */
   private get gardenSkills(): GardenSkills | undefined { return this.stages.get(GARDEN_SKILLS)?.skills; }
   /** 서브 「카야의 덫」의 샘터 버티기 상태 (encounters/SpringHoldout.ts, 화면 테스트도 읽는다) */
@@ -742,6 +747,8 @@ export class GameScene extends Phaser.Scene {
     this.seenLessons = new Set();
     this.traveling = false;
     this.waterPuddles = undefined;
+    this.mobGroundZones = undefined;
+    this.delayedSevers = [];
     this.skillSlots = Array<SkillId | null>(SKILL_SLOT_COUNT).fill(null);
     this.learnedSkills = [];
   }
@@ -785,6 +792,7 @@ export class GameScene extends Phaser.Scene {
     this.stages.create(this.stageContext());
     this.encounters.create(this.encounterHost());
     if (this.map.waterPuddles) this.waterPuddles = new WaterPuddles(this);
+    this.mobGroundZones = new MobGroundZones(this);
     this.rebuildNavigation();
     this.bossHud = new BossHud(this);
     this.buildCharacters();
@@ -1095,15 +1103,31 @@ export class GameScene extends Phaser.Scene {
     this.updateCompanion(time, dt);
     this.allies.update(time, SNARE_REARM_MS);
     this.nav.setTarget(this.player.x, this.player.y);
+    // 3·4장 일반 몬스터 무리 측면 포위: 이미 공격 중인 동료가 있는지와 추격 슬롯을 계산한다.
+    let activeMobAttackers = 0;
+    for (const e of this.enemies) {
+      if (e.character.alive && !e.boss && !e.midBoss && isMidLateMob(e.kind) && e.midAttack) activeMobAttackers++;
+    }
+    let flankSlot = 0;
     for (const enemy of this.enemies) {
       const defender = this.defenderTarget(enemy);
+      const pack = !enemy.boss && !enemy.midBoss && isMidLateMob(enemy.kind) && enemy.character.alive
+        ? { slot: flankSlot++, allyAttacking: activeMobAttackers > 0 && !enemy.midAttack }
+        : undefined;
       enemy.update(time, dt, this.player, this.walkArea, this.nav, this.onEnemyStrike, this.onBossHazard,
-        defender ? { x: defender.x, y: defender.y, alive: defender.canFight } : undefined, this.onEnemyGlint);
+        defender ? { x: defender.x, y: defender.y, alive: defender.canFight } : undefined, this.onEnemyGlint, pack);
       if (enemy.takeSwingCue() && enemy.character.alive) this.onEnemySwing(enemy);
       const impactCue = enemy.takeBossImpactCue();
       if (impactCue && enemy.character.alive) this.onBossImpactCue(enemy, impactCue);
+      if (enemy.takePhaseTwoCue() && enemy.character.alive) this.onMidBossPhaseTwo(enemy);
+      const snailTrail = enemy.takeSnailTrail();
+      if (snailTrail) this.mobGroundZones?.addSlick(snailTrail.x, snailTrail.y, time);
+      const gravityDrop = enemy.takeGravityDrop();
+      if (gravityDrop) this.mobGroundZones?.addGravity(gravityDrop.x, gravityDrop.y, time);
       if (enemy.kind !== 'river-fish-hunter') this.applyKnockback(enemy.character, dt);
     }
+    this.mobGroundZones?.update(time);
+    this.updateDelayedSevers(time);
     this.separateEnemies(dt);
     this.stages.afterEnemies(time, this.enemies);
     for (const npc of this.npcs) {
@@ -2571,10 +2595,15 @@ export class GameScene extends Phaser.Scene {
     if (gait !== 'idle') this.lastMoveGait = gait;
     const guardSpeedScale = chargingParry ? BLOCK.chargeMoveScale : this.guard.blocking ? BLOCK.moveScale : 1;
     const indoorScale = indoors ? LOCOMOTION.indoorSpeedScale : 1;
-    // 얕은 물웅덩이(물풀 덩굴이·비 장막)는 다른 둔화와 겹치지 않고 더 느린 쪽만 받는다.
-    const puddleScale = this.waterPuddles?.slows(player.x, player.y, this.now) ? WATER_PUDDLE.speedScale : 1;
+    // 얕은 물웅덩이·떠돌이 추 중력장은 다른 둔화와 겹치지 않고 더 느린 쪽만 받는다.
+    // 정원지기·여울 몹에서 흡수한 물결 기운이 칼에 담겨 있으면 물웅덩이 둔화를 무시하고 오히려 미끄러지듯 가속한다.
+    const onPuddle = !!this.waterPuddles?.slows(player.x, player.y, this.now);
+    const hasWaterFlow = waterMobilityActive(this.absorb);
+    const puddleScale = onPuddle ? (hasWaterFlow ? ABSORB.water.puddleSpeedBonus : WATER_PUDDLE.speedScale) : 1;
+    const gravityScale = this.mobGroundZones?.speedScaleAt(player.x, player.y, this.now) ?? 1;
     const groundScale = this.stages.groundSpeedScale(player.x, player.y, time);
-    const maxSpeed = PLAYER_SPEED * Math.min(this.heroHurt.speedScale(time), puddleScale, groundScale)
+    const maxSpeed = PLAYER_SPEED * Math.min(this.heroHurt.speedScale(time), puddleScale < 1 ? puddleScale : 1, gravityScale, groundScale)
+      * (puddleScale > 1 ? puddleScale : 1)
       * guardSpeedScale * indoorScale * resonanceSpeed(this.resonating, RESONANCE);
 
     let stepStarted = false;
@@ -2854,8 +2883,9 @@ export class GameScene extends Phaser.Scene {
     player.face(direction.x);
     if (hero instanceof HeroSprite) hero.setAttackFacing(facing);
 
-    // 민첩(DEX)이 높을수록 회피를 빨리 다시 쓴다.
-    const distanceScale = this.stages.groundDodgeScale(player.x, player.y, time);
+    // 민첩(DEX)이 높을수록 회피를 빨리 다시 쓴다. 물결 흡수 중에는 달팽이 물길 미끄러짐을 무시한다.
+    const slickScale = waterMobilityActive(this.absorb) ? 1 : (this.mobGroundZones?.dodgeScaleAt(player.x, player.y, time) ?? 1);
+    const distanceScale = this.stages.groundDodgeScale(player.x, player.y, time) * slickScale;
     const invulnerableUntil = this.dodge.start(time, player, direction, this.dodgeCooldownMs(), distanceScale);
     this.impacts.dust(player.x, player.y, 5, time, 50);
     this.questEvent({ type: 'dodge' });
@@ -3008,10 +3038,9 @@ export class GameScene extends Phaser.Scene {
     const visualSweep = attackBladeSweep(longer(previous), longer(current), lastElapsed, elapsed, strikeAt, visualEnd);
     if (elapsed >= visualEnd) this.attackTrace = undefined;
     if (visualSweep) {
-      // 위쪽 3타 찌르기는 원근으로 짧은 칼 위에 빛줄기를 얹어야 보인다(칼은 몸 뒤, 빛줄기는 몸 앞).
+      // 위쪽 1·2타만 몸 뒤에 깔고, 좌·우·정면 1·2타와 3타 찌르기는 몸 앞에서 시원하게 휘둘린다.
       const upThrust = trace.stage === 2 && rig.activeAttackFacing === 'up';
-      const behind = (rig.activeAttackFacing === 'up' && !upThrust) || (trace.stage === 0
-        && rig.activeAttackFacing !== 'down' && rig.activeAttackFacing !== 'up');
+      const behind = rig.activeAttackFacing === 'up' && !upThrust;
       const style = attackTrailStyle(trace.stage, trace.counter, this.resonating, trace.riposte, trace.dash, trace.breakFinisher);
       const thrustReach = upThrust ? UP_THRUST_REACH : (trace.counter || trace.breakFinisher) ? 1.42 : 1;
       const arcOrigin = { x: player.x, y: player.y - 78 };
@@ -3019,7 +3048,7 @@ export class GameScene extends Phaser.Scene {
       const absorbColor = trace.absorb ? ABSORB_LOOK[trace.absorb.element].color : undefined;
       trace.effect ??= this.effects.beginAttack(
         trace.stage, trace.startedAt + strikeAt, trace.startedAt + visualEnd,
-        strikeAt, player.y + (behind ? -4 : 4), thrustReach, style, rig.equippedWeapon,
+        strikeAt, player.y + (behind ? -4 : 6), thrustReach, style, rig.equippedWeapon,
         { origin: arcOrigin, direction: trace.direction, absorbTier, absorbColor },
       );
       // The samples stop at visualEnd, but the visible end must meet the displayed sword on that render.
@@ -3028,19 +3057,29 @@ export class GameScene extends Phaser.Scene {
         trace.mistSparksShown = true;
         const sparkColor = trace.dash ? 0x7ce6ff : trace.riposte ? 0x9ceeff : absorbColor ?? (this.resonating ? 0xffe066 : 0xbce8ff);
         this.impacts.slashMistSparks(
-          arcOrigin.x + trace.direction.x * 78,
-          arcOrigin.y + trace.direction.y * VERTICAL_SPEED_RATIO * 60,
+          arcOrigin.x + trace.direction.x * 86,
+          arcOrigin.y + trace.direction.y * VERTICAL_SPEED_RATIO * 62,
           trace.direction.x,
           trace.direction.y * VERTICAL_SPEED_RATIO,
           sparkColor,
-          (trace.riposte || trace.dash) ? 7 : 4 + absorbTier,
+          (trace.riposte || trace.dash) ? 9 : 6 + absorbTier,
           time,
         );
+        // 발을 내디디며 온몸을 던지는 느낌: 뒷발 지면 먼지 + 고속 스윙 순간 잔상 1장
+        this.impacts.dust(
+          player.x - trace.direction.x * 16,
+          player.y,
+          trace.stage === 1 ? 5 : 4,
+          time,
+          36,
+        );
+        this.effects.spawnGhost(rig, player.x, player.y, player.y - 1, time, sparkColor, trace.stage === 1 ? 0.30 : 0.20);
       }
       if ((trace.stage === 2 || trace.counter || trace.breakFinisher) && !trace.coneShown) {
         trace.coneShown = true;
         this.impacts.thrustCone(current.tip.x, current.tip.y, trace.direction.x, trace.direction.y * VERTICAL_SPEED_RATIO,
           trace.breakFinisher ? 0xff7052 : trace.counter ? 0x8ee4ff : absorbColor ?? (this.resonating ? 0xffe066 : 0xffbe6b), time);
+        this.impacts.dust(player.x - trace.direction.x * 22, player.y, 7, time, 48);
       }
     }
 
@@ -3122,14 +3161,18 @@ export class GameScene extends Phaser.Scene {
           : combo.damage * (trace.dash ? STYLE_COMBAT.dashStrikeDamageScale : 1);
       const absorbScale = (trace.counter || isBreakExec) ? 1 : absorbDamageScale(trace.absorb?.tier ?? 0);
       const staggerScale = isBreakExec ? 1 : staggerDamageMultiplier(enemy.stagger);
-      const damage = monsterDamageTaken(Math.round(Phaser.Math.Between(this.stats.damageMin, this.stats.damageMax) * stageMultiplier * critMultiplier(strike.crit, this.derived.critDamage) * this.resonanceDamage() * absorbScale * staggerScale * styleMult), enemy.stats.defense);
+      const damage = monsterDamageTaken(Math.round(Phaser.Math.Between(this.stats.damageMin, this.stats.damageMax) * stageMultiplier * critMultiplier(strike.crit, this.derived.critDamage) * this.resonanceDamage() * absorbScale * staggerScale * styleMult * enemy.damageTakenScale), enemy.stats.defense);
       if (isBreakExec) {
         trace.breakTriggered = true;
         breakExecuted = true;
         enemy.consumeStaggerBreak();
       }
       const died = c.hurt(damage);
-      if (elementHit && trace.absorb) this.absorbSystem.release(trace.absorb, enemy, bounds.centerX, bounds.centerY, trace.direction, died, this.now);
+      const elementBurst = finisher || trace.counter || isBreakExec;
+      if (elementHit && trace.absorb) {
+        this.absorbSystem.release(trace.absorb, enemy, bounds.centerX, bounds.centerY, trace.direction, died, this.now, elementBurst);
+        if (elementBurst && trace.absorb.element === 'frost') this.combatAudio.playFrostCrack();
+      }
       if (died) {
         killedCount++;
         lastKillSpot = { x: bounds.centerX, y: hitCenterY };
@@ -3144,6 +3187,25 @@ export class GameScene extends Phaser.Scene {
       const impactKind = strike.crit && strike.kind === 'finisher' ? 'finisher' : strike.kind;
       if (isBreakExec) {
         this.impacts.breakFinisherBurst(bounds.centerX, bounds.centerY, cutAngle, this.now, c.y);
+        // 관통 일섬: 잔상을 남기며 기절한 보스 등 뒤로 스쳐 지나간 뒤 0.165초 후 지연 참격 폭발(Delayed Sever)을 터뜨린다.
+        const startX = player.x, startY = player.y;
+        const pierceDist = bounds.width * 0.52 + 64;
+        const pierce = this.walkArea.move(c.x, c.y, trace.direction.x * pierceDist, trace.direction.y * pierceDist * VERTICAL_SPEED_RATIO, this.scratch);
+        if (player.sprite instanceof HeroSprite || player.sprite instanceof Phaser.GameObjects.Sprite) {
+          for (const t of [0.15, 0.45, 0.78]) {
+            this.effects.spawnGhost(player.sprite, startX + (pierce.x - startX) * t, startY + (pierce.y - startY) * t, player.y - 1, this.now);
+          }
+        }
+        player.placeAt(pierce.x, pierce.y);
+        this.impacts.thrustCone(bounds.centerX, bounds.centerY, trace.direction.x, trace.direction.y * VERTICAL_SPEED_RATIO, 0xffd27a, this.now);
+        this.delayedSevers.push({
+          enemy,
+          x: bounds.centerX,
+          y: bounds.centerY,
+          angle: cutAngle,
+          triggerAt: this.now + 165,
+          damage: Math.max(1, Math.round(damage * 0.35)),
+        });
         if (!this.afterglow.cracked) {
           const prevCharge = this.resonanceCharge;
           const nextCharge = addResonanceParts(prevCharge, STYLE_COMBAT.breakFinisherResonanceParts, maxCharge(RESONANCE));
@@ -3190,11 +3252,20 @@ export class GameScene extends Phaser.Scene {
           player.placeAt(bumped.x, bumped.y);
         }
       }
-      // 검으로 벨 때마다 쌓여 있던 내상이 일부 즉시 회복된다.
-      const healed = this.heroHurt.recover(player.hp, player.maxHp, (trace.counter || isBreakExec) ? BLOCK.internalHealOnHit * 2 : BLOCK.internalHealOnHit);
+      // 검으로 벨 때마다(특히 반격·브레이크 일섬) 쌓여 있던 내상을 공격적으로 회수한다.
+      const rallyHealAmt = isBreakExec
+        ? this.heroHurt.rallyRecoverAmount('breakFinisher')
+        : trace.counter
+          ? this.heroHurt.rallyRecoverAmount('counter')
+          : BLOCK.internalHealOnHit;
+      const healed = this.heroHurt.recover(player.hp, player.maxHp, rallyHealAmt);
       if (healed.recovered > 0) {
         player.hp = healed.hp;
         internalRecovered = true;
+        if (trace.counter || isBreakExec) {
+          this.impacts.rallyHealPulse(player.x, player.y, this.now);
+          this.progressEffects.showPopup(player.x, player.y - 205, `+${healed.recovered}`, '#9effc0');
+        }
       }
       const heavy = (strike.kind !== 'normal' ? HIT_FEEL.heavyKnockback : 1)
         * (elementHit && trace.absorb?.element === 'force' ? ABSORB.force.knockbackScale : 1);
@@ -3298,7 +3369,8 @@ export class GameScene extends Phaser.Scene {
     c.sprite.reactToShell(false);
     this.combatAudio.playShellBlock();
     this.impacts.impact(x, y, Math.sign(c.x - this.player.x) || 1, 0, 'normal', this.now, c.y);
-    this.progressEffects.showPopup(c.x, c.y - 140, '막힘', '#bfe8ff');
+    const countered = enemy.onShellBlocked(this.now, this.player.x - c.x, this.player.y - c.y);
+    this.progressEffects.showPopup(c.x, c.y - 140, countered ? '반격!' : '막힘', countered ? '#ffd78a' : '#bfe8ff');
     return true;
   }
 
@@ -4399,6 +4471,7 @@ export class GameScene extends Phaser.Scene {
       this.guard.land(now);
 
       if (outcome.kind === 'perfect-parry') {
+        const bearHeavyCounter = enemy.isBearHeavyRush;
         // 동시 다중 패링 유예·체인·발도 반격 기한을 열고, 곧바로 다시 막고 반격할 수 있게 한다.
         const chain = this.guard.perfect(now, ranged ? undefined : enemy);
         // 정예·보스 돌진은 방향을 꺾지 않고 직진 통과하며, 원거리 공격은 원래 온 방향으로 그대로 되돌려 보낸다.
@@ -4442,6 +4515,7 @@ export class GameScene extends Phaser.Scene {
         let staggerLost = 0;
         if (chainBreak) {
           this.combatAudio.playParry('perfect', chain, true);
+          this.impacts.impactFrame(0xffe488, 62);
           player.flash(0xfff0a0);
           if (enemy.stagger) {
             const ec = enemy.character;
@@ -4461,6 +4535,16 @@ export class GameScene extends Phaser.Scene {
           this.combatAudio.playParry('perfect', chain);
           player.flash(chain >= 2 ? 0xfff0b0 : 0xd0f4ff);
         }
+        // 서리갈기 곰 전용 파훼 보너스: 도약 덮치기·수레 돌진을 정밀 패링하면 얼음에 미끄러지며 추가 태세 피해!
+        if (bearHeavyCounter && enemy.stagger && !brokeByChain) {
+          const ec = enemy.character;
+          const extra = enemy.applyStaggerAmount(now, 2);
+          staggerLost += extra.lost;
+          this.impacts.dust(ec.x, ec.y, 12, now, 130);
+          this.combatAudio.playFrostCrack();
+          this.progressEffects.showPopup(ec.x, ec.y - (enemy.stats.height + 60), extra.broke ? '자세 붕괴!' : '균형 무너짐!', '#9fe6ff');
+          if (extra.broke) brokeByChain = true;
+        }
         player.knockback.set(awayX * BLOCK.perfectRecoil, awayY * BLOCK.perfectRecoil * VERTICAL_SPEED_RATIO);
         // 패링마다 공명 구슬이 1/3씩 차고(보스 연타 파훼 때만 한 칸 더), 충돌 지점에서 공명 조각이 HUD 구슬로 빨려 들어간다.
         // 스타일 랭크는 패링의 충전량을 바꾸지 않는다. 잔광을 되찾기 전에는 구슬에 금이 가 있어 차지 않는다(story/afterglow.ts).
@@ -4473,11 +4557,14 @@ export class GameScene extends Phaser.Scene {
             this.launchOrbAbsorb(clashX, clashY, nextCharge);
           }
         }
-        // 쌓여 있던 내상도 정밀 패링 보상으로 즉시 일부 회복한다.
-        const healed = this.heroHurt.recover(player.hp, player.maxHp, chainBreak ? BLOCK.internalHealOnParry * 2 : BLOCK.internalHealOnParry);
+        // 쌓여 있던 내상을 정밀 패링·연타 파훼 보상으로 공격적으로 즉시 회수한다(랠리).
+        const parryRally = this.heroHurt.rallyRecoverAmount(chainBreak ? 'chainBreak' : 'parry');
+        const healed = this.heroHurt.recover(player.hp, player.maxHp, parryRally);
         const recoveredInternal = healed.recovered;
         if (recoveredInternal > 0) {
           player.hp = healed.hp;
+          this.impacts.rallyHealPulse(player.x, player.y, now);
+          this.progressEffects.showPopup(player.x, player.y - 205, `+${recoveredInternal}`, '#9effc0');
           this.drawHud();
         }
         // 정밀 패링·연타 파훼 결과를 세련된 단일 카드로 표시(판정 제목 + 흡수 단수 + 태세/내상 칩)
@@ -4685,6 +4772,8 @@ export class GameScene extends Phaser.Scene {
     }
     const taken = this.heroHurt.taken(this.now, damage, this.takenScales());
     const died = player.hurt(taken, dot ? 0xb87ae6 : 0xff5a4a);
+    // 정통 피격 시 받은 피해의 35%를 내상(회복 가능 체력)으로 남겨 패링·반격으로 되찾는 랠리 텐션을 만든다.
+    if (!dot && !died) this.heroHurt.rallyFromHit(this.now, taken, player.hp, player.maxHp, 0.35);
     this.damageLog = recordDamage(this.damageLog, { name: source, level }, taken);
     // 약초 기운은 직접 피격 시 사라진다(바닥 웅덩이 틱 피해에는 유지). 남은 체력이 기본 최대보다 많으면 기본 최대로 맞춘다.
     if (!dot && this.heroHurt.loseHerb()) {
@@ -4918,16 +5007,16 @@ export class GameScene extends Phaser.Scene {
     // 진흙 아가리가 발밑에서 튀어 오른다, 브람이 어깨로 밀쳐 낸다, 서리갈기 곰이 땅을 내리찍는다:
     // 막을 수 없고, 구르기 무적이나 범위 밖으로 벗어나 피한다. 곰의 내려찍기에 맞으면 얼음 조각에 발이 묶여 잠깐 느려진다.
     // 눈더미 두더지가 눈 속에서 튀어나오는 것도 같다(combat/snowMole.ts).
-    if (kind === 'emerge' || kind === 'pop' || kind === 'shove' || kind === 'slam') {
+    if (kind === 'emerge' || kind === 'pop' || kind === 'shove' || kind === 'slam' || kind === 'weight-slam') {
       const c = enemy.character;
-      const shove = kind === 'shove', slam = kind === 'slam', pop = kind === 'pop';
+      const shove = kind === 'shove', slam = kind === 'slam', pop = kind === 'pop', weight = kind === 'weight-slam';
       if (!slam) {
-        this.cameras.main.shake(shove || pop ? 200 : 260, shove || pop ? 0.006 : 0.01);
+        this.cameras.main.shake(shove || pop || weight ? 200 : 260, shove || pop || weight ? 0.006 : 0.01);
         this.combatAudio.playHeavyImpact(kind === 'emerge');
-        this.impacts.dust(c.x, c.y, shove || pop ? 8 : 14, now, shove || pop ? 70 : 110);
+        this.impacts.dust(c.x, c.y, shove || pop || weight ? 9 : 14, now, shove || pop || weight ? 80 : 110);
       }
-      if (slam || kind === 'emerge') {
-        this.impacts.groundScar(c.x, c.y, 0, 'crater', now, slam ? 1.15 : 1.0);
+      if (slam || kind === 'emerge' || weight) {
+        this.impacts.groundScar(c.x, c.y, 0, 'crater', now, slam ? 1.15 : weight ? 0.85 : 1.0);
       }
       if (pop) {
         for (const npc of this.companionFighters()) {
@@ -4937,15 +5026,15 @@ export class GameScene extends Phaser.Scene {
         }
       }
       if (!hit || !player.alive || now < player.invulnerableUntil || this.dialogue.isOpen) return;
-      const scale = shove ? BRAM_DUEL.shove.damageScale : slam ? FROST_MANE.slam.damageScale : pop ? SNOW_MOLE.damageScale : SWAMP_MAW.dive.damageScale;
-      const what = shove ? '어깨 밀치기' : slam ? '내려찍기' : pop ? '튀어나오기' : '튀어 오르기';
+      const scale = shove ? BRAM_DUEL.shove.damageScale : slam ? FROST_MANE.slam.damageScale : pop ? SNOW_MOLE.damageScale : weight ? DRIFTING_WEIGHT.damageScale : SWAMP_MAW.dive.damageScale;
+      const what = shove ? '어깨 밀치기' : slam ? '내려찍기' : pop ? '튀어나오기' : weight ? '중력 낙하' : '튀어 오르기';
       const { taken, died } = this.hurtPlayer(enemy, enemy.stats.damage * scale, `${enemy.stats.name}(${what})`, false);
-      this.showDamage(player.x, player.y - 190, taken, slam ? '#bfe4ff' : '#ffb47a');
+      this.showDamage(player.x, player.y - 190, taken, slam ? '#bfe4ff' : weight ? '#c8ceff' : '#ffb47a');
       player.invulnerableUntil = now + PLAYER.invulnerableMs;
-      const push = shove ? BRAM_DUEL.shove.knockback : slam ? 1.4 : pop ? SNOW_MOLE.push : 1.8;
+      const push = shove ? BRAM_DUEL.shove.knockback : slam ? 1.4 : pop ? SNOW_MOLE.push : weight ? DRIFTING_WEIGHT.push : 1.8;
       player.knockback.set(dirX * ENEMY.knockback * push, dirY * ENEMY.knockback * push * VERTICAL_SPEED_RATIO);
       if (slam && this.heroHurt.slow(now, FROST_MANE.slam.slowScale, FROST_MANE.slam.slowMs)) this.hud.showCallout('얼음 조각에 발이 묶였다');
-      this.applyHeroHurtFeedback(taken, died, dirX, dirY, !pop);
+      this.applyHeroHurtFeedback(taken, died, dirX, dirY, !pop && !weight);
       this.drawHud();
       if (died) this.onPlayerDeath();
       return;
@@ -5433,12 +5522,21 @@ export class GameScene extends Phaser.Scene {
   /** 저스트 회피 성공: 느린 화면, 다음 공격 일섬(3배), 회피 재사용 대기 30% 단축, 피한 적은 멈칫. */
   private onJustDodge(enemy: Enemy): void {
     const now = this.now;
+    const bearHeavyCounter = enemy.isBearHeavyRush;
     this.dodge.markJust(now, this.dodgeCooldownMs(), JUST_DODGE.cooldownRefundRatio);
     this.timeFeel.slowMotion(JUST_DODGE.slowMs);
     this.counterTarget = enemy;
     this.heroAttack.openCounter(now);
     this.dodgeButton.setEnabled(this.dodge.ready(now));
     enemy.interrupt(now, JUST_DODGE.stunMs);
+    // 서리갈기 곰 전용 파훼 보너스: 도약 덮치기·수레 돌진을 저스트 회피해도 얼음에 미끄러지며 추가 태세 피해!
+    if (bearHeavyCounter && enemy.stagger) {
+      const ec = enemy.character;
+      const extra = enemy.applyStaggerAmount(now, 2);
+      this.impacts.dust(ec.x, ec.y, 12, now, 130);
+      this.combatAudio.playFrostCrack();
+      this.progressEffects.showPopup(ec.x, ec.y - (enemy.stats.height + 60), extra.broke ? '자세 붕괴!' : '균형 무너짐!', '#9fe6ff');
+    }
     this.focusCompanion(enemy);
     this.recordStyleAction('justDodge');
     if (this.player.sprite instanceof HeroSprite) {
@@ -5543,11 +5641,48 @@ export class GameScene extends Phaser.Scene {
     if (this.player.sprite instanceof HeroSprite) this.player.sprite.setGuarding(false);
     this.shield?.clear();
     const c = enemy.character;
+    this.combatAudio.playRoar();
+    this.impacts.impactFrame(0xc864ff, 74);
+    this.triggerCameraZoom(1.13, 90, 580);
     this.cameras.main.shake(BOSS.roarMs * 0.85, 0.011);
     this.impacts.screenFlash(0x8c1010, 0.22, 420);
     this.impacts.impact(c.x, c.y - 90, 0, -1, 'finisher', now, c.y);
     this.impacts.dust(c.x, c.y, 14, now, 120);
     this.hud.showCallout(`${enemy.stats.name}가 포효한다!`);
+  }
+
+  /** 중간 보스(진흙 아가리·정원지기·서리갈기 곰·브람) 체력 50% 2페이즈 진입 절정 연출 */
+  private onMidBossPhaseTwo(enemy: Enemy): void {
+    const now = this.now, c = enemy.character;
+    this.combatAudio.playRoar();
+    this.impacts.impactFrame(0xffd27a, 66);
+    this.triggerCameraZoom(1.12, 85, 560);
+    this.cameras.main.shake(240, 0.0075);
+    this.impacts.dust(c.x, c.y, 14, now, 130);
+    this.impacts.impact(c.x, c.y - enemy.stats.height * 0.45, 0, -1, 'finisher', now, c.y);
+    this.hud.showCallout(`${enemy.stats.name}의 기세가 거세진다!`);
+  }
+
+  /** 관통 일섬 직후 보스 몸에서 0.165초 늦게 터지는 X자 지연 참격 폭발 처리 */
+  private updateDelayedSevers(time: number): void {
+    if (!this.delayedSevers.length) return;
+    for (let i = this.delayedSevers.length - 1; i >= 0; i--) {
+      const s = this.delayedSevers[i];
+      if (time < s.triggerAt) continue;
+      this.delayedSevers.splice(i, 1);
+      const ec = s.enemy.character;
+      const sx = ec.alive ? ec.x : s.x;
+      const sy = ec.alive ? ec.y - s.enemy.stats.height * 0.48 : s.y;
+      const groundY = ec.alive ? ec.y : s.y + 60;
+      this.impacts.delayedSeverBurst(sx, sy, s.angle, time, groundY);
+      this.combatAudio.playHeavyImpact(true);
+      this.cameras.main.shake(175, 0.0075);
+      if (ec.alive && !s.enemy.untouchable) {
+        const died = ec.hurt(s.damage, 0xffd27a);
+        this.showDamage(ec.x, ec.y - 135, s.damage, '#ff7456', 54);
+        this.resolveEnemyHit(s.enemy, died, Math.cos(s.angle), Math.sin(s.angle), PLAYER.knockback * 0.7);
+      }
+    }
   }
 
   private onBossDefeated(enemy: Enemy): void {
@@ -5557,14 +5692,24 @@ export class GameScene extends Phaser.Scene {
     this.liftArena();
     // 정원지기가 쓰러지면 무너지는 그림과 덩굴이 풀어짐 (encounters/UndyingGardener.ts)
     this.encounters.defeated(enemy, this.now);
-    this.impacts.screenFlash(0xffffff, 0.2, 300);
-    this.cameras.main.shake(420, 0.01);
+    const c = enemy.character;
+    // 보스 최후의 일격 처형 피니시: 2~3프레임 흑백 먹선 섬광 + 거대 참격선 + 줌인 + 0.42초 슬로우모션
+    this.impacts.impactFrame(0xfff4d4, 92);
+    this.impacts.iaidoCut(
+      c.x, c.y - enemy.stats.height * 0.45,
+      Math.atan2((c.y - this.player.y) * VERTICAL_SPEED_RATIO, c.x - this.player.x),
+      0xffe896, this.now, { lengthScale: 4.1, thickScale: 1.25, holdMs: 165, fadeMs: 115 },
+    );
+    this.cameras.main.shake(460, 0.011);
+    this.triggerCameraZoom(1.18, 60, 580);
+    this.timeFeel.hitStop(110);
     // 칭호가 있는 보스는 느린 화면과 위아래 띠 속에 「격파」와 이름, 칭호를 띄운다 (combat/bossTitles.ts).
     const title = bossTitle(enemy.kind, enemy.midBoss);
     if (title && this.bossHud) {
       this.bossHud.showFinale(enemy.stats.name, title, this.now);
-      this.timeFeel.slowOut(BOSS_FINALE.slowScale, BOSS_FINALE.slowMs);
+      this.timeFeel.slowOut(Math.min(BOSS_FINALE.slowScale, 0.18), Math.max(BOSS_FINALE.slowMs, 420));
     } else {
+      this.timeFeel.slowOut(0.18, 380);
       this.hud.showCallout(`${enemy.stats.name}를 쓰러뜨렸다!`);
     }
   }

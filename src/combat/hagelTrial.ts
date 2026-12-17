@@ -4,15 +4,15 @@ import { CART_GUARD_MARK, FROST_CART, HAGEL_ARENA, HAGEL_RISE } from '../world/b
 /**
  * 하겔의 시험 (4장 메인 3 「서리 수레」 단계 7, docs/story-chapter4.md): 쓰러뜨리는 싸움이 아니라 서리 수레를 지키는 버티기.
  *
- *  - 하겔은 쓰러뜨릴 수 없다. 칼이 닿아도 꿈쩍하지 않고, 체력 막대 대신 버티기 진행 막대(durationMs)가 찬다.
- *  - 기술은 한 번에 하나씩, 정해진 차례(HAGEL_ORDER)로 쓴다. 기술 사이에는 수레 서쪽의 자리로 천천히 걸어간다.
- *    - 성벽 세우기(wall): 방패를 박고 버틴다. 앞에서 치면 막히고, 옆이나 뒤에서 치면 흔들려 자세가 풀린다(진행 막대가 조금 찬다).
- *    - 서리 창(spikes): 방패 끝으로 수레를 향해 푸른 궤적선을 긋고 공중으로 얼음 창을 쏜다.
+ *  - 하겔은 쓰러뜨릴 수 없다. 칼이 닿아도 꿈쩍하지 않고, 체력 막대 대신 버티기 진행 막대(durationMs, 50초)가 찬다.
+ *  - 기술은 한 번에 하나씩, 정해진 차례(HAGEL_ORDER)로 쓴다. 기술 사이에는 빙판 미끄럼 스텝으로 위·아래 레인을 빠르게 교대하며 각도를 바꾼다.
+ *    - 성벽 세우기(wall): 방패를 박고 1.85초 버틴 뒤 전방 부채꼴 서리 파동을 방출한다(패링·회피 가능). 그 전에 옆이나 뒤에서 치면 자세가 풀리며 진행 막대가 찬다.
+ *    - 서리 창(spikes): 방패 끝으로 수레를 향해 푸른 궤적선을 긋고 얼음 창을 쏜다(진행도에 따라 1발 → 2연사 → 3연사).
  *      시온이 경로 위에 서서 하겔을 마주 보고 패링·막기(차지 패링 포함)로 쳐내면 창이 부서지며 수레를 지킨다(정밀·차지 패링 시 진행 보너스).
  *      패링으로 막지 못하면(그냥 맞거나, 굴러 피하거나, 줄 밖에 있으면) 시온을 관통해 수레까지 피해가 들어간다.
  *    - 솟는 땅(rise): 시온과 수레 사이의 땅이 갈라지는 예고 뒤에 벽처럼 솟는다. 줄 위에 있으면 맞아 밀려난다.
- *      솟은 벽은 holdMs 동안 남아(끝난 기술이 땅에 남기는 것) 시온이 수레 쪽으로 넘지 못하게 하고, 바로 다음 기술은 서리 창이다.
- *    - 방패 밀치기(shove): 방패를 앞세우고 시온이 서 있던 쪽으로 밀고 들어온다. 일반 막기로는 못 막지만,
+ *      솟은 벽은 holdMs(3.8초) 동안 남아(끝난 기술이 땅에 남기는 것) 시온이 수레 쪽으로 넘지 못하게 하고, 바로 다음 기술은 서리 창이다.
+ *    - 방패 밀치기(shove): 시작 즉시 붉은 안광과 바닥 충전선(1.25초)을 예고한 뒤 방패를 앞세우고 시온 쪽으로 밀고 들어온다. 일반 막기로는 못 막지만,
  *      차지 패링으로 정면에서 받아치면 돌진이 멈추고 수레를 지킬 수 있다(진행 보너스). 준비가 안 됐으면 옆으로 피한다.
  *      밀고 가는 길에 수레가 있으면 수레에 닿는다.
  *  - 하겔의 기술이 수레에 cartHitsToFail번 닿으면 "지키지 못했군. 다시": 시험을 처음부터 다시 건다(잔광 없음).
@@ -26,26 +26,28 @@ export const HAGEL = {
   /** 시험 동안 화면에 보이는 이름. 브람이 이름을 대기 전이라 「하겔」이라 부르지 않는다. */
   name: '방패의 거인',
   level: 23,
-  /** 진행 막대가 다 차는 시간 */
-  durationMs: 70_000,
+  /** 진행 막대가 다 차는 시간 (밀도 높은 50초 공방) */
+  durationMs: 50_000,
   /** 수레에 이만큼 닿으면 다시 */
   cartHitsToFail: 3,
   /** 다시 걸기 전의 틈 */
-  resetMs: 2600,
+  resetMs: 2400,
   /** 시험이 시작되고 첫 기술까지 */
-  openingMs: 1600,
-  /** 기술 사이의 틈 (자리로 걸어간다) */
-  gapMs: 1200,
-  /** 걷는 빠르기 (px/초) */
-  speed: 95,
+  openingMs: 1050,
+  /** 기술 사이의 틈 (빙판 미끄럼 스텝으로 빠르게 각도를 바꾼다) */
+  gapMs: 540,
+  /** 빙판 미끄럼 스텝 속도 (px/초 — 거구지만 얼음 위를 매끄럽게 미끄러져 각도를 잡는다) */
+  speed: 360,
   /** 기술 사이에 서는 자리: 수레에서 서쪽으로 이만큼 */
   postDistance: 430,
   /** 수레의 몸 (쐐기·밀치기가 닿는 반지름) */
   cartRadius: 110,
-  wall: { holdMs: 3400, frontHalfDeg: 65, shakenBonus: .05 },
-  spikes: { telegraphMs: 1000, speed: 760, width: 66, overshoot: 40, damage: 30, slowScale: .6, slowMs: 1800, holdMs: 420, parryLead: 32, parryBonus: .03 },
-  rise: { telegraphMs: 1150, length: 600, thickness: 64, holdMs: 5200, damage: 26, push: 1.5 },
-  shove: { windupMs: 850, distance: 560, speed: 1000, reach: 88, damage: 36, push: 2.6, recoverMs: 600, chargeParryBonus: .06 },
+  /** 성벽 세우기: 1.85초 버틴 뒤 방패를 쿵 찍으며 전방 부채꼴 서리 파동 방출 (그 전에 옆·뒤를 치면 캔슬) */
+  wall: { holdMs: 1850, frontHalfDeg: 65, shakenBonus: .06, waveRange: 270, waveHalfDeg: 68, waveDamage: 24, wavePush: 1.4 },
+  /** 서리 창: 초반 1발 → 중반 2연사(팅-탱) → 후반 3연사(엇박) 리듬 */
+  spikes: { telegraphMs: 820, followTelegraphMs: 480, thirdTelegraphMs: 620, speed: 900, width: 66, overshoot: 40, damage: 30, slowScale: .6, slowMs: 1800, holdMs: 220, parryLead: 34, parryBonus: .035 },
+  rise: { telegraphMs: 920, length: 600, thickness: 64, holdMs: 3800, damage: 26, push: 1.5 },
+  shove: { windupMs: 1250, distance: 560, speed: 980, reach: 88, damage: 36, push: 2.6, recoverMs: 460, chargeParryBonus: .07 },
   final: { windupMs: 9000, markRadius: 80 },
   /** 칼이 닿았을 때 "꿈쩍도 않는다"를 다시 띄우기까지 */
   glanceMs: 1400,
@@ -80,7 +82,7 @@ export type HagelParryResult = 'perfect' | 'unbound' | 'imperfect' | 'none';
 
 export type HagelCast =
   | { readonly skill: 'wall'; readonly at: number; readonly facing: Point }
-  | { readonly skill: 'spikes'; readonly at: number; readonly line: GroundLine; stop?: number; resolved?: 'hero' | 'cart' | 'none'; heroChecked?: boolean; parried?: Exclude<HagelParryResult, 'none'> }
+  | { readonly skill: 'spikes'; readonly at: number; readonly line: GroundLine; readonly telegraphMs: number; readonly shotsLeft: number; readonly shotIndex: number; stop?: number; resolved?: 'hero' | 'cart' | 'none'; heroChecked?: boolean; parried?: Exclude<HagelParryResult, 'none'> }
   | { readonly skill: 'rise'; readonly at: number; readonly wall: Omit<RisenWall, 'until' | 'side'>; resolved?: boolean }
   | { readonly skill: 'shove'; readonly at: number; readonly line: GroundLine; travelled?: number; heroHit?: boolean; cartHit?: boolean; endAt?: number };
 
@@ -88,6 +90,8 @@ export type HagelEvent =
   | { readonly kind: 'skill'; readonly skill: HagelSkill }
   /** 서리 창이 시온과 만났다 (parried !== 'none'이면 패링·막기로 부숴 수레를 지켰고, 'none'이면 관통해 수레까지 향한다) */
   | { readonly kind: 'spike-hero'; readonly hit: boolean; readonly parried: HagelParryResult; readonly at: Point }
+  /** 성벽 세우기 마무리 전방 서리 파동 (패링·회피 가능) */
+  | { readonly kind: 'wall-wave'; readonly hit: boolean; readonly parried: HagelParryResult; readonly push: Point }
   | { readonly kind: 'rise'; readonly heroHit: boolean; readonly push: Point }
   | { readonly kind: 'shove-hero'; readonly hit: boolean; readonly parried?: boolean; readonly push: Point }
   | { readonly kind: 'cart-hit'; readonly count: number; readonly by: HagelSkill | 'final' }
@@ -164,10 +168,17 @@ function clampToArena(p: Point, margin = 60): Point {
   return { x: ARENA.x + dx * s, y: ARENA.y + dy * s };
 }
 
-/** 하겔이 기술 사이에 서는 자리: 수레 서쪽, 높이는 시온 쪽으로 조금 */
-export function hagelPost(hero: Point, cart: Point = FROST_CART): Point {
-  const y = cart.y + Math.max(-180, Math.min(180, (hero.y - cart.y) * .5));
+/** 하겔이 기술 사이에 서는 자리: 빙판 스텝으로 위·중앙·아래 각도를 번갈아 잡는다 */
+export function hagelPost(hero: Point, cart: Point = FROST_CART, step = 0): Point {
+  const offsets = [0, -165, 165, -110, 125] as const;
+  const lane = offsets[Math.abs(step) % offsets.length]!;
+  const y = cart.y + Math.max(-185, Math.min(185, lane !== 0 ? lane : (hero.y - cart.y) * .55));
   return clampToArena({ x: cart.x - HAGEL.postDistance, y });
+}
+
+/** 진행도에 따른 서리 창 연사 수: 초반 1발 → 중반(35%+) 2연사 → 후반(72%+) 3연사 */
+export function hagelSpikeBurstCount(progress: number): number {
+  return progress >= 0.72 ? 3 : progress >= 0.35 ? 2 : 1;
 }
 
 /** 마지막 일격을 드는 자리: 수레 바로 서쪽 */
@@ -241,7 +252,7 @@ export class HagelTrialRun {
     } else if (now >= this.readyAt) {
       this.begin(now, hero, events);
     } else {
-      this.walkTo(hagelPost(hero, this.cart), dt);
+      this.walkTo(hagelPost(hero, this.cart, this.count), dt);
       this.face(hero);
     }
     return events;
@@ -281,7 +292,8 @@ export class HagelTrialRun {
       this.face(this.cart);
       const dir = unit(this.cart.x - this.hagel.x, this.cart.y - this.hagel.y);
       const reach = length(this.cart.x - this.hagel.x, this.cart.y - this.hagel.y) + HAGEL.spikes.overshoot;
-      this.cast = { skill, at: now, line: { from: { ...this.hagel }, dir, length: reach } };
+      const total = hagelSpikeBurstCount(this.progress);
+      this.cast = { skill, at: now, line: { from: { ...this.hagel }, dir, length: reach }, telegraphMs: HAGEL.spikes.telegraphMs, shotsLeft: total - 1, shotIndex: 0 };
     } else if (skill === 'rise') {
       this.face(hero);
       this.cast = { skill, at: now, wall: riseBetween(hero, this.cart) };
@@ -296,17 +308,42 @@ export class HagelTrialRun {
     const cast = this.cast!;
     const elapsed = now - cast.at;
     if (cast.skill === 'wall') {
-      if (elapsed >= HAGEL.wall.holdMs) this.endCast(now);
+      if (elapsed >= HAGEL.wall.holdMs) {
+        // 성벽 마무리: 방패를 쿵 찍으며 전방 부채꼴 서리 파동 방출 (패링·회피로 파훼 가능)
+        const W = HAGEL.wall;
+        const dx = hero.x - this.hagel.x, dy = hero.y - this.hagel.y;
+        const dist = length(dx, dy);
+        const dir = dist > 1 ? { x: dx / dist, y: dy / dist } : { ...cast.facing };
+        const inCone = dist <= W.waveRange && (dir.x * cast.facing.x + dir.y * cast.facing.y) >= Math.cos(W.waveHalfDeg * Math.PI / 180);
+        let parried: HagelParryResult = 'none';
+        if (inCone && !dodging && tryParry) {
+          parried = tryParry({ from: { ...this.hagel }, dir, length: W.waveRange });
+        }
+        events.push({ kind: 'wall-wave', hit: inCone && !dodging && parried === 'none', parried, push: dir });
+        this.endCast(now);
+      }
       return;
     }
     if (cast.skill === 'spikes') {
       const s = HAGEL.spikes;
+      const telegraph = cast.telegraphMs;
       if (cast.resolved) {
-        if (elapsed >= s.telegraphMs + (cast.stop ?? cast.line.length) / s.speed * 1000 + s.holdMs) this.endCast(now);
+        if (elapsed >= telegraph + (cast.stop ?? cast.line.length) / s.speed * 1000 + s.holdMs) {
+          if (cast.shotsLeft > 0) {
+            // 연사 다음 발: 같은 자리에서 짧은 리듬 간격으로 즉시 다음 서리 창 장전
+            const dir = unit(this.cart.x - this.hagel.x, this.cart.y - this.hagel.y);
+            const reach = length(this.cart.x - this.hagel.x, this.cart.y - this.hagel.y) + s.overshoot;
+            const nextIndex = cast.shotIndex + 1;
+            const nextTelegraph = nextIndex >= 2 ? s.thirdTelegraphMs : s.followTelegraphMs;
+            this.cast = { skill: 'spikes', at: now, line: { from: { ...this.hagel }, dir, length: reach }, telegraphMs: nextTelegraph, shotsLeft: cast.shotsLeft - 1, shotIndex: nextIndex };
+          } else {
+            this.endCast(now);
+          }
+        }
         return;
       }
-      if (elapsed < s.telegraphMs) return;
-      const front = (elapsed - s.telegraphMs) / 1000 * s.speed;
+      if (elapsed < telegraph) return;
+      const front = (elapsed - telegraph) / 1000 * s.speed;
       const prevFront = Math.max(0, front - dt * s.speed);
       const h = lineCoords(cast.line, hero);
       const c = lineCoords(cast.line, this.cart);

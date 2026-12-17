@@ -90,7 +90,7 @@ export const MONSTERS = {
     windupMs: 460, strikeMs: 100, returnMs: 220, recoverMs: 1150, color: 0xd9e2ea },
   // 4장 메인 1의 중간 보스 서리갈기 곰 (combat/frostMane.ts): 내려찍기·수레 돌진·포효를 한 번에 하나씩 쓰고, 그 사이는 앞발로 할퀸다.
   // 무겁고 느리다(정예: 맞아도 휘청이지 않는다). 전용 그림이 없어 잿빛 반점의 사냥개 그림을 크게 빌린다.
-  'frost-mane': { name: '서리갈기 곰', hp: 400, damage: 15, defense: 1.25, xp: 180, height: 215, speed: 115, rank: 'elite', stagger: 16,
+  'frost-mane': { name: '서리갈기 곰', hp: 480, damage: 15, defense: 1.25, xp: 180, height: 215, speed: 115, rank: 'elite', stagger: 16,
     windupMs: 720, strikeMs: 130, returnMs: 300, recoverMs: 1000, color: 0xcfe3ef },
   // 3장 메인 3 연못골 (docs/story-chapter3.md "3장의 일반 몬스터"). 물풀 덩굴이(하급)는 몸을 던져 철퍼덕 덮치고(짧은 돌진),
   // 떨어진 자리에 작은 물웅덩이(WATER_PUDDLE)가 남는다.
@@ -100,7 +100,7 @@ export const MONSTERS = {
   'channel-keeper': { name: '수로지기', hp: 150, damage: 16, defense: 1.15, xp: 70, height: 165, speed: 90,
     windupMs: 900, strikeMs: 240, returnMs: 300, recoverMs: 1300, color: 0x4f8fa8 },
   // 3장 보스 시들지 않는 정원지기(아우레아 중급 네임드, combat/undyingGardener.ts). 중간 보스로 나와 제 기술을 쓴다.
-  'undying-gardener': { name: '시들지 않는 정원지기', hp: 420, damage: 15, defense: 1.2, xp: 160, height: 290, speed: 95, rank: 'elite', stagger: 14,
+  'undying-gardener': { name: '시들지 않는 정원지기', hp: 504, damage: 15, defense: 1.2, xp: 160, height: 290, speed: 95, rank: 'elite', stagger: 14,
     windupMs: 760, strikeMs: 150, returnMs: 300, recoverMs: 1100, color: 0x8fc7c4 },
   // 5장 메인 2 샘의 근원의 중간 보스 거듭 피어나는 수련 어미(아우레아 중급, combat/lotusMother.ts). 정원지기와 나란히 중급에서 가장 강하다.
   'lotus-mother': { name: '거듭 피어나는 수련 어미', hp: 460, damage: 15, defense: 1.2, xp: 190, height: 290, speed: 100, rank: 'elite', stagger: 15,
@@ -110,14 +110,14 @@ export const MONSTERS = {
     windupMs: 0, strikeMs: 0, returnMs: 0, recoverMs: 0, color: 0xf3c9dc },
   // 4장 오해의 결투의 브람 (combat/bramDuel.ts). 넓은 칼과 빠른 발: 예비 동작이 짧고, 맞아도 휘청이지 않는다(정예).
   // 체력 20%에서 싸움이 끝나므로 쓰러지지 않는다(경험치 없음). 공격 자세에 칼빛을 더한다.
-  'bram-duelist': { name: '늙은 용병', hp: 380, damage: 14, defense: 1.2, xp: 0, height: 158, speed: 210, rank: 'elite', stagger: 16,
+  'bram-duelist': { name: '늙은 용병', hp: 456, damage: 14, defense: 1.2, xp: 0, height: 158, speed: 210, rank: 'elite', stagger: 16,
     windupMs: 620, strikeMs: 110, returnMs: 190, recoverMs: 260, color: 0x8c7a62 },
   // 4장 메인 3 하겔의 시험 (combat/hagelTrial.ts): 쓰러뜨릴 수 없는 거인 사령관. 체력은 깎이지 않고 사건(encounters/HagelTrial.ts)이
   // 자리와 방패 기술 자세를 정한다.
   'hagel': { name: '방패의 거인', hp: 9999, damage: 30, defense: 9, xp: 0, height: 300, speed: 95, rank: 'elite', stagger: 99,
     windupMs: 900, strikeMs: 200, returnMs: 300, recoverMs: 1200, color: 0x9fc4dc },
-  // 1장 보스. 레벨 7에서 체력 1000·공격력 41·방어 1.2·노란 게이지 15 (combat/bossPattern.ts의 고속 연쇄 돌진·부식 패턴을 쓴다)
-  'corrosion-executioner': { name: '부식의 집행자', hp: 400, damage: 21.6, defense: 1.2, xp: 80, height: 150, speed: 155, rank: 'elite', stagger: STAGGER.bossMax,
+  // 1장 보스. 레벨 7에서 체력 1200·공격력 41·방어 1.2·노란 게이지 15 (combat/bossPattern.ts의 고속 연쇄 돌진·부식 패턴을 쓴다)
+  'corrosion-executioner': { name: '부식의 집행자', hp: 480, damage: 21.6, defense: 1.2, xp: 80, height: 150, speed: 155, rank: 'elite', stagger: STAGGER.bossMax,
     // 돌진 빠르기를 20% 줄였다(strikeMs 175 → 219: 같은 거리를 1/0.8배 시간에 달린다).
     windupMs: 760, strikeMs: 219, returnMs: 160, recoverMs: 750, color: 0x5e5468 },
 } as const;

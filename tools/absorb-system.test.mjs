@@ -122,3 +122,25 @@ test('되돌린 원거리 공격은 그 방향으로 날아가 경로의 첫 적
   assert.deepEqual(walled.log.damage, [], '벽 너머의 적은 맞지 않는다');
   assert.equal(walled.log.dust, 1);
 });
+
+test('3단 속성 방출 폭발(물결 쇄도)과 부식의 집행자 반사탄 갑각 파열 보너스가 동작한다', () => {
+  const a = enemy('undying-gardener', 300, 300, 200);
+  const b = enemy('pondweed-creeper', 380, 300, 100);
+  const { system, log } = setup({ enemies: [a, b] });
+  system.release({ tier: 3, element: 'water', charged: true }, a, 300, 260, { x: 1, y: 0 }, false, 1000, true);
+  assert.match(log.callouts[0], /물결 폭발 ◆◆◆$/);
+  assert.equal(log.damage.length, 2, '전방 물살 충격파로 주변 적까지 함께 맞는다');
+  assert.ok(a.character.hp < 200 && b.character.hp < 100);
+
+  let staggerLost = 0;
+  const exec = {
+    ...enemy('corrosion-executioner', 200, 0, 500),
+    boss: true,
+    applyStaggerAmount(_t, amt) { staggerLost += amt; return { lost: amt, broke: false }; },
+  };
+  const s2 = setup({ enemies: [exec] });
+  s2.system.reflect(exec, 0, 0, 1, 0, false, 1, 0);
+  for (let i = 0; i < 30 && s2.system.shots.length; i++) s2.system.updateShots(i * 16, 0.016);
+  assert.equal(staggerLost, 3, '부식의 집행자에게 산탄을 되돌려 맞히면 추가 태세 피해 -3');
+  assert.ok(s2.log.popups.includes('갑각 파열!'));
+});

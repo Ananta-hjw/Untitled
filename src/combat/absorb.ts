@@ -15,16 +15,18 @@ import type { MonsterKind } from './monsterTypes.ts';
  *  - 안개(mist): 칼끝이 안개로 길어져 더 멀리 닿는다.
  * Phaser를 쓰지 않아 tools/absorb.test.mjs가 직접 검사한다.
  */
-export type AbsorbElement = 'force' | 'frost' | 'corrosion' | 'mist';
+export type AbsorbElement = 'force' | 'frost' | 'corrosion' | 'mist' | 'water';
 
 export const ABSORB = {
   maxTier: 3,
   /** 단수별 칼질 피해 배율 (0단: 기본 0.4배, 1단 0.65배, 2단 1배, 3단 1.5배; 회피 일섬은 3배) */
   damageScale: [0.4, 0.65, 1, 1.5],
-  force: { knockbackScale: 1.7 },
-  frost: { chillMs: [0, 1600, 2200, 2800], speedScale: 0.45, windupScale: 1.4 },
-  corrosion: { poolMs: 3200, rx: 95, ry: 42, tickMs: 400, tickRatio: [0, 0.16, 0.22, 0.28] },
-  mist: { reach: [1, 1.35, 1.5, 1.7] },
+  force: { knockbackScale: 1.7, burstRatio: 0.35 },
+  frost: { chillMs: [0, 1600, 2200, 2800], speedScale: 0.45, windupScale: 1.4, burstRatio: 0.38 },
+  corrosion: { poolMs: 3200, rx: 95, ry: 42, tickMs: 400, tickRatio: [0, 0.16, 0.22, 0.28], burstRatio: 0.32 },
+  mist: { reach: [1, 1.35, 1.5, 1.7], burstRatio: 0.3 },
+  /** 물결(3장 아우레아): 3단 방출 시 전방 물살 충격파 + 보유 중 물웅덩이·물길 둔화 면역 및 미끄럼 가속 */
+  water: { burstRatio: 0.45, surgeRx: 175, surgeRy: 92, puddleSpeedBonus: 1.15 },
 } as const;
 
 export const ABSORB_LOOK: Record<AbsorbElement, { name: string; color: number; text: string }> = {
@@ -32,20 +34,52 @@ export const ABSORB_LOOK: Record<AbsorbElement, { name: string; color: number; t
   frost: { name: '서리', color: 0x9fe6ff, text: '#bff0ff' },
   corrosion: { name: '부식', color: 0xb07ae8, text: '#d6b0ff' },
   mist: { name: '안개', color: 0xdfe8ec, text: '#eef6f8' },
+  water: { name: '물결', color: 0x67d8ff, text: '#9eeeff' },
 };
 
 /** charged: 아직 속성을 싣지 않았다 (정밀 패링 뒤 첫 명중을 기다리는 중) */
 export interface AbsorbState { tier: number; element: AbsorbElement; charged: boolean }
 export const NO_ABSORB: AbsorbState = { tier: 0, element: 'force', charged: false };
 
-/** 막은 적의 속성 */
+/** 막은 적의 속성 (3·4장 몬스터·보스 포함) */
 export function absorbElementOf(kind: MonsterKind | undefined): AbsorbElement {
   switch (kind) {
-    case 'frost-beetle': return 'frost';
-    case 'corrosion-tracker': case 'corrosion-executioner': case 'ashen-moth': return 'corrosion';
-    case 'mist-phantom': case 'fog-crow': case 'mist-weaver': case 'blink-fairy': return 'mist';
-    default: return 'force';
+    case 'frost-beetle':
+    case 'frost-wolf':
+    case 'frost-mane':
+    case 'snow-mole':
+    case 'hagel':
+      return 'frost';
+    case 'corrosion-tracker':
+    case 'corrosion-executioner':
+    case 'ashen-moth':
+    case 'ashen-hound':
+      return 'corrosion';
+    case 'mist-phantom':
+    case 'fog-crow':
+    case 'mist-weaver':
+    case 'blink-fairy':
+      return 'mist';
+    case 'undying-gardener':
+    case 'shoal-toad':
+    case 'shoal-glider':
+    case 'water-magpie':
+    case 'spring-snail':
+    case 'pondweed-creeper':
+    case 'channel-keeper':
+    case 'swamp-lurker':
+    case 'waterdrop-mushroom':
+    case 'foundry-waterdrop-mushroom':
+    case 'river-fish-hunter':
+      return 'water';
+    default:
+      return 'force';
   }
+}
+
+/** 물결 기운을 칼에 담고 있는지 (물웅덩이·미끄러운 물길 둔화 면역 및 미끄럼 가속) */
+export function waterMobilityActive(state: AbsorbState | undefined): boolean {
+  return !!state && state.tier > 0 && state.element === 'water';
 }
 
 /** 정밀 패링 한 번(또는 tiers단)을 담는다. 피격·불완전 막기 전까지 단수가 유지된다. */

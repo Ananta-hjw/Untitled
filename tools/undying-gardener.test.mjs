@@ -51,6 +51,7 @@ test('물방울 비: 첫 방울은 주인공 발밑, 나머지는 둘레에 떨�
     assert.ok(!insideDrop(d, hero.x, hero.y), '둘레의 방울은 발밑과 겹치지 않는다');
   }
   assert.ok(!insideDrop(drops[0], hero.x + GARDENER.rain.rx + 1, hero.y), '원 밖으로 빠지면 맞지 않는다');
+  assert.ok(GARDENER.rain.staggerMs >= 140 && GARDENER.rain.staggerMs <= 260, '도미노 연쇄 낙하 간격이 리듬감 있게 읽힌다');
 });
 
 test('물기둥: 몸에서 겨눈 쪽으로 reach만큼 앞, 범위 밖으로 구르면 피한다', () => {

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  HAGEL, HAGEL_FINAL_AT, HAGEL_ORDER, HagelTrialRun, hagelPost, keepWallSide, lineCoords, nextHagelSkill, onWall, riseBetween, wallCoords,
+  HAGEL, HAGEL_FINAL_AT, HAGEL_ORDER, HagelTrialRun, hagelPost, hagelSpikeBurstCount, keepWallSide, lineCoords, nextHagelSkill, onWall, riseBetween, wallCoords,
 } from '../src/combat/hagelTrial.ts';
 import { CART_GUARD_MARK, FROST_CART, HAGEL_ARENA, HAGEL_RISE } from '../src/world/blizzardPass.ts';
 
@@ -310,8 +310,50 @@ test('진행 막대는 durationMs 동안 찬다', () => {
 
 test('자리들은 결계 안에 있다', () => {
   const inside = p => ((p.x - HAGEL_ARENA.x) / HAGEL_ARENA.rx) ** 2 + ((p.y - HAGEL_ARENA.y) / HAGEL_ARENA.ry) ** 2 < 1;
-  for (const p of [CART_GUARD_MARK, HAGEL_FINAL_AT, HAGEL_RISE, FROST_CART, hagelPost(farAway), hagelPost({ x: 2300, y: 1000 })]) {
+  for (const p of [CART_GUARD_MARK, HAGEL_FINAL_AT, HAGEL_RISE, FROST_CART, hagelPost(farAway, FROST_CART, 0), hagelPost(farAway, FROST_CART, 1), hagelPost({ x: 2300, y: 1000 }, FROST_CART, 2)]) {
     assert.ok(inside(p), `${p.x},${p.y}`);
   }
+  assert.notEqual(hagelPost(farAway, FROST_CART, 0).y, hagelPost(farAway, FROST_CART, 1).y, '차례마다 Y 레인을 바꿔 속도감을 준다');
   assert.ok(Math.hypot(CART_GUARD_MARK.x - FROST_CART.x, CART_GUARD_MARK.y - FROST_CART.y) < 260, '표시는 수레 바로 앞');
+});
+
+test('서리 창 연사: 진행도에 따라 1→2→3연사로 늘고, 중반엔 2연사가 이어진다', () => {
+  assert.equal(hagelSpikeBurstCount(0), 1);
+  assert.equal(hagelSpikeBurstCount(0.34), 1);
+  assert.equal(hagelSpikeBurstCount(0.35), 2);
+  assert.equal(hagelSpikeBurstCount(0.71), 2);
+  assert.equal(hagelSpikeBurstCount(0.72), 3);
+
+  const clock = { now: 0 };
+  const r = new HagelTrialRun(0);
+  r.progress = 0.4;
+  r.count = HAGEL_ORDER.indexOf('spikes');
+  until(r, clock, farAway, e => e.kind === 'skill');
+  assert.equal(r.cast?.skill, 'spikes');
+  assert.equal(r.cast.shotsLeft, 1, '2연사 중 첫 발이므로 남은 연사 1발');
+  assert.equal(r.cast.shotIndex, 0);
+  // 두 발 모두 막지 않으면 수레에 2번 닿는다
+  const first = until(r, clock, farAway, e => e.kind === 'cart-hit');
+  assert.equal(first.filter(e => e.kind === 'cart-hit').length, 1);
+  const second = until(r, clock, farAway, e => e.kind === 'cart-hit');
+  assert.equal(second.filter(e => e.kind === 'cart-hit').length, 1);
+  assert.equal(r.cartHits, 2);
+});
+
+test('성벽 세우기: holdMs 끝에 부채꼴 서리 파동(wall-wave)을 내보내고 정밀 패링하면 보너스', () => {
+  const { r, clock } = atSkill('wall', farAway);
+  const facing = r.cast.facing;
+  const front = { x: r.hagel.x + facing.x * 110, y: r.hagel.y + facing.y * 110 };
+  const before = r.progress;
+  const events = until(r, clock, front, e => e.kind === 'wall-wave', false, () => 'perfect');
+  const wave = events.find(e => e.kind === 'wall-wave');
+  assert.equal(wave.hit, false);
+  assert.equal(wave.parried, 'perfect');
+  assert.ok(r.progress >= before + HAGEL.spikes.parryBonus);
+
+  // 뒤쪽 안전 지대에 서 있으면 파동에 맞지 않는다
+  const backRun = atSkill('wall', farAway);
+  const behind = { x: backRun.r.hagel.x - backRun.r.cast.facing.x * 110, y: backRun.r.hagel.y - backRun.r.cast.facing.y * 110 };
+  const backEvents = until(backRun.r, backRun.clock, behind, e => e.kind === 'wall-wave', false, () => 'none');
+  assert.equal(backEvents.find(e => e.kind === 'wall-wave').hit, false);
 });

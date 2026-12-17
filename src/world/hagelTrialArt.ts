@@ -3,12 +3,15 @@ import wagonUrl from '../assets/chapter4/hagel/frost-wagon.webp?url';
 import wagonAtlas from '../assets/chapter4/hagel/frost-wagon-frames.json';
 import effectsUrl from '../assets/chapter4/hagel/shield-effects.webp?url';
 import effectsAtlas from '../assets/chapter4/hagel/shield-effects-frames.json';
+import spearUrl from '../assets/chapter4/hagel/frost-spear.webp?url';
+import spearFrames from '../assets/chapter4/hagel/frost-spear-frames.json';
 import { HAGEL } from '../combat/hagelTrial';
 import { FROST_CART } from './blizzardPass';
 import type { TrialView } from './blizzardPainter';
 
 const WAGON = 'hagel-frost-wagon';
 const EFFECTS = 'hagel-shield-effects';
+const SPEAR = 'hagel-frost-spear';
 const WAGON_ART_WIDTH = 641; // 온전한 수레 칸에서 투명 여백을 뺀 폭
 const WAGON_FADE_MS = 1400;
 const SPEAR_HEIGHT = 58;
@@ -17,12 +20,13 @@ type CartState = 'intact' | 'cracked' | 'broken';
 export function preloadHagelTrialArt(scene: Phaser.Scene): void {
   if (!scene.textures.exists(WAGON)) scene.load.image(WAGON, wagonUrl);
   if (!scene.textures.exists(EFFECTS)) scene.load.image(EFFECTS, effectsUrl);
+  if (!scene.textures.exists(SPEAR)) scene.load.image(SPEAR, spearUrl);
 }
 
 export class HagelTrialArt {
   private readonly wagon: Phaser.GameObjects.Image;
   private readonly effects: Phaser.GameObjects.Image[] = [];
-  private readonly spear: Phaser.GameObjects.Graphics;
+  private readonly spear: Phaser.GameObjects.Image;
   private used = 0;
   private state?: CartState;
 
@@ -33,7 +37,11 @@ export class HagelTrialArt {
     }
     this.wagon = scene.add.image(FROST_CART.x, FROST_CART.y, WAGON, 'intact')
       .setName('blizzard-frost-cart').setDepth(FROST_CART.y).setScale(FROST_CART.width / WAGON_ART_WIDTH);
-    this.spear = scene.add.graphics().setName('hagel-frost-spear').setVisible(false);
+    const spearTexture = scene.textures.get(SPEAR);
+    for (const [name, frame] of Object.entries(spearFrames)) {
+      if (!spearTexture.has(name)) spearTexture.add(name, 0, frame.x, frame.y, frame.w, frame.h);
+    }
+    this.spear = scene.add.image(0, 0, SPEAR, 'gather').setName(SPEAR).setVisible(false);
     this.setCart('intact');
   }
 
@@ -41,7 +49,7 @@ export class HagelTrialArt {
 
   draw(now: number, view?: TrialView, crumbleAt?: number): number | undefined {
     this.used = 0;
-    this.spear.clear().setVisible(false);
+    this.spear.setVisible(false);
     if (view) this.drawEffects(view);
     for (let i = this.used; i < this.effects.length; i++) this.effects[i]!.setVisible(false);
 
@@ -88,7 +96,7 @@ export class HagelTrialArt {
       const { x, y } = cast.facing;
       this.effect(0, elapsed < 120 ? 0 : elapsed < 260 ? 1 : 2, hagel.x + x * 85, hagel.y + y * 85, .43, x < 0);
     } else if (cast?.skill === 'spikes') {
-      this.drawFrostSpear(cast, elapsed, now);
+      this.drawFrostSpear(cast, elapsed);
     } else if (cast?.skill === 'shove' && (cast.travelled ?? 0) > 0) {
       const { x, y } = cast.line.dir;
       const after = cast.endAt === undefined ? 0 : now - (cast.endAt - HAGEL.shove.recoverMs);
@@ -98,128 +106,51 @@ export class HagelTrialArt {
     }
   }
 
-  /**
-   * 패링 가능한 공중 투척 「서리 창」:
-   *  - 예고 중: 하겔 방패 앞 공중에서 서리 창이 응축되며 흰-황금 테두리로 반짝인다.
-   *  - 비행 중: 가슴 높이(y - 58)로 날아가는 거대한 결정 얼음 창 + 바람 꼬리 + 서리 파편.
-   *  - 패링 파쇄 / 수레 충돌 뒤: 부딪힌 자리에서 얼음 조각이 사방으로 흩어진다.
-   */
-  private drawFrostSpear(cast: Extract<NonNullable<TrialView['cast']>, { skill: 'spikes' }>, elapsed: number, now: number): void {
-    const g = this.spear.clear().setVisible(true);
+  /** 창끝을 기존 비행 경로에 붙인다. 패링은 공중에서, 수레 충돌은 지면에도 얼음이 남는다. */
+  private drawFrostSpear(cast: Extract<NonNullable<TrialView['cast']>, { skill: 'spikes' }>, elapsed: number): void {
     const { from, dir, length } = cast.line;
-    const px = -dir.y;
-    const py = dir.x;
-    const s = HAGEL.spikes;
-
-    if (elapsed < s.telegraphMs) {
-      const t = Math.max(0, Math.min(1, elapsed / s.telegraphMs));
-      const scale = 0.42 + 0.62 * t;
-      const gx = from.x + dir.x * 64;
-      const gy = from.y + dir.y * 64;
-      const cy = gy - SPEAR_HEIGHT;
-      g.setDepth(gy + 12);
-      // 응축되는 얼음 창 외곽 후광
-      g.fillStyle(0x6ad4ff, 0.22 + 0.24 * t).fillCircle(gx, cy, 24 * scale);
-      if (t > 0.55) {
-        const ringT = (t - 0.55) / 0.45;
-        g.lineStyle(3, 0xfff0b0, 0.85 * (1 - ringT * 0.3)).strokeCircle(gx, cy, 42 * (1 - ringT * 0.58));
-      }
-      this.paintSpearShape(g, gx + dir.x * 26 * scale, cy + dir.y * 26 * scale, dir.x, dir.y, px, py, scale, 0.72 + 0.28 * t);
+    const { speed, holdMs } = HAGEL.spikes;
+    const telegraphMs = cast.telegraphMs;
+    const angle = Math.atan2(dir.y, dir.x);
+    if (elapsed < telegraphMs) {
+      const t = Phaser.Math.Clamp(elapsed / telegraphMs, 0, 1);
+      const reach = 64 + 24 * t;
+      const y = from.y + dir.y * reach;
+      this.spearFrame(t < 0.48 ? 'gather' : 'formed', from.x + dir.x * reach, y - SPEAR_HEIGHT,
+        y + 12, angle, 66 + 58 * t, 0.42 + 0.58 * t);
       return;
     }
 
-    const flightMs = elapsed - s.telegraphMs;
-    const rawFront = s.speed * flightMs / 1000;
-    if (cast.resolved) {
-      const stopDist = cast.stop ?? length;
-      const hitAtMs = stopDist / s.speed * 1000;
-      const shatterT = Math.max(0, Math.min(1, (flightMs - hitAtMs) / s.holdMs));
-      const hx = from.x + dir.x * stopDist;
-      const hy = from.y + dir.y * stopDist;
-      const cy = hy - SPEAR_HEIGHT;
-      const fade = 1 - shatterT;
-      g.setDepth(hy + 12);
-      // 패링으로 쳐냈을 때는 금청빛 파쇄 고리와 얼음 파편이 사방으로 튄다.
-      const parried = cast.resolved === 'hero';
-      g.lineStyle(4 * fade, parried ? 0xffe88c : 0x8ce4ff, 0.9 * fade).strokeCircle(hx, cy, 18 + shatterT * (parried ? 68 : 48));
-      for (let i = 0; i < 7; i++) {
-        const a = (i / 7) * Math.PI * 2 + (parried ? 0.35 : 0.1);
-        const dist = (14 + (i % 3) * 14) + shatterT * (parried ? 86 : 62);
-        const sx = hx + Math.cos(a) * dist;
-        const sy = cy + Math.sin(a) * dist * 0.65 + shatterT * shatterT * 28;
-        const r = (6 + (i % 2) * 3) * fade;
-        g.fillStyle(i % 2 === 0 ? 0xe8fbff : 0x62caff, 0.92 * fade).fillPoints([
-          new Phaser.Math.Vector2(sx, sy - r),
-          new Phaser.Math.Vector2(sx + r * 0.65, sy),
-          new Phaser.Math.Vector2(sx, sy + r),
-          new Phaser.Math.Vector2(sx - r * 0.65, sy),
-        ], true);
-      }
+    const flightMs = elapsed - telegraphMs;
+    if (!cast.resolved) {
+      const front = Math.min(length, speed * flightMs / 1000);
+      const y = from.y + dir.y * front;
+      this.spearFrame('flight', from.x + dir.x * front, y - SPEAR_HEIGHT, y + 12, angle, 168, 1);
       return;
     }
 
-    const front = Math.min(length, rawFront);
-    const gx = from.x + dir.x * front;
-    const gy = from.y + dir.y * front;
-    const tipY = gy - SPEAR_HEIGHT;
-    g.setDepth(gy + 12);
+    const stop = cast.stop ?? length;
+    const t = Phaser.Math.Clamp((flightMs - stop / speed * 1000) / holdMs, 0, 1);
+    if (t >= 1) return;
+    const x = from.x + dir.x * stop;
+    const y = from.y + dir.y * stop;
+    const parried = cast.resolved === 'hero';
+    const frame = t < 0.44 ? (parried ? 'parry' : 'collision') : 'shards';
+    this.spearFrame(frame, x + dir.x * t * 23, y - SPEAR_HEIGHT + 28 * t * t,
+      y + 12, parried ? angle * 0.25 : 0, 115 + 92 * t, 1 - t * t);
 
-    // 비행 바람 꼬리 + 서리 파편
-    const tailLen = Math.min(front, 165);
-    const tailX = gx - dir.x * tailLen;
-    const tailY = tipY - dir.y * tailLen;
-    g.lineStyle(18, 0x3da8f5, 0.22).lineBetween(tailX, tailY, gx - dir.x * 16, tipY - dir.y * 16);
-    g.lineStyle(7, 0xbef2ff, 0.56).lineBetween(tailX + dir.x * 30, tailY + dir.y * 30, gx - dir.x * 10, tipY - dir.y * 10);
-    for (let i = 0; i < 4; i++) {
-      const lag = 38 + i * 28;
-      if (lag > front) continue;
-      const sway = Math.sin(now / 60 + i * 1.9) * 11;
-      const fx = gx - dir.x * lag + px * sway;
-      const fy = tipY - dir.y * lag + py * sway * 0.6;
-      g.fillStyle(i % 2 === 0 ? 0xffffff : 0x8ee6ff, 0.78 - i * 0.14).fillCircle(fx, fy, 4 - i * 0.5);
+    if (cast.resolved === 'cart') {
+      // 이전 솟는 가시는 낮게 깔아 수레 밑의 착탄 잔해로 쓴다.
+      const row = t < 0.18 ? 0 : t < 0.36 ? 1 : 2;
+      this.effect(1, row, x, y, 0.30, dir.x < 0, 0.66 * (1 - t));
     }
-    this.paintSpearShape(g, gx, tipY, dir.x, dir.y, px, py, 1.08, 1);
   }
 
-  private paintSpearShape(
-    g: Phaser.GameObjects.Graphics,
-    tipX: number,
-    tipY: number,
-    dx: number,
-    dy: number,
-    px: number,
-    py: number,
-    scale: number,
-    alpha: number,
-  ): void {
-    const len = 112 * scale;
-    const mid = 34 * scale;
-    const halfW = 16 * scale;
-    const backX = tipX - dx * len;
-    const backY = tipY - dy * len;
-    const shX = tipX - dx * mid;
-    const shY = tipY - dy * mid;
-    // 외곽 푸른 광채
-    g.fillStyle(0x46b8ff, 0.34 * alpha).fillPoints([
-      new Phaser.Math.Vector2(tipX + dx * 10 * scale, tipY + dy * 10 * scale),
-      new Phaser.Math.Vector2(shX + px * halfW * 1.4, shY + py * halfW * 1.4),
-      new Phaser.Math.Vector2(backX - dx * 10 * scale, backY - dy * 10 * scale),
-      new Phaser.Math.Vector2(shX - px * halfW * 1.4, shY - py * halfW * 1.4),
-    ], true);
-    // 본체 윗면(밝은 빙청) + 아랫면(깊은 사파이어)
-    g.fillStyle(0xbef4ff, 0.96 * alpha).fillPoints([
-      new Phaser.Math.Vector2(tipX, tipY),
-      new Phaser.Math.Vector2(shX + px * halfW, shY + py * halfW),
-      new Phaser.Math.Vector2(backX, backY),
-    ], true);
-    g.fillStyle(0x3b9ae8, 0.94 * alpha).fillPoints([
-      new Phaser.Math.Vector2(tipX, tipY),
-      new Phaser.Math.Vector2(shX - px * halfW, shY - py * halfW),
-      new Phaser.Math.Vector2(backX, backY),
-    ], true);
-    // 날카로운 백색 중앙 능선과 창끝 섬광
-    g.lineStyle(3 * scale, 0xffffff, 0.98 * alpha).lineBetween(backX + dx * 16 * scale, backY + dy * 16 * scale, tipX, tipY);
-    g.fillStyle(0xffffff, 0.95 * alpha).fillCircle(tipX - dx * 4 * scale, tipY - dy * 4 * scale, 4.5 * scale);
+  private spearFrame(frame: keyof typeof spearFrames, x: number, y: number, depth: number,
+    rotation: number, width: number, alpha: number): void {
+    const { originX, originY, w } = spearFrames[frame];
+    this.spear.setFrame(frame).setOrigin(originX, originY).setPosition(x, y).setDepth(depth)
+      .setRotation(rotation).setScale(width / w).setAlpha(alpha).setVisible(true);
   }
 
   destroy(): void {

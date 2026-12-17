@@ -137,3 +137,15 @@ test('치유소는 약초 기운을 붙이고 내상과 둔화를 푼다, 쉬기
   assert.equal(hurt.slowed(10), true);
   assert.equal(hurt.herb, herbBonus(150));
 });
+
+test('내상 랠리: 정통 피격 피해의 일부가 내상으로 남고 패링·반격 시 큰 폭으로 회수된다', () => {
+  const hurt = new HeroHurt();
+  const rally = hurt.rallyFromHit(1000, 40, 60, 100, 0.35);
+  assert.equal(rally, 14);
+  assert.equal(hurt.internalDamage, 14);
+  assert.ok(hurt.rallyRecoverAmount('parry') >= 7);
+  assert.ok(hurt.rallyRecoverAmount('breakFinisher') >= 10);
+  const healed = hurt.recover(60, 100, hurt.rallyRecoverAmount('counter'));
+  assert.ok(healed.recovered >= 10 && healed.hp === 60 + healed.recovered);
+  assert.equal(hurt.rallyFromHit(2000, 100, 0, 100, 0.35), 0, '쓰러진 피격은 랠리를 남기지 않는다');
+});

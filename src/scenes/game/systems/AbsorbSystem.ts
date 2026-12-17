@@ -136,17 +136,50 @@ export class AbsorbSystem {
     return true;
   }
 
-  /** 속성을 실은 첫 명중: 알림·번쩍임과 속성 효과(서리는 얼림, 부식은 웅덩이). */
-  release(absorbed: AbsorbState, enemy: Enemy, x: number, y: number, direction: Point, died: boolean, now: number): void {
+  /**
+   * 속성을 실은 첫 명중: 알림·번쩍임과 속성 효과(서리는 얼림, 부식은 웅덩이, 물결은 물살 쇄도).
+   * burst가 true(3타 막타·반격 일섬·브레이크 일섬으로 3단 기운 방출)면 담은 속성을 한 방에 터뜨리는 속성 폭발을 발동한다.
+   */
+  release(absorbed: AbsorbState, enemy: Enemy, x: number, y: number, direction: Point, died: boolean, now: number, burst = false): void {
     const host = this.host, c = enemy.character, look = ABSORB_LOOK[absorbed.element];
-    host.callout(`${look.name} 일격 ${'◆'.repeat(absorbed.tier)}`, { color: look.text, stroke: '#14202a', scale: 1.3 + absorbed.tier * 0.06 });
-    host.impacts.screenFlash(look.color, 0.1 + absorbed.tier * 0.03, 160);
+    host.callout(`${look.name} ${burst ? '폭발' : '일격'} ${'◆'.repeat(absorbed.tier)}`, { color: look.text, stroke: '#14202a', scale: (burst ? 1.38 : 1.3) + absorbed.tier * 0.06 });
+    host.impacts.screenFlash(look.color, (burst ? 0.14 : 0.1) + absorbed.tier * 0.03, burst ? 200 : 160);
     host.impacts.parryBurst(x, y, direction.x, direction.y, absorbed.tier >= 3 ? 'chainBreak' : 'perfect', absorbed.tier, now, c.y + 2);
     if (absorbed.element === 'frost' && !died) {
       enemy.chill(now + ABSORB.frost.chillMs[absorbed.tier], ABSORB.frost.speedScale, ABSORB.frost.windupScale);
       host.popup(c.x, c.y - 165, '얼어붙음', look.text);
     } else if (absorbed.element === 'corrosion') {
       this.pools.push({ x: c.x, y: c.y, until: now + ABSORB.corrosion.poolMs, nextTick: now + ABSORB.corrosion.tickMs, tier: absorbed.tier });
+    } else if (absorbed.element === 'water') {
+      host.impacts.thrustCone(x, y, direction.x, direction.y * VERTICAL_SPEED_RATIO, look.color, now);
+    }
+
+    // 3단 기운 방출 폭발: 3타 막타·반격으로 터뜨리면 속성별 추가 폭발 피해가 들어간다.
+    if (burst && absorbed.tier >= ABSORB.maxTier) {
+      const ratio = absorbed.element === 'water' ? ABSORB.water.burstRatio
+        : absorbed.element === 'frost' ? ABSORB.frost.burstRatio
+        : absorbed.element === 'corrosion' ? ABSORB.corrosion.burstRatio
+        : absorbed.element === 'mist' ? ABSORB.mist.burstRatio : ABSORB.force.burstRatio;
+      const baseBurst = host.heroDamageMax() * ratio * host.resonanceDamage();
+      const targets = absorbed.element === 'water'
+        ? host.enemies.filter(e => {
+            const tc = e.character;
+            if (!tc.alive || e.untouchable) return false;
+            const dx = (tc.x - (c.x + direction.x * 45)) / ABSORB.water.surgeRx;
+            const dy = (tc.y - (c.y + direction.y * 24)) / ABSORB.water.surgeRy;
+            return dx * dx + dy * dy <= 1;
+          })
+        : (!died && c.alive && !enemy.untouchable ? [enemy] : []);
+      for (const t of targets) {
+        const tc = t.character;
+        const dmg = monsterDamageTaken(Math.round(baseBurst * staggerDamageMultiplier(t.stagger)), t.stats.defense);
+        const killed = tc.hurt(dmg, look.color);
+        host.showDamage(tc.x, tc.y - 126, dmg, look.text, 44, direction.x);
+        host.impacts.impact(tc.x, tc.y - 60, direction.x, direction.y, 'counter', now, tc.y);
+        host.impacts.slashCut(tc.x, tc.y - 60, Math.atan2(direction.y * VERTICAL_SPEED_RATIO, direction.x) + Math.PI * 0.42, 'counter', now);
+        if (killed) host.resolveHit(t, true, direction.x, direction.y, PLAYER.knockback * 0.9);
+        else if (t.boss && entersPhaseTwo(t.phase, tc.hp, tc.maxHp)) host.bossRoar(t);
+      }
     }
   }
 
@@ -186,6 +219,12 @@ export class AbsorbSystem {
         host.showDamage(tc.x, tc.y - 110, damage, shot.unbound ? '#ffe878' : '#bfe9ff', shot.unbound ? 52 : 44, shot.dx);
         host.impacts.impact(tc.x, tc.y - 60, shot.dx, shot.dy, shot.unbound ? 'finisher' : 'counter', time, tc.y);
         host.impacts.slashCut(tc.x, tc.y - 60, Math.atan2(shot.dy * VERTICAL_SPEED_RATIO, shot.dx), 'counter', time);
+        // 부식의 집행자 전용 파훼 보너스: 2페이즈 부식 산탄을 되돌려 맞히면 부식 갑각이 깨지며 태세 게이지가 크게 깎인다.
+        if (!died && target.boss && target.kind === 'corrosion-executioner') {
+          target.applyStaggerAmount?.(time, shot.unbound ? 4 : 3);
+          host.impacts.parryBurst(tc.x, tc.y - 70, shot.dx, shot.dy, 'chainBreak', 3, time, tc.y + 2);
+          host.popup(tc.x, tc.y - 175, '갑각 파열!', '#ffe48a');
+        }
         host.resolveHit(target, died, shot.dx, shot.dy, PLAYER.knockback * (shot.unbound ? 1.5 : 1.1));
         continue;
       }

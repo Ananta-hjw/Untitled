@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ABSORB, NO_ABSORB, elementReady, spendElement, absorbDamageScale, absorbElementOf, absorbParry, absorbReach, activeAbsorb, insidePool } from '../src/combat/absorb.ts';
+import { ABSORB, NO_ABSORB, elementReady, spendElement, absorbDamageScale, absorbElementOf, absorbParry, absorbReach, activeAbsorb, insidePool, waterMobilityActive } from '../src/combat/absorb.ts';
 import { JUST_DODGE } from '../src/config.ts';
 
 test('막은 적의 속성: 딱정벌레는 서리, 부식 권속과 나방은 부식, 안개 계열은 안개, 나머지는 기운', () => {
@@ -77,4 +77,18 @@ test('부식 웅덩이는 바닥 타원 안의 적만 갉는다', () => {
   assert.equal(insidePool(ABSORB.corrosion.rx - 1, 0), true);
   assert.equal(insidePool(ABSORB.corrosion.rx + 1, 0), false);
   assert.equal(insidePool(0, ABSORB.corrosion.ry + 1), false);
+});
+
+test('3·4장 몬스터·보스 속성 매핑(서리·부식·물결)과 물결 이동 보너스가 정확하다', () => {
+  assert.equal(absorbElementOf('frost-mane'), 'frost');
+  assert.equal(absorbElementOf('frost-wolf'), 'frost');
+  assert.equal(absorbElementOf('snow-mole'), 'frost');
+  assert.equal(absorbElementOf('ashen-hound'), 'corrosion');
+  assert.equal(absorbElementOf('undying-gardener'), 'water');
+  assert.equal(absorbElementOf('shoal-toad'), 'water');
+  assert.equal(absorbElementOf('channel-keeper'), 'water');
+
+  assert.equal(waterMobilityActive(NO_ABSORB), false);
+  assert.equal(waterMobilityActive(absorbParry(NO_ABSORB, 'frost')), false);
+  assert.equal(waterMobilityActive(absorbParry(NO_ABSORB, 'water')), true);
 });

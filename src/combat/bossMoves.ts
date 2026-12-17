@@ -110,6 +110,8 @@ export const FROST_MANE_MOVES: BossMoveSet = {
     [claw(560, 170), claw(920, 210, 1.1)],
     // 중·원거리 공중 도약 덮치기 → 착지 직후 이어 할퀴기
     [bearLeap(680, 320, 1.25), claw(440, 135, 0.85)],
+    // 야수의 3보 전진 러시: 왼발 전진 → 오른발 전진 → 한 박자 늦은 소형 도약 양발 찍기
+    [claw(540, 155, 0.9), claw(390, 155, 0.85), { ...bearLeap(760, 185, 1.2), strikeMs: 240, arcHeight: 58 }],
   ],
   followUp: {
     radius: 195,

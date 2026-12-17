@@ -29,11 +29,13 @@ export const GARDENER = {
     /** 떨어지는 물방울 수와, 주인공 둘레로 흩어지는 거리 */
     drops: 5,
     spread: 240,
-    telegraphMs: 1150,
+    telegraphMs: 920,
+    /** 도미노 연쇄 낙하 간격: 방울마다 이만큼 늦게 예고되고 떨어진다 (톡-톡-톡-톡-톡) */
+    staggerMs: 180,
     rx: 92,
     ry: 50,
     damageScale: 0.9,
-    recoverMs: 600,
+    recoverMs: 520,
   },
   heal: {
     /** 체력이 이 비율 아래로 처음 떨어지면 (첫 상처) */

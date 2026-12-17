@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  FROST_MANE, cartFar, cartRunMs, cartStop, feastHeal, insideSlam, nextBearSkill, slamCenter,
+  FROST_MANE, cartFar, cartRunMs, cartStop, feastHeal, insideSlam, insideSlamOuterRing, nextBearSkill, slamCenter,
 } from '../src/combat/frostMane.ts';
 import { NpcFighter, fighterSkills } from '../src/entities/npcCombat.ts';
 import { COMPANIONS, canEngage, interceptSpot, parseCompanion } from '../src/entities/companion.ts';
@@ -32,6 +32,13 @@ test('내려찍기는 몸 앞의 갈라진 땅 안만 맞힌다', () => {
   assert.ok(!insideSlam(center, center.x, center.y + FROST_MANE.slam.ry + 1));
   const down = slamCenter(body, { x: 0, y: 1 });
   assert.ok(down.y - body.y < FROST_MANE.slam.forward, '아래쪽은 바닥 원근으로 짧다');
+
+  // 2차 바깥 서리 도넛 파동: 안쪽은 안전 지대, 도넛 고리만 피격, 고리 밖은 안전
+  assert.equal(insideSlamOuterRing(center, center.x, center.y), false, '안쪽 중심은 안전 지대');
+  assert.equal(insideSlamOuterRing(center, center.x + FROST_MANE.slam.outerInnerRx - 5, center.y), false, '안쪽 경계 내부는 안전');
+  const midRing = (FROST_MANE.slam.outerInnerRx + FROST_MANE.slam.outerRx) / 2;
+  assert.equal(insideSlamOuterRing(center, center.x + midRing, center.y), true, '도넛 고리 안쪽은 피격');
+  assert.equal(insideSlamOuterRing(center, center.x + FROST_MANE.slam.outerRx + 5, center.y), false, '바깥 경계 너머는 안전');
 });
 
 test('수레 돌진은 수레 바로 앞에서 멈추고, 빠르기만큼 걸리며, 너무 가까우면 달리지 않는다', () => {

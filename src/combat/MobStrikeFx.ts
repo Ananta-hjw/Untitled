@@ -1,0 +1,122 @@
+import Phaser from 'phaser';
+import { VERTICAL_SPEED_RATIO } from '../config';
+import type { MobStrikeTheme } from './mobPatterns';
+
+interface Palette {
+  readonly ink: number;
+  readonly main: number;
+  readonly edge: number;
+}
+
+const PALETTES: Record<MobStrikeTheme, Palette> = {
+  water: { ink: 0x0a1e2a, main: 0x7fd4f5, edge: 0xebfbff },
+  gravity: { ink: 0x120f24, main: 0x8c9be0, edge: 0xdce4ff },
+  frost: { ink: 0x0b1826, main: 0xcbeeff, edge: 0xffffff },
+  corrosion: { ink: 0x180a22, main: 0xa66bd4, edge: 0xf1d6ff },
+};
+
+/**
+ * 3·4장 일반 몬스터용 경량 공격 궤적·지면 예고 연출.
+ * 보스(BossStrikeFx)보다 간결하되 짙은 먹선 + 속성색 코어로 "팔만 쓱" 느낌을 없앤다.
+ */
+export class MobStrikeFx {
+  private readonly g: Phaser.GameObjects.Graphics;
+  private readonly ground: Phaser.GameObjects.Graphics;
+  private readonly pal: Palette;
+
+  constructor(scene: Phaser.Scene, theme: MobStrikeTheme) {
+    this.pal = PALETTES[theme];
+    this.g = scene.add.graphics().setName('mob-strike-fx');
+    this.ground = scene.add.graphics().setName('mob-strike-ground').setDepth(-40);
+  }
+
+  clear(): void {
+    this.g.clear();
+    this.ground.clear();
+  }
+
+  destroy(): void {
+    this.g.destroy();
+    this.ground.destroy();
+  }
+
+  /** 경량 근접 베기/할퀴기 호 (t: 0~1) */
+  slash(x: number, y: number, height: number, aim: { x: number; y: number }, t: number, side: 1 | -1, reach: number): void {
+    this.ground.clear();
+    const g = this.g.clear().setDepth(y + 2);
+    if (t < 0 || t >= 1) return;
+    const p = this.pal;
+    const swing = Math.min(1, t / 0.34);
+    const fade = t < 0.34 ? 1 : 1 - (t - 0.34) / 0.66;
+    const base = Math.atan2(aim.y, aim.x);
+    const cy = y - height * 0.44;
+    const from = base - side * 1.05, to = from + side * 2.1 * swing;
+    const steps = 10;
+    const outer: Phaser.Math.Vector2[] = [], inner: Phaser.Math.Vector2[] = [];
+    const inkOut: Phaser.Math.Vector2[] = [], inkIn: Phaser.Math.Vector2[] = [];
+    for (let i = 0; i <= steps; i++) {
+      const a = from + (to - from) * (i / steps);
+      const thick = Math.sin((i / steps) * Math.PI) * 10 + 2;
+      const r0 = reach * 0.68 - thick, r1 = reach * 0.68 + thick * 0.45;
+      const cos = Math.cos(a), sin = Math.sin(a) * VERTICAL_SPEED_RATIO;
+      outer.push(new Phaser.Math.Vector2(x + cos * r1, cy + sin * r1));
+      inner.push(new Phaser.Math.Vector2(x + cos * r0, cy + sin * r0));
+      inkOut.push(new Phaser.Math.Vector2(x + cos * (r1 + 3), cy + sin * (r1 + 3)));
+      inkIn.push(new Phaser.Math.Vector2(x + cos * (r0 - 2.5), cy + sin * (r0 - 2.5)));
+    }
+    g.fillStyle(p.ink, 0.48 * fade).fillPoints([...inkOut, ...inkIn.reverse()], true);
+    g.fillStyle(p.main, 0.72 * fade).fillPoints([...outer, ...inner.reverse()], true);
+    g.lineStyle(2, p.edge, 0.9 * fade).strokePoints(outer, false);
+  }
+
+  /** 슬라이드·도약 이동 시 뒤로 흐르는 속성 바람 줄 (progress: 0~1) */
+  wake(x: number, y: number, height: number, aim: { x: number; y: number }, progress: number): void {
+    this.ground.clear();
+    const g = this.g.clear().setDepth(y - 1);
+    if (progress <= 0 || progress >= 1) return;
+    const p = this.pal;
+    const nx = -aim.y, ny = aim.x;
+    const fade = Math.sin(progress * Math.PI);
+    for (let i = -1; i <= 1; i++) {
+      const off = i * height * 0.16;
+      const sx = x + nx * off - aim.x * 16, sy = y - height * 0.42 + ny * off * VERTICAL_SPEED_RATIO;
+      const len = 56 + (i === 0 ? 22 : 0);
+      const ex = sx - aim.x * len, ey = sy - aim.y * len * VERTICAL_SPEED_RATIO;
+      g.lineStyle(4, p.ink, 0.35 * fade).lineBetween(sx, sy, ex, ey);
+      g.lineStyle(2, p.main, 0.68 * fade).lineBetween(sx, sy, ex, ey);
+    }
+  }
+
+  /** 떠돌이 추 공중 낙하 예고 원 (p: 0~1) */
+  dropTelegraph(x: number, y: number, rx: number, ry: number, p: number, time: number): void {
+    this.g.clear();
+    const g = this.ground.clear();
+    const blink = 0.5 + 0.5 * Math.sin(time / 55);
+    g.fillStyle(0x4b4280, 0.14 + 0.22 * p).fillEllipse(x, y, rx * 2 * p, ry * 2 * p);
+    const shrink = 1 + 0.38 * (1 - p);
+    g.lineStyle(2.5, 0xa89cff, 0.4 + 0.5 * blink).strokeEllipse(x, y, rx * 2 * shrink, ry * 2 * shrink);
+    g.lineStyle(2, 0xd9d2ff, 0.7).strokeEllipse(x, y, rx * 2, ry * 2);
+  }
+
+  /** 떠돌이 추 낙하·바위 등딱지 지면 박치기 충격파 (t: 0~1) */
+  impactRing(x: number, y: number, rx: number, ry: number, t: number): void {
+    const g = this.ground.clear();
+    this.g.clear();
+    if (t < 0 || t >= 1) return;
+    const p = this.pal;
+    const fade = 1 - t;
+    const spread = 0.65 + 0.5 * t;
+    g.fillStyle(p.main, 0.2 * fade).fillEllipse(x, y, rx * 2 * spread, ry * 2 * spread);
+    g.lineStyle(6, p.ink, 0.52 * fade).strokeEllipse(x, y, rx * 2 * spread, ry * 2 * spread);
+    g.lineStyle(2.5, p.edge, 0.9 * fade).strokeEllipse(x, y, rx * 2 * spread, ry * 2 * spread);
+  }
+
+  /** 샘물 달팽이 껍질 방어 오라 */
+  shellGuard(x: number, y: number, height: number, time: number): void {
+    this.ground.clear();
+    const g = this.g.clear().setDepth(y + 2);
+    const pulse = 0.6 + 0.4 * Math.sin(time / 90);
+    g.lineStyle(4, this.pal.ink, 0.45).strokeCircle(x, y - height * 0.45, height * 0.52);
+    g.lineStyle(2.2, this.pal.edge, 0.65 + 0.25 * pulse).strokeCircle(x, y - height * 0.45, height * 0.52);
+  }
+}
