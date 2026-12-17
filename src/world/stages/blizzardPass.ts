@@ -213,19 +213,27 @@ function drawTrialMarkers(ground: Phaser.GameObjects.Graphics, view: TrialView):
   const pulse = .5 + .5 * Math.sin(view.now / 110);
   const cast = view.cast;
   if (cast?.skill === 'wall') {
-    // 땅에 박은 방패: 하겔 앞쪽의 푸른 반원
+    // 땅에 박은 방패: 하겔 앞쪽의 푸른 반원 + 끝자락 서리 파동 차오름 표시
     const a = Math.atan2(cast.facing.y, cast.facing.x);
     const half = HAGEL.wall.frontHalfDeg * Math.PI / 180;
+    const charge = Math.min(1, view.elapsed / HAGEL.wall.holdMs);
     ground.lineStyle(10, 0x3f7fc0, .5 + .4 * pulse);
     ground.beginPath();
     ground.arc(view.hagel.x, view.hagel.y, 150, a - half, a + half, false);
     ground.strokePath();
+    if (charge > 0.55) {
+      const wHalf = HAGEL.wall.waveHalfDeg * Math.PI / 180;
+      const t = (charge - 0.55) / 0.45;
+      ground.fillStyle(0x70c8ff, .12 + .18 * t).slice(view.hagel.x, view.hagel.y, HAGEL.wall.waveRange * t, a - wHalf, a + wHalf, false).fillPath();
+      ground.lineStyle(3, 0xdcf6ff, .45 + .45 * pulse).beginPath().arc(view.hagel.x, view.hagel.y, HAGEL.wall.waveRange, a - wHalf, a + wHalf, false).strokePath();
+    }
   } else if (cast?.skill === 'spikes') {
     const s = HAGEL.spikes;
+    const telegraph = cast.telegraphMs;
     const { from, dir, length } = cast.line;
     const endX = from.x + dir.x * length;
     const endY = from.y + dir.y * length;
-    if (view.elapsed < s.telegraphMs) {
+    if (view.elapsed < telegraph) {
       // 패링 가능한 공중 서리 창 궤적: 짙은 빙청 외곽 + 밝은 백금-하늘 중심선 + 진행 방향 화살촉
       ground.lineStyle(14, 0x2674c0, .32 + .34 * pulse).lineBetween(from.x, from.y, endX, endY);
       ground.lineStyle(5, 0x8ae8ff, .55 + .35 * pulse).lineBetween(from.x, from.y, endX, endY);
@@ -241,7 +249,7 @@ function drawTrialMarkers(ground: Phaser.GameObjects.Graphics, view: TrialView):
       }
     } else if (!cast.resolved) {
       // 비행 중 바닥 레인 표시 + 서리 창 바로 아래 그림자(패링 위치 가독성)
-      const front = Math.min(length, s.speed * (view.elapsed - s.telegraphMs) / 1000);
+      const front = Math.min(length, s.speed * (view.elapsed - telegraph) / 1000);
       const sx = from.x + dir.x * front, sy = from.y + dir.y * front;
       ground.lineStyle(4, 0x70d4ff, .26).lineBetween(sx, sy, endX, endY);
       ground.fillStyle(0x0c1e34, .34).fillEllipse(sx - dir.x * 36, sy - dir.y * 36, 78, 20);

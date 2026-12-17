@@ -109,7 +109,8 @@ export class HagelTrialArt {
   /** 창끝을 기존 비행 경로에 붙인다. 패링은 공중에서, 수레 충돌은 지면에도 얼음이 남는다. */
   private drawFrostSpear(cast: Extract<NonNullable<TrialView['cast']>, { skill: 'spikes' }>, elapsed: number): void {
     const { from, dir, length } = cast.line;
-    const { telegraphMs, speed, holdMs } = HAGEL.spikes;
+    const { speed, holdMs } = HAGEL.spikes;
+    const telegraphMs = cast.telegraphMs;
     const angle = Math.atan2(dir.y, dir.x);
     if (elapsed < telegraphMs) {
       const t = Phaser.Math.Clamp(elapsed / telegraphMs, 0, 1);

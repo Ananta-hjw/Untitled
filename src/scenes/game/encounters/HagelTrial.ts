@@ -19,8 +19,8 @@ const GUARD_PAUSE_MS = 1700;
 
 function skillPose(cast: HagelCast, elapsed: number): number {
   switch (cast.skill) {
-    case 'wall': return elapsed < 220 ? 0 : elapsed < HAGEL.wall.holdMs - 240 ? 1 : 2;
-    case 'spikes': return elapsed < HAGEL.spikes.telegraphMs ? 0 : elapsed < HAGEL.spikes.telegraphMs + 350 ? 1 : 2;
+    case 'wall': return elapsed < 180 ? 0 : elapsed < HAGEL.wall.holdMs - 220 ? 1 : 2;
+    case 'spikes': return elapsed < cast.telegraphMs ? 0 : elapsed < cast.telegraphMs + 260 ? 1 : 2;
     case 'rise': return elapsed < HAGEL.rise.telegraphMs * .55 ? 0 : 1;
     case 'shove': return cast.endAt !== undefined ? 2 : elapsed < HAGEL.shove.windupMs ? 0 : 1;
   }
@@ -92,19 +92,26 @@ export class HagelTrial implements Encounter<Enemy> {
           host.parryProjectile!(line.from, line.dir, chargeOnly ? HAGEL.shove.damage : HAGEL.spikes.damage, hagel, chargeOnly)
       : undefined;
     for (const event of run.step(now, dt, hero, host.heroDodging(), tryParry)) this.handle(event, now);
-    // 예고 안광: 서리 창(황금 패링), 방패 밀치기(진홍 차지 패링), 솟는 땅(보라 회피 전용)
+    // 예고 안광: 서리 창(매 연사 발마다 황금 패링), 성벽 마무리 파동(황금 패링), 방패 밀치기(진홍 차지 패링), 솟는 땅(보라 회피 전용)
     if (run.cast && this.glintCastAt !== run.cast.at) {
       const castElapsed = now - run.cast.at;
-      if (run.cast.skill === 'spikes' && castElapsed >= HAGEL.spikes.telegraphMs - 480) {
+      if (run.cast.skill === 'spikes' && castElapsed >= Math.max(0, run.cast.telegraphMs - 440)) {
         this.glintCastAt = run.cast.at;
-        host.glint?.(run.hagel.x + run.cast.line.dir.x * 52, run.hagel.y - 68, 'parry', 480);
-      } else if (run.cast.skill === 'shove' && castElapsed >= Math.max(0, HAGEL.shove.windupMs - 700)) {
+        host.glint?.(run.hagel.x + run.cast.line.dir.x * 52, run.hagel.y - 68, 'parry', Math.min(run.cast.telegraphMs, 440));
+      } else if (run.cast.skill === 'wall' && castElapsed >= HAGEL.wall.holdMs - 460) {
         this.glintCastAt = run.cast.at;
-        host.glint?.(run.hagel.x + run.cast.line.dir.x * 46, run.hagel.y - 72, 'charge', 700);
-      } else if (run.cast.skill === 'rise' && castElapsed >= Math.max(0, HAGEL.rise.telegraphMs - 740)) {
+        host.glint?.(run.hagel.x + run.cast.facing.x * 48, run.hagel.y - 70, 'parry', 460);
+      } else if (run.cast.skill === 'shove' && castElapsed >= Math.max(0, HAGEL.shove.windupMs - 640)) {
         this.glintCastAt = run.cast.at;
-        host.glint?.(run.hagel.x, run.hagel.y - 78, 'dodge', 740);
+        host.glint?.(run.hagel.x + run.cast.line.dir.x * 46, run.hagel.y - 72, 'charge', Math.min(HAGEL.shove.windupMs, 640));
+      } else if (run.cast.skill === 'rise' && castElapsed >= Math.max(0, HAGEL.rise.telegraphMs - 680)) {
+        this.glintCastAt = run.cast.at;
+        host.glint?.(run.hagel.x, run.hagel.y - 78, 'dodge', Math.min(HAGEL.rise.telegraphMs, 680));
       }
+    }
+    // 빙판 미끄럼 스텝 중 발밑 서리 먼지
+    if (run.walking && !run.cast && Math.floor(now / 95) !== Math.floor((now - dt * 1000) / 95)) {
+      host.dust(run.hagel.x, run.hagel.y, 3, now, 36);
     }
     if (this.guardedAt !== undefined) {
       hagel.script(run.hagel, run.facing, false, dt * 1000, { name: 'hagel-shove', index: 1 });
@@ -188,6 +195,19 @@ export class HagelTrial implements Encounter<Enemy> {
           host.groundHit({
             name: HAGEL.name, level: HAGEL.level, damage: HAGEL.spikes.damage, what: '서리 창', from: run.hagel, push: .6,
             slow: { scale: HAGEL.spikes.slowScale, ms: HAGEL.spikes.slowMs, callout: '서리 창에 꿰뚫려 발이 얼어붙었다' }, color: '#bfe4ff',
+          });
+        }
+        break;
+      case 'wall-wave':
+        host.shake(190, .006);
+        host.dust(run.hagel.x + run.facing.x * 80, run.hagel.y + run.facing.y * 40, 12, now, 110);
+        host.sound?.('frost-crack');
+        if (event.parried !== 'none') {
+          host.callout('방패 서리 파동을 받아냈다!');
+        } else if (event.hit) {
+          host.groundHit({
+            name: HAGEL.name, level: HAGEL.level, damage: HAGEL.wall.waveDamage, what: '방패 파동',
+            from: run.hagel, push: HAGEL.wall.wavePush, color: '#bfe4ff',
           });
         }
         break;

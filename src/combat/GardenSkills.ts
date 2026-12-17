@@ -135,13 +135,16 @@ export class GardenSkills {
         return;
       }
       if (cast.step !== 'telegraph' || !cast.drops) return;
-      const t = Math.min(1, elapsed / R.telegraphMs);
-      for (const d of cast.drops) {
-        ground.fillStyle(0x3f9fd0, 0.14 + 0.2 * t).fillEllipse(d.x, d.y, R.rx * 2, R.ry * 2);
-        ground.fillStyle(0x9fe2ff, 0.28).fillEllipse(d.x, d.y, R.rx * 2 * t, R.ry * 2 * t);
-        ground.lineStyle(3, 0xe0f7ff, 0.75).strokeEllipse(d.x, d.y, R.rx * 2, R.ry * 2);
+      for (let i = 0; i < cast.drops.length; i++) {
+        const d = cast.drops[i]!;
+        const local = elapsed - i * R.staggerMs;
+        if (local < 0 || local >= R.telegraphMs) continue;
+        const t = Math.min(1, local / R.telegraphMs);
+        ground.fillStyle(0x3f9fd0, 0.14 + 0.22 * t).fillEllipse(d.x, d.y, R.rx * 2, R.ry * 2);
+        ground.fillStyle(0x9fe2ff, 0.3).fillEllipse(d.x, d.y, R.rx * 2 * t, R.ry * 2 * t);
+        ground.lineStyle(3, 0xe0f7ff, 0.78).strokeEllipse(d.x, d.y, R.rx * 2, R.ry * 2);
         // 마지막 순간에 물방울이 떨어진다.
-        const fall = (elapsed - (R.telegraphMs - 260)) / 260;
+        const fall = (local - (R.telegraphMs - 240)) / 240;
         if (fall > 0) {
           const progress = Math.min(1, fall);
           const y = d.y - 420 * (1 - progress);

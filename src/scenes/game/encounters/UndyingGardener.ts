@@ -83,7 +83,7 @@ export class UndyingGardener implements Encounter<Enemy> {
       this.downpourPuddleAt = now + GARDENER.downpour.puddleEveryMs;
       return true;
     }
-    if (kind === 'rain' && cast?.drops) skills?.splash(cast.drops, now);
+    if (kind === 'rain' && cast?.drops) skills?.splash(cast.lastDrop ? [cast.lastDrop] : cast.drops, now);
     if (kind === 'pillar' && cast?.center) {
       skills?.pillar(cast.center, now);
       host.shake(260, 0.009);

@@ -4,7 +4,7 @@
 // 내려찍기가 브람에게 닿는 일. 기술 규칙은 combat/frostMane.ts와 적(Enemy)의 bear 상태,
 // 주인공이 맞는 내려찍기는 장면의 onBossHazard.
 import { withinApproach } from '../../../combat/encounterFlow.ts';
-import { FROST_MANE, feastHeal, insideSlam } from '../../../combat/frostMane.ts';
+import { FROST_MANE, feastHeal, insideSlam, insideSlamOuterRing } from '../../../combat/frostMane.ts';
 import { insideArena } from '../../../combat/bossArena.ts';
 import { frostManeActive } from '../../../story/chapterFour.ts';
 import { BEAR_ARENA, BEAR_RISE, FOOD_CART } from '../../../world/frostRidgeRoad.ts';
@@ -79,12 +79,16 @@ export class FrostMane implements Encounter<Enemy> {
     }
     if (kind === 'slam') {
       const center = enemy.bearCast?.center;
-      host.shake(260, 0.011);
+      const outer = !!enemy.bearCast?.outerFired;
+      host.shake(outer ? 210 : 260, outer ? 0.008 : 0.011);
       host.sound?.('heavy');
       if (center) {
-        host.dust(center.x, center.y, 14, now, FROST_MANE.slam.rx * 0.7);
+        host.dust(center.x, center.y, outer ? 10 : 14, now, outer ? FROST_MANE.slam.outerRx * 0.72 : FROST_MANE.slam.rx * 0.7);
         host.hurtCompanionIn(
-          (x, y) => insideSlam(center, x, y), center, enemy.stats.damage * FROST_MANE.slam.damageScale);
+          (x, y) => (outer ? insideSlamOuterRing(center, x, y) : insideSlam(center, x, y)),
+          center,
+          enemy.stats.damage * (outer ? FROST_MANE.slam.outerDamageScale : FROST_MANE.slam.damageScale),
+        );
       }
       return false;
     }

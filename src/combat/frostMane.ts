@@ -30,7 +30,14 @@ export const FROST_MANE = {
     forward: 150,
     rx: 175,
     ry: 95,
+    /** 2중 서리 도넛 파동: 안쪽 원이 터진 뒤 outerDelayMs 후 바깥 도넛 고리가 터진다 (안쪽은 안전 지대!) */
+    outerDelayMs: 460,
+    outerInnerRx: 155,
+    outerInnerRy: 84,
+    outerRx: 285,
+    outerRy: 155,
     damageScale: 1.6,
+    outerDamageScale: 1.15,
     slowScale: 0.7,
     slowMs: 1600,
   },
@@ -94,10 +101,19 @@ export function slamCenter(body: Point, aim: Point): Point {
   return { x: body.x + aim.x * FROST_MANE.slam.forward, y: body.y + aim.y * FROST_MANE.slam.forward * 0.55 };
 }
 
-/** 갈라진 땅(바닥 타원) 안인지 */
+/** 갈라진 땅(안쪽 바닥 타원) 안인지 */
 export function insideSlam(center: Point, x: number, y: number): boolean {
   const dx = (x - center.x) / FROST_MANE.slam.rx, dy = (y - center.y) / FROST_MANE.slam.ry;
   return dx * dx + dy * dy <= 1;
+}
+
+/** 2차 바깥 서리 도넛 고리 안인지 (안쪽 원으로 파고들면 안전하다!) */
+export function insideSlamOuterRing(center: Point, x: number, y: number): boolean {
+  const S = FROST_MANE.slam;
+  const ox = (x - center.x) / S.outerRx, oy = (y - center.y) / S.outerRy;
+  if (ox * ox + oy * oy > 1) return false;
+  const ix = (x - center.x) / S.outerInnerRx, iy = (y - center.y) / S.outerInnerRy;
+  return ix * ix + iy * iy >= 1;
 }
 
 /** 수레 돌진이 멈출 자리: 곰에서 수레로 가는 곧은 줄 위, 수레 가운데에서 stopShort 앞 */
