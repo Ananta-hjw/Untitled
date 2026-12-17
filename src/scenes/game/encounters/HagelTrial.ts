@@ -101,9 +101,9 @@ export class HagelTrial implements Encounter<Enemy> {
       } else if (run.cast.skill === 'wall' && castElapsed >= HAGEL.wall.holdMs - 460) {
         this.glintCastAt = run.cast.at;
         host.glint?.(run.hagel.x + run.cast.facing.x * 48, run.hagel.y - 70, 'parry', 460);
-      } else if (run.cast.skill === 'shove' && castElapsed >= Math.max(0, HAGEL.shove.windupMs - 640)) {
+      } else if (run.cast.skill === 'shove') {
         this.glintCastAt = run.cast.at;
-        host.glint?.(run.hagel.x + run.cast.line.dir.x * 46, run.hagel.y - 72, 'charge', Math.min(HAGEL.shove.windupMs, 640));
+        host.glint?.(run.hagel.x + run.cast.line.dir.x * 46, run.hagel.y - 72, 'charge', HAGEL.shove.windupMs);
       } else if (run.cast.skill === 'rise' && castElapsed >= Math.max(0, HAGEL.rise.telegraphMs - 680)) {
         this.glintCastAt = run.cast.at;
         host.glint?.(run.hagel.x, run.hagel.y - 78, 'dodge', Math.min(HAGEL.rise.telegraphMs, 680));

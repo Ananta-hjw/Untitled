@@ -154,6 +154,7 @@ export class HeroSprite extends Phaser.GameObjects.Container {
   private guardRecoilAt = -Infinity;
   private attackWeaponBehind = false;
   private weaponAlpha = 1;
+  private attackSwordAngle = 0;
   private gait: LocomotionGait = 'idle';
   private speedRatio = 0;
   private locomotionTime = 0;
@@ -418,14 +419,17 @@ export class HeroSprite extends Phaser.GameObjects.Container {
       scaleY = gm.scaleY;
       offsetY = gm.offsetY;
       this.weaponAlpha = 1;
+      this.attackSwordAngle = 0;
     } else if (attacking) {
       const stage = Number(this.animation.at(-1)) - 1;
       const am = attackBodyMotion(stage, this.time, this.attackFacing);
       bodyAngle = am.bodyAngle;
       scaleX = am.scaleX;
       scaleY = am.scaleY;
+      offsetX = am.offsetX;
       offsetY = am.offsetY;
       this.weaponAlpha = am.weaponAlpha;
+      this.attackSwordAngle = am.swordAngleOffset;
     } else if (this.animation === 'idle' || this.animation === 'walk') {
       const effectiveGait: LocomotionGait = this.animation === 'walk'
         ? (this.gait === 'idle' ? 'walk' : this.gait)
@@ -443,8 +447,10 @@ export class HeroSprite extends Phaser.GameObjects.Container {
       scaleY = lm.scaleY;
       offsetY = lm.offsetY;
       this.weaponAlpha = 1;
+      this.attackSwordAngle = 0;
     } else {
       this.weaponAlpha = 1;
+      this.attackSwordAngle = 0;
     }
     if (this.hurtRecoilElapsed >= 0 && this.animation !== 'death') {
       const hr = heroHurtRecoil(this.hurtRecoilElapsed, this.hurtRecoilDuration, this.hurtRecoilDirX, this.hurtRecoilHeavy);
@@ -491,6 +497,16 @@ export class HeroSprite extends Phaser.GameObjects.Container {
       const rotate = (p: { x: number; y: number }) => ({
         x: pivot.x + (p.x - pivot.x) * Math.cos(angle) - (p.y - pivot.y) * Math.sin(angle),
         y: pivot.y + (p.x - pivot.x) * Math.sin(angle) + (p.y - pivot.y) * Math.cos(angle),
+      });
+      base = rotate(base); tip = rotate(tip);
+    } else if (attacking && !persp && Math.abs(this.attackSwordAngle) > 1e-4) {
+      // 공격 예비·스윙 원심력·잔심 팔로우스루: 주먹(grip)을 축으로 검 끝이 호를 그리며 휘두름 탄성을 더한다.
+      const angle = this.attackSwordAngle;
+      const cos = Math.cos(angle), sin = Math.sin(angle);
+      const pivot = f.grip ?? base;
+      const rotate = (p: { x: number; y: number }) => ({
+        x: pivot.x + (p.x - pivot.x) * cos - (p.y - pivot.y) * sin,
+        y: pivot.y + (p.x - pivot.x) * sin + (p.y - pivot.y) * cos,
       });
       base = rotate(base); tip = rotate(tip);
     }

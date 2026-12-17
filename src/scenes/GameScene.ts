@@ -3035,10 +3035,9 @@ export class GameScene extends Phaser.Scene {
     const visualSweep = attackBladeSweep(longer(previous), longer(current), lastElapsed, elapsed, strikeAt, visualEnd);
     if (elapsed >= visualEnd) this.attackTrace = undefined;
     if (visualSweep) {
-      // 위쪽 3타 찌르기는 원근으로 짧은 칼 위에 빛줄기를 얹어야 보인다(칼은 몸 뒤, 빛줄기는 몸 앞).
+      // 위쪽 1·2타만 몸 뒤에 깔고, 좌·우·정면 1·2타와 3타 찌르기는 몸 앞에서 시원하게 휘둘린다.
       const upThrust = trace.stage === 2 && rig.activeAttackFacing === 'up';
-      const behind = (rig.activeAttackFacing === 'up' && !upThrust) || (trace.stage === 0
-        && rig.activeAttackFacing !== 'down' && rig.activeAttackFacing !== 'up');
+      const behind = rig.activeAttackFacing === 'up' && !upThrust;
       const style = attackTrailStyle(trace.stage, trace.counter, this.resonating, trace.riposte, trace.dash, trace.breakFinisher);
       const thrustReach = upThrust ? UP_THRUST_REACH : (trace.counter || trace.breakFinisher) ? 1.42 : 1;
       const arcOrigin = { x: player.x, y: player.y - 78 };
@@ -3046,7 +3045,7 @@ export class GameScene extends Phaser.Scene {
       const absorbColor = trace.absorb ? ABSORB_LOOK[trace.absorb.element].color : undefined;
       trace.effect ??= this.effects.beginAttack(
         trace.stage, trace.startedAt + strikeAt, trace.startedAt + visualEnd,
-        strikeAt, player.y + (behind ? -4 : 4), thrustReach, style, rig.equippedWeapon,
+        strikeAt, player.y + (behind ? -4 : 6), thrustReach, style, rig.equippedWeapon,
         { origin: arcOrigin, direction: trace.direction, absorbTier, absorbColor },
       );
       // The samples stop at visualEnd, but the visible end must meet the displayed sword on that render.
@@ -3055,19 +3054,29 @@ export class GameScene extends Phaser.Scene {
         trace.mistSparksShown = true;
         const sparkColor = trace.dash ? 0x7ce6ff : trace.riposte ? 0x9ceeff : absorbColor ?? (this.resonating ? 0xffe066 : 0xbce8ff);
         this.impacts.slashMistSparks(
-          arcOrigin.x + trace.direction.x * 78,
-          arcOrigin.y + trace.direction.y * VERTICAL_SPEED_RATIO * 60,
+          arcOrigin.x + trace.direction.x * 86,
+          arcOrigin.y + trace.direction.y * VERTICAL_SPEED_RATIO * 62,
           trace.direction.x,
           trace.direction.y * VERTICAL_SPEED_RATIO,
           sparkColor,
-          (trace.riposte || trace.dash) ? 7 : 4 + absorbTier,
+          (trace.riposte || trace.dash) ? 9 : 6 + absorbTier,
           time,
         );
+        // 발을 내디디며 온몸을 던지는 느낌: 뒷발 지면 먼지 + 고속 스윙 순간 잔상 1장
+        this.impacts.dust(
+          player.x - trace.direction.x * 16,
+          player.y,
+          trace.stage === 1 ? 5 : 4,
+          time,
+          36,
+        );
+        this.effects.spawnGhost(rig, player.x, player.y, player.y - 1, time, sparkColor, trace.stage === 1 ? 0.30 : 0.20);
       }
       if ((trace.stage === 2 || trace.counter || trace.breakFinisher) && !trace.coneShown) {
         trace.coneShown = true;
         this.impacts.thrustCone(current.tip.x, current.tip.y, trace.direction.x, trace.direction.y * VERTICAL_SPEED_RATIO,
           trace.breakFinisher ? 0xff7052 : trace.counter ? 0x8ee4ff : absorbColor ?? (this.resonating ? 0xffe066 : 0xffbe6b), time);
+        this.impacts.dust(player.x - trace.direction.x * 22, player.y, 7, time, 48);
       }
     }
 

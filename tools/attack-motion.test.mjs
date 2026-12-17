@@ -219,24 +219,31 @@ test('공격 신체 탄성과 고속 스윙 스미어 블렌드: 예비 압축 �
     const windup = attackBodyMotion(stage, strikeAt * 0.6, 'right');
     const windupLeft = attackBodyMotion(stage, strikeAt * 0.6, 'left');
     assert.equal(windupLeft.bodyAngle, -windup.bodyAngle, `stage ${stage} 좌우 대칭`);
-    assert.ok(windup.bodyAngle < 0, `stage ${stage} 예비 동작은 뒤로 젖힌다`);
+    assert.equal(windupLeft.offsetX, -windup.offsetX, `stage ${stage} 체중 이동 좌우 대칭`);
+    assert.ok(windup.bodyAngle < 0 && windup.offsetX < 0, `stage ${stage} 예비 동작은 뒤로 당겨 젖힌다`);
     assert.equal(windup.weaponAlpha, 1, `stage ${stage} 예비 구간은 실물 검 유지`);
 
     const snap = attackBodyMotion(stage, strikeAt + 22, 'right');
-    assert.ok(snap.scaleX > 1.02 && snap.scaleY < 0.99, `stage ${stage} 옆 타격 스냅은 앞으로 신장`);
-    assert.ok(snap.bodyAngle > 0, `stage ${stage} 타격 스냅은 상체를 앞으로 싣는다`);
+    assert.ok(snap.scaleX > 1.05 && snap.scaleY < 0.96, `stage ${stage} 옆 타격 스냅은 앞으로 강하게 신장`);
+    assert.ok(snap.bodyAngle > 0.1 && snap.offsetX > 6, `stage ${stage} 타격 스냅은 상체와 체중을 앞으로 싣는다`);
     if (stage < 2) {
       assert.ok(snap.weaponAlpha < 0.65, `stage ${stage} 고속 베기 피크에서 일자 검을 스미어와 블렌드`);
+      assert.ok(Math.abs(snap.swordAngleOffset) > 0.1, `stage ${stage} 검 끝 원심력 회전 오프셋`);
     } else {
       assert.equal(snap.weaponAlpha, 1, '3타 찌르기는 실물 칼날을 또렷하게 유지');
-      assert.ok(windup.offsetY > 1 && windup.scaleY < 0.97, '3타 예비는 깊게 웅크린다');
+      assert.ok(windup.offsetY > 1 && windup.scaleY < 0.95, '3타 예비는 깊게 웅크린다');
     }
 
-    const settled = attackBodyMotion(stage, strikeAt + 260, 'right');
+    const settled = attackBodyMotion(stage, strikeAt + 340, 'right');
     assert.equal(settled.scaleX, 1);
     assert.equal(settled.scaleY, 1);
+    assert.equal(settled.offsetX, 0);
+    assert.equal(settled.swordAngleOffset, 0);
     assert.equal(settled.weaponAlpha, 1);
   }
+  const s1 = attackBodyMotion(0, strikePoseStart(0, 'right') + 22, 'right');
+  const s2 = attackBodyMotion(1, strikePoseStart(1, 'right') + 22, 'right');
+  assert.ok(s1.swordAngleOffset * s2.swordAngleOffset < 0, '1타와 2타는 교차 스윙 회전 방향이 반대다');
   const frontSnap = attackBodyMotion(0, strikePoseStart(0, 'down') + 22, 'down');
   assert.equal(frontSnap.bodyAngle, 0);
   assert.ok(frontSnap.scaleY > 1.02, '정면 타격 스냅은 세로로 신장');

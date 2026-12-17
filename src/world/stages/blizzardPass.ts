@@ -269,7 +269,11 @@ function drawTrialMarkers(ground: Phaser.GameObjects.Graphics, view: TrialView):
     }
   } else if (cast?.skill === 'shove' && view.elapsed < HAGEL.shove.windupMs) {
     const { from, dir, length } = cast.line;
-    ground.lineStyle(26, 0xff7a5a, .18 + .25 * pulse).lineBetween(from.x, from.y, from.x + dir.x * length, from.y + dir.y * length);
+    const ratio = Math.max(0, Math.min(1, view.elapsed / HAGEL.shove.windupMs));
+    ground.lineStyle(28, 0xff5a4a, .16 + .18 * pulse).lineBetween(from.x, from.y, from.x + dir.x * length, from.y + dir.y * length);
+    // 차지 패링 타이밍을 눈으로 읽을 수 있도록 돌진 직전까지 붉은 선이 차오른다
+    ground.lineStyle(12, 0xff9a6a, .35 + .45 * ratio).lineBetween(from.x, from.y, from.x + dir.x * length * ratio, from.y + dir.y * length * ratio);
+    ground.lineStyle(3, 0xffe2b8, .4 + .5 * ratio).lineBetween(from.x, from.y, from.x + dir.x * length * ratio, from.y + dir.y * length * ratio);
   }
   if (view.wall) drawRisenWallShadow(ground, view.wall);
   if (view.final !== undefined) {
