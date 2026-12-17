@@ -740,6 +740,53 @@ export class ImpactEffects {
   }
 
   /**
+   * 2프레임 흑백 먹선 임팩트 프레임: 연타 패링 최종 파훼·지연 참격 폭발·보스 막타 처형 피니시용.
+   * 짧은 짙은 먹빛 암전과 밝은 섬광을 겹쳐 애니메이션식 극대비 쾌감을 만든다.
+   */
+  impactFrame(accentColor: number, durationMs = 64): void {
+    const hold = Math.max(24, Math.round(durationMs * 0.52));
+    const fade = Math.max(24, durationMs - hold);
+    this.triggerImpactShade(0x06070c, 0.72, hold, fade);
+    this.screenFlash(accentColor, 0.24, durationMs + 45);
+  }
+
+  /** 관통 일섬 직후 보스 몸에서 X자로 늦게 터지는 지연 참격 폭발(Delayed Sever) */
+  delayedSeverBurst(x: number, y: number, angle: number, now: number, groundY: number): void {
+    this.impactFrame(0xffd27a, 68);
+    this.iaidoCut(x, y, angle, 0xff7a4d, now, { lengthScale: 3.6, thickScale: 1.08, holdMs: 135, fadeMs: 95 });
+    this.iaidoCut(x, y, angle + Math.PI * 0.56, 0xffe48a, now, { lengthScale: 3.2, thickScale: 0.96, holdMs: 120, fadeMs: 95 });
+    for (const rot of [angle, angle + Math.PI * 0.56]) {
+      this.spawn(TEX.slashInk, now, { x, y, life: 210, scale0: 1.65, scale1: 0.42, alpha0: 0.88, tint: 0x0a0d14, rotation: rot, depthOffset: 416 });
+      this.spawn(TEX.slash, now, { x, y, life: 190, scale0: 1.48, scale1: 0.22, alpha0: 0.98, tint: 0xfff0cc, rotation: rot, depthOffset: 418 });
+    }
+    this.spawn(TEX.ring, now, { x, y, life: 280, scale0: 0.28, scale1: 2.35, alpha0: 0.92, tint: 0xffd27a, depthOffset: 415 });
+    this.spawn(TEX.ring, now, { x, y: groundY, life: 320, scale0: 0.32, scale1: 2.45, alpha0: 0.78, tint: 0xe85a4a, flat: 0.4, depthOffset: -1 });
+    for (let i = 0; i < 16; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 560 + Math.random() * 520;
+      this.spawn(TEX.streak, now, {
+        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.78,
+        life: 160 + Math.random() * 100, scale0: 0.85 + Math.random() * 0.45, scale1: 0.12,
+        alpha0: 0.96, tint: i % 3 === 0 ? 0xffffff : i % 2 === 0 ? 0xffd27a : 0xff6247, drag: 4.4, align: true, depthOffset: 419,
+      });
+    }
+    this.dust(x, groundY, 10, now, 110);
+  }
+
+  /** 패링·반격으로 내상 체력을 즉시 되찾을 때 주인공 주위로 피어오르는 연두·금빛 랠리 회복 파동 */
+  rallyHealPulse(x: number, y: number, now: number): void {
+    this.spawn(TEX.ring, now, { x, y, life: 220, scale0: 0.24, scale1: 1.35, alpha0: 0.68, tint: 0x8ef5b4, flat: 0.42, depthOffset: -1 });
+    for (let i = 0; i < 5; i++) {
+      const ox = (i - 2) * 16;
+      this.spawn(TEX.streak, now, {
+        x: x + ox, y: y - 16, vx: ox * 1.4, vy: -190 - Math.random() * 90,
+        life: 240 + Math.random() * 80, scale0: 0.42, scale1: 0.08,
+        alpha0: 0.86, tint: i % 2 === 0 ? 0x9effc0 : 0xfff0a8, drag: 2.6, align: true, depthOffset: 405,
+      });
+    }
+  }
+
+  /**
    * 화면을 가로지르는 예리한 일섬 참격선(Iaido Cut).
    * 히트스톱·슬로우아웃 동안 선명하게 머문 뒤 가늘게 조여지며 번쩍 사라진다.
    */

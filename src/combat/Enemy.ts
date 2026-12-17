@@ -303,6 +303,9 @@ export class Enemy {
   private followUpReadyAt = 0;
   /** 도약 착지·연쇄 돌진 급제동 등 씬에 전달할 묵직한 타격 연출 신호 */
   private bossImpactCue?: 'leap-land' | 'skid';
+  /** 중간 보스 2페이즈(체력 절반 이하) 첫 진입 연출 신호 */
+  private phaseTwoSignaled = false;
+  private phaseTwoCue = false;
 
   constructor(scene: Phaser.Scene, key: EnemyKey, x: number, y: number, level = 1, boss = false, midBoss?: MidBossId) {
     this.scene = scene;
@@ -428,7 +431,14 @@ export class Enemy {
       ? Math.abs(dx) < 220 && Math.abs(dy) < 110 && sentryLeash
         && area.hasClearPath(c.x, c.y, opponent.x, opponent.y)
       : this.boss || !!this.midBoss || (Math.abs(dx) < ENEMY.aggroX && Math.abs(dy) < ENEMY.aggroY));
-    if (this.midBoss) this.phase = mawPhase(c.hp, c.maxHp);
+    if (this.midBoss) {
+      const nextPhase = mawPhase(c.hp, c.maxHp);
+      if (nextPhase === 2 && this.phase === 1 && !this.phaseTwoSignaled) {
+        this.phaseTwoSignaled = true;
+        this.phaseTwoCue = true;
+      }
+      this.phase = nextPhase;
+    }
     if (this.moves) this.trackPressure(time, opponent.alive ? Math.hypot(dx, dy) : Infinity);
     if (this.state === 'dive') {
       if (this.burrow) this.updateBurrow(time, dt, player, opponent, area, onHazard, onGlint);
@@ -3044,6 +3054,18 @@ export class Enemy {
     const cue = this.bossImpactCue;
     this.bossImpactCue = undefined;
     return cue;
+  }
+
+  /** 중간 보스가 처음 2페이즈에 진입했는지 한 번 꺼낸다 */
+  takePhaseTwoCue(): boolean {
+    const cue = this.phaseTwoCue;
+    this.phaseTwoCue = false;
+    return cue;
+  }
+
+  /** 서리갈기 곰이 도약 덮치기나 수레 돌진 중인지 (전용 파훼 보너스 판정용) */
+  get isBearHeavyRush(): boolean {
+    return this.midBoss === 'frost-mane' && (this.strikePose === 'leap' || this.bear?.skill === 'cart');
   }
 
   /** 일격 동안 나아갈 거리: 연계 타는 타마다, 3·4장 특수 기동은 전용 거리, 아니면 몬스터마다 */

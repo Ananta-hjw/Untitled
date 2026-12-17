@@ -145,30 +145,38 @@ export class CombatAudio {
 
     const slot = Math.max(1, Math.min(3, Math.floor(chain)));
     const pitch = parryPitchRatio(chain);
-    const sampleRate = Math.min(1.16, 1 + Math.max(0, chain - 1) * 0.045);
-    if (this.playSample(ctx, `parry-${slot}`, heavy ? 1.05 : 0.95, sampleRate)) {
-      if (chain >= 2) {
-        // 연속 패링 시 맑은 배음 상승 공명을 얇게 얹어 음정이 올라가는 쾌감을 강조한다.
-        this.playTone(ctx, now + 0.01, 'sine', 2200 * pitch, 2180 * pitch, 0.28, 0.055);
+    const sampleRate = Math.min(1.26, 1 + Math.max(0, chain - 1) * 0.068 + (heavy ? 0.04 : 0));
+    if (this.playSample(ctx, `parry-${slot}`, heavy ? 1.12 : 0.96, sampleRate)) {
+      if (chain >= 2 || heavy) {
+        // 연속 패링 시 음정이 또렷하게 상승하는 배음 공명 + 연타 파훼(heavy) 시 묵직한 저음 철공명
+        const hi = 2150 * pitch * (heavy ? 1.14 : 1);
+        this.playTone(ctx, now + 0.008, 'sine', hi, hi * 0.99, heavy ? 0.42 : 0.3, heavy ? 0.095 : 0.068);
+        if (chain >= 3 || heavy) {
+          this.playTone(ctx, now + 0.014, 'triangle', hi * 1.5, hi * 1.48, 0.38, 0.065);
+        }
+        if (heavy) {
+          this.playTone(ctx, now, 'sine', 130, 42, 0.18, 0.28);
+        }
       }
       return;
     }
     // 1) 어택: 날카로운 금속 스파크 클릭("딱!")
-    this.playNoise(ctx, now, 0.028, 2800 * Math.min(1.25, pitch), 'highpass', 0.9, 0.22);
+    this.playNoise(ctx, now, 0.028, 2800 * Math.min(1.3, pitch), 'highpass', 0.9, 0.22);
     // 2) 바디: 묵직한 서브 베이스 펀치("쿵!")
-    this.playTone(ctx, now, 'sine', 155, 44, 0.125, 0.3);
+    this.playTone(ctx, now, 'sine', heavy ? 140 : 155, 42, heavy ? 0.17 : 0.125, heavy ? 0.36 : 0.3);
     // 3) 공명: 어긋난 금속 배음이 길게 울리는 검날 잔향("채애앵—!")
     const partials: readonly [number, number, number][] = [
       [1680 * pitch, 0.36, 0.16],
-      [2540 * pitch, 0.42, 0.13],
-      [3520 * pitch, 0.3, 0.08],
+      [2540 * pitch, 0.44, 0.14],
+      [3520 * pitch, 0.34, 0.09],
     ];
     for (const [freq, dur, gain] of partials) {
       this.playTone(ctx, now, 'triangle', freq, freq * 0.992, dur, gain);
     }
-    if (chain >= 2) {
+    if (chain >= 2 || heavy) {
       // 연속 패링 시 밝은 5도/옥타브 화음 잔향 추가
-      this.playTone(ctx, now + 0.012, 'sine', 2520 * pitch * 1.25, 2500 * pitch * 1.25, 0.45, 0.1);
+      const chime = 2520 * pitch * (heavy ? 1.33 : 1.25);
+      this.playTone(ctx, now + 0.012, 'sine', chime, chime * 0.99, 0.48, heavy ? 0.12 : 0.1);
     }
   }
 

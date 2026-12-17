@@ -148,6 +148,29 @@ export class HeroHurt {
     this.clearInternal();
   }
 
+  /**
+   * 랠리(공격적 회수): 보스전·전투 중 정통 피격 피해의 일부를 회복 가능한 내상으로 남겨
+   * 맞았을수록 정밀 패링·반격으로 파고들어 체력을 되찾는 리스크-리턴을 만든다.
+   */
+  rallyFromHit(time: number, taken: number, hp: number, maxHp: number, ratio = 0.35): number {
+    if (taken <= 0 || hp <= 0) {
+      this.clearInternal();
+      return 0;
+    }
+    const rally = Math.min(Math.max(0, maxHp - hp), Math.max(1, Math.round(taken * ratio)));
+    this.internalDamage = rally;
+    this.internalHealAt = time + BLOCK.internalHealDelayMs;
+    this.internalHealCarry = 0;
+    return rally;
+  }
+
+  /** 정밀 패링·반격 일섬·브레이크 일섬 성공 시 되돌려 받을 내상 회수량 */
+  rallyRecoverAmount(kind: 'parry' | 'chainBreak' | 'counter' | 'breakFinisher'): number {
+    if (this.internalDamage <= 0) return 0;
+    if (kind === 'parry') return Math.max(BLOCK.internalHealOnParry, Math.ceil(this.internalDamage * 0.45));
+    return Math.max(BLOCK.internalHealOnHit * 3, Math.ceil(this.internalDamage * 0.7));
+  }
+
   /** 약초 기운을 잃는다. 있었으면 true */
   loseHerb(): boolean {
     if (!this.herb) return false;
