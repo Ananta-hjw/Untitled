@@ -14,7 +14,9 @@ test('장 카드: 장 끝 퀘스트는 모두 있는 메인 퀘스트이고, 장
   const ids = new Set(QUESTS.filter(q => q.main).map(q => q.id));
   CHAPTERS.forEach((chapter, i) => {
     assert.equal(chapter.n, i + 1);
-    assert.ok(ids.has(chapter.endsWith), chapter.endsWith);
+    // 마지막 메인이 아직 없는 장(5장)은 끝 퀘스트를 비워 둔다.
+    if (chapter.endsWith !== undefined) assert.ok(ids.has(chapter.endsWith), chapter.endsWith);
+    else assert.equal(i, CHAPTERS.length - 1, '끝 퀘스트가 빈 장은 마지막 장뿐이다');
     assert.equal(chapter.opening.length, 2);
   });
   assert.equal(new Set(CHAPTER_CARD_IDS).size, CHAPTERS.length * 2);
@@ -36,9 +38,9 @@ test('장 카드: 장의 마지막 퀘스트를 마치면 그 장의 끝과 다�
   assert.deepEqual(dueChapterCards(done('first-sword', 'rising-boat'), new Set(['start-1', 'end-1', 'start-2']), never), ['end-2', 'start-3']);
   assert.deepEqual(dueChapterCards(done('first-sword', 'rising-boat', 'undying-garden'), new Set(['start-1', 'end-1', 'start-2', 'end-2', 'start-3']), never),
     ['end-3', 'start-4']);
-  // 4장 뒤의 장은 아직 없다
-  const all = done('first-sword', 'rising-boat', 'undying-garden', 'frost-cart');
-  assert.deepEqual(reachedChapterCards(all, never).at(-1), 'end-4');
+  // 4장을 마치면 5장 시작이 뜨고, 5장의 끝 카드는 마지막 메인이 생기기 전까지 뜨지 않는다
+  const all = done('first-sword', 'rising-boat', 'undying-garden', 'frost-cart', 'lily-gate');
+  assert.deepEqual(reachedChapterCards(all, never).slice(-2), ['end-4', 'start-5']);
   assert.deepEqual(dueChapterCards(all, new Set(CHAPTER_CARD_IDS), never), []);
 });
 

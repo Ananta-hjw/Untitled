@@ -2,6 +2,7 @@
 // 새 맵이나 새 장의 맵 연출은 GameScene을 고치지 않고 여기에 등록한다. 등록 순서대로 불린다.
 // 2단계부터 GameScene의 맵 분기를 하나씩 옮겨 온다. 옮긴 연출은 tools/map-smoke-browser.mjs의 MOVED_STAGES에도 적는다.
 import { BLIZZARD_STAGE, FORK_STAGE } from './blizzardPass';
+import { FORK_LILY_GATE, LILY_ROAD_STAGE, SPRING_SOURCE_STAGE, WHITE_SPRING_HOSPICE_STAGE, WHITE_SPRING_TOWN_STAGE } from './whiteSpring';
 import { EAST_BANK_HINT } from './eastBank';
 import { EAST_PASS_SCENERY } from './eastPass';
 import { EAST_PASS_GATE } from './eastStream';
@@ -51,7 +52,12 @@ export const MAP_STAGES: StageRegistry = {
   'messenger-post': [POST_STAGE],
   // 4장 메인 3 「서리 수레」
   'blizzard-pass': [BLIZZARD_STAGE],
-  'white-spring-fork': [FORK_STAGE],
+  'white-spring-fork': [FORK_STAGE, FORK_LILY_GATE],
+  // 5장 메인 1 「백합의 문」
+  'lily-pilgrim-road': [LILY_ROAD_STAGE, MONSTER_GROUND_STAGE],
+  'white-spring-town': [WHITE_SPRING_TOWN_STAGE],
+  'white-spring-hospice': [WHITE_SPRING_HOSPICE_STAGE],
+  'spring-source': [SPRING_SOURCE_STAGE],
   'reed-swamp': [SWAMP_MAW_ART, FERRY_PEOPLE_ART],
   'mist-island': [ISLAND_STAGE, FERRY_PEOPLE_ART],
   'in-ferry-morgan-warehouse': [WAREHOUSE_WORKER_ART, WAREHOUSE_STEALTH, FERRY_PEOPLE_ART],

@@ -31,6 +31,10 @@ export interface NpcCombatActs {
   shove?: (id: number, damage: number, push: number) => void;
   /** 호통으로 그 적의 시선을 durationMs 동안 끌었다(브람). */
   taunt?: (id: number, durationMs: number) => void;
+  /** 흰 꽃 정화로 그 아군의 둔화·잿빛 반점을 지웠다(미렐). */
+  cleanse?: (allyId: number) => void;
+  /** 생명의 장막을 그 아군에게 lastMs 동안 걸었다(미렐). */
+  ward?: (allyId: number, lastMs: number) => void;
 }
 
 const FALLEN_SOLDIER = 'npc-soldier-fallen';
@@ -439,6 +443,8 @@ export class Npc extends Phaser.GameObjects.Container {
       else acts.strike(plan.shove, damage * skills.shove.damageScale);
     }
     if (plan.taunt !== undefined && skills.taunt) acts.taunt?.(plan.taunt, skills.taunt.durationMs);
+    if (plan.cleanse !== undefined) acts.cleanse?.(plan.cleanse);
+    if (plan.ward !== undefined && skills.ward) acts.ward?.(plan.ward, skills.ward.lastMs);
   }
 
   /** 막아서기(브람, entities/npcCombat.ts): 주인공에게 닿으려는 일격을 대신 막는다. 막았으면 true (막는 자세로 돌아선다). */
@@ -498,6 +504,9 @@ export class Npc extends Phaser.GameObjects.Container {
 
   /** 동료: 지금 싸울 상대가 있는지(싸우는 동작 중이거나 노릴 적이 가까이 있다) */
   get fighting(): boolean { return !!this.fighter && this.fighter.pose !== 'guard'; }
+
+  /** 고갈 중인가 (미렐: 생명의 장막을 건 뒤 무릎을 꿇고 숨을 고른다. 그동안 따라오지도 않는다) */
+  exhausted(now: number): boolean { return !!this.fighter?.exhausted(now); }
 
   /**
    * 동료: 주인공을 따라온다. 가까우면 서서 주인공 쪽을 보고, 멀면 걷거나 뛰고, 너무 멀면 주인공 뒤로 옮겨 온다.
@@ -758,6 +767,14 @@ export class Npc extends Phaser.GameObjects.Container {
       const action = npcStoryAction('bram', name);
       if (action && this.scene.textures.exists(action.key)) {
         this.showActionFrame(action, 0, !name.startsWith('attack-') && x > 0);
+        return;
+      }
+    }
+    // 고갈(미렐): 생명의 장막을 건 뒤 치료 자세로 무릎을 꿇고 숨을 고른다.
+    if (pose !== 'injured' && this.fighter?.exhausted(now)) {
+      const action = npcStoryAction(this.skin, 'treat-patient');
+      if (action && this.scene.textures.exists(action.key)) {
+        this.showActionFrame(action, 0, (this.fighter.facingX ?? 0) < 0);
         return;
       }
     }

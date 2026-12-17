@@ -6,8 +6,11 @@ export type FightStyle = keyof typeof FIGHT_STYLES;
 export type NpcCombatPose = 'guard' | 'attack' | 'hit' | 'injured';
 interface Point { x: number; y: number }
 export interface NpcCombatTarget extends Point { id: number; alive: boolean; attacking: boolean }
-/** 보조 유형이 축복할 아군. 주인공도 여기에 든다(장면이 id를 정하고, 주인공은 0). blessed는 이미 축복을 받고 있는지. */
-export interface NpcCombatAlly extends Point { id: number; alive: boolean; blessed: boolean }
+/**
+ * 보조 유형이 축복할 아군. 주인공도 여기에 든다(장면이 id를 정하고, 주인공은 0). blessed는 이미 축복을 받고 있는지,
+ * afflicted는 둔화나 잿빛 반점이 걸려 있는지(미렐의 정화), warded는 생명의 장막이 이미 걸려 있는지.
+ */
+export interface NpcCombatAlly extends Point { id: number; alive: boolean; blessed: boolean; afflicted?: boolean; warded?: boolean }
 /**
  * 한 틱의 결정. strike는 근접 일격이 닿은 적, shot은 쏜 화살(날아가는 시간 travelMs 뒤 맞는다),
  * bless는 기도를 마쳐 축복을 받을 아군. backstep이면 move 방향으로 물러서되 적 쪽을 계속 본다(moveScale만큼 느리게).
@@ -22,6 +25,10 @@ export interface CombatPlan {
   shove?: number;
   /** 호통으로 시선을 끈 적(브람). 장면이 그동안 그 적이 이 사람을 노리게 한다. */
   taunt?: number;
+  /** 흰 꽃 정화로 둔화·잿빛 반점을 지운 아군(미렐) */
+  cleanse?: number;
+  /** 생명의 장막을 건 아군(미렐). 장면이 다음 일격 하나를 막는다. */
+  ward?: number;
 }
 
 /** 그 사람만의 기술: 짧은 연사 (config.ts NPC_COMBAT.profiles.kaya) */
@@ -32,13 +39,25 @@ export interface TrapRules { range: number; windupMs: number; cooldownMs: number
 export interface ShoveRules { range: number; windupMs: number; cooldownMs: number; damageScale: number; push: number }
 export interface TauntRules { range: number; windupMs: number; cooldownMs: number; durationMs: number }
 export interface InterceptRules { range: number; cooldownMs: number }
+/** 그 사람만의 기술(미렐): 흰 꽃 정화, 생명의 장막(건 뒤 exhaustMs 동안 고갈) */
+export interface CleanseRules { range: number; windupMs: number; cooldownMs: number }
+export interface WardRules { range: number; windupMs: number; cooldownMs: number; lastMs: number; exhaustMs: number }
 
-export interface FighterSkills { volley?: VolleyRules; trap?: TrapRules; shove?: ShoveRules; taunt?: TauntRules; intercept?: InterceptRules }
+export interface FighterSkills {
+  volley?: VolleyRules; trap?: TrapRules; shove?: ShoveRules; taunt?: TauntRules; intercept?: InterceptRules;
+  cleanse?: CleanseRules; ward?: WardRules;
+}
 
 /** 프로필에 적힌 고유 기술 (없으면 undefined) */
 export function fighterSkills(skin: FighterSkin): FighterSkills {
   const p: { hp: number } & FighterSkills = NPC_COMBAT.profiles[skin];
-  return { volley: p.volley, trap: p.trap, shove: p.shove, taunt: p.taunt, intercept: p.intercept };
+  return { volley: p.volley, trap: p.trap, shove: p.shove, taunt: p.taunt, intercept: p.intercept, cleanse: p.cleanse, ward: p.ward };
+}
+
+/** 직접 치지도 쏘지도 않는 사람인지 (미렐: 곁에서 돕기만 한다) */
+export function isPacifist(skin: FighterSkin): boolean {
+  const p: { hp: number; pacifist?: boolean } = NPC_COMBAT.profiles[skin];
+  return p.pacifist === true;
 }
 
 /** 덫이 이 자리를 덮는지 (바닥 타원) */
@@ -148,6 +167,16 @@ export class NpcFighter {
   private trapReadyAt = 0;
   private trapAt?: number;
   private trapSpot?: Point;
+  /** 흰 꽃 정화·생명의 장막(미렐): 기도가 끝나는 때, 받을 아군, 다음에 쓸 수 있는 때 */
+  private cleanseAt?: number;
+  private cleanseTargetId?: number;
+  private cleanseReadyAt = 0;
+  private wardAt?: number;
+  private wardTargetId?: number;
+  private wardReadyAt = 0;
+  /** 고갈: 생명의 장막을 건 뒤 무릎을 꿇고 숨을 고르는 동안의 끝 */
+  private exhaustedUntil = 0;
+  private readonly pacifist: boolean;
 
   /** style을 주면 프로필의 유형 대신 그 유형으로 싸운다(새 인물을 프로필에 넣기 전 시험할 때). */
   constructor(skin: FighterSkin, style: FightStyle = fighterStyle(skin)) {
@@ -156,14 +185,21 @@ export class NpcFighter {
     this.reach = fighterReach(skin, style);
     this.rules = styleRules(this.style);
     this.skills = fighterSkills(skin);
+    this.pacifist = isPacifist(skin);
     this.hp = NPC_COMBAT.profiles[skin].hp;
   }
+
+  /** 고갈 중인지 (생명의 장막을 건 뒤 무릎을 꿇고 숨을 고른다): 그동안 움직이지도 기술을 쓰지도 않는다 */
+  exhausted(now: number): boolean { return now < this.exhaustedUntil; }
 
   get trapPlacementAt(): number | undefined { return this.trapAt; }
 
   get maxHp(): number { return NPC_COMBAT.profiles[this.skin].hp; }
 
-  injure(): void { this.hp = 0; this.pose = 'injured'; this.strikeAt = undefined; this.blessAt = undefined; this.trapAt = undefined; this.tauntAt = undefined; }
+  injure(): void {
+    this.hp = 0; this.pose = 'injured'; this.strikeAt = undefined; this.blessAt = undefined; this.trapAt = undefined; this.tauntAt = undefined;
+    this.cleanseAt = undefined; this.wardAt = undefined;
+  }
 
   /** 보조 유형의 축복을 받는다(기도한 쪽이 아니라 받는 쪽). 겹치지 않고 끝나는 때만 새로 정한다. */
   receiveBlessing(now: number): void { if (this.hp > 0) this.blessedUntil = now + BLESS_DURATION_MS; }
@@ -175,6 +211,7 @@ export class NpcFighter {
     const plan: CombatPlan = { pose: this.pose, moveX: 0, moveY: 0 };
     if (this.hp <= 0) return { ...plan, pose: 'injured' };
     if (this.pose === 'hit' && now < this.until) return plan;
+    if (now < this.exhaustedUntil) return { ...plan, pose: 'guard' };
     if (this.pose === 'attack') {
       if (this.strikeAt !== undefined && now >= this.strikeAt) {
         const target = targets.find(t => t.id === this.targetId && t.alive);
@@ -205,6 +242,23 @@ export class NpcFighter {
         this.trapAt = undefined;
         this.trapSpot = undefined;
       }
+      if (this.cleanseAt !== undefined && now >= this.cleanseAt) {
+        const ally = allies.find(a => a.id === this.cleanseTargetId && a.alive);
+        if (ally?.afflicted && this.skills.cleanse && Math.hypot(ally.x-position.x, ally.y-position.y) <= this.skills.cleanse.range) plan.cleanse = ally.id;
+        this.cleanseAt = undefined;
+      }
+      if (this.wardAt !== undefined && now >= this.wardAt) {
+        const ally = allies.find(a => a.id === this.wardTargetId && a.alive);
+        const ward = this.skills.ward;
+        if (ally && ward && Math.hypot(ally.x-position.x, ally.y-position.y) <= ward.range) plan.ward = ally.id;
+        this.wardAt = undefined;
+        // 고갈: 큰 기술을 쓴 뒤 몸이 먼저 버티지 못한다. 기도가 끊기지 않고 끝났으면 무릎을 꿇는다.
+        if (ward) {
+          this.exhaustedUntil = now + ward.exhaustMs;
+          this.pose = plan.pose = 'guard';
+          return plan;
+        }
+      }
       if (this.blessAt !== undefined && now >= this.blessAt) {
         const ally = allies.find(a => a.id === this.blessTargetId && a.alive);
         if (ally && this.rules.bless && Math.hypot(ally.x-position.x, ally.y-position.y) <= this.rules.bless.range) plan.bless = ally.id;
@@ -214,9 +268,12 @@ export class NpcFighter {
     }
     this.pose = 'guard';
     plan.pose = 'guard';
+    // 흰 꽃 정화는 노릴 적이 아직 멀어도 건다(둔화를 달고 싸우는 주인공을 곁에서 붙잡는다).
+    if (this.startCleanse(now, position, allies, clear)) { plan.pose = 'attack'; return plan; }
     const target = targets.filter(t => t.alive && Math.hypot(t.x-position.x, t.y-position.y) <= this.reach.engageRadius && clear(t))
       .sort((a, b) => Math.hypot(a.x-position.x, a.y-position.y) - Math.hypot(b.x-position.x, b.y-position.y))[0];
     if (!target) return plan;
+    if (this.startWard(now, position, allies, clear)) { plan.pose = 'attack'; return plan; }
     // 축복은 싸움 중에만(노릴 적이 있을 때) 건다.
     if (this.startBlessing(now, position, allies, clear)) { plan.pose = 'attack'; return plan; }
     if (this.startTrap(now, position, target)) { plan.pose = 'attack'; return plan; }
@@ -232,6 +289,13 @@ export class NpcFighter {
     if (this.rules.guard && target.attacking && distance <= NPC_COMBAT.guardRange && now >= this.guardReadyAt) {
       this.guardUntil = now + NPC_COMBAT.guardMs;
       this.guardReadyAt = now + NPC_COMBAT.guardCooldownMs;
+    } else if (this.pacifist) {
+      // 치지 않는 사람(미렐): 다가가지 않고, keepAway 안으로 들어오면 적을 본 채로 물러서기만 한다.
+      if (tooClose) {
+        plan.moveX = -dx / distance; plan.moveY = -dy / distance;
+        plan.moveScale = this.rules.backstepScale;
+        plan.backstep = true;
+      }
     } else if (distance > this.reach.attackRange) {
       plan.moveX = dx / distance; plan.moveY = dy / distance;
     } else if (now >= this.readyAt && !makeRoom) {
@@ -316,10 +380,52 @@ export class NpcFighter {
     return true;
   }
 
+  /** 기도로 도울 아군 하나: 조건에 맞는 사람 가운데 주인공(id 0)을 먼저, 그다음 가까운 사람 */
+  private pickAlly(position: Point, allies: readonly NpcCombatAlly[], range: number, clear: (target: Point) => boolean,
+    want: (ally: NpcCombatAlly) => boolean): NpcCombatAlly | undefined {
+    const away = (a: Point): number => Math.hypot(a.x-position.x, a.y-position.y);
+    return allies.filter(a => a.alive && want(a) && away(a) <= range && clear(a))
+      .sort((a, b) => (a.id === 0 ? -1 : 0) - (b.id === 0 ? -1 : 0) || away(a) - away(b))[0];
+  }
+
+  /** 기도를 시작한다: 그 아군 쪽을 보고 windupMs 동안 공격 자세로 선다. 끝나는 때를 돌려준다. */
+  private beginPrayer(now: number, position: Point, ally: Point, windupMs: number): number {
+    this.pose = 'attack';
+    this.until = now + Math.max(windupMs, this.reach.attackMs);
+    const dx = ally.x-position.x, dy = ally.y-position.y, distance = Math.hypot(dx, dy);
+    if (distance > 0) { this.facingX = dx / distance; this.facingY = dy / distance; }
+    return now + windupMs;
+  }
+
+  /** 흰 꽃 정화(미렐): 둔화·잿빛 반점이 걸린 아군이 범위 안에 있으면 기도를 시작한다. */
+  private startCleanse(now: number, position: Point, allies: readonly NpcCombatAlly[], clear: (target: Point) => boolean): boolean {
+    const cleanse = this.skills.cleanse;
+    if (!cleanse || now < this.cleanseReadyAt || this.cleanseAt !== undefined || this.wardAt !== undefined) return false;
+    const ally = this.pickAlly(position, allies, cleanse.range, clear, a => !!a.afflicted);
+    if (!ally) return false;
+    this.cleanseTargetId = ally.id;
+    this.cleanseAt = this.beginPrayer(now, position, ally, cleanse.windupMs);
+    this.cleanseReadyAt = now + cleanse.cooldownMs;
+    return true;
+  }
+
+  /** 생명의 장막(미렐): 싸우는 중 장막이 없는 주인공이 범위 안에 있으면 기도를 시작한다(주인공에게만 건다). */
+  private startWard(now: number, position: Point, allies: readonly NpcCombatAlly[], clear: (target: Point) => boolean): boolean {
+    const ward = this.skills.ward;
+    if (!ward || now < this.wardReadyAt || this.wardAt !== undefined || this.cleanseAt !== undefined) return false;
+    const ally = this.pickAlly(position, allies, ward.range, clear, a => a.id === 0 && !a.warded);
+    if (!ally) return false;
+    this.wardTargetId = ally.id;
+    this.wardAt = this.beginPrayer(now, position, ally, ward.windupMs);
+    this.wardReadyAt = now + ward.cooldownMs;
+    return true;
+  }
+
   /** 보조: 축복을 받지 않은 아군이 범위 안에 있으면 기도를 시작한다. 주인공(id 0)을 먼저, 그다음 가까운 사람. */
   private startBlessing(now: number, position: Point, allies: readonly NpcCombatAlly[], clear: (target: Point) => boolean): boolean {
     const bless = this.rules.bless;
-    if (!bless || now < this.blessReadyAt) return false;
+    // 미렐은 축복 대신 자기 기술(정화·장막)을 쓴다.
+    if (!bless || now < this.blessReadyAt || this.skills.ward) return false;
     const away = (a: Point): number => Math.hypot(a.x-position.x, a.y-position.y);
     const ally = allies.filter(a => a.alive && !a.blessed && away(a) <= bless.range && clear(a))
       .sort((a, b) => (a.id === 0 ? -1 : 0) - (b.id === 0 ? -1 : 0) || away(a) - away(b))[0];
@@ -345,6 +451,8 @@ export class NpcFighter {
     this.blessAt = undefined;
     this.trapAt = undefined;
     this.tauntAt = undefined;
+    this.cleanseAt = undefined;
+    this.wardAt = undefined;
     this.pose = this.hp > 0 ? 'hit' : 'injured';
     this.until = now + NPC_COMBAT.hitMs;
     return this.pose;

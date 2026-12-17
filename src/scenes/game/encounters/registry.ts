@@ -11,6 +11,7 @@ import { BRAM_DUEL_ENCOUNTER } from './BramDuel.ts';
 import { FROST_MANE_ENCOUNTER } from './FrostMane.ts';
 import { AVALANCHE_ROAD_ENCOUNTER } from './AvalancheRoad.ts';
 import { HAGEL_TRIAL_ENCOUNTER } from './HagelTrial.ts';
+import { LOTUS_MOTHER_ENCOUNTER } from './LotusMother.ts';
 
 export const MAP_ENCOUNTERS: EncounterRegistry<Enemy> = {
   'village': [RAID_WAVES_ENCOUNTER],
@@ -24,4 +25,6 @@ export const MAP_ENCOUNTERS: EncounterRegistry<Enemy> = {
   'jaeneomi-station': [BRAM_DUEL_ENCOUNTER],
   // 4장 메인 3 「서리 수레」: 눈사태 길과 하겔의 시험
   'blizzard-pass': [AVALANCHE_ROAD_ENCOUNTER, HAGEL_TRIAL_ENCOUNTER],
+  // 5장 메인 2 「흐려진 샘」: 샘의 근원의 수련 어미
+  'spring-source': [LOTUS_MOTHER_ENCOUNTER],
 };

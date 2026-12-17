@@ -610,7 +610,8 @@
    "spots": [],
    "doors": [],
    "exits": {
-    "blizzard-pass@0,1150": null
+    "blizzard-pass@0,1150": null,
+    "lily-pilgrim-road@3370,1820": "남동쪽 이정표부터 살펴보자"
    },
    "restart": {
     "map": "village-north",
@@ -618,7 +619,110 @@
     "y": 832
    },
    "stages": [
-    "white-spring-fork"
+    "white-spring-fork",
+    "fork-lily-gate"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "lily-pilgrim-road": {
+   "map": "lily-pilgrim-road",
+   "npcs": [],
+   "enemies": [
+    "shoal-toad",
+    "shoal-toad",
+    "spring-snail",
+    "spring-snail",
+    "water-magpie",
+    "water-magpie"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "white-spring-fork@0,1000": null,
+    "white-spring-town@3370,880": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "lily-pilgrim-road",
+    "monster-ground"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "white-spring-town": {
+   "map": "white-spring-town",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "lily-pilgrim-road@40,1150": null,
+    "white-spring-hospice@1580,80": "치유원 문은 외부인에게 닫혀 있다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "white-spring-town"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "white-spring-hospice": {
+   "map": "white-spring-hospice",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "white-spring-town@1580,2180": null,
+    "spring-source@2480,80": "치유원 뒤편 샘의 근원… 지금은 오를 일이 없다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "white-spring-hospice"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "spring-source": {
+   "map": "spring-source",
+   "npcs": [],
+   "enemies": [
+    "pondweed-creeper",
+    "pondweed-creeper",
+    "shoal-toad",
+    "shoal-toad",
+    "spring-snail",
+    "spring-snail"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "white-spring-hospice@1580,2180": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "spring-source"
    ],
    "companion": null,
    "shade": false,
@@ -1709,7 +1813,8 @@
    "spots": [],
    "doors": [],
    "exits": {
-    "blizzard-pass@0,1150": null
+    "blizzard-pass@0,1150": null,
+    "lily-pilgrim-road@3370,1820": "남동쪽 이정표부터 살펴보자"
    },
    "restart": {
     "map": "village-north",
@@ -1717,7 +1822,110 @@
     "y": 832
    },
    "stages": [
-    "white-spring-fork"
+    "white-spring-fork",
+    "fork-lily-gate"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "lily-pilgrim-road": {
+   "map": "lily-pilgrim-road",
+   "npcs": [],
+   "enemies": [
+    "shoal-toad",
+    "shoal-toad",
+    "spring-snail",
+    "spring-snail",
+    "water-magpie",
+    "water-magpie"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "white-spring-fork@0,1000": null,
+    "white-spring-town@3370,880": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "lily-pilgrim-road",
+    "monster-ground"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "white-spring-town": {
+   "map": "white-spring-town",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "lily-pilgrim-road@40,1150": null,
+    "white-spring-hospice@1580,80": "치유원 문은 외부인에게 닫혀 있다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "white-spring-town"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "white-spring-hospice": {
+   "map": "white-spring-hospice",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "white-spring-town@1580,2180": null,
+    "spring-source@2480,80": "치유원 뒤편 샘의 근원… 지금은 오를 일이 없다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "white-spring-hospice"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "spring-source": {
+   "map": "spring-source",
+   "npcs": [],
+   "enemies": [
+    "pondweed-creeper",
+    "pondweed-creeper",
+    "shoal-toad",
+    "shoal-toad",
+    "spring-snail",
+    "spring-snail"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "white-spring-hospice@1580,2180": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "spring-source"
    ],
    "companion": null,
    "shade": false,
@@ -2816,7 +3024,8 @@
    "spots": [],
    "doors": [],
    "exits": {
-    "blizzard-pass@0,1150": null
+    "blizzard-pass@0,1150": null,
+    "lily-pilgrim-road@3370,1820": "남동쪽 이정표부터 살펴보자"
    },
    "restart": {
     "map": "village-north",
@@ -2824,7 +3033,110 @@
     "y": 832
    },
    "stages": [
-    "white-spring-fork"
+    "white-spring-fork",
+    "fork-lily-gate"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "lily-pilgrim-road": {
+   "map": "lily-pilgrim-road",
+   "npcs": [],
+   "enemies": [
+    "shoal-toad",
+    "shoal-toad",
+    "spring-snail",
+    "spring-snail",
+    "water-magpie",
+    "water-magpie"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "white-spring-fork@0,1000": null,
+    "white-spring-town@3370,880": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "lily-pilgrim-road",
+    "monster-ground"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "white-spring-town": {
+   "map": "white-spring-town",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "lily-pilgrim-road@40,1150": null,
+    "white-spring-hospice@1580,80": "치유원 문은 외부인에게 닫혀 있다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "white-spring-town"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "white-spring-hospice": {
+   "map": "white-spring-hospice",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "white-spring-town@1580,2180": null,
+    "spring-source@2480,80": "치유원 뒤편 샘의 근원… 지금은 오를 일이 없다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "white-spring-hospice"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "spring-source": {
+   "map": "spring-source",
+   "npcs": [],
+   "enemies": [
+    "pondweed-creeper",
+    "pondweed-creeper",
+    "shoal-toad",
+    "shoal-toad",
+    "spring-snail",
+    "spring-snail"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "white-spring-hospice@1580,2180": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "spring-source"
    ],
    "companion": null,
    "shade": false,
@@ -3954,7 +4266,8 @@
    "spots": [],
    "doors": [],
    "exits": {
-    "blizzard-pass@0,1150": null
+    "blizzard-pass@0,1150": null,
+    "lily-pilgrim-road@3370,1820": "남동쪽 이정표부터 살펴보자"
    },
    "restart": {
     "map": "village-north",
@@ -3962,7 +4275,110 @@
     "y": 832
    },
    "stages": [
-    "white-spring-fork"
+    "white-spring-fork",
+    "fork-lily-gate"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "lily-pilgrim-road": {
+   "map": "lily-pilgrim-road",
+   "npcs": [],
+   "enemies": [
+    "shoal-toad",
+    "shoal-toad",
+    "spring-snail",
+    "spring-snail",
+    "water-magpie",
+    "water-magpie"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "white-spring-fork@0,1000": null,
+    "white-spring-town@3370,880": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "lily-pilgrim-road",
+    "monster-ground"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "white-spring-town": {
+   "map": "white-spring-town",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "lily-pilgrim-road@40,1150": null,
+    "white-spring-hospice@1580,80": "치유원 문은 외부인에게 닫혀 있다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "white-spring-town"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "white-spring-hospice": {
+   "map": "white-spring-hospice",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "white-spring-town@1580,2180": null,
+    "spring-source@2480,80": "치유원 뒤편 샘의 근원… 지금은 오를 일이 없다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "white-spring-hospice"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "spring-source": {
+   "map": "spring-source",
+   "npcs": [],
+   "enemies": [
+    "pondweed-creeper",
+    "pondweed-creeper",
+    "shoal-toad",
+    "shoal-toad",
+    "spring-snail",
+    "spring-snail"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "white-spring-hospice@1580,2180": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "spring-source"
    ],
    "companion": null,
    "shade": false,
@@ -6417,6 +6833,33 @@
    "errors": []
   }
  },
+ "역참의 정보상 약방": {
+  "in-jaeneomi-apothecary": {
+   "map": "in-jaeneomi-apothecary",
+   "npcs": [
+    "magda"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-jaeneomi-apothecary",
+    "heal-jaeneomi"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "station-people",
+    "apothecary-bed"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
  "역참의 정보상 초소": {
   "messenger-post": {
    "map": "messenger-post",
@@ -6715,7 +7158,8 @@
    "spots": [],
    "doors": [],
    "exits": {
-    "blizzard-pass@0,1150": null
+    "blizzard-pass@0,1150": null,
+    "lily-pilgrim-road@3370,1820": "남동쪽 이정표부터 살펴보자"
    },
    "restart": {
     "map": "village-north",
@@ -6723,7 +7167,8 @@
     "y": 832
    },
    "stages": [
-    "white-spring-fork"
+    "white-spring-fork",
+    "fork-lily-gate"
    ],
    "companion": null,
    "shade": false,
@@ -6764,11 +7209,13 @@
    "npcs": [],
    "enemies": [],
    "spots": [
-    "rest-fork"
+    "rest-fork",
+    "story-fork-signpost"
    ],
    "doors": [],
    "exits": {
-    "blizzard-pass@0,1150": null
+    "blizzard-pass@0,1150": null,
+    "lily-pilgrim-road@3370,1820": "남동쪽 이정표부터 살펴보자"
    },
    "restart": {
     "map": "village-north",
@@ -6776,7 +7223,8 @@
     "y": 832
    },
    "stages": [
-    "white-spring-fork"
+    "white-spring-fork",
+    "fork-lily-gate"
    ],
    "companion": null,
    "shade": false,
@@ -6805,33 +7253,6 @@
    },
    "stages": [
     "blizzard-pass"
-   ],
-   "companion": null,
-   "shade": false,
-   "errors": []
-  }
- },
- "역참의 정보상 약방": {
-  "in-jaeneomi-apothecary": {
-   "map": "in-jaeneomi-apothecary",
-   "npcs": [
-    "magda"
-   ],
-   "enemies": [],
-   "spots": [
-    "exit-jaeneomi-apothecary",
-    "heal-jaeneomi"
-   ],
-   "doors": [],
-   "exits": {},
-   "restart": {
-    "map": "village-north",
-    "x": 559,
-    "y": 832
-   },
-   "stages": [
-    "station-people",
-    "apothecary-bed"
    ],
    "companion": null,
    "shade": false,
@@ -6887,6 +7308,558 @@
    },
    "stages": [
     "jaeneomi-station"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "백합의 문 이정표": {
+  "white-spring-fork": {
+   "map": "white-spring-fork",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "rest-fork",
+    "story-fork-signpost"
+   ],
+   "doors": [],
+   "exits": {
+    "blizzard-pass@0,1150": null,
+    "lily-pilgrim-road@3370,1820": "남동쪽 이정표부터 살펴보자"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "white-spring-fork",
+    "fork-lily-gate"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "lily-pilgrim-road": {
+   "map": "lily-pilgrim-road",
+   "npcs": [
+    "lily-priest"
+   ],
+   "enemies": [
+    "shoal-toad",
+    "shoal-toad",
+    "spring-snail",
+    "spring-snail",
+    "water-magpie",
+    "water-magpie"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "white-spring-fork@0,1000": null,
+    "white-spring-town@3370,880": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "lily-pilgrim-road",
+    "monster-ground"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "백합의 문 순례 수레": {
+  "lily-pilgrim-road": {
+   "map": "lily-pilgrim-road",
+   "npcs": [
+    "lily-priest"
+   ],
+   "enemies": [
+    "shoal-glider",
+    "shoal-glider",
+    "shoal-glider",
+    "shoal-toad",
+    "shoal-toad",
+    "spring-snail",
+    "spring-snail",
+    "water-magpie",
+    "water-magpie"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "white-spring-fork@0,1000": null,
+    "white-spring-town@3370,880": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "lily-pilgrim-road",
+    "monster-ground"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "white-spring-fork": {
+   "map": "white-spring-fork",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "rest-fork"
+   ],
+   "doors": [],
+   "exits": {
+    "blizzard-pass@0,1150": null,
+    "lily-pilgrim-road@3370,1820": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "white-spring-fork",
+    "fork-lily-gate"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "백합의 문 문지기": {
+  "white-spring-town": {
+   "map": "white-spring-town",
+   "npcs": [
+    "hospice-gatekeeper[target]",
+    "lily-priest",
+    "white-spring-innkeeper"
+   ],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "lily-pilgrim-road@40,1150": null,
+    "white-spring-hospice@1580,80": "치유원 문은 외부인에게 닫혀 있다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "white-spring-town"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "white-spring-hospice": {
+   "map": "white-spring-hospice",
+   "npcs": [
+    "hospice-patient-a",
+    "hospice-patient-b",
+    "hospice-patient-c",
+    "hospice-patient-seated",
+    "lily-abbess",
+    "mirel[progress]"
+   ],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "white-spring-town@1580,2180": null,
+    "spring-source@2480,80": "치유원 뒤편 샘의 근원… 지금은 오를 일이 없다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "white-spring-hospice"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "백합의 문 치유": {
+  "white-spring-hospice": {
+   "map": "white-spring-hospice",
+   "npcs": [
+    "hospice-patient-a",
+    "hospice-patient-b",
+    "hospice-patient-c",
+    "hospice-patient-seated",
+    "lily-abbess",
+    "mirel[progress]"
+   ],
+   "enemies": [],
+   "spots": [
+    "story-hospice-healing"
+   ],
+   "doors": [],
+   "exits": {
+    "white-spring-town@1580,2180": null,
+    "spring-source@2480,80": "치유원 뒤편 샘의 근원… 지금은 오를 일이 없다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "white-spring-hospice"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "white-spring-town": {
+   "map": "white-spring-town",
+   "npcs": [
+    "hospice-gatekeeper",
+    "lily-priest",
+    "white-spring-innkeeper"
+   ],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "lily-pilgrim-road@40,1150": null,
+    "white-spring-hospice@1580,80": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "white-spring-town"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "백합의 문 끝": {
+  "white-spring-town": {
+   "map": "white-spring-town",
+   "npcs": [
+    "hospice-gatekeeper",
+    "lily-priest",
+    "white-spring-innkeeper"
+   ],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "lily-pilgrim-road@40,1150": null,
+    "white-spring-hospice@1580,80": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "white-spring-town"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "white-spring-hospice": {
+   "map": "white-spring-hospice",
+   "npcs": [
+    "hospice-patient-a",
+    "hospice-patient-b",
+    "hospice-patient-c",
+    "lily-abbess",
+    "mirel[target]"
+   ],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "white-spring-town@1580,2180": null,
+    "spring-source@2480,80": "치유원 뒤편 샘의 근원… 지금은 오를 일이 없다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "white-spring-hospice"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "lily-pilgrim-road": {
+   "map": "lily-pilgrim-road",
+   "npcs": [],
+   "enemies": [
+    "shoal-toad",
+    "shoal-toad",
+    "spring-snail",
+    "spring-snail",
+    "water-magpie",
+    "water-magpie"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "white-spring-fork@0,1000": null,
+    "white-spring-town@3370,880": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "lily-pilgrim-road",
+    "monster-ground"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "흐려진 샘 흐린 물": {
+  "white-spring-hospice": {
+   "map": "white-spring-hospice",
+   "npcs": [
+    "hospice-patient-a",
+    "hospice-patient-b",
+    "hospice-patient-c",
+    "lily-abbess",
+    "mirel[progress]"
+   ],
+   "enemies": [],
+   "spots": [
+    "story-clouded-basin"
+   ],
+   "doors": [],
+   "exits": {
+    "white-spring-town@1580,2180": null,
+    "spring-source@2480,80": "치유원 뒤편 샘의 근원… 지금은 오를 일이 없다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "white-spring-hospice"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "spring-source": {
+   "map": "spring-source",
+   "npcs": [],
+   "enemies": [
+    "pondweed-creeper",
+    "pondweed-creeper",
+    "shoal-toad",
+    "shoal-toad",
+    "spring-snail",
+    "spring-snail"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "white-spring-hospice@1580,2180": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "spring-source"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "흐려진 샘 근원": {
+  "spring-source": {
+   "map": "spring-source",
+   "npcs": [],
+   "enemies": [
+    "pondweed-creeper",
+    "pondweed-creeper",
+    "pondweed-creeper",
+    "pondweed-creeper",
+    "shoal-toad",
+    "shoal-toad",
+    "shoal-toad",
+    "spring-snail",
+    "spring-snail"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "white-spring-hospice@1580,2180": null
+   },
+   "restart": {
+    "map": "spring-source",
+    "x": 1716,
+    "y": 2050
+   },
+   "stages": [
+    "spring-source"
+   ],
+   "companion": "mirel",
+   "shade": false,
+   "errors": []
+  },
+  "white-spring-hospice": {
+   "map": "white-spring-hospice",
+   "npcs": [
+    "hospice-patient-a",
+    "hospice-patient-b",
+    "hospice-patient-c",
+    "lily-abbess",
+    "mirel[progress]"
+   ],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "white-spring-town@1580,2180": null,
+    "spring-source@2480,80": null
+   },
+   "restart": {
+    "map": "spring-source",
+    "x": 1716,
+    "y": 2050
+   },
+   "stages": [
+    "white-spring-hospice"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "흐려진 샘 수련 어미": {
+  "spring-source": {
+   "map": "spring-source",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "white-spring-hospice@1580,2180": null
+   },
+   "restart": {
+    "map": "spring-source",
+    "x": 1716,
+    "y": 2050
+   },
+   "stages": [
+    "spring-source"
+   ],
+   "companion": "mirel",
+   "shade": false,
+   "errors": []
+  }
+ },
+ "흐려진 샘 끝": {
+  "spring-source": {
+   "map": "spring-source",
+   "npcs": [],
+   "enemies": [
+    "pondweed-creeper",
+    "pondweed-creeper",
+    "shoal-toad",
+    "shoal-toad",
+    "spring-snail",
+    "spring-snail"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "white-spring-hospice@1580,2180": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "spring-source"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "white-spring-hospice": {
+   "map": "white-spring-hospice",
+   "npcs": [
+    "hospice-patient-a",
+    "hospice-patient-b",
+    "hospice-patient-c",
+    "lily-abbess",
+    "mirel"
+   ],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "white-spring-town@1580,2180": null,
+    "spring-source@2480,80": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "white-spring-hospice"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "white-spring-town": {
+   "map": "white-spring-town",
+   "npcs": [
+    "hospice-gatekeeper",
+    "lily-priest",
+    "white-spring-innkeeper"
+   ],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "lily-pilgrim-road@40,1150": null,
+    "white-spring-hospice@1580,80": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "white-spring-town"
    ],
    "companion": null,
    "shade": false,

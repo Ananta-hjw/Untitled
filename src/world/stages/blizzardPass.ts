@@ -27,14 +27,14 @@ import { AvalancheArt, CartPushArt, placeFordArt, preloadBlizzardQuestArt, regis
 import type { MapStage, StageDefinition } from './MapStage';
 
 const CART = 'column-wagon';
-const FIRE = 'pond-campfire';
+export const FIRE = 'pond-campfire';
 /** 여울 서쪽 기슭에서 기다리는 행렬의 수레 둘 (단계 2~4) */
 const FORD_CARTS = [{ x: 1250, y: 1560, width: 240 }, { x: 1380, y: 1820, width: 240, flip: true }] as const;
 /** 눈발: 화면을 덮는 눈송이 수 (평소, 눈보라) */
 const FLAKES = { calm: 46, thick: 130 } as const;
 
 /** 모닥불 그림 하나 (불 붙은 칸) + 은은한 불꽃 일렁임 */
-function placeFire(scene: Phaser.Scene, at: Point, name: string): Phaser.GameObjects.Image | undefined {
+export function placeFire(scene: Phaser.Scene, at: Point, name: string): Phaser.GameObjects.Image | undefined {
   if (!scene.textures.exists(FIRE)) return undefined;
   const texture = scene.textures.get(FIRE);
   for (const f of fireData.frames) if (!texture.has(f.name)) texture.add(f.name, 0, f.x, f.y, f.w, f.h);

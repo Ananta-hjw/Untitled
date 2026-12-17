@@ -21,6 +21,7 @@ import { DUEL_ARENA, BEAR_ARENA } from '../src/world/frostRidgeRoad.ts';
 import { HOLDOUT_ARENA } from '../src/world/mistIsland.ts';
 import { HAGEL_ARENA } from '../src/world/blizzardPass.ts';
 import { frostCartRestart, frostCartStep } from '../src/story/frostCart.ts';
+import { CHAPTER_CARD_IDS } from '../src/story/chapterCards.ts';
 
 class MemoryStorage {
   constructor() { this.items = new Map(); }
@@ -35,7 +36,7 @@ const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const insideEllipse = (p, e) => ((p.x - e.x) / e.rx) ** 2 + ((p.y - e.y) / e.ry) ** 2 <= 1;
 
 test('보스 연습: 각 장의 보스와 브람이 모두 있고, 연습 키는 묶은 저장의 칸이 아니다', () => {
-  assert.deepEqual(BOSS_PRACTICES.map(p => p.id), ['executioner', 'swamp-maw', 'mist-weaver', 'gardener', 'bram-duel', 'frost-mane', 'hagel']);
+  assert.deepEqual(BOSS_PRACTICES.map(p => p.id), ['executioner', 'swamp-maw', 'mist-weaver', 'gardener', 'bram-duel', 'frost-mane', 'hagel', 'lotus-mother']);
   assert.equal(isProgressKey(PRACTICE_KEY), false);
   assert.equal(bossPractice('bram-duel')?.name, '브람 (오해의 결투)');
   assert.equal(bossPractice('nobody'), undefined);
@@ -99,7 +100,7 @@ test('보스 연습: 연습 저장은 레벨을 올리고 잔광·결투 기록�
   assert.equal(slices['untitled-rpg.inventory'], 'bag');
   assert.ok(slices[QUEST_SAVE_KEY].includes('refugee-column'));
   // 앞 장을 모두 끝낸 것으로 두므로 장 카드는 모두 본 것으로 둔다(연습을 시작하자마자 카드가 줄줄이 뜨지 않게).
-  assert.equal(JSON.parse(slices['untitled-rpg.chapter-cards']).seen.length, 8);
+  assert.equal(JSON.parse(slices['untitled-rpg.chapter-cards']).seen.length, CHAPTER_CARD_IDS.length);
   // 이미 레벨이 높으면 그대로 둔다.
   const high = practiceSlices({ [SAVE_KEY]: serializeSave({ level: 25, xp: 7 }) }, bossPractice('executioner'));
   assert.deepEqual(parseSave(high[SAVE_KEY]), { level: 25, xp: 7 });

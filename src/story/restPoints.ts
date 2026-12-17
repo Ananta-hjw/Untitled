@@ -8,6 +8,8 @@ import { PASS_FIRE } from '../world/eastPass.ts';
 import { POND_FIRE } from '../world/pondVillage.ts';
 import { CAMP_FIRE } from '../world/refugeeCamp.ts';
 import { FORK_REST_SPOT, frostCartRestart } from './frostCart.ts';
+import { springRestart } from './chapterFive.ts';
+import { TOWN_INN_FIRE } from '../world/whiteSpringTown.ts';
 import type { QuestState } from './quests.ts';
 
 /**
@@ -21,7 +23,7 @@ import type { QuestState } from './quests.ts';
  */
 
 export type RestPointId = 'inn' | 'home' | 'shelter' | 'ferry-inn' | 'willow-inn' | 'pond-village' | 'refugee-camp' | 'jaeneomi-tavern'
-  | 'white-spring-fork';
+  | 'white-spring-fork' | 'white-spring-inn';
 
 export type RestKind = 'seat' | 'camp' | 'sleep';
 
@@ -58,6 +60,8 @@ export const REST_POINTS: Record<RestPointId, RestPoint> = {
   'jaeneomi-tavern': { id: 'jaeneomi-tavern', name: '재너미 주막', map: 'in-jaeneomi-tavern', kind: 'sleep', at: { x: 500, y: 674 } },
   // 4장: 하얀 샘 갈림길의 바위 그늘 (메인 3 "서리 수레"를 마친 뒤 그 자리의 "쉬기"로 쉬어 간다)
   'white-spring-fork': { id: 'white-spring-fork', name: '하얀 샘 갈림길 쉼터', map: 'white-spring-fork', kind: 'camp', at: { x: FORK_REST_SPOT.x, y: FORK_REST_SPOT.y + 70 } },
+  // 5장: 하얀 샘 성읍 순례자 여관 앞 화톳불 (메인 1 "백합의 문"을 마친 뒤 여관 안주인에게 말해 쉬어 간다. 여관 안은 아직 없다)
+  'white-spring-inn': { id: 'white-spring-inn', name: '하얀 샘 순례자 여관 화톳불', map: 'white-spring-town', kind: 'camp', at: { x: TOWN_INN_FIRE.x - 70, y: TOWN_INN_FIRE.y + 80 } },
 };
 
 /** 이 맵에 쉴 곳이 있으면 그 연출 종류를 돌려준다 (RestStage.preloadRestArt가 미리 그림을 읽는다) */
@@ -150,6 +154,8 @@ const STORY_RESTARTS: readonly ((state: QuestState) => StoryRestart | undefined)
   state => at('연못골 북쪽 숲길 입구', 'pond-village', backwoodRestart(state)),
   // 4장 메인 3: 눈보라 고개를 넘는 동안에는 고개 안(어귀·여울 기슭·고개 마루)에서 다시 일어난다.
   state => { const r = frostCartRestart(state); return r && at(r.name, 'blizzard-pass', r.at); },
+  // 5장 메인 2: 샘의 근원의 일을 하는 동안에는 근원 어귀에서 다시 일어난다(성읍 여관까지 내려가지 않는다).
+  state => at('샘의 근원 어귀', 'spring-source', springRestart(state)),
 ];
 
 function at(name: string, map: MapId, point: Point | undefined): StoryRestart | undefined {

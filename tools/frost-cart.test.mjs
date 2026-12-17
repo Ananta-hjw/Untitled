@@ -41,8 +41,9 @@ test('「역참의 정보상」을 마치면 4장 메인 3 「서리 수레」�
   assert.equal(QUEST_JOURNAL['frost-cart'].log.length, MAIN.steps.length + 1);
   assert.equal(QUEST_JOURNAL['frost-cart'].sections.length, MAIN.sections.length);
   assert.equal(columnLeftStation(mainTwoDone), false);
-  assert.equal(QUESTS.some(q => q.main && q.requires === 'frost-cart'), false, '지금은 4장의 마지막 메인 퀘스트');
-  assert.match(CHAPTER_END_NOTE, /4장 「하얀 샘으로 가는 길」 끝/);
+  // 4장의 마지막 메인이고, 5장 메인 1 「백합의 문」이 뒤를 잇는다.
+  assert.deepEqual(QUESTS.filter(q => q.main && q.requires === 'frost-cart').map(q => q.id), ['lily-gate']);
+  assert.match(CHAPTER_END_NOTE, /5장/);
 });
 
 test('「서리 수레」를 처음부터 끝까지 진행할 수 있다', () => {
@@ -105,8 +106,8 @@ test('「서리 수레」를 처음부터 끝까지 진행할 수 있다', () =>
   assert.equal(end.completed?.id, 'frost-cart');
   assert.equal(frostCartDone(end.state), true);
   assert.equal(forkRestOpen(end.state), true);
-  assert.equal(end.next, undefined, '4장의 끝: 이어지는 메인 퀘스트가 없다');
-  assert.ok(completionScenes(end.completed, end.next).some(s => s.kind === 'callout' && /4장 끝/.test(s.text)));
+  assert.equal(end.next?.id, 'lily-gate', '4장의 끝: 5장 메인 1 「백합의 문」이 이어진다');
+  assert.ok(completionScenes(end.completed, end.next).some(s => s.kind === 'callout' && /4장 끝 → 백합의 문/.test(s.text)));
 });
 
 test('보상에는 물약·최대 체력·승급 재료가 없다', () => {

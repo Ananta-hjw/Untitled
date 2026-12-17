@@ -177,7 +177,7 @@ test('카야(원거리)는 쉴 차례마다 덫을 적의 발치에 놓고, 연�
   const { fighterSkills, insideTrap } = await import('../src/entities/npcCombat.ts');
   const { volley, trap } = fighterSkills('kaya');
   assert.ok(volley && trap, '카야만의 기술 둘');
-  assert.deepEqual(fighterSkills('joan'), { volley: undefined, trap: undefined, shove: undefined, taunt: undefined, intercept: undefined }, '조안은 고유 기술이 없다');
+  assert.deepEqual(fighterSkills('joan'), { volley: undefined, trap: undefined, shove: undefined, taunt: undefined, intercept: undefined, cleanse: undefined, ward: undefined }, '조안은 고유 기술이 없다');
   const kaya = new NpcFighter('kaya');
   const foe = { id: 7, x: 240, y: 0, alive: true, attacking: false };
   const traps = [], volleys = [], shots = [];
@@ -207,4 +207,80 @@ test('카야(원거리)는 쉴 차례마다 덫을 적의 발치에 놓고, 연�
 
   assert.equal(insideTrap({ x: 0, y: 0 }, trap, trap.radiusX - 1, 0), true);
   assert.equal(insideTrap({ x: 0, y: 0 }, trap, 0, trap.radiusY + 1), false, '덫은 바닥 타원');
+});
+
+test('미렐은 치지도 쏘지도 않고, 붙으면 물러서기만 한다', async () => {
+  const { isPacifist, fighterSkills } = await import('../src/entities/npcCombat.ts');
+  assert.equal(isPacifist('mirel'), true);
+  assert.equal(isPacifist('joan'), false);
+  const { cleanse, ward } = fighterSkills('mirel');
+  assert.ok(cleanse && ward, '미렐만의 기술 둘');
+  const mirel = new NpcFighter('mirel');
+  const foe = { id: 3, x: 120, y: 0, alive: true, attacking: false };
+  let backstep = false;
+  for (let now = 0; now <= 20000; now += 50) {
+    const plan = mirel.step(now, position, [foe], clear, []);
+    assert.equal(plan.strike, undefined);
+    assert.equal(plan.shot, undefined);
+    assert.equal(plan.shove, undefined);
+    assert.ok(plan.moveX <= 0, '적에게 다가가지 않는다');
+    if (plan.backstep) backstep = true;
+  }
+  assert.ok(backstep, '가까운 적에게서 물러선다');
+});
+
+test('흰 꽃 정화: 적이 없어도 둔화·반점이 걸린 동료를 기도 끝에 씻고, 쉴 차례를 지킨다', async () => {
+  const { fighterSkills } = await import('../src/entities/npcCombat.ts');
+  const { cleanse } = fighterSkills('mirel');
+  const mirel = new NpcFighter('mirel');
+  const hero = { id: 0, x: 200, y: 0, alive: true, blessed: false, afflicted: true, warded: true };
+  const cleansed = [];
+  for (let now = 0; now <= cleanse.cooldownMs * 2 + 1000; now += 20) {
+    const plan = mirel.step(now, position, [], clear, [hero]);
+    if (plan.cleanse !== undefined) cleansed.push({ now, id: plan.cleanse });
+  }
+  assert.ok(cleansed.length >= 2, `정화 ${cleansed.length}`);
+  assert.equal(cleansed[0].id, 0);
+  assert.ok(cleansed[0].now >= cleanse.windupMs, '기도가 끝나야 씻긴다');
+  for (let i = 1; i < cleansed.length; i++) assert.ok(cleansed[i].now - cleansed[i - 1].now >= cleanse.cooldownMs);
+  // 아무것도 걸리지 않았으면 정화하지 않는다
+  const idle = new NpcFighter('mirel');
+  for (let now = 0; now <= 5000; now += 20) assert.equal(idle.step(now, position, [], clear, [{ ...hero, afflicted: false }]).cleanse, undefined);
+});
+
+test('생명의 장막: 싸움 중에 주인공에게만 걸고, 건 뒤에는 고갈로 exhaustMs 동안 아무것도 못 한다', async () => {
+  const { fighterSkills } = await import('../src/entities/npcCombat.ts');
+  const { ward } = fighterSkills('mirel');
+  const foe = { id: 3, x: 500, y: 0, alive: true, attacking: false };
+  // 적이 없으면 걸지 않는다
+  const calm = new NpcFighter('mirel');
+  for (let now = 0; now <= 3000; now += 20) assert.equal(calm.step(now, position, [], clear, [{ id: 0, x: 100, y: 0, alive: true, blessed: false }]).ward, undefined);
+  // 주인공이 아닌 동료에게는 걸지 않는다
+  const other = new NpcFighter('mirel');
+  for (let now = 0; now <= 3000; now += 20) assert.equal(other.step(now, position, [foe], clear, [{ id: 1, x: 100, y: 0, alive: true, blessed: false }]).ward, undefined);
+  const mirel = new NpcFighter('mirel');
+  const hero = { id: 0, x: 100, y: 0, alive: true, blessed: false };
+  let wardAt;
+  for (let now = 0; now <= 3000 && wardAt === undefined; now += 20) {
+    if (mirel.step(now, position, [foe], clear, [hero]).ward === 0) wardAt = now;
+  }
+  assert.ok(wardAt !== undefined && wardAt >= ward.windupMs, `장막 ${wardAt}`);
+  assert.equal(mirel.exhausted(wardAt + ward.exhaustMs - 1), true);
+  assert.equal(mirel.exhausted(wardAt + ward.exhaustMs), false);
+  const tired = mirel.step(wardAt + 100, position, [{ ...foe, x: 60 }], clear, [{ ...hero, afflicted: true }]);
+  assert.equal(tired.cleanse, undefined);
+  assert.equal(tired.moveX, 0, '고갈 중에는 물러서지도 못한다');
+  // 이미 장막이 있으면 다시 걸지 않는다
+  const again = new NpcFighter('mirel');
+  for (let now = 0; now <= 3000; now += 20) assert.equal(again.step(now, position, [foe], clear, [{ ...hero, warded: true }]).ward, undefined);
+});
+
+test('미렐의 기도는 맞으면 끊기고, 끊긴 장막은 고갈을 남기지 않는다', () => {
+  const mirel = new NpcFighter('mirel');
+  const foe = { id: 3, x: 500, y: 0, alive: true, attacking: false };
+  const hero = { id: 0, x: 100, y: 0, alive: true, blessed: false };
+  mirel.step(0, position, [foe], clear, [hero]);
+  mirel.hit(100, position, foe, 5);
+  for (let now = 120; now <= 1500; now += 20) assert.equal(mirel.step(now, position, [foe], clear, [hero]).ward, undefined);
+  assert.equal(mirel.exhausted(1500), false);
 });
