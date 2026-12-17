@@ -181,6 +181,8 @@ import { BOSS_FINALE, bossTitle } from '../combat/bossTitles';
 import { GARDENER } from '../combat/undyingGardener';
 import { GardenSkills } from '../combat/GardenSkills';
 import { WaterPuddles } from '../combat/WaterPuddles';
+import { MobGroundZones } from '../combat/MobGroundZones';
+import { DRIFTING_WEIGHT, isMidLateMob } from '../combat/mobPatterns';
 import { StageHost } from './game/StageHost';
 import type { EncounterHost, GroundHit } from './game/encounters/Encounter';
 import { EncounterRunner } from './game/encounters/EncounterRunner';
@@ -402,6 +404,7 @@ export class GameScene extends Phaser.Scene {
   private playFestival = false;
   /** 물풀 덩굴이가 떨어진 자리, 비 장막이 적신 땅의 얕은 물웅덩이 (밟으면 조금 느려진다) */
   private waterPuddles?: WaterPuddles;
+  private mobGroundZones?: MobGroundZones;
   /** 정원지기의 기술 그림 (예고 원·물기둥·비 장막). 연못골 연출(world/stages/pondVillage.ts)이 들고 있다. */
   private get gardenSkills(): GardenSkills | undefined { return this.stages.get(GARDEN_SKILLS)?.skills; }
   /** 서브 「카야의 덫」의 샘터 버티기 상태 (encounters/SpringHoldout.ts, 화면 테스트도 읽는다) */
@@ -741,6 +744,7 @@ export class GameScene extends Phaser.Scene {
     this.seenLessons = new Set();
     this.traveling = false;
     this.waterPuddles = undefined;
+    this.mobGroundZones = undefined;
     this.skillSlots = Array<SkillId | null>(SKILL_SLOT_COUNT).fill(null);
     this.learnedSkills = [];
   }
@@ -784,6 +788,7 @@ export class GameScene extends Phaser.Scene {
     this.stages.create(this.stageContext());
     this.encounters.create(this.encounterHost());
     if (this.map.waterPuddles) this.waterPuddles = new WaterPuddles(this);
+    this.mobGroundZones = new MobGroundZones(this);
     this.rebuildNavigation();
     this.bossHud = new BossHud(this);
     this.buildCharacters();
@@ -1094,15 +1099,29 @@ export class GameScene extends Phaser.Scene {
     this.updateCompanion(time, dt);
     this.allies.update(time, SNARE_REARM_MS);
     this.nav.setTarget(this.player.x, this.player.y);
+    // 3·4장 일반 몬스터 무리 측면 포위: 이미 공격 중인 동료가 있는지와 추격 슬롯을 계산한다.
+    let activeMobAttackers = 0;
+    for (const e of this.enemies) {
+      if (e.character.alive && !e.boss && !e.midBoss && isMidLateMob(e.kind) && e.midAttack) activeMobAttackers++;
+    }
+    let flankSlot = 0;
     for (const enemy of this.enemies) {
       const defender = this.defenderTarget(enemy);
+      const pack = !enemy.boss && !enemy.midBoss && isMidLateMob(enemy.kind) && enemy.character.alive
+        ? { slot: flankSlot++, allyAttacking: activeMobAttackers > 0 && !enemy.midAttack }
+        : undefined;
       enemy.update(time, dt, this.player, this.walkArea, this.nav, this.onEnemyStrike, this.onBossHazard,
-        defender ? { x: defender.x, y: defender.y, alive: defender.canFight } : undefined, this.onEnemyGlint);
+        defender ? { x: defender.x, y: defender.y, alive: defender.canFight } : undefined, this.onEnemyGlint, pack);
       if (enemy.takeSwingCue() && enemy.character.alive) this.onEnemySwing(enemy);
       const impactCue = enemy.takeBossImpactCue();
       if (impactCue && enemy.character.alive) this.onBossImpactCue(enemy, impactCue);
+      const snailTrail = enemy.takeSnailTrail();
+      if (snailTrail) this.mobGroundZones?.addSlick(snailTrail.x, snailTrail.y, time);
+      const gravityDrop = enemy.takeGravityDrop();
+      if (gravityDrop) this.mobGroundZones?.addGravity(gravityDrop.x, gravityDrop.y, time);
       if (enemy.kind !== 'river-fish-hunter') this.applyKnockback(enemy.character, dt);
     }
+    this.mobGroundZones?.update(time);
     this.separateEnemies(dt);
     this.stages.afterEnemies(time, this.enemies);
     for (const npc of this.npcs) {
@@ -2568,10 +2587,11 @@ export class GameScene extends Phaser.Scene {
     if (gait !== 'idle') this.lastMoveGait = gait;
     const guardSpeedScale = chargingParry ? BLOCK.chargeMoveScale : this.guard.blocking ? BLOCK.moveScale : 1;
     const indoorScale = indoors ? LOCOMOTION.indoorSpeedScale : 1;
-    // 얕은 물웅덩이(물풀 덩굴이·비 장막)는 다른 둔화와 겹치지 않고 더 느린 쪽만 받는다.
+    // 얕은 물웅덩이·떠돌이 추 중력장은 다른 둔화와 겹치지 않고 더 느린 쪽만 받는다.
     const puddleScale = this.waterPuddles?.slows(player.x, player.y, this.now) ? WATER_PUDDLE.speedScale : 1;
+    const gravityScale = this.mobGroundZones?.speedScaleAt(player.x, player.y, this.now) ?? 1;
     const groundScale = this.stages.groundSpeedScale(player.x, player.y, time);
-    const maxSpeed = PLAYER_SPEED * Math.min(this.heroHurt.speedScale(time), puddleScale, groundScale)
+    const maxSpeed = PLAYER_SPEED * Math.min(this.heroHurt.speedScale(time), puddleScale, gravityScale, groundScale)
       * guardSpeedScale * indoorScale * resonanceSpeed(this.resonating, RESONANCE);
 
     let stepStarted = false;
@@ -2851,8 +2871,9 @@ export class GameScene extends Phaser.Scene {
     player.face(direction.x);
     if (hero instanceof HeroSprite) hero.setAttackFacing(facing);
 
-    // 민첩(DEX)이 높을수록 회피를 빨리 다시 쓴다.
-    const distanceScale = this.stages.groundDodgeScale(player.x, player.y, time);
+    // 민첩(DEX)이 높을수록 회피를 빨리 다시 쓴다. 샘물 달팽이 물길 위에서는 회피 거리가 소폭 짧아진다.
+    const slickScale = this.mobGroundZones?.dodgeScaleAt(player.x, player.y, time) ?? 1;
+    const distanceScale = this.stages.groundDodgeScale(player.x, player.y, time) * slickScale;
     const invulnerableUntil = this.dodge.start(time, player, direction, this.dodgeCooldownMs(), distanceScale);
     this.impacts.dust(player.x, player.y, 5, time, 50);
     this.questEvent({ type: 'dodge' });
@@ -3119,7 +3140,7 @@ export class GameScene extends Phaser.Scene {
           : combo.damage * (trace.dash ? STYLE_COMBAT.dashStrikeDamageScale : 1);
       const absorbScale = (trace.counter || isBreakExec) ? 1 : absorbDamageScale(trace.absorb?.tier ?? 0);
       const staggerScale = isBreakExec ? 1 : staggerDamageMultiplier(enemy.stagger);
-      const damage = monsterDamageTaken(Math.round(Phaser.Math.Between(this.stats.damageMin, this.stats.damageMax) * stageMultiplier * critMultiplier(strike.crit, this.derived.critDamage) * this.resonanceDamage() * absorbScale * staggerScale * styleMult), enemy.stats.defense);
+      const damage = monsterDamageTaken(Math.round(Phaser.Math.Between(this.stats.damageMin, this.stats.damageMax) * stageMultiplier * critMultiplier(strike.crit, this.derived.critDamage) * this.resonanceDamage() * absorbScale * staggerScale * styleMult * enemy.damageTakenScale), enemy.stats.defense);
       if (isBreakExec) {
         trace.breakTriggered = true;
         breakExecuted = true;
@@ -3295,7 +3316,8 @@ export class GameScene extends Phaser.Scene {
     c.sprite.reactToShell(false);
     this.combatAudio.playShellBlock();
     this.impacts.impact(x, y, Math.sign(c.x - this.player.x) || 1, 0, 'normal', this.now, c.y);
-    this.progressEffects.showPopup(c.x, c.y - 140, '막힘', '#bfe8ff');
+    const countered = enemy.onShellBlocked(this.now, this.player.x - c.x, this.player.y - c.y);
+    this.progressEffects.showPopup(c.x, c.y - 140, countered ? '반격!' : '막힘', countered ? '#ffd78a' : '#bfe8ff');
     return true;
   }
 
@@ -4889,16 +4911,16 @@ export class GameScene extends Phaser.Scene {
     // 진흙 아가리가 발밑에서 튀어 오른다, 브람이 어깨로 밀쳐 낸다, 서리갈기 곰이 땅을 내리찍는다:
     // 막을 수 없고, 구르기 무적이나 범위 밖으로 벗어나 피한다. 곰의 내려찍기에 맞으면 얼음 조각에 발이 묶여 잠깐 느려진다.
     // 눈더미 두더지가 눈 속에서 튀어나오는 것도 같다(combat/snowMole.ts).
-    if (kind === 'emerge' || kind === 'pop' || kind === 'shove' || kind === 'slam') {
+    if (kind === 'emerge' || kind === 'pop' || kind === 'shove' || kind === 'slam' || kind === 'weight-slam') {
       const c = enemy.character;
-      const shove = kind === 'shove', slam = kind === 'slam', pop = kind === 'pop';
+      const shove = kind === 'shove', slam = kind === 'slam', pop = kind === 'pop', weight = kind === 'weight-slam';
       if (!slam) {
-        this.cameras.main.shake(shove || pop ? 200 : 260, shove || pop ? 0.006 : 0.01);
+        this.cameras.main.shake(shove || pop || weight ? 200 : 260, shove || pop || weight ? 0.006 : 0.01);
         this.combatAudio.playHeavyImpact(kind === 'emerge');
-        this.impacts.dust(c.x, c.y, shove || pop ? 8 : 14, now, shove || pop ? 70 : 110);
+        this.impacts.dust(c.x, c.y, shove || pop || weight ? 9 : 14, now, shove || pop || weight ? 80 : 110);
       }
-      if (slam || kind === 'emerge') {
-        this.impacts.groundScar(c.x, c.y, 0, 'crater', now, slam ? 1.15 : 1.0);
+      if (slam || kind === 'emerge' || weight) {
+        this.impacts.groundScar(c.x, c.y, 0, 'crater', now, slam ? 1.15 : weight ? 0.85 : 1.0);
       }
       if (pop) {
         for (const npc of this.companionFighters()) {
@@ -4908,15 +4930,15 @@ export class GameScene extends Phaser.Scene {
         }
       }
       if (!hit || !player.alive || now < player.invulnerableUntil || this.dialogue.isOpen) return;
-      const scale = shove ? BRAM_DUEL.shove.damageScale : slam ? FROST_MANE.slam.damageScale : pop ? SNOW_MOLE.damageScale : SWAMP_MAW.dive.damageScale;
-      const what = shove ? '어깨 밀치기' : slam ? '내려찍기' : pop ? '튀어나오기' : '튀어 오르기';
+      const scale = shove ? BRAM_DUEL.shove.damageScale : slam ? FROST_MANE.slam.damageScale : pop ? SNOW_MOLE.damageScale : weight ? DRIFTING_WEIGHT.damageScale : SWAMP_MAW.dive.damageScale;
+      const what = shove ? '어깨 밀치기' : slam ? '내려찍기' : pop ? '튀어나오기' : weight ? '중력 낙하' : '튀어 오르기';
       const { taken, died } = this.hurtPlayer(enemy, enemy.stats.damage * scale, `${enemy.stats.name}(${what})`, false);
-      this.showDamage(player.x, player.y - 190, taken, slam ? '#bfe4ff' : '#ffb47a');
+      this.showDamage(player.x, player.y - 190, taken, slam ? '#bfe4ff' : weight ? '#c8ceff' : '#ffb47a');
       player.invulnerableUntil = now + PLAYER.invulnerableMs;
-      const push = shove ? BRAM_DUEL.shove.knockback : slam ? 1.4 : pop ? SNOW_MOLE.push : 1.8;
+      const push = shove ? BRAM_DUEL.shove.knockback : slam ? 1.4 : pop ? SNOW_MOLE.push : weight ? DRIFTING_WEIGHT.push : 1.8;
       player.knockback.set(dirX * ENEMY.knockback * push, dirY * ENEMY.knockback * push * VERTICAL_SPEED_RATIO);
       if (slam && this.heroHurt.slow(now, FROST_MANE.slam.slowScale, FROST_MANE.slam.slowMs)) this.hud.showCallout('얼음 조각에 발이 묶였다');
-      this.applyHeroHurtFeedback(taken, died, dirX, dirY, !pop);
+      this.applyHeroHurtFeedback(taken, died, dirX, dirY, !pop && !weight);
       this.drawHud();
       if (died) this.onPlayerDeath();
       return;
