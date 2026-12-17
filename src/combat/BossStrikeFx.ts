@@ -8,7 +8,7 @@
 // 시간은 적의 게임 시계를 받는다(보는 것만, 판정은 bossMoves.ts).
 import Phaser from 'phaser';
 import { VERTICAL_SPEED_RATIO } from '../config';
-import { BOSS_IMPACT_ART, EXECUTIONER_ATTACK_ART, GARDEN_WHIP_ART, registerBossEffect } from './bossEffectArt';
+import { BOSS_IMPACT_ART, EXECUTIONER_ATTACK_ART, GARDEN_WHIP_ART, MUD_MAW_EFFECT_ART, registerBossEffect } from './bossEffectArt';
 import { BEAR_GROUND } from './MonsterSprite';
 import type { BossStrikeTheme } from './bossMoves';
 
@@ -26,6 +26,12 @@ const PALETTES: Record<BossStrikeTheme, ThemePalette> = {
   mud: { ink: 0x17120a, main: 0x9c895d, edge: 0xe6d6b0, shard: 0x7a6943, warn: 0xffb84d },
   corrosion: { ink: 0x16091f, main: 0xb66fe8, edge: 0xf4dcff, shard: 0x8f4ec4, warn: 0xff9f52 },
 };
+
+const SWEEP_ART = {
+  water: { key: GARDEN_WHIP_ART, frames: ['sweep-start', 'sweep-crest', 'sweep-release'] },
+  corrosion: { key: EXECUTIONER_ATTACK_ART, frames: ['claw-start', 'claw-sweep', 'claw-release'] },
+  mud: { key: MUD_MAW_EFFECT_ART, frames: ['mud-sweep-start', 'mud-sweep-crest', 'mud-sweep-release'] },
+} as const;
 
 const TOOTH = 0xf4ecd6;
 const WATER_SEGMENTS = 24;
@@ -52,8 +58,8 @@ export class BossStrikeFx {
       this.strikeArt = scene.add.image(0, 0, BOSS_IMPACT_ART, theme === 'mud' ? 'maw-open' : 'frost-land')
         .setName('boss-strike-art').setVisible(false);
     }
-    if (theme === 'water' || theme === 'corrosion') {
-      const key = theme === 'water' ? GARDEN_WHIP_ART : EXECUTIONER_ATTACK_ART;
+    if (theme !== 'frost') {
+      const { key } = SWEEP_ART[theme];
       if (registerBossEffect(scene, key)) {
         this.attackTrail = scene.add.image(0, 0, key).setName(key).setVisible(false);
       }
@@ -139,7 +145,7 @@ export class BossStrikeFx {
     const snap = load ** 2;
     const front = Math.atan2(aim.y, aim.x);
     const tipAngle = front + side * ((snap - 1) * 1.30 + (1 - (1 - release) ** 2) * 1.18);
-    if (this.attackTrail) {
+    if (this.theme === 'water' && this.attackTrail) {
       const frame = load < 0.78 ? 'whip-load' : release < 0.22 ? 'whip-snap' : 'whip-release';
       const art = this.attackTrail.setFrame(frame);
       const width = reach * (0.40 + 0.60 * snap);
@@ -361,13 +367,11 @@ export class BossStrikeFx {
     if (t < 0 || t >= 1) return;
     const p = this.pal;
     const fade = 1 - t;
-    if (this.attackTrail) {
+    if (this.attackTrail && this.theme !== 'frost') {
       const turn = Math.min(1, t / contact);
       const release = Math.max(0, (t - contact) / (1 - contact));
-      const water = this.theme === 'water';
-      const frame = water
-        ? (turn < 0.72 ? 'sweep-start' : release < 0.24 ? 'sweep-crest' : 'sweep-release')
-        : (turn < 0.72 ? 'claw-start' : release < 0.24 ? 'claw-sweep' : 'claw-release');
+      const frames = SWEEP_ART[this.theme].frames;
+      const frame = frames[turn < 0.72 ? 0 : release < 0.24 ? 1 : 2];
       const spread = 0.88 + 0.12 * turn + 0.12 * release;
       const art = this.attackTrail.setFrame(frame);
       ground.lineStyle(2.1, p.edge, 0.43 * fade).strokeEllipse(x, y, rx * 2, ry * 2);

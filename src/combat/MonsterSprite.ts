@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { EXECUTIONER_ATTACK_ART, GARDEN_WHIP_ART, preloadBossEffect, preloadBossImpact } from './bossEffectArt';
+import { EXECUTIONER_ATTACK_ART, GARDEN_WHIP_ART, MUD_MAW_EFFECT_ART, preloadBossEffect, preloadBossImpact } from './bossEffectArt';
 import { BORROWED_ART, FROST_SHELL, MONSTERS, hasShell, monsterKind, ownArt, isWaterShooter, type EnemyKey, type MonsterKind } from './monsterTypes';
 import { WHITE_FLOWER_STAFF_TEXTURE } from '../world/riverRoad';
 import { direction8, direction8Smooth, type Direction8 } from '../world/npcs';
@@ -169,6 +169,7 @@ export function preloadMonsterArt(scene: Phaser.Scene, art: 'mud-maw'): void {
 export function preloadMonsters(scene: Phaser.Scene, spawns: readonly { key: EnemyKey }[]): void {
   const kinds = new Set(spawns.map(s => monsterKind(s.key)).filter((k): k is MonsterKind => !!k).map(ownArt));
   if (kinds.has('corrosion-executioner') || kinds.has('frost-mane') || kinds.has('swamp-lurker')) preloadBossImpact(scene);
+  if (kinds.has('swamp-lurker')) preloadBossEffect(scene, MUD_MAW_EFFECT_ART);
   if (kinds.has('undying-gardener')) preloadBossEffect(scene, GARDEN_WHIP_ART);
   if (kinds.has('corrosion-executioner')) preloadBossEffect(scene, EXECUTIONER_ATTACK_ART);
   for (const kind of kinds) {

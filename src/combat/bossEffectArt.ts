@@ -12,6 +12,14 @@ import detailsFrames from '../assets/effects/boss-attacks/gardener-details-frame
 import executionerUrl from '../assets/effects/boss-attacks/executioner-attacks.webp?url';
 import executionerFrames from '../assets/effects/boss-attacks/executioner-attacks-frames.json';
 
+import mudMawUrl from '../assets/effects/boss-attacks/mud-maw-effects.webp?url';
+import mudMawFrames from '../assets/effects/boss-attacks/mud-maw-effects-frames.json';
+import mistThreadUrl from '../assets/effects/boss-attacks/mist-threads.webp?url';
+import mistThreadFrames from '../assets/effects/boss-attacks/mist-threads-frames.json';
+
+export const MUD_MAW_EFFECT_ART = 'mud-maw-effect-art';
+export const MIST_THREAD_ART = 'mist-thread-art';
+
 export const GARDEN_WHIP_ART = 'gardener-whip-art';
 export const GARDEN_DETAILS_ART = 'gardener-details-art';
 export const EXECUTIONER_ATTACK_ART = 'executioner-attack-art';
@@ -20,6 +28,8 @@ export const GARDEN_CURRENT_ART = 'garden-current-art';
 export const GARDEN_RAIN_ART = 'garden-rain-art';
 
 const ATLASES = {
+  [MUD_MAW_EFFECT_ART]: { url: mudMawUrl, frames: mudMawFrames },
+  [MIST_THREAD_ART]: { url: mistThreadUrl, frames: mistThreadFrames },
   [BOSS_IMPACT_ART]: { url: bossUrl, frames: bossFrames },
   [GARDEN_CURRENT_ART]: { url: waterUrl, frames: waterFrames },
   [GARDEN_WHIP_ART]: { url: whipUrl, frames: whipFrames },

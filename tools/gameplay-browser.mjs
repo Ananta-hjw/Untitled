@@ -6746,16 +6746,20 @@ test('안개 실 잣기는 바닥을 예고하고 시온·에반을 묶으며 �
     const s = window.__game.scene.getScene('game'), p = s.player;
     const {threads, caster, evan} = s.mistWeaver;
     const pattern = s.children.getByName('mist-thread-pattern');
-    const tethers = s.children.getByName('mist-thread-bind');
+    const weaveArt = s.children.getByName('mist-thread-pattern-art');
+    const bindArt = s.children.getByName('mist-thread-bind-art');
+    const cutArt = s.children.getByName('mist-thread-cut-art');
     const tick = (n = 1) => { for (let i = 0; i < n; i++) s.update(0, 16); };
     const until = (condition) => { for (let i = 0; !condition() && i < 450; i++) tick(); return condition(); };
     until(() => threads.active);
-    const warned = pattern.commandBuffer.length > 0 && !threads.holds(p)
+    const warned = pattern.commandBuffer.length > 0 && weaveArt.visible && weaveArt.frame.name === 'weave-start' && !threads.holds(p)
       && caster.character.sprite.list[0].frame.name === 'attack-left-1';
     const realShadow = caster.character.shadow.frame.name === 'shadow-left-1';
     const hp = p.hp, bossHp = caster.character.hp;
     const caught = until(() => threads.holds(p));
-    const heldArt = tethers.commandBuffer.length > 0;
+    const heldArt = bindArt.visible && bindArt.frame.name === 'bind-rise';
+    tick(8);
+    const knotVisible = bindArt.visible && bindArt.frame.name === 'bind-knot';
     const before = p.x;
     s.joystick.vector.set(1,0); s.dodgeButton.pressed = true;
     tick(16);
@@ -6763,6 +6767,7 @@ test('안개 실 잣기는 바닥을 예고하고 시온·에반을 묶으며 �
     s.joystick.vector.set(0,0);
     s.onAttackKeyDown();
     const selfFreed = until(() => !threads.holds(p));
+    const cutVisible = cutArt.visible && cutArt.frame.name === 'sever' && !bindArt.visible;
 
     tick(35); s.joystick.vector.set(1,0); tick(6); s.joystick.vector.set(0,0);
     const walkingAgain = p.x > before;
@@ -6781,7 +6786,7 @@ test('안개 실 잣기는 바닥을 예고하고 시온·에반을 묶으며 �
     const evanFreed = until(() => !threads.holds(evan));
     tick(8);
     const evanWalked = evan.x !== evanX;
-    return {warned,realShadow,caught,heldArt,rooted,selfFreed,walkingAgain,evanCaught,evanRooted,bodyUnaffected,missedEvan,evanFreed,evanWalked};
+    return {warned,realShadow,caught,heldArt,knotVisible,cutVisible,rooted,selfFreed,walkingAgain,evanCaught,evanRooted,bodyUnaffected,missedEvan,evanFreed,evanWalked};
   })()`);
   for (const [key, ok] of Object.entries(bound)) assert.equal(ok, true, key);
 
@@ -9394,11 +9399,27 @@ test('진흙 아가리는 떨어져 있으면 물대포·파고들기를 쓰고,
       if (maw.state === 'dive') far = 'dive';
       else if (maw.state === 'windup') far = maw.strikePose ?? 'jet';
     }
-    return { far, bite, swept };
+    const sweep = [0.12, 0.5, 0.88].map(progress => {
+      maw.strikeFx.sweepBurst(hero.x, hero.y, 160, 150, 80, progress, 0, 0.5);
+      return s.children.getAll('name', 'mud-maw-effect-art').find(image => image.visible)?.frame.name;
+    });
+    maw.strikeFx.clear();
+    const jet = maw.waterJet;
+    jet.prepare({ hasClearPath: () => true }, hero, { x: hero.x, y: hero.y - 20 }, 1, 0, 160);
+    jet.strike(245, 440);
+    const impact = s.children.getByName('mud-maw-jet-impact');
+    const impactFrames = [impact?.frame.name];
+    jet.fade(110, 300); impactFrames.push(impact?.frame.name);
+    jet.fade(220, 300); impactFrames.push(impact?.frame.name);
+    jet.clear();
+    return { far, bite, swept, sweep, impactFrames, impactHidden: impact?.visible === false };
   })()`);
   assert.ok(result.far === 'jet' || result.far === 'dive', `떨어져 있으면 물대포나 파고들기 (${result.far})`);
   assert.deepEqual(result.bite, { state: 'windup', pose: 'bite' }, '코앞에서는 물어뜯는다');
   assert.equal(result.swept, 1, '붙어서 두들기면 몸부림쳐 쳐낸다');
+  assert.deepEqual(result.sweep, ['mud-sweep-start', 'mud-sweep-crest', 'mud-sweep-release']);
+  assert.deepEqual(result.impactFrames, ['jet-splash', 'jet-spread', 'jet-ripple']);
+  assert.equal(result.impactHidden, true);
 });
 
 test('부식의 집행자는 돌진을 그대로 쓰고, 돌진 뒤 빈틈에 붙어서 두들기면 칼날을 휘둘러 쳐낸다', { timeout: 120000 }, async () => {
