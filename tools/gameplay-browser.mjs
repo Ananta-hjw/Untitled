@@ -9247,9 +9247,21 @@ test('서리갈기 곰은 떨어진 자리에서 파고들며 연계로 치고, 
     let t = performance.now();
     const step = () => { hero.hp = hero.maxHp; t += 16; __game.step(t, 16); };
     // 1) 떨어진 자리(420px)에서 걸어오지 않고 곧장 연계를 시작해, 일격 동안 크게 파고든다.
-    for (let i = 0; i < 20 && bear.state !== 'windup'; i++) step();
+    const random = Math.random;
+    try {
+      // 이 거리에서 도약과 돌진을 모두 고를 수 있다. 이 검사는 돌진을 고정한다.
+      Math.random = () => 0;
+      for (let i = 0; i < 20 && bear.state !== 'windup'; i++) step();
+    } finally {
+      Math.random = random;
+    }
     const opener = { state: bear.state, pose: bear.strikePose, from: Math.round(bear.character.x - hero.x) };
-    for (let i = 0; i < 120 && bear.state === 'windup'; i++) step();
+    const motion = s.children.getByName('frost-mane-motion');
+    const rushFrames = new Set();
+    for (let i = 0; i < 120 && bear.state === 'windup'; i++) {
+      step();
+      if (motion?.visible) rushFrames.add(motion.frame.name);
+    }
     const landed = Math.round(Math.hypot(bear.character.x - hero.x, bear.character.y - hero.y));
     // 2) 빈틈에 붙어서 연달아 맞히면 몸 둘레 휩쓸기로 쳐낸다.
     for (let i = 0; i < 200 && (bear.state === 'windup' || bear.chainPending); i++) step();
@@ -9260,13 +9272,14 @@ test('서리갈기 곰은 떨어진 자리에서 파고들며 연계로 치고, 
       step();
       if (bear.strikePose === 'sweep') swept.push(Math.round(s.now));
     }
-    return { opener, landed, swept: swept.length, ring: s.children.getByName('boss-strike-ground') !== null,
+    return { opener, landed, rushFrames: [...rushFrames], swept: swept.length, ring: s.children.getByName('boss-strike-ground') !== null,
       start: FROST_MANE_MOVES.strings.some(str => str[0].pose === 'rush') };
   })()`);
   assert.equal(result.opener.state, 'windup');
   assert.equal(result.opener.pose, 'rush', '멀리서는 달려드는 연계로 연다');
   assert.ok(result.opener.from >= 380, `연계를 시작한 거리 ${result.opener.from}`);
   assert.ok(result.landed <= 140, `일격이 끝난 거리 ${result.landed}`);
+  assert.deepEqual(result.rushFrames, ['frost-rush-start', 'frost-rush-fast']);
   assert.equal(result.swept, 1, '붙어서 두들기면 휩쓸기로 쳐낸다');
   assert.ok(result.ring && result.start);
 });

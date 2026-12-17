@@ -1442,6 +1442,7 @@ export class Enemy {
     if (this.state === 'duel' && duel?.skill === 'counter' && duel.step === 'stance' && !duel.caught
       && counterCatches(true, this.aim, dx, dy, piercing)) {
       duel.caught = true;
+      this.duelFx?.bladeCaught(c.x, c.y, this.stats.height, this.aim, time);
       c.flash(0xfff4c8);
       return true;
     }
@@ -1639,12 +1640,14 @@ export class Enemy {
     this.duel = undefined;
     this.duelGrab = false;
     this.duelFx?.clear();
+    this.duelFx?.cancelCatch();
   }
 
   /** 브람의 공격 자세와 검기 (combat/BramDuelFx.ts) */
   private drawDuelFx(time: number): void {
     const fx = this.duelFx;
     if (!fx) return;
+    fx.updateCatch(time);
     const c = this.character;
     const sprite = c.sprite instanceof MonsterSprite ? c.sprite : undefined;
     const height = this.stats.height || 150;
@@ -1657,7 +1660,9 @@ export class Enemy {
     if (duel?.skill === 'shove') {
       const windup = tempo(BRAM_DUEL.shove.windupMs, this.phase);
       sprite?.showPose('bram-shove', duel.step === 'strike' ? 2 : time - duel.at < windup / 2 ? 0 : 1);
-      fx.shove(c.x, c.y, height, this.aim, Math.min(1, (time - duel.at) / windup), duel.step === 'strike');
+      const rushing = duel.step === 'strike';
+      const duration = rushing ? BRAM_DUEL.shove.strikeMs : windup;
+      fx.shove(c.x, c.y, height, this.aim, Math.min(1, (time - duel.at) / duration), rushing);
       return;
     }
     sprite?.endPose();
@@ -1863,6 +1868,7 @@ export class Enemy {
     if (this.character.sprite instanceof MonsterSprite) this.character.sprite.endPose();
     this.bearMark?.clear();
     this.bearGround?.setVisible(false);
+    this.strikeFx?.clear();
     this.bearReadyAt = time + FROST_MANE.skillEveryMs;
     this.state = 'recover';
     this.timer = time + recoverMs;
@@ -1875,6 +1881,7 @@ export class Enemy {
     if (this.character.sprite instanceof MonsterSprite) this.character.sprite.endPose();
     this.bearMark?.clear();
     this.bearGround?.setVisible(false);
+    this.strikeFx?.clear();
     this.bearReadyAt = Math.max(this.bearReadyAt, time + FROST_MANE.skillEveryMs * 0.6);
   }
 
@@ -3231,17 +3238,27 @@ export class Enemy {
     else sprite.showPose('bear-slam', step);
   }
 
-  /** 연계 타의 궤적 (combat/BossStrikeFx.ts). 보는 것만, 판정은 bossStrikeHit */
+  /** 보스 기술과 연계 타의 궤적 (combat/BossStrikeFx.ts). */
   private drawStrikeFx(time: number): void {
     const fx = this.strikeFx;
     if (!fx) return;
+    const c = this.character;
+    const height = this.stats.height || 200;
+    const bear = this.state === 'bear' ? this.bear : undefined;
+    if (bear?.skill === 'roar') {
+      const facing = c.sprite instanceof MonsterSprite ? c.sprite.facingVector() : this.aim;
+      fx.frostRoar(c.x, c.y, height, facing, (time - bear.at) / FROST_MANE.roar.castMs);
+      return;
+    }
+    if (bear?.skill === 'cart' && bear.step === 'run' && bear.runMs) {
+      fx.rush(c.x, c.y, height, this.aim, (time - bear.at) / bear.runMs);
+      return;
+    }
     const strike = this.state === 'windup' && this.attackStartedAt !== undefined ? this.currentStrike : undefined;
     if (!strike || this.attackStartedAt === undefined) {
       fx.clear();
       return;
     }
-    const c = this.character;
-    const height = this.stats.height || 200;
     const started = time - this.attackStartedAt;
     const after = started - this.windupMs;
     const span = this.strikeMs + this.stats.returnMs;
@@ -3286,7 +3303,7 @@ export class Enemy {
       fx.whip(c.x, c.y, height, this.aim, (after - from) / (span - from), (this.strikeMs - from) / (span - from), side, strike.reach + 55);
       return;
     }
-    fx.claw(c.x, c.y, height, this.aim, (after - from) / (span - from), side, strike.reach + 70);
+    fx.claw(c.x, c.y, height, this.aim, (after - from) / (span - from), side, strike.reach + 70, (this.strikeMs - from) / (span - from));
   }
 
   /** 이 적의 거리 재기 방식 (다섯 보스만) */

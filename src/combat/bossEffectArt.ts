@@ -17,6 +17,20 @@ import mudMawFrames from '../assets/effects/boss-attacks/mud-maw-effects-frames.
 import mistThreadUrl from '../assets/effects/boss-attacks/mist-threads.webp?url';
 import mistThreadFrames from '../assets/effects/boss-attacks/mist-threads-frames.json';
 
+import bearUrl from '../assets/effects/boss-attacks/frost-mane-effects.webp?url';
+import bearFrames from '../assets/effects/boss-attacks/frost-mane-effects-frames.json';
+import movementUrl from '../assets/effects/boss-attacks/bear-bram-motion.webp?url';
+import movementFrames from '../assets/effects/boss-attacks/bear-bram-motion-frames.json';
+import guardUrl from '../assets/effects/boss-attacks/bram-blade-catch.webp?url';
+import guardFrames from '../assets/effects/boss-attacks/bram-blade-catch-frames.json';
+import bladeUrl from '../assets/effects/slash_fx.png?url';
+import bladeAtlas from '../assets/effects/slash_fx_atlas.json';
+
+export const FROST_MANE_EFFECT_ART = 'frost-mane-effect-art';
+export const BEAR_BRAM_MOTION_ART = 'bear-bram-motion-art';
+export const BRAM_CATCH_ART = 'bram-catch-art';
+export const BRAM_SLASH_ART = 'bram-slash-art';
+
 export const MUD_MAW_EFFECT_ART = 'mud-maw-effect-art';
 export const MIST_THREAD_ART = 'mist-thread-art';
 
@@ -28,6 +42,10 @@ export const GARDEN_CURRENT_ART = 'garden-current-art';
 export const GARDEN_RAIN_ART = 'garden-rain-art';
 
 const ATLASES = {
+  [FROST_MANE_EFFECT_ART]: { url: bearUrl, frames: bearFrames },
+  [BEAR_BRAM_MOTION_ART]: { url: movementUrl, frames: movementFrames },
+  [BRAM_CATCH_ART]: { url: guardUrl, frames: guardFrames },
+  [BRAM_SLASH_ART]: { url: bladeUrl, frames: Object.fromEntries(bladeAtlas.frames.map(frame => [frame.name, frame])) },
   [MUD_MAW_EFFECT_ART]: { url: mudMawUrl, frames: mudMawFrames },
   [MIST_THREAD_ART]: { url: mistThreadUrl, frames: mistThreadFrames },
   [BOSS_IMPACT_ART]: { url: bossUrl, frames: bossFrames },

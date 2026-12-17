@@ -8,7 +8,7 @@
 // 시간은 적의 게임 시계를 받는다(보는 것만, 판정은 bossMoves.ts).
 import Phaser from 'phaser';
 import { VERTICAL_SPEED_RATIO } from '../config';
-import { BOSS_IMPACT_ART, EXECUTIONER_ATTACK_ART, GARDEN_WHIP_ART, MUD_MAW_EFFECT_ART, registerBossEffect } from './bossEffectArt';
+import { BEAR_BRAM_MOTION_ART, FROST_MANE_EFFECT_ART, BOSS_IMPACT_ART, EXECUTIONER_ATTACK_ART, GARDEN_WHIP_ART, MUD_MAW_EFFECT_ART, registerBossEffect } from './bossEffectArt';
 import { BEAR_GROUND } from './MonsterSprite';
 import type { BossStrikeTheme } from './bossMoves';
 
@@ -28,6 +28,7 @@ const PALETTES: Record<BossStrikeTheme, ThemePalette> = {
 };
 
 const SWEEP_ART = {
+  frost: { key: FROST_MANE_EFFECT_ART, frames: ['snow-sweep-start', 'snow-sweep-crest', 'snow-sweep-release'] },
   water: { key: GARDEN_WHIP_ART, frames: ['sweep-start', 'sweep-crest', 'sweep-release'] },
   corrosion: { key: EXECUTIONER_ATTACK_ART, frames: ['claw-start', 'claw-sweep', 'claw-release'] },
   mud: { key: MUD_MAW_EFFECT_ART, frames: ['mud-sweep-start', 'mud-sweep-crest', 'mud-sweep-release'] },
@@ -46,6 +47,7 @@ export class BossStrikeFx {
   private readonly theme: BossStrikeTheme;
   private readonly strikeArt?: Phaser.GameObjects.Image;
   private readonly attackTrail?: Phaser.GameObjects.Image;
+  private readonly frostMotion?: Phaser.GameObjects.Image;
   private readonly frostGround?: Phaser.GameObjects.Image;
   private readonly water = Array.from({ length: WATER_SEGMENTS + 1 },
     (): WaterSample => ({ x: 0, y: 0, nx: 0, ny: 0, width: 0 }));
@@ -58,11 +60,13 @@ export class BossStrikeFx {
       this.strikeArt = scene.add.image(0, 0, BOSS_IMPACT_ART, theme === 'mud' ? 'maw-open' : 'frost-land')
         .setName('boss-strike-art').setVisible(false);
     }
-    if (theme !== 'frost') {
-      const { key } = SWEEP_ART[theme];
-      if (registerBossEffect(scene, key)) {
-        this.attackTrail = scene.add.image(0, 0, key).setName(key).setVisible(false);
-      }
+    const { key } = SWEEP_ART[theme];
+    if (registerBossEffect(scene, key)) {
+      this.attackTrail = scene.add.image(0, 0, key).setName(key).setVisible(false);
+    }
+    if (theme === 'frost' && registerBossEffect(scene, BEAR_BRAM_MOTION_ART)) {
+      this.frostMotion = scene.add.image(0, 0, BEAR_BRAM_MOTION_ART)
+        .setName('frost-mane-motion').setVisible(false);
     }
     if (theme === 'frost' && scene.textures.exists(BEAR_GROUND.slam)) {
       this.frostGround = scene.add.image(0, 0, BEAR_GROUND.slam).setName('bear-leap-ground').setDepth(-40).setVisible(false);
@@ -79,6 +83,7 @@ export class BossStrikeFx {
     this.strikeArt?.setVisible(false);
     this.attackTrail?.setVisible(false);
     this.frostGround?.setVisible(false);
+    this.frostMotion?.setVisible(false);
   }
 
   destroy(): void {
@@ -87,21 +92,34 @@ export class BossStrikeFx {
     this.strikeArt?.destroy();
     this.attackTrail?.destroy();
     this.frostGround?.destroy();
+    this.frostMotion?.destroy();
   }
 
   /**
    * 앞발 할퀴기: 짙은 먹선 위에 몸 앞을 비스듬히 긋는 날 선 발톱 세 줄 + 얼음/파편 비산.
    * t는 일격 시작(0)부터 되돌림 끝(1)까지, 앞 35%에 그어지고 나머지 동안 사라진다.
    */
-  claw(x: number, y: number, height: number, aim: { x: number; y: number }, t: number, side: 1 | -1, reach: number): void {
-    this.ground.clear();
-    const g = this.g.clear().setDepth(y + 3);
+  claw(x: number, y: number, height: number, aim: { x: number; y: number }, t: number, side: 1 | -1, reach: number, contact = 0.35): void {
+    this.clear();
+    const g = this.g.setDepth(y + 3);
     if (t < 0 || t >= 1) return;
     const p = this.pal;
     const swing = Math.min(1, t / 0.35);
     const fade = t < 0.35 ? 1 : 1 - (t - 0.35) / 0.65;
     const base = Math.atan2(aim.y, aim.x);
     const cy = y - height * 0.42;
+    if (this.theme === 'frost' && this.attackTrail) {
+      const swingAt = Math.min(1, t / contact);
+      const release = Math.max(0, (t - contact) / (1 - contact));
+      const art = this.attackTrail.setFrame(swingAt < 0.66 ? 'claw-wind' : release < 0.18 ? 'claw-hit' : 'claw-fade');
+      const width = reach * (0.62 + 0.34 * swingAt + 0.17 * release);
+      const angle = base + side * (swingAt - 1) * 0.55;
+      art.setPosition(x + Math.cos(base) * reach * 0.60, cy + Math.sin(base) * reach * 0.41)
+        .setOrigin(0.5).setRotation(Math.atan2(Math.sin(angle) * VERTICAL_SPEED_RATIO, Math.cos(angle)))
+        .setFlipX(false).setFlipY(side < 0).setScale(width / art.frame.width)
+        .setAlpha((0.55 + 0.45 * swingAt) * (1 - release)).setDepth(y + 3).setVisible(true);
+      return;
+    }
     for (let k = -1; k <= 1; k++) {
       const radius = reach * (0.86 + k * 0.13);
       const from = base - side * 1.12, to = from + side * 2.24 * swing;
@@ -261,12 +279,17 @@ export class BossStrikeFx {
 
   /** 어깨 들이받기·물살 돌진: 달려드는 동안 몸 뒤로 흐르는 테마 바람 줄 (progress 0~1) */
   rush(x: number, y: number, height: number, aim: { x: number; y: number }, progress: number): void {
-    this.ground.clear();
-    const g = this.g.clear().setDepth(y - 1);
+    this.clear();
+    const g = this.g.setDepth(y - 1);
     if (progress <= 0 || progress >= 1) return;
     const p = this.pal;
     const nx = -aim.y, ny = aim.x;
     const fade = Math.sin(progress * Math.PI);
+    if (this.frostMotion) {
+      this.drawFrostMotion(this.frostMotion, progress < 0.45 ? 'frost-rush-start' : 'frost-rush-fast', x, y, aim, y - height * 0.30,
+        135 + 95 * progress, fade * 0.93, 0);
+      return;
+    }
     for (let i = -2; i <= 2; i++) {
       const off = i * height * 0.14;
       const sx = x + nx * off - aim.x * 26, sy = y - height * 0.45 + ny * off * VERTICAL_SPEED_RATIO;
@@ -279,8 +302,9 @@ export class BossStrikeFx {
 
   /** 도약 덮치기 공중 구간: 몸 뒤로 흐르는 포물선 바람 줄과 바닥 착지 예고 링 */
   leapAir(x: number, y: number, height: number, aim: { x: number; y: number }, progress: number, arcHeight: number, rx: number, ry: number): void {
-    const ground = this.ground.clear();
-    const g = this.g.clear().setDepth(y - 1);
+    this.clear();
+    const ground = this.ground;
+    const g = this.g.setDepth(y - 1);
     if (progress <= 0 || progress >= 1) return;
     const p = this.pal;
     const lift = Math.sin(progress * Math.PI) * arcHeight;
@@ -288,6 +312,11 @@ export class BossStrikeFx {
     // 바닥에 좁아지는 착지 예고 링 (착지 직전 선명해진다)
     const ringScale = 1.25 - 0.25 * progress;
     ground.lineStyle(2.5, p.warn, (0.25 + 0.55 * progress)).strokeEllipse(x, y, rx * 1.45 * ringScale, ry * 1.45 * ringScale);
+    if (this.frostMotion) {
+      this.drawFrostMotion(this.frostMotion, 'frost-leap', x, y, aim, y - height * 0.42 - lift, 152 + 34 * progress,
+        fade, (progress - 0.5) * 0.5);
+      return;
+    }
     const nx = -aim.y, ny = aim.x;
     for (let i = -2; i <= 2; i++) {
       const off = i * height * 0.13;
@@ -297,6 +326,27 @@ export class BossStrikeFx {
       g.lineStyle(4.5 - Math.abs(i) * 0.7, p.ink, 0.38 * fade).lineBetween(sx, sy, ex, ey);
       g.lineStyle(2.4 - Math.abs(i) * 0.4, p.main, 0.72 * fade).lineBetween(sx, sy, ex, ey);
     }
+  }
+
+  private drawFrostMotion(art: Phaser.GameObjects.Image, frame: string, x: number, y: number, aim: { x: number; y: number }, airY: number,
+    width: number, alpha: number, pitch: number): void {
+    const flip = aim.x < 0;
+    const angle = Math.atan2(aim.y * VERTICAL_SPEED_RATIO, Math.abs(aim.x)) * (flip ? -1 : 1);
+    art.setFrame(frame).setPosition(x - aim.x * 36, airY - aim.y * 25)
+      .setOrigin(flip ? 0.16 : 0.84, 0.55).setFlipX(flip)
+      .setRotation(angle + (flip ? -pitch : pitch)).setScale(width / art.frame.width)
+      .setAlpha(alpha).setDepth(y - 1).setVisible(true);
+  }
+
+  frostRoar(x: number, y: number, height: number, aim: { x: number; y: number }, progress: number): void {
+    this.clear();
+    if (!this.frostMotion || progress < 0.25 || progress >= 1) return;
+    const t = (progress - 0.25) / 0.75;
+    const frame = progress < 0.40 ? 'frost-roar-start' : progress < 0.64 ? 'frost-roar-burst' : 'frost-roar-fade';
+    const art = this.frostMotion.setFrame(frame);
+    art.setPosition(x + aim.x * height * 0.35, y - height * 0.66 + aim.y * height * 0.14)
+      .setOrigin(0.5).setFlipX(false).setRotation(0).setScale((105 + 220 * t) / art.frame.width)
+      .setAlpha(Math.min(1, t * 7) * (1 - t)).setDepth(y + 3).setVisible(true);
   }
 
   /** 도약 덮치기 착지 충격파: 방사형 지면 균열 + 충격 고리 + 파편 폭발 (t 0~1) */
@@ -367,7 +417,7 @@ export class BossStrikeFx {
     if (t < 0 || t >= 1) return;
     const p = this.pal;
     const fade = 1 - t;
-    if (this.attackTrail && this.theme !== 'frost') {
+    if (this.attackTrail) {
       const turn = Math.min(1, t / contact);
       const release = Math.max(0, (t - contact) / (1 - contact));
       const frames = SWEEP_ART[this.theme].frames;
