@@ -90,6 +90,13 @@ interface GroundScar {
   alpha0: number;
 }
 
+interface ThunderBoltArc {
+  born: number;
+  life: number;
+  main: Array<{ x: number; y: number }>;
+  branches: Array<Array<{ x: number; y: number }>>;
+}
+
 const STYLE: Record<ImpactStrength, { streaks: number; speed: number; flash: number; color: number; ring: boolean }> = {
   normal: { streaks: 5, speed: 740, flash: 0.42, color: 0xd6e4f0, ring: false },
   crit: { streaks: 8, speed: 880, flash: 0.62, color: 0xe6c062, ring: true },
@@ -122,6 +129,9 @@ export class ImpactEffects {
   private nextIaido = 0;
   private readonly groundScars: GroundScar[] = [];
   private nextScar = 0;
+  /** 7단 뇌광 발도 전용 지그재그 번개 궤적 오버레이 */
+  private readonly thunderGraphic: Phaser.GameObjects.Graphics;
+  private thunderBolts: ThunderBoltArc[] = [];
 
   constructor(scene: Phaser.Scene) {
     makeTextures(scene);
@@ -141,6 +151,8 @@ export class ImpactEffects {
     }
     this.impactShade = scene.add.rectangle(0, 0, 4000, 4000, 0x050a16, 0)
       .setOrigin(0).setScrollFactor(0).setDepth(DEPTH_UI - 2).setVisible(false);
+    this.thunderGraphic = scene.add.graphics()
+      .setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH_UI - 1.5);
     this.screen = scene.add.rectangle(0, 0, 4000, 4000, 0xffffff, 0)
       .setOrigin(0).setScrollFactor(0).setDepth(DEPTH_UI - 1).setVisible(false);
     this.vignette = scene.add.image(0, 0, TEX.hurtVignette)
@@ -1018,6 +1030,34 @@ export class ImpactEffects {
         this.impactShade.setFillStyle(this.impactShade.fillColor, a).setVisible(true);
       }
     }
+    this.thunderGraphic.clear();
+    if (this.thunderBolts.length > 0) {
+      this.thunderBolts = this.thunderBolts.filter(b => now - b.born < b.life);
+      for (const b of this.thunderBolts) {
+        const t = Math.max(0, Math.min(1, (now - b.born) / b.life));
+        const fade = (1 - t) * (1 - t * 0.4);
+        const jitter = t < 0.35 ? (1 - t / 0.35) * 4 : 0;
+        const drawPoly = (pts: Array<{ x: number; y: number }>, width: number, color: number, alpha: number) => {
+          if (pts.length < 2) return;
+          this.thunderGraphic.lineStyle(width, color, alpha).beginPath();
+          this.thunderGraphic.moveTo(pts[0].x, pts[0].y);
+          for (let i = 1; i < pts.length; i++) {
+            const jx = i < pts.length - 1 && jitter > 0 ? (Math.random() - 0.5) * jitter : 0;
+            const jy = i < pts.length - 1 && jitter > 0 ? (Math.random() - 0.5) * jitter : 0;
+            this.thunderGraphic.lineTo(pts[i].x + jx, pts[i].y + jy);
+          }
+          this.thunderGraphic.strokePath();
+        };
+        // 황금빛 외곽 전격 오라 → 밝은 번개 노랑 → 순백 핵심 전격
+        drawPoly(b.main, 26 * (1 - t * 0.35), 0xffae1f, 0.34 * fade);
+        drawPoly(b.main, 12 * (1 - t * 0.4), 0xffe85c, 0.84 * fade);
+        drawPoly(b.main, 4.4 * (1 - t * 0.45), 0xffffff, 0.98 * fade);
+        for (const br of b.branches) {
+          drawPoly(br, 6 * (1 - t * 0.4), 0x7ee8ff, 0.55 * fade);
+          drawPoly(br, 2.2 * (1 - t * 0.45), 0xfff8c8, 0.92 * fade);
+        }
+      }
+    }
     if (this.screenLeft > 0) {
       this.screenLeft -= realDelta;
       const k = Math.max(0, this.screenLeft / this.screenMs);
@@ -1050,6 +1090,161 @@ export class ImpactEffects {
       const sc = 0.55 + 0.55 * Math.sin(t * Math.PI);
       orb.image.setPosition(px, py).setScale(sc).setAlpha(Math.min(1, t * 4) * (1 - t * 0.25));
     }
+  }
+
+  /** 7단 뇌광 발도 직전 웅크림: 발밑과 칼집으로 금청 전격이 수렴한다. */
+  thunderIaidoCharge(x: number, y: number, now: number): void {
+    const topDepth = DEPTH_UI - 2.5;
+    this.impactShadeElapsed = 0;
+    this.impactShadeHold = 135;
+    this.impactShadeFade = 90;
+    this.impactShadeMax = 0.44;
+    this.impactShade.setFillStyle(0x050918, this.impactShadeMax).setVisible(true);
+
+    // 칼집 높이로 수렴하는 황금·청백 집중 고리
+    this.spawn(TEX.ring, now, {
+      x, y: y - 48, life: 155, scale0: 1.9, scale1: 0.16, alpha0: 0.92,
+      tint: 0xffe45e, depthOverride: topDepth,
+    });
+    this.spawn(TEX.ring, now, {
+      x, y, life: 165, scale0: 1.5, scale1: 0.35, alpha0: 0.82,
+      tint: 0x8ceeff, flat: 0.36, depthOffset: -1,
+    });
+    this.spawn(TEX.star, now, {
+      x, y: y - 48, life: 155, scale0: 0.25, scale1: 1.35, alpha0: 0.96,
+      tint: 0xffffff, spin: 4.5, depthOverride: topDepth,
+    });
+    // 주변에서 치지직 튀는 금빛·청백 전기 불티
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2 + Math.random() * 0.4;
+      const r = 46 + Math.random() * 34;
+      const speed = 170 + Math.random() * 140;
+      this.spawn(TEX.streak, now, {
+        x: x + Math.cos(a) * r, y: y - 44 + Math.sin(a) * r * 0.55,
+        vx: -Math.cos(a) * speed, vy: -Math.sin(a) * speed * 0.55,
+        life: 110 + Math.random() * 45, scale0: 0.55, scale1: 0.12, alpha0: 0.95,
+        tint: i % 3 === 0 ? 0x8ceeff : 0xffe86b, align: true, depthOverride: topDepth,
+      });
+    }
+    this.dust(x, y, 6, now, 52);
+  }
+
+  /**
+   * 7단 뇌광 발도 돌파 순간:
+   * 어두운 뇌운 임팩트 프레임 위로 출발점에서 끝점까지 눈부신 지그재그 황금 번개와 청백 갈래 전격이 화면을 가른다.
+   */
+  thunderIaidoFlash(fromX: number, fromY: number, toX: number, toY: number, now: number): void {
+    const topDepth = DEPTH_UI - 1.4;
+    const dx = toX - fromX, dy = toY - fromY;
+    const dist = Math.max(40, Math.hypot(dx, dy));
+    const ux = dx / dist, uy = dy / dist;
+    const px = -uy, py = ux;
+
+    // 짙은 뇌운 암전 임팩트 프레임(황금 번개가 눈부시게 대비된다)
+    this.impactShadeElapsed = 0;
+    this.impactShadeHold = 88;
+    this.impactShadeFade = 165;
+    this.impactShadeMax = 0.68;
+    this.impactShade.setFillStyle(0x050816, this.impactShadeMax).setVisible(true);
+    this.screenFlash(0xfff1a8, 0.34, 145);
+
+    // 출발점 지면 폭발(크레이터 + 흙먼지 + 황금 충격파 고리)
+    this.groundScar(fromX, fromY, 0, 'crater', now, 1.15);
+    this.dust(fromX, fromY, 16, now, 118);
+    this.spawn(TEX.ring, now, {
+      x: fromX, y: fromY, life: 320, scale0: 0.3, scale1: 3.2, alpha0: 0.92,
+      tint: 0xffe25e, flat: 0.38, depthOffset: -1,
+    });
+    this.spawn(TEX.flash, now, {
+      x: fromX, y: fromY - 56, life: 220, scale0: 2.3, scale1: 0.4, alpha0: 1,
+      tint: 0xfff4b0, depthOverride: topDepth,
+    });
+
+    // 지그재그 메인 번개 볼트 + 4갈래 청백/황금 분기 전격
+    const steps = Math.max(8, Math.min(18, Math.round(dist / 28)));
+    const main: Array<{ x: number; y: number }> = [];
+    for (let i = 0; i <= steps; i++) {
+      const f = i / steps;
+      const env = Math.sin(f * Math.PI);
+      const zig = i === 0 || i === steps ? 0 : ((i % 2 === 0 ? 1 : -1) * (10 + Math.random() * 14) + (Math.random() - 0.5) * 8) * env;
+      main.push({
+        x: fromX + dx * f + px * zig,
+        y: (fromY - 58) + dy * f + py * zig,
+      });
+    }
+    const branches: Array<Array<{ x: number; y: number }>> = [];
+    for (let b = 0; b < 5; b++) {
+      const idx = Math.max(1, Math.min(steps - 1, Math.floor(((b + 0.7) / 5.5) * steps)));
+      const anchor = main[idx];
+      const side = b % 2 === 0 ? 1 : -1;
+      const branchLen = 58 + Math.random() * 64;
+      const bPts = [anchor];
+      for (let k = 1; k <= 3; k++) {
+        const bf = k / 3;
+        bPts.push({
+          x: anchor.x + ux * branchLen * bf * 0.65 + px * side * branchLen * bf * 0.72 + (Math.random() - 0.5) * 18,
+          y: anchor.y + uy * branchLen * bf * 0.65 + py * side * branchLen * bf * 0.72 + (Math.random() - 0.5) * 18,
+        });
+      }
+      branches.push(bPts);
+    }
+    this.thunderBolts.push({ born: now, life: 390, main, branches });
+
+    // 경로 전체에 터지는 고속 전기 스파크 + 황금빛 속도선
+    const sparkCount = 28;
+    for (let i = 0; i < sparkCount; i++) {
+      const f = Math.random();
+      const sx = fromX + dx * f + (Math.random() - 0.5) * 28;
+      const sy = (fromY - 56) + dy * f + (Math.random() - 0.5) * 28;
+      const spread = Math.atan2(uy, ux) + (Math.random() - 0.5) * 1.4;
+      const sp = 280 + Math.random() * 520;
+      this.spawn(TEX.streak, now, {
+        x: sx, y: sy, vx: Math.cos(spread) * sp, vy: Math.sin(spread) * sp, drag: 6,
+        life: 160 + Math.random() * 140, scale0: 0.75 + Math.random() * 0.55, scale1: 0.1, alpha0: 1,
+        tint: i % 3 === 0 ? 0x8ceeff : i % 3 === 1 ? 0xffffff : 0xffe45e, align: true, depthOverride: topDepth,
+      });
+    }
+    // 끝점 착지 섬광 & 바닥 흙먼지
+    this.dust(toX, toY, 10, now, 76);
+    this.spawn(TEX.star, now, {
+      x: toX, y: toY - 52, life: 260, scale0: 1.5, scale1: 0.25, alpha0: 0.96,
+      tint: 0xfff6b8, spin: 2.2, depthOverride: topDepth,
+    });
+  }
+
+  /** 뇌광 발도 0.165초 지연 낙뢰 십자 참격: 하늘에서 내리꽂히는 벼락 + 황금 십자 베기! */
+  thunderSeverBurst(x: number, y: number, angle: number, now: number, groundY: number): void {
+    const topDepth = DEPTH_UI - 1.3;
+    // 하늘에서 적 몸으로 내리꽂히는 벼락 줄기
+    const skyY = y - 280;
+    const bolt: Array<{ x: number; y: number }> = [];
+    for (let i = 0; i <= 7; i++) {
+      const f = i / 7;
+      const zig = i === 0 || i === 7 ? 0 : (i % 2 === 0 ? 1 : -1) * (10 + Math.random() * 14);
+      bolt.push({ x: x + zig, y: skyY + (groundY - skyY) * f });
+    }
+    this.thunderBolts.push({ born: now, life: 300, main: bolt, branches: [] });
+
+    for (const offset of [-0.52, 0.52]) {
+      const cut = this.iaidoCuts[this.nextIaido];
+      this.nextIaido = (this.nextIaido + 1) % MAX_IAIDO_CUTS;
+      cut.born = now;
+      cut.holdMs = 135;
+      cut.fadeMs = 120;
+      cut.lengthScale = 3.6;
+      cut.thickScale = 1.75;
+      cut.glow.setPosition(x, y).setRotation(angle + offset).setTint(0xffd23f).setDepth(topDepth).setVisible(true);
+      cut.core.setPosition(x, y).setRotation(angle + offset).setTint(0xffffff).setDepth(topDepth + 0.1).setVisible(true);
+    }
+    this.spawn(TEX.flash, now, {
+      x, y, life: 220, scale0: 2.0, scale1: 0.35, alpha0: 1, tint: 0xfff5b0, depthOverride: topDepth,
+    });
+    this.spawn(TEX.ring, now, {
+      x, y: groundY, life: 320, scale0: 0.28, scale1: 2.8, alpha0: 0.92,
+      tint: 0xffe052, flat: 0.38, depthOffset: -1,
+    });
+    this.dust(x, groundY, 10, now, 92);
+    this.groundScar(x, groundY, angle, 'slash', now, 1.3);
   }
 
   private spawn(texture: string, now: number, o: {

@@ -11,7 +11,7 @@ const WALK_CYCLE = [1, 2, 3, 2];
 const DIRECTIONS: Facing[] = ['down', 'left', 'right', 'up'];
 const DIAGONALS: Facing[] = ['down-left', 'down-right', 'up-left', 'up-right'];
 const COMPASS: Facing[] = ['right', 'down-right', 'down', 'down-left', 'left', 'up-left', 'up', 'up-right'];
-export const ACTION_DURATION = { attack1: 230 + PLAYER.combo[0].followPauseMs, attack2: 210 + PLAYER.combo[1].followPauseMs, attack3: 295 + PLAYER.combo[2].followPauseMs, dodge: 300, death: 600 };
+export const ACTION_DURATION = { attack1: 345 + PLAYER.combo[0].followPauseMs, attack2: 325 + PLAYER.combo[1].followPauseMs, attack3: 412 + PLAYER.combo[2].followPauseMs, dodge: 300, death: 600 };
 const DEATH_POSE_STARTS = [0, 80, 170, 270, 390, 520];
 
 /**
@@ -52,22 +52,23 @@ export function parryDeflectFrame(facing: Facing, tier: 1 | 2 | 3 = 1): string {
 }
 // Put the drawn striking pose inside each configured damage window.
 const POSE_STARTS = {
-  attack1: [0, 18, 56, 120],
-  attack2: [0, 14, 46, 110],
-  attack3: [0, 34, 120, 190],
+  attack1: [0, 38, 110, 178],
+  attack2: [0, 34, 98, 166],
+  attack3: [0, 56, 166, 248],
   dodge: [0, 60, 130, 240],
 };
 
 /**
- * 4방향(옆·정면·뒷면) 1·2·3타 6자세 원화 + 나인솔즈·할로우나이트식 초압축 완급 타이밍:
- * - 1·2타 예비(0→2)는 46~56ms로 과감히 압축해 버튼과 동시에 베기가 터지는 즉발감을 만들고,
- * - 3타는 120ms 짧은 스프링 압축 뒤 전방 일섬 찌르기로 "탓-탓-(숨)-팍!!" 리듬을 완성하며,
+ * 4방향(옆·정면·뒷면) 1·2·3타 6자세 원화 + 묵직하고 자연스러운 검격 완급 타이밍:
+ * - 1·2타 예비(0→2)가 30~40ms씩 여유 있게 이어져,
+ *   칼을 빼고 몸을 실어 휘두르는 원화 동작이 매끄럽게 눈에 들어온다.
+ * - 3타는 166ms 스프링 압축 뒤 전방 관통 찌르기로 묵직하게 마무리한다.
  * - 타격 후 잔심(4)은 followPause로 찰나 각인시킨 뒤 이동 입력으로 즉시 복귀 캔슬된다.
  */
 const SIDE_SIX = {
-  attack1: { frame: 'attack-side6', starts: [0, 12, 32, 56, 114, 185] },
-  attack2: { frame: 'attack2-side6', starts: [0, 10, 26, 46, 106, 165] },
-  attack3: { frame: 'attack3-side6', starts: [0, 24, 68, 120, 184, 248] },
+  attack1: { frame: 'attack-side6', starts: [0, 34, 72, 110, 178, 268] },
+  attack2: { frame: 'attack2-side6', starts: [0, 30, 64, 98, 166, 250] },
+  attack3: { frame: 'attack3-side6', starts: [0, 42, 100, 166, 248, 336] },
 } as const;
 
 /** 정면 6자세: 같은 완급 타이밍을 공유한다. */
@@ -79,8 +80,8 @@ const FRONT_SIX = {
 
 /** 위쪽은 타격 시각을 공유하고 1·2타의 복귀 자세를 다음 입력 가능 시각 전에 보여 준다. */
 const BACK_SIX = {
-  attack1: { frame: 'attack-back6', starts: [0, 12, 32, 56, 114, 155] },
-  attack2: { frame: 'attack2-back6', starts: [0, 12, 30, 46, 106, 144] },
+  attack1: { frame: 'attack-back6', starts: [0, 34, 72, 110, 178, 248] },
+  attack2: { frame: 'attack2-back6', starts: [0, 30, 64, 98, 166, 232] },
   attack3: { frame: 'attack3-back6', starts: SIDE_SIX.attack3.starts },
 } as const;
 

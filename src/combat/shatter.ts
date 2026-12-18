@@ -20,15 +20,15 @@ export const SHATTER = {
   /** 다시 쓸 수 있을 때까지 (내려친 순간부터) */
   cooldownMs: 6000,
   /** 주인공 최대 피해에 곱한다 */
-  damageScale: 2.4,
+  damageScale: 1.5,
   /** 내려치는 자리: 주인공 발에서 바라보는 쪽으로 forward만큼 앞, 바닥 타원 rx × ry */
   forward: 95,
   rx: 150,
   ry: 85,
   /** 보통 적을 밀어내는 힘 */
   push: 520,
-  /** 정예·보스의 노란 게이지를 깎는 양 (연타 파훼 2보다 크다) */
-  staggerDamage: 3,
+  /** 정예·보스의 노란 게이지를 깎는 양 */
+  staggerDamage: 1,
   /** 등딱지를 깨 두는 시간 */
   shellBreakMs: 4000,
   /** 깨는 자리까지 닿는 거리 (자리의 반지름에 더한다) */

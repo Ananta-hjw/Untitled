@@ -489,6 +489,38 @@ export class CombatAudio {
     }
   }
 
+  /** 7단 뇌광 발도 웅크림: 칼집 쇠 걸쇠 클릭('카찰') + 고전압 전격 수렴음('지지직—') */
+  playIaidoCharge(): void {
+    this.vibrate(12);
+    const ctx = this.readyContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // 칼집 코이구치 금속 클릭
+    this.playNoise(ctx, now, 0.022, 5200, 'highpass', 1.1, 0.24);
+    this.playFilteredTone(ctx, now, 'triangle', 3200, 2900, 0.055, 0.12, 5600, 3200);
+    // 고전압 전기가 몸에 모이는 지지직 파형 + 낮은 긴장 울림
+    this.playSweptNoise(ctx, now + 0.015, 0.135, 2200, 6400, 'bandpass', 2.4, 0.16);
+    this.playTone(ctx, now + 0.01, 'sine', 96, 156, 0.14, 0.18);
+  }
+
+  /** 7단 뇌광 발도 돌파: 천둥 굉음('콰앙!!') + 초음속 벼락 파열('쩍!') + 강철 여운 */
+  playIaidoThunder(): void {
+    this.vibrate([24, 18, 42]);
+    const ctx = this.readyContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // 1) 초음속 번개 찢어짐("쩍!")
+    this.playNoise(ctx, now, 0.045, 3800, 'highpass', 0.8, 0.34);
+    this.playSweptNoise(ctx, now + 0.01, 0.24, 5200, 820, 'bandpass', 1.2, 0.26);
+    // 2) 묵직한 천둥 서브 베이스 굉음("콰아앙—!")
+    this.playTone(ctx, now, 'sine', 165, 32, 0.44, 0.42);
+    this.playNoise(ctx, now + 0.02, 0.48, 280, 'lowpass', 0.7, 0.34);
+    // 3) 맑게 울려 퍼지는 발도 강철 공명
+    for (const [freq, dur, gain] of [[1980, 0.42, 0.14], [2970, 0.48, 0.11], [4180, 0.34, 0.07]] as const) {
+      this.playTone(ctx, now + 0.015, 'triangle', freq, freq * 0.992, dur, gain);
+    }
+  }
+
   /** 눈사태·내려찍기·솟는 땅·파쇄 일격 등 묵직한 지면 충격음 */
   playHeavyImpact(heavy = true): void {
     this.vibrate(heavy ? [18, 20, 28] : 14);

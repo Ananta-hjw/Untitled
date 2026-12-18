@@ -164,6 +164,8 @@ export class HeroSprite extends Phaser.GameObjects.Container {
   private hurtRecoilDuration: number = HERO_HURT_FEEL.recoilMs;
   private hurtRecoilDirX = 1;
   private hurtRecoilHeavy = false;
+  /** 7단 뇌광 발도 전용 자세: 웅크림(crouch) → 돌파 잔심(follow) */
+  private iaidoStance: 'none' | 'crouch' | 'follow' = 'none';
 
   constructor(scene: Phaser.Scene) {
     super(scene, 0, 0);
@@ -293,6 +295,18 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     this.applyFrame();
   }
 
+  /** 7단 뇌광 발도 전용 웅크린 발도 자세 / 돌파 잔심 자세 전환. */
+  setIaidoStance(mode: 'none' | 'crouch' | 'follow', facing?: AttackFacing): void {
+    if (facing) {
+      this.attackFacing = facing;
+      this.facing = facing;
+    }
+    if (this.iaidoStance === mode && !facing) return;
+    this.iaidoStance = mode;
+    if (mode !== 'none') this.guarding = false;
+    this.applyFrame();
+  }
+
   setFlipX(flip: boolean): this {
     this.flipX = flip;
     this.applyFrame();
@@ -401,17 +415,47 @@ export class HeroSprite extends Phaser.GameObjects.Container {
 
   private applyFrame(): void {
     const attacking = this.animation.startsWith('attack');
-    const running = !this.guarding && this.animation === 'walk' && this.gait === 'run';
+    const iaido = this.iaidoStance !== 'none' && this.animation !== 'death';
+    const running = !this.guarding && !iaido && this.animation === 'walk' && this.gait === 'run';
     const guardPoseName = this.guardMode === 'deflect' ? parryDeflectFrame(this.facing, this.parryTier) : guardFrame(this.facing);
-    const frame = FRAMES.get(this.guarding ? guardPoseName
+    const iaidoDir = cardinalPoseFacing(this.attackFacing);
+    const iaidoFrameName = iaido
+      ? (iaidoDir === 'down' ? `attack3-front6-${this.iaidoStance === 'crouch' ? 1 : 4}`
+        : iaidoDir === 'up' ? `attack3-back6-${this.iaidoStance === 'crouch' ? 1 : 4}`
+        : `attack3-side6-${this.iaidoStance === 'crouch' ? 1 : 4}`)
+      : undefined;
+    const frame = FRAMES.get(iaidoFrameName
+      ?? (this.guarding ? guardPoseName
       : running ? runFrame(this.facing, this.time)
-        : heroFrame(this.animation, attacking ? this.attackFacing : this.facing, this.time))!;
-    const mirrored = this.guarding ? this.facing.includes('left')
+        : heroFrame(this.animation, attacking ? this.attackFacing : this.facing, this.time)))!;
+    const mirrored = iaido ? this.attackFacing.includes('left')
+      : this.guarding ? this.facing.includes('left')
       : attacking ? this.attackFacing.includes('left')
         : (running || this.animation === 'dodge' || this.animation === 'death') && this.facing.includes('left');
     this.frame = frame;
     let bodyAngle = 0, scaleX = 1, scaleY = 1, offsetX = 0, offsetY = 0;
-    if (this.guarding) {
+    if (iaido) {
+      const side = iaidoDir === 'left' ? -1 : iaidoDir === 'right' ? 1 : 0;
+      if (this.iaidoStance === 'crouch') {
+        // 뇌광 발도 직전: 무릎을 깊게 굽혀 무게중심을 바닥 가까이 낮춘 발도 자세
+        bodyAngle = side * 0.13;
+        scaleX = 1.07;
+        scaleY = 0.85;
+        offsetX = -side * 6;
+        offsetY = 11;
+        this.weaponAlpha = 1;
+        this.attackSwordAngle = -0.22;
+      } else {
+        // 적 뒤편 돌파 직후: 낮게 착지해 칼을 거두는 발도 잔심 자세
+        bodyAngle = side * 0.085;
+        scaleX = 1.03;
+        scaleY = 0.94;
+        offsetX = side * 4;
+        offsetY = 4;
+        this.weaponAlpha = 1;
+        this.attackSwordAngle = 0.12;
+      }
+    } else if (this.guarding) {
       const guardRecoil = this.guardRecoilAt >= 0 ? this.guardTime - this.guardRecoilAt : undefined;
       const gm = guardMotion(this.guardTime, this.facing, guardRecoil, this.guardMode, this.parryTier);
       bodyAngle = gm.bodyAngle;
@@ -475,7 +519,7 @@ export class HeroSprite extends Phaser.GameObjects.Container {
       for (const layer of [this.weaponBack, this.weaponFront, this.supportHand]) layer.setVisible(false);
       return;
     }
-    const attacking = this.animation.startsWith('attack') && !this.guarding;
+    const attacking = (this.animation.startsWith('attack') || this.iaidoStance !== 'none') && !this.guarding;
     this.attackWeaponBehind = attacking && this.attackFacing === 'up';
     for (const part of this.parts) this.bringToTop(part);
     this.supportHand.setVisible(false);

@@ -59,7 +59,7 @@ test('정밀 패링마다 한 단씩 담기고(상한까지), 맞거나 불완�
   system.gain('frost-beetle', 1);
   assert.deepEqual(system.state, { tier: 1, element: 'frost', charged: true });
   assert.equal(log.hud.at(-1).tier, 1);
-  system.gain('slime', 5);
+  system.gain('slime', 9);
   assert.equal(system.state.tier, ABSORB.maxTier, '최대 단수를 넘지 않는다');
   assert.equal(system.banner().elementReady, true);
   assert.equal(system.lose(), true);
@@ -71,28 +71,30 @@ test('정밀 패링마다 한 단씩 담기고(상한까지), 맞거나 불완�
   assert.equal(system.state.tier, 1);
 });
 
-test('3단의 속성은 그 칼질의 첫 적에게 한 번만 실린다', () => {
+test('7단의 속성은 그 칼질의 첫 적에게 한 번만 실리고, consume은 0단으로 소모한다', () => {
   const { system } = setup();
   const a = enemy('slime', 0, 0), b = enemy('slime', 10, 0);
-  system.gain('slime', 2);
-  assert.equal(system.claimElement({ absorb: system.state }, a), false, '3단이 아니면 싣지 않는다');
+  system.gain('slime', 6);
+  assert.equal(system.claimElement({ absorb: system.state }, a), false, '7단이 아니면 싣지 않는다');
   system.gain('slime', 1);
   const trace = { absorb: system.state };
   assert.equal(system.claimElement(trace, a), true);
   assert.equal(system.claimElement(trace, a), true, '같은 적에게는 그 칼질 동안 계속 실린 것으로 본다');
   assert.equal(system.claimElement(trace, b), false);
   assert.equal(system.state.charged, false, '쓰고 나면 속성은 비고');
-  assert.equal(system.state.tier, 3, '단수는 그대로');
-  assert.equal(system.claimElement({ absorb: { tier: 3, element: 'force', charged: true } }, b), false, '칼에 속성이 남아 있지 않으면 싣지 않는다');
+  assert.equal(system.state.tier, 7, '단수는 그대로');
+  assert.equal(system.claimElement({ absorb: { tier: 7, element: 'force', charged: true } }, b), false, '칼에 속성이 남아 있지 않으면 싣지 않는다');
+  system.consume();
+  assert.equal(system.state, NO_ABSORB);
 });
 
 test('서리 일격은 적을 얼리고, 부식 일격은 웅덩이를 남겨 위에 선 적을 갉는다', () => {
   const target = enemy('slime', 300, 300);
   const { system, log } = setup({ enemies: [target] });
-  system.release({ tier: 3, element: 'frost', charged: true }, target, 300, 260, { x: 1, y: 0 }, false, 1000);
-  assert.equal(target.chilledUntil, 1000 + ABSORB.frost.chillMs[3]);
+  system.release({ tier: 7, element: 'frost', charged: true }, target, 300, 260, { x: 1, y: 0 }, false, 1000);
+  assert.equal(target.chilledUntil, 1000 + ABSORB.frost.chillMs[7]);
   assert.deepEqual(log.popups, ['얼어붙음']);
-  assert.match(log.callouts[0], /일격 ◆◆◆$/);
+  assert.match(log.callouts[0], /일격 \(7단\)$/);
   system.release({ tier: 2, element: 'corrosion', charged: true }, target, 300, 260, { x: 1, y: 0 }, false, 1000);
   assert.equal(system.pools.length, 1);
   system.update(1000 + ABSORB.corrosion.tickMs);
@@ -123,12 +125,12 @@ test('되돌린 원거리 공격은 그 방향으로 날아가 경로의 첫 적
   assert.equal(walled.log.dust, 1);
 });
 
-test('3단 속성 방출 폭발(물결 쇄도)과 부식의 집행자 반사탄 갑각 파열 보너스가 동작한다', () => {
+test('7단 속성 방출 폭발(물결 쇄도)과 부식의 집행자 반사탄 갑각 파열 보너스가 동작한다', () => {
   const a = enemy('undying-gardener', 300, 300, 200);
   const b = enemy('pondweed-creeper', 380, 300, 100);
   const { system, log } = setup({ enemies: [a, b] });
-  system.release({ tier: 3, element: 'water', charged: true }, a, 300, 260, { x: 1, y: 0 }, false, 1000, true);
-  assert.match(log.callouts[0], /물결 폭발 ◆◆◆$/);
+  system.release({ tier: 7, element: 'water', charged: true }, a, 300, 260, { x: 1, y: 0 }, false, 1000, true);
+  assert.match(log.callouts[0], /물결 폭발 \(7단\)$/);
   assert.equal(log.damage.length, 2, '전방 물살 충격파로 주변 적까지 함께 맞는다');
   assert.ok(a.character.hp < 200 && b.character.hp < 100);
 

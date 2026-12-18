@@ -141,7 +141,7 @@ test('각 타격 뒤 여섯 방향의 자세를 잠깐 유지하고 명중 구�
     assert.ok(start > combo.hitDelayMs + PLAYER.hitWindowMs);
     assert.ok(start > combo.lungeEndMs);
     assert.ok(combo.intervalMs >= end);
-    assert.equal(ACTION_DURATION[action], [230, 210, 295][stage] + combo.followPauseMs);
+    assert.equal(ACTION_DURATION[action], [345, 325, 412][stage] + combo.followPauseMs);
     for (const facing of ['left', 'right', 'up-left', 'up-right', 'down-left', 'down-right']) {
       const held = heroFrame(action, facing, start);
       for (let elapsed = start; elapsed < end; elapsed += 5) {

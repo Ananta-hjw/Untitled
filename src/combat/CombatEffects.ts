@@ -8,22 +8,22 @@ import { interpolateBlade, type Blade, type BladeSweep } from './blade';
 import type { TrailStyle } from './attackFeel';
 
 const TRAIL_SAMPLE_MS = 10;
-const ATTACK_FADE_MS = 148;
-const SWING_REVEAL_MS = 24;
-const THRUST_FADE_IN_MS = 20;
+const ATTACK_FADE_MS = 155;
+const SWING_REVEAL_MS = 46;
+const THRUST_FADE_IN_MS = 22;
 const GHOST_FADE_MS = 220;
 const POTION_GLOW_MS = 840;
 const POTION_MOTES = 13;
 
 const TRAIL_PALETTE: Record<TrailStyle, { outer: number; outerAlpha: number; inner: number; innerAlpha: number; core: number; ink: number; widthScale: number }> = {
-  stage1: { outer: 0x3b6088, outerAlpha: 0.46, inner: 0xcbe4fa, innerAlpha: 0.72, core: 0xf7fbff, ink: 0x0c1424, widthScale: 1.04 },
-  stage2: { outer: 0x2f5f90, outerAlpha: 0.50, inner: 0xd8eeff, innerAlpha: 0.76, core: 0xffffff, ink: 0x0a1324, widthScale: 1.16 },
-  finisher: { outer: 0xb03a24, outerAlpha: 0.52, inner: 0xffd9a6, innerAlpha: 0.80, core: 0xfffaf0, ink: 0x1c0b0e, widthScale: 1.24 },
-  riposte: { outer: 0x2a76a6, outerAlpha: 0.54, inner: 0xd6f4ff, innerAlpha: 0.82, core: 0xffffff, ink: 0x081726, widthScale: 1.26 },
-  counter: { outer: 0x1a68a4, outerAlpha: 0.58, inner: 0xd8f5ff, innerAlpha: 0.86, core: 0xffffff, ink: 0x071526, widthScale: 1.36 },
-  dash: { outer: 0x246b98, outerAlpha: 0.52, inner: 0xdcf6ff, innerAlpha: 0.82, core: 0xffffff, ink: 0x081626, widthScale: 1.24 },
-  breakFinisher: { outer: 0xc8222a, outerAlpha: 0.62, inner: 0xffda94, innerAlpha: 0.88, core: 0xffffff, ink: 0x1f070c, widthScale: 1.46 },
-  resonance: { outer: 0xc49022, outerAlpha: 0.50, inner: 0xfbe8ad, innerAlpha: 0.80, core: 0xfffef4, ink: 0x1d1508, widthScale: 1.22 },
+  stage1: { outer: 0x3b6088, outerAlpha: 0.40, inner: 0xc8e2f8, innerAlpha: 0.66, core: 0xf7fbff, ink: 0x0c1424, widthScale: 0.88 },
+  stage2: { outer: 0x2f5f90, outerAlpha: 0.44, inner: 0xd6ecff, innerAlpha: 0.70, core: 0xffffff, ink: 0x0a1324, widthScale: 0.96 },
+  finisher: { outer: 0xb03a24, outerAlpha: 0.48, inner: 0xffd9a6, innerAlpha: 0.76, core: 0xfffaf0, ink: 0x1c0b0e, widthScale: 1.06 },
+  riposte: { outer: 0x2a76a6, outerAlpha: 0.50, inner: 0xd6f4ff, innerAlpha: 0.78, core: 0xffffff, ink: 0x081726, widthScale: 1.08 },
+  counter: { outer: 0x1a68a4, outerAlpha: 0.54, inner: 0xd8f5ff, innerAlpha: 0.82, core: 0xffffff, ink: 0x071526, widthScale: 1.16 },
+  dash: { outer: 0x246b98, outerAlpha: 0.48, inner: 0xdcf6ff, innerAlpha: 0.78, core: 0xffffff, ink: 0x081626, widthScale: 1.06 },
+  breakFinisher: { outer: 0xc8222a, outerAlpha: 0.58, inner: 0xffda94, innerAlpha: 0.84, core: 0xffffff, ink: 0x1f070c, widthScale: 1.24 },
+  resonance: { outer: 0xc49022, outerAlpha: 0.46, inner: 0xfbe8ad, innerAlpha: 0.76, core: 0xfffef4, ink: 0x1d1508, widthScale: 1.04 },
 };
 
 export interface AttackEffect {
@@ -226,23 +226,24 @@ export class CombatEffects {
     const centerAngle = Math.atan2(direction.y * VERTICAL_SPEED_RATIO, direction.x);
     const sweepSign = stage === 1 ? -1 : 1;
     const isSpecial = style === 'riposte' || style === 'dash' || style === 'counter';
-    const span = isSpecial ? 3.08 : stage === 1 ? 2.94 : 2.60;
+    const span = isSpecial ? 2.86 : stage === 1 ? 2.68 : 2.38;
     const unfold = Math.min(1, age / SWING_REVEAL_MS);
-    const tear = Math.max(0, Math.min(1, (age - 26) / Math.max(55, totalLife - 26)));
-    const headFrac = 0.34 + 0.66 * (1 - (1 - unfold) * (1 - unfold));
-    const tailFrac = Math.min(headFrac - 0.09, tear * tear * 0.88);
+    const tear = Math.max(0, Math.min(1, (age - 38) / Math.max(60, totalLife - 38)));
+    // 칼이 실제로 위→아래 / 아래→위로 쓸고 지나가며 호가 따라 펼쳐지도록 0.16 → 1.0으로 부드럽게 전개
+    const headFrac = 0.16 + 0.84 * (1 - (1 - unfold) ** 2.2);
+    const tailFrac = Math.min(headFrac - 0.10, tear * tear * 0.88);
     if (headFrac <= tailFrac) return;
 
-    // 1타는 위→아래 대각선 내려베기, 2타는 아래→위 역방향 올려베기 느낌이 나도록 타원 축을 살짝 비튼다.
+    // 1타는 자연스러운 사선 내려베기, 2타는 역방향 올려베기 각도로 칼날 궤적과 자연스럽게 맞춘다.
     const horizontalBias = Math.abs(direction.x);
-    const tilt = (stage === 1 ? 0.22 : -0.24) * horizontalBias * (direction.x < 0 ? -1 : 1);
+    const tilt = (stage === 1 ? 0.14 : -0.16) * horizontalBias * (direction.x < 0 ? -1 : 1);
     const cosTilt = Math.cos(tilt), sinTilt = Math.sin(tilt);
 
-    const radius = (isSpecial ? 136 : stage === 1 ? 128 : 120) * (1 + absorbTier * 0.045);
-    const ySquash = 0.72 + 0.08 * (1 - horizontalBias);
-    const cx = origin.x + direction.x * 22;
-    const cy = origin.y + direction.y * VERTICAL_SPEED_RATIO * 14 + (stage === 1 ? 4 : -4);
-    const startAng = centerAngle - sweepSign * span * 0.54;
+    const radius = (isSpecial ? 114 : stage === 1 ? 105 : 98) * (1 + absorbTier * 0.045);
+    const ySquash = 0.74 + 0.06 * (1 - horizontalBias);
+    const cx = origin.x + direction.x * 14;
+    const cy = origin.y + direction.y * VERTICAL_SPEED_RATIO * 10 + 4;
+    const startAng = centerAngle - sweepSign * span * 0.52;
     const segs = 26;
 
     const pointAt = (frac: number, r: number) => {
@@ -281,34 +282,31 @@ export class CombatEffects {
       target.closePath().fillPath();
     };
 
-    // 0) NORMAL 블렌드 먹선 실루엣: 짙은 먹남색 대담한 초승달 바탕 + 선두 외곽 먹칼선
-    const inkFade = Math.max(0, 1 - tear * 0.82);
-    drawCrescent(ink, 40 * p.widthScale, 3, p.ink, 0.62 * inkFade, 0.74);
-    drawCrescent(ink, 18 * p.widthScale, -12, p.ink, 0.34 * inkFade, 0.62);
+    // 0) NORMAL 블렌드 절제된 수묵 바탕: 검은 스티커처럼 과하지 않게 낮 배경 대비만 또렷이 살린다
+    const inkFade = Math.max(0, 1 - tear * 0.84);
+    drawCrescent(ink, 23 * p.widthScale, 2, p.ink, 0.36 * inkFade, 0.72);
 
-    // 1) ADD 블렌드 스미어 3중 레이어: 넓은 검기 몸통 → 백은 강철 면 → 면도날 백색 칼선
-    drawCrescent(g, 36 * p.widthScale, 4, p.outer, p.outerAlpha, 0.72);
-    drawCrescent(g, 19 * p.widthScale, 6.5, p.inner, p.innerAlpha, 0.78);
-    drawCrescent(g, 5.2 * p.widthScale, 8.5, p.core, 0.94, 0.84);
+    // 1) ADD 블렌드 스미어 3중 레이어: 유려한 검기 몸통 → 백은 강철 면 → 면도날 백색 칼선
+    drawCrescent(g, 25 * p.widthScale, 3, p.outer, p.outerAlpha, 0.72);
+    drawCrescent(g, 13 * p.widthScale, 5, p.inner, p.innerAlpha, 0.78);
+    drawCrescent(g, 3.8 * p.widthScale, 6.5, p.core, 0.90, 0.84);
 
-    // 2) 이중 공명 잔선 + 안쪽 붓결 절단선(바람을 가르는 날카로운 결)
-    const rimAlpha = Math.max(0, (1 - tear) * 0.68);
+    // 2) 외곽 공명 잔선 + 안쪽 바람결 선 2줄
+    const rimAlpha = Math.max(0, (1 - tear) * 0.54);
     if (rimAlpha > 0.06) {
-      g.lineStyle(1.8 * Math.min(1.3, p.widthScale), p.core, rimAlpha).beginPath();
+      g.lineStyle(1.4 * Math.min(1.2, p.widthScale), p.core, rimAlpha).beginPath();
       for (let i = 0; i <= segs; i++) {
         const local = i / segs;
         const frac = tailFrac + (headFrac - tailFrac) * local;
-        const pt = pointAt(frac, radius + 14 + 5 * Math.sin(Math.PI * local));
+        const pt = pointAt(frac, radius + 10 + 3.5 * Math.sin(Math.PI * local));
         if (i === 0) g.moveTo(pt.x, pt.y);
         else g.lineTo(pt.x, pt.y);
       }
       g.strokePath();
 
-      // 안쪽 바람 찢김 선(속도감 있는 3줄 호선)
       for (const [rOff, fStart, fLen, lw, aScale] of [
-        [-14, 0.25, 0.56, 2.1, 0.62],
-        [-28, 0.42, 0.44, 1.4, 0.46],
-        [18, 0.55, 0.34, 1.3, 0.52],
+        [-11, 0.28, 0.52, 1.5, 0.52],
+        [-21, 0.44, 0.40, 1.1, 0.36],
       ] as const) {
         const s0 = tailFrac + (headFrac - tailFrac) * fStart;
         const s1 = Math.min(headFrac, s0 + (headFrac - tailFrac) * fLen);

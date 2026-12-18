@@ -19,7 +19,7 @@ test('능력치는 네 가지(힘·체력·방어력·민첩)이고, 레벨마�
   assert.equal(allocate(alloc, 'vit', 2), null);
 });
 
-test('기본 능력치에서는 원래 수치(치명타 10%·배율 1.6배)와 같고, 올리면 해당 수치만 좋아진다', () => {
+test('기본 능력치에서는 원래 수치(치명타 10%·배율 1.2배)와 같고, 올리면 해당 수치만 좋아진다', () => {
   const base = deriveStats(1, totalStats(zeroStats()));
   assert.equal(base.maxHp, PLAYER.maxHp);
   assert.equal(base.damageMin, PLAYER.damageMin);
@@ -70,9 +70,9 @@ test('상태창은 포인트 하나로 무엇이 얼마나 바뀌는지 보여 �
   assert.equal(statGain(1, stats, 'vit'), `최대 체력 ${PLAYER.maxHp} → ${PLAYER.maxHp + 3} (+3)`);
   assert.equal(statGain(1, stats, 'def'), '받는 피해 100% → 99% (−1%)');
   assert.equal(statGain(1, totalStats(zeroStats(), { def: 80 }), 'def'), '받는 피해 이미 최대 감소(20%)');
-  assert.equal(statGain(1, stats, 'dex'), '치명타 10% → 10.5%, 배율 160% → 161%\n회피 대기 100% → 99.5%');
-  assert.match(statGain(1, totalStats(zeroStats(), { dex: 180 }), 'dex'), /치명타 이미 최대\(100%\), 배율 340% → 341%\n회피 대기 최대\(−30%\)/);
-  assert.match(statGain(1, totalStats(zeroStats(), { dex: 100 }), 'dex'), /치명타 60% → 60\.5%, 배율 260% → 261%\n회피 대기 최대\(−30%\)/);
+  assert.equal(statGain(1, stats, 'dex'), '치명타 10% → 10.5%, 배율 120% → 121%\n회피 대기 100% → 99.5%');
+  assert.match(statGain(1, totalStats(zeroStats(), { dex: 180 }), 'dex'), /치명타 이미 최대\(100%\), 배율 300% → 301%\n회피 대기 최대\(−30%\)/);
+  assert.match(statGain(1, totalStats(zeroStats(), { dex: 100 }), 'dex'), /치명타 60% → 60\.5%, 배율 220% → 221%\n회피 대기 최대\(−30%\)/);
   assert.equal(statCardDetail(1, stats, 'dex').rows.length, 3);
   assert.equal(statCardDetail(1, stats, 'def').rows[0].value, '100% → 99%');
 });

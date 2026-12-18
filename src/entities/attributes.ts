@@ -57,7 +57,7 @@ export interface DerivedStats {
   dodgeCooldown: number;
   /** 치명타 확률 (0~1, 기본 10% + 민첩 보너스) */
   critChance: number;
-  /** 치명타 피해 배율 (기본 1.6배 + 민첩 보너스) */
+  /** 치명타 피해 배율 (기본 1.2배 + 민첩 보너스) */
   critDamage: number;
 }
 

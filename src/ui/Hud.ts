@@ -368,9 +368,13 @@ export class Hud {
 
     const subParts: string[] = [];
     if (info.absorb && info.absorb.tier > 0) {
-      const filled = '◆'.repeat(info.absorb.tier);
-      const empty = '◇'.repeat(Math.max(0, info.absorb.maxTier - info.absorb.tier));
-      subParts.push(`${info.absorb.name} ${filled}${empty}${info.absorb.elementReady ? ' · 속성 준비' : ''}`);
+      if (info.absorb.tier >= info.absorb.maxTier) {
+        subParts.push(`${info.absorb.name} ${info.absorb.tier}/${info.absorb.maxTier} · 기절 시 발도 가능!`);
+      } else {
+        const filled = '◆'.repeat(info.absorb.tier);
+        const empty = '◇'.repeat(Math.max(0, info.absorb.maxTier - info.absorb.tier));
+        subParts.push(`${info.absorb.name} ${filled}${empty} (${info.absorb.tier}/${info.absorb.maxTier})`);
+      }
     }
     if (info.chips?.length) {
       for (const chip of info.chips) subParts.push(chip.label);
@@ -463,33 +467,37 @@ export class Hud {
       return;
     }
 
+    const full = info.tier >= info.maxTier;
     const mult = `${info.damageScale.toFixed(info.damageScale % 1 === 0 ? 0 : 2).replace(/0$/, '')}×`;
-    const suffix = info.elementReady ? ' · 속성' : ` · ${mult}`;
-    this.absorbLabel.setColor(info.textColor).setText(`${info.name}${suffix}`);
+    const suffix = full ? ` · ${mult} 발도` : ` · ${mult}`;
+    this.absorbLabel.setColor(full ? '#fff28c' : info.textColor).setText(`${info.name}${suffix}`);
 
-    const pipsW = info.maxTier * 14 + 4;
+    const step = info.maxTier > 4 ? 11 : 14;
+    const pipsW = info.maxTier * step + 4;
     const textX = 10 + pipsW + 4;
     this.absorbLabel.setX(textX);
     const w = Math.ceil(textX + this.absorbLabel.width + 12);
     const h = 26;
 
     const g = this.absorbBg.clear();
-    g.fillStyle(0x0a111d, 0.86).fillRoundedRect(0, -h / 2, w, h, 8);
-    g.lineStyle(info.elementReady ? 1.8 : 1.3, info.color, info.elementReady ? 0.96 : 0.78).strokeRoundedRect(0, -h / 2, w, h, 8);
-    // 3단 다이아몬드 핍
+    const borderColor = full ? 0xffdf4a : info.color;
+    g.fillStyle(0x0a111d, full ? 0.94 : 0.86).fillRoundedRect(0, -h / 2, w, h, 8);
+    g.lineStyle(full ? 2 : 1.3, borderColor, full ? 1 : 0.78).strokeRoundedRect(0, -h / 2, w, h, 8);
+    // 단수 다이아몬드 핍 (최대 7단까지 깔끔히 정렬)
+    const r = info.maxTier > 4 ? 4 : 5;
     for (let i = 0; i < info.maxTier; i++) {
-      const cx = 14 + i * 14;
+      const cx = 13 + i * step;
       const pts = [
-        new Phaser.Math.Vector2(cx, -5),
-        new Phaser.Math.Vector2(cx + 5, 0),
-        new Phaser.Math.Vector2(cx, 5),
-        new Phaser.Math.Vector2(cx - 5, 0),
+        new Phaser.Math.Vector2(cx, -r),
+        new Phaser.Math.Vector2(cx + r, 0),
+        new Phaser.Math.Vector2(cx, r),
+        new Phaser.Math.Vector2(cx - r, 0),
       ];
       if (i < info.tier) {
-        g.fillStyle(info.color, 1).fillPoints(pts, true);
-        g.fillStyle(0xffffff, 0.55).fillCircle(cx, -1, 1.5);
+        g.fillStyle(full ? 0xffe45e : info.color, 1).fillPoints(pts, true);
+        g.fillStyle(0xffffff, 0.6).fillCircle(cx, -1, 1.3);
       } else {
-        g.lineStyle(1.3, 0x62738c, 0.8).strokePoints(pts, true);
+        g.lineStyle(1.2, 0x62738c, 0.8).strokePoints(pts, true);
       }
     }
 

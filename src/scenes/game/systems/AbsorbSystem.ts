@@ -102,6 +102,12 @@ export class AbsorbSystem {
     return lost;
   }
 
+  /** 7단 발도 일격 발동 시 모아 둔 기운을 전부 소모해 0단으로 되돌린다. */
+  consume(): void {
+    this.state = NO_ABSORB;
+    this.syncHud();
+  }
+
   /** 패링 알림 띠에 보일 담긴 힘 */
   banner() {
     const active = this.active;
@@ -142,9 +148,9 @@ export class AbsorbSystem {
    */
   release(absorbed: AbsorbState, enemy: Enemy, x: number, y: number, direction: Point, died: boolean, now: number, burst = false): void {
     const host = this.host, c = enemy.character, look = ABSORB_LOOK[absorbed.element];
-    host.callout(`${look.name} ${burst ? '폭발' : '일격'} ${'◆'.repeat(absorbed.tier)}`, { color: look.text, stroke: '#14202a', scale: (burst ? 1.38 : 1.3) + absorbed.tier * 0.06 });
-    host.impacts.screenFlash(look.color, (burst ? 0.14 : 0.1) + absorbed.tier * 0.03, burst ? 200 : 160);
-    host.impacts.parryBurst(x, y, direction.x, direction.y, absorbed.tier >= 3 ? 'chainBreak' : 'perfect', absorbed.tier, now, c.y + 2);
+    host.callout(`${look.name} ${burst ? '폭발' : '일격'} (${absorbed.tier}단)`, { color: look.text, stroke: '#14202a', scale: Math.min(1.52, (burst ? 1.38 : 1.3) + absorbed.tier * 0.03) });
+    host.impacts.screenFlash(look.color, Math.min(0.32, (burst ? 0.14 : 0.1) + absorbed.tier * 0.025), burst ? 200 : 160);
+    host.impacts.parryBurst(x, y, direction.x, direction.y, absorbed.tier >= ABSORB.maxTier ? 'chainBreak' : 'perfect', Math.min(3, Math.ceil(absorbed.tier / 2)), now, c.y + 2);
     if (absorbed.element === 'frost' && !died) {
       enemy.chill(now + ABSORB.frost.chillMs[absorbed.tier], ABSORB.frost.speedScale, ABSORB.frost.windupScale);
       host.popup(c.x, c.y - 165, '얼어붙음', look.text);
@@ -268,21 +274,36 @@ export class AbsorbSystem {
       const blade = { base: drawn.base, tip: { x: drawn.base.x + (drawn.tip.x - drawn.base.x) * reach, y: drawn.base.y + (drawn.tip.y - drawn.base.y) * reach } };
       const pulse = 0.55 + 0.25 * Math.sin(time / 70);
       glow.setDepth(hero.y + 6);
+      const full = held.tier >= ABSORB.maxTier;
+      const auraColor = full ? 0xffe45e : look.color;
       // 칼을 뽑은 동안(공격·막기)은 칼날이 빛난다.
       if (Math.hypot(blade.tip.x - blade.base.x, blade.tip.y - blade.base.y) > 10) {
-        glow.lineStyle(10 + held.tier * 4, look.color, 0.22 * pulse).lineBetween(blade.base.x, blade.base.y, blade.tip.x, blade.tip.y);
-        glow.lineStyle(3 + held.tier, look.color, 0.85).lineBetween(blade.base.x, blade.base.y, blade.tip.x, blade.tip.y);
+        glow.lineStyle(10 + Math.min(16, held.tier * 2.4), auraColor, (full ? 0.34 : 0.22) * pulse).lineBetween(blade.base.x, blade.base.y, blade.tip.x, blade.tip.y);
+        glow.lineStyle(3 + Math.min(4, held.tier * 0.6), auraColor, full ? 0.96 : 0.85).lineBetween(blade.base.x, blade.base.y, blade.tip.x, blade.tip.y);
       }
-      const ring = 1 + 0.06 * Math.sin(time / 120);
-      // 3단이고 속성을 아직 싣지 않았으면 고리가 또렷하고, 그 밖에는 흐리다.
-      const charge = elementReady(held) ? 1 : 0.4;
-      glow.lineStyle(2 + held.tier, look.color, 0.7 * charge).strokeEllipse(hero.x, hero.y, 96 * ring, 32 * ring);
-      glow.fillStyle(look.color, 0.12 * pulse).fillEllipse(hero.x, hero.y, 96 * ring, 32 * ring);
-      // 단수만큼의 마름모는 이름 위에 띄운다(발밑은 바위·풀에 가려진다).
+      const ring = 1 + 0.06 * Math.sin(time / (full ? 70 : 120));
+      // 7단 발도 준비 시 황금 전격 고리가 강하게 맥동한다.
+      const charge = full || elementReady(held) ? 1 : 0.45;
+      glow.lineStyle(2 + Math.min(3.5, held.tier * 0.5), auraColor, (full ? 0.92 : 0.7) * charge).strokeEllipse(hero.x, hero.y, 96 * ring, 32 * ring);
+      glow.fillStyle(auraColor, (full ? 0.2 : 0.12) * pulse).fillEllipse(hero.x, hero.y, 96 * ring, 32 * ring);
+      // 7단 도달 시 발밑에 치지직 튀는 미니 전격 지그재그
+      if (full) {
+        const phase = Math.floor(time / 55);
+        for (let b = 0; b < 3; b++) {
+          const a = (phase * 1.9 + b * 2.1) % (Math.PI * 2);
+          const x0 = hero.x + Math.cos(a) * 34, y0 = hero.y + Math.sin(a) * 12;
+          const xm = hero.x + Math.cos(a + 0.35) * 48, ym = hero.y - 26 + Math.sin(a) * 14;
+          const x1 = hero.x + Math.cos(a - 0.15) * 28, y1 = hero.y - 54 + Math.sin(a) * 10;
+          glow.lineStyle(2.2, 0xfff6b0, 0.85).lineBetween(x0, y0, xm, ym);
+          glow.lineStyle(1.6, 0x8ceeff, 0.78).lineBetween(xm, ym, x1, y1);
+        }
+      }
+      // 단수만큼의 마름모는 이름 위에 띄운다(최대 7단까지 깔끔하게 간격 13px).
+      const pipStep = held.tier > 4 ? 13 : 16;
       for (let i = 0; i < held.tier; i++) {
-        const px = hero.x + (i - (held.tier - 1) / 2) * 18, py = hero.y - 236;
-        glow.fillStyle(look.color, 0.95).fillPoints([
-          { x: px, y: py - 6 }, { x: px + 5, y: py }, { x: px, y: py + 6 }, { x: px - 5, y: py },
+        const px = hero.x + (i - (held.tier - 1) / 2) * pipStep, py = hero.y - 236;
+        glow.fillStyle(full ? 0xffe45e : look.color, 0.95).fillPoints([
+          { x: px, y: py - 5 }, { x: px + 4.5, y: py }, { x: px, y: py + 5 }, { x: px - 4.5, y: py },
         ], true);
       }
     }

@@ -44,9 +44,9 @@ export const PLAYER = {
    *  - lungeStartMs / lungeEndMs: 전진 구간(공격 시작 기준)
    */
   combo: [
-    { intervalMs: 235, followPauseAtMs: 120, followPauseMs: 62, hitDelayMs: 58, damage: 1, knockback: 0.7, lungeDistance: 22, lungeStartMs: 28, lungeEndMs: 112 },
-    { intervalMs: 220, followPauseAtMs: 110, followPauseMs: 58, hitDelayMs: 48, damage: 1.15, knockback: 0.85, lungeDistance: 28, lungeStartMs: 22, lungeEndMs: 102 },
-    { intervalMs: 390, followPauseAtMs: 190, followPauseMs: 95, hitDelayMs: 122, damage: 1.3, knockback: 1.75, lungeDistance: 62, lungeStartMs: 74, lungeEndMs: 178 },
+    { intervalMs: 365, followPauseAtMs: 184, followPauseMs: 85, hitDelayMs: 112, damage: 1, knockback: 0.7, lungeDistance: 26, lungeStartMs: 50, lungeEndMs: 172 },
+    { intervalMs: 345, followPauseAtMs: 172, followPauseMs: 80, hitDelayMs: 100, damage: 1.15, knockback: 0.85, lungeDistance: 32, lungeStartMs: 42, lungeEndMs: 160 },
+    { intervalMs: 530, followPauseAtMs: 256, followPauseMs: 118, hitDelayMs: 168, damage: 1.3, knockback: 1.75, lungeDistance: 64, lungeStartMs: 96, lungeEndMs: 238 },
   ],
   /** 이 시간 안에 다음 공격을 이어야 콤보가 유지된다 (이전 공격이 끝난 뒤부터) */
   comboWindowMs: 380,
@@ -251,9 +251,9 @@ export const HIT_FEEL = {
   hurtHitStopMs: 60,
   /** 보스 강타·큰 피해(최대 체력 15% 이상) 피격 시 더 묵직한 정지 */
   hurtHeavyHitStopMs: 92,
-  /** 치명타 확률(기본 10%)과 기본 치명타 피해 배율(160%, 반격에는 치명타가 붙지 않는다) */
+  /** 치명타 확률(기본 10%)과 기본 치명타 피해 배율(120%, 반격에는 치명타가 붙지 않는다) */
   critChance: 0.1,
-  critDamage: 1.6,
+  critDamage: 1.2,
   /** 화면 흔들림: [길이(ms), 세기]. 묵직하게, 하지만 화면이 어지럽지 않게 짧게 */
   shake: {
     normal: [55, 0.0042],
@@ -343,7 +343,8 @@ export const STYLE_COMBAT = {
   /** 태세 붕괴(기절) 적에게 브레이크 일섬(처형 일격)이 발동하는 땅 위 거리(px) */
   breakFinisherRange: 235,
   /** 브레이크 일섬 피해 배율과 보너스 공명 조각(구슬 하나 = 3조각, 일섬은 1조각) */
-  breakFinisherDamageScale: 2.8,
+  /** 브레이크 일섬 기본(0~3단) 즉시 피해 배율 (단수별 계산은 combat/absorb.ts breakFinisherDamageScale) */
+  breakFinisherDamageScale: 1.2,
   breakFinisherResonanceParts: 1,
   breakFinisherZoomPeak: 1.095,
   breakFinisherSlowMs: 165,
@@ -400,7 +401,7 @@ export const PROGRESSION = {
  *  - 체력(VIT): 최대 체력 +hpPerVit (+3)
  *  - 방어력(DEF): 포인트당 받는 피해 −defensePerDef(−1%), 최대 −80%(받는 피해 최소 minDamageTaken = 20%, 최종 피해 최소 1)
  *  - 민첩(DEX): 치명타 확률 +critPerDex (기본 10%에서 시작, 최대 100%),
- *               치명타 배율 +critDamagePerDex (기본 1.6배에서 시작),
+ *               치명타 배율 +critDamagePerDex (기본 1.2배에서 시작),
  *               회피 재사용 대기 −dodgePerDex (1 − dodgePerDex × 초과분 배, 최소 minDodgeScale, 즉 최대 30% 감소)
  */
 export const ATTRIBUTES = {
