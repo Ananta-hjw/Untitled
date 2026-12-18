@@ -13,6 +13,7 @@ import { MIST_HOLDOUT_ENCOUNTER, HOLDOUT_RELOAD_MS } from '../src/scenes/game/en
 import { SPRING_HOLDOUT_ENCOUNTER } from '../src/scenes/game/encounters/SpringHoldout.ts';
 import { BRAM_DUEL_ENCOUNTER } from '../src/scenes/game/encounters/BramDuel.ts';
 import { FROST_MANE_ENCOUNTER } from '../src/scenes/game/encounters/FrostMane.ts';
+import { LOTUS_MOTHER_ENCOUNTER } from '../src/scenes/game/encounters/LotusMother.ts';
 import { SPRING_WAVES, SPRING_WAVE_GAP_MS } from '../src/story/chapterThreeSides.ts';
 import { SPRING_ARENA } from '../src/world/pondBackwood.ts';
 import { BEAR_ARENA, DUEL_ARENA, FOOD_CART } from '../src/world/frostRidgeRoad.ts';
@@ -75,8 +76,9 @@ test('지금 맵에 등록된 사건만 등록 순서대로 부르고, 적의 �
   assert.equal(runner.get(b), undefined);
 });
 
-test('습격 무리는 로웬 두 맵, 진흙 아가리는 늪, 정원지기는 연못골, 두 버티기는 안개섬과 뒷숲, 브람과의 결투는 고갯길과 야영지와 역참, 서리갈기 곰은 고갯길에 등록된다', () => {
-  assert.deepEqual(Object.keys(MAP_ENCOUNTERS).sort(), ['blizzard-pass', 'frost-ridge-road', 'jaeneomi-station', 'mist-island', 'pond-backwood', 'pond-village', 'reed-swamp', 'refugee-camp', 'village', 'village-north']);
+test('습격 무리는 로웬 두 맵, 진흙 아가리는 늪, 정원지기는 연못골, 두 버티기는 안개섬과 뒷숲, 브람과의 결투는 고갯길과 야영지와 역참, 서리갈기 곰은 고갯길, 수련 어미는 샘의 근원에 등록된다', () => {
+  assert.deepEqual(Object.keys(MAP_ENCOUNTERS).sort(), ['blizzard-pass', 'frost-ridge-road', 'jaeneomi-station', 'mist-island', 'pond-backwood', 'pond-village', 'reed-swamp', 'refugee-camp', 'spring-source', 'village', 'village-north']);
+  assert.deepEqual(MAP_ENCOUNTERS['spring-source'], [LOTUS_MOTHER_ENCOUNTER]);
   assert.deepEqual(MAP_ENCOUNTERS['frost-ridge-road'], [BRAM_DUEL_ENCOUNTER, FROST_MANE_ENCOUNTER]);
   assert.deepEqual(MAP_ENCOUNTERS['refugee-camp'], [BRAM_DUEL_ENCOUNTER]);
   assert.deepEqual(MAP_ENCOUNTERS['jaeneomi-station'], [BRAM_DUEL_ENCOUNTER]);

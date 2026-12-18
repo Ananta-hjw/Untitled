@@ -118,12 +118,15 @@ export type MistIslandPropId = 'shrine' | 'bell-gantry' | 'rope-post' | 'lantern
 export type WillowObjectId = 'willow-station' | 'willow-inn' | 'willow-store' | 'willow-dona-house' | 'willow-house' | 'willow-tree';
 /** 순례자 길의 옛 역참 터 소품 (world/pilgrimRoad.ts, src/assets/maps/pilgrim-road) */
 export type PilgrimRoadPropId = 'pilgrim-ruined-wall-a' | 'pilgrim-ruined-wall-b' | 'pilgrim-station-remnant';
+/** 하얀 샘 치유원의 소품 (5장, world/whiteSpringHospice.ts; 그림은 src/assets/chapter4/white-spring/) */
+export type WhiteSpringPropId = 'white-spring-infirmary' | 'white-spring-bed' | 'white-spring-lily-relief' | 'white-spring-linen-basket'
+  | 'white-spring-privacy-screen' | 'white-spring-bedside-table';
 export type FoundryPropId = 'collapsed-kiln' | 'song-wall' | 'mold-1' | 'mold-2' | 'mold-3' | 'ford-beast-tracks' | 'sia-thread-rock';
 
 export interface VillageProp {
   frame: 'oak' | 'pine' | 'boulders' | 'shrub' | 'rock' | 'flowers' | 'sign' | 'stump' | 'dead-tree' | 'cliff-straight' | 'cliff-corner' | 'stone-shelter'
     | 'jaeneomi-apothecary' | 'white-flower-stone' | 'ashen-willow-stump' | 'shortcut-brush' | 'shortcut-log-bridge' | 'rope-ladder' | 'ferry-back-gate' | 'swamp-hinged-deck' | 'cracked-wall'
-    | FerryObjectId | FerryInteriorPropId | FoundryPropId | MistIslandPropId | WillowObjectId | PilgrimRoadPropId;
+    | FerryObjectId | FerryInteriorPropId | FoundryPropId | MistIslandPropId | WillowObjectId | PilgrimRoadPropId | WhiteSpringPropId;
   texture?: string;
   x: number;
   y: number;

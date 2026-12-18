@@ -6,9 +6,14 @@ import {
   parseCompanion, postPlan, type ArenaPost, type CompanionId,
 } from '../../../entities/companion';
 import { Npc, type NpcCombatActs } from '../../../entities/Npc';
-import type { NpcCombatAlly } from '../../../entities/npcCombat';
+import { isPacifist, type NpcCombatAlly } from '../../../entities/npcCombat';
 import type { SaveStorage } from '../../../entities/saveData';
 import type { WalkArea } from '../../../world/walkArea';
+
+/** 치지 않는 손님(미렐)이 싸움 중에도 주인공에게서 이만큼 안에 머문다(더 멀면 먼저 따라간다) */
+const PACIFIST_STAY = 300;
+/** 지킬 자리가 있는 치지 않는 손님은 그 자리에서 이만큼 안에 서 있을 때만 기도한다(멀면 먼저 자리로 걸어간다) */
+const PACIFIST_AT_POST = 90;
 
 /** 동료가 장면에서 읽는 것 (모두 지금 값: 결계가 서면 걷는 땅도 바뀐다) */
 export interface CompanionHost {
@@ -168,14 +173,21 @@ export class CompanionSystem {
     const rawFocus = this.focusOn && time < this.focusOn.until && this.focusOn.enemy.character.alive ? this.focusOn.enemy : undefined;
     const focus = rawFocus && (fightsBosses || (!rawFocus.boss && !rawFocus.midBoss)) ? rawFocus : undefined;
     if (!focus) this.focusOn = undefined;
+    // 치지 않는 손님(미렐)은 보스까지 모든 적을 '싸움이 났다'는 표시로만 보고(치지 않는다), 주인공 곁의 싸움을 알아채면
+    // 그 자리에서 정화와 장막을 건다. 지킬 자리가 없을 때 주인공이 멀어지면 먼저 따라간다.
+    const pacifist = !!this.id && isPacifist(COMPANIONS[this.id].skin);
     const targets = frame.enemies.map((e, id) => {
       const enemy = { x: e.character.x, y: e.character.y, alive: e.character.alive && e.state !== 'dead' && !e.untouchable, boss: e.boss || !!e.midBoss };
-      const ok = post ? canEngageFromPost(enemy, post, fightsBosses) : canEngage(enemy, hero, fightsBosses);
+      const ok = pacifist ? enemy.alive && Math.hypot(enemy.x - hero.x, enemy.y - hero.y) <= COMPANION.leash
+        : post ? canEngageFromPost(enemy, post, fightsBosses) : canEngage(enemy, hero, fightsBosses);
       return { id, x: e.character.x, y: e.character.y, alive: ok && (!focus || e === focus), attacking: e.state === 'windup' };
     });
-    const near = targets.some((t) => t.alive && Math.hypot(t.x - c.x, t.y - c.y) <= NPC_COMBAT.engageRadius);
+    const near = pacifist
+      ? targets.some(t => t.alive) && (post ? Math.hypot(post.x - c.x, post.y - c.y) <= PACIFIST_AT_POST
+        : Math.hypot(hero.x - c.x, hero.y - c.y) <= PACIFIST_STAY)
+      : targets.some((t) => t.alive && Math.hypot(t.x - c.x, t.y - c.y) <= NPC_COMBAT.engageRadius);
     const area = this.host.walkArea;
-    if (near || c.fighting) {
+    if (near || c.fighting || c.exhausted(time)) {
       c.updateCombat(time, dt, targets, area, (x, y) => this.host.canStand(x, y), frame.acts(c, (enemy) => enemy === focus), frame.allies());
       return;
     }

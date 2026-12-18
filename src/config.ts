@@ -138,6 +138,18 @@ export const NPC_COMBAT = {
       taunt: { range: 380, windupMs: 450, cooldownMs: 12000, durationMs: 4500 },
       intercept: { range: 280, cooldownMs: 16000 },
     },
+    /**
+     * 미렐(5장 메인 2, 흰 꽃의 치유사): 보조 유형이지만 직접 치지도 쏘지도 않고(pacifist), 축복 대신 미렐만의 기술을 쓴다.
+     * 체력은 채우지 않는다(회복은 물약 병·치유소·쉼터로만). engageRadius는 싸움이 났다고 알아채는 거리다(다가가지 않는다).
+     *  - cleanse 흰 꽃 정화: range 안의 아군(주인공 먼저)에게 걸린 둔화와 잿빛 반점을 windupMs 뒤 지운다(cooldownMs마다).
+     *  - ward 생명의 장막: 싸우는 중 range 안의 주인공에게 windupMs 동안 기도해, lastMs 동안 다음 일격 하나를 막는 막을 건다.
+     *    건 뒤에는 exhaustMs 동안 무릎을 꿇고 숨을 고르며 아무것도 하지 않는다(고갈).
+     */
+    mirel: {
+      hp: 90, damage: 0, style: 'support', pacifist: true, engageRadius: 700,
+      cleanse: { range: 520, windupMs: 520, cooldownMs: 7000 },
+      ward: { range: 520, windupMs: 900, cooldownMs: 24000, lastMs: 14000, exhaustMs: 3200 },
+    },
   },
 } as const;
 

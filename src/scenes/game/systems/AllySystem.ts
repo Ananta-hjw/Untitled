@@ -38,6 +38,10 @@ export interface AllyHost {
   strike(npc: Npc, enemy: Enemy, damage: number, time: number, push?: number): void;
   popup(x: number, y: number, text: string, color: string): void;
   dust(x: number, y: number, count: number, time: number, spread: number): void;
+  /** 주인공에게 둔화나 잿빛 반점이 걸려 있는가 (미렐의 흰 꽃 정화가 지운다) */
+  heroAfflicted(now: number): boolean;
+  /** 주인공의 둔화와 잿빛 반점을 지운다 */
+  cleanseHero(): void;
 }
 
 /** 카야가 싸우며 놓는 덫은 셋까지(밭고랑의 덫 자리는 세지 않는다) */
@@ -54,6 +58,8 @@ export class AllySystem {
   readonly boundUntil = new Map<Enemy, number>();
   /** 주인공이 축복받은 동안의 끝 시각 */
   blessUntil = 0;
+  /** 주인공에게 걸린 생명의 장막(미렐)이 사라지는 시각. 일격 하나를 막으면 바로 사라진다(consumeWard). */
+  wardUntil = 0;
   /** 호통(브람)에 시선이 끌린 적: 누구를 노리는지와 풀리는 게임 시각 */
   readonly taunts = new Map<Enemy, { npc: Npc; until: number }>();
   private shotGraphics?: Phaser.GameObjects.Graphics;
@@ -72,6 +78,16 @@ export class AllySystem {
 
   /** 주인공이 지금 축복받고 있는가 (주는 피해 +10%, 받는 피해 -10%) */
   heroBlessed(now: number): boolean { return now < this.blessUntil; }
+
+  /** 주인공에게 생명의 장막이 걸려 있는가 */
+  heroWarded(now: number): boolean { return now < this.wardUntil; }
+
+  /** 장막이 걸려 있으면 일격 하나를 막고 사라진다: 막았으면 true (장면의 onEnemyStrike가 맞기 직전에 묻는다) */
+  consumeWard(now: number): boolean {
+    if (!this.heroWarded(now)) return false;
+    this.wardUntil = 0;
+    return true;
+  }
 
   /** 이 적이 지금 덫에 묶여 있는가 */
   trapBound(enemy: Enemy, now: number): boolean { return (this.boundUntil.get(enemy) ?? 0) > now; }
@@ -114,6 +130,22 @@ export class AllySystem {
         this.taunts.set(enemy, { npc, until: time + durationMs });
         this.host.popup(npc.x, npc.y - 200, '호통!', '#ffb47a');
       },
+      // 흰 꽃 정화(미렐): 둔화와 잿빛 반점을 지운다. 아군 사람에게는 둔화가 걸리지 않아 주인공만 받는다.
+      cleanse: (allyId) => {
+        const p = this.host.hero;
+        if (allyId !== 0 || !p.alive || !this.host.heroAfflicted(time)) return;
+        this.host.cleanseHero();
+        this.host.popup(p.x, p.y - 200, '흰 꽃 정화', '#f4f0ff');
+        this.host.dust(p.x, p.y, 5, time, 50);
+      },
+      // 생명의 장막(미렐): 주인공에게 lastMs 동안 일격 하나를 막는 막을 건다.
+      ward: (allyId, lastMs) => {
+        const p = this.host.hero;
+        if (allyId !== 0 || !p.alive) return;
+        this.wardUntil = time + lastMs;
+        this.host.popup(p.x, p.y - 200, '생명의 장막', '#fff6e0');
+        this.host.popup(npc.x, npc.y - 190, '…하아', '#d9d2e9');
+      },
     };
   }
 
@@ -132,7 +164,7 @@ export class AllySystem {
   allies(now: number): NpcCombatAlly[] {
     const p = this.host.hero;
     return [
-      { id: 0, x: p.x, y: p.y, alive: p.alive, blessed: this.heroBlessed(now) },
+      { id: 0, x: p.x, y: p.y, alive: p.alive, blessed: this.heroBlessed(now), afflicted: this.host.heroAfflicted(now), warded: this.heroWarded(now) },
       ...this.host.allyNpcs().map((n, i) => ({ id: i + 1, x: n.x, y: n.y, alive: n.canFight, blessed: n.blessed(now) })),
     ];
   }
@@ -301,6 +333,12 @@ export class AllySystem {
     };
     const p = this.host.hero;
     if (this.heroBlessed(now) && p.alive) ring(p.x, p.y, 96);
+    // 생명의 장막: 주인공 둘레에 흰 꽃잎빛 막이 숨 쉬듯 감돈다.
+    if (this.heroWarded(now) && p.alive) {
+      const pulse = 0.65 + 0.25 * Math.sin(now / 260);
+      g.fillStyle(0xfffbf0, 0.1 * pulse).fillEllipse(p.x, p.y - 70, 150, 190);
+      g.lineStyle(3, 0xfff6e0, 0.75 * pulse).strokeEllipse(p.x, p.y - 70, 150, 190);
+    }
     for (const npc of this.host.allyNpcs()) if (npc.blessed(now)) ring(npc.x, npc.y, 86);
   }
 }

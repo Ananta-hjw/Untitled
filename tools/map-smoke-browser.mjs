@@ -92,6 +92,15 @@ const SCENARIOS = [
   ['서리 수레 갈림길', mainAt('frost-cart', 10), ['white-spring-fork', 'blizzard-pass']],
   ['서리 수레 끝', mainsThrough('frost-cart'), ['white-spring-fork', 'blizzard-pass']],
   ['서리 수레 끝 약방', mainsThrough('frost-cart'), ['in-jaeneomi-apothecary', 'jaeneomi-station']],
+  ['백합의 문 이정표', mainAt('lily-gate', 0), ['white-spring-fork', 'lily-pilgrim-road']],
+  ['백합의 문 순례 수레', mainAt('lily-gate', 1), ['lily-pilgrim-road', 'white-spring-fork']],
+  ['백합의 문 문지기', mainAt('lily-gate', 3), ['white-spring-town', 'white-spring-hospice']],
+  ['백합의 문 치유', mainAt('lily-gate', 4), ['white-spring-hospice', 'white-spring-town']],
+  ['백합의 문 끝', mainAt('clouded-spring', 0), ['white-spring-town', 'white-spring-hospice', 'lily-pilgrim-road']],
+  ['흐려진 샘 흐린 물', mainAt('clouded-spring', 1), ['white-spring-hospice', 'spring-source']],
+  ['흐려진 샘 근원', mainAt('clouded-spring', 3), ['spring-source', 'white-spring-hospice']],
+  ['흐려진 샘 수련 어미', mainAt('clouded-spring', 7), ['spring-source']],
+  ['흐려진 샘 끝', mainsThrough('clouded-spring'), ['spring-source', 'white-spring-hospice', 'white-spring-town']],
 ];
 
 // ---------------------------------------------------------------- 지문

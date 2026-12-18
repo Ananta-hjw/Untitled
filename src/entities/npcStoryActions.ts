@@ -46,6 +46,8 @@ import innRiverUrl from '../assets/characters/fog-innkeeper/river-wake.webp?url'
 import innRiverData from '../assets/characters/fog-innkeeper/river-wake-frames.json';
 import fisherDaughterUrl from '../assets/characters/fisher-daughter/testimony.webp?url';
 import fisherDaughterData from '../assets/characters/fisher-daughter/testimony-frames.json';
+import mirelTreatUrl from '../assets/chapter4/mirel/treat-patient.webp?url';
+import mirelTreat from '../assets/chapter4/mirel/treat-patient-frames.json';
 import magdaTreatmentUrl from '../assets/characters/magda/tend-patient.webp?url';
 import magdaTreatment from '../assets/characters/magda/tend-patient-frames.json';
 import herbalistUrl from '../assets/characters/herbalist-elder/tend-patient.webp?url';
@@ -351,6 +353,11 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
   'herbalist-elder': Object.fromEntries(herbalistData.frames.map(frame => [frame.name, {
     key: 'npc-herbalist-elder-tend', url: herbalistUrl, frames: [frame], fps: 0, bodyHeight: 350, onTalk: 'keep' as const,
   }])),
+  // 5장 메인 1: 치유원 마당에서 앉은 환자에게 손을 얹는 미렐 (무릎을 꿇고 오른쪽을 본다)
+  mirel: {
+    'treat-patient': { key: 'npc-mirel-treat', url: mirelTreatUrl, frames: mirelTreat.frames,
+      fps: 1.5, bodyHeight: mirelTreat.frames[0]!.bodyHeight, onTalk: 'keep', loop: true, deferred: true, activity: '치료 중' },
+  },
   magda: {
     'tend-patient': { key: 'npc-magda-tend', url: magdaTreatmentUrl, frames: magdaTreatment.frames,
       fps: 2, bodyHeight: magdaTreatment.bodyHeight, onTalk: 'keep', loop: false },

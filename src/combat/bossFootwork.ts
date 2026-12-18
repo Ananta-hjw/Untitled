@@ -11,7 +11,7 @@
  * 이 파일은 Phaser를 쓰지 않아 tools/boss-footwork.test.mjs가 직접 불러 검사한다.
  */
 
-export type FootworkId = 'executioner' | 'swamp-maw' | 'undying-gardener' | 'frost-mane' | 'bram-duel';
+export type FootworkId = 'executioner' | 'swamp-maw' | 'undying-gardener' | 'lotus-mother' | 'frost-mane' | 'bram-duel';
 export type FootworkMove = 'back' | 'sink' | 'circle' | 'hold';
 type FirstMove = 'back' | 'sink';
 type ThenMove = 'circle' | 'hold';
@@ -61,6 +61,12 @@ export const FOOTWORK: Readonly<Record<FootworkId, FootworkProfile>> = {
     first: { back: 1 },
     then: { circle: 0.5, hold: 0.5 }, thenMs: [500, 800], circleSpeed: 110, crowd: 140,
   },
+  // 거듭 피어나는 수련 어미: 연못에 뿌리를 내린 꽃이라 멀리 물러나지 않는다. 연못 가장자리를 따라 천천히 돌며 꽃가루를 쏠 틈을 잰다.
+  'lotus-mother': {
+    backTo: [280, 300], backSpeed: 140, maxBackMs: 800,
+    first: { back: 1 },
+    then: { circle: 0.7, hold: 0.3 }, thenMs: [600, 900], circleSpeed: 100, crowd: 140,
+  },
   // 서리갈기 곰: 무거운 맹수. 몇 걸음 물러나 좌우로 어슬렁거리며 노려보다가 덤빈다(빠르게 춤추지 않는다).
   'frost-mane': {
     backTo: [250, 270], backSpeed: 120, maxBackMs: 900,
@@ -78,7 +84,7 @@ export const FOOTWORK: Readonly<Record<FootworkId, FootworkProfile>> = {
 /** 이 적이 거리 재기를 하는지와 그 방식 */
 export function footworkId(kind: string | undefined, boss: boolean, midBoss?: string): FootworkId | undefined {
   if (boss && kind === 'corrosion-executioner') return 'executioner';
-  if (midBoss === 'swamp-maw' || midBoss === 'undying-gardener' || midBoss === 'frost-mane' || midBoss === 'bram-duel') return midBoss;
+  if (midBoss === 'swamp-maw' || midBoss === 'undying-gardener' || midBoss === 'lotus-mother' || midBoss === 'frost-mane' || midBoss === 'bram-duel') return midBoss;
   return undefined;
 }
 

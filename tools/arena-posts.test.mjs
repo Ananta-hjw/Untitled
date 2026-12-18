@@ -59,7 +59,7 @@ test('자리로 돌아가는 걸음: 가까우면 서고, 멀면 걷거나 뛰�
 test('자리 잡는 한마디는 말하는 사람 이름으로 시작하고 금지된 낱말을 쓰지 않는다', () => {
   for (const [who, posts] of Object.entries(ARENA_POSTS)) {
     for (const post of Object.values(posts)) {
-      assert.match(post.line, who === 'kaya' ? /^카야: / : /^브람: /);
+      assert.match(post.line, { kaya: /^카야: /, bram: /^브람: /, mirel: /^미렐: / }[who]);
       assert.ok(!/이오르하|균열|공허|태초/.test(post.line));
       assert.ok(post.line.length <= 60, post.line);
     }

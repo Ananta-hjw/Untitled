@@ -13,6 +13,10 @@ import { APOTHECARY_DOOR, APOTHECARY_MAP, JAENEOMI_STATION, STATION_INTERIOR_MAP
 import { MESSENGER_POST } from './messengerPost.ts';
 import { BLIZZARD_PASS } from './blizzardPass.ts';
 import { WHITE_SPRING_FORK } from './whiteSpringFork.ts';
+import { LILY_PILGRIM_ROAD } from './lilyPilgrimRoad.ts';
+import { WHITE_SPRING_TOWN } from './whiteSpringTown.ts';
+import { WHITE_SPRING_HOSPICE } from './whiteSpringHospice.ts';
+import { SPRING_SOURCE } from './springSource.ts';
 import { WILLOW_DOORS, WILLOW_INTERIOR_MAPS, WILLOW_VILLAGE, type WillowRoomId } from './willowVillage.ts';
 import { FERRY_FROM_SWAMP, FERRY_VILLAGE, ferryTexture } from './ferryVillage.ts';
 import { FERRY_DOORS, FERRY_INTERIOR_MAPS, type FerryRoomId } from './ferryInteriors.ts';
@@ -47,7 +51,9 @@ import {
 export type MapId = 'village' | 'village-north' | 'south-field' | 'west-forest' | 'east-stream' | 'east-pass' | 'reed-swamp' | 'ferry-village' | 'abandoned-foundry' | 'mist-island' | 'east-bank'
   | 'river-road' | 'willow-village' | 'willow-field' | 'pilgrim-road' | 'pond-village' | 'pond-backwood'
   // 4장 (docs/story-chapter4.md)
-  | 'frost-ridge-road' | 'refugee-camp' | 'jaeneomi-station' | 'messenger-post' | 'blizzard-pass' | 'white-spring-fork' | `in-${InteriorId}` | FerryRoomId | WillowRoomId | StationRoomId | ApothecaryId;
+  | 'frost-ridge-road' | 'refugee-camp' | 'jaeneomi-station' | 'messenger-post' | 'blizzard-pass' | 'white-spring-fork'
+  // 5장 (docs/story-chapter5.md)
+  | 'lily-pilgrim-road' | 'white-spring-town' | 'white-spring-hospice' | 'spring-source' | `in-${InteriorId}` | FerryRoomId | WillowRoomId | StationRoomId | ApothecaryId;
 
 export interface Rect { left: number; top: number; right: number; bottom: number }
 export interface Point { x: number; y: number }
@@ -367,6 +373,10 @@ export const MAPS = {
   'messenger-post': MESSENGER_POST,
   'blizzard-pass': BLIZZARD_PASS,
   'white-spring-fork': WHITE_SPRING_FORK,
+  'lily-pilgrim-road': LILY_PILGRIM_ROAD,
+  'white-spring-town': WHITE_SPRING_TOWN,
+  'white-spring-hospice': WHITE_SPRING_HOSPICE,
+  'spring-source': SPRING_SOURCE,
   ...STATION_INTERIOR_MAPS,
   'in-jaeneomi-apothecary': APOTHECARY_MAP,
   ...WILLOW_INTERIOR_MAPS,
@@ -382,9 +392,9 @@ export function isIndoorMap(map: GameMap): boolean {
 /** 새 게임은 시온의 집 앞(마을 북쪽)에서 시작한다. */
 export const START_MAP: MapId = 'village-north';
 
-/** 마을인지: 로웬(광장·북쪽), 물안개 나루, 버들목, 재너미 역참과 모든 실내. 싸우지 않을 때는 회피를 짧은 대기로 쓴다. */
+/** 마을인지: 로웬(광장·북쪽), 물안개 나루, 버들목, 재너미 역참, 하얀 샘 성읍·치유원과 모든 실내. 싸우지 않을 때는 회피를 짧은 대기로 쓴다. */
 export function isTownMap(id: MapId): boolean {
-  return id === 'village' || id === 'village-north' || id === 'ferry-village' || id === 'willow-village' || id === 'jaeneomi-station' || id.startsWith('in-');
+  return id === 'village' || id === 'village-north' || id === 'ferry-village' || id === 'willow-village' || id === 'jaeneomi-station' || id === 'white-spring-town' || id === 'white-spring-hospice' || id.startsWith('in-');
 }
 
 export function isMapId(value: unknown): value is MapId {

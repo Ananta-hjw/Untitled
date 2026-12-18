@@ -7,7 +7,7 @@ import type { QuestId, QuestState } from './quests.ts';
 
 export const CHAPTER_CARD_SAVE_KEY = 'untitled-rpg.chapter-cards';
 
-export type ChapterNumber = 1 | 2 | 3 | 4;
+export type ChapterNumber = 1 | 2 | 3 | 4 | 5;
 export type ChapterCardId = `start-${ChapterNumber}` | `end-${ChapterNumber}`;
 
 /** 장 끝 정리의 한 줄 */
@@ -45,8 +45,8 @@ interface ChapterDef {
   readonly opening: readonly [string, string];
   readonly endTitle: string;
   readonly closing: string;
-  /** 이 퀘스트를 마치면 장이 끝난다 */
-  readonly endsWith: QuestId;
+  /** 이 퀘스트를 마치면 장이 끝난다. 장의 마지막 메인이 아직 없으면 비워 두고, 끝 카드는 뜨지 않는다 */
+  readonly endsWith?: QuestId;
   readonly recap: (ctx: ChapterRecapContext) => RecapRow[];
 }
 
@@ -106,6 +106,13 @@ export const CHAPTERS: readonly ChapterDef[] = [
       row('배운 것', '차지 패링'),
     ],
   },
+  {
+    // 5장은 메인 2 「흐려진 샘」까지 만들었다(docs/story-chapter5.md). 메인 3 「하얀 샘의 약속」이 생기면 endsWith로 단다.
+    n: 5, title: '하얀 샘',
+    opening: ['갈림길에서 다시 혼자가 된다. 남동쪽 길가에 흰 꽃이 핀다.', '그 길의 끝에서, 흰 옷의 치유사가 쉬지 않고 손을 얹는다.'],
+    endTitle: '하얀 샘의 약속', closing: '흰 꽃이 기다린다. 이제 집으로 돌아갈 차례다.',
+    recap: () => [row('만난 사람', '하얀 샘의 흰 옷 치유사')],
+  },
 ];
 
 export const CHAPTER_CARD_IDS: readonly ChapterCardId[] = CHAPTERS.flatMap(c => [`start-${c.n}`, `end-${c.n}`] as const);
@@ -122,7 +129,7 @@ export function reachedChapterCards(quests: QuestState, openingSeen: () => boole
   if (Object.keys(quests).length > 0 || openingSeen()) cards.push('start-1');
   else return cards;
   for (const chapter of CHAPTERS) {
-    if (!done(quests, chapter.endsWith)) break;
+    if (!chapter.endsWith || !done(quests, chapter.endsWith)) break;
     cards.push(`end-${chapter.n}`);
     const next = CHAPTERS[chapter.n];
     if (next) cards.push(`start-${next.n}`);

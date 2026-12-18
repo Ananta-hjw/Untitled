@@ -1,0 +1,362 @@
+import type { DialogueLine } from './dialogues.ts';
+import { HERO_NAME } from './dialogues.ts';
+import type { QuestState } from './quests.ts';
+import type { Interactable } from '../world/interactables.ts';
+import type { MapEnemySpawn, MapId, Point } from '../world/maps.ts';
+import type { NpcDef, NpcId } from '../world/npcs.ts';
+import { WHITE_SPRING_SIGN } from '../world/whiteSpringFork.ts';
+import { PILGRIM_CART, PRIEST_AT_CART } from '../world/lilyPilgrimRoad.ts';
+import { HOSPICE_GATEKEEPER_SPOT, PRIEST_IN_TOWN, TOWN_INN_FRONT } from '../world/whiteSpringTown.ts';
+import {
+  ABBESS_SPOT, CLOUDED_BASIN, HEALING_WATCH, MIREL_AFTER, MIREL_AT_SPRING_PATH, MIREL_TREATING, PATIENT_LINE, TREATED_PATIENT,
+} from '../world/whiteSpringHospice.ts';
+import { CLOUDED_FOES, MIREL_AT_SPRING, SPRING_FROM_HOSPICE, SPRING_ROOTS } from '../world/springSource.ts';
+
+/**
+ * 5장 「하얀 샘」 (docs/story-chapter5.md): 메인 1 「백합의 문」과 메인 2 「흐려진 샘」의 단계, 사람 자리, 살펴보는 자리, 이야기 적, 평소 대사.
+ * 퀘스트 정의는 story/quests.ts의 'lily-gate'와 'clouded-spring'. story/chapterFour.ts가 이 모듈을 불러 5장 맵의 사람과 몬스터, 대사를 합친다
+ * (이 모듈은 chapterFour.ts를 부르지 않는다. 서로 부르면 Node가 모듈을 읽는 순서에 걸린다).
+ * 브람과의 작별은 4장 「서리 수레」의 끝에서 이미 했으므로, 5장은 갈림길에 혼자 남은 시온이 하얀 샘 이정표를 보는 데서 시작한다.
+ *
+ * Phaser를 쓰지 않아 tools/chapter-five.test.mjs가 직접 불러 검사한다.
+ */
+
+export const LILY_GATE_QUEST = 'lily-gate' as const;
+export const CLOUDED_SPRING_QUEST = 'clouded-spring' as const;
+
+/** 5장 맵 */
+export const CHAPTER_FIVE_MAPS: ReadonlySet<MapId> = new Set<MapId>(['lily-pilgrim-road', 'white-spring-town', 'white-spring-hospice', 'spring-source']);
+
+/**
+ * 「백합의 문」의 단계:
+ *  0 갈림길의 하얀 샘 이정표 · 1 순례 수레를 쫓는 물미끄럼이 셋 · 2 수레의 사제 (치유원 문의 증표)
+ *  3 치유원 문지기 · 4 마당에서 환자를 연달아 고치는 미렐 (휘청인다) · 5 미렐
+ */
+export function lilyGateStep(state: QuestState): number | undefined {
+  const progress = state[LILY_GATE_QUEST];
+  if (!progress) return undefined;
+  return progress.status === 'done' ? Infinity : progress.step ?? 0;
+}
+
+const atLeast = (state: QuestState, step: number) => (lilyGateStep(state) ?? -1) >= step;
+const stepIs = (state: QuestState, from: number, to = from) => {
+  const step = lilyGateStep(state);
+  return step !== undefined && step >= from && step <= to;
+};
+
+/** 5장이 시작됐는지 (「서리 수레」를 마쳐 「백합의 문」을 받은 뒤) */
+export function chapterFiveStarted(state: QuestState): boolean {
+  return lilyGateStep(state) !== undefined;
+}
+/** 갈림길 남동쪽 출구로 백합 순례길에 갈 수 있는지: 하얀 샘 이정표를 살펴본 뒤 */
+export function lilyRoadOpen(state: QuestState): boolean {
+  return atLeast(state, 1);
+}
+/** 순례 수레가 길 한가운데 서 있는지 (쫓기는 동안과 사제와 이야기하기 전까지) */
+export function pilgrimCartStands(state: QuestState): boolean {
+  return stepIs(state, 1, 2);
+}
+/** 치유원 문을 지날 수 있는지: 문지기에게 증표를 보인 뒤 */
+export function hospiceOpen(state: QuestState): boolean {
+  return atLeast(state, 4);
+}
+/** 미렐이 마당에서 환자에게 손을 얹고 있는지 (휘청이기 전까지) */
+export function mirelTreating(state: QuestState): boolean {
+  return (lilyGateStep(state) ?? Infinity) <= 4;
+}
+/** 「백합의 문」을 마쳤는지 */
+export function lilyGateDone(state: QuestState): boolean {
+  return state[LILY_GATE_QUEST]?.status === 'done';
+}
+/** 성읍 순례자 여관 앞에서 쉬어 갈 수 있는지: 미렐을 만난 뒤 */
+export function whiteSpringRestOpen(state: QuestState): boolean {
+  return lilyGateDone(state);
+}
+
+// ---------------------------------------------------------------- 메인 2 「흐려진 샘」
+
+/**
+ * 「흐려진 샘」의 단계:
+ *  0 미렐 (편지와 일지) · 1 약초실 앞의 흐려진 샘물 · 2 미렐 (함께 간다, 북쪽 길이 열린다)
+ *  3 근원의 권속 셋 · 4~6 물길 셋의 뿌리 · 7 거듭 피어나는 수련 어미 · 8 샘가에 주저앉은 미렐
+ */
+export function cloudedSpringStep(state: QuestState): number | undefined {
+  const progress = state[CLOUDED_SPRING_QUEST];
+  if (!progress) return undefined;
+  return progress.status === 'done' ? Infinity : progress.step ?? 0;
+}
+
+const springAt = (state: QuestState, from: number, to = from) => {
+  const step = cloudedSpringStep(state);
+  return step !== undefined && step >= from && step <= to;
+};
+
+/** 치유원 북쪽 길로 샘의 근원에 오를 수 있는지: 미렐이 함께 가기로 한 뒤 */
+export function springOpen(state: QuestState): boolean {
+  return (cloudedSpringStep(state) ?? -1) >= 3;
+}
+/** 미렐이 손님 동료로 함께 싸우는지 (샘의 근원, 단계 3~7) */
+export function mirelFightsAlong(state: QuestState, map: MapId): boolean {
+  return map === 'spring-source' && springAt(state, 3, 7);
+}
+/** 수련 어미와 싸울 차례인지 (샘의 근원, 단계 7) */
+export function lotusActive(state: QuestState, map: MapId): boolean {
+  return map === 'spring-source' && springAt(state, 7);
+}
+/** 샘의 근원의 일을 하는 동안 쓰러지면 근원 어귀에서 다시 일어난다(성읍까지 내려가지 않는다). 단계 3~7 */
+export function springRestart(state: QuestState): Point | undefined {
+  return springAt(state, 3, 7) ? { ...SPRING_FROM_HOSPICE } : undefined;
+}
+/** 「흐려진 샘」을 마쳤는지 */
+export function cloudedSpringDone(state: QuestState): boolean {
+  return state[CLOUDED_SPRING_QUEST]?.status === 'done';
+}
+
+// ---------------------------------------------------------------- 사람
+
+export type HospicePatientId = 'hospice-patient-a' | 'hospice-patient-b' | 'hospice-patient-c' | 'hospice-patient-seated';
+export type ChapterFiveNpcId = 'lily-priest' | 'hospice-gatekeeper' | 'white-spring-innkeeper' | 'lily-abbess' | HospicePatientId;
+
+/** 순례 수레의 늙은 사제 (초상화가 없어 순례자 그림을 빌린다) */
+export const LILY_PRIEST: NpcDef = { id: 'lily-priest', visualSkin: 'pilgrim-b', name: '순례 사제', role: '백합 수도회의 늙은 사제', x: PRIEST_AT_CART.x, y: PRIEST_AT_CART.y, height: 142, dialogue: 'npc-lily-priest', facing: 'right' };
+/** 외부인을 막는 젊은 수사 */
+export const HOSPICE_GATEKEEPER: NpcDef = { id: 'hospice-gatekeeper', visualSkin: 'soldier', name: '치유원 문지기', role: '백합 수도회 수사', x: HOSPICE_GATEKEEPER_SPOT.x, y: HOSPICE_GATEKEEPER_SPOT.y, height: 150, dialogue: 'npc-hospice-gatekeeper', facing: 'down' };
+/** 순례자 여관 주인 (여관 문 앞) */
+export const WHITE_SPRING_INNKEEPER: NpcDef = { id: 'white-spring-innkeeper', visualSkin: 'innkeeper-wife', name: '여관 안주인', role: '순례자 여관', x: TOWN_INN_FRONT.x, y: TOWN_INN_FRONT.y, height: 138, dialogue: 'npc-white-spring-innkeeper', facing: 'down' };
+/** 백합 수도회의 늙은 원장 */
+export const LILY_ABBESS: NpcDef = { id: 'lily-abbess', visualSkin: 'herbalist-elder', name: '수녀 원장', role: '백합 수도회', x: ABBESS_SPOT.x, y: ABBESS_SPOT.y, height: 128, dialogue: 'npc-lily-abbess', facing: 'right' };
+/** 흰 꽃의 치유사 미렐 */
+export const MIREL: NpcDef = { id: 'mirel', name: '미렐', role: '흰 꽃의 치유사', x: MIREL_AFTER.x, y: MIREL_AFTER.y, height: 144, dialogue: 'npc-mirel', facing: 'down' };
+/** 미렐을 기다리는 줄 (서 있는 순례자들) */
+const PATIENTS_IN_LINE: readonly NpcDef[] = (['pilgrim-a', 'warehouse-worker-b', 'bell-ringer-mother'] as const).map((skin, i) => ({
+  id: (['hospice-patient-a', 'hospice-patient-b', 'hospice-patient-c'] as const)[i]!, visualSkin: skin,
+  name: '순례자', role: '치료를 기다리는 사람', x: PATIENT_LINE[i]!.x, y: PATIENT_LINE[i]!.y, height: 138, dialogue: 'npc-hospice-patient', facing: 'up-right' as const,
+}));
+/** 미렐 앞에 앉은 환자 */
+const SEATED_PATIENT: NpcDef = {
+  id: 'hospice-patient-seated', visualSkin: 'pond-villager-b', name: '환자', role: '', x: TREATED_PATIENT.x, y: TREATED_PATIENT.y,
+  height: 132, dialogue: 'npc-hospice-patient', facing: 'left', storyAction: 'pond-seated', shadow: false,
+};
+
+/** 5장 사람들의 그림을 미리 불러 둘 때 쓰는 목록 (앉은 자세처럼 늦게 부르는 이야기 자세까지 담는다) */
+export const CHAPTER_FIVE_CAST: readonly NpcDef[] = [
+  LILY_PRIEST, HOSPICE_GATEKEEPER, WHITE_SPRING_INNKEEPER, LILY_ABBESS, MIREL, { ...MIREL, storyAction: 'treat-patient' },
+  ...PATIENTS_IN_LINE, SEATED_PATIENT,
+];
+/** 이 모듈이 자리를 정하는 사람 */
+export const CHAPTER_FIVE_PEOPLE: ReadonlySet<string> = new Set(CHAPTER_FIVE_CAST.map(d => d.id));
+
+const at = (def: NpcDef, p: Point, facing?: NpcDef['facing']): NpcDef => ({ ...def, x: p.x, y: p.y, ...(facing ? { facing } : {}) });
+
+/** 치유원 마당의 미렐: 환자를 고치는 동안, 샘의 근원에 함께 오르는 동안(북쪽 길목에서 기다린다), 그 밖에는 마당 그늘 */
+function hospiceMirel(state: QuestState): NpcDef | undefined {
+  if (mirelTreating(state)) return at({ ...MIREL, storyAction: 'treat-patient' }, MIREL_TREATING, 'right');
+  // 근원에서는 손님 동료로 따라오고(단계 3~7), 수련 어미가 쓰러진 뒤에는 샘가에 남아 있다(단계 8).
+  if (springAt(state, 3, 7)) return at(MIREL, MIREL_AT_SPRING_PATH, 'up-right');
+  if (springAt(state, 8)) return undefined;
+  return at(MIREL, MIREL_AFTER, 'down');
+}
+
+/** 5장 맵이면 그 맵의 사람들, 아니면 undefined (4장 배치를 그대로 쓴다) */
+export function chapterFiveNpcs(state: QuestState, map: MapId): NpcDef[] | undefined {
+  if (!CHAPTER_FIVE_MAPS.has(map)) return undefined;
+  const step = lilyGateStep(state);
+  if (step === undefined) return [];
+  if (map === 'lily-pilgrim-road') return step <= 2 ? [{ ...LILY_PRIEST }] : [];
+  // 샘의 근원: 수련 어미가 쓰러진 뒤 미렐이 샘가에 무릎을 꿇고 숨을 고른다(단계 8).
+  if (map === 'spring-source') return springAt(state, 8) ? [at({ ...MIREL, storyAction: 'treat-patient' }, MIREL_AT_SPRING, 'right')] : [];
+  if (map === 'white-spring-town') {
+    const people = [{ ...HOSPICE_GATEKEEPER }, { ...WHITE_SPRING_INNKEEPER }];
+    // 사제는 시온보다 먼저 성읍에 들어와 광장 우물가에서 쉰다.
+    if (step >= 3) people.push(at(LILY_PRIEST, PRIEST_IN_TOWN, 'down-right'));
+    return people;
+  }
+  // 치유원 마당
+  const mirel = hospiceMirel(state);
+  return [...(mirel ? [mirel] : []), { ...LILY_ABBESS }, ...PATIENTS_IN_LINE.map(p => ({ ...p })), ...(mirelTreating(state) ? [{ ...SEATED_PATIENT }] : [])];
+}
+
+// ---------------------------------------------------------------- 단계 몬스터
+
+/** 순례 수레를 쫓는 물미끄럼이 셋 (단계 1): 수레 둘레 */
+export const CART_CHASERS: readonly Point[] = [
+  { x: PILGRIM_CART.x + 260, y: PILGRIM_CART.y - 120 },
+  { x: PILGRIM_CART.x + 220, y: PILGRIM_CART.y + 170 },
+  { x: PILGRIM_CART.x - 80, y: PILGRIM_CART.y + 260 },
+];
+export const CART_CHASER_LEVEL = 21;
+
+export type ChapterFiveSpawn = MapEnemySpawn & { level: number; id: string };
+
+/** 흐린 물에서 자라난 권속 셋 (메인 2 단계 3): 물풀 덩굴이 둘과 여울 두꺼비 하나 */
+export const CLOUDED_FOE_KINDS = ['pondweed-creeper', 'pondweed-creeper', 'shoal-toad'] as const;
+export const CLOUDED_FOE_LEVEL = 22;
+
+export function chapterFiveSpawns(state: QuestState, map: MapId): ChapterFiveSpawn[] {
+  if (map === 'lily-pilgrim-road' && lilyGateStep(state) === 1) {
+    return CART_CHASERS.map((p, i) => ({ key: 'shoal-glider', ...p, level: CART_CHASER_LEVEL, id: `cart-chaser-${i}` }));
+  }
+  if (map === 'spring-source' && springAt(state, 3)) {
+    return CLOUDED_FOES.map((p, i) => ({ key: CLOUDED_FOE_KINDS[i]!, ...p, level: CLOUDED_FOE_LEVEL, id: `clouded-foe-${i}` }));
+  }
+  return [];
+}
+
+/**
+ * 수레를 쫓는 무리(메인 1 단계 1)와 근원의 권속(메인 2 단계 3)은 단계 몬스터만 센다:
+ * 길에 원래 사는 짐승을 잡아도 수레는 여전히 쫓기고, 근원 둘레의 짐승을 잡아도 길목은 그대로 막혀 있다.
+ */
+export function chapterFiveKillCounts(state: QuestState, map: MapId, storyFoe: boolean): boolean {
+  if (storyFoe) return true;
+  if (map === 'lily-pilgrim-road') return lilyGateStep(state) !== 1;
+  if (map === 'spring-source') return !springAt(state, 3);
+  return true;
+}
+
+export function chapterFiveSpawnsAnyStep(map: MapId): MapEnemySpawn[] {
+  if (map === 'lily-pilgrim-road') return [{ key: 'shoal-glider', ...CART_CHASERS[0]! }];
+  // 수련 어미(정원지기 그림을 빌린다)와 봉오리(물방울 버섯 그림을 빌린다), 봉오리에서 기어 나오는 덩굴이
+  if (map === 'spring-source') {
+    return [
+      { key: 'pondweed-creeper', ...CLOUDED_FOES[0]! }, { key: 'shoal-toad', ...CLOUDED_FOES[2]! },
+      { key: 'lotus-mother', ...CLOUDED_FOES[2]! }, { key: 'lotus-bud', ...CLOUDED_FOES[2]! },
+    ];
+  }
+  return [];
+}
+
+// ---------------------------------------------------------------- 살펴보는 자리
+
+type SpotRow = { quest: typeof LILY_GATE_QUEST | typeof CLOUDED_SPRING_QUEST; step: number; map: MapId; at: Interactable };
+const SPOTS: readonly SpotRow[] = [
+  { quest: LILY_GATE_QUEST, step: 0, map: 'white-spring-fork', at: { id: 'story-fork-signpost', x: WHITE_SPRING_SIGN.x, y: WHITE_SPRING_SIGN.y + 60, radius: 120, markerHeight: 150 } },
+  { quest: LILY_GATE_QUEST, step: 4, map: 'white-spring-hospice', at: { id: 'story-hospice-healing', ...HEALING_WATCH, radius: 130, markerHeight: 120 } },
+  { quest: CLOUDED_SPRING_QUEST, step: 1, map: 'white-spring-hospice', at: { id: 'story-clouded-basin', x: CLOUDED_BASIN.x, y: CLOUDED_BASIN.y + 40, radius: 120, markerHeight: 110 } },
+  ...SPRING_ROOTS.map((p, i): SpotRow => ({
+    quest: CLOUDED_SPRING_QUEST, step: 4 + i, map: 'spring-source', at: { id: `story-spring-root-${i + 1}`, x: p.x, y: p.y + 40, radius: 130, markerHeight: 120 },
+  })),
+];
+
+export const CHAPTER_FIVE_SPOT_LABELS: Record<string, string> = {
+  'story-fork-signpost': '◆ 하얀 샘 이정표',
+  'story-hospice-healing': '◆ 줄의 맨 앞',
+  'story-clouded-basin': '◆ 흐려진 샘물',
+  'story-spring-root-1': '◆ 서쪽 물길의 뿌리',
+  'story-spring-root-2': '◆ 동쪽 물길의 뿌리',
+  'story-spring-root-3': '◆ 남동쪽 물길의 뿌리',
+};
+
+export function chapterFiveSpots(state: QuestState, map: MapId): Interactable[] {
+  return SPOTS.filter((s) => {
+    const progress = state[s.quest];
+    return progress?.status === 'active' && s.map === map && s.step === (progress.step ?? 0);
+  }).map(s => ({ ...s.at }));
+}
+
+const hero = (text: string): DialogueLine => ({ speaker: HERO_NAME, portrait: 'hero-neutral', text });
+const scene = (speaker: string, text: string): DialogueLine => ({ speaker, text });
+const mirel = (text: string): DialogueLine => ({ speaker: '미렐', portrait: 'mirel', text });
+const abbess = (text: string): DialogueLine => ({ speaker: '수녀 원장', text });
+const priest = (text: string): DialogueLine => ({ speaker: '순례 사제', text });
+const gatekeeper = (text: string): DialogueLine => ({ speaker: '치유원 문지기', text });
+const innkeeper = (text: string): DialogueLine => ({ speaker: '여관 안주인', text });
+const patient = (text: string): DialogueLine => ({ speaker: '순례자', text });
+
+export const CHAPTER_FIVE_INSPECTIONS: Record<string, DialogueLine[]> = {
+  'story-fork-signpost': [
+    scene('하얀 샘 갈림길', '행렬의 바퀴 자국이 북동쪽 길로 멀어진다. 모닥불 자리에는 재만 남았다.'),
+    scene('하얀 샘 갈림길', '남동쪽 이정표에는 「하얀 샘」이라는 글씨 아래 작은 백합 하나가 새겨져 있다. 누군가 그 꽃잎을 손으로 여러 번 쓸어 반들반들하다.'),
+    hero('(라젠이 말했지. 미렐 님은 지금도 하얀 샘 치유원에 있다고.)'),
+    hero('(에일라 님 쪽지도 아직 품에 있어. 창조의 권능을 가진 치유사를 찾으라고… 검사는 절대 받지 말라고.)'),
+    hero('(리네아. 조금만 더 기다려.)'),
+    scene('하얀 샘 갈림길', '시온은 혼자 남동쪽 길로 걸음을 옮겼다. 길 저편에서 바퀴 삐걱이는 소리와 사람 외침이 바람에 실려 온다.'),
+  ],
+  'story-hospice-healing': [
+    scene('하얀 샘 치유원', '줄의 맨 앞에서 흰 옷의 젊은 치유사가 무릎을 꿇고 앉은 사람의 손을 감싼다. 손바닥 사이로 흰 빛이 꽃잎처럼 번진다.'),
+    scene('하얀 샘 치유원', '열이 끓던 아이의 숨이 고르게 잦아든다. 아이의 어머니가 그 자리에 주저앉아 운다. 치유사는 웃으며 다음 사람을 부른다.'),
+    scene('하얀 샘 치유원', '또 한 사람. 또 한 사람. 열 번째 사람에게 손을 얹고 일어서던 치유사의 무릎이 꺾였다.'),
+    abbess('미렐!'),
+    scene('하얀 샘 치유원', '늙은 수녀가 달려와 치유사를 붙잡는다.'),
+    abbess('미렐, 오늘은 거기까지.'),
+    mirel('…한 사람만 더요. 저 아이는 오늘 밤을 못 넘겨요.'),
+    abbess('그 아이는 내가 밤새 지키마. 너는 물부터 마셔.'),
+    hero('(이 사람이… 미렐 님.)'),
+  ],
+  'story-clouded-basin': [
+    scene('하얀 샘 치유원', '약초실 앞 돌 대야에 오늘 아침 떠 온 샘물이 담겨 있다. 맑아야 할 물이 우유를 탄 듯 뿌옇다.'),
+    scene('하얀 샘 치유원', '바닥에 검은 실 같은 것이 엉켜 가라앉아 있다. 손가락으로 건드리자 뿌리털처럼 꿈틀하고 오므라든다.'),
+    scene('하얀 샘 치유원', '수면에는 금빛 가루가 얇게 떠 있다. 달큰한 꽃 냄새가 코를 찌른다.'),
+    hero('(꽃가루…? 물속에서 뭔가 자라고 있어.)'),
+  ],
+  'story-spring-root-1': [
+    scene('샘의 근원', '서쪽 물길 바닥에 팔뚝만 한 검은 뿌리가 박혀 있다. 뿌리 둘레의 물만 유난히 뿌옇다.'),
+    scene('샘의 근원', '뿌리는 물길을 거슬러 연못 한가운데 쪽으로 길게 이어져 있다.'),
+    mirel('…이거, 살아 있어요. 물을 빨아들이고 뭔가를 대신 내보내고 있어요.'),
+  ],
+  'story-spring-root-2': [
+    scene('샘의 근원', '동쪽 물길의 뿌리 끝에 주먹만 한 분홍 봉오리가 달려 있다. 숨을 쉬듯 조금씩 부풀었다 오므라든다.'),
+    scene('샘의 근원', '시온이 칼끝으로 베자 봉오리 속에서 덜 자란 덩굴이 한 줄기가 흘러나와 녹아내렸다.'),
+    mirel('피기 전에 베어야 해요. 피면… 저런 게 기어 나와요.'),
+  ],
+  'story-spring-root-3': [
+    scene('샘의 근원', '남동쪽 물길의 뿌리를 따라 연못가에 이르자, 연못 한가운데 수레바퀴보다 큰 수련 꽃이 떠 있다.'),
+    scene('샘의 근원', '꽃잎이 천천히 열렸다 닫힌다. 열릴 때마다 금빛 가루가 물 위로 흩날린다.'),
+    mirel('…저게 물을 흐리고 있어요. 지지 않으려고, 끝없이 피어나려고.'),
+    hero('미렐 님은 뒤에 계세요.'),
+    mirel('네. 저는 여기서 당신만 볼게요. 꽃봉오리가 피기 전에 베어 주세요!'),
+  ],
+};
+
+// ---------------------------------------------------------------- 평소 대사
+
+/** 5장 사람과 이야기했을 때 (퀘스트가 맡지 않는 말). 아니면 undefined */
+export function chapterFiveDialogue(npc: NpcId, state: QuestState): DialogueLine[] | undefined {
+  const step = lilyGateStep(state);
+  if (step === undefined) return undefined;
+  const done = step === Infinity;
+  const spring = cloudedSpringStep(state);
+  if (spring !== undefined) {
+    const lines = cloudedSpringDialogue(npc, spring);
+    if (lines) return lines;
+  }
+  switch (npc) {
+    case 'lily-priest':
+      if (step <= 2) return [priest('수레 안에는 앓는 순례자가 셋이오. 저것들이 물러나기만 하면 되는데…')];
+      return [priest(done ? '미렐 님을 만났다니 다행이오. 그분은… 너무 많이 주신다오.' : '증표는 문지기에게 보이시오. 나는 여기서 숨 좀 돌리고 올라가리다.')];
+    case 'hospice-gatekeeper':
+      if (step < 3) return [gatekeeper('외부인은 들어갈 수 없습니다. 수도회의 증표가 있으면 모를까.')];
+      return [gatekeeper(done ? '미렐 님을 너무 붙잡지는 마십시오. 저분은 쉬는 법을 모르십니다.' : '증표 확인했습니다. 마당으로 오르시지요.')];
+    case 'white-spring-innkeeper':
+      return [innkeeper(done ? '먼 데서 오셨지요. 방은 좁아도 이불은 따뜻해요. 쉬었다 가요.' : '순례자 여관이에요. 치유원 줄이 길어서, 다들 여기서 며칠씩 묵고 올라가요.')];
+    case 'lily-abbess':
+      if (mirelTreating(state)) return [abbess('줄은 저 끝까지라오. 기다리는 분은 저 그늘에서 기다리시오.')];
+      return [abbess(done ? '저 아이는 남을 고치는 일엔 끝을 모른다오. 자기 몸엔 끝이 있는데도.' : '미렐에게 할 말이 있으면 짧게 해 주시오. 오늘은 이미 넘치게 썼다오.')];
+    case 'mirel':
+      if (mirelTreating(state)) return [mirel('조금만 기다려 주세요. 이분 다음에 바로 볼게요.')];
+      return [mirel(done ? '리네아 씨 이야기, 더 들려주세요. 편지가 있다고 하셨죠?' : '저를 찾아오셨다고요? 앉으세요. 물 한 잔 드릴게요.')];
+    case 'hospice-patient-a': case 'hospice-patient-b': case 'hospice-patient-c':
+      return [patient(done ? '미렐 님이 쓰러지실 뻔했대요. 그래도 내일 또 나오시겠지요.' : '사흘을 걸어 왔어요. 미렐 님 손이 닿으면 다 낫는대요.')];
+    case 'hospice-patient-seated':
+      return [patient('…따뜻해요. 손이 닿은 데부터.')];
+    default: return undefined;
+  }
+}
+
+/** 「흐려진 샘」 동안과 그 뒤의 평소 대사 (퀘스트가 맡지 않는 말). 이 사람이 메인 1의 말을 그대로 하면 undefined */
+function cloudedSpringDialogue(npc: NpcId, step: number): DialogueLine[] | undefined {
+  const done = step === Infinity;
+  switch (npc) {
+    case 'mirel':
+      if (done) return [mirel('샘물이 맑아지니 손끝이 한결 가벼워요. 리네아 씨 일지, 오늘 밤에 한 번 더 읽어 볼게요.')];
+      if (step >= 3 && step <= 7) return [mirel('샘의 근원은 이 길 위예요. 제가 뒤에서 따라갈게요.')];
+      if (step === 8) return [mirel('…조금만요. 숨 좀 고르고요.')];
+      return undefined;
+    case 'lily-abbess':
+      if (done) return [abbess('물이 맑아졌다지. 고맙소. 미렐이 이번엔 제 발로 걸어 돌아왔구려.')];
+      return undefined;
+    case 'hospice-patient-a': case 'hospice-patient-b': case 'hospice-patient-c':
+      if (done) return [patient('오늘 샘물은 맑대요. 미렐 님 손끝이 다시 환해졌어요.')];
+      return [patient('요즘 샘물이 뿌옇대요. 미렐 님도 기운이 없어 보이시고…')];
+    default: return undefined;
+  }
+}

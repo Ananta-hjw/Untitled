@@ -131,6 +131,12 @@ export class HeroHurt {
     this.slowSpeedScale = ASH_SLOW.speedScale;
   }
 
+  /** 흰 꽃 정화(미렐): 둔화와 잿빛 반점을 함께 지운다. */
+  cleanse(): void {
+    this.cure();
+    this.corrosionMarkUntil = 0;
+  }
+
   /** 약초 기운을 붙인다(치유소, 맵을 옮겨 이어 받을 때). 보너스 양을 돌려준다. */
   grantHerb(baseMaxHp: number): number {
     this.herb = herbBonus(baseMaxHp);

@@ -32,10 +32,17 @@ export const AREA_LEVELS: Partial<Record<MapId, LevelRange>> = {
   'messenger-post': { min: 19, max: 20 },
   // 메인 3 「서리 수레」의 눈보라 고개
   'blizzard-pass': { min: 20, max: 22 },
+  // 5장 (docs/story-chapter5.md "5장의 일반 몬스터")
+  'lily-pilgrim-road': { min: 21, max: 22 },
+  // 메인 2 「흐려진 샘」의 샘의 근원
+  'spring-source': { min: 22, max: 23 },
 };
 
 /** 3장 메인 3 연못골의 보스 시들지 않는 정원지기 */
 export const GARDENER_LEVEL = 18;
+/** 5장 메인 2 샘의 근원의 중간 보스 거듭 피어나는 수련 어미, 그 봉오리와 봉오리에서 기어 나오는 덩굴이 */
+export const LOTUS_LEVEL = 23;
+export const LOTUS_BUD_LEVEL = 22;
 
 /** 해 질 무렵 남쪽 들판의 잿빛 나방, 습격의 권속 */
 export const DUSK_MOTH_LEVEL = 4;

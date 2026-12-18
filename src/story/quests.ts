@@ -44,7 +44,9 @@ export type QuestId = 'ruan-training' | 'ruan-dodge' | 'ruan-parry' | 'ruan-fiel
   // 4장 메인 1·2·3 (docs/story-chapter4.md, story/chapterFour.ts, story/frostCart.ts)
   | 'refugee-column' | 'station-informant' | 'frost-cart'
   // 4장 서브 1·2 (docs/story-chapter4.md "서브 퀘스트 (2개)", story/chapterFourSides.ts)
-  | 'wooden-sword' | 'scattered-names';
+  | 'wooden-sword' | 'scattered-names'
+  // 5장 메인 1·2 (docs/story-chapter5.md, story/chapterFive.ts)
+  | 'lily-gate' | 'clouded-spring';
 
 /** 게임에서 일어나서 퀘스트 목표를 채우는 일 */
 export type QuestEvent =
@@ -63,7 +65,9 @@ export type QuestEncounter = 'village-raid' | 'swamp-maw' | 'mist-holdout' | 'un
   // 4장 메인 1: 브람과의 오해의 결투, 브람과 나란히 싸우는 서리갈기 곰
   | 'bram-duel' | 'frost-mane'
   // 4장 메인 3: 하겔의 시험 (서리 수레 버티기, 쓰러뜨리지 않는다)
-  | 'hagel-trial';
+  | 'hagel-trial'
+  // 5장 메인 2: 샘의 근원의 거듭 피어나는 수련 어미
+  | 'lotus-mother';
 
 /** 살펴보기 지점 (story/chapterOne.ts의 SPOTS) */
 export type InspectSpot =
@@ -97,7 +101,9 @@ export type InspectSpot =
   // 4장 메인 3 "서리 수레" (story/frostCart.ts): 눈사태 길은 살펴보는 자리가 아니라 수레를 세 번 바위 그늘에 숨기면 센다
   | 'avalanche-road' | 'frozen-ford'
   // 4장 서브 「목검 하나」·「흩어진 이름」 (story/chapterFourSides.ts)
-  | 'dry-ash' | 'ravine-elder' | 'hollow-pine' | 'goat-girl';
+  | 'dry-ash' | 'ravine-elder' | 'hollow-pine' | 'goat-girl'
+  // 5장 메인 1·2 (story/chapterFive.ts)
+  | 'fork-signpost' | 'hospice-healing' | 'clouded-basin' | 'spring-root-1' | 'spring-root-2' | 'spring-root-3';
 
 export interface QuestObjective {
   /** 추적 표시에 나오는 글 (예: "남쪽 들판의 슬라임") */
@@ -295,6 +301,10 @@ const hannaLine = (text: string): DialogueLine => ({ speaker: '한나', portrait
 const orsaLine = (text: string): DialogueLine => ({ speaker: '오르사', portrait: 'orsa', text });
 const keeperLine = (text: string): DialogueLine => ({ speaker: '주막 주인', portrait: 'tavern-keeper', text });
 const razenLine = (text: string): DialogueLine => ({ speaker: '라젠', portrait: 'razen', text });
+const mirelLine = (text: string): DialogueLine => ({ speaker: '미렐', portrait: 'mirel', text });
+const priestLine = (text: string): DialogueLine => ({ speaker: '순례 사제', text });
+const gatekeeperLine = (text: string): DialogueLine => ({ speaker: '치유원 문지기', text });
+const abbessLine = (text: string): DialogueLine => ({ speaker: '수녀 원장', text });
 
 export const QUESTS: QuestDef[] = [
   {
@@ -1791,6 +1801,133 @@ export const QUESTS: QuestDef[] = [
       orsa: [{ steps: [10, 11], lines: [orsaLine('피오와 한나가 먼저 기다리오. 나는 명부를 마저 적고.')] }],
     },
     done: [narrate('하얀 샘 갈림길', '수레들이 북동쪽 길로 멀어졌다. 맨 뒤의 브람은 한 번도 돌아보지 않았다. 시온은 남동쪽 길로 돌아섰다.')],
+  },
+  // ---------------------------------------------------------------- 5장 메인 1 (docs/story-chapter5.md, story/chapterFive.ts)
+  {
+    // 서리 수레를 마치면 저절로 받는다. 브람과의 작별은 4장 끝에서 이미 했으므로, 갈림길에 혼자 남은 시온이
+    // 하얀 샘 이정표를 보는 데서 시작한다. 작은 단락 셋: 혼자 걷는 길 · 쫓기는 순례 수레 · 닫힌 문.
+    // 단계 0을 살펴보면 갈림길 남동쪽 출구가 열리고(world/stages/whiteSpring.ts), 단계 1은 수레를 쫓는 이야기 적만 센다.
+    // 단계 3(문지기) 뒤 치유원 마당으로 오를 수 있고, 단계 4를 살펴보면 미렐이 휘청인 뒤 일어선다.
+    id: 'lily-gate', title: '백합의 문', giver: 'bram', main: true, requires: 'frost-cart', completeOnTarget: true, turnIn: 'mirel',
+    objective: { label: '갈림길의 하얀 샘 이정표 살펴보기', need: 1, event: 'inspect', spot: 'fork-signpost', map: 'white-spring-fork' },
+    sections: [
+      { title: '혼자 걷는 길', steps: 1 },
+      { title: '쫓기는 순례 수레', steps: 2 },
+      { title: '닫힌 문', steps: 3 },
+    ],
+    steps: [
+      { label: '갈림길의 하얀 샘 이정표 살펴보기', need: 1, event: 'inspect', spot: 'fork-signpost', map: 'white-spring-fork' },
+      { label: '순례 수레를 쫓는 물미끄럼이 쓰러뜨리기', need: 3, event: 'kill', monster: 'shoal-glider', map: 'lily-pilgrim-road' },
+      { label: '순례 수레의 사제와 이야기하기', need: 1, event: 'talk', npc: 'lily-priest', lines: [
+        priestLine('허, 허… 살았구려. 저것들이 사흘째 수레 뒤를 따라붙었다오. 앓는 이 냄새를 맡는 모양이야.'),
+        hero('다친 데는 없으세요? 수레 안에 사람이 있는 것 같던데요.'),
+        priestLine('앓는 순례자 셋이오. 하얀 샘 치유원에 데려가는 길이지. …그런데 젊은이는 순례자 차림이 아니구려.'),
+        hero('치유원의 미렐 님을 만나러 왔어요. 고향에 부식이 번진 아이가 있어서요.'),
+        priestLine('치유원 문은 요즘 외부인에게 닫혀 있다오. 아픈 이가 너무 몰려서.'),
+        narrate('백합 순례길', '사제가 품에서 작은 나무패를 꺼내 숯으로 무언가 적고, 백합 문양 인장을 꾹 눌렀다.'),
+        priestLine('이걸 문지기에게 보이시오. 수레를 지켜 준 이를 문 앞에서 돌려보낼 수는 없지.'),
+      ] },
+      { label: '하얀 샘 성읍의 치유원 문지기에게 증표 보이기', need: 1, event: 'talk', npc: 'hospice-gatekeeper', map: 'white-spring-town', lines: [
+        gatekeeperLine('외부인은 들어갈 수 없습니다. 줄을 서신 분들도 수도회가 하루에 받을 만큼만—'),
+        narrate('하얀 샘 성읍', '시온이 나무패를 내밀자, 문지기가 인장을 들여다보고 눈을 크게 떴다.'),
+        gatekeeperLine('순례 수레의 사제님 인장이군요. 수레를 지켜 주셨다고요.'),
+        gatekeeperLine('…들어가시지요. 다만 미렐 님께는 줄 끝에서 기다려 주십시오. 오늘도 쉬지 않고 계십니다.'),
+      ] },
+      { label: '치유원 마당 줄의 맨 앞 살펴보기', need: 1, event: 'inspect', spot: 'hospice-healing', map: 'white-spring-hospice' },
+      { label: '미렐과 이야기하기', need: 1, event: 'talk', npc: 'mirel', map: 'white-spring-hospice' },
+    ],
+    rewardXp: 1700, rewardGold: 520,
+    // 서리 수레의 끝(작별의 해설)에 이어서 듣는다. 이제 곁에는 아무도 없다.
+    offer: [narrate('하얀 샘 갈림길', '혼자 남은 갈림길에 바람이 분다. 남동쪽 이정표에 「하얀 샘」이라는 글씨가 보인다.')],
+    reminder: [narrate('하얀 샘 갈림길', '남동쪽 이정표가 하얀 샘 쪽을 가리킨다.')],
+    // 단계: 0 이정표 · 1 물미끄럼이 · 2 사제 · 3 문지기 · 4 줄의 맨 앞 · 5 미렐
+    remindersByStep: {
+      'lily-priest': [
+        { steps: [1, 1], lines: [priestLine('뒤에 아직 붙어 있소! 수레 쪽으로 못 오게 해 주시오!')] },
+        { steps: [3, 4], lines: [priestLine('증표는 문지기에게. 나는 여기서 숨 좀 돌리고 올라가리다.')] },
+      ],
+      'hospice-gatekeeper': [{ steps: [0, 2], lines: [gatekeeperLine('외부인은 들어갈 수 없습니다. 수도회의 증표가 있으면 모를까.')] }],
+      'lily-abbess': [{ steps: [5, 5], lines: [abbessLine('미렐에게 할 말이 있으면 짧게 해 주시오. 오늘은 이미 넘치게 썼다오.')] }],
+    },
+    done: [
+      mirelLine('…죄송해요. 보기 흉한 꼴을 보였네요. 물 한 잔 마시니 괜찮아요.'),
+      mirelLine('저를 찾아 그 먼 길을 오셨다고요? 고개를 셋이나 넘어서.'),
+      hero('제 고향 로웬에 리네아라는 아이가 있어요. 부식이 번지고 있어요. 손등에서 팔까지.'),
+      hero('에일라 님이… 우리 마을 치유사가, 창조의 권능을 가진 치유사를 찾으라고 했어요.'),
+      mirelLine('리네아 씨.'),
+      mirelLine('편지나 일지가 있으면 보여 주세요. 오늘은 원장님이 손을 못 쓰게 하시니까, 내일 아침에 천천히 읽을게요.'),
+      abbessLine('오늘 밤은 성읍 여관에서 쉬시오. 미렐은 내가 재우겠소.'),
+      mirelLine('…원장님도 참. 내일 꼭 와 주세요. 리네아 씨 이야기, 처음부터 다 듣고 싶어요.'),
+    ],
+  },
+  {
+    // 백합의 문을 마치면 저절로 받는다(이튿날 아침 치유원 마당에서 시작). 작은 단락 넷:
+    // 편지와 일지 · 샘의 근원(미렐이 손님 동료로 따라온다) · 거듭 피어나는 것(중간 보스, 중간 보상) · 맑아진 샘.
+    // 단계 2(미렐) 뒤 치유원 북쪽 길이 열리고, 단계 3은 근원의 이야기 적만 센다. 단계 7은 수련 어미(encounter).
+    id: 'clouded-spring', title: '흐려진 샘', giver: 'mirel', main: true, requires: 'lily-gate', completeOnTarget: true, turnIn: 'mirel',
+    objective: { label: '치유원 마당의 미렐과 이야기하기', need: 1, event: 'talk', npc: 'mirel', map: 'white-spring-hospice' },
+    sections: [
+      { title: '편지와 일지', steps: 3 },
+      { title: '샘의 근원', steps: 4 },
+      { title: '거듭 피어나는 것', steps: 1 },
+      { title: '맑아진 샘', steps: 1 },
+    ],
+    steps: [
+      { label: '치유원 마당의 미렐과 이야기하기', need: 1, event: 'talk', npc: 'mirel', map: 'white-spring-hospice', lines: [
+        narrate('하얀 샘 치유원', '이튿날 아침. 미렐이 마당 그늘에 앉아 리네아의 편지와 에일라가 적어 준 일지 사본을 한 장씩 넘긴다.'),
+        mirelLine('…잿빛 반점이 손등에서 시작해서, 열흘에 한 마디씩. 이분, 일지를 정말 꼼꼼하게 쓰셨네요.'),
+        mirelLine('그리고 리네아 씨는… 편지마다 "걱정하지 마"라고 쓰셨고요.'),
+        hero('고칠 수 있을까요?'),
+        mirelLine('고치는 건, 솔직히 약속 못 해요. 하지만 늦출 수는 있어요. 번지는 걸 붙잡아 두는 건 제가 잘하는 일이에요.'),
+        mirelLine('다만 요즘은… 제 손도 예전 같지 않아요. 치료가 자꾸 약해져요.'),
+        mirelLine('샘물 탓인 것 같아요. 하얀 샘 물이 흐려졌거든요. 약초실 앞에 떠다 놓은 물을 한번 보세요.'),
+      ] },
+      { label: '약초실 앞의 흐려진 샘물 살펴보기', need: 1, event: 'inspect', spot: 'clouded-basin', map: 'white-spring-hospice' },
+      { label: '미렐과 이야기하기', need: 1, event: 'talk', npc: 'mirel', map: 'white-spring-hospice', lines: [
+        hero('물 밑에 검은 실 같은 게 엉켜 있었어요. 꽃가루 같은 것도 떠 있고요.'),
+        mirelLine('…역시. 샘의 근원에 뭔가 자리를 잡았어요. 치유원 뒤편으로 오르면 물이 솟는 연못이 있거든요.'),
+        mirelLine('저도 갈게요.'),
+        abbessLine('미렐.'),
+        mirelLine('원장님, 물이 흐리면 다른 환자들도 못 고쳐요. 오늘 줄 선 사람들도, 내일 올 사람들도.'),
+        abbessLine('…싸움은 저 젊은이에게 맡기고, 너는 뒤에 서 있거라. 손은 아껴 쓰고.'),
+        mirelLine('네. 저는 칼은 못 쥐어요. 대신 곁에서 꼭 붙잡아 드릴게요.'),
+        narrate('하얀 샘 치유원', '미렐이 함께 간다. 치유원 북쪽 뒤편, 샘의 근원으로 오르는 길이 열렸다.'),
+      ] },
+      { label: '샘의 근원에서 흐린 물의 권속 쓰러뜨리기', need: 3, event: 'kill', map: 'spring-source' },
+      { label: '서쪽 물길에 박힌 뿌리 살펴보기', need: 1, event: 'inspect', spot: 'spring-root-1', map: 'spring-source' },
+      { label: '동쪽 물길에 박힌 뿌리 살펴보기', need: 1, event: 'inspect', spot: 'spring-root-2', map: 'spring-source' },
+      { label: '남동쪽 물길에 박힌 뿌리 살펴보기', need: 1, event: 'inspect', spot: 'spring-root-3', map: 'spring-source' },
+      { label: '거듭 피어나는 수련 어미 쓰러뜨리기', need: 1, event: 'kill', map: 'spring-source', encounter: 'lotus-mother',
+        reward: { xp: 1000, gold: 380 } },
+      { label: '샘가에 주저앉은 미렐과 이야기하기', need: 1, event: 'talk', npc: 'mirel', map: 'spring-source' },
+    ],
+    rewardXp: 1900, rewardGold: 560, rewardItems: [{ id: 'mirel-petal', count: 1 }],
+    offer: [narrate('하얀 샘 성읍', '순례자 여관에서 하룻밤을 보냈다. 이튿날 아침, 치유원 마당에서 미렐이 기다린다.')],
+    reminder: [mirelLine('리네아 씨 이야기, 마저 들려주세요.')],
+    // 단계: 0 미렐(편지와 일지) · 1 흐려진 샘물 · 2 미렐(함께 간다) · 3 권속 셋 · 4~6 뿌리 셋 · 7 수련 어미 · 8 샘가의 미렐
+    remindersByStep: {
+      mirel: [
+        { steps: [1, 1], lines: [mirelLine('약초실 앞에 떠 놓은 물이에요. 동쪽 벽 곁. 한번 들여다보세요.')] },
+      ],
+      'lily-abbess': [
+        { steps: [0, 2], lines: [abbessLine('미렐은 아침부터 편지만 들여다보고 있다오. 가서 말을 걸어 주시오.')] },
+        { steps: [3, 8], lines: [abbessLine('미렐을 부탁하오. 저 아이는 남을 붙잡느라 자기가 넘어지는 줄도 모른다오.')] },
+      ],
+    },
+    done: [
+      narrate('샘의 근원', '수련 어미가 가라앉은 자리에서 맑은 물이 다시 솟는다. 미렐은 샘가에 주저앉아 한참 숨을 고른다.'),
+      mirelLine('…괜찮아요. 조금 많이 썼을 뿐이에요. 금방 일어날게요.'),
+      hero('미렐 님, 아까 그 꽃… 연못골에서도 비슷한 걸 봤어요. 물에 가둬 둔 흰 꽃잎이요.'),
+      mirelLine('연못골이요?'),
+      hero('정원지기라는 게 사람들을 물에 묶어 두고 있었어요. 그 얼굴에 흰 꽃잎이 하나 붙어 있었고요. 다치지 않게, 아프지 않게 한다면서.'),
+      narrate('샘의 근원', '미렐이 말을 멈춘다. 젖은 손끝을 오래 내려다본다.'),
+      mirelLine('…그 꽃잎, 제가 연못골 사람들 고쳐 주고 나오던 길에 우물가에 두고 온 거예요. 아이들이 예쁘다고 해서.'),
+      mirelLine('제 꽃잎이… 그렇게 쓰였군요.'),
+      hero('미렐 님 탓이 아니에요.'),
+      mirelLine('알아요. 알아요. …그래도, 조금만 이러고 있을게요.'),
+      narrate('샘의 근원', '한참 뒤, 미렐이 품에서 흰 꽃잎 하나를 꺼내 시온의 손에 쥐여 준다.'),
+      mirelLine('이번 건 제대로 쓰일 데에 드릴게요. 리네아 씨를 지켜 달라고.'),
+    ],
   },
   // ---------------------------------------------------------------- 3장 서브 1·2 (docs/story-chapter3.md "서브 퀘스트 (2개)", story/chapterThreeSides.ts)
   {

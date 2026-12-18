@@ -53,6 +53,8 @@ const MELEE_LUNGE_BY_KIND: Partial<Record<MonsterKind, MeleeLungeConfig>> = {
   'bram-duelist': { distance: 120, stopGap: 50, reachForward: 92, radiusX: 118, radiusY: 74 },
   // 정원지기의 물줄기 채찍: 몸이 크고 물줄기가 길게 뻗는다.
   'undying-gardener': { distance: 70, stopGap: 70, reachForward: 120, radiusX: 112, radiusY: 74 },
+  // 수련 어미의 덩굴 채찍 (정원지기와 같은 몸집)
+  'lotus-mother': { distance: 70, stopGap: 70, reachForward: 120, radiusX: 112, radiusY: 74 },
 };
 
 const TURN_RATE_BY_KIND: Partial<Record<MonsterKind, number>> = {

@@ -14,6 +14,7 @@ import {
   CHAPTER_FOUR_INSPECTIONS, CHAPTER_FOUR_SPOT_LABELS, bramFightsAlong, chapterFourDialogue, chapterFourKillCounts, chapterFourNpcs, chapterFourSpawns,
   chapterFourSpawnsAnyStep, chapterFourSpots,
 } from './chapterFour.ts';
+import { mirelFightsAlong } from './chapterFive.ts';
 import { CHANNELS, CHANNEL_ORDER, FLOODED_LANE, GARDEN_ARENA, POND, POND_ENTRY, RELAY_BOX, SOUTHEAST_FORK, STATION_WELL, WILTED_FLOWER, type ChannelId } from '../world/pondVillage.ts';
 
 /**
@@ -149,9 +150,11 @@ export function kayaFightsAlong(state: QuestState, map: MapId): boolean {
  * 이 맵에서 함께 싸우는 손님 동료 (저장하지 않는다, entities/companion.ts): 연못골과 뒷숲의 카야(3장),
  * 서릿재 고갯길에서 곰과 싸우고 야영지로 가는 브람(4장 메인 1 단계 6~7). 없으면 undefined.
  */
-export function guestCompanion(state: QuestState, map: MapId): 'kaya' | 'bram' | undefined {
+export function guestCompanion(state: QuestState, map: MapId): 'kaya' | 'bram' | 'mirel' | undefined {
   if (kayaFightsAlong(state, map)) return 'kaya';
   if (bramFightsAlong(state, map)) return 'bram';
+  // 5장 메인 2: 샘의 근원에 함께 오른 미렐 (story/chapterFive.ts)
+  if (mirelFightsAlong(state, map)) return 'mirel';
   return undefined;
 }
 

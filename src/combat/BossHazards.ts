@@ -5,6 +5,7 @@ import type { WalkArea } from '../world/walkArea';
 import { BOSS, insideEllipse } from './bossPattern';
 import { enemyHitReaches, type EnemyHit } from './monsterTypes';
 import { BRONZE_ART, MUD_ART, PUDDLE_FRAMES } from '../world/bronzeArt';
+import { LOTUS } from './lotusMother';
 
 interface Pool { x: number; y: number; scale: number; born: number; image?: Phaser.GameObjects.Image }
 interface Splash { image: Phaser.GameObjects.Image; born: number; scale: number }
@@ -36,14 +37,14 @@ export class BossHazards {
   private readonly shotArt: Phaser.GameObjects.Image[] = [];
   private readonly veilArt?: Phaser.GameObjects.Image;
   private aim?: { x: number; y: number; dirs: Array<{ x: number; y: number }>; from: number; until: number };
-  private veil?: { x: number; y: number; from: number; until: number };
-  private burst?: { x: number; y: number; at: number };
+  private veil?: { x: number; y: number; from: number; until: number; rx: number; ry: number };
+  private burst?: { x: number; y: number; at: number; rx: number; ry: number };
   private nextPoolTick = 0;
 
-  /** 웅덩이 색: 1장 집행자의 부식(보라), 진흙 아가리의 진흙(갈색) */
   private readonly scene: Phaser.Scene;
 
-  constructor(scene: Phaser.Scene, readonly palette: 'corrosion' | 'mud' = 'corrosion') {
+  /** 웅덩이·산탄 색: 1장 집행자의 부식(보라), 진흙 아가리의 진흙(갈색), 수련 어미의 꽃가루(금빛, 떨어져도 웅덩이를 남기지 않는다) */
+  constructor(scene: Phaser.Scene, readonly palette: 'corrosion' | 'mud' | 'pollen' = 'corrosion') {
     this.scene = scene;
     this.hasCorrosionArt = palette === 'corrosion' && registerBossEffect(scene, BOSS_IMPACT_ART);
     this.hasAttackArt = palette === 'corrosion' && registerBossEffect(scene, EXECUTIONER_ATTACK_ART);
@@ -84,13 +85,14 @@ export class BossHazards {
     for (const d of dirs) this.shots.push({ x: x + d.x * 40, y: y + d.y * 40, dx: d.x, dy: d.y, travelled: 0 });
   }
 
-  startVeil(x: number, y: number, now: number): void {
-    this.veil = { x, y, from: now, until: now + BOSS.veil.telegraphMs };
+  /** 회피 전용 범위 공격의 예고를 깐다. size가 없으면 부식의 장막 크기(수련 어미의 꽃잎 회오리는 자기 크기를 준다). */
+  startVeil(x: number, y: number, now: number, size: { rx: number; ry: number; telegraphMs: number } = BOSS.veil): void {
+    this.veil = { x, y, from: now, until: now + size.telegraphMs, rx: size.rx, ry: size.ry };
   }
 
   /** 장막이 터진다: 범위 표시를 지우고 퍼지는 고리를 그린다. */
   burstVeil(now: number): void {
-    if (this.veil) this.burst = { x: this.veil.x, y: this.veil.y, at: now };
+    if (this.veil) this.burst = { x: this.veil.x, y: this.veil.y, at: now, rx: this.veil.rx, ry: this.veil.ry };
     this.veil = undefined;
   }
 
@@ -134,13 +136,16 @@ export class BossHazards {
       callbacks.pool();
     }
     // 산탄: 벽에 막히거나 사거리 끝에 떨어지면 작은 웅덩이, 주인공에게 닿으면 사라진다
-    const s = BOSS.shot;
+    const pollen = this.palette === 'pollen';
+    const s = pollen ? LOTUS.pollen : BOSS.shot;
     this.shots = this.shots.filter((shot) => {
       const step = s.speed * dt;
       const x = shot.x + shot.dx * step, y = shot.y + shot.dy * step;
       if (!area.hasClearPath(shot.x, shot.y, x, y) || shot.travelled + step >= s.range) {
-        this.addPool(shot.x, shot.y, s.poolScale, now);
-        this.splash(shot.x, shot.y, now, s.poolScale);
+        if (!pollen) {
+          this.addPool(shot.x, shot.y, BOSS.shot.poolScale, now);
+          this.splash(shot.x, shot.y, now, BOSS.shot.poolScale);
+        }
         return false;
       }
       const hit: EnemyHit = { fromX: shot.x, fromY: shot.y, toX: x, toY: y, radiusX: s.radiusX, radiusY: s.radiusY, dx: shot.dx, dy: shot.dy, damageScale: s.damageScale };
@@ -224,7 +229,7 @@ export class BossHazards {
     // 장막의 범위(회피 전용 폭발 예고): 보라 마름모(◇) 안광 규칙과 통일된 검보라 바닥 + 보라 마름모선 + 굵은 보라 이중 경고선
     if (this.veil) {
       const v = this.veil, t = Math.min(1, (now - v.from) / (v.until - v.from));
-      const { rx, ry } = BOSS.veil;
+      const { rx, ry } = v;
       const blink = 0.5 + 0.5 * Math.sin(now / (90 - 50 * t));
       g.fillStyle(0x1f0830, 0.38).fillEllipse(v.x, v.y, rx * 2, ry * 2);
       g.fillStyle(0x6b189e, 0.36 + 0.24 * t).fillEllipse(v.x, v.y, rx * 2 * t, ry * 2 * t);
@@ -245,7 +250,7 @@ export class BossHazards {
       const t = (now - this.burst.at) / 450;
       if (t >= 1) this.burst = undefined;
       else {
-        const { rx, ry } = BOSS.veil;
+        const { rx, ry } = this.burst;
         g.lineStyle(10 * (1 - t), 0xcf6bff, 1 - t).strokeEllipse(this.burst.x, this.burst.y, rx * 2 * (0.8 + 0.4 * t), ry * 2 * (0.8 + 0.4 * t));
         if (this.veilArt) {
           this.veilArt.setFrame(t < 0.40 ? 'veil-erupt' : 'veil-release').setOrigin(0.5, 0.80)
@@ -259,16 +264,24 @@ export class BossHazards {
     }
     const a = this.air.clear();
     // 겨눔선: 준비 동작 동안 점점 진해진다
+    const pollen = this.palette === 'pollen';
     if (this.aim) {
       const t = Math.min(1, (now - this.aim.from) / Math.max(1, this.aim.until - this.aim.from));
       for (const d of this.aim.dirs) {
-        a.lineStyle(5, 0xc77dff, 0.25 + 0.55 * t)
+        a.lineStyle(5, pollen ? 0xffd86b : 0xc77dff, 0.25 + 0.55 * t)
           .lineBetween(this.aim.x, this.aim.y - SHOT_HEIGHT, this.aim.x + d.x * BOSS.shot.range * 0.6, this.aim.y + d.y * BOSS.shot.range * 0.6 - SHOT_HEIGHT);
       }
     }
     for (const [index, shot] of this.shots.entries()) {
       a.setDepth(shot.y + 1);
       a.fillStyle(0x000000, 0.25).fillEllipse(shot.x, shot.y, 34, 12);
+      if (pollen) {
+        // 꽃가루 화살: 금빛 꽃가루 뭉치와 흩날리는 꼬리
+        a.fillStyle(0xffe9a3, 0.4).fillCircle(shot.x - shot.dx * 24, shot.y - SHOT_HEIGHT - shot.dy * 24, 8);
+        a.fillStyle(0xf2c24e, 1).fillCircle(shot.x, shot.y - SHOT_HEIGHT, 12);
+        a.fillStyle(0xfff6d4, 0.95).fillCircle(shot.x - 3, shot.y - SHOT_HEIGHT - 4, 5);
+        continue;
+      }
       if (this.hasAttackArt) {
         const art = this.shotArt[index] ??= this.scene.add.image(0, 0, EXECUTIONER_ATTACK_ART, 'corrosion-shot')
           .setName('executioner-shot').setOrigin(0.78, 0.50).setDisplaySize(78, 34);

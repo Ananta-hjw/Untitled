@@ -181,6 +181,33 @@ export const UNDYING_GARDENER_MOVES: BossMoveSet = {
   theme: 'water',
 };
 
+/**
+ * 거듭 피어나는 수련 어미 (5장 메인 2). 연못에서 뻗은 덩굴 채찍으로 다가오며 친다(정원지기와 같은 아우레아 계열의 채찍,
+ * 조금 짧고 촘촘하다). 붙어서 두들기면 꽃잎을 몸 둘레로 확 펼쳐 쳐낸다. 꽃가루 화살·꽃잎 회오리·봉오리는 제 기술(lotusMother.ts)이다.
+ */
+export const LOTUS_MOTHER_MOVES: BossMoveSet = {
+  recoverMs: 780,
+  stopGap: 70,
+  strings: [
+    // 덩굴 채찍 → 이어 채찍 (짧게 두 번)
+    [whip(580, 140), whip(400, 90, 0.8)],
+    // 연못 물살을 타고 미끄러져 들어와 휘감기 → 한 박자 늦춘 채찍
+    [{ windupMs: 680, strikeMs: 280, lunge: 300, reach: 120, radiusX: 120, radiusY: 72, shape: 'front', pose: 'rush', damageScale: 1.1 },
+      whip(900, 130, 1.15)],
+    // 뒤로 빠지며 긋기 → 다시 채찍
+    [backstepWhip(560, 120, 0.9), whip(520, 160)],
+  ],
+  punish: {
+    // 꽃잎 펼치기: 몸 둘레를 휩쓴다
+    strike: { windupMs: 600, strikeMs: 240, lunge: 0, reach: 0, radiusX: 250, radiusY: 140, shape: 'around', pose: 'sweep', damageScale: 1.15 },
+    hits: 3, windowMs: 1800, closeRadius: 180, closeMs: 1500, minOpenMs: 420, cooldownMs: 4600,
+  },
+  pressOnMs: 1100,
+  pressOnRange: 240,
+  rushEnd: 'whip',
+  theme: 'water',
+};
+
 /** 아가리 물어뜯기 한 타: 짧게 튀어나와 문다 (첫 타가 물대포 거리 SWAMP_JET.standOff 215보다 짧게 닿는다) */
 function bite(windupMs: number, lunge: number, damageScale = 1): BossStrike {
   return { windupMs, strikeMs: 180, lunge, reach: 50, radiusX: 100, radiusY: 62, shape: 'front', pose: 'bite', damageScale };
@@ -239,6 +266,7 @@ export const BOSS_MOVES: Partial<Record<string, BossMoveSet>> = {
   'frost-mane': FROST_MANE_MOVES,
   'undying-gardener': UNDYING_GARDENER_MOVES,
   'swamp-maw': SWAMP_MAW_MOVES,
+  'lotus-mother': LOTUS_MOTHER_MOVES,
   'corrosion-executioner': EXECUTIONER_MOVES,
 };
 

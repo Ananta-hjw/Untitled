@@ -179,6 +179,7 @@ import { DUSK_MOTH_POINTS, chapterPhase, chapterNpcs, chapterSpots, hasDuskMoths
 import { BOSS, entersPhaseTwo } from '../combat/bossPattern';
 import { BOSS_FINALE, bossTitle } from '../combat/bossTitles';
 import { GARDENER } from '../combat/undyingGardener';
+import { LOTUS } from '../combat/lotusMother';
 import { GardenSkills } from '../combat/GardenSkills';
 import { WaterPuddles } from '../combat/WaterPuddles';
 import { MobGroundZones } from '../combat/MobGroundZones';
@@ -1214,6 +1215,8 @@ export class GameScene extends Phaser.Scene {
       strike: (npc: Npc, enemy: Enemy, damage: number, time: number, push?: number) => scene.allyStrike(npc, enemy, damage, time, push),
       popup: (x: number, y: number, text: string, color: string) => scene.progressEffects.showPopup(x, y, text, color),
       dust: (x: number, y: number, count: number, time: number, spread: number) => scene.impacts.dust(x, y, count, time, spread),
+      heroAfflicted: (now: number) => scene.heroHurt.slowed(now) || scene.heroHurt.marked(now),
+      cleanseHero: () => scene.heroHurt.cleanse(),
     };
   })();
 
@@ -4670,6 +4673,14 @@ export class GameScene extends Phaser.Scene {
     }
     // 막아서기(손님 브람): 막지 못한 일격 하나를 곁의 동료가 대신 받아 막는다(쉴 차례가 길다).
     const source = hit ? { x: player.x - hit.dx * 80, y: player.y - hit.dy * 80 } : { x: c.x, y: c.y };
+    // 생명의 장막(손님 미렐): 막지 못한 일격 하나를 얇은 막이 대신 받고 사라진다.
+    if (this.allies.consumeWard(now)) {
+      this.impacts.impact(player.x, player.y - 70, Math.sign(source.x - player.x) || 1, 0, 'counter', now, player.y + 2);
+      this.combatAudio.playParry('perfect', 1);
+      this.progressEffects.showPopup(player.x, player.y - 210, '장막이 막았다', '#fff6e0');
+      player.invulnerableUntil = now + PLAYER.invulnerableMs;
+      return true;
+    }
     const guardian = this.companions.intercept(now, source);
     if (guardian) {
       this.impacts.impact(guardian.x, guardian.y - 65, Math.sign(source.x - guardian.x) || 1, 0, 'counter', now, guardian.y + 2);
@@ -4996,6 +5007,24 @@ export class GameScene extends Phaser.Scene {
     if (this.encounters.hazard(enemy, kind, hit, now)) return;
     if (kind === 'rain' || kind === 'pillar') {
       this.onGardenHazard(enemy, kind, hit, dirX, dirY);
+      return;
+    }
+    // 수련 어미의 봉오리 낳기와 거듭 피어나기는 그 싸움(encounters/LotusMother.ts)이 맡는다(맡을 싸움이 없으면 아무 일도 없다).
+    if (kind === 'buds' || kind === 'rebloom') return;
+    // 꽃잎 회오리: 몸 둘레를 한꺼번에 휩쓰는 바닥 공격이라 회피(무적)나 범위 밖으로 빠져서만 피한다.
+    if (kind === 'whirl') {
+      const c = enemy.character;
+      this.cameras.main.shake(240, 0.008);
+      this.combatAudio.playHeavyImpact(false);
+      this.impacts.dust(c.x, c.y, 12, now, 140);
+      if (!hit || !player.alive || now < player.invulnerableUntil || this.dialogue.isOpen) return;
+      const { taken, died } = this.hurtPlayer(enemy, enemy.stats.damage * LOTUS.whirl.damageScale, `${enemy.stats.name}(꽃잎 회오리)`, false);
+      this.showDamage(player.x, player.y - 190, taken, '#ffc8de');
+      player.invulnerableUntil = now + PLAYER.invulnerableMs;
+      player.knockback.set(dirX * ENEMY.knockback * 1.5, dirY * ENEMY.knockback * 1.5 * VERTICAL_SPEED_RATIO);
+      this.applyHeroHurtFeedback(taken, died, dirX, dirY, true);
+      this.drawHud();
+      if (died) this.onPlayerDeath();
       return;
     }
     // 진흙 아가리가 발밑에서 튀어 오른다, 브람이 어깨로 밀쳐 낸다, 서리갈기 곰이 땅을 내리찍는다:

@@ -13,7 +13,8 @@ import type { MapId } from './maps.ts';
 export type RegionId = 'village' | 'south-field' | 'west-forest' | 'east-stream' | 'north-ruins' | 'east-pass' | 'reed-swamp' | 'ferry-village' | 'abandoned-foundry' | 'mist-island' | 'east-bank'
   | 'river-road' | 'willow-village' | 'willow-field' | 'pilgrim-road' | 'pond-village' | 'pond-backwood'
   | 'frost-ridge-road' | 'refugee-camp' | 'jaeneomi-station' | 'messenger-post'
-  | 'blizzard-pass' | 'white-spring-fork';
+  | 'blizzard-pass' | 'white-spring-fork'
+  | 'lily-pilgrim-road' | 'white-spring-town' | 'white-spring-hospice' | 'spring-source';
 
 export interface Region {
   id: RegionId;
@@ -57,6 +58,12 @@ export const REGIONS: Region[] = [
   // 4장 메인 3 "서리 수레": 역참 동쪽의 마지막 고개와 그 아래 갈림길.
   { id: 'blizzard-pass', name: '눈보라 고개', mapId: 'blizzard-pass', gx: 13, gy: 2, tint: 0xf0f4f8 },
   { id: 'white-spring-fork', name: '하얀 샘 갈림길', mapId: 'white-spring-fork', gx: 14, gy: 2, tint: 0xeef2f5 },
+  // 5장 메인 1 "백합의 문": 갈림길 남동쪽의 순례길, 그 끝의 성읍과 성읍 북쪽 끝의 치유원(docs/story-chapter5.md).
+  { id: 'lily-pilgrim-road', name: '백합 순례길', mapId: 'lily-pilgrim-road', gx: 15, gy: 3, tint: 0xe6efd8 },
+  { id: 'white-spring-town', name: '하얀 샘 성읍', mapId: 'white-spring-town', gx: 16, gy: 3, tint: 0xefeadc },
+  { id: 'white-spring-hospice', name: '하얀 샘 치유원', mapId: 'white-spring-hospice', gx: 16, gy: 2, tint: 0xf2f0e2 },
+  // 5장 메인 2 "흐려진 샘": 치유원 뒤편의 샘의 근원.
+  { id: 'spring-source', name: '샘의 근원', mapId: 'spring-source', gx: 16, gy: 1, tint: 0xdfeadf },
   // 헤르만의 서신 뒤에 열리는 베르넬의 유적 (docs/story-chapter1.md). 아직 맵이 없다.
   { id: 'north-ruins', name: '북쪽 유적', gx: 0, gy: -1 },
 ];
@@ -85,6 +92,11 @@ export const ROUTES: Array<[RegionId, RegionId]> = [
   ['jaeneomi-station', 'messenger-post'],
   ['jaeneomi-station', 'blizzard-pass'],
   ['blizzard-pass', 'white-spring-fork'],
+  // 갈림길 남동쪽 하얀 샘 길로 (대각선 이웃)
+  ['white-spring-fork', 'lily-pilgrim-road'],
+  ['lily-pilgrim-road', 'white-spring-town'],
+  ['white-spring-town', 'white-spring-hospice'],
+  ['white-spring-hospice', 'spring-source'],
 ];
 
 /** 맵이 속한 지역. */

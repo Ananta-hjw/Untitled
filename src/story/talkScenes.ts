@@ -10,6 +10,8 @@ import { ARIN_POT, WILLOW_DOCK_END } from '../world/willowVillage.ts';
 import { POND_FIRE, SOUTHEAST_FORK } from '../world/pondVillage.ts';
 import { REFUGEE_QUEST, STATION_MORNING_AT, STATION_QUEST, refugeeStep, rockfallStands, stationStep } from './chapterFour.ts';
 import { CAMP_FIRE, PRACTICE_BARRICADE } from '../world/refugeeCamp.ts';
+import { CLOUDED_SPRING_QUEST, LILY_GATE_QUEST } from './chapterFive.ts';
+import { HOSPICE_MORNING_AT } from '../world/whiteSpringHospice.ts';
 import { BLIZZARD_LOST_AT, BLIZZARD_MORNING_AT, FORK_MORNING_AT, FROST_CART_QUEST, PASS_NIGHT_AT, fordRoped, frostCartStep } from './frostCart.ts';
 
 /** 화면이 어두워졌다 밝아지며 넘어갈 때 가운데 뜨는 글(배를 타고 건너면 그 배의 그림). */
@@ -138,6 +140,12 @@ export function completionScenes(completed: QuestDef, next?: QuestDef): TalkScen
         { kind: 'callout', text: `퀘스트 완료: ${completed.title} · 4장 끝${next ? ` → ${next.title}` : ''}` },
         morning(FORK_MORNING_AT, 'white-spring-fork', { title: '하얀 샘 갈림길', sub: '행렬은 북동쪽으로 떠났다' }),
       ];
+    // 5장 메인 1: 미렐과 이야기를 마치면 성읍 여관에서 하룻밤을 묵고, 이튿날 아침 치유원 마당으로(메인 2 단계 0).
+    case LILY_GATE_QUEST:
+      return [morning(HOSPICE_MORNING_AT, 'white-spring-hospice', { title: '이튿날 아침', sub: '하얀 샘 치유원' }, 'white-spring-inn')];
+    // 5장 메인 2: 맑아진 샘을 뒤로하고 미렐과 함께 치유원으로 내려온다.
+    case CLOUDED_SPRING_QUEST:
+      return [morning(HOSPICE_MORNING_AT, 'white-spring-hospice', { title: '하얀 샘 치유원', sub: '맑아진 물이 다시 흐른다' })];
     // 퀘스트 8을 마치면 그날 밤으로 넘어간다(퀘스트 9: 진짜 종소리에 토비가 사라진다).
     case 'two-bells':
       return [morning(FERRY_NIGHT_START, 'ferry-village', THAT_NIGHT_CAPTION)];
