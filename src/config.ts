@@ -180,7 +180,7 @@ export const FIGHT_STYLES = {
 } as const;
 
 export const ENEMY = {
-  maxHp: 32,
+  maxHp: 42,
   damage: 8,
   chaseSpeed: 125,
   aggroX: 380,
@@ -209,7 +209,7 @@ export const ENEMY = {
  *  - windowMs: 공격이 닿는 순간보다 이만큼 먼저 회피를 시작했어도 인정한다 (그보다 이르면 일반 회피)
  *  - slowScale / slowMs / rampMs: 성공하면 게임 시간이 slowScale배로 느려진다.
  *    slowMs는 실제 시간(ms)이고, 마지막 rampMs 동안 원래 속도로 돌아온다.
- *  - counterMs / counterDamage: 그 뒤 counterMs(게임 시간) 안에 시작한 공격 한 번은 반격 돌진 일섬(기본 공격의 counterDamage배)
+ *  - counterMs / counterDamage: 그 뒤 counterMs(게임 시간) 안에 시작한 공격 한 번은 반격 돌진 일섬(현재 단수 배수 × counterTierScale, 최소 counterDamage배)
  *  - stunMs: 피한 적은 이 시간 동안 멈칫한다
  *  - cooldownRefundRatio: 성공하면 회피 재사용 대기 시간의 이 비율(30%)만 줄어든다.
  */
@@ -219,7 +219,8 @@ export const JUST_DODGE = {
   slowMs: 650,
   rampMs: 250,
   counterMs: 1500,
-  counterDamage: 3,
+  counterDamage: 4.5,
+  counterTierScale: 3,
   stunMs: 1300,
   cooldownRefundRatio: 0.3,
 };
@@ -343,8 +344,8 @@ export const STYLE_COMBAT = {
   /** 태세 붕괴(기절) 적에게 브레이크 일섬(처형 일격)이 발동하는 땅 위 거리(px) */
   breakFinisherRange: 235,
   /** 브레이크 일섬 피해 배율과 보너스 공명 조각(구슬 하나 = 3조각, 일섬은 1조각) */
-  /** 브레이크 일섬 기본(0~3단) 즉시 피해 배율 (단수별 계산은 combat/absorb.ts breakFinisherDamageScale) */
-  breakFinisherDamageScale: 1.2,
+  /** 브레이크 일섬 기본(0단) 즉시 피해 배율 (단수별 계산은 combat/absorb.ts breakFinisherDamageScale = 단수 × 6배) */
+  breakFinisherDamageScale: 3.0,
   breakFinisherResonanceParts: 1,
   breakFinisherZoomPeak: 1.095,
   breakFinisherSlowMs: 165,

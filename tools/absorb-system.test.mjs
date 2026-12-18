@@ -110,10 +110,10 @@ test('되돌린 원거리 공격은 그 방향으로 날아가 경로의 첫 적
   const { system, log } = setup({ enemies: [shooter] });
   system.reflect(shooter, 0, 0, 1, 0, false, 1, 0);
   assert.equal(system.shots.length, 1);
-  assert.equal(system.shots[0].damage, Math.round(Math.max(20, 10) * 1.5), '주인공의 최대 피해와 쏜 공격 중 큰 쪽의 1.5배');
+  assert.equal(system.shots[0].damage, Math.round(Math.max(20, 10) * 3.2), '주인공의 최대 피해와 쏜 공격 중 큰 쪽의 3.2배');
   for (let i = 0; i < 30 && system.shots.length; i++) system.updateShots(i * 16, 0.016);
   assert.equal(system.shots.length, 0);
-  assert.deepEqual(log.damage, [30]);
+  assert.deepEqual(log.damage, [64]);
   assert.equal(log.resolved[0].e, shooter);
 
   const walled = setup({ enemies: [enemy('shoal-toad', 400, 0)], wallAt: 100 });

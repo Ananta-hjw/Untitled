@@ -17,7 +17,7 @@ export function monsterKind(key: EnemyKey): MonsterKind | undefined {
   return key === 'retainer-ash' ? undefined : key;
 }
 
-const WATERDROP_MUSHROOM = { name: '물방울 버섯', hp: 28, damage: 6, xp: 12, height: 115, speed: 85,
+const WATERDROP_MUSHROOM = { name: '물방울 버섯', hp: 47, damage: 6, xp: 12, height: 115, speed: 85,
   windupMs: 650, strikeMs: 110, returnMs: 220, recoverMs: 1500, color: 0x77bbd7 } as const;
 
 export function isWaterdropMushroom(kind: MonsterKind | undefined): boolean {
@@ -34,90 +34,90 @@ export const MONSTERS = {
     windupMs: ENEMY.windupMs, strikeMs: ENEMY.strikeMs, returnMs: ENEMY.returnMs, recoverMs: ENEMY.recoverMs, color: 0x8fe06a },
   'waterdrop-mushroom': WATERDROP_MUSHROOM,
   'foundry-waterdrop-mushroom': { ...WATERDROP_MUSHROOM, name: '보랏빛 물방울 버섯', color: 0xa078d4 },
-  'river-fish-hunter': { name: '나루의 물 마물', hp: 56, damage: 10, xp: 21, height: 100, speed: 0,
+  'river-fish-hunter': { name: '나루의 물 마물', hp: 95, damage: 10, xp: 21, height: 100, speed: 0,
     windupMs: 760, strikeMs: 240, returnMs: 360, recoverMs: 1400, color: 0x5d7873 },
-  'iron-scale-lizard': { name: '쇠비늘 도마뱀', hp: 52, damage: 12, xp: 18, height: 105, speed: 145,
+  'iron-scale-lizard': { name: '쇠비늘 도마뱀', hp: 88, damage: 12, xp: 18, height: 105, speed: 145,
     windupMs: 560, strikeMs: 225, returnMs: 220, recoverMs: 1100, color: 0xa88b69 },
   // 소멸(네이룬)의 하급 권속. 해 질 무렵부터 나타나 부식성 가루를 뿌리며 덮친다. 약하지만 닿으면 몸이 무거워진다.
-  'ashen-moth': { name: '잿빛 나방', hp: 20, damage: 5, xp: 10, height: 100, speed: 120,
+  'ashen-moth': { name: '잿빛 나방', hp: 34, damage: 5, xp: 10, height: 100, speed: 120,
     windupMs: 520, strikeMs: 100, returnMs: 200, recoverMs: 1300, color: 0x9c96b3 },
   // 습격의 권속 (소멸·네이룬 계열). 추적자(하급)는 낮게 달려들어 할퀴고, 집행자(중급 정예)는 길게 준비한 뒤 무겁게 돌진한다.
-  'corrosion-tracker': { name: '부식의 추적자', hp: 30, damage: 7, xp: 12, height: 100, speed: 150,
+  'corrosion-tracker': { name: '부식의 추적자', hp: 51, damage: 7, xp: 12, height: 100, speed: 150,
     windupMs: 440, strikeMs: 85, returnMs: 200, recoverMs: 850, color: 0x6d6278 },
   // 수호(바르덴)의 하급 권속. 2장 동쪽 고갯길. 느리고 단단하며 얼음 껍질이 정면 공격을 막는다(FROST_SHELL).
-  'frost-beetle': { name: '서리 딱정벌레', hp: 70, damage: 12, xp: 22, height: 105, speed: 70,
+  'frost-beetle': { name: '서리 딱정벌레', hp: 118, damage: 12, xp: 22, height: 105, speed: 70,
     windupMs: 520, strikeMs: 140, returnMs: 240, recoverMs: 1400, color: 0x9fd8ee },
-  'fog-crow': { name: '안개 까마귀', hp: 22, damage: 5, xp: 12, height: 76, speed: 205,
+  'fog-crow': { name: '안개 까마귀', hp: 38, damage: 5, xp: 12, height: 76, speed: 205,
     windupMs: 600, strikeMs: 125, returnMs: 180, recoverMs: 900, color: 0x9daac7 },
-  'blink-fairy': { name: '깜빡이 요정', hp: 33, damage: 8, xp: 18, height: 92, speed: 150,
+  'blink-fairy': { name: '깜빡이 요정', hp: 56, damage: 8, xp: 18, height: 92, speed: 150,
     windupMs: 500, strikeMs: 95, returnMs: 195, recoverMs: 1150, color: 0x91b99d },
-  'stone-sentry': { name: '돌 파수꾼', hp: 85, damage: 14, defense: 1.2, xp: 27, height: 132, speed: 62,
+  'stone-sentry': { name: '돌 파수꾼', hp: 144, damage: 14, defense: 1.2, xp: 27, height: 132, speed: 62,
     windupMs: 690, strikeMs: 125, returnMs: 250, recoverMs: 1600, color: 0x969378 },
-  'swamp-lurker': { name: '늪의 잠복 마물', hp: 135, damage: 15, defense: 1.1, xp: 55, height: 130, speed: 78, rank: 'elite', stagger: 10,
+  'swamp-lurker': { name: '늪의 잠복 마물', hp: 229, damage: 15, defense: 1.1, xp: 55, height: 130, speed: 78, rank: 'elite', stagger: 10,
     windupMs: 760, strikeMs: 315, returnMs: 320, recoverMs: 1450, color: 0x747e53 },
-  'reed-stalker': { name: '갈대밭의 마물', hp: 46, damage: 9, xp: 19, height: 105, speed: 115,
+  'reed-stalker': { name: '갈대밭의 마물', hp: 78, damage: 9, xp: 19, height: 105, speed: 115,
     windupMs: 450, strikeMs: 105, returnMs: 260, recoverMs: 1250, color: 0x537f7d },
-  'mist-phantom': { name: '안개 환영', hp: 32, damage: 9, xp: 18, height: 110, speed: 142,
+  'mist-phantom': { name: '안개 환영', hp: 55, damage: 9, xp: 18, height: 110, speed: 142,
     windupMs: 440, strikeMs: 90, returnMs: 220, recoverMs: 1100, color: 0xa8b8ba },
   // 안개섬 사당 버티기 전투(combat/MistHoldout.ts)에서 사용하는 상급 네임드 권속.
   'mist-weaver': { name: '안개를 잣는 자', hp: 1, damage: 0, xp: 0, height: 208, speed: 0,
     windupMs: 0, strikeMs: 0, returnMs: 0, recoverMs: 0, color: 0x8d9fac },
   // 3장 (docs/story-chapter3.md "3장의 일반 몬스터"). 아우레아(물) 하급: 두꺼비는 물줄기를 곧게 뿜고(물방울 버섯처럼 쏜다),
   // 미끄럼이는 미끄러지듯 두 번 덮치고, 까치는 날쌔게 쪼고, 달팽이는 느리고 단단하다.
-  'shoal-toad': { name: '여울 두꺼비', hp: 40, damage: 8, xp: 18, height: 105, speed: 70,
+  'shoal-toad': { name: '여울 두꺼비', hp: 68, damage: 8, xp: 18, height: 105, speed: 70,
     windupMs: 700, strikeMs: 110, returnMs: 240, recoverMs: 1500, color: 0x4fa79a },
-  'shoal-glider': { name: '여울 미끄럼이', hp: 44, damage: 9, xp: 19, height: 100, speed: 150,
+  'shoal-glider': { name: '여울 미끄럼이', hp: 74, damage: 9, xp: 19, height: 100, speed: 150,
     windupMs: 430, strikeMs: 100, returnMs: 230, recoverMs: 1200, color: 0x5d9fb0 },
-  'water-magpie': { name: '물빛 까치', hp: 30, damage: 7, xp: 16, height: 86, speed: 190,
+  'water-magpie': { name: '물빛 까치', hp: 51, damage: 7, xp: 16, height: 86, speed: 190,
     windupMs: 460, strikeMs: 90, returnMs: 200, recoverMs: 1000, color: 0x3f5f86 },
-  'spring-snail': { name: '샘물 달팽이', hp: 80, damage: 11, defense: 1.25, xp: 24, height: 100, speed: 55,
+  'spring-snail': { name: '샘물 달팽이', hp: 135, damage: 11, defense: 1.25, xp: 24, height: 100, speed: 55,
     windupMs: 650, strikeMs: 140, returnMs: 260, recoverMs: 1600, color: 0x9fd3e4 },
   // 세르딘(중력) 하급: 떠 있다가 내려앉는다(짧은 돌진).
-  'drifting-weight': { name: '떠돌이 추', hp: 60, damage: 13, xp: 22, height: 110, speed: 80,
+  'drifting-weight': { name: '떠돌이 추', hp: 101, damage: 13, xp: 22, height: 110, speed: 80,
     windupMs: 760, strikeMs: 200, returnMs: 260, recoverMs: 1500, color: 0x6f7c92 },
   // 네이룬(부식) 중급: 버들밭의 우두머리. 두 번 할퀴고, 맞으면 잿빛 반점이 남아 잠깐 방어가 약해지고 몸이 무거워진다(CORROSION_MARK).
-  'ashen-hound': { name: '잿빛 반점의 사냥개', hp: 140, damage: 14, defense: 1.15, xp: 60, height: 130, speed: 165,
+  'ashen-hound': { name: '잿빛 반점의 사냥개', hp: 237, damage: 14, defense: 1.15, xp: 60, height: 130, speed: 165,
     windupMs: 420, strikeMs: 95, returnMs: 220, recoverMs: 1000, color: 0x5b5263 },
   // 4장 서릿재 고갯길 (docs/story-chapter4.md "4장의 일반 몬스터"): 무리로 다니며 두세 번 이어 문다(연타).
-  'frost-wolf': { name: '서리 늑대', hp: 70, damage: 12, xp: 30, height: 118, speed: 175,
+  'frost-wolf': { name: '서리 늑대', hp: 118, damage: 12, xp: 30, height: 118, speed: 175,
     windupMs: 400, strikeMs: 90, returnMs: 210, recoverMs: 1000, color: 0xb8cfe0 },
   // 4장 메인 2 전령 초소 (docs/story-chapter4.md "4장의 일반 몬스터"). 하급이라 따로 싸움 특징을 두지 않는다.
   // 바위 등딱지: 서리 딱정벌레처럼 등딱지로 정면을 막는다(shellBlocks). 더 느리고 단단하다. 서리 딱정벌레 그림을 빌린다.
-  'rock-shell': { name: '바위 등딱지', hp: 110, damage: 15, defense: 1.15, xp: 34, height: 112, speed: 58,
+  'rock-shell': { name: '바위 등딱지', hp: 186, damage: 15, defense: 1.15, xp: 34, height: 112, speed: 58,
     windupMs: 600, strikeMs: 150, returnMs: 260, recoverMs: 1500, color: 0x9a948a },
   // 눈더미 두더지: 멀리 있으면 눈 속으로 파고들어 발밑에서 튀어나온다(combat/snowMole.ts). 가까우면 앞발로 할퀸다. 쇠비늘 도마뱀 그림을 빌린다.
-  'snow-mole': { name: '눈더미 두더지', hp: 58, damage: 12, xp: 28, height: 92, speed: 120,
+  'snow-mole': { name: '눈더미 두더지', hp: 98, damage: 12, xp: 28, height: 92, speed: 120,
     windupMs: 460, strikeMs: 100, returnMs: 220, recoverMs: 1150, color: 0xd9e2ea },
   // 4장 메인 1의 중간 보스 서리갈기 곰 (combat/frostMane.ts): 내려찍기·수레 돌진·포효를 한 번에 하나씩 쓰고, 그 사이는 앞발로 할퀸다.
   // 무겁고 느리다(정예: 맞아도 휘청이지 않는다). 전용 그림이 없어 잿빛 반점의 사냥개 그림을 크게 빌린다.
-  'frost-mane': { name: '서리갈기 곰', hp: 480, damage: 15, defense: 1.25, xp: 180, height: 215, speed: 115, rank: 'elite', stagger: 16,
+  'frost-mane': { name: '서리갈기 곰', hp: 1440, damage: 15, defense: 1.25, xp: 180, height: 215, speed: 115, rank: 'elite', stagger: 16,
     windupMs: 720, strikeMs: 130, returnMs: 300, recoverMs: 1000, color: 0xcfe3ef },
   // 3장 메인 3 연못골 (docs/story-chapter3.md "3장의 일반 몬스터"). 물풀 덩굴이(하급)는 몸을 던져 철퍼덕 덮치고(짧은 돌진),
   // 떨어진 자리에 작은 물웅덩이(WATER_PUDDLE)가 남는다.
-  'pondweed-creeper': { name: '물풀 덩굴이', hp: 46, damage: 11, xp: 22, height: 95, speed: 120,
+  'pondweed-creeper': { name: '물풀 덩굴이', hp: 78, damage: 11, xp: 22, height: 95, speed: 120,
     windupMs: 560, strikeMs: 240, returnMs: 260, recoverMs: 1300, color: 0x5f9a6a },
   // 수로지기(중급, 정예 아님): 물대포(길게 모았다 곧게 쏜다, 막기로 반사)와 몸 굴리기 돌진을 번갈아 쓴다(CHANNEL_KEEPER).
-  'channel-keeper': { name: '수로지기', hp: 150, damage: 16, defense: 1.15, xp: 70, height: 165, speed: 90,
+  'channel-keeper': { name: '수로지기', hp: 254, damage: 16, defense: 1.15, xp: 70, height: 165, speed: 90,
     windupMs: 900, strikeMs: 240, returnMs: 300, recoverMs: 1300, color: 0x4f8fa8 },
   // 3장 보스 시들지 않는 정원지기(아우레아 중급 네임드, combat/undyingGardener.ts). 중간 보스로 나와 제 기술을 쓴다.
-  'undying-gardener': { name: '시들지 않는 정원지기', hp: 504, damage: 15, defense: 1.2, xp: 160, height: 290, speed: 95, rank: 'elite', stagger: 14,
+  'undying-gardener': { name: '시들지 않는 정원지기', hp: 1512, damage: 15, defense: 1.2, xp: 160, height: 290, speed: 95, rank: 'elite', stagger: 14,
     windupMs: 760, strikeMs: 150, returnMs: 300, recoverMs: 1100, color: 0x8fc7c4 },
   // 5장 메인 2 샘의 근원의 중간 보스 거듭 피어나는 수련 어미(아우레아 중급, combat/lotusMother.ts). 정원지기와 나란히 중급에서 가장 강하다.
-  'lotus-mother': { name: '거듭 피어나는 수련 어미', hp: 460, damage: 15, defense: 1.2, xp: 190, height: 290, speed: 100, rank: 'elite', stagger: 15,
+  'lotus-mother': { name: '거듭 피어나는 수련 어미', hp: 1380, damage: 15, defense: 1.2, xp: 190, height: 290, speed: 100, rank: 'elite', stagger: 15,
     windupMs: 760, strikeMs: 150, returnMs: 300, recoverMs: 1100, color: 0xf0d6e4 },
   // 수련 어미가 연못가에 심는 봉오리: 움직이지도 치지도 않는다. 베지 않고 두면 피어 덩굴이가 기어 나온다(encounters/LotusMother.ts).
   'lotus-bud': { name: '수련 봉오리', hp: 8, damage: 0, xp: 2, height: 78, speed: 0,
     windupMs: 0, strikeMs: 0, returnMs: 0, recoverMs: 0, color: 0xf3c9dc },
   // 4장 오해의 결투의 브람 (combat/bramDuel.ts). 넓은 칼과 빠른 발: 예비 동작이 짧고, 맞아도 휘청이지 않는다(정예).
   // 체력 20%에서 싸움이 끝나므로 쓰러지지 않는다(경험치 없음). 공격 자세에 칼빛을 더한다.
-  'bram-duelist': { name: '늙은 용병', hp: 456, damage: 14, defense: 1.2, xp: 0, height: 158, speed: 210, rank: 'elite', stagger: 16,
+  'bram-duelist': { name: '늙은 용병', hp: 1368, damage: 14, defense: 1.2, xp: 0, height: 158, speed: 210, rank: 'elite', stagger: 16,
     windupMs: 620, strikeMs: 110, returnMs: 190, recoverMs: 260, color: 0x8c7a62 },
   // 4장 메인 3 하겔의 시험 (combat/hagelTrial.ts): 쓰러뜨릴 수 없는 거인 사령관. 체력은 깎이지 않고 사건(encounters/HagelTrial.ts)이
   // 자리와 방패 기술 자세를 정한다.
   'hagel': { name: '방패의 거인', hp: 9999, damage: 30, defense: 9, xp: 0, height: 300, speed: 95, rank: 'elite', stagger: 99,
     windupMs: 900, strikeMs: 200, returnMs: 300, recoverMs: 1200, color: 0x9fc4dc },
-  // 1장 보스. 레벨 7에서 체력 1200·공격력 41·방어 1.2·노란 게이지 15 (combat/bossPattern.ts의 고속 연쇄 돌진·부식 패턴을 쓴다)
-  'corrosion-executioner': { name: '부식의 집행자', hp: 480, damage: 21.6, defense: 1.2, xp: 80, height: 150, speed: 155, rank: 'elite', stagger: STAGGER.bossMax,
+  // 1장 보스. 레벨 7에서 체력 2700·공격력 41·방어 1.2·노란 게이지 15 (combat/bossPattern.ts의 고속 연쇄 돌진·부식 패턴을 쓴다)
+  'corrosion-executioner': { name: '부식의 집행자', hp: 1080, damage: 21.6, defense: 1.2, xp: 80, height: 150, speed: 155, rank: 'elite', stagger: STAGGER.bossMax,
     // 돌진 빠르기를 20% 줄였다(strikeMs 175 → 219: 같은 거리를 1/0.8배 시간에 달린다).
     windupMs: 760, strikeMs: 219, returnMs: 160, recoverMs: 750, color: 0x5e5468 },
 } as const;

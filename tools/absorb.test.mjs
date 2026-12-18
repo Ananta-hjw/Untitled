@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ABSORB, NO_ABSORB, breakFinisherDamageScale, delayedSeverRatio, elementReady, iaidoFlashDamageScale, isIaidoReady, spendElement, absorbDamageScale, absorbElementOf, absorbParry, absorbReach, activeAbsorb, insidePool, waterMobilityActive } from '../src/combat/absorb.ts';
-import { JUST_DODGE, PLAYER } from '../src/config.ts';
+import { ABSORB, NO_ABSORB, breakFinisherDamageScale, counterDamageScale, delayedSeverRatio, elementReady, iaidoFlashDamageScale, isIaidoReady, spendElement, absorbDamageScale, absorbElementOf, absorbParry, absorbReach, activeAbsorb, insidePool, waterMobilityActive } from '../src/combat/absorb.ts';
+import { JUST_DODGE } from '../src/config.ts';
 
 test('막은 적의 속성: 딱정벌레는 서리, 부식 권속과 나방은 부식, 안개 계열은 안개, 나머지는 기운', () => {
   assert.equal(absorbElementOf('frost-beetle'), 'frost');
@@ -37,14 +37,15 @@ test('담은 힘은 시간 제한이 없고, 피격·불완전 막기 등으로 
   assert.equal(absorbParry(NO_ABSORB, 'force').tier, 1, '초기화 뒤 다시 막으면 1단부터 쌓인다');
 });
 
-test('0~7단 공격력 배수는 0.25~0.6이고, 기절 시 0~6단 브레이크 일섬(1.2/1.5/2.0배)·7단 뇌광 발도가 동작한다', () => {
-  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map(absorbDamageScale), [0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6]);
-  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map(breakFinisherDamageScale), [1.2, 1.2, 1.2, 1.2, 1.5, 1.5, 2.0]);
+test('0~7단 공격력 배수는 0.5~3.2이고, 기절 시 0~6단 브레이크 일섬(단수×6)·7단 뇌광 발도(3.2×7×치명타)·반격 일섬(단수×3, 최소 4.5)이 동작한다', () => {
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map(absorbDamageScale), [0.5, 0.7, 1.0, 1.3, 1.6, 2.0, 2.5, 3.2]);
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map(breakFinisherDamageScale), [3.0, 4.2, 6.0, 7.8, 9.6, 12.0, 15.0]);
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map(t => counterDamageScale(t, JUST_DODGE.counterDamage, JUST_DODGE.counterTierScale)), [4.5, 4.5, 4.5, 4.5, 4.8, 6.0, 7.5, 9.6]);
   assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map(delayedSeverRatio), [0.2, 0.2, 0.2, 0.2, 0.25, 0.25, 0.3, 0.4]);
   assert.ok(absorbDamageScale(7) < JUST_DODGE.counterDamage);
   assert.equal(isIaidoReady(absorbParry(NO_ABSORB, 'force', 6)), false);
   assert.equal(isIaidoReady(absorbParry(NO_ABSORB, 'force', 7)), true);
-  assert.ok(Math.abs(iaidoFlashDamageScale(PLAYER.combo[2].damage, 1.2) - PLAYER.combo[2].damage * 3 * 1.2) < 1e-9);
+  assert.ok(Math.abs(iaidoFlashDamageScale(1.2) - 3.2 * 7 * 1.2) < 1e-9);
 });
 
 test('속성은 최대 단수(7단)일 때만 실린다', () => {

@@ -35,7 +35,7 @@ export const BOSS = {
   parryChainStunMs: 0,
   /** 차지 패링으로 보스 강공격을 파훼할 때의 반사 피해 배율 (대경직 없음). 장막 같은 바닥 범위 공격은 차지 패링을 받지 않는다. */
   unboundStunMs: 0,
-  unboundCounterScale: 1.6,
+  unboundCounterScale: 4.5,
   phaseTwoAt: 0.5,
   roarMs: 1300,
   retreatDistance: 500,

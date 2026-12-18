@@ -18,8 +18,8 @@ export type MidBossId = 'swamp-maw' | 'undying-gardener' | 'bram-duel' | 'frost-
 
 export const SWAMP_MAW = {
   name: '진흙 아가리',
-  /** 늪의 잠복 마물의 같은 레벨 능력치에 곱하는 배율 (보스 체력 1.2배 상향 반영) */
-  hpScale: 3.12,
+  /** 늪의 잠복 마물의 같은 레벨 능력치에 곱하는 배율 (Lv.13 기준 체력 약 5047) */
+  hpScale: 5.51,
   damageScale: 1.1,
   xpScale: 4,
   /** 화면에 그리는 키 (늪의 잠복 마물 130) */

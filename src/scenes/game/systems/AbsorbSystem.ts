@@ -193,7 +193,7 @@ export class AbsorbSystem {
   reflect(source: Enemy, x: number, y: number, dx: number, dy: number, unbound: boolean, damageScale: number, now: number): void {
     const host = this.host;
     const base = Math.max(host.heroDamageMax(), source.stats.damage * damageScale);
-    const mult = unbound ? BOSS.unboundCounterScale : 1.5;
+    const mult = unbound ? BOSS.unboundCounterScale : 3.2;
     const damage = Math.max(1, Math.round(base * mult * host.resonanceDamage()));
     this.shots.push({ x: host.hero.x + dx * 24, y: host.hero.y + dy * 24, dx, dy, travelled: 0, damage, unbound, source });
     host.impacts.thrustCone(x, y, dx, dy * VERTICAL_SPEED_RATIO, unbound ? 0xffe478 : 0xbfe9ff, now);
