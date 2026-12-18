@@ -335,7 +335,8 @@ export function chapterFiveDialogue(npc: NpcId, state: QuestState): DialogueLine
       if (mirelTreating(state)) return [mirel('조금만 기다려 주세요. 이분 다음에 바로 볼게요.')];
       return [mirel(done ? '리네아 씨 이야기, 더 들려주세요. 편지가 있다고 하셨죠?' : '저를 찾아오셨다고요? 앉으세요. 물 한 잔 드릴게요.')];
     case 'hospice-patient-a': case 'hospice-patient-b': case 'hospice-patient-c':
-      return [patient(done ? '미렐 님이 쓰러지실 뻔했대요. 그래도 내일 또 나오시겠지요.' : '사흘을 걸어 왔어요. 미렐 님 손이 닿으면 다 낫는대요.')];
+      // 「백합의 문」을 마치면 곧바로 「흐려진 샘」이 시작되어 그 뒤의 말은 cloudedSpringDialogue가 맡는다.
+      return [patient('사흘을 걸어 왔어요. 미렐 님 손이 닿으면 다 낫는대요.')];
     case 'hospice-patient-seated':
       return [patient('…따뜻해요. 손이 닿은 데부터.')];
     default: return undefined;
@@ -356,7 +357,7 @@ function cloudedSpringDialogue(npc: NpcId, step: number): DialogueLine[] | undef
       return undefined;
     case 'hospice-patient-a': case 'hospice-patient-b': case 'hospice-patient-c':
       if (done) return [patient('오늘 샘물은 맑대요. 미렐 님 손끝이 다시 환해졌어요.')];
-      return [patient('요즘 샘물이 뿌옇대요. 미렐 님도 기운이 없어 보이시고…')];
+      return [patient('요즘 샘물이 뿌옇대요. 어제는 미렐 님이 쓰러지실 뻔했다던데… 그래도 오늘 또 나오시겠지요.')];
     default: return undefined;
   }
 }

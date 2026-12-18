@@ -13,6 +13,12 @@ test('체력이 절반 이하면 2페이즈', () => {
   assert.equal(lotusPhase(230, 460), 2);
 });
 
+test('한 번 2페이즈에 들어가면 거듭 피어나기로 체력을 되찾아도 끝까지 2페이즈', () => {
+  assert.equal(lotusPhase(400, 460, 2), 2);
+  assert.equal(lotusPhase(460, 460, 2), 2);
+  assert.equal(lotusPhase(400, 460, 1), 1);
+});
+
 test('기술은 한 번에 하나: 쉴 차례면 아무것도 쓰지 않는다 (덩굴 채찍 연계로 붙는다)', () => {
   assert.equal(nextLotusSkill(choice({ now: 100, readyAt: 200 })), undefined);
 });

@@ -3408,7 +3408,7 @@ export class GameScene extends Phaser.Scene {
       const raid = this.raidEnemies.has(enemy);
       if (!raid && !this.storyFoes.isStory(enemy) && enemy.kind !== 'swamp-lurker') this.enemyRespawns.push({ at: this.now + ENEMY.respawnMs, enemy });
       // 주인공이 몬스터보다 너무 높으면 경험치가 줄어든다.
-      this.gainXp(xpForKill(enemy.stats.xp, enemy.level, this.progress.level), c.x, c.y - 185);
+      if (!enemy.rewardless) this.gainXp(xpForKill(enemy.stats.xp, enemy.level, this.progress.level), c.x, c.y - 185);
       const encounter = raid ? 'village-raid' as const : enemy.midBoss;
       // 3장 단계 2: 순례자를 둘러싼 미끄럼이만 센다(맵에 원래 사는 미끄럼이는 세지 않는다).
       const trapBound = this.allies.trapBound(enemy, this.now);
@@ -3418,7 +3418,7 @@ export class GameScene extends Phaser.Scene {
         // 서브 「카야의 덫」: 덫에 묶이지 않은 덩굴이는 흩어졌다가 다시 뭉친다(세지 않는다).
         this.progressEffects.showPopup(c.x, c.y - 150, '흩어졌다… 덫에 묶어서 쳐야 한다', '#d8f0b0');
       }
-      this.economyUi.collectDrop(c.x, c.y, enemy.kind, enemy.level);
+      if (!enemy.rewardless) this.economyUi.collectDrop(c.x, c.y, enemy.kind, enemy.level);
       if (enemy === this.boss) this.onBossDefeated(enemy);
     } else if (enemy.boss) {
       // 보스는 보통 공격에 움찔하지 않고 조금만 밀린다. 체력이 절반 아래로 떨어지면 포효하며 2페이즈.

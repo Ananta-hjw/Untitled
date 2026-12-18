@@ -284,6 +284,8 @@ export class Enemy {
   private rebloomUsed = false;
   /** 연못가에 살아 있는 봉오리 수 (싸움 encounters/LotusMother.ts가 알려 준다) */
   budsAlive = 0;
+  /** 쓰러뜨려도 경험치와 전리품을 주지 않는 적 (보스가 계속 낳는 수련 봉오리와 거기서 핀 덩굴이: 보스를 살려 두고 벌지 못하게) */
+  rewardless = false;
   /** 회복 시도·거듭 피어나기 때 물러나는 연못 가장자리 */
   private gardenHome?: { x: number; y: number };
   /** 브람(combat/bramDuel.ts): 앞 단계 기술, 다음 기술을 쓸 수 있는 때, 기술 차례 자리, 기술을 쓰는 중이었는지 */
@@ -473,7 +475,8 @@ export class Enemy {
         this.phaseTwoSignaled = true;
         this.phaseTwoCue = true;
       }
-      this.phase = nextPhase;
+      // 한 번 2페이즈에 들어가면 체력을 되찾아도(수련 어미의 거듭 피어나기, 곰의 수레 먹기) 끝까지 2페이즈다.
+      if (nextPhase > this.phase) this.phase = nextPhase;
     }
     if (this.moves) this.trackPressure(time, opponent.alive ? Math.hypot(dx, dy) : Infinity);
     if (this.state === 'dive') {
