@@ -224,17 +224,17 @@ test('공격 신체 탄성과 고속 스윙 스미어 블렌드: 예비 압축 �
     assert.equal(windup.weaponAlpha, 1, `stage ${stage} 예비 구간은 실물 검 유지`);
 
     const snap = attackBodyMotion(stage, strikeAt + 22, 'right');
-    assert.ok(snap.scaleX > 1.05 && snap.scaleY < 0.96, `stage ${stage} 옆 타격 스냅은 앞으로 강하게 신장`);
-    assert.ok(snap.bodyAngle > 0.1 && snap.offsetX > 6, `stage ${stage} 타격 스냅은 상체와 체중을 앞으로 싣는다`);
+    assert.ok(snap.scaleX > 1.02 && snap.scaleY < 0.99, `stage ${stage} 옆 타격 스냅은 앞으로 자연스럽게 신장`);
+    assert.ok(snap.bodyAngle > 0.04 && snap.offsetX > 3, `stage ${stage} 타격 스냅은 상체와 체중을 앞으로 싣는다`);
     if (stage < 2) {
-      assert.ok(snap.weaponAlpha < 0.65, `stage ${stage} 고속 베기 피크에서 일자 검을 스미어와 블렌드`);
-      assert.ok(Math.abs(snap.swordAngleOffset) > 0.1, `stage ${stage} 검 끝 원심력 회전 오프셋`);
+      assert.ok(snap.weaponAlpha < 0.72, `stage ${stage} 고속 베기 피크에서 일자 검을 스미어와 블렌드`);
+      assert.ok(Math.abs(snap.swordAngleOffset) > 0.04, `stage ${stage} 검 끝 원심력 회전 오프셋`);
     } else {
       assert.equal(snap.weaponAlpha, 1, '3타 찌르기는 실물 칼날을 또렷하게 유지');
-      assert.ok(windup.offsetY > 1 && windup.scaleY < 0.95, '3타 예비는 깊게 웅크린다');
+      assert.ok(windup.offsetY > 1 && windup.scaleY < 0.96, '3타 예비는 깊게 웅크린다');
     }
 
-    const settled = attackBodyMotion(stage, strikeAt + 340, 'right');
+    const settled = attackBodyMotion(stage, strikeAt + 420, 'right');
     assert.equal(settled.scaleX, 1);
     assert.equal(settled.scaleY, 1);
     assert.equal(settled.offsetX, 0);

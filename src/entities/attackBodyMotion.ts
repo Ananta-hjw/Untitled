@@ -37,82 +37,80 @@ export function attackBodyMotion(stage: number, elapsedMs: number, facing: Facin
   // 1타(내려베기)와 2타(올려베기)의 칼날 회전 부호를 반대로 주어 교차 스윙감을 살린다.
   const swingSign = stage === 1 ? -1 : 1;
 
-  // 1) 예비 구간: 뒤로 몸을 당기며 힘을 압축한다
+  // 1) 예비 구간: 원화 동작을 방해하지 않으면서 무게 중심만 자연스럽게 뒤로 모은다
   if (t < strikeAt) {
     const p = Math.sin(Math.PI * Math.min(1, t / Math.max(1, strikeAt)) * 0.5) * elasticity;
     if (stage === 2) {
-      // 3타 관통 일섬: 깊게 웅크리며 뒤로 크게 당기는 스프링 압축
       return {
-        scaleX: 1 + 0.08 * p,
-        scaleY: 1 - 0.125 * p,
-        bodyAngle: -side * 0.19 * p,
-        offsetX: -side * 10 * p,
-        offsetY: dir === 'up' ? 0 : 7 * p,
-        swordAngleOffset: -0.14 * p,
+        scaleX: 1 + 0.045 * p,
+        scaleY: 1 - 0.07 * p,
+        bodyAngle: -side * 0.095 * p,
+        offsetX: -side * 5.5 * p,
+        offsetY: dir === 'up' ? 0 : 4.5 * p,
+        swordAngleOffset: -0.06 * p,
         weaponAlpha: 1,
       };
     }
-    const windupLean = stage === 1 ? 0.165 : 0.145;
+    const windupLean = stage === 1 ? 0.08 : 0.07;
     return {
-      scaleX: 1 - 0.06 * p,
-      scaleY: 1 + 0.05 * p,
+      scaleX: 1 - 0.03 * p,
+      scaleY: 1 + 0.025 * p,
       bodyAngle: -side * windupLean * p,
-      offsetX: -side * (stage === 1 ? 8 : 6.5) * p,
-      offsetY: dir === 'up' ? 0 : 3.2 * p,
-      swordAngleOffset: -swingSign * 0.24 * p,
+      offsetX: -side * (stage === 1 ? 4.2 : 3.5) * p,
+      offsetY: dir === 'up' ? 0 : 1.8 * p,
+      swordAngleOffset: -swingSign * 0.085 * p,
       weaponAlpha: 1,
     };
   }
 
-  // 2) 타격 스냅(0~92ms) + 잔심 유지(92~175ms) + 원복
+  // 2) 타격 스냅 + 잔심 유지 + 원복: 판지처럼 꺾이지 않고 부드럽게 체중이 앞으로 흐른다
   const since = t - strikeAt;
-  const snapDur = stage === 2 ? 105 : 88;
-  const smearDur = 64;
+  const snapDur = stage === 2 ? 120 : 102;
+  const smearDur = 56;
   const weaponAlpha = stage < 2 && since < smearDur
-    ? 1 - 0.72 * Math.sin(Math.PI * (since / smearDur))
+    ? 1 - 0.48 * Math.sin(Math.PI * (since / smearDur))
     : 1;
 
   if (since < snapDur) {
     const u = since / snapDur;
-    // 초반 20ms 만에 팍 솟았다가 followPause 진입 시점까지 여운이 살아 있도록 부드럽게 감쇠
-    const burst = Math.sin(Math.min(1, u * 4.2) * Math.PI * 0.5) * (0.42 + 0.58 * Math.exp(-2.1 * u)) * elasticity;
+    const burst = Math.sin(Math.min(1, u * 3.4) * Math.PI * 0.5) * (0.45 + 0.55 * Math.exp(-2.0 * u)) * elasticity;
     if (side !== 0) {
-      const peakLean = stage === 2 ? 0.24 : stage === 1 ? 0.22 : 0.195;
-      const peakX = stage === 2 ? 18 : stage === 1 ? 14 : 12;
+      const peakLean = stage === 2 ? 0.115 : stage === 1 ? 0.098 : 0.088;
+      const peakX = stage === 2 ? 10 : stage === 1 ? 7.5 : 6.2;
       return {
-        scaleX: 1 + (stage === 2 ? 0.175 : stage === 1 ? 0.145 : 0.13) * burst,
-        scaleY: 1 - (stage === 2 ? 0.11 : stage === 1 ? 0.088 : 0.078) * burst,
+        scaleX: 1 + (stage === 2 ? 0.09 : stage === 1 ? 0.072 : 0.062) * burst,
+        scaleY: 1 - (stage === 2 ? 0.06 : stage === 1 ? 0.046 : 0.04) * burst,
         bodyAngle: side * peakLean * burst,
         offsetX: side * peakX * burst,
-        offsetY: (stage === 2 ? 5.5 : 3.5) * burst,
-        swordAngleOffset: stage === 2 ? 0.05 * burst : swingSign * 0.26 * burst,
+        offsetY: (stage === 2 ? 3.0 : 1.8) * burst,
+        swordAngleOffset: stage === 2 ? 0.03 * burst : swingSign * 0.095 * burst,
         weaponAlpha,
       };
     }
     const vertSign = dir === 'down' ? 1 : -1;
     return {
-      scaleX: 1 - (stage === 2 ? 0.09 : 0.07) * burst,
-      scaleY: 1 + (stage === 2 ? 0.14 : 0.11) * burst,
+      scaleX: 1 - (stage === 2 ? 0.048 : 0.036) * burst,
+      scaleY: 1 + (stage === 2 ? 0.078 : 0.06) * burst,
       bodyAngle: 0,
       offsetX: 0,
-      offsetY: vertSign * (stage === 2 ? 11 : 7.5) * burst,
-      swordAngleOffset: stage === 2 ? 0 : swingSign * 0.2 * burst,
+      offsetY: vertSign * (stage === 2 ? 6.5 : 4.2) * burst,
+      swordAngleOffset: stage === 2 ? 0 : swingSign * 0.07 * burst,
       weaponAlpha,
     };
   }
 
-  // 3) 잔심·복귀: followPause 동안 전방 기울기와 체중이 남아 무게감을 각인한 뒤 탄성 있게 원복
-  const tail = Math.max(0, 1 - (since - snapDur) / 115);
+  // 3) 잔심·복귀: followPause 여운 뒤 탄성 있게 원복
+  const tail = Math.max(0, 1 - (since - snapDur) / 130);
   const easedTail = tail * tail;
   if (tail <= 0) return NEUTRAL;
   const vertSign = dir === 'down' ? 1 : dir === 'up' ? -1 : 0;
   return {
-    scaleX: 1 + (side !== 0 ? 0.035 : -0.02) * easedTail * elasticity,
-    scaleY: 1 + (side !== 0 ? -0.022 : 0.032) * easedTail * elasticity,
-    bodyAngle: side * (stage === 2 ? 0.105 : 0.088) * easedTail * elasticity,
-    offsetX: side * (stage === 2 ? 7.5 : 5.5) * easedTail * elasticity,
-    offsetY: (side !== 0 ? 1.8 : vertSign * 3.5) * easedTail * elasticity,
-    swordAngleOffset: stage === 2 ? 0 : swingSign * 0.11 * easedTail * elasticity,
+    scaleX: 1 + (side !== 0 ? 0.018 : -0.01) * easedTail * elasticity,
+    scaleY: 1 + (side !== 0 ? -0.012 : 0.016) * easedTail * elasticity,
+    bodyAngle: side * (stage === 2 ? 0.048 : 0.038) * easedTail * elasticity,
+    offsetX: side * (stage === 2 ? 3.8 : 2.6) * easedTail * elasticity,
+    offsetY: (side !== 0 ? 0.9 : vertSign * 1.8) * easedTail * elasticity,
+    swordAngleOffset: stage === 2 ? 0 : swingSign * 0.04 * easedTail * elasticity,
     weaponAlpha: 1,
   };
 }
