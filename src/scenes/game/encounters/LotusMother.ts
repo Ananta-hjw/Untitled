@@ -62,13 +62,16 @@ export class LotusMother implements Encounter<Enemy> {
     const c = enemy.character;
     if (kind === 'buds') {
       const alive = this.aliveBuds();
-      const count = budsToPlant(lotusPhase(c.hp, c.maxHp), alive.length);
+      const count = budsToPlant(lotusPhase(c.hp, c.maxHp, enemy.phase === 2 ? 2 : 1), alive.length);
       const arena = host.arena();
       const points = BUD_POINTS.filter(p => !arena || insideArena(arena, p.x, p.y));
       const spots = budPoints(points, alive.map(b => ({ x: b.character.x, y: b.character.y })), count, this.nextPoint);
       this.nextPoint += count;
       for (const p of spots) {
-        this.buds.set(host.spawnStory('lotus-bud', p.x, p.y, LOTUS_BUD_LEVEL), now);
+        const bud = host.spawnStory('lotus-bud', p.x, p.y, LOTUS_BUD_LEVEL);
+        // 보스가 계속 낳는 것이라 쓰러뜨려도 경험치와 전리품이 없다(보스를 살려 두고 벌지 못하게).
+        bud.rewardless = true;
+        this.buds.set(bud, now);
         host.dust(p.x, p.y, 6, now, 50);
       }
       if (spots.length) host.callout('연못가에 봉오리가 맺힌다! 피기 전에 베어야 한다');
@@ -127,7 +130,9 @@ export class LotusMother implements Encounter<Enemy> {
       const { x, y } = bud.character;
       bud.kill();
       this.buds.delete(bud);
-      this.creepers.add(this.host.spawnStory('pondweed-creeper', x, y, LOTUS_BUD_LEVEL));
+      const creeper = this.host.spawnStory('pondweed-creeper', x, y, LOTUS_BUD_LEVEL);
+      creeper.rewardless = true;
+      this.creepers.add(creeper);
       this.host.dust(x, y, 8, now, 70);
       this.host.callout('봉오리가 피었다! 덩굴이가 기어 나온다');
     }

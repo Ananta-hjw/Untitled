@@ -10,6 +10,7 @@
  *  - 꽃잎 회오리(whirl): 몸 둘레 땅에 꽃잎이 번지다가 휘몰아친다. 바닥 범위 공격이라 회피나 범위 밖으로만 피한다.
  *  - 2페이즈 거듭 피어나기(rebloom, 체력 절반 아래 한 번): 연못 가운데로 물러나 가라앉아, 아직 살아 있는 봉오리를 거둬
  *    봉오리 하나에 최대 체력의 perBud만큼 되찾는다. 봉오리를 다 베어 두었으면 되찾지 못한다(3장 정원지기의 실패한 회복과 짝).
+ *    체력을 되찾아 절반 위로 올라가도 2페이즈는 끝까지 이어진다.
  * 이 파일은 Phaser를 쓰지 않아 tools/lotus-mother.test.mjs가 직접 불러 검사한다.
  */
 
@@ -70,9 +71,12 @@ export const LOTUS = {
 
 export type LotusSkill = 'buds' | 'pollen' | 'whirl' | 'rebloom';
 
-/** 2페이즈인지: 체력이 절반 이하 */
-export function lotusPhase(hp: number, maxHp: number): 1 | 2 {
-  return hp <= maxHp / 2 ? 2 : 1;
+/**
+ * 페이즈: 체력이 절반 이하가 되면 2페이즈. 한 번 2페이즈에 들어가면(current) 거듭 피어나기로 체력을 되찾아도
+ * 끝까지 2페이즈로 남는다.
+ */
+export function lotusPhase(hp: number, maxHp: number, current: 1 | 2 = 1): 1 | 2 {
+  return current === 2 || hp <= maxHp / 2 ? 2 : 1;
 }
 
 export interface LotusChoice {

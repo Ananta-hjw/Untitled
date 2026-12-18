@@ -103,10 +103,10 @@ export const MONSTERS = {
   'undying-gardener': { name: '시들지 않는 정원지기', hp: 504, damage: 15, defense: 1.2, xp: 160, height: 290, speed: 95, rank: 'elite', stagger: 14,
     windupMs: 760, strikeMs: 150, returnMs: 300, recoverMs: 1100, color: 0x8fc7c4 },
   // 5장 메인 2 샘의 근원의 중간 보스 거듭 피어나는 수련 어미(아우레아 중급, combat/lotusMother.ts). 정원지기와 나란히 중급에서 가장 강하다.
-  'lotus-mother': { name: '거듭 피어나는 수련 어미', hp: 460, damage: 15, defense: 1.2, xp: 190, height: 290, speed: 100, rank: 'elite', stagger: 15,
+  'lotus-mother': { name: '거듭 피어나는 수련 어미', hp: 552, damage: 15, defense: 1.2, xp: 190, height: 290, speed: 100, rank: 'elite', stagger: 15,
     windupMs: 760, strikeMs: 150, returnMs: 300, recoverMs: 1100, color: 0xf0d6e4 },
   // 수련 어미가 연못가에 심는 봉오리: 움직이지도 치지도 않는다. 베지 않고 두면 피어 덩굴이가 기어 나온다(encounters/LotusMother.ts).
-  'lotus-bud': { name: '수련 봉오리', hp: 8, damage: 0, xp: 2, height: 78, speed: 0,
+  'lotus-bud': { name: '수련 봉오리', hp: 8, damage: 0, xp: 0, height: 78, speed: 0,
     windupMs: 0, strikeMs: 0, returnMs: 0, recoverMs: 0, color: 0xf3c9dc },
   // 4장 오해의 결투의 브람 (combat/bramDuel.ts). 넓은 칼과 빠른 발: 예비 동작이 짧고, 맞아도 휘청이지 않는다(정예).
   // 체력 20%에서 싸움이 끝나므로 쓰러지지 않는다(경험치 없음). 공격 자세에 칼빛을 더한다.
