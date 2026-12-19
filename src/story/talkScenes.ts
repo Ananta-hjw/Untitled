@@ -10,8 +10,9 @@ import { ARIN_POT, WILLOW_DOCK_END } from '../world/willowVillage.ts';
 import { POND_FIRE, SOUTHEAST_FORK } from '../world/pondVillage.ts';
 import { REFUGEE_QUEST, STATION_MORNING_AT, STATION_QUEST, refugeeStep, rockfallStands, stationStep } from './chapterFour.ts';
 import { CAMP_FIRE, PRACTICE_BARRICADE } from '../world/refugeeCamp.ts';
-import { CLOUDED_SPRING_QUEST, LILY_GATE_QUEST } from './chapterFive.ts';
+import { CLOUDED_SPRING_QUEST, LILY_GATE_QUEST, SPRING_PROMISE_QUEST } from './chapterFive.ts';
 import { HOSPICE_MORNING_AT } from '../world/whiteSpringHospice.ts';
+import { TOWN_GATE_DUSK } from '../world/whiteSpringTown.ts';
 import { BLIZZARD_LOST_AT, BLIZZARD_MORNING_AT, FORK_MORNING_AT, FROST_CART_QUEST, PASS_NIGHT_AT, fordRoped, frostCartStep } from './frostCart.ts';
 
 /** 화면이 어두워졌다 밝아지며 넘어갈 때 가운데 뜨는 글(배를 타고 건너면 그 배의 그림). */
@@ -146,6 +147,12 @@ export function completionScenes(completed: QuestDef, next?: QuestDef): TalkScen
     // 5장 메인 2: 맑아진 샘을 뒤로하고 미렐과 함께 치유원으로 내려온다.
     case CLOUDED_SPRING_QUEST:
       return [morning(HOSPICE_MORNING_AT, 'white-spring-hospice', { title: '하얀 샘 치유원', sub: '맑아진 물이 다시 흐른다' })];
+    // 5장 메인 3: 해 질 녘 서문에서 미렐의 배웅을 받고 북서쪽(로웬)을 바라보며 5장을 마친다. 장 끝 카드가 뒤따른다.
+    case SPRING_PROMISE_QUEST:
+      return [
+        { kind: 'callout', text: `퀘스트 완료: ${completed.title} · 5장 끝${next ? ` → ${next.title}` : ''}` },
+        morning(TOWN_GATE_DUSK, 'white-spring-town', { title: '하얀 샘 성읍 서문', sub: '해 질 녘 · 이제 집으로 돌아갈 차례' }),
+      ];
     // 퀘스트 8을 마치면 그날 밤으로 넘어간다(퀘스트 9: 진짜 종소리에 토비가 사라진다).
     case 'two-bells':
       return [morning(FERRY_NIGHT_START, 'ferry-village', THAT_NIGHT_CAPTION)];

@@ -107,11 +107,17 @@ export const CHAPTERS: readonly ChapterDef[] = [
     ],
   },
   {
-    // 5장은 메인 2 「흐려진 샘」까지 만들었다(docs/story-chapter5.md). 메인 3 「하얀 샘의 약속」이 생기면 endsWith로 단다.
     n: 5, title: '하얀 샘',
     opening: ['갈림길에서 다시 혼자가 된다. 남동쪽 길가에 흰 꽃이 핀다.', '그 길의 끝에서, 흰 옷의 치유사가 쉬지 않고 손을 얹는다.'],
     endTitle: '하얀 샘의 약속', closing: '흰 꽃이 기다린다. 이제 집으로 돌아갈 차례다.',
-    recap: () => [row('만난 사람', '하얀 샘의 흰 옷 치유사')],
+    endsWith: 'white-spring-promise',
+    recap: () => [
+      row('만난 사람', '하얀 샘의 흰 옷 치유사'),
+      row('맑힌 곳', '하얀 샘의 근원'),
+      row('쓰러뜨린 적', '거듭 피어나는 수련 어미'),
+      row('받은 것', '순례 수레 통행 증표'),
+      row('남은 약속', '리네아 몫의 자리'),
+    ],
   },
 ];
 

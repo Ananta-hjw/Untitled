@@ -40,6 +40,11 @@ export const CLOUDED_BASIN: Point = { x: 2240, y: 1020 };
 /** 미렐이 환자를 연달아 고치는 모습을 지켜보는 자리 (살펴보기, 단계 4) */
 export const HEALING_WATCH: Point = { x: 1640, y: 1500 };
 
+/** 메인 3 「하얀 샘의 약속」: 시온에게 검사를 권하는 수사의 자리 (치유원 동쪽 벽 아래) */
+export const EXAMINER_SPOT: Point = { x: 1960, y: 1250 };
+/** 메인 3: 구석 병상 (마당 동쪽 끝 침상, 살펴보기) */
+export const CORNER_BED: Point = COURTYARD_BEDS[3]!;
+
 /** 소품 그림의 텍스처 이름 (world/stages/whiteSpring.ts가 불러 둔다) */
 export const whiteSpringTexture = (id: WhiteSpringPropId): string => id;
 /** 텍스처 이름 → 그림 파일 이름 (src/assets/chapter4/white-spring/) */

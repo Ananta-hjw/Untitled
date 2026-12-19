@@ -26,6 +26,10 @@ export const TOWN_INN_FRONT: Point = { x: 960, y: 1060 };
 export const TOWN_INN_FIRE: Point = { x: 700, y: 1180 };
 /** 광장의 사제 자리 (단계 3부터: 먼저 성읍에 들어와 있다) */
 export const PRIEST_IN_TOWN: Point = { x: 1500, y: 1380 };
+/** 메인 3 「하얀 샘의 약속」: 서문에서 시온을 배웅하는 미렐 (해 질 녘) */
+export const MIREL_AT_TOWN_GATE: Point = { x: 480, y: 1250 };
+/** 메인 3을 마친 뒤 서문에서 북서쪽을 바라보며 서는 자리 */
+export const TOWN_GATE_DUSK: Point = { x: 330, y: 1330 };
 
 const ASPECT: Partial<Record<WillowObjectId, number>> = {
   'willow-station': 680 / 1024, 'willow-inn': 755 / 1024, 'willow-store': 742 / 1024,
