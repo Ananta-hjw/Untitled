@@ -2,14 +2,14 @@ import type { MonsterKind } from './monsterTypes.ts';
 
 /**
  * 흡수: 정밀 패링으로 받아 낸 적의 힘을 칼에 담는다 (최대 7단).
- *  - 칼의 기본 공격력은 약하다: 담긴 힘이 없으면 칼질 피해가 damageScale[0](0.25배)이다.
+ *  - 칼의 기본 공격력은 약하다: 담긴 힘이 없으면 칼질 피해가 damageScale[0](0.5배)이다.
  *  - 정밀 패링마다 한 단씩(최대 7단) 쌓이고, 막은 적의 속성이 칼에 묻는다(마지막에 막은 적의 속성).
  *    연속 패링 파훼는 한 단 더(+2단), 차지 패링은 +3단씩 찬다.
  *  - 담긴 힘은 시간 제한 없이 **피격되거나 불완전 막기(일반 막기)를 하기 전까지** 계속 유지되며,
- *    0~7단 일반 칼질(1·2·3타)이 단수만큼 세진다(0.25 / 0.3 / 0.35 / 0.4 / 0.45 / 0.5 / 0.55 / 0.6배).
+ *    0~7단 일반 칼질(1·2·3타)이 단수만큼 세진다(0.5 / 0.7 / 1.0 / 1.3 / 1.6 / 2.0 / 2.5 / 3.2배).
  *  - 태세 붕괴(기절) 상태의 적에게 공격할 때:
- *    - **7단(최대)**이면 전용 **뇌광 발도**가 발동해 **항상 치명타 × 3배 × 3타 공격력** + 속성 폭발을 꽂는다.
- *    - **0~6단**이면 기존 **브레이크 일섬**(단수별 `1.2 / 1.5 / 2.0배`)이 발동한다.
+ *    - **7단(최대)**이면 전용 **뇌광 발도**가 발동해 **7단 공격 배수(3.2배)의 7배 × 항상 치명타**(+ 지연 참격 40%, 속성 폭발)를 꽂는다.
+ *    - **0~6단**이면 기존 **브레이크 일섬**(현재 단수 공격 배수의 `6배` + 지연 참격 `20 / 25 / 30%`)이 발동한다.
  *    - 어느 쪽이든 기절 처형(발도·일섬)을 쓰고 나면 흡수 단수는 **전부 0단으로 초기화**된다.
  * 속성별 효과:
  *  - 기운(force): 피해와 밀어내기만 커진다.
@@ -25,8 +25,10 @@ export const ABSORB = {
   maxTier: 7,
   /** 차지 패링 1회 성공 시 채워지는 흡수 단수 */
   chargeParryTiers: 3,
-  /** 단수별 일반 칼질 피해 배율 (0단 0.25 ~ 7단 0.6) */
-  damageScale: [0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6],
+  /** 단수별 일반 칼질 피해 배율 (0단 0.5 ~ 7단 3.2) */
+  damageScale: [0.5, 0.7, 1.0, 1.3, 1.6, 2.0, 2.5, 3.2],
+  /** 브레이크 일섬(0~6단) 즉시 피해: 현재 단수 공격 배수에 곱하는 배율 */
+  breakFinisherMult: 6,
   /** 7단 뇌광 발도 연출·판정 수치 */
   iaidoFlash: {
     /** 발도 자세로 깊게 웅크리며 번개를 모으는 정적 시간(ms) */
@@ -38,17 +40,17 @@ export const ABSORB = {
     dashMinDist: 230,
     /** 경로 관통 판정 반폭(px) */
     laneHalfWidth: 74,
-    /** 항상 치명타의 몇 배 × 3타 공격력인지 (3배) */
-    damageMult: 3,
+    /** 7단 공격 배수(3.2배)의 몇 배 × 항상 치명타인지 (7배) */
+    damageMult: 7,
     /** 적 몸에서 번개 참격 잔향이 늦게 터지는 지연 시간(ms) */
     severDelayMs: 165,
   },
-  force: { knockbackScale: 1.7, burstRatio: 0.35 },
-  frost: { chillMs: [0, 1400, 1600, 1800, 2100, 2400, 2700, 3200], speedScale: 0.45, windupScale: 1.4, burstRatio: 0.38 },
-  corrosion: { poolMs: 3200, rx: 95, ry: 42, tickMs: 400, tickRatio: [0, 0.14, 0.16, 0.18, 0.21, 0.24, 0.27, 0.32], burstRatio: 0.32 },
-  mist: { reach: [1, 1.15, 1.22, 1.30, 1.38, 1.46, 1.55, 1.75], burstRatio: 0.3 },
+  force: { knockbackScale: 1.7, burstRatio: 1.1 },
+  frost: { chillMs: [0, 1400, 1600, 1800, 2100, 2400, 2700, 3200], speedScale: 0.45, windupScale: 1.4, burstRatio: 1.2 },
+  corrosion: { poolMs: 3200, rx: 95, ry: 42, tickMs: 400, tickRatio: [0, 0.14, 0.16, 0.18, 0.21, 0.24, 0.27, 0.32], burstRatio: 1.0 },
+  mist: { reach: [1, 1.15, 1.22, 1.30, 1.38, 1.46, 1.55, 1.75], burstRatio: 0.95 },
   /** 물결(3장 아우레아): 최대 단수 방출 시 전방 물살 충격파 + 보유 중 물웅덩이·물길 둔화 면역 및 미끄럼 가속 */
-  water: { burstRatio: 0.45, surgeRx: 175, surgeRy: 92, puddleSpeedBonus: 1.15 },
+  water: { burstRatio: 1.4, surgeRx: 175, surgeRy: 92, puddleSpeedBonus: 1.15 },
 } as const;
 
 export const ABSORB_LOOK: Record<AbsorbElement, { name: string; color: number; text: string }> = {
@@ -125,17 +127,19 @@ export function isIaidoReady(state: AbsorbState | undefined): boolean {
   return !!state && state.tier >= ABSORB.maxTier;
 }
 
-/** 7단 뇌광 발도 피해 배율: 항상 치명타 × 3배 × 3타 공격력 */
-export function iaidoFlashDamageScale(thirdComboDamage: number, critDamage: number): number {
-  return thirdComboDamage * ABSORB.iaidoFlash.damageMult * critDamage;
+/** 7단 뇌광 발도 피해 배율: 7단 공격 배수(3.2배) × 7배 × 항상 치명타 */
+export function iaidoFlashDamageScale(critDamage: number): number {
+  return Math.round(absorbDamageScale(ABSORB.maxTier) * ABSORB.iaidoFlash.damageMult * critDamage * 1000) / 1000;
 }
 
-/** 기절 적 브레이크 일섬(0~6단) 즉시 피해 배수: 0~3단 1.2배, 4~5단 1.5배, 6단 2.0배 */
+/** 기절 적 브레이크 일섬(0~6단) 즉시 피해 배수: 현재 단수 공격 배수 × 6배 (0단 3.0배 ~ 6단 15.0배) */
 export function breakFinisherDamageScale(tier: number): number {
-  const t = Math.max(0, Math.floor(tier));
-  if (t >= 6) return 2.0;
-  if (t >= 4) return 1.5;
-  return 1.2;
+  return Math.round(absorbDamageScale(tier) * ABSORB.breakFinisherMult * 100) / 100;
+}
+
+/** 저스트 회피 반격 일섬 피해 배수: 현재 단수 공격 배수 × tierScale (최소 minScale 보장) */
+export function counterDamageScale(tier: number, minScale = 4.5, tierScale = 3): number {
+  return Math.max(minScale, Math.round(absorbDamageScale(tier) * tierScale * 100) / 100);
 }
 
 /** 브레이크 일섬·7단 뇌광 발도의 지연 참격 추가 피해 비율: 0~3단 20%, 4~5단 25%, 6단 30%, 7단 40% */

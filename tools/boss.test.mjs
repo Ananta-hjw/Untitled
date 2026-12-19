@@ -31,7 +31,7 @@ test('부식의 집행자는 추적자보다 훨씬 단단하고 세다 (레벨 
   assert.ok(bossWindupMs(2, 0) > bossWindupMs(2, 1) && bossWindupMs(2, 1) > bossWindupMs(2, 2), '2페이즈 3연타는 점진 가속');
   assert.ok(BOSS.chargeRange >= 340 && BOSS.chargeDistance >= 380, '보스는 길고 빠르게 돌진한다');
   assert.ok(boss.speed >= 150, `보스 추격 속도 ${boss.speed}`);
-  assert.equal(boss.hp, 1200, '보스 체력 1.2배 상향 (1000 → 1200)');
+  assert.equal(boss.hp, 2700, '보스 체력 상향 (Lv.7 2700)');
   assert.equal(boss.damage, 41, '공격력 1.2배 (34 → 41)');
   assert.equal(boss.defense, 1.2);
   assert.equal(monsterDamageTaken(24, boss.defense), 20, '방어 1.2: 받는 피해 ÷1.2');

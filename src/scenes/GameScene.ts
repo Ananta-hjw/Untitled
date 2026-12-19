@@ -14,7 +14,7 @@ import { MistWeaverClones, preloadMistWeaverClones } from '../combat/MistWeaverC
 import { MistWeaverEffects, preloadMistWeaverEffects } from '../combat/MistWeaverEffects';
 import { FogApparition, placePreviewBell, preloadFogEncounter, SHRINE_BELL_SPOT, SIA_APPARITION_SPOT } from '../story/fogApparition';
 import { ASH_SLOW, MONSTERS, WATER_PUDDLE, enemyHitReaches, hitParryKind, isCharger, monsterDamageTaken, shellBlocks, type EnemyHit, type EnemyKey } from '../combat/monsterTypes';
-import { ABSORB, ABSORB_LOOK, NO_ABSORB, absorbDamageScale, absorbReach, breakFinisherDamageScale, delayedSeverRatio, elementReady, iaidoFlashDamageScale, isIaidoReady, waterMobilityActive, type AbsorbState } from '../combat/absorb';
+import { ABSORB, ABSORB_LOOK, NO_ABSORB, absorbDamageScale, absorbReach, breakFinisherDamageScale, counterDamageScale, delayedSeverRatio, elementReady, iaidoFlashDamageScale, isIaidoReady, waterMobilityActive, type AbsorbState } from '../combat/absorb';
 import { STAGGER, staggerDamageMultiplier, staggerStunRatio } from '../combat/stagger';
 import { strikeReaches } from '../combat/justDodge';
 import { strikeOutcome } from '../combat/strikeOutcome';
@@ -3176,11 +3176,11 @@ export class GameScene extends Phaser.Scene {
       // 민첩(DEX)만큼 치명타 확률과 치명타 피해 배율이 오른다: 굴린 값을 확률 증가분만큼 낮춘다.
       const strike = strikeKind(trace.counter || isBreakExec, finisher, Math.random() - (this.derived.critChance - HIT_FEEL.critChance));
       heaviest = heavierKind(heaviest, strike.kind);
-      // 일섬(3배)·브레이크 일섬(0~3단 1.2배 / 4~5단 1.5배 / 6단 2.0배)·대시 공격(1.25배)·일반 콤보의 피해 배율
+      // 반격 일섬(단수 × 3배, 최소 4.5배)·브레이크 일섬(단수 × 6배)·대시 공격(1.25배)·일반 콤보의 피해 배율
       const stageMultiplier = isBreakExec
         ? breakFinisherDamageScale(trace.absorb?.tier ?? 0)
         : trace.counter
-          ? JUST_DODGE.counterDamage
+          ? counterDamageScale(trace.absorb?.tier ?? 0, JUST_DODGE.counterDamage, JUST_DODGE.counterTierScale)
           : combo.damage * (trace.dash ? STYLE_COMBAT.dashStrikeDamageScale : 1);
       const absorbScale = (trace.counter || isBreakExec) ? 1 : absorbDamageScale(trace.absorb?.tier ?? 0);
       const staggerScale = isBreakExec ? 1 : staggerDamageMultiplier(enemy.stagger);
@@ -3235,11 +3235,7 @@ export class GameScene extends Phaser.Scene {
           this.setResonanceCharge(nextCharge);
           if (nextCharge > prevCharge) this.launchOrbAbsorb(bounds.centerX, bounds.centerY, nextCharge);
         }
-        // 보스에게 들어간 일섬은 문구 없이 위아래 띠·참격선·검광 인장으로만 표현한다.
-        // 이 한 방으로 칭호 있는 보스가 그대로 쓰러지면 바로 이어질 격파 연출과 겹치지 않게 생략한다.
-        const onBoss = enemy === this.boss;
-        const killsTitledBoss = onBoss && died && !!bossTitle(enemy.kind, enemy.midBoss);
-        if (onBoss && !killsTitledBoss) this.bossHud?.showBreakCutIn(this.now);
+        // 보스 브레이크 일섬은 위아래 검은 레터박스 없이 월드 참격선·지연 참격 폭발만으로 깔끔하게 연출한다.
         styleActionForSwing = 'breakFinisher';
       } else {
         this.impacts.impact(bounds.centerX, bounds.centerY, trace.direction.x, trace.direction.y, impactKind, this.now, c.y);
@@ -5811,8 +5807,8 @@ export class GameScene extends Phaser.Scene {
     const cutAngle = Math.atan2(state.direction.y * VERTICAL_SPEED_RATIO, state.direction.x);
     const currentRank = styleRankOf(this.styleRank.score);
     const styleMult = styleDamageScale(currentRank);
-    // 항상 치명타 × 3배 × 3타 공격력
-    const iaidoMult = iaidoFlashDamageScale(PLAYER.combo[2].damage, this.derived.critDamage);
+    // 7단 공격 배수(3.2배)의 7배 × 항상 치명타
+    const iaidoMult = iaidoFlashDamageScale(this.derived.critDamage);
 
     let hitCount = 0;
     let elementReleased = false;
