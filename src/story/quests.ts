@@ -46,7 +46,7 @@ export type QuestId = 'ruan-training' | 'ruan-dodge' | 'ruan-parry' | 'ruan-fiel
   // 4장 서브 1·2 (docs/story-chapter4.md "서브 퀘스트 (2개)", story/chapterFourSides.ts)
   | 'wooden-sword' | 'scattered-names'
   // 5장 메인 1·2 (docs/story-chapter5.md, story/chapterFive.ts)
-  | 'lily-gate' | 'clouded-spring';
+  | 'lily-gate' | 'clouded-spring' | 'white-spring-promise';
 
 /** 게임에서 일어나서 퀘스트 목표를 채우는 일 */
 export type QuestEvent =
@@ -305,6 +305,7 @@ const mirelLine = (text: string): DialogueLine => ({ speaker: '미렐', portrait
 const priestLine = (text: string): DialogueLine => ({ speaker: '순례 사제', text });
 const gatekeeperLine = (text: string): DialogueLine => ({ speaker: '치유원 문지기', text });
 const abbessLine = (text: string): DialogueLine => ({ speaker: '수녀 원장', text });
+const examinerLine = (text: string): DialogueLine => ({ speaker: '검사 담당 수사', text });
 
 export const QUESTS: QuestDef[] = [
   {
@@ -1927,6 +1928,98 @@ export const QUESTS: QuestDef[] = [
       mirelLine('알아요. 알아요. …그래도, 조금만 이러고 있을게요.'),
       narrate('샘의 근원', '한참 뒤, 미렐이 품에서 흰 꽃잎 하나를 꺼내 시온의 손에 쥐여 준다.'),
       mirelLine('이번 건 제대로 쓰일 데에 드릴게요. 리네아 씨를 지켜 달라고.'),
+    ],
+  },
+  {
+    // 5장의 마지막 메인. 흐려진 샘을 마치면 저절로 받는다(맑아진 물이 흐르는 치유원 마당에서 시작). 작은 단락 넷:
+    // 검사(고르기 없이 정해진 거절, 구석 병상의 복선) · 곁에서 잇는 치료 · 순례 수레(중간 보상: 미렐이 써 준 통행 증표) · 성읍 문(5장 끝 카드).
+    // 단계 6~7 동안 미렐은 먼저 성읍 서문에 내려가 기다린다(story/chapterFive.ts mirelAtTownGate).
+    id: 'white-spring-promise', title: '하얀 샘의 약속', giver: 'mirel', main: true, requires: 'clouded-spring', completeOnTarget: true, turnIn: 'mirel',
+    objective: { label: '치유원 마당의 검사 담당 수사와 이야기하기', need: 1, event: 'talk', npc: 'hospice-examiner', map: 'white-spring-hospice' },
+    sections: [
+      { title: '검사', steps: 2 },
+      { title: '곁에서 잇는 치료', steps: 2 },
+      { title: '순례 수레', steps: 2 },
+      { title: '성읍 문', steps: 2 },
+    ],
+    steps: [
+      { label: '치유원 마당의 검사 담당 수사와 이야기하기', need: 1, event: 'talk', npc: 'hospice-examiner', map: 'white-spring-hospice', lines: [
+        examinerLine('리네아 님의 가족 되시는 분이지요? 미렐 님께 말씀 들었습니다. 먼 길 오셨습니다.'),
+        examinerLine('아프신 분의 가족께도 다들 받으십니다. 몸 안의 흐름을 보는 것뿐이에요. 잠깐이면 됩니다.'),
+        narrate('하얀 샘 치유원', '수사가 공손히 손바닥을 내민다. 시온의 귓가에 에일라의 쪽지 끝줄이 떠오른다. 검사는 절대 받지 말 것.'),
+        hero('치료는 고맙게 받을게요. 검사는 됐어요.'),
+        examinerLine('…그러시군요. 억지로 권하지는 않습니다. 마음이 바뀌시면 언제든 말씀하십시오.'),
+        mirelLine('괜찮아요. 원하지 않으면 안 받아도 돼요.'),
+        narrate('하얀 샘 치유원', '미렐이 웃으며 대야를 들고 지나간다. 수사는 고개를 숙이고 다음 순례자에게로 간다.'),
+      ] },
+      { label: '마당 동쪽 끝의 구석 병상 살펴보기', need: 1, event: 'inspect', spot: 'corner-bed', map: 'white-spring-hospice' },
+      { label: '미렐과 이야기하기', need: 1, event: 'talk', npc: 'mirel', map: 'white-spring-hospice', lines: [
+        mirelLine('리네아 씨 일지, 어젯밤에 끝까지 다시 읽었어요. 이제 어떻게 할지 말씀드릴게요.'),
+        mirelLine('제 치료는 한 번 손을 얹고 끝나는 게 아니에요. 번지는 걸 한 번 붙잡으면, 그 흐름을 곁에서 날마다 이어 줘야 해요.'),
+        mirelLine('하루라도 손을 놓으면 붙잡아 둔 데서부터 다시 번져요. 그래서… 제가 로웬까지 갈 수는 없어요.'),
+        narrate('하얀 샘 치유원', '미렐이 마당을 돌아본다. 침상의 사람들, 줄에 선 사람들. 그 누구의 흐름도 오늘 놓을 수 없다.'),
+        mirelLine('이분들을 두고 떠날 수가 없어요. 미안해요.'),
+        hero('…그럼 리네아를 여기로 데려올게요.'),
+        mirelLine('고개를 셋이나 넘어야 하는데요?'),
+        hero('제가 넘어왔으니까요. 리네아도 넘을 수 있어요.'),
+        mirelLine('…네. 그럼 기다릴게요. 오는 길이 문제네요. 아픈 사람을 걸려 올 수는 없으니까.'),
+      ] },
+      { label: '수녀 원장에게 아픈 사람을 데려올 방법 묻기', need: 1, event: 'talk', npc: 'lily-abbess', map: 'white-spring-hospice', lines: [
+        abbessLine('아픈 아이를 데려오겠다고? 걸려서는 안 되지. 순례 수레를 타야 하오.'),
+        abbessLine('백합 수도회의 수레는 원래 그러라고 있는 것이라오. 앓는 이를 눕혀서 하얀 샘까지 실어 오는 일.'),
+        abbessLine('이 성읍이 생기기 전부터 우리는 그 일을 했소. 손과 약초로 사람을 돌보던 모임이었지.'),
+        abbessLine('네가 순례길에서 지켜 준 수레의 사제가 지금 광장 우물가에서 쉬고 있소. 그 사람에게 물어보시오.'),
+      ] },
+      { label: '성읍 광장의 사제에게 순례 수레 부탁하기', need: 1, event: 'talk', npc: 'lily-priest', map: 'white-spring-town', lines: [
+        priestLine('오, 수레를 지켜 준 젊은이로구려. 미렐 님은 만났소?'),
+        hero('고향의 리네아를 하얀 샘으로 데려오려고 해요. 순례 수레를 빌릴 수 있을까요?'),
+        priestLine('빌리고 말고. 그러라고 굴리는 수레라오. 강 건너는 어디쯤이오?'),
+        hero('물안개 나루요. 그 강을 건너면 고개 너머가 로웬이에요.'),
+        priestLine('나루라… 거기까지는 수레가 들어가 본 적이 있소. 강 건너부터 하얀 샘까지는 내가 맡으리다.'),
+        priestLine('다만 치유원이 받아 주겠다는 통행 증표가 있어야 하오. 수레에 탄 사람을 문 앞에서 돌려보내는 일은 없어야 하니.'),
+        priestLine('미렐 님께 하나 써 달라고 하시오. 그분 손글씨면 어느 문이든 열린다오.'),
+      ] },
+      { label: '미렐에게 통행 증표 받기', need: 1, event: 'talk', npc: 'mirel', map: 'white-spring-hospice', reward: { xp: 1100, gold: 400, items: [{ id: 'pilgrim-cart-pass', count: 1 }] }, lines: [
+        mirelLine('사제님이 수레를 맡아 주신대요? 다행이다.'),
+        narrate('하얀 샘 치유원', '미렐이 약초실에서 얇은 나무패를 가져와 숯으로 또박또박 이름을 적는다. 리네아. 로웬. 그리고 맨 아래, 작은 백합 하나.'),
+        mirelLine('이걸 수레 사제님께 보이면 돼요. 치유원 문지기도, 줄도 지나칠 수 있어요.'),
+        mirelLine('리네아 씨 몫의 자리, 지금부터 비워 둘게요. 창가 쪽으로요. 아침 볕이 제일 먼저 드는 데예요.'),
+        hero('고맙습니다.'),
+        mirelLine('고맙다는 말은 리네아 씨가 웃으면서 해 주세요. 그걸 듣는 게 제 몫이에요.'),
+      ] },
+      { label: '수녀 원장에게 작별 인사하기', need: 1, event: 'talk', npc: 'lily-abbess', map: 'white-spring-hospice', lines: [
+        abbessLine('떠나는구려. 미렐은 먼저 서문으로 내려갔다오. 배웅은 자기가 하겠다고.'),
+        abbessLine('하나만 일러 두마. 저 아이는 주는 법만 알고 멈추는 법을 모른다오.'),
+        abbessLine('리네아라는 아이를 데려오거든, 미렐이 너무 많이 쓰지 않게 네가 곁에서 말려 주시오.'),
+        hero('…그럴게요.'),
+        abbessLine('가시오. 백합이 길을 비추기를.'),
+      ] },
+      { label: '하얀 샘 성읍 서문의 미렐에게 인사하기', need: 1, event: 'talk', npc: 'mirel', map: 'white-spring-town' },
+    ],
+    rewardXp: 2100, rewardGold: 600,
+    offer: [narrate('하얀 샘 치유원', '맑아진 샘물이 마당의 물길로 다시 흐른다. 아침 줄 곁에서, 처음 보는 수사가 사람들에게 무언가를 권하고 있다.')],
+    reminder: [mirelLine('리네아 씨 이야기, 아직 정할 게 남았어요.')],
+    // 단계: 0 수사 · 1 구석 병상 · 2 미렐 · 3 원장 · 4 광장의 사제 · 5 미렐(증표) · 6 원장(작별) · 7 서문의 미렐
+    remindersByStep: {
+      mirel: [
+        { steps: [0, 1], lines: [mirelLine('저쪽 수사님이 사람들한테 검사를 권하고 계세요. 인사만 해 두셔도 돼요.')] },
+        { steps: [3, 3], lines: [mirelLine('오는 길은 원장님이 잘 아세요. 수도회 일이라서요.')] },
+        { steps: [4, 4], lines: [mirelLine('사제님은 광장 우물가에 계실 거예요.')] },
+      ],
+      'lily-abbess': [
+        { steps: [0, 2], lines: [abbessLine('미렐이 그 아이 일지를 밤새 들여다봤다오. 할 말이 있을 게요.')] },
+        { steps: [4, 5], lines: [abbessLine('수레는 사제에게. 증표는 미렐에게.')] },
+      ],
+      'lily-priest': [{ steps: [5, 5], lines: [priestLine('증표는 미렐 님 손글씨면 된다오.')] }],
+    },
+    done: [
+      narrate('하얀 샘 성읍', '해 질 녘. 서문 아래 미렐이 서 있다. 흰 옷자락이 노을에 물든다.'),
+      mirelLine('원장님이 또 뭐라고 하셨죠? 제가 너무 많이 쓴다고?'),
+      hero('…곁에서 말려 달래요.'),
+      mirelLine('그럼 꼭 와야겠네요. 리네아 씨랑 같이.'),
+      narrate('하얀 샘 성읍', '시온은 북서쪽 하늘을 본다. 강과 고개, 그 너머의 로웬.'),
+      mirelLine('기다릴게요. 리네아 씨 몫의 자리를 비워 둘게요.'),
+      hero('금방 올게요.'),
     ],
   },
   // ---------------------------------------------------------------- 3장 서브 1·2 (docs/story-chapter3.md "서브 퀘스트 (2개)", story/chapterThreeSides.ts)

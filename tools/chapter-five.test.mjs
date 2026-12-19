@@ -245,7 +245,7 @@ test('「흐려진 샘」을 처음부터 끝까지 진행할 수 있다', async
   assert.equal(end.completed?.id, 'clouded-spring');
   assert.equal(cloudedSpringDone(state), true);
   assert.ok(chapterFiveNpcs(state, 'white-spring-hospice').some(n => n.id === 'mirel'), '마친 뒤 치유원으로 돌아온다');
-  assert.equal(end.next, undefined, '아직 5장 메인 3은 없다');
+  assert.equal(end.next?.id, 'white-spring-promise', '「하얀 샘의 약속」이 이어서 받아진다');
 });
 
 test('「흐려진 샘」: 사람·살펴보는 자리·이야기 적·근원의 자리는 걸을 수 있고 출구 안이 아니다', async () => {
@@ -285,4 +285,120 @@ test('「흐려진 샘」을 마치면 치유원의 아침으로 넘어가고, �
   assert.ok(lily.some(s => s.kind === 'morning' && s.map === 'white-spring-hospice'), JSON.stringify(lily));
   const spring = completionScenes(QUESTS.find(q => q.id === 'clouded-spring'));
   assert.ok(spring.some(s => s.kind === 'morning' && s.map === 'white-spring-hospice'), JSON.stringify(spring));
+});
+
+// ── 5장 메인 3 「하얀 샘의 약속」 ─────────────────────────────────────────
+
+const SPRING_DEF = QUESTS.find(q => q.id === 'clouded-spring');
+const PROMISE = QUESTS.find(q => q.id === 'white-spring-promise');
+const springDone = { ...continueMainQuest(DONE), 'clouded-spring': { status: 'done', count: 1, step: SPRING_DEF.steps.length - 1 } };
+const promiseStart = continueMainQuest(springDone);
+const promiseAt = step => ({ ...springDone, 'white-spring-promise': { status: 'active', count: 0, step } });
+const PROMISE_DONE = { ...springDone, 'white-spring-promise': { status: 'done', count: 1, step: PROMISE.steps.length - 1 } };
+
+test('「흐려진 샘」을 마치면 「하얀 샘의 약속」을 저절로 받고, 작은 단락 넷과 일지가 맞고, 보상에 물약·최대 체력·승급 재료가 없다', async () => {
+  const { springPromiseStep } = await import('../src/story/chapterFive.ts');
+  const { ITEMS } = await import('../src/items/inventory.ts');
+  assert.equal(springPromiseStep(promiseStart), 0);
+  assert.equal(PROMISE.main, true);
+  assert.equal(PROMISE.requires, 'clouded-spring');
+  assert.equal(PROMISE.turnIn, 'mirel');
+  assert.deepEqual(PROMISE.sections.map(s => s.steps), [2, 2, 2, 2]);
+  assert.equal(PROMISE.sections.reduce((n, s) => n + s.steps, 0), PROMISE.steps.length);
+  assert.equal(QUEST_JOURNAL['white-spring-promise'].log.length, PROMISE.steps.length + 1);
+  assert.equal(QUEST_JOURNAL['white-spring-promise'].sections.length, PROMISE.sections.length);
+  assert.ok(PROMISE.rewardXp > 0 && PROMISE.rewardGold > 0);
+  assert.equal(PROMISE.rewardFlask, undefined);
+  assert.equal(PROMISE.rewardPromote, undefined);
+  assert.equal(PROMISE.rewardEnhance, undefined);
+  assert.equal(PROMISE.steps.some(s => s.rewardSkill), false, '이 퀘스트는 기술을 가르치지 않는다');
+  // 중간 보상은 미렐이 써 준 통행 증표(기념품)와 경험치·골드. 마지막 단계에는 없다.
+  const mid = PROMISE.steps.findIndex(s => s.reward);
+  assert.equal(mid, 5);
+  assert.deepEqual(PROMISE.steps[mid].reward.items, [{ id: 'pilgrim-cart-pass', count: 1 }]);
+  assert.equal(ITEMS['pilgrim-cart-pass'].kind, 'keepsake');
+  assert.equal(ITEMS['pilgrim-cart-pass'].sellPrice, 0);
+  assert.equal(PROMISE.steps.at(-1).reward, undefined);
+});
+
+test('「하얀 샘의 약속」을 처음부터 끝까지 진행할 수 있다', async () => {
+  const { springPromiseStep, mirelAtTownGate, springPromiseDone } = await import('../src/story/chapterFive.ts');
+  let state = promiseStart;
+  const inspect = (spot, map) => { state = recordEvent(state, { type: 'inspect', spot, map }).state; };
+  const talk = npc => { const r = talkTo(npc, state); assert.ok(r, npc); state = r.state; return r; };
+
+  // 단계 0: 검사를 권하는 수사 (고르기 없이 정해진 거절). 메인 3부터 마당에 선다.
+  assert.equal(chapterFiveNpcs(springDone, 'white-spring-hospice').some(n => n.id === 'hospice-examiner'), false, '메인 3 전에는 없다');
+  assert.ok(chapterFiveNpcs(state, 'white-spring-hospice').some(n => n.id === 'hospice-examiner'));
+  talk('hospice-examiner');
+  // 단계 1: 구석 병상
+  assert.deepEqual(chapterFiveSpots(state, 'white-spring-hospice').map(s => s.id), ['story-corner-bed']);
+  inspect('corner-bed', 'white-spring-hospice');
+  // 단계 2~3: 미렐, 원장
+  talk('mirel');
+  talk('lily-abbess');
+  // 단계 4: 광장의 사제
+  assert.equal(springPromiseStep(state), 4);
+  assert.ok(chapterFiveNpcs(state, 'white-spring-town').some(n => n.id === 'lily-priest'));
+  talk('lily-priest');
+  // 단계 5: 미렐의 통행 증표 (중간 보상)
+  const pass = talk('mirel');
+  assert.equal(pass.stepDone?.reward?.items?.[0]?.id, 'pilgrim-cart-pass');
+  // 단계 6: 원장과 작별. 미렐은 먼저 서문에 내려가 있다.
+  assert.equal(mirelAtTownGate(state), true);
+  assert.equal(chapterFiveNpcs(state, 'white-spring-hospice').some(n => n.id === 'mirel'), false);
+  assert.ok(chapterFiveNpcs(state, 'white-spring-town').some(n => n.id === 'mirel'));
+  talk('lily-abbess');
+  // 단계 7: 서문의 미렐
+  const end = talk('mirel');
+  assert.equal(end.completed?.id, 'white-spring-promise');
+  assert.equal(springPromiseDone(state), true);
+  assert.equal(end.next, undefined, '6장은 아직 없다');
+  assert.equal(mirelAtTownGate(state), false);
+  assert.ok(chapterFiveNpcs(state, 'white-spring-hospice').some(n => n.id === 'mirel'), '마친 뒤 치유원으로 돌아온다');
+  assert.equal(chapterFiveNpcs(state, 'white-spring-town').some(n => n.id === 'mirel'), false);
+});
+
+test('「하얀 샘의 약속」: 사람과 살펴보는 자리는 걸을 수 있고, 말을 거는 사람은 다른 사람과 겹치지 않는다', async () => {
+  const T = await import('../src/world/whiteSpringTown.ts');
+  for (let step = 0; step <= PROMISE.steps.length; step++) {
+    const state = step === PROMISE.steps.length ? PROMISE_DONE : promiseAt(step);
+    for (const map of ['white-spring-hospice', 'white-spring-town']) {
+      const people = chapterTwoNpcs(state, map) ?? [];
+      for (const npc of people) assert.ok(open(map)(talkSpot(npc).x, talkSpot(npc).y), `${map} 단계 ${step}: ${npc.id}`);
+      for (const spot of chapterTwoSpots(state, map) ?? []) assert.ok(open(map)(spot.x, spot.y), `${map} 단계 ${step}: ${spot.id}`);
+      const target = PROMISE.steps[step]?.npc;
+      const who = people.find(n => n.id === target);
+      if (!who) continue;
+      for (const other of people) {
+        if (other.id === who.id) continue;
+        const a = talkSpot(who), b = talkSpot(other);
+        assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 200, `${map} 단계 ${step}: ${who.id} ↔ ${other.id}`);
+      }
+    }
+  }
+  assert.ok(open('white-spring-town')(T.TOWN_GATE_DUSK.x, T.TOWN_GATE_DUSK.y));
+});
+
+test('「하얀 샘의 약속」 사람은 평소 대사가 있고, 아직 드러나지 않은 말을 쓰지 않는다', () => {
+  const words = ['이오르하', '균열', '공허', '태초', '계승자', '아우레아', '콘클라베'];
+  const states = [promiseAt(0), promiseAt(2), promiseAt(6), promiseAt(7), PROMISE_DONE];
+  for (const state of states) {
+    for (const def of CHAPTER_FIVE_CAST) assert.ok((chapterTwoDialogue(def.id, state) ?? chapterFiveDialogue(def.id, state))?.length, def.id);
+  }
+  const texts = [
+    ...PROMISE.steps.flatMap(s => s.lines ?? []), ...PROMISE.done, ...PROMISE.offer, ...CHAPTER_FIVE_INSPECTIONS['story-corner-bed'],
+    ...states.flatMap(state => CHAPTER_FIVE_CAST.flatMap(d => chapterFiveDialogue(d.id, state) ?? [])),
+  ].map(l => l.text).join('\n');
+  for (const word of words) assert.ok(!texts.includes(word), word);
+});
+
+test('「하얀 샘의 약속」을 마치면 해 질 녘 서문으로 넘어가고, 5장 끝 카드가 뜬다', async () => {
+  const { completionScenes } = await import('../src/story/talkScenes.ts');
+  const { reachedChapterCards } = await import('../src/story/chapterCards.ts');
+  const scenes = completionScenes(PROMISE);
+  assert.ok(scenes.some(s => s.kind === 'morning' && s.map === 'white-spring-town'), JSON.stringify(scenes));
+  assert.ok(scenes.some(s => s.kind === 'callout' && s.text.includes('5장 끝')));
+  assert.equal(reachedChapterCards(PROMISE_DONE, () => true).at(-1), 'end-5');
+  assert.equal(reachedChapterCards(springDone, () => true).includes('end-5'), false);
 });

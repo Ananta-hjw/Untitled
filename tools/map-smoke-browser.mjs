@@ -101,6 +101,8 @@ const SCENARIOS = [
   ['흐려진 샘 근원', mainAt('clouded-spring', 3), ['spring-source', 'white-spring-hospice']],
   ['흐려진 샘 수련 어미', mainAt('clouded-spring', 7), ['spring-source']],
   ['흐려진 샘 끝', mainsThrough('clouded-spring'), ['spring-source', 'white-spring-hospice', 'white-spring-town']],
+  ['하얀 샘의 약속 서문', mainAt('white-spring-promise', 7), ['white-spring-town', 'white-spring-hospice']],
+  ['하얀 샘의 약속 끝', mainsThrough('white-spring-promise'), ['white-spring-town', 'white-spring-hospice']],
 ];
 
 // ---------------------------------------------------------------- 지문

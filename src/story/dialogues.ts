@@ -186,6 +186,7 @@ export const DIALOGUES = {
   'npc-hospice-gatekeeper': [{ speaker: '치유원 문지기', text: '하얀 샘 치유원입니다. 외부인은 수도회의 증표가 있어야 합니다.' }],
   'npc-white-spring-innkeeper': [{ speaker: '여관 안주인', text: '순례자 여관이에요. 치유원 줄이 길어서 다들 여기서 묵고 올라가요.' }],
   'npc-lily-abbess': [{ speaker: '수녀 원장', text: '백합 수도회의 원장이라오. 줄은 저 끝까지라오.' }],
+  'npc-hospice-examiner': [{ speaker: '검사 담당 수사', text: '백합 수도회에서 몸 안의 흐름을 살피는 일을 맡고 있습니다.' }],
   'npc-hospice-patient': [{ speaker: '순례자', text: '미렐 님 손이 닿으면 다 낫는대요.' }],
   'npc-magda': [{ speaker: '마그다', portrait: 'magda', text: '언 손발은 쑥물에 담그고, 베인 데는 이리 보여요.' }],
   'npc-tavern-keeper': [{ speaker: '주막 주인', portrait: 'tavern-keeper', text: '뜨끈한 국 한 그릇? 행렬 사람이면 반값이오.' }],
