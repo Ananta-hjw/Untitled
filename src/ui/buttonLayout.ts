@@ -2,6 +2,7 @@
  * 오른쪽 아래 전투 버튼 배치. 공격 버튼을 중심으로
  * - 회피: 오른쪽 아래 모서리
  * - 막기: 공격 버튼 왼쪽 아래
+ * - 일섬·발도(흡수 해방): 막기 위, 공격 버튼 왼쪽 (2단 이상 또는 기절 시 활성화)
  * - 회복 물약 병: 막기 왼쪽, 화면 맨 아래
  * - 공명: 아이템 칸 위, 막기 쪽으로 붙여서
  * - 기술 칸 넷: 공격 버튼 둘레의 호(왼쪽 위에서 위를 지나 오른쪽 위까지). 막기 바로 위 칸은 없애 막기를 키웠다.
@@ -11,14 +12,14 @@
  * Phaser를 쓰지 않아 tools/button-layout.test.mjs가 직접 불러 검사한다.
  */
 
-export const BUTTON_RADIUS = { attack: 78, dodge: 52, block: 64, item: 42, skill: 34, resonance: 40 } as const;
+export const BUTTON_RADIUS = { attack: 78, dodge: 52, block: 64, flash: 44, item: 42, skill: 34, resonance: 40 } as const;
 /** ActionButton의 실제 터치 반경은 그린 원의 1.2배다. */
 export const TOUCH_RATIO = 1.2;
 export const SKILL_SLOT_COUNT = 4;
 
 export interface Point { x: number; y: number }
 export interface CombatButtonLayout {
-  attack: Point; dodge: Point; block: Point; item: Point; resonance: Point; skills: Point[];
+  attack: Point; dodge: Point; block: Point; flash: Point; item: Point; resonance: Point; skills: Point[];
 }
 
 /** 공격 버튼 중심(모서리에서 잰 거리)과 기술 칸 호의 반지름·각도(도, 화면 기준: 0=오른쪽, 270=위) */
@@ -37,6 +38,7 @@ export function combatButtonLayout(width: number, height: number, scale: number)
     attack,
     dodge: at(corner, corner),
     block: at(308, 67),
+    flash: at(330, 204),
     item: at(446, 58),
     resonance: at(435, 170),
     skills,
@@ -59,7 +61,7 @@ export function joystickZone(width: number, height: number, buttonScale: number)
   const r = (radius: number) => radius * buttonScale * TOUCH_RATIO;
   const edges = [
     layout.attack.x - r(BUTTON_RADIUS.attack), layout.dodge.x - r(BUTTON_RADIUS.dodge),
-    layout.block.x - r(BUTTON_RADIUS.block),
+    layout.block.x - r(BUTTON_RADIUS.block), layout.flash.x - r(BUTTON_RADIUS.flash),
     layout.item.x - r(BUTTON_RADIUS.item), layout.resonance.x - r(BUTTON_RADIUS.resonance), ...layout.skills.map(p => p.x - r(BUTTON_RADIUS.skill)),
   ];
   return { left: 0, top: JOYSTICK_ZONE_TOP, right: Math.min(width / 2, Math.min(...edges) - 24), bottom: height };

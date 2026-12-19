@@ -152,7 +152,7 @@ export class HeroAttack {
   /** 지금 칼질을 시작한 시각과 단계(이동으로 취소할 수 있는지 판정) */
   startedAt = -Infinity;
   stageActive = 0;
-  /** 이 시각(게임 시계)까지 시작한 공격 한 번은 저스트 회피 일섬(3배)으로 나간다 */
+  /** 이 시각(게임 시계)까지 시작한 공격 한 번은 저스트 회피 반격 일섬으로 나간다 */
   counterUntil = 0;
   lunge: AttackLunge | undefined = undefined;
 
@@ -162,12 +162,12 @@ export class HeroAttack {
   }
 
   /**
-   * 칼질을 시작한다. 우선순위: 저스트 회피 일섬 > 태세 붕괴 브레이크 일섬 > 패링 발도 반격 > 대시 공격 > 일반 콤보.
+   * 칼질을 시작한다. 우선순위: 태세 붕괴 브레이크 일섬 > 저스트 회피 반격 일섬 > 패링 발도 반격 > 대시 공격 > 일반 콤보.
    */
   begin(time: number, riposteActive: boolean, opts?: { dash?: boolean; breakFinisher?: boolean }): AttackStart {
-    const counter = time <= this.counterUntil;
+    const breakFinisher = !!opts?.breakFinisher;
+    const counter = !breakFinisher && time <= this.counterUntil;
     if (counter) this.counterUntil = 0;
-    const breakFinisher = !counter && !!opts?.breakFinisher;
     const riposte = !counter && !breakFinisher && riposteActive;
     const dash = !counter && !breakFinisher && !riposte && !!opts?.dash;
     if (time > this.comboExpiresAt || riposte || dash) this.comboStage = 0;

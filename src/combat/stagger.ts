@@ -3,7 +3,7 @@
  *
  * 규칙:
  *  - 정예와 보스만 노란색 게이지를 가진다 (1장 보스 부식의 집행자 = 15, 일반 정예 = 몬스터별 설정 또는 기본 10).
- *  - 정밀 패링 기운이 모인 일반 칼질로 맞힐 때 단수만큼 닳는다: 1단 −1, 2단 −2, 3단 −3 (0단·회피 일섬은 0).
+ *  - 정밀 패링 기운이 모인 일반 칼질로 맞힐 때 단수 구간만큼 닳는다: 1~4단 −1, 5~6단 −2, 7단 −3 (0단·회피 일섬은 0).
  *  - 보스·정예의 연타 마지막 타를 정밀 패링으로 파훼(연속 패링 파훼)하면 추가로 chainBreakDamage(2)만큼 닳는다.
  *  - 게이지가 0이 되면 기절(stunMs, 정예·보스 공통 2500ms)하며, 기절 중 받는 피해가 stunDamageScale(1.2배)이 된다.
  *    기절이 끝나면 게이지가 최대치로 다시 찬다.
@@ -63,7 +63,7 @@ export function createStagger(max: number): StaggerState {
   return { max: safeMax, current: safeMax, idleMs: 0, regenCarryMs: 0, stunLeftMs: 0, breakConsumed: false };
 }
 
-/** 정밀 패링 흡수 단수에 따른 노란색 게이지 감소량 (0단: 0, 1단: 1, 2단: 2, 3단: 3) */
+/** 정밀 패링 흡수 단수에 따른 노란색 게이지 감소량 (0단: 0, 1~4단: 1, 5~6단: 2, 7단: 3) */
 export function staggerDamageForTier(tier: number): number {
   const i = Math.max(0, Math.min(STAGGER.damageByTier.length - 1, Math.floor(tier)));
   return STAGGER.damageByTier[i];

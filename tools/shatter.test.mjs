@@ -47,11 +47,14 @@ test('내려치는 자리는 바라보는 쪽 앞의 바닥 타원이다', () =>
   assert.ok(down.y > hero.y && down.y - hero.y < SHATTER.forward, '아래쪽은 바닥 원근만큼 줄인다');
 });
 
-test('피해는 주인공 최대 피해 × 배율(1.5배, 기절 게이지 -1)이고, 깰 자리는 닿는 거리 안에서만 깬다', () => {
-  assert.equal(SHATTER.damageScale, 1.5);
+test('피해는 주인공 최대 피해 × max(최소 3.0배, 흡수 단수×2.0배)이고 기절 게이지 -1, 깰 자리는 닿는 거리 안에서만 깬다', () => {
+  assert.equal(SHATTER.damageScale, 3.0);
+  assert.equal(SHATTER.tierMult, 2.0);
   assert.equal(SHATTER.staggerDamage, 1);
   assert.equal(shatterDamage(50), Math.round(50 * SHATTER.damageScale));
   assert.equal(shatterDamage(50, 1.2), Math.round(50 * SHATTER.damageScale * 1.2));
+  assert.equal(shatterDamage(50, 1, 2.5), Math.round(50 * 2.5 * SHATTER.tierMult));
+  assert.equal(shatterDamage(50, 1, 0.5), Math.round(50 * SHATTER.damageScale), '저단에서도 최소 배율 3.0을 보장한다');
   assert.equal(shatterDamage(0), 1);
   const center = { x: 0, y: 0 };
   assert.ok(reachesBreakable(center, { x: 100 + SHATTER.breakReach, y: 0, radius: 100 }));

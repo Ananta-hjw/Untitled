@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 
-export type ActionIcon = 'attack' | 'dodge' | 'block' | 'shatter' | 'talk' | 'enter' | 'exit' | 'inspect' | 'rest' | 'heal' | 'resonance';
+export type ActionIcon = 'attack' | 'dodge' | 'block' | 'shatter' | 'flash' | 'talk' | 'enter' | 'exit' | 'inspect' | 'rest' | 'heal' | 'resonance';
 const PATHS: Record<ActionIcon, string[]> = {
   resonance: ['M32 21 L36 28 L43 32 L36 36 L32 43 L28 36 L21 32 L28 28 Z',
     'M24 13 A21 21 0 0 0 13 24 M40 13 A21 21 0 0 1 51 24 M13 40 A21 21 0 0 0 24 51 M51 40 A21 21 0 0 1 40 51',
@@ -12,6 +12,11 @@ const PATHS: Record<ActionIcon, string[]> = {
     'M12 46 L23 39 L27 52 L14 55 Z',
     'M52 46 L41 39 L37 52 L50 55 Z',
     'M26 48 L32 44 L38 48 L32 57 Z',
+  ],
+  flash: [
+    'M12 49 Q28 34 53 12 L42 30 Q26 42 12 49 Z',
+    'M33 8 L25 24 L35 25 L26 42',
+    'M43 36 L55 31 M16 25 L25 20',
   ],
   dodge: ['M27 12 L39 12 L36 31 L48 43 Q51 51 44 52 L24 52 Q19 52 20 46 L25 32 Z', 'M8 22 L20 22 M5 31 L17 31 M9 40 L18 40', 'M43 16 L57 16 L52 11 M57 16 L52 21'],
   block: ['M32 7 L53 15 L50 36 Q46 49 32 57 Q18 49 14 36 L11 15 Z', 'M32 16 L32 46 M22 29 L42 29'],
@@ -59,6 +64,7 @@ export function createActionIcons(scene: Phaser.Scene): void {
     const details: Partial<Record<ActionIcon, string>> = {
       attack: 'M28 38 L48 14 M20 40 L29 47',
       shatter: 'M32 12 L32 36 M17 47 L23 44 M47 47 L41 44',
+      flash: 'M18 44 Q32 32 49 16',
       block: 'M19 20 L27 17 M19 23 L21 35 Q24 41 28 44',
       talk: 'M14 20 L47 20 M14 23 L14 34',
       enter: 'M34 51 L34 23 A7 7 0 0 1 48 23 L48 51',

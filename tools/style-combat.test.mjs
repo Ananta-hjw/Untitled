@@ -96,7 +96,7 @@ test('대시 공격 창과 회피 끝자락 캔슬, 브레이크 일섬 우선�
   dodge.consumeDashStrike();
   assert.equal(isDashStrikeWindow(1264, dodge.lastEndedAt), false);
 
-  // 공격 우선순위: counter > breakFinisher > riposte > dash > normal
+  // 공격 우선순위: breakFinisher > counter > riposte > dash > normal
   const attack = new HeroAttack();
   const dashStart = attack.begin(2000, false, { dash: true });
   assert.equal(dashStart.dash, true);
@@ -108,8 +108,11 @@ test('대시 공격 창과 회피 끝자락 캔슬, 브레이크 일섬 우선�
   );
   assert.equal(attackTrailStyle(0, false, false, false, true, false), 'dash');
 
+  // 저스트 회피 반격 창이 열려 있어도 기절 처형(브레이크 일섬)이 최우선 발동한다.
+  attack.openCounter(2400);
   const breakStart = attack.begin(2500, true, { dash: true, breakFinisher: true });
   assert.equal(breakStart.breakFinisher, true);
+  assert.equal(breakStart.counter, false);
   assert.equal(breakStart.riposte, false);
   assert.equal(breakStart.stage, PLAYER.combo.length - 1);
   assert.equal(attack.comboStage, 0);

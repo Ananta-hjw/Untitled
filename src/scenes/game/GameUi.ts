@@ -67,6 +67,7 @@ export class GameUi {
   attackButton!: ActionButton;
   dodgeButton!: ActionButton;
   blockButton?: ActionButton;
+  flashButton?: ActionButton;
   potionButton?: ActionButton;
   skillButtons: ActionButton[] = [];
   pauseButton!: ActionButton;
@@ -81,6 +82,7 @@ export class GameUi {
   exitHint?: ExitHint;
   attackKeys: Key[] = [];
   blockKeys: Key[] = [];
+  flashKeys: Key[] = [];
   talkKeys: Key[] = [];
   dodgeKeys: Key[] = [];
   pauseKeys: Key[] = [];
@@ -138,8 +140,14 @@ export class GameUi {
       fontSize: 24,
     });
     this.blockButton = new ActionButton(scene, { x: 0, y: 0, radius: BUTTON_RADIUS.block, label: '막기', icon: actionIcon('block'), color: 0x5a6b7a, fontSize: 22, cooldown: true, ignore });
+    this.flashButton = new ActionButton(scene, { x: 0, y: 0, radius: BUTTON_RADIUS.flash, label: '일섬', icon: actionIcon('flash'), color: 0x5c3a1e, fontSize: 20, ignore });
+    this.flashButton.setEnabled(false);
     const keyboard = scene.input.keyboard;
     this.blockKeys = keyboard ? [keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.L)] : [];
+    this.flashKeys = keyboard ? [
+      keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.U),
+      keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.R),
+    ] : [];
     const blockDown = (key: Key, event?: KeyboardEvent) => host.blockKeyDown(key, event);
     for (const key of this.blockKeys) key.on('down', blockDown);
     const blockKeys = this.blockKeys;
@@ -268,6 +276,7 @@ export class GameUi {
     this.attackButton.setSizeScale(buttons);
     this.dodgeButton.setSizeScale(buttons);
     this.blockButton?.setSizeScale(buttons);
+    this.flashButton?.setSizeScale(buttons);
     this.potionButton?.setSizeScale(buttons);
     this.host.resonanceButton?.setSizeScale(buttons);
     for (const button of this.skillButtons) button.setSizeScale(buttons);
@@ -287,6 +296,7 @@ export class GameUi {
     this.attackButton.setPosition(buttons.attack.x, buttons.attack.y);
     this.dodgeButton.setPosition(buttons.dodge.x, buttons.dodge.y);
     this.blockButton?.setPosition(buttons.block.x, buttons.block.y);
+    this.flashButton?.setPosition(buttons.flash.x, buttons.flash.y);
     this.potionButton?.setPosition(buttons.item.x, buttons.item.y);
     this.host.resonanceButton?.setPosition(buttons.resonance.x, buttons.resonance.y);
     this.skillButtons.forEach((button, i) => button.setPosition(buttons.skills[i].x, buttons.skills[i].y));

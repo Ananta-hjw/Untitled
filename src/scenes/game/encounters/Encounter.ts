@@ -55,8 +55,8 @@ export interface EncounterHost<E> {
   bossPresent(): boolean;
   /** 적 하나를 불러 장면의 적 목록에 넣는다 */
   spawn(at: RaidSpawn): E;
-  /** 다시 나오지 않는 이야기 속 적 하나를 불러 장면의 적 목록에 넣는다 (StoryFoes) */
-  spawnStory(key: EnemyKey, x: number, y: number, level: number): E;
+  /** 다시 나오지 않는 이야기 속 적 하나를 불러 장면의 적 목록에 넣는다 (StoryFoes). hpScale로 보스 소환 몹 체력 등을 보정할 수 있다. */
+  spawnStory(key: EnemyKey, x: number, y: number, level: number, hpScale?: number): E;
   /** 아직 싸우는 적인지 */
   fighting(enemy: E): boolean;
   /** 보스 경고를 띄운다: 경고가 끝나면 spawns를 부른다 (scenes/game/encounters/BossFight.ts) */

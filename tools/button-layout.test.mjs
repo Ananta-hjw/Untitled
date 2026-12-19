@@ -6,7 +6,7 @@ import { MAX_ASPECT, MIN_ASPECT, VIEW_HEIGHT } from '../src/config.ts';
 const SCALES = [0.85, 1, 1.18];
 const circles = (layout, scale) => [
   ['attack', layout.attack, BUTTON_RADIUS.attack], ['dodge', layout.dodge, BUTTON_RADIUS.dodge],
-  ['block', layout.block, BUTTON_RADIUS.block],
+  ['block', layout.block, BUTTON_RADIUS.block], ['flash', layout.flash, BUTTON_RADIUS.flash],
   ['resonance', layout.resonance, BUTTON_RADIUS.resonance],
   ['item', layout.item, BUTTON_RADIUS.item],
   ...layout.skills.map((p, i) => [`skill${i}`, p, BUTTON_RADIUS.skill]),
@@ -52,6 +52,7 @@ test('회피는 오른쪽 아래 모서리, 막기는 공격 버튼 왼쪽 아�
   assert.ok(l.item.x < l.block.x);
   assert.ok(l.item.y > l.block.y, '물약 버튼이 가장 아래');
   assert.ok(l.resonance.y < l.item.y && l.resonance.x < l.block.x);
+  assert.ok(l.flash.y < l.block.y && l.flash.x < l.attack.x, '전용 일섬·발도 버튼은 막기 위, 공격 왼쪽에 놓인다');
 });
 
 test('조이스틱 영역은 왼쪽 아래에서 예전 고정 패드보다 넓고, 어떤 전투 버튼과도 겹치지 않는다', async () => {

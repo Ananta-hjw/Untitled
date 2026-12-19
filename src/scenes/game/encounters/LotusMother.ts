@@ -130,7 +130,7 @@ export class LotusMother implements Encounter<Enemy> {
       const { x, y } = bud.character;
       bud.kill();
       this.buds.delete(bud);
-      const creeper = this.host.spawnStory('pondweed-creeper', x, y, LOTUS_BUD_LEVEL);
+      const creeper = this.host.spawnStory('pondweed-creeper', x, y, LOTUS_BUD_LEVEL, 0.7);
       creeper.rewardless = true;
       this.creepers.add(creeper);
       this.host.dust(x, y, 8, now, 70);

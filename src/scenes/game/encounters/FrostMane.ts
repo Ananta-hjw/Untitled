@@ -113,7 +113,7 @@ export class FrostMane implements Encounter<Enemy> {
       if (made >= FROST_MANE.roar.wolves) break;
       const x = c.x + offset.x, y = c.y + offset.y;
       if (!insideArena(arena, x, y) || !host.walkable(x, y)) continue;
-      this.wolves.add(host.spawnStory('frost-wolf', x, y, BEAR_WOLF_LEVEL));
+      this.wolves.add(host.spawnStory('frost-wolf', x, y, BEAR_WOLF_LEVEL, 0.7));
       host.dust(x, y, 8, now, 70);
       made++;
     }

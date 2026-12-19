@@ -7,10 +7,10 @@ import type { MonsterKind } from './monsterTypes.ts';
  *    연속 패링 파훼는 한 단 더(+2단), 차지 패링은 +3단씩 찬다.
  *  - 담긴 힘은 시간 제한 없이 **피격되거나 불완전 막기(일반 막기)를 하기 전까지** 계속 유지되며,
  *    0~7단 일반 칼질(1·2·3타)이 단수만큼 세진다(0.5 / 0.7 / 1.0 / 1.3 / 1.6 / 2.0 / 2.5 / 3.2배).
- *  - 태세 붕괴(기절) 상태의 적에게 공격할 때:
- *    - **7단(최대)**이면 전용 **뇌광 발도**가 발동해 **7단 공격 배수(3.2배)의 7배 × 항상 치명타**(+ 지연 참격 40%, 속성 폭발)를 꽂는다.
- *    - **0~6단**이면 기존 **브레이크 일섬**(현재 단수 공격 배수의 `6배` + 지연 참격 `20 / 25 / 30%`)이 발동한다.
- *    - 어느 쪽이든 기절 처형(발도·일섬)을 쓰고 나면 흡수 단수는 **전부 0단으로 초기화**된다.
+ *  - 전용 해방 버튼(일섬·발도, 키보드 U/R)으로 **일반 필드·보스전 어디서나** 모아 둔 힘을 해방할 수 있다:
+ *    - **2~6단**: 전방을 꿰뚫는 **관통 일섬** (기절 처형의 75% 배율 + 지연 참격, 정예·보스 기절 게이지 감소, 단수 0 소모).
+ *    - **7단(최대)**: **뇌광 발도** (비기절 75% / 기절 처형 100% 풀 위력 + 지연 참격 40%, 속성 폭발, 단수 0 소모).
+ *  - 태세 붕괴(기절) 상태의 적에게는 0단부터 즉시 **브레이크 일섬**(단수 × 6배) · **7단 뇌광 발도**(3.2 × 7 × 치명타) 100% 풀 위력이 들어간다.
  * 속성별 효과:
  *  - 기운(force): 피해와 밀어내기만 커진다.
  *  - 서리(frost): 맞은 적이 잠깐 얼어 느려지고 공격도 굼떠진다.
@@ -29,6 +29,12 @@ export const ABSORB = {
   damageScale: [0.5, 0.7, 1.0, 1.3, 1.6, 2.0, 2.5, 3.2],
   /** 브레이크 일섬(0~6단) 즉시 피해: 현재 단수 공격 배수에 곱하는 배율 */
   breakFinisherMult: 6,
+  /** 비기절 적 대상 자유 해방(전용 일섬/발도 버튼) 최소 요구 단수 */
+  flashMinTier: 2,
+  /** 비기절 적 대상 자유 해방 일섬·발도의 위력 비율 (기절 처형은 100% 풀 위력) */
+  freeReleaseScale: 0.75,
+  /** 자유 해방 관통 일섬(2~6단) 돌진·판정 수치 */
+  flashDash: { minDist: 170, maxDist: 300, laneHalfWidth: 64, recoverMs: 250 },
   /** 7단 뇌광 발도 연출·판정 수치 */
   iaidoFlash: {
     /** 발도 자세로 깊게 웅크리며 번개를 모으는 정적 시간(ms) */
@@ -47,7 +53,7 @@ export const ABSORB = {
   },
   force: { knockbackScale: 1.7, burstRatio: 1.1 },
   frost: { chillMs: [0, 1400, 1600, 1800, 2100, 2400, 2700, 3200], speedScale: 0.45, windupScale: 1.4, burstRatio: 1.2 },
-  corrosion: { poolMs: 3200, rx: 95, ry: 42, tickMs: 400, tickRatio: [0, 0.14, 0.16, 0.18, 0.21, 0.24, 0.27, 0.32], burstRatio: 1.0 },
+  corrosion: { poolMs: 3200, rx: 95, ry: 42, tickMs: 400, tickRatio: [0, 0.22, 0.26, 0.30, 0.36, 0.42, 0.48, 0.55], burstRatio: 1.0 },
   mist: { reach: [1, 1.15, 1.22, 1.30, 1.38, 1.46, 1.55, 1.75], burstRatio: 0.95 },
   /** 물결(3장 아우레아): 최대 단수 방출 시 전방 물살 충격파 + 보유 중 물웅덩이·물길 둔화 면역 및 미끄럼 가속 */
   water: { burstRatio: 1.4, surgeRx: 175, surgeRy: 92, puddleSpeedBonus: 1.15 },
@@ -127,14 +133,36 @@ export function isIaidoReady(state: AbsorbState | undefined): boolean {
   return !!state && state.tier >= ABSORB.maxTier;
 }
 
-/** 7단 뇌광 발도 피해 배율: 7단 공격 배수(3.2배) × 7배 × 항상 치명타 */
+/** 전용 일섬/발도 버튼을 쓸 수 있는지: 기절 적이 사거리 안에 있거나, 흡수 단수가 flashMinTier(2단) 이상 */
+export function canReleaseFlash(state: AbsorbState | undefined, hasStunnedTarget = false): boolean {
+  if (hasStunnedTarget) return true;
+  return !!state && state.tier >= ABSORB.flashMinTier;
+}
+
+/** 전용 일섬/발도 버튼의 현재 모드 */
+export function flashMode(state: AbsorbState | undefined, hasStunnedTarget = false): 'iaido' | 'flash' | 'none' {
+  if (!canReleaseFlash(state, hasStunnedTarget)) return 'none';
+  return isIaidoReady(state) ? 'iaido' : 'flash';
+}
+
+/** 7단 뇌광 발도 피해 배율 (기절 처형 100%): 7단 공격 배수(3.2배) × 7배 × 항상 치명타 */
 export function iaidoFlashDamageScale(critDamage: number): number {
   return Math.round(absorbDamageScale(ABSORB.maxTier) * ABSORB.iaidoFlash.damageMult * critDamage * 1000) / 1000;
 }
 
-/** 기절 적 브레이크 일섬(0~6단) 즉시 피해 배수: 현재 단수 공격 배수 × 6배 (0단 3.0배 ~ 6단 15.0배) */
+/** 7단 뇌광 발도 비기절 자유 해방 피해 배율 (기절 처형의 75%) */
+export function freeIaidoDamageScale(critDamage: number): number {
+  return Math.round(iaidoFlashDamageScale(critDamage) * ABSORB.freeReleaseScale * 1000) / 1000;
+}
+
+/** 기절 적 브레이크 일섬(0~6단) 즉시 피해 배수 (100%): 현재 단수 공격 배수 × 6배 (0단 3.0배 ~ 6단 15.0배) */
 export function breakFinisherDamageScale(tier: number): number {
   return Math.round(absorbDamageScale(tier) * ABSORB.breakFinisherMult * 100) / 100;
+}
+
+/** 비기절 자유 해방 관통 일섬(2~6단) 즉시 피해 배수 (기절 처형의 75%) */
+export function freeFlashDamageScale(tier: number): number {
+  return Math.round(breakFinisherDamageScale(tier) * ABSORB.freeReleaseScale * 100) / 100;
 }
 
 /** 저스트 회피 반격 일섬 피해 배수: 현재 단수 공격 배수 × tierScale (최소 minScale 보장) */
@@ -162,7 +190,7 @@ export function absorbDamageScale(tier: number): number {
   return ABSORB.damageScale[i];
 }
 
-/** 안개를 실은 칼질의 칼끝이 길어지는 배율 (3단이 아니거나 속성을 이미 썼거나 다른 속성이면 1) */
+/** 안개를 실은 칼질의 칼끝이 길어지는 배율 (7단이 아니거나 속성을 이미 썼거나 다른 속성이면 1) */
 export function absorbReach(state: AbsorbState | undefined): number {
   if (!state || !elementReady(state) || state.element !== 'mist') return 1;
   return ABSORB.mist.reach[Math.max(0, Math.min(ABSORB.maxTier, state.tier))];
