@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { BEAR_BRAM_MOTION_ART, BRAM_CATCH_ART, BRAM_SLASH_ART, FROST_MANE_EFFECT_ART, EXECUTIONER_ATTACK_ART, GARDEN_WHIP_ART, MUD_MAW_EFFECT_ART, preloadBossEffect, preloadBossImpact } from './bossEffectArt';
+import { BEAR_BRAM_MOTION_ART, BEAR_OUTER_ART, BRAM_CATCH_ART, BRAM_SLASH_ART, FROST_MANE_EFFECT_ART, EXECUTIONER_ATTACK_ART, EXECUTIONER_COMBO_ART, GARDEN_WHIP_ART, LOTUS_ATTACK_ART, LOTUS_REBLOOM_ART, LOTUS_VINE_ART, MUD_MAW_EFFECT_ART, MUD_EMERGE_ART, MUD_WAVE_ART, preloadBossEffect, preloadBossImpact, registerBossEffect } from './bossEffectArt';
 import { BORROWED_ART, FROST_SHELL, MONSTERS, hasShell, monsterKind, ownArt, isWaterShooter, type EnemyKey, type MonsterKind } from './monsterTypes';
 import { WHITE_FLOWER_STAFF_TEXTURE } from '../world/riverRoad';
 import { direction8, direction8Smooth, type Direction8 } from '../world/npcs';
@@ -40,7 +40,7 @@ const specialAtlas = (kind: MonsterKind) =>
 
 interface Frame {
   name: string; animation: string; direction: string; pose: number; sheet: string;
-  x: number; y: number; w: number; h: number; originX: number; originY: number; scale: number;
+  x: number; y: number; w: number; h: number; originX: number; originY: number; scale: number; flip?: boolean;
 }
 interface FrameData { animations?: { walk: { fps: number; poses: number[] } }; frames: Frame[]; sheets: Record<string, { width: number; height: number }> }
 const DATA = import.meta.glob<FrameData>('../assets/{monsters,chapter4/main2/monsters}/*/animation_frames.json', { eager: true, import: 'default' });
@@ -168,10 +168,22 @@ export function preloadMonsterArt(scene: Phaser.Scene, art: 'mud-maw'): void {
 /** Load only species that inhabit the current map; textures are reused on revisits. */
 export function preloadMonsters(scene: Phaser.Scene, spawns: readonly { key: EnemyKey }[]): void {
   const kinds = new Set(spawns.map(s => monsterKind(s.key)).filter((k): k is MonsterKind => !!k).map(ownArt));
+  if (kinds.has('lotus-mother')) {
+    preloadBossEffect(scene, LOTUS_ATTACK_ART);
+    preloadBossEffect(scene, LOTUS_VINE_ART);
+  }
+  if (spawns.some(s => s.key === 'lotus-mother' || s.key === 'lotus-bud')) preloadBossEffect(scene, LOTUS_REBLOOM_ART);
   if (kinds.has('corrosion-executioner') || kinds.has('frost-mane') || kinds.has('swamp-lurker')) preloadBossImpact(scene);
-  if (kinds.has('swamp-lurker')) preloadBossEffect(scene, MUD_MAW_EFFECT_ART);
+  if (kinds.has('swamp-lurker')) {
+    preloadBossEffect(scene, MUD_MAW_EFFECT_ART);
+    preloadBossEffect(scene, MUD_WAVE_ART);
+    preloadBossEffect(scene, MUD_EMERGE_ART);
+  }
   if (kinds.has('undying-gardener')) preloadBossEffect(scene, GARDEN_WHIP_ART);
-  if (kinds.has('corrosion-executioner')) preloadBossEffect(scene, EXECUTIONER_ATTACK_ART);
+  if (kinds.has('corrosion-executioner')) {
+    preloadBossEffect(scene, EXECUTIONER_ATTACK_ART);
+    preloadBossEffect(scene, EXECUTIONER_COMBO_ART);
+  }
   if (kinds.has('frost-mane') || kinds.has('bram-duelist')) preloadBossEffect(scene, BEAR_BRAM_MOTION_ART);
   for (const kind of kinds) {
     if (kind === 'river-fish-hunter') {
@@ -186,6 +198,7 @@ export function preloadMonsters(scene: Phaser.Scene, spawns: readonly { key: Ene
     }
     if (kind === 'frost-mane') {
       preloadBossEffect(scene, FROST_MANE_EFFECT_ART);
+      preloadBossEffect(scene, BEAR_OUTER_ART);
       if (!scene.textures.exists(BEAR_GROUND.slam)) scene.load.image(BEAR_GROUND.slam, bearSlamGroundUrl);
       if (!scene.textures.exists(BEAR_GROUND.cart)) scene.load.image(BEAR_GROUND.cart, bearCartTracksUrl);
     }
@@ -276,6 +289,13 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
     const look = this.art = wanted && frameData(wanted) && scene.textures.exists(keyFor(wanted, 'walk_cardinal.png')) ? wanted : kind;
     const data = this.sheetData = frameData(look);
     this.frames = new Map(data?.frames.map(f => [f.name, f]));
+    if (kind === 'lotus-bud' && registerBossEffect(scene, LOTUS_REBLOOM_ART)) {
+      this.image = scene.add.image(0, 0, LOTUS_REBLOOM_ART, 'bud-closed').setOrigin(0.5, 0.90).setName('lotus-bud-art');
+      this.scale0 = MONSTERS[kind].height / this.image.frame.height;
+      this.image.setScale(this.scale0).setFrame('bud-sprout');
+      this.add(this.image);
+      return;
+    }
     if (kind === 'river-fish-hunter') {
       for (const { key, data: sheet } of RIVER_SHEETS) {
         const texture = scene.textures.get(key);
@@ -452,6 +472,11 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
   setTint(color: number): this { this.image.setTint(color); return this; }
   setTintMode(mode: Phaser.TintModes): this { this.image.setTintMode(mode); return this; }
   clearTint(): this { this.image.clearTint(); return this; }
+  get hasLotusBudArt(): boolean { return this.kind === 'lotus-bud' && this.image.texture.key === LOTUS_REBLOOM_ART; }
+
+  growLotusBud(): void {
+    if (this.hasLotusBudArt && this.image.frame.name === 'bud-sprout') this.image.setFrame('bud-closed');
+  }
   advance(deltaMs: number): void {
     this.elapsed += deltaMs * this.anims.timeScale;
     this.clock += deltaMs;
@@ -529,10 +554,10 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
 
   private poseFrame(name: string, index: number): { frame: Frame; flip: boolean } | undefined {
     const own = this.frames.get(`${name}-${this.direction}-${index}`);
-    if (own) return { frame: own, flip: false };
+    if (own) return { frame: own, flip: !!own.flip };
     const side = this.direction.includes('left') ? 'left' : this.direction.includes('right') ? 'right' : this.direction;
     const cardinal = this.frames.get(`${name}-${side}-${index}`);
-    if (cardinal) return { frame: cardinal, flip: false };
+    if (cardinal) return { frame: cardinal, flip: !!cardinal.flip };
     const only = this.frames.get(`${name}-down-left-${index}`);
     if (only) return { frame: only, flip: this.direction.includes('right') };
     if (this.kind !== 'hagel') return undefined;
@@ -592,6 +617,7 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
   }
 
   private showFrame(): void {
+    if (this.hasLotusBudArt) return;
     if (this.kind === 'river-fish-hunter') {
       const flip = this.direction.endsWith('left');
       if (this.riverDefeated) {
@@ -636,7 +662,7 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
       const texture = this.scene.textures.get(keyFor(this.art, f.sheet));
       const source = this.sheetData.sheets[f.sheet];
       const sx = texture.getSourceImage().width / source.width, sy = texture.getSourceImage().height / source.height;
-      const originX = this.kind === 'hagel' && posed.flip ? 1 - f.originX : f.originX;
+      const originX = (this.kind === 'hagel' || f.flip) && posed.flip ? 1 - f.originX : f.originX;
       this.image.setTexture(texture.key, f.name).setOrigin(originX, f.originY)
         .setScale(this.scale0 * f.scale / sx, this.scale0 * f.scale / sy).setFlipX(posed.flip);
       return;
@@ -665,8 +691,8 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
     const texture = this.scene.textures.get(keyFor(this.art, f.sheet));
     const source = this.sheetData.sheets[f.sheet];
     const sx = texture.getSourceImage().width / source.width, sy = texture.getSourceImage().height / source.height;
-    this.image.setTexture(texture.key, f.name).setOrigin(f.originX, f.originY)
-      .setScale(this.scale0 * f.scale / sx, this.scale0 * f.scale / sy).setFlipX(false);
+    this.image.setTexture(texture.key, f.name).setOrigin(f.flip ? 1 - f.originX : f.originX, f.originY)
+      .setScale(this.scale0 * f.scale / sx, this.scale0 * f.scale / sy).setFlipX(!!f.flip);
     const staff = this.pilgrimStaff;
     if (staff) {
       const [beakX, beakY] = MAGPIE_BEAK[`${f.animation}-${f.direction}`][f.pose];

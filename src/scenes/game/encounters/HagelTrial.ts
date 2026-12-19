@@ -11,6 +11,7 @@ import { HAGEL, HagelTrialRun, keepWallSide } from '../../../combat/hagelTrial.t
 import type { HagelCast, HagelEvent } from '../../../combat/hagelTrial.ts';
 import { hagelGuardSteps, hagelTrialActive } from '../../../story/frostCart.ts';
 import { HAGEL_ARENA, HAGEL_RISE } from '../../../world/blizzardPass.ts';
+import type { TrialView } from '../../../world/blizzardPainter';
 import type { Enemy } from '../../../combat/Enemy';
 import type { Encounter, EncounterDefinition, EncounterHost } from './Encounter';
 
@@ -32,6 +33,7 @@ export class HagelTrial implements Encounter<Enemy> {
   warningEnd?: number;
   /** 수레 앞을 막아선 때 */
   private guardedAt?: number;
+  private wallWave?: TrialView['wallWave'];
   private scripted = false;
   /** 현재 기술에서 예고 안광을 이미 띄웠는지 */
   private glintCastAt = -Infinity;
@@ -91,7 +93,11 @@ export class HagelTrial implements Encounter<Enemy> {
       ? (line: { readonly from: { x: number; y: number }; readonly dir: { x: number; y: number } }, chargeOnly = false) =>
           host.parryProjectile!(line.from, line.dir, chargeOnly ? HAGEL.shove.damage : HAGEL.spikes.damage, hagel, chargeOnly)
       : undefined;
-    for (const event of run.step(now, dt, hero, host.heroDodging(), tryParry)) this.handle(event, now);
+    const wallFacing = run.cast?.skill === 'wall' ? run.cast.facing : undefined;
+    for (const event of run.step(now, dt, hero, host.heroDodging(), tryParry)) {
+      if (event.kind === 'wall-wave' && wallFacing) this.wallWave = { at: now, origin: { ...run.hagel }, facing: { ...wallFacing } };
+      this.handle(event, now);
+    }
     // 예고 안광: 서리 창(매 연사 발마다 황금 패링), 성벽 마무리 파동(황금 패링), 방패 밀치기(진홍 차지 패링), 솟는 땅(보라 회피 전용)
     if (run.cast && this.glintCastAt !== run.cast.at) {
       const castElapsed = now - run.cast.at;
@@ -135,7 +141,7 @@ export class HagelTrial implements Encounter<Enemy> {
     host.holdoutBar(run.phase === 'final' ? 1 : run.progress, '수레 지키기',
       run.phase === 'final' ? '수레 앞을 막아서라' : `수레 ${HAGEL.cartHitsToFail - run.cartHits}/${HAGEL.cartHitsToFail}`);
     painter?.trial({
-      now, hagel: run.hagel, facing: run.facing, cast: run.cast, elapsed, wall: run.wall,
+      now, hagel: run.hagel, facing: run.facing, cast: run.cast, elapsed, wall: run.wall, wallWave: this.wallWave,
       cartHits: run.cartHits, final, failed: run.phase === 'failed',
     });
   }
@@ -150,6 +156,7 @@ export class HagelTrial implements Encounter<Enemy> {
   }
 
   private start(now: number): void {
+    this.wallWave = undefined;
     const host = this.host;
     this.run = new HagelTrialRun(now);
     const hagel = this.hagel = host.spawnStory('hagel', HAGEL_RISE.x, HAGEL_RISE.y, HAGEL.level);
@@ -277,6 +284,7 @@ export class HagelTrial implements Encounter<Enemy> {
   }
 
   private clear(): void {
+    this.wallWave = undefined;
     const host = this.host;
     if (this.hagel) host.vanish(this.hagel);
     this.hagel = undefined;

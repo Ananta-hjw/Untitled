@@ -5,12 +5,16 @@ import {
   BLESS_DURATION_MS, blessDamageScale, fighterSkills, insideTrap, isFighterSkin, type NpcCombatAlly,
 } from '../../../entities/npcCombat';
 import { npcSkin } from '../../../world/npcs';
+import { MIREL_SUPPORT_ART, registerBossEffect } from '../../../combat/bossEffectArt';
+import { BossEffectBursts } from '../../../combat/BossEffectBursts';
 
 import arrowUrl from '../../../assets/characters/kaya/arrow.webp?url';
 import snareUrl from '../../../assets/characters/kaya/snare.webp?url';
 
 const ARROW_TEXTURE = 'ally-kaya-arrow';
 const SNARE_TEXTURE = 'ally-kaya-snare';
+const CLEANSE_FRAMES = ['cleanse-gather', 'cleanse-rise', 'cleanse-fade'] as const;
+const WARD_BREAK_FRAMES = ['ward-break'] as const;
 
 export function preloadKayaEffects(scene: Phaser.Scene): void {
   if (!scene.textures.exists(ARROW_TEXTURE)) scene.load.image(ARROW_TEXTURE, arrowUrl);
@@ -65,6 +69,9 @@ export class AllySystem {
   private shotGraphics?: Phaser.GameObjects.Graphics;
   private trapGraphics?: Phaser.GameObjects.Graphics;
   private blessGround?: Phaser.GameObjects.Graphics;
+  private wardStarted = 0;
+  private wardArt?: Phaser.GameObjects.Image;
+  private supportBursts?: BossEffectBursts;
 
   constructor(private readonly host: AllyHost) {}
 
@@ -74,6 +81,11 @@ export class AllySystem {
     this.shotGraphics = add.graphics().setDepth(9000);
     this.trapGraphics = add.graphics().setDepth(-46);
     this.blessGround = add.graphics().setDepth(-47);
+    if (registerBossEffect(this.host.scene, MIREL_SUPPORT_ART)) {
+      this.wardArt = add.image(0, 0, MIREL_SUPPORT_ART, 'ward-cast').setName('mirel-ward')
+        .setOrigin(0.5, 0.90).setVisible(false);
+      this.supportBursts = new BossEffectBursts(this.host.scene, MIREL_SUPPORT_ART);
+    }
   }
 
   /** 주인공이 지금 축복받고 있는가 (주는 피해 +10%, 받는 피해 -10%) */
@@ -86,6 +98,9 @@ export class AllySystem {
   consumeWard(now: number): boolean {
     if (!this.heroWarded(now)) return false;
     this.wardUntil = 0;
+    this.wardArt?.setVisible(false);
+    const { x, y } = this.host.hero;
+    this.supportBursts?.play(WARD_BREAK_FRAMES, x, y - 84, y + 4, now, 460, 200);
     return true;
   }
 
@@ -136,13 +151,15 @@ export class AllySystem {
         if (allyId !== 0 || !p.alive || !this.host.heroAfflicted(time)) return;
         this.host.cleanseHero();
         this.host.popup(p.x, p.y - 200, '흰 꽃 정화', '#f4f0ff');
-        this.host.dust(p.x, p.y, 5, time, 50);
+        if (this.supportBursts) this.supportBursts.play(CLEANSE_FRAMES, p.x, p.y - 76, p.y + 4, time, 650, 160);
+        else this.host.dust(p.x, p.y, 5, time, 50);
       },
       // 생명의 장막(미렐): 주인공에게 lastMs 동안 일격 하나를 막는 막을 건다.
       ward: (allyId, lastMs) => {
         const p = this.host.hero;
         if (allyId !== 0 || !p.alive) return;
         this.wardUntil = time + lastMs;
+        this.wardStarted = time;
         this.host.popup(p.x, p.y - 200, '생명의 장막', '#fff6e0');
         this.host.popup(npc.x, npc.y - 190, '…하아', '#d9d2e9');
       },
@@ -217,6 +234,7 @@ export class AllySystem {
 
   /** 한 프레임: 화살을 날리고, 덫을 확인하고, 축복 고리를 그린다. rearmMs는 밭고랑 덫이 다시 놓이기까지의 시간 */
   update(time: number, rearmMs: number): void {
+    this.supportBursts?.update(time);
     this.updateShots(time);
     this.updateTraps(time, rearmMs);
     this.drawBlessings(time);
@@ -334,10 +352,19 @@ export class AllySystem {
     const p = this.host.hero;
     if (this.heroBlessed(now) && p.alive) ring(p.x, p.y, 96);
     // 생명의 장막: 주인공 둘레에 흰 꽃잎빛 막이 숨 쉬듯 감돈다.
+    this.wardArt?.setVisible(false);
     if (this.heroWarded(now) && p.alive) {
       const pulse = 0.65 + 0.25 * Math.sin(now / 260);
-      g.fillStyle(0xfffbf0, 0.1 * pulse).fillEllipse(p.x, p.y - 70, 150, 190);
-      g.lineStyle(3, 0xfff6e0, 0.75 * pulse).strokeEllipse(p.x, p.y - 70, 150, 190);
+      if (this.wardArt) {
+        const remaining = this.wardUntil - now;
+        this.wardArt.setFrame(now - this.wardStarted < 240 ? 'ward-cast' : 'ward-hold')
+          .setPosition(p.x, p.y).setDepth(p.y + 3)
+          .setDisplaySize(174 + pulse * 10, 188 + pulse * 12)
+          .setAlpha(pulse * Math.min(1, remaining / 420)).setVisible(true);
+      } else {
+        g.fillStyle(0xfffbf0, 0.1 * pulse).fillEllipse(p.x, p.y - 70, 150, 190);
+        g.lineStyle(3, 0xfff6e0, 0.75 * pulse).strokeEllipse(p.x, p.y - 70, 150, 190);
+      }
     }
     for (const npc of this.host.allyNpcs()) if (npc.blessed(now)) ring(npc.x, npc.y, 86);
   }

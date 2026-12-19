@@ -1,4 +1,6 @@
 import { spacingStepScale } from './spacing';
+import { BEAR_OUTER_ART, LOTUS_REBLOOM_ART, MUD_EMERGE_ART, MUD_WAVE_ART, registerBossEffect } from './bossEffectArt';
+import { BossEffectBursts } from './BossEffectBursts';
 import Phaser from 'phaser';
 import shotFrame from '../assets/monsters/waterdrop-mushroom/projectile_frame.json';
 import toadShotFrame from '../assets/monsters/shoal-toad/projectile_frame.json';
@@ -43,6 +45,11 @@ const FAIRY_BLINK = { cooldownMs: 2400, durationMs: 540, escapeDistance: 190, mi
 const SENTRY_PATROL_HALF = 92;
 const BOSS_CAST_POSE_MS = 140;
 
+const MUD_WAVE_LIFETIME_MS = 1750;
+const MUD_WAVE_IMPACT_FRAMES = ['wave-impact', 'wave-ripple'] as const;
+const MUD_EMERGE_FRAMES = ['emerge-burst', 'emerge-fall', 'emerge-splash', 'emerge-ripple'] as const;
+const BEAR_OUTER_BURST_FRAMES = ['outer-hit', 'outer-spread', 'outer-shards', 'outer-fade'] as const;
+
 type State = 'wander' | 'chase' | 'footwork' | 'windup' | 'recover' | 'roar' | 'retreat' | 'volley' | 'veil' | 'dive' | 'garden' | 'lotus' | 'duel' | 'bear' | 'mob-hop' | 'mob-tuck' | 'weight-drop' | 'dead';
 
 /**
@@ -80,6 +87,7 @@ export interface LotusCast {
   center?: { x: number; y: number };
   /** 거듭 피어나기: 봉오리를 거둔다고 씬에 알렸는지 (한 번만) */
   called?: boolean;
+  rebloomFueled?: boolean;
 }
 /**
  * 브람(combat/bramDuel.ts)이 지금 쓰는 앞 단계 기술: 받아치기 자세(stance), 흘려 넘기기 옆걸음(step), 어깨 밀치기(windup → strike).
@@ -264,6 +272,9 @@ export class Enemy {
   private burrowMound?: Phaser.GameObjects.Image;
   /** 파고들기 물결 그림 (mud-ripple: 작은 물결 → 번짐 → 크게 일렁임) */
   private diveRipple?: Phaser.GameObjects.Image;
+  private diveEmerge?: Phaser.GameObjects.Image;
+  private mudWaveGather?: Phaser.GameObjects.Image;
+  private mudWaveImpact?: BossEffectBursts;
   /** 수로지기: 지금까지 시작한 공격 수(짝수 번째는 물대포, 홀수 번째는 몸 굴리기)와 이번 공격이 굴러 오는지 */
   private keeperAttacks = 0;
   private keeperRoll = false;
@@ -316,6 +327,9 @@ export class Enemy {
   private contactRule?: (hero: { x: number; y: number }) => ContactResult;
   private bearMark?: Phaser.GameObjects.Graphics;
   private bearGround?: Phaser.GameObjects.Image;
+  private bearOuter?: Phaser.GameObjects.Image;
+  private lotusGather?: Phaser.GameObjects.Image;
+  private lotusBlooms?: BossEffectBursts;
   /**
    * 보스 연계(combat/bossMoves.ts): 공격하면서 다가오는 근접 연타와, 빈틈에 붙어 두들기는 주인공을 쳐내는 휩쓸기.
    * 지금 치는 연계(타는 comboIndex), 응징 판정, 빈틈이 열린 때, 휘두르기 그림.
@@ -348,6 +362,14 @@ export class Enemy {
     if (midBoss === 'frost-mane') {
       this.bearMark = scene.add.graphics().setDepth(-40);
       this.bearGround = scene.add.image(0, 0, BEAR_GROUND.slam).setDepth(-41).setVisible(false).setName('bear-ground-effect');
+      if (registerBossEffect(scene, BEAR_OUTER_ART)) {
+        this.bearOuter = scene.add.image(0, 0, BEAR_OUTER_ART, 'outer-warn').setDepth(-41).setVisible(false).setName(BEAR_OUTER_ART);
+      }
+    }
+    if (midBoss === 'lotus-mother' && registerBossEffect(scene, LOTUS_REBLOOM_ART)) {
+      this.lotusGather = scene.add.image(0, 0, LOTUS_REBLOOM_ART, 'rebloom-gather')
+        .setOrigin(0.5, 0.88).setVisible(false).setName('rebloom-gather');
+      this.lotusBlooms = new BossEffectBursts(scene, LOTUS_REBLOOM_ART);
     }
     this.kind = monsterKind(key);
     // 보스 연계(bossMoves.ts): 중간 보스는 id로, 1장 보스는 몬스터 종류로 찾는다.
@@ -384,13 +406,22 @@ export class Enemy {
     if (midBoss === 'swamp-maw' && this.character.sprite instanceof MonsterSprite) {
       this.character.sprite.grow(this.stats.height / MONSTERS[this.kind ?? 'slime'].height);
       this.diveMark = scene.add.graphics().setDepth(-40);
+      if (registerBossEffect(scene, MUD_EMERGE_ART)) {
+        this.diveEmerge = scene.add.image(x, y, MUD_EMERGE_ART, 'emerge-swell')
+          .setOrigin(0.5, 0.84).setVisible(false).setName(MUD_EMERGE_ART);
+      }
+      if (registerBossEffect(scene, MUD_WAVE_ART)) {
+        this.mudWaveGather = scene.add.image(x, y, MUD_WAVE_ART, 'wave-gather')
+          .setOrigin(0.5).setVisible(false).setName('mud-wave-gather');
+        this.mudWaveImpact = new BossEffectBursts(scene, MUD_WAVE_ART);
+      }
       if (scene.textures.exists(BRONZE_ART.ripple)) {
         this.diveRipple = scene.add.image(x, y, BRONZE_ART.ripple, RIPPLE_FRAMES[0]).setDepth(-41).setVisible(false);
       }
     }
-    // 수련 어미와 봉오리는 빌린 그림(정원지기·물방울 버섯)에 연분홍 빛을 입힌다.
-    if (this.character.sprite instanceof MonsterSprite && (this.kind === 'lotus-mother' || this.kind === 'lotus-bud')) {
-      this.character.sprite.setTint(this.kind === 'lotus-bud' ? 0xffc8de : 0xffe4ee);
+    // 봉오리 전용 그림을 쓰지 못했을 때만 대체 그림에 연분홍빛을 입힌다.
+    if (this.character.sprite instanceof MonsterSprite && this.kind === 'lotus-bud' && !this.character.sprite.hasLotusBudArt) {
+      this.character.sprite.setTint(0xffc8de);
     }
     if (this.kind === 'snow-mole') {
       this.burrowMark = scene.add.graphics().setDepth(-40);
@@ -420,6 +451,10 @@ export class Enemy {
     // 쓰러진 안개 환영은 흩어지는 그림을 게임 시계로 마저 보여 준다.
     if (this.state === 'dead' && c.sprite instanceof MonsterSprite && c.sprite.hasFade) c.sprite.advance(dt * 1000);
     if (this.state === 'dead' || this.kind === 'mist-weaver' || this.kind === 'hagel' || this.kind === 'lotus-bud') return;
+    this.mudWaveImpact?.update(time);
+    this.drawMudWaveGather(time);
+    this.lotusBlooms?.update(time);
+    this.drawLotusGather(time);
     this.hazards?.update(time, dt, player, area, {
       strike: (hit) => {
         this.lastStrikeAt = time;
@@ -452,7 +487,11 @@ export class Enemy {
     // 정원지기의 비 장막: 굵은 비 속에서 몸이 흐려진다(얼굴의 흰 꽃잎만 빛난다, 씬이 그린다).
     if (this.midBoss === 'undying-gardener') c.sprite.setAlpha(time < this.downpourUntil ? GARDENER.downpour.bodyAlpha : 1);
     // 수련 어미가 거듭 피어나려고 물에 가라앉은 동안 몸이 흐려진다.
-    if (this.midBoss === 'lotus-mother') c.sprite.setAlpha(this.lotus?.step === 'sink' ? LOTUS.rebloom.sinkAlpha : 1);
+    if (this.midBoss === 'lotus-mother') {
+      const sink = this.lotus?.step === 'sink' ? this.lotus : undefined;
+      const rise = sink ? Phaser.Math.Clamp(((time - sink.at) / LOTUS.rebloom.sinkMs - 0.82) / 0.18, 0, 1) : 1;
+      c.sprite.setAlpha(LOTUS.rebloom.sinkAlpha + (1 - LOTUS.rebloom.sinkAlpha) * rise);
+    }
     // 안개 환영은 안개에서 몸이 다 생길 때까지 움직이지 않는다.
     if (c.sprite instanceof MonsterSprite && c.sprite.materializing) return;
 
@@ -1521,6 +1560,32 @@ export class Enemy {
     return this.state === 'lotus' ? this.lotus : undefined;
   }
 
+  growLotusBud(): void {
+    if (this.character.sprite instanceof MonsterSprite) this.character.sprite.growLotusBud();
+  }
+
+  playLotusBloom(frame: 'bud-bloom' | 'bud-absorb' | 'rebloom-open', x: number, y: number, now: number): boolean {
+    const art = this.lotusBlooms;
+    if (!art || !this.character.alive) return false;
+    const rebloom = frame === 'rebloom-open';
+    art.play([frame], x, y, y + 3, now, rebloom ? 700 : 450, rebloom ? this.stats.height * 1.13 : 126, 0.5, 0.88);
+    return true;
+  }
+
+  private drawLotusGather(time: number): void {
+    const art = this.lotusGather;
+    if (!art) return;
+    const cast = this.lotusCast;
+    if (cast?.skill !== 'rebloom' || cast.step !== 'sink' || !(cast.called ? cast.rebloomFueled : this.budsAlive > 0)) {
+      art.setVisible(false);
+      return;
+    }
+    const t = Phaser.Math.Clamp((time - cast.at) / LOTUS.rebloom.sinkMs, 0, 1);
+    const { x, y } = this.character;
+    art.setPosition(x, y).setDepth(y + 3).setScale(this.stats.height * (0.9 - 0.25 * t) / art.frame.width)
+      .setAlpha(0.35 + 0.6 * t).setVisible(true);
+  }
+
   /** 수련 어미: 기술 하나를 시작한다(한 번에 하나: 하던 연계는 이미 끝났다). */
   private startLotus(time: number, skill: LotusSkill, dx: number, dy: number): void {
     const c = this.character;
@@ -1549,6 +1614,7 @@ export class Enemy {
   /** 수련 어미의 기술을 끝내고 숨을 고른다. 다음 기술은 skillEveryMs 뒤. */
   private endLotus(time: number, recoverMs: number): void {
     this.lotus = undefined;
+    this.lotusGather?.setVisible(false);
     if (this.character.sprite instanceof MonsterSprite) this.character.sprite.endPose();
     this.lotusReadyAt = time + LOTUS.skillEveryMs;
     this.state = 'recover';
@@ -1559,6 +1625,7 @@ export class Enemy {
   private clearLotus(time: number): void {
     if (!this.lotus) return;
     this.lotus = undefined;
+    this.lotusGather?.setVisible(false);
     this.hazards?.clearAim();
     this.hazards?.cancelVeil();
     if (this.character.sprite instanceof MonsterSprite) this.character.sprite.endPose();
@@ -1584,20 +1651,20 @@ export class Enemy {
       case 'buds': {
         const B = LOTUS.buds;
         if (g.step === 'cast') {
-          sprite?.showPose('rain-veil', elapsed < B.castMs * 0.5 ? 0 : 1);
+          sprite?.showPose('lotus-buds', elapsed < B.castMs * 0.5 ? 0 : 1);
           if (elapsed < B.castMs) return;
           Object.assign(g, { step: 'burst', at: time });
           onHazard?.(this, 'buds', false, 0, 0);
           return;
         }
-        sprite?.showPose('rain-veil', elapsed < 160 ? 2 : 3);
+        sprite?.showPose('lotus-buds', elapsed < 160 ? 2 : 3);
         if (elapsed >= B.recoverMs) this.endLotus(time, 150);
         return;
       }
       case 'pollen': {
         const P = LOTUS.pollen;
         if (g.step === 'cast') {
-          sprite?.showPose('water-drop-rain', elapsed < P.windupMs * 0.5 ? 0 : 1);
+          sprite?.showPose('lotus-pollen', elapsed < P.windupMs * 0.5 ? 0 : 1);
           // 막을 수 있는 원거리 공격: 금빛 안광으로 패링을 알린다.
           if (!this.glintShown && P.windupMs - elapsed <= BLOCK.bossGlintLeadMs) {
             this.glintShown = true;
@@ -1609,14 +1676,14 @@ export class Enemy {
           this.hazards?.fire(c.x, c.y, this.volleyDirs);
           return;
         }
-        sprite?.showPose('water-drop-rain', elapsed < 200 ? 2 : 3);
+        sprite?.showPose('lotus-pollen', elapsed < 200 ? 2 : 3);
         if (elapsed >= P.recoverMs) this.endLotus(time, 200);
         return;
       }
       case 'whirl': {
         const W = LOTUS.whirl;
         if (g.step === 'cast') {
-          sprite?.showPose('water-pillar', 0);
+          sprite?.showPose('lotus-whirl', 0);
           if (elapsed < W.castMs) return;
           Object.assign(g, { step: 'telegraph', at: time, center: { x: c.x, y: c.y } });
           this.hazards?.startVeil(c.x, c.y, time, W);
@@ -1625,7 +1692,7 @@ export class Enemy {
         }
         if (g.step === 'telegraph') {
           // 바닥에 깔리는 범위 공격: 꽃잎 빛만 번지고, 회피나 범위 밖으로 빠져서만 피한다.
-          sprite?.showPose('water-pillar', 1);
+          sprite?.showPose('lotus-whirl', 1);
           if (elapsed < W.telegraphMs) return;
           Object.assign(g, { step: 'burst', at: time });
           const hit = opponent.alive && insideWhirl(g.center!, opponent.x, opponent.y);
@@ -1634,7 +1701,7 @@ export class Enemy {
           onHazard?.(this, 'whirl', hit, dx / len, dy / len);
           return;
         }
-        sprite?.showPose('water-pillar', elapsed < 260 ? 2 : 3);
+        sprite?.showPose('lotus-whirl', elapsed < 260 ? 2 : 3);
         if (elapsed >= W.recoverMs) this.endLotus(time, 200);
         return;
       }
@@ -1663,8 +1730,11 @@ export class Enemy {
         }
         sprite?.setMovement(dx, dy);
         const t = elapsed / R.sinkMs;
-        sprite?.showPose('failed-heal', t < 0.3 ? 0 : t < 0.6 ? 1 : t < 0.85 ? 2 : 3);
-        if (elapsed >= R.sinkMs) this.endLotus(time, R.recoverMs);
+        sprite?.showPose('lotus-rebloom', t < 0.18 ? 0 : t < 0.82 ? 1 : 2);
+        if (elapsed >= R.sinkMs) {
+          if (g.rebloomFueled) this.playLotusBloom('rebloom-open', c.x, c.y, time);
+          this.endLotus(time, R.recoverMs);
+        }
         return;
       }
     }
@@ -1674,6 +1744,7 @@ export class Enemy {
   regainHp(amount: number): void {
     const c = this.character;
     if (!c.alive || amount <= 0) return;
+    if (this.lotus?.skill === 'rebloom') this.lotus.rebloomFueled = true;
     c.hp = Math.min(c.maxHp, c.hp + amount);
     // 최대 체력은 그대로 두고 체력 막대만 다시 그린다.
     c.setMaxHp(c.maxHp, false);
@@ -2144,6 +2215,7 @@ export class Enemy {
     if (this.character.sprite instanceof MonsterSprite) this.character.sprite.endPose();
     this.bearMark?.clear();
     this.bearGround?.setVisible(false);
+    this.bearOuter?.setVisible(false);
     this.strikeFx?.clear();
     this.bearReadyAt = time + FROST_MANE.skillEveryMs;
     this.state = 'recover';
@@ -2157,6 +2229,7 @@ export class Enemy {
     if (this.character.sprite instanceof MonsterSprite) this.character.sprite.endPose();
     this.bearMark?.clear();
     this.bearGround?.setVisible(false);
+    this.bearOuter?.setVisible(false);
     this.strikeFx?.clear();
     this.bearReadyAt = Math.max(this.bearReadyAt, time + FROST_MANE.skillEveryMs * 0.6);
   }
@@ -2168,6 +2241,7 @@ export class Enemy {
     if (!g || !art) return;
     g.clear();
     art.setVisible(false);
+    const outer = this.bearOuter?.setVisible(false);
     const b = this.state === 'bear' ? this.bear : undefined;
     if (!b) return;
     const c = this.character;
@@ -2193,11 +2267,19 @@ export class Enemy {
       // 2차 바깥 도넛 서리 파동 예고 및 폭발
       if (elapsed < outerDelayMs) {
         const ot = elapsed / outerDelayMs;
+        outer?.setFrame(ot < 0.52 ? 'outer-warn' : 'outer-charge').setPosition(b.center.x, b.center.y)
+          .setDisplaySize(outerRx * 2, outerRy * 2).setAlpha(0.30 + 0.55 * ot).setVisible(true);
         g.lineStyle(4, 0x9fe6ff, 0.45 + 0.45 * blink).strokeEllipse(b.center.x, b.center.y, outerRx * 2, outerRy * 2);
         g.lineStyle(2.5, 0xdff6ff, 0.35 + 0.4 * ot).strokeEllipse(b.center.x, b.center.y, outerInnerRx * 2, outerInnerRy * 2);
       } else {
         const bt = Math.min(1, (elapsed - outerDelayMs) / 280);
-        g.lineStyle(12, 0xbfe8ff, 0.78 * (1 - bt)).strokeEllipse(b.center.x, b.center.y, (outerInnerRx + (outerRx - outerInnerRx) * (0.4 + 0.6 * bt)) * 2, (outerInnerRy + (outerRy - outerInnerRy) * (0.4 + 0.6 * bt)) * 2);
+        if (outer && bt < 1) {
+          outer.setFrame(BEAR_OUTER_BURST_FRAMES[Math.floor(bt * 4)]!).setPosition(b.center.x, b.center.y)
+            .setDisplaySize(outerRx * 2 * (1 + 0.09 * bt), outerRy * 2 * (1 + 0.09 * bt))
+            .setAlpha(1 - bt ** 1.5).setVisible(true);
+        } else if (!outer) {
+          g.lineStyle(12, 0xbfe8ff, 0.78 * (1 - bt)).strokeEllipse(b.center.x, b.center.y, (outerInnerRx + (outerRx - outerInnerRx) * (0.4 + 0.6 * bt)) * 2, (outerInnerRy + (outerRy - outerInnerRy) * (0.4 + 0.6 * bt)) * 2);
+        }
         g.lineStyle(4, 0xffffff, 0.9 * (1 - bt)).strokeEllipse(b.center.x, b.center.y, outerRx * 2 * (1 + 0.1 * bt), outerRy * 2 * (1 + 0.1 * bt));
       }
       return;
@@ -2417,9 +2499,28 @@ export class Enemy {
     g.clear();
     const dive = this.dive;
     const ripple = this.diveRipple?.setVisible(false);
-    if (!dive || this.state !== 'dive' || dive.phase === 'rise') return;
+    const emerge = this.diveEmerge?.setVisible(false);
+    if (!dive || this.state !== 'dive') return;
     const c = this.character;
     const { rx, ry } = SWAMP_MAW.dive;
+    const elapsed = time - dive.at;
+    if (dive.phase === 'rise') {
+      const t = elapsed / 520;
+      if (emerge && t >= 0 && t < 1) {
+        emerge.setFrame(MUD_EMERGE_FRAMES[Math.floor(t * 4)]!).setPosition(c.x, c.y).setDepth(c.y + 2)
+          .setScale(rx * (2.26 + 0.25 * t) / emerge.frame.width).setAlpha(1 - t ** 1.7).setVisible(true);
+      }
+      return;
+    }
+    if (emerge && dive.phase === 'mark') {
+      const duration = dive.chainsLeft === 0 && this.phase === 2 ? 880 : SWAMP_MAW.dive.telegraphMs;
+      const t = Phaser.Math.Clamp(elapsed / duration, 0, 1);
+      emerge.setFrame(t < 0.80 ? 'emerge-swell' : 'emerge-break').setPosition(c.x, c.y).setDepth(-41)
+        .setScale(rx * (1.9 + 0.36 * t) / emerge.frame.width).setAlpha(0.42 + 0.55 * t).setVisible(true);
+      const blink = 0.5 + 0.5 * Math.sin(time / 60);
+      g.lineStyle(4, 0xffb04a, 0.5 + 0.5 * blink).strokeEllipse(c.x, c.y, rx * 2, ry * 2);
+      return;
+    }
     if (ripple) {
       // 헤엄치는 동안은 작은 물결이 따라오고, 예고 동안은 튀어 오를 범위만큼 번지며 일렁인다.
       const moving = dive.phase === 'sink' || dive.phase === 'travel';
@@ -2516,11 +2617,14 @@ export class Enemy {
     }
     this.garden = undefined;
     this.lotus = undefined;
+    this.lotusBlooms?.clear();
+    this.lotusGather?.setVisible(false);
     this.footwork = undefined;
     this.clearDuel();
     this.bear = undefined;
     this.bearMark?.clear();
     this.bearGround?.setVisible(false);
+    this.bearOuter?.setVisible(false);
     this.bossString = undefined;
     this.strikeFx?.clear();
     this.mobFx?.clear();
@@ -2535,6 +2639,9 @@ export class Enemy {
     this.dive = undefined;
     this.diveMark?.clear();
     this.diveRipple?.setVisible(false);
+    this.diveEmerge?.setVisible(false);
+    this.mudWaveGather?.setVisible(false);
+    this.mudWaveImpact?.clear();
     this.burrow = undefined;
     this.burrowMark?.clear();
     this.burrowMound?.setVisible(false);
@@ -2633,6 +2740,7 @@ export class Enemy {
   }
 
   private cancelStrike(): void {
+    this.mudWaveGather?.setVisible(false);
     if (this.blink) this.character.setConcealed(false);
     this.blink = undefined;
     if (this.character.sprite instanceof MonsterSprite) this.character.sprite.endSpecial();
@@ -3091,52 +3199,32 @@ export class Enemy {
     c.placeAt(next.x, next.y);
   }
 
+  private drawMudWaveGather(time: number): void {
+    const art = this.mudWaveGather?.setVisible(false);
+    if (!art || this.state !== 'windup' || this.attackStartedAt === undefined || !this.shooting || this.jet) return;
+    const t = (time - this.attackStartedAt) / this.windupMs;
+    if (t < 0 || t >= 1) return;
+    const { x, y } = this.character;
+    art.setPosition(x + this.aim.x * 38, y + this.aim.y * 28 - 34).setDepth(y + 2)
+      .setRotation(Math.atan2(this.aim.y, this.aim.x)).setScale((38 + 41 * t) / art.frame.width)
+      .setAlpha(0.3 + 0.7 * t).setVisible(true);
+  }
+
   private fireProjectile(time: number): void {
     this.clearProjectile();
     // 진흙 아가리(2장): 홀수 원거리 차례에 바닥을 낮게 쓸고 오는 3갈래 진흙 파도(사이로 회피 또는 패링 반사 가능)
     if (this.midBoss === 'swamp-maw') {
-      const key = 'swamp-maw-mud-wave';
-      if (!this.scene.textures.exists(key)) {
-        const tex = this.scene.textures.createCanvas(key, 96, 44);
-        if (tex) {
-          const ctx = tex.context;
-          ctx.clearRect(0, 0, 96, 44);
-          // 짙은 먹 윤곽의 초승달 진흙 파도
-          ctx.fillStyle = '#2d2618';
-          ctx.beginPath();
-          ctx.moveTo(88, 22);
-          ctx.quadraticCurveTo(60, 2, 10, 6);
-          ctx.quadraticCurveTo(38, 22, 10, 38);
-          ctx.quadraticCurveTo(60, 42, 88, 22);
-          ctx.closePath();
-          ctx.fill();
-          // 황토 진흙 코어
-          ctx.fillStyle = '#8b7346';
-          ctx.beginPath();
-          ctx.moveTo(82, 22);
-          ctx.quadraticCurveTo(58, 7, 18, 11);
-          ctx.quadraticCurveTo(44, 22, 18, 33);
-          ctx.quadraticCurveTo(58, 37, 82, 22);
-          ctx.closePath();
-          ctx.fill();
-          // 앞쪽 물보라 하이라이트
-          ctx.strokeStyle = '#d4c39a';
-          ctx.lineWidth = 2.5;
-          ctx.beginPath();
-          ctx.moveTo(76, 22);
-          ctx.quadraticCurveTo(56, 12, 28, 15);
-          ctx.stroke();
-          tex.refresh();
-        }
-      }
+      const painted = this.mudWaveGather !== undefined;
+      this.mudWaveGather?.setVisible(false);
       const dirs = fanDirections(this.aim.x, this.aim.y, 3, 24);
       for (const d of dirs) {
         const x = this.character.x + d.x * 42, y = this.character.y + d.y * 28;
-        const image = this.scene.add.image(x, y - 34, key).setOrigin(0.8, 0.5).setDisplaySize(72, 34)
+        const image = this.scene.add.image(x, y - 34, painted ? MUD_WAVE_ART : waterShotTexture(this.kind), painted ? 'wave-rise' : undefined)
+          .setName('swamp-maw-mud-wave').setOrigin(0.82, 0.58).setDisplaySize(88, 40)
           .setRotation(Math.atan2(d.y, d.x)).setDepth(y + 1);
         this.projectiles.push({
           image, x, y, dx: d.x, dy: d.y,
-          expires: time + 1750, speed: 470, radiusX: 30, radiusY: 26, damageScale: 0.85, yOffset: 34,
+          expires: time + MUD_WAVE_LIFETIME_MS, speed: 470, radiusX: 30, radiusY: 26, damageScale: 0.85, yOffset: 34,
         });
       }
       return;
@@ -3198,13 +3286,16 @@ export class Enemy {
     if (!this.projectiles.length) return;
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const shot = this.projectiles[i];
+      const mudWave = shot.image.texture.key === MUD_WAVE_ART;
       if (time >= shot.expires || !player.alive) {
+        if (mudWave && player.alive) this.splashMudWave(shot.x, shot.y, shot.image.rotation, time);
         shot.image.destroy();
         this.projectiles.splice(i, 1);
         continue;
       }
       const x = shot.x + shot.dx * shot.speed * dt, y = shot.y + shot.dy * shot.speed * dt;
       if (!area.hasClearPath(shot.x, shot.y, x, y)) {
+        if (mudWave) this.splashMudWave(shot.x, shot.y, shot.image.rotation, time);
         shot.image.destroy();
         this.projectiles.splice(i, 1);
         continue;
@@ -3217,13 +3308,22 @@ export class Enemy {
       this.lastStrikeAt = time;
       const consumed = onStrike(this, hit) === true;
       if (consumed || enemyHitReaches(hit, player.x, player.y)) {
+        if (mudWave && this.character.alive) this.splashMudWave(x, y, shot.image.rotation, time);
         shot.image.destroy();
         this.projectiles.splice(i, 1);
         continue;
       }
       shot.x = x; shot.y = y;
       shot.image.setPosition(x, y - shot.yOffset).setDepth(y + 1);
+      if (mudWave) {
+        const age = time - (shot.expires - MUD_WAVE_LIFETIME_MS);
+        shot.image.setFrame(age < 100 ? 'wave-rise' : age < 360 ? 'wave-crest' : 'wave-low').setDisplaySize(88, 40);
+      }
     }
+  }
+
+  private splashMudWave(x: number, y: number, rotation: number, time: number): void {
+    this.mudWaveImpact?.play(MUD_WAVE_IMPACT_FRAMES, x, y, y + 2, time, 350, 112, 0.64, 0.73, rotation);
   }
 
   private clearProjectile(): void {
@@ -3606,6 +3706,11 @@ export class Enemy {
 
   /** 연계 타의 그림 자세 (곰: 할퀴기는 내려찍기, 들이받기는 돌진, 도약은 일어서기→내려찍기, 휩쓸기는 포효→내려찍기) */
   private showStrikePose(sprite: MonsterSprite, pose: StrikePose, elapsed: number, windup: number, strike: number, recovery: number): void {
+    if (this.kind === 'lotus-mother' && pose === 'sweep') {
+      if (elapsed >= windup + strike + recovery) sprite.endPose();
+      else sprite.showPose('lotus-whirl', elapsed < windup * 0.5 ? 0 : elapsed < windup ? 1 : elapsed < windup + strike ? 2 : 3);
+      return;
+    }
     if (this.kind !== 'frost-mane') {
       sprite.showAttack(elapsed, windup, strike, recovery);
       return;

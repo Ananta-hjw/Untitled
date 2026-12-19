@@ -5,6 +5,9 @@
 import type Phaser from 'phaser';
 import columnWagonUrl from '../../assets/chapter4/caravan/objects/wagon.webp?url';
 import fireUrl from '../../assets/maps/pond-village/odel-campfire.webp?url';
+import healingArtUrl from '../../assets/chapter4/mirel/healing-effects.webp?url';
+import healingAtlas from '../../assets/chapter4/mirel/healing-effects-frames.json';
+import { MIREL_SUPPORT_ART, preloadBossEffect } from '../../combat/bossEffectArt';
 import { preloadNpcs } from '../../entities/Npc';
 import type { StageContext } from '../../scenes/game/GameContext';
 import {
@@ -21,6 +24,7 @@ import { loadStageImage, placeCart } from './frostRidge';
 import type { MapStage, StageDefinition } from './MapStage';
 
 const CART = 'column-wagon';
+const HOSPICE_HEALING_ART = 'mirel-healing-art';
 const whiteSpringUrls = import.meta.glob<string>('../../assets/chapter4/white-spring/**/*.webp', {
   eager: true, query: '?url', import: 'default',
 });
@@ -120,13 +124,20 @@ function drawBasin(g: Phaser.GameObjects.Graphics, clear: boolean): void {
 export const WHITE_SPRING_HOSPICE_STAGE: StageDefinition = {
   id: 'white-spring-hospice',
   preload(scene) {
+    loadStageImage(scene, HOSPICE_HEALING_ART, healingArtUrl);
     for (const [id, file] of Object.entries(WHITE_SPRING_FILES) as Array<[WhiteSpringPropId, string]>) {
       loadStageImage(scene, whiteSpringTexture(id), whiteSpringUrls[`../../assets/chapter4/white-spring/${file}.webp`]!);
     }
     preloadCast(scene);
   },
   create(ctx) {
-    const glow = ctx.scene.add.graphics().setDepth(TREATED_PATIENT.y + 2).setName('mirel-healing-glow');
+    const texture = ctx.scene.textures.get(HOSPICE_HEALING_ART);
+    const scale = texture.getSourceImage().width / 1254;
+    for (const f of healingAtlas.frames) {
+      if (!texture.has(f.name)) texture.add(f.name, 0, f.x * scale, f.y * scale, f.w * scale, f.h * scale);
+    }
+    const glow = ctx.scene.add.image((TREATED_PATIENT.x * 2 + MIREL_TREATING.x) / 3, TREATED_PATIENT.y - 65,
+      HOSPICE_HEALING_ART, 'heal-0').setDisplaySize(130, 130).setDepth(TREATED_PATIENT.y + 2).setName('mirel-healing-glow');
     // 약초실 앞 샘물 대야 (메인 2부터): 맑아지기 전에는 뿌옇다.
     const basin = ctx.scene.add.graphics().setDepth(CLOUDED_BASIN.y).setName('clouded-basin');
     let basinState: 'none' | 'clouded' | 'clear' | undefined;
@@ -145,13 +156,9 @@ export const WHITE_SPRING_HOSPICE_STAGE: StageDefinition = {
         ? '치유원 뒤편 샘의 근원… 지금은 오를 일이 없다'
         : undefined,
       update(now) {
-        glow.clear();
-        if (!mirelTreating(ctx.quests)) return;
-        // 손바닥 사이로 번지는 흰 빛: 게임 시계로 숨 쉬듯 커졌다 작아진다.
-        const pulse = .5 + .5 * Math.sin(now / 380);
-        const x = (TREATED_PATIENT.x * 2 + MIREL_TREATING.x) / 3, y = TREATED_PATIENT.y - 60;
-        glow.fillStyle(0xfffbe8, .12 + .14 * pulse).fillCircle(x, y, 34 + 16 * pulse);
-        glow.fillStyle(0xffffff, .3 + .25 * pulse).fillCircle(x, y, 12 + 5 * pulse);
+        glow.setVisible(mirelTreating(ctx.quests));
+        if (glow.visible) glow.setFrame(healingAtlas.frames[Math.floor(now / 360) % healingAtlas.frames.length]!.name)
+          .setAlpha(0.74 + 0.23 * Math.sin(now / 380));
       },
       destroy: () => { glow.destroy(); basin.destroy(); },
     } satisfies MapStage;
@@ -164,7 +171,10 @@ export const WHITE_SPRING_HOSPICE_STAGE: StageDefinition = {
  */
 export const SPRING_SOURCE_STAGE: StageDefinition = {
   id: 'spring-source',
-  preload: preloadCast,
+  preload(scene) {
+    preloadCast(scene);
+    preloadBossEffect(scene, MIREL_SUPPORT_ART);
+  },
   create(ctx) {
     const { scene } = ctx;
     const water = scene.add.graphics().setDepth(-60).setName('spring-source-water');

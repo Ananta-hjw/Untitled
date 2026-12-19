@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { BOSS_IMPACT_ART, EXECUTIONER_ATTACK_ART, registerBossEffect } from './bossEffectArt';
+import { BOSS_IMPACT_ART, EXECUTIONER_ATTACK_ART, LOTUS_ATTACK_ART, registerBossEffect } from './bossEffectArt';
 import type { Character } from '../entities/Character';
 import type { WalkArea } from '../world/walkArea';
 import { BOSS, insideEllipse } from './bossPattern';
@@ -36,6 +36,7 @@ export class BossHazards {
   private readonly hasAttackArt: boolean;
   private readonly shotArt: Phaser.GameObjects.Image[] = [];
   private readonly veilArt?: Phaser.GameObjects.Image;
+  private readonly pollenGather?: Phaser.GameObjects.Image;
   private aim?: { x: number; y: number; dirs: Array<{ x: number; y: number }>; from: number; until: number };
   private veil?: { x: number; y: number; from: number; until: number; rx: number; ry: number };
   private burst?: { x: number; y: number; at: number; rx: number; ry: number };
@@ -51,6 +52,12 @@ export class BossHazards {
     if (this.hasAttackArt) {
       this.veilArt = scene.add.image(0, 0, EXECUTIONER_ATTACK_ART, 'veil-erupt')
         .setName('executioner-veil').setVisible(false);
+    }
+    if (palette === 'pollen' && registerBossEffect(scene, LOTUS_ATTACK_ART)) {
+      this.veilArt = scene.add.image(0, 0, LOTUS_ATTACK_ART, 'whirl-gather')
+        .setName('lotus-petal-whirl').setVisible(false);
+      this.pollenGather = scene.add.image(0, 0, LOTUS_ATTACK_ART, 'pollen-gather')
+        .setName('lotus-pollen-gather').setVisible(false);
     }
     this.ground = scene.add.graphics().setDepth(GROUND_DEPTH);
     this.air = scene.add.graphics();
@@ -78,10 +85,11 @@ export class BossHazards {
 
   clearAim(): void {
     this.aim = undefined;
+    this.pollenGather?.setVisible(false);
   }
 
   fire(x: number, y: number, dirs: Array<{ x: number; y: number }>): void {
-    this.aim = undefined;
+    this.clearAim();
     for (const d of dirs) this.shots.push({ x: x + d.x * 40, y: y + d.y * 40, dx: d.x, dy: d.y, travelled: 0 });
   }
 
@@ -98,6 +106,7 @@ export class BossHazards {
 
   cancelVeil(): void {
     this.veil = undefined;
+    if (!this.burst) this.veilArt?.setVisible(false);
   }
 
   clear(): void {
@@ -106,7 +115,7 @@ export class BossHazards {
     this.shots = [];
     for (const splash of this.splashes) splash.image.destroy();
     this.splashes.length = 0;
-    this.aim = undefined;
+    this.clearAim();
     this.veil = undefined;
     this.burst = undefined;
     this.veilArt?.setVisible(false);
@@ -120,6 +129,7 @@ export class BossHazards {
     this.ground.destroy();
     this.air.destroy();
     this.veilArt?.destroy();
+    this.pollenGather?.destroy();
     for (const image of this.shotArt) image.destroy();
   }
 
@@ -145,28 +155,41 @@ export class BossHazards {
         if (!pollen) {
           this.addPool(shot.x, shot.y, BOSS.shot.poolScale, now);
           this.splash(shot.x, shot.y, now, BOSS.shot.poolScale);
-        }
+        } else this.splash(shot.x, shot.y, now, 1, Math.atan2(shot.dy, shot.dx));
         return false;
       }
       const hit: EnemyHit = { fromX: shot.x, fromY: shot.y, toX: x, toY: y, radiusX: s.radiusX, radiusY: s.radiusY, dx: shot.dx, dy: shot.dy, damageScale: s.damageScale };
-      if (player.alive && (callbacks.strike(hit) || enemyHitReaches(hit, player.x, player.y))) return false;
+      if (player.alive && (callbacks.strike(hit) || enemyHitReaches(hit, player.x, player.y))) {
+        if (pollen) {
+          const contact = enemyHitReaches(hit, player.x, player.y)
+            ? Phaser.Math.Clamp((player.x - shot.x) * shot.dx + (player.y - shot.y) * shot.dy, 0, step)
+            : step;
+          this.splash(shot.x + shot.dx * contact, shot.y + shot.dy * contact, now, 1, Math.atan2(shot.dy, shot.dx));
+        }
+        return false;
+      }
       shot.x = x; shot.y = y; shot.travelled += step;
       return true;
     });
     this.draw(now);
   }
 
-  private splash(x: number, y: number, now: number, scale: number): void {
-    if (!this.hasCorrosionArt) return;
+  private splash(x: number, y: number, now: number, scale: number, rotation = 0): void {
+    const pollen = this.palette === 'pollen';
+    if (pollen ? !this.pollenGather : !this.hasCorrosionArt) return;
     if (this.splashes.length >= 12) this.splashes.shift()?.image.destroy();
-    const image = this.scene.add.image(x, y, BOSS_IMPACT_ART, 'corrosion-splash')
-      .setOrigin(0.5, 0.86).setDepth(y + 1).setName('corrosion-splash-art');
+    const image = this.scene.add.image(x, pollen ? y - SHOT_HEIGHT : y,
+      pollen ? LOTUS_ATTACK_ART : BOSS_IMPACT_ART, pollen ? 'pollen-impact' : 'corrosion-splash')
+      .setOrigin(pollen ? 0.73 : 0.5, pollen ? 0.5 : 0.86).setRotation(rotation)
+      .setDepth(y + 1).setName(pollen ? 'lotus-pollen-impact' : 'corrosion-splash-art');
     this.splashes.push({ image, born: now, scale });
   }
 
   private draw(now: number): void {
     const g = this.ground.clear();
+    const pollen = this.palette === 'pollen';
     this.veilArt?.setVisible(false);
+    this.pollenGather?.setVisible(false);
     for (let i = this.splashes.length - 1; i >= 0; i--) {
       const { image, born, scale } = this.splashes[i]!;
       const t = (now - born) / 285;
@@ -175,7 +198,7 @@ export class BossHazards {
         this.splashes.splice(i, 1);
         continue;
       }
-      const width = (86 + 90 * t) * Math.sqrt(scale);
+      const width = pollen ? 32 + 52 * t : (86 + 90 * t) * Math.sqrt(scale);
       image.setDisplaySize(width, width * image.frame.height / image.frame.width).setAlpha(1 - t * t);
     }
     for (const p of this.pools) {
@@ -231,8 +254,8 @@ export class BossHazards {
       const v = this.veil, t = Math.min(1, (now - v.from) / (v.until - v.from));
       const { rx, ry } = v;
       const blink = 0.5 + 0.5 * Math.sin(now / (90 - 50 * t));
-      g.fillStyle(0x1f0830, 0.38).fillEllipse(v.x, v.y, rx * 2, ry * 2);
-      g.fillStyle(0x6b189e, 0.36 + 0.24 * t).fillEllipse(v.x, v.y, rx * 2 * t, ry * 2 * t);
+      g.fillStyle(0x1f0830, pollen ? 0.19 : 0.38).fillEllipse(v.x, v.y, rx * 2, ry * 2);
+      g.fillStyle(0x6b189e, (0.36 + 0.24 * t) * (pollen ? 0.45 : 1)).fillEllipse(v.x, v.y, rx * 2 * t, ry * 2 * t);
       // 내부 보라 마름모(◇) 프레임(붉은 X와 구분되는 회피 전용 기호)
       const dx = rx * 0.68;
       const dy = ry * 0.68;
@@ -245,14 +268,19 @@ export class BossHazards {
       g.lineStyle(2.5, 0xe89eff, 0.68 * (1 - t * 0.2)).strokeEllipse(v.x, v.y, rx * 2 * expand, ry * 2 * expand);
       g.lineStyle(4.5, 0xb53dff, 0.62 + 0.38 * blink).strokeEllipse(v.x, v.y, rx * 2, ry * 2);
       g.lineStyle(2, 0xf0beff, 0.55 + 0.45 * blink).strokeEllipse(v.x, v.y, rx * 2 + 10, ry * 2 + 6);
+      if (pollen) this.drawWhirl('whirl-gather', v, 0.54 + 0.42 * t, 0.35 + 0.62 * t);
     }
     if (this.burst) {
       const t = (now - this.burst.at) / 450;
       if (t >= 1) this.burst = undefined;
       else {
         const { rx, ry } = this.burst;
-        g.lineStyle(10 * (1 - t), 0xcf6bff, 1 - t).strokeEllipse(this.burst.x, this.burst.y, rx * 2 * (0.8 + 0.4 * t), ry * 2 * (0.8 + 0.4 * t));
-        if (this.veilArt) {
+        if (!pollen || !this.veilArt) {
+          g.lineStyle(10 * (1 - t), 0xcf6bff, 1 - t).strokeEllipse(this.burst.x, this.burst.y, rx * 2 * (0.8 + 0.4 * t), ry * 2 * (0.8 + 0.4 * t));
+        }
+        if (pollen && this.veilArt) {
+          this.drawWhirl(t < 0.43 ? 'whirl-burst' : 'whirl-fade', this.burst, 0.97 + 0.24 * t, 1 - t ** 1.4);
+        } else if (this.veilArt) {
           this.veilArt.setFrame(t < 0.40 ? 'veil-erupt' : 'veil-release').setOrigin(0.5, 0.80)
             .setPosition(this.burst.x, this.burst.y).setDepth(this.burst.y + 2)
             .setDisplaySize(rx * (1.48 + 0.70 * t), ry * (1.55 + 0.32 * t))
@@ -264,17 +292,31 @@ export class BossHazards {
     }
     const a = this.air.clear();
     // 겨눔선: 준비 동작 동안 점점 진해진다
-    const pollen = this.palette === 'pollen';
     if (this.aim) {
       const t = Math.min(1, (now - this.aim.from) / Math.max(1, this.aim.until - this.aim.from));
       for (const d of this.aim.dirs) {
         a.lineStyle(5, pollen ? 0xffd86b : 0xc77dff, 0.25 + 0.55 * t)
           .lineBetween(this.aim.x, this.aim.y - SHOT_HEIGHT, this.aim.x + d.x * BOSS.shot.range * 0.6, this.aim.y + d.y * BOSS.shot.range * 0.6 - SHOT_HEIGHT);
       }
+      const { x, y, dirs } = this.aim;
+      const center = dirs[Math.floor(dirs.length / 2)];
+      if (this.pollenGather && center) {
+        const width = 24 + 43 * t;
+        this.pollenGather.setPosition(x + center.x * 30, y - SHOT_HEIGHT + center.y * 30)
+          .setRotation(Math.atan2(center.y, center.x))
+          .setDepth(y + 2).setScale(width / this.pollenGather.frame.width).setAlpha(0.28 + 0.72 * t).setVisible(true);
+      }
     }
     for (const [index, shot] of this.shots.entries()) {
       a.setDepth(shot.y + 1);
       a.fillStyle(0x000000, 0.25).fillEllipse(shot.x, shot.y, 34, 12);
+      if (this.pollenGather) {
+        const art = this.shotArt[index] ??= this.scene.add.image(0, 0, LOTUS_ATTACK_ART, 'pollen-flight')
+          .setName('lotus-pollen-arrow').setOrigin(0.79, 0.5);
+        art.setPosition(shot.x, shot.y - SHOT_HEIGHT).setRotation(Math.atan2(shot.dy, shot.dx))
+          .setScale(90 / art.frame.width).setDepth(shot.y + 2).setVisible(true);
+        continue;
+      }
       if (pollen) {
         // 꽃가루 화살: 금빛 꽃가루 뭉치와 흩날리는 꼬리
         a.fillStyle(0xffe9a3, 0.4).fillCircle(shot.x - shot.dx * 24, shot.y - SHOT_HEIGHT - shot.dy * 24, 8);
@@ -295,5 +337,10 @@ export class BossHazards {
     }
     for (let i = this.shots.length; i < this.shotArt.length; i++) this.shotArt[i]!.setVisible(false);
     if (!this.shots.length) a.setDepth(this.aim ? this.aim.y + 1 : 0);
+  }
+
+  private drawWhirl(frame: string, area: { x: number; y: number; rx: number; ry: number }, scale: number, alpha: number): void {
+    this.veilArt?.setFrame(frame).setPosition(area.x, area.y).setDepth(GROUND_DEPTH + 1)
+      .setDisplaySize(area.rx * 2 * scale, area.ry * 2 * scale).setAlpha(alpha).setVisible(true);
   }
 }

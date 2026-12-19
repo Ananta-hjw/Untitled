@@ -15,8 +15,8 @@ import type { EnemyHit } from './monsterTypes.ts';
 export type StrikeShape = 'front' | 'around';
 /** 그림 자세: 앞발 할퀴기, 어깨로 들이받기, 도약 덮치기, 몸 둘레 휩쓸기, 물줄기 채찍, 뒤로 빠지며 긋기, 아가리 물어뜯기 */
 export type StrikePose = 'claw' | 'rush' | 'leap' | 'sweep' | 'whip' | 'backstep' | 'bite';
-/** 보스별 궤적·파편 색감 (서리·물·진흙·부식) */
-export type BossStrikeTheme = 'frost' | 'water' | 'mud' | 'corrosion';
+/** 보스별 궤적·파편 색감 */
+export type BossStrikeTheme = 'frost' | 'water' | 'mud' | 'corrosion' | 'lotus';
 
 export interface BossStrike {
   /** 예비 동작 (안광은 끝나기 조금 전에 뜬다) */
@@ -205,7 +205,7 @@ export const LOTUS_MOTHER_MOVES: BossMoveSet = {
   pressOnMs: 1100,
   pressOnRange: 240,
   rushEnd: 'whip',
-  theme: 'water',
+  theme: 'lotus',
 };
 
 /** 아가리 물어뜯기 한 타: 짧게 튀어나와 문다 (첫 타가 물대포 거리 SWAMP_JET.standOff 215보다 짧게 닿는다) */
