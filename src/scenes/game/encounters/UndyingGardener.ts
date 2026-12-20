@@ -112,7 +112,7 @@ export class UndyingGardener implements Encounter<Enemy> {
     const points = GARDEN_CREEPER_POINTS.filter(p => !arena || insideArena(arena, p.x, p.y));
     for (let i = 0; i < count; i++) {
       const p = points[(alive + i) % points.length] ?? GARDEN_CREEPER_POINTS[0]!;
-      this.creepers.add(host.spawnStory('pondweed-creeper', p.x, p.y, CREEPER_LEVEL));
+      this.creepers.add(host.spawnStory('pondweed-creeper', p.x, p.y, CREEPER_LEVEL, 0.7));
       host.dust(p.x, p.y, 8, now, 70);
     }
     if (count > 0 && host.companionId() === 'companion-kaya') host.callout('카야: 덩굴이는 내가 맡을게! 넌 저 큰 걸!');

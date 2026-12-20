@@ -83,7 +83,9 @@ export class LotusMother implements Encounter<Enemy> {
       const heal = rebloomHeal(c.maxHp, alive.length);
       // 살아 있는 봉오리를 물속으로 거둬들인다(봉오리는 사라진다).
       for (const bud of alive) {
-        host.dust(bud.character.x, bud.character.y, 6, now, 50);
+        const { x, y } = bud.character;
+        if (enemy.playLotusBloom('bud-absorb', x, y, now)) bud.character.sprite.setVisible(false);
+        else host.dust(x, y, 6, now, 50);
         bud.kill();
       }
       this.buds.clear();
@@ -126,14 +128,16 @@ export class LotusMother implements Encounter<Enemy> {
     if (!mother?.character.alive) return;
     for (const [bud, plantedAt] of [...this.buds]) {
       if (!bud.character.alive) { this.buds.delete(bud); continue; }
+      if (now - plantedAt >= 240) bud.growLotusBud();
       if (!budBlooms(plantedAt, now)) continue;
       const { x, y } = bud.character;
+      if (mother.playLotusBloom('bud-bloom', x, y, now)) bud.character.sprite.setVisible(false);
+      else this.host.dust(x, y, 8, now, 70);
       bud.kill();
       this.buds.delete(bud);
-      const creeper = this.host.spawnStory('pondweed-creeper', x, y, LOTUS_BUD_LEVEL);
+      const creeper = this.host.spawnStory('pondweed-creeper', x, y, LOTUS_BUD_LEVEL, 0.7);
       creeper.rewardless = true;
       this.creepers.add(creeper);
-      this.host.dust(x, y, 8, now, 70);
       this.host.callout('봉오리가 피었다! 덩굴이가 기어 나온다');
     }
     this.syncBudCount(mother);

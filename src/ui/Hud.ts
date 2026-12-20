@@ -369,7 +369,7 @@ export class Hud {
     const subParts: string[] = [];
     if (info.absorb && info.absorb.tier > 0) {
       if (info.absorb.tier >= info.absorb.maxTier) {
-        subParts.push(`${info.absorb.name} ${info.absorb.tier}/${info.absorb.maxTier} · 기절 시 발도 가능!`);
+        subParts.push(`${info.absorb.name} ${info.absorb.tier}/${info.absorb.maxTier} · 발도 가능!`);
       } else {
         const filled = '◆'.repeat(info.absorb.tier);
         const empty = '◇'.repeat(Math.max(0, info.absorb.maxTier - info.absorb.tier));

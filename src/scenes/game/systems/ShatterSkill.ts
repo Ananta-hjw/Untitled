@@ -21,8 +21,8 @@ export interface ShatterHost {
   spots(): readonly Interactable[];
   /** 조이스틱·이동 키 입력 (모으기를 시작할 때 그쪽을 본다) */
   input(): Point;
-  /** 피해: 주인공 최대 피해와 그 밖의 배율(공명·축복) */
-  heroDamage(): { max: number; scale: number };
+  /** 피해: 주인공 최대 피해, 그 밖의 배율(공명·축복), 현재 흡수 단수 배율 */
+  heroDamage(): { max: number; scale: number; absorbScale?: number };
   /** 적 하나를 내려쳤다: 피해·숫자·뒤처리는 장면이 한다 */
   strikeEnemy(enemy: Enemy, damage: number, dirX: number, dirY: number): void;
   /** 파쇄 일격으로 쳐야 하는 자리를 깼다 (살펴보기 대사와 퀘스트 이벤트) */
@@ -104,8 +104,8 @@ export class ShatterSkill {
     this.host.impacts.groundScar(center.x, center.y, Math.atan2(dir.y, dir.x), 'crater', time, 1.05);
     this.host.impacts.dust(center.x, center.y, 12, time, SHATTER.rx * .6);
     this.host.shake(150, 0.012);
-    const { max, scale } = this.host.heroDamage();
-    const damage = shatterDamage(max, scale);
+    const { max, scale, absorbScale } = this.host.heroDamage();
+    const damage = shatterDamage(max, scale, absorbScale ?? 1);
     for (const enemy of this.host.enemies()) {
       const c = enemy.character;
       if (!c.alive || enemy.untouchable || !insideShatter(center, c.x, c.y)) continue;

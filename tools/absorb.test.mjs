@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ABSORB, NO_ABSORB, breakFinisherDamageScale, counterDamageScale, delayedSeverRatio, elementReady, iaidoFlashDamageScale, isIaidoReady, spendElement, absorbDamageScale, absorbElementOf, absorbParry, absorbReach, activeAbsorb, insidePool, waterMobilityActive } from '../src/combat/absorb.ts';
+import { ABSORB, NO_ABSORB, breakFinisherDamageScale, canReleaseFlash, counterDamageScale, delayedSeverRatio, elementReady, flashMode, freeFlashDamageScale, freeIaidoDamageScale, iaidoFlashDamageScale, isIaidoReady, spendElement, absorbDamageScale, absorbElementOf, absorbParry, absorbReach, activeAbsorb, insidePool, waterMobilityActive } from '../src/combat/absorb.ts';
 import { JUST_DODGE } from '../src/config.ts';
 
 test('막은 적의 속성: 딱정벌레는 서리, 부식 권속과 나방은 부식, 안개 계열은 안개, 나머지는 기운', () => {
@@ -46,6 +46,18 @@ test('0~7단 공격력 배수는 0.5~3.2이고, 기절 시 0~6단 브레이크 �
   assert.equal(isIaidoReady(absorbParry(NO_ABSORB, 'force', 6)), false);
   assert.equal(isIaidoReady(absorbParry(NO_ABSORB, 'force', 7)), true);
   assert.ok(Math.abs(iaidoFlashDamageScale(1.2) - 3.2 * 7 * 1.2) < 1e-9);
+  // 전용 일섬/발도 버튼 자유 해방 규칙: 비기절 2단 이상(75% 위력), 기절 시 0단부터 100% 위력
+  assert.equal(canReleaseFlash(NO_ABSORB, false), false);
+  assert.equal(canReleaseFlash(absorbParry(NO_ABSORB, 'force', 1), false), false);
+  assert.equal(canReleaseFlash(absorbParry(NO_ABSORB, 'force', 2), false), true);
+  assert.equal(canReleaseFlash(NO_ABSORB, true), true);
+  assert.equal(flashMode(absorbParry(NO_ABSORB, 'force', 1), false), 'none');
+  assert.equal(flashMode(absorbParry(NO_ABSORB, 'force', 2), false), 'flash');
+  assert.equal(flashMode(absorbParry(NO_ABSORB, 'force', 7), false), 'iaido');
+  assert.equal(flashMode(NO_ABSORB, true), 'flash');
+  assert.equal(freeFlashDamageScale(2), 4.5);
+  assert.equal(freeFlashDamageScale(6), 11.25);
+  assert.ok(Math.abs(freeIaidoDamageScale(1.2) - iaidoFlashDamageScale(1.2) * ABSORB.freeReleaseScale) < 1e-9);
 });
 
 test('속성은 최대 단수(7단)일 때만 실린다', () => {

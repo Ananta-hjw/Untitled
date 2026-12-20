@@ -23,7 +23,7 @@ export const COMPANION = {
   recoverMs: 8000,
   focusMs: 2500,
   /** 주인공 피해(평균)에 대한 동료의 피해 비율, 휘청이는 적에게 더하는 배율 */
-  damageScale: 0.35,
+  damageScale: 0.6,
   staggerBonus: 1.5,
 } as const;
 

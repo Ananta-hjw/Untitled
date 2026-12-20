@@ -19,8 +19,10 @@ export const SHATTER = {
   recoverMs: 360,
   /** 다시 쓸 수 있을 때까지 (내려친 순간부터) */
   cooldownMs: 6000,
-  /** 주인공 최대 피해에 곱한다 */
-  damageScale: 1.5,
+  /** 주인공 최대 피해에 곱하는 최소 배율 (흡수 단수 × tierMult가 더 크면 그쪽을 쓴다) */
+  damageScale: 3.0,
+  /** 현재 흡수 단수 배수에 곱하는 파쇄 일격 배율 */
+  tierMult: 2.0,
   /** 내려치는 자리: 주인공 발에서 바라보는 쪽으로 forward만큼 앞, 바닥 타원 rx × ry */
   forward: 95,
   rx: 150,
@@ -53,9 +55,10 @@ export function reachesBreakable(center: Point, spot: Point & { radius: number }
   return Math.hypot(spot.x - center.x, (spot.y - center.y) / VERTICAL_SPEED_RATIO) <= spot.radius + SHATTER.breakReach;
 }
 
-/** 피해: 주인공 최대 피해 × 배율 × 그 밖의 배율(공명·축복). 1 아래로 내려가지 않는다. */
-export function shatterDamage(heroDamageMax: number, scale = 1): number {
-  return Math.max(1, Math.round(heroDamageMax * SHATTER.damageScale * scale));
+/** 피해: 주인공 최대 피해 × max(최소 배율 3.0, 흡수 단수 × 2.0) × 그 밖의 배율(공명·축복). 1 아래로 내려가지 않는다. */
+export function shatterDamage(heroDamageMax: number, scale = 1, absorbScale = 1): number {
+  const mult = Math.max(SHATTER.damageScale, absorbScale * SHATTER.tierMult);
+  return Math.max(1, Math.round(heroDamageMax * mult * scale));
 }
 
 export type ShatterEvent = 'strike' | 'end';
