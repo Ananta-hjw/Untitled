@@ -103,6 +103,9 @@ const SCENARIOS = [
   ['흐려진 샘 끝', mainsThrough('clouded-spring'), ['spring-source', 'white-spring-hospice', 'white-spring-town']],
   ['하얀 샘의 약속 서문', mainAt('white-spring-promise', 7), ['white-spring-town', 'white-spring-hospice']],
   ['하얀 샘의 약속 끝', mainsThrough('white-spring-promise'), ['white-spring-town', 'white-spring-hospice']],
+  ['손등의 흰 꽃 답장', withSide(mainsThrough('white-spring-promise'), 'white-flower-letters', 3), ['white-spring-town', 'white-spring-hospice']],
+  ['약초밭 권속', withSide(mainsThrough('white-spring-promise'), 'abbess-herb-garden', 0), ['lily-herb-garden', 'white-spring-town']],
+  ['약초밭 옛 돌등', withSide(mainsThrough('white-spring-promise'), 'abbess-herb-garden', 2), ['lily-herb-garden']],
 ];
 
 // ---------------------------------------------------------------- 지문

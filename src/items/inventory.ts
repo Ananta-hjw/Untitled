@@ -32,6 +32,8 @@ export type ItemId = 'slime-gel' | 'antidote-herb'
   | 'mirel-petal'
   // 5장 메인 3 "하얀 샘의 약속": 미렐이 리네아의 이름을 적어 준 순례 수레 통행 증표
   | 'pilgrim-cart-pass'
+  // 5장 서브 1 "손등의 흰 꽃": 테사가 손등의 꽃 자국에 먹을 묻혀 찍어 준 편지
+  | 'flower-mark-letter'
   // 대장간 승급 재료: 철광석 조각(무기), 청동 주괴(투구·갑옷), 무두질한 가죽(장갑·신발), 공명 광석(3~5단계)
   | 'iron-shard' | 'bronze-ingot' | 'tanned-leather' | 'resonance-ore';
 
@@ -66,6 +68,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   'pio-carving': { id: 'pio-carving', name: '피오의 나뭇조각', description: '재너미 역참에서 브람이 목검을 깎고 남긴 물푸레 조각. 피오가 칼끝으로 서툴게 시온의 얼굴을 새겼다. 눈이 하나 더 큰 것 같다.', kind: 'keepsake', sellPrice: 0 },
   'mirel-petal': { id: 'mirel-petal', name: '미렐의 흰 꽃잎', description: '샘의 근원이 맑아진 뒤 미렐이 쥐여 준 흰 꽃잎. 시들지 않고 손바닥에 닿으면 조금 따뜻하다. "이번 건 제대로 쓰일 데에 드릴게요."', kind: 'keepsake', sellPrice: 0 },
   'pilgrim-cart-pass': { id: 'pilgrim-cart-pass', name: '순례 수레 통행 증표', description: '하얀 샘 치유원에서 미렐이 숯으로 적어 준 얇은 나무패. 리네아, 로웬, 그리고 맨 아래 작은 백합 하나. 순례 수레의 사제에게 보이면 강 건너부터 하얀 샘까지 수레가 실어 준다.', kind: 'keepsake', sellPrice: 0 },
+  'flower-mark-letter': { id: 'flower-mark-letter', name: '흰 꽃 자국의 편지', description: '하얀 샘 성읍 여관 앞에서 버들목의 테사가 건넨 종이 한 장. 손등의 흰 꽃 자국 위에 먹을 묻혀 꾹 눌러 찍었다. "편지를 날라 준 사람에게."', kind: 'keepsake', sellPrice: 0 },
   'orsa-ledger-page': { id: 'orsa-ledger-page', name: '명부의 한 장', description: '오르사가 행렬의 명부에서 옮겨 적어 준 이름 넷. 고갯길의 노인과 소년, 주막의 수레꾼, 염소 키우는 소녀. 이름마다 옆에 작은 점이 찍혀 있다.', kind: 'keepsake', sellPrice: 0 },
   'iron-shard': { id: 'iron-shard', name: '철광석 조각', description: '단단한 철광석 조각. 대장간에서 무기 승급 재료로 쓴다.', kind: 'material', sellPrice: 0 },
   'bronze-ingot': { id: 'bronze-ingot', name: '청동 주괴', description: '불순물을 걷어 낸 청동 주괴. 대장간에서 투구·갑옷 승급 재료로 쓴다.', kind: 'material', sellPrice: 0 },

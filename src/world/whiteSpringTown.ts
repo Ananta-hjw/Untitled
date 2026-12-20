@@ -7,7 +7,7 @@ import { willowTexture } from './willowVillage.ts';
 /**
  * 하얀 샘 성읍 (5장, docs/story-chapter5.md).
  * 치유원을 둘러싸고 선 교단의 성읍. 서문으로 백합 순례길이 들어오고, 북쪽 끝의 치유원 문(문지기)으로
- * 치유원 마당(white-spring-hospice)에 오른다. 전용 그림이 아직 없어 공용 바닥을 옅게 물들이고,
+ * 치유원 마당(white-spring-hospice)에 오른다. 동문 밖은 수도회 약초밭(lily-herb-garden, 5장 서브 2)이다. 전용 그림이 아직 없어 공용 바닥을 옅게 물들이고,
  * 건물은 버들목 그림, 우물과 등잔 기둥은 물안개 나루 그림을 빌린다. 순례자 여관 앞의 여관 주인에게서 쉬어 간다.
  * 이 파일은 Phaser를 쓰지 않아 tools/maps.test.mjs가 직접 불러 검사한다.
  */
@@ -89,6 +89,9 @@ export const WHITE_SPRING_TOWN: GameMap = {
       label: '◀ 백합 순례길', labelAt: { x: 260, y: 1140 } },
     { to: 'white-spring-hospice', zone: { left: 1580, top: 80, right: 1850, bottom: 150 }, arrive: { x: 1716, y: 2050 },
       label: '▲ 하얀 샘 치유원', labelAt: { x: 1716, y: 200 } },
+    // 서브 2 「백합 수도회의 약초밭」: 동문 밖 약초밭 (원장에게서 서브를 받은 뒤에 열린다, world/stages/whiteSpring.ts)
+    { to: 'lily-herb-garden', zone: { left: 3330, top: 1150, right: 3392, bottom: 1450 }, arrive: { x: 260, y: 1300 },
+      label: '약초밭 ▶', labelAt: { x: 3180, y: 1140 } },
   ],
   interactables: [],
 };

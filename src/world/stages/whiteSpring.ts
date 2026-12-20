@@ -12,6 +12,8 @@ import {
   mirelTreating, pilgrimCartStands, springOpen,
 } from '../../story/chapterFive';
 import { SOURCE_POND, SPRING_CHANNELS, SPRING_ROOTS } from '../springSource';
+import { herbGardenOpen, herbGardenStep } from '../../story/chapterFiveSides';
+import { HERB_ROWS, WITHERED_ROWS } from '../lilyHerbGarden';
 import { PILGRIM_CART, pilgrimCartFootprint } from '../lilyPilgrimRoad';
 import { TOWN_INN_FIRE } from '../whiteSpringTown';
 import { FIRE, placeFire } from './blizzardPass';
@@ -91,9 +93,12 @@ export const WHITE_SPRING_TOWN_STAGE: StageDefinition = {
     const fire = placeFire(ctx.scene, TOWN_INN_FIRE, 'white-spring-inn-fire');
     return {
       sync: () => syncChapterFivePeople(ctx),
-      exitBlock: (exit, quests) => exit.to === 'white-spring-hospice' && !hospiceOpen(quests)
-        ? '치유원 문은 외부인에게 닫혀 있다'
-        : undefined,
+      exitBlock: (exit, quests) => {
+        if (exit.to === 'white-spring-hospice' && !hospiceOpen(quests)) return '치유원 문은 외부인에게 닫혀 있다';
+        // 서브 2 「백합 수도회의 약초밭」을 받기 전에는 동문 밖 수도회 밭에 갈 일이 없다.
+        if (exit.to === 'lily-herb-garden' && !herbGardenOpen(quests)) return '동문 밖은 수도회의 약초밭이다. 함부로 들어가지 말자';
+        return undefined;
+      },
       destroy: () => { fire?.destroy(); },
     } satisfies MapStage;
   },
@@ -242,4 +247,59 @@ function drawStatic(water: Phaser.GameObjects.Graphics, roots: Phaser.GameObject
     roots.fillStyle(0x1f1a14, .9).fillEllipse(p.x, p.y, 70, 26);
     roots.fillStyle(0x3a2f24, 1).fillEllipse(p.x, p.y - 6, 46, 16);
   });
+}
+
+/**
+ * 백합 약초밭 (5장 서브 2): 약초 이랑을 코드로 그린다. 아래쪽 두 이랑의 동쪽 절반은 시든 이랑을 살펴보기 전까지 누렇게 시들어 있고,
+ * 살펴본(뿌리털을 걷어 낸) 뒤에는 맨흙에 새싹만 돋는다. 옛 돌등은 치유원의 백합 부조 그림을 빌려 여기서 불러 둔다.
+ */
+export const HERB_GARDEN_STAGE: StageDefinition = {
+  id: 'lily-herb-garden',
+  preload(scene) {
+    const id: WhiteSpringPropId = 'white-spring-lily-relief';
+    loadStageImage(scene, whiteSpringTexture(id), whiteSpringUrls[`../../assets/chapter4/white-spring/${WHITE_SPRING_FILES[id]}.webp`]!);
+  },
+  create(ctx) {
+    const rows = ctx.scene.add.graphics().setDepth(-58).setName('herb-garden-rows');
+    let drawn: string | undefined;
+    const draw = () => {
+      const step = herbGardenStep(ctx.quests);
+      // 단계 1(시든 이랑)을 지나면 뿌리털을 걷어 낸 자리다.
+      const cleared = step !== undefined && step > 1;
+      const key = String(cleared);
+      if (key === drawn) return;
+      drawn = key;
+      drawHerbRows(rows, cleared);
+    };
+    draw();
+    return {
+      sync: () => draw(),
+      destroy: () => { rows.destroy(); },
+    } satisfies MapStage;
+  },
+};
+
+/** 약초 이랑: 흙두둑 위에 포기마다 둥근 잎을 얹는다. `cleared`면 시든 절반이 맨흙과 새싹이다 */
+function drawHerbRows(g: Phaser.GameObjects.Graphics, cleared: boolean): void {
+  const { left, width, top, gap, count, height } = HERB_ROWS;
+  g.clear();
+  for (let r = 0; r < count; r++) {
+    const y = top + r * gap;
+    g.fillStyle(0x6f5a3c, .55).fillRoundedRect(left, y - height / 2, width, height, height / 2);
+    g.fillStyle(0x8a7250, .5).fillRoundedRect(left + 6, y - height / 2 + 4, width - 12, height * .45, height / 4);
+    const withered = WITHERED_ROWS.includes(r);
+    for (let x = left + 40; x < left + width - 20; x += 56) {
+      const half = withered && x > left + width / 2;
+      const wobble = ((x * 13 + r * 7) % 9) - 4;
+      if (half && cleared) {
+        g.fillStyle(0x7fae5a, .9).fillCircle(x + wobble, y - 6, 5);
+        continue;
+      }
+      const leaf = half ? 0xb6a160 : r % 2 ? 0x4f8a45 : 0x5d9a4f;
+      const dark = half ? 0x8c7a45 : 0x3c6d36;
+      g.fillStyle(dark, .9).fillEllipse(x + wobble, y - 4, 40, 22);
+      g.fillStyle(leaf, 1).fillEllipse(x + wobble - 4, y - 10, 30, 18);
+      if (!half && r % 3 === 0) g.fillStyle(0xf3f1e6, 1).fillCircle(x + wobble + 8, y - 16, 4);
+    }
+  }
 }
