@@ -778,7 +778,7 @@ export class GameScene extends Phaser.Scene {
     preloadRestArt(this, this.mapId);
     preloadCampfireArt(this, this.mapId);
     if (this.playFestival) {
-      preloadFestival(this);
+      preloadFestival(this, true);
       preloadNpcStoryActions(this, 'sia', false, new Set([SIA_UNLIT_LANTERN]));
     }
     preloadIcons(this);

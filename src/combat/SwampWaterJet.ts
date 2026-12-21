@@ -25,18 +25,20 @@ export class SwampWaterJet {
   private readonly warning: Phaser.GameObjects.Graphics;
   private readonly water: Phaser.GameObjects.Graphics;
   private aim?: Aim;
-  /** 진흙 아가리의 물줄기 그림 (water-jet: 뿜기 시작 → 뻗음 → 줄기 → 흩어짐, 오른쪽을 본다) */
+  /** 잠복 마물과 진흙 아가리가 공유하는 물줄기 그림 (water-jet: 뿜기 시작 → 뻗음 → 줄기 → 흩어짐, 오른쪽을 본다) */
   private readonly jet?: Phaser.GameObjects.Image;
   private readonly ripple?: Phaser.GameObjects.Image;
   private reachedEnd = false;
 
-  constructor(scene: Phaser.Scene, art = false) {
+  constructor(scene: Phaser.Scene, private readonly heavy = false) {
     this.warning = scene.add.graphics().setDepth(-50).setName('swamp-jet-warning');
     this.water = scene.add.graphics().setName('swamp-water-jet');
-    if (art && scene.textures.exists(BRONZE_ART.jet)) {
-      this.jet = scene.add.image(0, 0, BRONZE_ART.jet, JET_FRAMES[0]).setOrigin(JET_FRAME.originX, 0.5).setVisible(false);
+    if (scene.textures.exists(BRONZE_ART.jet)) {
+      this.jet = scene.add.image(0, 0, BRONZE_ART.jet, JET_FRAMES[0]).setOrigin(JET_FRAME.originX, 0.5)
+        .setName('swamp-water-jet-art').setVisible(false);
+      if (!heavy) this.jet.setTint(0xa8c9be);
     }
-    if (art && registerBossEffect(scene, MUD_MAW_EFFECT_ART)) {
+    if (heavy && registerBossEffect(scene, MUD_MAW_EFFECT_ART)) {
       this.ripple = scene.add.image(0, 0, MUD_MAW_EFFECT_ART, 'jet-splash')
         .setName('mud-maw-jet-impact').setDepth(-48).setVisible(false);
     }
@@ -114,7 +116,8 @@ export class SwampWaterJet {
         : travelled < length ? Math.min(1, Math.floor(elapsed * JET_FRAME.fps / 1000)) : 2;
       this.jet.setVisible(true).setPosition(mouth.x, mouth.y).setFrame(JET_FRAMES[frame])
         .setRotation(Math.atan2(endY - mouth.y, endX - mouth.x))
-        .setScale(reach / (JET_FRAME.w * (1 - JET_FRAME.originX)), 0.55).setAlpha(fade);
+        .setScale(reach / (JET_FRAME.w * (1 - JET_FRAME.originX)), this.heavy ? 0.55 : 0.39)
+        .setAlpha(fade * (this.heavy ? 1 : 0.82));
       if (!this.ripple && length > 0 && travelled >= length) {
         const phase = elapsed / 140 % 1;
         g.lineStyle(2, 0xbdeeed, fade * (1 - phase) * 0.74).strokeEllipse(endX, endY + lift - 4, 18 + 37 * phase, 11 + 16 * phase);

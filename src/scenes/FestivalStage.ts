@@ -1,12 +1,18 @@
 import Phaser from 'phaser';
 import propsUrl from '../assets/festival/props.webp';
+import raidDustUrl from '../assets/festival/raid-dust.webp?url';
+import raidDustFrames from '../assets/festival/raid-dust-frames.json';
 import propsAtlas from '../assets/festival/props.json';
 import { DEPTH_LIGHTING, VIEW_HEIGHT } from '../config';
 import { BONFIRE, FEAST_TABLES, LANTERN_STRINGS } from '../story/festival';
 import { SOUTH_RAID_GATE } from '../story/chapterOne';
 
 const FESTIVAL_TEXTURE = 'festival-props';
-export function preloadFestival(scene: Phaser.Scene): void {
+const RAID_DUST = 'festival-raid-dust';
+const DUST_FRAME_MS = 145;
+
+export function preloadFestival(scene: Phaser.Scene, includeRaidDust = false): void {
+  if (includeRaidDust && !scene.textures.exists(RAID_DUST)) scene.load.image(RAID_DUST, raidDustUrl);
   if (!scene.textures.exists(FESTIVAL_TEXTURE)) scene.load.atlas(FESTIVAL_TEXTURE, propsUrl, propsAtlas);
 }
 
@@ -37,12 +43,14 @@ export class FestivalStage {
   private readonly alarm: Phaser.GameObjects.Graphics;
   private readonly gateFires: Phaser.GameObjects.Image[];
   private readonly gateGlows: Phaser.GameObjects.Image[];
+  private readonly raidDust: Phaser.GameObjects.Image[];
   private width = 0;
   private readonly bulbPoints: Array<{ x: number; y: number; color: number; image: Phaser.GameObjects.Image }> = [];
   private lanterns: SkyLantern[] = [];
   private cheerUntil = 0;
   private windAt = Infinity;
   private alarmAt = Infinity;
+  private raidersAt = Infinity;
   private now = 0;
 
   constructor(scene: Phaser.Scene) {
@@ -76,6 +84,12 @@ export class FestivalStage {
     this.gateGlows = this.gateFires.map(flame => scene.add.image(flame.x, flame.y - 28, lightKey)
       .setDisplaySize(225, 165).setTint(0xff8534).setBlendMode(Phaser.BlendModes.ADD)
       .setDepth(DEPTH_LIGHTING + 1).setVisible(false));
+    const dustTexture = scene.textures.get(RAID_DUST);
+    for (const f of raidDustFrames.frames) {
+      if (!dustTexture.has(f.name)) dustTexture.add(f.name, 0, f.x, f.y, f.w, f.h);
+    }
+    this.raidDust = [0, 1, 2].map(i => scene.add.image(0, 0, RAID_DUST, raidDustFrames.frames[0]!.name)
+      .setName(`festival-raid-dust-${i}`).setVisible(false).setFlipX(i === 1));
     for (let i = 0; i < SKY_LANTERNS; i++) {
       this.skyImages.push(this.prop('sky-lantern', 0, 0, 26, DEPTH_LIGHTING + 3).setOrigin(0.5).setVisible(false));
     }
@@ -98,6 +112,9 @@ export class FestivalStage {
       case 'wind':
         this.windAt = this.now;
         break;
+      case 'raiders':
+        this.raidersAt = this.now;
+        break;
       case 'alarm':
         this.alarmAt = this.now;
         break;
@@ -118,6 +135,7 @@ export class FestivalStage {
     this.drawFire(now, wind);
     this.drawBulbs(now, wind);
     this.drawSky(now, wind);
+    this.drawRaidDust(now);
     this.alarm.clear().fillStyle(0x05070d, 0.22 * wind).fillRect(0, 0, this.width, VIEW_HEIGHT);
     if (alarm) {
       const pulse = Math.max(0, 1 - sinceAlarm / 1200);
@@ -126,6 +144,23 @@ export class FestivalStage {
         fire.setVisible(true).setFrame(`flame-${Math.floor(now / 100 + i * 2) % 4}`);
         this.gateGlows[i].setVisible(true).setAlpha(.65 + .22 * Math.sin(now / 84 + i));
       });
+    }
+  }
+
+  /** 남문으로 들어온 권속의 발밑에서, 광장 쪽으로 낮게 밀리는 먼지. */
+  private drawRaidDust(now: number): void {
+    const age = now - this.raidersAt;
+    if (age < 0) return;
+    for (let i = 0; i < this.raidDust.length; i++) {
+      const puff = this.raidDust[i]!;
+      const elapsed = age - i * 190;
+      const frame = elapsed >= 0 ? raidDustFrames.frames[Math.floor(elapsed / DUST_FRAME_MS)] : undefined;
+      puff.setVisible(!!frame);
+      if (!frame) continue;
+      const x = SOUTH_RAID_GATE.x + (i - 1) * 77 + (i - 1) * elapsed * .026;
+      const y = SOUTH_RAID_GATE.y - 10 - i * 23 - elapsed * .19;
+      puff.setFrame(frame.name).setPosition(x, y - 12).setDepth(y + 1)
+        .setScale(.67 + elapsed * .00028).setAlpha(.87 * (1 - elapsed / (raidDustFrames.frames.length * DUST_FRAME_MS)));
     }
   }
 
