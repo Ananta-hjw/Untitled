@@ -333,7 +333,7 @@ export const CHAPTER_FIVE_INSPECTIONS: Record<string, DialogueLine[]> = {
   ],
   'story-spring-root-2': [
     scene('샘의 근원', '동쪽 물길의 뿌리 끝에 주먹만 한 분홍 봉오리가 달려 있다. 숨을 쉬듯 조금씩 부풀었다 오므라든다.'),
-    scene('샘의 근원', '시온이 칼끝으로 베자 봉오리 속에서 덜 자란 덩굴이 한 줄기가 흘러나와 녹아내렸다.'),
+    scene('샘의 근원', '시온이 칼끝으로 베자 봉오리 속에서 덜 자란 덩굴 한 줄기가 흘러나와 녹아내렸다.'),
     mirel('피기 전에 베어야 해요. 피면… 저런 게 기어 나와요.'),
   ],
   'story-spring-root-3': [
@@ -400,7 +400,7 @@ function cloudedSpringDialogue(npc: NpcId, step: number): DialogueLine[] | undef
   const done = step === Infinity;
   switch (npc) {
     case 'mirel':
-      if (done) return [mirel('샘물이 맑아지니 손끝이 한결 가벼워요. 리네아 씨 일지, 오늘 밤에 한 번 더 읽어 볼게요.')];
+      if (done) return [mirel('샘물이 맑아지니 손끝이 한결 가벼워요. 리네아 씨 편지랑 쪽지, 오늘 밤에 한 번 더 읽어 볼게요.')];
       if (step >= 3 && step <= 7) return [mirel('샘의 근원은 이 길 위예요. 제가 뒤에서 따라갈게요.')];
       if (step === 8) return [mirel('…조금만요. 숨 좀 고르고요.')];
       return undefined;
@@ -429,6 +429,7 @@ function springPromiseDialogue(npc: NpcId, step: number): DialogueLine[] | undef
       return [mirel('저는 오늘도 줄 끝까지 볼 거예요. 그래도 원장님 말씀대로 물은 꼬박꼬박 마실게요.')];
     case 'lily-abbess':
       if (done) return [abbess('리네아라는 아이가 오면 내가 먼저 맞아 주겠소. 미렐이 줄에서 손을 못 뗄 테니.')];
+      if (step === 7) return [abbess('미렐은 벌써 서문으로 내려갔다오. 늦기 전에 작별 인사하고 길을 나서시오.')];
       return undefined;
     case 'lily-priest':
       if (done || step >= 5) return [priest('강 건너 나루에서 하얀 샘까지, 수레는 내가 맡으리다. 그 아이는 누워서만 오면 되오.')];

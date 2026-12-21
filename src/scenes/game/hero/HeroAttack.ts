@@ -167,7 +167,7 @@ export class HeroAttack {
   begin(time: number, riposteActive: boolean, opts?: { dash?: boolean; breakFinisher?: boolean }): AttackStart {
     const breakFinisher = !!opts?.breakFinisher;
     const counter = !breakFinisher && time <= this.counterUntil;
-    if (counter) this.counterUntil = 0;
+    if (counter || breakFinisher) this.counterUntil = 0;
     const riposte = !counter && !breakFinisher && riposteActive;
     const dash = !counter && !breakFinisher && !riposte && !!opts?.dash;
     if (time > this.comboExpiresAt || riposte || dash) this.comboStage = 0;

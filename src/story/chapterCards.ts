@@ -85,7 +85,7 @@ export const CHAPTERS: readonly ChapterDef[] = [
     endsWith: 'undying-garden',
     recap: ctx => [
       row('다시 흐르게 한 곳', '연못골의 세 물길'),
-      row('쓰러뜨린 적', '시들지 않는 정원사'),
+      row('쓰러뜨린 적', '시들지 않는 정원지기'),
       row('헤어진 사람', '조안 · 나루로 돌아갔다'),
       ...(ctx.joanAnswer === 'linea' ? [row('모닥불에서 한 대답', '리네아를 살릴 방법을 찾으려고')]
         : ctx.joanAnswer === 'sia' ? [row('모닥불에서 한 대답', '동생을 찾으려고')] : []),

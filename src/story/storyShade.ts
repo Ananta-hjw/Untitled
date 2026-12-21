@@ -4,6 +4,7 @@ import type { QuestState } from './quests.ts';
 import type { MapId } from '../world/maps.ts';
 import { chapterPhase, isDusk } from './chapterOne.ts';
 import { campNight } from './chapterFour.ts';
+import { springPromiseStep } from './chapterFive.ts';
 import { passNight } from './frostCart.ts';
 import {
   BELL_CLAPPER, FERRY_INN, FISHER_REUNION, WAREHOUSE_BELL, WAREHOUSE_LEDGER, ferryDusk, ferryNight, risingBoatStep,
@@ -34,6 +35,7 @@ export function shadeFor(quests: QuestState, map: MapId, interior: boolean): Sha
   if (chapterPhase(quests) === 'raid') return interior ? 'raid-indoor' : 'raid';
   if (map === 'refugee-camp' && campNight(quests)) return 'camp-night';
   if (map === 'blizzard-pass' && passNight(quests)) return 'camp-night';
+  if (map === 'white-spring-town' && springPromiseStep(quests) === 7 && !interior) return 'dusk';
   if ((isDusk(quests) || (ferryDusk(quests) && map === 'ferry-village')) && !interior) return 'dusk';
   return undefined;
 }

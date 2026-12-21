@@ -108,11 +108,12 @@ test('대시 공격 창과 회피 끝자락 캔슬, 브레이크 일섬 우선�
   );
   assert.equal(attackTrailStyle(0, false, false, false, true, false), 'dash');
 
-  // 저스트 회피 반격 창이 열려 있어도 기절 처형(브레이크 일섬)이 최우선 발동한다.
+  // 저스트 회피 반격 창이 열려 있어도 기절 처형(브레이크 일섬)이 최우선 발동하고 반격 창도 함께 비운다.
   attack.openCounter(2400);
   const breakStart = attack.begin(2500, true, { dash: true, breakFinisher: true });
   assert.equal(breakStart.breakFinisher, true);
   assert.equal(breakStart.counter, false);
+  assert.equal(attack.counterUntil, 0);
   assert.equal(breakStart.riposte, false);
   assert.equal(breakStart.stage, PLAYER.combo.length - 1);
   assert.equal(attack.comboStage, 0);

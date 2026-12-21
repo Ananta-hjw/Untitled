@@ -30,9 +30,9 @@ export const BOSS_TITLES: Readonly<Record<BossTitleId, BossTitle>> = {
   'undying-gardener': {
     epithet: '연못골을 잠재운 물', rank: 'mid', distinction: 'named',
   },
-  // 5장: 샘의 근원에 뿌리를 내리고 봉오리를 끝없이 피워 내는 중급 권속. 정원지기와 나란히 중급에서 가장 강하다.
+  // 5장: 샘의 근원에 뿌리를 내리고 봉오리를 끝없이 피워 내는 일반 상급 권속(주 원소 생명을 얕게 다루며 짧게 말을 읊조린다).
   'lotus-mother': {
-    epithet: '지지 않는 꽃의 어미', rank: 'mid', distinction: 'named',
+    epithet: '지지 않는 꽃의 어미', rank: 'high',
   },
   // 4장: 오해의 결투. 쓰러뜨리지 않고 바닥(20%)에서 끝나므로 등장 카드만 쓴다.
   'bram-duel': { epithet: '행렬을 지키는 늙은 칼' },

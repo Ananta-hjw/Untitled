@@ -112,6 +112,13 @@ test('깨어난 자리의 사람이 그 맵에 있으면 묻고, 시온은 기�
   const home = wakeLines(3, 'home', nobody);
   assert.equal(home.length, 1);
   assert.match(home[0].text, /여기|집/);
+  // 3~5장 쉼터에서 혼자 깨어날 때는 집이라고 말하지 않는다
+  for (const away of ['refugee-camp', 'jaeneomi-tavern', 'white-spring-fork']) {
+    const lines = wakeLines(5, away, nobody);
+    assert.equal(lines.length, 1);
+    assert.doesNotMatch(lines[0].text, /집/);
+  }
+  assert.equal(wakeLines(3, 'pond-village', here)[0].speaker, '오델');
   // 혼잣말과 물음은 설명하지 않는다: 이오르하·눈물·허무라는 말을 쓰지 않는다
   for (let d = 1; d <= 12; d++) for (const p of ['inn', 'shelter', 'ferry-inn', 'ferry-night', 'home', undefined]) {
     for (const line of wakeLines(d, p, here)) assert.doesNotMatch(line.text, /이오르하|눈물|허무|태초/);

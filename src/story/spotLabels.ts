@@ -7,6 +7,11 @@ export const SUB_STORY_SPOTS: ReadonlySet<string> = new Set([
   'story-reed-bundle-1', 'story-reed-bundle-2', 'story-reed-bundle-3',
   'story-tangled-net-1', 'story-tangled-net-2', 'story-tangled-net-3',
   'story-pass-charcoal', 'story-shrine-lantern',
+  // 3장 서브 퀘스트 (story/chapterThreeSides.ts)
+  'story-arin-hurt-spot', 'story-ashen-flowers', 'story-mark-stone-flowers', 'story-dig-white-flower', 'story-willow-well',
+  'story-snare-line', 'story-creeper-trail', 'story-choked-spring', 'story-outlet-west', 'story-outlet-east',
+  // 4장 서브 퀘스트 (story/chapterFourSides.ts)
+  'story-dry-ash', 'story-ravine-elder', 'story-hollow-pine', 'story-goat-girl',
 ]);
 
 /** 살펴보기 자리 위에 띄우는 이름. 없으면 '◆ 살펴보기'. 3장의 이름은 chapterThree.ts에 있다. */

@@ -102,7 +102,7 @@ export const MONSTERS = {
   // 3장 보스 시들지 않는 정원지기(아우레아 중급 네임드, combat/undyingGardener.ts). 중간 보스로 나와 제 기술을 쓴다.
   'undying-gardener': { name: '시들지 않는 정원지기', hp: 1512, damage: 15, defense: 1.2, xp: 160, height: 290, speed: 95, rank: 'elite', stagger: 14,
     windupMs: 760, strikeMs: 150, returnMs: 300, recoverMs: 1100, color: 0x8fc7c4 },
-  // 5장 메인 2 샘의 근원의 중간 보스 거듭 피어나는 수련 어미(아우레아 중급, combat/lotusMother.ts). 정원지기와 나란히 중급에서 가장 강하다.
+  // 5장 메인 2 샘의 근원의 중간 보스 거듭 피어나는 수련 어미(아우레아 일반 상급, combat/lotusMother.ts). 주 원소 생명을 얕게 다루며 짧게 말을 읊조린다.
   'lotus-mother': { name: '거듭 피어나는 수련 어미', hp: 1656, damage: 15, defense: 1.2, xp: 190, height: 290, speed: 100, rank: 'elite', stagger: 15,
     windupMs: 760, strikeMs: 150, returnMs: 300, recoverMs: 1100, color: 0xf0d6e4 },
   // 수련 어미가 연못가에 심는 봉오리: 움직이지도 치지도 않는다. 베지 않고 두면 피어 덩굴이가 기어 나온다(encounters/LotusMother.ts).

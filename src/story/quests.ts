@@ -102,8 +102,8 @@ export type InspectSpot =
   | 'avalanche-road' | 'frozen-ford'
   // 4장 서브 「목검 하나」·「흩어진 이름」 (story/chapterFourSides.ts)
   | 'dry-ash' | 'ravine-elder' | 'hollow-pine' | 'goat-girl'
-  // 5장 메인 1·2 (story/chapterFive.ts)
-  | 'fork-signpost' | 'hospice-healing' | 'clouded-basin' | 'spring-root-1' | 'spring-root-2' | 'spring-root-3';
+  // 5장 메인 1·2·3 (story/chapterFive.ts)
+  | 'fork-signpost' | 'hospice-healing' | 'clouded-basin' | 'spring-root-1' | 'spring-root-2' | 'spring-root-3' | 'corner-bed';
 
 export interface QuestObjective {
   /** 추적 표시에 나오는 글 (예: "남쪽 들판의 슬라임") */
@@ -1400,7 +1400,7 @@ export const QUESTS: QuestDef[] = [
       { label: '역참 길 어귀 우물가의 에녹 찾기', need: 1, event: 'talk', npc: 'enok', lines: [
         narrate('역참 길 어귀 우물가', '흰 꽃 지팡이 셋이 우물에 나란히 기대어 있다. 그 곁에 에녹과 순례자 둘이 덩굴에 감긴 채 웃고 있다.'),
         hero('에녹 씨…!'),
-        { speaker: '에녹', portrait: 'enok', text: '아프지 않아요… 어머니 품 같아요…' },
+        { speaker: '에녹', portrait: 'enok-empty', text: '아프지 않아요… 어머니 품 같아요…' },
         narrate('역참 길 어귀 우물가', '에녹은 시온을 알아보지 못한다.'),
         kayaLine('마지막으로 올라온 사람들이야. 목마르다고 우물물부터 마셨어. 말릴 새도 없었어.'),
         hero('덩굴을 끊으면…'),
@@ -1770,7 +1770,11 @@ export const QUESTS: QuestDef[] = [
         pioLine('형은 저쪽으로 가? 하얀 샘?'),
         pioLine('…나 막대기로 연습 계속할 거야. 다음에 만나면 형이랑 겨뤄 볼 거야!'),
         hero('그래. 그땐 봐주지 않을게.'),
-      ] },
+      ], linesIf: [{ ifDone: 'wooden-sword', lines: [
+        pioLine('형은 저쪽으로 가? 하얀 샘?'),
+        pioLine('…나 형이 깎아 준 목검으로 연습 계속할 거야. 다음에 만나면 형이랑 겨뤄 볼 거야!'),
+        hero('그래. 그땐 봐주지 않을게.'),
+      ] }] },
       { label: '갈림길의 한나와 인사하기', need: 1, event: 'talk', npc: 'hanna', lines: [
         hannaLine('브람 영감님이 어젯밤 그러시더라고요. 형이 하겔인지 뭔지 큰 사람 앞에 섰다고. 피오가 그 얘기만 밤새 했어요.'),
         hannaLine('이거 받아요. 길에서 먹을 거. …몸 조심해요. 다시 만날 거죠?'),
@@ -1818,7 +1822,7 @@ export const QUESTS: QuestDef[] = [
     ],
     steps: [
       { label: '갈림길의 하얀 샘 이정표 살펴보기', need: 1, event: 'inspect', spot: 'fork-signpost', map: 'white-spring-fork' },
-      { label: '순례 수레를 쫓는 물미끄럼이 쓰러뜨리기', need: 3, event: 'kill', monster: 'shoal-glider', map: 'lily-pilgrim-road' },
+      { label: '순례 수레를 쫓는 여울 미끄럼이 쓰러뜨리기', need: 3, event: 'kill', monster: 'shoal-glider', map: 'lily-pilgrim-road' },
       { label: '순례 수레의 사제와 이야기하기', need: 1, event: 'talk', npc: 'lily-priest', lines: [
         priestLine('허, 허… 살았구려. 저것들이 사흘째 수레 뒤를 따라붙었다오. 앓는 이 냄새를 맡는 모양이야.'),
         hero('다친 데는 없으세요? 수레 안에 사람이 있는 것 같던데요.'),
@@ -1853,10 +1857,10 @@ export const QUESTS: QuestDef[] = [
     done: [
       mirelLine('…죄송해요. 보기 흉한 꼴을 보였네요. 물 한 잔 마시니 괜찮아요.'),
       mirelLine('저를 찾아 그 먼 길을 오셨다고요? 고개를 셋이나 넘어서.'),
-      hero('제 고향 로웬에 리네아라는 아이가 있어요. 부식이 번지고 있어요. 손등에서 팔까지.'),
+      hero('제 고향 로웬에 리네아라는 아이가 있어요. 부식이 번지고 있어요. 손등에서 손끝까지.'),
       hero('에일라 님이… 우리 마을 치유사가, 창조의 권능을 가진 치유사를 찾으라고 했어요.'),
       mirelLine('리네아 씨.'),
-      mirelLine('편지나 일지가 있으면 보여 주세요. 오늘은 원장님이 손을 못 쓰게 하시니까, 내일 아침에 천천히 읽을게요.'),
+      mirelLine('리네아 씨 편지나 에일라 님 쪽지가 있으면 보여 주세요. 오늘은 원장님이 손을 못 쓰게 하시니까, 내일 아침에 천천히 읽을게요.'),
       abbessLine('오늘 밤은 성읍 여관에서 쉬시오. 미렐은 내가 재우겠소.'),
       mirelLine('…원장님도 참. 내일 꼭 와 주세요. 리네아 씨 이야기, 처음부터 다 듣고 싶어요.'),
     ],
@@ -1868,16 +1872,16 @@ export const QUESTS: QuestDef[] = [
     id: 'clouded-spring', title: '흐려진 샘', giver: 'mirel', main: true, requires: 'lily-gate', completeOnTarget: true, turnIn: 'mirel',
     objective: { label: '치유원 마당의 미렐과 이야기하기', need: 1, event: 'talk', npc: 'mirel', map: 'white-spring-hospice' },
     sections: [
-      { title: '편지와 일지', steps: 3 },
+      { title: '편지와 쪽지', steps: 3 },
       { title: '샘의 근원', steps: 4 },
       { title: '거듭 피어나는 것', steps: 1 },
       { title: '맑아진 샘', steps: 1 },
     ],
     steps: [
       { label: '치유원 마당의 미렐과 이야기하기', need: 1, event: 'talk', npc: 'mirel', map: 'white-spring-hospice', lines: [
-        narrate('하얀 샘 치유원', '이튿날 아침. 미렐이 마당 그늘에 앉아 리네아의 편지와 에일라가 적어 준 일지 사본을 한 장씩 넘긴다.'),
-        mirelLine('…잿빛 반점이 손등에서 시작해서, 열흘에 한 마디씩. 이분, 일지를 정말 꼼꼼하게 쓰셨네요.'),
-        mirelLine('그리고 리네아 씨는… 편지마다 "걱정하지 마"라고 쓰셨고요.'),
+        narrate('하얀 샘 치유원', '이튿날 아침. 미렐이 마당 그늘에 앉아 리네아의 편지와 에일라가 적어 보낸 쪽지를 찬찬히 읽는다.'),
+        mirelLine('…손등에 잿빛 점이 생겨서 손끝까지 번졌다니. 에일라 님이 짧은 쪽지에도 필요한 말은 다 적어 두셨네요.'),
+        mirelLine('그리고 리네아 씨는… 손끝이 둔해 글씨가 삐뚤어졌는데도 "걱정하지 마"라고 눌러 쓰셨고요.'),
         hero('고칠 수 있을까요?'),
         mirelLine('고치는 건, 솔직히 약속 못 해요. 하지만 늦출 수는 있어요. 번지는 걸 붙잡아 두는 건 제가 잘하는 일이에요.'),
         mirelLine('다만 요즘은… 제 손도 예전 같지 않아요. 치료가 자꾸 약해져요.'),
@@ -1922,8 +1926,8 @@ export const QUESTS: QuestDef[] = [
       mirelLine('연못골이요?'),
       hero('정원지기라는 게 사람들을 물에 묶어 두고 있었어요. 그 얼굴에 흰 꽃잎이 하나 붙어 있었고요. 다치지 않게, 아프지 않게 한다면서.'),
       narrate('샘의 근원', '미렐이 말을 멈춘다. 젖은 손끝을 오래 내려다본다.'),
-      mirelLine('…그 꽃잎, 제가 연못골 사람들 고쳐 주고 나오던 길에 우물가에 두고 온 거예요. 아이들이 예쁘다고 해서.'),
-      mirelLine('제 꽃잎이… 그렇게 쓰였군요.'),
+      mirelLine('…그 꽃, 제가 연못골에서 끝내 다 못 고친 분을 보내고 우물가에 심어 두고 온 거예요. 시들지 말라고, 한참 빌면서.'),
+      mirelLine('그 꽃의 잎이… 그렇게 쓰였군요.'),
       hero('미렐 님 탓이 아니에요.'),
       mirelLine('알아요. 알아요. …그래도, 조금만 이러고 있을게요.'),
       narrate('샘의 근원', '한참 뒤, 미렐이 품에서 흰 꽃잎 하나를 꺼내 시온의 손에 쥐여 준다.'),
@@ -1954,7 +1958,7 @@ export const QUESTS: QuestDef[] = [
       ] },
       { label: '마당 동쪽 끝의 구석 병상 살펴보기', need: 1, event: 'inspect', spot: 'corner-bed', map: 'white-spring-hospice' },
       { label: '미렐과 이야기하기', need: 1, event: 'talk', npc: 'mirel', map: 'white-spring-hospice', lines: [
-        mirelLine('리네아 씨 일지, 어젯밤에 끝까지 다시 읽었어요. 이제 어떻게 할지 말씀드릴게요.'),
+        mirelLine('리네아 씨 편지랑 에일라 님 쪽지, 어젯밤에 끝까지 다시 읽었어요. 이제 어떻게 할지 말씀드릴게요.'),
         mirelLine('제 치료는 한 번 손을 얹고 끝나는 게 아니에요. 번지는 걸 한 번 붙잡으면, 그 흐름을 곁에서 날마다 이어 줘야 해요.'),
         mirelLine('하루라도 손을 놓으면 붙잡아 둔 데서부터 다시 번져요. 그래서… 제가 로웬까지 갈 수는 없어요.'),
         narrate('하얀 샘 치유원', '미렐이 마당을 돌아본다. 침상의 사람들, 줄에 선 사람들. 그 누구의 흐름도 오늘 놓을 수 없다.'),
@@ -2007,7 +2011,7 @@ export const QUESTS: QuestDef[] = [
         { steps: [4, 4], lines: [mirelLine('사제님은 광장 우물가에 계실 거예요.')] },
       ],
       'lily-abbess': [
-        { steps: [0, 2], lines: [abbessLine('미렐이 그 아이 일지를 밤새 들여다봤다오. 할 말이 있을 게요.')] },
+        { steps: [0, 2], lines: [abbessLine('미렐이 그 아이 편지와 쪽지를 밤새 들여다봤다오. 할 말이 있을 게요.')] },
         { steps: [4, 5], lines: [abbessLine('수레는 사제에게. 증표는 미렐에게.')] },
       ],
       'lily-priest': [{ steps: [5, 5], lines: [priestLine('증표는 미렐 님 손글씨면 된다오.')] }],

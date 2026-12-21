@@ -768,7 +768,7 @@ export const CHAPTER_TWO_INSPECTIONS: Record<string, DialogueLine[]> = {
   ],
   'story-reed-kite': [
     { speaker: '갈대밭 진흙', text: '갈대 끝에 빨간 연이 걸려 있다. 살살 풀어 내리자, 발밑 진흙 속에서 무언가가 반짝인다.' },
-    { speaker: '갈대밭 진흙', text: '손바닥만 한 놋쇠 종이다. 흔들자 맑은 소리가 난다. 진흙이 묻었을 뿐 녹슬지 않았다.' },
+    { speaker: '갈대밭 진흙', text: '손바닥만 한 놋쇠 종이다. 흔들자 둔하고 짧은 소리가 난다. 진흙이 묻었을 뿐 녹슬지 않았다.' },
     { speaker: '시온', portrait: 'hero-neutral', text: '버려진 지 얼마 안 된 것 같아. 누가 이런 데에 종을…? 연부터 핀에게 갖다주자.' },
   ],
 };
