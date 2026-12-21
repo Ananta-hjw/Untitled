@@ -76,9 +76,8 @@ export const BLIZZARD_STAGE: StageDefinition<BlizzardStage> = {
     const fire = placeFire(scene, PASS_FIRE, 'blizzard-pass-fire');
     objects.push(...fordCarts, orsaCart, leadCart, fire);
     const ground = scene.add.graphics().setDepth(-30).setName('blizzard-ground-fx');
-    const upright = scene.add.graphics().setName('blizzard-upright-fx');
     const snowField = createSnowField(scene);
-    objects.push(ground, upright, snowField.veil, ...snowField.flakes);
+    objects.push(ground, snowField.veil, ...snowField.flakes);
     let avalanche: AvalancheView | undefined;
     let trial: TrialView | undefined;
     let crumbleAt: number | undefined;
@@ -113,7 +112,6 @@ export const BLIZZARD_STAGE: StageDefinition<BlizzardStage> = {
 
     const redraw = (now: number) => {
       ground.clear();
-      upright.clear();
       avalancheArt.draw(avalanche);
       if (avalanche) {
         leadCart?.setVisible(true).setPosition(avalanche.cart.x, avalanche.cart.y).setDepth(avalanche.cart.y)
@@ -121,8 +119,7 @@ export const BLIZZARD_STAGE: StageDefinition<BlizzardStage> = {
         drawAvalancheMarkers(ground, avalanche);
       } else leadCart?.setVisible(false);
       if (trial) drawTrialMarkers(ground, trial);
-      const fade = trialArt.draw(now, trial, crumbleAt);
-      if (fade !== undefined && fade < 1) drawFrostDust(upright, fade);
+      trialArt.draw(now, trial, crumbleAt);
     };
 
     const stage: BlizzardStage = {
@@ -277,8 +274,7 @@ function drawTrialMarkers(ground: Phaser.GameObjects.Graphics, view: TrialView):
   }
   if (view.wall) drawRisenWallShadow(ground, view.wall);
   if (view.final !== undefined) {
-    // 수레 위로 드리운 방패 그림자와, 시온이 막아설 자리
-    ground.fillStyle(0x203448, .15 + .35 * view.final).fillEllipse(FROST_CART.x, FROST_CART.y, 300 + view.final * 120, 110 + view.final * 40);
+    // 서리가 몰아쳐도 시온이 막아설 자리는 계속 읽을 수 있게 표시한다.
     ground.lineStyle(5, 0xffd27a, .55 + .45 * pulse).strokeEllipse(CART_GUARD_MARK.x, CART_GUARD_MARK.y, HAGEL.final.markRadius * 2, HAGEL.final.markRadius * 1.1);
     ground.fillStyle(0xffd27a, .18 + .2 * pulse).fillEllipse(CART_GUARD_MARK.x, CART_GUARD_MARK.y, HAGEL.final.markRadius * 2, HAGEL.final.markRadius * 1.1);
   }
@@ -302,17 +298,6 @@ function fillPoly(g: Phaser.GameObjects.Graphics, pts: readonly Point[]): void {
   for (const p of pts.slice(1)) g.lineTo(p.x, p.y);
   g.closePath();
   g.fillPath();
-}
-
-/** 서리로 부서지는 수레의 가루 */
-function drawFrostDust(upright: Phaser.GameObjects.Graphics, t: number): void {
-  upright.setDepth(FROST_CART.y + 2);
-  for (let i = 0; i < 26; i++) {
-    const a = i * 2.39996;
-    const r = 30 + t * (80 + (i % 5) * 30);
-    const x = FROST_CART.x + Math.cos(a) * r, y = FROST_CART.y - 90 + Math.sin(a) * r * .6 - t * 60;
-    upright.fillStyle(0xeef7ff, (1 - t) * .9).fillCircle(x, y, 6 + (i % 3) * 3);
-  }
 }
 
 // ---------------------------------------------------------------- 눈발

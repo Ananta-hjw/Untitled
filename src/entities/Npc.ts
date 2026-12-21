@@ -777,11 +777,13 @@ export class Npc extends Phaser.GameObjects.Container {
         return;
       }
     }
-    // 고갈(미렐): 생명의 장막을 건 뒤 치료 자세로 무릎을 꿇고 숨을 고른다.
-    if (pose !== 'injured' && this.fighter?.exhausted(now)) {
-      const action = npcStoryAction(this.skin, 'treat-patient');
+    // 고갈(미렐): 생명의 장막을 건 직후부터 무릎을 꿇고 숨을 고른다.
+    const exhaustedAge = this.fighter?.exhaustionAge(now);
+    if (pose !== 'injured' && exhaustedAge !== undefined) {
+      const action = npcStoryAction(this.skin, 'combat-exhaustion');
       if (action && this.scene.textures.exists(action.key)) {
-        this.showActionFrame(action, 0, (this.fighter.facingX ?? 0) < 0);
+        const index = Math.min(action.frames.length - 1, Math.floor(Math.max(0, exhaustedAge) * action.fps / 1000));
+        this.showActionFrame(action, index, (this.fighter!.facingX ?? 0) < 0);
         return;
       }
     }
