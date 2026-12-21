@@ -308,7 +308,7 @@ const priestLine = (text: string): DialogueLine => ({ speaker: '순례 사제', 
 const gatekeeperLine = (text: string): DialogueLine => ({ speaker: '치유원 문지기', portrait: 'hospice-gatekeeper', text });
 const abbessLine = (text: string): DialogueLine => ({ speaker: '수녀 원장', portrait: 'lily-abbess', text });
 const examinerLine = (text: string): DialogueLine => ({ speaker: '검사 담당 수사', portrait: 'hospice-examiner', text });
-const tessaLine = (text: string): DialogueLine => ({ speaker: '테사', text });
+const tessaLine = (text: string): DialogueLine => ({ speaker: '테사', portrait: 'tessa', text });
 
 export const QUESTS: QuestDef[] = [
   {
@@ -2209,7 +2209,7 @@ export const QUESTS: QuestDef[] = [
       { label: '치유원 마당의 미렐에게 편지 묶음 전하기', need: 1, event: 'talk', npc: 'mirel', map: 'white-spring-hospice', lines: [
         hero('미렐 님, 성읍 여관 앞의 테사 씨가 전해 달래요. 버들목이랑 연못골 사람들이 쓴 편지래요.'),
         mirelLine('편지요? 저한테요?'),
-        narrate('하얀 샘 치유원', '미렐이 노끈을 풀고 한 장씩 펼친다. 삐뚤빼뚤한 아이 글씨, 꾹꾹 눌러 쓴 노인의 글씨. 손등에 꽃 자국이 생긴 뒤로 다시 빨래를 한다는 이야기, 다시 걷게 됐다는 이야기.'),
+        { ...narrate('하얀 샘 치유원', '미렐이 노끈을 풀고 한 장씩 펼친다. 삐뚤빼뚤한 아이 글씨, 꾹꾹 눌러 쓴 노인의 글씨. 손등에 꽃 자국이 생긴 뒤로 다시 빨래를 한다는 이야기, 다시 걷게 됐다는 이야기.'), illustration: 'flower-thank-you-letters' },
         mirelLine('…아린이에요. 버들목의 아린. 화분에 흰 꽃을 심을 거래요. 저처럼.'),
         narrate('하얀 샘 치유원', '미렐이 웃으며 다음 장을 넘긴다. 그러다 한 장에서 손이 멈춘다. 연못골이라고 적힌 편지 몇 장.'),
         mirelLine('…연못골 분들이네요. 물에서 꺼내 주셔서 고맙다고. 우물가의 흰 꽃잎을 아이들이 아직도 이야기한다고.'),
@@ -2218,13 +2218,13 @@ export const QUESTS: QuestDef[] = [
       ] },
       { label: '수녀 원장에게 답장 쓸 종이 얻기', need: 1, event: 'talk', npc: 'lily-abbess', map: 'white-spring-hospice', lines: [
         abbessLine('종이? 미렐이 또 답장을 쓴다고 하던가.'),
-        narrate('하얀 샘 치유원', '원장이 품에서 묶인 종이 한 다발을 꺼낸다. 이미 미렐 몫으로 챙겨 둔 듯하다.'),
+        { ...narrate('하얀 샘 치유원', '원장이 품에서 묶인 종이 한 다발을 꺼낸다. 이미 미렐 몫으로 챙겨 둔 듯하다.'), illustration: 'flower-writing-paper' },
         abbessLine('저 아이는 받은 편지를 하나도 버리지 않는다오. 약초실 구석 상자에 다 넣어 두지. 순회를 다녀온 해마다 상자가 하나씩 늘어.'),
         abbessLine('힘든 날 밤이면 그 상자를 열어 본다오. 자기가 붙잡아 준 사람들이 아직 살아서 빨래를 하고 밭을 매는 걸 읽으면서.'),
         abbessLine('…가져다주시오. 오늘 밤은 그 아이가 손 대신 붓을 쓰는 날이로군.'),
       ] },
       { label: '미렐에게 답장 묶음 받기', need: 1, event: 'talk', npc: 'mirel', map: 'white-spring-hospice', lines: [
-        narrate('하얀 샘 치유원', '한나절 뒤. 미렐의 눈가가 조금 붉다. 흰 실로 묶은 답장 묶음을 내민다.'),
+        { ...narrate('하얀 샘 치유원', '한나절 뒤. 미렐의 눈가가 조금 붉다. 흰 실로 묶은 답장 묶음을 내민다.'), illustration: 'flower-replies' },
         mirelLine('다 썼어요. 버들목 분들 것은 짧게, 아린이 것은 그림도 하나 그려서.'),
         mirelLine('연못골 분들께는… 조금 길게 썼어요. 제 꽃잎 이야기를요. 미안하다고, 그래도 다시 우물가에서 웃어 주셔서 고맙다고.'),
         hero('잘 전할게요.'),
@@ -2235,7 +2235,7 @@ export const QUESTS: QuestDef[] = [
     rewardXp: 900, rewardGold: 300, rewardItems: [{ id: 'flower-mark-letter', count: 1 }],
     offer: [
       tessaLine('저기요, 혹시… 치유원에 들어가 보셨어요? 미렐 님을 뵐 수 있는 분이에요?'),
-      narrate('하얀 샘 성읍', '여관 앞 화톳불 곁의 아낙이 노끈으로 묶은 편지 묶음을 끌어안고 있다. 손등에 흰 꽃 모양 자국이 희미하게 남아 있다.'),
+      { ...narrate('하얀 샘 성읍', '여관 앞 화톳불 곁의 아낙이 노끈으로 묶은 편지 묶음을 끌어안고 있다. 손등에 흰 꽃 모양 자국이 희미하게 남아 있다.'), illustration: 'flower-thank-you-letters' },
       tessaLine('버들목에서 온 테사예요. 순회 치유 때 미렐 님 손에 나은 사람이죠. 이 자국이 그때 생겼어요.'),
       tessaLine('마을 사람들이 고맙다는 편지를 모았어요. 연못골 사람들 것도 같이요. 그런데 줄이 너무 길어서 사흘째 문 앞까지도 못 가요.'),
       tessaLine('대신 전해 주실 수 있을까요? 미렐 님은 줄에서 손을 못 떼시니까, 편지라도요.'),
@@ -2247,10 +2247,10 @@ export const QUESTS: QuestDef[] = [
     },
     done: [
       hero('테사 씨, 미렐 님 답장이에요. 한 분도 빠짐없이 쓰셨대요.'),
-      narrate('하얀 샘 성읍', '테사가 흰 실을 풀고 자기 이름이 적힌 한 장을 찾아 읽는다. 읽다가 손등을 쓰다듬는다.'),
+      { ...narrate('하얀 샘 성읍', '테사가 흰 실을 풀고 자기 이름이 적힌 한 장을 찾아 읽는다. 읽다가 손등을 쓰다듬는다.'), illustration: 'flower-replies' },
       tessaLine('…따뜻한 물에 먼저 담그라고. 이런 것까지 기억하셨네.'),
       tessaLine('버들목에 돌아가면 빨래터에서 소리 내서 읽어 줄 거예요. 연못골 사람들 것은 제가 직접 가져다줄게요.'),
-      narrate('하얀 샘 성읍', '테사가 품에서 종이 한 장을 꺼내 손등의 꽃 자국 위에 먹을 묻혀 꾹 누른 다음 시온에게 건넨다.'),
+      { ...narrate('하얀 샘 성읍', '테사가 품에서 종이 한 장을 꺼내 손등의 꽃 자국 위에 먹을 묻혀 꾹 누른 다음 시온에게 건넨다.'), illustration: 'flower-mark-letter' },
       tessaLine('편지를 날라 준 사람에게 쓰는 편지예요. 별건 아니지만… 저희 마을 식으로 고맙다는 뜻이에요.'),
     ],
   },

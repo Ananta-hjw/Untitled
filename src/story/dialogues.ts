@@ -17,7 +17,8 @@ export type WillowQuestIllustration = 'linea-letter-willow' | 'eila-note' | 'fer
 export type ChapterFourSideIllustration =
   | 'pio-branch-practice' | 'pio-wooden-sword-guard' | 'bram-woodcarving'
   | 'ravine-elder-rescue' | 'hollow-pine-boy' | 'shoeless-teamster' | 'goat-girl-reunion';
-export type DialogueIllustration = WillowQuestIllustration | ChapterFourSideIllustration;
+export type FlowerLettersIllustration = 'flower-thank-you-letters' | 'flower-writing-paper' | 'flower-replies' | 'flower-mark-letter';
+export type DialogueIllustration = WillowQuestIllustration | ChapterFourSideIllustration | FlowerLettersIllustration;
 
 export interface DialogueLine {
   speaker: string;
@@ -191,7 +192,7 @@ export const DIALOGUES = {
   'npc-hospice-patient-b': [{ speaker: '순례자', portrait: 'hospice-patient-b', text: '미렐 님 손이 닿으면 다 낫는대요.' }],
   'npc-hospice-patient-c': [{ speaker: '순례자', portrait: 'hospice-patient-c', text: '미렐 님 손이 닿으면 다 낫는대요.' }],
   'npc-hospice-patient-seated': [{ speaker: '환자', portrait: 'hospice-patient-seated', text: '미렐 님 손이 닿으면 다 낫는대요.' }],
-  'npc-tessa': [{ speaker: '테사', text: '버들목에서 왔어요. 치유원 줄이 너무 길어서 여기서 며칠째 기다리고 있어요.' }],
+  'npc-tessa': [{ speaker: '테사', portrait: 'tessa', text: '버들목에서 왔어요. 치유원 줄이 너무 길어서 여기서 며칠째 기다리고 있어요.' }],
   'npc-magda': [{ speaker: '마그다', portrait: 'magda', text: '언 손발은 쑥물에 담그고, 베인 데는 이리 보여요.' }],
   'npc-tavern-keeper': [{ speaker: '주막 주인', portrait: 'tavern-keeper', text: '뜨끈한 국 한 그릇? 행렬 사람이면 반값이오.' }],
 } satisfies Record<string, DialogueLine[]>;

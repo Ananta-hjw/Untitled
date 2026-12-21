@@ -16,8 +16,13 @@ import {
   mirelTreating, pilgrimCartStands, springOpen,
 } from '../../story/chapterFive';
 import { preloadSpringSourceArt, SpringSourceArt } from '../springSourceArt';
-import { herbGardenOpen, herbGardenStep } from '../../story/chapterFiveSides';
-import { HERB_ROWS, WITHERED_ROWS } from '../lilyHerbGarden';
+import { FLOWER_LETTERS_QUEST, herbGardenOpen, herbGardenStep } from '../../story/chapterFiveSides';
+import { HERB_ROWS, HERB_SHED_TEXTURE, OLD_LILY_LAMP_TEXTURE, WITHERED_ROWS } from '../lilyHerbGarden';
+import healthyRowUrl from '../../assets/maps/lily-herb-garden/objects/row-healthy.webp?url';
+import witheredRowUrl from '../../assets/maps/lily-herb-garden/objects/row-withered.webp?url';
+import clearedRowUrl from '../../assets/maps/lily-herb-garden/objects/row-cleared.webp?url';
+import herbShedUrl from '../../assets/maps/lily-herb-garden/objects/herb-shed.webp?url';
+import oldLilyLampUrl from '../../assets/maps/lily-herb-garden/objects/old-lily-lamp.webp?url';
 import { PILGRIM_CART, pilgrimCartFootprint } from '../lilyPilgrimRoad';
 import { TOWN_INN_FIRE } from '../whiteSpringTown';
 import { FIRE, placeFire } from './blizzardPass';
@@ -160,6 +165,11 @@ export const WHITE_SPRING_HOSPICE_STAGE: StageDefinition = {
     syncBasin();
     return {
       sync: () => { syncChapterFivePeople(ctx); syncBasin(); },
+      dialoguePoses({ npc, result }) {
+        // 연못골 편지를 만나는 줄에서 손을 멈추고, 대화가 끝나면 기본 자세로 돌아간다.
+        if (npc !== 'mirel' || result?.progressed?.id !== FLOWER_LETTERS_QUEST || result.state[FLOWER_LETTERS_QUEST]?.step !== 1) return;
+        return [undefined, 'letters-open', 'letters-open', 'letters-turn', 'letters-pause'];
+      },
       exitBlock: (exit, quests) => exit.to === 'spring-source' && !springOpen(quests)
         ? '치유원 뒤편 샘의 근원… 지금은 오를 일이 없다'
         : undefined,
@@ -196,57 +206,46 @@ export const SPRING_SOURCE_STAGE: StageDefinition = {
   },
 };
 
-/**
- * 백합 약초밭 (5장 서브 2): 약초 이랑을 코드로 그린다. 아래쪽 두 이랑의 동쪽 절반은 시든 이랑을 살펴보기 전까지 누렇게 시들어 있고,
- * 살펴본(뿌리털을 걷어 낸) 뒤에는 맨흙에 새싹만 돋는다. 옛 돌등은 치유원의 백합 부조 그림을 빌려 여기서 불러 둔다.
- */
+const HERB_GARDEN_ART = {
+  'herb-row-healthy': healthyRowUrl,
+  'herb-row-withered': witheredRowUrl,
+  'herb-row-cleared': clearedRowUrl,
+  [HERB_SHED_TEXTURE]: herbShedUrl,
+  [OLD_LILY_LAMP_TEXTURE]: oldLilyLampUrl,
+};
+
+/** 백합 약초밭: 조사로 뿌리털을 걷어 낸 두 이랑의 오른쪽만 새싹 그림으로 바꾼다. */
 export const HERB_GARDEN_STAGE: StageDefinition = {
   id: 'lily-herb-garden',
   preload(scene) {
-    const id: WhiteSpringPropId = 'white-spring-lily-relief';
-    loadStageImage(scene, whiteSpringTexture(id), whiteSpringUrls[`../../assets/chapter4/white-spring/${WHITE_SPRING_FILES[id]}.webp`]!);
+    for (const [key, url] of Object.entries(HERB_GARDEN_ART)) loadStageImage(scene, key, url);
   },
   create(ctx) {
-    const rows = ctx.scene.add.graphics().setDepth(-58).setName('herb-garden-rows');
-    let drawn: string | undefined;
-    const draw = () => {
-      const step = herbGardenStep(ctx.quests);
-      // 단계 1(시든 이랑)을 지나면 뿌리털을 걷어 낸 자리다.
-      const cleared = step !== undefined && step > 1;
-      const key = String(cleared);
-      if (key === drawn) return;
-      drawn = key;
-      drawHerbRows(rows, cleared);
+    const { left, width, top, gap, count } = HERB_ROWS;
+    const half = width / 2;
+    const farRows: Phaser.GameObjects.Image[] = [];
+    const rows = Array.from({ length: count }, (_, row) => {
+      const y = top + gap * row;
+      const affected = WITHERED_ROWS.includes(row);
+      const near = ctx.scene.add.image(left, y, 'herb-row-healthy').setOrigin(0, .5)
+        .setDepth(-58).setName(`herb-garden-row-${row}-west`);
+      const far = ctx.scene.add.image(left + half, y, affected ? 'herb-row-withered' : 'herb-row-healthy')
+        .setOrigin(0, .5).setDepth(-58).setName(`herb-garden-row-${row}-east`);
+      if (affected) farRows.push(far);
+      else far.setFlipX(true);
+      if (row % 2) near.setFlipX(true);
+      return [near, far];
+    });
+
+    let lastTexture: string | undefined;
+    const sync = (quests: StageContext['quests']) => {
+      const step = herbGardenStep(quests);
+      const texture = step !== undefined && step > 1 ? 'herb-row-cleared' : 'herb-row-withered';
+      if (lastTexture === texture) return;
+      lastTexture = texture;
+      for (const row of farRows) row.setTexture(texture);
     };
-    draw();
-    return {
-      sync: () => draw(),
-      destroy: () => { rows.destroy(); },
-    } satisfies MapStage;
+    sync(ctx.quests);
+    return { sync, destroy: () => { for (const row of rows.flat()) row.destroy(); } } satisfies MapStage;
   },
 };
-
-/** 약초 이랑: 흙두둑 위에 포기마다 둥근 잎을 얹는다. `cleared`면 시든 절반이 맨흙과 새싹이다 */
-function drawHerbRows(g: Phaser.GameObjects.Graphics, cleared: boolean): void {
-  const { left, width, top, gap, count, height } = HERB_ROWS;
-  g.clear();
-  for (let r = 0; r < count; r++) {
-    const y = top + r * gap;
-    g.fillStyle(0x6f5a3c, .55).fillRoundedRect(left, y - height / 2, width, height, height / 2);
-    g.fillStyle(0x8a7250, .5).fillRoundedRect(left + 6, y - height / 2 + 4, width - 12, height * .45, height / 4);
-    const withered = WITHERED_ROWS.includes(r);
-    for (let x = left + 40; x < left + width - 20; x += 56) {
-      const half = withered && x > left + width / 2;
-      const wobble = ((x * 13 + r * 7) % 9) - 4;
-      if (half && cleared) {
-        g.fillStyle(0x7fae5a, .9).fillCircle(x + wobble, y - 6, 5);
-        continue;
-      }
-      const leaf = half ? 0xb6a160 : r % 2 ? 0x4f8a45 : 0x5d9a4f;
-      const dark = half ? 0x8c7a45 : 0x3c6d36;
-      g.fillStyle(dark, .9).fillEllipse(x + wobble, y - 4, 40, 22);
-      g.fillStyle(leaf, 1).fillEllipse(x + wobble - 4, y - 10, 30, 18);
-      if (!half && r % 3 === 0) g.fillStyle(0xf3f1e6, 1).fillCircle(x + wobble + 8, y - 16, 4);
-    }
-  }
-}

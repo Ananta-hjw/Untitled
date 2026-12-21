@@ -9,6 +9,7 @@ import { chapterFourNpcs, chapterFourSpawns, chapterFourSpawnsAnyStep, chapterFo
 import { QUESTS, continueMainQuest, markerFor, recordEvent, talkTo } from '../src/story/quests.ts';
 import { QUEST_JOURNAL } from '../src/story/questJournal.ts';
 import { ITEMS } from '../src/items/inventory.ts';
+import { npcSkin } from '../src/world/npcs.ts';
 import { MAPS, findExit, walkable } from '../src/world/maps.ts';
 import { GARDEN_PESTS, OLD_LILY_LAMP, WITHERED_SPOT } from '../src/world/lilyHerbGarden.ts';
 
@@ -81,17 +82,20 @@ test('「흐려진 샘」 전에는 받을 수 없고, 마친 뒤에는 테사�
 
 test('「손등의 흰 꽃」을 처음부터 끝까지 진행할 수 있다', () => {
   const w = walker(allDone);
-  w.talk('tessa');
+  const offer = w.talk('tessa');
+  assert.ok(offer.lines.some(line => line.portrait === 'tessa'));
+  assert.ok(offer.lines.some(line => line.illustration === 'flower-thank-you-letters'));
   assert.equal(flowerLettersStep(w.state), 0);
-  w.talk('mirel');
+  assert.ok(w.talk('mirel').lines.some(line => line.illustration === 'flower-thank-you-letters'));
   assert.equal(flowerLettersStep(w.state), 1);
-  w.talk('lily-abbess');
+  assert.ok(w.talk('lily-abbess').lines.some(line => line.illustration === 'flower-writing-paper'));
   assert.equal(flowerLettersStep(w.state), 2);
-  w.talk('mirel');
+  assert.ok(w.talk('mirel').lines.some(line => line.illustration === 'flower-replies'));
   assert.equal(flowerLettersStep(w.state), 3);
   assert.equal(markerFor('tessa', w.state), 'target');
   const end = w.talk('tessa');
   assert.ok(end.completed);
+  assert.ok(end.lines.some(line => line.illustration === 'flower-mark-letter'));
   assert.equal(flowerLettersStep(w.state), Infinity);
   // 마친 뒤의 평소 대사
   assert.ok(chapterFiveDialogue('tessa', w.state)?.length);
@@ -178,7 +182,7 @@ test('테사는 성읍에서 다른 사람과 대화 자리가 겹치지 않고,
     assert.ok(chapterFiveDialogue('tessa', state)?.length || talkTo('tessa', state), '테사에게 할 말이 있다');
   }
   assert.ok(chapterFiveSideDialogue('tessa', cloudedDone)?.length);
-  assert.equal(TESSA.visualSkin, 'pond-villager-d');
+  assert.equal(npcSkin(TESSA), 'tessa');
 });
 
 test('두 서브의 말에는 숨겨 둔 이름이 나오지 않는다', () => {

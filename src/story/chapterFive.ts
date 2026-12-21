@@ -147,8 +147,7 @@ export function springPromiseDone(state: QuestState): boolean {
 // ---------------------------------------------------------------- 사람
 
 export type HospicePatientId = 'hospice-patient-a' | 'hospice-patient-b' | 'hospice-patient-c' | 'hospice-patient-seated';
-export type ChapterFiveArtNpcId = 'lily-priest' | 'hospice-gatekeeper' | 'white-spring-innkeeper' | 'lily-abbess' | 'hospice-examiner' | HospicePatientId;
-export type ChapterFiveNpcId = ChapterFiveArtNpcId | ChapterFiveSideNpcId;
+export type ChapterFiveNpcId = 'lily-priest' | 'hospice-gatekeeper' | 'white-spring-innkeeper' | 'lily-abbess' | 'hospice-examiner' | HospicePatientId | ChapterFiveSideNpcId;
 
 /** 순례 수레의 늙은 사제 */
 export const LILY_PRIEST: NpcDef = { id: 'lily-priest', name: '순례 사제', role: '백합 수도회의 늙은 사제', x: PRIEST_AT_CART.x, y: PRIEST_AT_CART.y, height: 142, dialogue: 'npc-lily-priest', facing: 'right' };

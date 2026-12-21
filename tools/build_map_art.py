@@ -20,7 +20,7 @@ TILED_MAPS = {
     'pilgrim-road': 1144, 'pond-backwood': 1600, 'west-forest': 1600,
     'east-stream': 1600, 'frost-ridge-road': 1600, 'jaeneomi-station': 1600,
     'messenger-post': 1600, 'blizzard-pass': 1600, 'white-spring-fork': 1600, 'spring-source': 1600,
-    'lily-pilgrim-road': 1600, 'white-spring-town': 1600, 'white-spring-hospice': 1600,
+    'lily-pilgrim-road': 1600, 'white-spring-town': 1600, 'white-spring-hospice': 1600, 'lily-herb-garden': 1600,
 }
 SINGLE_MAPS = {'willow-field'}
 EXPECTED_GROUND_SIZES = {
@@ -34,6 +34,7 @@ EXPECTED_GROUND_SIZES = {
     'lily-pilgrim-road': (3432, 2288),
     'white-spring-town': (3432, 2288),
     'white-spring-hospice': (3432, 2288),
+    'lily-herb-garden': (3432, 2288),
 }
 
 

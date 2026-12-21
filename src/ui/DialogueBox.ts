@@ -68,7 +68,9 @@ import kayaPortrait from '../assets/characters/kaya/dialogue-768.webp?url';
 import odelPortrait from '../assets/characters/odel/dialogue-768.webp?url';
 import renPortrait from '../assets/characters/ren/dialogue-768.webp?url';
 
-import type { ChapterFiveArtNpcId } from '../story/chapterFive';
+import { FLOWER_LETTER_ART, preloadFlowerLetterArt } from '../world/flowerLetterArt';
+import tessaPortrait from '../assets/characters/tessa/dialogue-768.webp?url';
+import type { ChapterFiveNpcId } from '../story/chapterFive';
 import hospiceExaminerPortrait from '../assets/characters/hospice-examiner/dialogue-768.webp?url';
 import hospiceGatekeeperPortrait from '../assets/characters/hospice-gatekeeper/dialogue-768.webp?url';
 import hospicePatientAPortrait from '../assets/characters/hospice-patient-a/dialogue-768.webp?url';
@@ -80,6 +82,7 @@ import lilyPriestPortrait from '../assets/characters/lily-priest/dialogue-768.we
 import whiteSpringInnkeeperPortrait from '../assets/characters/white-spring-innkeeper/dialogue-768.webp?url';
 
 const WHITE_SPRING_PORTRAITS = {
+  tessa: { key: 'portrait-tessa', url: tessaPortrait },
   'hospice-examiner': { key: 'portrait-hospice-examiner', url: hospiceExaminerPortrait },
   'hospice-gatekeeper': { key: 'portrait-hospice-gatekeeper', url: hospiceGatekeeperPortrait },
   'hospice-patient-a': { key: 'portrait-hospice-patient-a', url: hospicePatientAPortrait },
@@ -89,7 +92,7 @@ const WHITE_SPRING_PORTRAITS = {
   'lily-abbess': { key: 'portrait-lily-abbess', url: lilyAbbessPortrait },
   'lily-priest': { key: 'portrait-lily-priest', url: lilyPriestPortrait },
   'white-spring-innkeeper': { key: 'portrait-white-spring-innkeeper', url: whiteSpringInnkeeperPortrait },
-} satisfies Record<ChapterFiveArtNpcId, { key: string; url: string }>;
+} satisfies Record<ChapterFiveNpcId, { key: string; url: string }>;
 
 const PORTRAITS: Record<Portrait, { key: string; url: string }> = {
   ...WHITE_SPRING_PORTRAITS,
@@ -149,7 +152,7 @@ const PORTRAITS: Record<Portrait, { key: string; url: string }> = {
 };
 /** 초당 나오는 글자 수 (38자는 읽기 전에 지나가서 조금 늦췄다) */
 const CHARS_PER_SECOND = 28;
-const QUEST_ILLUSTRATIONS = { ...WILLOW_QUEST_ART, ...CHAPTER_FOUR_SIDE_ART };
+const QUEST_ILLUSTRATIONS = { ...WILLOW_QUEST_ART, ...CHAPTER_FOUR_SIDE_ART, ...FLOWER_LETTER_ART };
 const PANEL_HEIGHT = 168;
 const MARGIN = 22;
 const PORTRAIT_HEIGHT = 360;
@@ -157,6 +160,7 @@ const PORTRAIT_WIDTH = 220;
 
 export function preloadDialogue(scene: Phaser.Scene, map: MapId): void {
   preloadChapterFourSideArt(scene, map);
+  preloadFlowerLetterArt(scene, map);
   const whiteSpringMap = map === 'lily-pilgrim-road' || map === 'white-spring-town' || map === 'white-spring-hospice' || map === 'spring-source';
   for (const [id, { key, url }] of Object.entries(PORTRAITS)) {
     if (Object.hasOwn(WHITE_SPRING_PORTRAITS, id) && !whiteSpringMap) continue;

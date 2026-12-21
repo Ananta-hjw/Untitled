@@ -48,6 +48,8 @@ import fisherDaughterUrl from '../assets/characters/fisher-daughter/testimony.we
 import fisherDaughterData from '../assets/characters/fisher-daughter/testimony-frames.json';
 import seatedPatientUrl from '../assets/characters/hospice-patient-seated/seated-rest.webp?url';
 import seatedPatient from '../assets/characters/hospice-patient-seated/seated-rest-frames.json';
+import mirelLettersUrl from '../assets/characters/mirel/read-letters.webp?url';
+import mirelLetters from '../assets/characters/mirel/read-letters-frames.json';
 import mirelTreatUrl from '../assets/chapter4/mirel/treat-patient.webp?url';
 import mirelTreat from '../assets/chapter4/mirel/treat-patient-frames.json';
 import magdaTreatmentUrl from '../assets/characters/magda/tend-patient.webp?url';
@@ -361,6 +363,7 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
   },
   // 5장 메인 1: 치유원 마당에서 앉은 환자에게 손을 얹는 미렐 (무릎을 꿇고 오른쪽을 본다)
   mirel: {
+    ...measuredPoses('npc-mirel-read-letters', mirelLettersUrl, mirelLetters.frames),
     'treat-patient': { key: 'npc-mirel-treat', url: mirelTreatUrl, frames: mirelTreat.frames,
       fps: 1.5, bodyHeight: mirelTreat.frames[0]!.bodyHeight, onTalk: 'keep', loop: true, deferred: true, activity: '치료 중' },
   },
