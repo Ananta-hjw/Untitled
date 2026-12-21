@@ -1,3 +1,4 @@
+import type { QuestDef } from '../../../story/quests.ts';
 import type { SaveStorage } from '../../../entities/saveData.ts';
 import type { StatBlock } from '../../../entities/attributes.ts';
 import { CHARACTER_SAVE_KEY, newCharacter, parseCharacter, serializeCharacter, type CharacterData } from '../../../entities/characterData.ts';
@@ -31,7 +32,7 @@ export interface GearRewardResult {
 export type PromoteRefusal = 'gold' | 'material';
 
 /** 퀘스트 보상으로 물약 병이 받는 것 (`QuestDef.rewardFlask`) */
-export interface FlaskReward { refill?: boolean; charges?: number; heal?: number; subject?: string }
+export type FlaskReward = NonNullable<QuestDef['rewardFlask']>;
 
 /**
  * 가진 것: 골드와 가방(소모품·재료), 회복 물약 병, 분배한 능력치와 장비(캐릭터 저장), 재사용 시간과 저장.

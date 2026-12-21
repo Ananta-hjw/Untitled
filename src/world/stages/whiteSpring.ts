@@ -9,6 +9,10 @@ import townHallUrl from '../../assets/maps/white-spring-town/objects/town-hall.w
 import townHouseAUrl from '../../assets/maps/white-spring-town/objects/town-house-a.webp?url';
 import townHouseBUrl from '../../assets/maps/white-spring-town/objects/town-house-b.webp?url';
 import fireUrl from '../../assets/maps/pond-village/odel-campfire.webp?url';
+import basinCloudedUrl from '../../assets/maps/white-spring-hospice/objects/spring-basin-clouded.webp?url';
+import basinClearUrl from '../../assets/maps/white-spring-hospice/objects/spring-basin-clear.webp?url';
+import cornerPatientUrl from '../../assets/maps/white-spring-hospice/objects/corner-bed-patient.webp?url';
+import healingHerbUrl from '../../assets/chapter5/white-spring/healing-herb.webp?url';
 import healingArtUrl from '../../assets/chapter4/mirel/healing-effects.webp?url';
 import healingAtlas from '../../assets/chapter4/mirel/healing-effects-frames.json';
 import { MIREL_SUPPORT_ART, preloadBossEffect } from '../../combat/bossEffectArt';
@@ -16,7 +20,7 @@ import { preloadNpcs } from '../../entities/Npc';
 import type { StageContext } from '../../scenes/game/GameContext';
 import {
   CHAPTER_FIVE_CAST, CHAPTER_FIVE_PEOPLE, chapterFiveNpcs, cloudedSpringDone, cloudedSpringStep, hospiceOpen, lilyRoadOpen,
-  mirelTreating, pilgrimCartStands, springOpen,
+  mirelTreating, pilgrimCartStands, springOpen, springPromiseStep,
 } from '../../story/chapterFive';
 import { preloadSpringSourceArt, SpringSourceArt } from '../springSourceArt';
 import { FLOWER_LETTERS_QUEST, herbGardenOpen, herbGardenStep } from '../../story/chapterFiveSides';
@@ -29,7 +33,7 @@ import oldLilyLampUrl from '../../assets/maps/lily-herb-garden/objects/old-lily-
 import { PILGRIM_CART, pilgrimCartFootprint } from '../lilyPilgrimRoad';
 import { TOWN_INN_FIRE } from '../whiteSpringTown';
 import { FIRE, placeFire } from './blizzardPass';
-import { CLOUDED_BASIN, MIREL_TREATING, TREATED_PATIENT, WHITE_SPRING_FILES, whiteSpringTexture } from '../whiteSpringHospice';
+import { CLOUDED_BASIN, CORNER_BED, COURTYARD_BED_WIDTH, MIREL_TREATING, TREATED_PATIENT, WHITE_SPRING_FILES, whiteSpringTexture } from '../whiteSpringHospice';
 import type { WhiteSpringPropId } from '../villageLayout';
 import { loadStageImage, placeCart } from './frostRidge';
 import type { MapStage, StageDefinition } from './MapStage';
@@ -122,28 +126,19 @@ export const WHITE_SPRING_TOWN_STAGE: StageDefinition = {
   },
 };
 
-/** 흐려진(또는 맑아진) 샘물 대야: 돌 테두리 안의 물 */
-function drawBasin(g: Phaser.GameObjects.Graphics, clear: boolean): void {
-  const { x, y } = CLOUDED_BASIN;
-  g.clear();
-  g.fillStyle(0x000000, .18).fillEllipse(x, y + 6, 104, 34);
-  g.fillStyle(0x9a958a, 1).fillEllipse(x, y - 8, 96, 40);
-  g.fillStyle(0xc9c3b4, 1).fillEllipse(x, y - 12, 88, 32);
-  g.fillStyle(clear ? 0x9fd8ef : 0xc7c9bd, 1).fillEllipse(x, y - 13, 70, 22);
-  if (!clear) {
-    // 뿌연 물에 떠 있는 금빛 꽃가루와 바닥의 검은 뿌리털
-    g.fillStyle(0xe6c35a, .8).fillCircle(x - 14, y - 16, 2.5).fillCircle(x + 9, y - 11, 2).fillCircle(x + 20, y - 17, 2);
-    g.lineStyle(1.5, 0x2c2a26, .55).lineBetween(x - 20, y - 9, x - 4, y - 13).lineBetween(x - 4, y - 13, x + 8, y - 8);
-  } else {
-    g.fillStyle(0xffffff, .7).fillEllipse(x - 12, y - 16, 18, 4);
-  }
-}
+const HOSPICE_STORY_ART = {
+  'hospice-basin-clouded': basinCloudedUrl,
+  'hospice-basin-clear': basinClearUrl,
+  'hospice-corner-patient': cornerPatientUrl,
+  'white-spring-healing-herb': healingHerbUrl,
+};
 
 /** 치유원 마당: 치유원 건물과 마당 침상(맵 소품, 여기서 불러 둔다), 사람들, 미렐의 손끝에 번지는 흰 빛 */
 export const WHITE_SPRING_HOSPICE_STAGE: StageDefinition = {
   id: 'white-spring-hospice',
   preload(scene) {
     loadStageImage(scene, HOSPICE_HEALING_ART, healingArtUrl);
+    for (const [key, url] of Object.entries(HOSPICE_STORY_ART)) loadStageImage(scene, key, url);
     for (const [id, file] of Object.entries(WHITE_SPRING_FILES) as Array<[WhiteSpringPropId, string]>) {
       loadStageImage(scene, whiteSpringTexture(id), whiteSpringUrls[`../../assets/chapter4/white-spring/${file}.webp`]!);
     }
@@ -158,19 +153,28 @@ export const WHITE_SPRING_HOSPICE_STAGE: StageDefinition = {
     const glow = ctx.scene.add.image((TREATED_PATIENT.x * 2 + MIREL_TREATING.x) / 3, TREATED_PATIENT.y - 65,
       HOSPICE_HEALING_ART, 'heal-0').setDisplaySize(130, 130).setDepth(TREATED_PATIENT.y + 2).setName('mirel-healing-glow');
     // 약초실 앞 샘물 대야 (메인 2부터): 맑아지기 전에는 뿌옇다.
-    const basin = ctx.scene.add.graphics().setDepth(CLOUDED_BASIN.y).setName('clouded-basin');
+    const basin = ctx.scene.add.image(CLOUDED_BASIN.x, CLOUDED_BASIN.y, 'hospice-basin-clouded')
+      .setOrigin(.5, .84).setDepth(CLOUDED_BASIN.y).setName('clouded-basin');
+    basin.setScale(104 / basin.width);
+    const cornerPatient = ctx.scene.add.image(CORNER_BED.x, CORNER_BED.y, 'hospice-corner-patient')
+      .setOrigin(.5, 1).setDepth(CORNER_BED.y + .1).setName('hospice-corner-patient');
+    cornerPatient.setScale(COURTYARD_BED_WIDTH / cornerPatient.width);
     let basinState: 'none' | 'clouded' | 'clear' | undefined;
     const syncBasin = () => {
       const state = cloudedSpringStep(ctx.quests) === undefined ? 'none' : cloudedSpringDone(ctx.quests) ? 'clear' : 'clouded';
       if (state === basinState) return;
       basinState = state;
-      if (state === 'none') basin.clear();
-      else drawBasin(basin, state === 'clear');
+      basin.setVisible(state !== 'none');
+      if (state !== 'none') basin.setTexture(state === 'clear' ? 'hospice-basin-clear' : 'hospice-basin-clouded');
       ctx.setObstacles(state === 'none' ? [] : [{ x: CLOUDED_BASIN.x, y: CLOUDED_BASIN.y - 8, rx: 48, ry: 20 }]);
     };
-    syncBasin();
+    const syncProps = () => {
+      syncBasin();
+      cornerPatient.setVisible(springPromiseStep(ctx.quests) !== undefined);
+    };
+    syncProps();
     return {
-      sync: () => { syncChapterFivePeople(ctx); syncBasin(); },
+      sync: () => { syncChapterFivePeople(ctx); syncProps(); },
       dialoguePoses({ npc, result }) {
         // 연못골 편지를 만나는 줄에서 손을 멈추고, 대화가 끝나면 기본 자세로 돌아간다.
         if (npc !== 'mirel' || result?.progressed?.id !== FLOWER_LETTERS_QUEST || result.state[FLOWER_LETTERS_QUEST]?.step !== 1) return;
@@ -184,7 +188,7 @@ export const WHITE_SPRING_HOSPICE_STAGE: StageDefinition = {
         if (glow.visible) glow.setFrame(healingAtlas.frames[Math.floor(now / 360) % healingAtlas.frames.length]!.name)
           .setAlpha(0.74 + 0.23 * Math.sin(now / 380));
       },
-      destroy: () => { glow.destroy(); basin.destroy(); },
+      destroy: () => { glow.destroy(); basin.destroy(); cornerPatient.destroy(); },
     } satisfies MapStage;
   },
 };

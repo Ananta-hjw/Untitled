@@ -1,3 +1,4 @@
+import { iconKey } from './icons';
 import orsaPortrait from '../assets/characters/orsa/dialogue-768.webp?url';
 import hannaPortrait from '../assets/characters/hanna/dialogue-768.webp?url';
 import pioPortrait from '../assets/characters/pio/dialogue-768.webp?url';
@@ -152,7 +153,12 @@ const PORTRAITS: Record<Portrait, { key: string; url: string }> = {
 };
 /** 초당 나오는 글자 수 (38자는 읽기 전에 지나가서 조금 늦췄다) */
 const CHARS_PER_SECOND = 28;
-const QUEST_ILLUSTRATIONS = { ...WILLOW_QUEST_ART, ...CHAPTER_FOUR_SIDE_ART, ...FLOWER_LETTER_ART };
+const QUEST_ILLUSTRATIONS = {
+  ...WILLOW_QUEST_ART,
+  ...CHAPTER_FOUR_SIDE_ART,
+  ...FLOWER_LETTER_ART,
+  'pilgrim-cart-pass': { key: iconKey('items', 'pilgrim-cart-pass') },
+};
 const PANEL_HEIGHT = 168;
 const MARGIN = 22;
 const PORTRAIT_HEIGHT = 360;

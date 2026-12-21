@@ -27,6 +27,7 @@ export const ABBESS_SPOT: Point = { x: 1250, y: 1180 };
 /** 미렐을 기다리는 줄 (서 있는 순례자들) */
 export const PATIENT_LINE: readonly Point[] = [{ x: 1220, y: 1500 }, { x: 1060, y: 1560 }, { x: 900, y: 1620 }];
 /** 마당 침상 (동쪽) */
+export const COURTYARD_BED_WIDTH = 200;
 export const COURTYARD_BEDS: readonly Point[] = [
   { x: 2450, y: 1250 }, { x: 2820, y: 1250 }, { x: 2450, y: 1620 }, { x: 2820, y: 1620 },
 ];
@@ -70,7 +71,7 @@ const INFIRMARY_WALL: Obstacle = {
 
 const PROPS: VillageProp[] = [
   prop('white-spring-infirmary', INFIRMARY.x, INFIRMARY.y, INFIRMARY.width, undefined, '하얀 샘 치유원'),
-  ...COURTYARD_BEDS.map(b => prop('white-spring-bed', b.x, b.y, 200, { rx: 86, ry: 34 })),
+  ...COURTYARD_BEDS.map(b => prop('white-spring-bed', b.x, b.y, COURTYARD_BED_WIDTH, { rx: 86, ry: 34 })),
   prop('white-spring-bedside-table', 2630, 1230, 90, { rx: 30, ry: 14 }),
   prop('white-spring-privacy-screen', 2630, 1560, 150, { rx: 58, ry: 14 }),
   prop('white-spring-linen-basket', 2250, 1420, 90, { rx: 32, ry: 14 }),

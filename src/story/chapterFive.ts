@@ -175,7 +175,7 @@ const SEATED_PATIENT: NpcDef = {
 /** 5장 사람들의 그림을 미리 불러 둘 때 쓰는 목록 (앉은 자세처럼 늦게 부르는 이야기 자세까지 담는다) */
 export const CHAPTER_FIVE_CAST: readonly NpcDef[] = [
   LILY_PRIEST, HOSPICE_GATEKEEPER, WHITE_SPRING_INNKEEPER, LILY_ABBESS, HOSPICE_EXAMINER, MIREL, { ...MIREL, storyAction: 'treat-patient' },
-  ...PATIENTS_IN_LINE, SEATED_PATIENT, ...CHAPTER_FIVE_SIDE_CAST,
+  { ...MIREL, storyAction: 'spring-rest' }, ...PATIENTS_IN_LINE, SEATED_PATIENT, ...CHAPTER_FIVE_SIDE_CAST,
 ];
 /** 이 모듈이 자리를 정하는 사람 */
 export const CHAPTER_FIVE_PEOPLE: ReadonlySet<string> = new Set(CHAPTER_FIVE_CAST.map(d => d.id));
@@ -202,7 +202,7 @@ export function chapterFiveNpcs(state: QuestState, map: MapId): NpcDef[] | undef
   // 백합 약초밭 (서브 2): 사람이 없다.
   if (map === 'lily-herb-garden') return [];
   // 샘의 근원: 수련 어미가 쓰러진 뒤 미렐이 샘가에 무릎을 꿇고 숨을 고른다(단계 8).
-  if (map === 'spring-source') return springAt(state, 8) ? [at({ ...MIREL, storyAction: 'treat-patient' }, MIREL_AT_SPRING, 'right')] : [];
+  if (map === 'spring-source') return springAt(state, 8) ? [at({ ...MIREL, storyAction: 'spring-rest' }, MIREL_AT_SPRING, 'right')] : [];
   if (map === 'white-spring-town') {
     const people = [{ ...HOSPICE_GATEKEEPER }, { ...WHITE_SPRING_INNKEEPER }];
     // 사제는 시온보다 먼저 성읍에 들어와 광장 우물가에서 쉰다.
