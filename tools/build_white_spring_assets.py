@@ -51,6 +51,9 @@ def main():
         'maps/lily-pilgrim-road/objects/pilgrim-cart',
         'maps/white-spring-town/objects/pilgrim-inn',
         'maps/white-spring-town/objects/pilgrim-outfitter',
+        'maps/white-spring-town/objects/town-hall',
+        'maps/white-spring-town/objects/town-house-a',
+        'maps/white-spring-town/objects/town-house-b',
     ):
         source = ASSETS / f'{relative}.png'
         encode(source, source.with_suffix('.webp'))

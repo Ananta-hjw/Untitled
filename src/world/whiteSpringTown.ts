@@ -2,14 +2,13 @@ import { ferryTexture } from './ferryVillage.ts';
 import type { GameMap, Point } from './maps.ts';
 import type { Obstacle } from './obstacles.ts';
 import type { VillageProp, WillowObjectId } from './villageLayout.ts';
-import { willowTexture } from './willowVillage.ts';
 
 /**
  * 하얀 샘 성읍 (5장, docs/story-chapter5.md).
  * 치유원을 둘러싸고 선 교단의 성읍. 서문으로 백합 순례길이 들어오고, 북쪽 끝의 치유원 문(문지기)으로
  * 치유원 마당(white-spring-hospice)에 오른다. 동문 밖은 수도회 약초밭(lily-herb-garden, 5장 서브 2)이다.
- * 바닥과 순례자 여관·용품점은 전용 그림을 쓰고,
- * 관청과 집은 버들목 그림, 우물과 등잔 기둥은 물안개 나루 그림을 빌린다. 순례자 여관 앞의 여관 주인에게서 쉬어 간다.
+ * 바닥과 건물 다섯 채(순례자 여관·순례 용품점·성읍 관청·민가 둘)는 전용 그림을 쓰고,
+ * 우물과 등잔 기둥은 물안개 나루 그림을 빌린다. 순례자 여관 앞의 여관 주인에게서 쉬어 간다.
  * 이 파일은 Phaser를 쓰지 않아 tools/maps.test.mjs가 직접 불러 검사한다.
  */
 
@@ -33,19 +32,19 @@ export const MIREL_AT_TOWN_GATE: Point = { x: 480, y: 1250 };
 export const TOWN_GATE_DUSK: Point = { x: 330, y: 1330 };
 
 const ASPECT: Partial<Record<WillowObjectId, number>> = {
-  'willow-station': 680 / 1024, 'willow-inn': 755 / 1024, 'willow-store': 742 / 1024,
-  'willow-dona-house': 745 / 1024, 'willow-house': 736 / 1024,
+  'willow-station': 826 / 959, 'willow-inn': 1000 / 960, 'willow-store': 979 / 833,
+  'willow-dona-house': 866 / 819, 'willow-house': 900 / 822,
 };
 
-interface TownBuilding { id: WillowObjectId; label: string; x: number; y: number; width: number; texture?: string }
+interface TownBuilding { id: WillowObjectId; label: string; x: number; y: number; width: number; texture: string }
 
 /** 건물 (그림 아래 가운데가 땅에 닿는 곳) */
 export const TOWN_BUILDINGS: readonly TownBuilding[] = [
   { id: 'willow-inn', texture: 'white-spring-pilgrim-inn', label: '순례자 여관', x: 960, y: 1000, width: 700 },
   { id: 'willow-store', texture: 'white-spring-pilgrim-outfitter', label: '순례 용품점', x: 2500, y: 1000, width: 620 },
-  { id: 'willow-station', label: '성읍 관청', x: 2750, y: 2050, width: 760 },
-  { id: 'willow-dona-house', label: '', x: 1050, y: 2060, width: 540 },
-  { id: 'willow-house', label: '', x: 1900, y: 2110, width: 430 },
+  { id: 'willow-station', texture: 'white-spring-town-hall', label: '성읍 관청', x: 2750, y: 2050, width: 760 },
+  { id: 'willow-dona-house', texture: 'white-spring-town-house-a', label: '', x: 1050, y: 2060, width: 540 },
+  { id: 'willow-house', texture: 'white-spring-town-house-b', label: '', x: 1900, y: 2110, width: 430 },
 ];
 
 const FRONT = 6;
@@ -60,7 +59,7 @@ const tree = (frame: 'oak' | 'pine', x: number, y: number, width: number): Villa
 
 const PROPS: VillageProp[] = [
   ...TOWN_BUILDINGS.map((b): VillageProp => ({
-    frame: b.id, texture: b.texture ?? willowTexture(b.id), x: b.x, y: b.y, width: b.width, ...(b.label ? { label: b.label } : {}),
+    frame: b.id, texture: b.texture, x: b.x, y: b.y, width: b.width, ...(b.label ? { label: b.label } : {}),
   })),
   { frame: 'well', texture: ferryTexture('well'), x: TOWN_WELL.x, y: TOWN_WELL.y, width: 170, footprint: { rx: 66, ry: 28 } },
   { frame: 'lamp-post', texture: ferryTexture('lamp-post'), x: 1560, y: 600, width: 60, footprint: { rx: 12, ry: 8 } },

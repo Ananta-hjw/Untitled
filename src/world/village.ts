@@ -19,6 +19,7 @@ import { preloadWillowVillage } from './willowArt';
 import ground from '../assets/village/ground.webp?url';
 import buildings from '../assets/village/rowen/buildings.webp?url';
 import buildingFrames from '../assets/village/rowen/buildings.json';
+import rowenFirstWellUrl from '../assets/village/rowen/first-well.webp?url';
 import props from '../assets/village/props.png?url';
 import frames from '../assets/village/frames.json';
 import { WalkArea } from './walkArea';
@@ -26,6 +27,7 @@ import { addGroundImage, drawFieldArt, hasCustomMapArt, mapArtKey, preloadMapArt
 import { drawInterior } from './interiorArt';
 import { mapObstacles, mapPolygon, type GameMap } from './maps';
 import { ROWEN_SHORTCUT_PROP } from './rowenShortcut';
+import { ROWEN_FIRST_WELL_TEXTURE } from './villageLayout';
 
 const FONT = 'system-ui, "Noto Sans KR", sans-serif';
 const shortcutUrls = import.meta.glob<string>('../assets/maps/rowen-shortcut/*.webp', {
@@ -78,6 +80,9 @@ export function preloadVillage(scene: Phaser.Scene, map: GameMap): void {
     if (!scene.textures.exists(PILGRIM_WALL_A_TEXTURE)) scene.load.image(PILGRIM_WALL_A_TEXTURE, pilgrimWallAUrl);
     if (!scene.textures.exists(PILGRIM_WALL_B_TEXTURE)) scene.load.image(PILGRIM_WALL_B_TEXTURE, pilgrimWallBUrl);
     if (!scene.textures.exists(PILGRIM_REMNANT_TEXTURE)) scene.load.image(PILGRIM_REMNANT_TEXTURE, pilgrimRemnantUrl);
+  }
+  if (map.id === 'village-north' && !scene.textures.exists(ROWEN_FIRST_WELL_TEXTURE)) {
+    scene.load.image(ROWEN_FIRST_WELL_TEXTURE, rowenFirstWellUrl);
   }
   if (map.indoorThreshold && map.props.length) preloadFerryInterior(scene, map.props);
   if (perimeterPieces(map.id).length && !scene.textures.exists(PERIMETER_TEXTURE)) scene.load.image(PERIMETER_TEXTURE, perimeter);
