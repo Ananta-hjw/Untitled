@@ -52,6 +52,9 @@ export class Hud {
   private hpGhostTween?: Phaser.Tweens.Tween;
   private hpShakeTween?: Phaser.Tweens.Tween;
   private hpFlashTween?: Phaser.Tweens.Tween;
+  private hpBarQueued = false;
+  private lastStyleFillW = -1;
+  private lastSlowAmount = -1;
   private readonly badge: Phaser.GameObjects.Text;
   private readonly xpBar: Phaser.GameObjects.Graphics;
   private readonly xpText: Phaser.GameObjects.Text;
@@ -307,10 +310,12 @@ export class Hud {
     this.calloutActive = text;
     this.scene.tweens.killTweensOf(box);
     const maxWrap = Math.max(260, Math.min(760, this.viewWidth - 120));
-    label.setWordWrapWidth(maxWrap, true);
-    label.setColor(style?.color ?? '#f6eddd');
-    label.setStroke(style?.stroke ?? '#160f09', 5);
-    label.setText(text);
+    const nextColor = style?.color ?? '#f6eddd';
+    const nextStroke = style?.stroke ?? '#160f09';
+    if (label.style.wordWrapWidth !== maxWrap) label.setWordWrapWidth(maxWrap, true);
+    if (label.style.color !== nextColor) label.setColor(nextColor);
+    if (label.style.stroke !== nextStroke || label.style.strokeThickness !== 5) label.setStroke(nextStroke, 5);
+    if (label.text !== text) label.setText(text);
 
     const w = Math.max(180, Math.ceil(label.width + 52));
     const h = Math.max(46, Math.ceil(label.height + 22));
@@ -361,10 +366,10 @@ export class Hud {
     this.scene.tweens.killTweensOf(banner);
 
     const heavy = !!info.heavy;
-    this.parryTitle
-      .setFontSize(heavy ? '25px' : '22px')
-      .setColor(info.titleColor)
-      .setText(info.title);
+    const nextFontSize = heavy ? '25px' : '22px';
+    if (this.parryTitle.style.fontSize !== nextFontSize) this.parryTitle.setFontSize(nextFontSize);
+    if (this.parryTitle.style.color !== info.titleColor) this.parryTitle.setColor(info.titleColor);
+    if (this.parryTitle.text !== info.title) this.parryTitle.setText(info.title);
 
     const subParts: string[] = [];
     if (info.absorb && info.absorb.tier > 0) {
@@ -381,7 +386,10 @@ export class Hud {
     }
     const hasSub = subParts.length > 0;
     const subColor = info.absorb?.textColor ?? info.chips?.[0]?.color ?? '#d9ecff';
-    this.parrySub.setVisible(hasSub).setColor(subColor).setText(subParts.join('  ·  '));
+    const subText = subParts.join('  ·  ');
+    if (this.parrySub.style.color !== subColor) this.parrySub.setColor(subColor);
+    if (this.parrySub.text !== subText) this.parrySub.setText(subText);
+    this.parrySub.setVisible(hasSub);
     this.parryTitle.setY(hasSub ? -11 : 0);
     this.parrySub.setY(14);
 
@@ -470,7 +478,10 @@ export class Hud {
     const full = info.tier >= info.maxTier;
     const mult = `${info.damageScale.toFixed(info.damageScale % 1 === 0 ? 0 : 2).replace(/0$/, '')}×`;
     const suffix = full ? ` · ${mult} 발도` : ` · ${mult}`;
-    this.absorbLabel.setColor(full ? '#fff28c' : info.textColor).setText(`${info.name}${suffix}`);
+    const nextAbsorbColor = full ? '#fff28c' : info.textColor;
+    const nextAbsorbText = `${info.name}${suffix}`;
+    if (this.absorbLabel.style.color !== nextAbsorbColor) this.absorbLabel.setColor(nextAbsorbColor);
+    if (this.absorbLabel.text !== nextAbsorbText) this.absorbLabel.setText(nextAbsorbText);
 
     const step = info.maxTier > 4 ? 11 : 14;
     const pipsW = info.maxTier * step + 4;
@@ -538,8 +549,11 @@ export class Hud {
     const color = accent === 'counter' ? '#bde6ff' : count >= 10 ? '#e86a58' : count >= 5 ? '#e6c26e' : '#e6e2d6';
     const stroke = '#090b12';
     this.positionCombo();
-    label.setColor(color).setStroke(stroke, 4);
-    label.setText(`${count} 연격`).setVisible(true).setAlpha(1).setScale(1.18);
+    if (label.style.color !== color) label.setColor(color);
+    if (label.style.stroke !== stroke || label.style.strokeThickness !== 4) label.setStroke(stroke, 4);
+    const nextComboText = `${count} 연격`;
+    if (label.text !== nextComboText) label.setText(nextComboText);
+    label.setVisible(true).setAlpha(1).setScale(1.18);
     this.scene.tweens.add({
       targets: label,
       scale: 1,
@@ -617,21 +631,25 @@ export class Hud {
         new Phaser.Math.Vector2(10, -4),
       ], true);
     }
-    // 하단 스타일 게이지 바(각진 직선 바)
+    // 하단 스타일 게이지 바(각진 직선 바 — 너비나 랭크가 바뀔 때만 다시 그린다)
     const barX = 48;
     const barY = 9;
     const barW = Math.max(60, this.styleBoxWidth - 60);
     const barH = 4;
-    const bg = this.styleBar.clear();
-    bg.fillStyle(0x161c28, 0.92).fillRect(barX, barY, barW, barH);
     const fillW = Math.max(2, Math.round(barW * Math.max(0, Math.min(1, progress))));
-    bg.fillStyle(meta.accent, 0.96).fillRect(barX, barY, fillW, barH);
+    if (changed || fillW !== this.lastStyleFillW) {
+      this.lastStyleFillW = fillW;
+      const bg = this.styleBar.clear();
+      bg.fillStyle(0x161c28, 0.92).fillRect(barX, barY, barW, barH);
+      bg.fillStyle(meta.accent, 0.96).fillRect(barX, barY, fillW, barH);
+    }
 
-    if (!box.visible || box.alpha < 1) {
+    const wasHidden = !box.visible;
+    if (wasHidden || box.alpha < 1) {
       this.scene.tweens.killTweensOf(box);
       box.setVisible(true).setAlpha(1);
     }
-    if (this.comboText.visible) this.positionCombo();
+    if ((changed || wasHidden) && this.comboText.visible) this.positionCombo();
     if (rankedUp || changed) {
       this.scene.tweens.killTweensOf(box);
       box.setScale(rankedUp ? 1.2 : 1.06);
@@ -672,9 +690,12 @@ export class Hud {
 
   /** amount: 0이면 꺼짐, 1이면 가장 진한 느린 화면 효과 */
   setSlowMotion(amount: number): void {
-    const visible = amount > 0.01;
+    const q = amount > 0.01 ? Math.round(amount * 100) / 100 : 0;
+    if (q === this.lastSlowAmount) return;
+    this.lastSlowAmount = q;
+    const visible = q > 0;
     this.slowTint.setVisible(visible);
-    if (visible) this.slowTint.setAlpha(0.16 * amount);
+    if (visible) this.slowTint.setAlpha(0.16 * q);
   }
 
   /**
@@ -780,11 +801,11 @@ export class Hud {
         ease: 'Cubic.easeOut',
         onUpdate: () => {
           this.hpGhostRatio = proxy.ghost;
-          this.renderHpBar();
+          this.queueHpBarRender();
         },
         onComplete: () => {
           this.hpGhostRatio = ratio;
-          this.renderHpBar();
+          this.queueHpBarRender();
         },
       });
       // 불완전 막기(내상 증가)가 아닌 직접 피격으로 체력이 깎이면 체력바 흔들림 + 붉은 테두리 번쩍임을 준다.
@@ -800,11 +821,11 @@ export class Hud {
           onUpdate: () => {
             const p = shakeProxy.t;
             this.hpShakeX = Math.round(Math.sin(p * Math.PI * 5) * amp * (1 - p));
-            this.renderHpBar();
+            this.queueHpBarRender();
           },
           onComplete: () => {
             this.hpShakeX = 0;
-            this.renderHpBar();
+            this.queueHpBarRender();
           },
         });
         this.hpFlashTween?.stop();
@@ -817,11 +838,11 @@ export class Hud {
           ease: 'Quad.easeOut',
           onUpdate: () => {
             this.hpFlashAlpha = flashProxy.a;
-            this.renderHpBar();
+            this.queueHpBarRender();
           },
           onComplete: () => {
             this.hpFlashAlpha = 0;
-            this.renderHpBar();
+            this.queueHpBarRender();
           },
         });
       }
@@ -832,7 +853,18 @@ export class Hud {
 
     this.renderHpBar();
     const suffix = [herb > 0 ? `약초 +${herb}` : '', internal > 0 ? `내상 ${internal}` : ''].filter(Boolean).join(' · ');
-    this.hpText.setText(suffix ? `HP ${hp} / ${maxHp}  ${suffix}` : `HP ${hp} / ${maxHp}`);
+    const nextHpText = suffix ? `HP ${hp} / ${maxHp}  ${suffix}` : `HP ${hp} / ${maxHp}`;
+    if (this.hpText.text !== nextHpText) this.hpText.setText(nextHpText);
+  }
+
+  /** 동시에 도는 체력바 트윈(잔상·흔들림·번쩍임)을 한 프레임에 한 번만 그리도록 모은다. */
+  private queueHpBarRender(): void {
+    if (this.hpBarQueued) return;
+    this.hpBarQueued = true;
+    this.scene.events.once(Phaser.Scenes.Events.POST_UPDATE, () => {
+      this.hpBarQueued = false;
+      this.renderHpBar();
+    });
   }
 
   private renderHpBar(): void {

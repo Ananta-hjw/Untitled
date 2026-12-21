@@ -133,8 +133,10 @@ export class HoldoutGuide {
     const alpha = Math.min(1, t / DIRECTIVE_IN_MS, (DIRECTIVE_MS - t) / DIRECTIVE_OUT_MS);
     const width = this.scene.scale.gameSize.width;
     const y = DIRECTIVE_Y;
+    const wrapW = Math.min(820, width - 80);
     this.title.setVisible(true).setPosition(width / 2, y).setAlpha(alpha).setScale(1 + 0.08 * Math.max(0, 1 - t / DIRECTIVE_IN_MS));
-    this.detail.setVisible(true).setPosition(width / 2, y + 26).setAlpha(alpha).setWordWrapWidth(Math.min(820, width - 80));
+    if (this.detail.style.wordWrapWidth !== wrapW) this.detail.setWordWrapWidth(wrapW);
+    this.detail.setVisible(true).setPosition(width / 2, y + 26).setAlpha(alpha);
     const w = Math.min(Math.max(this.title.width, this.detail.width) + 70, width - 40);
     const h = 30 + this.title.height / 2 + this.detail.height + 22;
     this.panel.setVisible(true).clear()
@@ -182,8 +184,10 @@ export class HoldoutGuide {
       const beside = inside && at.y - 34 - 24 < view.y + EDGE.top;
       const side = at.x > view.centerX ? -1 : 1;
       const labelAt = beside ? { x: at.x + side * 26, y: at.y - 14 } : inside ? { x: at.x, y: at.y - 34 } : point(-48, 0);
-      label.setVisible(true).setText(mark.label).setOrigin(beside ? (side < 0 ? 1 : 0) : 0.5, inside && !beside ? 1 : 0.5).setPosition(labelAt.x, labelAt.y).setAlpha(alpha)
-        .setColor(mark.alert ? '#ffb3a8' : '#ffe9a8');
+      const labelColor = mark.alert ? '#ffb3a8' : '#ffe9a8';
+      if (label.text !== mark.label) label.setText(mark.label);
+      if (label.style.color !== labelColor) label.setColor(labelColor);
+      label.setVisible(true).setOrigin(beside ? (side < 0 ? 1 : 0) : 0.5, inside && !beside ? 1 : 0.5).setPosition(labelAt.x, labelAt.y).setAlpha(alpha);
     });
     for (let i = marks.length; i < this.labels.length; i++) this.labels[i].setVisible(false);
   }
@@ -234,7 +238,9 @@ export class HoldoutGuide {
             : '★ 여기 안으로 서서 몸으로 막기!'
         : '옆으로 피하기!';
       const textColor = blockingReady ? '#b8ffd6' : gust.aimed ? '#fff1b0' : '#ffc2b8';
-      this.bandLabel.setVisible(true).setColor(textColor).setText(label).setPosition(mid.x, mid.y - 18).setAlpha(Math.max(0.85, alpha));
+      if (this.bandLabel.style.color !== textColor) this.bandLabel.setColor(textColor);
+      if (this.bandLabel.text !== label) this.bandLabel.setText(label);
+      this.bandLabel.setVisible(true).setPosition(mid.x, mid.y - 18).setAlpha(Math.max(0.85, alpha));
     } else this.bandLabel.setVisible(false);
   }
 
@@ -248,7 +254,9 @@ export class HoldoutGuide {
     const x = cast.at.x, y = cast.at.y - 235;
     const accent = cast.tone === 'block' ? 0xffd45a : cast.tone === 'dodge' ? 0xff6b5a : 0xc5a8ff;
     const textColor = cast.tone === 'block' ? '#fff0b8' : cast.tone === 'dodge' ? '#ffd0c8' : '#efe3ff';
-    this.castLabel.setVisible(true).setColor(textColor).setText(cast.label).setPosition(x, y - 10);
+    if (this.castLabel.style.color !== textColor) this.castLabel.setColor(textColor);
+    if (this.castLabel.text !== cast.label) this.castLabel.setText(cast.label);
+    this.castLabel.setVisible(true).setPosition(x, y - 10);
     const w = Math.max(210, Math.ceil(this.castLabel.width + 28));
     const h = 42;
     g.fillStyle(0x140d22, 0.86).fillRoundedRect(x - w / 2, y - h + 6, w, h, 9);

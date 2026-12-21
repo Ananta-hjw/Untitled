@@ -692,9 +692,16 @@ export class Npc extends Phaser.GameObjects.Container {
     this.showFrame(walkPose(this.walked, this.def.height, this.walk.walkPoses));
   }
 
+  private setFigureTexture(key: string, frame?: string): Phaser.GameObjects.Image {
+    if (this.figure.texture.key !== key || (frame !== undefined && this.figure.frame.name !== frame)) {
+      this.figure.setTexture(key, frame);
+    }
+    return this.figure;
+  }
+
   private showActionFrame(action: StoryAction, index: number, flip: boolean): void {
     const f = action.frames[index]!;
-    this.figure.setAlpha(1).setY(0).setTexture(action.key, f.name).setFlipX(flip).setOrigin(flip ? 1 - f.originX : f.originX, f.originY)
+    this.setFigureTexture(action.key, f.name).setAlpha(1).setY(0).setFlipX(flip).setOrigin(flip ? 1 - f.originX : f.originX, f.originY)
       .setScale((action.referenceHeight ?? this.def.height) / action.bodyHeight);
   }
 
@@ -725,20 +732,20 @@ export class Npc extends Phaser.GameObjects.Container {
     }
     // 방향·전투 시트가 아직 없는 인물은 정면 SD를 유지한다. 다른 인물의 그림으로 바뀌지 않는다.
     if (this.idle) {
-      this.figure.setTexture(`npc-${this.skin}-idle`).setFlipX(false)
+      this.setFigureTexture(`npc-${this.skin}-idle`).setFlipX(false)
         .setOrigin(this.idle.originX, this.idle.originY).setScale(this.scale0);
       return;
     }
     if (FRONT_IDLE.has(this.skin) && this.direction === 'down' && pose === this.walk.idlePose) {
       const idle = idleData(this.skin);
-      this.figure.setTexture(`npc-${this.skin}-idle`).setFlipX(false)
+      this.setFigureTexture(`npc-${this.skin}-idle`).setFlipX(false)
         .setOrigin(idle.originX, idle.originY).setScale(this.def.height / idle.height);
       return;
     }
     if (this.combatControlled && !combatWalk) { this.showCombat(this.fighter!.pose); return; }
     const frame = this.frames.get(`${this.direction}-${pose}`)!;
-    this.figure.setAlpha(1).setY(0)
-      .setTexture(sheetKey(this.skin, frame.sheet), frame.name)
+    this.setFigureTexture(sheetKey(this.skin, frame.sheet), frame.name)
+      .setAlpha(1).setY(0)
       .setFlipX(false)
       .setOrigin(frame.originX, frame.originY)
       .setScale(this.scale0 * frame.scale);

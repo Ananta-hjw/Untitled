@@ -136,11 +136,17 @@ export class KiteStage {
     b.fillStyle(0xf0a84a, 1).fillRoundedRect(x0, 96, Math.max(14, w * s.height), 14, 7);
     b.lineStyle(2, 0xffffff, 0.8).lineBetween(x0 + w - 1, 92, x0 + w - 1, 114);
     const warn = gustComing(t);
-    this.windText.setText(warn ? '바람 · 돌풍이 온다!' : WIND_TEXT[wind]).setColor(warn ? '#ffcf6a' : WIND_COLOR[wind]);
-    this.timeText.setText(`${Math.max(0, Math.ceil((KITE.durationMs - t) / 1000))}초`);
-    this.hint.setText(s.result ? '' : this.elapsed < READY_MS ? '핀: “형, 얼레 같이 잡아! 바람 기다려…”'
-      : '바람이 불 때 줄 당기기를 누르고, 줄이 빨개지면 놓으세요.');
-    this.pullButton.setText(pulling ? '줄 당기는 중' : '줄 당기기');
+    const nextWindText = warn ? '바람 · 돌풍이 온다!' : WIND_TEXT[wind];
+    const nextWindColor = warn ? '#ffcf6a' : WIND_COLOR[wind];
+    if (this.windText.style.color !== nextWindColor) this.windText.setColor(nextWindColor);
+    if (this.windText.text !== nextWindText) this.windText.setText(nextWindText);
+    const nextTime = `${Math.max(0, Math.ceil((KITE.durationMs - t) / 1000))}초`;
+    if (this.timeText.text !== nextTime) this.timeText.setText(nextTime);
+    const nextHint = s.result ? '' : this.elapsed < READY_MS ? '핀: “형, 얼레 같이 잡아! 바람 기다려…”'
+      : '바람이 불 때 줄 당기기를 누르고, 줄이 빨개지면 놓으세요.';
+    if (this.hint.text !== nextHint) this.hint.setText(nextHint);
+    const nextPull = pulling ? '줄 당기는 중' : '줄 당기기';
+    if (this.pullButton.text !== nextPull) this.pullButton.setText(nextPull);
 
     // 강 위 하늘의 연: 핀의 손에서 오른쪽 위로, 높이에 따라 멀고 높이 뜬다.
     const g = this.world.clear();

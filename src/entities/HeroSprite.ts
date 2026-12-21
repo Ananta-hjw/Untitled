@@ -83,6 +83,8 @@ const GUARD_COVERS = (guardData as { covers?: Array<CoverFrame & { texture: stri
 const BASE_PALETTE_SHEETS = new Set([
   'hero-academy-guard', 'hero-academy-parry-deflect', 'hero-academy-dodge-cardinal', 'hero-academy-combat',
 ]);
+const WEAPON_META = new Map(weaponAtlas.frames.map(entry => [entry.name, entry]));
+const PERSPECTIVE_META = new Map(perspectiveAtlas.frames.map(entry => [entry.name, entry]));
 const ARMOR_FRAMES = new Map<string, ArmorFrame[]>();
 for (const frame of FRAMES.values()) {
   const list = ARMOR_FRAMES.get(frame.texture) ?? [];
@@ -166,6 +168,7 @@ export class HeroSprite extends Phaser.GameObjects.Container {
   private hurtRecoilHeavy = false;
   /** 7단 뇌광 발도 전용 자세: 웅크림(crouch) → 돌파 잔심(follow) */
   private iaidoStance: 'none' | 'crouch' | 'follow' = 'none';
+  private lastPartOrder = -1;
 
   constructor(scene: Phaser.Scene) {
     super(scene, 0, 0);
@@ -186,7 +189,18 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     this.image = scene.add.image(0, 0, 'hero-academy-walk', 'walk-0');
     this.supportHand = scene.add.image(0, 0, 'hero-academy-guard', 'guard-side-grip-cover').setVisible(false);
     this.add(this.parts);
+    this.prebakeArmorTextures();
     this.applyFrame();
+  }
+
+  /** 전투 중 첫 가드·패링·회피·공격 프레임에 CanvasTexture 픽셀 베이크가 터지지 않도록 미리 만들어 둔다. */
+  private prebakeArmorTextures(): void {
+    const palette = this.armorStage >= 1 ? 'bronze' : 'base-match';
+    for (const [key, frames] of ARMOR_FRAMES) {
+      if (palette === 'base-match' && !BASE_PALETTE_SHEETS.has(key)) continue;
+      if (!this.scene.textures.exists(key)) continue;
+      armorTexture(this.scene, key, frames, palette);
+    }
   }
 
   play(key: string): this {
@@ -323,6 +337,7 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     const next = Math.max(0, Math.floor(stage));
     if (this.armorStage === next) return;
     this.armorStage = next;
+    this.prebakeArmorTextures();
     this.applyFrame();
   }
 
@@ -508,7 +523,10 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     const bodyScale = frame.scale * (frame.bodyScale ?? 1);
     const palette = this.armorStage >= 1 ? 'bronze' : BASE_PALETTE_SHEETS.has(frame.texture) ? 'base-match' : undefined;
     const texture = palette ? armorTexture(this.scene, frame.texture, ARMOR_FRAMES.get(frame.texture)!, palette) : frame.texture;
-    this.image.setTexture(texture, frame.name).setOrigin(frame.originX, frame.originY)
+    if (this.image.texture.key !== texture || this.image.frame.name !== frame.name) {
+      this.image.setTexture(texture, frame.name);
+    }
+    this.image.setOrigin(frame.originX, frame.originY)
       .setPosition(offsetX, offsetY)
       .setScale(bodyScale * (mirrored ? -1 : 1) * scaleX, bodyScale * scaleY * (frame.bodyScaleY ?? 1));
     this.applyWeapon();
@@ -516,12 +534,20 @@ export class HeroSprite extends Phaser.GameObjects.Container {
 
   private applyWeapon(): void {
     if (this.animation === 'death') {
-      for (const layer of [this.weaponBack, this.weaponFront, this.supportHand]) layer.setVisible(false);
+      if (this.weaponBack.visible) this.weaponBack.setVisible(false);
+      if (this.weaponFront.visible) this.weaponFront.setVisible(false);
+      if (this.supportHand.visible) this.supportHand.setVisible(false);
       return;
     }
     const attacking = (this.animation.startsWith('attack') || this.iaidoStance !== 'none') && !this.guarding;
     this.attackWeaponBehind = attacking && this.attackFacing === 'up';
-    for (const part of this.parts) this.bringToTop(part);
+    const order = ((!this.guarding || this.guardMode === 'deflect') && this.frame?.gripCover) ? 0
+      : (this.guardWeaponBehind || this.attackWeaponBehind) ? 1
+        : this.supportHandInFront ? 2 : 3;
+    if (order !== this.lastPartOrder) {
+      this.lastPartOrder = order;
+      for (const part of this.parts) this.bringToTop(part);
+    }
     this.supportHand.setVisible(false);
     this.weaponFront.setVisible(!!this.weapon).setAlpha(this.weaponAlpha);
     const pose = weaponPose(this.frame);
@@ -564,28 +590,37 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     const dy = (tip.y - base.y) * uniformY;
     if (persp) {
       const name = `${this.weapon}-${persp}`;
-      const meta = perspectiveAtlas.frames.find(entry => entry.name === name)!;
+      const meta = PERSPECTIVE_META.get(name)!;
       const scale = Math.hypot(dx, dy) / meta.bladeLength;
       const baseAngle = persp === 'down' ? Math.PI / 2 : -Math.PI / 2;
       const rotation = Math.atan2(dy, dx) - baseAngle;
-      for (const [image, part] of [[this.weaponBack, `${name}-grip`], [this.weaponFront, name]] as const) {
-        image.setTexture('hero-weapons-perspective', part)
-          .setOrigin(meta.originX, meta.originY).setPosition(x, y).setRotation(rotation);
+      const gripPart = `${name}-grip`;
+      if (this.weaponBack.texture.key !== 'hero-weapons-perspective' || this.weaponBack.frame.name !== gripPart) {
+        this.weaponBack.setTexture('hero-weapons-perspective', gripPart);
       }
-      this.weaponBack.setScale(scale);
-      this.weaponFront.setScale(scale, scale * lengthScale);
+      this.weaponBack.setOrigin(meta.originX, meta.originY).setPosition(x, y).setRotation(rotation).setScale(scale);
+      if (this.weaponFront.texture.key !== 'hero-weapons-perspective' || this.weaponFront.frame.name !== name) {
+        this.weaponFront.setTexture('hero-weapons-perspective', name);
+      }
+      this.weaponFront.setOrigin(meta.originX, meta.originY).setPosition(x, y).setRotation(rotation).setScale(scale, scale * lengthScale);
       if (attacking && f.gripCover) this.showHandCover(f, f.gripCover);
       return;
     }
     const scale = Math.hypot(dx, dy) / weaponAtlas.bladeLength;
-    const apply = (image: Phaser.GameObjects.Image, part: string) => {
-      const name = `${this.weapon}-${part}`, meta = weaponAtlas.frames.find(entry => entry.name === name)!;
-      image.setTexture('hero-weapons', name).setOrigin(meta.originX, meta.originY)
-        .setPosition(x, y).setRotation(Math.atan2(dy, dx)).setScale(scale);
-    };
-    apply(this.weaponFront, pose.sheathed ? 'hilt' : 'blade');
-    if (!pose.sheathed) this.weaponFront.setScale(scale * lengthScale, scale * HERO_BLADE_WIDTH_SCALE);
-    apply(this.weaponBack, 'grip');
+    const rot = Math.atan2(dy, dx);
+    const frontName = `${this.weapon}-${pose.sheathed ? 'hilt' : 'blade'}`;
+    const frontMeta = WEAPON_META.get(frontName)!;
+    if (this.weaponFront.texture.key !== 'hero-weapons' || this.weaponFront.frame.name !== frontName) {
+      this.weaponFront.setTexture('hero-weapons', frontName);
+    }
+    this.weaponFront.setOrigin(frontMeta.originX, frontMeta.originY).setPosition(x, y).setRotation(rot)
+      .setScale(pose.sheathed ? scale : scale * lengthScale, pose.sheathed ? scale : scale * HERO_BLADE_WIDTH_SCALE);
+    const gripName = `${this.weapon}-grip`;
+    const gripMeta = WEAPON_META.get(gripName)!;
+    if (this.weaponBack.texture.key !== 'hero-weapons' || this.weaponBack.frame.name !== gripName) {
+      this.weaponBack.setTexture('hero-weapons', gripName);
+    }
+    this.weaponBack.setOrigin(gripMeta.originX, gripMeta.originY).setPosition(x, y).setRotation(rot).setScale(scale);
     if ((attacking || this.guarding) && f.gripCover) {
       // The painted fist covers the middle of the grip while the neck and pommel remain above the hair.
       this.weaponBack.setScale(scale * 1.2, scale);

@@ -77,8 +77,8 @@ export const BLIZZARD_STAGE: StageDefinition<BlizzardStage> = {
     objects.push(...fordCarts, orsaCart, leadCart, fire);
     const ground = scene.add.graphics().setDepth(-30).setName('blizzard-ground-fx');
     const upright = scene.add.graphics().setName('blizzard-upright-fx');
-    const snow = scene.add.graphics().setDepth(DEPTH_LIGHTING - 10).setName('blizzard-snow');
-    objects.push(ground, upright, snow);
+    const snowField = createSnowField(scene);
+    objects.push(ground, upright, snowField.veil, ...snowField.flakes);
     let avalanche: AvalancheView | undefined;
     let trial: TrialView | undefined;
     let crumbleAt: number | undefined;
@@ -129,7 +129,7 @@ export const BLIZZARD_STAGE: StageDefinition<BlizzardStage> = {
       sync: () => { syncChapterFourPeople(ctx); syncProps(); },
       update(now) {
         redraw(now);
-        drawSnow(snow, scene.cameras.main.worldView, now, blizzardThick(ctx.quests));
+        updateSnowField(snowField, scene.cameras.main.worldView, now, blizzardThick(ctx.quests));
       },
       exitBlock: (exit, quests) => exit.to === 'white-spring-fork' && !forkOpen(quests)
         ? '행렬과 함께 고개를 마저 넘는다'
@@ -171,7 +171,7 @@ export const FORK_STAGE: StageDefinition = {
     const { scene } = ctx;
     const carts = FORK_CARTS.map((c, i) => placeCart(scene, CART, c, `fork-cart-${i}`));
     const fire = placeFire(scene, { x: FORK_SHELTER.x, y: FORK_SHELTER.y }, 'fork-shelter-fire');
-    const snow = scene.add.graphics().setDepth(DEPTH_LIGHTING - 10).setName('fork-snow');
+    const snowField = createSnowField(scene, FLAKES.calm);
     let cartsBlocked: boolean | undefined;
     const sync = () => {
       const present = columnAtFork(ctx.quests);
@@ -185,10 +185,10 @@ export const FORK_STAGE: StageDefinition = {
     sync();
     return {
       sync: () => { syncChapterFourPeople(ctx); sync(); },
-      update: now => drawSnow(snow, scene.cameras.main.worldView, now, false),
+      update: now => updateSnowField(snowField, scene.cameras.main.worldView, now, false),
       // 갈림길 쉼터는 메인 3을 마친 뒤에 연다(사람 없이 그 자리의 "쉬기"로 쉰다).
       spots: quests => forkRestOpen(quests) ? [{ ...FORK_REST_SPOT }] : [],
-      destroy: () => { for (const o of [...carts, fire, snow]) o?.destroy(); },
+      destroy: () => { for (const o of [...carts, fire, snowField.veil, ...snowField.flakes]) o?.destroy(); },
     } satisfies MapStage;
   },
 };
@@ -317,18 +317,62 @@ function drawFrostDust(upright: Phaser.GameObjects.Graphics, t: number): void {
 
 // ---------------------------------------------------------------- 눈발
 
+const SNOW_DOT_KEY = 'blizzard-snow-dot';
+
+interface SnowField {
+  veil: Phaser.GameObjects.Rectangle;
+  flakes: Phaser.GameObjects.Image[];
+}
+
+/** 눈송이를 매 프레임 Graphics.fillCircle로 삼각분할하는 대신, 작은 텍스처 스프라이트 풀로 그린다. */
+function createSnowField(scene: Phaser.Scene, maxFlakes: number = FLAKES.thick): SnowField {
+  if (!scene.textures.exists(SNOW_DOT_KEY)) {
+    const tex = scene.textures.createCanvas(SNOW_DOT_KEY, 12, 12);
+    if (tex) {
+      const ctx = tex.getContext();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(6, 6, 5, 0, Math.PI * 2);
+      ctx.fill();
+      tex.refresh();
+    }
+  }
+  const veil = scene.add.rectangle(0, 0, 1, 1, 0xf4f8fb, 0.22)
+    .setOrigin(0, 0)
+    .setScrollFactor(0)
+    .setDepth(DEPTH_LIGHTING - 11)
+    .setVisible(false)
+    .setName('blizzard-snow-veil');
+  const flakes: Phaser.GameObjects.Image[] = [];
+  for (let i = 0; i < maxFlakes; i++) {
+    const scale = (2 + (i % 3)) / 5;
+    flakes.push(
+      scene.add.image(0, 0, SNOW_DOT_KEY)
+        .setScale(scale)
+        .setDepth(DEPTH_LIGHTING - 10)
+        .setVisible(false),
+    );
+  }
+  return { veil, flakes };
+}
+
 /** 카메라가 보는 자리에 눈송이를 흩뿌린다. 눈보라면 더 많고 빠르고 하얀 막이 덮인다. */
-function drawSnow(g: Phaser.GameObjects.Graphics, view: Phaser.Geom.Rectangle, now: number, thick: boolean): void {
-  g.clear();
+function updateSnowField(field: SnowField, view: Phaser.Geom.Rectangle, now: number, thick: boolean): void {
   const n = thick ? FLAKES.thick : FLAKES.calm;
   const t = now / 1000;
-  if (thick) g.fillStyle(0xf4f8fb, .22).fillRect(view.x, view.y, view.width, view.height);
-  g.fillStyle(0xffffff, thick ? .9 : .75);
-  for (let i = 0; i < n; i++) {
+  field.veil.setVisible(thick);
+  if (thick) field.veil.setDisplaySize(view.width + 4, view.height + 4);
+  const alpha = thick ? 0.9 : 0.75;
+  const drift = thick ? 220 : 30;
+  for (let i = 0; i < field.flakes.length; i++) {
+    const flake = field.flakes[i];
+    if (i >= n) {
+      if (flake.visible) flake.setVisible(false);
+      continue;
+    }
     const speed = thick ? 260 + (i % 7) * 40 : 60 + (i % 5) * 18;
-    const drift = thick ? 220 : 30;
     const fx = ((i * 197.3 + t * drift) % view.width + view.width) % view.width;
     const fy = ((i * 131.7 + t * speed) % view.height + view.height) % view.height;
-    g.fillCircle(view.x + fx, view.y + fy, 2 + (i % 3));
+    flake.setPosition(view.x + fx, view.y + fy).setAlpha(alpha).setVisible(true);
   }
 }

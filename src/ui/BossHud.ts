@@ -133,6 +133,7 @@ export class BossHud {
 
   /** 매 프레임 (게임 시계): 이름 카드·컷인을 그리고, 끝나면 거둔다. 일시정지 중에는 멈춰 있다. */
   update(now: number): void {
+    if (this.cutInStart === undefined && !this.card && !this.letterbox.visible && !this.cardLines.visible) return;
     const w = this.width;
     this.cardLines.clear();
     const box = this.letterbox.clear();
@@ -333,8 +334,11 @@ export class BossHud {
     const w = centeredMax >= 240 ? Math.min(420, centeredMax) : Math.max(160, safeRight - safeLeft);
     const left = centeredMax >= 240 ? (this.width - w) / 2 : safeLeft;
     const y = BAR_Y;
-    this.barName.setVisible(true).setText(label).setPosition(left + w / 2, y - 6);
-    this.staggerLabel.setVisible(true).setOrigin(0.5, 0).setPosition(left + w / 2, y + BAR_HEIGHT + 6).setText(detail).setColor('#e8dcff');
+    if (this.barName.text !== label) this.barName.setText(label);
+    this.barName.setVisible(true).setPosition(left + w / 2, y - 6);
+    if (this.staggerLabel.style.color !== '#e8dcff') this.staggerLabel.setColor('#e8dcff');
+    if (this.staggerLabel.text !== detail) this.staggerLabel.setText(detail);
+    this.staggerLabel.setVisible(true).setOrigin(0.5, 0).setPosition(left + w / 2, y + BAR_HEIGHT + 6);
     const g = this.bar.setVisible(true).clear();
     g.fillStyle(0x0b0812, 0.85).fillRoundedRect(left - 4, y - 4, w + 8, BAR_HEIGHT + 8, 6);
     g.fillStyle(0x221a33, 1).fillRect(left, y, w, BAR_HEIGHT);
@@ -397,7 +401,9 @@ export class BossHud {
     }
     g.lineStyle(1, s.stunned ? 0xfff4b8 : 0xf5d678, s.stunned ? 0.95 : 0.78).strokeRect(left, sy, w, STAGGER_HEIGHT);
     this.staggerLabel.setX(left + w);
-    this.staggerLabel.setText(s.stunned ? '기절!' : `${s.stagger} / ${s.maxStagger}`);
-    this.staggerLabel.setColor(s.stunned ? '#fff099' : s.regenerating ? '#ffe899' : '#f5d87a');
+    const nextStaggerText = s.stunned ? '기절!' : `${s.stagger} / ${s.maxStagger}`;
+    const nextStaggerColor = s.stunned ? '#fff099' : s.regenerating ? '#ffe899' : '#f5d87a';
+    if (this.staggerLabel.style.color !== nextStaggerColor) this.staggerLabel.setColor(nextStaggerColor);
+    if (this.staggerLabel.text !== nextStaggerText) this.staggerLabel.setText(nextStaggerText);
   }
 }
