@@ -107,6 +107,7 @@ export function regionOf(mapId: MapId): RegionId {
   if (mapId.startsWith('in-ferry-')) return 'ferry-village';
   if (mapId.startsWith('in-willow-')) return 'willow-village';
   if (mapId.startsWith('in-jaeneomi-')) return 'jaeneomi-station';
+  if (mapId.startsWith('in-white-spring-')) return 'white-spring-town';
   if (mapId.startsWith('in-') || mapId === 'village-north') return 'village';
   return REGIONS.find((r) => r.mapId === mapId)?.id ?? 'village';
 }

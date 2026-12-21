@@ -27,7 +27,8 @@ import clearedRowUrl from '../../assets/maps/lily-herb-garden/objects/row-cleare
 import herbShedUrl from '../../assets/maps/lily-herb-garden/objects/herb-shed.webp?url';
 import oldLilyLampUrl from '../../assets/maps/lily-herb-garden/objects/old-lily-lamp.webp?url';
 import { PILGRIM_CART, pilgrimCartFootprint } from '../lilyPilgrimRoad';
-import { TOWN_INN_FIRE } from '../whiteSpringTown';
+import { TOWN_INN_FIRE, WHITE_SPRING_TOWN } from '../whiteSpringTown';
+import { preloadFerryInterior } from '../ferryVillageArt';
 import { FIRE, placeFire } from './blizzardPass';
 import { CLOUDED_BASIN, MIREL_TREATING, TREATED_PATIENT, WHITE_SPRING_FILES, whiteSpringTexture } from '../whiteSpringHospice';
 import type { WhiteSpringPropId } from '../villageLayout';
@@ -95,7 +96,7 @@ export const LILY_ROAD_STAGE: StageDefinition = {
   },
 };
 
-/** 하얀 샘 성읍: 순례자 여관 앞 화톳불(쉬어 가는 자리), 문지기가 증표를 보기 전에는 치유원으로 오르지 않는다 */
+/** 하얀 샘 성읍: 순례자 여관 앞 화톳불, 대장장이의 노천 모루(나루 실내 소품 그림), 문지기가 증표를 보기 전에는 치유원으로 오르지 않는다 */
 export const WHITE_SPRING_TOWN_STAGE: StageDefinition = {
   id: 'white-spring-town',
   preload(scene) {
@@ -105,6 +106,7 @@ export const WHITE_SPRING_TOWN_STAGE: StageDefinition = {
     loadStageImage(scene, 'white-spring-town-hall', townHallUrl);
     loadStageImage(scene, 'white-spring-town-house-a', townHouseAUrl);
     loadStageImage(scene, 'white-spring-town-house-b', townHouseBUrl);
+    preloadFerryInterior(scene, WHITE_SPRING_TOWN.props.filter(p => p.texture?.startsWith('ferry-interior-')));
     preloadCast(scene);
   },
   create(ctx) {
@@ -120,6 +122,13 @@ export const WHITE_SPRING_TOWN_STAGE: StageDefinition = {
       destroy: () => { fire?.destroy(); },
     } satisfies MapStage;
   },
+};
+
+/** 순례자 여관 안: 카운터 뒤의 여관 안주인 (가구와 바닥은 맵이 빌린 나루 여관 그림) */
+export const WHITE_SPRING_INN_STAGE: StageDefinition = {
+  id: 'white-spring-inn',
+  preload: preloadCast,
+  create: ctx => ({ sync: () => syncChapterFivePeople(ctx) }) satisfies MapStage,
 };
 
 /** 흐려진(또는 맑아진) 샘물 대야: 돌 테두리 안의 물 */

@@ -67,3 +67,9 @@ test('쉬어 가기를 권하는 쉬는 곳마다 창의 글이 있고, 규칙�
   // 마을 사람의 규칙은 실제 마을 사람을 가리킨다
   for (const id of ['merina', 'rosetta', 'doran', 'eila']) assert.ok(NPCS.some(n => n.id === id), id);
 });
+
+test('하얀 샘 성읍의 용품점 주인과 대장장이는 평소 대화 뒤에 상점을 연다', () => {
+  assert.deepEqual(talkOffer('npc-white-spring-outfitter', 'white-spring-town', {}, undefined), { kind: 'item-shop', shop: 'white-spring' });
+  assert.deepEqual(talkOffer('npc-white-spring-smith', 'white-spring-town', {}, undefined), { kind: 'gear-shop', shop: 'white-spring' });
+  assert.equal(talkOffer('npc-white-spring-smith', 'white-spring-town', {}, { progressed: { id: 'lily-gate' } }), undefined);
+});

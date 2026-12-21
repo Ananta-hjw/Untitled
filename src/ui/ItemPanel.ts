@@ -6,7 +6,7 @@ import { ITEMS, ITEM_IDS, MAX_STACK, MAX_GOLD, SHOP_STOCK, countOf, itemEffectTe
 
 /** 한 쪽에 보여 주는 줄 수. 물건이 더 많으면 ◀ ▶로 넘긴다. */
 const ROWS_PER_PAGE = 3;
-const SHOP_TITLE: Record<ShopId, string> = { merina: '메리나의 잡화점', fern: '페른의 수레', willow: '버들목 역참 여행 물품' };
+const SHOP_TITLE: Record<ShopId, string> = { merina: '메리나의 잡화점', fern: '페른의 수레', willow: '버들목 역참 여행 물품', 'white-spring': '하얀 샘 순례 용품점' };
 
 interface ItemRow {
   icon: Phaser.GameObjects.Image;

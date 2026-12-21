@@ -168,10 +168,10 @@ test('출구와 쉬는 곳: 순례길은 이정표 뒤, 치유원은 문지기 �
   assert.equal(hospiceOpen(atStep(3)), false);
   assert.equal(hospiceOpen(atStep(4)), true);
   const point = REST_POINTS['white-spring-inn'];
-  assert.equal(point.map, 'white-spring-town');
+  assert.equal(point.map, 'in-white-spring-inn', '쉬어 가기는 순례자 여관 안에서 한다');
   const plain = { lines: [], state: DONE };
-  assert.deepEqual(talkOffer('npc-white-spring-innkeeper', 'white-spring-town', DONE, plain, {}), { kind: 'rest', point: 'white-spring-inn' });
-  assert.equal(talkOffer('npc-white-spring-innkeeper', 'white-spring-town', atStep(4), { lines: [], state: atStep(4) }, {}), undefined);
+  assert.deepEqual(talkOffer('npc-white-spring-innkeeper', 'in-white-spring-inn', DONE, plain, {}), { kind: 'rest', point: 'white-spring-inn' });
+  assert.equal(talkOffer('npc-white-spring-innkeeper', 'in-white-spring-inn', atStep(4), { lines: [], state: atStep(4) }, {}), undefined);
 });
 
 // ── 5장 메인 2 「흐려진 샘」 ─────────────────────────────────────────
@@ -358,7 +358,7 @@ test('「하얀 샘의 약속」을 처음부터 끝까지 진행할 수 있다'
   const end = talk('mirel');
   assert.equal(end.completed?.id, 'white-spring-promise');
   assert.equal(springPromiseDone(state), true);
-  assert.equal(end.next, undefined, '6장은 아직 없다');
+  assert.equal(end.next?.id, 'return-square', '6장 메인 1 「다시 밟는 광장」이 이어서 받아진다');
   assert.equal(mirelAtTownGate(state), false);
   assert.ok(chapterFiveNpcs(state, 'white-spring-hospice').some(n => n.id === 'mirel'), '마친 뒤 치유원으로 돌아온다');
   assert.equal(chapterFiveNpcs(state, 'white-spring-town').some(n => n.id === 'mirel'), false);

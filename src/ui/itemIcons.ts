@@ -221,6 +221,56 @@ function drawCustomIcon(ctx: CanvasRenderingContext2D, x: number, y: number, id:
     ctx.restore();
     return true;
   }
+  if (id === 'pilgrim-cart-pass') {
+    // 끈을 꿴 얇은 나무패: 숯으로 적은 두 줄과 맨 아래 작은 흰 백합
+    ctx.fillStyle = '#c9a774';
+    ctx.strokeStyle = '#4a3420';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.roundRect(cx - 24, cy - 32, 48, 72, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(122, 88, 52, 0.55)';
+    ctx.lineWidth = 2;
+    for (const gx of [-12, 2, 14]) {
+      ctx.beginPath();
+      ctx.moveTo(cx + gx, cy - 26);
+      ctx.lineTo(cx + gx + 2, cy + 34);
+      ctx.stroke();
+    }
+    // 끈 구멍과 끈
+    ctx.fillStyle = '#4a3420';
+    ctx.beginPath();
+    ctx.arc(cx, cy - 22, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#8c3a2c';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 22);
+    ctx.quadraticCurveTo(cx - 14, cy - 44, cx - 26, cy - 40);
+    ctx.stroke();
+    // 숯 글씨 두 줄
+    ctx.strokeStyle = '#2b2018';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(cx - 14, cy - 8);
+    ctx.lineTo(cx + 12, cy - 9);
+    ctx.moveTo(cx - 14, cy + 4);
+    ctx.lineTo(cx + 8, cy + 3);
+    ctx.stroke();
+    // 작은 백합
+    ctx.fillStyle = '#fbf8ee';
+    ctx.strokeStyle = '#6b8a5a';
+    ctx.lineWidth = 2;
+    for (const a of [-0.9, 0, 0.9]) {
+      ctx.beginPath();
+      ctx.ellipse(cx + Math.sin(a) * 6, cy + 22 - Math.cos(a) * 6, 4, 8, a, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+    return true;
+  }
   if (id === 'mercenary-crest') {
     // 녹슨 쇠 방패꼴 표식: 엇갈린 두 칼, 반쯤 지워진 문양
     ctx.fillStyle = '#7d6a55';

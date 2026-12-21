@@ -9,7 +9,6 @@ import { POND_FIRE } from '../world/pondVillage.ts';
 import { CAMP_FIRE } from '../world/refugeeCamp.ts';
 import { FORK_REST_SPOT, frostCartRestart } from './frostCart.ts';
 import { springRestart } from './chapterFive.ts';
-import { TOWN_INN_FIRE } from '../world/whiteSpringTown.ts';
 import type { QuestState } from './quests.ts';
 
 /**
@@ -60,8 +59,8 @@ export const REST_POINTS: Record<RestPointId, RestPoint> = {
   'jaeneomi-tavern': { id: 'jaeneomi-tavern', name: '재너미 주막', map: 'in-jaeneomi-tavern', kind: 'sleep', at: { x: 500, y: 674 } },
   // 4장: 하얀 샘 갈림길의 바위 그늘 (메인 3 "서리 수레"를 마친 뒤 그 자리의 "쉬기"로 쉬어 간다)
   'white-spring-fork': { id: 'white-spring-fork', name: '하얀 샘 갈림길 쉼터', map: 'white-spring-fork', kind: 'camp', at: { x: FORK_REST_SPOT.x, y: FORK_REST_SPOT.y + 70 } },
-  // 5장: 하얀 샘 성읍 순례자 여관 앞 화톳불 (메인 1 "백합의 문"을 마친 뒤 여관 안주인에게 말해 쉬어 간다. 여관 안은 아직 없다)
-  'white-spring-inn': { id: 'white-spring-inn', name: '하얀 샘 순례자 여관 화톳불', map: 'white-spring-town', kind: 'camp', at: { x: TOWN_INN_FIRE.x - 70, y: TOWN_INN_FIRE.y + 80 } },
+  // 5장: 하얀 샘 성읍 순례자 여관 안, 화롯가 (메인 1 "백합의 문"을 마친 뒤 카운터의 여관 안주인에게 말해 쉬어 간다)
+  'white-spring-inn': { id: 'white-spring-inn', name: '하얀 샘 순례자 여관', map: 'in-white-spring-inn', kind: 'sleep', at: { x: 860, y: 700 } },
 };
 
 /** 이 맵에 쉴 곳이 있으면 그 연출 종류를 돌려준다 (RestStage.preloadRestArt가 미리 그림을 읽는다) */

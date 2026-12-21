@@ -2052,8 +2052,7 @@ export class GameScene extends Phaser.Scene {
       openShop: offer => {
         if (offer.kind === 'item-shop') this.openItemPanel('shop', offer.shop);
         else if (offer.kind === 'fern-shop') this.economyUi.openFernShop();
-        else if (offer.shop === 'marta') this.openCharacterPanel('items', true, false, 'marta');
-        else this.openCharacterPanel('items', true);
+        else this.openCharacterPanel('items', true, false, offer.shop);
       },
       boardJoanBoat: () => this.enterDoor(FERRY_EAST_BANK_BOAT),
       startKite: () => this.cutscenes.kite(),

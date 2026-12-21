@@ -97,7 +97,9 @@
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "dead-ends"
+   ],
    "companion": null,
    "shade": false,
    "errors": []
@@ -127,7 +129,9 @@
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "dead-ends"
+   ],
    "companion": null,
    "shade": false,
    "errors": []
@@ -339,6 +343,9 @@
    ],
    "enemies": [],
    "spots": [
+    "closed-dona-house",
+    "closed-willow-house",
+    "closed-willow-store",
     "door-willow-inn",
     "door-willow-station"
    ],
@@ -418,7 +425,13 @@
    "map": "pond-village",
    "npcs": [],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "closed-odel-house",
+    "closed-pond-house-east",
+    "closed-pond-house-small",
+    "closed-pond-house-south",
+    "closed-pond-house-west"
+   ],
    "doors": [],
    "exits": {
     "pilgrim-road@0,1380": null,
@@ -522,6 +535,9 @@
    "npcs": [],
    "enemies": [],
    "spots": [
+    "closed-jaeneomi-cottage",
+    "closed-jaeneomi-stable",
+    "closed-jaeneomi-station",
     "door-jaeneomi-apothecary",
     "door-jaeneomi-tavern"
    ],
@@ -613,7 +629,8 @@
    },
    "stages": [
     "white-spring-fork",
-    "fork-lily-gate"
+    "fork-lily-gate",
+    "dead-ends"
    ],
    "companion": null,
    "shade": false,
@@ -652,7 +669,12 @@
    "map": "white-spring-town",
    "npcs": [],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "closed-town-hall",
+    "closed-town-house-a",
+    "closed-town-house-b",
+    "door-white-spring-inn"
+   ],
    "doors": [],
    "exits": {
     "lily-pilgrim-road@40,1150": null,
@@ -671,11 +693,34 @@
    "shade": false,
    "errors": []
   },
+  "in-white-spring-inn": {
+   "map": "in-white-spring-inn",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-white-spring-inn"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "white-spring-inn"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
   "white-spring-hospice": {
    "map": "white-spring-hospice",
    "npcs": [],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "closed-infirmary"
+   ],
    "doors": [],
    "exits": {
     "white-spring-town@1580,2180": null,
@@ -725,7 +770,9 @@
    "map": "lily-herb-garden",
    "npcs": [],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "closed-herb-shed"
+   ],
    "doors": [],
    "exits": {
     "white-spring-town@40,1150": null
@@ -878,7 +925,8 @@
     "y": 832
    },
    "stages": [
-    "ferryScenery"
+    "ferryScenery",
+    "dead-ends"
    ],
    "companion": null,
    "shade": false,
@@ -1314,7 +1362,9 @@
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "dead-ends"
+   ],
    "companion": null,
    "shade": false,
    "errors": []
@@ -1344,7 +1394,9 @@
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "dead-ends"
+   ],
    "companion": null,
    "shade": false,
    "errors": []
@@ -1556,6 +1608,9 @@
    ],
    "enemies": [],
    "spots": [
+    "closed-dona-house",
+    "closed-willow-house",
+    "closed-willow-store",
     "door-willow-inn",
     "door-willow-station"
    ],
@@ -1635,7 +1690,13 @@
    "map": "pond-village",
    "npcs": [],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "closed-odel-house",
+    "closed-pond-house-east",
+    "closed-pond-house-small",
+    "closed-pond-house-south",
+    "closed-pond-house-west"
+   ],
    "doors": [],
    "exits": {
     "pilgrim-road@0,1380": null,
@@ -1739,6 +1800,9 @@
    "npcs": [],
    "enemies": [],
    "spots": [
+    "closed-jaeneomi-cottage",
+    "closed-jaeneomi-stable",
+    "closed-jaeneomi-station",
     "door-jaeneomi-apothecary",
     "door-jaeneomi-tavern"
    ],
@@ -1830,7 +1894,8 @@
    },
    "stages": [
     "white-spring-fork",
-    "fork-lily-gate"
+    "fork-lily-gate",
+    "dead-ends"
    ],
    "companion": null,
    "shade": false,
@@ -1869,7 +1934,12 @@
    "map": "white-spring-town",
    "npcs": [],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "closed-town-hall",
+    "closed-town-house-a",
+    "closed-town-house-b",
+    "door-white-spring-inn"
+   ],
    "doors": [],
    "exits": {
     "lily-pilgrim-road@40,1150": null,
@@ -1888,11 +1958,34 @@
    "shade": false,
    "errors": []
   },
+  "in-white-spring-inn": {
+   "map": "in-white-spring-inn",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-white-spring-inn"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "white-spring-inn"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
   "white-spring-hospice": {
    "map": "white-spring-hospice",
    "npcs": [],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "closed-infirmary"
+   ],
    "doors": [],
    "exits": {
     "white-spring-town@1580,2180": null,
@@ -1942,7 +2035,9 @@
    "map": "lily-herb-garden",
    "npcs": [],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "closed-herb-shed"
+   ],
    "doors": [],
    "exits": {
     "white-spring-town@40,1150": null
@@ -2095,7 +2190,8 @@
     "y": 832
    },
    "stages": [
-    "ferryScenery"
+    "ferryScenery",
+    "dead-ends"
    ],
    "companion": null,
    "shade": false,
@@ -2535,7 +2631,9 @@
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "dead-ends"
+   ],
    "companion": null,
    "shade": false,
    "errors": []
@@ -2565,7 +2663,9 @@
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "dead-ends"
+   ],
    "companion": null,
    "shade": false,
    "errors": []
@@ -2779,6 +2879,9 @@
    ],
    "enemies": [],
    "spots": [
+    "closed-dona-house",
+    "closed-willow-house",
+    "closed-willow-store",
     "door-willow-inn",
     "door-willow-station"
    ],
@@ -2860,7 +2963,13 @@
    "map": "pond-village",
    "npcs": [],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "closed-odel-house",
+    "closed-pond-house-east",
+    "closed-pond-house-small",
+    "closed-pond-house-south",
+    "closed-pond-house-west"
+   ],
    "doors": [],
    "exits": {
     "pilgrim-road@0,1380": null,
@@ -2964,6 +3073,9 @@
    "npcs": [],
    "enemies": [],
    "spots": [
+    "closed-jaeneomi-cottage",
+    "closed-jaeneomi-stable",
+    "closed-jaeneomi-station",
     "door-jaeneomi-apothecary",
     "door-jaeneomi-tavern"
    ],
@@ -3055,7 +3167,8 @@
    },
    "stages": [
     "white-spring-fork",
-    "fork-lily-gate"
+    "fork-lily-gate",
+    "dead-ends"
    ],
    "companion": null,
    "shade": false,
@@ -3094,7 +3207,12 @@
    "map": "white-spring-town",
    "npcs": [],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "closed-town-hall",
+    "closed-town-house-a",
+    "closed-town-house-b",
+    "door-white-spring-inn"
+   ],
    "doors": [],
    "exits": {
     "lily-pilgrim-road@40,1150": null,
@@ -3113,11 +3231,34 @@
    "shade": false,
    "errors": []
   },
+  "in-white-spring-inn": {
+   "map": "in-white-spring-inn",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-white-spring-inn"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "white-spring-inn"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
   "white-spring-hospice": {
    "map": "white-spring-hospice",
    "npcs": [],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "closed-infirmary"
+   ],
    "doors": [],
    "exits": {
     "white-spring-town@1580,2180": null,
@@ -3167,7 +3308,9 @@
    "map": "lily-herb-garden",
    "npcs": [],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "closed-herb-shed"
+   ],
    "doors": [],
    "exits": {
     "white-spring-town@40,1150": null
@@ -3330,7 +3473,9 @@
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "dead-ends"
+   ],
    "companion": null,
    "shade": false,
    "errors": []
@@ -3784,7 +3929,9 @@
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "dead-ends"
+   ],
    "companion": null,
    "shade": false,
    "errors": []
@@ -3814,7 +3961,9 @@
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "dead-ends"
+   ],
    "companion": null,
    "shade": false,
    "errors": []
@@ -4026,6 +4175,9 @@
    ],
    "enemies": [],
    "spots": [
+    "closed-dona-house",
+    "closed-willow-house",
+    "closed-willow-store",
     "door-willow-inn",
     "door-willow-station"
    ],
@@ -4112,7 +4264,13 @@
     "pond-villager-d"
    ],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "closed-odel-house",
+    "closed-pond-house-east",
+    "closed-pond-house-small",
+    "closed-pond-house-south",
+    "closed-pond-house-west"
+   ],
    "doors": [],
    "exits": {
     "pilgrim-road@0,1380": null,
@@ -4220,6 +4378,9 @@
    "npcs": [],
    "enemies": [],
    "spots": [
+    "closed-jaeneomi-cottage",
+    "closed-jaeneomi-stable",
+    "closed-jaeneomi-station",
     "door-jaeneomi-apothecary",
     "door-jaeneomi-tavern"
    ],
@@ -4311,7 +4472,8 @@
    },
    "stages": [
     "white-spring-fork",
-    "fork-lily-gate"
+    "fork-lily-gate",
+    "dead-ends"
    ],
    "companion": null,
    "shade": false,
@@ -4350,7 +4512,12 @@
    "map": "white-spring-town",
    "npcs": [],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "closed-town-hall",
+    "closed-town-house-a",
+    "closed-town-house-b",
+    "door-white-spring-inn"
+   ],
    "doors": [],
    "exits": {
     "lily-pilgrim-road@40,1150": null,
@@ -4369,11 +4536,34 @@
    "shade": false,
    "errors": []
   },
+  "in-white-spring-inn": {
+   "map": "in-white-spring-inn",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-white-spring-inn"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "white-spring-inn"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
   "white-spring-hospice": {
    "map": "white-spring-hospice",
    "npcs": [],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "closed-infirmary"
+   ],
    "doors": [],
    "exits": {
     "white-spring-town@1580,2180": null,
@@ -4423,7 +4613,9 @@
    "map": "lily-herb-garden",
    "npcs": [],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "closed-herb-shed"
+   ],
    "doors": [],
    "exits": {
     "white-spring-town@40,1150": null
@@ -4587,7 +4779,9 @@
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "dead-ends"
+   ],
    "companion": null,
    "shade": false,
    "errors": []
@@ -4972,7 +5166,9 @@
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "dead-ends"
+   ],
    "companion": null,
    "shade": true,
    "errors": []
@@ -5430,7 +5626,8 @@
     "y": 1432
    },
    "stages": [
-    "ferryScenery"
+    "ferryScenery",
+    "dead-ends"
    ],
    "companion": null,
    "shade": true,
@@ -5493,7 +5690,8 @@
     "y": 832
    },
    "stages": [
-    "ferryScenery"
+    "ferryScenery",
+    "dead-ends"
    ],
    "companion": null,
    "shade": true,
@@ -5536,7 +5734,8 @@
     "y": 1432
    },
    "stages": [
-    "ferryScenery"
+    "ferryScenery",
+    "dead-ends"
    ],
    "companion": null,
    "shade": true,
@@ -5627,7 +5826,8 @@
     "y": 832
    },
    "stages": [
-    "ferryScenery"
+    "ferryScenery",
+    "dead-ends"
    ],
    "companion": null,
    "shade": false,
@@ -5693,7 +5893,8 @@
     "y": 832
    },
    "stages": [
-    "ferryScenery"
+    "ferryScenery",
+    "dead-ends"
    ],
    "companion": null,
    "shade": false,
@@ -5789,7 +5990,8 @@
     "y": 832
    },
    "stages": [
-    "ferryScenery"
+    "ferryScenery",
+    "dead-ends"
    ],
    "companion": null,
    "shade": false,
@@ -5865,7 +6067,9 @@
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "dead-ends"
+   ],
    "companion": null,
    "shade": true,
    "errors": []
@@ -5992,6 +6196,9 @@
    ],
    "enemies": [],
    "spots": [
+    "closed-dona-house",
+    "closed-willow-house",
+    "closed-willow-store",
     "door-willow-inn",
     "door-willow-station"
    ],
@@ -6026,6 +6233,9 @@
    ],
    "enemies": [],
    "spots": [
+    "closed-dona-house",
+    "closed-willow-house",
+    "closed-willow-store",
     "door-willow-inn",
     "door-willow-station"
    ],
@@ -6087,7 +6297,9 @@
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "dead-ends"
+   ],
    "companion": null,
    "shade": false,
    "errors": []
@@ -6103,6 +6315,9 @@
    ],
    "enemies": [],
    "spots": [
+    "closed-dona-house",
+    "closed-willow-house",
+    "closed-willow-store",
     "door-willow-inn",
     "door-willow-station"
    ],
@@ -6167,7 +6382,13 @@
     "pondweed-creeper",
     "pondweed-creeper"
    ],
-   "spots": [],
+   "spots": [
+    "closed-odel-house",
+    "closed-pond-house-east",
+    "closed-pond-house-small",
+    "closed-pond-house-south",
+    "closed-pond-house-west"
+   ],
    "doors": [],
    "exits": {
     "pilgrim-road@0,1380": null,
@@ -6237,7 +6458,13 @@
     "pondweed-creeper",
     "pondweed-creeper"
    ],
-   "spots": [],
+   "spots": [
+    "closed-odel-house",
+    "closed-pond-house-east",
+    "closed-pond-house-small",
+    "closed-pond-house-south",
+    "closed-pond-house-west"
+   ],
    "doors": [],
    "exits": {
     "pilgrim-road@0,1380": null,
@@ -6273,7 +6500,13 @@
     "pond-villager-d"
    ],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "closed-odel-house",
+    "closed-pond-house-east",
+    "closed-pond-house-small",
+    "closed-pond-house-south",
+    "closed-pond-house-west"
+   ],
    "doors": [],
    "exits": {
     "pilgrim-road@0,1380": null,
@@ -6310,7 +6543,13 @@
     "pond-villager-d"
    ],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "closed-odel-house",
+    "closed-pond-house-east",
+    "closed-pond-house-small",
+    "closed-pond-house-south",
+    "closed-pond-house-west"
+   ],
    "doors": [],
    "exits": {
     "pilgrim-road@0,1380": null,
@@ -6371,6 +6610,9 @@
    ],
    "enemies": [],
    "spots": [
+    "closed-dona-house",
+    "closed-willow-house",
+    "closed-willow-store",
     "door-willow-inn",
     "door-willow-station",
     "story-willow-well"
@@ -6412,7 +6654,13 @@
     "pondweed-creeper",
     "pondweed-creeper"
    ],
-   "spots": [],
+   "spots": [
+    "closed-odel-house",
+    "closed-pond-house-east",
+    "closed-pond-house-small",
+    "closed-pond-house-south",
+    "closed-pond-house-west"
+   ],
    "doors": [],
    "exits": {
     "pilgrim-road@0,1380": null,
@@ -6473,7 +6721,13 @@
     "pond-villager-d"
    ],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "closed-odel-house",
+    "closed-pond-house-east",
+    "closed-pond-house-small",
+    "closed-pond-house-south",
+    "closed-pond-house-west"
+   ],
    "doors": [],
    "exits": {
     "pilgrim-road@0,1380": null,
@@ -6540,7 +6794,13 @@
     "pond-villager-d"
    ],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "closed-odel-house",
+    "closed-pond-house-east",
+    "closed-pond-house-small",
+    "closed-pond-house-south",
+    "closed-pond-house-west"
+   ],
    "doors": [],
    "exits": {
     "pilgrim-road@0,1380": null,
@@ -6750,6 +7010,9 @@
    ],
    "enemies": [],
    "spots": [
+    "closed-jaeneomi-cottage",
+    "closed-jaeneomi-stable",
+    "closed-jaeneomi-station",
     "door-jaeneomi-apothecary",
     "door-jaeneomi-tavern"
    ],
@@ -6856,6 +7119,9 @@
    ],
    "enemies": [],
    "spots": [
+    "closed-jaeneomi-cottage",
+    "closed-jaeneomi-stable",
+    "closed-jaeneomi-station",
     "door-jaeneomi-apothecary",
     "door-jaeneomi-tavern"
    ],
@@ -6979,6 +7245,9 @@
    ],
    "enemies": [],
    "spots": [
+    "closed-jaeneomi-cottage",
+    "closed-jaeneomi-stable",
+    "closed-jaeneomi-station",
     "door-jaeneomi-apothecary",
     "door-jaeneomi-tavern"
    ],
@@ -7076,6 +7345,9 @@
    ],
    "enemies": [],
    "spots": [
+    "closed-jaeneomi-cottage",
+    "closed-jaeneomi-stable",
+    "closed-jaeneomi-station",
     "door-jaeneomi-apothecary",
     "door-jaeneomi-tavern"
    ],
@@ -7215,7 +7487,8 @@
    },
    "stages": [
     "white-spring-fork",
-    "fork-lily-gate"
+    "fork-lily-gate",
+    "dead-ends"
    ],
    "companion": null,
    "shade": false,
@@ -7271,7 +7544,8 @@
    },
    "stages": [
     "white-spring-fork",
-    "fork-lily-gate"
+    "fork-lily-gate",
+    "dead-ends"
    ],
    "companion": null,
    "shade": false,
@@ -7339,6 +7613,9 @@
    ],
    "enemies": [],
    "spots": [
+    "closed-jaeneomi-cottage",
+    "closed-jaeneomi-stable",
+    "closed-jaeneomi-station",
     "door-jaeneomi-apothecary",
     "door-jaeneomi-tavern"
    ],
@@ -7382,7 +7659,8 @@
    },
    "stages": [
     "white-spring-fork",
-    "fork-lily-gate"
+    "fork-lily-gate",
+    "dead-ends"
    ],
    "companion": null,
    "shade": false,
@@ -7474,7 +7752,8 @@
    },
    "stages": [
     "white-spring-fork",
-    "fork-lily-gate"
+    "fork-lily-gate",
+    "dead-ends"
    ],
    "companion": null,
    "shade": false,
@@ -7487,10 +7766,16 @@
    "npcs": [
     "hospice-gatekeeper[target]",
     "lily-priest",
-    "white-spring-innkeeper"
+    "white-spring-outfitter",
+    "white-spring-smith"
    ],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "closed-town-hall",
+    "closed-town-house-a",
+    "closed-town-house-b",
+    "door-white-spring-inn"
+   ],
    "doors": [],
    "exits": {
     "lily-pilgrim-road@40,1150": null,
@@ -7520,7 +7805,9 @@
     "mirel[progress]"
    ],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "closed-infirmary"
+   ],
    "doors": [],
    "exits": {
     "white-spring-town@1580,2180": null,
@@ -7552,6 +7839,7 @@
    ],
    "enemies": [],
    "spots": [
+    "closed-infirmary",
     "story-hospice-healing"
    ],
    "doors": [],
@@ -7576,10 +7864,16 @@
    "npcs": [
     "hospice-gatekeeper",
     "lily-priest",
-    "white-spring-innkeeper"
+    "white-spring-outfitter",
+    "white-spring-smith"
    ],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "closed-town-hall",
+    "closed-town-house-a",
+    "closed-town-house-b",
+    "door-white-spring-inn"
+   ],
    "doors": [],
    "exits": {
     "lily-pilgrim-road@40,1150": null,
@@ -7605,10 +7899,16 @@
    "npcs": [
     "hospice-gatekeeper",
     "lily-priest",
-    "white-spring-innkeeper"
+    "white-spring-outfitter",
+    "white-spring-smith"
    ],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "closed-town-hall",
+    "closed-town-house-a",
+    "closed-town-house-b",
+    "door-white-spring-inn"
+   ],
    "doors": [],
    "exits": {
     "lily-pilgrim-road@40,1150": null,
@@ -7637,7 +7937,9 @@
     "mirel[target]"
    ],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "closed-infirmary"
+   ],
    "doors": [],
    "exits": {
     "white-spring-town@1580,2180": null,
@@ -7697,6 +7999,7 @@
    ],
    "enemies": [],
    "spots": [
+    "closed-infirmary",
     "story-clouded-basin"
    ],
    "doors": [],
@@ -7787,7 +8090,9 @@
     "mirel[progress]"
    ],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "closed-infirmary"
+   ],
    "doors": [],
    "exits": {
     "white-spring-town@1580,2180": null,
@@ -7869,7 +8174,9 @@
     "mirel[progress]"
    ],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "closed-infirmary"
+   ],
    "doors": [],
    "exits": {
     "white-spring-town@1580,2180": null,
@@ -7893,10 +8200,16 @@
     "hospice-gatekeeper",
     "lily-priest",
     "tessa[sub-new]",
-    "white-spring-innkeeper"
+    "white-spring-outfitter",
+    "white-spring-smith"
    ],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "closed-town-hall",
+    "closed-town-house-a",
+    "closed-town-house-b",
+    "door-white-spring-inn"
+   ],
    "doors": [],
    "exits": {
     "lily-pilgrim-road@40,1150": null,
@@ -7924,10 +8237,16 @@
     "lily-priest",
     "mirel[target]",
     "tessa[sub-new]",
-    "white-spring-innkeeper"
+    "white-spring-outfitter",
+    "white-spring-smith"
    ],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "closed-town-hall",
+    "closed-town-house-a",
+    "closed-town-house-b",
+    "door-white-spring-inn"
+   ],
    "doors": [],
    "exits": {
     "lily-pilgrim-road@40,1150": null,
@@ -7956,7 +8275,9 @@
     "lily-abbess[sub-new]"
    ],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "closed-infirmary"
+   ],
    "doors": [],
    "exits": {
     "white-spring-town@1580,2180": null,
@@ -7982,10 +8303,17 @@
     "hospice-gatekeeper",
     "lily-priest",
     "tessa[sub-new]",
-    "white-spring-innkeeper"
+    "white-spring-outfitter",
+    "white-spring-smith"
    ],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "closed-town-hall",
+    "closed-town-house-a",
+    "closed-town-house-b",
+    "door-white-spring-inn",
+    "story-west-gate-road"
+   ],
    "doors": [],
    "exits": {
     "lily-pilgrim-road@40,1150": null,
@@ -8015,7 +8343,9 @@
     "mirel"
    ],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "closed-infirmary"
+   ],
    "doors": [],
    "exits": {
     "white-spring-town@1580,2180": null,
@@ -8041,10 +8371,17 @@
     "hospice-gatekeeper",
     "lily-priest",
     "tessa[target]",
-    "white-spring-innkeeper"
+    "white-spring-outfitter",
+    "white-spring-smith"
    ],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "closed-town-hall",
+    "closed-town-house-a",
+    "closed-town-house-b",
+    "door-white-spring-inn",
+    "story-west-gate-road"
+   ],
    "doors": [],
    "exits": {
     "lily-pilgrim-road@40,1150": null,
@@ -8074,7 +8411,9 @@
     "mirel"
    ],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "closed-infirmary"
+   ],
    "doors": [],
    "exits": {
     "white-spring-town@1580,2180": null,
@@ -8102,7 +8441,9 @@
     "spring-snail",
     "spring-snail"
    ],
-   "spots": [],
+   "spots": [
+    "closed-herb-shed"
+   ],
    "doors": [],
    "exits": {
     "white-spring-town@40,1150": null
@@ -8125,10 +8466,17 @@
     "hospice-gatekeeper",
     "lily-priest",
     "tessa[sub-new]",
-    "white-spring-innkeeper"
+    "white-spring-outfitter",
+    "white-spring-smith"
    ],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "closed-town-hall",
+    "closed-town-house-a",
+    "closed-town-house-b",
+    "door-white-spring-inn",
+    "story-west-gate-road"
+   ],
    "doors": [],
    "exits": {
     "lily-pilgrim-road@40,1150": null,
@@ -8154,6 +8502,7 @@
    "npcs": [],
    "enemies": [],
    "spots": [
+    "closed-herb-shed",
     "story-old-lily-lamp"
    ],
    "doors": [],
@@ -8168,6 +8517,348 @@
    "stages": [
     "lily-herb-garden"
    ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "돌아온 로웬 언덕": {
+  "east-stream": {
+   "map": "east-stream",
+   "npcs": [],
+   "enemies": [
+    "blink-fairy",
+    "blink-fairy",
+    "slime",
+    "slime",
+    "slime",
+    "slime",
+    "stone-sentry"
+   ],
+   "spots": [
+    "east-stream-sign",
+    "story-rowen-hill"
+   ],
+   "doors": [],
+   "exits": {
+    "village@0,1066": null,
+    "east-pass@3220,1280": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "village": {
+   "map": "village",
+   "npcs": [
+    "guard-east-north",
+    "guard-east-south",
+    "guard-plaza-east",
+    "guard-plaza-west",
+    "guard-south-east",
+    "guard-south-west",
+    "guard-west-north",
+    "guard-west-south",
+    "ruan",
+    "teon",
+    "vernel"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-hall",
+    "door-inn",
+    "door-smithy",
+    "door-store",
+    "village-sign"
+   ],
+   "doors": [
+    "door-smithy[sub-new]"
+   ],
+   "exits": {
+    "village-north@1430,0": null,
+    "south-field@1474,2080": null,
+    "west-forest@0,1222": null,
+    "east-stream@3286,1248": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "village-north": {
+   "map": "village-north",
+   "npcs": [
+    "guard-homes-east",
+    "guard-homes-west",
+    "herman"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-chief",
+    "door-clinic",
+    "door-home",
+    "door-linea"
+   ],
+   "doors": [
+    "door-home[progress]",
+    "door-linea[sub-new]"
+   ],
+   "exits": {
+    "village@1430,1950": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "돌아온 로웬 광장": {
+  "village": {
+   "map": "village",
+   "npcs": [
+    "guard-east-north",
+    "guard-east-south",
+    "guard-plaza-east",
+    "guard-plaza-west",
+    "guard-south-east",
+    "guard-south-west",
+    "guard-west-north",
+    "guard-west-south",
+    "ruan",
+    "teon",
+    "vernel"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-hall",
+    "door-inn",
+    "door-smithy",
+    "door-store",
+    "village-sign"
+   ],
+   "doors": [
+    "door-smithy[target]"
+   ],
+   "exits": {
+    "village-north@1430,0": null,
+    "south-field@1474,2080": null,
+    "west-forest@0,1222": null,
+    "east-stream@3286,1248": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "village-north": {
+   "map": "village-north",
+   "npcs": [
+    "guard-homes-east",
+    "guard-homes-west",
+    "herman"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-chief",
+    "door-clinic",
+    "door-home",
+    "door-linea"
+   ],
+   "doors": [
+    "door-home[progress]",
+    "door-linea[sub-new]"
+   ],
+   "exits": {
+    "village@1430,1950": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-home": {
+   "map": "in-home",
+   "npcs": [
+    "serena[progress]"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-home",
+    "rest-home"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-linea": {
+   "map": "in-linea",
+   "npcs": [
+    "linea[sub-new]"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-linea"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-clinic": {
+   "map": "in-clinic",
+   "npcs": [
+    "eila"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-clinic",
+    "heal-clinic"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "다시 밟는 광장 끝": {
+  "village": {
+   "map": "village",
+   "npcs": [
+    "guard-east-north",
+    "guard-east-south",
+    "guard-plaza-east",
+    "guard-plaza-west",
+    "guard-south-east",
+    "guard-south-west",
+    "guard-west-north",
+    "guard-west-south",
+    "ruan",
+    "teon",
+    "vernel"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-hall",
+    "door-inn",
+    "door-smithy",
+    "door-store",
+    "village-sign"
+   ],
+   "doors": [
+    "door-smithy[sub-new]"
+   ],
+   "exits": {
+    "village-north@1430,0": null,
+    "south-field@1474,2080": null,
+    "west-forest@0,1222": null,
+    "east-stream@3286,1248": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "village-north": {
+   "map": "village-north",
+   "npcs": [
+    "guard-homes-east",
+    "guard-homes-west",
+    "herman"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-chief",
+    "door-clinic",
+    "door-home",
+    "door-linea"
+   ],
+   "doors": [
+    "door-linea[sub-new]"
+   ],
+   "exits": {
+    "village@1430,1950": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-home": {
+   "map": "in-home",
+   "npcs": [
+    "serena"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-home",
+    "rest-home"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
    "companion": null,
    "shade": false,
    "errors": []

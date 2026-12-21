@@ -9787,3 +9787,112 @@ test('방어구 네 부위 승급으로 청동 경갑을 입고 위쪽 공격 �
     allUp: ['hero-academy-attack-back6-bronze', 'hero-academy-attack2-back6-bronze', 'hero-academy-attack3-back6-bronze'],
   });
 });
+
+test('6장 메인 1: 성읍 서문을 나서면 동쪽 개울가 언덕에 서고, 복구된 로웬을 돌아 집의 세레나에게 닿는다', async () => {
+  await load('white-spring-town&companion=none');
+  const result = await evaluate(`(async () => {
+    const { QUESTS } = await import('/src/story/quests.ts');
+    const g = window.__game;
+    let s = g.scene.getScene('game'), t = performance.now();
+    const seed = {};
+    for (const q of QUESTS.filter(q => q.main)) {
+      seed[q.id] = { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) };
+      if (q.id === 'white-spring-promise') break;
+    }
+    seed['return-square'] = { status: 'active', count: 0 };
+    __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
+    const ready = map => s.mapId === map && s.sys.isActive() && s.minimap && !s.traveling;
+    const restart = async map => {
+      s.scene.restart({ map }); g.step(t += 16, 16);
+      for (let i = 0; i < 300; i++) {
+        s = g.scene.getScene('game');
+        if (ready(map)) return;
+        await new Promise(r => setTimeout(r, 10)); g.step(t += 16, 16);
+      }
+      throw Error('맵 재시작 시간 초과: ' + map);
+    };
+    const flush = () => { while (s.dialogue.isOpen) s.dialogue.advance(); };
+    const talk = id => { s.openDialogue(s.npcs.find(n => n.def.id === id).spot); flush(); };
+    const inspect = id => { s.openDialogue(s.interactables.find(i => i.id === id)); flush(); };
+    await restart('white-spring-town');
+    inspect('story-west-gate-road');
+    for (let i = 0; i < 800 && s.mapId !== 'east-stream'; i++) { g.step(t += 16, 16); await new Promise(r => setTimeout(r, 5)); s = g.scene.getScene('game'); }
+    for (let i = 0; i < 300 && !ready('east-stream'); i++) { await new Promise(r => setTimeout(r, 10)); g.step(t += 16, 16); s = g.scene.getScene('game'); }
+    const hill = { map: s.mapId, rest: JSON.parse(__saves.getItem('untitled-rpg.rest') ?? '{}').point,
+      spot: s.interactables.some(i => i.id === 'story-rowen-hill') };
+    inspect('story-rowen-hill');
+    await restart('in-inn'); talk('rosetta');
+    await restart('village');
+    const square = s.npcs.map(n => n.def.id).filter(id => !id.startsWith('guard')).sort();
+    talk('ruan');
+    await restart('in-smithy'); talk('doran');
+    await restart('village'); talk('teon');
+    await restart('in-clinic'); talk('eila');
+    await restart('in-home');
+    const home = s.npcs.map(n => n.def.id);
+    talk('serena');
+    const done = s.quests['return-square'].status;
+    const tracker = s.questTracker.text.text;
+    __saves.removeItem('untitled-rpg.quests'); __saves.removeItem('untitled-rpg.rest');
+    return { hill, square, home, done, note: /6장 「돌아온 로웬」/.test(tracker) };
+  })()`);
+  assert.deepEqual(result, {
+    hill: { map: 'east-stream', rest: 'home', spot: true },
+    square: ['ruan', 'teon', 'vernel'], home: ['serena'], done: 'done', note: true,
+  });
+});
+
+test('하얀 샘 성읍: 여관 실내와 안주인, 용품점·대장장이 상점, 닫힌 문 알림, 갈림길 막다른 길 독백', async () => {
+  await load('white-spring-town&companion=none');
+  const result = await evaluate(`(async () => {
+    const g = window.__game;
+    let s = g.scene.getScene('game'), t = performance.now();
+    __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: { 'lily-gate': { status: 'done', count: 1, step: 5 } } }));
+    const ready = map => s.mapId === map && s.sys.isActive() && s.minimap && !s.traveling;
+    const restart = async map => {
+      s.scene.restart({ map }); g.step(t += 16, 16);
+      for (let i = 0; i < 300; i++) {
+        s = g.scene.getScene('game');
+        if (ready(map)) return;
+        await new Promise(r => setTimeout(r, 10)); g.step(t += 16, 16);
+      }
+      throw Error('맵 재시작 시간 초과: ' + map);
+    };
+    const flush = () => { while (s.dialogue.isOpen) s.dialogue.advance(); };
+    await restart('white-spring-town');
+    const town = s.npcs.map(n => n.def.id).sort();
+    s.openDialogue(s.npcs.find(n => n.def.id === 'white-spring-outfitter').spot); flush();
+    const itemShop = s.itemPanel.isOpen; s.itemPanel.close();
+    s.openDialogue(s.npcs.find(n => n.def.id === 'white-spring-smith').spot); flush();
+    const gearShop = s.characterPanel.isOpen && s.characterPanel.shop === 'white-spring'; s.characterPanel.close();
+    const callouts = [];
+    s.hud.showCallout = text => callouts.push(text);
+    const hall = s.interactables.find(i => i.id === 'closed-town-hall');
+    s.player.placeAt(hall.x, hall.y);
+    s.updateInteraction(s.now);
+    const hallLabel = s.attackButton.text.text;
+    s.attackButton.pressed = true;
+    s.updateInteraction(s.now);
+    const door = s.interactables.find(i => i.id === 'door-white-spring-inn');
+    s.enterDoor(door);
+    for (let i = 0; i < 300 && !ready('in-white-spring-inn'); i++) { await new Promise(r => setTimeout(r, 10)); g.step(t += 16, 16); s = g.scene.getScene('game'); }
+    const inn = { map: s.mapId, people: s.npcs.map(n => n.def.id) };
+    s.openDialogue(s.npcs[0].spot); flush();
+    const rest = s.storyChoice?.isOpen ?? null;
+    if (s.storyChoice?.isOpen) s.storyChoice.cancel();
+    await restart('white-spring-fork');
+    const forkCallouts = [];
+    s.hud.showCallout = text => forkCallouts.push(text);
+    s.player.placeAt(1700, 1300); g.step(t += 16, 16);
+    s.player.placeAt(3200, 300); g.step(t += 16, 16); g.step(t += 16, 16);
+    __saves.removeItem('untitled-rpg.quests');
+    return { town, itemShop, gearShop, hallLabel, hallCallout: callouts.some(c => c.includes('관청')), inn, rest, fork: forkCallouts };
+  })()`);
+  assert.deepEqual(result.town, ['hospice-gatekeeper', 'lily-priest', 'white-spring-outfitter', 'white-spring-smith']);
+  assert.equal(result.itemShop, true);
+  assert.equal(result.gearShop, true);
+  assert.equal(result.hallLabel, '살펴보기');
+  assert.equal(result.hallCallout, true);
+  assert.deepEqual(result.inn, { map: 'in-white-spring-inn', people: ['white-spring-innkeeper'] });
+  assert.ok(result.fork.some(c => c.includes('북동쪽 길')), JSON.stringify(result.fork));
+});

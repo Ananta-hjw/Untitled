@@ -15,7 +15,7 @@ import { whiteSpringRestOpen } from './chapterFive.ts';
 export type TalkOffer =
   | { readonly kind: 'item-shop'; readonly shop: ShopId }
   | { readonly kind: 'fern-shop' }
-  | { readonly kind: 'gear-shop'; readonly shop: 'doran' | 'marta' }
+  | { readonly kind: 'gear-shop'; readonly shop: 'doran' | 'marta' | 'white-spring' }
   | { readonly kind: 'heal'; readonly healer: Healer }
   | { readonly kind: 'kite' }
   | { readonly kind: 'joan-boat' }
@@ -88,7 +88,10 @@ export const TALK_OFFERS: readonly OfferRule[] = [
   { who: 'npc-hanna', when: (map, q, talk) => plain(talk) && map === 'refugee-camp' && campRestOpen(q), offer: { kind: 'rest', point: 'refugee-camp' } },
   // 4장 메인 2: 뒷방이 열린 뒤 재너미 주막 주인에게.
   { who: 'npc-tavern-keeper', when: (_m, q, talk) => plain(talk) && stationRestOpen(q), offer: { kind: 'rest', point: 'jaeneomi-tavern' } },
-  // 5장 메인 1: 「백합의 문」을 마친 뒤 하얀 샘 성읍 순례자 여관 안주인에게.
+  // 5장: 하얀 샘 성읍 순례 용품점 주인의 진열대(해독초)와 노천 모루의 대장장이(강화·승급).
+  { who: 'npc-white-spring-outfitter', when: (_m, _q, talk) => plain(talk), offer: { kind: 'item-shop', shop: 'white-spring' } },
+  { who: 'npc-white-spring-smith', when: (_m, _q, talk) => plain(talk), offer: { kind: 'gear-shop', shop: 'white-spring' } },
+  // 5장 메인 1: 「백합의 문」을 마친 뒤 하얀 샘 성읍 순례자 여관 안의 안주인에게.
   { who: 'npc-white-spring-innkeeper', when: (_m, q, talk) => plain(talk) && whiteSpringRestOpen(q), offer: { kind: 'rest', point: 'white-spring-inn' } },
   // 4장 메인 2: 라젠이 렌이었다고 밝힌 직후(이미 치렀으면 그 말만), 그 뒤로는 외상이 남은 동안 평소 대화 뒤에 렌의 외상값.
   { who: 'npc-razen', when: (map, q, talk, flags) => renDebtOpen(q, map)
@@ -124,6 +127,6 @@ export const REST_OFFER_TEXT: Readonly<Record<Exclude<RestPointId, 'home'>, Rest
   'pond-village': { title: '연못골 모닥불에서 쉬어 가기', text: '오델이 모닥불에 마른 갈대를 얹고 자리를 내준다.', place: '연못골 모닥불', hint: FREE_REST_HINT, yes: '쉬어 가기' },
   'jaeneomi-tavern': { title: '재너미 주막에서 잠자기', text: '주막 주인이 아궁이에 장작을 넣고 국 냄새가 밴 방을 내준다.', place: '재너미 주막', hint: FREE_REST_HINT, yes: '잠자기' },
   'white-spring-fork': { title: '갈림길 쉼터에서 쉬어 가기', text: '바위 그늘에 눈을 쓸어 내고, 남은 장작에 불을 붙인다.', place: '하얀 샘 갈림길 쉼터', hint: FREE_REST_HINT, yes: '쉬어 가기' },
-  'white-spring-inn': { title: '순례자 여관에서 쉬어 가기', text: '여관 안주인이 문 앞 화톳불에 장작을 얹고, 담요와 따뜻한 보리차를 내준다.', place: '하얀 샘 순례자 여관 화톳불', hint: FREE_REST_HINT, yes: '쉬어 가기' },
+  'white-spring-inn': { title: '순례자 여관에서 잠자기', text: '여관 안주인이 화덕에 장작을 얹고, 담요와 따뜻한 보리차를 내준다.', place: '하얀 샘 순례자 여관', hint: FREE_REST_HINT, yes: '잠자기' },
   'refugee-camp': { title: '야영지 모닥불에서 쉬어 가기', text: '한나가 김이 나는 죽 한 그릇을 건네고 모닥불 곁에 자리를 내준다.', place: '피난민 야영지 모닥불', hint: FREE_REST_HINT, yes: '쉬어 가기' },
 };

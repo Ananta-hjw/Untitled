@@ -52,7 +52,9 @@ export type QuestId = 'ruan-training' | 'ruan-dodge' | 'ruan-parry' | 'ruan-fiel
   // 5장 메인 1·2 (docs/story-chapter5.md, story/chapterFive.ts)
   | 'lily-gate' | 'clouded-spring' | 'white-spring-promise'
   // 5장 서브 (story/chapterFiveSides.ts)
-  | 'white-flower-letters' | 'abbess-herb-garden';
+  | 'white-flower-letters' | 'abbess-herb-garden'
+  // 6장 메인 1 (docs/story-part2.md 제6장, story/chapterSix.ts)
+  | 'return-square';
 
 /** 게임에서 일어나서 퀘스트 목표를 채우는 일 */
 export type QuestEvent =
@@ -109,7 +111,9 @@ export type InspectSpot =
   // 4장 서브 「목검 하나」·「흩어진 이름」 (story/chapterFourSides.ts)
   | 'dry-ash' | 'ravine-elder' | 'hollow-pine' | 'goat-girl'
   // 5장 메인 1·2·3 (story/chapterFive.ts)
-  | 'fork-signpost' | 'hospice-healing' | 'clouded-basin' | 'spring-root-1' | 'spring-root-2' | 'spring-root-3' | 'corner-bed';
+  | 'fork-signpost' | 'hospice-healing' | 'clouded-basin' | 'spring-root-1' | 'spring-root-2' | 'spring-root-3' | 'corner-bed'
+  // 6장 메인 1 (story/chapterSix.ts)
+  | 'west-gate-road' | 'rowen-hill';
 
 export interface QuestObjective {
   /** 추적 표시에 나오는 글 (예: "남쪽 들판의 슬라임") */
@@ -2042,6 +2046,64 @@ export const QUESTS: QuestDef[] = [
       narrate('하얀 샘 성읍', '시온은 북서쪽 하늘을 본다. 강과 고개, 그 너머의 로웬.'),
       mirelLine('기다릴게요. 리네아 씨 몫의 자리를 비워 둘게요.'),
       hero('금방 올게요.'),
+    ],
+  },
+  {
+    // 6장 메인 1. 하얀 샘의 약속을 마치면 저절로 받는다(성읍 서문의 해 질 녘에서). 작은 단락 셋:
+    // 귀향(서문 밖 길을 살펴보면 몇 주 뒤 동쪽 개울가 언덕으로) · 광장의 얼굴들(중간 보상: 테온) · 집으로(에일라에게 소식, 세레나와 재회).
+    id: 'return-square', title: '다시 밟는 광장', giver: 'serena', main: true, requires: 'white-spring-promise', completeOnTarget: true, turnIn: 'serena',
+    objective: { label: '하얀 샘 성읍 서문 밖 길 살펴보기', need: 1, event: 'inspect', spot: 'west-gate-road', map: 'white-spring-town' },
+    sections: [
+      { title: '귀향', steps: 2 },
+      { title: '광장의 얼굴들', steps: 4 },
+      { title: '집으로', steps: 2 },
+    ],
+    steps: [
+      { label: '하얀 샘 성읍 서문 밖 길 살펴보기', need: 1, event: 'inspect', spot: 'west-gate-road', map: 'white-spring-town' },
+      { label: '동쪽 개울가 언덕에서 로웬 내려다보기', need: 1, event: 'inspect', spot: 'rowen-hill', map: 'east-stream' },
+      { label: '광장 여관의 로제타에게 인사하기', need: 1, event: 'talk', npc: 'rosetta', lines: [
+        line('rosetta', '로제타', '어머, 시온! 살이 쏙 빠졌잖니. 밥은 굶지 않았고?'),
+        line('rosetta', '로제타', '여관 지붕도 새로 얹었단다. 남문 쪽 사람들이 다 같이 도와줬어.'),
+        hero('마을이… 많이 돌아왔네요.'),
+        line('rosetta', '로제타', '돌아왔지. 너도 돌아왔고. 루안 영감한테 어서 가 봐. 매일 남문 쪽만 보고 있더라.'),
+      ] },
+      { label: '수련장의 루안에게 인사하기', need: 1, event: 'talk', npc: 'ruan', lines: [
+        ruan('…발소리부터 달라졌구나. 어디 서 봐라.'),
+        ruan('다리는 아직 시원찮지만 아이들 칼 쥐는 법 정도는 가르칠 수 있다.'),
+        hero('스승님, 나중에 한 번만 대련해 주세요.'),
+        ruan('허. 내가 할 말을 네가 하는구나. 마을부터 둘러보고 오너라.'),
+      ] },
+      { label: '대장간의 도란에게 인사하기', need: 1, event: 'talk', npc: 'doran', lines: [
+        line('doran', '도란', '그 칼, 이리 줘 봐라. …날이 많이 상했구먼. 험한 길을 다녔어.'),
+        line('doran', '도란', '북쪽 유적 길이 뚫렸다더라. 거기 돌이 쓸 만하면 더 단단히 벼려 주마.'),
+        hero('그때 부탁드릴게요.'),
+      ] },
+      { label: '남문의 테온에게 인사하기', need: 1, event: 'talk', npc: 'teon', reward: { xp: 800, gold: 250 }, lines: [
+        line('teon', '테온', '시온! 이제 내가 다시 순찰을 돈다. 네가 받아 준 그 검 덕분이지.'),
+        line('teon', '테온', '그날 밤 같은 일은 두 번 없게 할 거다. 남문은 맡겨 둬.'),
+        hero('든든하네요.'),
+        line('teon', '테온', '치유소에 들러 봐. 에일라 선생님이 네 소식을 제일 기다렸어.'),
+      ] },
+      { label: '치유소의 에일라에게 하얀 샘 소식 전하기', need: 1, event: 'talk', npc: 'eila', lines: [
+        hero('선생님, 하얀 샘에 리네아를 늦춰 줄 수 있는 치유사가 있었어요. 순례 수레로 데려가면 자리를 비워 두겠대요.'),
+        line('eila', '에일라', '…정말이니? 고맙다, 시온. 정말 고마워.'),
+        line('eila', '에일라', '다만 서둘러야 해. 그 아이, 요즘 부쩍 힘들어해.'),
+        line('eila', '에일라', '오늘은 집에 가서 어머니부터 뵈렴. 리네아에게는 내일 같이 가자.'),
+      ] },
+      { label: '시온의 집의 세레나에게 돌아가기', need: 1, event: 'talk', npc: 'serena' },
+    ],
+    rewardXp: 1500, rewardGold: 400,
+    offer: [narrate('하얀 샘 성읍', '노을이 서문 너머로 길게 눕는다. 이제 집으로 돌아갈 차례다.')],
+    // 재회는 마지막 단계에서 한 번만: 그 전에 집에 들르면 세레나는 화덕 앞에서 등을 보인 채라 아직 마주치지 않는다.
+    reminder: [
+      narrate('시온의 집', '화덕 앞에서 누군가 등을 보인 채 냄비를 젓고 있다. 낯익은 콧노래.'),
+      hero('(…엄마. 마을 분들께 먼저 인사드리고 오자. 그래야 오래 앉아 있을 수 있어.)'),
+    ],
+    done: [
+      line('serena', '세레나', '…시온? 시온이구나.'),
+      line('serena', '세레나', '말 안 해도 돼. 얼굴 보니까 고생했다는 거 다 알아. 우선 앉아, 밥부터 먹자.'),
+      hero('엄마. …시아는 아직 못 찾았어요. 미안해요.'),
+      line('serena', '세레나', '사과는 시아 데려와서 그때 해. 지금은 리네아부터 보러 가자.'),
     ],
   },
   // ---------------------------------------------------------------- 3장 서브 1·2 (docs/story-chapter3.md "서브 퀘스트 (2개)", story/chapterThreeSides.ts)

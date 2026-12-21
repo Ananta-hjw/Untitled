@@ -11,7 +11,9 @@ import type { ExtraSkin, NpcSkin } from '../world/npcs.ts';
 
 /** 대화창 왼쪽에 크게 나오는 그림. 마을 사람은 자기 id를 쓴다. 그림이 없는 화자(표지판 등)는 비워 둔다. */
 /** 초상화가 없는 사람(창고 일꾼)은 빼고 */
-export type Portrait = 'hero-neutral' | 'hagel' | Exclude<NpcSkin, ExtraSkin | PilgrimId | 'deserter-b' | 'deserter-c' | Exclude<PondNpcId, 'kaya' | 'odel'>>;
+/** 초상화 그림이 아직 없는 하얀 샘 성읍 사람 (용품점 주인·대장장이, 그림 예정) */
+export type UnportraitedTownNpc = 'white-spring-outfitter' | 'white-spring-smith';
+export type Portrait = 'hero-neutral' | 'hagel' | Exclude<NpcSkin, ExtraSkin | PilgrimId | 'deserter-b' | 'deserter-c' | Exclude<PondNpcId, 'kaya' | 'odel'> | UnportraitedTownNpc>;
 export type WillowQuestIllustration = 'linea-letter-willow' | 'eila-note' | 'fern-note' | 'ren-road-map-rolled' | 'ren-road-map-open' | 'dispatch-box';
 
 export type ChapterFourSideIllustration =
@@ -186,6 +188,8 @@ export const DIALOGUES = {
   'npc-lily-priest': [{ speaker: '순례 사제', portrait: 'lily-priest', text: '백합 수도회의 순례 수레라오. 앓는 이들을 하얀 샘까지 실어 나르지.' }],
   'npc-hospice-gatekeeper': [{ speaker: '치유원 문지기', portrait: 'hospice-gatekeeper', text: '하얀 샘 치유원입니다. 외부인은 수도회의 증표가 있어야 합니다.' }],
   'npc-white-spring-innkeeper': [{ speaker: '여관 안주인', portrait: 'white-spring-innkeeper', text: '순례자 여관이에요. 치유원 줄이 길어서 다들 여기서 묵고 올라가요.' }],
+  'npc-white-spring-outfitter': [{ speaker: '용품점 주인', text: '지팡이, 물통, 해독초. 순례길에 필요한 건 다 있어요. 뿌리 독이 도는 철에는 해독초가 제일 먼저 떨어지지요.' }],
+  'npc-white-spring-smith': [{ speaker: '성읍 대장장이', text: '순례자 지팡이 끝만 갈아 주다 보니 손이 근질거리던 참이야. 칼이든 갑옷이든 가져와 봐.' }],
   'npc-lily-abbess': [{ speaker: '수녀 원장', portrait: 'lily-abbess', text: '백합 수도회의 원장이라오. 줄은 저 끝까지라오.' }],
   'npc-hospice-examiner': [{ speaker: '검사 담당 수사', portrait: 'hospice-examiner', text: '백합 수도회에서 몸 안의 흐름을 살피는 일을 맡고 있습니다.' }],
   'npc-hospice-patient-a': [{ speaker: '순례자', portrait: 'hospice-patient-a', text: '미렐 님 손이 닿으면 다 낫는대요.' }],

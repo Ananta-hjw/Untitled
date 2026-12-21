@@ -168,12 +168,12 @@ export function slotStats(slot: EnhanceSlotId, enhance: number, rank: number): P
   return def > 0 ? { dex, def } : { dex };
 }
 
-/** 대장간·상점 구분: 로웬 도란의 대장간, 물안개 나루 마르타의 대장간(강화·승급 가능), 페른의 수레(장신구 전용) */
-export type GearShopId = 'doran' | 'fern' | 'marta';
+/** 대장간·상점 구분: 로웬 도란의 대장간, 물안개 나루 마르타의 대장간, 하얀 샘 성읍의 노천 모루(강화·승급 가능), 페른의 수레(장신구 전용) */
+export type GearShopId = 'doran' | 'fern' | 'marta' | 'white-spring';
 
 /** 이 상점이 대장간(강화·승급 가능)인지 */
 export function canSmithyWork(shop: GearShopId): boolean {
-  return shop === 'doran' || shop === 'marta';
+  return shop === 'doran' || shop === 'marta' || shop === 'white-spring';
 }
 
 /**

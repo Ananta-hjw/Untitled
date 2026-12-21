@@ -106,6 +106,9 @@ const SCENARIOS = [
   ['손등의 흰 꽃 답장', withSide(mainsThrough('white-spring-promise'), 'white-flower-letters', 3), ['white-spring-town', 'white-spring-hospice']],
   ['약초밭 권속', withSide(mainsThrough('white-spring-promise'), 'abbess-herb-garden', 0), ['lily-herb-garden', 'white-spring-town']],
   ['약초밭 옛 돌등', withSide(mainsThrough('white-spring-promise'), 'abbess-herb-garden', 2), ['lily-herb-garden']],
+  ['돌아온 로웬 언덕', mainAt('return-square', 1), ['east-stream', ...village]],
+  ['돌아온 로웬 광장', mainAt('return-square', 4), [...village, 'in-home', 'in-linea', 'in-clinic']],
+  ['다시 밟는 광장 끝', mainsThrough('return-square'), [...village, 'in-home']],
 ];
 
 // ---------------------------------------------------------------- 지문

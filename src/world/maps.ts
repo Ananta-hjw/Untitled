@@ -1,4 +1,5 @@
 import { ABANDONED_FOUNDRY } from './abandonedFoundry.ts';
+import { closedDoorSpots } from './closedDoors.ts';
 import { MIST_ISLAND } from './mistIsland.ts';
 import { EAST_PASS } from './eastPass.ts';
 import { EAST_BANK } from './eastBank.ts';
@@ -14,7 +15,7 @@ import { MESSENGER_POST } from './messengerPost.ts';
 import { BLIZZARD_PASS } from './blizzardPass.ts';
 import { WHITE_SPRING_FORK } from './whiteSpringFork.ts';
 import { LILY_PILGRIM_ROAD } from './lilyPilgrimRoad.ts';
-import { WHITE_SPRING_TOWN } from './whiteSpringTown.ts';
+import { WHITE_SPRING_INN_DOOR, WHITE_SPRING_INN_MAP, WHITE_SPRING_TOWN, type WhiteSpringRoomId } from './whiteSpringTown.ts';
 import { WHITE_SPRING_HOSPICE } from './whiteSpringHospice.ts';
 import { SPRING_SOURCE } from './springSource.ts';
 import { LILY_HERB_GARDEN } from './lilyHerbGarden.ts';
@@ -54,7 +55,7 @@ export type MapId = 'village' | 'village-north' | 'south-field' | 'west-forest' 
   // 4장 (docs/story-chapter4.md)
   | 'frost-ridge-road' | 'refugee-camp' | 'jaeneomi-station' | 'messenger-post' | 'blizzard-pass' | 'white-spring-fork'
   // 5장 (docs/story-chapter5.md)
-  | 'lily-pilgrim-road' | 'white-spring-town' | 'white-spring-hospice' | 'spring-source' | 'lily-herb-garden' | `in-${InteriorId}` | FerryRoomId | WillowRoomId | StationRoomId | ApothecaryId;
+  | 'lily-pilgrim-road' | 'white-spring-town' | 'white-spring-hospice' | 'spring-source' | 'lily-herb-garden' | `in-${InteriorId}` | FerryRoomId | WillowRoomId | StationRoomId | ApothecaryId | WhiteSpringRoomId;
 
 export interface Rect { left: number; top: number; right: number; bottom: number }
 export interface Point { x: number; y: number }
@@ -363,22 +364,23 @@ export const MAPS = {
   'mist-island': MIST_ISLAND,
   'east-bank': EAST_BANK,
   'river-road': RIVER_ROAD,
-  'willow-village': { ...WILLOW_VILLAGE, interactables: WILLOW_DOORS },
+  'willow-village': { ...WILLOW_VILLAGE, interactables: [...WILLOW_DOORS, ...closedDoorSpots('willow-village')] },
   'willow-field': WILLOW_FIELD,
   'pilgrim-road': PILGRIM_ROAD,
-  'pond-village': POND_VILLAGE,
+  'pond-village': { ...POND_VILLAGE, interactables: [...POND_VILLAGE.interactables, ...closedDoorSpots('pond-village')] },
   'pond-backwood': POND_BACKWOOD,
   'frost-ridge-road': FROST_RIDGE_ROAD,
   'refugee-camp': REFUGEE_CAMP,
-  'jaeneomi-station': { ...JAENEOMI_STATION, interactables: [TAVERN_DOOR, APOTHECARY_DOOR] },
+  'jaeneomi-station': { ...JAENEOMI_STATION, interactables: [TAVERN_DOOR, APOTHECARY_DOOR, ...closedDoorSpots('jaeneomi-station')] },
   'messenger-post': MESSENGER_POST,
   'blizzard-pass': BLIZZARD_PASS,
   'white-spring-fork': WHITE_SPRING_FORK,
   'lily-pilgrim-road': LILY_PILGRIM_ROAD,
-  'white-spring-town': WHITE_SPRING_TOWN,
-  'white-spring-hospice': WHITE_SPRING_HOSPICE,
+  'white-spring-town': { ...WHITE_SPRING_TOWN, interactables: [WHITE_SPRING_INN_DOOR, ...closedDoorSpots('white-spring-town')] },
+  'in-white-spring-inn': WHITE_SPRING_INN_MAP,
+  'white-spring-hospice': { ...WHITE_SPRING_HOSPICE, interactables: [...WHITE_SPRING_HOSPICE.interactables, ...closedDoorSpots('white-spring-hospice')] },
   'spring-source': SPRING_SOURCE,
-  'lily-herb-garden': LILY_HERB_GARDEN,
+  'lily-herb-garden': { ...LILY_HERB_GARDEN, interactables: [...LILY_HERB_GARDEN.interactables, ...closedDoorSpots('lily-herb-garden')] },
   ...STATION_INTERIOR_MAPS,
   'in-jaeneomi-apothecary': APOTHECARY_MAP,
   ...WILLOW_INTERIOR_MAPS,

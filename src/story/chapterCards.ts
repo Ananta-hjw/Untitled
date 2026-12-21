@@ -7,7 +7,7 @@ import type { QuestId, QuestState } from './quests.ts';
 
 export const CHAPTER_CARD_SAVE_KEY = 'untitled-rpg.chapter-cards';
 
-export type ChapterNumber = 1 | 2 | 3 | 4 | 5;
+export type ChapterNumber = 1 | 2 | 3 | 4 | 5 | 6;
 export type ChapterCardId = `start-${ChapterNumber}` | `end-${ChapterNumber}`;
 
 /** 장 끝 정리의 한 줄 */
@@ -53,9 +53,19 @@ interface ChapterDef {
    * 1부는 5장으로 끝난다(`docs/story-part2.md` 장 전환 연출).
    */
   readonly partEnd?: { readonly n: number; readonly title: string };
+  /**
+   * 앞 장이 끝난 곳과 이 장이 열리는 곳이 다르면, 시작 카드는 이 퀘스트가 이 단계에 이른 뒤에 뜬다.
+   * 6장은 하얀 샘 성읍 서문을 떠나 동쪽 개울가 언덕에 선 뒤에 연다(`docs/story-part2.md` 제6장 장의 시작).
+   */
+  readonly startsAt?: { readonly quest: QuestId; readonly step: number };
 }
 
 const done = (state: QuestState, id: QuestId): boolean => state[id]?.status === 'done';
+const opened = (state: QuestState, chapter: ChapterDef): boolean => {
+  if (!chapter.startsAt) return true;
+  const progress = state[chapter.startsAt.quest];
+  return !!progress && (progress.status === 'done' || (progress.step ?? 0) >= chapter.startsAt.step);
+};
 const row = (label: string, value: string): RecapRow => ({ label, value });
 
 export const CHAPTERS: readonly ChapterDef[] = [
@@ -126,6 +136,17 @@ export const CHAPTERS: readonly ChapterDef[] = [
       row('남은 약속', '리네아 몫의 자리'),
     ],
   },
+  {
+    // 2부의 첫 장. 끝 카드는 메인 2 「등불 상자와 첫 빛」이 생기면 그 퀘스트로 닫는다(지금은 끝 카드가 뜨지 않는다).
+    n: 6, title: '돌아온 로웬',
+    opening: ['흰 꽃의 길을 거슬러, 다시 고향 언덕에 선다.', '기다리던 얼굴들, 그리고 기다리지 못한 시간.'],
+    endTitle: '등불 상자와 첫 빛', closing: '띄우지 못한 등불은 상자 속에서 셋을 기다린다.',
+    startsAt: { quest: 'return-square', step: 1 },
+    recap: () => [
+      row('돌아온 곳', '로웬'),
+      row('다시 만난 사람', '로제타 · 루안 · 도란 · 테온 · 에일라 · 어머니'),
+    ],
+  },
 ];
 
 export const CHAPTER_CARD_IDS: readonly ChapterCardId[] = CHAPTERS.flatMap(c => [`start-${c.n}`, `end-${c.n}`] as const);
@@ -145,6 +166,7 @@ export function reachedChapterCards(quests: QuestState, openingSeen: () => boole
     if (!chapter.endsWith || !done(quests, chapter.endsWith)) break;
     cards.push(`end-${chapter.n}`);
     const next = CHAPTERS[chapter.n];
+    if (next && !opened(quests, next)) break;
     if (next) cards.push(`start-${next.n}`);
   }
   return cards;

@@ -50,7 +50,7 @@ import dorPortrait from '../assets/characters/dor/dialogue-768.webp?url';
 import fogInnkeeperPortrait from '../assets/characters/fog-innkeeper/dialogue-768.webp?url';
 import fernPortrait from '../assets/characters/fern/dialogue-768.webp?url';
 import { DEPTH_UI, VIEW_HEIGHT } from '../config';
-import type { DialogueLine, Portrait } from '../story/dialogues';
+import type { DialogueLine, Portrait, UnportraitedTownNpc } from '../story/dialogues';
 import type { MapId } from '../world/maps';
 import { CHAPTER_FOUR_SIDE_ART, preloadChapterFourSideArt } from '../world/chapterFourSideArt';
 import { preloadWillowQuestArt, WILLOW_QUEST_ART } from '../world/willowQuestArt';
@@ -92,7 +92,7 @@ const WHITE_SPRING_PORTRAITS = {
   'lily-abbess': { key: 'portrait-lily-abbess', url: lilyAbbessPortrait },
   'lily-priest': { key: 'portrait-lily-priest', url: lilyPriestPortrait },
   'white-spring-innkeeper': { key: 'portrait-white-spring-innkeeper', url: whiteSpringInnkeeperPortrait },
-} satisfies Record<ChapterFiveNpcId, { key: string; url: string }>;
+} satisfies Record<Exclude<ChapterFiveNpcId, UnportraitedTownNpc>, { key: string; url: string }>;
 
 const PORTRAITS: Record<Portrait, { key: string; url: string }> = {
   ...WHITE_SPRING_PORTRAITS,

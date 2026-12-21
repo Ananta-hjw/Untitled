@@ -13,6 +13,7 @@ import { CAMP_FIRE, PRACTICE_BARRICADE } from '../world/refugeeCamp.ts';
 import { CLOUDED_SPRING_QUEST, LILY_GATE_QUEST, SPRING_PROMISE_QUEST } from './chapterFive.ts';
 import { HOSPICE_MORNING_AT } from '../world/whiteSpringHospice.ts';
 import { TOWN_GATE_DUSK } from '../world/whiteSpringTown.ts';
+import { HILL_ARRIVAL, returnSquareStep } from './chapterSix.ts';
 import { BLIZZARD_LOST_AT, BLIZZARD_MORNING_AT, FORK_MORNING_AT, FROST_CART_QUEST, PASS_NIGHT_AT, fordRoped, frostCartStep } from './frostCart.ts';
 
 /** 화면이 어두워졌다 밝아지며 넘어갈 때 가운데 뜨는 글(배를 타고 건너면 그 배의 그림). */
@@ -171,6 +172,12 @@ export function completionScenes(completed: QuestDef, next?: QuestDef): TalkScen
 export function inspectScenes(spot: InspectSpot, islandBefore: number | undefined, state: QuestState): TalkScene[] {
   const pond = { x: POND_FIRE.x + 150, y: POND_FIRE.y + 130 };
   switch (spot) {
+    // 6장 메인 1: 성읍 서문 밖 길을 나서면 돌아오는 여정은 보여 주지 않고 몇 주 뒤 동쪽 개울가 언덕에 선다.
+    // 로웬이 가까우니 쉬는 곳은 시온의 집으로 바꿔 둔다.
+    case 'west-gate-road':
+      return returnSquareStep(state) === 1
+        ? [morning(HILL_ARRIVAL, 'east-stream', { title: '동쪽 개울가 언덕', sub: '몇 주의 길 끝에 · 로웬이 보인다' }, 'home')]
+        : [];
     // 퀘스트 13: 시아의 환영은 웃으며 흩어진다.
     case 'sia-illusion':
       return [{ kind: 'dissolve-sia' }];

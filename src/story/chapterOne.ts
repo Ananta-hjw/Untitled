@@ -8,6 +8,7 @@ import type { MapId } from '../world/maps.ts';
 import type { Interactable } from '../world/interactables.ts';
 import { BUILDINGS, LINEA_HOME, LINEA_YARD } from '../world/villageLayout.ts';
 import { RAID_LEVELS } from '../combat/monsterLevel.ts';
+import { chapterSixRowenNpcs, chapterSixStarted } from './chapterSix.ts';
 
 /** 1장 "풀리지 않는 매듭" 진행 중 시아가 리네아의 집 창문 앞에서 끈을 묶는 자리. */
 export const SIA_KNOT_SPOT = { x: LINEA_HOME.door.x - mapLength(145), y: LINEA_HOME.door.y + mapLength(10) };
@@ -165,6 +166,8 @@ export function chapterNpcs(base: readonly NpcDef[], state: QuestState, map?: Ma
       ? [...placed.filter(n => !care.some(c => c.id === n.id)), ...care] : placed;
   }
   const people = base.map(n => n.id === 'doran' && n.inside === 'smithy' ? { ...n, storyAction: 'hammer' } : n);
+  // 6장: 복구된 마을. 맡은 일은 끝났고 세레나는 시온의 집, 리네아는 자기 집 침상에 있다(story/chapterSix.ts).
+  if (chapterSixStarted(state)) return chapterSixRowenNpcs(people, map, lineaCareNpcs(state)[0]);
   if (phase === 'day') {
     const knotStep0 = state['sia-knot']?.status === 'active' && (state['sia-knot'].step ?? 0) === 0;
     if (!knotStep0) return people;
