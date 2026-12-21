@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GARDEN_CURRENT_ART, GARDEN_DETAILS_ART, GARDEN_RAIN_ART, preloadGardenCurrent, registerBossEffect } from './bossEffectArt';
+import { GARDEN_CURRENT_ART, GARDEN_DETAILS_ART, GARDEN_FOCUS_ART, GARDEN_RAIN_ART, preloadGardenCurrent, registerBossEffect } from './bossEffectArt';
 import { DEPTH_LIGHTING, VIEW_HEIGHT } from '../config';
 import type { Enemy } from './Enemy';
 import { POND_PETAL_TEXTURE } from '../world/PondStage';
@@ -25,6 +25,8 @@ const WATER_FRAMES = {
   'rain-ripple': [1076, 710, 392, 222],
 } as const;
 
+const PETAL_FRAMES = ['petal-dim', 'petal-glow', 'petal-drift'] as const;
+const RIPPLE_FRAMES = ['ripple-gather', 'ripple-open', 'ripple-fade'] as const;
 const FALL_FRAMES = ['drop-gather', 'drop-fall', 'drop-trail'] as const;
 const MUD_FRAMES = ['mud-clump', 'mud-drip', 'mud-release'] as const;
 type DetailFrame = typeof FALL_FRAMES[number] | typeof MUD_FRAMES[number];
@@ -50,6 +52,8 @@ export class GardenSkills {
   private readonly rain?: Phaser.GameObjects.TileSprite;
   private readonly waterSprites: Phaser.GameObjects.Image[] = [];
   private activeWaterSprites = 0;
+  private readonly focus?: Phaser.GameObjects.Image;
+  private readonly channelRipple?: Phaser.GameObjects.Image;
   private readonly hasDetails: boolean;
   private readonly details: Phaser.GameObjects.Image[] = [];
   private activeDetails = 0;
@@ -65,6 +69,12 @@ export class GardenSkills {
     if (scene.textures.exists(GARDEN_RAIN_ART)) {
       this.rain = scene.add.tileSprite(0, 0, scene.scale.gameSize.width, VIEW_HEIGHT, GARDEN_RAIN_ART)
         .setOrigin(0).setScrollFactor(0).setDepth(DEPTH_LIGHTING + 3).setName('gardener-rain-art').setVisible(false);
+    }
+    if (registerBossEffect(scene, GARDEN_FOCUS_ART)) {
+      this.focus = scene.add.image(0, 0, GARDEN_FOCUS_ART, PETAL_FRAMES[0])
+        .setDepth(8801).setName('gardener-rain-petal').setVisible(false);
+      this.channelRipple = scene.add.image(0, 0, GARDEN_FOCUS_ART, RIPPLE_FRAMES[0])
+        .setDepth(-42).setName('gardener-channel-ripple').setVisible(false);
     }
     this.hasDetails = registerBossEffect(scene, GARDEN_DETAILS_ART);
     const texture = scene.textures.get(WATER_TEXTURE);
@@ -177,7 +187,12 @@ export class GardenSkills {
     if (cast.skill === 'heal' && cast.step === 'channel') {
       // 연못 물을 부르는 손짓: 발밑의 물이 모였다가 흩어진다(체력은 차지 않는다).
       const pulse = (elapsed % 700) / 700;
-      ground.lineStyle(3, 0x8fd0c8, 0.6 * (1 - pulse)).strokeEllipse(c.x, c.y, 160 + 140 * pulse, 60 + 50 * pulse);
+      const width = 160 + 140 * pulse;
+      if (this.channelRipple) {
+        this.channelRipple.setFrame(RIPPLE_FRAMES[Math.floor(pulse * RIPPLE_FRAMES.length)]!)
+          .setPosition(c.x, c.y).setDisplaySize(width, width * .38)
+          .setAlpha(.78 * (1 - pulse)).setVisible(true);
+      } else ground.lineStyle(3, 0x8fd0c8, 0.6 * (1 - pulse)).strokeEllipse(c.x, c.y, width, 60 + 50 * pulse);
     }
   }
 
@@ -199,9 +214,15 @@ export class GardenSkills {
     const c = gardener.character;
     const headY = c.y - (gardener.stats.height ?? 290) * 0.82;
     const glow = 0.75 + 0.25 * Math.sin(now / 160);
-    air.fillStyle(0xffffff, 0.18 * a * glow).fillCircle(c.x, headY, 36);
-    air.fillStyle(0xffffff, 0.5 * a * glow).fillCircle(c.x, headY, 16);
-    air.fillStyle(0xfffdf2, 0.95 * a).fillEllipse(c.x, headY, 14, 8);
+    if (this.focus) {
+      const phase = Math.floor(now / 180) % 4;
+      this.focus.setFrame(PETAL_FRAMES[phase === 3 ? 1 : phase]!).setPosition(c.x, headY)
+        .setScale(58 / this.focus.frame.width).setAlpha(a * glow).setVisible(true);
+    } else {
+      air.fillStyle(0xffffff, 0.18 * a * glow).fillCircle(c.x, headY, 36);
+      air.fillStyle(0xffffff, 0.5 * a * glow).fillCircle(c.x, headY, 16);
+      air.fillStyle(0xfffdf2, 0.95 * a).fillEllipse(c.x, headY, 14, 8);
+    }
   }
 
   private drawEffect(e: Effect, now: number, ground: Phaser.GameObjects.Graphics): void {
@@ -281,6 +302,8 @@ export class GardenSkills {
     this.petal?.setVisible(false);
     this.current?.setVisible(false);
     this.rain?.setVisible(false);
+    this.focus?.setVisible(false);
+    this.channelRipple?.setVisible(false);
   }
 
   private showWater(frame: keyof typeof WATER_FRAMES, x: number, y: number, width: number, alpha: number, flip = false): void {
@@ -314,6 +337,8 @@ export class GardenSkills {
     this.petal?.destroy();
     this.current?.destroy();
     this.rain?.destroy();
+    this.focus?.destroy();
+    this.channelRipple?.destroy();
     for (const sprite of this.waterSprites) sprite.destroy();
     for (const image of this.details) image.destroy();
   }

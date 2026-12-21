@@ -3,6 +3,8 @@ import bossUrl from '../assets/effects/boss-attacks/impact.webp?url';
 import bossFrames from '../assets/effects/boss-attacks/impact-frames.json';
 import waterUrl from '../assets/effects/boss-attacks/water.webp?url';
 import waterFrames from '../assets/effects/boss-attacks/water-frames.json';
+import gardenFocusUrl from '../assets/effects/boss-attacks/gardener-focus.webp?url';
+import gardenFocusFrames from '../assets/effects/boss-attacks/gardener-focus-frames.json';
 import rainUrl from '../assets/effects/boss-attacks/rain.webp?url';
 
 import whipUrl from '../assets/effects/boss-attacks/gardener-whip.webp?url';
@@ -66,6 +68,7 @@ export const GARDEN_DETAILS_ART = 'gardener-details-art';
 export const EXECUTIONER_ATTACK_ART = 'executioner-attack-art';
 export const BOSS_IMPACT_ART = 'boss-impact-art';
 export const GARDEN_CURRENT_ART = 'garden-current-art';
+export const GARDEN_FOCUS_ART = 'gardener-focus-art';
 export const GARDEN_RAIN_ART = 'garden-rain-art';
 
 const ATLASES = {
@@ -87,6 +90,7 @@ const ATLASES = {
   [BOSS_IMPACT_ART]: { url: bossUrl, frames: bossFrames },
   [GARDEN_CURRENT_ART]: { url: waterUrl, frames: waterFrames },
   [GARDEN_WHIP_ART]: { url: whipUrl, frames: whipFrames },
+  [GARDEN_FOCUS_ART]: { url: gardenFocusUrl, frames: gardenFocusFrames },
   [GARDEN_DETAILS_ART]: { url: detailsUrl, frames: detailsFrames },
   [EXECUTIONER_ATTACK_ART]: { url: executionerUrl, frames: executionerFrames },
 };
@@ -98,6 +102,7 @@ export function preloadBossImpact(scene: Phaser.Scene): void {
 export function preloadGardenCurrent(scene: Phaser.Scene): void {
   preloadBossEffect(scene, GARDEN_CURRENT_ART);
   preloadBossEffect(scene, GARDEN_DETAILS_ART);
+  preloadBossEffect(scene, GARDEN_FOCUS_ART);
   if (!scene.textures.exists(GARDEN_RAIN_ART)) scene.load.image(GARDEN_RAIN_ART, rainUrl);
 }
 

@@ -113,7 +113,7 @@
   - 이유: 부식을 늦추는 치유사다. 고치지는 못해도 번지는 것을 붙잡는다.
 - **생명의 장막**: 시온이 다음에 받는 일격 하나를 막는 얇은 막을 건다. 재사용 대기시간이 길다.
   - 이유: 사람을 살리는 데 권능을 아끼지 않는다.
-- **고갈**: 큰 기술(생명의 장막)을 쓴 뒤 잠깐 무릎을 꿇고 숨을 고른다. 그동안은 아무것도 하지 않는다(치료 자세 그림을 쓴다).
+- **고갈**: 큰 기술(생명의 장막)을 쓴 뒤 잠깐 무릎을 꿇고 숨을 고른다. 그동안은 아무것도 하지 않는다(전용 고갈 자세 시트를 쓴다).
   - 이유: 공명은 깊지만 그릇은 작아, 몸이 먼저 버티지 못한다(`docs/story.md` 미렐). 브람과 정반대다.
 - 보스전에서는 다른 손님 동료처럼 결계 안 자기 자리(`story/arenaPosts.ts`)로 간다. 연못가 바위 뒤에서 시온만 돕는다. "저는 여기서 당신만 볼게요. 꽃봉오리가 피기 전에 베어 주세요!"
 
@@ -186,7 +186,7 @@
 - **미렐(손님 동료)**: `COMPANIONS.mirel`(저장하지 않음), 단계 3~7의 샘의 근원에서(`mirelFightsAlong` → `guestCompanion`). `NPC_COMBAT.profiles.mirel`은 `support`에 `pacifist`(치지도 쏘지도 않고, 붙으면 물러서기만 한다). 고유 기술(`fighterSkills('mirel')`):
   - 흰 꽃 정화(`cleanse`): 주변에 살아 있는 적이 있는 전투 중, 둔화나 잿빛 반점이 걸린 시온을 기도 끝에 씻는다(`HeroHurt.cleanse`, 7초마다).
   - 생명의 장막(`ward`): 싸움 중에 시온에게만, 다음 일격 하나(근접·꽃잎 회오리 포함)를 막는 막을 14초 건다(`AllySystem.wardUntil`, `onEnemyStrike`/`onBossHazard`가 동료 대신 맞기보다 먼저 `consumeWard`). 24초마다.
-  - 고갈: 장막을 건 뒤 3.2초 동안 무릎을 꿇고(치료 자세 그림) 아무것도 하지 않는다. 기도가 맞아 끊기면 고갈도 없다.
+  - 고갈: 장막을 건 뒤 3.2초 동안 무릎을 꿇고(전용 고갈 자세 시트) 아무것도 하지 않는다. 기도가 맞아 끊기면 고갈도 없다.
   - 축복은 쓰지 않는다(장막이 대신한다). 체력은 채워 주지 않는다.
   - 보스전에는 결계 안 서쪽 연못가 자리(`ARENA_POSTS.mirel['lotus-mother']`)로 걸어가, 그 자리에 선 동안만 기도한다.
 - **수련 어미**: 순수 모듈 `combat/lotusMother.ts`(테스트 `tools/lotus-mother.test.mjs`), 인카운터 `scenes/game/encounters/LotusMother.ts`(`spring-source`에 등록, 단계 7에 `LOTUS_ARENA`에 들어서면 경고 → `LOTUS_RISE`에서 일어선다, `quietMap`으로 맵 적을 내지 않는다). Lv. 23, 기본 체력 1656(Lv. 23 체력 10764), 전용 시트(`src/assets/monsters/lotus-mother/`)를 쓰고 봉오리는 전용 효과(`LOTUS_REBLOOM_ART`, 미로드 시 `BORROWED_ART` 물방울 버섯 대체)를 쓴다. `Enemy`의 `lotus` 상태가 한 번에 기술 하나씩 쓴다:

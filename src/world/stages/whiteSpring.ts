@@ -19,7 +19,7 @@ import { MIREL_SUPPORT_ART, preloadBossEffect } from '../../combat/bossEffectArt
 import { preloadNpcs } from '../../entities/Npc';
 import type { StageContext } from '../../scenes/game/GameContext';
 import {
-  CHAPTER_FIVE_CAST, CHAPTER_FIVE_PEOPLE, chapterFiveNpcs, cloudedSpringDone, cloudedSpringStep, hospiceOpen, lilyRoadOpen,
+  CHAPTER_FIVE_CAST, CHAPTER_FIVE_PEOPLE, MIREL, chapterFiveNpcs, cloudedSpringDone, cloudedSpringStep, hospiceOpen, lilyRoadOpen,
   mirelTreating, pilgrimCartStands, springOpen, springPromiseStep,
 } from '../../story/chapterFive';
 import { preloadSpringSourceArt, SpringSourceArt } from '../springSourceArt';
@@ -204,7 +204,7 @@ export const WHITE_SPRING_HOSPICE_STAGE: StageDefinition = {
 export const SPRING_SOURCE_STAGE: StageDefinition = {
   id: 'spring-source',
   preload(scene) {
-    preloadCast(scene);
+    preloadNpcs(scene, [...CHAPTER_FIVE_CAST, { ...MIREL, storyAction: 'combat-exhaustion' }]);
     preloadBossEffect(scene, MIREL_SUPPORT_ART);
     preloadSpringSourceArt(scene);
   },

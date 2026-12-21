@@ -192,6 +192,10 @@ export class NpcFighter {
   /** 고갈 중인지 (생명의 장막을 건 뒤 무릎을 꿇고 숨을 고른다): 그동안 움직이지도 기술을 쓰지도 않는다 */
   exhausted(now: number): boolean { return now < this.exhaustedUntil; }
 
+  exhaustionAge(now: number): number | undefined {
+    return this.exhausted(now) && this.skills.ward ? now - (this.exhaustedUntil - this.skills.ward.exhaustMs) : undefined;
+  }
+
   get trapPlacementAt(): number | undefined { return this.trapAt; }
 
   get maxHp(): number { return NPC_COMBAT.profiles[this.skin].hp; }

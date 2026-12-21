@@ -5,6 +5,8 @@ import effectsUrl from '../assets/chapter4/hagel/shield-effects.webp?url';
 import effectsAtlas from '../assets/chapter4/hagel/shield-effects-frames.json';
 import spearUrl from '../assets/chapter4/hagel/frost-spear.webp?url';
 import spearFrames from '../assets/chapter4/hagel/frost-spear-frames.json';
+import finalFrostUrl from '../assets/chapter4/hagel/final-frost.webp?url';
+import finalFrostFrames from '../assets/chapter4/hagel/final-frost-frames.json';
 import { HAGEL } from '../combat/hagelTrial';
 import { HAGEL_WAVE_ART, preloadBossEffect, registerBossEffect } from '../combat/bossEffectArt';
 import { FROST_CART } from './blizzardPass';
@@ -13,6 +15,9 @@ import type { TrialView } from './blizzardPainter';
 const WAGON = 'hagel-frost-wagon';
 const EFFECTS = 'hagel-shield-effects';
 const SPEAR = 'hagel-frost-spear';
+const FINAL_FROST = 'hagel-final-frost';
+const PRESSURE_FRAMES = ['pressure-light', 'pressure-build', 'pressure-peak'] as const;
+const BREAK_FRAMES = ['break-rise', 'break-spread', 'break-fade'] as const;
 const WAGON_ART_WIDTH = 641; // 온전한 수레 칸에서 투명 여백을 뺀 폭
 const WAGON_FADE_MS = 1400;
 const SPEAR_HEIGHT = 58;
@@ -24,6 +29,7 @@ export function preloadHagelTrialArt(scene: Phaser.Scene): void {
   if (!scene.textures.exists(WAGON)) scene.load.image(WAGON, wagonUrl);
   if (!scene.textures.exists(EFFECTS)) scene.load.image(EFFECTS, effectsUrl);
   if (!scene.textures.exists(SPEAR)) scene.load.image(SPEAR, spearUrl);
+  if (!scene.textures.exists(FINAL_FROST)) scene.load.image(FINAL_FROST, finalFrostUrl);
   preloadBossEffect(scene, HAGEL_WAVE_ART);
 }
 
@@ -31,6 +37,7 @@ export class HagelTrialArt {
   private readonly wagon: Phaser.GameObjects.Image;
   private readonly effects: Phaser.GameObjects.Image[] = [];
   private readonly spear: Phaser.GameObjects.Image;
+  private readonly finalFrost: Phaser.GameObjects.Image;
   private readonly shieldWave?: Phaser.GameObjects.Image;
   private used = 0;
   private state?: CartState;
@@ -51,15 +58,22 @@ export class HagelTrialArt {
       this.shieldWave = scene.add.image(0, 0, HAGEL_WAVE_ART, 'shield-gather')
         .setName(HAGEL_WAVE_ART).setOrigin(0.08, 0.5).setVisible(false);
     }
+    const frostTexture = scene.textures.get(FINAL_FROST);
+    for (const [name, { x, y, w, h }] of Object.entries(finalFrostFrames)) {
+      if (!frostTexture.has(name)) frostTexture.add(name, 0, x, y, w, h);
+    }
+    this.finalFrost = scene.add.image(FROST_CART.x, FROST_CART.y, FINAL_FROST, PRESSURE_FRAMES[0])
+      .setName(FINAL_FROST).setVisible(false);
     this.setCart('intact');
   }
 
   setVisible(visible: boolean): void { this.wagon.setVisible(visible); }
 
-  draw(now: number, view?: TrialView, crumbleAt?: number): number | undefined {
+  draw(now: number, view?: TrialView, crumbleAt?: number): void {
     this.used = 0;
     this.spear.setVisible(false);
     this.shieldWave?.setVisible(false);
+    this.finalFrost.setVisible(false);
     if (view) this.drawEffects(view);
     for (let i = this.used; i < this.effects.length; i++) this.effects[i]!.setVisible(false);
 
@@ -67,11 +81,21 @@ export class HagelTrialArt {
       const fade = Math.max(0, Math.min(1, (now - crumbleAt) / WAGON_FADE_MS));
       this.setCart('broken');
       this.wagon.setVisible(fade < 1).setAlpha(1 - fade);
-      return fade;
+      if (fade < 1) {
+        this.finalFrost.setFrame(BREAK_FRAMES[Math.floor(fade * BREAK_FRAMES.length)]!)
+          .setPosition(FROST_CART.x, FROST_CART.y - 65 - fade * 38).setDepth(FROST_CART.y + 2)
+          .setDisplaySize(300 + fade * 180, 126 + fade * 45).setAlpha(1 - fade).setVisible(true);
+      }
+      return;
     }
     this.setCart(view?.failed ? 'broken' : view?.cartHits ? 'cracked' : 'intact');
     this.wagon.setAlpha(view?.failed ? .7 : 1);
-    return undefined;
+    if (view?.final !== undefined) {
+      const charge = Phaser.Math.Clamp(view.final, 0, 1);
+      this.finalFrost.setFrame(PRESSURE_FRAMES[Math.min(PRESSURE_FRAMES.length - 1, Math.floor(charge * PRESSURE_FRAMES.length))]!)
+        .setPosition(FROST_CART.x, FROST_CART.y).setDepth(-31)
+        .setDisplaySize(300 + charge * 120, 110 + charge * 40).setAlpha(.44 + charge * .44).setVisible(true);
+    }
   }
 
   private setCart(state: CartState): void {
@@ -188,6 +212,7 @@ export class HagelTrialArt {
     this.wagon.destroy();
     this.spear.destroy();
     this.shieldWave?.destroy();
+    this.finalFrost.destroy();
     for (const effect of this.effects) effect.destroy();
   }
 }
