@@ -145,6 +145,12 @@ test('끝 연출: 첫 싸움은 피오와 한나가 끼어들고, 표식 말은 
   const rematch = bramDuelEndSteps('lost', true, false, at, hero);
   assert.ok(!rematch.some(s => 'id' in s && (s.id === 'pio' || s.id === 'hanna')));
   assert.match(says(rematch), /다음에 또 와라/);
+  // 첫 결투에서만 공명을 오래 붙드는 법을 일러 준다(승패에 따라 말이 다르다).
+  assert.match(says(first), /들이쉴 때 받고, 내쉴 때 버텨라/);
+  assert.match(says(first), /다음엔 그걸로 나한테 와 봐라/);
+  assert.match(says(bramDuelEndSteps('won', false, true, at, hero)), /용병단에서 제일 먼저 배우는 거다/);
+  assert.doesNotMatch(says(rematch), /들이쉴 때 받고/);
+  assert.doesNotMatch(says(bramDuelEndSteps('won', true, false, at, hero)), /들이쉴 때 받고/);
   assert.deepEqual(bramDuelRestSpots(true).map(s => s.id), ['bram']);
   assert.deepEqual(bramDuelRestSpots(false).map(s => s.id), ['bram', 'pio', 'hanna']);
 });

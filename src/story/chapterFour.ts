@@ -234,6 +234,23 @@ export function bramDuelRestSpots(rematch: boolean, home: Point = BRAM): Readonl
   return [{ id: 'bram', at: { ...BRAM_AFTER_DUEL } }, { id: 'pio', at: { ...PIO_AFTER_DUEL } }, { id: 'hanna', at: { ...HANNA_AFTER_DUEL } }];
 }
 
+/** 첫 결투 끝에 브람이 공명을 오래 붙드는 법을 일러 주는 말. 수치 성장은 quests.ts의 BRAM_DUEL_RESONANCE. */
+export function bramResonanceLesson(outcome: DuelOutcome): DialogueLine[] {
+  const won = outcome === 'won';
+  return [
+    bram(won
+      ? '막는 손이 빛나더군. 받아 낸 힘을 몸에 붙들어 두는 버릇, 그거 아무나 하는 게 아니다.'
+      : '막는 손이 빛나더군. 지고도 끝까지 서 있던 건 그 덕이다.'),
+    bram(won
+      ? '그런데 너무 빨리 놓아. 붙든 힘은 숨 한 번 쉴 동안이 아니라, 싸움 한 판을 버티는 데 써야지.'
+      : '다만 붙든 힘을 너무 빨리 흘려보내. 맞을 걸 알면 몸을 굳히지 말고, 숨으로 받아 넘겨라.'),
+    bram(won
+      ? '들이쉴 때 받고, 내쉴 때 버텨라. 그러면 오래 간다. …용병단에서 제일 먼저 배우는 거다.'
+      : '들이쉴 때 받고, 내쉴 때 버텨라. 그러면 오래 간다. …다음엔 그걸로 나한테 와 봐라.'),
+    hero('(가슴 안쪽에 고였던 울림이 조금 더 길게 남는다.)'),
+  ];
+}
+
 /**
  * 결투가 끝난 뒤의 짧은 연출. 첫 싸움(고갯길)은 피오가 한나를 끌고 달려 들어와 끼어든다.
  * 재대결(야영지나 재너미 역참)은 브람과 둘이서 말을 나누고 브람이 제자리(home)로 돌아간다.
@@ -278,7 +295,10 @@ export function bramDuelEndSteps(outcome: DuelOutcome, rematch: boolean, crest: 
       ? [bram('아직 멀었다. …그래도 고갯길에서보단 낫군.'), bram('다음에 또 와라. 칼은 언제든 받아 주마.')]
       : [bram('…내가 잘못 봤다. 요즘 뒤를 무는 놈들이 있어서.'), bram('칼을 거둬라. 아이를 구해 준 사람한테 겨눌 칼은 없다.')] });
   }
-  if (!rematch) steps.push({ type: 'say', lines: [bram('그 칼, 어디서 본 버릇인데.')] });
+  if (!rematch) {
+    // 첫 결투에서만 공명을 길게 붙드는 법을 일러 준다(이 단계가 끝나면 공명 강화 카드가 뜬다).
+    steps.push({ type: 'say', lines: [bram('그 칼, 어디서 본 버릇인데.'), ...bramResonanceLesson(outcome)] });
+  }
   if (rematch) steps.push({ type: 'npc', id: 'bram', path: [{ x: home.x, y: home.y }] });
   else {
     steps.push(

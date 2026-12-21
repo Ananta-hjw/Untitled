@@ -88,6 +88,9 @@ test('「백합의 문」을 처음부터 끝까지 진행할 수 있다', () =>
   assert.equal(lilyGateDone(state), true);
   assert.equal(whiteSpringRestOpen(state), true);
   assert.equal(end.next?.id, 'clouded-spring', '「흐려진 샘」이 이어서 받아진다');
+  const doneText = MAIN.done.map(l => l.text).join('\n');
+  assert.match(doneText, /약초만 우려 넣는 거예요/, '물약 회복량이 오르는 까닭(흰 꽃 약초)을 미렐이 말한다');
+  assert.ok(doneText.indexOf('물약 병') < doneText.indexOf('오늘 밤은 성읍 여관에서'), '물약 이야기는 원장이 돌려보내기 전에 나온다');
 });
 
 test('사람·살펴보는 자리·이야기 적은 걸을 수 있는 곳이고 출구 안이 아니다', () => {
