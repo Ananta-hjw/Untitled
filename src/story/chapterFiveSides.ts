@@ -49,10 +49,10 @@ export function herbGardenOpen(state: QuestState): boolean {
 
 // ---------------------------------------------------------------- 사람
 
-/** 성읍 여관 앞의 테사: 버들목 빨래터 아낙. 순회 치유 때 미렐에게 나아 손등에 흰 꽃 자국이 남았다 (연못골 마을 사람 그림을 빌린다) */
+/** 성읍 여관 앞의 테사: 버들목 빨래터 아낙. 순회 치유 때 미렐에게 나아 손등에 흰 꽃 자국이 남았다 */
 export const TESSA_SPOT: Point = { x: 1250, y: 1180 };
 export const TESSA: NpcDef = {
-  id: 'tessa', visualSkin: 'pond-villager-d', name: '테사', role: '손등에 흰 꽃 자국이 있는 순례자',
+  id: 'tessa', name: '테사', role: '손등에 흰 꽃 자국이 있는 순례자',
   x: TESSA_SPOT.x, y: TESSA_SPOT.y, height: 138, dialogue: 'npc-tessa', facing: 'down-left',
 };
 export type ChapterFiveSideNpcId = 'tessa';
@@ -95,7 +95,7 @@ export type ChapterFiveSideSpot = 'withered-rows' | 'old-lily-lamp';
 
 const SPOTS: ReadonlyArray<{ quest: typeof HERB_GARDEN_QUEST; step: number; map: MapId; at: Interactable }> = [
   { quest: HERB_GARDEN_QUEST, step: 1, map: 'lily-herb-garden', at: { id: 'story-withered-rows', ...WITHERED_SPOT, radius: 140, markerHeight: 90 } },
-  { quest: HERB_GARDEN_QUEST, step: 2, map: 'lily-herb-garden', at: { id: 'story-old-lily-lamp', x: OLD_LILY_LAMP.x, y: OLD_LILY_LAMP.y + 70, radius: 120, markerHeight: 230 } },
+  { quest: HERB_GARDEN_QUEST, step: 2, map: 'lily-herb-garden', at: { id: 'story-old-lily-lamp', x: OLD_LILY_LAMP.x, y: OLD_LILY_LAMP.y + 70, radius: 120, markerHeight: 339 } },
 ];
 
 export const CHAPTER_FIVE_SIDE_SPOT_LABELS: Record<string, string> = {
@@ -114,9 +114,9 @@ export function chapterFiveSideSpots(state: QuestState, map: MapId): Interactabl
 
 const hero = (text: string): DialogueLine => ({ speaker: HERO_NAME, portrait: 'hero-neutral', text });
 const scene = (speaker: string, text: string): DialogueLine => ({ speaker, text });
-const tessa = (text: string): DialogueLine => ({ speaker: '테사', text });
+const tessa = (text: string): DialogueLine => ({ speaker: '테사', portrait: 'tessa', text });
 const mirel = (text: string): DialogueLine => ({ speaker: '미렐', portrait: 'mirel', text });
-const abbess = (text: string): DialogueLine => ({ speaker: '수녀 원장', text });
+const abbess = (text: string): DialogueLine => ({ speaker: '수녀 원장', portrait: 'lily-abbess', text });
 
 export const CHAPTER_FIVE_SIDE_INSPECTIONS: Record<string, DialogueLine[]> = {
   'story-withered-rows': [

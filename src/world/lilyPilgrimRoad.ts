@@ -4,8 +4,8 @@ import type { VillageProp } from './villageLayout.ts';
 /**
  * 백합 순례길 (5장 메인 1 「백합의 문」, docs/story-chapter5.md).
  * 하얀 샘 갈림길 남동쪽에서 하얀 샘 성읍 서문까지 이어지는 교단의 순례길. 전용 바닥 그림이 아직 없어
- * 공용 바닥(village-ground)을 옅은 풀빛으로 물들이고(흙길은 바닥 그림에 있다), 수레와 사람은 연출(world/stages/whiteSpring.ts)이 세운다.
- * 길 한가운데서 권속에게 쫓기는 순례 수레를 지킨다(단계 1~2, 수레는 행렬의 수레 그림을 빌린다).
+ * 전용 바닥에 흙길이 있고, 순례 수레와 사람은 연출(world/stages/whiteSpring.ts)이 세운다.
+ * 길 한가운데서 권속에게 쫓기는 순례 수레를 지킨다(단계 1~2).
  * 이 파일은 Phaser를 쓰지 않아 tools/maps.test.mjs가 직접 불러 검사한다.
  */
 
@@ -50,7 +50,6 @@ export const LILY_PILGRIM_ROAD: GameMap = {
   // 순례 수레는 단계 1~2에만 서 있어 연출(world/stages/whiteSpring.ts)이 장애물로 더한다.
   obstacles: [],
   npcs: [],
-  groundTint: 0xe6efd8,
   spawn: LILY_ROAD_FROM_FORK,
   enemies: [
     { key: 'water-magpie', x: 900, y: 600 }, { key: 'water-magpie', x: 2450, y: 560 },

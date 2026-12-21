@@ -1,0 +1,25 @@
+{
+  "tiles": [
+    {
+      "file": "clear-water-0.webp",
+      "x": 505,
+      "y": 476,
+      "width": 1095,
+      "height": 789
+    },
+    {
+      "file": "clear-water-1.webp",
+      "x": 1600,
+      "y": 470,
+      "width": 1365,
+      "height": 1130
+    },
+    {
+      "file": "clear-water-2.webp",
+      "x": 2496,
+      "y": 1600,
+      "width": 217,
+      "height": 263
+    }
+  ]
+}

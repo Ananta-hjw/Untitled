@@ -17,7 +17,8 @@ export type WillowQuestIllustration = 'linea-letter-willow' | 'eila-note' | 'fer
 export type ChapterFourSideIllustration =
   | 'pio-branch-practice' | 'pio-wooden-sword-guard' | 'bram-woodcarving'
   | 'ravine-elder-rescue' | 'hollow-pine-boy' | 'shoeless-teamster' | 'goat-girl-reunion';
-export type DialogueIllustration = WillowQuestIllustration | ChapterFourSideIllustration;
+export type FlowerLettersIllustration = 'flower-thank-you-letters' | 'flower-writing-paper' | 'flower-replies' | 'flower-mark-letter';
+export type DialogueIllustration = WillowQuestIllustration | ChapterFourSideIllustration | FlowerLettersIllustration;
 
 export interface DialogueLine {
   speaker: string;
@@ -182,13 +183,16 @@ export const DIALOGUES = {
   'npc-gord': [{ speaker: '고드', portrait: 'gord', text: '재너미 역참지기 고드요. 편지든 사람이든, 고개를 넘는 건 다 여기서 쉬어 가지.' }],
   'npc-toma': [{ speaker: '토마', portrait: 'toma', text: '바퀴가 또 삐걱거려. 눈보라 고개까지는 버텨야 할 텐데.' }],
   // 5장 (story/chapterFive.ts)
-  'npc-lily-priest': [{ speaker: '순례 사제', text: '백합 수도회의 순례 수레라오. 앓는 이들을 하얀 샘까지 실어 나르지.' }],
-  'npc-hospice-gatekeeper': [{ speaker: '치유원 문지기', text: '하얀 샘 치유원입니다. 외부인은 수도회의 증표가 있어야 합니다.' }],
-  'npc-white-spring-innkeeper': [{ speaker: '여관 안주인', text: '순례자 여관이에요. 치유원 줄이 길어서 다들 여기서 묵고 올라가요.' }],
-  'npc-lily-abbess': [{ speaker: '수녀 원장', text: '백합 수도회의 원장이라오. 줄은 저 끝까지라오.' }],
-  'npc-hospice-examiner': [{ speaker: '검사 담당 수사', text: '백합 수도회에서 몸 안의 흐름을 살피는 일을 맡고 있습니다.' }],
-  'npc-tessa': [{ speaker: '테사', text: '버들목에서 왔어요. 치유원 줄이 너무 길어서 여기서 며칠째 기다리고 있어요.' }],
-  'npc-hospice-patient': [{ speaker: '순례자', text: '미렐 님 손이 닿으면 다 낫는대요.' }],
+  'npc-lily-priest': [{ speaker: '순례 사제', portrait: 'lily-priest', text: '백합 수도회의 순례 수레라오. 앓는 이들을 하얀 샘까지 실어 나르지.' }],
+  'npc-hospice-gatekeeper': [{ speaker: '치유원 문지기', portrait: 'hospice-gatekeeper', text: '하얀 샘 치유원입니다. 외부인은 수도회의 증표가 있어야 합니다.' }],
+  'npc-white-spring-innkeeper': [{ speaker: '여관 안주인', portrait: 'white-spring-innkeeper', text: '순례자 여관이에요. 치유원 줄이 길어서 다들 여기서 묵고 올라가요.' }],
+  'npc-lily-abbess': [{ speaker: '수녀 원장', portrait: 'lily-abbess', text: '백합 수도회의 원장이라오. 줄은 저 끝까지라오.' }],
+  'npc-hospice-examiner': [{ speaker: '검사 담당 수사', portrait: 'hospice-examiner', text: '백합 수도회에서 몸 안의 흐름을 살피는 일을 맡고 있습니다.' }],
+  'npc-hospice-patient-a': [{ speaker: '순례자', portrait: 'hospice-patient-a', text: '미렐 님 손이 닿으면 다 낫는대요.' }],
+  'npc-hospice-patient-b': [{ speaker: '순례자', portrait: 'hospice-patient-b', text: '미렐 님 손이 닿으면 다 낫는대요.' }],
+  'npc-hospice-patient-c': [{ speaker: '순례자', portrait: 'hospice-patient-c', text: '미렐 님 손이 닿으면 다 낫는대요.' }],
+  'npc-hospice-patient-seated': [{ speaker: '환자', portrait: 'hospice-patient-seated', text: '미렐 님 손이 닿으면 다 낫는대요.' }],
+  'npc-tessa': [{ speaker: '테사', portrait: 'tessa', text: '버들목에서 왔어요. 치유원 줄이 너무 길어서 여기서 며칠째 기다리고 있어요.' }],
   'npc-magda': [{ speaker: '마그다', portrait: 'magda', text: '언 손발은 쑥물에 담그고, 베인 데는 이리 보여요.' }],
   'npc-tavern-keeper': [{ speaker: '주막 주인', portrait: 'tavern-keeper', text: '뜨끈한 국 한 그릇? 행렬 사람이면 반값이오.' }],
 } satisfies Record<string, DialogueLine[]>;
