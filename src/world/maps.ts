@@ -1,3 +1,4 @@
+import { HOSPICE_ROOMS, HOSPICE_WARD_DOOR, type HospiceRoomId } from './hospiceRooms.ts';
 import { ABANDONED_FOUNDRY } from './abandonedFoundry.ts';
 import { closedDoorSpots } from './closedDoors.ts';
 import { MIST_ISLAND } from './mistIsland.ts';
@@ -15,7 +16,7 @@ import { MESSENGER_POST } from './messengerPost.ts';
 import { BLIZZARD_PASS } from './blizzardPass.ts';
 import { WHITE_SPRING_FORK } from './whiteSpringFork.ts';
 import { LILY_PILGRIM_ROAD } from './lilyPilgrimRoad.ts';
-import { WHITE_SPRING_INN_DOOR, WHITE_SPRING_INN_MAP, WHITE_SPRING_TOWN, type WhiteSpringRoomId } from './whiteSpringTown.ts';
+import { WHITE_SPRING_HALL_DOOR, WHITE_SPRING_HALL_MAP, WHITE_SPRING_HALL_ID, WHITE_SPRING_INN_DOOR, WHITE_SPRING_INN_MAP, WHITE_SPRING_TOWN, type WhiteSpringRoomId } from './whiteSpringTown.ts';
 import { WHITE_SPRING_HOSPICE } from './whiteSpringHospice.ts';
 import { SPRING_SOURCE } from './springSource.ts';
 import { LILY_HERB_GARDEN } from './lilyHerbGarden.ts';
@@ -55,7 +56,7 @@ export type MapId = 'village' | 'village-north' | 'south-field' | 'west-forest' 
   // 4장 (docs/story-chapter4.md)
   | 'frost-ridge-road' | 'refugee-camp' | 'jaeneomi-station' | 'messenger-post' | 'blizzard-pass' | 'white-spring-fork'
   // 5장 (docs/story-chapter5.md)
-  | 'lily-pilgrim-road' | 'white-spring-town' | 'white-spring-hospice' | 'spring-source' | 'lily-herb-garden' | `in-${InteriorId}` | FerryRoomId | WillowRoomId | StationRoomId | ApothecaryId | WhiteSpringRoomId;
+  | 'lily-pilgrim-road' | 'white-spring-town' | 'white-spring-hospice' | 'spring-source' | 'lily-herb-garden' | `in-${InteriorId}` | FerryRoomId | WillowRoomId | StationRoomId | ApothecaryId | WhiteSpringRoomId | HospiceRoomId;
 
 export interface Rect { left: number; top: number; right: number; bottom: number }
 export interface Point { x: number; y: number }
@@ -388,9 +389,11 @@ export const MAPS = {
   'blizzard-pass': BLIZZARD_PASS,
   'white-spring-fork': WHITE_SPRING_FORK,
   'lily-pilgrim-road': LILY_PILGRIM_ROAD,
-  'white-spring-town': { ...WHITE_SPRING_TOWN, interactables: [WHITE_SPRING_INN_DOOR, ...closedDoorSpots('white-spring-town')] },
+  'white-spring-town': { ...WHITE_SPRING_TOWN, interactables: [WHITE_SPRING_INN_DOOR, WHITE_SPRING_HALL_DOOR, ...closedDoorSpots('white-spring-town')] },
   'in-white-spring-inn': WHITE_SPRING_INN_MAP,
-  'white-spring-hospice': { ...WHITE_SPRING_HOSPICE, interactables: [...WHITE_SPRING_HOSPICE.interactables, ...closedDoorSpots('white-spring-hospice')] },
+  [WHITE_SPRING_HALL_ID]: WHITE_SPRING_HALL_MAP,
+  'white-spring-hospice': { ...WHITE_SPRING_HOSPICE, interactables: [...WHITE_SPRING_HOSPICE.interactables, HOSPICE_WARD_DOOR] },
+  ...HOSPICE_ROOMS,
   'spring-source': SPRING_SOURCE,
   'lily-herb-garden': { ...LILY_HERB_GARDEN, interactables: [...LILY_HERB_GARDEN.interactables, ...closedDoorSpots('lily-herb-garden')] },
   ...STATION_INTERIOR_MAPS,

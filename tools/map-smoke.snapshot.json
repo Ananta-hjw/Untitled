@@ -677,10 +677,10 @@
    "npcs": [],
    "enemies": [],
    "spots": [
-    "closed-town-hall",
     "closed-town-house-a",
     "closed-town-house-b",
-    "door-white-spring-inn"
+    "door-white-spring-inn",
+    "door-white-spring-town-hall"
    ],
    "doors": [],
    "exits": {
@@ -705,7 +705,8 @@
    "npcs": [],
    "enemies": [],
    "spots": [
-    "exit-white-spring-inn"
+    "exit-white-spring-inn",
+    "inn-guest-corridor"
    ],
    "doors": [],
    "exits": {},
@@ -721,12 +722,36 @@
    "shade": false,
    "errors": []
   },
+  "in-white-spring-town-hall": {
+   "map": "in-white-spring-town-hall",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-white-spring-town-hall",
+    "hall-arrival-register",
+    "hall-notice-board",
+    "hall-reception"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "white-spring-town-hall"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
   "white-spring-hospice": {
    "map": "white-spring-hospice",
    "npcs": [],
    "enemies": [],
    "spots": [
-    "closed-infirmary",
+    "door-hospice-ward",
     "hospice-lily-relief"
    ],
    "doors": [],
@@ -741,6 +766,72 @@
    },
    "stages": [
     "white-spring-hospice"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-white-spring-hospice-ward": {
+   "map": "in-white-spring-hospice-ward",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "door-hospice-herb",
+    "door-hospice-prayer",
+    "exit-white-spring-hospice-ward"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "in-white-spring-hospice-ward"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-white-spring-hospice-herb": {
+   "map": "in-white-spring-hospice-herb",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-white-spring-hospice-herb"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "in-white-spring-hospice-herb"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-white-spring-hospice-prayer": {
+   "map": "in-white-spring-hospice-prayer",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-white-spring-hospice-prayer",
+    "hospice-prayer-altar"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "in-white-spring-hospice-prayer"
    ],
    "companion": null,
    "shade": false,
@@ -1953,10 +2044,10 @@
    "npcs": [],
    "enemies": [],
    "spots": [
-    "closed-town-hall",
     "closed-town-house-a",
     "closed-town-house-b",
-    "door-white-spring-inn"
+    "door-white-spring-inn",
+    "door-white-spring-town-hall"
    ],
    "doors": [],
    "exits": {
@@ -1981,7 +2072,8 @@
    "npcs": [],
    "enemies": [],
    "spots": [
-    "exit-white-spring-inn"
+    "exit-white-spring-inn",
+    "inn-guest-corridor"
    ],
    "doors": [],
    "exits": {},
@@ -1997,12 +2089,36 @@
    "shade": false,
    "errors": []
   },
+  "in-white-spring-town-hall": {
+   "map": "in-white-spring-town-hall",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-white-spring-town-hall",
+    "hall-arrival-register",
+    "hall-notice-board",
+    "hall-reception"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "white-spring-town-hall"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
   "white-spring-hospice": {
    "map": "white-spring-hospice",
    "npcs": [],
    "enemies": [],
    "spots": [
-    "closed-infirmary",
+    "door-hospice-ward",
     "hospice-lily-relief"
    ],
    "doors": [],
@@ -2017,6 +2133,72 @@
    },
    "stages": [
     "white-spring-hospice"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-white-spring-hospice-ward": {
+   "map": "in-white-spring-hospice-ward",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "door-hospice-herb",
+    "door-hospice-prayer",
+    "exit-white-spring-hospice-ward"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "in-white-spring-hospice-ward"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-white-spring-hospice-herb": {
+   "map": "in-white-spring-hospice-herb",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-white-spring-hospice-herb"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "in-white-spring-hospice-herb"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-white-spring-hospice-prayer": {
+   "map": "in-white-spring-hospice-prayer",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-white-spring-hospice-prayer",
+    "hospice-prayer-altar"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "in-white-spring-hospice-prayer"
    ],
    "companion": null,
    "shade": false,
@@ -3236,10 +3418,10 @@
    "npcs": [],
    "enemies": [],
    "spots": [
-    "closed-town-hall",
     "closed-town-house-a",
     "closed-town-house-b",
-    "door-white-spring-inn"
+    "door-white-spring-inn",
+    "door-white-spring-town-hall"
    ],
    "doors": [],
    "exits": {
@@ -3264,7 +3446,8 @@
    "npcs": [],
    "enemies": [],
    "spots": [
-    "exit-white-spring-inn"
+    "exit-white-spring-inn",
+    "inn-guest-corridor"
    ],
    "doors": [],
    "exits": {},
@@ -3280,12 +3463,36 @@
    "shade": false,
    "errors": []
   },
+  "in-white-spring-town-hall": {
+   "map": "in-white-spring-town-hall",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-white-spring-town-hall",
+    "hall-arrival-register",
+    "hall-notice-board",
+    "hall-reception"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "white-spring-town-hall"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
   "white-spring-hospice": {
    "map": "white-spring-hospice",
    "npcs": [],
    "enemies": [],
    "spots": [
-    "closed-infirmary",
+    "door-hospice-ward",
     "hospice-lily-relief"
    ],
    "doors": [],
@@ -3300,6 +3507,72 @@
    },
    "stages": [
     "white-spring-hospice"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-white-spring-hospice-ward": {
+   "map": "in-white-spring-hospice-ward",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "door-hospice-herb",
+    "door-hospice-prayer",
+    "exit-white-spring-hospice-ward"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "in-white-spring-hospice-ward"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-white-spring-hospice-herb": {
+   "map": "in-white-spring-hospice-herb",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-white-spring-hospice-herb"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "in-white-spring-hospice-herb"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-white-spring-hospice-prayer": {
+   "map": "in-white-spring-hospice-prayer",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-white-spring-hospice-prayer",
+    "hospice-prayer-altar"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "in-white-spring-hospice-prayer"
    ],
    "companion": null,
    "shade": false,
@@ -4551,10 +4824,10 @@
    "npcs": [],
    "enemies": [],
    "spots": [
-    "closed-town-hall",
     "closed-town-house-a",
     "closed-town-house-b",
-    "door-white-spring-inn"
+    "door-white-spring-inn",
+    "door-white-spring-town-hall"
    ],
    "doors": [],
    "exits": {
@@ -4579,7 +4852,8 @@
    "npcs": [],
    "enemies": [],
    "spots": [
-    "exit-white-spring-inn"
+    "exit-white-spring-inn",
+    "inn-guest-corridor"
    ],
    "doors": [],
    "exits": {},
@@ -4595,12 +4869,36 @@
    "shade": false,
    "errors": []
   },
+  "in-white-spring-town-hall": {
+   "map": "in-white-spring-town-hall",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-white-spring-town-hall",
+    "hall-arrival-register",
+    "hall-notice-board",
+    "hall-reception"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "white-spring-town-hall"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
   "white-spring-hospice": {
    "map": "white-spring-hospice",
    "npcs": [],
    "enemies": [],
    "spots": [
-    "closed-infirmary",
+    "door-hospice-ward",
     "hospice-lily-relief"
    ],
    "doors": [],
@@ -4615,6 +4913,72 @@
    },
    "stages": [
     "white-spring-hospice"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-white-spring-hospice-ward": {
+   "map": "in-white-spring-hospice-ward",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "door-hospice-herb",
+    "door-hospice-prayer",
+    "exit-white-spring-hospice-ward"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "in-white-spring-hospice-ward"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-white-spring-hospice-herb": {
+   "map": "in-white-spring-hospice-herb",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-white-spring-hospice-herb"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "in-white-spring-hospice-herb"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-white-spring-hospice-prayer": {
+   "map": "in-white-spring-hospice-prayer",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-white-spring-hospice-prayer",
+    "hospice-prayer-altar"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "in-white-spring-hospice-prayer"
    ],
    "companion": null,
    "shade": false,
@@ -7837,10 +8201,10 @@
    ],
    "enemies": [],
    "spots": [
-    "closed-town-hall",
     "closed-town-house-a",
     "closed-town-house-b",
-    "door-white-spring-inn"
+    "door-white-spring-inn",
+    "door-white-spring-town-hall"
    ],
    "doors": [],
    "exits": {
@@ -7872,7 +8236,7 @@
    ],
    "enemies": [],
    "spots": [
-    "closed-infirmary",
+    "door-hospice-ward",
     "hospice-lily-relief"
    ],
    "doors": [],
@@ -7906,7 +8270,7 @@
    ],
    "enemies": [],
    "spots": [
-    "closed-infirmary",
+    "door-hospice-ward",
     "hospice-lily-relief",
     "story-hospice-healing"
    ],
@@ -7936,10 +8300,10 @@
    ],
    "enemies": [],
    "spots": [
-    "closed-town-hall",
     "closed-town-house-a",
     "closed-town-house-b",
-    "door-white-spring-inn"
+    "door-white-spring-inn",
+    "door-white-spring-town-hall"
    ],
    "doors": [],
    "exits": {
@@ -7970,10 +8334,10 @@
    ],
    "enemies": [],
    "spots": [
-    "closed-town-hall",
     "closed-town-house-a",
     "closed-town-house-b",
-    "door-white-spring-inn"
+    "door-white-spring-inn",
+    "door-white-spring-town-hall"
    ],
    "doors": [],
    "exits": {
@@ -7993,6 +8357,30 @@
    "shade": false,
    "errors": []
   },
+  "in-white-spring-town-hall": {
+   "map": "in-white-spring-town-hall",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-white-spring-town-hall",
+    "hall-arrival-register",
+    "hall-notice-board",
+    "hall-reception"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "white-spring-town-hall"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
   "white-spring-hospice": {
    "map": "white-spring-hospice",
    "npcs": [
@@ -8004,7 +8392,7 @@
    ],
    "enemies": [],
    "spots": [
-    "closed-infirmary",
+    "door-hospice-ward",
     "hospice-lily-relief"
    ],
    "doors": [],
@@ -8066,11 +8454,12 @@
    ],
    "enemies": [],
    "spots": [
-    "closed-infirmary",
-    "hospice-lily-relief",
-    "story-clouded-basin"
+    "door-hospice-ward",
+    "hospice-lily-relief"
    ],
-   "doors": [],
+   "doors": [
+    "door-hospice-ward[target]"
+   ],
    "exits": {
     "white-spring-town@1580,2180": null,
     "spring-source@2480,80": "치유원 뒤편 샘의 근원… 지금은 오를 일이 없다"
@@ -8082,6 +8471,53 @@
    },
    "stages": [
     "white-spring-hospice"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-white-spring-hospice-ward": {
+   "map": "in-white-spring-hospice-ward",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "door-hospice-herb",
+    "door-hospice-prayer",
+    "exit-white-spring-hospice-ward"
+   ],
+   "doors": [
+    "door-hospice-herb[target]"
+   ],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "in-white-spring-hospice-ward"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-white-spring-hospice-herb": {
+   "map": "in-white-spring-hospice-herb",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-white-spring-hospice-herb",
+    "story-clouded-basin"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "in-white-spring-hospice-herb"
    ],
    "companion": null,
    "shade": false,
@@ -8161,7 +8597,7 @@
    ],
    "enemies": [],
    "spots": [
-    "closed-infirmary",
+    "door-hospice-ward",
     "hospice-lily-relief"
    ],
    "doors": [],
@@ -8248,7 +8684,7 @@
    ],
    "enemies": [],
    "spots": [
-    "closed-infirmary",
+    "door-hospice-ward",
     "hospice-lily-relief"
    ],
    "doors": [],
@@ -8278,10 +8714,10 @@
    ],
    "enemies": [],
    "spots": [
-    "closed-town-hall",
     "closed-town-house-a",
     "closed-town-house-b",
-    "door-white-spring-inn"
+    "door-white-spring-inn",
+    "door-white-spring-town-hall"
    ],
    "doors": [],
    "exits": {
@@ -8302,6 +8738,88 @@
    "errors": []
   }
  },
+ "하얀 샘의 약속 병실": {
+  "white-spring-hospice": {
+   "map": "white-spring-hospice",
+   "npcs": [
+    "hospice-examiner",
+    "hospice-patient-a",
+    "hospice-patient-b",
+    "hospice-patient-c",
+    "lily-abbess[sub-new]",
+    "mirel[progress]"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-hospice-ward",
+    "hospice-lily-relief"
+   ],
+   "doors": [
+    "door-hospice-ward[target]"
+   ],
+   "exits": {
+    "white-spring-town@1580,2180": null,
+    "spring-source@2480,80": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "white-spring-hospice"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-white-spring-hospice-ward": {
+   "map": "in-white-spring-hospice-ward",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "door-hospice-herb",
+    "door-hospice-prayer",
+    "exit-white-spring-hospice-ward",
+    "story-corner-bed"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "in-white-spring-hospice-ward"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-white-spring-hospice-prayer": {
+   "map": "in-white-spring-hospice-prayer",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-white-spring-hospice-prayer",
+    "hospice-prayer-altar"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "in-white-spring-hospice-prayer"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
  "하얀 샘의 약속 서문": {
   "white-spring-town": {
    "map": "white-spring-town",
@@ -8314,10 +8832,10 @@
    ],
    "enemies": [],
    "spots": [
-    "closed-town-hall",
     "closed-town-house-a",
     "closed-town-house-b",
-    "door-white-spring-inn"
+    "door-white-spring-inn",
+    "door-white-spring-town-hall"
    ],
    "doors": [],
    "exits": {
@@ -8348,7 +8866,7 @@
    ],
    "enemies": [],
    "spots": [
-    "closed-infirmary",
+    "door-hospice-ward",
     "hospice-lily-relief"
    ],
    "doors": [],
@@ -8380,10 +8898,10 @@
    ],
    "enemies": [],
    "spots": [
-    "closed-town-hall",
     "closed-town-house-a",
     "closed-town-house-b",
     "door-white-spring-inn",
+    "door-white-spring-town-hall",
     "story-west-gate-road"
    ],
    "doors": [],
@@ -8416,7 +8934,7 @@
    ],
    "enemies": [],
    "spots": [
-    "closed-infirmary",
+    "door-hospice-ward",
     "hospice-lily-relief"
    ],
    "doors": [],
@@ -8448,10 +8966,10 @@
    ],
    "enemies": [],
    "spots": [
-    "closed-town-hall",
     "closed-town-house-a",
     "closed-town-house-b",
     "door-white-spring-inn",
+    "door-white-spring-town-hall",
     "story-west-gate-road"
    ],
    "doors": [],
@@ -8484,7 +9002,7 @@
    ],
    "enemies": [],
    "spots": [
-    "closed-infirmary",
+    "door-hospice-ward",
     "hospice-lily-relief"
    ],
    "doors": [],
@@ -8545,10 +9063,10 @@
    ],
    "enemies": [],
    "spots": [
-    "closed-town-hall",
     "closed-town-house-a",
     "closed-town-house-b",
     "door-white-spring-inn",
+    "door-white-spring-town-hall",
     "story-west-gate-road"
    ],
    "doors": [],

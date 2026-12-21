@@ -300,7 +300,7 @@ export class Transitions {
     const flip = this.campfireStage?.handoff();
     const pose = point.kind === 'seat' ? { kind: 'seat' as const, at: { x: HOME_BED_SPOT.x, y: HOME_BED_SPOT.y - 12 }, seated, flip }
       : point.kind === 'camp' ? { kind: 'camp' as const, at: point.at, overnight: options.overnight, seated, flip }
-      : { kind: 'sleep' as const, interrupted: options.interrupted };
+      : { kind: 'sleep' as const, map: point.map, interrupted: options.interrupted };
     if (pose.kind !== 'sleep') hero.setVisible(false);
     this.restStage = new RestStage(host.scene, pose, {
       armorStage: options.armorStage,

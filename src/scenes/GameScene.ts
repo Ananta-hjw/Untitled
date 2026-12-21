@@ -3808,7 +3808,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     this.playRestStage(id, {}, () => {
-      const overnight = id === 'inn' || id === 'ferry-inn' || id === 'willow-inn' || id === 'jaeneomi-tavern';
+      const overnight = REST_POINTS[id].kind === 'sleep';
       const flaskNote = activeLesson(this.quests)?.id === 'potion' ? '' : ` · 물약 병 ${flaskMax(this.flask)}회 가득`;
       this.hud.showCallout((overnight ? '개운하게 일어났다 · 체력 회복' : '체력을 회복했다') + flaskNote);
     });
@@ -3907,7 +3907,8 @@ export class GameScene extends Phaser.Scene {
       const to = door.spot.enter?.to;
       // 나루 실내(원화 실내)의 사람은 2장 배치에서 온다
       if (to && isMapId(to)) door.npcs = this.questDirector.peopleInside(to, this.map.id);
-      door.marker = this.questDirector.doorMarker(door.npcs);
+      const inspectIn = door.spot.enter?.guideToInspection && to && isMapId(to) ? to : undefined;
+      door.marker = this.questDirector.doorMarker(door.npcs, inspectIn, this.map.id);
       if (door.marker) door.text.setText(MARKER_STYLE[door.marker].text).setColor(MARKER_STYLE[door.marker].color);
       door.text.setVisible(!!door.marker);
     }

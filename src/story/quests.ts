@@ -2,6 +2,7 @@ import type { MonsterKind } from '../combat/monsterTypes.ts';
 import { HERO_NAME, type DialogueLine } from './dialogues.ts';
 import type { NpcId, NamedNpcId } from '../world/npcs.ts';
 import type { MapId } from '../world/maps.ts';
+import { HOSPICE_HERB_ROOM, HOSPICE_WARD } from '../world/hospiceRooms.ts';
 import type { ItemId } from '../items/inventory.ts';
 import type { EnhanceSlotId, GearId } from '../items/equipment.ts';
 import type { SkillId } from '../entities/skills.ts';
@@ -1907,9 +1908,9 @@ export const QUESTS: QuestDef[] = [
         hero('고칠 수 있을까요?'),
         mirelLine('고치는 건, 솔직히 약속 못 해요. 하지만 늦출 수는 있어요. 번지는 걸 붙잡아 두는 건 제가 잘하는 일이에요.'),
         mirelLine('다만 요즘은… 제 손도 예전 같지 않아요. 치료가 자꾸 약해져요.'),
-        mirelLine('샘물 탓인 것 같아요. 하얀 샘 물이 흐려졌거든요. 약초실 앞에 떠다 놓은 물을 한번 보세요.'),
+        mirelLine('샘물 탓인 것 같아요. 하얀 샘 물이 흐려졌거든요. 병실을 지나 왼쪽 약초실로 가 보세요. 대야에 샘물을 떠 놨어요.'),
       ] },
-      { label: '약초실 앞의 흐려진 샘물 살펴보기', need: 1, event: 'inspect', spot: 'clouded-basin', map: 'white-spring-hospice' },
+      { label: '치유원 병실 왼쪽 약초실에서 흐려진 샘물 살펴보기', need: 1, event: 'inspect', spot: 'clouded-basin', map: HOSPICE_HERB_ROOM },
       { label: '미렐과 이야기하기', need: 1, event: 'talk', npc: 'mirel', map: 'white-spring-hospice', lines: [
         hero('물 밑에 검은 실 같은 게 엉켜 있었어요. 꽃가루 같은 것도 떠 있고요.'),
         mirelLine('…역시. 샘의 근원에 뭔가 자리를 잡았어요. 치유원 뒤편으로 오르면 물이 솟는 연못이 있거든요.'),
@@ -1934,7 +1935,7 @@ export const QUESTS: QuestDef[] = [
     // 단계: 0 미렐(편지와 일지) · 1 흐려진 샘물 · 2 미렐(함께 간다) · 3 권속 셋 · 4~6 뿌리 셋 · 7 수련 어미 · 8 샘가의 미렐
     remindersByStep: {
       mirel: [
-        { steps: [1, 1], lines: [mirelLine('약초실 앞에 떠 놓은 물이에요. 동쪽 벽 곁. 한번 들여다보세요.')] },
+        { steps: [1, 1], lines: [mirelLine('병실 왼쪽 약초실에 샘물을 떠 놨어요. 대야를 들여다보세요.')] },
       ],
       'lily-abbess': [
         { steps: [0, 2], lines: [abbessLine('미렐은 아침부터 편지만 들여다보고 있다오. 가서 말을 걸어 주시오.')] },
@@ -1978,12 +1979,12 @@ export const QUESTS: QuestDef[] = [
         mirelLine('괜찮아요. 원하지 않으면 안 받아도 돼요.'),
         narrate('하얀 샘 치유원', '미렐이 웃으며 대야를 들고 지나간다. 수사는 고개를 숙이고 다음 순례자에게로 간다.'),
       ] },
-      { label: '마당 동쪽 끝의 구석 병상 살펴보기', need: 1, event: 'inspect', spot: 'corner-bed', map: 'white-spring-hospice' },
+      { label: '치유원 병실 안쪽의 구석 병상 살펴보기', need: 1, event: 'inspect', spot: 'corner-bed', map: HOSPICE_WARD },
       { label: '미렐과 이야기하기', need: 1, event: 'talk', npc: 'mirel', map: 'white-spring-hospice', lines: [
         mirelLine('리네아 씨 편지랑 에일라 님 쪽지, 어젯밤에 끝까지 다시 읽었어요. 이제 어떻게 할지 말씀드릴게요.'),
         mirelLine('제 치료는 한 번 손을 얹고 끝나는 게 아니에요. 번지는 걸 한 번 붙잡으면, 그 흐름을 곁에서 날마다 이어 줘야 해요.'),
         mirelLine('하루라도 손을 놓으면 붙잡아 둔 데서부터 다시 번져요. 그래서… 제가 로웬까지 갈 수는 없어요.'),
-        narrate('하얀 샘 치유원', '미렐이 마당을 돌아본다. 침상의 사람들, 줄에 선 사람들. 그 누구의 흐름도 오늘 놓을 수 없다.'),
+        narrate('하얀 샘 치유원', '미렐이 병실 문과 마당을 번갈아 본다. 안에서 쉬는 환자도, 밖에서 기다리는 환자도 오늘 손을 놓을 수 없다.'),
         mirelLine('이분들을 두고 떠날 수가 없어요. 미안해요.'),
         hero('…그럼 리네아를 여기로 데려올게요.'),
         mirelLine('고개를 셋이나 넘어야 하는데요?'),

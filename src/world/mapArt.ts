@@ -1,3 +1,10 @@
+import pilgrimInnGround from '../assets/maps/white-spring-town/interiors/pilgrim-inn-ground.webp?url';
+import townHallGround from '../assets/maps/white-spring-town/interiors/town-hall-ground.webp?url';
+import { WHITE_SPRING_HALL_ID, WHITE_SPRING_INN_ID } from './whiteSpringTown';
+import wardGround from '../assets/chapter4/white-spring/ward-ground.webp?url';
+import herbRoomGround from '../assets/maps/white-spring-hospice/interiors/herb-room-ground.webp?url';
+import prayerRoomGround from '../assets/maps/white-spring-hospice/interiors/prayer-room-ground.webp?url';
+import { HOSPICE_WARD, HOSPICE_HERB_ROOM, HOSPICE_PRAYER_ROOM } from './hospiceRooms';
 import Phaser from 'phaser';
 import { outdoorArtBounds } from './maps';
 import home from '../assets/village/rowen/interiors/home.webp?url';
@@ -39,7 +46,9 @@ import passAssets from '../assets/maps/east-pass/assets.json';
 import ferryGround from '../assets/maps/ferry-village/ground.json';
 import type { GameMap } from './maps';
 
-const URLS: Record<string, string> = { 'refugee-camp': campGround, 'in-jaeneomi-tavern': tavernGround, 'in-jaeneomi-backroom': backroomArt, 'in-jaeneomi-apothecary': apothecaryGround, home, linea, chief, clinic, hall, store, smithy, inn, 'south-field': field, 'reed-swamp': swamp, 'abandoned-foundry': foundry, 'mist-island': island, 'east-bank': eastBank, 'willow-field': willowField };
+const URLS: Record<string, string> = {
+  [WHITE_SPRING_INN_ID]: pilgrimInnGround, [WHITE_SPRING_HALL_ID]: townHallGround,
+  [HOSPICE_WARD]: wardGround, [HOSPICE_HERB_ROOM]: herbRoomGround, [HOSPICE_PRAYER_ROOM]: prayerRoomGround, 'refugee-camp': campGround, 'in-jaeneomi-tavern': tavernGround, 'in-jaeneomi-backroom': backroomArt, 'in-jaeneomi-apothecary': apothecaryGround, home, linea, chief, clinic, hall, store, smithy, inn, 'south-field': field, 'reed-swamp': swamp, 'abandoned-foundry': foundry, 'mist-island': island, 'east-bank': eastBank, 'willow-field': willowField };
 export const mapArtKey = (id: string): string => `map-art-${id}`;
 const tileUrls = import.meta.glob<string>('../assets/maps/{east-pass,ferry-village,river-road,willow-village,pilgrim-road,pond-village,pond-backwood,west-forest,east-stream,frost-ridge-road,jaeneomi-station,messenger-post,blizzard-pass,white-spring-fork,spring-source,lily-pilgrim-road,white-spring-town,white-spring-hospice,lily-herb-garden}/ground-*.webp', { eager: true, query: '?url', import: 'default' });
 const interiorUrls = import.meta.glob<string>('../assets/maps/{ferry-village,willow-village}/interiors/rooms/*.webp', {

@@ -2,7 +2,9 @@
 // 새 맵이나 새 장의 맵 연출은 GameScene을 고치지 않고 여기에 등록한다. 등록 순서대로 불린다.
 // 2단계부터 GameScene의 맵 분기를 하나씩 옮겨 온다. 옮긴 연출은 tools/map-smoke-browser.mjs의 MOVED_STAGES에도 적는다.
 import { BLIZZARD_STAGE, FORK_STAGE } from './blizzardPass';
-import { FORK_LILY_GATE, HERB_GARDEN_STAGE, LILY_ROAD_STAGE, SPRING_SOURCE_STAGE, WHITE_SPRING_HOSPICE_STAGE, WHITE_SPRING_INN_STAGE, WHITE_SPRING_TOWN_STAGE } from './whiteSpring';
+import { FORK_LILY_GATE, HERB_GARDEN_STAGE, LILY_ROAD_STAGE, SPRING_SOURCE_STAGE, WHITE_SPRING_HOSPICE_STAGE, WHITE_SPRING_HALL_STAGE, WHITE_SPRING_INN_STAGE, WHITE_SPRING_TOWN_STAGE } from './whiteSpring';
+import { HOSPICE_WARD, HOSPICE_HERB_ROOM, HOSPICE_PRAYER_ROOM } from '../hospiceRooms';
+import { HOSPICE_WARD_STAGE, HOSPICE_HERB_ROOM_STAGE, HOSPICE_PRAYER_ROOM_STAGE } from './hospiceRooms';
 import { DEAD_END_STAGE } from './deadEnds';
 import { EAST_BANK_HINT } from './eastBank';
 import { EAST_PASS_SCENERY } from './eastPass';
@@ -57,7 +59,11 @@ export const MAP_STAGES: StageRegistry = {
   'lily-pilgrim-road': [LILY_ROAD_STAGE],
   'white-spring-town': [WHITE_SPRING_TOWN_STAGE],
   'in-white-spring-inn': [WHITE_SPRING_INN_STAGE],
+  'in-white-spring-town-hall': [WHITE_SPRING_HALL_STAGE],
   'white-spring-hospice': [WHITE_SPRING_HOSPICE_STAGE],
+  [HOSPICE_WARD]: [HOSPICE_WARD_STAGE],
+  [HOSPICE_HERB_ROOM]: [HOSPICE_HERB_ROOM_STAGE],
+  [HOSPICE_PRAYER_ROOM]: [HOSPICE_PRAYER_ROOM_STAGE],
   'spring-source': [SPRING_SOURCE_STAGE],
   'lily-herb-garden': [HERB_GARDEN_STAGE],
   'reed-swamp': [SWAMP_MAW_ART, FERRY_PEOPLE_ART],

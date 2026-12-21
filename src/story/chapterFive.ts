@@ -6,10 +6,11 @@ import type { MapEnemySpawn, MapId, Point } from '../world/maps.ts';
 import type { NpcDef, NpcId } from '../world/npcs.ts';
 import { WHITE_SPRING_SIGN } from '../world/whiteSpringFork.ts';
 import { PILGRIM_CART, PRIEST_AT_CART } from '../world/lilyPilgrimRoad.ts';
-import { HOSPICE_GATEKEEPER_SPOT, INN_KEEPER_SPOT, MIREL_AT_TOWN_GATE, PRIEST_IN_TOWN, TOWN_OUTFITTER_FRONT, WHITE_SPRING_INN_ID } from '../world/whiteSpringTown.ts';
+import { HOSPICE_GATEKEEPER_SPOT, INN_KEEPER_SPOT, MIREL_AT_TOWN_GATE, PRIEST_IN_TOWN, TOWN_OUTFITTER_FRONT, WHITE_SPRING_INN_ID, WHITE_SPRING_HALL_ID } from '../world/whiteSpringTown.ts';
 import {
-  ABBESS_SPOT, CLOUDED_BASIN, CORNER_BED, EXAMINER_SPOT, HEALING_WATCH, MIREL_AFTER, MIREL_AT_SPRING_PATH, MIREL_TREATING, PATIENT_LINE, TREATED_PATIENT,
+  ABBESS_SPOT, EXAMINER_SPOT, HEALING_WATCH, MIREL_AFTER, MIREL_AT_SPRING_PATH, MIREL_TREATING, PATIENT_LINE, TREATED_PATIENT,
 } from '../world/whiteSpringHospice.ts';
+import { CLOUDED_BASIN, CORNER_BED, HOSPICE_HERB_ROOM, HOSPICE_WARD, HOSPICE_PRAYER_ROOM } from '../world/hospiceRooms.ts';
 import { CHAPTER_SIX_INSPECTIONS, CHAPTER_SIX_SPOT_LABELS, chapterSixSpots } from './chapterSix.ts';
 import { CLOUDED_FOES, MIREL_AT_SPRING, SPRING_FROM_HOSPICE, SPRING_ROOTS } from '../world/springSource.ts';
 import {
@@ -31,7 +32,7 @@ export const CLOUDED_SPRING_QUEST = 'clouded-spring' as const;
 export const SPRING_PROMISE_QUEST = 'white-spring-promise' as const;
 
 /** 5장 맵 */
-export const CHAPTER_FIVE_MAPS: ReadonlySet<MapId> = new Set<MapId>(['lily-pilgrim-road', 'white-spring-town', WHITE_SPRING_INN_ID, 'white-spring-hospice', 'spring-source', 'lily-herb-garden']);
+export const CHAPTER_FIVE_MAPS: ReadonlySet<MapId> = new Set<MapId>(['lily-pilgrim-road', 'white-spring-town', WHITE_SPRING_INN_ID, WHITE_SPRING_HALL_ID, 'white-spring-hospice', HOSPICE_WARD, HOSPICE_HERB_ROOM, HOSPICE_PRAYER_ROOM, 'spring-source', 'lily-herb-garden']);
 
 /**
  * 「백합의 문」의 단계:
@@ -83,7 +84,7 @@ export function whiteSpringRestOpen(state: QuestState): boolean {
 
 /**
  * 「흐려진 샘」의 단계:
- *  0 미렐 (편지와 일지) · 1 약초실 앞의 흐려진 샘물 · 2 미렐 (함께 간다, 북쪽 길이 열린다)
+ *  0 미렐 (편지와 일지) · 1 약초실의 흐려진 샘물 · 2 미렐 (함께 간다, 북쪽 길이 열린다)
  *  3 근원의 권속 셋 · 4~6 물길 셋의 뿌리 · 7 거듭 피어나는 수련 어미 · 8 샘가에 주저앉은 미렐
  */
 export function cloudedSpringStep(state: QuestState): number | undefined {
@@ -202,8 +203,7 @@ export function chapterFiveNpcs(state: QuestState, map: MapId): NpcDef[] | undef
   const step = lilyGateStep(state);
   if (step === undefined) return [];
   if (map === 'lily-pilgrim-road') return step <= 2 ? [{ ...LILY_PRIEST }] : [];
-  // 백합 약초밭 (서브 2): 사람이 없다.
-  if (map === 'lily-herb-garden') return [];
+  if (map === WHITE_SPRING_HALL_ID || map === 'lily-herb-garden' || map === HOSPICE_WARD || map === HOSPICE_HERB_ROOM || map === HOSPICE_PRAYER_ROOM) return [];
   // 샘의 근원: 수련 어미가 쓰러진 뒤 미렐이 샘가에 무릎을 꿇고 숨을 고른다(단계 8).
   if (map === 'spring-source') return springAt(state, 8) ? [at({ ...MIREL, storyAction: 'spring-rest' }, MIREL_AT_SPRING, 'right')] : [];
   // 순례자 여관 안: 카운터 뒤의 안주인
@@ -282,11 +282,11 @@ type SpotRow = { quest: typeof LILY_GATE_QUEST | typeof CLOUDED_SPRING_QUEST | t
 const SPOTS: readonly SpotRow[] = [
   { quest: LILY_GATE_QUEST, step: 0, map: 'white-spring-fork', at: { id: 'story-fork-signpost', x: WHITE_SPRING_SIGN.x, y: WHITE_SPRING_SIGN.y + 60, radius: 120, markerHeight: 150 } },
   { quest: LILY_GATE_QUEST, step: 4, map: 'white-spring-hospice', at: { id: 'story-hospice-healing', ...HEALING_WATCH, radius: 130, markerHeight: 120 } },
-  { quest: CLOUDED_SPRING_QUEST, step: 1, map: 'white-spring-hospice', at: { id: 'story-clouded-basin', x: CLOUDED_BASIN.x, y: CLOUDED_BASIN.y + 40, radius: 120, markerHeight: 110 } },
+  { quest: CLOUDED_SPRING_QUEST, step: 1, map: HOSPICE_HERB_ROOM, at: { id: 'story-clouded-basin', x: CLOUDED_BASIN.x, y: CLOUDED_BASIN.y + 40, radius: 120, markerHeight: 110 } },
   ...SPRING_ROOTS.map((p, i): SpotRow => ({
     quest: CLOUDED_SPRING_QUEST, step: 4 + i, map: 'spring-source', at: { id: `story-spring-root-${i + 1}`, x: p.x, y: p.y + 40, radius: 130, markerHeight: 120 },
   })),
-  { quest: SPRING_PROMISE_QUEST, step: 1, map: 'white-spring-hospice', at: { id: 'story-corner-bed', x: CORNER_BED.x, y: CORNER_BED.y + 70, radius: 130, markerHeight: 110 } },
+  { quest: SPRING_PROMISE_QUEST, step: 1, map: HOSPICE_WARD, at: { id: 'story-corner-bed', x: CORNER_BED.x, y: CORNER_BED.y + 70, radius: 130, markerHeight: 110 } },
 ];
 
 export const CHAPTER_FIVE_SPOT_LABELS: Record<string, string> = {
@@ -342,7 +342,7 @@ export const CHAPTER_FIVE_INSPECTIONS: Record<string, DialogueLine[]> = {
     hero('(이 사람이… 미렐 님.)'),
   ],
   'story-clouded-basin': [
-    scene('하얀 샘 치유원', '약초실 앞 돌 대야에 오늘 아침 떠 온 샘물이 담겨 있다. 맑아야 할 물이 우유를 탄 듯 뿌옇다.'),
+    scene('하얀 샘 치유원', '약초실의 돌 대야에 오늘 아침 떠 온 샘물이 담겨 있다. 맑아야 할 물이 우유를 탄 듯 뿌옇다.'),
     scene('하얀 샘 치유원', '바닥에 검은 실 같은 것이 엉켜 가라앉아 있다. 손가락으로 건드리자 뿌리털처럼 꿈틀하고 오므라든다.'),
     scene('하얀 샘 치유원', '수면에는 금빛 가루가 얇게 떠 있다. 달큰한 꽃 냄새가 코를 찌른다.'),
     hero('(꽃가루…? 물속에서 뭔가 자라고 있어.)'),
@@ -365,10 +365,10 @@ export const CHAPTER_FIVE_INSPECTIONS: Record<string, DialogueLine[]> = {
     mirel('네. 저는 여기서 당신만 볼게요. 꽃봉오리가 피기 전에 베어 주세요!'),
   ],
   'story-corner-bed': [
-    scene('하얀 샘 치유원', '마당 동쪽 끝 침상에 마른 사내가 누워 있다. 이불 위에 얹은 손이 잿빛으로 가늘다.'),
-    scene('하얀 샘 치유원', '사내가 눈을 반쯤 뜨고, 수사 쪽을 보지도 않은 채 중얼거린다.'),
+    scene('하얀 샘 치유원', '병실 안쪽 침상에 마른 사내가 누워 있다. 이불 위에 얹은 손이 잿빛으로 가늘다.'),
+    scene('하얀 샘 치유원', '사내가 눈을 반쯤 뜨고, 문 쪽을 한 번 살핀 뒤 낮게 중얼거린다.'),
     scene('구석 병상의 사내', '…나도 받았지. 그 뒤로 영 기운이 안 나.'),
-    scene('하얀 샘 치유원', '곁을 지나던 수녀도, 줄에 선 순례자도 아무 대꾸를 하지 않는다. 사내는 다시 눈을 감았다.'),
+    scene('하얀 샘 치유원', '병실 한쪽에서 이불이 바스락거린다. 사내는 다시 눈을 감았다.'),
     hero('(…검사를 받고 나서?)'),
   ],
   // 서브 1·2 (story/chapterFiveSides.ts)

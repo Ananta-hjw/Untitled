@@ -38,7 +38,7 @@ export interface Interactable {
   /** 파쇄 일격(기술 칸)으로 쳐야 열리는 자리: 살펴보기 버튼은 그 방법만 알려 준다 (combat/shatter.ts). */
   needs?: 'shatter';
   /** 문·배편처럼 누르면 목적지로 이동하는 자리. */
-  enter?: { to: string; at: { x: number; y: number }; label: string; boat?: boolean };
+  enter?: { to: string; at: { x: number; y: number }; label: string; boat?: boolean; guideToInspection?: boolean };
 }
 
 /** 조사 지점의 원화를 지면 기준점에 맞춰 놓는다. */

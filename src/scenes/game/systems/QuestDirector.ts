@@ -96,25 +96,33 @@ export class QuestDirector {
    * 문 안(`to`)에 지금 있는 사람들(안쪽 문으로 이어지는 중첩 실내—예: 재너미 주막 안의 뒷방—까지 함께 본다).
    * 로웬 실내는 1장 배치에서, 나루·3·4장 실내는 2장 이후 배치에서 온다.
    */
-  peopleInside(to: MapId, from?: MapId, seen: Set<MapId> = new Set(from ? [from] : [])): NpcId[] {
-    // 지금 서 있는 맵(from)은 세지 않는다: 뒷방에서 주막으로 나가는 문이 뒷방의 라젠을 가리키면 안 된다.
-    if (seen.has(to)) return [];
-    seen.add(to);
-    const map = MAPS[to];
-    const direct = (map.interior ? chapterNpcs(map.npcs, this.state, to) : chapterTwoNpcs(this.state, to)).map(n => n.id);
-    const nested: NpcId[] = [];
-    for (const spot of map.interactables) {
-      const next = spot.enter?.to;
-      if (next && isMapId(next) && next.startsWith('in-') && !seen.has(next)) {
-        nested.push(...this.peopleInside(next, undefined, seen));
-      }
-    }
-    return [...direct, ...nested];
+  peopleInside(to: MapId, from?: MapId): NpcId[] {
+    return [...this.roomsInside(to, from)].flatMap(id => {
+      const map = MAPS[id];
+      return (map.interior ? chapterNpcs(map.npcs, this.state, id) : chapterTwoNpcs(this.state, id)).map(npc => npc.id);
+    });
   }
 
-  /** 문 위 표시: 안에 있는 사람들의 표시 가운데 가장 앞서는 것(`MARKER_PRIORITY`) */
-  doorMarker(people: readonly NpcId[]): QuestMarker | undefined {
+  private roomsInside(to: MapId, from?: MapId): Set<MapId> {
+    const rooms = new Set<MapId>();
+    const visit = (id: MapId): void => {
+      if (id === from || rooms.has(id)) return;
+      rooms.add(id);
+      for (const spot of MAPS[id].interactables) {
+        const next = spot.enter?.to;
+        if (next?.startsWith('in-') && isMapId(next)) visit(next);
+      }
+    };
+    visit(to);
+    return rooms;
+  }
+
+  /** 실내 사람의 대화나 안쪽 방의 조사 지점으로 안내한다. */
+  doorMarker(people: readonly NpcId[], to?: MapId, from?: MapId): QuestMarker | undefined {
     const markers = people.map(id => this.npcMarker(id)).filter((m): m is QuestMarker => !!m);
+    if (to && [...this.roomsInside(to, from)].some(room => this.spots(room).some(spot => spot.id.startsWith('story-')))) {
+      markers.push('target');
+    }
     return MARKER_PRIORITY.find(m => markers.includes(m));
   }
 }

@@ -9,6 +9,8 @@ import { stationDoorBlock } from '../story/chapterFour.ts';
 import { SHRINE_BELL_ID, SIA_APPARITION_ID } from '../story/talkPlan.ts';
 import { FOREST_BRIDGE_LEVER } from './rowenShortcut.ts';
 import { PASS_LADDER_BOTTOM, PASS_LADDER_TOP } from './eastPass.ts';
+import { lilyGateDone } from '../story/chapterFive.ts';
+import { WHITE_SPRING_HALL_ID } from './whiteSpringTown.ts';
 import { FERRY_GATE_LATCH, SWAMP_DECK_WINCH, SWAMP_GATE_LATCH } from './ferrySwampShortcuts.ts';
 
 /**
@@ -73,6 +75,7 @@ export type DoorLock = { readonly callout: string } | { readonly lines: Dialogue
 
 export function doorLock(quests: QuestState, from: MapId, to: MapId): DoorLock | undefined {
   if (from === 'ferry-village' && ferryNight(quests)) return { callout: '한밤중이다. 강가의 종소리부터 확인하자' };
+  if (to === WHITE_SPRING_HALL_ID && !lilyGateDone(quests)) return { callout: '치유원 방문을 마친 뒤 성읍 관청에 들어갈 수 있다' };
   const lines = raidDoorBlock(quests, to) ?? warehouseDoorBlock(quests, to) ?? islandBoatBlock(quests, from, to) ?? stationDoorBlock(quests, to);
   return lines ? { lines } : undefined;
 }

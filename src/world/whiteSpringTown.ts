@@ -1,5 +1,5 @@
 import { ferryTexture } from './ferryVillage.ts';
-import { reuseFerryRoomLayout } from './ferryInteriors.ts';
+import type { FerryInteriorPropId } from './ferryInteriors.ts';
 import type { Interactable } from './interactables.ts';
 import type { GameMap, Point } from './maps.ts';
 import type { Obstacle } from './obstacles.ts';
@@ -25,6 +25,8 @@ export const HOSPICE_GATEKEEPER_SPOT: Point = { x: 1880, y: 300 };
 export const TOWN_WELL: Point = { x: 1716, y: 1300 };
 /** 순례자 여관 문 앞 (문 그림 가운데 바로 아래, 들어가기 자리) */
 export const TOWN_INN_FRONT: Point = { x: 946, y: 1043 };
+/** 성읍 관청 외관의 중앙 돌계단 앞 */
+export const TOWN_HALL_FRONT: Point = { x: 2729, y: 2093 };
 /** 순례 용품점 문 앞 (용품점 장인이 선다) */
 export const TOWN_OUTFITTER_FRONT: Point = { x: 2500, y: 1060 };
 /** 순례자 여관 앞 화톳불 (연출이 그린다. 쉬어 가기는 여관 안에서 한다) */
@@ -100,32 +102,86 @@ export const WHITE_SPRING_TOWN: GameMap = {
   interactables: [],
 };
 
-// ---------------------------------------------------------------- 순례자 여관 실내
+// ---------------------------------------------------------------- 성읍 실내
 
-export type WhiteSpringRoomId = 'in-white-spring-inn';
-export const WHITE_SPRING_INN_ID: WhiteSpringRoomId = 'in-white-spring-inn';
+export const WHITE_SPRING_INN_ID = 'in-white-spring-inn';
+export const WHITE_SPRING_HALL_ID = 'in-white-spring-town-hall';
+export type WhiteSpringRoomId = typeof WHITE_SPRING_INN_ID | typeof WHITE_SPRING_HALL_ID;
 
-/**
- * 순례자 여관 안: 전용 실내 원화가 아직 없어 물안개 나루 여관의 바닥 그림(roomArt)과 걷는 범위·출입구를 빌리고,
- * 가구는 나루의 개별 소품을 다르게 놓는다. 왼쪽 안쪽 카운터 뒤에 여관 안주인, 오른쪽은 화덕과 순례자들의 식탁.
- * 전용 원화가 나오면 roomArt만 바꾼다 (docs/story-chapter5.md 실내 예정).
- */
-const innRoom = reuseFerryRoomLayout('inn', WHITE_SPRING_INN_ID, '순례자 여관',
-  { to: 'white-spring-town', at: { x: TOWN_INN_FRONT.x, y: TOWN_INN_FRONT.y + 85 }, label: '나가기' }, [
-    ['bottle-shelf', 285, 426, 210, 92, 24], ['inn-counter', 302, 541, 301, 138, 30],
-    ['hearth', 1240, 463, 200, 89, 36], ['table', 1010, 575, 177, 75, 31],
-    ['bench', 1000, 640, 124, 55, 16], ['bench', 1020, 510, 124, 55, 16],
-    ['table', 420, 735, 154, 63, 28], ['chair', 311, 741, 62, 25, 18], ['chair', 530, 748, 62, 25, 18],
-    ['rug', 760, 674, 238], ['cloth-rolls', 1320, 700, 128, 55, 23],
+type FurnitureType = FerryInteriorPropId | 'white-spring-reception-counter' | 'white-spring-archive'
+  | 'white-spring-notice-board' | 'white-spring-guest-register' | 'white-spring-pilgrim-pack' | 'white-spring-linen-chest';
+
+function furniture(type: FurnitureType, x: number, y: number, width: number, rx: number, ry: number, id: string = type): VillageProp {
+  const usesTownArt = type.startsWith('white-spring-');
+  return { id, frame: usesTownArt ? 'crates' : type as FerryInteriorPropId,
+    texture: usesTownArt ? type : `ferry-interior-${type}`, x, y, width,
+    ...(rx && ry ? { footprint: { rx, ry, shape: 'rect', offsetY: -ry + 6 } } : { depth: -96 }),
+  };
+}
+
+function room(id: WhiteSpringRoomId, name: string, hint: string, outside: Point,
+  props: VillageProp[], spots: Interactable[] = []): GameMap {
+  const threshold = { x: 768, y: 888 };
+  return {
+    id, name, hint, artBounds: { left: 0, top: 0, right: 1536, bottom: 1024 },
+    bounds: { left: 155, top: 382, right: 1381, bottom: threshold.y },
+    walkPolygon: [178, 382, 1358, 382, 1381, 774, 865, 774, 865, 888, 671, 888, 671, 774, 155, 774],
+    indoorThreshold: threshold, spawn: { x: 768, y: 724 },
+    props, buildings: [], npcs: [], enemies: [], exits: [],
+    interactables: [{
+      id: `exit-${id.slice(3)}`, x: threshold.x, y: 852, radius: 75, markerHeight: 108,
+      reach: { rx: 106, up: 59, down: 40 },
+      enter: { to: 'white-spring-town', at: { x: outside.x, y: outside.y + 85 }, label: '나가기' },
+    }, ...spots],
+  };
+}
+
+function outsideDoor(id: string, at: Point, target: GameMap): Interactable {
+  return { id, ...at, radius: 72, markerHeight: 163, reach: { rx: 85, up: 41, down: 58 },
+    enter: { to: target.id, at: target.spawn, label: target.name } };
+}
+
+export const INN_KEEPER_SPOT: Point = { x: 300, y: 470 };
+export const WHITE_SPRING_INN_MAP = room(WHITE_SPRING_INN_ID, '순례자 여관',
+  '순례자 여관 · 카운터의 안주인에게서 쉬어 갈 수 있어요', TOWN_INN_FRONT, [
+    furniture('bottle-shelf', 300, 421, 195, 82, 23),
+    furniture('inn-counter', 302, 541, 301, 138, 30),
+    furniture('hearth', 935, 445, 183, 78, 31),
+    furniture('table', 619, 584, 176, 72, 30, 'inn-dining-table'),
+    furniture('bench', 625, 639, 129, 55, 18),
+    furniture('chair', 533, 546, 61, 25, 20),
+    furniture('bed', 1107, 579, 149, 62, 37, 'inn-bed-west'),
+    furniture('bed', 1274, 579, 149, 62, 37, 'inn-bed-east'),
+    furniture('white-spring-linen-chest', 1288, 701, 124, 54, 24),
+    furniture('white-spring-pilgrim-pack', 226, 680, 95, 37, 19),
+    furniture('rug', 760, 680, 245, 0, 0),
+  ], [{
+    id: 'inn-guest-corridor', x: 768, y: 431, radius: 100, markerHeight: 145,
+    inspect: { label: '객실 복도', text: '순례자가 묵는 방으로 이어지는 문이다. 카운터의 안주인에게 말을 걸면 방을 안내해 준다.' },
+  }]);
+
+export const WHITE_SPRING_INN_DOOR = outsideDoor('door-white-spring-inn', TOWN_INN_FRONT, WHITE_SPRING_INN_MAP);
+
+export const WHITE_SPRING_HALL_MAP = room(WHITE_SPRING_HALL_ID, '성읍 관청 접수실',
+  '성읍 관청 · 순례 행렬과 환자 수레의 기록을 볼 수 있어요', TOWN_HALL_FRONT, [
+    furniture('white-spring-reception-counter', 768, 535, 270, 113, 30),
+    furniture('white-spring-archive', 1100, 448, 185, 75, 21),
+    furniture('white-spring-notice-board', 320, 506, 166, 70, 19),
+    furniture('white-spring-guest-register', 1105, 588, 113, 47, 20),
+    furniture('bench', 385, 660, 164, 72, 20),
+  ], [
+    { id: 'hall-reception', x: 768, y: 587, radius: 115, markerHeight: 140, inspect: {
+      label: '접수대',
+      text: '순례자와 환자를 태운 수레의 도착을 기록하는 곳이다. 환자 수레를 모는 사람은 치유원이 내준 통행 증표를 먼저 챙긴다.',
+    } },
+    { id: 'hall-notice-board', x: 320, y: 559, radius: 105, markerHeight: 145, inspect: {
+      label: '게시판',
+      text: '「치유원 방문은 북문으로. 걸어서 오기 힘든 환자는 백합 수도회의 순례 수레를 이용할 수 있습니다.」',
+    } },
+    { id: 'hall-arrival-register', x: 1105, y: 639, radius: 100, markerHeight: 135, inspect: {
+      label: '도착 명부',
+      text: '순례길을 무사히 건넌 사람들의 이름이 나란히 적혀 있다. 마지막 줄에는 마른 잉크 위로 흰 백합 문양이 찍혀 있다.',
+    } },
   ]);
 
-export const WHITE_SPRING_INN_MAP: GameMap = {
-  ...innRoom, roomArt: 'in-ferry-inn', hint: '순례자 여관 · 카운터의 안주인에게서 쉬어 갈 수 있어요',
-};
-/** 여관 안주인이 서는 자리 (카운터 뒤) */
-export const INN_KEEPER_SPOT: Point = { x: 300, y: 470 };
-
-export const WHITE_SPRING_INN_DOOR: Interactable = {
-  id: 'door-white-spring-inn', ...TOWN_INN_FRONT, radius: 72, markerHeight: 163, reach: { rx: 85, up: 41, down: 58 },
-  enter: { to: WHITE_SPRING_INN_ID, at: WHITE_SPRING_INN_MAP.spawn, label: '순례자 여관' },
-};
+export const WHITE_SPRING_HALL_DOOR = outsideDoor('door-white-spring-town-hall', TOWN_HALL_FRONT, WHITE_SPRING_HALL_MAP);

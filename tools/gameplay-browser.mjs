@@ -9842,15 +9842,15 @@ test('6장 메인 1: 성읍 서문을 나서면 동쪽 개울가 언덕에 서�
   });
 });
 
-test('하얀 샘 성읍: 여관 실내와 안주인, 용품점 장인의 물품·장비 상점, 닫힌 문 알림, 갈림길 막다른 길 독백', async () => {
+test('하얀 샘 성읍: 전용 여관 숙박, 관청 접수실, 용품점 상점과 갈림길 안내', { timeout: 150000 }, async () => {
   await load('white-spring-town&companion=none');
   const result = await evaluate(`(async () => {
     const g = window.__game;
     let s = g.scene.getScene('game'), t = performance.now();
-    __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: { 'lily-gate': { status: 'done', count: 1, step: 5 } } }));
+    const saveGate = (status, step) => __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: { 'lily-gate': { status, count: 1, step } } }));
     const ready = map => s.mapId === map && s.sys.isActive() && s.minimap && !s.traveling;
-    const restart = async map => {
-      s.scene.restart({ map }); g.step(t += 16, 16);
+    const waitForMap = async map => {
+      g.step(t += 16, 16);
       for (let i = 0; i < 300; i++) {
         s = g.scene.getScene('game');
         if (ready(map)) return;
@@ -9858,7 +9858,21 @@ test('하얀 샘 성읍: 여관 실내와 안주인, 용품점 장인의 물품�
       }
       throw Error('맵 재시작 시간 초과: ' + map);
     };
+    const restart = async map => { s.scene.restart({ map }); await waitForMap(map); };
+    const enter = async (id, map) => {
+      const door = s.interactables.find(spot => spot.id === id);
+      s.player.placeAt(door.x, door.y);
+      s.enterDoor(door);
+      await waitForMap(map);
+    };
     const flush = () => { while (s.dialogue.isOpen) s.dialogue.advance(); };
+    saveGate('active', 3);
+    await restart('white-spring-town');
+    const callouts = [];
+    s.hud.showCallout = text => callouts.push(text);
+    s.enterDoor(s.interactables.find(i => i.id === 'door-white-spring-town-hall'));
+    const hallLocked = !s.traveling && callouts.some(c => c.includes('관청'));
+    saveGate('done', 5);
     await restart('white-spring-town');
     const town = s.npcs.map(n => n.def.id).sort();
     const outfitter = s.npcs.find(n => n.def.id === 'white-spring-outfitter').spot;
@@ -9868,34 +9882,40 @@ test('하얀 샘 성읍: 여관 실내와 안주인, 용품점 장인의 물품�
     s.openDialogue(outfitter); flush();
     if (s.storyChoice.isOpen) s.storyChoice.choose(1);
     const gearShop = s.characterPanel.isOpen && s.characterPanel.shop === 'white-spring'; s.characterPanel.close();
-    const callouts = [];
-    s.hud.showCallout = text => callouts.push(text);
-    const hall = s.interactables.find(i => i.id === 'closed-town-hall');
-    s.player.placeAt(hall.x, hall.y);
-    s.updateInteraction(s.now);
-    const hallLabel = s.attackButton.text.text;
-    s.attackButton.pressed = true;
-    s.updateInteraction(s.now);
-    const door = s.interactables.find(i => i.id === 'door-white-spring-inn');
-    s.enterDoor(door);
-    for (let i = 0; i < 300 && !ready('in-white-spring-inn'); i++) { await new Promise(r => setTimeout(r, 10)); g.step(t += 16, 16); s = g.scene.getScene('game'); }
-    const inn = { map: s.mapId, people: s.npcs.map(n => n.def.id) };
+    await enter('door-white-spring-town-hall', 'in-white-spring-town-hall');
+    const hall = {
+      floor: s.children.getByName('map-art-background').texture.key,
+      counter: s.children.getByName('village-prop-white-spring-reception-counter').texture.key,
+      spots: s.interactables.filter(spot => spot.inspect).map(spot => spot.id),
+    };
+    await enter('exit-white-spring-town-hall', 'white-spring-town');
+    await enter('door-white-spring-inn', 'in-white-spring-inn');
+    const inn = { map: s.mapId, floor: s.children.getByName('map-art-background').texture.key, people: s.npcs.map(n => n.def.id) };
     s.openDialogue(s.npcs[0].spot); flush();
-    const rest = s.storyChoice?.isOpen ?? null;
     if (s.storyChoice?.isOpen) s.storyChoice.cancel();
+    let rested = false;
+    s.playRestStage('white-spring-inn', {}, () => { rested = true; });
+    const bedroom = s.children.getByName('rest-bedroom-shot');
+    const sleep = [bedroom?.getByName('rest-bedroom')?.texture.key, bedroom?.getByName('rest-hero-pose')?.frame.name];
+    for (let i = 0; i < 240 && !rested; i++) g.headlessStep(t += 16, 16);
+    await enter('exit-white-spring-inn', 'white-spring-town');
     await restart('white-spring-fork');
     const forkCallouts = [];
     s.hud.showCallout = text => forkCallouts.push(text);
     s.player.placeAt(1700, 1300); g.step(t += 16, 16);
     s.player.placeAt(3200, 300); g.step(t += 16, 16); g.step(t += 16, 16);
     __saves.removeItem('untitled-rpg.quests');
-    return { town, itemShop, gearShop, hallLabel, hallCallout: callouts.some(c => c.includes('관청')), inn, rest, fork: forkCallouts };
-  })()`);
+    __saves.removeItem('untitled-rpg.rest');
+    return { town, itemShop, gearShop, hallLocked, hall, inn, sleep, rested, fork: forkCallouts };
+  })()`, 120000);
   assert.deepEqual(result.town, ['hospice-gatekeeper', 'lily-priest', 'white-spring-outfitter']);
   assert.equal(result.itemShop, true);
   assert.equal(result.gearShop, true);
-  assert.equal(result.hallLabel, '살펴보기');
-  assert.equal(result.hallCallout, true);
-  assert.deepEqual(result.inn, { map: 'in-white-spring-inn', people: ['white-spring-innkeeper'] });
+  assert.equal(result.hallLocked, true);
+  assert.deepEqual(result.hall, { floor: 'map-art-in-white-spring-town-hall', counter: 'white-spring-reception-counter',
+    spots: ['hall-reception', 'hall-notice-board', 'hall-arrival-register'] });
+  assert.deepEqual(result.inn, { map: 'in-white-spring-inn', floor: 'map-art-in-white-spring-inn', people: ['white-spring-innkeeper'] });
+  assert.deepEqual(result.sleep, ['rest-white-spring-bedroom', 'asleep']);
+  assert.equal(result.rested, true);
   assert.ok(result.fork.some(c => c.includes('북동쪽 길')), JSON.stringify(result.fork));
 });

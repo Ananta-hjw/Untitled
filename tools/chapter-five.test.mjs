@@ -1,3 +1,6 @@
+import { WHITE_SPRING_HALL_ID, WHITE_SPRING_INN_ID } from '../src/world/whiteSpringTown.ts';
+import { doorLock } from '../src/world/interactionButton.ts';
+import { HOSPICE_HERB_ROOM, HOSPICE_WARD, HOSPICE_PRAYER_ROOM, HOSPICE_ROOMS } from '../src/world/hospiceRooms.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
@@ -209,8 +212,11 @@ test('「흐려진 샘」을 처음부터 끝까지 진행할 수 있다', async
   // 단계 0~2: 치유원에서 미렐, 흐린 물, 다시 미렐. 그 전에는 샘의 근원이 닫혀 있다.
   talk('mirel');
   assert.equal(cloudedSpringStep(state), 1);
-  assert.deepEqual(chapterFiveSpots(state, 'white-spring-hospice').map(s => s.id), ['story-clouded-basin']);
+  assert.deepEqual(chapterFiveSpots(state, 'white-spring-hospice'), []);
+  assert.deepEqual(chapterFiveSpots(state, HOSPICE_HERB_ROOM).map(s => s.id), ['story-clouded-basin']);
   inspect('clouded-basin', 'white-spring-hospice');
+  assert.equal(cloudedSpringStep(state), 1);
+  inspect('clouded-basin', HOSPICE_HERB_ROOM);
   assert.equal(springOpen(state), false);
   talk('mirel');
   assert.equal(springOpen(state), true);
@@ -264,7 +270,7 @@ test('「흐려진 샘」: 사람·살펴보는 자리·이야기 적·근원의
   const done = { ...base, 'clouded-spring': { status: 'done', count: 1, step: SPRING.steps.length - 1 } };
   for (let step = 0; step <= SPRING.steps.length; step++) {
     const state = step === SPRING.steps.length ? done : at(step);
-    for (const map of ['white-spring-hospice', 'spring-source']) {
+    for (const map of ['white-spring-hospice', HOSPICE_HERB_ROOM, 'spring-source']) {
       for (const npc of chapterTwoNpcs(state, map) ?? []) assert.ok(open(map)(talkSpot(npc).x, talkSpot(npc).y), `${map} 단계 ${step}: ${npc.id}`);
       for (const spot of chapterTwoSpots(state, map) ?? []) assert.ok(open(map)(spot.x, spot.y), `${map} 단계 ${step}: ${spot.id}`);
       for (const foe of spawns(state, map)) assert.ok(open(map)(foe.x, foe.y), `${map} 단계 ${step}: ${foe.id}`);
@@ -338,8 +344,9 @@ test('「하얀 샘의 약속」을 처음부터 끝까지 진행할 수 있다'
   assert.ok(chapterFiveNpcs(state, 'white-spring-hospice').some(n => n.id === 'hospice-examiner'));
   talk('hospice-examiner');
   // 단계 1: 구석 병상
-  assert.deepEqual(chapterFiveSpots(state, 'white-spring-hospice').map(s => s.id), ['story-corner-bed']);
-  inspect('corner-bed', 'white-spring-hospice');
+  assert.deepEqual(chapterFiveSpots(state, 'white-spring-hospice'), []);
+  assert.deepEqual(chapterFiveSpots(state, HOSPICE_WARD).map(s => s.id), ['story-corner-bed']);
+  inspect('corner-bed', HOSPICE_WARD);
   // 단계 2~3: 미렐, 원장
   talk('mirel');
   talk('lily-abbess');
@@ -370,7 +377,7 @@ test('「하얀 샘의 약속」: 사람과 살펴보는 자리는 걸을 수 �
   const T = await import('../src/world/whiteSpringTown.ts');
   for (let step = 0; step <= PROMISE.steps.length; step++) {
     const state = step === PROMISE.steps.length ? PROMISE_DONE : promiseAt(step);
-    for (const map of ['white-spring-hospice', 'white-spring-town']) {
+    for (const map of ['white-spring-hospice', HOSPICE_WARD, 'white-spring-town']) {
       const people = chapterTwoNpcs(state, map) ?? [];
       for (const npc of people) assert.ok(open(map)(talkSpot(npc).x, talkSpot(npc).y), `${map} 단계 ${step}: ${npc.id}`);
       for (const spot of chapterTwoSpots(state, map) ?? []) assert.ok(open(map)(spot.x, spot.y), `${map} 단계 ${step}: ${spot.id}`);
@@ -408,4 +415,37 @@ test('「하얀 샘의 약속」을 마치면 해 질 녘 서문으로 넘어가
   assert.ok(scenes.some(s => s.kind === 'callout' && s.text.includes('5장 끝')));
   assert.equal(reachedChapterCards(PROMISE_DONE, () => true).at(-1), 'end-5');
   assert.equal(reachedChapterCards(springDone, () => true).includes('end-5'), false);
+});
+
+test('치유원은 마당에서 병실로, 병실에서 약초실과 기도실로 오간다', () => {
+  const courtyard = MAPS['white-spring-hospice'];
+  const ward = HOSPICE_ROOMS[HOSPICE_WARD];
+  assert.equal(courtyard.interactables.find(spot => spot.id === 'door-hospice-ward').enter.to, HOSPICE_WARD);
+  assert.equal(ward.props.filter(prop => prop.texture === 'white-spring-bed').length, 4);
+  for (const room of Object.values(HOSPICE_ROOMS)) {
+    assert.ok(open(room.id)(room.spawn.x, room.spawn.y));
+    for (const spot of room.interactables) {
+      assert.ok(open(room.id)(spot.x, spot.y), spot.id);
+      if (spot.enter) assert.ok(open(spot.enter.to)(spot.enter.at.x, spot.enter.at.y), spot.id);
+    }
+  }
+  assert.ok(ward.interactables.some(spot => spot.enter?.to === HOSPICE_HERB_ROOM));
+  assert.ok(ward.interactables.some(spot => spot.enter?.to === HOSPICE_PRAYER_ROOM));
+});
+
+test('하얀 샘 성읍: 여관의 숙박 자리와 관청의 출입구·접수 시설에 닿을 수 있다', () => {
+  const town = MAPS['white-spring-town'];
+  const door = town.interactables.find(spot => spot.enter?.to === WHITE_SPRING_HALL_ID);
+  assert.ok(open(town.id)(door.x, door.y));
+  assert.ok(doorLock(atStep(4), town.id, WHITE_SPRING_HALL_ID)?.callout);
+  assert.equal(doorLock(DONE, town.id, WHITE_SPRING_HALL_ID), undefined);
+  for (const id of [WHITE_SPRING_INN_ID, WHITE_SPRING_HALL_ID]) {
+    const room = MAPS[id];
+    assert.ok(open(id)(room.spawn.x, room.spawn.y));
+    for (const spot of room.interactables) assert.ok(open(id)(spot.x, spot.y), spot.id);
+  }
+  const { at } = REST_POINTS['white-spring-inn'];
+  assert.ok(open(WHITE_SPRING_INN_ID)(at.x, at.y));
+  assert.deepEqual(MAPS[WHITE_SPRING_HALL_ID].interactables.filter(spot => spot.inspect).map(spot => spot.id),
+    ['hall-reception', 'hall-notice-board', 'hall-arrival-register']);
 });

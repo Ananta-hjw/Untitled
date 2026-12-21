@@ -50,7 +50,7 @@ const interiorUrls = import.meta.glob<string>('../assets/maps/ferry-village/inte
 export function preloadFerryInterior(scene: Phaser.Scene, props: readonly VillageProp[]): void {
   const loaded = new Set<string>();
   for (const { frame, texture } of props) {
-    if (!texture || loaded.has(texture) || scene.textures.exists(texture)) continue;
+    if (!texture?.startsWith('ferry-') || loaded.has(texture) || scene.textures.exists(texture)) continue;
     const url = interiorUrls[`../assets/maps/ferry-village/interiors/props/${frame}.webp`]
       ?? urls[`../assets/maps/ferry-village/objects/${frame}.webp`];
     if (!url) throw new Error(`Missing ferry interior prop ${frame}`);

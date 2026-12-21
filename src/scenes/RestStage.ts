@@ -11,13 +11,17 @@ import camp from '../assets/hero/academy/rest/camp-frames.json';
 import sleepUrl from '../assets/hero/academy/rest/sleep.webp?url';
 import sleep from '../assets/hero/academy/rest/sleep-frames.json';
 import roomUrl from '../assets/hero/academy/rest/guest-room.webp?url';
+import whiteSpringRoomUrl from '../assets/maps/white-spring-town/interiors/pilgrim-bedroom.webp?url';
+import { WHITE_SPRING_INN_ID } from '../world/whiteSpringTown';
 
 const SHEETS = {
   seat: { key: 'hero-rest-seat', url: seatUrl, data: seat },
   camp: { key: 'hero-rest-camp', url: campUrl, data: camp },
   sleep: { key: 'hero-rest-sleep', url: sleepUrl, data: sleep },
 };
-const ROOM_KEY = 'rest-guest-room';
+const guestRoom = { key: 'rest-guest-room', url: roomUrl };
+const whiteSpringRoom = { key: 'rest-white-spring-bedroom', url: whiteSpringRoomUrl };
+const roomFor = (map: MapId) => map === WHITE_SPRING_INN_ID ? whiteSpringRoom : guestRoom;
 export type RestCue = 'room' | 'fire' | 'morning' | 'bell';
 
 export function preloadRestArt(scene: Phaser.Scene, map: MapId): void {
@@ -27,7 +31,10 @@ export function preloadRestArt(scene: Phaser.Scene, map: MapId): void {
     const { key, url } = SHEETS[kind];
     if (!scene.textures.exists(key)) scene.load.image(key, url);
   }
-  if (name === 'sleep' && !scene.textures.exists(ROOM_KEY)) scene.load.image(ROOM_KEY, roomUrl);
+  if (name === 'sleep') {
+    const { key, url } = roomFor(map);
+    if (!scene.textures.exists(key)) scene.load.image(key, url);
+  }
 }
 
 /** 대화와 쉬기 연출이 같은 앉는 자세와 장비 색을 쓴다. */
@@ -53,7 +60,7 @@ export class RestFigure {
 
 type RestShot =
   | { kind: 'seat' | 'camp'; at: Point; overnight?: boolean; seated?: boolean; flip?: boolean }
-  | { kind: 'sleep'; interrupted?: boolean };
+  | { kind: 'sleep'; map: MapId; interrupted?: boolean };
 
 interface RestPresentation {
   armorStage?: number;
@@ -81,7 +88,7 @@ export class RestStage {
       .setDepth(DEPTH_UI - 1).setAlpha(0).setInteractive().setName('rest-veil');
     if (shot.kind === 'sleep') {
       const black = scene.add.rectangle(0, 0, 1, VIEW_HEIGHT, 0x090707).setOrigin(0).setInteractive().setName('rest-backdrop');
-      this.room = scene.add.image(0, 0, ROOM_KEY).setName('rest-bedroom');
+      this.room = scene.add.image(0, 0, roomFor(shot.map).key).setName('rest-bedroom');
       this.light = scene.add.graphics().setName('rest-morning-light');
       this.screen = scene.add.container(0, 0, [black, this.room, this.light, this.veil, this.actor])
         .setScrollFactor(0).setDepth(DEPTH_UI + 40).setName('rest-bedroom-shot');

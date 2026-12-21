@@ -23,11 +23,11 @@ export interface ClosedDoor {
 
 export type ClosedDoorMap =
   | 'willow-village' | 'pond-village' | 'jaeneomi-station'
-  | 'white-spring-town' | 'white-spring-hospice' | 'lily-herb-garden';
+  | 'white-spring-town' | 'lily-herb-garden';
 
 /** 다른 건물 문과 같은 높이: 건물 그림의 바닥(발 자리)에서 43px 아래 */
 const DOOR_DROP = 43;
-/** 역참·관청 그림의 문은 가운데에서 그림 너비의 26%만큼 왼쪽에 있다(버들목 역참 문과 같은 비율) */
+/** 역참 그림의 문은 가운데에서 그림 너비의 26%만큼 왼쪽에 있다(버들목 역참 문과 같은 비율) */
 const STATION_DOOR = -.26;
 
 const door = (
@@ -64,15 +64,11 @@ export const CLOSED_DOORS: readonly ClosedDoor[] = [
   door('jaeneomi-cottage', 'jaeneomi-station', { x: 400, y: 900 }, '닫힌 문',
     '역참지기의 오두막이다 · 문이 닫혀 있다', false),
   // 5장 하얀 샘 성읍
-  door('town-hall', 'white-spring-town', { x: 2750, y: 2050, width: 760, dx: STATION_DOOR }, '성읍 관청',
-    '관청 문은 정해진 날에만 열린다고 쓰여 있다', true),
   door('town-house-a', 'white-spring-town', { x: 1050, y: 2060 }, '닫힌 문',
     '성읍 사람의 집이다 · 문이 닫혀 있다', false),
   door('town-house-b', 'white-spring-town', { x: 1900, y: 2110 }, '닫힌 문',
     '성읍 사람의 집이다 · 문이 닫혀 있다', false),
-  // 5장 치유원 마당·약초밭
-  door('infirmary', 'white-spring-hospice', { x: 1716, y: 900 }, '치유원',
-    '안에서 기도 소리가 낮게 들린다 · 수녀들만 드나드는 문이다', true),
+  // 5장 약초밭
   door('herb-shed', 'lily-herb-garden', { x: 900, y: 700 }, '약초 헛간',
     '괭이와 말린 약초 다발이 걸려 있다 · 자물쇠가 채워져 있다', false),
 ];

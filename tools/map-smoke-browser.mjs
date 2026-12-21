@@ -11,6 +11,7 @@ import { after, before, test } from 'node:test';
 import { BrowserHarness } from './browser-harness.mjs';
 import { QUESTS, continueMainQuest, serializeQuests } from '../src/story/quests.ts';
 import { MAPS } from '../src/world/maps.ts';
+import { HOSPICE_HERB_ROOM, HOSPICE_PRAYER_ROOM, HOSPICE_WARD } from '../src/world/hospiceRooms.ts';
 
 const SNAPSHOT = new URL('./map-smoke.snapshot.json', import.meta.url);
 const UPDATE = process.env.UPDATE_SNAPSHOT === '1';
@@ -96,11 +97,12 @@ const SCENARIOS = [
   ['백합의 문 순례 수레', mainAt('lily-gate', 1), ['lily-pilgrim-road', 'white-spring-fork']],
   ['백합의 문 문지기', mainAt('lily-gate', 3), ['white-spring-town', 'white-spring-hospice']],
   ['백합의 문 치유', mainAt('lily-gate', 4), ['white-spring-hospice', 'white-spring-town']],
-  ['백합의 문 끝', mainAt('clouded-spring', 0), ['white-spring-town', 'white-spring-hospice', 'lily-pilgrim-road']],
-  ['흐려진 샘 흐린 물', mainAt('clouded-spring', 1), ['white-spring-hospice', 'spring-source']],
+  ['백합의 문 끝', mainAt('clouded-spring', 0), ['white-spring-town', 'in-white-spring-town-hall', 'white-spring-hospice', 'lily-pilgrim-road']],
+  ['흐려진 샘 흐린 물', mainAt('clouded-spring', 1), ['white-spring-hospice', HOSPICE_WARD, HOSPICE_HERB_ROOM, 'spring-source']],
   ['흐려진 샘 근원', mainAt('clouded-spring', 3), ['spring-source', 'white-spring-hospice']],
   ['흐려진 샘 수련 어미', mainAt('clouded-spring', 7), ['spring-source']],
   ['흐려진 샘 끝', mainsThrough('clouded-spring'), ['spring-source', 'white-spring-hospice', 'white-spring-town']],
+  ['하얀 샘의 약속 병실', mainAt('white-spring-promise', 1), ['white-spring-hospice', HOSPICE_WARD, HOSPICE_PRAYER_ROOM]],
   ['하얀 샘의 약속 서문', mainAt('white-spring-promise', 7), ['white-spring-town', 'white-spring-hospice']],
   ['하얀 샘의 약속 끝', mainsThrough('white-spring-promise'), ['white-spring-town', 'white-spring-hospice']],
   ['손등의 흰 꽃 답장', withSide(mainsThrough('white-spring-promise'), 'white-flower-letters', 3), ['white-spring-town', 'white-spring-hospice']],

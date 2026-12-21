@@ -17,7 +17,7 @@ const SNOW_MAPS: ReadonlySet<MapId> = new Set<MapId>([
 ]);
 
 const WHITE_SPRING_MAPS: ReadonlySet<MapId> = new Set<MapId>([
-  'lily-pilgrim-road', 'white-spring-town', 'white-spring-hospice', 'spring-source', 'lily-herb-garden',
+  'lily-pilgrim-road', 'white-spring-town', 'in-white-spring-inn', 'in-white-spring-town-hall', 'white-spring-hospice', 'spring-source', 'lily-herb-garden',
 ]);
 
 const DANGER_MAPS: ReadonlySet<MapId> = new Set<MapId>([
@@ -27,7 +27,7 @@ const DANGER_MAPS: ReadonlySet<MapId> = new Set<MapId>([
 export function bgmThemeFor(mapId: MapId, ctx: BgmContext = {}): BgmTheme {
   if (ctx.bossActive) return 'boss';
   if (ctx.raid || ctx.ferryNight || DANGER_MAPS.has(mapId)) return 'danger';
-  if (WHITE_SPRING_MAPS.has(mapId)) return 'white-spring';
+  if (WHITE_SPRING_MAPS.has(mapId) || mapId.startsWith('in-white-spring-hospice-')) return 'white-spring';
   if (SNOW_MAPS.has(mapId)) return 'snow';
   if (mapId === 'village' || mapId === 'village-north' || (mapId.startsWith('in-') && !mapId.startsWith('in-ferry-') && !mapId.startsWith('in-willow-'))) {
     return 'rowen';
