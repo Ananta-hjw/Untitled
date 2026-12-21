@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BOSS_CARD, BOSS_FINALE, BOSS_TITLES, HOLDOUT_TITLES, BREAK_CUT_IN, BOSS_RANK_LABELS, bossRankLabel, bossTitle, cardAlpha, letterboxAmount,
+  BOSS_CARD, BOSS_FINALE, BOSS_TITLES, HOLDOUT_TITLES, BOSS_RANK_LABELS, bossRankLabel, bossTitle, cardAlpha, letterboxAmount,
 } from '../src/combat/bossTitles.ts';
 
 test('보스 칭호는 중간 보스면 싸움 이름으로, 습격 보스면 몬스터 종류로 찾는다', () => {
@@ -46,8 +46,8 @@ test('카드는 나타나고 머물다 사라지며, 시간 밖에서는 보이�
   assert.equal(cardAlpha(titleMs, titleMs, fadeInMs, fadeOutMs), 0);
 });
 
-test('위아래 띠는 부드럽게 들어왔다 나가고, 컷인은 마무리보다 짧고 얇다', () => {
-  const { ms, slideMs } = BREAK_CUT_IN;
+test('위아래 띠는 부드럽게 들어왔다 나간다', () => {
+  const { ms, slideMs } = BOSS_FINALE;
   assert.equal(letterboxAmount(0, ms, slideMs), 0);
   assert.equal(letterboxAmount(ms / 2, ms, slideMs), 1);
   assert.equal(letterboxAmount(ms, ms, slideMs), 0);
@@ -57,7 +57,5 @@ test('위아래 띠는 부드럽게 들어왔다 나가고, 컷인은 마무리�
     assert.ok(v >= last, '들어오는 동안 줄지 않는다');
     last = v;
   }
-  assert.ok(BREAK_CUT_IN.ms < BOSS_FINALE.ms);
-  assert.ok(BREAK_CUT_IN.barRatio < BOSS_FINALE.barRatio);
   assert.ok(BOSS_FINALE.slowScale > 0 && BOSS_FINALE.slowScale < 1);
 });
