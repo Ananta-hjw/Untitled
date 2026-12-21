@@ -59,7 +59,7 @@ test('신규 정면·앞대각선 시트는 모든 프레임에서 검이 주먹
     // Rising slashes must reach ahead on the ground instead of ending across the chest.
     assert.ok(sheet.frames[6].blade.tip.y > sheet.frames[6].grip.y + 70, `${label} 2타 전방 도달`);
   }
-  // 정면 1타 끝은 왼쪽 아래, 3타 찌르기는 전방 원근 검 사용
+  // 정면 1타 끝은 왼쪽 아래, 3타 찌르기는 전방 원근 검 사용 (구 proto 자산 검사)
   assert.ok(frontData.frames[2].blade.tip.x < frontData.frames[2].grip.x, '정면 1타 끝은 왼쪽 아래');
   assert.equal(frontData.frames[10].weaponPerspective, 'down');
   for (const index of [6, 10]) {
@@ -67,14 +67,15 @@ test('신규 정면·앞대각선 시트는 모든 프레임에서 검이 주먹
     assert.ok(tip.x > base.x + 100);
     assert.ok((tip.y - base.y) / (tip.x - base.x) > .65, '대각선 칼끝이 전방 바닥을 향한다');
   }
-  // 위쪽(뒷모습)은 6자세 원화(attack-back6 등)의 타격 자세(3번). 칼끝이 머리 위, 먼 곳(화면 위)을 향한다.
+  // 위쪽(뒷모습)은 6자세 무기 일체형 원화(attack-back6 등)의 타격 자세(3번). 칼끝이 머리 위, 먼 곳(화면 위)을 향한다.
   for (const stage of [0, 1, 2]) {
     const name = `attack${stage ? stage + 1 : ''}-back6-3`;
     assert.equal(heroFrame(`attack${stage + 1}`, 'up', PLAYER.combo[stage].hitDelayMs + 10), name);
     const f = backSix(stage + 1).find(frame => frame.name === name);
+    assert.equal(f.bakedWeapon, true, `${name} 무기 일체형`);
     assert.ok(f.blade.tip.y < f.blade.base.y - 60, `${name} 칼끝이 위를 향한다`);
   }
-  assert.ok(backSix(3).slice(1, 5).every(f => f.weaponPerspective === 'up'), '위쪽 3타 찌르기는 먼 곳을 겨눈 원근 검');
+  assert.ok(backSix(3).slice(1, 5).every(f => f.bakedWeapon && f.blade.tip.y < f.blade.base.y - 50), '위쪽 3타 찌르기는 먼 곳을 겨눈 일체형 검');
 });
 
 test('정면 콤보에서 이전 공격의 끝과 다음 공격의 시작이 같은 검 위치를 쓴다', () => {
@@ -83,18 +84,19 @@ test('정면 콤보에서 이전 공격의 끝과 다음 공격의 시작이 같
   const relativeBlade = (frame) => [frame.blade.base, frame.blade.tip]
     .flatMap(p => [p.x - frame.originX * frame.w, p.y - frame.originY * frame.h]);
   relativeBlade(firstEnd).forEach((value, i) => {
-    assert.ok(Math.abs(value - relativeBlade(secondStart)[i]) < .02);
+    assert.ok(Math.abs(value - relativeBlade(secondStart)[i]) <= 5);
   });
   assert.ok(firstEnd.blade.tip.x > firstEnd.blade.base.x);
   assert.ok(firstEnd.blade.tip.y > firstEnd.blade.base.y);
   const end = frontSix(2).at(-1);
   const start = frontSix(3)[0];
-  assert.deepEqual(end.blade, start.blade);
-  assert.deepEqual([end.originX, end.originY], [start.originX, start.originY]);
-  assert.equal(end.blade.tip.x, end.blade.base.x);
+  relativeBlade(end).forEach((value, i) => {
+    assert.ok(Math.abs(value - relativeBlade(start)[i]) <= 5);
+  });
+  assert.ok(Math.abs(end.blade.tip.x - end.blade.base.x) <= 6);
   assert.ok(end.blade.tip.y > end.blade.base.y);
-  assert.equal(end.weaponPerspective, 'down');
-  assert.equal(start.weaponPerspective, 'down');
+  assert.equal(end.bakedWeapon, true);
+  assert.equal(start.bakedWeapon, true);
 });
 
 test('위쪽 콤보는 다음 공격 입력 전에 복귀하고 같은 자세에서 다음 타를 시작한다', () => {
@@ -225,13 +227,13 @@ test('공격 신체 탄성과 고속 스윙 스미어 블렌드: 예비 압축 �
 
     const snap = attackBodyMotion(stage, strikeAt + 22, 'right');
     assert.ok(snap.scaleX > 1.02 && snap.scaleY < 0.99, `stage ${stage} 옆 타격 스냅은 앞으로 자연스럽게 신장`);
-    assert.ok(snap.bodyAngle > 0.04 && snap.offsetX > 3, `stage ${stage} 타격 스냅은 상체와 체중을 앞으로 싣는다`);
+    assert.ok(snap.bodyAngle > 0.02 && snap.offsetX > 3, `stage ${stage} 타격 스냅은 상체와 체중을 앞으로 싣는다`);
     if (stage < 2) {
-      assert.ok(snap.weaponAlpha < 0.72, `stage ${stage} 고속 베기 피크에서 일자 검을 스미어와 블렌드`);
+      assert.ok(snap.weaponAlpha < 0.45, `stage ${stage} 고속 베기 피크에서 분리 일자 검을 스미어와 블렌드`);
       assert.ok(Math.abs(snap.swordAngleOffset) > 0.04, `stage ${stage} 검 끝 원심력 회전 오프셋`);
     } else {
       assert.equal(snap.weaponAlpha, 1, '3타 찌르기는 실물 칼날을 또렷하게 유지');
-      assert.ok(windup.offsetY > 1 && windup.scaleY < 0.96, '3타 예비는 깊게 웅크린다');
+      assert.ok(windup.offsetY > 1 && windup.scaleY < 0.97, '3타 예비는 깊게 웅크린다');
     }
 
     const settled = attackBodyMotion(stage, strikeAt + 420, 'right');

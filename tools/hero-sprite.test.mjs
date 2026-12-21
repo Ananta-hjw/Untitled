@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { ACTION_DURATION, attackVector, dodgeFacingFor, guardFrame, heroFrame, insideAttackLane, movementFacing, parryDeflectFrame, runFrame } from '../src/entities/heroFrames.ts';
 import { PLAYER } from '../src/config.ts';
-import { paintArmorMaterials } from '../src/entities/armorMaterials.ts';
+import { paintArmorMaterials, paintBakedWeapon } from '../src/entities/armorMaterials.ts';
 import { attackPoseTime, isAttackFollowPause } from '../src/entities/attackTiming.ts';
 
 const root = new URL('../src/assets/hero/academy/', import.meta.url);
@@ -195,30 +195,28 @@ test('나인솔즈식 한손 검 막기와 1·2·3단 정밀 패링은 모든 �
   }
 });
 
-test('옆 1타 6자세: 타격 자세가 명중 구간 전체를 덮고, 칼은 잰 코등이·칼끝에 무기 레이어로 붙는다', () => {
+test('옆 1타 6자세: 무기 일체형 원화가 명중 구간 전체를 덮고, 대각선 내려베기 궤적을 따른다', () => {
   const combo = PLAYER.combo[0];
   for (const facing of ['right', 'left']) {
     for (let t = combo.hitDelayMs; t <= combo.hitDelayMs + PLAYER.hitWindowMs; t += 5) {
       assert.equal(heroFrame('attack1', facing, t), 'attack-side6-3', `${facing} ${t}`);
     }
-    // 준비 → 예비 → 최대 들어 올림 → 타격 → 마무리 → 복귀를 차례로 모두 보여 준다
+    // 준비 → 예비 → 최대 들어 올림 → 스미어 타격 → 마무리 → 복귀를 차례로 모두 보여 준다
     const seen = new Set();
     for (let t = 0; t < ACTION_DURATION.attack1; t += 5) seen.add(heroFrame('attack1', facing, t));
     assert.deepEqual([...seen], [0, 1, 2, 3, 4, 5].map(i => `attack-side6-${i}`));
   }
   for (const f of sideSixData.frames) {
-    // 칼을 지운 몸이라 무기 레이어를 쓴다 (예전 칼 포함 그림의 bakedWeapon은 없다)
-    assert.equal(f.bakedWeapon, undefined);
-    // 칼 길이는 원근 없이 그린 자세(4번 제외)에서 거의 같다
+    assert.equal(f.bakedWeapon, true, `${f.name} 무기 일체형`);
     const length = Math.hypot(f.blade.tip.x - f.blade.base.x, f.blade.tip.y - f.blade.base.y);
-    assert.ok(length > 100 && length < 145, `${f.name} ${length}`);
+    assert.ok(length > 110 && length < 200, `${f.name} ${length}`);
   }
-  // 타격 자세의 칼은 앞(오른쪽)을 수평으로 향한다
+  // 타격 자세의 칼은 앞(오른쪽) 대각선 아래로 베어 내린다
   const strike = sideSixData.frames[3].blade;
-  assert.ok(strike.tip.x > strike.base.x + 100 && Math.abs(strike.tip.y - strike.base.y) < 10);
+  assert.ok(strike.tip.x > strike.base.x + 80 && strike.tip.y > strike.base.y);
 });
 
-test('옆 2타 6자세: 타격 자세(올려 베기)가 명중 구간 전체를 덮고, 1타의 끝·3타의 시작과 칼 방향이 이어진다', () => {
+test('옆 2타 6자세: 무기 일체형 올려베기가 명중 구간 전체를 덮고, 1타의 끝·3타의 시작과 칼 방향이 이어진다', () => {
   const combo = PLAYER.combo[1];
   for (const facing of ['right', 'left']) {
     for (let t = combo.hitDelayMs; t <= combo.hitDelayMs + PLAYER.hitWindowMs; t += 5) {
@@ -230,14 +228,14 @@ test('옆 2타 6자세: 타격 자세(올려 베기)가 명중 구간 전체를 
   }
   const angle = f => Math.atan2(f.blade.tip.y - f.blade.base.y, f.blade.tip.x - f.blade.base.x) * 180 / Math.PI;
   const [start, load, , strike, follow] = sideSix2Data.frames;
-  // 시작 자세는 1타의 마지막 자세처럼 칼이 앞 아래(4시)를 향한다
   assert.ok(Math.abs(angle(start) - angle(sideSixData.frames[5])) < 15);
   assert.ok(angle(load) > 120, '낮게 뒤로 당긴 칼은 뒤 아래(8시)');
-  assert.ok(angle(strike) < -20 && angle(strike) > -60, '타격은 앞 위(2시)로 올려 벤다');
-  assert.ok(angle(follow) < -90, '마무리는 위(12시)');
+  assert.ok(angle(strike) < -20 && angle(strike) > -70, '타격은 앞 위(1~2시)로 올려 벤다');
+  assert.ok(angle(follow) < -25, '마무리는 위쪽 대각선으로 올려 넘긴다');
   for (const f of sideSix2Data.frames) {
+    assert.equal(f.bakedWeapon, true, `${f.name} 무기 일체형`);
     const length = Math.hypot(f.blade.tip.x - f.blade.base.x, f.blade.tip.y - f.blade.base.y);
-    assert.ok(length > 110 && length < 150, `${f.name} ${length}`);
+    assert.ok(length > 110 && length < 200, `${f.name} ${length}`);
   }
 });
 
@@ -280,11 +278,11 @@ test('정면 1·2·3타 6자세: 타격 자세가 명중 구간을 덮고, 콤�
     const end = frontSix[stage].frames[5], next = frontSix[(stage + 1) % 3].frames[0];
     assert.ok(Math.abs(angle(end) - angle(next)) < 5, `${end.name} → ${next.name}`);
   }
-  // 3타 찌르기(3·4번)는 원근 무기 그림으로 화면 쪽(아래)을 향하고, 칼끝이 발 기준점보다 아래에 온다
+  // 3타 찌르기(3·4번)는 무기 일체형 원화로 화면 쪽(아래)을 향하고, 칼끝이 발 부근 아래까지 뻗는다
   for (const f of frontSix[2].frames.slice(3, 5)) {
-    assert.equal(f.weaponPerspective, 'down');
+    assert.equal(f.bakedWeapon, true);
     assert.ok(Math.abs(angle(f) - 90) < 5, f.name);
-    assert.ok(f.blade.tip.y > f.originY * f.h, `${f.name} 칼끝이 발보다 아래`);
+    assert.ok(f.blade.tip.y > f.blade.base.y + 45, `${f.name} 아래로 찌른다`);
   }
 });
 
@@ -350,4 +348,27 @@ test('경갑 코트는 가드·대기 원화의 색 차이를 맞추고 주름�
   assert.ok(guard.shadow[0] < guard.coat[0]);
   assert.deepEqual(guard.skin, [248, 209, 180, 254]);
   assert.deepEqual(guard.clear, [0, 0, 0, 0]);
+});
+
+test('무기 일체형 시트의 칼날 재채색은 강철 칼날만 나무검·장검 색으로 바꾸고 피부·코트는 보존한다', () => {
+  const make = (weapon) => {
+    const px = new Uint8ClampedArray(30 * 30 * 4);
+    const put = (x, y, c) => px.set(c, (y * 30 + x) * 4);
+    // 칼날 영역 (15, 5..25)에 밝은 은회색 강철 픽셀
+    put(15, 15, [195, 200, 208, 255]);
+    // 근처 살색 피부와 진홍 코트 픽셀
+    put(10, 15, [242, 204, 178, 255]);
+    put(20, 15, [152, 54, 52, 255]);
+    paintBakedWeapon(px, 30, 30, weapon, { base: { x: 15, y: 5 }, tip: { x: 15, y: 25 } });
+    const read = (x, y) => [...px.subarray((y * 30 + x) * 4, (y * 30 + x + 1) * 4)];
+    return { blade: read(15, 15), skin: read(10, 15), coat: read(20, 15) };
+  };
+  const wood = make('wooden-sword');
+  assert.ok(wood.blade[0] > wood.blade[1] + 40 && wood.blade[1] > wood.blade[2] + 40, '나무검은 따뜻한 갈색 톤');
+  assert.deepEqual(wood.skin, [242, 204, 178, 255], '피부색 보존');
+  assert.deepEqual(wood.coat, [152, 54, 52, 255], '코트색 보존');
+  const iron = make('iron-sword');
+  assert.deepEqual(iron.blade, [195, 200, 208, 255], '철검은 원본 유지');
+  const longS = make('long-sword');
+  assert.ok(longS.blade[2] > longS.blade[0] + 15, '장검은 청은빛 광택 강조');
 });

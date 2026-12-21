@@ -281,14 +281,14 @@ export class CombatEffects {
       target.closePath().fillPath();
     };
 
-    // 0) NORMAL 블렌드 절제된 수묵 바탕: 검은 스티커처럼 과하지 않게 낮 배경 대비만 또렷이 살린다
-    const inkFade = Math.max(0, 1 - tear * 0.84);
-    drawCrescent(ink, 23 * p.widthScale, 2, p.ink, 0.36 * inkFade, 0.72);
+    // 0) NORMAL 블렌드 절제된 수묵 바탕: 일체형 검 원화·스미어를 가리지 않으면서 낮 배경 대비만 또렷이 살린다
+    const inkFade = Math.max(0, 1 - tear * 0.86);
+    drawCrescent(ink, 18 * p.widthScale, 2, p.ink, 0.24 * inkFade, 0.72);
 
     // 1) ADD 블렌드 스미어 3중 레이어: 유려한 검기 몸통 → 백은 강철 면 → 면도날 백색 칼선
-    drawCrescent(g, 25 * p.widthScale, 3, p.outer, p.outerAlpha, 0.72);
-    drawCrescent(g, 13 * p.widthScale, 5, p.inner, p.innerAlpha, 0.78);
-    drawCrescent(g, 3.8 * p.widthScale, 6.5, p.core, 0.90, 0.84);
+    drawCrescent(g, 22 * p.widthScale, 3, p.outer, p.outerAlpha * 0.9, 0.72);
+    drawCrescent(g, 11 * p.widthScale, 5, p.inner, p.innerAlpha * 0.9, 0.78);
+    drawCrescent(g, 3.2 * p.widthScale, 6.5, p.core, 0.86, 0.84);
 
     // 2) 외곽 공명 잔선 + 안쪽 바람결 선 2줄
     const rimAlpha = Math.max(0, (1 - tear) * 0.54);

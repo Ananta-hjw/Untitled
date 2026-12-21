@@ -66,9 +66,9 @@ const POSE_STARTS = {
  * - 타격 후 잔심(4)은 followPause로 찰나 각인시킨 뒤 이동 입력으로 즉시 복귀 캔슬된다.
  */
 const SIDE_SIX = {
-  attack1: { frame: 'attack-side6', starts: [0, 34, 72, 110, 178, 268] },
-  attack2: { frame: 'attack2-side6', starts: [0, 30, 64, 98, 166, 250] },
-  attack3: { frame: 'attack3-side6', starts: [0, 42, 100, 166, 248, 336] },
+  attack1: { frame: 'attack-side6', starts: [0, 28, 64, 110, 174, 268] },
+  attack2: { frame: 'attack2-side6', starts: [0, 24, 56, 98, 162, 250] },
+  attack3: { frame: 'attack3-side6', starts: [0, 36, 92, 166, 244, 336] },
 } as const;
 
 /** 정면 6자세: 같은 완급 타이밍을 공유한다. */
@@ -80,8 +80,8 @@ const FRONT_SIX = {
 
 /** 위쪽은 타격 시각을 공유하고 1·2타의 복귀 자세를 다음 입력 가능 시각 전에 보여 준다. */
 const BACK_SIX = {
-  attack1: { frame: 'attack-back6', starts: [0, 34, 72, 110, 178, 248] },
-  attack2: { frame: 'attack2-back6', starts: [0, 30, 64, 98, 166, 232] },
+  attack1: { frame: 'attack-back6', starts: [0, 28, 64, 110, 174, 248] },
+  attack2: { frame: 'attack2-back6', starts: [0, 24, 56, 98, 162, 232] },
   attack3: { frame: 'attack3-back6', starts: SIDE_SIX.attack3.starts },
 } as const;
 

@@ -3,11 +3,11 @@
     {
       "name": "run-right-0",
       "texture": "hero-academy-run",
-      "x": 4,
-      "y": 8,
-      "w": 235,
-      "h": 306,
-      "originX": 0.59,
+      "x": 6,
+      "y": 10,
+      "w": 233,
+      "h": 304,
+      "originX": 0.4924,
       "originY": 1,
       "scale": 0.93,
       "blade": null,
@@ -21,18 +21,18 @@
           "y": 243
         }
       },
-      "weaponBehind": false
+      "weaponBehind": true
     },
     {
       "name": "run-right-1",
       "texture": "hero-academy-run",
-      "x": 243,
-      "y": 34,
-      "w": 220,
-      "h": 280,
-      "originX": 0.59,
+      "x": 245,
+      "y": 36,
+      "w": 218,
+      "h": 278,
+      "originX": 0.4274,
       "originY": 1,
-      "scale": 0.93,
+      "scale": 0.9661,
       "blade": null,
       "sheathedBlade": {
         "base": {
@@ -44,16 +44,16 @@
           "y": 230
         }
       },
-      "weaponBehind": false
+      "weaponBehind": true
     },
     {
       "name": "run-right-2",
       "texture": "hero-academy-run",
-      "x": 467,
-      "y": 4,
-      "w": 258,
-      "h": 310,
-      "originX": 0.59,
+      "x": 469,
+      "y": 6,
+      "w": 255,
+      "h": 308,
+      "originX": 0.4616,
       "originY": 1,
       "scale": 0.93,
       "blade": null,
@@ -67,16 +67,16 @@
           "y": 245
         }
       },
-      "weaponBehind": false
+      "weaponBehind": true
     },
     {
       "name": "run-right-3",
       "texture": "hero-academy-run",
-      "x": 729,
-      "y": 10,
-      "w": 230,
-      "h": 304,
-      "originX": 0.59,
+      "x": 730,
+      "y": 12,
+      "w": 228,
+      "h": 302,
+      "originX": 0.4835,
       "originY": 1,
       "scale": 0.93,
       "blade": null,
@@ -90,18 +90,18 @@
           "y": 242
         }
       },
-      "weaponBehind": false
+      "weaponBehind": true
     },
     {
       "name": "run-right-4",
       "texture": "hero-academy-run",
-      "x": 963,
-      "y": 25,
-      "w": 218,
-      "h": 289,
-      "originX": 0.59,
+      "x": 964,
+      "y": 27,
+      "w": 216,
+      "h": 287,
+      "originX": 0.4544,
       "originY": 1,
-      "scale": 0.93,
+      "scale": 0.9358,
       "blade": null,
       "sheathedBlade": {
         "base": {
@@ -113,16 +113,16 @@
           "y": 235
         }
       },
-      "weaponBehind": false
+      "weaponBehind": true
     },
     {
       "name": "run-right-5",
       "texture": "hero-academy-run",
-      "x": 1185,
-      "y": 16,
-      "w": 249,
-      "h": 298,
-      "originX": 0.59,
+      "x": 1186,
+      "y": 18,
+      "w": 247,
+      "h": 296,
+      "originX": 0.4418,
       "originY": 1,
       "scale": 0.93,
       "blade": null,
@@ -136,154 +136,160 @@
           "y": 239
         }
       },
-      "weaponBehind": false
+      "weaponBehind": true
     },
     {
       "name": "run-down-0",
       "texture": "hero-academy-run",
-      "x": 4,
-      "y": 319,
-      "w": 153,
+      "x": 6,
+      "y": 320,
+      "w": 192,
       "h": 304,
-      "originX": 0.5,
+      "originX": 0.593,
       "originY": 1,
-      "scale": 0.99,
+      "scale": 0.96,
       "blade": null,
       "sheathedBlade": {
         "base": {
-          "x": 38,
-          "y": 149
+          "x": 154,
+          "y": 128
         },
         "tip": {
-          "x": 92,
-          "y": 233
+          "x": 58,
+          "y": 219
         }
       },
-      "weaponBehind": false
+      "weaponBehind": true,
+      "bakedWeapon": true
     },
     {
       "name": "run-down-1",
       "texture": "hero-academy-run",
-      "x": 161,
-      "y": 359,
-      "w": 144,
-      "h": 264,
-      "originX": 0.5,
+      "x": 204,
+      "y": 328,
+      "w": 186,
+      "h": 296,
+      "originX": 0.6038,
       "originY": 1,
-      "scale": 0.99,
+      "scale": 0.96,
       "blade": null,
       "sheathedBlade": {
         "base": {
-          "x": 36,
-          "y": 129
+          "x": 149,
+          "y": 124
         },
         "tip": {
-          "x": 90,
+          "x": 56,
           "y": 213
         }
       },
-      "weaponBehind": false
+      "weaponBehind": true,
+      "bakedWeapon": true
     },
     {
       "name": "run-down-2",
       "texture": "hero-academy-run",
-      "x": 309,
-      "y": 318,
-      "w": 160,
-      "h": 305,
-      "originX": 0.5,
+      "x": 396,
+      "y": 320,
+      "w": 200,
+      "h": 304,
+      "originX": 0.6128,
       "originY": 1,
-      "scale": 0.99,
+      "scale": 0.96,
       "blade": null,
       "sheathedBlade": {
         "base": {
-          "x": 40,
-          "y": 149
+          "x": 160,
+          "y": 128
         },
         "tip": {
-          "x": 94,
-          "y": 233
+          "x": 60,
+          "y": 219
         }
       },
-      "weaponBehind": false
+      "weaponBehind": true,
+      "bakedWeapon": true
     },
     {
       "name": "run-down-3",
       "texture": "hero-academy-run",
-      "x": 473,
-      "y": 318,
-      "w": 153,
-      "h": 305,
-      "originX": 0.5,
+      "x": 602,
+      "y": 320,
+      "w": 196,
+      "h": 304,
+      "originX": 0.6068,
       "originY": 1,
-      "scale": 0.99,
+      "scale": 0.96,
       "blade": null,
       "sheathedBlade": {
         "base": {
-          "x": 38,
-          "y": 149
+          "x": 157,
+          "y": 128
         },
         "tip": {
-          "x": 92,
-          "y": 233
+          "x": 59,
+          "y": 219
         }
       },
-      "weaponBehind": false
+      "weaponBehind": true,
+      "bakedWeapon": true
     },
     {
       "name": "run-down-4",
       "texture": "hero-academy-run",
-      "x": 630,
-      "y": 363,
-      "w": 143,
-      "h": 260,
-      "originX": 0.5,
+      "x": 804,
+      "y": 328,
+      "w": 186,
+      "h": 296,
+      "originX": 0.6101,
       "originY": 1,
-      "scale": 0.99,
+      "scale": 0.96,
       "blade": null,
       "sheathedBlade": {
         "base": {
-          "x": 36,
-          "y": 127
+          "x": 149,
+          "y": 124
         },
         "tip": {
-          "x": 90,
-          "y": 211
+          "x": 56,
+          "y": 213
         }
       },
-      "weaponBehind": false
+      "weaponBehind": true,
+      "bakedWeapon": true
     },
     {
       "name": "run-down-5",
       "texture": "hero-academy-run",
-      "x": 777,
-      "y": 325,
-      "w": 150,
-      "h": 298,
-      "originX": 0.5,
+      "x": 996,
+      "y": 320,
+      "w": 196,
+      "h": 304,
+      "originX": 0.6035,
       "originY": 1,
-      "scale": 0.99,
+      "scale": 0.96,
       "blade": null,
       "sheathedBlade": {
         "base": {
-          "x": 38,
-          "y": 146
+          "x": 157,
+          "y": 128
         },
         "tip": {
-          "x": 92,
-          "y": 230
+          "x": 59,
+          "y": 219
         }
       },
-      "weaponBehind": false
+      "weaponBehind": true,
+      "bakedWeapon": true
     },
     {
       "name": "run-up-0",
       "texture": "hero-academy-run",
-      "x": 4,
-      "y": 627,
-      "w": 149,
-      "h": 311,
-      "originX": 0.5,
+      "x": 6,
+      "y": 630,
+      "w": 147,
+      "h": 309,
+      "originX": 0.4934,
       "originY": 1,
       "scale": 0.96,
       "blade": null,
@@ -302,13 +308,13 @@
     {
       "name": "run-up-1",
       "texture": "hero-academy-run",
-      "x": 157,
-      "y": 654,
-      "w": 134,
-      "h": 284,
-      "originX": 0.5,
+      "x": 159,
+      "y": 657,
+      "w": 132,
+      "h": 282,
+      "originX": 0.4959,
       "originY": 1,
-      "scale": 0.96,
+      "scale": 0.9831,
       "blade": null,
       "sheathedBlade": {
         "base": {
@@ -325,11 +331,11 @@
     {
       "name": "run-up-2",
       "texture": "hero-academy-run",
-      "x": 295,
-      "y": 634,
-      "w": 154,
-      "h": 304,
-      "originX": 0.5,
+      "x": 297,
+      "y": 637,
+      "w": 152,
+      "h": 302,
+      "originX": 0.5202,
       "originY": 1,
       "scale": 0.96,
       "blade": null,
@@ -348,11 +354,11 @@
     {
       "name": "run-up-3",
       "texture": "hero-academy-run",
-      "x": 453,
-      "y": 627,
-      "w": 149,
-      "h": 311,
-      "originX": 0.5,
+      "x": 455,
+      "y": 630,
+      "w": 147,
+      "h": 309,
+      "originX": 0.4994,
       "originY": 1,
       "scale": 0.96,
       "blade": null,
@@ -371,13 +377,13 @@
     {
       "name": "run-up-4",
       "texture": "hero-academy-run",
-      "x": 606,
-      "y": 654,
-      "w": 134,
-      "h": 284,
-      "originX": 0.5,
+      "x": 608,
+      "y": 657,
+      "w": 132,
+      "h": 282,
+      "originX": 0.4965,
       "originY": 1,
-      "scale": 0.96,
+      "scale": 0.9831,
       "blade": null,
       "sheathedBlade": {
         "base": {
@@ -394,11 +400,11 @@
     {
       "name": "run-up-5",
       "texture": "hero-academy-run",
-      "x": 744,
-      "y": 634,
-      "w": 154,
-      "h": 304,
-      "originX": 0.5,
+      "x": 746,
+      "y": 637,
+      "w": 152,
+      "h": 302,
+      "originX": 0.476,
       "originY": 1,
       "scale": 0.96,
       "blade": null,
@@ -417,11 +423,11 @@
     {
       "name": "run-down-right-0",
       "texture": "hero-academy-run",
-      "x": 4,
-      "y": 942,
-      "w": 220,
-      "h": 305,
-      "originX": 0.56,
+      "x": 6,
+      "y": 945,
+      "w": 218,
+      "h": 303,
+      "originX": 0.5445,
       "originY": 1,
       "scale": 0.93,
       "blade": null,
@@ -435,18 +441,18 @@
           "y": 249
         }
       },
-      "weaponBehind": false
+      "weaponBehind": true
     },
     {
       "name": "run-down-right-1",
       "texture": "hero-academy-run",
-      "x": 228,
-      "y": 975,
-      "w": 225,
-      "h": 272,
-      "originX": 0.56,
+      "x": 230,
+      "y": 978,
+      "w": 223,
+      "h": 270,
+      "originX": 0.5388,
       "originY": 1,
-      "scale": 0.93,
+      "scale": 0.9948,
       "blade": null,
       "sheathedBlade": {
         "base": {
@@ -458,16 +464,16 @@
           "y": 231
         }
       },
-      "weaponBehind": false
+      "weaponBehind": true
     },
     {
       "name": "run-down-right-2",
       "texture": "hero-academy-run",
-      "x": 457,
-      "y": 943,
-      "w": 226,
-      "h": 304,
-      "originX": 0.56,
+      "x": 459,
+      "y": 946,
+      "w": 224,
+      "h": 302,
+      "originX": 0.514,
       "originY": 1,
       "scale": 0.93,
       "blade": null,
@@ -481,16 +487,16 @@
           "y": 248
         }
       },
-      "weaponBehind": false
+      "weaponBehind": true
     },
     {
       "name": "run-down-right-3",
       "texture": "hero-academy-run",
-      "x": 687,
-      "y": 942,
-      "w": 226,
-      "h": 305,
-      "originX": 0.56,
+      "x": 689,
+      "y": 945,
+      "w": 224,
+      "h": 303,
+      "originX": 0.5544,
       "originY": 1,
       "scale": 0.93,
       "blade": null,
@@ -504,18 +510,18 @@
           "y": 249
         }
       },
-      "weaponBehind": false
+      "weaponBehind": true
     },
     {
       "name": "run-down-right-4",
       "texture": "hero-academy-run",
-      "x": 917,
-      "y": 966,
-      "w": 227,
-      "h": 281,
-      "originX": 0.56,
+      "x": 919,
+      "y": 969,
+      "w": 225,
+      "h": 279,
+      "originX": 0.5507,
       "originY": 1,
-      "scale": 0.93,
+      "scale": 0.9627,
       "blade": null,
       "sheathedBlade": {
         "base": {
@@ -527,16 +533,16 @@
           "y": 236
         }
       },
-      "weaponBehind": false
+      "weaponBehind": true
     },
     {
       "name": "run-down-right-5",
       "texture": "hero-academy-run",
-      "x": 1148,
-      "y": 947,
-      "w": 223,
-      "h": 300,
-      "originX": 0.56,
+      "x": 1150,
+      "y": 950,
+      "w": 221,
+      "h": 298,
+      "originX": 0.518,
       "originY": 1,
       "scale": 0.93,
       "blade": null,
@@ -550,27 +556,27 @@
           "y": 246
         }
       },
-      "weaponBehind": false
+      "weaponBehind": true
     },
     {
       "name": "run-up-right-0",
       "texture": "hero-academy-run",
-      "x": 4,
-      "y": 1279,
-      "w": 219,
-      "h": 290,
-      "originX": 0.56,
+      "x": 6,
+      "y": 1254,
+      "w": 232,
+      "h": 304,
+      "originX": 0.5271,
       "originY": 1,
-      "scale": 0.93,
+      "scale": 0.95,
       "blade": null,
       "sheathedBlade": {
         "base": {
-          "x": 138,
-          "y": 142
+          "x": 130,
+          "y": 146
         },
         "tip": {
-          "x": 70,
-          "y": 216
+          "x": 56,
+          "y": 231
         }
       },
       "weaponBehind": false
@@ -578,22 +584,22 @@
     {
       "name": "run-up-right-1",
       "texture": "hero-academy-run",
-      "x": 227,
-      "y": 1288,
-      "w": 215,
-      "h": 281,
-      "originX": 0.56,
+      "x": 244,
+      "y": 1262,
+      "w": 206,
+      "h": 296,
+      "originX": 0.5098,
       "originY": 1,
-      "scale": 0.93,
+      "scale": 0.95,
       "blade": null,
       "sheathedBlade": {
         "base": {
-          "x": 135,
-          "y": 138
+          "x": 115,
+          "y": 142
         },
         "tip": {
-          "x": 67,
-          "y": 212
+          "x": 49,
+          "y": 225
         }
       },
       "weaponBehind": false
@@ -601,22 +607,22 @@
     {
       "name": "run-up-right-2",
       "texture": "hero-academy-run",
-      "x": 446,
-      "y": 1268,
-      "w": 207,
-      "h": 301,
-      "originX": 0.56,
+      "x": 456,
+      "y": 1254,
+      "w": 223,
+      "h": 304,
+      "originX": 0.4947,
       "originY": 1,
-      "scale": 0.93,
+      "scale": 0.95,
       "blade": null,
       "sheathedBlade": {
         "base": {
-          "x": 130,
-          "y": 147
+          "x": 125,
+          "y": 146
         },
         "tip": {
-          "x": 62,
-          "y": 221
+          "x": 54,
+          "y": 231
         }
       },
       "weaponBehind": false
@@ -624,22 +630,22 @@
     {
       "name": "run-up-right-3",
       "texture": "hero-academy-run",
-      "x": 657,
-      "y": 1251,
-      "w": 186,
-      "h": 318,
-      "originX": 0.56,
+      "x": 685,
+      "y": 1254,
+      "w": 232,
+      "h": 304,
+      "originX": 0.5268,
       "originY": 1,
-      "scale": 0.93,
+      "scale": 0.95,
       "blade": null,
       "sheathedBlade": {
         "base": {
-          "x": 117,
-          "y": 156
+          "x": 130,
+          "y": 146
         },
         "tip": {
-          "x": 49,
-          "y": 230
+          "x": 56,
+          "y": 231
         }
       },
       "weaponBehind": false
@@ -647,22 +653,22 @@
     {
       "name": "run-up-right-4",
       "texture": "hero-academy-run",
-      "x": 847,
-      "y": 1265,
-      "w": 192,
-      "h": 304,
-      "originX": 0.56,
+      "x": 923,
+      "y": 1262,
+      "w": 206,
+      "h": 296,
+      "originX": 0.507,
       "originY": 1,
-      "scale": 0.93,
+      "scale": 0.95,
       "blade": null,
       "sheathedBlade": {
         "base": {
-          "x": 121,
-          "y": 149
+          "x": 115,
+          "y": 142
         },
         "tip": {
-          "x": 53,
-          "y": 223
+          "x": 49,
+          "y": 225
         }
       },
       "weaponBehind": false
@@ -670,22 +676,22 @@
     {
       "name": "run-up-right-5",
       "texture": "hero-academy-run",
-      "x": 1043,
-      "y": 1262,
-      "w": 191,
-      "h": 307,
-      "originX": 0.56,
+      "x": 1135,
+      "y": 1254,
+      "w": 223,
+      "h": 304,
+      "originX": 0.4947,
       "originY": 1,
-      "scale": 0.93,
+      "scale": 0.95,
       "blade": null,
       "sheathedBlade": {
         "base": {
-          "x": 120,
-          "y": 150
+          "x": 125,
+          "y": 146
         },
         "tip": {
-          "x": 52,
-          "y": 224
+          "x": 54,
+          "y": 231
         }
       },
       "weaponBehind": false
