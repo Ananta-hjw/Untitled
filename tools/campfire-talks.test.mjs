@@ -79,11 +79,18 @@ test('장마다의 대화가 그 때에 열린다', () => {
   assert.equal(pick('pond-village', { ...done('undying-garden'), 'kaya-snares': { status: 'active', count: 0, step: 5 } }), undefined);
   assert.equal(pick('pond-village', done('undying-garden'), { save: markCampfireSeen(EMPTY_CAMPFIRE_SAVE, 'kaya-awake') }), 'odel-dream');
   assert.equal(pick('refugee-camp', done('refugee-column')), 'bram-stance');
-  // 행렬이 역참으로 떠난 뒤에는 빈 야영지에 브람 대화가 뜨지 않는다
+  // 행렬이 역참으로 떠난 뒤에는 빈 야영지에 브람 대화가 뜨지 않고, 대신 재너미 주막에서 이어 볼 수 있다
   assert.equal(pick('refugee-camp', { ...done('refugee-column'), 'station-informant': { status: 'active', count: 0, step: 1 } }), undefined);
-  assert.equal(pick('jaeneomi-tavern', { 'station-informant': { status: 'active', count: 0, step: 7 } }), undefined);
-  assert.equal(pick('jaeneomi-tavern', { 'station-informant': { status: 'active', count: 0, step: 8 } }), 'razen-ledger');
+  assert.equal(pick('jaeneomi-tavern', { ...done('refugee-column'), 'station-informant': { status: 'active', count: 0, step: 7 } }), 'bram-stance');
+  const sawBram = markCampfireSeen(EMPTY_CAMPFIRE_SAVE, 'bram-stance');
+  assert.equal(pick('jaeneomi-tavern', { 'station-informant': { status: 'active', count: 0, step: 7 } }, { save: sawBram }), undefined);
+  assert.equal(pick('jaeneomi-tavern', { 'station-informant': { status: 'active', count: 0, step: 8 } }, { save: sawBram }), 'razen-ledger');
   assert.equal(pick('white-spring-fork', done('frost-cart')), 'fork-alone');
+  // 3장 버들목 여관 · 5장 하얀 샘 순례자 여관
+  assert.equal(pick('willow-inn', done('white-flower-mark')), 'willow-inn-rain');
+  assert.equal(pick('white-spring-inn', done('lily-gate')), 'white-spring-inn-lanterns');
+  const sawLanterns = markCampfireSeen(EMPTY_CAMPFIRE_SAVE, 'white-spring-inn-lanterns');
+  assert.equal(pick('white-spring-inn', done('lily-gate', 'white-spring-promise'), { save: sawLanterns }), 'white-spring-inn-homeward');
 
   // 조안 첫 대화는 나루 여관에서 '나루를 벗어나면'처럼 장소와 어긋난 말을 하지 않는다
   const joanWhy = CAMPFIRE_TALKS.find(t => t.id === 'joan-why');

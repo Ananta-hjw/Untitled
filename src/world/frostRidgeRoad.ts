@@ -83,5 +83,17 @@ export const FROST_RIDGE_ROAD: GameMap = {
     { to: 'refugee-camp', zone: { left: 3362, top: 1820, right: 3432, bottom: 2150 }, arrive: { x: 260, y: 1650 },
       label: '피난민 야영지 ▶', labelAt: { x: 3200, y: 1800 } },
   ],
-  interactables: [],
+  interactables: [
+    {
+      id: 'ridge-cracked-boulder',
+      x: 1620,
+      y: 310,
+      radius: 110,
+      markerHeight: 100,
+      inspect: {
+        label: '금이 간 설벽 바위',
+        text: '고갯길 북쪽 절벽에 깊은 금이 간 바위가 박혀 있다. 안쪽에 좁은 틈이 비어 있지만 보통 칼질로는 깨뜨리기 어렵다.',
+      },
+    },
+  ],
 };

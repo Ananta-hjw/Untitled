@@ -6,16 +6,17 @@ import { canRest, type RestPointId } from './restPoints.ts';
 import { FERRY_SMITHY, fernShopOpen, ferryInnRestOpen, kiteFlightReady, martaShopOpen, shelterRestOpen } from './chapterTwo.ts';
 import { joanBackAtFerry, pondRestOpen, willowInnRestOpen, type RenDebt } from './chapterThree.ts';
 import { STATION_QUEST, campRestOpen, renDebtOpen, stationRestOpen, stationStep } from './chapterFour.ts';
-import { whiteSpringRestOpen } from './chapterFive.ts';
+import { lilyGateDone, whiteSpringRestOpen } from './chapterFive.ts';
 
 /**
- * 대화가 끝난 뒤 이어서 여는 것: 상점(메리나·페른·버들목 역참), 대장간, 치료(에일라·마그다), 쉬어 가기, 조안의 배, 핀의 연.
+ * 대화가 끝난 뒤 이어서 여는 것: 상점(메리나·페른·버들목 역참·하얀 샘), 대장간, 치료(에일라·약초 할머니·마그다·수녀 원장), 쉬어 가기, 조안의 배, 핀의 연.
  * 사람(말을 건 자리의 id)과 맵, 퀘스트 상태, 이번 대화의 결과로 정한다. 장면은 고른 것을 열기만 한다.
  */
 export type TalkOffer =
   | { readonly kind: 'item-shop'; readonly shop: ShopId }
   | { readonly kind: 'fern-shop' }
-  | { readonly kind: 'gear-shop'; readonly shop: 'doran' | 'marta' }
+  | { readonly kind: 'white-spring-shop' }
+  | { readonly kind: 'gear-shop'; readonly shop: 'doran' | 'marta' | 'white-spring' }
   | { readonly kind: 'heal'; readonly healer: Healer }
   | { readonly kind: 'kite' }
   | { readonly kind: 'joan-boat' }
@@ -23,8 +24,8 @@ export type TalkOffer =
   | { readonly kind: 'ren-debt' }
   | { readonly kind: 'rest'; readonly point: RestPointId };
 
-/** 치료해 주는 사람: 로웬 치유소의 에일라, 4장 재너미 약방의 마그다 */
-export type Healer = 'eila' | 'magda';
+/** 치료해 주는 사람: 로웬 에일라, 2장 나루 약초 할머니, 4장 재너미 마그다, 5장 하얀 샘 수녀 원장 */
+export type Healer = 'eila' | 'herbalist' | 'magda' | 'abbess';
 
 /** 이번 대화가 퀘스트를 어떻게 움직였는지 (story/quests.ts의 TalkResult 중 필요한 것만). */
 export interface TalkOutcome {
@@ -61,6 +62,8 @@ export const TALK_OFFERS: readonly OfferRule[] = [
   { who: 'npc-merina', when: (_m, _q, talk) => !talk, offer: { kind: 'item-shop', shop: 'merina' } },
   // 3장: 버들목 역참 안의 바스크. 평소 대화 뒤 카운터의 여행 물품(4장 길에는 상점이 없다).
   { who: 'npc-basque', when: (map, _q, talk) => plain(talk) && map === 'in-willow-station', offer: { kind: 'item-shop', shop: 'willow' } },
+  // 5장: 하얀 샘 성읍 순례 용품점 장인. 평소 대화 뒤 순례 물품·장비 강화·순례 장신구.
+  { who: 'npc-white-spring-outfitter', when: (map, _q, talk) => plain(talk) && map === 'white-spring-town', offer: { kind: 'white-spring-shop' } },
   // 3장 메인 2 뒤 나루의 조안: 작별 때 약속대로 동쪽 강변으로 건네준다.
   { who: 'npc-joan', when: (map, q, talk) => plain(talk) && map === 'ferry-village' && joanBackAtFerry(q), offer: { kind: 'joan-boat' } },
   // 페른: "남문의 수레"를 끝낸 대화, "행상인의 짐"을 끝낸 대화, 그 뒤의 평소 대화 뒤에 수레(상점).
@@ -73,8 +76,14 @@ export const TALK_OFFERS: readonly OfferRule[] = [
     offer: { kind: 'gear-shop', shop: 'doran' } },
   // 에일라: 치유소나 리네아의 집에서 평소 대화 뒤 치료.
   { who: 'npc-eila', when: (map, _q, talk) => plain(talk) && (map === 'in-clinic' || map === 'in-linea'), offer: { kind: 'heal', healer: 'eila' } },
+  // 2장 나루 약초 가게 할머니: 안개가 걷히기 전부터도 약초방 안에서 치료와 물약 병 충전을 도와준다.
+  { who: 'npc-herbalist-elder', when: (map, q, talk) => plain(talk) && map === 'in-ferry-herbalist-shop' && q['still-ferry']?.status === 'done',
+    offer: { kind: 'heal', healer: 'herbalist' } },
   // 마그다: 4장 재너미 약방 안의 평소 대화 뒤 치료(에일라와 같다).
   { who: 'npc-magda', when: (map, _q, talk) => plain(talk) && map === APOTHECARY_ID, offer: { kind: 'heal', healer: 'magda' } },
+  // 5장 하얀 샘 치유원 수녀 원장: 「백합의 문」 뒤 치유원 마당에서 평소 대화 뒤 치료와 물약 병 충전.
+  { who: 'npc-lily-abbess', when: (map, q, talk) => plain(talk) && map === 'white-spring-hospice' && lilyGateDone(q),
+    offer: { kind: 'heal', healer: 'abbess' } },
   // 서브 9: 윗선착장의 핀에게 연 띄우기.
   { who: 'npc-finn', when: (map, q, talk) => plain(talk) && map === 'ferry-village' && kiteFlightReady(q), offer: { kind: 'kite' } },
   { who: 'npc-dor', when: (_m, q, talk) => plain(talk) && shelterRestOpen(q), offer: { kind: 'rest', point: 'shelter' } },

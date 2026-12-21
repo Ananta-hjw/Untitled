@@ -66,6 +66,8 @@ import {
 import { canMoveCancelAttack } from '../entities/attackTiming';
 import { LOCOMOTION, locomotionGait, stepLocomotionVelocity, type LocomotionVelocity } from '../entities/locomotion';
 import { CombatAudio, swingCueAt } from '../audio/combatAudio';
+import { bgmPlayer } from '../audio/bgm';
+import { bgmThemeFor } from '../audio/bgmTheme';
 import { ImpactEffects, type GlintKind } from '../combat/ImpactEffects';
 import {
   DEPTH_LIGHTING,
@@ -155,7 +157,7 @@ import { NightBellStage } from './NightBellStage';
 import type { StealthStage } from '../world/StealthStage';
 import { DeathPanel } from '../ui/DeathPanel';
 import { deathReport, emptyDamageLog, recordDamage, type DamageLog } from '../combat/damageLog';
-import { justDodgeWindowMs, sizeScale, type Settings } from '../ui/settingsData';
+import { audioScale, justDodgeWindowMs, sizeScale, type Settings } from '../ui/settingsData';
 import { HERO_NAME, type DialogueLine } from '../story/dialogues';
 import { type Interactable } from '../world/interactables';
 import { MARKER_STYLE, Npc, preloadNpcs, type NpcCombatActs } from '../entities/Npc';
@@ -2052,7 +2054,8 @@ export class GameScene extends Phaser.Scene {
       openShop: offer => {
         if (offer.kind === 'item-shop') this.openItemPanel('shop', offer.shop);
         else if (offer.kind === 'fern-shop') this.economyUi.openFernShop();
-        else if (offer.shop === 'marta') this.openCharacterPanel('items', true, false, 'marta');
+        else if (offer.kind === 'white-spring-shop') this.economyUi.openWhiteSpringShop();
+        else if (offer.shop === 'marta' || offer.shop === 'white-spring') this.openCharacterPanel('items', true, false, offer.shop);
         else this.openCharacterPanel('items', true);
       },
       boardJoanBoat: () => this.enterDoor(FERRY_EAST_BANK_BOAT),
@@ -2215,7 +2218,7 @@ export class GameScene extends Phaser.Scene {
       get resonanceButton() { return scene.resonanceButton; },
       ignoreCombatPress: pointer => this.ignoreCombatPress(pointer),
       canGrabJoystick: () => !this.menuOpen() && !this.opening,
-      unlockAudio: () => this.combatAudio.unlock(),
+      unlockAudio: () => { this.combatAudio.unlock(); bgmPlayer.unlock(); },
       dialoguePointer: pointer => this.onDialoguePointer(pointer),
       attackKeyDown: () => this.onAttackKeyDown(),
       blockKeyDown: (key, event) => this.onBlockKeyDown(key, event),
@@ -2225,6 +2228,9 @@ export class GameScene extends Phaser.Scene {
       drawHud: () => this.drawHud(),
       settingsApplied: (settings, layout) => {
         this.justDodgeWindow = justDodgeWindowMs(settings.justDodgeTiming);
+        bgmPlayer.setVolume(audioScale(settings.bgmVolume));
+        this.combatAudio.setVolume(audioScale(settings.sfxVolume));
+        this.syncBgm();
         if (layout) this.layout();
       },
       resume: () => this.onResume(),
@@ -3513,6 +3519,17 @@ export class GameScene extends Phaser.Scene {
     else this.openPause();
   }
 
+  private syncBgm(): void {
+    if (this.festivalStage) { bgmPlayer.stop(0.2); return; }
+    const bossActive = !!(this.boss?.character.alive || this.holdout || this.springHoldout);
+    const theme = bgmThemeFor(this.mapId, {
+      bossActive,
+      raid: chapterPhase(this.quests) === 'raid',
+      ferryNight: ferryNight(this.quests),
+    });
+    bgmPlayer.play(theme);
+  }
+
   private openPause(): void {
     this.clearHoldInputs();
     if (this.traveling || !this.player?.alive || this.opening || this.transitions.active || this.dialogue?.isOpen || this.deathPanel?.isOpen || this.guideCard?.isOpen || this.rangeGuide?.isOpen || this.upgradeCelebration?.isOpen) return;
@@ -3779,7 +3796,8 @@ export class GameScene extends Phaser.Scene {
     }
     this.playRestStage(id, {}, () => {
       const overnight = id === 'inn' || id === 'ferry-inn' || id === 'willow-inn' || id === 'jaeneomi-tavern';
-      this.hud.showCallout(overnight ? '개운하게 일어났다 · 체력 회복' : '체력을 회복했다');
+      const flaskNote = activeLesson(this.quests)?.id === 'potion' ? '' : ` · 물약 병 ${flaskMax(this.flask)}회 가득`;
+      this.hud.showCallout((overnight ? '개운하게 일어났다 · 체력 회복' : '체력을 회복했다') + flaskNote);
     });
   }
 
@@ -3787,10 +3805,11 @@ export class GameScene extends Phaser.Scene {
     this.transitions.rest(id, { ...options, armorStage: armorAppearanceStage(this.character.gear) }, finish);
   }
 
-  /** 체력 회복과 다음 시작 자리 저장만 수행한다 (HUD 갱신·알림은 호출 측 타이밍에 맞춘다). */
+  /** 체력 회복, 물약 병 충전과 다음 시작 자리 저장을 수행한다 (HUD 갱신·알림은 호출 측 타이밍에 맞춘다). */
   private applyRest(id: RestPointId, save = true): void {
     this.player.setMaxHp(this.player.maxHp, true);
     this.heroHurt.clearInternal();
+    if (activeLesson(this.quests)?.id !== 'potion') this.refillFlask();
     if (!save) return;
     try {
       this.storage?.setItem(REST_SAVE_KEY, serializeRestPoint(id));
@@ -4357,7 +4376,7 @@ export class GameScene extends Phaser.Scene {
     this.worldMap.show(this.player, { npcs: this.npcs.filter(n => n.visible).map(n => ({ x: n.x, y: n.y })),
       enemies: this.enemies.filter(e => e.character.alive).map(e => ({ x: e.character.x, y: e.character.y })),
       objective: this.mapId === 'ferry-village' || this.mapId === 'mist-island' ? this.mapQuestTarget() : undefined },
-      blocked, blockNote);
+      blocked, blockNote, this.visited);
   }
 
   private mapQuestTarget(): (Point & { caption: string }) | undefined {
@@ -5713,6 +5732,7 @@ export class GameScene extends Phaser.Scene {
 
   /** 보스: 경고가 끝나면 나타나게 하고, 결계와 체력 막대를 맞춘다. */
   private updateBoss(time: number, dt: number): void {
+    this.syncBgm();
     this.drawArena(time);
     // 늪 진흙 아가리·정원지기가 깨어날 때와 습격 보스가 주인공을 기다리는 거리(scenes/game/encounters/).
     this.encounters.update(time, dt);

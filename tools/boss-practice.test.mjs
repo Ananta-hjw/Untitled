@@ -7,6 +7,9 @@ import { QUESTS, QUEST_SAVE_KEY, parseQuests } from '../src/story/quests.ts';
 import { MAPS, walkable } from '../src/world/maps.ts';
 import { SaveStore, isProgressKey } from '../src/save/SaveStore.ts';
 import { SAVE_KEY, parseSave, serializeSave } from '../src/entities/saveData.ts';
+import { CHARACTER_SAVE_KEY, parseCharacter, serializeCharacter } from '../src/entities/characterData.ts';
+import { pointsEarned, pointsSpent } from '../src/entities/attributes.ts';
+import { FLASK_SAVE_KEY, flaskHeal, flaskMax, parseFlask } from '../src/items/healFlask.ts';
 import { AFTERGLOW_SAVE_KEY } from '../src/story/afterglow.ts';
 import { BRAM_DUEL_SAVE_KEY } from '../src/combat/bramDuel.ts';
 import { COMPANION_SAVE_KEY } from '../src/entities/companion.ts';
@@ -104,6 +107,23 @@ test('보스 연습: 연습 저장은 레벨을 올리고 잔광·결투 기록�
   // 이미 레벨이 높으면 그대로 둔다.
   const high = practiceSlices({ [SAVE_KEY]: serializeSave({ level: 25, xp: 7 }) }, bossPractice('executioner'));
   assert.deepEqual(parseSave(high[SAVE_KEY]), { level: 25, xp: 7 });
+  // 초반 저장에서 5장 연습에 들어가도 해당 장의 기준 장비·능력치 분배·물약 병이 채워진다.
+  const lotus = practiceSlices({ [SAVE_KEY]: serializeSave({ level: 2, xp: 0 }) }, bossPractice('lotus-mother'));
+  const char = parseCharacter(lotus[CHARACTER_SAVE_KEY], 23);
+  assert.equal(pointsSpent(char.alloc), pointsEarned(23));
+  assert.equal(char.gear.enhance.weapon, 7);
+  assert.equal(char.gear.rank.weapon, 1);
+  const flask = parseFlask(lotus[FLASK_SAVE_KEY]);
+  assert.equal(flask.left, flaskMax(flask));
+  assert.equal(flaskMax(flask), 4);
+  assert.equal(flaskHeal(flask), 100);
+  // 이미 더 높은 강화가 있으면 깎지 않는다.
+  const strongChar = serializeCharacter({
+    alloc: { str: 20, vit: 10, def: 10, dex: 10 },
+    gear: { enhance: { weapon: 12, head: 10, body: 10, hands: 10, feet: 10 }, rank: { weapon: 2, head: 2, body: 2, hands: 2, feet: 2 }, bag: {}, equipped: {} },
+  });
+  const keepStrong = practiceSlices({ [SAVE_KEY]: serializeSave({ level: 23, xp: 0 }), [CHARACTER_SAVE_KEY]: strongChar }, bossPractice('lotus-mother'));
+  assert.equal(parseCharacter(keepStrong[CHARACTER_SAVE_KEY], 23).gear.enhance.weapon, 12);
 });
 
 test('보스 연습: 시작하면 저장을 맡겨 두고, 끝내면 그대로 되돌린다', () => {

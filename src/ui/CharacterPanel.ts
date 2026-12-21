@@ -9,7 +9,8 @@ import {
   type AccessorySlotId, type EnhanceSlotId, type Gear, type GearId, type GearShopId, type SlotId,
 } from '../items/equipment';
 import { ITEMS, ITEM_IDS, canUse, countOf, itemEffectText, type Inventory, type ItemId } from '../items/inventory';
-import { IconView, type IconFallback } from './icons';
+import { IconView, iconKey, type IconFallback } from './icons';
+import { ITEM_ICON_TEXTURE } from './itemIcons';
 import { MENU_COLOR, drawMenuCard, drawMenuFrame, menuButton, menuText, placeMenuButton } from './menuSkin';
 import { upgradeStageTheme } from './upgradeTheme';
 
@@ -28,6 +29,21 @@ const GRID_CELLS = GRID_COLUMNS * 3;
 
 export type CharacterTab = 'status' | 'equip' | 'items';
 export type ShopTab = 'enhance' | 'promote' | 'buy' | 'sell';
+export type BagFilter = 'all' | 'consumable' | 'material' | 'keepsake';
+
+const BAG_FILTERS: ReadonlyArray<{ id: BagFilter; label: string }> = [
+  { id: 'all', label: '전체' },
+  { id: 'consumable', label: '소모품' },
+  { id: 'material', label: '재료' },
+  { id: 'keepsake', label: '기념품' },
+];
+
+/** 기념품 아이디 → 전용 대화 일러스트 텍스처(이미 올라와 있으면 우선 사용) */
+const KEEPSAKE_ART_KEYS: Partial<Record<ItemId, readonly string[]>> = {
+  'linea-letter-willow': ['willow-quest-linea-letter-willow'],
+  'ren-road-map': ['willow-quest-ren-road-map-open', 'willow-quest-ren-road-map-rolled'],
+  'flower-mark-letter': ['flower-letter-mark'],
+};
 
 export interface CharacterView {
   name: string;
@@ -77,7 +93,9 @@ function statsText(stats: Partial<StatBlock>): string {
 }
 
 /** 대장간·상점 창의 제목 */
-const GEAR_SHOP_TITLE: Record<GearShopId, string> = { doran: '도란의 대장간', fern: '페른의 수레 · 여행 장신구', marta: '마르타의 대장간' };
+const GEAR_SHOP_TITLE: Record<GearShopId, string> = {
+  doran: '도란의 대장간', fern: '페른의 수레 · 여행 장신구', marta: '마르타의 대장간', 'white-spring': '하얀 샘 순례 공방',
+};
 
 export class CharacterPanel {
   private readonly scene: Phaser.Scene;
@@ -123,13 +141,22 @@ export class CharacterPanel {
   private readonly detailNote: Phaser.GameObjects.Text;
   private readonly actionButton: Phaser.GameObjects.Text;
   private readonly secondButton: Phaser.GameObjects.Text;
+  private readonly bagFilterButtons: Record<BagFilter, Phaser.GameObjects.Text>;
+  private readonly lightboxShade: Phaser.GameObjects.Rectangle;
+  private readonly lightboxFrame: Phaser.GameObjects.Graphics;
+  private readonly lightboxImage: Phaser.GameObjects.Image;
+  private readonly lightboxTitle: Phaser.GameObjects.Text;
+  private readonly lightboxDesc: Phaser.GameObjects.Text;
+  private readonly lightboxClose: Phaser.GameObjects.Text;
 
   private open = false;
+  private lightboxOpen = false;
   private mode: 'character' | 'smithy' = 'character';
-  /** 대장간·상점 모드에서 지금 연 상점 (도란·페른·마르타) */
+  /** 대장간·상점 모드에서 지금 연 상점 (도란·페른·마르타·하얀 샘) */
   private gearShop: GearShopId = 'doran';
   private tab: CharacterTab = 'status';
   private shopTab: ShopTab = 'enhance';
+  private bagFilter: BagFilter = 'all';
   private view?: CharacterView;
   private entries: Entry[] = [];
   private selectedEntry?: Entry;
@@ -215,6 +242,20 @@ export class CharacterPanel {
     this.detailNote = this.text('', 14, '#b5a892').setLineSpacing(4);
     this.actionButton = this.button('', () => this.primary());
     this.secondButton = this.button('', () => this.secondary());
+    this.bagFilterButtons = {
+      all: this.button('전체', () => this.setBagFilter('all')),
+      consumable: this.button('소모품', () => this.setBagFilter('consumable')),
+      material: this.button('재료', () => this.setBagFilter('material')),
+      keepsake: this.button('기념품', () => this.setBagFilter('keepsake')),
+    };
+    const lbDepth = DEPTH + 12;
+    this.lightboxShade = scene.add.rectangle(0, 0, 10, VIEW_HEIGHT, 0x050403, 0.86)
+      .setOrigin(0).setScrollFactor(0).setDepth(lbDepth).setInteractive().on('pointerup', () => this.closeLightbox());
+    this.lightboxFrame = scene.add.graphics().setScrollFactor(0).setDepth(lbDepth + 1);
+    this.lightboxImage = scene.add.image(0, 0, '__DEFAULT').setScrollFactor(0).setDepth(lbDepth + 2);
+    this.lightboxTitle = menuText(scene, lbDepth + 2, '', 24, MENU_COLOR.gold, true).setOrigin(0.5);
+    this.lightboxDesc = menuText(scene, lbDepth + 2, '', 16, '#ede4d4').setOrigin(0.5, 0).setAlign('center').setLineSpacing(6);
+    this.lightboxClose = menuButton(scene, lbDepth + 3, '닫기 ×', () => this.closeLightbox(), 18);
     this.hideAll();
   }
 
@@ -248,6 +289,7 @@ export class CharacterPanel {
   }
 
   close(): void {
+    if (this.lightboxOpen) { this.closeLightbox(); return; }
     if (!this.open) return;
     this.open = false;
     this.hideAll();
@@ -320,11 +362,66 @@ export class CharacterPanel {
 
   private openWith(view: CharacterView): void {
     this.open = true;
+    this.lightboxOpen = false;
+    this.bagFilter = 'all';
     this.selectedEntry = undefined;
     this.selectedSlot = 'weapon';
     this.page = 0;
     this.setStatus('');
     this.refresh(view);
+  }
+
+  private setBagFilter(filter: BagFilter): void {
+    if (!this.open || this.mode !== 'character' || this.tab !== 'items' || this.bagFilter === filter) return;
+    this.bagFilter = filter;
+    this.selectedEntry = undefined;
+    this.page = 0;
+    this.setStatus('');
+    if (this.view) this.refresh(this.view);
+  }
+
+  private openKeepsakeLightbox(id: ItemId): void {
+    const def = ITEMS[id];
+    const width = this.width || this.scene.scale.gameSize.width;
+    const cardW = Math.min(width - 80, 680), cardH = 540;
+    const left = (width - cardW) / 2, top = (VIEW_HEIGHT - cardH) / 2;
+    this.lightboxOpen = true;
+    this.lightboxShade.setSize(width, VIEW_HEIGHT).setVisible(true);
+    if (this.lightboxShade.input) this.lightboxShade.input.hitArea.setSize(width, VIEW_HEIGHT);
+    const g = this.lightboxFrame.clear().setVisible(true);
+    drawMenuFrame(g, left, top, cardW, cardH);
+    this.lightboxTitle.setText(def.name).setPosition(width / 2, top + 40).setVisible(true);
+    this.lightboxDesc.setText(def.description).setWordWrapWidth(cardW - 72, true).setPosition(width / 2, top + 392).setVisible(true);
+    placeMenuButton(g, this.lightboxClose, width / 2, top + cardH - 42, 136, 44, 'quiet');
+    this.lightboxClose.setVisible(true);
+
+    let key: string | undefined;
+    let frameName: string | undefined;
+    for (const candidate of KEEPSAKE_ART_KEYS[id] ?? []) {
+      if (this.scene.textures.exists(candidate)) { key = candidate; break; }
+    }
+    if (!key) {
+      const standalone = iconKey('items', id);
+      if (this.scene.textures.exists(standalone)) key = standalone;
+      else if (this.scene.textures.exists(ITEM_ICON_TEXTURE) && this.scene.textures.get(ITEM_ICON_TEXTURE).has(id)) {
+        key = ITEM_ICON_TEXTURE; frameName = id;
+      }
+    }
+    if (key) {
+      this.lightboxImage.setTexture(key, frameName).setPosition(width / 2, top + 226).setVisible(true);
+      const fr = this.lightboxImage.frame;
+      const scale = Math.min((cardW - 96) / Math.max(1, fr.width), 280 / Math.max(1, fr.height), 1.6);
+      this.lightboxImage.setScale(scale);
+    } else {
+      this.lightboxImage.setVisible(false);
+    }
+  }
+
+  private closeLightbox(): void {
+    this.lightboxOpen = false;
+    for (const o of [this.lightboxShade, this.lightboxFrame, this.lightboxImage, this.lightboxTitle, this.lightboxDesc, this.lightboxClose]) {
+      o.setVisible(false);
+    }
   }
 
   private switchTab(tab: CharacterTab): void {
@@ -391,9 +488,13 @@ export class CharacterPanel {
       if (isEnhanceSlot(this.selectedSlot)) return [];
       return gearEntries(GEAR_IDS.filter((id) => gearCount(view.gear, id) > 0 && fits(id, this.selectedSlot)), (id) => gearCount(view.gear, id));
     }
-    const items = ITEM_IDS.filter((id) => countOf(view.inventory, id) > 0)
+    const items = ITEM_IDS.filter((id) => countOf(view.inventory, id) > 0
+      && (this.bagFilter === 'all' || ITEMS[id].kind === this.bagFilter))
       .map((id): Entry => ({ type: 'item', id, count: countOf(view.inventory, id) }));
-    return [...items, ...gearEntries(GEAR_IDS.filter((id) => gearCount(view.gear, id) > 0), (id) => gearCount(view.gear, id))];
+    const gears = this.bagFilter === 'all'
+      ? gearEntries(GEAR_IDS.filter((id) => gearCount(view.gear, id) > 0), (id) => gearCount(view.gear, id))
+      : [];
+    return [...items, ...gears];
   }
 
   // ---------------------------------------------------------------- 버튼
@@ -415,7 +516,10 @@ export class CharacterPanel {
       if (entry?.type === 'gear') (this.shopTab === 'buy' ? this.actions.buy : this.actions.sell)(entry.id);
       return;
     }
-    if (entry?.type === 'item') this.actions.use(entry.id);
+    if (entry?.type === 'item') {
+      if (ITEMS[entry.id].kind === 'keepsake') this.openKeepsakeLightbox(entry.id);
+      else this.actions.use(entry.id);
+    }
     else if (entry?.type === 'gear') this.actions.equip(entry.id, this.tab === 'equip' && !isEnhanceSlot(this.selectedSlot) ? this.selectedSlot : this.slotForEntry(view.gear));
     else if (this.tab === 'equip' && !isEnhanceSlot(this.selectedSlot) && view.gear.equipped[this.selectedSlot]) this.actions.unequip(this.selectedSlot);
   }
@@ -782,7 +886,15 @@ export class CharacterPanel {
 
   private renderInventory(view: CharacterView, x: number, right: number, y: number): void {
     const detailX = x + Math.max(410, Math.floor((right - x) * .49));
+    const isBag = this.mode === 'character' && this.tab === 'items';
     const title = this.mode === 'smithy' ? this.shopTab === 'buy' ? '판매 장신구' : '판매 가능한 장신구' : '가방';
+    if (isBag) {
+      BAG_FILTERS.forEach((f, i) => {
+        const btn = this.bagFilterButtons[f.id];
+        btn.setFontSize('15px').setText(f.label).setVisible(true);
+        placeMenuButton(this.panel, btn, x + 76 + i * 82, y + 17, 74, 32, this.bagFilter === f.id ? 'selected' : 'quiet');
+      });
+    }
     this.renderGrid(x, detailX - 16, y, title, GRID_COLUMNS);
     this.renderDetail(view, detailX, right, y, y + 426);
   }
@@ -848,6 +960,9 @@ export class CharacterPanel {
         label = '사용';
         enabled = canUse(shown.id, { hp: view.hp, maxHp: view.derived.maxHp, slowed: view.slowed });
         if (!enabled) label = '해제할 상태 없음';
+      } else if (def.kind === 'keepsake') {
+        label = '그림 크게 보기';
+        enabled = true;
       }
     } else {
       const def = GEAR[shown.id];
@@ -899,7 +1014,8 @@ export class CharacterPanel {
     this.slotFx.clear().setVisible(false);
     for (const o of [this.shade, this.panel, this.title, this.gold, this.status, this.closeButton, this.header, this.summaryTitle,
       this.gridLabel, this.pageLabel, this.previous, this.next, this.detailName, this.detailBadge, this.detailText, this.detailNote, this.actionButton, this.secondButton,
-      ...Object.values(this.tabs), ...Object.values(this.shopTabs)]) o.setVisible(false);
+      ...Object.values(this.tabs), ...Object.values(this.shopTabs), ...Object.values(this.bagFilterButtons),
+      this.lightboxShade, this.lightboxFrame, this.lightboxImage, this.lightboxTitle, this.lightboxDesc, this.lightboxClose]) o.setVisible(false);
     for (const row of this.statRows) {
       row.icon.setVisible(false);
       for (const text of [row.name, row.tag, row.value, row.gain, row.plus]) text.setVisible(false);

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { JUST_DODGE } from '../src/config.ts';
 import {
-  DEFAULT_SETTINGS, SETTINGS_KEY, SIZES, TIMINGS, justDodgeWindowMs, loadSettings, parseSettings, saveSettings,
+  AUDIO_LEVELS, DEFAULT_SETTINGS, SETTINGS_KEY, SIZES, TIMINGS, audioScale, justDodgeWindowMs, loadSettings, parseSettings, saveSettings,
   sizeScale, stepOption,
 } from '../src/ui/settingsData.ts';
 
@@ -14,15 +14,18 @@ function memoryStorage() {
 test('저장한 설정을 그대로 다시 읽고, 없으면 기본값이다', () => {
   const storage = memoryStorage();
   assert.deepEqual(loadSettings(storage), DEFAULT_SETTINGS);
-  const changed = { buttonSize: 'large', joystickSize: 'small', justDodgeTiming: 'lenient' };
+  const changed = { buttonSize: 'large', joystickSize: 'small', justDodgeTiming: 'lenient', bgmVolume: 'low', sfxVolume: 'off' };
   assert.equal(saveSettings(storage, changed), true);
   assert.deepEqual(loadSettings(storage), changed);
   assert.ok(storage.map.has(SETTINGS_KEY));
 });
 
-test('잘못된 값은 그 항목만 기본값으로 돌린다', () => {
+test('잘못된 값은 그 항목만 기본값으로 돌리고, 예전 설정(음량 없음)도 호환한다', () => {
   assert.deepEqual(parseSettings('{"buttonSize":"huge","joystickSize":"large","justDodgeTiming":7}'),
-    { buttonSize: 'normal', joystickSize: 'large', justDodgeTiming: 'normal' });
+    { buttonSize: 'normal', joystickSize: 'large', justDodgeTiming: 'normal', bgmVolume: 'normal', sfxVolume: 'high' });
+  assert.equal(audioScale('off'), 0);
+  assert.ok(audioScale('low') < audioScale('normal') && audioScale('normal') < audioScale('high'));
+  assert.equal(AUDIO_LEVELS.length, 4);
   for (const raw of [null, '', 'oops', '[]', '"x"', 'null']) assert.deepEqual(parseSettings(raw), DEFAULT_SETTINGS, String(raw));
 });
 

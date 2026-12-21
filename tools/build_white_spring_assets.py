@@ -6,7 +6,7 @@ from PIL import Image
 
 ASSETS = Path(__file__).resolve().parents[1] / 'src/assets'
 CAST = (
-    'lily-priest', 'hospice-gatekeeper', 'white-spring-innkeeper', 'lily-abbess', 'hospice-examiner',
+    'lily-priest', 'hospice-gatekeeper', 'white-spring-innkeeper', 'white-spring-outfitter', 'lily-abbess', 'hospice-examiner',
     'hospice-patient-a', 'hospice-patient-b', 'hospice-patient-c', 'hospice-patient-seated',
 )
 SEATED = 'hospice-patient-seated'

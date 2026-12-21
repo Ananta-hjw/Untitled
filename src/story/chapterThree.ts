@@ -237,7 +237,7 @@ const POND_VILLAGERS: NpcDef[] = [
   { id: 'pond-villager-d', name: '연못골 사람', role: '', x: 2780, y: 1500, height: 128, dialogue: 'npc-pond-villager', facing: 'left' },
 ];
 /** 남동쪽 갈림길에서 쉬어 가는 순례자 (흰 꽃의 길) */
-export const FORK_PILGRIM: NpcDef = { id: 'fork-pilgrim', visualSkin: 'pilgrim-a', name: '순례자', role: '하얀 샘으로 가는 순례자', x: SOUTHEAST_FORK.x - 40, y: SOUTHEAST_FORK.y - 40, height: 140, dialogue: 'npc-fork-pilgrim', facing: 'down-left' };
+export const FORK_PILGRIM: NpcDef = { id: 'fork-pilgrim', name: '순례자', role: '하얀 샘으로 가는 순례자', x: SOUTHEAST_FORK.x - 40, y: SOUTHEAST_FORK.y - 40, height: 140, dialogue: 'npc-fork-pilgrim', facing: 'down-left' };
 /** 풀려난 에녹 일행은 남동쪽 갈림길로 걸어가 하얀 샘으로 떠난다 */
 export const ENOK_LEAVE_PATH: readonly Point[] = [{ x: 1300, y: 1700 }, { x: 2500, y: 2060 }, { x: SOUTHEAST_FORK.x + 200, y: SOUTHEAST_FORK.y + 60 }];
 /** 연못골에서 미리 불러 둘 그림 (단계마다 사람이 바뀐다) */
@@ -612,7 +612,7 @@ export function chapterThreeDialogue(npc: NpcId, state: QuestState): DialogueLin
       return [odel(chapterThreeMainThreeDone(state) ? '연못골에 묵어 가게. 불은 늘 피워 두지.' : '몸이 아직 무겁군. 그래도 불 곁에 있으니 살 것 같네.')];
     case 'kaya':
       return [kaya(chapterThreeMainThreeDone(state) ? '둘레 숲은 내가 볼게. 지나가다 목마르면 들러. 물은 내 물통 걸로 줄게.' : '덩굴이 또 기어 나오면 덫부터 놓을 거야.')];
-    case 'fork-pilgrim': return [{ speaker: '순례자', text: '하얀 샘까지는 아직 멀어요. 쉬엄쉬엄 가야지요.' }];
+    case 'fork-pilgrim': return [{ speaker: '순례자', portrait: 'fork-pilgrim', text: '하얀 샘까지는 아직 멀어요. 쉬엄쉬엄 가야지요.' }];
     case 'basque': {
       if (chapterThreeMainTwoDone(state)) {
         return [basque('검은 무리 소식은 아직이오. 오면 연못골 역참 상자로도 보내 두리다.'),

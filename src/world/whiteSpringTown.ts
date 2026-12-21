@@ -22,6 +22,8 @@ export const HOSPICE_GATEKEEPER_SPOT: Point = { x: 1880, y: 300 };
 export const TOWN_WELL: Point = { x: 1716, y: 1300 };
 /** 순례자 여관 문 앞 (여관 주인이 선다) */
 export const TOWN_INN_FRONT: Point = { x: 960, y: 1060 };
+/** 순례 용품점 문 앞 (용품점 장인이 선다) */
+export const TOWN_OUTFITTER_FRONT: Point = { x: 2500, y: 1060 };
 /** 순례자 여관 앞 화톳불 (쉬어 가는 자리, 연출이 그린다) */
 export const TOWN_INN_FIRE: Point = { x: 700, y: 1180 };
 /** 광장의 사제 자리 (단계 3부터: 먼저 성읍에 들어와 있다) */

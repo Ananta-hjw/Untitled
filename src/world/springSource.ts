@@ -63,6 +63,7 @@ export const SPRING_SOURCE: GameMap = {
     { key: 'shoal-toad', x: 500, y: 1900 }, { key: 'spring-snail', x: 3000, y: 1900 },
     { key: 'pondweed-creeper', x: 700, y: 560 }, { key: 'shoal-toad', x: 2800, y: 560 },
   ],
+  waterPuddles: true,
   exits: [
     { to: 'white-spring-hospice', zone: { left: 1580, top: 2180, right: 1850, bottom: 2250 }, arrive: { x: 2600, y: 300 },
       label: '▼ 하얀 샘 치유원', labelAt: { x: 1716, y: 2150 } },

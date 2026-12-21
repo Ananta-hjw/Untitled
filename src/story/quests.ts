@@ -1461,9 +1461,9 @@ export const QUESTS: QuestDef[] = [
       { label: '남동쪽 첫 갈림길까지 걷기', need: 1, event: 'talk', npc: 'fork-pilgrim', lines: [
         narrate('남동쪽 갈림길', '교단의 땅으로 꺾어 드는 첫 갈림길. 멀리 안개 낀 산맥 너머로 남동쪽 큰 길이 길게 이어진다.'),
         narrate('남동쪽 갈림길', '흰 꽃 장식을 단 순례자 하나가 이정표 곁에서 숨을 고르고 있다.'),
-        { speaker: '순례자', text: '저 고개를 몇 개 더 넘고 한참을 가야 하얀 샘이에요. 흰 꽃의 치유사님, 미렐 님이 계신 곳.' },
+        { speaker: '순례자', portrait: 'fork-pilgrim', text: '저 고개를 몇 개 더 넘고 한참을 가야 하얀 샘이에요. 흰 꽃의 치유사님, 미렐 님이 계신 곳.' },
         hero('미렐…'),
-        { speaker: '순례자', text: '연못골 일은 들었어요. 길 조심하세요. 어머니 아우레아의 은총이 함께하시길.' },
+        { speaker: '순례자', portrait: 'fork-pilgrim', text: '연못골 일은 들었어요. 길 조심하세요. 어머니 아우레아의 은총이 함께하시길.' },
       ] },
     ],
     rewardXp: 900, rewardGold: 350, rewardItems: [{ id: 'bronze-ingot', count: 1 }],

@@ -151,6 +151,14 @@ export class EconomyUi {
     ], '페른의 수레', '무엇을 볼까요?');
   }
 
+  /** 하얀 샘 성읍 순례 용품점: 여행 물품과 장비 강화·순례 장신구 가운데 고른다. */
+  openWhiteSpringShop(): void {
+    this.host.pick([
+      { label: '순례 물품', onPick: () => this.openItemPanel('shop', 'white-spring') },
+      { label: '장비 강화 · 순례 장신구', onPick: () => { this.openCharacterPanel('items', true, false, 'white-spring'); } },
+    ], '하얀 샘 순례 용품점', '무엇을 도와드릴까요?');
+  }
+
   // ------------------------------------------------------------ 가방·물품 상점
 
   onItemAction(action: PanelAction): void {

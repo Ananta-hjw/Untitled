@@ -186,7 +186,7 @@ const VISITORS: Partial<Record<RestPointId | 'ferry-night', { npc: string; speak
     '불 옆에 쓰러져 있더군. 누가 데려온 기척도 없었는데…',
     '또 불 곁에 와 있네. 자네는 묘하게 꼭 여기로 돌아오는군.',
   ] },
-  'white-spring-inn': { npc: 'white-spring-innkeeper', speaker: '여관 안주인', portrait: 'innkeeper-wife', asks: [
+  'white-spring-inn': { npc: 'white-spring-innkeeper', speaker: '여관 안주인', portrait: 'white-spring-innkeeper', asks: [
     '어머, 손님? 문 열리는 소리도 안 났는데 언제 방에 돌아오셨어요?',
     '또 잠잠히 앉아 계시네요. 비 맞은 것도 아닌데 얼굴이 하얗어요.',
   ] },

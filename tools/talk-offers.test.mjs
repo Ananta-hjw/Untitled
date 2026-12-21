@@ -50,6 +50,14 @@ test('4장의 치료소: 재너미 약방의 마그다는 약방 안의 평소 �
   assert.equal(talkOffer('npc-magda', 'jaeneomi-station', {}, undefined), undefined);
 });
 
+test('2장 약초 가게 할머니와 5장 수녀 원장도 치료를 권하고, 5장 용품점 장인은 상점·공방을 연다', () => {
+  assert.equal(talkOffer('npc-herbalist-elder', 'in-ferry-herbalist-shop', {}, undefined), undefined);
+  assert.deepEqual(talkOffer('npc-herbalist-elder', 'in-ferry-herbalist-shop', done('still-ferry'), undefined), { kind: 'heal', healer: 'herbalist' });
+  assert.equal(talkOffer('npc-lily-abbess', 'white-spring-hospice', {}, undefined), undefined);
+  assert.deepEqual(talkOffer('npc-lily-abbess', 'white-spring-hospice', done('lily-gate'), undefined), { kind: 'heal', healer: 'abbess' });
+  assert.deepEqual(talkOffer('npc-white-spring-outfitter', 'white-spring-town', done('lily-gate'), undefined), { kind: 'white-spring-shop' });
+});
+
 test('바깥 쉬는 곳은 그곳이 열린 뒤 평소 대화 뒤에 쉬어 가기를 권한다', () => {
   assert.equal(talkOffer('npc-dor', 'east-pass', {}, undefined), undefined);
   assert.deepEqual(talkOffer('npc-dor', 'east-pass', done('pass-shelter'), {}), { kind: 'rest', point: 'shelter' });

@@ -63,9 +63,22 @@ export const LILY_HERB_GARDEN: GameMap = {
   npcs: [],
   spawn: HERB_FROM_TOWN,
   enemies: [],
+  waterPuddles: true,
   exits: [
     { to: 'white-spring-town', zone: { left: 40, top: 1150, right: 110, bottom: 1450 }, arrive: { x: 3150, y: 1300 },
       label: '◀ 하얀 샘 성읍', labelAt: { x: 260, y: 1140 } },
   ],
-  interactables: [],
+  interactables: [
+    {
+      id: 'garden-faint-seal',
+      x: 2980,
+      y: 420,
+      radius: 110,
+      markerHeight: 100,
+      inspect: {
+        label: '희미한 문양의 옛 돌기둥',
+        text: '약초밭 북동쪽 끝의 오래된 돌기둥에 백합보다 더 낡은 문양이 새겨져 있다. 손을 대어 보아도 아무 반응이 없다. 언젠가 숨겨진 빛을 비출 수 있게 되면 달라질지도 모른다.',
+      },
+    },
+  ],
 };

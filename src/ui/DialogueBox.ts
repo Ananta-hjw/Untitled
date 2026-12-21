@@ -68,6 +68,7 @@ const FONT = 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
 import kayaPortrait from '../assets/characters/kaya/dialogue-768.webp?url';
 import odelPortrait from '../assets/characters/odel/dialogue-768.webp?url';
 import renPortrait from '../assets/characters/ren/dialogue-768.webp?url';
+import forkPilgrimPortrait from '../assets/characters/fork-pilgrim/dialogue-768.webp?url';
 
 import { FLOWER_LETTER_ART, preloadFlowerLetterArt } from '../world/flowerLetterArt';
 import tessaPortrait from '../assets/characters/tessa/dialogue-768.webp?url';
@@ -81,6 +82,7 @@ import hospicePatientSeatedPortrait from '../assets/characters/hospice-patient-s
 import lilyAbbessPortrait from '../assets/characters/lily-abbess/dialogue-768.webp?url';
 import lilyPriestPortrait from '../assets/characters/lily-priest/dialogue-768.webp?url';
 import whiteSpringInnkeeperPortrait from '../assets/characters/white-spring-innkeeper/dialogue-768.webp?url';
+import whiteSpringOutfitterPortrait from '../assets/characters/white-spring-outfitter/dialogue-768.webp?url';
 
 const WHITE_SPRING_PORTRAITS = {
   tessa: { key: 'portrait-tessa', url: tessaPortrait },
@@ -93,6 +95,7 @@ const WHITE_SPRING_PORTRAITS = {
   'lily-abbess': { key: 'portrait-lily-abbess', url: lilyAbbessPortrait },
   'lily-priest': { key: 'portrait-lily-priest', url: lilyPriestPortrait },
   'white-spring-innkeeper': { key: 'portrait-white-spring-innkeeper', url: whiteSpringInnkeeperPortrait },
+  'white-spring-outfitter': { key: 'portrait-white-spring-outfitter', url: whiteSpringOutfitterPortrait },
 } satisfies Record<ChapterFiveNpcId, { key: string; url: string }>;
 
 const PORTRAITS: Record<Portrait, { key: string; url: string }> = {
@@ -144,6 +147,7 @@ const PORTRAITS: Record<Portrait, { key: string; url: string }> = {
   kaya: { key: 'portrait-kaya', url: kayaPortrait },
   odel: { key: 'portrait-odel', url: odelPortrait },
   ren: { key: 'portrait-ren', url: renPortrait },
+  'fork-pilgrim': { key: 'portrait-fork-pilgrim', url: forkPilgrimPortrait },
   marta: { key: 'portrait-marta', url: martaPortrait },
   morgan: { key: 'portrait-morgan', url: morganPortrait },
   finn: { key: 'portrait-finn', url: finnPortrait },

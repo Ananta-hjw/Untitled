@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { DEPTH_UI, VIEW_HEIGHT } from '../config';
 import { MENU_COLOR, drawMenuCard, drawMenuFrame, menuButton, menuText, placeMenuButton } from './menuSkin';
 import {
-  DEFAULT_SETTINGS, SIZES, SIZE_LABEL, TIMINGS, TIMING_LABEL, sizeScale, justDodgeWindowMs, type Settings,
+  AUDIO_LABEL, AUDIO_LEVELS, DEFAULT_SETTINGS, SIZES, SIZE_LABEL, TIMINGS, TIMING_LABEL, sizeScale, justDodgeWindowMs, type Settings,
 } from './settingsData';
 
 const DEPTH = DEPTH_UI + 40;
@@ -117,6 +117,8 @@ export class PauseMenu {
       { key: 'buttonSize', label: '동작 버튼', description: '공격 · 회피 · 대화 버튼의 크기', values: SIZES, labels: SIZE_LABEL },
       { key: 'joystickSize', label: '이동 조이스틱', description: '왼손 이동 조작 영역의 크기', values: SIZES, labels: SIZE_LABEL },
       { key: 'justDodgeTiming', label: '저스트 회피', description: '저스트 회피가 인정되는 시간', values: TIMINGS, labels: TIMING_LABEL },
+      { key: 'bgmVolume', label: '배경음', description: '지역 · 보스전 배경음 크기', values: AUDIO_LEVELS, labels: AUDIO_LABEL },
+      { key: 'sfxVolume', label: '효과음', description: '전투 타격 · 패링 효과음 크기', values: AUDIO_LEVELS, labels: AUDIO_LABEL },
     ] as const;
     for (const { key, label, description, values, labels } of rowDefs) {
       this.rows.push({
@@ -235,12 +237,12 @@ export class PauseMenu {
     const hasPracticeEnd = !!this.options.practice?.active();
     const hasFooter = hasStress || this.options.canExit || hasPracticeEnd;
     const w = Math.min(width - 48, settings || practice || chapters ? 868 : exit ? 530 : 702);
-    const h = settings || practice || chapters ? 610 : exit ? 203 : hasFooter ? 344 : 272;
+    const h = settings ? 636 : practice || chapters ? 610 : exit ? 203 : hasFooter ? 344 : 272;
     const x = cx - w / 2, y = (VIEW_HEIGHT - h) / 2, right = x + w;
     const g = this.panel;
     drawMenuFrame(g, x, y, w, h);
-    this.title.setPosition(x + 30, y + 51).setText(settings ? '조작 설정' : practice ? '보스 연습 (디버그)' : chapters ? '지난 장' : exit ? '게임을 종료할까요?' : '일시정지');
-    g.lineStyle(1, 0x574737).lineBetween(x + 30, y + 86, right - 30, y + 86);
+    this.title.setPosition(x + 30, y + 46).setText(settings ? '조작 · 소리 설정' : practice ? '보스 연습 (디버그)' : chapters ? '지난 장' : exit ? '게임을 종료할까요?' : '일시정지');
+    g.lineStyle(1, 0x574737).lineBetween(x + 30, y + 78, right - 30, y + 78);
 
     if (exit) {
       this.backButton.setText('취소');
@@ -280,37 +282,44 @@ export class PauseMenu {
       return;
     }
 
-    this.help.setText('변경 즉시 저장').setOrigin(1, .5).setPosition(right - 30, y + 51);
+    this.help.setText('변경 즉시 저장').setOrigin(1, .5).setPosition(right - 30, y + 46);
     this.rows.forEach((row, index) => {
-      const cy = y + 141 + index * 91;
-      drawMenuCard(g, x + 24, cy - 38, w - 48, 76);
-      row.label.setPosition(x + 43, cy - 12);
-      row.description.setPosition(x + 43, cy + 16);
+      const cy = y + 118 + index * 68;
+      drawMenuCard(g, x + 24, cy - 30, w - 48, 60);
+      row.label.setFontSize('20px').setPosition(x + 42, cy - 10);
+      row.description.setFontSize('15px').setPosition(x + 42, cy + 13);
+      const isAudio = row.key === 'bgmVolume' || row.key === 'sfxVolume';
+      const labels = (isAudio ? AUDIO_LABEL : row.key === 'justDodgeTiming' ? TIMING_LABEL : SIZE_LABEL) as Record<string, string>;
+      const count = row.choices.length;
+      const btnW = isAudio ? 84 : 106;
+      const step = isAudio ? 92 : 115;
+      const anchor = isAudio ? right - 74 : right - 91;
       row.choices.forEach((choice, order) => {
         const selected = this.settings[row.key] === choice.value;
-        const label = ((row.key === 'justDodgeTiming' ? TIMING_LABEL : SIZE_LABEL) as Record<string, string>)[choice.value];
-        choice.button.setText(selected ? `✓ ${label}` : label);
-        placeMenuButton(g, choice.button, right - 91 - (2 - order) * 115, cy, 106, 48, selected ? 'selected' : 'quiet');
+        const label = labels[choice.value];
+        choice.button.setFontSize(isAudio ? '16px' : '18px').setText(selected ? `✓ ${label}` : label);
+        placeMenuButton(g, choice.button, anchor - (count - 1 - order) * step, cy, btnW, 42, selected ? 'selected' : 'quiet');
       });
     });
-    const previewY = y + 448;
-    drawMenuCard(g, x + 24, previewY - 42, w - 48, 84);
+    const previewY = y + 480;
+    drawMenuCard(g, x + 24, previewY - 34, w - 48, 68);
     const a = sizeScale(this.settings.buttonSize), j = sizeScale(this.settings.joystickSize);
-    this.preview.clear().lineStyle(2, 0xdab87a).strokeCircle(x + 73, previewY, 19 * a)
-      .lineStyle(2, 0xaeb2a0).strokeCircle(x + 144, previewY, 25 * j)
-      .fillStyle(0xaeb2a0, .75).fillCircle(x + 144, previewY, 8 * j);
+    this.preview.clear().lineStyle(2, 0xdab87a).strokeCircle(x + 68, previewY, 17 * a)
+      .lineStyle(2, 0xaeb2a0).strokeCircle(x + 134, previewY, 22 * j)
+      .fillStyle(0xaeb2a0, .75).fillCircle(x + 134, previewY, 7 * j);
     const timing = this.settings.justDodgeTiming;
-    this.previewLabel.setPosition(x + 193, previewY).setText(
-      `동작 버튼 ${Math.round(a * 100)}%  ·  이동 ${Math.round(j * 100)}%\n회피 판정 ${justDodgeWindowMs(timing)}ms  ·  ${TIMING_LABEL[timing]}`);
+    this.previewLabel.setPosition(x + 182, previewY).setText(
+      `동작 ${Math.round(a * 100)}% · 이동 ${Math.round(j * 100)}% · 회피 ${justDodgeWindowMs(timing)}ms (${TIMING_LABEL[timing]})\n배경음 ${AUDIO_LABEL[this.settings.bgmVolume]} · 효과음 ${AUDIO_LABEL[this.settings.sfxVolume]}`);
     this.backButton.setOrigin(.5).setText('완료');
+    const footerY = y + 576;
     if (this.options.practice) {
-      this.genre.setPosition(cx, y + 51);
-      placeMenuButton(g, this.practiceButton, cx, y + 552, 214, 54, 'quiet');
+      this.genre.setPosition(cx, y + 46);
+      placeMenuButton(g, this.practiceButton, cx, footerY, 214, 52, 'quiet');
     } else {
-      this.genre.setPosition(cx, y + 552);
+      this.genre.setPosition(cx, footerY);
     }
-    placeMenuButton(g, this.resetButton, x + 114, y + 552, 176, 54);
-    placeMenuButton(g, this.backButton, right - 123, y + 552, 196, 54, 'primary');
+    placeMenuButton(g, this.resetButton, x + 114, footerY, 176, 52);
+    placeMenuButton(g, this.backButton, right - 123, footerY, 196, 52, 'primary');
   }
 
   /** 지난 장 목록: 시작 카드를 본 장을 두 줄로 놓는다. 누르면 그 장의 카드를 다시 튼다. */
