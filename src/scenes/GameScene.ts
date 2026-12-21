@@ -14,7 +14,7 @@ import { MistWeaverClones, preloadMistWeaverClones } from '../combat/MistWeaverC
 import { MistWeaverEffects, preloadMistWeaverEffects } from '../combat/MistWeaverEffects';
 import { FogApparition, placePreviewBell, preloadFogEncounter, SHRINE_BELL_SPOT, SIA_APPARITION_SPOT } from '../story/fogApparition';
 import { ASH_SLOW, MONSTERS, WATER_PUDDLE, enemyHitReaches, hitParryKind, isCharger, monsterDamageTaken, shellBlocks, type EnemyHit, type EnemyKey } from '../combat/monsterTypes';
-import { ABSORB, ABSORB_LOOK, NO_ABSORB, absorbDamageScale, absorbReach, breakFinisherDamageScale, counterDamageScale, delayedSeverRatio, elementReady, flashMode, freeFlashDamageScale, freeIaidoDamageScale, iaidoFlashDamageScale, isIaidoReady, waterMobilityActive, type AbsorbState } from '../combat/absorb';
+import { ABSORB, ABSORB_LOOK, NO_ABSORB, absorbDamageScale, absorbReach, breakFinisherDamageScale, counterDamageScale, delayedSeverRatio, elementReady, flashMode, freeFlashDamageScale, freeIaidoDamageScale, iaidoFlashDamageScale, waterMobilityActive, type AbsorbState } from '../combat/absorb';
 import { STAGGER, staggerDamageMultiplier, staggerStunRatio } from '../combat/stagger';
 import { strikeReaches } from '../combat/justDodge';
 import { strikeOutcome } from '../combat/strikeOutcome';
@@ -1845,13 +1845,8 @@ export class GameScene extends Phaser.Scene {
       get combatSpot() { return scene.mistWeaver && scene.interactables.includes(SHRINE_BELL_SPOT) ? SHRINE_BELL_SPOT : undefined; },
       get people() { return scene.npcs; },
       showButton: (visible) => this.attackButton.setVisible(visible),
-      // 기절한 적이 사거리 안에 있으면 7단은 「발도」(황금 전격), 0~6단은 「일섬」(금빛)으로 버튼이 바뀐다.
-      setPrimary: (action, label) => {
-        const breakReady = action === 'attack' && !!this.findBreakFinisherTarget();
-        const iaidoReady = breakReady && isIaidoReady(this.absorbSystem.active);
-        this.setPrimaryAction(action, iaidoReady ? '발도' : breakReady ? '일섬' : label);
-        this.attackButton.setHighlight(breakReady, iaidoReady ? 0xffe44a : 0xffd25a);
-      },
+      // 일섬·발도는 전용 버튼에서만 나가므로, 공격 버튼은 기절한 적 앞에서도 평소 공격 그대로다.
+      setPrimary: (action, label) => this.setPrimaryAction(action, label),
       hideMarker: () => this.hideTalkMarker(),
       showMarker: (target, text, badge) => {
         const marker = this.talkMarker;
@@ -3018,18 +3013,12 @@ export class GameScene extends Phaser.Scene {
   private startAttack(time: number, inputX: number, inputY = 0): void {
     const player = this.player;
     const counterOpen = time <= this.heroAttack.counterUntil;
-    const breakTarget = this.findBreakFinisherTarget();
-    // 기절한 적이 사거리 안에 있고 7단 흡수 상태면 전용 뇌광 발도를 최우선으로 발동한다.
-    if (breakTarget && isIaidoReady(this.absorbSystem.active) && !this.iaidoFlash) {
-      this.beginIaidoFlash(time, breakTarget);
-      return;
-    }
-    const dashReady = !counterOpen && !breakTarget && isDashStrikeWindow(time, this.dodge.lastEndedAt);
+    // 기절한 적이 곁에 있어도 공격 버튼은 평소 콤보를 친다. 브레이크 일섬과 뇌광 발도는 전용 버튼(syncFlashButton)에서만 나간다.
+    const dashReady = !counterOpen && isDashStrikeWindow(time, this.dodge.lastEndedAt);
     const start = this.heroAttack.begin(time, isParryRiposteActive(time, this.guard.parryRiposteUntil), {
       dash: dashReady,
-      breakFinisher: !!breakTarget,
     });
-    const { stage, counter, riposte, dash, breakFinisher } = start;
+    const { stage, counter, riposte, dash } = start;
     if (dash) this.dodge.consumeDashStrike();
     this.guard.onSwing();
     this.moveVel.vx = 0;
@@ -3040,17 +3029,16 @@ export class GameScene extends Phaser.Scene {
     const hero = player.sprite;
     if (!(hero instanceof HeroSprite)) return;
     // 방향 고르기(입력 > 방금 패링·회피한 적·브레이크 대상 > 안개 실에 붙잡힌 대상 > 가장 가까운 적)는 순수 aimAttack이 한다.
-    const target = breakFinisher ? breakTarget : this.counterTarget;
+    const target = this.counterTarget;
     const held = this.mistThreads?.target;
     const touchable = this.enemies.filter((e) => e.character.alive && !e.untouchable);
-    const rushMode = counter || !!breakFinisher;
     const aim = aimAttack({
       hero: player,
       look: hero.lookDirection,
       side: player.facing,
-      input: breakFinisher ? { x: 0, y: 0 } : { x: inputX, y: inputY },
-      counter: rushMode,
-      counterTarget: rushMode && target && target.character.alive && !target.untouchable ? target.character : undefined,
+      input: { x: inputX, y: inputY },
+      counter,
+      counterTarget: counter && target && target.character.alive && !target.untouchable ? target.character : undefined,
       held: held && held !== player ? held : undefined,
       aimable: touchable.filter((e) => e !== this.mistWeaver?.caster && e !== this.holdoutCaster).map((e) => e.character),
       rushable: touchable.map((e) => e.character),
@@ -3065,11 +3053,7 @@ export class GameScene extends Phaser.Scene {
     this.camLeadDir = { x: direction.x, y: direction.y };
     this.camLeadAt = time;
     const swingPitch = this.currentPitchRatio(stage);
-    if (breakFinisher) {
-      this.combatAudio.playSwing(stage, true, this.resonating, swingPitch);
-      this.impacts.dust(player.x, player.y, 9, time, 65);
-      this.effects.spawnGhost(hero, player.x, player.y, player.y - 1, time, 0xff9a5c, 0.52);
-    } else if (counter) {
+    if (counter) {
       this.combatAudio.playSwing(stage, true, this.resonating, swingPitch);
       this.impacts.dust(player.x, player.y, 7, time, 55);
       this.effects.spawnGhost(hero, player.x, player.y, player.y - 1, time, 0x7ee0ff, 0.45);
@@ -3085,11 +3069,9 @@ export class GameScene extends Phaser.Scene {
     }
     this.heroAttack.startLunge(time, start, direction, lungeDistance);
     // 칼에 담긴 힘(피격·불완전 막기 전까지 유지)만큼 일반 칼질이 세진다.
-    // 기절 적 대상 브레이크 일섬은 시동 중 끊기지 않게 짧은 무적을 주고, 실제로 명중한 순간에 흡수 단수를 0단으로 소모한다.
     const absorbed = this.absorbSystem.active;
-    if (breakFinisher) player.invulnerableUntil = Math.max(player.invulnerableUntil, time + 260);
     if (absorbed && elementReady(absorbed)) this.effects.spawnGhost(hero, player.x, player.y, player.y - 1, time, ABSORB_LOOK[absorbed.element].color, 0.4);
-    this.attackTrace = { startedAt: time, stage, direction, previous: hero.getBlade(), elapsed: 0, hit: new Set(), counter, riposte, dash, breakFinisher, breakTarget, absorb: absorbed };
+    this.attackTrace = { startedAt: time, stage, direction, previous: hero.getBlade(), elapsed: 0, hit: new Set(), counter, riposte, dash, absorb: absorbed };
   }
 
   /** 전진 진행도의 차이를 적용해 프레임 속도와 관계없이 같은 거리를 이동한다. */

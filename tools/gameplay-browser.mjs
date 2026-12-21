@@ -3918,7 +3918,7 @@ test('보스전 결계: 경고와 함께 병사들이 물러나고 선명한 타
   assert.equal(result.exitRestored, true, '보스를 쓰러뜨리면 출구가 다시 열린다');
 });
 
-test('보스 이름 카드와 결정타: 등장 때 칭호 카드, 기절하면 공격 버튼이 결정타가 되고 컷인, 쓰러뜨리면 느린 화면 속 격파 카드', async () => {
+test('보스 이름 카드와 결정타: 등장 때 칭호 카드, 기절하면 전용 버튼으로만 일섬이 나가고, 쓰러뜨리면 느린 화면 속 격파 카드', async () => {
   await load('village-north');
   await evaluate(`(() => { const s = window.__game.scene.getScene('game');
     s.quests = { 'festival-eve': { status: 'done', count: 1 }, 'village-raid': { status: 'active', count: 6, step: 4 } }; s.saveQuests(); return true; })()`);
@@ -3934,23 +3934,32 @@ test('보스 이름 카드와 결정타: 등장 때 칭호 카드, 기절하면 
     const title = { kind: hud.cinematic, top: hud.cardTop.text, rank: hud.cardRank.text, name: hud.cardName.text, visible: hud.cardName.visible };
     step(Math.ceil(3000 / 16));
     const titleGone = hud.cinematic === undefined && !hud.cardName.visible;
-    // 보스를 기절시키고 바로 앞에 선다: 공격 버튼이 결정타가 된다.
+    // 보스를 기절시키고 바로 앞에 선다: 공격 버튼은 평소 공격 그대로이고, 전용 버튼만 「일섬」으로 켜진다.
     const boss = s.boss, c = boss.character;
     p.invulnerableUntil = Infinity;
     boss.applyStaggerAmount(s.now, 99);
-    p.placeAt(c.x - 90, c.y);
+    // 결계 안에서 보스 곁의 걸을 수 있는 자리에 선다.
+    const near = () => {
+      for (const [dx, dy] of [[-90, 0], [90, 0], [0, 60], [0, -60], [-70, 40], [70, 40], [-70, -40], [70, -40]]) {
+        if (s.walkArea.contains(c.x + dx, c.y + dy)) { p.placeAt(c.x + dx, c.y + dy); return; }
+      }
+    };
+    near();
     s.updateInteraction();
+    s.syncFlashButton(s.now);
     const label = s.attackButton.text.text;
-    const previousCallout = s.hud.calloutActive;
+    const flash = { label: s.flashButton.text.text, enabled: s.flashButton.enabled };
+    // 공격 버튼으로 치면 평소 콤보가 나가고, 기절 처형 기회는 남는다.
     s.startAttack(s.now, 1, 0);
-    let cutIn = false;
-    for (let i = 0; i < 40 && !cutIn; i++) { step(); cutIn = hud.cinematic === 'cut-in'; }
-    const callout = s.hud.calloutActive;
-    const seal = s.children.list.find(o => o.visible && o.texture?.key === 'fx-seal-cross');
-    const impactSeal = !!seal && seal.scrollFactorX === 1
-      && Math.abs(seal.x - c.x) < 60 && Math.abs(seal.y - c.y) < boss.stats.height;
-    for (let i = 0; i < 30 && !hud.letterbox.visible && hud.cinematic === 'cut-in'; i++) step();
-    const barsOnly = hud.letterbox.visible && !hud.cardLines.visible;
+    const plainSwing = { breakFinisher: !!s.attackTrace?.breakFinisher, stillExecutable: boss.canBreakExecute };
+    step(40);
+    near();
+    const hpBefore = c.hp;
+    // 전용 버튼(관통 일섬)으로 쳐야 기절 처형이 들어간다.
+    s.flashButton.pressed = true;
+    step();
+    step(30);
+    const executed = { consumed: !boss.canBreakExecute, damaged: c.hp < hpBefore, cinematic: hud.cinematic };
     // 쓰러뜨리면 「격파」와 이름·칭호, 그리고 긴 느린 화면.
     c.hp = 1; c.hurt(1); s.resolveEnemyHit(boss, true, 1, 0, 0);
     const finale = { kind: hud.cinematic, top: hud.cardTop.text, line: hud.cardLine.text, slow: s.timeFeel.slowOutLeft };
@@ -3959,16 +3968,17 @@ test('보스 이름 카드와 결정타: 등장 때 칭호 카드, 기절하면 
     step(Math.ceil(6000 / 16));
     const finaleGone = hud.cinematic === undefined && !hud.letterbox.visible;
     __saves.removeItem('untitled-rpg.quests');
-    return { warnText, title, titleGone, label, cutIn, newCallout: !!callout && callout !== previousCallout, impactSeal, barsOnly, finale, finaleGone };
+    return { warnText, title, titleGone, label, flash, plainSwing, executed, finale, finaleGone };
   })()`);
   assert.equal(result.warnText, '부식의 집행자 — 등불을 끄러 온 습격의 선두', '경고 띠에도 칭호가 나온다');
   assert.deepEqual(result.title, { kind: 'title', top: '등불을 끄러 온 습격의 선두', rank: '중급 · 정예', name: '부식의 집행자', visible: true });
   assert.equal(result.titleGone, true, '이름 카드는 잠시 뒤 사라진다');
-  assert.equal(result.label, '일섬', '기절한 보스가 가까우면 공격 버튼이 일섬이 된다');
-  assert.equal(result.cutIn, true, '보스에게 일섬이 들어가면 컷인이 뜬다');
-  assert.equal(result.newCallout, false, '일섬의 컷인에는 별도 문구를 띄우지 않는다');
-  assert.equal(result.impactSeal, true, '기존 검광 인장이 타격 지점에 나타난다');
-  assert.equal(result.barsOnly, true, '컷인에 화면 전체를 가르는 선이 없다');
+  assert.equal(result.label, '공격', '기절한 보스가 가까워도 공격 버튼은 평소 공격이다');
+  assert.deepEqual(result.flash, { label: '일섬', enabled: true }, '전용 버튼이 「일섬」으로 켜진다');
+  assert.deepEqual(result.plainSwing, { breakFinisher: false, stillExecutable: true }, '공격 버튼은 기절 처형을 쓰지 않는다');
+  assert.equal(result.executed.consumed, true, `전용 버튼으로 기절 처형이 들어간다 ${JSON.stringify(result.executed)}`);
+  assert.equal(result.executed.damaged, true, '전용 버튼의 일섬이 보스에게 들어간다');
+  assert.notEqual(result.executed.cinematic, 'cut-in', '결정타에는 위아래 띠 컷인이 없다');
   assert.equal(result.finale.kind, 'finale');
   assert.equal(result.finale.top, '격 파');
   assert.equal(result.finale.line, '등불을 끄러 온 습격의 선두', '마무리 카드에는 대사 없이 칭호만');
