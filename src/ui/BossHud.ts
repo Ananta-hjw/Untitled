@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { DEPTH_UI, VIEW_HEIGHT } from '../config';
 import { BOSS, type BossPhase } from '../combat/bossPattern';
 import {
-  BOSS_CARD, BOSS_FINALE, BREAK_CUT_IN, DEFAULT_BOSS_EPITHET, bossRankLabel, cardAlpha, letterboxAmount, type BossRank, type BossTitle,
+  BOSS_CARD, BOSS_FINALE, DEFAULT_BOSS_EPITHET, bossRankLabel, cardAlpha, letterboxAmount, type BossRank, type BossTitle,
 } from '../combat/bossTitles';
 
 const FONT = 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
@@ -50,8 +50,6 @@ export class BossHud {
   private readonly cardLine: Phaser.GameObjects.Text;
   /** 지금 떠 있는 이름 카드 (등장 또는 쓰러뜨림), 시작 시각은 게임 시계 */
   private card?: { kind: 'title' | 'finale'; start: number; theme: BossCardTheme };
-  /** 보스에게 결정타가 들어간 시각 (게임 시계) */
-  private cutInStart?: number;
   private width = 0;
   private warnStart?: number;
   private warningTheme = THEMES.neutral;
@@ -96,9 +94,9 @@ export class BossHud {
     this.layout(scene.scale.gameSize.width);
   }
 
-  /** 이름 카드나 결정타 컷인이 떠 있다 (화면 테스트가 읽는다) */
-  get cinematic(): 'title' | 'finale' | 'cut-in' | undefined {
-    return this.card?.kind ?? (this.cutInStart !== undefined ? 'cut-in' : undefined);
+  /** 이름 카드가 떠 있다 (화면 테스트가 읽는다) */
+  get cinematic(): 'title' | 'finale' | undefined {
+    return this.card?.kind;
   }
 
   /** 등급과 개체 구분, 이름, 칭호 순서로 표시한다. */
@@ -114,7 +112,6 @@ export class BossHud {
 
   /** 보스를 쓰러뜨렸다: 위아래 띠가 들어오고 「격파」와 이름, 그 아래 칭호를 띄운다. */
   showFinale(name: string, title: BossTitle, now: number): void {
-    this.cutInStart = undefined;
     const theme = cardTheme(title);
     this.card = { kind: 'finale', start: now, theme };
     this.cardRank.setText('');
@@ -124,31 +121,15 @@ export class BossHud {
     this.update(now);
   }
 
-  /** 보스에게 결정타(브레이크 일섬)가 들어갔다: 짧게 위아래 띠가 들어온다. 타격은 월드에서 그린다. */
-  showBreakCutIn(now: number): void {
-    if (this.card?.kind === 'finale') return;
-    this.cutInStart = now;
-    this.update(now);
-  }
-
-  /** 매 프레임 (게임 시계): 이름 카드·컷인을 그리고, 끝나면 거둔다. 일시정지 중에는 멈춰 있다. */
+  /** 매 프레임 (게임 시계): 이름 카드를 그리고, 끝나면 거둔다. 일시정지 중에는 멈춰 있다. */
   update(now: number): void {
-    if (this.cutInStart === undefined && !this.card && !this.letterbox.visible && !this.cardLines.visible) return;
+    if (!this.card && !this.letterbox.visible && !this.cardLines.visible) return;
     const w = this.width;
     this.cardLines.clear();
     const box = this.letterbox.clear();
     let bars = 0;
     let barRatio = 0;
     let drew = false;
-
-    if (this.cutInStart !== undefined) {
-      const t = now - this.cutInStart;
-      if (t >= BREAK_CUT_IN.ms) this.cutInStart = undefined;
-      else {
-        bars = letterboxAmount(t, BREAK_CUT_IN.ms, BREAK_CUT_IN.slideMs);
-        barRatio = BREAK_CUT_IN.barRatio;
-      }
-    }
 
     const card = this.card;
     if (card) {
@@ -161,8 +142,8 @@ export class BossHud {
           ? cardAlpha(t, total, BOSS_FINALE.fadeInMs, BOSS_FINALE.fadeOutMs)
           : cardAlpha(t, total, BOSS_CARD.fadeInMs, BOSS_CARD.fadeOutMs);
         if (finale) {
-          bars = Math.max(bars, letterboxAmount(t, total, BOSS_FINALE.slideMs));
-          barRatio = Math.max(barRatio, BOSS_FINALE.barRatio);
+          bars = letterboxAmount(t, total, BOSS_FINALE.slideMs);
+          barRatio = BOSS_FINALE.barRatio;
         }
         const rise = (1 - Math.min(1, t / (finale ? BOSS_FINALE.fadeInMs : BOSS_CARD.fadeInMs))) ** 3 * 15;
         this.drawNameCard(card.theme, finale, CARD_Y + rise, alpha);
@@ -216,9 +197,8 @@ export class BossHud {
     g.lineStyle(1, 0xffe3b9, .12 * alpha).lineBetween(l + 19, b - 5, r - 19, b - 5);
   }
 
-  /** 이름 카드와 컷인을 모두 거둔다 (장면을 떠날 때) */
+  /** 이름 카드와 위아래 띠를 모두 거둔다 (장면을 떠날 때) */
   hideCinematic(): void {
-    this.cutInStart = undefined;
     this.hideCard();
     this.cardLines.clear().setVisible(false);
     this.letterbox.clear().setVisible(false);

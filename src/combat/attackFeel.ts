@@ -7,24 +7,22 @@ import type { StrikeHitKind } from './hitFeel.ts';
  * Phaser를 쓰지 않는 순수 모듈이라 tools/attack-feel.test.mjs가 직접 불러 검사한다.
  */
 
-export type TrailStyle = 'stage1' | 'stage2' | 'finisher' | 'counter' | 'resonance' | 'riposte' | 'dash' | 'breakFinisher';
+export type TrailStyle = 'stage1' | 'stage2' | 'finisher' | 'counter' | 'resonance' | 'riposte' | 'dash';
 
 export interface HitComboState {
   count: number;
   lastAt: number;
 }
 
-/** 콤보 단계·반격·브레이크 일섬·발도 반격·대시 공격·공명 상태에 따라 검기 색과 질감을 결정한다. */
+/** 콤보 단계·반격·발도 반격·대시 공격·공명 상태에 따라 검기 색과 질감을 결정한다. */
 export function attackTrailStyle(
   stage: number,
   counter: boolean,
   resonating: boolean,
   riposte = false,
   dash = false,
-  breakFinisher = false,
 ): TrailStyle {
   if (counter) return 'counter';
-  if (breakFinisher) return 'breakFinisher';
   if (riposte) return 'riposte';
   if (dash) return 'dash';
   if (resonating) return 'resonance';

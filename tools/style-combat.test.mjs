@@ -96,7 +96,7 @@ test('대시 공격 창과 회피 끝자락 캔슬, 브레이크 일섬 우선�
   dodge.consumeDashStrike();
   assert.equal(isDashStrikeWindow(1264, dodge.lastEndedAt), false);
 
-  // 공격 우선순위: breakFinisher > counter > riposte > dash > normal
+  // 공격 우선순위: counter > riposte > dash > normal
   const attack = new HeroAttack();
   const dashStart = attack.begin(2000, false, { dash: true });
   assert.equal(dashStart.dash, true);
@@ -106,24 +106,7 @@ test('대시 공격 창과 회피 끝자락 캔슬, 브레이크 일섬 우선�
     lungeDistanceFor(dashStart, undefined),
     PLAYER.combo[0].lungeDistance + STYLE_COMBAT.dashStrikeLungeBonus,
   );
-  assert.equal(attackTrailStyle(0, false, false, false, true, false), 'dash');
-
-  // 저스트 회피 반격 창이 열려 있어도 기절 처형(브레이크 일섬)이 최우선 발동하고 반격 창도 함께 비운다.
-  attack.openCounter(2400);
-  const breakStart = attack.begin(2500, true, { dash: true, breakFinisher: true });
-  assert.equal(breakStart.breakFinisher, true);
-  assert.equal(breakStart.counter, false);
-  assert.equal(attack.counterUntil, 0);
-  assert.equal(breakStart.riposte, false);
-  assert.equal(breakStart.stage, PLAYER.combo.length - 1);
-  assert.equal(attack.comboStage, 0);
-  assert.equal(attackTrailStyle(2, false, true, false, false, true), 'breakFinisher');
-  assert.ok(lungeDistanceFor(breakStart, 180) > PLAYER.combo[2].lungeDistance);
-
-  // 전진 중 잔상 종류가 대시/브레이크 일섬에 맞게 선택된다.
-  attack.startLunge(2500, breakStart, { x: 1, y: 0 }, 100);
-  const breakStep = attack.stepLunge(2500 + PLAYER.combo[2].lungeStartMs + 30, true);
-  assert.equal(breakStep?.ghost, 'breakFinisher');
+  assert.equal(attackTrailStyle(0, false, false, false, true), 'dash');
 });
 
 test('타격 음정 상승(피치 에스컬레이션)은 콤보·연타·스타일 랭크에 따라 부드럽게 오르고 상한을 넘지 않는다', () => {

@@ -78,15 +78,6 @@ export const BOSS_CARD = {
   fadeOutMs: 600,
 } as const;
 
-/** 보스에게 브레이크 일섬(결정타)이 들어갈 때의 짧은 컷인 */
-export const BREAK_CUT_IN = {
-  ms: 720,
-  /** 위아래 검은 띠가 밀려 들어오고 나가는 시간 */
-  slideMs: 110,
-  /** 띠 높이 (화면 높이에 대한 비율) */
-  barRatio: 0.075,
-} as const;
-
 /** 보스를 쓰러뜨렸을 때의 마무리: 느린 화면, 위아래 띠, 「격파」와 이름, 칭호 */
 export const BOSS_FINALE = {
   ms: 3600,

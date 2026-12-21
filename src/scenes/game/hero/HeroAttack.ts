@@ -12,24 +12,22 @@ export interface AttackLunge {
   distance: number;
   counter: boolean;
   dash?: boolean;
-  breakFinisher?: boolean;
   nextGhostAt: number;
 }
 
-/** 이번 공격이 어떤 칼질인지: 콤보 단계, 저스트 회피 뒤 일섬(counter), 정밀 패링 뒤 발도(riposte), 대시 공격(dash), 브레이크 일섬(breakFinisher) */
+/** 이번 공격이 어떤 칼질인지: 콤보 단계, 저스트 회피 뒤 일섬(counter), 정밀 패링 뒤 발도(riposte), 대시 공격(dash) */
 export interface AttackStart {
   stage: number;
   counter: boolean;
   riposte: boolean;
   dash?: boolean;
-  breakFinisher?: boolean;
 }
 
 /** 전진 한 걸음: 몸 간격·벽을 보기 전의 이동량과, 남길 잔상 */
 export interface LungeStep {
   moveX: number;
   moveY: number;
-  ghost?: 'counter' | 'finisher' | 'dash' | 'breakFinisher';
+  ghost?: 'counter' | 'finisher' | 'dash';
 }
 
 interface Spot {
@@ -129,10 +127,9 @@ export function aimAttack(aim: AimInput): Aim {
   return { facing, direction, targetDist };
 }
 
-/** 이번 칼질의 전진 거리: 반격/브레이크 일섬은 목표 앞까지, 발도 반격·대시 공격은 추가 전진 */
+/** 이번 칼질의 전진 거리: 반격 일섬은 목표 앞까지, 발도 반격·대시 공격은 추가 전진 */
 export function lungeDistanceFor(start: AttackStart, targetDist: number | undefined): number {
-  const rush = start.counter || !!start.breakFinisher;
-  return counterLungeDistance(PLAYER.combo[start.stage].lungeDistance, targetDist, rush)
+  return counterLungeDistance(PLAYER.combo[start.stage].lungeDistance, targetDist, start.counter)
     + (start.riposte ? BLOCK.riposteLungeBonus : 0)
     + (start.dash ? STYLE_COMBAT.dashStrikeLungeBonus : 0);
 }
@@ -162,23 +159,22 @@ export class HeroAttack {
   }
 
   /**
-   * 칼질을 시작한다. 우선순위: 태세 붕괴 브레이크 일섬 > 저스트 회피 반격 일섬 > 패링 발도 반격 > 대시 공격 > 일반 콤보.
+   * 칼질을 시작한다. 우선순위: 저스트 회피 반격 일섬 > 패링 발도 반격 > 대시 공격 > 일반 콤보.
    */
-  begin(time: number, riposteActive: boolean, opts?: { dash?: boolean; breakFinisher?: boolean }): AttackStart {
-    const breakFinisher = !!opts?.breakFinisher;
-    const counter = !breakFinisher && time <= this.counterUntil;
-    if (counter || breakFinisher) this.counterUntil = 0;
-    const riposte = !counter && !breakFinisher && riposteActive;
-    const dash = !counter && !breakFinisher && !riposte && !!opts?.dash;
+  begin(time: number, riposteActive: boolean, opts?: { dash?: boolean }): AttackStart {
+    const counter = time <= this.counterUntil;
+    if (counter) this.counterUntil = 0;
+    const riposte = !counter && riposteActive;
+    const dash = !counter && !riposte && !!opts?.dash;
     if (time > this.comboExpiresAt || riposte || dash) this.comboStage = 0;
     const last = PLAYER.combo.length - 1;
-    const stage = (counter || breakFinisher) ? last : (riposte || dash) ? 0 : this.comboStage;
+    const stage = counter ? last : (riposte || dash) ? 0 : this.comboStage;
     this.startedAt = time;
     this.stageActive = stage;
     this.nextAttackAt = time + PLAYER.combo[stage].intervalMs;
     this.comboExpiresAt = this.nextAttackAt + PLAYER.comboWindowMs;
-    this.comboStage = (counter || breakFinisher) ? 0 : (stage + 1) % PLAYER.combo.length;
-    return { stage, counter, riposte, ...(dash ? { dash: true } : {}), ...(breakFinisher ? { breakFinisher: true } : {}) };
+    this.comboStage = counter ? 0 : (stage + 1) % PLAYER.combo.length;
+    return { stage, counter, riposte, ...(dash ? { dash: true } : {}) };
   }
 
   /** 저스트 회피가 일섬 기한을 연다 */
@@ -218,7 +214,6 @@ export class HeroAttack {
       distance,
       counter: start.counter,
       dash: start.dash,
-      breakFinisher: start.breakFinisher,
       nextGhostAt: time + 24,
     };
     return this.lunge;
@@ -237,10 +232,7 @@ export class HeroAttack {
     lunge.progress = progress;
     const step: LungeStep = { moveX: distance * lunge.direction.x, moveY: distance * lunge.direction.y * VERTICAL_SPEED_RATIO };
     if (progress > 0.05 && progress < 0.95 && time >= lunge.nextGhostAt && canGhost) {
-      if (lunge.breakFinisher) {
-        lunge.nextGhostAt = time + 22;
-        step.ghost = 'breakFinisher';
-      } else if (lunge.counter) {
+      if (lunge.counter) {
         lunge.nextGhostAt = time + 26;
         step.ghost = 'counter';
       } else if (lunge.dash) {

@@ -336,23 +336,6 @@ export class CombatAudio {
     this.playTone(ctx, now, 'sine', 340, 140, 0.075, 0.11);
   }
 
-  /** 태세 붕괴 브레이크 일섬(처형 일격): 묵직한 저음 붕괴 + 예리한 일섬 발도음 + 진홍-황금 공명 */
-  playBreakFinisher(): void {
-    this.vibrate([22, 24, 48]);
-    const ctx = this.readyContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    // 1) 예리한 고속 발도 강철 절단음
-    this.playNoise(ctx, now, 0.055, 4200, 'highpass', 0.85, 0.30);
-    this.playNoise(ctx, now + 0.015, 0.09, 1750, 'bandpass', 1.1, 0.22);
-    // 2) 깊은 서브 베이스 충격
-    this.playTone(ctx, now, 'sine', 138, 30, 0.28, 0.40);
-    // 3) 건조한 비화성 금속 칼날 울림(방울 화음 대신 쇠가 울리는 배음)
-    this.playTone(ctx, now + 0.008, 'sawtooth', 1480, 1180, 0.16, 0.07);
-    this.playTone(ctx, now + 0.016, 'triangle', 2217, 1980, 0.30, 0.11);
-    this.playTone(ctx, now + 0.028, 'triangle', 3390, 3120, 0.24, 0.065);
-  }
-
   /** 공명 각성 시전: 묵직한 기운 방출 + 상승 황금 화음 */
   playResonanceActivate(): void {
     this.vibrate([16, 20, 32]);

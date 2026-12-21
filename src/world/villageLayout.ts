@@ -123,10 +123,13 @@ export type WhiteSpringPropId = 'white-spring-infirmary' | 'white-spring-bed' | 
   | 'white-spring-privacy-screen' | 'white-spring-bedside-table';
 export type FoundryPropId = 'collapsed-kiln' | 'song-wall' | 'mold-1' | 'mold-2' | 'mold-3' | 'ford-beast-tracks' | 'sia-thread-rock';
 
+/** 로웬 북쪽 마을(시온 집 뒤편)의 오래된 첫 우물 텍스처 이름 */
+export const ROWEN_FIRST_WELL_TEXTURE = 'rowen-first-well';
+
 export interface VillageProp {
   frame: 'oak' | 'pine' | 'boulders' | 'shrub' | 'rock' | 'flowers' | 'sign' | 'stump' | 'dead-tree' | 'cliff-straight' | 'cliff-corner' | 'stone-shelter'
     | 'jaeneomi-apothecary' | 'white-flower-stone' | 'ashen-willow-stump' | 'shortcut-brush' | 'shortcut-log-bridge' | 'rope-ladder' | 'ferry-back-gate' | 'swamp-hinged-deck' | 'cracked-wall'
-    | 'herb-garden-shed' | 'herb-garden-old-lily-lamp'
+    | 'herb-garden-shed' | 'herb-garden-old-lily-lamp' | 'rowen-first-well'
     | FerryObjectId | FerryInteriorPropId | FoundryPropId | MistIslandPropId | WillowObjectId | PilgrimRoadPropId | WhiteSpringPropId;
   texture?: string;
   x: number;
@@ -169,8 +172,10 @@ const BASE_PROPS: VillageProp[] = [
   { frame: 'sign', x: 1330, y: 1010, width: 90, footprint: { rx: 15, ry: 13 } },
 ];
 
-/** 북쪽 맵(village-north)의 소품: 집 사이의 나무와 텃밭 꽃 */
+/** 북쪽 맵(village-north)의 소품: 시온 집 뒤편의 오래된 첫 우물, 집 사이의 나무와 텃밭 꽃 */
 const BASE_NORTH_PROPS: VillageProp[] = [
+  // 시온 집 뒤편 마당의 오래된 첫 우물 (docs/story.md 눈물이 잠든 곳, docs/rowen-village.md)
+  { frame: 'rowen-first-well', texture: ROWEN_FIRST_WELL_TEXTURE, id: 'rowen-first-well', x: 830, y: 455, width: 150, footprint: { rx: 46, ry: 22 } },
   { frame: 'pine', x: 820, y: 720, width: 210, footprint: { rx: 25, ry: 18 } },
   { frame: 'pine', x: 790, y: 330, width: 220, footprint: { rx: 26, ry: 18 } },
   { frame: 'oak', x: 1540, y: 330, width: 290, footprint: { rx: 34, ry: 22 } },

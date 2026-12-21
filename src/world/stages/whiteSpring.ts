@@ -5,6 +5,9 @@ import type Phaser from 'phaser';
 import pilgrimCartUrl from '../../assets/maps/lily-pilgrim-road/objects/pilgrim-cart.webp?url';
 import pilgrimInnUrl from '../../assets/maps/white-spring-town/objects/pilgrim-inn.webp?url';
 import pilgrimOutfitterUrl from '../../assets/maps/white-spring-town/objects/pilgrim-outfitter.webp?url';
+import townHallUrl from '../../assets/maps/white-spring-town/objects/town-hall.webp?url';
+import townHouseAUrl from '../../assets/maps/white-spring-town/objects/town-house-a.webp?url';
+import townHouseBUrl from '../../assets/maps/white-spring-town/objects/town-house-b.webp?url';
 import fireUrl from '../../assets/maps/pond-village/odel-campfire.webp?url';
 import healingArtUrl from '../../assets/chapter4/mirel/healing-effects.webp?url';
 import healingAtlas from '../../assets/chapter4/mirel/healing-effects-frames.json';
@@ -99,6 +102,9 @@ export const WHITE_SPRING_TOWN_STAGE: StageDefinition = {
     loadStageImage(scene, FIRE, fireUrl);
     loadStageImage(scene, 'white-spring-pilgrim-inn', pilgrimInnUrl);
     loadStageImage(scene, 'white-spring-pilgrim-outfitter', pilgrimOutfitterUrl);
+    loadStageImage(scene, 'white-spring-town-hall', townHallUrl);
+    loadStageImage(scene, 'white-spring-town-house-a', townHouseAUrl);
+    loadStageImage(scene, 'white-spring-town-house-b', townHouseBUrl);
     preloadCast(scene);
   },
   create(ctx) {
