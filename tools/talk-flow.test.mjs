@@ -42,7 +42,7 @@ function fakeHost(quests, extra = {}) {
     learnSkill: s => log.push(`skill:${s}`),
     stepFlask: (_h, then) => { log.push('step-flask'); then?.(); },
     playScene: s => log.push(`scene:${s.kind}`),
-    rewards: def => log.push(`rewards:${def.id}`),
+    rewards: (def, _oldHeal, next) => { log.push(`rewards:${def.id}`); next(); },
     acceptSide: def => log.push(`accept:${def.id}`),
     pay: cost => { host.gold -= cost; log.push(`pay:${cost}`); },
     renFarewell: debt => log.push(`ren:${debt}`),
@@ -80,6 +80,18 @@ test('퀘스트를 마치는 대화: 상태 → 연출 알림 → 완료 알림 
   new TalkFlow(fake.host).open({ id: 'npc-ruan' });
   fake.close();
   assert.deepEqual(fake.log.slice(2).map(l => l.split(':')[0]), ['commit', 'stage', 'callout', 'rewards', 'clear-after']);
+});
+
+test('보상이 강화 카드를 띄우면 카드를 닫은 뒤에야 남은 단계(입력 비우기)를 잇는다', () => {
+  let closeCard;
+  const fake = fakeHost({ 'ruan-training': { status: 'ready', count: quest('ruan-training').objective.need } }, {
+    rewards: (def, _oldHeal, next) => { fake.log.push(`rewards:${def.id}`); closeCard = next; },
+  });
+  new TalkFlow(fake.host).open({ id: 'npc-ruan' });
+  fake.close();
+  assert.equal(fake.log.at(-1), 'rewards:ruan-training', '카드가 열려 있는 동안은 기다린다');
+  closeCard();
+  assert.equal(fake.log.at(-1), 'clear-after');
 });
 
 test('집 침대: 쉴 수 있으면 쉬어 가기 창, 고르면 쉰다', () => {

@@ -31,6 +31,8 @@ export interface TrialView {
   readonly cast?: HagelCast;
   readonly elapsed: number;
   readonly wall?: RisenWall;
+  /** 성벽에서 방출한 파동은 시전 상태가 끝나도 잠깐 남는다. */
+  readonly wallWave?: { readonly at: number; readonly origin: Point; readonly facing: Point };
   /** 수레에 닿은 횟수 */
   readonly cartHits: number;
   /** 마지막 일격을 드는 정도 (0~1, 아니면 undefined): 수레 앞의 표시가 함께 보인다 */

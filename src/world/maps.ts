@@ -17,6 +17,7 @@ import { LILY_PILGRIM_ROAD } from './lilyPilgrimRoad.ts';
 import { WHITE_SPRING_TOWN } from './whiteSpringTown.ts';
 import { WHITE_SPRING_HOSPICE } from './whiteSpringHospice.ts';
 import { SPRING_SOURCE } from './springSource.ts';
+import { LILY_HERB_GARDEN } from './lilyHerbGarden.ts';
 import { WILLOW_DOORS, WILLOW_INTERIOR_MAPS, WILLOW_VILLAGE, type WillowRoomId } from './willowVillage.ts';
 import { FERRY_FROM_SWAMP, FERRY_VILLAGE, ferryTexture } from './ferryVillage.ts';
 import { FERRY_DOORS, FERRY_INTERIOR_MAPS, type FerryRoomId } from './ferryInteriors.ts';
@@ -53,7 +54,7 @@ export type MapId = 'village' | 'village-north' | 'south-field' | 'west-forest' 
   // 4장 (docs/story-chapter4.md)
   | 'frost-ridge-road' | 'refugee-camp' | 'jaeneomi-station' | 'messenger-post' | 'blizzard-pass' | 'white-spring-fork'
   // 5장 (docs/story-chapter5.md)
-  | 'lily-pilgrim-road' | 'white-spring-town' | 'white-spring-hospice' | 'spring-source' | `in-${InteriorId}` | FerryRoomId | WillowRoomId | StationRoomId | ApothecaryId;
+  | 'lily-pilgrim-road' | 'white-spring-town' | 'white-spring-hospice' | 'spring-source' | 'lily-herb-garden' | `in-${InteriorId}` | FerryRoomId | WillowRoomId | StationRoomId | ApothecaryId;
 
 export interface Rect { left: number; top: number; right: number; bottom: number }
 export interface Point { x: number; y: number }
@@ -377,6 +378,7 @@ export const MAPS = {
   'white-spring-town': WHITE_SPRING_TOWN,
   'white-spring-hospice': WHITE_SPRING_HOSPICE,
   'spring-source': SPRING_SOURCE,
+  'lily-herb-garden': LILY_HERB_GARDEN,
   ...STATION_INTERIOR_MAPS,
   'in-jaeneomi-apothecary': APOTHECARY_MAP,
   ...WILLOW_INTERIOR_MAPS,

@@ -11,6 +11,10 @@ import {
   ABBESS_SPOT, CLOUDED_BASIN, CORNER_BED, EXAMINER_SPOT, HEALING_WATCH, MIREL_AFTER, MIREL_AT_SPRING_PATH, MIREL_TREATING, PATIENT_LINE, TREATED_PATIENT,
 } from '../world/whiteSpringHospice.ts';
 import { CLOUDED_FOES, MIREL_AT_SPRING, SPRING_FROM_HOSPICE, SPRING_ROOTS } from '../world/springSource.ts';
+import {
+  CHAPTER_FIVE_SIDE_CAST, CHAPTER_FIVE_SIDE_INSPECTIONS, CHAPTER_FIVE_SIDE_SPOT_LABELS, type ChapterFiveSideNpcId, chapterFiveSideDialogue,
+  chapterFiveSideKillCounts, chapterFiveSideNpcs, chapterFiveSideSpawns, chapterFiveSideSpawnsAnyStep, chapterFiveSideSpots,
+} from './chapterFiveSides.ts';
 
 /**
  * 5장 「하얀 샘」 (docs/story-chapter5.md): 메인 1 「백합의 문」, 메인 2 「흐려진 샘」, 메인 3 「하얀 샘의 약속」의 단계, 사람 자리, 살펴보는 자리, 이야기 적, 평소 대사.
@@ -26,7 +30,7 @@ export const CLOUDED_SPRING_QUEST = 'clouded-spring' as const;
 export const SPRING_PROMISE_QUEST = 'white-spring-promise' as const;
 
 /** 5장 맵 */
-export const CHAPTER_FIVE_MAPS: ReadonlySet<MapId> = new Set<MapId>(['lily-pilgrim-road', 'white-spring-town', 'white-spring-hospice', 'spring-source']);
+export const CHAPTER_FIVE_MAPS: ReadonlySet<MapId> = new Set<MapId>(['lily-pilgrim-road', 'white-spring-town', 'white-spring-hospice', 'spring-source', 'lily-herb-garden']);
 
 /**
  * 「백합의 문」의 단계:
@@ -143,35 +147,35 @@ export function springPromiseDone(state: QuestState): boolean {
 // ---------------------------------------------------------------- 사람
 
 export type HospicePatientId = 'hospice-patient-a' | 'hospice-patient-b' | 'hospice-patient-c' | 'hospice-patient-seated';
-export type ChapterFiveNpcId = 'lily-priest' | 'hospice-gatekeeper' | 'white-spring-innkeeper' | 'lily-abbess' | 'hospice-examiner' | HospicePatientId;
+export type ChapterFiveNpcId = 'lily-priest' | 'hospice-gatekeeper' | 'white-spring-innkeeper' | 'lily-abbess' | 'hospice-examiner' | HospicePatientId | ChapterFiveSideNpcId;
 
-/** 순례 수레의 늙은 사제 (초상화가 없어 순례자 그림을 빌린다) */
-export const LILY_PRIEST: NpcDef = { id: 'lily-priest', visualSkin: 'pilgrim-b', name: '순례 사제', role: '백합 수도회의 늙은 사제', x: PRIEST_AT_CART.x, y: PRIEST_AT_CART.y, height: 142, dialogue: 'npc-lily-priest', facing: 'right' };
+/** 순례 수레의 늙은 사제 */
+export const LILY_PRIEST: NpcDef = { id: 'lily-priest', name: '순례 사제', role: '백합 수도회의 늙은 사제', x: PRIEST_AT_CART.x, y: PRIEST_AT_CART.y, height: 142, dialogue: 'npc-lily-priest', facing: 'right' };
 /** 외부인을 막는 젊은 수사 */
-export const HOSPICE_GATEKEEPER: NpcDef = { id: 'hospice-gatekeeper', visualSkin: 'soldier', name: '치유원 문지기', role: '백합 수도회 수사', x: HOSPICE_GATEKEEPER_SPOT.x, y: HOSPICE_GATEKEEPER_SPOT.y, height: 150, dialogue: 'npc-hospice-gatekeeper', facing: 'down' };
+export const HOSPICE_GATEKEEPER: NpcDef = { id: 'hospice-gatekeeper', name: '치유원 문지기', role: '백합 수도회 수사', x: HOSPICE_GATEKEEPER_SPOT.x, y: HOSPICE_GATEKEEPER_SPOT.y, height: 150, dialogue: 'npc-hospice-gatekeeper', facing: 'down' };
 /** 순례자 여관 주인 (여관 문 앞) */
-export const WHITE_SPRING_INNKEEPER: NpcDef = { id: 'white-spring-innkeeper', visualSkin: 'innkeeper-wife', name: '여관 안주인', role: '순례자 여관', x: TOWN_INN_FRONT.x, y: TOWN_INN_FRONT.y, height: 138, dialogue: 'npc-white-spring-innkeeper', facing: 'down' };
+export const WHITE_SPRING_INNKEEPER: NpcDef = { id: 'white-spring-innkeeper', name: '여관 안주인', role: '순례자 여관', x: TOWN_INN_FRONT.x, y: TOWN_INN_FRONT.y, height: 138, dialogue: 'npc-white-spring-innkeeper', facing: 'down' };
 /** 백합 수도회의 늙은 원장 */
-export const LILY_ABBESS: NpcDef = { id: 'lily-abbess', visualSkin: 'herbalist-elder', name: '수녀 원장', role: '백합 수도회', x: ABBESS_SPOT.x, y: ABBESS_SPOT.y, height: 128, dialogue: 'npc-lily-abbess', facing: 'right' };
+export const LILY_ABBESS: NpcDef = { id: 'lily-abbess', name: '수녀 원장', role: '백합 수도회', x: ABBESS_SPOT.x, y: ABBESS_SPOT.y, height: 128, dialogue: 'npc-lily-abbess', facing: 'right' };
 /** 메인 3부터 치유원 마당에 서서 사람들에게 검사를 권하는 수사 (공손하고 친절하다) */
-export const HOSPICE_EXAMINER: NpcDef = { id: 'hospice-examiner', visualSkin: 'pond-villager-c', name: '검사 담당 수사', role: '백합 수도회', x: EXAMINER_SPOT.x, y: EXAMINER_SPOT.y, height: 146, dialogue: 'npc-hospice-examiner', facing: 'left' };
+export const HOSPICE_EXAMINER: NpcDef = { id: 'hospice-examiner', name: '검사 담당 수사', role: '백합 수도회', x: EXAMINER_SPOT.x, y: EXAMINER_SPOT.y, height: 146, dialogue: 'npc-hospice-examiner', facing: 'left' };
 /** 흰 꽃의 치유사 미렐 */
 export const MIREL: NpcDef = { id: 'mirel', name: '미렐', role: '흰 꽃의 치유사', x: MIREL_AFTER.x, y: MIREL_AFTER.y, height: 144, dialogue: 'npc-mirel', facing: 'down' };
 /** 미렐을 기다리는 줄 (서 있는 순례자들) */
-const PATIENTS_IN_LINE: readonly NpcDef[] = (['pilgrim-a', 'warehouse-worker-b', 'bell-ringer-mother'] as const).map((skin, i) => ({
-  id: (['hospice-patient-a', 'hospice-patient-b', 'hospice-patient-c'] as const)[i]!, visualSkin: skin,
-  name: '순례자', role: '치료를 기다리는 사람', x: PATIENT_LINE[i]!.x, y: PATIENT_LINE[i]!.y, height: 138, dialogue: 'npc-hospice-patient', facing: 'up-right' as const,
+const PATIENTS_IN_LINE: readonly NpcDef[] = (['hospice-patient-a', 'hospice-patient-b', 'hospice-patient-c'] as const).map((id, i) => ({
+  id,
+  name: '순례자', role: '치료를 기다리는 사람', x: PATIENT_LINE[i]!.x, y: PATIENT_LINE[i]!.y, height: 138, dialogue: `npc-${id}`, facing: 'up-right' as const,
 }));
 /** 미렐 앞에 앉은 환자 */
 const SEATED_PATIENT: NpcDef = {
-  id: 'hospice-patient-seated', visualSkin: 'pond-villager-b', name: '환자', role: '', x: TREATED_PATIENT.x, y: TREATED_PATIENT.y,
-  height: 132, dialogue: 'npc-hospice-patient', facing: 'left', storyAction: 'pond-seated', shadow: false,
+  id: 'hospice-patient-seated', name: '환자', role: '', x: TREATED_PATIENT.x, y: TREATED_PATIENT.y,
+  height: 132, dialogue: 'npc-hospice-patient-seated', facing: 'left', storyAction: 'seated-rest', shadow: false,
 };
 
 /** 5장 사람들의 그림을 미리 불러 둘 때 쓰는 목록 (앉은 자세처럼 늦게 부르는 이야기 자세까지 담는다) */
 export const CHAPTER_FIVE_CAST: readonly NpcDef[] = [
   LILY_PRIEST, HOSPICE_GATEKEEPER, WHITE_SPRING_INNKEEPER, LILY_ABBESS, HOSPICE_EXAMINER, MIREL, { ...MIREL, storyAction: 'treat-patient' },
-  ...PATIENTS_IN_LINE, SEATED_PATIENT,
+  ...PATIENTS_IN_LINE, SEATED_PATIENT, ...CHAPTER_FIVE_SIDE_CAST,
 ];
 /** 이 모듈이 자리를 정하는 사람 */
 export const CHAPTER_FIVE_PEOPLE: ReadonlySet<string> = new Set(CHAPTER_FIVE_CAST.map(d => d.id));
@@ -195,6 +199,8 @@ export function chapterFiveNpcs(state: QuestState, map: MapId): NpcDef[] | undef
   const step = lilyGateStep(state);
   if (step === undefined) return [];
   if (map === 'lily-pilgrim-road') return step <= 2 ? [{ ...LILY_PRIEST }] : [];
+  // 백합 약초밭 (서브 2): 사람이 없다.
+  if (map === 'lily-herb-garden') return [];
   // 샘의 근원: 수련 어미가 쓰러진 뒤 미렐이 샘가에 무릎을 꿇고 숨을 고른다(단계 8).
   if (map === 'spring-source') return springAt(state, 8) ? [at({ ...MIREL, storyAction: 'treat-patient' }, MIREL_AT_SPRING, 'right')] : [];
   if (map === 'white-spring-town') {
@@ -203,6 +209,8 @@ export function chapterFiveNpcs(state: QuestState, map: MapId): NpcDef[] | undef
     if (step >= 3) people.push(at(LILY_PRIEST, PRIEST_IN_TOWN, 'down-right'));
     // 메인 3의 끝: 해 질 녘 서문에서 미렐이 배웅한다.
     if (mirelAtTownGate(state)) people.push(at(MIREL, MIREL_AT_TOWN_GATE, 'right'));
+    // 서브 1 「손등의 흰 꽃」의 테사 (story/chapterFiveSides.ts)
+    people.push(...chapterFiveSideNpcs(state, map, cloudedSpringDone(state)));
     return people;
   }
   // 치유원 마당 (메인 3부터 검사 담당 수사가 동쪽 벽 아래에 선다)
@@ -228,6 +236,7 @@ export const CLOUDED_FOE_KINDS = ['pondweed-creeper', 'pondweed-creeper', 'shoal
 export const CLOUDED_FOE_LEVEL = 22;
 
 export function chapterFiveSpawns(state: QuestState, map: MapId): ChapterFiveSpawn[] {
+  if (map === 'lily-herb-garden') return chapterFiveSideSpawns(state, map);
   if (map === 'lily-pilgrim-road' && lilyGateStep(state) === 1) {
     return CART_CHASERS.map((p, i) => ({ key: 'shoal-glider', ...p, level: CART_CHASER_LEVEL, id: `cart-chaser-${i}` }));
   }
@@ -243,12 +252,14 @@ export function chapterFiveSpawns(state: QuestState, map: MapId): ChapterFiveSpa
  */
 export function chapterFiveKillCounts(state: QuestState, map: MapId, storyFoe: boolean): boolean {
   if (storyFoe) return true;
+  if (!chapterFiveSideKillCounts(state, map, storyFoe)) return false;
   if (map === 'lily-pilgrim-road') return lilyGateStep(state) !== 1;
   if (map === 'spring-source') return !springAt(state, 3);
   return true;
 }
 
 export function chapterFiveSpawnsAnyStep(map: MapId): MapEnemySpawn[] {
+  if (map === 'lily-herb-garden') return chapterFiveSideSpawnsAnyStep(map);
   if (map === 'lily-pilgrim-road') return [{ key: 'shoal-glider', ...CART_CHASERS[0]! }];
   // 수련 어미(정원지기 그림을 빌린다)와 봉오리(물방울 버섯 그림을 빌린다), 봉오리에서 기어 나오는 덩굴이
   if (map === 'spring-source') {
@@ -281,24 +292,27 @@ export const CHAPTER_FIVE_SPOT_LABELS: Record<string, string> = {
   'story-spring-root-2': '◆ 동쪽 물길의 뿌리',
   'story-spring-root-3': '◆ 남동쪽 물길의 뿌리',
   'story-corner-bed': '◆ 구석 병상',
+  ...CHAPTER_FIVE_SIDE_SPOT_LABELS,
 };
 
 export function chapterFiveSpots(state: QuestState, map: MapId): Interactable[] {
   return SPOTS.filter((s) => {
     const progress = state[s.quest];
     return progress?.status === 'active' && s.map === map && s.step === (progress.step ?? 0);
-  }).map(s => ({ ...s.at }));
+  }).map(s => ({ ...s.at })).concat(chapterFiveSideSpots(state, map));
 }
 
 const hero = (text: string): DialogueLine => ({ speaker: HERO_NAME, portrait: 'hero-neutral', text });
 const scene = (speaker: string, text: string): DialogueLine => ({ speaker, text });
 const mirel = (text: string): DialogueLine => ({ speaker: '미렐', portrait: 'mirel', text });
-const abbess = (text: string): DialogueLine => ({ speaker: '수녀 원장', text });
-const priest = (text: string): DialogueLine => ({ speaker: '순례 사제', text });
-const gatekeeper = (text: string): DialogueLine => ({ speaker: '치유원 문지기', text });
-const innkeeper = (text: string): DialogueLine => ({ speaker: '여관 안주인', text });
-const patient = (text: string): DialogueLine => ({ speaker: '순례자', text });
-const examiner = (text: string): DialogueLine => ({ speaker: '검사 담당 수사', text });
+const abbess = (text: string): DialogueLine => ({ speaker: '수녀 원장', portrait: 'lily-abbess', text });
+const priest = (text: string): DialogueLine => ({ speaker: '순례 사제', portrait: 'lily-priest', text });
+const gatekeeper = (text: string): DialogueLine => ({ speaker: '치유원 문지기', portrait: 'hospice-gatekeeper', text });
+const innkeeper = (text: string): DialogueLine => ({ speaker: '여관 안주인', portrait: 'white-spring-innkeeper', text });
+const patient = (id: HospicePatientId, text: string): DialogueLine => ({
+  speaker: id === 'hospice-patient-seated' ? '환자' : '순례자', portrait: id, text,
+});
+const examiner = (text: string): DialogueLine => ({ speaker: '검사 담당 수사', portrait: 'hospice-examiner', text });
 
 export const CHAPTER_FIVE_INSPECTIONS: Record<string, DialogueLine[]> = {
   'story-fork-signpost': [
@@ -350,6 +364,8 @@ export const CHAPTER_FIVE_INSPECTIONS: Record<string, DialogueLine[]> = {
     scene('하얀 샘 치유원', '곁을 지나던 수녀도, 줄에 선 순례자도 아무 대꾸를 하지 않는다. 사내는 다시 눈을 감았다.'),
     hero('(…검사를 받고 나서?)'),
   ],
+  // 서브 1·2 (story/chapterFiveSides.ts)
+  ...CHAPTER_FIVE_SIDE_INSPECTIONS,
 };
 
 // ---------------------------------------------------------------- 평소 대사
@@ -359,7 +375,10 @@ export function chapterFiveDialogue(npc: NpcId, state: QuestState): DialogueLine
   const step = lilyGateStep(state);
   if (step === undefined) return undefined;
   const done = step === Infinity;
+  // 서브의 말: 테사는 늘, 미렐과 원장은 메인 3이 진행 중이 아닐 때(서브를 마친 뒤의 말이 메인을 마친 뒤의 말보다 나중 일이다)
   const promise = springPromiseStep(state);
+  const side = chapterFiveSideDialogue(npc, state);
+  if (side && (npc === 'tessa' || promise === undefined || promise === Infinity)) return side;
   if (promise !== undefined) {
     const lines = springPromiseDialogue(npc, promise);
     if (lines) return lines;
@@ -386,9 +405,9 @@ export function chapterFiveDialogue(npc: NpcId, state: QuestState): DialogueLine
       return [mirel(done ? '리네아 씨 이야기, 더 들려주세요. 편지가 있다고 하셨죠?' : '저를 찾아오셨다고요? 앉으세요. 물 한 잔 드릴게요.')];
     case 'hospice-patient-a': case 'hospice-patient-b': case 'hospice-patient-c':
       // 「백합의 문」을 마치면 곧바로 「흐려진 샘」이 시작되어 그 뒤의 말은 cloudedSpringDialogue가 맡는다.
-      return [patient('사흘을 걸어 왔어요. 미렐 님 손이 닿으면 다 낫는대요.')];
+      return [patient(npc, '사흘을 걸어 왔어요. 미렐 님 손이 닿으면 다 낫는대요.')];
     case 'hospice-patient-seated':
-      return [patient('…따뜻해요. 손이 닿은 데부터.')];
+      return [patient(npc, '…따뜻해요. 손이 닿은 데부터.')];
     case 'hospice-examiner':
       return [examiner('백합 수도회에서 몸 안의 흐름을 살피는 일을 맡고 있습니다.')];
     default: return undefined;
@@ -408,8 +427,8 @@ function cloudedSpringDialogue(npc: NpcId, step: number): DialogueLine[] | undef
       if (done) return [abbess('물이 맑아졌다지. 고맙소. 미렐이 이번엔 제 발로 걸어 돌아왔구려.')];
       return undefined;
     case 'hospice-patient-a': case 'hospice-patient-b': case 'hospice-patient-c':
-      if (done) return [patient('오늘 샘물은 맑대요. 미렐 님 손끝이 다시 환해졌어요.')];
-      return [patient('요즘 샘물이 뿌옇대요. 어제는 미렐 님이 쓰러지실 뻔했다던데… 그래도 오늘 또 나오시겠지요.')];
+      if (done) return [patient(npc, '오늘 샘물은 맑대요. 미렐 님 손끝이 다시 환해졌어요.')];
+      return [patient(npc, '요즘 샘물이 뿌옇대요. 어제는 미렐 님이 쓰러지실 뻔했다던데… 그래도 오늘 또 나오시겠지요.')];
     default: return undefined;
   }
 }
@@ -438,7 +457,7 @@ function springPromiseDialogue(npc: NpcId, step: number): DialogueLine[] | undef
       if (done) return [gatekeeper('증표를 가진 분과 그 일행은 줄을 서지 않고 들어오시면 됩니다.')];
       return undefined;
     case 'hospice-patient-a': case 'hospice-patient-b': case 'hospice-patient-c':
-      return [patient(done ? '먼 데서 아픈 아이를 데려온다지요? 미렐 님이 자리를 비워 두셨대요.' : '검사요? 저도 받으라던데… 몸 안의 흐름을 본다나요. 아픈 데는 없대요.')];
+      return [patient(npc, done ? '먼 데서 아픈 아이를 데려온다지요? 미렐 님이 자리를 비워 두셨대요.' : '검사요? 저도 받으라던데… 몸 안의 흐름을 본다나요. 아픈 데는 없대요.')];
     default: return undefined;
   }
 }

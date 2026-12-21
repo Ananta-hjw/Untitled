@@ -390,28 +390,32 @@ export class EconomyUi {
   // ------------------------------------------------------------ 물약 병 보상
 
   /** 퀘스트 보상으로 병을 채우거나 키우고, 달라진 것을 축하 카드로 보여 준다. */
-  applyFlaskReward(reward: FlaskReward, oldHeal: number): void {
+  /** 퀘스트의 물약 보상을 적용한다. 강해졌으면 축하 카드를 띄우고 닫은 뒤 afterConfirm을, 아니면 곧바로 부른다. */
+  applyFlaskReward(reward: FlaskReward, oldHeal: number, afterConfirm?: () => void): void {
     const flask = this.economy.flask;
     const oldCapacity = flaskMax(flask), oldCharges = flask.left;
     this.economy.applyFlaskReward(reward);
     this.host.refreshInventory();
-    this.showFlaskUpgrade(oldHeal, oldCapacity, oldCharges);
+    this.showFlaskUpgrade(oldHeal, oldCapacity, oldCharges, afterConfirm, reward.subject);
   }
 
-  /** 한 모금 회복량이나 최대 사용 횟수가 늘었으면 축하 카드를 띄운다. 늘지 않았으면 아무것도 하지 않는다. */
-  showFlaskUpgrade(oldHeal: number, oldCapacity: number, oldCharges: number, afterConfirm?: () => void): void {
+  /** 한 모금 회복량이나 최대 사용 횟수가 늘었으면 축하 카드를 띄운다. 늘지 않았으면 카드 없이 afterConfirm만 부른다. */
+  showFlaskUpgrade(oldHeal: number, oldCapacity: number, oldCharges: number, afterConfirm?: () => void, subject?: string): void {
     const { host } = this;
     const flask = this.economy.flask;
     const heal = flaskHeal(flask, questFlaskHealBonus(host.quests)), capacity = flaskMax(flask);
     const rows: UpgradeRow[] = [];
     if (heal > oldHeal) rows.push({ label: '한 모금 회복량', before: `${oldHeal} HP`, after: `${heal} HP`, change: `+${heal - oldHeal} HP` });
     if (capacity > oldCapacity) rows.push({ label: '최대 사용 횟수', before: `${oldCapacity}회`, after: `${capacity}회`, change: `+${capacity - oldCapacity}회` });
-    if (!rows.length) return;
+    if (!rows.length || !host.celebration) {
+      afterConfirm?.();
+      return;
+    }
     const filled = flask.left - oldCharges;
     host.clearHoldInputs();
-    host.celebration?.show({
+    host.celebration.show({
       title: capacity > oldCapacity ? '물약 병 확장' : '회복 물약 강화',
-      subject: capacity > oldCapacity ? '회복 물약 병' : '도르의 약초 진액',
+      subject: capacity > oldCapacity ? '회복 물약 병' : subject ?? '도르의 약초 진액',
       rows,
       note: filled > 0 ? `물약 ${filled}회분을 채웠어요` : undefined,
     }, afterConfirm);

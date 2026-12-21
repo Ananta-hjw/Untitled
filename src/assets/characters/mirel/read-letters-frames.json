@@ -1,0 +1,34 @@
+{
+  "frames": [
+    {
+      "name": "letters-open",
+      "x": 0,
+      "y": 0,
+      "w": 256,
+      "h": 512,
+      "originX": 0.55859,
+      "originY": 0.99023,
+      "bodyHeight": 429
+    },
+    {
+      "name": "letters-turn",
+      "x": 256,
+      "y": 0,
+      "w": 256,
+      "h": 512,
+      "originX": 0.53125,
+      "originY": 0.99023,
+      "bodyHeight": 429
+    },
+    {
+      "name": "letters-pause",
+      "x": 512,
+      "y": 0,
+      "w": 256,
+      "h": 512,
+      "originX": 0.56055,
+      "originY": 0.99023,
+      "bodyHeight": 429
+    }
+  ]
+}

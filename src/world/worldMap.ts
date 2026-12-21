@@ -14,7 +14,7 @@ export type RegionId = 'village' | 'south-field' | 'west-forest' | 'east-stream'
   | 'river-road' | 'willow-village' | 'willow-field' | 'pilgrim-road' | 'pond-village' | 'pond-backwood'
   | 'frost-ridge-road' | 'refugee-camp' | 'jaeneomi-station' | 'messenger-post'
   | 'blizzard-pass' | 'white-spring-fork'
-  | 'lily-pilgrim-road' | 'white-spring-town' | 'white-spring-hospice' | 'spring-source';
+  | 'lily-pilgrim-road' | 'white-spring-town' | 'white-spring-hospice' | 'spring-source' | 'lily-herb-garden';
 
 export interface Region {
   id: RegionId;
@@ -64,6 +64,8 @@ export const REGIONS: Region[] = [
   { id: 'white-spring-hospice', name: '하얀 샘 치유원', mapId: 'white-spring-hospice', gx: 16, gy: 2, tint: 0xf2f0e2 },
   // 5장 메인 2 "흐려진 샘": 치유원 뒤편의 샘의 근원.
   { id: 'spring-source', name: '샘의 근원', mapId: 'spring-source', gx: 16, gy: 1, tint: 0xdfeadf },
+  // 5장 서브 2 "백합 수도회의 약초밭": 성읍 동문 밖.
+  { id: 'lily-herb-garden', name: '백합 약초밭', mapId: 'lily-herb-garden', gx: 17, gy: 3, tint: 0xe4ecd2 },
   // 헤르만의 서신 뒤에 열리는 베르넬의 유적 (docs/story-chapter1.md). 아직 맵이 없다.
   { id: 'north-ruins', name: '북쪽 유적', gx: 0, gy: -1 },
 ];
@@ -97,6 +99,7 @@ export const ROUTES: Array<[RegionId, RegionId]> = [
   ['lily-pilgrim-road', 'white-spring-town'],
   ['white-spring-town', 'white-spring-hospice'],
   ['white-spring-hospice', 'spring-source'],
+  ['white-spring-town', 'lily-herb-garden'],
 ];
 
 /** 맵이 속한 지역. */

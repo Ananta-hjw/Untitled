@@ -6,6 +6,7 @@ import effectsAtlas from '../assets/chapter4/hagel/shield-effects-frames.json';
 import spearUrl from '../assets/chapter4/hagel/frost-spear.webp?url';
 import spearFrames from '../assets/chapter4/hagel/frost-spear-frames.json';
 import { HAGEL } from '../combat/hagelTrial';
+import { HAGEL_WAVE_ART, preloadBossEffect, registerBossEffect } from '../combat/bossEffectArt';
 import { FROST_CART } from './blizzardPass';
 import type { TrialView } from './blizzardPainter';
 
@@ -15,18 +16,22 @@ const SPEAR = 'hagel-frost-spear';
 const WAGON_ART_WIDTH = 641; // 온전한 수레 칸에서 투명 여백을 뺀 폭
 const WAGON_FADE_MS = 1400;
 const SPEAR_HEIGHT = 58;
+const SHIELD_WAVE_MS = 430;
+const SHIELD_RELEASE_FRAMES = ['shield-burst', 'shield-spread', 'shield-shards', 'shield-fade'] as const;
 type CartState = 'intact' | 'cracked' | 'broken';
 
 export function preloadHagelTrialArt(scene: Phaser.Scene): void {
   if (!scene.textures.exists(WAGON)) scene.load.image(WAGON, wagonUrl);
   if (!scene.textures.exists(EFFECTS)) scene.load.image(EFFECTS, effectsUrl);
   if (!scene.textures.exists(SPEAR)) scene.load.image(SPEAR, spearUrl);
+  preloadBossEffect(scene, HAGEL_WAVE_ART);
 }
 
 export class HagelTrialArt {
   private readonly wagon: Phaser.GameObjects.Image;
   private readonly effects: Phaser.GameObjects.Image[] = [];
   private readonly spear: Phaser.GameObjects.Image;
+  private readonly shieldWave?: Phaser.GameObjects.Image;
   private used = 0;
   private state?: CartState;
 
@@ -42,6 +47,10 @@ export class HagelTrialArt {
       if (!spearTexture.has(name)) spearTexture.add(name, 0, frame.x, frame.y, frame.w, frame.h);
     }
     this.spear = scene.add.image(0, 0, SPEAR, 'gather').setName(SPEAR).setVisible(false);
+    if (registerBossEffect(scene, HAGEL_WAVE_ART)) {
+      this.shieldWave = scene.add.image(0, 0, HAGEL_WAVE_ART, 'shield-gather')
+        .setName(HAGEL_WAVE_ART).setOrigin(0.08, 0.5).setVisible(false);
+    }
     this.setCart('intact');
   }
 
@@ -50,6 +59,7 @@ export class HagelTrialArt {
   draw(now: number, view?: TrialView, crumbleAt?: number): number | undefined {
     this.used = 0;
     this.spear.setVisible(false);
+    this.shieldWave?.setVisible(false);
     if (view) this.drawEffects(view);
     for (let i = this.used; i < this.effects.length; i++) this.effects[i]!.setVisible(false);
 
@@ -104,6 +114,27 @@ export class HagelTrialArt {
       if (alpha > 0) this.effect(3, cast.endAt !== undefined ? 2 : elapsed - HAGEL.shove.windupMs > 75 ? 1 : 0,
         hagel.x + x * 52, hagel.y + y * 52, .48, x < 0, alpha);
     }
+    this.drawShieldWave(view);
+  }
+
+  private drawShieldWave({ cast, elapsed, hagel, wallWave, now }: TrialView): void {
+    const art = this.shieldWave;
+    if (!art) return;
+    const release = wallWave ? (now - wallWave.at) / SHIELD_WAVE_MS : 1;
+    if (wallWave && release >= 0 && release < 1) {
+      const { origin, facing } = wallWave;
+      const width = HAGEL.wall.waveRange * (0.98 + release * 0.15);
+      art.setFrame(SHIELD_RELEASE_FRAMES[Math.floor(release * 4)]!).setPosition(origin.x, origin.y)
+        .setDepth(origin.y + 2).setRotation(Math.atan2(facing.y, facing.x))
+        .setDisplaySize(width, width * 0.94).setAlpha(1 - release ** 1.4).setVisible(true);
+    } else if (cast?.skill === 'wall' && elapsed >= HAGEL.wall.holdMs * 0.55) {
+      const t = Phaser.Math.Clamp((elapsed / HAGEL.wall.holdMs - 0.55) / 0.45, 0, 1);
+      const { x, y } = cast.facing;
+      const width = 68 + 86 * t;
+      art.setFrame(t < 0.73 ? 'shield-gather' : 'shield-launch').setPosition(hagel.x + x * 40, hagel.y + y * 40)
+        .setDepth(hagel.y + 2).setRotation(Math.atan2(y, x))
+        .setScale(width / art.frame.width).setAlpha(0.26 + 0.64 * t).setVisible(true);
+    }
   }
 
   /** 창끝을 기존 비행 경로에 붙인다. 패링은 공중에서, 수레 충돌은 지면에도 얼음이 남는다. */
@@ -156,6 +187,7 @@ export class HagelTrialArt {
   destroy(): void {
     this.wagon.destroy();
     this.spear.destroy();
+    this.shieldWave?.destroy();
     for (const effect of this.effects) effect.destroy();
   }
 }

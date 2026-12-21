@@ -2,8 +2,8 @@
 // 게이지(조각 수)와 저장, 공명이 끝나는 시각, 공명 버튼·F 키, 발밑 금빛 고리를 맡는다.
 // 공명을 켰을 때의 알림·퀘스트 이벤트·화면 번쩍임, 구슬 그리기(잔광의 금 포함)는 장면이 한다.
 import Phaser from 'phaser';
-import { RESONANCE, VERTICAL_SPEED_RATIO } from '../../../config';
-import { RESONANCE_SAVE_KEY, canResonate, parseCharge } from '../../../combat/resonance';
+import { VERTICAL_SPEED_RATIO } from '../../../config';
+import { RESONANCE_SAVE_KEY, canResonate, parseCharge, sameResonance, type ResonancePower } from '../../../combat/resonance';
 import type { SaveStorage } from '../../../entities/saveData';
 import { ActionButton } from '../../../ui/ActionButton';
 import { BUTTON_RADIUS } from '../../../ui/buttonLayout';
@@ -18,8 +18,12 @@ export interface ResonanceUiOptions {
 }
 
 export class ResonanceSystem {
-  /** 공명 게이지 (조각 수, 구슬 하나 = RESONANCE.parts 조각) */
+  /** 공명 게이지 (조각 수, 구슬 하나 = power.parts 조각) */
   charge: number;
+  /** 지금 공명의 힘 (이야기로 자란다: 퀘스트 단계의 rewardResonance) */
+  power: ResonancePower;
+  /** 이번 실행 중에 자랐지만 아직 강화 카드를 보이지 않은 공명 (장면이 조용할 때 takeGrowth로 꺼낸다) */
+  private grown?: { before: ResonancePower; after: ResonancePower };
   /** 공명이 끝나는 게임 시각 (ms) */
   until = 0;
   button?: ActionButton;
@@ -29,10 +33,33 @@ export class ResonanceSystem {
   private readonly carriedMs?: number;
 
   // 장면이 시작될 때(init) 저장된 게이지를 읽는다. 맵을 옮기며 넘겨받은 공명 남은 시간은 begin에서 잇는다.
-  constructor(storage: SaveStorage | undefined, carriedMs: number | undefined) {
+  constructor(storage: SaveStorage | undefined, carriedMs: number | undefined, power: ResonancePower) {
     this.storage = storage;
     this.carriedMs = carriedMs;
-    this.charge = parseCharge(this.read(), RESONANCE);
+    this.power = power;
+    this.charge = parseCharge(this.read(), power);
+  }
+
+  /**
+   * 퀘스트가 바뀐 뒤: 공명의 힘을 새로 맞춘다. 자랐으면 강화 카드를 띄울 수 있게 남겨 둔다
+   * (같은 실행에서 여러 번 자라면 처음 값과 마지막 값으로 하나만 보인다).
+   */
+  setPower(power: ResonancePower): void {
+    if (sameResonance(this.power, power)) return;
+    this.grown = { before: this.grown?.before ?? this.power, after: power };
+    this.power = power;
+  }
+
+  /** 아직 보이지 않은 공명의 자람을 꺼낸다(한 번만). */
+  takeGrowth(): { before: ResonancePower; after: ResonancePower } | undefined {
+    const grown = this.grown;
+    this.grown = undefined;
+    return grown;
+  }
+
+  /** 보일 공명의 자람이 남아 있는지 */
+  get growthPending(): boolean {
+    return !!this.grown;
   }
 
   /** 버튼(물약 칸 위, 자리는 장면의 layout)과 F 키, 금빛 고리를 만든다. */
@@ -81,17 +108,17 @@ export class ResonanceSystem {
     for (const key of this.keys) if (Phaser.Input.Keyboard.JustDown(key)) pressed = true;
     const wasActive = this.aura?.visible ?? false;
     const active = this.isActive(now);
-    const ready = canUse && canResonate(this.charge, RESONANCE, active);
+    const ready = canUse && canResonate(this.charge, this.power, active);
     let press: ResonancePress;
     if (pressed && ready) {
-      this.until = now + RESONANCE.durationMs;
+      this.until = now + this.power.durationMs;
       press = 'started';
     } else if (pressed && canUse && !active) {
       press = cracked ? 'cracked' : 'empty';
     }
     const on = this.isActive(now);
     button.setEnabled(on || ready);
-    button.setCooldown(on ? this.until - now : 0, RESONANCE.durationMs);
+    button.setCooldown(on ? this.until - now : 0, this.power.durationMs);
     const aura = this.aura;
     if (aura) {
       aura.setVisible(on);

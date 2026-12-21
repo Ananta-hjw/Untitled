@@ -1,17 +1,28 @@
 // 5장 메인 1 「백합의 문」과 메인 2 「흐려진 샘」의 맵 연출 (docs/story-chapter5.md, story/chapterFive.ts).
 // 갈림길 남동쪽 출구, 백합 순례길의 쫓기는 순례 수레, 하얀 샘 성읍의 화톳불과 치유원 문, 치유원 마당의 사람들과 흐려진 샘물 대야,
-// 샘의 근원의 연못·물길·뿌리(코드로 그린다).
-// 세 맵 모두 전용 바닥 그림이 아직 없어 공용 바닥(흙길이 그려져 있다)을 색만 바꿔 쓰고, 수레는 행렬의 수레 그림을 빌린다.
+// 샘의 근원의 물과 뿌리·수련 소품.
 import type Phaser from 'phaser';
-import columnWagonUrl from '../../assets/chapter4/caravan/objects/wagon.webp?url';
+import pilgrimCartUrl from '../../assets/maps/lily-pilgrim-road/objects/pilgrim-cart.webp?url';
+import pilgrimInnUrl from '../../assets/maps/white-spring-town/objects/pilgrim-inn.webp?url';
+import pilgrimOutfitterUrl from '../../assets/maps/white-spring-town/objects/pilgrim-outfitter.webp?url';
 import fireUrl from '../../assets/maps/pond-village/odel-campfire.webp?url';
+import healingArtUrl from '../../assets/chapter4/mirel/healing-effects.webp?url';
+import healingAtlas from '../../assets/chapter4/mirel/healing-effects-frames.json';
+import { MIREL_SUPPORT_ART, preloadBossEffect } from '../../combat/bossEffectArt';
 import { preloadNpcs } from '../../entities/Npc';
 import type { StageContext } from '../../scenes/game/GameContext';
 import {
   CHAPTER_FIVE_CAST, CHAPTER_FIVE_PEOPLE, chapterFiveNpcs, cloudedSpringDone, cloudedSpringStep, hospiceOpen, lilyRoadOpen,
   mirelTreating, pilgrimCartStands, springOpen,
 } from '../../story/chapterFive';
-import { SOURCE_POND, SPRING_CHANNELS, SPRING_ROOTS } from '../springSource';
+import { preloadSpringSourceArt, SpringSourceArt } from '../springSourceArt';
+import { FLOWER_LETTERS_QUEST, herbGardenOpen, herbGardenStep } from '../../story/chapterFiveSides';
+import { HERB_ROWS, HERB_SHED_TEXTURE, OLD_LILY_LAMP_TEXTURE, WITHERED_ROWS } from '../lilyHerbGarden';
+import healthyRowUrl from '../../assets/maps/lily-herb-garden/objects/row-healthy.webp?url';
+import witheredRowUrl from '../../assets/maps/lily-herb-garden/objects/row-withered.webp?url';
+import clearedRowUrl from '../../assets/maps/lily-herb-garden/objects/row-cleared.webp?url';
+import herbShedUrl from '../../assets/maps/lily-herb-garden/objects/herb-shed.webp?url';
+import oldLilyLampUrl from '../../assets/maps/lily-herb-garden/objects/old-lily-lamp.webp?url';
 import { PILGRIM_CART, pilgrimCartFootprint } from '../lilyPilgrimRoad';
 import { TOWN_INN_FIRE } from '../whiteSpringTown';
 import { FIRE, placeFire } from './blizzardPass';
@@ -20,7 +31,8 @@ import type { WhiteSpringPropId } from '../villageLayout';
 import { loadStageImage, placeCart } from './frostRidge';
 import type { MapStage, StageDefinition } from './MapStage';
 
-const CART = 'column-wagon';
+const CART = 'white-spring-pilgrim-cart';
+const HOSPICE_HEALING_ART = 'mirel-healing-art';
 const whiteSpringUrls = import.meta.glob<string>('../../assets/chapter4/white-spring/**/*.webp', {
   eager: true, query: '?url', import: 'default',
 });
@@ -57,7 +69,7 @@ export const FORK_LILY_GATE: StageDefinition = {
 export const LILY_ROAD_STAGE: StageDefinition = {
   id: 'lily-pilgrim-road',
   preload(scene) {
-    loadStageImage(scene, CART, columnWagonUrl);
+    loadStageImage(scene, CART, pilgrimCartUrl);
     preloadCast(scene);
   },
   create(ctx) {
@@ -85,15 +97,20 @@ export const WHITE_SPRING_TOWN_STAGE: StageDefinition = {
   id: 'white-spring-town',
   preload(scene) {
     loadStageImage(scene, FIRE, fireUrl);
+    loadStageImage(scene, 'white-spring-pilgrim-inn', pilgrimInnUrl);
+    loadStageImage(scene, 'white-spring-pilgrim-outfitter', pilgrimOutfitterUrl);
     preloadCast(scene);
   },
   create(ctx) {
     const fire = placeFire(ctx.scene, TOWN_INN_FIRE, 'white-spring-inn-fire');
     return {
       sync: () => syncChapterFivePeople(ctx),
-      exitBlock: (exit, quests) => exit.to === 'white-spring-hospice' && !hospiceOpen(quests)
-        ? '치유원 문은 외부인에게 닫혀 있다'
-        : undefined,
+      exitBlock: (exit, quests) => {
+        if (exit.to === 'white-spring-hospice' && !hospiceOpen(quests)) return '치유원 문은 외부인에게 닫혀 있다';
+        // 서브 2 「백합 수도회의 약초밭」을 받기 전에는 동문 밖 수도회 밭에 갈 일이 없다.
+        if (exit.to === 'lily-herb-garden' && !herbGardenOpen(quests)) return '동문 밖은 수도회의 약초밭이다. 함부로 들어가지 말자';
+        return undefined;
+      },
       destroy: () => { fire?.destroy(); },
     } satisfies MapStage;
   },
@@ -120,13 +137,20 @@ function drawBasin(g: Phaser.GameObjects.Graphics, clear: boolean): void {
 export const WHITE_SPRING_HOSPICE_STAGE: StageDefinition = {
   id: 'white-spring-hospice',
   preload(scene) {
+    loadStageImage(scene, HOSPICE_HEALING_ART, healingArtUrl);
     for (const [id, file] of Object.entries(WHITE_SPRING_FILES) as Array<[WhiteSpringPropId, string]>) {
       loadStageImage(scene, whiteSpringTexture(id), whiteSpringUrls[`../../assets/chapter4/white-spring/${file}.webp`]!);
     }
     preloadCast(scene);
   },
   create(ctx) {
-    const glow = ctx.scene.add.graphics().setDepth(TREATED_PATIENT.y + 2).setName('mirel-healing-glow');
+    const texture = ctx.scene.textures.get(HOSPICE_HEALING_ART);
+    const scale = texture.getSourceImage().width / 1254;
+    for (const f of healingAtlas.frames) {
+      if (!texture.has(f.name)) texture.add(f.name, 0, f.x * scale, f.y * scale, f.w * scale, f.h * scale);
+    }
+    const glow = ctx.scene.add.image((TREATED_PATIENT.x * 2 + MIREL_TREATING.x) / 3, TREATED_PATIENT.y - 65,
+      HOSPICE_HEALING_ART, 'heal-0').setDisplaySize(130, 130).setDepth(TREATED_PATIENT.y + 2).setName('mirel-healing-glow');
     // 약초실 앞 샘물 대야 (메인 2부터): 맑아지기 전에는 뿌옇다.
     const basin = ctx.scene.add.graphics().setDepth(CLOUDED_BASIN.y).setName('clouded-basin');
     let basinState: 'none' | 'clouded' | 'clear' | undefined;
@@ -141,105 +165,87 @@ export const WHITE_SPRING_HOSPICE_STAGE: StageDefinition = {
     syncBasin();
     return {
       sync: () => { syncChapterFivePeople(ctx); syncBasin(); },
+      dialoguePoses({ npc, result }) {
+        // 연못골 편지를 만나는 줄에서 손을 멈추고, 대화가 끝나면 기본 자세로 돌아간다.
+        if (npc !== 'mirel' || result?.progressed?.id !== FLOWER_LETTERS_QUEST || result.state[FLOWER_LETTERS_QUEST]?.step !== 1) return;
+        return [undefined, 'letters-open', 'letters-open', 'letters-turn', 'letters-pause'];
+      },
       exitBlock: (exit, quests) => exit.to === 'spring-source' && !springOpen(quests)
         ? '치유원 뒤편 샘의 근원… 지금은 오를 일이 없다'
         : undefined,
       update(now) {
-        glow.clear();
-        if (!mirelTreating(ctx.quests)) return;
-        // 손바닥 사이로 번지는 흰 빛: 게임 시계로 숨 쉬듯 커졌다 작아진다.
-        const pulse = .5 + .5 * Math.sin(now / 380);
-        const x = (TREATED_PATIENT.x * 2 + MIREL_TREATING.x) / 3, y = TREATED_PATIENT.y - 60;
-        glow.fillStyle(0xfffbe8, .12 + .14 * pulse).fillCircle(x, y, 34 + 16 * pulse);
-        glow.fillStyle(0xffffff, .3 + .25 * pulse).fillCircle(x, y, 12 + 5 * pulse);
+        glow.setVisible(mirelTreating(ctx.quests));
+        if (glow.visible) glow.setFrame(healingAtlas.frames[Math.floor(now / 360) % healingAtlas.frames.length]!.name)
+          .setAlpha(0.74 + 0.23 * Math.sin(now / 380));
       },
       destroy: () => { glow.destroy(); basin.destroy(); },
     } satisfies MapStage;
   },
 };
 
-/**
- * 샘의 근원: 연못(흐린 물, 맑아진 뒤에는 맑은 물), 연못 한가운데의 수련 꽃, 물길 셋과 물길마다 박힌 검은 뿌리.
- * 뿌리는 살펴본(베어 낸) 뒤 그루터기만 남는다. 미렐(샘가에 무릎을 꿇은 단계 8)과 손님 미렐의 그림을 불러 둔다.
- */
+/** 샘의 근원: 뿌리 조사·수련 어미·샘 복구 단계에 맞춰 전용 소품과 물을 바꾼다. */
 export const SPRING_SOURCE_STAGE: StageDefinition = {
   id: 'spring-source',
-  preload: preloadCast,
+  preload(scene) {
+    preloadCast(scene);
+    preloadBossEffect(scene, MIREL_SUPPORT_ART);
+    preloadSpringSourceArt(scene);
+  },
   create(ctx) {
-    const { scene } = ctx;
-    const water = scene.add.graphics().setDepth(-60).setName('spring-source-water');
-    const roots = scene.add.graphics().setDepth(-55).setName('spring-source-roots');
-    const flower = scene.add.graphics().setDepth(SOURCE_POND.y).setName('spring-source-lotus');
-    let drawn: string | undefined;
-    const draw = (now: number) => {
-      const step = cloudedSpringStep(ctx.quests);
-      const clear = step === Infinity;
-      const key = `${clear}:${step}`;
-      if (key !== drawn) {
-        drawn = key;
-        drawStatic(water, roots, clear, step ?? -1);
-      }
-      // 연못 한가운데의 수련 꽃: 어미가 쓰러지기 전까지 숨 쉬듯 열렸다 닫힌다.
-      flower.clear();
-      if ((step ?? 0) <= 7) {
-        const open = .5 + .5 * Math.sin(now / 900);
-        const { x, y } = SOURCE_POND;
-        flower.fillStyle(0x3f6b3a, .9).fillEllipse(x, y + 6, 170, 52);
-        for (let i = 0; i < 8; i++) {
-          const a = i / 8 * Math.PI * 2;
-          const r = 26 + 18 * open;
-          flower.fillStyle(i % 2 ? 0xf6d2e2 : 0xffe4ee, .95)
-            .fillEllipse(x + Math.cos(a) * r, y - 18 + Math.sin(a) * r * .45, 46, 24);
-        }
-        flower.fillStyle(0xf2c24e, 1).fillCircle(x, y - 20, 12 + 3 * open);
-      }
-      // 흐린 물 위에 흩날리는 금빛 꽃가루 (맑아진 뒤에는 반짝이는 물빛)
-      const { x, y, rx, ry } = SOURCE_POND;
-      for (let i = 0; i < 9; i++) {
-        const t = ((now / 2600) + i / 9) % 1, a = i * 2.39;
-        const px = x + Math.cos(a) * rx * .7 * (0.4 + t * .6), py = y + Math.sin(a) * ry * .7 * (0.4 + t * .6) - t * 30;
-        flower.fillStyle(clear ? 0xffffff : 0xf0cf62, (1 - t) * (clear ? .6 : .7)).fillCircle(px, py, clear ? 3 : 2.5);
-      }
-    };
+    const art = new SpringSourceArt(ctx.scene);
+    art.sync(cloudedSpringStep(ctx.quests));
+    art.update(0);
     return {
-      sync: () => { syncChapterFivePeople(ctx); drawn = undefined; },
-      update: now => draw(now),
-      destroy: () => { water.destroy(); roots.destroy(); flower.destroy(); },
+      sync(quests) {
+        syncChapterFivePeople(ctx);
+        art.sync(cloudedSpringStep(quests));
+      },
+      update: now => art.update(now),
+      destroy: () => art.destroy(),
     } satisfies MapStage;
   },
 };
 
-/** 연못과 물길(바닥), 물길의 뿌리: step은 「흐려진 샘」의 단계(뿌리 i는 단계 4+i를 지나면 그루터기만 남는다) */
-function drawStatic(water: Phaser.GameObjects.Graphics, roots: Phaser.GameObjects.Graphics, clear: boolean, step: number): void {
-  const { x, y, rx, ry } = SOURCE_POND;
-  water.clear();
-  const tone = clear ? 0x7fc7e3 : 0xa8b3a0, deep = clear ? 0x4f9fc6 : 0x7f8a78;
-  for (const channel of SPRING_CHANNELS) {
-    water.lineStyle(46, 0x8d8a73, .55);
-    for (let i = 1; i < channel.length; i++) water.lineBetween(channel[i - 1]!.x, channel[i - 1]!.y, channel[i]!.x, channel[i]!.y);
-    water.lineStyle(32, tone, .85);
-    for (let i = 1; i < channel.length; i++) water.lineBetween(channel[i - 1]!.x, channel[i - 1]!.y, channel[i]!.x, channel[i]!.y);
-  }
-  water.fillStyle(0x6f6a55, .6).fillEllipse(x, y + 8, rx * 2 + 46, ry * 2 + 30);
-  water.fillStyle(tone, 1).fillEllipse(x, y, rx * 2, ry * 2);
-  water.fillStyle(deep, .7).fillEllipse(x, y + 6, rx * 1.3, ry * 1.2);
-  // 수련 잎
-  for (const [dx, dy] of [[-230, -30], [210, 40], [-120, 90], [150, -80], [260, -20]] as const) {
-    water.fillStyle(0x4e7f45, .9).fillEllipse(x + dx, y + dy, 58, 20);
-  }
-  roots.clear();
-  SPRING_ROOTS.forEach((p, i) => {
-    const cut = step > 4 + i;
-    if (cut) {
-      roots.fillStyle(0x2b241c, .7).fillEllipse(p.x, p.y, 40, 14);
-      return;
-    }
-    // 물길 바닥을 따라 연못 쪽으로 뻗은 검은 뿌리
-    const channel = SPRING_CHANNELS[i]!;
-    roots.lineStyle(10, 0x1f1a14, .85);
-    const from = channel[channel.length - 2]!;
-    roots.lineBetween(from.x, from.y, p.x, p.y);
-    roots.fillStyle(0x1f1a14, .9).fillEllipse(p.x, p.y, 70, 26);
-    roots.fillStyle(0x3a2f24, 1).fillEllipse(p.x, p.y - 6, 46, 16);
-  });
-}
+const HERB_GARDEN_ART = {
+  'herb-row-healthy': healthyRowUrl,
+  'herb-row-withered': witheredRowUrl,
+  'herb-row-cleared': clearedRowUrl,
+  [HERB_SHED_TEXTURE]: herbShedUrl,
+  [OLD_LILY_LAMP_TEXTURE]: oldLilyLampUrl,
+};
+
+/** 백합 약초밭: 조사로 뿌리털을 걷어 낸 두 이랑의 오른쪽만 새싹 그림으로 바꾼다. */
+export const HERB_GARDEN_STAGE: StageDefinition = {
+  id: 'lily-herb-garden',
+  preload(scene) {
+    for (const [key, url] of Object.entries(HERB_GARDEN_ART)) loadStageImage(scene, key, url);
+  },
+  create(ctx) {
+    const { left, width, top, gap, count } = HERB_ROWS;
+    const half = width / 2;
+    const farRows: Phaser.GameObjects.Image[] = [];
+    const rows = Array.from({ length: count }, (_, row) => {
+      const y = top + gap * row;
+      const affected = WITHERED_ROWS.includes(row);
+      const near = ctx.scene.add.image(left, y, 'herb-row-healthy').setOrigin(0, .5)
+        .setDepth(-58).setName(`herb-garden-row-${row}-west`);
+      const far = ctx.scene.add.image(left + half, y, affected ? 'herb-row-withered' : 'herb-row-healthy')
+        .setOrigin(0, .5).setDepth(-58).setName(`herb-garden-row-${row}-east`);
+      if (affected) farRows.push(far);
+      else far.setFlipX(true);
+      if (row % 2) near.setFlipX(true);
+      return [near, far];
+    });
+
+    let lastTexture: string | undefined;
+    const sync = (quests: StageContext['quests']) => {
+      const step = herbGardenStep(quests);
+      const texture = step !== undefined && step > 1 ? 'herb-row-cleared' : 'herb-row-withered';
+      if (lastTexture === texture) return;
+      lastTexture = texture;
+      for (const row of farRows) row.setTexture(texture);
+    };
+    sync(ctx.quests);
+    return { sync, destroy: () => { for (const row of rows.flat()) row.destroy(); } } satisfies MapStage;
+  },
+};

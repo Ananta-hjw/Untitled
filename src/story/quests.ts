@@ -5,6 +5,10 @@ import type { MapId } from '../world/maps.ts';
 import type { ItemId } from '../items/inventory.ts';
 import type { EnhanceSlotId, GearId } from '../items/equipment.ts';
 import type { SkillId } from '../entities/skills.ts';
+import type { ResonanceGrowth } from '../combat/resonance.ts';
+
+/** 4장 「행렬의 뒤」 브람과의 첫 결투 뒤 공명: 지속 10 → 12초, 받는 피해 ×0.8 → ×0.75 (사용자가 정한 값) */
+export const BRAM_DUEL_RESONANCE: ResonanceGrowth = { durationMs: 12000, takenScale: 0.75 };
 
 /**
  * 퀘스트 (docs/story-chapter1.md).
@@ -46,7 +50,9 @@ export type QuestId = 'ruan-training' | 'ruan-dodge' | 'ruan-parry' | 'ruan-fiel
   // 4장 서브 1·2 (docs/story-chapter4.md "서브 퀘스트 (2개)", story/chapterFourSides.ts)
   | 'wooden-sword' | 'scattered-names'
   // 5장 메인 1·2 (docs/story-chapter5.md, story/chapterFive.ts)
-  | 'lily-gate' | 'clouded-spring' | 'white-spring-promise';
+  | 'lily-gate' | 'clouded-spring' | 'white-spring-promise'
+  // 5장 서브 (story/chapterFiveSides.ts)
+  | 'white-flower-letters' | 'abbess-herb-garden';
 
 /** 게임에서 일어나서 퀘스트 목표를 채우는 일 */
 export type QuestEvent =
@@ -122,6 +128,8 @@ export interface QuestObjective {
   rewardSkill?: SkillId;
   /** 이 단계를 마치면 늘어나는 물약 병의 최대 사용 횟수 */
   rewardFlaskCharges?: number;
+  /** 이 단계를 마치면 공명이 자란다(적힌 값으로 바뀐다, earnedResonanceGrowths) */
+  rewardResonance?: ResonanceGrowth;
   /**
    * 중간 보상: 이 단계를 마치면 그 자리에서 받는다(stepRewardsBetween). 큰 퀘스트(3장부터)는 중간에 한 번,
    * 끝에 한 번(퀘스트의 rewardXp 등) 보상을 준다. 마지막 단계에는 두지 않는다(끝 보상과 겹친다).
@@ -240,7 +248,7 @@ export interface QuestDef {
    * 회복 물약 병 보상: refill은 가득 채우기, charges는 최대 횟수, heal은 퀘스트 완료로 더해지는 한 모금의 회복량.
    * 이야기가 진행되며 병을 키울 때 쓴다.
    */
-  rewardFlask?: { refill?: boolean; charges?: number; heal?: number };
+  rewardFlask?: { refill?: boolean; charges?: number; heal?: number; subject?: string };
   /** 보상 기술 (entities/skills.ts). 비어 있는 첫 기술 칸에 들어간다. */
   rewardSkill?: SkillId;
   offer: DialogueLine[];
@@ -302,10 +310,11 @@ const orsaLine = (text: string): DialogueLine => ({ speaker: '오르사', portra
 const keeperLine = (text: string): DialogueLine => ({ speaker: '주막 주인', portrait: 'tavern-keeper', text });
 const razenLine = (text: string): DialogueLine => ({ speaker: '라젠', portrait: 'razen', text });
 const mirelLine = (text: string): DialogueLine => ({ speaker: '미렐', portrait: 'mirel', text });
-const priestLine = (text: string): DialogueLine => ({ speaker: '순례 사제', text });
-const gatekeeperLine = (text: string): DialogueLine => ({ speaker: '치유원 문지기', text });
-const abbessLine = (text: string): DialogueLine => ({ speaker: '수녀 원장', text });
-const examinerLine = (text: string): DialogueLine => ({ speaker: '검사 담당 수사', text });
+const priestLine = (text: string): DialogueLine => ({ speaker: '순례 사제', portrait: 'lily-priest', text });
+const gatekeeperLine = (text: string): DialogueLine => ({ speaker: '치유원 문지기', portrait: 'hospice-gatekeeper', text });
+const abbessLine = (text: string): DialogueLine => ({ speaker: '수녀 원장', portrait: 'lily-abbess', text });
+const examinerLine = (text: string): DialogueLine => ({ speaker: '검사 담당 수사', portrait: 'hospice-examiner', text });
+const tessaLine = (text: string): DialogueLine => ({ speaker: '테사', portrait: 'tessa', text });
 
 export const QUESTS: QuestDef[] = [
   {
@@ -1512,7 +1521,8 @@ export const QUESTS: QuestDef[] = [
         bramLine('말은 칼 내려놓고 해.'),
         narrate('뒤집힌 수레', '사내가 대답을 기다리지 않고 거리를 좁혀 온다.'),
       ] },
-      { label: '늙은 용병과의 싸움', need: 1, event: 'kill', map: 'frost-ridge-road', encounter: 'bram-duel' },
+      // 브람과 처음 겨뤄 본 뒤(이기든 지든) 공명이 자란다: 버티는 싸움을 처음 몸으로 배운다.
+      { label: '늙은 용병과의 싸움', need: 1, event: 'kill', map: 'frost-ridge-road', encounter: 'bram-duel', rewardResonance: BRAM_DUEL_RESONANCE },
       { label: '브람과 이야기하기', need: 1, event: 'talk', npc: 'bram', lines: [
         bramLine('브람이다. 저 행렬을 이끌고 있지.'),
         bramLine('곡식 자루가 자꾸 사라진다. 밤마다 행렬 뒤를 무는 놈들이 있어. 그래서 칼부터 뽑았다.'),
@@ -1841,7 +1851,8 @@ export const QUESTS: QuestDef[] = [
       { label: '치유원 마당 줄의 맨 앞 살펴보기', need: 1, event: 'inspect', spot: 'hospice-healing', map: 'white-spring-hospice' },
       { label: '미렐과 이야기하기', need: 1, event: 'talk', npc: 'mirel', map: 'white-spring-hospice' },
     ],
-    rewardXp: 1700, rewardGold: 520,
+    // 미렐을 만난 뒤 물약 회복량 +25 (사용자가 정한 보상, 횟수는 그대로)
+    rewardXp: 1700, rewardGold: 520, rewardFlask: { heal: 25, subject: '치유원의 흰 꽃 약초' },
     // 서리 수레의 끝(작별의 해설)에 이어서 듣는다. 이제 곁에는 아무도 없다.
     offer: [narrate('하얀 샘 갈림길', '혼자 남은 갈림길에 바람이 분다. 남동쪽 이정표에 「하얀 샘」이라는 글씨가 보인다.')],
     reminder: [narrate('하얀 샘 갈림길', '남동쪽 이정표가 하얀 샘 쪽을 가리킨다.')],
@@ -2194,6 +2205,104 @@ export const QUESTS: QuestDef[] = [
       ],
     },
     done: [kayaLine('가다가 목마르면 들러. 물은 내 물통 걸로 줄게.')],
+  },
+  // ---------------------------------------------------------------- 5장 서브 퀘스트 1~2 (story/chapterFiveSides.ts)
+  // 「흐려진 샘」을 마친 뒤에 받는다(미렐이 정원지기의 흰 꽃잎이 제 것이었다는 걸 안 뒤). 닫히지 않는다.
+  {
+    // 서브 1. 손등의 흰 꽃: 순회 치유 때 미렐에게 나은 사람들의 감사 편지 묶음을 전하고 답장을 받아 온다.
+    id: 'white-flower-letters', title: '손등의 흰 꽃', giver: 'tessa', requires: 'clouded-spring', completeOnTarget: true, turnIn: 'tessa',
+    objective: { label: '치유원 마당의 미렐에게 편지 묶음 전하기', need: 1, event: 'talk', npc: 'mirel', map: 'white-spring-hospice' },
+    sections: [
+      { title: '편지 묶음', steps: 2 },
+      { title: '답장', steps: 2 },
+    ],
+    // 단계: 0 미렐(편지 묶음) · 1 원장(종이) · 2 미렐(답장) · 3 테사
+    steps: [
+      { label: '치유원 마당의 미렐에게 편지 묶음 전하기', need: 1, event: 'talk', npc: 'mirel', map: 'white-spring-hospice', lines: [
+        hero('미렐 님, 성읍 여관 앞의 테사 씨가 전해 달래요. 버들목이랑 연못골 사람들이 쓴 편지래요.'),
+        mirelLine('편지요? 저한테요?'),
+        { ...narrate('하얀 샘 치유원', '미렐이 노끈을 풀고 한 장씩 펼친다. 삐뚤빼뚤한 아이 글씨, 꾹꾹 눌러 쓴 노인의 글씨. 손등에 꽃 자국이 생긴 뒤로 다시 빨래를 한다는 이야기, 다시 걷게 됐다는 이야기.'), illustration: 'flower-thank-you-letters' },
+        mirelLine('…아린이에요. 버들목의 아린. 화분에 흰 꽃을 심을 거래요. 저처럼.'),
+        narrate('하얀 샘 치유원', '미렐이 웃으며 다음 장을 넘긴다. 그러다 한 장에서 손이 멈춘다. 연못골이라고 적힌 편지 몇 장.'),
+        mirelLine('…연못골 분들이네요. 물에서 꺼내 주셔서 고맙다고. 우물가의 흰 꽃잎을 아이들이 아직도 이야기한다고.'),
+        narrate('하얀 샘 치유원', '미렐은 그 편지들을 한참 내려다보다, 맨 위에 가지런히 올려놓는다.'),
+        mirelLine('답장을 쓸게요. 한 분도 빠짐없이. …시온 씨, 원장님께 종이를 좀 얻어다 주실래요? 제 건 벌써 다 썼거든요.'),
+      ] },
+      { label: '수녀 원장에게 답장 쓸 종이 얻기', need: 1, event: 'talk', npc: 'lily-abbess', map: 'white-spring-hospice', lines: [
+        abbessLine('종이? 미렐이 또 답장을 쓴다고 하던가.'),
+        { ...narrate('하얀 샘 치유원', '원장이 품에서 묶인 종이 한 다발을 꺼낸다. 이미 미렐 몫으로 챙겨 둔 듯하다.'), illustration: 'flower-writing-paper' },
+        abbessLine('저 아이는 받은 편지를 하나도 버리지 않는다오. 약초실 구석 상자에 다 넣어 두지. 순회를 다녀온 해마다 상자가 하나씩 늘어.'),
+        abbessLine('힘든 날 밤이면 그 상자를 열어 본다오. 자기가 붙잡아 준 사람들이 아직 살아서 빨래를 하고 밭을 매는 걸 읽으면서.'),
+        abbessLine('…가져다주시오. 오늘 밤은 그 아이가 손 대신 붓을 쓰는 날이로군.'),
+      ] },
+      { label: '미렐에게 답장 묶음 받기', need: 1, event: 'talk', npc: 'mirel', map: 'white-spring-hospice', lines: [
+        { ...narrate('하얀 샘 치유원', '한나절 뒤. 미렐의 눈가가 조금 붉다. 흰 실로 묶은 답장 묶음을 내민다.'), illustration: 'flower-replies' },
+        mirelLine('다 썼어요. 버들목 분들 것은 짧게, 아린이 것은 그림도 하나 그려서.'),
+        mirelLine('연못골 분들께는… 조금 길게 썼어요. 제 꽃잎 이야기를요. 미안하다고, 그래도 다시 우물가에서 웃어 주셔서 고맙다고.'),
+        hero('잘 전할게요.'),
+        mirelLine('테사 씨께는 따로 한 장 더 넣었어요. 빨래터 물이 차가우면 손등 꽃 자국이 시릴 거라고, 그럴 땐 따뜻한 물에 먼저 담그시라고.'),
+      ] },
+      { label: '성읍 여관 앞의 테사에게 답장 전하기', need: 1, event: 'talk', npc: 'tessa', map: 'white-spring-town' },
+    ],
+    rewardXp: 900, rewardGold: 300, rewardItems: [{ id: 'flower-mark-letter', count: 1 }],
+    offer: [
+      tessaLine('저기요, 혹시… 치유원에 들어가 보셨어요? 미렐 님을 뵐 수 있는 분이에요?'),
+      { ...narrate('하얀 샘 성읍', '여관 앞 화톳불 곁의 아낙이 노끈으로 묶은 편지 묶음을 끌어안고 있다. 손등에 흰 꽃 모양 자국이 희미하게 남아 있다.'), illustration: 'flower-thank-you-letters' },
+      tessaLine('버들목에서 온 테사예요. 순회 치유 때 미렐 님 손에 나은 사람이죠. 이 자국이 그때 생겼어요.'),
+      tessaLine('마을 사람들이 고맙다는 편지를 모았어요. 연못골 사람들 것도 같이요. 그런데 줄이 너무 길어서 사흘째 문 앞까지도 못 가요.'),
+      tessaLine('대신 전해 주실 수 있을까요? 미렐 님은 줄에서 손을 못 떼시니까, 편지라도요.'),
+    ],
+    reminder: [tessaLine('편지, 미렐 님께 꼭 전해 주세요.')],
+    remindersByStep: {
+      mirel: [{ steps: [1, 1], lines: [mirelLine('원장님이 종이를 아껴 두셨을 거예요. 늘 제 몫을 따로 챙기시거든요.')] }],
+      tessa: [{ steps: [0, 2], lines: [tessaLine('미렐 님이 읽으셨대요? …다행이다. 답장은 기대 안 했는데.')] }],
+    },
+    done: [
+      hero('테사 씨, 미렐 님 답장이에요. 한 분도 빠짐없이 쓰셨대요.'),
+      { ...narrate('하얀 샘 성읍', '테사가 흰 실을 풀고 자기 이름이 적힌 한 장을 찾아 읽는다. 읽다가 손등을 쓰다듬는다.'), illustration: 'flower-replies' },
+      tessaLine('…따뜻한 물에 먼저 담그라고. 이런 것까지 기억하셨네.'),
+      tessaLine('버들목에 돌아가면 빨래터에서 소리 내서 읽어 줄 거예요. 연못골 사람들 것은 제가 직접 가져다줄게요.'),
+      { ...narrate('하얀 샘 성읍', '테사가 품에서 종이 한 장을 꺼내 손등의 꽃 자국 위에 먹을 묻혀 꾹 누른 다음 시온에게 건넨다.'), illustration: 'flower-mark-letter' },
+      tessaLine('편지를 날라 준 사람에게 쓰는 편지예요. 별건 아니지만… 저희 마을 식으로 고맙다는 뜻이에요.'),
+    ],
+  },
+  {
+    // 서브 2. 백합 수도회의 약초밭: 성읍 동문 밖 약초밭의 권속을 쫓고, 시든 이랑과 옛 돌등을 살핀다. 받으면 동문이 열린다.
+    // 원장의 말로 수도회가 성읍(교단)보다 먼저 있던, 손과 약초로 사람을 돌보던 모임임을 보여 주고, 미렐의 유대 퀘스트 「꺼진 백합등」의 씨앗을 둔다.
+    id: 'abbess-herb-garden', title: '백합 수도회의 약초밭', giver: 'lily-abbess', requires: 'clouded-spring', completeOnTarget: true, turnIn: 'lily-abbess',
+    objective: { label: '약초밭을 갉는 권속 쫓기', need: 3, event: 'kill', map: 'lily-herb-garden' },
+    sections: [
+      { title: '갉힌 밭', steps: 2 },
+      { title: '옛 돌등', steps: 2 },
+    ],
+    // 단계: 0 권속 셋 · 1 시든 이랑 · 2 옛 돌등 · 3 원장
+    steps: [
+      { label: '약초밭을 갉는 권속 쫓기', need: 3, event: 'kill', map: 'lily-herb-garden' },
+      { label: '약초밭의 시든 이랑 살펴보기', need: 1, event: 'inspect', spot: 'withered-rows', map: 'lily-herb-garden' },
+      { label: '동쪽 밭둑의 옛 돌등 살펴보기', need: 1, event: 'inspect', spot: 'old-lily-lamp', map: 'lily-herb-garden' },
+      { label: '치유원 마당의 수녀 원장에게 알리기', need: 1, event: 'talk', npc: 'lily-abbess', map: 'white-spring-hospice' },
+    ],
+    rewardXp: 1000, rewardGold: 320, rewardItems: [{ id: 'antidote-herb', count: 3 }],
+    offer: [
+      abbessLine('젊은이, 부탁 하나 해도 되겠소. 성읍 동문 밖에 수도회 약초밭이 있다오.'),
+      abbessLine('요 며칠 밭을 갉는 것들이 나온다는구려. 샘물이 흐릴 때 물길을 타고 내려온 모양이야. 수녀들이 무서워 나가질 못하오.'),
+      abbessLine('미렐이 쓰는 약초도 거기서 나온다오. 손만으로는 다 못 하니, 약초로 덜어 주는 게지.'),
+      abbessLine('그것들을 쫓고, 밭이 어떤지 한번 봐 주시오. 광장 동쪽 끝으로 나가면 바로라오.'),
+    ],
+    reminder: [abbessLine('약초밭은 성읍 동문 밖이라오.')],
+    remindersByStep: {
+      'lily-abbess': [{ steps: [0, 2], lines: [abbessLine('약초밭은 성읍 동문 밖이라오. 밭둑 끝까지 한번 둘러봐 주시오.')] }],
+    },
+    done: [
+      hero('갉아 먹던 것들은 쫓았어요. 아래쪽 이랑 둘은 시들었는데, 흙 속에 샘의 근원에서 본 검은 뿌리털이 엉켜 있었어요. 다 걷어 냈고요.'),
+      abbessLine('흐린 물을 받아 쓰던 동안 번졌구려. 뿌리털을 걷었으면 다음 비에 다시 싹이 날 게요. 고맙소.'),
+      hero('그리고 동쪽 밭둑에 오래된 돌등이 있던데요. 백합이 새겨진.'),
+      abbessLine('…아, 그 등. 그걸 봤구려.'),
+      abbessLine('이 성읍이 서기 전부터 우리 수도회는 있었다오. 손과 약초로 앓는 이를 돌보던 수녀들의 모임이었지. 지금처럼 큰 문도, 줄도 없던 때.'),
+      abbessLine('그때는 저런 등에 불을 켜 두고, 밤길에 찾아오는 앓는 이를 맞았다고 하오. 그 불은 오래전에 꺼졌고.'),
+      abbessLine('하얀 샘 뒤 산속에는 그 무렵의 옛 수도원 터가 있다오. 지금은 봉해져 아무도 가지 않지. 미렐은 어려서부터 거기 한번 가 보고 싶다고 조르더군.'),
+      abbessLine('…이건 약초밭에서 딴 해독초요. 길이 머니 챙겨 가시오.'),
+    ],
   },
   // ---------------------------------------------------------------- 4장 서브 퀘스트 1~2 (story/chapterFourSides.ts)
   // 행렬이 재너미 역참에 자리를 잡은 뒤(역참의 정보상 단계 5)부터 받고, 행렬이 역참을 떠나면(서리 수레 단계 1) 더는 받지 않는다.
@@ -2746,6 +2855,13 @@ export function earnedStepFlaskCharges(state: QuestState): number {
     const completed = completedSteps(quest, state[quest.id]);
     return charges + quest.steps.slice(0, completed).reduce((total, step) => total + (step.rewardFlaskCharges ?? 0), 0);
   }, 0);
+}
+
+/** 마친 단계에서 받은 공명의 자람들 (퀘스트 순서·단계 순서). grownResonance로 기본 공명에 덮어쓴다. */
+export function earnedResonanceGrowths(state: QuestState): ResonanceGrowth[] {
+  return QUESTS.flatMap(quest => quest.steps
+    ? quest.steps.slice(0, completedSteps(quest, state[quest.id])).flatMap(step => step.rewardResonance ? [step.rewardResonance] : [])
+    : []);
 }
 
 export interface EarnedStepReward { quest: QuestDef; step: number; reward: StepReward }

@@ -8,7 +8,7 @@
 // 시간은 적의 게임 시계를 받는다(보는 것만, 판정은 bossMoves.ts).
 import Phaser from 'phaser';
 import { VERTICAL_SPEED_RATIO } from '../config';
-import { BEAR_BRAM_MOTION_ART, FROST_MANE_EFFECT_ART, BOSS_IMPACT_ART, EXECUTIONER_ATTACK_ART, GARDEN_WHIP_ART, MUD_MAW_EFFECT_ART, registerBossEffect } from './bossEffectArt';
+import { BEAR_BRAM_MOTION_ART, FROST_MANE_EFFECT_ART, BOSS_IMPACT_ART, EXECUTIONER_ATTACK_ART, EXECUTIONER_COMBO_ART, GARDEN_WHIP_ART, LOTUS_VINE_ART, MUD_MAW_EFFECT_ART, registerBossEffect } from './bossEffectArt';
 import { BEAR_GROUND } from './MonsterSprite';
 import type { BossStrikeTheme } from './bossMoves';
 
@@ -25,6 +25,7 @@ const PALETTES: Record<BossStrikeTheme, ThemePalette> = {
   water: { ink: 0x091d26, main: 0x7fd4f5, edge: 0xeafaff, shard: 0xaeeaff, warn: 0xffc44d },
   mud: { ink: 0x17120a, main: 0x9c895d, edge: 0xe6d6b0, shard: 0x7a6943, warn: 0xffb84d },
   corrosion: { ink: 0x16091f, main: 0xb66fe8, edge: 0xf4dcff, shard: 0x8f4ec4, warn: 0xff9f52 },
+  lotus: { ink: 0x283818, main: 0xa5b96e, edge: 0xffdeeb, shard: 0xd3829e, warn: 0xffc44d },
 };
 
 const SWEEP_ART = {
@@ -32,6 +33,7 @@ const SWEEP_ART = {
   water: { key: GARDEN_WHIP_ART, frames: ['sweep-start', 'sweep-crest', 'sweep-release'] },
   corrosion: { key: EXECUTIONER_ATTACK_ART, frames: ['claw-start', 'claw-sweep', 'claw-release'] },
   mud: { key: MUD_MAW_EFFECT_ART, frames: ['mud-sweep-start', 'mud-sweep-crest', 'mud-sweep-release'] },
+  lotus: { key: LOTUS_VINE_ART, frames: ['sweep-start', 'sweep-crest', 'sweep-release'] },
 } as const;
 
 const TOOTH = 0xf4ecd6;
@@ -48,6 +50,7 @@ export class BossStrikeFx {
   private readonly strikeArt?: Phaser.GameObjects.Image;
   private readonly attackTrail?: Phaser.GameObjects.Image;
   private readonly frostMotion?: Phaser.GameObjects.Image;
+  private readonly executionerCombo?: Phaser.GameObjects.Image;
   private readonly frostGround?: Phaser.GameObjects.Image;
   private readonly water = Array.from({ length: WATER_SEGMENTS + 1 },
     (): WaterSample => ({ x: 0, y: 0, nx: 0, ny: 0, width: 0 }));
@@ -68,6 +71,10 @@ export class BossStrikeFx {
       this.frostMotion = scene.add.image(0, 0, BEAR_BRAM_MOTION_ART)
         .setName('frost-mane-motion').setVisible(false);
     }
+    if (theme === 'corrosion' && registerBossEffect(scene, EXECUTIONER_COMBO_ART)) {
+      this.executionerCombo = scene.add.image(0, 0, EXECUTIONER_COMBO_ART, 'cleave-gather')
+        .setName(EXECUTIONER_COMBO_ART).setVisible(false);
+    }
     if (theme === 'frost' && scene.textures.exists(BEAR_GROUND.slam)) {
       this.frostGround = scene.add.image(0, 0, BEAR_GROUND.slam).setName('bear-leap-ground').setDepth(-40).setVisible(false);
     }
@@ -84,6 +91,7 @@ export class BossStrikeFx {
     this.attackTrail?.setVisible(false);
     this.frostGround?.setVisible(false);
     this.frostMotion?.setVisible(false);
+    this.executionerCombo?.setVisible(false);
   }
 
   destroy(): void {
@@ -93,6 +101,7 @@ export class BossStrikeFx {
     this.attackTrail?.destroy();
     this.frostGround?.destroy();
     this.frostMotion?.destroy();
+    this.executionerCombo?.destroy();
   }
 
   /**
@@ -108,6 +117,14 @@ export class BossStrikeFx {
     const fade = t < 0.35 ? 1 : 1 - (t - 0.35) / 0.65;
     const base = Math.atan2(aim.y, aim.x);
     const cy = y - height * 0.42;
+    if (this.executionerCombo) {
+      const load = Math.min(1, t / contact);
+      const release = Math.max(0, (t - contact) / (1 - contact));
+      const art = this.executionerCombo.setFrame(load < 0.70 ? 'cleave-gather' : release < 0.18 ? 'cleave-hit' : 'cleave-release');
+      this.drawExecutioner(art, x + aim.x * reach * 0.52, cy + aim.y * reach * 0.36, y,
+        base + side * (load - 1) * 0.38, reach * (0.66 + 0.48 * load + 0.13 * release), (0.40 + load * 0.60) * (1 - release), side < 0);
+      return;
+    }
     if (this.theme === 'frost' && this.attackTrail) {
       const swingAt = Math.min(1, t / contact);
       const release = Math.max(0, (t - contact) / (1 - contact));
@@ -163,7 +180,7 @@ export class BossStrikeFx {
     const snap = load ** 2;
     const front = Math.atan2(aim.y, aim.x);
     const tipAngle = front + side * ((snap - 1) * 1.30 + (1 - (1 - release) ** 2) * 1.18);
-    if (this.theme === 'water' && this.attackTrail) {
+    if ((this.theme === 'water' || this.theme === 'lotus') && this.attackTrail) {
       const frame = load < 0.78 ? 'whip-load' : release < 0.22 ? 'whip-snap' : 'whip-release';
       const art = this.attackTrail.setFrame(frame);
       const width = reach * (0.40 + 0.60 * snap);
@@ -312,6 +329,12 @@ export class BossStrikeFx {
     // 바닥에 좁아지는 착지 예고 링 (착지 직전 선명해진다)
     const ringScale = 1.25 - 0.25 * progress;
     ground.lineStyle(2.5, p.warn, (0.25 + 0.55 * progress)).strokeEllipse(x, y, rx * 1.45 * ringScale, ry * 1.45 * ringScale);
+    if (this.executionerCombo) {
+      const art = this.executionerCombo.setFrame('cleave-drop');
+      this.drawExecutioner(art, x + aim.x * 38, y - height * 0.42 - lift, y,
+        aim.x * 0.22, 88 + 66 * progress, Math.min(1, progress * 2.5), false);
+      return;
+    }
     if (this.frostMotion) {
       this.drawFrostMotion(this.frostMotion, 'frost-leap', x, y, aim, y - height * 0.42 - lift, 152 + 34 * progress,
         fade, (progress - 0.5) * 0.5);
@@ -358,6 +381,11 @@ export class BossStrikeFx {
     const p = this.pal;
     const fade = 1 - t;
     const spread = 0.65 + 0.55 * Math.min(1, t * 1.5);
+    if (this.executionerCombo) {
+      const art = this.executionerCombo.setFrame(t < 0.38 ? 'cleave-impact' : 'cleave-debris');
+      this.drawExecutioner(art, x, y, y, 0, rx * (1.56 + 0.45 * t), fade, false, 0.72);
+      return;
+    }
     if (this.frostGround) {
       this.frostGround.setPosition(x, y).setDisplaySize(rx * 2 * spread, ry * 2 * spread)
         .setAlpha(0.86 * fade).setVisible(true);
@@ -391,6 +419,12 @@ export class BossStrikeFx {
       g.fillStyle(p.ink, 0.6 * fade).fillCircle(sx, sy, sz + 1.5);
       g.fillStyle(p.shard, 0.92 * fade).fillTriangle(sx, sy - sz, sx + sz * 1.2, sy + sz * 0.6, sx - sz, sy + sz);
     }
+  }
+
+  private drawExecutioner(art: Phaser.GameObjects.Image, x: number, y: number, depthY: number, angle: number,
+    width: number, alpha: number, flip: boolean, originY = 0.5): void {
+    art.setPosition(x, y).setOrigin(0.5, originY).setRotation(angle).setFlipY(flip)
+      .setScale(width / art.frame.width).setAlpha(alpha).setDepth(depthY + 3).setVisible(true);
   }
 
   /** 휩쓸기 예고: 몸 둘레 바닥에 범위가 차오르고, 바깥 고리가 범위 끝으로 조여 든다 (p 0~1) */

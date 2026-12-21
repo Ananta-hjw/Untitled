@@ -5,7 +5,7 @@ import type { VillageProp, WhiteSpringPropId } from './villageLayout.ts';
 /**
  * 하얀 샘 치유원 마당 (5장, docs/story-chapter5.md).
  * 성읍 북쪽 끝, 종탑이 선 돌 예배당(치유원) 앞 마당. 병실이 모자라 마당에도 침상을 내놓았고,
- * 순례자와 환자가 줄을 서서 흰 옷의 치유사 미렐을 기다린다. 공용 바닥을 옅게 물들이고,
+ * 순례자와 환자가 줄을 서서 흰 옷의 치유사 미렐을 기다린다. 전용 바닥을 쓰고,
  * 치유원 건물과 침상·백합 부조 등은 src/assets/chapter4/white-spring/ 그림을 쓴다(연출이 불러 둔다).
  * 치유원 안(병실·약초실·기도실)은 아직 들어가지 않는다. 메인 2부터 북쪽 길로 샘의 근원에 오른다.
  * 이 파일은 Phaser를 쓰지 않아 tools/maps.test.mjs가 직접 불러 검사한다.
@@ -91,7 +91,6 @@ export const WHITE_SPRING_HOSPICE: GameMap = {
   buildings: [],
   obstacles: [INFIRMARY_WALL],
   npcs: [],
-  groundTint: 0xf2f0e2,
   spawn: HOSPICE_FROM_TOWN,
   enemies: [],
   exits: [

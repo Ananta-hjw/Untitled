@@ -126,7 +126,7 @@ import { DialogueBox, preloadDialogue } from '../ui/DialogueBox';
 import { PauseMenu } from '../ui/PauseMenu';
 import { TITLE_FADE_MS } from './TitleScene';
 import { IDLE_FPS, PLAY_FPS, frameRate } from '../core/frameRate';
-import { resonanceSpeed, chargeOnParry, orbFill } from '../combat/resonance';
+import { resonanceSpeed, chargeOnParry, orbFill, grownResonance, resonanceGrowthRows, type ResonancePower } from '../combat/resonance';
 import { SKILL_SLOT_COUNT } from '../ui/buttonLayout';
 import { SKILLS, SKILL_SAVE_KEY, learnSkill, parseSkills, serializeSkills, type SkillId, type SkillState } from '../entities/skills';
 import { OpeningDirector } from './OpeningDirector';
@@ -224,7 +224,7 @@ import { RangeGuide } from '../ui/RangeGuide';
 import { GUIDE_SAVE_KEY, activeLesson, fightGuideToShow, lessonToShow, parseSeenLessons, practiceRange, rangeHintToShow, serializeSeenLessons, type FightGuideId, type GuideButton, type GuideId } from '../story/tutorial';
 import { maxCharge } from '../combat/resonance';
 import {
-  currentObjective, earnedStepFlaskCharges, questFlaskHealBonus, reportTo, trackedQuests, type QuestEvent, type QuestMarker, type QuestState,
+  currentObjective, earnedResonanceGrowths, earnedStepFlaskCharges, questFlaskHealBonus, reportTo, trackedQuests, type QuestEvent, type QuestMarker, type QuestState,
   type InspectSpot,
 } from '../story/quests';
 import { GUARDS, guardsForMap } from '../world/guards';
@@ -614,8 +614,8 @@ export class GameScene extends Phaser.Scene {
     // 저장된 진행 상황이 있으면 그 레벨로 시작한다 (재시작 포함).
     this.storage = browserStorage();
     this.afterglow = new AfterglowSystem(this, this.storage);
-    this.resonance = new ResonanceSystem(this.storage, this.carriedResonance);
     this.questDirector = new QuestDirector(this.storage);
+    this.resonance = new ResonanceSystem(this.storage, this.carriedResonance, this.resonancePower());
     this.storyFoes = new StoryFoes((key, x, y, level) => {
       const enemy = new Enemy(this, key, x, y, level);
       this.enemies.push(enemy);
@@ -947,6 +947,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     if (this.traveling) return;
+    this.updateResonanceGrowth();
     // 메뉴·대화·창이 열려 게임이 멈춰 있는 동안에는 덜 자주 그린다(발열·전력).
     frameRate.fps = this.menuOpen() ? IDLE_FPS : PLAY_FPS;
 
@@ -1762,7 +1763,7 @@ export class GameScene extends Phaser.Scene {
       openingSeen: () => {
         try { return this.storage?.getItem(OPENING_SAVE_KEY) === 'seen'; } catch { return false; }
       },
-      chapterCardsReady: () => !!this.player?.alive && !this.menuOpen() && !this.opening && !this.boss && !this.inCombat(),
+      chapterCardsReady: () => this.quietForCards(),
       chapterRecap: () => {
         const read = (key: string) => { try { return this.storage?.getItem(key) ?? null; } catch { return null; } };
         return {
@@ -1951,12 +1952,13 @@ export class GameScene extends Phaser.Scene {
         }
       },
       playScene: scene => this.playTalkScene(scene),
-      rewards: (def, oldHeal) => {
+      rewards: (def, oldHeal, next) => {
         const player = this.player;
         this.gainXp(def.rewardXp, player.x, player.y - 185);
         this.economyUi.giveRewards(def.rewardGold ?? 0, def.rewardItems ?? [], def.rewardGear ?? [], def.rewardPromote ?? [], def.rewardEnhance ?? []);
         if (def.rewardSkill) this.learnSkill(def.rewardSkill);
-        if (def.rewardFlask) this.economyUi.applyFlaskReward(def.rewardFlask, oldHeal);
+        if (def.rewardFlask) this.economyUi.applyFlaskReward(def.rewardFlask, oldHeal, next);
+        else next();
       },
       // 서브 퀘스트 수락: 그때 진행 중이 되어 필드에 재료 자리가 생긴다.
       acceptSide: (def, accepted) => {
@@ -2653,7 +2655,7 @@ export class GameScene extends Phaser.Scene {
     const groundScale = this.stages.groundSpeedScale(player.x, player.y, time);
     const maxSpeed = PLAYER_SPEED * Math.min(this.heroHurt.speedScale(time), puddleScale < 1 ? puddleScale : 1, gravityScale, groundScale)
       * (puddleScale > 1 ? puddleScale : 1)
-      * guardSpeedScale * indoorScale * resonanceSpeed(this.resonating, RESONANCE);
+      * guardSpeedScale * indoorScale * resonanceSpeed(this.resonating, this.resonance.power);
 
     let stepStarted = false;
     let stepStopped = false;
@@ -3270,7 +3272,7 @@ export class GameScene extends Phaser.Scene {
         });
         if (!this.afterglow.cracked) {
           const prevCharge = this.resonanceCharge;
-          const nextCharge = addResonanceParts(prevCharge, STYLE_COMBAT.breakFinisherResonanceParts, maxCharge(RESONANCE));
+          const nextCharge = addResonanceParts(prevCharge, STYLE_COMBAT.breakFinisherResonanceParts, maxCharge(this.resonance.power));
           this.setResonanceCharge(nextCharge);
           if (nextCharge > prevCharge) this.launchOrbAbsorb(bounds.centerX, bounds.centerY, nextCharge);
         }
@@ -3353,7 +3355,7 @@ export class GameScene extends Phaser.Scene {
         const bonusParts = styleResonanceBonusParts(styleRankOf(this.styleRank.score));
         if (bonusParts > 0 && !this.afterglow.cracked && lastKillSpot) {
           const prevCharge = this.resonanceCharge;
-          const nextCharge = addResonanceParts(prevCharge, bonusParts, maxCharge(RESONANCE));
+          const nextCharge = addResonanceParts(prevCharge, bonusParts, maxCharge(this.resonance.power));
           this.setResonanceCharge(nextCharge);
           if (nextCharge > prevCharge) this.launchOrbAbsorb(lastKillSpot.x, lastKillSpot.y, nextCharge);
         }
@@ -3870,6 +3872,8 @@ export class GameScene extends Phaser.Scene {
   /** 머리 위 표시와 퀘스트 목록을 지금 상태로 맞춘다. */
   private refreshQuests(deferShade = false): void {
     this.encounters.questsChanged();
+    // 공명은 마친 단계의 rewardResonance로 자란다(브람과의 첫 결투). 카드는 장면이 조용해지면 updateResonanceGrowth가 띄운다.
+    this.resonance.setPower(this.resonancePower());
     if (this.player) {
       this.syncStoryPhantoms();
       this.syncRiverAnglers();
@@ -4152,7 +4156,7 @@ export class GameScene extends Phaser.Scene {
 
   /** 공명 중 주는 피해 배율(보조 유형의 축복도 함께 곱한다) */
   private resonanceDamage(): number {
-    return (this.resonating ? RESONANCE.damageScale : 1) * blessDamageScale(this.heroBlessed);
+    return (this.resonating ? this.resonance.power.damageScale : 1) * blessDamageScale(this.heroBlessed);
   }
 
   private setResonanceCharge(charge: number): void {
@@ -4160,14 +4164,14 @@ export class GameScene extends Phaser.Scene {
   }
 
   private drawOrbs(): void {
-    this.hud.setOrbs(orbFill(this.resonanceCharge, RESONANCE), this.resonating, this.afterglow.cracked);
+    this.hud.setOrbs(orbFill(this.resonanceCharge, this.resonance.power), this.resonating, this.afterglow.cracked);
   }
 
   /** 공명 버튼(또는 F): 구슬 하나를 쓰고 durationMs 동안 강해진다. 남은 시간은 버튼의 원형 대기로 보인다. */
   private updateResonance(time: number): void {
     const { press, toggled } = this.resonance.update(time, this.player, this.player.alive && !this.opening, this.afterglow.cracked);
     if (press === 'started') {
-      this.setResonanceCharge(this.resonanceCharge - RESONANCE.cost);
+      this.setResonanceCharge(this.resonanceCharge - this.resonance.power.cost);
       this.questEvent({ type: 'resonance' });
       this.cameras.main.flash(180, 255, 224, 132);
       this.cameras.main.shake(125, 0.0085);
@@ -4258,6 +4262,28 @@ export class GameScene extends Phaser.Scene {
     const filled = this.economy.refillFlask();
     this.refreshFlaskButton();
     return filled;
+  }
+
+  /** 지금 퀘스트 기록으로 자란 공명의 힘 (기본 RESONANCE에 마친 단계의 rewardResonance를 덮어쓴다) */
+  private resonancePower(): ResonancePower {
+    return grownResonance(RESONANCE, earnedResonanceGrowths(this.quests));
+  }
+
+  /**
+   * 공명이 자랐으면, 대화·메뉴·연출·보스·싸움이 없을 때 강화 카드를 띄운다(브람과의 결투 연출이 끝난 뒤).
+   * 저장을 불러올 때 이미 자라 있던 공명은 카드 없이 그 힘으로 시작한다.
+   */
+  private updateResonanceGrowth(): void {
+    if (!this.resonance.growthPending || !this.quietForCards() || !this.upgradeCelebration) return;
+    const grown = this.resonance.takeGrowth();
+    if (!grown) return;
+    this.clearHoldInputs();
+    this.upgradeCelebration.show({ title: '공명 강화', subject: '버티는 싸움', rows: resonanceGrowthRows(grown.before, grown.after) });
+  }
+
+  /** 장 카드·강화 카드를 띄워도 되는 조용한 때: 살아 있고, 창·연출·보스·싸움이 없다 */
+  private quietForCards(): boolean {
+    return !!this.player?.alive && !this.menuOpen() && !this.opening && !this.boss && !this.inCombat();
   }
 
   /** 퀘스트 저장이 먼저 끝났으면 다음 로드에서 아직 받지 못한 단계 보상을 반영한다. */
@@ -4638,7 +4664,7 @@ export class GameScene extends Phaser.Scene {
         if (!this.afterglow.cracked) {
           const bonusParts = chainBreak ? BLOCK.chainBreakResonanceBonus : 0;
           const prevCharge = this.resonanceCharge;
-          const nextCharge = addResonanceParts(chargeOnParry(prevCharge, RESONANCE), bonusParts, maxCharge(RESONANCE));
+          const nextCharge = addResonanceParts(chargeOnParry(prevCharge, this.resonance.power), bonusParts, maxCharge(this.resonance.power));
           this.setResonanceCharge(nextCharge);
           if (nextCharge > prevCharge) {
             this.launchOrbAbsorb(clashX, clashY, nextCharge);
@@ -4942,7 +4968,7 @@ export class GameScene extends Phaser.Scene {
       player.invulnerableUntil = Math.max(player.invulnerableUntil, now + 400);
       if (!this.afterglow.cracked) {
         const prevCharge = this.resonanceCharge;
-        const nextCharge = addResonanceParts(prevCharge, BLOCK.unboundResonanceParts, maxCharge(RESONANCE));
+        const nextCharge = addResonanceParts(prevCharge, BLOCK.unboundResonanceParts, maxCharge(this.resonance.power));
         this.setResonanceCharge(nextCharge);
         if (nextCharge > prevCharge) this.launchOrbAbsorb(clashX, clashY, nextCharge);
       }
@@ -4994,7 +5020,7 @@ export class GameScene extends Phaser.Scene {
       if (!this.afterglow.cracked) {
         const rankBonus = styleResonanceBonusParts(styleRankOf(this.styleRank.score));
         const prevCharge = this.resonanceCharge;
-        const nextCharge = addResonanceParts(chargeOnParry(prevCharge, RESONANCE), rankBonus, maxCharge(RESONANCE));
+        const nextCharge = addResonanceParts(chargeOnParry(prevCharge, this.resonance.power), rankBonus, maxCharge(this.resonance.power));
         this.setResonanceCharge(nextCharge);
         if (nextCharge > prevCharge) this.launchOrbAbsorb(clashX, clashY, nextCharge);
       }
@@ -5206,11 +5232,11 @@ export class GameScene extends Phaser.Scene {
 
   /** 충돌 지점의 월드 좌표를 화면 좌표로 바꿔 HUD 공명 구슬로 빨려 들어가는 조각을 띄운다. */
   private launchOrbAbsorb(worldX: number, worldY: number, nextCharge: number): void {
-    const orbIdx = Math.min(RESONANCE.orbs - 1, Math.floor((nextCharge - 1) / RESONANCE.parts));
+    const orbIdx = Math.min(this.resonance.power.orbs - 1, Math.floor((nextCharge - 1) / this.resonance.power.parts));
     const cam = this.cameras.main;
     const sx = (worldX - cam.worldView.x) * cam.zoom;
     const sy = (worldY - cam.worldView.y) * cam.zoom;
-    const full = nextCharge >= RESONANCE.cost;
+    const full = nextCharge >= this.resonance.power.cost;
     this.impacts.absorbOrb(sx, sy, ORBS.x + orbIdx * ORBS.gap, ORBS.y, full ? 0xfff0a0 : 0xffe066, () => {
       this.hud.pulseOrb(orbIdx);
       this.combatAudio.playOrbAbsorb(full);
@@ -5254,7 +5280,7 @@ export class GameScene extends Phaser.Scene {
     // 공명 구슬 1칸(3조각) 통째 충전 (잔광을 되찾기 전에는 금이 가 있어 차지 않는다)
     if (!this.afterglow.cracked) {
       const prevCharge = this.resonanceCharge;
-      const nextCharge = addResonanceParts(prevCharge, BLOCK.unboundResonanceParts, maxCharge(RESONANCE));
+      const nextCharge = addResonanceParts(prevCharge, BLOCK.unboundResonanceParts, maxCharge(this.resonance.power));
       this.setResonanceCharge(nextCharge);
       if (nextCharge > prevCharge) this.launchOrbAbsorb(clashX, clashY, nextCharge);
     }
@@ -5878,7 +5904,7 @@ export class GameScene extends Phaser.Scene {
       if (isStunTarget) {
         if (!this.afterglow.cracked) {
           const prevCharge = this.resonanceCharge;
-          const nextCharge = addResonanceParts(prevCharge, STYLE_COMBAT.breakFinisherResonanceParts, maxCharge(RESONANCE));
+          const nextCharge = addResonanceParts(prevCharge, STYLE_COMBAT.breakFinisherResonanceParts, maxCharge(this.resonance.power));
           this.setResonanceCharge(nextCharge);
           if (nextCharge > prevCharge) this.launchOrbAbsorb(bounds.centerX, bounds.centerY, nextCharge);
         }
@@ -6077,7 +6103,7 @@ export class GameScene extends Phaser.Scene {
       if (isStunTarget) {
         if (!this.afterglow.cracked) {
           const prevCharge = this.resonanceCharge;
-          const nextCharge = addResonanceParts(prevCharge, STYLE_COMBAT.breakFinisherResonanceParts, maxCharge(RESONANCE));
+          const nextCharge = addResonanceParts(prevCharge, STYLE_COMBAT.breakFinisherResonanceParts, maxCharge(this.resonance.power));
           this.setResonanceCharge(nextCharge);
           if (nextCharge > prevCharge) this.launchOrbAbsorb(bounds.centerX, bounds.centerY, nextCharge);
         }
@@ -6384,7 +6410,7 @@ export class GameScene extends Phaser.Scene {
     }
     if (lesson.id === 'resonance' && !this.resonancePracticePrepared) {
       this.resonancePracticePrepared = true;
-      this.setResonanceCharge(Math.max(this.resonanceCharge, maxCharge(RESONANCE)));
+      this.setResonanceCharge(Math.max(this.resonanceCharge, maxCharge(this.resonance.power)));
     }
   }
 
@@ -6470,7 +6496,7 @@ export class GameScene extends Phaser.Scene {
       this.economy.changeGold(result.gold);
       this.refreshInventory();
     }
-    this.setResonanceCharge(Math.min(maxCharge(RESONANCE), result.resonance));
+    this.setResonanceCharge(Math.min(maxCharge(this.resonance.power), result.resonance));
     this.drawOrbs();
     this.progressEffects.showPopup(this.player.x, this.player.y - 200, result.gold > 0 ? `잔광 +${result.gold} 골드` : '잔광', '#fff1c4');
     this.hud.showCallout('잔광을 되찾았다', { color: '#fff1c4', stroke: '#2a1f08', scale: 1.3 });
@@ -6551,7 +6577,7 @@ export class GameScene extends Phaser.Scene {
 
   /** 받는 피해를 줄이는 것들: 방어력(DEF), 공명, 축복 (scenes/game/hero/HeroHurt.ts) */
   private takenScales(): TakenScales {
-    return { derived: this.derived, resonating: this.resonating, power: RESONANCE, blessed: this.heroBlessed };
+    return { derived: this.derived, resonating: this.resonating, power: this.resonance.power, blessed: this.heroBlessed };
   }
   // 화면 테스트가 읽고 바꾸는 막기 상태(11단계 ④에서 HeroGuard로 옮김)
   private get blocking(): boolean { return this.guard.blocking; }

@@ -5,8 +5,7 @@ export type MonsterKind = keyof typeof MONSTERS;
 export type EnemyKey = Exclude<MonsterKind, 'slime'> | 'slime-green' | 'slime-blue' | 'retainer-ash';
 /** 아직 전용 그림이 없어 다른 종류의 그림을 빌려 쓰는 적 (그림이 생기면 여기서 빼면 된다) */
 export const BORROWED_ART: Partial<Record<MonsterKind, MonsterKind>> = {
-  // 5장 메인 2: 수련 어미는 같은 아우레아 계열 정원지기의 그림을, 봉오리는 물방울 버섯 그림을 빌린다(빛깔만 바꾼다).
-  'lotus-mother': 'undying-gardener',
+  // 봉오리 전용 텍스처를 읽지 못했을 때만 물방울 버섯 그림을 쓴다.
   'lotus-bud': 'waterdrop-mushroom',
 };
 /** 이 종류가 실제로 그리는 그림의 종류 */

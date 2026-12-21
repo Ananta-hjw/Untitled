@@ -325,6 +325,7 @@
 - 연출 `FROST_RIDGE_STAGE`/`REFUGEE_CAMP_STAGE`(`world/stages/frostRidge.ts`): 뒤집힌 수레와 식량 수레(행렬이 야영지로 넘어가기 전까지만, 페른 수레 그림을 빌림), 야영지 수레 셋과 모닥불(행렬이 머무는 동안에만 수레와 불이 켜지고, 떠나면 빈 터와 꺼진 모닥불로 바뀜), 코드로 그린 나무 바리케이드(행렬이 머무는 동안 단계 12까지). 곰을 쓰러뜨리기 전에는 고갯길에서 야영지로 미리 넘어가지 못한다(`campOpen`). 4장 사람은 단계마다 더하고 빼며, 피오는 말을 건 뒤 `PIO_RUN_PATH`로 달아난다.
 - 퀘스트 `refugee-column`(15단계, 작은 단락 3/3/2/3/4, 곰을 쓰러뜨리면 중간 보상 700 XP·300 G, 완료 1000 XP·400 G). 단계 4(`bram-duel`)와 6(`frost-mane`)은 만남 처치로 넘어간다. 단계 4는 ②에서, 단계 6은 ③에서 들어갔다.
 - 순수 모듈 `story/chapterFour.ts`(`tools/chapter-four.test.mjs`): 단계 함수(`refugeeStep`, `frostRidgeOpen`, `campNight`(단계 8–10, 야영지 밤 그늘 `camp-night`), `campRestOpen`), 사람 배치(`chapterFourNpcs`, 피오·한나·오르사·탈영병 셋은 다른 사람 그림을 빌림), 단계 몬스터(수레 둘레 늑대 셋, 바위 틈 둘레 늑대 넷, 그 단계에는 단계 몬스터만 센다), 살펴보는 자리 넷과 그 대사, 평소 대사. 3장 함수들이 4장 맵에서 이 모듈을 부른다.
+- 공명 성장(사용자가 정함): 브람과의 첫 결투 단계(단계 4)를 마치면, 이기든 지든 공명 지속이 10초에서 12초로, 공명 중 받는 피해가 ×0.8에서 ×0.75로 바뀐다(`BRAM_DUEL_RESONANCE`, 단계의 `rewardResonance`). 결투 연출이 끝나고 화면이 조용해지면 「공명 강화」 카드가 뜬다. 재대결은 공명을 바꾸지 않는다.
 - 서리 늑대(`frost-wolf`)는 잿빛 반점의 사냥개 그림을 빌린다(`BORROWED_ART`, `combat/monsterTypes.ts`).
 - 야영지 모닥불 쉼터(`REST_POINTS['refugee-camp']`): 퀘스트를 마친 뒤 한나와의 평소 대화 끝에 쉬어 가기.
 - 브람과의 대화 뒤(단계 7 → 8) 그날 밤으로, 탈영병과의 대화 뒤(10 → 11) 이튿날 아침으로 넘어간다(`story/talkScenes.ts`).

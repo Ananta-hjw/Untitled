@@ -31,7 +31,7 @@ export interface GearRewardResult {
 export type PromoteRefusal = 'gold' | 'material';
 
 /** 퀘스트 보상으로 물약 병이 받는 것 (`QuestDef.rewardFlask`) */
-export interface FlaskReward { refill?: boolean; charges?: number; heal?: number }
+export interface FlaskReward { refill?: boolean; charges?: number; heal?: number; subject?: string }
 
 /**
  * 가진 것: 골드와 가방(소모품·재료), 회복 물약 병, 분배한 능력치와 장비(캐릭터 저장), 재사용 시간과 저장.
