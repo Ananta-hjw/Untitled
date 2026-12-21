@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { COMPANION, COMPANIONS, canEngage, companionDamage, companionNpcDef, followPlan, followSpot, parseCompanion } from '../src/entities/companion.ts';
+import { COMPANION, COMPANIONS, canEngage, companionDamage, companionNpcDef, followPlan, followScale, followSpot, parseCompanion } from '../src/entities/companion.ts';
 import { isFighterSkin } from '../src/entities/npcCombat.ts';
 import { npcSkin } from '../src/world/npcs.ts';
 
@@ -9,11 +9,36 @@ test('동료는 가까우면 서 있고, 멀면 걷거나 뛰어 다가오며, �
   assert.deepEqual(followPlan({ x: 1000 + COMPANION.followDistance - 1, y: 1000 }, hero), { kind: 'stay' });
   const walk = followPlan({ x: 1000 + COMPANION.followDistance + 50, y: 1000 }, hero);
   assert.equal(walk.kind, 'move');
-  assert.equal(walk.scale, COMPANION.walkScale);
+  assert.ok(walk.scale > COMPANION.walkScale && walk.scale < COMPANION.runScale, '가까운 동안은 걷기와 뛰기 사이');
   assert.ok(Math.abs(walk.x + 1) < 1e-9 && Math.abs(walk.y) < 1e-9, '주인공 쪽으로');
   assert.equal(followPlan({ x: 1000 + COMPANION.runDistance, y: 1000 }, hero).scale, COMPANION.runScale);
   assert.deepEqual(followPlan({ x: 1000 + COMPANION.warpDistance, y: 1000 }, hero), { kind: 'warp' });
   assert.ok(COMPANION.runScale > 1 && COMPANION.walkScale < 1, '멀면 주인공보다 빨라 따라잡고, 가까우면 조금 느리다');
+});
+
+test('동료의 빠르기는 거리에 따라 끊김 없이 오르고, 달리는 주인공 뒤에 처지지 않고 붙는다', () => {
+  assert.equal(followScale(COMPANION.followDistance), COMPANION.walkScale);
+  assert.equal(followScale(COMPANION.runDistance), COMPANION.runScale);
+  let prev = followScale(0);
+  for (let d = 0; d <= COMPANION.warpDistance; d += 5) {
+    const s = followScale(d);
+    assert.ok(s >= prev && s - prev < 0.05, `거리 ${d}에서 빠르기가 튀지 않는다`);
+    prev = s;
+  }
+  // 주인공이 한 방향으로 계속 달릴 때(보통, 공명 1.2배) 동료가 runDistance 안쪽에서 일정한 거리로 따라온다
+  for (const heroScale of [1, 1.2]) {
+    let hero = 0, self = -COMPANION.followDistance;
+    const gaps = [];
+    for (let i = 0; i < 60 * 12; i++) {
+      const dt = [8, 16, 25][i % 3] / 1000;
+      hero += 300 * heroScale * dt;
+      const plan = followPlan({ x: self, y: 0 }, { x: hero, y: 0 });
+      if (plan.kind === 'move') self += 300 * plan.scale * plan.x * dt;
+      if (i >= 60 * 8) gaps.push(hero - self);
+    }
+    assert.ok(Math.max(...gaps) < COMPANION.runDistance * 0.75, `주인공 ${heroScale}배: 거리 ${Math.round(Math.max(...gaps))}px`);
+    assert.ok(Math.max(...gaps) - Math.min(...gaps) < 10, '거리가 출렁이지 않는다');
+  }
 });
 
 test('동료가 서는 자리는 주인공이 바라보는 반대쪽 뒤이고, 세로로는 바닥 원근만큼 짧다', () => {

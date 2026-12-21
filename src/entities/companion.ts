@@ -15,9 +15,12 @@ export const COMPANION = {
   followDistance: 120,
   runDistance: 360,
   warpDistance: 1000,
-  /** 따라올 때 주인공 걸음에 대한 빠르기 (가까울 때 / 멀 때) */
+  /**
+   * 따라올 때 주인공 걸음에 대한 빠르기: followDistance에서 walkScale, runDistance부터 runScale이고 그 사이는 매끄럽게 오른다
+   * (followScale). 둘을 거리 하나로 딱 나누면 걷는 동료가 주인공보다 느려 runDistance 근처에 처진 채 걷기와 뛰기를 오갔다.
+   */
   walkScale: 0.95,
-  runScale: 1.35,
+  runScale: 1.5,
   /** 주인공에게서 이 거리 안의 적만 노린다 */
   leash: 520,
   recoverMs: 8000,
@@ -89,12 +92,18 @@ export type FollowPlan =
   | { kind: 'move'; x: number; y: number; scale: number }
   | { kind: 'warp' };
 
-/** 동료가 이번에 할 이동: 가까우면 서 있고, 멀면 다가오거나 뛰고, 너무 멀면 옮겨 온다. x, y는 단위 방향 */
+/** 주인공(또는 지킬 자리)에서 distance만큼 떨어졌을 때의 빠르기 배율: walkScale에서 runScale까지 smoothstep */
+export function followScale(distance: number): number {
+  const t = Math.min(1, Math.max(0, (distance - COMPANION.followDistance) / (COMPANION.runDistance - COMPANION.followDistance)));
+  return COMPANION.walkScale + (COMPANION.runScale - COMPANION.walkScale) * t * t * (3 - 2 * t);
+}
+
+/** 동료가 이번에 할 이동: 가까우면 서 있고, 멀수록 빨리 다가오고, 너무 멀면 옮겨 온다. x, y는 단위 방향 */
 export function followPlan(self: { x: number; y: number }, hero: { x: number; y: number }): FollowPlan {
   const dx = hero.x - self.x, dy = hero.y - self.y, distance = Math.hypot(dx, dy);
   if (distance >= COMPANION.warpDistance) return { kind: 'warp' };
   if (distance <= COMPANION.followDistance) return { kind: 'stay' };
-  return { kind: 'move', x: dx / distance, y: dy / distance, scale: distance >= COMPANION.runDistance ? COMPANION.runScale : COMPANION.walkScale };
+  return { kind: 'move', x: dx / distance, y: dy / distance, scale: followScale(distance) };
 }
 
 /**
@@ -120,7 +129,7 @@ export function canEngageFromPost(enemy: { x: number; y: number; alive: boolean;
 export function postPlan(self: { x: number; y: number }, post: { x: number; y: number }): FollowPlan {
   const dx = post.x - self.x, dy = post.y - self.y, distance = Math.hypot(dx, dy);
   if (distance <= POST_STAY_DISTANCE) return { kind: 'stay' };
-  return { kind: 'move', x: dx / distance, y: dy / distance, scale: distance >= COMPANION.runDistance ? COMPANION.runScale : COMPANION.walkScale };
+  return { kind: 'move', x: dx / distance, y: dy / distance, scale: followScale(distance) };
 }
 
 /** 이 적을 노려도 되는지: 살아 있고, 보스(중간 보스 포함)가 아니고(fightsBosses면 보스도), 주인공에게서 leash 안 */
