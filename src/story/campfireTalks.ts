@@ -12,7 +12,8 @@ export const CAMPFIRE_SAVE_KEY = 'untitled-rpg.campfire';
 
 export type CampfireTalkId =
   | 'rosetta-pie' | 'serena-lantern-box' | 'dor-fire' | 'innkeeper-finn' | 'innkeeper-sleep-talk'
-  | 'joan-why' | 'joan-lamp' | 'kaya-awake' | 'odel-dream' | 'bram-stance' | 'razen-ledger' | 'fork-alone';
+  | 'joan-why' | 'joan-lamp' | 'willow-inn-rain' | 'kaya-awake' | 'odel-dream' | 'bram-stance' | 'razen-ledger' | 'fork-alone'
+  | 'white-spring-inn-lanterns' | 'white-spring-inn-homeward';
 
 /** 본 대화와 대화 속에서 고른 대답 */
 export interface CampfireSave {
@@ -132,6 +133,8 @@ const kaya = (text: string): DialogueLine => ({ speaker: '카야', portrait: 'ka
 const odel = (text: string): DialogueLine => ({ speaker: '오델', portrait: 'odel', text });
 const bram = (text: string): DialogueLine => ({ speaker: '브람', portrait: 'bram', text });
 const razen = (text: string): DialogueLine => ({ speaker: '라젠', portrait: 'razen', text });
+const willowInnkeeper = (text: string): DialogueLine => ({ speaker: '여관 주인', portrait: 'willow-innkeeper', text });
+const springInnkeeper = (text: string): DialogueLine => ({ speaker: '여관 안주인', portrait: 'white-spring-innkeeper', text });
 
 /** 조안이 동료로 함께 다니는 동안 쉴 수 있는 자리 */
 const JOAN_REST_POINTS: readonly RestPointId[] = ['ferry-inn', 'willow-inn', 'shelter', 'inn', 'home'];
@@ -261,7 +264,20 @@ export const CAMPFIRE_TALKS: readonly CampfireTalk[] = [
       ],
     }),
   },
-  // ---- 3장: 연못골 모닥불
+  // ---- 3장: 버들목 여관, 연못골 모닥불
+  {
+    id: 'willow-inn-rain', by: 'host', points: ['willow-inn'],
+    when: ctx => done(ctx.quests, 'white-flower-mark'),
+    script: () => ({
+      lines: [
+        narrate('버들목 여관 · 밤', '창밖 버드나무 잎이 밤바람에 사각거린다.'),
+        willowInnkeeper('흰 꽃의 치유사님이 다녀가신 뒤로, 여기 묵는 손님들 표정이 한결 밝아졌어요.'),
+        willowInnkeeper('아픈 아이를 업고 밤새 울던 어머니도, 아침엔 웃으면서 보리차를 두 잔이나 마셨지요.'),
+        hero('…그만큼 많은 사람을 돕고 가셨군요.'),
+        willowInnkeeper('그래도 정작 치유사님은 밥 한 그릇도 채 못 비우고 떠나셨어요. 손님도 남동쪽까지 가실 거면, 몸부터 챙기세요.'),
+      ],
+    }),
+  },
   {
     id: 'kaya-awake', by: 'host', points: ['pond-village'],
     when: ctx => done(ctx.quests, 'undying-garden') && kayaPondSpot(ctx.quests) !== null,
@@ -293,28 +309,36 @@ export const CAMPFIRE_TALKS: readonly CampfireTalk[] = [
   },
   // ---- 4장: 야영지, 재너미 주막, 하얀 샘 갈림길
   {
-    id: 'bram-stance', by: 'host', points: ['refugee-camp'],
-    when: ctx => done(ctx.quests, 'refugee-column') && !columnAtStation(ctx.quests),
-    script: ctx => ({
-      lines: [
-        narrate('피난민 야영지 · 밤', '행렬이 잠든 뒤, 브람이 모닥불 건너편에서 칼날을 닦고 있다.'),
-        bram('피오 녀석이 막대기를 들고 네 자세를 흉내 내더군. 오른발이 너무 앞으로 나간다.'),
-        hero('제 자세가요, 피오 자세가요?'),
-        bram('둘 다.'),
-        ...(ctx.bramCrest ? [
-          bram('그날 표식을 넘긴 건 진 값이다. 오래 들고 다닌 물건이니 녹이 좀 슬어도 버리진 마라.'),
-          hero('무슨 표식인지 물어봐도 돼요?'),
-          bram('안 돼.'),
-          narrate('피난민 야영지', '장작이 안으로 무너지고 불티가 잠깐 높이 오른다.', 'stir-fire'),
-          bram('…언젠가 알아보는 사람이 있으면, 그때 듣든가.'),
-        ] : [
-          bram('그날 네가 진 건 칼이 느려서가 아니다. 뒤에 누군가를 둔 것처럼 발을 빼더군.'),
-          bram('지키는 놈은 원래 그렇게 진다. 그래서 더 버텨야 하는 거고.'),
-          hero('다시 붙으면 안 돌아볼게요.'),
-          bram('아니, 돌아봐. 돌아보면서도 버텨. 그게 늘어야 할 실력이다.'),
-        ]),
-      ],
-    }),
+    id: 'bram-stance', by: 'host', points: ['refugee-camp', 'jaeneomi-tavern'],
+    when: ctx => done(ctx.quests, 'refugee-column') && (
+      (ctx.point === 'refugee-camp' && !columnAtStation(ctx.quests))
+      || (ctx.point === 'jaeneomi-tavern' && columnAtStation(ctx.quests) && !done(ctx.quests, 'frost-cart'))
+    ),
+    script: ctx => {
+      const place = ctx.point === 'jaeneomi-tavern' ? '재너미 주막' : '피난민 야영지';
+      return {
+        lines: [
+          narrate(`${place} · 밤`, ctx.point === 'jaeneomi-tavern'
+            ? '행렬이 잠든 뒤, 브람이 난로 건너편에서 칼날을 닦고 있다.'
+            : '행렬이 잠든 뒤, 브람이 모닥불 건너편에서 칼날을 닦고 있다.'),
+          bram('피오 녀석이 막대기를 들고 네 자세를 흉내 내더군. 오른발이 너무 앞으로 나간다.'),
+          hero('제 자세가요, 피오 자세가요?'),
+          bram('둘 다.'),
+          ...(ctx.bramCrest ? [
+            bram('그날 표식을 넘긴 건 진 값이다. 오래 들고 다닌 물건이니 녹이 좀 슬어도 버리진 마라.'),
+            hero('무슨 표식인지 물어봐도 돼요?'),
+            bram('안 돼.'),
+            narrate(place, '장작이 안으로 무너지고 불티가 잠깐 높이 오른다.', 'stir-fire'),
+            bram('…언젠가 알아보는 사람이 있으면, 그때 듣든가.'),
+          ] : [
+            bram('그날 네가 진 건 칼이 느려서가 아니다. 뒤에 누군가를 둔 것처럼 발을 빼더군.'),
+            bram('지키는 놈은 원래 그렇게 진다. 그래서 더 버텨야 하는 거고.'),
+            hero('다시 붙으면 안 돌아볼게요.'),
+            bram('아니, 돌아봐. 돌아보면서도 버텨. 그게 늘어야 할 실력이다.'),
+          ]),
+        ],
+      };
+    },
   },
   {
     id: 'razen-ledger', by: 'host', points: ['jaeneomi-tavern'],
@@ -346,6 +370,34 @@ export const CAMPFIRE_TALKS: readonly CampfireTalk[] = [
         hero('(루안 스승님 이야기를 할 걸 그랬나. 스승님 상처는 좀 나으셨을까.)'),
         narrate('하얀 샘 갈림길', '불씨가 하나 튀어 눈 위에서 꺼진다. 남동쪽 하늘이 희미하게 밝다.'),
         hero('(뒤는 브람 씨가 맡았어. 나는 앞을 보자.)'),
+      ],
+    }),
+  },
+  // ---- 5장: 하얀 샘 순례자 여관 화톳불
+  {
+    id: 'white-spring-inn-lanterns', by: 'host', points: ['white-spring-inn'],
+    when: ctx => done(ctx.quests, 'lily-gate'),
+    script: () => ({
+      lines: [
+        narrate('하얀 샘 순례자 여관 · 밤', '화톳불 너머로 성읍 북쪽 치유원의 종탑이 희미하게 보인다.'),
+        springInnkeeper('저기 치유원 불빛 보이세요? 밤늦게까지 꺼지지 않는 창이 미렐 님 약초실이에요.'),
+        springInnkeeper('줄에 섰던 순례자들이 고맙다고 놓고 간 마른 꽃다발이 창턱마다 가득하대요.'),
+        hero('그만큼 많은 사람이 의지하고 있네요.'),
+        springInnkeeper('그래서인지 다들 미렐 님 앞에서는 아픈 티만 내지, 그분이 지친 얼굴을 하고 있는 건 잘 못 보더라고요.'),
+        springInnkeeper('…그래도 오늘은 손님이 다녀오셔서 그런가, 저녁때 원장님 표정이 조금 풀려 있었어요. 보리차 식기 전에 드세요.'),
+      ],
+    }),
+  },
+  {
+    id: 'white-spring-inn-homeward', by: 'host', points: ['white-spring-inn'],
+    when: ctx => done(ctx.quests, 'white-spring-promise') && seen(ctx, 'white-spring-inn-lanterns'),
+    script: () => ({
+      lines: [
+        narrate('하얀 샘 순례자 여관 · 밤', '화톳불 앞에서 품 안의 얇은 나무패를 꺼내 본다. 숯으로 적은 리네아의 이름 아래 작은 백합 하나.'),
+        hero('(로웬을 떠난 지 얼마나 됐지. 고갯길, 물안개 나루, 버들목, 연못골, 눈보라 고개…)'),
+        hero('(조안, 카야, 브람 씨, 그리고 미렐 님까지. 혼자였으면 여기까지 못 왔을 거야.)'),
+        narrate('하얀 샘 순례자 여관', '불씨가 탁 튀어 올라 밤하늘로 사라진다.', 'tend-fire'),
+        hero('(이제 집으로 돌아갈 차례야. 어머니랑 리네아가 기다리고 있어.)'),
       ],
     }),
   },

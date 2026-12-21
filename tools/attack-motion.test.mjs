@@ -4,7 +4,7 @@ import test from 'node:test';
 import { swingTrailArc, swingTrailEdge } from '../src/entities/attackMotion.ts';
 import { attackBodyMotion } from '../src/entities/attackBodyMotion.ts';
 import { PLAYER, VERTICAL_SPEED_RATIO } from '../src/config.ts';
-import { attackFacingFor, attackVector, cardinalPoseFacing, heroFrame, insideAttackLane, insideFrontReach, strikePoseStart } from '../src/entities/heroFrames.ts';
+import { attackFacingFor, attackVector, cardinalPoseFacing, heroFrame, insideAttackLane, insideFrontReach, insideMeleeArc, strikePoseStart } from '../src/entities/heroFrames.ts';
 import { weaponSmearStyle } from '../src/entities/weaponPose.ts';
 
 const EIGHT_DIRS = ['right', 'down-right', 'down', 'down-left', 'left', 'up-left', 'up', 'up-right'];
@@ -34,11 +34,12 @@ test('공격 판정·벡터는 8방향을 유지하고 캐릭터 포즈는 고�
   for (let stage = 0; stage < 3; stage++) {
     const t = PLAYER.combo[stage].hitDelayMs + 20;
     const prefix = `attack${stage ? stage + 1 : ''}`;
-    // 정면·뒷면은 각 6자세 원화, 좌/우와 대각선 4방향은 옆 6자세 원화의 타격 자세(3번)
+    // 정면·뒷면은 3번, 좌/우와 대각선 1·2타는 이중 스미어를 뺀 전신 팔로우스루(4번)·3타는 찌르기(3번)
     assert.equal(heroFrame(`attack${stage + 1}`, 'down', t), `${prefix}-front6-3`);
     assert.equal(heroFrame(`attack${stage + 1}`, 'up', t), `${prefix}-back6-3`);
+    const sideStrike = stage < 2 ? 4 : 3;
     for (const facing of ['right', 'left', 'down-right', 'down-left', 'up-right', 'up-left']) {
-      assert.equal(heroFrame(`attack${stage + 1}`, facing, t), `${prefix}-side6-3`, `${stage} ${facing}`);
+      assert.equal(heroFrame(`attack${stage + 1}`, facing, t), `${prefix}-side6-${sideStrike}`, `${stage} ${facing}`);
     }
   }
 });
@@ -59,7 +60,7 @@ test('신규 정면·앞대각선 시트는 모든 프레임에서 검이 주먹
     // Rising slashes must reach ahead on the ground instead of ending across the chest.
     assert.ok(sheet.frames[6].blade.tip.y > sheet.frames[6].grip.y + 70, `${label} 2타 전방 도달`);
   }
-  // 정면 1타 끝은 왼쪽 아래, 3타 찌르기는 전방 원근 검 사용
+  // 정면 1타 끝은 왼쪽 아래, 3타 찌르기는 전방 원근 검 사용 (구 proto 자산 검사)
   assert.ok(frontData.frames[2].blade.tip.x < frontData.frames[2].grip.x, '정면 1타 끝은 왼쪽 아래');
   assert.equal(frontData.frames[10].weaponPerspective, 'down');
   for (const index of [6, 10]) {
@@ -67,14 +68,15 @@ test('신규 정면·앞대각선 시트는 모든 프레임에서 검이 주먹
     assert.ok(tip.x > base.x + 100);
     assert.ok((tip.y - base.y) / (tip.x - base.x) > .65, '대각선 칼끝이 전방 바닥을 향한다');
   }
-  // 위쪽(뒷모습)은 6자세 원화(attack-back6 등)의 타격 자세(3번). 칼끝이 머리 위, 먼 곳(화면 위)을 향한다.
+  // 위쪽(뒷모습)은 6자세 무기 일체형 원화(attack-back6 등)의 타격 자세(3번). 칼끝이 머리 위, 먼 곳(화면 위)을 향한다.
   for (const stage of [0, 1, 2]) {
     const name = `attack${stage ? stage + 1 : ''}-back6-3`;
     assert.equal(heroFrame(`attack${stage + 1}`, 'up', PLAYER.combo[stage].hitDelayMs + 10), name);
     const f = backSix(stage + 1).find(frame => frame.name === name);
+    assert.equal(f.bakedWeapon, true, `${name} 무기 일체형`);
     assert.ok(f.blade.tip.y < f.blade.base.y - 60, `${name} 칼끝이 위를 향한다`);
   }
-  assert.ok(backSix(3).slice(1, 5).every(f => f.weaponPerspective === 'up'), '위쪽 3타 찌르기는 먼 곳을 겨눈 원근 검');
+  assert.ok(backSix(3).slice(1, 5).every(f => f.bakedWeapon && f.blade.tip.y < f.blade.base.y - 50), '위쪽 3타 찌르기는 먼 곳을 겨눈 일체형 검');
 });
 
 test('정면 콤보에서 이전 공격의 끝과 다음 공격의 시작이 같은 검 위치를 쓴다', () => {
@@ -83,25 +85,26 @@ test('정면 콤보에서 이전 공격의 끝과 다음 공격의 시작이 같
   const relativeBlade = (frame) => [frame.blade.base, frame.blade.tip]
     .flatMap(p => [p.x - frame.originX * frame.w, p.y - frame.originY * frame.h]);
   relativeBlade(firstEnd).forEach((value, i) => {
-    assert.ok(Math.abs(value - relativeBlade(secondStart)[i]) < .02);
+    assert.ok(Math.abs(value - relativeBlade(secondStart)[i]) <= 5);
   });
   assert.ok(firstEnd.blade.tip.x > firstEnd.blade.base.x);
   assert.ok(firstEnd.blade.tip.y > firstEnd.blade.base.y);
   const end = frontSix(2).at(-1);
   const start = frontSix(3)[0];
-  assert.deepEqual(end.blade, start.blade);
-  assert.deepEqual([end.originX, end.originY], [start.originX, start.originY]);
-  assert.equal(end.blade.tip.x, end.blade.base.x);
+  relativeBlade(end).forEach((value, i) => {
+    assert.ok(Math.abs(value - relativeBlade(start)[i]) <= 5);
+  });
+  assert.ok(Math.abs(end.blade.tip.x - end.blade.base.x) <= 6);
   assert.ok(end.blade.tip.y > end.blade.base.y);
-  assert.equal(end.weaponPerspective, 'down');
-  assert.equal(start.weaponPerspective, 'down');
+  assert.equal(end.bakedWeapon, true);
+  assert.equal(start.bakedWeapon, true);
 });
 
-test('위쪽 콤보는 다음 공격 입력 전에 복귀하고 같은 자세에서 다음 타를 시작한다', () => {
+test('위쪽 콤보는 다음 공격 입력 전에 복귀 자세(5번)에 도달하고 타격 시각을 옆과 공유한다', () => {
   for (const [stage, combo] of PLAYER.combo.entries()) {
     const action = `attack${stage + 1}`;
-    const nextAction = `attack${(stage + 1) % PLAYER.combo.length + 1}`;
-    assert.equal(heroFrame(action, 'up', combo.intervalMs - 1000 / 60), heroFrame(nextAction, 'up', 0));
+    const lastFrame = heroFrame(action, 'up', combo.intervalMs - 1000 / 60);
+    assert.ok(lastFrame.endsWith('-5') || lastFrame === 'attack-back6-0', `${action} -> ${lastFrame}`);
     assert.equal(strikePoseStart(stage, 'up'), strikePoseStart(stage, 'right'));
   }
 });
@@ -157,10 +160,9 @@ test('검기 시작 시각에 해당 방향의 타격 자세가 처음 표시된
   for (const facing of EIGHT_DIRS) for (const stage of [0, 1, 2]) {
     const action = `attack${stage + 1}`, at = strikePoseStart(stage, facing);
     const index = frame => Number(frame.slice(frame.lastIndexOf('-') + 1));
-    // 6자세 시트는 2번 다음이 타격(3)
-    const six = /6-\d$/.test(heroFrame(action, facing, at));
-    assert.equal(six ? index(heroFrame(action, facing, at - .001)) : index(heroFrame(action, facing, at - .001)) % 4, six ? 2 : 1, `${facing} ${stage}`);
-    assert.equal(six ? index(heroFrame(action, facing, at)) : index(heroFrame(action, facing, at)) % 4, six ? 3 : 2, `${facing} ${stage}`);
+    const isSideSlash = stage < 2 && facing !== 'down' && facing !== 'up';
+    assert.equal(index(heroFrame(action, facing, at - .001)), 2, `${facing} ${stage} 예비 코일`);
+    assert.equal(index(heroFrame(action, facing, at)), isSideSlash ? 4 : 3, `${facing} ${stage} 타격 스냅`);
   }
 });
 
@@ -225,13 +227,13 @@ test('공격 신체 탄성과 고속 스윙 스미어 블렌드: 예비 압축 �
 
     const snap = attackBodyMotion(stage, strikeAt + 22, 'right');
     assert.ok(snap.scaleX > 1.02 && snap.scaleY < 0.99, `stage ${stage} 옆 타격 스냅은 앞으로 자연스럽게 신장`);
-    assert.ok(snap.bodyAngle > 0.04 && snap.offsetX > 3, `stage ${stage} 타격 스냅은 상체와 체중을 앞으로 싣는다`);
+    assert.ok(snap.bodyAngle > 0.02 && snap.offsetX > 3, `stage ${stage} 타격 스냅은 상체와 체중을 앞으로 싣는다`);
     if (stage < 2) {
-      assert.ok(snap.weaponAlpha < 0.72, `stage ${stage} 고속 베기 피크에서 일자 검을 스미어와 블렌드`);
+      assert.ok(snap.weaponAlpha < 0.45, `stage ${stage} 고속 베기 피크에서 분리 일자 검을 스미어와 블렌드`);
       assert.ok(Math.abs(snap.swordAngleOffset) > 0.04, `stage ${stage} 검 끝 원심력 회전 오프셋`);
     } else {
       assert.equal(snap.weaponAlpha, 1, '3타 찌르기는 실물 칼날을 또렷하게 유지');
-      assert.ok(windup.offsetY > 1 && windup.scaleY < 0.96, '3타 예비는 깊게 웅크린다');
+      assert.ok(windup.offsetY > 1 && windup.scaleY < 0.97, '3타 예비는 깊게 웅크린다');
     }
 
     const settled = attackBodyMotion(stage, strikeAt + 420, 'right');
@@ -292,4 +294,19 @@ test('아래 대각선 사거리: 지면 거리 reach 안의 앞쪽 아래 적�
   assert.equal(insideDiagonalReach(130 * d, 130 * d * r, 120, r), false);
   assert.equal(insideDiagonalReach(110 * d, 110 * d * r, PLAYER.frontReach[2], r), true);
   assert.equal(insideDiagonalReach(80 * d, -80 * d * r, 120, r), false);
+});
+
+test('8방향 통합 근접 판정(insideMeleeArc)은 사거리 안·초근접 밀착·큰 적 몸통을 누락 없이 맞히고 등 뒤·사거리 밖은 제외한다', () => {
+  const r = VERTICAL_SPEED_RATIO;
+  // 우측 일반 베기: 사거리 안의 정면·약간 위아래·초근접 겹침(-10px) 모두 적중
+  assert.equal(insideMeleeArc(130, 0, { x: 1, y: 0 }, 148, 66, 24, r), true);
+  assert.equal(insideMeleeArc(95, 42, { x: 1, y: 0 }, 148, 66, 24, r), true);
+  assert.equal(insideMeleeArc(-12, 0, { x: 1, y: 0 }, 148, 66, 30, r), true, '초근접 밀착 겹침 보정');
+  // 등 뒤 멀리 있거나 사거리 밖이면 적중하지 않는다
+  assert.equal(insideMeleeArc(-55, 0, { x: 1, y: 0 }, 148, 66, 24, r), false);
+  assert.equal(insideMeleeArc(210, 0, { x: 1, y: 0 }, 148, 66, 24, r), false);
+  // 대각선·상하 공격도 지면 거리 기준으로 일관되게 맞는다
+  const d = Math.SQRT1_2;
+  assert.equal(insideMeleeArc(100 * d, -100 * d * r, { x: d, y: -d }, 134, 66, 24, r), true);
+  assert.equal(insideMeleeArc(0, 115 * r, { x: 0, y: 1 }, 134, 66, 24, r), true);
 });

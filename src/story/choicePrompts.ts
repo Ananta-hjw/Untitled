@@ -22,7 +22,7 @@ export interface ChoicePrompt {
 }
 
 const restSummary = (hp: number, maxHp: number, place: string): string =>
-  `체력 회복  ·  ${hp} / ${maxHp} → ${maxHp} / ${maxHp}\n다음 시작 위치  ·  ${place}`;
+  `체력 회복  ·  ${hp} / ${maxHp} → ${maxHp} / ${maxHp}  ·  물약 병 가득\n다음 시작 위치  ·  ${place}`;
 
 /** 쉬어 가기: 시온의 집 침대, 여관, 쉼터, 모닥불 */
 export function restPrompt(point: RestPointId, hp: number, maxHp: number, campfire = false): ChoicePrompt {
@@ -119,6 +119,13 @@ export const EILA_HEAL_PROMPT: ChoicePrompt = {
   yes: '치료받기', no: '괜찮아요',
 };
 
+export const HERBALIST_HEAL_PROMPT: ChoicePrompt = {
+  title: '약초 가게의 치료',
+  text: '강바람에 몸이 많이 상했구먼. 따뜻한 약초 달인 물 한 잔 마시고 물약 병도 채워 가게.',
+  summary: HEAL_SUMMARY,
+  yes: '치료받기', no: '괜찮아요',
+};
+
 export const MAGDA_HEAL_PROMPT: ChoicePrompt = {
   title: '마그다의 치료',
   text: '어디 봅시다. 언 데부터 녹이고, 베인 데는 싸매 줄 테니.',
@@ -126,7 +133,16 @@ export const MAGDA_HEAL_PROMPT: ChoicePrompt = {
   yes: '치료받기', no: '괜찮아요',
 };
 
-export const HEAL_PROMPTS: Readonly<Record<Healer, ChoicePrompt>> = { eila: EILA_HEAL_PROMPT, magda: MAGDA_HEAL_PROMPT };
+export const ABBESS_HEAL_PROMPT: ChoicePrompt = {
+  title: '치유원의 약초 치료',
+  text: '미렐 손이 모자라도 약초와 붕대는 넉넉하다오. 상처를 씻고 물약 병도 채워 가시오.',
+  summary: HEAL_SUMMARY,
+  yes: '치료받기', no: '괜찮아요',
+};
+
+export const HEAL_PROMPTS: Readonly<Record<Healer, ChoicePrompt>> = {
+  eila: EILA_HEAL_PROMPT, herbalist: HERBALIST_HEAL_PROMPT, magda: MAGDA_HEAL_PROMPT, abbess: ABBESS_HEAL_PROMPT,
+};
 
 export const KITE_PROMPT: ChoicePrompt = {
   title: '다시 나는 연',

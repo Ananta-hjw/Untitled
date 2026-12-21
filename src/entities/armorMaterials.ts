@@ -158,3 +158,82 @@ export function paintArmorMaterials(pixels: Uint8ClampedArray, width: number, he
   }
   if (plate && clothMask) reinforcePlates(pixels, plate, clothMask, width, height);
 }
+
+/**
+ * 무기 일체형 공격 시트의 철검 칼날·스미어 영역만 장착 무기 재질(나무검·장검·단검)에 맞게 재채색한다.
+ * - iron-sword는 원본 강철 원화를 그대로 사용한다.
+ * - 시온의 의상(진홍 코트·짙은 갈색 머리/장갑/부츠·살색 피부)에는 밝은 무채색 강철 픽셀이 없으므로,
+ *   검 선분(base→tip) 주변의 무채색 금속·스미어 픽셀만 정확히 골라 명암과 윤곽선을 살린 채 색감을 입힌다.
+ */
+export function paintBakedWeapon(
+  pixels: Uint8ClampedArray,
+  width: number,
+  height: number,
+  weapon: 'wooden-sword' | 'iron-sword' | 'short-sword' | 'long-sword',
+  blade: { base: { x: number; y: number }; tip: { x: number; y: number } },
+  smearFrame = false,
+): void {
+  if (weapon === 'iron-sword') return;
+  const bx = blade.base.x, by = blade.base.y;
+  const vx = blade.tip.x - bx, vy = blade.tip.y - by;
+  const lenSq = Math.max(1, vx * vx + vy * vy);
+  const len = Math.sqrt(lenSq);
+  const radius = smearFrame ? Math.max(125, len * 1.15) : Math.max(26, len * 0.24);
+  const rSq = radius * radius;
+  const minX = Math.max(0, Math.floor(Math.min(bx, blade.tip.x) - radius));
+  const maxX = Math.min(width - 1, Math.ceil(Math.max(bx, blade.tip.x) + radius));
+  const minY = Math.max(0, Math.floor(Math.min(by, blade.tip.y) - radius));
+  const maxY = Math.min(height - 1, Math.ceil(Math.max(by, blade.tip.y) + radius));
+
+  for (let y = minY; y <= maxY; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      const i = (y * width + x) * 4;
+      const a = pixels[i + 3];
+      if (a < 18) continue;
+      const proj = Math.max(-0.08, Math.min(1.08, ((x - bx) * vx + (y - by) * vy) / lenSq));
+      const cx = bx + vx * proj, cy = by + vy * proj;
+      const dx = x - cx, dy = y - cy;
+      if (dx * dx + dy * dy > rSq) continue;
+
+      const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
+      const mn = Math.min(r, g, b), mx = Math.max(r, g, b);
+      const sat = mx - mn;
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      if (lum < 88) continue;
+      if (r - b > 26 && r > g) continue;
+      if (!(sat <= 34 || (b >= r - 6 && sat <= 58))) continue;
+
+      const weight = ramp(88, 128, lum) * (1 - ramp(28, 56, sat));
+      if (weight <= 0.02) continue;
+
+      if (weapon === 'wooden-sword') {
+        if (a < 210 || lum > 240) {
+          pixels[i] = Math.round(r + (Math.min(255, lum * 1.05) - r) * weight * 0.72);
+          pixels[i + 1] = Math.round(g + (Math.min(255, lum * 0.92) - g) * weight * 0.72);
+          pixels[i + 2] = Math.round(b + (Math.min(255, lum * 0.68) - b) * weight * 0.72);
+        } else {
+          const wr = Math.min(242, lum * 1.04 + 14);
+          const wg = Math.min(200, lum * 0.72 + 4);
+          const wb = Math.min(138, lum * 0.39);
+          pixels[i] = Math.round(r + (wr - r) * weight);
+          pixels[i + 1] = Math.round(g + (wg - g) * weight);
+          pixels[i + 2] = Math.round(b + (wb - b) * weight);
+        }
+      } else if (weapon === 'long-sword') {
+        const lr = Math.min(255, lum * 0.96 + 10);
+        const lg = Math.min(255, lum * 1.03 + 14);
+        const lb = Math.min(255, lum * 1.12 + 22);
+        pixels[i] = Math.round(r + (lr - r) * weight * 0.85);
+        pixels[i + 1] = Math.round(g + (lg - g) * weight * 0.85);
+        pixels[i + 2] = Math.round(b + (lb - b) * weight * 0.85);
+      } else if (weapon === 'short-sword') {
+        const sr = Math.min(255, lum * 0.88);
+        const sg = Math.min(255, lum * 1.02 + 8);
+        const sb = Math.min(255, lum * 1.14 + 18);
+        pixels[i] = Math.round(r + (sr - r) * weight * 0.78);
+        pixels[i + 1] = Math.round(g + (sg - g) * weight * 0.78);
+        pixels[i + 2] = Math.round(b + (sb - b) * weight * 0.78);
+      }
+    }
+  }
+}

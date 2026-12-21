@@ -22,14 +22,25 @@ import buildingFrames from '../assets/village/rowen/buildings.json';
 import rowenFirstWellUrl from '../assets/village/rowen/first-well.webp?url';
 import props from '../assets/village/props.png?url';
 import frames from '../assets/village/frames.json';
+import snowProps from '../assets/chapter4/snow-props/snow-props.webp?url';
+import snowPropFrames from '../assets/chapter4/snow-props/snow-props.json';
 import { WalkArea } from './walkArea';
 import { addGroundImage, drawFieldArt, hasCustomMapArt, mapArtKey, preloadMapArt } from './mapArt';
 import { drawInterior } from './interiorArt';
-import { mapObstacles, mapPolygon, type GameMap } from './maps';
+import { mapObstacles, mapPolygon, type GameMap, type MapId } from './maps';
 import { ROWEN_SHORTCUT_PROP } from './rowenShortcut';
 import { ROWEN_FIRST_WELL_TEXTURE } from './villageLayout';
 
 const FONT = 'system-ui, "Noto Sans KR", sans-serif';
+export const SNOW_PROPS_TEXTURE = 'snow-props';
+const SNOW_PROP_MAPS = new Set<MapId>([
+  'frost-ridge-road', 'refugee-camp', 'jaeneomi-station',
+  'messenger-post', 'blizzard-pass', 'white-spring-fork',
+]);
+/** 4장 설산(서릿재~하얀 샘 갈림길)에서는 눈 덮인 전용 자연 소품 시트를 쓰고, 그 밖은 기본 소품을 쓴다. */
+export function defaultPropsTexture(mapId: MapId): string {
+  return SNOW_PROP_MAPS.has(mapId) ? SNOW_PROPS_TEXTURE : 'village-props';
+}
 const shortcutUrls = import.meta.glob<string>('../assets/maps/rowen-shortcut/*.webp', {
   eager: true, query: '?url', import: 'default',
 });
@@ -99,9 +110,10 @@ export function preloadVillage(scene: Phaser.Scene, map: GameMap): void {
   } else if (scene.textures.exists('village-buildings')) {
     scene.textures.remove('village-buildings');
   }
-  const needsVillageProps = !map.interior && map.props.some(p => !p.texture);
-  if (needsVillageProps && !scene.textures.exists('village-props')) {
-    scene.load.image('village-props', props);
+  const needsDefaultProps = !map.interior && map.props.some(p => !p.texture);
+  const propsKey = defaultPropsTexture(map.id);
+  if (needsDefaultProps && !scene.textures.exists(propsKey)) {
+    scene.load.image(propsKey, propsKey === SNOW_PROPS_TEXTURE ? snowProps : props);
   }
 }
 
@@ -115,7 +127,7 @@ export function buildMap(scene: Phaser.Scene, map: GameMap): WalkArea {
     drawInterior(scene, map.interior);
     return new WalkArea(mapPolygon(map), mapObstacles(map));
   }
-  for (const f of frames.frames) {
+  for (const f of [...frames.frames, ...snowPropFrames.frames]) {
     if (!scene.textures.exists(f.texture)) continue; // 예전 집 그림(home.png)은 로웬 마을 건물로 바뀌었다.
     const texture = scene.textures.get(f.texture);
     if (!texture.has(f.name)) texture.add(f.name, 0, f.x, f.y, f.w, f.h);
@@ -139,8 +151,9 @@ export function buildMap(scene: Phaser.Scene, map: GameMap): WalkArea {
     for (const p of perimeterPieces(map.id)) scene.add.image(p.x, p.y, PERIMETER_TEXTURE, p.frame)
       .setOrigin(.5, 1).setDisplaySize(p.width, p.height).setDepth(p.y).setName(p.name);
   }
+  const propsKey = defaultPropsTexture(map.id);
   for (const p of map.props) {
-    const texture = scene.textures.get(p.texture ?? 'village-props');
+    const texture = scene.textures.get(p.texture ?? propsKey);
     const image = scene.add.image(p.x, p.y, texture.key, texture.has(p.frame) ? p.frame : '__BASE').setOrigin(.5, 1).setDepth(p.depth ?? p.y).setName(`village-prop-${p.id ?? p.frame}`);
     // 소품은 원본 그림보다 크게 늘리지 않는다(늘리면 폰에서 픽셀이 뭉개진다). 로웬 맵을 1.3배로 키우며
     // 참나무·소나무가 원본보다 크게 그려지던 것도 여기서 원본 크기에 멈춘다. 발 위치와 발밑 충돌은 그대로다.

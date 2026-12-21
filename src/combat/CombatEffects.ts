@@ -8,8 +8,8 @@ import { interpolateBlade, type Blade, type BladeSweep } from './blade';
 import type { TrailStyle } from './attackFeel';
 
 const TRAIL_SAMPLE_MS = 10;
-const ATTACK_FADE_MS = 155;
-const SWING_REVEAL_MS = 46;
+const ATTACK_FADE_MS = 175;
+const SWING_REVEAL_MS = 34;
 const THRUST_FADE_IN_MS = 22;
 const GHOST_FADE_MS = 220;
 const POTION_GLOW_MS = 840;
@@ -225,25 +225,25 @@ export class CombatEffects {
     const centerAngle = Math.atan2(direction.y * VERTICAL_SPEED_RATIO, direction.x);
     const sweepSign = stage === 1 ? -1 : 1;
     const isSpecial = style === 'riposte' || style === 'dash' || style === 'counter';
-    const span = isSpecial ? 2.86 : stage === 1 ? 2.68 : 2.38;
+    const span = isSpecial ? 3.12 : stage === 1 ? 2.95 : 2.75;
     const unfold = Math.min(1, age / SWING_REVEAL_MS);
-    const tear = Math.max(0, Math.min(1, (age - 38) / Math.max(60, totalLife - 38)));
-    // 칼이 실제로 위→아래 / 아래→위로 쓸고 지나가며 호가 따라 펼쳐지도록 0.16 → 1.0으로 부드럽게 전개
-    const headFrac = 0.16 + 0.84 * (1 - (1 - unfold) ** 2.2);
-    const tailFrac = Math.min(headFrac - 0.10, tear * tear * 0.88);
+    const tear = Math.max(0, Math.min(1, (age - 30) / Math.max(70, totalLife - 30)));
+    // 나인솔즈·엔더릴리즈식 초고속 60fps 붓결 스미어: 34ms 만에 예비→잔심 칼끝까지 단숨에 쓸고 지나간 뒤 꼬리가 예리하게 걷힌다
+    const headFrac = 0.22 + 0.78 * (1 - (1 - unfold) ** 2.8);
+    const tailFrac = Math.min(headFrac - 0.12, tear * tear * 0.90);
     if (headFrac <= tailFrac) return;
 
-    // 1타는 자연스러운 사선 내려베기, 2타는 역방향 올려베기 각도로 칼날 궤적과 자연스럽게 맞춘다.
+    // 1타는 위→아래로 크게 떨어지는 사선 내려베기, 2타는 아래→위로 치켜 올리는 사선 올려베기로 원화 칼끝과 일치시킨다.
     const horizontalBias = Math.abs(direction.x);
-    const tilt = (stage === 1 ? 0.14 : -0.16) * horizontalBias * (direction.x < 0 ? -1 : 1);
+    const tilt = (stage === 1 ? 0.24 : -0.22) * horizontalBias * (direction.x < 0 ? -1 : 1);
     const cosTilt = Math.cos(tilt), sinTilt = Math.sin(tilt);
 
-    const radius = (isSpecial ? 114 : stage === 1 ? 105 : 98) * (1 + absorbTier * 0.045);
-    const ySquash = 0.74 + 0.06 * (1 - horizontalBias);
-    const cx = origin.x + direction.x * 14;
-    const cy = origin.y + direction.y * VERTICAL_SPEED_RATIO * 10 + 4;
-    const startAng = centerAngle - sweepSign * span * 0.52;
-    const segs = 26;
+    const radius = (isSpecial ? 124 : stage === 1 ? 114 : 108) * (1 + absorbTier * 0.045);
+    const ySquash = 0.76 + 0.06 * (1 - horizontalBias);
+    const cx = origin.x + direction.x * 16;
+    const cy = origin.y + direction.y * VERTICAL_SPEED_RATIO * 10 + 8;
+    const startAng = centerAngle - sweepSign * span * 0.56;
+    const segs = 28;
 
     const pointAt = (frac: number, r: number) => {
       const a = startAng + sweepSign * span * frac;
@@ -281,14 +281,15 @@ export class CombatEffects {
       target.closePath().fillPath();
     };
 
-    // 0) NORMAL 블렌드 절제된 수묵 바탕: 검은 스티커처럼 과하지 않게 낮 배경 대비만 또렷이 살린다
-    const inkFade = Math.max(0, 1 - tear * 0.84);
-    drawCrescent(ink, 23 * p.widthScale, 2, p.ink, 0.36 * inkFade, 0.72);
+    // 0) NORMAL 블렌드 대담한 수묵·음영 초승달 바탕 (낮·설원에서도 궤적이 선명하고 입체적으로 떠오른다)
+    const inkFade = Math.max(0, 1 - tear * 0.85);
+    const flashBoost = age < 44 ? 1 + 0.32 * (1 - age / 44) : 1;
+    drawCrescent(ink, 34 * p.widthScale, 2, p.ink, 0.34 * inkFade, 0.76);
 
-    // 1) ADD 블렌드 스미어 3중 레이어: 유려한 검기 몸통 → 백은 강철 면 → 면도날 백색 칼선
-    drawCrescent(g, 25 * p.widthScale, 3, p.outer, p.outerAlpha, 0.72);
-    drawCrescent(g, 13 * p.widthScale, 5, p.inner, p.innerAlpha, 0.78);
-    drawCrescent(g, 3.8 * p.widthScale, 6.5, p.core, 0.90, 0.84);
+    // 1) ADD 블렌드 3중 초승달 브러시 스미어: 넓은 유체 검기 → 백은 강철 면 → 면도날 백열 외곽선
+    drawCrescent(g, 38 * p.widthScale, 3, p.outer, Math.min(0.85, p.outerAlpha * 1.08 * flashBoost), 0.76);
+    drawCrescent(g, 20 * p.widthScale, 5.5, p.inner, Math.min(0.96, p.innerAlpha * 1.05 * flashBoost), 0.82);
+    drawCrescent(g, 5.2 * p.widthScale, 7.5, p.core, Math.min(1, 0.94 * flashBoost), 0.88);
 
     // 2) 외곽 공명 잔선 + 안쪽 바람결 선 2줄
     const rimAlpha = Math.max(0, (1 - tear) * 0.54);

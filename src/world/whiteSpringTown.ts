@@ -11,7 +11,7 @@ import type { VillageProp, WillowObjectId } from './villageLayout.ts';
  * 치유원 마당(white-spring-hospice)에 오른다. 동문 밖은 수도회 약초밭(lily-herb-garden, 5장 서브 2)이다.
  * 바닥과 건물 다섯 채(순례자 여관·순례 용품점·성읍 관청·민가 둘)는 전용 그림을 쓰고,
  * 우물과 등잔 기둥은 물안개 나루 그림을 빌린다. 순례자 여관(in-white-spring-inn)에 들어가 카운터의 여관 안주인에게서 쉬어 가고,
- * 순례 용품점의 열린 진열대에서 용품점 주인이 해독초를 팔며, 용품점 동쪽 노천 모루의 성읍 대장장이가 강화·승급을 맡는다.
+ * 순례 용품점의 열린 진열대에서 용품점 장인이 순례 물품을 팔고 장비 강화·승급과 순례 장신구를 맡는다.
  * 이 파일은 Phaser를 쓰지 않아 tools/maps.test.mjs가 직접 불러 검사한다.
  */
 
@@ -23,14 +23,10 @@ export const TOWN_FROM_HOSPICE: Point = { x: 1716, y: 330 };
 export const HOSPICE_GATEKEEPER_SPOT: Point = { x: 1880, y: 300 };
 /** 성읍 광장의 우물 */
 export const TOWN_WELL: Point = { x: 1716, y: 1300 };
-/** 순례자 여관 문 앞 (문 그림 가운데 바로 아래) */
+/** 순례자 여관 문 앞 (문 그림 가운데 바로 아래, 들어가기 자리) */
 export const TOWN_INN_FRONT: Point = { x: 946, y: 1043 };
-/** 순례 용품점의 열린 진열대 앞 (용품점 주인이 선다) */
-export const OUTFITTER_SPOT: Point = { x: 2585, y: 1040 };
-/** 용품점 동쪽의 노천 모루 (그림 아래 가운데) */
-export const TOWN_ANVIL: Point = { x: 2960, y: 1110 };
-/** 성읍 대장장이가 서는 자리 (모루 오른쪽) */
-export const TOWN_SMITH_SPOT: Point = { x: 3060, y: 1090 };
+/** 순례 용품점 문 앞 (용품점 장인이 선다) */
+export const TOWN_OUTFITTER_FRONT: Point = { x: 2500, y: 1060 };
 /** 순례자 여관 앞 화톳불 (연출이 그린다. 쉬어 가기는 여관 안에서 한다) */
 export const TOWN_INN_FIRE: Point = { x: 700, y: 1180 };
 /** 광장의 사제 자리 (단계 3부터: 먼저 성읍에 들어와 있다) */
@@ -74,9 +70,6 @@ const PROPS: VillageProp[] = [
   { frame: 'lamp-post', texture: ferryTexture('lamp-post'), x: 1560, y: 600, width: 60, footprint: { rx: 12, ry: 8 } },
   { frame: 'lamp-post', texture: ferryTexture('lamp-post'), x: 1880, y: 600, width: 60, footprint: { rx: 12, ry: 8 } },
   { frame: 'crates', texture: ferryTexture('crates'), x: 2150, y: 1080, width: 120, footprint: { rx: 48, ry: 20 } },
-  // 성읍 대장장이의 노천 작업터: 모루와 물통 (물안개 나루 실내 소품 그림, world/stages/whiteSpring.ts가 불러 둔다)
-  { frame: 'anvil', texture: 'ferry-interior-anvil', x: TOWN_ANVIL.x, y: TOWN_ANVIL.y, width: 125, footprint: { rx: 48, ry: 22 } },
-  { frame: 'barrel', texture: 'ferry-interior-barrel', x: TOWN_ANVIL.x - 120, y: TOWN_ANVIL.y - 20, width: 93, footprint: { rx: 34, ry: 20 } },
   tree('oak', 220, 500, 280), tree('pine', 3250, 500, 230), tree('oak', 3200, 1450, 260), tree('pine', 200, 2100, 230),
   tree('oak', 600, 1650, 240), tree('pine', 1300, 520, 200), tree('pine', 2150, 520, 200),
   { frame: 'flowers', x: 1550, y: 1450, width: 60 }, { frame: 'flowers', x: 1900, y: 1460, width: 60 },

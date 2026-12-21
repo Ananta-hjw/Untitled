@@ -151,6 +151,14 @@ export class EconomyUi {
     ], '페른의 수레', '무엇을 볼까요?');
   }
 
+  /** 하얀 샘 성읍 순례 용품점: 여행 물품과 장비 강화·순례 장신구 가운데 고른다. */
+  openWhiteSpringShop(): void {
+    this.host.pick([
+      { label: '순례 물품', onPick: () => this.openItemPanel('shop', 'white-spring') },
+      { label: '장비 강화 · 순례 장신구', onPick: () => { this.openCharacterPanel('items', true, false, 'white-spring'); } },
+    ], '하얀 샘 순례 용품점', '무엇을 도와드릴까요?');
+  }
+
   // ------------------------------------------------------------ 가방·물품 상점
 
   onItemAction(action: PanelAction): void {
@@ -396,11 +404,11 @@ export class EconomyUi {
     const oldCapacity = flaskMax(flask), oldCharges = flask.left;
     this.economy.applyFlaskReward(reward);
     this.host.refreshInventory();
-    this.showFlaskUpgrade(oldHeal, oldCapacity, oldCharges, afterConfirm, reward.subject);
+    this.showFlaskUpgrade(oldHeal, oldCapacity, oldCharges, afterConfirm, reward);
   }
 
   /** 한 모금 회복량이나 최대 사용 횟수가 늘었으면 축하 카드를 띄운다. 늘지 않았으면 카드 없이 afterConfirm만 부른다. */
-  showFlaskUpgrade(oldHeal: number, oldCapacity: number, oldCharges: number, afterConfirm?: () => void, subject?: string): void {
+  showFlaskUpgrade(oldHeal: number, oldCapacity: number, oldCharges: number, afterConfirm?: () => void, reward?: FlaskReward): void {
     const { host } = this;
     const flask = this.economy.flask;
     const heal = flaskHeal(flask, questFlaskHealBonus(host.quests)), capacity = flaskMax(flask);
@@ -415,7 +423,8 @@ export class EconomyUi {
     host.clearHoldInputs();
     host.celebration.show({
       title: capacity > oldCapacity ? '물약 병 확장' : '회복 물약 강화',
-      subject: capacity > oldCapacity ? '회복 물약 병' : subject ?? '도르의 약초 진액',
+      subject: capacity > oldCapacity ? '회복 물약 병' : reward?.subject ?? '도르의 약초 진액',
+      illustration: reward?.illustration,
       rows,
       note: filled > 0 ? `물약 ${filled}회분을 채웠어요` : undefined,
     }, afterConfirm);

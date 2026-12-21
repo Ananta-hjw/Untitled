@@ -252,7 +252,7 @@ export interface QuestDef {
    * 회복 물약 병 보상: refill은 가득 채우기, charges는 최대 횟수, heal은 퀘스트 완료로 더해지는 한 모금의 회복량.
    * 이야기가 진행되며 병을 키울 때 쓴다.
    */
-  rewardFlask?: { refill?: boolean; charges?: number; heal?: number; subject?: string };
+  rewardFlask?: { refill?: boolean; charges?: number; heal?: number; subject?: string; illustration?: string };
   /** 보상 기술 (entities/skills.ts). 비어 있는 첫 기술 칸에 들어간다. */
   rewardSkill?: SkillId;
   offer: DialogueLine[];
@@ -1465,9 +1465,9 @@ export const QUESTS: QuestDef[] = [
       { label: '남동쪽 첫 갈림길까지 걷기', need: 1, event: 'talk', npc: 'fork-pilgrim', lines: [
         narrate('남동쪽 갈림길', '교단의 땅으로 꺾어 드는 첫 갈림길. 멀리 안개 낀 산맥 너머로 남동쪽 큰 길이 길게 이어진다.'),
         narrate('남동쪽 갈림길', '흰 꽃 장식을 단 순례자 하나가 이정표 곁에서 숨을 고르고 있다.'),
-        { speaker: '순례자', text: '저 고개를 몇 개 더 넘고 한참을 가야 하얀 샘이에요. 흰 꽃의 치유사님, 미렐 님이 계신 곳.' },
+        { speaker: '순례자', portrait: 'fork-pilgrim', text: '저 고개를 몇 개 더 넘고 한참을 가야 하얀 샘이에요. 흰 꽃의 치유사님, 미렐 님이 계신 곳.' },
         hero('미렐…'),
-        { speaker: '순례자', text: '연못골 일은 들었어요. 길 조심하세요. 어머니 아우레아의 은총이 함께하시길.' },
+        { speaker: '순례자', portrait: 'fork-pilgrim', text: '연못골 일은 들었어요. 길 조심하세요. 어머니 아우레아의 은총이 함께하시길.' },
       ] },
     ],
     rewardXp: 900, rewardGold: 350, rewardItems: [{ id: 'bronze-ingot', count: 1 }],
@@ -1856,7 +1856,7 @@ export const QUESTS: QuestDef[] = [
       { label: '미렐과 이야기하기', need: 1, event: 'talk', npc: 'mirel', map: 'white-spring-hospice' },
     ],
     // 미렐을 만난 뒤 물약 회복량 +25 (사용자가 정한 보상, 횟수는 그대로)
-    rewardXp: 1700, rewardGold: 520, rewardFlask: { heal: 25, subject: '치유원의 흰 꽃 약초' },
+    rewardXp: 1700, rewardGold: 520, rewardFlask: { heal: 25, subject: '치유원의 흰 꽃 약초', illustration: 'white-spring-healing-herb' },
     // 서리 수레의 끝(작별의 해설)에 이어서 듣는다. 이제 곁에는 아무도 없다.
     offer: [narrate('하얀 샘 갈림길', '혼자 남은 갈림길에 바람이 분다. 남동쪽 이정표에 「하얀 샘」이라는 글씨가 보인다.')],
     reminder: [narrate('하얀 샘 갈림길', '남동쪽 이정표가 하얀 샘 쪽을 가리킨다.')],
@@ -2007,7 +2007,7 @@ export const QUESTS: QuestDef[] = [
       ] },
       { label: '미렐에게 통행 증표 받기', need: 1, event: 'talk', npc: 'mirel', map: 'white-spring-hospice', reward: { xp: 1100, gold: 400, items: [{ id: 'pilgrim-cart-pass', count: 1 }] }, lines: [
         mirelLine('사제님이 수레를 맡아 주신대요? 다행이다.'),
-        narrate('하얀 샘 치유원', '미렐이 약초실에서 얇은 나무패를 가져와 숯으로 또박또박 이름을 적는다. 리네아. 로웬. 그리고 맨 아래, 작은 백합 하나.'),
+        { ...narrate('하얀 샘 치유원', '미렐이 약초실에서 얇은 나무패를 가져와 숯으로 또박또박 이름을 적는다. 리네아. 로웬. 그리고 맨 아래, 작은 백합 하나.'), illustration: 'pilgrim-cart-pass' },
         mirelLine('이걸 수레 사제님께 보이면 돼요. 치유원 문지기도, 줄도 지나칠 수 있어요.'),
         mirelLine('리네아 씨 몫의 자리, 지금부터 비워 둘게요. 창가 쪽으로요. 아침 볕이 제일 먼저 드는 데예요.'),
         hero('고맙습니다.'),

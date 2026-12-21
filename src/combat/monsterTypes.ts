@@ -81,14 +81,14 @@ export const MONSTERS = {
   'frost-wolf': { name: '서리 늑대', hp: 118, damage: 12, xp: 30, height: 118, speed: 175,
     windupMs: 400, strikeMs: 90, returnMs: 210, recoverMs: 1000, color: 0xb8cfe0 },
   // 4장 메인 2 전령 초소 (docs/story-chapter4.md "4장의 일반 몬스터"). 하급이라 따로 싸움 특징을 두지 않는다.
-  // 바위 등딱지: 서리 딱정벌레처럼 등딱지로 정면을 막는다(shellBlocks). 더 느리고 단단하다. 서리 딱정벌레 그림을 빌린다.
+  // 바위 등딱지: 서리 딱정벌레처럼 등딱지로 정면을 막는다(shellBlocks). 더 느리고 단단하다(전용 원화).
   'rock-shell': { name: '바위 등딱지', hp: 186, damage: 15, defense: 1.15, xp: 34, height: 112, speed: 58,
     windupMs: 600, strikeMs: 150, returnMs: 260, recoverMs: 1500, color: 0x9a948a },
-  // 눈더미 두더지: 멀리 있으면 눈 속으로 파고들어 발밑에서 튀어나온다(combat/snowMole.ts). 가까우면 앞발로 할퀸다. 쇠비늘 도마뱀 그림을 빌린다.
+  // 눈더미 두더지: 멀리 있으면 눈 속으로 파고들어 발밑에서 튀어나온다(combat/snowMole.ts). 가까우면 앞발로 할퀸다(전용 원화).
   'snow-mole': { name: '눈더미 두더지', hp: 98, damage: 12, xp: 28, height: 92, speed: 120,
     windupMs: 460, strikeMs: 100, returnMs: 220, recoverMs: 1150, color: 0xd9e2ea },
   // 4장 메인 1의 중간 보스 서리갈기 곰 (combat/frostMane.ts): 내려찍기·수레 돌진·포효를 한 번에 하나씩 쓰고, 그 사이는 앞발로 할퀸다.
-  // 무겁고 느리다(정예: 맞아도 휘청이지 않는다). 전용 그림이 없어 잿빛 반점의 사냥개 그림을 크게 빌린다.
+  // 무겁고 느리다(정예: 맞아도 휘청이지 않는다, 전용 원화).
   'frost-mane': { name: '서리갈기 곰', hp: 1440, damage: 15, defense: 1.25, xp: 180, height: 215, speed: 115, rank: 'elite', stagger: 16,
     windupMs: 720, strikeMs: 130, returnMs: 300, recoverMs: 1000, color: 0xcfe3ef },
   // 3장 메인 3 연못골 (docs/story-chapter3.md "3장의 일반 몬스터"). 물풀 덩굴이(하급)는 몸을 던져 철퍼덕 덮치고(짧은 돌진),

@@ -12,6 +12,7 @@ export const SETTINGS_KEY = 'untitled-rpg.settings';
 
 export type Size = 'small' | 'normal' | 'large';
 export type Timing = 'strict' | 'normal' | 'lenient';
+export type AudioLevel = 'off' | 'low' | 'normal' | 'high';
 
 export interface Settings {
   /** 공격·회피·대화 버튼 크기 */
@@ -19,21 +20,34 @@ export interface Settings {
   joystickSize: Size;
   /** 저스트 회피 판정의 여유 */
   justDodgeTiming: Timing;
+  /** 배경음 음량 */
+  bgmVolume: AudioLevel;
+  /** 효과음 음량 */
+  sfxVolume: AudioLevel;
 }
 
-export const DEFAULT_SETTINGS: Settings = { buttonSize: 'normal', joystickSize: 'normal', justDodgeTiming: 'normal' };
+export const DEFAULT_SETTINGS: Settings = {
+  buttonSize: 'normal', joystickSize: 'normal', justDodgeTiming: 'normal', bgmVolume: 'normal', sfxVolume: 'high',
+};
 
 export const SIZES: readonly Size[] = ['small', 'normal', 'large'];
 export const TIMINGS: readonly Timing[] = ['strict', 'normal', 'lenient'];
+export const AUDIO_LEVELS: readonly AudioLevel[] = ['off', 'low', 'normal', 'high'];
 
 export const SIZE_LABEL: Record<Size, string> = { small: '작게', normal: '보통', large: '크게' };
 export const TIMING_LABEL: Record<Timing, string> = { strict: '엄격', normal: '보통', lenient: '여유' };
+export const AUDIO_LABEL: Record<AudioLevel, string> = { off: '끄기', low: '작게', normal: '보통', high: '크게' };
 
 const SIZE_SCALE: Record<Size, number> = { small: 0.85, normal: 1, large: 1.18 };
 const TIMING_SCALE: Record<Timing, number> = { strict: 0.7, normal: 1, lenient: 1.3 };
+const AUDIO_SCALE: Record<AudioLevel, number> = { off: 0, low: 0.35, normal: 0.65, high: 1 };
 
 export function sizeScale(size: Size): number {
   return SIZE_SCALE[size];
+}
+
+export function audioScale(level: AudioLevel): number {
+  return AUDIO_SCALE[level];
 }
 
 /** 저스트 회피로 인정하는 시간(ms) */
@@ -61,6 +75,8 @@ export function parseSettings(raw: string | null): Settings {
     buttonSize: pick(SIZES, data.buttonSize, DEFAULT_SETTINGS.buttonSize),
     joystickSize: pick(SIZES, data.joystickSize, DEFAULT_SETTINGS.joystickSize),
     justDodgeTiming: pick(TIMINGS, data.justDodgeTiming, DEFAULT_SETTINGS.justDodgeTiming),
+    bgmVolume: pick(AUDIO_LEVELS, data.bgmVolume, DEFAULT_SETTINGS.bgmVolume),
+    sfxVolume: pick(AUDIO_LEVELS, data.sfxVolume, DEFAULT_SETTINGS.sfxVolume),
   };
 }
 

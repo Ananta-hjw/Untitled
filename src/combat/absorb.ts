@@ -91,6 +91,7 @@ export function absorbElementOf(kind: MonsterKind | undefined): AbsorbElement {
     case 'blink-fairy':
       return 'mist';
     case 'undying-gardener':
+    case 'lotus-mother':
     case 'shoal-toad':
     case 'shoal-glider':
     case 'water-magpie':

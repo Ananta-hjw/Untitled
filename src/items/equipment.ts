@@ -168,7 +168,7 @@ export function slotStats(slot: EnhanceSlotId, enhance: number, rank: number): P
   return def > 0 ? { dex, def } : { dex };
 }
 
-/** 대장간·상점 구분: 로웬 도란의 대장간, 물안개 나루 마르타의 대장간, 하얀 샘 성읍의 노천 모루(강화·승급 가능), 페른의 수레(장신구 전용) */
+/** 대장간·상점 구분: 로웬 도란, 물안개 나루 마르타, 하얀 샘 순례 공방(강화·승급 가능), 페른의 수레(장신구 전용) */
 export type GearShopId = 'doran' | 'fern' | 'marta' | 'white-spring';
 
 /** 이 상점이 대장간(강화·승급 가능)인지 */
@@ -260,7 +260,10 @@ export type GearId =
   // 3장 서브 "카야의 덫": 카야가 활 끝에 매어 두었던 사냥꾼 표식
   | 'kaya-feather'
   // 4장 메인 1 「행렬의 뒤」: 브람을 결투에서 이기면 건네는 옛 용병단 표식 (docs/story-chapter4.md)
-  | 'mercenary-crest';
+  | 'mercenary-crest'
+  // 5장 하얀 샘 성읍 순례 용품점 장신구
+  | 'white-lily-rosary'
+  | 'pilgrim-lily-brooch';
 
 export interface GearDef {
   id: GearId;
@@ -292,6 +295,9 @@ export const GEAR: Record<GearId, GearDef> = {
   // 4장: 브람을 이기면 받는 표식. 팔 수 없다. 용병의 칼(힘)과 버티는 몸(방어·체력)을 준다.
   'mercenary-crest': { id: 'mercenary-crest', name: '녹슨 용병단 표식', description: '브람과 옛 동료들이 함께 달았던 용병단의 표식. 녹이 슬어 문양이 반쯤 지워졌다.', kind: 'accessory', stats: { str: 6, def: 5, vit: 4 }, sellPrice: 0 },
   'bronze-ring': { id: 'bronze-ring', name: '청동 반지', description: '마르타가 집안에 전해 내려온 사당 종의 남은 청동으로 두드려 만든 반지. 안쪽에 물결무늬가 새겨져 있다. 몸이 단단해진다.', kind: 'accessory', stats: { vit: 3, def: 3 }, sellPrice: 0 },
+  // 5장 하얀 샘 성읍 순례 용품점 장신구
+  'white-lily-rosary': { id: 'white-lily-rosary', name: '백합 묵주', description: '하얀 샘 성읍 순례자들이 품에 지니는 하얀 나무 묵주. 묵직한 온기가 몸을 지켜 준다.', kind: 'accessory', stats: { vit: 5, def: 4 }, price: 550, sellPrice: 210, shop: 'white-spring' },
+  'pilgrim-lily-brooch': { id: 'pilgrim-lily-brooch', name: '순례자의 백합 브로치', description: '백합 꽃잎을 새긴 은빛 순례 브로치. 먼 길을 버텨 내는 발걸음과 손끝을 날카롭게 다듬어 준다.', kind: 'accessory', stats: { str: 5, dex: 5 }, price: 550, sellPrice: 210, shop: 'white-spring' },
 };
 export const GEAR_IDS = Object.keys(GEAR) as GearId[];
 export const MAX_GEAR_STACK = 9;

@@ -66,6 +66,8 @@ import {
 import { canMoveCancelAttack } from '../entities/attackTiming';
 import { LOCOMOTION, locomotionGait, stepLocomotionVelocity, type LocomotionVelocity } from '../entities/locomotion';
 import { CombatAudio, swingCueAt } from '../audio/combatAudio';
+import { bgmPlayer } from '../audio/bgm';
+import { bgmThemeFor } from '../audio/bgmTheme';
 import { ImpactEffects, type GlintKind } from '../combat/ImpactEffects';
 import {
   DEPTH_LIGHTING,
@@ -105,7 +107,7 @@ import { ActionButton } from '../ui/ActionButton';
 import { actionIcon, type ActionIcon } from '../ui/actionIcons';
 import { VirtualJoystick } from '../ui/VirtualJoystick';
 import { HERO_SPRITE_HEIGHT, HeroSprite, preloadHeroSprite } from '../entities/HeroSprite';
-import { attackVector, dodgeFacingFor, insideAttackLane, insideDiagonalReach, insideFrontReach, insideUpDiagonalReach, movementFacing, strikePoseStart, type AttackFacing, type Facing } from '../entities/heroFrames';
+import { attackVector, dodgeFacingFor, insideAttackLane, insideMeleeArc, movementFacing, strikePoseStart, type AttackFacing, type Facing } from '../entities/heroFrames';
 import { createPlaceholderArt } from '../world/placeholderArt';
 import type { WalkArea } from '../world/walkArea';
 import { NavGrid } from '../world/navGrid';
@@ -155,7 +157,7 @@ import { NightBellStage } from './NightBellStage';
 import type { StealthStage } from '../world/StealthStage';
 import { DeathPanel } from '../ui/DeathPanel';
 import { deathReport, emptyDamageLog, recordDamage, type DamageLog } from '../combat/damageLog';
-import { justDodgeWindowMs, sizeScale, type Settings } from '../ui/settingsData';
+import { audioScale, justDodgeWindowMs, sizeScale, type Settings } from '../ui/settingsData';
 import { HERO_NAME, type DialogueLine } from '../story/dialogues';
 import { type Interactable } from '../world/interactables';
 import { MARKER_STYLE, Npc, preloadNpcs, type NpcCombatActs } from '../entities/Npc';
@@ -778,7 +780,7 @@ export class GameScene extends Phaser.Scene {
     preloadRestArt(this, this.mapId);
     preloadCampfireArt(this, this.mapId);
     if (this.playFestival) {
-      preloadFestival(this);
+      preloadFestival(this, true);
       preloadNpcStoryActions(this, 'sia', false, new Set([SIA_UNLIT_LANTERN]));
     }
     preloadIcons(this);
@@ -2052,7 +2054,9 @@ export class GameScene extends Phaser.Scene {
       openShop: offer => {
         if (offer.kind === 'item-shop') this.openItemPanel('shop', offer.shop);
         else if (offer.kind === 'fern-shop') this.economyUi.openFernShop();
-        else this.openCharacterPanel('items', true, false, offer.shop);
+        else if (offer.kind === 'white-spring-shop') this.economyUi.openWhiteSpringShop();
+        else if (offer.shop === 'marta' || offer.shop === 'white-spring') this.openCharacterPanel('items', true, false, offer.shop);
+        else this.openCharacterPanel('items', true);
       },
       boardJoanBoat: () => this.enterDoor(FERRY_EAST_BANK_BOAT),
       startKite: () => this.cutscenes.kite(),
@@ -2214,7 +2218,7 @@ export class GameScene extends Phaser.Scene {
       get resonanceButton() { return scene.resonanceButton; },
       ignoreCombatPress: pointer => this.ignoreCombatPress(pointer),
       canGrabJoystick: () => !this.menuOpen() && !this.opening,
-      unlockAudio: () => this.combatAudio.unlock(),
+      unlockAudio: () => { this.combatAudio.unlock(); bgmPlayer.unlock(); },
       dialoguePointer: pointer => this.onDialoguePointer(pointer),
       attackKeyDown: () => this.onAttackKeyDown(),
       blockKeyDown: (key, event) => this.onBlockKeyDown(key, event),
@@ -2224,6 +2228,9 @@ export class GameScene extends Phaser.Scene {
       drawHud: () => this.drawHud(),
       settingsApplied: (settings, layout) => {
         this.justDodgeWindow = justDodgeWindowMs(settings.justDodgeTiming);
+        bgmPlayer.setVolume(audioScale(settings.bgmVolume));
+        this.combatAudio.setVolume(audioScale(settings.sfxVolume));
+        this.syncBgm();
         if (layout) this.layout();
       },
       resume: () => this.onResume(),
@@ -3132,7 +3139,7 @@ export class GameScene extends Phaser.Scene {
       const behind = rig.activeAttackFacing === 'up' && !upThrust;
       const style = attackTrailStyle(trace.stage, trace.counter, this.resonating, trace.riposte, trace.dash);
       const thrustReach = upThrust ? UP_THRUST_REACH : trace.counter ? 1.42 : 1;
-      const arcOrigin = { x: player.x, y: player.y - 78 };
+      const arcOrigin = { x: player.x, y: player.y - 74 };
       const absorbTier = trace.absorb?.tier ?? 0;
       const absorbColor = trace.absorb ? ABSORB_LOOK[trace.absorb.element].color : undefined;
       trace.effect ??= this.effects.beginAttack(
@@ -3208,26 +3215,31 @@ export class GameScene extends Phaser.Scene {
     for (const enemy of this.enemies) {
       const c = enemy.character;
       if (!c.alive || enemy.untouchable || trace.hit.has(enemy)) continue;
-      // Use a corridor around the locked attack direction, then test the visible blade.
-      if (!insideAttackLane(c.x - player.x, c.y - player.y, trace.direction,
-        PLAYER.attackLane, VERTICAL_SPEED_RATIO)) continue;
       const bounds = c.sprite.getBounds(this.boundsScratch);
       // 타격·패링 직후 시각적 납작해짐(hitSquash) 때문에 수평 베기가 머리 위로 빗나가지 않도록 최소 키는 원래 신장을 유지한다.
       const hitHeight = Math.max(bounds.height, enemy.stats.height);
       const hitCenterY = Math.min(bounds.centerY, c.y - hitHeight * 0.5);
-      // 정면·대각선 공격 사거리 보정(3단 안개 흡수·대시 공격으로 늘어난 사거리 reach도 함께 반영한다).
+      const bodyRadius = Math.min(52, Math.max(18, bounds.width * 0.34));
       const facing = rig.activeAttackFacing;
-      const scaledReach = PLAYER.frontReach[trace.stage] * reach;
-      // 뒷모습(위쪽) 공격도 화면 안쪽으로 뻗는 칼이라, 2타처럼 몸 옆에서 올려 베는 그림은 바로 앞의 적 몸통을
-      // 지나가지 않는다. 정면과 같은 지면 거리까지 맞힌다.
-      const frontHit = facing === 'down' || facing === 'up'
-        ? insideFrontReach(facing === 'down' ? c.y - player.y : player.y - c.y, scaledReach, VERTICAL_SPEED_RATIO)
-        : facing.startsWith('down-')
-          ? insideDiagonalReach(c.x - player.x, c.y - player.y, scaledReach, VERTICAL_SPEED_RATIO)
-          : facing.startsWith('up-') && (trace.stage === 2 || trace.counter)
-            && insideUpDiagonalReach(c.x - player.x, c.y - player.y, scaledReach, VERTICAL_SPEED_RATIO);
-      if (!frontHit && !bladeHitsEllipse(sweep.previous, sweep.current, { x: bounds.centerX, y: hitCenterY },
-        bounds.width * 0.42 + PLAYER.bladeRadius, hitHeight * 0.42 + PLAYER.bladeRadius)) continue;
+      const isSide = facing === 'left' || facing === 'right';
+      // 8방향 공통 근접 지면 사거리: 시각 검기·전투 범위 가이드와 정확히 일치시켜
+      // 저신장 몬스터(슬라임·늑대)나 초근접 밀착 보스가 칼날 위아래로 빠지며 헛치는 문제를 없앤다.
+      const baseReach = isSide
+        ? (trace.stage === 2 ? 185 : trace.stage === 1 ? 152 : 148)
+        : (PLAYER.frontReach[trace.stage] + (trace.stage === 2 ? 18 : 14));
+      const scaledReach = baseReach * reach;
+      const arcHit = insideMeleeArc(
+        c.x - player.x, c.y - player.y, trace.direction,
+        scaledReach, PLAYER.attackLane + 14, bodyRadius, VERTICAL_SPEED_RATIO,
+      );
+      const laneBladeHit = insideAttackLane(
+        c.x - player.x, c.y - player.y, trace.direction,
+        PLAYER.attackLane + bodyRadius * 0.5, VERTICAL_SPEED_RATIO,
+      ) && bladeHitsEllipse(
+        sweep.previous, sweep.current, { x: bounds.centerX, y: hitCenterY },
+        bounds.width * 0.45 + PLAYER.bladeRadius, hitHeight * 0.45 + PLAYER.bladeRadius,
+      );
+      if (!arcHit && !laneBladeHit) continue;
       trace.hit.add(enemy);
       // 서리 딱정벌레의 얼음 껍질·하겔의 방패 성벽: 막힌 공격에서는 7단 속성 충전을 소모하지 않도록 먼저 판정한다.
       const canPierceShell = trace.counter || (elementReady(trace.absorb) && !trace.elementHit);
@@ -3512,6 +3524,17 @@ export class GameScene extends Phaser.Scene {
     else this.openPause();
   }
 
+  private syncBgm(): void {
+    if (this.festivalStage) { bgmPlayer.stop(0.2); return; }
+    const bossActive = !!(this.boss?.character.alive || this.holdout || this.springHoldout);
+    const theme = bgmThemeFor(this.mapId, {
+      bossActive,
+      raid: chapterPhase(this.quests) === 'raid',
+      ferryNight: ferryNight(this.quests),
+    });
+    bgmPlayer.play(theme);
+  }
+
   private openPause(): void {
     this.clearHoldInputs();
     if (this.traveling || !this.player?.alive || this.opening || this.transitions.active || this.dialogue?.isOpen || this.deathPanel?.isOpen || this.guideCard?.isOpen || this.rangeGuide?.isOpen || this.upgradeCelebration?.isOpen) return;
@@ -3778,7 +3801,8 @@ export class GameScene extends Phaser.Scene {
     }
     this.playRestStage(id, {}, () => {
       const overnight = id === 'inn' || id === 'ferry-inn' || id === 'willow-inn' || id === 'jaeneomi-tavern';
-      this.hud.showCallout(overnight ? '개운하게 일어났다 · 체력 회복' : '체력을 회복했다');
+      const flaskNote = activeLesson(this.quests)?.id === 'potion' ? '' : ` · 물약 병 ${flaskMax(this.flask)}회 가득`;
+      this.hud.showCallout((overnight ? '개운하게 일어났다 · 체력 회복' : '체력을 회복했다') + flaskNote);
     });
   }
 
@@ -3786,10 +3810,11 @@ export class GameScene extends Phaser.Scene {
     this.transitions.rest(id, { ...options, armorStage: armorAppearanceStage(this.character.gear) }, finish);
   }
 
-  /** 체력 회복과 다음 시작 자리 저장만 수행한다 (HUD 갱신·알림은 호출 측 타이밍에 맞춘다). */
+  /** 체력 회복, 물약 병 충전과 다음 시작 자리 저장을 수행한다 (HUD 갱신·알림은 호출 측 타이밍에 맞춘다). */
   private applyRest(id: RestPointId, save = true): void {
     this.player.setMaxHp(this.player.maxHp, true);
     this.heroHurt.clearInternal();
+    if (activeLesson(this.quests)?.id !== 'potion') this.refillFlask();
     if (!save) return;
     try {
       this.storage?.setItem(REST_SAVE_KEY, serializeRestPoint(id));
@@ -4356,7 +4381,7 @@ export class GameScene extends Phaser.Scene {
     this.worldMap.show(this.player, { npcs: this.npcs.filter(n => n.visible).map(n => ({ x: n.x, y: n.y })),
       enemies: this.enemies.filter(e => e.character.alive).map(e => ({ x: e.character.x, y: e.character.y })),
       objective: this.mapId === 'ferry-village' || this.mapId === 'mist-island' ? this.mapQuestTarget() : undefined },
-      blocked, blockNote);
+      blocked, blockNote, this.visited);
   }
 
   private mapQuestTarget(): (Point & { caption: string }) | undefined {
@@ -5712,6 +5737,7 @@ export class GameScene extends Phaser.Scene {
 
   /** 보스: 경고가 끝나면 나타나게 하고, 결계와 체력 막대를 맞춘다. */
   private updateBoss(time: number, dt: number): void {
+    this.syncBgm();
     this.drawArena(time);
     // 늪 진흙 아가리·정원지기가 깨어날 때와 습격 보스가 주인공을 기다리는 거리(scenes/game/encounters/).
     this.encounters.update(time, dt);

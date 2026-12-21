@@ -18,6 +18,8 @@ export interface UpgradeNotice {
   subject: string;
   rows: UpgradeRow[];
   note?: string;
+  /** 물약 강화 재료 등 보상의 전용 그림 키. */
+  illustration?: string;
   /** 무기·방어구 외형이 진화한 승급일 때만 넣는다(축하 카드 변신 프리뷰·광륜·불티 연출). */
   visual?: UpgradeVisual;
 }
@@ -35,6 +37,7 @@ export class UpgradeCelebration {
   private readonly previewHero: Phaser.GameObjects.Image;
   private readonly previewGrip: Phaser.GameObjects.Image;
   private readonly previewBlade: Phaser.GameObjects.Image;
+  private readonly rewardArt: Phaser.GameObjects.Image;
   private readonly glintBar: Phaser.GameObjects.Graphics;
   private readonly starSpark: Phaser.GameObjects.Graphics;
   private readonly flashDisc: Phaser.GameObjects.Graphics;
@@ -64,6 +67,9 @@ export class UpgradeCelebration {
     this.previewHero = scene.add.image(0, 0, '__DEFAULT').setDepth(DEPTH + 3).setScrollFactor(0).setVisible(false);
     this.previewGrip = scene.add.image(0, 0, '__DEFAULT').setDepth(DEPTH + 3).setScrollFactor(0).setVisible(false);
     this.previewBlade = scene.add.image(0, 0, '__DEFAULT').setDepth(DEPTH + 4).setScrollFactor(0).setVisible(false);
+
+    this.rewardArt = scene.add.image(0, 0, '__DEFAULT').setDepth(DEPTH + 3).setScrollFactor(0)
+      .setVisible(false).setName('upgrade-reward-art');
 
     this.glintBar = scene.add.graphics().setDepth(DEPTH + 5).setScrollFactor(0).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
     this.starSpark = scene.add.graphics().setDepth(DEPTH + 5).setScrollFactor(0).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
@@ -345,7 +351,7 @@ export class UpgradeCelebration {
     this.activeTimers.length = 0;
     const objects = [
       this.haloOuter, this.haloInner, this.showcaseBg,
-      this.previewHero, this.previewGrip, this.previewBlade,
+      this.previewHero, this.previewGrip, this.previewBlade, this.rewardArt,
       this.glintBar, this.starSpark, this.flashDisc, this.badgeText,
       ...this.sparks,
     ];
@@ -381,7 +387,8 @@ export class UpgradeCelebration {
     this.shade.input?.hitArea.setSize(width, VIEW_HEIGHT);
 
     const hasVisual = !!notice.visual;
-    const showcaseHeight = hasVisual ? 156 : 0;
+    const illustration = notice.illustration && this.scene.textures.exists(notice.illustration) ? notice.illustration : undefined;
+    const showcaseHeight = hasVisual ? 156 : illustration ? 118 : 0;
     const w = Math.min(680, width - 36);
     const x = (width - w) / 2, center = width / 2;
     const noteHeight = notice.note ? 32 : 0;
@@ -416,6 +423,11 @@ export class UpgradeCelebration {
       this.badgeText.setPosition(this.previewCenterX, this.previewCenterY + 68);
     } else {
       this.showcaseBg.setVisible(false);
+    }
+
+    if (illustration) {
+      this.rewardArt.setTexture(illustration).setPosition(center, y + 184).setVisible(true);
+      this.rewardArt.setScale(Math.min(124 / this.rewardArt.width, 98 / this.rewardArt.height));
     }
 
     const rowsStart = y + 136 + showcaseHeight;

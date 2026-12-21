@@ -4,6 +4,8 @@ import { FogApparition, preloadFogEncounter } from '../story/fogApparition';
 import type { QuestState } from '../story/quests';
 import { cocoonsOnIsland, cocoonsReleased, mistIslandStep, mistWeaverStep, risingBoatStep, shrineLit } from '../story/chapterTwo';
 import type { Interactable } from './interactables';
+import ropeUrl from '../assets/maps/mist-island/rigging-rope.webp?url';
+import knotUrl from '../assets/maps/mist-island/rigging-knot.webp?url';
 import weaverShadowUrl from '../assets/monsters/mist-weaver/sd_idle.webp?url';
 import {
   BELL_CARRY_PATH, BELL_HANG, COCOONS, GANTRY, ILLUSION_TREE, ILLUSION_WAYMARKER, ISLAND_BOAT, LANTERN_LIGHT,
@@ -23,6 +25,8 @@ export const BELL_SCALE = 0.27;
 const LIGHT_REACH = 560;
 const COCOON_DEPTH_LIFT = 2;
 const LIGHT_TEXTURE = 'island-lantern-falloff';
+const ROPE = 'island-rope';
+const ROPE_KNOT = 'island-rope-knot';
 const WEAVER_SHADOW = 'island-weaver-shadow';
 const FORK_LIGHT = { x: (REAL_WAYMARKER.x + ILLUSION_WAYMARKER.x) / 2, y: ILLUSION_WAYMARKER.y + 70 };
 
@@ -51,6 +55,8 @@ const RELEASED: Partial<Record<CocoonId, { file: string; frame?: string }>> = {
 export function preloadIslandStage(scene: Phaser.Scene): void {
   preloadMistIsland(scene, true);
   preloadFogEncounter(scene);
+  if (!scene.textures.exists(ROPE)) scene.load.image(ROPE, ropeUrl);
+  if (!scene.textures.exists(ROPE_KNOT)) scene.load.image(ROPE_KNOT, knotUrl);
   if (!scene.textures.exists(WEAVER_SHADOW)) scene.load.image(WEAVER_SHADOW, weaverShadowUrl);
 }
 
@@ -63,12 +69,12 @@ export function preloadIslandStage(scene: Phaser.Scene): void {
 export class IslandStage {
   readonly cocoons = new Map<CocoonId, Phaser.GameObjects.Image>();
   private bell?: Phaser.GameObjects.Image;
-  private readonly rope: Phaser.GameObjects.Graphics;
+  private readonly rope: Phaser.GameObjects.Image;
+  private readonly ropeKnot: Phaser.GameObjects.Image;
   private readonly shadows: Phaser.GameObjects.Image[] = [];
   private readonly glow: Phaser.GameObjects.Image;
   private readonly lantern?: Phaser.GameObjects.Image;
   private sia?: FogApparition;
-  private ropeShown = false;
   private bellSwing?: { start: number; angle: number };
   private lastNow = 0;
   private readonly shrineLamp: Phaser.GameObjects.Image;
@@ -84,7 +90,15 @@ export class IslandStage {
       .setName('island-shrine-glow');
     this.shrineLamp = scene.add.image(SHRINE_LAMP.x, SHRINE_LAMP.y, SHRINE_LAMP_TEXTURES.unlit)
       .setOrigin(.5, 484 / 512).setScale(.1).setDepth(SHRINE.y + 2).setName('island-shrine-lamp');
-    this.rope = scene.add.graphics().setDepth(GANTRY.y - 1).setName('island-rope');
+    const pulley = { x: GANTRY.x + 8, y: GANTRY.y - GANTRY.width * .78 };
+    const tie = { x: ROPE_POST.x - 38, y: ROPE_POST.y - 129 };
+    const dx = tie.x - pulley.x, dy = tie.y - pulley.y;
+    this.rope = scene.add.image(pulley.x, pulley.y, ROPE).setOrigin(0, .5)
+      .setRotation(Math.atan2(dy, dx)).setDisplaySize(Math.hypot(dx, dy), 10)
+      .setDepth(GANTRY.y - 1).setName(ROPE).setVisible(false);
+    this.ropeKnot = scene.add.image(tie.x, tie.y, ROPE_KNOT).setOrigin(0, .42)
+      .setDepth(ROPE_POST.y + 1).setName(ROPE_KNOT).setVisible(false);
+    this.ropeKnot.setScale(50 / this.ropeKnot.width);
     const q13 = mistIslandStep(state), q14 = mistWeaverStep(state);
     // 섬을 둘러보는 동안은 시온이 등불을 든다. 버티기부터는 사당 기둥에 걸려 있다.
     if (q13 !== undefined) this.lantern = scene.add.image(0, 0, LANTERN_HANDHELD).setOrigin(0.5, 0.15).setScale(0.17).setName('island-lantern');
@@ -159,13 +173,8 @@ export class IslandStage {
 
   /** 도르래에서 매듭 기둥까지 이어진 줄 */
   showRope(visible: boolean): void {
-    if (visible === this.ropeShown) return;
-    this.ropeShown = visible;
-    const g = this.rope.clear();
-    if (!visible) return;
-    const pulley = { x: GANTRY.x + 8, y: GANTRY.y - GANTRY.width * 0.78 };
-    g.lineStyle(4, 0x8a6a3c, 1).lineBetween(pulley.x, pulley.y, ROPE_POST.x - 8, ROPE_POST.y - 118);
-    g.lineStyle(2, 0xd2b27a, 0.7).lineBetween(pulley.x, pulley.y - 2, ROPE_POST.x - 8, ROPE_POST.y - 120);
+    this.rope.setVisible(visible);
+    this.ropeKnot.setVisible(visible);
   }
 
   /** 시아의 환영이 웃으며 흩어진다 */
@@ -251,6 +260,7 @@ export class IslandStage {
     this.cocoons.clear();
     this.bell?.destroy();
     this.rope.destroy();
+    this.ropeKnot.destroy();
     this.shadows.forEach(shadow => shadow.destroy());
     this.glow.destroy();
     this.lantern?.destroy();

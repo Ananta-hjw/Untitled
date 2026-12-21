@@ -3,148 +3,134 @@
     {
       "name": "attack2-front6-0",
       "texture": "hero-academy-attack2-front6",
-      "w": 182,
-      "h": 304,
-      "originX": 0.5266,
-      "originY": 0.9935,
+      "x": 6,
+      "y": 28,
+      "w": 237,
+      "h": 300,
+      "originX": 0.3918,
+      "originY": 0.9937,
       "scale": 1,
+      "bakedWeapon": true,
       "blade": {
         "base": {
-          "x": 124,
-          "y": 180.99
+          "x": 156.45,
+          "y": 205.79
         },
         "tip": {
-          "x": 228.57,
-          "y": 243.82
+          "x": 235.88,
+          "y": 254.18
         }
-      },
-      "x": 4,
-      "y": 11
+      }
     },
     {
       "name": "attack2-front6-1",
       "texture": "hero-academy-attack2-front6",
-      "w": 185,
-      "h": 304,
-      "originX": 0.539,
-      "originY": 0.9935,
+      "x": 249,
+      "y": 54,
+      "w": 234,
+      "h": 274,
+      "originX": 0.4302,
+      "originY": 0.9931,
       "scale": 1,
+      "bakedWeapon": true,
       "blade": {
         "base": {
-          "x": 120,
-          "y": 212
+          "x": 147.14,
+          "y": 214.71
         },
         "tip": {
-          "x": 221.46,
-          "y": 268.24
+          "x": 230.13,
+          "y": 258.27
         }
-      },
-      "x": 190,
-      "y": 11
+      }
     },
     {
       "name": "attack2-front6-2",
       "texture": "hero-academy-attack2-front6",
-      "w": 180,
-      "h": 306,
-      "originX": 0.54,
-      "originY": 0.9935,
+      "x": 489,
+      "y": 34,
+      "w": 193,
+      "h": 295,
+      "originX": 0.5476,
+      "originY": 0.9903,
       "scale": 1,
+      "bakedWeapon": true,
       "blade": {
         "base": {
-          "x": 68,
-          "y": 174
+          "x": 107,
+          "y": 200.74
         },
         "tip": {
-          "x": 68,
-          "y": 260
+          "x": 107.74,
+          "y": 274.95
         }
-      },
-      "weaponPerspective": "down",
-      "x": 379,
-      "y": 9
+      }
     },
     {
       "name": "attack2-front6-3",
       "texture": "hero-academy-attack2-front6",
-      "w": 189,
-      "h": 303,
-      "originX": 0.5649,
-      "originY": 0.9935,
+      "x": 688,
+      "y": 32,
+      "w": 218,
+      "h": 297,
+      "originX": 0.6317,
+      "originY": 0.9904,
       "scale": 1,
+      "bakedWeapon": true,
       "blade": {
         "base": {
-          "x": 54,
-          "y": 106
+          "x": 89.46,
+          "y": 127.47
         },
         "tip": {
-          "x": -45.62,
-          "y": 19.4
+          "x": 5.01,
+          "y": 53.67
         }
-      },
-      "gripCover": {
-        "name": "attack2-front6-3-grip-cover",
-        "x": 48,
-        "y": 99,
-        "w": 28,
-        "h": 34,
-        "atlasX": 611,
-        "atlasY": 111
-      },
-      "x": 563,
-      "y": 12
+      }
     },
     {
       "name": "attack2-front6-4",
       "texture": "hero-academy-attack2-front6",
-      "w": 280,
-      "h": 311,
-      "originX": 0.4836,
-      "originY": 0.9935,
+      "x": 912,
+      "y": 6,
+      "w": 181,
+      "h": 323,
+      "originX": 0.5744,
+      "originY": 0.9912,
       "scale": 1,
+      "bakedWeapon": true,
       "blade": {
         "base": {
-          "x": 96,
-          "y": 76
+          "x": 43.15,
+          "y": 104.24
         },
         "tip": {
-          "x": 53.03,
-          "y": -48.81
+          "x": 9.76,
+          "y": 2.15
         }
-      },
-      "gripCover": {
-        "name": "attack2-front6-4-grip-cover",
-        "x": 86,
-        "y": 71,
-        "w": 28,
-        "h": 34,
-        "atlasX": 842,
-        "atlasY": 75
-      },
-      "x": 756,
-      "y": 4
+      }
     },
     {
       "name": "attack2-front6-5",
       "texture": "hero-academy-attack2-front6",
-      "w": 183,
-      "h": 304,
-      "originX": 0.59048,
-      "originY": 0.99346,
+      "x": 1099,
+      "y": 32,
+      "w": 181,
+      "h": 297,
+      "originX": 0.5309,
+      "originY": 0.9904,
       "scale": 1,
+      "bakedWeapon": true,
       "blade": {
         "base": {
-          "x": 106.89,
-          "y": 183.38
+          "x": 104.55,
+          "y": 188.39
         },
         "tip": {
-          "x": 106.89,
-          "y": 262.81
+          "x": 104.91,
+          "y": 257.84
         }
-      },
-      "weaponPerspective": "down",
-      "x": 1040,
-      "y": 11
+      }
     }
   ]
 }

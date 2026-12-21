@@ -6709,7 +6709,7 @@ test('갈대밭 늪에서 잠복 마물의 물줄기가 조준한 방향으로 �
     const game = window.__game, scene = game.scene.getScene('game');
     game.loop.sleep();
     const e = scene.enemies[0], p = scene.player, sprite = e.character.sprite;
-    const jet = scene.children.getByName('swamp-water-jet'), warning = scene.children.getByName('swamp-jet-warning');
+    const jet = scene.children.getByName('swamp-water-jet-art'), warning = scene.children.getByName('swamp-jet-warning');
     const { windupMs, strikeMs, returnMs } = e.stats;
     const tick = (ms) => {
       scene.now += ms;
@@ -6727,10 +6727,10 @@ test('갈대밭 늪에서 잠복 마물의 물줄기가 조준한 방향으로 �
     aim(1240, 825, 1500, 825);
     const strikeEnd = scene.now + windupMs + strikeMs;
     tick(windupMs - 1);
-    const prepared = warning.commandBuffer.length > 0 && jet.commandBuffer.length === 0
+    const prepared = warning.commandBuffer.length > 0 && !jet.visible
       && sprite.list[0].frame.name === 'attack-right-1' && p.hp === p.maxHp;
     tick(31);
-    const fired = jet.commandBuffer.length > 0 && warning.commandBuffer.length === 0
+    const fired = jet.visible && jet.texture.key === 'mud-maw-jet' && warning.commandBuffer.length === 0
       && sprite.list[0].frame.name === 'attack-right-2' && p.hp === p.maxHp;
     tick(220);
     const hpAfterHit = p.hp;
@@ -6740,14 +6740,14 @@ test('갈대밭 늪에서 잠복 마물의 물줄기가 조준한 방향으로 �
     tick(strikeEnd - scene.now + 10);
     const released = sprite.list[0].frame.name === 'attack-right-3';
     tick(returnMs);
-    const cleared = !jet.commandBuffer.length && !warning.commandBuffer.length;
+    const cleared = !jet.visible && !warning.commandBuffer.length;
 
     aim(1240, 825, 1500, 825);
     p.placeAt(1500, 935);
     tick(windupMs + 275);
     const avoided = p.hp === p.maxHp && sprite.list[0].frame.name === 'attack-right-2';
     e.interrupt(scene.now);
-    const interrupted = !jet.commandBuffer.length && !warning.commandBuffer.length;
+    const interrupted = !jet.visible && !warning.commandBuffer.length;
 
     aim(1005, 781, 880, 781);
     p.placeAt(620, 781);
@@ -9842,7 +9842,7 @@ test('6장 메인 1: 성읍 서문을 나서면 동쪽 개울가 언덕에 서�
   });
 });
 
-test('하얀 샘 성읍: 여관 실내와 안주인, 용품점·대장장이 상점, 닫힌 문 알림, 갈림길 막다른 길 독백', async () => {
+test('하얀 샘 성읍: 여관 실내와 안주인, 용품점 장인의 물품·장비 상점, 닫힌 문 알림, 갈림길 막다른 길 독백', async () => {
   await load('white-spring-town&companion=none');
   const result = await evaluate(`(async () => {
     const g = window.__game;
@@ -9861,9 +9861,12 @@ test('하얀 샘 성읍: 여관 실내와 안주인, 용품점·대장장이 상
     const flush = () => { while (s.dialogue.isOpen) s.dialogue.advance(); };
     await restart('white-spring-town');
     const town = s.npcs.map(n => n.def.id).sort();
-    s.openDialogue(s.npcs.find(n => n.def.id === 'white-spring-outfitter').spot); flush();
+    const outfitter = s.npcs.find(n => n.def.id === 'white-spring-outfitter').spot;
+    s.openDialogue(outfitter); flush();
+    if (s.storyChoice.isOpen) s.storyChoice.choose(0);
     const itemShop = s.itemPanel.isOpen; s.itemPanel.close();
-    s.openDialogue(s.npcs.find(n => n.def.id === 'white-spring-smith').spot); flush();
+    s.openDialogue(outfitter); flush();
+    if (s.storyChoice.isOpen) s.storyChoice.choose(1);
     const gearShop = s.characterPanel.isOpen && s.characterPanel.shop === 'white-spring'; s.characterPanel.close();
     const callouts = [];
     s.hud.showCallout = text => callouts.push(text);
@@ -9888,7 +9891,7 @@ test('하얀 샘 성읍: 여관 실내와 안주인, 용품점·대장장이 상
     __saves.removeItem('untitled-rpg.quests');
     return { town, itemShop, gearShop, hallLabel, hallCallout: callouts.some(c => c.includes('관청')), inn, rest, fork: forkCallouts };
   })()`);
-  assert.deepEqual(result.town, ['hospice-gatekeeper', 'lily-priest', 'white-spring-outfitter', 'white-spring-smith']);
+  assert.deepEqual(result.town, ['hospice-gatekeeper', 'lily-priest', 'white-spring-outfitter']);
   assert.equal(result.itemShop, true);
   assert.equal(result.gearShop, true);
   assert.equal(result.hallLabel, '살펴보기');

@@ -61,6 +61,8 @@ interface SpriteFrame {
   supportBackCover?: CoverFrame;
   weaponBehind?: boolean;
   weaponPerspective?: string;
+  /** 검이 원화 스프라이트에 일체형으로 그려진 프레임(별도 무기 레이어 숨김 + 칼날 색만 장착 무기에 맞춤). */
+  bakedWeapon?: boolean;
 }
 const FRAMES = new Map<string, SpriteFrame>([
   ...data.frames.filter(f => f.texture !== 'hero-academy-attack-down' && f.texture !== 'hero-academy-attack-up'),
@@ -197,9 +199,11 @@ export class HeroSprite extends Phaser.GameObjects.Container {
   private prebakeArmorTextures(): void {
     const palette = this.armorStage >= 1 ? 'bronze' : 'base-match';
     for (const [key, frames] of ARMOR_FRAMES) {
-      if (palette === 'base-match' && !BASE_PALETTE_SHEETS.has(key)) continue;
+      const hasBaked = frames.some(f => f.bakedWeapon);
+      if (palette === 'base-match' && !BASE_PALETTE_SHEETS.has(key) && !hasBaked) continue;
       if (!this.scene.textures.exists(key)) continue;
-      armorTexture(this.scene, key, frames, palette);
+      const sheetPalette = this.armorStage >= 1 ? 'bronze' : BASE_PALETTE_SHEETS.has(key) ? 'base-match' : undefined;
+      armorTexture(this.scene, key, frames, sheetPalette, hasBaked ? this.weapon : undefined);
     }
   }
 
@@ -328,8 +332,15 @@ export class HeroSprite extends Phaser.GameObjects.Container {
   }
 
   setWeapon(id: string | undefined): void {
-    this.weapon = weaponId(id);
-    this.applyWeapon();
+    const next = weaponId(id);
+    const changed = next !== this.weapon;
+    this.weapon = next;
+    if (changed) {
+      this.prebakeArmorTextures();
+      this.applyFrame();
+    } else {
+      this.applyWeapon();
+    }
   }
 
   /** 방어구 4부위가 모두 같은 승급 단계 이상에 도달했을 때 외형 단계(0~5)를 반영한다. */
@@ -369,10 +380,18 @@ export class HeroSprite extends Phaser.GameObjects.Container {
   get activeAttackFacing(): AttackFacing { return this.attackFacing; }
 
   getBlade(): Blade {
-    if (!this.weapon || !this.frame.blade) {
-      const f = this.frame, p = f.blade?.base ?? { x: f.originX * f.w, y: f.h };
+    const f = this.frame;
+    if (!this.weapon || !f.blade) {
+      const p = f.blade?.base ?? { x: f.originX * f.w, y: f.h };
       const point = this.image.getWorldTransformMatrix().transformPoint(p.x - f.originX * f.w, p.y - f.originY * f.h);
       return { base: { x: point.x, y: point.y }, tip: { x: point.x, y: point.y } };
+    }
+    if (f.bakedWeapon) {
+      const m = this.image.getWorldTransformMatrix();
+      const ox = f.originX * f.w, oy = f.originY * f.h;
+      const base = m.transformPoint(f.blade.base.x - ox, f.blade.base.y - oy);
+      const tip = m.transformPoint(f.blade.tip.x - ox, f.blade.tip.y - oy);
+      return { base: { x: base.x, y: base.y }, tip: { x: tip.x, y: tip.y } };
     }
     const matrix = this.weaponFront.getWorldTransformMatrix();
     const persp = this.frame.weaponPerspective;
@@ -522,7 +541,10 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     this.setRotation(bodyAngle);
     const bodyScale = frame.scale * (frame.bodyScale ?? 1);
     const palette = this.armorStage >= 1 ? 'bronze' : BASE_PALETTE_SHEETS.has(frame.texture) ? 'base-match' : undefined;
-    const texture = palette ? armorTexture(this.scene, frame.texture, ARMOR_FRAMES.get(frame.texture)!, palette) : frame.texture;
+    const weaponTint = frame.bakedWeapon ? this.weapon : undefined;
+    const texture = (palette || (weaponTint && weaponTint !== 'iron-sword'))
+      ? armorTexture(this.scene, frame.texture, ARMOR_FRAMES.get(frame.texture)!, palette, weaponTint)
+      : frame.texture;
     if (this.image.texture.key !== texture || this.image.frame.name !== frame.name) {
       this.image.setTexture(texture, frame.name);
     }
@@ -533,7 +555,7 @@ export class HeroSprite extends Phaser.GameObjects.Container {
   }
 
   private applyWeapon(): void {
-    if (this.animation === 'death') {
+    if (this.animation === 'death' || this.frame?.bakedWeapon) {
       if (this.weaponBack.visible) this.weaponBack.setVisible(false);
       if (this.weaponFront.visible) this.weaponFront.setVisible(false);
       if (this.supportHand.visible) this.supportHand.setVisible(false);

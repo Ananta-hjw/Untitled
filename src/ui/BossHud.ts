@@ -34,12 +34,18 @@ const cardTheme = (title?: BossTitle): BossCardTheme => THEMES[title?.rank ?? 'n
  * 경고의 깜박임은 장면의 게임 시계로 움직여 일시정지·대화 중에는 멈춘다.
  */
 export class BossHud {
+  private readonly scene: Phaser.Scene;
   private readonly warnBands: Phaser.GameObjects.Graphics;
   private readonly warnTitle: Phaser.GameObjects.Text;
   private readonly warnName: Phaser.GameObjects.Text;
   private readonly bar: Phaser.GameObjects.Graphics;
   private readonly barName: Phaser.GameObjects.Text;
+  private readonly damageLabel: Phaser.GameObjects.Text;
   private readonly staggerLabel: Phaser.GameObjects.Text;
+  private hpGhostRatio = 1;
+  private hpGhostTween?: Phaser.Tweens.Tween;
+  private recentDamage = 0;
+  private damageFadeTimer?: Phaser.Time.TimerEvent;
   /** 결정타·쓰러뜨림 때 위아래로 밀려드는 검은 띠 (전투 버튼 아래에 그린다) */
   private readonly letterbox: Phaser.GameObjects.Graphics;
   /** 이름 카드의 장식선과 결정타의 참격선 */
@@ -61,6 +67,7 @@ export class BossHud {
   };
 
   constructor(scene: Phaser.Scene) {
+    this.scene = scene;
     this.warnBands = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH_UI + 40);
     this.warnTitle = scene.add.text(0, VIEW_HEIGHT / 2 - 34, '보스 등장', {
       fontFamily: FONT, fontSize: '31px', fontStyle: 'bold', color: '#ffe6cf',
@@ -72,6 +79,9 @@ export class BossHud {
     this.barName = scene.add.text(0, BAR_Y - 6, '', {
       fontFamily: FONT, fontSize: '20px', fontStyle: 'bold', color: '#ffd9cf', stroke: '#1a0505', strokeThickness: 5,
     }).setOrigin(0.5, 1).setScrollFactor(0).setDepth(DEPTH_UI + 21).setResolution(2);
+    this.damageLabel = scene.add.text(0, BAR_Y - 6, '', {
+      fontFamily: FONT, fontSize: '18px', fontStyle: 'bold', color: '#ffeaa6', stroke: '#1c0c04', strokeThickness: 5,
+    }).setOrigin(1, 1).setScrollFactor(0).setDepth(DEPTH_UI + 22).setResolution(2).setVisible(false);
     this.staggerLabel = scene.add.text(0, BAR_Y + BAR_HEIGHT + STAGGER_GAP + STAGGER_HEIGHT + 3, '', {
       fontFamily: FONT, fontSize: '14px', fontStyle: 'bold', color: '#f5d87a', stroke: '#1a1004', strokeThickness: 4,
     }).setOrigin(1, 0).setScrollFactor(0).setDepth(DEPTH_UI + 21).setResolution(2);
@@ -257,6 +267,11 @@ export class BossHud {
 
   showBar(name: string, level: number, hp: number, maxHp: number, stagger = 0, maxStagger = 0): void {
     this.holdout = undefined;
+    this.hpGhostTween?.stop();
+    this.damageFadeTimer?.remove();
+    this.hpGhostRatio = Phaser.Math.Clamp(hp / Math.max(1, maxHp), 0, 1);
+    this.recentDamage = 0;
+    this.damageLabel.setVisible(false).setText('');
     this.shown = {
       name: `${name}  Lv. ${level}`, hp, maxHp, phase: 1,
       stagger, maxStagger, stunned: false, stunRatio: 0, regenerating: false, regenPulse: 0,
@@ -267,11 +282,56 @@ export class BossHud {
     this.drawBar();
   }
 
-  /** 바뀌었을 때만 다시 그린다. */
+  /** 바뀌었을 때만 다시 그린다. 체력이 줄면 피해 잔상 게이지와 누적 피해(-NNN)를 체력바에 함께 표시한다. */
   setHp(hp: number, maxHp: number, phase: BossPhase): void {
     const s = this.shown;
     if (!s || (s.hp === hp && s.maxHp === maxHp && s.phase === phase)) return;
+    const prevHp = s.hp;
+    const prevRatio = Phaser.Math.Clamp(prevHp / Math.max(1, s.maxHp), 0, 1);
     s.hp = hp; s.maxHp = maxHp; s.phase = phase;
+    const nextRatio = Phaser.Math.Clamp(hp / Math.max(1, maxHp), 0, 1);
+
+    if (hp < prevHp) {
+      const lost = Math.round(prevHp - hp);
+      this.hpGhostRatio = Math.max(this.hpGhostRatio, prevRatio);
+      this.recentDamage += lost;
+      this.damageLabel.setText(`-${this.recentDamage}`).setAlpha(1).setVisible(true);
+      this.scene.tweens.killTweensOf(this.damageLabel);
+      this.damageLabel.setScale(1.22);
+      this.scene.tweens.add({ targets: this.damageLabel, scale: 1, duration: 150, ease: 'Back.easeOut' });
+      this.hpGhostTween?.stop();
+      const proxy = { ghost: this.hpGhostRatio };
+      this.hpGhostTween = this.scene.tweens.add({
+        targets: proxy,
+        ghost: nextRatio,
+        delay: 380,
+        duration: 520,
+        ease: 'Cubic.easeOut',
+        onUpdate: () => {
+          this.hpGhostRatio = proxy.ghost;
+          this.drawBar();
+        },
+        onComplete: () => {
+          this.hpGhostRatio = nextRatio;
+          this.drawBar();
+        },
+      });
+      this.damageFadeTimer?.remove();
+      this.damageFadeTimer = this.scene.time.delayedCall(1150, () => {
+        this.scene.tweens.add({
+          targets: this.damageLabel,
+          alpha: 0,
+          duration: 240,
+          onComplete: () => {
+            this.recentDamage = 0;
+            this.damageLabel.setVisible(false).setAlpha(1);
+          },
+        });
+      });
+    } else if (hp > prevHp || nextRatio >= this.hpGhostRatio) {
+      this.hpGhostTween?.stop();
+      this.hpGhostRatio = nextRatio;
+    }
     this.drawBar();
   }
 
@@ -332,11 +392,16 @@ export class BossHud {
 
   hideBar(): void {
     this.holdout = undefined;
+    this.hpGhostTween?.stop();
+    this.damageFadeTimer?.remove();
+    this.recentDamage = 0;
+    this.hpGhostRatio = 1;
     this.barName.setY(BAR_Y - 6);
     this.staggerLabel.setOrigin(1, 0).setY(BAR_Y + BAR_HEIGHT + STAGGER_GAP + STAGGER_HEIGHT + 3);
     this.shown = undefined;
     this.bar.clear().setVisible(false);
     this.barName.setVisible(false);
+    this.damageLabel.setVisible(false);
     this.staggerLabel.setVisible(false);
   }
 
@@ -345,6 +410,7 @@ export class BossHud {
     if (!s) return;
     const left = BAR_LEFT, w = Math.max(160, this.width - BAR_RIGHT_MARGIN - left);
     this.barName.setPosition(left + w / 2, BAR_Y - 6);
+    this.damageLabel.setPosition(left + w, BAR_Y - 6);
     this.staggerLabel.setOrigin(1, 0).setY(BAR_Y + BAR_HEIGHT + STAGGER_GAP + STAGGER_HEIGHT + 3);
     const hasStagger = s.maxStagger > 0;
     const totalHeight = hasStagger ? BAR_HEIGHT + STAGGER_GAP + STAGGER_HEIGHT : BAR_HEIGHT;
@@ -352,6 +418,12 @@ export class BossHud {
     g.fillStyle(0x0d0606, 0.85).fillRoundedRect(left - 4, BAR_Y - 4, w + 8, totalHeight + 8, 6);
     g.fillStyle(0x3a1414, 1).fillRect(left, BAR_Y, w, BAR_HEIGHT);
     const ratio = Phaser.Math.Clamp(s.hp / s.maxHp, 0, 1);
+    // 방금 깎아 낸 보스 체력 잔상(Delayed Ghost Bar): 밝은 금백색 덩어리로 남아 콤보 피해량을 직관적으로 보여 준다.
+    if (this.hpGhostRatio > ratio + 0.002) {
+      const ghostW = w * Phaser.Math.Clamp(this.hpGhostRatio, 0, 1);
+      g.fillStyle(0xffe094, 0.95).fillRect(left, BAR_Y, ghostW, BAR_HEIGHT);
+      g.fillStyle(0xfffaf0, 0.55).fillRect(left, BAR_Y, ghostW, BAR_HEIGHT * 0.42);
+    }
     g.fillStyle(s.phase === 1 ? 0xd2382a : 0x8e2bb0, 1).fillRect(left, BAR_Y, w * ratio, BAR_HEIGHT);
     g.fillStyle(0xffffff, 0.18).fillRect(left, BAR_Y, w * ratio, BAR_HEIGHT * 0.4);
     // 2페이즈로 넘어가는 자리

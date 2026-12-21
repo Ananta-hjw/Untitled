@@ -120,5 +120,17 @@ export const BLIZZARD_PASS: GameMap = {
     { to: 'white-spring-fork', zone: { left: 3362, top: 480, right: 3432, bottom: 780 }, arrive: { x: 260, y: 1300 },
       label: '하얀 샘 갈림길 ▶', labelAt: { x: 3200, y: 450 } },
   ],
-  interactables: [],
+  interactables: [
+    {
+      id: 'pass-frozen-chasm',
+      x: 1550,
+      y: 2050,
+      radius: 110,
+      markerHeight: 100,
+      inspect: {
+        label: '얼어붙은 절벽 틈',
+        text: '눈바람 너머 건너편 바위 선반에 옛 순례 표식이 서 있다. 발을 딛고 단숨에 건너뛸 방법이 있다면 닿을 수 있을 것 같다.',
+      },
+    },
+  ],
 };

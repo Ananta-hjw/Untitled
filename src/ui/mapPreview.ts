@@ -3,6 +3,7 @@ import { outdoorArtBounds } from '../world/maps';
 import type { GameMap, Rect } from '../world/maps';
 import { interiorArtRect } from '../world/interiors';
 import { PERIMETER_TEXTURE, perimeterPieces } from '../world/villagePerimeter';
+import { defaultPropsTexture } from '../world/village';
 import { fieldArtPieces, mapArtKey } from '../world/mapArt';
 
 export interface MapPreview { key: string; frame: string; bounds: Rect; width: number; height: number }
@@ -46,7 +47,7 @@ export function mapPreview(scene: Phaser.Scene, map: GameMap, refresh = false): 
   if (!map.interior) {
     const objects = [
       ...perimeterPieces(map.id).map(p => ({ ...p, texture: PERIMETER_TEXTURE, frame: p.frame as string })),
-      ...map.props.map(p => ({ ...p, texture: p.texture ?? 'village-props', frame: p.frame as string })),
+      ...map.props.map(p => ({ ...p, texture: p.texture ?? defaultPropsTexture(map.id), frame: p.frame as string })),
       ...map.buildings.map(b => ({ ...b, texture: 'village-buildings', frame: b.frame as string })),
     ].sort((a, b) => ('depth' in a ? a.depth ?? a.y : a.y) - ('depth' in b ? b.depth ?? b.y : b.y));
     for (const object of objects) {

@@ -15,7 +15,7 @@ export const LOCOMOTION = {
   turnDecelMs: 55,
   runInputThreshold: 0.55,
   indoorSpeedScale: 0.72,
-  stridePeriodMs: 340,
+  stridePeriodMs: 316,
   idleBreathMs: 2400,
   startBurstMs: 115,
   stopSettleMs: 135,
@@ -173,7 +173,7 @@ export function locomotionBodyMotion(state: LocomotionVisualState): LocomotionBo
     };
   }
 
-  // 경쾌한 달리기('run'): 나인솔즈·오리식 전방 경사 + 보폭 리듬 바운스 + 출발 추진 신장
+  // 경쾌한 달리기('run'): 시트 자체의 전방 경사·보폭을 해치지 않도록 발 접지를 고정하고 절제된 탄성만 더한다.
   const phase = (t / LOCOMOTION.stridePeriodMs) * Math.PI * 2;
   const stride = Math.abs(Math.sin(phase));
   const impact = 1 - stride; // 발이 땅에 닿는 지점(0→1)
@@ -182,15 +182,15 @@ export function locomotionBodyMotion(state: LocomotionVisualState): LocomotionBo
   if (state.startElapsedMs !== undefined && state.startElapsedMs >= 0 && state.startElapsedMs < LOCOMOTION.startBurstMs) {
     const u = state.startElapsedMs / LOCOMOTION.startBurstMs;
     const pulse = Math.sin(Math.PI * u) * (1 - u * 0.35);
-    burstLean = 0.036 * pulse;
-    burstStretch = 0.042 * pulse;
+    burstLean = 0.022 * pulse;
+    burstStretch = 0.028 * pulse;
   }
 
   const runWeight = Math.max(0.35, Math.min(1.15, speed));
   return {
-    bodyAngle: side * (0.072 * runWeight + burstLean),
-    scaleX: 1 + (0.034 * impact - 0.024 * stride + burstStretch) * runWeight,
-    scaleY: 1 + (-0.036 * impact + 0.03 * stride - burstStretch * 0.7) * runWeight,
-    offsetY: -4.2 * stride * runWeight,
+    bodyAngle: side * (0.028 * runWeight + burstLean),
+    scaleX: 1 + (0.016 * impact - 0.012 * stride + burstStretch) * runWeight,
+    scaleY: 1 + (-0.018 * impact + 0.014 * stride - burstStretch * 0.65) * runWeight,
+    offsetY: -1.6 * stride * runWeight,
   };
 }

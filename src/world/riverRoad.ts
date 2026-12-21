@@ -85,5 +85,17 @@ export const RIVER_ROAD: GameMap = {
     { to: 'willow-village', zone: { left: 4720, top: 1330, right: 4780, bottom: 1540 }, arrive: { x: 220, y: 1600 },
       label: '버들목 ▶', labelAt: { x: 4560, y: 1560 } },
   ],
-  interactables: [],
+  interactables: [
+    {
+      id: 'river-broken-span',
+      x: 2650,
+      y: 1050,
+      radius: 110,
+      markerHeight: 100,
+      inspect: {
+        label: '끊긴 옛 돌다리',
+        text: '지류 건너편으로 이어지던 옛 돌다리가 중간부터 무너져 있다. 강 너머 숲에 무언가 보이지만, 지금 걸음으로는 뛰어넘기엔 너무 멀다.',
+      },
+    },
+  ],
 };

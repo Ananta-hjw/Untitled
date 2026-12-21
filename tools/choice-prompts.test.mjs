@@ -7,7 +7,7 @@ import { QUESTS } from '../src/story/quests.ts';
 
 test('쉬어 가기 창은 지금 체력과 다음 시작 위치를 보인다', () => {
   const home = restPrompt('home', 30, 120);
-  assert.equal(home.summary, '체력 회복  ·  30 / 120 → 120 / 120\n다음 시작 위치  ·  시온의 집');
+  assert.equal(home.summary, '체력 회복  ·  30 / 120 → 120 / 120  ·  물약 병 가득\n다음 시작 위치  ·  시온의 집');
   assert.deepEqual([home.yes, home.no], ['쉬어 가기', '돌아가기']);
   for (const point of Object.keys(REST_OFFER_TEXT)) {
     const prompt = restPrompt(point, 1, 2);

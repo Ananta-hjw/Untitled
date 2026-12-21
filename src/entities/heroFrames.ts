@@ -59,30 +59,30 @@ const POSE_STARTS = {
 };
 
 /**
- * 4방향(옆·정면·뒷면) 1·2·3타 6자세 원화 + 묵직하고 자연스러운 검격 완급 타이밍:
- * - 1·2타 예비(0→2)가 30~40ms씩 여유 있게 이어져,
- *   칼을 빼고 몸을 실어 휘두르는 원화 동작이 매끄럽게 눈에 들어온다.
- * - 3타는 166ms 스프링 압축 뒤 전방 관통 찌르기로 묵직하게 마무리한다.
- * - 타격 후 잔심(4)은 followPause로 찰나 각인시킨 뒤 이동 입력으로 즉시 복귀 캔슬된다.
+ * 나인솔즈·할로우나이트식 핵심 키프레임 스냅 + 단일 60fps 브러시 검기 구조:
+ * - 1·2타(측면): 어정쩡한 중간 모핑과 이중 스미어 충돌을 없애고,
+ *   입력 즉시 코일 예비(2) → 타격 순간 전신 팔로우스루(4) + 60fps 검기 일체화 → 복귀(5)로 날카롭게 끊어 친다.
+ * - 1·2타(정면·뒷면): 코일(2) → 타격(3) → 잔심(4) → 복귀(5)로 무게감 있게 이어진다.
+ * - 3타(강습 찌르기): 당김(1) → 깊은 웅크림(2) → 폭발적 찌르기(3) → 잔심(4) → 복귀(5).
  */
 const SIDE_SIX = {
-  attack1: { frame: 'attack-side6', starts: [0, 34, 72, 110, 178, 268] },
-  attack2: { frame: 'attack2-side6', starts: [0, 30, 64, 98, 166, 250] },
-  attack3: { frame: 'attack3-side6', starts: [0, 42, 100, 166, 248, 336] },
+  attack1: { frame: 'attack-side6', starts: [0, 110, 268], poses: [2, 4, 5], strikeAt: 110 },
+  attack2: { frame: 'attack2-side6', starts: [0, 98, 250], poses: [2, 4, 5], strikeAt: 98 },
+  attack3: { frame: 'attack3-side6', starts: [0, 48, 166, 244, 336], poses: [1, 2, 3, 4, 5], strikeAt: 166 },
 } as const;
 
-/** 정면 6자세: 같은 완급 타이밍을 공유한다. */
+/** 정면 6자세: 코일 → 타격 → 잔심 → 복귀. */
 const FRONT_SIX = {
-  attack1: { frame: 'attack-front6', starts: SIDE_SIX.attack1.starts },
-  attack2: { frame: 'attack2-front6', starts: SIDE_SIX.attack2.starts },
-  attack3: { frame: 'attack3-front6', starts: SIDE_SIX.attack3.starts },
+  attack1: { frame: 'attack-front6', starts: [0, 110, 174, 268], poses: [2, 3, 4, 5], strikeAt: 110 },
+  attack2: { frame: 'attack2-front6', starts: [0, 98, 162, 250], poses: [2, 3, 4, 5], strikeAt: 98 },
+  attack3: { frame: 'attack3-front6', starts: [0, 48, 166, 244, 336], poses: [1, 2, 3, 4, 5], strikeAt: 166 },
 } as const;
 
 /** 위쪽은 타격 시각을 공유하고 1·2타의 복귀 자세를 다음 입력 가능 시각 전에 보여 준다. */
 const BACK_SIX = {
-  attack1: { frame: 'attack-back6', starts: [0, 34, 72, 110, 178, 248] },
-  attack2: { frame: 'attack2-back6', starts: [0, 30, 64, 98, 166, 232] },
-  attack3: { frame: 'attack3-back6', starts: SIDE_SIX.attack3.starts },
+  attack1: { frame: 'attack-back6', starts: [0, 110, 174, 248], poses: [2, 3, 4, 5], strikeAt: 110 },
+  attack2: { frame: 'attack2-back6', starts: [0, 98, 162, 232], poses: [2, 3, 4, 5], strikeAt: 98 },
+  attack3: { frame: 'attack3-back6', starts: [0, 48, 166, 244, 336], poses: [1, 2, 3, 4, 5], strikeAt: 166 },
 } as const;
 
 // Share the actual body and sword pose across each seam, including the loop back to 1.
@@ -103,7 +103,7 @@ function sixPoseAttack(action: HeroAction, facing: Facing) {
 /** 콤보 단계(0~2)와 방향에 맞는 타격 자세가 나타나는 시각(ms). */
 export function strikePoseStart(stage: number, facing: Facing = 'right'): number {
   const six = sixPoseAttack(`attack${stage + 1}` as HeroAction, facing);
-  if (six) return six.starts[3];
+  if (six) return six.strikeAt;
   return POSE_STARTS[`attack${stage + 1}` as 'attack1' | 'attack2' | 'attack3'][2];
 }
 
@@ -175,6 +175,35 @@ export function insideAttackLane(dx: number, dy: number, direction: { x: number;
   return dx * x + dy * y >= 0 && Math.abs(-dx * y + dy * x) <= halfWidth;
 }
 
+/**
+ * 8방향 공통 근접 베기·찌르기 지면 판정 (적 몸통 반지름 + 초근접 겹침 여유 포함):
+ * - 저신장 몬스터(슬라임·늑대 등)가 올려베기 칼날 아래로 빠지거나,
+ *   전진 돌진 직후 적 발 중심을 몇 px 스쳐 지나가 헛치는 문제를 근본적으로 막는다.
+ */
+export function insideMeleeArc(
+  dx: number,
+  dy: number,
+  direction: { x: number; y: number },
+  reach: number,
+  halfWidth: number,
+  bodyRadius: number,
+  verticalRatio: number,
+): boolean {
+  const dirLen = Math.hypot(direction.x, direction.y);
+  if (dirLen === 0) return false;
+  const ux = direction.x / dirLen, uy = direction.y / dirLen;
+  // 지면 좌표로 복원해 상하·대각선·좌우 사거리가 모두 체감과 일치하게 잰다.
+  const gx = dx, gy = dy / verticalRatio;
+  const forward = gx * ux + gy * uy;
+  const perp = Math.abs(-gx * uy + gy * ux);
+  const backGrace = Math.min(28, 12 + bodyRadius * 0.45);
+  if (forward < -backGrace) return false;
+  const effHalf = halfWidth + bodyRadius * 0.65;
+  if (perp > effHalf) return false;
+  const effReach = reach + bodyRadius * 0.65;
+  return Math.hypot(Math.max(0, forward), perp * 0.7) <= effReach;
+}
+
 export function runFrame(facing: Facing, elapsedMs: number): string {
   const col = Math.floor(Math.max(0, elapsedMs) * RUN_FPS / 1000) % 6;
   if (facing === 'down') return `run-down-${col}`;
@@ -199,8 +228,9 @@ export function heroFrame(action: HeroAction, facing: Facing, elapsedMs: number)
   }
   const six = sixPoseAttack(action, facing);
   if (six) {
-    let pose = 0;
-    while (pose < six.starts.length - 1 && time + 1e-6 >= six.starts[pose + 1]) pose++;
+    let idx = 0;
+    while (idx < six.starts.length - 1 && time + 1e-6 >= six.starts[idx + 1]) idx++;
+    const pose = six.poses[idx];
     const frame = `${six.frame}-${pose}`;
     return BACK_COMBO_TRANSITIONS[frame] ?? frame;
   }

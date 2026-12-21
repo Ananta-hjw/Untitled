@@ -1,0 +1,36 @@
+import type { MapId } from '../world/maps.ts';
+
+/**
+ * 지역·상황별 배경음 테마 선택 (Phaser·Web Audio 없음, `tools/bgm-theme.test.mjs`).
+ */
+export type BgmTheme = 'title' | 'rowen' | 'danger' | 'field' | 'snow' | 'white-spring' | 'boss';
+
+export interface BgmContext {
+  readonly bossActive?: boolean;
+  readonly raid?: boolean;
+  readonly ferryNight?: boolean;
+}
+
+const SNOW_MAPS: ReadonlySet<MapId> = new Set<MapId>([
+  'frost-ridge-road', 'refugee-camp', 'jaeneomi-station', 'messenger-post', 'blizzard-pass', 'white-spring-fork',
+  'in-jaeneomi-tavern', 'in-jaeneomi-backroom', 'in-jaeneomi-apothecary',
+]);
+
+const WHITE_SPRING_MAPS: ReadonlySet<MapId> = new Set<MapId>([
+  'lily-pilgrim-road', 'white-spring-town', 'white-spring-hospice', 'spring-source', 'lily-herb-garden',
+]);
+
+const DANGER_MAPS: ReadonlySet<MapId> = new Set<MapId>([
+  'reed-swamp', 'mist-island', 'abandoned-foundry',
+]);
+
+export function bgmThemeFor(mapId: MapId, ctx: BgmContext = {}): BgmTheme {
+  if (ctx.bossActive) return 'boss';
+  if (ctx.raid || ctx.ferryNight || DANGER_MAPS.has(mapId)) return 'danger';
+  if (WHITE_SPRING_MAPS.has(mapId)) return 'white-spring';
+  if (SNOW_MAPS.has(mapId)) return 'snow';
+  if (mapId === 'village' || mapId === 'village-north' || (mapId.startsWith('in-') && !mapId.startsWith('in-ferry-') && !mapId.startsWith('in-willow-'))) {
+    return 'rowen';
+  }
+  return 'field';
+}

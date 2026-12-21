@@ -29,6 +29,7 @@ export interface CharacterOptions {
 }
 
 const HP_BAR_WIDTH = 70;
+const FONT = 'system-ui, "Noto Sans KR", sans-serif';
 
 /**
  * 필드 위에 서 있는 모든 것(플레이어, NPC, 몬스터)의 공통 틀.
@@ -56,7 +57,12 @@ export class Character extends Phaser.GameObjects.Container {
   private readonly key: string;
   private readonly baseScale: number;
   private readonly shadow: Phaser.GameObjects.Image;
+  private hpGhostRatio = 1;
+  private hpGhostTween?: Phaser.Tweens.Tween;
+  private recentDamage = 0;
+  private damageFadeTimer?: Phaser.Time.TimerEvent;
   private readonly hpBar?: Phaser.GameObjects.Graphics;
+  private readonly hpDamageText?: Phaser.GameObjects.Text;
   private readonly alwaysShowHpBar: boolean;
   private staggerBar?: { current: number; max: number; stunned: boolean; stunRatio: number };
   private concealed = false;
@@ -144,6 +150,10 @@ export class Character extends Phaser.GameObjects.Container {
     if (options.showHpBar) {
       this.hpBar = scene.add.graphics().setVisible(false);
       this.add(this.hpBar);
+      this.hpDamageText = scene.add.text(HP_BAR_WIDTH / 2 + 6, this.hpBarY - 6, '', {
+        fontFamily: FONT, fontSize: '13px', fontStyle: 'bold', color: '#ffeaa6', stroke: '#1a0a04', strokeThickness: 3,
+      }).setOrigin(0, 0.5).setResolution(2).setVisible(false);
+      this.add(this.hpDamageText);
       if (this.alwaysShowHpBar) this.drawHpBar();
     }
 
@@ -238,7 +248,39 @@ export class Character extends Phaser.GameObjects.Container {
   /** 피해를 준다. 이번 타격으로 쓰러졌으면 true. */
   hurt(amount: number, flashColor = 0xffffff): boolean {
     if (!this.alive) return false;
+    const prevRatio = Phaser.Math.Clamp(this.hp / this.maxHp, 0, 1);
     this.hp = Math.max(Math.min(this.hp, this.hpFloor), this.hp - amount);
+    const nextRatio = Phaser.Math.Clamp(this.hp / this.maxHp, 0, 1);
+    if (this.hpBar && nextRatio < prevRatio) {
+      const lost = Math.max(1, Math.round(amount));
+      this.hpGhostRatio = Math.max(this.hpGhostRatio, prevRatio);
+      this.recentDamage += lost;
+      if (this.hpDamageText && this.hp > 0) {
+        this.hpDamageText.setText(`-${this.recentDamage}`).setAlpha(1).setVisible(true);
+        this.damageFadeTimer?.remove();
+        this.damageFadeTimer = this.scene.time.delayedCall(950, () => {
+          this.recentDamage = 0;
+          this.hpDamageText?.setVisible(false);
+        });
+      }
+      this.hpGhostTween?.stop();
+      const proxy = { ghost: this.hpGhostRatio };
+      this.hpGhostTween = this.scene.tweens.add({
+        targets: proxy,
+        ghost: nextRatio,
+        delay: 280,
+        duration: 420,
+        ease: 'Cubic.easeOut',
+        onUpdate: () => {
+          this.hpGhostRatio = proxy.ghost;
+          this.drawHpBar();
+        },
+        onComplete: () => {
+          this.hpGhostRatio = nextRatio;
+          this.drawHpBar();
+        },
+      });
+    }
     this.flash(flashColor);
     this.drawHpBar();
     if (this.hp > 0) return false;
@@ -251,6 +293,11 @@ export class Character extends Phaser.GameObjects.Container {
     this.attacking = false;
     this.knockback.set(0, 0);
     this.hpBar?.setVisible(false);
+    this.hpDamageText?.setVisible(false);
+    this.hpGhostTween?.stop();
+    this.damageFadeTimer?.remove();
+    this.recentDamage = 0;
+    this.hpGhostRatio = 0;
     if (this.sprite instanceof HeroSprite) {
       this.blinking = false;
       this.moving = false;
@@ -304,6 +351,11 @@ export class Character extends Phaser.GameObjects.Container {
     this.levelText?.setVisible(true);
     this.alive = true;
     this.hp = this.maxHp;
+    this.hpGhostTween?.stop();
+    this.damageFadeTimer?.remove();
+    this.recentDamage = 0;
+    this.hpDamageText?.setVisible(false);
+    this.hpGhostRatio = 1;
     this.attacking = false;
     this.dodging = false;
     this.blinking = false;
@@ -349,7 +401,10 @@ export class Character extends Phaser.GameObjects.Container {
     this.shadow.setVisible(!concealed);
     this.levelTagText?.setVisible(!concealed);
     this.nameText?.setVisible(!concealed);
-    if (concealed) this.hpBar?.setVisible(false);
+    if (concealed) {
+      this.hpBar?.setVisible(false);
+      this.hpDamageText?.setVisible(false);
+    }
     else if (this.alwaysShowHpBar || this.hp < this.maxHp || (this.staggerBar && (this.staggerBar.current < this.staggerBar.max || this.staggerBar.stunned))) {
       this.drawHpBar();
     }
@@ -358,13 +413,23 @@ export class Character extends Phaser.GameObjects.Container {
   private drawHpBar(): void {
     const bar = this.hpBar;
     if (!bar) return;
-    const ratio = this.hp / this.maxHp;
+    const ratio = Phaser.Math.Clamp(this.hp / this.maxHp, 0, 1);
     const visible = this.hp > 0 && !this.concealed;
     bar.setVisible(visible);
     if (!visible) return;
     bar.clear();
     bar.fillStyle(0x1a1008, 0.9);
     bar.fillRoundedRect(-HP_BAR_WIDTH / 2 - 2, this.hpBarY - 12, HP_BAR_WIDTH + 4, 12, 4);
+    bar.fillStyle(0x3a1512, 1);
+    bar.fillRoundedRect(-HP_BAR_WIDTH / 2, this.hpBarY - 10, HP_BAR_WIDTH, 8, 3);
+    // 방금 깎인 피해량을 밝은 금백색 잔상 게이지로 잠시 남겨 타격량을 한눈에 보여 준다.
+    if (this.hpGhostRatio > ratio + 0.004) {
+      const ghostW = Math.max(4, HP_BAR_WIDTH * Phaser.Math.Clamp(this.hpGhostRatio, 0, 1));
+      bar.fillStyle(0xffda85, 0.96);
+      bar.fillRoundedRect(-HP_BAR_WIDTH / 2, this.hpBarY - 10, ghostW, 8, 3);
+      bar.fillStyle(0xfff8dc, 0.58);
+      bar.fillRoundedRect(-HP_BAR_WIDTH / 2, this.hpBarY - 10, ghostW, 3, 2);
+    }
     bar.fillStyle(0xd9483b);
     bar.fillRoundedRect(-HP_BAR_WIDTH / 2, this.hpBarY - 10, Math.max(4, HP_BAR_WIDTH * ratio), 8, 3);
     const st = this.staggerBar;

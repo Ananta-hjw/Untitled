@@ -6,7 +6,7 @@ import type { MapEnemySpawn, MapId, Point } from '../world/maps.ts';
 import type { NpcDef, NpcId } from '../world/npcs.ts';
 import { WHITE_SPRING_SIGN } from '../world/whiteSpringFork.ts';
 import { PILGRIM_CART, PRIEST_AT_CART } from '../world/lilyPilgrimRoad.ts';
-import { HOSPICE_GATEKEEPER_SPOT, INN_KEEPER_SPOT, MIREL_AT_TOWN_GATE, OUTFITTER_SPOT, PRIEST_IN_TOWN, TOWN_SMITH_SPOT, WHITE_SPRING_INN_ID } from '../world/whiteSpringTown.ts';
+import { HOSPICE_GATEKEEPER_SPOT, INN_KEEPER_SPOT, MIREL_AT_TOWN_GATE, PRIEST_IN_TOWN, TOWN_OUTFITTER_FRONT, WHITE_SPRING_INN_ID } from '../world/whiteSpringTown.ts';
 import {
   ABBESS_SPOT, CLOUDED_BASIN, CORNER_BED, EXAMINER_SPOT, HEALING_WATCH, MIREL_AFTER, MIREL_AT_SPRING_PATH, MIREL_TREATING, PATIENT_LINE, TREATED_PATIENT,
 } from '../world/whiteSpringHospice.ts';
@@ -148,8 +148,7 @@ export function springPromiseDone(state: QuestState): boolean {
 // ---------------------------------------------------------------- 사람
 
 export type HospicePatientId = 'hospice-patient-a' | 'hospice-patient-b' | 'hospice-patient-c' | 'hospice-patient-seated';
-export type ChapterFiveNpcId = 'lily-priest' | 'hospice-gatekeeper' | 'white-spring-innkeeper' | 'white-spring-outfitter' | 'white-spring-smith'
-  | 'lily-abbess' | 'hospice-examiner' | HospicePatientId | ChapterFiveSideNpcId;
+export type ChapterFiveNpcId = 'lily-priest' | 'hospice-gatekeeper' | 'white-spring-innkeeper' | 'white-spring-outfitter' | 'lily-abbess' | 'hospice-examiner' | HospicePatientId | ChapterFiveSideNpcId;
 
 /** 순례 수레의 늙은 사제 */
 export const LILY_PRIEST: NpcDef = { id: 'lily-priest', name: '순례 사제', role: '백합 수도회의 늙은 사제', x: PRIEST_AT_CART.x, y: PRIEST_AT_CART.y, height: 142, dialogue: 'npc-lily-priest', facing: 'right' };
@@ -157,15 +156,8 @@ export const LILY_PRIEST: NpcDef = { id: 'lily-priest', name: '순례 사제', r
 export const HOSPICE_GATEKEEPER: NpcDef = { id: 'hospice-gatekeeper', name: '치유원 문지기', role: '백합 수도회 수사', x: HOSPICE_GATEKEEPER_SPOT.x, y: HOSPICE_GATEKEEPER_SPOT.y, height: 150, dialogue: 'npc-hospice-gatekeeper', facing: 'down' };
 /** 순례자 여관 안주인 (여관 안 카운터 뒤, 카운터 앞에서 말을 건다) */
 export const WHITE_SPRING_INNKEEPER: NpcDef = { id: 'white-spring-innkeeper', name: '여관 안주인', role: '순례자 여관', x: INN_KEEPER_SPOT.x, y: INN_KEEPER_SPOT.y, height: 138, dialogue: 'npc-white-spring-innkeeper', facing: 'down', talkOffset: 110 };
-/**
- * 순례 용품점 주인 (열린 진열대 앞): 해독초를 판다. 전용 그림이 아직 없어 순례자의 걷기 그림을 빌린다(초상화 없음, 그림 예정).
- */
-export const WHITE_SPRING_OUTFITTER: NpcDef = { id: 'white-spring-outfitter', visualSkin: 'pilgrim-b', name: '용품점 주인', role: '순례 용품점', x: OUTFITTER_SPOT.x, y: OUTFITTER_SPOT.y, height: 140, dialogue: 'npc-white-spring-outfitter', facing: 'down' };
-/**
- * 성읍 대장장이 (용품점 동쪽 노천 모루): 순례자들의 지팡이 끝과 장비를 손보며 강화·승급을 맡는다.
- * 전용 그림이 아직 없어 창고 일꾼의 걷기 그림을 빌린다(초상화 없음, 그림 예정).
- */
-export const WHITE_SPRING_SMITH: NpcDef = { id: 'white-spring-smith', visualSkin: 'warehouse-worker-a', name: '성읍 대장장이', role: '노천 모루', x: TOWN_SMITH_SPOT.x, y: TOWN_SMITH_SPOT.y, height: 146, dialogue: 'npc-white-spring-smith', facing: 'left' };
+/** 순례 용품점 장인 (용품점 문 앞: 순례 물품·장비 강화·장신구) */
+export const WHITE_SPRING_OUTFITTER: NpcDef = { id: 'white-spring-outfitter', name: '용품점 장인', role: '순례 용품점 · 대장간', x: TOWN_OUTFITTER_FRONT.x, y: TOWN_OUTFITTER_FRONT.y, height: 146, dialogue: 'npc-white-spring-outfitter', facing: 'down' };
 /** 백합 수도회의 늙은 원장 */
 export const LILY_ABBESS: NpcDef = { id: 'lily-abbess', name: '수녀 원장', role: '백합 수도회', x: ABBESS_SPOT.x, y: ABBESS_SPOT.y, height: 128, dialogue: 'npc-lily-abbess', facing: 'right' };
 /** 메인 3부터 치유원 마당에 서서 사람들에게 검사를 권하는 수사 (공손하고 친절하다) */
@@ -185,8 +177,8 @@ const SEATED_PATIENT: NpcDef = {
 
 /** 5장 사람들의 그림을 미리 불러 둘 때 쓰는 목록 (앉은 자세처럼 늦게 부르는 이야기 자세까지 담는다) */
 export const CHAPTER_FIVE_CAST: readonly NpcDef[] = [
-  LILY_PRIEST, HOSPICE_GATEKEEPER, WHITE_SPRING_INNKEEPER, WHITE_SPRING_OUTFITTER, WHITE_SPRING_SMITH, LILY_ABBESS, HOSPICE_EXAMINER, MIREL, { ...MIREL, storyAction: 'treat-patient' },
-  ...PATIENTS_IN_LINE, SEATED_PATIENT, ...CHAPTER_FIVE_SIDE_CAST,
+  LILY_PRIEST, HOSPICE_GATEKEEPER, WHITE_SPRING_INNKEEPER, WHITE_SPRING_OUTFITTER, LILY_ABBESS, HOSPICE_EXAMINER, MIREL, { ...MIREL, storyAction: 'treat-patient' },
+  { ...MIREL, storyAction: 'spring-rest' }, ...PATIENTS_IN_LINE, SEATED_PATIENT, ...CHAPTER_FIVE_SIDE_CAST,
 ];
 /** 이 모듈이 자리를 정하는 사람 */
 export const CHAPTER_FIVE_PEOPLE: ReadonlySet<string> = new Set(CHAPTER_FIVE_CAST.map(d => d.id));
@@ -213,11 +205,11 @@ export function chapterFiveNpcs(state: QuestState, map: MapId): NpcDef[] | undef
   // 백합 약초밭 (서브 2): 사람이 없다.
   if (map === 'lily-herb-garden') return [];
   // 샘의 근원: 수련 어미가 쓰러진 뒤 미렐이 샘가에 무릎을 꿇고 숨을 고른다(단계 8).
-  if (map === 'spring-source') return springAt(state, 8) ? [at({ ...MIREL, storyAction: 'treat-patient' }, MIREL_AT_SPRING, 'right')] : [];
+  if (map === 'spring-source') return springAt(state, 8) ? [at({ ...MIREL, storyAction: 'spring-rest' }, MIREL_AT_SPRING, 'right')] : [];
   // 순례자 여관 안: 카운터 뒤의 안주인
   if (map === WHITE_SPRING_INN_ID) return [{ ...WHITE_SPRING_INNKEEPER }];
   if (map === 'white-spring-town') {
-    const people = [{ ...HOSPICE_GATEKEEPER }, { ...WHITE_SPRING_OUTFITTER }, { ...WHITE_SPRING_SMITH }];
+    const people = [{ ...HOSPICE_GATEKEEPER }, { ...WHITE_SPRING_OUTFITTER }];
     // 사제는 시온보다 먼저 성읍에 들어와 광장 우물가에서 쉰다.
     if (step >= 3) people.push(at(LILY_PRIEST, PRIEST_IN_TOWN, 'down-right'));
     // 메인 3의 끝: 해 질 녘 서문에서 미렐이 배웅한다.
@@ -274,7 +266,7 @@ export function chapterFiveKillCounts(state: QuestState, map: MapId, storyFoe: b
 export function chapterFiveSpawnsAnyStep(map: MapId): MapEnemySpawn[] {
   if (map === 'lily-herb-garden') return chapterFiveSideSpawnsAnyStep(map);
   if (map === 'lily-pilgrim-road') return [{ key: 'shoal-glider', ...CART_CHASERS[0]! }];
-  // 수련 어미(정원지기 그림을 빌린다)와 봉오리(물방울 버섯 그림을 빌린다), 봉오리에서 기어 나오는 덩굴이
+  // 수련 어미·봉오리·덩굴이
   if (map === 'spring-source') {
     return [
       { key: 'pondweed-creeper', ...CLOUDED_FOES[0]! }, { key: 'shoal-toad', ...CLOUDED_FOES[2]! },
@@ -323,6 +315,7 @@ const abbess = (text: string): DialogueLine => ({ speaker: '수녀 원장', port
 const priest = (text: string): DialogueLine => ({ speaker: '순례 사제', portrait: 'lily-priest', text });
 const gatekeeper = (text: string): DialogueLine => ({ speaker: '치유원 문지기', portrait: 'hospice-gatekeeper', text });
 const innkeeper = (text: string): DialogueLine => ({ speaker: '여관 안주인', portrait: 'white-spring-innkeeper', text });
+const outfitter = (text: string): DialogueLine => ({ speaker: '용품점 장인', portrait: 'white-spring-outfitter', text });
 const patient = (id: HospicePatientId, text: string): DialogueLine => ({
   speaker: id === 'hospice-patient-seated' ? '환자' : '순례자', portrait: id, text,
 });
@@ -413,15 +406,10 @@ export function chapterFiveDialogue(npc: NpcId, state: QuestState): DialogueLine
       return [gatekeeper(done ? '미렐 님을 너무 붙잡지는 마십시오. 저분은 쉬는 법을 모르십니다.' : '증표 확인했습니다. 마당으로 오르시지요.')];
     case 'white-spring-innkeeper':
       return [innkeeper(done ? '먼 데서 오셨지요. 방은 좁아도 이불은 따뜻해요. 쉬었다 가요.' : '순례자 여관이에요. 치유원 줄이 길어서, 다들 여기서 며칠씩 묵고 올라가요.')];
-    // 순례 용품점 주인과 성읍 대장장이: 평소 대사 뒤에 진열대(해독초)와 모루(강화·승급)가 열린다 (story/talkOffers.ts).
     case 'white-spring-outfitter':
-      return [{ speaker: '용품점 주인', text: done
-        ? '샘물이 맑아진 뒤로 해독초가 덜 나가요. 그래도 길 떠날 분은 몇 단은 챙겨 가세요.'
-        : '지팡이, 물통, 해독초. 순례길에 필요한 건 다 있어요. 뿌리 독이 도는 철에는 해독초가 제일 먼저 떨어지지요.' }];
-    case 'white-spring-smith':
-      return [{ speaker: '성읍 대장장이', text: done
-        ? '먼 길 왔다더니 칼날이 많이 상했군. 성읍 떠나기 전에 한 번 더 들러.'
-        : '순례자 지팡이 끝만 갈아 주다 보니 손이 근질거리던 참이야. 칼이든 갑옷이든 가져와 봐.' }];
+      return [outfitter(done
+        ? '먼 길 오시느라 칼날도 갑옷도 꽤 닳았군요. 약초든 장비 손질이든 편히 맡기세요.'
+        : '어서 오세요. 순례길 여행 물품도 갖추고 있고, 이가 나간 칼날이나 닳은 가죽도 손봐 드립니다.')];
     case 'lily-abbess':
       if (mirelTreating(state)) return [abbess('줄은 저 끝까지라오. 기다리는 분은 저 그늘에서 기다리시오.')];
       return [abbess(done ? '저 아이는 남을 고치는 일엔 끝을 모른다오. 자기 몸엔 끝이 있는데도.' : '미렐에게 할 말이 있으면 짧게 해 주시오. 오늘은 이미 넘치게 썼다오.')];

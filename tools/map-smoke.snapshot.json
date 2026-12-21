@@ -57,7 +57,8 @@
     "door-chief",
     "door-clinic",
     "door-home",
-    "door-linea"
+    "door-linea",
+    "rowen-first-well"
    ],
    "doors": [],
    "exits": {
@@ -319,7 +320,9 @@
     "water-magpie",
     "waterdrop-mushroom"
    ],
-   "spots": [],
+   "spots": [
+    "river-broken-span"
+   ],
    "doors": [],
    "exits": {
     "east-bank@0,1100": null,
@@ -490,7 +493,9 @@
     "frost-wolf",
     "frost-wolf"
    ],
-   "spots": [],
+   "spots": [
+    "ridge-cracked-boulder"
+   ],
    "doors": [],
    "exits": {
     "pond-village@0,260": null,
@@ -594,7 +599,9 @@
     "rock-shell",
     "rock-shell"
    ],
-   "spots": [],
+   "spots": [
+    "pass-frozen-chasm"
+   ],
    "doors": [],
    "exits": {
     "jaeneomi-station@0,1050": null,
@@ -719,7 +726,8 @@
    "npcs": [],
    "enemies": [],
    "spots": [
-    "closed-infirmary"
+    "closed-infirmary",
+    "hospice-lily-relief"
    ],
    "doors": [],
    "exits": {
@@ -760,6 +768,7 @@
     "y": 832
    },
    "stages": [
+    "waterPuddles",
     "spring-source"
    ],
    "companion": null,
@@ -771,7 +780,8 @@
    "npcs": [],
    "enemies": [],
    "spots": [
-    "closed-herb-shed"
+    "closed-herb-shed",
+    "garden-faint-seal"
    ],
    "doors": [],
    "exits": {
@@ -783,6 +793,7 @@
     "y": 832
    },
    "stages": [
+    "waterPuddles",
     "lily-herb-garden"
    ],
    "companion": null,
@@ -1322,7 +1333,8 @@
     "door-chief",
     "door-clinic",
     "door-home",
-    "door-linea"
+    "door-linea",
+    "rowen-first-well"
    ],
    "doors": [],
    "exits": {
@@ -1584,7 +1596,9 @@
     "water-magpie",
     "waterdrop-mushroom"
    ],
-   "spots": [],
+   "spots": [
+    "river-broken-span"
+   ],
    "doors": [],
    "exits": {
     "east-bank@0,1100": null,
@@ -1755,7 +1769,9 @@
     "frost-wolf",
     "frost-wolf"
    ],
-   "spots": [],
+   "spots": [
+    "ridge-cracked-boulder"
+   ],
    "doors": [],
    "exits": {
     "pond-village@0,260": null,
@@ -1859,7 +1875,9 @@
     "rock-shell",
     "rock-shell"
    ],
-   "spots": [],
+   "spots": [
+    "pass-frozen-chasm"
+   ],
    "doors": [],
    "exits": {
     "jaeneomi-station@0,1050": null,
@@ -1984,7 +2002,8 @@
    "npcs": [],
    "enemies": [],
    "spots": [
-    "closed-infirmary"
+    "closed-infirmary",
+    "hospice-lily-relief"
    ],
    "doors": [],
    "exits": {
@@ -2025,6 +2044,7 @@
     "y": 832
    },
    "stages": [
+    "waterPuddles",
     "spring-source"
    ],
    "companion": null,
@@ -2036,7 +2056,8 @@
    "npcs": [],
    "enemies": [],
    "spots": [
-    "closed-herb-shed"
+    "closed-herb-shed",
+    "garden-faint-seal"
    ],
    "doors": [],
    "exits": {
@@ -2048,6 +2069,7 @@
     "y": 832
    },
    "stages": [
+    "waterPuddles",
     "lily-herb-garden"
    ],
    "companion": null,
@@ -2589,7 +2611,8 @@
     "door-chief",
     "door-clinic",
     "door-home",
-    "door-linea"
+    "door-linea",
+    "rowen-first-well"
    ],
    "doors": [
     "door-linea[sub-new]"
@@ -2854,6 +2877,7 @@
     "waterdrop-mushroom"
    ],
    "spots": [
+    "river-broken-span",
     "story-ford-footprints"
    ],
    "doors": [],
@@ -3028,7 +3052,9 @@
     "frost-wolf",
     "frost-wolf"
    ],
-   "spots": [],
+   "spots": [
+    "ridge-cracked-boulder"
+   ],
    "doors": [],
    "exits": {
     "pond-village@0,260": null,
@@ -3132,7 +3158,9 @@
     "rock-shell",
     "rock-shell"
    ],
-   "spots": [],
+   "spots": [
+    "pass-frozen-chasm"
+   ],
    "doors": [],
    "exits": {
     "jaeneomi-station@0,1050": null,
@@ -3257,7 +3285,8 @@
    "npcs": [],
    "enemies": [],
    "spots": [
-    "closed-infirmary"
+    "closed-infirmary",
+    "hospice-lily-relief"
    ],
    "doors": [],
    "exits": {
@@ -3298,6 +3327,7 @@
     "y": 832
    },
    "stages": [
+    "waterPuddles",
     "spring-source"
    ],
    "companion": null,
@@ -3309,7 +3339,8 @@
    "npcs": [],
    "enemies": [],
    "spots": [
-    "closed-herb-shed"
+    "closed-herb-shed",
+    "garden-faint-seal"
    ],
    "doors": [],
    "exits": {
@@ -3321,6 +3352,7 @@
     "y": 832
    },
    "stages": [
+    "waterPuddles",
     "lily-herb-garden"
    ],
    "companion": null,
@@ -3887,7 +3919,8 @@
     "door-chief",
     "door-clinic",
     "door-home",
-    "door-linea"
+    "door-linea",
+    "rowen-first-well"
    ],
    "doors": [
     "door-linea[sub-new]"
@@ -4151,7 +4184,9 @@
     "water-magpie",
     "waterdrop-mushroom"
    ],
-   "spots": [],
+   "spots": [
+    "river-broken-span"
+   ],
    "doors": [],
    "exits": {
     "east-bank@0,1100": null,
@@ -4332,6 +4367,7 @@
     "frost-wolf"
    ],
    "spots": [
+    "ridge-cracked-boulder",
     "story-cart-tracks"
    ],
    "doors": [],
@@ -4437,7 +4473,9 @@
     "rock-shell",
     "rock-shell"
    ],
-   "spots": [],
+   "spots": [
+    "pass-frozen-chasm"
+   ],
    "doors": [],
    "exits": {
     "jaeneomi-station@0,1050": null,
@@ -4562,7 +4600,8 @@
    "npcs": [],
    "enemies": [],
    "spots": [
-    "closed-infirmary"
+    "closed-infirmary",
+    "hospice-lily-relief"
    ],
    "doors": [],
    "exits": {
@@ -4603,6 +4642,7 @@
     "y": 832
    },
    "stages": [
+    "waterPuddles",
     "spring-source"
    ],
    "companion": null,
@@ -4614,7 +4654,8 @@
    "npcs": [],
    "enemies": [],
    "spots": [
-    "closed-herb-shed"
+    "closed-herb-shed",
+    "garden-faint-seal"
    ],
    "doors": [],
    "exits": {
@@ -4626,6 +4667,7 @@
     "y": 832
    },
    "stages": [
+    "waterPuddles",
     "lily-herb-garden"
    ],
    "companion": null,
@@ -5279,7 +5321,8 @@
     "door-chief",
     "door-clinic",
     "door-home",
-    "door-linea"
+    "door-linea",
+    "rowen-first-well"
    ],
    "doors": [],
    "exits": {
@@ -5349,6 +5392,7 @@
     "door-clinic",
     "door-home",
     "door-linea",
+    "rowen-first-well",
     "story-north-alley"
    ],
    "doors": [
@@ -5423,7 +5467,8 @@
     "door-chief",
     "door-clinic",
     "door-home",
-    "door-linea"
+    "door-linea",
+    "rowen-first-well"
    ],
    "doors": [
     "door-clinic[target]"
@@ -5541,7 +5586,8 @@
     "door-chief",
     "door-clinic",
     "door-home",
-    "door-linea"
+    "door-linea",
+    "rowen-first-well"
    ],
    "doors": [
     "door-linea[target]"
@@ -6120,7 +6166,9 @@
     "water-magpie",
     "waterdrop-mushroom"
    ],
-   "spots": [],
+   "spots": [
+    "river-broken-span"
+   ],
    "doors": [],
    "exits": {
     "east-bank@0,1100": null,
@@ -6765,7 +6813,9 @@
     "frost-wolf",
     "frost-wolf"
    ],
-   "spots": [],
+   "spots": [
+    "ridge-cracked-boulder"
+   ],
    "doors": [],
    "exits": {
     "pond-village@0,260": null,
@@ -6827,7 +6877,9 @@
    "map": "frost-ridge-road",
    "npcs": [],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "ridge-cracked-boulder"
+   ],
    "doors": [],
    "exits": {
     "pond-village@0,260": null,
@@ -6861,7 +6913,9 @@
     "frost-wolf",
     "frost-wolf"
    ],
-   "spots": [],
+   "spots": [
+    "ridge-cracked-boulder"
+   ],
    "doors": [],
    "exits": {
     "pond-village@0,260": null,
@@ -6885,7 +6939,9 @@
    "map": "frost-ridge-road",
    "npcs": [],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "ridge-cracked-boulder"
+   ],
    "doors": [],
    "exits": {
     "pond-village@0,260": null,
@@ -7320,7 +7376,9 @@
    "map": "blizzard-pass",
    "npcs": [],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "pass-frozen-chasm"
+   ],
    "doors": [],
    "exits": {
     "jaeneomi-station@0,1050": null,
@@ -7387,6 +7445,7 @@
     "rock-shell"
    ],
    "spots": [
+    "pass-frozen-chasm",
     "story-frozen-ford"
    ],
    "doors": [],
@@ -7412,7 +7471,9 @@
    "map": "blizzard-pass",
    "npcs": [],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "pass-frozen-chasm"
+   ],
    "doors": [],
    "exits": {
     "jaeneomi-station@0,1050": null,
@@ -7444,7 +7505,9 @@
     "rock-shell",
     "rock-shell"
    ],
-   "spots": [],
+   "spots": [
+    "pass-frozen-chasm"
+   ],
    "doors": [],
    "exits": {
     "jaeneomi-station@0,1050": null,
@@ -7504,7 +7567,9 @@
     "rock-shell",
     "rock-shell"
    ],
-   "spots": [],
+   "spots": [
+    "pass-frozen-chasm"
+   ],
    "doors": [],
    "exits": {
     "jaeneomi-station@0,1050": null,
@@ -7561,7 +7626,9 @@
     "rock-shell",
     "rock-shell"
    ],
-   "spots": [],
+   "spots": [
+    "pass-frozen-chasm"
+   ],
    "doors": [],
    "exits": {
     "jaeneomi-station@0,1050": null,
@@ -7766,8 +7833,7 @@
    "npcs": [
     "hospice-gatekeeper[target]",
     "lily-priest",
-    "white-spring-outfitter",
-    "white-spring-smith"
+    "white-spring-outfitter"
    ],
    "enemies": [],
    "spots": [
@@ -7806,7 +7872,8 @@
    ],
    "enemies": [],
    "spots": [
-    "closed-infirmary"
+    "closed-infirmary",
+    "hospice-lily-relief"
    ],
    "doors": [],
    "exits": {
@@ -7840,6 +7907,7 @@
    "enemies": [],
    "spots": [
     "closed-infirmary",
+    "hospice-lily-relief",
     "story-hospice-healing"
    ],
    "doors": [],
@@ -7864,8 +7932,7 @@
    "npcs": [
     "hospice-gatekeeper",
     "lily-priest",
-    "white-spring-outfitter",
-    "white-spring-smith"
+    "white-spring-outfitter"
    ],
    "enemies": [],
    "spots": [
@@ -7899,8 +7966,7 @@
    "npcs": [
     "hospice-gatekeeper",
     "lily-priest",
-    "white-spring-outfitter",
-    "white-spring-smith"
+    "white-spring-outfitter"
    ],
    "enemies": [],
    "spots": [
@@ -7938,7 +8004,8 @@
    ],
    "enemies": [],
    "spots": [
-    "closed-infirmary"
+    "closed-infirmary",
+    "hospice-lily-relief"
    ],
    "doors": [],
    "exits": {
@@ -8000,6 +8067,7 @@
    "enemies": [],
    "spots": [
     "closed-infirmary",
+    "hospice-lily-relief",
     "story-clouded-basin"
    ],
    "doors": [],
@@ -8041,6 +8109,7 @@
     "y": 832
    },
    "stages": [
+    "waterPuddles",
     "spring-source"
    ],
    "companion": null,
@@ -8074,6 +8143,7 @@
     "y": 2050
    },
    "stages": [
+    "waterPuddles",
     "spring-source"
    ],
    "companion": "mirel",
@@ -8091,7 +8161,8 @@
    ],
    "enemies": [],
    "spots": [
-    "closed-infirmary"
+    "closed-infirmary",
+    "hospice-lily-relief"
    ],
    "doors": [],
    "exits": {
@@ -8127,6 +8198,7 @@
     "y": 2050
    },
    "stages": [
+    "waterPuddles",
     "spring-source"
    ],
    "companion": "mirel",
@@ -8157,6 +8229,7 @@
     "y": 832
    },
    "stages": [
+    "waterPuddles",
     "spring-source"
    ],
    "companion": null,
@@ -8175,7 +8248,8 @@
    ],
    "enemies": [],
    "spots": [
-    "closed-infirmary"
+    "closed-infirmary",
+    "hospice-lily-relief"
    ],
    "doors": [],
    "exits": {
@@ -8200,8 +8274,7 @@
     "hospice-gatekeeper",
     "lily-priest",
     "tessa[sub-new]",
-    "white-spring-outfitter",
-    "white-spring-smith"
+    "white-spring-outfitter"
    ],
    "enemies": [],
    "spots": [
@@ -8237,8 +8310,7 @@
     "lily-priest",
     "mirel[target]",
     "tessa[sub-new]",
-    "white-spring-outfitter",
-    "white-spring-smith"
+    "white-spring-outfitter"
    ],
    "enemies": [],
    "spots": [
@@ -8276,7 +8348,8 @@
    ],
    "enemies": [],
    "spots": [
-    "closed-infirmary"
+    "closed-infirmary",
+    "hospice-lily-relief"
    ],
    "doors": [],
    "exits": {
@@ -8303,8 +8376,7 @@
     "hospice-gatekeeper",
     "lily-priest",
     "tessa[sub-new]",
-    "white-spring-outfitter",
-    "white-spring-smith"
+    "white-spring-outfitter"
    ],
    "enemies": [],
    "spots": [
@@ -8344,7 +8416,8 @@
    ],
    "enemies": [],
    "spots": [
-    "closed-infirmary"
+    "closed-infirmary",
+    "hospice-lily-relief"
    ],
    "doors": [],
    "exits": {
@@ -8371,8 +8444,7 @@
     "hospice-gatekeeper",
     "lily-priest",
     "tessa[target]",
-    "white-spring-outfitter",
-    "white-spring-smith"
+    "white-spring-outfitter"
    ],
    "enemies": [],
    "spots": [
@@ -8412,7 +8484,8 @@
    ],
    "enemies": [],
    "spots": [
-    "closed-infirmary"
+    "closed-infirmary",
+    "hospice-lily-relief"
    ],
    "doors": [],
    "exits": {
@@ -8442,7 +8515,8 @@
     "spring-snail"
    ],
    "spots": [
-    "closed-herb-shed"
+    "closed-herb-shed",
+    "garden-faint-seal"
    ],
    "doors": [],
    "exits": {
@@ -8454,6 +8528,7 @@
     "y": 832
    },
    "stages": [
+    "waterPuddles",
     "lily-herb-garden"
    ],
    "companion": null,
@@ -8466,8 +8541,7 @@
     "hospice-gatekeeper",
     "lily-priest",
     "tessa[sub-new]",
-    "white-spring-outfitter",
-    "white-spring-smith"
+    "white-spring-outfitter"
    ],
    "enemies": [],
    "spots": [
@@ -8503,6 +8577,7 @@
    "enemies": [],
    "spots": [
     "closed-herb-shed",
+    "garden-faint-seal",
     "story-old-lily-lamp"
    ],
    "doors": [],
@@ -8515,6 +8590,7 @@
     "y": 832
    },
    "stages": [
+    "waterPuddles",
     "lily-herb-garden"
    ],
    "companion": null,
@@ -8608,7 +8684,8 @@
     "door-chief",
     "door-clinic",
     "door-home",
-    "door-linea"
+    "door-linea",
+    "rowen-first-well"
    ],
    "doors": [
     "door-home[progress]",
@@ -8683,7 +8760,8 @@
     "door-chief",
     "door-clinic",
     "door-home",
-    "door-linea"
+    "door-linea",
+    "rowen-first-well"
    ],
    "doors": [
     "door-home[progress]",
@@ -8823,7 +8901,8 @@
     "door-chief",
     "door-clinic",
     "door-home",
-    "door-linea"
+    "door-linea",
+    "rowen-first-well"
    ],
    "doors": [
     "door-linea[sub-new]"

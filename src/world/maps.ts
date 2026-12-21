@@ -140,7 +140,19 @@ const VILLAGE_NORTH: GameMap = {
     { to: 'village', zone: { left: VILLAGE_LINK.left, top: mapLength(1500), right: VILLAGE_LINK.right, bottom: WORLD_HEIGHT },
       arrive: { x: LINK_X, y: mapLength(330) }, label: '▼ 로웬 마을 광장', labelAt: { x: LINK_X, y: mapLength(1478) } },
   ],
-  interactables: doorSpots('village-north'),
+  interactables: [
+    ...doorSpots('village-north'),
+    {
+      id: 'rowen-first-well',
+      ...mapPoint({ x: 830, y: 474 }),
+      radius: 110,
+      markerHeight: 120,
+      inspect: {
+        label: '오래된 첫 우물',
+        text: '마을이 처음 세워졌을 때 판 오래된 돌우물이다. 깊은 돌벽 아래서 사철 차고 맑은 물이 올라온다.',
+      },
+    },
+  ],
 };
 
 const VILLAGE: GameMap = {

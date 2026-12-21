@@ -67,11 +67,30 @@ function decodeDataUrl(url: string): ArrayBuffer | undefined {
 
 export class CombatAudio {
   private ctx?: AudioContext;
+  private master?: GainNode;
+  private volume = 1;
   private noise?: AudioBuffer;
   private swingBuffers?: AudioBuffer[];
   private swingLoadStarted = false;
   private readonly buffers = new Map<string, AudioBuffer>();
   private readonly loading = new Set<string>();
+
+  /** 효과음 전체 음량 (0~1). 0이면 조용히 끄기. */
+  setVolume(scale: number): void {
+    this.volume = Math.max(0, Math.min(1, scale));
+    if (this.master && this.ctx) {
+      this.master.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.03);
+    }
+  }
+
+  private output(ctx: AudioContext): AudioNode {
+    if (!this.master) {
+      this.master = ctx.createGain();
+      this.master.gain.value = this.volume;
+      this.master.connect(ctx.destination);
+    }
+    return this.master;
+  }
 
   /** A quiet plucked tune that ends as soon as the south gate alarm sounds. */
   startFestivalMusic(): (() => void) | undefined {
@@ -96,7 +115,7 @@ export class CombatAudio {
     const gain = ctx.createGain();
     source.buffer = buffer;
     source.loop = true;
-    source.connect(gain).connect(ctx.destination);
+    source.connect(gain).connect(this.output(ctx));
     source.start();
     return () => {
       const now = ctx.currentTime;
@@ -256,7 +275,7 @@ export class CombatAudio {
       filter.type = 'lowpass';
       filter.frequency.setValueAtTime(heavy ? 1750 : 2800, now);
       gain.gain.value = heavy ? 0.44 : 0.30;
-      src.connect(filter).connect(gain).connect(ctx.destination);
+      src.connect(filter).connect(gain).connect(this.output(ctx));
       src.start(now);
       if (heavy) {
         this.playNoise(ctx, now, 0.08, 2200, 'bandpass', 1.2, 0.12);
@@ -304,7 +323,7 @@ export class CombatAudio {
       gain.gain.value = 0.42;
       swing.buffer = buffer;
       swing.playbackRate.value = Math.min(1.18, 0.96 + (pitch - 1) * 0.75 + (resonating ? 0.04 : 0));
-      swing.connect(gain).connect(ctx.destination);
+      swing.connect(gain).connect(this.output(ctx));
       swing.start(now);
     } else if (stage >= 2) {
       // 3타 마무리 찌르기: 강철 마찰음 + 깊은 관통 바람음
@@ -666,7 +685,7 @@ export class CombatAudio {
     const gain = ctx.createGain();
     gain.gain.value = gainValue * (spec?.gain ?? 1);
     src.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.output(ctx));
     src.start(ctx.currentTime);
     return true;
   }
@@ -762,7 +781,7 @@ export class CombatAudio {
     gain.gain.setValueAtTime(0.0001, start);
     gain.gain.linearRampToValueAtTime(peakGain, start + 0.005);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-    osc.connect(filter).connect(gain).connect(ctx.destination);
+    osc.connect(filter).connect(gain).connect(this.output(ctx));
     osc.start(start);
     osc.stop(start + duration + 0.02);
   }
@@ -789,7 +808,7 @@ export class CombatAudio {
     gain.gain.setValueAtTime(0.0001, start);
     gain.gain.linearRampToValueAtTime(peakGain, start + Math.min(0.015, duration * 0.2));
     gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-    src.connect(filter).connect(gain).connect(ctx.destination);
+    src.connect(filter).connect(gain).connect(this.output(ctx));
     src.start(start);
     src.stop(start + duration + 0.02);
   }
@@ -811,7 +830,7 @@ export class CombatAudio {
     gain.gain.setValueAtTime(0.0001, start);
     gain.gain.linearRampToValueAtTime(peakGain, start + 0.004);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-    osc.connect(gain).connect(ctx.destination);
+    osc.connect(gain).connect(this.output(ctx));
     osc.start(start);
     osc.stop(start + duration + 0.02);
   }
@@ -835,7 +854,7 @@ export class CombatAudio {
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(peakGain, start);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-    src.connect(filter).connect(gain).connect(ctx.destination);
+    src.connect(filter).connect(gain).connect(this.output(ctx));
     src.start(start);
     src.stop(start + duration + 0.02);
   }

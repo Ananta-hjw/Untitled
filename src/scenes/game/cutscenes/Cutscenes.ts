@@ -213,6 +213,7 @@ export class Cutscenes {
         scene.cameras.main.shake(220, .004);
         this.festivalStage?.cue(name);
       } else if (name === 'raiders') {
+        this.festivalStage?.cue(name);
         this.spawnFestivalRaiders();
         this.evacuateFestivalResidents();
       } else if (name === 'sia-lantern') {

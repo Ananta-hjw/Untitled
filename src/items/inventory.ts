@@ -82,9 +82,9 @@ export type ShopId = 'merina' | 'fern' | 'willow' | 'white-spring';
 export const SHOP_STOCK: Record<ShopId, ItemId[]> = {
   merina: ['antidote-herb'],
   fern: ['antidote-herb'],
-  // 3장 버들목 역참의 카운터 (바스크). 4장 길에는 상점이 없다.
+  // 3장 버들목 역참의 카운터 (바스크).
   willow: ['antidote-herb'],
-  // 5장 하얀 샘 성읍 순례 용품점의 진열대 (용품점 주인)
+  // 5장 하얀 샘 성읍의 순례 용품점.
   'white-spring': ['antidote-herb'],
 };
 
@@ -204,7 +204,12 @@ export function slimeDrop(rand: () => number, level = 1): Drop {
  */
 export function enemyDrop(kind: MonsterKind | undefined, rand: () => number, level = 1): Drop {
   if (kind === 'slime') return slimeDrop(rand, level);
-  const tierScale = kind === 'corrosion-executioner' ? 3 : kind === 'swamp-lurker' ? 2 : 1;
+  const tierScale = kind === 'corrosion-executioner' || kind === 'mist-weaver'
+    || kind === 'undying-gardener' || kind === 'frost-mane' || kind === 'lotus-mother'
+    ? 3
+    : kind === 'swamp-lurker' || kind === 'ashen-hound' || kind === 'channel-keeper'
+      ? 2
+      : 1;
   const gold = scaleGoldForLevel((5 + Math.floor(rand() * 5)) * tierScale, level);
   return { gold, items: [] };
 }

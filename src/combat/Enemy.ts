@@ -387,7 +387,7 @@ export class Enemy {
     this.stats = midBoss ? midBossStats(scaled, midBoss) : scaled;
     const staggerMax = staggerMaxOf(this.kind, boss);
     if (staggerMax !== undefined) this.stagger = createStagger(staggerMax);
-    this.color = key === 'retainer-ash' ? 0x9c96b3 : this.stats.color;
+    this.color = key === 'retainer-ash' ? 0x9c96b3 : key === 'slime-blue' ? 0x5aa8e6 : this.stats.color;
     this.character = new Character(scene, x, y, {
       key,
       monster: this.kind,
@@ -419,6 +419,10 @@ export class Enemy {
       if (scene.textures.exists(BRONZE_ART.ripple)) {
         this.diveRipple = scene.add.image(x, y, BRONZE_ART.ripple, RIPPLE_FRAMES[0]).setDepth(-41).setVisible(false);
       }
+    }
+    // 동쪽 개울가의 푸른 슬라임은 초록 슬라임 시트에 푸른 물빛을 입혀 구분한다.
+    if (this.character.sprite instanceof MonsterSprite && key === 'slime-blue') {
+      this.character.sprite.setTint(0x7cc4ff);
     }
     // 봉오리 전용 그림을 쓰지 못했을 때만 대체 그림에 연분홍빛을 입힌다.
     if (this.character.sprite instanceof MonsterSprite && this.kind === 'lotus-bud' && !this.character.sprite.hasLotusBudArt) {

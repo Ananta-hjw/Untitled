@@ -42,7 +42,12 @@ test('슬라임은 골드 3~6과 가끔 점액을 떨어뜨리고, 모든 몬스
   assert.equal(enemyDrop('reed-stalker', () => 0, 1).gold, 5);
   assert.equal(enemyDrop('reed-stalker', () => 0, 11).gold, 15, 'Lv.11 일반 몹은 3배 골드');
   assert.equal(enemyDrop('swamp-lurker', () => 0, 11).gold, 30, 'Lv.11 정예는 2배 가중치');
+  assert.equal(enemyDrop('ashen-hound', () => 0, 11).gold, 30, '3장 정예도 2배 가중치');
+  assert.equal(enemyDrop('channel-keeper', () => 0, 11).gold, 30, '수로지기도 2배 가중치');
   assert.equal(enemyDrop('corrosion-executioner', () => 0, 7).gold, scaleGoldForLevel(5 * 3, 7), '보스는 3배 가중치');
+  assert.equal(enemyDrop('undying-gardener', () => 0, 18).gold, scaleGoldForLevel(5 * 3, 18), '3장 중간보스도 3배 가중치');
+  assert.equal(enemyDrop('frost-mane', () => 0, 20).gold, scaleGoldForLevel(5 * 3, 20), '4장 중간보스도 3배 가중치');
+  assert.equal(enemyDrop('lotus-mother', () => 0, 23).gold, scaleGoldForLevel(5 * 3, 23), '5장 중간보스도 3배 가중치');
   const inv = applyDrop(emptyInventory(), slimeDrop(() => 0));
   assert.deepEqual(inv, { gold: 3, items: { 'slime-gel': 1 } });
 });

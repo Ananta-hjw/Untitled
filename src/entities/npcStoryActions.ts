@@ -50,6 +50,8 @@ import seatedPatientUrl from '../assets/characters/hospice-patient-seated/seated
 import seatedPatient from '../assets/characters/hospice-patient-seated/seated-rest-frames.json';
 import mirelLettersUrl from '../assets/characters/mirel/read-letters.webp?url';
 import mirelLetters from '../assets/characters/mirel/read-letters-frames.json';
+import mirelRestUrl from '../assets/characters/mirel/spring-rest.webp?url';
+import mirelRest from '../assets/characters/mirel/spring-rest-frames.json';
 import mirelTreatUrl from '../assets/chapter4/mirel/treat-patient.webp?url';
 import mirelTreat from '../assets/chapter4/mirel/treat-patient-frames.json';
 import magdaTreatmentUrl from '../assets/characters/magda/tend-patient.webp?url';
@@ -364,6 +366,8 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
   // 5장 메인 1: 치유원 마당에서 앉은 환자에게 손을 얹는 미렐 (무릎을 꿇고 오른쪽을 본다)
   mirel: {
     ...measuredPoses('npc-mirel-read-letters', mirelLettersUrl, mirelLetters.frames),
+    'spring-rest': { key: 'npc-mirel-spring-rest', url: mirelRestUrl, frames: mirelRest.frames,
+      fps: 0, bodyHeight: mirelRest.bodyHeight, labelOffset: 118, onTalk: 'keep', deferred: true },
     'treat-patient': { key: 'npc-mirel-treat', url: mirelTreatUrl, frames: mirelTreat.frames,
       fps: 1.5, bodyHeight: mirelTreat.frames[0]!.bodyHeight, onTalk: 'keep', loop: true, deferred: true, activity: '치료 중' },
   },

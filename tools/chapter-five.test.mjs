@@ -153,6 +153,7 @@ test('보상: 미렐을 만나면 물약 회복량만 +25 오르고(사용자가
   assert.ok(MAIN.rewardXp > 0 && MAIN.rewardGold > 0);
   assert.equal(MAIN.rewardItems, undefined);
   assert.equal(MAIN.rewardFlask.heal, 25);
+  assert.equal(MAIN.rewardFlask.illustration, 'white-spring-healing-herb');
   assert.equal(MAIN.rewardFlask.charges, undefined, '횟수는 늘리지 않는다');
   assert.equal(MAIN.rewardFlask.refill, undefined);
   assert.equal(MAIN.rewardPromote, undefined);
@@ -244,7 +245,7 @@ test('「흐려진 샘」을 처음부터 끝까지 진행할 수 있다', async
 
   // 단계 8: 샘가에 주저앉은 미렐
   const kneeling = chapterFiveNpcs(state, 'spring-source').find(n => n.id === 'mirel');
-  assert.equal(kneeling?.storyAction, 'treat-patient');
+  assert.equal(kneeling?.storyAction, 'spring-rest');
   assert.equal(chapterFiveNpcs(state, 'white-spring-hospice').some(n => n.id === 'mirel'), false, '치유원에는 아직 없다');
   const end = talk('mirel');
   assert.equal(end.completed?.id, 'clouded-spring');
@@ -349,6 +350,7 @@ test('「하얀 샘의 약속」을 처음부터 끝까지 진행할 수 있다'
   // 단계 5: 미렐의 통행 증표 (중간 보상)
   const pass = talk('mirel');
   assert.equal(pass.stepDone?.reward?.items?.[0]?.id, 'pilgrim-cart-pass');
+  assert.ok(pass.lines.some(line => line.illustration === 'pilgrim-cart-pass'));
   // 단계 6: 원장과 작별. 미렐은 먼저 서문에 내려가 있다.
   assert.equal(mirelAtTownGate(state), true);
   assert.equal(chapterFiveNpcs(state, 'white-spring-hospice').some(n => n.id === 'mirel'), false);

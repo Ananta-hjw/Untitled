@@ -91,7 +91,7 @@ export interface TalkHost<T extends TalkTarget, P extends TalkPerson> {
   pay(cost: number): void;
   /** 렌의 작별: 기록을 남기고 작별 줄을 보인 뒤 렌이 떠난다 */
   renFarewell(debt: RenDebt, lines: readonly DialogueLine[]): void;
-  openShop(offer: Extract<TalkOffer, { kind: 'item-shop' | 'fern-shop' | 'gear-shop' }>): void;
+  openShop(offer: Extract<TalkOffer, { kind: 'item-shop' | 'fern-shop' | 'white-spring-shop' | 'gear-shop' }>): void;
   boardJoanBoat(): void;
   startKite(): void;
   /** 4장: 겨루기를 골랐다 (기록을 남기면 야영지의 결투가 시작된다) */
@@ -225,7 +225,7 @@ export class TalkFlow<T extends TalkTarget, P extends TalkPerson> {
   private openOffer(offer: TalkOffer): void {
     const host = this.host;
     switch (offer.kind) {
-      case 'item-shop': case 'fern-shop': case 'gear-shop': host.openShop(offer); return;
+      case 'item-shop': case 'fern-shop': case 'white-spring-shop': case 'gear-shop': host.openShop(offer); return;
       case 'joan-boat': host.choose(() => host.boardJoanBoat(), JOAN_BOAT_PROMPT); return;
       case 'heal': host.choose(() => host.healAtClinic(), HEAL_PROMPTS[offer.healer]); return;
       case 'kite': host.choose(() => host.startKite(), KITE_PROMPT); return;

@@ -1,0 +1,68 @@
+{
+  "frames": [
+    {
+      "name": "oak",
+      "texture": "snow-props",
+      "x": 12,
+      "y": 15,
+      "w": 427,
+      "h": 446
+    },
+    {
+      "name": "pine",
+      "texture": "snow-props",
+      "x": 451,
+      "y": 12,
+      "w": 313,
+      "h": 449
+    },
+    {
+      "name": "boulders",
+      "texture": "snow-props",
+      "x": 776,
+      "y": 181,
+      "w": 371,
+      "h": 280
+    },
+    {
+      "name": "shrub",
+      "texture": "snow-props",
+      "x": 1159,
+      "y": 231,
+      "w": 316,
+      "h": 230
+    },
+    {
+      "name": "rock",
+      "texture": "snow-props",
+      "x": 12,
+      "y": 603,
+      "w": 305,
+      "h": 236
+    },
+    {
+      "name": "flowers",
+      "texture": "snow-props",
+      "x": 329,
+      "y": 607,
+      "w": 288,
+      "h": 232
+    },
+    {
+      "name": "sign",
+      "texture": "snow-props",
+      "x": 629,
+      "y": 473,
+      "w": 263,
+      "h": 366
+    },
+    {
+      "name": "stump",
+      "texture": "snow-props",
+      "x": 904,
+      "y": 585,
+      "w": 388,
+      "h": 254
+    }
+  ]
+}

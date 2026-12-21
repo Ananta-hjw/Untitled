@@ -11,16 +11,14 @@ import type { ExtraSkin, NpcSkin } from '../world/npcs.ts';
 
 /** 대화창 왼쪽에 크게 나오는 그림. 마을 사람은 자기 id를 쓴다. 그림이 없는 화자(표지판 등)는 비워 둔다. */
 /** 초상화가 없는 사람(창고 일꾼)은 빼고 */
-/** 초상화 그림이 아직 없는 하얀 샘 성읍 사람 (용품점 주인·대장장이, 그림 예정) */
-export type UnportraitedTownNpc = 'white-spring-outfitter' | 'white-spring-smith';
-export type Portrait = 'hero-neutral' | 'hagel' | Exclude<NpcSkin, ExtraSkin | PilgrimId | 'deserter-b' | 'deserter-c' | Exclude<PondNpcId, 'kaya' | 'odel'> | UnportraitedTownNpc>;
+export type Portrait = 'hero-neutral' | 'hagel' | Exclude<NpcSkin, ExtraSkin | PilgrimId | 'deserter-b' | 'deserter-c' | Exclude<PondNpcId, 'kaya' | 'odel' | 'fork-pilgrim'>>;
 export type WillowQuestIllustration = 'linea-letter-willow' | 'eila-note' | 'fern-note' | 'ren-road-map-rolled' | 'ren-road-map-open' | 'dispatch-box';
 
 export type ChapterFourSideIllustration =
   | 'pio-branch-practice' | 'pio-wooden-sword-guard' | 'bram-woodcarving'
   | 'ravine-elder-rescue' | 'hollow-pine-boy' | 'shoeless-teamster' | 'goat-girl-reunion';
 export type FlowerLettersIllustration = 'flower-thank-you-letters' | 'flower-writing-paper' | 'flower-replies' | 'flower-mark-letter';
-export type DialogueIllustration = WillowQuestIllustration | ChapterFourSideIllustration | FlowerLettersIllustration;
+export type DialogueIllustration = WillowQuestIllustration | ChapterFourSideIllustration | FlowerLettersIllustration | 'pilgrim-cart-pass';
 
 export interface DialogueLine {
   speaker: string;
@@ -176,7 +174,7 @@ export const DIALOGUES = {
   'npc-kaya': [{ speaker: '카야', portrait: 'kaya', text: '물은 내 물통 걸로 마셔.' }],
   'npc-odel': [{ speaker: '오델', portrait: 'odel', text: '연못골일세.' }],
   'npc-pond-villager': [{ speaker: '연못골 사람', text: '아프지 않아…' }],
-  'npc-fork-pilgrim': [{ speaker: '순례자', text: '하얀 샘까지는 아직 멀어요.' }],
+  'npc-fork-pilgrim': [{ speaker: '순례자', portrait: 'fork-pilgrim', text: '하얀 샘까지는 아직 멀어요.' }],
   // 4장 (story/chapterFour.ts). 탈영병 일행 중 첫째 사내가 대표로 이야기한다.
   'npc-pio': [{ speaker: '피오', portrait: 'pio', text: '형 칼, 나도 언젠가 그렇게 휘두를 거야.' }],
   'npc-hanna': [{ speaker: '한나', portrait: 'hanna', text: '고맙다는 말은 따뜻한 죽으로 할게요.' }],
@@ -188,8 +186,7 @@ export const DIALOGUES = {
   'npc-lily-priest': [{ speaker: '순례 사제', portrait: 'lily-priest', text: '백합 수도회의 순례 수레라오. 앓는 이들을 하얀 샘까지 실어 나르지.' }],
   'npc-hospice-gatekeeper': [{ speaker: '치유원 문지기', portrait: 'hospice-gatekeeper', text: '하얀 샘 치유원입니다. 외부인은 수도회의 증표가 있어야 합니다.' }],
   'npc-white-spring-innkeeper': [{ speaker: '여관 안주인', portrait: 'white-spring-innkeeper', text: '순례자 여관이에요. 치유원 줄이 길어서 다들 여기서 묵고 올라가요.' }],
-  'npc-white-spring-outfitter': [{ speaker: '용품점 주인', text: '지팡이, 물통, 해독초. 순례길에 필요한 건 다 있어요. 뿌리 독이 도는 철에는 해독초가 제일 먼저 떨어지지요.' }],
-  'npc-white-spring-smith': [{ speaker: '성읍 대장장이', text: '순례자 지팡이 끝만 갈아 주다 보니 손이 근질거리던 참이야. 칼이든 갑옷이든 가져와 봐.' }],
+  'npc-white-spring-outfitter': [{ speaker: '용품점 장인', portrait: 'white-spring-outfitter', text: '어서 오세요. 순례길 여행 물품도 갖추고 있고, 이가 나간 칼날이나 닳은 가죽도 손봐 드립니다.' }],
   'npc-lily-abbess': [{ speaker: '수녀 원장', portrait: 'lily-abbess', text: '백합 수도회의 원장이라오. 줄은 저 끝까지라오.' }],
   'npc-hospice-examiner': [{ speaker: '검사 담당 수사', portrait: 'hospice-examiner', text: '백합 수도회에서 몸 안의 흐름을 살피는 일을 맡고 있습니다.' }],
   'npc-hospice-patient-a': [{ speaker: '순례자', portrait: 'hospice-patient-a', text: '미렐 님 손이 닿으면 다 낫는대요.' }],

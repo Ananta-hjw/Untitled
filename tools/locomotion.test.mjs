@@ -59,10 +59,10 @@ test('이동 신체 탄성: 대기 호흡·달리기 전방 기울기·보폭 �
   const settle = locomotionBodyMotion({ gait: 'idle', facing: 'right', speedRatio: 0, elapsedMs: 0, stopElapsedMs: 10 });
   assert.ok(settle.scaleX > 1.02 && settle.scaleY < 0.98 && settle.offsetY > 0.5, '급정지 착지 압축');
 
-  const runR = locomotionBodyMotion({ gait: 'run', facing: 'right', speedRatio: 1, elapsedMs: 85, startElapsedMs: 30 });
-  const runL = locomotionBodyMotion({ gait: 'run', facing: 'left', speedRatio: 1, elapsedMs: 85, startElapsedMs: 30 });
-  assert.ok(runR.bodyAngle > 0.05, '달리기 시 전방 기울기');
-  assert.ok(runR.offsetY < -1.5, '달리기 보폭 수직 바운스');
+  const runR = locomotionBodyMotion({ gait: 'run', facing: 'right', speedRatio: 1, elapsedMs: 80, startElapsedMs: 30 });
+  const runL = locomotionBodyMotion({ gait: 'run', facing: 'left', speedRatio: 1, elapsedMs: 80, startElapsedMs: 30 });
+  assert.ok(runR.bodyAngle > 0.02 && runR.bodyAngle < 0.06, '달리기 시 절제된 전방 기울기');
+  assert.ok(runR.offsetY < -0.8 && runR.offsetY > -2.5, '달리기 보폭 수직 바운스는 발 접지를 해치지 않는 범위');
   assert.equal(runL.bodyAngle, -runR.bodyAngle, '좌우 기울기 대칭');
   assert.equal(runL.scaleX, runR.scaleX);
   assert.equal(runL.scaleY, runR.scaleY);
