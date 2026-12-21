@@ -3951,7 +3951,7 @@ test('보스 이름 카드와 결정타: 등장 때 칭호 카드, 기절하면 
     const flash = { label: s.flashButton.text.text, enabled: s.flashButton.enabled };
     // 공격 버튼으로 치면 평소 콤보가 나가고, 기절 처형 기회는 남는다.
     s.startAttack(s.now, 1, 0);
-    const plainSwing = { breakFinisher: !!s.attackTrace?.breakFinisher, stillExecutable: boss.canBreakExecute };
+    const plainSwing = { swinging: !!s.attackTrace, stillExecutable: boss.canBreakExecute };
     step(40);
     near();
     const hpBefore = c.hp;
@@ -3975,10 +3975,10 @@ test('보스 이름 카드와 결정타: 등장 때 칭호 카드, 기절하면 
   assert.equal(result.titleGone, true, '이름 카드는 잠시 뒤 사라진다');
   assert.equal(result.label, '공격', '기절한 보스가 가까워도 공격 버튼은 평소 공격이다');
   assert.deepEqual(result.flash, { label: '일섬', enabled: true }, '전용 버튼이 「일섬」으로 켜진다');
-  assert.deepEqual(result.plainSwing, { breakFinisher: false, stillExecutable: true }, '공격 버튼은 기절 처형을 쓰지 않는다');
+  assert.deepEqual(result.plainSwing, { swinging: true, stillExecutable: true }, '공격 버튼은 평소 칼질만 하고 기절 처형을 쓰지 않는다');
   assert.equal(result.executed.consumed, true, `전용 버튼으로 기절 처형이 들어간다 ${JSON.stringify(result.executed)}`);
   assert.equal(result.executed.damaged, true, '전용 버튼의 일섬이 보스에게 들어간다');
-  assert.notEqual(result.executed.cinematic, 'cut-in', '결정타에는 위아래 띠 컷인이 없다');
+  assert.equal(result.executed.cinematic, undefined, '결정타에는 위아래 띠 컷인이 없다');
   assert.equal(result.finale.kind, 'finale');
   assert.equal(result.finale.top, '격 파');
   assert.equal(result.finale.line, '등불을 끄러 온 습격의 선두', '마무리 카드에는 대사 없이 칭호만');
