@@ -1,5 +1,13 @@
 import Phaser from 'phaser';
 import { DRIFTING_WEIGHT, SNAIL_TRAIL, insideMobEllipse } from './mobPatterns';
+import slimeUrl from '../assets/effects/monster-ground/spring-snail-slime.webp?url';
+import impactUrl from '../assets/effects/monster-ground/drifting-weight-impact.webp?url';
+
+/** 물길·중력장 밑에 까는 그림. 해당 몬스터가 사는 맵에서만 preloadMonsters가 불러온다. */
+export const MOB_GROUND_ART = {
+  slick: { key: 'snail-trail-art', url: slimeUrl },
+  gravity: { key: 'heavy-ground-art', url: impactUrl },
+} as const;
 
 interface Zone { x: number; y: number; born: number; until: number }
 
@@ -13,8 +21,10 @@ export class MobGroundZones {
   private readonly g: Phaser.GameObjects.Graphics;
   private slicks: Zone[] = [];
   private gravities: Zone[] = [];
+  /** 그림 조각은 풀에 두고 다시 쓴다(그림이 없으면 코드 타원만 그린다). */
+  private readonly decals: Record<keyof typeof MOB_GROUND_ART, Phaser.GameObjects.Image[]> = { slick: [], gravity: [] };
 
-  constructor(scene: Phaser.Scene) {
+  constructor(private readonly scene: Phaser.Scene) {
     this.g = scene.add.graphics().setDepth(-46).setName('mob-ground-zones');
   }
 
@@ -51,9 +61,11 @@ export class MobGroundZones {
   update(now: number): void {
     const g = this.g;
     g.clear();
-    if (!this.slicks.length && !this.gravities.length) return;
     this.slicks = this.slicks.filter(s => now < s.until);
     this.gravities = this.gravities.filter(z => now < z.until);
+    this.drawDecals('slick', this.slicks, SNAIL_TRAIL, now, 800);
+    this.drawDecals('gravity', this.gravities, DRIFTING_WEIGHT.gravity, now, 700);
+    if (!this.slicks.length && !this.gravities.length) return;
 
     for (const s of this.slicks) {
       const fade = Math.min(1, (s.until - now) / 800);
@@ -78,15 +90,30 @@ export class MobGroundZones {
     }
   }
 
+  private drawDecals(kind: keyof typeof MOB_GROUND_ART, zones: readonly Zone[],
+    size: { rx: number; ry: number }, now: number, fadeMs: number): void {
+    const pool = this.decals[kind];
+    const { key } = MOB_GROUND_ART[kind];
+    if (zones.length && !this.scene.textures.exists(key)) return;
+    zones.forEach((zone, i) => {
+      const decal = pool[i] ?? (pool[i] = this.scene.add.image(0, 0, key)
+        .setDepth(-47).setName(key).setDisplaySize(size.rx * 2, size.ry * 2));
+      decal.setPosition(zone.x, zone.y).setAlpha(Math.min(1, (zone.until - now) / fadeMs) * 0.85).setVisible(true);
+    });
+    for (let i = zones.length; i < pool.length; i++) pool[i]!.setVisible(false);
+  }
+
   clear(): void {
     this.slicks = [];
     this.gravities = [];
     this.g.clear();
+    for (const pool of Object.values(this.decals)) for (const decal of pool) decal.setVisible(false);
   }
 
   destroy(): void {
     this.slicks = [];
     this.gravities = [];
     this.g.destroy();
+    for (const pool of Object.values(this.decals)) for (const decal of pool) decal.destroy();
   }
 }

@@ -171,7 +171,8 @@ const WILLOW_PORTRAITS = new Set<Portrait>([
 ]);
 const CH4_PORTRAITS = new Set<Portrait>(['pio', 'hanna', 'orsa', 'gord', 'tavern-keeper', 'toma']);
 
-export function preloadDialogue(scene: Phaser.Scene, map: MapId): void {
+/** `everyone`: 개발용 인물 미리보기(`?npcs=`)처럼 다른 권역 사람이 이 맵에 서 있을 때는 초상화를 모두 둔다. */
+export function preloadDialogue(scene: Phaser.Scene, map: MapId, everyone = false): void {
   preloadChapterFourSideArt(scene, map);
   preloadFlowerLetterArt(scene, map);
   const whiteSpringMap = map === 'lily-pilgrim-road' || map === 'white-spring-town' || map === 'white-spring-hospice' || map === 'spring-source' || map === 'lily-herb-garden';
@@ -183,7 +184,7 @@ export function preloadDialogue(scene: Phaser.Scene, map: MapId): void {
   const neededKeys = new Set<string>();
   for (const [rawId, { key, url }] of Object.entries(PORTRAITS)) {
     const id = rawId as Portrait;
-    let keep = CORE_PORTRAITS.has(id);
+    let keep = everyone || CORE_PORTRAITS.has(id);
     if (!keep && Object.hasOwn(WHITE_SPRING_PORTRAITS, id)) keep = whiteSpringMap;
     if (!keep && id === 'innkeeper-wife') keep = ferryMap || whiteSpringMap;
     if (!keep && FERRY_PORTRAITS.has(id)) keep = ferryMap;

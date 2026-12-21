@@ -814,7 +814,7 @@ export class GameScene extends Phaser.Scene {
     if (isFerryArtPreview(preview)) preloadFerryArtPreview(this, preview);
     preloadStorySpotArt(this, this.mapId);
     preloadBronzeArt(this, this.mapId);
-    preloadDialogue(this, this.mapId);
+    preloadDialogue(this, this.mapId, !!preview);
     preloadItemIcons(this);
   }
 
@@ -1183,7 +1183,6 @@ export class GameScene extends Phaser.Scene {
     this.mobGroundZones?.update(time);
     this.updateDelayedSevers(time);
     this.separateEnemies(dt);
-    this.stages.afterEnemies(time, this.enemies);
     for (const npc of this.npcs) {
       if (!this.awayNpcs.has(npc) && !this.mistThreads?.holds(npc)) {
         npc.update(time, dt, this.player, this.walkArea, this.npcCanStand);
@@ -2699,8 +2698,7 @@ export class GameScene extends Phaser.Scene {
     const hasWaterFlow = waterMobilityActive(this.absorb);
     const puddleScale = onPuddle ? (hasWaterFlow ? ABSORB.water.puddleSpeedBonus : WATER_PUDDLE.speedScale) : 1;
     const gravityScale = this.mobGroundZones?.speedScaleAt(player.x, player.y, this.now) ?? 1;
-    const groundScale = this.stages.groundSpeedScale(player.x, player.y, time);
-    const maxSpeed = PLAYER_SPEED * Math.min(this.heroHurt.speedScale(time), puddleScale < 1 ? puddleScale : 1, gravityScale, groundScale)
+    const maxSpeed = PLAYER_SPEED * Math.min(this.heroHurt.speedScale(time), puddleScale < 1 ? puddleScale : 1, gravityScale)
       * (puddleScale > 1 ? puddleScale : 1)
       * guardSpeedScale * indoorScale * resonanceSpeed(this.resonating, this.resonance.power);
 
@@ -2986,8 +2984,7 @@ export class GameScene extends Phaser.Scene {
 
     // 민첩(DEX)이 높을수록 회피를 빨리 다시 쓴다. 물결 흡수 중에는 달팽이 물길 미끄러짐을 무시한다.
     const slickScale = waterMobilityActive(this.absorb) ? 1 : (this.mobGroundZones?.dodgeScaleAt(player.x, player.y, time) ?? 1);
-    const distanceScale = this.stages.groundDodgeScale(player.x, player.y, time) * slickScale;
-    const invulnerableUntil = this.dodge.start(time, player, direction, this.dodgeCooldownMs(), distanceScale);
+    const invulnerableUntil = this.dodge.start(time, player, direction, this.dodgeCooldownMs(), slickScale);
     this.impacts.dust(player.x, player.y, 5, time, 50);
     this.questEvent({ type: 'dodge' });
     this.heroAttack.holdUntil(this.dodge.until);

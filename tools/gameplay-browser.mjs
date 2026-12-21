@@ -832,7 +832,8 @@ test('공격 효과는 프레임 속도와 무관하게 한 객체와 일정한 
     s.add.graphics = graphics; s.effects.beginAttack = begin;
     return { results, created };
   })()`);
-  assert.equal(result.created, 1);
+  // 풀에 든 공격 효과 하나가 먹선(inkGraphic)과 빛 궤적(graphic) 두 장을 처음 한 번만 만든다.
+  assert.equal(result.created, 2);
   assert.equal(result.results.length, 12);
   for (const run of result.results) {
     assert.equal(run.begun, 1, JSON.stringify(run));
@@ -1022,8 +1023,9 @@ test('1·2·3타 명중음과 1.8초 이내 1·2·3연속 정밀 패링 음원�
     'parry-3': 760,
   });
   assert.deepEqual(result.played, ['hit-1', 'hit-2', 'hit-3', 'parry-1', 'parry-2', 'parry-3', 'parry-3']);
-  // 음원이 재생되므로 합성음으로 폴백하지 않는다. 연속 패링(2·3·4번째)만 음원 위에 고음 배음 하나씩을 얇게 얹는다.
-  assert.equal(result.synthOscillators, 3, '커스텀 음원이 재생되므로 합성 오실레이터로 폴백하지 않는다');
+  // 음원이 재생되므로 합성음으로 폴백하지 않는다. 연속 패링만 음원 위에 고음 배음을 얇게 얹는다:
+  // 2번째는 하나, 3번째부터는 한 겹 더(2·3·4번째 = 1 + 2 + 2).
+  assert.equal(result.synthOscillators, 5, '커스텀 음원이 재생되므로 합성 오실레이터로 폴백하지 않는다');
 });
 
 test('새 공격 그림의 실제 검날은 20·30·60·120fps와 좌우 모든 콤보에서 적을 한 번 맞힌다', async () => {
@@ -1068,8 +1070,8 @@ test('8방향의 모든 콤보는 20·30·60·120fps에서 가까운 앞쪽만 �
       const { base, tip } = hero.getBlade();
       const distance = (p, q) => p ? Math.hypot(p.x - q.x, p.y - q.y) : Infinity;
       const error = effect.stage === 2
-        // 찌르기 빛줄기는 칼끝 너머(칼 길이의 10%, 위쪽 3타는 원근으로 짧은 칼이라 thrustReach배)까지 뻗는다
-        ? Math.max(distance(path[0], base), distance(path[2], { x: base.x + (tip.x - base.x) * effect.thrustReach * 1.10, y: base.y + (tip.y - base.y) * effect.thrustReach * 1.10 }))
+        // 찌르기 빛줄기의 바깥 층은 칼끝 너머(칼 길이의 16%, 위쪽 3타는 원근으로 짧은 칼이라 thrustReach배)까지 뻗는다
+        ? Math.max(distance(path[0], base), distance(path[2], { x: base.x + (tip.x - base.x) * effect.thrustReach * 1.16, y: base.y + (tip.y - base.y) * effect.thrustReach * 1.16 }))
         // 1·2타 즉발 이중 공명 검호는 영웅 몸통(origin)을 감싸는 호를 즉시 그린다
         : path.length >= 60 ? 0 : Infinity;
       maxTrailError = Math.max(maxTrailError, error);
@@ -2760,19 +2762,19 @@ test('버섯 물방울은 준비 뒤 발사하고 경로에서 한 번만 맞으
     const s=window.__game.scene.getScene('game'), p=s.player, e=s.enemies.find(e=>e.kind==='waterdrop-mushroom');
     e.character.placeAt(900,700); p.revive(1150,700); p.invulnerableUntil=0;
     e.beginWindup(0,250,0);
-    e.update(759,.016,p,s.walkArea,s.nav,s.onEnemyStrike); const before=!!e.projectile;
-    s.now=760; e.update(760,.001,p,s.walkArea,s.nav,s.onEnemyStrike); const launched=!!e.projectile;
+    e.update(759,.016,p,s.walkArea,s.nav,s.onEnemyStrike); const before=e.projectiles.length>0;
+    s.now=760; e.update(760,.001,p,s.walkArea,s.nav,s.onEnemyStrike); const launched=e.projectiles.length>0;
     const hp=p.hp;
     for(let time=810;time<=1500;time+=50){s.now=time;e.update(time,.05,p,s.walkArea,s.nav,s.onEnemyStrike);}
-    const damage=hp-p.hp, consumed=!e.projectile;
-    e.beginWindup(2000,250,0);e.interrupt(2100);e.update(2800,.05,p,s.walkArea,s.nav,s.onEnemyStrike);const interrupted=!e.projectile;
-    e.fireProjectile(3000);e.kill();const dead=!e.projectile;
+    const damage=hp-p.hp, consumed=!e.projectiles.length;
+    e.beginWindup(2000,250,0);e.interrupt(2100);e.update(2800,.05,p,s.walkArea,s.nav,s.onEnemyStrike);const interrupted=!e.projectiles.length;
+    e.fireProjectile(3000);e.kill();const dead=!e.projectiles.length;
     // 벽(돌) 너머의 플레이어를 향해 쏜다. 맵이 넓어져도 같은 돌을 사이에 두도록 좌표를 맵 배율로 옮긴다.
     e.respawn(${mapLength(1100)},${mapLength(1020)});e.aim={x:1,y:0};e.fireProjectile(4000);p.revive(${mapLength(1450)},${mapLength(1020)});
     const hpWall=p.hp;for(let time=4050;time<=4800;time+=50){s.now=time;e.updateProjectile(time,.05,p,s.walkArea,s.onEnemyStrike);}
     // 맞은 피해는 몬스터 레벨에 맞춘 공격력에 방어력을 적용한 값이다.
     const expected=Math.max(1,Math.round(e.stats.damage*s.derived.damageTaken));
-    return {before,launched,damage:damage===expected,consumed,interrupted,dead,wall:!e.projectile&&p.hp===hpWall};
+    return {before,launched,damage:damage===expected,consumed,interrupted,dead,wall:!e.projectiles.length&&p.hp===hpWall};
   })()`);
   assert.deepEqual(r, { before:false, launched:true, damage:true, consumed:true, interrupted:true, dead:true, wall:true });
 });
@@ -2881,9 +2883,9 @@ test('새 몬스터도 실제 검날에 맞아 쓰러지고 종류별 경험치�
   const paused=await evaluate(`(() => {
     const s=window.__game.scene.getScene('game'),e=s.enemies.find(e=>e.kind==='waterdrop-mushroom');
     e.character.placeAt(900,700);s.player.placeAt(1200,700);e.fireProjectile(s.now);
-    const x=e.projectile.x,now=s.now;s.openPause();
+    const x=e.projectiles[0].x,now=s.now;s.openPause();
     for(let i=0;i<20;i++)s.update(0,50);
-    return s.now===now&&e.projectile.x===x;
+    return s.now===now&&e.projectiles[0].x===x;
   })()`);
   assert.equal(paused,true);
 });
@@ -3002,7 +3004,7 @@ test('막기는 누른 순간 잠깐만 막는 패링이다: 앞에서 온 공�
   assert.equal(result.late, result.open, '판정 시간이 지나면 막지 못한다');
 });
 
-test('연타와 흡수: 추적자는 예비 동작 중 따라오며 2연타를 하고, 둘 다 정밀 패링하면 연타가 이어지다 파훼되며, 3단(1.5배)은 시간으로 사라지지 않고 첫 명중에만 부식 웅덩이가 남으며 불완전 막기에 깨진다', async () => {
+test('연타와 흡수: 추적자는 예비 동작 중 따라오며 2연타를 하고, 둘 다 정밀 패링하면 연타가 이어지다 파훼되며, 3단은 시간으로 사라지지 않고 속성(7단 전용)을 쓰지 않으며 불완전 막기에 깨진다', async () => {
   await load('south-field&monsters=corrosion-tracker');
   await until(() => evaluate(`(() => { const g = window.__game, s = g.scene.getScene('game'); g.step(performance.now(), 16); return s.enemies.some(e => e.kind === 'corrosion-tracker'); })()`));
   const result = await evaluate(`(() => {
@@ -3077,8 +3079,9 @@ test('연타와 흡수: 추적자는 예비 동작 중 따라오며 2연타를 �
   assert.equal(result.tierAfterHit, 3, '단수는 공격 후에도 유지된다');
   assert.equal(result.tierAfterWait, 3, '시간이 오래 지나도 피격 전까지 유지된다');
   assert.equal(result.tierAfterImperfect, 0, '불완전 막기를 하면 담아 둔 기운이 깨진다');
-  assert.equal(result.charged, false, `속성은 첫 명중에 쓰였다: ${JSON.stringify(result)}`);
-  assert.equal(result.pools, 1, '부식 웅덩이가 남는다');
+  // 속성(부식 웅덩이)은 7단에서만 칼에 실린다. 3단 칼질은 속성을 쓰지 않고 그대로 담아 둔다.
+  assert.equal(result.charged, true, `3단에서는 속성을 쓰지 않는다: ${JSON.stringify(result)}`);
+  assert.equal(result.pools, 0, '3단 칼질은 부식 웅덩이를 남기지 않는다');
   assert.ok(result.damage > 0);
 });
 
@@ -3792,7 +3795,7 @@ test('1장 보스 부식의 집행자: 경고 뒤 등장하고, 빠르게 두 �
   })()`);
   assert.equal(result.warning, true, '보스 등장 경고가 먼저 뜬다');
   assert.ok(result.appearedAfter >= 2700 && result.appearedAfter <= 3000, String(result.appearedAfter));
-  assert.deepEqual(result.spawned, { kind: 'corrosion-executioner', isBoss: true, hp: 1000, bar: true });
+  assert.deepEqual(result.spawned, { kind: 'corrosion-executioner', isBoss: true, hp: 2700, bar: true });
   assert.ok(Math.abs(result.gap1 - 360) <= 45, `연속 돌진 사이 ${result.gap1}ms`);
   assert.ok(result.gap2 >= 700, `두 번째 돌진 뒤에는 숨을 고른다 ${result.gap2}ms`);
   assert.deepEqual(result.chargePoses, [1, 2, 3], '돌진 준비·타격·제동에 전용 공격 그림을 쓴다');
@@ -3987,7 +3990,7 @@ test('보스 이름 카드와 결정타: 등장 때 칭호 카드, 기절하면 
   assert.equal(result.finaleGone, true, '마무리 카드와 띠는 끝나면 걷힌다');
 });
 
-test('보스 노란색 게이지(15): 정밀 패링 1·2·3단 공격(-1·-2·-3), 연속 파훼(-2), 0에서 2.5초 기절(피해 1.2배), 15초 미피격 후 2초마다 1씩 회복', async () => {
+test('보스 노란색 게이지(15): 정밀 패링 1~4·5~6·7단 공격(-1·-2·-3), 연속 파훼(-2), 0에서 2.5초 기절(피해 1.2배), 15초 미피격 후 2초마다 1씩 회복', async () => {
   await load('village-north');
   await evaluate(`(() => { const s = window.__game.scene.getScene('game');
     s.quests = { 'festival-eve': { status: 'done', count: 1 }, 'village-raid': { status: 'active', count: 6, step: 4 } };
@@ -4005,23 +4008,26 @@ test('보스 노란색 게이지(15): 정밀 패링 1·2·3단 공격(-1·-2·-3
     c.hp = 1000;
     const initial = { cur: boss.stagger?.current, max: boss.stagger?.max, label: s.bossHud.staggerLabel.text };
 
-    const swingAtBoss = (tier) => {
+    const swingAtBoss = (tier, settle = 30, after = 40) => {
       boss.state = 'recover'; boss.timer = Infinity;
       c.placeAt(p.x + 80, p.y);
       p.face(1); p.sprite.setAttackFacing('right');
       s.absorb = tier > 0 ? { tier, element: 'force', charged: tier >= 3 } : { tier: 0, element: 'force', charged: false };
-      s.attackCooldownUntil = 0;
-      s.attackTrace = undefined;
+      // 앞 칼질의 연계·후딜레이가 끝난 뒤 1타부터 새로 휘두른다.
+      s.nextAttackAt = 0; s.attackTrace = undefined; s.comboExpiresAt = 0; s.comboStage = 0;
+      step(settle);
+      if (!boss.staggerStunned) { boss.state = 'recover'; boss.timer = Infinity; }
+      c.placeAt(p.x + 80, p.y);
       const hpBefore = c.hp;
       s.startAttack(s.now, 0, { x: 1, y: 0 }, false);
-      step(18);
+      step(after);
       return { cur: boss.stagger.current, stunned: boss.staggerStunned, label: s.bossHud.staggerLabel.text, dmg: hpBefore - c.hp };
     };
 
     const after0 = swingAtBoss(0); // 15 (안 닳음)
-    const after1 = swingAtBoss(1); // 14 (-1)
-    const after2 = swingAtBoss(2); // 12 (-2)
-    const after3 = swingAtBoss(3); // 9  (-3)
+    const after1 = swingAtBoss(1); // 14 (1~4단 -1)
+    const after2 = swingAtBoss(5); // 12 (5~6단 -2)
+    const after3 = swingAtBoss(7); // 9  (7단 -3)
 
     // 연속 패링 파훼(chainBreak): 별도 기절 없이 노란색 게이지만 -2 (9 -> 7)
     p.invulnerableUntil = 0;
@@ -4045,19 +4051,20 @@ test('보스 노란색 게이지(15): 정밀 패링 1·2·3단 공격(-1·-2·-3
     step(Math.ceil(2100 / 16));
     const afterRegen2 = boss.stagger.current;
 
-    // 3단 정밀 패링 공격으로 끝까지 깎아 0 도달 -> 2.5초 기절 발동!
+    // 7단 정밀 패링 공격으로 끝까지 깎아 0 도달 -> 2.5초 기절 발동!
     let brokeState;
     let normalTier3Dmg = 0;
     for (let i = 0; i < 6; i++) {
       c.hp = 1000;
-      brokeState = swingAtBoss(3);
+      brokeState = swingAtBoss(7);
       if (i === 0) normalTier3Dmg = brokeState.dmg;
       if (brokeState.stunned) break;
     }
     const stunnedDuring = { stunned: boss.staggerStunned, state: boss.state, label: s.bossHud.staggerLabel.text };
     // 기절 중 공격 시 1.2배 피해 확인
     c.hp = 1000;
-    const stunnedHit = swingAtBoss(3);
+    // 기절 시간을 거의 쓰지 않도록 기다리지 않고 바로 휘둘러 첫 타가 들어간 직후까지만 본다.
+    const stunnedHit = swingAtBoss(7, 0, 14);
     // 1.5초 경과(누적 ~1.8초): 2.5초 기절이므로 아직 기절 유지
     step(Math.floor(1500 / 16));
     const stillStunnedAt1800 = boss.staggerStunned;
@@ -4070,9 +4077,9 @@ test('보스 노란색 게이지(15): 정밀 패링 1·2·3단 공격(-1·-2·-3
   })()`);
   assert.deepEqual(result.initial, { cur: 15, max: 15, label: '15 / 15' });
   assert.equal(result.after0.cur, 15, '0단 일반 공격으로는 노란색 게이지가 닳지 않는다');
-  assert.equal(result.after1.cur, 14, '1단 정밀 패링 공격으로 1 감소');
-  assert.equal(result.after2.cur, 12, '2단 정밀 패링 공격으로 2 감소');
-  assert.equal(result.after3.cur, 9, '3단 정밀 패링 공격으로 3 감소');
+  assert.equal(result.after1.cur, 14, '1~4단 정밀 패링 공격으로 1 감소');
+  assert.equal(result.after2.cur, 12, '5~6단 정밀 패링 공격으로 2 감소');
+  assert.equal(result.after3.cur, 9, '7단 정밀 패링 공격으로 3 감소');
   assert.equal(result.afterChainBreak.cur, 7, '연속 패링 파훼로 노란색 게이지 추가 2 감소');
   assert.equal(result.afterChainBreak.stunned, false);
   assert.equal(result.afterChainBreak.parryStunned, false, '연속 파훼 자체로는 별도 기절이 걸리지 않는다');
@@ -4142,7 +4149,8 @@ test('다수 몬스터 ms 단위 연속 패링: 히트스톱 중 빠른 L 연타
   assert.equal(result.after2.whiff, 0, '헛막기 페널티 없음');
   assert.equal(result.after3.chain, 4, '같은 프레임 동시 2마리 공격 모두 정밀 패링');
   assert.equal(result.after3.hp, result.maxHp);
-  assert.equal(result.after3.absorb, 3);
+  // 정밀 패링 한 번마다 흡수 1단: 네 번 막았으니 4단
+  assert.equal(result.after3.absorb, 4);
 });
 
 test('보스 2페이즈: 멀면 부식 산탄 3발(빗나가면 웅덩이), 돌진 자리에 웅덩이, 웅덩이는 작은 피해·둔화, 체력 1/4에서 부식의 장막 한 번', async () => {
@@ -4862,8 +4870,12 @@ test('무기 강화는 외형을 바꾸지 않고, 무기 승급이 별도 레�
           h.advance(30);const f=h.frame,b=h.getBlade(),matrix=h.image.getWorldTransformMatrix(),body=h.getWorldTransformMatrix();
           const expected=p=>matrix.transformPoint(p.x-f.originX*f.w,p.y-f.originY*f.h);
           // 공격 중 몸이 늘었다 줄어들어도(attackBodyMotion) 코등이는 몸을 따라가고 칼날은 원래 배율(f.scale) 그대로다.
-          const sx=f.scale*(h.image.scaleX<0?-1:1),local={x:(f.blade.base.x-f.originX*f.w)*h.image.scaleX+(f.blade.tip.x-f.blade.base.x)*sx,
-            y:h.image.y+(f.blade.base.y-f.originY*f.h)*h.image.scaleY+(f.blade.tip.y-f.blade.base.y)*f.scale};
+          // 휘두름 탄성(attackSwordAngle)은 주먹(grip)을 축으로 칼끝만 돌린다(원근 무기 자세 제외).
+          const angle=action!=='dodge'&&!f.weaponPerspective&&Math.abs(h.attackSwordAngle)>1e-4?h.attackSwordAngle:0;
+          const pivot=f.grip??f.blade.base,turn=q=>({x:pivot.x+(q.x-pivot.x)*Math.cos(angle)-(q.y-pivot.y)*Math.sin(angle),y:pivot.y+(q.x-pivot.x)*Math.sin(angle)+(q.y-pivot.y)*Math.cos(angle)});
+          const bb=turn(f.blade.base),bt=turn(f.blade.tip);
+          const sx=f.scale*(h.image.scaleX<0?-1:1),local={x:h.image.x+(bb.x-f.originX*f.w)*h.image.scaleX+(bt.x-bb.x)*sx,
+            y:h.image.y+(bb.y-f.originY*f.h)*h.image.scaleY+(bt.y-bb.y)*f.scale};
           const a=expected(f.blade.base),z=body.transformPoint(local.x,local.y);
           errors.push(Math.hypot(a.x-b.base.x,a.y-b.base.y),Math.hypot(z.x-b.tip.x,z.y-b.tip.y));
         }
@@ -5152,12 +5164,13 @@ test('Phase 1 모션 개편: 전방 130° 패링·1·2회 무슬로우/3회 슬�
     s.startAttack(s.now + 20, 1, 0);
     const riposteTrace = { stage: s.attackTrace?.stage, riposte: !!s.attackTrace?.riposte, lunge: s.attackLunge?.distance };
 
-    // 3) 잔심 중(180ms)에는 캔슬되지 않고, 잔심 직후(185ms) 이동 입력 시 공격 즉시 종료 + 달리기 가속 시작
-    s.now = 1020 + 180;
+    // 3) 잔심 중에는 캔슬되지 않고, 잔심이 끝난 직후 이동 입력 시 공격 즉시 종료 + 달리기 가속 시작
+    // (1타 잔심: followPauseAtMs부터 followPauseMs 동안, canMoveCancelAttack)
+    s.now = 1020 + ${PLAYER.combo[0].followPauseAtMs + PLAYER.combo[0].followPauseMs - 5};
     s.joystick.vector.set(1, 0);
     s.updatePlayer(s.now, 0.016);
     const heldDuringPause = p.isAttacking;
-    s.now = 1020 + 185;
+    s.now = 1020 + ${PLAYER.combo[0].followPauseAtMs + PLAYER.combo[0].followPauseMs + 1};
     s.updatePlayer(s.now, 0.016);
     const moveCanceled = !p.isAttacking;
     const accelVx = s.moveVel.vx;
@@ -5213,8 +5226,8 @@ test('Phase 1 모션 개편: 전방 130° 패링·1·2회 무슬로우/3회 슬�
   assert.equal(result.riposteTrace.stage, 0);
   assert.equal(result.riposteTrace.riposte, true);
   assert.ok(result.riposteTrace.lunge > 40, '발도 반격은 추가 스텝 전진 적용');
-  assert.equal(result.heldDuringPause, true, '잔심 구간(180ms) 중에는 실루엣 유지');
-  assert.equal(result.moveCanceled, true, '잔심 직후(185ms) 이동 입력으로 공격 복귀 캔슬');
+  assert.equal(result.heldDuringPause, true, '잔심 구간 중에는 실루엣 유지');
+  assert.equal(result.moveCanceled, true, '잔심 직후 이동 입력으로 공격 복귀 캔슬');
   assert.ok(result.accelVx > 0 && result.accelVx < result.fullVx, '출발 가속 곡선 동작');
   assert.equal(result.stoppedVx, 0, '정지 시 미끄러짐 없이 0으로 스냅');
   assert.equal(result.backHit, true, '등 뒤 공격은 자동 보정 없이 뚫림');
@@ -7418,7 +7431,7 @@ test('2장 후반의 보라색 버섯과 나루 물 마물이 전투에서 새 �
     for (let i = 0; i < 120; i++) {
       s.update(0, 16);
       frames.add(art.texture.key);
-      violetShot ||= enemy.projectile?.image.texture.key === 'monster-foundry-water-shot';
+      violetShot ||= enemy.projectiles?.[0]?.image.texture.key === 'monster-foundry-water-shot';
     }
     const attacks = [...frames].some(key => key.startsWith('monster-foundry-waterdrop-mushroom-attack'));
     return { idle, attacks, violetShot, originalEnemiesRemoved: s.enemies.every(e => e.kind === enemy.kind) };
@@ -8778,46 +8791,56 @@ test('3장 메인 3: 연못골에서 카야가 손님으로 함께 싸우고, �
   }
 });
 
-test('샘물 달팽이 물길과 떠돌이 추 착지 지대가 순례자 길에서 생기고 만료된다', async () => {
+test('샘물 달팽이 물길과 떠돌이 추 중력장이 순례자 길에서 생기고 만료된다', async () => {
   await load('pilgrim-road&companion=none');
   const ground = await evaluate(`(async () => {
-    const { MONSTER_GROUND } = await import('/src/combat/monsterGround.ts');
+    const { DRIFTING_WEIGHT, SNAIL_TRAIL } = await import('/src/combat/mobPatterns.ts');
     const s = window.__game.scene.getScene('game');
+    const zones = s.mobGroundZones;
     const snail = s.enemies.find(e => e.kind === 'spring-snail');
     const weight = s.enemies.find(e => e.kind === 'drifting-weight');
     const now = s.now;
-    const art = s.children.getByName('monster-ground-effects');
-    const initialCommands = art.commandBuffer.length;
+    const art = s.children.getByName('mob-ground-zones');
+    const decal = () => s.children.getAll('name', 'snail-trail-art').filter(o => o.visible).length;
+    const heavyDecal = () => s.children.getAll('name', 'heavy-ground-art').filter(o => o.visible).length;
+    // 평소 회피 거리
+    s.player.placeAt(400, 400);
+    s.startDodge(now, { x: 1, y: 0 });
+    const dryDodge = s.dodge.step(s.dodge.until).dx;
+    // 달팽이 물길: 한 시스템에서만 한 번 줄어든다.
     const { x, y } = snail.character;
-    s.stages.afterEnemies(now, s.enemies);
-    snail.character.placeAt(x + MONSTER_GROUND.snailTrail.spacing, y);
-    s.stages.afterEnemies(now + 60, s.enemies);
-    const wet = s.stages.groundDodgeScale(x, y, now + 60);
+    zones.addSlick(x, y, now);
+    zones.update(now + 60);
+    const wet = zones.dodgeScaleAt(x, y, now + 60);
+    s.dodge = new s.dodge.constructor();
     s.player.placeAt(x, y);
     s.startDodge(now + 60, { x: 1, y: 0 });
-    const dodge = s.dodge.step(s.dodge.until).dx;
-    const drawnTrail = art.commandBuffer.length > initialCommands;
-    const attackAt = now + 100;
-    weight.charging = true;
-    weight.beginWindup(attackAt, 1, 0);
+    const wetDodge = s.dodge.step(s.dodge.until).dx;
+    const drawnTrail = art.commandBuffer.length > 0 && decal() === 1;
+    // 떠돌이 추: 실제 낙하(slam)가 끝나는 순간 중력장이 생긴다.
+    const t = now + 100;
+    weight.state = 'weight';
+    weight.weightDrop = { phase: 'slam', at: t, targetX: weight.character.x, targetY: weight.character.y };
     const area = { move(x, y, dx, dy, out) { out.x = x + dx; out.y = y + dy; } };
-    const end = attackAt + weight.windupMs + weight.strikeMs;
-    weight.updateStrike(end - 10, 0, s.player, () => false, area);
-    s.stages.afterEnemies(end - 10, s.enemies);
-    const beforeLanding = s.stages.groundSpeedScale(weight.character.x, weight.character.y, end - 10);
-    weight.updateStrike(end + 1, 0, s.player, () => false, area);
-    s.stages.afterEnemies(end + 1, s.enemies);
-    const { x: lx, y: ly } = weight.character;
-    const heavy = s.stages.groundSpeedScale(lx, ly, end + 1);
-    const heavyCommands = art.commandBuffer.length;
-    const expired = end + 1 + MONSTER_GROUND.heavyGround.lifeMs;
-    s.stages.afterEnemies(expired, s.enemies);
-    return { wet, dodge, drawnTrail, beforeLanding, heavy, heavyDrawn: heavyCommands > initialCommands,
-      dry: s.stages.groundDodgeScale(x, y, expired), normal: s.stages.groundSpeedScale(lx, ly, expired),
-      clear: art.commandBuffer.length === initialCommands };
+    const far = { x: -9999, y: -9999, alive: false };
+    weight.updateWeightDrop(t + DRIFTING_WEIGHT.slamMs - 10, .016, s.player.character ?? s.player, far, area);
+    const beforeLanding = weight.takeGravityDrop();
+    weight.updateWeightDrop(t + DRIFTING_WEIGHT.slamMs + 1, .016, s.player.character ?? s.player, far, area);
+    const drop = weight.takeGravityDrop();
+    zones.addGravity(drop.x, drop.y, t + DRIFTING_WEIGHT.slamMs + 1);
+    zones.update(t + DRIFTING_WEIGHT.slamMs + 1);
+    const heavy = zones.speedScaleAt(drop.x, drop.y, t + DRIFTING_WEIGHT.slamMs + 1);
+    const heavyDrawn = heavyDecal() === 1;
+    const expired = t + DRIFTING_WEIGHT.slamMs + 1 + Math.max(SNAIL_TRAIL.lifeMs, DRIFTING_WEIGHT.gravity.lifeMs);
+    zones.update(expired);
+    return { wet, dodgeRatio: Math.round(wetDodge / dryDodge * 100) / 100, drawnTrail, beforeLanding: beforeLanding === undefined,
+      heavy, heavyDrawn, dry: zones.dodgeScaleAt(x, y, expired), normal: zones.speedScaleAt(drop.x, drop.y, expired),
+      clear: art.commandBuffer.length === 0 && decal() === 0 && heavyDecal() === 0,
+      oldStage: !!s.children.getByName('monster-ground-effects'),
+      expect: { wet: SNAIL_TRAIL.dodgeScale, heavy: DRIFTING_WEIGHT.gravity.speedScale } };
   })()`);
-  assert.deepEqual(ground, { wet: .8, dodge: 200, drawnTrail: true, beforeLanding: 1, heavy: .75,
-    heavyDrawn: true, dry: 1, normal: 1, clear: true });
+  assert.deepEqual(ground, { wet: ground.expect.wet, dodgeRatio: ground.expect.wet, drawnTrail: true, beforeLanding: true,
+    heavy: ground.expect.heavy, heavyDrawn: true, dry: 1, normal: 1, clear: true, oldStage: false, expect: ground.expect });
 });
 
 test('3장 서브 카야의 덫: 덫에 묶인 덩굴이만 세고, 뒷숲 샘터에서 세 무리를 버티면 결계가 걷히며 중간 보상을 받는다', async () => {
@@ -9175,7 +9198,7 @@ test('서리 수레 시험에서 하겔 시트와 효과, 수레 상태, 초상�
     const wall = { center: { x: 2740, y: 1250 }, along: { x: 1, y: 0 }, length: 600, thickness: 64 };
     const pairs = [
       [{ skill: 'wall', at, facing: line.dir }, at + 300],
-      [{ skill: 'spikes', at, line, stop: 400, resolved: 'hero' }, at + HAGEL.spikes.telegraphMs + 290],
+      [{ skill: 'spikes', at, line, telegraphMs: HAGEL.spikes.telegraphMs, shotsLeft: 0, shotIndex: 0, stop: 400, resolved: 'hero' }, at + HAGEL.spikes.telegraphMs + 290],
       [{ skill: 'rise', at, wall }, at + HAGEL.rise.telegraphMs],
       [{ skill: 'shove', at, line }, at + HAGEL.shove.windupMs + 80],
     ];
@@ -9194,9 +9217,10 @@ test('서리 수레 시험에서 하겔 시트와 효과, 수레 상태, 초상�
       [{}, at + 200], [{}, at + 750], [{ heroChecked: true }, flightAt + 100],
       [{ stop, resolved: 'hero', parried: 'perfect' }, collisionAt + 20],
       [{ stop, resolved: 'cart' }, collisionAt + 20],
-      [{ stop, resolved: 'cart' }, collisionAt + 300],
+      // 착탄 뒤 holdMs 사이에 파편(shards)으로 바뀐다(t ≥ 0.44).
+      [{ stop, resolved: 'cart' }, collisionAt + HAGEL.spikes.holdMs * 0.6],
     ].map(([extra, time]) => {
-      run.cast = { skill: 'spikes', at, line, ...extra };
+      run.cast = { skill: 'spikes', at, line, telegraphMs: HAGEL.spikes.telegraphMs, shotsLeft: 0, shotIndex: 0, ...extra };
       trial.afterHero(time, .016);
       stage.update(time);
       return [spear.texture.key, spear.frame.name, Math.round(spear.x),
@@ -9234,8 +9258,8 @@ test('서리 수레 시험에서 하겔 시트와 효과, 수레 상태, 초상�
   }
   assert.ok(frames.phases.every(([texture]) => texture === 'hagel-frost-spear'));
   assert.deepEqual(frames.phases.map(([, frame, x, extra]) => [frame, x, extra]), [
-    ['gather', 2469, []], ['formed', 2482, []], ['flight', 2476, []], ['parry', 2801, []],
-    ['collision', 2801, ['effect-1-0']], ['shards', 2816, ['effect-1-2']],
+    ['gather', 2470, []], ['formed', 2486, []], ['flight', 2490, []], ['parry', 2802, []],
+    ['collision', 2802, ['effect-1-0']], ['shards', 2814, ['effect-1-2']],
   ]);
   assert.equal(frames.spearHidden, true);
   assert.deepEqual([frames.normal, frames.cracked, frames.failed, frames.reset, frames.collapse, frames.faded, frames.portrait],

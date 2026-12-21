@@ -2938,7 +2938,6 @@ export class Enemy {
           area.move(c.x, c.y, this.aim.x * distance, this.aim.y * distance, this.scratch);
           c.placeAt(this.scratch.x, this.scratch.y);
           this.chargeProgress = progress;
-          if (progress === 1 && this.kind === 'drifting-weight') this.landing = { x: c.x, y: c.y };
           if (!this.strikeLanded) {
             this.lastStrikeAt = time;
             this.strikeLanded = onStrike(this, { fromX, fromY, toX: c.x, toY: c.y,

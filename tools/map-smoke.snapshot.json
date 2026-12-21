@@ -326,9 +326,7 @@
     "x": 559,
     "y": 832
    },
-   "stages": [
-    "monster-ground"
-   ],
+   "stages": [],
    "companion": null,
    "shade": false,
    "errors": []
@@ -382,9 +380,7 @@
     "x": 559,
     "y": 832
    },
-   "stages": [
-    "monster-ground"
-   ],
+   "stages": [],
    "companion": null,
    "shade": false,
    "errors": []
@@ -413,9 +409,7 @@
     "x": 559,
     "y": 832
    },
-   "stages": [
-    "monster-ground"
-   ],
+   "stages": [],
    "companion": null,
    "shade": false,
    "errors": []
@@ -467,8 +461,7 @@
    },
    "stages": [
     "waterPuddles",
-    "backwoodStage",
-    "monster-ground"
+    "backwoodStage"
    ],
    "companion": null,
    "shade": false,
@@ -649,8 +642,7 @@
     "y": 832
    },
    "stages": [
-    "lily-pilgrim-road",
-    "monster-ground"
+    "lily-pilgrim-road"
    ],
    "companion": null,
    "shade": false,
@@ -1551,9 +1543,7 @@
     "x": 559,
     "y": 832
    },
-   "stages": [
-    "monster-ground"
-   ],
+   "stages": [],
    "companion": null,
    "shade": false,
    "errors": []
@@ -1607,9 +1597,7 @@
     "x": 559,
     "y": 832
    },
-   "stages": [
-    "monster-ground"
-   ],
+   "stages": [],
    "companion": null,
    "shade": false,
    "errors": []
@@ -1638,9 +1626,7 @@
     "x": 559,
     "y": 832
    },
-   "stages": [
-    "monster-ground"
-   ],
+   "stages": [],
    "companion": null,
    "shade": false,
    "errors": []
@@ -1692,8 +1678,7 @@
    },
    "stages": [
     "waterPuddles",
-    "backwoodStage",
-    "monster-ground"
+    "backwoodStage"
    ],
    "companion": null,
    "shade": false,
@@ -1874,8 +1859,7 @@
     "y": 832
    },
    "stages": [
-    "lily-pilgrim-road",
-    "monster-ground"
+    "lily-pilgrim-road"
    ],
    "companion": null,
    "shade": false,
@@ -2782,9 +2766,7 @@
     "x": 559,
     "y": 832
    },
-   "stages": [
-    "monster-ground"
-   ],
+   "stages": [],
    "companion": null,
    "shade": false,
    "errors": []
@@ -2840,9 +2822,7 @@
     "x": 559,
     "y": 832
    },
-   "stages": [
-    "monster-ground"
-   ],
+   "stages": [],
    "companion": null,
    "shade": false,
    "errors": []
@@ -2871,9 +2851,7 @@
     "x": 559,
     "y": 832
    },
-   "stages": [
-    "monster-ground"
-   ],
+   "stages": [],
    "companion": null,
    "shade": false,
    "errors": []
@@ -2925,8 +2903,7 @@
    },
    "stages": [
     "waterPuddles",
-    "backwoodStage",
-    "monster-ground"
+    "backwoodStage"
    ],
    "companion": null,
    "shade": false,
@@ -3107,8 +3084,7 @@
     "y": 832
    },
    "stages": [
-    "lily-pilgrim-road",
-    "monster-ground"
+    "lily-pilgrim-road"
    ],
    "companion": null,
    "shade": false,
@@ -4037,9 +4013,7 @@
     "x": 559,
     "y": 832
    },
-   "stages": [
-    "monster-ground"
-   ],
+   "stages": [],
    "companion": null,
    "shade": false,
    "errors": []
@@ -4093,9 +4067,7 @@
     "x": 559,
     "y": 832
    },
-   "stages": [
-    "monster-ground"
-   ],
+   "stages": [],
    "companion": null,
    "shade": false,
    "errors": []
@@ -4124,9 +4096,7 @@
     "x": 559,
     "y": 832
    },
-   "stages": [
-    "monster-ground"
-   ],
+   "stages": [],
    "companion": null,
    "shade": false,
    "errors": []
@@ -4185,8 +4155,7 @@
    },
    "stages": [
     "waterPuddles",
-    "backwoodStage",
-    "monster-ground"
+    "backwoodStage"
    ],
    "companion": null,
    "shade": false,
@@ -4371,8 +4340,7 @@
     "y": 832
    },
    "stages": [
-    "lily-pilgrim-road",
-    "monster-ground"
+    "lily-pilgrim-road"
    ],
    "companion": null,
    "shade": false,
@@ -5959,9 +5927,7 @@
     "x": 559,
     "y": 832
    },
-   "stages": [
-    "monster-ground"
-   ],
+   "stages": [],
    "companion": null,
    "shade": false,
    "errors": []
@@ -6013,9 +5979,7 @@
     "x": 559,
     "y": 832
    },
-   "stages": [
-    "monster-ground"
-   ],
+   "stages": [],
    "companion": null,
    "shade": false,
    "errors": []
@@ -6248,9 +6212,7 @@
     "x": 230,
     "y": 1540
    },
-   "stages": [
-    "monster-ground"
-   ],
+   "stages": [],
    "companion": null,
    "shade": false,
    "errors": []
@@ -6394,9 +6356,7 @@
     "x": 559,
     "y": 832
    },
-   "stages": [
-    "monster-ground"
-   ],
+   "stages": [],
    "companion": null,
    "shade": false,
    "errors": []
@@ -6497,8 +6457,7 @@
    },
    "stages": [
     "waterPuddles",
-    "backwoodStage",
-    "monster-ground"
+    "backwoodStage"
    ],
    "companion": "kaya",
    "shade": false,
@@ -7454,8 +7413,7 @@
     "y": 832
    },
    "stages": [
-    "lily-pilgrim-road",
-    "monster-ground"
+    "lily-pilgrim-road"
    ],
    "companion": null,
    "shade": false,
@@ -7491,8 +7449,7 @@
     "y": 832
    },
    "stages": [
-    "lily-pilgrim-road",
-    "monster-ground"
+    "lily-pilgrim-road"
    ],
    "companion": null,
    "shade": false,
@@ -7721,8 +7678,7 @@
     "y": 832
    },
    "stages": [
-    "lily-pilgrim-road",
-    "monster-ground"
+    "lily-pilgrim-road"
    ],
    "companion": null,
    "shade": false,
@@ -7987,7 +7943,7 @@
     "white-spring-town"
    ],
    "companion": null,
-   "shade": false,
+   "shade": true,
    "errors": []
   },
   "white-spring-hospice": {

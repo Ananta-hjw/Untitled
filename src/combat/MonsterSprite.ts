@@ -28,6 +28,7 @@ import hagelIdleUrl from '../assets/chapter4/hagel/sd_idle.webp?url';
 import executionerMotion from '../assets/monsters/corrosion-executioner/skill-motion-frames.json';
 import bearRearArt from '../assets/monsters/frost-mane/rear-skill-frames.json';
 import gardenerRearArt from '../assets/monsters/undying-gardener/rear-skill-frames.json';
+import { MOB_GROUND_ART } from './MobGroundZones';
 import bearSlamGroundUrl from '../assets/effects/monster-ground/frost-mane-slam.webp?url';
 import bearCartTracksUrl from '../assets/effects/monster-ground/frost-mane-cart-tracks.webp?url';
 
@@ -201,6 +202,10 @@ export function preloadMonsters(scene: Phaser.Scene, spawns: readonly { key: Ene
       preloadBossEffect(scene, BEAR_OUTER_ART);
       if (!scene.textures.exists(BEAR_GROUND.slam)) scene.load.image(BEAR_GROUND.slam, bearSlamGroundUrl);
       if (!scene.textures.exists(BEAR_GROUND.cart)) scene.load.image(BEAR_GROUND.cart, bearCartTracksUrl);
+    }
+    if (kind === 'spring-snail' || kind === 'drifting-weight') {
+      const { key, url } = MOB_GROUND_ART[kind === 'spring-snail' ? 'slick' : 'gravity'];
+      if (!scene.textures.exists(key)) scene.load.image(key, url);
     }
     if (kind === 'snow-mole') {
       for (const [phase, key] of Object.entries(SNOW_MOLE_MOUND)) {
