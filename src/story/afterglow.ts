@@ -178,6 +178,18 @@ const VISITORS: Partial<Record<RestPointId | 'ferry-night', { npc: string; speak
   'ferry-night': { npc: 'finn', speaker: '핀', portrait: 'finn', asks: [
     '형! 언제 거기 서 있었어? 방금까지 아무도 없었는데…',
   ] },
+  'willow-inn': { npc: 'willow-innkeeper', speaker: '여관 주인', portrait: 'willow-innkeeper', asks: [
+    '어라, 손님? 언제 올라오셨어요? 방금 전까지 문이 잠겨 있었는데…',
+    '또 그 자리에 앉아 계시네요. 발소리도 못 들었는데.',
+  ] },
+  'pond-village': { npc: 'odel', speaker: '오델', portrait: 'odel', asks: [
+    '불 옆에 쓰러져 있더군. 누가 데려온 기척도 없었는데…',
+    '또 불 곁에 와 있네. 자네는 묘하게 꼭 여기로 돌아오는군.',
+  ] },
+  'white-spring-inn': { npc: 'white-spring-innkeeper', speaker: '여관 안주인', portrait: 'innkeeper-wife', asks: [
+    '어머, 손님? 문 열리는 소리도 안 났는데 언제 방에 돌아오셨어요?',
+    '또 잠잠히 앉아 계시네요. 비 맞은 것도 아닌데 얼굴이 하얗어요.',
+  ] },
 };
 
 const HERO_REPLIES = [
@@ -189,6 +201,12 @@ const HERO_REPLIES = [
 const ALONE = [
   '(…여기는, 집? 분명 쓰러졌는데. 누가 데려다줬지?)',
   '(또 여기야. 아무도 날 옮겨 주지 않았는데.)',
+];
+
+/** 로웬 집이 아닌 바깥 쉼터·야영지에서 혼자 깨어날 때 */
+const ALONE_AWAY = [
+  '(…언제 여기까지 돌아왔지? 분명 쓰러졌는데.)',
+  '(또 쉬던 자리야. 아무도 날 옮겨 주지 않았는데.)',
 ];
 
 /**
@@ -206,7 +224,8 @@ export function wakeLines(deaths: number, point: RestPointId | 'ferry-night' | u
     lines.push({ speaker: visitor.speaker, portrait: visitor.portrait as DialogueLine['portrait'], text: visitor.asks[turn % visitor.asks.length] });
     lines.push(hero(HERO_REPLIES[turn % HERO_REPLIES.length]));
   } else if (!visitor && !dream) {
-    lines.push(hero(ALONE[turn % ALONE.length]));
+    const pool = !point || point === 'home' ? ALONE : ALONE_AWAY;
+    lines.push(hero(pool[turn % pool.length]));
   }
   return lines;
 }

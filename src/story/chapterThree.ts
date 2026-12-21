@@ -571,7 +571,7 @@ export const CHAPTER_THREE_INSPECTIONS: Record<string, DialogueLine[]> = {
 
 // ---------------------------------------------------------------- 평소 대사
 
-const enok = (text: string): DialogueLine => ({ speaker: '에녹', portrait: 'enok-empty', text });
+const enok = (text: string, hasStaff = false): DialogueLine => ({ speaker: '에녹', portrait: hasStaff ? 'enok' : 'enok-empty', text });
 const basque = (text: string): DialogueLine => ({ speaker: '바스크', portrait: 'basque', text });
 /** 평소 대화 끝: 이어서 카운터의 여행 물품이 열린다 (story/talkOffers.ts의 바스크 규칙) */
 const BASQUE_SUPPLIES = basque('길 채비가 모자라면 카운터를 보시오. 이 너머로는 물건 파는 데가 드무니.');
@@ -600,8 +600,8 @@ export function chapterThreeDialogue(npc: NpcId, state: QuestState): DialogueLin
   switch (npc) {
     // 연못골(메인 3)의 에녹 일행: 묶여 있는 동안은 시온을 알아보지 못하고 나른하게 웃는다.
     case 'enok':
-      if (garden !== undefined) return [enok(bound ? '아프지 않아요… 어머니 품 같아요…' : '하얀 샘에서 그분께 여쭤볼 거예요. 꼭.')];
-      return [enok(step <= 2 ? '조심하세요! 저 마물들이 우리를 둘러쌌어요!' : '지팡이들을 저 까치들이 물고 갔어요. 강가 자갈 둑 쪽이에요.')];
+      if (garden !== undefined) return [enok(bound ? '아프지 않아요… 어머니 품 같아요…' : '하얀 샘에서 그분께 여쭤볼 거예요. 꼭.', !bound)];
+      return [enok(step <= 2 ? '조심하세요! 저 마물들이 우리를 둘러쌌어요!' : '지팡이들을 저 까치들이 물고 갔어요. 강가 자갈 둑 쪽이에요.', step >= 5)];
     case 'pilgrim-a': case 'pilgrim-b':
       if (garden !== undefined) return [{ speaker: '순례자', text: bound ? '어머니… 따뜻해요… 아무 데도 안 가도 돼요…' : '기운이 조금 돌아왔어요. 에녹이 길을 서두르네요.' }];
       return [{ speaker: '순례자', text: step <= 2 ? '어머니 아우레아시여… 제발 저 마물들을 물리쳐 주세요.' : '흰 꽃의 치유사님이 계신 곳까지는 아직 멀었어요. 그래도 걸어가야지요.' }];

@@ -144,9 +144,9 @@ export function completionScenes(completed: QuestDef, next?: QuestDef): TalkScen
     // 5장 메인 1: 미렐과 이야기를 마치면 성읍 여관에서 하룻밤을 묵고, 이튿날 아침 치유원 마당으로(메인 2 단계 0).
     case LILY_GATE_QUEST:
       return [morning(HOSPICE_MORNING_AT, 'white-spring-hospice', { title: '이튿날 아침', sub: '하얀 샘 치유원' }, 'white-spring-inn')];
-    // 5장 메인 2: 맑아진 샘을 뒤로하고 미렐과 함께 치유원으로 내려온다.
+    // 5장 메인 2: 맑아진 샘을 뒤로하고 하룻밤을 보낸 뒤, 이튿날 아침 치유원 마당으로(메인 3 단계 0).
     case CLOUDED_SPRING_QUEST:
-      return [morning(HOSPICE_MORNING_AT, 'white-spring-hospice', { title: '하얀 샘 치유원', sub: '맑아진 물이 다시 흐른다' })];
+      return [morning(HOSPICE_MORNING_AT, 'white-spring-hospice', { title: '이튿날 아침', sub: '하얀 샘 치유원 · 맑아진 물이 다시 흐른다' })];
     // 5장 메인 3: 해 질 녘 서문에서 미렐의 배웅을 받고 북서쪽(로웬)을 바라보며 5장을 마친다. 장 끝 카드가 뒤따른다.
     case SPRING_PROMISE_QUEST:
       return [

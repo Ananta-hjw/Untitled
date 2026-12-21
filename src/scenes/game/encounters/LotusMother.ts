@@ -34,9 +34,9 @@ export class LotusMother implements Encounter<Enemy> {
       host.warnBoss([{ key: 'lotus-mother', ...LOTUS_RISE, level: LOTUS_LEVEL, boss: true, midBoss: 'lotus-mother' }], LOTUS.name, {
         arena: LOTUS_ARENA,
         rise: true,
-        entrance: boss => `${boss.stats.name}가 연못 한가운데서 꽃잎을 펼친다!`,
-        phaseTwo: boss => {
-          host.callout(`${boss.stats.name}의 꽃잎이 오므라든다… 봉오리를 남겨 두면 거둬들인다`);
+        entrance: boss => `${boss.stats.name}가 꽃잎을 펼친다. "…시들지 마라. 여기서는 아무것도 지지 않는다."`,
+        phaseTwo: () => {
+          host.callout('"…꺼지지 않아. 몇 번이든 다시 피어난다." 봉오리를 남겨 두면 거둬들인다!');
           host.shake(240, 0.006);
         },
         spawned: enemy => { this.mother = enemy; },
@@ -123,7 +123,7 @@ export class LotusMother implements Encounter<Enemy> {
 
   /** bloomMs 동안 베지 않은 봉오리가 피어, 그 자리에서 물풀 덩굴이가 기어 나온다 */
   private updateBuds(now: number): void {
-    if (!this.buds.size) return;
+    if (!this.buds.size || !this.host.heroAlive()) return;
     const mother = this.mother;
     if (!mother?.character.alive) return;
     for (const [bud, plantedAt] of [...this.buds]) {
