@@ -4,12 +4,13 @@ import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { NPCS } from '../src/world/npcs.ts';
 import { CHAPTER_THREE_CAST, RIVER_ROAD_PILGRIM_ART } from '../src/story/chapterThree.ts';
 import { CHAPTER_FOUR_CAST } from '../src/story/chapterFour.ts';
+import { CHAPTER_FIVE_CAST } from '../src/story/chapterFive.ts';
 import { FERN } from '../src/story/chapterTwo.ts';
 import { CHAPTER_TWO_CAST, SUPPORTING_CAST, SUCCESSOR_CAST, previewCastNpcs } from '../src/world/chapterTwoNpcs.ts';
 import { DIALOGUES } from '../src/story/dialogues.ts';
 
 test('초상화와 기본 SD가 있는 모든 인물은 캐릭터 데이터에 등록되어 있다', () => {
-  const cast = [...NPCS, FERN, ...CHAPTER_TWO_CAST, ...SUPPORTING_CAST, ...SUCCESSOR_CAST, ...CHAPTER_THREE_CAST, ...RIVER_ROAD_PILGRIM_ART, ...CHAPTER_FOUR_CAST];
+  const cast = [...NPCS, FERN, ...CHAPTER_TWO_CAST, ...SUPPORTING_CAST, ...SUCCESSOR_CAST, ...CHAPTER_THREE_CAST, ...RIVER_ROAD_PILGRIM_ART, ...CHAPTER_FOUR_CAST, ...CHAPTER_FIVE_CAST];
   const registered = new Set(cast.flatMap(n => n.visualSkin ? [n.id, n.visualSkin] : [n.id]));
   registered.add('soldier');
   const root=new URL('../src/assets/characters/',import.meta.url);

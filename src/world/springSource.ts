@@ -7,7 +7,7 @@ import type { VillageProp } from './villageLayout.ts';
  * 샘의 근원 (5장 메인 2 「흐려진 샘」, docs/story-chapter5.md).
  * 치유원 마당 북쪽 뒤편, 하얀 샘 물이 솟는 근원의 연못. 연못에서 물길 셋이 서쪽·동쪽·남동쪽으로 흘러 치유원으로 내려가는데,
  * 물이 흐려지며 물길마다 검은 뿌리가 박혔다. 연못 한가운데 뿌리를 내린 것이 중간 보스 「거듭 피어나는 수련 어미」다.
- * 전용 바닥 그림이 아직 없어 공용 바닥을 옅은 물풀빛으로 물들이고, 연못·물길·뿌리·맑아진 샘은 연출(world/stages/whiteSpring.ts)이 코드로 그린다.
+ * 전용 바닥 위에 검은 뿌리와 수련을 독립 소품으로 올린다. 퀘스트 단계에 따라 뿌리는 그루터기로, 물은 맑은 상태로 바뀐다.
  * 이 파일은 Phaser를 쓰지 않아 tools/maps.test.mjs가 직접 불러 검사한다.
  */
 
@@ -26,12 +26,6 @@ export const BUD_POINTS: readonly Point[] = [
 ];
 /** 물길 셋에 박힌 검은 뿌리 (살펴보기, 단계 4~6): 서쪽, 동쪽, 남동쪽 */
 export const SPRING_ROOTS: readonly Point[] = [{ x: 520, y: 1250 }, { x: 2950, y: 1150 }, { x: 2700, y: 1850 }];
-/** 물길: 연못 기슭에서 뿌리까지 (그림만, 걸어 다닐 수 있다) */
-export const SPRING_CHANNELS: readonly (readonly Point[])[] = [
-  [{ x: 1380, y: 700 }, { x: 1000, y: 820 }, { x: 700, y: 1050 }, SPRING_ROOTS[0]!],
-  [{ x: 2060, y: 690 }, { x: 2450, y: 780 }, { x: 2780, y: 960 }, SPRING_ROOTS[1]!],
-  [{ x: 1990, y: 770 }, { x: 2300, y: 1250 }, { x: 2520, y: 1600 }, SPRING_ROOTS[2]!],
-];
 /** 흐려진 물에서 자라난 권속 셋 (단계 3): 근원으로 가는 길목 */
 export const CLOUDED_FOES: readonly Point[] = [{ x: 800, y: 1550 }, { x: 2650, y: 1500 }, { x: 1716, y: 1750 }];
 /** 수련 어미가 쓰러진 뒤 미렐이 샘가에 주저앉아 숨을 고르는 자리 (단계 8) */
@@ -57,13 +51,12 @@ const POND: Obstacle = { x: SOURCE_POND.x, y: SOURCE_POND.y, rx: SOURCE_POND.rx,
 export const SPRING_SOURCE: GameMap = {
   id: 'spring-source',
   name: '샘의 근원',
-  hint: '샘의 근원 · 하얀 샘 물이 솟는 연못, 물이 흐리다',
+  hint: '샘의 근원 · 하얀 샘 물이 솟는 연못',
   bounds: { left: 40, top: 80, right: 3392, bottom: 2250 },
   props: PROPS,
   buildings: [],
   obstacles: [POND],
   npcs: [],
-  groundTint: 0xdfeadf,
   spawn: SPRING_FROM_HOSPICE,
   enemies: [
     { key: 'spring-snail', x: 600, y: 1400 }, { key: 'pondweed-creeper', x: 2950, y: 1450 },

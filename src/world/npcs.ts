@@ -3,6 +3,7 @@ import type { DialogueId } from '../story/dialogues.ts';
 import { interiorShop, type InteriorId } from './interiors.ts';
 import { LINEA_YARD, type VillageArea } from './villageLayout.ts';
 import type { ChapterThreeNpcId } from '../story/chapterThree.ts';
+import type { ChapterFiveArtNpcId } from '../story/chapterFive.ts';
 import type { ChapterFourNpcId } from '../story/chapterFour.ts';
 
 /**
@@ -27,7 +28,7 @@ export type ChapterTwoNpcId = 'evan' | 'joan' | 'marta' | 'morgan' | 'finn' | 'd
 export type SuccessorNpcId = 'bram' | 'mirel' | 'kairen' | 'velka' | 'razen';
 /** 이름 없이 그림만 있는 사람들 (모르간 창고와 나루의 일꾼) */
 export type ExtraSkin = 'warehouse-worker-a' | 'warehouse-worker-b' | 'ferry-fisher-crew-a' | 'ferry-fisher-crew-b';
-export type NpcSkin = NamedNpcId | ChapterTwoNpcId | ChapterThreeNpcId | SuccessorNpcId | ExtraSkin | 'enok-empty' | 'soldier' | 'toma' | 'gord' | 'tavern-keeper' | 'magda' | 'pio' | 'hanna' | 'orsa' | 'deserter-a' | 'deserter-b' | 'deserter-c';
+export type NpcSkin = NamedNpcId | ChapterTwoNpcId | ChapterThreeNpcId | ChapterFiveArtNpcId | SuccessorNpcId | ExtraSkin | 'enok-empty' | 'soldier' | 'toma' | 'gord' | 'tavern-keeper' | 'magda' | 'pio' | 'hanna' | 'orsa' | 'deserter-a' | 'deserter-b' | 'deserter-c';
 export type NpcId = NamedNpcId | ChapterTwoNpcId | ChapterThreeNpcId | ChapterFourNpcId | SuccessorNpcId | `guard-${string}` | `companion-${string}`;
 
 export interface NpcDef {

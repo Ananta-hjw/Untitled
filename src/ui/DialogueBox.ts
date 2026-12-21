@@ -68,7 +68,31 @@ import kayaPortrait from '../assets/characters/kaya/dialogue-768.webp?url';
 import odelPortrait from '../assets/characters/odel/dialogue-768.webp?url';
 import renPortrait from '../assets/characters/ren/dialogue-768.webp?url';
 
+import type { ChapterFiveArtNpcId } from '../story/chapterFive';
+import hospiceExaminerPortrait from '../assets/characters/hospice-examiner/dialogue-768.webp?url';
+import hospiceGatekeeperPortrait from '../assets/characters/hospice-gatekeeper/dialogue-768.webp?url';
+import hospicePatientAPortrait from '../assets/characters/hospice-patient-a/dialogue-768.webp?url';
+import hospicePatientBPortrait from '../assets/characters/hospice-patient-b/dialogue-768.webp?url';
+import hospicePatientCPortrait from '../assets/characters/hospice-patient-c/dialogue-768.webp?url';
+import hospicePatientSeatedPortrait from '../assets/characters/hospice-patient-seated/dialogue-768.webp?url';
+import lilyAbbessPortrait from '../assets/characters/lily-abbess/dialogue-768.webp?url';
+import lilyPriestPortrait from '../assets/characters/lily-priest/dialogue-768.webp?url';
+import whiteSpringInnkeeperPortrait from '../assets/characters/white-spring-innkeeper/dialogue-768.webp?url';
+
+const WHITE_SPRING_PORTRAITS = {
+  'hospice-examiner': { key: 'portrait-hospice-examiner', url: hospiceExaminerPortrait },
+  'hospice-gatekeeper': { key: 'portrait-hospice-gatekeeper', url: hospiceGatekeeperPortrait },
+  'hospice-patient-a': { key: 'portrait-hospice-patient-a', url: hospicePatientAPortrait },
+  'hospice-patient-b': { key: 'portrait-hospice-patient-b', url: hospicePatientBPortrait },
+  'hospice-patient-c': { key: 'portrait-hospice-patient-c', url: hospicePatientCPortrait },
+  'hospice-patient-seated': { key: 'portrait-hospice-patient-seated', url: hospicePatientSeatedPortrait },
+  'lily-abbess': { key: 'portrait-lily-abbess', url: lilyAbbessPortrait },
+  'lily-priest': { key: 'portrait-lily-priest', url: lilyPriestPortrait },
+  'white-spring-innkeeper': { key: 'portrait-white-spring-innkeeper', url: whiteSpringInnkeeperPortrait },
+} satisfies Record<ChapterFiveArtNpcId, { key: string; url: string }>;
+
 const PORTRAITS: Record<Portrait, { key: string; url: string }> = {
+  ...WHITE_SPRING_PORTRAITS,
   pio: { key: 'portrait-pio', url: pioPortrait },
   hanna: { key: 'portrait-hanna', url: hannaPortrait },
   orsa: { key: 'portrait-orsa', url: orsaPortrait },
@@ -133,7 +157,9 @@ const PORTRAIT_WIDTH = 220;
 
 export function preloadDialogue(scene: Phaser.Scene, map: MapId): void {
   preloadChapterFourSideArt(scene, map);
-  for (const { key, url } of Object.values(PORTRAITS)) {
+  const whiteSpringMap = map === 'lily-pilgrim-road' || map === 'white-spring-town' || map === 'white-spring-hospice' || map === 'spring-source';
+  for (const [id, { key, url }] of Object.entries(PORTRAITS)) {
+    if (Object.hasOwn(WHITE_SPRING_PORTRAITS, id) && !whiteSpringMap) continue;
     if (key === PORTRAITS.magda.key && map !== 'in-jaeneomi-apothecary') continue;
     if (key === PORTRAITS['deserter-a'].key && map !== 'refugee-camp') continue;
     if (key === PORTRAITS.hagel.key && map !== 'blizzard-pass') continue;

@@ -304,10 +304,10 @@ const orsaLine = (text: string): DialogueLine => ({ speaker: '오르사', portra
 const keeperLine = (text: string): DialogueLine => ({ speaker: '주막 주인', portrait: 'tavern-keeper', text });
 const razenLine = (text: string): DialogueLine => ({ speaker: '라젠', portrait: 'razen', text });
 const mirelLine = (text: string): DialogueLine => ({ speaker: '미렐', portrait: 'mirel', text });
-const priestLine = (text: string): DialogueLine => ({ speaker: '순례 사제', text });
-const gatekeeperLine = (text: string): DialogueLine => ({ speaker: '치유원 문지기', text });
-const abbessLine = (text: string): DialogueLine => ({ speaker: '수녀 원장', text });
-const examinerLine = (text: string): DialogueLine => ({ speaker: '검사 담당 수사', text });
+const priestLine = (text: string): DialogueLine => ({ speaker: '순례 사제', portrait: 'lily-priest', text });
+const gatekeeperLine = (text: string): DialogueLine => ({ speaker: '치유원 문지기', portrait: 'hospice-gatekeeper', text });
+const abbessLine = (text: string): DialogueLine => ({ speaker: '수녀 원장', portrait: 'lily-abbess', text });
+const examinerLine = (text: string): DialogueLine => ({ speaker: '검사 담당 수사', portrait: 'hospice-examiner', text });
 const tessaLine = (text: string): DialogueLine => ({ speaker: '테사', text });
 
 export const QUESTS: QuestDef[] = [
