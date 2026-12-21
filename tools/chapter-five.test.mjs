@@ -146,10 +146,12 @@ test('5장 사람은 평소 대사가 있고, 아직 드러나지 않은 말을 
   for (const word of words) assert.ok(!texts.includes(word), word);
 });
 
-test('보상에는 물약·최대 체력·승급 재료가 없다', () => {
+test('보상: 미렐을 만나면 물약 회복량만 +25 오르고(사용자가 정한 보상), 최대 체력·승급 재료는 없다', () => {
   assert.ok(MAIN.rewardXp > 0 && MAIN.rewardGold > 0);
   assert.equal(MAIN.rewardItems, undefined);
-  assert.equal(MAIN.rewardFlask, undefined);
+  assert.equal(MAIN.rewardFlask.heal, 25);
+  assert.equal(MAIN.rewardFlask.charges, undefined, '횟수는 늘리지 않는다');
+  assert.equal(MAIN.rewardFlask.refill, undefined);
   assert.equal(MAIN.rewardPromote, undefined);
   assert.equal(MAIN.rewardEnhance, undefined);
   assert.equal(MAIN.steps.some(s => s.rewardSkill), false, '이 퀘스트는 기술을 가르치지 않는다');

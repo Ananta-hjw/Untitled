@@ -20,6 +20,49 @@ export interface ResonancePower {
   speedScale: number;
 }
 
+/**
+ * 이야기로 공명이 자라는 한 걸음: 적힌 값만 그 값으로 바꾼다(더하지 않는다).
+ * 퀘스트 단계의 rewardResonance에 두고, 마친 단계의 것들을 순서대로 grownResonance에 넘긴다.
+ */
+export type ResonanceGrowth = Partial<Pick<ResonancePower, 'perParry' | 'durationMs' | 'damageScale' | 'takenScale' | 'speedScale'>>;
+
+/** 기본 공명에 자란 걸음들을 순서대로 덮어쓴 공명 */
+export function grownResonance(base: ResonancePower, growths: readonly ResonanceGrowth[]): ResonancePower {
+  return growths.reduce<ResonancePower>((power, growth) => ({ ...power, ...growth }), { ...base });
+}
+
+/** 두 공명이 같은지 (강화 카드를 띄울지 고를 때) */
+export function sameResonance(a: ResonancePower, b: ResonancePower): boolean {
+  return (Object.keys(a) as (keyof ResonancePower)[]).every(key => a[key] === b[key]);
+}
+
+/** 공명 강화 카드의 줄 (바뀐 것만): 이름, 전, 후, 변화 */
+export interface ResonanceGrowthRow { label: string; before: string; after: string; change: string }
+
+export function resonanceGrowthRows(before: ResonancePower, after: ResonancePower): ResonanceGrowthRow[] {
+  const rows: ResonanceGrowthRow[] = [];
+  const percent = (scale: number) => Math.round((scale - 1) * 100);
+  const signed = (n: number, unit: string) => `${n > 0 ? '+' : ''}${n}${unit}`;
+  if (after.durationMs !== before.durationMs) {
+    const sec = (ms: number) => Math.round(ms / 100) / 10;
+    rows.push({ label: '공명 지속', before: `${sec(before.durationMs)}초`, after: `${sec(after.durationMs)}초`, change: signed(Math.round((after.durationMs - before.durationMs) / 100) / 10, '초') });
+  }
+  if (after.perParry !== before.perParry) {
+    rows.push({ label: '패링 한 번 충전', before: `${before.perParry}조각`, after: `${after.perParry}조각`, change: signed(after.perParry - before.perParry, '조각') });
+  }
+  if (after.damageScale !== before.damageScale) {
+    rows.push({ label: '주는 피해', before: `+${percent(before.damageScale)}%`, after: `+${percent(after.damageScale)}%`, change: signed(percent(after.damageScale) - percent(before.damageScale), '%p') });
+  }
+  if (after.takenScale !== before.takenScale) {
+    const cut = (scale: number) => Math.round((1 - scale) * 100);
+    rows.push({ label: '받는 피해 감소', before: `${cut(before.takenScale)}%`, after: `${cut(after.takenScale)}%`, change: signed(cut(after.takenScale) - cut(before.takenScale), '%p') });
+  }
+  if (after.speedScale !== before.speedScale) {
+    rows.push({ label: '이동 속도', before: `+${percent(before.speedScale)}%`, after: `+${percent(after.speedScale)}%`, change: signed(percent(after.speedScale) - percent(before.speedScale), '%p') });
+  }
+  return rows;
+}
+
 export const RESONANCE_SAVE_KEY = 'untitled-rpg.resonance';
 
 export function maxCharge(power: ResonancePower): number {

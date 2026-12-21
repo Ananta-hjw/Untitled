@@ -5,6 +5,10 @@ import type { MapId } from '../world/maps.ts';
 import type { ItemId } from '../items/inventory.ts';
 import type { EnhanceSlotId, GearId } from '../items/equipment.ts';
 import type { SkillId } from '../entities/skills.ts';
+import type { ResonanceGrowth } from '../combat/resonance.ts';
+
+/** 4장 「행렬의 뒤」 브람과의 첫 결투 뒤 공명: 지속 10 → 12초, 받는 피해 ×0.8 → ×0.75 (사용자가 정한 값) */
+export const BRAM_DUEL_RESONANCE: ResonanceGrowth = { durationMs: 12000, takenScale: 0.75 };
 
 /**
  * 퀘스트 (docs/story-chapter1.md).
@@ -124,6 +128,8 @@ export interface QuestObjective {
   rewardSkill?: SkillId;
   /** 이 단계를 마치면 늘어나는 물약 병의 최대 사용 횟수 */
   rewardFlaskCharges?: number;
+  /** 이 단계를 마치면 공명이 자란다(적힌 값으로 바뀐다, earnedResonanceGrowths) */
+  rewardResonance?: ResonanceGrowth;
   /**
    * 중간 보상: 이 단계를 마치면 그 자리에서 받는다(stepRewardsBetween). 큰 퀘스트(3장부터)는 중간에 한 번,
    * 끝에 한 번(퀘스트의 rewardXp 등) 보상을 준다. 마지막 단계에는 두지 않는다(끝 보상과 겹친다).
@@ -242,7 +248,7 @@ export interface QuestDef {
    * 회복 물약 병 보상: refill은 가득 채우기, charges는 최대 횟수, heal은 퀘스트 완료로 더해지는 한 모금의 회복량.
    * 이야기가 진행되며 병을 키울 때 쓴다.
    */
-  rewardFlask?: { refill?: boolean; charges?: number; heal?: number };
+  rewardFlask?: { refill?: boolean; charges?: number; heal?: number; subject?: string };
   /** 보상 기술 (entities/skills.ts). 비어 있는 첫 기술 칸에 들어간다. */
   rewardSkill?: SkillId;
   offer: DialogueLine[];
@@ -1515,7 +1521,8 @@ export const QUESTS: QuestDef[] = [
         bramLine('말은 칼 내려놓고 해.'),
         narrate('뒤집힌 수레', '사내가 대답을 기다리지 않고 거리를 좁혀 온다.'),
       ] },
-      { label: '늙은 용병과의 싸움', need: 1, event: 'kill', map: 'frost-ridge-road', encounter: 'bram-duel' },
+      // 브람과 처음 겨뤄 본 뒤(이기든 지든) 공명이 자란다: 버티는 싸움을 처음 몸으로 배운다.
+      { label: '늙은 용병과의 싸움', need: 1, event: 'kill', map: 'frost-ridge-road', encounter: 'bram-duel', rewardResonance: BRAM_DUEL_RESONANCE },
       { label: '브람과 이야기하기', need: 1, event: 'talk', npc: 'bram', lines: [
         bramLine('브람이다. 저 행렬을 이끌고 있지.'),
         bramLine('곡식 자루가 자꾸 사라진다. 밤마다 행렬 뒤를 무는 놈들이 있어. 그래서 칼부터 뽑았다.'),
@@ -1840,7 +1847,8 @@ export const QUESTS: QuestDef[] = [
       { label: '치유원 마당 줄의 맨 앞 살펴보기', need: 1, event: 'inspect', spot: 'hospice-healing', map: 'white-spring-hospice' },
       { label: '미렐과 이야기하기', need: 1, event: 'talk', npc: 'mirel', map: 'white-spring-hospice' },
     ],
-    rewardXp: 1700, rewardGold: 520,
+    // 미렐을 만난 뒤 물약 회복량 +25 (사용자가 정한 보상, 횟수는 그대로)
+    rewardXp: 1700, rewardGold: 520, rewardFlask: { heal: 25, subject: '치유원의 흰 꽃 약초' },
     // 서리 수레의 끝(작별의 해설)에 이어서 듣는다. 이제 곁에는 아무도 없다.
     offer: [narrate('하얀 샘 갈림길', '혼자 남은 갈림길에 바람이 분다. 남동쪽 이정표에 「하얀 샘」이라는 글씨가 보인다.')],
     reminder: [narrate('하얀 샘 갈림길', '남동쪽 이정표가 하얀 샘 쪽을 가리킨다.')],
@@ -2843,6 +2851,13 @@ export function earnedStepFlaskCharges(state: QuestState): number {
     const completed = completedSteps(quest, state[quest.id]);
     return charges + quest.steps.slice(0, completed).reduce((total, step) => total + (step.rewardFlaskCharges ?? 0), 0);
   }, 0);
+}
+
+/** 마친 단계에서 받은 공명의 자람들 (퀘스트 순서·단계 순서). grownResonance로 기본 공명에 덮어쓴다. */
+export function earnedResonanceGrowths(state: QuestState): ResonanceGrowth[] {
+  return QUESTS.flatMap(quest => quest.steps
+    ? quest.steps.slice(0, completedSteps(quest, state[quest.id])).flatMap(step => step.rewardResonance ? [step.rewardResonance] : [])
+    : []);
 }
 
 export interface EarnedStepReward { quest: QuestDef; step: number; reward: StepReward }

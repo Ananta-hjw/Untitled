@@ -85,7 +85,8 @@ export interface TalkHost<T extends TalkTarget, P extends TalkPerson> {
   /** 단계 보상 물약 병: 커지면 알림 창을 띄우고 닫은 뒤 `then`, 아니면 바로 `then` */
   stepFlask(oldHeal: number, then?: () => void): void;
   playScene(scene: TalkScene): void;
-  rewards(def: QuestDef, oldHeal: number): void;
+  /** 퀘스트 완료 보상. 강화 카드를 띄웠으면 닫힌 뒤, 아니면 곧바로 next를 부른다(남은 단계). */
+  rewards(def: QuestDef, oldHeal: number, next: () => void): void;
   acceptSide(def: QuestDef, state: QuestState): void;
   pay(cost: number): void;
   /** 렌의 작별: 기록을 남기고 작별 줄을 보인 뒤 렌이 떠난다 */
@@ -192,7 +193,7 @@ export class TalkFlow<T extends TalkTarget, P extends TalkPerson> {
   /** 대화 상자가 닫힌 뒤 단계를 차례로 한다. */
   private run(target: T, steps: readonly TalkStep[], talk: FlowTalk<P> | undefined, oldHeal: number): void {
     const host = this.host;
-    for (const step of steps) {
+    for (const [index, step] of steps.entries()) {
       switch (step.kind) {
         case 'side-offer':
           // 서브 퀘스트는 의뢰를 다 들은 뒤 받을지 고른다. '나중에'면 받지 않은 채 평소 대화처럼 이어 간다.
@@ -209,7 +210,8 @@ export class TalkFlow<T extends TalkTarget, P extends TalkPerson> {
         }
         case 'scene': host.playScene(step.scene); break;
         case 'callout': host.callout(step.text); break;
-        case 'rewards': host.rewards(step.def, oldHeal); break;
+        // 보상이 강화 카드(물약)를 띄우면 카드를 닫은 뒤에 남은 단계(완료 장면의 장면 전환 등)를 잇는다.
+        case 'rewards': host.rewards(step.def, oldHeal, () => this.run(target, steps.slice(index + 1), talk, oldHeal)); return;
         case 'ren-remainder': this.offerRenRemainder(); break;
         case 'talk-again': this.open(target); break;
         case 'offer': this.openOffer(step.offer); break;
