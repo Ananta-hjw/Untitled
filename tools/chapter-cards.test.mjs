@@ -82,6 +82,16 @@ test('장 끝 정리: 저장값에 따라 줄이 바뀐다', () => {
   assert.equal(end.lines.length, 1);
 });
 
+test('부 끝 카드: 5장의 끝 카드는 「제1부 끝 · 흰 꽃의 길」로 1부 전체를 돌아본다', () => {
+  const part = chapterCardView('end-5', ctx());
+  assert.equal(part.heading, '제1부 끝');
+  assert.equal(part.title, '흰 꽃의 길');
+  assert.ok(part.recap.some(r => r.label === '지나온 길'));
+  assert.ok(part.recap.some(r => r.value.includes('흰 옷의 치유사')));
+  // 부의 마지막 장이 아닌 장은 그대로 「제n장 끝」이다.
+  for (const n of [1, 2, 3, 4]) assert.equal(chapterCardView(`end-${n}`, ctx()).heading, `제${n}장 끝`);
+});
+
 test('지난 장: 시작 카드를 본 장만 다시 볼 수 있고, 끝을 보았으면 끝도 다시 튼다', () => {
   const seen = new Set(['start-1', 'end-1', 'start-2']);
   assert.deepEqual(replayableChapters(seen), [{ n: 1, label: '제1장 · 로웬의 하루' }, { n: 2, label: '제2장 · 물안개 나루의 종소리' }]);

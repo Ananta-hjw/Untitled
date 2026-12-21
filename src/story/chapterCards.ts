@@ -20,7 +20,7 @@ export interface RecapRow {
 export interface ChapterCardView {
   readonly id: ChapterCardId;
   readonly kind: 'start' | 'end';
-  /** 작은 윗줄: 「제2장」, 「제2장 끝」 */
+  /** 작은 윗줄: 「제2장」, 「제2장 끝」, 부의 마지막 장이면 「제1부 끝」 */
   readonly heading: string;
   readonly title: string;
   /** 시작 카드는 해설 두 줄, 끝 카드는 닫는 해설 한 줄 */
@@ -48,6 +48,11 @@ interface ChapterDef {
   /** 이 퀘스트를 마치면 장이 끝난다. 장의 마지막 메인이 아직 없으면 비워 두고, 끝 카드는 뜨지 않는다 */
   readonly endsWith?: QuestId;
   readonly recap: (ctx: ChapterRecapContext) => RecapRow[];
+  /**
+   * 이 장이 부(部)의 마지막 장이면, 끝 카드가 「제n부 끝」과 부 이름을 띄우고 정리 줄도 부 전체를 돌아본다.
+   * 1부는 5장으로 끝난다(`docs/story-part2.md` 장 전환 연출).
+   */
+  readonly partEnd?: { readonly n: number; readonly title: string };
 }
 
 const done = (state: QuestState, id: QuestId): boolean => state[id]?.status === 'done';
@@ -111,10 +116,12 @@ export const CHAPTERS: readonly ChapterDef[] = [
     opening: ['갈림길에서 다시 혼자가 된다. 남동쪽 길가에 흰 꽃이 핀다.', '그 길의 끝에서, 흰 옷의 치유사가 쉬지 않고 손을 얹는다.'],
     endTitle: '하얀 샘의 약속', closing: '흰 꽃이 기다린다. 이제 집으로 돌아갈 차례다.',
     endsWith: 'white-spring-promise',
+    partEnd: { n: 1, title: '흰 꽃의 길' },
+    // 1부 끝 카드라 5장만이 아니라 1~5장의 길을 돌아본다.
     recap: () => [
-      row('만난 사람', '하얀 샘의 흰 옷 치유사'),
-      row('맑힌 곳', '하얀 샘의 근원'),
-      row('쓰러뜨린 적', '거듭 피어나는 수련 어미'),
+      row('지나온 길', '로웬에서 하얀 샘까지'),
+      row('함께 걸은 사람', '조안 · 카야 · 브람 · 흰 옷의 치유사'),
+      row('쓰러뜨린 적', '부식의 집행자부터 수련 어미까지'),
       row('받은 것', '순례 수레 통행 증표'),
       row('남은 약속', '리네아 몫의 자리'),
     ],
@@ -154,7 +161,13 @@ export function chapterCardView(id: ChapterCardId, ctx: ChapterRecapContext): Ch
   if (id.startsWith('start-')) {
     return { id, kind: 'start', heading: `제${chapter.n}장`, title: chapter.title, lines: chapter.opening, recap: [] };
   }
-  return { id, kind: 'end', heading: `제${chapter.n}장 끝`, title: chapter.endTitle, lines: [chapter.closing], recap: chapter.recap(ctx) };
+  const part = chapter.partEnd;
+  return {
+    id, kind: 'end',
+    heading: part ? `제${part.n}부 끝` : `제${chapter.n}장 끝`,
+    title: part ? part.title : chapter.endTitle,
+    lines: [chapter.closing], recap: chapter.recap(ctx),
+  };
 }
 
 /** 일시정지 메뉴의 「지난 장」 목록: 시작 카드를 본 장 */
