@@ -4,7 +4,7 @@ import test from 'node:test';
 import { swingTrailArc, swingTrailEdge } from '../src/entities/attackMotion.ts';
 import { attackBodyMotion } from '../src/entities/attackBodyMotion.ts';
 import { PLAYER, VERTICAL_SPEED_RATIO } from '../src/config.ts';
-import { attackFacingFor, attackVector, cardinalPoseFacing, heroFrame, insideAttackLane, insideFrontReach, strikePoseStart } from '../src/entities/heroFrames.ts';
+import { attackFacingFor, attackVector, cardinalPoseFacing, heroFrame, insideAttackLane, insideFrontReach, insideMeleeArc, strikePoseStart } from '../src/entities/heroFrames.ts';
 import { weaponSmearStyle } from '../src/entities/weaponPose.ts';
 
 const EIGHT_DIRS = ['right', 'down-right', 'down', 'down-left', 'left', 'up-left', 'up', 'up-right'];
@@ -34,11 +34,12 @@ test('공격 판정·벡터는 8방향을 유지하고 캐릭터 포즈는 고�
   for (let stage = 0; stage < 3; stage++) {
     const t = PLAYER.combo[stage].hitDelayMs + 20;
     const prefix = `attack${stage ? stage + 1 : ''}`;
-    // 정면·뒷면은 각 6자세 원화, 좌/우와 대각선 4방향은 옆 6자세 원화의 타격 자세(3번)
+    // 정면·뒷면은 3번, 좌/우와 대각선 1·2타는 이중 스미어를 뺀 전신 팔로우스루(4번)·3타는 찌르기(3번)
     assert.equal(heroFrame(`attack${stage + 1}`, 'down', t), `${prefix}-front6-3`);
     assert.equal(heroFrame(`attack${stage + 1}`, 'up', t), `${prefix}-back6-3`);
+    const sideStrike = stage < 2 ? 4 : 3;
     for (const facing of ['right', 'left', 'down-right', 'down-left', 'up-right', 'up-left']) {
-      assert.equal(heroFrame(`attack${stage + 1}`, facing, t), `${prefix}-side6-3`, `${stage} ${facing}`);
+      assert.equal(heroFrame(`attack${stage + 1}`, facing, t), `${prefix}-side6-${sideStrike}`, `${stage} ${facing}`);
     }
   }
 });
@@ -99,11 +100,11 @@ test('정면 콤보에서 이전 공격의 끝과 다음 공격의 시작이 같
   assert.equal(start.bakedWeapon, true);
 });
 
-test('위쪽 콤보는 다음 공격 입력 전에 복귀하고 같은 자세에서 다음 타를 시작한다', () => {
+test('위쪽 콤보는 다음 공격 입력 전에 복귀 자세(5번)에 도달하고 타격 시각을 옆과 공유한다', () => {
   for (const [stage, combo] of PLAYER.combo.entries()) {
     const action = `attack${stage + 1}`;
-    const nextAction = `attack${(stage + 1) % PLAYER.combo.length + 1}`;
-    assert.equal(heroFrame(action, 'up', combo.intervalMs - 1000 / 60), heroFrame(nextAction, 'up', 0));
+    const lastFrame = heroFrame(action, 'up', combo.intervalMs - 1000 / 60);
+    assert.ok(lastFrame.endsWith('-5') || lastFrame === 'attack-back6-0', `${action} -> ${lastFrame}`);
     assert.equal(strikePoseStart(stage, 'up'), strikePoseStart(stage, 'right'));
   }
 });
@@ -159,10 +160,9 @@ test('검기 시작 시각에 해당 방향의 타격 자세가 처음 표시된
   for (const facing of EIGHT_DIRS) for (const stage of [0, 1, 2]) {
     const action = `attack${stage + 1}`, at = strikePoseStart(stage, facing);
     const index = frame => Number(frame.slice(frame.lastIndexOf('-') + 1));
-    // 6자세 시트는 2번 다음이 타격(3)
-    const six = /6-\d$/.test(heroFrame(action, facing, at));
-    assert.equal(six ? index(heroFrame(action, facing, at - .001)) : index(heroFrame(action, facing, at - .001)) % 4, six ? 2 : 1, `${facing} ${stage}`);
-    assert.equal(six ? index(heroFrame(action, facing, at)) : index(heroFrame(action, facing, at)) % 4, six ? 3 : 2, `${facing} ${stage}`);
+    const isSideSlash = stage < 2 && facing !== 'down' && facing !== 'up';
+    assert.equal(index(heroFrame(action, facing, at - .001)), 2, `${facing} ${stage} 예비 코일`);
+    assert.equal(index(heroFrame(action, facing, at)), isSideSlash ? 4 : 3, `${facing} ${stage} 타격 스냅`);
   }
 });
 
@@ -294,4 +294,19 @@ test('아래 대각선 사거리: 지면 거리 reach 안의 앞쪽 아래 적�
   assert.equal(insideDiagonalReach(130 * d, 130 * d * r, 120, r), false);
   assert.equal(insideDiagonalReach(110 * d, 110 * d * r, PLAYER.frontReach[2], r), true);
   assert.equal(insideDiagonalReach(80 * d, -80 * d * r, 120, r), false);
+});
+
+test('8방향 통합 근접 판정(insideMeleeArc)은 사거리 안·초근접 밀착·큰 적 몸통을 누락 없이 맞히고 등 뒤·사거리 밖은 제외한다', () => {
+  const r = VERTICAL_SPEED_RATIO;
+  // 우측 일반 베기: 사거리 안의 정면·약간 위아래·초근접 겹침(-10px) 모두 적중
+  assert.equal(insideMeleeArc(130, 0, { x: 1, y: 0 }, 148, 66, 24, r), true);
+  assert.equal(insideMeleeArc(95, 42, { x: 1, y: 0 }, 148, 66, 24, r), true);
+  assert.equal(insideMeleeArc(-12, 0, { x: 1, y: 0 }, 148, 66, 30, r), true, '초근접 밀착 겹침 보정');
+  // 등 뒤 멀리 있거나 사거리 밖이면 적중하지 않는다
+  assert.equal(insideMeleeArc(-55, 0, { x: 1, y: 0 }, 148, 66, 24, r), false);
+  assert.equal(insideMeleeArc(210, 0, { x: 1, y: 0 }, 148, 66, 24, r), false);
+  // 대각선·상하 공격도 지면 거리 기준으로 일관되게 맞는다
+  const d = Math.SQRT1_2;
+  assert.equal(insideMeleeArc(100 * d, -100 * d * r, { x: d, y: -d }, 134, 66, 24, r), true);
+  assert.equal(insideMeleeArc(0, 115 * r, { x: 0, y: 1 }, 134, 66, 24, r), true);
 });

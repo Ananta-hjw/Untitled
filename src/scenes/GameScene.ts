@@ -107,7 +107,7 @@ import { ActionButton } from '../ui/ActionButton';
 import { actionIcon, type ActionIcon } from '../ui/actionIcons';
 import { VirtualJoystick } from '../ui/VirtualJoystick';
 import { HERO_SPRITE_HEIGHT, HeroSprite, preloadHeroSprite } from '../entities/HeroSprite';
-import { attackVector, dodgeFacingFor, insideAttackLane, insideDiagonalReach, insideFrontReach, insideUpDiagonalReach, movementFacing, strikePoseStart, type AttackFacing, type Facing } from '../entities/heroFrames';
+import { attackVector, dodgeFacingFor, insideAttackLane, insideMeleeArc, movementFacing, strikePoseStart, type AttackFacing, type Facing } from '../entities/heroFrames';
 import { createPlaceholderArt } from '../world/placeholderArt';
 import type { WalkArea } from '../world/walkArea';
 import { NavGrid } from '../world/navGrid';
@@ -3139,7 +3139,7 @@ export class GameScene extends Phaser.Scene {
       const behind = rig.activeAttackFacing === 'up' && !upThrust;
       const style = attackTrailStyle(trace.stage, trace.counter, this.resonating, trace.riposte, trace.dash);
       const thrustReach = upThrust ? UP_THRUST_REACH : trace.counter ? 1.42 : 1;
-      const arcOrigin = { x: player.x, y: player.y - 78 };
+      const arcOrigin = { x: player.x, y: player.y - 74 };
       const absorbTier = trace.absorb?.tier ?? 0;
       const absorbColor = trace.absorb ? ABSORB_LOOK[trace.absorb.element].color : undefined;
       trace.effect ??= this.effects.beginAttack(
@@ -3215,26 +3215,31 @@ export class GameScene extends Phaser.Scene {
     for (const enemy of this.enemies) {
       const c = enemy.character;
       if (!c.alive || enemy.untouchable || trace.hit.has(enemy)) continue;
-      // Use a corridor around the locked attack direction, then test the visible blade.
-      if (!insideAttackLane(c.x - player.x, c.y - player.y, trace.direction,
-        PLAYER.attackLane, VERTICAL_SPEED_RATIO)) continue;
       const bounds = c.sprite.getBounds(this.boundsScratch);
       // 타격·패링 직후 시각적 납작해짐(hitSquash) 때문에 수평 베기가 머리 위로 빗나가지 않도록 최소 키는 원래 신장을 유지한다.
       const hitHeight = Math.max(bounds.height, enemy.stats.height);
       const hitCenterY = Math.min(bounds.centerY, c.y - hitHeight * 0.5);
-      // 정면·대각선 공격 사거리 보정(3단 안개 흡수·대시 공격으로 늘어난 사거리 reach도 함께 반영한다).
+      const bodyRadius = Math.min(52, Math.max(18, bounds.width * 0.34));
       const facing = rig.activeAttackFacing;
-      const scaledReach = PLAYER.frontReach[trace.stage] * reach;
-      // 뒷모습(위쪽) 공격도 화면 안쪽으로 뻗는 칼이라, 2타처럼 몸 옆에서 올려 베는 그림은 바로 앞의 적 몸통을
-      // 지나가지 않는다. 정면과 같은 지면 거리까지 맞힌다.
-      const frontHit = facing === 'down' || facing === 'up'
-        ? insideFrontReach(facing === 'down' ? c.y - player.y : player.y - c.y, scaledReach, VERTICAL_SPEED_RATIO)
-        : facing.startsWith('down-')
-          ? insideDiagonalReach(c.x - player.x, c.y - player.y, scaledReach, VERTICAL_SPEED_RATIO)
-          : facing.startsWith('up-') && (trace.stage === 2 || trace.counter)
-            && insideUpDiagonalReach(c.x - player.x, c.y - player.y, scaledReach, VERTICAL_SPEED_RATIO);
-      if (!frontHit && !bladeHitsEllipse(sweep.previous, sweep.current, { x: bounds.centerX, y: hitCenterY },
-        bounds.width * 0.42 + PLAYER.bladeRadius, hitHeight * 0.42 + PLAYER.bladeRadius)) continue;
+      const isSide = facing === 'left' || facing === 'right';
+      // 8방향 공통 근접 지면 사거리: 시각 검기·전투 범위 가이드와 정확히 일치시켜
+      // 저신장 몬스터(슬라임·늑대)나 초근접 밀착 보스가 칼날 위아래로 빠지며 헛치는 문제를 없앤다.
+      const baseReach = isSide
+        ? (trace.stage === 2 ? 185 : trace.stage === 1 ? 152 : 148)
+        : (PLAYER.frontReach[trace.stage] + (trace.stage === 2 ? 18 : 14));
+      const scaledReach = baseReach * reach;
+      const arcHit = insideMeleeArc(
+        c.x - player.x, c.y - player.y, trace.direction,
+        scaledReach, PLAYER.attackLane + 14, bodyRadius, VERTICAL_SPEED_RATIO,
+      );
+      const laneBladeHit = insideAttackLane(
+        c.x - player.x, c.y - player.y, trace.direction,
+        PLAYER.attackLane + bodyRadius * 0.5, VERTICAL_SPEED_RATIO,
+      ) && bladeHitsEllipse(
+        sweep.previous, sweep.current, { x: bounds.centerX, y: hitCenterY },
+        bounds.width * 0.45 + PLAYER.bladeRadius, hitHeight * 0.45 + PLAYER.bladeRadius,
+      );
+      if (!arcHit && !laneBladeHit) continue;
       trace.hit.add(enemy);
       // 서리 딱정벌레의 얼음 껍질·하겔의 방패 성벽: 막힌 공격에서는 7단 속성 충전을 소모하지 않도록 먼저 판정한다.
       const canPierceShell = trace.counter || (elementReady(trace.absorb) && !trace.elementHit);

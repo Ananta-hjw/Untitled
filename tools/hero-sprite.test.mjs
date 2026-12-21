@@ -103,8 +103,9 @@ test('각 콤보의 실제 타격 그림은 명중 구간 안에 표시되고 3�
   for (let stage = 0; stage < 3; stage++) {
     const action = `attack${stage + 1}`;
     const frame = heroFrame(action, 'right', PLAYER.combo[stage].hitDelayMs + 30);
-    // 옆 1·2·3타는 6자세의 타격 자세(3번)
-    assert.equal(frame, `attack${stage ? stage + 1 : ''}-side6-3`);
+    // 옆 1·2타는 스냅 팔로우스루(4번), 3타는 강습 찌르기(3번)
+    const expectedPose = stage < 2 ? 4 : 3;
+    assert.equal(frame, `attack${stage ? stage + 1 : ''}-side6-${expectedPose}`);
     assert.ok(allFrames.find((f) => f.name === frame).blade);
     assert.ok(ACTION_DURATION[action] >= PLAYER.combo[stage].intervalMs);
   }
@@ -115,7 +116,7 @@ test('대각선 4방향 공격은 고퀄리티 옆 6자세 타격 그림을 좌�
   for (const facing of ['down-left', 'down-right', 'up-left', 'up-right']) {
     for (let stage = 0; stage < 3; stage++) {
       const frame = heroFrame(`attack${stage + 1}`, facing, PLAYER.combo[stage].hitDelayMs + 20);
-      const expected = `attack${stage ? stage + 1 : ''}-side6-3`;
+      const expected = `attack${stage ? stage + 1 : ''}-side6-${stage < 2 ? 4 : 3}`;
       assert.equal(frame, expected);
       assert.ok(allFrames.find((f) => f.name === frame).blade);
     }
@@ -195,36 +196,34 @@ test('나인솔즈식 한손 검 막기와 1·2·3단 정밀 패링은 모든 �
   }
 });
 
-test('옆 1타 6자세: 무기 일체형 원화가 명중 구간 전체를 덮고, 대각선 내려베기 궤적을 따른다', () => {
+test('옆 1타 6자세: 무기 일체형 원화가 코일(2)→전신 팔로우스루(4)→복귀(5)로 명중 구간을 덮고 내려베기 궤적을 따른다', () => {
   const combo = PLAYER.combo[0];
   for (const facing of ['right', 'left']) {
     for (let t = combo.hitDelayMs; t <= combo.hitDelayMs + PLAYER.hitWindowMs; t += 5) {
-      assert.equal(heroFrame('attack1', facing, t), 'attack-side6-3', `${facing} ${t}`);
+      assert.equal(heroFrame('attack1', facing, t), 'attack-side6-4', `${facing} ${t}`);
     }
-    // 준비 → 예비 → 최대 들어 올림 → 스미어 타격 → 마무리 → 복귀를 차례로 모두 보여 준다
     const seen = new Set();
     for (let t = 0; t < ACTION_DURATION.attack1; t += 5) seen.add(heroFrame('attack1', facing, t));
-    assert.deepEqual([...seen], [0, 1, 2, 3, 4, 5].map(i => `attack-side6-${i}`));
+    assert.deepEqual([...seen], [2, 4, 5].map(i => `attack-side6-${i}`));
   }
   for (const f of sideSixData.frames) {
     assert.equal(f.bakedWeapon, true, `${f.name} 무기 일체형`);
     const length = Math.hypot(f.blade.tip.x - f.blade.base.x, f.blade.tip.y - f.blade.base.y);
     assert.ok(length > 110 && length < 200, `${f.name} ${length}`);
   }
-  // 타격 자세의 칼은 앞(오른쪽) 대각선 아래로 베어 내린다
   const strike = sideSixData.frames[3].blade;
   assert.ok(strike.tip.x > strike.base.x + 80 && strike.tip.y > strike.base.y);
 });
 
-test('옆 2타 6자세: 무기 일체형 올려베기가 명중 구간 전체를 덮고, 1타의 끝·3타의 시작과 칼 방향이 이어진다', () => {
+test('옆 2타 6자세: 무기 일체형 올려베기가 코일(2)→상단 팔로우스루(4)→복귀(5)로 명중 구간을 덮는다', () => {
   const combo = PLAYER.combo[1];
   for (const facing of ['right', 'left']) {
     for (let t = combo.hitDelayMs; t <= combo.hitDelayMs + PLAYER.hitWindowMs; t += 5) {
-      assert.equal(heroFrame('attack2', facing, t), 'attack2-side6-3', `${facing} ${t}`);
+      assert.equal(heroFrame('attack2', facing, t), 'attack2-side6-4', `${facing} ${t}`);
     }
     const seen = new Set();
     for (let t = 0; t < ACTION_DURATION.attack2; t += 5) seen.add(heroFrame('attack2', facing, t));
-    assert.deepEqual([...seen], [0, 1, 2, 3, 4, 5].map(i => `attack2-side6-${i}`));
+    assert.deepEqual([...seen], [2, 4, 5].map(i => `attack2-side6-${i}`));
   }
   const angle = f => Math.atan2(f.blade.tip.y - f.blade.base.y, f.blade.tip.x - f.blade.base.x) * 180 / Math.PI;
   const [start, load, , strike, follow] = sideSix2Data.frames;
@@ -247,7 +246,7 @@ test('옆 3타 6자세: 찌르기 자세가 명중 구간 전체를 덮고, 2타
     }
     const seen = new Set();
     for (let t = 0; t < ACTION_DURATION.attack3; t += 5) seen.add(heroFrame('attack3', facing, t));
-    assert.deepEqual([...seen], [0, 1, 2, 3, 4, 5].map(i => `attack3-side6-${i}`));
+    assert.deepEqual([...seen], [1, 2, 3, 4, 5].map(i => `attack3-side6-${i}`));
   }
   const angle = f => Math.atan2(f.blade.tip.y - f.blade.base.y, f.blade.tip.x - f.blade.base.x) * 180 / Math.PI;
   const frames = sideSix3Data.frames;
@@ -270,7 +269,8 @@ test('정면 1·2·3타 6자세: 타격 자세가 명중 구간을 덮고, 콤�
     }
     const seen = new Set();
     for (let t = 0; t < ACTION_DURATION[action]; t += 5) seen.add(heroFrame(action, 'down', t));
-    assert.deepEqual([...seen], [0, 1, 2, 3, 4, 5].map(i => `${names[stage]}-${i}`));
+    const expectedPoses = stage === 2 ? [1, 2, 3, 4, 5] : [2, 3, 4, 5];
+    assert.deepEqual([...seen], expectedPoses.map(i => `${names[stage]}-${i}`));
   }
   const angle = f => Math.atan2(f.blade.tip.y - f.blade.base.y, f.blade.tip.x - f.blade.base.x) * 180 / Math.PI;
   // 각 공격의 마지막 자세와 다음 공격의 첫 자세는 칼 방향이 같다 (3타 → 1타로 다시 돈다)

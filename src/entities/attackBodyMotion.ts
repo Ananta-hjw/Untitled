@@ -37,53 +37,51 @@ export function attackBodyMotion(stage: number, elapsedMs: number, facing: Facin
   // 1타(내려베기)와 2타(올려베기)의 칼날 회전 부호를 반대로 주어 교차 스윙감을 살린다.
   const swingSign = stage === 1 ? -1 : 1;
 
-  // 1) 예비 구간: 원화 동작(어깨 비틀림·웅크림)을 방해하지 않으면서 무게 중심만 절제해 뒤로 모은다
+  // 1) 예비 구간: 입력 즉시 코일 자세로 부드럽게 힘을 모은다 (판지 통회전 최소화, 하체 압축·체중 후퇴 중심)
   if (t < strikeAt) {
     const p = Math.sin(Math.PI * Math.min(1, t / Math.max(1, strikeAt)) * 0.5) * elasticity;
     if (stage === 2) {
       return {
-        scaleX: 1 + 0.036 * p,
-        scaleY: 1 - 0.056 * p,
-        bodyAngle: -side * 0.042 * p,
-        offsetX: -side * 5.0 * p,
-        offsetY: dir === 'up' ? 0 : 4.2 * p,
+        scaleX: 1 + 0.04 * p,
+        scaleY: 1 - 0.062 * p,
+        bodyAngle: -side * 0.028 * p,
+        offsetX: -side * 6.5 * p,
+        offsetY: dir === 'up' ? 0 : 4.8 * p,
         swordAngleOffset: -0.05 * p,
         weaponAlpha: 1,
       };
     }
-    const windupLean = stage === 1 ? 0.036 : 0.032;
     return {
-      scaleX: 1 - 0.022 * p,
-      scaleY: 1 + 0.02 * p,
-      bodyAngle: -side * windupLean * p,
-      offsetX: -side * (stage === 1 ? 4.0 : 3.4) * p,
-      offsetY: dir === 'up' ? 0 : 1.5 * p,
+      scaleX: 1 - 0.025 * p,
+      scaleY: 1 - 0.028 * p,
+      bodyAngle: -side * 0.024 * p,
+      offsetX: -side * (stage === 1 ? 5.5 : 4.8) * p,
+      offsetY: dir === 'up' ? 0 : 2.2 * p,
       swordAngleOffset: -swingSign * 0.075 * p,
       weaponAlpha: 1,
     };
   }
 
-  // 2) 타격 스냅 + 잔심 유지 + 원복: 판지 통회전은 줄이고 체중 전진(offsetX)과 탄성 스냅으로 손맛을 살린다
+  // 2) 타격 스냅 + 잔심 유지 + 원복: 폭발적 전방 체중 이동(offsetX)과 탄성으로 베고 멈추는 쾌감을 살린다
   const since = t - strikeAt;
-  const snapDur = stage === 2 ? 115 : 96;
+  const snapDur = stage === 2 ? 120 : 104;
   const smearDur = 54;
-  // 분리 무기 레이어(예비/폴백 시트)에서는 고속 베기 찰나 일자 칼을 숨겨 스미어와 일체화한다
   const weaponAlpha = stage < 2 && since < smearDur
     ? Math.max(0, 1 - 0.92 * Math.sin(Math.PI * (since / smearDur)))
     : 1;
 
   if (since < snapDur) {
     const u = since / snapDur;
-    const burst = Math.sin(Math.min(1, u * 3.8) * Math.PI * 0.5) * (0.42 + 0.58 * Math.exp(-2.2 * u)) * elasticity;
+    const burst = Math.sin(Math.min(1, u * 4.2) * Math.PI * 0.5) * (0.40 + 0.60 * Math.exp(-2.4 * u)) * elasticity;
     if (side !== 0) {
-      const peakLean = stage === 2 ? 0.052 : stage === 1 ? 0.046 : 0.044;
-      const peakX = stage === 2 ? 9.5 : stage === 1 ? 7.2 : 6.0;
+      const peakLean = stage === 2 ? 0.036 : stage === 1 ? 0.032 : 0.030;
+      const peakX = stage === 2 ? 12 : stage === 1 ? 9.5 : 8.5;
       return {
-        scaleX: 1 + (stage === 2 ? 0.068 : stage === 1 ? 0.054 : 0.048) * burst,
-        scaleY: 1 - (stage === 2 ? 0.046 : stage === 1 ? 0.034 : 0.03) * burst,
+        scaleX: 1 + (stage === 2 ? 0.072 : stage === 1 ? 0.058 : 0.052) * burst,
+        scaleY: 1 - (stage === 2 ? 0.048 : stage === 1 ? 0.036 : 0.032) * burst,
         bodyAngle: side * peakLean * burst,
         offsetX: side * peakX * burst,
-        offsetY: (stage === 2 ? 2.4 : 1.4) * burst,
+        offsetY: (stage === 2 ? 2.2 : 1.2) * burst,
         swordAngleOffset: stage === 2 ? 0.025 * burst : swingSign * 0.085 * burst,
         weaponAlpha,
       };
@@ -91,26 +89,26 @@ export function attackBodyMotion(stage: number, elapsedMs: number, facing: Facin
     const vertSign = dir === 'down' ? 1 : -1;
     return {
       scaleX: 1 - (stage === 2 ? 0.038 : 0.028) * burst,
-      scaleY: 1 + (stage === 2 ? 0.06 : stage === 1 ? 0.048 : 0.046) * burst,
+      scaleY: 1 + (stage === 2 ? 0.062 : stage === 1 ? 0.05 : 0.048) * burst,
       bodyAngle: 0,
       offsetX: 0,
-      offsetY: vertSign * (stage === 2 ? 6.0 : 4.0) * burst,
+      offsetY: vertSign * (stage === 2 ? 7.5 : 5.2) * burst,
       swordAngleOffset: stage === 2 ? 0 : swingSign * 0.06 * burst,
       weaponAlpha,
     };
   }
 
   // 3) 잔심·복귀: followPause 여운 뒤 탄성 있게 원복
-  const tail = Math.max(0, 1 - (since - snapDur) / 120);
+  const tail = Math.max(0, 1 - (since - snapDur) / 115);
   const easedTail = tail * tail;
   if (tail <= 0) return NEUTRAL;
   const vertSign = dir === 'down' ? 1 : dir === 'up' ? -1 : 0;
   return {
     scaleX: 1 + (side !== 0 ? 0.014 : -0.008) * easedTail * elasticity,
     scaleY: 1 + (side !== 0 ? -0.01 : 0.012) * easedTail * elasticity,
-    bodyAngle: side * (stage === 2 ? 0.022 : 0.018) * easedTail * elasticity,
-    offsetX: side * (stage === 2 ? 3.2 : 2.2) * easedTail * elasticity,
-    offsetY: (side !== 0 ? 0.6 : vertSign * 1.5) * easedTail * elasticity,
+    bodyAngle: side * (stage === 2 ? 0.016 : 0.014) * easedTail * elasticity,
+    offsetX: side * (stage === 2 ? 3.8 : 2.8) * easedTail * elasticity,
+    offsetY: (side !== 0 ? 0.5 : vertSign * 1.5) * easedTail * elasticity,
     swordAngleOffset: stage === 2 ? 0 : swingSign * 0.03 * easedTail * elasticity,
     weaponAlpha: 1,
   };
