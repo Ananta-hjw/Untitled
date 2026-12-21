@@ -583,15 +583,21 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
 
   /** A visual decoy only: no Character, HP, collision or ground shadow. */
   createAfterimage(x: number, y: number): Phaser.GameObjects.Image {
-    // 안개 까마귀의 오른쪽 아래 급강하만 전용 잔상 그림을 쓴다. 다른 몬스터는 그 그림을 불러오지 않아,
-    // 종류를 보지 않으면 없는 텍스처(초록 네모)가 그려졌다.
+    const image = this.scene.add.image(x, y, this.image.texture.key, this.image.frame.name);
+    return this.applyAfterimage(image, x, y);
+  }
+
+  /** 풀링된 잔상 Image를 현재 몬스터 프레임·자세에 맞춰 재사용한다. */
+  applyAfterimage(image: Phaser.GameObjects.Image, x: number, y: number): Phaser.GameObjects.Image {
     if (this.kind === 'fog-crow' && this.direction === 'down-right' && this.scene.textures.exists('monster-fog-afterimage')) {
-      return this.scene.add.image(x, y + this.image.y, 'monster-fog-afterimage').setOrigin(0.5, 0.85)
-        .setDisplaySize(MONSTERS[this.kind].height * 1.8, MONSTERS[this.kind].height * 1.2).setDepth(y);
+      return image.setTexture('monster-fog-afterimage').setPosition(x, y + this.image.y).setOrigin(0.5, 0.85)
+        .setDisplaySize(MONSTERS[this.kind].height * 1.8, MONSTERS[this.kind].height * 1.2)
+        .clearTint().setDepth(y).setVisible(true);
     }
-    return this.scene.add.image(x + this.image.x, y + this.image.y, this.image.texture.key, this.image.frame.name)
+    return image.setTexture(this.image.texture.key, this.image.frame.name)
+      .setPosition(x + this.image.x, y + this.image.y)
       .setOrigin(this.image.originX, this.image.originY).setScale(this.image.scaleX, this.image.scaleY)
-      .setTint(0xbacbe0).setDepth(y);
+      .setTint(0xbacbe0).setDepth(y).setVisible(true);
   }
 
   get carriesPilgrimStaff(): boolean { return this.pilgrimStaff !== undefined; }

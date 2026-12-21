@@ -250,8 +250,9 @@ export class Enemy {
   /** 이번 공격에서 치는 순간(예비 동작 끝)을 알렸는지, 씬이 아직 가져가지 않은 알림이 있는지 */
   private swingCued = false;
   private swingCue = false;
-  /** 돌진 잔상 (strikeFeel.ts) */
+  /** 돌진 잔상 (strikeFeel.ts — 파괴 대신 풀 재사용으로 보스전 GC 억제) */
   private readonly ghosts: Array<{ image: Phaser.GameObjects.Image; born: number }> = [];
+  private readonly ghostPool: Phaser.GameObjects.Image[] = [];
   private nextGhostAt = 0;
   /** 중간 보스 (combat/swampMaw.ts): 1장 보스의 돌진·포효 대신 제 기술을 쓴다. 보스 체력 막대와 결계는 씬이 맡는다. */
   readonly midBoss?: MidBossId;
@@ -2716,9 +2717,16 @@ export class Enemy {
     const every = this.boss ? 22 : STRIKE_FEEL.ghostEveryMs;
     const max = this.boss ? 9 : STRIKE_FEEL.ghostMax;
     this.nextGhostAt = time + every;
-    if (this.ghosts.length >= max) this.ghosts.shift()?.image.destroy();
+    let recycled: Phaser.GameObjects.Image | undefined;
+    if (this.ghosts.length >= max) {
+      recycled = this.ghosts.shift()?.image;
+    } else {
+      recycled = this.ghostPool.pop();
+    }
     const c = this.character;
-    const image = sprite.createAfterimage(c.x, c.y).setAlpha(this.boss ? 0.56 : STRIKE_FEEL.ghostAlpha).setDepth(c.y - 1);
+    const image = (recycled ? sprite.applyAfterimage(recycled, c.x, c.y) : sprite.createAfterimage(c.x, c.y))
+      .setAlpha(this.boss ? 0.56 : STRIKE_FEEL.ghostAlpha)
+      .setDepth(c.y - 1);
     if (this.boss) image.setTint(0x9f6ef5);
     this.ghosts.push({ image, born: time });
   }
@@ -2728,14 +2736,18 @@ export class Enemy {
       const g = this.ghosts[i];
       const age = (time - g.born) / STRIKE_FEEL.ghostLifeMs;
       if (age >= 1 || age < 0) {
-        g.image.destroy();
+        g.image.setVisible(false);
+        this.ghostPool.push(g.image);
         this.ghosts.splice(i, 1);
       } else g.image.setAlpha(STRIKE_FEEL.ghostAlpha * (1 - age));
     }
   }
 
   private clearGhosts(): void {
-    for (const g of this.ghosts) g.image.destroy();
+    for (const g of this.ghosts) {
+      g.image.setVisible(false);
+      this.ghostPool.push(g.image);
+    }
     this.ghosts.length = 0;
   }
 

@@ -56,20 +56,43 @@ const tiledGround = new Map(Object.entries({ 'blizzard-pass': blizzardGround, 'w
     })),
   }] as const));
 
-/** 입장하는 맵만 다운로드한다. 이미 방문한 텍스처는 씬 재시작에도 재사용한다. */
+export function hasCustomMapArt(map: GameMap): boolean {
+  if (tiledGround.has(map.id)) return true;
+  const id = map.interior?.id ?? map.id;
+  return Object.hasOwn(URLS, id) || !!map.indoorThreshold;
+}
+
+/** 이전 맵에 남아 있던 대형 바닥·보스 결계 텍스처를 GPU 메모리에서 해제해 모바일 VRAM 누적을 막는다. */
+export function evictUnusedMapArt(scene: Phaser.Scene, keepKeys: ReadonlySet<string>): void {
+  for (const key of scene.textures.getTextureKeys()) {
+    if (key.startsWith('map-art-') && !keepKeys.has(key)) {
+      scene.textures.remove(key);
+    } else if (key.startsWith('boss-arena-')) {
+      scene.textures.remove(key);
+    }
+  }
+}
+
+/** 입장하는 맵만 다운로드하고, 이전 맵의 대형 바닥 텍스처는 VRAM에서 비운다. */
 export function preloadMapArt(scene: Phaser.Scene, map: GameMap): void {
   const ground = tiledGround.get(map.id);
+  const keep = new Set<string>();
   if (ground) {
+    for (const { key } of ground.tiles) keep.add(key);
+    evictUnusedMapArt(scene, keep);
     for (const { key, url } of ground.tiles) if (!scene.textures.exists(key)) scene.load.image(key, url);
     return;
   }
   const id = map.interior?.id ?? map.id;
+  const key = mapArtKey(id);
+  keep.add(key);
+  evictUnusedMapArt(scene, keep);
   // 원화가 아직 없는 실내는 다른 방의 그림을 빌려 이 맵의 키로 불러 둔다(roomArt).
   const art = map.roomArt ?? id;
   const folder = art.startsWith('in-willow-') ? 'willow-village' : 'ferry-village';
   const url = URLS[id] ?? (map.indoorThreshold ? interiorUrls[`../assets/maps/${folder}/interiors/rooms/${art}.webp`] : undefined);
   if (map.indoorThreshold && !url) throw new Error(`Missing interior ground ${id}`);
-  if (url && !scene.textures.exists(mapArtKey(id))) scene.load.image(mapArtKey(id), url);
+  if (url && !scene.textures.exists(key)) scene.load.image(key, url);
 }
 
 export function fieldArtPieces(map: GameMap): readonly GroundPiece[] {

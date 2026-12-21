@@ -159,6 +159,7 @@ import { justDodgeWindowMs, sizeScale, type Settings } from '../ui/settingsData'
 import { HERO_NAME, type DialogueLine } from '../story/dialogues';
 import { type Interactable } from '../world/interactables';
 import { MARKER_STYLE, Npc, preloadNpcs, type NpcCombatActs } from '../entities/Npc';
+import { companionNpcDef } from '../entities/companion';
 import { blessDamageScale, type NpcCombatAlly } from '../entities/npcCombat';
 import { preloadNpcStoryActions, SIA_UNLIT_LANTERN } from '../entities/npcStoryActions';
 import { BRONZE_ART, placeBronzeProp, preloadBronzeArt, registerBronzeArt } from '../world/bronzeArt';
@@ -343,6 +344,7 @@ export class GameScene extends Phaser.Scene {
   /** 주인공 이동 물리 속도(60ms 가속 / 70ms 정지)와 달리기 발먼지 타이머 */
   private moveVel: LocomotionVelocity = { vx: 0, vy: 0 };
   private nextStepDustAt = 0;
+  private nextNavAt = 0;
   /** 연속 히트 카운터와 전투 스타일 랭크(D → S), 반격 돌진 일섬의 우선 목표 적 */
   private hitCombo: HitComboState = { count: 0, lastAt: -Infinity };
   private styleRank: StyleRankState = createStyleRank();
@@ -737,6 +739,7 @@ export class GameScene extends Phaser.Scene {
     this.characterPanel = undefined;
     this.moveVel = { vx: 0, vy: 0 };
     this.nextStepDustAt = 0;
+    this.nextNavAt = 0;
     this.hitCombo = { count: 0, lastAt: -Infinity };
     this.styleRank = createStyleRank();
     this.breakReticle = undefined;
@@ -789,8 +792,25 @@ export class GameScene extends Phaser.Scene {
     }
     preloadVillage(this, this.map);
     const preview = this.previewNpcGroup;
-    preloadNpcs(this, [...NPCS, FERN, ...this.map.npcs, ...GUARDS, ...chapterTwoPreviewNpcs({ x: 0, y: 0 }),
-      ...chapterTwoNpcs(this.quests, this.mapId)], !!preview);
+    this.loadCompanion();
+    const isRowen = this.mapId === 'village' || this.mapId === 'south-field' || this.mapId === 'west-forest' || this.mapId === 'east-stream'
+      || (this.mapId.startsWith('in-') && !this.mapId.startsWith('in-ferry-') && !this.mapId.startsWith('in-willow-') && !this.mapId.startsWith('in-jaeneomi-'));
+    const mapGuards = guardsForMap(this.mapId);
+    const neededNpcs = [
+      ...this.map.npcs,
+      ...mapGuards,
+      ...chapterNpcs([...this.map.npcs, ...mapGuards], this.quests, this.mapId),
+      ...chapterTwoNpcs(this.quests, this.mapId),
+      ...(isRowen ? [...NPCS, FERN] : []),
+      ...(this.playFestival ? festivalNpcs() : []),
+      ...(preview ? chapterTwoPreviewNpcs({ x: 0, y: 0 }) : []),
+      ...(this.mapId === 'mist-island' || this.mapId === 'ferry-village' || this.mapId === 'east-bank'
+        ? chapterTwoPreviewNpcs({ x: 0, y: 0 }).filter(n => n.id === 'evan' || n.id === 'joan' || n.id === 'morgan')
+        : []),
+      ...(this.companionId ? [companionNpcDef(this.companionId, { x: 0, y: 0 })] : []),
+      ...(this.resumeEastBankCrossing && this.companionId !== 'joan' ? [companionNpcDef('joan', { x: 0, y: 0 })] : []),
+    ];
+    preloadNpcs(this, neededNpcs, !!preview);
     if (isFerryArtPreview(preview)) preloadFerryArtPreview(this, preview);
     preloadStorySpotArt(this, this.mapId);
     preloadBronzeArt(this, this.mapId);
@@ -924,19 +944,25 @@ export class GameScene extends Phaser.Scene {
     // 히트스톱이나 일시정지로 게임 시계가 멈추면 불꽃도 그 자리에 멈춘다.
     this.impacts?.update(this.now, delta);
     if (this.player) {
-      this.minimap?.update(delta, this.player, this.collectMinimap);
-      const exitHidden = !this.player.alive || this.menuOpen() || !!this.opening;
+      const pausedUi = this.menuOpen() || this.traveling;
+      this.minimap?.update(delta, this.player, this.collectMinimap, pausedUi);
+      const exitHidden = !this.player.alive || pausedUi || !!this.opening;
       const activeDoor = exitHidden ? undefined : this.interaction.doorTarget();
       this.exitHint?.update(this.player, exitHidden, (exit) => this.exitBlockReason(exit), activeDoor);
-      this.doorVisuals?.updateFloor(this.now, activeDoor?.enter
-        ? { x: activeDoor.x, y: activeDoor.y, leaving: !activeDoor.enter.to.startsWith('in-') }
-        : undefined);
+      if (!pausedUi) {
+        this.doorVisuals?.updateFloor(this.now, activeDoor?.enter
+          ? { x: activeDoor.x, y: activeDoor.y, leaving: !activeDoor.enter.to.startsWith('in-') }
+          : undefined);
+      }
     }
     this.setQuickButtonsVisible(!!this.player?.alive && !this.menuOpen() && !this.opening);
     this.updateGuideHighlight();
     // 게임 안의 모든 시간 계산은 이 시계 하나만 쓴다.
     // 프레임이 끊겨도 이동 거리와 타이밍이 서로 어긋나지 않게 하기 위해서다.
     const step = Math.min(delta, 50);
+    // 60/90/120Hz 화면이나 프레임 변동에서도 카메라 추적 속도를 일정하게 유지한다.
+    const camLerp = 1 - Math.pow(1 - 0.12, step / (1000 / 60));
+    this.cameras.main.setLerp(camLerp, camLerp);
     // A rest shot owns the render clock while the game and inputs are frozen.
     if (this.transitions.update(step)) return;
     if (this.kiteStage) {
@@ -1124,11 +1150,17 @@ export class GameScene extends Phaser.Scene {
     this.updateNpcCombat(time, dt);
     this.updateCompanion(time, dt);
     this.allies.update(time, SNARE_REARM_MS);
-    this.nav.setTarget(this.player.x, this.player.y);
-    // 3·4장 일반 몬스터 무리 측면 포위: 이미 공격 중인 동료가 있는지와 추격 슬롯을 계산한다.
+    // 3·4장 일반 몬스터 무리 측면 포위 + 길찾기(살아 있는 적이 있을 때만, 180ms 주기로 갱신)
     let activeMobAttackers = 0;
+    let hasAliveEnemy = false;
     for (const e of this.enemies) {
-      if (e.character.alive && !e.boss && !e.midBoss && isMidLateMob(e.kind) && e.midAttack) activeMobAttackers++;
+      if (!e.character.alive) continue;
+      hasAliveEnemy = true;
+      if (!e.boss && !e.midBoss && isMidLateMob(e.kind) && e.midAttack) activeMobAttackers++;
+    }
+    if (hasAliveEnemy && time >= this.nextNavAt) {
+      this.nav.setTarget(this.player.x, this.player.y);
+      this.nextNavAt = time + 180;
     }
     let flankSlot = 0;
     for (const enemy of this.enemies) {
@@ -1177,12 +1209,20 @@ export class GameScene extends Phaser.Scene {
 
   /** 습격 때만 전투에 참여한다. 평소 NPC 순찰과 축제 연출은 기존 제어를 유지한다. */
   private updateNpcCombat(time: number, dt: number): void {
-    const targets = this.enemies.map((enemy, id) => ({ id, x: enemy.character.x, y: enemy.character.y,
-      alive: enemy.character.alive && !enemy.untouchable, attacking: enemy.state === 'windup' }));
+    let targets: { id: number; x: number; y: number; alive: boolean; attacking: boolean }[] | undefined;
+    let allies: NpcCombatAlly[] | undefined;
     for (const npc of this.npcs) {
-      if (this.awayNpcs.has(npc) || this.mistThreads?.holds(npc)) continue;
+      if (!npc.isFighter || this.awayNpcs.has(npc) || this.mistThreads?.holds(npc)) continue;
       this.syncDefenderRecovery(npc);
-      npc.updateCombat(time, dt, targets, this.walkArea, this.npcCanStand, this.allyActs(npc, time), this.combatAllies());
+      if (!npc.combatControlled) continue;
+      if (!targets) {
+        targets = this.enemies.map((enemy, id) => ({
+          id, x: enemy.character.x, y: enemy.character.y,
+          alive: enemy.character.alive && !enemy.untouchable, attacking: enemy.state === 'windup',
+        }));
+      }
+      if (!allies) allies = this.combatAllies();
+      npc.updateCombat(time, dt, targets, this.walkArea, this.npcCanStand, this.allyActs(npc, time), allies);
     }
   }
 
@@ -1290,14 +1330,26 @@ export class GameScene extends Phaser.Scene {
     if (taunter) return taunter;
     // 보스와 중간 보스는 주인공만 노린다.
     if (enemy.boss || enemy.midBoss) return;
+    const isRaid = this.raidEnemies.has(enemy);
+    const companions = this.companionFighters();
+    if (!isRaid && companions.length === 0) return;
     const c = enemy.character;
-    const playerDistance = Math.hypot(this.player.x-c.x, this.player.y-c.y);
-    // 습격의 적은 가까운 수비대를, 어느 적이든 가까운 동료를 노릴 수 있다.
-    const candidates = [...(this.raidEnemies.has(enemy) ? this.npcs : []), ...this.companionFighters()];
-    return candidates.filter(npc => npc.canFight
-      && Math.hypot(npc.x-c.x, npc.y-c.y) < Math.min(NPC_COMBAT.engageRadius, playerDistance)
-      && this.walkArea.hasClearPath(c.x, c.y, npc.x, npc.y))
-      .sort((a, b) => Math.hypot(a.x-c.x, a.y-c.y)-Math.hypot(b.x-c.x, b.y-c.y))[0];
+    const playerDistance = Math.hypot(this.player.x - c.x, this.player.y - c.y);
+    let best: Npc | undefined;
+    let bestDist = Math.min(NPC_COMBAT.engageRadius, playerDistance);
+    const checkList = (list: readonly Npc[]) => {
+      for (const npc of list) {
+        if (!npc.canFight) continue;
+        const d = Math.hypot(npc.x - c.x, npc.y - c.y);
+        if (d < bestDist && this.walkArea.hasClearPath(c.x, c.y, npc.x, npc.y)) {
+          bestDist = d;
+          best = npc;
+        }
+      }
+    };
+    if (isRaid) checkList(this.npcs);
+    if (companions.length > 0) checkList(companions);
+    return best;
   }
 
   private npcById(id: string): Npc | undefined { return this.npcs.find(npc => npc.def.id === id); }

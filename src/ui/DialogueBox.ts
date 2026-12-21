@@ -158,16 +158,50 @@ const MARGIN = 22;
 const PORTRAIT_HEIGHT = 360;
 const PORTRAIT_WIDTH = 220;
 
+const CORE_PORTRAITS = new Set<Portrait>([
+  'hero-neutral', 'serena', 'sia', 'linea', 'eila', 'fern', 'bram', 'mirel', 'razen', 'ren', 'joan', 'dor', 'kairen', 'velka',
+]);
+const ROWEN_PORTRAITS = new Set<Portrait>(['ruan', 'herman', 'merina', 'doran', 'rosetta', 'vernel', 'teon', 'soldier']);
+const FERRY_PORTRAITS = new Set<Portrait>([
+  'toby', 'bell-ringer', 'bell-ringer-mother', 'fishing-elder', 'ferry-fisher', 'innkeeper-wife',
+  'mill-apprentice', 'fisher-daughter', 'herbalist-elder', 'marta', 'morgan', 'finn', 'fog-innkeeper', 'evan',
+]);
+const WILLOW_PORTRAITS = new Set<Portrait>([
+  'basque', 'dona', 'arin', 'willow-innkeeper', 'toma', 'enok', 'enok-empty', 'kaya', 'odel',
+]);
+const CH4_PORTRAITS = new Set<Portrait>(['pio', 'hanna', 'orsa', 'gord', 'tavern-keeper', 'toma']);
+
 export function preloadDialogue(scene: Phaser.Scene, map: MapId): void {
   preloadChapterFourSideArt(scene, map);
   preloadFlowerLetterArt(scene, map);
-  const whiteSpringMap = map === 'lily-pilgrim-road' || map === 'white-spring-town' || map === 'white-spring-hospice' || map === 'spring-source';
-  for (const [id, { key, url }] of Object.entries(PORTRAITS)) {
-    if (Object.hasOwn(WHITE_SPRING_PORTRAITS, id) && !whiteSpringMap) continue;
-    if (key === PORTRAITS.magda.key && map !== 'in-jaeneomi-apothecary') continue;
-    if (key === PORTRAITS['deserter-a'].key && map !== 'refugee-camp') continue;
-    if (key === PORTRAITS.hagel.key && map !== 'blizzard-pass') continue;
+  const whiteSpringMap = map === 'lily-pilgrim-road' || map === 'white-spring-town' || map === 'white-spring-hospice' || map === 'spring-source' || map === 'lily-herb-garden';
+  const ferryMap = map === 'ferry-village' || map.startsWith('in-ferry-') || map === 'mist-island' || map === 'reed-swamp' || map === 'abandoned-foundry' || map === 'east-bank' || map === 'east-pass';
+  const willowMap = map === 'willow-village' || map.startsWith('in-willow-') || map === 'willow-field' || map === 'river-road' || map === 'pilgrim-road' || map === 'pond-village' || map === 'pond-backwood';
+  const ch4Map = map === 'frost-ridge-road' || map === 'jaeneomi-station' || map.startsWith('in-jaeneomi-') || map === 'messenger-post' || map === 'refugee-camp' || map === 'blizzard-pass' || map === 'white-spring-fork';
+  const rowenMap = !whiteSpringMap && !ferryMap && !willowMap && !ch4Map;
+
+  const neededKeys = new Set<string>();
+  for (const [rawId, { key, url }] of Object.entries(PORTRAITS)) {
+    const id = rawId as Portrait;
+    let keep = CORE_PORTRAITS.has(id);
+    if (!keep && Object.hasOwn(WHITE_SPRING_PORTRAITS, id)) keep = whiteSpringMap;
+    if (!keep && id === 'innkeeper-wife') keep = ferryMap || whiteSpringMap;
+    if (!keep && FERRY_PORTRAITS.has(id)) keep = ferryMap;
+    if (!keep && WILLOW_PORTRAITS.has(id)) keep = willowMap;
+    if (!keep && CH4_PORTRAITS.has(id)) keep = ch4Map;
+    if (!keep && ROWEN_PORTRAITS.has(id)) keep = rowenMap;
+    if (!keep && id === 'magda') keep = map === 'in-jaeneomi-apothecary';
+    if (!keep && id === 'deserter-a') keep = map === 'refugee-camp';
+    if (!keep && id === 'hagel') keep = map === 'blizzard-pass';
+    if (!keep) continue;
+    neededKeys.add(key);
     if (!scene.textures.exists(key)) scene.load.image(key, url);
+  }
+  // 다른 권역의 지역 주민 초상화는 VRAM에서 해제한다.
+  for (const existing of scene.textures.getTextureKeys()) {
+    if (existing.startsWith('portrait-') && !neededKeys.has(existing)) {
+      scene.textures.remove(existing);
+    }
   }
   if (map === 'in-willow-station') preloadWillowQuestArt(scene, ['eila-note', 'fern-note']);
   if (map === 'willow-village') preloadWillowQuestArt(scene, ['ren-road-map-open']);
@@ -304,8 +338,12 @@ export class DialogueBox {
     this.nameText.setText(line.speaker);
     if (line.portrait) {
       const { key } = PORTRAITS[line.portrait];
-      this.portrait.setTexture(key).setVisible(true);
-      this.portrait.setScale(PORTRAIT_HEIGHT / this.portrait.height);
+      if (this.scene.textures.exists(key)) {
+        this.portrait.setTexture(key).setVisible(true);
+        this.portrait.setScale(PORTRAIT_HEIGHT / this.portrait.height);
+      } else {
+        this.portrait.setVisible(false);
+      }
     } else {
       this.portrait.setVisible(false);
     }

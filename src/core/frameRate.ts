@@ -8,14 +8,17 @@
 export const PLAY_FPS = 60;
 export const IDLE_FPS = 30;
 /**
- * 목표 간격보다 이만큼(비율) 일찍 와도 그린다. 60Hz 화면의 프레임 간격은 조금씩 흔들려
- * 16.67ms보다 살짝 짧게 오기도 하는데, 그때 건너뛰면 한 프레임씩 끊긴다.
+ * 목표 간격보다 이만큼(비율) 일찍 와도 그린다.
+ * 60Hz 화면의 프레임 간격 흔들림과 90Hz 화면(11.11ms)의 45fps 강제 반토막을 막으면서도
+ * 120Hz·144Hz에서는 60~72fps로 억제한다.
  */
 export const FRAME_SLACK = 0.2;
+const PLAY_FRAME_SLACK = 0.34;
 
 /** 지난번에 그린 뒤 elapsedMs가 지났을 때 이번 화면 갱신에서 그릴지 */
 export function shouldRunFrame(elapsedMs: number, fps: number): boolean {
-  return elapsedMs >= (1000 / fps) * (1 - FRAME_SLACK);
+  const slack = fps >= PLAY_FPS ? PLAY_FRAME_SLACK : FRAME_SLACK;
+  return elapsedMs >= (1000 / fps) * (1 - slack);
 }
 
 /** 지금 목표 횟수. 게임 장면이 매 프레임 정한다. */

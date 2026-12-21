@@ -22,7 +22,7 @@ import buildingFrames from '../assets/village/rowen/buildings.json';
 import props from '../assets/village/props.png?url';
 import frames from '../assets/village/frames.json';
 import { WalkArea } from './walkArea';
-import { addGroundImage, drawFieldArt, mapArtKey, preloadMapArt } from './mapArt';
+import { addGroundImage, drawFieldArt, hasCustomMapArt, mapArtKey, preloadMapArt } from './mapArt';
 import { drawInterior } from './interiorArt';
 import { mapObstacles, mapPolygon, type GameMap } from './maps';
 import { ROWEN_SHORTCUT_PROP } from './rowenShortcut';
@@ -81,8 +81,22 @@ export function preloadVillage(scene: Phaser.Scene, map: GameMap): void {
   }
   if (map.indoorThreshold && map.props.length) preloadFerryInterior(scene, map.props);
   if (perimeterPieces(map.id).length && !scene.textures.exists(PERIMETER_TEXTURE)) scene.load.image(PERIMETER_TEXTURE, perimeter);
-  for (const [key, url] of [['village-ground', ground], ['village-buildings', buildings], ['village-props', props]]) {
-    if (!scene.textures.exists(key)) scene.load.image(key, url);
+  // 전용 바닥·실내 맵에서는 로웬 기본 바닥(30MB VRAM)과 쓰지 않는 건물 시트를 올리지 않고, 남아 있으면 해제한다.
+  const needsVillageGround = !map.interior && !hasCustomMapArt(map);
+  if (needsVillageGround) {
+    if (!scene.textures.exists('village-ground')) scene.load.image('village-ground', ground);
+  } else if (scene.textures.exists('village-ground')) {
+    scene.textures.remove('village-ground');
+  }
+  const needsVillageBuildings = !map.interior && map.buildings.length > 0;
+  if (needsVillageBuildings) {
+    if (!scene.textures.exists('village-buildings')) scene.load.image('village-buildings', buildings);
+  } else if (scene.textures.exists('village-buildings')) {
+    scene.textures.remove('village-buildings');
+  }
+  const needsVillageProps = !map.interior && map.props.some(p => !p.texture);
+  if (needsVillageProps && !scene.textures.exists('village-props')) {
+    scene.load.image('village-props', props);
   }
 }
 

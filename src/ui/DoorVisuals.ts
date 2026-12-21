@@ -70,20 +70,30 @@ export class DoorVisuals {
       .setName('interact-badge-bg');
   }
 
-  /** 실내 문턱의 은은한 출구 빛과 야외 건물 문 앞 강조를 매 프레임 부드럽게 갱신한다. */
+  private lastFloorKey = '';
+
+  /** 실내 문턱의 은은한 출구 빛과 야외 건물 문 앞 강조를 갱신한다(약 20fps 양자화로 과도한 재그리기 방지). */
   updateFloor(time: number, activeDoor?: { x: number; y: number; leaving: boolean }): void {
     const g = this.floorGlow;
+    const tick = Math.floor(time / 50);
     if (this.indoorDoor) {
       const active = !!activeDoor?.leaving;
       this.indoorActive = active;
+      const key = `in:${active ? 1 : 0}:${tick}`;
+      if (key === this.lastFloorKey) return;
+      this.lastFloorKey = key;
       this.drawIndoorThreshold(g, this.indoorDoor.x, this.indoorDoor.y, time, active);
       return;
     }
     if (activeDoor && !activeDoor.leaving) {
+      const key = `out:${Math.round(activeDoor.x)},${Math.round(activeDoor.y)}:${tick}`;
+      if (key === this.lastFloorKey) return;
+      this.lastFloorKey = key;
       this.outdoorSpot = { x: activeDoor.x, y: activeDoor.y };
       this.drawOutdoorThreshold(g, activeDoor.x, activeDoor.y, time);
     } else if (this.outdoorSpot) {
       this.outdoorSpot = undefined;
+      this.lastFloorKey = '';
       g.clear();
     }
   }

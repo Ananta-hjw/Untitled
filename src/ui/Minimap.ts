@@ -12,7 +12,7 @@ const RES = 2;
 /** 미니맵 반지름에 담기는 월드 거리 */
 const VIEW_RADIUS = 720;
 /** 다시 그리는 간격(실제 시간 ms). 매 프레임 그리지 않아 휴대폰 부담을 줄인다. */
-const REDRAW_MS = 100;
+const REDRAW_MS = 150;
 const KEY = 'minimap-canvas';
 
 export interface MinimapDot { x: number; y: number; marker?: QuestMarker }
@@ -27,6 +27,8 @@ export class Minimap {
   private readonly image: Phaser.GameObjects.Image;
   private readonly title: Phaser.GameObjects.Text;
   private elapsed = REDRAW_MS;
+  private drawnOnce = false;
+  private lastSignature = '';
   private readonly preview: MapPreview;
   private readonly scale = (SIZE / 2) / VIEW_RADIUS;
 
@@ -57,12 +59,29 @@ export class Minimap {
     return this.title.y + 20;
   }
 
-  /** collect는 다시 그릴 때만 부른다 (매 프레임 배열을 만들지 않게). */
-  update(realDelta: number, player: { x: number; y: number }, collect: () => { npcs: MinimapDot[]; enemies: MinimapDot[]; glows?: MinimapDot[] }): void {
+  /** collect는 다시 그릴 때만 부른다 (매 프레임 배열을 만들지 않게). 변화가 없으면 GPU 업로드를 건너뛴다. */
+  update(realDelta: number, player: { x: number; y: number }, collect: () => { npcs: MinimapDot[]; enemies: MinimapDot[]; glows?: MinimapDot[] }, paused = false): void {
+    if (paused && this.drawnOnce) return;
     this.elapsed += realDelta;
     if (this.elapsed < REDRAW_MS) return;
     this.elapsed = 0;
     const { npcs, enemies, glows = [] } = collect();
+    let sig = `${Math.round(player.x * 0.5)},${Math.round(player.y * 0.5)}|${npcs.length}|${enemies.length}|${glows.length}`;
+    for (let i = 0; i < npcs.length; i++) {
+      const n = npcs[i];
+      sig += `;${Math.round(n.x * 0.25)},${Math.round(n.y * 0.25)},${n.marker ?? ''}`;
+    }
+    for (let i = 0; i < enemies.length; i++) {
+      const e = enemies[i];
+      sig += `:${Math.round(e.x * 0.25)},${Math.round(e.y * 0.25)}`;
+    }
+    for (let i = 0; i < glows.length; i++) {
+      const g = glows[i];
+      sig += `#${Math.round(g.x * 0.25)},${Math.round(g.y * 0.25)}`;
+    }
+    if (this.drawnOnce && sig === this.lastSignature) return;
+    this.lastSignature = sig;
+    this.drawnOnce = true;
     this.draw(player, npcs, enemies, glows);
   }
 
