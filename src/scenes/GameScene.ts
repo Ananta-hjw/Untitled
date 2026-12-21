@@ -107,7 +107,7 @@ import { ActionButton } from '../ui/ActionButton';
 import { actionIcon, type ActionIcon } from '../ui/actionIcons';
 import { VirtualJoystick } from '../ui/VirtualJoystick';
 import { HERO_SPRITE_HEIGHT, HeroSprite, preloadHeroSprite } from '../entities/HeroSprite';
-import { attackVector, dodgeFacingFor, insideAttackLane, insideMeleeArc, movementFacing, strikePoseStart, type AttackFacing, type Facing } from '../entities/heroFrames';
+import { attackVector, dodgeFacingFor, insideAttackLane, insideMeleeArc, insideSpinCleave, movementFacing, strikePoseStart, type AttackFacing, type Facing } from '../entities/heroFrames';
 import { createPlaceholderArt } from '../world/placeholderArt';
 import type { WalkArea } from '../world/walkArea';
 import { NavGrid } from '../world/navGrid';
@@ -3172,9 +3172,16 @@ export class GameScene extends Phaser.Scene {
       }
       if ((trace.stage === 2 || trace.counter) && !trace.coneShown) {
         trace.coneShown = true;
-        this.impacts.thrustCone(current.tip.x, current.tip.y, trace.direction.x, trace.direction.y * VERTICAL_SPEED_RATIO,
-          trace.counter ? 0x8ee4ff : absorbColor ?? (this.resonating ? 0xffe066 : 0xffbe6b), time);
-        this.impacts.dust(player.x - trace.direction.x * 22, player.y, 7, time, 48);
+        const fxColor = trace.counter ? 0x8ee4ff : absorbColor ?? (this.resonating ? 0xffe066 : 0xffbe6b);
+        if (trace.counter) {
+          this.impacts.thrustCone(current.tip.x, current.tip.y, trace.direction.x, trace.direction.y * VERTICAL_SPEED_RATIO, fxColor, time);
+          this.impacts.dust(player.x - trace.direction.x * 22, player.y, 7, time, 48);
+        } else {
+          // 3타 돌진 회전 대베기: 전방·양옆으로 터지는 회전 불꽃과 원형 흙먼지!
+          this.impacts.slashMistSparks(arcOrigin.x + trace.direction.x * 92, arcOrigin.y + trace.direction.y * VERTICAL_SPEED_RATIO * 52, trace.direction.x, trace.direction.y * VERTICAL_SPEED_RATIO, fxColor, 10 + absorbTier, time);
+          this.impacts.slashMistSparks(arcOrigin.x - trace.direction.y * 74, arcOrigin.y + trace.direction.x * 36, -trace.direction.y, trace.direction.x * VERTICAL_SPEED_RATIO, fxColor, 6, time);
+          this.impacts.dust(player.x, player.y, 9, time, 62);
+        }
       }
     }
 
@@ -3222,16 +3229,17 @@ export class GameScene extends Phaser.Scene {
       const bodyRadius = Math.min(52, Math.max(18, bounds.width * 0.34));
       const facing = rig.activeAttackFacing;
       const isSide = facing === 'left' || facing === 'right';
-      // 8방향 공통 근접 지면 사거리: 시각 검기·전투 범위 가이드와 정확히 일치시켜
-      // 저신장 몬스터(슬라임·늑대)나 초근접 밀착 보스가 칼날 위아래로 빠지며 헛치는 문제를 없앤다.
+      const isSpinFinisher = trace.stage === 2 && !trace.counter;
       const baseReach = isSide
-        ? (trace.stage === 2 ? 185 : trace.stage === 1 ? 152 : 148)
-        : (PLAYER.frontReach[trace.stage] + (trace.stage === 2 ? 18 : 14));
+        ? (trace.stage === 2 ? 185 : trace.stage === 1 ? 156 : 148)
+        : (PLAYER.frontReach[trace.stage] + (trace.stage === 2 ? 20 : 16));
       const scaledReach = baseReach * reach;
-      const arcHit = insideMeleeArc(
-        c.x - player.x, c.y - player.y, trace.direction,
-        scaledReach, PLAYER.attackLane + 14, bodyRadius, VERTICAL_SPEED_RATIO,
-      );
+      const arcHit = isSpinFinisher
+        ? insideSpinCleave(c.x - player.x, c.y - player.y, trace.direction, 162 * reach, bodyRadius, VERTICAL_SPEED_RATIO)
+        : insideMeleeArc(
+          c.x - player.x, c.y - player.y, trace.direction,
+          scaledReach, PLAYER.attackLane + (trace.stage === 1 ? 22 : 14), bodyRadius, VERTICAL_SPEED_RATIO,
+        );
       const laneBladeHit = insideAttackLane(
         c.x - player.x, c.y - player.y, trace.direction,
         PLAYER.attackLane + bodyRadius * 0.5, VERTICAL_SPEED_RATIO,

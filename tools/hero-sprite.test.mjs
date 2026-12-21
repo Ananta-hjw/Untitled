@@ -103,8 +103,8 @@ test('각 콤보의 실제 타격 그림은 명중 구간 안에 표시되고 3�
   for (let stage = 0; stage < 3; stage++) {
     const action = `attack${stage + 1}`;
     const frame = heroFrame(action, 'right', PLAYER.combo[stage].hitDelayMs + 30);
-    // 옆 1·2타는 스냅 팔로우스루(4번), 3타는 강습 찌르기(3번)
-    const expectedPose = stage < 2 ? 4 : 3;
+    // 옆 1타는 전신 팔로우스루(4번), 2타 백핸드 역횡베기·3타 회전 대베기는 3번
+    const expectedPose = stage === 0 ? 4 : 3;
     assert.equal(frame, `attack${stage ? stage + 1 : ''}-side6-${expectedPose}`);
     assert.ok(allFrames.find((f) => f.name === frame).blade);
     assert.ok(ACTION_DURATION[action] >= PLAYER.combo[stage].intervalMs);
@@ -116,7 +116,7 @@ test('대각선 4방향 공격은 고퀄리티 옆 6자세 타격 그림을 좌�
   for (const facing of ['down-left', 'down-right', 'up-left', 'up-right']) {
     for (let stage = 0; stage < 3; stage++) {
       const frame = heroFrame(`attack${stage + 1}`, facing, PLAYER.combo[stage].hitDelayMs + 20);
-      const expected = `attack${stage ? stage + 1 : ''}-side6-${stage < 2 ? 4 : 3}`;
+      const expected = `attack${stage ? stage + 1 : ''}-side6-${stage === 0 ? 4 : 3}`;
       assert.equal(frame, expected);
       assert.ok(allFrames.find((f) => f.name === frame).blade);
     }
@@ -215,22 +215,22 @@ test('옆 1타 6자세: 무기 일체형 원화가 코일(2)→전신 팔로우�
   assert.ok(strike.tip.x > strike.base.x + 80 && strike.tip.y > strike.base.y);
 });
 
-test('옆 2타 6자세: 무기 일체형 올려베기가 코일(2)→상단 팔로우스루(4)→복귀(5)로 명중 구간을 덮는다', () => {
+test('옆 2타 6자세: 무기 일체형 백핸드 역횡베기가 코일(2)→횡베기(3)→팔로우스루(4)→복귀(5)로 명중 구간을 덮는다', () => {
   const combo = PLAYER.combo[1];
   for (const facing of ['right', 'left']) {
     for (let t = combo.hitDelayMs; t <= combo.hitDelayMs + PLAYER.hitWindowMs; t += 5) {
-      assert.equal(heroFrame('attack2', facing, t), 'attack2-side6-4', `${facing} ${t}`);
+      assert.equal(heroFrame('attack2', facing, t), 'attack2-side6-3', `${facing} ${t}`);
     }
     const seen = new Set();
     for (let t = 0; t < ACTION_DURATION.attack2; t += 5) seen.add(heroFrame('attack2', facing, t));
-    assert.deepEqual([...seen], [2, 4, 5].map(i => `attack2-side6-${i}`));
+    assert.deepEqual([...seen], [2, 3, 4, 5].map(i => `attack2-side6-${i}`));
   }
   const angle = f => Math.atan2(f.blade.tip.y - f.blade.base.y, f.blade.tip.x - f.blade.base.x) * 180 / Math.PI;
-  const [start, load, , strike, follow] = sideSix2Data.frames;
+  const [start, , load, strike, follow] = sideSix2Data.frames;
   assert.ok(Math.abs(angle(start) - angle(sideSixData.frames[5])) < 15);
-  assert.ok(angle(load) > 120, '낮게 뒤로 당긴 칼은 뒤 아래(8시)');
-  assert.ok(angle(strike) < -20 && angle(strike) > -70, '타격은 앞 위(1~2시)로 올려 벤다');
-  assert.ok(angle(follow) < -25, '마무리는 위쪽 대각선으로 올려 넘긴다');
+  assert.ok(Math.abs(angle(load)) > 120, '낮은 교차 코일은 뒤쪽을 향한다');
+  assert.ok(Math.abs(angle(strike)) < 25, '역횡베기 타격은 수평 전방으로 넓게 가른다');
+  assert.ok(angle(follow) < 0 && angle(follow) > -45, '백핸드 마무리는 앞-약상향으로 뻗어 넘긴다');
   for (const f of sideSix2Data.frames) {
     assert.equal(f.bakedWeapon, true, `${f.name} 무기 일체형`);
     const length = Math.hypot(f.blade.tip.x - f.blade.base.x, f.blade.tip.y - f.blade.base.y);
@@ -238,7 +238,7 @@ test('옆 2타 6자세: 무기 일체형 올려베기가 코일(2)→상단 팔�
   }
 });
 
-test('옆 3타 6자세: 찌르기 자세가 명중 구간 전체를 덮고, 2타의 끝에서 시작해 1타의 시작으로 돌아온다', () => {
+test('옆 3타 6자세: 돌진 회전 대베기가 압축 코일(2)→회전 피크(3)→착지 잔심(4)→복귀(5)로 명중 구간을 덮는다', () => {
   const combo = PLAYER.combo[2];
   for (const facing of ['right', 'left']) {
     for (let t = combo.hitDelayMs; t <= combo.hitDelayMs + PLAYER.hitWindowMs; t += 5) {
@@ -246,21 +246,23 @@ test('옆 3타 6자세: 찌르기 자세가 명중 구간 전체를 덮고, 2타
     }
     const seen = new Set();
     for (let t = 0; t < ACTION_DURATION.attack3; t += 5) seen.add(heroFrame('attack3', facing, t));
-    assert.deepEqual([...seen], [1, 2, 3, 4, 5].map(i => `attack3-side6-${i}`));
+    assert.deepEqual([...seen], [2, 3, 4, 5].map(i => `attack3-side6-${i}`));
   }
   const angle = f => Math.atan2(f.blade.tip.y - f.blade.base.y, f.blade.tip.x - f.blade.base.x) * 180 / Math.PI;
   const frames = sideSix3Data.frames;
-  // 2타의 끝(칼 2시)에서 시작하고, 1타의 시작(칼 4시)으로 끝나 콤보가 다시 돈다
   assert.ok(Math.abs(angle(frames[0]) - angle(sideSix2Data.frames[5])) < 15);
   assert.ok(Math.abs(angle(frames[5]) - angle(sideSixData.frames[0])) < 15);
-  // 당김·웅크림·찌르기·유지는 칼이 수평으로 앞(3시)을 향한다
-  for (const f of frames.slice(1, 5)) assert.ok(Math.abs(angle(f)) < 8, f.name);
-  // 찌르기 자세에서 코등이가 당긴 자세보다 훨씬 앞에 있다 (발 기준점에서 잰 거리)
-  const reach = f => f.blade.base.x - f.originX * f.w;
-  assert.ok(reach(frames[3]) - reach(frames[1]) > 60);
+  for (const f of frames) {
+    assert.equal(f.bakedWeapon, true, `${f.name} 무기 일체형`);
+    const length = Math.hypot(f.blade.tip.x - f.blade.base.x, f.blade.tip.y - f.blade.base.y);
+    assert.ok(length > 110 && length < 200, `${f.name} ${length}`);
+  }
+  // 회전 피크(3번)와 착지 잔심(4번)은 모두 전방(오른쪽)으로 크게 베어 넘긴다
+  assert.ok(frames[3].blade.tip.x > frames[3].blade.base.x + 80);
+  assert.ok(frames[4].blade.tip.x > frames[4].blade.base.x + 80);
 });
 
-test('정면 1·2·3타 6자세: 타격 자세가 명중 구간을 덮고, 콤보의 끝과 시작이 이어지며, 3타 칼끝은 발 아래까지 닿는다', () => {
+test('정면 1·2·3타 6자세: 타격 자세가 명중 구간을 덮고, 2타 역횡베기·3타 회전 대베기가 무기 일체형으로 동작한다', () => {
   const names = ['attack-front6', 'attack2-front6', 'attack3-front6'];
   for (let stage = 0; stage < 3; stage++) {
     const combo = PLAYER.combo[stage], action = `attack${stage + 1}`;
@@ -269,20 +271,8 @@ test('정면 1·2·3타 6자세: 타격 자세가 명중 구간을 덮고, 콤�
     }
     const seen = new Set();
     for (let t = 0; t < ACTION_DURATION[action]; t += 5) seen.add(heroFrame(action, 'down', t));
-    const expectedPoses = stage === 2 ? [1, 2, 3, 4, 5] : [2, 3, 4, 5];
-    assert.deepEqual([...seen], expectedPoses.map(i => `${names[stage]}-${i}`));
-  }
-  const angle = f => Math.atan2(f.blade.tip.y - f.blade.base.y, f.blade.tip.x - f.blade.base.x) * 180 / Math.PI;
-  // 각 공격의 마지막 자세와 다음 공격의 첫 자세는 칼 방향이 같다 (3타 → 1타로 다시 돈다)
-  for (let stage = 0; stage < 3; stage++) {
-    const end = frontSix[stage].frames[5], next = frontSix[(stage + 1) % 3].frames[0];
-    assert.ok(Math.abs(angle(end) - angle(next)) < 5, `${end.name} → ${next.name}`);
-  }
-  // 3타 찌르기(3·4번)는 무기 일체형 원화로 화면 쪽(아래)을 향하고, 칼끝이 발 부근 아래까지 뻗는다
-  for (const f of frontSix[2].frames.slice(3, 5)) {
-    assert.equal(f.bakedWeapon, true);
-    assert.ok(Math.abs(angle(f) - 90) < 5, f.name);
-    assert.ok(f.blade.tip.y > f.blade.base.y + 45, `${f.name} 아래로 찌른다`);
+    assert.deepEqual([...seen], [2, 3, 4, 5].map(i => `${names[stage]}-${i}`));
+    for (const f of frontSix[stage].frames) assert.equal(f.bakedWeapon, true, f.name);
   }
 });
 

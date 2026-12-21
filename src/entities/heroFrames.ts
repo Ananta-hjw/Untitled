@@ -59,30 +59,29 @@ const POSE_STARTS = {
 };
 
 /**
- * 나인솔즈·할로우나이트식 핵심 키프레임 스냅 + 단일 60fps 브러시 검기 구조:
- * - 1·2타(측면): 어정쩡한 중간 모핑과 이중 스미어 충돌을 없애고,
- *   입력 즉시 코일 예비(2) → 타격 순간 전신 팔로우스루(4) + 60fps 검기 일체화 → 복귀(5)로 날카롭게 끊어 친다.
- * - 1·2타(정면·뒷면): 코일(2) → 타격(3) → 잔심(4) → 복귀(5)로 무게감 있게 이어진다.
- * - 3타(강습 찌르기): 당김(1) → 깊은 웅크림(2) → 폭발적 찌르기(3) → 잔심(4) → 복귀(5).
+ * 추천안 A — 하데스·나인솔즈식 3연격 (내려베기 → 백핸드 역횡베기 → 돌진 300° 회전 대베기):
+ * - 1타: 높은 코일(2) → 전신 대각선 내려베기 팔로우스루(4) → 복귀(5)
+ * - 2타: 낮은 교차 코일(2) → 고속 백핸드 역횡베기(3→4) → 복귀(5)
+ * - 3타: 초저자세 압축 코일(2) → 360° 회전 대베기 피크(3) → 낮은 착지 잔심(4) → 복귀(5)
  */
 const SIDE_SIX = {
   attack1: { frame: 'attack-side6', starts: [0, 110, 268], poses: [2, 4, 5], strikeAt: 110 },
-  attack2: { frame: 'attack2-side6', starts: [0, 98, 250], poses: [2, 4, 5], strikeAt: 98 },
-  attack3: { frame: 'attack3-side6', starts: [0, 48, 166, 244, 336], poses: [1, 2, 3, 4, 5], strikeAt: 166 },
+  attack2: { frame: 'attack2-side6', starts: [0, 98, 156, 250], poses: [2, 3, 4, 5], strikeAt: 98 },
+  attack3: { frame: 'attack3-side6', starts: [0, 166, 234, 336], poses: [2, 3, 4, 5], strikeAt: 166 },
 } as const;
 
-/** 정면 6자세: 코일 → 타격 → 잔심 → 복귀. */
+/** 정면 6자세: 1타 내려베기 · 2타 백핸드 역횡베기 · 3타 돌진 회전 대베기. */
 const FRONT_SIX = {
   attack1: { frame: 'attack-front6', starts: [0, 110, 174, 268], poses: [2, 3, 4, 5], strikeAt: 110 },
-  attack2: { frame: 'attack2-front6', starts: [0, 98, 162, 250], poses: [2, 3, 4, 5], strikeAt: 98 },
-  attack3: { frame: 'attack3-front6', starts: [0, 48, 166, 244, 336], poses: [1, 2, 3, 4, 5], strikeAt: 166 },
+  attack2: { frame: 'attack2-front6', starts: [0, 98, 156, 250], poses: [2, 3, 4, 5], strikeAt: 98 },
+  attack3: { frame: 'attack3-front6', starts: [0, 166, 234, 336], poses: [2, 3, 4, 5], strikeAt: 166 },
 } as const;
 
-/** 위쪽은 타격 시각을 공유하고 1·2타의 복귀 자세를 다음 입력 가능 시각 전에 보여 준다. */
+/** 뒷면 6자세: 타격 시각을 옆·정면과 공유하고 1·2타 복귀 자세를 다음 입력 전에 보여 준다. */
 const BACK_SIX = {
   attack1: { frame: 'attack-back6', starts: [0, 110, 174, 248], poses: [2, 3, 4, 5], strikeAt: 110 },
-  attack2: { frame: 'attack2-back6', starts: [0, 98, 162, 232], poses: [2, 3, 4, 5], strikeAt: 98 },
-  attack3: { frame: 'attack3-back6', starts: [0, 48, 166, 244, 336], poses: [1, 2, 3, 4, 5], strikeAt: 166 },
+  attack2: { frame: 'attack2-back6', starts: [0, 98, 156, 232], poses: [2, 3, 4, 5], strikeAt: 98 },
+  attack3: { frame: 'attack3-back6', starts: [0, 166, 234, 336], poses: [2, 3, 4, 5], strikeAt: 166 },
 } as const;
 
 // Share the actual body and sword pose across each seam, including the loop back to 1.
@@ -202,6 +201,30 @@ export function insideMeleeArc(
   if (perp > effHalf) return false;
   const effReach = reach + bodyRadius * 0.65;
   return Math.hypot(Math.max(0, forward), perp * 0.7) <= effReach;
+}
+
+/**
+ * 3타 돌진 회전 대베기(약 290° 원형 일섬) 지면 판정:
+ * - 전방과 양옆, 근접 후측면까지 넓은 반경으로 휩쓸어 마무리 쾌감과 다수전 대응력을 높인다.
+ */
+export function insideSpinCleave(
+  dx: number,
+  dy: number,
+  direction: { x: number; y: number },
+  radius: number,
+  bodyRadius: number,
+  verticalRatio: number,
+): boolean {
+  const gx = dx, gy = dy / verticalRatio;
+  const dist = Math.hypot(gx, gy);
+  const effRadius = radius + bodyRadius * 0.65;
+  if (dist > effRadius) return false;
+  // 초근접(반경 62% 안쪽)은 360° 전부 적중, 외곽에서는 정후방 사각지대(약 70°)만 제외한다.
+  if (dist <= effRadius * 0.52) return true;
+  const dirLen = Math.hypot(direction.x, direction.y);
+  if (dirLen === 0) return true;
+  const dot = (gx * (direction.x / dirLen) + gy * (direction.y / dirLen)) / dist;
+  return dot >= -0.64; // cos(130°) ≈ -0.64 -> 전방 기준 ±130°~±145° 대호
 }
 
 export function runFrame(facing: Facing, elapsedMs: number): string {

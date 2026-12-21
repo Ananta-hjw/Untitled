@@ -171,10 +171,12 @@ export class CombatEffects {
     effect.inkGraphic.clear().setAlpha(alpha);
     effect.graphic.clear().setAlpha(alpha);
     const age = Math.max(0, time - effect.startedAt);
-    if (effect.stage === 2) {
+    const totalLife = Math.max(110, (effect.activeUntil - effect.startedAt) + ATTACK_FADE_MS);
+    if (effect.stage === 2 && effect.style === 'counter') {
       this.renderThrust(effect.inkGraphic, effect.graphic, displayed, effect.thrustReach, effect.style, effect.weapon, age, effect.absorbTier, effect.absorbColor);
+    } else if (effect.stage === 2 && effect.origin && effect.direction) {
+      this.renderSpinCleave(effect.inkGraphic, effect.graphic, effect.origin, effect.direction, effect.style, effect.weapon, age, totalLife, effect.absorbTier, effect.absorbColor);
     } else if (effect.origin && effect.direction) {
-      const totalLife = Math.max(100, (effect.activeUntil - effect.startedAt) + ATTACK_FADE_MS);
       this.renderMistArc(effect.inkGraphic, effect.graphic, effect.origin, effect.direction, effect.stage, effect.style, effect.weapon, age, totalLife, effect.absorbTier, effect.absorbColor);
     } else {
       // Keep the bright end on the blade while gradually revealing the path behind it.
@@ -225,23 +227,25 @@ export class CombatEffects {
     const centerAngle = Math.atan2(direction.y * VERTICAL_SPEED_RATIO, direction.x);
     const sweepSign = stage === 1 ? -1 : 1;
     const isSpecial = style === 'riposte' || style === 'dash' || style === 'counter';
-    const span = isSpecial ? 3.12 : stage === 1 ? 2.95 : 2.75;
-    const unfold = Math.min(1, age / SWING_REVEAL_MS);
-    const tear = Math.max(0, Math.min(1, (age - 30) / Math.max(70, totalLife - 30)));
-    // 나인솔즈·엔더릴리즈식 초고속 60fps 붓결 스미어: 34ms 만에 예비→잔심 칼끝까지 단숨에 쓸고 지나간 뒤 꼬리가 예리하게 걷힌다
-    const headFrac = 0.22 + 0.78 * (1 - (1 - unfold) ** 2.8);
+    const isBackhand = stage === 1;
+    const span = isSpecial ? 3.18 : isBackhand ? 3.22 : 2.75;
+    const revealMs = isBackhand ? 30 : SWING_REVEAL_MS;
+    const unfold = Math.min(1, age / revealMs);
+    const tear = Math.max(0, Math.min(1, (age - 28) / Math.max(70, totalLife - 28)));
+    // 나인솔즈·하데스식 초고속 60fps 붓결 스미어: 1타 사선 내려베기와 2타 넓은 수평 역횡베기가 X자로 교차한다
+    const headFrac = 0.24 + 0.76 * (1 - (1 - unfold) ** 2.9);
     const tailFrac = Math.min(headFrac - 0.12, tear * tear * 0.90);
     if (headFrac <= tailFrac) return;
 
-    // 1타는 위→아래로 크게 떨어지는 사선 내려베기, 2타는 아래→위로 치켜 올리는 사선 올려베기로 원화 칼끝과 일치시킨다.
+    // 1타: 위→아래 사선 내려베기 / 2타: 지면과 나란하게 넓게 가르는 백핸드 역횡베기(납작한 수평 원근 타원!)
     const horizontalBias = Math.abs(direction.x);
-    const tilt = (stage === 1 ? 0.24 : -0.22) * horizontalBias * (direction.x < 0 ? -1 : 1);
+    const tilt = (isBackhand ? 0.08 : -0.24) * horizontalBias * (direction.x < 0 ? -1 : 1);
     const cosTilt = Math.cos(tilt), sinTilt = Math.sin(tilt);
 
-    const radius = (isSpecial ? 124 : stage === 1 ? 114 : 108) * (1 + absorbTier * 0.045);
-    const ySquash = 0.76 + 0.06 * (1 - horizontalBias);
-    const cx = origin.x + direction.x * 16;
-    const cy = origin.y + direction.y * VERTICAL_SPEED_RATIO * 10 + 8;
+    const radius = (isSpecial ? 124 : isBackhand ? 124 : 108) * (1 + absorbTier * 0.045);
+    const ySquash = isBackhand ? (0.46 + 0.14 * (1 - horizontalBias)) : (0.76 + 0.06 * (1 - horizontalBias));
+    const cx = origin.x + direction.x * (isBackhand ? 20 : 16);
+    const cy = origin.y + direction.y * VERTICAL_SPEED_RATIO * 10 + (isBackhand ? 14 : 8);
     const startAng = centerAngle - sweepSign * span * 0.56;
     const segs = 28;
 
@@ -284,12 +288,13 @@ export class CombatEffects {
     // 0) NORMAL 블렌드 대담한 수묵·음영 초승달 바탕 (낮·설원에서도 궤적이 선명하고 입체적으로 떠오른다)
     const inkFade = Math.max(0, 1 - tear * 0.85);
     const flashBoost = age < 44 ? 1 + 0.32 * (1 - age / 44) : 1;
-    drawCrescent(ink, 34 * p.widthScale, 2, p.ink, 0.34 * inkFade, 0.76);
+    const backhandBoost = isBackhand ? 1.12 : 1;
+    drawCrescent(ink, 34 * p.widthScale * backhandBoost, 2, p.ink, 0.34 * inkFade, 0.76);
 
     // 1) ADD 블렌드 3중 초승달 브러시 스미어: 넓은 유체 검기 → 백은 강철 면 → 면도날 백열 외곽선
-    drawCrescent(g, 38 * p.widthScale, 3, p.outer, Math.min(0.85, p.outerAlpha * 1.08 * flashBoost), 0.76);
-    drawCrescent(g, 20 * p.widthScale, 5.5, p.inner, Math.min(0.96, p.innerAlpha * 1.05 * flashBoost), 0.82);
-    drawCrescent(g, 5.2 * p.widthScale, 7.5, p.core, Math.min(1, 0.94 * flashBoost), 0.88);
+    drawCrescent(g, 38 * p.widthScale * backhandBoost, 3, p.outer, Math.min(0.88, p.outerAlpha * 1.1 * flashBoost), 0.76);
+    drawCrescent(g, 20 * p.widthScale * backhandBoost, 5.5, p.inner, Math.min(0.96, p.innerAlpha * 1.06 * flashBoost), 0.82);
+    drawCrescent(g, 5.4 * p.widthScale * backhandBoost, 7.5, p.core, Math.min(1, 0.95 * flashBoost), 0.88);
 
     // 2) 외곽 공명 잔선 + 안쪽 바람결 선 2줄
     const rimAlpha = Math.max(0, (1 - tear) * 0.54);
@@ -356,7 +361,106 @@ export class CombatEffects {
     }
   }
 
-  /** 3타 관통 일섬: 먹선 외곽 창 + 3단 직선 광선 + 3중 풍압 고리(Shock Collar) + 전방 속도선. */
+  /**
+   * 3타 돌진 300° 회전 대베기(추천안 A):
+   * - 하데스·나인솔즈 스타일의 대담한 2중 원형 검기(주 회전호 295° + 후행 잔향호 180° + 원심 바람결)로
+   *   주인공 주위 전방·양옆을 한 번에 싹 쓸어버리는 마무리 타격감을 만든다.
+   */
+  private renderSpinCleave(
+    ink: Phaser.GameObjects.Graphics,
+    g: Phaser.GameObjects.Graphics,
+    origin: { x: number; y: number },
+    direction: { x: number; y: number },
+    style: TrailStyle,
+    weapon: WeaponId | null,
+    age: number,
+    totalLife: number,
+    absorbTier: number,
+    absorbColor?: number,
+  ): void {
+    const p = this.paletteOf(style, weapon, absorbTier, absorbColor);
+    const centerAngle = Math.atan2(direction.y * VERTICAL_SPEED_RATIO, direction.x);
+    const sweepSign = direction.x < 0 ? -1 : 1;
+    const span = 5.18; // ~297° 대회전 일섬!
+    const unfold = Math.min(1, age / 54);
+    const tear = Math.max(0, Math.min(1, (age - 44) / Math.max(85, totalLife - 44)));
+    const headFrac = 0.16 + 0.84 * (1 - (1 - unfold) ** 2.6);
+    const tailFrac = Math.min(headFrac - 0.14, tear * tear * 0.92);
+    if (headFrac <= tailFrac) return;
+
+    const radius = 140 * (1 + absorbTier * 0.05);
+    const ySquash = 0.56;
+    const cx = origin.x + direction.x * 10;
+    const cy = origin.y + direction.y * VERTICAL_SPEED_RATIO * 6 + 18;
+    // 등 뒤 측면에서 출발해 정면과 반대편 측면까지 몸을 한 바퀴 감아 돌며 베어 넘긴다
+    const startAng = centerAngle - sweepSign * (span * 0.58);
+    const segs = 38;
+
+    const pointAt = (frac: number, r: number) => {
+      const a = startAng + sweepSign * span * frac;
+      return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r * ySquash };
+    };
+
+    const drawRing = (
+      target: Phaser.GameObjects.Graphics,
+      maxWidth: number,
+      rOffset: number,
+      color: number,
+      alpha: number,
+      f0: number,
+      f1: number,
+      bellyBias = 0.78,
+    ) => {
+      if (f1 <= f0 + 0.02) return;
+      const outerPts: { x: number; y: number }[] = [];
+      const innerPts: { x: number; y: number }[] = [];
+      for (let i = 0; i <= segs; i++) {
+        const local = i / segs;
+        const frac = f0 + (f1 - f0) * local;
+        const taper = Math.sin(Math.PI * local) ** 0.48 * ((1 - bellyBias) + bellyBias * Math.pow(local, 0.72));
+        const w = maxWidth * taper;
+        outerPts.push(pointAt(frac, radius + rOffset));
+        innerPts.push(pointAt(frac, Math.max(20, radius + rOffset - w)));
+      }
+      target.fillStyle(color, alpha).beginPath();
+      target.moveTo(outerPts[0].x, outerPts[0].y);
+      for (let i = 1; i < outerPts.length; i++) target.lineTo(outerPts[i].x, outerPts[i].y);
+      for (let i = innerPts.length - 1; i >= 0; i--) target.lineTo(innerPts[i].x, innerPts[i].y);
+      target.closePath().fillPath();
+    };
+
+    const inkFade = Math.max(0, 1 - tear * 0.84);
+    const flashBoost = age < 56 ? 1 + 0.35 * (1 - age / 56) : 1;
+    // 0) 수묵 짙은 회전 바탕
+    drawRing(ink, 42 * p.widthScale, 2, p.ink, 0.38 * inkFade, tailFrac, headFrac, 0.78);
+    // 1) 주 대회전 검기 3단 레이어 (진홍/황금/속성 외곽 → 크림금색 → 백열 칼끝선)
+    drawRing(g, 46 * p.widthScale, 4, p.outer, Math.min(0.9, p.outerAlpha * 1.15 * flashBoost), tailFrac, headFrac, 0.78);
+    drawRing(g, 24 * p.widthScale, 7, p.inner, Math.min(0.98, p.innerAlpha * 1.1 * flashBoost), tailFrac, headFrac, 0.82);
+    drawRing(g, 6.2 * p.widthScale, 9, p.core, Math.min(1, 0.96 * flashBoost), tailFrac, headFrac, 0.88);
+
+    // 2) 안쪽 후행 2중 회전 리본 (회전 원심력과 두께감 극대화)
+    const echoTail = Math.max(0, tailFrac * 0.85);
+    const echoHead = Math.max(echoTail, headFrac - 0.14);
+    drawRing(g, 18 * p.widthScale, -18, p.inner, 0.56 * inkFade, echoTail, echoHead, 0.72);
+
+    // 3) 외곽 날카로운 바람 찢김선 2줄
+    const rimAlpha = Math.max(0, (1 - tear) * 0.64);
+    if (rimAlpha > 0.06) {
+      for (const [rOff, lw, aScale] of [[14, 1.8, 0.9], [-26, 1.3, 0.55]] as const) {
+        g.lineStyle(lw * Math.min(1.25, p.widthScale), p.core, rimAlpha * aScale).beginPath();
+        for (let i = 0; i <= segs; i++) {
+          const local = i / segs;
+          const frac = tailFrac + (headFrac - tailFrac) * local;
+          const pt = pointAt(frac, radius + rOff + 3 * Math.sin(Math.PI * local));
+          if (i === 0) g.moveTo(pt.x, pt.y);
+          else g.lineTo(pt.x, pt.y);
+        }
+        g.strokePath();
+      }
+    }
+  }
+
+  /** 반격 일섬 관통: 먹선 외곽 창 + 3단 직선 광선 + 3중 풍압 고리(Shock Collar) + 전방 속도선. */
   private renderThrust(
     ink: Phaser.GameObjects.Graphics,
     g: Phaser.GameObjects.Graphics,

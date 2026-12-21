@@ -4,131 +4,131 @@
       "name": "attack3-side6-0",
       "texture": "hero-academy-attack3-side6",
       "x": 6,
-      "y": 7,
-      "w": 294,
-      "h": 297,
-      "originX": 0.4032,
-      "originY": 0.9936,
+      "y": 6,
+      "w": 235,
+      "h": 299,
+      "originX": 0.4144,
+      "originY": 0.994,
       "scale": 1,
       "bakedWeapon": true,
       "blade": {
         "base": {
-          "x": 201.83,
-          "y": 171.35
+          "x": 72.82,
+          "y": 205.25
         },
         "tip": {
-          "x": 292.89,
-          "y": 83.61
+          "x": 233.97,
+          "y": 267.68
         }
       }
     },
     {
       "name": "attack3-side6-1",
       "texture": "hero-academy-attack3-side6",
-      "x": 306,
-      "y": 6,
-      "w": 274,
-      "h": 298,
-      "originX": 0.4032,
+      "x": 247,
+      "y": 22,
+      "w": 306,
+      "h": 283,
+      "originX": 0.6987,
       "originY": 0.9937,
       "scale": 1,
       "bakedWeapon": true,
       "blade": {
         "base": {
-          "x": 158.11,
-          "y": 162.53
+          "x": 147.37,
+          "y": 177.92
         },
         "tip": {
-          "x": 271.75,
-          "y": 161.51
+          "x": 0.17,
+          "y": 227.82
         }
       }
     },
     {
       "name": "attack3-side6-2",
       "texture": "hero-academy-attack3-side6",
-      "x": 586,
-      "y": 24,
-      "w": 283,
-      "h": 280,
-      "originX": 0.3787,
-      "originY": 0.9932,
+      "x": 559,
+      "y": 43,
+      "w": 324,
+      "h": 261,
+      "originX": 0.7042,
+      "originY": 0.9966,
       "scale": 1,
       "bakedWeapon": true,
       "blade": {
         "base": {
-          "x": 157.17,
-          "y": 148.36
+          "x": 149.4,
+          "y": 168.45
         },
         "tip": {
-          "x": 282.12,
-          "y": 144.5
+          "x": 0.03,
+          "y": 211.24
         }
       }
     },
     {
       "name": "attack3-side6-3",
       "texture": "hero-academy-attack3-side6",
-      "x": 875,
-      "y": 6,
-      "w": 417,
-      "h": 298,
-      "originX": 0.3597,
-      "originY": 0.9937,
+      "x": 889,
+      "y": 9,
+      "w": 385,
+      "h": 296,
+      "originX": 0.3238,
+      "originY": 0.9939,
       "scale": 1,
       "bakedWeapon": true,
       "blade": {
         "base": {
-          "x": 294.39,
-          "y": 152.77
+          "x": 257.85,
+          "y": 143.2
         },
         "tip": {
-          "x": 415.68,
-          "y": 151.12
+          "x": 384.14,
+          "y": 96.58
         }
       }
     },
     {
       "name": "attack3-side6-4",
       "texture": "hero-academy-attack3-side6",
-      "x": 1298,
-      "y": 13,
-      "w": 396,
-      "h": 292,
-      "originX": 0.3175,
-      "originY": 0.9903,
+      "x": 1280,
+      "y": 16,
+      "w": 388,
+      "h": 289,
+      "originX": 0.3272,
+      "originY": 0.9938,
       "scale": 1,
       "bakedWeapon": true,
       "blade": {
         "base": {
-          "x": 270.84,
-          "y": 147.67
+          "x": 234.83,
+          "y": 204.76
         },
         "tip": {
-          "x": 394.84,
-          "y": 147.12
+          "x": 384.76,
+          "y": 267.57
         }
       }
     },
     {
       "name": "attack3-side6-5",
       "texture": "hero-academy-attack3-side6",
-      "x": 1700,
+      "x": 1674,
       "y": 8,
-      "w": 264,
+      "w": 237,
       "h": 297,
-      "originX": 0.4355,
-      "originY": 0.9904,
+      "originX": 0.4164,
+      "originY": 0.994,
       "scale": 1,
       "bakedWeapon": true,
       "blade": {
         "base": {
-          "x": 156.74,
-          "y": 218.9
+          "x": 74.03,
+          "y": 203.21
         },
         "tip": {
-          "x": 264.19,
-          "y": 277.57
+          "x": 233.99,
+          "y": 264.58
         }
       }
     }
