@@ -130,3 +130,13 @@ test('건물 몸체 안으로는 걸어 들어갈 수 없다 (기단만이 아�
     }
   }
 });
+
+test('6장의 고친 지붕·기둥 조각은 겹쳐 놓을 건물 그림과 크기가 같다', () => {
+  const read = path => readFileSync(new URL(`../src/assets/${path}`, import.meta.url));
+  const { frames } = JSON.parse(read('village/rowen/buildings.json'));
+  for (const [building, file] of [['inn', 'inn-repaired-roof.png'], ['south-gate', 'south-gate-repaired-posts.png']]) {
+    const png = read(`chapter6/rowen-recovery/${file}`);
+    const { w, h } = frames.find(f => f.name === building);
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [w, h], file);
+  }
+});

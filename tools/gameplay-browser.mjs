@@ -9861,6 +9861,14 @@ test('6장 메인 1: 성읍 서문을 나서면 동쪽 개울가 언덕에 서�
     const cleared = !vista.visible;
     await restart('in-inn'); talk('rosetta');
     await restart('village');
+    // 고친 지붕·기둥 조각은 건물 그림과 자리·크기가 같고, 그 위에 그려진다.
+    const repaired = [['inn', 'rowen-inn-repaired-roof'], ['south-gate', 'rowen-gate-repaired-posts']].every(([frame, name]) => {
+      const list = s.children.list, patch = s.children.getByName(name);
+      const building = list.find(o => o.texture?.key === 'village-buildings' && o.frame.name === frame);
+      return patch && building && patch.texture.key === name && patch.x === building.x && patch.y === building.y && patch.depth === building.depth
+        && patch.displayWidth === building.displayWidth && Math.abs(patch.displayHeight - building.displayHeight) < 1
+        && list.indexOf(patch) > list.indexOf(building);
+    });
     const square = s.npcs.map(n => n.def.id).filter(id => !id.startsWith('guard')).sort();
     talk('ruan');
     await restart('in-smithy'); talk('doran');
@@ -9879,11 +9887,11 @@ test('6장 메인 1: 성읍 서문을 나서면 동쪽 개울가 언덕에 서�
     const done = s.quests['return-square'].status;
     const tracker = s.questTracker.text.text;
     __saves.removeItem('untitled-rpg.quests'); __saves.removeItem('untitled-rpg.rest');
-    return { hill, panorama, cleared, square, home, cooking, facing, done, next: /등불 상자와 첫 빛/.test(tracker) };
+    return { hill, panorama, cleared, repaired, square, home, cooking, facing, done, next: /등불 상자와 첫 빛/.test(tracker) };
   })()`, 120000);
   assert.deepEqual(result, {
     hill: { map: 'east-stream', rest: 'home', spot: true },
-    panorama: true, cleared: true,
+    panorama: true, cleared: true, repaired: true,
     square: ['ruan', 'teon', 'vernel'], home: ['serena'], cooking: true, facing: true, done: 'done', next: true,
   });
 });

@@ -1,18 +1,21 @@
 // 로웬 마을 (1장, 2장 시작): 습격 중 광장 출구 막기와 입장 문구, 북쪽 골목의 단서 그림, 남쪽 들판의 조사 물건 그림과
 // 나방 안내, 남문 안쪽 페른의 수레, 시온의 집 침대와 치유소 침대, 시아의 매듭 몸짓,
-// 6장 「등불 상자와 첫 빛」의 드나드는 사람. 축제와 습격 무리·수비병은 오프닝 감독·보스전과 엮여 있어 아직 GameScene에 있다.
+// 6장의 고친 여관 지붕·남문 기둥, 「등불 상자와 첫 빛」의 드나드는 사람. 축제와 습격 무리·수비병은 오프닝 감독·보스전과 엮여 있어 아직 GameScene에 있다.
 import brokenLanternUrl from '../../assets/village/alley-clues/broken-lantern.webp?url';
 import siaRibbonUrl from '../../assets/village/alley-clues/sia-hair-ribbon.webp?url';
 import fernCartDamagedUrl from '../../assets/village/rowen/fern-cart-damaged.webp?url';
 import fernCartRepairedUrl from '../../assets/village/rowen/fern-cart-repaired.webp?url';
+import innRepairedRoofUrl from '../../assets/chapter6/rowen-recovery/inn-repaired-roof.png?url';
+import gateRepairedPostsUrl from '../../assets/chapter6/rowen-recovery/south-gate-repaired-posts.png?url';
 import type Phaser from 'phaser';
 import { SIA_KNOT_SPOT, chapterNpcs, chapterPhase, hasDuskMoths } from '../../story/chapterOne';
-import { SERENA_AT_WELL, SERENA_HOME_PATH, lanternBoxStep } from '../../story/chapterSix';
+import { SERENA_AT_WELL, SERENA_HOME_PATH, chapterSixStarted, lanternBoxStep } from '../../story/chapterSix';
 import { FERN_CART, FERN_CART_FOOTPRINT, fernCartState, fernCartVisible, fernMothHunt } from '../../story/chapterTwo';
 import { CLINIC_BED_SPOT, HOME_BED_SPOT } from '../../story/restPoints';
 import { preloadChapterOneSpotArt } from '../chapterOneArt';
 import { MAPS } from '../maps';
 import { NPCS } from '../npcs';
+import { BUILDINGS, type BuildingFrame } from '../villageLayout';
 import type { StageDefinition } from './MapStage';
 
 /** 습격 중 광장에서는 바깥 사냥터로 나가지 못한다. 마을 북쪽(집들)으로는 갈 수 있다. */
@@ -78,6 +81,29 @@ export const FERN_CART_STAGE: StageDefinition = {
         image.setScale(FERN_CART.width / image.width);
       },
     };
+  },
+};
+
+/** 6장의 복구된 광장: 건물 그림과 같은 크기의 투명 조각(고친 자리만 그려져 있다) */
+const RECOVERY_PATCHES: readonly { readonly building: BuildingFrame; readonly key: string; readonly url: string }[] = [
+  { building: 'inn', key: 'rowen-inn-repaired-roof', url: innRepairedRoofUrl },
+  { building: 'south-gate', key: 'rowen-gate-repaired-posts', url: gateRepairedPostsUrl },
+];
+
+/** 6장부터 광장의 여관 지붕에 새 기와를, 남문에 새 나무 기둥을 건물 그림 위에 같은 자리·같은 배율로 겹친다. */
+export const ROWEN_RECOVERY: StageDefinition = {
+  id: 'rowen-recovery',
+  active: chapterSixStarted,
+  preload(scene) {
+    for (const { key, url } of RECOVERY_PATCHES) if (!scene.textures.exists(key)) scene.load.image(key, url);
+  },
+  create({ scene }) {
+    for (const { building, key } of RECOVERY_PATCHES) {
+      const at = BUILDINGS.find(b => b.frame === building)!;
+      const image = scene.add.image(at.x, at.y, key).setOrigin(.5, 1).setDepth(at.y).setName(key);
+      image.setScale(at.width / image.width);
+    }
+    return {};
   },
 };
 

@@ -149,6 +149,7 @@ const MOVED_STAGES = {
   'raid-north': null,
   'south-field-story': null,
   'fern-cart': null,
+  'rowen-recovery': null,
   'home-bed': null,
   'clinic-bed': null,
   'east-pass-gate': null,

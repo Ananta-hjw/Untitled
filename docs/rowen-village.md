@@ -32,6 +32,8 @@
 
 게임은 `tools/build_rowen_assets.py`가 두 건물 시트에서 잘라 줄인 `buildings.webp`(+ `buildings.json`)를 쓴다. 시온 집 뒤편의 오래된 첫 우물은 별도 소품(`first-well.webp`)으로 북쪽 마을에 배치한다. 건물 벽의 바닥 영역은 `src/world/villageLayout.ts`에 건물마다 따로 적었고, 남쪽 입구는 초소와 수레를 막고 아치 기둥 사이만 열어 둔다. 지면(`ground.png`)은 그대로이며 예전 집 그림 `home.png`는 더 이상 쓰지 않는다.
 
+6장부터 광장에는 습격 뒤 고친 자리가 보인다. `src/assets/chapter6/rowen-recovery/`의 새 여관 지붕 기와와 새 남문 기둥(건물 그림과 같은 크기의 투명 조각)을 `ROWEN_RECOVERY` 연출(`src/world/stages/rowen.ts`)이 건물 위에 겹쳐 그린다.
+
 ## 외곽과 출입구
 
 마을 북쪽과 광장의 좌우에 낮은 돌담을 연속 배치한다. 주거지의 북단과 광장의 남단도 담으로 닫고, 두 맵 사이의 마을 안길은 열어 둔다. 서문(서쪽 숲길)과 동문(동쪽 개울가)에는 등불·깃발 문기둥을 놓고, 남문(남쪽 들판)은 기존 초소·수레에 돌담을 연결한다. 출구 외의 담과 문기둥은 충돌하며, 출구 안내와 맵 연결은 그대로 유지한다. 동쪽 개울가 너머 `동쪽 고갯길` 출구는 2장 `떠날 채비`를 마칠 때까지 시온의 대사로 막아 둔다(`eastPassOpen`). 배치·충돌 기준은 `src/world/villagePerimeter.ts`다.

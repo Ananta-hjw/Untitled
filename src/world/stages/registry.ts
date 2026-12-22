@@ -23,7 +23,7 @@ import { BACKWOOD_STAGE } from './pondBackwood';
 import { GARDEN_SKILLS, POND_STAGE } from './pondVillage';
 import { SWAMP_MAW_ART } from './reedSwamp';
 import { RIVER_ROAD_PILGRIMS } from './riverRoad';
-import { CLINIC_BED, FERN_CART_STAGE, FIRST_WELL_STAGE, HOME_BED, LANTERN_BOX_PEOPLE, RAID_GATE, RAID_NORTH, SIA_KNOT, SOUTH_FIELD_STORY } from './rowen';
+import { CLINIC_BED, FERN_CART_STAGE, FIRST_WELL_STAGE, HOME_BED, LANTERN_BOX_PEOPLE, RAID_GATE, RAID_NORTH, ROWEN_RECOVERY, SIA_KNOT, SOUTH_FIELD_STORY } from './rowen';
 import { WAREHOUSE_STEALTH, WAREHOUSE_WORKER_ART } from './warehouse';
 import { ARIN_POT_STAGE, ARIN_SCAR_STAGE, PILGRIM_ROAD_GATE, WILLOW_DOCK_STORY } from './willowVillage';
 
@@ -32,7 +32,7 @@ const FERRY_ROOMS = Object.keys(FERRY_INTERIOR_MAPS) as FerryRoomId[];
 
 export const MAP_STAGES: StageRegistry = {
   ...Object.fromEntries(FERRY_ROOMS.map(id => [id, [FERRY_PEOPLE_ART]])),
-  'village': [RAID_GATE, FERN_CART_STAGE],
+  'village': [RAID_GATE, FERN_CART_STAGE, ROWEN_RECOVERY],
   'village-north': [RAID_NORTH, SIA_KNOT, FIRST_WELL_STAGE],
   'in-home': [HOME_BED, LANTERN_BOX_PEOPLE, LANTERN_BOX_STAGE],
   'in-linea': [LANTERN_BOX_PEOPLE, LINEA_FIRST_LIGHT_STAGE],
