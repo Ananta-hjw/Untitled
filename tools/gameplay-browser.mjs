@@ -5070,7 +5070,7 @@ test('막기는 콤보·후딜을 즉시 취소하고 남은 공격 판정과 �
   assert.equal(result.cooldownKept, true, JSON.stringify(result));
 });
 
-test('검 막기 자세는 여섯 방향에서 장착 검을 들어 올리고 검날 접점에서 단계별 패링 효과를 그리며 종료·회피 시 복귀한다', async () => {
+test('검 막기 자세는 여섯 방향에서 장착 검을 양손으로 들어 올리고 검날 접점에서 단계별 패링 효과를 그리며 종료·회피 시 복귀한다', async () => {
   await load();
   const result = await evaluate(`(() => {
     const s=window.__game.scene.getScene('game'),p=s.player,h=p.sprite,e=s.enemies[0],runs=[];
@@ -5095,15 +5095,12 @@ test('검 막기 자세는 여섯 방향에서 장착 검을 들어 올리고 �
       const lengths=[];for(let i=0;i<5;i++){h.advance(20);s.now+=20;s.drawShield(s.now);const b=h.getBlade();lengths.push(Math.hypot(b.tip.x-b.base.x,b.tip.y-b.base.y));}
       const blade=h.getBlade(),raised=blade.tip.y<blade.base.y&&(blade.tip.x-blade.base.x)*dx>0;
       const tilt=Math.atan2(Math.abs(blade.tip.x-blade.base.x),Math.abs(blade.tip.y-blade.base.y))*180/Math.PI;
-      // 정밀 구간에는 검을 전방 사선으로 더 기울인다(HeroSprite의 isPerfectGuard, 약 12.6°).
-      const slanted=tilt>=14&&tilt<=32;
-      const f=h.frame,m=h.image.getWorldTransformMatrix();
-      const fist=m.transformPoint(f.grip.x-f.originX*f.w,f.grip.y-f.h);
-      const gripDistance=Math.hypot(fist.x-blade.base.x,fist.y-blade.base.y);
-      // 4방향 막기 포즈: 좌우 및 대각선 6방향 모두 고퀄리티 한손 수직 방어벽(guard-side, 좌측 반전)을 사용한다.
-      const fistVisible=h.supportHand.visible;
-      const held=h.isGuarding&&s.shield.visible&&!p.isAttacking&&h.weaponFront.frame.name==='iron-sword-blade';
-      h.setWeapon('wooden-sword');const wood=h.weaponFront.frame.name==='wooden-sword-blade';h.setWeapon('iron-sword');
+      // 양손 막기 원화의 검은 앞으로 약 25° 기울어 있고, 정밀 구간에는 상체를 앞으로 조금 더 싣는다(isPerfectGuard).
+      const slanted=tilt>=18&&tilt<=38;
+      // 좌우와 대각선 6방향은 검이 몸 그림에 함께 그려진 guard-baked-side(왼쪽은 반전)를 쓰고, 따로 얹는 검·손 그림은 숨긴다.
+      const layersHidden=()=>!h.weaponFront.visible&&!h.weaponBack.visible&&!h.supportHand.visible;
+      const held=h.isGuarding&&s.shield.visible&&!p.isAttacking&&!!h.frame.bakedWeapon&&layersHidden();
+      h.setWeapon('wooden-sword');const wood=h.image.texture.key.endsWith('-wooden-sword')&&layersHidden();h.setWeapon('iron-sword');
       const dlen=Math.hypot(dx,dy)||1;
       e.character.revive(p.x+80*dx/dlen,p.y+40*dy/dlen);e.character.face(-dx);p.invulnerableUntil=0;const hp=p.hp;
       s.onEnemyStrike(e,{fromX:e.character.x,fromY:e.character.y,toX:p.x,toY:p.y,radiusX:80,radiusY:60,dx:-dx/dlen,dy:-dy/dlen,melee:true});
@@ -5112,13 +5109,13 @@ test('검 막기 자세는 여섯 방향에서 장착 검을 들어 올리고 �
       const aligned=contact.crescentAngle!==undefined&&Math.abs(Math.sin(contact.crescentAngle-Math.atan2(dvy,dvx)))<.001;
       // 정밀 패링 뒤 막기 자세는 반동(guardPoseUntil)만큼 유지되고 그다음 돌아온다.
       s.now=Math.max(s.now,s.guardPoseUntil??0)+5;s.updatePlayer(s.now,0);s.drawShield(s.now);const restored=!h.isGuarding&&!h.image.texture.key.startsWith('hero-academy-guard');
-      runs.push({facing,name,texture,mirror,raised,slanted,tilt,gripDistance,fistVisible,held,wood,lengths,error,aligned,chain:contact.chain,shapes:contact.shapes,inwardCount:contact.inwardCount,shadeVisible:contact.shadeVisible,restored,protected:p.hp===hp&&s.parryChain.count>0&&s.counterUntil<=s.now});
+      runs.push({facing,name,texture,mirror,raised,slanted,tilt,held,wood,lengths,error,aligned,chain:contact.chain,shapes:contact.shapes,inwardCount:contact.inwardCount,shadeVisible:contact.shadeVisible,restored,protected:p.hp===hp&&s.parryChain.count>0&&s.counterUntil<=s.now});
     }
     const verticalPoses=[];
     for(const dy of [-1,1]){
       h.play('hero-idle');h.setMovement(0,dy);h.setGuarding(true);
-      verticalPoses.push(h.image.frame.name===(dy<0?'guard-back':'guard-front')
-        &&(dy<0?!h.supportHand.visible&&h.list.indexOf(h.weaponFront)<h.list.indexOf(h.image):h.supportHand.visible));
+      verticalPoses.push(h.image.frame.name===(dy<0?'guard-baked-back':'guard-baked-front')
+        &&!h.weaponFront.visible&&!h.weaponBack.visible&&!h.supportHand.visible);
       h.setGuarding(false);
     }
     s.parryReadyAt=0;s.blockButton.pressed=true;s.updatePlayer(s.now,0);s.drawShield(s.now);
@@ -5131,15 +5128,15 @@ test('검 막기 자세는 여섯 방향에서 장착 검을 들어 올리고 �
   assert.deepEqual(result.runs.map(run=>run.chain),[1,2,3,4,1,2]);
   const requiredShapes=['fx-flash','fx-parry-crescent','fx-ring','fx-slash','fx-star','fx-streak'];
   for (const run of result.runs) {
-    assert.equal(run.texture, 'hero-academy-guard');
-    assert.equal(run.name, 'guard-side');
+    assert.equal(run.texture, 'hero-academy-guard-baked');
+    assert.equal(run.name, 'guard-baked-side');
     assert.equal(run.mirror, run.facing.includes('left'));
-    for (const key of ['raised','slanted','fistVisible','held','wood','aligned','restored','protected','shadeVisible']) assert.equal(run[key],true,JSON.stringify({key,...run}));
+    for (const key of ['raised','slanted','held','wood','aligned','restored','protected','shadeVisible']) assert.equal(run[key],true,JSON.stringify({key,...run}));
     assert.deepEqual(run.shapes,requiredShapes);
     assert.ok(run.inwardCount>=5, '역류 흡수선이 검날로 수렴한다: ' + JSON.stringify(run));
     assert.ok(run.error<.001,JSON.stringify(run));
-    assert.ok(run.gripDistance<14,JSON.stringify(run));
-    assert.ok(run.lengths.every(n=>Math.abs(n-75)<.001),JSON.stringify(run));
+    // 검은 몸 그림과 함께 늘고 줄지만, 막는 동안 길이가 눈에 띄게 변하지 않는다.
+    assert.ok(Math.min(...run.lengths)>40&&Math.max(...run.lengths)/Math.min(...run.lengths)<1.06,JSON.stringify(run));
   }
   assert.equal(result.unequipped,true);assert.equal(result.dodged,true);
   assert.ok(result.verticalPoses.every(Boolean),JSON.stringify(result));
@@ -5190,7 +5187,7 @@ test('Phase 1 모션 개편: 전방 130° 패링·1·2회 무슬로우/3회 슬�
     s.onEnemyStrike(e, { fromX: e.character.x, fromY: e.character.y, toX: p.x, toY: p.y, radiusX: 80, radiusY: 60, dx: 1, dy: 0, melee: true });
     const backHit = p.hp < hpBeforeBack;
 
-    // 5) 불완전 막기에서는 능동 튕겨내기가 아니라 기존 버팀 가드 포즈(guard-side)를 유지한다
+    // 5) 불완전 막기에서는 능동 튕겨내기가 아니라 버팀 가드 포즈(guard-baked-side)를 유지한다
     p.revive(1000, 650); h.setAttackFacing('right'); p.face(1);
     s.parryReadyAt = 0; p.invulnerableUntil = 0; s.now += 500;
     e.character.revive(1080, 650);
@@ -5221,7 +5218,7 @@ test('Phase 1 모션 개편: 전방 130° 패링·1·2회 무슬로우/3회 슬�
   assert.equal(result.deflectFrameAfterPerfect, 'parry-deflect-side-1', '1단 정밀 패링 순간 1단 철벽 포즈로 즉시 스냅');
   assert.equal(result.deflectFrameTier2, 'parry-deflect-side-2', '2단 정밀 패링 순간 2단 사선 흘려치기 포즈로 전환');
   assert.equal(result.deflectFrameTier3, 'parry-deflect-side-3', '3단 정밀 패링 순간 3단 폭발 공명 튕겨내기 포즈로 전환');
-  assert.equal(result.frameAfterImperfect, 'guard-side', '불완전 막기는 기존 버팀 가드 포즈 유지');
+  assert.equal(result.frameAfterImperfect, 'guard-baked-side', '불완전 막기는 버팀 가드 포즈 유지');
   assert.equal(result.slowAfter1, 0, '1회 정밀 패링은 슬로우아웃 없이 경쾌하게 연결');
   assert.equal(result.riposteOpen, true);
   assert.equal(result.riposteTrace.stage, 0);
@@ -5301,22 +5298,40 @@ test('여덟 실내의 가구는 개별 객체이며 회피처럼 큰 이동으�
   }
 });
 
-test('정면 막기에서 철검·나무검 손잡이 중심이 실제 오른손 주먹 안에 유지된다',async()=>{
+test('막기·차지 자세는 네 검 모두 제 모습으로 몸 그림에 함께 그려지고, 검날이 판정 좌표 위에 있다', async () => {
   await load();
-  const result=await evaluate(`(()=>{
-    const s=window.__game.scene.getScene('game'),h=s.player.sprite,results=[];
-    h.play('hero-idle');h.setMovement(0,1);
-    for(const weapon of ['iron-sword','wooden-sword'])for(const time of [0,40,110,200]){
-      h.setGuarding(false);h.setWeapon(weapon);h.setGuarding(true);h.guardTime=time;h.applyFrame();
-      const f=h.frame,hand=f.grip,body=h.image.getWorldTransformMatrix();
-      const target=body.transformPoint(hand.x-f.originX*f.w,hand.y-f.h);
-      const part=h.weaponBack,frame=part.frame;
-      const actual=part.getWorldTransformMatrix().transformPoint(frame.width/2-part.displayOriginX,frame.height/2-part.displayOriginY);
-      results.push({weapon,time,error:Math.hypot(actual.x-target.x,actual.y-target.y),frame:f.name});
+  const results = await evaluate(`(() => {
+    const s = window.__game.scene.getScene('game'), h = s.player.sprite, results = [];
+    h.play('hero-idle');
+    for (const weapon of ['wooden-sword', 'iron-sword', 'short-sword', 'long-sword']) {
+      for (const mode of ['guard', 'charging']) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        h.setGuarding(false); h.setMovement(dx, dy); h.setWeapon(weapon); h.setGuardMode(mode); h.setGuarding(true);
+        const f = h.frame, canvas = document.createElement('canvas');
+        canvas.width = f.w; canvas.height = f.h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(h.image.texture.getSourceImage(), f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
+        const pixels = [.3, .4, .5, .6].map(k => [...ctx.getImageData(Math.round(f.blade.base.x + (f.blade.tip.x - f.blade.base.x) * k),
+          Math.round(f.blade.base.y + (f.blade.tip.y - f.blade.base.y) * k), 1, 1).data]);
+        results.push({ weapon, mode, dx, dy, name: f.name, key: h.image.texture.key, mirrored: h.image.scaleX < 0,
+          layers: h.weaponFront.visible || h.weaponBack.visible || h.supportHand.visible, pixels });
+      }
     }
-    h.setGuarding(false);return results;
+    h.setGuardMode('guard'); h.setGuarding(false);
+    return results;
   })()`);
-  for(const r of result){assert.equal(r.frame,'guard-front');assert.ok(r.error<10,JSON.stringify(r));}
+  const looks = new Map();
+  for (const pose of results) {
+    const about = JSON.stringify(pose), side = pose.dy > 0 ? 'front' : pose.dy < 0 ? 'back' : 'side';
+    assert.equal(pose.name, `guard-${pose.mode === 'charging' ? 'charge' : 'baked'}-${side}`);
+    assert.equal(pose.key, `hero-academy-guard-baked${pose.weapon === 'iron-sword' ? '' : `-base-${pose.weapon}`}`);
+    assert.equal(pose.mirrored, pose.dx < 0);
+    assert.equal(pose.layers, false, '따로 그린 검을 숨긴다: ' + about);
+    // 칼날은 불투명하고, 정면 자세의 그늘진 면도 회색 100은 넘는다. 장갑·옷·머리카락처럼 더 어두운 곳이면 좌표가 칼날을 벗어난 것이다.
+    assert.ok(pose.pixels.filter(([r, g, b, a]) => a > 200 && Math.max(r, g, b) > 100).length >= 3, '판정 좌표 위에 칼날이 있다: ' + about);
+    const id = `${pose.name}/${pose.dx}`;
+    looks.set(id, (looks.get(id) ?? new Set()).add(JSON.stringify(pose.pixels)));
+  }
+  for (const [id, seen] of looks) assert.equal(seen.size, 4, `${id}: 네 검은 서로 다르게 칠해진다`);
 });
 
 test('글자와 함께 그린 8방향 막기 검날은 실제 화면에서도 중간이 투명하게 잘리지 않는다', async () => {
@@ -5346,14 +5361,12 @@ test('글자와 함께 그린 8방향 막기 검날은 실제 화면에서도 �
     for(const weapon of ['iron-sword','wooden-sword'])for(const time of [0,160]){
       for(const h of heroes){
         h.setWeapon(weapon);h.guardTime=time;h.applyFrame();
-        // Keep body textures in the batch, but expose the full blade even in rear views.
-        h.image.setAlpha(.001);h.supportHand.setAlpha(.001);h.weaponBack.setAlpha(.001);
       }
       g.step(performance.now(),16);
       const gl=g.renderer.gl,pixels=new Uint8Array(width*height*4);
       gl.readPixels(0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
       heroes.forEach((h,direction)=>{
-        const blade=h.getBlade(),missing=[];
+        const blade=h.getBlade(),missing=[];let bright=0;
         for(let sample=1;sample<=18;sample++){
           const t=sample/20,x=Math.round(blade.base.x+(blade.tip.x-blade.base.x)*t);
           const y=Math.round(blade.base.y+(blade.tip.y-blade.base.y)*t);
@@ -5363,14 +5376,19 @@ test('글자와 함께 그린 8방향 막기 검날은 실제 화면에서도 �
             brightest=Math.max(brightest,pixels[offset]+pixels[offset+1]+pixels[offset+2]);
           }
           if(brightest<100)missing.push(sample);
+          if(brightest>=300)bright++;
         }
-        results.push({weapon,time,direction,missing});
+        results.push({weapon,time,direction,missing,bright});
       });
     }
     return results;
   })()`);
   await send('Emulation.clearDeviceMetricsOverride');
-  for (const result of results) assert.deepEqual(result.missing, [], JSON.stringify(result));
+  for (const result of results) {
+    assert.deepEqual(result.missing, [], JSON.stringify(result));
+    // 끝 쪽을 받친 손이 가리는 곳을 빼면 밝은 칼날이 이어진다.
+    assert.ok(result.bright >= 12, JSON.stringify(result));
+  }
 });
 
 test('수비대 부상은 보고 전 적용되고 경비병은 재접속 뒤에도 회복 중이며 치료 후 복귀한다', async () => {
@@ -9767,7 +9785,8 @@ test('방어구 네 부위 승급으로 청동 경갑을 입고 위쪽 공격 �
       const idle = snapshot().key;
       hero.setGuarding(true);
       const guard = snapshot().key;
-      const cover = hero.supportHand.visible && hero.supportHand.texture.key === guard;
+      // 두 손과 검이 몸 그림에 함께 그려져 있어 손만 따로 덧그리지 않는다.
+      const cover = hero.supportHand.visible;
       hero.play('hero-dodge');
       const dodge = snapshot().key;
       hero.play('hero-death');
@@ -9785,8 +9804,8 @@ test('방어구 네 부위 승급으로 청동 경갑을 입고 위쪽 공격 �
   assert.deepEqual(result, {
     from: 'hero-academy-walk', partial: 'hero-academy-walk', idle: 'hero-academy-walk-bronze',
     basicDefenses: ['hero-academy-dodge-cardinal', 'hero-academy-combat', 'hero-academy-dodge-cardinal']
-      .map(sheet => ['hero-academy-guard-base-match', 'hero-academy-parry-deflect-base-match', sheet + '-base-match']),
-    guard: 'hero-academy-guard-bronze', cover: true,
+      .map(sheet => ['hero-academy-guard-baked-base-wooden-sword', 'hero-academy-parry-deflect-base-match', sheet + '-base-match']),
+    guard: 'hero-academy-guard-baked-bronze-wooden-sword', cover: false,
     dodge: 'hero-academy-dodge-cardinal-bronze', death: 'hero-academy-death-bronze', upgraded: 1, sameUp: true,
     allUp: ['hero-academy-attack-back6-bronze-wooden-sword', 'hero-academy-attack2-back6-bronze-wooden-sword', 'hero-academy-attack3-back6-bronze-wooden-sword'],
   });
