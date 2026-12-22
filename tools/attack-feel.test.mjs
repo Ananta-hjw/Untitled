@@ -9,6 +9,7 @@ import {
   hitRecoilOffset,
   isHitComboActive,
   nextHitCombo,
+  resonanceSlashPalette,
 } from '../src/combat/attackFeel.ts';
 import { canMoveCancelAttack } from '../src/entities/attackTiming.ts';
 import { PLAYER } from '../src/config.ts';
@@ -84,4 +85,35 @@ test('탄성 데미지 숫자는 초반 크게 팝인되었다가 안착하고 �
   assert.equal(mid.alpha, 1);
   assert.equal(end.alpha, 0);
   assert.ok(end.riseRatio > mid.riseRatio && mid.riseRatio > startHeavy.riseRatio);
+});
+
+test('공명 검광은 무기 승급 단계(0·1·3·5)에 따라 0단계 순백 궤적만 → 1단계 비취 → 3단계 황금 → 5단계 이중 성광으로 격상된다', () => {
+  const s0 = resonanceSlashPalette(0);
+  const s1 = resonanceSlashPalette(1);
+  const s2 = resonanceSlashPalette(2);
+  const s3 = resonanceSlashPalette(3);
+  const s4 = resonanceSlashPalette(4);
+  const s5 = resonanceSlashPalette(5);
+  const s6 = resonanceSlashPalette(6);
+
+  assert.equal(s0.stage, 0);
+  assert.equal(s0.glowWrap, false, '0단계는 흰색 궤적만 유지하고 발광 덮어씌우기 없음');
+  assert.equal(s0.core, 0xffffff);
+
+  assert.equal(s1.stage, 1);
+  assert.equal(s1.glowWrap, true);
+  assert.deepEqual(s2, s1, '2단계는 1단계 외형 색 유지');
+
+  assert.equal(s3.stage, 3);
+  assert.equal(s3.glowWrap, true);
+  assert.deepEqual(s4, s3, '4단계는 3단계 외형 색 유지');
+
+  assert.equal(s5.stage, 5);
+  assert.equal(s5.glowWrap, true);
+  assert.ok(s5.dualAccent !== undefined, '5단계는 창청+황금 이중 성광');
+  assert.deepEqual(s6, s5);
+
+  assert.notEqual(s1.outer, s3.outer);
+  assert.notEqual(s3.outer, s5.outer);
+  assert.ok(s0.widthScale < s1.widthScale && s1.widthScale < s3.widthScale && s3.widthScale < s5.widthScale);
 });

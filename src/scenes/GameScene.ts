@@ -40,6 +40,7 @@ import {
 } from '../combat/parry';
 import {
   attackTrailStyle,
+  resonanceSlashPalette,
   attackZoomPeak,
   combatCameraOffset,
   hitPitchRatio,
@@ -3148,23 +3149,26 @@ export class GameScene extends Phaser.Scene {
       const arcOrigin = { x: player.x, y: player.y - 74 };
       const absorbTier = trace.absorb?.tier ?? 0;
       const absorbColor = trace.absorb ? ABSORB_LOOK[trace.absorb.element].color : undefined;
+      const weaponRank = this.character.gear.rank.weapon;
+      const resPal = this.resonating ? resonanceSlashPalette(weaponRank) : undefined;
       trace.effect ??= this.effects.beginAttack(
         trace.stage, trace.startedAt + strikeAt, trace.startedAt + visualEnd,
         strikeAt, player.y + (behind ? -4 : 6), thrustReach, style, rig.equippedWeapon,
-        { origin: arcOrigin, direction: trace.direction, absorbTier, absorbColor },
+        { origin: arcOrigin, direction: trace.direction, absorbTier, absorbColor, resonating: this.resonating, weaponRank },
       );
       // The samples stop at visualEnd, but the visible end must meet the displayed sword on that render.
       this.effects.drawAttack(trace.effect, visualSweep, time, longer(current), arcOrigin);
       if (trace.stage < 2 && !trace.mistSparksShown) {
         trace.mistSparksShown = true;
-        const sparkColor = trace.dash ? 0x7ce6ff : trace.riposte ? 0x9ceeff : absorbColor ?? (this.resonating ? 0xffe066 : 0xbce8ff);
+        const sparkColor = resPal?.glowWrap ? resPal.spark
+          : trace.dash ? 0x7ce6ff : trace.riposte ? 0x9ceeff : absorbColor ?? (resPal ? resPal.spark : 0xbce8ff);
         this.impacts.slashMistSparks(
           arcOrigin.x + trace.direction.x * 86,
           arcOrigin.y + trace.direction.y * VERTICAL_SPEED_RATIO * 62,
           trace.direction.x,
           trace.direction.y * VERTICAL_SPEED_RATIO,
           sparkColor,
-          (trace.riposte || trace.dash) ? 9 : 6 + absorbTier,
+          (trace.riposte || trace.dash) ? 9 : 6 + absorbTier + (resPal?.glowWrap ? 3 : 0),
           time,
         );
         // 발을 내디디며 베는 자연스러운 뒷발 흙먼지 (일반 1·2타는 산만한 잔상 없이 깔끔하게, 특수 기술만 잔상 유지)
@@ -3178,7 +3182,8 @@ export class GameScene extends Phaser.Scene {
       }
       if ((trace.stage === 2 || trace.counter) && !trace.coneShown) {
         trace.coneShown = true;
-        const fxColor = trace.counter ? 0x8ee4ff : absorbColor ?? (this.resonating ? 0xffe066 : 0xffbe6b);
+        const fxColor = resPal?.glowWrap ? resPal.spark
+          : trace.counter ? 0x8ee4ff : absorbColor ?? (resPal ? resPal.spark : 0xffbe6b);
         if (trace.counter) {
           const beam = beamAlong(longer(current), arcOrigin, trace.direction, VERTICAL_SPEED_RATIO);
           this.impacts.thrustCone(beam.tip.x, beam.tip.y, trace.direction.x, trace.direction.y * VERTICAL_SPEED_RATIO, fxColor, time);
@@ -4227,7 +4232,8 @@ export class GameScene extends Phaser.Scene {
       const speed = Math.hypot(this.moveVel.vx, this.moveVel.vy);
       if (speed > 160 && !this.dodge.active && !this.player.isAttacking && time >= this.nextResonanceGhostAt && this.player.sprite instanceof HeroSprite) {
         this.nextResonanceGhostAt = time + 105;
-        this.effects.spawnGhost(this.player.sprite, this.player.x, this.player.y, this.player.y - 1, time, 0xffd866, 0.24);
+        const ghostTint = resonanceSlashPalette(this.character.gear.rank.weapon).bladeSheath;
+        this.effects.spawnGhost(this.player.sprite, this.player.x, this.player.y, this.player.y - 1, time, ghostTint, 0.24);
       }
     }
   }

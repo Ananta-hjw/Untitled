@@ -1,4 +1,5 @@
 import { ATTACK_FEEL, STYLE_COMBAT } from '../config.ts';
+import { appearanceStage } from '../items/equipment.ts';
 import type { StrikeHitKind } from './hitFeel.ts';
 
 /**
@@ -8,6 +9,95 @@ import type { StrikeHitKind } from './hitFeel.ts';
  */
 
 export type TrailStyle = 'stage1' | 'stage2' | 'finisher' | 'counter' | 'resonance' | 'riposte' | 'dash';
+
+export type ResonanceSlashStage = 0 | 1 | 3 | 5;
+
+export interface ResonanceSlashPalette {
+  stage: ResonanceSlashStage;
+  /** 1·3·5단계에서만 나인솔즈식 발광 빛 덮어씌우기(칼날 오라 + 외곽 광휘)를 켠다. 0단계는 순백 궤적만. */
+  glowWrap: boolean;
+  outer: number;
+  outerAlpha: number;
+  inner: number;
+  innerAlpha: number;
+  core: number;
+  ink: number;
+  bladeSheath: number;
+  spark: number;
+  /** 5단계 이중 성광(창청 + 황금)용 보조 빛 색 */
+  dualAccent?: number;
+  widthScale: number;
+}
+
+/**
+ * 무기 승급 단계(appearanceStage: 0 / 1 / 3 / 5)에 따른 공명 검광 팔레트(1안):
+ * - 0단계: 기존 흰색·백은 궤적만 (발광 덮어씌우기 없음)
+ * - 1단계(1~2승급): 비취·청옥빛 (나인솔즈 옥빛 감성)
+ * - 3단계(3~4승급): 태양 황금빛 (공명 광석 개화)
+ * - 5단계(5승급+): 백금·창청 + 황금 이중 성광
+ */
+export function resonanceSlashPalette(weaponRank: number): ResonanceSlashPalette {
+  const st = appearanceStage(weaponRank);
+  if (st >= 5) {
+    return {
+      stage: 5,
+      glowWrap: true,
+      outer: 0x3fa8ff,
+      outerAlpha: 0.72,
+      inner: 0xffe885,
+      innerAlpha: 0.94,
+      core: 0xffffff,
+      ink: 0x081326,
+      bladeSheath: 0x76d6ff,
+      spark: 0xb8f2ff,
+      dualAccent: 0xffe885,
+      widthScale: 1.32,
+    };
+  }
+  if (st >= 3) {
+    return {
+      stage: 3,
+      glowWrap: true,
+      outer: 0xffa818,
+      outerAlpha: 0.68,
+      inner: 0xfff099,
+      innerAlpha: 0.92,
+      core: 0xffffff,
+      ink: 0x221404,
+      bladeSheath: 0xffbe2e,
+      spark: 0xffe478,
+      widthScale: 1.24,
+    };
+  }
+  if (st >= 1) {
+    return {
+      stage: 1,
+      glowWrap: true,
+      outer: 0x1fd8b4,
+      outerAlpha: 0.62,
+      inner: 0xb8fff0,
+      innerAlpha: 0.88,
+      core: 0xffffff,
+      ink: 0x051c1a,
+      bladeSheath: 0x38e8c6,
+      spark: 0x7effe6,
+      widthScale: 1.16,
+    };
+  }
+  return {
+    stage: 0,
+    glowWrap: false,
+    outer: 0x9ab4cc,
+    outerAlpha: 0.36,
+    inner: 0xe6f2ff,
+    innerAlpha: 0.72,
+    core: 0xffffff,
+    ink: 0x0c1424,
+    bladeSheath: 0xffffff,
+    spark: 0xeaf4ff,
+    widthScale: 0.98,
+  };
+}
 
 export interface HitComboState {
   count: number;
