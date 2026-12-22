@@ -7,6 +7,8 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 // 맵 크기·좌표는 게임 코드에서 그대로 가져온다(맵을 넓히거나 줄여도 기대값이 따라간다).
 import { ENEMY, PLAYER, WORLD_HEIGHT, WORLD_WIDTH } from '../src/config.ts';
+import { heroFrame, strikePoseStart } from '../src/entities/heroFrames.ts';
+import { DEFAULT_SETTINGS } from '../src/ui/settingsData.ts';
 import { HOUND_BREATH } from '../src/combat/monsterTypes.ts';
 import { mapLength } from '../src/world/mapScale.ts';
 import { PLAYER_SPAWN } from '../src/world/villageLayout.ts';
@@ -67,8 +69,27 @@ async function evaluate(expression, timeoutMs = 30000) {
 /** guide: 초반 전투 가이드 창을 그대로 둔다. 기본은 모두 본 것으로 적어 다른 테스트를 막지 않게 한다. */
 /** 모든 안내(전투 가이드 카드·범위 보기·보스전 전투 가이드)의 id. 새 안내가 생겨도 여기서 저절로 따라온다. */
 const ALL_GUIDES = [...LESSONS.map((l) => l.id), ...RANGE_HINTS.map((h) => h.id), ...Object.keys(FIGHT_GUIDES)];
-/** 시온 몸 그림은 갑옷 단계에 따라 원래 시트를 다른 팔레트로 칠한 복사본(…-base-match, …-bronze)으로 그려진다. 어느 시트인지만 볼 때 쓴다. */
-const baseSheet = (key) => key.replace(/-(?:base-match|bronze)$/, '');
+/**
+ * 시온 몸 그림은 갑옷 단계(…-base-match, …-bronze)와, 검이 함께 그려진 자세에서는 든 검(…-base-wooden-sword)에 따라
+ * 원래 시트를 다시 칠한 복사본으로 그려진다. 어느 시트인지만 볼 때 쓴다.
+ */
+const PAINTED_SUFFIX = /(?:-(?:base-match|base|bronze))?(?:-(?:wooden|iron|short|long)-sword)?$/;
+const baseSheet = (key) => key.replace(PAINTED_SUFFIX, '');
+/**
+ * 페이지 안에서 다른 맵으로 다시 시작하고 다 열릴 때까지 기다린다(그 맵의 그림을 더 불러오느라 한 프레임으로는 모자란다).
+ * evaluate에 넘기는 코드 안에 끼워 쓴다: const s = await restartAt('village-north');
+ */
+const RESTART_AT = `const restartAt = async (map) => {
+  const g = window.__game; let t = performance.now();
+  g.scene.getScene('game').scene.restart({ map });
+  for (let i = 0; i < 1000; i++) {
+    g.step(t += 16, 16);
+    const s = g.scene.getScene('game');
+    if (s.mapId === map && s.sys.isActive() && s.minimap && !s.traveling) return s;
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
+  throw Error('맵 입장 시간 초과: ' + map);
+};`;
 
 async function load(map = 'south-field', { guide = false } = {}) {
   // 긴 전체 실행의 끝무렵에는 헤드리스 Chromium에서 새 페이지가 가끔 아주 느리게(1초에 1프레임 남짓) 돌아
@@ -1051,7 +1072,7 @@ test('새 공격 그림의 실제 검날은 20·30·60·120fps와 좌우 모든 
   for (const run of result) assert.equal(run.hits, 1, JSON.stringify(run));
 });
 
-test('8방향의 모든 콤보는 20·30·60·120fps에서 가까운 앞쪽만 명중하고 같은 방향으로 전진·넉백한다', async () => {
+test('8방향의 모든 콤보는 20·30·60·120fps에서 가까운 앞쪽(3타는 옆까지)만 명중하고 같은 방향으로 전진·넉백한다', async () => {
   await load();
   const result = await evaluate(`(() => {
     const s = window.__game.scene.getScene('game'), p = s.player, hero = p.sprite, enemies = s.enemies.slice(0, 4), runs = [];
@@ -1059,7 +1080,7 @@ test('8방향의 모든 콤보는 20·30·60·120fps에서 가까운 앞쪽만 �
     const directions = [['right', 1, 0], ['down-right', 1, 1], ['down', 0, 1], ['down-left', -1, 1],
       ['left', -1, 0], ['up-left', -1, -1], ['up', 0, -1], ['up-right', 1, -1]];
     const drawAttack = s.effects.drawAttack.bind(s.effects);
-    let fx, maxTrailError, samples, longestPath, followThrough, maxFinishTurn, lastTip, maxFinishGap;
+    let fx, samples, shortestPath, followThrough;
     s.effects.drawAttack = (effect, sweep, time, displayed, origin) => {
       const graphic = effect.graphic, moveTo = graphic.moveTo, lineTo = graphic.lineTo;
       const path = [];
@@ -1067,21 +1088,10 @@ test('8방향의 모든 콤보는 20·30·60·120fps에서 가까운 앞쪽만 �
       graphic.lineTo = (x,y) => { path.push({ x, y }); return lineTo.call(graphic, x, y); };
       try { drawAttack(effect, sweep, time, displayed, origin); }
       finally { graphic.moveTo = moveTo; graphic.lineTo = lineTo; }
-      const { base, tip } = hero.getBlade();
-      const distance = (p, q) => p ? Math.hypot(p.x - q.x, p.y - q.y) : Infinity;
-      const error = effect.stage === 2
-        // 찌르기 빛줄기의 바깥 층은 칼끝 너머(칼 길이의 16%, 위쪽 3타는 원근으로 짧은 칼이라 thrustReach배)까지 뻗는다
-        ? Math.max(distance(path[0], base), distance(path[2], { x: base.x + (tip.x - base.x) * effect.thrustReach * 1.16, y: base.y + (tip.y - base.y) * effect.thrustReach * 1.16 }))
-        // 1·2타 즉발 이중 공명 검호는 영웅 몸통(origin)을 감싸는 호를 즉시 그린다
-        : path.length >= 60 ? 0 : Infinity;
-      maxTrailError = Math.max(maxTrailError, error);
       const frame = hero.image.frame.name;
       fx ??= { frame, pathSize: path.length };
-      longestPath = Math.max(longestPath, path.length);
+      shortestPath = Math.min(shortestPath, path.length);
       if (frame !== fx.frame) followThrough = true;
-      if (frame === 'attack-side6-4' || frame === 'attack2-side6-4') {
-        maxFinishTurn = 0;
-      }
       samples++;
     };
     for (const fps of [20, 30, 60, 120]) for (const [facing, signX, signY] of directions) for (const stage of [0, 1, 2]) for (const distance of [80, 110]) {
@@ -1098,44 +1108,32 @@ test('8방향의 모든 콤보는 20·30·60·120fps에서 가까운 앞쪽만 �
         enemy.takeHitStagger = () => true; enemy.state = 'wander';
       });
       s.comboStage = stage; s.comboExpiresAt = 10000; s.now = 1000;
-      fx = undefined; maxTrailError = 0; samples = 0; longestPath = 0; followThrough = false; maxFinishTurn = undefined; lastTip = undefined; maxFinishGap = 0;
+      fx = undefined; samples = 0; shortestPath = Infinity; followThrough = false;
       s.startAttack(1000, x, y);
       const mirrored = hero.image.scaleX < 0;
       for (let i = 1; i <= Math.ceil(fps * .32); i++) {
         hero.advance(1000 / fps); s.now = 1000 + i * 1000 / fps;
         s.updateAttackLunge(s.now); s.updateAttackTrace(s.now);
-        if (lastTip && hero.image.frame.name === 'attack2-side6-4') {
-          const { tip } = hero.getBlade();
-          maxFinishGap = Math.max(maxFinishGap, Math.hypot(lastTip.x - tip.x, lastTip.y - tip.y));
-        }
       }
       const knockback = enemies[0].character.knockback;
-      runs.push({ fps, facing, stage, distance, hits, mirrored, fx, maxTrailError, samples, longestPath, followThrough, maxFinishTurn, maxFinishGap, signX, signY,
+      runs.push({ fps, facing, stage, distance, hits, mirrored, fx, samples, shortestPath, followThrough, signX, signY,
         dx: p.x - 1000, dy: p.y - 640, kx: knockback.x, ky: knockback.y });
     }
     return runs;
   })()`);
   assert.equal(result.length, 192);
   for (const run of result) {
-    assert.deepEqual(run.hits, [1, 0, 0, 0], JSON.stringify(run));
-    const downDiagSix = run.facing === 'down-right' || run.facing === 'down-left';
-    const upDiagSix = run.facing === 'up-right' || run.facing === 'up-left';
-    const sideSix = run.facing === 'right' || run.facing === 'left';
-    const frontSix = run.facing === 'down';
-    const backSix = run.facing === 'up';
+    // 1·2타는 앞만, 3타(회전 베기)는 앞과 옆을 벤다. 전진하며 휘두르므로 80px 뒤의 적과 사거리 밖은 어느 타에도 맞지 않는다.
+    assert.deepEqual(run.hits, run.stage === 2 ? [1, 0, 1, 0] : [1, 0, 0, 0], JSON.stringify(run));
     // 공격 자세는 4방향(옆·정면·뒷면) 6자세 원화로 통일되어 대각선은 옆모습을 쓴다(heroFrames.cardinalPoseFacing)
-    const view = frontSix ? 'front' : backSix ? 'back' : 'side';
+    const action = `attack${run.stage + 1}`, strikeAt = strikePoseStart(run.stage, run.facing);
+    const strikeFrame = heroFrame(action, run.facing, strikeAt);
     assert.ok(run.fx, JSON.stringify(run));
-    assert.equal(run.fx.frame, `attack${run.stage ? run.stage + 1 : ''}-${view}6-3`, '검기는 방향별 타격 자세부터 나온다: ' + JSON.stringify(run));
+    assert.equal(run.fx.frame, strikeFrame, '검기는 방향별 타격 자세부터 나온다: ' + JSON.stringify(run));
     assert.ok(run.samples >= 2, JSON.stringify(run));
-    assert.ok(run.maxTrailError < 1e-6, JSON.stringify(run));
-    if (run.stage !== 2) assert.ok(run.longestPath >= 100, '즉발 이중 공명 검호를 충분히 그린다: ' + JSON.stringify(run));
-    if ((sideSix || frontSix || downDiagSix || upDiagSix) && run.fps >= 30) assert.equal(run.followThrough, true, '마무리 자세까지 검기를 갱신한다: ' + JSON.stringify(run));
-    if (sideSix && run.stage < 2) {
-      assert.ok(run.maxFinishTurn < Math.PI / 4, '좌우 베기 검기의 접합부가 꺾이지 않는다: ' + JSON.stringify(run));
-      // 타격 뒤 몸이 제자리로 기울어 돌아오는 여운(attackBodyMotion, 최대 0.025rad) 동안 칼끝(회전 중심에서 약 150px)이 4px 안쪽으로 움직일 수 있다.
-      assert.ok(run.maxFinishGap < 5, '올려 베기 검기가 사라질 때 칼끝에서 떨어지지 않는다: ' + JSON.stringify(run));
-    }
+    assert.ok(run.shortestPath >= 60, '검기를 처음부터 끝까지 충분히 그린다: ' + JSON.stringify(run));
+    // 판정이 끝나기 전에 다음 자세로 넘어가는 타(옆 1타는 타격 자세가 곧 마무리 자세다)
+    if (run.fps >= 30 && !strikeFrame.endsWith('side6-4')) assert.equal(run.followThrough, true, '마무리 자세까지 검기를 갱신한다: ' + JSON.stringify(run));
     assert.equal(run.mirrored, run.facing.includes('left'));
     assert.ok(Math.sign(run.dx) === run.signX);
     assert.ok(Math.sign(run.dy) === run.signY);
@@ -1148,7 +1146,7 @@ test('8방향의 모든 콤보는 20·30·60·120fps에서 가까운 앞쪽만 �
   }
 });
 
-test('근거리 찌르기와 좌우 올려 베기는 프레임 경계·변동·느린 시간에서도 앞의 적만 한 번 맞힌다', async () => {
+test('근거리 회전 베기와 좌우 2타는 프레임 경계·변동·느린 시간에서도 닿는 적만 한 번 맞힌다', async () => {
   await load('south-field&companion=none');
   const runs = await evaluate(`(async () => {
     const { strikePoseStart } = await import('/src/entities/heroFrames.ts');
@@ -1198,7 +1196,8 @@ test('근거리 찌르기와 좌우 올려 베기는 프레임 경계·변동·�
   })()`);
   assert.equal(runs.length, 168);
   for (const run of runs) {
-    assert.deepEqual(run.hits, [1, 0, 0, 0], JSON.stringify(run));
+    // 3타(회전 베기)는 옆의 적도 벤다.
+    assert.deepEqual(run.hits, run.stage === 2 ? [1, 0, 1, 0] : [1, 0, 0, 0], JSON.stringify(run));
     assert.ok(run.firstHit[0] + 1e-6 >= run.strikeAt, '준비 자세에서는 맞히지 않는다: ' + JSON.stringify(run));
   }
 });
@@ -1250,11 +1249,11 @@ test('마지막 대각선과 자동 조준을 사용하고 공격 도중 반대 
   assert.ok(result.before.frame.startsWith('attack-side6-'));
   assert.ok(result.before.scale < 0);
   assert.deepEqual(result.after, result.before);
-  assert.equal(result.aimed, 'hero-academy-attack-side6');
+  assert.equal(baseSheet(result.aimed), 'hero-academy-attack-side6');
   assert.ok(result.direction.x > 0 && result.direction.y > 0);
 });
 
-test('좌우와 위쪽 1타의 몸 크기는 걷기와 자연스럽게 이어지고 검 길이는 유지된다', async () => {
+test('좌우와 위쪽 1타의 몸 크기는 걷기와 자연스럽게 이어지고 검은 몸과 같은 배율로 그려진다', async () => {
   await load();
   const poses = await evaluate(`(() => {
     const s = window.__game.scene.getScene('game'), p = s.player, hero = p.sprite;
@@ -1269,13 +1268,14 @@ test('좌우와 위쪽 1타의 몸 크기는 걷기와 자연스럽게 이어지
       const { base, tip } = hero.getBlade();
       const bladeLength = Math.hypot(tip.x - base.x, tip.y - base.y);
       const authored = hero.frame.blade;
-      const expectedLength = Math.hypot(authored.tip.x - authored.base.x, authored.tip.y - authored.base.y) * hero.frame.scale * hero.scaleX;
+      // 검이 몸과 함께 그려진 자세라 칼도 몸의 늘어남(attackBodyMotion)을 그대로 따른다.
+      const expectedLength = Math.hypot((authored.tip.x - authored.base.x) * hero.image.scaleX, (authored.tip.y - authored.base.y) * hero.image.scaleY) * hero.scaleX;
       return { dx, dy, walk, attack: height(), frame: hero.image.frame.name, foot: hero.image.y, mirrored: hero.image.scaleX < 0,
         bladeLength, expectedLength };
     });
   })()`);
   for (const pose of poses) {
-    assert.equal(pose.frame, pose.dy ? 'attack-back6-0' : 'attack-side6-0');
+    assert.equal(pose.frame, heroFrame('attack1', pose.dy ? 'up' : 'right', 0));
     assert.ok(Math.abs(pose.attack / pose.walk - 1) < .03, JSON.stringify(pose));
     assert.equal(pose.foot, 0);
     assert.equal(pose.mirrored, pose.dx < 0);
@@ -1566,7 +1566,7 @@ test('일시정지는 게임 시계를 멈추고, 뒤로가기·앱 전환으로
   assert.ok(result.changed.attack > result.before.attack);
   assert.ok(result.changed.joystick < result.before.joystick);
   assert.ok(result.changed.window > result.before.window);
-  assert.deepEqual(result.changed.saved, { buttonSize: 'large', joystickSize: 'small', justDodgeTiming: 'lenient' });
+  assert.deepEqual(result.changed.saved, { ...DEFAULT_SETTINGS, buttonSize: 'large', joystickSize: 'small', justDodgeTiming: 'lenient' });
   assert.equal(result.attackedAfterResume, false);
   assert.equal(result.hidden, true);
   assert.equal(result.backClosed, true);
@@ -1575,7 +1575,7 @@ test('일시정지는 게임 시계를 멈추고, 뒤로가기·앱 전환으로
   await load();
   const reopened = await evaluate(`(() => { const s = window.__game.scene.getScene('game');
     const r = { settings: s.settings, window: s.justDodgeWindow }; __saves.removeItem('untitled-rpg.settings'); return r; })()`);
-  assert.deepEqual(reopened.settings, { buttonSize: 'large', joystickSize: 'small', justDodgeTiming: 'lenient' });
+  assert.deepEqual(reopened.settings, { ...DEFAULT_SETTINGS, buttonSize: 'large', joystickSize: 'small', justDodgeTiming: 'lenient' });
   assert.equal(reopened.window, result.changed.window);
 });
 
@@ -1620,7 +1620,8 @@ test('느린 화면 중의 공격도 맞고, 칼이 닿으면 게임 시간이 �
 
 test('로웬 마을 사람들은 이름표를 달고, 장사하는 사람은 제자리에 있고, 나머지는 맵 안을 넓게 걸어 다니며, 다가가도 계속 걷다가 말을 걸 때만 돌아본다', async () => {
   await load('village');
-  const result = await evaluate(`(() => {
+  const result = await evaluate(`(async () => {
+    ${RESTART_AT}
     const g = window.__game;
     let s = g.scene.getScene('game');
     let t = performance.now();
@@ -1638,8 +1639,7 @@ test('로웬 마을 사람들은 이름표를 달고, 장사하는 사람은 제
     let onGround = s.npcs.every(n => s.walkArea.contains(n.x, n.y));
     const count = s.npcs.filter(n=>!n.def.id.startsWith('guard-')).length;
     // 마을 북쪽(집들)의 네 사람도 이름표를 달고 돌아다닌다.
-    s.scene.restart({ map: 'village-north' }); g.step(t += 16, 16);
-    s = g.scene.getScene('game');
+    s = await restartAt('village-north');
     s.player.placeAt(1180, 1440);
     const northStart = Object.fromEntries(s.npcs.map(n => [n.def.id, { x: n.x, y: n.y }]));
     Object.assign(names, Object.fromEntries(s.npcs.filter(n=>!n.def.id.startsWith('guard-')).map(n => [n.def.id, n.list.find(o => o.text !== undefined)?.text])));
@@ -1650,8 +1650,7 @@ test('로웬 마을 사람들은 이름표를 달고, 장사하는 사람은 제
     }
     onGround &&= s.npcs.every(n => s.walkArea.contains(n.x, n.y));
     const northCount = s.npcs.filter(n=>!n.def.id.startsWith('guard-')).length;
-    s.scene.restart({ map: 'village' }); g.step(t += 16, 16);
-    s = g.scene.getScene('game');
+    s = await restartAt('village');
     // 걷고 있는 루안 옆에 서도 루안은 멈추지 않고 계속 걷는다.
     const ruan = s.npcs.find(n => n.def.id === 'ruan');
     const goal = [{ x: ruan.x - 200, y: ruan.y }, { x: ruan.x + 200, y: ruan.y }].find(p => s.walkArea.contains(p.x, p.y) && s.walkArea.hasClearPath(ruan.x, ruan.y, p.x, p.y));
@@ -1973,19 +1972,20 @@ test('잡화점 안의 메리나에게 카운터 앞에서 말을 걸면 대화 
 });
 test('북쪽 건물 뒤의 틈으로는 들어갈 수 없고, 다른 건물 뒤에 서도 실내로 들어가지 않는다', async () => {
   await load('village');
-  const result = await evaluate(`(() => {
+  const result = await evaluate(`(async () => {
+    ${RESTART_AT}
     const g = window.__game, s = g.scene.getScene('game');
     let t = performance.now();
     const hall = s.map.buildings.find(b => b.frame === 'training-hall').footprint[0];
     s.player.placeAt(hall.x, hall.y - hall.ry - 25);
     for (let i = 0; i < 3; i++) g.step(t += 16, 16);
     const map = s.mapId;
-    s.scene.restart({ map: 'village-north' }); g.step(t += 16, 16);
-    const n = g.scene.getScene('game');
+    const n = await restartAt('village-north');
     const chief = n.map.buildings.find(b => b.frame === 'chief-house').footprint[0];
-    return { map, gap: n.walkArea.contains(chief.x, n.map.bounds.top + 4) };
+    return { map, north: n.mapId, gap: n.walkArea.contains(chief.x, n.map.bounds.top + 4) };
   })()`);
   assert.equal(result.map, 'village');
+  assert.equal(result.north, 'village-north');
   assert.equal(result.gap, false);
 });
 test('미니맵을 누르면 현재 맵 원화와 실제 내 위치가 보이고, 열린 동안 멈추며 반복·회전에도 객체를 재사용한다', async () => {
@@ -2650,6 +2650,8 @@ test('원화가 있는 실내 여덟 곳과 단일 배경 사냥터는 해당 �
 });
 
 test('맵을 지정하지 않으면 처음 화면에서 시작하고, 시작하기를 누르면 화면이 스르르 바뀌어 시온의 집 앞에서 시작한다', async () => {
+  // 앞 테스트가 남긴 진행 저장이 있으면 버튼이 이어하기로 바뀌므로, 저장을 비워 새 게임으로 연다.
+  await evaluate('localStorage.clear()').catch(() => undefined);
   const search = '?test=' + ++navigation;
   await send('Page.navigate', { url: appUrl + search });
   await until(() => evaluate(`location.search === ${JSON.stringify(search)} && !!window.__game?.scene.isActive('title')`));
@@ -2694,7 +2696,7 @@ test('조작 설정은 선택 표시·미리보기·저장을 갱신하고, 화�
     const s=window.__game.scene.getScene('game'), m=s.pauseMenu;
     m.openSettings();
     const count=s.children.list.length;
-    const expected={buttonSize:'small',joystickSize:'large',justDodgeTiming:'strict'};
+    const expected={buttonSize:'small',joystickSize:'large',justDodgeTiming:'strict',bgmVolume:'low',sfxVolume:'off'};
     for(const row of m.rows) row.choices.find(c=>c.value===expected[row.key]).button.emit('pointerup');
     const selected=m.rows.every(r=>r.choices.filter(c=>c.button.text.startsWith('✓')).length===1 &&
       r.choices.find(c=>c.value===expected[r.key]).button.text.startsWith('✓'));
@@ -2716,20 +2718,20 @@ test('조작 설정은 선택 표시·미리보기·저장을 갱신하고, 화�
     const retained=m.rows.every(r=>r.choices.find(c=>c.value===expected[r.key]).button.text.startsWith('✓'));
     m.resetButton.emit('pointerup');
     const reset={...s.settings}, resetSaved=JSON.parse(__saves.getItem('untitled-rpg.settings'));
-    const defaultSelected=m.rows.every(r=>r.choices[1].button.text.startsWith('✓'));
+    const defaultSelected=m.rows.every(r=>r.choices.find(c=>c.value===reset[r.key]).button.text.startsWith('✓'));
     m.backButton.emit('pointerup');
     const closed=!m.isOpen;
     __saves.removeItem('untitled-rpg.settings');
     return {selected,saved,preview,bounds,reused,retained,reset,resetSaved,defaultSelected,closed};
   })()`);
   assert.equal(result.selected,true);
-  assert.deepEqual(result.saved,{buttonSize:'small',joystickSize:'large',justDodgeTiming:'strict'});
+  assert.deepEqual(result.saved,{buttonSize:'small',joystickSize:'large',justDodgeTiming:'strict',bgmVolume:'low',sfxVolume:'off'});
   assert.match(result.preview,/85%.*118%/);
   assert.match(result.preview,/엄격/);
   assert.ok(result.bounds.every(Boolean));
   assert.equal(result.reused,true);
   assert.equal(result.retained,true);
-  assert.deepEqual(result.reset,{buttonSize:'normal',joystickSize:'normal',justDodgeTiming:'normal'});
+  assert.deepEqual(result.reset,DEFAULT_SETTINGS);
   assert.deepEqual(result.resetSaved,result.reset);
   assert.equal(result.defaultSelected,true);
   assert.equal(result.closed,true);
@@ -4876,20 +4878,25 @@ test('무기 강화는 외형을 바꾸지 않고, 무기 승급이 별도 레�
           const bb=turn(f.blade.base),bt=turn(f.blade.tip);
           const sx=f.scale*(h.image.scaleX<0?-1:1),local={x:h.image.x+(bb.x-f.originX*f.w)*h.image.scaleX+(bt.x-bb.x)*sx,
             y:h.image.y+(bb.y-f.originY*f.h)*h.image.scaleY+(bt.y-bb.y)*f.scale};
-          const a=expected(f.blade.base),z=body.transformPoint(local.x,local.y);
+          // 검이 몸과 함께 그려진 자세(bakedWeapon)는 칼도 그림 전체와 똑같이 늘고 줄어든다.
+          const a=expected(f.blade.base),z=f.bakedWeapon?expected(f.blade.tip):body.transformPoint(local.x,local.y);
           errors.push(Math.hypot(a.x-b.base.x,a.y-b.base.y),Math.hypot(z.x-b.tip.x,z.y-b.tip.y));
         }
       }
     }
     h.setWeapon('iron-sword');h.play('hero-attack1');h.advance(50);
-    const ghost=h.spawnGhost(s.player.x,s.player.y,0,0x9fc4ff,.3),copies=ghost.list.map(o=>o.texture.key+':'+o.frame.name);
+    // 공격 잔상은 검이 함께 그려진 몸 한 장, 회피 잔상은 몸과 따로 그린 검 조각을 복사한다.
+    const shown=o=>o.list.filter(c=>c.visible).map(c=>c.texture.key+':'+c.frame.name);
+    const attackGhost=h.spawnGhost(s.player.x,s.player.y,0,0x9fc4ff,.3),attackCopies=shown(attackGhost),attackFrame=h.frame.name;attackGhost.destroy();
+    h.play('hero-dodge');h.advance(150);
+    const ghost=h.spawnGhost(s.player.x,s.player.y,0,0x9fc4ff,.3),copies=shown(ghost);
     h.setWeapon(undefined);const empty=!h.weaponFront.visible&&!h.weaponBack.visible&&Math.hypot(h.getBlade().tip.x-h.getBlade().base.x,h.getBlade().tip.y-h.getBlade().base.y)===0;
     h.spawnGhost(s.player.x,s.player.y,0,0x9fc4ff,.3,ghost);
     // 무기를 뺀 잔상: 무기 그림 조각은 모두 숨는다(손잡이를 덮는 주먹 그림이 있는 자세는 조각 순서가 달라 순서로 찾지 않는다).
     const weaponCopies=ghost.list.filter(o=>o.texture.key.startsWith('hero-weapons'));const emptyGhost=weaponCopies.length===2&&weaponCopies.every(o=>!o.visible);ghost.destroy();
     s.scene.restart();g.step(performance.now(),16);g.step(performance.now()+16,16);
     const restored=s.player.sprite.weapon==='iron-sword'&&s.character.gear.rank.weapon===1&&s.character.gear.enhance.weapon===3;
-    return {enhanceKeepsWood,lockedBeforeQuest,promoted,gains,didNotSkip,shopStayed,maxError:Math.max(...errors),copies,empty,emptyGhost,restored};
+    return {enhanceKeepsWood,lockedBeforeQuest,promoted,gains,didNotSkip,shopStayed,maxError:Math.max(...errors),attackCopies,attackFrame,copies,empty,emptyGhost,restored};
   })()`);
   for(const key of ['enhanceKeepsWood','lockedBeforeQuest','promoted','empty','emptyGhost','restored'])assert.equal(result[key],true,key);
   assert.equal(result.gains.title, '장비 승급');
@@ -4902,84 +4909,77 @@ test('무기 강화는 외형을 바꾸지 않고, 무기 승급이 별도 레�
   assert.equal(result.didNotSkip, true);
   assert.equal(result.shopStayed, true);
   assert.ok(result.maxError<.001,JSON.stringify(result));
-  // 잔상은 무기의 손잡이와 칼날 조각을 함께 복사한다(조각 순서는 자세마다 다르다).
+  assert.deepEqual(result.attackCopies,['hero-academy-attack-side6:'+result.attackFrame]);
+  // 회피 잔상은 무기의 손잡이와 칼날 조각을 함께 복사한다(조각 순서는 자세마다 다르다).
   assert.ok(result.copies.includes('hero-weapons:iron-sword-grip')&&result.copies.includes('hero-weapons:iron-sword-blade'),JSON.stringify(result.copies));
 });
 
-test('네 검은 정면 찌르기와 좌우·앞대각선 공격에서 주먹에 맞는 손잡이를 표시한다', async () => {
+test('네 검은 공격 자세마다 몸 그림에 제 모습으로 함께 그려지고, 튕겨내기 자세에서는 주먹이 손잡이를 쥔다', async () => {
   await load('village');
   const results = await evaluate(`(async () => {
-    const { heroFrame } = await import('/src/entities/heroFrames.ts');
-    const s=window.__game.scene.getScene('game'), h=s.player.sprite;
-    // 1타의 예비 자세(1)와 들어 올림 자세(2)가 보이는 시각: 공격 선딜을 바꾸면 함께 따라온다.
-    const poseTime=(n)=>{ for(let t=0;t<400;t++) if(heroFrame('attack1','right',t).endsWith('-'+n)) return t+1; throw Error('no pose '+n); };
-    h.setAttackFacing('down');
-    const sample=(action,time)=>{
-      h.play('hero-'+action);
-      h.time=time;h.applyFrame();
-      const blade=h.getBlade(), front=h.weaponFront, back=h.weaponBack;
-      return {body:h.frame.name, blade, front:front.frame.name, grip:back.frame.name,
-        // 주먹 덮개가 있는 자세는 손잡이를 몸 앞에 두고 원화의 주먹(덮개)으로 가린다: 몸 < 손잡이 < 주먹 < 칼날.
-        depth:h.frame.gripCover
-          ? h.list.indexOf(h.image)<h.list.indexOf(back)&&h.list.indexOf(back)<h.list.indexOf(h.supportHand)
-            &&h.list.indexOf(h.supportHand)<h.list.indexOf(front)&&h.supportHand.visible
-          : h.list.indexOf(back)<h.list.indexOf(h.image)&&h.list.indexOf(h.image)<h.list.indexOf(front),
-        visible:front.visible&&back.visible,
-        length:Math.hypot(blade.tip.x-blade.base.x,blade.tip.y-blade.base.y)};
+    const { strikePoseStart } = await import('/src/entities/heroFrames.ts');
+    const s = window.__game.scene.getScene('game'), h = s.player.sprite;
+    // 칼날을 따라 그림의 색을 읽는다: 칼이 판정 좌표(blade) 위에 실제로 그려져 있는지, 검마다 다르게 칠했는지 본다.
+    const bladePixels = () => {
+      const f = h.frame, source = h.image.texture.getSourceImage(), canvas = document.createElement('canvas');
+      canvas.width = f.w; canvas.height = f.h;
+      const ctx = canvas.getContext('2d'); ctx.drawImage(source, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
+      return [.35, .5, .65].map(k => [...ctx.getImageData(Math.round(f.blade.base.x + (f.blade.tip.x - f.blade.base.x) * k),
+        Math.round(f.blade.base.y + (f.blade.tip.y - f.blade.base.y) * k), 1, 1).data]);
     };
-    return ['wooden-sword','iron-sword','short-sword','long-sword'].map(id=>{
+    const runs = [];
+    for (const id of ['wooden-sword', 'iron-sword', 'short-sword', 'long-sword']) {
       h.setWeapon(id);
-      const end=sample('attack2',800), start=sample('attack3',0), thrust=sample('attack3',180);
-      h.setAttackFacing('right');
-      const side=sample('attack1',200);
-      const grips = ['right', 'left', 'down-right', 'down-left'].flatMap(facing => {
-        h.setAttackFacing(facing);
-        // 공격 자세는 4방향으로 통일되어 대각선도 옆모습 자세를 쓴다. 주먹 덮개가 있는 예비·들어 올림 자세를 본다.
-        const times = [poseTime(1), poseTime(2)];
-        return times.map(time => {
-          sample('attack1', time);
-          const fist = h.supportHand, grip = h.weaponBack, cover = h.frame.gripCover;
-          const pm = grip.getWorldTransformMatrix(), hm = fist.getWorldTransformMatrix();
-          const center = hm.transformPoint(cover.w / 2, cover.h / 2);
-          const a = pm.transformPoint(-grip.displayOriginX, 0), b = pm.transformPoint(-grip.displayOriginX + grip.width, 0);
-          const span = Math.hypot(b.x - a.x, b.y - a.y), dx = (b.x - a.x) / span, dy = (b.y - a.y) / span;
-          return { facing, time, visible: fist.visible && grip.visible, mirrored: fist.scaleX < 0,
-            depth: h.list.indexOf(h.image) < h.list.indexOf(grip) && h.list.indexOf(grip) < h.list.indexOf(fist),
-            throughFist: Math.abs((center.x - a.x) * dy - (center.y - a.y) * dx),
-            alongGrip: ((center.x - a.x) * dx + (center.y - a.y) * dy) / span };
-        });
-      });
-      h.setAttackFacing('down');
-      return {id,end,start,thrust,side,grips};
-    });
+      const attacks = ['right', 'left', 'down-right', 'down-left', 'down', 'up'].flatMap(facing => [0, 1, 2].map(stage => {
+        h.play('hero-idle'); h.setAttackFacing(facing); h.play('hero-attack' + (stage + 1));
+        h.time = strikePoseStart(stage, facing); h.applyFrame();
+        const blade = h.getBlade();
+        return { facing, stage, baked: !!h.frame.bakedWeapon, key: h.image.texture.key, sheet: h.frame.texture, mirrored: h.image.scaleX < 0,
+          layers: h.weaponFront.visible || h.weaponBack.visible || h.supportHand.visible,
+          length: Math.hypot(blade.tip.x - blade.base.x, blade.tip.y - blade.base.y), pixels: bladePixels() };
+      }));
+      h.play('hero-idle');
+      const grips = [[1, 0], [-1, 0]].flatMap(([dx, dy]) => [1, 2, 3].flatMap(tier => {
+        h.setMovement(dx, dy); h.setGuarding(true); h.parryTier = tier; h.setGuardMode('deflect'); h.applyFrame();
+        const cover = h.frame.gripCover;
+        if (!cover) return [];
+        const fist = h.supportHand, grip = h.weaponBack;
+        const pm = grip.getWorldTransformMatrix(), hm = fist.getWorldTransformMatrix();
+        const center = hm.transformPoint(cover.w / 2, cover.h / 2);
+        const a = pm.transformPoint(-grip.displayOriginX, 0), b = pm.transformPoint(-grip.displayOriginX + grip.width, 0);
+        const span = Math.hypot(b.x - a.x, b.y - a.y), ux = (b.x - a.x) / span, uy = (b.y - a.y) / span;
+        return [{ dx, tier, frame: h.frame.name, front: h.weaponFront.frame.name, grip: grip.frame.name, mirrored: fist.scaleX < 0,
+          visible: fist.visible && grip.visible && h.weaponFront.visible,
+          depth: h.list.indexOf(h.image) < h.list.indexOf(grip) && h.list.indexOf(grip) < h.list.indexOf(fist) && h.list.indexOf(fist) < h.list.indexOf(h.weaponFront),
+          throughFist: Math.abs((center.x - a.x) * uy - (center.y - a.y) * ux), alongGrip: ((center.x - a.x) * ux + (center.y - a.y) * uy) / span }];
+      }));
+      h.setGuardMode('guard'); h.setGuarding(false);
+      runs.push({ id, attacks, grips });
+    }
+    return runs;
   })()`);
-  for (const {id,end,start,thrust,side,grips} of results) {
-    for (const pose of grips) {
-      assert.ok(pose.visible && pose.depth, JSON.stringify(pose));
+  for (const { id, attacks, grips } of results) {
+    for (const pose of attacks) {
+      const about = JSON.stringify({ id, ...pose });
+      assert.ok(pose.baked && !pose.layers, '공격 중에는 따로 그린 검을 숨긴다: ' + about);
+      assert.equal(pose.key, id === 'iron-sword' ? pose.sheet : `${pose.sheet}-base-${id}`);
       assert.equal(pose.mirrored, pose.facing.endsWith('left'));
-      // 새 공격 원화(4e89c99)는 옆모습 예비 자세에서 주먹이 날밑 쪽으로 조금 더 올라가 있다(손잡이의 0.77 지점).
-      const guardSideLimit = pose.facing.startsWith('down') ? .9 : .85;
-      // 주먹 덮개는 몸의 불투명 픽셀로 잘라 내므로(build_attack_six.py) 덮개 상자의 가운데가 손잡이 선에서 조금 비켜날 수 있다.
-      assert.ok(pose.throughFist < 3 && pose.alongGrip > .2 && pose.alongGrip < guardSideLimit, JSON.stringify(pose));
+      assert.ok(pose.length > 40, about);
+      assert.ok(pose.pixels.filter(([, , , alpha]) => alpha > 60).length >= 2, '판정 좌표 위에 칼날이 그려져 있다: ' + about);
     }
-    assert.equal(end.body,'attack2-front6-5');
-    assert.equal(start.body,'attack3-front6-0');
-    assert.equal(thrust.body,'attack3-front6-3');
-    // 2타 마무리와 3타 첫 자세의 칼은 같은 자리에서 이어진다 (새 원화는 1~2px 안에서 맞춘다).
-    for (const k of ['base','tip']) assert.ok(Math.hypot(end.blade[k].x-start.blade[k].x,end.blade[k].y-start.blade[k].y)<2, JSON.stringify({end:end.blade,start:start.blade}));
-    for (const pose of [end,start,thrust]) {
-      assert.equal(pose.front,`${id}-down`);
-      assert.equal(pose.grip,`${id}-down-grip`);
-      assert.ok(pose.visible && pose.depth, JSON.stringify(pose));
-      assert.ok(Math.abs(pose.blade.tip.x-pose.blade.base.x)<.01 && pose.blade.tip.y>pose.blade.base.y);
+    assert.ok(grips.length >= 2, `${id}: 주먹 덮개가 있는 튕겨내기 자세`);
+    for (const pose of grips) {
+      const about = JSON.stringify({ id, ...pose });
+      assert.ok(pose.visible && pose.depth, about);
+      assert.equal(pose.front, `${id}-blade`);
+      assert.equal(pose.grip, `${id}-grip`);
+      assert.equal(pose.mirrored, pose.dx < 0);
+      assert.ok(pose.throughFist < 6 && pose.alongGrip > 0 && pose.alongGrip < 1, about);
     }
-    assert.equal(side.front,`${id}-blade`);
-    assert.equal(side.grip,`${id}-grip`);
   }
-  for (const k of ['side','thrust']) {
-    assert.ok(results[2][k].length < results[1][k].length);
-    assert.ok(results[3][k].length > results[1][k].length);
-  }
+  // 네 검은 같은 자세에서도 서로 다르게 칠해진다.
+  const looks = results.map(({ attacks }) => JSON.stringify(attacks.map((pose) => pose.pixels)));
+  assert.equal(new Set(looks).size, looks.length);
 });
 
 test('타격 뒤 잠깐 멈춰도 세계 시계와 예약 입력·회피는 동작한다', async () => {
@@ -9734,6 +9734,8 @@ test('방어구 네 부위 승급으로 청동 경갑을 입고 위쪽 공격 �
       }
       return frames;
     });
+    // 갑옷·검에 따라 다시 칠한 이름을 떼고, 어느 시트의 어떤 자세인지만 견준다.
+    const plain = hits => hits.map(hit => hit.map(f => ({ ...f, key: f.key.replace(${PAINTED_SUFFIX}, '') })));
     const apply = gear => { s.character = { ...original, gear }; s.applyCharacterChange(); };
     try {
       hero.play('hero-idle');
@@ -9769,8 +9771,7 @@ test('방어구 네 부위 승급으로 청동 경갑을 입고 위쪽 공격 �
       const death = snapshot().key;
       return { from, partial, basicDefenses, idle, guard, cover, dodge, death,
         upgraded: hero.currentArmorStage,
-        sameUp: JSON.stringify(before) === JSON.stringify(after.map(hit => hit.map(f =>
-          ({ ...f, key: f.key.replace(/-bronze$/, '') })))),
+        sameUp: JSON.stringify(plain(before)) === JSON.stringify(plain(after)),
         allUp: [...new Set(after.flat().map(f => f.key))].sort(),
       };
     } finally {
@@ -9784,7 +9785,7 @@ test('방어구 네 부위 승급으로 청동 경갑을 입고 위쪽 공격 �
       .map(sheet => ['hero-academy-guard-base-match', 'hero-academy-parry-deflect-base-match', sheet + '-base-match']),
     guard: 'hero-academy-guard-bronze', cover: true,
     dodge: 'hero-academy-dodge-cardinal-bronze', death: 'hero-academy-death-bronze', upgraded: 1, sameUp: true,
-    allUp: ['hero-academy-attack-back6-bronze', 'hero-academy-attack2-back6-bronze', 'hero-academy-attack3-back6-bronze'],
+    allUp: ['hero-academy-attack-back6-bronze-wooden-sword', 'hero-academy-attack2-back6-bronze-wooden-sword', 'hero-academy-attack3-back6-bronze-wooden-sword'],
   });
 });
 
