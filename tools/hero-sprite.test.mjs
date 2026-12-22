@@ -407,3 +407,23 @@ test('1~5장 모든 아이템·장비는 임시 글자 아이콘 없이 실제 �
   const missing = [...ITEM_IDS, ...GEAR_IDS].filter((id) => !inAtlas.has(id) && !dirIcons.has(id) && !chapterArt.has(id));
   assert.deepEqual(missing, [], `아이콘 원화 누락: ${missing.join(', ')}`);
 });
+
+test('양손 막기·차지 가드 전용 6컷 시트(무기 일체형)는 3방향 막기·차지 포즈와 검선 기준점을 갖춘다', () => {
+  const guardBaked = JSON.parse(readFileSync(new URL('guard/guard-baked-frames.json', root), 'utf8'));
+  const expected = [
+    'guard-baked-side', 'guard-baked-front', 'guard-baked-back',
+    'guard-charge-side', 'guard-charge-front', 'guard-charge-back',
+  ];
+  assert.deepEqual(guardBaked.frames.map((f) => f.name), expected);
+  for (const f of guardBaked.frames) {
+    assert.equal(f.texture, 'hero-academy-guard-baked');
+    assert.equal(f.bakedWeapon, true);
+    assert.equal(!!f.weaponBehind, f.name.endsWith('-back'));
+    assert.ok(f.w > 180 && f.h > 260, f.name);
+    assert.ok(f.originX > 0.35 && f.originX < 0.65, f.name);
+    assert.ok(f.originY > 0.95 && f.originY <= 1.0, f.name);
+    assert.ok(f.blade && f.blade.base && f.blade.tip, `${f.name} 칼날 기준점 필요`);
+    const len = Math.hypot(f.blade.tip.x - f.blade.base.x, f.blade.tip.y - f.blade.base.y);
+    assert.ok(len >= 55 && len <= 170, `${f.name} 칼날 길이=${len.toFixed(1)}`);
+  }
+});

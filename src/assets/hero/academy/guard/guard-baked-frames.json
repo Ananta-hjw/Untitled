@@ -1,0 +1,138 @@
+{
+  "frames": [
+    {
+      "name": "guard-baked-side",
+      "texture": "hero-academy-guard-baked",
+      "x": 6,
+      "y": 7,
+      "w": 206,
+      "h": 293,
+      "originX": 0.4954,
+      "originY": 0.9966,
+      "scale": 1,
+      "bakedWeapon": true,
+      "blade": {
+        "base": {
+          "x": 144.25,
+          "y": 135.84
+        },
+        "tip": {
+          "x": 199.04,
+          "y": 17.26
+        }
+      }
+    },
+    {
+      "name": "guard-baked-front",
+      "texture": "hero-academy-guard-baked",
+      "x": 218,
+      "y": 6,
+      "w": 213,
+      "h": 294,
+      "originX": 0.4618,
+      "originY": 0.9966,
+      "scale": 1,
+      "bakedWeapon": true,
+      "blade": {
+        "base": {
+          "x": 81.02,
+          "y": 155.58
+        },
+        "tip": {
+          "x": 201.4,
+          "y": 75.94
+        }
+      }
+    },
+    {
+      "name": "guard-baked-back",
+      "texture": "hero-academy-guard-baked",
+      "x": 437,
+      "y": 8,
+      "w": 249,
+      "h": 292,
+      "originX": 0.4796,
+      "originY": 0.9966,
+      "scale": 1,
+      "bakedWeapon": true,
+      "weaponBehind": true,
+      "blade": {
+        "base": {
+          "x": 191.83,
+          "y": 143.71
+        },
+        "tip": {
+          "x": 241.62,
+          "y": 40.25
+        }
+      }
+    },
+    {
+      "name": "guard-charge-side",
+      "texture": "hero-academy-guard-baked",
+      "x": 692,
+      "y": 10,
+      "w": 235,
+      "h": 290,
+      "originX": 0.4256,
+      "originY": 0.9966,
+      "scale": 1,
+      "bakedWeapon": true,
+      "blade": {
+        "base": {
+          "x": 81.9,
+          "y": 189.21
+        },
+        "tip": {
+          "x": 217.23,
+          "y": 233.93
+        }
+      }
+    },
+    {
+      "name": "guard-charge-front",
+      "texture": "hero-academy-guard-baked",
+      "x": 933,
+      "y": 16,
+      "w": 242,
+      "h": 284,
+      "originX": 0.469,
+      "originY": 0.9965,
+      "scale": 1,
+      "bakedWeapon": true,
+      "blade": {
+        "base": {
+          "x": 75.05,
+          "y": 173.19
+        },
+        "tip": {
+          "x": 225.2,
+          "y": 171.62
+        }
+      }
+    },
+    {
+      "name": "guard-charge-back",
+      "texture": "hero-academy-guard-baked",
+      "x": 1181,
+      "y": 10,
+      "w": 241,
+      "h": 290,
+      "originX": 0.4803,
+      "originY": 0.9966,
+      "scale": 1,
+      "bakedWeapon": true,
+      "weaponBehind": true,
+      "blade": {
+        "base": {
+          "x": 171.4,
+          "y": 174.86
+        },
+        "tip": {
+          "x": 230.67,
+          "y": 168.3
+        }
+      }
+    }
+  ]
+}

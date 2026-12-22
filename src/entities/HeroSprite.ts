@@ -11,6 +11,8 @@ import deathData from '../assets/hero/academy/death/frames.json';
 import deathSheet from '../assets/hero/academy/death/collapse.webp?url';
 import guardData from '../assets/hero/academy/guard/frames.json';
 import guardSheet from '../assets/hero/academy/guard/bodies.webp?url';
+import guardBakedData from '../assets/hero/academy/guard/guard-baked-frames.json';
+import guardBakedSheet from '../assets/hero/academy/guard/guard-baked.webp?url';
 import parryDeflectData from '../assets/hero/academy/parry/frames.json';
 import parryDeflectSheet from '../assets/hero/academy/parry/deflect.webp?url';
 import runData from '../assets/hero/academy/run/frames.json';
@@ -82,6 +84,7 @@ const FRAMES = new Map<string, SpriteFrame>([
   ...[...attack1BackData.frames, ...attack2BackData.frames, ...attack3BackData.frames]
     .map(frame => ({ ...frame, bodyScale: 0.95 })),
   ...iaidoData.frames.map(frame => ({ ...frame, bodyScale: 0.96 })),
+  ...guardBakedData.frames.map(frame => ({ ...frame, bodyScale: 0.96 })),
 ].map((f) => [f.name, f]));
 
 const GUARD_COVERS = (guardData as { covers?: Array<CoverFrame & { texture: string }> }).covers ?? [];
@@ -133,6 +136,7 @@ export function preloadHeroSprite(scene: Phaser.Scene): void {
   if (!scene.textures.exists('hero-academy-combat')) scene.load.image('hero-academy-combat', combatSheet);
   if (!scene.textures.exists('hero-academy-diagonal')) scene.load.image('hero-academy-diagonal', diagonalSheet);
   if (!scene.textures.exists('hero-academy-guard')) scene.load.image('hero-academy-guard', guardSheet);
+  if (!scene.textures.exists('hero-academy-guard-baked')) scene.load.image('hero-academy-guard-baked', guardBakedSheet);
   if (!scene.textures.exists('hero-academy-parry-deflect')) scene.load.image('hero-academy-parry-deflect', parryDeflectSheet);
   if (!scene.textures.exists('hero-academy-run')) scene.load.image('hero-academy-run', runSheet);
 }
@@ -463,7 +467,12 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     const attacking = this.animation.startsWith('attack');
     const iaido = this.iaidoStance !== 'none' && this.animation !== 'death';
     const running = !this.guarding && !iaido && this.animation === 'walk' && this.gait === 'run';
-    const guardPoseName = this.guardMode === 'deflect' ? parryDeflectFrame(this.facing, this.parryTier) : guardFrame(this.facing);
+    const guardDir = cardinalPoseFacing(this.facing);
+    const guardPoseName = this.guardMode === 'deflect'
+      ? parryDeflectFrame(this.facing, this.parryTier)
+      : (this.guardMode === 'charging' || this.guardMode === 'chargeReady')
+        ? (guardDir === 'down' ? 'guard-charge-front' : guardDir === 'up' ? 'guard-charge-back' : 'guard-charge-side')
+        : (guardDir === 'down' ? 'guard-baked-front' : guardDir === 'up' ? 'guard-baked-back' : 'guard-baked-side');
     const iaidoDir = cardinalPoseFacing(this.attackFacing);
     const iaidoFrameName = iaido
       ? (iaidoDir === 'down' ? `iaido-front-${this.iaidoStance}`
@@ -509,15 +518,15 @@ export class HeroSprite extends Phaser.GameObjects.Container {
       const isImperfectGuard = this.guardMode === 'guard' && this.guardWindowPhase === 'imperfect';
       const isChargeHold = this.guardMode === 'charging' || this.guardMode === 'chargeReady';
       const isUnbound = this.guardMode === 'unboundRelease';
-      // 직관적 방어 실루엣 보정:
-      // - 정밀 패링(0~170ms): 검을 전방 사선으로 팽팽히 세워 철벽 방어 자세 강조
-      // - 불완전 막기(171~300ms): 검각과 중심이 미세하게 풀리며 정밀 구간 경과를 즉각 전달
-      // - 차지 충전: 한층 낮게 웅크려 반격 에너지를 응축 / 차지 방출: 전방으로 강하게 밀어냄
-      bodyAngle = gm.bodyAngle + (isPerfectGuard ? side * 0.05 : isImperfectGuard ? -side * 0.03 : 0);
-      scaleX = gm.scaleX * (isPerfectGuard ? 1.035 : isChargeHold ? 1.045 : 1);
-      scaleY = gm.scaleY * (isPerfectGuard ? 0.965 : isChargeHold ? 0.935 : 1);
-      offsetX = isPerfectGuard ? side * 4 : isUnbound ? side * 7 : isChargeHold ? -side * 4 : 0;
-      offsetY = gm.offsetY + (isPerfectGuard ? 2 : isChargeHold ? 3.5 : 0);
+      // 직관적 방어 실루엣 보정(전용 양손 막기·차지 가드 원화 비율을 해치지 않는 절제된 탄성):
+      // - 정밀 패링(0~170ms): 상체를 전방으로 단단히 싣고 철벽 방어 자세 강조
+      // - 불완전 막기(171~300ms): 중심이 살짝 풀리며 정밀 구간 경과를 즉각 전달
+      // - 차지 충전: 전용 웅크림 원화에 가벼운 응축 떨림 / 차지 방출: 전방으로 강하게 밀어냄
+      bodyAngle = gm.bodyAngle + (isPerfectGuard ? side * 0.045 : isImperfectGuard ? -side * 0.03 : 0);
+      scaleX = gm.scaleX * (isPerfectGuard ? 1.03 : isChargeHold ? 1.02 : 1);
+      scaleY = gm.scaleY * (isPerfectGuard ? 0.97 : isChargeHold ? 0.98 : 1);
+      offsetX = isPerfectGuard ? side * 4 : isUnbound ? side * 7 : isChargeHold ? -side * 3 : 0;
+      offsetY = gm.offsetY + (isPerfectGuard ? 2 : isChargeHold ? 1.5 : 0);
       this.weaponAlpha = 1;
       this.attackSwordAngle = isPerfectGuard ? 0.22 : isImperfectGuard ? -0.14 : isChargeHold ? 0.14 : 0;
     } else if (attacking) {
