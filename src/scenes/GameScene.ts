@@ -93,7 +93,7 @@ import { DUSK_MOTH_LEVEL, levelHint, spawnLevel, xpForKill } from '../combat/mon
 import { deriveStats, pointsLeft, totalStats, type DerivedStats, type StatId } from '../entities/attributes';
 import { newCharacter, type CharacterData } from '../entities/characterData';
 import {
-  GEAR, SLOT_INFO, armorAppearanceStage, equip, gearBonus, gearCount, unequip,
+  GEAR, SLOT_INFO, armorAppearanceStage, clampRank, equip, gearBonus, gearCount, unequip,
   type EnhanceSlotId, type GearId, type GearShopId,
   gearScales,
 } from '../items/equipment';
@@ -2254,7 +2254,20 @@ export class GameScene extends Phaser.Scene {
         start: id => this.startBossPractice(id as BossPracticeId),
         end: () => this.endBossPractice(),
       },
+      debugWeaponRank: {
+        current: () => this.character.gear.rank.weapon,
+        set: rank => this.setDebugWeaponRank(rank),
+      },
     };
+  }
+
+  /** 디버그 설정: 무기 승급 단계를 0~5단계로 즉시 변경해 외형·공격력 배율·공명 칼빛을 확인한다. */
+  private setDebugWeaponRank(rank: number): void {
+    const next = clampRank(rank);
+    if (this.character.gear.rank.weapon === next) return;
+    const gear = this.character.gear;
+    this.economy.setGear({ ...gear, rank: { ...gear.rank, weapon: next } });
+    this.applyCharacterChange();
   }
 
   // ---------------------------------------------------------------- 보스 연습 (디버그)
