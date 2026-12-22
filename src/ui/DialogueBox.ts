@@ -204,7 +204,7 @@ export function preloadDialogue(scene: Phaser.Scene, map: MapId, everyone = fals
   if (chapterSixDocument && !scene.textures.exists(chapterSixDocument.key)) {
     scene.load.image(chapterSixDocument.key, chapterSixDocument.url);
   }
-  const whiteSpringMap = map === 'lily-pilgrim-road' || map === 'white-spring-town' || map === 'white-spring-hospice' || map === 'spring-source' || map === 'lily-herb-garden';
+  const whiteSpringMap = map.startsWith('in-white-spring-') || map === 'lily-pilgrim-road' || map === 'white-spring-town' || map === 'white-spring-hospice' || map === 'spring-source' || map === 'lily-herb-garden';
   const ferryMap = map === 'ferry-village' || map.startsWith('in-ferry-') || map === 'mist-island' || map === 'reed-swamp' || map === 'abandoned-foundry' || map === 'east-bank' || map === 'east-pass';
   const willowMap = map === 'willow-village' || map.startsWith('in-willow-') || map === 'willow-field' || map === 'river-road' || map === 'pilgrim-road' || map === 'pond-village' || map === 'pond-backwood';
   const ch4Map = map === 'frost-ridge-road' || map === 'jaeneomi-station' || map.startsWith('in-jaeneomi-') || map === 'messenger-post' || map === 'refugee-camp' || map === 'blizzard-pass' || map === 'white-spring-fork';

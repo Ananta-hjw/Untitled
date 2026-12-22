@@ -315,7 +315,6 @@ export const ATTACK_FEEL = {
   counterRushMinLunge: 64,
   counterRushDefaultLunge: 92,
   counterRushMaxLunge: 155,
-  counterRushDamage: 2,
   critZoomPeak: 1.032,
   finisherZoomPeak: 1.04,
   killZoomPeak: 1.045,

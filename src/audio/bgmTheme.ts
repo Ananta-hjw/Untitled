@@ -13,7 +13,6 @@ export interface BgmContext {
 
 const SNOW_MAPS: ReadonlySet<MapId> = new Set<MapId>([
   'frost-ridge-road', 'refugee-camp', 'jaeneomi-station', 'messenger-post', 'blizzard-pass', 'white-spring-fork',
-  'in-jaeneomi-tavern', 'in-jaeneomi-backroom', 'in-jaeneomi-apothecary',
 ]);
 
 const WHITE_SPRING_MAPS: ReadonlySet<MapId> = new Set<MapId>([
@@ -28,7 +27,7 @@ export function bgmThemeFor(mapId: MapId, ctx: BgmContext = {}): BgmTheme {
   if (ctx.bossActive) return 'boss';
   if (ctx.raid || ctx.ferryNight || DANGER_MAPS.has(mapId)) return 'danger';
   if (WHITE_SPRING_MAPS.has(mapId) || mapId.startsWith('in-white-spring-hospice-')) return 'white-spring';
-  if (SNOW_MAPS.has(mapId)) return 'snow';
+  if (SNOW_MAPS.has(mapId) || mapId.startsWith('in-jaeneomi-')) return 'snow';
   if (mapId === 'village' || mapId === 'village-north' || (mapId.startsWith('in-') && !mapId.startsWith('in-ferry-') && !mapId.startsWith('in-willow-'))) {
     return 'rowen';
   }

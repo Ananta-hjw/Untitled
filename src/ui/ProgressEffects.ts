@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH_LIGHTING } from '../config';
+import { restyle } from './restyle';
 import { upgradeStageTheme, type UpgradeVisual } from './upgradeTheme';
 
 /**
@@ -65,7 +66,8 @@ export class ProgressEffects {
     const text = this.popups[this.nextPopup];
     this.nextPopup = (this.nextPopup + 1) % POPUP_COUNT;
     this.scene.tweens.killTweensOf(text);
-    text.setText(label).setColor(color).setPosition(x, y).setAlpha(1).setScale(1.18).setVisible(true);
+    restyle(text, label, { color });
+    text.setPosition(x, y).setAlpha(1).setScale(1.18).setVisible(true);
     this.scene.tweens.chain({
       targets: text,
       tweens: [

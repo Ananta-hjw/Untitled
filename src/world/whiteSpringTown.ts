@@ -17,8 +17,6 @@ import type { VillageProp, WillowObjectId } from './villageLayout.ts';
 
 /** 순례길에서 들어와 서는 자리 (서문) */
 export const TOWN_FROM_ROAD: Point = { x: 260, y: 1300 };
-/** 치유원 마당에서 내려와 서는 자리 (북쪽 치유원 문 아래) */
-export const TOWN_FROM_HOSPICE: Point = { x: 1716, y: 330 };
 /** 치유원 문지기의 자리 (치유원 문 앞) */
 export const HOSPICE_GATEKEEPER_SPOT: Point = { x: 1880, y: 300 };
 /** 성읍 광장의 우물 */

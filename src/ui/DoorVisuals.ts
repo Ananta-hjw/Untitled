@@ -52,7 +52,6 @@ export class DoorVisuals {
   private readonly badgeBg: Phaser.GameObjects.Graphics;
   private readonly indoorDoor?: { x: number; y: number };
   private outdoorSpot?: { x: number; y: number };
-  private indoorActive = false;
   private badgeVisible = false;
   private lastBadgeKey = '';
 
@@ -78,7 +77,6 @@ export class DoorVisuals {
     const tick = Math.floor(time / 50);
     if (this.indoorDoor) {
       const active = !!activeDoor?.leaving;
-      this.indoorActive = active;
       const key = `in:${active ? 1 : 0}:${tick}`;
       if (key === this.lastFloorKey) return;
       this.lastFloorKey = key;
@@ -126,10 +124,6 @@ export class DoorVisuals {
     if (!this.badgeVisible) return;
     this.badgeVisible = false;
     this.badgeBg.setVisible(false);
-  }
-
-  get isIndoorActive(): boolean {
-    return this.indoorActive;
   }
 
   private redrawBadgeShape(w: number, h: number, r: number, style: BadgeStyle, ornate: boolean): void {

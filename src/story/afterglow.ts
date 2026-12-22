@@ -157,9 +157,6 @@ export function dreamLine(deaths: number): string | undefined {
   return DREAMS[1 + Math.floor((deaths - 4) / 3) % (DREAMS.length - 1)];
 }
 
-/** 깨어난 자리의 사람이 묻는 말 (그 사람이 그 맵에 있을 때만). 시온은 기억하지 못한다. */
-export interface WakeVisitor { npc: string; lines: DialogueLine[] }
-
 const hero = (text: string): DialogueLine => ({ speaker: HERO_NAME, portrait: 'hero-neutral', text });
 
 const VISITORS: Partial<Record<RestPointId | 'ferry-night', { npc: string; speaker: string; portrait: string; asks: string[] }>> = {

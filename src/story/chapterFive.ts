@@ -51,10 +51,6 @@ const stepIs = (state: QuestState, from: number, to = from) => {
   return step !== undefined && step >= from && step <= to;
 };
 
-/** 5장이 시작됐는지 (「서리 수레」를 마쳐 「백합의 문」을 받은 뒤) */
-export function chapterFiveStarted(state: QuestState): boolean {
-  return lilyGateStep(state) !== undefined;
-}
 /** 갈림길 남동쪽 출구로 백합 순례길에 갈 수 있는지: 하얀 샘 이정표를 살펴본 뒤 */
 export function lilyRoadOpen(state: QuestState): boolean {
   return atLeast(state, 1);
@@ -215,7 +211,7 @@ export function chapterFiveNpcs(state: QuestState, map: MapId): NpcDef[] | undef
     // 메인 3의 끝: 해 질 녘 서문에서 미렐이 배웅한다.
     if (mirelAtTownGate(state)) people.push(at(MIREL, MIREL_AT_TOWN_GATE, 'right'));
     // 서브 1 「손등의 흰 꽃」의 테사 (story/chapterFiveSides.ts)
-    people.push(...chapterFiveSideNpcs(state, map, cloudedSpringDone(state)));
+    people.push(...chapterFiveSideNpcs(map, cloudedSpringDone(state)));
     return people;
   }
   // 치유원 마당 (메인 3부터 검사 담당 수사가 동쪽 벽 아래에 선다)

@@ -381,9 +381,6 @@ export function chapterThreeSpawnsAnyStep(map: MapId): MapEnemySpawn[] {
 
 // ---------------------------------------------------------------- 살펴보는 자리
 
-export type ChapterThreeSpot = 'ford-footprints' | 'white-flower-mark' | 'willow-dock' | 'linea-letter' | 'eila-note' | 'fern-note'
-  | 'flooded-lane' | 'wilted-flower' | 'sluice-west' | 'sluice-north' | 'sluice-east' | 'shrine-yard' | 'fallen-petal' | 'loosened-vines' | 'relay-reply';
-
 /** 수문을 살펴보는 자리 (수문 바로 아래 물가) */
 const sluiceSpot = (id: ChannelId): Point => ({ x: CHANNELS[id].sluice.x + (id === 'north' ? 70 : 0), y: CHANNELS[id].sluice.y + (id === 'north' ? 10 : 70) });
 /** 사당 앞마당: 정원지기가 솟아오를 연못 기슭 앞 */

@@ -59,7 +59,7 @@ export type ChapterFiveSideNpcId = 'tessa';
 export const CHAPTER_FIVE_SIDE_CAST: readonly NpcDef[] = [TESSA];
 
 /** 「흐려진 샘」을 마친 뒤 성읍에 서는 서브 사람들 (테사는 답장을 받은 뒤에도 여관 앞에 남는다) */
-export function chapterFiveSideNpcs(state: QuestState, map: MapId, cloudedDone: boolean): NpcDef[] {
+export function chapterFiveSideNpcs(map: MapId, cloudedDone: boolean): NpcDef[] {
   if (map !== 'white-spring-town' || !cloudedDone) return [];
   return [{ ...TESSA }];
 }
@@ -90,8 +90,6 @@ export function chapterFiveSideKillCounts(state: QuestState, map: MapId, storyFo
 }
 
 // ---------------------------------------------------------------- 살펴보는 자리
-
-export type ChapterFiveSideSpot = 'withered-rows' | 'old-lily-lamp';
 
 const SPOTS: ReadonlyArray<{ quest: typeof HERB_GARDEN_QUEST; step: number; map: MapId; at: Interactable }> = [
   { quest: HERB_GARDEN_QUEST, step: 1, map: 'lily-herb-garden', at: { id: 'story-withered-rows', ...WITHERED_SPOT, radius: 140, markerHeight: 90 } },

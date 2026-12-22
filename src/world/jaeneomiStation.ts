@@ -19,8 +19,6 @@ import type { VillageProp, WillowObjectId } from './villageLayout.ts';
 
 /** 야영지에서 들어와 서는 자리 (서쪽) */
 export const STATION_ENTRY: Point = { x: 260, y: 1500 };
-/** 전령 초소 언덕에서 내려와 서는 자리 (북쪽 비탈) */
-export const STATION_FROM_POST: Point = { x: 2030, y: 300 };
 /** 역참 앞마당 (고드가 서는 곳) */
 export const STATION_YARD: Point = { x: 1500, y: 1110 };
 /** 마을 우물 */
@@ -30,8 +28,6 @@ export const STATION_WELL: Point = { x: 2050, y: 1420 };
 export const CART_ARRIVALS: readonly Point[] = [{ x: 700, y: 1250 }, { x: 760, y: 1640 }, { x: 560, y: 1950 }];
 export const CART_SPOTS: readonly Point[] = [{ x: 2330, y: 1560 }, { x: 2900, y: 1880 }, { x: 950, y: 1930 }];
 export const STATION_CART_WIDTH = 270;
-/** 수레가 막는 자리 */
-export const stationCartFootprint = (p: Point) => ({ x: p.x, y: p.y - 30, rx: Math.round(STATION_CART_WIDTH * .42), ry: 40 });
 
 /** 건물 원화의 세로/가로 비율 */
 type StationBuildingId = Extract<WillowObjectId, 'willow-station' | 'willow-inn' | 'willow-store' | 'willow-house'> | 'jaeneomi-apothecary';

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { SPIN_TAPER, SWING_TAPER, arcPoint, fillRibbon, type SwingArc } from './swingRibbon';
 import { VERTICAL_SPEED_RATIO } from '../config';
 import type { Character } from '../entities/Character';
 import { HeroSprite } from '../entities/HeroSprite';
@@ -56,6 +57,13 @@ interface GhostEffect {
   startedAt: number;
   alpha0: number;
 }
+
+/** 1·2타 안쪽 바람결 두 줄: 반지름 차이, 시작, 길이, 굵기, 투명도 배율 */
+const SWING_WIND_LINES = [[-11, 0.28, 0.52, 1.5, 0.52], [-21, 0.44, 0.40, 1.1, 0.36]] as const;
+/** 3타 바람 찢김선 두 줄: 반지름 차이, 굵기, 투명도 배율 */
+const SPIN_WIND_LINES = [[14, 1.8, 0.9], [-26, 1.3, 0.55]] as const;
+/** 바로 그리고 버리는 점 하나. 프레임마다 새로 만들지 않는다. */
+const scratch = { x: 0, y: 0 };
 
 /** 효과 객체를 재사용하고, 생성·농도가 렌더 프레임 수에 비례하지 않게 한다. */
 export class CombatEffects {
@@ -336,17 +344,7 @@ export class CombatEffects {
     const cy = origin.y + direction.y * VERTICAL_SPEED_RATIO * 10 + (isBackhand ? 4 : 14);
     const endAng = centerAngle + sweepSign * (isBackhand ? 0.34 : 0.38);
     const startAng = endAng - sweepSign * span;
-    const segs = 60;
-
-    const pointAt = (frac: number, r: number) => {
-      const a = startAng + sweepSign * span * frac;
-      const lx = Math.cos(a) * r;
-      const ly = Math.sin(a) * r * ySquash;
-      return {
-        x: cx + lx * cosTilt - ly * sinTilt,
-        y: cy + lx * sinTilt + ly * cosTilt,
-      };
-    };
+    const arc: SwingArc = { cx, cy, radius, ySquash, start: startAng, sweep: sweepSign * span, cos: cosTilt, sin: sinTilt };
 
     const drawCrescentSpan = (
       target: Phaser.GameObjects.Graphics,
@@ -357,28 +355,9 @@ export class CombatEffects {
       fromLocal: number,
       bellyBias = 0.72,
     ) => {
-      if (alpha <= 0.004) return;
-      const fStart = tailFrac + (headFrac - tailFrac) * fromLocal;
-      const fEnd = headFrac;
-      if (fEnd <= fStart + 0.01) return;
-      const subSegs = Math.max(16, Math.round(segs * (1 - fromLocal)));
-      const outerPts: { x: number; y: number }[] = [];
-      const innerPts: { x: number; y: number }[] = [];
-      for (let i = 0; i <= subSegs; i++) {
-        const sub = i / subSegs;
-        const local = fromLocal + (1 - fromLocal) * sub;
-        const frac = fStart + (fEnd - fStart) * sub;
-        const smooth = Math.sin(Math.PI * sub);
-        const taper = Math.pow(smooth, 0.94) * ((1 - bellyBias) + bellyBias * Math.pow(Math.sin(Math.PI * 0.5 * local), 1.15));
-        const w = maxWidth * taper;
-        outerPts.push(pointAt(frac, radius + radiusOffset));
-        innerPts.push(pointAt(frac, Math.max(16, radius + radiusOffset - w)));
-      }
-      target.fillStyle(color, alpha).beginPath();
-      target.moveTo(outerPts[0].x, outerPts[0].y);
-      for (let i = 1; i < outerPts.length; i++) target.lineTo(outerPts[i].x, outerPts[i].y);
-      for (let i = innerPts.length - 1; i >= 0; i--) target.lineTo(innerPts[i].x, innerPts[i].y);
-      target.closePath().fillPath();
+      if (alpha <= 0.004 || headFrac <= tailFrac + (headFrac - tailFrac) * fromLocal + 0.01) return;
+      target.fillStyle(color, alpha);
+      fillRibbon(target, arc, SWING_TAPER, tailFrac, headFrac, fromLocal, maxWidth, radiusOffset, bellyBias);
     };
 
     // 3단 부드러운 꼬리→선두 알파 그라데이션(딱딱한 끝선 없이 안개처럼 흩어지다 선두에서 진하게 응축!)
@@ -419,8 +398,8 @@ export class CombatEffects {
       drawCrescent(g, 5.2 * p.widthScale * backhandBoost, 8.5, p.core, Math.min(0.98, 0.94 * flashBoost) * inkFade, 0.90);
       // 60fps 궤적 선두의 날렵한 빛날(가운데 부풀림 없이 검끝과 호가 하나로 이어짐)
       if (showLeadBlade && unfold < 0.96) {
-        const tipPt = pointAt(headFrac, radius + 8);
-        const rootPt = pointAt(headFrac, Math.max(26, radius * 0.36));
+        const tipPt = arcPoint(arc, headFrac, radius + 8, { x: 0, y: 0 });
+        const rootPt = arcPoint(arc, headFrac, Math.max(26, radius * 0.36), { x: 0, y: 0 });
         this.renderResonanceBladeWrap(ink, g, { base: rootPt, tip: tipPt }, resPalette, age, resonating);
       }
     } else {
@@ -434,7 +413,7 @@ export class CombatEffects {
       if (moteAlpha > 0.08) {
         for (let m = 0; m < moteCount; m++) {
           const f = tailFrac + (headFrac - tailFrac) * (0.28 + (m / Math.max(1, moteCount - 1)) * 0.66);
-          const pt = pointAt(f, radius + 9 + (m % 2 === 0 ? 5 : -4));
+          const pt = arcPoint(arc, f, radius + 9 + (m % 2 === 0 ? 5 : -4), scratch);
           const sz = (resPalette.stage >= 5 ? 5.2 : 4.2) * (1 - tear * 0.4);
           const col = resPalette.dualAccent !== undefined && m % 2 === 1 ? resPalette.dualAccent : resPalette.core;
           g.fillStyle(resPalette.bladeSheath, moteAlpha * 0.45).fillCircle(pt.x, pt.y, sz * 1.9);
@@ -452,25 +431,22 @@ export class CombatEffects {
     const rimAlpha = Math.max(0, (1 - tear) * 0.54);
     if (rimAlpha > 0.06) {
       g.lineStyle(1.4 * Math.min(1.2, p.widthScale), p.core, rimAlpha).beginPath();
-      for (let i = 0; i <= segs; i++) {
-        const local = i / segs;
+      for (let i = 0; i <= SWING_TAPER.segments; i++) {
+        const local = i / SWING_TAPER.segments;
         const frac = tailFrac + (headFrac - tailFrac) * local;
-        const pt = pointAt(frac, radius + 10 + 3.5 * Math.sin(Math.PI * local));
+        const pt = arcPoint(arc, frac, radius + 10 + 3.5 * Math.sin(Math.PI * local), scratch);
         if (i === 0) g.moveTo(pt.x, pt.y);
         else g.lineTo(pt.x, pt.y);
       }
       g.strokePath();
 
-      for (const [rOff, fStart, fLen, lw, aScale] of [
-        [-11, 0.28, 0.52, 1.5, 0.52],
-        [-21, 0.44, 0.40, 1.1, 0.36],
-      ] as const) {
+      for (const [rOff, fStart, fLen, lw, aScale] of SWING_WIND_LINES) {
         const s0 = tailFrac + (headFrac - tailFrac) * fStart;
         const s1 = Math.min(headFrac, s0 + (headFrac - tailFrac) * fLen);
         if (s1 <= s0 + 0.02) continue;
         g.lineStyle(lw, rOff > 0 ? p.core : p.inner, rimAlpha * aScale).beginPath();
         for (let k = 0; k <= 8; k++) {
-          const pt = pointAt(s0 + (s1 - s0) * (k / 8), radius + rOff);
+          const pt = arcPoint(arc, s0 + (s1 - s0) * (k / 8), radius + rOff, scratch);
           if (k === 0) g.moveTo(pt.x, pt.y);
           else g.lineTo(pt.x, pt.y);
         }
@@ -557,12 +533,7 @@ export class CombatEffects {
     // 호 끝각을 3타 잔심 검끝 위치(전방 아래 +0.36 rad)에 정확히 맞춰 회전 베기와 무기가 하나로 이어진다.
     const endAng = centerAngle + sweepSign * 0.36;
     const startAng = endAng - sweepSign * span;
-    const segs = 80;
-
-    const pointAt = (frac: number, r: number) => {
-      const a = startAng + sweepSign * span * frac;
-      return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r * ySquash };
-    };
+    const arc: SwingArc = { cx, cy, radius, ySquash, start: startAng, sweep: sweepSign * span, cos: 1, sin: 0 };
 
     const drawRingSpan = (
       target: Phaser.GameObjects.Graphics,
@@ -576,25 +547,8 @@ export class CombatEffects {
       bellyBias = 0.78,
     ) => {
       if (alpha <= 0.004 || f1 <= f0 + 0.02) return;
-      const s0 = f0 + (f1 - f0) * fromLocal;
-      const subSegs = Math.max(20, Math.round(segs * (1 - fromLocal)));
-      const outerPts: { x: number; y: number }[] = [];
-      const innerPts: { x: number; y: number }[] = [];
-      for (let i = 0; i <= subSegs; i++) {
-        const sub = i / subSegs;
-        const local = fromLocal + (1 - fromLocal) * sub;
-        const frac = s0 + (f1 - s0) * sub;
-        const smooth = Math.sin(Math.PI * sub);
-        const taper = Math.pow(smooth, 0.92) * ((1 - bellyBias) + bellyBias * Math.pow(Math.sin(Math.PI * 0.5 * local), 1.1));
-        const w = maxWidth * taper;
-        outerPts.push(pointAt(frac, radius + rOffset));
-        innerPts.push(pointAt(frac, Math.max(20, radius + rOffset - w)));
-      }
-      target.fillStyle(color, alpha).beginPath();
-      target.moveTo(outerPts[0].x, outerPts[0].y);
-      for (let i = 1; i < outerPts.length; i++) target.lineTo(outerPts[i].x, outerPts[i].y);
-      for (let i = innerPts.length - 1; i >= 0; i--) target.lineTo(innerPts[i].x, innerPts[i].y);
-      target.closePath().fillPath();
+      target.fillStyle(color, alpha);
+      fillRibbon(target, arc, SPIN_TAPER, f0, f1, fromLocal, maxWidth, rOffset, bellyBias);
     };
 
     const drawRing = (
@@ -633,8 +587,8 @@ export class CombatEffects {
       drawRing(g, 22 * p.widthScale, 8, p.inner, Math.min(0.68, (resonating ? 0.60 : 0.48) * flashBoost) * inkFade, tailFrac, headFrac, 0.84);
       drawRing(g, 5.6 * p.widthScale, 10, p.core, Math.min(0.98, 0.94 * flashBoost) * inkFade, tailFrac, headFrac, 0.90);
       if (showLeadBlade && unfold < 0.96) {
-        const tipPt = pointAt(headFrac, radius + 9);
-        const rootPt = pointAt(headFrac, Math.max(28, radius * 0.36));
+        const tipPt = arcPoint(arc, headFrac, radius + 9, { x: 0, y: 0 });
+        const rootPt = arcPoint(arc, headFrac, Math.max(28, radius * 0.36), { x: 0, y: 0 });
         this.renderResonanceBladeWrap(ink, g, { base: rootPt, tip: tipPt }, resPalette, age, resonating);
       }
     } else {
@@ -648,7 +602,7 @@ export class CombatEffects {
       if (moteAlpha > 0.08) {
         for (let m = 0; m < moteCount; m++) {
           const f = tailFrac + (headFrac - tailFrac) * (0.20 + (m / Math.max(1, moteCount - 1)) * 0.74);
-          const pt = pointAt(f, radius + 12 + (m % 2 === 0 ? 5 : -6));
+          const pt = arcPoint(arc, f, radius + 12 + (m % 2 === 0 ? 5 : -6), scratch);
           const sz = (resPalette.stage >= 5 ? 5.8 : 4.6) * (1 - tear * 0.35);
           const col = resPalette.dualAccent !== undefined && m % 2 === 1 ? resPalette.dualAccent : resPalette.core;
           g.fillStyle(resPalette.bladeSheath, moteAlpha * 0.46).fillCircle(pt.x, pt.y, sz * 2);
@@ -670,12 +624,12 @@ export class CombatEffects {
     // 3) 외곽 날카로운 바람 찢김선 2줄
     const rimAlpha = Math.max(0, (1 - tear) * 0.64);
     if (rimAlpha > 0.06) {
-      for (const [rOff, lw, aScale] of [[14, 1.8, 0.9], [-26, 1.3, 0.55]] as const) {
+      for (const [rOff, lw, aScale] of SPIN_WIND_LINES) {
         g.lineStyle(lw * Math.min(1.25, p.widthScale), p.core, rimAlpha * aScale).beginPath();
-        for (let i = 0; i <= segs; i++) {
-          const local = i / segs;
+        for (let i = 0; i <= SPIN_TAPER.segments; i++) {
+          const local = i / SPIN_TAPER.segments;
           const frac = tailFrac + (headFrac - tailFrac) * local;
-          const pt = pointAt(frac, radius + rOff + 3 * Math.sin(Math.PI * local));
+          const pt = arcPoint(arc, frac, radius + rOff + 3 * Math.sin(Math.PI * local), scratch);
           if (i === 0) g.moveTo(pt.x, pt.y);
           else g.lineTo(pt.x, pt.y);
         }

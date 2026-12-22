@@ -142,7 +142,7 @@ export class PrologueScene extends Phaser.Scene {
 
     this.skipText.on('pointerover', () => { this.skipHovered = true; this.drawChrome(); });
     this.skipText.on('pointerout', () => { this.skipHovered = false; this.drawChrome(); });
-    this.skipText.on('pointerup', (pointer: Phaser.Input.Pointer, _x: number, _y: number, event: Phaser.Types.Input.EventData) => {
+    this.skipText.on('pointerup', (_pointer: Phaser.Input.Pointer, _x: number, _y: number, event: Phaser.Types.Input.EventData) => {
       event.stopPropagation();
       this.finish();
     });

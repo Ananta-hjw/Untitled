@@ -844,7 +844,8 @@ test('공격 효과는 프레임 속도와 무관하게 한 객체와 일정한 
         s.effects.update(1e9); p.revive(1000, 650); s.now = 1000;
         s.comboStage = stage; s.comboExpiresAt = 10000; s.startAttack(1000, 1);
         const before = begun;
-        while (s.now < 1450) { s.update(0, 1000 / fps); }
+        // 3타의 궤적은 타격이 끝난 뒤 230ms에 걸쳐 옅어지므로 다 사라질 때까지 돌린다.
+        while (s.now < 1600) { s.update(0, 1000 / fps); }
         const effect = s.effects.attackPool[0];
         results.push({ fps, stage, begun: begun - before, samples: effect.samples.length,
           active: effect.graphic.active, visible: effect.graphic.visible, pool: s.effects.attackPool.length });
@@ -10086,4 +10087,69 @@ test('하얀 샘 성읍: 전용 여관 숙박, 관청 접수실, 용품점 상�
   assert.deepEqual(result.sleep, ['rest-white-spring-bedroom', 'asleep']);
   assert.equal(result.rested, true);
   assert.ok(result.fork.some(c => c.includes('북동쪽 길')), JSON.stringify(result.fork));
+});
+
+test('맵을 옮기면 두 맵 전의 그림을 지우고, 실내는 그 권역 사람의 그림만 부른다', async () => {
+  await load('ferry-village');
+  const result = await evaluate(`(async () => {
+    const g = window.__game;
+    let t = performance.now();
+    // 나루에서 부른 그림 가운데 지금 남은 것의 수
+    const ferryArt = g.textures.getTextureKeys().filter(key => key.startsWith('ferry-'));
+    const left = () => ferryArt.filter(key => g.textures.exists(key)).length;
+    const visit = async map => {
+      g.scene.getScene('game').scene.restart({ map });
+      const deadline = performance.now() + 30000;
+      while (performance.now() < deadline) {
+        g.step(t += 16, 16);
+        const s = g.scene.getScene('game');
+        if (s.mapId === map && s.sys.isActive() && s.minimap && !s.traveling) break;
+        await new Promise(resolve => setTimeout(resolve, 20));
+      }
+      const broken = [];
+      const walk = o => { if (o.texture?.key === '__MISSING') broken.push(o.name || o.type); o.list?.forEach(walk); };
+      g.scene.getScene('game').children.list.forEach(walk);
+      return { ferry: left(), broken };
+    };
+    const has = key => g.textures.exists(key);
+    const start = left();
+    const next = await visit('white-spring-town');
+    const inn = await visit('in-white-spring-inn');
+    const rooms = { innkeeper: has('portrait-white-spring-innkeeper'), rowen: g.textures.getTextureKeys().filter(key => key.startsWith('npc-herman')) };
+    const back = await visit('ferry-village');
+    return { start, next, inn, rooms, back };
+  })()`, 120000);
+  assert.ok(result.start > 0);
+  assert.equal(result.next.ferry, result.start, '바로 앞 맵의 그림은 남긴다');
+  assert.ok(result.inn.ferry < result.start, `두 맵 전의 그림을 지운다: ${result.inn.ferry}/${result.start}`);
+  assert.deepEqual(result.rooms, { innkeeper: true, rowen: [] });
+  assert.equal(result.back.ferry, result.start, '되돌아가면 다시 부른다');
+  assert.deepEqual([result.next.broken, result.inn.broken, result.back.broken], [[], [], []]);
+});
+
+test('전투 글자는 글과 색이 함께 바뀌어도 한 번만 다시 그린다', async () => {
+  await load();
+  const result = await evaluate(`(() => {
+    const s = window.__game.scene.getScene('game'), hud = s.hud;
+    const proto = Object.getPrototypeOf(hud.hpText), update = proto.updateText;
+    const drawn = [];
+    proto.updateText = function () { drawn.push(this); return update.apply(this, arguments); };
+    const count = act => { drawn.length = 0; act(); return drawn.length; };
+    try {
+      const popup = count(() => s.progressEffects.showPopup(100, 100, '테스트', '#123456'));
+      const absorb = { name: '흡수', tier: 2, maxTier: 7, damageScale: 1, color: 0xffffff, textColor: '#abcdef' };
+      const badge = count(() => hud.setAbsorb(absorb));
+      const later = count(() => s.events.emit('preupdate', 0, 0));
+      const shown = hud.absorbBadge.visible && hud.absorbLabel.text.startsWith('흡수');
+      const again = count(() => { hud.setAbsorb(absorb); hud.setAbsorb(undefined); s.events.emit('preupdate', 0, 0); });
+      // 뱃지를 그리기 전에 맵이 바뀌어도 사라진 글자를 건드리지 않는다.
+      hud.setAbsorb({ ...absorb, tier: 3, name: '이전 맵' });
+      const old = hud.absorbLabel, g = window.__game;
+      let t = performance.now();
+      s.scene.restart();
+      for (let i = 0; i < 5; i++) g.step(t += 16, 16);
+      return { popup, badge, later, shown, again, stale: !!old.active || old.text === '이전 맵' };
+    } finally { proto.updateText = update; }
+  })()`);
+  assert.deepEqual(result, { popup: 1, badge: 0, later: 1, shown: true, again: 0, stale: false });
 });

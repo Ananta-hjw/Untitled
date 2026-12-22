@@ -16,8 +16,6 @@ const HEIGHT = 2400;
 
 /** 동쪽 강변에서 들어와 서는 자리 (서쪽 흙길 끝) */
 export const RIVER_ROAD_FROM_BANK: Point = { x: 220, y: 1240 };
-/** 버들목에서 돌아와 서는 자리 (동쪽 흙길 끝) */
-export const RIVER_ROAD_FROM_WILLOW: Point = { x: 4560, y: 1440 };
 /** 발자국이 물속으로 사라지는 바위 여울 가장자리 */
 export const FORD_FOOTPRINTS: Point = { x: 2480, y: 1060 };
 export const WHITE_FLOWER_STONE_TEXTURE = 'river-road-white-flower-stone';

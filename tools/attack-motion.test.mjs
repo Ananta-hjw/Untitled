@@ -4,7 +4,7 @@ import test from 'node:test';
 import { swingTrailArc, swingTrailEdge } from '../src/entities/attackMotion.ts';
 import { attackBodyMotion } from '../src/entities/attackBodyMotion.ts';
 import { PLAYER, VERTICAL_SPEED_RATIO } from '../src/config.ts';
-import { attackFacingFor, attackVector, cardinalPoseFacing, heroFrame, insideAttackLane, insideFrontReach, insideMeleeArc, insideSpinCleave, strikePoseStart } from '../src/entities/heroFrames.ts';
+import { attackFacingFor, attackVector, cardinalPoseFacing, heroFrame, insideAttackLane, insideMeleeArc, insideSpinCleave, strikePoseStart } from '../src/entities/heroFrames.ts';
 import { weaponSmearStyle } from '../src/entities/weaponPose.ts';
 
 const EIGHT_DIRS = ['right', 'down-right', 'down', 'down-left', 'left', 'up-left', 'up', 'up-right'];
@@ -266,15 +266,6 @@ test('앞대각선 콤보는 앞 공격의 끝과 다음 공격의 시작이 같
   }
 });
 
-test('정면 사거리: 앞(아래)으로 지면 거리 reach 안만 맞고, 뒤(위)나 더 먼 적은 맞지 않는다', () => {
-  const [near, , thrust] = PLAYER.frontReach;
-  // 화면 세로는 지면 거리 × VERTICAL_SPEED_RATIO로 줄어 보인다
-  assert.equal(insideFrontReach(110 * VERTICAL_SPEED_RATIO, near, VERTICAL_SPEED_RATIO), true);
-  assert.equal(insideFrontReach(150 * VERTICAL_SPEED_RATIO, near, VERTICAL_SPEED_RATIO), false);
-  assert.equal(insideFrontReach(150 * VERTICAL_SPEED_RATIO, thrust, VERTICAL_SPEED_RATIO), true);
-  assert.equal(insideFrontReach(-20, near, VERTICAL_SPEED_RATIO), false);
-});
-
 test('위쪽(뒷모습) 콤보는 앞 공격의 끝과 다음 공격의 시작이 같은 칼 각도로 자연스럽게 이어진다', () => {
   const angle = f => Math.atan2(f.blade.tip.y - f.blade.base.y, f.blade.tip.x - f.blade.base.x) * 180 / Math.PI;
   for (const [from, to] of [[1, 2], [2, 3], [3, 1]]) {
@@ -282,16 +273,6 @@ test('위쪽(뒷모습) 콤보는 앞 공격의 끝과 다음 공격의 시작�
     const diff = Math.abs(((angle(end) - angle(start) + 540) % 360) - 180);
     assert.ok(diff <= 15, `${from}타 끝(${Math.round(angle(end))}°) → ${to}타 시작(${Math.round(angle(start))}°)`);
   }
-});
-
-test('아래 대각선 사거리: 지면 거리 reach 안의 앞쪽 아래 적만 맞고, 위쪽이나 더 먼 적은 맞지 않는다', async () => {
-  const { insideDiagonalReach } = await import('../src/entities/heroFrames.ts');
-  const r = VERTICAL_SPEED_RATIO, d = Math.SQRT1_2;
-  assert.equal(insideDiagonalReach(80 * d, 80 * d * r, 120, r), true);
-  assert.equal(insideDiagonalReach(110 * d, 110 * d * r, 120, r), true);
-  assert.equal(insideDiagonalReach(130 * d, 130 * d * r, 120, r), false);
-  assert.equal(insideDiagonalReach(110 * d, 110 * d * r, PLAYER.frontReach[2], r), true);
-  assert.equal(insideDiagonalReach(80 * d, -80 * d * r, 120, r), false);
 });
 
 test('8방향 통합 근접 판정(insideMeleeArc)은 사거리 안·초근접 밀착·큰 적 몸통을 누락 없이 맞히고 등 뒤·사거리 밖은 제외한다', () => {

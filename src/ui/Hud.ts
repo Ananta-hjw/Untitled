@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { DEPTH_UI, VIEW_HEIGHT } from '../config';
 import type { StyleRankSnapshot } from '../combat/styleRank';
+import { restyle } from './restyle';
 
 /** 화면에 고정된 정보 표시: 체력·경험치 막대, 버전 표시, 첫 조작 안내, 레벨 업 알림. */
 
@@ -70,6 +71,8 @@ export class Hud {
   private readonly parryBg: Phaser.GameObjects.Graphics;
   private readonly parryTitle: Phaser.GameObjects.Text;
   private readonly parrySub: Phaser.GameObjects.Text;
+  /** 다음 프레임에 그릴 흡수 뱃지 */
+  private absorbNext?: HudAbsorbInfo;
   private readonly absorbBadge: Phaser.GameObjects.Container;
   private readonly absorbBg: Phaser.GameObjects.Graphics;
   private readonly absorbLabel: Phaser.GameObjects.Text;
@@ -313,9 +316,7 @@ export class Hud {
     const nextColor = style?.color ?? '#f6eddd';
     const nextStroke = style?.stroke ?? '#160f09';
     if (label.style.wordWrapWidth !== maxWrap) label.setWordWrapWidth(maxWrap, true);
-    if (label.style.color !== nextColor) label.setColor(nextColor);
-    if (label.style.stroke !== nextStroke || label.style.strokeThickness !== 5) label.setStroke(nextStroke, 5);
-    if (label.text !== text) label.setText(text);
+    restyle(label, text, { color: nextColor, stroke: nextStroke, strokeThickness: 5 });
 
     const w = Math.max(180, Math.ceil(label.width + 52));
     const h = Math.max(46, Math.ceil(label.height + 22));
@@ -367,9 +368,7 @@ export class Hud {
 
     const heavy = !!info.heavy;
     const nextFontSize = heavy ? '25px' : '22px';
-    if (this.parryTitle.style.fontSize !== nextFontSize) this.parryTitle.setFontSize(nextFontSize);
-    if (this.parryTitle.style.color !== info.titleColor) this.parryTitle.setColor(info.titleColor);
-    if (this.parryTitle.text !== info.title) this.parryTitle.setText(info.title);
+    restyle(this.parryTitle, info.title, { color: info.titleColor, fontSize: nextFontSize });
 
     const subParts: string[] = [];
     if (info.absorb && info.absorb.tier > 0) {
@@ -387,8 +386,7 @@ export class Hud {
     const hasSub = subParts.length > 0;
     const subColor = info.absorb?.textColor ?? info.chips?.[0]?.color ?? '#d9ecff';
     const subText = subParts.join('  ·  ');
-    if (this.parrySub.style.color !== subColor) this.parrySub.setColor(subColor);
-    if (this.parrySub.text !== subText) this.parrySub.setText(subText);
+    if (hasSub) restyle(this.parrySub, subText, { color: subColor });
     this.parrySub.setVisible(hasSub);
     this.parryTitle.setY(hasSub ? -11 : 0);
     this.parrySub.setY(14);
@@ -463,6 +461,7 @@ export class Hud {
   setAbsorb(info?: HudAbsorbInfo): void {
     const badge = this.absorbBadge;
     if (!info || info.tier <= 0) {
+      this.absorbNext = undefined;
       if (badge.visible) {
         this.scene.tweens.killTweensOf(badge);
         this.scene.tweens.add({
@@ -475,13 +474,22 @@ export class Hud {
       return;
     }
 
+    // 패링하는 프레임에는 배너와 체력 숫자도 새로 그린다. 뱃지는 다음 프레임으로 미뤄 한 프레임에 몰리지 않게 한다.
+    if (!this.absorbNext) this.scene.events.once(Phaser.Scenes.Events.PRE_UPDATE, () => this.drawAbsorb());
+    this.absorbNext = info;
+  }
+
+  private drawAbsorb(): void {
+    const info = this.absorbNext, badge = this.absorbBadge;
+    this.absorbNext = undefined;
+    // 그 사이 맵이 바뀌었으면 이 화면의 글자는 이미 사라졌다.
+    if (!info || !badge.active) return;
     const full = info.tier >= info.maxTier;
     const mult = `${info.damageScale.toFixed(info.damageScale % 1 === 0 ? 0 : 2).replace(/0$/, '')}×`;
     const suffix = full ? ` · ${mult} 발도` : ` · ${mult}`;
     const nextAbsorbColor = full ? '#fff28c' : info.textColor;
     const nextAbsorbText = `${info.name}${suffix}`;
-    if (this.absorbLabel.style.color !== nextAbsorbColor) this.absorbLabel.setColor(nextAbsorbColor);
-    if (this.absorbLabel.text !== nextAbsorbText) this.absorbLabel.setText(nextAbsorbText);
+    restyle(this.absorbLabel, nextAbsorbText, { color: nextAbsorbColor });
 
     const step = info.maxTier > 4 ? 11 : 14;
     const pipsW = info.maxTier * step + 4;
@@ -549,10 +557,7 @@ export class Hud {
     const color = accent === 'counter' ? '#bde6ff' : count >= 10 ? '#e86a58' : count >= 5 ? '#e6c26e' : '#e6e2d6';
     const stroke = '#090b12';
     this.positionCombo();
-    if (label.style.color !== color) label.setColor(color);
-    if (label.style.stroke !== stroke || label.style.strokeThickness !== 4) label.setStroke(stroke, 4);
-    const nextComboText = `${count} 연격`;
-    if (label.text !== nextComboText) label.setText(nextComboText);
+    restyle(label, `${count} 연격`, { color, stroke, strokeThickness: 4 });
     label.setVisible(true).setAlpha(1).setScale(1.18);
     this.scene.tweens.add({
       targets: label,
@@ -588,9 +593,9 @@ export class Hud {
     const changed = this.lastStyleRank !== rank;
     if (changed) {
       this.lastStyleRank = rank;
-      this.styleLetter.setText(rank).setColor(meta.color).setStroke('#0a0d14', 4);
+      restyle(this.styleLetter, rank, { color: meta.color, stroke: '#0a0d14', strokeThickness: 4 });
       const perk = rank === 'S' ? '절정 · 화력↑' : rank === 'A' ? '압도 · 공명+' : meta.label;
-      this.styleLabel.setText(perk).setColor(meta.color);
+      restyle(this.styleLabel, perk, { color: meta.color });
       const w = Math.max(118, Math.ceil(48 + this.styleLabel.width + 14));
       this.styleBoxWidth = w;
       const h = 42;

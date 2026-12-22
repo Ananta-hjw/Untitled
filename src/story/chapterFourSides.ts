@@ -99,8 +99,6 @@ export function chapterFourSideKillCounts(state: QuestState, map: MapId, kind: s
 
 // ---------------------------------------------------------------- 살펴보는 자리
 
-export type ChapterFourSideSpot = 'dry-ash' | 'ravine-elder' | 'hollow-pine' | 'goat-girl';
-
 const SPOTS: ReadonlyArray<{ quest: typeof WOODEN_SWORD_QUEST | typeof SCATTERED_NAMES_QUEST; step: number; map: MapId; at: Interactable }> = [
   { quest: WOODEN_SWORD_QUEST, step: 3, map: 'frost-ridge-road', at: { id: 'story-dry-ash', ...DRY_ASH, radius: 120, markerHeight: 220 } },
   { quest: SCATTERED_NAMES_QUEST, step: 2, map: 'frost-ridge-road', at: { id: 'story-ravine-elder', ...RAVINE_CREVICE, radius: 120, markerHeight: 130 } },

@@ -362,9 +362,6 @@ export class NpcFighter {
     return { skill: a.skill, frame };
   }
 
-  /** 호통의 규칙 (없으면 undefined): 장면이 시선을 끄는 시간을 읽는다 */
-  get tauntRules(): TauntRules | undefined { return this.skills.taunt; }
-
   /**
    * 막아서기(브람): 주인공(hero)에게 닿으려는 일격을 대신 막을 수 있으면 막고 true. 쓰러져 있거나, 맞는 중이거나,
    * 주인공이 range 밖이거나, 쉴 차례면 false. 막으면 잠깐 막는 자세로 서고 다음 공격까지 조금 쉰다.

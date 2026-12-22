@@ -114,6 +114,7 @@ import { createPlaceholderArt } from '../world/placeholderArt';
 import type { WalkArea } from '../world/walkArea';
 import { NavGrid } from '../world/navGrid';
 import { npcExitPath } from '../world/npcExitPath';
+import { preloadKeepingMemory } from '../world/textureMemory';
 import { buildMap, preloadVillage } from '../world/village';
 import type { Obstacle } from '../world/obstacles';
 import { SHADE_FILL, shadeFor, storyProps, type StoryPropArt } from '../story/storyShade';
@@ -232,7 +233,7 @@ import {
   currentObjective, earnedResonanceGrowths, earnedStepFlaskCharges, questFlaskHealBonus, reportTo, trackedQuests, type QuestEvent, type QuestMarker, type QuestState,
   type InspectSpot,
 } from '../story/quests';
-import { GUARDS, guardsForMap } from '../world/guards';
+import { guardsForMap } from '../world/guards';
 import { defenderRecovery, loadDefenderInjuries, saveDefenderInjuries } from '../story/defenderRecovery';
 import type { NpcId } from '../world/npcs';
 import { FLASK, flaskHeal, flaskMax, type FlaskState } from '../items/healFlask';
@@ -773,6 +774,11 @@ export class GameScene extends Phaser.Scene {
   }
 
   preload(): void {
+    preloadKeepingMemory(this, this.mapId, () => this.preloadMap());
+  }
+
+  /** 이 맵이 쓰는 그림을 모두 부른다. 여기서 부르지 않은 그림은 두 맵 뒤에 지워진다 (world/textureMemory.ts). */
+  private preloadMap(): void {
     this.stages.choose(this.mapId, this.quests);
     this.stages.preload(this, this.quests, this.mapId);
     this.encounters.choose(this.mapId, this.quests);
@@ -796,8 +802,9 @@ export class GameScene extends Phaser.Scene {
     preloadVillage(this, this.map);
     const preview = this.previewNpcGroup;
     this.loadCompanion();
+    // 로웬의 바깥 맵과 실내(world/interiors.ts)에는 하루 동안 마을 사람 누구나 올 수 있다.
     const isRowen = this.mapId === 'village' || this.mapId === 'south-field' || this.mapId === 'west-forest' || this.mapId === 'east-stream'
-      || (this.mapId.startsWith('in-') && !this.mapId.startsWith('in-ferry-') && !this.mapId.startsWith('in-willow-') && !this.mapId.startsWith('in-jaeneomi-'));
+      || !!this.map.interior;
     const mapGuards = guardsForMap(this.mapId);
     const neededNpcs = [
       ...this.map.npcs,

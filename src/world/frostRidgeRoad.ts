@@ -32,8 +32,6 @@ export const BEAR_RISE: Point = { x: BEAR_ARENA.x - 250, y: BEAR_ARENA.y + 170 }
 /** 행렬의 식량 수레 (짐승이 노린다) */
 export const FOOD_CART = { x: 3000, y: 1270, width: 280 } as const;
 export const FOOD_CART_FOOTPRINT = { x: FOOD_CART.x, y: FOOD_CART.y - 30, rx: 120, ry: 40 } as const;
-/** 피난민 야영지로 넘어가는 동쪽 끝 */
-export const RIDGE_TO_CAMP: Point = { x: 3240, y: 1960 };
 
 const tree = (frame: 'oak' | 'pine', x: number, y: number, width: number): VillageProp =>
   ({ frame, x, y, width, footprint: { rx: Math.round(width * .11), ry: Math.round(width * .075) } });

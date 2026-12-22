@@ -11,8 +11,6 @@ import type { VillageProp } from './villageLayout.ts';
 
 /** 갈림길에서 들어와 서는 자리 (서쪽) */
 export const LILY_ROAD_FROM_FORK: Point = { x: 260, y: 1150 };
-/** 성읍에서 돌아와 서는 자리 (동쪽) */
-export const LILY_ROAD_FROM_TOWN: Point = { x: 3180, y: 1050 };
 /** 권속에게 쫓기는 순례 수레 (단계 1~2): 길 가운데 */
 export const PILGRIM_CART = { x: 1760, y: 1300, width: 260 } as const;
 export const pilgrimCartFootprint = (p: { x: number; y: number }) => ({ x: p.x, y: p.y - 30, rx: 108, ry: 38 });

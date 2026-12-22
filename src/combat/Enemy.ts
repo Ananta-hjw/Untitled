@@ -1786,11 +1786,6 @@ export class Enemy {
     return false;
   }
 
-  /** 받아치기 자세로 칼을 세우고 있는지 (그리기·시험용) */
-  get duelStance(): boolean {
-    return this.state === 'duel' && this.duel?.skill === 'counter' && this.duel.step === 'stance';
-  }
-
   /** 기술 사이: 쉴 틈이 끝났으면 다음 기술, 아니면 시온 둘레를 옆으로 돈다(정면에서 멈춰 서 있지 않는다). */
   private duelChase(time: number, dt: number, opponent: { x: number; y: number; alive: boolean }, area: WalkArea, dx: number, dy: number): void {
     const c = this.character;

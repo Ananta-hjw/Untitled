@@ -10,7 +10,6 @@ import type { DuelOutcome } from '../combat/bramDuel.ts';
 import { CAMP_BACK_TRACKS, CAMP_FIRE, DESERTER_HOLLOW, PRACTICE_BARRICADE, ROCKFALL } from '../world/refugeeCamp.ts';
 import { APOTHECARY_ID, APOTHECARY_KEEPER_SPOT, CART_ARRIVALS, CART_SPOTS, RAZEN_MAP_TABLE, RAZEN_SPOT, STATION_YARD, TAVERN_KEEPER_SPOT } from '../world/jaeneomiStation.ts';
 import { MESSAGE_BOX, POST_BREACH, POST_COURT, POST_GATE } from '../world/messengerPost.ts';
-import type { RenDebt } from './chapterThree.ts';
 import type { ChapterFiveNpcId } from './chapterFive.ts';
 import {
   FROST_CART_INSPECTIONS, FROST_CART_SPOT_LABELS, bramWalksAlong, columnLeftStation, frostCartDialogue, frostCartKillCounts,
@@ -366,9 +365,6 @@ export function chapterFourSpawnsAnyStep(map: MapId): MapEnemySpawn[] {
 }
 
 // ---------------------------------------------------------------- 살펴보는 자리
-
-export type ChapterFourSpot = 'cart-tracks' | 'camp-back-tracks' | 'practice-barricade' | 'camp-rockfall'
-  | 'post-gate' | 'message-box' | 'razen-maps';
 
 const SPOTS: ReadonlyArray<{ step: number; map: MapId; at: Interactable }> = [
   { step: 0, map: 'frost-ridge-road', at: { id: 'story-cart-tracks', ...CART_TRACKS, radius: 120, markerHeight: 100 } },
@@ -747,10 +743,6 @@ export function renDebtShortLines(): DialogueLine[] {
   return [hero('(버들목에서 남긴 지도값… 지금은 돈이 모자라.)'), razen('표정 보니 알겠네. 장부엔 적혀 있으니 천천히 와.')];
 }
 
-/** 렌의 외상이 아직 남았는지 (값이 없으면 고르기 전에 앱이 꺼진 것이라 외상으로 친다) */
-export function renDebtOwed(debt: RenDebt | undefined): boolean {
-  return debt !== 'paid';
-}
 
 /** 주막 뒷방 문이 잠긴 까닭 (뒷방이 열리기 전), 아니면 undefined */
 export function stationDoorBlock(state: QuestState, to: MapId): DialogueLine[] | undefined {

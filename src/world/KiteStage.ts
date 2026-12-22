@@ -85,7 +85,6 @@ export class KiteStage {
   get result(): KiteState['result'] { return this.state.result; }
   /** 지금의 연 상태와 바람 (브라우저 확인용) */
   get kite(): KiteState { return this.state; }
-  get windNow(): Wind { return windAt(this.state.t).wind; }
 
   /** 화면 크기가 바뀌면 판을 가운데로 */
   layout(width: number): void {

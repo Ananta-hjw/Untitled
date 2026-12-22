@@ -18,8 +18,6 @@ const HEIGHT = 3200;
 
 /** 강가 길에서 들어와 서는 자리 (서쪽 흙길) */
 export const WILLOW_FROM_ROAD: Point = { x: 220, y: 1600 };
-/** 버들밭에서 돌아와 서는 자리 (북쪽 길) */
-export const WILLOW_FROM_FIELD: Point = { x: 1770, y: 210 };
 /** 강길 끝 작은 나루터 (메인 2에서 조안과 헤어지는 곳) */
 export const WILLOW_DOCK_END: Point = { x: 4050, y: 1600 };
 /** 마을 한가운데 우물 (서브 「아린의 화분」에서 물을 긷는다) */

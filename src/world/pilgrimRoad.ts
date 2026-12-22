@@ -19,8 +19,6 @@ export const PILGRIM_REMNANT_TEXTURE = 'pilgrim-station-remnant';
 
 /** 버들목에서 들어와 서는 자리 (왼쪽 위 길 입구) */
 export const PILGRIM_ROAD_FROM_WILLOW: Point = { x: 330, y: 210 };
-/** 연못골에서 돌아와 서는 자리 (오른쪽 길 끝) */
-export const PILGRIM_ROAD_FROM_POND: Point = { x: 3240, y: 1150 };
 /** 바닥에 그리는 흙길 (버들목 → 연못골) */
 export const PILGRIM_PATH: readonly Point[] = [
   { x: 320, y: 0 }, { x: 400, y: 380 }, { x: 860, y: 700 }, { x: 1480, y: 860 }, { x: 2100, y: 960 },

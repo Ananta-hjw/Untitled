@@ -17,8 +17,6 @@ import type { VillageProp } from './villageLayout.ts';
 
 /** 재너미 역참에서 들어와 서는 자리 (서쪽) */
 export const BLIZZARD_ENTRY: Point = { x: 260, y: 1200 };
-/** 하얀 샘 갈림길에서 되돌아와 서는 자리 (동쪽 위) */
-export const BLIZZARD_FROM_FORK: Point = { x: 3200, y: 640 };
 
 /** 눈사태 길에서 수레가 처음 서는 자리 (어귀 바로 뒤) */
 export const AVALANCHE_CART_START: Point = { x: 330, y: 1290 };

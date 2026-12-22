@@ -5,9 +5,9 @@ import type { Interactable } from '../world/interactables.ts';
 import type { MapId, MapEnemySpawn, Point } from '../world/maps.ts';
 import { WHITE_FLOWER_STONE } from '../world/riverRoad.ts';
 import { ASHEN_PATCH } from '../world/willowField.ts';
-import { ARIN_POT, WILLOW_WELL } from '../world/willowVillage.ts';
+import { WILLOW_WELL } from '../world/willowVillage.ts';
 import { FURROW_CREEPERS, POND_FROM_BACKWOOD, SNARE_LINE, SNARE_SPOTS } from '../world/pondVillage.ts';
-import { CREEPER_TRAIL, SPRING, SPRING_ARENA, SPRING_OUTLETS, SPRING_SHORE } from '../world/pondBackwood.ts';
+import { CREEPER_TRAIL, SPRING_ARENA, SPRING_OUTLETS, SPRING_SHORE } from '../world/pondBackwood.ts';
 
 /**
  * 3장 서브 퀘스트 둘 (docs/story-chapter3.md "서브 퀘스트 (2개)"):
@@ -195,9 +195,6 @@ export function sideKillCounts(state: QuestState, map: MapId, kind: string | und
 
 // ---------------------------------------------------------------- 살펴보는 자리
 
-export type SideSpot = 'arin-hurt-spot' | 'ashen-flowers' | 'mark-stone-flowers' | 'dig-white-flower' | 'willow-well'
-  | 'snare-line' | 'creeper-trail' | 'choked-spring' | 'outlet-west' | 'outlet-east';
-
 /** 잿빛이 번진 흰 꽃 무더기 (아린이 다친 자리 곁) */
 export const ASHEN_FLOWERS: Point = { x: ASHEN_PATCH.x - 210, y: ASHEN_PATCH.y - 70 };
 /** 표식 돌 둘레의 흰 꽃 (표식 돌 왼쪽 앞) */
@@ -318,6 +315,3 @@ export function sideDialogue(npc: string, state: QuestState): DialogueLine[] | u
   }
   return undefined;
 }
-
-/** 덫 자리의 위치가 걸을 수 있는 곳인지 등을 검사할 때 쓰는 점들 (테스트) */
-export const SIDE_POINTS = { ARIN_POT, WILLOW_WELL, SNARE_LINE, KAYA_AT_NORTH, SPRING } as const;
