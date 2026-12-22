@@ -3,6 +3,7 @@
 // 공명을 켰을 때의 알림·퀘스트 이벤트·화면 번쩍임, 구슬 그리기(잔광의 금 포함)는 장면이 한다.
 import Phaser from 'phaser';
 import { VERTICAL_SPEED_RATIO } from '../../../config';
+import { weaponSlashPalette } from '../../../combat/attackFeel';
 import { RESONANCE_SAVE_KEY, canResonate, parseCharge, sameResonance, type ResonancePower } from '../../../combat/resonance';
 import type { SaveStorage } from '../../../entities/saveData';
 import { ActionButton } from '../../../ui/ActionButton';
@@ -28,6 +29,9 @@ export class ResonanceSystem {
   until = 0;
   button?: ActionButton;
   aura?: Phaser.GameObjects.Graphics;
+  private bladeInk?: Phaser.GameObjects.Graphics;
+  private bladeGlow?: Phaser.GameObjects.Graphics;
+  private auraStage = -1;
   private keys: Phaser.Input.Keyboard.Key[] = [];
   private readonly storage?: SaveStorage;
   private readonly carriedMs?: number;
@@ -70,8 +74,27 @@ export class ResonanceSystem {
     this.button.setSizeScale(options.sizeScale);
     this.keys = scene.input.keyboard ? [scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.F)] : [];
     this.aura = scene.add.graphics().setVisible(false);
-    this.aura.lineStyle(5, 0xffd76a, 0.9).strokeEllipse(0, 0, 150, 150 * VERTICAL_SPEED_RATIO);
-    this.aura.lineStyle(12, 0xffd76a, 0.25).strokeEllipse(0, 0, 166, 166 * VERTICAL_SPEED_RATIO);
+    this.auraStage = -1;
+    this.bladeInk = scene.add.graphics().setVisible(false).setBlendMode(Phaser.BlendModes.NORMAL);
+    this.bladeGlow = scene.add.graphics().setVisible(false).setBlendMode(Phaser.BlendModes.ADD);
+  }
+
+  private redrawFootAura(weaponRank: number): void {
+    const aura = this.aura;
+    if (!aura) return;
+    const pal = weaponSlashPalette(weaponRank, true);
+    if (this.auraStage === pal.stage) return;
+    this.auraStage = pal.stage;
+    aura.clear();
+    const ry = 150 * VERTICAL_SPEED_RATIO;
+    const ryOuter = 166 * VERTICAL_SPEED_RATIO;
+    const mainColor = pal.glowWrap ? pal.bladeSheath : pal.inner;
+    const outerColor = pal.outer;
+    aura.lineStyle(12, outerColor, 0.28).strokeEllipse(0, 0, 166, ryOuter);
+    aura.lineStyle(5, mainColor, 0.92).strokeEllipse(0, 0, 150, ry);
+    if (pal.dualAccent !== undefined) {
+      aura.lineStyle(3, pal.dualAccent, 0.92).strokeEllipse(0, 0, 132, 132 * VERTICAL_SPEED_RATIO);
+    }
   }
 
   /** 주인공을 세운 뒤: 공명 중에 맵을 옮겼으면 남은 시간을 이어 받는다. */
@@ -101,7 +124,15 @@ export class ResonanceSystem {
    * 고리를 주인공 발밑에 둔다. `canUse`는 주인공이 살아 있고 연출 중이 아닌지, `cracked`는 잔광으로 구슬에 금이 갔는지.
    * 공명이 켜지거나 꺼지면 `toggled`가 true다(장면이 구슬을 다시 그린다).
    */
-  update(now: number, hero: { x: number; y: number; depth: number }, canUse: boolean, cracked: boolean): { press: ResonancePress; toggled: boolean } {
+  update(
+    now: number,
+    hero: { x: number; y: number; depth: number },
+    canUse: boolean,
+    cracked: boolean,
+    weaponRank = 0,
+    blade?: { base: { x: number; y: number }; tip: { x: number; y: number } },
+    hideBladeOverlay = false,
+  ): { press: ResonancePress; toggled: boolean } {
     const button = this.button;
     if (!button) return { press: undefined, toggled: false };
     let pressed = button.consumePress();
@@ -122,7 +153,57 @@ export class ResonanceSystem {
     const aura = this.aura;
     if (aura) {
       aura.setVisible(on);
-      if (on) aura.setPosition(hero.x, hero.y).setDepth(hero.depth - 1).setAlpha(0.65 + 0.35 * Math.sin(now / 120));
+      if (on) {
+        this.redrawFootAura(weaponRank);
+        aura.setPosition(hero.x, hero.y).setDepth(hero.depth - 1).setAlpha(0.65 + 0.35 * Math.sin(now / 120));
+      }
+    }
+    const bInk = this.bladeInk, bGlow = this.bladeGlow;
+    if (bInk && bGlow) {
+      const pal = weaponSlashPalette(weaponRank, on);
+      // 1·3·5단계는 평소(공명 OFF)에도 얇은 고유 빛, 공명 ON 시에는 보색 각성 빛으로 칼날을 상시 덮어씌운다(0단계 제외).
+      const showBlade = !!(pal.glowWrap && !hideBladeOverlay && blade);
+      bInk.clear().setVisible(showBlade);
+      bGlow.clear().setVisible(showBlade);
+      if (showBlade && blade) {
+        const dx = blade.tip.x - blade.base.x, dy = blade.tip.y - blade.base.y;
+        const len = Math.hypot(dx, dy);
+        if (len > 10) {
+          const px = -dy / len, py = dx / len;
+          const pulse = 0.90 + 0.10 * Math.sin(now / (on ? 65 : 95));
+          const scale = on ? 1.0 : 0.72;
+          const ext = (pal.stage >= 5 ? 0.22 : pal.stage >= 3 ? 0.17 : 0.12) * scale;
+          const drawSheath = (target: Phaser.GameObjects.Graphics, halfW: number, tipExt: number, color: number, alpha: number) => {
+            const steps = 10;
+            const topPts: { x: number; y: number }[] = [];
+            const botPts: { x: number; y: number }[] = [];
+            for (let i = 0; i <= steps; i++) {
+              const t = i / steps;
+              const along = -0.04 + (1 + tipExt + 0.04) * t;
+              const env = Math.sin(Math.PI * t) ** 0.76 * (0.48 + 0.52 * Math.sin(Math.PI * (0.15 + 0.75 * t)));
+              const w = halfW * env;
+              const cx = blade.base.x + dx * along;
+              const cy = blade.base.y + dy * along;
+              topPts.push({ x: cx + px * w, y: cy + py * w });
+              botPts.push({ x: cx - px * w, y: cy - py * w });
+            }
+            target.fillStyle(color, alpha).beginPath();
+            target.moveTo(topPts[0].x, topPts[0].y);
+            for (let i = 1; i < topPts.length; i++) target.lineTo(topPts[i].x, topPts[i].y);
+            for (let i = botPts.length - 1; i >= 0; i--) target.lineTo(botPts[i].x, botPts[i].y);
+            target.closePath().fillPath();
+          };
+          bInk.setDepth(hero.depth + 4.8);
+          bGlow.setDepth(hero.depth + 5.0);
+          drawSheath(bInk, 10.2 * pal.widthScale * scale * pulse, ext + 0.04, pal.outer, on ? 0.58 : 0.44);
+          if (pal.dualAccent !== undefined) {
+            drawSheath(bInk, 5.8 * pal.widthScale * scale * pulse, ext, pal.dualAccent, on ? 0.66 : 0.48);
+          }
+          drawSheath(bGlow, 14.0 * pal.widthScale * scale * pulse, ext + 0.06, pal.bladeSheath, on ? 0.30 : 0.20);
+          drawSheath(bGlow, 4.8 * pal.widthScale * scale, ext, pal.inner, on ? 0.52 : 0.38);
+          drawSheath(bGlow, 2.0 * pal.widthScale * scale, ext * 0.75, pal.core, on ? 0.90 : 0.74);
+        }
+      }
     }
     return { press, toggled: on !== wasActive };
   }

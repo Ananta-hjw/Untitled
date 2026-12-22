@@ -41,6 +41,7 @@ import {
 import {
   attackTrailStyle,
   resonanceSlashPalette,
+  weaponSlashPalette,
   attackZoomPeak,
   combatCameraOffset,
   hitPitchRatio,
@@ -1278,6 +1279,7 @@ export class GameScene extends Phaser.Scene {
       },
       get hero() { return scene.player; },
       blade: () => scene.player.sprite instanceof HeroSprite ? scene.player.sprite.getBlade() : undefined,
+      suppressBladeGlow: () => weaponSlashPalette(scene.character.gear.rank.weapon, scene.resonating).glowWrap,
       swing: () => scene.player.isAttacking ? scene.attackTrace?.absorb : undefined,
       get enemies() { return scene.enemies; },
       shotImmune: (enemy: Enemy) => enemy === scene.mistWeaver?.caster || enemy === scene.holdoutCaster,
@@ -2264,10 +2266,15 @@ export class GameScene extends Phaser.Scene {
   /** 디버그 설정: 무기 승급 단계를 0~5단계로 즉시 변경해 외형·공격력 배율·공명 칼빛을 확인한다. */
   private setDebugWeaponRank(rank: number): void {
     const next = clampRank(rank);
-    if (this.character.gear.rank.weapon === next) return;
-    const gear = this.character.gear;
-    this.economy.setGear({ ...gear, rank: { ...gear.rank, weapon: next } });
-    this.applyCharacterChange();
+    if (this.character.gear.rank.weapon !== next) {
+      const gear = this.character.gear;
+      this.economy.setGear({ ...gear, rank: { ...gear.rank, weapon: next } });
+      this.applyCharacterChange();
+    }
+    // 디버그로 무기 승급을 바꿨을 때 공명 칼빛을 바로 시험할 수 있도록 공명 구슬 1개를 채워 준다.
+    if (this.resonanceCharge < this.resonance.power.cost) {
+      this.setResonanceCharge(this.resonance.power.cost);
+    }
   }
 
   // ---------------------------------------------------------------- 보스 연습 (디버그)
@@ -3165,7 +3172,7 @@ export class GameScene extends Phaser.Scene {
       const absorbTier = trace.absorb?.tier ?? 0;
       const absorbColor = trace.absorb ? ABSORB_LOOK[trace.absorb.element].color : undefined;
       const weaponRank = this.character.gear.rank.weapon;
-      const resPal = this.resonating ? resonanceSlashPalette(weaponRank) : undefined;
+      const slashPal = weaponSlashPalette(weaponRank, this.resonating);
       trace.effect ??= this.effects.beginAttack(
         trace.stage, trace.startedAt + strikeAt, trace.startedAt + visualEnd,
         strikeAt, player.y + (behind ? -4 : 6), thrustReach, style, rig.equippedWeapon,
@@ -3175,15 +3182,15 @@ export class GameScene extends Phaser.Scene {
       this.effects.drawAttack(trace.effect, visualSweep, time, longer(current), arcOrigin);
       if (trace.stage < 2 && !trace.mistSparksShown) {
         trace.mistSparksShown = true;
-        const sparkColor = resPal?.glowWrap ? resPal.spark
-          : trace.dash ? 0x7ce6ff : trace.riposte ? 0x9ceeff : absorbColor ?? (resPal ? resPal.spark : 0xbce8ff);
+        const sparkColor = slashPal.glowWrap ? slashPal.spark
+          : trace.dash ? 0x7ce6ff : trace.riposte ? 0x9ceeff : absorbColor ?? slashPal.spark;
         this.impacts.slashMistSparks(
           arcOrigin.x + trace.direction.x * 86,
           arcOrigin.y + trace.direction.y * VERTICAL_SPEED_RATIO * 62,
           trace.direction.x,
           trace.direction.y * VERTICAL_SPEED_RATIO,
           sparkColor,
-          (trace.riposte || trace.dash) ? 9 : 6 + absorbTier + (resPal?.glowWrap ? 3 : 0),
+          (trace.riposte || trace.dash) ? 9 : 6 + absorbTier + (slashPal.glowWrap ? (this.resonating ? 3 : 2) : 0),
           time,
         );
         // 발을 내디디며 베는 자연스러운 뒷발 흙먼지 (일반 1·2타는 산만한 잔상 없이 깔끔하게, 특수 기술만 잔상 유지)
@@ -3197,8 +3204,8 @@ export class GameScene extends Phaser.Scene {
       }
       if ((trace.stage === 2 || trace.counter) && !trace.coneShown) {
         trace.coneShown = true;
-        const fxColor = resPal?.glowWrap ? resPal.spark
-          : trace.counter ? 0x8ee4ff : absorbColor ?? (resPal ? resPal.spark : 0xffbe6b);
+        const fxColor = slashPal.glowWrap ? slashPal.spark
+          : trace.counter ? 0x8ee4ff : absorbColor ?? (this.resonating ? slashPal.spark : 0xffbe6b);
         if (trace.counter) {
           const beam = beamAlong(longer(current), arcOrigin, trace.direction, VERTICAL_SPEED_RATIO);
           this.impacts.thrustCone(beam.tip.x, beam.tip.y, trace.direction.x, trace.direction.y * VERTICAL_SPEED_RATIO, fxColor, time);
@@ -3332,9 +3339,10 @@ export class GameScene extends Phaser.Scene {
       // 흡수 기운이 담긴 타격이나 3타 일섬 관통 끝단에서는 맑은 공명 파문이 터진다(A·S 랭크에도 가벼운 잔광 추가).
       const absorbTier = trace.absorb?.tier ?? 0;
       if (absorbTier > 0 || trace.stage === 2 || trace.riposte || trace.dash || currentRank === 'A' || currentRank === 'S') {
-        const rippleColor = trace.absorb ? ABSORB_LOOK[trace.absorb.element].color
+        const slashPal = weaponSlashPalette(this.character.gear.rank.weapon, this.resonating);
+        const rippleColor = trace.absorb && !slashPal.glowWrap ? ABSORB_LOOK[trace.absorb.element].color
           : (trace.riposte || trace.dash) ? 0x9ceeff
-          : this.resonating ? resonanceSlashPalette(this.character.gear.rank.weapon).spark
+          : slashPal.glowWrap || this.resonating ? slashPal.spark
           : currentRank === 'S' ? 0xffe066 : 0xd6f2ff;
         this.impacts.resonanceRipple(bounds.centerX, bounds.centerY, rippleColor, Math.max(1, absorbTier, trace.stage === 2 ? 2 : 1), this.now, c.y);
       }
@@ -4207,7 +4215,17 @@ export class GameScene extends Phaser.Scene {
 
   /** 공명 버튼(또는 F): 구슬 하나를 쓰고 durationMs 동안 강해진다. 남은 시간은 버튼의 원형 대기로 보인다. */
   private updateResonance(time: number): void {
-    const { press, toggled } = this.resonance.update(time, this.player, this.player.alive && !this.opening, this.afterglow.cracked);
+    const weaponRank = this.character.gear.rank.weapon;
+    const heldBlade = this.player.alive && this.player.sprite instanceof HeroSprite ? this.player.sprite.getBlade() : undefined;
+    const { press, toggled } = this.resonance.update(
+      time,
+      this.player,
+      this.player.alive && !this.opening,
+      this.afterglow.cracked,
+      weaponRank,
+      heldBlade,
+      !!this.attackTrace?.effect,
+    );
     if (press === 'started') {
       const resPal = resonanceSlashPalette(this.character.gear.rank.weapon);
       this.setResonanceCharge(this.resonanceCharge - this.resonance.power.cost);
