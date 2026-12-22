@@ -40,6 +40,7 @@ import {
 } from '../combat/parry';
 import {
   attackTrailStyle,
+  resonanceSlashPalette,
   attackZoomPeak,
   combatCameraOffset,
   hitPitchRatio,
@@ -92,7 +93,7 @@ import { DUSK_MOTH_LEVEL, levelHint, spawnLevel, xpForKill } from '../combat/mon
 import { deriveStats, pointsLeft, totalStats, type DerivedStats, type StatId } from '../entities/attributes';
 import { newCharacter, type CharacterData } from '../entities/characterData';
 import {
-  GEAR, SLOT_INFO, armorAppearanceStage, equip, gearBonus, gearCount, unequip,
+  GEAR, SLOT_INFO, armorAppearanceStage, clampRank, equip, gearBonus, gearCount, unequip,
   type EnhanceSlotId, type GearId, type GearShopId,
   gearScales,
 } from '../items/equipment';
@@ -2253,7 +2254,20 @@ export class GameScene extends Phaser.Scene {
         start: id => this.startBossPractice(id as BossPracticeId),
         end: () => this.endBossPractice(),
       },
+      debugWeaponRank: {
+        current: () => this.character.gear.rank.weapon,
+        set: rank => this.setDebugWeaponRank(rank),
+      },
     };
+  }
+
+  /** 디버그 설정: 무기 승급 단계를 0~5단계로 즉시 변경해 외형·공격력 배율·공명 칼빛을 확인한다. */
+  private setDebugWeaponRank(rank: number): void {
+    const next = clampRank(rank);
+    if (this.character.gear.rank.weapon === next) return;
+    const gear = this.character.gear;
+    this.economy.setGear({ ...gear, rank: { ...gear.rank, weapon: next } });
+    this.applyCharacterChange();
   }
 
   // ---------------------------------------------------------------- 보스 연습 (디버그)
@@ -2619,10 +2633,11 @@ export class GameScene extends Phaser.Scene {
       this.heroInput.blockReleased();
       this.heroAttack.holdUntil(this.guard.startParry(time, chargeParryLearned(this.quests)));
       this.dismissHint();
-      // 막기 시전 즉시 방어 자세를 적용하고 검날 앞쪽에 나인솔즈식 찰나 방어 검호('탁!')를 띄운다.
+      // 막기 시전 즉시 정밀 패링 자세를 적용하고 검날 앞쪽에 나인솔즈식 찰나 방어 검호('탁!')를 띄운다.
       if (player.sprite instanceof HeroSprite) {
         player.sprite.setGuarding(true);
         player.sprite.setGuardMode('guard');
+        player.sprite.setGuardWindowPhase('perfect');
         const gb = player.sprite.getBlade();
         const gdx = gb.tip.x - gb.base.x, gdy = gb.tip.y - gb.base.y;
         if (Math.hypot(gdx, gdy) > 10) {
@@ -2633,7 +2648,7 @@ export class GameScene extends Phaser.Scene {
             Math.atan2(gdy, gdx),
             Math.atan2(facingVec.y, facingVec.x),
             time,
-            player.y + (player.sprite.guardWeaponBehind ? -0.2 : 4),
+            player.y + 4,
           );
         }
       }
@@ -3074,7 +3089,8 @@ export class GameScene extends Phaser.Scene {
       this.impacts.mistStep(player.x, player.y, direction.x, direction.y, time, true);
       this.effects.spawnGhost(hero, player.x, player.y, player.y - 1, time, 0x9ceeff, 0.42);
     } else if (this.resonating) {
-      this.effects.spawnGhost(hero, player.x, player.y, player.y - 1, time, 0xffd866, 0.34);
+      const resTint = resonanceSlashPalette(this.character.gear.rank.weapon).bladeSheath;
+      this.effects.spawnGhost(hero, player.x, player.y, player.y - 1, time, resTint, 0.34);
     }
     this.heroAttack.startLunge(time, start, direction, lungeDistance);
     // 칼에 담긴 힘(피격·불완전 막기 전까지 유지)만큼 일반 칼질이 세진다.
@@ -3102,7 +3118,7 @@ export class GameScene extends Phaser.Scene {
     if (step.ghost && this.player.sprite instanceof HeroSprite) {
       const tint = step.ghost === 'counter' ? 0x7ee0ff
         : step.ghost === 'dash' ? 0x7ce6ff
-        : this.resonating ? 0xffdf6a : 0xffcf82;
+        : this.resonating ? resonanceSlashPalette(this.character.gear.rank.weapon).bladeSheath : 0xffcf82;
       const alpha = step.ghost === 'counter' || step.ghost === 'dash' ? 0.45 : 0.30;
       this.effects.spawnGhost(this.player.sprite, this.player.x, this.player.y, this.player.y - 1, time, tint, alpha);
     }
@@ -3148,23 +3164,26 @@ export class GameScene extends Phaser.Scene {
       const arcOrigin = { x: player.x, y: player.y - 74 };
       const absorbTier = trace.absorb?.tier ?? 0;
       const absorbColor = trace.absorb ? ABSORB_LOOK[trace.absorb.element].color : undefined;
+      const weaponRank = this.character.gear.rank.weapon;
+      const resPal = this.resonating ? resonanceSlashPalette(weaponRank) : undefined;
       trace.effect ??= this.effects.beginAttack(
         trace.stage, trace.startedAt + strikeAt, trace.startedAt + visualEnd,
         strikeAt, player.y + (behind ? -4 : 6), thrustReach, style, rig.equippedWeapon,
-        { origin: arcOrigin, direction: trace.direction, absorbTier, absorbColor },
+        { origin: arcOrigin, direction: trace.direction, absorbTier, absorbColor, resonating: this.resonating, weaponRank },
       );
       // The samples stop at visualEnd, but the visible end must meet the displayed sword on that render.
       this.effects.drawAttack(trace.effect, visualSweep, time, longer(current), arcOrigin);
       if (trace.stage < 2 && !trace.mistSparksShown) {
         trace.mistSparksShown = true;
-        const sparkColor = trace.dash ? 0x7ce6ff : trace.riposte ? 0x9ceeff : absorbColor ?? (this.resonating ? 0xffe066 : 0xbce8ff);
+        const sparkColor = resPal?.glowWrap ? resPal.spark
+          : trace.dash ? 0x7ce6ff : trace.riposte ? 0x9ceeff : absorbColor ?? (resPal ? resPal.spark : 0xbce8ff);
         this.impacts.slashMistSparks(
           arcOrigin.x + trace.direction.x * 86,
           arcOrigin.y + trace.direction.y * VERTICAL_SPEED_RATIO * 62,
           trace.direction.x,
           trace.direction.y * VERTICAL_SPEED_RATIO,
           sparkColor,
-          (trace.riposte || trace.dash) ? 9 : 6 + absorbTier,
+          (trace.riposte || trace.dash) ? 9 : 6 + absorbTier + (resPal?.glowWrap ? 3 : 0),
           time,
         );
         // 발을 내디디며 베는 자연스러운 뒷발 흙먼지 (일반 1·2타는 산만한 잔상 없이 깔끔하게, 특수 기술만 잔상 유지)
@@ -3178,7 +3197,8 @@ export class GameScene extends Phaser.Scene {
       }
       if ((trace.stage === 2 || trace.counter) && !trace.coneShown) {
         trace.coneShown = true;
-        const fxColor = trace.counter ? 0x8ee4ff : absorbColor ?? (this.resonating ? 0xffe066 : 0xffbe6b);
+        const fxColor = resPal?.glowWrap ? resPal.spark
+          : trace.counter ? 0x8ee4ff : absorbColor ?? (resPal ? resPal.spark : 0xffbe6b);
         if (trace.counter) {
           const beam = beamAlong(longer(current), arcOrigin, trace.direction, VERTICAL_SPEED_RATIO);
           this.impacts.thrustCone(beam.tip.x, beam.tip.y, trace.direction.x, trace.direction.y * VERTICAL_SPEED_RATIO, fxColor, time);
@@ -3313,7 +3333,9 @@ export class GameScene extends Phaser.Scene {
       const absorbTier = trace.absorb?.tier ?? 0;
       if (absorbTier > 0 || trace.stage === 2 || trace.riposte || trace.dash || currentRank === 'A' || currentRank === 'S') {
         const rippleColor = trace.absorb ? ABSORB_LOOK[trace.absorb.element].color
-          : (trace.riposte || trace.dash) ? 0x9ceeff : this.resonating || currentRank === 'S' ? 0xffe066 : 0xd6f2ff;
+          : (trace.riposte || trace.dash) ? 0x9ceeff
+          : this.resonating ? resonanceSlashPalette(this.character.gear.rank.weapon).spark
+          : currentRank === 'S' ? 0xffe066 : 0xd6f2ff;
         this.impacts.resonanceRipple(bounds.centerX, bounds.centerY, rippleColor, Math.max(1, absorbTier, trace.stage === 2 ? 2 : 1), this.now, c.y);
       }
       // 1·2타 근접 명중 시 할로우나이트식 미세 탄성 반동(Micro-Recoil)으로 칼이 닿은 물리 촉감을 준다.
@@ -4187,14 +4209,19 @@ export class GameScene extends Phaser.Scene {
   private updateResonance(time: number): void {
     const { press, toggled } = this.resonance.update(time, this.player, this.player.alive && !this.opening, this.afterglow.cracked);
     if (press === 'started') {
+      const resPal = resonanceSlashPalette(this.character.gear.rank.weapon);
       this.setResonanceCharge(this.resonanceCharge - this.resonance.power.cost);
       this.questEvent({ type: 'resonance' });
-      this.cameras.main.flash(180, 255, 224, 132);
+      this.cameras.main.flash(180, (resPal.spark >> 16) & 0xff, (resPal.spark >> 8) & 0xff, resPal.spark & 0xff);
       this.cameras.main.shake(125, 0.0085);
       this.triggerCameraZoom(STYLE_COMBAT.resonanceBurstZoomPeak, 32, 260);
       this.timeFeel.slowOut(STYLE_COMBAT.resonanceBurstSlowScale, STYLE_COMBAT.resonanceBurstSlowMs);
       this.combatAudio.playResonanceActivate();
-      this.impacts.resonanceBurst(this.player.x, this.player.y, time);
+      this.impacts.resonanceBurst(this.player.x, this.player.y, time, {
+        primary: resPal.bladeSheath,
+        secondary: resPal.dualAccent ?? resPal.outer,
+        bright: resPal.inner,
+      });
       this.recordStyleAction('resonance');
       // 공명 폭발 시 주변 적(보스 제외)을 밀쳐 내며 짧게 경직시켜 포위 돌파 공간을 연다.
       for (const enemy of this.enemies) {
@@ -4208,7 +4235,7 @@ export class GameScene extends Phaser.Scene {
         const ny = dist > 1e-3 ? dy / dist : 0;
         c.knockback.set(nx * STYLE_COMBAT.resonanceBurstPush, ny * STYLE_COMBAT.resonanceBurstPush * VERTICAL_SPEED_RATIO);
         enemy.interrupt(time, STYLE_COMBAT.resonanceBurstStunMs);
-        c.flash(0xffe888);
+        c.flash(resPal.spark);
       }
       this.nextResonanceEmberAt = time + 90;
       this.nextResonanceGhostAt = time + 120;
@@ -4218,16 +4245,21 @@ export class GameScene extends Phaser.Scene {
       this.hud.showCallout('공명 구슬이 모자라다');
     }
     if (toggled) this.drawOrbs();
-    // 공명 유지 중 금빛 불티와 빠른 이동 시 황금 잔상을 띄운다.
+    // 공명 유지 중 무기 승급 단계 색의 불티와 빠른 이동 잔상을 띄운다.
     if (this.resonating && this.player.alive && !this.opening) {
       if (time >= this.nextResonanceEmberAt) {
         this.nextResonanceEmberAt = time + 115;
-        this.impacts.resonanceEmber(this.player.x, this.player.y, time);
+        const resPal = resonanceSlashPalette(this.character.gear.rank.weapon);
+        this.impacts.resonanceEmber(this.player.x, this.player.y, time, {
+          primary: resPal.bladeSheath,
+          bright: resPal.dualAccent ?? resPal.inner,
+        });
       }
       const speed = Math.hypot(this.moveVel.vx, this.moveVel.vy);
       if (speed > 160 && !this.dodge.active && !this.player.isAttacking && time >= this.nextResonanceGhostAt && this.player.sprite instanceof HeroSprite) {
         this.nextResonanceGhostAt = time + 105;
-        this.effects.spawnGhost(this.player.sprite, this.player.x, this.player.y, this.player.y - 1, time, 0xffd866, 0.24);
+        const ghostTint = resonanceSlashPalette(this.character.gear.rank.weapon).bladeSheath;
+        this.effects.spawnGhost(this.player.sprite, this.player.x, this.player.y, this.player.y - 1, time, ghostTint, 0.24);
       }
     }
   }
@@ -5483,7 +5515,9 @@ export class GameScene extends Phaser.Scene {
 
     const { base, tip } = hero.getBlade();
     const pulse = 0.80 + 0.20 * Math.sin(time / (this.guard.chargeParryReady || unboundActive || deflectPose ? 46 : 75));
-    shield.setDepth(player.y + (hero.guardWeaponBehind ? -0.1 : 3));
+    // 위쪽(up) 막기·차지 중에도 전방 130° 방어 결계 호와 충전 고리가 머리카락 뒤에 가리지 않도록 앞 레이어에 둔다.
+    // 단, 뒷면 튕겨내기(deflectPose)처럼 검날 광택만 그릴 때만 등 뒤 깊이를 유지한다.
+    shield.setDepth(player.y + (deflectPose && hero.guardWeaponBehind ? -0.1 : 3));
 
     const cx = player.x, cy = player.y - 84;
     const lookVec = attackVector(hero.lookDirection);

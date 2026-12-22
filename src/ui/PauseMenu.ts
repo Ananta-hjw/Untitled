@@ -19,8 +19,17 @@ export interface PauseMenuOptions {
   onCharacter: (tab: 'status' | 'items') => boolean;
   /** 보스 연습(디버그): 있으면 조작 설정 아래에 「보스 연습」을 보인다 (처음 화면의 설정에는 없다). */
   practice?: PracticeMenuOptions;
+  /** 무기 승급(디버그): 있으면 조작 설정에 0~5단계 즉시 전환 행을 보인다 (처음 화면의 설정에는 없다). */
+  debugWeaponRank?: DebugWeaponRankOptions;
   /** 지난 장 다시 보기: 있으면 일시정지 첫 화면에 「지난 장」을 보인다 (story/chapterCards.ts) */
   chapters?: ChapterMenuOptions;
+}
+
+export interface DebugWeaponRankOptions {
+  /** 현재 무기 승급 단계 (0~5) */
+  current: () => number;
+  /** 무기 승급 단계를 즉시 바꾼다 (0~5) */
+  set: (rank: number) => void;
 }
 
 export interface ChapterMenuOptions {
@@ -38,6 +47,15 @@ export interface PracticeMenuOptions {
   active: () => string | undefined;
   start: (id: string) => void;
   end: () => void;
+}
+
+const DEBUG_WEAPON_RANKS = [0, 1, 2, 3, 4, 5] as const;
+
+function debugWeaponRankDescription(rank: number): string {
+  if (rank >= 5) return `현재 ${rank}단 · 공명 5단계 창청+황금 이중 성광`;
+  if (rank >= 3) return `현재 ${rank}단 · 공명 3단계 태양 황금빛`;
+  if (rank >= 1) return `현재 ${rank}단 · 공명 1단계 비취 청옥빛`;
+  return '현재 0단 · 공명 흰색 궤적만 (발광 없음)';
 }
 
 interface OptionRow {
@@ -74,6 +92,9 @@ export class PauseMenu {
   private readonly preview: Phaser.GameObjects.Graphics;
   private readonly previewLabel: Phaser.GameObjects.Text;
   private readonly rows: OptionRow[] = [];
+  private readonly weaponRankLabel: Phaser.GameObjects.Text;
+  private readonly weaponRankDescription: Phaser.GameObjects.Text;
+  private readonly weaponRankChoices: Array<{ rank: number; button: Phaser.GameObjects.Text }> = [];
   private settings: Settings;
   private view: PauseView = 'closed';
   private settingsOnly = false;
@@ -128,6 +149,18 @@ export class PauseMenu {
         choices: values.map(value => ({ value, button: button((labels as Record<string, string>)[value], () => {
           if (this.view === 'settings' && this.settings[key] !== value) this.apply({ ...this.settings, [key]: value });
         }, 18) })),
+      });
+    }
+    this.weaponRankLabel = menuText(scene, DEPTH + 2, '무기 승급 (디버그)', 20, MENU_COLOR.ink, true).setOrigin(0, .5);
+    this.weaponRankDescription = menuText(scene, DEPTH + 2, '', 14, MENU_COLOR.muted).setOrigin(0, .5);
+    for (const rank of DEBUG_WEAPON_RANKS) {
+      this.weaponRankChoices.push({
+        rank,
+        button: button(`${rank}단`, () => {
+          if (this.view !== 'settings' || !this.options.debugWeaponRank) return;
+          this.options.debugWeaponRank.set(rank);
+          this.place();
+        }, 16),
       });
     }
     this.show('closed');
@@ -226,6 +259,10 @@ export class PauseMenu {
     for (const row of this.rows) {
       for (const object of [row.label, row.description, ...row.choices.map(c => c.button)]) object.setVisible(settings);
     }
+    const showWeaponDebug = settings && !!this.options.debugWeaponRank;
+    this.weaponRankLabel.setVisible(showWeaponDebug);
+    this.weaponRankDescription.setVisible(showWeaponDebug);
+    for (const choice of this.weaponRankChoices) choice.button.setVisible(showWeaponDebug);
     if (open) this.place();
   }
 
@@ -283,11 +320,16 @@ export class PauseMenu {
     }
 
     this.help.setText('변경 즉시 저장').setOrigin(1, .5).setPosition(right - 30, y + 46);
+    const hasWeaponDebug = !!this.options.debugWeaponRank;
+    const rowStart = hasWeaponDebug ? y + 104 : y + 118;
+    const rowStep = hasWeaponDebug ? 60 : 68;
+    const cardH = hasWeaponDebug ? 54 : 60;
+    const btnH = hasWeaponDebug ? 38 : 42;
     this.rows.forEach((row, index) => {
-      const cy = y + 118 + index * 68;
-      drawMenuCard(g, x + 24, cy - 30, w - 48, 60);
-      row.label.setFontSize('20px').setPosition(x + 42, cy - 10);
-      row.description.setFontSize('15px').setPosition(x + 42, cy + 13);
+      const cy = rowStart + index * rowStep;
+      drawMenuCard(g, x + 24, cy - cardH / 2, w - 48, cardH);
+      row.label.setFontSize(hasWeaponDebug ? '19px' : '20px').setPosition(x + 42, cy - 10);
+      row.description.setFontSize(hasWeaponDebug ? '14px' : '15px').setPosition(x + 42, cy + 12);
       const isAudio = row.key === 'bgmVolume' || row.key === 'sfxVolume';
       const labels = (isAudio ? AUDIO_LABEL : row.key === 'justDodgeTiming' ? TIMING_LABEL : SIZE_LABEL) as Record<string, string>;
       const count = row.choices.length;
@@ -298,11 +340,25 @@ export class PauseMenu {
         const selected = this.settings[row.key] === choice.value;
         const label = labels[choice.value];
         choice.button.setFontSize(isAudio ? '16px' : '18px').setText(selected ? `✓ ${label}` : label);
-        placeMenuButton(g, choice.button, anchor - (count - 1 - order) * step, cy, btnW, 42, selected ? 'selected' : 'quiet');
+        placeMenuButton(g, choice.button, anchor - (count - 1 - order) * step, cy, btnW, btnH, selected ? 'selected' : 'quiet');
       });
     });
-    const previewY = y + 480;
-    drawMenuCard(g, x + 24, previewY - 34, w - 48, 68);
+    if (hasWeaponDebug) {
+      const currentRank = this.options.debugWeaponRank!.current();
+      const wy = y + 408;
+      drawMenuCard(g, x + 24, wy - 28, w - 48, 56);
+      this.weaponRankLabel.setFontSize('19px').setPosition(x + 42, wy - 10);
+      this.weaponRankDescription.setFontSize('14px').setPosition(x + 42, wy + 13).setText(debugWeaponRankDescription(currentRank));
+      const count = this.weaponRankChoices.length;
+      const btnW = 64, step = 70, anchor = right - 64;
+      this.weaponRankChoices.forEach((choice, order) => {
+        const selected = currentRank === choice.rank;
+        choice.button.setFontSize('15px').setText(selected ? `✓ ${choice.rank}단` : `${choice.rank}단`);
+        placeMenuButton(g, choice.button, anchor - (count - 1 - order) * step, wy, btnW, 38, selected ? 'selected' : 'quiet');
+      });
+    }
+    const previewY = hasWeaponDebug ? y + 484 : y + 480;
+    drawMenuCard(g, x + 24, previewY - 32, w - 48, 64);
     const a = sizeScale(this.settings.buttonSize), j = sizeScale(this.settings.joystickSize);
     this.preview.clear().lineStyle(2, 0xdab87a).strokeCircle(x + 68, previewY, 17 * a)
       .lineStyle(2, 0xaeb2a0).strokeCircle(x + 134, previewY, 22 * j)

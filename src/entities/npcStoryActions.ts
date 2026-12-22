@@ -32,6 +32,8 @@ import eilaTreatmentUrl from '../assets/characters/eila/treatment.webp?url';
 import eilaTreatmentData from '../assets/characters/eila/treatment-frames.json';
 import serenaCookingUrl from '../assets/characters/serena/cooking.webp?url';
 import serenaCookingData from '../assets/characters/serena/cooking-frames.json';
+import serenaPorridgeUrl from '../assets/characters/serena/wrap-porridge.webp?url';
+import serenaPorridgeData from '../assets/characters/serena/wrap-porridge-frames.json';
 import serenaNursingUrl from '../assets/characters/serena/nursing.webp?url';
 import serenaNursingData from '../assets/characters/serena/nursing-frames.json';
 import defenderRecoveryUrl from '../assets/characters/defender-recovery/recovery.webp?url';
@@ -332,6 +334,10 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
     'cook-at-hearth': {
       key: 'npc-serena-cooking', url: serenaCookingUrl, frames: serenaCookingData.frames,
       fps: serenaCookingData.fps, bodyHeight: serenaCookingData.bodyHeight, onTalk: 'face', deferred: true,
+    },
+    'wrap-porridge': {
+      key: 'npc-serena-wrap-porridge', url: serenaPorridgeUrl, frames: serenaPorridgeData.frames,
+      fps: serenaPorridgeData.fps, bodyHeight: serenaPorridgeData.bodyHeight, onTalk: 'keep', loop: false, deferred: true,
     },
   },
   eila: Object.fromEntries(['treat-left', 'treat-right', 'mix-herbs'].map(name => [name, {

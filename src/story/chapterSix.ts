@@ -62,6 +62,8 @@ export function lineaAsleep(state: QuestState): boolean {
 const inRoom = (id: InteriorId, x: number, y: number): Point => interiorArtPoint(INTERIORS.find(i => i.id === id)!, x, y);
 /** 세레나는 시온의 집 화덕 앞에서 음식을 짓는다(침대의 쉬기 자리와 문에서 떨어진 곳). */
 export const SERENA_AT_HOME: Point = inRoom('home', 318, 465);
+/** 메인 2가 시작된 아침에는 식탁 오른쪽에서 죽 그릇을 싼다. */
+const SERENA_BY_TABLE: Point = inRoom('home', 448, 520);
 /** 메인 2 단계 0: 이튿날 아침 눈을 뜬 자리(침대 앞) */
 export const HOME_MORNING_AT: Point = inRoom('home', 1000, 640);
 /** 메인 2 단계 4: 등불 상자(집 안 구석의 나무 상자) 앞과 그 곁의 세레나 */
@@ -86,6 +88,7 @@ const STAYS_PUT = new Set<NpcId>(['ruan', 'teon']);
 interface Move { readonly id: NpcId; readonly steps: readonly number[]; readonly inside: InteriorId; readonly at: Point; readonly facing: NpcDef['facing']; readonly action?: NpcDef['storyAction'] }
 const SERENA_HOME: Move = { id: 'serena', steps: [], inside: 'home', at: SERENA_AT_HOME, facing: 'up-left', action: 'cook-at-hearth' };
 const MOVES: readonly Move[] = [
+  { id: 'serena', steps: [0], inside: 'home', at: SERENA_BY_TABLE, facing: 'down-left', action: 'wrap-porridge' },
   { id: 'serena', steps: [1, 2, 3], inside: 'linea', at: SERENA_AT_LINEA, facing: 'right' },
   { id: 'serena', steps: [4], inside: 'home', at: SERENA_BY_BOX, facing: 'down-right' },
   { id: 'eila', steps: [2], inside: 'linea', at: EILA_AT_LINEA, facing: 'right' },

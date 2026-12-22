@@ -1,0 +1,42 @@
+{
+  "bodyHeight": 581,
+  "fps": 1.5,
+  "frames": [
+    {
+      "name": "wrap-porridge-1",
+      "x": 159,
+      "y": 23,
+      "w": 295,
+      "h": 582,
+      "originX": 0.542373,
+      "originY": 1.0
+    },
+    {
+      "name": "wrap-porridge-2",
+      "x": 812,
+      "y": 24,
+      "w": 270,
+      "h": 581,
+      "originX": 0.496296,
+      "originY": 1.0
+    },
+    {
+      "name": "wrap-porridge-3",
+      "x": 193,
+      "y": 651,
+      "w": 261,
+      "h": 581,
+      "originX": 0.482759,
+      "originY": 1.0
+    },
+    {
+      "name": "wrap-porridge-4",
+      "x": 823,
+      "y": 651,
+      "w": 261,
+      "h": 581,
+      "originX": 0.471264,
+      "originY": 1.0
+    }
+  ]
+}

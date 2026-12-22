@@ -9327,7 +9327,15 @@ test('서리갈기 곰은 떨어진 자리에서 파고들며 연계로 치고, 
       step();
       if (bear.strikePose === 'sweep') swept.push(Math.round(s.now));
     }
+    const sprite = bear.character.sprite;
+    sprite.snapFacing(-1, -1);
+    const claw = [0, 400, 600, 770].map(elapsed => {
+      bear.showStrikePose(sprite, 'claw', elapsed, 600, 170, 200);
+      return [sprite.image.frame.name, sprite.image.flipX];
+    });
+    bear.showStrikePose(sprite, 'claw', 970, 600, 170, 200);
     return { opener, landed, rushFrames: [...rushFrames], swept: swept.length, ring: s.children.getByName('boss-strike-ground') !== null,
+      claw, clawEnded: sprite.image.texture.key !== 'monster-frost-mane-claw-swipe',
       start: FROST_MANE_MOVES.strings.some(str => str[0].pose === 'rush') };
   })()`);
   assert.equal(result.opener.state, 'windup');
@@ -9337,6 +9345,8 @@ test('서리갈기 곰은 떨어진 자리에서 파고들며 연계로 치고, 
   assert.deepEqual(result.rushFrames, ['frost-rush-start', 'frost-rush-fast']);
   assert.equal(result.swept, 1, '붙어서 두들기면 휩쓸기로 쳐낸다');
   assert.ok(result.ring && result.start);
+  assert.deepEqual(result.claw, [0, 1, 2, 3].map(pose => ['bear-claw-up-left-' + pose, true]));
+  assert.equal(result.clawEnded, true);
 });
 
 test('정원지기는 기술 사이에 채찍 연계를 치며 미끄러져 들어오고, 붙어서 두들기면 채찍을 휘돌린다', { timeout: 120000 }, async () => {
@@ -9910,6 +9920,13 @@ test('6장 메인 2: 리네아와 다시 만나 손끝에 빛이 스치고, 첫 
     const out = {};
     // 0: 아침의 세레나. 말을 마치면 문으로 나가 집이 빈다.
     await restart('in-home');
+    const serena = person('serena');
+    out.porridgeAction = serena.currentStoryAction;
+    out.porridgeFrames = [serena.figure.frame.name];
+    for (let i = 0; i < 4; i++) {
+      serena.update(s.now, 0.67, s.player, s.walkArea);
+      out.porridgeFrames.push(serena.figure.frame.name);
+    }
     talk('serena'); step(200);
     out.homeAfter = s.npcs.length;
     // 1: 재회. 일지를 놓치는 줄부터 떨고, 손을 붙잡는 줄에서만 빛이 스쳤다 사라진 뒤 떨림이 가라앉는다.
@@ -9976,6 +9993,8 @@ test('6장 메인 2: 리네아와 다시 만나 손끝에 빛이 스치고, 첫 
     return out;
   })()`, 120000);
   assert.deepEqual(result, {
+    porridgeAction: 'wrap-porridge',
+    porridgeFrames: ['wrap-porridge-1', 'wrap-porridge-2', 'wrap-porridge-3', 'wrap-porridge-4', 'wrap-porridge-4'],
     homeAfter: 0, visit: ['linea', 'serena'], pose: 'journal', calm: true, symptomJournal: true, trembles: true, before: false, during: true, faded: false, clockHeld: true,
     settled: true, restored: true, eilaNear: true, lineaRoomAfter: ['linea', 'serena'], serenaBefore: false, wellTarget: 'story-first-well', serenaAtWell: true, serenaGone: true,
     byBox: ['serena'], boxClosed: true, boxOpened: true, waxNote: true, boxReclosed: true, boxRestored: true,

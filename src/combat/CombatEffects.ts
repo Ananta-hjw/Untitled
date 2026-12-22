@@ -5,7 +5,7 @@ import { HeroSprite } from '../entities/HeroSprite';
 import { interpolateSwingBlade, smoothSwingTrail, swingTrailArc, swingTrailEdge } from '../entities/attackMotion';
 import { weaponSmearStyle, type WeaponId } from '../entities/weaponPose';
 import { beamAlong, interpolateBlade, type Blade, type BladeSweep } from './blade';
-import type { TrailStyle } from './attackFeel';
+import { resonanceSlashPalette, type ResonanceSlashPalette, type TrailStyle } from './attackFeel';
 
 const TRAIL_SAMPLE_MS = 10;
 const ATTACK_FADE_MS = 175;
@@ -44,6 +44,9 @@ export interface AttackEffect {
   direction?: { x: number; y: number };
   absorbTier: number;
   absorbColor?: number;
+  /** 공명 중 무기 승급 단계(0·1·3·5)별 나인솔즈식 발광 빛 덮어씌우기 정보 */
+  resonating: boolean;
+  weaponRank: number;
 }
 
 interface GhostEffect {
@@ -117,7 +120,7 @@ export class CombatEffects {
     thrustReach = 1,
     style?: TrailStyle,
     weapon: WeaponId | null = null,
-    arcMeta?: { origin: { x: number; y: number }; direction: { x: number; y: number }; absorbTier?: number; absorbColor?: number },
+    arcMeta?: { origin: { x: number; y: number }; direction: { x: number; y: number }; absorbTier?: number; absorbColor?: number; resonating?: boolean; weaponRank?: number },
   ): AttackEffect {
     const resolvedStyle: TrailStyle = style ?? (stage >= 2 ? 'finisher' : stage === 1 ? 'stage2' : 'stage1');
     let effect = this.attackPool.find((entry) => !entry.graphic.active);
@@ -125,7 +128,7 @@ export class CombatEffects {
       effect = {
         inkGraphic: this.scene.add.graphics(),
         graphic: this.scene.add.graphics(), stage, style: resolvedStyle, weapon, startedAt, activeUntil,
-        nextSampleAt: sampleStart, samples: [], arc: [], thrustReach, absorbTier: 0,
+        nextSampleAt: sampleStart, samples: [], arc: [], thrustReach, absorbTier: 0, resonating: false, weaponRank: 0,
       };
       this.attackPool.push(effect);
     }
@@ -142,6 +145,8 @@ export class CombatEffects {
     effect.direction = arcMeta ? { x: arcMeta.direction.x, y: arcMeta.direction.y } : undefined;
     effect.absorbTier = arcMeta?.absorbTier ?? 0;
     effect.absorbColor = arcMeta?.absorbColor;
+    effect.resonating = !!arcMeta?.resonating || resolvedStyle === 'resonance';
+    effect.weaponRank = arcMeta?.weaponRank ?? 0;
     effect.inkGraphic.clear().setActive(true).setVisible(true).setAlpha(1).setDepth(depth - 0.1)
       .setBlendMode(Phaser.BlendModes.NORMAL);
     effect.graphic.clear().setActive(true).setVisible(true).setAlpha(1).setDepth(depth)
@@ -172,27 +177,52 @@ export class CombatEffects {
     effect.graphic.clear().setAlpha(alpha);
     const age = Math.max(0, time - effect.startedAt);
     const totalLife = Math.max(110, (effect.activeUntil - effect.startedAt) + ATTACK_FADE_MS);
+    const resPalette = effect.resonating ? resonanceSlashPalette(effect.weaponRank) : undefined;
     if (effect.stage === 2 && effect.style === 'counter') {
       const beam = effect.origin && effect.direction
         ? beamAlong(displayed, effect.origin, effect.direction, VERTICAL_SPEED_RATIO) : displayed;
-      this.renderThrust(effect.inkGraphic, effect.graphic, beam, effect.thrustReach, effect.style, effect.weapon, age, effect.absorbTier, effect.absorbColor);
+      this.renderThrust(effect.inkGraphic, effect.graphic, beam, effect.thrustReach, effect.style, effect.weapon, age, effect.absorbTier, effect.absorbColor, resPalette);
     } else if (effect.stage === 2 && effect.origin && effect.direction) {
-      this.renderSpinCleave(effect.inkGraphic, effect.graphic, effect.origin, effect.direction, effect.style, effect.weapon, age, totalLife, effect.absorbTier, effect.absorbColor);
+      this.renderSpinCleave(effect.inkGraphic, effect.graphic, effect.origin, effect.direction, effect.style, effect.weapon, age, totalLife, effect.absorbTier, effect.absorbColor, resPalette);
     } else if (effect.origin && effect.direction) {
-      this.renderMistArc(effect.inkGraphic, effect.graphic, effect.origin, effect.direction, effect.stage, effect.style, effect.weapon, age, totalLife, effect.absorbTier, effect.absorbColor);
+      this.renderMistArc(effect.inkGraphic, effect.graphic, effect.origin, effect.direction, effect.stage, effect.style, effect.weapon, age, totalLife, effect.absorbTier, effect.absorbColor, resPalette);
     } else {
       // Keep the bright end on the blade while gradually revealing the path behind it.
       const grow = Math.max(0, Math.min(1, age / SWING_REVEAL_MS));
       const firstVisible = (1 - (0.25 + 0.75 * grow)) * (effect.arc.length - 1);
       const index = Math.floor(firstVisible);
       const tail = interpolateBlade(effect.arc[index], effect.arc[index + 1], firstVisible - index);
-      this.renderSwing(effect.graphic, [tail, ...effect.arc.slice(index + 1), ...effect.samples, displayed], effect.style, effect.weapon);
+      this.renderSwing(effect.graphic, [tail, ...effect.arc.slice(index + 1), ...effect.samples, displayed], effect.style, effect.weapon, resPalette);
+    }
+    // 공명 1·3·5단계: 휘두르는 실제 칼날 자체를 나인솔즈처럼 발광 빛 오라로 덮어씌운다(0단계는 흰색 궤적만).
+    if (resPalette?.glowWrap && time <= effect.activeUntil) {
+      this.renderResonanceBladeWrap(effect.graphic, displayed, resPalette, age);
     }
   }
 
-  private paletteOf(style: TrailStyle, weapon: WeaponId | null, absorbTier = 0, absorbColor?: number) {
+  private paletteOf(
+    style: TrailStyle,
+    weapon: WeaponId | null,
+    absorbTier = 0,
+    absorbColor?: number,
+    resPalette?: ResonanceSlashPalette,
+  ) {
     const base = TRAIL_PALETTE[style];
     const ws = weaponSmearStyle(weapon);
+    if (resPalette) {
+      // 0단계 공명: 기존 흰색 궤적만 유지 / 1·3·5단계 공명: 승급 단계 전용 빛 팔레트로 덮어씌움
+      if (style === 'resonance' || resPalette.glowWrap) {
+        return {
+          outer: resPalette.outer,
+          outerAlpha: Math.min(0.84, resPalette.outerAlpha + absorbTier * 0.025),
+          inner: resPalette.inner,
+          innerAlpha: Math.min(0.96, resPalette.innerAlpha + absorbTier * 0.02),
+          core: resPalette.core,
+          ink: resPalette.ink,
+          widthScale: resPalette.widthScale * ws.widthScale * (1 + absorbTier * 0.04),
+        };
+      }
+    }
     const hasAbsorb = absorbTier > 0 && absorbColor !== undefined && style !== 'counter' && style !== 'riposte';
     const useWeaponTint = (style === 'stage1' || style === 'stage2') && !hasAbsorb;
     return {
@@ -204,6 +234,51 @@ export class CombatEffects {
       ink: base.ink,
       widthScale: base.widthScale * ws.widthScale * (1 + absorbTier * 0.05),
     };
+  }
+
+  /**
+   * 나인솔즈식 발광 칼날 덮어씌우기(1·3·5단계 공명 전용):
+   * 현재 표시된 검날 전체를 감싸는 고휘도 에너지 칼날 외피 + 백열 중심선 + 코등이 빛 십자.
+   */
+  private renderResonanceBladeWrap(
+    g: Phaser.GameObjects.Graphics,
+    blade: Blade,
+    res: ResonanceSlashPalette,
+    age: number,
+  ): void {
+    const dx = blade.tip.x - blade.base.x;
+    const dy = blade.tip.y - blade.base.y;
+    const len = Math.hypot(dx, dy);
+    if (len < 10) return;
+    const ux = dx / len, uy = dy / len;
+    const px = -uy, py = ux;
+    const pulse = 0.86 + 0.14 * Math.sin(age / 24);
+    const ext = res.stage >= 5 ? 0.30 : res.stage >= 3 ? 0.24 : 0.18;
+    const drawBladeLayer = (halfW: number, tipExt: number, color: number, alpha: number) => {
+      const midX = blade.base.x + dx * 0.42;
+      const midY = blade.base.y + dy * 0.42;
+      const tipX = blade.tip.x + dx * tipExt;
+      const tipY = blade.tip.y + dy * tipExt;
+      const rootX = blade.base.x - dx * 0.06;
+      const rootY = blade.base.y - dy * 0.06;
+      g.fillStyle(color, alpha).beginPath();
+      g.moveTo(rootX, rootY);
+      g.lineTo(midX + px * halfW, midY + py * halfW);
+      g.lineTo(tipX, tipY);
+      g.lineTo(midX - px * halfW, midY - py * halfW);
+      g.closePath().fillPath();
+    };
+    drawBladeLayer(17 * res.widthScale * pulse, ext + 0.08, res.bladeSheath, 0.36);
+    if (res.dualAccent !== undefined) {
+      drawBladeLayer(11.5 * res.widthScale * pulse, ext + 0.04, res.dualAccent, 0.56);
+    }
+    drawBladeLayer(8.5 * res.widthScale, ext, res.inner, 0.84);
+    drawBladeLayer(3.4 * res.widthScale, ext * 0.72, res.core, 0.98);
+    const starR = (res.stage >= 5 ? 18 : res.stage >= 3 ? 15 : 12) * pulse;
+    g.lineStyle(2.4, res.core, 0.92);
+    g.lineBetween(blade.base.x - starR, blade.base.y, blade.base.x + starR, blade.base.y);
+    g.lineBetween(blade.base.x, blade.base.y - starR * 0.85, blade.base.x, blade.base.y + starR * 0.85);
+    g.fillStyle(res.bladeSheath, 0.42).fillCircle(blade.base.x, blade.base.y, starR * 0.48);
   }
 
   /**
@@ -224,8 +299,9 @@ export class CombatEffects {
     totalLife: number,
     absorbTier: number,
     absorbColor?: number,
+    resPalette?: ResonanceSlashPalette,
   ): void {
-    const p = this.paletteOf(style, weapon, absorbTier, absorbColor);
+    const p = this.paletteOf(style, weapon, absorbTier, absorbColor, resPalette);
     const centerAngle = Math.atan2(direction.y * VERTICAL_SPEED_RATIO, direction.x);
     const sweepSign = stage === 1 ? -1 : 1;
     const isSpecial = style === 'riposte' || style === 'dash' || style === 'counter';
@@ -294,9 +370,35 @@ export class CombatEffects {
     drawCrescent(ink, 34 * p.widthScale * backhandBoost, 2, p.ink, 0.34 * inkFade, 0.76);
 
     // 1) ADD 블렌드 3중 초승달 브러시 스미어: 넓은 유체 검기 → 백은 강철 면 → 면도날 백열 외곽선
+    if (resPalette?.glowWrap) {
+      // 나인솔즈식 발광 빛 덮어씌우기: 검호 바깥을 한 겹 더 감싸는 찬란한 광휘 베일 + 5단계 이중 성광
+      drawCrescent(g, 54 * p.widthScale * backhandBoost, 8, resPalette.bladeSheath, Math.min(0.56, 0.42 * flashBoost), 0.72);
+      if (resPalette.dualAccent !== undefined) {
+        drawCrescent(g, 28 * p.widthScale * backhandBoost, 6.5, resPalette.dualAccent, Math.min(0.74, 0.58 * flashBoost), 0.80);
+      }
+    }
     drawCrescent(g, 38 * p.widthScale * backhandBoost, 3, p.outer, Math.min(0.88, p.outerAlpha * 1.1 * flashBoost), 0.76);
     drawCrescent(g, 20 * p.widthScale * backhandBoost, 5.5, p.inner, Math.min(0.96, p.innerAlpha * 1.06 * flashBoost), 0.82);
     drawCrescent(g, 5.4 * p.widthScale * backhandBoost, 7.5, p.core, Math.min(1, 0.95 * flashBoost), 0.88);
+    if (resPalette?.glowWrap) {
+      const moteCount = resPalette.stage >= 5 ? 6 : resPalette.stage >= 3 ? 4 : 3;
+      const moteAlpha = Math.max(0, (1 - tear) * 0.92);
+      if (moteAlpha > 0.08) {
+        for (let m = 0; m < moteCount; m++) {
+          const f = tailFrac + (headFrac - tailFrac) * (0.28 + (m / Math.max(1, moteCount - 1)) * 0.66);
+          const pt = pointAt(f, radius + 9 + (m % 2 === 0 ? 5 : -4));
+          const sz = (resPalette.stage >= 5 ? 5.2 : 4.2) * (1 - tear * 0.4);
+          const col = resPalette.dualAccent !== undefined && m % 2 === 1 ? resPalette.dualAccent : resPalette.core;
+          g.fillStyle(resPalette.bladeSheath, moteAlpha * 0.45).fillCircle(pt.x, pt.y, sz * 1.9);
+          g.fillStyle(col, moteAlpha).beginPath()
+            .moveTo(pt.x, pt.y - sz)
+            .lineTo(pt.x + sz * 0.75, pt.y)
+            .lineTo(pt.x, pt.y + sz)
+            .lineTo(pt.x - sz * 0.75, pt.y)
+            .closePath().fillPath();
+        }
+      }
+    }
 
     // 2) 외곽 공명 잔선 + 안쪽 바람결 선 2줄
     const rimAlpha = Math.max(0, (1 - tear) * 0.54);
@@ -333,7 +435,13 @@ export class CombatEffects {
    * 3단 초승달 스미어 아크(외곽 잔상 → 밝은 칼날 스미어 몸통 → 백색 예리한 날 끝).
    * 고속 스윙 중 일자 무기 이미지가 반투명해지는 순간 그 자리를 풍성하고 날카로운 호(Arc)로 메운다.
    */
-  private renderSwing(g: Phaser.GameObjects.Graphics, trail: Blade[], style: TrailStyle, weapon: WeaponId | null): void {
+  private renderSwing(
+    g: Phaser.GameObjects.Graphics,
+    trail: Blade[],
+    style: TrailStyle,
+    weapon: WeaponId | null,
+    resPalette?: ResonanceSlashPalette,
+  ): void {
     if (trail.every(({ base, tip }) => base.x === tip.x && base.y === tip.y)) return;
     // Collapse the tiny lunge samples, then round corners between the stepped poses.
     // Keep both ends exact so the moving end still meets the visible blade.
@@ -346,7 +454,7 @@ export class CombatEffects {
     knots.push(last);
     const edge = swingTrailEdge(smoothSwingTrail(knots));
     if (edge.length === 0) return;
-    const p = this.paletteOf(style, weapon);
+    const p = this.paletteOf(style, weapon, 0, undefined, resPalette);
     for (const [thickness, color, alpha] of [
       [0.32 * p.widthScale, p.outer, p.outerAlpha],
       [0.16 * p.widthScale, p.inner, p.innerAlpha],
@@ -379,8 +487,9 @@ export class CombatEffects {
     totalLife: number,
     absorbTier: number,
     absorbColor?: number,
+    resPalette?: ResonanceSlashPalette,
   ): void {
-    const p = this.paletteOf(style, weapon, absorbTier, absorbColor);
+    const p = this.paletteOf(style, weapon, absorbTier, absorbColor, resPalette);
     const centerAngle = Math.atan2(direction.y * VERTICAL_SPEED_RATIO, direction.x);
     const sweepSign = direction.x < 0 ? -1 : 1;
     const span = 5.18; // ~297° 대회전 일섬!
@@ -435,10 +544,35 @@ export class CombatEffects {
     const flashBoost = age < 56 ? 1 + 0.35 * (1 - age / 56) : 1;
     // 0) 수묵 짙은 회전 바탕
     drawRing(ink, 42 * p.widthScale, 2, p.ink, 0.38 * inkFade, tailFrac, headFrac, 0.78);
-    // 1) 주 대회전 검기 3단 레이어 (진홍/황금/속성 외곽 → 크림금색 → 백열 칼끝선)
+    // 1) 주 대회전 검기 3단 레이어 (+ 공명 1·3·5단계 나인솔즈 발광 베일·이중 성광)
+    if (resPalette?.glowWrap) {
+      drawRing(g, 64 * p.widthScale, 10, resPalette.bladeSheath, Math.min(0.58, 0.44 * flashBoost), tailFrac, headFrac, 0.74);
+      if (resPalette.dualAccent !== undefined) {
+        drawRing(g, 32 * p.widthScale, 8, resPalette.dualAccent, Math.min(0.76, 0.62 * flashBoost), tailFrac, headFrac, 0.80);
+      }
+    }
     drawRing(g, 46 * p.widthScale, 4, p.outer, Math.min(0.9, p.outerAlpha * 1.15 * flashBoost), tailFrac, headFrac, 0.78);
     drawRing(g, 24 * p.widthScale, 7, p.inner, Math.min(0.98, p.innerAlpha * 1.1 * flashBoost), tailFrac, headFrac, 0.82);
     drawRing(g, 6.2 * p.widthScale, 9, p.core, Math.min(1, 0.96 * flashBoost), tailFrac, headFrac, 0.88);
+    if (resPalette?.glowWrap) {
+      const moteCount = resPalette.stage >= 5 ? 8 : resPalette.stage >= 3 ? 6 : 4;
+      const moteAlpha = Math.max(0, (1 - tear) * 0.94);
+      if (moteAlpha > 0.08) {
+        for (let m = 0; m < moteCount; m++) {
+          const f = tailFrac + (headFrac - tailFrac) * (0.20 + (m / Math.max(1, moteCount - 1)) * 0.74);
+          const pt = pointAt(f, radius + 12 + (m % 2 === 0 ? 5 : -6));
+          const sz = (resPalette.stage >= 5 ? 5.8 : 4.6) * (1 - tear * 0.35);
+          const col = resPalette.dualAccent !== undefined && m % 2 === 1 ? resPalette.dualAccent : resPalette.core;
+          g.fillStyle(resPalette.bladeSheath, moteAlpha * 0.46).fillCircle(pt.x, pt.y, sz * 2);
+          g.fillStyle(col, moteAlpha).beginPath()
+            .moveTo(pt.x, pt.y - sz)
+            .lineTo(pt.x + sz * 0.75, pt.y)
+            .lineTo(pt.x, pt.y + sz)
+            .lineTo(pt.x - sz * 0.75, pt.y)
+            .closePath().fillPath();
+        }
+      }
+    }
 
     // 2) 안쪽 후행 2중 회전 리본 (회전 원심력과 두께감 극대화)
     const echoTail = Math.max(0, tailFrac * 0.85);
@@ -473,6 +607,7 @@ export class CombatEffects {
     age = 0,
     absorbTier = 0,
     absorbColor?: number,
+    resPalette?: ResonanceSlashPalette,
   ): void {
     if (tip.x === base.x && tip.y === base.y) return;
     const dx = (tip.x - base.x) * reach, dy = (tip.y - base.y) * reach;
@@ -480,7 +615,7 @@ export class CombatEffects {
     if (len < 1) return;
     tip = { x: base.x + dx, y: base.y + dy };
     // 늘인 빛줄기는 길이에 비례해 굵어지지 않게 폭을 되돌린다.
-    const p = this.paletteOf(style, weapon, absorbTier, absorbColor);
+    const p = this.paletteOf(style, weapon, absorbTier, absorbColor, resPalette);
     const thin = (1 / Math.sqrt(reach)) * p.widthScale;
     // NORMAL 블렌드 먹선 창 바탕
     const inkW = 0.16 * thin;
@@ -574,15 +709,36 @@ export class CombatEffects {
         effect.inkGraphic.clear().setActive(false).setVisible(false);
         effect.graphic.clear().setActive(false).setVisible(false);
       } else {
-        if (effect.stage !== 2 && effect.origin && effect.direction && time > effect.activeUntil) {
+        if (effect.origin && effect.direction && time > effect.activeUntil) {
           const age = Math.max(0, time - effect.startedAt);
           const totalLife = Math.max(100, (effect.activeUntil - effect.startedAt) + ATTACK_FADE_MS);
-          effect.inkGraphic.clear();
-          effect.graphic.clear();
-          this.renderMistArc(
-            effect.inkGraphic, effect.graphic, effect.origin, effect.direction, effect.stage, effect.style, effect.weapon,
-            age, totalLife, effect.absorbTier, effect.absorbColor,
-          );
+          const resPalette = effect.resonating ? resonanceSlashPalette(effect.weaponRank) : undefined;
+          if (effect.stage === 2 && effect.style === 'counter') {
+            const last = effect.samples[effect.samples.length - 1];
+            if (last) {
+              effect.inkGraphic.clear();
+              effect.graphic.clear();
+              const beam = beamAlong(last, effect.origin, effect.direction, VERTICAL_SPEED_RATIO);
+              this.renderThrust(
+                effect.inkGraphic, effect.graphic, beam, effect.thrustReach, effect.style, effect.weapon,
+                age, effect.absorbTier, effect.absorbColor, resPalette,
+              );
+            }
+          } else {
+            effect.inkGraphic.clear();
+            effect.graphic.clear();
+            if (effect.stage === 2) {
+              this.renderSpinCleave(
+                effect.inkGraphic, effect.graphic, effect.origin, effect.direction, effect.style, effect.weapon,
+                age, totalLife, effect.absorbTier, effect.absorbColor, resPalette,
+              );
+            } else {
+              this.renderMistArc(
+                effect.inkGraphic, effect.graphic, effect.origin, effect.direction, effect.stage, effect.style, effect.weapon,
+                age, totalLife, effect.absorbTier, effect.absorbColor, resPalette,
+              );
+            }
+          }
         }
         effect.inkGraphic.setAlpha(alpha);
         effect.graphic.setAlpha(alpha);
