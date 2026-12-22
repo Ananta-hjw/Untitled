@@ -68,7 +68,7 @@ export const HOME_MORNING_AT: Point = inRoom('home', 1000, 640);
 export const LANTERN_BOX: Point = inRoom('home', 1300, 800);
 export const SERENA_BY_BOX: Point = inRoom('home', 1120, 620);
 /** 메인 2 단계 1~3: 리네아의 침상 곁 세레나, 단계 2: 리네아를 살피러 온 에일라 */
-export const SERENA_AT_LINEA: Point = inRoom('linea', 1190, 610);
+export const SERENA_AT_LINEA: Point = inRoom('linea', 1105, 635);
 export const EILA_AT_LINEA: Point = inRoom('linea', 930, 680);
 /** 메인 2 단계 5~6: 촌장의 집 안의 헤르만 */
 export const HERMAN_AT_HOME: Point = inRoom('chief', 650, 705);
@@ -198,7 +198,7 @@ function lanternDayDialogue(npc: NpcId, step: number): DialogueLine[] | undefine
     case 'linea':
       return step < 1
         ? [scene('리네아의 집', '리네아가 아직 잠들어 있다. 창으로 아침 볕이 든다.'), hero('(엄마가 죽을 싸고 계셨지. 같이 오자.)')]
-        : [say('linea', '리네아', done ? '유적 갔다 오면 얘기해 줘. 일지에 적어 둘게. 나는 못 가 본 데니까.' : '나 괜찮아. 일지도 다시 주웠고. …시온 손, 아직도 따뜻한 것 같아.')];
+        : [say('linea', '리네아', done ? '유적 갔다 오면 얘기해 줘. 일지에 적어 둘게. 나는 못 가 본 데니까.' : '나 괜찮아. 일지도 다시 펼쳤고. …시온 손, 아직도 따뜻한 것 같아.')];
     default:
       return undefined;
   }

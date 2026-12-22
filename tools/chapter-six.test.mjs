@@ -169,8 +169,8 @@ test('「등불 상자와 첫 빛」을 처음부터 끝까지 진행할 수 있
   };
   talk('serena');
   const reunion = talk('linea').lines;
-  // 첫 빛 연출(world/stages/rowen.ts)이 세는 줄: 11번째에 일지가 떨어지고 13번째에 빛이 스친다.
-  assert.match(reunion[11].text, /일지가 바닥에 떨어진다/);
+  // 첫 빛 연출(world/stages/lineaFirstLight.ts)이 세는 줄: 11번째에 일지가 미끄러지고 13번째에 빛이 스친다.
+  assert.match(reunion[11].text, /일지가 무릎 위로 미끄러진다/);
   assert.match(reunion[13].text, /옅은 빛이 스쳤다/);
   talk('eila');
   inspect('first-well', 'village-north');

@@ -162,6 +162,7 @@ const MOVED_STAGES = {
   // 대화 훅만 쓰는 연출(그림 없음)
   'sia-knot': null,
   'lantern-box-people': null,
+  'linea-first-light': null,
   'first-well': null,
   'arin-scar': null,
   'bell-ringer': null,

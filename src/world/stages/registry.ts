@@ -16,6 +16,7 @@ import { FERRY_INTERIOR_MAPS, type FerryRoomId } from '../ferryInteriors';
 import { BELL_RINGER_STAGE, FERRY_ART, FERRY_PEOPLE_ART, FERRY_BOATS, FERRY_GATES, FERRY_INN_ROOF, FERRY_NIGHT, FERRY_SCENERY, FERRY_WITNESSES } from './ferryVillage';
 import type { StageRegistry } from './MapStage';
 import { ISLAND_STAGE } from './mistIsland';
+import { LINEA_FIRST_LIGHT_STAGE } from './lineaFirstLight';
 import { PILGRIM_PATH } from './pilgrimRoad';
 import { BACKWOOD_STAGE } from './pondBackwood';
 import { GARDEN_SKILLS, POND_STAGE } from './pondVillage';
@@ -33,7 +34,7 @@ export const MAP_STAGES: StageRegistry = {
   'village': [RAID_GATE, FERN_CART_STAGE],
   'village-north': [RAID_NORTH, SIA_KNOT, FIRST_WELL_STAGE],
   'in-home': [HOME_BED, LANTERN_BOX_PEOPLE],
-  'in-linea': [LANTERN_BOX_PEOPLE],
+  'in-linea': [LANTERN_BOX_PEOPLE, LINEA_FIRST_LIGHT_STAGE],
   'in-clinic': [CLINIC_BED],
   'south-field': [SOUTH_FIELD_STORY, DEAD_END_STAGE],
   'west-forest': [DEAD_END_STAGE],

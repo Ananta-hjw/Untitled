@@ -9873,7 +9873,7 @@ test('6장 메인 2: 리네아와 다시 만나 손끝에 빛이 스치고, 첫 
     }
     seed['lantern-box'] = { status: 'active', count: 0 };
     __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
-    const step = (n = 1) => { for (let i = 0; i < n; i++) g.step(t += 25, 25); };
+    const step = (n = 1) => { for (let i = 0; i < n; i++) g.headlessStep(t += 25, 25); };
     const restart = async map => {
       s.scene.restart({ map }); step();
       for (let i = 0; i < 300; i++) {
@@ -9897,12 +9897,15 @@ test('6장 메인 2: 리네아와 다시 만나 손끝에 빛이 스치고, 첫 
     await restart('in-linea');
     out.visit = people(); out.pose = person('linea').currentStoryAction;
     s.openDialogue(person('linea').spot);
-    const glow = s.children.getByName('first-light');
+    const tableau = s.children.getByName('linea-first-light-pose');
+    const glow = s.children.getByName('linea-first-light-glow');
     const lineAt = text => { while (s.dialogue.isOpen && !s.dialogue.lines[s.dialogue.index].text.includes(text)) s.dialogue.advance(); };
-    const restX = person('linea').x; const shakes = () => { let far = 0; for (let i = 0; i < 8; i++) { step(); far = Math.max(far, Math.abs(person('linea').x - restX)); } return far > .5; };
-    out.calm = shakes(); lineAt('일지가 바닥에'); out.trembles = shakes(); out.before = glow.visible;
-    lineAt('옅은 빛이'); step(60); out.during = glow.visible; step(80); out.faded = glow.visible; out.clockHeld = s.dialogue.isOpen;
-    lineAt('가라앉는다'); out.settled = !shakes() && person('linea').x === restX; flush();
+    out.calm = tableau.visible && tableau.frame.name === 'journal' && !s.player.visible && !person('linea').visible;
+    lineAt('일지가 무릎 위로'); out.trembles = tableau.frame.name === 'falter'; out.before = glow.visible;
+    lineAt('옅은 빛이'); step(41); out.during = glow.visible && tableau.frame.name === 'catch';
+    step(20); out.faded = glow.visible; out.clockHeld = s.dialogue.isOpen;
+    lineAt('가라앉는다'); out.settled = tableau.frame.name === 'settled'; flush();
+    out.restored = s.player.visible && person('linea').visible && !tableau.visible;
     // 2: 에일라가 문으로 들어와 침상 가까이 선다. 말을 마치면 나간다.
     step(200);
     const eila = person('eila'); out.eilaNear = !!eila && Math.hypot(eila.x - eila.def.x, eila.y - eila.def.y) < 8;
@@ -9930,8 +9933,8 @@ test('6장 메인 2: 리네아와 다시 만나 손끝에 빛이 스치고, 첫 
     return out;
   })()`, 120000);
   assert.deepEqual(result, {
-    homeAfter: 0, visit: ['linea', 'serena'], pose: 'journal', calm: false, trembles: true, before: false, during: true, faded: false, clockHeld: true,
-    settled: true, eilaNear: true, lineaRoomAfter: ['linea', 'serena'], serenaBefore: false, wellTarget: 'story-first-well', serenaAtWell: true, serenaGone: true,
+    homeAfter: 0, visit: ['linea', 'serena'], pose: 'journal', calm: true, trembles: true, before: false, during: true, faded: false, clockHeld: true,
+    settled: true, restored: true, eilaNear: true, lineaRoomAfter: ['linea', 'serena'], serenaBefore: false, wellTarget: 'story-first-well', serenaAtWell: true, serenaGone: true,
     byBox: ['serena'], gold: 280, step: 5, done: 'done', copy: 1, note: true,
   });
 });
