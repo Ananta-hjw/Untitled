@@ -30,11 +30,12 @@ export interface ResonanceSlashPalette {
 }
 
 /**
- * 무기 승급 단계(appearanceStage: 0 / 1 / 3 / 5) + 공명 여부에 따른 검광 팔레트 (조합 B · 보색 대비 초신성형):
+ * 무기 승급 단계(appearanceStage: 0 / 1 / 3 / 5) + 공명 여부에 따른 검광 팔레트:
  * - 0단계: 평소·공명 모두 기존 순백 궤적만 (발광 덮어씌우기 없음)
- * - 1단계(1~2승급): 평소 민트·비취 청옥 → 공명 ON 태양 주황·금빛 각성
- * - 3단계(3~4승급): 평소 코발트 창청(파랑) → 공명 ON 홍염 주홍·금빛 보색 각성
- * - 5단계(5승급+): 평소 찬란한 황금·백금 → 공명 ON 성광 자수정(보라) + 청백(시안) 이중 성광
+ * - 평소(공명 OFF): 각 승급 단계의 확실히 구분되는 단색 시그니처 빛
+ *   · 1~2단: 에메랄드 초록 / 3~4단: 사파이어 진파랑 / 5단: 찬란한 황금
+ * - 공명 ON(각성): 평소 시그니처 색에 두 번째 빛(`dualAccent`)을 섞은 화려한 2색 이중 성광
+ *   · 1~2단: 초록 + 황금 / 3~4단: 진파랑 + 번개 시안 / 5단: 황금 + 성광 보라
  */
 export function weaponSlashPalette(weaponRank: number, resonating: boolean): ResonanceSlashPalette {
   const st = appearanceStage(weaponRank);
@@ -55,66 +56,68 @@ export function weaponSlashPalette(weaponRank: number, resonating: boolean): Res
   }
   if (resonating) {
     if (st >= 5) {
+      // 5단 공명: 황금 시그니처 + 성광 보라(자수정) 이중 성광
       return {
         stage: 5,
         glowWrap: true,
-        outer: 0x8f3dff,
-        outerAlpha: 0.78,
-        inner: 0x7ef2ff,
-        innerAlpha: 0.88,
+        outer: 0x942bff,
+        outerAlpha: 0.80,
+        inner: 0xffd84a,
+        innerAlpha: 0.90,
         core: 0xffffff,
-        ink: 0x24074d,
-        bladeSheath: 0xb46eff,
-        spark: 0x98f6ff,
-        dualAccent: 0x5ce8ff,
-        widthScale: 1.38,
+        ink: 0x26064f,
+        bladeSheath: 0xb85cff,
+        spark: 0xffe478,
+        dualAccent: 0xffc824,
+        widthScale: 1.36,
       };
     }
     if (st >= 3) {
+      // 3~4단 공명: 사파이어 진파랑 + 번개 시안(아이스 블루) 2색 믹스
       return {
         stage: 3,
         glowWrap: true,
-        outer: 0xff331f,
-        outerAlpha: 0.76,
-        inner: 0xffcf70,
-        innerAlpha: 0.86,
-        core: 0xfffce8,
-        ink: 0x4a0b06,
-        bladeSheath: 0xff6238,
-        spark: 0xff945e,
-        dualAccent: 0xffc84a,
-        widthScale: 1.28,
+        outer: 0x1248ff,
+        outerAlpha: 0.78,
+        inner: 0x52f2ff,
+        innerAlpha: 0.88,
+        core: 0xf5feff,
+        ink: 0x05144a,
+        bladeSheath: 0x3b86ff,
+        spark: 0x7ef6ff,
+        dualAccent: 0x38e8ff,
+        widthScale: 1.26,
       };
     }
+    // 1~2단 공명: 에메랄드 초록 + 황금빛 2색 믹스
     return {
       stage: 1,
       glowWrap: true,
-      outer: 0xff7b00,
-      outerAlpha: 0.74,
-      inner: 0xffe27a,
-      innerAlpha: 0.84,
-      core: 0xfffef0,
-      ink: 0x4f1e00,
-      bladeSheath: 0xffa61a,
-      spark: 0xffcf5c,
-      dualAccent: 0xffd24c,
-      widthScale: 1.20,
+      outer: 0x0fd962,
+      outerAlpha: 0.76,
+      inner: 0xffe454,
+      innerAlpha: 0.86,
+      core: 0xfffff2,
+      ink: 0x053d1c,
+      bladeSheath: 0x28f07c,
+      spark: 0xffe870,
+      dualAccent: 0xffd230,
+      widthScale: 1.18,
     };
   }
-  // 평소(공명 OFF): 1·3·5단계 고유 빛을 산뜻하고 선명하게 유지
+  // 평소(공명 OFF): 1·3·5단 각각 완전히 다른 단색 시그니처 빛(초록 / 진파랑 / 황금)
   if (st >= 5) {
     return {
       stage: 5,
       glowWrap: true,
-      outer: 0xf59e00,
-      outerAlpha: 0.68,
-      inner: 0xfff0a0,
-      innerAlpha: 0.82,
+      outer: 0xff9c00,
+      outerAlpha: 0.72,
+      inner: 0xffe478,
+      innerAlpha: 0.84,
       core: 0xffffff,
-      ink: 0x472600,
-      bladeSheath: 0xffc42e,
-      spark: 0xffe680,
-      dualAccent: 0xffe885,
+      ink: 0x4a2600,
+      bladeSheath: 0xffbc24,
+      spark: 0xffe682,
       widthScale: 1.16,
     };
   }
@@ -122,28 +125,28 @@ export function weaponSlashPalette(weaponRank: number, resonating: boolean): Res
     return {
       stage: 3,
       glowWrap: true,
-      outer: 0x1d78ff,
-      outerAlpha: 0.66,
-      inner: 0xb8e4ff,
-      innerAlpha: 0.80,
-      core: 0xf5fbff,
-      ink: 0x072052,
-      bladeSheath: 0x4ca6ff,
-      spark: 0x8cd4ff,
+      outer: 0x1a5cff,
+      outerAlpha: 0.70,
+      inner: 0x80b6ff,
+      innerAlpha: 0.82,
+      core: 0xf4f9ff,
+      ink: 0x06194d,
+      bladeSheath: 0x4488ff,
+      spark: 0x8cc2ff,
       widthScale: 1.10,
     };
   }
   return {
     stage: 1,
     glowWrap: true,
-    outer: 0x00cfa0,
-    outerAlpha: 0.64,
-    inner: 0x9effea,
-    innerAlpha: 0.78,
-    core: 0xf4fffc,
-    ink: 0x004438,
-    bladeSheath: 0x22f0c0,
-    spark: 0x7effe6,
+    outer: 0x12d95e,
+    outerAlpha: 0.68,
+    inner: 0x88ffad,
+    innerAlpha: 0.80,
+    core: 0xf2fff6,
+    ink: 0x053d1b,
+    bladeSheath: 0x32f078,
+    spark: 0x8affb2,
     widthScale: 1.04,
   };
 }

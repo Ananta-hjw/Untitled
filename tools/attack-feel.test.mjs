@@ -118,7 +118,7 @@ test('공명 검광은 무기 승급 단계(0·1·3·5)에 따라 0단계 순백
   assert.notEqual(s3.outer, s5.outer);
   assert.ok(s0.widthScale < s1.widthScale && s1.widthScale < s3.widthScale && s3.widthScale < s5.widthScale);
 
-  // 조합 B: 평소(공명 OFF)에도 1·3·5단 고유 빛이 켜지고, 공명 ON 시 보색 각성 색으로 변신한다.
+  // 평소(공명 OFF)는 단색 시그니처 빛, 공명 ON은 두 번째 색(dualAccent)을 섞은 2색 이중 성광으로 격상한다.
   const n0 = weaponSlashPalette(0, false);
   const n1 = weaponSlashPalette(1, false);
   const n3 = weaponSlashPalette(3, false);
@@ -127,8 +127,12 @@ test('공명 검광은 무기 승급 단계(0·1·3·5)에 따라 0단계 순백
   assert.equal(n1.glowWrap, true);
   assert.equal(n3.glowWrap, true);
   assert.equal(n5.glowWrap, true);
-  assert.notEqual(n1.outer, s1.outer, '1단 평소(비취)와 공명(주황)은 다른 색');
-  assert.notEqual(n3.outer, s3.outer, '3단 평소(창청)와 공명(홍염)은 다른 색');
-  assert.notEqual(n5.outer, s5.outer, '5단 평소(황금)와 공명(성광 보라+시안)은 다른 색');
+  assert.equal(n1.dualAccent, undefined, '평소 1단은 단색 시그니처');
+  assert.equal(n3.dualAccent, undefined, '평소 3단은 단색 시그니처');
+  assert.equal(n5.dualAccent, undefined, '평소 5단은 단색 시그니처');
+  assert.ok(s1.dualAccent !== undefined && s3.dualAccent !== undefined && s5.dualAccent !== undefined, '공명 ON은 모두 2색 이중 성광');
+  assert.notEqual(n1.outer, n3.outer);
+  assert.notEqual(n3.outer, n5.outer);
+  assert.notEqual(n1.outer, n5.outer);
   assert.ok(n1.widthScale < s1.widthScale && n3.widthScale < s3.widthScale && n5.widthScale < s5.widthScale);
 });

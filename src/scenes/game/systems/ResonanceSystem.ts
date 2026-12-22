@@ -172,36 +172,25 @@ export class ResonanceSystem {
           const px = -dy / len, py = dx / len;
           const pulse = 0.90 + 0.10 * Math.sin(now / (on ? 65 : 95));
           const scale = on ? 1.0 : 0.72;
-          const ext = (pal.stage >= 5 ? 0.22 : pal.stage >= 3 ? 0.17 : 0.12) * scale;
-          const drawSheath = (target: Phaser.GameObjects.Graphics, halfW: number, tipExt: number, color: number, alpha: number) => {
-            const steps = 10;
-            const topPts: { x: number; y: number }[] = [];
-            const botPts: { x: number; y: number }[] = [];
-            for (let i = 0; i <= steps; i++) {
-              const t = i / steps;
-              const along = -0.04 + (1 + tipExt + 0.04) * t;
-              const env = Math.sin(Math.PI * t) ** 0.76 * (0.48 + 0.52 * Math.sin(Math.PI * (0.15 + 0.75 * t)));
-              const w = halfW * env;
-              const cx = blade.base.x + dx * along;
-              const cy = blade.base.y + dy * along;
-              topPts.push({ x: cx + px * w, y: cy + py * w });
-              botPts.push({ x: cx - px * w, y: cy - py * w });
-            }
+          const ext = (on ? 0.08 : 0.04);
+          // 가운데가 부풀지 않는 날렵한 면도날 직선 테이퍼(칼날 윤곽만 살짝 빛나고 궤적이 돋보이게)
+          const drawEdge = (target: Phaser.GameObjects.Graphics, baseHalfW: number, tipExt: number, color: number, alpha: number) => {
+            const tipX = blade.tip.x + dx * tipExt;
+            const tipY = blade.tip.y + dy * tipExt;
             target.fillStyle(color, alpha).beginPath();
-            target.moveTo(topPts[0].x, topPts[0].y);
-            for (let i = 1; i < topPts.length; i++) target.lineTo(topPts[i].x, topPts[i].y);
-            for (let i = botPts.length - 1; i >= 0; i--) target.lineTo(botPts[i].x, botPts[i].y);
+            target.moveTo(blade.base.x + px * baseHalfW, blade.base.y + py * baseHalfW);
+            target.lineTo(tipX, tipY);
+            target.lineTo(blade.base.x - px * baseHalfW, blade.base.y - py * baseHalfW);
             target.closePath().fillPath();
           };
           bInk.setDepth(hero.depth + 4.8);
           bGlow.setDepth(hero.depth + 5.0);
-          drawSheath(bInk, 10.2 * pal.widthScale * scale * pulse, ext + 0.04, pal.outer, on ? 0.58 : 0.44);
+          drawEdge(bInk, 3.6 * scale * pulse, ext + 0.02, pal.outer, on ? 0.36 : 0.22);
+          drawEdge(bGlow, 5.4 * scale * pulse, ext + 0.04, pal.bladeSheath, on ? 0.26 : 0.16);
           if (pal.dualAccent !== undefined) {
-            drawSheath(bInk, 5.8 * pal.widthScale * scale * pulse, ext, pal.dualAccent, on ? 0.66 : 0.48);
+            drawEdge(bGlow, 3.0 * scale * pulse, ext + 0.02, pal.dualAccent, on ? 0.34 : 0.20);
           }
-          drawSheath(bGlow, 14.0 * pal.widthScale * scale * pulse, ext + 0.06, pal.bladeSheath, on ? 0.30 : 0.20);
-          drawSheath(bGlow, 4.8 * pal.widthScale * scale, ext, pal.inner, on ? 0.52 : 0.38);
-          drawSheath(bGlow, 2.0 * pal.widthScale * scale, ext * 0.75, pal.core, on ? 0.90 : 0.74);
+          drawEdge(bGlow, 1.5 * scale, ext, pal.core, on ? 0.84 : 0.62);
         }
       }
     }

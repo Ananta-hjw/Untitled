@@ -250,8 +250,8 @@ export class CombatEffects {
   }
 
   /**
-   * 나인솔즈식 발광 칼날 덮어씌우기(1·3·5단계 평소 빛 + 공명 각성 빛):
-   * 60fps 궤적 선두(headFrac)를 따라 미끄러지듯 그려져 스프라이트 6프레임 전환에도 뚝뚝 끊어지지 않는다.
+   * 나인솔즈식 날렵한 칼날 선두 빛날(가운데가 뚱뚱하게 부풀지 않는 직선 테이퍼):
+   * 무기는 날씬하게 살짝만 드러나고, 넓은 초승달 궤적이 주인공이 되도록 칼날 끝단에만 날카로운 빛을 얹는다.
    */
   private renderResonanceBladeWrap(
     ink: Phaser.GameObjects.Graphics,
@@ -268,47 +268,21 @@ export class CombatEffects {
     const ux = dx / len, uy = dy / len;
     const px = -uy, py = ux;
     const pulse = 0.92 + 0.08 * Math.sin(age / 28);
-    const boost = resonating ? 1.0 : 0.74;
-    const ext = (res.stage >= 5 ? 0.24 : res.stage >= 3 ? 0.19 : 0.14) * boost;
-    const drawRibbonBlade = (target: Phaser.GameObjects.Graphics, halfW: number, tipExt: number, color: number, alpha: number) => {
-      const steps = 12;
-      const topPts: { x: number; y: number }[] = [];
-      const botPts: { x: number; y: number }[] = [];
-      const rootOffset = -0.05;
-      const totalSpan = 1 + tipExt - rootOffset;
-      for (let i = 0; i <= steps; i++) {
-        const t = i / steps;
-        const along = rootOffset + totalSpan * t;
-        const env = Math.sin(Math.PI * t) ** 0.78 * (0.45 + 0.55 * Math.sin(Math.PI * (0.14 + 0.76 * t)));
-        const w = halfW * env;
-        const cx = blade.base.x + dx * along;
-        const cy = blade.base.y + dy * along;
-        topPts.push({ x: cx + px * w, y: cy + py * w });
-        botPts.push({ x: cx - px * w, y: cy - py * w });
-      }
+    const boost = resonating ? 1.0 : 0.78;
+    const ext = (res.stage >= 5 ? 0.14 : res.stage >= 3 ? 0.10 : 0.08) * boost;
+    // 손잡이에서 칼끝으로 갈수록 일직선으로 매끈하게 좁아지는 면도날 삼각 테이퍼(중간 부풀림 없음!)
+    const drawSleekEdge = (target: Phaser.GameObjects.Graphics, baseHalfW: number, tipExt: number, color: number, alpha: number) => {
+      const tipX = blade.tip.x + dx * tipExt;
+      const tipY = blade.tip.y + dy * tipExt;
       target.fillStyle(color, alpha).beginPath();
-      target.moveTo(topPts[0].x, topPts[0].y);
-      for (let i = 1; i < topPts.length; i++) target.lineTo(topPts[i].x, topPts[i].y);
-      for (let i = botPts.length - 1; i >= 0; i--) target.lineTo(botPts[i].x, botPts[i].y);
+      target.moveTo(blade.base.x + px * baseHalfW, blade.base.y + py * baseHalfW);
+      target.lineTo(tipX, tipY);
+      target.lineTo(blade.base.x - px * baseHalfW, blade.base.y - py * baseHalfW);
       target.closePath().fillPath();
     };
-    drawRibbonBlade(ink, 13.5 * res.widthScale * boost * pulse, ext + 0.05, res.outer, resonating ? 0.68 : 0.52);
-    if (res.dualAccent !== undefined) {
-      drawRibbonBlade(ink, 7.6 * res.widthScale * boost * pulse, ext + 0.01, res.dualAccent, resonating ? 0.74 : 0.56);
-    }
-    drawRibbonBlade(g, 18 * res.widthScale * boost * pulse, ext + 0.08, res.bladeSheath, resonating ? 0.34 : 0.24);
-    if (res.dualAccent !== undefined) {
-      drawRibbonBlade(g, 9.5 * res.widthScale * boost * pulse, ext + 0.03, res.dualAccent, resonating ? 0.42 : 0.28);
-    }
-    drawRibbonBlade(g, 6.2 * res.widthScale * boost, ext, res.inner, resonating ? 0.52 : 0.42);
-    drawRibbonBlade(g, 2.6 * res.widthScale * boost, ext * 0.76, res.core, resonating ? 0.95 : 0.82);
-    if (resonating) {
-      const starR = (res.stage >= 5 ? 18 : res.stage >= 3 ? 14 : 11) * pulse;
-      g.fillStyle(res.outer, 0.42).fillCircle(blade.base.x, blade.base.y, starR * 0.52);
-      g.lineStyle(2.2, res.core, 0.88);
-      g.lineBetween(blade.base.x - starR, blade.base.y, blade.base.x + starR, blade.base.y);
-      g.lineBetween(blade.base.x, blade.base.y - starR * 0.85, blade.base.x, blade.base.y + starR * 0.85);
-    }
+    drawSleekEdge(ink, 4.4 * boost * pulse, ext + 0.02, res.outer, resonating ? 0.42 : 0.28);
+    drawSleekEdge(g, 6.2 * boost * pulse, ext + 0.04, res.bladeSheath, resonating ? 0.28 : 0.18);
+    drawSleekEdge(g, 2.2 * boost, ext, res.core, resonating ? 0.88 : 0.72);
   }
 
   /**
@@ -335,29 +309,33 @@ export class CombatEffects {
   ): void {
     const p = this.paletteOf(style, weapon, absorbTier, absorbColor, resPalette);
     const centerAngle = Math.atan2(direction.y * VERTICAL_SPEED_RATIO, direction.x);
-    const sweepSign = stage === 1 ? -1 : 1;
-    const isSpecial = style === 'riposte' || style === 'dash' || style === 'counter';
+    // 좌·우 반전 포즈에 정확히 맞춰 베는 방향을 동기화:
+    // 1타(내려베기): 머리 위에서 앞쪽 아래 검끝으로(+dirSign) / 2타(역횡베기): 아래 뒤에서 앞쪽 위 검끝으로(-dirSign)
+    const dirSign = direction.x < -0.05 ? -1 : 1;
     const isBackhand = stage === 1;
-    const span = isSpecial ? 3.18 : isBackhand ? 3.22 : 2.75;
+    const sweepSign = isBackhand ? -dirSign : dirSign;
+    const isSpecial = style === 'riposte' || style === 'dash' || style === 'counter';
+    const span = isSpecial ? 3.05 : isBackhand ? 2.86 : 2.52;
     const revealMs = isBackhand ? 68 : SWING_REVEAL_MS;
     const unfold = Math.min(1, age / revealMs);
-    const tearRaw = Math.max(0, Math.min(1, (age - 46) / Math.max(115, totalLife - 46)));
+    const tearRaw = Math.max(0, Math.min(1, (age - 48) / Math.max(120, totalLife - 48)));
     const tear = tearRaw * tearRaw * (3 - 2 * tearRaw);
-    // 60fps 매끄러운 붓결 스미어: 시작점(0.03)부터 곡선을 따라 미끄러지듯 펼쳐지고 꼬리는 smoothstep으로 자연스레 사라진다.
-    const headFrac = 0.03 + 0.97 * (1 - (1 - unfold) ** 2.6);
+    const headFrac = 0.04 + 0.96 * (1 - (1 - unfold) ** 2.6);
     const tailFrac = Math.min(headFrac - 0.14, tear * 0.88);
     if (headFrac <= tailFrac) return;
 
-    // 1타: 위→아래 사선 내려베기 / 2타: 지면과 나란하게 넓게 가르는 백핸드 역횡베기(납작한 수평 원근 타원!)
+    // 1타는 앞쪽 아래 검끝(+0.36 rad), 2타는 앞쪽 위 검끝(-0.32 rad)에서 호가 정확히 끝나 무기 자세와 하나로 이어진다.
     const horizontalBias = Math.abs(direction.x);
-    const tilt = (isBackhand ? 0.08 : -0.24) * horizontalBias * (direction.x < 0 ? -1 : 1);
+    const tilt = (isBackhand ? -0.10 : 0.18) * horizontalBias * dirSign;
     const cosTilt = Math.cos(tilt), sinTilt = Math.sin(tilt);
 
-    const radius = (isSpecial ? 124 : isBackhand ? 124 : 108) * (1 + absorbTier * 0.045);
-    const ySquash = isBackhand ? (0.46 + 0.14 * (1 - horizontalBias)) : (0.76 + 0.06 * (1 - horizontalBias));
-    const cx = origin.x + direction.x * (isBackhand ? 20 : 16);
-    const cy = origin.y + direction.y * VERTICAL_SPEED_RATIO * 10 + (isBackhand ? 14 : 8);
-    const startAng = centerAngle - sweepSign * span * 0.56;
+    // 실제 검끝 궤적 반경(약 140~156px)에 맞춰 호 바깥선이 검끝을 정확히 감싸고 안쪽은 손잡이 가까이까지 차오른다.
+    const radius = (isSpecial ? 148 : isBackhand ? 150 : 138) * (1 + absorbTier * 0.04);
+    const ySquash = isBackhand ? (0.48 + 0.14 * (1 - horizontalBias)) : (0.74 + 0.08 * (1 - horizontalBias));
+    const cx = origin.x + direction.x * (isBackhand ? 24 : 20);
+    const cy = origin.y + direction.y * VERTICAL_SPEED_RATIO * 10 + (isBackhand ? 4 : 14);
+    const endAng = centerAngle + sweepSign * (isBackhand ? 0.34 : 0.38);
+    const startAng = endAng - sweepSign * span;
     const segs = 60;
 
     const pointAt = (frac: number, r: number) => {
@@ -417,38 +395,38 @@ export class CombatEffects {
       drawCrescentSpan(target, maxWidth * 0.90, radiusOffset + 0.8, color, alpha * 0.62, 0.52, bellyBias);
     };
 
-    // 0) NORMAL 블렌드 부드러운 수묵 바탕 + 1·3·5단계 고채도 리본 본체
-    const inkFade = Math.max(0, 1 - tear * 0.82);
-    const flashBoost = age < 56 ? 1 + 0.24 * (1 - age / 56) : 1;
+    // 0) NORMAL 블렌드 나인솔즈식 대담한 초승달 리본 본체 (무기보다 궤적이 주인공으로 선명히 살아난다)
+    const inkFade = Math.max(0, 1 - tear * 0.80);
+    const flashBoost = age < 58 ? 1 + 0.24 * (1 - age / 58) : 1;
     const backhandBoost = isBackhand ? 1.12 : 1;
-    const glowScale = resonating ? 1.0 : 0.78;
-    drawCrescent(ink, 36 * p.widthScale * backhandBoost, 2, p.ink, (resPalette?.glowWrap ? 0.38 : 0.30) * inkFade, 0.76);
+    const glowScale = resonating ? 1.0 : 0.84;
+    drawCrescent(ink, 46 * p.widthScale * backhandBoost, 2, p.ink, (resPalette?.glowWrap ? 0.44 : 0.34) * inkFade, 0.76);
     if (resPalette?.glowWrap) {
-      drawCrescent(ink, 45 * p.widthScale * backhandBoost * (resonating ? 1 : 0.88), 6, resPalette.outer, Math.min(0.84, (resonating ? 0.76 : 0.58) * inkFade), 0.74);
+      drawCrescent(ink, 58 * p.widthScale * backhandBoost * (resonating ? 1.04 : 0.94), 6, resPalette.outer, Math.min(0.88, (resonating ? 0.82 : 0.68) * inkFade), 0.74);
       if (resPalette.dualAccent !== undefined) {
-        drawCrescent(ink, 24 * p.widthScale * backhandBoost, 6.5, resPalette.dualAccent, Math.min(0.86, (resonating ? 0.78 : 0.56) * inkFade), 0.80);
+        drawCrescent(ink, 30 * p.widthScale * backhandBoost, 7, resPalette.dualAccent, Math.min(0.90, (resonating ? 0.82 : 0.64) * inkFade), 0.80);
       }
     }
 
-    // 1) ADD 블렌드 부드러운 발광 베일 + 면도날 백열 외곽선
+    // 1) ADD 블렌드 부드러운 발광 베일 + 나인솔즈식 면도날 백열 외곽선
     if (resPalette?.glowWrap) {
-      drawCrescent(g, 58 * p.widthScale * backhandBoost * glowScale, 9, resPalette.bladeSheath, Math.min(0.38, (resonating ? 0.32 : 0.20) * flashBoost) * inkFade, 0.72);
+      drawCrescent(g, 70 * p.widthScale * backhandBoost * glowScale, 10, resPalette.bladeSheath, Math.min(0.42, (resonating ? 0.36 : 0.24) * flashBoost) * inkFade, 0.72);
       if (resPalette.dualAccent !== undefined) {
-        drawCrescent(g, 24 * p.widthScale * backhandBoost * glowScale, 7, resPalette.dualAccent, Math.min(0.46, (resonating ? 0.38 : 0.24) * flashBoost) * inkFade, 0.80);
+        drawCrescent(g, 28 * p.widthScale * backhandBoost * glowScale, 7.5, resPalette.dualAccent, Math.min(0.50, (resonating ? 0.42 : 0.28) * flashBoost) * inkFade, 0.80);
       }
-      drawCrescent(g, 34 * p.widthScale * backhandBoost, 4, p.outer, Math.min(0.56, (resonating ? 0.46 : 0.36) * flashBoost) * inkFade, 0.76);
-      drawCrescent(g, 15 * p.widthScale * backhandBoost, 6, p.inner, Math.min(0.64, (resonating ? 0.56 : 0.44) * flashBoost) * inkFade, 0.84);
-      drawCrescent(g, 4.4 * p.widthScale * backhandBoost, 8, p.core, Math.min(0.96, 0.90 * flashBoost) * inkFade, 0.90);
-      // 60fps 연속 보간 선두 칼날 빛 덮어씌우기(스프라이트 6프레임 전환에도 뚝뚝 끊어지지 않고 호 선두를 매끈하게 미끄러진다!)
-      if (showLeadBlade && unfold < 0.98) {
-        const tipPt = pointAt(headFrac, radius + 7);
-        const rootPt = pointAt(headFrac, Math.max(20, radius * 0.28));
+      drawCrescent(g, 42 * p.widthScale * backhandBoost, 4.5, p.outer, Math.min(0.60, (resonating ? 0.50 : 0.40) * flashBoost) * inkFade, 0.76);
+      drawCrescent(g, 19 * p.widthScale * backhandBoost, 6.5, p.inner, Math.min(0.68, (resonating ? 0.60 : 0.48) * flashBoost) * inkFade, 0.84);
+      drawCrescent(g, 5.2 * p.widthScale * backhandBoost, 8.5, p.core, Math.min(0.98, 0.94 * flashBoost) * inkFade, 0.90);
+      // 60fps 궤적 선두의 날렵한 빛날(가운데 부풀림 없이 검끝과 호가 하나로 이어짐)
+      if (showLeadBlade && unfold < 0.96) {
+        const tipPt = pointAt(headFrac, radius + 8);
+        const rootPt = pointAt(headFrac, Math.max(26, radius * 0.36));
         this.renderResonanceBladeWrap(ink, g, { base: rootPt, tip: tipPt }, resPalette, age, resonating);
       }
     } else {
-      drawCrescent(g, 38 * p.widthScale * backhandBoost, 3, p.outer, Math.min(0.82, p.outerAlpha * 1.06 * flashBoost) * inkFade, 0.76);
-      drawCrescent(g, 20 * p.widthScale * backhandBoost, 5.5, p.inner, Math.min(0.90, p.innerAlpha * 1.02 * flashBoost) * inkFade, 0.82);
-      drawCrescent(g, 5.0 * p.widthScale * backhandBoost, 7.5, p.core, Math.min(0.96, 0.92 * flashBoost) * inkFade, 0.88);
+      drawCrescent(g, 46 * p.widthScale * backhandBoost, 3, p.outer, Math.min(0.84, p.outerAlpha * 1.08 * flashBoost) * inkFade, 0.76);
+      drawCrescent(g, 24 * p.widthScale * backhandBoost, 5.5, p.inner, Math.min(0.92, p.innerAlpha * 1.04 * flashBoost) * inkFade, 0.82);
+      drawCrescent(g, 5.4 * p.widthScale * backhandBoost, 8, p.core, Math.min(0.98, 0.94 * flashBoost) * inkFade, 0.88);
     }
     if (resPalette?.glowWrap) {
       const moteCount = resPalette.stage >= 5 ? 6 : resPalette.stage >= 3 ? 4 : 3;
@@ -563,21 +541,22 @@ export class CombatEffects {
   ): void {
     const p = this.paletteOf(style, weapon, absorbTier, absorbColor, resPalette);
     const centerAngle = Math.atan2(direction.y * VERTICAL_SPEED_RATIO, direction.x);
-    const sweepSign = direction.x < 0 ? -1 : 1;
-    const span = 5.18; // ~297° 대회전 일섬!
+    const sweepSign = direction.x < -0.05 ? -1 : 1;
+    const span = 4.92; // ~282° 대회전 일섬: 등 뒤에서 출발해 한 바퀴 감아 앞쪽 검끝(+0.36 rad)에서 정확히 마무리!
     const unfold = Math.min(1, age / 96);
-    const tearRaw = Math.max(0, Math.min(1, (age - 62) / Math.max(120, totalLife - 62)));
+    const tearRaw = Math.max(0, Math.min(1, (age - 62) / Math.max(125, totalLife - 62)));
     const tear = tearRaw * tearRaw * (3 - 2 * tearRaw);
     const headFrac = 0.04 + 0.96 * (1 - (1 - unfold) ** 2.5);
     const tailFrac = Math.min(headFrac - 0.16, tear * 0.88);
     if (headFrac <= tailFrac) return;
 
-    const radius = 140 * (1 + absorbTier * 0.05);
+    const radius = 154 * (1 + absorbTier * 0.04);
     const ySquash = 0.56;
-    const cx = origin.x + direction.x * 10;
+    const cx = origin.x + direction.x * 16;
     const cy = origin.y + direction.y * VERTICAL_SPEED_RATIO * 6 + 18;
-    // 등 뒤 측면에서 출발해 정면과 반대편 측면까지 몸을 한 바퀴 감아 돌며 베어 넘긴다
-    const startAng = centerAngle - sweepSign * (span * 0.58);
+    // 호 끝각을 3타 잔심 검끝 위치(전방 아래 +0.36 rad)에 정확히 맞춰 회전 베기와 무기가 하나로 이어진다.
+    const endAng = centerAngle + sweepSign * 0.36;
+    const startAng = endAng - sweepSign * span;
     const segs = 80;
 
     const pointAt = (frac: number, r: number) => {
@@ -633,35 +612,35 @@ export class CombatEffects {
       drawRingSpan(target, maxWidth * 0.90, rOffset + 0.8, color, alpha * 0.62, f0, f1, 0.52, bellyBias);
     };
 
-    const inkFade = Math.max(0, 1 - tear * 0.82);
+    const inkFade = Math.max(0, 1 - tear * 0.80);
     const flashBoost = age < 68 ? 1 + 0.26 * (1 - age / 68) : 1;
-    const glowScale = resonating ? 1.0 : 0.80;
-    // 0) 수묵 짙은 회전 바탕 + 1·3·5단계 고채도 리본 본체
-    drawRing(ink, 44 * p.widthScale, 2, p.ink, (resPalette?.glowWrap ? 0.40 : 0.34) * inkFade, tailFrac, headFrac, 0.78);
+    const glowScale = resonating ? 1.0 : 0.84;
+    // 0) 나인솔즈식 대담한 회전 리본 본체 (3타 회전 궤적이 화면을 압도하며 검끝과 이어짐)
+    drawRing(ink, 52 * p.widthScale, 2, p.ink, (resPalette?.glowWrap ? 0.44 : 0.36) * inkFade, tailFrac, headFrac, 0.78);
     if (resPalette?.glowWrap) {
-      drawRing(ink, 54 * p.widthScale * (resonating ? 1 : 0.88), 7, resPalette.outer, Math.min(0.86, (resonating ? 0.78 : 0.60) * inkFade), tailFrac, headFrac, 0.76);
+      drawRing(ink, 66 * p.widthScale * (resonating ? 1.04 : 0.94), 7, resPalette.outer, Math.min(0.88, (resonating ? 0.82 : 0.68) * inkFade), tailFrac, headFrac, 0.76);
       if (resPalette.dualAccent !== undefined) {
-        drawRing(ink, 28 * p.widthScale, 8, resPalette.dualAccent, Math.min(0.88, (resonating ? 0.80 : 0.58) * inkFade), tailFrac, headFrac, 0.80);
+        drawRing(ink, 34 * p.widthScale, 8, resPalette.dualAccent, Math.min(0.90, (resonating ? 0.84 : 0.64) * inkFade), tailFrac, headFrac, 0.80);
       }
     }
     // 1) 주 대회전 검기 발광 레이어
     if (resPalette?.glowWrap) {
-      drawRing(g, 66 * p.widthScale * glowScale, 11, resPalette.bladeSheath, Math.min(0.40, (resonating ? 0.34 : 0.22) * flashBoost) * inkFade, tailFrac, headFrac, 0.74);
+      drawRing(g, 76 * p.widthScale * glowScale, 11, resPalette.bladeSheath, Math.min(0.42, (resonating ? 0.36 : 0.24) * flashBoost) * inkFade, tailFrac, headFrac, 0.74);
       if (resPalette.dualAccent !== undefined) {
-        drawRing(g, 28 * p.widthScale * glowScale, 8, resPalette.dualAccent, Math.min(0.48, (resonating ? 0.40 : 0.26) * flashBoost) * inkFade, tailFrac, headFrac, 0.80);
+        drawRing(g, 32 * p.widthScale * glowScale, 8.5, resPalette.dualAccent, Math.min(0.50, (resonating ? 0.42 : 0.28) * flashBoost) * inkFade, tailFrac, headFrac, 0.80);
       }
-      drawRing(g, 40 * p.widthScale, 5, p.outer, Math.min(0.58, (resonating ? 0.48 : 0.38) * flashBoost) * inkFade, tailFrac, headFrac, 0.78);
-      drawRing(g, 18 * p.widthScale, 7.5, p.inner, Math.min(0.66, (resonating ? 0.58 : 0.46) * flashBoost) * inkFade, tailFrac, headFrac, 0.84);
-      drawRing(g, 5.0 * p.widthScale, 9.5, p.core, Math.min(0.96, 0.92 * flashBoost) * inkFade, tailFrac, headFrac, 0.90);
-      if (showLeadBlade && unfold < 0.98) {
+      drawRing(g, 48 * p.widthScale, 5.5, p.outer, Math.min(0.60, (resonating ? 0.50 : 0.40) * flashBoost) * inkFade, tailFrac, headFrac, 0.78);
+      drawRing(g, 22 * p.widthScale, 8, p.inner, Math.min(0.68, (resonating ? 0.60 : 0.48) * flashBoost) * inkFade, tailFrac, headFrac, 0.84);
+      drawRing(g, 5.6 * p.widthScale, 10, p.core, Math.min(0.98, 0.94 * flashBoost) * inkFade, tailFrac, headFrac, 0.90);
+      if (showLeadBlade && unfold < 0.96) {
         const tipPt = pointAt(headFrac, radius + 9);
-        const rootPt = pointAt(headFrac, Math.max(24, radius * 0.28));
+        const rootPt = pointAt(headFrac, Math.max(28, radius * 0.36));
         this.renderResonanceBladeWrap(ink, g, { base: rootPt, tip: tipPt }, resPalette, age, resonating);
       }
     } else {
-      drawRing(g, 46 * p.widthScale, 4, p.outer, Math.min(0.86, p.outerAlpha * 1.12 * flashBoost) * inkFade, tailFrac, headFrac, 0.78);
-      drawRing(g, 24 * p.widthScale, 7, p.inner, Math.min(0.94, p.innerAlpha * 1.06 * flashBoost) * inkFade, tailFrac, headFrac, 0.82);
-      drawRing(g, 5.6 * p.widthScale, 9, p.core, Math.min(0.98, 0.94 * flashBoost) * inkFade, tailFrac, headFrac, 0.88);
+      drawRing(g, 54 * p.widthScale, 4, p.outer, Math.min(0.86, p.outerAlpha * 1.12 * flashBoost) * inkFade, tailFrac, headFrac, 0.78);
+      drawRing(g, 28 * p.widthScale, 7, p.inner, Math.min(0.94, p.innerAlpha * 1.06 * flashBoost) * inkFade, tailFrac, headFrac, 0.82);
+      drawRing(g, 6.0 * p.widthScale, 9.5, p.core, Math.min(0.98, 0.94 * flashBoost) * inkFade, tailFrac, headFrac, 0.88);
     }
     if (resPalette?.glowWrap) {
       const moteCount = resPalette.stage >= 5 ? 8 : resPalette.stage >= 3 ? 6 : 4;
