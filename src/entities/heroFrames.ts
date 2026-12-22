@@ -203,8 +203,11 @@ export function insideMeleeArc(
   return Math.hypot(Math.max(0, forward), perp * 0.7) <= effReach;
 }
 
+/** 3타 회전 대베기의 크기: 반지름(지면 거리), 사방이 다 맞는 안쪽 원의 비율, 바깥 고리가 덮는 앞쪽 각도(±도) */
+export const SPIN_CLEAVE = { radius: 162, innerRatio: 0.52, halfAngleDeg: 130 } as const;
+
 /**
- * 3타 돌진 회전 대베기(약 290° 원형 일섬) 지면 판정:
+ * 3타 돌진 회전 대베기 지면 판정 (크기는 SPIN_CLEAVE):
  * - 전방과 양옆, 근접 후측면까지 넓은 반경으로 휩쓸어 마무리 쾌감과 다수전 대응력을 높인다.
  */
 export function insideSpinCleave(
@@ -219,12 +222,12 @@ export function insideSpinCleave(
   const dist = Math.hypot(gx, gy);
   const effRadius = radius + bodyRadius * 0.65;
   if (dist > effRadius) return false;
-  // 초근접(반경 62% 안쪽)은 360° 전부 적중, 외곽에서는 정후방 사각지대(약 70°)만 제외한다.
-  if (dist <= effRadius * 0.52) return true;
+  // 가까운 안쪽 원은 360° 전부 적중, 외곽에서는 뒤쪽 사각지대(약 100°)만 제외한다.
+  if (dist <= effRadius * SPIN_CLEAVE.innerRatio) return true;
   const dirLen = Math.hypot(direction.x, direction.y);
   if (dirLen === 0) return true;
   const dot = (gx * (direction.x / dirLen) + gy * (direction.y / dirLen)) / dist;
-  return dot >= -0.64; // cos(130°) ≈ -0.64 -> 전방 기준 ±130°~±145° 대호
+  return dot >= Math.cos(SPIN_CLEAVE.halfAngleDeg * Math.PI / 180);
 }
 
 export function runFrame(facing: Facing, elapsedMs: number): string {

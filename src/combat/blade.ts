@@ -2,6 +2,21 @@ export interface Point { x: number; y: number }
 export interface Blade { base: Point; tip: Point }
 export interface BladeSweep { previous: Blade; current: Blade; start: number; end: number }
 
+/** 반격 일섬의 빛줄기가 시작되는 자리: 가슴에서 공격 방향으로 이만큼(지면 거리) 앞. 위로는 머리를 덮지 않게 더 멀리서 시작한다. */
+const BEAM_START = 26, BEAM_START_UP = 78;
+
+/**
+ * 반격 일섬의 빛줄기: 그려진 칼날(회전 베기 자세라 위·아래에서는 비스듬히 뻗는다)이 아니라 실제로 베는 방향으로 곧게 뻗는다.
+ * 길이는 칼날 길이를 따르고(안개를 담아 길어진 칼 포함), 세로는 지면 원근(verticalRatio)만큼 줄인다.
+ */
+export function beamAlong(blade: Blade, origin: Point, direction: Point, verticalRatio: number): Blade {
+  const x = direction.x, y = direction.y * verticalRatio;
+  const length = Math.hypot(blade.tip.x - blade.base.x, blade.tip.y - blade.base.y);
+  const start = BEAM_START + (BEAM_START_UP - BEAM_START) * Math.max(0, -direction.y);
+  const at = (d: number): Point => ({ x: origin.x + x * d, y: origin.y + y * d });
+  return { base: at(start), tip: at(start + length) };
+}
+
 export function interpolateBlade(a: Blade, b: Blade, t: number): Blade {
   t = Math.max(0, Math.min(1, t));
   const point = (from: Point, to: Point): Point => ({ x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t });

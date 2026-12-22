@@ -9206,8 +9206,7 @@
     "rowen-first-well"
    ],
    "doors": [
-    "door-home[progress]",
-    "door-linea[sub-new]"
+    "door-home[progress]"
    ],
    "exits": {
     "village@1430,1950": null
@@ -9282,8 +9281,7 @@
     "rowen-first-well"
    ],
    "doors": [
-    "door-home[progress]",
-    "door-linea[sub-new]"
+    "door-home[progress]"
    ],
    "exits": {
     "village@1430,1950": null
@@ -9323,7 +9321,7 @@
   "in-linea": {
    "map": "in-linea",
    "npcs": [
-    "linea[sub-new]"
+    "linea"
    ],
    "enemies": [],
    "spots": [
@@ -9422,9 +9420,7 @@
     "door-linea",
     "rowen-first-well"
    ],
-   "doors": [
-    "door-linea[sub-new]"
-   ],
+   "doors": [],
    "exits": {
     "village@1430,1950": null
    },

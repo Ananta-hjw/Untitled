@@ -702,7 +702,7 @@ export class Npc extends Phaser.GameObjects.Container {
   private showActionFrame(action: StoryAction, index: number, flip: boolean): void {
     const f = action.frames[index]!;
     this.setFigureTexture(action.key, f.name).setAlpha(1).setY(0).setFlipX(flip).setOrigin(flip ? 1 - f.originX : f.originX, f.originY)
-      .setScale((action.referenceHeight ?? this.def.height) / action.bodyHeight);
+      .setAngle(action.angle ?? 0).setScale((action.referenceHeight ?? this.def.height) / action.bodyHeight);
   }
 
   private showFrame(pose: number, combatWalk = false): void {

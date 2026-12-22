@@ -4,7 +4,7 @@ import type { Character } from '../entities/Character';
 import { HeroSprite } from '../entities/HeroSprite';
 import { interpolateSwingBlade, smoothSwingTrail, swingTrailArc, swingTrailEdge } from '../entities/attackMotion';
 import { weaponSmearStyle, type WeaponId } from '../entities/weaponPose';
-import { interpolateBlade, type Blade, type BladeSweep } from './blade';
+import { beamAlong, interpolateBlade, type Blade, type BladeSweep } from './blade';
 import type { TrailStyle } from './attackFeel';
 
 const TRAIL_SAMPLE_MS = 10;
@@ -173,7 +173,9 @@ export class CombatEffects {
     const age = Math.max(0, time - effect.startedAt);
     const totalLife = Math.max(110, (effect.activeUntil - effect.startedAt) + ATTACK_FADE_MS);
     if (effect.stage === 2 && effect.style === 'counter') {
-      this.renderThrust(effect.inkGraphic, effect.graphic, displayed, effect.thrustReach, effect.style, effect.weapon, age, effect.absorbTier, effect.absorbColor);
+      const beam = effect.origin && effect.direction
+        ? beamAlong(displayed, effect.origin, effect.direction, VERTICAL_SPEED_RATIO) : displayed;
+      this.renderThrust(effect.inkGraphic, effect.graphic, beam, effect.thrustReach, effect.style, effect.weapon, age, effect.absorbTier, effect.absorbColor);
     } else if (effect.stage === 2 && effect.origin && effect.direction) {
       this.renderSpinCleave(effect.inkGraphic, effect.graphic, effect.origin, effect.direction, effect.style, effect.weapon, age, totalLife, effect.absorbTier, effect.absorbColor);
     } else if (effect.origin && effect.direction) {

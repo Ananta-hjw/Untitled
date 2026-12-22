@@ -129,6 +129,8 @@ export interface StoryAction {
   onTalk: 'stop' | 'pause' | 'keep'; dialogue?: DialogueId;
   flipX?: boolean;
   labelOffset?: number;
+  /** 그림을 돌려 놓는 각도 (도) */
+  angle?: number;
   activity?: string;
   loop?: boolean;
   deferred?: boolean;
@@ -337,10 +339,17 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
       fps: 0, bodyHeight: siaLanternData.bodyHeight, onTalk: 'keep', deferred: true, scriptedWalkFrame: 1,
     },
   },
-  linea: Object.fromEntries(lineaRecoveryData.frames.map(frame => [frame.name, {
-    key: 'npc-linea-recovery', url: lineaRecoveryUrl, frames: [frame], fps: 0,
-    bodyHeight: frame.name === 'journal' ? 650 : 385, onTalk: 'keep' as const,
-  }])),
+  linea: {
+    ...Object.fromEntries(lineaRecoveryData.frames.map(frame => [frame.name, {
+      key: 'npc-linea-recovery', url: lineaRecoveryUrl, frames: [frame], fps: 0,
+      bodyHeight: frame.name === 'journal' ? 650 : 385, onTalk: 'keep' as const,
+    }])),
+    // 자기 집의 세로 침대에 잠든 모습: 치유소에서 누운 그림을 머리가 베개 쪽으로 가게 돌린다.
+    asleep: {
+      key: 'npc-linea-recovery', url: lineaRecoveryUrl, frames: lineaRecoveryData.frames.filter(f => f.name === 'unconscious'), fps: 0,
+      bodyHeight: 385, onTalk: 'keep' as const, angle: 58,
+    },
+  },
   // 퀘스트 6 "밤의 종소리": 핀의 밤샘(솜 끼고 깨어 있기 → 시온 깨우기 → 아버지가 간 쪽 가리키기 → 아버지 끌어안기),
   // 물가에서 깨어나는 여관 주인(깨어남 → 발이 물에 빠짐 → 뒤로 물러섬 → 정신 차림). 한 자세씩 쓴다.
   // 몸 높이는 서 있는 자세(핀 warn-father, 여관 주인 river-awake)의 발바닥~머리끝 픽셀이다.

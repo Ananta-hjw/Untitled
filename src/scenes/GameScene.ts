@@ -4,7 +4,7 @@ import { FERRY_EAST_BANK_BOAT } from '../world/eastBank';
 import { mapPoint } from '../world/mapScale';
 import { interiorArtRect } from '../world/interiors';
 import Phaser from 'phaser';
-import { attackBladeSweep, bladeHitsEllipse, type Blade } from '../combat/blade';
+import { beamAlong, attackBladeSweep, bladeHitsEllipse, type Blade } from '../combat/blade';
 import { CombatEffects, type AttackEffect } from '../combat/CombatEffects';
 import { Enemy, type HazardKind } from '../combat/Enemy';
 import { MonsterSprite, preloadMonsters } from '../combat/MonsterSprite';
@@ -107,7 +107,7 @@ import { ActionButton } from '../ui/ActionButton';
 import { actionIcon, type ActionIcon } from '../ui/actionIcons';
 import { VirtualJoystick } from '../ui/VirtualJoystick';
 import { HERO_SPRITE_HEIGHT, HeroSprite, preloadHeroSprite } from '../entities/HeroSprite';
-import { attackVector, dodgeFacingFor, insideAttackLane, insideMeleeArc, insideSpinCleave, movementFacing, strikePoseStart, type AttackFacing, type Facing } from '../entities/heroFrames';
+import { attackVector, dodgeFacingFor, insideAttackLane, insideMeleeArc, insideSpinCleave, SPIN_CLEAVE, movementFacing, strikePoseStart, type AttackFacing, type Facing } from '../entities/heroFrames';
 import { createPlaceholderArt } from '../world/placeholderArt';
 import type { WalkArea } from '../world/walkArea';
 import { NavGrid } from '../world/navGrid';
@@ -178,7 +178,7 @@ import { StoryChoice } from '../ui/StoryChoice';
 import { JOAN_DOCK, REN_DEBT_KEY, REN_LEAVE_PATH, parseRenDebt, WHITE_FLOWER_QUEST, chapterThreeKillCounts, chapterThreeNpcs, chapterThreeSpawnsAnyStep, joanLeftParty, whiteFlowerStep } from '../story/chapterThree';
 import { BOSS_PRACTICES, BossPracticeSession, practiceStorage, type BossPracticeId } from '../story/bossPractice';
 import { REST_POINTS, REST_SAVE_KEY, canRest, parseRestPoint, serializeRestPoint, storyRestart, type RestPointId } from '../story/restPoints';
-import { DUSK_MOTH_POINTS, chapterPhase, chapterNpcs, chapterSpots, hasDuskMoths, lineaRecovery } from '../story/chapterOne';
+import { DUSK_MOTH_POINTS, chapterPhase, chapterNpcs, chapterSpots, hasDuskMoths, lineaPose } from '../story/chapterOne';
 import { BOSS, entersPhaseTwo } from '../combat/bossPattern';
 import { BOSS_FINALE, bossTitle } from '../combat/bossTitles';
 import { GARDENER } from '../combat/undyingGardener';
@@ -247,8 +247,6 @@ import { upgradeStageTheme } from '../ui/upgradeTheme';
 
 /** 고개의 쉼터에서 하룻밤을 보낼 때 화면이 어두워지고 밝아지는 시간 (ms, 연출만) */
 /** 일반 휴식(시온의 집·여관·쉼터)에서 화면이 스르르 어두워졌다 밝아지는 시간 (ms, 연출만) */
-/** 위쪽 3타 찌르기 빛줄기를 원근으로 짧게 그린 칼끝 너머 먼 곳까지 늘이는 배율 */
-const UP_THRUST_REACH = 1.9;
 
 /** Scale shared by all academy frames. */
 /** 기술 칸에 넣을 수 있는 기술 (배우는 방법은 아직 없다) */
@@ -3134,11 +3132,11 @@ export class GameScene extends Phaser.Scene {
     const visualSweep = attackBladeSweep(longer(previous), longer(current), lastElapsed, elapsed, strikeAt, visualEnd);
     if (elapsed >= visualEnd) this.attackTrace = undefined;
     if (visualSweep) {
-      // 위쪽 1·2타만 몸 뒤에 깔고, 좌·우·정면 1·2타와 3타 찌르기는 몸 앞에서 시원하게 휘둘린다.
-      const upThrust = trace.stage === 2 && rig.activeAttackFacing === 'up';
-      const behind = rig.activeAttackFacing === 'up' && !upThrust;
+      // 위쪽 1·2타와 위로 뻗는 반격 일섬만 몸 뒤에 깔고, 나머지와 3타 회전 베기는 몸 앞에서 시원하게 휘둘린다.
+      const upSpin = trace.stage === 2 && !trace.counter && rig.activeAttackFacing === 'up';
+      const behind = rig.activeAttackFacing === 'up' && !upSpin;
       const style = attackTrailStyle(trace.stage, trace.counter, this.resonating, trace.riposte, trace.dash);
-      const thrustReach = upThrust ? UP_THRUST_REACH : trace.counter ? 1.42 : 1;
+      const thrustReach = trace.counter ? 1.42 : 1;
       const arcOrigin = { x: player.x, y: player.y - 74 };
       const absorbTier = trace.absorb?.tier ?? 0;
       const absorbColor = trace.absorb ? ABSORB_LOOK[trace.absorb.element].color : undefined;
@@ -3174,7 +3172,8 @@ export class GameScene extends Phaser.Scene {
         trace.coneShown = true;
         const fxColor = trace.counter ? 0x8ee4ff : absorbColor ?? (this.resonating ? 0xffe066 : 0xffbe6b);
         if (trace.counter) {
-          this.impacts.thrustCone(current.tip.x, current.tip.y, trace.direction.x, trace.direction.y * VERTICAL_SPEED_RATIO, fxColor, time);
+          const beam = beamAlong(longer(current), arcOrigin, trace.direction, VERTICAL_SPEED_RATIO);
+          this.impacts.thrustCone(beam.tip.x, beam.tip.y, trace.direction.x, trace.direction.y * VERTICAL_SPEED_RATIO, fxColor, time);
           this.impacts.dust(player.x - trace.direction.x * 22, player.y, 7, time, 48);
         } else {
           // 3타 돌진 회전 대베기: 전방·양옆으로 터지는 회전 불꽃과 원형 흙먼지!
@@ -3235,7 +3234,7 @@ export class GameScene extends Phaser.Scene {
         : (PLAYER.frontReach[trace.stage] + (trace.stage === 2 ? 20 : 16));
       const scaledReach = baseReach * reach;
       const arcHit = isSpinFinisher
-        ? insideSpinCleave(c.x - player.x, c.y - player.y, trace.direction, 162 * reach, bodyRadius, VERTICAL_SPEED_RATIO)
+        ? insideSpinCleave(c.x - player.x, c.y - player.y, trace.direction, SPIN_CLEAVE.radius * reach, bodyRadius, VERTICAL_SPEED_RATIO)
         : insideMeleeArc(
           c.x - player.x, c.y - player.y, trace.direction,
           scaledReach, PLAYER.attackLane + (trace.stage === 1 ? 22 : 14), bodyRadius, VERTICAL_SPEED_RATIO,
@@ -3899,7 +3898,7 @@ export class GameScene extends Phaser.Scene {
     this.spotMarkers.sync(spots);
     for (const npc of this.npcs) {
       this.syncDefenderRecovery(npc);
-      const recovery = npc.def.id === 'linea' ? lineaRecovery(this.quests) : undefined;
+      const recovery = npc.def.id === 'linea' ? lineaPose(this.quests) : undefined;
       if (recovery && npc.currentStoryAction !== recovery) npc.setStoryAction(recovery);
       npc.setQuestMarker(this.playFestival || this.opening || this.leavingNpcs.has(npc) ? undefined : this.questDirector.npcMarker(npc.def.id));
     }

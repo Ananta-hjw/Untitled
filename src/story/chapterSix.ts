@@ -40,6 +40,11 @@ export const WEST_GATE_ROAD: Point = { x: TOWN_GATE_DUSK.x + 60, y: TOWN_GATE_DU
 export const ROWEN_HILL: Point = mapPoint({ x: 380, y: 860 });
 export const HILL_ARRIVAL: Point = mapPoint({ x: 560, y: 950 });
 
+/** 돌아온 날의 리네아는 잠들어 있다: 재회는 메인 2에서 한다(그때 이 조건에 메인 2의 단계를 더한다). */
+export function lineaAsleep(state: QuestState): boolean {
+  return (returnSquareStep(state) ?? 0) >= 1;
+}
+
 const home = INTERIORS.find(i => i.id === 'home')!;
 /** 세레나는 시온의 집 화덕과 식탁 사이에서 저녁을 짓는다(침대의 쉬기 자리와 문에서 떨어진 곳). */
 export const SERENA_AT_HOME: Point = interiorArtPoint(home, 600, 640);
@@ -48,7 +53,7 @@ export const SERENA_AT_HOME: Point = interiorArtPoint(home, 600, 640);
 const STAYS_PUT = new Set<NpcId>(['ruan', 'teon']);
 
 /**
- * 6장 로웬 사람 배치. `people`은 이 맵의 기본 사람(도란은 망치질), `linea`는 리네아의 집 침상의 리네아(일지 자세).
+ * 6장 로웬 사람 배치. `people`은 이 맵의 기본 사람(도란은 망치질), `linea`는 리네아의 집 침상에 잠든 리네아.
  * 습격 뒤의 맡은 일(수리·경계 표시)은 끝났고, 시아는 없고, 세레나는 시온의 집, 에일라는 치유소에 있다.
  */
 export function chapterSixRowenNpcs(people: readonly NpcDef[], map: MapId | undefined, linea: NpcDef | undefined): NpcDef[] {
@@ -129,7 +134,7 @@ export function chapterSixDialogue(npc: NpcId, state: QuestState): DialogueLine[
       return [say('eila', '에일라', done ? '순례 수레 이야기, 리네아에게는 내가 천천히 할게. 너는 오늘 푹 쉬어.' : '어머니께 어서 가 보렴. 기다리고 계셔.')];
     case 'serena':
       if (!done) return [scene('시온의 집', '화덕 앞에서 누군가 등을 보인 채 냄비를 젓고 있다.'), hero('(마을 분들께 먼저 인사드리고 오자.)')];
-      return [say('serena', '세레나', '밥 더 먹어. 리네아한테는 내일 아침에 같이 가자.')];
+      return [say('serena', '세레나', '밥 더 먹어. 오늘은 아무 생각 말고 푹 자는 거야.')];
     case 'herman':
       return [say('herman', '헤르만', done ? '하얀 샘 이야기는 에일라에게 들었다. 고생 많았구나.' : '돌아왔구나. 어머니부터 뵙거라. 할 이야기는 그다음이다.')];
     case 'vernel':
@@ -137,7 +142,10 @@ export function chapterSixDialogue(npc: NpcId, state: QuestState): DialogueLine[
     case 'merina':
       return [say('merina', '메리나', '어서 와! 가게는 그대로야. 필요한 거 있으면 말해.')];
     case 'linea':
-      return [say('linea', '리네아', done ? '…하얀 샘 이야기, 내일 자세히 들려줘. 오늘은 어머니 곁에 있어.' : '…시온? 왔구나. 어머니부터 뵙고 와. 난 여기 있을게.')];
+      return [
+        scene('리네아의 집', '리네아가 잠들어 있다. 머리맡에 펼쳐진 일지는 오늘 날짜에서 글씨가 끊겨 있다.'),
+        hero(done ? '(깨우지 말자. 내일 아침에 엄마랑 같이 오자.)' : '(…많이 야위었네. 깨우지 말자.)'),
+      ];
     default:
       return undefined;
   }

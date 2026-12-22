@@ -1,12 +1,13 @@
 import { BLOCK, PLAYER, VERTICAL_SPEED_RATIO } from '../config.ts';
-import { attackVector, type Facing } from '../entities/heroFrames.ts';
+import { attackVector, insideSpinCleave, SPIN_CLEAVE, strikePoseStart, type Facing } from '../entities/heroFrames.ts';
+import { lungeProgress } from '../entities/movement.ts';
 
 /**
  * 전투 가이드가 땅 위에 그려 보여 주는 공격·막기 범위 (숫자 대신 그림으로 알려 준다).
  * 그리는 모양은 실제 판정과 맞춘다.
- *  - 공격: 공격 방향의 판정 띠(PLAYER.attackLane) 안에서, 적(슬라임)의 발이 이 거리 안이면 맞는다.
- *    거리는 실제 게임에서 방향·콤보 단계마다 칼이 닿은 가장 먼 거리를 재어 넣었다(tools/gameplay-browser.mjs가 다시 확인한다).
- *    combo는 1·2타가 모두 닿는 거리, finisher는 3타(마무리)가 닿는 거리다. 공격 전진 거리까지 포함한다.
+ *  - 1·2타: 공격 방향의 판정 띠(PLAYER.attackLane) 안에서, 적(슬라임)의 발이 COMBO_REACH 안이면 둘 다 맞는다.
+ *    거리는 실제 게임에서 방향마다 칼이 닿은 가장 먼 거리를 재어 넣었다(tools/gameplay-browser.mjs가 다시 확인한다). 전진 거리까지 포함한다.
+ *  - 3타(회전 베기): 실제 판정 insideSpinCleave를 앞으로 내디디며 도는 동안 겹친 모양(spinCleavePolygon). 옆과 가까운 뒤도 맞는다.
  *  - 막기: 바라보는 방향 기준 BLOCK.guardAngleDeg 부채꼴(combat/parry.ts isAttackInGuardDirection과 같은 화면 각도).
  *    거리 제한은 없으므로 부채꼴은 방향만 보여 준다.
  * 지면 거리 d는 화면에서 가로 d, 세로 d × VERTICAL_SPEED_RATIO로 그려진다.
@@ -15,12 +16,9 @@ import { attackVector, type Facing } from '../entities/heroFrames.ts';
 
 export type ReachKind = 'side' | 'down-diagonal' | 'down' | 'up-diagonal' | 'up';
 
-export const ATTACK_REACH: Record<ReachKind, { combo: number; finisher: number }> = {
-  side: { combo: 160, finisher: 250 },
-  'down-diagonal': { combo: 140, finisher: 220 },
-  down: { combo: 140, finisher: 220 },
-  'up-diagonal': { combo: 170, finisher: 220 },
-  up: { combo: 150, finisher: 280 },
+/** 1·2타가 모두 닿는 지면 거리 */
+export const COMBO_REACH: Record<ReachKind, number> = {
+  side: 190, 'down-diagonal': 190, down: 180, 'up-diagonal': 180, up: 190,
 };
 
 export function reachKind(facing: Facing): ReachKind {
@@ -29,8 +27,8 @@ export function reachKind(facing: Facing): ReachKind {
   return facing.startsWith('down') ? 'down-diagonal' : 'up-diagonal';
 }
 
-export function attackReach(facing: Facing): { combo: number; finisher: number } {
-  return ATTACK_REACH[reachKind(facing)];
+export function comboReach(facing: Facing): number {
+  return COMBO_REACH[reachKind(facing)];
 }
 
 export interface Point { x: number; y: number }
@@ -60,6 +58,34 @@ export function attackLanePolygon(facing: Facing, from: number, to: number,
     points.push(screen(end + Math.cos(t) * halfWidth, Math.sin(t) * halfWidth));
   }
   return points;
+}
+
+/** 안내에 쓰는 적의 몸통 반지름 (들판의 슬라임) */
+const GUIDE_BODY = 24;
+const SPIN_STEPS = 72;
+let spinProfile: number[] | undefined;
+
+/** 3타가 공격 방향에서 angle(라디안)만큼 돌아간 쪽으로 닿는 가장 먼 지면 거리. 판정이 열릴 때와 닫힐 때의 전진 위치를 함께 본다. */
+export function spinReach(angle: number): number {
+  const combo = PLAYER.combo[2];
+  const offsets = [strikePoseStart(2), combo.hitDelayMs + PLAYER.hitWindowMs]
+    .map((ms) => combo.lungeDistance * lungeProgress(ms, combo.lungeStartMs, combo.lungeEndMs));
+  const x = Math.cos(angle), y = Math.sin(angle);
+  const hits = (d: number): boolean => offsets.some((o) =>
+    insideSpinCleave(x * d - o, y * d, { x: 1, y: 0 }, SPIN_CLEAVE.radius, GUIDE_BODY, 1));
+  let reach = 0;
+  for (let d = 0; d <= SPIN_CLEAVE.radius * 2; d += 2) if (hits(d)) reach = d;
+  return reach;
+}
+
+/** 3타 회전 베기가 닿는 땅 위의 모양. 발을 원점으로 한 화면 좌표 다각형 */
+export function spinCleavePolygon(facing: Facing, verticalRatio: number = VERTICAL_SPEED_RATIO): Point[] {
+  spinProfile ??= Array.from({ length: SPIN_STEPS }, (_, i) => spinReach((i / SPIN_STEPS) * Math.PI * 2));
+  const u = groundDirection(facing);
+  return spinProfile.map((d, i) => {
+    const t = (i / SPIN_STEPS) * Math.PI * 2, c = Math.cos(t) * d, s = Math.sin(t) * d;
+    return { x: u.x * c - u.y * s, y: (u.y * c + u.x * s) * verticalRatio };
+  });
 }
 
 /** 막기 부채꼴: 바라보는 방향 ±guardAngleDeg/2. 반지름 radius(지면 거리)인 땅 위의 부채꼴, 발을 원점으로 한 화면 좌표 */

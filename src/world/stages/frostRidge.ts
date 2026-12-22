@@ -12,6 +12,7 @@ import { CART_TRACKS, FOOD_CART, FOOD_CART_FOOTPRINT, OVERTURNED_CART } from '..
 import { CAMP_BACK_TRACKS, CAMP_CARTS, CAMP_FIRE, PRACTICE_BARRICADE, ROCKFALL, ROCKFALL_FOOTPRINT, ROCKFALL_ROCKS, cartFootprint } from '../refugeeCamp';
 import { propObstacles } from '../villageLayout';
 import type { NpcDef } from '../npcs';
+import { SNOW_PROPS_TEXTURE } from '../village';
 import type { MapStage, StageDefinition } from './MapStage';
 
 const CART_DAMAGED = 'column-overturned-wagon';
@@ -99,10 +100,10 @@ export const FROST_RIDGE_STAGE: StageDefinition = {
     }
     const ravine = ctx.scene.children.getByName('village-prop-blocked-ravine') as Phaser.GameObjects.Image | null;
     const syncRavine = () => {
-      // 노인이 빠져나온 뒤에는 쓰러진 소나무 대신 바위만 남는다.
+      // 노인이 빠져나온 뒤에는 쓰러진 소나무 대신 눈 덮인 바위만 남는다(이 맵이 불러 두는 소품 시트).
       if (ravine?.texture.key === 'side-blocked-ravine' && (scatteredNamesStep(ctx.quests) ?? 0) > 2) {
         const width = ravine.displayWidth;
-        ravine.setTexture('village-props', 'boulders').setScale(width / ravine.width);
+        ravine.setTexture(SNOW_PROPS_TEXTURE, 'boulders').setScale(width / ravine.width);
       }
     };
     syncRavine();

@@ -8,7 +8,7 @@ import type { MapId } from '../world/maps.ts';
 import type { Interactable } from '../world/interactables.ts';
 import { BUILDINGS, LINEA_HOME, LINEA_YARD } from '../world/villageLayout.ts';
 import { RAID_LEVELS } from '../combat/monsterLevel.ts';
-import { chapterSixRowenNpcs, chapterSixStarted } from './chapterSix.ts';
+import { chapterSixRowenNpcs, chapterSixStarted, lineaAsleep } from './chapterSix.ts';
 
 /** 1장 "풀리지 않는 매듭" 진행 중 시아가 리네아의 집 창문 앞에서 끈을 묶는 자리. */
 export const SIA_KNOT_SPOT = { x: LINEA_HOME.door.x - mapLength(145), y: LINEA_HOME.door.y + mapLength(10) };
@@ -56,8 +56,15 @@ export function lineaRecovery(state: QuestState): LineaRecovery | undefined {
   return search && (search.status === 'done' || (search.step ?? 0) >= 2) ? 'awake' : 'unconscious';
 }
 
+/** 지금 침상의 리네아가 보일 자세. 돌아온 날(6장 메인 1)에는 자기 집에서 잠들어 있다. */
+export function lineaPose(state: QuestState): LineaRecovery | 'asleep' | undefined {
+  return lineaAsleep(state) ? 'asleep' : lineaRecovery(state);
+}
+
 export function chapterCanTalk(npc: NpcId, state: QuestState): boolean {
-  return npc !== 'linea' || lineaRecovery(state) !== 'unconscious';
+  if (npc !== 'linea') return true;
+  const pose = lineaPose(state);
+  return pose !== 'unconscious' && pose !== 'asleep';
 }
 
 function lineaCareNpcs(state: QuestState): NpcDef[] {
@@ -69,12 +76,14 @@ function lineaCareNpcs(state: QuestState): NpcDef[] {
   const at = ([x, y]: readonly [number, number]) => interiorArtPoint(room, x, y);
   // 침대 곁에는 세레나 한 사람만 오래 머물고, 에일라는 약을 준비하다 짧게 치료하러 다녀간다.
   // 리네아와 대화하는 자리는 세레나의 반대쪽(치유소는 침대 발치, 집은 침대 앞)에 두어 세 사람의 대화 자리가 겹치지 않는다.
-  const body = at(clinic ? [340, 432] : [1340, 650]);
+  // 집 침대는 세로로 놓여 있다: 앉으면 발치 쪽에, 잠들면 침대 가운데에 눕는다.
+  const pose = lineaPose(state) ?? action;
+  const body = at(clinic ? [340, 432] : pose === 'asleep' ? [1340, 440] : [1340, 650]);
   const bedside = at(clinic ? [545, 490] : [1150, 830]);
   const patient: NpcDef = {
     ...NPCS.find(n => n.id === 'linea')!, ...body, inside, wander: undefined,
-    storyAction: action, shadow: false, labelOffset: clinic ? 75 : 153,
-    depthOffset: clinic ? at([340, 515]).y - body.y : 0,
+    storyAction: pose, shadow: false, labelOffset: clinic ? 75 : pose === 'asleep' ? 110 : 153,
+    depthOffset: clinic ? at([340, 515]).y - body.y : pose === 'asleep' ? at([1340, 650]).y - body.y : 0,
     talkOffsetX: bedside.x - body.x, talkOffset: bedside.y - body.y,
   };
   const serenaDuty: DutyPoint[] = clinic ? [

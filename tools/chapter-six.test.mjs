@@ -4,7 +4,7 @@ import {
   CHAPTER_SIX_INSPECTIONS, CHAPTER_SIX_SPOT_LABELS, HILL_ARRIVAL, ROWEN_HILL, SERENA_AT_HOME, WEST_GATE_ROAD,
   chapterSixDialogue, chapterSixStarted, returnSquareDone, returnSquareStep,
 } from '../src/story/chapterSix.ts';
-import { chapterNpcs } from '../src/story/chapterOne.ts';
+import { chapterCanTalk, chapterNpcs } from '../src/story/chapterOne.ts';
 import { CHAPTER_FIVE_INSPECTIONS, CHAPTER_FIVE_SPOT_LABELS } from '../src/story/chapterFive.ts';
 import { chapterTwoDialogue, chapterTwoNpcs, chapterTwoSpots } from '../src/story/chapterTwo.ts';
 import { CHAPTERS, reachedChapterCards } from '../src/story/chapterCards.ts';
@@ -102,6 +102,9 @@ test('6장 로웬: 시아·페른은 없고, 세레나는 시온의 집, 리네�
     assert.ok(!all.some(n => n.id === 'fern'), '페른은 강 건너로 물건 떼러 갔다');
     assert.deepEqual(all.filter(n => n.id === 'serena').map(n => n.map), ['in-home']);
     assert.deepEqual(all.filter(n => n.id === 'linea').map(n => n.map), ['in-linea']);
+    // 재회는 메인 2에서: 그전에 들르면 잠든 리네아를 살펴보기만 한다.
+    assert.equal(all.find(n => n.id === 'linea').storyAction, 'asleep');
+    assert.equal(chapterCanTalk('linea', state), false);
     assert.deepEqual(all.filter(n => n.id === 'eila').map(n => n.map), ['in-clinic']);
     for (const id of ['ruan', 'teon']) {
       const who = all.find(n => n.id === id);

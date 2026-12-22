@@ -3701,13 +3701,13 @@ test('초반 전투 가이드: 공격 수련은 창 없이 칼이 닿는 범위�
 test('전투 가이드가 그려 보이는 공격 범위는 실제 판정과 맞다: 띠 끝 안쪽의 적은 맞고, 훨씬 바깥의 적은 맞지 않는다', async () => {
   await load();
   const result = await evaluate(`(async () => {
-    const { ATTACK_REACH } = await import('/src/combat/attackRange.ts');
+    const { COMBO_REACH, spinReach } = await import('/src/combat/attackRange.ts');
     const s = window.__game.scene.getScene('game'), p = s.player, hero = p.sprite, enemy = s.enemies[0], runs = [];
     s.enemies = [enemy]; s.joystick.vector.set(0, 0);
     const dirs = [['side', 1, 0], ['side', -1, 0], ['down-diagonal', 1, 1], ['down', 0, 1], ['up-diagonal', -1, -1], ['up', 0, -1]];
     for (const [kind, sx, sy] of dirs) for (const stage of [0, 1, 2]) for (const extra of [-10, 70]) {
       // 안쪽: 그 단계가 닿는다고 그린 거리 조금 안, 바깥: 가장 긴 띠(3타) 끝보다 한참 바깥
-      const reach = ATTACK_REACH[kind], d = extra < 0 ? (stage === 2 ? reach.finisher : reach.combo) + extra : reach.finisher + extra;
+      const far = spinReach(0), d = extra < 0 ? (stage === 2 ? far : COMBO_REACH[kind]) + extra : far + extra;
       const m = Math.hypot(sx, sy), x = sx / m, y = sy / m;
       p.revive(1000, 640);
       enemy.character.revive(1000 + x * d, 640 + y * d * .7);
@@ -9638,7 +9638,7 @@ test('4장 서브 원화가 조사·대화·인벤토리에서 나온다', { tim
     return { props, elder, cleared };
   })()`);
   assert.deepEqual(ridge, { props: ['side-dry-ash', 'side-blocked-ravine', 'side-hollow-pine'],
-    elder: ['side-ravine-elder-rescue'], cleared: 'village-props' });
+    elder: ['side-ravine-elder-rescue'], cleared: 'snow-props' });
 
   await visit('frost-ridge-road', { 'scattered-names': active(4) });
   assert.deepEqual(await evaluate(`(() => { ${play} return see('story-hollow-pine'); })()`), ['side-hollow-pine-boy']);

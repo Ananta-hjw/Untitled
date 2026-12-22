@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH_UI, VIEW_HEIGHT } from '../config';
-import { attackLanePolygon, attackReach, guardFanPolygon, type Point } from '../combat/attackRange';
+import { attackLanePolygon, comboReach, guardFanPolygon, spinCleavePolygon, type Point } from '../combat/attackRange';
 import type { Facing } from '../entities/heroFrames';
 import type { RangeHint } from '../story/tutorial';
 import { GUIDE_MIN_SHOW_MS } from './GuideCard';
@@ -20,7 +20,7 @@ const ROTATE_MS = 900;
 
 /**
  * 전투 가이드의 범위 보기(story/tutorial.ts RANGE_HINTS, combat/attackRange.ts).
- *  - 보기(open): 게임이 멈춘 채 주인공 발밑에 공격 범위 띠나 막기 부채꼴을 밝게 그리고, 아래에 설명을 띄운다.
+ *  - 보기(open): 게임이 멈춘 채 주인공 발밑에 공격 범위(1·2타 띠와 3타 회전 베기)나 막기 부채꼴을 밝게 그리고, 아래에 설명을 띄운다.
  *    창이 뜬 뒤 GUIDE_MIN_SHOW_MS가 지나 화면을 새로 눌러야만(키보드는 Enter·E) 닫힌다.
  *  - 연습(practice): 그 수련을 하는 동안 같은 범위를 땅 위에 옅게 그려 둔다.
  */
@@ -151,15 +151,15 @@ export class RangeGuide {
   }
 
   private lane(g: Phaser.GameObjects.Graphics, x: number, y: number, facing: Facing, alpha: number): void {
-    const reach = attackReach(facing);
-    const outer = attackLanePolygon(facing, reach.combo, reach.finisher);
+    // 옅은 둥근 범위: 3타 회전 베기, 진한 띠: 1·2타
+    const outer = spinCleavePolygon(facing);
     g.fillStyle(ATTACK_FILL, 0.26 * alpha);
     this.fill(g, x, y, outer);
     g.lineStyle(5, OUTLINE, 0.3 * alpha);
     this.stroke(g, x, y, outer);
     g.lineStyle(2, ATTACK_COLOR, 0.7 * alpha);
     this.stroke(g, x, y, outer);
-    const inner = attackLanePolygon(facing, 0, reach.combo);
+    const inner = attackLanePolygon(facing, 0, comboReach(facing));
     g.fillStyle(ATTACK_FILL, 0.55 * alpha);
     this.fill(g, x, y, inner);
     g.lineStyle(6, OUTLINE, 0.35 * alpha);

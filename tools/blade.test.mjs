@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { attackBladeSweep, bladeHitsEllipse, clipBladeSweep } from '../src/combat/blade.ts';
+import { beamAlong, attackBladeSweep, bladeHitsEllipse, clipBladeSweep } from '../src/combat/blade.ts';
 
 const blade = (x, y) => ({ base: { x, y }, tip: { x: x + 50, y } });
 
@@ -72,4 +72,16 @@ test('자세 전환 보정은 타격 전이나 종료 후로 번지지 않고 �
   assert.equal(bladeHitsEllipse(edge.previous, edge.current, { x: 25, y: 0 }, 5, 5), true);
   const next = attackBladeSweep(blade(0, 30), blade(0, 30), 105 - 1e-8, 110, 105, 160);
   assert.equal(bladeHitsEllipse(next.previous, next.current, { x: 25, y: 0 }, 5, 5), false);
+});
+
+test('반격 일섬의 빛줄기는 그려진 칼날과 상관없이 베는 방향으로 뻗는다', () => {
+  const drawn = { base: { x: 40, y: -70 }, tip: { x: 120, y: -130 } }; // 오른쪽 위로 비스듬한 칼 (길이 100)
+  const origin = { x: 0, y: -74 };
+  const down = beamAlong(drawn, origin, { x: 0, y: 1 }, 0.7);
+  assert.ok(down.base.x === 0 && down.tip.x === 0 && down.tip.y > down.base.y && down.base.y > origin.y);
+  assert.ok(Math.abs(down.tip.y - down.base.y - 70) < 1e-9);
+  const up = beamAlong(drawn, origin, { x: 0, y: -1 }, 0.7);
+  assert.ok(up.tip.y < up.base.y && up.base.y < origin.y);
+  const left = beamAlong(drawn, origin, { x: -1, y: 0 }, 0.7);
+  assert.ok(Math.abs(left.base.x - left.tip.x - 100) < 1e-9 && left.tip.y === origin.y);
 });
