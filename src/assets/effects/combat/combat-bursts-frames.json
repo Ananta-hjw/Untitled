@@ -1,0 +1,38 @@
+{
+  "parry-ink-ring": {
+    "x": 0,
+    "y": 0,
+    "w": 384,
+    "h": 384
+  },
+  "parry-burst-gold": {
+    "x": 384,
+    "y": 0,
+    "w": 384,
+    "h": 384
+  },
+  "parry-burst-crimson": {
+    "x": 768,
+    "y": 0,
+    "w": 384,
+    "h": 384
+  },
+  "thunder-charge-seal": {
+    "x": 0,
+    "y": 384,
+    "w": 384,
+    "h": 384
+  },
+  "thunder-slash-burst": {
+    "x": 384,
+    "y": 384,
+    "w": 384,
+    "h": 384
+  },
+  "thunder-ground-ring": {
+    "x": 768,
+    "y": 384,
+    "w": 384,
+    "h": 384
+  }
+}

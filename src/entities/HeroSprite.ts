@@ -35,6 +35,8 @@ import attack2BackData from '../assets/hero/academy/attack-six/attack2-back_fram
 import attack2BackSheet from '../assets/hero/academy/attack-six/attack2-back.webp?url';
 import attack3BackData from '../assets/hero/academy/attack-six/attack3-back_frames.json';
 import attack3BackSheet from '../assets/hero/academy/attack-six/attack3-back.webp?url';
+import iaidoData from '../assets/hero/academy/iaido/frames.json';
+import iaidoSheet from '../assets/hero/academy/iaido/iaido.webp?url';
 import { isAttackFollowPause } from './attackTiming';
 import walkSheet from '../assets/hero/academy/unarmed/player_walk.webp?url';
 import combatSheet from '../assets/hero/academy/unarmed/player_combat.webp?url';
@@ -79,6 +81,7 @@ const FRAMES = new Map<string, SpriteFrame>([
   ...attack3FrontData.frames,
   ...[...attack1BackData.frames, ...attack2BackData.frames, ...attack3BackData.frames]
     .map(frame => ({ ...frame, bodyScale: 0.95 })),
+  ...iaidoData.frames.map(frame => ({ ...frame, bodyScale: 0.96 })),
 ].map((f) => [f.name, f]));
 
 const GUARD_COVERS = (guardData as { covers?: Array<CoverFrame & { texture: string }> }).covers ?? [];
@@ -123,6 +126,7 @@ export function preloadHeroSprite(scene: Phaser.Scene): void {
   if (!scene.textures.exists('hero-academy-attack-back6')) scene.load.image('hero-academy-attack-back6', attack1BackSheet);
   if (!scene.textures.exists('hero-academy-attack2-back6')) scene.load.image('hero-academy-attack2-back6', attack2BackSheet);
   if (!scene.textures.exists('hero-academy-attack3-back6')) scene.load.image('hero-academy-attack3-back6', attack3BackSheet);
+  if (!scene.textures.exists('hero-academy-iaido')) scene.load.image('hero-academy-iaido', iaidoSheet);
   if (!scene.textures.exists('hero-weapons')) scene.load.image('hero-weapons', weaponSheet);
   if (!scene.textures.exists('hero-weapons-perspective')) scene.load.image('hero-weapons-perspective', perspectiveSheet);
   if (!scene.textures.exists('hero-academy-walk')) scene.load.image('hero-academy-walk', walkSheet);
@@ -454,9 +458,9 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     const guardPoseName = this.guardMode === 'deflect' ? parryDeflectFrame(this.facing, this.parryTier) : guardFrame(this.facing);
     const iaidoDir = cardinalPoseFacing(this.attackFacing);
     const iaidoFrameName = iaido
-      ? (iaidoDir === 'down' ? `attack3-front6-${this.iaidoStance === 'crouch' ? 1 : 4}`
-        : iaidoDir === 'up' ? `attack3-back6-${this.iaidoStance === 'crouch' ? 1 : 4}`
-        : `attack3-side6-${this.iaidoStance === 'crouch' ? 1 : 4}`)
+      ? (iaidoDir === 'down' ? `iaido-front-${this.iaidoStance}`
+        : iaidoDir === 'up' ? `iaido-back-${this.iaidoStance}`
+        : `iaido-side-${this.iaidoStance}`)
       : undefined;
     const frame = FRAMES.get(iaidoFrameName
       ?? (this.guarding ? guardPoseName
@@ -471,23 +475,23 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     if (iaido) {
       const side = iaidoDir === 'left' ? -1 : iaidoDir === 'right' ? 1 : 0;
       if (this.iaidoStance === 'crouch') {
-        // 뇌광 발도 직전: 무릎을 깊게 굽혀 무게중심을 바닥 가까이 낮춘 발도 자세
-        bodyAngle = side * 0.13;
-        scaleX = 1.07;
-        scaleY = 0.85;
-        offsetX = -side * 6;
-        offsetY = 11;
-        this.weaponAlpha = 1;
-        this.attackSwordAngle = -0.22;
-      } else {
-        // 적 뒤편 돌파 직후: 낮게 착지해 칼을 거두는 발도 잔심 자세
-        bodyAngle = side * 0.085;
+        // 7단 뇌광 발도 전용 웅크림 포즈: 전용 원화 비율을 해치지 않는 선에서 전방 응축 기울기만 더한다.
+        bodyAngle = side * 0.055;
         scaleX = 1.03;
-        scaleY = 0.94;
-        offsetX = side * 4;
-        offsetY = 4;
+        scaleY = 0.96;
+        offsetX = -side * 3;
+        offsetY = 3;
         this.weaponAlpha = 1;
-        this.attackSwordAngle = 0.12;
+        this.attackSwordAngle = 0;
+      } else {
+        // 적 뒤편 돌파 직후 전용 잔심 포즈: 착지 반동만 가볍게 얹어 원화 실루엣을 선명히 유지한다.
+        bodyAngle = side * 0.035;
+        scaleX = 1.02;
+        scaleY = 0.98;
+        offsetX = side * 3;
+        offsetY = 1;
+        this.weaponAlpha = 1;
+        this.attackSwordAngle = 0;
       }
     } else if (this.guarding) {
       const guardRecoil = this.guardRecoilAt >= 0 ? this.guardTime - this.guardRecoilAt : undefined;

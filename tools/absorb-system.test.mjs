@@ -146,3 +146,42 @@ test('7단 속성 방출 폭발(물결 쇄도)과 부식의 집행자 반사탄 
   assert.equal(staggerLost, 3, '부식의 집행자에게 산탄을 되돌려 맞히면 추가 태세 피해 -3');
   assert.ok(s2.log.popups.includes('갑각 파열!'));
 });
+
+test('속성 방출 시 elementBurst가 호출되고, 정화 결계진·빙결 적은 syncElementGrounds로 동기화된다', async () => {
+  const { readFileSync } = await import('node:fs');
+  const combatFrames = JSON.parse(readFileSync(new URL('../src/assets/effects/combat/combat-bursts-frames.json', import.meta.url), 'utf8'));
+  const elementFrames = JSON.parse(readFileSync(new URL('../src/assets/effects/combat/element-bursts-frames.json', import.meta.url), 'utf8'));
+  for (const name of ['parry-ink-ring', 'parry-burst-gold', 'parry-burst-crimson', 'thunder-charge-seal', 'thunder-slash-burst', 'thunder-ground-ring']) {
+    assert.ok(combatFrames[name], `combat-bursts 프레임 누락: ${name}`);
+  }
+  for (const name of ['frost-burst', 'frost-ground-ring', 'corrosion-burst', 'corrosion-puddle', 'mist-burst', 'mist-wisp', 'water-surge', 'water-ripple']) {
+    assert.ok(elementFrames[name], `element-bursts 프레임 누락: ${name}`);
+  }
+
+  const target = enemy('frost-beetle', 140, 220, 300);
+  const { system, host } = setup({ enemies: [target] });
+  const bursts = [];
+  const groundSyncs = [];
+  host.impacts.elementBurst = (el, x, y, dx, dy, tier, burst, now, groundY) => {
+    bursts.push({ el, x, y, dx, dy, tier, burst, now, groundY });
+  };
+  host.impacts.syncElementGrounds = (pools, chilled, now) => {
+    groundSyncs.push({ pools: pools.length, chilled: chilled.length, now });
+  };
+
+  system.release({ tier: 7, element: 'frost', charged: true }, target, 140, 170, { x: 1, y: 0 }, false, 1000, true);
+  system.release({ tier: 7, element: 'corrosion', charged: true }, target, 140, 170, { x: 1, y: 0 }, false, 1000, true);
+  system.release({ tier: 7, element: 'mist', charged: true }, target, 140, 170, { x: 1, y: 0 }, false, 1000, true);
+  system.release({ tier: 7, element: 'water', charged: true }, target, 140, 170, { x: 1, y: 0 }, false, 1000, true);
+
+  assert.deepEqual(bursts.map((b) => [b.el, b.tier, b.burst]), [
+    ['frost', 7, true],
+    ['corrosion', 7, true],
+    ['mist', 7, true],
+    ['water', 7, true],
+  ]);
+
+  system.update(1100);
+  assert.equal(groundSyncs.length, 1);
+  assert.deepEqual(groundSyncs[0], { pools: 1, chilled: 1, now: 1100 });
+});

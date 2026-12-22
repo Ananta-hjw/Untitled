@@ -44,7 +44,8 @@ export interface AbsorbHost {
   clearPath(x1: number, y1: number, x2: number, y2: number): boolean;
   heroDamageMax(): number;
   resonanceDamage(): number;
-  readonly impacts: Pick<ImpactEffects, 'dust' | 'thrustCone' | 'impact' | 'slashCut' | 'screenFlash' | 'parryBurst'>;
+  readonly impacts: Pick<ImpactEffects, 'dust' | 'thrustCone' | 'impact' | 'slashCut' | 'screenFlash' | 'parryBurst'>
+    & Partial<Pick<ImpactEffects, 'elementBurst' | 'syncElementGrounds'>>;
   hud(info: HudAbsorbInfo | undefined): void;
   callout(text: string, style: { color: string; stroke: string; scale: number }): void;
   popup(x: number, y: number, text: string, color: string): void;
@@ -151,6 +152,7 @@ export class AbsorbSystem {
     host.callout(`${look.name} ${burst ? '폭발' : '일격'} (${absorbed.tier}단)`, { color: look.text, stroke: '#14202a', scale: Math.min(1.52, (burst ? 1.38 : 1.3) + absorbed.tier * 0.03) });
     host.impacts.screenFlash(look.color, Math.min(0.32, (burst ? 0.14 : 0.1) + absorbed.tier * 0.025), burst ? 200 : 160);
     host.impacts.parryBurst(x, y, direction.x, direction.y, absorbed.tier >= ABSORB.maxTier ? 'chainBreak' : 'perfect', Math.min(3, Math.ceil(absorbed.tier / 2)), now, c.y + 2);
+    host.impacts.elementBurst?.(absorbed.element, x, y, direction.x, direction.y, absorbed.tier, burst, now, c.y + 2);
     if (absorbed.element === 'frost' && !died) {
       enemy.chill(now + ABSORB.frost.chillMs[absorbed.tier], ABSORB.frost.speedScale, ABSORB.frost.windupScale);
       host.popup(c.x, c.y - 165, '얼어붙음', look.text);
@@ -307,55 +309,70 @@ export class AbsorbSystem {
         ], true);
       }
     }
+    const chilledTargets: Array<{ x: number; y: number }> = [];
+    const usePaintedGrounds = typeof host.impacts.syncElementGrounds === 'function';
     for (const enemy of host.enemies) {
       const c = enemy.character;
       if (!c.alive || !enemy.chilled(time)) continue;
-      const a = 0.55 + 0.2 * Math.sin(time / 90);
-      ground.lineStyle(3, ABSORB_LOOK.frost.color, a).strokeEllipse(c.x, c.y, 110, 38);
-      ground.fillStyle(ABSORB_LOOK.frost.color, 0.16).fillEllipse(c.x, c.y, 110, 38);
+      chilledTargets.push({ x: c.x, y: c.y });
+      if (!usePaintedGrounds) {
+        const a = 0.55 + 0.2 * Math.sin(time / 90);
+        ground.lineStyle(3, ABSORB_LOOK.frost.color, a).strokeEllipse(c.x, c.y, 110, 38);
+        ground.fillStyle(ABSORB_LOOK.frost.color, 0.16).fillEllipse(c.x, c.y, 110, 38);
+      }
     }
-    this.updatePools(time, ground);
+    this.updatePools(time, ground, usePaintedGrounds);
+    if (usePaintedGrounds) {
+      const { rx, ry } = ABSORB.corrosion;
+      host.impacts.syncElementGrounds?.(
+        this.pools.map((p) => ({ x: p.x, y: p.y, until: p.until, rx, ry })),
+        chilledTargets,
+        time,
+      );
+    }
   }
 
-  private updatePools(time: number, ground: AbsorbPainter): void {
+  private updatePools(time: number, ground: AbsorbPainter, usePaintedGrounds: boolean): void {
     const host = this.host;
     const { rx, ry, tickMs, tickRatio } = ABSORB.corrosion;
     this.pools = this.pools.filter(pool => pool.until > time);
     for (const pool of this.pools) {
       const left = Math.min(1, (pool.until - time) / 600);
-      const pulse = 0.5 + 0.5 * Math.sin(time / 130);
-      const rot = time / 720;
-      const ringRx = rx - 2 + pulse * 3;
-      const ringRy = ry - 1 + pulse * 1.5;
+      if (!usePaintedGrounds) {
+        const pulse = 0.5 + 0.5 * Math.sin(time / 130);
+        const rot = time / 720;
+        const ringRx = rx - 2 + pulse * 3;
+        const ringRy = ry - 1 + pulse * 1.5;
 
-      // 시온 편 정화 공명 결계진: 적의 어두운 검보라·진홍 독기와 확실히 구분되는 금빛·청백 결계
-      ground.fillStyle(0x78dcff, 0.14 * left).fillEllipse(pool.x, pool.y, rx * 2, ry * 2);
-      ground.fillStyle(0xd8b8ff, 0.22 * left).fillEllipse(pool.x, pool.y, rx * 1.38, ry * 1.38);
-      // 이중 공명 테두리(바깥 금빛 + 안쪽 청백)
-      ground.lineStyle(3.2, 0xffe074, (0.82 + 0.16 * pulse) * left).strokeEllipse(pool.x, pool.y, ringRx * 2, ringRy * 2);
-      ground.lineStyle(1.8, 0xb8f2ff, 0.76 * left).strokeEllipse(pool.x, pool.y, rx * 1.56, ry * 1.56);
+        // 시온 편 정화 공명 결계진: 적의 어두운 검보라·진홍 독기와 확실히 구분되는 금빛·청백 결계
+        ground.fillStyle(0x78dcff, 0.14 * left).fillEllipse(pool.x, pool.y, rx * 2, ry * 2);
+        ground.fillStyle(0xd8b8ff, 0.22 * left).fillEllipse(pool.x, pool.y, rx * 1.38, ry * 1.38);
+        // 이중 공명 테두리(바깥 금빛 + 안쪽 청백)
+        ground.lineStyle(3.2, 0xffe074, (0.82 + 0.16 * pulse) * left).strokeEllipse(pool.x, pool.y, ringRx * 2, ringRy * 2);
+        ground.lineStyle(1.8, 0xb8f2ff, 0.76 * left).strokeEllipse(pool.x, pool.y, rx * 1.56, ry * 1.56);
 
-      // 회전하는 4방향 공명 결계선 + 다이아몬드(◆) 노드
-      for (let i = 0; i < 4; i++) {
-        const a = rot + (i * Math.PI) / 2;
-        const cos = Math.cos(a);
-        const sin = Math.sin(a);
-        const ix = pool.x + cos * rx * 0.34;
-        const iy = pool.y + sin * ry * 0.34;
-        const nx = pool.x + cos * ringRx;
-        const ny = pool.y + sin * ringRy;
-        ground.lineStyle(1.5, 0xffe488, 0.36 * left).lineBetween(ix, iy, nx, ny);
-        const r = 6.5;
-        ground.fillStyle(i % 2 === 0 ? 0xffe478 : 0xb8f4ff, 0.94 * left).fillPoints([
-          { x: nx, y: ny - r * 0.72 },
-          { x: nx + r, y: ny },
-          { x: nx, y: ny + r * 0.72 },
-          { x: nx - r, y: ny },
-        ], true);
-        ground.fillStyle(0xffffff, 0.85 * left).fillCircle(nx, ny, 2);
+        // 회전하는 4방향 공명 결계선 + 다이아몬드(◆) 노드
+        for (let i = 0; i < 4; i++) {
+          const a = rot + (i * Math.PI) / 2;
+          const cos = Math.cos(a);
+          const sin = Math.sin(a);
+          const ix = pool.x + cos * rx * 0.34;
+          const iy = pool.y + sin * ry * 0.34;
+          const nx = pool.x + cos * ringRx;
+          const ny = pool.y + sin * ringRy;
+          ground.lineStyle(1.5, 0xffe488, 0.36 * left).lineBetween(ix, iy, nx, ny);
+          const r = 6.5;
+          ground.fillStyle(i % 2 === 0 ? 0xffe478 : 0xb8f4ff, 0.94 * left).fillPoints([
+            { x: nx, y: ny - r * 0.72 },
+            { x: nx + r, y: ny },
+            { x: nx, y: ny + r * 0.72 },
+            { x: nx - r, y: ny },
+          ], true);
+          ground.fillStyle(0xffffff, 0.85 * left).fillCircle(nx, ny, 2);
+        }
       }
 
-      // 맑게 위로 피어오르는 금청색 빛 입자(독기 거품과 반대 인상)
+      // 맑게 위로 피어오르는 금청색 빛 입자(독기 거품과 반대 인상 — 브러시 결계진 위에도 겹쳐 생동감을 더한다)
       for (let i = 0; i < 6; i++) {
         const t = ((time / 680) + i / 6) % 1;
         const a = i * 2.15 + pool.until * 0.001;

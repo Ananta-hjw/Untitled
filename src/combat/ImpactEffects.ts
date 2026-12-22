@@ -1,6 +1,11 @@
 import Phaser from 'phaser';
-import { DEPTH_UI, STYLE_COMBAT, VIEW_HEIGHT } from '../config';
+import { DEPTH_UI, STYLE_COMBAT, VERTICAL_SPEED_RATIO, VIEW_HEIGHT } from '../config';
 import { parryImpactShadeAlpha } from './parry';
+import type { AbsorbElement } from './absorb';
+import combatBurstsUrl from '../assets/effects/combat/combat-bursts.webp?url';
+import combatBurstsFrames from '../assets/effects/combat/combat-bursts-frames.json';
+import elementBurstsUrl from '../assets/effects/combat/element-bursts.webp?url';
+import elementBurstsFrames from '../assets/effects/combat/element-bursts-frames.json';
 
 /**
  * 묵직한 타격·패링 연출: 칼이 닿은 자리의 섬광과 불꽃, 패링 임팩트 프레임·십자 별빛·공명 오브 흡입,
@@ -17,10 +22,12 @@ export type ImpactStrength = 'normal' | 'crit' | 'finisher' | 'counter';
 /** 예고 안광 종류: 일반 패링(황금) · 차지 패링 파훼 가능(진홍 X) · 회피 전용(보라 ◇) */
 export type GlintKind = 'parry' | 'charge' | 'dodge';
 
-const MAX_PARTICLES = 180;
+const MAX_PARTICLES = 210;
 const MAX_SCREEN_ORBS = 18;
 const MAX_IAIDO_CUTS = 8;
 const MAX_GROUND_SCARS = 18;
+const MAX_POOL_SPRITES = 6;
+const MAX_FROST_RINGS = 8;
 const TEX = {
   flash: 'fx-flash',
   streak: 'fx-streak',
@@ -37,7 +44,25 @@ const TEX = {
   scarCrater: 'fx-scar-crater',
   sealInk: 'fx-seal-ink',
   sealCross: 'fx-seal-cross',
+  combatBursts: 'fx-combat-bursts',
+  elementBursts: 'fx-element-bursts',
 } as const;
+
+type FrameRect = { x: number; y: number; w: number; h: number };
+
+/** 패링·뇌광 발도·4속성 브러시 이펙트 아틀라스 선로딩 */
+export function preloadImpactEffects(scene: Phaser.Scene): void {
+  if (!scene.textures.exists(TEX.combatBursts)) scene.load.image(TEX.combatBursts, combatBurstsUrl);
+  if (!scene.textures.exists(TEX.elementBursts)) scene.load.image(TEX.elementBursts, elementBurstsUrl);
+}
+
+function registerAtlasFrames(scene: Phaser.Scene, key: string, frames: Record<string, FrameRect>): void {
+  if (!scene.textures.exists(key)) return;
+  const tex = scene.textures.get(key);
+  for (const [name, f] of Object.entries(frames)) {
+    if (!tex.has(name)) tex.add(name, 0, f.x, f.y, f.w, f.h);
+  }
+}
 
 interface Particle {
   image: Phaser.GameObjects.Image;
@@ -132,13 +157,33 @@ export class ImpactEffects {
   /** 7단 뇌광 발도 전용 지그재그 번개 궤적 오버레이 */
   private readonly thunderGraphic: Phaser.GameObjects.Graphics;
   private thunderBolts: ThunderBoltArc[] = [];
+  private readonly scene: Phaser.Scene;
+  /** 정화 결계진(부식 웅덩이) · 서리 빙결 고리 재사용 풀 (원근 납작 컨테이너 안에서 회전해 바닥 평면 유지) */
+  private readonly poolSprites: Array<{ wrap: Phaser.GameObjects.Container; img: Phaser.GameObjects.Image }> = [];
+  private readonly frostRings: Array<{ wrap: Phaser.GameObjects.Container; img: Phaser.GameObjects.Image }> = [];
 
   constructor(scene: Phaser.Scene) {
+    this.scene = scene;
     makeTextures(scene);
+    registerAtlasFrames(scene, TEX.combatBursts, combatBurstsFrames);
+    registerAtlasFrames(scene, TEX.elementBursts, elementBurstsFrames);
     // 입자 이미지를 처음에 모두 만들어 둔다. 싸우는 동안에는 새 객체를 만들지 않는다.
     for (let i = 0; i < MAX_PARTICLES; i++) {
       const image = scene.add.image(0, 0, TEX.flash).setVisible(false);
       this.particles.push({ image } as Particle);
+    }
+    for (let i = 0; i < MAX_POOL_SPRITES; i++) {
+      const hasSeal = this.hasAtlasFrame(TEX.elementBursts, 'corrosion-puddle');
+      const img = scene.add.image(0, 0, hasSeal ? TEX.elementBursts : TEX.ring, hasSeal ? 'corrosion-puddle' : undefined);
+      const wrap = scene.add.container(0, 0, [img]).setDepth(-47).setVisible(false);
+      this.poolSprites.push({ wrap, img });
+    }
+    for (let i = 0; i < MAX_FROST_RINGS; i++) {
+      const hasFrost = this.hasAtlasFrame(TEX.elementBursts, 'frost-ground-ring');
+      const img = scene.add.image(0, 0, hasFrost ? TEX.elementBursts : TEX.ring, hasFrost ? 'frost-ground-ring' : undefined)
+        .setBlendMode(Phaser.BlendModes.ADD);
+      const wrap = scene.add.container(0, 0, [img]).setDepth(-46).setVisible(false);
+      this.frostRings.push({ wrap, img });
     }
     for (let i = 0; i < MAX_GROUND_SCARS; i++) {
       const image = scene.add.image(0, 0, TEX.scarSlash).setVisible(false);
@@ -498,8 +543,20 @@ export class ImpactEffects {
     this.impactShadeMax = unbound ? 0.62 : chainBreak ? 0.54 : chain >= 2 ? 0.52 : 0.46;
     this.impactShade.setFillStyle(unbound ? 0x120512 : 0x050a16, this.impactShadeMax).setVisible(true);
 
-    // 눈부신 십자 별빛(코어 + 오라) — 어두운 임팩트 프레임 위에서 강렬하게 빛난다.
+    // 눈부신 십자 별빛(코어 + 오라) + 먹빛/황금/진홍 브러시 충격파 아틀라스
     const boost = unbound ? 1.65 : chainBreak ? 1.35 : chain >= 2 ? 1.18 : 1;
+    if (this.hasAtlasFrame(TEX.combatBursts, 'parry-ink-ring')) {
+      this.spawn(TEX.combatBursts, now, {
+        frame: 'parry-ink-ring', additive: false,
+        x, y, life: unbound ? 290 : 210, scale0: 0.34 * boost, scale1: 1.05 * boost, alpha0: unbound ? 0.92 : 0.78,
+        rotation: base + (Math.random() - 0.5) * 0.4, spin: unbound ? 1.1 : 0.75, depthOverride: popDepth - 0.15,
+      });
+      this.spawn(TEX.combatBursts, now, {
+        frame: unbound ? 'parry-burst-crimson' : 'parry-burst-gold', additive: true,
+        x, y, life: unbound ? 275 : 205, scale0: 0.42 * boost, scale1: 1.12 * boost, alpha0: 1,
+        rotation: base * 0.25 + (Math.random() - 0.5) * 0.3, spin: unbound ? -0.95 : 0.55, depthOverride: popDepth + 0.08,
+      });
+    }
     this.spawn(TEX.star, now, {
       x, y, life: unbound ? 240 : 170, scale0: 1.55 * boost, scale1: 0.45 * boost, alpha0: 1,
       tint: 0xffffff, rotation: (Math.random() - 0.5) * 0.28, spin: 0.6, depthOverride: popDepth,
@@ -1101,7 +1158,19 @@ export class ImpactEffects {
     this.impactShadeMax = 0.44;
     this.impactShade.setFillStyle(0x050918, this.impactShadeMax).setVisible(true);
 
-    // 칼집 높이로 수렴하는 황금·청백 집중 고리
+    // 칼집 높이로 수렴하는 황금·청백 뇌광 집중진 + 집중 고리
+    if (this.hasAtlasFrame(TEX.combatBursts, 'thunder-charge-seal')) {
+      this.spawn(TEX.combatBursts, now, {
+        frame: 'thunder-charge-seal', additive: true,
+        x, y: y - 46, life: 170, scale0: 0.92, scale1: 0.22, alpha0: 0.98,
+        rotation: Math.random() * Math.PI, spin: 4.4, depthOverride: topDepth + 0.1,
+      });
+      this.spawn(TEX.combatBursts, now, {
+        frame: 'thunder-ground-ring', additive: true,
+        x, y, life: 175, scale0: 0.84, scale1: 0.26, alpha0: 0.88,
+        flat: 0.38, depthOffset: -1,
+      });
+    }
     this.spawn(TEX.ring, now, {
       x, y: y - 48, life: 155, scale0: 1.9, scale1: 0.16, alpha0: 0.92,
       tint: 0xffe45e, depthOverride: topDepth,
@@ -1148,9 +1217,28 @@ export class ImpactEffects {
     this.impactShade.setFillStyle(0x050816, this.impactShadeMax).setVisible(true);
     this.screenFlash(0xfff1a8, 0.34, 145);
 
-    // 출발점 지면 폭발(크레이터 + 흙먼지 + 황금 충격파 고리)
+    // 출발점 지면 폭발(크레이터 + 흙먼지 + 뇌광 지면 고리 + 황금 충격파 고리)
     this.groundScar(fromX, fromY, 0, 'crater', now, 1.15);
     this.dust(fromX, fromY, 16, now, 118);
+    if (this.hasAtlasFrame(TEX.combatBursts, 'thunder-ground-ring')) {
+      this.spawn(TEX.combatBursts, now, {
+        frame: 'thunder-ground-ring', additive: true,
+        x: fromX, y: fromY, life: 340, scale0: 0.28, scale1: 1.32, alpha0: 0.96,
+        flat: 0.38, depthOffset: -1,
+      });
+      const midX = (fromX + toX) * 0.5, midY = (fromY + toY) * 0.5 - 56;
+      const slashAng = Math.atan2(dy, dx);
+      this.spawn(TEX.combatBursts, now, {
+        frame: 'parry-ink-ring', additive: false,
+        x: midX, y: midY, life: 250, scale0: 0.45, scale1: 1.35, alpha0: 0.72,
+        rotation: slashAng, spin: 0.9, depthOverride: topDepth - 0.1,
+      });
+      this.spawn(TEX.combatBursts, now, {
+        frame: 'thunder-slash-burst', additive: true,
+        x: midX, y: midY, life: 290, scale0: 0.48, scale1: 1.38, alpha0: 1,
+        rotation: slashAng, spin: 0.35, depthOverride: topDepth + 0.15,
+      });
+    }
     this.spawn(TEX.ring, now, {
       x: fromX, y: fromY, life: 320, scale0: 0.3, scale1: 3.2, alpha0: 0.92,
       tint: 0xffe25e, flat: 0.38, depthOffset: -1,
@@ -1236,6 +1324,23 @@ export class ImpactEffects {
       cut.glow.setPosition(x, y).setRotation(angle + offset).setTint(0xffd23f).setDepth(topDepth).setVisible(true);
       cut.core.setPosition(x, y).setRotation(angle + offset).setTint(0xffffff).setDepth(topDepth + 0.1).setVisible(true);
     }
+    if (this.hasAtlasFrame(TEX.combatBursts, 'thunder-slash-burst')) {
+      this.spawn(TEX.combatBursts, now, {
+        frame: 'parry-ink-ring', additive: false,
+        x, y, life: 260, scale0: 0.42, scale1: 1.28, alpha0: 0.82,
+        rotation: angle, spin: -0.9, depthOverride: topDepth - 0.1,
+      });
+      this.spawn(TEX.combatBursts, now, {
+        frame: 'thunder-slash-burst', additive: true,
+        x, y, life: 280, scale0: 0.52, scale1: 1.44, alpha0: 1,
+        rotation: angle, spin: 0.45, depthOverride: topDepth + 0.15,
+      });
+      this.spawn(TEX.combatBursts, now, {
+        frame: 'thunder-ground-ring', additive: true,
+        x, y: groundY, life: 340, scale0: 0.3, scale1: 1.22, alpha0: 0.94,
+        flat: 0.38, depthOffset: -1,
+      });
+    }
     this.spawn(TEX.flash, now, {
       x, y, life: 220, scale0: 2.0, scale1: 0.35, alpha0: 1, tint: 0xfff5b0, depthOverride: topDepth,
     });
@@ -1247,9 +1352,186 @@ export class ImpactEffects {
     this.groundScar(x, groundY, angle, 'slash', now, 1.3);
   }
 
+  /**
+   * 4속성(서리·부식·안개·물결) 및 기본(힘) 흡수 방출 전용 브러시 이펙트.
+   * 7단(burst=true)일수록 스케일·회전·잔광 파편이 크게 터진다.
+   */
+  elementBurst(
+    element: AbsorbElement,
+    x: number,
+    y: number,
+    dirX: number,
+    dirY: number,
+    tier: number,
+    burst: boolean,
+    now: number,
+    groundY: number,
+  ): void {
+    const scale = (burst ? 1.12 : 0.82) + Math.min(7, tier) * 0.048;
+    const angle = Math.atan2(dirY * VERTICAL_SPEED_RATIO, dirX);
+    const topDepth = DEPTH_UI - 1.6;
+    const hasEl = this.hasAtlasFrame(TEX.elementBursts, 'frost-burst');
+
+    if (element === 'frost') {
+      if (this.hasAtlasFrame(TEX.combatBursts, 'parry-ink-ring')) {
+        this.spawn(TEX.combatBursts, now, {
+          frame: 'parry-ink-ring', additive: false,
+          x, y, life: 220, scale0: 0.3 * scale, scale1: 0.92 * scale, alpha0: 0.52,
+          rotation: angle, spin: 0.5, depthOverride: topDepth - 0.1,
+        });
+      }
+      if (hasEl) {
+        this.spawn(TEX.elementBursts, now, {
+          frame: 'frost-burst', additive: true,
+          x, y, life: burst ? 330 : 250, scale0: 0.36 * scale, scale1: 1.18 * scale, alpha0: 1,
+          rotation: angle * 0.3, spin: 0.65, depthOverride: topDepth,
+        });
+        this.spawn(TEX.elementBursts, now, {
+          frame: 'frost-ground-ring', additive: true,
+          x, y: groundY, life: burst ? 440 : 320, scale0: 0.28 * scale, scale1: 1.08 * scale, alpha0: 0.94,
+          flat: 0.4, depthOffset: -1,
+        });
+      }
+      for (let i = 0; i < (burst ? 14 : 9); i++) {
+        const a = (i / (burst ? 14 : 9)) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+        const sp = (260 + Math.random() * 340) * scale;
+        this.spawn(TEX.streak, now, {
+          x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.72,
+          life: 180 + Math.random() * 110, scale0: 0.65, scale1: 0.12, alpha0: 0.95,
+          tint: i % 2 === 0 ? 0xffffff : 0x8fe4ff, drag: 5.2, align: true, depthOverride: topDepth,
+        });
+      }
+      return;
+    }
+
+    if (element === 'corrosion') {
+      if (hasEl) {
+        this.spawn(TEX.elementBursts, now, {
+          frame: 'corrosion-burst', additive: true,
+          x, y, life: burst ? 340 : 260, scale0: 0.34 * scale, scale1: 1.16 * scale, alpha0: 0.98,
+          rotation: Math.random() * Math.PI, spin: 1.5, depthOverride: topDepth,
+        });
+        this.spawn(TEX.elementBursts, now, {
+          frame: 'corrosion-puddle', additive: true,
+          x, y: groundY, life: burst ? 420 : 320, scale0: 0.32 * scale, scale1: 1.12 * scale, alpha0: 0.88,
+          flat: 0.4, depthOffset: -1,
+        });
+      }
+      for (let i = 0; i < (burst ? 14 : 9); i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = (180 + Math.random() * 240) * scale;
+        this.spawn(TEX.orb, now, {
+          x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.5 - 90 - Math.random() * 80,
+          life: 260 + Math.random() * 160, scale0: 0.34 + Math.random() * 0.22, scale1: 0.06, alpha0: 0.92,
+          tint: i % 3 === 0 ? 0xffe478 : i % 3 === 1 ? 0x9ceeff : 0xdcb8ff, drag: 3.6, depthOffset: 410,
+        });
+      }
+      return;
+    }
+
+    if (element === 'mist') {
+      if (hasEl) {
+        this.spawn(TEX.elementBursts, now, {
+          frame: 'mist-burst', additive: true,
+          x, y, life: burst ? 360 : 280, scale0: 0.38 * scale, scale1: 1.24 * scale, alpha0: 0.96,
+          rotation: angle, spin: 1.85, depthOverride: topDepth,
+        });
+        const wispCount = burst ? 4 : 3;
+        for (let i = 0; i < wispCount; i++) {
+          const wa = angle + (i - (wispCount - 1) / 2) * 0.62;
+          const sp = (260 + i * 45) * scale;
+          this.spawn(TEX.elementBursts, now, {
+            frame: 'mist-wisp', additive: true,
+            x, y, vx: Math.cos(wa) * sp, vy: Math.sin(wa) * sp * 0.72,
+            life: burst ? 340 : 260, scale0: 0.42 * scale, scale1: 0.88 * scale, alpha0: 0.88,
+            rotation: wa, drag: 4.5, depthOffset: 408,
+          });
+        }
+      }
+      return;
+    }
+
+    if (element === 'water') {
+      if (hasEl) {
+        this.spawn(TEX.elementBursts, now, {
+          frame: 'water-surge', additive: true,
+          x: x + dirX * 26, y: y + dirY * 12,
+          vx: dirX * (burst ? 360 : 240), vy: dirY * VERTICAL_SPEED_RATIO * (burst ? 360 : 240),
+          life: burst ? 340 : 260, scale0: 0.48 * scale, scale1: (burst ? 1.48 : 1.12) * scale, alpha0: 1,
+          rotation: angle, drag: 4.8, depthOverride: topDepth,
+        });
+        this.spawn(TEX.elementBursts, now, {
+          frame: 'water-ripple', additive: true,
+          x, y: groundY, life: burst ? 420 : 320, scale0: 0.32 * scale, scale1: (burst ? 1.38 : 1.05) * scale, alpha0: 0.92,
+          flat: 0.42, depthOffset: -1,
+        });
+      }
+      for (let i = 0; i < (burst ? 16 : 10); i++) {
+        const a = angle + (Math.random() - 0.5) * 1.5;
+        const sp = (320 + Math.random() * 380) * scale;
+        this.spawn(TEX.orb, now, {
+          x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.65 - 45,
+          life: 200 + Math.random() * 140, scale0: 0.34 + Math.random() * 0.24, scale1: 0.06, alpha0: 0.9,
+          tint: i % 2 === 0 ? 0xe8feff : 0x56d8ff, drag: 4.6, depthOffset: 410,
+        });
+      }
+      return;
+    }
+
+    // force(기본 기운) 7단 폭발 시 먹빛+황금 충격파 한 겹 보강
+    if (burst && this.hasAtlasFrame(TEX.combatBursts, 'parry-burst-gold')) {
+      this.spawn(TEX.combatBursts, now, {
+        frame: 'parry-burst-gold', additive: true,
+        x, y, life: 240, scale0: 0.42 * scale, scale1: 1.08 * scale, alpha0: 0.92,
+        rotation: angle, spin: 0.6, depthOverride: topDepth,
+      });
+    }
+  }
+
+  /** 시온 편 정화 결계진(부식 웅덩이)과 빙결 적 발밑 서리 룬 고리를 브러시 스프라이트로 동기화한다. */
+  syncElementGrounds(
+    pools: ReadonlyArray<{ x: number; y: number; until: number; rx: number; ry: number }>,
+    chilled: ReadonlyArray<{ x: number; y: number }>,
+    now: number,
+  ): void {
+    const hasSeal = this.hasAtlasFrame(TEX.elementBursts, 'corrosion-puddle');
+    for (let i = 0; i < this.poolSprites.length; i++) {
+      const { wrap, img } = this.poolSprites[i];
+      const pool = pools[i];
+      if (!pool || !hasSeal) {
+        wrap.setVisible(false);
+        continue;
+      }
+      const left = Math.min(1, Math.max(0, (pool.until - now) / 600));
+      const pulse = 1 + 0.03 * Math.sin(now / 130 + i);
+      const scaleX = ((pool.rx * 2.15) / 384) * pulse;
+      const scaleY = ((pool.ry * 2.15) / 384) * pulse;
+      wrap.setPosition(pool.x, pool.y).setScale(scaleX, scaleY).setVisible(true);
+      img.setRotation((now / 1600) + i * 1.1).setAlpha(0.92 * left);
+    }
+
+    const hasFrost = this.hasAtlasFrame(TEX.elementBursts, 'frost-ground-ring');
+    for (let i = 0; i < this.frostRings.length; i++) {
+      const { wrap, img } = this.frostRings[i];
+      const target = chilled[i];
+      if (!target || !hasFrost) {
+        wrap.setVisible(false);
+        continue;
+      }
+      const pulse = 1 + 0.05 * Math.sin(now / 110 + i * 0.9);
+      wrap.setPosition(target.x, target.y).setScale(0.36 * pulse, 0.145 * pulse).setVisible(true);
+      img.setRotation(-(now / 1900) + i * 0.7).setAlpha(0.72 + 0.18 * Math.sin(now / 90 + i));
+    }
+  }
+
+  private hasAtlasFrame(texture: string, frame: string): boolean {
+    return this.scene.textures.exists(texture) && this.scene.textures.get(texture).has(frame);
+  }
+
   private spawn(texture: string, now: number, o: {
+    frame?: string; additive?: boolean;
     x: number; y: number; vx?: number; vy?: number; h?: number; vh?: number; gravity?: number; drag?: number;
-    life: number; scale0: number; scale1: number; alpha0: number; tint: number; flat?: number; align?: boolean;
+    life: number; scale0: number; scale1: number; alpha0: number; tint?: number; flat?: number; align?: boolean;
     rotation?: number; spin?: number; depthOffset?: number; depthOverride?: number;
   }): void {
     const p = this.particles[this.next];
@@ -1261,12 +1543,14 @@ export class ImpactEffects {
       depthOffset: o.depthOffset ?? 0, depthOverride: o.depthOverride,
     });
     // 흙먼지·슬라임 파편·먹빛 인장/칼자국 바탕은 빛이 아니라서 더하기 합성을 쓰지 않는다.
-    const additive = texture !== TEX.dust && texture !== TEX.drop && texture !== TEX.sealInk && texture !== TEX.slashInk;
+    const additive = o.additive ?? (texture !== TEX.dust && texture !== TEX.drop && texture !== TEX.sealInk && texture !== TEX.slashInk);
     const initRot = o.align && (o.vx || o.vy) ? Math.atan2(o.vy ?? 0, o.vx ?? 0) : (o.rotation ?? 0);
-    p.image.setTexture(texture).setTint(o.tint).setRotation(initRot)
+    p.image.setTexture(texture, o.frame).setRotation(initRot)
       .setBlendMode(additive ? Phaser.BlendModes.ADD : Phaser.BlendModes.NORMAL)
       .setPosition(o.x, o.y - p.h).setScale(o.scale0, o.scale0 * p.flat).setAlpha(o.alpha0)
       .setDepth(o.depthOverride ?? o.y + p.depthOffset).setVisible(true);
+    if (o.tint !== undefined) p.image.setTint(o.tint);
+    else p.image.clearTint();
   }
 }
 

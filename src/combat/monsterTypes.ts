@@ -2,18 +2,18 @@ import { ENEMY, PROGRESSION } from '../config.ts';
 import { STAGGER } from './stagger.ts';
 
 export type MonsterKind = keyof typeof MONSTERS;
-export type EnemyKey = Exclude<MonsterKind, 'slime'> | 'slime-green' | 'slime-blue' | 'retainer-ash';
+export type EnemyKey = Exclude<MonsterKind, 'slime'> | 'slime-green' | 'slime-blue';
 /** 아직 전용 그림이 없어 다른 종류의 그림을 빌려 쓰는 적 (그림이 생기면 여기서 빼면 된다) */
 export const BORROWED_ART: Partial<Record<MonsterKind, MonsterKind>> = {
-  // 봉오리 전용 텍스처를 읽지 못했을 때만 물방울 버섯 그림을 쓴다.
+  // 봉오리 전용 텍스처(lotus-rebloom)를 읽지 못했을 때만 물방울 버섯 그림을 폴백으로 쓴다.
   'lotus-bud': 'waterdrop-mushroom',
 };
 /** 이 종류가 실제로 그리는 그림의 종류 */
 export const ownArt = (kind: MonsterKind): MonsterKind => BORROWED_ART[kind] ?? kind;
 
-export function monsterKind(key: EnemyKey): MonsterKind | undefined {
+export function monsterKind(key: EnemyKey): MonsterKind {
   if (key === 'slime-green' || key === 'slime-blue') return 'slime';
-  return key === 'retainer-ash' ? undefined : key;
+  return key;
 }
 
 const WATERDROP_MUSHROOM = { name: '물방울 버섯', hp: 47, damage: 6, xp: 12, height: 115, speed: 85,

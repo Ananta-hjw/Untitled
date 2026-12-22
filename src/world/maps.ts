@@ -73,7 +73,7 @@ export interface MapExit {
   shortcut?: boolean;
 }
 
-export interface MapEnemySpawn { key: Exclude<EnemyKey, 'retainer-ash'>; x: number; y: number }
+export interface MapEnemySpawn { key: EnemyKey; x: number; y: number }
 
 export interface GameMap {
   id: MapId;

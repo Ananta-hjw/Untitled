@@ -362,3 +362,48 @@ test('무기 일체형 시트의 칼날 재채색은 강철 칼날만 나무검�
   const longS = make('long-sword');
   assert.ok(longS.blade[2] > longS.blade[0] + 15, '장검은 청은빛 광택 강조');
 });
+
+test('7단 뇌광 발도 전용 6컷 시트(측면·정면·뒷면 각 웅크림·잔심)는 무기 일체형 기준점과 검선을 갖춘다', () => {
+  const iaido = JSON.parse(readFileSync(new URL('iaido/frames.json', root), 'utf8'));
+  const expected = [
+    'iaido-side-crouch', 'iaido-front-crouch', 'iaido-back-crouch',
+    'iaido-side-follow', 'iaido-front-follow', 'iaido-back-follow',
+  ];
+  assert.deepEqual(iaido.frames.map((f) => f.name), expected);
+  for (const f of iaido.frames) {
+    assert.equal(f.texture, 'hero-academy-iaido');
+    assert.equal(f.bakedWeapon, true);
+    assert.ok(f.w > 180 && f.h > 240, f.name);
+    assert.ok(f.originX > 0.25 && f.originX < 0.78, f.name);
+    assert.ok(f.originY > 0.95 && f.originY <= 1.0, f.name);
+    if (f.name !== 'iaido-back-crouch') {
+      assert.ok(f.blade && f.blade.base && f.blade.tip, `${f.name} 칼날 기준점 필요`);
+      const len = Math.hypot(f.blade.tip.x - f.blade.base.x, f.blade.tip.y - f.blade.base.y);
+      assert.ok(len >= 85 && len <= 160, `${f.name} 칼날 길이=${len.toFixed(1)}`);
+    }
+  }
+});
+
+test('1~5장 모든 아이템·장비는 임시 글자 아이콘 없이 실제 원화 아이콘을 가진다', async () => {
+  const { existsSync, readdirSync } = await import('node:fs');
+  const { ITEM_IDS } = await import('../src/items/inventory.ts');
+  const { GEAR_IDS } = await import('../src/items/equipment.ts');
+  const atlas = JSON.parse(readFileSync(new URL('../src/assets/items/icons.json', import.meta.url), 'utf8'));
+  const inAtlas = new Set(atlas.frames.map((f) => f.name));
+  const dirIcons = new Set(
+    readdirSync(new URL('../src/assets/icons/items/', import.meta.url))
+      .map((f) => f.replace(/\.(png|webp)$/, '')),
+  );
+  const chapterArt = new Map([
+    ['mercenary-crest', '../src/assets/chapter4/caravan/mercenary-crest.webp'],
+    ['razen-note', '../src/assets/chapter4/main2/items/razen-note.webp'],
+    ['tanned-leather', '../src/assets/chapter4/frost-cart/tanned-leather.webp'],
+    ['linea-letter-willow', '../src/assets/maps/willow-village/quest-art/linea-letter-willow.webp'],
+    ['ren-road-map', '../src/assets/maps/willow-village/quest-art/ren-road-map-rolled.webp'],
+  ]);
+  for (const [id, rel] of chapterArt) {
+    assert.ok(existsSync(new URL(rel, import.meta.url)), `챕터 전용 아이템 원화 파일 누락: ${id}`);
+  }
+  const missing = [...ITEM_IDS, ...GEAR_IDS].filter((id) => !inAtlas.has(id) && !dirIcons.has(id) && !chapterArt.has(id));
+  assert.deepEqual(missing, [], `아이콘 원화 누락: ${missing.join(', ')}`);
+});

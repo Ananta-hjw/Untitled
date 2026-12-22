@@ -68,7 +68,7 @@ import { LOCOMOTION, locomotionGait, stepLocomotionVelocity, type LocomotionVelo
 import { CombatAudio, swingCueAt } from '../audio/combatAudio';
 import { bgmPlayer } from '../audio/bgm';
 import { bgmThemeFor } from '../audio/bgmTheme';
-import { ImpactEffects, type GlintKind } from '../combat/ImpactEffects';
+import { ImpactEffects, preloadImpactEffects, type GlintKind } from '../combat/ImpactEffects';
 import {
   DEPTH_LIGHTING,
   JUST_DODGE,
@@ -775,6 +775,7 @@ export class GameScene extends Phaser.Scene {
     this.stages.preload(this, this.quests, this.mapId);
     this.encounters.choose(this.mapId, this.quests);
     preloadHeroSprite(this);
+    preloadImpactEffects(this);
     preloadRestArt(this, this.mapId);
     preloadCampfireArt(this, this.mapId);
     if (this.playFestival) {

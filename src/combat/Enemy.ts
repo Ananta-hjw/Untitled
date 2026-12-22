@@ -387,7 +387,7 @@ export class Enemy {
     this.stats = midBoss ? midBossStats(scaled, midBoss) : scaled;
     const staggerMax = staggerMaxOf(this.kind, boss);
     if (staggerMax !== undefined) this.stagger = createStagger(staggerMax);
-    this.color = key === 'retainer-ash' ? 0x9c96b3 : key === 'slime-blue' ? 0x5aa8e6 : this.stats.color;
+    this.color = key === 'slime-blue' ? 0x5aa8e6 : this.stats.color;
     this.character = new Character(scene, x, y, {
       key,
       monster: this.kind,
