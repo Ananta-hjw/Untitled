@@ -65,8 +65,9 @@ export const SERENA_AT_HOME: Point = inRoom('home', 318, 465);
 /** 메인 2 단계 0: 이튿날 아침 눈을 뜬 자리(침대 앞) */
 export const HOME_MORNING_AT: Point = inRoom('home', 1000, 640);
 /** 메인 2 단계 4: 등불 상자(집 안 구석의 나무 상자) 앞과 그 곁의 세레나 */
-export const LANTERN_BOX: Point = inRoom('home', 1300, 800);
-export const SERENA_BY_BOX: Point = inRoom('home', 1120, 620);
+export const LANTERN_BOX_ART_AT: Point = inRoom('home', 996, 735);
+export const LANTERN_BOX: Point = inRoom('home', 910, 771);
+export const SERENA_BY_BOX: Point = inRoom('home', 1075, 668);
 /** 메인 2 단계 1~3: 리네아의 침상 곁 세레나, 단계 2: 리네아를 살피러 온 에일라 */
 export const SERENA_AT_LINEA: Point = inRoom('linea', 1105, 635);
 export const EILA_AT_LINEA: Point = inRoom('linea', 930, 680);
@@ -139,6 +140,10 @@ const scene = (speaker: string, text: string): DialogueLine => ({ speaker, text 
 const say = (npc: NpcId, speaker: string, text: string): DialogueLine => ({ speaker, portrait: npc as DialogueLine['portrait'], text });
 const serenaSays = (text: string): DialogueLine => say('serena', '세레나', text);
 
+// 등불 상자 시트는 이 두 대사 줄에서 뚜껑을 바꾼다.
+export const LANTERN_BOX_OPEN_LINE = 2;
+export const LANTERN_BOX_CLOSE_LINE = 11;
+
 export const CHAPTER_SIX_INSPECTIONS: Record<string, DialogueLine[]> = {
   'story-west-gate-road': [
     scene('하얀 샘 성읍', '서문 밖으로 순례길이 노을 속에 길게 뻗어 있다. 저 길 끝에 강이 있고, 고개가 있고, 그 너머에 로웬이 있다.'),
@@ -165,11 +170,17 @@ export const CHAPTER_SIX_INSPECTIONS: Record<string, DialogueLine[]> = {
   'story-lantern-box': [
     serenaSays('리네아가 일지를 읽어 줬잖니. 「셋이서 등불 띄우기」. 가는 길에 여분 등불이라도 하나 쥐여 주려고.'),
     serenaSays('시아가 올 때까지는 안 열려고 했는데….'),
-    scene('시온의 집', '뚜껑을 열자 밀랍 냄새가 난다. 맨 위에, 불을 붙인 적 없는 작은 하늘 등불이 놓여 있다.'),
+    {
+      ...scene('시온의 집', '뚜껑을 열자 밀랍 냄새가 난다. 맨 위에, 불을 붙인 적 없는 작은 하늘 등불이 놓여 있다.'),
+      illustration: 'sia-recovered-lantern',
+    },
     hero('이거… 시아 거예요. 그날 들고 있던.'),
     serenaSays('안에 뭐가 들었어. …종이야.'),
-    scene('시온의 집', '급히 쓴 글씨다. 밀랍에 잉크가 번져 군데군데만 읽힌다.'),
-    scene('시아의 쪽지', '엄마, 오빠, 언니. 미안…\n…꼭 고칠 방법 찾아서…\n…등불은 그때 같이…'),
+    {
+      ...scene('시온의 집', '급히 쓴 글씨다. 밀랍에 잉크가 번져 군데군데만 읽힌다.'),
+      illustration: 'sia-wax-note',
+    },
+    { ...scene('시아의 쪽지', '엄마, 오빠, 언니. 미안…\n…꼭 고칠 방법 찾아서…\n…등불은 그때 같이…'), illustration: 'sia-wax-note' },
     scene('시온의 집', '두 사람은 한동안 말이 없다.'),
     serenaSays('…말없이 간 게 아니었네. 우리가 상자를 안 열어 본 거였어.'),
     hero('시아는 돌아올 생각이었어요. 처음부터.'),

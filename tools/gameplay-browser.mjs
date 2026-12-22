@@ -9900,8 +9900,12 @@ test('6장 메인 2: 리네아와 다시 만나 손끝에 빛이 스치고, 첫 
     const tableau = s.children.getByName('linea-first-light-pose');
     const glow = s.children.getByName('linea-first-light-glow');
     const lineAt = text => { while (s.dialogue.isOpen && !s.dialogue.lines[s.dialogue.index].text.includes(text)) s.dialogue.advance(); };
+    const illustration = () => s.children.getByName('dialogue-illustration');
+    const shownArt = key => illustration().visible && illustration().texture.key === key;
     out.calm = tableau.visible && tableau.frame.name === 'journal' && !s.player.visible && !person('linea').visible;
-    lineAt('일지가 무릎 위로'); out.trembles = tableau.frame.name === 'falter'; out.before = glow.visible;
+    lineAt('글씨는 뒤로 갈수록');
+    out.symptomJournal = shownArt('dialogue-linea-symptom-journal');
+    lineAt('일지가 무릎 위로'); out.trembles = tableau.frame.name === 'falter' && !illustration().visible; out.before = glow.visible;
     lineAt('옅은 빛이'); step(41); out.during = glow.visible && tableau.frame.name === 'catch';
     step(20); out.faded = glow.visible; out.clockHeld = s.dialogue.isOpen;
     lineAt('가라앉는다'); out.settled = tableau.frame.name === 'settled'; flush();
@@ -9922,10 +9926,30 @@ test('6장 메인 2: 리네아와 다시 만나 손끝에 빛이 스치고, 첫 
     // 4: 등불 상자 (중간 보상 280 G)
     await restart('in-home');
     out.byBox = people(); const gold = s.inventory.gold;
-    s.openDialogue(s.interactables.find(i => i.id === 'story-lantern-box')); flush();
+    const box = s.children.getByName('rowen-lantern-box');
+    const lantern = s.children.getByName('rowen-box-unlit-lantern');
+    const closed = () => box.texture.key === 'chapter6-lantern-box-closed' && !lantern.visible;
+    out.boxClosed = closed() && !s.walkArea.contains(box.x, box.y - 16);
+    s.openDialogue(s.interactables.find(i => i.id === 'story-lantern-box'));
+    lineAt('뚜껑을 열자');
+    out.boxOpened = box.texture.key === 'chapter6-lantern-box-open' && lantern.visible
+      && shownArt(lantern.texture.key);
+    lineAt('엄마, 오빠, 언니.');
+    out.waxNote = shownArt('chapter6-sia-wax-note');
+    lineAt('상자를 조용히 닫았다');
+    out.boxReclosed = closed() && !illustration().visible;
+    flush();
     out.gold = s.inventory.gold - gold; out.step = at();
+    await restart('in-home');
+    out.boxRestored = s.children.getByName('rowen-lantern-box').texture.key === 'chapter6-lantern-box-closed'
+      && !s.interactables.some(i => i.id === 'story-lantern-box');
     await restart('in-chief'); talk('herman');
-    await restart('village'); talk('vernel');
+    await restart('village');
+    s.openDialogue(person('vernel').spot);
+    lineAt('이건 서신 사본이야');
+    out.copyArt = shownArt('dialogue-ancient-letter-copy');
+    out.copyIcon = s.textures.exists('icon:items/ancient-letter-copy');
+    flush();
     out.done = s.quests['lantern-box'].status;
     out.copy = s.inventory.items['ancient-letter-copy'];
     out.note = /6장 「돌아온 로웬」 끝/.test(s.questTracker.text.text);
@@ -9933,9 +9957,10 @@ test('6장 메인 2: 리네아와 다시 만나 손끝에 빛이 스치고, 첫 
     return out;
   })()`, 120000);
   assert.deepEqual(result, {
-    homeAfter: 0, visit: ['linea', 'serena'], pose: 'journal', calm: true, trembles: true, before: false, during: true, faded: false, clockHeld: true,
+    homeAfter: 0, visit: ['linea', 'serena'], pose: 'journal', calm: true, symptomJournal: true, trembles: true, before: false, during: true, faded: false, clockHeld: true,
     settled: true, restored: true, eilaNear: true, lineaRoomAfter: ['linea', 'serena'], serenaBefore: false, wellTarget: 'story-first-well', serenaAtWell: true, serenaGone: true,
-    byBox: ['serena'], gold: 280, step: 5, done: 'done', copy: 1, note: true,
+    byBox: ['serena'], boxClosed: true, boxOpened: true, waxNote: true, boxReclosed: true, boxRestored: true,
+    gold: 280, step: 5, copyArt: true, copyIcon: true, done: 'done', copy: 1, note: true,
   });
 });
 

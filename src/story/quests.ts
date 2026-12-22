@@ -2128,8 +2128,8 @@ export const QUESTS: QuestDef[] = [
       { label: '리네아의 집에서 리네아 만나기', need: 1, event: 'talk', npc: 'linea', lines: [
         line('linea', '리네아', '…시온? 진짜 시온이네. 꿈인 줄 알았어.'),
         hero('다녀왔어, 리네아. 늦어서 미안해.'),
-        line('linea', '리네아', '안 늦었어. 봐, 일지도 하루도 안 빼먹었다? 첫 장이 「맑음」이야.'),
-        narrate('리네아의 집', '글씨는 뒤로 갈수록 크고 삐뚤다. 어떤 날은 세레나의 글씨가 대신 적혀 있다.'),
+        { ...line('linea', '리네아', '안 늦었어. 봐, 일지도 하루도 안 빼먹었다? 첫 장이 「맑음」이야.'), illustration: 'linea-symptom-journal' },
+        narrate('리네아의 집', '글씨는 뒤로 갈수록 크고 삐뚤다. 어떤 날은 세레나의 글씨가 대신 적혀 있다.', 'linea-symptom-journal'),
         line('linea', '리네아', '여기는 다 나으면 할 일. 첫 번째가 「셋이서 등불 띄우기」야.'),
         narrate('리네아의 집', '다음 장을 넘기려던 리네아가 손을 멈추고, 그 장을 슬며시 덮는다.'),
         line('linea', '리네아', '거긴 아직 비밀. 나도 잘 모르겠는 게 있어서.'),
@@ -2177,8 +2177,8 @@ export const QUESTS: QuestDef[] = [
     },
     done: [
       line('vernel', '베르넬', '왔구나! 약속 지켰어. 북쪽 유적 길, 드디어 뚫었어.'),
-      line('vernel', '베르넬', '이건 서신 사본이야. 한 글자도 못 읽었지만, 모양은 똑같이 옮겼어.'),
-      hero('이 표식, 유적 입구에도 있다고 하셨죠.'),
+      { ...line('vernel', '베르넬', '이건 서신 사본이야. 한 글자도 못 읽었지만, 모양은 똑같이 옮겼어.'), illustration: 'ancient-letter-copy' },
+      { ...hero('이 표식, 유적 입구에도 있다고 하셨죠.'), illustration: 'ancient-letter-copy' },
       line('vernel', '베르넬', '응. 입구 석비랑 맞춰 보고 싶어. 근데 안쪽에서 가끔 돌 긁는 소리가 나거든. 나 혼자는 좀….'),
       hero('페른 아저씨가 오려면 사흘 남았어요. 내일 아침에 같이 가요.'),
       line('vernel', '베르넬', '좋아. 그럼 내일, 마을 북쪽 끝에서 보자.'),
