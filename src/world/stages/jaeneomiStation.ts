@@ -1,5 +1,9 @@
 import type Phaser from 'phaser';
 import apothecaryExterior from '../../assets/chapter4/main2/apothecary/exterior.webp?url';
+import stationCounter from '../../assets/maps/white-spring-town/interiors/objects/reception-counter.webp?url';
+import stationRegister from '../../assets/maps/white-spring-town/interiors/objects/guest-register.webp?url';
+import stationMailShelf from '../../assets/chapter4/main2/station-office/mail-shelf.webp?url';
+import stationMailSatchel from '../../assets/chapter4/main2/station-office/mail-satchel.webp?url';
 import tavernExterior from '../../assets/chapter4/main2/post-village/objects/tavern.webp?url';
 import stationExterior from '../../assets/chapter4/main2/post-village/objects/station.webp?url';
 import stableExterior from '../../assets/chapter4/main2/post-village/objects/stable.webp?url';
@@ -18,6 +22,17 @@ import { APOTHECARY_BED_SPOT, APOTHECARY_KEEPER_SPOT, APOTHECARY_TREATMENT_SPOT,
 import { MESSAGE_BOX, POST_BREACH, POST_COURT, POST_WALLS } from '../messengerPost';
 import { loadStageImage, placeCart, syncChapterFourPeople } from './frostRidge';
 import type { MapStage, StageDefinition } from './MapStage';
+
+export const STATION_OFFICE_STAGE: StageDefinition = {
+  id: 'jaeneomi-station-office',
+  preload(scene) {
+    loadStageImage(scene, 'station-reception-counter', stationCounter);
+    loadStageImage(scene, 'station-guest-register', stationRegister);
+    loadStageImage(scene, 'station-mail-shelf', stationMailShelf);
+    loadStageImage(scene, 'station-mail-satchel', stationMailSatchel);
+  },
+  create() { return {}; },
+};
 
 const CART = 'column-wagon';
 const tavernProps = import.meta.glob<string>('../../assets/chapter4/main2/tavern/objects/*.webp', { eager: true, query: '?url', import: 'default' });

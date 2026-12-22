@@ -27,14 +27,11 @@ export type ClosedDoorMap =
 
 /** 다른 건물 문과 같은 높이: 건물 그림의 바닥(발 자리)에서 43px 아래 */
 const DOOR_DROP = 43;
-/** 역참 그림의 문은 가운데에서 그림 너비의 26%만큼 왼쪽에 있다(버들목 역참 문과 같은 비율) */
-const STATION_DOOR = -.26;
-
 const door = (
-  id: string, map: ClosedDoorMap, prop: { x: number; y: number; width?: number; dx?: number },
+  id: string, map: ClosedDoorMap, prop: { x: number; y: number },
   name: string, text: string, interiorPlanned: boolean,
 ): ClosedDoor => ({
-  id: `closed-${id}`, map, x: Math.round(prop.x + (prop.dx ?? 0) * (prop.width ?? 0)), y: prop.y + DOOR_DROP, name, text, interiorPlanned,
+  id: `closed-${id}`, map, x: prop.x, y: prop.y + DOOR_DROP, name, text, interiorPlanned,
 });
 
 export const CLOSED_DOORS: readonly ClosedDoor[] = [
@@ -57,8 +54,6 @@ export const CLOSED_DOORS: readonly ClosedDoor[] = [
   door('pond-house-west', 'pond-village', { x: 560, y: 2090 }, '닫힌 문',
     '연못골 사람의 집이다 · 문이 닫혀 있다', false),
   // 4장 재너미 역참
-  door('jaeneomi-station', 'jaeneomi-station', { x: 1500, y: 960, width: 760, dx: STATION_DOOR }, '재너미 역참',
-    '역참 문이 닫혀 있다 · 전령들은 마당과 주막에서 일을 본다', true),
   door('jaeneomi-stable', 'jaeneomi-station', { x: 1620, y: 2140 }, '마구간',
     '말 냄새와 건초 냄새가 난다 · 빗장이 걸려 있다', false),
   door('jaeneomi-cottage', 'jaeneomi-station', { x: 400, y: 900 }, '닫힌 문',

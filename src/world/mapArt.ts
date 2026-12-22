@@ -25,6 +25,8 @@ import ridgeGround from '../assets/maps/frost-ridge-road/ground.json';
 import stationGround from '../assets/maps/jaeneomi-station/ground.json';
 import postGround from '../assets/maps/messenger-post/ground.json';
 import campGround from '../assets/maps/refugee-camp/ground.webp?url';
+import stationOfficeGround from '../assets/chapter4/main2/station-office/ground.webp?url';
+import { STATION_OFFICE_ID } from './jaeneomiStation';
 import tavernGround from '../assets/chapter4/main2/tavern/hall-ground.webp?url';
 import apothecaryGround from '../assets/chapter4/main2/apothecary/ground.webp?url';
 import backroomArt from '../assets/chapter4/main2/tavern/backroom-ground.webp?url';
@@ -47,6 +49,7 @@ import ferryGround from '../assets/maps/ferry-village/ground.json';
 import type { GameMap } from './maps';
 
 const URLS: Record<string, string> = {
+  [STATION_OFFICE_ID]: stationOfficeGround,
   [WHITE_SPRING_INN_ID]: pilgrimInnGround, [WHITE_SPRING_HALL_ID]: townHallGround,
   [HOSPICE_WARD]: wardGround, [HOSPICE_HERB_ROOM]: herbRoomGround, [HOSPICE_PRAYER_ROOM]: prayerRoomGround, 'refugee-camp': campGround, 'in-jaeneomi-tavern': tavernGround, 'in-jaeneomi-backroom': backroomArt, 'in-jaeneomi-apothecary': apothecaryGround, home, linea, chief, clinic, hall, store, smithy, inn, 'south-field': field, 'reed-swamp': swamp, 'abandoned-foundry': foundry, 'mist-island': island, 'east-bank': eastBank, 'willow-field': willowField };
 export const mapArtKey = (id: string): string => `map-art-${id}`;

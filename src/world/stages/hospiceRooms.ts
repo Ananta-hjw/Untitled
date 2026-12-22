@@ -3,6 +3,7 @@ import basinClearUrl from '../../assets/maps/white-spring-hospice/objects/spring
 import cornerPatientUrl from '../../assets/maps/white-spring-hospice/objects/corner-bed-patient.webp?url';
 import herbDoorUrl from '../../assets/chapter4/main2/tavern/objects/backroom-door-open.webp?url';
 import workbenchUrl from '../../assets/maps/white-spring-hospice/interiors/herb-workbench.webp?url';
+import petalAngelUrl from '../../assets/maps/white-spring-hospice/interiors/petal-angel.webp?url';
 import altarUrl from '../../assets/maps/white-spring-hospice/interiors/prayer-altar.webp?url';
 import { cloudedSpringDone, cloudedSpringStep, springPromiseStep } from '../../story/chapterFive';
 import { CLOUDED_BASIN, CORNER_BED, HOSPICE_HERB_ROOM, HOSPICE_PRAYER_ROOM, HOSPICE_ROOMS, HOSPICE_WARD, WARD_BED_WIDTH, type HospiceRoomId } from '../hospiceRooms';
@@ -17,7 +18,7 @@ function roomStage(id: HospiceRoomId, create: StageDefinition['create']): StageD
   const extra = {
     [HOSPICE_WARD]: { 'hospice-herb-door': herbDoorUrl, 'hospice-corner-patient': cornerPatientUrl },
     [HOSPICE_HERB_ROOM]: { 'hospice-herb-workbench': workbenchUrl, 'hospice-basin-clouded': basinCloudedUrl, 'hospice-basin-clear': basinClearUrl },
-    [HOSPICE_PRAYER_ROOM]: { 'hospice-prayer-altar': altarUrl },
+    [HOSPICE_PRAYER_ROOM]: { 'hospice-prayer-altar': altarUrl, 'hospice-petal-angel': petalAngelUrl },
   }[id];
   const textures = new Set(HOSPICE_ROOMS[id].props.map(prop => prop.texture));
   return {

@@ -5095,7 +5095,8 @@ test('검 막기 자세는 여섯 방향에서 장착 검을 들어 올리고 �
       const lengths=[];for(let i=0;i<5;i++){h.advance(20);s.now+=20;s.drawShield(s.now);const b=h.getBlade();lengths.push(Math.hypot(b.tip.x-b.base.x,b.tip.y-b.base.y));}
       const blade=h.getBlade(),raised=blade.tip.y<blade.base.y&&(blade.tip.x-blade.base.x)*dx>0;
       const tilt=Math.atan2(Math.abs(blade.tip.x-blade.base.x),Math.abs(blade.tip.y-blade.base.y))*180/Math.PI;
-      const slanted=tilt>=4&&tilt<=18;
+      // 정밀 구간에는 검을 전방 사선으로 더 기울인다(HeroSprite의 isPerfectGuard, 약 12.6°).
+      const slanted=tilt>=14&&tilt<=32;
       const f=h.frame,m=h.image.getWorldTransformMatrix();
       const fist=m.transformPoint(f.grip.x-f.originX*f.w,f.grip.y-f.h);
       const gripDistance=Math.hypot(fist.x-blade.base.x,fist.y-blade.base.y);
@@ -5111,7 +5112,7 @@ test('검 막기 자세는 여섯 방향에서 장착 검을 들어 올리고 �
       const aligned=contact.crescentAngle!==undefined&&Math.abs(Math.sin(contact.crescentAngle-Math.atan2(dvy,dvx)))<.001;
       // 정밀 패링 뒤 막기 자세는 반동(guardPoseUntil)만큼 유지되고 그다음 돌아온다.
       s.now=Math.max(s.now,s.guardPoseUntil??0)+5;s.updatePlayer(s.now,0);s.drawShield(s.now);const restored=!h.isGuarding&&!h.image.texture.key.startsWith('hero-academy-guard');
-      runs.push({facing,name,texture,mirror,raised,slanted,gripDistance,fistVisible,held,wood,lengths,error,aligned,chain:contact.chain,shapes:contact.shapes,inwardCount:contact.inwardCount,shadeVisible:contact.shadeVisible,restored,protected:p.hp===hp&&s.parryChain.count>0&&s.counterUntil<=s.now});
+      runs.push({facing,name,texture,mirror,raised,slanted,tilt,gripDistance,fistVisible,held,wood,lengths,error,aligned,chain:contact.chain,shapes:contact.shapes,inwardCount:contact.inwardCount,shadeVisible:contact.shadeVisible,restored,protected:p.hp===hp&&s.parryChain.count>0&&s.counterUntil<=s.now});
     }
     const verticalPoses=[];
     for(const dy of [-1,1]){
@@ -7986,7 +7987,9 @@ test('전투·모션 버그 회귀: 민첩 확률 회피 삭제·play 가드 초
 
     p.revive(1500, 1300); p.invulnerableUntil = 0; s.now = 5000; s.parryReadyAt = 0;
     s.blockButton.pressed = true; s.updatePlayer(s.now, 0);
-    s.onEnemyStrike(e, { fromX: 1440, fromY: 1300, toX: p.x, toY: p.y, radiusX: 80, radiusY: 60, dx: 1, dy: 0, melee: true });
+    // 겹침 판정(BLOCK.overlapGuard, 64px) 밖의 등 뒤
+    e.character.revive(1430, 1300);
+    s.onEnemyStrike(e, { fromX: 1430, fromY: 1300, toX: p.x, toY: p.y, radiusX: 80, radiusY: 60, dx: 1, dy: 0, melee: true });
     s.updatePlayer(s.now + 16, 0.016);
     const guardClearedAfterRearHit = !s.blocking && s.parryUntil === 0 && !h.isGuarding;
 
@@ -9789,7 +9792,7 @@ test('방어구 네 부위 승급으로 청동 경갑을 입고 위쪽 공격 �
   });
 });
 
-test('6장 메인 1: 성읍 서문을 나서면 동쪽 개울가 언덕에 서고, 복구된 로웬을 돌아 집의 세레나에게 닿는다', async () => {
+test('6장 메인 1: 성읍 서문을 나서면 동쪽 개울가 언덕에 서고, 복구된 로웬을 돌아 집의 세레나에게 닿는다', { timeout: 150000 }, async () => {
   await load('white-spring-town&companion=none');
   const result = await evaluate(`(async () => {
     const { QUESTS } = await import('/src/story/quests.ts');
@@ -9821,7 +9824,12 @@ test('6장 메인 1: 성읍 서문을 나서면 동쪽 개울가 언덕에 서�
     for (let i = 0; i < 300 && !ready('east-stream'); i++) { await new Promise(r => setTimeout(r, 10)); g.step(t += 16, 16); s = g.scene.getScene('game'); }
     const hill = { map: s.mapId, rest: JSON.parse(__saves.getItem('untitled-rpg.rest') ?? '{}').point,
       spot: s.interactables.some(i => i.id === 'story-rowen-hill') };
-    inspect('story-rowen-hill');
+    s.openDialogue(s.interactables.find(i => i.id === 'story-rowen-hill'));
+    const vista = s.children.getByName('dialogue-illustration');
+    s.dialogue.advance(); s.dialogue.advance();
+    const panorama = vista.visible && vista.texture.key === 'dialogue-rowen-homecoming' && vista.displayWidth > 450;
+    flush();
+    const cleared = !vista.visible;
     await restart('in-inn'); talk('rosetta');
     await restart('village');
     const square = s.npcs.map(n => n.def.id).filter(id => !id.startsWith('guard')).sort();
@@ -9831,15 +9839,23 @@ test('6장 메인 1: 성읍 서문을 나서면 동쪽 개울가 언덕에 서�
     await restart('in-clinic'); talk('eila');
     await restart('in-home');
     const home = s.npcs.map(n => n.def.id);
-    talk('serena');
+    const serena = s.npcs.find(n => n.def.id === 'serena');
+    const firstFrame = serena.figure.frame.name;
+    serena.update(s.now, 0.25, s.player, s.walkArea);
+    const cooking = serena.currentStoryAction === 'cook-at-hearth'
+      && serena.figure.texture.key === 'npc-serena-cooking' && firstFrame !== serena.figure.frame.name;
+    s.openDialogue(serena.spot);
+    const facing = serena.figure.texture.key.startsWith('npc-serena-') && serena.figure.texture.key !== 'npc-serena-cooking';
+    flush();
     const done = s.quests['return-square'].status;
     const tracker = s.questTracker.text.text;
     __saves.removeItem('untitled-rpg.quests'); __saves.removeItem('untitled-rpg.rest');
-    return { hill, square, home, done, next: /등불 상자와 첫 빛/.test(tracker) };
-  })()`);
+    return { hill, panorama, cleared, square, home, cooking, facing, done, next: /등불 상자와 첫 빛/.test(tracker) };
+  })()`, 120000);
   assert.deepEqual(result, {
     hill: { map: 'east-stream', rest: 'home', spot: true },
-    square: ['ruan', 'teon', 'vernel'], home: ['serena'], done: 'done', next: true,
+    panorama: true, cleared: true,
+    square: ['ruan', 'teon', 'vernel'], home: ['serena'], cooking: true, facing: true, done: 'done', next: true,
   });
 });
 

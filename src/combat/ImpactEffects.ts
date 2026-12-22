@@ -313,17 +313,29 @@ export class ImpactEffects {
    */
   guardSnap(x: number, y: number, bladeAngle: number, facingAngle: number, now: number, depthOverride?: number): void {
     const rotation = Math.sin(facingAngle - bladeAngle) > 0 ? bladeAngle + Math.PI : bladeAngle;
+    // 밝은 설원·낮 배경에서도 막기 전개 순간이 즉각 읽히도록 얇은 먹빛 대비 링을 뒤에 깐다.
+    if (this.hasAtlasFrame(TEX.combatBursts, 'parry-ink-ring')) {
+      this.spawn(TEX.combatBursts, now, {
+        frame: 'parry-ink-ring', additive: false,
+        x, y, life: 110, scale0: 0.16, scale1: 0.42, alpha0: 0.42,
+        rotation: facingAngle, depthOverride: depthOverride !== undefined ? depthOverride - 0.1 : undefined,
+      });
+    }
     this.spawn(TEX.parryCrescent, now, {
-      x, y, life: 120, scale0: 0.42, scale1: 0.78,
-      alpha0: 0.84, tint: 0xd8f4ff, rotation, depthOverride,
+      x, y, life: 135, scale0: 0.50, scale1: 0.92,
+      alpha0: 0.94, tint: 0xc2f2ff, rotation, depthOverride,
     });
     this.spawn(TEX.slash, now, {
-      x, y, life: 95, scale0: 0.56, scale1: 0.14,
-      alpha0: 0.72, tint: 0xffffff, rotation: bladeAngle, depthOverride,
+      x, y, life: 105, scale0: 0.68, scale1: 0.16,
+      alpha0: 0.88, tint: 0xffffff, rotation: bladeAngle, depthOverride,
+    });
+    this.spawn(TEX.star, now, {
+      x, y, life: 115, scale0: 0.46, scale1: 0.12,
+      alpha0: 0.92, tint: 0xe6fbff, rotation: bladeAngle, spin: 1.2, depthOverride,
     });
     this.spawn(TEX.flash, now, {
-      x, y, life: 80, scale0: 0.16, scale1: 0.42,
-      alpha0: 0.65, tint: 0xe6f8ff, depthOverride,
+      x, y, life: 90, scale0: 0.22, scale1: 0.52,
+      alpha0: 0.72, tint: 0xdaf7ff, depthOverride,
     });
   }
 
@@ -599,10 +611,28 @@ export class ImpactEffects {
     this.dust(x, groundY, unbound ? 15 : chainBreak ? 12 : 9, now, unbound ? 115 : 80);
   }
 
-  /** 차지 패링 버튼을 뗄 때 주인공 주변으로 퍼지는 짧은 황금 기류 고리 */
-  unboundReleasePulse(x: number, y: number, now: number): void {
-    this.spawn(TEX.ring, now, { x, y, life: 220, scale0: 0.35, scale1: 1.85, alpha0: 0.9, tint: 0xffe074, depthOffset: 410 });
-    this.spawn(TEX.flash, now, { x, y, life: 140, scale0: 0.35, scale1: 1.15, alpha0: 0.55, tint: 0xfff3b0, depthOffset: 409 });
+  /** 차지 패링 충전 완료(380ms 도달) 순간의 황금·진홍 완료 섬광과 집중 고리 */
+  chargeReadyPulse(x: number, y: number, now: number): void {
+    const topDepth = DEPTH_UI - 2.2;
+    this.spawn(TEX.ring, now, { x, y, life: 200, scale0: 1.55, scale1: 0.35, alpha0: 0.92, tint: 0xffd85a, depthOverride: topDepth });
+    this.spawn(TEX.ring, now, { x, y, life: 240, scale0: 0.32, scale1: 1.75, alpha0: 0.78, tint: 0xff5a68, depthOverride: topDepth });
+    this.spawn(TEX.star, now, { x, y, life: 210, scale0: 1.25, scale1: 0.28, alpha0: 1, tint: 0xfff6c2, spin: 2.4, depthOverride: topDepth + 0.1 });
+    this.spawn(TEX.flash, now, { x, y, life: 150, scale0: 0.45, scale1: 1.35, alpha0: 0.85, tint: 0xffe478, depthOverride: topDepth });
+  }
+
+  /** 차지 패링 버튼을 뗄 때 주인공 주변으로 퍼지는 진홍-황금 파훼 방출 파동 */
+  unboundReleasePulse(x: number, y: number, now: number, dirAngle?: number): void {
+    const topDepth = DEPTH_UI - 2.1;
+    if (this.hasAtlasFrame(TEX.combatBursts, 'parry-burst-crimson')) {
+      this.spawn(TEX.combatBursts, now, {
+        frame: 'parry-burst-crimson', additive: true,
+        x, y, life: 230, scale0: 0.28, scale1: 0.82, alpha0: 0.88,
+        rotation: dirAngle ?? 0, spin: 0.8, depthOverride: topDepth,
+      });
+    }
+    this.spawn(TEX.ring, now, { x, y, life: 240, scale0: 0.35, scale1: 2.05, alpha0: 0.95, tint: 0xffe074, depthOffset: 410 });
+    this.spawn(TEX.ring, now, { x, y, life: 260, scale0: 0.48, scale1: 2.35, alpha0: 0.74, tint: 0xff4c64, depthOffset: 409 });
+    this.spawn(TEX.flash, now, { x, y, life: 150, scale0: 0.38, scale1: 1.28, alpha0: 0.68, tint: 0xfff3b0, depthOffset: 409 });
   }
 
   /**

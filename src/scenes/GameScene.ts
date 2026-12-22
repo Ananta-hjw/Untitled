@@ -1096,8 +1096,9 @@ export class GameScene extends Phaser.Scene {
     const queuedBlockPress = this.heroInput.bufferBlock(
       !this.opening && !this.traveling && !this.menuOpen() && this.player.alive,
       this.blockButton?.hasPendingPress ?? false, step);
-    if (queuedBlockPress) {
-      // 직전 패링 직후(쿨타임 초기화 상태)에 새 막기 입력이 들어오면 남은 패링 히트스톱을 즉시 풀어 ms 단위 연속 패링에 바로 반응한다.
+    if (queuedBlockPress || this.heroInput.parryBufferLeft > 0) {
+      // 직전 패링·차지 패링 직후(쿨타임 초기화 상태)에 새 막기 입력이 들어왔거나 버퍼에 있으면
+      // 남은 패링 히트스톱을 즉시 풀어 빠른 연타·다중 공격도 ms 단위로 끊김 없이 연속 패링한다.
       if (this.now >= this.guard.parryReadyAt) this.timeFeel.releaseParryStop();
     }
     this.hud.setSlowMotion((1 - this.timeFeel.slowMotionScale()) / (1 - JUST_DODGE.slowScale));
@@ -2562,8 +2563,12 @@ export class GameScene extends Phaser.Scene {
 
     if (this.dodge.active) {
       this.updateDodge(time);
-      // 회피 끝자락(80% 이상)에 공격 입력이 들어오면 즉시 대시 공격으로 이어져 경쾌한 흐름을 만든다.
-      if (this.dodge.canCancelToStrike() && !this.opening && !bound && this.wantsAttack(time)) {
+      // 회피 끝자락(80% 이상)에 막기·공격 입력이 들어오면 즉시 정밀 패링 또는 대시 공격으로 캔슬한다.
+      if (this.dodge.canCancelToStrike() && !this.opening && this.heroInput.wantsParry(parryPressed) && this.guard.ready(time)) {
+        this.dodge.finishForStrike(time);
+        player.setDodging(false);
+        this.heroAttack.allowBy(time);
+      } else if (this.dodge.canCancelToStrike() && !this.opening && !bound && this.wantsAttack(time)) {
         this.dodge.finishForStrike(time);
         player.setDodging(false);
         this.heroAttack.allowBy(time);
@@ -2642,13 +2647,15 @@ export class GameScene extends Phaser.Scene {
       if (this.guard.holdCharge(time)) {
         this.combatAudio.playChargeReady();
         player.flash(0xffe482);
-        this.impacts.dust(player.x, player.y, 4, time, 45);
+        this.impacts.chargeReadyPulse(player.x, player.y - 84, time);
+        this.impacts.dust(player.x, player.y, 6, time, 56);
       }
     } else if (!blockHeld && this.guard.charging) {
       if (this.guard.releaseCharge(time, player.isAttacking) === 'unbound') {
         this.heroAttack.holdUntil(this.guard.unboundUntil);
         this.combatAudio.playUnboundRelease();
-        this.impacts.unboundReleasePulse(player.x, player.y - 85, time);
+        const dirVec = player.sprite instanceof HeroSprite ? attackVector(player.sprite.lookDirection) : { x: player.facing, y: 0 };
+        this.impacts.unboundReleasePulse(player.x, player.y - 85, time, Math.atan2(dirVec.y * VERTICAL_SPEED_RATIO, dirVec.x));
         if (player.sprite instanceof HeroSprite) player.sprite.triggerGuardRecoil();
       }
     }
@@ -4587,7 +4594,7 @@ export class GameScene extends Phaser.Scene {
         return true;
       }
       const x = impactX, y = impactY;
-      this.heroInput.takeParry();
+      // 1타 패링 순간에 다음 빠른 공격을 위해 미리 눌러 둔 후속 막기 버퍼(parryBufferLeft)는 지우지 않는다.
       if (blockDown) this.heroInput.requireBlockRelease();
       // 피격 보호만 별도로 부여한다(player.invulnerableUntil에 넣지 않아 1ms 뒤 새 패링도 막히지 않는다).
       this.guard.land(now);
@@ -4949,8 +4956,11 @@ export class GameScene extends Phaser.Scene {
     if (!isAttackInGuardDirection(heroDir, incomingFromX, incomingFromY)) return 'none';
 
     const unbound = isUnboundActive(now, this.guard.unboundUntil);
+    const inParryStance = !player.isAttacking && this.dodge.progress === 1
+      && (this.guard.blocking || now < this.guard.guardDeflectUntil || now < this.guard.guardPoseUntil);
+    const multiChain = !chargeOnly && inParryStance && now <= this.guard.parryMultiUntil;
     const blocking = !chargeOnly && this.guard.blocking;
-    if (!unbound && !blocking) return 'none';
+    if (!unbound && !blocking && !multiChain) return 'none';
 
     const blade = player.sprite instanceof HeroSprite ? player.sprite.getBlade() : undefined;
     const bladeDx = blade ? blade.tip.x - blade.base.x : 0;
@@ -4959,7 +4969,6 @@ export class GameScene extends Phaser.Scene {
     const clashY = blade ? blade.base.y + bladeDy * 0.55 : player.y - 72;
     const blockDown = (this.blockButton?.isDown ?? false) || this.blockKeys.some(k => k.isDown);
     if (blockDown) this.heroInput.requireBlockRelease();
-    this.heroInput.takeParry();
 
     if (unbound) {
       this.guard.unboundCounter(now);
@@ -5448,6 +5457,10 @@ export class GameScene extends Phaser.Scene {
     const unboundActive = isUnboundActive(time, this.guard.unboundUntil) && !player.isAttacking;
     const deflectPose = time < this.guard.guardDeflectUntil && !player.isAttacking && !this.dodge.active && !charging;
     const recoilPose = (time < this.guard.guardPoseUntil || deflectPose) && !player.isAttacking && !this.dodge.active;
+    const elapsed = this.guard.blocking ? Math.max(0, time - this.guard.parryStartedAt) : 0;
+    const perfectWindow = Math.max(1, this.guard.activePerfectWindowMs);
+    const inPerfect = this.guard.blocking && elapsed <= perfectWindow;
+    const inImperfect = this.guard.blocking && !inPerfect;
     if (hero instanceof HeroSprite) {
       const active = this.guard.blocking || charging || unboundActive || recoilPose;
       hero.setGuarding(active);
@@ -5458,6 +5471,9 @@ export class GameScene extends Phaser.Scene {
             : charging ? (this.guard.chargeParryReady ? 'chargeReady' : 'charging')
             : 'guard',
         );
+        hero.setGuardWindowPhase(inPerfect ? 'perfect' : inImperfect ? 'imperfect' : 'none');
+      } else {
+        hero.setGuardWindowPhase('none');
       }
     }
     shield.clear();
@@ -5466,54 +5482,143 @@ export class GameScene extends Phaser.Scene {
     if (!visible || !(hero instanceof HeroSprite)) return;
 
     const { base, tip } = hero.getBlade();
-    const pulse = 0.78 + 0.22 * Math.sin(time / (this.guard.chargeParryReady || unboundActive || deflectPose ? 48 : 85));
-    shield.setDepth(player.y + (hero.guardWeaponBehind ? -0.1 : 2));
+    const pulse = 0.80 + 0.20 * Math.sin(time / (this.guard.chargeParryReady || unboundActive || deflectPose ? 46 : 75));
+    shield.setDepth(player.y + (hero.guardWeaponBehind ? -0.1 : 3));
 
-    // 차지 패링 충전 진행 원 및 완료 황금-붉은 오라
-    if (charging || unboundActive) {
-      const progress = unboundActive ? 1 : chargeParryProgress(time - (this.guard.chargeHoldStart ?? time));
-      const ready = this.guard.chargeParryReady || unboundActive;
-      const cx = player.x, cy = player.y - 95;
-      const radius = ready ? 58 + 5 * Math.sin(time / 55) : 46;
-      if (ready) {
-        shield.lineStyle(5, 0xffd86b, 0.38 * pulse).strokeCircle(cx, cy, radius + 6);
-        shield.lineStyle(2.5, 0xfff5c0, 0.9 * pulse).strokeCircle(cx, cy, radius);
-      } else if (progress > 0.1) {
-        shield.lineStyle(3, 0xffc864, 0.55).beginPath();
-        shield.arc(cx, cy, radius, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * progress, false);
+    const cx = player.x, cy = player.y - 84;
+    const lookVec = attackVector(hero.lookDirection);
+    const faceAngle = Math.atan2(lookVec.y * VERTICAL_SPEED_RATIO, lookVec.x);
+    const halfSector = ((BLOCK.guardAngleDeg / 2) * Math.PI) / 180;
+
+    // ① 일반 막기 전방 130°(±65°) 직관 방어 호 — 정밀 패링(청백 수축 게이지) vs 불완전 막기(주황 약화)
+    if (this.guard.blocking && !deflectPose) {
+      if (inPerfect) {
+        const remain = Math.max(0, 1 - elapsed / perfectWindow);
+        const r = 64 + (1 - remain) * 6;
+        // 전방 방어 부채꼴 은은한 채움 + 외곽 시안 오라 + 정밀 잔여 시간 백색 호
+        shield.fillStyle(0x7ee8ff, 0.14 * (0.65 + 0.35 * remain)).beginPath();
+        shield.moveTo(cx, cy);
+        shield.arc(cx, cy, r, faceAngle - halfSector, faceAngle + halfSector, false);
+        shield.closePath();
+        shield.fillPath();
+
+        shield.lineStyle(11, 0x3ec8ff, 0.34 * pulse).beginPath();
+        shield.arc(cx, cy, r, faceAngle - halfSector, faceAngle + halfSector, false);
+        shield.strokePath();
+
+        // 정밀 패링 남은 시간(170ms → 0ms)만큼 양 끝에서 안쪽으로 조여지는 순백 타이밍 호
+        const liveHalf = Math.max(0.14, halfSector * remain);
+        shield.lineStyle(4.2, 0xf2fdff, 0.96).beginPath();
+        shield.arc(cx, cy, r + 1, faceAngle - liveHalf, faceAngle + liveHalf, false);
+        shield.strokePath();
+
+        // 전방 중앙 정점 다이아몬드(방어 중심선 표시)
+        const px = cx + Math.cos(faceAngle) * (r + 3);
+        const py = cy + Math.sin(faceAngle) * (r + 3);
+        shield.fillStyle(0xffffff, 0.95).fillCircle(px, py, 3.8);
+      } else {
+        // 불완전 막기(171~300ms): 호박-주황색으로 즉시 전환되어 정밀 구간 종료를 명확히 알린다.
+        const impSpan = Math.max(1, BLOCK.windowMs - perfectWindow);
+        const impRemain = Math.max(0, 1 - (elapsed - perfectWindow) / impSpan);
+        const r = 50 + impRemain * 5;
+        shield.lineStyle(6.5, 0xff8c32, 0.28 * impRemain).beginPath();
+        shield.arc(cx, cy, r, faceAngle - halfSector * 0.85, faceAngle + halfSector * 0.85, false);
+        shield.strokePath();
+        shield.lineStyle(2.4, 0xffd090, 0.72 * impRemain).beginPath();
+        shield.arc(cx, cy, r, faceAngle - halfSector * 0.72 * impRemain, faceAngle + halfSector * 0.72 * impRemain, false);
         shield.strokePath();
       }
     }
 
+    // ② 차지 패링 충전 진행(0~380ms) · 완료 대기(황금-진홍 이중 맥동) · 방출 창(0~240ms 진홍-황금 전방 파훼 호)
+    if (unboundActive) {
+      const uRemain = Math.max(0, Math.min(1, (this.guard.unboundUntil - time) / BLOCK.unboundWindowMs));
+      const r = 74 + (1 - uRemain) * 14;
+      const liveHalf = Math.max(0.24, halfSector * (0.4 + 0.6 * uRemain));
+      shield.fillStyle(0xff425e, 0.16 * uRemain).beginPath();
+      shield.moveTo(cx, cy);
+      shield.arc(cx, cy, r, faceAngle - halfSector, faceAngle + halfSector, false);
+      shield.closePath();
+      shield.fillPath();
+
+      shield.lineStyle(14, 0xff3654, 0.44 * uRemain).beginPath();
+      shield.arc(cx, cy, r, faceAngle - halfSector, faceAngle + halfSector, false);
+      shield.strokePath();
+
+      shield.lineStyle(5, 0xffe878, 0.98 * Math.min(1, uRemain + 0.25)).beginPath();
+      shield.arc(cx, cy, r + 2, faceAngle - liveHalf, faceAngle + liveHalf, false);
+      shield.strokePath();
+
+      shield.lineStyle(2.5, 0xfff8d8, 0.85 * uRemain).strokeCircle(cx, cy, 56 + (1 - uRemain) * 18);
+    } else if (charging) {
+      const progress = chargeParryProgress(time - (this.guard.chargeHoldStart ?? time));
+      const ready = this.guard.chargeParryReady;
+      const radius = ready ? 60 + 5 * Math.sin(time / 48) : 58 - progress * 14;
+      if (ready) {
+        // 완료 대기: 황금 + 진홍 2중 공명 고리 + 4방향 회전 마름모 인장
+        shield.lineStyle(8, 0xff4c62, 0.36 * pulse).strokeCircle(cx, cy, radius + 7);
+        shield.lineStyle(4.5, 0xffd85a, 0.65 * pulse).strokeCircle(cx, cy, radius + 2);
+        shield.lineStyle(2.6, 0xfff8d4, 0.98).strokeCircle(cx, cy, radius - 1);
+        const rot = time / 420;
+        for (let i = 0; i < 4; i++) {
+          const a = rot + (i * Math.PI) / 2;
+          const nx = cx + Math.cos(a) * (radius + 3);
+          const ny = cy + Math.sin(a) * (radius + 3);
+          shield.fillStyle(i % 2 === 0 ? 0xfff3b0 : 0xff5a6e, 0.95).fillCircle(nx, ny, 4);
+        }
+      } else if (progress > 0.05) {
+        // 충전 진행(0→100%): 바탕 트랙 + 차오르는 황금 진행 호 + 수축 흡입선
+        shield.lineStyle(3, 0xffd86b, 0.18).strokeCircle(cx, cy, radius);
+        shield.lineStyle(4.5, 0xffcc52, 0.85).beginPath();
+        shield.arc(cx, cy, radius, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * progress, false);
+        shield.strokePath();
+        for (let i = 0; i < 4; i++) {
+          const a = -Math.PI / 2 + progress * Math.PI * 2 + (i * Math.PI) / 2;
+          const outerR = radius + 16 * (1 - progress);
+          shield.lineStyle(2, 0xffe896, 0.55 * progress).lineBetween(
+            cx + Math.cos(a) * outerR, cy + Math.sin(a) * outerR,
+            cx + Math.cos(a) * (radius - 4), cy + Math.sin(a) * (radius - 4),
+          );
+        }
+      }
+    }
+
     if (Math.hypot(tip.x - base.x, tip.y - base.y) < 1) return;
-    const inPerfect = this.guard.blocking && time - this.guard.parryStartedAt <= this.guard.activePerfectWindowMs;
     const palm = hero.getGuardSupportPoint();
     const dx = tip.x - base.x, dy = tip.y - base.y, length = Math.hypot(dx, dy);
     const at = palm ? ((palm.x - base.x) * dx + (palm.y - base.y) * dy) / (length * length) : 0;
     const gap = 22 * Math.abs(hero.scaleY) / length;
     const segments = palm ? [[0, Math.max(0, at - gap)], [Math.min(1, at + gap), 1]] : [[0, 1]];
-    // 정밀 패링 직후(deflectPose)에도 칼날 잔광이 강렬하게 빛나다 서서히 식으며, 일반 막기 정밀 구간은 선명한 청백 검광을 유지한다.
+    // 검날 광택: 차지 완료/방출(황금) · 패링 성공(백금/황금) · 정밀 패링(선명한 청백) · 불완전 막기(주황)
     const readyGlow = this.guard.chargeParryReady || unboundActive;
     const deflectFade = deflectPose ? Math.max(0.25, Math.min(1, (this.guard.guardDeflectUntil - time) / 160)) : 1;
     const highParry = deflectPose && (this.guard.parryChain.count >= 2 || this.absorb.tier >= 2);
     const sheenColor = readyGlow ? 0xffe478
       : deflectPose ? (highParry ? 0xffe588 : 0xd8f6ff)
-      : inPerfect ? 0xdaf7ff : 0xffbe72;
-    const outerW = readyGlow || deflectPose ? 10 : inPerfect ? 8 : 5;
-    const innerW = readyGlow || deflectPose ? 3.2 : inPerfect ? 2.4 : 1.6;
-    const sheenScale = (readyGlow ? 1.35 : deflectPose ? 1.35 * deflectFade : inPerfect ? 1.15 : 0.72);
-    for (const [width, alpha] of [[outerW, 0.24], [innerW, 0.88]]) {
+      : inPerfect ? 0xdaf7ff : 0xffa64d;
+    const outerW = readyGlow || deflectPose ? 12 : inPerfect ? 10 : 5.5;
+    const innerW = readyGlow || deflectPose ? 3.8 : inPerfect ? 3.0 : 1.8;
+    const sheenScale = (readyGlow ? 1.4 : deflectPose ? 1.35 * deflectFade : inPerfect ? 1.25 : 0.72);
+    for (const [width, alpha] of [[outerW, 0.28], [innerW, 0.92]]) {
       shield.lineStyle(width, sheenColor, Math.min(1, alpha * pulse * sheenScale));
       for (const [from, to] of segments) {
         shield.lineBetween(base.x + dx * from, base.y + dy * from, base.x + dx * to, base.y + dy * to);
       }
+    }
+    // 정밀 패링·차지 완료 시 코등이(칼날 밑동) 십자 반짝임
+    if (inPerfect || readyGlow) {
+      const glintColor = readyGlow ? 0xfff2a8 : 0xffffff;
+      const gLen = readyGlow ? 14 : 11;
+      shield.lineStyle(2.2, glintColor, 0.9 * pulse);
+      shield.lineBetween(base.x - gLen, base.y, base.x + gLen, base.y);
+      shield.lineBetween(base.x, base.y - gLen, base.x, base.y + gLen);
     }
   }
 
   /** 게임 시간을 잠깐 멈춘다. 겹치면 더 긴 쪽을 따른다. */
   private hitStop(kind: HitKind): void {
     const ms = hitStopMs(kind);
-    const isParry = kind === 'parry' || kind === 'parryHeavy' || kind === 'chainBreak' || kind === 'imperfectGuard';
+    const isParry = kind === 'parry' || kind === 'parryHeavy' || kind === 'chainBreak' || kind === 'unbound' || kind === 'imperfectGuard';
     this.timeFeel.hitStop(ms, isParry);
   }
 

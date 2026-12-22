@@ -30,6 +30,7 @@ import fisherDaughterPortrait from '../assets/characters/fisher-daughter/dialogu
 import herbalistElderPortrait from '../assets/characters/herbalist-elder/dialogue-768.webp?url';
 import tobyPortrait from '../assets/characters/toby/dialogue-768.webp?url';
 import heroNeutral from '../assets/hero/dialogue/neutral-768.png?url';
+import rowenHomecomingUrl from '../assets/chapter6/rowen-homecoming.webp?url';
 import serenaPortrait from '../assets/characters/serena/dialogue-768.webp?url';
 import siaPortrait from '../assets/characters/sia/dialogue-768.webp?url';
 import lineaPortrait from '../assets/characters/linea/dialogue-768.webp?url';
@@ -157,7 +158,10 @@ const PORTRAITS: Record<Portrait, { key: string; url: string }> = {
 };
 /** 초당 나오는 글자 수 (38자는 읽기 전에 지나가서 조금 늦췄다) */
 const CHARS_PER_SECOND = 28;
+const ROWEN_HOMECOMING_ART = { key: 'dialogue-rowen-homecoming', url: rowenHomecomingUrl };
+const STORY_PANORAMA_MARGIN = 24;
 const QUEST_ILLUSTRATIONS = {
+  'rowen-homecoming': ROWEN_HOMECOMING_ART,
   ...WILLOW_QUEST_ART,
   ...CHAPTER_FOUR_SIDE_ART,
   ...FLOWER_LETTER_ART,
@@ -185,6 +189,9 @@ const CH4_PORTRAITS = new Set<Portrait>(['pio', 'hanna', 'orsa', 'gord', 'tavern
 export function preloadDialogue(scene: Phaser.Scene, map: MapId, everyone = false): void {
   preloadChapterFourSideArt(scene, map);
   preloadFlowerLetterArt(scene, map);
+  if (map === 'east-stream' && !scene.textures.exists(ROWEN_HOMECOMING_ART.key)) {
+    scene.load.image(ROWEN_HOMECOMING_ART.key, ROWEN_HOMECOMING_ART.url);
+  }
   const whiteSpringMap = map === 'lily-pilgrim-road' || map === 'white-spring-town' || map === 'white-spring-hospice' || map === 'spring-source' || map === 'lily-herb-garden';
   const ferryMap = map === 'ferry-village' || map.startsWith('in-ferry-') || map === 'mist-island' || map === 'reed-swamp' || map === 'abandoned-foundry' || map === 'east-bank' || map === 'east-pass';
   const willowMap = map === 'willow-village' || map.startsWith('in-willow-') || map === 'willow-field' || map === 'river-road' || map === 'pilgrim-road' || map === 'pond-village' || map === 'pond-backwood';
@@ -380,10 +387,14 @@ export class DialogueBox {
 
     this.portrait.setPosition(MARGIN + PORTRAIT_WIDTH / 2 + 10, VIEW_HEIGHT - MARGIN + 6);
     if (this.illustration.visible) {
-      const unfoldedMap = this.lines[this.index].illustration === 'ren-road-map-open';
-      const maxWidth = Math.min(right - left - 32, unfoldedMap ? 540 : 245);
-      const maxHeight = unfoldedMap ? 300 : 236;
-      this.illustration.setPosition((left + right) / 2, top - 32 - maxHeight / 2)
+      const illustration = this.lines[this.index].illustration;
+      const unfoldedMap = illustration === 'ren-road-map-open';
+      const panorama = illustration === 'rowen-homecoming';
+      const gap = panorama ? STORY_PANORAMA_MARGIN : 32;
+      const availableWidth = right - left - gap;
+      const maxWidth = panorama ? availableWidth : Math.min(availableWidth, unfoldedMap ? 540 : 245);
+      const maxHeight = panorama ? top - 2 * gap : unfoldedMap ? 300 : 236;
+      this.illustration.setPosition((left + right) / 2, top - gap - maxHeight / 2)
         .setScale(Math.min(maxWidth / this.illustration.width, maxHeight / this.illustration.height));
     }
     this.nameText.setPosition(left + 22, top + 6);

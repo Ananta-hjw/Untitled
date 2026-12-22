@@ -344,12 +344,12 @@ export class Npc extends Phaser.GameObjects.Container {
   get sleepwalking(): boolean { return this.sleeping; }
 
   /** 연출: (x, y) 쪽을 본다. */
-  faceTowards(x: number, y: number): void {
+  faceTowards(x: number, y: number, showStoryAction = true): void {
     this.direction = direction8(x - this.x, y - this.y, this.direction);
     if (this.fighter && this.combatControlled && this.fighter.pose !== 'injured' && Math.abs(x - this.x) > 4) {
       this.fighter.facingX = x < this.x ? -1 : 1;
     }
-    this.showFrame(this.walk.idlePose);
+    this.showFrame(this.walk.idlePose, false, showStoryAction);
   }
 
   /** 플레이어가 말을 걸었다: 걷던 것을 멈추고 플레이어 쪽을 본다. 대화가 끝나도 잠깐 그대로 있다가 다시 걷는다. */
@@ -363,7 +363,7 @@ export class Npc extends Phaser.GameObjects.Container {
     this.target = undefined;
     this.talkUntil = now + NPC_TALK_PAUSE_MS;
     this.restUntil = Math.max(this.restUntil, this.talkUntil);
-    this.faceTowards(player.x, player.y);
+    this.faceTowards(player.x, player.y, this.storyAction?.onTalk !== 'face');
   }
 
   /** 연출에서 정한 경로를 아직 걷는 중인지 */
@@ -556,6 +556,7 @@ export class Npc extends Phaser.GameObjects.Container {
     if (this.combatControlled) return;
     const walkingWithStoryAction = this.walking && (this.storyAction?.scriptedWalkFrame !== undefined || !!this.storyAction?.scriptedWalkCycle);
     if (this.storyAction && (!this.def.duty || this.recovering) && !walkingWithStoryAction) {
+      if (this.storyAction.onTalk === 'face' && now < this.talkUntil) return;
       if (!(this.storyAction.onTalk === 'pause' && now < this.talkUntil)) this.storyElapsed += dt * 1000;
       this.showFrame(0);
       return;
@@ -705,8 +706,8 @@ export class Npc extends Phaser.GameObjects.Container {
       .setAngle(action.angle ?? 0).setScale((action.referenceHeight ?? this.def.height) / action.bodyHeight);
   }
 
-  private showFrame(pose: number, combatWalk = false): void {
-    if (this.storyAction) {
+  private showFrame(pose: number, combatWalk = false, showStoryAction = true): void {
+    if (this.storyAction && showStoryAction) {
       const a = this.storyAction;
       const elapsedFrames = Math.floor(this.storyElapsed * a.fps / 1000);
       const frameIndex = a.loop === false ? Math.min(elapsedFrames, a.frames.length - 1) : elapsedFrames % a.frames.length;

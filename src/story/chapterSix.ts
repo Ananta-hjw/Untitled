@@ -60,8 +60,8 @@ export function lineaAsleep(state: QuestState): boolean {
 }
 
 const inRoom = (id: InteriorId, x: number, y: number): Point => interiorArtPoint(INTERIORS.find(i => i.id === id)!, x, y);
-/** 세레나는 시온의 집 화덕과 식탁 사이에서 저녁을 짓는다(침대의 쉬기 자리와 문에서 떨어진 곳). */
-export const SERENA_AT_HOME: Point = inRoom('home', 600, 640);
+/** 세레나는 시온의 집 화덕 앞에서 음식을 짓는다(침대의 쉬기 자리와 문에서 떨어진 곳). */
+export const SERENA_AT_HOME: Point = inRoom('home', 318, 465);
 /** 메인 2 단계 0: 이튿날 아침 눈을 뜬 자리(침대 앞) */
 export const HOME_MORNING_AT: Point = inRoom('home', 1000, 640);
 /** 메인 2 단계 4: 등불 상자(집 안 구석의 나무 상자) 앞과 그 곁의 세레나 */
@@ -82,8 +82,8 @@ export const SERENA_HOME_PATH: readonly Point[] = [{ x: SERENA_AT_WELL.x, y: 780
 const STAYS_PUT = new Set<NpcId>(['ruan', 'teon']);
 
 /** 이 단계 동안 이 방의 이 자리에 선다 */
-interface Move { readonly id: NpcId; readonly steps: readonly number[]; readonly inside: InteriorId; readonly at: Point; readonly facing: NpcDef['facing'] }
-const SERENA_HOME: Move = { id: 'serena', steps: [], inside: 'home', at: SERENA_AT_HOME, facing: 'up-left' };
+interface Move { readonly id: NpcId; readonly steps: readonly number[]; readonly inside: InteriorId; readonly at: Point; readonly facing: NpcDef['facing']; readonly action?: NpcDef['storyAction'] }
+const SERENA_HOME: Move = { id: 'serena', steps: [], inside: 'home', at: SERENA_AT_HOME, facing: 'up-left', action: 'cook-at-hearth' };
 const MOVES: readonly Move[] = [
   { id: 'serena', steps: [1, 2, 3], inside: 'linea', at: SERENA_AT_LINEA, facing: 'right' },
   { id: 'serena', steps: [4], inside: 'home', at: SERENA_BY_BOX, facing: 'down-right' },
@@ -104,7 +104,7 @@ export function chapterSixRowenNpcs(people: readonly NpcDef[], map: MapId | unde
     .map(n => STAYS_PUT.has(n.id) ? { ...n, wander: undefined } : n);
   const extra: NpcDef[] = [...moved.values()]
     .filter(m => map === undefined || map === `in-${m.inside}`)
-    .map(m => ({ ...NPCS.find(n => n.id === m.id)!, inside: m.inside, ...m.at, wander: undefined, facing: m.facing }));
+    .map(m => ({ ...NPCS.find(n => n.id === m.id)!, inside: m.inside, ...m.at, wander: undefined, facing: m.facing, storyAction: m.action }));
   if (linea && (map === undefined || map === 'in-linea')) extra.push(linea);
   return [...placed, ...extra];
 }
@@ -147,7 +147,10 @@ export const CHAPTER_SIX_INSPECTIONS: Record<string, DialogueLine[]> = {
   ],
   'story-rowen-hill': [
     hero('…다 왔다. 몇 주 만이지.'),
-    scene('동쪽 개울가 언덕', '언덕 아래로 로웬의 지붕들이 보인다. 무너졌던 남문 자리에 새 나무 기둥이 서 있고, 광장 쪽에서 연기가 몇 줄 오른다.'),
+    {
+      ...scene('동쪽 개울가 언덕', '언덕 아래로 로웬의 지붕들이 보인다. 무너졌던 남문 자리에 새 나무 기둥이 서 있고, 광장 쪽에서 연기가 몇 줄 오른다.'),
+      illustration: 'rowen-homecoming',
+    },
     hero('연기가 곧게 오르네. 다들… 무사하구나.'),
     hero('(여관부터 들르자. 로제타 아주머니는 남문을 드나드는 사람을 제일 먼저 아니까.)'),
   ],

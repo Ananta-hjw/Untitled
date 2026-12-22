@@ -29,7 +29,7 @@ test('닫힌 문을 누르면 대화 없이 알림만 띄운다', () => {
 
 test('나중에 만들 실내는 들어가는 것이 자연스러운 건물만이다', () => {
   assert.deepEqual(PLANNED_INTERIORS.map(d => d.id).sort(),
-    ['closed-jaeneomi-station', 'closed-willow-store']);
+    ['closed-willow-store']);
   const ids = CLOSED_DOORS.map(d => d.id);
   assert.equal(new Set(ids).size, ids.length);
 });

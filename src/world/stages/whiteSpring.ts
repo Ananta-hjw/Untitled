@@ -12,6 +12,8 @@ import fireUrl from '../../assets/maps/pond-village/odel-campfire.webp?url';
 import healingHerbUrl from '../../assets/chapter5/white-spring/healing-herb.webp?url';
 import healingArtUrl from '../../assets/chapter4/mirel/healing-effects.webp?url';
 import healingAtlas from '../../assets/chapter4/mirel/healing-effects-frames.json';
+import mirelStumbleUrl from '../../assets/characters/mirel/courtyard-stumble.webp?url';
+import mirelStumbleAtlas from '../../assets/characters/mirel/courtyard-stumble-frames.json';
 import { MIREL_SUPPORT_ART, preloadBossEffect } from '../../combat/bossEffectArt';
 import { preloadNpcs } from '../../entities/Npc';
 import type { StageContext } from '../../scenes/game/GameContext';
@@ -36,6 +38,9 @@ import { loadStageImage, placeCart } from './frostRidge';
 import type { MapStage, StageDefinition } from './MapStage';
 
 const CART = 'white-spring-pilgrim-cart';
+const HOSPICE_STUMBLE_ART = 'mirel-courtyard-stumble';
+const HOSPICE_GLOW_FADE_MS = 440;
+const HOSPICE_STUMBLE_FIRST_LINE = 2;
 const HOSPICE_HEALING_ART = 'mirel-healing-art';
 const whiteSpringUrls = import.meta.glob<string>('../../assets/chapter4/white-spring/**/*.webp', {
   eager: true, query: '?url', import: 'default',
@@ -160,6 +165,7 @@ export const WHITE_SPRING_HOSPICE_STAGE: StageDefinition = {
   id: 'white-spring-hospice',
   preload(scene) {
     loadStageImage(scene, HOSPICE_HEALING_ART, healingArtUrl);
+    loadStageImage(scene, HOSPICE_STUMBLE_ART, mirelStumbleUrl);
     for (const [key, url] of Object.entries(HOSPICE_STORY_ART)) loadStageImage(scene, key, url);
     for (const [id, file] of Object.entries(WHITE_SPRING_FILES) as Array<[WhiteSpringPropId, string]>) {
       loadStageImage(scene, whiteSpringTexture(id), whiteSpringUrls[`../../assets/chapter4/white-spring/${file}.webp`]!);
@@ -174,6 +180,23 @@ export const WHITE_SPRING_HOSPICE_STAGE: StageDefinition = {
     }
     const glow = ctx.scene.add.image((TREATED_PATIENT.x * 2 + MIREL_TREATING.x) / 3, TREATED_PATIENT.y - 65,
       HOSPICE_HEALING_ART, 'heal-0').setDisplaySize(130, 130).setDepth(TREATED_PATIENT.y + 2).setName('mirel-healing-glow');
+    const stumbleTexture = ctx.scene.textures.get(HOSPICE_STUMBLE_ART);
+    for (const frame of mirelStumbleAtlas.frames) {
+      if (!stumbleTexture.has(frame.name)) stumbleTexture.add(frame.name, 0, frame.x, frame.y, frame.w, frame.h);
+    }
+    const stumble = ctx.scene.add.image(MIREL_TREATING.x - 35, MIREL_TREATING.y,
+      HOSPICE_STUMBLE_ART, mirelStumbleAtlas.frames[0]!.name)
+      .setScale(MIREL.height / mirelStumbleAtlas.bodyHeight).setFlipX(true)
+      .setDepth(MIREL_TREATING.y).setName(HOSPICE_STUMBLE_ART).setVisible(false);
+    const pairedActors = ['mirel', 'lily-abbess'] as const;
+    let glowAlphaAtFall = 0;
+    let fadeElapsed = 0;
+    const endStumble = () => {
+      if (!stumble.visible) return;
+      stumble.setVisible(false);
+      for (const id of pairedActors) ctx.npcById(id)?.setVisible(true);
+    };
+
     // 환자가 몰린 날에만 쓰는 임시 침상과 충돌 범위.
     const temporaryBeds = TEMPORARY_COURTYARD_BEDS.map((at, index) => placeCart(ctx.scene, 'white-spring-bed',
       { ...at, width: COURTYARD_BED_WIDTH }, `hospice-courtyard-bed-${index}`));
@@ -184,7 +207,28 @@ export const WHITE_SPRING_HOSPICE_STAGE: StageDefinition = {
     };
     syncProps();
     return {
-      sync: () => { syncChapterFivePeople(ctx); syncProps(); },
+      sync: () => {
+        if (!mirelTreating(ctx.quests)) endStumble();
+        syncChapterFivePeople(ctx);
+        syncProps();
+      },
+      inspectionLine(spot, index) {
+        if (spot !== 'hospice-healing' || index < HOSPICE_STUMBLE_FIRST_LINE) return;
+        if (!stumble.visible) {
+          for (const id of pairedActors) ctx.npcById(id)?.setVisible(false);
+          glowAlphaAtFall = glow.alpha;
+          fadeElapsed = 0;
+        }
+        const frameIndex = Math.min(index - HOSPICE_STUMBLE_FIRST_LINE, mirelStumbleAtlas.frames.length - 1);
+        const frame = mirelStumbleAtlas.frames[frameIndex]!;
+        stumble.setFrame(frame.name).setOrigin(1 - frame.originX, frame.originY).setVisible(true);
+      },
+      dialogueUpdate(elapsedMs) {
+        if (!stumble.visible || !glow.visible) return;
+        fadeElapsed += elapsedMs;
+        const opacity = Math.max(0, 1 - fadeElapsed / HOSPICE_GLOW_FADE_MS);
+        glow.setAlpha(glowAlphaAtFall * opacity).setVisible(opacity > 0);
+      },
       dialoguePoses({ npc, result }) {
         // 연못골 편지를 만나는 줄에서 손을 멈추고, 대화가 끝나면 기본 자세로 돌아간다.
         if (npc !== 'mirel' || result?.progressed?.id !== FLOWER_LETTERS_QUEST || result.state[FLOWER_LETTERS_QUEST]?.step !== 1) return;
@@ -194,11 +238,12 @@ export const WHITE_SPRING_HOSPICE_STAGE: StageDefinition = {
         ? '치유원 뒤편 샘의 근원… 지금은 오를 일이 없다'
         : undefined,
       update(now) {
+        if (stumble.visible) return;
         glow.setVisible(mirelTreating(ctx.quests));
         if (glow.visible) glow.setFrame(healingAtlas.frames[Math.floor(now / 360) % healingAtlas.frames.length]!.name)
           .setAlpha(0.74 + 0.23 * Math.sin(now / 380));
       },
-      destroy: () => { glow.destroy(); temporaryBeds.forEach(bed => bed?.destroy()); },
+      destroy: () => { stumble.destroy(); glow.destroy(); temporaryBeds.forEach(bed => bed?.destroy()); },
     } satisfies MapStage;
   },
 };
