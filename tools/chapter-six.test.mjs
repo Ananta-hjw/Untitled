@@ -1,17 +1,18 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  CHAPTER_SIX_INSPECTIONS, CHAPTER_SIX_SPOT_LABELS, HILL_ARRIVAL, ROWEN_HILL, SERENA_AT_HOME, WEST_GATE_ROAD,
-  chapterSixDialogue, chapterSixStarted, returnSquareDone, returnSquareStep,
+  CHAPTER_SIX_INSPECTIONS, CHAPTER_SIX_SPOT_LABELS, HILL_ARRIVAL, HOME_MORNING_AT, LANTERN_BOX, ROWEN_HILL, SERENA_AT_HOME, SERENA_AT_WELL,
+  SERENA_HOME_PATH, WEST_GATE_ROAD, chapterSixDialogue, chapterSixStarted, lanternBoxDone, lanternBoxStep, lineaAsleep, returnSquareDone, returnSquareStep,
 } from '../src/story/chapterSix.ts';
-import { chapterCanTalk, chapterNpcs } from '../src/story/chapterOne.ts';
+import { chapterCanTalk, chapterNpcs, lineaPose } from '../src/story/chapterOne.ts';
 import { CHAPTER_FIVE_INSPECTIONS, CHAPTER_FIVE_SPOT_LABELS } from '../src/story/chapterFive.ts';
 import { chapterTwoDialogue, chapterTwoNpcs, chapterTwoSpots } from '../src/story/chapterTwo.ts';
 import { CHAPTERS, reachedChapterCards } from '../src/story/chapterCards.ts';
-import { QUESTS, continueMainQuest, recordEvent, talkTo } from '../src/story/quests.ts';
+import { QUESTS, canStartQuest, continueMainQuest, recordEvent, talkTo } from '../src/story/quests.ts';
 import { QUEST_JOURNAL } from '../src/story/questJournal.ts';
-import { inspectScenes } from '../src/story/talkScenes.ts';
+import { completionScenes, inspectScenes } from '../src/story/talkScenes.ts';
 import { MAPS, findExit, walkable } from '../src/world/maps.ts';
+import { ITEMS } from '../src/items/inventory.ts';
 
 const doneUpTo = id => Object.fromEntries(QUESTS.slice(0, QUESTS.findIndex(q => q.id === id) + 1)
   .filter(q => q.main).map(q => [q.id, { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) }]));
@@ -19,6 +20,9 @@ const partOneDone = continueMainQuest(doneUpTo('white-spring-promise'));
 const MAIN = QUESTS.find(q => q.id === 'return-square');
 const atStep = step => ({ ...partOneDone, 'return-square': { status: 'active', count: 0, step } });
 const DONE = { ...partOneDone, 'return-square': { status: 'done', count: 1, step: MAIN.steps.length - 1 } };
+const LANTERN = QUESTS.find(q => q.id === 'lantern-box');
+const lanternAt = step => ({ ...DONE, 'lantern-box': { status: 'active', count: 0, step } });
+const LANTERN_DONE = { ...DONE, 'lantern-box': { status: 'done', count: 1, step: LANTERN.steps.length - 1 } };
 const open = map => (x, y) => walkable(MAPS[map], x, y) && !findExit(MAPS[map], x, y);
 const talkSpot = p => ({ x: p.x + (p.talkOffsetX ?? 0), y: p.y + (p.talkOffset ?? 0) });
 const rowenPeople = (state, map) => [...chapterNpcs(MAPS[map].npcs, state, map), ...chapterTwoNpcs(state, map)];
@@ -70,7 +74,9 @@ test('「다시 밟는 광장」을 처음부터 끝까지 진행할 수 있다'
   const end = talk('serena');
   assert.equal(end.completed?.id, 'return-square');
   assert.equal(returnSquareDone(state), true);
-  assert.equal(end.next, undefined, '6장 메인 2는 아직 없다');
+  assert.equal(end.next?.id, 'lantern-box', '메인 2가 이어서 받아진다');
+  const [dawn] = completionScenes(end.completed, end.next);
+  assert.deepEqual([dawn.kind, dawn.map, dawn.at, dawn.rest], ['morning', 'in-home', { ...HOME_MORNING_AT }, 'home']);
 });
 
 test('보상은 경험치와 골드뿐이고, 중간 보상은 테온에게 인사할 때다', () => {
@@ -145,5 +151,93 @@ test('6장 시작 카드는 성읍 서문이 아니라 동쪽 개울가 언덕�
   assert.ok(!cards(atStep(0)).includes('start-6'));
   assert.ok(cards(atStep(1)).includes('start-6'));
   assert.ok(cards(DONE).includes('start-6'));
-  assert.ok(!cards(DONE).includes('end-6'), '6장 끝 카드는 메인 2가 생기면 붙는다');
+  assert.ok(!cards(DONE).includes('end-6'));
+  assert.ok(!cards(lanternAt(6)).includes('end-6'));
+  assert.ok(cards(LANTERN_DONE).includes('end-6'), '메인 2를 마치면 6장 끝 카드');
+});
+
+test('「등불 상자와 첫 빛」을 처음부터 끝까지 진행할 수 있다', () => {
+  assert.deepEqual(LANTERN.sections.map(s => s.steps), [3, 2, 2]);
+  assert.equal(QUEST_JOURNAL['lantern-box'].log.length, LANTERN.steps.length + 1);
+  assert.equal(QUEST_JOURNAL['lantern-box'].sections.length, LANTERN.sections.length);
+  let state = continueMainQuest(DONE);
+  assert.equal(lanternBoxStep(state), 0);
+  const talk = npc => { const r = talkTo(npc, state); assert.ok(r, npc); assert.notEqual(r.state, state, npc); state = r.state; return r; };
+  const inspect = (spot, map) => {
+    assert.ok(chapterTwoSpots(state, map).some(s => s.id === `story-${spot}`), spot);
+    state = recordEvent(state, { type: 'inspect', spot, map }).state;
+  };
+  talk('serena');
+  const reunion = talk('linea').lines;
+  // 첫 빛 연출(world/stages/rowen.ts)이 세는 줄: 11번째에 일지가 떨어지고 13번째에 빛이 스친다.
+  assert.match(reunion[11].text, /일지가 바닥에 떨어진다/);
+  assert.match(reunion[13].text, /옅은 빛이 스쳤다/);
+  talk('eila');
+  inspect('first-well', 'village-north');
+  inspect('lantern-box', 'in-home');
+  talk('herman');
+  const end = talk('vernel');
+  assert.equal(end.completed?.id, 'lantern-box');
+  assert.equal(end.next, undefined, '7장은 아직 없다');
+  assert.equal(lanternBoxDone(state), true);
+  assert.deepEqual(completionScenes(end.completed), [{ kind: 'callout', text: '퀘스트 완료: 등불 상자와 첫 빛 · 6장 끝' }]);
+});
+
+test('「등불 상자와 첫 빛」의 보상은 경험치·골드와 기념품뿐이고, 중간 보상은 등불 상자다', () => {
+  assert.deepEqual(LANTERN.rewardItems, [{ id: 'ancient-letter-copy', count: 1 }]);
+  assert.equal(ITEMS['ancient-letter-copy'].kind, 'keepsake');
+  assert.equal(ITEMS['ancient-letter-copy'].sellPrice, 0);
+  for (const key of ['rewardFlask', 'rewardPromote', 'rewardEnhance', 'rewardSkill', 'rewardGear']) assert.equal(LANTERN[key], undefined, key);
+  assert.deepEqual(LANTERN.steps.flatMap((s, i) => s.reward ? [[i, s.reward]] : []), [[4, { xp: 900, gold: 280 }]]);
+});
+
+test('메인 2의 사람은 단계마다 한 곳에만 있고, 말을 걸 사람은 걸을 수 있는 자리에 있다', () => {
+  const rooms = ['village', 'village-north', 'in-home', 'in-linea', 'in-clinic', 'in-chief', 'in-inn'];
+  const where = {
+    serena: ['in-home', 'in-linea', 'in-linea', 'in-linea', 'in-home', 'in-home', 'in-home'],
+    eila: ['in-clinic', 'in-clinic', 'in-linea', 'in-clinic', 'in-clinic', 'in-clinic', 'in-clinic'],
+    herman: [...Array(5).fill('village-north'), 'in-chief', 'in-chief'],
+    vernel: Array(7).fill('village'), linea: Array(7).fill('in-linea'),
+  };
+  for (let step = 0; step < LANTERN.steps.length; step++) {
+    const state = lanternAt(step);
+    const all = rooms.flatMap(map => rowenPeople(state, map).map(n => ({ ...n, map })));
+    for (const [id, maps] of Object.entries(where)) assert.deepEqual(all.filter(n => n.id === id).map(n => n.map), [maps[step]], `${id} 단계 ${step}`);
+    for (const n of all) { const p = talkSpot(n); assert.ok(walkable(MAPS[n.map], p.x, p.y), `${n.map}: ${n.id} 단계 ${step}`); }
+    // 말을 걸어야 할 사람 곁(120px)에는 다른 사람의 대화 자리가 없다.
+    const target = all.find(n => n.id === LANTERN.steps[step].npc);
+    if (target?.inside) for (const n of all) {
+      if (n.map === target.map && n.id !== target.id) assert.ok(Math.hypot(talkSpot(n).x - talkSpot(target).x, talkSpot(n).y - talkSpot(target).y) > 120, `${target.id}/${n.id}`);
+    }
+  }
+  assert.equal(lineaAsleep(lanternAt(0)), true, '아침에 혼자 들르면 아직 잠들어 있다');
+  assert.equal(chapterCanTalk('linea', lanternAt(1)), true);
+  assert.equal(lineaPose(lanternAt(1)), 'journal');
+  assert.equal(lineaAsleep(LANTERN_DONE), false);
+  assert.ok(open('in-home')(HOME_MORNING_AT.x, HOME_MORNING_AT.y));
+  assert.ok(open('in-home')(LANTERN_BOX.x, LANTERN_BOX.y));
+});
+
+test('첫 우물: 평소 우물 살펴보기보다 가깝고, 세레나가 돌아가는 길은 걸을 수 있다', () => {
+  const [spot] = chapterTwoSpots(lanternAt(3), 'village-north');
+  const well = MAPS['village-north'].interactables.find(i => i.id === 'rowen-first-well');
+  assert.ok(spot.y > well.y && spot.radius >= well.radius);
+  const path = [SERENA_AT_WELL, ...SERENA_HOME_PATH];
+  for (let i = 1; i < path.length; i++) for (let t = 0; t <= 20; t++) {
+    const x = path[i - 1].x + (path[i].x - path[i - 1].x) * t / 20, y = path[i - 1].y + (path[i].y - path[i - 1].y) * t / 20;
+    assert.ok(walkable(MAPS['village-north'], x, y), `${Math.round(x)},${Math.round(y)}`);
+  }
+});
+
+test('메인 2의 말도 아직 드러나지 않은 것을 말하지 않고, 받지 않은 「첫 잉크」는 재회와 함께 닫힌다', () => {
+  const people = ['rosetta', 'ruan', 'doran', 'teon', 'eila', 'serena', 'herman', 'vernel', 'merina', 'linea'];
+  const states = [...LANTERN.steps.map((_, i) => lanternAt(i)), LANTERN_DONE];
+  for (const state of states) for (const id of people) assert.ok(chapterTwoDialogue(id, state)?.length, id);
+  const texts = [
+    ...LANTERN.steps.flatMap(s => s.lines ?? []), ...LANTERN.done, ...LANTERN.offer, ...Object.values(LANTERN.remindersByStep).flat().flatMap(r => r.lines),
+    ...Object.values(CHAPTER_SIX_INSPECTIONS).flat(), ...states.flatMap(state => people.flatMap(id => chapterSixDialogue(id, state) ?? [])),
+  ].map(l => l.text).concat(Object.values(QUEST_JOURNAL['lantern-box']).flat()).join('\n');
+  for (const word of ['이오르하', '균열', '공허', '태초', '계승자', '아우레아', '허무', '눈물', '나 때문에']) assert.ok(!texts.includes(word), word);
+  assert.equal(canStartQuest('linea-ink', lanternAt(0)), true);
+  assert.equal(canStartQuest('linea-ink', lanternAt(1)), false);
 });

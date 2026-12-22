@@ -2,7 +2,7 @@ import type { DialogueLine } from './dialogues.ts';
 import { HERO_NAME } from './dialogues.ts';
 import type { QuestState } from './quests.ts';
 import type { Interactable } from '../world/interactables.ts';
-import { INTERIORS, interiorArtPoint } from '../world/interiors.ts';
+import { INTERIORS, interiorArtPoint, type InteriorId } from '../world/interiors.ts';
 import { mapPoint } from '../world/mapScale.ts';
 import type { MapId, Point } from '../world/maps.ts';
 import { NPCS, type NpcDef, type NpcId } from '../world/npcs.ts';
@@ -32,6 +32,20 @@ export function returnSquareDone(state: QuestState): boolean {
   return returnSquareStep(state) === Infinity;
 }
 
+export const LANTERN_BOX_QUEST = 'lantern-box' as const;
+
+/** 메인 2 「등불 상자와 첫 빛」의 단계 (마쳤으면 Infinity, 받지 않았으면 undefined) */
+export function lanternBoxStep(state: QuestState): number | undefined {
+  const progress = state[LANTERN_BOX_QUEST];
+  if (!progress) return undefined;
+  return progress.status === 'done' ? Infinity : progress.step ?? 0;
+}
+
+/** 지금까지 만든 마지막 메인을 마쳤다(추적기가 다음 장 준비 중임을 알린다). */
+export function lanternBoxDone(state: QuestState): boolean {
+  return lanternBoxStep(state) === Infinity;
+}
+
 // ---------------------------------------------------------------- 자리
 
 /** 단계 0: 하얀 샘 성읍 서문 밖으로 이어지는 길(5장 끝 장면이 끝난 자리 곁) */
@@ -40,31 +54,57 @@ export const WEST_GATE_ROAD: Point = { x: TOWN_GATE_DUSK.x + 60, y: TOWN_GATE_DU
 export const ROWEN_HILL: Point = mapPoint({ x: 380, y: 860 });
 export const HILL_ARRIVAL: Point = mapPoint({ x: 560, y: 950 });
 
-/** 돌아온 날의 리네아는 잠들어 있다: 재회는 메인 2에서 한다(그때 이 조건에 메인 2의 단계를 더한다). */
+/** 돌아온 날의 리네아는 잠들어 있다. 이튿날 세레나와 함께 찾아가면(메인 2 단계 1) 깨어 있고, 그 뒤로는 앉아 있다. */
 export function lineaAsleep(state: QuestState): boolean {
-  return (returnSquareStep(state) ?? 0) >= 1;
+  return (returnSquareStep(state) ?? 0) >= 1 && (lanternBoxStep(state) ?? 0) < 1;
 }
 
-const home = INTERIORS.find(i => i.id === 'home')!;
+const inRoom = (id: InteriorId, x: number, y: number): Point => interiorArtPoint(INTERIORS.find(i => i.id === id)!, x, y);
 /** 세레나는 시온의 집 화덕과 식탁 사이에서 저녁을 짓는다(침대의 쉬기 자리와 문에서 떨어진 곳). */
-export const SERENA_AT_HOME: Point = interiorArtPoint(home, 600, 640);
+export const SERENA_AT_HOME: Point = inRoom('home', 600, 640);
+/** 메인 2 단계 0: 이튿날 아침 눈을 뜬 자리(침대 앞) */
+export const HOME_MORNING_AT: Point = inRoom('home', 1000, 640);
+/** 메인 2 단계 4: 등불 상자(집 안 구석의 나무 상자) 앞과 그 곁의 세레나 */
+export const LANTERN_BOX: Point = inRoom('home', 1300, 800);
+export const SERENA_BY_BOX: Point = inRoom('home', 1120, 620);
+/** 메인 2 단계 1~3: 리네아의 침상 곁 세레나, 단계 2: 리네아를 살피러 온 에일라 */
+export const SERENA_AT_LINEA: Point = inRoom('linea', 1190, 610);
+export const EILA_AT_LINEA: Point = inRoom('linea', 930, 680);
+/** 메인 2 단계 5~6: 촌장의 집 안의 헤르만 */
+export const HERMAN_AT_HOME: Point = inRoom('chief', 650, 705);
+/** 메인 2 단계 3: 시온의 집 뒤 오래된 첫 우물. 평소의 우물 살펴보기(world/maps.ts의 rowen-first-well)와 같은 자리다. */
+export const FIRST_WELL: Point = mapPoint({ x: 830, y: 474 });
+/** 우물을 살펴보는 동안 다가오는 세레나와, 집으로 돌아가는 길 */
+export const SERENA_AT_WELL: Point = { x: FIRST_WELL.x - 150, y: FIRST_WELL.y + 40 };
+export const SERENA_HOME_PATH: readonly Point[] = [{ x: SERENA_AT_WELL.x, y: 780 }, { x: 540, y: 780 }];
 
 /** 6장 동안 자리를 지키는 사람(수련장의 루안, 남문의 테온) */
 const STAYS_PUT = new Set<NpcId>(['ruan', 'teon']);
 
+/** 이 단계 동안 이 방의 이 자리에 선다 */
+interface Move { readonly id: NpcId; readonly steps: readonly number[]; readonly inside: InteriorId; readonly at: Point; readonly facing: NpcDef['facing'] }
+const SERENA_HOME: Move = { id: 'serena', steps: [], inside: 'home', at: SERENA_AT_HOME, facing: 'up-left' };
+const MOVES: readonly Move[] = [
+  { id: 'serena', steps: [1, 2, 3], inside: 'linea', at: SERENA_AT_LINEA, facing: 'right' },
+  { id: 'serena', steps: [4], inside: 'home', at: SERENA_BY_BOX, facing: 'down-right' },
+  { id: 'eila', steps: [2], inside: 'linea', at: EILA_AT_LINEA, facing: 'right' },
+  { id: 'herman', steps: [5, 6], inside: 'chief', at: HERMAN_AT_HOME, facing: 'down' },
+];
+
 /**
  * 6장 로웬 사람 배치. `people`은 이 맵의 기본 사람(도란은 망치질), `linea`는 리네아의 집 침상에 잠든 리네아.
  * 습격 뒤의 맡은 일(수리·경계 표시)은 끝났고, 시아는 없고, 세레나는 시온의 집, 에일라는 치유소에 있다.
+ * 메인 2 동안에는 세레나·에일라·헤르만이 단계에 맞는 방으로 옮긴다(MOVES).
  */
-export function chapterSixRowenNpcs(people: readonly NpcDef[], map: MapId | undefined, linea: NpcDef | undefined): NpcDef[] {
+export function chapterSixRowenNpcs(people: readonly NpcDef[], map: MapId | undefined, linea: NpcDef | undefined, state: QuestState): NpcDef[] {
+  const moved = [SERENA_HOME, ...MOVES.filter(m => m.steps.includes(lanternBoxStep(state) ?? -1))]
+    .reduce((places, move) => places.set(move.id, move), new Map<NpcId, Move>());
   const placed = people
-    .filter(n => n.id !== 'sia' && n.id !== 'linea' && n.id !== 'serena')
+    .filter(n => n.id !== 'sia' && n.id !== 'linea' && !moved.has(n.id))
     .map(n => STAYS_PUT.has(n.id) ? { ...n, wander: undefined } : n);
-  const serena = NPCS.find(n => n.id === 'serena')!;
-  const extra: NpcDef[] = [];
-  if (map === undefined || map === 'in-home') {
-    extra.push({ ...serena, inside: 'home', ...SERENA_AT_HOME, wander: undefined, facing: 'up-left' });
-  }
+  const extra: NpcDef[] = [...moved.values()]
+    .filter(m => map === undefined || map === `in-${m.inside}`)
+    .map(m => ({ ...NPCS.find(n => n.id === m.id)!, inside: m.inside, ...m.at, wander: undefined, facing: m.facing }));
   if (linea && (map === undefined || map === 'in-linea')) extra.push(linea);
   return [...placed, ...extra];
 }
@@ -72,23 +112,32 @@ export function chapterSixRowenNpcs(people: readonly NpcDef[], map: MapId | unde
 // ---------------------------------------------------------------- 살펴보는 자리
 
 type SpotRow = { step: number; map: MapId; at: Interactable };
-const SPOTS: readonly SpotRow[] = [
+const RETURN_SPOTS: readonly SpotRow[] = [
   { step: 0, map: 'white-spring-town', at: { id: 'story-west-gate-road', ...WEST_GATE_ROAD, radius: 130, markerHeight: 120 } },
   { step: 1, map: 'east-stream', at: { id: 'story-rowen-hill', ...ROWEN_HILL, radius: 130, markerHeight: 110 } },
+];
+const LANTERN_SPOTS: readonly SpotRow[] = [
+  // 물건 앞 한 걸음 안쪽: 같은 자리의 평소 우물 살펴보기보다 늘 가깝다.
+  { step: 3, map: 'village-north', at: { id: 'story-first-well', ...FIRST_WELL, y: FIRST_WELL.y + 25, radius: 120, markerHeight: 130 } },
+  { step: 4, map: 'in-home', at: { id: 'story-lantern-box', ...LANTERN_BOX, radius: 100, markerHeight: 90 } },
 ];
 
 export const CHAPTER_SIX_SPOT_LABELS: Record<string, string> = {
   'story-west-gate-road': '◆ 서쪽으로 가는 길',
   'story-rowen-hill': '◆ 로웬이 보이는 언덕',
+  'story-first-well': '◆ 오래된 첫 우물',
+  'story-lantern-box': '◆ 등불 상자',
 };
 
 export function chapterSixSpots(state: QuestState, map: MapId): Interactable[] {
-  const step = returnSquareStep(state);
-  return SPOTS.filter(s => s.map === map && s.step === step).map(s => ({ ...s.at }));
+  const open = (rows: readonly SpotRow[], step: number | undefined) => rows.filter(s => s.map === map && s.step === step);
+  return [...open(RETURN_SPOTS, returnSquareStep(state)), ...open(LANTERN_SPOTS, lanternBoxStep(state))].map(s => ({ ...s.at }));
 }
 
 const hero = (text: string): DialogueLine => ({ speaker: HERO_NAME, portrait: 'hero-neutral', text });
 const scene = (speaker: string, text: string): DialogueLine => ({ speaker, text });
+const say = (npc: NpcId, speaker: string, text: string): DialogueLine => ({ speaker, portrait: npc as DialogueLine['portrait'], text });
+const serenaSays = (text: string): DialogueLine => say('serena', '세레나', text);
 
 export const CHAPTER_SIX_INSPECTIONS: Record<string, DialogueLine[]> = {
   'story-west-gate-road': [
@@ -102,11 +151,55 @@ export const CHAPTER_SIX_INSPECTIONS: Record<string, DialogueLine[]> = {
     hero('연기가 곧게 오르네. 다들… 무사하구나.'),
     hero('(여관부터 들르자. 로제타 아주머니는 남문을 드나드는 사람을 제일 먼저 아니까.)'),
   ],
+  // 둘째 줄부터 세레나가 우물가에 와 있다(world/stages/rowen.ts의 FIRST_WELL_STAGE).
+  'story-first-well': [
+    scene('오래된 첫 우물', '두레박을 내리자 차고 맑은 물이 올라온다. 물에 비친 얼굴이 잠깐 흔들린다.'),
+    serenaSays('여기 있었구나. 넌 어릴 때부터 속상하면 꼭 이리로 왔지.'),
+    serenaSays('네가 아주 어릴 때부터 아버지 따라 이 우물가에 앉아 놀곤 했어. 마을이 처음 설 때 판 우물이라, 집안 대대로 지켜 왔단다.'),
+    hero('제가 없는 동안은 누가 돌봤어요?'),
+    serenaSays('엄마가 했지. 두레박줄도 새로 갈았어. …들어가자. 리네아 짐 싸는 것 좀 도와줘.'),
+  ],
+  'story-lantern-box': [
+    serenaSays('리네아가 일지를 읽어 줬잖니. 「셋이서 등불 띄우기」. 가는 길에 여분 등불이라도 하나 쥐여 주려고.'),
+    serenaSays('시아가 올 때까지는 안 열려고 했는데….'),
+    scene('시온의 집', '뚜껑을 열자 밀랍 냄새가 난다. 맨 위에, 불을 붙인 적 없는 작은 하늘 등불이 놓여 있다.'),
+    hero('이거… 시아 거예요. 그날 들고 있던.'),
+    serenaSays('안에 뭐가 들었어. …종이야.'),
+    scene('시온의 집', '급히 쓴 글씨다. 밀랍에 잉크가 번져 군데군데만 읽힌다.'),
+    scene('시아의 쪽지', '엄마, 오빠, 언니. 미안…\n…꼭 고칠 방법 찾아서…\n…등불은 그때 같이…'),
+    scene('시온의 집', '두 사람은 한동안 말이 없다.'),
+    serenaSays('…말없이 간 게 아니었네. 우리가 상자를 안 열어 본 거였어.'),
+    hero('시아는 돌아올 생각이었어요. 처음부터.'),
+    serenaSays('쪽지는 엄마가 갖고 있을게. 등불은 도로 넣어 두자. 이건 셋이서 띄워야지.'),
+    scene('시온의 집', '세레나는 새 등불 하나를 꺼내 리네아의 짐에 넣고, 상자를 조용히 닫았다.'),
+  ],
 };
 
 // ---------------------------------------------------------------- 평소 대사
 
-const say = (npc: NpcId, speaker: string, text: string): DialogueLine => ({ speaker, portrait: npc as DialogueLine['portrait'], text });
+/** 돌아온 이튿날(메인 2)부터 달라지는 평소 말. 달라지지 않는 사람은 undefined. */
+function lanternDayDialogue(npc: NpcId, step: number): DialogueLine[] | undefined {
+  const done = step === Infinity;
+  switch (npc) {
+    case 'rosetta':
+      return [say('rosetta', '로제타', '리네아를 데려간다며? 길에서 먹을 건 내가 챙겨 줄게. 너는 네 몸이나 챙겨.')];
+    case 'eila':
+      return [say('eila', '에일라', step < 1 ? '리네아가 오늘은 일찍 깼더구나. 어머니랑 같이 가 보렴.'
+        : step < 3 ? '리네아부터 만나 보렴. 나도 곧 들를게.' : '리네아는 며칠 푹 쉬게 하자. 떠나는 날까지 내가 매일 들를게.')];
+    case 'serena':
+      return [serenaSays('리네아 짐에 새 등불 하나 넣어 뒀어. 셋이 띄울 건 상자에 그대로 있고.')];
+    case 'herman':
+      return [say('herman', '헤르만', done ? '유적에 간다지. 베르넬이 앞뒤 안 가리거든 자네가 말려 주게.' : '어머니와 리네아부터 챙기게. 내 이야기는 급하지 않네.')];
+    case 'vernel':
+      return [say('vernel', '베르넬', done ? '내일 아침, 마을 북쪽 끝! 등불이랑 먹을 거 챙겨 갈게.' : '줄 게 있는데, 급한 일부터 보고 와. 나는 광장에 있을게.')];
+    case 'linea':
+      return step < 1
+        ? [scene('리네아의 집', '리네아가 아직 잠들어 있다. 창으로 아침 볕이 든다.'), hero('(엄마가 죽을 싸고 계셨지. 같이 오자.)')]
+        : [say('linea', '리네아', done ? '유적 갔다 오면 얘기해 줘. 일지에 적어 둘게. 나는 못 가 본 데니까.' : '나 괜찮아. 일지도 다시 주웠고. …시온 손, 아직도 따뜻한 것 같아.')];
+    default:
+      return undefined;
+  }
+}
 
 /**
  * 6장 로웬 사람과 이야기했을 때의 평소 말(퀘스트가 맡지 않는 말). 아니면 undefined.
@@ -116,6 +209,9 @@ export function chapterSixDialogue(npc: NpcId, state: QuestState): DialogueLine[
   const step = returnSquareStep(state);
   if (step === undefined || step < 1) return undefined;
   const done = step === Infinity;
+  const lantern = lanternBoxStep(state);
+  const next = lantern === undefined ? undefined : lanternDayDialogue(npc, lantern);
+  if (next) return next;
   switch (npc) {
     case 'rosetta':
       return [say('rosetta', '로제타', step <= 2 ? '어머, 시온! 이리 와 봐, 얼굴 좀 보자.'

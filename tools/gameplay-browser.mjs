@@ -9835,11 +9835,88 @@ test('6장 메인 1: 성읍 서문을 나서면 동쪽 개울가 언덕에 서�
     const done = s.quests['return-square'].status;
     const tracker = s.questTracker.text.text;
     __saves.removeItem('untitled-rpg.quests'); __saves.removeItem('untitled-rpg.rest');
-    return { hill, square, home, done, note: /6장 「돌아온 로웬」/.test(tracker) };
+    return { hill, square, home, done, next: /등불 상자와 첫 빛/.test(tracker) };
   })()`);
   assert.deepEqual(result, {
     hill: { map: 'east-stream', rest: 'home', spot: true },
-    square: ['ruan', 'teon', 'vernel'], home: ['serena'], done: 'done', note: true,
+    square: ['ruan', 'teon', 'vernel'], home: ['serena'], done: 'done', next: true,
+  });
+});
+
+test('6장 메인 2: 리네아와 다시 만나 손끝에 빛이 스치고, 첫 우물과 등불 상자를 지나 베르넬에게 서신 사본을 받는다', { timeout: 150000 }, async () => {
+  await load('in-home&companion=none');
+  const result = await evaluate(`(async () => {
+    const { QUESTS } = await import('/src/story/quests.ts');
+    const { findInteractable } = await import('/src/world/interactables.ts');
+    const g = window.__game;
+    let s = g.scene.getScene('game'), t = performance.now();
+    const seed = {};
+    for (const q of QUESTS.filter(q => q.main)) {
+      if (q.id === 'lantern-box') break;
+      seed[q.id] = { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) };
+    }
+    seed['lantern-box'] = { status: 'active', count: 0 };
+    __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
+    const step = (n = 1) => { for (let i = 0; i < n; i++) g.step(t += 25, 25); };
+    const restart = async map => {
+      s.scene.restart({ map }); step();
+      for (let i = 0; i < 300; i++) {
+        s = g.scene.getScene('game');
+        if (s.mapId === map && s.sys.isActive() && s.minimap && !s.traveling) return;
+        await new Promise(r => setTimeout(r, 10)); step();
+      }
+      throw Error('맵 재시작 시간 초과: ' + map);
+    };
+    const flush = () => { while (s.dialogue.isOpen) s.dialogue.advance(); };
+    const person = id => s.npcs.find(n => n.def.id === id);
+    const people = () => s.npcs.filter(n => !s.leavingNpcs.has(n)).map(n => n.def.id).sort();
+    const talk = id => { s.openDialogue(person(id).spot); flush(); };
+    const at = () => s.quests['lantern-box'].step ?? 0;
+    const out = {};
+    // 0: 아침의 세레나. 말을 마치면 문으로 나가 집이 빈다.
+    await restart('in-home');
+    talk('serena'); step(200);
+    out.homeAfter = s.npcs.length;
+    // 1: 재회. 일지를 놓치는 줄부터 떨고, 손을 붙잡는 줄에서만 빛이 스쳤다 사라진 뒤 떨림이 가라앉는다.
+    await restart('in-linea');
+    out.visit = people(); out.pose = person('linea').currentStoryAction;
+    s.openDialogue(person('linea').spot);
+    const glow = s.children.getByName('first-light');
+    const lineAt = text => { while (s.dialogue.isOpen && !s.dialogue.lines[s.dialogue.index].text.includes(text)) s.dialogue.advance(); };
+    const restX = person('linea').x; const shakes = () => { let far = 0; for (let i = 0; i < 8; i++) { step(); far = Math.max(far, Math.abs(person('linea').x - restX)); } return far > .5; };
+    out.calm = shakes(); lineAt('일지가 바닥에'); out.trembles = shakes(); out.before = glow.visible;
+    lineAt('옅은 빛이'); step(60); out.during = glow.visible; step(80); out.faded = glow.visible; out.clockHeld = s.dialogue.isOpen;
+    lineAt('가라앉는다'); out.settled = !shakes() && person('linea').x === restX; flush();
+    // 2: 에일라가 문으로 들어와 침상 가까이 선다. 말을 마치면 나간다.
+    step(200);
+    const eila = person('eila'); out.eilaNear = !!eila && Math.hypot(eila.x - eila.def.x, eila.y - eila.def.y) < 8;
+    talk('eila'); step(200); out.lineaRoomAfter = people();
+    // 3: 첫 우물. 세레나가 다가와 말하고 먼저 집으로 돌아간다.
+    await restart('village-north');
+    const well = s.interactables.find(i => i.id === 'story-first-well');
+    out.serenaBefore = !!person('serena');
+    s.player.setPosition(well.x, well.y + 20); step(2);
+    out.wellTarget = findInteractable(s.player.x, s.player.y, s.interactables)?.id;
+    s.openDialogue(well); s.dialogue.advance(); if (s.dialogue.index === 0) s.dialogue.advance();
+    out.serenaAtWell = !!person('serena');
+    flush(); step(400); out.serenaGone = !person('serena');
+    // 4: 등불 상자 (중간 보상 280 G)
+    await restart('in-home');
+    out.byBox = people(); const gold = s.inventory.gold;
+    s.openDialogue(s.interactables.find(i => i.id === 'story-lantern-box')); flush();
+    out.gold = s.inventory.gold - gold; out.step = at();
+    await restart('in-chief'); talk('herman');
+    await restart('village'); talk('vernel');
+    out.done = s.quests['lantern-box'].status;
+    out.copy = s.inventory.items['ancient-letter-copy'];
+    out.note = /6장 「돌아온 로웬」 끝/.test(s.questTracker.text.text);
+    __saves.removeItem('untitled-rpg.quests'); __saves.removeItem('untitled-rpg.inventory');
+    return out;
+  })()`, 120000);
+  assert.deepEqual(result, {
+    homeAfter: 0, visit: ['linea', 'serena'], pose: 'journal', calm: false, trembles: true, before: false, during: true, faded: false, clockHeld: true,
+    settled: true, eilaNear: true, lineaRoomAfter: ['linea', 'serena'], serenaBefore: false, wellTarget: 'story-first-well', serenaAtWell: true, serenaGone: true,
+    byBox: ['serena'], gold: 280, step: 5, done: 'done', copy: 1, note: true,
   });
 });
 

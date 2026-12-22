@@ -13,7 +13,7 @@ import { CAMP_FIRE, PRACTICE_BARRICADE } from '../world/refugeeCamp.ts';
 import { CLOUDED_SPRING_QUEST, LILY_GATE_QUEST, SPRING_PROMISE_QUEST } from './chapterFive.ts';
 import { HOSPICE_MORNING_AT } from '../world/whiteSpringHospice.ts';
 import { TOWN_GATE_DUSK } from '../world/whiteSpringTown.ts';
-import { HILL_ARRIVAL, returnSquareStep } from './chapterSix.ts';
+import { HILL_ARRIVAL, HOME_MORNING_AT, LANTERN_BOX_QUEST, RETURN_SQUARE_QUEST, returnSquareStep } from './chapterSix.ts';
 import { BLIZZARD_LOST_AT, BLIZZARD_MORNING_AT, FORK_MORNING_AT, FROST_CART_QUEST, PASS_NIGHT_AT, fordRoped, frostCartStep } from './frostCart.ts';
 
 /** 화면이 어두워졌다 밝아지며 넘어갈 때 가운데 뜨는 글(배를 타고 건너면 그 배의 그림). */
@@ -154,6 +154,12 @@ export function completionScenes(completed: QuestDef, next?: QuestDef): TalkScen
         { kind: 'callout', text: `퀘스트 완료: ${completed.title} · 5장 끝${next ? ` → ${next.title}` : ''}` },
         morning(TOWN_GATE_DUSK, 'white-spring-town', { title: '하얀 샘 성읍 서문', sub: '해 질 녘 · 이제 집으로 돌아갈 차례' }),
       ];
+    // 6장 메인 1: 집에서 하룻밤을 자고 이튿날 아침 침대 앞에서 눈을 뜬다(메인 2 단계 0: 세레나).
+    case RETURN_SQUARE_QUEST:
+      return [morning(HOME_MORNING_AT, 'in-home', { title: '이튿날 아침', sub: '시온의 집' }, 'home')];
+    // 6장 메인 2: 베르넬과 내일을 약속하며 6장을 마친다. 장 끝 카드가 뒤따른다.
+    case LANTERN_BOX_QUEST:
+      return [{ kind: 'callout', text: `퀘스트 완료: ${completed.title} · 6장 끝${next ? ` → ${next.title}` : ''}` }];
     // 퀘스트 8을 마치면 그날 밤으로 넘어간다(퀘스트 9: 진짜 종소리에 토비가 사라진다).
     case 'two-bells':
       return [morning(FERRY_NIGHT_START, 'ferry-village', THAT_NIGHT_CAPTION)];

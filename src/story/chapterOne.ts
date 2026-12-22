@@ -176,7 +176,7 @@ export function chapterNpcs(base: readonly NpcDef[], state: QuestState, map?: Ma
   }
   const people = base.map(n => n.id === 'doran' && n.inside === 'smithy' ? { ...n, storyAction: 'hammer' } : n);
   // 6장: 복구된 마을. 맡은 일은 끝났고 세레나는 시온의 집, 리네아는 자기 집 침상에 있다(story/chapterSix.ts).
-  if (chapterSixStarted(state)) return chapterSixRowenNpcs(people, map, lineaCareNpcs(state)[0]);
+  if (chapterSixStarted(state)) return chapterSixRowenNpcs(people, map, lineaCareNpcs(state)[0], state);
   if (phase === 'day') {
     const knotStep0 = state['sia-knot']?.status === 'active' && (state['sia-knot'].step ?? 0) === 0;
     if (!knotStep0) return people;

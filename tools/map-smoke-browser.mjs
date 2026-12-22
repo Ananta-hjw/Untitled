@@ -111,6 +111,12 @@ const SCENARIOS = [
   ['돌아온 로웬 언덕', mainAt('return-square', 1), ['east-stream', ...village]],
   ['돌아온 로웬 광장', mainAt('return-square', 4), [...village, 'in-home', 'in-linea', 'in-clinic']],
   ['다시 밟는 광장 끝', mainsThrough('return-square'), [...village, 'in-home']],
+  ['등불 상자 재회', mainAt('lantern-box', 1), ['village-north', 'in-home', 'in-linea', 'in-clinic']],
+  ['등불 상자 에일라', mainAt('lantern-box', 2), ['in-linea', 'in-clinic']],
+  ['등불 상자 첫 우물', mainAt('lantern-box', 3), ['village-north', 'in-linea']],
+  ['등불 상자 상자', mainAt('lantern-box', 4), ['village-north', 'in-home']],
+  ['등불 상자 촌장', mainAt('lantern-box', 5), [...village, 'in-chief']],
+  ['등불 상자 끝', mainsThrough('lantern-box'), [...village, 'in-home', 'in-linea']],
 ];
 
 // ---------------------------------------------------------------- 지문
@@ -155,6 +161,8 @@ const MOVED_STAGES = {
   'ferry-night': null,
   // 대화 훅만 쓰는 연출(그림 없음)
   'sia-knot': null,
+  'lantern-box-people': null,
+  'first-well': null,
   'arin-scar': null,
   'bell-ringer': null,
   'ferry-witnesses': null,

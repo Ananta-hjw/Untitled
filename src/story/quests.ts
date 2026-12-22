@@ -54,8 +54,8 @@ export type QuestId = 'ruan-training' | 'ruan-dodge' | 'ruan-parry' | 'ruan-fiel
   | 'lily-gate' | 'clouded-spring' | 'white-spring-promise'
   // 5장 서브 (story/chapterFiveSides.ts)
   | 'white-flower-letters' | 'abbess-herb-garden'
-  // 6장 메인 1 (docs/story-part2.md 제6장, story/chapterSix.ts)
-  | 'return-square';
+  // 6장 메인 1·2 (docs/story-part2.md 제6장, story/chapterSix.ts)
+  | 'return-square' | 'lantern-box';
 
 /** 게임에서 일어나서 퀘스트 목표를 채우는 일 */
 export type QuestEvent =
@@ -113,8 +113,8 @@ export type InspectSpot =
   | 'dry-ash' | 'ravine-elder' | 'hollow-pine' | 'goat-girl'
   // 5장 메인 1·2·3 (story/chapterFive.ts)
   | 'fork-signpost' | 'hospice-healing' | 'clouded-basin' | 'spring-root-1' | 'spring-root-2' | 'spring-root-3' | 'corner-bed'
-  // 6장 메인 1 (story/chapterSix.ts)
-  | 'west-gate-road' | 'rowen-hill';
+  // 6장 메인 1·2 (story/chapterSix.ts)
+  | 'west-gate-road' | 'rowen-hill' | 'first-well' | 'lantern-box';
 
 export interface QuestObjective {
   /** 추적 표시에 나오는 글 (예: "남쪽 들판의 슬라임") */
@@ -2107,6 +2107,83 @@ export const QUESTS: QuestDef[] = [
       line('serena', '세레나', '사과는 시아 데려와서 그때 해. 오늘은 푹 자고, 내일 아침에 같이 리네아 보러 가자.'),
     ],
   },
+  {
+    // 6장 메인 2. 돌아온 이튿날 아침(다시 밟는 광장의 완료 장면이 데려온다). 싸움 없이 로웬 안에서만 이어진다. 작은 단락 셋:
+    // 떨리는 손(리네아와 재회, 이상한 빛) · 등불 상자(첫 우물, 시아의 쪽지 = 중간 보상) · 오래된 글자(헤르만, 베르넬의 서신 사본). 끝나면 6장 끝 카드.
+    id: 'lantern-box', title: '등불 상자와 첫 빛', giver: 'serena', main: true, requires: 'return-square', completeOnTarget: true, turnIn: 'vernel',
+    objective: { label: '시온의 집의 세레나와 이야기하기', need: 1, event: 'talk', npc: 'serena' },
+    sections: [
+      { title: '떨리는 손', steps: 3 },
+      { title: '등불 상자', steps: 2 },
+      { title: '오래된 글자', steps: 2 },
+    ],
+    steps: [
+      { label: '시온의 집의 세레나와 이야기하기', need: 1, event: 'talk', npc: 'serena', lines: [
+        narrate('시온의 집', '아침 햇살이 식탁에 길게 든다. 세레나가 죽 그릇을 보자기로 싸고 있다.'),
+        line('serena', '세레나', '일어났니? 리네아 줄 죽이야. 요즘은 이것도 반밖에 못 먹어.'),
+        line('serena', '세레나', '…시온. 리네아 보고 놀라더라도, 얼굴에는 내지 말아 줘.'),
+        hero('네. 같이 가요, 엄마.'),
+      ] },
+      // 줄 순서는 world/stages/rowen.ts의 FIRST_LIGHT(리네아의 몸짓과 손끝의 빛)와 맞물린다.
+      { label: '리네아의 집에서 리네아 만나기', need: 1, event: 'talk', npc: 'linea', lines: [
+        line('linea', '리네아', '…시온? 진짜 시온이네. 꿈인 줄 알았어.'),
+        hero('다녀왔어, 리네아. 늦어서 미안해.'),
+        line('linea', '리네아', '안 늦었어. 봐, 일지도 하루도 안 빼먹었다? 첫 장이 「맑음」이야.'),
+        narrate('리네아의 집', '글씨는 뒤로 갈수록 크고 삐뚤다. 어떤 날은 세레나의 글씨가 대신 적혀 있다.'),
+        line('linea', '리네아', '여기는 다 나으면 할 일. 첫 번째가 「셋이서 등불 띄우기」야.'),
+        narrate('리네아의 집', '다음 장을 넘기려던 리네아가 손을 멈추고, 그 장을 슬며시 덮는다.'),
+        line('linea', '리네아', '거긴 아직 비밀. 나도 잘 모르겠는 게 있어서.'),
+        hero('리네아, 널 도와줄 치유사를 찾았어. 하얀 샘에 네 자리도 비워 뒀대. 같이 가자.'),
+        line('linea', '리네아', '…나, 이제 문 앞까지밖에 못 걷는데.'),
+        hero('걷지 않아도 돼. 수레도, 배도 있어. 내가 끝까지 같이 갈게.'),
+        line('linea', '리네아', '그럼… 갈래. 가고 싶—'),
+        narrate('리네아의 집', '일지가 바닥에 떨어진다. 리네아의 어깨가 심하게 떨리고, 잿빛 반점이 손목 위로 번진다.'),
+        hero('리네아!'),
+        narrate('리네아의 집', '시온이 떨리는 손을 붙잡는다. 맞닿은 손끝에서 옅은 빛이 스쳤다. 숨 한 번 쉴 만큼 짧게.'),
+        narrate('리네아의 집', '떨림이 천천히 가라앉는다.'),
+        line('linea', '리네아', '…시온, 방금 손이 되게 따뜻했어. 아픈 게 잠깐 멈춘 것 같아.'),
+        hero('나도 모르겠어. …미렐 씨처럼 그런 힘은 없을 텐데.'),
+      ] },
+      { label: '리네아를 살피러 온 에일라와 이야기하기', need: 1, event: 'talk', npc: 'eila', lines: [
+        line('eila', '에일라', '맥이 고르구나. 손끝 빛깔도 조금 돌아왔고. …무슨 일이 있었니?'),
+        hero('손을 잡았는데, 이상한 빛이 잠깐 스쳤어요. 제가 뭘 한 건지는 모르겠어요.'),
+        line('eila', '에일라', '…기분 탓만은 아닌 것 같구나. 하지만 이걸로 나은 건 아니야. 서둘러 하얀 샘으로 가야 해.'),
+        hero('오늘이라도 떠날 수 있어요.'),
+        line('eila', '에일라', '지금 고개를 넘으면 리네아가 못 버텨. 며칠은 기운을 차려야 해. 페른도 사흘 뒤에나 돌아오고.'),
+        line('eila', '에일라', '그동안 짐을 챙기자. 너도 조금은 쉬고.'),
+      ] },
+      { label: '시온의 집 뒤 오래된 첫 우물 살펴보기', need: 1, event: 'inspect', spot: 'first-well', map: 'village-north' },
+      { label: '시온의 집 구석의 등불 상자 살펴보기', need: 1, event: 'inspect', spot: 'lantern-box', map: 'in-home', reward: { xp: 900, gold: 280 } },
+      { label: '촌장의 집의 헤르만과 이야기하기', need: 1, event: 'talk', npc: 'herman', lines: [
+        line('herman', '헤르만', '어서 오게. 하얀 샘 이야기는 에일라에게 들었네.'),
+        line('herman', '헤르만', '여비 걱정은 말게. 리네아는 온 마을이 함께 보내는 걸세.'),
+        hero('고맙습니다, 촌장님.'),
+        line('herman', '헤르만', '그리고 그 서신 말일세. 원본은 내가 지키겠네만, 베르넬이 한 자도 빠짐없이 베껴 두었어. 가서 받아 보게.'),
+      ] },
+      { label: '광장의 베르넬에게 서신 사본 받기', need: 1, event: 'talk', npc: 'vernel' },
+    ],
+    rewardXp: 1700, rewardGold: 450, rewardItems: [{ id: 'ancient-letter-copy', count: 1 }],
+    offer: [narrate('시온의 집', '오랜만에 제 침대에 눕는다. 부엌에서 그릇 씻는 소리가 들린다.')],
+    reminder: [line('serena', '세레나', '엄마는 여기 있을게. 다녀와.')],
+    // 단계: 0 세레나 · 1 리네아 · 2 에일라 · 3 첫 우물 · 4 등불 상자 · 5 헤르만 · 6 베르넬
+    remindersByStep: {
+      serena: [
+        { steps: [1, 1], lines: [line('serena', '세레나', '리네아, 누가 왔는지 봐.')] },
+        { steps: [2, 2], lines: [line('serena', '세레나', '…이제 좀 편해 보이네. 에일라 선생님 말씀부터 들어 보자.')] },
+        { steps: [3, 3], lines: [line('serena', '세레나', '리네아는 엄마가 보고 있을게. 바람 좀 쐬고 와.')] },
+        { steps: [4, 4], lines: [line('serena', '세레나', '저 구석에 등불 상자 보이지? 같이 열어 보자.')] },
+        { steps: [5, 6], lines: [line('serena', '세레나', '리네아 짐은 엄마가 마저 쌀게. 촌장님께도 인사드리고 와.')] },
+      ],
+    },
+    done: [
+      line('vernel', '베르넬', '왔구나! 약속 지켰어. 북쪽 유적 길, 드디어 뚫었어.'),
+      line('vernel', '베르넬', '이건 서신 사본이야. 한 글자도 못 읽었지만, 모양은 똑같이 옮겼어.'),
+      hero('이 표식, 유적 입구에도 있다고 하셨죠.'),
+      line('vernel', '베르넬', '응. 입구 석비랑 맞춰 보고 싶어. 근데 안쪽에서 가끔 돌 긁는 소리가 나거든. 나 혼자는 좀….'),
+      hero('페른 아저씨가 오려면 사흘 남았어요. 내일 아침에 같이 가요.'),
+      line('vernel', '베르넬', '좋아. 그럼 내일, 마을 북쪽 끝에서 보자.'),
+    ],
+  },
   // ---------------------------------------------------------------- 3장 서브 1·2 (docs/story-chapter3.md "서브 퀘스트 (2개)", story/chapterThreeSides.ts)
   {
     // 서브 1. 아린의 화분: 강 끝의 약속을 마친 뒤(시온이 리네아의 반점을 편지로 안 뒤). 작은 단락 넷:
@@ -2499,6 +2576,8 @@ export const QUESTS: QuestDef[] = [
   {
     // 1. 리네아의 첫 잉크: 떠날 채비에서 리네아를 만난 뒤(step 3 이상). 일지를 쓸 잉크와 공책을 메리나에게 받아다 준다.
     id: 'linea-ink', title: '리네아의 첫 잉크', giver: 'linea', requires: 'fern-cart', requiresStep: { quest: 'farewell', minStep: 3 }, completeOnTarget: true,
+    // 6장에서 다시 만난 리네아는 이미 일지를 채워 왔다: 받지 않았으면 재회와 함께 닫힌다.
+    closesAt: { quest: 'lantern-box', step: 1 },
     objective: { label: '잡화점의 메리나에게 잉크와 공책 받기', need: 1, event: 'talk', npc: 'merina' },
     steps: [
       { label: '잡화점의 메리나에게 잉크와 공책 받기', need: 1, event: 'talk', npc: 'merina', lines: [
