@@ -30,12 +30,11 @@ export interface ResonanceSlashPalette {
 }
 
 /**
- * 무기 승급 단계(appearanceStage: 0 / 1 / 3 / 5) + 공명 여부에 따른 검광 팔레트:
+ * 무기 승급 단계(appearanceStage: 0 / 1 / 3 / 5) + 공명 여부에 따른 검광 팔레트 (6색 완전 분리형):
  * - 0단계: 평소·공명 모두 기존 순백 궤적만 (발광 덮어씌우기 없음)
- * - 평소(공명 OFF): 각 승급 단계의 확실히 구분되는 단색 시그니처 빛
- *   · 1~2단: 에메랄드 초록 / 3~4단: 사파이어 진파랑 / 5단: 찬란한 황금
- * - 공명 ON(각성): 평소 시그니처 색에 두 번째 빛(`dualAccent`)을 섞은 화려한 2색 이중 성광
- *   · 1~2단: 초록 + 황금 / 3~4단: 진파랑 + 번개 시안 / 5단: 황금 + 성광 보라
+ * - 평소(공명 OFF · 깔끔한 단색): 1~2단 에메랄드 초록 / 3~4단 사파이어 진파랑 / 5단 백금·아이스 시안
+ * - 공명 ON(각성 · 색 자체가 확 바뀌는 2색 이중 성광):
+ *   · 1~2단: 태양 황금 + 백열 주황 / 3~4단: 루비 진홍 + 황금 심 / 5단: 성광 보라 + 황금 이중 성광
  */
 export function weaponSlashPalette(weaponRank: number, resonating: boolean): ResonanceSlashPalette {
   const st = appearanceStage(weaponRank);
@@ -56,68 +55,68 @@ export function weaponSlashPalette(weaponRank: number, resonating: boolean): Res
   }
   if (resonating) {
     if (st >= 5) {
-      // 5단 공명: 황금 시그니처 + 성광 보라(자수정) 이중 성광
+      // 5단 공명: 성광 보라(자수정) + 황금 이중 성광
       return {
         stage: 5,
         glowWrap: true,
         outer: 0x942bff,
-        outerAlpha: 0.80,
+        outerAlpha: 0.84,
         inner: 0xffd84a,
-        innerAlpha: 0.90,
+        innerAlpha: 0.92,
         core: 0xffffff,
         ink: 0x26064f,
         bladeSheath: 0xb85cff,
         spark: 0xffe478,
         dualAccent: 0xffc824,
-        widthScale: 1.36,
+        widthScale: 1.38,
       };
     }
     if (st >= 3) {
-      // 3~4단 공명: 사파이어 진파랑 + 번개 시안(아이스 블루) 2색 믹스
+      // 3~4단 공명: 루비 진홍 + 황금 심 (파랑→붉은 홍염 극강 보색 대비!)
       return {
         stage: 3,
         glowWrap: true,
-        outer: 0x1248ff,
-        outerAlpha: 0.78,
-        inner: 0x52f2ff,
-        innerAlpha: 0.88,
-        core: 0xf5feff,
-        ink: 0x05144a,
-        bladeSheath: 0x3b86ff,
-        spark: 0x7ef6ff,
-        dualAccent: 0x38e8ff,
-        widthScale: 1.26,
+        outer: 0xff1448,
+        outerAlpha: 0.82,
+        inner: 0xffcf5c,
+        innerAlpha: 0.90,
+        core: 0xfff8f2,
+        ink: 0x4d0416,
+        bladeSheath: 0xff3b6e,
+        spark: 0xffb86c,
+        dualAccent: 0xffb824,
+        widthScale: 1.28,
       };
     }
-    // 1~2단 공명: 에메랄드 초록 + 황금빛 2색 믹스
+    // 1~2단 공명: 태양 황금 + 백열 주황 (초록→태양 불꽃 완전 변신!)
     return {
       stage: 1,
       glowWrap: true,
-      outer: 0x0fd962,
-      outerAlpha: 0.76,
-      inner: 0xffe454,
-      innerAlpha: 0.86,
+      outer: 0xff6e00,
+      outerAlpha: 0.80,
+      inner: 0xffe854,
+      innerAlpha: 0.90,
       core: 0xfffff2,
-      ink: 0x053d1c,
-      bladeSheath: 0x28f07c,
+      ink: 0x4f1e00,
+      bladeSheath: 0xffa61a,
       spark: 0xffe870,
-      dualAccent: 0xffd230,
-      widthScale: 1.18,
+      dualAccent: 0xffd626,
+      widthScale: 1.20,
     };
   }
-  // 평소(공명 OFF): 1·3·5단 각각 완전히 다른 단색 시그니처 빛(초록 / 진파랑 / 황금)
+  // 평소(공명 OFF): 1·3·5단 각각 완전히 다른 깔끔한 단색(초록 / 진파랑 / 백금 시안)
   if (st >= 5) {
     return {
       stage: 5,
       glowWrap: true,
-      outer: 0xff9c00,
-      outerAlpha: 0.72,
-      inner: 0xffe478,
-      innerAlpha: 0.84,
+      outer: 0x10d8ff,
+      outerAlpha: 0.74,
+      inner: 0xb8f8ff,
+      innerAlpha: 0.86,
       core: 0xffffff,
-      ink: 0x4a2600,
-      bladeSheath: 0xffbc24,
-      spark: 0xffe682,
+      ink: 0x05334a,
+      bladeSheath: 0x4eeeff,
+      spark: 0xbef9ff,
       widthScale: 1.16,
     };
   }
@@ -126,9 +125,9 @@ export function weaponSlashPalette(weaponRank: number, resonating: boolean): Res
       stage: 3,
       glowWrap: true,
       outer: 0x1a5cff,
-      outerAlpha: 0.70,
+      outerAlpha: 0.72,
       inner: 0x80b6ff,
-      innerAlpha: 0.82,
+      innerAlpha: 0.84,
       core: 0xf4f9ff,
       ink: 0x06194d,
       bladeSheath: 0x4488ff,
@@ -140,9 +139,9 @@ export function weaponSlashPalette(weaponRank: number, resonating: boolean): Res
     stage: 1,
     glowWrap: true,
     outer: 0x12d95e,
-    outerAlpha: 0.68,
+    outerAlpha: 0.70,
     inner: 0x88ffad,
-    innerAlpha: 0.80,
+    innerAlpha: 0.82,
     core: 0xf2fff6,
     ink: 0x053d1b,
     bladeSheath: 0x32f078,

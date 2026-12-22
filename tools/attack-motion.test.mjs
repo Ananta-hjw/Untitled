@@ -92,10 +92,11 @@ test('정면 콤보(1타 내려베기 → 2타 백핸드 역횡베기 → 3타 �
   const hit2 = frontSix(2)[3], follow2 = frontSix(2)[4];
   assert.ok(hit2.blade.tip.x < hit2.blade.base.x - 80, '정면 2타는 왼쪽으로 역횡베기');
   assert.ok(follow2.blade.tip.x < follow2.blade.base.x - 80, '정면 2타 잔심도 왼쪽으로 넓게 뻗는다');
-  // 3타 회전 대베기(3·4번)는 오른쪽으로 크게 감아 돌며 마무리
-  const hit3 = frontSix(3)[3], follow3 = frontSix(3)[4];
-  assert.ok(hit3.blade.tip.x > hit3.blade.base.x + 80, '정면 3타 회전 피크는 넓게 휘두른다');
-  assert.ok(follow3.blade.tip.x > follow3.blade.base.x + 80, '정면 3타 회전 잔심');
+  // 3타 양손 전방 강베기: 2번 상단 준비 → 3·4번 정면 아래-오른쪽으로 묵직하게 베어 내림
+  const windup3 = frontSix(3)[2], hit3 = frontSix(3)[3], follow3 = frontSix(3)[4];
+  assert.ok(windup3.blade.tip.y < windup3.blade.base.y - 50, '정면 3타 준비는 검을 머리 위로 높이 든다');
+  assert.ok(hit3.blade.tip.x > hit3.blade.base.x + 35 && hit3.blade.tip.y > hit3.blade.base.y + 40, '정면 3타 피크는 정면 아래-오른쪽으로 강하게 베어 내린다');
+  assert.ok(follow3.blade.tip.x > follow3.blade.base.x + 30 && follow3.blade.tip.y > follow3.blade.base.y + 45, '정면 3타 잔심도 양손으로 정면 아래-오른쪽을 유지한다');
 });
 
 test('위쪽 콤보는 다음 공격 입력 전에 복귀 자세(5번)에 도달하고 타격 시각을 옆과 공유한다', () => {

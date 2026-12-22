@@ -5549,32 +5549,27 @@ export class GameScene extends Phaser.Scene {
     const faceAngle = Math.atan2(lookVec.y * VERTICAL_SPEED_RATIO, lookVec.x);
     const halfSector = ((BLOCK.guardAngleDeg / 2) * Math.PI) / 180;
 
-    // ① 일반 막기 전방 130°(±65°) 직관 방어 호 — 정밀 패링(청백 수축 게이지) vs 불완전 막기(주황 약화)
+    // ① 일반 막기 전방 130°(±65°) 나인솔즈식 간결 방어 호 — UI 장판 채움 없이 선명한 청옥·백색 호로 직관화
     if (this.guard.blocking && !deflectPose) {
       if (inPerfect) {
         const remain = Math.max(0, 1 - elapsed / perfectWindow);
-        const r = 64 + (1 - remain) * 6;
-        // 전방 방어 부채꼴 은은한 채움 + 외곽 시안 오라 + 정밀 잔여 시간 백색 호
-        shield.fillStyle(0x7ee8ff, 0.14 * (0.65 + 0.35 * remain)).beginPath();
-        shield.moveTo(cx, cy);
-        shield.arc(cx, cy, r, faceAngle - halfSector, faceAngle + halfSector, false);
-        shield.closePath();
-        shield.fillPath();
-
-        shield.lineStyle(11, 0x3ec8ff, 0.34 * pulse).beginPath();
+        const r = 68 + (1 - remain) * 5;
+        shield.lineStyle(8, 0x38e4ff, 0.28 * pulse).beginPath();
         shield.arc(cx, cy, r, faceAngle - halfSector, faceAngle + halfSector, false);
         shield.strokePath();
 
-        // 정밀 패링 남은 시간(170ms → 0ms)만큼 양 끝에서 안쪽으로 조여지는 순백 타이밍 호
-        const liveHalf = Math.max(0.14, halfSector * remain);
-        shield.lineStyle(4.2, 0xf2fdff, 0.96).beginPath();
+        // 정밀 패링 남은 시간(170ms → 0ms)만큼 양 끝에서 안쪽으로 조여지는 쨍한 순백 타이밍 호
+        const liveHalf = Math.max(0.16, halfSector * remain);
+        shield.lineStyle(3.6, 0xf6feff, 0.98).beginPath();
         shield.arc(cx, cy, r + 1, faceAngle - liveHalf, faceAngle + liveHalf, false);
         shield.strokePath();
 
-        // 전방 중앙 정점 다이아몬드(방어 중심선 표시)
+        // 전방 정점 날카로운 다이아몬드(방어 중심선)
         const px = cx + Math.cos(faceAngle) * (r + 3);
         const py = cy + Math.sin(faceAngle) * (r + 3);
-        shield.fillStyle(0xffffff, 0.95).fillCircle(px, py, 3.8);
+        shield.fillStyle(0xffffff, 0.98).beginPath()
+          .moveTo(px, py - 5).lineTo(px + 4, py).lineTo(px, py + 5).lineTo(px - 4, py)
+          .closePath().fillPath();
       } else {
         // 불완전 막기(171~300ms): 호박-주황색으로 즉시 전환되어 정밀 구간 종료를 명확히 알린다.
         const impSpan = Math.max(1, BLOCK.windowMs - perfectWindow);

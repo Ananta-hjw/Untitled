@@ -52,9 +52,9 @@ export interface PracticeMenuOptions {
 const DEBUG_WEAPON_RANKS = [0, 1, 2, 3, 4, 5] as const;
 
 function debugWeaponRankDescription(rank: number): string {
-  if (rank >= 5) return `현재 ${rank}단 · 평소 황금 → 공명 황금+성광 보라`;
-  if (rank >= 3) return `현재 ${rank}단 · 평소 사파이어 진파랑 → 공명 진파랑+번개 시안`;
-  if (rank >= 1) return `현재 ${rank}단 · 평소 에메랄드 초록 → 공명 초록+황금`;
+  if (rank >= 5) return `현재 ${rank}단 · 평소 백금 시안 → 공명 성광 보라+황금`;
+  if (rank >= 3) return `현재 ${rank}단 · 평소 사파이어 파랑 → 공명 루비 진홍+황금`;
+  if (rank >= 1) return `현재 ${rank}단 · 평소 에메랄드 초록 → 공명 태양 황금+주황`;
   return '현재 0단 · 평소·공명 모두 순백 궤적만';
 }
 

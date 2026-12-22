@@ -372,13 +372,12 @@ export class Character extends Phaser.GameObjects.Container {
   }
 
   /**
-   * 맞은 순간 밝게 빛난다. 색을 덮어쓰지(FILL) 않고 더해서(ADD) 눈·윤곽 같은 그림이 그대로 보인다.
-   * (FILL은 히트 스톱 동안 몸 전체가 하얀 덩어리로 보였다.)
+   * 맞은 순간 나인솔즈처럼 짧고 강렬하게 백색 섬광이 번쩍인다(ADD 블렌드로 윤곽은 유지).
    */
   flash(color = 0xffffff): void {
-    this.sprite.setTint(color === 0xffffff ? 0x5a5a5a : color).setTintMode(Phaser.TintModes.ADD);
+    this.sprite.setTint(color === 0xffffff ? 0xb8b8b8 : color).setTintMode(Phaser.TintModes.ADD);
     this.flashTimer?.remove();
-    this.flashTimer = this.scene.time.delayedCall(90, () => {
+    this.flashTimer = this.scene.time.delayedCall(68, () => {
       this.sprite.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
     });
   }
