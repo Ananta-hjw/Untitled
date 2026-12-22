@@ -7987,9 +7987,9 @@ test('전투·모션 버그 회귀: 민첩 확률 회피 삭제·play 가드 초
 
     p.revive(1500, 1300); p.invulnerableUntil = 0; s.now = 5000; s.parryReadyAt = 0;
     s.blockButton.pressed = true; s.updatePlayer(s.now, 0);
-    // 겹침 판정(BLOCK.overlapGuard, 64px) 밖의 등 뒤
-    e.character.revive(1430, 1300);
-    s.onEnemyStrike(e, { fromX: 1430, fromY: 1300, toX: p.x, toY: p.y, radiusX: 80, radiusY: 60, dx: 1, dy: 0, melee: true });
+    // 겹침 판정(BLOCK.overlapGuard, 64px) 안이어도 등 뒤
+    e.character.revive(1440, 1300);
+    s.onEnemyStrike(e, { fromX: 1440, fromY: 1300, toX: p.x, toY: p.y, radiusX: 80, radiusY: 60, dx: 1, dy: 0, melee: true });
     s.updatePlayer(s.now + 16, 0.016);
     const guardClearedAfterRearHit = !s.blocking && s.parryUntil === 0 && !h.isGuarding;
 

@@ -65,7 +65,7 @@ export interface StrikeInput {
 export interface StrikeGuard {
   parryKind: HitParryKind;
   ranged: boolean;
-  /** 몸이 겹쳐 정면에서 온 것으로 친 근접·부채꼴 공격. */
+  /** 몸이 겹쳐 정면에서 온 것으로 친 근접·부채꼴 공격(등 뒤에 선 적은 아니다). */
   overlapping: boolean;
   /** 주인공에서 공격이 온 쪽으로의 벡터. */
   fromX: number;
@@ -92,6 +92,20 @@ export type StrikeOutcome =
   | { kind: 'guard'; guard: StrikeGuard }
   | { kind: 'hit' };
 
+/** (dx, dy)가 바닥 타원 안인지. */
+const insideEllipse = (dx: number, dy: number, radius: { x: number; y: number }): boolean =>
+  (dx / radius.x) ** 2 + (dy / radius.y) ** 2 <= 1;
+
+/**
+ * 몸이 겹칠 만큼 가까운 근접·부채꼴 공격은 조준 방향이 흔들리므로 정면에서 온 것으로 친다(BLOCK.overlapGuard).
+ * 등 뒤(막기 부채꼴의 정반대 부채꼴)에 선 적은 빼되, 스쳐 지나가는 돌진과 앞뒤를 가릴 수 없게 포개진 몸은 그대로 정면이다.
+ */
+function overlapsFront(enemy: StrikeEnemy, hero: Pick<StrikeHero, 'x' | 'y' | 'dir'>): boolean {
+  const dx = enemy.x - hero.x, dy = enemy.y - hero.y;
+  if (!insideEllipse(dx, dy, BLOCK.overlapGuard)) return false;
+  return enemy.charging || insideEllipse(dx, dy, BLOCK.overlapCore) || !isAttackInGuardDirection(hero.dir, -dx, -dy);
+}
+
 /** 공격이 들어온 방향과 막기 부채꼴 판정, 밀어낼 방향. */
 export function strikeGuard(hit: EnemyHit | undefined, enemy: StrikeEnemy, hero: Pick<StrikeHero, 'x' | 'y' | 'dir'>): StrikeGuard {
   const sourceX = hit ? hero.x - hit.dx : enemy.x;
@@ -99,10 +113,8 @@ export function strikeGuard(hit: EnemyHit | undefined, enemy: StrikeEnemy, hero:
   const awayY = Math.sign(hero.y - enemy.y) * 0.25;
   const enemyPushX = Math.sign(enemy.x - hero.x) || -awayX;
   const enemyPushY = Math.sign(enemy.y - hero.y) * 0.25;
-  // 몸이 겹칠 만큼 가까운 근접·부채꼴 공격은 조준 방향이 흔들리므로 정면에서 온 것으로 친다(BLOCK.overlapGuard).
   const parryKind = hitParryKind(hit);
-  const overlapping = parryKind !== 'projectile'
-    && ((enemy.x - hero.x) / BLOCK.overlapGuard.x) ** 2 + ((enemy.y - hero.y) / BLOCK.overlapGuard.y) ** 2 <= 1;
+  const overlapping = parryKind !== 'projectile' && overlapsFront(enemy, hero);
   const front = attackVector(hero.dir);
   const fromX = overlapping ? front.x : hit ? -hit.dx : enemy.x - hero.x;
   const fromY = overlapping ? front.y : hit ? -hit.dy : enemy.y - hero.y;

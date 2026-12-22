@@ -91,6 +91,19 @@ test('몸이 겹칠 만큼 붙은 근접 공격은 정면에서 온 것으로 �
   assert.equal(projectile.kind, 'hit');
 });
 
+test('몸이 닿을 만큼 붙어도 등 뒤에 선 적의 공격은 막지 못하고, 옆과 스쳐 지나가는 돌진은 막는다', () => {
+  const block = { blocking: true, parryStartedAt: NOW };
+  const spots = { right: [-60, 0], left: [60, 0], up: [0, 40], down: [0, -40] };
+  for (const [dir, [x, y]] of Object.entries(spots)) {
+    assert.equal(outcome({ h: { ...block, dir }, e: { x, y } }).kind, 'hit', `${dir}: 정밀 막기`);
+    assert.equal(outcome({ h: { unboundUntil: NOW + 1, dir }, e: { x, y } }).kind, 'hit', `${dir}: 차지 패링`);
+    assert.equal(outcome({ h: { ...block, dir }, e: { x, y, charging: true } }).kind, 'perfect-parry', `${dir}: 돌진`);
+  }
+  // 바로 옆에 붙어 조준이 위아래로 흔들린 적은 그대로 정면으로 친다.
+  assert.equal(outcome({ h: block, e: { x: 0, y: -40 } }).kind, 'perfect-parry');
+  assert.equal(outcome({ h: block, e: { x: -10, y: -45 } }).kind, 'perfect-parry');
+});
+
 test('정밀 패링한 투사체는 되돌려 보내고, 부채꼴 가루는 받아치기만 한다', () => {
   const reflect = outcome({ h: { blocking: true, parryStartedAt: NOW }, e: { x: 600 }, hit: shot(600, 0) });
   assert.equal(reflect.kind, 'perfect-parry');
