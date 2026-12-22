@@ -9,8 +9,6 @@ import type { Blade } from '../combat/blade';
 import data from '../assets/hero/academy/frames.json';
 import deathData from '../assets/hero/academy/death/frames.json';
 import deathSheet from '../assets/hero/academy/death/collapse.webp?url';
-import guardData from '../assets/hero/academy/guard/frames.json';
-import guardSheet from '../assets/hero/academy/guard/bodies.webp?url';
 import guardBakedData from '../assets/hero/academy/guard/guard-baked-frames.json';
 import guardBakedSheet from '../assets/hero/academy/guard/guard-baked.webp?url';
 import parryDeflectData from '../assets/hero/academy/parry/frames.json';
@@ -48,7 +46,7 @@ import weaponSheet from '../assets/hero/weapons/weapons.webp?url';
 import perspectiveAtlas from '../assets/hero/weapons/perspective_atlas.json';
 import perspectiveSheet from '../assets/hero/weapons/perspective.png?url';
 import { weaponId, weaponLengthScale, weaponPose, type WeaponId } from './weaponPose';
-import { ACTION_DURATION, attackFacingFor, cardinalPoseFacing, guardFrame, heroFrame, movementFacing, parryDeflectFrame, runFrame, type AttackFacing, type Facing, type HeroAction } from './heroFrames';
+import { ACTION_DURATION, attackFacingFor, cardinalPoseFacing, heroFrame, movementFacing, parryDeflectFrame, runFrame, type AttackFacing, type Facing, type HeroAction } from './heroFrames';
 
 export const HERO_SPRITE_HEIGHT = data.height;
 interface CoverFrame { name: string; x: number; y: number; w: number; h: number }
@@ -71,7 +69,6 @@ interface SpriteFrame {
 const FRAMES = new Map<string, SpriteFrame>([
   ...data.frames.filter(f => f.texture !== 'hero-academy-attack-down' && f.texture !== 'hero-academy-attack-up'),
   ...deathData.frames,
-  ...guardData.frames,
   ...parryDeflectData.frames,
   ...runData.frames,
   ...dodgeData.frames,
@@ -87,9 +84,8 @@ const FRAMES = new Map<string, SpriteFrame>([
   ...guardBakedData.frames.map(frame => ({ ...frame, bodyScale: 0.96 })),
 ].map((f) => [f.name, f]));
 
-const GUARD_COVERS = (guardData as { covers?: Array<CoverFrame & { texture: string }> }).covers ?? [];
 const BASE_PALETTE_SHEETS = new Set([
-  'hero-academy-guard', 'hero-academy-parry-deflect', 'hero-academy-dodge-cardinal', 'hero-academy-combat',
+  'hero-academy-parry-deflect', 'hero-academy-dodge-cardinal', 'hero-academy-combat',
 ]);
 const WEAPON_META = new Map(weaponAtlas.frames.map(entry => [entry.name, entry]));
 const PERSPECTIVE_META = new Map(perspectiveAtlas.frames.map(entry => [entry.name, entry]));
@@ -99,7 +95,6 @@ for (const frame of FRAMES.values()) {
   list.push(frame);
   ARMOR_FRAMES.set(frame.texture, list);
 }
-for (const cover of GUARD_COVERS) ARMOR_FRAMES.get(cover.texture)?.push({ ...cover, detail: true });
 for (const frame of FRAMES.values()) {
   const cover = frame.gripCover;
   if (cover) ARMOR_FRAMES.get(frame.texture)?.push({ ...cover, x: cover.atlasX, y: cover.atlasY, detail: true });
@@ -135,7 +130,6 @@ export function preloadHeroSprite(scene: Phaser.Scene): void {
   if (!scene.textures.exists('hero-academy-walk')) scene.load.image('hero-academy-walk', walkSheet);
   if (!scene.textures.exists('hero-academy-combat')) scene.load.image('hero-academy-combat', combatSheet);
   if (!scene.textures.exists('hero-academy-diagonal')) scene.load.image('hero-academy-diagonal', diagonalSheet);
-  if (!scene.textures.exists('hero-academy-guard')) scene.load.image('hero-academy-guard', guardSheet);
   if (!scene.textures.exists('hero-academy-guard-baked')) scene.load.image('hero-academy-guard-baked', guardBakedSheet);
   if (!scene.textures.exists('hero-academy-parry-deflect')) scene.load.image('hero-academy-parry-deflect', parryDeflectSheet);
   if (!scene.textures.exists('hero-academy-run')) scene.load.image('hero-academy-run', runSheet);
@@ -183,10 +177,10 @@ export class HeroSprite extends Phaser.GameObjects.Container {
 
   constructor(scene: Phaser.Scene) {
     super(scene, 0, 0);
-    for (const f of [...FRAMES.values(), ...GUARD_COVERS]) {
+    for (const f of FRAMES.values()) {
       const texture = scene.textures.get(f.texture);
       if (!texture.has(f.name)) texture.add(f.name, 0, f.x, f.y, f.w, f.h);
-      const cover = FRAMES.get(f.name)?.gripCover;
+      const cover = f.gripCover;
       if (cover && !texture.has(cover.name)) texture.add(cover.name, 0, cover.atlasX, cover.atlasY, cover.w, cover.h);
     }
     const weapons = scene.textures.get('hero-weapons');
@@ -198,7 +192,7 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     this.weaponBack = scene.add.image(0, 0, 'hero-weapons', 'wooden-sword-grip');
     this.weaponFront = scene.add.image(0, 0, 'hero-weapons', 'wooden-sword-blade');
     this.image = scene.add.image(0, 0, 'hero-academy-walk', 'walk-0');
-    this.supportHand = scene.add.image(0, 0, 'hero-academy-guard', 'guard-side-grip-cover').setVisible(false);
+    this.supportHand = scene.add.image(0, 0, 'hero-academy-walk', 'walk-0').setVisible(false);
     this.add(this.parts);
     this.prebakeArmorTextures();
     this.applyFrame();

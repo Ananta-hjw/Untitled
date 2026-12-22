@@ -971,13 +971,21 @@ export class ImpactEffects {
     this.spawn(TEX.flash, now, { x, y, life: 150, scale0: 0.42, scale1: 1.65, alpha0: 0.88, tint: 0xffffff, depthOverride: popDepth });
   }
 
-  /** 공명 각성 시전 폭발: 2중 금빛 충격파 고리 + 방사형 잔광 + 상승 불티 */
-  resonanceBurst(x: number, y: number, now: number): void {
+  /** 공명 각성 시전 폭발: 무기 승급 단계 색의 2중 충격파 고리 + 방사형 잔광 + 상승 불티 */
+  resonanceBurst(
+    x: number,
+    y: number,
+    now: number,
+    palette?: { primary: number; secondary: number; bright: number },
+  ): void {
+    const primary = palette?.primary ?? 0xffe478;
+    const secondary = palette?.secondary ?? 0xffd552;
+    const bright = palette?.bright ?? 0xfff3b2;
     const popDepth = DEPTH_UI - 1;
-    this.spawn(TEX.ring, now, { x, y, life: 340, scale0: 0.3, scale1: 2.85, alpha0: 0.95, tint: 0xffe478, flat: 0.46, depthOffset: -1 });
+    this.spawn(TEX.ring, now, { x, y, life: 340, scale0: 0.3, scale1: 2.85, alpha0: 0.95, tint: primary, flat: 0.46, depthOffset: -1 });
     this.spawn(TEX.ring, now, { x, y: y - 55, life: 260, scale0: 0.25, scale1: 2.25, alpha0: 0.9, tint: 0xffffff, depthOverride: popDepth });
-    this.spawn(TEX.flash, now, { x, y: y - 65, life: 210, scale0: 0.45, scale1: 1.9, alpha0: 0.88, tint: 0xffe27a, depthOverride: popDepth });
-    this.spawn(TEX.star, now, { x, y: y - 70, life: 280, scale0: 1.65, scale1: 0.4, alpha0: 0.96, tint: 0xfff3b2, rotation: 0, spin: 0.45, depthOverride: popDepth });
+    this.spawn(TEX.flash, now, { x, y: y - 65, life: 210, scale0: 0.45, scale1: 1.9, alpha0: 0.88, tint: primary, depthOverride: popDepth });
+    this.spawn(TEX.star, now, { x, y: y - 70, life: 280, scale0: 1.65, scale1: 0.4, alpha0: 0.96, tint: bright, rotation: 0, spin: 0.45, depthOverride: popDepth });
     for (let i = 0; i < 16; i++) {
       const a = (i / 16) * Math.PI * 2 + (Math.random() - 0.5) * 0.2;
       const sp = 240 + Math.random() * 260;
@@ -990,7 +998,7 @@ export class ImpactEffects {
         scale0: 0.44 + Math.random() * 0.26,
         scale1: 0.06,
         alpha0: 0.9,
-        tint: i % 2 === 0 ? 0xffffff : 0xffd552,
+        tint: i % 2 === 0 ? 0xffffff : secondary,
         drag: 3.4,
         depthOffset: 412,
       });
@@ -998,8 +1006,15 @@ export class ImpactEffects {
     this.dust(x, y, 10, now, 85);
   }
 
-  /** 공명 유지 중 시온 주변에서 부드럽게 피어오르는 금빛 불티 */
-  resonanceEmber(x: number, y: number, now: number): void {
+  /** 공명 유지 중 시온 주변에서 부드럽게 피어오르는 공명 불티(무기 승급 단계 색 연동) */
+  resonanceEmber(
+    x: number,
+    y: number,
+    now: number,
+    palette?: { primary: number; bright: number },
+  ): void {
+    const primary = palette?.primary ?? 0xffd24c;
+    const bright = palette?.bright ?? 0xfff8d2;
     const ox = (Math.random() - 0.5) * 58;
     const oy = (Math.random() - 0.5) * 20;
     this.spawn(TEX.orb, now, {
@@ -1011,7 +1026,7 @@ export class ImpactEffects {
       scale0: 0.26 + Math.random() * 0.2,
       scale1: 0.04,
       alpha0: 0.72,
-      tint: Math.random() < 0.35 ? 0xfff8d2 : 0xffd24c,
+      tint: Math.random() < 0.35 ? bright : primary,
       drag: 1.4,
       depthOffset: 24,
     });
@@ -1534,8 +1549,9 @@ export class ImpactEffects {
       }
       const left = Math.min(1, Math.max(0, (pool.until - now) / 600));
       const pulse = 1 + 0.03 * Math.sin(now / 130 + i);
-      const scaleX = ((pool.rx * 2.15) / 384) * pulse;
-      const scaleY = ((pool.ry * 2.15) / 384) * pulse;
+      // 384×384 셀 안 외곽 금빛 결계 고리 지름(300px)을 실제 피해 반경(pool.rx·ry)과 1:1 일치시킨다(2 × 384 / 300 = 2.56).
+      const scaleX = ((pool.rx * 2.56) / 384) * pulse;
+      const scaleY = ((pool.ry * 2.56) / 384) * pulse;
       wrap.setPosition(pool.x, pool.y).setScale(scaleX, scaleY).setVisible(true);
       img.setRotation((now / 1600) + i * 1.1).setAlpha(0.92 * left);
     }

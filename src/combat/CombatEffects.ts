@@ -709,16 +709,36 @@ export class CombatEffects {
         effect.inkGraphic.clear().setActive(false).setVisible(false);
         effect.graphic.clear().setActive(false).setVisible(false);
       } else {
-        if (effect.stage !== 2 && effect.origin && effect.direction && time > effect.activeUntil) {
+        if (effect.origin && effect.direction && time > effect.activeUntil) {
           const age = Math.max(0, time - effect.startedAt);
           const totalLife = Math.max(100, (effect.activeUntil - effect.startedAt) + ATTACK_FADE_MS);
-          effect.inkGraphic.clear();
-          effect.graphic.clear();
           const resPalette = effect.resonating ? resonanceSlashPalette(effect.weaponRank) : undefined;
-          this.renderMistArc(
-            effect.inkGraphic, effect.graphic, effect.origin, effect.direction, effect.stage, effect.style, effect.weapon,
-            age, totalLife, effect.absorbTier, effect.absorbColor, resPalette,
-          );
+          if (effect.stage === 2 && effect.style === 'counter') {
+            const last = effect.samples[effect.samples.length - 1];
+            if (last) {
+              effect.inkGraphic.clear();
+              effect.graphic.clear();
+              const beam = beamAlong(last, effect.origin, effect.direction, VERTICAL_SPEED_RATIO);
+              this.renderThrust(
+                effect.inkGraphic, effect.graphic, beam, effect.thrustReach, effect.style, effect.weapon,
+                age, effect.absorbTier, effect.absorbColor, resPalette,
+              );
+            }
+          } else {
+            effect.inkGraphic.clear();
+            effect.graphic.clear();
+            if (effect.stage === 2) {
+              this.renderSpinCleave(
+                effect.inkGraphic, effect.graphic, effect.origin, effect.direction, effect.style, effect.weapon,
+                age, totalLife, effect.absorbTier, effect.absorbColor, resPalette,
+              );
+            } else {
+              this.renderMistArc(
+                effect.inkGraphic, effect.graphic, effect.origin, effect.direction, effect.stage, effect.style, effect.weapon,
+                age, totalLife, effect.absorbTier, effect.absorbColor, resPalette,
+              );
+            }
+          }
         }
         effect.inkGraphic.setAlpha(alpha);
         effect.graphic.setAlpha(alpha);
