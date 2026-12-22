@@ -36,6 +36,8 @@ export interface AbsorbHost {
   readonly hero: { readonly x: number; readonly y: number; readonly alive: boolean };
   /** 주인공 그림의 칼날 (주인공 그림이 아니면 undefined: 표시를 그리지 않는다) */
   blade(): { base: Point; tip: Point } | undefined;
+  /** 공명 1·3·5단계 칼빛 덮어씌우기가 켜져 있을 때는 흡수 칼날 광선을 숨겨 색이 섞이지 않게 한다. */
+  suppressBladeGlow?: () => boolean;
   /** 지금 칼질에 실린 힘 (칼질 중이 아니면 undefined) */
   swing(): AbsorbState | undefined;
   readonly enemies: readonly Enemy[];
@@ -278,10 +280,10 @@ export class AbsorbSystem {
       glow.setDepth(hero.y + 6);
       const full = held.tier >= ABSORB.maxTier;
       const auraColor = full ? 0xffe45e : look.color;
-      // 칼을 뽑은 동안(공격·막기)은 칼날이 빛난다.
-      if (Math.hypot(blade.tip.x - blade.base.x, blade.tip.y - blade.base.y) > 10) {
-        glow.lineStyle(10 + Math.min(16, held.tier * 2.4), auraColor, (full ? 0.34 : 0.22) * pulse).lineBetween(blade.base.x, blade.base.y, blade.tip.x, blade.tip.y);
-        glow.lineStyle(3 + Math.min(4, held.tier * 0.6), auraColor, full ? 0.96 : 0.85).lineBetween(blade.base.x, blade.base.y, blade.tip.x, blade.tip.y);
+      // 칼을 뽑은 동안(공격·막기)은 칼날이 빛난다(단, 공명 1·3·5단계 칼빛이 켜져 있으면 공명 빛을 우선한다).
+      if (!host.suppressBladeGlow?.() && Math.hypot(blade.tip.x - blade.base.x, blade.tip.y - blade.base.y) > 10) {
+        glow.lineStyle(8 + Math.min(12, held.tier * 1.8), auraColor, (full ? 0.30 : 0.16) * pulse).lineBetween(blade.base.x, blade.base.y, blade.tip.x, blade.tip.y);
+        glow.lineStyle(2.5 + Math.min(3, held.tier * 0.45), auraColor, full ? 0.90 : 0.68).lineBetween(blade.base.x, blade.base.y, blade.tip.x, blade.tip.y);
       }
       const ring = 1 + 0.06 * Math.sin(time / (full ? 70 : 120));
       // 7단 발도 준비 시 황금 전격 고리가 강하게 맥동한다.

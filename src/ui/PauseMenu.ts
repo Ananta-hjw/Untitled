@@ -52,10 +52,10 @@ export interface PracticeMenuOptions {
 const DEBUG_WEAPON_RANKS = [0, 1, 2, 3, 4, 5] as const;
 
 function debugWeaponRankDescription(rank: number): string {
-  if (rank >= 5) return `현재 ${rank}단 · 공명 5단계 창청+황금 이중 성광`;
-  if (rank >= 3) return `현재 ${rank}단 · 공명 3단계 태양 황금빛`;
-  if (rank >= 1) return `현재 ${rank}단 · 공명 1단계 비취 청옥빛`;
-  return '현재 0단 · 공명 흰색 궤적만 (발광 없음)';
+  if (rank >= 5) return `현재 ${rank}단 · 평소 황금 백금 → 공명 성광 보라+시안`;
+  if (rank >= 3) return `현재 ${rank}단 · 평소 코발트 창청 → 공명 홍염 주홍`;
+  if (rank >= 1) return `현재 ${rank}단 · 평소 비취 청옥 → 공명 태양 주황`;
+  return '현재 0단 · 평소·공명 모두 순백 궤적만';
 }
 
 interface OptionRow {

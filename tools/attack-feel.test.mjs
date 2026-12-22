@@ -10,6 +10,7 @@ import {
   isHitComboActive,
   nextHitCombo,
   resonanceSlashPalette,
+  weaponSlashPalette,
 } from '../src/combat/attackFeel.ts';
 import { canMoveCancelAttack } from '../src/entities/attackTiming.ts';
 import { PLAYER } from '../src/config.ts';
@@ -116,4 +117,18 @@ test('공명 검광은 무기 승급 단계(0·1·3·5)에 따라 0단계 순백
   assert.notEqual(s1.outer, s3.outer);
   assert.notEqual(s3.outer, s5.outer);
   assert.ok(s0.widthScale < s1.widthScale && s1.widthScale < s3.widthScale && s3.widthScale < s5.widthScale);
+
+  // 조합 B: 평소(공명 OFF)에도 1·3·5단 고유 빛이 켜지고, 공명 ON 시 보색 각성 색으로 변신한다.
+  const n0 = weaponSlashPalette(0, false);
+  const n1 = weaponSlashPalette(1, false);
+  const n3 = weaponSlashPalette(3, false);
+  const n5 = weaponSlashPalette(5, false);
+  assert.equal(n0.glowWrap, false, '0단계 평소도 순백 궤적만');
+  assert.equal(n1.glowWrap, true);
+  assert.equal(n3.glowWrap, true);
+  assert.equal(n5.glowWrap, true);
+  assert.notEqual(n1.outer, s1.outer, '1단 평소(비취)와 공명(주황)은 다른 색');
+  assert.notEqual(n3.outer, s3.outer, '3단 평소(창청)와 공명(홍염)은 다른 색');
+  assert.notEqual(n5.outer, s5.outer, '5단 평소(황금)와 공명(성광 보라+시안)은 다른 색');
+  assert.ok(n1.widthScale < s1.widthScale && n3.widthScale < s3.widthScale && n5.widthScale < s5.widthScale);
 });

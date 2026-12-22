@@ -30,73 +30,127 @@ export interface ResonanceSlashPalette {
 }
 
 /**
- * 무기 승급 단계(appearanceStage: 0 / 1 / 3 / 5)에 따른 공명 검광 팔레트(1안):
- * - 0단계: 기존 흰색·백은 궤적만 (발광 덮어씌우기 없음)
- * - 1단계(1~2승급): 비취·청옥빛 (나인솔즈 옥빛 감성)
- * - 3단계(3~4승급): 태양 황금빛 (공명 광석 개화)
- * - 5단계(5승급+): 백금·창청 + 황금 이중 성광
+ * 무기 승급 단계(appearanceStage: 0 / 1 / 3 / 5) + 공명 여부에 따른 검광 팔레트 (조합 B · 보색 대비 초신성형):
+ * - 0단계: 평소·공명 모두 기존 순백 궤적만 (발광 덮어씌우기 없음)
+ * - 1단계(1~2승급): 평소 민트·비취 청옥 → 공명 ON 태양 주황·금빛 각성
+ * - 3단계(3~4승급): 평소 코발트 창청(파랑) → 공명 ON 홍염 주홍·금빛 보색 각성
+ * - 5단계(5승급+): 평소 찬란한 황금·백금 → 공명 ON 성광 자수정(보라) + 청백(시안) 이중 성광
  */
-export function resonanceSlashPalette(weaponRank: number): ResonanceSlashPalette {
+export function weaponSlashPalette(weaponRank: number, resonating: boolean): ResonanceSlashPalette {
   const st = appearanceStage(weaponRank);
+  if (st <= 0) {
+    return {
+      stage: 0,
+      glowWrap: false,
+      outer: 0x9ab4cc,
+      outerAlpha: 0.36,
+      inner: 0xe6f2ff,
+      innerAlpha: 0.72,
+      core: 0xffffff,
+      ink: 0x0c1424,
+      bladeSheath: 0xffffff,
+      spark: 0xeaf4ff,
+      widthScale: 0.98,
+    };
+  }
+  if (resonating) {
+    if (st >= 5) {
+      return {
+        stage: 5,
+        glowWrap: true,
+        outer: 0x8f3dff,
+        outerAlpha: 0.78,
+        inner: 0x7ef2ff,
+        innerAlpha: 0.88,
+        core: 0xffffff,
+        ink: 0x24074d,
+        bladeSheath: 0xb46eff,
+        spark: 0x98f6ff,
+        dualAccent: 0x5ce8ff,
+        widthScale: 1.38,
+      };
+    }
+    if (st >= 3) {
+      return {
+        stage: 3,
+        glowWrap: true,
+        outer: 0xff331f,
+        outerAlpha: 0.76,
+        inner: 0xffcf70,
+        innerAlpha: 0.86,
+        core: 0xfffce8,
+        ink: 0x4a0b06,
+        bladeSheath: 0xff6238,
+        spark: 0xff945e,
+        dualAccent: 0xffc84a,
+        widthScale: 1.28,
+      };
+    }
+    return {
+      stage: 1,
+      glowWrap: true,
+      outer: 0xff7b00,
+      outerAlpha: 0.74,
+      inner: 0xffe27a,
+      innerAlpha: 0.84,
+      core: 0xfffef0,
+      ink: 0x4f1e00,
+      bladeSheath: 0xffa61a,
+      spark: 0xffcf5c,
+      dualAccent: 0xffd24c,
+      widthScale: 1.20,
+    };
+  }
+  // 평소(공명 OFF): 1·3·5단계 고유 빛을 산뜻하고 선명하게 유지
   if (st >= 5) {
     return {
       stage: 5,
       glowWrap: true,
-      outer: 0x3fa8ff,
-      outerAlpha: 0.72,
-      inner: 0xffe885,
-      innerAlpha: 0.94,
+      outer: 0xf59e00,
+      outerAlpha: 0.68,
+      inner: 0xfff0a0,
+      innerAlpha: 0.82,
       core: 0xffffff,
-      ink: 0x081326,
-      bladeSheath: 0x76d6ff,
-      spark: 0xb8f2ff,
+      ink: 0x472600,
+      bladeSheath: 0xffc42e,
+      spark: 0xffe680,
       dualAccent: 0xffe885,
-      widthScale: 1.32,
+      widthScale: 1.16,
     };
   }
   if (st >= 3) {
     return {
       stage: 3,
       glowWrap: true,
-      outer: 0xffa818,
-      outerAlpha: 0.68,
-      inner: 0xfff099,
-      innerAlpha: 0.92,
-      core: 0xffffff,
-      ink: 0x221404,
-      bladeSheath: 0xffbe2e,
-      spark: 0xffe478,
-      widthScale: 1.24,
-    };
-  }
-  if (st >= 1) {
-    return {
-      stage: 1,
-      glowWrap: true,
-      outer: 0x1fd8b4,
-      outerAlpha: 0.62,
-      inner: 0xb8fff0,
-      innerAlpha: 0.88,
-      core: 0xffffff,
-      ink: 0x051c1a,
-      bladeSheath: 0x38e8c6,
-      spark: 0x7effe6,
-      widthScale: 1.16,
+      outer: 0x1d78ff,
+      outerAlpha: 0.66,
+      inner: 0xb8e4ff,
+      innerAlpha: 0.80,
+      core: 0xf5fbff,
+      ink: 0x072052,
+      bladeSheath: 0x4ca6ff,
+      spark: 0x8cd4ff,
+      widthScale: 1.10,
     };
   }
   return {
-    stage: 0,
-    glowWrap: false,
-    outer: 0x9ab4cc,
-    outerAlpha: 0.36,
-    inner: 0xe6f2ff,
-    innerAlpha: 0.72,
-    core: 0xffffff,
-    ink: 0x0c1424,
-    bladeSheath: 0xffffff,
-    spark: 0xeaf4ff,
-    widthScale: 0.98,
+    stage: 1,
+    glowWrap: true,
+    outer: 0x00cfa0,
+    outerAlpha: 0.64,
+    inner: 0x9effea,
+    innerAlpha: 0.78,
+    core: 0xf4fffc,
+    ink: 0x004438,
+    bladeSheath: 0x22f0c0,
+    spark: 0x7effe6,
+    widthScale: 1.04,
   };
+}
+
+/** 공명 ON 상태의 무기 승급 단계별 검광 팔레트 (weaponSlashPalette(rank, true)의 축약형). */
+export function resonanceSlashPalette(weaponRank: number): ResonanceSlashPalette {
+  return weaponSlashPalette(weaponRank, true);
 }
 
 export interface HitComboState {
