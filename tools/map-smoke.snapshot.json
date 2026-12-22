@@ -542,8 +542,8 @@
    "spots": [
     "closed-jaeneomi-cottage",
     "closed-jaeneomi-stable",
-    "closed-jaeneomi-station",
     "door-jaeneomi-apothecary",
+    "door-jaeneomi-station",
     "door-jaeneomi-tavern"
    ],
    "doors": [],
@@ -929,6 +929,29 @@
    },
    "stages": [
     "station-people"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-jaeneomi-station": {
+   "map": "in-jaeneomi-station",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-jaeneomi-station",
+    "station-arrival-register",
+    "station-mail-sorting"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "jaeneomi-station-office"
    ],
    "companion": null,
    "shade": false,
@@ -1909,8 +1932,8 @@
    "spots": [
     "closed-jaeneomi-cottage",
     "closed-jaeneomi-stable",
-    "closed-jaeneomi-station",
     "door-jaeneomi-apothecary",
+    "door-jaeneomi-station",
     "door-jaeneomi-tavern"
    ],
    "doors": [],
@@ -2296,6 +2319,29 @@
    },
    "stages": [
     "station-people"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-jaeneomi-station": {
+   "map": "in-jaeneomi-station",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-jaeneomi-station",
+    "station-arrival-register",
+    "station-mail-sorting"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "jaeneomi-station-office"
    ],
    "companion": null,
    "shade": false,
@@ -3283,8 +3329,8 @@
    "spots": [
     "closed-jaeneomi-cottage",
     "closed-jaeneomi-stable",
-    "closed-jaeneomi-station",
     "door-jaeneomi-apothecary",
+    "door-jaeneomi-station",
     "door-jaeneomi-tavern"
    ],
    "doors": [],
@@ -3670,6 +3716,29 @@
    },
    "stages": [
     "station-people"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-jaeneomi-station": {
+   "map": "in-jaeneomi-station",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-jaeneomi-station",
+    "station-arrival-register",
+    "station-mail-sorting"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "jaeneomi-station-office"
    ],
    "companion": null,
    "shade": false,
@@ -4689,8 +4758,8 @@
    "spots": [
     "closed-jaeneomi-cottage",
     "closed-jaeneomi-stable",
-    "closed-jaeneomi-station",
     "door-jaeneomi-apothecary",
+    "door-jaeneomi-station",
     "door-jaeneomi-tavern"
    ],
    "doors": [],
@@ -5076,6 +5145,29 @@
    },
    "stages": [
     "station-people"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-jaeneomi-station": {
+   "map": "in-jaeneomi-station",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-jaeneomi-station",
+    "station-arrival-register",
+    "station-mail-sorting"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "jaeneomi-station-office"
    ],
    "companion": null,
    "shade": false,
@@ -7432,8 +7524,8 @@
    "spots": [
     "closed-jaeneomi-cottage",
     "closed-jaeneomi-stable",
-    "closed-jaeneomi-station",
     "door-jaeneomi-apothecary",
+    "door-jaeneomi-station",
     "door-jaeneomi-tavern"
    ],
    "doors": [],
@@ -7541,8 +7633,8 @@
    "spots": [
     "closed-jaeneomi-cottage",
     "closed-jaeneomi-stable",
-    "closed-jaeneomi-station",
     "door-jaeneomi-apothecary",
+    "door-jaeneomi-station",
     "door-jaeneomi-tavern"
    ],
    "doors": [
@@ -7667,8 +7759,8 @@
    "spots": [
     "closed-jaeneomi-cottage",
     "closed-jaeneomi-stable",
-    "closed-jaeneomi-station",
     "door-jaeneomi-apothecary",
+    "door-jaeneomi-station",
     "door-jaeneomi-tavern"
    ],
    "doors": [],
@@ -7769,8 +7861,8 @@
    "spots": [
     "closed-jaeneomi-cottage",
     "closed-jaeneomi-stable",
-    "closed-jaeneomi-station",
     "door-jaeneomi-apothecary",
+    "door-jaeneomi-station",
     "door-jaeneomi-tavern"
    ],
    "doors": [],
@@ -8046,8 +8138,8 @@
    "spots": [
     "closed-jaeneomi-cottage",
     "closed-jaeneomi-stable",
-    "closed-jaeneomi-station",
     "door-jaeneomi-apothecary",
+    "door-jaeneomi-station",
     "door-jaeneomi-tavern"
    ],
    "doors": [],

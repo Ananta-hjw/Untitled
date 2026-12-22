@@ -30,6 +30,8 @@ import lineaRecoveryUrl from '../assets/characters/linea/recovery.webp?url';
 import lineaRecoveryData from '../assets/characters/linea/recovery-frames.json';
 import eilaTreatmentUrl from '../assets/characters/eila/treatment.webp?url';
 import eilaTreatmentData from '../assets/characters/eila/treatment-frames.json';
+import serenaCookingUrl from '../assets/characters/serena/cooking.webp?url';
+import serenaCookingData from '../assets/characters/serena/cooking-frames.json';
 import serenaNursingUrl from '../assets/characters/serena/nursing.webp?url';
 import serenaNursingData from '../assets/characters/serena/nursing-frames.json';
 import defenderRecoveryUrl from '../assets/characters/defender-recovery/recovery.webp?url';
@@ -126,7 +128,7 @@ export interface StoryAction {
   bodyHeight: number;
   /** 다인 시트를 누가 재생하든 같은 배율을 쓰도록 기준 인물의 월드 키를 지정한다. */
   referenceHeight?: number;
-  onTalk: 'stop' | 'pause' | 'keep'; dialogue?: DialogueId;
+  onTalk: 'stop' | 'pause' | 'keep' | 'face'; dialogue?: DialogueId;
   flipX?: boolean;
   labelOffset?: number;
   /** 그림을 돌려 놓는 각도 (도) */
@@ -320,12 +322,18 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
     hammer: { key: 'npc-doran-hammer', url: doranHammerUrl, frames: doranHammerData.frames,
       fps: doranHammerData.fps, bodyHeight: doranHammerData.bodyHeight, onTalk: 'pause' },
   },
-  serena: Object.fromEntries(['nurse-left', 'nurse-right', 'wring-cloth'].map(name => [name, {
-    key: 'npc-serena-nursing', url: serenaNursingUrl,
-    frames: serenaNursingData.frames.filter(f => f.name.startsWith(name === 'wring-cloth' ? 'cloth-' : 'nurse-')),
-    fps: 2, bodyHeight: name === 'wring-cloth' ? 304 : 380, onTalk: 'pause' as const,
-    flipX: name === 'nurse-right', labelOffset: name === 'wring-cloth' ? undefined : 125,
-  }])),
+  serena: {
+    ...Object.fromEntries(['nurse-left', 'nurse-right', 'wring-cloth'].map(name => [name, {
+      key: 'npc-serena-nursing', url: serenaNursingUrl,
+      frames: serenaNursingData.frames.filter(f => f.name.startsWith(name === 'wring-cloth' ? 'cloth-' : 'nurse-')),
+      fps: 2, bodyHeight: name === 'wring-cloth' ? 304 : 380, onTalk: 'pause' as const,
+      flipX: name === 'nurse-right', labelOffset: name === 'wring-cloth' ? undefined : 125,
+    }])),
+    'cook-at-hearth': {
+      key: 'npc-serena-cooking', url: serenaCookingUrl, frames: serenaCookingData.frames,
+      fps: serenaCookingData.fps, bodyHeight: serenaCookingData.bodyHeight, onTalk: 'face', deferred: true,
+    },
+  },
   eila: Object.fromEntries(['treat-left', 'treat-right', 'mix-herbs'].map(name => [name, {
     key: 'npc-eila-treatment', url: eilaTreatmentUrl,
     frames: eilaTreatmentData.frames.filter(f => f.name.startsWith(name === 'mix-herbs' ? 'mix-' : 'treat-')),

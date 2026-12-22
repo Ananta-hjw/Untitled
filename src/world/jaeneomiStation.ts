@@ -181,6 +181,53 @@ export const STATION_INTERIOR_MAPS: Record<StationRoomId, GameMap> = {
     { to: 'in-jaeneomi-tavern', at: FROM_BACKROOM, label: '나가기' }),
 };
 
+// ---------------------------------------------------------------- 역참 본관
+
+export const STATION_OFFICE_ID = 'in-jaeneomi-station';
+export type StationOfficeId = typeof STATION_OFFICE_ID;
+
+// 건물 정면 가운데 이중문. 고드는 마당에서 행렬을 맞는다.
+const OFFICE_OUTSIDE: Point = { x: 1482, y: 1003 };
+const OFFICE_EXIT: Point = { x: 768, y: 892 };
+const OFFICE_ARRIVAL: Point = { x: 768, y: 761 };
+
+export const STATION_OFFICE_DOOR: Interactable = {
+  id: 'door-jaeneomi-station', ...OFFICE_OUTSIDE, radius: 72, markerHeight: 163,
+  reach: { rx: 85, up: 41, down: 58 },
+  enter: { to: STATION_OFFICE_ID, at: OFFICE_ARRIVAL, label: '역참 본관' },
+};
+
+export const STATION_OFFICE_MAP: GameMap = {
+  id: STATION_OFFICE_ID,
+  name: '재너미 역참 본관',
+  hint: '재너미 역참 본관 · 전령들의 우편 접수실',
+  artBounds: { left: 0, top: 0, right: 1536, bottom: 1024 },
+  bounds: { left: 116, top: 400, right: 1420, bottom: OFFICE_EXIT.y },
+  walkPolygon: [152, 400, 1384, 400, 1420, 790, 862, 790, 862, 892, 674, 892, 674, 790, 116, 790],
+  indoorThreshold: OFFICE_EXIT,
+  spawn: OFFICE_ARRIVAL,
+  props: [
+    { id: 'station-reception-counter', frame: 'table', texture: 'station-reception-counter', x: 563, y: 548, width: 285,
+      footprint: { rx: 131, ry: 33, offsetY: -24, shape: 'rect' } },
+    { id: 'station-guest-register', frame: 'table', texture: 'station-guest-register', x: 863, y: 549, width: 102,
+      footprint: { rx: 41, ry: 21, offsetY: -15, shape: 'rect' } },
+    { id: 'station-mail-shelf', frame: 'crates', texture: 'station-mail-shelf', x: 1235, y: 480, width: 246,
+      footprint: { rx: 108, ry: 30, offsetY: -24, shape: 'rect' } },
+    { id: 'station-mail-satchel', frame: 'crates', texture: 'station-mail-satchel', x: 1284, y: 654, width: 134,
+      footprint: { rx: 56, ry: 22, offsetY: -16, shape: 'rect' } },
+  ],
+  buildings: [], npcs: [], enemies: [], exits: [],
+  interactables: [
+    { id: 'exit-jaeneomi-station', x: OFFICE_EXIT.x, y: 855, radius: 75, markerHeight: 108,
+      reach: { rx: 105, up: 48, down: 42 },
+      enter: { to: 'jaeneomi-station', at: { x: OFFICE_OUTSIDE.x - 100, y: OFFICE_OUTSIDE.y + 89 }, label: '마당으로 나가기' } },
+    { id: 'station-arrival-register', x: 863, y: 587, radius: 76, markerHeight: 135,
+      inspect: { label: '도착 명부', text: '전령과 나그네가 묵은 날을 적어 둔 명부다. 눈이 많이 온 날에는 출발 날짜를 적는 칸을 비워 두었다.' } },
+    { id: 'station-mail-sorting', x: 1235, y: 525, radius: 76, markerHeight: 160,
+      inspect: { label: '우편물 선반', text: '고개를 넘는 편지들이 행선지별로 꽂혀 있다. 궂은 날을 견디도록 겉봉을 밀랍으로 봉했다.' } },
+  ],
+};
+
 // ---------------------------------------------------------------- 약방 (4장의 치료소)
 
 export type ApothecaryId = 'in-jaeneomi-apothecary';

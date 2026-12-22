@@ -9789,7 +9789,7 @@ test('방어구 네 부위 승급으로 청동 경갑을 입고 위쪽 공격 �
   });
 });
 
-test('6장 메인 1: 성읍 서문을 나서면 동쪽 개울가 언덕에 서고, 복구된 로웬을 돌아 집의 세레나에게 닿는다', async () => {
+test('6장 메인 1: 성읍 서문을 나서면 동쪽 개울가 언덕에 서고, 복구된 로웬을 돌아 집의 세레나에게 닿는다', { timeout: 150000 }, async () => {
   await load('white-spring-town&companion=none');
   const result = await evaluate(`(async () => {
     const { QUESTS } = await import('/src/story/quests.ts');
@@ -9821,7 +9821,12 @@ test('6장 메인 1: 성읍 서문을 나서면 동쪽 개울가 언덕에 서�
     for (let i = 0; i < 300 && !ready('east-stream'); i++) { await new Promise(r => setTimeout(r, 10)); g.step(t += 16, 16); s = g.scene.getScene('game'); }
     const hill = { map: s.mapId, rest: JSON.parse(__saves.getItem('untitled-rpg.rest') ?? '{}').point,
       spot: s.interactables.some(i => i.id === 'story-rowen-hill') };
-    inspect('story-rowen-hill');
+    s.openDialogue(s.interactables.find(i => i.id === 'story-rowen-hill'));
+    const vista = s.children.getByName('dialogue-illustration');
+    s.dialogue.advance(); s.dialogue.advance();
+    const panorama = vista.visible && vista.texture.key === 'dialogue-rowen-homecoming' && vista.displayWidth > 450;
+    flush();
+    const cleared = !vista.visible;
     await restart('in-inn'); talk('rosetta');
     await restart('village');
     const square = s.npcs.map(n => n.def.id).filter(id => !id.startsWith('guard')).sort();
@@ -9831,15 +9836,23 @@ test('6장 메인 1: 성읍 서문을 나서면 동쪽 개울가 언덕에 서�
     await restart('in-clinic'); talk('eila');
     await restart('in-home');
     const home = s.npcs.map(n => n.def.id);
-    talk('serena');
+    const serena = s.npcs.find(n => n.def.id === 'serena');
+    const firstFrame = serena.figure.frame.name;
+    serena.update(s.now, 0.25, s.player, s.walkArea);
+    const cooking = serena.currentStoryAction === 'cook-at-hearth'
+      && serena.figure.texture.key === 'npc-serena-cooking' && firstFrame !== serena.figure.frame.name;
+    s.openDialogue(serena.spot);
+    const facing = serena.figure.texture.key.startsWith('npc-serena-') && serena.figure.texture.key !== 'npc-serena-cooking';
+    flush();
     const done = s.quests['return-square'].status;
     const tracker = s.questTracker.text.text;
     __saves.removeItem('untitled-rpg.quests'); __saves.removeItem('untitled-rpg.rest');
-    return { hill, square, home, done, note: /6장 「돌아온 로웬」/.test(tracker) };
-  })()`);
+    return { hill, panorama, cleared, square, home, cooking, facing, done, note: /6장 「돌아온 로웬」/.test(tracker) };
+  })()`, 120000);
   assert.deepEqual(result, {
     hill: { map: 'east-stream', rest: 'home', spot: true },
-    square: ['ruan', 'teon', 'vernel'], home: ['serena'], done: 'done', note: true,
+    panorama: true, cleared: true,
+    square: ['ruan', 'teon', 'vernel'], home: ['serena'], cooking: true, facing: true, done: 'done', note: true,
   });
 });
 

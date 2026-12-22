@@ -10,7 +10,8 @@ import { EAST_BANK_HINT } from './eastBank';
 import { EAST_PASS_SCENERY } from './eastPass';
 import { EAST_PASS_GATE } from './eastStream';
 import { FROST_RIDGE_STAGE, REFUGEE_CAMP_STAGE } from './frostRidge';
-import { APOTHECARY_BED, POST_STAGE, STATION_PEOPLE, STATION_STAGE } from './jaeneomiStation';
+import { APOTHECARY_BED, POST_STAGE, STATION_PEOPLE, STATION_OFFICE_STAGE, STATION_STAGE } from './jaeneomiStation';
+import { STATION_OFFICE_ID } from '../jaeneomiStation';
 import { FERRY_INTERIOR_MAPS, type FerryRoomId } from '../ferryInteriors';
 import { BELL_RINGER_STAGE, FERRY_ART, FERRY_PEOPLE_ART, FERRY_BOATS, FERRY_GATES, FERRY_INN_ROOF, FERRY_NIGHT, FERRY_SCENERY, FERRY_WITNESSES } from './ferryVillage';
 import type { StageRegistry } from './MapStage';
@@ -48,6 +49,7 @@ export const MAP_STAGES: StageRegistry = {
   'refugee-camp': [REFUGEE_CAMP_STAGE],
   // 4장 메인 2 「역참의 정보상」
   'jaeneomi-station': [STATION_STAGE],
+  [STATION_OFFICE_ID]: [STATION_OFFICE_STAGE],
   'in-jaeneomi-tavern': [STATION_PEOPLE],
   'in-jaeneomi-backroom': [STATION_PEOPLE],
   'in-jaeneomi-apothecary': [STATION_PEOPLE, APOTHECARY_BED],

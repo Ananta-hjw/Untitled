@@ -229,3 +229,24 @@ test('4장의 치료소: 역참 약방에 들어가면 마그다가 있고, 침�
     assert.deepEqual(talkOffer('npc-magda', APOTHECARY_ID, state, undefined), { kind: 'heal', healer: 'magda' });
   }
 });
+
+test('재너미 역참 본관 정문과 마당 귀환점, 우편 접수실을 걸어서 오갈 수 있다', () => {
+  const outside = MAPS['jaeneomi-station'];
+  const entrance = outside.interactables.find(spot => spot.id === 'door-jaeneomi-station');
+  assert.ok(entrance?.enter);
+  assert.ok(open(outside.id)(entrance.x, entrance.y));
+  const office = MAPS[entrance.enter.to];
+  assert.equal(office.id, 'in-jaeneomi-station');
+  assert.ok(open(office.id)(entrance.enter.at.x, entrance.enter.at.y));
+  const exit = office.interactables.find(spot => spot.enter?.to === outside.id);
+  assert.ok(exit?.enter);
+  assert.ok(open(office.id)(exit.x, exit.y));
+  assert.ok(open(outside.id)(exit.enter.at.x, exit.enter.at.y));
+  for (const id of ['station-arrival-register', 'station-mail-sorting']) {
+    const spot = office.interactables.find(spot => spot.id === id);
+    assert.ok(spot?.inspect);
+    assert.ok(open(office.id)(spot.x, spot.y));
+  }
+  assert.ok(office.props.filter(prop => prop.footprint).length >= 3);
+  assert.ok(chapterFourNpcs(atStep(2), outside.id).some(npc => npc.id === 'gord'));
+});

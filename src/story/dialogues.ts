@@ -18,7 +18,8 @@ export type ChapterFourSideIllustration =
   | 'pio-branch-practice' | 'pio-wooden-sword-guard' | 'bram-woodcarving'
   | 'ravine-elder-rescue' | 'hollow-pine-boy' | 'shoeless-teamster' | 'goat-girl-reunion';
 export type FlowerLettersIllustration = 'flower-thank-you-letters' | 'flower-writing-paper' | 'flower-replies' | 'flower-mark-letter';
-export type DialogueIllustration = WillowQuestIllustration | ChapterFourSideIllustration | FlowerLettersIllustration | 'pilgrim-cart-pass';
+export type DialogueIllustration = WillowQuestIllustration | ChapterFourSideIllustration | FlowerLettersIllustration
+  | 'pilgrim-cart-pass' | 'rowen-homecoming';
 
 export interface DialogueLine {
   speaker: string;

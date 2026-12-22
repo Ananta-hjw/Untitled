@@ -47,7 +47,7 @@ export function lineaAsleep(state: QuestState): boolean {
 
 const home = INTERIORS.find(i => i.id === 'home')!;
 /** 세레나는 시온의 집 화덕과 식탁 사이에서 저녁을 짓는다(침대의 쉬기 자리와 문에서 떨어진 곳). */
-export const SERENA_AT_HOME: Point = interiorArtPoint(home, 600, 640);
+export const SERENA_AT_HOME: Point = interiorArtPoint(home, 318, 465);
 
 /** 6장 동안 자리를 지키는 사람(수련장의 루안, 남문의 테온) */
 const STAYS_PUT = new Set<NpcId>(['ruan', 'teon']);
@@ -63,7 +63,7 @@ export function chapterSixRowenNpcs(people: readonly NpcDef[], map: MapId | unde
   const serena = NPCS.find(n => n.id === 'serena')!;
   const extra: NpcDef[] = [];
   if (map === undefined || map === 'in-home') {
-    extra.push({ ...serena, inside: 'home', ...SERENA_AT_HOME, wander: undefined, facing: 'up-left' });
+    extra.push({ ...serena, inside: 'home', ...SERENA_AT_HOME, wander: undefined, facing: 'up-left', storyAction: 'cook-at-hearth' });
   }
   if (linea && (map === undefined || map === 'in-linea')) extra.push(linea);
   return [...placed, ...extra];
@@ -98,7 +98,10 @@ export const CHAPTER_SIX_INSPECTIONS: Record<string, DialogueLine[]> = {
   ],
   'story-rowen-hill': [
     hero('…다 왔다. 몇 주 만이지.'),
-    scene('동쪽 개울가 언덕', '언덕 아래로 로웬의 지붕들이 보인다. 무너졌던 남문 자리에 새 나무 기둥이 서 있고, 광장 쪽에서 연기가 몇 줄 오른다.'),
+    {
+      ...scene('동쪽 개울가 언덕', '언덕 아래로 로웬의 지붕들이 보인다. 무너졌던 남문 자리에 새 나무 기둥이 서 있고, 광장 쪽에서 연기가 몇 줄 오른다.'),
+      illustration: 'rowen-homecoming',
+    },
     hero('연기가 곧게 오르네. 다들… 무사하구나.'),
     hero('(여관부터 들르자. 로제타 아주머니는 남문을 드나드는 사람을 제일 먼저 아니까.)'),
   ],

@@ -431,6 +431,11 @@ test('치유원은 마당에서 병실로, 병실에서 약초실과 기도실�
   }
   assert.ok(ward.interactables.some(spot => spot.enter?.to === HOSPICE_HERB_ROOM));
   assert.ok(ward.interactables.some(spot => spot.enter?.to === HOSPICE_PRAYER_ROOM));
+  const prayerRoom = HOSPICE_ROOMS[HOSPICE_PRAYER_ROOM];
+  const angel = prayerRoom.props.find(prop => prop.texture === 'hospice-petal-angel');
+  assert.ok(angel?.footprint);
+  assert.ok(!open(prayerRoom.id)(angel.x, angel.y), '석상을 통과할 수 없다');
+  assert.match(prayerRoom.interactables.find(spot => spot.id === 'hospice-prayer-altar').inspect.text, /꽃잎/);
 });
 
 test('하얀 샘 성읍: 여관의 숙박 자리와 관청의 출입구·접수 시설에 닿을 수 있다', () => {

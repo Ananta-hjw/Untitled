@@ -11,7 +11,7 @@ import { POND_VILLAGE } from './pondVillage.ts';
 import { POND_BACKWOOD } from './pondBackwood.ts';
 import { FROST_RIDGE_ROAD } from './frostRidgeRoad.ts';
 import { REFUGEE_CAMP } from './refugeeCamp.ts';
-import { APOTHECARY_DOOR, APOTHECARY_MAP, JAENEOMI_STATION, STATION_INTERIOR_MAPS, TAVERN_DOOR, type ApothecaryId, type StationRoomId } from './jaeneomiStation.ts';
+import { APOTHECARY_DOOR, APOTHECARY_MAP, JAENEOMI_STATION, STATION_INTERIOR_MAPS, STATION_OFFICE_DOOR, STATION_OFFICE_ID, STATION_OFFICE_MAP, TAVERN_DOOR, type ApothecaryId, type StationOfficeId, type StationRoomId } from './jaeneomiStation.ts';
 import { MESSENGER_POST } from './messengerPost.ts';
 import { BLIZZARD_PASS } from './blizzardPass.ts';
 import { WHITE_SPRING_FORK } from './whiteSpringFork.ts';
@@ -56,7 +56,7 @@ export type MapId = 'village' | 'village-north' | 'south-field' | 'west-forest' 
   // 4장 (docs/story-chapter4.md)
   | 'frost-ridge-road' | 'refugee-camp' | 'jaeneomi-station' | 'messenger-post' | 'blizzard-pass' | 'white-spring-fork'
   // 5장 (docs/story-chapter5.md)
-  | 'lily-pilgrim-road' | 'white-spring-town' | 'white-spring-hospice' | 'spring-source' | 'lily-herb-garden' | `in-${InteriorId}` | FerryRoomId | WillowRoomId | StationRoomId | ApothecaryId | WhiteSpringRoomId | HospiceRoomId;
+  | 'lily-pilgrim-road' | 'white-spring-town' | 'white-spring-hospice' | 'spring-source' | 'lily-herb-garden' | `in-${InteriorId}` | FerryRoomId | WillowRoomId | StationRoomId | StationOfficeId | ApothecaryId | WhiteSpringRoomId | HospiceRoomId;
 
 export interface Rect { left: number; top: number; right: number; bottom: number }
 export interface Point { x: number; y: number }
@@ -384,7 +384,7 @@ export const MAPS = {
   'pond-backwood': POND_BACKWOOD,
   'frost-ridge-road': FROST_RIDGE_ROAD,
   'refugee-camp': REFUGEE_CAMP,
-  'jaeneomi-station': { ...JAENEOMI_STATION, interactables: [TAVERN_DOOR, APOTHECARY_DOOR, ...closedDoorSpots('jaeneomi-station')] },
+  'jaeneomi-station': { ...JAENEOMI_STATION, interactables: [STATION_OFFICE_DOOR, TAVERN_DOOR, APOTHECARY_DOOR, ...closedDoorSpots('jaeneomi-station')] },
   'messenger-post': MESSENGER_POST,
   'blizzard-pass': BLIZZARD_PASS,
   'white-spring-fork': WHITE_SPRING_FORK,
@@ -397,6 +397,7 @@ export const MAPS = {
   'spring-source': SPRING_SOURCE,
   'lily-herb-garden': { ...LILY_HERB_GARDEN, interactables: [...LILY_HERB_GARDEN.interactables, ...closedDoorSpots('lily-herb-garden')] },
   ...STATION_INTERIOR_MAPS,
+  [STATION_OFFICE_ID]: STATION_OFFICE_MAP,
   'in-jaeneomi-apothecary': APOTHECARY_MAP,
   ...WILLOW_INTERIOR_MAPS,
   'ferry-village': { ...FERRY_VILLAGE, interactables: FERRY_DOORS },

@@ -67,11 +67,12 @@ export const HOSPICE_ROOMS: Record<HospiceRoomId, GameMap> = {
     furniture('ferry-interior-barrel', 1253, 677, 96, 36, 24),
   ], { to: HOSPICE_WARD, at: { x: HERB_DOOR.x, y: 570 }, label: '병실로 돌아가기' }),
   [HOSPICE_PRAYER_ROOM]: room(HOSPICE_PRAYER_ROOM, '백합 기도실', SIDE_ROOM_SPAWN, [
+    furniture('hospice-petal-angel', 559, 494, 171, 56, 23),
     furniture('hospice-prayer-altar', 768, 497, 229, 99, 38),
     furniture('ferry-interior-bench', 400, 635, 157, 67, 21, 'prayer-bench-left'),
     furniture('ferry-interior-bench', 1130, 635, 157, 67, 21, 'prayer-bench-right'),
   ], { to: HOSPICE_WARD, at: { x: PRAYER_DOOR.x, y: 569 }, label: '병실로 돌아가기' }, [{
     id: 'hospice-prayer-altar', x: 768, y: 557, radius: 112, markerHeight: 130,
-    inspect: { label: '백합 제단', text: '백합이 새겨진 작은 제단이다. 기도문 아래에 환자들의 이름을 적은 종이가 놓여 있다.' },
+    inspect: { label: '백합 제단', text: '백합이 새겨진 작은 제단이다. 곁의 돌 천사는 꽃잎으로 된 날개를 접고 있다. 기도문 아래에 환자들의 이름을 적은 종이가 놓여 있다.' },
   }]),
 };
