@@ -19,7 +19,8 @@ export type ChapterFourSideIllustration =
   | 'ravine-elder-rescue' | 'hollow-pine-boy' | 'shoeless-teamster' | 'goat-girl-reunion';
 export type FlowerLettersIllustration = 'flower-thank-you-letters' | 'flower-writing-paper' | 'flower-replies' | 'flower-mark-letter';
 export type DialogueIllustration = WillowQuestIllustration | ChapterFourSideIllustration | FlowerLettersIllustration
-  | 'pilgrim-cart-pass' | 'rowen-homecoming';
+  | 'pilgrim-cart-pass' | 'rowen-homecoming' | 'sia-recovered-lantern' | 'sia-wax-note'
+  | 'linea-symptom-journal' | 'ancient-letter-copy';
 
 export interface DialogueLine {
   speaker: string;
