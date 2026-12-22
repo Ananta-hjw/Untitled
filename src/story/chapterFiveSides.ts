@@ -147,7 +147,7 @@ export function chapterFiveSideDialogue(npc: NpcId, state: QuestState): Dialogue
       if (letters === Infinity) return [mirel('받은 편지는 하나도 안 버려요. 약초실 상자에 다 넣어 두었어요. 연못골 편지는… 맨 위에요.')];
       return undefined;
     case 'lily-abbess':
-      if (garden === Infinity) return [abbess('약초밭이 다시 푸르다오. 그 돌등 이야기는… 미렐 앞에서는 꺼내지 마시오. 또 가 보겠다고 조를 테니.')];
+      if (garden === Infinity) return [abbess('약초밭이 다시 푸르답니다. 그 돌등 이야기는… 미렐 앞에서는 꺼내지 말아 주세요. 또 가 보겠다고 조를 테니까요.')];
       return undefined;
     default: return undefined;
   }

@@ -33,7 +33,7 @@ function stepOf(state: QuestState, id: QuestId): number | undefined {
  *  0 도나 · 1 아린의 꽃삽 (꽃 자국의 약속)
  *  2 아린이 다친 자리 · 3 미끄럼이 셋 · 4 잿빛이 번진 꽃 (버들밭의 흰 꽃)
  *  5 바스크 · 6 표식 돌 둘레의 흰 꽃 · 7 꽃삽을 문 까치 둘 · 8 흰 꽃 캐기 (여울가의 꽃, 중간 보상)
- *  9 아린과 화분에 심기 · 10 도나 · 11 우물물 · 12 아린 (그날 밤이 지나 아침으로) · 13 아린의 그림 · 14 바스크 (리네아 언니에게)
+ *  9 아린과 화분에 심기 · 10 도나 · 11 우물물 · 12 아린 (그날 밤이 지나 아침으로) · 13 아린의 그림 · 14 바스크 (리네아 누나에게)
  */
 export function arinStep(state: QuestState): number | undefined {
   return stepOf(state, ARIN_QUEST);
@@ -271,7 +271,7 @@ export const SIDE_INSPECTIONS: Record<string, DialogueLine[]> = {
     scene('여울가', '되찾은 꽃삽으로 흙을 둥글게 파, 흰 꽃 한 포기를 뿌리째 떠냈다. 젖은 흙이 뿌리를 꼭 감싸고 있다.'),
     hero('이 정도면 버들목까지 버티겠지. 아린한테 가자.'),
   ],
-  // · 4 리네아 언니에게
+  // · 4 리네아 누나에게
   'story-willow-well': [
     scene('버들목 우물', '두레박을 내려 맑은 우물물을 길었다. 아린이 맡긴 작은 물뿌리개에 가득 담는다.'),
   ],
@@ -311,7 +311,7 @@ export const SIDE_INSPECTIONS: Record<string, DialogueLine[]> = {
 /** 퀘스트와 상관없이 말을 걸었을 때, 서브가 바꾸는 대사 (없으면 undefined) */
 export function sideDialogue(npc: string, state: QuestState): DialogueLine[] | undefined {
   if (npc === 'arin' && state[ARIN_QUEST]?.status === 'done') {
-    return [{ speaker: '아린', portrait: 'arin', text: '형, 꽃 아직 잘 있어! 매일 아침 우물물 줘. 반점 언니도 그림 받았을까?' }];
+    return [{ speaker: '아린', portrait: 'arin', text: '형, 꽃 아직 잘 있어! 매일 아침 우물물 줘. 반점 누나도 그림 받았을까?' }];
   }
   if (npc === 'kaya' && state[SNARE_QUEST]?.status === 'done') {
     return [kaya('샘터 물은 잘 흐르고 있어. 밭고랑도 조용하고. 깃털, 잃어버리지 마.')];

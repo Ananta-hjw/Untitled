@@ -476,13 +476,9 @@ export function chapterTwoDialogue(npc: NpcId, state: QuestState): DialogueLine[
     vernel: [{ speaker: '베르넬', portrait: 'vernel', text: '유적 길을 다 치우려면 한참 걸려. 네가 돌아올 때쯤엔 들어갈 수 있게 해 둘게.' }],
     teon: [{ speaker: '테온', portrait: 'teon', text: '이번엔 여기 남을게. 남은 사람들은 내가 지킨다. …그러니까 너는 뒤돌아보지 말고 가.' }],
     ...(departed ? {
-      linea: [{ speaker: '리네아', portrait: 'linea', text: state['white-spring-promise']?.status === 'done'
-        ? '시온, 돌아왔구나! …하얀 샘에 내 자리가 있대? 나, 정말 다시 걸어 볼 수 있을까.'
-        : '내 증상은 매일 일지에 적어 둘게. 시온, 무리하지 말고 꼭 돌아와.' }],
+      linea: [{ speaker: '리네아', portrait: 'linea', text: '내 증상은 매일 일지에 적어 둘게. 시온, 무리하지 말고 꼭 돌아와.' }],
       herman: [{ speaker: '헤르만', portrait: 'herman', text: '마을 걱정은 말게. 고개 너머에서도 부디 몸 조심하게나.' }],
-      serena: [{ speaker: '세레나', portrait: 'serena', text: state['white-spring-promise']?.status === 'done'
-        ? '먼 길 무사히 다녀왔구나. 네 얼굴부터 좀 보자… 리네아도 네가 돌아오길 손꼽아 기다렸단다.'
-        : '잠깐 들른 거니? 리네아 곁은 내가 지킬 테니 밥 거르지 말고 다녀오렴.' }],
+      serena: [{ speaker: '세레나', portrait: 'serena', text: '잠깐 들른 거니? 리네아 곁은 내가 지킬 테니 밥 거르지 말고 다녀오렴.' }],
       ruan: [{ speaker: '루안', portrait: 'ruan', text: state['refugee-column']?.status === 'done'
         ? '오랜만이구나, 시온. 칼 잡은 어깨에 군더더기가 많이 빠졌어. 먼 길에서 좋은 스승을 만났나 보군.'
         : '상처는 거의 아물었다. 고개 너머는 여기보다 거칠 테니, 늘 호흡부터 가다듬고 검을 들거라.' }],

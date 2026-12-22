@@ -145,7 +145,7 @@ export function talkSteps(target: TalkTarget, npc: NpcId | undefined, result: Ta
     steps.push({ kind: 'callout', text: `새 퀘스트: ${result.accepted.title}` });
   } else if (result?.progressed) {
     const p = after[result.progressed.id]!;
-    steps.push({ kind: 'callout', text: `${result.progressed.title}: ${p.status === 'ready' ? '보고하러 가기' : currentObjective(result.progressed, p).label}` });
+    steps.push({ kind: 'callout', text: `${result.progressed.title}: ${p.status === 'ready' ? '보고하러 가기' : currentObjective(result.progressed, p, after).label}` });
   }
   steps.push(...afterTalkSteps(target, after, map, result, flags));
   steps.push({ kind: 'clear-input' });

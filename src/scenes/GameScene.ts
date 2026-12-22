@@ -4402,7 +4402,7 @@ export class GameScene extends Phaser.Scene {
 
   private mapQuestTarget(): (Point & { caption: string }) | undefined {
     for (const { quest, progress } of trackedQuests(this.quests)) {
-      const objective = currentObjective(quest, progress);
+      const objective = currentObjective(quest, progress, this.quests);
       if (objective.map && objective.map !== this.mapId && progress.status !== 'ready') continue;
       const npc = progress.status === 'ready' ? reportTo(quest) : objective.event === 'talk' ? objective.npc
         : objective.spot === 'finn-kite' ? 'finn' : undefined;

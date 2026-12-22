@@ -27,7 +27,7 @@ export const DEAD_ENDS: readonly DeadEnd[] = [
     text: '남쪽 길은 물에 잠긴 논에서 끊겼다 · 갈대 늪은 남서쪽 길로 가야 한다' },
   // 4장 하얀 샘 갈림길: 북동쪽 길
   { map: 'white-spring-fork', zone: { left: 3000, top: 80, right: 3432, bottom: 360 },
-    text: '북동쪽 길은 눈사태에 묻혀 있다 · 지금은 갈 수 없다' },
+    text: '북동쪽 길은 행렬이 큰 도시로 가는 길이다 · 하얀 샘은 남동쪽이다' },
 ];
 
 /** 이 자리가 막다른 길이면 그 독백 */

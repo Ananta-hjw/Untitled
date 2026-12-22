@@ -61,6 +61,7 @@ export class QuestJournal {
   private open = false;
   private tab: Tab = 'active';
   private active: JournalBlock[] = [];
+  private quests: QuestState = {};
   private done: JournalBlock[] = [];
   /** 작은 단락 목록을 보고 있는 큰 단락 */
   private block?: JournalBlock;
@@ -131,6 +132,7 @@ export class QuestJournal {
   get inBlock(): boolean { return this.open && !!this.block && !this.detail; }
 
   show(state: QuestState): void {
+    this.quests = state;
     this.active = activeBlocks(state);
     this.done = doneBlocks(state);
     this.open = true;
@@ -362,7 +364,7 @@ export class QuestJournal {
     this.detailPeople.setText(giver === report ? `의뢰 · ${giver}` : `의뢰 · ${giver}    보고 · ${report}`)
       .setPosition(x, TOP + 88).setVisible(true);
     const cardTop = TOP + 116;
-    const objective = currentObjective(quest, progress);
+    const objective = currentObjective(quest, progress, this.quests);
     const counted = section.status === 'active' && objective.need > 1;
     const [from, to] = section.range;
     const steps = to - from;
@@ -448,7 +450,7 @@ export class QuestJournal {
   private objective(section: JournalSection, includeCount: boolean): string {
     const { quest, progress } = section;
     if (section.status === 'ready') return `${npcName(reportTo(quest))}에게 보고하기`;
-    const objective = currentObjective(quest, progress);
+    const objective = currentObjective(quest, progress, this.quests);
     const count = includeCount && objective.need > 1 ? `  ${progress.count}/${objective.need}` : '';
     return `${objective.label}${count}`;
   }
@@ -457,7 +459,7 @@ export class QuestJournal {
     const { quest, progress } = section;
     if (section.status === 'done') return '완료';
     if (section.status === 'ready') return '보고 가능';
-    const { need } = currentObjective(quest, progress);
+    const { need } = currentObjective(quest, progress, this.quests);
     return need > 1 ? `진행 중 ${progress.count}/${need}` : '진행 중';
   }
 

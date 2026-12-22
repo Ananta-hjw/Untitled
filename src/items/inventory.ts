@@ -65,7 +65,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   'marta-wax-earplug': { id: 'marta-wax-earplug', name: '마르타의 밀랍 귀마개', description: '마르타가 창고에서 되찾은 노란 밀랍으로 빚은 귀마개. 안개섬에서 종소리와 그리운 목소리를 막아 주었다. 섬의 환영까지 막지는 못했다.', kind: 'keepsake', sellPrice: 0 },
   'ren-road-map': { id: 'ren-road-map', name: '렌의 큰 길 지도', description: '버들목 역참 마당에서 지도장수 렌에게 산 큰 길 지도. 순례자 길을 따라 연못골을 지나 남동쪽 하얀 샘까지 이어진다. 귀퉁이에 작은 등불 그림이 그려져 있다.', kind: 'keepsake', sellPrice: 0 },
   'linea-letter-willow': { id: 'linea-letter-willow', name: '리네아의 편지', description: '물안개 나루를 거쳐 버들목 역참에 닿은 리네아의 편지. 끝 무렵 글씨가 조금 삐뚤다. "걱정하지 마. 정말로."', kind: 'keepsake', sellPrice: 0 },
-  'arin-drawing': { id: 'arin-drawing', name: '아린의 그림', description: '버들목의 아린이 그려 준 그림. 화분의 흰 꽃과 꽃 자국이 난 손을 흔드는 아이. 귀퉁이에 작은 물고기가 있다. 같은 그림 한 장은 "반점 언니"에게 갔다.', kind: 'keepsake', sellPrice: 0 },
+  'arin-drawing': { id: 'arin-drawing', name: '아린의 그림', description: '버들목의 아린이 그려 준 그림. 화분의 흰 꽃과 꽃 자국이 난 손을 흔드는 아이. 귀퉁이에 작은 물고기가 있다. 같은 그림 한 장은 "반점 누나"에게 갔다.', kind: 'keepsake', sellPrice: 0 },
   'razen-note': { id: 'razen-note', name: '라젠의 쪽지', description: '재너미 주막 뒷방에서 라젠이 적어 준 쪽지. 눈보라 고개를 넘어 하얀 샘 치유원까지 가는 길과 "미렐"이라는 이름. 끝에 작게 "값은 받았음"이라고 적혀 있다.', kind: 'keepsake', sellPrice: 0 },
   'pio-carving': { id: 'pio-carving', name: '피오의 나뭇조각', description: '재너미 역참에서 브람이 목검을 깎고 남긴 물푸레 조각. 피오가 칼끝으로 서툴게 시온의 얼굴을 새겼다. 눈이 하나 더 큰 것 같다.', kind: 'keepsake', sellPrice: 0 },
   'mirel-petal': { id: 'mirel-petal', name: '미렐의 흰 꽃잎', description: '샘의 근원이 맑아진 뒤 미렐이 쥐여 준 흰 꽃잎. 시들지 않고 손바닥에 닿으면 조금 따뜻하다. "이번 건 제대로 쓰일 데에 드릴게요."', kind: 'keepsake', sellPrice: 0 },

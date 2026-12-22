@@ -373,13 +373,13 @@ export const CAMPFIRE_TALKS: readonly CampfireTalk[] = [
       ],
     }),
   },
-  // ---- 5장: 하얀 샘 순례자 여관 화톳불
+  // ---- 5장: 하얀 샘 순례자 여관 안의 화덕
   {
     id: 'white-spring-inn-lanterns', by: 'host', points: ['white-spring-inn'],
     when: ctx => done(ctx.quests, 'lily-gate'),
     script: () => ({
       lines: [
-        narrate('하얀 샘 순례자 여관 · 밤', '화톳불 너머로 성읍 북쪽 치유원의 종탑이 희미하게 보인다.'),
+        narrate('하얀 샘 순례자 여관 · 밤', '화덕 곁 창밖으로 성읍 북쪽 치유원의 종탑이 희미하게 보인다.'),
         springInnkeeper('저기 치유원 불빛 보이세요? 밤늦게까지 꺼지지 않는 창이 미렐 님 약초실이에요.'),
         springInnkeeper('줄에 섰던 순례자들이 고맙다고 놓고 간 마른 꽃다발이 창턱마다 가득하대요.'),
         hero('그만큼 많은 사람이 의지하고 있네요.'),
@@ -393,10 +393,10 @@ export const CAMPFIRE_TALKS: readonly CampfireTalk[] = [
     when: ctx => done(ctx.quests, 'white-spring-promise') && seen(ctx, 'white-spring-inn-lanterns'),
     script: () => ({
       lines: [
-        narrate('하얀 샘 순례자 여관 · 밤', '화톳불 앞에서 품 안의 얇은 나무패를 꺼내 본다. 숯으로 적은 리네아의 이름 아래 작은 백합 하나.'),
+        narrate('하얀 샘 순례자 여관 · 밤', '화덕 앞에서 품 안의 얇은 나무패를 꺼내 본다. 숯으로 적은 리네아의 이름 아래 작은 백합 하나.'),
         hero('(로웬을 떠난 지 얼마나 됐지. 고갯길, 물안개 나루, 버들목, 연못골, 눈보라 고개…)'),
         hero('(조안, 카야, 브람 씨, 그리고 미렐 님까지. 혼자였으면 여기까지 못 왔을 거야.)'),
-        narrate('하얀 샘 순례자 여관', '불씨가 탁 튀어 올라 밤하늘로 사라진다.', 'tend-fire'),
+        narrate('하얀 샘 순례자 여관', '불씨가 탁 튀어 올랐다가 재 위에서 사그라든다.', 'tend-fire'),
         hero('(이제 집으로 돌아갈 차례야. 어머니랑 리네아가 기다리고 있어.)'),
       ],
     }),

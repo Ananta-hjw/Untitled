@@ -411,8 +411,8 @@ export function chapterFiveDialogue(npc: NpcId, state: QuestState): DialogueLine
         ? '먼 길 오시느라 칼날도 갑옷도 꽤 닳았군요. 약초든 장비 손질이든 편히 맡기세요.'
         : '어서 오세요. 순례길 여행 물품도 갖추고 있고, 이가 나간 칼날이나 닳은 가죽도 손봐 드립니다.')];
     case 'lily-abbess':
-      if (mirelTreating(state)) return [abbess('줄은 저 끝까지라오. 기다리는 분은 저 그늘에서 기다리시오.')];
-      return [abbess(done ? '저 아이는 남을 고치는 일엔 끝을 모른다오. 자기 몸엔 끝이 있는데도.' : '미렐에게 할 말이 있으면 짧게 해 주시오. 오늘은 이미 넘치게 썼다오.')];
+      if (mirelTreating(state)) return [abbess('줄은 저 끝까지예요. 기다리실 분은 저 그늘에서 기다려 주세요.')];
+      return [abbess(done ? '저 아이는 남을 고치는 일엔 끝을 모른답니다. 자기 몸엔 끝이 있는데도요.' : '미렐에게 할 말이 있으면 짧게 해 주세요. 오늘은 이미 넘치게 썼답니다.')];
     case 'mirel':
       if (mirelTreating(state)) return [mirel('조금만 기다려 주세요. 이분 다음에 바로 볼게요.')];
       return [mirel(done ? '리네아 씨 이야기, 더 들려주세요. 편지가 있다고 하셨죠?' : '저를 찾아오셨다고요? 앉으세요. 물 한 잔 드릴게요.')];
@@ -437,7 +437,7 @@ function cloudedSpringDialogue(npc: NpcId, step: number): DialogueLine[] | undef
       if (step === 8) return [mirel('…조금만요. 숨 좀 고르고요.')];
       return undefined;
     case 'lily-abbess':
-      if (done) return [abbess('물이 맑아졌다지. 고맙소. 미렐이 이번엔 제 발로 걸어 돌아왔구려.')];
+      if (done) return [abbess('물이 맑아졌다지요. 고마워요. 미렐이 이번엔 제 발로 걸어 돌아왔네요.')];
       return undefined;
     case 'hospice-patient-a': case 'hospice-patient-b': case 'hospice-patient-c':
       if (done) return [patient(npc, '오늘 샘물은 맑대요. 미렐 님 손끝이 다시 환해졌어요.')];
@@ -460,8 +460,8 @@ function springPromiseDialogue(npc: NpcId, step: number): DialogueLine[] | undef
       if (step === 2 || step === 5) return undefined;
       return [mirel('저는 오늘도 줄 끝까지 볼 거예요. 그래도 원장님 말씀대로 물은 꼬박꼬박 마실게요.')];
     case 'lily-abbess':
-      if (done) return [abbess('리네아라는 아이가 오면 내가 먼저 맞아 주겠소. 미렐이 줄에서 손을 못 뗄 테니.')];
-      if (step === 7) return [abbess('미렐은 벌써 서문으로 내려갔다오. 늦기 전에 작별 인사하고 길을 나서시오.')];
+      if (done) return [abbess('리네아라는 아이가 오면 제가 먼저 맞아 줄게요. 미렐은 줄에서 손을 못 뗄 테니까요.')];
+      if (step === 7) return [abbess('미렐은 벌써 서문으로 내려갔어요. 늦기 전에 작별 인사하고 길을 나서세요.')];
       return undefined;
     case 'lily-priest':
       if (done || step >= 5) return [priest('강 건너 나루에서 하얀 샘까지, 수레는 내가 맡으리다. 그 아이는 누워서만 오면 되오.')];

@@ -6,9 +6,9 @@ import {
 } from '../src/story/chapterSix.ts';
 import { chapterCanTalk, chapterNpcs, lineaPose } from '../src/story/chapterOne.ts';
 import { CHAPTER_FIVE_INSPECTIONS, CHAPTER_FIVE_SPOT_LABELS } from '../src/story/chapterFive.ts';
-import { chapterTwoDialogue, chapterTwoNpcs, chapterTwoSpots } from '../src/story/chapterTwo.ts';
+import { chapterTwoDialogue, chapterTwoNpcs, chapterTwoSpots, fernCartState } from '../src/story/chapterTwo.ts';
 import { CHAPTERS, reachedChapterCards } from '../src/story/chapterCards.ts';
-import { QUESTS, canStartQuest, continueMainQuest, recordEvent, talkTo } from '../src/story/quests.ts';
+import { QUESTS, canStartQuest, continueMainQuest, currentObjective, markerFor, recordEvent, talkTo } from '../src/story/quests.ts';
 import { QUEST_JOURNAL } from '../src/story/questJournal.ts';
 import { completionScenes, inspectScenes } from '../src/story/talkScenes.ts';
 import { MAPS, findExit, walkable } from '../src/world/maps.ts';
@@ -188,7 +188,7 @@ test('「등불 상자와 첫 빛」의 보상은 경험치·골드와 기념품
   assert.equal(ITEMS['ancient-letter-copy'].kind, 'keepsake');
   assert.equal(ITEMS['ancient-letter-copy'].sellPrice, 0);
   for (const key of ['rewardFlask', 'rewardPromote', 'rewardEnhance', 'rewardSkill', 'rewardGear']) assert.equal(LANTERN[key], undefined, key);
-  assert.deepEqual(LANTERN.steps.flatMap((s, i) => s.reward ? [[i, s.reward]] : []), [[4, { xp: 900, gold: 280 }]]);
+  assert.deepEqual(LANTERN.steps.flatMap((s, i) => s.reward ? [[i, s.reward]] : []), [[4, { xp: 1800, gold: 280 }]]);
 });
 
 test('메인 2의 사람은 단계마다 한 곳에만 있고, 말을 걸 사람은 걸을 수 있는 자리에 있다', () => {
@@ -240,4 +240,37 @@ test('메인 2의 말도 아직 드러나지 않은 것을 말하지 않고, 받
   for (const word of ['이오르하', '균열', '공허', '태초', '계승자', '아우레아', '허무', '눈물', '나 때문에']) assert.ok(!texts.includes(word), word);
   assert.equal(canStartQuest('linea-ink', lanternAt(0)), true);
   assert.equal(canStartQuest('linea-ink', lanternAt(1)), false);
+});
+
+test('6장: 페른이 자리를 비운 동안 「행상인의 짐」의 천은 수레를 맡은 테온이 받는다', () => {
+  const cover = QUESTS.find(q => q.id === 'fern-cover');
+  const carrying = step => ({ ...atStep(step), 'fern-cover': { status: 'active', count: 0, step: 1 } });
+  const targetOf = state => currentObjective(cover, state['fern-cover'], state);
+  // 테온에게 돌아왔다고 인사하는 차례부터 맡는다. 그 전에는 원래대로 페른이다.
+  assert.equal(targetOf(carrying(4)).npc, 'fern');
+  assert.equal(targetOf(carrying(5)).npc, 'teon');
+  assert.match(targetOf(carrying(5)).label, /테온/);
+  // 메인 인사가 먼저, 그다음 천을 건네면 테온의 말로 끝난다
+  const greeted = talkTo('teon', carrying(5));
+  assert.equal(greeted.progressed?.id, 'return-square');
+  assert.equal(markerFor('teon', greeted.state), 'target');
+  const done = talkTo('teon', greeted.state);
+  assert.equal(done.completed?.id, 'fern-cover');
+  assert.ok(done.lines.every(l => l.speaker !== '페른'));
+  assert.equal(fernCartState(done.state), 'repaired');
+});
+
+test('6장: 언덕에 서기 전에 걸어서 로웬에 와도 리네아와 세레나는 재회의 말을 하지 않는다', () => {
+  for (const npc of ['linea', 'serena']) {
+    assert.doesNotMatch(chapterTwoDialogue(npc, atStep(0)).map(l => l.text).join(' '), /돌아왔구나|다녀왔구나|내 자리/);
+  }
+});
+
+test('6장 재회: 일지의 공책이 어디서 났는지는 「리네아의 첫 잉크」를 했는지에 따라 다르고, 줄 수는 같다(몸짓과 빛의 박자)', () => {
+  const without = talkTo('linea', lanternAt(1)).lines;
+  const withInk = talkTo('linea', { ...lanternAt(1), 'linea-ink': { status: 'done', count: 1, step: 1 } }).lines;
+  assert.match(without[2].text, /메리나 아주머니가 갖다주신 공책/);
+  assert.doesNotMatch(withInk[2].text, /메리나/);
+  assert.equal(without.length, withInk.length);
+  assert.deepEqual(without.filter((_, i) => i !== 2), withInk.filter((_, i) => i !== 2));
 });

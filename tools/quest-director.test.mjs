@@ -66,7 +66,7 @@ test('commit은 저장하고 바뀌기 전 상태를 돌려주며, stepRewards�
   assert.equal(new QuestDirector(storage).state['white-flower-mark'].step, 5);
   const rewards = director.stepRewards(before);
   assert.equal(rewards.length, 1);
-  assert.deepEqual(rewards[0].reward, { xp: 300, gold: 150 });
+  assert.deepEqual(rewards[0].reward, { xp: 600, gold: 150 });
   assert.deepEqual(director.stepRewards(director.state), []);
 });
 

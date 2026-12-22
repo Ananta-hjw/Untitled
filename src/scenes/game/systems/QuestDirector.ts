@@ -72,7 +72,7 @@ export class QuestDirector {
     const u = updates[0];
     const p = this.state[u.quest.id]!;
     const callout = u.ready ? `${u.quest.title} 목표 달성!`
-      : u.count >= u.need ? `${u.quest.title}: ${currentObjective(u.quest, p).label}`
+      : u.count >= u.need ? `${u.quest.title}: ${currentObjective(u.quest, p, this.state).label}`
         : `${u.quest.title} ${u.count}/${u.need}`;
     return { before, updates, callout };
   }

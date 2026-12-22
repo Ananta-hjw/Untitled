@@ -1,7 +1,7 @@
 /**
  * 대사 모음.
  *
- * 스토리가 정해지기 전까지 쓰는 임시 대사다. 문장만 바꾸면 게임에 바로 반영된다.
+ * 평소 대사와 장소별 기본 대사다. 문장만 바꾸면 게임에 바로 반영된다. 퀘스트 대사는 quests.ts와 장별 파일에 있다.
  * 대화할 수 있는 대상과 위치는 src/world/interactables.ts에서 정한다.
  * 이 파일은 Phaser를 쓰지 않아 tools/dialogue.test.mjs가 직접 불러 검사한다.
  */
@@ -189,7 +189,7 @@ export const DIALOGUES = {
   'npc-hospice-gatekeeper': [{ speaker: '치유원 문지기', portrait: 'hospice-gatekeeper', text: '하얀 샘 치유원입니다. 외부인은 수도회의 증표가 있어야 합니다.' }],
   'npc-white-spring-innkeeper': [{ speaker: '여관 안주인', portrait: 'white-spring-innkeeper', text: '순례자 여관이에요. 치유원 줄이 길어서 다들 여기서 묵고 올라가요.' }],
   'npc-white-spring-outfitter': [{ speaker: '용품점 장인', portrait: 'white-spring-outfitter', text: '어서 오세요. 순례길 여행 물품도 갖추고 있고, 이가 나간 칼날이나 닳은 가죽도 손봐 드립니다.' }],
-  'npc-lily-abbess': [{ speaker: '수녀 원장', portrait: 'lily-abbess', text: '백합 수도회의 원장이라오. 줄은 저 끝까지라오.' }],
+  'npc-lily-abbess': [{ speaker: '수녀 원장', portrait: 'lily-abbess', text: '백합 수도회의 원장이에요. 줄은 저 끝까지랍니다.' }],
   'npc-hospice-examiner': [{ speaker: '검사 담당 수사', portrait: 'hospice-examiner', text: '백합 수도회에서 몸 안의 흐름을 살피는 일을 맡고 있습니다.' }],
   'npc-hospice-patient-a': [{ speaker: '순례자', portrait: 'hospice-patient-a', text: '미렐 님 손이 닿으면 다 낫는대요.' }],
   'npc-hospice-patient-b': [{ speaker: '순례자', portrait: 'hospice-patient-b', text: '미렐 님 손이 닿으면 다 낫는대요.' }],

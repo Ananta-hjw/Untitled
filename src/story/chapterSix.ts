@@ -208,7 +208,7 @@ function lanternDayDialogue(npc: NpcId, step: number): DialogueLine[] | undefine
       return [say('vernel', '베르넬', done ? '내일 아침, 마을 북쪽 끝! 등불이랑 먹을 거 챙겨 갈게.' : '줄 게 있는데, 급한 일부터 보고 와. 나는 광장에 있을게.')];
     case 'linea':
       return step < 1
-        ? [scene('리네아의 집', '리네아가 아직 잠들어 있다. 창으로 아침 볕이 든다.'), hero('(엄마가 죽을 싸고 계셨지. 같이 오자.)')]
+        ? [scene('리네아의 집', '리네아가 아직 잠들어 있다. 창으로 아침 볕이 든다.'), hero('(어머니가 죽을 싸고 계셨지. 같이 오자.)')]
         : [say('linea', '리네아', done ? '유적 갔다 오면 얘기해 줘. 일지에 적어 둘게. 나는 못 가 본 데니까.' : '나 괜찮아. 일지도 다시 펼쳤고. …시온 손, 아직도 따뜻한 것 같아.')];
     default:
       return undefined;
@@ -254,7 +254,7 @@ export function chapterSixDialogue(npc: NpcId, state: QuestState): DialogueLine[
     case 'linea':
       return [
         scene('리네아의 집', '리네아가 잠들어 있다. 머리맡에 펼쳐진 일지는 오늘 날짜에서 글씨가 끊겨 있다.'),
-        hero(done ? '(깨우지 말자. 내일 아침에 엄마랑 같이 오자.)' : '(…많이 야위었네. 깨우지 말자.)'),
+        hero(done ? '(깨우지 말자. 내일 아침에 어머니랑 같이 오자.)' : '(…많이 야위었네. 깨우지 말자.)'),
       ];
     default:
       return undefined;

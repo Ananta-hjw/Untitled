@@ -40,7 +40,7 @@ export class QuestTracker {
     const lines = tracked.slice(0, chapterEnd ? MAX_LINES - 1 : MAX_LINES).map(({ quest, progress }) => {
       const tag = quest.main ? '◆ ' : '◇ ';
       if (progress.status === 'ready') return `${tag}${quest.title} · ${npcName(reportTo(quest))}에게 보고`;
-      const objective = currentObjective(quest, progress);
+      const objective = currentObjective(quest, progress, state);
       return `${tag}${quest.title} · ${objective.label} ${progress.count}/${objective.need}`;
     });
     this.text.setText(['퀘스트 ▸', ...(chapterEnd ? [CHAPTER_END_NOTE] : []), ...lines]);

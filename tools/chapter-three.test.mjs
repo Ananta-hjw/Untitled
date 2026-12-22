@@ -125,7 +125,7 @@ test('강 끝의 약속을 처음부터 끝까지 진행할 수 있다', async (
   const before = state;
   const farewell = talk('joan');
   assert.ok(farewell.lines.some(l => /네 목소리로/.test(l.text)));
-  assert.deepEqual(stepRewardsBetween(before, state).map(r => r.reward), [{ xp: 250, gold: 150 }], '단락 1을 마치면 중간 보상');
+  assert.deepEqual(stepRewardsBetween(before, state).map(r => r.reward), [{ xp: 500, gold: 150 }], '단락 1을 마치면 중간 보상');
   assert.ok(!chapterTwoNpcs(state, 'willow-village').some(n => n.id === 'joan'), '조안은 배를 저어 떠난다');
   assert.equal(three.joanBackAtFerry(state), true);
   assert.ok(chapterTwoNpcs(state, 'ferry-village').some(n => n.id === 'joan'), '나루로 돌아가 단골이 된다');
@@ -344,7 +344,7 @@ test('시들지 않는 정원을 처음부터 끝까지 진행할 수 있다', a
   assert.equal(three.gardenStep(state), 11, '보스전의 덩굴이는 세지 않는다');
   kill('undying-gardener', 'undying-gardener');
   assert.equal(three.gardenerActive(state, POND), false);
-  assert.deepEqual(stepRewardsBetween(before, state).map(r => r.reward), [{ xp: 600, gold: 250, items: [{ id: 'bronze-ingot', count: 1 }] }], '정원지기를 쓰러뜨리면 중간 보상');
+  assert.deepEqual(stepRewardsBetween(before, state).map(r => r.reward), [{ xp: 1200, gold: 250, items: [{ id: 'bronze-ingot', count: 1 }] }], '정원지기를 쓰러뜨리면 중간 보상');
   assert.equal(three.pondBound(state), 'loose', '물이 빠지며 덩굴이 느슨해진다');
   inspect('fallen-petal');
   assert.ok(three.CHAPTER_THREE_INSPECTIONS['story-fallen-petal'].length > 0);
