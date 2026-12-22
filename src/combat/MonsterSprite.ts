@@ -516,7 +516,7 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
   showAttack(elapsed: number, windup: number, strike: number, recovery: number): void {
     if (this.kind === 'frost-mane') {
       if (elapsed >= windup + strike + recovery) this.endPose();
-      else this.showPose('bear-slam', elapsed < windup * .55 ? 0 : elapsed < windup ? 1 : elapsed < windup + strike ? 2 : 3);
+      else this.showPose('bear-claw', elapsed < windup * .55 ? 0 : elapsed < windup ? 1 : elapsed < windup + strike ? 2 : 3);
       return;
     }
     if (this.kind === 'river-fish-hunter') {

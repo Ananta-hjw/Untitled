@@ -3719,14 +3719,14 @@ export class Enemy {
     }
   }
 
-  /** 연계 타의 그림 자세 (곰: 할퀴기는 내려찍기, 들이받기는 돌진, 도약은 일어서기→내려찍기, 휩쓸기는 포효→내려찍기) */
+  /** 연계 타의 그림 자세 (곰: 기본 할퀴기, 돌진, 도약 후 내려찍기, 포효 후 휩쓸기) */
   private showStrikePose(sprite: MonsterSprite, pose: StrikePose, elapsed: number, windup: number, strike: number, recovery: number): void {
     if (this.kind === 'lotus-mother' && pose === 'sweep') {
       if (elapsed >= windup + strike + recovery) sprite.endPose();
       else sprite.showPose('lotus-whirl', elapsed < windup * 0.5 ? 0 : elapsed < windup ? 1 : elapsed < windup + strike ? 2 : 3);
       return;
     }
-    if (this.kind !== 'frost-mane') {
+    if (this.kind !== 'frost-mane' || pose === 'claw') {
       sprite.showAttack(elapsed, windup, strike, recovery);
       return;
     }
