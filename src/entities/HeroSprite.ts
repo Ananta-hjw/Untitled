@@ -157,6 +157,7 @@ export class HeroSprite extends Phaser.GameObjects.Container {
   private frame!: SpriteFrame;
   private guarding = false;
   private guardMode: GuardMode = 'guard';
+  private guardWindowPhase: 'perfect' | 'imperfect' | 'none' = 'none';
   private parryTier: 1 | 2 | 3 = 1;
   private guardTime = 0;
   private guardRecoilAt = -Infinity;
@@ -271,6 +272,13 @@ export class HeroSprite extends Phaser.GameObjects.Container {
       if (mode === 'guard') this.guardRecoilAt = -Infinity;
     }
     if (this.guarding) this.applyFrame();
+  }
+
+  /** 일반 막기 창의 정밀 패링('perfect') · 불완전 막기('imperfect') 구간 시각 구분. */
+  setGuardWindowPhase(phase: 'perfect' | 'imperfect' | 'none'): void {
+    if (this.guardWindowPhase === phase) return;
+    this.guardWindowPhase = phase;
+    if (this.guarding && this.guardMode === 'guard') this.applyFrame();
   }
 
   /** 정밀 패링·연속 패링·파훼 단수(1·2·3단)에 따라 서로 다른 튕겨내기 모션을 선택한다. */
@@ -496,12 +504,22 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     } else if (this.guarding) {
       const guardRecoil = this.guardRecoilAt >= 0 ? this.guardTime - this.guardRecoilAt : undefined;
       const gm = guardMotion(this.guardTime, this.facing, guardRecoil, this.guardMode, this.parryTier);
-      bodyAngle = gm.bodyAngle;
-      scaleX = gm.scaleX;
-      scaleY = gm.scaleY;
-      offsetY = gm.offsetY;
+      const side = this.facing.includes('left') ? -1 : this.facing.includes('right') ? 1 : 0;
+      const isPerfectGuard = this.guardMode === 'guard' && this.guardWindowPhase === 'perfect';
+      const isImperfectGuard = this.guardMode === 'guard' && this.guardWindowPhase === 'imperfect';
+      const isChargeHold = this.guardMode === 'charging' || this.guardMode === 'chargeReady';
+      const isUnbound = this.guardMode === 'unboundRelease';
+      // 직관적 방어 실루엣 보정:
+      // - 정밀 패링(0~170ms): 검을 전방 사선으로 팽팽히 세워 철벽 방어 자세 강조
+      // - 불완전 막기(171~300ms): 검각과 중심이 미세하게 풀리며 정밀 구간 경과를 즉각 전달
+      // - 차지 충전: 한층 낮게 웅크려 반격 에너지를 응축 / 차지 방출: 전방으로 강하게 밀어냄
+      bodyAngle = gm.bodyAngle + (isPerfectGuard ? side * 0.05 : isImperfectGuard ? -side * 0.03 : 0);
+      scaleX = gm.scaleX * (isPerfectGuard ? 1.035 : isChargeHold ? 1.045 : 1);
+      scaleY = gm.scaleY * (isPerfectGuard ? 0.965 : isChargeHold ? 0.935 : 1);
+      offsetX = isPerfectGuard ? side * 4 : isUnbound ? side * 7 : isChargeHold ? -side * 4 : 0;
+      offsetY = gm.offsetY + (isPerfectGuard ? 2 : isChargeHold ? 3.5 : 0);
       this.weaponAlpha = 1;
-      this.attackSwordAngle = 0;
+      this.attackSwordAngle = isPerfectGuard ? 0.22 : isImperfectGuard ? -0.14 : isChargeHold ? 0.14 : 0;
     } else if (attacking) {
       const stage = Number(this.animation.at(-1)) - 1;
       const am = attackBodyMotion(stage, this.time, this.attackFacing);
@@ -587,7 +605,7 @@ export class HeroSprite extends Phaser.GameObjects.Container {
       // A small settling motion keeps the blade and hilt rigid around the actual fist.
       // 원본 검이 왼쪽 위(tip.x < base.x)를 향하는 포즈(guard-back, parry-deflect-front-2 등)만 회전 각도 부호를 반전해 반동 방향을 맞춘다.
       const guardRecoil = this.guardRecoilAt >= 0 ? this.guardTime - this.guardRecoilAt : undefined;
-      const rawAngle = guardMotion(this.guardTime, this.facing, guardRecoil, this.guardMode, this.parryTier).swordAngle;
+      const rawAngle = guardMotion(this.guardTime, this.facing, guardRecoil, this.guardMode, this.parryTier).swordAngle + this.attackSwordAngle;
       const angle = tip.x < base.x ? -rawAngle : rawAngle;
       const pivot = f.grip ?? base;
       const rotate = (p: { x: number; y: number }) => ({

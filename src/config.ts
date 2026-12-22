@@ -469,16 +469,17 @@ export const BLOCK = {
   perfectRecoil: 58,
   enemyKnockback: 185,
   imperfectStunMs: 420,
-  imperfectCooldownMs: 120,
+  imperfectCooldownMs: 60,
   /** 패링 입력 버퍼(실제 시간 ms): 히트스톱·회피 끝·짧은 쿨타임 직전 누름을 놓치지 않는다. */
-  parryBufferMs: 120,
+  parryBufferMs: 150,
   /** 정밀 패링 직후 동일 방향 초근접 동시 다중 타격 연쇄 패링 유예(게임 시계 ms). */
-  multiParryGraceMs: 65,
+  multiParryGraceMs: 110,
   /**
    * 근접 공격자가 몸이 겹칠 만큼 가까우면(바닥 타원: 가로 반지름 x, 세로 반지름 y) 정면에서 온 공격으로 친다.
-   * 예비 동작 중 따라붙는 적(부식의 추적자 등)은 겹칠 때 조준이 위아래로 돌아가, 정면을 보고 막아도 옆 공격으로 판정되었다.
+   * 예비 동작 중 따라붙거나 돌진으로 스쳐 지나가는 적(부식의 추적자·보스 돌진 등)은 겹칠 때 조준이 뒤로 넘어가
+   * 정면 타이밍에 막아도 옆·등 공격으로 뚫리는 억울함을 막는다.
    */
-  overlapGuard: { x: 45, y: 40 },
+  overlapGuard: { x: 64, y: 52 },
   /** 패링 직후 피격 보호 전용 유예(게임 시계 ms, 새 패링 판정은 막지 않는다). */
   parryGraceMs: 90,
   /** 정밀 패링 직후 전용 발도 반격(Riposte) 스텝·검호로 이어지는 시간 창(게임 시계 ms). */

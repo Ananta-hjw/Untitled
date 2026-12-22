@@ -185,8 +185,9 @@ test('차지 패링: 길게 눌러 충전하고 떼는 창에서 최고 등급 �
 test('헛막기 쿨타임(450ms)과 정밀 패링 회피 쿨 감소(0.5초), 연타 시 정밀 창 축소(170 → 110 → 80ms) 및 휴식 후 복구', () => {
   assert.equal(BLOCK.dodgeRefundMs, 500);
   assert.equal(BLOCK.cooldownMs, 450);
-  assert.equal(BLOCK.imperfectCooldownMs, 120);
-  assert.ok(BLOCK.imperfectCooldownMs < BLOCK.cooldownMs, '불완전 막기 쿨은 헛막기보다 짧다');
+  assert.equal(BLOCK.imperfectCooldownMs, 60);
+  assert.ok(BLOCK.imperfectCooldownMs < BLOCK.cooldownMs, '불완전 막기 쿨은 헛막기보다 짧아 빠른 후속타를 정밀 패링으로 복구할 수 있다');
+  assert.ok(BLOCK.multiParryGraceMs >= BLOCK.parryGraceMs, '동시 다중 타격은 무음 유예로 빠지지 않고 연쇄 정밀 패링으로 받아친다');
   assert.ok(BLOCK.parryBufferMs > 0 && BLOCK.multiParryGraceMs > 0 && BLOCK.parryGraceMs > 0, '다수전 연속 패링 버퍼·유예 존재');
   assert.ok(BLOCK.chainSlowOutMs < BLOCK.slowOutMs, '연속 패링 슬로우아웃은 더 짧고 경쾌하다');
   assert.ok(BLOCK.cooldownMs > BLOCK.windowMs, '막기 창 뒤에 빈틈이 남아 단순 연타는 위험하다');

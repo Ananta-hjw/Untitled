@@ -145,3 +145,74 @@ test('밀려날 방향은 공격이 온 반대쪽이고, 적은 주인공 반대
   assert.equal(s.inFront, true);
   assert.equal(s.awayX, 1);
 });
+
+test('여러 적·다중 투사체·빠른 연타 공격도 타이밍만 맞으면 빈틈없이 모두 정밀 패링할 수 있다', async () => {
+  const { HeroGuard } = await import('../src/scenes/game/hero/HeroGuard.ts');
+  const g = new HeroGuard();
+
+  // 1) 적 A와 적 B가 95ms 간격으로 거의 동시에 덮치는 다수전: 1타 정밀 패링 후 2타도 multiParryGraceMs(110ms) 안에서 연쇄 정밀 패링
+  g.startParry(1000);
+  g.settle(1080, false, false);
+  const foeA = { id: 'A' };
+  const hitA = strikeOutcome({
+    now: 1080,
+    enemy: enemy({ x: 180, y: 0 }),
+    hero: hero({
+      blocking: g.blocking,
+      parryStartedAt: g.parryStartedAt,
+      perfectWindowMs: g.activePerfectWindowMs,
+      parryMultiUntil: g.parryMultiUntil,
+      guardDeflectUntil: g.guardDeflectUntil,
+      guardPoseUntil: g.guardPoseUntil,
+      parryGraceUntil: g.parryGraceUntil,
+      parriedBefore: g.parryMultiHitEnemies.has(foeA),
+    }),
+    reaches: () => true,
+  });
+  assert.equal(hitA.kind, 'perfect-parry');
+  g.land(1080);
+  g.perfect(1080, foeA);
+  g.deflect(1080, 165);
+
+  const foeB = { id: 'B' };
+  const hitB = strikeOutcome({
+    now: 1175,
+    enemy: enemy({ x: 160, y: 30 }),
+    hero: hero({
+      blocking: g.blocking,
+      parryStartedAt: g.parryStartedAt,
+      perfectWindowMs: g.activePerfectWindowMs,
+      parryMultiUntil: g.parryMultiUntil,
+      guardDeflectUntil: g.guardDeflectUntil,
+      guardPoseUntil: g.guardPoseUntil,
+      parryGraceUntil: g.parryGraceUntil,
+      parriedBefore: g.parryMultiHitEnemies.has(foeB),
+    }),
+    reaches: () => true,
+  });
+  assert.equal(hitB.kind, 'perfect-parry');
+  assert.equal(hitB.multi, true, '95ms 뒤 두 번째 적 공격도 무음 누락 없이 연쇄 정밀 패링');
+
+  // 2) 빠른 연타(130ms 간격 4연속): 정밀 패링마다 쿨타임이 즉시 0ms로 초기화되어 매 타 정밀 패링 가능
+  let t = 2000;
+  for (let i = 0; i < 4; i++) {
+    assert.equal(g.ready(t), true, `${i + 1}타 직전 즉시 막기 가능`);
+    g.startParry(t);
+    g.settle(t + 60, false, false);
+    const res = strikeOutcome({
+      now: t + 60,
+      enemy: enemy({ x: 180, y: 0 }),
+      hero: hero({ blocking: g.blocking, parryStartedAt: g.parryStartedAt, perfectWindowMs: g.activePerfectWindowMs }),
+      reaches: () => true,
+    });
+    assert.equal(res.kind, 'perfect-parry', `${i + 1}타 정밀 패링 성공`);
+    g.land(t + 60);
+    g.perfect(t + 60, { id: `rapid-${i}` });
+    t += 130;
+  }
+
+  // 3) 초근접 돌진 보스가 몸 옆 55px까지 스쳐 지나가도 정면 타이밍 패링이 뚫리지 않는다
+  const closeRush = outcome({ h: { blocking: true, parryStartedAt: NOW - 40 }, e: { x: -55, y: 10, elite: true, charging: true } });
+  assert.equal(closeRush.kind, 'perfect-parry');
+  assert.equal(closeRush.guard.overlapping, true);
+});
