@@ -2033,6 +2033,7 @@ export class GameScene extends Phaser.Scene {
       playScene: scene => this.playTalkScene(scene),
       rewards: (def, oldHeal, next) => {
         const player = this.player;
+        this.combatAudio.playQuest('complete');
         this.gainXp(def.rewardXp, player.x, player.y - 185);
         this.economyUi.giveRewards(def.rewardGold ?? 0, def.rewardItems ?? [], def.rewardGear ?? [], def.rewardPromote ?? [], def.rewardEnhance ?? []);
         if (def.rewardSkill) this.learnSkill(def.rewardSkill);
@@ -2051,6 +2052,7 @@ export class GameScene extends Phaser.Scene {
           }
         }
         this.refreshQuests();
+        this.combatAudio.playQuest('accept');
         this.hud.showCallout(`새 퀘스트: ${def.title}`);
       },
       pay: cost => this.economyUi.payGold(cost),
@@ -3005,6 +3007,7 @@ export class GameScene extends Phaser.Scene {
     // 민첩(DEX)이 높을수록 회피를 빨리 다시 쓴다. 물결 흡수 중에는 달팽이 물길 미끄러짐을 무시한다.
     const slickScale = waterMobilityActive(this.absorb) ? 1 : (this.mobGroundZones?.dodgeScaleAt(player.x, player.y, time) ?? 1);
     const invulnerableUntil = this.dodge.start(time, player, direction, this.dodgeCooldownMs(), slickScale);
+    this.combatAudio.playDodge();
     this.impacts.dust(player.x, player.y, 5, time, 50);
     this.questEvent({ type: 'dodge' });
     this.heroAttack.holdUntil(this.dodge.until);
@@ -3134,6 +3137,8 @@ export class GameScene extends Phaser.Scene {
     this.pauseButton.setVisible(false);
     this.characterButton?.setVisible(false);
     this.setQuickButtonsVisible(false);
+    this.combatAudio.unlock();
+    this.combatAudio.playUi('open');
     this.pauseMenu.open();
   }
 
@@ -3791,6 +3796,8 @@ export class GameScene extends Phaser.Scene {
     const heal = this.economy.drink(this.now, player.hp, player.maxHp, questFlaskHealBonus(this.quests));
     if (heal === undefined) return false;
     player.hp += heal;
+    this.combatAudio.unlock();
+    this.combatAudio.playPotion();
     this.feedback.damage(player.x, player.y - 190, heal, '#7dff8a', 38);
     this.effects.startPotionGlow(player, this.now);
     this.drawHud();
@@ -3876,6 +3883,8 @@ export class GameScene extends Phaser.Scene {
     const result = this.economy.useItem(id, this.useStatus(), this.now);
     if (!result) return false;
     if (result.cured) {
+      this.combatAudio.unlock();
+      this.combatAudio.playPotion();
       this.heroHurt.cure();
       this.hud.showCallout('몸이 가벼워졌다');
     }
@@ -3898,6 +3907,8 @@ export class GameScene extends Phaser.Scene {
   private openWorldMap(): void {
     if (!this.player?.alive || this.opening) return;
     if (!this.worldMap || this.menuOpen()) return;
+    this.combatAudio.unlock();
+    this.combatAudio.playUi('open');
     this.clearHoldInputs();
     this.attackButton.setVisible(false);
     this.hideTalkMarker();
@@ -3943,6 +3954,8 @@ export class GameScene extends Phaser.Scene {
   /** 퀘스트 창을 연다 (추적 목록을 누르거나 O). 연출·메뉴·대화 중에는 열지 않는다. */
   private openQuestJournal(): void {
     if (!this.questJournal || !this.player?.alive || this.opening || this.menuOpen()) return;
+    this.combatAudio.unlock();
+    this.combatAudio.playUi('open');
     this.clearHoldInputs();
     this.attackButton.setVisible(false);
     this.hideTalkMarker();
@@ -4003,7 +4016,12 @@ export class GameScene extends Phaser.Scene {
   private tradeGear(id: GearId, type: 'buy' | 'sell'): void { this.economyUi.tradeGear(id, type); }
   private characterView(): CharacterView { return this.economyUi.characterView(); }
   private openCharacterPanel(tab: CharacterTab, smithy = false, fromPause = false, shop: GearShopId = 'doran'): boolean {
-    return this.economyUi.openCharacterPanel(tab, smithy, fromPause, shop);
+    const opened = this.economyUi.openCharacterPanel(tab, smithy, fromPause, shop);
+    if (opened) {
+      this.combatAudio.unlock();
+      this.combatAudio.playUi('open');
+    }
+    return opened;
   }
   private openItemPanel(mode: 'bag' | 'shop', shop: ShopId = 'merina'): void { this.economyUi.openItemPanel(mode, shop); }
   private onItemAction(action: PanelAction): void { this.economyUi.onItemAction(action); }

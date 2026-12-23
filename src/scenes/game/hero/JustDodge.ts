@@ -35,6 +35,7 @@ export class JustDodge {
     host.style.record(now, 'justDodge');
     if (rig) feedback.effects.spawnGhost(rig, player.x, player.y, player.y - 1, now, 0x8eeeff, 0.56);
     feedback.impacts.dust(player.x, player.y, 6, now, 60);
+    feedback.audio.playJustDodge?.();
     host.flashScreen(120, 170, 220, 255);
   }
 }

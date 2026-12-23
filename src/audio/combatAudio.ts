@@ -273,15 +273,23 @@ export class CombatAudio {
     if (heavy) this.playTone(ctx, now, 'sine', 125, 48, 0.11, 0.16);
   }
 
-  /** 공명 조각이 구슬에 빨려 들어갔을 때 맑은 종소리(가득 차면 화음) */
+  /** 공명 조각이 구슬에 빨려 들어갔을 때 맑은 수정·풍경 공명음(가득 차면 맑은 화음) */
   playOrbAbsorb(full: boolean): void {
     const ctx = this.readyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
-    this.playTone(ctx, now, 'sine', 988, 1318, 0.15, 0.09);
+    // '삐용!' 피치 슬라이드 대신 맑고 절제된 수정/종 공명(필터링 감쇠)
+    this.playNoise(ctx, now, 0.012, 5400, 'highpass', 1.1, 0.06);
+    this.playFilteredTone(ctx, now, 'sine', 1174.66, 1170, 0.22, 0.085, 3600, 1600);
+    this.playFilteredTone(ctx, now + 0.008, 'triangle', 1760, 1752, 0.18, 0.04, 4200, 1900);
     if (full) {
-      this.playTone(ctx, now + 0.04, 'triangle', 1480, 1480, 0.34, 0.11);
-      this.playTone(ctx, now + 0.08, 'sine', 1976, 1976, 0.4, 0.1);
+      for (const [freq, delay, dur, gain] of [
+        [1479.98, 0.035, 0.34, 0.085],
+        [1760, 0.075, 0.38, 0.08],
+        [2349.32, 0.115, 0.44, 0.065],
+      ] as const) {
+        this.playFilteredTone(ctx, now + delay, 'sine', freq, freq * 0.996, dur, gain, 4600, 1800);
+      }
     }
   }
 
@@ -291,31 +299,24 @@ export class CombatAudio {
     if (!ctx) return;
     const now = ctx.currentTime;
     const pitch = Math.max(0.92, Math.min(1.22, pitchRatio));
+    this.loadSwingBuffers(ctx);
     if (counter) {
-      // 반격 돌진 일섬: 차가운 고주파 강철 절단음 + 압축 저음("슈악!")
-      this.playNoise(ctx, now, 0.055, 3900 * pitch, 'highpass', 0.9, 0.22);
-      this.playNoise(ctx, now, 0.08, 2100 * pitch, 'bandpass', 1.5, 0.18);
-      this.playTone(ctx, now, 'sawtooth', 1620 * pitch, 640 * pitch, 0.065, 0.055);
-      this.playTone(ctx, now, 'sine', 210, 72, 0.085, 0.16);
+      // 일섬·반격 일섬: 실제 고속 찌르기 음원 + 날카로운 공기 절단 + 미세 강철 스침(톱니파 제거)
+      const played = this.playSwingSample(ctx, 2, 0.56, Math.min(1.36, 1.24 * pitch));
+      this.playNoise(ctx, now, 0.048, 4200 * pitch, 'highpass', 0.95, 0.22);
+      this.playSweptNoise(ctx, now + 0.006, 0.11, 3200 * pitch, 980 * pitch, 'bandpass', 1.4, played ? 0.14 : 0.22);
+      this.playTone(ctx, now, 'sine', 190, 62, 0.095, 0.18);
       return;
     }
-    this.loadSwingBuffers(ctx);
-    const buffer = this.swingBuffers?.[stage];
-    if (buffer) {
-      const swing = ctx.createBufferSource();
-      const gain = ctx.createGain();
-      gain.gain.value = 0.42;
-      swing.buffer = buffer;
-      swing.playbackRate.value = Math.min(1.18, 0.96 + (pitch - 1) * 0.75 + (resonating ? 0.04 : 0));
-      swing.connect(gain).connect(this.output(ctx));
-      swing.start(now);
+    if (this.playSwingSample(ctx, stage, 0.42, Math.min(1.18, 0.96 + (pitch - 1) * 0.75 + (resonating ? 0.04 : 0)))) {
+      // 실제 녹음 휘두르기 음원 재생
     } else if (stage >= 2) {
-      // 3타 마무리 찌르기: 강철 마찰음 + 깊은 관통 바람음
+      // 3타 마무리: 강철 마찰음 + 깊은 관통 바람음
       this.playNoise(ctx, now, 0.045, 3600 * pitch, 'highpass', 0.9, 0.14);
       this.playNoise(ctx, now, 0.09, 1300 * pitch, 'bandpass', 1.2, 0.18);
       this.playTone(ctx, now, 'sine', 220, 76, 0.09, 0.14);
     } else if (stage === 1) {
-      // 2타 올려 베기: 건조하고 예리한 칼날 스침음
+      // 2타 역횡베기: 건조하고 예리한 칼날 스침음
       this.playNoise(ctx, now, 0.036, 3800 * pitch, 'highpass', 0.9, 0.12);
       this.playNoise(ctx, now, 0.06, 1850 * pitch, 'bandpass', 1.6, 0.14);
     } else {
@@ -324,7 +325,7 @@ export class CombatAudio {
       this.playNoise(ctx, now, 0.055, 1550 * pitch, 'bandpass', 1.7, 0.13);
     }
     if (resonating) {
-      this.playTone(ctx, now, 'sine', 1320 * pitch, 1760 * pitch, 0.08, 0.048);
+      this.playFilteredTone(ctx, now, 'sine', 1480 * pitch, 1465 * pitch, 0.09, 0.04, 3400, 1800);
     }
   }
 
@@ -334,30 +335,115 @@ export class CombatAudio {
     const ctx = this.readyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
-    this.playNoise(ctx, now, 0.075, 2500, 'bandpass', 1.5, 0.18);
-    this.playTone(ctx, now, 'triangle', 1280, 740, 0.09, 0.085);
-    this.playTone(ctx, now, 'sine', 340, 140, 0.075, 0.11);
+    this.loadSwingBuffers(ctx);
+    this.playSwingSample(ctx, 1, 0.44, 1.22);
+    this.playSweptNoise(ctx, now, 0.085, 3200, 1100, 'bandpass', 1.5, 0.16);
+    this.playTone(ctx, now, 'sine', 260, 105, 0.075, 0.11);
   }
 
-  /** 공명 각성 시전: 묵직한 기운 방출 + 상승 황금 화음 */
+  /** 회피: 옷자락과 발이 땅을 짧게 스치며 미끄러지는 바람음("스윽-") */
+  playDodge(): void {
+    this.vibrate(6);
+    const ctx = this.readyContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.playSweptNoise(ctx, now, 0.11, 1650, 520, 'bandpass', 1.5, 0.15);
+    this.playNoise(ctx, now, 0.028, 3400, 'highpass', 0.95, 0.07);
+    this.playTone(ctx, now, 'sine', 160, 72, 0.065, 0.08);
+  }
+
+  /** 저스트 회피 성공: 찰나의 시간 감속 진공감('후웅—') + 예리한 반격 창 개방 울림 */
+  playJustDodge(): void {
+    this.vibrate([12, 18, 24]);
+    const ctx = this.readyContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.playSweptNoise(ctx, now, 0.22, 920, 240, 'bandpass', 1.8, 0.18);
+    this.playTone(ctx, now, 'sine', 175, 62, 0.24, 0.24);
+    this.playFilteredTone(ctx, now + 0.012, 'sine', 1480, 1468, 0.28, 0.075, 3400, 1300);
+    this.playFilteredTone(ctx, now + 0.022, 'triangle', 2217, 2200, 0.24, 0.055, 4200, 1600);
+  }
+
+  /** 물약·약초 회복: 맑은 유리병 소리 + 가벼운 액체 울림 + 따뜻한 치유 잔광 */
+  playPotion(): void {
+    this.vibrate(8);
+    const ctx = this.readyContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // 짧은 유리병 딸깍 + 약초 방울 2회
+    this.playFilteredTone(ctx, now, 'triangle', 2650, 2480, 0.032, 0.065, 4200, 2000);
+    this.playTone(ctx, now + 0.035, 'sine', 390, 560, 0.048, 0.07);
+    this.playTone(ctx, now + 0.095, 'sine', 470, 660, 0.052, 0.065);
+    // 따뜻한 회복 반짝임
+    for (const [freq, delay, dur, gain] of [
+      [880, 0.12, 0.28, 0.07],
+      [1318.5, 0.155, 0.32, 0.065],
+      [1760, 0.19, 0.34, 0.048],
+    ] as const) {
+      this.playFilteredTone(ctx, now + delay, 'sine', freq, freq * 1.004, dur, gain, 3600, 1500);
+    }
+  }
+
+  /** 메뉴·지도·일지·정보창 열기/닫기/선택: 부드러운 나무·양피지 톤의 짧은 UI 피드백 */
+  playUi(kind: 'open' | 'close' | 'click' = 'click'): void {
+    const ctx = this.readyContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    if (kind === 'open') {
+      this.playNoise(ctx, now, 0.03, 1450, 'bandpass', 1.4, 0.065);
+      this.playFilteredTone(ctx, now, 'triangle', 520, 660, 0.075, 0.058, 1800, 900);
+      return;
+    }
+    if (kind === 'close') {
+      this.playNoise(ctx, now, 0.025, 1150, 'bandpass', 1.4, 0.05);
+      this.playFilteredTone(ctx, now, 'triangle', 540, 390, 0.07, 0.048, 1500, 750);
+      return;
+    }
+    this.playFilteredTone(ctx, now, 'triangle', 740, 620, 0.032, 0.045, 2200, 1000);
+  }
+
+  /** 퀘스트 수락(양피지 펼침 + 2음) 및 퀘스트 완료(따뜻한 3화음 해결) */
+  playQuest(kind: 'accept' | 'complete'): void {
+    this.vibrate(kind === 'complete' ? [12, 18, 22] : 8);
+    const ctx = this.readyContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    if (kind === 'accept') {
+      this.playNoise(ctx, now, 0.045, 1600, 'bandpass', 1.2, 0.07);
+      this.playFilteredTone(ctx, now + 0.015, 'triangle', 587.33, 585, 0.24, 0.075, 2200, 1000);
+      this.playFilteredTone(ctx, now + 0.09, 'sine', 880, 876, 0.32, 0.07, 2600, 1200);
+      return;
+    }
+    for (const [freq, delay, dur, gain] of [
+      [587.33, 0, 0.36, 0.08],
+      [880, 0.065, 0.42, 0.085],
+      [1174.66, 0.135, 0.52, 0.085],
+      [1760, 0.19, 0.54, 0.055],
+    ] as const) {
+      this.playFilteredTone(ctx, now + delay, 'triangle', freq, freq * 1.002, dur, gain, 3200, 1200);
+    }
+  }
+
+  /** 공명 각성 시전: 기류 방출 + 은은한 실제 검 공명 + 부드러운 필터링 황금 화음 */
   playResonanceActivate(): void {
     this.vibrate([16, 20, 32]);
     const ctx = this.readyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
-    this.playNoise(ctx, now, 0.14, 1400, 'bandpass', 1.0, 0.16);
-    this.playTone(ctx, now, 'sine', 130, 58, 0.24, 0.28);
+    this.playSample(ctx, 'parry-3', 0.36, 1.14, 0, 4200);
+    this.playSweptNoise(ctx, now, 0.22, 620, 2600, 'bandpass', 1.2, 0.15);
+    this.playTone(ctx, now, 'sine', 118, 48, 0.3, 0.28);
     for (const [freq, delay, dur, gain] of [
-      [587.33, 0, 0.38, 0.12],
-      [880, 0.035, 0.44, 0.13],
-      [1174.66, 0.07, 0.5, 0.12],
-      [1760, 0.105, 0.56, 0.09],
+      [587.33, 0, 0.44, 0.10],
+      [880, 0.032, 0.48, 0.10],
+      [1174.66, 0.068, 0.54, 0.09],
+      [1760, 0.105, 0.52, 0.06],
     ] as const) {
-      this.playTone(ctx, now + delay, 'triangle', freq, freq * 1.005, dur, gain);
+      this.playFilteredTone(ctx, now + delay, 'triangle', freq, freq * 1.003, dur, gain, 2800, 1100);
     }
   }
 
-  /** 검 명중 타격음(1·2·3타는 hit-1~3 파일 우선, 없으면 합성음) + 피치 에스컬레이션 + 단계별 모바일 진동 */
+  /** 검 명중 타격음(1·2·3타·반격 일섬 모두 실제 녹음 음원 우선 + 피치 에스컬레이션 + 모바일 진동) */
   playHit(kind: StrikeHitKind, killed = false, lastKill = false, stage?: number, pitchRatio = 1): void {
     const vib = lastKill ? [20, 24, 34]
       : killed ? [14, 18, 22]
@@ -371,7 +457,13 @@ export class CombatAudio {
     const pitch = Math.max(0.94, Math.min(1.24, pitchRatio));
 
     let playedSample = false;
-    if (kind !== 'counter') {
+    if (kind === 'counter') {
+      // 반격 일섬·관통 일섬: 실제 hit-3 강타 + parry-1 날카로운 강철 스침 + 깊은 절단 저음
+      playedSample = this.playSample(ctx, 'hit-3', 1.0, Math.min(1.26, 1.08 * pitch));
+      this.playSample(ctx, 'parry-1', 0.38, Math.min(1.4, 1.28 * pitch), 0.006, 5600);
+      this.playNoise(ctx, now, 0.034, 4400 * pitch, 'highpass', 0.9, 0.18);
+      this.playTone(ctx, now, 'sine', 152, 36, 0.16, 0.28);
+    } else {
       const slot = stage !== undefined
         ? Math.max(1, Math.min(3, Math.floor(stage) + 1))
         : (kind === 'finisher' ? 3 : 1);
@@ -380,25 +472,21 @@ export class CombatAudio {
 
     if (!playedSample) {
       if (kind === 'counter') {
-        this.playNoise(ctx, now, 0.036, 4200 * pitch, 'highpass', 0.9, 0.26);
         this.playNoise(ctx, now, 0.05, 1950 * pitch, 'bandpass', 1.3, 0.22);
-        this.playTone(ctx, now, 'sine', 170, 42, 0.15, 0.32);
-        this.playTone(ctx, now, 'sawtooth', 1380 * pitch, 720 * pitch, 0.09, 0.06);
       } else if (kind === 'finisher') {
         this.playNoise(ctx, now, 0.032, 3600 * pitch, 'highpass', 0.9, 0.22);
         this.playNoise(ctx, now, 0.055, 1350 * pitch, 'bandpass', 1.1, 0.22);
         this.playTone(ctx, now, 'sine', 155, 38, 0.15, 0.31);
-        this.playTone(ctx, now, 'sawtooth', 620 * pitch, 240 * pitch, 0.075, 0.055);
       } else if (kind === 'crit') {
         this.playNoise(ctx, now, 0.032, 3900 * pitch, 'highpass', 0.9, 0.24);
         this.playTone(ctx, now, 'sine', 165, 50, 0.115, 0.25);
-        this.playTone(ctx, now, 'triangle', 2180 * pitch, 1680 * pitch, 0.13, 0.085);
+        this.playFilteredTone(ctx, now, 'triangle', 2180 * pitch, 1980 * pitch, 0.12, 0.075, 4200, 1800);
       } else {
         this.playNoise(ctx, now, 0.024, 3400 * pitch, 'highpass', 0.95, 0.15);
         this.playNoise(ctx, now, 0.032, 1600 * pitch, 'bandpass', 1.5, 0.16);
         this.playTone(ctx, now, 'sine', 142, 54, 0.08, 0.22);
       }
-    } else {
+    } else if (kind !== 'counter') {
       // 샘플 타격음 위에도 찰나의 고주파 칼날 마찰을 얇게 얹어 날카로움을 세운다.
       this.playNoise(ctx, now, 0.022, 4100 * pitch, 'highpass', 0.9, kind === 'crit' || kind === 'finisher' ? 0.12 : 0.07);
     }
@@ -408,32 +496,39 @@ export class CombatAudio {
       this.playNoise(ctx, now + 0.01, 0.045, 3200 * pitch, 'highpass', 0.9, lastKill ? 0.22 : 0.14);
       this.playTone(ctx, now + 0.012, 'sine', 118, 30, lastKill ? 0.28 : 0.17, lastKill ? 0.34 : 0.24);
       if (lastKill) {
-        this.playTone(ctx, now + 0.02, 'triangle', 1780 * pitch, 1460 * pitch, 0.28, 0.085);
+        this.playFilteredTone(ctx, now + 0.02, 'triangle', 1780 * pitch, 1680 * pitch, 0.28, 0.075, 3600, 1400);
       }
     }
   }
 
-  /** 서리 딱정벌레 껍질 등 단단한 갑주에 튕겨 나갈 때의 차가운 "깡!" 소리 */
+  /** 서리 딱정벌레 껍질 등 단단한 갑주에 튕겨 나갈 때의 차가운 "깡!" 소리 (실제 강철 튕김 + 딱딱한 갑각음) */
   playShellBlock(): void {
     this.vibrate(10);
     const ctx = this.readyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
-    this.playNoise(ctx, now, 0.022, 3200, 'highpass', 1.0, 0.18);
-    this.playTone(ctx, now, 'triangle', 2150, 1840, 0.16, 0.12);
-    this.playTone(ctx, now, 'sine', 3180, 2900, 0.13, 0.08);
+    const played = this.playSample(ctx, 'parry-1', 0.62, 1.24, 0, 3800);
+    this.playNoise(ctx, now, 0.025, 1100, 'bandpass', 2.2, 0.2);
+    this.playTone(ctx, now, 'sine', 175, 78, 0.07, 0.16);
+    if (!played) {
+      this.playFilteredTone(ctx, now, 'triangle', 2150, 1980, 0.14, 0.1, 3600, 1400);
+    }
   }
 
-  /** 보스 연속 패링 파훼: 마지막 타를 튕겨내며 터지는 웅장한 금속 화음 + 파열음 */
+  /** 보스 연속 패링 파훼·태세 붕괴: 실제 parry-3 강철 파열 + hit-3 파쇄음 + 깊은 저음 붕괴 충격 */
   playChainBreak(): void {
     this.vibrate([16, 22, 36]);
     const ctx = this.readyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
-    this.playNoise(ctx, now, 0.045, 2400, 'highpass', 0.9, 0.26);
-    this.playTone(ctx, now, 'sine', 165, 38, 0.2, 0.34);
-    for (const [freq, dur, gain] of [[1976, 0.5, 0.17], [2960, 0.56, 0.14], [3951, 0.45, 0.1], [2489, 0.52, 0.11]] as const) {
-      this.playTone(ctx, now, 'triangle', freq, freq * 0.99, dur, gain);
+    const played = this.playSample(ctx, 'parry-3', 1.05, 0.88, 0, 4800);
+    this.playSample(ctx, 'hit-3', 0.72, 1.06, 0.014);
+    this.playNoise(ctx, now, 0.05, 2600, 'highpass', 0.9, 0.22);
+    this.playTone(ctx, now, 'sine', 148, 30, 0.28, 0.38);
+    this.playFilteredTone(ctx, now + 0.01, 'triangle', 740, 728, 0.48, 0.11, 2100, 760);
+    this.playFilteredTone(ctx, now + 0.018, 'sine', 1108, 1094, 0.44, 0.08, 2600, 920);
+    if (!played) {
+      this.playFilteredTone(ctx, now, 'triangle', 1480, 1460, 0.46, 0.13, 3200, 1100);
     }
   }
 
@@ -494,43 +589,41 @@ export class CombatAudio {
     this.playTone(ctx, now + 0.01, 'sine', 84, 132, 0.14, 0.16);
   }
 
-  /** 7단 검붉은 발도 돌파: 초음속 발도 절단음('슈악—!') + 차가운 강철 여운 (폭발음은 납도 순간까지 아껴 둔다) */
+  /** 7단 검붉은 발도 돌파: 실제 고속 발도 바람음 + 날카로운 강철 스침 (폭발음은 납도 순간까지 아껴 둔다) */
   playIaidoThunder(): void {
     this.vibrate(18);
     const ctx = this.readyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
-    // 1) 칼집에서 뽑아내는 고속 절단 바람("슈악—!")
-    this.playNoise(ctx, now, 0.042, 4200, 'highpass', 0.85, 0.3);
-    this.playSweptNoise(ctx, now + 0.008, 0.19, 4600, 960, 'bandpass', 1.35, 0.24);
+    this.loadSwingBuffers(ctx);
+    // 1) 칼집에서 뽑아내는 실제 초고속 절단 바람("슈악—!") + 얇은 칼날 광택음
+    this.playSwingSample(ctx, 2, 0.58, 1.16);
+    this.playSample(ctx, 'parry-1', 0.34, 1.44, 0.004, 6200);
+    this.playNoise(ctx, now, 0.04, 4200, 'highpass', 0.85, 0.24);
+    this.playSweptNoise(ctx, now + 0.008, 0.17, 4200, 920, 'bandpass', 1.35, 0.18);
     // 2) 낮게 깔리는 공간 가름 서브음
-    this.playTone(ctx, now, 'sine', 148, 52, 0.22, 0.26);
-    // 3) 맑고 서늘하게 뻗는 강철 울림
-    for (const [freq, dur, gain] of [[2217, 0.32, 0.11], [3322, 0.36, 0.08]] as const) {
-      this.playTone(ctx, now + 0.01, 'triangle', freq, freq * 0.994, dur, gain);
-    }
+    this.playTone(ctx, now, 'sine', 142, 48, 0.2, 0.24);
   }
 
-  /** 7단 검붉은 발도 납도('찰칵!') + 적중 대상 일괄 참격 파열음('콰아앙!!') */
+  /** 7단 검붉은 발도 납도('찰칵!') + 적중 대상 일괄 참격 파열음('콰아앙!!', 실제 강철·타격 음원 레이어링) */
   playIaidoSheath(burst: boolean): void {
     this.vibrate(burst ? [14, 24, 46] : 10);
     const ctx = this.readyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
-    // 1) 칼집에 칼이 딱 맞물리는 날카로운 금속 납도음('찰칵!')
-    this.playNoise(ctx, now, 0.016, 6200, 'highpass', 1.2, 0.28);
-    this.playFilteredTone(ctx, now, 'triangle', 4186, 3960, 0.055, 0.14, 6400, 3800);
-    this.playFilteredTone(ctx, now + 0.016, 'sine', 2793, 2740, 0.085, 0.11, 4400, 2600);
+    // 1) 칼집에 칼이 딱 맞물리는 날카로운 실제 금속 납도음('찰칵!')
+    this.playSample(ctx, 'parry-1', 0.3, 1.82, 0, 5600);
+    this.playNoise(ctx, now, 0.015, 6200, 'highpass', 1.2, 0.26);
+    this.playFilteredTone(ctx, now, 'triangle', 3960, 3820, 0.05, 0.11, 6000, 3400);
     if (!burst) return;
-    // 2) 납도 직후(0.028초 뒤) 베인 자리가 한꺼번에 찢어지는 묵직한 혈홍 참격 파열음!
+    // 2) 납도 직후(0.028초 뒤) 베인 자리가 한꺼번에 찢어지는 묵직한 검붉은 참격 파열음!
     const t = now + 0.028;
-    this.playNoise(ctx, t, 0.052, 3400, 'highpass', 0.85, 0.34);
-    this.playSweptNoise(ctx, t + 0.008, 0.28, 3800, 420, 'bandpass', 1.15, 0.28);
-    this.playTone(ctx, t, 'sine', 142, 28, 0.46, 0.44);
-    this.playNoise(ctx, t + 0.016, 0.44, 260, 'lowpass', 0.72, 0.34);
-    for (const [freq, dur, gain] of [[1568, 0.42, 0.12], [2349, 0.46, 0.09], [3136, 0.34, 0.06]] as const) {
-      this.playTone(ctx, t + 0.01, 'triangle', freq, freq * 0.99, dur, gain);
-    }
+    this.playSample(ctx, 'hit-3', 1.05, 0.84, 0.028);
+    this.playSample(ctx, 'parry-3', 0.85, 0.72, 0.032, 3800);
+    this.playNoise(ctx, t, 0.052, 3200, 'highpass', 0.85, 0.28);
+    this.playSweptNoise(ctx, t + 0.008, 0.26, 3400, 380, 'bandpass', 1.15, 0.22);
+    this.playTone(ctx, t, 'sine', 135, 26, 0.46, 0.44);
+    this.playNoise(ctx, t + 0.016, 0.42, 260, 'lowpass', 0.72, 0.3);
   }
 
   /** 눈사태·내려찍기·솟는 땅·파쇄 일격 등 묵직한 지면 충격음 */
@@ -680,6 +773,19 @@ export class CombatAudio {
       }
     }
     return out;
+  }
+
+  private playSwingSample(ctx: AudioContext, stage: number, gainValue = 0.42, playbackRate = 1): boolean {
+    const buffer = this.swingBuffers?.[stage];
+    if (!buffer) return false;
+    const swing = ctx.createBufferSource();
+    const gain = ctx.createGain();
+    gain.gain.value = gainValue;
+    swing.buffer = buffer;
+    swing.playbackRate.value = playbackRate;
+    swing.connect(gain).connect(this.output(ctx));
+    swing.start(ctx.currentTime);
+    return true;
   }
 
   private playSample(
