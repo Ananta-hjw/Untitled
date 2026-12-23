@@ -1,0 +1,59 @@
+{
+  "bodyHeight": 292,
+  "frames": [
+    {
+      "name": "rick-oil-idle",
+      "x": 0,
+      "y": 0,
+      "w": 240,
+      "h": 308,
+      "originX": 0.465,
+      "originY": 0.9707
+    },
+    {
+      "name": "rick-oil-step-a",
+      "x": 240,
+      "y": 0,
+      "w": 240,
+      "h": 308,
+      "originX": 0.55875,
+      "originY": 0.9707
+    },
+    {
+      "name": "rick-oil-mid",
+      "x": 480,
+      "y": 0,
+      "w": 240,
+      "h": 308,
+      "originX": 0.545,
+      "originY": 0.9707
+    },
+    {
+      "name": "rick-oil-step-b",
+      "x": 0,
+      "y": 308,
+      "w": 240,
+      "h": 308,
+      "originX": 0.565,
+      "originY": 0.9668
+    },
+    {
+      "name": "rick-torch-watch",
+      "x": 240,
+      "y": 308,
+      "w": 240,
+      "h": 308,
+      "originX": 0.4675,
+      "originY": 0.9668
+    },
+    {
+      "name": "rick-torch-check",
+      "x": 480,
+      "y": 308,
+      "w": 240,
+      "h": 308,
+      "originX": 0.475,
+      "originY": 0.9668
+    }
+  ]
+}

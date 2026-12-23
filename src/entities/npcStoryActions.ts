@@ -2,6 +2,8 @@ import bramMarkUrl from '../assets/chapter4/bram/shield-mark.webp?url';
 import bramMark from '../assets/chapter4/bram/shield-mark-frames.json';
 import type Phaser from 'phaser';
 import type { NpcSkin } from '../world/npcs';
+import rickDutyUrl from '../assets/chapter6/lit-night/rick-duty.webp?url';
+import rickDuty from '../assets/chapter6/lit-night/rick-duty-frames.json';
 import type { DialogueId } from '../story/dialogues';
 import revealDieUrl from '../assets/chapter4/razen/reveal-die.webp?url';
 import revealDie from '../assets/chapter4/razen/reveal-die-frames.json';
@@ -272,12 +274,20 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
     labelOffset: skin === 'vernel' ? 125 : undefined, onTalk: 'pause' as const, activity,
   } }])),
   ...Object.fromEntries((['ruan', 'teon', 'soldier'] as const).map(skin => [skin,
-    Object.fromEntries((skin === 'teon' ? ['sentry'] : skin === 'soldier' ? ['rest', 'repair'] : ['rest']).map(name => [name, {
+    { ...Object.fromEntries((skin === 'teon' ? ['sentry'] : skin === 'soldier' ? ['rest', 'repair'] : ['rest']).map(name => [name, {
       key: 'npc-defender-recovery', url: defenderRecoveryUrl,
       frames: defenderRecoveryData.frames.filter(f => f.name.startsWith(`${skin}-${name}-`)),
       fps: name === 'repair' ? 2 : 1, bodyHeight: skin === 'teon' ? 304 : 380,
       labelOffset: skin === 'teon' ? undefined : 125, onTalk: 'pause' as const,
-    }]))])),
+    }])),
+    ...(skin === 'soldier' ? {
+      'rick-oil-can': { key: 'npc-rick-torch-duty', url: rickDutyUrl, frames: rickDuty.frames.slice(0, 4),
+        fps: 0, onTalk: 'keep' as const, bodyHeight: rickDuty.bodyHeight, deferred: true, flipX: true, scriptedWalkCycle: [1, 2, 3, 2] },
+      ...Object.fromEntries(rickDuty.frames.slice(4).map(frame => [frame.name, {
+        key: 'npc-rick-torch-duty', url: rickDutyUrl, frames: [frame], fps: 0,
+        onTalk: 'keep' as const, bodyHeight: rickDuty.bodyHeight, deferred: true, flipX: true,
+      }])),
+    } : {}) }])),
   'fishing-elder': {
     'fish-idle': { key: 'npc-fishing-elder-fish-idle', url: fishingIdleUrl, frames: fishingIdle.frames,
       fps: fishingIdle.fps, bodyHeight: 255, onTalk: 'stop', loop: fishingIdle.loop },

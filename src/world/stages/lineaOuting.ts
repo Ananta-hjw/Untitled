@@ -1,5 +1,6 @@
 // 6장 메인 3 「바람 쐬는 날」의 연출 (story/lineaOuting.ts): 도란의 손수레와 자갈길, 해 질 녘 방의 세레나.
 import type Phaser from 'phaser';
+import gravelUrl from '../../assets/chapter6/linea-outing/road-gravel.webp?url';
 import { preloadNpcs } from '../../entities/Npc';
 import { CART_AT_WELL, CART_ROAD, GREETINGS, cartParkedAt, greeterDef, lineaIsOut } from '../../story/lineaOuting';
 import { poseOnRoad } from '../../story/cartRide';
@@ -10,24 +11,30 @@ import type { MapStage, StageDefinition } from './MapStage';
 const CART_FOOTPRINT = { rx: 62, ry: 24 } as const;
 /** 땅에 붙은 그림의 깊이 (사람과 소품보다 늘 아래) */
 const GROUND_DEPTH = -40;
+const GRAVEL = 'outing-road-gravel';
+const GRAVEL_CELL = { frameWidth: 112, frameHeight: 72 };
+const GRAVEL_VARIANTS = 6;
+const PATCHES_PER_STRETCH = 3;
 
 export interface HandcartStage extends MapStage {
   readonly cart: HandcartArt | undefined;
 }
 
 /** 길 위에 흩어진 자갈. 놀이의 규칙(CART_ROAD.rough)과 같은 구간에만 깐다. */
-function drawGravel(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
-  const g = scene.add.graphics().setDepth(GROUND_DEPTH);
-  for (const [from, to] of CART_ROAD.rough) {
-    // 자리마다 늘 같은 자갈이 놓이도록 거리로 흩는다.
-    for (let at = from, i = 0; at <= to; at += 5, i++) {
-      const pose = poseOnRoad(CART_ROAD.path, at), spread = Math.sin(at * 12.9898) * 46, size = 4 + (i * 7) % 5;
-      const x = pose.x - pose.dy * spread, y = pose.y + pose.dx * spread * 0.6;
-      g.fillStyle(0x3d3227, 0.35).fillEllipse(x + 1, y + 2, size * 2.3, size * 1.4);
-      g.fillStyle([0x9c9284, 0xb5aa98, 0x867c70][i % 3]!, 1).fillEllipse(x, y, size * 2, size * 1.25);
+function placeGravel(scene: Phaser.Scene): Phaser.GameObjects.Container {
+  const patches = scene.add.container(0, 0).setDepth(GROUND_DEPTH).setName(GRAVEL);
+  CART_ROAD.rough.forEach(([from, to], stretch) => {
+    const span = (to - from) / PATCHES_PER_STRETCH;
+    for (let i = 0; i < PATCHES_PER_STRETCH; i++) {
+      const { x, y, dx, dy } = poseOnRoad(CART_ROAD.path, from + (i + .5) * span);
+      const spread = (i - 1) * (stretch % 2 ? -8 : 8);
+      const variant = (stretch * PATCHES_PER_STRETCH + i) % GRAVEL_VARIANTS;
+      const patch = scene.add.image(x - dy * spread, y + dx * spread, GRAVEL, variant)
+        .setRotation(Math.atan2(dy, dx)).setFlipX(stretch % 2 !== 0);
+      patches.add(patch);
     }
-  }
-  return g;
+  });
+  return patches;
 }
 
 export const LINEA_OUTING_STAGE: StageDefinition<HandcartStage> = {
@@ -35,10 +42,11 @@ export const LINEA_OUTING_STAGE: StageDefinition<HandcartStage> = {
   active: lineaIsOut,
   preload(scene) {
     preloadHandcart(scene);
+    if (!scene.textures.exists(GRAVEL)) scene.load.spritesheet(GRAVEL, gravelUrl, GRAVEL_CELL);
     preloadNpcs(scene, GREETINGS.map(greeterDef));
   },
   create(ctx) {
-    let cart: HandcartArt | undefined, gravel: Phaser.GameObjects.Graphics | undefined;
+    let cart: HandcartArt | undefined, gravel: Phaser.GameObjects.Container | undefined;
     const clear = () => {
       cart?.destroy();
       gravel?.destroy();
@@ -49,7 +57,7 @@ export const LINEA_OUTING_STAGE: StageDefinition<HandcartStage> = {
       sync(quests) {
         const at = cartParkedAt(quests), linea = ctx.npcById('linea');
         if (!at || !linea) { clear(); return; }
-        gravel ??= drawGravel(ctx.scene);
+        gravel ??= placeGravel(ctx.scene);
         cart ??= new HandcartArt(ctx.scene, at.x, at.y);
         cart.place(at.x, at.y, at === CART_AT_WELL ? -1 : 1, 0, 0);
         cart.seat(linea, at.x, at.y);

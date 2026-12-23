@@ -33,8 +33,10 @@ export const teonFightsAlong = (state: QuestState, map: MapId): boolean => map =
 export const TORCHES: readonly Point[] = [{ x: 1210, y: 655 }, { x: 1960, y: 660 }, { x: 2985, y: 745 }];
 /** 밤바람에 꺼지는 횃불(참나무 곁). 릭이 지킨다. */
 const BLOWN_TORCH = 1;
+/** 촌장 집과 치유소 사이, 발톱 자국을 처음 보여 주는 자리. */
+export const NORTH_WALL_TRACE_X = 1828;
 const TEON_NORTH: Point = { x: 1790, y: 860 };
-const RICK_BY_TORCH: Point = { x: TORCHES[BLOWN_TORCH]!.x + 75, y: TORCHES[BLOWN_TORCH]!.y + 25 };
+const RICK_BY_TORCH: Point = { x: TORCHES[BLOWN_TORCH]!.x - 82, y: TORCHES[BLOWN_TORCH]!.y + 46 };
 const RICK_AT_TRAINING: Point = mapPoint({ x: 880, y: 940 });
 /** 이튿날 아침 북쪽 담장 앞의 베르넬 */
 const VERNEL_NORTH: Point = { x: 2680, y: 860 };
@@ -56,7 +58,8 @@ export function torchLit(state: QuestState, index: number): boolean {
 export const torchesStand = (state: QuestState): boolean => between(state, 3, 12);
 
 const MOVES: readonly RowenMove[] = [
-  { id: 'teon', steps: [0, 1, 2, 3, 4, 5, 6, 7, 11], map: 'village-north', at: TEON_NORTH, facing: 'down-right' },
+  { id: 'teon', steps: [0], map: 'village-north', at: { x: NORTH_WALL_TRACE_X + 25, y: 486 }, facing: 'up-left' },
+  { id: 'teon', steps: [1, 2, 3, 4, 5, 6, 7, 11], map: 'village-north', at: TEON_NORTH, facing: 'down-right' },
   { id: 'ruan', steps: [7], map: 'village-north', at: { x: TEON_NORTH.x - 270, y: TEON_NORTH.y + 60 }, facing: 'right' },
   { id: 'herman', steps: [8, 9, 10, 11], map: 'in-chief', at: inRoom('chief', 650, 705), facing: 'down' },
   { id: 'vernel', steps: [12], map: 'village-north', at: VERNEL_NORTH, facing: 'down-left' },
@@ -75,9 +78,18 @@ export function litNightGuard(guard: NpcDef, state: QuestState): NpcDef | undefi
 }
 
 /** 이 밤의 릭: 낮에는 수련장에서 루안에게 배우고, 저녁부터는 횃불을 지킨다. 남문을 지킬 때면 undefined. */
-export function rickOnDuty(state: QuestState): { readonly map: 'village' | 'village-north'; readonly at: Point; readonly facing: NonNullable<NpcDef['facing']> } | undefined {
-  if (between(state, 2, 3)) return { map: 'village', at: RICK_AT_TRAINING, facing: 'left' };
-  return between(state, 4, 11) ? { map: 'village-north', at: RICK_BY_TORCH, facing: 'down' } : undefined;
+export function rickOnDuty(state: QuestState): {
+  readonly map: 'village' | 'village-north'; readonly at: Point; readonly facing: NonNullable<NpcDef['facing']>;
+  readonly action?: 'rick-oil-can' | 'rick-torch-watch' | 'rick-torch-check';
+} | undefined {
+  if (between(state, 2, 3)) {
+    return { map: 'village', at: RICK_AT_TRAINING, facing: 'left', action: litNightStep(state) === 3 ? 'rick-oil-can' : undefined };
+  }
+  if (between(state, 4, 7)) return { map: 'village-north', at: RICK_BY_TORCH, facing: 'down-right', action: 'rick-oil-can' };
+  if (litNight(state)) {
+    return { map: 'village-north', at: RICK_BY_TORCH, facing: 'up-right',
+      action: torchLit(state, BLOWN_TORCH) ? 'rick-torch-watch' : 'rick-torch-check' };
+  }
 }
 
 // ---------------------------------------------------------------- 돌무더기의 짐승들
