@@ -2,7 +2,7 @@
 // 등록부를 생성자로 받으므로 Phaser 없이 Node 테스트로 확인할 수 있다(tools/encounter-runner.test.mjs).
 import type { HazardKind } from '../../../combat/Enemy';
 import type { EnemyKey } from '../../../combat/monsterTypes';
-import type { QuestState } from '../../../story/quests';
+import type { QuestEvent, QuestState } from '../../../story/quests';
 import type { MapId } from '../../../world/maps';
 import type { Encounter, EncounterDefinition, EncounterHost, EncounterRegistry } from './Encounter';
 
@@ -65,6 +65,11 @@ export class EncounterRunner<E> {
       if (reason) return reason;
     }
     return undefined;
+  }
+
+  /** 퀘스트가 세는 사건: 먼저 맡아 퀘스트에 적지 않을 사건이 있으면 true */
+  event(event: QuestEvent): boolean {
+    return this.encounters.some(e => e.event?.(event) ?? false);
   }
 
   /** 사건 하나라도 맵의 사냥터 몬스터를 막는지 */

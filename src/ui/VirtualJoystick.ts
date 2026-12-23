@@ -155,6 +155,11 @@ export class VirtualJoystick {
     this.release();
   }
 
+  setVisible(visible: boolean): void {
+    this.base.setVisible(visible);
+    this.thumb.setVisible(visible);
+  }
+
   release(): void {
     if (this.pointerId === null && this.force === 0 && this.vector.lengthSq() === 0) return;
     this.pointerId = null;

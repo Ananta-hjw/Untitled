@@ -25,11 +25,15 @@ export type NamedNpcId =
 
 export type ChapterTwoNpcId = 'evan' | 'joan' | 'marta' | 'morgan' | 'finn' | 'dor' | 'fog-innkeeper' | 'toby' | 'bell-ringer' | 'bell-ringer-mother'
   | 'mill-apprentice' | 'fisher-daughter' | 'herbalist-elder' | 'innkeeper-wife' | 'ferry-fisher' | 'fishing-elder';
+/** 1장에서 숲에 숨었다가 돌아오는 남문의 막내 병사 (story/forestVoice.ts) */
+export type RescuedNpcId = 'rick';
+/** 1장 서브 「사라지는 호박파이」의 두건 쓴 사람 (story/pumpkinPie.ts) */
+export type PieNpcId = 'hooded-figure';
 export type SuccessorNpcId = 'bram' | 'mirel' | 'kairen' | 'velka' | 'razen';
 /** 이름 없이 그림만 있는 사람들 (모르간 창고와 나루의 일꾼) */
-export type ExtraSkin = 'warehouse-worker-a' | 'warehouse-worker-b' | 'ferry-fisher-crew-a' | 'ferry-fisher-crew-b';
+export type ExtraSkin = 'warehouse-worker-a' | 'warehouse-worker-b' | 'ferry-fisher-crew-a' | 'ferry-fisher-crew-b' | PieNpcId;
 export type NpcSkin = NamedNpcId | ChapterTwoNpcId | ChapterThreeNpcId | ChapterFiveNpcId | SuccessorNpcId | ExtraSkin | 'enok-empty' | 'soldier' | 'toma' | 'gord' | 'tavern-keeper' | 'magda' | 'pio' | 'hanna' | 'orsa' | 'deserter-a' | 'deserter-b' | 'deserter-c';
-export type NpcId = NamedNpcId | ChapterTwoNpcId | ChapterThreeNpcId | ChapterFourNpcId | SuccessorNpcId | `guard-${string}` | `companion-${string}`;
+export type NpcId = NamedNpcId | RescuedNpcId | PieNpcId | ChapterTwoNpcId | ChapterThreeNpcId | ChapterFourNpcId | SuccessorNpcId | `guard-${string}` | `companion-${string}`;
 
 export interface NpcDef {
   id: NpcId;

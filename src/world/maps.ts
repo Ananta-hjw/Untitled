@@ -1,3 +1,4 @@
+import { MIND_RING_MAP } from './mindRing.ts';
 import { HOSPICE_ROOMS, HOSPICE_WARD_DOOR, type HospiceRoomId } from './hospiceRooms.ts';
 import { ABANDONED_FOUNDRY } from './abandonedFoundry.ts';
 import { closedDoorSpots } from './closedDoors.ts';
@@ -55,6 +56,8 @@ export type MapId = 'village' | 'village-north' | 'south-field' | 'west-forest' 
   | 'river-road' | 'willow-village' | 'willow-field' | 'pilgrim-road' | 'pond-village' | 'pond-backwood'
   // 4장 (docs/story-chapter4.md)
   | 'frost-ridge-road' | 'refugee-camp' | 'jaeneomi-station' | 'messenger-post' | 'blizzard-pass' | 'white-spring-fork'
+  // 1장 「마음속 수련」의 자리 (story/mindTraining.ts)
+  | 'mind-ring'
   // 5장 (docs/story-chapter5.md)
   | 'lily-pilgrim-road' | 'white-spring-town' | 'white-spring-hospice' | 'spring-source' | 'lily-herb-garden' | `in-${InteriorId}` | FerryRoomId | WillowRoomId | StationRoomId | StationOfficeId | ApothecaryId | WhiteSpringRoomId | HospiceRoomId;
 
@@ -382,6 +385,7 @@ export const MAPS = {
   'pilgrim-road': PILGRIM_ROAD,
   'pond-village': { ...POND_VILLAGE, interactables: [...POND_VILLAGE.interactables, ...closedDoorSpots('pond-village')] },
   'pond-backwood': POND_BACKWOOD,
+  'mind-ring': MIND_RING_MAP,
   'frost-ridge-road': FROST_RIDGE_ROAD,
   'refugee-camp': REFUGEE_CAMP,
   'jaeneomi-station': { ...JAENEOMI_STATION, interactables: [STATION_OFFICE_DOOR, TAVERN_DOOR, APOTHECARY_DOOR, ...closedDoorSpots('jaeneomi-station')] },

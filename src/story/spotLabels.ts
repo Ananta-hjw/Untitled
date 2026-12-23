@@ -1,7 +1,11 @@
+import { FOREST_SPOT_LABELS } from './forestVoice.ts';
+import { PIE_SPOT_LABELS } from './pumpkinPie.ts';
 import { CHAPTER_THREE_SPOT_LABELS } from './chapterThree.ts';
+import { LANTERN_SPOT_LABELS } from './threeLanterns.ts';
 
 /** 서브 퀘스트의 살펴보기 자리 (머리 위 이름을 서브 퀘스트의 초록으로 쓴다). 나머지는 메인의 노랑이다. */
 export const SUB_STORY_SPOTS: ReadonlySet<string> = new Set([
+  'story-pie-plate', 'story-pie-barrel',
   'story-wildflower', 'story-ancient-tablet', 'story-silver-herb-1', 'story-silver-herb-2', 'story-silver-herb-3', 'story-stream-pebble', 'story-clear-water',
   'story-pass-herb-1', 'story-pass-herb-2', 'story-pass-herb-3', 'story-pass-herb-4', 'story-pass-herb-5',
   'story-reed-bundle-1', 'story-reed-bundle-2', 'story-reed-bundle-3',
@@ -44,6 +48,9 @@ export const STORY_SPOT_LABELS: Readonly<Record<string, string>> = {
   'story-shrine-lantern': '◆ 사당 등잔',
   'story-north-alley': '◆ 골목의 단서',
   'story-reed-kite': '◆ 갈대에 걸린 연',
+  ...LANTERN_SPOT_LABELS,
+  ...FOREST_SPOT_LABELS,
+  ...PIE_SPOT_LABELS,
   ...CHAPTER_THREE_SPOT_LABELS,
 };
 

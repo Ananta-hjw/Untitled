@@ -1,3 +1,4 @@
+import { FESTIVAL_GAMES, gradeText, type FestivalGameId } from './festivalGames.ts';
 import { ITEMS } from '../items/inventory.ts';
 import { GEAR, SLOT_INFO } from '../items/equipment.ts';
 import { currentObjective, type QuestDef, type QuestObjective, type QuestState } from './quests.ts';
@@ -18,6 +19,8 @@ export interface ChoicePrompt {
   readonly no: string;
   readonly summary?: string;
   readonly hint?: string;
+  /** 셋째 버튼의 글 (쉬는 곳의 마음속 수련) */
+  readonly extra?: string;
   readonly presentation?: 'campfire';
 }
 
@@ -143,6 +146,18 @@ export const ABBESS_HEAL_PROMPT: ChoicePrompt = {
 export const HEAL_PROMPTS: Readonly<Record<Healer, ChoicePrompt>> = {
   eila: EILA_HEAL_PROMPT, herbalist: HERBALIST_HEAL_PROMPT, magda: MAGDA_HEAL_PROMPT, abbess: ABBESS_HEAL_PROMPT,
 };
+
+/** 1장 축제 전야의 놀이: 규칙과 등급, 최고 기록을 보이고 시작할지 묻는다. */
+export function festivalGamePrompt(id: FestivalGameId, best: number | undefined): ChoicePrompt {
+  const { title, rules } = FESTIVAL_GAMES[id];
+  return { title, text: gradeText(id, best), summary: rules, yes: '시작!', no: '나중에', hint: '몇 번이든 할 수 있고, 등급이 오르면 상금을 받습니다.' };
+}
+
+/** 도란과 메리나는 놀이판에서도 하던 일을 받아 준다. */
+export const FESTIVAL_HOST_PICK = {
+  hint: '축제 놀이를 하거나, 볼일을 볼 수 있어요.',
+  shop: { 'gear-shop': '장비 손보기', 'item-shop': '물건 사고팔기' },
+} as const;
 
 export const KITE_PROMPT: ChoicePrompt = {
   title: '다시 나는 연',

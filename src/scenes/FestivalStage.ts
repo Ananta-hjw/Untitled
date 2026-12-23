@@ -7,7 +7,7 @@ import { DEPTH_LIGHTING, VIEW_HEIGHT } from '../config';
 import { BONFIRE, FEAST_TABLES, LANTERN_STRINGS } from '../story/festival';
 import { SOUTH_RAID_GATE } from '../story/chapterOne';
 
-const FESTIVAL_TEXTURE = 'festival-props';
+export const FESTIVAL_TEXTURE = 'festival-props';
 const RAID_DUST = 'festival-raid-dust';
 const DUST_FRAME_MS = 145;
 

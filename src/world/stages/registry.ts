@@ -1,6 +1,8 @@
 // 맵 id → 그 맵에서 쓰는 연출 (docs/refactor-plan.md 3-2).
 // 새 맵이나 새 장의 맵 연출은 GameScene을 고치지 않고 여기에 등록한다. 등록 순서대로 불린다.
 // 2단계부터 GameScene의 맵 분기를 하나씩 옮겨 온다. 옮긴 연출은 tools/map-smoke-browser.mjs의 MOVED_STAGES에도 적는다.
+import { FESTIVAL_SQUARE } from './festivalSquare';
+import { FOREST_VOICE_STAGE, RICK_RETURNS } from './forestVoice';
 import { BLIZZARD_STAGE, FORK_STAGE } from './blizzardPass';
 import { FORK_LILY_GATE, HERB_GARDEN_STAGE, LILY_ROAD_STAGE, SPRING_SOURCE_STAGE, WHITE_SPRING_HOSPICE_STAGE, WHITE_SPRING_HALL_STAGE, WHITE_SPRING_INN_STAGE, WHITE_SPRING_TOWN_STAGE } from './whiteSpring';
 import { HOSPICE_WARD, HOSPICE_HERB_ROOM, HOSPICE_PRAYER_ROOM } from '../hospiceRooms';
@@ -24,6 +26,9 @@ import { GARDEN_SKILLS, POND_STAGE } from './pondVillage';
 import { SWAMP_MAW_ART } from './reedSwamp';
 import { RIVER_ROAD_PILGRIMS } from './riverRoad';
 import { CLINIC_BED, FERN_CART_STAGE, FIRST_WELL_STAGE, HOME_BED, LANTERN_BOX_PEOPLE, RAID_GATE, RAID_NORTH, ROWEN_RECOVERY, SIA_KNOT, SOUTH_FIELD_STORY } from './rowen';
+import { LANTERN_MAKERS_LEAVE, LANTERN_TWIGS } from './threeLanterns';
+import { MIND_RING_STAGE } from './mindRing';
+import { PIE_BESIDE_RUAN_STAGE, PIE_CHASE, PIE_KITCHEN } from './pumpkinPie';
 import { WAREHOUSE_STEALTH, WAREHOUSE_WORKER_ART } from './warehouse';
 import { ARIN_POT_STAGE, ARIN_SCAR_STAGE, PILGRIM_ROAD_GATE, WILLOW_DOCK_STORY, WILLOW_STORE_STAGE } from './willowVillage';
 
@@ -32,14 +37,16 @@ const FERRY_ROOMS = Object.keys(FERRY_INTERIOR_MAPS) as FerryRoomId[];
 
 export const MAP_STAGES: StageRegistry = {
   ...Object.fromEntries(FERRY_ROOMS.map(id => [id, [FERRY_PEOPLE_ART]])),
-  'village': [RAID_GATE, FERN_CART_STAGE, ROWEN_RECOVERY],
-  'village-north': [RAID_NORTH, SIA_KNOT, FIRST_WELL_STAGE],
+  'village': [FESTIVAL_SQUARE, PIE_CHASE, PIE_BESIDE_RUAN_STAGE, RICK_RETURNS, RAID_GATE, FERN_CART_STAGE, ROWEN_RECOVERY],
+  'village-north': [RAID_NORTH, SIA_KNOT, LANTERN_MAKERS_LEAVE, FIRST_WELL_STAGE],
   'in-home': [HOME_BED, LANTERN_BOX_PEOPLE, LANTERN_BOX_STAGE],
+  'in-inn': [PIE_KITCHEN],
   'in-linea': [LANTERN_BOX_PEOPLE, LINEA_FIRST_LIGHT_STAGE],
   'in-clinic': [CLINIC_BED],
-  'south-field': [SOUTH_FIELD_STORY, DEAD_END_STAGE],
-  'west-forest': [DEAD_END_STAGE],
-  'east-stream': [EAST_PASS_GATE],
+  'south-field': [FOREST_VOICE_STAGE, SOUTH_FIELD_STORY, DEAD_END_STAGE],
+  'west-forest': [FOREST_VOICE_STAGE, DEAD_END_STAGE],
+  'east-stream': [EAST_PASS_GATE, LANTERN_TWIGS],
+  'mind-ring': [MIND_RING_STAGE],
   'east-pass': [EAST_PASS_SCENERY],
   'east-bank': [EAST_BANK_HINT],
   'river-road': [RIVER_ROAD_PILGRIMS],

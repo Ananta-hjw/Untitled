@@ -483,6 +483,25 @@
    "shade": false,
    "errors": []
   },
+  "mind-ring": {
+   "map": "mind-ring",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "mind-ring"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
   "frost-ridge-road": {
    "map": "frost-ridge-road",
    "npcs": [],
@@ -1022,6 +1041,27 @@
    "shade": false,
    "errors": []
   },
+  "in-willow-store": {
+   "map": "in-willow-store",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-willow-store"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "willow-store-interior"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
   "ferry-village": {
    "map": "ferry-village",
    "npcs": [],
@@ -1404,6 +1444,7 @@
     "guard-south-west",
     "guard-west-north",
     "guard-west-south",
+    "rick",
     "ruan",
     "teon",
     "vernel"
@@ -1873,6 +1914,25 @@
    "shade": false,
    "errors": []
   },
+  "mind-ring": {
+   "map": "mind-ring",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "mind-ring"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
   "frost-ridge-road": {
    "map": "frost-ridge-road",
    "npcs": [],
@@ -2412,6 +2472,27 @@
    "shade": false,
    "errors": []
   },
+  "in-willow-store": {
+   "map": "in-willow-store",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-willow-store"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "willow-store-interior"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
   "ferry-village": {
    "map": "ferry-village",
    "npcs": [],
@@ -2796,6 +2877,7 @@
     "guard-south-west",
     "guard-west-north",
     "guard-west-south",
+    "rick",
     "ruan",
     "teon",
     "vernel"
@@ -3265,6 +3347,25 @@
    "stages": [
     "waterPuddles",
     "backwoodStage"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "mind-ring": {
+   "map": "mind-ring",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "mind-ring"
    ],
    "companion": null,
    "shade": false,
@@ -3809,6 +3910,27 @@
    "shade": false,
    "errors": []
   },
+  "in-willow-store": {
+   "map": "in-willow-store",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-willow-store"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "willow-store-interior"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
   "ferry-village": {
    "map": "ferry-village",
    "npcs": [
@@ -4218,6 +4340,7 @@
     "guard-south-west",
     "guard-west-north",
     "guard-west-south",
+    "rick",
     "ruan",
     "teon",
     "vernel"
@@ -4691,6 +4814,25 @@
    "stages": [
     "waterPuddles",
     "backwoodStage"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "mind-ring": {
+   "map": "mind-ring",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "mind-ring"
    ],
    "companion": null,
    "shade": false,
@@ -5238,6 +5380,27 @@
    "shade": false,
    "errors": []
   },
+  "in-willow-store": {
+   "map": "in-willow-store",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-willow-store"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "willow-store-interior"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
   "ferry-village": {
    "map": "ferry-village",
    "npcs": [
@@ -5635,6 +5798,112 @@
    "errors": []
   }
  },
+ "셋이서 만드는 등불 개울": {
+  "east-stream": {
+   "map": "east-stream",
+   "npcs": [
+    "linea[progress]",
+    "sia"
+   ],
+   "enemies": [
+    "blink-fairy",
+    "blink-fairy",
+    "blink-fairy",
+    "blink-fairy",
+    "blink-fairy",
+    "slime",
+    "slime",
+    "slime",
+    "slime",
+    "stone-sentry"
+   ],
+   "spots": [
+    "east-stream-sign"
+   ],
+   "doors": [],
+   "exits": {
+    "village@0,1066": null,
+    "east-pass@3220,1280": "아직 고개 너머로 갈 때가 아닙니다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "village-north": {
+   "map": "village-north",
+   "npcs": [
+    "guard-homes-east",
+    "guard-homes-west",
+    "herman",
+    "serena[sub-new]"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-chief",
+    "door-clinic",
+    "door-home",
+    "door-linea",
+    "rowen-first-well"
+   ],
+   "doors": [
+    "door-clinic[sub-new]"
+   ],
+   "exits": {
+    "village@1430,1950": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "셋이서 만드는 등불 집 앞": {
+  "village-north": {
+   "map": "village-north",
+   "npcs": [
+    "guard-homes-east",
+    "guard-homes-west",
+    "herman",
+    "linea[target]",
+    "serena[sub-new]",
+    "sia"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-chief",
+    "door-clinic",
+    "door-home",
+    "door-linea",
+    "rowen-first-well"
+   ],
+   "doors": [
+    "door-clinic[sub-new]"
+   ],
+   "exits": {
+    "village@1430,1950": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
  "저녁 순찰": {
   "south-field": {
    "map": "south-field",
@@ -5696,6 +5965,7 @@
     "village-sign"
    ],
    "doors": [
+    "door-inn[sub-new]",
     "door-smithy[sub-new]"
    ],
    "exits": {
@@ -5703,6 +5973,88 @@
     "south-field@1474,2080": null,
     "west-forest@0,1222": null,
     "east-stream@3286,1248": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  }
+ },
+ "축제 전야 광장": {
+  "village": {
+   "map": "village",
+   "npcs": [
+    "doran[sub-new]",
+    "guard-east-north",
+    "guard-east-south",
+    "guard-plaza-east",
+    "guard-plaza-west",
+    "guard-south-east",
+    "guard-south-west",
+    "guard-west-north",
+    "guard-west-south",
+    "merina",
+    "ruan",
+    "sia[target]",
+    "teon[sub-new]",
+    "vernel[sub-new]"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-hall",
+    "door-inn",
+    "door-smithy",
+    "door-store",
+    "village-sign"
+   ],
+   "doors": [
+    "door-inn[progress]"
+   ],
+   "exits": {
+    "village-north@1430,0": null,
+    "south-field@1474,2080": null,
+    "west-forest@0,1222": null,
+    "east-stream@3286,1248": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "festival-square"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  },
+  "village-north": {
+   "map": "village-north",
+   "npcs": [
+    "guard-homes-east",
+    "guard-homes-west",
+    "herman",
+    "linea[sub-new]",
+    "serena[sub-new]"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-chief",
+    "door-clinic",
+    "door-home",
+    "door-linea",
+    "rowen-first-well"
+   ],
+   "doors": [
+    "door-clinic[sub-new]"
+   ],
+   "exits": {
+    "village@1430,1950": null
    },
    "restart": {
     "map": "village-north",
@@ -5986,6 +6338,268 @@
    "errors": []
   }
  },
+ "숲에서 들린 소리 들판": {
+  "south-field": {
+   "map": "south-field",
+   "npcs": [],
+   "enemies": [
+    "corrosion-tracker",
+    "corrosion-tracker",
+    "corrosion-tracker",
+    "slime",
+    "slime",
+    "slime",
+    "waterdrop-mushroom",
+    "waterdrop-mushroom",
+    "waterdrop-mushroom"
+   ],
+   "spots": [
+    "rowen-brush-hint",
+    "south-field-sign"
+   ],
+   "doors": [],
+   "exits": {
+    "village@1487,0": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "forest-voice",
+    "dead-ends"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "village": {
+   "map": "village",
+   "npcs": [
+    "guard-east-north",
+    "guard-east-south",
+    "guard-plaza-east",
+    "guard-plaza-west",
+    "guard-south-east",
+    "guard-south-west",
+    "guard-west-north",
+    "guard-west-south",
+    "ruan",
+    "teon",
+    "vernel"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-hall",
+    "door-inn",
+    "door-smithy",
+    "door-store",
+    "village-sign"
+   ],
+   "doors": [
+    "door-smithy[sub-new]"
+   ],
+   "exits": {
+    "village-north@1430,0": null,
+    "south-field@1474,2080": null,
+    "west-forest@0,1222": null,
+    "east-stream@3286,1248": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "rick-returns"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "숲에서 들린 소리 숲": {
+  "west-forest": {
+   "map": "west-forest",
+   "npcs": [
+    "rick[target]"
+   ],
+   "enemies": [
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "waterdrop-mushroom",
+    "waterdrop-mushroom",
+    "waterdrop-mushroom"
+   ],
+   "spots": [
+    "forest-cracked-wall",
+    "rowen-lower-bridge",
+    "west-forest-sign"
+   ],
+   "doors": [],
+   "exits": {
+    "village@2977,1222": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "forest-voice",
+    "dead-ends"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "숲에서 들린 소리 귀환": {
+  "village": {
+   "map": "village",
+   "npcs": [
+    "guard-east-north",
+    "guard-east-south",
+    "guard-plaza-east",
+    "guard-plaza-west",
+    "guard-south-east",
+    "guard-south-west",
+    "guard-west-north",
+    "guard-west-south",
+    "rick",
+    "ruan",
+    "teon[target]",
+    "vernel"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-hall",
+    "door-inn",
+    "door-smithy",
+    "door-store",
+    "village-sign"
+   ],
+   "doors": [
+    "door-smithy[sub-new]"
+   ],
+   "exits": {
+    "village-north@1430,0": null,
+    "south-field@1474,2080": null,
+    "west-forest@0,1222": null,
+    "east-stream@3286,1248": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "rick-returns"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-clinic": {
+   "map": "in-clinic",
+   "npcs": [
+    "eila[progress]",
+    "linea",
+    "serena[progress]"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-clinic",
+    "heal-clinic"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "사라지는 호박파이 부엌": {
+  "in-inn": {
+   "map": "in-inn",
+   "npcs": [
+    "rosetta[progress]"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-inn",
+    "story-pie-plate"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "pie-kitchen"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "사라지는 호박파이 추격": {
+  "village": {
+   "map": "village",
+   "npcs": [
+    "guard-east-north",
+    "guard-east-south",
+    "guard-plaza-east",
+    "guard-plaza-west",
+    "guard-south-east",
+    "guard-south-west",
+    "guard-west-north",
+    "guard-west-south",
+    "teon[sub-new]",
+    "vernel[sub-new]"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-hall",
+    "door-inn",
+    "door-smithy",
+    "door-store",
+    "village-sign"
+   ],
+   "doors": [
+    "door-inn[progress]",
+    "door-smithy[sub-new]"
+   ],
+   "exits": {
+    "village-north@1430,0": null,
+    "south-field@1474,2080": null,
+    "west-forest@0,1222": null,
+    "east-stream@3286,1248": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "stealth",
+    "pie-chase"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
  "떠날 채비": {
   "village": {
    "map": "village",
@@ -5999,6 +6613,7 @@
     "guard-south-west",
     "guard-west-north",
     "guard-west-south",
+    "rick",
     "ruan[progress]",
     "teon",
     "vernel"
@@ -9251,6 +9866,7 @@
     "guard-south-west",
     "guard-west-north",
     "guard-west-south",
+    "rick",
     "ruan",
     "teon",
     "vernel"
@@ -9326,6 +9942,7 @@
     "guard-south-west",
     "guard-west-north",
     "guard-west-south",
+    "rick",
     "ruan",
     "teon",
     "vernel"
@@ -9466,6 +10083,7 @@
     "guard-south-west",
     "guard-west-north",
     "guard-west-south",
+    "rick",
     "ruan",
     "teon",
     "vernel[progress]"
@@ -9817,6 +10435,7 @@
     "guard-south-west",
     "guard-west-north",
     "guard-west-south",
+    "rick",
     "ruan",
     "teon",
     "vernel[progress]"
@@ -9913,6 +10532,7 @@
     "guard-south-west",
     "guard-west-north",
     "guard-west-south",
+    "rick",
     "ruan",
     "teon",
     "vernel"

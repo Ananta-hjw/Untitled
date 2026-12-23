@@ -136,7 +136,7 @@ test('선택이 없는 모닥불 대화는 줄을 다 보면 바로 기록하고
 });
 
 test('축제 전야의 로제타: 잔치 창에서 예를 고르면 다시 말을 걸어 대화한다', () => {
-  const eve = { ...doneUpTo('moth-trail'), 'festival-eve': { status: 'active', count: 0, step: 0 } };
+  const eve = { ...doneUpTo('moth-trail'), 'festival-eve': { status: 'active', count: 0, step: 2 } };
   const fake = fakeHost(eve, { map: 'in-inn' });
   new TalkFlow(fake.host).open({ id: 'npc-rosetta' });
   assert.deepEqual(fake.log, ['clear-attack', 'choose:축제 전야']);

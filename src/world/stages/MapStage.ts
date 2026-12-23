@@ -18,6 +18,7 @@
 //   layout?  → 화면 크기가 바뀔 때 (화면에 고정된 그림을 다시 놓는다)
 //   dialoguePoses? → 이 대화 동안 말하는 사람이 대사 줄마다 보일 이야기 동작 (처음 답한 연출)
 //   talked?  → 대화가 끝나고 퀘스트 변화를 반영한 뒤 (모든 연출에 알린다)
+//   stealth? → 숨어들기가 도는 맵이면 그 화면과, 붙잡혔을 때의 대사와 돌아갈 자리
 //   destroy? → 장면이 끝날 때 (scene.restart 포함)
 import type Phaser from 'phaser';
 import type { Npc } from '../../entities/Npc';
@@ -25,6 +26,7 @@ import type { StageContext } from '../../scenes/game/GameContext';
 import type { DialogueLine } from '../../story/dialogues';
 import type { InspectSpot, QuestState, TalkResult } from '../../story/quests';
 import type { Interactable } from '../interactables';
+import type { StealthStage } from '../StealthStage';
 import type { MapExit, MapId, Point } from '../maps';
 
 /** 출구에서 되돌려 보낼 때: 주인공을 at으로 물리고 lines를 보여 준다 */
@@ -43,7 +45,15 @@ export interface StageTalk {
   readonly result?: TalkResult;
 }
 
+/** 숨어들기: 장면이 매 프레임 view를 진행하고(world/StealthStage.ts), 붙잡히면 caught를 묻는다 */
+export interface StealthWatch {
+  readonly view: StealthStage;
+  /** 붙잡힌 뒤의 대사와, 대사가 끝나면 다시 서는 자리 (없으면 그 자리에서 이어 간다) */
+  caught(): { readonly lines: DialogueLine[]; readonly to?: { readonly map: MapId; readonly at: Point } };
+}
+
 export interface MapStage {
+  readonly stealth?: StealthWatch;
   sync?(quests: QuestState): void;
   update?(now: number, dt: number): void;
   exitBlock?(exit: MapExit, quests: QuestState): string | undefined;

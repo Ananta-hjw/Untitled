@@ -3,6 +3,7 @@ import { DEPTH_UI } from '../config';
 import { menuButton, placeMenuButton } from '../ui/menuSkin';
 import kiteUrl from '../assets/chapter2/ux/kite.webp?url';
 import type { Npc } from '../entities/Npc';
+import type { MiniGame, MiniGameInput } from './MiniGame';
 import { KITE, gustComing, startKite, stepKite, windAt, type KiteState, type Wind } from '../story/kiteFlight';
 
 const WIND_TEXT: Record<Wind, string> = { calm: '바람 · 잔잔함', breeze: '바람 · 산들바람', gust: '바람 · 돌풍!' };
@@ -23,7 +24,7 @@ export function preloadKiteStage(scene: Phaser.Scene): void {
  * 윗선착장 끝의 핀 손에서 강 위 하늘로 줄이 이어지고, 연은 높이에 따라 오른다.
  * 화면 위쪽에 바람·줄 팽팽함·높이와 남은 시간을 보여 준다. 시계는 장면이 직접 받은 걸음(ms)으로 간다.
  */
-export class KiteStage {
+export class KiteStage implements MiniGame {
   private state: KiteState = startKite();
   private elapsed = 0;
   private endedAt?: number;
@@ -92,8 +93,8 @@ export class KiteStage {
   }
 
   /** stepMs만큼 흐른다. 끝나고 결과를 보여 준 뒤 onEnd를 부르면 true */
-  update(stepMs: number, keyboardPull: boolean): boolean {
-    const pulling = keyboardPull || this.pullPointer !== undefined;
+  update(stepMs: number, input: MiniGameInput): boolean {
+    const pulling = input.held || this.pullPointer !== undefined;
     this.elapsed += stepMs;
     const ready = this.elapsed >= READY_MS;
     if (ready && !this.state.result) this.state = stepKite(this.state, stepMs, pulling);

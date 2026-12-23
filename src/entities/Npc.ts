@@ -352,6 +352,15 @@ export class Npc extends Phaser.GameObjects.Container {
     this.showFrame(this.walk.idlePose, false, showStoryAction);
   }
 
+  /** 숨어들기의 걷는 사람(world/StealthStage.ts): 정해 준 자리로 한 걸음 옮기며 걷는 그림을 보인다. */
+  strideTo(x: number, y: number): void {
+    const dx = x - this.x, dy = y - this.y;
+    this.direction = direction8Smooth(dx, dy, this.direction);
+    this.walked += Math.hypot(dx, dy);
+    this.setPosition(x, y).setDepth(y + (this.def.depthOffset ?? 0));
+    this.showFrame(walkPose(this.walked, this.def.height, this.walk.walkPoses));
+  }
+
   /** 플레이어가 말을 걸었다: 걷던 것을 멈추고 플레이어 쪽을 본다. 대화가 끝나도 잠깐 그대로 있다가 다시 걷는다. */
   talkedTo(now: number, player: { x: number; y: number }): void {
     this.wake();

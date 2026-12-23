@@ -1,6 +1,8 @@
 import type { ShopId } from '../items/inventory.ts';
 import type { MapId } from '../world/maps.ts';
 import { APOTHECARY_ID } from '../world/jaeneomiStation.ts';
+import { FESTIVAL_EVE_QUEST, festivalEveStep, festivalGamesOpen, type FestivalGameId } from './festivalGames.ts';
+import { mindTrainingOpen } from './mindTraining.ts';
 import type { QuestState } from './quests.ts';
 import { canRest, type RestPointId } from './restPoints.ts';
 import { FERRY_SMITHY, fernShopOpen, ferryInnRestOpen, kiteFlightReady, martaShopOpen, shelterRestOpen } from './chapterTwo.ts';
@@ -19,9 +21,12 @@ export type TalkOffer =
   | { readonly kind: 'gear-shop'; readonly shop: 'doran' | 'marta' | 'white-spring' }
   | { readonly kind: 'heal'; readonly healer: Healer }
   | { readonly kind: 'kite' }
+  /** 1장 축제 전야의 놀이. shop이 있으면 놀이와 가게 중에서 고른다. */
+  | { readonly kind: 'festival-game'; readonly game: FestivalGameId; readonly shop?: Extract<TalkOffer, { kind: 'item-shop' | 'gear-shop' }> }
   | { readonly kind: 'joan-boat' }
   | { readonly kind: 'bram-rematch' }
   | { readonly kind: 'ren-debt' }
+  | { readonly kind: 'mind-training' }
   | { readonly kind: 'rest'; readonly point: RestPointId };
 
 /** 치료해 주는 사람: 로웬 에일라, 2장 나루 약초 할머니, 4장 재너미 마그다, 5장 하얀 샘 수녀 원장 */
@@ -42,6 +47,11 @@ function plain(talk: TalkOutcome | undefined): boolean {
   return !talk?.accepted && !talk?.progressed && !talk?.completed;
 }
 
+/** 축제 놀이가 열린 광장 */
+function festivalSquare(map: MapId, quests: QuestState): boolean {
+  return map === 'village' && festivalGamesOpen(quests);
+}
+
 /** 퀘스트 상태 밖의 저장에서 오는 것 (장면이 읽어 넘긴다) */
 export interface OfferFlags {
   /** 4장: 야영지의 브람이 재대결을 청한다 (combat/bramDuel.ts의 rematchOffered) */
@@ -58,8 +68,17 @@ interface OfferRule {
 
 /** 위에서부터 처음 맞는 규칙 하나만 쓴다. 한 사람에게 규칙이 둘이면 서로 겹치지 않는다. */
 export const TALK_OFFERS: readonly OfferRule[] = [
+  // 1장 축제 전야의 광장: 도란과 메리나는 놀이와 가게 중에서 고르고, 시아는 반딧불이 잡기를 청한다.
+  { who: 'npc-doran', when: (map, q, talk) => plain(talk) && festivalSquare(map, q),
+    offer: { kind: 'festival-game', game: 'pumpkin', shop: { kind: 'gear-shop', shop: 'doran' } } },
+  { who: 'npc-merina', when: (map, q, talk) => plain(talk) && festivalSquare(map, q),
+    offer: { kind: 'festival-game', game: 'bells', shop: { kind: 'item-shop', shop: 'merina' } } },
+  { who: 'npc-sia', when: (map, q, talk) => festivalSquare(map, q) && (festivalEveStep(q) ?? 0) > 0
+      && (plain(talk) || talk?.progressed?.id === FESTIVAL_EVE_QUEST), offer: { kind: 'festival-game', game: 'fireflies' } },
+  // 루안: 「늘어난 마물」 뒤 평소 대화 뒤 마음속 수련 (습격의 밤에는 하지 않는다).
+  { who: 'npc-ruan', when: (_m, q, talk) => plain(talk) && mindTrainingOpen(q), offer: { kind: 'mind-training' } },
   // 메리나: 퀘스트와 상관없는 평소 대화 뒤 잡화점.
-  { who: 'npc-merina', when: (_m, _q, talk) => !talk, offer: { kind: 'item-shop', shop: 'merina' } },
+  { who: 'npc-merina', when: (map, q, talk) => !talk && !festivalSquare(map, q), offer: { kind: 'item-shop', shop: 'merina' } },
   // 3장: 버들목 역참 안의 바스크. 평소 대화 뒤 카운터의 여행 물품(4장 길에는 상점이 없다).
   { who: 'npc-basque', when: (map, _q, talk) => plain(talk) && map === 'in-willow-station', offer: { kind: 'item-shop', shop: 'willow' } },
   // 5장: 하얀 샘 성읍 순례 용품점 장인. 평소 대화 뒤 순례 물품·장비 강화·순례 장신구.
@@ -72,7 +91,7 @@ export const TALK_OFFERS: readonly OfferRule[] = [
   // 마르타: "멈춘 나루" 뒤 대장간 안의 평소 대화 뒤에 청동 장비.
   { who: 'npc-marta', when: (map, q, talk) => plain(talk) && map === FERRY_SMITHY && martaShopOpen(q), offer: { kind: 'gear-shop', shop: 'marta' } },
   // 도란: 대장간 안의 평소 대화 뒤, 그리고 "담금질 재료"를 끝낸 직후(무료 강화를 보여 준다).
-  { who: 'npc-doran', when: (map, _q, talk) => map === 'in-smithy' && (plain(talk) || talk?.completed?.id === 'doran-gel'),
+  { who: 'npc-doran', when: (map, q, talk) => (map === 'in-smithy' && plain(talk)) || ((map === 'in-smithy' || festivalSquare(map, q)) && talk?.completed?.id === 'doran-gel'),
     offer: { kind: 'gear-shop', shop: 'doran' } },
   // 에일라: 치유소나 리네아의 집에서 평소 대화 뒤 치료.
   { who: 'npc-eila', when: (map, _q, talk) => plain(talk) && (map === 'in-clinic' || map === 'in-linea'), offer: { kind: 'heal', healer: 'eila' } },

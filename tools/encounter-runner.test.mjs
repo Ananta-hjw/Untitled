@@ -76,9 +76,10 @@ test('지금 맵에 등록된 사건만 등록 순서대로 부르고, 적의 �
   assert.equal(runner.get(b), undefined);
 });
 
-test('습격 무리는 로웬 두 맵, 진흙 아가리는 늪, 정원지기는 연못골, 두 버티기는 안개섬과 뒷숲, 브람과의 결투는 고갯길과 야영지와 역참, 서리갈기 곰은 고갯길, 수련 어미는 샘의 근원에 등록된다', () => {
-  assert.deepEqual(Object.keys(MAP_ENCOUNTERS).sort(), ['blizzard-pass', 'frost-ridge-road', 'jaeneomi-station', 'mist-island', 'pond-backwood', 'pond-village', 'reed-swamp', 'refugee-camp', 'spring-source', 'village', 'village-north']);
+test('습격 무리는 로웬 두 맵, 진흙 아가리는 늪, 정원지기는 연못골, 두 버티기는 안개섬과 뒷숲, 브람과의 결투는 고갯길과 야영지와 역참, 서리갈기 곰은 고갯길, 수련 어미는 샘의 근원, 마음속 수련은 제 자리에 등록된다', () => {
+  assert.deepEqual(Object.keys(MAP_ENCOUNTERS).sort(), ['blizzard-pass', 'frost-ridge-road', 'jaeneomi-station', 'mind-ring', 'mist-island', 'pond-backwood', 'pond-village', 'reed-swamp', 'refugee-camp', 'spring-source', 'village', 'village-north']);
   assert.deepEqual(MAP_ENCOUNTERS['spring-source'], [LOTUS_MOTHER_ENCOUNTER]);
+  assert.deepEqual(MAP_ENCOUNTERS['mind-ring'].map(e => e.id), ['mind-trial']);
   assert.deepEqual(MAP_ENCOUNTERS['frost-ridge-road'], [BRAM_DUEL_ENCOUNTER, FROST_MANE_ENCOUNTER]);
   assert.deepEqual(MAP_ENCOUNTERS['refugee-camp'], [BRAM_DUEL_ENCOUNTER]);
   assert.deepEqual(MAP_ENCOUNTERS['jaeneomi-station'], [BRAM_DUEL_ENCOUNTER]);

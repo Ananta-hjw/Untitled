@@ -18,6 +18,7 @@ import { OPENING, OPENING_HINT, OPENING_SAVE_KEY, OPENING_WALK_SCALE, type Openi
 import type { RestPointId } from '../../../story/restPoints';
 import { BRONZE_ART, placeBronzeProp } from '../../../world/bronzeArt';
 import { KiteStage } from '../../../world/KiteStage';
+import type { MiniGame } from '../../../world/MiniGame';
 import type { GameMap, MapId, Point } from '../../../world/maps';
 import { npcExitPath } from '../../../world/npcExitPath';
 import { DEPTH_LIGHTING, VIEW_HEIGHT } from '../../../config';
@@ -25,8 +26,8 @@ import { FestivalStage } from '../../FestivalStage';
 import { NightBellStage } from '../../NightBellStage';
 import { OpeningDirector } from '../../OpeningDirector';
 import type { MorningCaption } from './Transitions';
-
-type Hideable = Phaser.GameObjects.GameObject & { setVisible(v: boolean): unknown };
+import { FestivalGames, type FestivalGameTools } from './FestivalGames';
+import { hideScreenUi, restoreScreenUi, type Hideable } from './screenUi';
 
 /** 남문을 넘는 동안 연출로 움직이고, 끝나면 그대로 첫 전투에 참여하는 권속 */
 export interface FestivalRaider {
@@ -56,7 +57,7 @@ export interface CutsceneHost {
 
   clearAttackInput(): void;
   stopJoystick(): void;
-  say(lines: DialogueLine[], done: () => void): void;
+  say(lines: readonly DialogueLine[], done: () => void, onLine?: (index: number) => void): void;
   closeDialogue(): void;
   setHint(text: string): void;
   /** 화면 버튼과 머리 위 표시를 숨긴다(연 날리기 실패 뒤 핀의 말) */
@@ -75,6 +76,8 @@ export interface CutsceneHost {
   drawShade(): void;
   /** 수확제가 끝났다: 광장 사람을 습격의 수비대로 바꾸고 권속을 첫 무리로 넘긴다 */
   festivalOver(raiders: readonly Enemy[]): void;
+  /** 축제 전야의 놀이가 더 빌리는 일 */
+  readonly gameTools: FestivalGameTools;
 }
 
 /** 짧은 연출에서 시온이 걷는 빠르기 (쓰지는 않지만 대본 실행기가 받는다) */
@@ -98,9 +101,16 @@ export class Cutscenes {
   kiteStage?: KiteStage;
   private kiteHidden: Hideable[] = [];
 
+  /** 1장 축제 전야의 놀이 */
+  readonly festivalGames: FestivalGames;
+
   constructor(host: CutsceneHost) {
     this.host = host;
+    this.festivalGames = new FestivalGames(host, host.gameTools);
   }
+
+  /** 지금 게임을 멈추고 하는 놀이 (연 날리기, 축제 놀이) */
+  get miniGame(): MiniGame | undefined { return this.kiteStage ?? this.festivalGames.stage; }
 
   /** 게임 시계로 대본과 연출 그림을 한 걸음 돌린다. */
   update(time: number): void {
@@ -121,16 +131,8 @@ export class Cutscenes {
     this.host.clearAttackInput();
   }
 
-  private hideScreenUi(): Hideable[] {
-    const shade = this.host.shade;
-    const hidden = this.host.scene.children.list.filter((o): o is Hideable & { visible: boolean; scrollFactorX: number } =>
-      o !== shade && 'scrollFactorX' in o && (o as { scrollFactorX: number }).scrollFactorX === 0 && 'visible' in o && (o as { visible: boolean }).visible);
-    for (const o of hidden) o.setVisible(false);
-    return hidden;
-  }
-
   private restoreScreenUi(): void {
-    for (const o of this.hidden) if (o.active) o.setVisible(true);
+    restoreScreenUi(this.hidden);
     this.hidden = [];
   }
 
@@ -143,7 +145,7 @@ export class Cutscenes {
     // 연출 동안에는 머리 위 퀘스트 표시를 숨긴다(끝나면 refreshQuests가 되살린다).
     for (const npc of host.npcs) npc.setQuestMarker(undefined);
     // 화면에 고정된 UI(체력 막대·버튼·미니맵 등)를 잠시 숨긴다. 대화창은 열릴 때 스스로 나타난다.
-    this.hidden = this.hideScreenUi();
+    this.hidden = hideScreenUi(scene, host.shade);
     this.director = new OpeningDirector({
       scene,
       hero: () => ({ x: host.hero.x, y: host.hero.y }),
@@ -423,11 +425,11 @@ export class Cutscenes {
     host.clearAttackInput();
     host.stopJoystick();
     finn.setQuestMarker(undefined);
-    this.kiteHidden = this.hideScreenUi();
+    this.kiteHidden = hideScreenUi(host.scene, host.shade);
     this.kiteStage = new KiteStage(host.scene, finn, (result) => {
       this.kiteStage?.destroy();
       this.kiteStage = undefined;
-      for (const o of this.kiteHidden) if (o.active) o.setVisible(true);
+      restoreScreenUi(this.kiteHidden);
       this.kiteHidden = [];
       host.scene.cameras.main.startFollow(host.hero, true, 0.12, 0.12, 0, host.cameraOffsetY);
       host.clearAttackInput();

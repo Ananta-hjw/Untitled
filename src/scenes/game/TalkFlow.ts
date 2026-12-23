@@ -9,9 +9,12 @@ import type { TalkOffer } from '../../story/talkOffers.ts';
 import type { TalkScene } from '../../story/talkScenes.ts';
 import { talkPlan, type TalkConversation, type TalkStep, type TalkTarget } from '../../story/talkPlan.ts';
 import { QUESTS } from '../../story/quests.ts';
+import { FESTIVAL_GAMES, type FestivalGameId } from '../../story/festivalGames.ts';
+import { MIND_PICK, mindTrainingOpen } from '../../story/mindTraining.ts';
+import { PIE_GUESS_TEXT, PIE_SUSPECTS, pieHideLines, type PieSuspect } from '../../story/pumpkinPie.ts';
 import type { DepartureLeftover } from '../../story/departure.ts';
 import {
-  HEAL_PROMPTS, JOAN_BOAT_PROMPT, BRAM_REMATCH_PROMPT, KITE_PROMPT, departurePrompt, purchasePrompt, renDebtPrompt, renRemainderPrompt, restPrompt, sideQuestPrompt, campfireChoicePrompt, type ChoicePrompt,
+  HEAL_PROMPTS, JOAN_BOAT_PROMPT, FESTIVAL_HOST_PICK, festivalGamePrompt, BRAM_REMATCH_PROMPT, KITE_PROMPT, departurePrompt, purchasePrompt, renDebtPrompt, renRemainderPrompt, restPrompt, sideQuestPrompt, campfireChoicePrompt, type ChoicePrompt,
 } from '../../story/choicePrompts.ts';
 import { REN_REMAINDER, renFarewellLines, type RenDebt } from '../../story/chapterThree.ts';
 import { renDebtLaterLines, renDebtPaidLines, renDebtSettledLines, renDebtShortLines } from '../../story/chapterFour.ts';
@@ -48,11 +51,17 @@ export interface TalkHost<T extends TalkTarget, P extends TalkPerson> {
   readonly bramRematch: boolean;
   /** 3장에서 렌에게 남긴 지도값을 치렀는지 (REN_DEBT_KEY, 값이 없으면 undefined) */
   readonly renDebt: RenDebt | undefined;
+  /** 1장 「사라지는 호박파이」에서 짐작한 범인과, 짐작을 남기기 */
+  readonly pieGuess: PieSuspect | undefined;
+  guessPieThief(suspect: PieSuspect): void;
   /** 확인 창이 열려 있다 */
   readonly choosing: boolean;
-  /** 확인 창(`prompt`가 없으면 축제 전야) */
-  choose(yes: () => void, prompt?: ChoicePrompt, no?: () => void): void;
-  /** 고르기 창(최대 넷, 취소하면 아무것도 하지 않는다) */
+  /** 확인 창(`prompt`가 없으면 축제 전야). extra는 `prompt.extra`의 셋째 버튼을 눌렀을 때 */
+  choose(yes: () => void, prompt?: ChoicePrompt, no?: () => void, extra?: () => void): void;
+  /** 루안의 마음속 수련을 배웠는지(쉬는 곳에서도 할 수 있다)와, 도전 고르기 */
+  readonly knowsMindTraining: boolean;
+  openMindTraining(): void;
+  /** 고르기 창(최대 여섯, 취소하면 아무것도 하지 않는다) */
   pick(options: readonly { label: string; onPick: () => void }[], title: string, hint: string): void;
   callout(text: string): void;
   clearAttackInput(): void;
@@ -94,6 +103,9 @@ export interface TalkHost<T extends TalkTarget, P extends TalkPerson> {
   openShop(offer: Extract<TalkOffer, { kind: 'item-shop' | 'fern-shop' | 'white-spring-shop' | 'gear-shop' }>): void;
   boardJoanBoat(): void;
   startKite(): void;
+  /** 1장 축제 놀이의 최고 점수(없으면 undefined)와 시작 */
+  festivalBest(id: FestivalGameId): number | undefined;
+  startFestivalGame(id: FestivalGameId): void;
   /** 4장: 겨루기를 골랐다 (기록을 남기면 야영지의 결투가 시작된다) */
   startBramRematch(): void;
   /** 4장 메인 2: 렌의 외상값을 라젠에게 치렀다 (REN_DEBT_KEY에 'paid'를 남긴다) */
@@ -115,7 +127,7 @@ export class TalkFlow<T extends TalkTarget, P extends TalkPerson> {
     if (host.choosing) return;
     const plan = talkPlan(target, host.quests, {
       map: host.map, gold: host.gold, confirmed, weaverAwake: host.weaverAwake, apparition: host.apparition,
-      bramRematch: host.bramRematch, renDebt: host.renDebt,
+      bramRematch: host.bramRematch, renDebt: host.renDebt, pieGuess: host.pieGuess,
     });
     switch (plan.kind) {
       case 'confirm-festival':
@@ -134,6 +146,13 @@ export class TalkFlow<T extends TalkTarget, P extends TalkPerson> {
       case 'clinic-bed':
         host.clearAttackInput();
         host.healAtClinic();
+        return;
+      case 'pie-guess':
+        host.clearHoldInputs();
+        host.pick(PIE_SUSPECTS.map(({ id, label }) => ({ label, onPick: () => {
+          host.guessPieThief(id);
+          host.inspect(target, plan.spot, pieHideLines(id));
+        } })), PIE_GUESS_TEXT.title, PIE_GUESS_TEXT.hint);
         return;
       case 'inspect': host.inspect(target, plan.spot, plan.lines); return;
       case 'purchase':
@@ -229,8 +248,10 @@ export class TalkFlow<T extends TalkTarget, P extends TalkPerson> {
       case 'joan-boat': host.choose(() => host.boardJoanBoat(), JOAN_BOAT_PROMPT); return;
       case 'heal': host.choose(() => host.healAtClinic(), HEAL_PROMPTS[offer.healer]); return;
       case 'kite': host.choose(() => host.startKite(), KITE_PROMPT); return;
+      case 'festival-game': this.offerFestivalGame(offer); return;
       case 'bram-rematch': host.choose(() => host.startBramRematch(), BRAM_REMATCH_PROMPT); return;
       case 'ren-debt': this.offerRenDebt(); return;
+      case 'mind-training': host.openMindTraining(); return;
       case 'rest': {
         const point = offer.point;
         if (point === 'home') return;
@@ -239,14 +260,26 @@ export class TalkFlow<T extends TalkTarget, P extends TalkPerson> {
     }
   }
 
+  /** 축제 놀이: 규칙을 보이고 묻는다. 도란과 메리나는 그 앞에서 놀이와 가게 중에 고른다. */
+  private offerFestivalGame({ game, shop }: Extract<TalkOffer, { kind: 'festival-game' }>): void {
+    const host = this.host;
+    const ask = () => host.choose(() => host.startFestivalGame(game), festivalGamePrompt(game, host.festivalBest(game)));
+    if (!shop) { ask(); return; }
+    host.pick([
+      { label: FESTIVAL_GAMES[game].title, onPick: ask },
+      { label: FESTIVAL_HOST_PICK.shop[shop.kind], onPick: () => host.openShop(shop) },
+    ], '축제 놀이', FESTIVAL_HOST_PICK.hint);
+  }
+
   /** 쉬어 가기를 묻는다. 모닥불 대화가 기다리고 있으면 불꽃 표시를 달고, 고르면 대화부터 나눈 뒤 잠든다. */
   private offerRest(point: RestPointId): void {
     const host = this.host;
-    const talk = host.campfire(point);
+    const talk = host.campfire(point), training = host.knowsMindTraining && mindTrainingOpen(host.quests);
     host.choose(() => {
       if (talk) this.campfireTalk(point, talk.id, talk.script);
       else host.rest(point);
-    }, restPrompt(point, host.hp, host.maxHp, !!talk));
+    }, { ...restPrompt(point, host.hp, host.maxHp, !!talk), ...(training ? { extra: MIND_PICK.title } : {}) },
+    undefined, () => host.openMindTraining());
   }
 
   /** 모닥불 대화: 앞줄 → (두 갈래 선택 → 고른 갈래) → 뒷줄, 다 보면 기록을 남기고 쉬기로 넘어간다. */

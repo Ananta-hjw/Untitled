@@ -4,7 +4,7 @@ import type Phaser from 'phaser';
 import type { InspectSpot, QuestState } from '../../story/quests';
 import type { Interactable } from '../../world/interactables';
 import type { MapExit, MapId, Point } from '../../world/maps';
-import type { MapStage, StageDefinition, StageRegistry, StageTalk, TurnBack } from '../../world/stages/MapStage';
+import type { MapStage, StageDefinition, StageRegistry, StageTalk, StealthWatch, TurnBack } from '../../world/stages/MapStage';
 import type { StageContext } from './GameContext';
 
 export class StageHost {
@@ -90,6 +90,11 @@ export class StageHost {
 
   hint(quests: QuestState): string | undefined {
     return this.first(stage => stage.hint?.(quests));
+  }
+
+  /** 지금 도는 숨어들기 */
+  get stealth(): StealthWatch | undefined {
+    return this.first(stage => stage.stealth);
   }
 
   worldMapNote(quests: QuestState): string | undefined {

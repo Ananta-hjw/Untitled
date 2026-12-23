@@ -255,6 +255,8 @@ export type GearId =
   | 'bronze-bell-earring'
   | 'reed-knot-bracelet'
   | 'finn-kite-charm'
+  // 1장 마음속 수련: 처음 셋을 은패 이상으로 마치면 루안이 매어 주는 띠 (story/mindTraining.ts)
+  | 'trainee-sash'
   // 2장 서브 6: 마르타가 사당 종을 붓고 남은 청동으로 만들어 준 반지
   | 'bronze-ring'
   // 3장 서브 "카야의 덫": 카야가 활 끝에 매어 두었던 사냥꾼 표식
@@ -284,6 +286,7 @@ export const GEAR: Record<GearId, GearDef> = {
   'blue-bead': { id: 'blue-bead', name: '푸른 구슬 목걸이', description: '몸을 단단히 지켜 주는 푸른 구슬 목걸이.', kind: 'accessory', stats: { def: 2, vit: 2 }, price: 150, sellPrice: 60 },
   // 1장 서브 퀘스트 "축제 장식용 들꽃" 보상: 리네아가 엮어 준 약속의 팔찌라 상점에 팔 수 없다.
   'wildflower-bracelet': { id: 'wildflower-bracelet', name: '리네아의 들꽃 팔찌', description: '리네아가 하늘색 들꽃으로 엮어 준 팔찌. 손목에 차면 마음이 놓인다.', kind: 'accessory', stats: { vit: 2 }, sellPrice: 0 },
+  'trainee-sash': { id: 'trainee-sash', name: '수련생의 띠', description: '루안이 처음 가르친 제자에게 매어 주던 낡은 띠. 매듭이 단단해 쉽게 풀리지 않는다.', kind: 'accessory', stats: { str: 2 }, sellPrice: 0 },
   // 2장 물안개 나루 마르타의 대장간: 종을 부었던 집안의 청동 장신구
   'bronze-bell-earring': { id: 'bronze-bell-earring', name: '청동 방울 귀걸이', description: '울리지 않게 속을 막은 작은 청동 방울. 손놀림과 일격이 날카로워진다.', kind: 'accessory', stats: { str: 3, dex: 3 }, price: 300, sellPrice: 115, shop: 'marta' },
   // 2장 페른의 수레: 길 떠나는 사람의 장신구

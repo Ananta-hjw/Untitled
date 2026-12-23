@@ -157,3 +157,112 @@ export function nearestSeen(sentries: readonly Sentry[], t: number, x: number, y
   }
   return best;
 }
+
+/**
+ * 감시자가 서거나 걷는 방식. 화면(world/StealthStage.ts)은 이것만 알고 그린다:
+ * 제자리에서 고개를 돌리는 사람(standingPost)과, 길을 따라 걷다가 가끔 뒤를 돌아보는 사람(Sneaker).
+ */
+export interface StealthPost {
+  readonly x: number;
+  readonly y: number;
+  /** 지금 바라보는 쪽 (화면이 시작한 뒤 t ms) */
+  facing(t: number): { x: number; y: number };
+  /** 곧 돌아보려고 멈칫한 참인지 (머리 위에 ?를 띄워 미리 알린다) */
+  readonly warning?: boolean;
+  /** 이번 프레임에 걷고 있는지 (걷는 그림) */
+  readonly walking?: boolean;
+  /** 한 프레임 걷는다. hero는 뒤쫓는 사람의 자리 */
+  step?(dtMs: number, hero: { x: number; y: number }): void;
+}
+
+export function standingPost(sentry: Sentry): StealthPost {
+  return { x: sentry.x, y: sentry.y, facing: t => facingOf(sentryFacing(sentry, t)) };
+}
+
+/** 걷는 길의 한 점. looks가 있으면 거기서 멈칫한 뒤 그 쪽들을 차례로 돌아본다. */
+export interface SneakPoint {
+  readonly x: number;
+  readonly y: number;
+  readonly looks?: readonly Direction8[];
+}
+
+export const SNEAKER = {
+  /** 걷는 빠르기(px/s) */
+  speed: 150,
+  /** 돌아보기 전에 멈칫하는 시간(ms): 이 사이에 숨거나 물러난다 */
+  warnMs: 700,
+  /** 한 쪽을 돌아보는 시간(ms) */
+  lookMs: 1300,
+  /** 뒤쫓는 사람이 이보다 멀어지면 멈춰 숨을 고른다: 놓쳐서 다시 하는 일은 없다 */
+  waitBeyond: 820,
+} as const;
+
+/**
+ * 뒤쫓기의 상대: 길을 따라 걷다가 정해진 곳에서 멈칫하고 뒤를 돌아본다.
+ * 언제 돌아보는지는 자리로 정해져 있어 몇 번 하면 외울 수 있고, 돌아보기 전에는 늘 멈칫한다.
+ */
+export class Sneaker implements StealthPost {
+  x: number;
+  y: number;
+  private readonly path: readonly SneakPoint[];
+  private next = 1;
+  private heading: { x: number; y: number } = { x: 0, y: 1 };
+  /** 지금 점에서 멈춘 뒤 지난 시간(ms). 걷는 중이면 undefined */
+  private stopped: number | undefined;
+  private moving = false;
+
+  constructor(path: readonly SneakPoint[]) {
+    this.path = path;
+    this.x = path[0]!.x;
+    this.y = path[0]!.y;
+    this.aim();
+  }
+
+  /** 길 끝에 닿아 다 돌아봤는지 */
+  get arrived(): boolean { return this.next >= this.path.length; }
+  get walking(): boolean { return this.moving; }
+  get warning(): boolean { return this.stopped !== undefined && this.stopped < SNEAKER.warnMs; }
+
+  facing(): { x: number; y: number } {
+    if (this.stopped === undefined || this.warning) return this.heading;
+    const looks = this.path[this.next]?.looks ?? [];
+    const look = looks[Math.min(looks.length - 1, Math.floor((this.stopped - SNEAKER.warnMs) / SNEAKER.lookMs))];
+    return look ? facingOf(look) : this.heading;
+  }
+
+  step(dtMs: number, hero: { x: number; y: number }): void {
+    this.moving = false;
+    const target = this.path[this.next];
+    if (!target) return;
+    if (this.stopped !== undefined) {
+      this.stopped += dtMs;
+      if (this.stopped < SNEAKER.warnMs + SNEAKER.lookMs * target.looks!.length) return;
+      this.pass();
+      return;
+    }
+    if (Math.hypot(hero.x - this.x, hero.y - this.y) > SNEAKER.waitBeyond) return;
+    const dx = target.x - this.x, dy = target.y - this.y, left = Math.hypot(dx, dy);
+    const travel = SNEAKER.speed * dtMs / 1000;
+    this.moving = true;
+    if (left > travel) {
+      this.x += dx / left * travel;
+      this.y += dy / left * travel;
+      return;
+    }
+    this.x = target.x;
+    this.y = target.y;
+    if (target.looks?.length) this.stopped = 0;
+    else this.pass();
+  }
+
+  private pass(): void {
+    this.stopped = undefined;
+    this.next++;
+    this.aim();
+  }
+
+  private aim(): void {
+    const target = this.path[this.next];
+    if (target) this.heading = { x: target.x - this.x, y: target.y - this.y };
+  }
+}

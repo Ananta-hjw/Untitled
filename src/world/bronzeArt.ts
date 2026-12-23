@@ -54,6 +54,11 @@ export function preloadBronzeArt(scene: Phaser.Scene, mapId: string): void {
   for (const [key, url] of Object.entries(URLS)) if (!scene.textures.exists(key)) scene.load.image(key, url);
 }
 
+/** 숨어들기 화면(world/StealthStage.ts)의 시야·의심·들킴 그림만 읽는다 (광장의 뒤쫓기). */
+export function preloadStealthArt(scene: Phaser.Scene): void {
+  for (const key of [BRONZE_ART.cone, BRONZE_ART.suspicion, BRONZE_ART.detected]) if (!scene.textures.exists(key)) scene.load.image(key, URLS[key]!);
+}
+
 /** 여러 칸이 든 그림(물결·웅덩이·물줄기)의 칸을 등록한다. create에서 부른다. */
 export function registerBronzeArt(scene: Phaser.Scene): void {
   for (const [key, sheet] of Object.entries(SHEETS)) {

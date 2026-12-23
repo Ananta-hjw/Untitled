@@ -8,6 +8,10 @@ import type { MapId } from '../world/maps.ts';
 import type { Interactable } from '../world/interactables.ts';
 import { BUILDINGS, LINEA_HOME, LINEA_YARD } from '../world/villageLayout.ts';
 import { RAID_LEVELS } from '../combat/monsterLevel.ts';
+import { festivalInvite, placeFestivalHosts } from './festivalGames.ts';
+import { FOREST_INSPECTIONS, FOREST_SPOTS, placeForestPeople, rickDialogue, rickNpcs } from './forestVoice.ts';
+import { PIE_AFTER_RAID_LINES, PIE_INSPECTIONS, PIE_SPOTS, pieBesideRuan, withoutPieThief } from './pumpkinPie.ts';
+import { LANTERN_INSPECTIONS, LANTERN_SPOTS, placeLanternMakers } from './threeLanterns.ts';
 import { chapterSixRowenNpcs, chapterSixStarted, lineaAsleep } from './chapterSix.ts';
 
 /** 1장 "풀리지 않는 매듭" 진행 중 시아가 리네아의 집 창문 앞에서 끈을 묶는 자리. */
@@ -176,13 +180,13 @@ export function chapterNpcs(base: readonly NpcDef[], state: QuestState, map?: Ma
   }
   const people = base.map(n => n.id === 'doran' && n.inside === 'smithy' ? { ...n, storyAction: 'hammer' } : n);
   // 6장: 복구된 마을. 맡은 일은 끝났고 세레나는 시온의 집, 리네아는 자기 집 침상에 있다(story/chapterSix.ts).
-  if (chapterSixStarted(state)) return chapterSixRowenNpcs(people, map, lineaCareNpcs(state)[0], state);
+  if (chapterSixStarted(state)) return [...chapterSixRowenNpcs(people, map, lineaCareNpcs(state)[0], state), ...rickNpcs(state, map)];
   if (phase === 'day') {
     const knotStep0 = state['sia-knot']?.status === 'active' && (state['sia-knot'].step ?? 0) === 0;
-    if (!knotStep0) return people;
-    return people.map(n => n.id === 'sia'
+    if (!knotStep0) return withoutPieThief(placeFestivalHosts(placeLanternMakers(people, NPCS, state, map), NPCS, state, map), state, map);
+    return withoutPieThief(people.map(n => n.id === 'sia'
       ? { ...n, x: SIA_KNOT_SPOT.x, y: SIA_KNOT_SPOT.y, wander: undefined, facing: 'up' as const }
-      : n);
+      : n), state, map);
   }
   const placed = people.filter(n => !['sia', 'linea', 'eila', 'serena'].includes(n.id)).map(n => {
     if (n.id === 'ruan') return { ...n, ...mapPoint({ x: 1080, y: 1150 }), wander: undefined };
@@ -193,7 +197,7 @@ export function chapterNpcs(base: readonly NpcDef[], state: QuestState, map?: Ma
     return { ...n, wander: undefined };
   }).map(withDuty);
   const care = lineaCareNpcs(state).filter(n => map === undefined || map === `in-${n.inside}`);
-  return [...placed, ...care];
+  return placeForestPeople([...placed, ...care], state, map);
 }
 
 const SPOTS = {
@@ -211,6 +215,12 @@ const SPOTS = {
   'silver-herb-3': { id: 'story-silver-herb-3', x: 2060, y: 1120, radius: 95, markerHeight: 55 },
   'stream-pebble': { id: 'story-stream-pebble', ...mapPoint({ x: 960, y: 470 }), radius: 95, markerHeight: 55 },
   'clear-water': { id: 'story-clear-water', ...mapPoint({ x: 1760, y: 470 }), radius: 95, markerHeight: 55 },
+  // 1장 메인 「셋이서 만드는 등불」의 개울가
+  ...LANTERN_SPOTS,
+  // 1장 메인 「숲에서 들린 소리」의 들판과 숲
+  ...FOREST_SPOTS,
+  // 1장 서브 「사라지는 호박파이」의 여관 부엌
+  ...PIE_SPOTS,
 } satisfies Record<string, Interactable>;
 
 export function chapterSpots(state: QuestState, map: MapId): Interactable[] {
@@ -258,6 +268,9 @@ export const INSPECTION_LINES: Record<string, DialogueLine[]> = {
   'story-clear-water': [
     { speaker: '시온', portrait: 'hero-neutral', text: '바닥 자갈이 훤히 비칠 만큼 맑은 개울물이야. 물통에 가득 담았으니 어머니께 갖다드리자.' },
   ],
+  ...LANTERN_INSPECTIONS,
+  ...FOREST_INSPECTIONS,
+  ...PIE_INSPECTIONS,
 };
 
 /**
@@ -380,6 +393,8 @@ export function raidSpawns(state: QuestState, map: MapId): RaidSpawn[] {
  */
 function dayDialogue(npc: NpcId, state: QuestState): DialogueLine[] | undefined {
   const done = (id: QuestId) => state[id]?.status === 'done';
+  const invite = festivalInvite(npc, state);
+  if (invite) return invite;
   if (npc === 'ruan') {
     if (done('ruan-forest')) return [{ speaker: '루안', portrait: 'ruan', text: '오늘은 충분하다. 저녁에 광장에서 보자.' }];
     if (done('ruan-training')) return [{ speaker: '루안', portrait: 'ruan', text: '아직 수련이 남았다. 서두르지 말고 차근차근 익혀라.' }];
@@ -387,6 +402,9 @@ function dayDialogue(npc: NpcId, state: QuestState): DialogueLine[] | undefined 
   if (npc === 'linea') {
     if (done('sia-knot') || done('festival-supplies')) return [{ speaker: '리네아', portrait: 'linea', text: '등불 장식은 다 끝냈어! 이제 저녁만 기다리면 돼.' }];
     if (done('ruan-training')) return [{ speaker: '리네아', portrait: 'linea', text: '수련 잘 되고 있어? 장식은 거의 다 됐어. 끝나고 이따 들러!' }];
+  }
+  if (npc === 'sia' && done('three-lanterns')) {
+    return [{ speaker: '시아', portrait: 'sia', text: '오빠 등불은 아직 보면 안 돼! 이따 띄울 때 보여 줄게.' }];
   }
   if (npc === 'sia' && done('sia-knot')) {
     return [{ speaker: '시아', portrait: 'sia', text: '창문 끈은 단단히 묶어 놨어! 이제 축제 때 같이 등불 띄우는 일만 남았네!' }];
@@ -405,6 +423,7 @@ function dayDialogue(npc: NpcId, state: QuestState): DialogueLine[] | undefined 
 }
 
 export function chapterDialogue(npc: NpcId, state: QuestState): DialogueLine[] | undefined {
+  if (npc === 'rick') return rickDialogue(state, chapterSixStarted(state));
   const phase = chapterPhase(state);
   if (phase === 'day') return dayDialogue(npc, state);
   const raidProgress = state['village-raid'];
@@ -468,6 +487,7 @@ export function chapterDialogue(npc: NpcId, state: QuestState): DialogueLine[] |
     rosetta: '여관은 남쪽 입구와 너무 가까워서 다들 여기로 옮겼어. 담요는 넉넉해!',
   };
   const text = (phase === 'raid' ? raidTexts : texts)[npc];
+  const extra = npc === 'ruan' && pieBesideRuan(state) ? PIE_AFTER_RAID_LINES : [];
   const names: Partial<Record<NpcId, string>> = { ruan: '루안', linea: '리네아', serena: '세레나', eila: '에일라', teon: '테온', rosetta: '로제타', herman: '헤르만', vernel: '베르넬', merina: '메리나', doran: '도란' };
-  return text ? [{ speaker: names[npc]!, portrait: npc as NamedNpcId, text }] : undefined;
+  return text ? [{ speaker: names[npc]!, portrait: npc as NamedNpcId, text }, ...extra] : undefined;
 }

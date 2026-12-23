@@ -2,7 +2,7 @@ import { loadProgress, type SaveStorage } from '../entities/saveData.ts';
 import { QUEST_SAVE_KEY, parseQuests, type QuestId, type QuestState } from './quests.ts';
 import { CHAPTERS } from './chapterCards.ts';
 import { REST_SAVE_KEY, parseRestPoint } from './restPoints.ts';
-import { PRACTICE_KEY, practiceStorage } from './bossPractice.ts';
+import { PRACTICE_KEY, practiceStorage } from './borrowedSave.ts';
 import { isProgressKey } from '../save/SaveStore.ts';
 
 /**

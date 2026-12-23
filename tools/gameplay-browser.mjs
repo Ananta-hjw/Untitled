@@ -1045,9 +1045,9 @@ test('1·2·3타 명중음과 1.8초 이내 1·2·3연속 정밀 패링 음원�
     'parry-3': 760,
   });
   assert.deepEqual(result.played, ['hit-1', 'hit-2', 'hit-3', 'parry-1', 'parry-2', 'parry-3', 'parry-3']);
-  // 음원이 재생되므로 합성음으로 폴백하지 않는다. 연속 패링만 음원 위에 고음 배음을 얇게 얹는다:
-  // 2번째는 하나, 3번째부터는 한 겹 더(2·3·4번째 = 1 + 2 + 2).
-  assert.equal(result.synthOscillators, 5, '커스텀 음원이 재생되므로 합성 오실레이터로 폴백하지 않는다');
+  // 음원이 재생되므로 합성음으로 폴백하지 않는다. 패링만 음원 위에 고음 배음을 얇게 얹는다:
+  // 첫 패링은 하나, 2번째는 둘, 3번째부터는 셋(1·2·3·4번째 = 1 + 2 + 3 + 3).
+  assert.equal(result.synthOscillators, 9, '커스텀 음원이 재생되므로 합성 오실레이터로 폴백하지 않는다');
 });
 
 test('새 공격 그림의 실제 검날은 20·30·60·120fps와 좌우 모든 콤보에서 적을 한 번 맞힌다', async () => {
@@ -1520,8 +1520,8 @@ test('공격이 닿기 직전의 회피만 저스트 회피가 되어 느린 화
   assert.equal(result.just.justDodged, true);
   assert.equal(result.just.slow, true);
   assert.equal(result.just.counterReady, true);
-  assert.ok(result.just.dodgeLeft > 6000 && result.just.dodgeLeft < 7300, `저스트 회피 시 쿨다운 30% 단축(~7초 남음): ${result.just.dodgeLeft}`);
-  assert.ok(result.early.dodgeLeft > 9000, `일반 회피는 쿨다운 단축 없음: ${result.early.dodgeLeft}`);
+  assert.ok(result.just.dodgeLeft > 1800 && result.just.dodgeLeft < 2190, `저스트 회피 시 쿨다운 30% 단축(3초 중 ~2초 남음): ${result.just.dodgeLeft}`);
+  assert.ok(result.early.dodgeLeft > 2700, `일반 회피는 쿨다운 단축 없음: ${result.early.dodgeLeft}`);
   assert.equal(result.just.hpLost, 0);
   assert.equal(result.just.enemyState, 'recover');
   assert.equal(result.just.counterAttack, true);
@@ -2496,6 +2496,11 @@ test('후속 메인: 전달·매듭·순찰·축제 선택·습격 전투·수�
     talk('teon');
     await restart('in-inn'); talk('rosetta');
     await restart('village-north'); talk('linea'); talk('sia'); talk('linea');
+    // 셋이서 만드는 등불: 개울 입구의 시아 → 버들가지 → 요정 셋 → 떨어진 가지 → 시아 → 리네아의 집 앞
+    await restart('east-stream'); talk('sia'); inspect('story-lantern-twigs'); inspect('story-lantern-bundle');
+    for (let i = 0; i < 3; i++) s.questEvent({ type: 'kill', map: 'east-stream', monster: 'blink-fairy' });
+    inspect('story-lantern-dropped'); talk('sia');
+    await restart('village-north'); talk('linea');
     // 수확제 일손: 헤르만 → 도란(걸쇠) → 메리나(초) → 헤르만
     talk('herman');
     await restart('in-smithy'); talk('doran'); s.characterPanel.close();
@@ -2511,6 +2516,9 @@ test('후속 메인: 전달·매듭·순찰·축제 선택·습격 전투·수�
     for (let i = 0; i < 4; i++) s.questEvent({ type: 'kill', map: 'south-field', monster: 'ashen-moth' });
     inspect('story-moth-nest');
     await restart('village'); talk('teon');
+    // 축제 놀이: 시아와 반딧불이 잡기를 마쳐야 로제타가 잔치를 연다 (놀이 자체는 '축제 놀이' 테스트)
+    talk('sia'); s.storyChoice.cancel();
+    s.questEvent({ type: 'inspect', spot: 'festival-fireflies', map: 'village' });
     await restart('in-inn');
     s.openDialogue(s.npcs.find(n => n.def.id === 'rosetta').spot);
     const choice = s.storyChoice.isOpen;
@@ -2568,6 +2576,23 @@ test('후속 메인: 전달·매듭·순찰·축제 선택·습격 전투·수�
     await restart('village-north');
     const searchRestored = s.interactables.some(p => p.id === 'story-home-search');
     inspect('story-home-search'); await restart('in-clinic'); talk('eila'); talk('linea');
+    // 숲에서 들린 소리: 테온 → 들판의 창 → 추적자 셋 → 숲의 자국 → 참나무 → 권속 여섯 → 릭 → 테온 → 세레나
+    const voice = {};
+    await restart('village'); talk('teon');
+    await restart('south-field'); inspect('story-broken-spear');
+    voice.field = s.enemies.filter(e => e.character.alive && e.kind === 'corrosion-tracker').length;
+    const fell = kinds => { for (const e of s.enemies.filter(e => e.character.alive && kinds.includes(e.kind))) { e.character.hp = 0; s.resolveEnemyHit(e, true, 1, 0, 0); } };
+    fell(['corrosion-tracker']);
+    await restart('west-forest'); inspect('story-drag-marks');
+    voice.hidden = !s.npcs.some(n => n.def.id === 'rick');
+    inspect('story-forest-voice');
+    voice.oak = s.enemies.filter(e => e.character.alive && ['corrosion-tracker', 'ashen-moth'].includes(e.kind)).length;
+    fell(['corrosion-tracker', 'ashen-moth']);
+    voice.found = s.npcs.some(n => n.def.id === 'rick');
+    talk('rick'); await ready('village');
+    voice.beside = Math.hypot(s.player.x - 1735, s.player.y - 1890) < 40;
+    talk('teon'); voice.stays = s.npcs.filter(n => n.def.id === 'rick').length;
+    await restart('in-clinic'); talk('serena');
     await restart('village-north'); talk('herman');
     await restart('village'); talk('vernel');
     // 도란의 검: 도란이 무기 칸을 1단계 진화(도란의 검)로 승급해 준다.
@@ -2580,7 +2605,7 @@ test('후속 메인: 전달·매듭·순찰·축제 선택·습격 전투·수�
     __saves.removeItem('untitled-rpg.quests');
     await restart('village');
     __saves.removeItem('untitled-rpg.festival');
-    return { sword, migrated, harvest, moths, patrolMarker, choice, frozen, cancelled, festival, raid, battle, noRespawn, wave2, wave3, warned, boss, cluesBefore, cluesAfter, plazaSafe, innMarked, serenaLeaving, aftermath, searchMarker, searchRestored, complete, tracker };
+    return { voice, sword, migrated, harvest, moths, patrolMarker, choice, frozen, cancelled, festival, raid, battle, noRespawn, wave2, wave3, warned, boss, cluesBefore, cluesAfter, plazaSafe, innMarked, serenaLeaving, aftermath, searchMarker, searchRestored, complete, tracker };
   })()`, 90000); // 여러 맵을 연속 재시작하며 원화를 읽는 긴 시나리오다.
   assert.equal(result.migrated, 'active');
   assert.equal(result.harvest, 'done');
@@ -2602,6 +2627,7 @@ test('후속 메인: 전달·매듭·순찰·축제 선택·습격 전투·수�
   assert.deepEqual(result.aftermath, { sia: false, linea: false, shade: false });
   assert.equal(result.searchMarker, 1);
   assert.equal(result.searchRestored, true);
+  assert.deepEqual(result.voice, { field: 3, hidden: true, oak: 6, found: true, beside: true, stays: 1 });
   assert.equal(result.complete, true);
   assert.equal(result.sword, 1);
   assert.match(result.tracker, /남문의 수레/);
@@ -2976,7 +3002,7 @@ test('막기는 누른 순간 잠깐만 막는 패링이다: 앞에서 온 공�
     const parry = () => { s.parryReadyAt = 0; s.blockButton.pressed = true; g.step(t += 16, 16); };
     parry();
     const blocking = s.blocking, shield = s.shield.visible;
-    // 회피 대기 시간이 3초 남은 상태에서 정밀 패링하면 0.5초 줄어든다.
+    // 회피 대기 시간이 3초 남은 상태에서 정밀 패링하면 1초 줄어든다.
     s.dodgeReadyAt = s.now + 3000;
     const front = strike(1);
     const stunned = e.parryStunUntil > s.now, counter = s.counterUntil > s.now, again = s.now >= s.parryReadyAt;
@@ -3001,8 +3027,8 @@ test('막기는 누른 순간 잠깐만 막는 패링이다: 앞에서 온 공�
   assert.equal(result.stunned, false, '일반 정밀 패링은 기절을 주지 않는다');
   assert.equal(result.counter, false, '일섬(counter)은 저스트 회피 전용이며 패링에서는 열리지 않는다');
   assert.equal(result.again, true, '패링에 성공하면 바로 다시 막을 수 있다');
-  assert.ok(Math.abs(result.dodgeLeft - 2500) < 1, `패링하면 회피 대기 시간 0.5초 감소: ${result.dodgeLeft}`);
-  assert.ok(result.dodgeFloor <= 0 && result.dodgeFloor > -1, `남은 시간이 0.5초보다 적으면 바로 회피할 수 있다: ${result.dodgeFloor}`);
+  assert.ok(Math.abs(result.dodgeLeft - 2000) < 1, `패링하면 회피 대기 시간 1초 감소: ${result.dodgeLeft}`);
+  assert.ok(result.dodgeFloor <= 0 && result.dodgeFloor > -1, `남은 시간이 1초보다 적으면 바로 회피할 수 있다: ${result.dodgeFloor}`);
   assert.equal(result.back, result.open, '뒤에서 온 공격은 막지 못한다');
   assert.equal(result.late, result.open, '판정 시간이 지나면 막지 못한다');
 });
@@ -3097,6 +3123,8 @@ test('원거리 공격 패링은 온 방향으로 그대로 되돌려 보내 사
     const step = (n = 1) => { for (let i = 0; i < n; i++) g.step(t += 16, 16); };
     const [shooter, bystander] = s.enemies.filter(x => x.kind === 'waterdrop-mushroom');
     s.enemies = bystander ? [shooter, bystander] : [shooter];
+    // 곁의 버섯은 흘린 공격이 튀는지만 본다. 스스로 물방울을 쏘면 패링 순간에 옆에서 맞을 수 있어 움직이지 않게 한다.
+    if (bystander) bystander.update = () => {};
     p.revive(1000, 650); p.invulnerableUntil = 0;
     shooter.character.revive(1260, 650); shooter.state = 'wander';
     if (bystander) { bystander.character.revive(1020, 730); bystander.state = 'wander'; }
@@ -4777,10 +4805,10 @@ test('회피·막기는 원형 대기가 줄어들고 메뉴에서는 멈추며 
     // 게임 시계가 소수 ms에서 시작해도(실제 프레임 간격에 따라 달라진다) 남은 초가 1초 더 보이지 않아야 한다.
     s.now=1573.3629902798957;
     s.dodgeButton.pressed=true;tick();const dodge=state(s.dodgeButton);
-    tick(100);const half=state(s.dodgeButton);
+    tick(30);const half=state(s.dodgeButton);
     s.openPause();const pausedAt=s.now;tick(20);
     const frozen=s.now===pausedAt&&s.dodgeButton.cooldownStep===half.step;s.pauseMenu.close();
-    // 남은 5초에서 전체 대기(10초)의 30%(3초) 단축 → 약 2초 남음
+    // 남은 1.5초에서 전체 대기(3초)의 30%(0.9초) 단축 → 한 걸음(50ms) 뒤 0.55초 남음
     s.onJustDodge({interrupt(){}});s.hitStopLeft=0;s.slowMotionLeft=0;tick();
     const refunded=state(s.dodgeButton);
     s.dodgeReadyAt=0;s.derived.dodgeCooldown=.5;s.dodgeButton.pressed=true;tick();const dex=state(s.dodgeButton);
@@ -4792,11 +4820,11 @@ test('회피·막기는 원형 대기가 줄어들고 메뉴에서는 멈추며 
     const labels=a.bottom<c.top&&c.bottom<s.dodgeButton.image.y+s.dodgeButton.size;
     return {dodge,half,frozen,refunded,dex,block,blockHalf,blockDone,labels};
   })()`);
-  assert.deepEqual(result.dodge,{seconds:10,step:360,visible:true});
-  assert.equal(result.half.seconds,5);assert.ok(Math.abs(result.half.step-180)<=1);
+  assert.deepEqual(result.dodge,{seconds:3,step:360,visible:true});
+  assert.equal(result.half.seconds,2);assert.ok(Math.abs(result.half.step-180)<=1);
   assert.equal(result.frozen,true);
-  assert.equal(result.refunded.visible,true);assert.equal(result.refunded.seconds,2);assert.ok(Math.abs(result.refunded.step-72)<=4);
-  assert.equal(result.dex.seconds,5);assert.equal(result.dex.step,360);
+  assert.equal(result.refunded.visible,true);assert.equal(result.refunded.seconds,1);assert.ok(Math.abs(result.refunded.step-66)<=1);
+  assert.equal(result.dex.seconds,2);assert.equal(result.dex.step,360);
   assert.equal(result.block.visible,true);assert.equal(result.block.step,360);
   assert.ok(Math.abs(result.blockHalf.step-180)<=1);assert.equal(result.blockDone.visible,false);
   assert.equal(result.labels,true);
@@ -6956,6 +6984,172 @@ test('나루의 후반부 원화와 늪 마물의 잠복·출현을 재생한다
   assert.match(swamp.frame, /^monster-swamp-lurker-walk_/);
 });
 
+test('축제 놀이: 전야가 되면 세 사람이 걸어 나오고, 반딧불이를 잡아 리본을 받은 뒤 호박과 방울도 할 수 있다', { timeout: 120000 }, async () => {
+  await load('village&companion=none');
+  const result = await evaluate(`(async () => {
+    const { QUESTS } = await import('/src/story/quests.ts');
+    const { BELL_TARGETS, BELLS, aimAt, targetAt, targetVisible } = await import('/src/story/bellToss.ts');
+    const g = window.__game;
+    let s = g.scene.getScene('game'), t = performance.now();
+    const seed = {};
+    for (const q of QUESTS.filter(q => q.main)) {
+      if (q.id === 'moth-trail') { seed[q.id] = { status: 'ready', step: q.steps.length - 1, count: q.steps.at(-1).need }; break; }
+      seed[q.id] = { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) };
+    }
+    // 세 사람의 서브 의뢰는 다른 테스트에서 본다.
+    for (const q of QUESTS) if (!q.main && ['doran', 'merina', 'sia'].includes(q.giver)) seed[q.id] = { status: 'done', count: 1 };
+    __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
+    __saves.removeItem('untitled-rpg.festival-games');
+    s.scene.restart({ map: 'village', at: { x: 1650, y: 1500 } });
+    for (let i = 0; i < 600; i++) {
+      g.step(t += 16, 16); s = g.scene.getScene('game');
+      if (s.mapId === 'village' && s.sys.isActive() && s.minimap && !s.traveling && i > 5) break;
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
+    const step = (n, ms = 25) => { for (let i = 0; i < n; i++) g.headlessStep(t += ms, ms); };
+    const flush = () => { while (s.dialogue.isOpen) s.dialogue.advance(); };
+    const person = id => s.npcs.find(n => n.def.id === id);
+    const talk = id => { s.openDialogue(person(id).spot); flush(); };
+    const eve = () => s.quests['festival-eve'];
+
+    const before = ['doran', 'merina', 'sia'].map(id => !!person(id));
+    const ribbons = s.inventory.items['sia-festival-ribbon'] ?? 0;
+    talk('teon');
+    const from = ['doran', 'merina', 'sia'].map(id => ({ x: person(id).x, y: person(id).y }));
+    step(600);
+    const { FESTIVAL_PLACES } = await import('/src/story/festivalGames.ts');
+    const arrived = [['doran', 'pumpkin'], ['merina', 'bells'], ['sia', 'fireflies']].map(([id, game], i) => {
+      const n = person(id), at = FESTIVAL_PLACES[game].at;
+      return Math.hypot(n.x - at.x, n.y - at.y) < 6 && Math.hypot(from[i].x - at.x, from[i].y - at.y) > 60;
+    });
+
+    // 반딧불이: 이야기 → 규칙 → 놀이. 일시정지하면 놀이의 시계도 멈춘다.
+    talk('sia');
+    const asked = s.storyChoice.isOpen && eve().step === 1;
+    s.storyChoice.accept();
+    step(60);
+    const game1 = s.miniGame, hidden = !s.attackButton.visible && !s.hud.hpBar?.visible, others = s.npcs.filter(n => n.visible).map(n => n.def.id);
+    const joystick = s.joystick.base.visible;
+    s.onBackButton();
+    const at = game1.run.t; step(10);
+    const paused = s.pauseMenu.isOpen && game1.run.t === at;
+    s.onBackButton(); step(2);
+    const resumed = !s.pauseMenu.isOpen && game1.run.t > at && !s.attackButton.visible;
+    const clock = s.now;
+    for (let i = 0; i < 3000 && !s.dialogue.isOpen; i++) {
+      const h = s.player, lit = game1.run.flies.filter(f => f.lit).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0];
+      const d = lit ? Math.hypot(lit.x - h.x, lit.y - h.y) || 1 : 1;
+      s.joystick.vector.set(lit ? (lit.x - h.x) / d : 0, lit ? (lit.y - h.y) / d : 0); s.joystick.force = lit ? 1 : 0;
+      step(1);
+    }
+    const caught = { ...game1.run.caught }, frozen = s.now === clock;
+    s.dialogue.advance(); s.dialogue.advance(); step(60);
+    const released = game1.released.length;
+    flush(); step(4);
+    const fireflies = { frozen, won: caught.hero > caught.sia, released, step: eve().step, ribbon: s.inventory.items['sia-festival-ribbon'] - ribbons, closed: !s.miniGame && s.attackButton.visible,
+      gold: s.inventory.gold > 0, people: s.npcs.every(n => n.visible) };
+
+    // 도란: 가게와 놀이 중에서 고른다. 그만두면 기록 없이 돌아온다.
+    talk('doran');
+    const doranPicks = s.storyChoice.picks.map(p => p.label);
+    s.storyChoice.choose(1);
+    const smithy = s.characterPanel.isOpen; s.characterPanel.close();
+    talk('doran'); s.storyChoice.choose(0); s.storyChoice.accept(); flush(); step(60);
+    const game2 = s.miniGame;
+    while (game2.run.t < game2.run.thrown[0].at - 12) step(1, 8);
+    s.input.emit('pointerdown', { id: 1 }, []); step(1, 8);
+    const slashed = game2.run.score;
+    game2.cancel(); step(4);
+    const quit = !s.miniGame && s.attackButton.visible && !JSON.parse(__saves.getItem('untitled-rpg.festival-games')).best.pumpkin;
+
+    // 메리나: 방울 맞히기를 끝까지
+    talk('merina'); const merinaPicks = s.storyChoice.picks.map(p => p.label);
+    s.storyChoice.choose(0); s.storyChoice.accept(); flush(); step(60);
+    const game3 = s.miniGame;
+    for (let i = 0; i < 6000 && !s.dialogue.isOpen; i++) {
+      const now = game3.run.t, a = aimAt(now), land = now + BELLS.flyMs;
+      if (BELL_TARGETS.some(b => b.kind !== 'lantern' && targetVisible(b, land) && Math.hypot(targetAt(b, land).x - a.x, targetAt(b, land).y - a.y) < b.radius * 0.6)) s.input.emit('pointerdown', { id: 1 }, []);
+      step(1, 16);
+    }
+    const bells = game3.run.score; flush(); step(4);
+    const saved = JSON.parse(__saves.getItem('untitled-rpg.festival-games')).best;
+    __saves.removeItem('untitled-rpg.festival-games');
+    return { before, arrived, asked, others, joystick, paused, resumed, hidden, fireflies, doranPicks, smithy, slashed, quit, merinaPicks, bellsKept: bells >= 6 && saved.bells === bells, caughtKept: saved.fireflies === caught.hero };
+  })()`, 100000);
+  assert.deepEqual(result, {
+    before: [false, false, false], arrived: [true, true, true], asked: true, others: ['sia'], joystick: true, paused: true, resumed: true, hidden: true,
+    fireflies: { frozen: true, won: true, released: 14, step: 2, ribbon: 1, closed: true, gold: true, people: true },
+    doranPicks: ['호박 베기', '장비 손보기'], smithy: true, slashed: 3, quit: true, merinaPicks: ['방울 맞히기', '물건 사고팔기'], bellsKept: true, caughtKept: true,
+  });
+});
+
+test('셋이서 만드는 등불: 둘이 개울로 떠나고, 요정에게서 가지를 되찾아 리네아의 집 앞에서 등불을 만든다', { timeout: 120000 }, async () => {
+  await load('village-north&companion=none');
+  const result = await evaluate(`(async () => {
+    const { QUESTS } = await import('/src/story/quests.ts');
+    const g = window.__game;
+    let s = g.scene.getScene('game'), t = performance.now();
+    const seed = {};
+    for (const q of QUESTS.filter(q => q.main)) {
+      if (q.id === 'sia-knot') { seed[q.id] = { status: 'active', step: 1, count: 0 }; break; }
+      seed[q.id] = { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) };
+    }
+    __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
+    const opened = async map => {
+      for (let i = 0; i < 600; i++) {
+        g.step(t += 16, 16); s = g.scene.getScene('game');
+        if (s.mapId === map && s.sys.isActive() && s.minimap && !s.traveling) return;
+        await new Promise(resolve => setTimeout(resolve, 10));
+      }
+      throw Error('준비 시간 초과: ' + map);
+    };
+    const restart = async map => { s.scene.restart({ map }); g.step(t += 16, 16); await opened(map); };
+    const flush = () => { while (s.dialogue.isOpen) s.dialogue.advance(); };
+    const person = id => s.npcs.find(n => n.def.id === id);
+    const talk = id => { s.openDialogue(person(id).spot); flush(); };
+    const inspect = id => { s.openDialogue(s.interactables.find(p => p.id === id)); flush(); };
+    const step = () => s.quests['three-lanterns'].step ?? 0;
+    const hit = e => { e.character.hp = 0; s.resolveEnemyHit(e, true, 1, 0, 0); };
+
+    await restart('village-north');
+    talk('linea');
+    const leaving = ['sia', 'linea'].map(id => s.leavingNpcs.has(person(id)));
+
+    await restart('east-stream');
+    const stream = { people: s.npcs.map(n => n.def.id).sort(), marker: person('sia').questMarker, levels: [...new Set(s.enemies.map(e => e.level))] };
+    talk('sia');
+    const art = s.spotMarkers.objects.some(o => o.texture?.key === 'gathering-willow-twigs');
+    inspect('story-lantern-twigs');
+    const before = s.enemies.length;
+    inspect('story-lantern-bundle');
+    const thieves = s.enemies.slice(before);
+    hit(s.enemies.find(e => e.kind === 'blink-fairy'));
+    const wild = s.quests['three-lanterns'].count;
+    const thiefView = thieves.map(e => [e.kind, e.level]);
+    thieves.forEach(hit);
+    const chased = step();
+    inspect('story-lantern-dropped');
+    talk('sia');
+    await opened('village-north');
+    const yard = { step: step(), people: ['sia', 'linea'].every(id => person(id)), near: Math.hypot(s.player.x - person('linea').x, s.player.y - person('linea').y) < 250 };
+    for (let i = 0; i < 400 && s.transitions.active; i++) g.step(t += 16, 16);
+    talk('linea');
+    const done = [s.quests['three-lanterns'].status, s.quests['harvest-help']?.status];
+    __saves.removeItem('untitled-rpg.quests');
+    return { leaving, stream, art, thiefView, wild, chased, yard, done };
+  })()`, 90000);
+  assert.deepEqual(result.leaving, [true, true]);
+  assert.deepEqual(result.stream.people, ['linea', 'sia']);
+  assert.equal(result.stream.marker, 'target');
+  assert.deepEqual(result.stream.levels, [5]);
+  assert.equal(result.art, true, '버들가지 그림이 보인다');
+  assert.deepEqual(result.thiefView, Array(3).fill(['blink-fairy', 5]));
+  assert.equal(result.wild, 0, '원래 살던 요정은 세지 않는다');
+  assert.equal(result.chased, 4);
+  assert.deepEqual(result.yard, { step: 6, people: true, near: true });
+  assert.deepEqual(result.done, ['done', 'active']);
+});
+
 test('1장 신규 시트: 시아의 매듭 대화와 개울가 전투에서 각 동작을 재생한다', { timeout: 120000 }, async () => {
   await load('village-north&companion=none');
   const knot = await evaluate(`(() => {
@@ -7909,7 +8103,8 @@ test('1장 보스의 돌진은 주인공을 치고 지나간 뒤 같은 빠르�
   })()`);
   assert.equal(result.open.hit, true, '돌진이 주인공을 친다');
   assert.ok(result.open.travelled >= result.planned - 5, '열린 땅에서는 계획한 거리를 다 달린다: ' + JSON.stringify(result));
-  assert.ok(result.open.pastHero >= 400, '주인공을 지나 한참 더 간다: ' + JSON.stringify(result));
+  // 주인공은 200px 앞에 서 있으므로, 계획한 거리에서 그만큼을 뺀 나머지를 지나쳐 달린다.
+  assert.ok(result.open.pastHero >= result.planned - 205, '주인공을 지나 한참 더 간다: ' + JSON.stringify(result));
   assert.equal(result.fenced.hit, true);
   assert.ok(result.fenced.travelled <= 300 && result.fenced.pastHero <= 100, '결계 앞에서 멈춘다: ' + JSON.stringify(result));
 });
@@ -9935,7 +10130,8 @@ test('6장 메인 1: 성읍 서문을 나서면 동쪽 개울가 언덕에 서�
   assert.deepEqual(result, {
     hill: { map: 'east-stream', rest: 'home', spot: true },
     panorama: true, cleared: true, repaired: true,
-    square: ['ruan', 'teon', 'vernel'], home: ['serena'], cooking: true, facing: true, done: 'done', next: true,
+    // 릭은 1장 「숲에서 들린 소리」 뒤로 남문을 지킨다.
+    square: ['rick', 'ruan', 'teon', 'vernel'], home: ['serena'], cooking: true, facing: true, done: 'done', next: true,
   });
 });
 
@@ -10194,4 +10390,146 @@ test('전투 글자는 글과 색이 함께 바뀌어도 한 번만 다시 그�
     } finally { proto.updateText = update; }
   })()`);
   assert.deepEqual(result, { popup: 1, badge: 0, later: 1, shown: true, again: 0, stale: false });
+});
+
+test('사라지는 호박파이: 범인을 짐작하고, 두건 쓴 사람을 뒤쫓다 들키면 다시 하고, 루안의 비밀을 본다', { timeout: 120000 }, async () => {
+  await load('in-inn&companion=none');
+  const result = await evaluate(`(async () => {
+    const { QUESTS } = await import('/src/story/quests.ts');
+    const g = window.__game;
+    let s = g.scene.getScene('game'), t = performance.now();
+    const seed = {};
+    for (const q of QUESTS.filter(q => q.main)) {
+      seed[q.id] = { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) };
+      if (q.id === 'three-lanterns') break;
+    }
+    seed['pumpkin-pie'] = { status: 'active', step: 3, count: 0 };
+    __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
+    const ready = async map => {
+      for (let i = 0; i < 600; i++) {
+        g.step(t += 16, 16); s = g.scene.getScene('game');
+        if (s.mapId === map && s.sys.isActive() && s.minimap && !s.traveling && i > 5) return;
+        await new Promise(resolve => setTimeout(resolve, 10));
+      }
+      throw Error('준비 시간 초과: ' + map);
+    };
+    const step = (n, ms = 16) => { for (let i = 0; i < n; i++) g.headlessStep(t += ms, ms); };
+    const flush = () => { while (s.dialogue.isOpen) s.dialogue.advance(); };
+    s.scene.restart({ map: 'in-inn', at: { x: 1465, y: 960 } });
+    await ready('in-inn');
+
+    s.openDialogue(s.interactables.find(p => p.id === 'story-pie-barrel'));
+    const guesses = s.storyChoice.isOpen ? s.storyChoice.picks.length : 0;
+    s.storyChoice.choose(1); step(2); flush();
+    await ready('village');
+    const chased = () => s.stealth?.guards[0].sentry;
+    const start = { x: s.player.x, y: s.player.y, chasing: !!chased() };
+
+    // 바짝 붙어 서 있으면 돌아볼 때 들켜 처음 자리에서 다시 한다.
+    let caught = false;
+    for (let i = 0; i < 3000 && !caught; i++) {
+      const q = chased(); if (!q) break;
+      s.player.setPosition(q.x + 60, q.y + 40); step(1);
+      caught = s.dialogue.isOpen;
+    }
+    flush(); step(1);
+    await ready('village');
+    const again = { near: Math.hypot(s.player.x - start.x, s.player.y - start.y) < 60, chasing: !!chased(), step: s.quests['pumpkin-pie'].step };
+
+    // 멀찍이 떨어져 있으면 끝까지 들키지 않는다.
+    let arrived = false;
+    for (let i = 0; i < 6000 && !arrived; i++) {
+      const q = chased(); if (!q || s.dialogue.isOpen) break;
+      s.player.setPosition(q.x + 620, q.y + 420); step(1);
+      arrived = !chased();
+    }
+    const hooded = s.npcs.find(n => n.def.id === 'hooded-figure');
+    s.openDialogue(hooded.spot); flush(); step(5);
+    return { guesses, start: start.chasing, caught, again, arrived, end: s.quests['pumpkin-pie'],
+      ruan: s.npcs.some(n => n.def.id === 'ruan' && n.visible), guess: __saves.getItem('untitled-rpg.pie-guess') };
+  })()`, 110000);
+  assert.equal(result.guesses, 4);
+  assert.equal(result.start, true, '통을 살피면 추격이 시작된다');
+  assert.equal(result.caught, true, '가까이 붙으면 들킨다');
+  assert.deepEqual(result.again, { near: true, chasing: true, step: 4 }, '들켜도 처음 자리에서 다시 한다');
+  assert.equal(result.arrived, true, '거리를 두면 끝까지 따라간다');
+  assert.equal(result.end.step, 5);
+  assert.equal(result.ruan, true, '두건을 벗은 루안');
+  assert.ok(result.guess);
+});
+
+test('마음속 수련: 루안에게 배워 도전을 고르고, 막은 만큼 세며, 눈을 뜨면 레벨과 자리가 돌아온다', { timeout: 120000 }, async () => {
+  await load('village&companion=none');
+  const result = await evaluate(`(async () => {
+    const { QUESTS } = await import('/src/story/quests.ts');
+    const g = window.__game;
+    let s = g.scene.getScene('game'), t = performance.now();
+    const seed = {};
+    for (const q of QUESTS.filter(q => q.main)) {
+      seed[q.id] = { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) };
+      if (q.id === 'ruan-forest') break;
+    }
+    __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
+    __saves.setItem('untitled-rpg.save', JSON.stringify({ version: 1, level: 9, xp: 7 }));
+    __saves.removeItem('untitled-rpg.mind-training');
+    const ready = async map => {
+      for (let i = 0; i < 600; i++) {
+        g.step(t += 16, 16); s = g.scene.getScene('game');
+        if (s.mapId === map && s.sys.isActive() && s.minimap && !s.traveling && i > 5) return;
+        await new Promise(resolve => setTimeout(resolve, 10));
+      }
+      throw Error('준비 시간 초과: ' + map);
+    };
+    const step = (n, ms = 16) => { for (let i = 0; i < n; i++) g.headlessStep(t += ms, ms); };
+    const flush = () => { while (s.dialogue.isOpen) s.dialogue.advance(); };
+    const at = { x: 1330, y: 1180 };
+    s.scene.restart({ map: 'village', at });
+    await ready('village');
+    s.openDialogue(s.npcs.find(n => n.def.id === 'ruan').spot); flush();
+    flush(); // 처음 듣는 말
+    const offered = s.storyChoice.picks.length;
+    s.storyChoice.choose(0); const prompt = s.storyChoice.isOpen; s.storyChoice.accept();
+    await ready('mind-ring');
+    const inside = { level: s.progress.level, flask: s.flask.left, name: s.mindTraining.active?.title };
+    for (let i = 0; i < 400 && !s.enemies.length; i++) step(1);
+    // 정면에서 막기: 실제 판정을 거쳐 한 번 센다.
+    const e = s.enemies[0], run = () => s.encounters.encounters[0].run, hp = e.character.hp;
+    const p = s.player;
+    e.character.setPosition(p.x + 60, p.y);
+    p.invulnerableUntil = 0;
+    p.face(1); p.sprite.setAttackFacing('right');
+    s.parryReadyAt = 0; s.blockNeedsRelease = false; s.blockButton.pressed = true; step(1);
+    s.onEnemyStrike(e, { fromX: p.x + 60, fromY: p.y, toX: p.x, toY: p.y, radiusX: 60, radiusY: 40, dx: -1, dy: 0, melee: true });
+    const counted = run().count;
+    const blow = e.scriptedContact?.(s.player), hurtFoe = e.character.hp < hp;
+    // 체력이 다하면 쓰러지지 않고 판이 끝난다.
+    for (let i = 0; i < 60 && !run().done; i++) { s.player.hp = 1; step(1); }
+    const ended = run().done, alive = s.player.alive;
+    for (let i = 0; i < 200 && !s.dialogue.isOpen; i++) step(1);
+    flush(); step(1);
+    const asked = s.storyChoice.text.text;
+    s.storyChoice.cancel();
+    await ready('village');
+    const back = { level: s.progress.level, xp: s.progress.xp, near: Math.hypot(s.player.x - at.x, s.player.y - at.y) < 40, quests: s.quests['ruan-forest'].status };
+    const record = JSON.parse(__saves.getItem('untitled-rpg.mind-training'));
+
+    // 쉬는 곳에서도 할 수 있다.
+    s.scene.restart({ map: 'in-home' });
+    await ready('in-home');
+    s.openDialogue(s.interactables.find(p => p.id === 'rest-home'));
+    const extra = s.storyChoice.extra.visible && s.storyChoice.extra.text;
+    s.storyChoice.acceptExtra();
+    return { offered, prompt, inside, counted, blocked: blow?.blocked, hurtFoe, ended, alive, asked, back, record, extra, picks: s.storyChoice.picks.length };
+  })()`, 110000);
+  assert.equal(result.offered, 3);
+  assert.equal(result.prompt, true);
+  assert.deepEqual(result.inside, { level: 5, flask: 0, name: '받아내는 칼' });
+  assert.equal(result.counted, 1);
+  assert.deepEqual([result.blocked, result.hurtFoe], [true, false], '칼은 통하지 않는다');
+  assert.deepEqual([result.ended, result.alive], [true, true]);
+  assert.match(result.asked, /이번 1번/);
+  assert.deepEqual(result.back, { level: 9, xp: 7, near: true, quests: 'done' });
+  assert.deepEqual(result.record, { version: 1, met: true, best: { 'catching-blade': 1 } });
+  assert.equal(result.extra, '마음속 수련');
+  assert.equal(result.picks, 3);
 });

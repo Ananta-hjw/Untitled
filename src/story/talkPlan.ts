@@ -1,8 +1,9 @@
+import { feastReady } from './festivalGames.ts';
 import type { MapId } from '../world/maps.ts';
 import type { NpcId } from '../world/npcs.ts';
 import type { SkillId } from '../entities/skills.ts';
 import { DIALOGUES, type DialogueId, type DialogueLine } from './dialogues.ts';
-import { currentObjective, talkTo, type InspectSpot, type QuestDef, type QuestObjective, type QuestState, type TalkResult } from './quests.ts';
+import { QUESTS, currentObjective, talkTo, type InspectSpot, type QuestDef, type QuestObjective, type QuestState, type TalkResult } from './quests.ts';
 import { INSPECTION_LINES, chapterCanTalk, chapterDialogue, chapterPhase, villageSignDialogue } from './chapterOne.ts';
 import { CHAPTER_TWO_INSPECTIONS, chapterTwoDialogue } from './chapterTwo.ts';
 import { eastBankTrailDialogue, type RenDebt } from './chapterThree.ts';
@@ -11,6 +12,7 @@ import type { RestPointId } from './restPoints.ts';
 import { talkOffer, type OfferFlags, type TalkOffer } from './talkOffers.ts';
 import { departureLeftovers, type DepartureLeftover } from './departure.ts';
 import { FROST_CART_QUEST } from './frostCart.ts';
+import { PIE_SPOTS, PUMPKIN_PIE_QUEST, pieRevealLines, type PieSuspect } from './pumpkinPie.ts';
 import { completionScenes, stepMorningScene, talkStepScenes, type TalkScene } from './talkScenes.ts';
 
 /**
@@ -46,6 +48,8 @@ export interface TalkContext {
   readonly bramRematch?: boolean;
   /** 3장에서 렌에게 남긴 지도값 (story/chapterThree.ts의 REN_DEBT_KEY) */
   readonly renDebt?: RenDebt;
+  /** 1장 「사라지는 호박파이」에서 짐작한 범인 */
+  readonly pieGuess?: PieSuspect;
 }
 
 /** 대화 상자가 닫힌 뒤 차례로 할 일 */
@@ -94,6 +98,8 @@ export type TalkPlan =
   | { readonly kind: 'rest-spot'; readonly point: RestPointId; readonly canRest: boolean }
   | { readonly kind: 'clinic-bed' }
   | { readonly kind: 'inspect'; readonly spot: InspectSpot; readonly lines: readonly DialogueLine[] }
+  /** 1장 「사라지는 호박파이」: 통 뒤에 숨기 전에 범인을 짐작한다 */
+  | { readonly kind: 'pie-guess'; readonly spot: InspectSpot }
   /** 값을 치를지 묻는다(예를 고르면 `confirmed`로 다시) */
   | { readonly kind: 'purchase'; readonly cost: number; readonly purchase: NonNullable<QuestObjective['purchase']> }
   /** 4장: 행렬이 떠나면 놓치는 서브·표식이 남았다. 떠날지 묻는다(떠나면 `confirmed`로 다시) */
@@ -154,19 +160,26 @@ export function talkSteps(target: TalkTarget, npc: NpcId | undefined, result: Ta
   return steps;
 }
 
+/** 로제타와 이야기하는 단계가 있는 첫날 의뢰 */
+const ROSETTA_DAY_SUBS = ['teon-lunch', PUMPKIN_PIE_QUEST] as const;
+
+function talksToRosetta(id: typeof ROSETTA_DAY_SUBS[number], quests: QuestState): boolean {
+  return quests[id]?.status === 'active' && currentObjective(QUESTS.find(q => q.id === id)!, quests[id], quests).npc === 'rosetta';
+}
+
 /** 말을 건 자리 하나의 계획 */
 export function talkPlan(target: TalkTarget, quests: QuestState, context: TalkContext): TalkPlan {
-  const festival = quests['festival-eve'];
-  const rosettaFestival = target.id === 'npc-rosetta' && festival?.status === 'active';
-  // 축제 전야 중 도시락 심부름이 남았으면 묻지 않고 도시락부터 건넨다.
-  const pendingTeonLunch = rosettaFestival && quests['teon-lunch']?.status === 'active';
-  if (!context.confirmed && !pendingTeonLunch && rosettaFestival) return { kind: 'confirm-festival' };
+  const rosettaFestival = target.id === 'npc-rosetta' && feastReady(quests);
+  // 축제 전야 중 로제타에게 볼일이 남은 첫날 의뢰(도시락, 호박파이)가 있으면 묻지 않고 그 이야기부터 한다.
+  const pendingSub = rosettaFestival ? ROSETTA_DAY_SUBS.find(id => talksToRosetta(id, quests)) : undefined;
+  if (!context.confirmed && !pendingSub && rosettaFestival) return { kind: 'confirm-festival' };
   if (target.id === SHRINE_BELL_ID && context.weaverAwake) return { kind: 'ring-bell' };
   if (target.id === SIA_APPARITION_ID && context.apparition) return { kind: 'apparition', lines: DIALOGUES['fog-sia-illusion'] };
   const restSpot = REST_SPOTS[target.id];
   if (restSpot) return { kind: 'rest-spot', point: restSpot, canRest: canRest(quests) };
   // 치유소 침대(로웬)와 약방 침대(재너미 역참): id가 heal-로 시작하는 자리 (world/interactionButton.ts의 치료받기)
   if (target.id.startsWith('heal-')) return { kind: 'clinic-bed' };
+  if (target.id === PIE_SPOTS['pie-barrel'].id && !context.confirmed) return { kind: 'pie-guess', spot: 'pie-barrel' };
   if (target.id.startsWith('story-')) {
     return { kind: 'inspect', spot: target.id.slice('story-'.length) as InspectSpot,
       lines: INSPECTION_LINES[target.id] ?? CHAPTER_TWO_INSPECTIONS[target.id] ?? [] };
@@ -174,9 +187,9 @@ export function talkPlan(target: TalkTarget, quests: QuestState, context: TalkCo
   // 마을 사람이면 퀘스트 대화를 먼저 본다.
   const npc = target.id.startsWith('npc-') ? target.id.slice(4) as NpcId : undefined;
   let result = npc && chapterCanTalk(npc, quests) ? talkTo(npc, quests) : undefined;
-  if (pendingTeonLunch) {
-    const sub = talkTo('rosetta', { 'teon-lunch': quests['teon-lunch'] });
-    if (sub) result = { ...sub, state: { ...quests, 'teon-lunch': sub.state['teon-lunch'] } };
+  if (pendingSub) {
+    const sub = talkTo('rosetta', { [pendingSub]: quests[pendingSub] });
+    if (sub) result = { ...sub, state: { ...quests, [pendingSub]: sub.state[pendingSub] } };
   }
   // 4장 서리 수레: 브람과 출발하면 역참의 서브와 재대결을 놓친다. 남은 게 있으면 먼저 묻는다.
   if (!context.confirmed && npc === 'bram' && result?.progressed?.id === FROST_CART_QUEST) {
@@ -197,7 +210,8 @@ export function talkPlan(target: TalkTarget, quests: QuestState, context: TalkCo
   }
   const signLines = target.id === 'village-sign' ? villageSignDialogue(quests)
     : target.id === 'east-bank-trail' ? eastBankTrailDialogue(quests) : undefined;
-  const lines = result?.lines.length ? result.lines
+  const lines = result?.stepDone?.npc === 'hooded-figure' ? pieRevealLines(context.pieGuess)
+    : result?.lines.length ? result.lines
     : signLines ?? ((npc && (chapterTwoDialogue(npc, quests) ?? chapterDialogue(npc, quests))) || dialogueLines(target.dialogue));
   return {
     kind: 'talk', ...(npc ? { npc } : {}), ...(result ? { result } : {}), lines, ...(short ? { short } : {}),

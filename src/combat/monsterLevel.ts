@@ -51,9 +51,8 @@ export const RAID_LEVELS = { tracker: 5, moth: 5, executioner: 7 };
 export const LEVEL_SCALE = { hp: 0.25, damage: 0.15, xp: 0.25 };
 export const XP_PENALTY = { freeGap: 2, perLevel: 0.2, minScale: 0.1 };
 
-/** 맵의 index번째 몬스터 레벨: 범위를 차례로 돈다(1, 2, 3, 1, 2, 3 …). 범위가 없는 맵은 1 */
-export function spawnLevel(map: MapId, index: number): number {
-  const range = AREA_LEVELS[map];
+/** 맵의 index번째 몬스터 레벨: 범위를 차례로 돈다(1, 2, 3, 1, 2, 3 …). 범위가 없는 맵은 1. 이야기가 범위를 바꾸면 range로 넘긴다. */
+export function spawnLevel(map: MapId, index: number, range: LevelRange | undefined = AREA_LEVELS[map]): number {
   if (!range) return 1;
   return range.min + (index % (range.max - range.min + 1));
 }
@@ -79,8 +78,7 @@ export function xpForKill(xp: number, monsterLevel: number, playerLevel: number)
 }
 
 /** 입장 안내에 붙이는 권장 레벨 글 (없으면 빈 문자열) */
-export function levelHint(map: MapId): string {
-  const range = AREA_LEVELS[map];
+export function levelHint(map: MapId, range: LevelRange | undefined = AREA_LEVELS[map]): string {
   if (!range) return '';
   return ` · 권장 Lv. ${range.min === range.max ? range.min : `${range.min}~${range.max}`}`;
 }

@@ -72,6 +72,7 @@ export const DIALOGUES = {
     { speaker: HERO_NAME, portrait: 'hero-neutral', text: '물소리가 시원하다. 발을 헛디디지 않게 조심하자.' },
   ],
 
+  'hooded-figure': [{ speaker: '두건 쓴 사람', text: '…….' }],
   'guard-west': [{ speaker: '서문 병사', portrait: 'soldier', text: '이 문을 나가면 서쪽 숲길입니다. 숲 안에서는 길을 따라 움직이고, 날이 어두워지기 전에 돌아오세요.' }],
   'guard-east': [{ speaker: '동문 병사', portrait: 'soldier', text: '동쪽 개울가로 가시나요? 젖은 바위가 미끄러우니 물가에서는 발밑을 잘 살피세요.' }],
   'guard-south': [{ speaker: '남문 병사', portrait: 'soldier', text: '남쪽 들판은 마을 밖입니다. 물약 병은 채워 두셨죠? 무리하지 말고 위험하면 바로 돌아오세요.' }],

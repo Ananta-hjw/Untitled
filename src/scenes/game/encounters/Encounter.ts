@@ -18,6 +18,7 @@
 //   defeated? → 보스나 중간 보스가 쓰러졌을 때
 //   heroDown? → 주인공이 쓰러졌을 때 (버티기를 거둔다)
 //   exitBlock? → 맵 출구를 막는 말 (보스 결계 다음에 묻는다)
+//   event?   → 퀘스트가 세는 사건(처치, 패링, 마무리 …)이 일어났을 때. true면 퀘스트에 적지 않는다
 //   destroy? → 장면이 끝날 때 (scene.restart 포함)
 import type { BossTitle } from '../../../combat/bossTitles.ts';
 import type { Arena } from '../../../combat/bossArena';
@@ -32,6 +33,7 @@ import type { BossSpawn, BossWarnOptions } from './BossFight';
 import type { HoldoutRun } from './MistHoldoutFight';
 import type { GearId } from '../../../items/equipment';
 import type { OpeningStep } from '../../../story/opening';
+import type { MindTrialDef, TrialScore } from '../../../story/mindTraining';
 import type { FightGuideId } from '../../../story/tutorial';
 import type { BlizzardPainter } from '../../../world/blizzardPainter';
 
@@ -150,6 +152,14 @@ export interface EncounterHost<E> {
   groundHit(hit: GroundHit): boolean;
   /** 주인공을 그 자리에 놓는다 (솟은 땅이 막을 때) */
   placeHero(at: Point): void;
+
+  // ---- 1장 마음속 수련 (encounters/MindTrial.ts)
+  /** 지금 하는 도전 (마음속 수련 중이 아니면 undefined) */
+  mindTrial(): MindTrialDef | undefined;
+  /** 한 판이 끝났다: 점수를 적고 결과 창을 연다 */
+  finishMindTrial(score: TrialScore): void;
+  /** 연속 베기의 마지막 일격(또는 저스트 회피 반격)을 휘두르는 중인지 */
+  heroFinishing(): boolean;
   /** 사건 효과음 (눈사태·서리 균열·포효 등) */
   sound?(cue: EncounterSound): void;
   /** 사건의 패링 가능한 투사체·강돌진(하겔의 서리 창·방패 밀치기 등)을 막기·정밀 패링·차지 패링으로 판정한다 */
@@ -184,6 +194,7 @@ export interface Encounter<E> {
   defeated?(enemy: E, now: number): void;
   heroDown?(): void;
   exitBlock?(): string | undefined;
+  event?(event: QuestEvent): boolean;
   destroy?(): void;
 }
 

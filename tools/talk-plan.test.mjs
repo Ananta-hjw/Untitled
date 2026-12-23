@@ -94,7 +94,7 @@ test('서브 퀘스트 의뢰: 받을지 묻는 것으로 끝나고, 나중에�
 });
 
 test('축제 전야의 로제타: 먼저 잔치를 열지 묻고, 도시락 심부름이 남았으면 도시락부터 건넨다', () => {
-  const eve = { ...doneUpTo('moth-trail'), 'festival-eve': { status: 'active', count: 0, step: 0 } };
+  const eve = { ...doneUpTo('moth-trail'), 'festival-eve': { status: 'active', count: 0, step: 2 } };
   assert.deepEqual(talkPlan({ id: 'npc-rosetta' }, eve, ctx('in-inn')), { kind: 'confirm-festival' });
   assert.equal(talkPlan({ id: 'npc-rosetta' }, eve, ctx('in-inn', 0, { confirmed: true })).kind, 'talk');
   const lunch = { ...eve, 'teon-lunch': { status: 'active', count: 0 } };

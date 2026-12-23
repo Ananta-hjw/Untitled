@@ -9,9 +9,12 @@ import { FLASK_SAVE_KEY, parseFlask, refillFlask, serializeFlask } from '../item
 import { DEFENDER_SAVE_KEY } from './defenderRecovery.ts';
 import { FESTIVAL_SAVE_KEY } from './festival.ts';
 import { QUESTS, QUEST_SAVE_KEY, continueMainQuest, serializeQuests, type QuestId, type QuestState } from './quests.ts';
-import { SAVE_KEY, parseSave, serializeSave, type SaveStorage } from '../entities/saveData.ts';
+import { SAVE_KEY, parseSave, serializeSave } from '../entities/saveData.ts';
+import { BorrowedSave, type PracticeStorage } from './borrowedSave.ts';
 import type { MapId, Point } from '../world/maps.ts';
 import type { SaveSlices } from '../save/SaveStore.ts';
+
+export { PRACTICE_KEY, practiceStorage } from './borrowedSave.ts';
 
 /**
  * 보스 연습 (디버그, 설정 → 보스 연습).
@@ -24,9 +27,6 @@ import type { SaveSlices } from '../save/SaveStore.ts';
  *
  * Phaser를 쓰지 않아 tools/boss-practice.test.mjs가 직접 불러 검사한다.
  */
-
-/** 진행 키(untitled-rpg.)가 아니라서 묶은 저장의 칸이 되지 않고, 연습 상태를 바꿔 써도 지워지지 않는다. */
-export const PRACTICE_KEY = 'untitled-rpg-practice';
 
 export type BossPracticeId = 'executioner' | 'swamp-maw' | 'mist-weaver' | 'gardener' | 'bram-duel' | 'frost-mane' | 'hagel' | 'lotus-mother';
 
@@ -103,6 +103,14 @@ export function practiceQuests(practice: BossPractice): QuestState {
 
 const AUTO_STAT_ORDER: readonly StatId[] = ['str', 'vit', 'dex', 'def'];
 
+/** 남은 능력치 점수를 고르게 나눠 쓴다 */
+export function spendPoints(level: number, base: Readonly<Record<StatId, number>>): Record<StatId, number> {
+  const alloc = { ...base };
+  const unspent = pointsLeft(level, alloc);
+  for (let i = 0; i < unspent; i++) alloc[AUTO_STAT_ORDER[i % AUTO_STAT_ORDER.length]!] += 1;
+  return alloc;
+}
+
 /**
  * 연습 동안의 저장 칸: 맡긴 저장에서 퀘스트를 바꾸고, 레벨·능력치 분배·장비·물약이 이 장 기준보다 모자라면 보정하고,
  * 연습을 흐리는 것(남겨 둔 잔광, 결투 기록, 축제 대기, 저장된 동료, 1장 경비병 부상)을 뺀다.
@@ -119,12 +127,7 @@ export function practiceSlices(base: SaveSlices, practice: BossPractice): SaveSl
   const progress = parseSave(base[SAVE_KEY] ?? null);
   const level = Math.max(progress?.level ?? 1, practice.level);
   const character = parseCharacter(base[CHARACTER_SAVE_KEY] ?? null, level);
-  const alloc = { ...character.alloc };
-  const unspent = pointsLeft(level, alloc);
-  for (let i = 0; i < unspent; i++) {
-    const stat = AUTO_STAT_ORDER[i % AUTO_STAT_ORDER.length]!;
-    alloc[stat] += 1;
-  }
+  const alloc = spendPoints(level, character.alloc);
   const enhance = { ...character.gear.enhance };
   const rank = { ...character.gear.rank };
   for (const slot of ENHANCE_SLOT_IDS) {
@@ -148,47 +151,17 @@ export function practiceSlices(base: SaveSlices, practice: BossPractice): SaveSl
   };
 }
 
-/** 묶은 저장 전부를 읽고 바꿔 쓸 수 있는 저장소 (`SaveStore`) */
-export interface PracticeStorage extends SaveStorage {
-  snapshot(): SaveSlices;
-  replaceAll(slices: SaveSlices): void;
-}
-
-/** 묶은 저장을 통째로 다룰 수 있는 저장소인가 (`browserStorage()`의 `SaveStore`) */
-export function practiceStorage(storage: SaveStorage | undefined): PracticeStorage | undefined {
-  const s = storage as Partial<PracticeStorage> | undefined;
-  return typeof s?.snapshot === 'function' && typeof s.replaceAll === 'function' ? s as PracticeStorage : undefined;
-}
-
-interface PracticeFile {
-  id: BossPracticeId;
-  /** 연습을 시작하기 전의 저장 칸 */
-  slices: Record<string, string>;
-}
-
-function parsePractice(raw: string | null): PracticeFile | null {
-  if (!raw) return null;
-  try {
-    const data = JSON.parse(raw) as Partial<PracticeFile>;
-    if (!bossPractice(data.id) || typeof data.slices !== 'object' || data.slices === null || Array.isArray(data.slices)) return null;
-    const slices = Object.fromEntries(Object.entries(data.slices).filter(([, value]) => typeof value === 'string')) as Record<string, string>;
-    return { id: data.id!, slices };
-  } catch {
-    return null;
-  }
-}
-
-/** 보스 연습의 시작과 끝. 상태는 저장소에만 있어, 필요할 때마다 만들어 써도 된다. */
+/** 보스 연습의 시작과 끝 (저장을 맡기고 되돌리는 일은 story/borrowedSave.ts) */
 export class BossPracticeSession {
-  private readonly storage: PracticeStorage | undefined;
+  private readonly borrowed: BorrowedSave;
 
   constructor(storage: PracticeStorage | undefined) {
-    this.storage = storage;
+    this.borrowed = new BorrowedSave(storage);
   }
 
   /** 지금 연습 중인 보스 */
   get active(): BossPractice | undefined {
-    return bossPractice(this.read()?.id);
+    return bossPractice(this.borrowed.file?.id);
   }
 
   /**
@@ -197,42 +170,11 @@ export class BossPracticeSession {
    */
   begin(id: BossPracticeId): BossPractice | undefined {
     const practice = bossPractice(id);
-    if (!practice || !this.storage) return undefined;
-    let prevRaw: string | null = null;
-    try { prevRaw = this.storage.getItem(PRACTICE_KEY); } catch { return undefined; }
-    try {
-      const base = this.read()?.slices ?? this.storage.snapshot();
-      this.storage.setItem(PRACTICE_KEY, JSON.stringify({ id, slices: base } satisfies PracticeFile));
-      this.storage.replaceAll(practiceSlices(base, practice));
-      return practice;
-    } catch {
-      // replaceAll이 실패하면 방금 써 둔 PRACTICE_KEY를 되돌려 다음 실행에서 본편 저장이 덮어써지지 않게 한다.
-      try {
-        if (prevRaw === null) this.storage.removeItem(PRACTICE_KEY);
-        else this.storage.setItem(PRACTICE_KEY, prevRaw);
-      } catch { /* 되돌리기도 막히면 포기한다 */ }
-      return undefined;
-    }
+    return practice && this.borrowed.begin(id, base => practiceSlices(base, practice)) ? practice : undefined;
   }
 
   /** 연습을 끝내고 맡겨 둔 저장을 되돌린다. 연습 중이 아니었으면 false. */
   end(): boolean {
-    const file = this.read();
-    if (!file || !this.storage) return false;
-    try {
-      this.storage.replaceAll(file.slices);
-      this.storage.removeItem(PRACTICE_KEY);
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  private read(): PracticeFile | null {
-    try {
-      return parsePractice(this.storage?.getItem(PRACTICE_KEY) ?? null);
-    } catch {
-      return null;
-    }
+    return !!this.borrowed.end();
   }
 }

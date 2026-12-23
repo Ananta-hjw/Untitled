@@ -1,3 +1,5 @@
+import { rick } from './forestVoice.ts';
+import { PIE_REVEAL_LINES } from './pumpkinPie.ts';
 import type { MonsterKind } from '../combat/monsterTypes.ts';
 import { HERO_NAME, type DialogueLine } from './dialogues.ts';
 import type { NpcId, NamedNpcId } from '../world/npcs.ts';
@@ -24,8 +26,9 @@ export const BRAM_DUEL_RESONANCE: ResonanceGrowth = { durationMs: 12000, takenSc
 export type QuestId = 'ruan-training' | 'ruan-dodge' | 'ruan-parry' | 'ruan-field' | 'eila-potion' | 'vernel-resonance'
   | 'ruan-forest' | 'doran-gel' | 'teon-lunch'
   | 'linea-flowers' | 'sia-pebble' | 'vernel-tablet' | 'eila-herbs' | 'serena-water'
-  | 'watch-report' | 'festival-supplies' | 'sia-knot' | 'harvest-help' | 'evening-patrol' | 'moth-trail'
-  | 'festival-eve' | 'village-raid' | 'missing-sia' | 'sealed-letter' | 'first-sword'
+  | 'pumpkin-pie'
+  | 'watch-report' | 'festival-supplies' | 'sia-knot' | 'three-lanterns' | 'harvest-help' | 'evening-patrol' | 'moth-trail'
+  | 'festival-eve' | 'village-raid' | 'missing-sia' | 'forest-voice' | 'sealed-letter' | 'first-sword'
   // 2장 (docs/story-chapter2.md, story/chapterTwo.ts)
   | 'fern-cart' | 'farewell' | 'mountain-pass' | 'pass-shelter' | 'still-ferry' | 'night-bell'
   // 2장 서브 퀘스트 1~3 (docs/story-chapter2.md "서브 퀘스트 초안")
@@ -63,7 +66,8 @@ export type QuestEvent =
   | { type: 'finisher' }
   // 초반 전투 수련(story/tutorial.ts): 회피, 패링 성공, 회복 아이템 사용, 공명 사용
   | { type: 'dodge' }
-  | { type: 'parry' }
+  // charge: 차지 패링
+  | { type: 'parry'; charge?: true }
   | { type: 'item' }
   | { type: 'resonance' }
   | { type: 'talk'; npc: NpcId }
@@ -81,7 +85,15 @@ export type QuestEncounter = 'village-raid' | 'swamp-maw' | 'mist-holdout' | 'un
 /** 살펴보기 지점 (story/chapterOne.ts의 SPOTS) */
 export type InspectSpot =
   | 'south-watch' | 'home-search' | 'moth-nest' | 'north-alley' | 'pass-summit' | 'ferry-forge' | 'reed-kite'
+  // 1장 서브 「사라지는 호박파이」 (story/pumpkinPie.ts)
+  | 'pie-plate' | 'pie-barrel'
   | 'wildflower' | 'stream-pebble' | 'ancient-tablet' | 'silver-herb-1' | 'silver-herb-2' | 'silver-herb-3' | 'clear-water'
+  // 1장 메인 「셋이서 만드는 등불」 (story/threeLanterns.ts)
+  | 'lantern-twigs' | 'lantern-bundle' | 'lantern-dropped'
+  // 1장 「숲에서 들린 소리」 (story/forestVoice.ts)
+  | 'broken-spear' | 'drag-marks' | 'forest-voice'
+  // 1장 「축제 전야」 (story/festivalGames.ts): 살펴보는 자리가 아니라 시아와 반딧불이 잡기를 마치면 센다
+  | 'festival-fireflies'
   | 'pass-herb-1' | 'pass-herb-2' | 'pass-herb-3' | 'pass-herb-4' | 'pass-herb-5'
   | 'reed-bundle-1' | 'reed-bundle-2' | 'reed-bundle-3' | 'tangled-net-1' | 'tangled-net-2' | 'tangled-net-3'
   | 'bronze-shard' | 'toby-trail-1' | 'toby-trail-2'
@@ -250,6 +262,16 @@ export interface QuestDef {
    * 끝낸 것으로 친다(parseQuests). 다시 돌아가 배우게 하지 않는다.
    */
   tutorial?: boolean;
+  /**
+   * 게임이 나온 뒤에 이야기 중간에 끼워 넣은 메인 퀘스트. 예전 저장이 이미 이보다 뒤의 메인을 하고 있으면
+   * 수련(tutorial)처럼 끝낸 것으로 친다. 지나온 장의 일을 다시 시키지 않는다.
+   */
+  insertedLater?: boolean;
+  /**
+   * 메인 퀘스트의 이 단계 동안 이 사람들은 서브 의뢰 이야기를 하지 않는다(제안·목표·완료·머리 위 표시 모두).
+   * 「셋이서 만드는 등불」: 리네아가 곁에 있는데 시아가 리네아 몰래 준비하는 선물 이야기를 꺼내지 않게 한다.
+   */
+  holdsSubs?: { npcs: readonly NpcId[]; steps: readonly [number, number] };
   confirm?: boolean;
   rewardXp: number;
   rewardGold?: number;
@@ -489,10 +511,68 @@ export const QUESTS: QuestDef[] = [
     rewardXp: 23,
     offer: [line('linea', '리네아', '시아에게 말 좀 걸어 줘. 오빠한테도 자랑하고 싶어 하던데.')],
     reminder: [line('linea', '리네아', '시아가 창문 끈을 어떻게 묶었는지 물어봐.')],
-    done: [line('linea', '리네아', '아, 헤르만 촌장님이 등불대를 세울 일손을 찾으시더라. 우린 여기 마무리할 테니 가 볼래?')],
+    // 끝 대사는 이어지는 「셋이서 만드는 등불」의 의뢰가 맡는다.
+    done: [],
   },
   {
-    id: 'harvest-help', title: '수확제 일손', giver: 'herman', main: true, requires: 'sia-knot',
+    // 사람 자리·마물·살펴보는 자리는 story/threeLanterns.ts
+    id: 'three-lanterns', title: '셋이서 만드는 등불', giver: 'linea', main: true, requires: 'sia-knot', insertedLater: true,
+    completeOnTarget: true,
+    holdsSubs: { npcs: ['sia', 'linea'], steps: [0, 6] },
+    objective: { label: '동문 밖 개울 입구에서 시아 만나기', need: 1, event: 'talk', npc: 'sia' },
+    steps: [
+      { label: '동문 밖 개울 입구에서 시아 만나기', need: 1, event: 'talk', npc: 'sia', lines: [
+        line('sia', '시아', '여기 어릴 때 오빠가 빠진 데다!'),
+        hero('네가 밀었잖아.'),
+        line('linea', '리네아', '내가 봤어. 시아가 밀었어.'),
+        line('sia', '시아', '언니는 누구 편이야!'),
+        line('linea', '리네아', '시온, 가늘고 잘 휘는 버들가지면 돼. 우린 여기서 기다릴게. 병사 아저씨도 보이니까 걱정 마.')] },
+      { label: '개울 물가에서 버들가지 꺾기', need: 1, event: 'inspect', spot: 'lantern-twigs', map: 'east-stream' },
+      { label: '큰 나무 그늘에서 가지 묶기', need: 1, event: 'inspect', spot: 'lantern-bundle', map: 'east-stream' },
+      { label: '가지를 채 간 깜빡이 요정 쫓기', need: 3, event: 'kill', map: 'east-stream', monster: 'blink-fairy' },
+      { label: '돌 파수꾼이 도는 길목에서 떨어진 가지 줍기', need: 1, event: 'inspect', spot: 'lantern-dropped', map: 'east-stream' },
+      { label: '개울 입구의 시아에게 돌아가기', need: 1, event: 'talk', npc: 'sia', lines: [
+        hero('다 찾았어. 둘은 멀쩡한데, 하나는 푹 젖었어.'),
+        line('sia', '시아', '그거 내가 할래.'),
+        hero('젖어서 불이 잘 안 붙을 텐데.'),
+        line('sia', '시아', '말리면 되지! 오빠가 찾아온 거잖아.'),
+        line('sia', '시아', '…방금 누가 나 불렀어?'),
+        line('linea', '리네아', '아니? 물소리 아니야?'),
+        line('sia', '시아', '그런가. 가자, 나 배고파!')] },
+      { label: '리네아와 등불 뼈대 묶기', need: 1, event: 'talk', npc: 'linea', lines: [
+        line('linea', '리네아', '시온, 그렇게 묶으면 올라가다 다 풀려.'),
+        line('sia', '시아', '줘 봐. 두 번 감고, 끝은 안쪽으로. 오빠 종이는 내가 붙여 놓을게. 완성은 이따 봐!'),
+        hero('이상하게 붙이지 마.'),
+        line('sia', '시아', '걱정 마. 제일 멋지게 할 거야.')] },
+    ],
+    rewardXp: 60, rewardGold: 40,
+    offer: [
+      line('linea', '리네아', '…아, 큰일 났다! 이따 우리가 띄울 하늘 등불 말이야. 뼈대로 쓸 가지가 셋 모자라. 하필 우리 셋 거야.'),
+      line('sia', '시아', '내가 세 번이나 셌는데!'),
+      line('linea', '리네아', '네가 다른 집 거부터 나눠 줬잖아.'),
+      line('sia', '시아', '…그건 착한 거잖아.'),
+      hero('개울가 버들가지면 되지? 내가 꺾어 올게. 둘은 동문 병사가 보이는 데서 기다려.'),
+      line('sia', '시아', '좋아! 우리 먼저 가 있을게!'),
+    ],
+    reminder: [line('linea', '리네아', '가늘고 잘 휘는 버들가지면 돼. 개울 물가에 많아.')],
+    remindersByStep: {
+      linea: [
+        { steps: [0, 0], lines: [line('linea', '리네아', '왔구나! 시아가 저기서 뭘 떠올렸는지 자꾸 웃어.')] },
+        { steps: [1, 2], lines: [line('linea', '리네아', '가늘고 잘 휘는 버들가지면 돼. 물가에서 꺾어서 큰 나무 그늘에서 묶어 와.')] },
+        { steps: [3, 3], lines: [line('linea', '리네아', '요정들이 아직 큰 나무 근처에 있어. 조심해, 시온!')] },
+        { steps: [4, 4], lines: [line('linea', '리네아', '하나는 돌 파수꾼이 도는 쪽에 떨어뜨리는 걸 봤어. 지나간 틈에 얼른 주워 와.')] },
+        { steps: [5, 5], lines: [line('linea', '리네아', '다 찾았어? 시아한테 보여 줘. 아까부터 발을 동동 굴렀어.')] },
+      ],
+      sia: [
+        { steps: [1, 2], lines: [line('sia', '시아', '제일 예쁜 가지로 부탁해! 내 거니까!')] },
+        { steps: [3, 4], lines: [line('sia', '시아', '내 등불! 요정 거 아니란 말이야!')] },
+        { steps: [6, 6], lines: [line('sia', '시아', '얼른 묶자! 언니가 묶는 법 알려 준대. 나는 벌써 알지만!')] },
+      ],
+    },
+    done: [line('linea', '리네아', '아, 헤르만 촌장님이 등불대를 세울 일손을 찾으시더라. 우린 마저 할 테니 가 볼래?')],
+  },
+  {
+    id: 'harvest-help', title: '수확제 일손', giver: 'herman', main: true, requires: 'three-lanterns',
     turnIn: 'herman', completeOnTarget: true,
     objective: { label: '촌장의 집 앞 헤르만에게 일손 돕겠다고 말하기', need: 1, event: 'talk', npc: 'herman' },
     steps: [
@@ -547,10 +627,24 @@ export const QUESTS: QuestDef[] = [
   {
     id: 'festival-eve', title: '축제 전야', giver: 'teon', main: true, requires: 'moth-trail',
     turnIn: 'rosetta', completeOnTarget: true, confirm: true,
-    objective: { label: '준비를 마치고 여관의 로제타에게 말하기', need: 1, event: 'talk', npc: 'rosetta' },
+    objective: { label: '광장에서 기다리는 시아에게 가기', need: 1, event: 'talk', npc: 'sia' },
+    // 광장의 축제 놀이 (story/festivalGames.ts). 시아와 반딧불이 잡기만 하면 되고, 도란과 메리나의 놀이는 하고 싶은 만큼 한다.
+    steps: [
+      { label: '광장에서 기다리는 시아에게 가기', need: 1, event: 'talk', npc: 'sia', lines: [
+        line('sia', '시아', '오빠! 반딧불이 많이 잡기, 지는 사람이 내일 설거지!'),
+        hero('작년에도 졌으면서.'),
+        line('sia', '시아', '작년엔 오빠가 발 걸었잖아! 자, 시작!')] },
+      { label: '시아와 반딧불이 잡기', need: 1, event: 'inspect', spot: 'festival-fireflies', map: 'village', npc: 'sia',
+        reward: { items: [{ id: 'sia-festival-ribbon', count: 1 }] } },
+      { label: '준비를 마치고 여관의 로제타에게 말하기', need: 1, event: 'talk', npc: 'rosetta' },
+    ],
     rewardXp: 23,
-    offer: [line('teon', '테온', '로제타 아주머니께 준비됐다고 하면 잔치를 시작할 거야. 남은 볼일이 있으면 먼저 보고 와.')],
-    reminder: [line('teon', '테온', '여관은 남동쪽이야. 오늘은 내 몫까지 즐겨 줘.')],
+    offer: [
+      line('teon', '테온', '광장에 벌써 놀이판이 벌어졌더라. 시아가 아까부터 너만 찾던데, 가서 좀 놀아 줘.'),
+      line('teon', '테온', '다 놀았으면 로제타 아주머니께 준비됐다고 해. 그러면 잔치를 시작할 거야.')],
+    reminder: [line('teon', '테온', '나는 여기 있어야 하니까, 오늘은 내 몫까지 즐겨 줘. 여관은 남동쪽이야.')],
+    remindersByStep: { rosetta: [
+      { steps: [0, 1], lines: [line('rosetta', '로제타', '시아가 광장에서 널 기다리던데? 잔치는 어디 안 가. 먼저 놀아 주고 오렴.')] }] },
     // 잔치 자체는 광장의 수확제 연출(story/festival.ts)에서 보여 준다.
     target: [line('rosetta', '로제타', '왔구나! 다들 광장에 모였어. 상은 다 차려 놨으니 어서 나가자.'), hero('네, 지금 갈게요.')],
     done: [],
@@ -606,10 +700,61 @@ export const QUESTS: QuestDef[] = [
     rewardXp: 38,
     offer: [ruan('세레나와 이야기하고 집도 살펴봐라. 에일라가 리네아를 돌보고 있을 거다.')],
     reminder: [ruan('혼자 감당하려 하지 마. 마을 사람들에게 물어보렴.')],
+    done: [hero('푹 쉬어. 금방 다시 올게.')],
+  },
+  {
+    // 습격 다음 날: 돌아오지 않은 또 한 사람, 남문의 막내 병사 릭을 찾는다 (사람·자리·권속은 story/forestVoice.ts).
+    id: 'forest-voice', title: '숲에서 들린 소리', giver: 'eila', main: true, requires: 'missing-sia', insertedLater: true,
+    turnIn: 'serena', completeOnTarget: true,
+    objective: { label: '남문 안 광장의 테온에게 돌아오지 않은 병사 묻기', need: 1, event: 'talk', npc: 'teon' },
+    steps: [
+      { label: '남문 안 광장의 테온에게 돌아오지 않은 병사 묻기', need: 1, event: 'talk', npc: 'teon', lines: [
+        line('teon', '테온', '…두 명이야. 아직 안 돌아온 사람.'),
+        hero('시아랑… 또 누구?'),
+        line('teon', '테온', '릭. 우리 막내. 어젯밤에 추적자 몇 놈을 끌고 들판으로 뛰었어. 문 앞에 사람들이 있었거든.'),
+        line('teon', '테온', '내가 가야 하는데, 다리가 말을 안 들어.'),
+        hero('내가 갈게.'),
+        line('teon', '테온', '시아는 북쪽이라며. 넌 그쪽부터 가야지.'),
+        hero('북쪽 골목은 다 봤어. 릭은 어디로 갔는지 알잖아. 데려올 수 있는 사람부터 데려올게.')] },
+      { label: '남쪽 들판에서 릭의 흔적 찾기', need: 1, event: 'inspect', spot: 'broken-spear', map: 'south-field' },
+      { label: '들판을 뒤지는 부식의 추적자 물리치기', need: 3, event: 'kill', map: 'south-field', monster: 'corrosion-tracker' },
+      { label: '서쪽 숲길에서 이어진 흔적 살펴보기', need: 1, event: 'inspect', spot: 'drag-marks', map: 'west-forest' },
+      { label: '숲 안쪽에서 들리는 소리 따라가기', need: 1, event: 'inspect', spot: 'forest-voice', map: 'west-forest' },
+      { label: '나무로 몰려오는 권속 막기', need: 6, event: 'kill', map: 'west-forest', reward: { xp: 40, gold: 30 } },
+      { label: '나무 속에서 나온 릭과 이야기하기', need: 1, event: 'talk', npc: 'rick', lines: [
+        rick('이 나무 속에 숨었는데, 놈들이 절 꺼내려고 발톱으로 계속 긁어 댔어요.'),
+        rick('그러다 한밤중에 대부분 갑자기 돌아갔어요. 다친 놈들만 남아서… 무서워서 아침까지 못 나왔어요.'),
+        hero('도망친 거야?'),
+        rick('모르겠어요. 어두워서 어디로 갔는지도 못 봤어요.'),
+        hero('…일단 돌아가자. 테온이 기다려. 걸을 수 있겠어?'),
+        rick('네. …부축만 조금 해 주시면요.')] },
+      { label: '테온에게 릭을 데려다주기', need: 1, event: 'talk', npc: 'teon', lines: [
+        line('teon', '테온', '릭! 이 멍청아, 누가 혼자 뛰래!'),
+        rick('대장님이 늘 사람들부터 지키라고….'),
+        line('teon', '테온', '…그래. 잘했다. 잘했으니까, 다음엔 돌아오는 것까지 해.'),
+        line('teon', '테온', '시온. 시아는…?'),
+        hero('…못 찾았어.'),
+        line('teon', '테온', '한 사람 데려왔잖아. 남은 한 사람도 꼭 데려올 거야, 너는.')] },
+      { label: '치유소의 세레나에게 돌아가기', need: 1, event: 'talk', npc: 'serena', lines: [
+        line('serena', '세레나', '신발이 흙투성이구나. 숲까지 갔니?'),
+        hero('시아 목소리인 줄 알았어요. 그런데 아니었어요.'),
+        line('serena', '세레나', '그 아이 어머니가 아까 여기서 울다 웃다 갔단다. 네 덕분이야.'),
+        hero('우리 집은요?'),
+        line('serena', '세레나', '엄마가 창가에 촛불을 켜 놨어. 시아가 오면 바로 보이게.')] },
+    ],
+    rewardXp: 90, rewardGold: 60, rewardItems: [{ id: 'antidote-herb', count: 2 }],
+    offer: [
+      line('eila', '에일라', '시온, 나가는 길에 테온에게 들러 주겠니? 어젯밤 들판으로 나간 병사 하나가 아직 안 돌아왔대.'),
+      hero('…한 명 더 있었군요. 가 볼게요.')],
+    reminder: [line('eila', '에일라', '테온은 남문 안쪽 광장에 있어. 다리를 다쳤는데도 자리를 안 뜨는구나.')],
+    remindersByStep: {
+      teon: [{ steps: [1, 6], lines: [line('teon', '테온', '릭은 남쪽 들판으로 뛰었어. …부탁한다, 시온.')] }],
+      rick: [{ steps: [8, 8], lines: [rick('세레나 아주머니께도 걱정 끼쳐서 죄송하다고 전해 주세요.')] }],
+    },
     done: [line('eila', '에일라', '…그나저나 시온. 헤르만 촌장님이 오래된 서신을 꺼내셨어. 이번 일과 관계가 있을지 모르겠다며 널 찾으시더구나.')],
   },
   {
-    id: 'sealed-letter', title: '봉인된 서신', giver: 'eila', main: true, requires: 'missing-sia',
+    id: 'sealed-letter', title: '봉인된 서신', giver: 'eila', main: true, requires: 'forest-voice',
     turnIn: 'vernel', completeOnTarget: true,
     objective: { label: '헤르만에게 오래된 서신 확인하기', need: 1, event: 'talk', npc: 'herman' },
     steps: [
@@ -672,7 +817,7 @@ export const QUESTS: QuestDef[] = [
       { label: '남문 안쪽 수레의 행상인 만나기', need: 1, event: 'talk', npc: 'fern', lines: [
         fern('어이, 로웬 사람인가? 수레 좀 봐 주게. 어젯밤 남쪽 언덕길을 넘어오다 잿빛 나방 떼한테 덮개를 다 뜯겼네.'),
         fern('나는 페른. 이 길 저 길 다니며 물건 파는 행상인이지. …마을 꼴을 보니 여기도 험한 밤이었구먼.'),
-        hero('어제 습격이 있었어요. 그 나방들, 아직 남쪽 들판에 남아 있나요?'),
+        hero('어제 습격이 있었어요. 나방은 다 흩어진 줄 알았는데… 아직 남쪽 들판에 남아 있나요?'),
         fern('넷쯤 들판 쪽으로 날아가더군. 저것들이 남아 있으면 또 수레로 몰려와. 쫓아 주면 장사부터 열어 주지.')] },
       { label: '남쪽 들판에 남은 잿빛 나방 쫓기', need: 4, event: 'kill', map: 'south-field', monster: 'ashen-moth' },
       { label: '페른에게 돌아가기', need: 1, event: 'talk', npc: 'fern', lines: [
@@ -2914,6 +3059,36 @@ export const QUESTS: QuestDef[] = [
     ],
   },
   {
+    // 1장 서브 「사라지는 호박파이」 (story/pumpkinPie.ts)
+    id: 'pumpkin-pie', title: '사라지는 호박파이', giver: 'rosetta', requires: 'watch-report', dayOnly: true,
+    closesAt: { quest: 'festival-eve', step: 0 }, completeOnTarget: true,
+    objective: { label: '여관 부엌의 빈 접시 살펴보기', need: 1, event: 'inspect', spot: 'pie-plate', map: 'in-inn' },
+    steps: [
+      { label: '여관 부엌의 빈 접시 살펴보기', need: 1, event: 'inspect', spot: 'pie-plate', map: 'in-inn' },
+      { label: '남쪽 입구의 테온에게 묻기', need: 1, event: 'talk', npc: 'teon',
+        lines: [hero('테온, 여관 파이가 자꾸 없어진대. 혹시….'), line('teon', '테온', '나? 배는 고프지만 초소를 못 비우는데 언제 훔쳐. …근데 그 파이, 남았어?')],
+        linesIf: [{ ifDone: 'teon-lunch', lines: [hero('테온, 여관 파이가 자꾸 없어진대. 혹시….'),
+          line('teon', '테온', '나? 도시락 먹어서 배불러. 초소를 못 비우는데 언제 훔쳐. …근데 그 파이, 남았어?')] }] },
+      { label: '대장간의 도란에게 묻기', need: 1, event: 'talk', npc: 'doran',
+        lines: [hero('도란 아저씨, 여관 파이 못 보셨어요?'), line('doran', '도란', '내가 먹었으면 냄비째 없어졌지.')] },
+      { label: '여관 부엌의 통 뒤에 숨어 지켜보기', need: 1, event: 'inspect', spot: 'pie-barrel', map: 'in-inn' },
+      { label: '두건 쓴 사람을 들키지 않고 뒤쫓기', need: 1, event: 'talk', npc: 'hooded-figure', lines: PIE_REVEAL_LINES },
+      { label: '여관의 로제타에게 알리기', need: 1, event: 'talk', npc: 'rosetta' },
+    ],
+    rewardXp: 30, rewardGold: 40,
+    offer: [
+      line('rosetta', '로제타', '시온, 큰일이야. 구울 때마다 파이가 한 판씩 없어져. 벌써 세 판째야!'),
+      hero('파이가요? 접시부터 볼게요.'),
+    ],
+    reminder: [line('rosetta', '로제타', '범인은 아직이니? 지금 굽는 게 네 판째인데….')],
+    target: [
+      line('rosetta', '로제타', '범인은 찾았니?'),
+      hero('음… 배고픈 고양이였어요. 아주 크고, 돈도 내는.'),
+      line('rosetta', '로제타', '그래? 그럼 그 고양이 몫으로 매년 한 판 더 구워야겠네.'),
+    ],
+    done: [],
+  },
+  {
     id: 'linea-flowers', title: '축제 장식용 들꽃', giver: 'linea', requires: 'ruan-training', dayOnly: true,
     objective: { label: '남쪽 들판에서 하늘색 들꽃 따기', need: 1, event: 'inspect', spot: 'wildflower', map: 'south-field' },
     rewardXp: 20, rewardGear: ['wildflower-bracelet'],
@@ -3153,8 +3328,24 @@ export function continueMainQuest(state: QuestState): QuestState {
   return next ? { ...result, [next.id]: { status: 'active', count: 0 } } : result;
 }
 
+/** 메인 때문에 이 사람이 지금 서브 의뢰 이야기를 하지 않는지 (holdsSubs) */
+function holdsSubTalk(npc: NpcId, state: QuestState): boolean {
+  return QUESTS.some(q => {
+    const progress = state[q.id];
+    if (!q.holdsSubs?.npcs.includes(npc) || !progress || progress.status === 'done') return false;
+    const step = progress.step ?? 0;
+    return step >= q.holdsSubs.steps[0] && step <= q.holdsSubs.steps[1];
+  });
+}
+
+/** 이 사람과 지금 이야기할 수 있는 퀘스트 (메인 먼저) */
+function questsFor(npc: NpcId, state: QuestState): QuestDef[] {
+  const mainOnly = holdsSubTalk(npc, state);
+  return QUESTS.filter(q => !isSubPaused(q, state) && (q.main || !mainOnly)).sort((a, b) => Number(!!b.main) - Number(!!a.main));
+}
+
 export function markerFor(npc: NpcId, state: QuestState): QuestMarker | undefined {
-  const ordered = QUESTS.filter(q => !isSubPaused(q, state)).sort((a, b) => Number(!!b.main) - Number(!!a.main));
+  const ordered = questsFor(npc, state);
   const mainReady = ordered.find(q => q.main && reportTo(q) === npc && state[q.id]?.status === 'ready');
   if (mainReady) return 'ready';
   // 메인 진행 대상은 완료 대기 중인 서브 의뢰보다 먼저 안내한다.
@@ -3194,7 +3385,7 @@ function finish(state: QuestState, def: QuestDef, lines: DialogueLine[]): TalkRe
 
 /** 메인 완료 > 메인 목표 > 서브 완료 > 서브 목표 > 새 의뢰 > 진행 안내 순서. */
 export function talkTo(npc: NpcId, state: QuestState): TalkResult | undefined {
-  const ordered = QUESTS.filter(q => !isSubPaused(q, state)).sort((a, b) => Number(!!b.main) - Number(!!a.main));
+  const ordered = questsFor(npc, state);
   const talkStep = (def: QuestDef): TalkResult => {
     const objective = currentObjective(def, state[def.id], state);
     const waiting = waitingLines(objective, state);
@@ -3306,14 +3497,14 @@ export function parseQuests(raw: string | null): QuestState {
 }
 
 /**
- * 전투 수련 퀘스트를 넣기 전의 저장: 이미 그보다 뒤의 메인 퀘스트를 받았으면 수련은 끝낸 것으로 친다.
- * (그러지 않으면 한창 진행 중인 사람에게 처음 수련이 다시 끼어든다.)
+ * 전투 수련이나 나중에 끼워 넣은 메인(insertedLater)이 없던 때의 저장: 이미 그보다 뒤의 메인 퀘스트를 받았으면 끝낸 것으로 친다.
+ * (그러지 않으면 한창 진행 중인 사람에게 처음 수련이나 지나온 장의 일이 다시 끼어든다.)
  */
 export function skipPassedTutorials(state: QuestState): QuestState {
   const mains = QUESTS.filter((q) => q.main);
   let next = state;
   mains.forEach((q, i) => {
-    if (!q.tutorial || next[q.id]?.status === 'done') return;
+    if (!(q.tutorial || q.insertedLater) || next[q.id]?.status === 'done') return;
     if (!mains.slice(i + 1).some((later) => !later.tutorial && next[later.id])) return;
     const last = q.steps?.at(-1) ?? q.objective;
     next = { ...next, [q.id]: { status: 'done', count: last.need, ...(q.steps ? { step: q.steps.length - 1 } : {}) } };

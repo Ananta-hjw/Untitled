@@ -14,7 +14,7 @@ const FESTIVAL: ChoicePrompt = {
 
 /** 고르기 창의 한 항목 */
 export interface ChoiceOption { label: string; onPick: () => void }
-const MAX_OPTIONS = 4;
+const MAX_OPTIONS = 6;
 
 export class StoryChoice {
   private readonly shade: Phaser.GameObjects.Rectangle;
@@ -25,6 +25,9 @@ export class StoryChoice {
   private readonly hint: Phaser.GameObjects.Text;
   private readonly yes: Phaser.GameObjects.Text;
   private readonly no: Phaser.GameObjects.Text;
+  /** 셋째 버튼 (prompt.extra가 있을 때만) */
+  private readonly extra: Phaser.GameObjects.Text;
+  private extraCallback?: () => void;
   /** 여러 사람 가운데 대화할 사람을 고르는 버튼들(pick) */
   private readonly options: Phaser.GameObjects.Text[] = [];
   private picks: ChoiceOption[] = [];
@@ -46,16 +49,18 @@ export class StoryChoice {
     this.hint = menuText(scene, DEPTH_UI + 62, '', 18, MENU_COLOR.muted);
     this.yes = menuButton(scene, DEPTH_UI + 62, '', () => this.accept(), 24);
     this.no = menuButton(scene, DEPTH_UI + 62, '', () => this.cancel(), 24);
+    this.extra = menuButton(scene, DEPTH_UI + 62, '', () => this.acceptExtra(), 22);
     for (let i = 0; i < MAX_OPTIONS; i++) this.options.push(menuButton(scene, DEPTH_UI + 62, '', () => this.choose(i), 23));
     this.hide();
   }
 
   get isOpen(): boolean { return this.callback !== undefined; }
 
-  /** onCancel: 아니오(취소·Esc·뒤로 가기)를 골랐을 때 */
-  open(callback: () => void, prompt: ChoicePrompt = FESTIVAL, onCancel?: () => void): void {
+  /** onCancel: 아니오(취소·Esc·뒤로 가기)를 골랐을 때, onExtra: 셋째 버튼(prompt.extra)을 골랐을 때 */
+  open(callback: () => void, prompt: ChoicePrompt = FESTIVAL, onCancel?: () => void, onExtra?: () => void): void {
     this.callback = callback;
     this.cancelCallback = onCancel;
+    this.extraCallback = prompt.extra ? onExtra : undefined;
     this.hasSummary = !!prompt.summary;
     this.campfire = prompt.presentation === 'campfire';
     this.title.setText(prompt.title ?? '확인');
@@ -63,17 +68,19 @@ export class StoryChoice {
     this.summary.setText(prompt.summary ?? '');
     this.hint.setText(prompt.hint ?? '선택 후 계속 진행합니다.');
     this.yes.setText(prompt.yes);
+    this.extra.setText(prompt.extra ?? '');
     this.no.setText(prompt.no);
     this.picks = [];
     for (const object of this.objects()) object.setVisible(true);
     this.summary.setVisible(this.hasSummary);
+    this.extra.setVisible(!!this.extraCallback);
     this.hint.setVisible(!this.campfire);
     for (const button of this.options) button.setVisible(false);
     this.layout(this.width || this.scene.scale.gameSize.width);
   }
 
   /**
-   * 여러 사람이 한자리에 모여 있을 때 대화할 사람을 고른다(가까운 순서, 최대 4명).
+   * 여러 사람이 한자리에 모여 있을 때 대화할 사람을 고른다(가까운 순서, 최대 6명).
    * Enter는 첫 번째(가장 가까운) 사람, 취소·Esc·뒤로 가기는 닫기.
    */
   pick(options: readonly ChoiceOption[], title = '누구와 이야기할까요?', hint = '가까이 있는 사람이 여럿이에요. 이야기할 사람을 고르세요.'): void {
@@ -81,6 +88,7 @@ export class StoryChoice {
     if (this.picks.length === 0) return;
     this.callback = this.picks[0].onPick;
     this.cancelCallback = undefined;
+    this.extraCallback = undefined;
     this.hasSummary = false;
     this.campfire = false;
     this.title.setText(title);
@@ -90,6 +98,7 @@ export class StoryChoice {
     for (const object of this.objects()) object.setVisible(true);
     this.summary.setVisible(false);
     this.yes.setVisible(false);
+    this.extra.setVisible(false);
     this.options.forEach((button, i) => button.setText(this.picks[i]?.label ?? '').setVisible(i < this.picks.length));
     this.layout(this.width || this.scene.scale.gameSize.width);
   }
@@ -107,6 +116,16 @@ export class StoryChoice {
     this.cancelCallback = undefined;
     const callback = this.callback;
     if (!callback) return;
+    this.hide();
+    this.onClose();
+    callback();
+  }
+
+  /** 셋째 버튼을 골랐다 */
+  acceptExtra(): void {
+    const callback = this.extraCallback;
+    if (!callback || !this.isOpen) return;
+    this.cancelCallback = undefined;
     this.hide();
     this.onClose();
     callback();
@@ -143,22 +162,25 @@ export class StoryChoice {
       drawMenuCard(g, left + 28, top + 206, w - 56, 148, false);
       this.summary.setPosition(left + 48, top + 228).setWordWrapWidth(w - 96);
     }
-    this.hint.setPosition(left + 36, top + 382).setWordWrapWidth(w - 72);
+    this.hint.setPosition(left + 36, top + (this.picks.length > 4 ? 394 : 382)).setWordWrapWidth(w - 72);
     const buttonWidth = (w - 88) / 2;
     if (this.picks.length > 0) {
-      // 고르기: 두 줄 두 칸으로 이름 버튼을 놓는다.
+      // 고르기: 두 칸으로 이름 버튼을 놓는다. 다섯부터는 세 줄이라 조금 위에서 시작한다.
+      const first = this.picks.length > 4 ? 152 : 180;
       this.options.forEach((button, i) => {
         if (i >= this.picks.length) { button.setVisible(false); return; }
         const cx = left + 36 + buttonWidth / 2 + (i % 2) * (16 + buttonWidth);
-        const cy = top + 180 + Math.floor(i / 2) * 98;
+        const cy = top + first + Math.floor(i / 2) * 92;
         placeMenuButton(g, button, cx, cy, buttonWidth, 74, 'primary');
       });
       this.yes.setVisible(false);
       placeMenuButton(g, this.no, left + w / 2, top + 474, Math.min(300, buttonWidth), 66, 'quiet');
     } else {
       for (const button of this.options) button.setVisible(false);
-      placeMenuButton(g, this.no, left + 36 + buttonWidth / 2, top + 474, buttonWidth, 72, 'quiet');
-      placeMenuButton(g, this.yes, left + 52 + buttonWidth + buttonWidth / 2, top + 474, buttonWidth, 72, 'primary');
+      const row = this.extraCallback ? [this.no, this.extra, this.yes] : [this.no, this.yes];
+      const each = (w - 72 - 16 * (row.length - 1)) / row.length;
+      row.forEach((button, i) =>
+        placeMenuButton(g, button, left + 36 + each / 2 + i * (each + 16), top + 474, each, 72, button === this.yes ? 'primary' : 'quiet'));
     }
   }
 
@@ -174,11 +196,12 @@ export class StoryChoice {
   }
 
   private objects(): Phaser.GameObjects.Components.Visible[] {
-    return [this.shade, this.panel, this.title, this.text, this.summary, this.hint, this.yes, this.no];
+    return [this.shade, this.panel, this.title, this.text, this.summary, this.hint, this.yes, this.no, this.extra];
   }
 
   private hide(): void {
     this.callback = undefined;
+    this.extraCallback = undefined;
     this.picks = [];
     for (const object of [...this.objects(), ...this.options]) object.setVisible(false);
   }

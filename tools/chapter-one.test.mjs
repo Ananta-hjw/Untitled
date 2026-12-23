@@ -19,7 +19,7 @@ const through = id => {
 test('숲 이후 보고부터 서신까지 모든 메인 목표가 순서대로 이어지고 보상은 한 번만 완료된다', () => {
   let state = through('ruan-forest');
   const completed = [];
-  for (let i = 0; i < 50; i++) {
+  for (let i = 0; i < 120 && !completed.includes('first-sword'); i++) {
     const active = trackedQuests(state).find(t => t.quest.main);
     if (!active) break;
     const { quest, progress } = active;
@@ -37,7 +37,7 @@ test('숲 이후 보고부터 서신까지 모든 메인 목표가 순서대로 
     if (result.completed) completed.push(result.completed.id);
     state = parseQuests(serializeQuests(result.state));
   }
-  assert.deepEqual(completed, ['watch-report', 'festival-supplies', 'sia-knot', 'harvest-help', 'evening-patrol', 'moth-trail', 'festival-eve', 'village-raid', 'missing-sia', 'sealed-letter', 'first-sword']);
+  assert.deepEqual(completed, ['watch-report', 'festival-supplies', 'sia-knot', 'three-lanterns', 'harvest-help', 'evening-patrol', 'moth-trail', 'festival-eve', 'village-raid', 'missing-sia', 'forest-voice', 'sealed-letter', 'first-sword']);
   assert.equal(chapterPhase(state), 'aftermath');
   assert.equal(talkTo('vernel', state), undefined, '완료 보상을 다시 받을 수 없다');
 });
@@ -69,7 +69,7 @@ test('재료 전달과 매듭은 선행 대화를 생략할 수 없고 서브 �
   state = talkTo('sia', state).state;
   const knot = talkTo('linea', state);
   assert.equal(knot.completed.id, 'sia-knot');
-  assert.equal(knot.state['harvest-help'].status, 'active');
+  assert.equal(knot.state['three-lanterns'].status, 'active');
 });
 
 test('습격은 필드 슬라임으로 진행되지 않으며 남은 권속만 복원하고 시아를 숨긴다', () => {
@@ -123,7 +123,7 @@ test('추가 조사 지점·습격 배치·이동한 NPC는 장애물 안에 놓
 
 test('잿빛 나방은 해 질 무렵의 순찰을 받은 뒤부터 축제 전야 전까지만, 남쪽 들판의 걸을 수 있는 곳에 나온다', () => {
   assert.equal(isDusk(through('ruan-forest')), false, '낮에는 없다');
-  assert.equal(isDusk(through('sia-knot')), false, '수확제 일손을 돕는 동안은 아직 낮');
+  assert.equal(isDusk(through('three-lanterns')), false, '수확제 일손을 돕는 동안은 아직 낮');
   assert.equal(isDusk(through('harvest-help')), true, '순찰을 받으면 해 질 무렵');
   assert.equal(isDusk(through('evening-patrol')), true, '순찰을 보고한 뒤에도 축제 전까지는 있다');
   assert.equal(isDusk(through('festival-eve')), false, '습격이 시작되면 사라진다');
@@ -271,8 +271,10 @@ test('습격 전 첫날: 진행 단계에 맞춰 루안·리네아·시아·테�
   const reported = through('watch-report');
   assert.match(chapterDialogue('teon', reported)[0].text, /숲 얘기 고마워/);
   const knotted = through('sia-knot');
-  assert.match(chapterDialogue('linea', knotted)[0].text, /저녁만 기다리면/);
   assert.match(chapterDialogue('sia', knotted)[0].text, /단단히 묶어/);
+  const made = through('three-lanterns');
+  assert.match(chapterDialogue('linea', made)[0].text, /저녁만 기다리면/);
+  assert.match(chapterDialogue('sia', made)[0].text, /오빠 등불은 아직/);
   const dusk = through('harvest-help');
   assert.match(chapterDialogue('serena', dusk)[0].text, /해가 기울/);
   assert.equal(hasDuskMoths(dusk), true);
@@ -280,10 +282,10 @@ test('습격 전 첫날: 진행 단계에 맞춰 루안·리네아·시아·테�
   assert.equal(isDusk(through('moth-trail')), true, '축제 전야까지는 노을 시간대가 이어진다');
 });
 
-test('sia-knot 완료 직후 자동 수락되는 harvest-help 대사에 헤르만이 끼어들지 않는다', () => {
-  const state = { ...through('festival-supplies'), 'sia-knot': { status: 'active', count: 0, step: 1 } };
+test('등불을 만든 직후 자동 수락되는 harvest-help 대사에 헤르만이 끼어들지 않는다', () => {
+  const state = { ...through('sia-knot'), 'three-lanterns': { status: 'active', count: 0, step: 6 } };
   const result = talkTo('linea', state);
-  assert.equal(result.completed?.id, 'sia-knot');
+  assert.equal(result.completed?.id, 'three-lanterns');
   assert.equal(result.next?.id, 'harvest-help');
   assert.ok(result.lines.every(l => l.portrait !== 'herman'), '리네아 앞에서 헤르만 초상화가 나오지 않는다');
 });
@@ -328,7 +330,7 @@ test('돌아오지 않은 동생: 에일라에게 상태를 들은 뒤 깨어난
   assert.equal(markerFor('linea', state), 'target');
   const lineaTalk = talkTo('linea', state);
   assert.equal(lineaTalk.completed?.id, 'missing-sia');
-  assert.equal(lineaTalk.next?.id, 'sealed-letter');
+  assert.equal(lineaTalk.next?.id, 'forest-voice');
   assert.ok(lineaTalk.lines.some(l => l.portrait === 'linea' && /북쪽 골목/.test(l.text)));
   assert.match(chapterDialogue('linea', lineaTalk.state)[0].text, /북쪽 골목/);
 });
@@ -386,7 +388,7 @@ test('1장 첫날 서브 퀘스트 5종은 마지막 수련 뒤(약초 채집은
 test('첫날 서브 퀘스트를 했으면 메인 대사가 그 일을 기억한다: 베르넬의 연구 메모와 서신, 도란의 점액과 검', () => {
   // 봉인된 서신: 헤르만에게 서신을 받은 뒤 베르넬에게 간다.
   const letter = (extra) => {
-    let state = { ...through('missing-sia'), ...extra };
+    let state = { ...through('forest-voice'), ...extra };
     state = talkTo('herman', state).state;
     return talkTo('vernel', state);
   };

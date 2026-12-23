@@ -3,6 +3,9 @@ import type { InspectSpot, QuestDef, QuestState, TalkResult } from './quests.ts'
 import { REST_POINTS, type RestPointId } from './restPoints.ts';
 import { FERRY_INN, FERRY_NIGHT_START, RIVERBANK_HERO, mistIslandStep, mistWeaverStep } from './chapterTwo.ts';
 import { GARDEN_QUEST, gardenStep, joanLeftParty } from './chapterThree.ts';
+import { FOREST_VOICE_QUEST, HERO_BY_TEON, forestVoiceStep } from './forestVoice.ts';
+import { PIE_CHASE_START, PIE_CHASE_STEP, pumpkinPieStep } from './pumpkinPie.ts';
+import { HERO_AT_YARD, THREE_LANTERNS_QUEST, threeLanternsStep } from './threeLanterns.ts';
 import { arinStep, snareStep } from './chapterThreeSides.ts';
 import { NIGHT_BELL_MORNING, THAT_NIGHT_CAPTION, THAT_NIGHT_MORNING } from './nightBell.ts';
 import { EVAN_AT_JOAN, HOLDOUT_START, ISLAND_LANDING } from '../world/mistIsland.ts';
@@ -66,6 +69,14 @@ export function talkStepScenes(result: TalkResult | undefined, state: QuestState
   const step = result?.stepDone;
   const scenes: TalkScene[] = [];
   if (!result) return scenes;
+  // 1장 「셋이서 만드는 등불」: 가지를 다 찾으면 셋이 리네아의 집 앞으로 돌아온다.
+  if (result.progressed?.id === THREE_LANTERNS_QUEST && threeLanternsStep(state) === 6) {
+    scenes.push(morning(HERO_AT_YARD, 'village-north', { title: '리네아의 집 앞', sub: '셋이 모여 등불 뼈대를 묶는다' }));
+  }
+  // 1장 「숲에서 들린 소리」: 릭을 부축해 남문 안 광장의 테온에게 돌아온다.
+  if (result.progressed?.id === FOREST_VOICE_QUEST && forestVoiceStep(state) === 7) {
+    scenes.push(morning(HERO_BY_TEON, 'village', { title: '남문 안 광장', sub: '릭을 부축해 마을로 돌아왔다' }));
+  }
   // 그 자리에서 하룻밤을 보내는 단계(고개의 쉼터, 버들목 여관)
   if (step?.night) scenes.push({ kind: 'night', rest: map === 'in-willow-inn' ? 'willow-inn' : 'shelter' });
   // 퀘스트 13·15: 모르간의 밀수선으로 안개 속을 건넌다.
@@ -183,6 +194,11 @@ export function inspectScenes(spot: InspectSpot, islandBefore: number | undefine
     case 'west-gate-road':
       return returnSquareStep(state) === 1
         ? [morning(HILL_ARRIVAL, 'east-stream', { title: '동쪽 개울가 언덕', sub: '몇 주의 길 끝에 · 로웬이 보인다' }, 'home')]
+        : [];
+    // 1장 서브 「사라지는 호박파이」: 통 뒤에서 지켜보다 여관을 나서면 두건 쓴 사람이 광장을 걷고 있다.
+    case 'pie-barrel':
+      return pumpkinPieStep(state) === PIE_CHASE_STEP
+        ? [morning(PIE_CHASE_START, 'village', { title: '여관 앞', sub: '두건 쓴 사람이 파이를 들고 광장으로 걸어간다' })]
         : [];
     // 퀘스트 13: 시아의 환영은 웃으며 흩어진다.
     case 'sia-illusion':
