@@ -492,35 +492,56 @@ export class CombatAudio {
     }
   }
 
-  /** 7단 뇌광 발도 웅크림: 칼집 쇠 걸쇠 클릭('카찰') + 고전압 전격 수렴음('지지직—') */
+  /** 7단 검붉은 발도 웅크림: 칼집 쇠 걸쇠 클릭('카찰') + 낮고 무거운 기운 수렴음 */
   playIaidoCharge(): void {
     this.vibrate(12);
     const ctx = this.readyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
     // 칼집 코이구치 금속 클릭
-    this.playNoise(ctx, now, 0.022, 5200, 'highpass', 1.1, 0.24);
-    this.playFilteredTone(ctx, now, 'triangle', 3200, 2900, 0.055, 0.12, 5600, 3200);
-    // 고전압 전기가 몸에 모이는 지지직 파형 + 낮은 긴장 울림
-    this.playSweptNoise(ctx, now + 0.015, 0.135, 2200, 6400, 'bandpass', 2.4, 0.16);
-    this.playTone(ctx, now + 0.01, 'sine', 96, 156, 0.14, 0.18);
+    this.playNoise(ctx, now, 0.02, 5400, 'highpass', 1.1, 0.22);
+    this.playFilteredTone(ctx, now, 'triangle', 3300, 3050, 0.05, 0.11, 5600, 3200);
+    // 낮고 팽팽하게 숨을 들이마시는 검기 수렴음
+    this.playSweptNoise(ctx, now + 0.015, 0.13, 1200, 3400, 'bandpass', 2.2, 0.12);
+    this.playTone(ctx, now + 0.01, 'sine', 84, 132, 0.14, 0.16);
   }
 
-  /** 7단 뇌광 발도 돌파: 천둥 굉음('콰앙!!') + 초음속 벼락 파열('쩍!') + 강철 여운 */
+  /** 7단 검붉은 발도 돌파: 초음속 발도 절단음('슈악—!') + 차가운 강철 여운 (폭발음은 납도 순간까지 아껴 둔다) */
   playIaidoThunder(): void {
-    this.vibrate([24, 18, 42]);
+    this.vibrate(18);
     const ctx = this.readyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
-    // 1) 초음속 번개 찢어짐("쩍!")
-    this.playNoise(ctx, now, 0.045, 3800, 'highpass', 0.8, 0.34);
-    this.playSweptNoise(ctx, now + 0.01, 0.24, 5200, 820, 'bandpass', 1.2, 0.26);
-    // 2) 묵직한 천둥 서브 베이스 굉음("콰아앙—!")
-    this.playTone(ctx, now, 'sine', 165, 32, 0.44, 0.42);
-    this.playNoise(ctx, now + 0.02, 0.48, 280, 'lowpass', 0.7, 0.34);
-    // 3) 맑게 울려 퍼지는 발도 강철 공명
-    for (const [freq, dur, gain] of [[1980, 0.42, 0.14], [2970, 0.48, 0.11], [4180, 0.34, 0.07]] as const) {
-      this.playTone(ctx, now + 0.015, 'triangle', freq, freq * 0.992, dur, gain);
+    // 1) 칼집에서 뽑아내는 고속 절단 바람("슈악—!")
+    this.playNoise(ctx, now, 0.042, 4200, 'highpass', 0.85, 0.3);
+    this.playSweptNoise(ctx, now + 0.008, 0.19, 4600, 960, 'bandpass', 1.35, 0.24);
+    // 2) 낮게 깔리는 공간 가름 서브음
+    this.playTone(ctx, now, 'sine', 148, 52, 0.22, 0.26);
+    // 3) 맑고 서늘하게 뻗는 강철 울림
+    for (const [freq, dur, gain] of [[2217, 0.32, 0.11], [3322, 0.36, 0.08]] as const) {
+      this.playTone(ctx, now + 0.01, 'triangle', freq, freq * 0.994, dur, gain);
+    }
+  }
+
+  /** 7단 검붉은 발도 납도('찰칵!') + 적중 대상 일괄 참격 파열음('콰아앙!!') */
+  playIaidoSheath(burst: boolean): void {
+    this.vibrate(burst ? [14, 24, 46] : 10);
+    const ctx = this.readyContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // 1) 칼집에 칼이 딱 맞물리는 날카로운 금속 납도음('찰칵!')
+    this.playNoise(ctx, now, 0.016, 6200, 'highpass', 1.2, 0.28);
+    this.playFilteredTone(ctx, now, 'triangle', 4186, 3960, 0.055, 0.14, 6400, 3800);
+    this.playFilteredTone(ctx, now + 0.016, 'sine', 2793, 2740, 0.085, 0.11, 4400, 2600);
+    if (!burst) return;
+    // 2) 납도 직후(0.028초 뒤) 베인 자리가 한꺼번에 찢어지는 묵직한 혈홍 참격 파열음!
+    const t = now + 0.028;
+    this.playNoise(ctx, t, 0.052, 3400, 'highpass', 0.85, 0.34);
+    this.playSweptNoise(ctx, t + 0.008, 0.28, 3800, 420, 'bandpass', 1.15, 0.28);
+    this.playTone(ctx, t, 'sine', 142, 28, 0.46, 0.44);
+    this.playNoise(ctx, t + 0.016, 0.44, 260, 'lowpass', 0.72, 0.34);
+    for (const [freq, dur, gain] of [[1568, 0.42, 0.12], [2349, 0.46, 0.09], [3136, 0.34, 0.06]] as const) {
+      this.playTone(ctx, t + 0.01, 'triangle', freq, freq * 0.99, dur, gain);
     }
   }
 

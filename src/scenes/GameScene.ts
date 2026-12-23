@@ -413,15 +413,16 @@ export class GameScene extends Phaser.Scene {
   private mobGroundZones?: MobGroundZones;
   /** 관통 일섬·7단 발도 일격 직후 보스 몸에서 늦게 터지는 지연 참격 폭발 예약 목록 */
   private delayedSevers: Array<{ enemy: Enemy; x: number; y: number; angle: number; triggerAt: number; damage: number; thunder?: boolean }> = [];
-  /** 7단 뇌광 발도 실행 상태(기절 처형·자유 해방 공용): 웅크림(charge) → 번개 관통 돌파 & 잔심(follow) */
+  /** 7단 검붉은 발도 실행 상태: 웅크림(charge) → 관통 돌파·베임선 유지(follow) → 검집 납도('찰칵!') 일괄 피해 파열(sheath) */
   private iaidoFlash?: {
-    phase: 'charge' | 'follow';
+    phase: 'charge' | 'follow' | 'sheath';
     startedAt: number;
     facing: AttackFacing;
     direction: { x: number; y: number };
     absorbed: AbsorbState;
     target?: Enemy;
     targetDist?: number;
+    pendingHits?: Array<{ enemy: Enemy; x: number; y: number; cutAngle: number; isStunTarget: boolean }>;
   };
   /** 정원지기의 기술 그림 (예고 원·물기둥·비 장막). 연못골 연출(world/stages/pondVillage.ts)이 들고 있다. */
   private get gardenSkills(): GardenSkills | undefined { return this.stages.get(GARDEN_SKILLS)?.skills; }
@@ -1173,8 +1174,15 @@ export class GameScene extends Phaser.Scene {
       this.nav.setTarget(this.player.x, this.player.y);
       this.nextNavAt = time + 180;
     }
+    const iaidoFrozen = this.iaidoFlash?.phase === 'follow' ? this.iaidoFlash.pendingHits : undefined;
     let flankSlot = 0;
     for (const enemy of this.enemies) {
+      // 7단 검붉은 발도에 베인 적은 칼집에 납도('찰칵!')하는 0.28초 동안 그 자리에 정지한다.
+      if (iaidoFrozen?.some((h) => h.enemy === enemy)) {
+        enemy.character.setMotion(false);
+        enemy.character.knockback.set(0, 0);
+        continue;
+      }
       const defender = this.defenderTarget(enemy);
       const pack = !enemy.boss && !enemy.midBoss && isMidLateMob(enemy.kind) && enemy.character.alive
         ? { slot: flankSlot++, allyAttacking: activeMobAttackers > 0 && !enemy.midAttack }
@@ -1193,7 +1201,7 @@ export class GameScene extends Phaser.Scene {
     }
     this.mobGroundZones?.update(time);
     this.updateDelayedSevers(time);
-    this.separateEnemies(dt);
+    if (!iaidoFrozen?.length) this.separateEnemies(dt);
     for (const npc of this.npcs) {
       if (!this.awayNpcs.has(npc) && !this.mistThreads?.holds(npc)) {
         npc.update(time, dt, this.player, this.walkArea, this.npcCanStand);
@@ -3330,8 +3338,8 @@ export class GameScene extends Phaser.Scene {
       this.impacts.impact(bounds.centerX, bounds.centerY, trace.direction.x, trace.direction.y, impactKind, this.now, c.y);
       this.impacts.slashCut(bounds.centerX, bounds.centerY, cutAngle, impactKind, this.now);
       if (trace.counter) {
-        this.impacts.iaidoCut(bounds.centerX, bounds.centerY, cutAngle, 0x8ce4ff, this.now, { lengthScale: 3.3, thickScale: 0.94 });
-        this.impacts.groundScar(c.x, c.y, cutAngle, 'slash', this.now, 1.0);
+        this.impacts.iaidoCut(bounds.centerX, bounds.centerY, cutAngle, 0x8ce4ff, this.now, { lengthScale: 3.1, thickScale: 0.82 });
+        this.impacts.groundScar(c.x, c.y, cutAngle, 'slash', this.now, 0.95);
         styleActionForSwing = 'counter';
       } else if (trace.dash) {
         styleActionForSwing = styleActionForSwing ?? 'dashStrike';
@@ -5058,7 +5066,7 @@ export class GameScene extends Phaser.Scene {
       this.heroHurt.capInternal(player.hp, player.maxHp);
       this.bumpHitCombo(1, 'counter');
       this.recordStyleAction('unbound');
-      this.dodge.refund(now, BLOCK.unboundDodgeRefundMs);
+      this.dodge.resetCooldown(now);
       this.questEvent({ type: 'parry' });
       this.hud.showParryFeedback({
         title: chargeOnly ? '차지 패링 · 돌진 저지' : '차지 패링 · 서리 창 파쇄',
@@ -5399,7 +5407,7 @@ export class GameScene extends Phaser.Scene {
     this.focusCompanion(enemy);
     this.bumpHitCombo(1, 'counter');
     this.recordStyleAction('unbound');
-    this.dodge.refund(now, BLOCK.unboundDodgeRefundMs);
+    this.dodge.resetCooldown(now);
     this.questEvent({ type: 'parry' });
     const unboundChips: Array<{ label: string; color: string }> = [];
     if (rangedHit) unboundChips.push({ label: '강화 반사', color: '#ffe67a' });
@@ -6022,22 +6030,21 @@ export class GameScene extends Phaser.Scene {
     }
     const endX = curX, endY = curY;
 
-    for (let i = 0; i < 4; i++) {
-      const f = i / 4;
+    for (let i = 0; i < 3; i++) {
+      const f = i / 3;
       this.effects.spawnGhost(
         hero,
         startX + (endX - startX) * f,
         startY + (endY - startY) * f,
         startY + (endY - startY) * f - 1,
         time,
-        0xffa85c,
-        0.52 - f * 0.12,
+        0xbcecff,
+        0.42 - f * 0.12,
       );
     }
     player.placeAt(endX, endY);
     this.combatAudio.playSwing(2, true, this.resonating, this.currentPitchRatio(2));
-    this.impacts.dust(startX, startY, 8, time, 60);
-    this.impacts.thrustCone(startX, startY - 56, aim.direction.x, aim.direction.y * VERTICAL_SPEED_RATIO, 0xffd27a, time);
+    this.impacts.flashPierceLine(startX, startY, endX, endY, time, !!breakTarget);
     this.triggerCameraZoom(STYLE_COMBAT.breakFinisherZoomPeak, 34, 240);
     this.hitStop('counter');
     this.timeFeel.slowOut(STYLE_COMBAT.breakFinisherSlowScale, STYLE_COMBAT.breakFinisherSlowMs);
@@ -6070,10 +6077,9 @@ export class GameScene extends Phaser.Scene {
         enemy.stats.defense,
       );
       if (enemy.canBreakExecute) enemy.consumeStaggerBreak();
-      const died = c.hurt(damage, 0xffd27a);
-      this.showDamage(c.x, c.y - 118, damage, isStunTarget ? '#e85a4a' : '#ffb868', isStunTarget ? 60 : 54, aim.direction.x);
-      this.impacts.breakFinisherBurst(bounds.centerX, bounds.centerY, cutAngle, time, c.y);
-      this.impacts.iaidoCut(bounds.centerX, bounds.centerY, cutAngle, isStunTarget ? 0xff9a5c : 0xffd27a, time, { lengthScale: 3.1, thickScale: 1.05 });
+      const died = c.hurt(damage, isStunTarget ? 0xff9eb0 : 0xc8f0ff);
+      this.showDamage(c.x, c.y - 118, damage, isStunTarget ? '#ff7c94' : '#dff7ff', isStunTarget ? 60 : 54, aim.direction.x);
+      this.impacts.breakFinisherBurst(bounds.centerX, bounds.centerY, cutAngle, time, c.y, isStunTarget);
 
       if (isStunTarget) {
         if (!this.afterglow.cracked) {
@@ -6142,17 +6148,19 @@ export class GameScene extends Phaser.Scene {
     this.attackTrace = undefined;
     this.heroAttack.lunge = undefined;
     this.heroAttack.resetCombo();
-    this.heroAttack.holdUntil(time + ABSORB.iaidoFlash.chargeMs + ABSORB.iaidoFlash.recoverMs);
+    const { chargeMs, sheathDelayMs, recoverMs } = ABSORB.iaidoFlash;
+    const totalMs = chargeMs + sheathDelayMs + recoverMs;
+    this.heroAttack.holdUntil(time + totalMs);
     this.questEvent({ type: 'finisher' });
 
     player.face(aim.direction.x);
     hero.setIaidoStance('crouch', aim.facing);
-    player.invulnerableUntil = Math.max(player.invulnerableUntil, time + ABSORB.iaidoFlash.chargeMs + ABSORB.iaidoFlash.recoverMs);
+    player.invulnerableUntil = Math.max(player.invulnerableUntil, time + totalMs);
     this.camLeadDir = { x: aim.direction.x, y: aim.direction.y };
     this.camLeadAt = time;
     this.combatAudio.playIaidoCharge();
     this.impacts.thunderIaidoCharge(player.x, player.y, time);
-    this.triggerCameraZoom(1.07, 110, 260);
+    this.triggerCameraZoom(1.06, 110, 260);
     this.iaidoFlash = {
       phase: 'charge',
       startedAt: time,
@@ -6164,38 +6172,51 @@ export class GameScene extends Phaser.Scene {
     };
   }
 
-  /** 진행 중인 7단 뇌광 발도를 즉시 취소하고 자세를 복구한다 (포효·컷신·피격·사망). */
+  /** 진행 중인 7단 검붉은 발도를 취소하고 자세를 복구한다 (포효·컷신·피격·사망). 이미 지나간 대상은 납도 피해를 놓치지 않는다. */
   private cancelIaidoFlash(): void {
-    if (!this.iaidoFlash) return;
+    const state = this.iaidoFlash;
+    if (!state) return;
+    if (state.phase === 'follow' && state.pendingHits?.length) {
+      this.executeIaidoSheath(state, this.now);
+    }
     this.iaidoFlash = undefined;
     if (this.player?.sprite instanceof HeroSprite) this.player.sprite.setIaidoStance('none');
   }
 
-  /** 7단 뇌광 발도 진행: 웅크림(chargeMs) → 번개 초고속 돌파 → 잔심(recoverMs) */
+  /** 7단 검붉은 발도 진행: 웅크림(charge) → 관통 돌파·베임선 유지(follow) → 검집 납도('찰칵!') 일괄 피해(sheath) */
   private updateIaidoFlash(time: number): void {
     const state = this.iaidoFlash;
     if (!state) return;
     const elapsed = time - state.startedAt;
-    const { chargeMs, recoverMs } = ABSORB.iaidoFlash;
+    const { chargeMs, sheathDelayMs, recoverMs } = ABSORB.iaidoFlash;
     const hero = this.player.sprite;
     if (state.phase === 'charge' && elapsed >= chargeMs) {
       state.phase = 'follow';
       this.executeIaidoFlash(state, time);
       return;
     }
-    if (state.phase === 'follow' && elapsed >= chargeMs + recoverMs) {
+    if (state.phase === 'follow' && elapsed >= chargeMs + sheathDelayMs) {
+      state.phase = 'sheath';
+      this.executeIaidoSheath(state, time);
+      return;
+    }
+    if (state.phase === 'sheath' && elapsed >= chargeMs + sheathDelayMs + recoverMs) {
       this.iaidoFlash = undefined;
       if (hero instanceof HeroSprite) hero.setIaidoStance('none');
     }
   }
 
-  /** 뇌광 발도 돌파 판정: 경로를 번개처럼 뚫고 지나가며 모든 적에게 7단 공격 배수(3.2배) × 7배 × 항상 치명타(+지연 참격 40%)! */
+  /**
+   * 7단 검붉은 발도 돌파 단계:
+   * 경로를 초고속으로 뚫고 지나가며 적 몸에 얇은 검붉은 베임선만 남긴다(이 순간에는 체력이 깎이지 않는다).
+   * 실제 피해·속성 폭발·처치는 검집에 칼을 꽂아 넣는 납도 순간(executeIaidoSheath)에 한꺼번에 터진다.
+   */
   private executeIaidoFlash(state: NonNullable<GameScene['iaidoFlash']>, time: number): void {
     const player = this.player;
     const hero = player.sprite;
     if (!(hero instanceof HeroSprite)) return;
 
-    const { dashMinDist, dashMaxDist, laneHalfWidth, severDelayMs } = ABSORB.iaidoFlash;
+    const { dashMinDist, dashMaxDist, laneHalfWidth, sheathDelayMs } = ABSORB.iaidoFlash;
     const startX = player.x, startY = player.y;
     const desiredDist = state.targetDist !== undefined
       ? Math.max(dashMinDist, Math.min(dashMaxDist, state.targetDist + 135))
@@ -6212,17 +6233,17 @@ export class GameScene extends Phaser.Scene {
     }
     const endX = curX, endY = curY;
 
-    // 번개 궤적을 따라 6장의 황금 잔상을 남긴다
-    for (let i = 0; i < 6; i++) {
-      const f = i / 6;
+    // 검붉은 잔상 4장만 정갈하게 남긴다
+    for (let i = 0; i < 4; i++) {
+      const f = i / 4;
       this.effects.spawnGhost(
         hero,
         startX + (endX - startX) * f,
         startY + (endY - startY) * f,
         startY + (endY - startY) * f - 1,
         time,
-        i % 2 === 0 ? 0xffe45e : 0x9ceeff,
-        0.54 - f * 0.16,
+        i % 2 === 0 ? 0xa6102b : 0xff3b5c,
+        0.48 - f * 0.14,
       );
     }
     player.placeAt(endX, endY);
@@ -6230,23 +6251,15 @@ export class GameScene extends Phaser.Scene {
 
     this.impacts.thunderIaidoFlash(startX, startY, endX, endY, time);
     this.combatAudio.playIaidoThunder();
-    this.cameras.main.shake(340, 0.012);
-    this.triggerCameraZoom(1.14, 34, 340);
-    this.hitStop('counter');
-    this.timeFeel.slowOut(0.32, 220);
+    this.cameras.main.shake(135, 0.005);
+    this.triggerCameraZoom(1.09, 28, 280);
+    this.timeFeel.slowOut(0.64, 170);
 
-    // 경로(선분 start → end) 위의 모든 살아 있는 적 판정
+    // 경로 위 살아 있는 적을 포착해 납도 처형 목록에 기록(체력은 아직 깎지 않고 베임선만 그어 둔다)
     const segDx = endX - startX, segDy = (endY - startY) / VERTICAL_SPEED_RATIO;
     const segLenSq = segDx * segDx + segDy * segDy;
     const cutAngle = Math.atan2(state.direction.y * VERTICAL_SPEED_RATIO, state.direction.x);
-    const currentRank = styleRankOf(this.styleRank.score);
-    const styleMult = styleDamageScale(currentRank);
-    // 기절 처형은 100% 풀 위력(3.2 × 7 × 치명타), 비기절 자유 해방은 75% 위력
-    const iaidoBreakMult = iaidoFlashDamageScale(this.derived.critDamage);
-    const iaidoFreeMult = freeIaidoDamageScale(this.derived.critDamage);
-
-    let hitCount = 0;
-    let elementReleased = false;
+    const pendingHits: NonNullable<typeof state.pendingHits> = [];
     for (const enemy of this.enemies) {
       const c = enemy.character;
       if (!c.alive || enemy.untouchable) continue;
@@ -6259,54 +6272,87 @@ export class GameScene extends Phaser.Scene {
 
       const bounds = c.sprite.getBounds();
       if (this.shellBlocked(enemy, true, bounds.centerX, bounds.centerY)) continue;
-      hitCount++;
-      const baseDmg = Phaser.Math.Between(this.stats.damageMin, this.stats.damageMax);
       const isStunTarget = (state.target !== undefined && enemy === state.target) || enemy.canBreakExecute;
+      pendingHits.push({ enemy, x: bounds.centerX, y: bounds.centerY, cutAngle, isStunTarget });
+      // 납도 순간까지 적 몸 위에 희미하게 유지되는 검붉은 베임 예고선
+      c.flash(0x7a0d22);
+      this.impacts.iaidoCut(bounds.centerX, bounds.centerY, cutAngle, 0xff2848, time, {
+        lengthScale: 2.9, thickScale: 0.62, holdMs: sheathDelayMs + 35, fadeMs: 70,
+      });
+    }
+    state.pendingHits = pendingHits;
+  }
+
+  /**
+   * 7단 검붉은 발도 납도('찰칵!') 단계:
+   * 검을 칼집에 꽂아 넣는 순간 포착된 모든 적의 체력이 한꺼번에 깎이며 검붉은 참격이 파열한다.
+   */
+  private executeIaidoSheath(state: NonNullable<GameScene['iaidoFlash']>, time: number): void {
+    const player = this.player;
+    const hero = player.sprite;
+    if (hero instanceof HeroSprite) hero.setIaidoStance('sheath', state.facing);
+
+    const hits = state.pendingHits ?? [];
+    state.pendingHits = [];
+    this.impacts.iaidoSheathGlint(player.x, player.y, time);
+    this.combatAudio.playIaidoSheath(hits.length > 0);
+    if (!hits.length) return;
+
+    this.cameras.main.shake(290, 0.011);
+    this.triggerCameraZoom(1.15, 30, 320);
+    this.hitStop('counter');
+    this.timeFeel.slowOut(0.34, 210);
+
+    const currentRank = styleRankOf(this.styleRank.score);
+    const styleMult = styleDamageScale(currentRank);
+    // 기절 처형 100% 풀 위력 / 비기절 자유 해방 75% 위력 (기존 즉시+지연 40% 합산을 납도 한 방에 집약!)
+    const iaidoBreakMult = iaidoFlashDamageScale(this.derived.critDamage);
+    const iaidoFreeMult = freeIaidoDamageScale(this.derived.critDamage);
+    const sheathTotalScale = 1 + delayedSeverRatio(ABSORB.maxTier);
+
+    let hitCount = 0;
+    let elementReleased = false;
+    for (const hit of hits) {
+      const { enemy, cutAngle, isStunTarget } = hit;
+      const c = enemy.character;
+      if (!c.alive || enemy.untouchable) continue;
+      hitCount++;
+      const bounds = c.sprite.getBounds();
+      const sx = bounds.centerX;
+      const sy = bounds.centerY;
+      const baseDmg = Phaser.Math.Between(this.stats.damageMin, this.stats.damageMax);
       const iaidoMult = isStunTarget ? iaidoBreakMult : iaidoFreeMult;
       const staggerScale = isStunTarget ? 1 : staggerDamageMultiplier(enemy.stagger);
-      const damage = monsterDamageTaken(
+      const singleDamage = monsterDamageTaken(
         Math.round(baseDmg * iaidoMult * this.resonanceDamage() * staggerScale * styleMult * enemy.damageTakenScale),
         enemy.stats.defense,
       );
+      const damage = Math.max(1, Math.round(singleDamage * sheathTotalScale));
       if (enemy.canBreakExecute) enemy.consumeStaggerBreak();
-      const died = c.hurt(damage, 0xffe85c);
-      this.showDamage(c.x, c.y - 135, damage, '#fff07a', 60, state.direction.x);
-      this.impacts.impact(bounds.centerX, bounds.centerY, state.direction.x, state.direction.y, 'counter', time, c.y);
-      this.impacts.iaidoCut(bounds.centerX, bounds.centerY, cutAngle, 0xffe45e, time, { lengthScale: 3.8, thickScale: 1.35 });
+      const died = c.hurt(damage, 0xff2848);
+      this.showDamage(c.x, c.y - 135, damage, '#ff4d6a', 64, state.direction.x);
+      this.impacts.thunderSeverBurst(sx, sy, cutAngle, time, c.y);
 
       if (isStunTarget) {
         if (!this.afterglow.cracked) {
           const prevCharge = this.resonanceCharge;
           const nextCharge = addResonanceParts(prevCharge, STYLE_COMBAT.breakFinisherResonanceParts, maxCharge(this.resonance.power));
           this.setResonanceCharge(nextCharge);
-          if (nextCharge > prevCharge) this.launchOrbAbsorb(bounds.centerX, bounds.centerY, nextCharge);
+          if (nextCharge > prevCharge) this.launchOrbAbsorb(sx, sy, nextCharge);
         }
-        // 보스 7단 뇌광 발도도 위아래 검은 레터박스 없이 월드 전격 참격·낙뢰 지연 참격만으로 깔끔하게 연출한다.
       } else if (!died && enemy.stagger) {
-        // 경로에 휘말린 다른 정예·보스는 7단 기절 게이지 3 감소!
         const staggerRes = enemy.applyStaggerDamage(time, ABSORB.maxTier);
         if (staggerRes.broke) {
           this.combatAudio.playParry('perfect', 3, true);
-          this.impacts.parryBurst(bounds.centerX, bounds.centerY, state.direction.x, state.direction.y, 'chainBreak', 3, time, c.y + 2);
+          this.impacts.parryBurst(sx, sy, state.direction.x, state.direction.y, 'chainBreak', 3, time, c.y + 2);
         }
       }
-      // 첫 적중 대상에 7단 흡수 속성 폭발 동시 발동
       if (!elementReleased) {
         elementReleased = true;
-        this.absorbSystem.release(state.absorbed, enemy, bounds.centerX, bounds.centerY, state.direction, died, time, true);
+        this.absorbSystem.release(state.absorbed, enemy, sx, sy, state.direction, died, time, true);
         if (state.absorbed.element === 'frost') this.combatAudio.playFrostCrack();
       }
       const diedByBurst = !died && !c.alive;
-      // 0.165초 뒤 하늘에서 떨어지는 낙뢰 십자 지연 참격(7단: +40%) 예약
-      this.delayedSevers.push({
-        enemy,
-        x: bounds.centerX,
-        y: bounds.centerY,
-        angle: cutAngle,
-        triggerAt: time + severDelayMs,
-        damage: Math.max(1, Math.round(damage * delayedSeverRatio(ABSORB.maxTier))),
-        thunder: true,
-      });
       if (!diedByBurst) {
         this.resolveEnemyHit(enemy, died, state.direction.x, state.direction.y, PLAYER.knockback * 2.1);
       }
@@ -6321,7 +6367,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  /** 관통 일섬·7단 발도 일격 직후 보스 몸에서 0.165초 늦게 터지는 지연 참격 폭발 처리 */
+  /** 관통 일섬 직후 보스·적 몸에서 0.165초 늦게 터지는 백은 지연 절단 처리 */
   private updateDelayedSevers(time: number): void {
     if (!this.delayedSevers.length) return;
     for (let i = this.delayedSevers.length - 1; i >= 0; i--) {
@@ -6338,10 +6384,10 @@ export class GameScene extends Phaser.Scene {
         this.impacts.delayedSeverBurst(sx, sy, s.angle, time, groundY);
       }
       this.combatAudio.playHeavyImpact(true);
-      this.cameras.main.shake(175, 0.0075);
+      this.cameras.main.shake(155, 0.0065);
       if (s.damage > 0 && ec.alive && !s.enemy.untouchable) {
-        const died = ec.hurt(s.damage, s.thunder ? 0xffe85c : 0xffd27a);
-        this.showDamage(ec.x, ec.y - 135, s.damage, s.thunder ? '#fff280' : '#ff7456', s.thunder ? 58 : 54);
+        const died = ec.hurt(s.damage, s.thunder ? 0xff2848 : 0xc8f0ff);
+        this.showDamage(ec.x, ec.y - 135, s.damage, s.thunder ? '#ff4d6a' : '#e4f8ff', s.thunder ? 58 : 52);
         this.resolveEnemyHit(s.enemy, died, Math.cos(s.angle), Math.sin(s.angle), PLAYER.knockback * 0.7);
       }
     }

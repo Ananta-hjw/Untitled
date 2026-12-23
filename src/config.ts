@@ -506,7 +506,8 @@ export const BLOCK = {
   chargeHoldMs: 380,
   unboundWindowMs: 240,
   chargeMoveScale: 0.2,
-  unboundDodgeRefundMs: 2000,
+  /** 차지 패링 성공 시 회피 쿨타임을 즉시 초기화(resetCooldown)한다. */
+  unboundDodgeRefundMs: 3000,
   chainBreakResonanceBonus: 1,
   unboundResonanceParts: 3,
   /** 일반 몬스터 안광 예고 → 타격까지의 여유(ms) */

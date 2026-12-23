@@ -35,12 +35,14 @@ export const ABSORB = {
   freeReleaseScale: 0.75,
   /** 자유 해방 관통 일섬(2~6단) 돌진·판정 수치 */
   flashDash: { minDist: 170, maxDist: 300, laneHalfWidth: 64, recoverMs: 250 },
-  /** 7단 뇌광 발도 연출·판정 수치 */
+  /** 7단 검붉은 발도 연출·판정 수치 */
   iaidoFlash: {
-    /** 발도 자세로 깊게 웅크리며 번개를 모으는 정적 시간(ms) */
+    /** 발도 자세로 깊게 웅크리며 기운을 모으는 정적 시간(ms) */
     chargeMs: 145,
-    /** 돌파 직후 칼을 거두는 잔심 시간(ms) */
-    recoverMs: 260,
+    /** 돌파 직후 칼을 뽑은 잔심에서 칼집에 꽂아 넣기(납도)까지의 긴장 시간(ms) */
+    sheathDelayMs: 280,
+    /** 납도('찰칵!') 직후 여운을 남기는 마무리 시간(ms) */
+    recoverMs: 220,
     /** 최대·최소 관통 돌파 거리(px) */
     dashMaxDist: 440,
     dashMinDist: 230,
@@ -48,7 +50,7 @@ export const ABSORB = {
     laneHalfWidth: 74,
     /** 7단 공격 배수(3.2배)의 몇 배 × 항상 치명타인지 (7배) */
     damageMult: 7,
-    /** 적 몸에서 번개 참격 잔향이 늦게 터지는 지연 시간(ms) */
+    /** 납도 합산 참격 배율 계산용 지연 계수(ms) */
     severDelayMs: 165,
   },
   force: { knockbackScale: 1.7, burstRatio: 1.1 },

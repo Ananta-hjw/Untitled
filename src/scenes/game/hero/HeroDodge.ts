@@ -115,6 +115,11 @@ export class HeroDodge {
     this.readyAt = Math.max(now, this.readyAt - ms);
   }
 
+  /** 회피 재사용 대기를 즉시 초기화해 곧바로 다시 쓸 수 있게 한다(차지 패링 보상). */
+  resetCooldown(now: number): void {
+    this.readyAt = Math.min(this.readyAt, now);
+  }
+
   /** 저스트 회피가 났다: 이번 회피에서 다시 나지 않게 하고, 재사용 대기를 ratio만큼 줄인다. */
   markJust(now: number, cooldownMs: number, ratio: number): void {
     this.justDodged = true;

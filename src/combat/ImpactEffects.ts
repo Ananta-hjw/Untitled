@@ -853,27 +853,49 @@ export class ImpactEffects {
     this.screenFlash(accentColor, 0.24, durationMs + 45);
   }
 
-  /** 관통 일섬 직후 보스 몸에서 X자로 늦게 터지는 지연 참격 폭발(Delayed Sever) */
+  /** 일섬 돌파 궤적: 출발점→도착점을 잇는 면도날 같은 백은·은청 직선 검선 1줄 + 얇은 출발 바람 고리 */
+  flashPierceLine(fromX: number, fromY: number, toX: number, toY: number, now: number, isBreak = false): void {
+    const dx = toX - fromX, dy = toY - fromY;
+    const dist = Math.max(40, Math.hypot(dx, dy));
+    const angle = Math.atan2(dy, dx);
+    const midX = (fromX + toX) * 0.5, midY = (fromY + toY) * 0.5 - 52;
+    const lenScale = Math.max(1.5, Math.min(3.6, dist / 140));
+    const popDepth = DEPTH_UI - 1.2;
+    this.spawn(TEX.slashInk, now, {
+      x: midX, y: midY, life: 165, scale0: lenScale * 0.72, scale1: lenScale * 0.52, alpha0: 0.72,
+      tint: 0x060a14, rotation: angle, depthOverride: popDepth - 0.1,
+    });
+    this.iaidoCut(midX, midY, angle, isBreak ? 0xbef2ff : 0x8ce8ff, now, {
+      lengthScale: lenScale, thickScale: 0.76, holdMs: 95, fadeMs: 75, depthOverride: popDepth,
+    });
+    this.thrustCone(fromX, fromY - 52, dx / dist, dy / dist, 0xb8f0ff, now);
+  }
+
+  /** 관통 일섬 0.165초 지연 절단: 처음 벤 단선이 '스윽—착!' 하며 깔끔하게 갈라지는 백은 마감 */
   delayedSeverBurst(x: number, y: number, angle: number, now: number, groundY: number): void {
-    this.impactFrame(0xffd27a, 68);
-    this.iaidoCut(x, y, angle, 0xff7a4d, now, { lengthScale: 3.6, thickScale: 1.08, holdMs: 135, fadeMs: 95 });
-    this.iaidoCut(x, y, angle + Math.PI * 0.56, 0xffe48a, now, { lengthScale: 3.2, thickScale: 0.96, holdMs: 120, fadeMs: 95 });
-    for (const rot of [angle, angle + Math.PI * 0.56]) {
-      this.spawn(TEX.slashInk, now, { x, y, life: 210, scale0: 1.65, scale1: 0.42, alpha0: 0.88, tint: 0x0a0d14, rotation: rot, depthOffset: 416 });
-      this.spawn(TEX.slash, now, { x, y, life: 190, scale0: 1.48, scale1: 0.22, alpha0: 0.98, tint: 0xfff0cc, rotation: rot, depthOffset: 418 });
-    }
-    this.spawn(TEX.ring, now, { x, y, life: 280, scale0: 0.28, scale1: 2.35, alpha0: 0.92, tint: 0xffd27a, depthOffset: 415 });
-    this.spawn(TEX.ring, now, { x, y: groundY, life: 320, scale0: 0.32, scale1: 2.45, alpha0: 0.78, tint: 0xe85a4a, flat: 0.4, depthOffset: -1 });
-    for (let i = 0; i < 16; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const sp = 560 + Math.random() * 520;
+    const popDepth = DEPTH_UI - 1;
+    this.triggerImpactShade(0x050914, 0.34, 34, 28);
+    this.spawn(TEX.slashInk, now, {
+      x, y, life: 195, scale0: 1.55, scale1: 0.36, alpha0: 0.84, tint: 0x070b14, rotation: angle, depthOverride: popDepth - 0.1,
+    });
+    this.iaidoCut(x, y, angle, 0xa8f0ff, now, {
+      lengthScale: 3.5, thickScale: 0.92, holdMs: 115, fadeMs: 85, depthOverride: popDepth,
+    });
+    this.spawn(TEX.star, now, {
+      x, y, life: 165, scale0: 1.25, scale1: 0.18, alpha0: 0.96, tint: 0xeefbff, rotation: angle, depthOverride: popDepth + 0.15,
+    });
+    // 베기 축 양끝으로만 날카롭게 뻗는 정돈된 바늘 불티 8개
+    for (let i = 0; i < 8; i++) {
+      const side = i % 2 === 0 ? 0 : Math.PI;
+      const a = angle + side + (Math.random() - 0.5) * 0.36;
+      const sp = 480 + Math.random() * 440;
       this.spawn(TEX.streak, now, {
-        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.78,
-        life: 160 + Math.random() * 100, scale0: 0.85 + Math.random() * 0.45, scale1: 0.12,
-        alpha0: 0.96, tint: i % 3 === 0 ? 0xffffff : i % 2 === 0 ? 0xffd27a : 0xff6247, drag: 4.4, align: true, depthOffset: 419,
+        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.82,
+        life: 135 + Math.random() * 75, scale0: 0.72 + Math.random() * 0.34, scale1: 0.08,
+        alpha0: 0.94, tint: i % 2 === 0 ? 0xffffff : 0x8ee8ff, drag: 5.2, align: true, depthOverride: popDepth + 0.1,
       });
     }
-    this.dust(x, groundY, 10, now, 110);
+    this.groundScar(x, groundY, angle, 'slash', now, 0.95);
   }
 
   /** 패링·반격으로 내상 체력을 즉시 되찾을 때 주인공 주위로 피어오르는 연두·금빛 랠리 회복 파동 */
@@ -930,38 +952,37 @@ export class ImpactEffects {
   }
 
   /**
-   * 태세 붕괴 일섬 전용 연출:
-   * - 고대비 암전 + 먹빛 원형 바탕 + 붉은-금빛 기하학 검광 인장 + X자 화면 관통 일섬선 + 바닥 균열·검흔
+   * 일섬 적중 연출 (0~6단 — 차가운 백은·은청 면도날 단선 절단):
+   * 둥근 인장·별·360° 스파크 난사를 덜어내고, 먹선 대비 + 예리한 백은 단선 1줄 + 방향성 바늘 불티만 남긴다.
+   * 기절 처형(isBreak=true)일 때만 미세 각도로 얇은 진홍 포인트 선 1줄을 더해 처형 무게감을 구분한다.
    */
-  breakFinisherBurst(x: number, y: number, angle: number, now: number, groundY: number): void {
+  breakFinisherBurst(x: number, y: number, angle: number, now: number, groundY: number, isBreak = false): void {
     const popDepth = DEPTH_UI - 1;
-    this.triggerImpactShade(0x14050c, 0.56, 52, 34);
-    // 먹빛 원형 인장 바탕: 밝은 설원·낮 배경에서도 검광 인장이 또렷하게 살아난다.
-    this.spawn(TEX.sealInk, now, { x, y, life: 300, scale0: 0.62, scale1: 1.38, alpha0: 0.88, tint: 0x26050a, rotation: angle, spin: 0.25, depthOverride: popDepth - 0.2 });
-    this.iaidoCut(x, y, angle - 0.36, 0xff5a4a, now, { lengthScale: 3.6, thickScale: 1.08, holdMs: 145, fadeMs: 95, depthOverride: popDepth });
-    this.iaidoCut(x, y, angle + 0.44, 0xffe06e, now, { lengthScale: 3.3, thickScale: 0.96, holdMs: 135, fadeMs: 90, depthOverride: popDepth });
-    // 기하학 검광 인장(글자 대신 순간적으로 번쩍이는 십자·마름모 인장)
-    this.spawn(TEX.sealCross, now, { x, y, life: 250, scale0: 0.42, scale1: 1.34, alpha0: 0.96, tint: 0xff6e4a, rotation: angle, spin: 0.18, depthOverride: popDepth + 0.15 });
-    this.spawn(TEX.sealCross, now, { x, y, life: 195, scale0: 0.34, scale1: 1.04, alpha0: 1, tint: 0xfff3be, rotation: angle + Math.PI / 4, spin: -0.22, depthOverride: popDepth + 0.2 });
-    this.spawn(TEX.star, now, { x, y, life: 220, scale0: 1.85, scale1: 0.42, alpha0: 1, tint: 0xffffff, rotation: angle, spin: 0.65, depthOverride: popDepth });
-    this.spawn(TEX.star, now, { x, y, life: 290, scale0: 2.35, scale1: 0.68, alpha0: 0.84, tint: 0xffc857, rotation: angle + Math.PI / 4, spin: -0.5, depthOverride: popDepth });
-    this.spawn(TEX.flash, now, { x, y, life: 165, scale0: 0.52, scale1: 1.95, alpha0: 0.92, tint: 0xffe8a6, depthOverride: popDepth });
-    this.spawn(TEX.ring, now, { x, y, life: 260, scale0: 0.25, scale1: 2.45, alpha0: 0.92, tint: 0xff6e4a, depthOverride: popDepth });
-    this.spawn(TEX.ring, now, { x, y: groundY, life: 320, scale0: 0.32, scale1: 2.6, alpha0: 0.82, tint: 0xffd25a, flat: 0.42, depthOffset: -1 });
-    for (let i = 0; i < 20; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const sp = 560 + Math.random() * 640;
-      this.spawn(TEX.streak, now, {
-        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.8,
-        life: 160 + Math.random() * 120, scale0: 0.92 + Math.random() * 0.55, scale1: 0.12,
-        alpha0: 0.96, tint: i % 3 === 0 ? 0xffffff : i % 2 === 0 ? 0xffd25a : 0xff5a4a,
-        drag: 4.4, align: true, depthOverride: popDepth,
+    this.triggerImpactShade(0x050914, isBreak ? 0.42 : 0.34, 36, 28);
+    this.spawn(TEX.slashInk, now, {
+      x, y, life: 185, scale0: 1.5, scale1: 0.35, alpha0: 0.86, tint: 0x070b14, rotation: angle, depthOverride: popDepth - 0.1,
+    });
+    this.iaidoCut(x, y, angle, 0x8ee8ff, now, {
+      lengthScale: isBreak ? 3.4 : 3.0, thickScale: isBreak ? 0.94 : 0.84, holdMs: 115, fadeMs: 80, depthOverride: popDepth,
+    });
+    if (isBreak) {
+      this.iaidoCut(x, y, angle + 0.11, 0xff5a76, now, {
+        lengthScale: 2.9, thickScale: 0.46, holdMs: 100, fadeMs: 75, depthOverride: popDepth + 0.05,
       });
     }
-    this.dust(x, groundY, 12, now, 95);
-    this.groundScar(x, groundY, angle - 0.36, 'slash', now, 1.15);
-    this.groundScar(x, groundY, angle + 0.44, 'slash', now, 0.95);
-    this.groundScar(x, groundY, angle, 'crater', now, 0.95);
+    // 베기 진행 축으로만 날카롭게 뻗는 바늘 스파크 8줄기
+    for (let i = 0; i < 8; i++) {
+      const back = i >= 6 ? Math.PI : 0;
+      const a = angle + back + (Math.random() - 0.5) * 0.34;
+      const sp = 520 + Math.random() * 480;
+      this.spawn(TEX.streak, now, {
+        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.8,
+        life: 130 + Math.random() * 75, scale0: 0.78 + Math.random() * 0.36, scale1: 0.08,
+        alpha0: 0.96, tint: i % 3 === 0 ? 0xffffff : isBreak && i === 1 ? 0xff7890 : 0x92e8ff,
+        drag: 5.0, align: true, depthOverride: popDepth + 0.15,
+      });
+    }
+    this.groundScar(x, groundY, angle, 'slash', now, isBreak ? 1.05 : 0.88);
   }
 
   /**
@@ -1154,13 +1175,13 @@ export class ImpactEffects {
           }
           this.thunderGraphic.strokePath();
         };
-        // 황금빛 외곽 전격 오라 → 밝은 번개 노랑 → 순백 핵심 전격
-        drawPoly(b.main, 26 * (1 - t * 0.35), 0xffae1f, 0.34 * fade);
-        drawPoly(b.main, 12 * (1 - t * 0.4), 0xffe85c, 0.84 * fade);
-        drawPoly(b.main, 4.4 * (1 - t * 0.45), 0xffffff, 0.98 * fade);
+        // 검붉은 혈홍 외곽 오라 → 선명한 진홍 코어 → 면도날 순백 중심선
+        drawPoly(b.main, 20 * (1 - t * 0.38), 0x8c0a22, 0.42 * fade);
+        drawPoly(b.main, 9.2 * (1 - t * 0.42), 0xff1e42, 0.88 * fade);
+        drawPoly(b.main, 3.2 * (1 - t * 0.48), 0xfff0f2, 0.96 * fade);
         for (const br of b.branches) {
-          drawPoly(br, 6 * (1 - t * 0.4), 0x7ee8ff, 0.55 * fade);
-          drawPoly(br, 2.2 * (1 - t * 0.45), 0xfff8c8, 0.92 * fade);
+          drawPoly(br, 5.0 * (1 - t * 0.42), 0x9c0e2a, 0.58 * fade);
+          drawPoly(br, 1.8 * (1 - t * 0.48), 0xff8098, 0.88 * fade);
         }
       }
     }
@@ -1198,58 +1219,42 @@ export class ImpactEffects {
     }
   }
 
-  /** 7단 뇌광 발도 직전 웅크림: 발밑과 칼집으로 금청 전격이 수렴한다. */
+  /** 7단 검붉은 발도 직전 웅크림: 칠흑·심홍 정적 속에서 칼집 한 점으로 검붉은 기운이 수렴한다. */
   thunderIaidoCharge(x: number, y: number, now: number): void {
     const topDepth = DEPTH_UI - 2.5;
     this.impactShadeElapsed = 0;
     this.impactShadeHold = 135;
-    this.impactShadeFade = 90;
-    this.impactShadeMax = 0.44;
-    this.impactShade.setFillStyle(0x050918, this.impactShadeMax).setVisible(true);
+    this.impactShadeFade = 80;
+    this.impactShadeMax = 0.48;
+    this.impactShade.setFillStyle(0x0b0206, this.impactShadeMax).setVisible(true);
 
-    // 칼집 높이로 수렴하는 황금·청백 뇌광 집중진 + 집중 고리
-    if (this.hasAtlasFrame(TEX.combatBursts, 'thunder-charge-seal')) {
-      this.spawn(TEX.combatBursts, now, {
-        frame: 'thunder-charge-seal', additive: true,
-        x, y: y - 46, life: 170, scale0: 0.92, scale1: 0.22, alpha0: 0.98,
-        rotation: Math.random() * Math.PI, spin: 4.4, depthOverride: topDepth + 0.1,
-      });
-      this.spawn(TEX.combatBursts, now, {
-        frame: 'thunder-ground-ring', additive: true,
-        x, y, life: 175, scale0: 0.84, scale1: 0.26, alpha0: 0.88,
-        flat: 0.38, depthOffset: -1,
-      });
-    }
+    // 칼집 높이로 깔끔하게 수축하는 진홍 집중 고리 1개 + 순백·진홍 십자 섬광
     this.spawn(TEX.ring, now, {
-      x, y: y - 48, life: 155, scale0: 1.9, scale1: 0.16, alpha0: 0.92,
-      tint: 0xffe45e, depthOverride: topDepth,
-    });
-    this.spawn(TEX.ring, now, {
-      x, y, life: 165, scale0: 1.5, scale1: 0.35, alpha0: 0.82,
-      tint: 0x8ceeff, flat: 0.36, depthOffset: -1,
+      x, y: y - 48, life: 150, scale0: 1.65, scale1: 0.14, alpha0: 0.9,
+      tint: 0xff264a, depthOverride: topDepth,
     });
     this.spawn(TEX.star, now, {
-      x, y: y - 48, life: 155, scale0: 0.25, scale1: 1.35, alpha0: 0.96,
-      tint: 0xffffff, spin: 4.5, depthOverride: topDepth,
+      x, y: y - 48, life: 150, scale0: 0.22, scale1: 1.25, alpha0: 0.96,
+      tint: 0xff9eb0, spin: 3.2, depthOverride: topDepth + 0.1,
     });
-    // 주변에서 치지직 튀는 금빛·청백 전기 불티
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2 + Math.random() * 0.4;
-      const r = 46 + Math.random() * 34;
-      const speed = 170 + Math.random() * 140;
+    // 칼집으로 빨려 드는 검붉은 잔광 바늘 6줄기
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + Math.random() * 0.35;
+      const r = 48 + Math.random() * 28;
+      const speed = 190 + Math.random() * 110;
       this.spawn(TEX.streak, now, {
-        x: x + Math.cos(a) * r, y: y - 44 + Math.sin(a) * r * 0.55,
-        vx: -Math.cos(a) * speed, vy: -Math.sin(a) * speed * 0.55,
-        life: 110 + Math.random() * 45, scale0: 0.55, scale1: 0.12, alpha0: 0.95,
-        tint: i % 3 === 0 ? 0x8ceeff : 0xffe86b, align: true, depthOverride: topDepth,
+        x: x + Math.cos(a) * r, y: y - 46 + Math.sin(a) * r * 0.52,
+        vx: -Math.cos(a) * speed, vy: -Math.sin(a) * speed * 0.52,
+        life: 110 + Math.random() * 35, scale0: 0.56, scale1: 0.08, alpha0: 0.92,
+        tint: i % 2 === 0 ? 0xff2e50 : 0x9c1028, align: true, depthOverride: topDepth,
       });
     }
-    this.dust(x, y, 6, now, 52);
   }
 
   /**
-   * 7단 뇌광 발도 돌파 순간:
-   * 어두운 뇌운 임팩트 프레임 위로 출발점에서 끝점까지 눈부신 지그재그 황금 번개와 청백 갈래 전격이 화면을 가른다.
+   * 7단 검붉은 발도 돌파 순간:
+   * 둥근 브러시/플래시 덩어리 없이 칠흑·심홍 암전 위로 검붉은 직선 검기와 날카로운 혈홍 아크가 공간을 가른다.
+   * (실제 체력 피해와 참격 파열은 납도 순간까지 아껴 둔다.)
    */
   thunderIaidoFlash(fromX: number, fromY: number, toX: number, toY: number, now: number): void {
     const topDepth = DEPTH_UI - 1.4;
@@ -1257,148 +1262,144 @@ export class ImpactEffects {
     const dist = Math.max(40, Math.hypot(dx, dy));
     const ux = dx / dist, uy = dy / dist;
     const px = -uy, py = ux;
+    const angle = Math.atan2(dy, dx);
+    const midX = (fromX + toX) * 0.5, midY = (fromY + toY) * 0.5 - 54;
 
-    // 짙은 뇌운 암전 임팩트 프레임(황금 번개가 눈부시게 대비된다)
+    // 짙은 칠흑·혈홍 암전 임팩트 프레임
     this.impactShadeElapsed = 0;
-    this.impactShadeHold = 88;
-    this.impactShadeFade = 165;
-    this.impactShadeMax = 0.68;
-    this.impactShade.setFillStyle(0x050816, this.impactShadeMax).setVisible(true);
-    this.screenFlash(0xfff1a8, 0.34, 145);
+    this.impactShadeHold = 78;
+    this.impactShadeFade = 135;
+    this.impactShadeMax = 0.58;
+    this.impactShade.setFillStyle(0x090205, this.impactShadeMax).setVisible(true);
+    this.screenFlash(0xff1e42, 0.16, 95);
 
-    // 출발점 지면 폭발(크레이터 + 흙먼지 + 뇌광 지면 고리 + 황금 충격파 고리)
-    this.groundScar(fromX, fromY, 0, 'crater', now, 1.15);
-    this.dust(fromX, fromY, 16, now, 118);
-    if (this.hasAtlasFrame(TEX.combatBursts, 'thunder-ground-ring')) {
-      this.spawn(TEX.combatBursts, now, {
-        frame: 'thunder-ground-ring', additive: true,
-        x: fromX, y: fromY, life: 340, scale0: 0.28, scale1: 1.32, alpha0: 0.96,
-        flat: 0.38, depthOffset: -1,
-      });
-      const midX = (fromX + toX) * 0.5, midY = (fromY + toY) * 0.5 - 56;
-      const slashAng = Math.atan2(dy, dx);
-      this.spawn(TEX.combatBursts, now, {
-        frame: 'parry-ink-ring', additive: false,
-        x: midX, y: midY, life: 250, scale0: 0.45, scale1: 1.35, alpha0: 0.72,
-        rotation: slashAng, spin: 0.9, depthOverride: topDepth - 0.1,
-      });
-      this.spawn(TEX.combatBursts, now, {
-        frame: 'thunder-slash-burst', additive: true,
-        x: midX, y: midY, life: 290, scale0: 0.48, scale1: 1.38, alpha0: 1,
-        rotation: slashAng, spin: 0.35, depthOverride: topDepth + 0.15,
-      });
-    }
+    // 출발점 바닥 검흔 + 얇은 진홍 지면 충격 고리 1개
+    this.groundScar(fromX, fromY, angle, 'slash', now, 1.1);
     this.spawn(TEX.ring, now, {
-      x: fromX, y: fromY, life: 320, scale0: 0.3, scale1: 3.2, alpha0: 0.92,
-      tint: 0xffe25e, flat: 0.38, depthOffset: -1,
-    });
-    this.spawn(TEX.flash, now, {
-      x: fromX, y: fromY - 56, life: 220, scale0: 2.3, scale1: 0.4, alpha0: 1,
-      tint: 0xfff4b0, depthOverride: topDepth,
+      x: fromX, y: fromY, life: 250, scale0: 0.25, scale1: 2.35, alpha0: 0.85,
+      tint: 0xd91438, flat: 0.38, depthOffset: -1,
     });
 
-    // 지그재그 메인 번개 볼트 + 4갈래 청백/황금 분기 전격
-    const steps = Math.max(8, Math.min(18, Math.round(dist / 28)));
+    // 경로 전체를 가르는 먹빛 칼자국 + 검붉은 직선 주 검선
+    const lenScale = Math.max(2.0, Math.min(4.4, dist / 120));
+    this.spawn(TEX.slashInk, now, {
+      x: midX, y: midY, life: 260, scale0: lenScale * 0.78, scale1: lenScale * 0.56, alpha0: 0.88,
+      tint: 0x0b0205, rotation: angle, depthOverride: topDepth - 0.2,
+    });
+    this.iaidoCut(midX, midY, angle, 0xd91438, now, {
+      lengthScale: lenScale, thickScale: 1.02, holdMs: 145, fadeMs: 115, depthOverride: topDepth - 0.05,
+    });
+
+    // 경로를 따라 예리하게 찢어지는 검붉은 검기 메인 아크 + 3갈래 날카로운 잔선
+    const steps = Math.max(7, Math.min(14, Math.round(dist / 34)));
     const main: Array<{ x: number; y: number }> = [];
     for (let i = 0; i <= steps; i++) {
       const f = i / steps;
       const env = Math.sin(f * Math.PI);
-      const zig = i === 0 || i === steps ? 0 : ((i % 2 === 0 ? 1 : -1) * (10 + Math.random() * 14) + (Math.random() - 0.5) * 8) * env;
+      const zig = i === 0 || i === steps ? 0 : ((i % 2 === 0 ? 1 : -1) * (6 + Math.random() * 8)) * env;
       main.push({
         x: fromX + dx * f + px * zig,
-        y: (fromY - 58) + dy * f + py * zig,
+        y: (fromY - 54) + dy * f + py * zig,
       });
     }
     const branches: Array<Array<{ x: number; y: number }>> = [];
-    for (let b = 0; b < 5; b++) {
-      const idx = Math.max(1, Math.min(steps - 1, Math.floor(((b + 0.7) / 5.5) * steps)));
+    for (let b = 0; b < 3; b++) {
+      const idx = Math.max(1, Math.min(steps - 1, Math.floor(((b + 0.8) / 3.6) * steps)));
       const anchor = main[idx];
       const side = b % 2 === 0 ? 1 : -1;
-      const branchLen = 58 + Math.random() * 64;
+      const branchLen = 46 + Math.random() * 44;
       const bPts = [anchor];
-      for (let k = 1; k <= 3; k++) {
-        const bf = k / 3;
+      for (let k = 1; k <= 2; k++) {
+        const bf = k / 2;
         bPts.push({
-          x: anchor.x + ux * branchLen * bf * 0.65 + px * side * branchLen * bf * 0.72 + (Math.random() - 0.5) * 18,
-          y: anchor.y + uy * branchLen * bf * 0.65 + py * side * branchLen * bf * 0.72 + (Math.random() - 0.5) * 18,
+          x: anchor.x + ux * branchLen * bf * 0.78 + px * side * branchLen * bf * 0.52,
+          y: anchor.y + uy * branchLen * bf * 0.78 + py * side * branchLen * bf * 0.52,
         });
       }
       branches.push(bPts);
     }
-    this.thunderBolts.push({ born: now, life: 390, main, branches });
+    this.thunderBolts.push({ born: now, life: 310, main, branches });
 
-    // 경로 전체에 터지는 고속 전기 스파크 + 황금빛 속도선
-    const sparkCount = 28;
-    for (let i = 0; i < sparkCount; i++) {
+    // 돌파 방향으로만 날카롭게 흐르는 검붉은·순백 바늘 스파크 12줄기
+    for (let i = 0; i < 12; i++) {
       const f = Math.random();
-      const sx = fromX + dx * f + (Math.random() - 0.5) * 28;
-      const sy = (fromY - 56) + dy * f + (Math.random() - 0.5) * 28;
-      const spread = Math.atan2(uy, ux) + (Math.random() - 0.5) * 1.4;
-      const sp = 280 + Math.random() * 520;
+      const sx = fromX + dx * f + px * (Math.random() - 0.5) * 18;
+      const sy = (fromY - 54) + dy * f + py * (Math.random() - 0.5) * 18;
+      const spread = angle + (Math.random() - 0.5) * 0.36;
+      const sp = 360 + Math.random() * 440;
       this.spawn(TEX.streak, now, {
-        x: sx, y: sy, vx: Math.cos(spread) * sp, vy: Math.sin(spread) * sp, drag: 6,
-        life: 160 + Math.random() * 140, scale0: 0.75 + Math.random() * 0.55, scale1: 0.1, alpha0: 1,
-        tint: i % 3 === 0 ? 0x8ceeff : i % 3 === 1 ? 0xffffff : 0xffe45e, align: true, depthOverride: topDepth,
+        x: sx, y: sy, vx: Math.cos(spread) * sp, vy: Math.sin(spread) * sp, drag: 5.8,
+        life: 145 + Math.random() * 95, scale0: 0.72 + Math.random() * 0.42, scale1: 0.08, alpha0: 0.96,
+        tint: i % 4 === 0 ? 0xfff0f4 : i % 2 === 0 ? 0xff2848 : 0x8f0d28, align: true, depthOverride: topDepth + 0.1,
       });
     }
-    // 끝점 착지 섬광 & 바닥 흙먼지
-    this.dust(toX, toY, 10, now, 76);
+  }
+
+  /** 7단 발도 납도('찰칵!') 순간: 시온의 칼집에서 번쩍이는 순백·진홍 십자 섬광 */
+  iaidoSheathGlint(x: number, y: number, now: number): void {
+    const topDepth = DEPTH_UI - 1.1;
+    const gx = x, gy = y - 48;
+    this.spawn(TEX.slash, now, {
+      x: gx, y: gy, life: 170, scale0: 1.45, scale1: 0.12, alpha0: 1,
+      tint: 0xff3b5c, rotation: 0, depthOverride: topDepth,
+    });
     this.spawn(TEX.star, now, {
-      x: toX, y: toY - 52, life: 260, scale0: 1.5, scale1: 0.25, alpha0: 0.96,
-      tint: 0xfff6b8, spin: 2.2, depthOverride: topDepth,
+      x: gx, y: gy, life: 185, scale0: 1.45, scale1: 0.18, alpha0: 1,
+      tint: 0xffffff, rotation: 0, depthOverride: topDepth + 0.1,
+    });
+    this.spawn(TEX.ring, now, {
+      x: gx, y: gy, life: 200, scale0: 0.18, scale1: 1.65, alpha0: 0.88,
+      tint: 0xff2e50, depthOverride: topDepth - 0.05,
     });
   }
 
-  /** 뇌광 발도 0.165초 지연 낙뢰 십자 참격: 하늘에서 내리꽂히는 벼락 + 황금 십자 베기! */
+  /**
+   * 7단 검붉은 발도 납도 참격 파열 (수직 낙뢰 없음):
+   * 칼집에 칼을 꽂아 넣는('찰칵!') 순간, 베임선이 그어져 있던 적 몸에서 검붉은 참격이 일괄 파열한다.
+   */
   thunderSeverBurst(x: number, y: number, angle: number, now: number, groundY: number): void {
-    const topDepth = DEPTH_UI - 1.3;
-    // 하늘에서 적 몸으로 내리꽂히는 벼락 줄기
-    const skyY = y - 280;
-    const bolt: Array<{ x: number; y: number }> = [];
-    for (let i = 0; i <= 7; i++) {
-      const f = i / 7;
-      const zig = i === 0 || i === 7 ? 0 : (i % 2 === 0 ? 1 : -1) * (10 + Math.random() * 14);
-      bolt.push({ x: x + zig, y: skyY + (groundY - skyY) * f });
-    }
-    this.thunderBolts.push({ born: now, life: 300, main: bolt, branches: [] });
+    const topDepth = DEPTH_UI - 1.2;
+    this.impactShadeElapsed = 0;
+    this.impactShadeHold = 58;
+    this.impactShadeFade = 92;
+    this.impactShadeMax = 0.62;
+    this.impactShade.setFillStyle(0x0b0205, this.impactShadeMax).setVisible(true);
+    this.screenFlash(0xff264a, 0.2, 110);
 
-    for (const offset of [-0.52, 0.52]) {
-      const cut = this.iaidoCuts[this.nextIaido];
-      this.nextIaido = (this.nextIaido + 1) % MAX_IAIDO_CUTS;
-      cut.born = now;
-      cut.holdMs = 135;
-      cut.fadeMs = 120;
-      cut.lengthScale = 3.6;
-      cut.thickScale = 1.75;
-      cut.glow.setPosition(x, y).setRotation(angle + offset).setTint(0xffd23f).setDepth(topDepth).setVisible(true);
-      cut.core.setPosition(x, y).setRotation(angle + offset).setTint(0xffffff).setDepth(topDepth + 0.1).setVisible(true);
-    }
-    if (this.hasAtlasFrame(TEX.combatBursts, 'thunder-slash-burst')) {
-      this.spawn(TEX.combatBursts, now, {
-        frame: 'parry-ink-ring', additive: false,
-        x, y, life: 260, scale0: 0.42, scale1: 1.28, alpha0: 0.82,
-        rotation: angle, spin: -0.9, depthOverride: topDepth - 0.1,
+    // 먹빛 칼자국 + 강렬한 검붉은 주 참격선 + 좁은 각도 교차 참격선 (둥근 플래시·수직 낙뢰 제거)
+    for (const [offset, color, len, thick] of [
+      [0, 0xff1e42, 4.0, 1.32],
+      [0.34, 0x9e0f28, 3.2, 0.92],
+    ] as const) {
+      this.spawn(TEX.slashInk, now, {
+        x, y, life: 240, scale0: 1.85, scale1: 0.42, alpha0: 0.92,
+        tint: 0x0a0205, rotation: angle + offset, depthOverride: topDepth - 0.1,
       });
-      this.spawn(TEX.combatBursts, now, {
-        frame: 'thunder-slash-burst', additive: true,
-        x, y, life: 280, scale0: 0.52, scale1: 1.44, alpha0: 1,
-        rotation: angle, spin: 0.45, depthOverride: topDepth + 0.15,
-      });
-      this.spawn(TEX.combatBursts, now, {
-        frame: 'thunder-ground-ring', additive: true,
-        x, y: groundY, life: 340, scale0: 0.3, scale1: 1.22, alpha0: 0.94,
-        flat: 0.38, depthOffset: -1,
+      this.iaidoCut(x, y, angle + offset, color, now, {
+        lengthScale: len, thickScale: thick, holdMs: 145, fadeMs: 115, depthOverride: topDepth,
       });
     }
-    this.spawn(TEX.flash, now, {
-      x, y, life: 220, scale0: 2.0, scale1: 0.35, alpha0: 1, tint: 0xfff5b0, depthOverride: topDepth,
+    this.spawn(TEX.star, now, {
+      x, y, life: 195, scale0: 1.6, scale1: 0.22, alpha0: 0.98,
+      tint: 0xffd0da, rotation: angle, depthOverride: topDepth + 0.15,
     });
     this.spawn(TEX.ring, now, {
-      x, y: groundY, life: 320, scale0: 0.28, scale1: 2.8, alpha0: 0.92,
-      tint: 0xffe052, flat: 0.38, depthOffset: -1,
+      x, y: groundY, life: 280, scale0: 0.26, scale1: 2.55, alpha0: 0.9,
+      tint: 0xff2448, flat: 0.38, depthOffset: -1,
     });
-    this.dust(x, groundY, 10, now, 92);
-    this.groundScar(x, groundY, angle, 'slash', now, 1.3);
+    // 베기 축 양끝으로 날카롭게 찢어지는 검붉은·순백 바늘 스파크 12줄기
+    for (let i = 0; i < 12; i++) {
+      const side = i % 2 === 0 ? 0 : Math.PI;
+      const a = angle + side + (Math.random() - 0.5) * 0.52;
+      const sp = 520 + Math.random() * 540;
+      this.spawn(TEX.streak, now, {
+        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.82,
+        life: 165 + Math.random() * 95, scale0: 0.85 + Math.random() * 0.45, scale1: 0.08,
+        alpha0: 0.98, tint: i % 4 === 0 ? 0xffffff : i % 2 === 0 ? 0xff2848 : 0x8c0c24,
+        drag: 4.8, align: true, depthOverride: topDepth + 0.12,
+      });
+    }
+    this.groundScar(x, groundY, angle, 'slash', now, 1.25);
   }
 
   /**

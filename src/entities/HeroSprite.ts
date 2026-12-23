@@ -171,8 +171,8 @@ export class HeroSprite extends Phaser.GameObjects.Container {
   private hurtRecoilDuration: number = HERO_HURT_FEEL.recoilMs;
   private hurtRecoilDirX = 1;
   private hurtRecoilHeavy = false;
-  /** 7단 뇌광 발도 전용 자세: 웅크림(crouch) → 돌파 잔심(follow) */
-  private iaidoStance: 'none' | 'crouch' | 'follow' = 'none';
+  /** 7단 발도 전용 자세: 웅크림(crouch) → 돌파 잔심(follow) → 납도(sheath) */
+  private iaidoStance: 'none' | 'crouch' | 'follow' | 'sheath' = 'none';
   private lastPartOrder = -1;
 
   constructor(scene: Phaser.Scene) {
@@ -323,8 +323,8 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     this.applyFrame();
   }
 
-  /** 7단 뇌광 발도 전용 웅크린 발도 자세 / 돌파 잔심 자세 전환. */
-  setIaidoStance(mode: 'none' | 'crouch' | 'follow', facing?: AttackFacing): void {
+  /** 7단 발도 전용 웅크림 / 돌파 잔심 / 납도 자세 전환. */
+  setIaidoStance(mode: 'none' | 'crouch' | 'follow' | 'sheath', facing?: AttackFacing): void {
     if (facing) {
       this.attackFacing = facing;
       this.facing = facing;
@@ -468,10 +468,11 @@ export class HeroSprite extends Phaser.GameObjects.Container {
         ? (guardDir === 'down' ? 'guard-charge-front' : guardDir === 'up' ? 'guard-charge-back' : 'guard-charge-side')
         : (guardDir === 'down' ? 'guard-baked-front' : guardDir === 'up' ? 'guard-baked-back' : 'guard-baked-side');
     const iaidoDir = cardinalPoseFacing(this.attackFacing);
+    const iaidoPoseKey = this.iaidoStance === 'sheath' ? 'crouch' : this.iaidoStance;
     const iaidoFrameName = iaido
-      ? (iaidoDir === 'down' ? `iaido-front-${this.iaidoStance}`
-        : iaidoDir === 'up' ? `iaido-back-${this.iaidoStance}`
-        : `iaido-side-${this.iaidoStance}`)
+      ? (iaidoDir === 'down' ? `iaido-front-${iaidoPoseKey}`
+        : iaidoDir === 'up' ? `iaido-back-${iaidoPoseKey}`
+        : `iaido-side-${iaidoPoseKey}`)
       : undefined;
     const frame = FRAMES.get(iaidoFrameName
       ?? (this.guarding ? guardPoseName
@@ -486,12 +487,21 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     if (iaido) {
       const side = iaidoDir === 'left' ? -1 : iaidoDir === 'right' ? 1 : 0;
       if (this.iaidoStance === 'crouch') {
-        // 7단 뇌광 발도 전용 웅크림 포즈: 전용 원화 비율을 해치지 않는 선에서 전방 응축 기울기만 더한다.
+        // 7단 발도 준비 웅크림 포즈: 전용 원화 비율을 해치지 않는 선에서 전방 응축 기울기만 더한다.
         bodyAngle = side * 0.055;
         scaleX = 1.03;
         scaleY = 0.96;
         offsetX = -side * 3;
         offsetY = 3;
+        this.weaponAlpha = 1;
+        this.attackSwordAngle = 0;
+      } else if (this.iaidoStance === 'sheath') {
+        // 납도('찰칵!') 포즈: 칼을 칼집에 꽂아 넣으며 중심을 정갈하게 세워 여운을 준다.
+        bodyAngle = -side * 0.02;
+        scaleX = 1;
+        scaleY = 1.01;
+        offsetX = -side * 2;
+        offsetY = 0;
         this.weaponAlpha = 1;
         this.attackSwordAngle = 0;
       } else {

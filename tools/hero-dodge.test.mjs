@@ -84,4 +84,7 @@ test('마을에서 싸우지 않을 때만 짧은 대기, 그 밖에는 민첩�
   assert.equal(dodge.readyAt, 4000);
   dodge.refund(1500, 1000);
   assert.equal(dodge.readyAt, 3000, '정밀 패링 1회 시 회피 대기가 1초 줄어든다');
+  dodge.resetCooldown(1600);
+  assert.equal(dodge.ready(1600), true, '차지 패링 성공 시 회피 대기가 즉시 초기화된다');
+  assert.equal(dodge.readyAt, 1600);
 });
