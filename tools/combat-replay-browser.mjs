@@ -6,14 +6,18 @@
 // 구조만 옮기는 커밋은 지문을 바꾸지 않는다. 일부러 전투를 바꿨다면 UPDATE_SNAPSHOT=1로 다시 떠서 차이를 함께 커밋한다.
 //   CHROMIUM_PATH=/opt/pw-browsers/chromium node --test tools/combat-replay-browser.mjs
 //   UPDATE_SNAPSHOT=1 CHROMIUM_PATH=... node --test tools/combat-replay-browser.mjs
+// REPLAY_DETAIL=파일: 자세한 지문. 효과·HUD·소리·카메라 호출의 차례와 값까지 모두 적어 그 파일과 비교한다. 연출 코드를 옮길 때만
+// 쓰고 커밋하지 않는다: 옮기기 전 코드에서 UPDATE_SNAPSHOT=1로 파일을 뜨고, 옮긴 뒤 같은 파일과 비교한다(docs/refactor-plan.md 9장).
 import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
 import { after, before, test } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import { BrowserHarness } from './browser-harness.mjs';
 import { QUESTS, continueMainQuest, serializeQuests } from '../src/story/quests.ts';
 import { serializeSave } from '../src/entities/saveData.ts';
 
-const SNAPSHOT = new URL('./combat-replay.snapshot.json', import.meta.url);
+const DETAIL = process.env.REPLAY_DETAIL;
+const SNAPSHOT = DETAIL ? pathToFileURL(DETAIL) : new URL('./combat-replay.snapshot.json', import.meta.url);
 const UPDATE = process.env.UPDATE_SNAPSHOT === '1';
 
 // ---------------------------------------------------------------- 페이지보다 먼저 도는 스크립트
@@ -99,15 +103,43 @@ async function replay(spec, setup, policy) {
   // 소리 호출로 전투에서 일어난 일을 본다(소리는 꺼져 있어도 호출은 된다).
   const audio = s.combatAudio;
   const counts = {};
+  let glint;
   for (const name of ['playParry', 'playSwing', 'playHit', 'playShellBlock', 'playChainBreak', 'playChargeReady',
     'playUnboundRelease', 'playUnboundCounter', 'playOrbAbsorb', 'playGlint', 'playEnemySwing']) {
     const original = audio[name].bind(audio);
     audio[name] = (...args) => {
       const short = name.slice(4);
+      if (name === 'playGlint') glint = { kind: args[0], at: s.now };
       counts[short] = (counts[short] ?? 0) + 1;
       say(short + (args.length ? ' ' + args.map(a => typeof a === 'number' ? Math.round(a * 100) / 100 : String(a)).join(',') : ''));
       return original(...args);
     };
+  }
+
+  if (spec.detail) {
+    // 연출까지 비교한다: 보이고 들리는 것을 맡은 객체의 메서드 호출을 차례대로 적는다(그 객체 안에서 부르는 것 포함).
+    const brief = (a) => typeof a === 'number' ? Math.round(a * 100) / 100
+      : a === null || typeof a !== 'object' ? (typeof a === 'function' ? 'fn' : String(a))
+      : Array.isArray(a) ? '[' + a.map(brief).join(' ') + ']'
+      : Object.getPrototypeOf(a) === Object.prototype ? '{' + Object.entries(a).map(([k, v]) => k + ':' + brief(v)).join(' ') + '}'
+      : a.constructor?.name ?? 'obj';
+    // HUD가 실제 시간 타이머로 미루는 그리기(queue·render·playCallout …)와 프레임마다 도는 내부 계산은 뺀다.
+    const skip = /^(constructor|update|layout|destroy|get|is|has|draw|queue|render|position|place|ensure|ready|sync|step|advance|playCallout|slowMotionScale|setSlowMotion|dismissHint|\w+Of$)/;
+    const watch = (label, object, only) => {
+      if (!object) return;
+      const names = new Set(only);
+      if (!only) for (let o = object; o && o !== Object.prototype; o = Object.getPrototypeOf(o)) {
+        for (const [k, d] of Object.entries(Object.getOwnPropertyDescriptors(o))) if (typeof d.value === 'function' && !skip.test(k)) names.add(k);
+      }
+      for (const name of names) {
+        const original = object[name];
+        object[name] = function (...args) { say('~' + label + '.' + name + ' ' + args.map(brief).join(',')); return original.apply(this, args); };
+      }
+    };
+    watch('impacts', s.impacts); watch('effects', s.effects); watch('hud', s.hud); watch('popup', s.progressEffects);
+    watch('damage', s.damageNumbers); watch('audio', audio); watch('time', s.timeFeel); watch('camera', s.cameras.main, ['shake', 'flash']);
+    watch('flash', s.flashButton, ['setLabel', 'setHighlight', 'setEnabled']);
+    for (const name of ['clear', 'arc', 'lineBetween', 'strokeCircle', 'fillCircle', 'lineStyle', 'setDepth', 'setVisible']) watch('shield', s.shield, [name]);
   }
 
   const ids = new Map();
@@ -163,7 +195,7 @@ async function replay(spec, setup, policy) {
     return dx * shot.dx + dy * shot.dy > 0 ? Math.hypot(dx, dy) : Infinity;
   };
   const memo = {};
-  const api = { s, p, say, alive, dist, nearest, stick, toward, press, strikeIn, shotIn, memo, get frame() { return frame; } };
+  const api = { s, p, say, alive, dist, nearest, stick, toward, press, strikeIn, shotIn, memo, get frame() { return frame; }, get glint() { return glint; } };
 
   setup(api);
   for (const e of s.enemies) idOf(e);
@@ -186,6 +218,10 @@ async function replay(spec, setup, policy) {
       if (state !== was.state) say(id + ' ' + state);
       if (hp !== was.hp) say(id + ' hp ' + hp);
       seen.set(e, { state, hp });
+    }
+    if (spec.detail && frame % 5 === 0) {
+      const cam = s.cameras.main, r = (v) => Math.round(v * 1000) / 1000;
+      say('~at ' + [p.x, p.y, p.knockback.x, p.knockback.y, p.invulnerableUntil, cam.zoom, cam.followOffset.x, cam.followOffset.y].map(r).join(','));
     }
   };
   observe();
@@ -244,6 +280,18 @@ function fighter(api, options = {}) {
   if (dist(e) > (options.reach ?? 115)) { if (!options.stand) toward(e); }
   // 공명을 볼 때는 구슬이 다 찰 때까지 막기만 하다가, 공명을 켠 뒤에 벤다.
   else if (!busy && !options.noAttack && api.frame % 6 === 0 && !(options.resonance && !memo.resonated)) press('attack');
+}
+
+/** 큰 적 곁에 붙어 맞아 가며 싸우는 손: 번갈아 막고, 회피하고, 그냥 맞는다. 쓰러지지 않게 체력을 채운다. */
+function sturdy(api, midBoss) {
+  const { s, p, memo } = api, boss = s.enemies.find(e => e.midBoss === midBoss);
+  if (p.hp < p.maxHp * 0.6) { p.hp = p.maxHp; api.say('setup heal'); }
+  if (!boss) return;
+  // 처음 1000프레임 뒤에는 체력을 절반 아래로 낮춰 2페이즈 기술까지 보게 한다.
+  memo.from ??= api.frame;
+  if (!memo.half && api.frame - memo.from > 1000) { memo.half = true; boss.character.hp = Math.min(boss.character.hp, Math.ceil(boss.character.maxHp * 0.45)); }
+  const mode = Math.floor((api.frame - memo.from) / 200) % 3;
+  fighter(api, { aggressive: true, parryAt: mode === 2 ? -1 : 80, dodge: () => mode === 1 });
 }
 
 // ---------------------------------------------------------------- 판 차리기
@@ -328,6 +376,67 @@ const SCENARIOS = [
   ['흡수 3단계·원소와 공명', 'south-field', '&monsters=corrosion-tracker', storage(trained, 14), 2400,
     api => keepOnly(api, 'corrosion-tracker', [[220, 0], [-240, 40], [0, 200]]),
     api => fighter(api, { resonance: true })],
+  ['관통 일섬: 자유 해방, 껍질, 기절 처형', 'east-pass', '&monsters=frost-beetle', storage(mainsThrough('farewell'), 14), 900,
+    api => keepOnly(api, 'frost-beetle', [[190, 0], [260, 30], [-300, 0]]),
+    api => {
+      // 담은 단수를 바꿔 가며 전용 버튼을 누른다. 마지막은 적을 기절시켜 놓고 친다.
+      const at = { 20: 2, 200: 4, 400: 6, 600: 5 }[api.frame];
+      const e = api.nearest();
+      if (at && e) {
+        api.s.absorb = { tier: at, element: 'force', charged: false };
+        api.toward(e);
+        api.press('flash');
+      } else fighter(api, { noAttack: true, parryAt: 80 });
+    }],
+  ['뇌광 발도: 처형, 자유 해방, 맞아서 끊김', 'village-north', '', storage(mainAt('village-raid', 4, 6), 16), 1500,
+    api => { api.p.hp = api.p.maxHp; },
+    api => {
+      const { s, p, memo, press, toward, dist } = api, boss = s.boss;
+      if (!boss) return;
+      // 발도 한 번에 쓰러지지 않게 체력을 크게 늘린다.
+      if (memo.from === undefined) { memo.from = api.frame; boss.character.setMaxHp(boss.character.maxHp * 12, true); }
+      if (p.hp < p.maxHp * 0.5) p.hp = p.maxHp;
+      const at = api.frame - memo.from;
+      const ready = !memo.busy || at > memo.busy + 150;
+      // 기절시킨 보스에게 발도, 기절시키지 않은 보스에게 발도, 기절시킨 보스에게 일섬을 차례로 친다.
+      if (at > 60 && ready && dist(boss) < 260 && (memo.uses ?? 0) < 6) {
+        memo.uses = (memo.uses ?? 0) + 1;
+        memo.busy = at;
+        const use = memo.uses % 3;
+        if (use !== 2) boss.applyStaggerAmount(s.now, 99);
+        s.absorb = use === 0 ? { tier: 3, element: 'corrosion', charged: false } : { tier: 7, element: use === 1 ? 'frost' : 'mist', charged: true };
+        toward(boss);
+        press('flash');
+      } else if (dist(boss) > 160) toward(boss);
+    }],
+  ['하겔의 서리 창 막기', 'blizzard-pass', '', { ...storage(mainAt('frost-cart', 7), 26), 'untitled-rpg.guide': JSON.stringify([...JSON.parse(guide), 'hagel-trial', 'charge-parry']) }, 2600,
+    api => { api.p.hp = api.p.maxHp; api.p.placeAt(2700, 1390); },
+    api => {
+      const { s, p, memo } = api, hagel = s.enemies.find(e => e.kind === 'hagel');
+      if (p.hp < p.maxHp * 0.5) p.hp = p.maxHp;
+      if (!hagel || s.dialogue.isOpen) return;
+      // 하겔과 수레 사이에 서서, 예고 안광을 보고 막는다: 금빛은 짧게(누르는 때를 조금씩 바꾼다), 진홍은 길게 눌렀다 뗀다.
+      const c = hagel.character, gap = Math.hypot(c.x - p.x, c.y - p.y);
+      if (api.glint && api.glint !== memo.glint) {
+        memo.glint = api.glint;
+        memo.turn = (memo.turn ?? 0) + 1;
+        const arrive = api.glint.at + (api.glint.kind === 'charge' ? 1250 + Math.max(0, gap - 90) : 440 + gap / 0.9);
+        memo.pressAt = api.glint.kind === 'parry' ? arrive - [60, 250, 150, 300][memo.turn % 4] : undefined;
+        memo.releaseAt = api.glint.kind === 'charge' ? arrive - 190 : undefined;
+        if (memo.releaseAt) { api.toward(hagel); api.press('block'); s.blockButton.isDown = true; }
+      }
+      if (memo.releaseAt && s.now >= memo.releaseAt) { memo.releaseAt = undefined; s.blockButton.isDown = false; }
+      if (memo.pressAt && s.now >= memo.pressAt) { memo.pressAt = undefined; api.toward(hagel); api.press('block'); return; }
+      const spot = { x: c.x + (3020 - c.x) * 0.45, y: c.y + (1330 - c.y) * 0.45 };
+      if (!memo.releaseAt && Math.hypot(spot.x - p.x, spot.y - p.y) > 24) api.stick(spot.x - p.x, spot.y - p.y);
+      else api.toward(hagel);
+    }],
+  ['정원지기의 채찍과 바닥 공격', 'pond-village', '', storage(mainAt('undying-garden', 11), 24), 3000,
+    api => { api.p.hp = api.p.maxHp; api.p.placeAt(1700, 1280); },
+    api => sturdy(api, 'undying-gardener')],
+  ['서리갈기 곰과 브람', 'frost-ridge-road', '', storage(mainAt('refugee-column', 6), 26), 2600,
+    api => { api.p.hp = api.p.maxHp; api.p.placeAt(2500, 1420); },
+    api => sturdy(api, 'frost-mane')],
 ];
 
 // ---------------------------------------------------------------- 실행
@@ -362,8 +471,8 @@ function firstDifference(got, want) {
 for (const [name, map, query, save, frames, setup, policy] of SCENARIOS) {
   test(`전투 재생: ${name}`, { timeout: 300000 }, async () => {
     await harness.open(map, save, query);
-    const expression = `(${replay})(${JSON.stringify({ seed: 7, frames })}, ${setup}, (api) => (${policy})(api))`;
-    const got = await harness.evaluate(`(() => { const fighter = ${fighter}; const keepOnly = ${keepOnly}; return ${expression}; })()`, 240000);
+    const expression = `(${replay})(${JSON.stringify({ seed: 7, frames, detail: !!DETAIL })}, ${setup}, (api) => (${policy})(api))`;
+    const got = await harness.evaluate(`(() => { const fighter = ${fighter}; const sturdy = ${sturdy}; const keepOnly = ${keepOnly}; return ${expression}; })()`, 240000);
     const errors = harness.takePageErrors();
     results[name] = { ...got, errors };
     assert.deepEqual(errors, [], `${name}: 페이지 오류`);

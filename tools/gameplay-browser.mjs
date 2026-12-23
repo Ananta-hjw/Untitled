@@ -108,7 +108,7 @@ async function load(map = 'south-field', { guide = false } = {}) {
   }
   await evaluate('window.__game.loop.sleep()');
   if (!guide) await evaluate(`(() => { const all = ${JSON.stringify(ALL_GUIDES)};
-    __saves.setItem('untitled-rpg.guide', JSON.stringify(all)); window.__game.scene.getScene('game').seenLessons = new Set(all); return true; })()`);
+    __saves.setItem('untitled-rpg.guide', JSON.stringify(all)); window.__game.scene.getScene('game').combatGuide.reload(); return true; })()`);
   // 장 카드도 모두 본 것으로 적는다: 테스트 안에서 장을 마쳐도 카드가 게임을 멈추지 않게.
   await evaluate(`(() => { __saves.setItem('untitled-rpg.chapter-cards', JSON.stringify({ seen: ${JSON.stringify(CHAPTER_CARD_IDS)} }));
     window.__game.scene.getScene('game').transitions.reloadChapterCards(); return true; })()`);
@@ -430,8 +430,8 @@ test('터치·키보드의 짧은 공격과 콤보 예약을 처리하고 누르
   const results = await evaluate(`(() => {
     const s = window.__game.scene.getScene('game'), p = s.player, results = [];
     s.enemies = []; s.joystick.vector.set(0, 0);
-    let attacks = 0; const start = s.startAttack;
-    s.startAttack = (...args) => { attacks++; start.apply(s, args); };
+    let attacks = 0; const blade = s.hero.blade, start = blade.start;
+    blade.start = (...args) => { attacks++; start.apply(blade, args); };
     const pointer = { id: 77, x: s.attackButton.image.x, y: s.attackButton.image.y };
     for (const source of ['touch', 'keyboard']) {
       const key = s.attackKeys[0];
@@ -1155,7 +1155,7 @@ test('근거리 회전 베기와 좌우 2타는 프레임 경계·변동·느린
     const enemies = [s.enemies.find(e => e.kind === 'slime'), s.enemies.find(e => e.kind === 'waterdrop-mushroom')];
     s.joystick.vector.set(0, 0);
     // Keep the actual attack/lunge/lane/body collision path; omit visual allocation and knockback between samples.
-    s.showDamage = () => {}; s.impacts.impact = () => {}; s.resolveEnemyHit = () => {};
+    s.feedback.damage = () => {}; s.impacts.impact = () => {}; s.resolveEnemyHit = () => {};
     s.effects.beginAttack = () => ({}); s.effects.drawAttack = () => {};
     const patterns = [
       ...[20, 30, 50, 1000 / 17.5, 60, 1000 / 15, 75, 100, 120, 200, 240, 1000]
@@ -1208,7 +1208,7 @@ test('실제 느린 화면과 정상 속도의 장면 갱신에서도 70px 위 �
   const runs = await evaluate(`(() => {
     const s = window.__game.scene.getScene('game'), p = s.player, e = s.enemies.find(e => e.kind === 'slime'), runs = [];
     s.enemies = [e]; s.joystick.vector.set(0, 0); e.update = () => {}; e.interrupt = () => {};
-    s.showDamage = () => {}; s.impacts.impact = () => {}; s.resolveEnemyHit = () => {};
+    s.feedback.damage = () => {}; s.impacts.impact = () => {}; s.resolveEnemyHit = () => {};
     for (const slow of [false, true]) for (const [facing, dx, dy, stage, distance] of [
       ['up-right', Math.SQRT1_2, -Math.SQRT1_2, 2, 70],
       ['up-left', -Math.SQRT1_2, -Math.SQRT1_2, 2, 70],
@@ -5017,8 +5017,8 @@ test('타격 뒤 잠깐 멈춰도 세계 시계와 예약 입력·회피는 동�
   await load('village');
   const result = await evaluate(`(() => {
     const s=window.__game.scene.getScene('game'),p=s.player,h=p.sprite,runs=[];
-    s.enemies=[];let starts=0;const original=s.startAttack;
-    s.startAttack=(...args)=>{starts++;return original.apply(s,args);};
+    s.enemies=[];let starts=0;const blade=s.hero.blade,original=blade.start;
+    blade.start=(...args)=>{starts++;return original.apply(blade,args);};
     const tick=()=>s.update(0,5);
     const reset=(stage,time)=>{
       p.revive(1180,1220);s.now=time;s.clearAttackInput();s.joystick.vector.set(0,0);
@@ -5038,7 +5038,7 @@ test('타격 뒤 잠깐 멈춰도 세계 시계와 예약 입력·회피는 동�
     }
     reset(0,9000);s.startAttack(s.now,1);while(s.now<9300)tick();
     s.dodgeButton.pressed=true;tick();const dodge=!p.isAttacking&&p.dodging&&!h.isInFollowPause;
-    s.startAttack=original;return {runs,dodge};
+    blade.start=original;return {runs,dodge};
   })()`);
   for (const run of result.runs) {
     for (const [key,value] of Object.entries(run).filter(([key])=>key!=='stage')) {

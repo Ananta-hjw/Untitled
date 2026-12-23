@@ -1,0 +1,174 @@
+import { SNOW_MOLE, insidePop } from '../../../combat/snowMole.ts';
+import { ASH_SLOW } from '../../../combat/monsterTypes.ts';
+import { BOSS } from '../../../combat/bossPattern.ts';
+import { BRAM_DUEL } from '../../../combat/bramDuel.ts';
+import type { Enemy, HazardKind } from '../../../combat/Enemy';
+import { FROST_MANE } from '../../../combat/frostMane.ts';
+import { LOTUS } from '../../../combat/lotusMother.ts';
+import { DRIFTING_WEIGHT } from '../../../combat/mobPatterns.ts';
+import { SWAMP_MAW } from '../../../combat/swampMaw.ts';
+import { GARDENER } from '../../../combat/undyingGardener.ts';
+import type { Npc } from '../../../entities/Npc';
+import type { CombatFeedback } from '../CombatFeedback';
+import { woundFrom, type HeroDamage, type SlowEffect } from './HeroDamage.ts';
+import type { HeroCombat, Spot } from './HeroCombat';
+
+/** 바닥 공격 한 종류가 주인공에게 하는 일 */
+interface HazardRule {
+  /** 쓰러졌을 때의 창에 보일 기술 이름 */
+  readonly what: string;
+  /** 적의 피해에 곱하는 배율 */
+  readonly scale: number | ((enemy: Enemy) => number);
+  /** 피해 숫자의 색 */
+  readonly color: string;
+  /** 밀려나는 세기 (0이면 밀리지 않는다) */
+  readonly push: number;
+  readonly heavy: boolean;
+  readonly slow?: SlowEffect;
+  /** 생명의 장막이 대신 받을 수 있는지 */
+  readonly wardable?: boolean;
+  /** 맞든 피하든 터지는 순간의 연출 */
+  readonly burst?: (enemy: Enemy, now: number, feedback: CombatFeedback) => void;
+  /** 곁의 동료도 다치는 공격이면 그 범위와 배율 */
+  readonly allies?: { readonly inside: (from: Spot, at: Spot) => boolean; readonly scale: number };
+}
+
+/** 땅이 크게 울리는 터짐: 흔들림, 묵직한 소리, 먼지, (있으면) 움푹 팬 자국 */
+const thud = (o: { shake: [number, number]; heavySound: boolean; dust: [number, number]; crater?: number }): HazardRule['burst'] =>
+  (enemy, now, feedback) => {
+    const c = enemy.character;
+    feedback.shake(...o.shake);
+    feedback.audio.playHeavyImpact(o.heavySound);
+    feedback.impacts.dust(c.x, c.y, o.dust[0], now, o.dust[1]);
+    if (o.crater !== undefined) feedback.impacts.groundScar(c.x, c.y, 0, 'crater', now, o.crater);
+  };
+
+/**
+ * 바닥에 깔리거나 몸 둘레를 휩쓰는 공격들. 패링도 차지 패링도 받지 않고, 회피(무적)나 범위 밖으로 빠져서만 피한다.
+ * 새 바닥 공격은 여기에 한 줄을 더하면 된다. 여기 없는 종류는 그 싸움(scenes/game/encounters/)이 맡는다.
+ */
+const HAZARD_RULES: Partial<Record<HazardKind, HazardRule>> = {
+  // 시들지 않는 정원지기 (combat/undyingGardener.ts)
+  rain: { what: '물방울 비', scale: GARDENER.rain.damageScale, color: '#9fdcff', push: 0, heavy: false },
+  pillar: {
+    what: '솟구치는 물기둥', scale: GARDENER.pillar.damageScale, color: '#9fdcff', push: 1.5, heavy: true,
+    slow: { scale: GARDENER.pillar.slowScale, ms: GARDENER.pillar.slowMs, callout: '흠뻑 젖어 몸이 무거워졌다' },
+  },
+  // 거듭 피어나는 수련 어미 (combat/lotusMother.ts)
+  whirl: {
+    what: '꽃잎 회오리', scale: LOTUS.whirl.damageScale, color: '#ffc8de', push: 1.5, heavy: true, wardable: true,
+    burst: thud({ shake: [240, 0.008], heavySound: false, dust: [12, 140] }),
+  },
+  // 진흙 아가리가 발밑에서 튀어 오른다
+  emerge: {
+    what: '튀어 오르기', scale: SWAMP_MAW.dive.damageScale, color: '#ffb47a', push: 1.8, heavy: true,
+    burst: thud({ shake: [260, 0.01], heavySound: true, dust: [14, 110], crater: 1 }),
+  },
+  // 눈더미 두더지가 눈 속에서 튀어나온다 (combat/snowMole.ts)
+  pop: {
+    what: '튀어나오기', scale: SNOW_MOLE.damageScale, color: '#ffb47a', push: SNOW_MOLE.push, heavy: false,
+    burst: thud({ shake: [200, 0.006], heavySound: false, dust: [9, 80] }),
+    allies: { inside: (from, at) => insidePop(from.x, from.y, at.x, at.y), scale: SNOW_MOLE.damageScale },
+  },
+  // 떠돌이 추의 내려앉기
+  'weight-slam': {
+    what: '중력 낙하', scale: DRIFTING_WEIGHT.damageScale, color: '#c8ceff', push: DRIFTING_WEIGHT.push, heavy: false,
+    burst: thud({ shake: [200, 0.006], heavySound: false, dust: [9, 80], crater: 0.85 }),
+  },
+  // 브람의 어깨 밀치기 (combat/bramDuel.ts)
+  shove: {
+    what: '어깨 밀치기', scale: BRAM_DUEL.shove.damageScale, color: '#ffb47a', push: BRAM_DUEL.shove.knockback, heavy: true,
+    burst: thud({ shake: [200, 0.006], heavySound: false, dust: [9, 80] }),
+  },
+  // 서리갈기 곰의 내려찍기: 흔들림과 소리는 그 싸움(encounters/FrostMane.ts)이 낸다
+  slam: {
+    what: '내려찍기', color: '#bfe4ff', push: 1.4, heavy: true,
+    scale: enemy => enemy.bearCast?.outerFired ? FROST_MANE.slam.outerDamageScale : FROST_MANE.slam.damageScale,
+    slow: { scale: FROST_MANE.slam.slowScale, ms: FROST_MANE.slam.slowMs, callout: '얼음 조각에 발이 묶였다' },
+    burst: (enemy, now, feedback) => feedback.impacts.groundScar(enemy.character.x, enemy.character.y, 0, 'crater', now, 1.15),
+  },
+  // 부식의 집행자 2페이즈의 장막
+  veil: {
+    what: '부식의 장막', scale: BOSS.veil.damageScale, color: '#ff8a7a', push: 1.6, heavy: true,
+    burst: (enemy, now, feedback) => {
+      feedback.shake(320, 0.012);
+      feedback.audio.playHeavyImpact(true);
+      feedback.impacts.screenFlash(0x8a2bd0, 0.18, 260);
+      feedback.impacts.groundScar(enemy.character.x, enemy.character.y, 0, 'crater', now, 1.35);
+    },
+  },
+};
+
+/** 밟고 서 있는 동안 조금씩 닳는 웅덩이: 무적 시간도 밀려남도 없다 */
+interface PoolRule {
+  readonly what: string;
+  readonly scale: number;
+  readonly slow: SlowEffect;
+}
+
+const CORROSION_POOL: PoolRule = {
+  what: '부식 웅덩이', scale: BOSS.pool.damageScale,
+  slow: { scale: ASH_SLOW.speedScale, ms: BOSS.pool.slowMs, callout: '부식 웅덩이에 발이 무거워졌다' },
+};
+const MUD_POOL: PoolRule = {
+  what: '진흙 웅덩이', scale: SWAMP_MAW.mud.damageScale,
+  slow: { scale: SWAMP_MAW.mud.slowScale, ms: SWAMP_MAW.mud.slowMs, callout: '진흙이 발을 붙잡는다' },
+};
+
+export interface GroundHazardsHost extends Pick<HeroCombat, 'now' | 'player' | 'feedback' | 'refreshHud'> {
+  readonly damage: HeroDamage;
+  /** 곁에서 싸우는 동료들 */
+  companions(): readonly Npc[];
+  /** 생명의 장막이 대신 받았으면 true */
+  warded(source: Spot): boolean;
+  died(): void;
+}
+
+/** 막을 수 없는 바닥 공격이 터질 때: 표(HAZARD_RULES)를 보고 연출과 피해를 준다. */
+export class GroundHazards {
+  private readonly host: GroundHazardsHost;
+
+  constructor(host: GroundHazardsHost) {
+    this.host = host;
+  }
+
+  /** hit는 주인공이 범위 안에 있었는지, dir은 밀려날 쪽 */
+  strike(enemy: Enemy, kind: HazardKind, hit: boolean, dir: Spot): void {
+    if (kind === 'pool') {
+      if (hit) this.soak(enemy, enemy.midBoss === 'swamp-maw' ? MUD_POOL : CORROSION_POOL);
+      return;
+    }
+    const rule = HAZARD_RULES[kind];
+    if (!rule) return;
+    const { host } = this;
+    rule.burst?.(enemy, host.now, host.feedback);
+    if (rule.allies) this.hurtAllies(enemy, rule.allies);
+    if (!hit || !host.damage.open) return;
+    if (rule.wardable && host.warded(enemy.character)) return;
+    const scale = typeof rule.scale === 'number' ? rule.scale : rule.scale(enemy);
+    host.damage.land({ ...woundFrom(enemy, scale, rule.what), dir, push: rule.push, color: rule.color, heavy: rule.heavy, slow: rule.slow });
+  }
+
+  private soak(enemy: Enemy, pool: PoolRule): void {
+    const { host } = this;
+    const { damage, player, feedback } = host;
+    if (!damage.open) return;
+    const { taken, died } = damage.take({ ...woundFrom(enemy, pool.scale, pool.what), dot: true });
+    feedback.damage(player.x, player.y - 190, taken, '#c9a3e6');
+    feedback.impacts.hurtVignette(0.22, 160);
+    damage.slow(pool.slow);
+    host.refreshHud();
+    if (died) host.died();
+  }
+
+  private hurtAllies(enemy: Enemy, rule: NonNullable<HazardRule['allies']>): void {
+    const { now, feedback, companions } = this.host;
+    const c = enemy.character;
+    for (const npc of companions()) {
+      if (!rule.inside(c, npc)) continue;
+      const result = npc.receiveCombatHit(now, c, enemy.stats.damage * rule.scale);
+      if (result === 'miss') continue;
+      feedback.impacts.impact(npc.x, npc.y - 65, Math.sign(npc.x - c.x), 0, result === 'blocked' ? 'counter' : 'normal', now, npc.y + 2);
+    }
+  }
+}

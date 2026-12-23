@@ -4,8 +4,8 @@ import { FERRY_EAST_BANK_BOAT } from '../world/eastBank';
 import { mapPoint } from '../world/mapScale';
 import { interiorArtRect } from '../world/interiors';
 import Phaser from 'phaser';
-import { beamAlong, attackBladeSweep, bladeHitsEllipse, type Blade } from '../combat/blade';
-import { CombatEffects, type AttackEffect } from '../combat/CombatEffects';
+import type { BladeSweep } from '../combat/blade';
+import { CombatEffects } from '../combat/CombatEffects';
 import { Enemy, type HazardKind } from '../combat/Enemy';
 import { MonsterSprite, preloadMonsters } from '../combat/MonsterSprite';
 import { WHITE_FLOWER_STAFF_TEXTURE } from '../world/riverRoad';
@@ -13,61 +13,32 @@ import { MistThreads } from '../combat/MistThreads';
 import { MistWeaverClones, preloadMistWeaverClones } from '../combat/MistWeaverClones';
 import { MistWeaverEffects, preloadMistWeaverEffects } from '../combat/MistWeaverEffects';
 import { FogApparition, placePreviewBell, preloadFogEncounter, SHRINE_BELL_SPOT, SIA_APPARITION_SPOT } from '../story/fogApparition';
-import { ASH_SLOW, MONSTERS, WATER_PUDDLE, enemyHitReaches, hitParryKind, isCharger, monsterDamageTaken, shellBlocks, type EnemyHit, type EnemyKey } from '../combat/monsterTypes';
-import { ABSORB, ABSORB_LOOK, NO_ABSORB, absorbDamageScale, absorbReach, breakFinisherDamageScale, counterDamageScale, delayedSeverRatio, elementReady, flashMode, freeFlashDamageScale, freeIaidoDamageScale, iaidoFlashDamageScale, waterMobilityActive, type AbsorbState } from '../combat/absorb';
-import { STAGGER, staggerDamageMultiplier, staggerStunRatio } from '../combat/stagger';
-import { strikeReaches } from '../combat/justDodge';
-import { strikeOutcome } from '../combat/strikeOutcome';
+import { MONSTERS, WATER_PUDDLE, monsterDamageTaken, type EnemyHit, type EnemyKey } from '../combat/monsterTypes';
+import { ABSORB, NO_ABSORB, absorbDamageScale, waterMobilityActive, type AbsorbState } from '../combat/absorb';
+import { staggerStunRatio } from '../combat/stagger';
 import { HeroInput } from './game/hero/HeroInput';
 import { HeroDodge, dodgeCooldownMs } from './game/hero/HeroDodge';
-import { HeroAttack, aimAttack, lungeDistanceFor } from './game/hero/HeroAttack';
+import { HeroAttack } from './game/hero/HeroAttack';
 import { HeroGuard } from './game/hero/HeroGuard';
 import { HeroHurt, mitigatedTaken, type TakenScales } from './game/hero/HeroHurt';
 import { TimeFeel } from './game/hero/TimeFeel';
+import { CombatFeedback, type FeedbackParts } from './game/CombatFeedback';
+import { EnemyCues, type EnemyCuesHost } from './game/EnemyCues';
+import { HeroKit, type HeroKitHost } from './game/hero/HeroKit';
+import { breakable, breakDistance } from './game/hero/FlashFinisher';
+import { woundFrom } from './game/hero/HeroDamage';
+import type { SwingTrace } from './game/hero/HeroBlade';
+import { CombatGuide, type CombatGuideHost } from './game/systems/CombatGuide';
+import { OverlayStack, overlay, type OverlayInput } from './game/OverlayStack';
+import { BreakReticle } from '../combat/BreakReticle';
 import { WorldGates, type WorldGatesHost } from './game/systems/WorldGates';
 import { WORLD_GATES_SAVE_KEY } from '../world/gates';
 import { EconomyUi, type EconomyUiHost } from './game/systems/EconomyUi';
 import { GameUi, type GameUiHost } from './game/GameUi';
-import { critMultiplier, heavierKind, hitStopMs, strikeKind, type HitKind, type StrikeHitKind } from '../combat/hitFeel';
-import {
-  addResonanceParts,
-  chargeParryProgress,
-  isAttackInGuardDirection,
-  isParryRiposteActive,
-  isUnboundActive,
-  parrySlowOutFor,
-  reflectDirection,
-} from '../combat/parry';
-import {
-  attackTrailStyle,
-  resonanceSlashPalette,
-  weaponSlashPalette,
-  attackZoomPeak,
-  combatCameraOffset,
-  hitPitchRatio,
-  hitRecoilOffset,
-  isDashStrikeWindow,
-  isHitComboActive,
-  nextHitCombo,
-  smoothCameraOffset,
-  type HitComboState,
-} from '../combat/attackFeel';
-import {
-  addStyleAction,
-  createStyleRank,
-  hurtStyleRank,
-  stepStyleRank,
-  styleDamageScale,
-  stylePitchSteps,
-  styleRankOf,
-  styleResonanceBonusParts,
-  styleSnapshot,
-  type StyleAction,
-  type StyleRankState,
-} from '../combat/styleRank';
+import { weaponSlashPalette } from '../combat/attackFeel';
 import { canMoveCancelAttack } from '../entities/attackTiming';
-import { LOCOMOTION, locomotionGait, stepLocomotionVelocity, type LocomotionVelocity } from '../entities/locomotion';
-import { CombatAudio, swingCueAt } from '../audio/combatAudio';
+import { LOCOMOTION, type LocomotionVelocity } from '../entities/locomotion';
+import { CombatAudio } from '../audio/combatAudio';
 import { bgmPlayer } from '../audio/bgm';
 import { bgmThemeFor } from '../audio/bgmTheme';
 import { ImpactEffects, preloadImpactEffects, type GlintKind } from '../combat/ImpactEffects';
@@ -82,9 +53,6 @@ import {
   PLAYER_SPEED,
   VERTICAL_SPEED_RATIO,
   VIEW_HEIGHT,
-  HIT_FEEL,
-  HERO_HURT_FEEL,
-  ATTACK_FEEL,
   STYLE_COMBAT,
   HERO_WALK_NATURAL_SPEED,
   RESONANCE,
@@ -109,7 +77,7 @@ import { ActionButton } from '../ui/ActionButton';
 import { actionIcon, type ActionIcon } from '../ui/actionIcons';
 import { VirtualJoystick } from '../ui/VirtualJoystick';
 import { HERO_SPRITE_HEIGHT, HeroSprite, preloadHeroSprite } from '../entities/HeroSprite';
-import { attackVector, dodgeFacingFor, insideAttackLane, insideMeleeArc, insideSpinCleave, SPIN_CLEAVE, movementFacing, strikePoseStart, type AttackFacing, type Facing } from '../entities/heroFrames';
+import { attackVector, dodgeFacingFor, type Facing } from '../entities/heroFrames';
 import { createPlaceholderArt } from '../world/placeholderArt';
 import type { WalkArea } from '../world/walkArea';
 import { NavGrid } from '../world/navGrid';
@@ -133,7 +101,7 @@ import { DialogueBox, preloadDialogue } from '../ui/DialogueBox';
 import { PauseMenu } from '../ui/PauseMenu';
 import { TITLE_FADE_MS } from './TitleScene';
 import { IDLE_FPS, PLAY_FPS, frameRate } from '../core/frameRate';
-import { resonanceSpeed, chargeOnParry, orbFill, grownResonance, resonanceGrowthRows, type ResonancePower } from '../combat/resonance';
+import { resonanceSpeed, orbFill, grownResonance, resonanceGrowthRows, type ResonancePower } from '../combat/resonance';
 import { SKILL_SLOT_COUNT } from '../ui/buttonLayout';
 import { SKILLS, SKILL_SAVE_KEY, learnSkill, parseSkills, serializeSkills, type SkillId, type SkillState } from '../entities/skills';
 import { OpeningDirector } from './OpeningDirector';
@@ -143,7 +111,6 @@ import { FESTIVAL_SAVE_KEY, festivalNpcs, shouldPlayFestival } from '../story/fe
 import { preloadFestival } from './FestivalStage';
 import { preloadRestArt } from './RestStage';
 import { campfirePartner, preloadCampfireArt } from './game/cutscenes/CampfireStage';
-import { spacingStepScale } from '../combat/spacing';
 import { afterglowApplies, afterglowSpot, arenaCenterSpot, wakeLines, type AfterglowSave } from '../story/afterglow';
 import { CAMPFIRE_SAVE_KEY, campfireTalk, markCampfireSeen, parseCampfireSave, serializeCampfireSave, type CampfireContext } from '../story/campfireTalks';
 import { AFTERGLOW_TRAINING_NOTE, AfterglowSystem } from './game/systems/AfterglowSystem';
@@ -189,12 +156,10 @@ import { PIE_GUESS_KEY, parsePieGuess } from '../story/pumpkinPie';
 import { DUSK_MOTH_POINTS, chapterPhase, chapterNpcs, chapterSpots, hasDuskMoths, lineaPose } from '../story/chapterOne';
 import { BOSS, entersPhaseTwo } from '../combat/bossPattern';
 import { BOSS_FINALE, bossTitle } from '../combat/bossTitles';
-import { GARDENER } from '../combat/undyingGardener';
-import { LOTUS } from '../combat/lotusMother';
 import { GardenSkills } from '../combat/GardenSkills';
 import { WaterPuddles } from '../combat/WaterPuddles';
 import { MobGroundZones } from '../combat/MobGroundZones';
-import { DRIFTING_WEIGHT, isMidLateMob } from '../combat/mobPatterns';
+import { isMidLateMob } from '../combat/mobPatterns';
 import { StageHost } from './game/StageHost';
 import type { EncounterHost, GroundHit } from './game/encounters/Encounter';
 import { EncounterRunner } from './game/encounters/EncounterRunner';
@@ -217,10 +182,7 @@ import {
 } from '../story/chapterThreeSides';
 import { guestCompanion } from '../story/chapterThree';
 import { chapterFourMainOneDone, chargeParryLearned } from '../story/chapterFour';
-import { SWAMP_MAW } from '../combat/swampMaw';
-import { BRAM_DUEL, BRAM_DUEL_SAVE_KEY, parseBramDuel, rematchOffered, requestRematch, serializeBramDuel } from '../combat/bramDuel';
-import { SNOW_MOLE, insidePop } from '../combat/snowMole';
-import { FROST_MANE } from '../combat/frostMane';
+import { BRAM_DUEL_SAVE_KEY, parseBramDuel, rematchOffered, requestRematch, serializeBramDuel } from '../combat/bramDuel';
 import { SHATTER } from '../combat/shatter';
 import { ABILITY_SAVE_KEY, learnAbility, parseAbilities, serializeAbilities } from '../entities/abilities';
 import { companionDamage, type CompanionId } from '../entities/companion';
@@ -234,7 +196,7 @@ import { HOLDOUT_START } from '../world/mistIsland';
 import { islandBoatBlock, mistIslandStep } from '../story/chapterTwo';
 import { GuideCard } from '../ui/GuideCard';
 import { RangeGuide } from '../ui/RangeGuide';
-import { GUIDE_SAVE_KEY, activeLesson, fightGuideToShow, lessonToShow, parseSeenLessons, practiceRange, rangeHintToShow, serializeSeenLessons, type FightGuideId, type GuideButton, type GuideId } from '../story/tutorial';
+import { activeLesson, type GuideButton } from '../story/tutorial';
 import { maxCharge } from '../combat/resonance';
 import {
   currentObjective, earnedResonanceGrowths, earnedStepFlaskCharges, questFlaskHealBonus, reportTo, trackedQuests, type QuestEvent, type QuestMarker, type QuestState,
@@ -332,14 +294,16 @@ export class GameScene extends Phaser.Scene {
   private companions!: CompanionSystem;
   /** 초반 전투 가이드(story/tutorial.ts): 안내 창과 이미 본 안내 */
   private guideCard?: GuideCard;
-  private seenLessons = new Set<GuideId>();
   /** 전투 가이드의 범위 보기·연습 중 범위 그림(ui/RangeGuide.ts) */
   private rangeGuide?: RangeGuide;
-  private potionPracticePrepared = false;
-  private resonancePracticePrepared = false;
-  private attackTrace?: { startedAt: number; stage: number; direction: { x: number; y: number }; previous: Blade; elapsed: number; hit: Set<Enemy>; effect?: AttackEffect; counter: boolean; riposte?: boolean; dash?: boolean; coneShown?: boolean; mistSparksShown?: boolean; recoiled?: boolean; counterCallout?: boolean; cutCocoon?: boolean;
-    /** 이 칼질을 시작할 때 칼에 담겨 있던 힘 (combat/absorb.ts). 속성은 첫 명중 한 번에만 실린다 */
-    absorb?: AbsorbState; elementHit?: Enemy };
+  /** 전투 가이드를 때맞춰 보여 주는 일 (scenes/game/systems/CombatGuide.ts). init()에서 새로 만든다. */
+  private combatGuide!: CombatGuide;
+  /** 주인공의 전투를 이루는 객체들: 칼질, 일섬·발도, 막기, 피격, 걸음 … (hero/HeroKit.ts). init()에서 새로 만든다. */
+  private hero!: HeroKit;
+  /** 싸움에서 보이고 들리는 것의 창구 (CombatFeedback.ts) */
+  private feedback!: CombatFeedback;
+  /** 적이 치는 순간의 몸짓과 예고 안광 (EnemyCues.ts) */
+  private cues!: EnemyCues;
   /** 콤보·다음 칼질 시각·일섬 기한·칼질의 전진(11단계 ③). init()에서 새로 만든다. */
   private heroAttack!: HeroAttack;
   /** 공격·막기 눌림의 걸쇠와 버퍼(11단계 ①). init()에서 새로 만든다. */
@@ -348,29 +312,11 @@ export class GameScene extends Phaser.Scene {
   private guard!: HeroGuard<Enemy>;
   /** 맞음: 내상과 그 회복, 둔화, 잿빛 반점, 약초 기운, 받는 피해 배율(11단계 ⑤). init()에서 새로 만든다. */
   private heroHurt!: HeroHurt;
-  /** 직접 피격 직후의 짧은 경직 기한(ms)과 피격 무적 깜박임 기한(ms) */
-  private heroHitstunUntil = 0;
-  private heroHurtBlinkUntil = 0;
-  /** 주인공 이동 물리 속도(60ms 가속 / 70ms 정지)와 달리기 발먼지 타이머 */
-  private moveVel: LocomotionVelocity = { vx: 0, vy: 0 };
-  private nextStepDustAt = 0;
   private nextNavAt = 0;
-  /** 연속 히트 카운터와 전투 스타일 랭크(D → S), 반격 돌진 일섬의 우선 목표 적 */
-  private hitCombo: HitComboState = { count: 0, lastAt: -Infinity };
-  private styleRank: StyleRankState = createStyleRank();
-  private breakReticle?: Phaser.GameObjects.Graphics;
-  /** 동적 전투 카메라 선행·보스 대치 오프셋 상태 */
-  private camOffset = { x: 0, y: 0 };
-  private camLeadDir = { x: 0, y: 0 };
-  private camLeadAt = -Infinity;
-  /** 공명 유지 중 금빛 불티·잔상 주기 타이머 */
-  private nextResonanceEmberAt = 0;
-  private nextResonanceGhostAt = 0;
-  private counterTarget?: Enemy;
+  /** 태세가 무너진 적의 처형 조준 표식 */
+  private breakReticle?: BreakReticle;
   /** 히트스톱·저스트 회피 슬로모션·여운 슬로우아웃·카메라 줌 펀치(12단계 ④). resetState()에서 새로 만든다. */
   private timeFeel!: TimeFeel;
-  /** 직전 이동 자세(실내·약입력 걷기에서 감속 정지 시 달리기로 튀지 않게 유지) */
-  private lastMoveGait: 'walk' | 'run' = 'walk';
   /** 흡수: 정밀 패링으로 칼에 담은 힘, 되돌린 원거리 공격, 부식 일격의 웅덩이와 그 표시 (combat/absorb.ts) */
   private absorbSystem!: AbsorbSystem;
   /** 아군(수비대·동료·손님)의 화살, 덫, 축복 */
@@ -420,19 +366,6 @@ export class GameScene extends Phaser.Scene {
   /** 물풀 덩굴이가 떨어진 자리, 비 장막이 적신 땅의 얕은 물웅덩이 (밟으면 조금 느려진다) */
   private waterPuddles?: WaterPuddles;
   private mobGroundZones?: MobGroundZones;
-  /** 관통 일섬·7단 발도 일격 직후 보스 몸에서 늦게 터지는 지연 참격 폭발 예약 목록 */
-  private delayedSevers: Array<{ enemy: Enemy; x: number; y: number; angle: number; triggerAt: number; damage: number; thunder?: boolean }> = [];
-  /** 7단 검붉은 발도 실행 상태: 웅크림(charge) → 관통 돌파·베임선 유지(follow) → 검집 납도('찰칵!') 일괄 피해 파열(sheath) */
-  private iaidoFlash?: {
-    phase: 'charge' | 'follow' | 'sheath';
-    startedAt: number;
-    facing: AttackFacing;
-    direction: { x: number; y: number };
-    absorbed: AbsorbState;
-    target?: Enemy;
-    targetDist?: number;
-    pendingHits?: Array<{ enemy: Enemy; x: number; y: number; cutAngle: number; isStunTarget: boolean }>;
-  };
   /** 정원지기의 기술 그림 (예고 원·물기둥·비 장막). 연못골 연출(world/stages/pondVillage.ts)이 들고 있다. */
   private get gardenSkills(): GardenSkills | undefined { return this.stages.get(GARDEN_SKILLS)?.skills; }
   /** 서브 「카야의 덫」의 샘터 버티기 상태 (encounters/SpringHoldout.ts, 화면 테스트도 읽는다) */
@@ -565,7 +498,6 @@ export class GameScene extends Phaser.Scene {
   private get characterKeys(): Phaser.Input.Keyboard.Key[] { return this.ui.characterKeys; }
   private get mapKeys(): Phaser.Input.Keyboard.Key[] { return this.ui.mapKeys; }
   private get keys() { return this.ui.keys; }
-  private readonly boundsScratch = new Phaser.Geom.Rectangle();
   private readonly input2 = new Phaser.Math.Vector2();
   private readonly scratch = new Phaser.Math.Vector2();
 
@@ -656,6 +588,7 @@ export class GameScene extends Phaser.Scene {
     this.gates = new WorldGates(this.storage, this.registry);
     this.economyUi = new EconomyUi(this.economy, this.economyUiHost());
     this.ui = new GameUi(this.gameUiHost());
+    this.combatGuide = new CombatGuide(this.combatGuideHost());
     // 들어온 지역을 가 본 곳으로 기록한다.
     this.visited = this.loadVisited();
     if (this.mapId !== 'east-bank' && !this.visited.has(regionOf(this.mapId))) {
@@ -723,14 +656,13 @@ export class GameScene extends Phaser.Scene {
     this.heroAttack = new HeroAttack();
     this.guard = new HeroGuard<Enemy>();
     this.heroHurt = new HeroHurt();
-    this.heroHitstunUntil = 0;
-    this.heroHurtBlinkUntil = 0;
     this.timeFeel = new TimeFeel();
+    this.feedback = new CombatFeedback(this.feedbackParts());
+    this.cues = new EnemyCues(this.enemyCuesHost());
+    this.hero = new HeroKit(this.heroKitHost());
     this.stageObstacles = [];
     this.upgradeCelebration = undefined;
     this.pendingAppearanceReveal = undefined;
-    this.potionPracticePrepared = false;
-    this.resonancePracticePrepared = false;
     this.mistWeaver = undefined;
     this.fogApparition = undefined;
     this.enemies = [];
@@ -747,25 +679,13 @@ export class GameScene extends Phaser.Scene {
     this.doorVisuals = undefined;
     this.now = 0;
     this.lastExitBlockCalloutAt = -Infinity;
-    this.attackTrace = undefined;
     this.input2.set(0, 0);
     this.scratch.set(0, 0);
     this.enemyRespawns = [];
     this.progress = { level: 1, xp: 0 };
     this.characterPanel = undefined;
-    this.moveVel = { vx: 0, vy: 0 };
-    this.nextStepDustAt = 0;
     this.nextNavAt = 0;
-    this.hitCombo = { count: 0, lastAt: -Infinity };
-    this.styleRank = createStyleRank();
     this.breakReticle = undefined;
-    this.camOffset = { x: 0, y: 0 };
-    this.camLeadDir = { x: 0, y: 0 };
-    this.camLeadAt = -Infinity;
-    this.nextResonanceEmberAt = 0;
-    this.nextResonanceGhostAt = 0;
-    this.counterTarget = undefined;
-    this.lastMoveGait = 'walk';
     this.shield = undefined;
     this.playerRespawnAt = undefined;
     this.deathMessage = undefined;
@@ -776,14 +696,114 @@ export class GameScene extends Phaser.Scene {
     this.leavingNpcs = new Map();
     this.guideCard = undefined;
     this.rangeGuide = undefined;
-    this.seenLessons = new Set();
     this.traveling = false;
     this.waterPuddles = undefined;
     this.mobGroundZones = undefined;
-    this.delayedSevers = [];
-    this.iaidoFlash = undefined;
     this.skillSlots = Array<SkillId | null>(SKILL_SLOT_COUNT).fill(null);
     this.learnedSkills = [];
+  }
+
+  /** 손맛의 부품들 (CombatFeedback.ts). create()에서 만들어지는 것이 많아 쓸 때 꺼내 준다. */
+  private feedbackParts(): FeedbackParts {
+    const scene = this;
+    return {
+      get impacts() { return scene.impacts; },
+      get effects() { return scene.effects; },
+      get audio() { return scene.combatAudio; },
+      get hud() { return scene.hud; },
+      get popups() { return scene.progressEffects; },
+      get numbers() { return scene.damageNumbers; },
+      get feel() { return scene.timeFeel; },
+      get camera() { return scene.cameras.main; },
+    };
+  }
+
+  private enemyCuesHost(): EnemyCuesHost {
+    const scene = this;
+    return {
+      get now() { return scene.now; },
+      get feedback() { return scene.feedback; },
+      get hidden() { return !scene.player.alive || scene.dialogue.isOpen || !!scene.opening; },
+      get festival() { return scene.playFestival; },
+    };
+  }
+
+  /** 주인공의 전투가 장면에 바라는 것 (hero/HeroKit.ts). 어느 객체가 무엇을 쓰는지는 각 객체의 Host 형식에 있다. */
+  private heroKitHost(): HeroKitHost {
+    const scene = this;
+    return {
+      get now() { return scene.now; },
+      get player() { return scene.player; },
+      get rig() { return scene.player?.sprite instanceof HeroSprite ? scene.player.sprite : undefined; },
+      get enemies() { return scene.enemies; },
+      ground: {
+        move: (x, y, dx, dy) => this.walkArea.move(x, y, dx, dy, this.scratch),
+        hasClearPath: (x1, y1, x2, y2, step) => this.walkArea.hasClearPath(x1, y1, x2, y2, step),
+      },
+      get talking() { return scene.dialogue.isOpen; },
+      get bound() { return !!(scene.mistThreads?.holds(scene.player) || scene.mistEffects?.bound); },
+      get blockHeld() { return (scene.blockButton?.isDown ?? false) || scene.blockKeys.some(key => key.isDown); },
+      get shield() { return scene.shield; },
+
+      get feedback() { return scene.feedback; },
+      get input() { return scene.heroInput; },
+      get dodge() { return scene.dodge; },
+      get attack() { return scene.heroAttack; },
+      get guard() { return scene.guard; },
+      get hurt() { return scene.heroHurt; },
+      get absorb() { return scene.absorbSystem; },
+
+      get stats() { return scene.stats; },
+      get derived() { return scene.derived; },
+      get resonating() { return scene.resonating; },
+      get weaponRank() { return scene.character.gear.rank.weapon; },
+      get justDodgeWindow() { return scene.justDodgeWindow; },
+      damageScale: () => this.resonanceDamage(),
+      mitigated: raw => mitigatedTaken(raw, this.takenScales()),
+      taken: raw => this.heroHurt.taken(this.now, raw, this.takenScales()),
+
+      get cracked() { return scene.afterglow.cracked; },
+      absorbCap: max => this.afterglow.absorbCap(max),
+      get resonancePower() { return scene.resonance.power; },
+      resonanceCharge: () => this.resonanceCharge,
+      setResonanceCharge: charge => this.setResonanceCharge(charge),
+      showOrb: (at, charge) => this.showResonanceOrb(at, charge),
+
+      dismissHint: () => this.dismissHint(),
+      refreshHud: () => this.drawHud(),
+      clearPresses: () => this.clearAttackInput(),
+      dodgeCooldownMs: () => this.dodgeCooldownMs(),
+      showDodgeReady: ready => this.dodgeButton.setEnabled(ready),
+      flashScreen: (ms, red, green, blue) => this.cameras.main.flash(ms, red, green, blue),
+      questEvent: event => this.questEvent(event),
+      interruptSkills: () => {
+        this.shatterSkill?.cancel();
+        this.hero.flash.cancel(this.now);
+      },
+      record: (name, level, taken) => { this.damageLog = recordDamage(this.damageLog, { name, level }, taken); },
+      died: () => this.onPlayerDeath(),
+
+      heldAlly: () => {
+        const held = this.mistThreads?.target;
+        return held === this.player ? undefined : held;
+      },
+      untargetable: enemy => enemy === this.mistWeaver?.caster || enemy === this.holdoutCaster,
+      cutStory: (sweep, trace, time) => this.cutStory(sweep, trace, time),
+      resolveHit: (enemy, died, dirX, dirY, push) => this.resolveEnemyHit(enemy, died, dirX, dirY, push),
+      flinch: enemy => enemy.onHit(this.now, this.walkArea, this.player),
+      isBoss: enemy => enemy === this.boss,
+      hasFinale: enemy => !!bossTitle(enemy.kind, enemy.midBoss),
+      get finaleShowing() { return scene.bossHud?.cinematic === 'finale'; },
+      bossRoar: enemy => this.startBossRoar(enemy),
+
+      focusCompanion: enemy => this.focusCompanion(enemy),
+      companions: () => this.companionFighters(),
+      allies: () => [...this.npcs.filter(npc => !this.awayNpcs.has(npc)), ...this.companionFighters()],
+      allyInjured: npc => { if (this.npcs.includes(npc)) this.syncDefenderRecovery(npc); },
+      consumeWard: () => this.allies.consumeWard(this.now),
+      intercept: source => this.companions.intercept(this.now, source),
+      waterWhip: (at, dirX) => this.gardenSkills?.whipImpact(at.x, at.y, dirX, this.now),
+    };
   }
 
   preload(): void {
@@ -874,7 +894,6 @@ export class GameScene extends Phaser.Scene {
     this.deathPanel = new DeathPanel(this);
     this.guideCard = new GuideCard(this);
     this.rangeGuide = new RangeGuide(this);
-    try { this.seenLessons = parseSeenLessons(this.storage?.getItem(GUIDE_SAVE_KEY) ?? null); } catch { this.seenLessons = new Set(); }
     this.loadCompanion();
     this.loadSkills();
     this.companions.spawn();
@@ -924,7 +943,7 @@ export class GameScene extends Phaser.Scene {
     if (this.stressCount > 0) this.perf = new PerfOverlay(this, () => this.npcs.length);
 
     // 태세 붕괴(기절) 적 위에 표시하는 브레이크 일섬 조준 표식
-    this.breakReticle = this.add.graphics().setVisible(false);
+    this.breakReticle = new BreakReticle(this);
 
     this.setCameraBounds();
     this.cameras.main.startFollow(this.player, true, 0.12, 0.12, 0, CAMERA_FOLLOW_OFFSET_Y);
@@ -979,7 +998,7 @@ export class GameScene extends Phaser.Scene {
       }
     }
     this.setQuickButtonsVisible(!!this.player?.alive && !this.menuOpen() && !this.opening);
-    this.updateGuideHighlight();
+    this.combatGuide.highlight(this.time.now);
     // 게임 안의 모든 시간 계산은 이 시계 하나만 쓴다.
     // 프레임이 끊겨도 이동 거리와 타이밍이 서로 어긋나지 않게 하기 위해서다.
     const step = Math.min(delta, 50);
@@ -1012,94 +1031,17 @@ export class GameScene extends Phaser.Scene {
       escape = false;
       if (this.traveling) return;
     }
-    if (this.upgradeCelebration?.isOpen) {
-      let confirm = escape || this.talkPressed();
-      for (const key of this.attackKeys) if (Phaser.Input.Keyboard.JustDown(key)) confirm = true;
-      if (confirm) this.upgradeCelebration.confirm();
-      return;
-    }
-    // 전투 가이드 창과 범위 보기: 화면을 새로 누르거나(키보드는 Enter·E) 해야만 넘어간다.
-    // 공격·회피 키나 Esc로는 넘기지 않는다: 싸우던 손이 안내를 못 보고 넘기지 않게. 그동안 게임은 멈춰 있다.
-    if (this.guideCard?.isOpen) {
-      this.guideCard.update(this.time.now);
-      if (this.talkPressed()) this.guideCard.confirm();
-      this.clearHoldInputs();
-      return;
-    }
-    if (this.rangeGuide?.isOpen) {
-      this.rangeGuide.update(this.time.now);
-      if (this.talkPressed()) this.rangeGuide.confirm();
-      this.clearHoldInputs();
-      return;
-    }
-    // 쓰러진 뒤의 창: 확인(Enter·Space·E·J·Esc)을 누를 때까지 게임은 멈춰 있다.
-    if (this.deathPanel?.isOpen) {
-      let confirm = escape || this.talkPressed();
-      for (const key of this.attackKeys) if (Phaser.Input.Keyboard.JustDown(key)) confirm = true;
-      if (confirm) this.deathPanel.confirm();
-      return;
-    }
-    if (this.storyChoice?.isOpen) {
-      if (escape) this.storyChoice.cancel();
-      else if (this.talkKeys.some(key => key.keyCode === Phaser.Input.Keyboard.KeyCodes.ENTER && Phaser.Input.Keyboard.JustDown(key))) this.storyChoice.accept();
-      return;
-    }
-    if (this.pauseMenu.isOpen) {
-      if (escape) this.pauseMenu.back();
-      return;
-    }
-    // 가방·잡화점이 열려 있으면 게임 시계를 멈춘다. Esc로 닫는다.
-    if (this.itemPanel?.isOpen) {
-      if (escape) this.itemPanel.close();
-      return;
-    }
-    // C/I는 정보 탭으로 이동하고, 같은 키나 Esc는 이전 화면으로 돌아간다.
-    const characterKey = this.characterKeys.find(key => Phaser.Input.Keyboard.JustDown(key));
-    const shortcut = characterKey?.keyCode === Phaser.Input.Keyboard.KeyCodes.I ? 'items' : 'status';
-    if (this.characterPanel?.isOpen) {
-      if (escape) this.characterPanel.close();
-      else if (characterKey) this.characterPanel.shortcut(shortcut);
-      return;
-    }
-    // 대화 중에는 게임 시계를 멈춘다. 일시정지·메뉴 버튼/Esc가 대화 위로 겹치지 않도록 먼저 처리한다.
-    if (this.dialogue.isOpen) {
-      this.pauseButton.consumePress();
-      this.characterButton?.consumePress();
-      this.dialogue.update(step);
-      this.stages.dialogueUpdate(step);
-      this.miniGame?.dialogueUpdate?.(step);
-      // 대화 키(E·Enter)와 공격 키(Space·J) 모두 넘기기로 쓴다.
-      let advance = this.talkPressed();
-      for (const key of this.attackKeys) {
-        if (Phaser.Input.Keyboard.JustDown(key)) advance = true;
-      }
-      if (advance) this.dialogue.advance();
-      return;
-    }
+    const input = this.overlayInput(step, escape);
+    if (this.overlays.update(input)) return;
+    // C/I와 캐릭터 버튼은 캐릭터 창을, M은 전체 지도를, O는 퀘스트 창을 연다.
     if (this.characterButton?.consumePress()) this.openCharacterPanel('status');
-    else if (characterKey) this.openCharacterPanel(shortcut);
+    else if (input.character) this.openCharacterPanel(input.character);
     if (this.characterPanel?.isOpen) return;
-    // 전체 지도도 열려 있으면 게임 시계를 멈춘다. Esc나 M으로 닫는다.
-    let mapKey = false;
-    for (const key of this.mapKeys) if (Phaser.Input.Keyboard.JustDown(key)) mapKey = true;
-    if (this.worldMap?.isOpen) {
-      this.worldMap.update(this.time.now);
-      if (escape || mapKey) this.worldMap.close();
-      return;
-    }
-    if (mapKey) {
+    if (input.map) {
       this.openWorldMap();
       return;
     }
-    // 퀘스트 창도 열려 있으면 게임 시계를 멈춘다. Esc는 상세 → 목록 → 닫기, O는 닫기.
-    let questKey = false;
-    for (const key of this.questKeys) if (Phaser.Input.Keyboard.JustDown(key)) questKey = true;
-    if (this.questJournal?.isOpen) {
-      if (questKey) this.questJournal.close();
-      else if (escape) this.questJournal.back();
-      return;
-    }
-    if (questKey) {
+    if (input.quest) {
       this.openQuestJournal();
       return;
     }
@@ -1109,7 +1051,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     // 수련 연습이 막 시작됐으면 시스템 안내 창을 한 번 띄운다.
-    if (this.showLessonIfNew()) return;
+    if (this.combatGuide.showIfNew()) return;
 
     // 패링·공격·처치 카메라 줌 펀치는 실제 시간으로 움직여 히트스톱 순간에도 즉각 반응한다.
     const zoom = this.timeFeel.stepZoom(step);
@@ -1147,31 +1089,31 @@ export class GameScene extends Phaser.Scene {
     this.updateRespawns(time);
     this.updateBoss(time, dt);
     this.updateAfterglow(time);
-    this.updateAttackLunge(time);
+    this.hero.blade.updateLunge(time);
     this.updateInteraction();
     if (this.traveling || this.menuOpen()) return;
-    // 컷신이 시작되면 진행 중이던 7단 뇌광 발도 상태를 즉시 해제한다.
-    if (this.opening && this.iaidoFlash) this.cancelIaidoFlash();
-    // 보스가 포효하는 동안이나 7단 발도 일격 중에는 일반 이동·공격을 잠그고 연출을 진행한다.
+    // 연출이 시작되면 하던 발도를 바로 거둔다.
+    if (this.opening) this.hero.flash.cancel(time);
+    // 보스가 포효하는 동안이나 발도 중에는 이동과 공격을 잠그고 연출을 진행한다.
     if (time < this.bossRoarUntil) {
       this.player.setMotion(false);
       this.clearAttackInput();
       this.heroInput.dropBlock();
       this.blockButton?.consumePress();
-    } else if (this.iaidoFlash && !this.opening) {
+    } else if (this.hero.flash.active && !this.opening) {
       this.player.setMotion(false);
       this.clearAttackInput();
-      this.updateIaidoFlash(time);
+      this.hero.flash.update(time);
       this.encounters.afterHero(time, dt);
     } else {
       this.updatePlayer(time, dt);
-      this.drawShield(time);
+      this.hero.painter.update(time);
       if (this.checkExit()) return;
       this.updateStealth(time, dt);
       this.updateMistWeaver(time);
       // 안개섬 종 버티기처럼 주인공이 움직인 뒤에 도는 전투 사건 (scenes/game/encounters/)
       this.encounters.afterHero(time, dt);
-      this.updateAttackTrace(time);
+      this.hero.blade.update(time);
     }
     this.updateNpcCombat(time, dt);
     this.updateCompanion(time, dt);
@@ -1188,11 +1130,10 @@ export class GameScene extends Phaser.Scene {
       this.nav.setTarget(this.player.x, this.player.y);
       this.nextNavAt = time + 180;
     }
-    const iaidoFrozen = this.iaidoFlash?.phase === 'follow' ? this.iaidoFlash.pendingHits : undefined;
     let flankSlot = 0;
     for (const enemy of this.enemies) {
-      // 7단 검붉은 발도에 베인 적은 칼집에 납도('찰칵!')하는 0.28초 동안 그 자리에 정지한다.
-      if (iaidoFrozen?.some((h) => h.enemy === enemy)) {
+      // 발도에 베인 적은 칼집에 칼을 꽂을 때까지 그 자리에 멈춘다.
+      if (this.hero.flash.holds(enemy)) {
         enemy.character.setMotion(false);
         enemy.character.knockback.set(0, 0);
         continue;
@@ -1203,10 +1144,10 @@ export class GameScene extends Phaser.Scene {
         : undefined;
       enemy.update(time, dt, this.player, this.walkArea, this.nav, this.onEnemyStrike, this.onBossHazard,
         defender ? { x: defender.x, y: defender.y, alive: defender.canFight } : undefined, this.onEnemyGlint, pack);
-      if (enemy.takeSwingCue() && enemy.character.alive) this.onEnemySwing(enemy);
+      if (enemy.takeSwingCue() && enemy.character.alive) this.cues.swing(enemy);
       const impactCue = enemy.takeBossImpactCue();
-      if (impactCue && enemy.character.alive) this.onBossImpactCue(enemy, impactCue);
-      if (enemy.takePhaseTwoCue() && enemy.character.alive) this.onMidBossPhaseTwo(enemy);
+      if (impactCue && enemy.character.alive) this.cues.bossImpact(enemy, impactCue);
+      if (enemy.takePhaseTwoCue() && enemy.character.alive) this.cues.midBossPhaseTwo(enemy);
       const snailTrail = enemy.takeSnailTrail();
       if (snailTrail) this.mobGroundZones?.addSlick(snailTrail.x, snailTrail.y, time);
       const gravityDrop = enemy.takeGravityDrop();
@@ -1214,8 +1155,8 @@ export class GameScene extends Phaser.Scene {
       if (enemy.kind !== 'river-fish-hunter') this.applyKnockback(enemy.character, dt);
     }
     this.mobGroundZones?.update(time);
-    this.updateDelayedSevers(time);
-    if (!iaidoFrozen?.length) this.separateEnemies(dt);
+    this.hero.flash.updateSevers(time);
+    if (!this.hero.flash.holding) this.separateEnemies(dt);
     for (const npc of this.npcs) {
       if (!this.awayNpcs.has(npc) && !this.mistThreads?.holds(npc)) {
         npc.update(time, dt, this.player, this.walkArea, this.npcCanStand);
@@ -1224,12 +1165,11 @@ export class GameScene extends Phaser.Scene {
     this.finishLeavingNpcs();
     for (const door of this.doorMarkers) if (door.marker) door.text.setY(door.spot.y - 150 - Math.abs(Math.sin(time / 320)) * 8);
     this.applyKnockback(this.player, dt);
-    this.player.setInvulnerableBlink(time < this.heroHurtBlinkUntil, time);
+    this.player.setInvulnerableBlink(time < this.hero.damage.blinkUntil, time);
     this.absorbSystem.updateShots(time, dt);
     this.absorbSystem.update(time);
     this.updateInternalHeal(time, dt);
-    if (this.hitCombo.count > 0 && !isHitComboActive(this.hitCombo, time)) this.resetHitCombo();
-    this.updateStyleRank(time, dt);
+    this.hero.style.update(time, dt);
     this.updateBreakReticle(time);
     this.updateCombatCamera(time, dt);
     this.damageNumbers.update(gameStep);
@@ -1309,7 +1249,7 @@ export class GameScene extends Phaser.Scene {
       get hero() { return scene.player; },
       blade: () => scene.player.sprite instanceof HeroSprite ? scene.player.sprite.getBlade() : undefined,
       suppressBladeGlow: () => weaponSlashPalette(scene.character.gear.rank.weapon, scene.resonating).glowWrap,
-      swing: () => scene.player.isAttacking ? scene.attackTrace?.absorb : undefined,
+      swing: () => scene.player.isAttacking ? scene.hero.blade.trace?.absorb : undefined,
       get enemies() { return scene.enemies; },
       shotImmune: (enemy: Enemy) => enemy === scene.mistWeaver?.caster || enemy === scene.holdoutCaster,
       clearPath: (x1: number, y1: number, x2: number, y2: number) => scene.walkArea.hasClearPath(x1, y1, x2, y2),
@@ -1319,7 +1259,7 @@ export class GameScene extends Phaser.Scene {
       hud: (info: HudAbsorbInfo | undefined) => scene.hud?.setAbsorb(info),
       callout: (text: string, style: { color: string; stroke: string; scale: number }) => scene.hud.showCallout(text, style),
       popup: (x: number, y: number, text: string, color: string) => scene.progressEffects.showPopup(x, y, text, color),
-      showDamage: (x: number, y: number, amount: number, color: string, size?: number, dirX?: number) => scene.showDamage(x, y, amount, color, size, dirX),
+      showDamage: (x: number, y: number, amount: number, color: string, size?: number, dirX?: number) => scene.feedback.damage(x, y, amount, color, size, dirX),
       resolveHit: (enemy: Enemy, died: boolean, dirX: number, dirY: number, push: number) => scene.resolveEnemyHit(enemy, died, dirX, dirY, push),
       bossRoar: (enemy: Enemy) => scene.startBossRoar(enemy),
     };
@@ -1352,7 +1292,7 @@ export class GameScene extends Phaser.Scene {
     const dx = (c.x-npc.x)/distance, dy = (c.y-npc.y)/distance;
     const taken = monsterDamageTaken(damage, enemy.stats.defense);
     const died = c.hurt(taken);
-    this.showDamage(c.x, c.y-95, taken, '#bfe9ff', 26);
+    this.feedback.damage(c.x, c.y-95, taken, '#bfe9ff', 26);
     this.impacts.impact(c.x, c.y-65, dx, dy, 'normal', time, c.y);
     this.resolveEnemyHit(enemy, died, dx, dy, push);
   }
@@ -1532,10 +1472,10 @@ export class GameScene extends Phaser.Scene {
         },
         bind: () => this.stopForMistBind(),
         damage: () => {
-          const { taken, died } = this.hurtPlayer(weaver, 5, '안개 고리', true);
+          const { taken, died } = this.hero.damage.take({ ...woundFrom(weaver, 1, undefined), damage: 5, source: '안개 고리', dot: true });
           this.combatAudio.playHeroHurt(false);
           this.impacts.hurtVignette(0.28, 170);
-          this.showDamage(this.player.x, this.player.y - 125, taken, '#dec7ff', 37, 0);
+          this.feedback.damage(this.player.x, this.player.y - 125, taken, '#dec7ff', 37, 0);
           this.drawHud();
           if (died) this.onPlayerDeath();
         },
@@ -1655,12 +1595,15 @@ export class GameScene extends Phaser.Scene {
       hideBossBar: () => this.bossHud?.hideBar(),
       titleCard: (name, title, now) => this.bossHud?.showTitleCard(name, title, now),
       holdoutBar: (progress, label, detail) => this.bossHud?.setHoldout(progress, label, detail),
-      fightGuide: id => this.showFightGuide(id),
+      fightGuide: id => this.combatGuide.showFight(id),
       flash: (color, alpha, ms) => this.impacts.screenFlash(color, alpha, ms),
       record: event => this.questEvent(event),
       mindTrial: () => this.mindTraining.active,
       finishMindTrial: score => this.mindTraining.finish(score),
-      heroFinishing: () => !this.attackTrace || this.attackTrace.counter || !!this.attackTrace.dash || this.attackTrace.stage === PLAYER.combo.length - 1,
+      heroFinishing: () => {
+        const swing = this.hero.blade.trace;
+        return !swing || swing.counter || !!swing.dash || swing.stage === PLAYER.combo.length - 1;
+      },
       reopenMap: () => {
         const at = { x: this.player.x, y: this.player.y };
         this.travel({ to: this.mapId, arrive: at, zone: { left: 0, top: 0, right: 0, bottom: 0 }, label: '', labelAt: at });
@@ -1720,7 +1663,7 @@ export class GameScene extends Phaser.Scene {
         this.impacts.glint(x, y, this.now, kind, leadMs);
         this.combatAudio.playGlint(kind);
       },
-      parryProjectile: (from, dir, damage, source, chargeOnly) => this.parryEncounterProjectile(from, dir, damage, source, chargeOnly),
+      parryProjectile: (_from, dir, damage, _source, chargeOnly) => this.hero.parry.projectile({ dir, damage, chargeOnly: !!chargeOnly }),
       hurtCompanionIn: (inside, source, damage) => {
         let hurt = false;
         for (const npc of this.companionFighters()) {
@@ -2576,11 +2519,75 @@ export class GameScene extends Phaser.Scene {
     camera.setBounds(cx - width / 2, cy - height / 2, width, height);
   }
 
+  /** 열려 있는 동안 게임을 멈추는 창들. 앞에 있을수록 먼저 입력을 받는다. 새 창은 여기에 한 줄 더한다. */
+  private readonly overlays = new OverlayStack([
+    overlay(() => this.upgradeCelebration, (card, input) => { if (input.escape || input.confirm()) card.confirm(); }, card => card.confirm()),
+    // 전투 가이드는 화면을 새로 누르거나 Enter·E로만 넘어간다. 싸우던 손이 못 보고 넘기지 않게 공격 키, Esc, 뒤로 가기는 받지 않는다.
+    overlay(() => this.guideCard, (card, input) => this.updateGuide(card, input), () => {}),
+    overlay(() => this.rangeGuide, (guide, input) => this.updateGuide(guide, input), () => {}),
+    overlay(() => this.deathPanel, (panel, input) => { if (input.escape || input.confirm()) panel.confirm(); }, panel => panel.confirm()),
+    overlay(() => this.storyChoice, (choice, input) => {
+      if (input.escape) choice.cancel();
+      else if (input.enter()) choice.accept();
+    }, choice => choice.cancel()),
+    overlay(() => this.pauseMenu, (menu, input) => { if (input.escape) menu.back(); }, menu => menu.back()),
+    overlay(() => this.itemPanel, (panel, input) => { if (input.escape) panel.close(); }, panel => panel.close()),
+    // 창을 연 키를 다시 누르면 닫히고, 다른 탭의 키는 그 탭으로 옮긴다.
+    overlay(() => this.characterPanel, (panel, input) => {
+      if (input.escape) panel.close();
+      else if (input.character) panel.shortcut(input.character);
+    }, panel => panel.close()),
+    overlay(() => this.dialogue, (dialogue, input) => this.updateDialogue(dialogue, input), dialogue => dialogue.advance()),
+    overlay(() => this.worldMap, (map, input) => {
+      map.update(this.time.now);
+      if (input.escape || input.map) map.close();
+    }, map => map.close()),
+    // Esc는 상세 → 목록 → 닫기, O는 바로 닫기
+    overlay(() => this.questJournal, (journal, input) => {
+      if (input.quest) journal.close();
+      else if (input.escape) journal.back();
+    }, journal => journal.back()),
+  ]);
+
+  private updateGuide(guide: GuideCard | RangeGuide, input: OverlayInput): void {
+    guide.update(this.time.now);
+    if (input.talk()) guide.confirm();
+    this.clearHoldInputs();
+  }
+
+  private updateDialogue(dialogue: DialogueBox, input: OverlayInput): void {
+    // 대화 위로 일시정지나 캐릭터 창이 겹치지 않게 그 버튼의 눌림을 버린다.
+    this.pauseButton.consumePress();
+    this.characterButton?.consumePress();
+    dialogue.update(input.step);
+    this.stages.dialogueUpdate(input.step);
+    this.miniGame?.dialogueUpdate?.(input.step);
+    if (input.confirm()) dialogue.advance();
+  }
+
+  /** 창들이 이번 프레임에 볼 입력. 단축키의 눌림은 여기서 한 번 쓰고, 대화·공격 키는 창이 물어볼 때 쓴다. */
+  private overlayInput(step: number, escape: boolean): OverlayInput {
+    const { JustDown, KeyCodes } = Phaser.Input.Keyboard;
+    // 여러 키 가운데 하나만 눌려도 나머지의 눌림까지 함께 비운다.
+    const pressed = (keys: readonly Phaser.Input.Keyboard.Key[]) => keys.filter(key => JustDown(key)).length > 0;
+    const character = this.characterKeys.find(key => JustDown(key));
+    return {
+      step, escape,
+      character: character && (character.keyCode === KeyCodes.I ? 'items' : 'status'),
+      map: pressed(this.mapKeys),
+      quest: pressed(this.questKeys),
+      talk: () => this.talkPressed(),
+      confirm: () => {
+        const talk = this.talkPressed();
+        return pressed(this.attackKeys) || talk;
+      },
+      enter: () => pressed(this.talkKeys.filter(key => key.keyCode === KeyCodes.ENTER)),
+    };
+  }
+
   /** 게임을 멈추는 메뉴·창·대화·연출이 열려 있는지 */
   private menuOpen(): boolean {
-    return !!(this.storyChoice?.isOpen || this.pauseMenu?.isOpen || this.itemPanel?.isOpen
-      || this.characterPanel?.isOpen || this.worldMap?.isOpen || this.dialogue?.isOpen || this.deathPanel?.isOpen || this.guideCard?.isOpen || this.rangeGuide?.isOpen
-      || this.questJournal?.isOpen || this.upgradeCelebration?.isOpen || this.transitions.active || this.miniGame || this.traveling);
+    return this.overlays.isOpen || this.transitions.active || !!this.miniGame || this.traveling;
   }
 
   private layout(): void {
@@ -2712,7 +2719,7 @@ export class GameScene extends Phaser.Scene {
     player.setDodging(false);
 
     // 정통 피격 직후 짧은 경직 동안은 밀려남만 이어가고 공격·이동·막기·회피는 잠깐 묶는다(입력 버퍼는 유지).
-    if (time < this.heroHitstunUntil) {
+    if (time < this.hero.damage.hitstunUntil) {
       player.setMotion(false);
       this.drainFlashInput();
       this.dodgeButton.setEnabled(false);
@@ -2723,7 +2730,7 @@ export class GameScene extends Phaser.Scene {
       this.combatAudio.unlock();
       this.guard.cancelStance();
       this.guard.parryRiposteUntil = 0;
-      this.moveVel = { vx: 0, vy: 0 };
+      this.hero.walk.halt();
       this.startDodge(time, v);
       return;
     }
@@ -2732,177 +2739,47 @@ export class GameScene extends Phaser.Scene {
     const blockHeld = !this.opening && ((this.blockButton?.isDown ?? false) || this.blockKeys.some(k => k.isDown));
     this.heroInput.noteBlockHeld(blockHeld);
     this.blockButton?.setEnabled(this.guard.buttonEnabled(time));
-    const wantsParry = this.heroInput.wantsParry(parryPressed);
-    if (wantsParry && this.guard.ready(time)) {
-      this.heroInput.takeParry();
-      this.combatAudio.unlock();
-      this.clearAttackInput();
-      player.endAttack();
-      // 방향 입력과 함께 막기를 누르면 벽에 막혀 있거나 속박 중이어도 즉시 그 방향을 보고 막는다.
-      if (force > 0 && player.sprite instanceof HeroSprite) {
-        const nextFacing = movementFacing(v.x, v.y, player.sprite.lookDirection, false);
-        player.sprite.setAttackFacing(nextFacing);
-        if (Math.abs(v.x) > 0.05) player.face(v.x);
-      }
-      this.attackTrace = undefined;
-      this.heroAttack.lunge = undefined;
-      this.heroAttack.resetCombo();
-      this.heroInput.blockReleased();
-      this.heroAttack.holdUntil(this.guard.startParry(time, chargeParryLearned(this.quests)));
-      this.dismissHint();
-      // 막기 시전 즉시 정밀 패링 자세를 적용하고 검날 앞쪽에 나인솔즈식 찰나 방어 검호('탁!')를 띄운다.
-      if (player.sprite instanceof HeroSprite) {
-        player.sprite.setGuarding(true);
-        player.sprite.setGuardMode('guard');
-        player.sprite.setGuardWindowPhase('perfect');
-        const gb = player.sprite.getBlade();
-        const gdx = gb.tip.x - gb.base.x, gdy = gb.tip.y - gb.base.y;
-        if (Math.hypot(gdx, gdy) > 10) {
-          const facingVec = attackVector(player.sprite.lookDirection);
-          this.impacts.guardSnap(
-            gb.base.x + gdx * 0.52,
-            gb.base.y + gdy * 0.52,
-            Math.atan2(gdy, gdx),
-            Math.atan2(facingVec.y, facingVec.x),
-            time,
-            player.y + 4,
-          );
-        }
-      }
-    } else if (blockHeld && !this.heroInput.blockNeedsRelease && !this.guard.charging && this.guard.ready(time) && !player.isAttacking
-      // 차지 패링은 4장 「행렬의 뒤」에서 브람에게 배운 뒤에만 모은다.
-      && chargeParryLearned(this.quests)) {
-      this.combatAudio.unlock();
-      this.guard.beginCharge(time);
-    }
-    if (blockHeld && this.guard.charging && !player.isAttacking) {
-      if (this.guard.holdCharge(time)) {
-        this.combatAudio.playChargeReady();
-        player.flash(0xffe482);
-        this.impacts.chargeReadyPulse(player.x, player.y - 84, time);
-        this.impacts.dust(player.x, player.y, 6, time, 56);
-      }
-    } else if (!blockHeld && this.guard.charging) {
-      if (this.guard.releaseCharge(time, player.isAttacking) === 'unbound') {
-        this.heroAttack.holdUntil(this.guard.unboundUntil);
-        this.combatAudio.playUnboundRelease();
-        const dirVec = player.sprite instanceof HeroSprite ? attackVector(player.sprite.lookDirection) : { x: player.facing, y: 0 };
-        this.impacts.unboundReleasePulse(player.x, player.y - 85, time, Math.atan2(dirVec.y * VERTICAL_SPEED_RATIO, dirVec.x));
-        if (player.sprite instanceof HeroSprite) player.sprite.triggerGuardRecoil();
-      }
-    }
-    // 막기 창이 아무 공격도 막지 못하고 끝났을 때 헛막기로 기록한다(차지 충전 중이면 미완성 해제 시 기록).
-    const chargingParry = this.guard.settle(time, blockHeld, player.isAttacking);
+    const chargingParry = this.hero.stance.update(time, {
+      pressed: parryPressed, held: blockHeld, move: v, canCharge: chargeParryLearned(this.quests),
+    });
 
     const flashPressed = (this.flashButton?.consumePress() ?? false)
       || this.flashKeys.some((key) => Phaser.Input.Keyboard.JustDown(key));
     if (flashPressed && !this.opening && !bound && !this.dodge.active && !this.guard.blocking && !chargingParry
-      && !this.iaidoFlash && !this.shatterSkill.active && this.heroAttack.ready(time)) {
-      const breakTarget = this.findBreakFinisherTarget();
-      const mode = flashMode(this.absorbSystem.active, !!breakTarget);
-      if (mode === 'iaido') {
-        this.combatAudio.unlock();
-        this.guard.cancelStance();
-        this.beginIaidoFlash(time, breakTarget, { x: v.x, y: v.y });
-        return;
-      }
-      if (mode === 'flash') {
-        this.combatAudio.unlock();
-        this.guard.cancelStance();
-        this.executePierceFlash(time, breakTarget, { x: v.x, y: v.y });
-        return;
-      }
-    }
+      && !this.shatterSkill.active && this.heroAttack.ready(time) && this.hero.flash.release(time, v)) return;
 
     // 초 단위 애니메이션과 밀리초 시계의 부동소수점 오차로 한 프레임 쉬지 않게 한다.
     if (!this.opening && !this.guard.blocking && !chargingParry && this.wantsAttack(time) && this.heroAttack.ready(time)) {
       this.combatAudio.unlock();
       this.guard.cancelStance();
-      this.startAttack(time, v.x, v.y);
+      this.hero.blade.start(time, v);
       this.heroInput.takeAttack();
     }
 
-    const fromX = player.x;
-    const fromY = player.y;
-    // 잔심(followPause)이 끝난 복귀 구간에서 이동을 입력하면 즉시 공격을 캔슬하고 달리기로 이어진다(오리식 흐름).
+    // 잔심이 끝난 복귀 구간에서 이동을 입력하면 공격을 거두고 달리기로 이어진다.
     if (player.isAttacking && force > 0.25 && !bound && canMoveCancelAttack(this.heroAttack.stageActive, time - this.heroAttack.startedAt)) {
       player.endAttack();
-      this.attackTrace = undefined;
-      this.heroAttack.lunge = undefined;
+      this.hero.blade.drop();
     }
-
     const indoors = this.map.interior !== undefined || this.mapId.startsWith('in-');
-    const gait = locomotionGait(bound || player.isAttacking ? 0 : force, indoors, false, this.guard.blocking || chargingParry);
-    if (gait !== 'idle') this.lastMoveGait = gait;
-    const guardSpeedScale = chargingParry ? BLOCK.chargeMoveScale : this.guard.blocking ? BLOCK.moveScale : 1;
-    const indoorScale = indoors ? LOCOMOTION.indoorSpeedScale : 1;
+    this.hero.walk.update(time, dt, {
+      move: v, bound: !!bound, charging: chargingParry, indoors, maxSpeed: this.walkSpeedLimit(time, chargingParry, indoors),
+    });
+  }
+
+  /** 지금 낼 수 있는 가장 빠른 걸음 (px/s): 둔화, 물웅덩이와 중력장, 막기, 실내, 공명 */
+  private walkSpeedLimit(time: number, charging: boolean, indoors: boolean): number {
+    const { x, y } = this.player;
     // 얕은 물웅덩이·떠돌이 추 중력장은 다른 둔화와 겹치지 않고 더 느린 쪽만 받는다.
-    // 정원지기·여울 몹에서 흡수한 물결 기운이 칼에 담겨 있으면 물웅덩이 둔화를 무시하고 오히려 미끄러지듯 가속한다.
-    const onPuddle = !!this.waterPuddles?.slows(player.x, player.y, this.now);
-    const hasWaterFlow = waterMobilityActive(this.absorb);
-    const puddleScale = onPuddle ? (hasWaterFlow ? ABSORB.water.puddleSpeedBonus : WATER_PUDDLE.speedScale) : 1;
-    const gravityScale = this.mobGroundZones?.speedScaleAt(player.x, player.y, this.now) ?? 1;
-    const maxSpeed = PLAYER_SPEED * Math.min(this.heroHurt.speedScale(time), puddleScale < 1 ? puddleScale : 1, gravityScale)
-      * (puddleScale > 1 ? puddleScale : 1)
-      * guardSpeedScale * indoorScale * resonanceSpeed(this.resonating, this.resonance.power);
-
-    let stepStarted = false;
-    let stepStopped = false;
-    let speedRatio = 0;
-    if (!bound && !player.isAttacking) {
-      if (force > 0 && !this.guard.blocking && !chargingParry) this.guard.dropPose();
-      const targetVx = force > 0 ? v.x * maxSpeed : 0;
-      const targetVy = force > 0 ? v.y * maxSpeed : 0;
-      const step = stepLocomotionVelocity(this.moveVel, targetVx, targetVy, dt, maxSpeed);
-      this.moveVel.vx = step.vx;
-      this.moveVel.vy = step.vy;
-      stepStarted = step.started;
-      stepStopped = step.stopped;
-      speedRatio = step.speedRatio;
-
-      if (Math.hypot(step.vx, step.vy) > 0.5) {
-        const next = this.walkArea.move(
-          player.x,
-          player.y,
-          step.vx * dt,
-          step.vy * VERTICAL_SPEED_RATIO * dt,
-          this.scratch,
-        );
-        player.placeAt(next.x, next.y);
-        if (force > 0) this.dismissHint();
-      }
-      // 달리기 출발·급선회·보폭 착지 시 가벼운 물안개·발먼지 퍼프로 속도감을 살린다.
-      if (gait === 'run') {
-        if (step.started || step.turned) {
-          this.impacts.mistStep(player.x, player.y, step.vx || v.x, step.vy || v.y, time, true);
-          this.nextStepDustAt = time + LOCOMOTION.stridePeriodMs * 0.5;
-        } else if (step.speedRatio > 0.65 && time >= this.nextStepDustAt) {
-          this.impacts.mistStep(player.x, player.y, step.vx, step.vy, time, false);
-          this.nextStepDustAt = time + LOCOMOTION.stridePeriodMs * 0.5;
-        }
-      }
-    } else {
-      this.moveVel.vx = 0;
-      this.moveVel.vy = 0;
-    }
-
-    const rate = locomotionRate(player.x - fromX, player.y - fromY, dt, PLAYER_SPEED);
-    // 걸음 그림은 실제로 움직인 속도에 맞춘다 (발이 바닥에서 미끄러지지 않게).
-    const unboundActive = isUnboundActive(time, this.guard.unboundUntil) && !player.isAttacking;
-    const lockGuardFacing = this.guard.blocking || unboundActive;
-    player.setMotion(rate > 0, lockGuardFacing ? 0 : (force > 0 ? v.x : this.moveVel.vx), rate * PLAYER_SPEED / HERO_WALK_NATURAL_SPEED);
-    if (player.sprite instanceof HeroSprite) {
-      const decelGait = indoors || this.guard.blocking || chargingParry ? 'walk' : this.lastMoveGait;
-      const effectiveGait = rate > 0 ? (gait === 'idle' ? decelGait : gait) : 'idle';
-      player.sprite.setLocomotion(effectiveGait, speedRatio, stepStarted, stepStopped);
-      if ((this.guard.blocking || chargingParry) && force > 0) {
-        // 막기·차지 중 방향 입력이 있으면 벽에 밀리거나 세로 비율에 휘지 않도록 입력 방향 그대로 막기 방향을 맞춘다.
-        player.sprite.setAttackFacing(movementFacing(v.x, v.y, player.sprite.lookDirection, false));
-        if (Math.abs(v.x) > 0.05) player.face(v.x);
-      } else if (!lockGuardFacing && !chargingParry) {
-        player.sprite.setMovement(player.x - fromX, player.y - fromY);
-      }
-    }
+    // 물결 기운이 칼에 담겨 있으면 물웅덩이에서 느려지는 대신 미끄러지듯 빨라진다.
+    const wading = !!this.waterPuddles?.slows(x, y, this.now);
+    const gliding = wading && waterMobilityActive(this.absorb);
+    const puddle = wading && !gliding ? WATER_PUDDLE.speedScale : 1;
+    const gravity = this.mobGroundZones?.speedScaleAt(x, y, this.now) ?? 1;
+    const guard = charging ? BLOCK.chargeMoveScale : this.guard.blocking ? BLOCK.moveScale : 1;
+    return PLAYER_SPEED * Math.min(this.heroHurt.speedScale(time), puddle, gravity)
+      * (gliding ? ABSORB.water.puddleSpeedBonus : 1)
+      * guard * (indoors ? LOCOMOTION.indoorSpeedScale : 1) * resonanceSpeed(this.resonating, this.resonance.power);
   }
 
   private dismissHint(): void {
@@ -3001,10 +2878,10 @@ export class GameScene extends Phaser.Scene {
       },
       bind: () => this.stopForMistBind(),
       damage: () => {
-        const { taken, died } = this.hurtPlayer(caster, 6, '안개 고리', true);
+        const { taken, died } = this.hero.damage.take({ ...woundFrom(caster, 1, undefined), damage: 6, source: '안개 고리', dot: true });
         this.combatAudio.playHeroHurt(false);
         this.impacts.hurtVignette(0.28, 170);
-        this.showDamage(this.player.x, this.player.y - 125, taken, '#dec7ff', 37, 0);
+        this.feedback.damage(this.player.x, this.player.y - 125, taken, '#dec7ff', 37, 0);
         this.drawHud();
         if (died) this.onPlayerDeath();
       },
@@ -3116,8 +2993,7 @@ export class GameScene extends Phaser.Scene {
     this.clearAttackInput();
     this.guard.breakBlock();
     player.endAttack();
-    this.attackTrace = undefined;
-    this.heroAttack.lunge = undefined;
+    this.hero.blade.drop();
     this.heroAttack.comboStage = 0;
 
     const hero = player.sprite;
@@ -3149,433 +3025,6 @@ export class GameScene extends Phaser.Scene {
         this.effects.spawnGhost(player.sprite, player.x, player.y, player.y - 1, time);
       }
     }
-  }
-
-  private startAttack(time: number, inputX: number, inputY = 0): void {
-    const player = this.player;
-    const counterOpen = time <= this.heroAttack.counterUntil;
-    // 기절한 적이 곁에 있어도 공격 버튼은 평소 콤보를 친다. 브레이크 일섬과 뇌광 발도는 전용 버튼(syncFlashButton)에서만 나간다.
-    const dashReady = !counterOpen && isDashStrikeWindow(time, this.dodge.lastEndedAt);
-    const start = this.heroAttack.begin(time, isParryRiposteActive(time, this.guard.parryRiposteUntil), {
-      dash: dashReady,
-    });
-    const { stage, counter, riposte, dash } = start;
-    if (dash) this.dodge.consumeDashStrike();
-    this.guard.onSwing();
-    this.moveVel.vx = 0;
-    this.moveVel.vy = 0;
-    this.dismissHint();
-    if (stage === PLAYER.combo.length - 1) this.questEvent({ type: 'finisher' });
-
-    const hero = player.sprite;
-    if (!(hero instanceof HeroSprite)) return;
-    // 방향 고르기(입력 > 방금 패링·회피한 적·브레이크 대상 > 안개 실에 붙잡힌 대상 > 가장 가까운 적)는 순수 aimAttack이 한다.
-    const target = this.counterTarget;
-    const held = this.mistThreads?.target;
-    const touchable = this.enemies.filter((e) => e.character.alive && !e.untouchable);
-    const aim = aimAttack({
-      hero: player,
-      look: hero.lookDirection,
-      side: player.facing,
-      input: { x: inputX, y: inputY },
-      counter,
-      counterTarget: counter && target && target.character.alive && !target.untouchable ? target.character : undefined,
-      held: held && held !== player ? held : undefined,
-      aimable: touchable.filter((e) => e !== this.mistWeaver?.caster && e !== this.holdoutCaster).map((e) => e.character),
-      rushable: touchable.map((e) => e.character),
-    });
-    this.counterTarget = undefined;
-    const { facing, direction } = aim;
-
-    const lungeDistance = lungeDistanceFor(start, aim.targetDist);
-    player.face(direction.x);
-    hero.setAttackFacing(facing);
-    player.playAttack(stage + 1);
-    this.camLeadDir = { x: direction.x, y: direction.y };
-    this.camLeadAt = time;
-    const swingPitch = this.currentPitchRatio(stage);
-    if (counter) {
-      this.combatAudio.playSwing(stage, true, this.resonating, swingPitch);
-      this.impacts.dust(player.x, player.y, 7, time, 55);
-      this.effects.spawnGhost(hero, player.x, player.y, player.y - 1, time, 0x7ee0ff, 0.45);
-    } else if (dash) {
-      this.combatAudio.playDashStrike();
-      this.impacts.mistStep(player.x, player.y, direction.x, direction.y, time, true);
-      this.effects.spawnGhost(hero, player.x, player.y, player.y - 1, time, 0x7ce6ff, 0.46);
-    } else if (riposte) {
-      this.impacts.mistStep(player.x, player.y, direction.x, direction.y, time, true);
-      this.effects.spawnGhost(hero, player.x, player.y, player.y - 1, time, 0x9ceeff, 0.42);
-    } else if (this.resonating) {
-      const resTint = resonanceSlashPalette(this.character.gear.rank.weapon).bladeSheath;
-      this.effects.spawnGhost(hero, player.x, player.y, player.y - 1, time, resTint, 0.34);
-    }
-    this.heroAttack.startLunge(time, start, direction, lungeDistance);
-    // 칼에 담긴 힘(피격·불완전 막기 전까지 유지)만큼 일반 칼질이 세진다.
-    const absorbed = this.absorbSystem.active;
-    if (absorbed && elementReady(absorbed)) this.effects.spawnGhost(hero, player.x, player.y, player.y - 1, time, ABSORB_LOOK[absorbed.element].color, 0.4);
-    this.attackTrace = { startedAt: time, stage, direction, previous: hero.getBlade(), elapsed: 0, hit: new Set(), counter, riposte, dash, absorb: absorbed };
-  }
-
-  /** 전진 진행도의 차이를 적용해 프레임 속도와 관계없이 같은 거리를 이동한다. */
-  private updateAttackLunge(time: number): void {
-    if (!this.heroAttack.lunge) return;
-    if (!this.player.alive || !this.player.isAttacking || (this.mistThreads?.holds(this.player) || this.mistEffects?.bound)) {
-      this.heroAttack.lunge = undefined;
-      return;
-    }
-    const step = this.heroAttack.stepLunge(time, this.player.sprite instanceof HeroSprite)!;
-    // 몸 간격(combat/spacing.ts): 앞의 적과 몸이 겹치기 직전에 전진을 멈춘다.
-    let { moveX, moveY } = step;
-    const bodies = this.enemies.filter((e) => e.character.alive && e.state !== 'dead').map((e) => e.character);
-    const keep = spacingStepScale(this.player, moveX, moveY, bodies);
-    moveX *= keep; moveY *= keep;
-    const next = this.walkArea.move(this.player.x, this.player.y, moveX, moveY, this.scratch);
-    this.player.placeAt(next.x, next.y);
-    // 반격 일섬·대시 공격·3타 마무리 전진 중 잔상을 남겨 속도감을 살린다.
-    if (step.ghost && this.player.sprite instanceof HeroSprite) {
-      const tint = step.ghost === 'counter' ? 0x7ee0ff
-        : step.ghost === 'dash' ? 0x7ce6ff
-        : this.resonating ? resonanceSlashPalette(this.character.gear.rank.weapon).bladeSheath : 0xffcf82;
-      const alpha = step.ghost === 'counter' || step.ghost === 'dash' ? 0.45 : 0.30;
-      this.effects.spawnGhost(this.player.sprite, this.player.x, this.player.y, this.player.y - 1, time, tint, alpha);
-    }
-  }
-
-  /** 시각 효과와 명중 판정이 같은 검날 좌표를 사용한다. 적마다 한 공격에 한 번만 맞는다. */
-  private updateAttackTrace(time: number): void {
-    const trace = this.attackTrace;
-    const player = this.player;
-    const rig = player.sprite;
-    if (!trace) return;
-    if (!player.alive || !player.isAttacking || !(rig instanceof HeroSprite)) {
-      this.attackTrace = undefined;
-      return;
-    }
-    const combo = PLAYER.combo[trace.stage];
-    const elapsed = time - trace.startedAt;
-    const current = rig.getBlade();
-    const previous = trace.previous;
-    trace.previous = current;
-    const lastElapsed = trace.elapsed;
-    trace.elapsed = elapsed;
-    const end = combo.hitDelayMs + PLAYER.hitWindowMs;
-    const strikeAt = strikePoseStart(trace.stage, rig.activeAttackFacing);
-    const swingAt = swingCueAt(trace.stage, strikeAt);
-    if (!trace.counter && !trace.dash && lastElapsed < swingAt && elapsed >= swingAt) {
-      this.combatAudio.playSwing(trace.stage, false, this.resonating, this.currentPitchRatio(trace.stage));
-    }
-    // Keep updating the trail briefly through follow-through after the hit window closes.
-    const visualEnd = end + 36;
-    // 안개를 담은 칼과 대시 공격은 칼끝 리치가 길어진다: 보이는 자국과 판정 모두 길어진 칼로 잰다.
-    const reach = absorbReach(trace.absorb) * (trace.dash ? STYLE_COMBAT.dashStrikeReachScale : 1);
-    const longer = (b: Blade): Blade => reach === 1 ? b
-      : { base: b.base, tip: { x: b.base.x + (b.tip.x - b.base.x) * reach, y: b.base.y + (b.tip.y - b.base.y) * reach } };
-    const visualSweep = attackBladeSweep(longer(previous), longer(current), lastElapsed, elapsed, strikeAt, visualEnd);
-    if (elapsed >= visualEnd) this.attackTrace = undefined;
-    if (visualSweep) {
-      // 위쪽 1·2타와 위로 뻗는 반격 일섬만 몸 뒤에 깔고, 나머지와 3타 회전 베기는 몸 앞에서 시원하게 휘둘린다.
-      const upSpin = trace.stage === 2 && !trace.counter && rig.activeAttackFacing === 'up';
-      const behind = rig.activeAttackFacing === 'up' && !upSpin;
-      const style = attackTrailStyle(trace.stage, trace.counter, this.resonating, trace.riposte, trace.dash);
-      const thrustReach = trace.counter ? 1.42 : 1;
-      const arcOrigin = { x: player.x, y: player.y - 74 };
-      const absorbTier = trace.absorb?.tier ?? 0;
-      const absorbColor = trace.absorb ? ABSORB_LOOK[trace.absorb.element].color : undefined;
-      const weaponRank = this.character.gear.rank.weapon;
-      const slashPal = weaponSlashPalette(weaponRank, this.resonating);
-      trace.effect ??= this.effects.beginAttack(
-        trace.stage, trace.startedAt + strikeAt, trace.startedAt + visualEnd,
-        strikeAt, player.y + (behind ? -4 : 6), thrustReach, style, rig.equippedWeapon,
-        { origin: arcOrigin, direction: trace.direction, absorbTier, absorbColor, resonating: this.resonating, weaponRank },
-      );
-      // The samples stop at visualEnd, but the visible end must meet the displayed sword on that render.
-      this.effects.drawAttack(trace.effect, visualSweep, time, longer(current), arcOrigin);
-      if (trace.stage < 2 && !trace.mistSparksShown) {
-        trace.mistSparksShown = true;
-        const sparkColor = slashPal.glowWrap ? slashPal.spark
-          : trace.dash ? 0x7ce6ff : trace.riposte ? 0x9ceeff : absorbColor ?? slashPal.spark;
-        this.impacts.slashMistSparks(
-          arcOrigin.x + trace.direction.x * 86,
-          arcOrigin.y + trace.direction.y * VERTICAL_SPEED_RATIO * 62,
-          trace.direction.x,
-          trace.direction.y * VERTICAL_SPEED_RATIO,
-          sparkColor,
-          (trace.riposte || trace.dash) ? 9 : 6 + absorbTier + (slashPal.glowWrap ? (this.resonating ? 3 : 2) : 0),
-          time,
-        );
-        // 발을 내디디며 베는 자연스러운 뒷발 흙먼지 (일반 1·2타는 산만한 잔상 없이 깔끔하게, 특수 기술만 잔상 유지)
-        this.impacts.dust(
-          player.x - trace.direction.x * 14,
-          player.y,
-          trace.stage === 1 ? 4 : 3,
-          time,
-          28,
-        );
-      }
-      if ((trace.stage === 2 || trace.counter) && !trace.coneShown) {
-        trace.coneShown = true;
-        const fxColor = slashPal.glowWrap ? slashPal.spark
-          : trace.counter ? 0x8ee4ff : absorbColor ?? (this.resonating ? slashPal.spark : 0xffbe6b);
-        if (trace.counter) {
-          const beam = beamAlong(longer(current), arcOrigin, trace.direction, VERTICAL_SPEED_RATIO);
-          this.impacts.thrustCone(beam.tip.x, beam.tip.y, trace.direction.x, trace.direction.y * VERTICAL_SPEED_RATIO, fxColor, time);
-          this.impacts.dust(player.x - trace.direction.x * 22, player.y, 7, time, 48);
-        } else {
-          // 3타 돌진 회전 대베기: 전방·양옆으로 터지는 회전 불꽃과 원형 흙먼지!
-          this.impacts.slashMistSparks(arcOrigin.x + trace.direction.x * 92, arcOrigin.y + trace.direction.y * VERTICAL_SPEED_RATIO * 52, trace.direction.x, trace.direction.y * VERTICAL_SPEED_RATIO, fxColor, 10 + absorbTier, time);
-          this.impacts.slashMistSparks(arcOrigin.x - trace.direction.y * 74, arcOrigin.y + trace.direction.x * 36, -trace.direction.y, trace.direction.x * VERTICAL_SPEED_RATIO, fxColor, 6, time);
-          this.impacts.dust(player.x, player.y, 9, time, 62);
-        }
-      }
-    }
-
-    const sweep = attackBladeSweep(longer(previous), longer(current), lastElapsed, elapsed, strikeAt, end);
-    if (!sweep) return;
-    if (this.holdout) {
-      const cut = this.holdout.cut(sweep, time, !!trace.cutCocoon);
-      if (cut.cutCocoon) trace.cutCocoon = true;
-      if (cut.scattered && this.holdoutCaster) {
-        const c = this.holdoutCaster.character;
-        this.impacts.impact(c.x, c.y - 90, trace.direction.x, trace.direction.y, cut.interrupted ? 'finisher' : 'normal', time, c.y);
-        this.combatAudio.playHit(cut.interrupted ? 'finisher' : 'normal');
-        this.progressEffects.showPopup(c.x, c.y - 170, cut.interrupted ? '기술 끊김!' : '안개 흩어짐!', cut.interrupted ? '#ffe88a' : '#e5d4ff');
-      } else if (cut.brushed && this.holdoutCaster) {
-        const c = this.holdoutCaster.character;
-        this.impacts.dust(c.x, c.y - 80, 4, time, 45);
-        this.progressEffects.showPopup(c.x, c.y - 160, '안개라 쓰러지지 않는다', '#d2c2f0');
-      }
-    }
-    this.mistWeaver?.clones.cut(sweep, time);
-    if (this.mistWeaver?.effects.bound && !trace.cutCocoon) {
-      trace.cutCocoon = true;
-      this.mistWeaver.effects.strikeCocoon(time);
-    }
-    if (this.mistWeaver?.threads.cutWithBlade(player, sweep, time)) this.hud.showCallout('안개 실을 끊었다');
-    const finisher = trace.stage === PLAYER.combo.length - 1;
-    let heaviest: StrikeHitKind | undefined;
-    let internalRecovered = false;
-    let hitCount = 0;
-    let killedCount = 0;
-    let bossKilled = false;
-    let staggerBroke = false;
-    let lastKillSpot: { x: number; y: number } | undefined;
-    let styleActionForSwing: StyleAction | undefined;
-    const cutAngle = Math.hypot(sweep.current.tip.x - sweep.previous.tip.x, sweep.current.tip.y - sweep.previous.tip.y) > 4
-      ? Math.atan2(sweep.current.tip.y - sweep.previous.tip.y, sweep.current.tip.x - sweep.previous.tip.x)
-      : Math.atan2(trace.direction.y * VERTICAL_SPEED_RATIO, trace.direction.x);
-    for (const enemy of this.enemies) {
-      const c = enemy.character;
-      if (!c.alive || enemy.untouchable || trace.hit.has(enemy)) continue;
-      const bounds = c.sprite.getBounds(this.boundsScratch);
-      // 타격·패링 직후 시각적 납작해짐(hitSquash) 때문에 수평 베기가 머리 위로 빗나가지 않도록 최소 키는 원래 신장을 유지한다.
-      const hitHeight = Math.max(bounds.height, enemy.stats.height);
-      const hitCenterY = Math.min(bounds.centerY, c.y - hitHeight * 0.5);
-      const bodyRadius = Math.min(52, Math.max(18, bounds.width * 0.34));
-      const facing = rig.activeAttackFacing;
-      const isSide = facing === 'left' || facing === 'right';
-      const isSpinFinisher = trace.stage === 2 && !trace.counter;
-      const baseReach = isSide
-        ? (trace.stage === 2 ? 185 : trace.stage === 1 ? 156 : 148)
-        : (PLAYER.frontReach[trace.stage] + (trace.stage === 2 ? 20 : 16));
-      const scaledReach = baseReach * reach;
-      const arcHit = isSpinFinisher
-        ? insideSpinCleave(c.x - player.x, c.y - player.y, trace.direction, SPIN_CLEAVE.radius * reach, bodyRadius, VERTICAL_SPEED_RATIO)
-        : insideMeleeArc(
-          c.x - player.x, c.y - player.y, trace.direction,
-          scaledReach, PLAYER.attackLane + (trace.stage === 1 ? 22 : 14), bodyRadius, VERTICAL_SPEED_RATIO,
-        );
-      const laneBladeHit = insideAttackLane(
-        c.x - player.x, c.y - player.y, trace.direction,
-        PLAYER.attackLane + bodyRadius * 0.5, VERTICAL_SPEED_RATIO,
-      ) && bladeHitsEllipse(
-        sweep.previous, sweep.current, { x: bounds.centerX, y: hitCenterY },
-        bounds.width * 0.45 + PLAYER.bladeRadius, hitHeight * 0.45 + PLAYER.bladeRadius,
-      );
-      if (!arcHit && !laneBladeHit) continue;
-      trace.hit.add(enemy);
-      // 서리 딱정벌레의 얼음 껍질·하겔의 방패 성벽: 막힌 공격에서는 7단 속성 충전을 소모하지 않도록 먼저 판정한다.
-      const canPierceShell = trace.counter || (elementReady(trace.absorb) && !trace.elementHit);
-      if (this.shellBlocked(enemy, canPierceShell, bounds.centerX, bounds.centerY)) continue;
-      const elementHit = this.absorbSystem.claimElement(trace, enemy);
-
-      hitCount++;
-      const currentRank = styleRankOf(this.styleRank.score);
-      const styleMult = styleDamageScale(currentRank);
-      // 민첩(DEX)만큼 치명타 확률과 치명타 피해 배율이 오른다: 굴린 값을 확률 증가분만큼 낮춘다.
-      const strike = strikeKind(trace.counter, finisher, Math.random() - (this.derived.critChance - HIT_FEEL.critChance));
-      heaviest = heavierKind(heaviest, strike.kind);
-      // 반격 일섬(단수 × 3배, 최소 4.5배)·대시 공격(1.25배)·일반 콤보의 피해 배율
-      const stageMultiplier = trace.counter
-        ? counterDamageScale(trace.absorb?.tier ?? 0, JUST_DODGE.counterDamage, JUST_DODGE.counterTierScale)
-        : combo.damage * (trace.dash ? STYLE_COMBAT.dashStrikeDamageScale : 1);
-      const absorbScale = trace.counter ? 1 : absorbDamageScale(trace.absorb?.tier ?? 0);
-      const staggerScale = staggerDamageMultiplier(enemy.stagger);
-      const damage = monsterDamageTaken(Math.round(Phaser.Math.Between(this.stats.damageMin, this.stats.damageMax) * stageMultiplier * critMultiplier(strike.crit, this.derived.critDamage) * this.resonanceDamage() * absorbScale * staggerScale * styleMult * enemy.damageTakenScale), enemy.stats.defense);
-      const died = c.hurt(damage);
-      const elementBurst = finisher || trace.counter;
-      if (elementHit && trace.absorb) {
-        this.absorbSystem.release(trace.absorb, enemy, bounds.centerX, bounds.centerY, trace.direction, died, this.now, elementBurst);
-        if (elementBurst && trace.absorb.element === 'frost') this.combatAudio.playFrostCrack();
-      }
-      const diedByBurst = !died && !c.alive;
-      const killed = died || diedByBurst;
-      if (killed) {
-        killedCount++;
-        lastKillSpot = { x: bounds.centerX, y: hitCenterY };
-        if (enemy === this.boss) bossKilled = true;
-      }
-      if (trace.counter) this.showDamage(c.x, c.y - 100, damage, '#c8ecff', 50, trace.direction.x);
-      else if (strike.crit) this.showDamage(c.x, c.y - 100, damage, '#e5be62', finisher ? 54 : 48, trace.direction.x);
-      else this.showDamage(c.x, c.y - 100, damage, trace.dash ? '#b8dff2' : finisher ? '#e0c28c' : '#eceae4', finisher ? 44 : 33, trace.direction.x);
-
-      // 칼이 닿은 자리(몸 가운데)에서 섬광·불꽃과 베인 각도 그대로의 참격선·바닥 검흔이 튄다.
-      const impactKind = strike.crit && strike.kind === 'finisher' ? 'finisher' : strike.kind;
-      this.impacts.impact(bounds.centerX, bounds.centerY, trace.direction.x, trace.direction.y, impactKind, this.now, c.y);
-      this.impacts.slashCut(bounds.centerX, bounds.centerY, cutAngle, impactKind, this.now);
-      if (trace.counter) {
-        this.impacts.iaidoCut(bounds.centerX, bounds.centerY, cutAngle, 0x8ce4ff, this.now, { lengthScale: 3.1, thickScale: 0.82 });
-        this.impacts.groundScar(c.x, c.y, cutAngle, 'slash', this.now, 0.95);
-        styleActionForSwing = 'counter';
-      } else if (trace.dash) {
-        styleActionForSwing = styleActionForSwing ?? 'dashStrike';
-      } else if (finisher) {
-        this.impacts.groundScar(c.x, c.y, cutAngle, 'slash', this.now, 0.85);
-        styleActionForSwing = styleActionForSwing ?? 'finisher';
-      } else if (strike.crit) {
-        styleActionForSwing = styleActionForSwing ?? 'crit';
-      } else {
-        styleActionForSwing = styleActionForSwing ?? 'hit';
-      }
-      // 흡수 기운이 담긴 타격이나 3타 일섬 관통 끝단에서는 맑은 공명 파문이 터진다(A·S 랭크에도 가벼운 잔광 추가).
-      const absorbTier = trace.absorb?.tier ?? 0;
-      if (absorbTier > 0 || trace.stage === 2 || trace.riposte || trace.dash || currentRank === 'A' || currentRank === 'S') {
-        const slashPal = weaponSlashPalette(this.character.gear.rank.weapon, this.resonating);
-        const rippleColor = trace.absorb && !slashPal.glowWrap ? ABSORB_LOOK[trace.absorb.element].color
-          : (trace.riposte || trace.dash) ? 0x9ceeff
-          : slashPal.glowWrap || this.resonating ? slashPal.spark
-          : currentRank === 'S' ? 0xffe066 : 0xd6f2ff;
-        this.impacts.resonanceRipple(bounds.centerX, bounds.centerY, rippleColor, Math.max(1, absorbTier, trace.stage === 2 ? 2 : 1), this.now, c.y);
-      }
-      // 1·2타 근접 명중 시 할로우나이트식 미세 탄성 반동(Micro-Recoil)으로 칼이 닿은 물리 촉감을 준다.
-      if (!trace.recoiled) {
-        trace.recoiled = true;
-        const recoil = hitRecoilOffset(trace.direction.x, trace.direction.y, trace.stage, trace.counter || !!trace.dash);
-        if (recoil.x !== 0 || recoil.y !== 0) {
-          const bumped = this.walkArea.move(player.x, player.y, recoil.x, recoil.y * VERTICAL_SPEED_RATIO, this.scratch);
-          player.placeAt(bumped.x, bumped.y);
-        }
-      }
-      // 검으로 벨 때마다(특히 반격 일섬) 쌓여 있던 내상을 공격적으로 회수한다.
-      const rallyHealAmt = trace.counter
-        ? this.heroHurt.rallyRecoverAmount('counter')
-        : BLOCK.internalHealOnHit;
-      const healed = this.heroHurt.recover(player.hp, player.maxHp, rallyHealAmt);
-      if (healed.recovered > 0) {
-        player.hp = healed.hp;
-        internalRecovered = true;
-        if (trace.counter) {
-          this.impacts.rallyHealPulse(player.x, player.y, this.now);
-          this.progressEffects.showPopup(player.x, player.y - 205, `+${healed.recovered}`, '#9effc0');
-        }
-      }
-      const heavy = (strike.kind !== 'normal' ? HIT_FEEL.heavyKnockback : 1)
-        * (elementHit && trace.absorb?.element === 'force' ? ABSORB.force.knockbackScale : 1);
-      if (!diedByBurst) {
-        this.resolveEnemyHit(enemy, died, trace.direction.x, trace.direction.y, PLAYER.knockback * combo.knockback * heavy);
-      }
-      // 정예·보스 노란색 게이지: 정밀 패링 기운(1~4단 -1, 5~6단 -2, 7단 -3)이 모인 칼질로 맞힐 때 닳고, 0이 되면 기절한다.
-      if (!killed && !trace.counter && (trace.absorb?.tier ?? 0) > 0 && enemy.stagger) {
-        const staggerHit = enemy.applyStaggerDamage(this.now, trace.absorb!.tier);
-        if (staggerHit.broke) {
-          staggerBroke = true;
-          heaviest = heavierKind(heaviest, 'finisher');
-          this.impacts.parryBurst(bounds.centerX, bounds.centerY, trace.direction.x, trace.direction.y, 'chainBreak', 3, this.now, c.y + 2);
-          this.impacts.screenFlash(0xffe066, 0.18, 220);
-          this.combatAudio.playChainBreak();
-          this.progressEffects.showPopup(c.x, c.y - (enemy.stats.height + 55), '붕괴', '#ffe875');
-        }
-      }
-    }
-    if (internalRecovered) this.drawHud();
-    if (hitCount > 0) {
-      this.bumpHitCombo(hitCount, (trace.counter || trace.dash) ? 'counter' : 'normal');
-      if (styleActionForSwing) this.recordStyleAction(styleActionForSwing);
-      if (killedCount > 0) {
-        this.recordStyleAction('kill', killedCount);
-        // 스타일 랭크 A·S에서 쓰러뜨리면 공명 조각 하나를 더 얻는다.
-        const bonusParts = styleResonanceBonusParts(styleRankOf(this.styleRank.score));
-        if (bonusParts > 0 && !this.afterglow.cracked && lastKillSpot) {
-          const prevCharge = this.resonanceCharge;
-          const nextCharge = addResonanceParts(prevCharge, bonusParts, maxCharge(this.resonance.power));
-          this.setResonanceCharge(nextCharge);
-          if (nextCharge > prevCharge) this.launchOrbAbsorb(lastKillSpot.x, lastKillSpot.y, nextCharge);
-        }
-      }
-    }
-    if (heaviest) {
-      const killed = killedCount > 0;
-      const lastKill = killed && (bossKilled || this.enemies.every(e => !e.character.alive || e.kind === 'mist-weaver'));
-      const bossFinaleActive = bossKilled && this.bossHud?.cinematic === 'finale';
-      if (!bossFinaleActive) {
-        const [ms, intensity] = HIT_FEEL.shake[heaviest];
-        this.cameras.main.shake(ms, intensity);
-      }
-      this.hitStop(killed ? heavierKind(heaviest, 'kill') : heaviest);
-      const pitch = this.currentPitchRatio(trace.stage);
-      this.combatAudio.playHit(heaviest, killed, lastKill, trace.stage, pitch);
-      const zoomPeak = Math.max(
-        attackZoomPeak(heaviest, killed, lastKill),
-        staggerBroke ? 1.065 : 1,
-      );
-      if (zoomPeak > 1) this.triggerCameraZoom(zoomPeak, ATTACK_FEEL.zoomInMs, lastKill ? 240 : ATTACK_FEEL.zoomOutMs);
-      if (lastKill) {
-        if (lastKillSpot) this.impacts.finishCut(lastKillSpot.x, lastKillSpot.y, cutAngle, this.now);
-        // 칭호 있는 보스를 쓰러뜨렸으면 onBossDefeated가 건 더 긴 마무리 느린 화면을 덮지 않는다.
-        if (!bossFinaleActive) this.timeFeel.slowOut(ATTACK_FEEL.lastKillSlowScale, ATTACK_FEEL.lastKillSlowMs);
-      }
-      if (!bossFinaleActive) {
-        if (heaviest === 'counter') {
-          this.impacts.screenFlash(0x9fdcff, 0.16);
-          if (trace.counter && !trace.counterCallout) trace.counterCallout = true;
-        } else if (heaviest !== 'normal' || lastKill) {
-          this.impacts.screenFlash(0xffffff, lastKill ? 0.14 : heaviest === 'finisher' ? 0.1 : 0.07);
-        }
-      }
-    }
-  }
-
-  /**
-   * 서리 딱정벌레(monsterTypes의 shellBlocks)가 정면의 칼을 껍질로 막았으면 true. 막힌 자리에 차가운 불꽃과 "막힘"을 띄운다.
-   * 피해·밀림은 없다.
-   */
-  private shellBlocked(enemy: Enemy, counter: boolean, x: number, y: number): boolean {
-    const c = enemy.character;
-    if (!(c.sprite instanceof MonsterSprite)) return false;
-    // 하겔처럼 싸움이 몸을 움직이는 적은 그 싸움이 정한다 (encounters/HagelTrial.ts).
-    const scripted = enemy.scriptedContact(this.player.x, this.player.y, counter);
-    if (scripted) {
-      if (scripted.popup) {
-        this.combatAudio.playShellBlock();
-        this.impacts.impact(x, y, Math.sign(c.x - this.player.x) || 1, 0, scripted.heavy ? 'crit' : 'normal', this.now, c.y);
-        this.progressEffects.showPopup(c.x, c.y - (enemy.stats.height + 40), scripted.popup, scripted.color ?? '#bfe8ff');
-      }
-      return scripted.blocked;
-    }
-    // 브람의 받아치기(combat/bramDuel.ts): 칼을 세운 앞에서 치면 막고 곧바로 되받아 벤다.
-    if (enemy.bladeContact(this.now, this.player.x, this.player.y, counter)) {
-      this.combatAudio.playShellBlock();
-      this.impacts.impact(x, y, Math.sign(c.x - this.player.x) || 1, 0, 'crit', this.now, c.y);
-      this.progressEffects.showPopup(c.x, c.y - (enemy.stats.height + 40), '받아치기!', '#ffe7a3');
-      return true;
-    }
-    if (enemy.shellOpen(this.now)) return false; // 파쇄 일격에 깨진 등딱지는 한동안 막지 못한다
-    if (!shellBlocks(enemy.kind, c.sprite.facingVector(), this.player.x - c.x, this.player.y - c.y, counter)) return false;
-    c.sprite.reactToShell(false);
-    this.combatAudio.playShellBlock();
-    this.impacts.impact(x, y, Math.sign(c.x - this.player.x) || 1, 0, 'normal', this.now, c.y);
-    const countered = enemy.onShellBlocked(this.now, this.player.x - c.x, this.player.y - c.y);
-    this.progressEffects.showPopup(c.x, c.y - 140, countered ? '반격!' : '막힘', countered ? '#ffd78a' : '#bfe8ff');
-    return true;
   }
 
   /** 맞은 적의 뒤처리: 쓰러졌으면 경험치·퀘스트·전리품·처치 폭발, 아니면 밀려나고 움찔한다. */
@@ -3665,18 +3114,7 @@ export class GameScene extends Phaser.Scene {
       else this.openPause();
       return;
     }
-    if (this.upgradeCelebration?.isOpen) { this.upgradeCelebration.confirm(); return; }
-    if (this.dialogue?.isOpen) { this.dialogue.advance(); return; }
-    if (this.deathPanel?.isOpen) { this.deathPanel.confirm(); return; }
-    // 전투 가이드는 뒤로 가기로 넘기지 않는다(화면을 눌러야 넘어간다).
-    if (this.guideCard?.isOpen || this.rangeGuide?.isOpen) return;
-    if (this.storyChoice?.isOpen) { this.storyChoice.cancel(); return; }
-    if (this.worldMap?.isOpen) { this.worldMap.close(); return; }
-    if (this.questJournal?.isOpen) { this.questJournal.back(); return; }
-    if (this.itemPanel?.isOpen) { this.itemPanel.close(); return; }
-    if (this.characterPanel?.isOpen) { this.characterPanel.close(); return; }
-    if (this.pauseMenu.isOpen) this.pauseMenu.back();
-    else this.openPause();
+    if (!this.overlays.back()) this.openPause();
   }
 
   private syncBgm(): void {
@@ -3692,9 +3130,7 @@ export class GameScene extends Phaser.Scene {
 
   private openPause(): void {
     this.clearHoldInputs();
-    if (this.traveling || !this.player?.alive || this.opening || this.transitions.active || this.dialogue?.isOpen || this.deathPanel?.isOpen || this.guideCard?.isOpen || this.rangeGuide?.isOpen || this.upgradeCelebration?.isOpen) return;
-    if (this.storyChoice?.isOpen) return;
-    if (!this.pauseMenu || this.pauseMenu.isOpen || this.characterPanel?.isOpen || this.itemPanel?.isOpen || this.worldMap?.isOpen || this.questJournal?.isOpen) return;
+    if (!this.pauseMenu || this.overlays.isOpen || this.traveling || !this.player?.alive || this.opening || this.transitions.active) return;
     this.pauseButton.setVisible(false);
     this.characterButton?.setVisible(false);
     this.setQuickButtonsVisible(false);
@@ -3754,7 +3190,7 @@ export class GameScene extends Phaser.Scene {
     player.flash(theme.glow);
     this.progressEffects.gearTransformBurst(player.x, player.y, visual, bladeMid);
     this.impacts.screenFlash(theme.primary, visual.stage >= 5 ? 0.16 : 0.1, 220);
-    this.triggerCameraZoom(theme.zoomPeak, 40, 260);
+    this.feedback.zoom(theme.zoomPeak, 40, 260);
     this.combatAudio.unlock();
     this.combatAudio.playForgeUpgrade(true, visual.stage);
   }
@@ -4042,7 +3478,7 @@ export class GameScene extends Phaser.Scene {
     }
     if (!deferShade) this.drawChapterShade(this.scale.gameSize.width);
     if (this.storyProps) this.drawStoryProps();
-    this.ensureTutorialPracticeState();
+    this.combatGuide.prepare();
     const spots = this.questDirector.spots(this.mapId);
     this.interactables = [...this.interactables.filter(spot => !spot.id.startsWith('story-')), ...spots];
     this.spotMarkers.sync(spots);
@@ -4168,7 +3604,7 @@ export class GameScene extends Phaser.Scene {
     const cooldown = this.dodgeCooldownMs();
     const bound = this.mistThreads?.holds(this.player) || this.mistEffects?.bound;
     this.dodge.capCooldown(time, cooldown);
-    this.dodgeButton.setEnabled(!bound && !this.shatterSkill.active && time >= this.heroHitstunUntil && this.dodge.ready(time));
+    this.dodgeButton.setEnabled(!bound && !this.shatterSkill.active && time >= this.hero.damage.hitstunUntil && this.dodge.ready(time));
     this.dodgeButton.setCooldown(Math.max(0, this.dodge.readyAt - time), cooldown);
     this.blockButton?.setEnabled(this.guard.buttonEnabled(time));
     this.blockButton?.setCooldown(this.guard.cooldownLeft(time), BLOCK.cooldownMs);
@@ -4184,12 +3620,11 @@ export class GameScene extends Phaser.Scene {
   private syncFlashButton(time: number): void {
     const button = this.flashButton;
     if (!button) return;
-    const breakTarget = this.findBreakFinisherTarget();
-    const mode = flashMode(this.absorbSystem.active, !!breakTarget);
+    const { mode } = this.hero.flash.offer();
     const bound = this.mistThreads?.holds(this.player) || this.mistEffects?.bound;
     const ready = mode !== 'none' && !!this.player?.alive && !this.opening && !bound && !this.dodge.active
-      && !this.guard.blocking && !this.guard.charging && time >= this.bossRoarUntil && time >= this.heroHitstunUntil
-      && !this.iaidoFlash && !this.shatterSkill.active && this.heroAttack.ready(time);
+      && !this.guard.blocking && !this.guard.charging && time >= this.bossRoarUntil && time >= this.hero.damage.hitstunUntil
+      && !this.hero.flash.active && !this.shatterSkill.active && this.heroAttack.ready(time);
     button.setLabel(mode === 'iaido' ? '발도' : '일섬');
     button.setEnabled(ready);
     button.setHighlight(ready, mode === 'iaido' ? 0xffe44a : 0xffb84d);
@@ -4205,7 +3640,7 @@ export class GameScene extends Phaser.Scene {
     const player = this.player;
     const bound = this.mistThreads?.holds(player) || this.mistEffects?.bound;
     const canUse = player.alive && !this.opening && !this.traveling && !this.menuOpen() && !bound
-      && !this.dodge.active && !this.guard.charging && !this.iaidoFlash && time >= this.bossRoarUntil && time >= this.heroHitstunUntil;
+      && !this.dodge.active && !this.guard.charging && !this.hero.flash.active && time >= this.bossRoarUntil && time >= this.hero.damage.hitstunUntil;
     this.skillButtons.forEach((button, i) => {
       let pressed = button.consumePress();
       const key = this.skillKeys[i];
@@ -4215,12 +3650,11 @@ export class GameScene extends Phaser.Scene {
       button.setCooldown(this.shatterSkill.cooldownLeft(time), SHATTER.cooldownMs);
       if (!pressed || !canUse || !this.shatterSkill.start(time)) return;
       this.combatAudio.unlock();
-      this.attackTrace = undefined;
-      this.heroAttack.lunge = undefined;
+      this.hero.blade.drop();
       this.heroAttack.resetCombo();
       this.clearAttackInput();
       this.guard.cancelStance();
-      this.moveVel = { vx: 0, vy: 0 };
+      this.hero.walk.halt();
       this.dismissHint();
     });
     this.syncSkillButtonsVisible();
@@ -4236,7 +3670,7 @@ export class GameScene extends Phaser.Scene {
       spots: () => this.interactables,
       input: () => { const v = this.readInput(); return { x: v.x, y: v.y }; },
       heroDamage: () => ({ max: this.stats.damageMax, scale: this.resonanceDamage(), absorbScale: absorbDamageScale(this.absorbSystem.active?.tier ?? 0) }),
-      strikeEnemy: (enemy, damage, dirX, dirY) => this.shatterStrike(enemy, damage, dirX, dirY),
+      strikeEnemy: (enemy, damage, dirX, dirY) => this.hero.shatter.strike(enemy, damage, dirX, dirY),
       breakSpot: (spot) => this.openDialogue(spot),
       shake: (ms, intensity) => this.cameras.main.shake(ms, intensity),
       sound: () => {
@@ -4244,49 +3678,6 @@ export class GameScene extends Phaser.Scene {
         this.combatAudio.playHeavyImpact(false);
       },
     };
-  }
-
-  /**
-   * 파쇄 일격이 적 하나를 내려쳤다: 큰 피해, 등딱지 깨기, 정예·보스의 노란 게이지 크게 깎기.
-   * 보통 적은 공격 중이어도 끊기고 밀려난다(무거운 한 방). 쓰러지면 보통 처치와 같은 뒤처리를 한다.
-   */
-  private shatterStrike(enemy: Enemy, damage: number, dirX: number, dirY: number): void {
-    const c = enemy.character, now = this.now;
-    if (enemy.kind === 'hagel' && this.shellBlocked(enemy, true, c.x, c.y - enemy.stats.height * .45)) return;
-    enemy.breakShell(now + SHATTER.shellBreakMs);
-    const styleMult = styleDamageScale(styleRankOf(this.styleRank.score));
-    const taken = monsterDamageTaken(Math.round(damage * staggerDamageMultiplier(enemy.stagger) * styleMult), enemy.stats.defense);
-    const died = c.hurt(taken, 0xffe0a0);
-    const lastKill = died && (enemy === this.boss || this.enemies.every(e => !e.character.alive || e.kind === 'mist-weaver'));
-    this.combatAudio.playHit('finisher', died, lastKill, 2, this.currentPitchRatio(2));
-    this.showDamage(c.x, c.y - 125, taken, '#ffd27a', 58, dirX);
-    this.impacts.impact(c.x, c.y - enemy.stats.height * .45, dirX, dirY, 'finisher', now, c.y);
-    const killsTitledBoss = died && enemy === this.boss && !!bossTitle(enemy.kind, enemy.midBoss);
-    if (lastKill) {
-      this.impacts.finishCut(c.x, c.y - enemy.stats.height * .45, Math.atan2(dirY * VERTICAL_SPEED_RATIO, dirX), now);
-      if (!killsTitledBoss) this.timeFeel.slowOut(ATTACK_FEEL.lastKillSlowScale, ATTACK_FEEL.lastKillSlowMs);
-    }
-    this.hitStop('finisher');
-    this.bumpHitCombo(1, 'counter');
-    this.recordStyleAction('shatter');
-    if (died) this.recordStyleAction('kill');
-    if (died || enemy.boss || enemy.elite) {
-      this.resolveEnemyHit(enemy, died, dirX, dirY, SHATTER.push);
-    } else {
-      c.knockback.set(dirX * SHATTER.push, dirY * SHATTER.push * VERTICAL_SPEED_RATIO);
-      enemy.interrupt(now);
-      enemy.onHit(now, this.walkArea, this.player);
-    }
-    // 2페이즈 포효 전환(resolveEnemyHit) 뒤에 자세를 깎아 포효 중 preventBreak가 지켜지고, 깨졌을 때 기절 연출도 함께 뜬다.
-    if (!died && enemy.stagger) {
-      const staggerHit = enemy.applyStaggerAmount(now, SHATTER.staggerDamage);
-      if (staggerHit.broke) {
-        this.impacts.parryBurst(c.x, c.y - enemy.stats.height * .45, dirX, dirY, 'chainBreak', 3, now, c.y + 2);
-        this.impacts.screenFlash(0xffe066, 0.18, 220);
-        this.combatAudio.playChainBreak();
-        this.progressEffects.showPopup(c.x, c.y - (enemy.stats.height + 55), '붕괴', '#ffe875');
-      }
-    }
   }
 
   /** 기술이 든 칸만 보인다. 빈 칸은 화면에서 숨긴다. */
@@ -4321,6 +3712,22 @@ export class GameScene extends Phaser.Scene {
     if (this.resonance.setCharge(charge)) this.drawOrbs();
   }
 
+  /** 싸운 자리에서 HUD의 구슬로 빨려 드는 조각을 띄운다. 구슬이 놓인 곳은 화면 좌표라 월드 좌표를 바꿔 넘긴다. */
+  private showResonanceOrb(at: Point, charge: number): void {
+    const { orbs, parts, cost } = this.resonance.power;
+    const index = Math.min(orbs - 1, Math.floor((charge - 1) / parts));
+    const cam = this.cameras.main;
+    const full = charge >= cost;
+    this.impacts.absorbOrb(
+      (at.x - cam.worldView.x) * cam.zoom, (at.y - cam.worldView.y) * cam.zoom,
+      ORBS.x + index * ORBS.gap, ORBS.y, full ? 0xfff0a0 : 0xffe066,
+      () => {
+        this.hud.pulseOrb(index);
+        this.combatAudio.playOrbAbsorb(full);
+      },
+    );
+  }
+
   private drawOrbs(): void {
     this.hud.setOrbs(orbFill(this.resonanceCharge, this.resonance.power), this.resonating, this.afterglow.cracked);
   }
@@ -4336,62 +3743,19 @@ export class GameScene extends Phaser.Scene {
       this.afterglow.cracked,
       weaponRank,
       heldBlade,
-      !!this.attackTrace?.effect,
+      !!this.hero.blade.trace?.effect,
     );
     if (press === 'started') {
-      const resPal = resonanceSlashPalette(this.character.gear.rank.weapon);
       this.setResonanceCharge(this.resonanceCharge - this.resonance.power.cost);
       this.questEvent({ type: 'resonance' });
-      this.cameras.main.flash(180, (resPal.spark >> 16) & 0xff, (resPal.spark >> 8) & 0xff, resPal.spark & 0xff);
-      this.cameras.main.shake(125, 0.0085);
-      this.triggerCameraZoom(STYLE_COMBAT.resonanceBurstZoomPeak, 32, 260);
-      this.timeFeel.slowOut(STYLE_COMBAT.resonanceBurstSlowScale, STYLE_COMBAT.resonanceBurstSlowMs);
-      this.combatAudio.playResonanceActivate();
-      this.impacts.resonanceBurst(this.player.x, this.player.y, time, {
-        primary: resPal.bladeSheath,
-        secondary: resPal.dualAccent ?? resPal.outer,
-        bright: resPal.inner,
-      });
-      this.recordStyleAction('resonance');
-      // 공명 폭발 시 주변 적(보스 제외)을 밀쳐 내며 짧게 경직시켜 포위 돌파 공간을 연다.
-      for (const enemy of this.enemies) {
-        const c = enemy.character;
-        if (!c.alive || enemy.untouchable || enemy.boss || enemy.midBoss) continue;
-        const dx = c.x - this.player.x;
-        const dy = (c.y - this.player.y) / VERTICAL_SPEED_RATIO;
-        const dist = Math.hypot(dx, dy);
-        if (dist > STYLE_COMBAT.resonanceBurstRadius) continue;
-        const nx = dist > 1e-3 ? dx / dist : this.player.facing;
-        const ny = dist > 1e-3 ? dy / dist : 0;
-        c.knockback.set(nx * STYLE_COMBAT.resonanceBurstPush, ny * STYLE_COMBAT.resonanceBurstPush * VERTICAL_SPEED_RATIO);
-        enemy.interrupt(time, STYLE_COMBAT.resonanceBurstStunMs);
-        c.flash(resPal.spark);
-      }
-      this.nextResonanceEmberAt = time + 90;
-      this.nextResonanceGhostAt = time + 120;
+      this.hero.burst.burst(time);
     } else if (press === 'cracked') {
       this.hud.showCallout('공명 구슬에 금이 가 있다');
     } else if (press === 'empty') {
       this.hud.showCallout('공명 구슬이 모자라다');
     }
     if (toggled) this.drawOrbs();
-    // 공명 유지 중 무기 승급 단계 색의 불티와 빠른 이동 잔상을 띄운다.
-    if (this.resonating && this.player.alive && !this.opening) {
-      if (time >= this.nextResonanceEmberAt) {
-        this.nextResonanceEmberAt = time + 115;
-        const resPal = resonanceSlashPalette(this.character.gear.rank.weapon);
-        this.impacts.resonanceEmber(this.player.x, this.player.y, time, {
-          primary: resPal.bladeSheath,
-          bright: resPal.dualAccent ?? resPal.inner,
-        });
-      }
-      const speed = Math.hypot(this.moveVel.vx, this.moveVel.vy);
-      if (speed > 160 && !this.dodge.active && !this.player.isAttacking && time >= this.nextResonanceGhostAt && this.player.sprite instanceof HeroSprite) {
-        this.nextResonanceGhostAt = time + 105;
-        const ghostTint = resonanceSlashPalette(this.character.gear.rank.weapon).bladeSheath;
-        this.effects.spawnGhost(this.player.sprite, this.player.x, this.player.y, this.player.y - 1, time, ghostTint, 0.24);
-      }
-    }
+    if (this.resonating && this.player.alive && !this.opening) this.hero.burst.sustain(time);
   }
 
   /** 기술 칸의 글자: 빈 칸은 비워 두고 흐리게, 기술이 든 칸은 이름 한 줄(작은 칸이라 대기 초와 겹치지 않게). */
@@ -4427,7 +3791,7 @@ export class GameScene extends Phaser.Scene {
     const heal = this.economy.drink(this.now, player.hp, player.maxHp, questFlaskHealBonus(this.quests));
     if (heal === undefined) return false;
     player.hp += heal;
-    this.showDamage(player.x, player.y - 190, heal, '#7dff8a', 38);
+    this.feedback.damage(player.x, player.y - 190, heal, '#7dff8a', 38);
     this.effects.startPotionGlow(player, this.now);
     this.drawHud();
     this.refreshFlaskButton();
@@ -4682,720 +4046,29 @@ export class GameScene extends Phaser.Scene {
     glows: this.afterglow.here() ? [{ x: this.afterglow.here()!.x, y: this.afterglow.here()!.y }] : [],
   });
 
-  /** 몬스터의 돌진이 닿는 순간. 화살표 함수라서 콜백으로 그대로 넘길 수 있다. */
-  private readonly onEnemyStrike = (enemy: Enemy, hit?: EnemyHit): boolean => {
-    const player = this.player;
-    const c = enemy.character;
-    const now = this.now;
-    if (!player.alive || this.dialogue.isOpen) return false;
-    const reaches = (x: number, y: number) => hit
-      ? enemyHitReaches(hit, x, y) && ((!hit.cone && enemy.kind !== 'swamp-lurker') || this.walkArea.hasClearPath(hit.fromX, hit.fromY, x, y, 4))
-      : strikeReaches(c.x, c.y, c.facing, x, y);
-    if (!reaches(player.x, player.y)) {
-      const defender = [...this.npcs.filter(npc => !this.awayNpcs.has(npc)), ...this.companionFighters()].filter(npc => npc.canFight && reaches(npc.x, npc.y))
-        .sort((a, b) => Math.hypot(a.x-c.x, a.y-c.y)-Math.hypot(b.x-c.x, b.y-c.y))[0];
-      if (defender) {
-        const source = hit ? { x: defender.x-hit.dx, y: defender.y-hit.dy } : c;
-        const result = defender.receiveCombatHit(now, source, enemy.stats.damage * enemy.strikeDamageScale * (hit?.damageScale ?? 1));
-        if (result === 'injured' && this.npcs.includes(defender)) this.syncDefenderRecovery(defender);
-        if (result !== 'miss') {
-          this.impacts.impact(defender.x, defender.y-65, Math.sign(c.x-defender.x), 0,
-            result === 'blocked' ? 'counter' : 'normal', now, defender.y+2);
-          if (result === 'blocked' && hitParryKind(hit) === 'melee') enemy.interrupt(now, NPC_COMBAT.blockStunMs);
-          return true;
-        }
-      }
-    }
-
-    // 저스트 회피·회피 무적·차지 패링·정밀 패링·막기·맞음은 순수 판정이 정한다(combat/strikeOutcome.ts).
-    const heroDir = player.sprite instanceof HeroSprite ? player.sprite.lookDirection : (player.facing < 0 ? 'left' : 'right');
-    const outcome = strikeOutcome({
-      now,
-      hit,
-      enemy: { x: c.x, y: c.y, elite: enemy.elite, charging: enemy.chargingNow(now), lastStrikeAt: enemy.lastStrikeAt },
-      hero: {
-        x: player.x, y: player.y, dir: heroDir,
-        invulnerableUntil: player.invulnerableUntil,
-        attacking: player.isAttacking,
-        dodgeProgress: this.dodge.progress,
-        dodgeOrigin: this.dodge.origin,
-        dodgeStartedAt: this.dodge.startedAt,
-        justDodged: this.dodge.justDodged,
-        justDodgeWindow: this.justDodgeWindow,
-        unboundUntil: this.guard.unboundUntil,
-        blocking: this.guard.blocking,
-        parryStartedAt: this.guard.parryStartedAt,
-        perfectWindowMs: this.guard.activePerfectWindowMs,
-        parryMultiUntil: this.guard.parryMultiUntil,
-        guardDeflectUntil: this.guard.guardDeflectUntil,
-        guardPoseUntil: this.guard.guardPoseUntil,
-        parryGraceUntil: this.guard.parryGraceUntil,
-        parriedBefore: this.guard.parryMultiHitEnemies.has(enemy),
-      },
-      reaches,
-    });
-    if (outcome.kind === 'just-dodge') {
-      this.onJustDodge(enemy);
-      return true;
-    }
-    if (outcome.kind === 'miss') return false;
-
-    if (outcome.kind !== 'hit') {
-      const { awayX, awayY, enemyPushX, enemyPushY, ranged, parryKind, pass } = outcome.guard;
-      const incomingFromX = outcome.guard.fromX;
-      const incomingFromY = outcome.guard.fromY;
-      const blade = player.sprite instanceof HeroSprite ? player.sprite.getBlade() : undefined;
-      const bladeDx = blade ? blade.tip.x - blade.base.x : 0;
-      const bladeDy = blade ? blade.tip.y - blade.base.y : 0;
-      const impactX = blade ? blade.base.x + bladeDx * 0.55 : player.x + player.facing * 60;
-      const impactY = blade ? blade.base.y + bladeDy * 0.55 : player.y - 95;
-      const blockDown = (this.blockButton?.isDown ?? false) || this.blockKeys.some(k => k.isDown);
-      if (outcome.kind === 'charge-parry') {
-        if (blockDown) this.heroInput.requireBlockRelease();
-        this.triggerUnboundCounter(enemy, impactX, impactY, awayX, awayY, enemyPushX, enemyPushY, ranged ? hit : undefined);
-        return true;
-      }
-      const x = impactX, y = impactY;
-      // 1타 패링 순간에 다음 빠른 공격을 위해 미리 눌러 둔 후속 막기 버퍼(parryBufferLeft)는 지우지 않는다.
-      if (blockDown) this.heroInput.requireBlockRelease();
-      // 피격 보호만 별도로 부여한다(player.invulnerableUntil에 넣지 않아 1ms 뒤 새 패링도 막히지 않는다).
-      this.guard.land(now);
-
-      if (outcome.kind === 'perfect-parry') {
-        const bearHeavyCounter = enemy.isBearHeavyRush;
-        // 동시 다중 패링 유예·체인·발도 반격 기한을 열고, 곧바로 다시 막고 반격할 수 있게 한다.
-        const chain = this.guard.perfect(now, ranged ? undefined : enemy);
-        // 정예·보스 돌진은 방향을 꺾지 않고 직진 통과하며, 원거리 공격은 원래 온 방향으로 그대로 되돌려 보낸다.
-        let chainBreak = false;
-        let continuing = false;
-        let step = 1;
-        let total = 1;
-        if (outcome.response === 'reflect' && hit) {
-          const refDir = reflectDirection(hit.dx, hit.dy);
-          this.absorbSystem.reflect(enemy, x, y, refDir.x, refDir.y, false, hit.damageScale ?? 1, this.now);
-        } else if (outcome.response === 'melee') {
-          const result = enemy.onParried(now, BLOCK.stunMs, enemyPushX, enemyPushY, BLOCK.enemyKnockback, true, pass);
-          chainBreak = result.outcome === 'chainBreak';
-          continuing = result.outcome === 'continueChain';
-          step = result.step;
-          total = result.total;
-        }
-        // 흡수: 막아 낸 적의 힘과 속성을 칼에 담는다(연속 패링 파훼는 한 단 더).
-        this.gainAbsorb(enemy, chainBreak ? 2 : 1);
-
-        // 튕겨내기(deflect) 포즈를 먼저 적용한 뒤 실제 칼날 중앙 좌표를 읽어 섬광·초승달 아크가 칼날 위에서 정확히 터지게 한다.
-        const parryVisualTier: 1 | 2 | 3 = chainBreak ? 3 : Math.min(3, Math.max(1, chain, this.absorb.tier)) as 1 | 2 | 3;
-        this.guard.deflect(now, parryVisualTier === 3 ? 225 : parryVisualTier === 2 ? 190 : 165);
-        if (player.sprite instanceof HeroSprite) {
-          player.sprite.setParryTier(parryVisualTier);
-          player.sprite.setGuarding(true);
-          player.sprite.setGuardMode('deflect');
-          player.sprite.triggerGuardRecoil();
-        }
-        const deflectBlade = player.sprite instanceof HeroSprite ? player.sprite.getBlade() : blade;
-        const dbDx = deflectBlade ? deflectBlade.tip.x - deflectBlade.base.x : bladeDx;
-        const dbDy = deflectBlade ? deflectBlade.tip.y - deflectBlade.base.y : bladeDy;
-        const clashX = deflectBlade ? deflectBlade.base.x + dbDx * 0.55 : x;
-        const clashY = deflectBlade ? deflectBlade.base.y + dbDy * 0.55 : y;
-
-        const sourceAngle = Math.atan2(incomingFromY, incomingFromX);
-        const bladeAngle = dbDx || dbDy ? Math.atan2(dbDy, dbDx) : sourceAngle + Math.PI / 2;
-        this.impacts.parryClash(clashX, clashY, bladeAngle, sourceAngle, chain, now, player.y + 2);
-
-        let brokeByChain = false;
-        let staggerLost = 0;
-        if (chainBreak) {
-          this.combatAudio.playParry('perfect', chain, true);
-          this.impacts.impactFrame(0xffe488, 62);
-          player.flash(0xfff0a0);
-          if (enemy.stagger) {
-            const ec = enemy.character;
-            const staggerHit = enemy.applyStaggerAmount(now, STAGGER.chainBreakDamage);
-            staggerLost = staggerHit.lost;
-            if (staggerHit.broke) {
-              brokeByChain = true;
-              this.combatAudio.playChainBreak();
-              this.impacts.parryBurst(ec.x, ec.y - 60, -awayX, -awayY, 'chainBreak', 3, now, ec.y + 2);
-              this.impacts.screenFlash(0xffe066, 0.2, 240);
-              this.progressEffects.showPopup(ec.x, ec.y - (enemy.stats.height + 55), '붕괴', '#ffe875');
-            } else if (staggerHit.lost > 0) {
-              this.progressEffects.showPopup(ec.x, ec.y - (enemy.stats.height + 45), `태세 -${staggerHit.lost}`, '#ffe066');
-            }
-          }
-        } else {
-          this.combatAudio.playParry('perfect', chain);
-          player.flash(chain >= 2 ? 0xfff0b0 : 0xd0f4ff);
-        }
-        // 서리갈기 곰 전용 파훼 보너스: 도약 덮치기·수레 돌진을 정밀 패링하면 얼음에 미끄러지며 추가 태세 피해!
-        if (bearHeavyCounter && enemy.stagger && !brokeByChain) {
-          const ec = enemy.character;
-          const extra = enemy.applyStaggerAmount(now, 2);
-          staggerLost += extra.lost;
-          this.impacts.dust(ec.x, ec.y, 12, now, 130);
-          this.combatAudio.playFrostCrack();
-          this.progressEffects.showPopup(ec.x, ec.y - (enemy.stats.height + 60), extra.broke ? '자세 붕괴!' : '균형 무너짐!', '#9fe6ff');
-          if (extra.broke) brokeByChain = true;
-        }
-        player.knockback.set(awayX * BLOCK.perfectRecoil, awayY * BLOCK.perfectRecoil * VERTICAL_SPEED_RATIO);
-        // 패링마다 공명 구슬이 1/3씩 차고(보스 연타 파훼 때만 한 칸 더), 충돌 지점에서 공명 조각이 HUD 구슬로 빨려 들어간다.
-        // 스타일 랭크는 패링의 충전량을 바꾸지 않는다. 잔광을 되찾기 전에는 구슬에 금이 가 있어 차지 않는다(story/afterglow.ts).
-        if (!this.afterglow.cracked) {
-          const bonusParts = chainBreak ? BLOCK.chainBreakResonanceBonus : 0;
-          const prevCharge = this.resonanceCharge;
-          const nextCharge = addResonanceParts(chargeOnParry(prevCharge, this.resonance.power), bonusParts, maxCharge(this.resonance.power));
-          this.setResonanceCharge(nextCharge);
-          if (nextCharge > prevCharge) {
-            this.launchOrbAbsorb(clashX, clashY, nextCharge);
-          }
-        }
-        // 쌓여 있던 내상을 정밀 패링·연타 파훼 보상으로 공격적으로 즉시 회수한다(랠리).
-        const parryRally = this.heroHurt.rallyRecoverAmount(chainBreak ? 'chainBreak' : 'parry');
-        const healed = this.heroHurt.recover(player.hp, player.maxHp, parryRally);
-        const recoveredInternal = healed.recovered;
-        if (recoveredInternal > 0) {
-          player.hp = healed.hp;
-          this.impacts.rallyHealPulse(player.x, player.y, now);
-          this.progressEffects.showPopup(player.x, player.y - 205, `+${recoveredInternal}`, '#9effc0');
-          this.drawHud();
-        }
-        // 공방 화면을 깔끔하게 유지한다: 단발 일반 패링은 섬광·음향·흡수 구슬로 읽고,
-        // 연속 패링·연타 파훼·투사체 반사·태세 피해·내상 회수·최대 흡수 도달처럼 핵심 순간에만 결과 카드를 띄운다.
-        const parryChips: Array<{ label: string; color: string }> = [];
-        if (brokeByChain) parryChips.push({ label: '태세 붕괴', color: '#ffe875' });
-        else if (staggerLost > 0) parryChips.push({ label: `태세 -${staggerLost}`, color: '#ffe67a' });
-        if (recoveredInternal > 0) parryChips.push({ label: `내상 +${recoveredInternal}`, color: '#9ff2c8' });
-        const heavyBanner = chainBreak || chain >= 3;
-        const showBanner = heavyBanner || continuing || chain >= 2 || ranged
-          || brokeByChain || staggerLost > 0 || recoveredInternal > 0 || this.absorb.tier >= ABSORB.maxTier;
-        if (showBanner) {
-          const bannerTitle = chainBreak
-            ? (brokeByChain ? `${enemy.stats.name} 기절!` : '연타 파훼')
-            : continuing ? `연속 패링  ${step} / ${total}`
-            : ranged ? '투사체 반사'
-            : chain >= 2 ? `정밀 패링 ×${chain}` : '정밀 패링';
-          this.hud.showParryFeedback({
-            title: bannerTitle,
-            accent: heavyBanner ? 0xffd866 : continuing || chain >= 2 ? 0xffe08a : 0x8be4ff,
-            titleColor: heavyBanner || continuing || chain >= 2 ? '#fff0b2' : '#eefaff',
-            absorb: this.absorbSystem.banner(),
-            chips: parryChips,
-            heavy: heavyBanner,
-          });
-        }
-        this.focusCompanion(enemy);
-        this.bumpHitCombo(1, 'counter');
-        this.recordStyleAction(chainBreak ? 'chainBreak' : 'parry');
-        // 패링에 성공하면 즉시 반격 공격으로 이어갈 수 있게 공격 대기도 풀어 준다.
-        this.heroAttack.allowBy(now);
-        this.questEvent({ type: 'parry' });
-        // 패링에 성공하면 회피 대기 시간도 줄어든다.
-        this.dodge.refund(now, BLOCK.dodgeRefundMs);
-        const parryStopKind: HitKind = chainBreak ? 'chainBreak' : chain >= 3 ? 'parryHeavy' : 'parry';
-        const [shakeMs, shakeIntensity] = HIT_FEEL.shake[parryStopKind];
-        this.cameras.main.shake(shakeMs, shakeIntensity);
-        this.triggerCameraZoom(chainBreak ? BLOCK.zoomChainBreakPeak : chain >= 2 ? BLOCK.zoomChainPeak : BLOCK.zoomPeak);
-        this.hitStop(parryStopKind);
-        // 1·2회 정밀 패링은 슬로우아웃 없이 '탁-탁!' 경쾌하게, 3연속·파훼에서만 여운 슬로우아웃을 건다.
-        const slowOut = parrySlowOutFor(chain, chainBreak);
-        if (slowOut.durationMs > 0) {
-          this.timeFeel.slowOut(slowOut.scale, slowOut.durationMs);
-        }
-        return true;
-      }
-
-      // 불완전 막기(일반 막기): 담아 둔 정밀 패링 기운이 깨지고, 회복 가능한 내상만 입으며 밀려난다.
-      // 체인·발도 반격이 끊기고 짧게 리코일한 뒤 조금 늦게 다시 막을 수 있다.
-      this.guard.imperfect(now);
-      const lostAbsorb = this.absorbSystem.lose();
-      this.moveVel = { vx: 0, vy: 0 };
-      this.nextStepDustAt = 0;
-      this.heroAttack.clearStage();
-      this.combatAudio.playParry('imperfect', 1);
-      this.impacts.parryBurst(x, y, -awayX, -awayY, 'imperfect', 1, now, player.y + 2);
-      const raw = enemy.stats.damage * enemy.strikeDamageScale * (hit?.damageScale ?? 1);
-      const { applied, nextHp } = this.heroHurt.guardInternal(now, mitigatedTaken(raw, this.takenScales()), player.hp, player.maxHp);
-      if (applied > 0) {
-        player.hp = Math.max(Math.min(player.hp, player.hpFloor), nextHp);
-        this.showDamage(player.x, player.y - 190, applied, '#e896dc', 32);
-      }
-      player.flash(0xffaa55);
-      player.knockback.set(awayX * BLOCK.imperfectKnockback, awayY * BLOCK.imperfectKnockback * VERTICAL_SPEED_RATIO);
-      if (player.sprite instanceof HeroSprite) {
-        player.sprite.setGuarding(true);
-        player.sprite.setGuardMode('guard');
-        player.sprite.triggerGuardRecoil();
-      }
-      const impResult = parryKind !== 'melee'
-        ? undefined
-        : enemy.onParried(now, BLOCK.imperfectStunMs, enemyPushX, enemyPushY, BLOCK.enemyKnockback * 0.55, false, pass);
-      this.heroAttack.allowBy(now + 90);
-      const guardChips: Array<{ label: string; color: string }> = [];
-      if (applied > 0) guardChips.push({ label: `내상 ${applied}`, color: '#f2a4e4' });
-      if (lostAbsorb) guardChips.push({ label: '기운 흩어짐', color: '#b4becd' });
-      this.hud.showParryFeedback({
-        title: impResult?.outcome === 'continueChain' ? `막기  ${impResult.step} / ${impResult.total}` : '막기',
-        accent: 0xe89348,
-        titleColor: '#ffd4a3',
-        chips: guardChips,
-      });
-      const [shakeMs, shakeIntensity] = HIT_FEEL.shake.imperfectGuard;
-      this.cameras.main.shake(shakeMs, shakeIntensity);
-      this.hitStop('imperfectGuard');
-      this.drawHud();
-      return true;
-    }
-    // 막아서기(손님 브람): 막지 못한 일격 하나를 곁의 동료가 대신 받아 막는다(쉴 차례가 길다).
-    const source = hit ? { x: player.x - hit.dx * 80, y: player.y - hit.dy * 80 } : { x: c.x, y: c.y };
-    // 생명의 장막(손님 미렐): 막지 못한 일격 하나를 얇은 막이 대신 받고 사라진다.
-    if (this.allies.consumeWard(now)) {
-      this.impacts.impact(player.x, player.y - 70, Math.sign(source.x - player.x) || 1, 0, 'counter', now, player.y + 2);
-      this.combatAudio.playParry('perfect', 1);
-      this.progressEffects.showPopup(player.x, player.y - 210, '장막이 막았다', '#fff6e0');
-      player.invulnerableUntil = now + PLAYER.invulnerableMs;
-      return true;
-    }
-    const guardian = this.companions.intercept(now, source);
-    if (guardian) {
-      this.impacts.impact(guardian.x, guardian.y - 65, Math.sign(source.x - guardian.x) || 1, 0, 'counter', now, guardian.y + 2);
-      this.combatAudio.playParry('perfect', 1);
-      this.progressEffects.showPopup(guardian.x, guardian.y - 200, '막아서기!', '#ffd9a0');
-      if (hitParryKind(hit) === 'melee') enemy.interrupt(now, NPC_COMBAT.blockStunMs);
-      this.cameras.main.shake(120, 0.004);
-      return true;
-    }
-    // 막지 못하고 맞았을 때만 잠깐 무적이 된다. 막았을 때 무적을 주면 연타의 다음 타가 그냥 지나가 버린다.
-    player.invulnerableUntil = now + PLAYER.invulnerableMs;
-    // 방어력(DEF)만큼 받는 피해가 줄어든다.
-    // 공명 중에는 받는 피해가 더 준다(최소 1).
-    // 보스의 부식 산탄처럼 공격마다 배율(damageScale)이 다를 수 있다.
-    const strikeScale = enemy.strikeDamageScale * (hit?.damageScale ?? 1);
-    const { taken, died } = this.hurtPlayer(enemy, enemy.stats.damage * strikeScale, enemy.stats.name);
-    const pushX = hit?.dx ?? c.facing;
-    const pushY = hit?.dy ?? 0;
-    const heavy = enemy.boss || !!enemy.midBoss || enemy.chargingNow(now) || strikeScale >= 1.25;
-    player.knockback.set(pushX * ENEMY.knockback, pushY * ENEMY.knockback * VERTICAL_SPEED_RATIO);
-    this.showDamage(player.x, player.y - 190, taken, heavy ? '#ff6454' : '#ff8a7a');
-    if (enemy.kind === 'ashen-moth') {
-      // 부식성 가루: 잠깐 몸이 무거워진다.
-      if (this.heroHurt.ashDust(now)) this.hud.showCallout('잿빛 가루에 몸이 무거워졌다');
-      this.impacts.dust(player.x, player.y - 60, 5, now, 40);
-    }
-    if (enemy.kind === 'ashen-hound') {
-      // 잿빛 반점: 잠깐 방어가 약해지고 느려진다(다시 맞으면 시간만 새로 잰다).
-      // 기력 저하(둔화): 이미 더 강한 둔화(나방 가루·진흙)가 걸려 있으면 그쪽을 남긴다.
-      if (this.heroHurt.corrode(now)) this.hud.showCallout('잿빛 반점이 번졌다 · 방어 약화 · 둔화');
-    }
-    const pose = enemy.strikePose;
-    if (enemy.strikeTheme === 'water' && (pose === 'whip' || pose === 'backstep' || pose === 'rush' || pose === 'sweep')) {
-      this.gardenSkills?.whipImpact(player.x, player.y, pushX, now);
-      this.combatAudio.playWaterWhipImpact();
-    }
-    this.applyHeroHurtFeedback(taken, died, pushX, pushY, heavy);
-    this.drawHud();
-    if (died) this.onPlayerDeath();
-    return true;
-  };
-
-  /**
-   * 시온이 막지 못하고 정통으로 맞았을 때의 통합 피격 손맛 연출:
-   *  - 피해 크기(최대 체력 15% 이상) 또는 보스·강공격 여부에 따라 일반/강피격 2단 연출
-   *  - 신체 뒤로 젖힘·찌그러짐 반동 + 짧은 피격 경직 + 무적 깜박임 예약
-   *  - 피격 지점 붉은 충격 섬광·참격선·방향성 스파크 + 발밑 먼지
-   *  - 화면 가장자리 붉은 비네트 + 카메라 흔들림 + 역줌 펀치 + 히트스톱 + 2단 피격음·진동
-   */
-  private applyHeroHurtFeedback(
-    taken: number,
-    died: boolean,
-    dirX: number,
-    dirY: number,
-    forceHeavy = false,
-  ): void {
-    const player = this.player, now = this.now;
-    const len = Math.hypot(dirX, dirY);
-    const nx = len > 1e-4 ? dirX / len : -player.facing;
-    const ny = len > 1e-4 ? dirY / len : 0;
-    const heavy = forceHeavy || taken >= Math.max(1, player.maxHp * HERO_HURT_FEEL.heavyDamageRatio);
-
-    this.combatAudio.playHeroHurt(heavy);
-    if (!died) {
-      this.heroHurtBlinkUntil = now + PLAYER.invulnerableMs;
-      this.heroHitstunUntil = now + (heavy ? HERO_HURT_FEEL.heavyHitstunMs : HERO_HURT_FEEL.hitstunMs);
-      this.heroAttack.lunge = undefined;
-      player.endAttack();
-      if (player.sprite instanceof HeroSprite) player.sprite.triggerHurtRecoil(nx, heavy);
-    }
-    this.impacts.heroHurtBurst(player.x, player.y - 72, nx, ny, now, heavy, player.y + 2);
-    this.impacts.dust(player.x, player.y, heavy ? 8 : 5, now, heavy ? 46 : 28);
-    this.impacts.hurtVignette(
-      heavy ? HERO_HURT_FEEL.heavyVignetteAlpha : HERO_HURT_FEEL.vignetteAlpha,
-      heavy ? HERO_HURT_FEEL.heavyVignetteMs : HERO_HURT_FEEL.vignetteMs,
-    );
-    const [shakeMs, shakeIntensity] = heavy ? HIT_FEEL.shake.hurtHeavy : HIT_FEEL.shake.hurt;
-    this.cameras.main.shake(shakeMs, shakeIntensity);
-    this.timeFeel.hurtZoom(heavy ? HERO_HURT_FEEL.heavyZoomOutPeak : HERO_HURT_FEEL.zoomOutPeak);
-    this.hitStop(heavy ? 'hurtHeavy' : 'hurt');
-  }
-
-  /**
-   * 주인공이 피해를 받는다: 방어력(DEF)과 공명을 반영하고(최소 1), 받은 피해를 기록한다.
-   * dot(부식 웅덩이 틱 피해)은 약초 기운·차지 패링 유지·콤보를 끊지 않도록 완화한다.
-   * source: 쓰러졌을 때의 창에 보일 이름
-   */
-  private hurtPlayer(enemy: Enemy, damage: number, source: string, dot = false): { taken: number; died: boolean } {
-    return this.hurtPlayerBy(enemy.kind === 'mist-weaver' ? -1 : enemy.level, damage, source, dot);
-  }
-
-  /** hurtPlayer와 같고, 적이 아닌 것(눈사태 …)에 맞을 때는 레벨만 받는다 (-1이면 레벨을 쓰지 않는다) */
-  private hurtPlayerBy(level: number, damage: number, source: string, dot = false): { taken: number; died: boolean } {
-    const player = this.player;
-    if (!dot) {
-      // 막지 못하고 정통으로 맞으면 회복 가능했던 내상도 사라지고 연속 패링 체인·차지·콤보가 끊긴다.
-      this.heroHurt.hit();
-      // 칼에 담아 둔 힘도 흩어진다.
-      if (this.absorbSystem.lose()) this.progressEffects.showPopup(player.x, player.y - 230, '기운이 흩어졌다', '#c8c8c8');
-      this.guard.hurt();
-      this.shatterSkill?.cancel();
-      this.cancelIaidoFlash();
-      this.moveVel = { vx: 0, vy: 0 };
-      this.nextStepDustAt = 0;
-      if (!player.isAttacking) {
-        this.heroAttack.clearStage();
-      }
-      if (player.sprite instanceof HeroSprite) player.sprite.setGuarding(false);
-      this.counterTarget = undefined;
-      this.resetHitCombo();
-      this.styleRank = hurtStyleRank(this.styleRank, damage >= player.maxHp * HERO_HURT_FEEL.heavyDamageRatio);
-      this.hud.setStyleRank(styleSnapshot(this.styleRank), false);
-    }
-    const taken = this.heroHurt.taken(this.now, damage, this.takenScales());
-    const died = player.hurt(taken, dot ? 0xb87ae6 : 0xff5a4a);
-    // 정통 피격 시 받은 피해의 35%를 내상(회복 가능 체력)으로 남겨 패링·반격으로 되찾는 랠리 텐션을 만든다.
-    if (!dot && !died) this.heroHurt.rallyFromHit(this.now, taken, player.hp, player.maxHp, 0.35);
-    this.damageLog = recordDamage(this.damageLog, { name: source, level }, taken);
-    // 약초 기운은 직접 피격 시 사라진다(바닥 웅덩이 틱 피해에는 유지). 남은 체력이 기본 최대보다 많으면 기본 최대로 맞춘다.
-    if (!dot && this.heroHurt.loseHerb()) {
-      player.setMaxHp(this.stats.maxHp, false);
-      if (!died) this.hud.showCallout('약초 기운이 사라졌다');
-    }
-    return { taken, died };
-  }
+  private readonly onEnemyStrike = (enemy: Enemy, hit?: EnemyHit): boolean => this.hero.strikes.receive(enemy, hit);
 
   /**
    * 적이 아닌 것이 주인공을 친다 (4장 메인 3 눈사태, 하겔의 기술: scenes/game/encounters/). 바닥에 깔리는 공격처럼
-   * 패링은 받지 않고, 구르기 무적이나 대화 중이면 맞지 않는다. 맞으면 밀려나고(from 반대쪽), slow가 있으면 잠깐 느려진다.
+   * 패링은 받지 않고, 구르기 무적이나 대화 중이면 맞지 않는다. 맞으면 from 반대쪽으로 밀려난다.
    */
   private groundHit(hit: GroundHit): boolean {
-    const player = this.player, now = this.now;
-    if (!player?.alive || now < player.invulnerableUntil || this.dialogue.isOpen) return false;
-    const { taken, died } = this.hurtPlayerBy(hit.level, hit.damage, `${hit.name}(${hit.what})`, false);
-    this.showDamage(player.x, player.y - 190, taken, hit.color ?? '#ffb47a');
-    player.invulnerableUntil = now + PLAYER.invulnerableMs;
-    const dx = player.x - hit.from.x, dy = player.y - hit.from.y;
-    const d = Math.hypot(dx, dy) || 1;
-    player.knockback.set(dx / d * ENEMY.knockback * hit.push, dy / d * ENEMY.knockback * hit.push * VERTICAL_SPEED_RATIO);
-    if (hit.slow && this.heroHurt.slow(now, hit.slow.scale, hit.slow.ms)) this.hud.showCallout(hit.slow.callout);
-    this.applyHeroHurtFeedback(taken, died, dx / d, dy / d, hit.push >= 1.3);
-    this.drawHud();
-    if (died) this.onPlayerDeath();
+    const { damage } = this.hero;
+    if (!damage.open) return false;
+    const dx = this.player.x - hit.from.x, dy = this.player.y - hit.from.y;
+    const distance = Math.hypot(dx, dy) || 1;
+    damage.land({
+      level: hit.level, damage: hit.damage, source: `${hit.name}(${hit.what})`,
+      dir: { x: dx / distance, y: dy / distance }, push: hit.push,
+      color: hit.color ?? '#ffb47a', heavy: hit.push >= 1.3, slow: hit.slow,
+    });
     return true;
   }
 
-  /**
-   * 사건(하겔의 서리 창 등)의 패링 가능한 투사체가 시온에게 닿을 때 막기·정밀 패링·차지 패링을 판정한다.
-   * 바라보는 방향이 투사체가 날아오는 쪽과 맞고, 막기/차지 패링 창 안이면 파쇄 연출·보상과 함께 결과를 돌려준다.
-   */
-  private parryEncounterProjectile(
-    from: { x: number; y: number },
-    dir: { x: number; y: number },
-    damage: number,
-    _source?: Enemy,
-    chargeOnly = false,
-  ): 'perfect' | 'unbound' | 'imperfect' | 'none' {
-    const player = this.player, now = this.now;
-    if (!player?.alive || this.dialogue.isOpen) return 'none';
-    const len = Math.hypot(dir.x, dir.y) || 1;
-    const awayX = dir.x / len;
-    const awayY = dir.y / len;
-    // 투사체가 날아오는 쪽(시온 → 발사 원점 방향)을 바라보고 있어야 막힌다.
-    const incomingFromX = -awayX;
-    const incomingFromY = -awayY;
-    const heroDir = player.sprite instanceof HeroSprite ? player.sprite.lookDirection : (player.facing < 0 ? 'left' : 'right');
-    if (!isAttackInGuardDirection(heroDir, incomingFromX, incomingFromY)) return 'none';
-
-    const unbound = isUnboundActive(now, this.guard.unboundUntil);
-    const inParryStance = !player.isAttacking && this.dodge.progress === 1
-      && (this.guard.blocking || now < this.guard.guardDeflectUntil || now < this.guard.guardPoseUntil);
-    const multiChain = !chargeOnly && inParryStance && now <= this.guard.parryMultiUntil;
-    const blocking = !chargeOnly && this.guard.blocking;
-    if (!unbound && !blocking && !multiChain) return 'none';
-
-    const blade = player.sprite instanceof HeroSprite ? player.sprite.getBlade() : undefined;
-    const bladeDx = blade ? blade.tip.x - blade.base.x : 0;
-    const bladeDy = blade ? blade.tip.y - blade.base.y : 0;
-    const clashX = blade ? blade.base.x + bladeDx * 0.55 : player.x + incomingFromX * 48;
-    const clashY = blade ? blade.base.y + bladeDy * 0.55 : player.y - 72;
-    const blockDown = (this.blockButton?.isDown ?? false) || this.blockKeys.some(k => k.isDown);
-    if (blockDown) this.heroInput.requireBlockRelease();
-
-    if (unbound) {
-      this.guard.unboundCounter(now);
-      this.heroAttack.allowBy(now);
-      if (player.sprite instanceof HeroSprite) {
-        player.sprite.setParryTier(3);
-        player.sprite.setGuarding(true);
-        player.sprite.setGuardMode('deflect');
-        player.sprite.triggerGuardRecoil();
-      }
-      this.combatAudio.playUnboundCounter();
-      this.impacts.parryBurst(clashX, clashY, incomingFromX, incomingFromY, 'unbound', 3, now, player.y + 2);
-      player.flash(0xfff4b0);
-      player.knockback.set(awayX * BLOCK.perfectRecoil * 1.1, awayY * BLOCK.perfectRecoil * VERTICAL_SPEED_RATIO);
-      player.invulnerableUntil = Math.max(player.invulnerableUntil, now + 400);
-      if (!this.afterglow.cracked) {
-        const prevCharge = this.resonanceCharge;
-        const nextCharge = addResonanceParts(prevCharge, BLOCK.unboundResonanceParts, maxCharge(this.resonance.power));
-        this.setResonanceCharge(nextCharge);
-        if (nextCharge > prevCharge) this.launchOrbAbsorb(clashX, clashY, nextCharge);
-      }
-      this.absorbSystem.gain('frost-beetle', ABSORB.chargeParryTiers, this.afterglow.absorbCap(ABSORB.maxTier));
-      const unboundHeal = this.heroHurt.recover(player.hp, player.maxHp, this.heroHurt.internalDamage);
-      player.hp = unboundHeal.hp;
-      this.heroHurt.capInternal(player.hp, player.maxHp);
-      this.bumpHitCombo(1, 'counter');
-      this.recordStyleAction('unbound');
-      this.dodge.resetCooldown(now);
-      this.questEvent({ type: 'parry', charge: true });
-      this.hud.showParryFeedback({
-        title: chargeOnly ? '차지 패링 · 돌진 저지' : '차지 패링 · 서리 창 파쇄',
-        accent: 0xffd24c,
-        titleColor: '#fff4b8',
-        absorb: this.absorbSystem.banner(),
-        chips: [{ label: '수레 방어', color: '#9fe6ff' }],
-        heavy: true,
-      });
-      const [shakeMs, shakeIntensity] = HIT_FEEL.shake.unbound;
-      this.cameras.main.shake(shakeMs, shakeIntensity);
-      this.triggerCameraZoom(BLOCK.zoomUnboundPeak, BLOCK.zoomInMs, 240);
-      this.hitStop('unbound');
-      this.timeFeel.slowOut(BLOCK.unboundSlowOutScale, BLOCK.unboundSlowOutMs);
-      this.drawHud();
-      return 'unbound';
-    }
-
-    this.guard.land(now);
-    const perfect = now - this.guard.parryStartedAt <= this.guard.activePerfectWindowMs || now <= this.guard.parryMultiUntil;
-    if (perfect) {
-      const chain = this.guard.perfect(now, undefined);
-      this.absorbSystem.gain('frost-beetle', 1, this.afterglow.absorbCap(ABSORB.maxTier));
-      const tier: 1 | 2 | 3 = Math.min(3, Math.max(1, chain, this.absorb.tier)) as 1 | 2 | 3;
-      this.guard.deflect(now, tier === 3 ? 225 : tier === 2 ? 190 : 165);
-      if (player.sprite instanceof HeroSprite) {
-        player.sprite.setParryTier(tier);
-        player.sprite.setGuarding(true);
-        player.sprite.setGuardMode('deflect');
-        player.sprite.triggerGuardRecoil();
-      }
-      const sourceAngle = Math.atan2(incomingFromY, incomingFromX);
-      const bladeAngle = bladeDx || bladeDy ? Math.atan2(bladeDy, bladeDx) : sourceAngle + Math.PI / 2;
-      this.impacts.parryClash(clashX, clashY, bladeAngle, sourceAngle, chain, now, player.y + 2);
-      this.impacts.resonanceRipple(clashX, clashY, 0x9fe6ff, tier, now, player.y + 2);
-      this.combatAudio.playParry('perfect', chain);
-      player.flash(0xd0f4ff);
-      player.knockback.set(awayX * BLOCK.perfectRecoil, awayY * BLOCK.perfectRecoil * VERTICAL_SPEED_RATIO);
-      if (!this.afterglow.cracked) {
-        const rankBonus = styleResonanceBonusParts(styleRankOf(this.styleRank.score));
-        const prevCharge = this.resonanceCharge;
-        const nextCharge = addResonanceParts(chargeOnParry(prevCharge, this.resonance.power), rankBonus, maxCharge(this.resonance.power));
-        this.setResonanceCharge(nextCharge);
-        if (nextCharge > prevCharge) this.launchOrbAbsorb(clashX, clashY, nextCharge);
-      }
-      const healed = this.heroHurt.recover(player.hp, player.maxHp, BLOCK.internalHealOnParry);
-      if (healed.recovered > 0) {
-        player.hp = healed.hp;
-        this.drawHud();
-      }
-      this.hud.showParryFeedback({
-        title: chain >= 2 ? `서리 창 패링 ×${chain}` : '서리 창 패링',
-        accent: 0x8be4ff,
-        titleColor: '#eefaff',
-        absorb: this.absorbSystem.banner(),
-        chips: [{ label: '수레 방어', color: '#9fe6ff' }],
-      });
-      this.bumpHitCombo(1, 'counter');
-      this.recordStyleAction('parry');
-      this.heroAttack.allowBy(now);
-      this.dodge.refund(now, BLOCK.dodgeRefundMs);
-      this.questEvent({ type: 'parry' });
-      const stopKind: HitKind = chain >= 3 ? 'parryHeavy' : 'parry';
-      const [shakeMs, shakeIntensity] = HIT_FEEL.shake[stopKind];
-      this.cameras.main.shake(shakeMs, shakeIntensity);
-      this.triggerCameraZoom(chain >= 2 ? BLOCK.zoomChainPeak : BLOCK.zoomPeak);
-      this.hitStop(stopKind);
-      return 'perfect';
-    }
-
-    // 불완전 막기(일반 막기): 내상만 일부 받고 서리 창은 시온 앞에서 막아내 수레를 지킨다.
-    this.guard.imperfect(now);
-    const lostAbsorb = this.absorbSystem.lose();
-    this.moveVel = { vx: 0, vy: 0 };
-    this.nextStepDustAt = 0;
-    this.heroAttack.clearStage();
-    this.combatAudio.playParry('imperfect', 1);
-    this.impacts.parryBurst(clashX, clashY, incomingFromX, incomingFromY, 'imperfect', 1, now, player.y + 2);
-    const { applied, nextHp } = this.heroHurt.guardInternal(now, mitigatedTaken(damage, this.takenScales()), player.hp, player.maxHp);
-    if (applied > 0) {
-      player.hp = Math.max(Math.min(player.hp, player.hpFloor), nextHp);
-      this.showDamage(player.x, player.y - 190, applied, '#e896dc', 32);
-    }
-    player.flash(0xffaa55);
-    player.knockback.set(awayX * BLOCK.imperfectKnockback, awayY * BLOCK.imperfectKnockback * VERTICAL_SPEED_RATIO);
-    if (player.sprite instanceof HeroSprite) {
-      player.sprite.setGuarding(true);
-      player.sprite.setGuardMode('guard');
-      player.sprite.triggerGuardRecoil();
-    }
-    this.heroAttack.allowBy(now + 90);
-    const guardChips: Array<{ label: string; color: string }> = [{ label: '수레 방어', color: '#9fe6ff' }];
-    if (applied > 0) guardChips.push({ label: `내상 ${applied}`, color: '#f2a4e4' });
-    if (lostAbsorb) guardChips.push({ label: '기운 흩어짐', color: '#b4becd' });
-    this.hud.showParryFeedback({
-      title: '막기',
-      accent: 0xe89348,
-      titleColor: '#ffd4a3',
-      chips: guardChips,
-    });
-    const [shakeMs, shakeIntensity] = HIT_FEEL.shake.imperfectGuard;
-    this.cameras.main.shake(shakeMs, shakeIntensity);
-    this.hitStop('imperfectGuard');
-    this.drawHud();
-    void from;
-    return 'imperfect';
-  }
-
-  /**
-   * 보스 2페이즈의 부식: 웅덩이 틱(작은 피해와 짧은 둔화, 무적 시간을 주지 않는다)과
-   * 부식의 장막(터질 때 범위 안이면 큰 피해와 넉백).
-   * 일반 패링으로는 장막을 막지 못하지만, 회피 무적 또는 차지 패링 릴리즈로 파훼할 수 있다.
-   */
+  /** 바닥에 깔리는 공격이 터질 때. 그 싸움(scenes/game/encounters/)이 맡은 것이 아니면 표(hero/GroundHazards.ts)를 따른다. */
   private readonly onBossHazard = (enemy: Enemy, kind: HazardKind, hit: boolean, dirX: number, dirY: number): void => {
-    const player = this.player, now = this.now;
-    // 정원지기의 회복 시도·비 장막과 기술 그림은 그 싸움(encounters/UndyingGardener.ts)이 맡는다.
-    if (this.encounters.hazard(enemy, kind, hit, now)) return;
-    if (kind === 'rain' || kind === 'pillar') {
-      this.onGardenHazard(enemy, kind, hit, dirX, dirY);
-      return;
-    }
-    // 수련 어미의 봉오리 낳기와 거듭 피어나기는 그 싸움(encounters/LotusMother.ts)이 맡는다(맡을 싸움이 없으면 아무 일도 없다).
-    if (kind === 'buds' || kind === 'rebloom') return;
-    // 꽃잎 회오리: 몸 둘레를 한꺼번에 휩쓰는 바닥 공격이라 회피(무적)나 범위 밖으로 빠져서만 피한다.
-    if (kind === 'whirl') {
-      const c = enemy.character;
-      this.cameras.main.shake(240, 0.008);
-      this.combatAudio.playHeavyImpact(false);
-      this.impacts.dust(c.x, c.y, 12, now, 140);
-      if (!hit || !player.alive || now < player.invulnerableUntil || this.dialogue.isOpen) return;
-      if (this.allies.consumeWard(now)) {
-        this.impacts.impact(player.x, player.y - 70, Math.sign(c.x - player.x) || 1, 0, 'counter', now, player.y + 2);
-        this.combatAudio.playParry('perfect', 1);
-        this.progressEffects.showPopup(player.x, player.y - 210, '장막이 막았다', '#fff6e0');
-        player.invulnerableUntil = now + PLAYER.invulnerableMs;
-        return;
-      }
-      const { taken, died } = this.hurtPlayer(enemy, enemy.stats.damage * LOTUS.whirl.damageScale, `${enemy.stats.name}(꽃잎 회오리)`, false);
-      this.showDamage(player.x, player.y - 190, taken, '#ffc8de');
-      player.invulnerableUntil = now + PLAYER.invulnerableMs;
-      player.knockback.set(dirX * ENEMY.knockback * 1.5, dirY * ENEMY.knockback * 1.5 * VERTICAL_SPEED_RATIO);
-      this.applyHeroHurtFeedback(taken, died, dirX, dirY, true);
-      this.drawHud();
-      if (died) this.onPlayerDeath();
-      return;
-    }
-    // 진흙 아가리가 발밑에서 튀어 오른다, 브람이 어깨로 밀쳐 낸다, 서리갈기 곰이 땅을 내리찍는다:
-    // 막을 수 없고, 구르기 무적이나 범위 밖으로 벗어나 피한다. 곰의 내려찍기에 맞으면 얼음 조각에 발이 묶여 잠깐 느려진다.
-    // 눈더미 두더지가 눈 속에서 튀어나오는 것도 같다(combat/snowMole.ts).
-    if (kind === 'emerge' || kind === 'pop' || kind === 'shove' || kind === 'slam' || kind === 'weight-slam') {
-      const c = enemy.character;
-      const shove = kind === 'shove', slam = kind === 'slam', pop = kind === 'pop', weight = kind === 'weight-slam';
-      if (!slam) {
-        this.cameras.main.shake(shove || pop || weight ? 200 : 260, shove || pop || weight ? 0.006 : 0.01);
-        this.combatAudio.playHeavyImpact(kind === 'emerge');
-        this.impacts.dust(c.x, c.y, shove || pop || weight ? 9 : 14, now, shove || pop || weight ? 80 : 110);
-      }
-      if (slam || kind === 'emerge' || weight) {
-        this.impacts.groundScar(c.x, c.y, 0, 'crater', now, slam ? 1.15 : weight ? 0.85 : 1.0);
-      }
-      if (pop) {
-        for (const npc of this.companionFighters()) {
-          if (!insidePop(c.x, c.y, npc.x, npc.y)) continue;
-          const result = npc.receiveCombatHit(now, c, enemy.stats.damage * SNOW_MOLE.damageScale);
-          if (result !== 'miss') this.impacts.impact(npc.x, npc.y - 65, Math.sign(npc.x - c.x), 0, result === 'blocked' ? 'counter' : 'normal', now, npc.y + 2);
-        }
-      }
-      if (!hit || !player.alive || now < player.invulnerableUntil || this.dialogue.isOpen) return;
-      const slamScale = enemy.bearCast?.outerFired ? FROST_MANE.slam.outerDamageScale : FROST_MANE.slam.damageScale;
-      const scale = shove ? BRAM_DUEL.shove.damageScale : slam ? slamScale : pop ? SNOW_MOLE.damageScale : weight ? DRIFTING_WEIGHT.damageScale : SWAMP_MAW.dive.damageScale;
-      const what = shove ? '어깨 밀치기' : slam ? '내려찍기' : pop ? '튀어나오기' : weight ? '중력 낙하' : '튀어 오르기';
-      const { taken, died } = this.hurtPlayer(enemy, enemy.stats.damage * scale, `${enemy.stats.name}(${what})`, false);
-      this.showDamage(player.x, player.y - 190, taken, slam ? '#bfe4ff' : weight ? '#c8ceff' : '#ffb47a');
-      player.invulnerableUntil = now + PLAYER.invulnerableMs;
-      const push = shove ? BRAM_DUEL.shove.knockback : slam ? 1.4 : pop ? SNOW_MOLE.push : weight ? DRIFTING_WEIGHT.push : 1.8;
-      player.knockback.set(dirX * ENEMY.knockback * push, dirY * ENEMY.knockback * push * VERTICAL_SPEED_RATIO);
-      if (slam && this.heroHurt.slow(now, FROST_MANE.slam.slowScale, FROST_MANE.slam.slowMs)) this.hud.showCallout('얼음 조각에 발이 묶였다');
-      this.applyHeroHurtFeedback(taken, died, dirX, dirY, !pop && !weight);
-      this.drawHud();
-      if (died) this.onPlayerDeath();
-      return;
-    }
-    const veil = kind === 'veil';
-    const mud = enemy.midBoss === 'swamp-maw';
-    // 부식의 장막처럼 바닥에 깔리는 범위 공격은 패링도 차지 패링도 받지 않는다: 회피(무적)나 범위 밖으로 빠져 피한다.
-    if (veil) {
-      this.cameras.main.shake(320, 0.012);
-      this.combatAudio.playHeavyImpact(true);
-      this.impacts.screenFlash(0x8a2bd0, 0.18, 260);
-      this.impacts.groundScar(enemy.character.x, enemy.character.y, 0, 'crater', now, 1.35);
-    }
-    if (!hit || !player.alive || now < player.invulnerableUntil || this.dialogue.isOpen) return;
-    const scale = veil ? BOSS.veil.damageScale : mud ? SWAMP_MAW.mud.damageScale : BOSS.pool.damageScale;
-    const { taken, died } = this.hurtPlayer(enemy, enemy.stats.damage * scale, `${enemy.stats.name}(${veil ? '부식의 장막' : mud ? '진흙 웅덩이' : '부식 웅덩이'})`, !veil);
-    this.showDamage(player.x, player.y - 190, taken, veil ? '#ff8a7a' : '#c9a3e6');
-    if (veil) {
-      player.invulnerableUntil = now + PLAYER.invulnerableMs;
-      player.knockback.set(dirX * ENEMY.knockback * 1.6, dirY * ENEMY.knockback * 1.6 * VERTICAL_SPEED_RATIO);
-      this.applyHeroHurtFeedback(taken, died, dirX, dirY, true);
-    } else {
-      this.impacts.hurtVignette(0.22, 160);
-      if (this.heroHurt.slow(now, mud ? SWAMP_MAW.mud.slowScale : ASH_SLOW.speedScale, mud ? SWAMP_MAW.mud.slowMs : BOSS.pool.slowMs)) {
-        this.hud.showCallout(mud ? '진흙이 발을 붙잡는다' : '부식 웅덩이에 발이 무거워졌다');
-      }
-    }
-    this.drawHud();
-    if (died) this.onPlayerDeath();
+    if (!this.encounters.hazard(enemy, kind, hit, this.now)) this.hero.hazards.strike(enemy, kind, hit, { x: dirX, y: dirY });
   };
-
-  /**
-   * 시들지 않는 정원지기의 기술이 주인공에게 닿을 때 (combat/undyingGardener.ts). 그림은 encounters/UndyingGardener.ts.
-   * 둘 다 바닥에 깔리는 범위 공격이라 패링도 차지 패링도 받지 않는다: 회피(무적)나 범위 밖으로 빠져 피한다.
-   *  - 물방울 비: 물빛 원 안이면 맞는다.
-   *  - 물기둥: 범위 안이면 크게 맞고 밀려나 흠뻑 젖어 잠시 느려진다.
-   * 평소의 물줄기 채찍은 보통 공격이라 정밀 패링으로 막힌다(onEnemyStrike).
-   */
-  private onGardenHazard(enemy: Enemy, kind: 'rain' | 'pillar', hit: boolean, dirX: number, dirY: number): void {
-    const player = this.player, now = this.now;
-    if (!hit || !player.alive || now < player.invulnerableUntil || this.dialogue.isOpen) return;
-    const pillar = kind === 'pillar';
-    const scale = pillar ? GARDENER.pillar.damageScale : GARDENER.rain.damageScale;
-    const { taken, died } = this.hurtPlayer(enemy, enemy.stats.damage * scale, `${enemy.stats.name}(${pillar ? '솟구치는 물기둥' : '물방울 비'})`, false);
-    this.showDamage(player.x, player.y - 190, taken, '#9fdcff');
-    player.invulnerableUntil = now + PLAYER.invulnerableMs;
-    if (pillar) {
-      player.knockback.set(dirX * ENEMY.knockback * 1.5, dirY * ENEMY.knockback * 1.5 * VERTICAL_SPEED_RATIO);
-      if (this.heroHurt.slow(now, GARDENER.pillar.slowScale, GARDENER.pillar.slowMs)) this.hud.showCallout('흠뻑 젖어 몸이 무거워졌다');
-    }
-    this.applyHeroHurtFeedback(taken, died, dirX, dirY, pillar);
-    this.drawHud();
-    if (died) this.onPlayerDeath();
-  }
 
   /** 연못골: 물풀 덩굴이가 떨어진 자리의 물웅덩이, 비 장막 동안 고이는 젖은 땅, 정원지기의 기술 그림 */
   private updatePond(time: number): void {
@@ -5410,202 +4083,8 @@ export class GameScene extends Phaser.Scene {
     this.gardenSkills?.update(time, gardener);
   }
 
-  /** 흡수: 정밀 패링으로 막아 낸 적의 힘(속성)을 칼에 tiers단 담는다. 잔광을 되찾기 전에는 1단까지만 찬다(story/afterglow.ts). */
-  private gainAbsorb(enemy: Pick<Enemy, 'kind'>, tiers: number): void {
-    this.absorbSystem.gain(enemy.kind, tiers, this.afterglow.absorbCap(ABSORB.maxTier));
-  }
-
-  /** 충돌 지점의 월드 좌표를 화면 좌표로 바꿔 HUD 공명 구슬로 빨려 들어가는 조각을 띄운다. */
-  private launchOrbAbsorb(worldX: number, worldY: number, nextCharge: number): void {
-    const orbIdx = Math.min(this.resonance.power.orbs - 1, Math.floor((nextCharge - 1) / this.resonance.power.parts));
-    const cam = this.cameras.main;
-    const sx = (worldX - cam.worldView.x) * cam.zoom;
-    const sy = (worldY - cam.worldView.y) * cam.zoom;
-    const full = nextCharge >= this.resonance.power.cost;
-    this.impacts.absorbOrb(sx, sy, ORBS.x + orbIdx * ORBS.gap, ORBS.y, full ? 0xfff0a0 : 0xffe066, () => {
-      this.hud.pulseOrb(orbIdx);
-      this.combatAudio.playOrbAbsorb(full);
-    });
-  }
-
-  /**
-   * 차지 패링 파훼 연출과 보상:
-   * 0 피해, 부식의 장막 포함 적 강공격 파훼 + 초대형 경직 + 반사 충격 피해 + 공명 구슬 1칸 통째 충전 + 내상 전량 회복.
-   */
-  private triggerUnboundCounter(
-    enemy: Enemy,
-    x: number,
-    y: number,
-    awayX: number,
-    awayY: number,
-    enemyPushX: number,
-    enemyPushY: number,
-    rangedHit?: EnemyHit,
-  ): void {
-    const player = this.player, now = this.now, c = enemy.character;
-    this.guard.unboundCounter(now);
-    this.heroInput.takeParry();
-    this.heroAttack.allowBy(now);
-    if (player.sprite instanceof HeroSprite) {
-      player.sprite.setParryTier(3);
-      player.sprite.setGuarding(true);
-      player.sprite.setGuardMode('deflect');
-      player.sprite.triggerGuardRecoil();
-    }
-    const ub = player.sprite instanceof HeroSprite ? player.sprite.getBlade() : undefined;
-    const clashX = ub ? ub.base.x + (ub.tip.x - ub.base.x) * 0.55 : x;
-    const clashY = ub ? ub.base.y + (ub.tip.y - ub.base.y) * 0.55 : y;
-
-    this.combatAudio.playUnboundCounter();
-    this.impacts.parryBurst(clashX, clashY, -awayX, -awayY, 'unbound', 3, now, player.y + 2);
-    player.flash(0xfff4b0);
-    player.knockback.set(awayX * BLOCK.perfectRecoil * 1.15, awayY * BLOCK.perfectRecoil * VERTICAL_SPEED_RATIO);
-    player.invulnerableUntil = Math.max(player.invulnerableUntil, now + 450);
-
-    // 공명 구슬 1칸(3조각) 통째 충전 (잔광을 되찾기 전에는 금이 가 있어 차지 않는다)
-    if (!this.afterglow.cracked) {
-      const prevCharge = this.resonanceCharge;
-      const nextCharge = addResonanceParts(prevCharge, BLOCK.unboundResonanceParts, maxCharge(this.resonance.power));
-      this.setResonanceCharge(nextCharge);
-      if (nextCharge > prevCharge) this.launchOrbAbsorb(clashX, clashY, nextCharge);
-    }
-
-    // 차지 패링은 칼에 힘을 +3단 담는다(금 간 동안은 1단까지).
-    this.gainAbsorb(enemy, ABSORB.chargeParryTiers);
-
-    // 쌓여 있던 내상 전량 즉시 회복
-    const unboundHeal = this.heroHurt.recover(player.hp, player.maxHp, this.heroHurt.internalDamage);
-    const recoveredUnbound = unboundHeal.recovered;
-    player.hp = unboundHeal.hp;
-    this.heroHurt.capInternal(player.hp, player.maxHp);
-
-    let killedTitledBoss = false;
-    if (rangedHit) {
-      // 원거리 공격을 차지 패링한 경우 원래 온 방향으로 강한 반사탄을 되돌려 보낸다.
-      const refDir = reflectDirection(rangedHit.dx, rangedHit.dy);
-      this.absorbSystem.reflect(enemy, x, y, refDir.x, refDir.y, true, rangedHit.damageScale ?? 1, this.now);
-    } else {
-      // 보스·적 패턴 파훼 + 차지 패링 반사 충격파 피해 (대경직 없음)
-      enemy.onUnboundParried(now, BOSS.unboundStunMs, enemyPushX, enemyPushY, BLOCK.enemyKnockback);
-      if (c.alive && !enemy.untouchable) {
-        const shockDamage = monsterDamageTaken(
-          Math.round(this.stats.damageMax * BOSS.unboundCounterScale * this.resonanceDamage() * staggerDamageMultiplier(enemy.stagger)),
-          enemy.stats.defense,
-        );
-        const died = c.hurt(shockDamage, 0xfff0a0);
-        this.showDamage(c.x, c.y - 125, shockDamage, '#ffe878', 56);
-        if (died) {
-          killedTitledBoss = enemy === this.boss && !!bossTitle(enemy.kind, enemy.midBoss);
-          this.resolveEnemyHit(enemy, true, enemyPushX, enemyPushY, BLOCK.enemyKnockback * 1.5);
-        } else if (enemy.boss && entersPhaseTwo(enemy.phase, c.hp, c.maxHp)) this.startBossRoar(enemy);
-      }
-    }
-
-    this.focusCompanion(enemy);
-    this.bumpHitCombo(1, 'counter');
-    this.recordStyleAction('unbound');
-    this.dodge.resetCooldown(now);
-    this.questEvent({ type: 'parry', charge: true });
-    const unboundChips: Array<{ label: string; color: string }> = [];
-    if (rangedHit) unboundChips.push({ label: '강화 반사', color: '#ffe67a' });
-    if (recoveredUnbound > 0) unboundChips.push({ label: `내상 +${recoveredUnbound}`, color: '#9ff2c8' });
-    this.hud.showParryFeedback({
-      title: '차지 패링',
-      accent: 0xffd24c,
-      titleColor: '#fff4b8',
-      absorb: this.absorbSystem.banner(),
-      chips: unboundChips,
-      heavy: true,
-    });
-    const bossFinaleActive = killedTitledBoss && this.bossHud?.cinematic === 'finale';
-    if (!bossFinaleActive) {
-      const [shakeMs, shakeIntensity] = HIT_FEEL.shake.unbound;
-      this.cameras.main.shake(shakeMs, shakeIntensity);
-    }
-    this.triggerCameraZoom(BLOCK.zoomUnboundPeak, BLOCK.zoomInMs, 240);
-    this.hitStop('unbound');
-    if (!bossFinaleActive) {
-      this.timeFeel.slowOut(BLOCK.unboundSlowOutScale, BLOCK.unboundSlowOutMs);
-    }
-    this.drawHud();
-  }
-
-  /** 적이 치는 순간(combat/strikeFeel.ts): 앞쪽으로 날 선 빛줄기와 짧은 바람 소리. 보이는 것·소리만이고 판정은 바꾸지 않는다. */
-  private onEnemySwing(enemy: Enemy): void {
-    if (!this.player.alive || this.dialogue.isOpen || this.opening || this.playFestival) return;
-    const c = enemy.character, aim = enemy.aimVector;
-    if (enemy.houndBreath) {
-      this.impacts.dust(c.x + aim.x * 86, c.y + aim.y * 86, 8, this.now, 95);
-      this.combatAudio.playEnemySwing(false);
-      return;
-    }
-    // 보스 연계(combat/bossMoves.ts): 보스 고유 색감·체급에 맞춘 도약·백스텝·들이받기·휩쓸기 연출.
-    const pose = enemy.strikePose;
-    const themeColor = enemy.strikeTheme === 'water' ? 0x8be2ff
-      : enemy.strikeTheme === 'mud' ? 0xb59c6b
-      : enemy.strikeTheme === 'corrosion' ? 0xc77dff : 0xdff4ff;
-    if (pose === 'sweep') {
-      this.impacts.dust(c.x, c.y, 12, this.now, 140);
-      this.cameras.main.shake(110, 0.004);
-      this.combatAudio.playEnemySwing(true);
-      return;
-    }
-    if (pose === 'leap') {
-      this.impacts.dust(c.x, c.y, 10, this.now, 120);
-      this.combatAudio.playEnemySwing(true);
-      return;
-    }
-    if (pose === 'backstep') {
-      this.impacts.dust(c.x, c.y, 6, this.now, 85);
-      this.combatAudio.playEnemySwing(false);
-      return;
-    }
-    if (pose === 'whip') {
-      this.combatAudio.playEnemySwing(true);
-      return;
-    }
-    if (pose === 'rush') {
-      if (enemy.strikeTheme !== 'water') this.impacts.thrustCone(c.x + aim.x * 90, c.y - Math.round((enemy.stats.height || 96) * 0.4), aim.x, aim.y * VERTICAL_SPEED_RATIO, themeColor, this.now);
-      this.impacts.dust(c.x, c.y, 8, this.now, 110);
-      this.cameras.main.shake(90, 0.0035);
-      this.combatAudio.playEnemySwing(true);
-      return;
-    }
-    // 돌진은 몸이 빛줄기를 지나쳐 가므로 더 앞쪽에 띄운다.
-    const lead = enemy.boss ? 150 : isCharger(enemy.kind) ? 120 : 46;
-    const x = c.x + aim.x * lead, y = c.y - Math.round((enemy.stats.height || 96) * 0.45) + aim.y * lead * 0.4;
-    if (enemy.boss) {
-      // 보스 돌진 발사: 보라빛 외곽 충격파 + 핵심 섬광 + 발밑 흙먼지 폭발 + 묵직한 화면 떨림
-      this.impacts.thrustCone(x, y, aim.x, aim.y * VERTICAL_SPEED_RATIO, 0xc77dff, this.now);
-      this.impacts.thrustCone(c.x + aim.x * 70, y, aim.x, aim.y * VERTICAL_SPEED_RATIO, 0xffd2a6, this.now);
-      this.impacts.dust(c.x, c.y, 10, this.now, 95);
-      this.cameras.main.shake(120, 0.0055);
-    } else {
-      this.impacts.thrustCone(x, y, aim.x, aim.y * VERTICAL_SPEED_RATIO, enemy.elite ? 0xffb6a0 : 0xfff2ea, this.now);
-    }
-    this.combatAudio.playEnemySwing(enemy.elite);
-  }
-
-  /** 도약 덮치기 착지·연쇄 돌진 급제동 등 보스 기동 전환 순간의 묵직한 충격 연출 */
-  private onBossImpactCue(enemy: Enemy, cue: 'leap-land' | 'skid'): void {
-    if (!this.player.alive || this.dialogue.isOpen || this.opening || this.playFestival) return;
-    const c = enemy.character, aim = enemy.aimVector;
-    if (cue === 'leap-land') {
-      this.impacts.dust(c.x + aim.x * 45, c.y + aim.y * 22, 14, this.now, 155);
-      this.cameras.main.shake(135, 0.0055);
-      if (enemy.strikeTheme === 'frost') this.combatAudio.playFrostCrack();
-      else this.combatAudio.playEnemySwing(true);
-      return;
-    }
-    this.impacts.dust(c.x, c.y, 9, this.now, 105);
-  }
-
-  /** 적 공격이 닿기 직전 예고 안광 + 짧은 경고음 */
-  private readonly onEnemyGlint = (_enemy: Enemy, x: number, y: number, kind: GlintKind, leadMs?: number): void => {
-    if (!this.player.alive || this.dialogue.isOpen || this.opening) return;
-    this.impacts.glint(x, y, this.now, kind, leadMs);
-    this.combatAudio.playGlint(kind);
-  };
+  private readonly onEnemyGlint = (_enemy: Enemy, x: number, y: number, kind: GlintKind, leadMs?: number): void =>
+    this.cues.glint(x, y, kind, leadMs);
 
   /** 대기 시간이 지난 내상(회복 가능 체력)을 서서히 체력으로 되돌린다. */
   private updateInternalHeal(time: number, dt: number): void {
@@ -5615,360 +4094,71 @@ export class GameScene extends Phaser.Scene {
     if (next.changed) this.drawHud();
   }
 
-  /** 전용 검 막기 자세, 검날 반사광, 차지 패링 충전 고리를 표시한다. */
-  private drawShield(time: number): void {
-    const shield = this.shield, player = this.player;
-    if (!shield) return;
-    const hero = player.sprite;
-    const charging = this.guard.chargeHoldStart !== undefined && !player.isAttacking && !this.dodge.active && !this.guard.blocking;
-    const unboundActive = isUnboundActive(time, this.guard.unboundUntil) && !player.isAttacking;
-    const deflectPose = time < this.guard.guardDeflectUntil && !player.isAttacking && !this.dodge.active && !charging;
-    const recoilPose = (time < this.guard.guardPoseUntil || deflectPose) && !player.isAttacking && !this.dodge.active;
-    const elapsed = this.guard.blocking ? Math.max(0, time - this.guard.parryStartedAt) : 0;
-    const perfectWindow = Math.max(1, this.guard.activePerfectWindowMs);
-    const inPerfect = this.guard.blocking && elapsed <= perfectWindow;
-    const inImperfect = this.guard.blocking && !inPerfect;
-    if (hero instanceof HeroSprite) {
-      const active = this.guard.blocking || charging || unboundActive || recoilPose;
-      hero.setGuarding(active);
-      if (active) {
-        hero.setGuardMode(
-          deflectPose ? 'deflect'
-            : unboundActive ? 'unboundRelease'
-            : charging ? (this.guard.chargeParryReady ? 'chargeReady' : 'charging')
-            : 'guard',
-        );
-        hero.setGuardWindowPhase(inPerfect ? 'perfect' : inImperfect ? 'imperfect' : 'none');
-      } else {
-        hero.setGuardWindowPhase('none');
-      }
-    }
-    shield.clear();
-    const visible = this.guard.blocking || charging || unboundActive || deflectPose;
-    shield.setVisible(visible);
-    if (!visible || !(hero instanceof HeroSprite)) return;
-
-    const { base, tip } = hero.getBlade();
-    const pulse = 0.80 + 0.20 * Math.sin(time / (this.guard.chargeParryReady || unboundActive || deflectPose ? 46 : 75));
-    // 위쪽(up) 막기·차지 중에도 전방 130° 방어 결계 호와 충전 고리가 머리카락 뒤에 가리지 않도록 앞 레이어에 둔다.
-    // 단, 뒷면 튕겨내기(deflectPose)처럼 검날 광택만 그릴 때만 등 뒤 깊이를 유지한다.
-    shield.setDepth(player.y + (deflectPose && hero.guardWeaponBehind ? -0.1 : 3));
-
-    const cx = player.x, cy = player.y - 84;
-    const lookVec = attackVector(hero.lookDirection);
-    const faceAngle = Math.atan2(lookVec.y * VERTICAL_SPEED_RATIO, lookVec.x);
-    const halfSector = ((BLOCK.guardAngleDeg / 2) * Math.PI) / 180;
-
-    // ① 일반 막기 전방 130°(±65°) 나인솔즈식 간결 방어 호 — UI 장판 채움 없이 선명한 청옥·백색 호로 직관화
-    if (this.guard.blocking && !deflectPose) {
-      if (inPerfect) {
-        const remain = Math.max(0, 1 - elapsed / perfectWindow);
-        const r = 68 + (1 - remain) * 5;
-        shield.lineStyle(8, 0x38e4ff, 0.28 * pulse).beginPath();
-        shield.arc(cx, cy, r, faceAngle - halfSector, faceAngle + halfSector, false);
-        shield.strokePath();
-
-        // 정밀 패링 남은 시간(170ms → 0ms)만큼 양 끝에서 안쪽으로 조여지는 쨍한 순백 타이밍 호
-        const liveHalf = Math.max(0.16, halfSector * remain);
-        shield.lineStyle(3.6, 0xf6feff, 0.98).beginPath();
-        shield.arc(cx, cy, r + 1, faceAngle - liveHalf, faceAngle + liveHalf, false);
-        shield.strokePath();
-
-        // 전방 정점 날카로운 다이아몬드(방어 중심선)
-        const px = cx + Math.cos(faceAngle) * (r + 3);
-        const py = cy + Math.sin(faceAngle) * (r + 3);
-        shield.fillStyle(0xffffff, 0.98).beginPath()
-          .moveTo(px, py - 5).lineTo(px + 4, py).lineTo(px, py + 5).lineTo(px - 4, py)
-          .closePath().fillPath();
-      } else {
-        // 불완전 막기(171~300ms): 호박-주황색으로 즉시 전환되어 정밀 구간 종료를 명확히 알린다.
-        const impSpan = Math.max(1, BLOCK.windowMs - perfectWindow);
-        const impRemain = Math.max(0, 1 - (elapsed - perfectWindow) / impSpan);
-        const r = 50 + impRemain * 5;
-        shield.lineStyle(6.5, 0xff8c32, 0.28 * impRemain).beginPath();
-        shield.arc(cx, cy, r, faceAngle - halfSector * 0.85, faceAngle + halfSector * 0.85, false);
-        shield.strokePath();
-        shield.lineStyle(2.4, 0xffd090, 0.72 * impRemain).beginPath();
-        shield.arc(cx, cy, r, faceAngle - halfSector * 0.72 * impRemain, faceAngle + halfSector * 0.72 * impRemain, false);
-        shield.strokePath();
-      }
-    }
-
-    // ② 차지 패링 충전 진행(0~380ms) · 완료 대기(황금-진홍 이중 맥동) · 방출 창(0~240ms 진홍-황금 전방 파훼 호)
-    if (unboundActive) {
-      const uRemain = Math.max(0, Math.min(1, (this.guard.unboundUntil - time) / BLOCK.unboundWindowMs));
-      const r = 74 + (1 - uRemain) * 14;
-      const liveHalf = Math.max(0.24, halfSector * (0.4 + 0.6 * uRemain));
-      shield.fillStyle(0xff425e, 0.16 * uRemain).beginPath();
-      shield.moveTo(cx, cy);
-      shield.arc(cx, cy, r, faceAngle - halfSector, faceAngle + halfSector, false);
-      shield.closePath();
-      shield.fillPath();
-
-      shield.lineStyle(14, 0xff3654, 0.44 * uRemain).beginPath();
-      shield.arc(cx, cy, r, faceAngle - halfSector, faceAngle + halfSector, false);
-      shield.strokePath();
-
-      shield.lineStyle(5, 0xffe878, 0.98 * Math.min(1, uRemain + 0.25)).beginPath();
-      shield.arc(cx, cy, r + 2, faceAngle - liveHalf, faceAngle + liveHalf, false);
-      shield.strokePath();
-
-      shield.lineStyle(2.5, 0xfff8d8, 0.85 * uRemain).strokeCircle(cx, cy, 56 + (1 - uRemain) * 18);
-    } else if (charging) {
-      const progress = chargeParryProgress(time - (this.guard.chargeHoldStart ?? time));
-      const ready = this.guard.chargeParryReady;
-      const radius = ready ? 60 + 5 * Math.sin(time / 48) : 58 - progress * 14;
-      if (ready) {
-        // 완료 대기: 황금 + 진홍 2중 공명 고리 + 4방향 회전 마름모 인장
-        shield.lineStyle(8, 0xff4c62, 0.36 * pulse).strokeCircle(cx, cy, radius + 7);
-        shield.lineStyle(4.5, 0xffd85a, 0.65 * pulse).strokeCircle(cx, cy, radius + 2);
-        shield.lineStyle(2.6, 0xfff8d4, 0.98).strokeCircle(cx, cy, radius - 1);
-        const rot = time / 420;
-        for (let i = 0; i < 4; i++) {
-          const a = rot + (i * Math.PI) / 2;
-          const nx = cx + Math.cos(a) * (radius + 3);
-          const ny = cy + Math.sin(a) * (radius + 3);
-          shield.fillStyle(i % 2 === 0 ? 0xfff3b0 : 0xff5a6e, 0.95).fillCircle(nx, ny, 4);
-        }
-      } else if (progress > 0.05) {
-        // 충전 진행(0→100%): 바탕 트랙 + 차오르는 황금 진행 호 + 수축 흡입선
-        shield.lineStyle(3, 0xffd86b, 0.18).strokeCircle(cx, cy, radius);
-        shield.lineStyle(4.5, 0xffcc52, 0.85).beginPath();
-        shield.arc(cx, cy, radius, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * progress, false);
-        shield.strokePath();
-        for (let i = 0; i < 4; i++) {
-          const a = -Math.PI / 2 + progress * Math.PI * 2 + (i * Math.PI) / 2;
-          const outerR = radius + 16 * (1 - progress);
-          shield.lineStyle(2, 0xffe896, 0.55 * progress).lineBetween(
-            cx + Math.cos(a) * outerR, cy + Math.sin(a) * outerR,
-            cx + Math.cos(a) * (radius - 4), cy + Math.sin(a) * (radius - 4),
-          );
-        }
-      }
-    }
-
-    if (Math.hypot(tip.x - base.x, tip.y - base.y) < 1) return;
-    const palm = hero.getGuardSupportPoint();
-    const dx = tip.x - base.x, dy = tip.y - base.y, length = Math.hypot(dx, dy);
-    const at = palm ? ((palm.x - base.x) * dx + (palm.y - base.y) * dy) / (length * length) : 0;
-    const gap = 22 * Math.abs(hero.scaleY) / length;
-    const segments = palm ? [[0, Math.max(0, at - gap)], [Math.min(1, at + gap), 1]] : [[0, 1]];
-    // 검날 광택: 차지 완료/방출(황금) · 패링 성공(백금/황금) · 정밀 패링(선명한 청백) · 불완전 막기(주황)
-    const readyGlow = this.guard.chargeParryReady || unboundActive;
-    const deflectFade = deflectPose ? Math.max(0.25, Math.min(1, (this.guard.guardDeflectUntil - time) / 160)) : 1;
-    const highParry = deflectPose && (this.guard.parryChain.count >= 2 || this.absorb.tier >= 2);
-    const sheenColor = readyGlow ? 0xffe478
-      : deflectPose ? (highParry ? 0xffe588 : 0xd8f6ff)
-      : inPerfect ? 0xdaf7ff : 0xffa64d;
-    const outerW = readyGlow || deflectPose ? 12 : inPerfect ? 10 : 5.5;
-    const innerW = readyGlow || deflectPose ? 3.8 : inPerfect ? 3.0 : 1.8;
-    const sheenScale = (readyGlow ? 1.4 : deflectPose ? 1.35 * deflectFade : inPerfect ? 1.25 : 0.72);
-    for (const [width, alpha] of [[outerW, 0.28], [innerW, 0.92]]) {
-      shield.lineStyle(width, sheenColor, Math.min(1, alpha * pulse * sheenScale));
-      for (const [from, to] of segments) {
-        shield.lineBetween(base.x + dx * from, base.y + dy * from, base.x + dx * to, base.y + dy * to);
-      }
-    }
-    // 정밀 패링·차지 완료 시 코등이(칼날 밑동) 십자 반짝임
-    if (inPerfect || readyGlow) {
-      const glintColor = readyGlow ? 0xfff2a8 : 0xffffff;
-      const gLen = readyGlow ? 14 : 11;
-      shield.lineStyle(2.2, glintColor, 0.9 * pulse);
-      shield.lineBetween(base.x - gLen, base.y, base.x + gLen, base.y);
-      shield.lineBetween(base.x, base.y - gLen, base.x, base.y + gLen);
-    }
-  }
-
-  /** 게임 시간을 잠깐 멈춘다. 겹치면 더 긴 쪽을 따른다. */
-  private hitStop(kind: HitKind): void {
-    const ms = hitStopMs(kind);
-    const isParry = kind === 'parry' || kind === 'parryHeavy' || kind === 'chainBreak' || kind === 'unbound' || kind === 'imperfectGuard';
-    this.timeFeel.hitStop(ms, isParry);
-  }
-
-  /** 카메라 줌 펀치(실제 시간 기준). 더 강한 줌이 진행 중이면 약한 줌으로 덮어쓰지 않는다. */
-  private triggerCameraZoom(peak: number, inMs = BLOCK.zoomInMs, outMs = BLOCK.zoomOutMs): void {
-    this.timeFeel.zoom(peak, inMs, outMs);
-  }
-
-  private bumpHitCombo(add = 1, accent: 'normal' | 'counter' = 'normal'): void {
-    this.hitCombo = nextHitCombo(this.hitCombo, this.now, add);
-    this.hud.setCombo(this.hitCombo.count, accent);
-  }
-
-  private resetHitCombo(): void {
-    if (this.hitCombo.count === 0) return;
-    this.hitCombo = { count: 0, lastAt: -Infinity };
-    this.hud.clearCombo();
-  }
-
-  /** 현재 콤보·스타일 랭크에 따른 타격·휘두르기 피치 배율 */
-  private currentPitchRatio(stage: number): number {
-    return hitPitchRatio(stage, this.hitCombo.count, stylePitchSteps(styleRankOf(this.styleRank.score)));
-  }
-
-  /** 스타일리시 전투 행동을 스타일 랭크(D → S)에 반영하고 HUD를 갱신한다. */
-  private recordStyleAction(action: StyleAction, multiplier = 1): void {
-    const res = addStyleAction(this.styleRank, action, this.now, multiplier);
-    this.styleRank = res.state;
-    this.hud.setStyleRank(styleSnapshot(this.styleRank), res.rankedUp);
-  }
-
-  /** 스타일 랭크 게이지 자연 감소를 매 프레임 반영한다. */
-  private updateStyleRank(time: number, dt: number): void {
-    if (this.styleRank.score <= 0) return;
-    const prevScore = this.styleRank.score;
-    this.styleRank = stepStyleRank(this.styleRank, time, dt);
-    if (this.styleRank.score !== prevScore) {
-      this.hud.setStyleRank(styleSnapshot(this.styleRank), false);
-    }
-  }
-
-  /** 사거리 안에서 태세 붕괴(기절) 상태이며 아직 브레이크 일섬을 맞지 않은 가장 가까운 적을 찾는다. */
-  private findBreakFinisherTarget(): Enemy | undefined {
-    let best: Enemy | undefined;
-    let bestDist: number = STYLE_COMBAT.breakFinisherRange;
-    for (const enemy of this.enemies) {
-      const c = enemy.character;
-      if (!c.alive || enemy.untouchable || !enemy.canBreakExecute) continue;
-      const dist = Math.hypot(c.x - this.player.x, (c.y - this.player.y) / VERTICAL_SPEED_RATIO);
-      if (dist <= bestDist) {
-        bestDist = dist;
-        best = enemy;
-      }
-    }
-    return best;
-  }
-
-  /** 태세 붕괴(기절) 적의 몸통에 맥동하는 진홍-황금 처형 조준 표식을 그린다. */
+  /** 태세가 무너진 적에게 처형 조준 표식을 띄운다 */
   private updateBreakReticle(time: number): void {
-    const g = this.breakReticle;
-    if (!g) return;
-    g.clear();
+    if (!this.breakReticle) return;
     if (!this.player.alive || this.opening || this.dialogue.isOpen) {
-      g.setVisible(false);
+      this.breakReticle.hide();
       return;
     }
-    let drawn = false;
-    let topDepth = 0;
-    const pulse = 0.5 + 0.5 * Math.sin(time / 85);
-    const spin = time / 320;
-    for (const enemy of this.enemies) {
-      const c = enemy.character;
-      if (!c.alive || enemy.untouchable || !enemy.canBreakExecute) continue;
-      drawn = true;
-      const dist = Math.hypot(c.x - this.player.x, (c.y - this.player.y) / VERTICAL_SPEED_RATIO);
-      const inRange = dist <= STYLE_COMBAT.breakFinisherRange;
-      const cx = c.x;
-      const cy = c.y - Math.round((enemy.stats.height || 100) * 0.52);
-      const outerR = (inRange ? 28 : 24) + pulse * 5;
-      const color = inRange ? 0xff4c3b : 0xffbe54;
-      const innerColor = inRange ? 0xffe48c : 0xfff0c2;
-      topDepth = Math.max(topDepth, c.y + 430);
-      // 외곽 맥동 고리
-      g.lineStyle(inRange ? 3.2 : 2.2, color, inRange ? 0.92 : 0.65).strokeCircle(cx, cy, outerR);
-      // 회전하는 다이아몬드 코어
-      const dr = inRange ? 12 + pulse * 2.5 : 9;
-      const pts: Phaser.Math.Vector2[] = [];
-      for (let i = 0; i < 4; i++) {
-        const a = spin + (i * Math.PI) / 2;
-        pts.push(new Phaser.Math.Vector2(cx + Math.cos(a) * dr, cy + Math.sin(a) * dr));
-      }
-      g.lineStyle(2.4, innerColor, 0.95).strokePoints(pts, true);
-      // 사거리 안이면 4방향 잠금 눈금 추가
-      if (inRange) {
-        g.fillStyle(color, 0.85).fillCircle(cx, cy, 4.2);
-        for (let i = 0; i < 4; i++) {
-          const a = (i * Math.PI) / 2 + Math.PI / 4;
-          g.lineStyle(2.8, innerColor, 0.95).beginPath()
-            .moveTo(cx + Math.cos(a) * (outerR - 6), cy + Math.sin(a) * (outerR - 6))
-            .lineTo(cx + Math.cos(a) * (outerR + 8), cy + Math.sin(a) * (outerR + 8))
-            .strokePath();
-        }
-      }
-    }
-    g.setDepth(topDepth).setVisible(drawn);
+    this.breakReticle.draw(time, this.enemies.filter(breakable).map(enemy => {
+      const { x, y } = enemy.character;
+      return {
+        x, y: y - Math.round((enemy.stats.height || 100) * 0.52), groundY: y,
+        inRange: breakDistance(enemy, this.player) <= STYLE_COMBAT.breakFinisherRange,
+      };
+    }));
   }
 
-  /**
-   * 동적 전투 카메라:
-   *  - 공격 방향으로 아주 살짝 선행 오프셋을 주어 타격에 속도감을 더한다.
-   *  - 살아 있는 보스·중간 보스가 대치 중이면 시온과 보스 사이로 부드럽게 프레이밍한다.
-   */
+  /** 카메라를 공격한 쪽이나 맞선 보스 쪽으로 살짝 치우친다 (hero/CombatCamera.ts) */
   private updateCombatCamera(time: number, dt: number): void {
-    const cam = this.cameras.main;
-    if (!this.player.alive || this.opening || this.dialogue.isOpen || this.traveling) {
-      this.camOffset = smoothCameraOffset(this.camOffset, { x: 0, y: 0 }, dt, 8);
-      cam.followOffset.set(-this.camOffset.x, CAMERA_FOLLOW_OFFSET_Y - this.camOffset.y);
-      return;
-    }
-    const leadAge = time - this.camLeadAt;
-    const leadRatio = leadAge >= 0 && leadAge < STYLE_COMBAT.cameraLeadDecayMs
-      ? 1 - leadAge / STYLE_COMBAT.cameraLeadDecayMs
-      : 0;
-    const activeBoss = (this.boss && this.boss.character.alive && !this.boss.untouchable)
-      ? this.boss
-      : this.enemies.find((e) => !!e.midBoss && e.character.alive && !e.untouchable);
-    const target = combatCameraOffset(
-      this.player,
-      leadRatio > 0 ? this.camLeadDir : undefined,
-      leadRatio,
-      activeBoss ? activeBoss.character : undefined,
-    );
-    this.camOffset = smoothCameraOffset(this.camOffset, target, dt, 6.5);
-    cam.followOffset.set(-this.camOffset.x, CAMERA_FOLLOW_OFFSET_Y - this.camOffset.y);
+    const { camera } = this.hero;
+    const paused = !this.player.alive || this.opening || this.dialogue.isOpen || this.traveling;
+    const offset = paused ? camera.settle(dt) : camera.follow(time, dt, this.player, this.facedBoss()?.character);
+    this.cameras.main.followOffset.set(-offset.x, CAMERA_FOLLOW_OFFSET_Y - offset.y);
   }
 
-  /** 저스트 회피 성공: 느린 화면, 다음 공격 반격 일섬(단수×3, 최소 4.5배), 회피 재사용 대기 30% 단축, 피한 적은 멈칫. */
-  private onJustDodge(enemy: Enemy): void {
-    const now = this.now;
-    const bearHeavyCounter = enemy.isBearHeavyRush;
-    this.dodge.markJust(now, this.dodgeCooldownMs(), JUST_DODGE.cooldownRefundRatio);
-    this.timeFeel.slowMotion(JUST_DODGE.slowMs);
-    this.counterTarget = enemy;
-    this.heroAttack.openCounter(now);
-    this.dodgeButton.setEnabled(this.dodge.ready(now));
-    enemy.interrupt(now, JUST_DODGE.stunMs);
-    // 서리갈기 곰 전용 파훼 보너스: 도약 덮치기·수레 돌진을 저스트 회피해도 얼음에 미끄러지며 추가 태세 피해!
-    if (bearHeavyCounter && enemy.stagger) {
-      const ec = enemy.character;
-      const extra = enemy.applyStaggerAmount(now, 2);
-      this.impacts.dust(ec.x, ec.y, 12, now, 130);
-      this.combatAudio.playFrostCrack();
-      this.progressEffects.showPopup(ec.x, ec.y - (enemy.stats.height + 60), extra.broke ? '자세 붕괴!' : '균형 무너짐!', '#9fe6ff');
+  private facedBoss(): Enemy | undefined {
+    if (this.boss?.character.alive && !this.boss.untouchable) return this.boss;
+    return this.enemies.find(e => !!e.midBoss && e.character.alive && !e.untouchable);
+  }
+
+  /** 칼이 적이 아닌 이야기의 것(안개 실, 고치, 분신)을 벤다 */
+  private cutStory(sweep: BladeSweep, trace: SwingTrace, time: number): void {
+    if (this.holdout) {
+      const cut = this.holdout.cut(sweep, time, !!trace.cutCocoon);
+      if (cut.cutCocoon) trace.cutCocoon = true;
+      const caster = this.holdoutCaster?.character;
+      if (cut.scattered && caster) {
+        this.impacts.impact(caster.x, caster.y - 90, trace.direction.x, trace.direction.y, cut.interrupted ? 'finisher' : 'normal', time, caster.y);
+        this.combatAudio.playHit(cut.interrupted ? 'finisher' : 'normal');
+        this.feedback.popup(caster.x, caster.y - 170, cut.interrupted ? '기술 끊김!' : '안개 흩어짐!', cut.interrupted ? '#ffe88a' : '#e5d4ff');
+      } else if (cut.brushed && caster) {
+        this.impacts.dust(caster.x, caster.y - 80, 4, time, 45);
+        this.feedback.popup(caster.x, caster.y - 160, '안개라 쓰러지지 않는다', '#d2c2f0');
+      }
     }
-    this.focusCompanion(enemy);
-    this.recordStyleAction('justDodge');
-    if (this.player.sprite instanceof HeroSprite) {
-      this.effects.spawnGhost(this.player.sprite, this.player.x, this.player.y, this.player.y - 1, now, 0x8eeeff, 0.56);
+    if (!this.mistWeaver) return;
+    this.mistWeaver.clones.cut(sweep, time);
+    if (this.mistWeaver.effects.bound && !trace.cutCocoon) {
+      trace.cutCocoon = true;
+      this.mistWeaver.effects.strikeCocoon(time);
     }
-    this.impacts.dust(this.player.x, this.player.y, 6, now, 60);
-    this.cameras.main.flash(120, 170, 220, 255);
+    if (this.mistWeaver.threads.cutWithBlade(this.player, sweep, time)) this.hud.showCallout('안개 실을 끊었다');
   }
 
   private onPlayerDeath(): void {
     const player = this.player;
     this.absorbSystem.lose();
     this.heroHurt.clearInternal();
-    this.heroHitstunUntil = 0;
-    this.heroHurtBlinkUntil = 0;
     this.guard.down();
     this.shatterSkill?.cancel();
-    this.cancelIaidoFlash();
-    this.delayedSevers.length = 0;
-    this.moveVel = { vx: 0, vy: 0 };
-    this.nextStepDustAt = 0;
+    this.hero.down(this.now);
     this.heroAttack.clearStage();
     this.heroInput.dropBlock();
     this.timeFeel.clearParryStop();
     this.heroInput.blockReleased();
-    this.counterTarget = undefined;
-    this.resetHitCombo();
-    this.styleRank = createStyleRank();
-    this.hud.setStyleRank(undefined);
-    this.breakReticle?.clear().setVisible(false);
-    this.camOffset = { x: 0, y: 0 };
-    this.camLeadAt = -Infinity;
+    this.breakReticle?.hide();
     this.cameras.main.followOffset.set(0, CAMERA_FOLLOW_OFFSET_Y);
     this.timeFeel.clearZoom();
     this.cameras.main.setZoom(1);
@@ -6030,14 +4220,13 @@ export class GameScene extends Phaser.Scene {
     this.bossRoarUntil = now + BOSS.roarMs;
     this.player.invulnerableUntil = Math.max(this.player.invulnerableUntil, this.bossRoarUntil);
     this.player.knockback.set(0, 0);
-    this.moveVel = { vx: 0, vy: 0 };
+    this.hero.walk.halt();
     this.dodge.stop();
     this.player.setDodging(false);
     this.heroInput.takeAttack();
     this.shatterSkill?.cancel();
-    this.cancelIaidoFlash();
-    this.attackTrace = undefined;
-    this.heroAttack.lunge = undefined;
+    this.hero.flash.cancel(now);
+    this.hero.blade.drop();
     this.guard.breakBlock();
     this.guard.cancelStance();
     this.heroInput.dropBlock();
@@ -6047,447 +4236,12 @@ export class GameScene extends Phaser.Scene {
     const c = enemy.character;
     this.combatAudio.playRoar();
     this.impacts.impactFrame(0xc864ff, 74);
-    this.triggerCameraZoom(1.13, 90, 580);
+    this.feedback.zoom(1.13, 90, 580);
     this.cameras.main.shake(BOSS.roarMs * 0.85, 0.011);
     this.impacts.screenFlash(0x8c1010, 0.22, 420);
     this.impacts.impact(c.x, c.y - 90, 0, -1, 'finisher', now, c.y);
     this.impacts.dust(c.x, c.y, 14, now, 120);
     this.hud.showCallout(`${enemy.stats.name}가 포효한다!`);
-  }
-
-  /** 중간 보스(진흙 아가리·정원지기·서리갈기 곰·브람) 체력 50% 2페이즈 진입 절정 연출 */
-  private onMidBossPhaseTwo(enemy: Enemy): void {
-    const now = this.now, c = enemy.character;
-    this.combatAudio.playRoar();
-    this.impacts.impactFrame(0xffd27a, 66);
-    this.triggerCameraZoom(1.12, 85, 560);
-    this.cameras.main.shake(240, 0.0075);
-    this.impacts.dust(c.x, c.y, 14, now, 130);
-    this.impacts.impact(c.x, c.y - enemy.stats.height * 0.45, 0, -1, 'finisher', now, c.y);
-    this.hud.showCallout(`${enemy.stats.name}의 기세가 거세진다!`);
-  }
-
-  /** 전용 일섬 버튼 관통 해방 (2~6단 자유 해방 75% / 기절 적 처형 100%, 경로 위의 적을 모두 꿰뚫는다). */
-  private executePierceFlash(time: number, breakTarget?: Enemy, input: Point = { x: 0, y: 0 }): void {
-    const player = this.player;
-    const hero = player.sprite;
-    if (!(hero instanceof HeroSprite)) return;
-
-    const absorbed = this.absorbSystem.active;
-    const tier = absorbed?.tier ?? 0;
-    const touchable = this.enemies.filter((e) => e.character.alive && !e.untouchable);
-    const held = this.mistThreads?.target;
-    const aim = aimAttack({
-      hero: player,
-      look: hero.lookDirection,
-      side: player.facing,
-      input: breakTarget ? { x: 0, y: 0 } : input,
-      counter: true,
-      counterTarget: breakTarget && breakTarget.character.alive && !breakTarget.untouchable ? breakTarget.character : undefined,
-      held: held && held !== player ? held : undefined,
-      aimable: touchable.filter((e) => e !== this.mistWeaver?.caster && e !== this.holdoutCaster).map((e) => e.character),
-      rushable: touchable.map((e) => e.character),
-    });
-    this.counterTarget = undefined;
-    this.heroAttack.counterUntil = 0;
-    this.absorbSystem.consume();
-    this.guard.onSwing();
-    this.moveVel.vx = 0;
-    this.moveVel.vy = 0;
-    this.dismissHint();
-    this.attackTrace = undefined;
-    this.heroAttack.lunge = undefined;
-    this.heroAttack.resetCombo();
-    this.heroAttack.startedAt = time;
-    this.heroAttack.stageActive = PLAYER.combo.length - 1;
-    this.heroAttack.holdUntil(time + ABSORB.flashDash.recoverMs);
-    this.questEvent({ type: 'finisher' });
-
-    player.face(aim.direction.x);
-    hero.setAttackFacing(aim.facing);
-    player.playAttack(3);
-    player.invulnerableUntil = Math.max(player.invulnerableUntil, time + 260);
-    this.camLeadDir = { x: aim.direction.x, y: aim.direction.y };
-    this.camLeadAt = time;
-
-    const { minDist, maxDist, laneHalfWidth } = ABSORB.flashDash;
-    const startX = player.x, startY = player.y;
-    const desiredDist = aim.targetDist !== undefined
-      ? Math.max(minDist, Math.min(maxDist, aim.targetDist + 95))
-      : 230;
-    const stepCount = 10;
-    const dxStep = (aim.direction.x * desiredDist) / stepCount;
-    const dyStep = (aim.direction.y * VERTICAL_SPEED_RATIO * desiredDist) / stepCount;
-    let curX = startX, curY = startY;
-    for (let i = 0; i < stepCount; i++) {
-      const next = this.walkArea.move(curX, curY, dxStep, dyStep, this.scratch);
-      if (Math.hypot(next.x - curX, next.y - curY) < 0.5) break;
-      curX = next.x;
-      curY = next.y;
-    }
-    const endX = curX, endY = curY;
-
-    for (let i = 0; i < 3; i++) {
-      const f = i / 3;
-      this.effects.spawnGhost(
-        hero,
-        startX + (endX - startX) * f,
-        startY + (endY - startY) * f,
-        startY + (endY - startY) * f - 1,
-        time,
-        0xbcecff,
-        0.42 - f * 0.12,
-      );
-    }
-    player.placeAt(endX, endY);
-    this.combatAudio.playSwing(2, true, this.resonating, this.currentPitchRatio(2));
-    this.impacts.flashPierceLine(startX, startY, endX, endY, time, !!breakTarget);
-    this.triggerCameraZoom(STYLE_COMBAT.breakFinisherZoomPeak, 34, 240);
-    this.hitStop('counter');
-    this.timeFeel.slowOut(STYLE_COMBAT.breakFinisherSlowScale, STYLE_COMBAT.breakFinisherSlowMs);
-
-    const segDx = endX - startX, segDy = (endY - startY) / VERTICAL_SPEED_RATIO;
-    const segLenSq = segDx * segDx + segDy * segDy;
-    const cutAngle = Math.atan2(aim.direction.y * VERTICAL_SPEED_RATIO, aim.direction.x);
-    const currentRank = styleRankOf(this.styleRank.score);
-    const styleMult = styleDamageScale(currentRank);
-    let hitCount = 0;
-    for (const enemy of this.enemies) {
-      const c = enemy.character;
-      if (!c.alive || enemy.untouchable) continue;
-      if (enemy === this.mistWeaver?.caster || enemy === this.holdoutCaster) continue;
-      const ex = c.x - startX, ey = (c.y - startY) / VERTICAL_SPEED_RATIO;
-      const t = segLenSq > 1 ? Math.max(0, Math.min(1, (ex * segDx + ey * segDy) / segLenSq)) : 0;
-      const nearX = startX + segDx * t, nearY = startY + segDy * t * VERTICAL_SPEED_RATIO;
-      const dist = Math.hypot(c.x - nearX, (c.y - nearY) / VERTICAL_SPEED_RATIO);
-      if (dist > laneHalfWidth + (enemy.stats.height > 180 ? 28 : 14)) continue;
-
-      const bounds = c.sprite.getBounds();
-      if (this.shellBlocked(enemy, true, bounds.centerX, bounds.centerY)) continue;
-      hitCount++;
-      const baseDmg = Phaser.Math.Between(this.stats.damageMin, this.stats.damageMax);
-      const isStunTarget = (breakTarget !== undefined && enemy === breakTarget) || enemy.canBreakExecute;
-      const mult = isStunTarget ? breakFinisherDamageScale(tier) : freeFlashDamageScale(tier);
-      const staggerScale = isStunTarget ? 1 : staggerDamageMultiplier(enemy.stagger);
-      const damage = monsterDamageTaken(
-        Math.round(baseDmg * mult * this.resonanceDamage() * staggerScale * styleMult * enemy.damageTakenScale),
-        enemy.stats.defense,
-      );
-      if (enemy.canBreakExecute) enemy.consumeStaggerBreak();
-      const died = c.hurt(damage, isStunTarget ? 0xff9eb0 : 0xc8f0ff);
-      this.showDamage(c.x, c.y - 118, damage, isStunTarget ? '#ff7c94' : '#dff7ff', isStunTarget ? 60 : 54, aim.direction.x);
-      this.impacts.breakFinisherBurst(bounds.centerX, bounds.centerY, cutAngle, time, c.y, isStunTarget);
-
-      if (isStunTarget) {
-        if (!this.afterglow.cracked) {
-          const prevCharge = this.resonanceCharge;
-          const nextCharge = addResonanceParts(prevCharge, STYLE_COMBAT.breakFinisherResonanceParts, maxCharge(this.resonance.power));
-          this.setResonanceCharge(nextCharge);
-          if (nextCharge > prevCharge) this.launchOrbAbsorb(bounds.centerX, bounds.centerY, nextCharge);
-        }
-      } else if (!died && enemy.stagger && tier > 0) {
-        const staggerRes = enemy.applyStaggerDamage(time, tier);
-        if (staggerRes.broke) {
-          this.combatAudio.playParry('perfect', 3, true);
-          this.impacts.parryBurst(bounds.centerX, bounds.centerY, aim.direction.x, aim.direction.y, 'chainBreak', 3, time, c.y + 2);
-          this.impacts.screenFlash(0xffe066, 0.2, 240);
-          this.progressEffects.showPopup(c.x, c.y - (enemy.stats.height + 55), '붕괴', '#ffe875');
-        }
-      }
-      this.delayedSevers.push({
-        enemy,
-        x: bounds.centerX,
-        y: bounds.centerY,
-        angle: cutAngle,
-        triggerAt: time + 165,
-        damage: Math.max(1, Math.round(damage * delayedSeverRatio(tier))),
-      });
-      this.resolveEnemyHit(enemy, died, aim.direction.x, aim.direction.y, PLAYER.knockback * 1.5);
-    }
-
-    if (hitCount > 0) {
-      this.combatAudio.playHit('counter', false, false, 2, this.currentPitchRatio(2));
-      this.bumpHitCombo(hitCount, 'counter');
-      this.recordStyleAction('breakFinisher');
-      const healed = this.heroHurt.recover(player.hp, player.maxHp, this.heroHurt.rallyRecoverAmount('breakFinisher'));
-      if (healed.recovered > 0) player.hp = healed.hp;
-      this.drawHud();
-    }
-  }
-
-  /** 7단 뇌광 발도 시작(기절 처형·자유 해방 공용): 낮게 웅크려 발도 자세로 번개를 모은다. */
-  private beginIaidoFlash(time: number, target?: Enemy, input: Point = { x: 0, y: 0 }): void {
-    const player = this.player;
-    const hero = player.sprite;
-    const absorbed = this.absorbSystem.active;
-    if (!(hero instanceof HeroSprite) || !absorbed) return;
-
-    const touchable = this.enemies.filter((e) => e.character.alive && !e.untouchable);
-    const held = this.mistThreads?.target;
-    const aim = aimAttack({
-      hero: player,
-      look: hero.lookDirection,
-      side: player.facing,
-      input: target ? { x: 0, y: 0 } : input,
-      counter: true,
-      counterTarget: target && target.character.alive && !target.untouchable ? target.character : undefined,
-      held: held && held !== player ? held : undefined,
-      aimable: touchable.filter((e) => e !== this.mistWeaver?.caster && e !== this.holdoutCaster).map((e) => e.character),
-      rushable: touchable.map((e) => e.character),
-    });
-    this.counterTarget = undefined;
-    this.heroAttack.counterUntil = 0;
-    this.absorbSystem.consume();
-    this.guard.onSwing();
-    this.moveVel.vx = 0;
-    this.moveVel.vy = 0;
-    this.dismissHint();
-    this.attackTrace = undefined;
-    this.heroAttack.lunge = undefined;
-    this.heroAttack.resetCombo();
-    const { chargeMs, sheathDelayMs, recoverMs } = ABSORB.iaidoFlash;
-    const totalMs = chargeMs + sheathDelayMs + recoverMs;
-    this.heroAttack.holdUntil(time + totalMs);
-    this.questEvent({ type: 'finisher' });
-
-    player.face(aim.direction.x);
-    hero.setIaidoStance('crouch', aim.facing);
-    player.invulnerableUntil = Math.max(player.invulnerableUntil, time + totalMs);
-    this.camLeadDir = { x: aim.direction.x, y: aim.direction.y };
-    this.camLeadAt = time;
-    this.combatAudio.playIaidoCharge();
-    this.impacts.thunderIaidoCharge(player.x, player.y, time);
-    this.triggerCameraZoom(1.06, 110, 260);
-    this.iaidoFlash = {
-      phase: 'charge',
-      startedAt: time,
-      facing: aim.facing,
-      direction: aim.direction,
-      absorbed,
-      target,
-      targetDist: aim.targetDist,
-    };
-  }
-
-  /** 진행 중인 7단 검붉은 발도를 취소하고 자세를 복구한다 (포효·컷신·피격·사망). 이미 지나간 대상은 납도 피해를 놓치지 않는다. */
-  private cancelIaidoFlash(): void {
-    const state = this.iaidoFlash;
-    if (!state) return;
-    if (state.phase === 'follow' && state.pendingHits?.length) {
-      this.executeIaidoSheath(state, this.now);
-    }
-    this.iaidoFlash = undefined;
-    if (this.player?.sprite instanceof HeroSprite) this.player.sprite.setIaidoStance('none');
-  }
-
-  /** 7단 검붉은 발도 진행: 웅크림(charge) → 관통 돌파·베임선 유지(follow) → 검집 납도('찰칵!') 일괄 피해(sheath) */
-  private updateIaidoFlash(time: number): void {
-    const state = this.iaidoFlash;
-    if (!state) return;
-    const elapsed = time - state.startedAt;
-    const { chargeMs, sheathDelayMs, recoverMs } = ABSORB.iaidoFlash;
-    const hero = this.player.sprite;
-    if (state.phase === 'charge' && elapsed >= chargeMs) {
-      state.phase = 'follow';
-      this.executeIaidoFlash(state, time);
-      return;
-    }
-    if (state.phase === 'follow' && elapsed >= chargeMs + sheathDelayMs) {
-      state.phase = 'sheath';
-      this.executeIaidoSheath(state, time);
-      return;
-    }
-    if (state.phase === 'sheath' && elapsed >= chargeMs + sheathDelayMs + recoverMs) {
-      this.iaidoFlash = undefined;
-      if (hero instanceof HeroSprite) hero.setIaidoStance('none');
-    }
-  }
-
-  /**
-   * 7단 검붉은 발도 돌파 단계:
-   * 경로를 초고속으로 뚫고 지나가며 적 몸에 얇은 검붉은 베임선만 남긴다(이 순간에는 체력이 깎이지 않는다).
-   * 실제 피해·속성 폭발·처치는 검집에 칼을 꽂아 넣는 납도 순간(executeIaidoSheath)에 한꺼번에 터진다.
-   */
-  private executeIaidoFlash(state: NonNullable<GameScene['iaidoFlash']>, time: number): void {
-    const player = this.player;
-    const hero = player.sprite;
-    if (!(hero instanceof HeroSprite)) return;
-
-    const { dashMinDist, dashMaxDist, laneHalfWidth, sheathDelayMs } = ABSORB.iaidoFlash;
-    const startX = player.x, startY = player.y;
-    const desiredDist = state.targetDist !== undefined
-      ? Math.max(dashMinDist, Math.min(dashMaxDist, state.targetDist + 135))
-      : 340;
-    const stepCount = 12;
-    const dxStep = (state.direction.x * desiredDist) / stepCount;
-    const dyStep = (state.direction.y * VERTICAL_SPEED_RATIO * desiredDist) / stepCount;
-    let curX = startX, curY = startY;
-    for (let i = 0; i < stepCount; i++) {
-      const next = this.walkArea.move(curX, curY, dxStep, dyStep, this.scratch);
-      if (Math.hypot(next.x - curX, next.y - curY) < 0.5) break;
-      curX = next.x;
-      curY = next.y;
-    }
-    const endX = curX, endY = curY;
-
-    // 검붉은 잔상 4장만 정갈하게 남긴다
-    for (let i = 0; i < 4; i++) {
-      const f = i / 4;
-      this.effects.spawnGhost(
-        hero,
-        startX + (endX - startX) * f,
-        startY + (endY - startY) * f,
-        startY + (endY - startY) * f - 1,
-        time,
-        i % 2 === 0 ? 0xa6102b : 0xff3b5c,
-        0.48 - f * 0.14,
-      );
-    }
-    player.placeAt(endX, endY);
-    hero.setIaidoStance('follow', state.facing);
-
-    this.impacts.thunderIaidoFlash(startX, startY, endX, endY, time);
-    this.combatAudio.playIaidoThunder();
-    this.cameras.main.shake(135, 0.005);
-    this.triggerCameraZoom(1.09, 28, 280);
-    this.timeFeel.slowOut(0.64, 170);
-
-    // 경로 위 살아 있는 적을 포착해 납도 처형 목록에 기록(체력은 아직 깎지 않고 베임선만 그어 둔다)
-    const segDx = endX - startX, segDy = (endY - startY) / VERTICAL_SPEED_RATIO;
-    const segLenSq = segDx * segDx + segDy * segDy;
-    const cutAngle = Math.atan2(state.direction.y * VERTICAL_SPEED_RATIO, state.direction.x);
-    const pendingHits: NonNullable<typeof state.pendingHits> = [];
-    for (const enemy of this.enemies) {
-      const c = enemy.character;
-      if (!c.alive || enemy.untouchable) continue;
-      if (enemy === this.mistWeaver?.caster || enemy === this.holdoutCaster) continue;
-      const ex = c.x - startX, ey = (c.y - startY) / VERTICAL_SPEED_RATIO;
-      const t = segLenSq > 1 ? Math.max(0, Math.min(1, (ex * segDx + ey * segDy) / segLenSq)) : 0;
-      const nearX = startX + segDx * t, nearY = startY + segDy * t * VERTICAL_SPEED_RATIO;
-      const dist = Math.hypot(c.x - nearX, (c.y - nearY) / VERTICAL_SPEED_RATIO);
-      if (dist > laneHalfWidth + (enemy.stats.height > 180 ? 34 : 16)) continue;
-
-      const bounds = c.sprite.getBounds();
-      if (this.shellBlocked(enemy, true, bounds.centerX, bounds.centerY)) continue;
-      const isStunTarget = (state.target !== undefined && enemy === state.target) || enemy.canBreakExecute;
-      pendingHits.push({ enemy, x: bounds.centerX, y: bounds.centerY, cutAngle, isStunTarget });
-      // 납도 순간까지 적 몸 위에 희미하게 유지되는 검붉은 베임 예고선
-      c.flash(0x7a0d22);
-      this.impacts.iaidoCut(bounds.centerX, bounds.centerY, cutAngle, 0xff2848, time, {
-        lengthScale: 2.9, thickScale: 0.62, holdMs: sheathDelayMs + 35, fadeMs: 70,
-      });
-    }
-    state.pendingHits = pendingHits;
-  }
-
-  /**
-   * 7단 검붉은 발도 납도('찰칵!') 단계:
-   * 검을 칼집에 꽂아 넣는 순간 포착된 모든 적의 체력이 한꺼번에 깎이며 검붉은 참격이 파열한다.
-   */
-  private executeIaidoSheath(state: NonNullable<GameScene['iaidoFlash']>, time: number): void {
-    const player = this.player;
-    const hero = player.sprite;
-    if (hero instanceof HeroSprite) hero.setIaidoStance('sheath', state.facing);
-
-    const hits = state.pendingHits ?? [];
-    state.pendingHits = [];
-    this.impacts.iaidoSheathGlint(player.x, player.y, time);
-    this.combatAudio.playIaidoSheath(hits.length > 0);
-    if (!hits.length) return;
-
-    this.cameras.main.shake(290, 0.011);
-    this.triggerCameraZoom(1.15, 30, 320);
-    this.hitStop('counter');
-    this.timeFeel.slowOut(0.34, 210);
-
-    const currentRank = styleRankOf(this.styleRank.score);
-    const styleMult = styleDamageScale(currentRank);
-    // 기절 처형 100% 풀 위력 / 비기절 자유 해방 75% 위력 (기존 즉시+지연 40% 합산을 납도 한 방에 집약!)
-    const iaidoBreakMult = iaidoFlashDamageScale(this.derived.critDamage);
-    const iaidoFreeMult = freeIaidoDamageScale(this.derived.critDamage);
-    const sheathTotalScale = 1 + delayedSeverRatio(ABSORB.maxTier);
-
-    let hitCount = 0;
-    let elementReleased = false;
-    for (const hit of hits) {
-      const { enemy, cutAngle, isStunTarget } = hit;
-      const c = enemy.character;
-      if (!c.alive || enemy.untouchable) continue;
-      hitCount++;
-      const bounds = c.sprite.getBounds();
-      const sx = bounds.centerX;
-      const sy = bounds.centerY;
-      const baseDmg = Phaser.Math.Between(this.stats.damageMin, this.stats.damageMax);
-      const iaidoMult = isStunTarget ? iaidoBreakMult : iaidoFreeMult;
-      const staggerScale = isStunTarget ? 1 : staggerDamageMultiplier(enemy.stagger);
-      const singleDamage = monsterDamageTaken(
-        Math.round(baseDmg * iaidoMult * this.resonanceDamage() * staggerScale * styleMult * enemy.damageTakenScale),
-        enemy.stats.defense,
-      );
-      const damage = Math.max(1, Math.round(singleDamage * sheathTotalScale));
-      if (enemy.canBreakExecute) enemy.consumeStaggerBreak();
-      const died = c.hurt(damage, 0xff2848);
-      this.showDamage(c.x, c.y - 135, damage, '#ff4d6a', 64, state.direction.x);
-      this.impacts.thunderSeverBurst(sx, sy, cutAngle, time, c.y);
-
-      if (isStunTarget) {
-        if (!this.afterglow.cracked) {
-          const prevCharge = this.resonanceCharge;
-          const nextCharge = addResonanceParts(prevCharge, STYLE_COMBAT.breakFinisherResonanceParts, maxCharge(this.resonance.power));
-          this.setResonanceCharge(nextCharge);
-          if (nextCharge > prevCharge) this.launchOrbAbsorb(sx, sy, nextCharge);
-        }
-      } else if (!died && enemy.stagger) {
-        const staggerRes = enemy.applyStaggerDamage(time, ABSORB.maxTier);
-        if (staggerRes.broke) {
-          this.combatAudio.playParry('perfect', 3, true);
-          this.impacts.parryBurst(sx, sy, state.direction.x, state.direction.y, 'chainBreak', 3, time, c.y + 2);
-        }
-      }
-      if (!elementReleased) {
-        elementReleased = true;
-        this.absorbSystem.release(state.absorbed, enemy, sx, sy, state.direction, died, time, true);
-        if (state.absorbed.element === 'frost') this.combatAudio.playFrostCrack();
-      }
-      const diedByBurst = !died && !c.alive;
-      if (!diedByBurst) {
-        this.resolveEnemyHit(enemy, died, state.direction.x, state.direction.y, PLAYER.knockback * 2.1);
-      }
-    }
-
-    if (hitCount > 0) {
-      this.bumpHitCombo(hitCount, 'counter');
-      this.recordStyleAction('breakFinisher');
-      const healed = this.heroHurt.recover(player.hp, player.maxHp, this.heroHurt.rallyRecoverAmount('counter'));
-      if (healed.recovered > 0) player.hp = healed.hp;
-      this.drawHud();
-    }
-  }
-
-  /** 관통 일섬 직후 보스·적 몸에서 0.165초 늦게 터지는 백은 지연 절단 처리 */
-  private updateDelayedSevers(time: number): void {
-    if (!this.delayedSevers.length) return;
-    for (let i = this.delayedSevers.length - 1; i >= 0; i--) {
-      const s = this.delayedSevers[i];
-      if (time < s.triggerAt) continue;
-      this.delayedSevers.splice(i, 1);
-      const ec = s.enemy.character;
-      const sx = ec.alive ? ec.x : s.x;
-      const sy = ec.alive ? ec.y - s.enemy.stats.height * 0.48 : s.y;
-      const groundY = ec.alive ? ec.y : s.y + 60;
-      if (s.thunder) {
-        this.impacts.thunderSeverBurst(sx, sy, s.angle, time, groundY);
-      } else {
-        this.impacts.delayedSeverBurst(sx, sy, s.angle, time, groundY);
-      }
-      this.combatAudio.playHeavyImpact(true);
-      this.cameras.main.shake(155, 0.0065);
-      if (s.damage > 0 && ec.alive && !s.enemy.untouchable) {
-        const died = ec.hurt(s.damage, s.thunder ? 0xff2848 : 0xc8f0ff);
-        this.showDamage(ec.x, ec.y - 135, s.damage, s.thunder ? '#ff4d6a' : '#e4f8ff', s.thunder ? 58 : 52);
-        this.resolveEnemyHit(s.enemy, died, Math.cos(s.angle), Math.sin(s.angle), PLAYER.knockback * 0.7);
-      }
-    }
   }
 
   private onBossDefeated(enemy: Enemy): void {
@@ -6506,7 +4260,7 @@ export class GameScene extends Phaser.Scene {
       0xffe896, this.now, { lengthScale: 4.1, thickScale: 1.25, holdMs: 165, fadeMs: 115 },
     );
     this.cameras.main.shake(460, 0.011);
-    this.triggerCameraZoom(1.18, 60, 580);
+    this.feedback.zoom(1.18, 60, 580);
     this.timeFeel.hitStop(110);
     // 칭호가 있는 보스는 느린 화면과 위아래 띠 속에 「격파」와 이름, 칭호를 띄운다 (combat/bossTitles.ts).
     const title = bossTitle(enemy.kind, enemy.midBoss);
@@ -6719,94 +4473,40 @@ export class GameScene extends Phaser.Scene {
   private get baseWalkArea(): WalkArea | undefined { return this.arenas?.base; }
   private get awayNpcs(): ReadonlySet<Npc> { return this.arenas?.away ?? NO_NPCS; }
 
-  /**
-   * 물약·공명 연습 단계가 진행 중이라면, 안내를 이미 본 뒤 새로고침했더라도 연습 조건(체력·물약·공명 구슬)을 보장한다.
-   */
-  private ensureTutorialPracticeState(): void {
-    if (!this.player?.alive) return;
-    const lesson = activeLesson(this.quests);
-    if (!lesson) return;
-    if (lesson.id === 'potion' && !this.potionPracticePrepared) {
-      this.potionPracticePrepared = true;
-      if (this.flask.left <= 0) this.refillFlask();
-      if (this.player.hp >= this.player.maxHp) {
-        this.player.hp = Math.max(1, Math.round(this.player.maxHp * 0.7));
-        this.drawHud();
-      }
-    }
-    if (lesson.id === 'resonance' && !this.resonancePracticePrepared) {
-      this.resonancePracticePrepared = true;
-      this.setResonanceCharge(Math.max(this.resonanceCharge, maxCharge(this.resonance.power)));
-    }
-  }
-
-  /**
-   * 수련 연습이 막 시작됐고 아직 안내를 본 적이 없으면 시스템 안내 창을 띄운다(한 번만, 기기에 저장).
-   * 물약 수련은 다친 상태에서 연습하도록 체력이 가득이면 조금 깎아 두고(에일라가 상처를 봐 주는 장면),
-   * 공명 수련은 바로 써 볼 수 있게 구슬을 가득 채운다.
-   */
-  private showLessonIfNew(): boolean {
-    if (!this.guideCard || this.opening || this.traveling || !this.player?.alive || this.menuOpen()) return false;
-    this.ensureTutorialPracticeState();
-    const lesson = lessonToShow(this.quests, this.seenLessons);
-    if (lesson) {
-      this.markGuideSeen(lesson.id);
-      this.clearHoldInputs();
-      this.guideCard.open(lesson, () => this.onResume());
-      return true;
-    }
-    // 공격 수련은 안내 창 없이, 막기 수련은 안내 창 뒤에 범위를 땅 위에 그려 보여 준다.
-    const hint = rangeHintToShow(this.quests, this.seenLessons);
-    if (!hint || !this.rangeGuide) return false;
-    this.markGuideSeen(hint.id);
-    this.clearHoldInputs();
-    this.rangeGuide.open(hint, this.player.x, this.player.y, this.heroLook(), () => this.onResume());
-    return true;
-  }
-
-  /** 특별한 싸움이 시작되기 직전, 본 적 없는 안내 창을 한 번 띄운다(열려 있는 동안 게임이 멈춘다). 띄웠으면 true */
-  private showFightGuide(id: FightGuideId): boolean {
-    if (!this.guideCard || this.menuOpen()) return false;
-    const guide = fightGuideToShow(id, this.seenLessons);
-    if (!guide) return false;
-    this.markGuideSeen(id);
-    this.clearHoldInputs();
-    this.guideCard.open(guide, () => this.onResume());
-    return true;
-  }
-
-  private markGuideSeen(id: GuideId): void {
-    this.seenLessons.add(id);
-    try { this.storage?.setItem(GUIDE_SAVE_KEY, serializeSeenLessons(this.seenLessons)); } catch { /* 저장소가 막히면 다음에 다시 본다 */ }
+  /** 전투 가이드가 장면에 바라는 것 (scenes/game/systems/CombatGuide.ts) */
+  private combatGuideHost(): CombatGuideHost {
+    const scene = this;
+    const buttons: Record<GuideButton, () => ActionButton | undefined> = {
+      attack: () => this.attackButton, dodge: () => this.dodgeButton, block: () => this.blockButton,
+      item: () => this.potionButton, resonance: () => this.resonanceButton,
+    };
+    return {
+      get quests() { return scene.quests; },
+      get storage() { return scene.storage; },
+      get card() { return scene.guideCard; },
+      get range() { return scene.rangeGuide; },
+      get hero() { return scene.player; },
+      get quiet() { return !scene.opening && !scene.traveling && !scene.menuOpen(); },
+      get menuOpen() { return scene.menuOpen(); },
+      get look() { return scene.heroLook(); },
+      get swinging() {
+        return scene.hero.blade.trace && scene.player.sprite instanceof HeroSprite ? scene.player.sprite.activeAttackFacing : undefined;
+      },
+      get blocking() { return scene.guard.blocking; },
+      get flaskEmpty() { return scene.flask.left <= 0; },
+      button: id => buttons[id](),
+      refillFlask: () => this.refillFlask(),
+      refreshHud: () => this.drawHud(),
+      fillResonance: () => this.setResonanceCharge(Math.max(this.resonanceCharge, maxCharge(this.resonance.power))),
+      clearInput: () => this.clearHoldInputs(),
+      resume: () => this.onResume(),
+    };
   }
 
   /** 주인공이 바라보는 8방향 (막기 판정과 같은 방향) */
   private heroLook(): Facing {
     const hero = this.player.sprite;
     return hero instanceof HeroSprite ? hero.lookDirection : this.player.facing < 0 ? 'left' : 'right';
-  }
-
-  /** 연습 중인 수련의 버튼 둘레에 고리를 반짝인다. 메뉴·대화·연출 중에는 숨긴다. */
-  private updateGuideHighlight(): void {
-    const active = this.player && !this.opening && !this.traveling && !this.menuOpen() ? activeLesson(this.quests) : undefined;
-    // 이야기 중에 배우고 따로 연습 단계가 없는 기술(차지 패링)은 버튼을 반짝이지 않는다.
-    const lesson = active?.pulse === false ? undefined : active;
-    const buttons: Record<GuideButton, ActionButton | undefined> = {
-      attack: this.attackButton, dodge: this.dodgeButton, block: this.blockButton, item: this.potionButton, resonance: this.resonanceButton,
-    };
-    // 공격 수련은 안내 창이 없어도 연습하는 동안 공격 버튼을 반짝이고 칼이 닿는 범위를 땅 위에 그려 둔다.
-    const visible = !!this.player && !this.opening && !this.traveling && !this.menuOpen() && this.player.alive;
-    const range = visible ? practiceRange(this.quests) : undefined;
-    const button = lesson ? buttons[lesson.button] : range === 'attack' ? this.attackButton : undefined;
-    this.guideCard?.highlight(button?.visible ? { ...button.center, radius: button.size } : undefined, this.time.now);
-    if (this.rangeGuide && this.player) {
-      const hero = this.player.sprite;
-      // 공격 중에는 실제로 휘두른 방향, 막는 중에는 막는 방향을 밝게 보여 준다.
-      const attacking = !!this.attackTrace && hero instanceof HeroSprite;
-      const facing = attacking ? hero.activeAttackFacing : this.heroLook();
-      const strength = range === 'attack' ? (attacking ? 1 : 0) : range === 'parry' && this.guard.blocking ? 1 : 0;
-      this.rangeGuide.practice(range, this.player.x, this.player.y, facing, strength);
-    }
   }
 
   // ---------------------------------------------------------------- 잔광 (쓰러짐, story/afterglow.ts)
@@ -6905,6 +4605,22 @@ export class GameScene extends Phaser.Scene {
   private takenScales(): TakenScales {
     return { derived: this.derived, resonating: this.resonating, power: this.resonance.power, blessed: this.heroBlessed };
   }
+  // 화면 테스트가 부르는 옛 이름 (13단계에서 hero/ 아래로 옮김)
+  private get attackTrace(): SwingTrace | undefined { return this.hero.blade.trace; }
+  private set attackTrace(trace: SwingTrace | undefined) { this.hero.blade.trace = trace; }
+  private get moveVel(): Readonly<LocomotionVelocity> { return this.hero.walk.velocity; }
+  private startAttack(time: number, x: number, y: number): void { this.hero.blade.start(time, { x, y }); }
+  private updateAttackTrace(time: number): void { this.hero.blade.update(time); }
+  private updateAttackLunge(time: number): void { this.hero.blade.updateLunge(time); }
+  private drawShield(time: number): void { this.hero.painter.update(time); }
+  private shellBlocked(enemy: Enemy, piercing: boolean, x: number, y: number): boolean { return this.hero.shell.blocked(enemy, piercing, x, y); }
+  private gainAbsorb(enemy: Pick<Enemy, 'kind'>, tiers: number): void { this.hero.gains.power(enemy.kind, tiers); }
+  private onJustDodge(enemy: Enemy): void { this.hero.dodgeReward.reward(enemy); }
+  private hurtPlayer(enemy: Enemy, damage: number, source: string, dot = false): { taken: number; died: boolean } {
+    return this.hero.damage.take({ ...woundFrom(enemy, 1), damage, source, dot });
+  }
+  private launchOrbAbsorb(x: number, y: number, charge: number): void { this.showResonanceOrb({ x, y }, charge); }
+
   // 화면 테스트가 읽고 바꾸는 막기 상태(11단계 ④에서 HeroGuard로 옮김)
   private get blocking(): boolean { return this.guard.blocking; }
   private set blocking(value: boolean) { this.guard.blocking = value; }
@@ -6967,10 +4683,6 @@ export class GameScene extends Phaser.Scene {
     }
     enemy.respawn(point.x, point.y);
     if (enemy.kind === 'water-magpie') this.syncPilgrimStaffCarriers();
-  }
-
-  private showDamage(x: number, y: number, amount: number, color: string, size = 34, dirX = 0): void {
-    this.damageNumbers.show(x, y, amount, Number.parseInt(color.slice(1), 16), size, dirX);
   }
 
   // ---------------------------------------------------------------- 디버그

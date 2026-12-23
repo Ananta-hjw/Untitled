@@ -11,13 +11,6 @@ import parry2Sfx from '../assets/audio/combat/parry-2.mp3?inline';
 import parry3Sfx from '../assets/audio/combat/parry-3.mp3?inline';
 
 const SWING_FILES = [downwardSlash, risingSlash, forwardThrust];
-// 음원의 바람이 가장 강해지는 지점이 게임의 타격 자세에 가깝게 들리도록 먼저 재생한다.
-const SWING_PEAK_MS = [75, 115, 49];
-
-export function swingCueAt(stage: number, strikeAt: number): number {
-  return Math.max(8, strikeAt - SWING_PEAK_MS[stage]);
-}
-
 /**
  * Web Audio API로 재생하는 전투 효과음(외부 음원 우선 + 미등록 항목 합성음 폴백) + 모바일 진동(햅틱).
  *
