@@ -11,11 +11,11 @@ interface Point {
   y: number;
 }
 
-/** 옆으로 휘두를 때의 앞쪽 거리(1·2·3타). 위·아래·대각선은 PLAYER.frontReach에 여유를 더한다. */
-const SIDE_REACH = [148, 156, 185];
-const FRONT_MARGIN = [16, 16, 20];
+/** 옆으로 휘두를 때의 앞쪽 거리(1·2·3타, 궤적 끝선 172/182/198px와 1:1 일치). 위·아래·대각선은 PLAYER.frontReach에 여유를 더한다. */
+const SIDE_REACH = [168, 178, 194];
+const FRONT_MARGIN = [16, 16, 16];
 /** 칼질이 닿는 폭에 더하는 여유 */
-const LANE_MARGIN = [14, 22, 14];
+const LANE_MARGIN = [24, 32, 24];
 
 export interface Swing {
   readonly stage: number;

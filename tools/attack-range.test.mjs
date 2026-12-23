@@ -32,7 +32,7 @@ test('그려 보이는 공격 띠는 실제 판정 띠(insideAttackLane) 안쪽�
 
 test('3타 범위는 게임에서 잰 회전 베기 거리와 맞고, 앞쪽이 가장 멀고 뒤쪽은 바로 곁만 닿는다', () => {
   // 실제 게임에서 슬라임으로 10px 간격으로 잰 거리 (여덟 방향이 모두 같다)
-  for (const [deg, measured] of [[0, 240], [45, 220], [90, 180], [120, 160], [180, 60]]) {
+  for (const [deg, measured] of [[0, 258], [45, 238], [90, 198], [120, 178], [180, 68]]) {
     const reach = spinReach(deg * Math.PI / 180);
     assert.ok(Math.abs(reach - measured) <= 12, `${deg}도 ${reach}`);
     assert.equal(spinReach(-deg * Math.PI / 180), reach);
@@ -40,7 +40,7 @@ test('3타 범위는 게임에서 잰 회전 베기 거리와 맞고, 앞쪽이 
   for (const facing of FACINGS) {
     const ground = spinCleavePolygon(facing).map(p => Math.hypot(p.x, p.y / VERTICAL_SPEED_RATIO));
     assert.ok(Math.abs(ground[0] - spinReach(0)) < 1e-6 && ground[0] === Math.max(...ground), facing);
-    assert.ok(ground[ground.length / 2] < 80, facing);
+    assert.ok(ground[ground.length / 2] < 85, facing);
   }
 });
 

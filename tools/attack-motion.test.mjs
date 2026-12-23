@@ -301,4 +301,8 @@ test('3타 돌진 회전 대베기 판정(insideSpinCleave)은 전방·양옆·�
   // 먼 정후방 사각지대 및 사거리 밖은 제외
   assert.equal(insideSpinCleave(-140, 0, { x: 1, y: 0 }, 162, 24, r), false, '먼 정후방 사각지대');
   assert.equal(insideSpinCleave(220, 0, { x: 1, y: 0 }, 162, 24, r), false, '사거리 밖');
+  // 1·2·3타 실제 궤적 끝선(172 / 182 / 198px)에 닿은 적이 누락 없이 적중한다
+  assert.equal(insideMeleeArc(172, 0, { x: 1, y: 0 }, 168, PLAYER.attackLane + 24, 24, r), true, '1타 궤적 끝선 적중');
+  assert.equal(insideMeleeArc(182, 0, { x: 1, y: 0 }, 178, PLAYER.attackLane + 32, 24, r), true, '2타 궤적 끝선 적중');
+  assert.equal(insideSpinCleave(197, 0, { x: 1, y: 0 }, 182, 24, r), true, '3타 궤적 끝선 적중');
 });

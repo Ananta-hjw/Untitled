@@ -18,7 +18,7 @@ export type ReachKind = 'side' | 'down-diagonal' | 'down' | 'up-diagonal' | 'up'
 
 /** 1·2타가 모두 닿는 지면 거리 */
 export const COMBO_REACH: Record<ReachKind, number> = {
-  side: 190, 'down-diagonal': 190, down: 180, 'up-diagonal': 180, up: 190,
+  side: 204, 'down-diagonal': 200, down: 200, 'up-diagonal': 200, up: 200,
 };
 
 export function reachKind(facing: Facing): ReachKind {

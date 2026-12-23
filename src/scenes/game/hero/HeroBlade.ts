@@ -188,7 +188,7 @@ export class HeroBlade {
     const hitEnd = PLAYER.combo[trace.stage].hitDelayMs + PLAYER.hitWindowMs;
     const trailEnd = hitEnd + TRAIL_FOLLOW_MS;
     if (elapsed >= trailEnd) this.trace = undefined;
-    this.trail.draw(trace, { previous, current, from, to: elapsed, strikeAt, end: trailEnd }, time);
+    this.trail.draw(trace, { previous, current, from, to: elapsed, strikeAt, end: trailEnd, reach }, time);
 
     const sweep = attackBladeSweep(previous, current, from, elapsed, strikeAt, hitEnd);
     if (!sweep) return;

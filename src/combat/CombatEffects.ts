@@ -48,6 +48,8 @@ export interface AttackEffect {
   /** 공명·무기 승급 단계(0·1·3·5)별 발광 빛 덮어씌우기 정보 및 마지막 렌더 시각 */
   resonating: boolean;
   weaponRank: number;
+  /** 실제 사거리 배율(안개 흡수·대시 공격 등): 판정이 늘어날 때만 궤적 반지름도 함께 늘어난다. */
+  reachScale: number;
   lastDrawnAt: number;
 }
 
@@ -62,10 +64,10 @@ interface GhostEffect {
 const SWING_WIND_LINES = [[-11, 0.28, 0.52, 1.5, 0.52], [-21, 0.44, 0.40, 1.1, 0.36]] as const;
 /** 3타 바람 찢김선 두 줄: 반지름 차이, 굵기, 투명도 배율 */
 const SPIN_WIND_LINES = [[14, 1.8, 0.9], [-26, 1.3, 0.55]] as const;
-/** 1·2타 전방 바람 찢김 바늘 두 줄: 진행 오프셋, 반지름 여유, 호 길이, 폭 */
-const SWING_WISPS = [[0.0, 18, 0.24, 3.2], [-0.14, 28, 0.19, 2.2]] as const;
-/** 3타 전방 바람 찢김 바늘 세 줄: 진행 오프셋, 반지름 여유, 호 길이, 폭 */
-const CLEAVE_WISPS = [[0.02, 20, 0.28, 4.0], [-0.12, 34, 0.22, 2.8], [-0.24, 14, 0.18, 2.2]] as const;
+/** 1·2타 전방 바람 찢김 바늘 두 줄: 진행 오프셋, 반지름 여유, 호 길이, 폭 (판정 끝선에 밀착) */
+const SWING_WISPS = [[0.0, 10, 0.22, 3.0], [-0.14, 16, 0.17, 2.0]] as const;
+/** 3타 전방 바람 찢김 바늘 세 줄: 진행 오프셋, 반지름 여유, 호 길이, 폭 (판정 끝선에 밀착) */
+const CLEAVE_WISPS = [[0.02, 12, 0.26, 3.8], [-0.12, 20, 0.20, 2.6], [-0.24, 8, 0.16, 2.0]] as const;
 /** 바로 그리고 버리는 점들. 프레임마다 새로 만들지 않는다. */
 const scratch = { x: 0, y: 0 };
 const leadTip = { x: 0, y: 0 };
@@ -138,7 +140,7 @@ export class CombatEffects {
     thrustReach = 1,
     style?: TrailStyle,
     weapon: WeaponId | null = null,
-    arcMeta?: { origin: { x: number; y: number }; direction: { x: number; y: number }; absorbTier?: number; absorbColor?: number; resonating?: boolean; weaponRank?: number },
+    arcMeta?: { origin: { x: number; y: number }; direction: { x: number; y: number }; absorbTier?: number; absorbColor?: number; resonating?: boolean; weaponRank?: number; reachScale?: number },
   ): AttackEffect {
     const resolvedStyle: TrailStyle = style ?? (stage >= 2 ? 'finisher' : stage === 1 ? 'stage2' : 'stage1');
     let effect = this.attackPool.find((entry) => !entry.graphic.active);
@@ -146,7 +148,7 @@ export class CombatEffects {
       effect = {
         inkGraphic: this.scene.add.graphics(),
         graphic: this.scene.add.graphics(), stage, style: resolvedStyle, weapon, startedAt, activeUntil,
-        nextSampleAt: sampleStart, samples: [], arc: [], thrustReach, absorbTier: 0, resonating: false, weaponRank: 0, lastDrawnAt: -Infinity,
+        nextSampleAt: sampleStart, samples: [], arc: [], thrustReach, absorbTier: 0, resonating: false, weaponRank: 0, reachScale: 1, lastDrawnAt: -Infinity,
       };
       this.attackPool.push(effect);
     }
@@ -165,6 +167,7 @@ export class CombatEffects {
     effect.absorbColor = arcMeta?.absorbColor;
     effect.resonating = !!arcMeta?.resonating || resolvedStyle === 'resonance';
     effect.weaponRank = arcMeta?.weaponRank ?? 0;
+    effect.reachScale = arcMeta?.reachScale ?? 1;
     effect.lastDrawnAt = -Infinity;
     effect.inkGraphic.clear().setActive(true).setVisible(true).setAlpha(1).setDepth(depth - 0.1)
       .setBlendMode(Phaser.BlendModes.NORMAL);
@@ -207,9 +210,9 @@ export class CombatEffects {
         this.renderResonanceBladeWrap(effect.inkGraphic, effect.graphic, beam, slashPal, age, effect.resonating);
       }
     } else if (effect.stage === 2 && effect.origin && effect.direction) {
-      this.renderSpinCleave(effect.inkGraphic, effect.graphic, effect.origin, effect.direction, effect.style, effect.weapon, age, totalLife, effect.absorbTier, effect.absorbColor, slashPal, effect.resonating, showLeadBlade);
+      this.renderSpinCleave(effect.inkGraphic, effect.graphic, effect.origin, effect.direction, effect.style, effect.weapon, age, totalLife, effect.absorbTier, effect.absorbColor, slashPal, effect.resonating, showLeadBlade, effect.reachScale);
     } else if (effect.origin && effect.direction) {
-      this.renderMistArc(effect.inkGraphic, effect.graphic, effect.origin, effect.direction, effect.stage, effect.style, effect.weapon, age, totalLife, effect.absorbTier, effect.absorbColor, slashPal, effect.resonating, showLeadBlade);
+      this.renderMistArc(effect.inkGraphic, effect.graphic, effect.origin, effect.direction, effect.stage, effect.style, effect.weapon, age, totalLife, effect.absorbTier, effect.absorbColor, slashPal, effect.resonating, showLeadBlade, effect.reachScale);
     } else {
       // Keep the bright end on the blade while gradually revealing the path behind it.
       const grow = Math.max(0, Math.min(1, age / SWING_REVEAL_MS));
@@ -323,6 +326,7 @@ export class CombatEffects {
     resPalette?: ResonanceSlashPalette,
     resonating = false,
     showLeadBlade = false,
+    reachScale = 1,
   ): void {
     const p = this.paletteOf(style, weapon, absorbTier, absorbColor, resPalette);
     const centerAngle = Math.atan2(direction.y * VERTICAL_SPEED_RATIO, direction.x);
@@ -342,15 +346,16 @@ export class CombatEffects {
     if (headFrac <= tailFrac) return;
 
     // 1타는 앞쪽 아래 검끝(+0.36 rad), 2타는 앞쪽 위 검끝(-0.34 rad)에서 호가 끝나며,
-    // 나인솔즈처럼 캐릭터 전방 타격 공간을 크게 채우는 1.25배 대형 초승달로 뻗는다.
+    // 실제 근접 판정(1타 ~172px, 2타 ~182px)과 1:1 일치하는 반지름을 사용한다.
+    // 사거리가 실제로 늘어나는 안개 흡수·대시 공격(reachScale)에서만 반지름을 확장해 헛방 착시를 없앤다.
     const horizontalBias = Math.abs(direction.x);
     const tilt = (isBackhand ? -0.08 : 0.16) * horizontalBias * dirSign;
     const cosTilt = Math.cos(tilt), sinTilt = Math.sin(tilt);
 
-    const radius = (isSpecial ? 174 : isBackhand ? 174 : 162) * (1 + absorbTier * 0.035);
-    const ySquash = isBackhand ? (0.50 + 0.14 * (1 - horizontalBias)) : (0.76 + 0.08 * (1 - horizontalBias));
-    const cx = origin.x + direction.x * (isBackhand ? 38 : 34);
-    const cy = origin.y + direction.y * VERTICAL_SPEED_RATIO * 12 + (isBackhand ? 2 : 10);
+    const radius = (isSpecial ? 150 : isBackhand ? 150 : 142) * reachScale;
+    const ySquash = isBackhand ? (0.52 + 0.14 * (1 - horizontalBias)) : (0.74 + 0.08 * (1 - horizontalBias));
+    const cx = origin.x + direction.x * (isBackhand ? 24 : 22) * reachScale;
+    const cy = origin.y + direction.y * VERTICAL_SPEED_RATIO * 12 * reachScale + (isBackhand ? 2 : 10);
     const endAng = centerAngle + sweepSign * (isBackhand ? 0.34 : 0.36);
     const startAng = endAng - sweepSign * span;
     const arc: SwingArc = { cx, cy, radius, ySquash, start: startAng, sweep: sweepSign * span, cos: cosTilt, sin: sinTilt };
@@ -542,12 +547,13 @@ export class CombatEffects {
     resPalette?: ResonanceSlashPalette,
     resonating = false,
     showLeadBlade = false,
+    reachScale = 1,
   ): void {
     const p = this.paletteOf(style, weapon, absorbTier, absorbColor, resPalette);
     const centerAngle = Math.atan2(direction.y * VERTICAL_SPEED_RATIO, direction.x);
     const dirSign = direction.x < -0.05 ? -1 : 1;
     const sweepSign = dirSign;
-    // 3타: 어색한 등 뒤 300° 회전 대신, 도약 양손 강베기 자세와 100% 일치하는 초대형 전방 대베기(178°·1.35배 크기!)
+    // 3타: 도약 양손 강베기 자세와 일치하는 대형 전방 대베기 (실제 SPIN_CLEAVE 판정과 1:1 일치!)
     const span = 3.10;
     const unfold = Math.min(1, age / 82);
     const tearRaw = Math.max(0, Math.min(1, (age - 54) / Math.max(125, totalLife - 54)));
@@ -559,10 +565,10 @@ export class CombatEffects {
     const horizontalBias = Math.abs(direction.x);
     const tilt = 0.14 * horizontalBias * dirSign;
     const cosTilt = Math.cos(tilt), sinTilt = Math.sin(tilt);
-    const radius = 202 * (1 + absorbTier * 0.035);
+    const radius = 166 * reachScale;
     const ySquash = 0.72 + 0.10 * (1 - horizontalBias);
-    const cx = origin.x + direction.x * 42;
-    const cy = origin.y + direction.y * VERTICAL_SPEED_RATIO * 12 + 8;
+    const cx = origin.x + direction.x * 22 * reachScale;
+    const cy = origin.y + direction.y * VERTICAL_SPEED_RATIO * 12 * reachScale + 8;
     // 머리 위 높은 준비 자세에서 전방 아래 착지 검끝(+0.40 rad)까지 거대한 호로 단숨에 베어 내린다.
     const endAng = centerAngle + sweepSign * 0.40;
     const startAng = endAng - sweepSign * span;

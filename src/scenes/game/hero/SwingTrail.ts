@@ -29,6 +29,8 @@ export interface TrailFrame {
   readonly strikeAt: number;
   /** 자국이 사라지기 시작하는 때 */
   readonly end: number;
+  /** 실제 사거리 배율(안개 흡수·대시 공격 등): 판정이 늘어날 때만 궤적 반지름도 함께 확장 */
+  readonly reach?: number;
 }
 
 /** 반격 일섬의 자국은 앞으로 더 길게 뻗는다 */
@@ -54,7 +56,7 @@ export class SwingTrail {
       trace.stage, trace.startedAt + frame.strikeAt, trace.startedAt + frame.end,
       frame.strikeAt, player.y + (behind ? -4 : 6), trace.counter ? COUNTER_THRUST_REACH : 1,
       attackTrailStyle(trace.stage, trace.counter, resonating, trace.riposte, trace.dash), rig.equippedWeapon,
-      { origin, direction: trace.direction, absorbTier: trace.absorb?.tier ?? 0, absorbColor: absorbColor(trace), resonating, weaponRank },
+      { origin, direction: trace.direction, absorbTier: trace.absorb?.tier ?? 0, absorbColor: absorbColor(trace), resonating, weaponRank, reachScale: frame.reach ?? 1 },
     );
     // 표본은 end에서 멈추지만, 보이는 끝은 그 순간 화면에 그려진 칼과 만나야 한다.
     feedback.effects.drawAttack(trace.effect, sweep, time, frame.current, origin);

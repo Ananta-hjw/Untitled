@@ -178,7 +178,7 @@ export function insideMeleeArc(
 }
 
 /** 3타 회전 대베기의 크기: 반지름(지면 거리), 사방이 다 맞는 안쪽 원의 비율, 바깥 고리가 덮는 앞쪽 각도(±도) */
-export const SPIN_CLEAVE = { radius: 162, innerRatio: 0.52, halfAngleDeg: 130 } as const;
+export const SPIN_CLEAVE = { radius: 182, innerRatio: 0.52, halfAngleDeg: 130 } as const;
 
 /**
  * 3타 돌진 회전 대베기 지면 판정 (크기는 SPIN_CLEAVE):
