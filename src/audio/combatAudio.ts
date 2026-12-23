@@ -140,7 +140,7 @@ export class CombatAudio {
     this.preloadSamples(ctx);
   }
 
-  /** 정밀 패링(1.8초 이내 연속 횟수 1·2·3+ 파일 우선, 없으면 합성음) 또는 불완전 막기("텅!") + 모바일 진동 */
+  /** 정밀 패링(parry-2 단일 강철 음원 통일 + 미세 피치 리듬, 없으면 합성음) 또는 불완전 막기("텅!") + 모바일 진동 */
   playParry(grade: 'perfect' | 'imperfect', chain = 1, heavy = false): void {
     this.vibrate(grade === 'perfect' ? (heavy ? [16, 22, 36] : chain >= 2 ? [14, 22, 26] : 18) : 10);
     const ctx = this.readyContext();
@@ -155,22 +155,12 @@ export class CombatAudio {
       return;
     }
 
-    const slot = Math.max(1, Math.min(3, Math.floor(chain)));
     const pitch = parryPitchRatio(chain);
-    const sampleRate = Math.min(1.3, 1 + Math.max(0, chain - 1) * 0.085 + (heavy ? 0.05 : 0));
-    if (this.playSample(ctx, `parry-${slot}`, heavy ? 1.12 : 0.96, sampleRate)) {
-      // 1회부터 선명한 강철 울림을 얹고, 연속 패링(2·3회+)마다 음정이 단계적으로 맑게 올라가 리듬감을 살린다.
-      const hi = 2200 * pitch * (heavy ? 1.16 : 1);
-      this.playTone(ctx, now + 0.005, 'sine', hi, hi * 0.992, heavy ? 0.42 : chain >= 2 ? 0.3 : 0.18, heavy ? 0.105 : chain >= 2 ? 0.075 : 0.042);
-      if (chain >= 2 || heavy) {
-        this.playTone(ctx, now + 0.012, 'triangle', hi * 1.498, hi * 1.485, heavy ? 0.42 : 0.28, heavy ? 0.078 : 0.052);
-      }
-      if (chain >= 3 || heavy) {
-        this.playTone(ctx, now + 0.018, 'sine', hi * 2, hi * 1.985, 0.36, 0.048);
-      }
-      if (heavy) {
-        this.playTone(ctx, now, 'sine', 130, 42, 0.18, 0.28);
-      }
+    const sampleRate = 1 + Math.min(3, Math.max(0, chain - 1)) * 0.04 + (heavy ? 0.03 : 0);
+    if (this.playSample(ctx, 'parry-2', heavy ? 1.12 : 1.0, sampleRate)) {
+      // 전자 배음을 빼고 실제 강철 질감을 살린다: 짧은 고역 어택 클릭 + 미세 저역 탄성(연타 파훼 때만 묵직하게 보강)
+      this.playNoise(ctx, now, 0.014, 4600, 'highpass', 1.0, heavy ? 0.16 : 0.11);
+      this.playTone(ctx, now, 'sine', heavy ? 132 : 152, heavy ? 38 : 62, heavy ? 0.16 : 0.065, heavy ? 0.26 : 0.11);
       return;
     }
     // 1) 어택: 날카로운 금속 스파크 클릭("딱!")
@@ -447,14 +437,15 @@ export class CombatAudio {
     }
   }
 
-  /** 차지 패링 충전 완료 알림: 검날에 기가 응축되는 짧고 맑은 공명음 */
+  /** 차지 패링 충전 완료 알림: 검날에 기가 응축되는 맑은 강철 공명음 */
   playChargeReady(): void {
     this.vibrate(12);
     const ctx = this.readyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
-    this.playTone(ctx, now, 'sine', 660, 1320, 0.14, 0.1);
-    this.playTone(ctx, now + 0.03, 'triangle', 1320, 1760, 0.18, 0.08);
+    this.playNoise(ctx, now, 0.014, 5200, 'highpass', 1.1, 0.12);
+    this.playFilteredTone(ctx, now, 'triangle', 1480, 1472, 0.24, 0.11, 3200, 1400);
+    this.playFilteredTone(ctx, now + 0.015, 'sine', 2217, 2208, 0.28, 0.075, 4200, 1800);
   }
 
   /** 차지 패링 버튼을 떼어 전개할 때의 짧은 기류 방출음 */
@@ -466,22 +457,26 @@ export class CombatAudio {
     this.playTone(ctx, now, 'sine', 420, 880, 0.09, 0.1);
   }
 
-  /** 차지 패링 파훼 성공: 종소리 공명 + 묵직한 충격파 베이스 + 찬란한 화음 */
+  /** 차지 패링 파훼 성공(안 A): parry-3 저피치 강철 몸통 + parry-1 어택 더블링 + 깊은 충격파 + 동종 공명 */
   playUnboundCounter(): void {
     this.vibrate([20, 26, 46]);
     const ctx = this.readyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
-    this.playNoise(ctx, now, 0.065, 2100, 'highpass', 0.8, 0.28);
-    this.playTone(ctx, now, 'sine', 140, 32, 0.28, 0.38);
-    this.playTone(ctx, now + 0.01, 'triangle', 440, 220, 0.32, 0.18);
-    for (const [freq, delay, dur, gain] of [
-      [1318, 0, 0.65, 0.16],
-      [1976, 0.012, 0.72, 0.15],
-      [2637, 0.025, 0.68, 0.13],
-      [3951, 0.04, 0.55, 0.09],
-    ] as const) {
-      this.playTone(ctx, now + delay, 'triangle', freq, freq * 0.988, dur, gain);
+    const playedMain = this.playSample(ctx, 'parry-3', 1.15, 0.78, 0, 5200);
+    this.playSample(ctx, 'parry-1', 0.65, 0.92, 0.012);
+    this.playNoise(ctx, now, 0.055, 2400, 'highpass', 0.9, 0.22);
+    this.playTone(ctx, now, 'sine', 124, 30, 0.34, 0.42);
+    this.playFilteredTone(ctx, now + 0.01, 'triangle', 494, 486, 0.58, 0.14, 1400, 520);
+    this.playFilteredTone(ctx, now + 0.018, 'sine', 740, 732, 0.52, 0.09, 1800, 680);
+    if (!playedMain) {
+      // 샘플 로딩 전 폴백: 깊은 금속 화음
+      for (const [freq, delay, dur, gain] of [
+        [988, 0, 0.55, 0.14],
+        [1480, 0.014, 0.6, 0.11],
+      ] as const) {
+        this.playFilteredTone(ctx, now + delay, 'triangle', freq, freq * 0.988, dur, gain, 2800, 900);
+      }
     }
   }
 
@@ -687,7 +682,14 @@ export class CombatAudio {
     return out;
   }
 
-  private playSample(ctx: AudioContext, key: string, gainValue = 0.85, playbackRate = 1): boolean {
+  private playSample(
+    ctx: AudioContext,
+    key: string,
+    gainValue = 0.85,
+    playbackRate = 1,
+    delaySec = 0,
+    lowpassHz = 0,
+  ): boolean {
     const buf = this.buffers.get(key);
     if (!buf) {
       if (key in COMBAT_SFX_URLS) this.loadSample(ctx, key);
@@ -699,9 +701,16 @@ export class CombatAudio {
     src.playbackRate.value = playbackRate;
     const gain = ctx.createGain();
     gain.gain.value = gainValue * (spec?.gain ?? 1);
-    src.connect(gain);
+    if (lowpassHz > 0) {
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = lowpassHz;
+      src.connect(filter).connect(gain);
+    } else {
+      src.connect(gain);
+    }
     gain.connect(this.output(ctx));
-    src.start(ctx.currentTime);
+    src.start(ctx.currentTime + delaySec);
     return true;
   }
 
