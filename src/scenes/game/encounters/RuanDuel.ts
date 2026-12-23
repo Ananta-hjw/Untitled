@@ -69,7 +69,7 @@ export class RuanDuel implements Encounter<Enemy> {
     host.setHeroFloor(this.floors.hero);
     enemy.setContactRule((at, piercing) => {
       if (!ruanDeflects(enemy.state, enemy.facing, at.x - c.x, at.y - c.y, piercing)) return;
-      enemy.showDuelDeflect();
+      enemy.skillsOf('ruan-duel')?.showDeflect();
       return { blocked: true, popup: '흘림', color: '#ffe7a3' };
     });
   }

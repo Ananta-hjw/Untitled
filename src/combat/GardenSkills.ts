@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { GARDEN_CURRENT_ART, GARDEN_DETAILS_ART, GARDEN_FOCUS_ART, GARDEN_RAIN_ART, preloadGardenCurrent, registerBossEffect } from './bossEffectArt';
 import { DEPTH_LIGHTING, VIEW_HEIGHT } from '../config';
+import type { GardenCast } from './bosses/UndyingGardenerSkills';
 import type { Enemy } from './Enemy';
 import { POND_PETAL_TEXTURE } from '../world/PondStage';
 import waterEffectsUrl from '../assets/monsters/undying-gardener/water-effects.webp?url';
@@ -121,9 +122,10 @@ export class GardenSkills {
     this.activeWaterSprites = 0;
     this.activeDetails = 0;
     this.hideTransientArt();
-    const cast = gardener?.character.alive ? gardener.gardenCast : undefined;
+    const skills = gardener?.character.alive ? gardener.skillsOf('undying-gardener') : undefined;
+    const cast = skills?.casting;
     if (cast && gardener) this.drawCast(cast, gardener, now, ground, air);
-    if (gardener?.character.alive && now < gardener.downpourUntil) this.drawDownpour(gardener, now, air);
+    if (gardener && skills && now < skills.downpourUntil) this.drawDownpour(gardener, skills.downpourUntil - now, now, air);
     this.effects = this.effects.filter(e => now < e.until);
     for (const e of this.effects) this.drawEffect(e, now, ground);
     for (let i = this.activeWaterSprites; i < this.waterSprites.length; i++) this.waterSprites[i]?.setVisible(false);
@@ -133,7 +135,7 @@ export class GardenSkills {
     );
   }
 
-  private drawCast(cast: NonNullable<Enemy['gardenCast']>, gardener: Enemy, now: number,
+  private drawCast(cast: Readonly<GardenCast>, gardener: Enemy, now: number,
     ground: Phaser.GameObjects.Graphics, air: Phaser.GameObjects.Graphics): void {
     const c = gardener.character;
     const elapsed = now - cast.at;
@@ -197,8 +199,7 @@ export class GardenSkills {
   }
 
   /** 비 장막: 굵은 비가 화면을 흐리고, 몸이 흐려진 정원지기의 얼굴 물방울 속 꽃잎만 빛난다 */
-  private drawDownpour(gardener: Enemy, now: number, air: Phaser.GameObjects.Graphics): void {
-    const left = gardener.downpourUntil - now;
+  private drawDownpour(gardener: Enemy, left: number, now: number, air: Phaser.GameObjects.Graphics): void {
     const fadeIn = Math.min(1, (GARDENER.downpour.durationMs - left) / 500);
     const fadeOut = Math.min(1, left / 600);
     const a = Math.min(fadeIn, fadeOut);

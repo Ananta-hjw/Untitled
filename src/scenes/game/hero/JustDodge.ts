@@ -23,14 +23,14 @@ export class JustDodge {
   reward(enemy: Enemy): void {
     const { host } = this;
     const { now, player, rig, feedback, dodge } = host;
-    const bearHeavyCounter = enemy.isBearHeavyRush;
+    const heavyCounter = enemy.heavyRush;
     dodge.markJust(now, host.dodgeCooldownMs(), JUST_DODGE.cooldownRefundRatio);
     feedback.feel.slowMotion(JUST_DODGE.slowMs);
     host.aim.counterTarget = enemy;
     host.attack.openCounter(now);
     host.showDodgeReady(dodge.ready(now));
     enemy.interrupt(now, JUST_DODGE.stunMs);
-    if (bearHeavyCounter && enemy.stagger) slipBear(enemy, now, feedback);
+    if (heavyCounter && enemy.stagger) slipBear(enemy, now, feedback);
     host.focusCompanion(enemy);
     host.style.record(now, 'justDodge');
     if (rig) feedback.effects.spawnGhost(rig, player.x, player.y, player.y - 1, now, 0x8eeeff, 0.56);

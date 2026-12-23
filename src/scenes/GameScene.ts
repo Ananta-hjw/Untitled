@@ -3232,7 +3232,7 @@ export class GameScene extends Phaser.Scene {
       || !!this.mistWeaver?.effects.active
       || !!this.mistWeaver?.clones.active
       || this.holdoutWarningEnd !== undefined || !!this.holdout?.busy
-      || this.enemies.some((e) => e.state === 'chase' || e.state === 'footwork' || e.state === 'windup' || e.state === 'recover' || e.state === 'roar' || e.state === 'retreat' || e.state === 'volley' || e.state === 'veil' || e.state === 'dive' || e.state === 'duel' || e.state === 'bear' || e.state === 'garden');
+      || this.enemies.some((e) => e.state === 'chase' || e.state === 'footwork' || e.state === 'windup' || e.state === 'recover' || e.state === 'roar' || e.state === 'retreat' || e.state === 'skill' || e.state === 'dive');
   }
 
   private setPrimaryAction(action: ActionIcon, label: string): void {

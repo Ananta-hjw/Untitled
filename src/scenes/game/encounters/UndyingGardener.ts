@@ -48,7 +48,7 @@ export class UndyingGardener implements Encounter<Enemy> {
     }
     // 비 장막이 내리는 동안 주인공 둘레에 젖은 땅이 이어서 고인다.
     const gardener = this.gardener;
-    if (gardener?.character.alive && now < gardener.downpourUntil && now >= this.downpourPuddleAt) {
+    if (gardener?.character.alive && now < (gardener.skillsOf('undying-gardener')?.downpourUntil ?? 0) && now >= this.downpourPuddleAt) {
       this.addDownpourPuddle(now);
       this.downpourPuddleAt = now + GARDENER.downpour.puddleEveryMs;
     }
@@ -66,7 +66,7 @@ export class UndyingGardener implements Encounter<Enemy> {
     if (enemy.midBoss !== 'undying-gardener') return false;
     const host = this.host;
     const skills = host.gardenSkills();
-    const cast = enemy.gardenCast;
+    const cast = enemy.skillsOf('undying-gardener')?.casting;
     if (kind === 'heal') {
       skills?.failedHeal(CHANNEL_ORDER.map(id => {
         const path = CHANNELS[id].path;

@@ -45,7 +45,7 @@ export class FrostMane implements Encounter<Enemy> {
       entrance: () => `${FROST_MANE.name}이 눈을 털며 일어선다! 갈기에 서리가 엉겨 있다`,
       spawned: enemy => {
         this.bear = enemy;
-        enemy.setCartGoal(FOOD_CART);
+        enemy.skillsOf('frost-mane')?.aimCart(FOOD_CART);
       },
     });
     host.clearMapFoes();
@@ -78,8 +78,9 @@ export class FrostMane implements Encounter<Enemy> {
       return true;
     }
     if (kind === 'slam') {
-      const center = enemy.bearCast?.center;
-      const outer = !!enemy.bearCast?.outerFired;
+      const cast = enemy.skillsOf('frost-mane')?.casting;
+      const center = cast?.center;
+      const outer = !!cast?.outerFired;
       host.shake(outer ? 210 : 260, outer ? 0.008 : 0.011);
       host.sound?.('heavy');
       if (center) {

@@ -396,7 +396,7 @@ test('정원지기: 단계 11에 앞마당 결계 자리에 들어서면 정해 
 
 test('정원지기: 회복 시도와 2페이즈에 결계 안에서 덩굴이가 올라오고, 쓰러지면 함께 풀어진다', () => {
   const host = fakeHost('pond-village', gardenState(11), { hero: { x: GARDEN_ARENA.x, y: GARDEN_ARENA.y } });
-  const gardener = { midBoss: 'undying-gardener', character: { alive: true, x: 1, y: 2 }, stats: { name: GARDENER.name, height: 300 }, downpourUntil: 0 };
+  const gardener = { midBoss: 'undying-gardener', character: { alive: true, x: 1, y: 2 }, stats: { name: GARDENER.name, height: 300 }, skillsOf: () => ({ downpourUntil: 0 }) };
   const encounter = wakeGardener(host, gardener);
   host.companion = 'companion-kaya';
   assert.equal(encounter.hazard(gardener, 'heal', false, 100), true);
@@ -420,16 +420,17 @@ test('정원지기: 회복 시도와 2페이즈에 결계 안에서 덩굴이가
 
 test('정원지기: 비 장막이 내리는 동안 젖은 땅이 이어서 고인다', () => {
   const host = fakeHost('pond-village', gardenState(11), { hero: { x: GARDEN_ARENA.x, y: GARDEN_ARENA.y } });
-  const gardener = { midBoss: 'undying-gardener', character: { alive: true }, stats: { name: GARDENER.name }, downpourUntil: 0 };
+  const skills = { downpourUntil: 0 };
+  const gardener = { midBoss: 'undying-gardener', character: { alive: true }, stats: { name: GARDENER.name }, skillsOf: () => skills };
   const encounter = wakeGardener(host, gardener);
   assert.equal(encounter.hazard(gardener, 'downpour', false, 1000), true);
   assert.equal(host.puddles.length, GARDENER.downpour.puddles);
-  gardener.downpourUntil = 1000 + GARDENER.downpour.puddleEveryMs * 3;
+  skills.downpourUntil = 1000 + GARDENER.downpour.puddleEveryMs * 3;
   encounter.update(1000 + GARDENER.downpour.puddleEveryMs - 1);
   assert.equal(host.puddles.length, GARDENER.downpour.puddles);
   encounter.update(1000 + GARDENER.downpour.puddleEveryMs);
   assert.equal(host.puddles.length, GARDENER.downpour.puddles + 1);
-  encounter.update(gardener.downpourUntil + 10);
+  encounter.update(skills.downpourUntil + 10);
   assert.equal(host.puddles.length, GARDENER.downpour.puddles + 1, '비가 그치면 멈춘다');
 });
 
@@ -721,10 +722,10 @@ test('결투에 이미 다친 채 들어서면 시온의 바닥은 지금 체력
   assert.equal(host.scripts.length, 0, '맞기 전에는 끝나지 않는다');
 });
 
-const bearEnemy = (over = {}) => ({
+const bearEnemy = (over = {}, skills = { cart: undefined, casting: undefined, aimCart(at) { this.cart = at; } }) => ({
   midBoss: 'frost-mane', kind: 'frost-mane', stats: { damage: 50 },
   character: { x: BEAR_ARENA.x, y: BEAR_ARENA.y, hp: 1000, maxHp: 2000, alive: true },
-  cartGoal: undefined, setCartGoal(at) { this.cartGoal = at; }, ...over,
+  skillsOf: id => id === 'frost-mane' ? skills : undefined, ...over,
 });
 
 test('서리갈기 곰: 단계 6에 결계 가까이 오면 깨어나 수레를 노리고, 수레를 먹으면 조금 회복하고, 포효에 늑대 둘을 부르며 쓰러지면 늑대도 흩어진다', () => {
@@ -743,7 +744,7 @@ test('서리갈기 곰: 단계 6에 결계 가까이 오면 깨어나 수레를 
   assert.equal(host.cleared, 1);
   const bear = bearEnemy();
   host.warned.options.spawned(bear);
-  assert.deepEqual(bear.cartGoal, { ...FOOD_CART });
+  assert.deepEqual(bear.skillsOf('frost-mane').cart, { ...FOOD_CART });
   assert.ok(fight.owns(bear));
   // 경고 중이거나 곰이 있으면 다시 깨우지 않는다.
   host.boss = true;
@@ -757,7 +758,7 @@ test('서리갈기 곰: 단계 6에 결계 가까이 오면 깨어나 수레를 
   assert.equal(wolves.length, 2);
   for (const w of wolves) assert.ok(fight.owns(w));
   // 내려찍기: 주인공 피해는 장면이, 브람은 이 사건이 본다.
-  bear.bearCast = { center: { x: 10, y: 20 } };
+  bear.skillsOf('frost-mane').casting = { center: { x: 10, y: 20 } };
   assert.equal(fight.hazard(bear, 'slam', true, 300), false);
   assert.equal(hurt.length, 1);
   assert.equal(hurt[0].damage, 50 * 1.6);

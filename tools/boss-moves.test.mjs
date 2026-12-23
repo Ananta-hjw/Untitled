@@ -186,6 +186,10 @@ test('5장 보스 수련 어미부터 2페이즈 진화(엇박 3타·조건부 �
   assert.ok(p2.some(s => s.length === 3 && s[2].windupMs - s[1].windupMs >= 350), '2페이즈에 엇박 3연타가 포함된다');
   const pickedP2 = pickBossString(LOTUS_MOTHER_MOVES, 160, 0, 2);
   assert.ok(pickedP2 && hasBossString(LOTUS_MOTHER_MOVES, pickedP2));
+  // Enemy는 이 판정으로 "기술 사이의 연계"를 센다. 2페이즈 연계가 빠지면 보스가 기술을 다시 쓰지 않는다.
+  for (const set of Object.values(BOSS_MOVES)) {
+    for (const string of [...set.strings, ...(set.phaseTwoStrings ?? [])]) assert.ok(hasBossString(set, string));
+  }
   const fu2 = activeFollowUp(LOTUS_MOTHER_MOVES, 2);
   assert.ok(fu2);
   assert.equal(followUpDue(LOTUS_MOTHER_MOVES, fu2.radius, 5000, 0, 2), true);

@@ -29,7 +29,7 @@ export function fakeCharacter(o = {}) {
 export function fakeEnemy(o = {}) {
   return {
     kind: 'slime', level: 3, boss: false, elite: false, midBoss: undefined, strikeDamageScale: 1, untouchable: false,
-    lastStrikeAt: 0, isBearHeavyRush: false, stagger: undefined, stats: { name: '슬라임', damage: 20, height: 90, defense: 1 },
+    lastStrikeAt: 0, heavyRush: false, stagger: undefined, stats: { name: '슬라임', damage: 20, height: 90, defense: 1 },
     character: fakeCharacter({ x: 60 }),
     chargingNow: () => false, interrupted: 0, interrupt() { this.interrupted++; },
     onParried: () => ({ outcome: 'none', step: 1, total: 1 }), onUnboundParried() {},

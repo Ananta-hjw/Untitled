@@ -83,7 +83,7 @@ const HAZARD_RULES: Partial<Record<HazardKind, HazardRule>> = {
   // 서리갈기 곰의 내려찍기: 흔들림과 소리는 그 싸움(encounters/FrostMane.ts)이 낸다
   slam: {
     what: '내려찍기', color: '#bfe4ff', push: 1.4, heavy: true,
-    scale: enemy => enemy.bearCast?.outerFired ? FROST_MANE.slam.outerDamageScale : FROST_MANE.slam.damageScale,
+    scale: enemy => enemy.skillsOf('frost-mane')?.casting?.outerFired ? FROST_MANE.slam.outerDamageScale : FROST_MANE.slam.damageScale,
     slow: { scale: FROST_MANE.slam.slowScale, ms: FROST_MANE.slam.slowMs, callout: '얼음 조각에 발이 묶였다' },
     burst: (enemy, now, feedback) => feedback.impacts.groundScar(enemy.character.x, enemy.character.y, 0, 'crater', now, 1.15),
   },

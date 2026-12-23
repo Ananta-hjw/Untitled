@@ -79,17 +79,18 @@ export class LotusMother implements Encounter<Enemy> {
       return true;
     }
     if (kind === 'rebloom') {
+      const skills = enemy.skillsOf('lotus-mother');
       const alive = this.aliveBuds();
       const heal = rebloomHeal(c.maxHp, alive.length);
       // 살아 있는 봉오리를 물속으로 거둬들인다(봉오리는 사라진다).
       for (const bud of alive) {
         const { x, y } = bud.character;
-        if (enemy.playLotusBloom('bud-absorb', x, y, now)) bud.character.sprite.setVisible(false);
+        if (skills?.playBloom('bud-absorb', x, y, now)) bud.character.sprite.setVisible(false);
         else host.dust(x, y, 6, now, 50);
         bud.kill();
       }
       this.buds.clear();
-      enemy.regainHp(heal);
+      skills?.regain(heal);
       host.callout(heal > 0
         ? `수련 어미가 봉오리 ${alive.length}개를 거둬들여 다시 피어난다!`
         : '수련 어미가 물속을 더듬는다… 거둘 봉오리가 하나도 없다');
@@ -118,7 +119,8 @@ export class LotusMother implements Encounter<Enemy> {
 
   /** 수련 어미가 다음 기술을 고를 때 볼 살아 있는 봉오리 수 */
   private syncBudCount(mother = this.mother): void {
-    if (mother) mother.budsAlive = this.aliveBuds().length;
+    const skills = mother?.skillsOf('lotus-mother');
+    if (skills) skills.budsAlive = this.aliveBuds().length;
   }
 
   /** bloomMs 동안 베지 않은 봉오리가 피어, 그 자리에서 물풀 덩굴이가 기어 나온다 */
@@ -131,7 +133,7 @@ export class LotusMother implements Encounter<Enemy> {
       if (now - plantedAt >= 240) bud.growLotusBud();
       if (!budBlooms(plantedAt, now)) continue;
       const { x, y } = bud.character;
-      if (mother.playLotusBloom('bud-bloom', x, y, now)) bud.character.sprite.setVisible(false);
+      if (mother.skillsOf('lotus-mother')?.playBloom('bud-bloom', x, y, now)) bud.character.sprite.setVisible(false);
       else this.host.dust(x, y, 8, now, 70);
       bud.kill();
       this.buds.delete(bud);

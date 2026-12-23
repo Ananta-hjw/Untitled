@@ -78,6 +78,9 @@ async function replay(spec, setup, policy) {
   // 16ms로 고정하거나 짧은 차례를 되풀이하면 누른 때와 맞은 때의 차이가 몇몇 값에만 몰려서, 막기 창이 1ms 바뀌어도
   // 알아채지 못한다. 수열은 게임의 난수(Math.random)를 쓰지 않는다.
   let t = 100000, lcg = 12345, lastDt = 16;
+  // 트윈(Phaser의 TweenManager)은 실제 시각(Date.now)으로 흐르므로, 재생하는 동안에는 재생의 시계를 돌려준다.
+  const realNow = Date.now;
+  Date.now = () => t;
   const step = () => {
     lcg = (Math.imul(lcg, 1103515245) + 12345) & 0x7fffffff;
     lastDt = 8 + ((lcg >>> 16) % 18);
@@ -141,6 +144,27 @@ async function replay(spec, setup, policy) {
     watch('flash', s.flashButton, ['setLabel', 'setHighlight', 'setEnabled']);
     for (const name of ['clear', 'arc', 'lineBetween', 'strokeCircle', 'fillCircle', 'lineStyle', 'setDepth', 'setVisible']) watch('shield', s.shield, [name]);
   }
+
+  /**
+   * 세상에 그려진 것의 지문: 보이는 그림·도형마다 자리, 크기, 투명도, 그림 칸, 그리기 명령을 모아 한 수로 줄인다.
+   * 만든 차례는 보지 않는다(그리는 일을 다른 객체로 옮기면 만드는 차례는 바뀔 수 있다).
+   */
+  const drawn = () => {
+    const round = (v) => typeof v === 'number' ? Math.round(v * 100) / 100 : v;
+    const items = [];
+    const visit = (o, path, alpha) => {
+      if (!o.visible || o.type === 'Text' || (o.scrollFactorX === 0 && !path)) return;
+      const a = alpha * (o.alpha ?? 1);
+      const at = [path + o.type, o.x, o.y, o.scaleX, o.scaleY, o.rotation, a, o.depth, o.frame?.texture?.key?.length === 36 ? '' : o.texture?.key, o.frame?.name, o.tintTopLeft].map(round).join(',');
+      if (o.type === 'Graphics') { if (o.commandBuffer.length) items.push(at + ':' + o.commandBuffer.map(round).join(' ')); }
+      else if (o.list) o.list.forEach(child => visit(child, path + round(o.x) + '/' + round(o.y) + '>', a));
+      else items.push(at);
+    };
+    s.children.list.forEach(o => visit(o, '', 1));
+    let hash = 5381;
+    for (const text of items.sort()) for (let i = 0; i < text.length; i++) hash = (Math.imul(hash, 33) ^ text.charCodeAt(i)) | 0;
+    return items.length + ' ' + (hash >>> 0).toString(16);
+  };
 
   const ids = new Map();
   const seen = new Map();
@@ -221,6 +245,7 @@ async function replay(spec, setup, policy) {
     }
     if (spec.detail && frame % 5 === 0) {
       const cam = s.cameras.main, r = (v) => Math.round(v * 1000) / 1000;
+      say('~그림 ' + drawn());
       say('~at ' + [p.x, p.y, p.knockback.x, p.knockback.y, p.invulnerableUntil, cam.zoom, cam.followOffset.x, cam.followOffset.y].map(r).join(','));
     }
   };
@@ -232,6 +257,7 @@ async function replay(spec, setup, policy) {
     step();
     observe();
   }
+  Date.now = realNow;
   return {
     log,
     summary: {
@@ -282,16 +308,50 @@ function fighter(api, options = {}) {
   else if (!busy && !options.noAttack && api.frame % 6 === 0 && !(options.resonance && !memo.resonated)) press('attack');
 }
 
-/** 큰 적 곁에 붙어 맞아 가며 싸우는 손: 번갈아 막고, 회피하고, 그냥 맞는다. 쓰러지지 않게 체력을 채운다. */
-function sturdy(api, midBoss) {
-  const { s, p, memo } = api, boss = s.enemies.find(e => e.midBoss === midBoss);
+/**
+ * 큰 적 곁에 붙어 맞아 가며 싸우는 손: 번갈아 막고, 회피하고, 그냥 맞는다. 쓰러지지 않게 체력을 채운다.
+ * roam이면 차례 하나를 더 두어, 그동안 가운데(roam)를 사이에 두고 물러나 멀리서 쓰는 기술을 부른다.
+ * cut이면 보스가 제 기술을 쓰는 도중에 기절·차지 패링·정밀 패링·끊기를 번갈아 건다(기술을 거두는 길까지 본다).
+ */
+function sturdy(api, midBoss, roam, cut) {
+  const { s, p, memo } = api, boss = midBoss ? s.enemies.find(e => e.midBoss === midBoss) : s.boss;
   if (p.hp < p.maxHp * 0.6) { p.hp = p.maxHp; api.say('setup heal'); }
   if (!boss) return;
   // 처음 1000프레임 뒤에는 체력을 절반 아래로 낮춰 2페이즈 기술까지 보게 한다.
   memo.from ??= api.frame;
   if (!memo.half && api.frame - memo.from > 1000) { memo.half = true; boss.character.hp = Math.min(boss.character.hp, Math.ceil(boss.character.maxHp * 0.45)); }
-  const mode = Math.floor((api.frame - memo.from) / 200) % 3;
+  if (cut) interruptSkill(api, boss);
+  const mode = Math.floor((api.frame - memo.from) / 200) % (roam ? 4 : 3);
+  if (mode === 3) {
+    const c = boss.character, side = c.x > roam.x ? -1 : 1;
+    const x = roam.x + side * roam.reach - p.x, y = roam.y - p.y;
+    if (Math.hypot(x, y) > 30) api.stick(x, y);
+    return;
+  }
   fighter(api, { aggressive: true, parryAt: mode === 2 ? -1 : 80, dodge: () => mode === 1 });
+}
+
+/** 보스가 기술(연계가 아닌 제 상태)을 시작하고 조금 지나면 네 가지 방법으로 차례차례 끊는다. 세 번에 한 번은 끝까지 두고 본다. */
+function interruptSkill(api, boss) {
+  const { s, memo } = api, casting = boss.state === 'skill';
+  if (!casting) { memo.castFrom = undefined; return; }
+  if (memo.castFrom === undefined) { memo.castFrom = api.frame; memo.casts = (memo.casts ?? 0) + 1; }
+  if (memo.casts % 3 === 0 || api.frame !== memo.castFrom + 12 + (memo.casts % 5) * 14) return;
+  const way = memo.cuts = (memo.cuts ?? 0) + 1;
+  api.say('setup cut ' + way % 4);
+  if (way % 4 === 0) boss.applyStaggerAmount(s.now, 99);
+  // 진흙 속의 아가리에게는 차지 패링이 닿지 않는다.
+  else if (way % 4 === 1 && boss.midBoss !== 'swamp-maw') boss.onUnboundParried(s.now, 0, 1, 0, 300);
+  else if (way % 4 === 2) boss.onParried(s.now, 0, 1, 0, 300);
+  else boss.interrupt(s.now);
+}
+
+/** 겨루기는 어느 한쪽이 20%가 되면 끝나므로, 기술을 다 보도록 상대의 체력을 한 번 크게 늘린다. */
+function tough(api, midBoss) {
+  const boss = api.s.enemies.find(e => e.midBoss === midBoss);
+  if (!boss || api.memo.tough) return;
+  api.memo.tough = true;
+  boss.character.setMaxHp(boss.character.maxHp * 10, true);
 }
 
 // ---------------------------------------------------------------- 판 차리기
@@ -437,6 +497,43 @@ const SCENARIOS = [
   ['서리갈기 곰과 브람', 'frost-ridge-road', '', storage(mainAt('refugee-column', 6), 26), 2600,
     api => { api.p.hp = api.p.maxHp; api.p.placeAt(2500, 1420); },
     api => sturdy(api, 'frost-mane')],
+  ['진흙 아가리의 물대포와 파고들기', 'reed-swamp', '', storage(mainAt('bell-tongue', 3), 18), 3400,
+    api => { api.p.hp = api.p.maxHp; api.p.placeAt(1600, 840); },
+    api => sturdy(api, 'swamp-maw', { x: 1240, y: 860, reach: 420 })],
+  ['수련 어미와 봉오리', 'spring-source', '', storage(mainAt('clouded-spring', 7), 28), 3400,
+    api => { api.p.hp = api.p.maxHp; api.p.placeAt(1716, 1500); },
+    api => sturdy(api, 'lotus-mother', { x: 1716, y: 1300, reach: 420 })],
+  ['브람과의 결투', 'frost-ridge-road', '', storage(mainAt('refugee-column', 4), 20), 3000,
+    api => { api.p.hp = api.p.maxHp; api.p.placeAt(1400, 1210); },
+    api => { tough(api, 'bram-duel'); sturdy(api, 'bram-duel', { x: 1500, y: 1210, reach: 380 }); }],
+  ['루안과의 친선 대련', 'village', '', storage({ ...mainsThrough('return-square'), 'returned-sword': { status: 'active', step: 1, count: 0 } }, 22), 2600,
+    api => { api.p.hp = api.p.maxHp; api.s.talkHost().startRuanDuel(); },
+    api => { tough(api, 'ruan-duel'); sturdy(api, 'ruan-duel'); }],
+  ['보스 집행자의 장막과 3연발', 'village-north', '', storage(mainAt('village-raid', 4, 6), 16), 4500,
+    api => { api.p.hp = api.p.maxHp; },
+    api => {
+      const boss = api.s.boss, arena = api.s.arena;
+      if (boss && !api.memo.tough) { api.memo.tough = true; boss.character.setMaxHp(boss.character.maxHp * 12, true); }
+      // 2페이즈에 들어간 뒤 체력을 장막 문턱 아래로 낮춘다.
+      if (boss?.phase === 2 && !api.memo.low && api.frame > 2800) { api.memo.low = true; boss.character.hp = Math.ceil(boss.character.maxHp * 0.2); }
+      sturdy(api, undefined, arena && { x: arena.x, y: arena.y, reach: 420 });
+    }],
+  // 아래 다섯은 보스의 기술을 도중에 끊는다. 체력을 늘려 두어 2페이즈의 기술까지 오래 본다.
+  ['정원지기의 기술 끊기', 'pond-village', '', storage(mainAt('undying-garden', 11), 24), 4500,
+    api => { api.p.hp = api.p.maxHp; api.p.placeAt(1700, 1280); },
+    api => { tough(api, 'undying-gardener'); sturdy(api, 'undying-gardener', { x: 1700, y: 1300, reach: 420 }, true); }],
+  ['서리갈기 곰의 기술 끊기', 'frost-ridge-road', '', storage(mainAt('refugee-column', 6), 26), 4500,
+    api => { api.p.hp = api.p.maxHp; api.p.placeAt(2500, 1420); },
+    api => { tough(api, 'frost-mane'); sturdy(api, 'frost-mane', { x: 2500, y: 1420, reach: 420 }, true); }],
+  ['진흙 아가리의 기술 끊기', 'reed-swamp', '', storage(mainAt('bell-tongue', 3), 18), 3400,
+    api => { api.p.hp = api.p.maxHp; api.p.placeAt(1600, 840); },
+    api => { tough(api, 'swamp-maw'); sturdy(api, 'swamp-maw', { x: 1240, y: 860, reach: 420 }, true); }],
+  ['수련 어미의 기술 끊기', 'spring-source', '', storage(mainAt('clouded-spring', 7), 28), 7000,
+    api => { api.p.hp = api.p.maxHp; api.p.placeAt(1716, 1500); },
+    api => { tough(api, 'lotus-mother'); sturdy(api, 'lotus-mother', { x: 1716, y: 1300, reach: 420 }, true); }],
+  ['브람의 기술 끊기', 'frost-ridge-road', '', storage(mainAt('refugee-column', 4), 20), 3400,
+    api => { api.p.hp = api.p.maxHp; api.p.placeAt(1400, 1210); },
+    api => { tough(api, 'bram-duel'); sturdy(api, 'bram-duel', { x: 1500, y: 1210, reach: 380 }, true); }],
 ];
 
 // ---------------------------------------------------------------- 실행
@@ -472,7 +569,7 @@ for (const [name, map, query, save, frames, setup, policy] of SCENARIOS) {
   test(`전투 재생: ${name}`, { timeout: 300000 }, async () => {
     await harness.open(map, save, query);
     const expression = `(${replay})(${JSON.stringify({ seed: 7, frames, detail: !!DETAIL })}, ${setup}, (api) => (${policy})(api))`;
-    const got = await harness.evaluate(`(() => { const fighter = ${fighter}; const sturdy = ${sturdy}; const keepOnly = ${keepOnly}; return ${expression}; })()`, 240000);
+    const got = await harness.evaluate(`(() => { const fighter = ${fighter}; const sturdy = ${sturdy}; const tough = ${tough}; const interruptSkill = ${interruptSkill}; const keepOnly = ${keepOnly}; return ${expression}; })()`, 240000);
     const errors = harness.takePageErrors();
     results[name] = { ...got, errors };
     assert.deepEqual(errors, [], `${name}: 페이지 오류`);

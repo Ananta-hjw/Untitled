@@ -4193,7 +4193,7 @@ test('보스 2페이즈: 멀면 부식 산탄 3발(빗나가면 웅덩이), 돌�
     const s = window.__game.scene.getScene('game'), p = s.player;
     const step = (n = 1) => { for (let i = 0; i < n; i++) s.update(0, 16); };
     for (let i = 0; i < 400 && !s.boss; i++) step();
-    const boss = s.boss, c = boss.character, hz = boss.hazards;
+    const boss = s.boss, c = boss.character, hz = boss.hazards, casting = () => boss.skillsOf('executioner').casting?.skill;
     boss.phase = 2;
     p.invulnerableUntil = Infinity;
     // 부식 산탄: 멀리 서 있으면 겨눈 뒤 세 발. 쏜 뒤 비켜서면 떨어진 자리에 웅덩이가 남는다.
@@ -4202,7 +4202,7 @@ test('보스 2페이즈: 멀면 부식 산탄 3발(빗나가면 웅덩이), 돌�
     let volley = false, fired = 0;
     for (let i = 0; i < 200 && !fired; i++) {
       step();
-      if (boss.state === 'volley') volley = true;
+      if (casting() === 'volley') volley = true;
       fired = hz.shotCount;
       skillFrames.add(c.sprite.image.frame.name);
     }
@@ -4217,7 +4217,7 @@ test('보스 2페이즈: 멀면 부식 산탄 3발(빗나가면 웅덩이), 돌�
     const poolHurt = hp0 - p.hp, slowed = s.slowedUntil > s.now, noInvuln = p.invulnerableUntil <= s.now + 1;
     // 돌진이 끝난 자리에도 웅덩이
     p.hp = p.maxHp; p.invulnerableUntil = Infinity; hz.clear();
-    boss.state = 'chase'; boss.shotReadyAt = s.now + 99999;
+    boss.state = 'chase'; boss.skillsOf('executioner').readyAt = s.now + 99999;
     p.placeAt(c.x - 200, c.y);
     for (let i = 0; i < 400 && hz.poolCount === 0; i++) step();
     const chargePool = hz.poolCount > 0;
@@ -4226,17 +4226,17 @@ test('보스 2페이즈: 멀면 부식 산탄 3발(빗나가면 웅덩이), 돌�
     c.hp = Math.floor(c.maxHp * 0.24);
     p.placeAt(c.x - 120, c.y); p.invulnerableUntil = 0; p.hp = p.maxHp;
     let veil = false;
-    for (let i = 0; i < 30 && !veil; i++) { step(); veil = boss.state === 'veil'; }
+    for (let i = 0; i < 30 && !veil; i++) { step(); veil = casting() === 'veil'; }
     // 장막이 터지기 전까지는 웅덩이·산탄 없이 기다린다(주인공은 범위 안).
     const hp1 = p.hp;
-    for (let i = 0; i < 200 && boss.state === 'veil'; i++) {
+    for (let i = 0; i < 200 && casting() === 'veil'; i++) {
       p.placeAt(c.x - 120, c.y); step(); skillFrames.add(c.sprite.image.frame.name);
     }
     const veilHurt = hp1 - p.hp;
     for (let i = 0; i < 80 && c.sprite.image.frame.name === 'veil-cast'; i++) step();
     skillFrames.add(c.sprite.image.frame.name);
     boss.state = 'chase'; step(5);
-    const once = boss.state !== 'veil';
+    const once = casting() !== 'veil';
     const log = s.damageLog.entries.map(e => e.name);
     c.hp = 0; s.resolveEnemyHit(boss, true, 1, 0, 0);
     const cleared = hz.poolCount === 0 && hz.shotCount === 0;
@@ -8532,11 +8532,11 @@ test('퀘스트 11·12 회귀: 창고 문 잠금·감시자 충돌체·진흙 �
       if (cur.enemies.some(e => e.midBoss === 'swamp-maw')) break;
     }
     const maw = cur.enemies.find(e => e.midBoss === 'swamp-maw');
-    maw.state = 'dive';
-    maw.dive = { phase: 'travel', at: cur.now };
+    const dive = maw.skillsOf('swamp-maw');
+    dive.open({ skill: 'dive', step: 'travel', at: cur.now, chainsLeft: 0, markMs: 0 });
     maw.character.setConcealed(true);
     maw.applyStaggerAmount(cur.now, 99);
-    const diveCleared = maw.state === 'recover' && maw.staggerStunned && !maw.dive && maw.diveReadyAt > cur.now && !maw.character.concealed;
+    const diveCleared = maw.state === 'recover' && maw.staggerStunned && !dive.casting && dive.readyAt > cur.now && !maw.character.concealed;
 
     // 진흙 웅덩이 피해 시 slowSpeedScale === 0.6 확인
     cur.onBossHazard(maw, 'pool', true, 0, 0);
@@ -9443,11 +9443,12 @@ test('4장 원화는 지도·실내·몬스터 기술에 연결된다', { timeou
     const s = __game.scene.getScene('game');
     const { Enemy } = await import('/src/combat/Enemy.ts');
     const hero = s.player;
-    const bear = new Enemy(s, 'frost-mane', hero.x + 250, hero.y, 22);
+    const bear = new Enemy(s, 'frost-mane', hero.x + 250, hero.y, 22, false, 'frost-mane');
     const wolf = new Enemy(s, 'frost-wolf', hero.x + 350, hero.y, 21);
     const skills = ['slam', 'cart', 'roar'].map(skill => {
-      bear.startBear(100, skill, -1, 0);
-      bear.updateBear(120, 0, hero, hero, s.area, () => false);
+      const skills = bear.skillsOf('frost-mane');
+      skills.begin({ skill, step: { slam: 'cast', cart: 'windup', roar: 'roar' }[skill], at: 100 }, -1, 0);
+      skills.update(bear.skillTurn(120, 0, hero, hero, s.area, () => false));
       return bear.character.sprite.image.frame.name;
     });
     return { skills, wolf: wolf.character.sprite.image.texture.key,
@@ -9610,10 +9611,10 @@ test('서리갈기 곰은 떨어진 자리에서 파고들며 연계로 치고, 
     const sprite = bear.character.sprite;
     sprite.snapFacing(-1, -1);
     const claw = [0, 400, 600, 770].map(elapsed => {
-      bear.showStrikePose(sprite, 'claw', elapsed, 600, 170, 200);
+      bear.showStrikePose(sprite, { pose: 'claw' }, elapsed, 600, 170, 200);
       return [sprite.image.frame.name, sprite.image.flipX];
     });
-    bear.showStrikePose(sprite, 'claw', 970, 600, 170, 200);
+    bear.showStrikePose(sprite, { pose: 'claw' }, 970, 600, 170, 200);
     return { opener, landed, rushFrames: [...rushFrames], swept: swept.length, ring: s.children.getByName('boss-strike-ground') !== null,
       claw, clawEnded: sprite.image.texture.key !== 'monster-frost-mane-claw-swipe',
       start: FROST_MANE_MOVES.strings.some(str => str[0].pose === 'rush') };
@@ -9640,12 +9641,13 @@ test('정원지기는 기술 사이에 채찍 연계를 치며 미끄러져 들�
     hero.maxHp = 999999; hero.hp = 999999;
     const boss = new Enemy(s, 'undying-gardener', hero.x + 420, hero.y + 40, 18, false, 'undying-gardener');
     // 첫 상처의 회복 시도는 따로 검사한다: 여기서는 연계와 휩쓸기만 본다.
-    boss.healUsed = true;
+    const skills = boss.skillsOf('undying-gardener');
+    skills.healUsed = true;
     s.enemies.push(boss);
     let t = performance.now();
     const step = () => { hero.hp = hero.maxHp; t += 16; __game.step(t, 16); };
     // 1) 기술을 쓸 수 있어도 먼저 연계를 친다: 떨어진 자리에서 물살을 타고 파고든다.
-    for (let i = 0; i < 20 && boss.state !== 'windup' && boss.state !== 'garden'; i++) step();
+    for (let i = 0; i < 20 && boss.state !== 'windup' && boss.state !== 'skill'; i++) step();
     const opener = { state: boss.state, pose: boss.strikePose, from: Math.round(boss.character.x - hero.x) };
     const whip = boss.strikeFx.whip.bind(boss.strikeFx);
     let drawsBeforeImpact = false;
@@ -9657,13 +9659,13 @@ test('정원지기는 기술 사이에 채찍 연계를 치며 미끄러져 들�
     const landed = Math.round(Math.hypot(boss.character.x - hero.x, boss.character.y - hero.y));
     // 2) 연계가 끝나면 이제 제 기술(물방울 비)을 쓴다.
     let skill;
-    for (let i = 0; i < 400 && !skill; i++) { step(); skill = boss.gardenCast?.skill; }
-    for (let i = 0; i < 400 && boss.state === 'garden'; i++) step();
+    for (let i = 0; i < 400 && !skill; i++) { step(); skill = skills.casting?.skill; }
+    for (let i = 0; i < 400 && boss.state === 'skill'; i++) step();
     // 3) 빈틈에 붙어서 연달아 맞히면 몸 둘레로 채찍을 휘돌린다.
     for (let i = 0; i < 200 && (boss.state === 'windup' || boss.chainPending); i++) step();
     let swept = 0;
     for (let i = 0; i < 200 && !swept; i++) {
-      if (boss.state !== 'windup' && boss.state !== 'garden' && i % 10 === 0) boss.character.hp -= 5;
+      if (boss.state !== 'windup' && boss.state !== 'skill' && i % 10 === 0) boss.character.hp -= 5;
       hero.placeAt(boss.character.x - 130, boss.character.y);
       step();
       if (boss.strikePose === 'sweep') swept++;
@@ -9698,7 +9700,7 @@ test('서리갈기 곰과 싸울 때 브람은 시온을 따라다니지 않고 
       const posts = [];
       for (let i = 0; i < 240; i++) {
         s.player.placeAt(${BEAR_ARENA.x - 560}, ${BEAR_ARENA.y + 60});
-        if (s.boss.state === 'bear') s.boss.character.placeAt(${BEAR_ARENA.x - 420}, ${BEAR_ARENA.y + 60});
+        if (s.boss.state === 'skill') s.boss.character.placeAt(${BEAR_ARENA.x - 420}, ${BEAR_ARENA.y + 60});
         step(1);
       }
       const bram = s.companion;
@@ -9754,7 +9756,7 @@ test('진흙 아가리는 떨어져 있으면 물대포·파고들기를 쓰고,
     for (let i = 0; i < 600 && !far; i++) {
       hero.placeAt(maw.character.x + 240, maw.character.y);
       step();
-      if (maw.state === 'dive') far = 'dive';
+      if (maw.state === 'skill') far = 'dive';
       else if (maw.state === 'windup') far = maw.strikePose ?? 'jet';
     }
     const sweep = [0.12, 0.5, 0.88].map(progress => {
@@ -10459,7 +10461,7 @@ test('6장 서브: 루안과 겨루면 정면의 평범한 칼은 흘려 내고,
     ruan.bossString = [slow]; ruan.comboIndex = 0;
     sprite.setMovement(0, -1);
     const pose = (strike, elapsed) => {
-      ruan.showStrikePose(sprite, strike.pose, elapsed, strike.windupMs, strike.strikeMs, 400);
+      ruan.showStrikePose(sprite, strike, elapsed, strike.windupMs, strike.strikeMs, 400);
       return sprite.image.frame.name;
     };
     const phase = [0, slow.windupMs * .75, slow.windupMs, slow.windupMs + slow.strikeMs];

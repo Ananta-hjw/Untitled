@@ -48,6 +48,7 @@ npm run test:browser
 | `src/ui/VirtualJoystick.ts` | 고정형 가상 조이스틱 (멀티터치, 데드존) |
 | `src/ui/ActionButton.ts`, `src/ui/actionIcons.ts` | 문맥에 따라 바뀌는 주 행동 버튼과 공격·회피·막기·대화·입장 아이콘 |
 | `src/combat/Enemy.ts` | 몬스터 AI (배회 → 추격 → 준비 동작 → 돌진) |
+| `src/combat/bosses/` | 보스마다의 기술 객체와 등록부 (새 보스는 여기에 더한다) |
 | `src/combat/justDodge.ts` | 저스트 회피 판정과 느린 화면 배율 |
 | `src/combat/hitFeel.ts` | 히트스톱(타격 순간 멈춤)과 맞은 적의 찌그러짐 |
 | `src/world/walkArea.ts` | 이동 가능 영역(다각형)과 장애물(타원) |

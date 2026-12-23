@@ -680,7 +680,7 @@ export interface Encounter {
 - **14단계: 주인공 전투를 객체로 — 완료.** 9-3의 첫 표.
 - **15단계: 창과 가이드 — 완료.** `OverlayStack`, `CombatGuide`.
 - **16단계: 단위 테스트 — 완료.** `tools/hero-damage.test.mjs`, `hero-parry.test.mjs`, `hero-swing.test.mjs`, `overlay-stack.test.mjs`(36개).
-- **17단계: `combat/Enemy.ts`에서 보스를 떼어 내기 — 계획.** 아래 9-6.
+- **17단계: `combat/Enemy.ts`에서 보스를 떼어 내기 — 끝.** 아래 9-6.
 - **18단계: 빌드 용량 — 조사 끝, 결정 대기.** 아래 9-7.
 
 동작이 일부러 달라진 것은 하나다. 단축키(C/I, M, O)를 프레임마다 한 번 읽으므로, 다른 창이 열려 있을 때 누른 단축키가 그 창을 닫은 뒤에 뒤늦게 먹지 않는다.
@@ -701,32 +701,32 @@ export interface Encounter {
 - 갈대밭의 안개를 잣는 자 미리보기(`updateMistWeaver`, `startHoldout`): 개발용이다.
 - 화면 테스트가 읽는 옛 이름의 getter: 개편 전후를 같은 테스트로 견주는 안전망이다.
 
-### 9-6. 다음: `combat/Enemy.ts` (17단계, 계획)
+### 9-6. `combat/Enemy.ts`에서 보스 떼어 내기 (17단계, 끝)
 
-`Enemy.ts`는 3,903줄이고 `midBoss === …` 갈래가 32곳이다. 정원지기·수련 어미·브람·루안·곰·진흙 아가리의 기술이 필드(`garden`, `lotus`, `duel`, `bear` …), 상태 이름, `start/update/end/clear` 네 벌로 한 클래스에 들어 있다. 새 보스를 넣으면 이 갈래마다 한 줄씩 는다. 8장 보스가 실제로 부딪힐 곳은 장면이 아니라 여기다.
+나누기 전 `Enemy.ts`는 3,903줄이고 `midBoss === …` 갈래가 32곳이었다. 여섯 보스의 기술이 필드, 상태 이름, `start/update/end/clear` 네 벌로 한 클래스에 들어 있어 새 보스를 넣으면 갈래마다 한 줄씩 늘었다. 지금은 2,544줄이고 `midBoss === …` 갈래는 없다. 게임의 동작은 그대로다.
 
-나누는 방법은 **보스의 기술을 전략 객체로** 두는 것이다.
+**구조 (`src/combat/bosses/`)**
 
-```ts
-/** 보스 한 종류의 기술. Enemy는 어떤 보스인지 묻지 않고 이것만 부른다. */
-export interface BossSkills {
-  /** 쫓는 동안: 지금 쓸 기술이 있으면 시작하고 true */
-  choose(time: number, target: BossTarget): boolean;
-  /** 기술이 진행되는 동안 프레임마다. 끝나면 숨을 고를 시간을 돌려준다 */
-  update(time: number, dt: number, target: BossTarget): number | undefined;
-  /** 기절·차지 패링·쓰러짐으로 끊겼을 때 */
-  cancel(time: number): void;
-  /** 끊기면 안 되는 기술인가 (회복, 포효, 거듭 피어나기) */
-  readonly unbreakable: boolean;
-  draw?(time: number): void;
-  destroy?(): void;
-}
-```
+| 파일 | 맡은 일 |
+| --- | --- |
+| `BossSkills.ts` | 계약. `BossSkills`(고르기·진행·끊김·치우기), 필요한 보스만 채우는 `AttackTweaks`, 기술이 빌려 쓰는 몸 `BossBody`, 한 프레임의 세상 `SkillTurn`, 끊김에 버티는 방식 `SkillGrip` |
+| `SkillCaster.ts` | 함께 쓰는 뼈대. 지금 쓰는 기술 하나, 다음 기술까지의 쉼, 안광 한 번, 물러나기 |
+| `ExecutionerSkills` · `SwampMawSkills` · `UndyingGardenerSkills` · `BramDuelSkills` · `FrostManeSkills` · `LotusMotherSkills` · `RuanDuelSkills` | 보스 하나의 기술. 수치와 판정은 예전처럼 순수 모듈(`frostMane.ts` 등)에 있다 |
+| `SwampMawPainter` · `FrostManePainter` · `LotusPainter` | 그 보스의 그림. Phaser를 쓰는 쪽은 여기뿐이다 |
+| `registry.ts` | 어느 보스가 어떤 생김새와 기술 객체를 쓰는지. 보스 이름을 아는 곳은 여기 하나다 |
 
-- `combat/bosses/`에 보스마다 파일 하나(`GardenSkills…`, `LotusSkills…`, `BearSkills…`, `BramSkills…`, `MawSkills…`)와 등록부 하나를 둔다. 상태는 `'skill'` 하나로 합친다.
-- 규칙(`undyingGardener.ts` 등 순수 모듈)은 그대로 쓴다. 전략 객체는 몸·그림·판정만 잇는다.
-- 한 번에 한 보스씩, 전투 재생을 그 보스의 시나리오로 먼저 넓힌 뒤 옮긴다. 곰부터 시작한다(기술이 셋이고 의존이 적다).
-- 그러면 8장 보스는 순수 규칙 하나, 전략 하나, 사건(`encounters/`) 하나와 등록 두 줄로 들어간다.
+- **몸은 보스를 모른다.** `Enemy`는 `BossSkills`만 부르고, 기술 객체는 `Enemy`가 아니라 `BossBody`만 안다(의존성 역전). 그래서 기술 객체는 Phaser 없이 가짜 몸으로 검사한다(`tools/boss-skills.test.mjs`).
+- **상태는 `'skill'` 하나.** `garden`, `lotus`, `duel`, `bear`, `volley`, `veil`과 진흙 아가리의 `dive`를 합쳤다. 패링, 기절, 밀림을 상태 이름 목록으로 가르던 곳은 기술의 `grip`(`steady`, `flinches`, `parryable`, `unbreakable`)에 묻는다. 눈더미 두더지의 `dive`는 보통 몬스터의 것이라 `Enemy`에 남는다.
+- **보스만의 값은 `enemy.skillsOf('frost-mane')`로 읽는다.** 등록부의 `BossSkillBook`이 돌려줄 타입을 정한다.
+- 날아가는 것의 그림(`EnemyShot`의 `animate`, `splash`)은 쏜 쪽이 정한다.
+
+**새 보스를 넣는 법:** 순수 규칙 하나, `…Skills` 하나(필요하면 `…Painter`), `registry.ts` 한 줄, 사건(`encounters/`) 하나와 그 등록 한 줄. `Enemy.ts`는 고치지 않는다.
+
+**확인한 방법:** 옮기기 전 코드로 보스 장면 10개를 더해 전투 재생을 23개로 넓히고, `REPLAY_DETAIL=1` 기록(효과 호출의 값과 5프레임마다 화면 그림의 해시 `~그림`)을 떠 두었다. 옮긴 뒤의 기록이 23개 모두 같다. 재생하는 동안 `Date.now`도 재생 시계를 따른다(트윈이 실제 시간을 따라 그림이 달라졌다).
+
+**`Enemy.ts`에 남긴 것:** 연계(`bossMoves.ts`)와 그 궤적, 거리 재기, 포효와 2페이즈 물러남, 돌진. 여러 보스가 함께 쓰는 몸의 동작이라 보스 하나의 것이 아니다. 다음에 나눈다면 일반 몬스터의 특기(튀기, 웅크리기, 파고들기, 물대포)를 같은 방식으로 떼어 내는 것이 차례다.
+
+**나눈 뒤에 고친 것:** 수련 어미가 2페이즈에서 거듭 피어나기 말고는 기술을 거의 쓰지 않던 버그. 기술 사이에 연계를 한 번 넣는 규칙이 1페이즈 연계(`strings`)만 세고 2페이즈 연계(`phaseTwoStrings`)를 세지 않았다. 나누기 전부터 있던 것이라 전투 재생이 같은 것을 확인한 뒤 따로 고쳤고, 수련 어미의 두 장면만 다시 적었다. 6장에 더해진 루안의 결투 자세 그림도 `RuanDuelSkills`로 옮겼다(제 기술은 없고 연계의 자세만 그린다).
 
 ### 9-7. 빌드 용량 (18단계, 조사 끝 · 결정 대기)
 

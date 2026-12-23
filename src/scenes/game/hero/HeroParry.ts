@@ -89,7 +89,7 @@ export class HeroParry {
     this.holdRelease();
     host.guard.land(now);
 
-    const bearHeavyCounter = enemy.isBearHeavyRush;
+    const heavyCounter = enemy.heavyRush;
     // 동시 다중 패링 유예·체인·발도 반격 기한을 열고, 곧바로 다시 막고 반격할 수 있게 한다.
     const chain = host.guard.perfect(now, ranged ? undefined : enemy);
     let chainBreak = false, continuing = false, step = 1, total = 1;
@@ -118,7 +118,7 @@ export class HeroParry {
       feedback.audio.playParry('perfect', chain);
       player.flash(chain >= 2 ? 0xfff0b0 : 0xd0f4ff);
     }
-    const stagger = this.staggerFrom(enemy, guard, chainBreak, bearHeavyCounter);
+    const stagger = this.staggerFrom(enemy, guard, chainBreak, heavyCounter);
     this.pushHero(awayX, awayY, BLOCK.perfectRecoil);
     host.gains.resonanceOnParry(clash, chainBreak ? BLOCK.chainBreakResonanceBonus : 0);
     const recovered = this.rally(host.hurt.rallyRecoverAmount(chainBreak ? 'chainBreak' : 'parry'));
@@ -300,7 +300,7 @@ export class HeroParry {
   }
 
   /** 정밀 패링이 정예·보스의 노란 게이지를 깎는다: 연타를 끝까지 받아 냈을 때, 곰의 큰 돌진을 받아 냈을 때 */
-  private staggerFrom(enemy: Enemy, guard: StrikeGuard, chainBreak: boolean, bearHeavyCounter: boolean): { broke: boolean; lost: number } {
+  private staggerFrom(enemy: Enemy, guard: StrikeGuard, chainBreak: boolean, heavyCounter: boolean): { broke: boolean; lost: number } {
     const { now, feedback } = this.host;
     const c = enemy.character;
     let broke = false, lost = 0;
@@ -318,7 +318,7 @@ export class HeroParry {
       }
     }
     // 서리갈기 곰: 도약 덮치기·수레 돌진을 받아 내면 얼음에 미끄러지며 게이지가 더 깎인다.
-    if (bearHeavyCounter && enemy.stagger && !broke) {
+    if (heavyCounter && enemy.stagger && !broke) {
       const extra = slipBear(enemy, now, feedback);
       lost += extra.lost;
       broke = extra.broke;
