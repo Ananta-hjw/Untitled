@@ -16,6 +16,7 @@ import store from '../assets/village/rowen/interiors/store.webp?url';
 import smithy from '../assets/village/rowen/interiors/smithy.webp?url';
 import inn from '../assets/village/rowen/interiors/inn.webp?url';
 import field from '../assets/maps/south-field/ground.webp?url';
+import mindRingGround from '../assets/maps/mind-ring/ground.webp?url';
 import swamp from '../assets/maps/reed-swamp/ground.webp?url';
 import foundry from '../assets/maps/abandoned-foundry/ground.webp?url';
 import island from '../assets/maps/mist-island/ground.webp?url';
@@ -49,6 +50,7 @@ import ferryGround from '../assets/maps/ferry-village/ground.json';
 import type { GameMap } from './maps';
 
 const URLS: Record<string, string> = {
+  'mind-ring': mindRingGround,
   [STATION_OFFICE_ID]: stationOfficeGround,
   [WHITE_SPRING_INN_ID]: pilgrimInnGround, [WHITE_SPRING_HALL_ID]: townHallGround,
   [HOSPICE_WARD]: wardGround, [HOSPICE_HERB_ROOM]: herbRoomGround, [HOSPICE_PRAYER_ROOM]: prayerRoomGround, 'refugee-camp': campGround, 'in-jaeneomi-tavern': tavernGround, 'in-jaeneomi-backroom': backroomArt, 'in-jaeneomi-apothecary': apothecaryGround, home, linea, chief, clinic, hall, store, smithy, inn, 'south-field': field, 'reed-swamp': swamp, 'abandoned-foundry': foundry, 'mist-island': island, 'east-bank': eastBank, 'willow-field': willowField };

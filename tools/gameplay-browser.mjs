@@ -6989,6 +6989,7 @@ test('축제 놀이: 전야가 되면 세 사람이 걸어 나오고, 반딧불�
   const result = await evaluate(`(async () => {
     const { QUESTS } = await import('/src/story/quests.ts');
     const { BELL_TARGETS, BELLS, aimAt, targetAt, targetVisible } = await import('/src/story/bellToss.ts');
+    const { GAME_ART } = await import('/src/world/festivalGames/art.ts');
     const g = window.__game;
     let s = g.scene.getScene('game'), t = performance.now();
     const seed = {};
@@ -7074,13 +7075,45 @@ test('축제 놀이: 전야가 되면 세 사람이 걸어 나오고, 반딧불�
     const bells = game3.run.score; flush(); step(4);
     const saved = JSON.parse(__saves.getItem('untitled-rpg.festival-games')).best;
     __saves.removeItem('untitled-rpg.festival-games');
-    return { before, arrived, asked, others, joystick, paused, resumed, hidden, fireflies, doranPicks, smithy, slashed, quit, merinaPicks, bellsKept: bells >= 6 && saved.bells === bells, caughtKept: saved.fireflies === caught.hero };
+    const painted = Object.values(GAME_ART).every(key => s.textures.get(key).getSourceImage() instanceof HTMLImageElement);
+    return { before, arrived, asked, others, joystick, paused, resumed, hidden, fireflies, doranPicks, smithy, slashed, quit, merinaPicks, painted, bellsKept: bells >= 6 && saved.bells === bells, caughtKept: saved.fireflies === caught.hero };
   })()`, 100000);
   assert.deepEqual(result, {
     before: [false, false, false], arrived: [true, true, true], asked: true, others: ['sia'], joystick: true, paused: true, resumed: true, hidden: true,
     fireflies: { frozen: true, won: true, released: 14, step: 2, ribbon: 1, closed: true, gold: true, people: true },
-    doranPicks: ['호박 베기', '장비 손보기'], smithy: true, slashed: 3, quit: true, merinaPicks: ['방울 맞히기', '물건 사고팔기'], bellsKept: true, caughtKept: true,
+    doranPicks: ['호박 베기', '장비 손보기'], smithy: true, slashed: 3, quit: true, merinaPicks: ['방울 맞히기', '물건 사고팔기'], painted: true, bellsKept: true, caughtKept: true,
   });
+});
+
+test('숲에서 들린 소리의 수색 단서는 단계별로 전용 원화를 표시한다', { timeout: 90000 }, async () => {
+  await load('south-field&companion=none');
+  const result = await evaluate(`(async () => {
+    ${RESTART_AT}
+    const { QUESTS } = await import('/src/story/quests.ts');
+    const seed = {};
+    for (const q of QUESTS.filter(q => q.main)) {
+      if (q.id === 'forest-voice') break;
+      seed[q.id] = { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) };
+    }
+    const save = step => __saves.setItem('untitled-rpg.quests', JSON.stringify({
+      version: 1, quests: { ...seed, 'forest-voice': { status: 'active', step, count: 0 } },
+    }));
+    const files = scene => scene.spotMarkers.objects
+      .filter(o => o.texture?.getSourceImage() instanceof HTMLImageElement)
+      .map(o => o.texture.key);
+    save(1);
+    let scene = await restartAt('south-field');
+    const field = files(scene);
+    save(3);
+    scene = await restartAt('west-forest');
+    const forest = files(scene);
+    scene.openDialogue(scene.interactables.find(p => p.id === 'story-drag-marks'));
+    while (scene.dialogue.isOpen) scene.dialogue.advance();
+    const oak = files(scene);
+    __saves.removeItem('untitled-rpg.quests');
+    return { field, forest, oak };
+  })()`, 65000);
+  assert.deepEqual(result, { field: ['forest-broken-spear'], forest: ['forest-drag-marks'], oak: ['forest-claw-marks'] });
 });
 
 test('셋이서 만드는 등불: 둘이 개울로 떠나고, 요정에게서 가지를 되찾아 리네아의 집 앞에서 등불을 만든다', { timeout: 120000 }, async () => {
@@ -7120,6 +7153,7 @@ test('셋이서 만드는 등불: 둘이 개울로 떠나고, 요정에게서 �
     talk('sia');
     const art = s.spotMarkers.objects.some(o => o.texture?.key === 'gathering-willow-twigs');
     inspect('story-lantern-twigs');
+    const bundle = s.spotMarkers.objects.some(o => o.texture?.key === 'gathering-lantern-frame-dry');
     const before = s.enemies.length;
     inspect('story-lantern-bundle');
     const thieves = s.enemies.slice(before);
@@ -7129,20 +7163,28 @@ test('셋이서 만드는 등불: 둘이 개울로 떠나고, 요정에게서 �
     thieves.forEach(hit);
     const chased = step();
     inspect('story-lantern-dropped');
-    talk('sia');
+    s.openDialogue(person('sia').spot);
+    const wetKey = 'gathering-lantern-frame-wet';
+    const wetAtStream = s.children.getByName(wetKey)?.texture.key === wetKey;
+    flush();
     await opened('village-north');
     const yard = { step: step(), people: ['sia', 'linea'].every(id => person(id)), near: Math.hypot(s.player.x - person('linea').x, s.player.y - person('linea').y) < 250 };
     for (let i = 0; i < 400 && s.transitions.active; i++) g.step(t += 16, 16);
-    talk('linea');
+    s.openDialogue(person('linea').spot);
+    const wetAtYard = s.children.getByName(wetKey)?.texture.key === wetKey;
+    flush();
+    const framesCleared = !s.children.getByName(wetKey) && !s.children.getByName('gathering-lantern-frame-dry');
     const done = [s.quests['three-lanterns'].status, s.quests['harvest-help']?.status];
     __saves.removeItem('untitled-rpg.quests');
-    return { leaving, stream, art, thiefView, wild, chased, yard, done };
+    return { leaving, stream, art, bundle, wetAtStream, wetAtYard, framesCleared, thiefView, wild, chased, yard, done };
   })()`, 90000);
   assert.deepEqual(result.leaving, [true, true]);
   assert.deepEqual(result.stream.people, ['linea', 'sia']);
   assert.equal(result.stream.marker, 'target');
   assert.deepEqual(result.stream.levels, [5]);
   assert.equal(result.art, true, '버들가지 그림이 보인다');
+  assert.equal(result.bundle, true, '가지를 묶는 자리에는 뼈대 그림이 보인다');
+  assert.ok(result.wetAtStream && result.wetAtYard && result.framesCleared);
   assert.deepEqual(result.thiefView, Array(3).fill(['blink-fairy', 5]));
   assert.equal(result.wild, 0, '원래 살던 요정은 세지 않는다');
   assert.equal(result.chased, 4);
@@ -10570,6 +10612,8 @@ test('사라지는 호박파이: 범인을 짐작하고, 두건 쓴 사람을 �
     const flush = () => { while (s.dialogue.isOpen) s.dialogue.advance(); };
     s.scene.restart({ map: 'in-inn', at: { x: 1465, y: 960 } });
     await ready('in-inn');
+    const painted = ['pie-plate-empty', 'pie-pumpkin', 'pie-barrel']
+      .every(key => s.textures.get(key).getSourceImage() instanceof HTMLImageElement);
 
     s.openDialogue(s.interactables.find(p => p.id === 'story-pie-barrel'));
     const guesses = s.storyChoice.isOpen ? s.storyChoice.picks.length : 0;
@@ -10597,8 +10641,9 @@ test('사라지는 호박파이: 범인을 짐작하고, 두건 쓴 사람을 �
       arrived = !chased();
     }
     const hooded = s.npcs.find(n => n.def.id === 'hooded-figure');
+    const disguisedFrames = ['cardinal', 'diagonal'].map(sheet => s.textures.get('npc-hooded-figure-' + sheet).getFrameNames().length);
     s.openDialogue(hooded.spot); flush(); step(5);
-    return { guesses, start: start.chasing, caught, again, arrived, end: s.quests['pumpkin-pie'],
+    return { guesses, start: start.chasing, caught, again, arrived, painted, disguisedFrames, end: s.quests['pumpkin-pie'],
       ruan: s.npcs.some(n => n.def.id === 'ruan' && n.visible), guess: __saves.getItem('untitled-rpg.pie-guess') };
   })()`, 110000);
   assert.equal(result.guesses, 4);
@@ -10606,6 +10651,8 @@ test('사라지는 호박파이: 범인을 짐작하고, 두건 쓴 사람을 �
   assert.equal(result.caught, true, '가까이 붙으면 들킨다');
   assert.deepEqual(result.again, { near: true, chasing: true, step: 4 }, '들켜도 처음 자리에서 다시 한다');
   assert.equal(result.arrived, true, '거리를 두면 끝까지 따라간다');
+  assert.equal(result.painted, true);
+  assert.deepEqual(result.disguisedFrames, [16, 16]);
   assert.equal(result.end.step, 5);
   assert.equal(result.ruan, true, '두건을 벗은 루안');
   assert.ok(result.guess);
@@ -10643,6 +10690,8 @@ test('마음속 수련: 루안에게 배워 도전을 고르고, 막은 만큼 �
     const offered = s.storyChoice.picks.length;
     s.storyChoice.choose(0); const prompt = s.storyChoice.isOpen; s.storyChoice.accept();
     await ready('mind-ring');
+    const ground = s.children.getByName('map-art-background');
+    const nativeGround = [ground.texture.key, ground.width, ground.height, ground.scaleX, ground.scaleY];
     const inside = { level: s.progress.level, flask: s.flask.left, name: s.mindTraining.active?.title };
     for (let i = 0; i < 400 && !s.enemies.length; i++) step(1);
     // 정면에서 막기: 실제 판정을 거쳐 한 번 센다.
@@ -10672,11 +10721,12 @@ test('마음속 수련: 루안에게 배워 도전을 고르고, 막은 만큼 �
     s.openDialogue(s.interactables.find(p => p.id === 'rest-home'));
     const extra = s.storyChoice.extra.visible && s.storyChoice.extra.text;
     s.storyChoice.acceptExtra();
-    return { offered, prompt, inside, counted, blocked: blow?.blocked, hurtFoe, ended, alive, asked, back, record, extra, picks: s.storyChoice.picks.length };
+    return { offered, prompt, inside, nativeGround, counted, blocked: blow?.blocked, hurtFoe, ended, alive, asked, back, record, extra, picks: s.storyChoice.picks.length };
   })()`, 110000);
   assert.equal(result.offered, 3);
   assert.equal(result.prompt, true);
   assert.deepEqual(result.inside, { level: 5, flask: 0, name: '받아내는 칼' });
+  assert.deepEqual(result.nativeGround, ['map-art-mind-ring', 1536, 1024, 1, 1]);
   assert.equal(result.counted, 1);
   assert.deepEqual([result.blocked, result.hurtFoe], [true, false], '칼은 통하지 않는다');
   assert.deepEqual([result.ended, result.alive], [true, true]);

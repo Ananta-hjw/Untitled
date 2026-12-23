@@ -7,7 +7,7 @@ import {
 import { preloadStealthArt } from '../bronzeArt';
 import { mapObstacles } from '../maps';
 import { NPCS } from '../npcs';
-import { PIE_ART, drawPieArt } from '../pieArt';
+import { PIE_ART, preloadPieArt } from '../pieArt';
 import { Sneaker } from '../stealth';
 import { StealthStage } from '../StealthStage';
 import type { MapStage, StageDefinition } from './MapStage';
@@ -16,14 +16,18 @@ import type { MapStage, StageDefinition } from './MapStage';
 export const PIE_KITCHEN: StageDefinition = {
   id: 'pie-kitchen',
   active: quests => quests['watch-report']?.status === 'done' && quests['festival-eve']?.status !== 'done',
-  preload: scene => drawPieArt(scene),
+  preload: scene => preloadPieArt(scene, ['plate', 'pie', 'barrel']),
   create(ctx) {
-    ctx.scene.add.image(PIE_BARREL.x, PIE_BARREL.y + 16, PIE_ART.barrel).setOrigin(0.5, 1).setDisplaySize(104, 114).setDepth(PIE_BARREL.y);
+    const barrel = ctx.scene.add.image(PIE_BARREL.x, PIE_BARREL.y + 16, PIE_ART.barrel).setOrigin(0.5, 1).setDepth(PIE_BARREL.y);
+    barrel.setScale(104 / barrel.width);
     ctx.addObstacles([PIE_BARREL]);
-    const plate = ctx.scene.add.image(PIE_PLATE.x, PIE_PLATE.y, PIE_ART.plate).setDisplaySize(74, 44).setDepth(PIE_PLATE.y + 20);
+    const plate = ctx.scene.add.image(PIE_PLATE.x, PIE_PLATE.y, PIE_ART.plate).setDepth(PIE_PLATE.y + 20);
     return {
       // 접시는 부탁을 받은 뒤에 비고, 그 전과 다 해결한 뒤에는 파이가 식고 있다.
-      sync: quests => plate.setTexture(pumpkinPieStep(quests) === undefined ? PIE_ART.pie : PIE_ART.plate).setDisplaySize(74, 44),
+      sync(quests) {
+        plate.setTexture(pumpkinPieStep(quests) === undefined ? PIE_ART.pie : PIE_ART.plate);
+        plate.setScale(74 / plate.width);
+      },
     };
   },
 };
@@ -77,9 +81,10 @@ export const PIE_CHASE: StageDefinition = {
 export const PIE_BESIDE_RUAN_STAGE: StageDefinition = {
   id: 'pie-beside-ruan',
   active: quests => pieBesideRuan(quests),
-  preload: scene => drawPieArt(scene),
+  preload: scene => preloadPieArt(scene, ['pie']),
   create(ctx) {
-    ctx.scene.add.image(PIE_BESIDE_RUAN.x, PIE_BESIDE_RUAN.y, PIE_ART.pie).setDisplaySize(64, 38).setDepth(PIE_BESIDE_RUAN.y - 12);
+    const pie = ctx.scene.add.image(PIE_BESIDE_RUAN.x, PIE_BESIDE_RUAN.y, PIE_ART.pie).setDepth(PIE_BESIDE_RUAN.y - 12);
+    pie.setScale(64 / pie.width);
     return {};
   },
 };

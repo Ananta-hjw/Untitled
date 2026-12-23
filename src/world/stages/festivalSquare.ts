@@ -6,7 +6,7 @@ import {
   BELL_POLES, FESTIVAL_PLACES, FESTIVAL_WALK_IN, PUMPKIN_PILE, PUMPKIN_PILE_FOOTPRINT, festivalGamesOpen, festivalHostGame, festivalHosts,
 } from '../../story/festivalGames';
 import type { QuestState } from '../../story/quests';
-import { GAME_ART, drawFestivalGameArt } from '../festivalGames/art';
+import { GAME_ART, preloadFestivalGameArt } from '../festivalGames/art';
 import { BellFrame } from '../festivalGames/bellFrame';
 import { NPCS } from '../npcs';
 import type { MapStage, StageDefinition } from './MapStage';
@@ -19,7 +19,7 @@ export const FESTIVAL_SQUARE: StageDefinition<FestivalSquare> = {
   preload(scene) {
     preloadFestival(scene);
     preloadNpcs(scene, festivalHosts(NPCS));
-    drawFestivalGameArt(scene);
+    preloadFestivalGameArt(scene);
   },
   create(ctx) {
     let bells: BellFrame | undefined;

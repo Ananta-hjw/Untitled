@@ -2,7 +2,7 @@
 import { preloadMonsters } from '../../combat/MonsterSprite';
 import { preloadNpcs } from '../../entities/Npc';
 import { FIELD_TRACKERS, OAK_HUNTERS, RICK, forestVoiceStep, rickNpcs } from '../../story/forestVoice';
-import { drawForestTraces } from '../chapterOneArt';
+import { preloadForestTraces } from '../chapterOneArt';
 import type { StageDefinition } from './MapStage';
 
 /** 남쪽 들판과 서쪽 숲길: 흔적 그림, 권속, 다 막아 내면 나무에서 나오는 릭 */
@@ -10,7 +10,7 @@ export const FOREST_VOICE_STAGE: StageDefinition = {
   id: 'forest-voice',
   active: quests => forestVoiceStep(quests) !== undefined,
   preload(scene, _quests, mapId) {
-    drawForestTraces(scene);
+    preloadForestTraces(scene, mapId === 'south-field');
     preloadNpcs(scene, [RICK]);
     preloadMonsters(scene, mapId === 'south-field' ? FIELD_TRACKERS.map(() => ({ key: 'corrosion-tracker' as const })) : OAK_HUNTERS);
   },
