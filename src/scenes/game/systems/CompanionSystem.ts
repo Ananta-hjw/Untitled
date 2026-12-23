@@ -127,7 +127,7 @@ export class CompanionSystem {
   }
 
   /**
-   * 막아서기(브람): 주인공에게 닿으려는 일격(source 쪽에서 오는)을 곁의 동료가 대신 막을 수 있으면, 그 동료를 주인공과 일격 사이로
+   * 막아서기(브람·테온): 주인공에게 닿으려는 일격(source 쪽에서 오는)을 곁의 동료가 대신 막을 수 있으면, 그 동료를 주인공과 일격 사이로
    * 옮겨 세우고 돌려준다. 막아서기 기술이 없거나 쉴 차례이거나 멀면 undefined.
    */
   intercept(now: number, source: { x: number; y: number }): Npc | undefined {
@@ -135,6 +135,7 @@ export class CompanionSystem {
     if (!c || !c.visible || !c.intercept(now, this.host.hero, source)) return undefined;
     const at = interceptSpot(this.host.hero, source);
     if (this.host.walkArea.contains(at.x, at.y) && this.host.canStand(at.x, at.y)) c.placeAt(at.x, at.y);
+    c.showInterceptPose(now);
     return c;
   }
 
@@ -168,6 +169,7 @@ export class CompanionSystem {
       c.revive();
       this.downAt = undefined;
     }
+    if (c.showInterceptPose(time)) return;
     const hero = this.host.hero;
     const fightsBosses = !!this.id && !!COMPANIONS[this.id].fightsBosses;
     const rawFocus = this.focusOn && time < this.focusOn.until && this.focusOn.enemy.character.alive ? this.focusOn.enemy : undefined;

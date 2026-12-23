@@ -50,7 +50,8 @@ export const RICK: NpcDef = {
 export function rickNpcs(state: QuestState, map: MapId | undefined): NpcDef[] {
   // 6장 「불 켜진 밤」에는 수련장과 북쪽 길에 있다.
   const duty = rickOnDuty(state);
-  if (duty) return map === undefined || map === duty.map ? [{ ...RICK, area: duty.map, ...duty.at, facing: duty.facing }] : [];
+  if (duty) return map === undefined || map === duty.map
+    ? [{ ...RICK, area: duty.map, ...duty.at, facing: duty.facing, storyAction: duty.action }] : [];
   const step = forestVoiceStep(state);
   const [home, at, facing] = rickRescued(state) ? ['village', RICK_AT_GATE, 'down'] as const
     : step === 7 ? ['village', RICK_BY_TEON, 'right'] as const

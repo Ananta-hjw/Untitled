@@ -10332,6 +10332,8 @@ test('6장 메인 3: 리네아를 손수레에 태워 우물까지 밀고, 그�
     const nearPanel = s.children.getByName('handcart-near-panel');
     const farPanel = s.children.getByName('handcart-back');
     out.layers = farPanel.depth < linea.depth && nearPanel.depth > linea.depth;
+    const gravel = s.children.getByName('outing-road-gravel');
+    out.gravel = [gravel.list.length, gravel.list.every(p => p.texture.key === gravel.name && gravel.depth < farPanel.depth)];
     out.empty = !person('rosetta') && !person('rick');
     const ask = () => { s.openDialogue(person('linea').spot); flush(); const asked = s.storyChoice.isOpen; s.storyChoice.accept(); return asked; };
     out.asked = ask();
@@ -10359,27 +10361,41 @@ test('6장 메인 3: 리네아를 손수레에 태워 우물까지 밀고, 그�
     out.spot = s.interactables.some(i => i.id === 'story-outing-well');
     out.near = Math.hypot(s.player.x - person('linea').x, s.player.y - person('linea').y) < 220;
     inspect('story-outing-well'); out.after = s.quests['linea-outing'].step;
+    out.gravelCleared = !s.children.getByName('outing-road-gravel');
     clear();
     return out;
   })()`, 100000);
   assert.deepEqual(result, {
-    seat: 'cart-seat', seatArt: 'npc-linea-cart-seat', layers: true, empty: true, asked: true, riding: true, greeters: true,
+    seat: 'cart-seat', seatArt: 'npc-linea-cart-seat', layers: true, gravel: [12, true], empty: true, asked: true, riding: true, greeters: true,
     moved: true, braced: true, settled: true, quit: true, back: true, seatReset: true,
-    jolts: 0, praise: true, over: true, step: 4, gold: 200, spot: true, near: true, after: 5,
+    jolts: 0, praise: true, over: true, step: 4, gold: 200, spot: true, near: true, after: 5, gravelCleared: true,
   });
 });
 
 test('6장 메인 4: 횃불을 켜고 테온과 함께 두 무리를 쫓아내며, 바람에 꺼진 횃불을 다시 켠다', { timeout: 120000 }, async () => {
   await load('village-north&companion=none');
   const result = await evaluate(`(async () => {${CHAPTER_SIX_SETUP}
-    const { TORCHES } = await import('/src/story/litNight.ts');
+    const { NORTH_WALL_TRACE_X, TORCHES } = await import('/src/story/litNight.ts');
     const out = {};
     const beasts = () => s.enemies.filter(e => e.character.alive).map(e => e.kind).sort().join();
     const teons = () => [s.npcs.filter(n => n.def.id === 'teon' && !s.leavingNpcs.has(n)).length, s.companionId ?? '-'].join();
     const torchParts = part => TORCHES.map(p => s.children.list.find(obj => obj.x === p.x && obj.texture?.key === 'night-torch-' + part));
     const litTorches = () => torchParts('flame').map((flame, i) => flame.visible && torchParts('glow')[i].visible);
+    const traces = () => ['wall-claw-marks', 'broken-pot', 'tipped-pot'].map(part =>
+      s.children.list.find(obj => obj.texture?.key === 'night-' + part && obj.visible));
+    await open('village-north', before('linea-outing', 0));
+    out.beforeTraces = traces().some(Boolean);
+    await open('village-north', before('lit-night', 0));
+    out.traces = traces().every(Boolean);
+    out.teonByTraces = Math.abs(person('teon').x - NORTH_WALL_TRACE_X) < 80;
     await open('village-north', before('lit-night', 4));
     out.day = [beasts(), teons()];
+    const rickFrame = () => person('rick').figure.frame.name;
+    const carried = new Set();
+    for (let i = 0; i < 130 && person('rick').walking; i++) { step(); carried.add(rickFrame()); }
+    out.oilWalk = ['rick-oil-step-a', 'rick-oil-mid', 'rick-oil-step-b'].every(frame => carried.has(frame));
+    out.oilIdle = rickFrame();
+    out.oilDelivered = !person('rick').walking && Math.hypot(person('rick').x - TORCHES[1].x, person('rick').y - TORCHES[1].y) < 105;
     out.stands = torchParts('stand').every(stand => stand?.type === 'Image' && stand.visible);
     out.torchLighting = [litTorches()];
     for (const n of [1, 2, 3]) {
@@ -10392,6 +10408,15 @@ test('6장 메인 4: 횃불을 켜고 테온과 함께 두 무리를 쫓아내�
     s.player.invulnerableUntil = Infinity;
     out.night = [beasts(), teons()];
     out.rest = !!s.exitBlockReason(s.map.exits[0]);
+    out.rickWatching = rickFrame();
+    const hero = s.player;
+    s.companion.placeAt(hero.x - 75, hero.y);
+    const guardian = s.companions.intercept(s.now, { x: hero.x + 100, y: hero.y });
+    out.intercept = [guardian === s.companion, guardian?.figure.frame.name];
+    step(8);
+    out.brace = guardian?.figure.frame.name;
+    step(26);
+    out.resumes = guardian?.figure.texture.key !== 'npc-teon-intercept';
     const flame = torchParts('flame')[0], firstFrame = flame.frame.name;
     step(7);
     out.flicker = flame.frame.name !== firstFrame;
@@ -10402,9 +10427,11 @@ test('6장 메인 4: 횃불을 켜고 테온과 함께 두 무리를 쫓아내�
     out.left = beasts();
     chase(); out.blown = [s.quests['lit-night'].step, beasts()];
     out.blownArt = torchParts('flame').map((flame, i) => [flame.visible, torchParts('glow')[i].visible]);
+    out.rickChecksWick = rickFrame();
     inspect('story-north-torch-out'); step(3);
     out.second = [s.quests['lit-night'].step, beasts(), teons()];
     out.relit = litTorches();
+    out.rickBackOnWatch = rickFrame();
     chase(); step(3);
     out.calm = [s.quests['lit-night'].step, beasts(), teons()];
     clear();
@@ -10414,6 +10441,10 @@ test('6장 메인 4: 횃불을 켜고 테온과 함께 두 무리를 쫓아내�
   const L = 'iron-scale-lizard', R = 'rock-shell';
   assert.deepEqual(result, {
     day: ['', '1,-'], torches: 7, ruan: true, night: [wave([L, L, L, L, L]), '0,teon'], rest: true, left: wave([L, L, L]),
+    beforeTraces: false, traces: true, teonByTraces: true,
+    oilWalk: true, oilIdle: 'rick-oil-idle', oilDelivered: true, rickWatching: 'rick-torch-watch',
+    rickChecksWick: 'rick-torch-check', rickBackOnWatch: 'rick-torch-watch',
+    intercept: [true, 'side-step'], brace: 'side-brace', resumes: true,
     stands: true, torchLighting: [[false, false, false], [true, false, false], [true, true, false], [true, true, true]],
     flicker: true, blownArt: [[true, true], [false, false], [true, true]], relit: [true, true, true],
     blown: [9, ''], second: [10, wave([L, L, L, R, R]), '0,teon'], calm: [11, '', '1,-'],

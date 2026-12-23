@@ -18,6 +18,8 @@ import fishingElderIdleUrl from '../assets/chapter2/fishing-elder/sd_idle.webp?u
 import fishingElderIdleData from '../assets/chapter2/fishing-elder/sd_idle.json';
 import fallenUrl from '../assets/characters/soldier/fallen.webp?url';
 import fallenData from '../assets/characters/soldier/fallen-frames.json';
+import teonInterceptUrl from '../assets/characters/teon/intercept.webp?url';
+import teonInterceptData from '../assets/characters/teon/intercept-frames.json';
 
 /** 싸움 한 틱에서 장면이 처리할 일: 근접 일격, 원거리 화살, 회복 */
 export interface NpcCombatActs {
@@ -38,6 +40,9 @@ export interface NpcCombatActs {
 }
 
 const FALLEN_SOLDIER = 'npc-soldier-fallen';
+const TEON_INTERCEPT = 'npc-teon-intercept';
+const INTERCEPT_STEP_MS = 120;
+const INTERCEPT_POSE_MS = 460;
 
 interface WalkFrame {
   name: string; sheet: string; direction: string; pose: number;
@@ -93,6 +98,7 @@ export function preloadNpcs(scene: Phaser.Scene, npcs: readonly NpcDef[], previe
   for (const [id, requested] of bySkin) {
     preloadNpcStoryActions(scene, id, preview, requested);
     if (id === 'soldier' && !scene.textures.exists(FALLEN_SOLDIER)) scene.load.image(FALLEN_SOLDIER, fallenUrl);
+    if (id === 'teon' && !scene.textures.exists(TEON_INTERCEPT)) scene.load.image(TEON_INTERCEPT, teonInterceptUrl);
     if (id === 'fog-innkeeper' && !scene.textures.exists('npc-fog-innkeeper-sleepwalk')) {
       scene.load.image('npc-fog-innkeeper-sleepwalk', innSleepUrl);
     }
@@ -456,13 +462,38 @@ export class Npc extends Phaser.GameObjects.Container {
     if (plan.ward !== undefined && skills.ward) acts.ward?.(plan.ward, skills.ward.lastMs);
   }
 
-  /** 막아서기(브람, entities/npcCombat.ts): 주인공에게 닿으려는 일격을 대신 막는다. 막았으면 true (막는 자세로 돌아선다). */
+  private interceptPose?: { started: number; view: 'side' | 'front' | 'back'; flip: boolean };
+
+  /** 막아서기: 주인공 대신 일격을 받고 공격을 향해 돌아선다. */
   intercept(now: number, hero: { x: number; y: number }, source: { x: number; y: number }): boolean {
     if (!this.fighter || !this.canFight || !this.fighter.intercept(now, this, hero)) return false;
     const dx = source.x - this.x, dy = source.y - this.y, distance = Math.hypot(dx, dy) || 1;
     this.fighter.facingX = dx / distance;
     this.fighter.facingY = dy / distance;
+    if (this.skin === 'teon') {
+      const aimX = source.x - hero.x, aimY = source.y - hero.y;
+      const view = Math.abs(aimX) >= Math.abs(aimY) ? 'side' : aimY < 0 ? 'back' : 'front';
+      this.interceptPose = { started: now, view, flip: view === 'side' && aimX < 0 };
+    }
     this.showCombat('guard');
+    return true;
+  }
+
+  /** 이미 판정된 막아서기를 짧게 보여 주고, 끝나면 평소 이동과 전투 자세로 돌아간다. */
+  showInterceptPose(now: number): boolean {
+    const pose = this.interceptPose;
+    if (!pose) return false;
+    const elapsed = now - pose.started;
+    if (elapsed >= INTERCEPT_POSE_MS || this.fighter?.pose !== 'guard' || !this.scene.textures.exists(TEON_INTERCEPT)) {
+      this.interceptPose = undefined;
+      return false;
+    }
+    const frame = teonInterceptData[pose.view][elapsed < INTERCEPT_STEP_MS ? 0 : 1]!;
+    const texture = this.scene.textures.get(TEON_INTERCEPT);
+    if (!texture.has(frame.name)) texture.add(frame.name, 0, frame.x, frame.y, frame.w, frame.h);
+    this.setFigureTexture(TEON_INTERCEPT, frame.name).setAlpha(1).setY(0).setAngle(0)
+      .setFlipX(pose.flip).setOrigin(pose.flip ? 1 - frame.originX : frame.originX, frame.originY)
+      .setScale(this.def.height / frame.bodyHeight);
     return true;
   }
 

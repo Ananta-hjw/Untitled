@@ -1,0 +1,68 @@
+{
+  "front": [
+    {
+      "name": "front-step",
+      "x": 0,
+      "y": 0,
+      "w": 348,
+      "h": 308,
+      "originX": 0.46034,
+      "originY": 0.98633,
+      "bodyHeight": 283
+    },
+    {
+      "name": "front-brace",
+      "x": 348,
+      "y": 0,
+      "w": 348,
+      "h": 308,
+      "originX": 0.41466,
+      "originY": 0.97656,
+      "bodyHeight": 283
+    }
+  ],
+  "side": [
+    {
+      "name": "side-step",
+      "x": 0,
+      "y": 308,
+      "w": 348,
+      "h": 308,
+      "originX": 0.41466,
+      "originY": 0.98633,
+      "bodyHeight": 283
+    },
+    {
+      "name": "side-brace",
+      "x": 348,
+      "y": 308,
+      "w": 348,
+      "h": 308,
+      "originX": 0.375,
+      "originY": 0.98633,
+      "bodyHeight": 283
+    }
+  ],
+  "back": [
+    {
+      "name": "back-step",
+      "x": 0,
+      "y": 616,
+      "w": 348,
+      "h": 308,
+      "originX": 0.40948,
+      "originY": 0.9668,
+      "bodyHeight": 283
+    },
+    {
+      "name": "back-brace",
+      "x": 348,
+      "y": 616,
+      "w": 348,
+      "h": 308,
+      "originX": 0.35862,
+      "originY": 0.96289,
+      "bodyHeight": 283
+    }
+  ]
+}
