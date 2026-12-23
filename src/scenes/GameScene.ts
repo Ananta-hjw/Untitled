@@ -201,6 +201,7 @@ import { EncounterRunner } from './game/encounters/EncounterRunner';
 import { MAP_ENCOUNTERS } from './game/encounters/registry';
 import { RAID_WAVES_ENCOUNTER, type RaidWaves } from './game/encounters/RaidWaves';
 import { BossFight, type BossFightHost } from './game/encounters/BossFight';
+import { RUAN_DUEL_ENCOUNTER } from './game/encounters/RuanDuel';
 import { MIST_HOLDOUT_ENCOUNTER, type MistHoldoutFight } from './game/encounters/MistHoldoutFight';
 import { SPRING_HOLDOUT_ENCOUNTER, type SpringHoldoutState } from './game/encounters/SpringHoldout';
 import type { StageContext } from './game/GameContext';
@@ -208,6 +209,7 @@ import { MAP_STAGES } from '../world/stages/registry';
 import { GARDEN_SKILLS } from '../world/stages/pondVillage';
 import { ISLAND_STAGE } from '../world/stages/mistIsland';
 import { FERRY_NIGHT } from '../world/stages/ferryVillage';
+import { LINEA_OUTING_STAGE } from '../world/stages/lineaOuting';
 import { FESTIVAL_SQUARE } from '../world/stages/festivalSquare';
 import { BLIZZARD_STAGE } from '../world/stages/blizzardPass';
 import {
@@ -1773,6 +1775,13 @@ export class GameScene extends Phaser.Scene {
       drawShade: () => this.drawChapterShade(this.scale.gameSize.width),
       festivalOver: raiders => this.festivalOver(raiders),
       gameTools: this.festivalGameTools(),
+      cartTools: {
+        get cart() { return scene.stages.get(LINEA_OUTING_STAGE)?.cart; },
+        strideHero: (x, y, speed, stepMs) => this.strideInMiniGame(x, y, speed, stepMs),
+        jolt: () => { this.combatAudio.playShellBlock(); this.cameras.main.shake(140, 0.004); },
+        greet: () => this.combatAudio.playOrbAbsorb(false),
+        inspected: spot => this.questEvent({ type: 'inspect', spot, map: this.mapId }),
+      },
     };
   }
 
@@ -1798,11 +1807,17 @@ export class GameScene extends Phaser.Scene {
 
   /** 게임 시계가 멈춘 놀이에서 시온을 걷게 한다 (전투 입력 없이 걸음과 그림만). */
   private walkInMiniGame(move: { readonly x: number; readonly y: number }, speed: number, stepMs: number): void {
-    const { player } = this, dt = stepMs / 1000, fromX = player.x, fromY = player.y;
-    const next = this.walkArea.move(fromX, fromY, move.x * speed * dt, move.y * speed * VERTICAL_SPEED_RATIO * dt, this.scratch);
-    player.placeAt(next.x, next.y);
-    const rate = locomotionRate(player.x - fromX, player.y - fromY, dt, speed);
-    player.setMotion(rate > 0, move.x, rate * speed / HERO_WALK_NATURAL_SPEED);
+    const dt = stepMs / 1000;
+    const next = this.walkArea.move(this.player.x, this.player.y, move.x * speed * dt, move.y * speed * VERTICAL_SPEED_RATIO * dt, this.scratch);
+    this.strideInMiniGame(next.x, next.y, speed, stepMs);
+  }
+
+  /** 놀이가 정한 자리로 시온을 한 걸음 옮기고, 옮긴 만큼 걷는 그림을 넘긴다. */
+  private strideInMiniGame(x: number, y: number, speed: number, stepMs: number): void {
+    const { player } = this, fromX = player.x, fromY = player.y;
+    player.placeAt(x, y);
+    const rate = locomotionRate(player.x - fromX, player.y - fromY, stepMs / 1000, speed);
+    player.setMotion(rate > 0, player.x - fromX, rate * speed / HERO_WALK_NATURAL_SPEED);
     if (!(player.sprite instanceof HeroSprite)) return;
     player.sprite.setLocomotion(rate > 0 ? 'run' : 'idle', rate, false, false);
     player.sprite.setMovement(player.x - fromX, player.y - fromY);
@@ -2135,9 +2150,14 @@ export class GameScene extends Phaser.Scene {
       startKite: () => this.cutscenes.kite(),
       festivalBest: id => this.cutscenes.festivalGames.best(id),
       startFestivalGame: id => this.cutscenes.festivalGames.start(id),
+      startCartRide: () => this.cutscenes.cartRide.start(),
       startBramRematch: () => {
         const record = parseBramDuel(this.storage?.getItem(BRAM_DUEL_SAVE_KEY) ?? null);
         try { this.storage?.setItem(BRAM_DUEL_SAVE_KEY, serializeBramDuel(requestRematch(record))); } catch { /* 저장소가 막히면 겨루지 못한다 */ }
+      },
+      startRuanDuel: () => {
+        const ruan = this.npcById('ruan');
+        if (ruan) this.encounters.get(RUAN_DUEL_ENCOUNTER)?.request(ruan.def);
       },
       settleRenDebt: () => {
         try { this.storage?.setItem(REN_DEBT_KEY, 'paid'); } catch { /* 저장소가 막히면 기록 없이(다음에 또 묻는다) */ }
@@ -3532,7 +3552,7 @@ export class GameScene extends Phaser.Scene {
     const c = enemy.character;
     if (!(c.sprite instanceof MonsterSprite)) return false;
     // 하겔처럼 싸움이 몸을 움직이는 적은 그 싸움이 정한다 (encounters/HagelTrial.ts).
-    const scripted = enemy.scriptedContact(this.player.x, this.player.y);
+    const scripted = enemy.scriptedContact(this.player.x, this.player.y, counter);
     if (scripted) {
       if (scripted.popup) {
         this.combatAudio.playShellBlock();
@@ -6558,7 +6578,14 @@ export class GameScene extends Phaser.Scene {
       this.setCompanion(want);
       if (at && this.companion && this.walkArea.contains(at.x, at.y)) this.companion.placeAt(at.x, at.y);
     } else if (!want && this.companions.guest) {
+      const left = this.companionId, from = this.companion && { x: this.companion.x, y: this.companion.y };
       this.setCompanion(undefined);
+      // 싸움을 마치고 그 자리에 남는 사람(6장의 테온)은 싸우던 곳에서 제자리로 걸어간다. 정해진 몸짓이 있으면 바로 그 자리에 있다.
+      const standing = left && this.npcById(left);
+      if (standing && from && !standing.currentStoryAction && this.walkArea.contains(from.x, from.y)) {
+        standing.placeAt(from.x, from.y);
+        standing.walkTo([{ x: standing.def.x, y: standing.def.y }]);
+      }
     }
   }
 
@@ -6647,8 +6674,10 @@ export class GameScene extends Phaser.Scene {
 
   /** "보스 등장" 경고와 함께: 결계 자리를 고르고 고리를 번지게 하며, 싸우던 병사들은 물러난다. */
   private openArena(fixed?: Arena): void {
-    const away = this.npcs.filter((npc) => npc.isFighter && npc.canFight);
-    const arena = this.arenas.open(fixed, this.now, away);
+    // 싸우던 병사는 모두, 평소에는 고리 안에 서 있는 병사만 물러난다(감춰 둔 사람은 그대로).
+    const arena = this.arenas.open(fixed, this.now, (ring) => this.npcs.filter((npc) =>
+      npc.isFighter && (npc.canFight || (npc.visible && insideArena(ring, npc.x, npc.y)))));
+    const away = [...this.awayNpcs];
     // 이 맵에 잔광이 남아 있으면 결계의 정중앙으로 옮긴다: 싸우면서 가운데로 들어가 되찾는다(story/afterglow.ts).
     if (this.afterglow.here()) this.afterglow.moveTo(arenaCenterSpot(arena, this.arenas.baseContains), this.now);
     const spots = new Set(away.map((npc) => npc.spot));

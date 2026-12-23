@@ -57,8 +57,10 @@ export type QuestId = 'ruan-training' | 'ruan-dodge' | 'ruan-parry' | 'ruan-fiel
   | 'lily-gate' | 'clouded-spring' | 'white-spring-promise'
   // 5장 서브 (story/chapterFiveSides.ts)
   | 'white-flower-letters' | 'abbess-herb-garden'
-  // 6장 메인 1·2 (docs/story-part2.md 제6장, story/chapterSix.ts)
-  | 'return-square' | 'lantern-box';
+  // 6장 메인 1·2·3·4 (docs/story-part2.md 제6장, story/chapterSix.ts, story/lineaOuting.ts, story/litNight.ts)
+  | 'return-square' | 'lantern-box' | 'linea-outing' | 'lit-night'
+  // 6장 서브 (story/returnedSword.ts)
+  | 'returned-sword';
 
 /** 게임에서 일어나서 퀘스트 목표를 채우는 일 */
 export type QuestEvent =
@@ -80,7 +82,9 @@ export type QuestEncounter = 'village-raid' | 'swamp-maw' | 'mist-holdout' | 'un
   // 4장 메인 3: 하겔의 시험 (서리 수레 버티기, 쓰러뜨리지 않는다)
   | 'hagel-trial'
   // 5장 메인 2: 샘의 근원의 거듭 피어나는 수련 어미
-  | 'lotus-mother';
+  | 'lotus-mother'
+  // 6장 서브: 루안과의 친선 대련 (이기면 센다. 쓰러뜨리지 않는다)
+  | 'ruan-duel';
 
 /** 살펴보기 지점 (story/chapterOne.ts의 SPOTS) */
 export type InspectSpot =
@@ -126,7 +130,11 @@ export type InspectSpot =
   // 5장 메인 1·2·3 (story/chapterFive.ts)
   | 'fork-signpost' | 'hospice-healing' | 'clouded-basin' | 'spring-root-1' | 'spring-root-2' | 'spring-root-3' | 'corner-bed'
   // 6장 메인 1·2 (story/chapterSix.ts)
-  | 'west-gate-road' | 'rowen-hill' | 'first-well' | 'lantern-box';
+  | 'west-gate-road' | 'rowen-hill' | 'first-well' | 'lantern-box'
+  // 6장 메인 3 (story/lineaOuting.ts): linea-ride는 살펴보는 자리가 아니라 손수레를 우물까지 밀면 센다
+  | 'linea-ride' | 'outing-well'
+  // 6장 메인 4 (story/litNight.ts)
+  | 'north-torch-1' | 'north-torch-2' | 'north-torch-3' | 'north-torch-out';
 
 export interface QuestObjective {
   /** 추적 표시에 나오는 글 (예: "남쪽 들판의 슬라임") */
@@ -2291,7 +2299,7 @@ export const QUESTS: QuestDef[] = [
   },
   {
     // 6장 메인 2. 돌아온 이튿날 아침(다시 밟는 광장의 완료 장면이 데려온다). 싸움 없이 로웬 안에서만 이어진다. 작은 단락 셋:
-    // 떨리는 손(리네아와 재회, 이상한 빛) · 등불 상자(첫 우물, 시아의 쪽지 = 중간 보상) · 오래된 글자(헤르만, 베르넬의 서신 사본). 끝나면 6장 끝 카드.
+    // 떨리는 손(리네아와 재회, 이상한 빛) · 등불 상자(첫 우물, 시아의 쪽지 = 중간 보상) · 오래된 글자(헤르만, 베르넬의 서신 사본). 끝나면 이튿날 아침으로 이어진다.
     id: 'lantern-box', title: '등불 상자와 첫 빛', giver: 'serena', main: true, requires: 'return-square', completeOnTarget: true, turnIn: 'vernel',
     objective: { label: '시온의 집의 세레나와 이야기하기', need: 1, event: 'talk', npc: 'serena' },
     sections: [
@@ -2314,7 +2322,7 @@ export const QUESTS: QuestDef[] = [
         hero('손을 잡았는데, 이상한 빛이 잠깐 스쳤어요. 제가 뭘 한 건지는 모르겠어요.'),
         line('eila', '에일라', '…기분 탓만은 아닌 것 같구나. 하지만 이걸로 나은 건 아니야. 서둘러 하얀 샘으로 가야 해.'),
         hero('오늘이라도 떠날 수 있어요.'),
-        line('eila', '에일라', '지금 고개를 넘으면 리네아가 못 버텨. 며칠은 기운을 차려야 해. 페른도 사흘 뒤에나 돌아오고.'),
+        line('eila', '에일라', '지금 고개를 넘으면 리네아가 못 버텨. 며칠은 기운을 차려야 해. 페른도 닷새쯤 뒤에나 돌아오고.'),
         line('eila', '에일라', '그동안 짐을 챙기자. 너도 조금은 쉬고.'),
       ] },
       { label: '시온의 집 뒤 오래된 첫 우물 살펴보기', need: 1, event: 'inspect', spot: 'first-well', map: 'village-north' },
@@ -2341,13 +2349,194 @@ export const QUESTS: QuestDef[] = [
       ],
     },
     done: [
-      line('vernel', '베르넬', '왔구나! 약속 지켰어. 북쪽 유적 길, 드디어 뚫었어.'),
+      line('vernel', '베르넬', '왔구나! 북쪽 유적 길, 거의 다 뚫었어. 입구를 막은 돌무더기 하나만 남았어.'),
       { ...line('vernel', '베르넬', '이건 서신 사본이야. 한 글자도 못 읽었지만, 모양은 똑같이 옮겼어.'), illustration: 'ancient-letter-copy' },
       { ...hero('이 표식, 유적 입구에도 있다고 하셨죠.'), illustration: 'ancient-letter-copy' },
-      line('vernel', '베르넬', '응. 입구 석비랑 맞춰 보고 싶어. 근데 안쪽에서 가끔 돌 긁는 소리가 나거든. 나 혼자는 좀….'),
-      hero('페른 아저씨가 오려면 사흘 남았어요. 내일 아침에 같이 가요.'),
-      line('vernel', '베르넬', '좋아. 그럼 내일, 마을 북쪽 끝에서 보자.'),
+      line('vernel', '베르넬', '응. 입구 석비랑 맞춰 보고 싶어. 이틀만 더 줘. 근데 그 돌무더기 안쪽에서 가끔 돌 긁는 소리가 나거든. 나 혼자는 좀….'),
+      hero('페른 아저씨가 오려면 아직 며칠 남았어요. 다 치우면 같이 가요.'),
+      line('vernel', '베르넬', '좋아. 뚫리면 제일 먼저 알려 줄게. 그동안 리네아 곁에 있어 줘.'),
     ],
+  },
+  {
+    // 6장 메인 3 (story/lineaOuting.ts). 등불 상자를 연 이튿날. 싸움 없이 로웬 안에서만 이어진다. 작은 단락 셋:
+    // 창밖의 맑음(리네아의 부탁, 에일라의 허락, 도란의 손수레) · 마을 한 바퀴(손수레 밀기 = 중간 보상, 첫 우물) · 바람 조금(해 질 녘의 리네아).
+    id: 'linea-outing', title: '바람 쐬는 날', giver: 'linea', main: true, requires: 'lantern-box', completeOnTarget: true, turnIn: 'linea',
+    objective: { label: '리네아의 집의 리네아와 이야기하기', need: 1, event: 'talk', npc: 'linea' },
+    sections: [
+      { title: '창밖의 맑음', steps: 3 },
+      { title: '마을 한 바퀴', steps: 2 },
+      { title: '바람 조금', steps: 1 },
+    ],
+    steps: [
+      { label: '리네아의 집의 리네아와 이야기하기', need: 1, event: 'talk', npc: 'linea', lines: [
+        narrate('리네아의 집', '리네아가 창틀에 턱을 괴고 바깥을 보고 있다. 일지의 날씨 칸에는 「맑음」이 세 번이나 적혀 있다.'),
+        line('linea', '리네아', '맑음, 맑음, 맑음. …창문으로만 보니까 다 똑같은 맑음이야.'),
+        line('linea', '리네아', '시온. 나 밖에 나가고 싶어. 멀리 말고, 우물까지만.'),
+        hero('에일라 선생님께 여쭤볼게.'),
+        line('linea', '리네아', '안 된다고 하시면 「잠깐만요」라고 해. 거기에 약하셔.'),
+      ] },
+      { label: '치유소의 에일라에게 허락받기', need: 1, event: 'talk', npc: 'eila', lines: [
+        line('eila', '에일라', '바깥에? 안 돼. 아직 문 앞까지밖에 못 걷는 아이야.'),
+        hero('…잠깐만요.'),
+        line('eila', '에일라', '그 「잠깐만요」, 리네아가 시켰지?'),
+        hero('…네.'),
+        line('eila', '에일라', '후후. …그래, 볕도 약이지. 대신 걷게 하지는 마. 수레에 태워서 아주 천천히.'),
+        line('eila', '에일라', '마을 한 바퀴만 돌고, 우물에서 쉬고, 해 지기 전에 돌아오는 거야. 하얀 샘까지 가려면 흔들리는 데 익숙해질 필요도 있으니까.'),
+      ] },
+      { label: '대장간의 도란에게 손수레 빌리기', need: 1, event: 'talk', npc: 'doran', lines: [
+        hero('도란 아저씨, 손수레 하나 빌릴 수 있을까요? 리네아를 태우려고요.'),
+        line('doran', '도란', '석탄 나르던 거밖에 없는데. …한 시간만 줘라.'),
+        narrate('대장간', '도란은 수레를 물로 씻어 내고, 바퀴에 가죽을 두 겹 감고, 바닥에 담요를 깐다.'),
+        line('doran', '도란', '수레는 미는 놈 성질대로 간다. 자갈길에서는 살살 밀어라. 엉덩이로 다 전해지니까.'),
+        hero('고맙습니다, 아저씨.'),
+      ] },
+      // 수레에 앉은 리네아에게 말을 걸어 손수레 밀기(놀이)를 마치면 센다.
+      { label: '리네아를 태우고 첫 우물까지 손수레 밀기', need: 1, event: 'inspect', spot: 'linea-ride', map: 'village-north', npc: 'linea', reward: { xp: 1200, gold: 200 } },
+      { label: '첫 우물가에서 리네아와 쉬기', need: 1, event: 'inspect', spot: 'outing-well', map: 'village-north' },
+      { label: '리네아의 집의 리네아와 이야기하기', need: 1, event: 'talk', npc: 'linea' },
+    ],
+    rewardXp: 2600, rewardGold: 380,
+    offer: [narrate('시온의 집', '창밖이 눈부시게 맑다. 리네아의 집 창문도 활짝 열려 있다.')],
+    reminder: [line('linea', '리네아', '선생님이 안 된다고 하시면 「잠깐만요」라고 해. 거기에 약하시거든.')],
+    // 단계: 0 리네아 · 1 에일라 · 2 도란 · 3 손수레 밀기 · 4 첫 우물 · 5 리네아
+    remindersByStep: {
+      linea: [
+        { steps: [2, 2], lines: [line('linea', '리네아', '허락받았어? 진짜? 나 담요 두 장 꺼내 놨어. 일지도 가져갈 거야.')] },
+        { steps: [3, 3], lines: [line('linea', '리네아', '담요도 덮었고, 일지도 챙겼고. 시온, 살살 밀어야 돼?')] },
+        { steps: [4, 4], lines: [line('linea', '리네아', '우물물에 손 한 번만 담가 보고 싶어.')] },
+      ],
+    },
+    done: [
+      narrate('리네아의 집', '리네아가 침대에 기대앉아 일지를 편다. 오늘의 날씨 칸에 「맑음, 바람 조금」이라고 적는다.'),
+      line('linea', '리네아', '오늘 우물까지 갔다 왔어. 이렇게 적으니까 되게 대단한 일 같다.'),
+      line('serena', '세레나', '대단한 일이지. 국도 한 그릇 다 비웠잖니.'),
+      line('linea', '리네아', '시온. 하얀 샘은 우물보다 훨씬 멀지?'),
+      hero('응. 훨씬 멀어.'),
+      line('linea', '리네아', '그럼 오늘은 연습한 거네. …잘했지, 나?'),
+      hero('응. 제일 잘했어.'),
+    ],
+  },
+  {
+    // 6장 메인 4 (story/litNight.ts). 바람 쐰 이튿날. 베르넬이 돌무더기를 치우자 거기 살던 짐승들이 담을 넘어온다. 보스는 없다. 작은 단락 다섯:
+    // 담장의 발톱 자국 · 세 번째 베기(루안의 병사들) · 횃불 셋 · 불 켜진 밤(중간 보상, 짐승 두 무리) · 열린 입구. 끝나면 6장 끝 카드.
+    id: 'lit-night', title: '불 켜진 밤', giver: 'teon', main: true, requires: 'linea-outing', completeOnTarget: true, turnIn: 'vernel',
+    objective: { label: '마을 북쪽의 테온과 이야기하기', need: 1, event: 'talk', npc: 'teon', map: 'village-north' },
+    sections: [
+      { title: '담장의 발톱 자국', steps: 2 },
+      { title: '세 번째 베기', steps: 2 },
+      { title: '횃불 셋', steps: 4 },
+      { title: '불 켜진 밤', steps: 4 },
+      { title: '열린 입구', steps: 1 },
+    ],
+    steps: [
+      { label: '마을 북쪽의 테온과 이야기하기', need: 1, event: 'talk', npc: 'teon', map: 'village-north', lines: [
+        line('teon', '테온', '시온, 이거 봐. 담장에 발톱 자국이야. 어젯밤에 짐승이 넘어왔어.'),
+        hero('권속이야?'),
+        line('teon', '테온', '아니, 진짜 짐승이야. 쇠비늘 도마뱀이랑, 등에 바위를 진 커다란 녀석. 화분만 엎고 갔는데, 다들 그날 밤인 줄 알고 잠을 못 잤어.'),
+        hero('숲에 살던 것들이 왜 마을까지….'),
+        line('teon', '테온', '북쪽 산에서 내려온 것 같아. 거기서 요즘 돌 치우는 사람이 하나 있잖아. 광장에 가서 물어봐 줄래?'),
+      ] },
+      { label: '광장의 베르넬에게 물어보기', need: 1, event: 'talk', npc: 'vernel', lines: [
+        line('vernel', '베르넬', '…내 탓이야. 마지막 돌무더기, 거기가 그 녀석들 둥지였어. 돌 긁는 소리가 그거였던 거야.'),
+        hero('다시 막을 수는 없어요?'),
+        line('vernel', '베르넬', '막으면 마을 쪽에 갇혀. 산 너머에 굴이 더 있으니까, 길만 열어 두면 제 발로 돌아갈 거야. 하룻밤만 못 내려오게 하면 돼.'),
+        line('vernel', '베르넬', '그 녀석들, 불을 싫어해. 북쪽 길에 횃불을 밤새 켜 두자. …루안 영감님한테는 네가 말해 줘. 나는 혼날 것 같아.'),
+      ] },
+      { label: '수련장의 루안과 이야기하기', need: 1, event: 'talk', npc: 'ruan', lines: [
+        line('ruan', '루안', '들었다. 불을 켜고 지키자는 거지. 좋은 생각이다.'),
+        line('ruan', '루안', '그날 밤에는 다들 도망칠 곳부터 찾았다. 이번에는 설 자리부터 정하자.'),
+        line('ruan', '루안', '마침 병사들에게 세 번째 베기를 가르치던 참이다. 네가 한 번 보여 줘라. 늙은이 말보다 네 칼이 빠르다.'),
+        hero('제가요?'),
+        line('ruan', '루안', '첫 수련 때 네가 몇 번 만에 했는지 말해 줄까?'),
+        hero('…보여 줄게요.'),
+      ] },
+      { label: '병사들 앞에서 세 번째 베기 보여 주기', need: 3, event: 'finisher' },
+      { label: '마을 북쪽 우물가의 횃불 켜기', need: 1, event: 'inspect', spot: 'north-torch-1', map: 'village-north' },
+      { label: '참나무 곁의 횃불 켜기', need: 1, event: 'inspect', spot: 'north-torch-2', map: 'village-north' },
+      { label: '치유소 옆의 횃불 켜기', need: 1, event: 'inspect', spot: 'north-torch-3', map: 'village-north' },
+      { label: '마을 북쪽의 테온과 밤을 맞기', need: 1, event: 'talk', npc: 'teon', map: 'village-north', reward: { xp: 1800, gold: 300 }, lines: [
+        line('teon', '테온', '횃불 셋, 잘 보인다. 다른 애들은 남문이랑 광장 길목을 지켜. 북쪽은 우리 둘이야.'),
+        line('ruan', '루안', '나는 광장 길목에 서 있으마. 다리가 이래도 한 놈은 막는다.'),
+        hero('여기서 다 막을게요.'),
+        line('teon', '테온', '…그날은 네가 혼자 막았잖아. 오늘은 옆에 내가 있어.'),
+      ] },
+      { label: '담을 넘어온 짐승 쫓아내기', need: 5, event: 'kill', map: 'village-north' },
+      { label: '참나무 곁의 꺼진 횃불 다시 켜기', need: 1, event: 'inspect', spot: 'north-torch-out', map: 'village-north' },
+      { label: '더 내려온 짐승 쫓아내기', need: 5, event: 'kill', map: 'village-north' },
+      { label: '테온과 이야기하기', need: 1, event: 'talk', npc: 'teon', map: 'village-north', lines: [
+        narrate('마을 북쪽', '담장 너머의 발소리가 산 쪽으로 멀어진다. 횃불 셋이 그대로 타고 있다.'),
+        line('teon', '테온', '…갔다. 시온, 갔어! 한 집도 안 다쳤어!'),
+        hero('다 같이 막았네.'),
+        line('teon', '테온', '이제 우리끼리도 막을 수 있어. 진짜로. 그러니까 마을 걱정은 말고, 리네아 데리고 다녀와.'),
+        hero('…응. 고마워, 테온.'),
+        line('teon', '테온', '횃불은 앞으로 매일 밤 켜 두자. 불이 켜져 있으면, 밤길에 돌아오는 사람도 길을 안 잃을 테니까.'),
+        narrate('마을 북쪽', '날이 밝을 때까지 불은 꺼지지 않았다.'),
+      ] },
+      { label: '마을 북쪽의 베르넬과 이야기하기', need: 1, event: 'talk', npc: 'vernel', map: 'village-north' },
+    ],
+    rewardXp: 3600, rewardGold: 500,
+    offer: [narrate('시온의 집', '아침부터 바깥이 소란하다. 마을 북쪽에서 테온이 병사들을 부르는 소리가 들린다.')],
+    reminder: [line('teon', '테온', '짐승들이 또 내려오기 전에 준비하자.')],
+    // 단계: 0 테온 · 1 베르넬 · 2 루안 · 3 세 번째 베기 · 4~6 횃불 · 7 테온 · 8 첫 무리 · 9 꺼진 횃불 · 10 둘째 무리 · 11 테온 · 12 베르넬
+    remindersByStep: {
+      teon: [
+        { steps: [1, 1], lines: [line('teon', '테온', '베르넬은 광장에 있을 거야. 어제도 흙투성이로 돌아오더라.')] },
+        { steps: [2, 3], lines: [line('teon', '테온', '나는 담장 낮은 데를 살펴보고 있을게. 루안 어르신께는 네가 말해 줘.')] },
+        { steps: [4, 6], lines: [line('teon', '테온', '횃불대는 세워 뒀어. 우물가, 참나무 곁, 치유소 옆. 불만 붙이면 돼.')] },
+      ],
+      ruan: [
+        { steps: [3, 3], lines: [line('ruan', '루안', '세 번 이어 베어라. 셋째에 몸을 다 싣는 거다. 이 녀석들이 보고 있다.')] },
+        { steps: [4, 7], lines: [line('ruan', '루안', '잘 봤다. 저 녀석들 눈빛이 달라졌더구나. 해가 지기 전에 횃불부터 켜 두어라.')] },
+      ],
+      vernel: [
+        { steps: [2, 7], lines: [line('vernel', '베르넬', '나는 산길 쪽 돌을 마저 치울게. 녀석들이 돌아갈 길은 넓을수록 좋으니까.')] },
+      ],
+    },
+    done: [
+      line('vernel', '베르넬', '봤어? 녀석들, 새벽에 전부 산 너머 굴로 돌아갔어. 둥지를 헐어서 미안하다고 했는데, 알아들었을까.'),
+      line('vernel', '베르넬', '그리고 시온. 돌무더기가 있던 자리 뒤에… 입구가 있어. 석비도, 표식도 그대로야.'),
+      hero('드디어 열렸네요.'),
+      line('vernel', '베르넬', '오늘은 자. 눈이 반쯤 감겼어. 내일 아침, 마을 북쪽 끝에서 보자. 등불이랑 먹을 거 챙겨 갈게.'),
+      hero('…이틀 뒤면 페른 아저씨가 와요. 그 전에 다녀와요.'),
+    ],
+  },
+  {
+    // 6장 서브 (story/returnedSword.ts): 도란의 수련검 · 루안과 1:1 친선 대련(이기면 넘어간다, 지면 몇 번이고 다시) · 스승의 손목끈
+    id: 'returned-sword', title: '돌아온 제자의 검', giver: 'ruan', requires: 'return-square', completeOnTarget: true, turnIn: 'ruan',
+    objective: { label: '대장간의 도란에게 수련검 받기', need: 1, event: 'talk', npc: 'doran' },
+    steps: [
+      { label: '대장간의 도란에게 수련검 받기', need: 1, event: 'talk', npc: 'doran', lines: [
+        hero('도란 아저씨, 스승님이 날 없는 칼 두 자루를 맡겨 두셨대요.'),
+        line('doran', '도란', '드디어 찾으러 왔냐. 영감이 한 달 전부터 닦아 두라고 성화였다.'),
+        line('doran', '도란', '매일 새벽 텅 빈 수련장에서 혼자 칼을 휘두르더라. 그 다리로. 누굴 기다리는 건지 뻔하지.'),
+        hero('…저를요?'),
+        line('doran', '도란', '자, 가져가라. 날은 없어도 쇠다. 봐주면 화낼 거다, 그 영감은.'),
+      ] },
+      { label: '수련장의 루안과 겨루기', need: 1, event: 'kill', map: 'village', encounter: 'ruan-duel' },
+      { label: '루안과 이야기하기', need: 1, event: 'talk', npc: 'ruan', map: 'village', lines: [
+        ruan('숨은 골랐냐.'),
+        hero('네. 스승님, 다리는 괜찮으세요?'),
+        ruan('괜찮다. 오늘은 한 번도 안 아팠다. 이상한 일이지.'),
+        ruan('그런데 그 발놀림은 내가 가르친 게 아니구나. 누구한테 배웠냐.'),
+        hero('북쪽 고갯길에서 만난 용병한테요. 피난민 행렬을 지키던 분이에요.'),
+        ruan('…용병이라.'),
+        narrate('로웬 수련장', '루안은 잠시 먼 산을 보다가, 손목에 감고 있던 낡은 가죽끈을 푼다.'),
+        ruan('좋은 사람한테 배웠구나. 손 이리 내라.'),
+        ruan('내가 네 나이 때부터 매던 거다. 칼을 놓치고 싶을 만큼 지친 날에, 이게 손에 칼을 붙여 주더라.'),
+        hero('이걸 제가 받아도 돼요?'),
+        ruan('제자가 스승을 넘으면 주는 물건이다. 오늘 줄 수 있어서 다행이구나.'),
+      ] },
+    ],
+    offer: [
+      ruan('시온. 네가 돌아오면 하고 싶은 게 하나 있었다.'),
+      hero('뭔데요?'),
+      ruan('대련이다. 목검 말고, 날 없는 쇠칼로. 이 다리로 얼마나 버틸지 나도 궁금하구나.'),
+      ruan('도란한테 수련검 두 자루를 맡겨 뒀다. 생각 있으면 가져오너라. 급할 건 없다.'),
+    ],
+    reminder: [ruan('수련검은 도란한테 있다. 급할 건 없다.')],
+    remindersByNpc: { ruan: [ruan('날 없는 칼이라고 얕보지 마라. 맞으면 아프다.')] },
+    done: [narrate('로웬 수련장', '손목에 감은 가죽끈은 오래 써서 부드럽고, 매듭은 놀랄 만큼 단단하다.')],
+    rewardXp: 1200, rewardGold: 300, rewardGear: ['mentor-wrist-cord'],
   },
   // ---------------------------------------------------------------- 3장 서브 1·2 (docs/story-chapter3.md "서브 퀘스트 (2개)", story/chapterThreeSides.ts)
   {

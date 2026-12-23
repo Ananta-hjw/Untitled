@@ -26,6 +26,7 @@ import { FestivalStage } from '../../FestivalStage';
 import { NightBellStage } from '../../NightBellStage';
 import { OpeningDirector } from '../../OpeningDirector';
 import type { MorningCaption } from './Transitions';
+import { CartRide, type CartRideTools } from './CartRide';
 import { FestivalGames, type FestivalGameTools } from './FestivalGames';
 import { hideScreenUi, restoreScreenUi, type Hideable } from './screenUi';
 
@@ -78,6 +79,8 @@ export interface CutsceneHost {
   festivalOver(raiders: readonly Enemy[]): void;
   /** 축제 전야의 놀이가 더 빌리는 일 */
   readonly gameTools: FestivalGameTools;
+  /** 6장 손수레 밀기가 더 빌리는 일 */
+  readonly cartTools: CartRideTools;
 }
 
 /** 짧은 연출에서 시온이 걷는 빠르기 (쓰지는 않지만 대본 실행기가 받는다) */
@@ -103,14 +106,17 @@ export class Cutscenes {
 
   /** 1장 축제 전야의 놀이 */
   readonly festivalGames: FestivalGames;
+  /** 6장 「바람 쐬는 날」의 손수레 밀기 */
+  readonly cartRide: CartRide;
 
   constructor(host: CutsceneHost) {
     this.host = host;
     this.festivalGames = new FestivalGames(host, host.gameTools);
+    this.cartRide = new CartRide(host, host.cartTools);
   }
 
-  /** 지금 게임을 멈추고 하는 놀이 (연 날리기, 축제 놀이) */
-  get miniGame(): MiniGame | undefined { return this.kiteStage ?? this.festivalGames.stage; }
+  /** 지금 게임을 멈추고 하는 놀이 (연 날리기, 축제 놀이, 손수레 밀기) */
+  get miniGame(): MiniGame | undefined { return this.kiteStage ?? this.festivalGames.stage ?? this.cartRide.stage; }
 
   /** 게임 시계로 대본과 연출 그림을 한 걸음 돌린다. */
   update(time: number): void {

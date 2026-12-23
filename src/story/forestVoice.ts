@@ -4,6 +4,7 @@ import type { Interactable } from '../world/interactables.ts';
 import type { MapId, Point } from '../world/maps.ts';
 import type { NpcDef } from '../world/npcs.ts';
 import { HERO_NAME, type DialogueLine } from './dialogues.ts';
+import { litNightDialogue, rickOnDuty } from './litNight.ts';
 import type { QuestId, QuestState } from './quests.ts';
 
 /**
@@ -47,6 +48,9 @@ export const RICK: NpcDef = {
 
 /** 이 맵에 서 있는 릭. map이 없으면 어디에 있든. */
 export function rickNpcs(state: QuestState, map: MapId | undefined): NpcDef[] {
+  // 6장 「불 켜진 밤」에는 수련장과 북쪽 길에 있다.
+  const duty = rickOnDuty(state);
+  if (duty) return map === undefined || map === duty.map ? [{ ...RICK, area: duty.map, ...duty.at, facing: duty.facing }] : [];
   const step = forestVoiceStep(state);
   const [home, at, facing] = rickRescued(state) ? ['village', RICK_AT_GATE, 'down'] as const
     : step === 7 ? ['village', RICK_BY_TEON, 'right'] as const
@@ -70,7 +74,7 @@ export const rick = (text: string): DialogueLine => say('릭', 'soldier', text);
 
 /** 릭의 평소 대사. homecoming은 6장, 돌아온 로웬 */
 export function rickDialogue(state: QuestState, homecoming: boolean): DialogueLine[] {
-  if (homecoming) return [rick('시온 씨! 돌아오셨군요. 저 이제 문 앞에서 안 도망쳐요. …아, 그날도 도망친 건 아니었지만요.')];
+  if (homecoming) return litNightDialogue('rick', state) ?? [rick('시온 씨! 돌아오셨군요. 저 이제 문 앞에서 안 도망쳐요. …아, 그날도 도망친 건 아니었지만요.')];
   return forestVoiceStep(state) === 7
     ? [rick('대장님… 화나셨을까요? 창도 부러뜨렸는데.')]
     : [rick('다친 데는 없어요. 다리가 아직 후들거리긴 하는데… 문 앞에 서 있으면 조금 나아요.')];

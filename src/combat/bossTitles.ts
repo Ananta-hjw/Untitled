@@ -36,6 +36,8 @@ export const BOSS_TITLES: Readonly<Record<BossTitleId, BossTitle>> = {
   },
   // 4장: 오해의 결투. 쓰러뜨리지 않고 바닥(20%)에서 끝나므로 등장 카드만 쓴다.
   'bram-duel': { epithet: '행렬을 지키는 늙은 칼' },
+  // 6장: 제자와의 친선 대련. 브람처럼 바닥에서 끝나므로 등장 카드만 쓴다.
+  'ruan-duel': { epithet: '제자를 기다린 첫 스승' },
   // 4장: 행렬의 양식 수레를 노리는 굶주린 곰.
   'frost-mane': {
     epithet: '눈길의 양식을 노리는 굶주림', distinction: 'elite',

@@ -125,6 +125,16 @@ const SCENARIOS = [
   ['등불 상자 상자', mainAt('lantern-box', 4), ['village-north', 'in-home']],
   ['등불 상자 촌장', mainAt('lantern-box', 5), [...village, 'in-chief']],
   ['등불 상자 끝', mainsThrough('lantern-box'), [...village, 'in-home', 'in-linea']],
+  ['바람 쐬는 날 손수레', mainAt('linea-outing', 3), ['village-north', 'in-linea']],
+  ['바람 쐬는 날 우물가', mainAt('linea-outing', 4), ['village-north', 'in-linea']],
+  ['바람 쐬는 날 해 질 녘', mainAt('linea-outing', 5), ['in-linea', 'in-home']],
+  ['불 켜진 밤 수련장', mainAt('lit-night', 3), village],
+  ['불 켜진 밤 저녁', mainAt('lit-night', 6), village],
+  ['불 켜진 밤 첫 무리', mainAt('lit-night', 8), ['village-north', 'in-chief', 'in-home']],
+  ['불 켜진 밤 꺼진 횃불', mainAt('lit-night', 9), ['village-north']],
+  ['불 켜진 밤 이튿날', mainAt('lit-night', 12), village],
+  ['불 켜진 밤 끝', mainsThrough('lit-night'), [...village, 'in-home', 'in-linea']],
+  ['돌아온 제자의 검 겨루기', withSide(mainsThrough('lit-night'), 'returned-sword', 1), ['village']],
 ];
 
 // ---------------------------------------------------------------- 지문
@@ -176,6 +186,9 @@ const MOVED_STAGES = {
   'rowen-lantern-box-art': null,
   'linea-first-light': null,
   'first-well': null,
+  'linea-outing': null,
+  'lit-night': null,
+  'lit-night-training': null,
   'arin-scar': null,
   'bell-ringer': null,
   'ferry-witnesses': null,

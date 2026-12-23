@@ -13,8 +13,8 @@ import type { MonsterStats } from './monsterTypes.ts';
  */
 
 /** 중간 보스: 퀘스트 12의 진흙 아가리, 3장 메인 3의 시들지 않는 정원지기(combat/undyingGardener.ts) */
-/** 중간 보스: 늪의 진흙 아가리(2장), 정원지기(3장), 오해의 결투의 브람(4장, combat/bramDuel.ts) */
-export type MidBossId = 'swamp-maw' | 'undying-gardener' | 'bram-duel' | 'frost-mane' | 'lotus-mother';
+/** 중간 보스: 늪의 진흙 아가리(2장), 정원지기(3장), 오해의 결투의 브람(4장, combat/bramDuel.ts), 친선 대련의 루안(6장, combat/ruanDuel.ts) */
+export type MidBossId = 'swamp-maw' | 'undying-gardener' | 'bram-duel' | 'frost-mane' | 'lotus-mother' | 'ruan-duel';
 
 export const SWAMP_MAW = {
   name: '진흙 아가리',

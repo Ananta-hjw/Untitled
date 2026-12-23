@@ -8,7 +8,7 @@
 // 시간은 적의 게임 시계를 받는다(보는 것만, 판정은 bossMoves.ts).
 import Phaser from 'phaser';
 import { VERTICAL_SPEED_RATIO } from '../config';
-import { BEAR_BRAM_MOTION_ART, FROST_MANE_EFFECT_ART, BOSS_IMPACT_ART, EXECUTIONER_ATTACK_ART, EXECUTIONER_COMBO_ART, GARDEN_WHIP_ART, LOTUS_VINE_ART, MUD_MAW_EFFECT_ART, registerBossEffect } from './bossEffectArt';
+import { BEAR_BRAM_MOTION_ART, FROST_MANE_EFFECT_ART, BOSS_IMPACT_ART, EXECUTIONER_ATTACK_ART, EXECUTIONER_COMBO_ART, GARDEN_WHIP_ART, LOTUS_VINE_ART, MUD_MAW_EFFECT_ART, registerBossEffect, type BossEffectArt } from './bossEffectArt';
 import { BEAR_GROUND } from './MonsterSprite';
 import type { BossStrikeTheme } from './bossMoves';
 
@@ -26,15 +26,17 @@ const PALETTES: Record<BossStrikeTheme, ThemePalette> = {
   mud: { ink: 0x17120a, main: 0x9c895d, edge: 0xe6d6b0, shard: 0x7a6943, warn: 0xffb84d },
   corrosion: { ink: 0x16091f, main: 0xb66fe8, edge: 0xf4dcff, shard: 0x8f4ec4, warn: 0xff9f52 },
   lotus: { ink: 0x283818, main: 0xa5b96e, edge: 0xffdeeb, shard: 0xd3829e, warn: 0xffc44d },
+  steel: { ink: 0x101318, main: 0xe9eef2, edge: 0xfff4c8, shard: 0xc9b48a, warn: 0xffc44d },
 };
 
-const SWEEP_ART = {
+/** 휩쓸기 전용 그림 (강철 칼은 코드로 그린다) */
+const SWEEP_ART: Partial<Record<BossStrikeTheme, { readonly key: BossEffectArt; readonly frames: readonly [string, string, string] }>> = {
   frost: { key: FROST_MANE_EFFECT_ART, frames: ['snow-sweep-start', 'snow-sweep-crest', 'snow-sweep-release'] },
   water: { key: GARDEN_WHIP_ART, frames: ['sweep-start', 'sweep-crest', 'sweep-release'] },
   corrosion: { key: EXECUTIONER_ATTACK_ART, frames: ['claw-start', 'claw-sweep', 'claw-release'] },
   mud: { key: MUD_MAW_EFFECT_ART, frames: ['mud-sweep-start', 'mud-sweep-crest', 'mud-sweep-release'] },
   lotus: { key: LOTUS_VINE_ART, frames: ['sweep-start', 'sweep-crest', 'sweep-release'] },
-} as const;
+};
 
 const TOOTH = 0xf4ecd6;
 const WATER_SEGMENTS = 24;
@@ -63,8 +65,8 @@ export class BossStrikeFx {
       this.strikeArt = scene.add.image(0, 0, BOSS_IMPACT_ART, theme === 'mud' ? 'maw-open' : 'frost-land')
         .setName('boss-strike-art').setVisible(false);
     }
-    const { key } = SWEEP_ART[theme];
-    if (registerBossEffect(scene, key)) {
+    const key = SWEEP_ART[theme]?.key;
+    if (key && registerBossEffect(scene, key)) {
       this.attackTrail = scene.add.image(0, 0, key).setName(key).setVisible(false);
     }
     if (theme === 'frost' && registerBossEffect(scene, BEAR_BRAM_MOTION_ART)) {
@@ -451,10 +453,10 @@ export class BossStrikeFx {
     if (t < 0 || t >= 1) return;
     const p = this.pal;
     const fade = 1 - t;
-    if (this.attackTrail) {
+    const frames = SWEEP_ART[this.theme]?.frames;
+    if (this.attackTrail && frames) {
       const turn = Math.min(1, t / contact);
       const release = Math.max(0, (t - contact) / (1 - contact));
-      const frames = SWEEP_ART[this.theme].frames;
       const frame = frames[turn < 0.72 ? 0 : release < 0.24 ? 1 : 2];
       const spread = 0.88 + 0.12 * turn + 0.12 * release;
       const art = this.attackTrail.setFrame(frame);

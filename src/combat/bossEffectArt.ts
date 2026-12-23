@@ -106,11 +106,13 @@ export function preloadGardenCurrent(scene: Phaser.Scene): void {
   if (!scene.textures.exists(GARDEN_RAIN_ART)) scene.load.image(GARDEN_RAIN_ART, rainUrl);
 }
 
-export function preloadBossEffect(scene: Phaser.Scene, key: keyof typeof ATLASES): void {
+export type BossEffectArt = keyof typeof ATLASES;
+
+export function preloadBossEffect(scene: Phaser.Scene, key: BossEffectArt): void {
   if (!scene.textures.exists(key)) scene.load.image(key, ATLASES[key].url);
 }
 
-export function registerBossEffect(scene: Phaser.Scene, key: keyof typeof ATLASES): boolean {
+export function registerBossEffect(scene: Phaser.Scene, key: BossEffectArt): boolean {
   if (!scene.textures.exists(key)) return false;
   const texture = scene.textures.get(key);
   for (const [name, { x, y, w, h }] of Object.entries(ATLASES[key].frames)) {

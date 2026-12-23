@@ -10235,7 +10235,7 @@ test('6장 메인 2: 리네아와 다시 만나 손끝에 빛이 스치고, 첫 
     flush();
     out.done = s.quests['lantern-box'].status;
     out.copy = s.inventory.items['ancient-letter-copy'];
-    out.note = /6장 「돌아온 로웬」 끝/.test(s.questTracker.text.text);
+    out.next = s.quests['linea-outing']?.status;
     __saves.removeItem('untitled-rpg.quests'); __saves.removeItem('untitled-rpg.inventory');
     return out;
   })()`, 120000);
@@ -10245,7 +10245,160 @@ test('6장 메인 2: 리네아와 다시 만나 손끝에 빛이 스치고, 첫 
     homeAfter: 0, visit: ['linea', 'serena'], pose: 'journal', calm: true, symptomJournal: true, trembles: true, before: false, during: true, faded: false, clockHeld: true,
     settled: true, restored: true, eilaNear: true, lineaRoomAfter: ['linea', 'serena'], serenaBefore: false, wellTarget: 'story-first-well', serenaAtWell: true, serenaGone: true,
     byBox: ['serena'], boxClosed: true, boxOpened: true, waxNote: true, boxReclosed: true, boxRestored: true,
-    gold: 280, step: 5, copyArt: true, copyIcon: true, done: 'done', copy: 1, note: true,
+    gold: 280, step: 5, copyArt: true, copyIcon: true, done: 'done', copy: 1, next: 'active',
+  });
+});
+
+/** 6장 뒤쪽 퀘스트 테스트가 함께 쓰는 준비: 앞의 메인을 다 마친 저장(`before`)과 맵 다시 열기, 말 걸기 (evaluate 안에서 쓴다) */
+const CHAPTER_SIX_SETUP = `
+    const { QUESTS } = await import('/src/story/quests.ts');
+    const g = window.__game;
+    let s = g.scene.getScene('game'), t = performance.now();
+    const before = (id, step, count = 0) => {
+      const seed = {};
+      for (const q of QUESTS.filter(q => q.main)) {
+        if (q.id === id) break;
+        seed[q.id] = { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) };
+      }
+      return { ...seed, [id]: { status: 'active', count, step } };
+    };
+    const step = (n = 1) => { for (let i = 0; i < n; i++) g.headlessStep(t += 20, 20); };
+    const open = async (map, quests, at) => {
+      if (quests) __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests }));
+      s.scene.restart({ map, at }); step();
+      for (let i = 0; i < 300; i++) {
+        s = g.scene.getScene('game');
+        if (s.mapId === map && s.sys.isActive() && s.minimap && !s.traveling) return;
+        await new Promise(r => setTimeout(r, 10)); step();
+      }
+      throw Error('맵 재시작 시간 초과: ' + map);
+    };
+    const flush = () => { for (let i = 0; i < 80 && s.dialogue.isOpen; i++) s.dialogue.advance(); };
+    const person = id => s.npcs.find(n => n.def.id === id);
+    const inspect = id => { s.openDialogue(s.interactables.find(i => i.id === id)); flush(); };
+    const clear = () => { for (const key of ['quests', 'inventory', 'save', 'character', 'rest']) __saves.removeItem('untitled-rpg.' + key); };
+`;
+
+test('6장 메인 3: 리네아를 손수레에 태워 우물까지 밀고, 그만두면 처음부터 다시 민다', { timeout: 120000 }, async () => {
+  await load('village-north&companion=none');
+  const result = await evaluate(`(async () => {${CHAPTER_SIX_SETUP}
+    const out = {};
+    await open('village-north', before('linea-outing', 3));
+    const linea = person('linea');
+    out.seat = linea.currentStoryAction;
+    out.empty = !person('rosetta') && !person('rick');
+    const ask = () => { s.openDialogue(person('linea').spot); flush(); const asked = s.storyChoice.isOpen; s.storyChoice.accept(); return asked; };
+    out.asked = ask();
+    out.riding = !!s.miniGame;
+    out.greeters = s.children.getByName('cart-ride-ui')?.visible;
+    // 조금 밀다가 그만두면 아무것도 세지 않고 수레가 집 앞으로 돌아온다.
+    s.miniGame.pointer = 1; step(160); const moved = person('linea').x - linea.def.x;
+    s.miniGame.report(undefined); step(5);
+    out.moved = moved > 20; out.quit = !s.miniGame && s.quests['linea-outing'].step === 3;
+    out.back = Math.abs(person('linea').x - linea.def.x) < 1;
+    // 끝까지 민다: 자갈길에서는 손을 떼어 늦춘다.
+    ask(); const ride = s.miniGame, gold = s.inventory.gold;
+    for (let i = 0; i < 4000 && s.miniGame && !s.dialogue.isOpen; i++) {
+      ride.pointer = ride.run.onRough && ride.run.speed > 70 ? undefined : 1;
+      step();
+    }
+    out.jolts = ride.run.jolts; out.praise = /한 번도/.test(s.dialogue.lines[0].text);
+    flush(); step(5);
+    out.over = !s.miniGame; out.step = s.quests['linea-outing'].step; out.gold = s.inventory.gold - gold;
+    out.spot = s.interactables.some(i => i.id === 'story-outing-well');
+    out.near = Math.hypot(s.player.x - person('linea').x, s.player.y - person('linea').y) < 220;
+    inspect('story-outing-well'); out.after = s.quests['linea-outing'].step;
+    clear();
+    return out;
+  })()`, 100000);
+  assert.deepEqual(result, {
+    seat: 'cart-seat', empty: true, asked: true, riding: true, greeters: true, moved: true, quit: true, back: true,
+    jolts: 0, praise: true, over: true, step: 4, gold: 200, spot: true, near: true, after: 5,
+  });
+});
+
+test('6장 메인 4: 횃불을 켜고 테온과 함께 두 무리를 쫓아내며, 바람에 꺼진 횃불을 다시 켠다', { timeout: 120000 }, async () => {
+  await load('village-north&companion=none');
+  const result = await evaluate(`(async () => {${CHAPTER_SIX_SETUP}
+    const { TORCHES } = await import('/src/story/litNight.ts');
+    const out = {};
+    const beasts = () => s.enemies.filter(e => e.character.alive).map(e => e.kind).sort().join();
+    const teons = () => [s.npcs.filter(n => n.def.id === 'teon' && !s.leavingNpcs.has(n)).length, s.companionId ?? '-'].join();
+    await open('village-north', before('lit-night', 4));
+    out.day = [beasts(), teons()];
+    for (const n of [1, 2, 3]) inspect('story-north-torch-' + n);
+    out.torches = s.quests['lit-night'].step;
+    out.ruan = !!person('ruan');
+    await open('village-north', before('lit-night', 8), { x: TORCHES[0].x, y: TORCHES[0].y + 60 });
+    s.player.invulnerableUntil = Infinity;
+    out.night = [beasts(), teons()];
+    out.rest = !!s.exitBlockReason(s.map.exits[0]);
+    const chase = () => { for (const e of s.enemies.filter(e => e.character.alive)) { const died = e.character.hurt(1e6); s.resolveEnemyHit(e, died, 1, 0, 0); } step(3); };
+    // 다섯 가운데 둘만 쫓아내고 맵을 다시 열면 셋만 남는다.
+    for (const e of s.enemies.filter(e => e.character.alive).slice(0, 2)) s.resolveEnemyHit(e, e.character.hurt(1e6), 1, 0, 0);
+    step(3); await open('village-north'); s.player.invulnerableUntil = Infinity;
+    out.left = beasts();
+    chase(); out.blown = [s.quests['lit-night'].step, beasts()];
+    inspect('story-north-torch-out'); step(3);
+    out.second = [s.quests['lit-night'].step, beasts(), teons()];
+    chase(); step(3);
+    out.calm = [s.quests['lit-night'].step, beasts(), teons()];
+    clear();
+    return out;
+  })()`, 100000);
+  const wave = kinds => kinds.sort().join();
+  const L = 'iron-scale-lizard', R = 'rock-shell';
+  assert.deepEqual(result, {
+    day: ['', '1,-'], torches: 7, ruan: true, night: [wave([L, L, L, L, L]), '0,teon'], rest: true, left: wave([L, L, L]),
+    blown: [9, ''], second: [10, wave([L, L, L, R, R]), '0,teon'], calm: [11, '', '1,-'],
+  });
+});
+
+test('6장 서브: 루안과 겨루면 정면의 평범한 칼은 흘려 내고, 져도 다시 걸 수 있으며, 이기면 손목끈을 받는다', { timeout: 120000 }, async () => {
+  await load('village&companion=none');
+  const result = await evaluate(`(async () => {${CHAPTER_SIX_SETUP}
+    const out = {};
+    const quests = { ...before('lit-night', 0) };
+    quests['lit-night'] = { status: 'done', count: 1, step: 12 };
+    quests['returned-sword'] = { status: 'active', count: 0, step: 1 };
+    await open('village', quests);
+    const home = { x: person('ruan').x, y: person('ruan').y };
+    const challenge = () => {
+      s.player.placeAt(home.x + 90, home.y + 110);
+      s.openDialogue(person('ruan').spot); flush();
+      const asked = s.storyChoice.isOpen; s.storyChoice.accept();
+      for (let i = 0; i < 400 && !s.boss; i++) step();
+      return asked && s.boss?.midBoss === 'ruan-duel';
+    };
+    const settle = () => { for (let i = 0; i < 400 && (s.opening || s.dialogue.isOpen || s.boss); i++) { flush(); step(2); } };
+    // 첫 판: 진다. 쓰러지지 않고, 퀘스트도 그대로다.
+    out.first = challenge();
+    out.hidden = !person('ruan').visible;
+    out.clear = !s.npcs.some(n => n.visible && n.alpha > 0.5 && n.isFighter && Math.hypot((n.x - s.arena.x) / s.arena.rx, (n.y - s.arena.y) / s.arena.ry) < 1);
+    s.player.hurt(1e6); out.alive = s.player.alive && s.player.hp > 0;
+    step(3); settle();
+    out.lost = [s.quests['returned-sword'].step, !!s.boss, person('ruan').visible];
+    out.home = Math.hypot(person('ruan').x - home.x, person('ruan').y - home.y) < 10;
+    // 둘째 판: 겨눈 루안의 정면은 흘려 내고, 등 뒤나 꿰뚫는 칼은 맞는다.
+    out.again = challenge();
+    const ruan = s.boss, c = ruan.character; s.player.invulnerableUntil = Infinity;
+    for (let i = 0; i < 300 && ruan.state !== 'chase' && ruan.state !== 'footwork'; i++) step();
+    const f = ruan.facing, side = k => { s.player.placeAt(c.x + f.x * 90 * k, c.y + f.y * 90 * k); };
+    side(1); out.front = s.shellBlocked(ruan, false, c.x, c.y); out.pierce = s.shellBlocked(ruan, true, c.x, c.y);
+    side(-1); out.behind = s.shellBlocked(ruan, false, c.x, c.y);
+    c.hurt(1e6); out.standing = c.alive;
+    step(3); settle();
+    out.won = [s.quests['returned-sword'].step, !!s.boss, person('ruan').visible];
+    s.openDialogue(person('ruan').spot); flush(); step(3);
+    out.done = s.quests['returned-sword'].status;
+    out.cord = s.character.gear.owned?.includes('mentor-wrist-cord') ?? JSON.stringify(s.character.gear).includes('mentor-wrist-cord');
+    out.icon = s.textures.exists('icon:items/mentor-wrist-cord');
+    clear();
+    return out;
+  })()`, 100000);
+  assert.deepEqual(result, {
+    first: true, hidden: true, clear: true, alive: true, lost: [1, false, true], home: true, again: true,
+    front: true, pierce: false, behind: false, standing: true, won: [2, false, true], done: 'done', cord: true, icon: true,
   });
 });
 

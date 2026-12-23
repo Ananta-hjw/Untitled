@@ -111,6 +111,9 @@ export const MONSTERS = {
   // 체력 20%에서 싸움이 끝나므로 쓰러지지 않는다(경험치 없음). 공격 자세에 칼빛을 더한다.
   'bram-duelist': { name: '늙은 용병', hp: 1368, damage: 14, defense: 1.2, xp: 0, height: 158, speed: 210, rank: 'elite', stagger: 16,
     windupMs: 620, strikeMs: 110, returnMs: 190, recoverMs: 260, color: 0x8c7a62 },
+  // 6장 친선 대련의 루안 (combat/ruanDuel.ts). 자리를 지키며 정면의 칼을 흘려 내므로 체력은 브람보다 적다(경험치 없음).
+  'ruan-duelist': { name: '루안', hp: 760, damage: 13, defense: 1.1, xp: 0, height: 156, speed: 120, rank: 'elite', stagger: 14,
+    windupMs: 640, strikeMs: 140, returnMs: 220, recoverMs: 700, color: 0x3f4a78 },
   // 4장 메인 3 하겔의 시험 (combat/hagelTrial.ts): 쓰러뜨릴 수 없는 거인 사령관. 체력은 깎이지 않고 사건(encounters/HagelTrial.ts)이
   // 자리와 방패 기술 자세를 정한다.
   'hagel': { name: '방패의 거인', hp: 9999, damage: 30, defense: 9, xp: 0, height: 300, speed: 95, rank: 'elite', stagger: 99,

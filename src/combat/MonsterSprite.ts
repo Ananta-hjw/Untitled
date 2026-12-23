@@ -186,6 +186,7 @@ export function preloadMonsters(scene: Phaser.Scene, spawns: readonly { key: Ene
     preloadBossEffect(scene, EXECUTIONER_COMBO_ART);
   }
   if (kinds.has('frost-mane') || kinds.has('bram-duelist')) preloadBossEffect(scene, BEAR_BRAM_MOTION_ART);
+  if (kinds.has('ruan-duelist')) preloadBossEffect(scene, BRAM_SLASH_ART);
   for (const kind of kinds) {
     if (kind === 'river-fish-hunter') {
       for (const { key, url } of RIVER_SHEETS) if (!scene.textures.exists(key)) scene.load.image(key, url);

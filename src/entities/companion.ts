@@ -31,18 +31,18 @@ export const COMPANION = {
 } as const;
 
 /** 함께 다닐 수 있는 동료 */
-export type CompanionId = 'joan' | 'kaya' | 'bram' | 'mirel';
+export type CompanionId = 'joan' | 'kaya' | 'bram' | 'mirel' | 'teon';
 
 export interface CompanionDef {
   id: CompanionId;
   name: string;
   /**
    * 전투 프로필(config.ts NPC_COMBAT.profiles): 조안은 긴 노로 싸우는 창술사, 카야는 활과 덫을 쓰는 사냥꾼,
-   * 브람은 넓은 칼로 막아서고 밀쳐 내는 늙은 용병, 미렐은 치지 않고 곁에서 정화와 장막으로 돕는 치유사 프로필이다.
+   * 브람은 넓은 칼로 막아서고 밀쳐 내는 늙은 용병, 미렐은 치지 않고 곁에서 정화와 장막으로 돕는 치유사, 테온은 길목을 막아서는 경비대장 프로필이다.
    */
-  skin: 'joan' | 'kaya' | 'bram' | 'mirel';
+  skin: 'joan' | 'kaya' | 'bram' | 'mirel' | 'teon';
   /** 그림: 조안은 자신의 걷기·전투 SD, 카야·브람·미렐은 전투 그림이 오기 전까지 걷기 그림으로 싸운다(미렐의 고갈은 치료 자세). */
-  visualSkin: 'joan' | 'kaya' | 'bram' | 'mirel';
+  visualSkin: 'joan' | 'kaya' | 'bram' | 'mirel' | 'teon';
   height: number;
   role: string;
   /**
@@ -59,6 +59,7 @@ export const COMPANIONS: Record<CompanionId, CompanionDef> = {
   kaya: { id: 'kaya', name: '카야', skin: 'kaya', visualSkin: 'kaya', height: 140, role: '연못골의 사냥꾼', guest: true },
   bram: { id: 'bram', name: '브람', skin: 'bram', visualSkin: 'bram', height: 158, role: '행렬의 늙은 용병', guest: true, fightsBosses: true },
   mirel: { id: 'mirel', name: '미렐', skin: 'mirel', visualSkin: 'mirel', height: 144, role: '흰 꽃의 치유사', guest: true },
+  teon: { id: 'teon', name: '테온', skin: 'teon', visualSkin: 'teon', height: 150, role: '경비대장', guest: true },
 };
 
 export const COMPANION_SAVE_KEY = 'untitled-rpg.companion';

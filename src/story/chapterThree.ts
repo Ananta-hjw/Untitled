@@ -1,4 +1,5 @@
 import { forestKillCounts, forestSpawns } from './forestVoice.ts';
+import { litNightSpawns, teonFightsAlong } from './litNight.ts';
 import { lanternKillCounts, lanternSpawns } from './threeLanterns.ts';
 import type { DialogueLine } from './dialogues.ts';
 import { HERO_NAME } from './dialogues.ts';
@@ -152,11 +153,13 @@ export function kayaFightsAlong(state: QuestState, map: MapId): boolean {
  * 이 맵에서 함께 싸우는 손님 동료 (저장하지 않는다, entities/companion.ts): 연못골과 뒷숲의 카야(3장),
  * 서릿재 고갯길에서 곰과 싸우고 야영지로 가는 브람(4장 메인 1 단계 6~7). 없으면 undefined.
  */
-export function guestCompanion(state: QuestState, map: MapId): 'kaya' | 'bram' | 'mirel' | undefined {
+export function guestCompanion(state: QuestState, map: MapId): 'kaya' | 'bram' | 'mirel' | 'teon' | undefined {
   if (kayaFightsAlong(state, map)) return 'kaya';
   if (bramFightsAlong(state, map)) return 'bram';
   // 5장 메인 2: 샘의 근원에 함께 오른 미렐 (story/chapterFive.ts)
   if (mirelFightsAlong(state, map)) return 'mirel';
+  // 6장 메인 4: 북쪽 길을 함께 지키는 테온 (story/litNight.ts)
+  if (teonFightsAlong(state, map)) return 'teon';
   return undefined;
 }
 
@@ -338,8 +341,8 @@ export type ChapterThreeSpawn = MapEnemySpawn & { level: number; id: string; res
 
 /** 퀘스트 단계에 따라 맵에 더 나오는 몬스터와 그 레벨 */
 export function chapterThreeSpawns(state: QuestState, map: MapId): ChapterThreeSpawn[] {
-  // 1장 「셋이서 만드는 등불」의 요정과 「숲에서 들린 소리」의 권속도 같은 장부(StoryFoes)로 불러낸다.
-  return [...lanternSpawns(state, map), ...forestSpawns(state, map), ...mainSpawns(state, map), ...sideSpawns(state, map), ...chapterFourSpawns(state, map)];
+  // 1장 「셋이서 만드는 등불」의 요정과 「숲에서 들린 소리」의 권속, 6장 「불 켜진 밤」의 짐승도 같은 장부(StoryFoes)로 불러낸다.
+  return [...lanternSpawns(state, map), ...forestSpawns(state, map), ...litNightSpawns(state, map), ...mainSpawns(state, map), ...sideSpawns(state, map), ...chapterFourSpawns(state, map)];
 }
 
 function mainSpawns(state: QuestState, map: MapId): ChapterThreeSpawn[] {

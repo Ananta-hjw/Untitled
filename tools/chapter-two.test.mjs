@@ -972,9 +972,9 @@ test('2장의 마지막 메인 퀘스트를 마치면 다음 장이 준비 중�
   assert.equal(chapterTwoFinished({}), false);
   assert.equal(chapterTwoFinished({ 'rising-boat': { status: 'active', count: 0, step: 3 } }), false);
   assert.equal(chapterTwoFinished({ 'rising-boat': { status: 'done', count: 1 } }), true);
-  // 안내는 지금까지 만든 마지막 메인(6장 메인 2 「등불 상자와 첫 빛」) 뒤를 가리키고, 그 뒤를 잇는 메인은 아직 없다.
+  // 안내는 지금까지 만든 마지막 메인(6장 메인 4 「불 켜진 밤」) 뒤를 가리키고, 그 뒤를 잇는 메인은 아직 없다.
   assert.match(CHAPTER_END_NOTE, /6장 「돌아온 로웬」/);
-  assert.equal(QUESTS.some(q => q.requires === 'lantern-box' && q.main), false, '아직 7장은 없다 (생기면 이 안내를 바꾼다)');
+  assert.equal(QUESTS.some(q => q.requires === 'lit-night' && q.main), false, '아직 7장은 없다 (생기면 이 안내를 바꾼다)');
 });
 
 test('퀘스트 14·15 정합성: 구출 후 고치 제거, 단계 2 에반·조안 비겹침과 저녁 노을, 구출 뒤 나루 NPC 대사 갱신', async () => {

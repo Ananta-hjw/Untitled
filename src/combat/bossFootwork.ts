@@ -11,7 +11,7 @@
  * 이 파일은 Phaser를 쓰지 않아 tools/boss-footwork.test.mjs가 직접 불러 검사한다.
  */
 
-export type FootworkId = 'executioner' | 'swamp-maw' | 'undying-gardener' | 'lotus-mother' | 'frost-mane' | 'bram-duel';
+export type FootworkId = 'executioner' | 'swamp-maw' | 'undying-gardener' | 'lotus-mother' | 'frost-mane' | 'bram-duel' | 'ruan-duel';
 export type FootworkMove = 'back' | 'sink' | 'circle' | 'hold';
 type FirstMove = 'back' | 'sink';
 type ThenMove = 'circle' | 'hold';
@@ -79,12 +79,18 @@ export const FOOTWORK: Readonly<Record<FootworkId, FootworkProfile>> = {
     first: { back: 1 },
     then: {}, thenMs: [0, 0], circleSpeed: 0, crowd: 0,
   },
+  // 루안: 다리가 성치 않아 한 걸음만 물러나 칼을 겨눈 채 기다린다. 이 동안 정면의 칼은 흘려 낸다(ruanDuel.ts).
+  'ruan-duel': {
+    backTo: [190, 190], backSpeed: 150, maxBackMs: 500,
+    first: { back: 1 },
+    then: { hold: 0.7, circle: 0.3 }, thenMs: [450, 800], circleSpeed: 70, crowd: 0,
+  },
 };
 
 /** 이 적이 거리 재기를 하는지와 그 방식 */
 export function footworkId(kind: string | undefined, boss: boolean, midBoss?: string): FootworkId | undefined {
   if (boss && kind === 'corrosion-executioner') return 'executioner';
-  if (midBoss === 'swamp-maw' || midBoss === 'undying-gardener' || midBoss === 'lotus-mother' || midBoss === 'frost-mane' || midBoss === 'bram-duel') return midBoss;
+  if (midBoss === 'swamp-maw' || midBoss === 'undying-gardener' || midBoss === 'lotus-mother' || midBoss === 'frost-mane' || midBoss === 'bram-duel' || midBoss === 'ruan-duel') return midBoss;
   return undefined;
 }
 

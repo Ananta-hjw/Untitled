@@ -28,7 +28,7 @@ export { PRACTICE_KEY, practiceStorage } from './borrowedSave.ts';
  * Phaser를 쓰지 않아 tools/boss-practice.test.mjs가 직접 불러 검사한다.
  */
 
-export type BossPracticeId = 'executioner' | 'swamp-maw' | 'mist-weaver' | 'gardener' | 'bram-duel' | 'frost-mane' | 'hagel' | 'lotus-mother';
+export type BossPracticeId = 'executioner' | 'swamp-maw' | 'mist-weaver' | 'gardener' | 'bram-duel' | 'frost-mane' | 'hagel' | 'lotus-mother' | 'ruan-duel';
 
 /** 연습 동안 모자란 장비·물약만 이 기준까지 채워 준다(이미 더 높으면 그대로 둔다). */
 export interface PracticeBaseline {
@@ -43,7 +43,7 @@ export interface BossPractice {
   /** 목록에 보이는 장 이름 */
   chapter: string;
   name: string;
-  /** 보스가 나오는 메인 퀘스트와 그 단계 */
+  /** 보스가 나오는 퀘스트와 그 단계 */
   quest: QuestId;
   step: number;
   /** 그 단계에서 이미 센 수 (1장 습격은 앞 떼를 다 잡은 수여야 보스가 나온다) */
@@ -76,6 +76,9 @@ export const BOSS_PRACTICES: readonly BossPractice[] = [
   { id: 'hagel', chapter: '4장', name: '하겔 (수레 지키기)', quest: 'frost-cart', step: 7, map: 'blizzard-pass', at: { x: 2210, y: 1280 }, level: 23,
     baseline: { enhance: 6, rank: RANK_ALL_1, flaskExtraCharges: 2, flaskExtraHeal: 25 } },
   { id: 'lotus-mother', chapter: '5장', name: '거듭 피어나는 수련 어미', quest: 'clouded-spring', step: 7, map: 'spring-source', at: { x: 1716, y: 1680 }, level: 23,
+    baseline: { enhance: 7, rank: RANK_ALL_1, flaskExtraCharges: 2, flaskExtraHeal: 50 } },
+  // 수련장 앞: 루안에게 말을 걸어 겨루기를 고르면 시작한다
+  { id: 'ruan-duel', chapter: '6장', name: '루안 (친선 대련)', quest: 'returned-sword', step: 1, map: 'village', at: { x: 1090, y: 1330 }, level: 22,
     baseline: { enhance: 7, rank: RANK_ALL_1, flaskExtraCharges: 2, flaskExtraHeal: 50 } },
 ];
 

@@ -265,7 +265,9 @@ export type GearId =
   | 'mercenary-crest'
   // 5장 하얀 샘 성읍 순례 용품점 장신구
   | 'white-lily-rosary'
-  | 'pilgrim-lily-brooch';
+  | 'pilgrim-lily-brooch'
+  // 6장 서브 「돌아온 제자의 검」: 루안이 젊을 때부터 매던 손목끈
+  | 'mentor-wrist-cord';
 
 export interface GearDef {
   id: GearId;
@@ -301,6 +303,8 @@ export const GEAR: Record<GearId, GearDef> = {
   // 5장 하얀 샘 성읍 순례 용품점 장신구
   'white-lily-rosary': { id: 'white-lily-rosary', name: '백합 묵주', description: '하얀 샘 성읍 순례자들이 품에 지니는 하얀 나무 묵주. 묵직한 온기가 몸을 지켜 준다.', kind: 'accessory', stats: { vit: 5, def: 4 }, price: 550, sellPrice: 210, shop: 'white-spring' },
   'pilgrim-lily-brooch': { id: 'pilgrim-lily-brooch', name: '순례자의 백합 브로치', description: '백합 꽃잎을 새긴 은빛 순례 브로치. 먼 길을 버텨 내는 발걸음과 손끝을 날카롭게 다듬어 준다.', kind: 'accessory', stats: { str: 5, dex: 5 }, price: 550, sellPrice: 210, shop: 'white-spring' },
+  // 6장: 스승을 이긴 제자가 받는 손목끈. 팔 수 없다. 칼을 놓치지 않는 손(힘)과 끝까지 기다리는 눈(민첩)을 준다.
+  'mentor-wrist-cord': { id: 'mentor-wrist-cord', name: '스승의 손목끈', description: '루안이 젊을 때부터 매던 낡은 가죽 손목끈. 지친 날에도 손에서 칼이 떨어지지 않게 붙잡아 준다.', kind: 'accessory', stats: { str: 6, dex: 6 }, sellPrice: 0 },
 };
 export const GEAR_IDS = Object.keys(GEAR) as GearId[];
 export const MAX_GEAR_STACK = 9;

@@ -13,10 +13,10 @@ import type { EnemyHit } from './monsterTypes.ts';
  */
 
 export type StrikeShape = 'front' | 'around';
-/** 그림 자세: 앞발 할퀴기, 어깨로 들이받기, 도약 덮치기, 몸 둘레 휩쓸기, 물줄기 채찍, 뒤로 빠지며 긋기, 아가리 물어뜯기 */
-export type StrikePose = 'claw' | 'rush' | 'leap' | 'sweep' | 'whip' | 'backstep' | 'bite';
+/** 그림 자세: 앞발 할퀴기, 칼로 베기, 어깨로 들이받기, 도약 덮치기, 몸 둘레 휩쓸기, 물줄기 채찍, 뒤로 빠지며 긋기, 아가리 물어뜯기 */
+export type StrikePose = 'claw' | 'slash' | 'rush' | 'leap' | 'sweep' | 'whip' | 'backstep' | 'bite';
 /** 보스별 궤적·파편 색감 */
-export type BossStrikeTheme = 'frost' | 'water' | 'mud' | 'corrosion' | 'lotus';
+export type BossStrikeTheme = 'frost' | 'water' | 'mud' | 'corrosion' | 'lotus' | 'steel';
 
 export interface BossStrike {
   /** 예비 동작 (안광은 끝나기 조금 전에 뜬다) */
@@ -81,8 +81,8 @@ export interface BossMoveSet {
    */
   pressOnMs: number;
   pressOnRange: number;
-  /** 들이받기가 끝날 때 남기는 궤적 (곰은 발톱 자국, 정원지기는 채찍 물줄기) */
-  rushEnd: 'claw' | 'whip';
+  /** 들이받기가 끝날 때 남기는 궤적 (곰은 발톱 자국, 정원지기는 채찍 물줄기, 루안은 칼빛) */
+  rushEnd: 'claw' | 'whip' | 'slash';
   /** 궤적·충격파·파편의 보스 고유 색감 */
   theme: BossStrikeTheme;
 }
@@ -282,6 +282,44 @@ export const EXECUTIONER_MOVES: BossMoveSet = {
   theme: 'corrosion',
 };
 
+/** 수련검 한 타: 반달을 그리며 벤다 */
+const slash = (windupMs: number, lunge: number, damageScale = 1): BossStrike => ({
+  windupMs, strikeMs: 140, lunge, reach: 92, radiusX: 112, radiusY: 72, shape: 'front', pose: 'slash', damageScale,
+});
+/** 루안의 버릇: 칼끝을 한 번 낮췄다가 반 박자 늦게 오는 마지막 칼. 시온의 세 번째 베기도 여기서 배웠다. */
+const lateSlash = (lunge: number, damageScale = 1.3): BossStrike => ({ ...slash(900, lunge, damageScale), strikeMs: 160 });
+
+/**
+ * 루안 (6장 서브 「돌아온 제자의 검」, combat/ruanDuel.ts): 뛰어다니지 않고 한 걸음씩 들어오며 벤다.
+ * 연계는 모두 정직한 박자로 시작해 마지막 칼만 반 박자 늦다. 끝까지 패링하면 자세가 무너진다.
+ */
+export const RUAN_DUEL_MOVES: BossMoveSet = {
+  recoverMs: 900,
+  stopGap: 58,
+  strings: [
+    // 하나, 둘, (반 박자) 셋: 시온에게 가르친 연속 베기 그대로
+    [slash(620, 120), slash(460, 90, 0.9), lateSlash(140)],
+    // 하나, (반 박자) 둘
+    [slash(620, 130), lateSlash(150)],
+    // 한 걸음 크게 들어오며 찌르듯 베기 → 이어 베기
+    [{ ...slash(720, 260, 1.1), strikeMs: 220, pose: 'rush' }, slash(480, 90, 0.9)],
+  ],
+  phaseTwoStrings: [
+    // 땀이 나기 시작하면 하나를 더 얹는다: 하나, 둘, 셋, (반 박자) 넷
+    [slash(560, 120), slash(420, 90, 0.9), slash(420, 90, 0.9), lateSlash(150)],
+    [{ ...slash(660, 280, 1.1), strikeMs: 220, pose: 'rush' }, slash(440, 90, 0.9), lateSlash(140)],
+  ],
+  punish: {
+    // 붙어서 두들기면 한 발을 축으로 한 바퀴 돌려 벤다
+    strike: { windupMs: 620, strikeMs: 200, lunge: 0, reach: 0, radiusX: 190, radiusY: 108, shape: 'around', pose: 'sweep', damageScale: 1.1 },
+    hits: 4, windowMs: 1900, closeRadius: 150, closeMs: 2200, minOpenMs: 700, cooldownMs: 5200,
+  },
+  pressOnMs: 1500,
+  pressOnRange: 220,
+  rushEnd: 'slash',
+  theme: 'steel',
+};
+
 /** 중간 보스 id, 또는 보스(boss)는 몬스터 종류로 찾는다 */
 export const BOSS_MOVES: Partial<Record<string, BossMoveSet>> = {
   'frost-mane': FROST_MANE_MOVES,
@@ -289,6 +327,7 @@ export const BOSS_MOVES: Partial<Record<string, BossMoveSet>> = {
   'swamp-maw': SWAMP_MAW_MOVES,
   'lotus-mother': LOTUS_MOTHER_MOVES,
   'corrosion-executioner': EXECUTIONER_MOVES,
+  'ruan-duel': RUAN_DUEL_MOVES,
 };
 
 /** 이 적의 연계 (중간 보스 id가 먼저, 아니면 보스일 때만 몬스터 종류로) */

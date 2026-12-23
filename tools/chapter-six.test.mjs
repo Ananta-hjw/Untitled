@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   CHAPTER_SIX_INSPECTIONS, CHAPTER_SIX_SPOT_LABELS, HILL_ARRIVAL, HOME_MORNING_AT, LANTERN_BOX, ROWEN_HILL, SERENA_AT_HOME, SERENA_AT_WELL,
-  SERENA_HOME_PATH, WEST_GATE_ROAD, chapterSixDialogue, chapterSixStarted, lanternBoxDone, lanternBoxStep, lineaAsleep, returnSquareDone, returnSquareStep,
+  SERENA_HOME_PATH, WEST_GATE_ROAD, chapterSixDialogue, chapterSixStarted, lanternBoxStep, lineaAsleep, returnSquareDone, returnSquareStep,
 } from '../src/story/chapterSix.ts';
 import { chapterCanTalk, chapterNpcs, lineaPose } from '../src/story/chapterOne.ts';
 import { CHAPTER_FIVE_INSPECTIONS, CHAPTER_FIVE_SPOT_LABELS } from '../src/story/chapterFive.ts';
@@ -153,7 +153,8 @@ test('6장 시작 카드는 성읍 서문이 아니라 동쪽 개울가 언덕�
   assert.ok(cards(DONE).includes('start-6'));
   assert.ok(!cards(DONE).includes('end-6'));
   assert.ok(!cards(lanternAt(6)).includes('end-6'));
-  assert.ok(cards(LANTERN_DONE).includes('end-6'), '메인 2를 마치면 6장 끝 카드');
+  assert.ok(!cards(LANTERN_DONE).includes('end-6'), '메인 2 뒤로도 6장이 이어진다');
+  assert.ok(cards(continueMainQuest(doneUpTo('lit-night'))).includes('end-6'), '「불 켜진 밤」을 마치면 6장 끝 카드');
 });
 
 test('「등불 상자와 첫 빛」을 처음부터 끝까지 진행할 수 있다', () => {
@@ -178,9 +179,10 @@ test('「등불 상자와 첫 빛」을 처음부터 끝까지 진행할 수 있
   talk('herman');
   const end = talk('vernel');
   assert.equal(end.completed?.id, 'lantern-box');
-  assert.equal(end.next, undefined, '7장은 아직 없다');
-  assert.equal(lanternBoxDone(state), true);
-  assert.deepEqual(completionScenes(end.completed), [{ kind: 'callout', text: '퀘스트 완료: 등불 상자와 첫 빛 · 6장 끝' }]);
+  assert.equal(end.next?.id, 'linea-outing', '「바람 쐬는 날」이 이어서 받아진다');
+  assert.equal(lanternBoxStep(state), Infinity);
+  const [dawn] = completionScenes(end.completed, end.next);
+  assert.deepEqual([dawn.kind, dawn.map, dawn.rest], ['morning', 'in-home', 'home']);
 });
 
 test('「등불 상자와 첫 빛」의 보상은 경험치·골드와 기념품뿐이고, 중간 보상은 등불 상자다', () => {

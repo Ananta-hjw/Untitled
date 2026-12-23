@@ -107,7 +107,11 @@ export const NPC_COMBAT = {
   knockback: 45, blockStunMs: 220, artHeight: 336,
   profiles: {
     ruan: { hp: 180, damage: 15 },
-    teon: { hp: 120, damage: 10 },
+    /**
+     * 테온(남문의 경비대장): 막고 베는 근접. 6장 「불 켜진 밤」에 시온과 함께 싸울 때는 막아서기로 일격 하나를 대신 받는다
+     * (1장의 그날 밤에는 시온 혼자 막게 두었다. 이번에는 옆에 선다). 습격의 밤에는 주인공 곁의 동료가 아니라 쓰이지 않는다.
+     */
+    teon: { hp: 120, damage: 10, intercept: { range: 260, cooldownMs: 14000 } },
     soldier: { hp: 75, damage: 7 },
     /**
      * 조안(창술사, 사공의 긴 노): 더 멀리서 찌르고 닿지만 준비가 길고 뜸하게 친다.

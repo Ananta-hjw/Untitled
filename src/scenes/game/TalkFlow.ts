@@ -14,7 +14,7 @@ import { MIND_PICK, mindTrainingOpen } from '../../story/mindTraining.ts';
 import { PIE_GUESS_TEXT, PIE_SUSPECTS, pieHideLines, type PieSuspect } from '../../story/pumpkinPie.ts';
 import type { DepartureLeftover } from '../../story/departure.ts';
 import {
-  HEAL_PROMPTS, JOAN_BOAT_PROMPT, FESTIVAL_HOST_PICK, festivalGamePrompt, BRAM_REMATCH_PROMPT, KITE_PROMPT, departurePrompt, purchasePrompt, renDebtPrompt, renRemainderPrompt, restPrompt, sideQuestPrompt, campfireChoicePrompt, type ChoicePrompt,
+  HEAL_PROMPTS, JOAN_BOAT_PROMPT, FESTIVAL_HOST_PICK, festivalGamePrompt, BRAM_REMATCH_PROMPT, RUAN_DUEL_PROMPT, CART_RIDE_PROMPT, KITE_PROMPT, departurePrompt, purchasePrompt, renDebtPrompt, renRemainderPrompt, restPrompt, sideQuestPrompt, campfireChoicePrompt, type ChoicePrompt,
 } from '../../story/choicePrompts.ts';
 import { REN_REMAINDER, renFarewellLines, type RenDebt } from '../../story/chapterThree.ts';
 import { renDebtLaterLines, renDebtPaidLines, renDebtSettledLines, renDebtShortLines } from '../../story/chapterFour.ts';
@@ -106,8 +106,12 @@ export interface TalkHost<T extends TalkTarget, P extends TalkPerson> {
   /** 1장 축제 놀이의 최고 점수(없으면 undefined)와 시작 */
   festivalBest(id: FestivalGameId): number | undefined;
   startFestivalGame(id: FestivalGameId): void;
+  /** 6장 「바람 쐬는 날」의 손수레 밀기 */
+  startCartRide(): void;
   /** 4장: 겨루기를 골랐다 (기록을 남기면 야영지의 결투가 시작된다) */
   startBramRematch(): void;
+  /** 6장: 루안과의 친선 대련을 건다 */
+  startRuanDuel(): void;
   /** 4장 메인 2: 렌의 외상값을 라젠에게 치렀다 (REN_DEBT_KEY에 'paid'를 남긴다) */
   settleRenDebt(): void;
   /** 1장의 때가 바뀌었다 */
@@ -248,8 +252,10 @@ export class TalkFlow<T extends TalkTarget, P extends TalkPerson> {
       case 'joan-boat': host.choose(() => host.boardJoanBoat(), JOAN_BOAT_PROMPT); return;
       case 'heal': host.choose(() => host.healAtClinic(), HEAL_PROMPTS[offer.healer]); return;
       case 'kite': host.choose(() => host.startKite(), KITE_PROMPT); return;
+      case 'cart-ride': host.choose(() => host.startCartRide(), CART_RIDE_PROMPT); return;
       case 'festival-game': this.offerFestivalGame(offer); return;
       case 'bram-rematch': host.choose(() => host.startBramRematch(), BRAM_REMATCH_PROMPT); return;
+      case 'ruan-duel': host.choose(() => host.startRuanDuel(), RUAN_DUEL_PROMPT); return;
       case 'ren-debt': this.offerRenDebt(); return;
       case 'mind-training': host.openMindTraining(); return;
       case 'rest': {

@@ -166,11 +166,27 @@ export const KITE_PROMPT: ChoicePrompt = {
   yes: '연 띄우기', no: '나중에',
 };
 
+/** 6장 「바람 쐬는 날」의 손수레 밀기 */
+export const CART_RIDE_PROMPT: ChoicePrompt = {
+  title: '손수레 밀기',
+  text: '리네아가 담요를 덮고 일지를 무릎에 올린다.',
+  summary: '누르고 있으면 밀고, 떼면 천천히 멈춰요.\n자갈길에서 빨리 밀면 수레가 흔들리고, 흔들림이 가득 차면 덜컹해요.\n실패는 없어요. 우물까지 천천히 가요.',
+  yes: '밀기', no: '나중에',
+};
+
 /** 4장: 고갯길 결투에서 진 뒤 야영지의 브람이 청하는 재대결 */
 export const BRAM_REMATCH_PROMPT: ChoicePrompt = {
   title: '브람과 겨루기',
   text: '그날은 내가 먼저 칼을 뽑았지. 제대로 한번 겨뤄 볼 테냐?',
   summary: '한쪽 체력이 20%가 되면 끝나는 겨루기 · 쓰러지지 않는다\n이기면 브람이 무언가를 건넬지도 모른다',
+  yes: '겨루기', no: '나중에',
+};
+
+/** 6장 서브 「돌아온 제자의 검」: 루안과의 친선 대련 */
+export const RUAN_DUEL_PROMPT: ChoicePrompt = {
+  title: '루안과 겨루기',
+  text: '날 없는 쇠칼로 한 번. 정면으로만 오면 전부 흘려보내겠다.',
+  summary: '한쪽 체력이 20%가 되면 끝나는 겨루기 · 쓰러지지 않는다\n루안이 휘두를 때나 거둔 뒤, 끝까지 패링한 뒤가 틈이다 · 일섬은 흘리지 못한다',
   yes: '겨루기', no: '나중에',
 };
 

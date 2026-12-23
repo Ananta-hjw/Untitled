@@ -6,6 +6,8 @@ import { chapterPhase, isDusk } from './chapterOne.ts';
 import { campNight } from './chapterFour.ts';
 import { springPromiseStep } from './chapterFive.ts';
 import { passNight } from './frostCart.ts';
+import { lineaOutingStep } from './lineaOuting.ts';
+import { litNight } from './litNight.ts';
 import {
   BELL_CLAPPER, FERRY_INN, FISHER_REUNION, WAREHOUSE_BELL, WAREHOUSE_LEDGER, ferryDusk, ferryNight, risingBoatStep,
 } from './chapterTwo.ts';
@@ -15,7 +17,8 @@ export type ShadeKind =
   | 'ferry-night' | 'ferry-night-indoor' // 나루의 밤(종소리의 밤, 그날 밤에도): 나루 바깥과 여관 안
   | 'raid' | 'raid-indoor'               // 1장 습격의 밤
   | 'dusk'                               // 해 질 무렵(1장 순찰~축제 전야의 로웬, 2장 퀘스트 8의 나루 바깥)
-  | 'camp-night';                        // 4장 피난민 야영지의 밤, 메인 3 눈보라 고개 마루의 밤
+  | 'camp-night'                         // 4장 피난민 야영지의 밤, 메인 3 눈보라 고개 마루의 밤
+  | 'lit-night';                         // 6장 메인 4, 횃불을 켜 둔 로웬 북쪽의 밤 (실내는 raid-indoor)
 
 /** 한 장 칠하는 그늘의 색과 짙기. 해 질 녘은 노을 위에 위쪽 하늘빛 띠를 더 칠한다(장면). */
 export const SHADE_FILL: Record<ShadeKind, { readonly color: number; readonly alpha: number }> = {
@@ -27,12 +30,16 @@ export const SHADE_FILL: Record<ShadeKind, { readonly color: number; readonly al
   dusk: { color: 0xc95a22, alpha: 0.15 },
   // 눈밭이 밝아 나루의 밤보다 조금 옅게 덮는다.
   'camp-night': { color: 0x101c34, alpha: 0.44 },
+  // 횃불 둘레는 무대가 밝힌다(world/stages/litNight.ts).
+  'lit-night': { color: 0x101a36, alpha: 0.46 },
 };
 
 export function shadeFor(quests: QuestState, map: MapId, interior: boolean): ShadeKind | undefined {
   // 나루의 밤에는 나루와 여관 안이 어둡다.
   if (ferryNight(quests) && (map === 'ferry-village' || map === FERRY_INN)) return map === FERRY_INN ? 'ferry-night-indoor' : 'ferry-night';
   if (chapterPhase(quests) === 'raid') return interior ? 'raid-indoor' : 'raid';
+  if (litNight(quests)) return interior ? 'raid-indoor' : 'lit-night';
+  if (map === 'in-linea' && lineaOutingStep(quests) === 5) return 'dusk';
   if (map === 'refugee-camp' && campNight(quests)) return 'camp-night';
   if (map === 'blizzard-pass' && passNight(quests)) return 'camp-night';
   if (map === 'white-spring-town' && springPromiseStep(quests) === 7 && !interior) return 'dusk';

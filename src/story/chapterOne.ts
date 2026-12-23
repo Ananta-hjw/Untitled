@@ -13,6 +13,7 @@ import { FOREST_INSPECTIONS, FOREST_SPOTS, placeForestPeople, rickDialogue, rick
 import { PIE_AFTER_RAID_LINES, PIE_INSPECTIONS, PIE_SPOTS, pieBesideRuan, withoutPieThief } from './pumpkinPie.ts';
 import { LANTERN_INSPECTIONS, LANTERN_SPOTS, placeLanternMakers } from './threeLanterns.ts';
 import { chapterSixRowenNpcs, chapterSixStarted, lineaAsleep } from './chapterSix.ts';
+import { lineaIsOut } from './lineaOuting.ts';
 
 /** 1장 "풀리지 않는 매듭" 진행 중 시아가 리네아의 집 창문 앞에서 끈을 묶는 자리. */
 export const SIA_KNOT_SPOT = { x: LINEA_HOME.door.x - mapLength(145), y: LINEA_HOME.door.y + mapLength(10) };
@@ -60,8 +61,9 @@ export function lineaRecovery(state: QuestState): LineaRecovery | undefined {
   return search && (search.status === 'done' || (search.step ?? 0) >= 2) ? 'awake' : 'unconscious';
 }
 
-/** 지금 침상의 리네아가 보일 자세. 돌아온 날(6장 메인 1)에는 자기 집에서 잠들어 있다. */
+/** 지금 침상의 리네아가 보일 자세. 돌아온 날(6장 메인 1)에는 자기 집에서 잠들어 있고, 손수레로 외출한 동안에는 침상 자세가 없다. */
 export function lineaPose(state: QuestState): LineaRecovery | 'asleep' | undefined {
+  if (lineaIsOut(state)) return undefined;
   return lineaAsleep(state) ? 'asleep' : lineaRecovery(state);
 }
 

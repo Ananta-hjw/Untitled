@@ -9,6 +9,7 @@ import { POND_FIRE } from '../world/pondVillage.ts';
 import { CAMP_FIRE } from '../world/refugeeCamp.ts';
 import { FORK_REST_SPOT, frostCartRestart } from './frostCart.ts';
 import { springRestart } from './chapterFive.ts';
+import { litNight, litNightRestart } from './litNight.ts';
 import type { QuestState } from './quests.ts';
 
 /**
@@ -104,9 +105,9 @@ export function herbBonus(baseMaxHp: number): number {
   return Math.max(1, Math.round(baseMaxHp * HERB_BONUS_RATIO));
 }
 
-/** 지금 쉴 수 있는지. 습격의 밤과 나루의 밤(퀘스트 6 "밤의 종소리", 퀘스트 9 "그날 밤에도")에는 쉴 수 없다. */
+/** 지금 쉴 수 있는지. 습격의 밤과 나루의 밤(퀘스트 6 "밤의 종소리", 퀘스트 9 "그날 밤에도"), 6장의 불 켜진 밤에는 쉴 수 없다. */
 export function canRest(state: QuestState): boolean {
-  return chapterPhase(state) !== 'raid' && !ferryNight(state);
+  return chapterPhase(state) !== 'raid' && !ferryNight(state) && !litNight(state);
 }
 
 export const REST_SAVE_KEY = 'untitled-rpg.rest';
@@ -155,6 +156,8 @@ const STORY_RESTARTS: readonly ((state: QuestState) => StoryRestart | undefined)
   state => { const r = frostCartRestart(state); return r && at(r.name, 'blizzard-pass', r.at); },
   // 5장 메인 2: 샘의 근원의 일을 하는 동안에는 근원 어귀에서 다시 일어난다(성읍 여관까지 내려가지 않는다).
   state => at('샘의 근원 어귀', 'spring-source', springRestart(state)),
+  // 6장 메인 4: 횃불을 켜 둔 밤에는 촌장의 집 앞길에서 다시 일어난다.
+  state => at('촌장의 집 앞길', 'village-north', litNightRestart(state)),
 ];
 
 function at(name: string, map: MapId, point: Point | undefined): StoryRestart | undefined {

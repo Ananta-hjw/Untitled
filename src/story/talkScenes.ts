@@ -17,6 +17,8 @@ import { CLOUDED_SPRING_QUEST, LILY_GATE_QUEST, SPRING_PROMISE_QUEST } from './c
 import { HOSPICE_MORNING_AT } from '../world/whiteSpringHospice.ts';
 import { TOWN_GATE_DUSK } from '../world/whiteSpringTown.ts';
 import { HILL_ARRIVAL, HOME_MORNING_AT, LANTERN_BOX_QUEST, RETURN_SQUARE_QUEST, returnSquareStep } from './chapterSix.ts';
+import { HERO_AT_DUSK, HERO_BY_CART, LINEA_OUTING_QUEST, lineaOutingStep } from './lineaOuting.ts';
+import { LIT_NIGHT_QUEST, MORNING_AFTER, NIGHT_START, litNightStep } from './litNight.ts';
 import { BLIZZARD_LOST_AT, BLIZZARD_MORNING_AT, FORK_MORNING_AT, FROST_CART_QUEST, PASS_NIGHT_AT, fordRoped, frostCartStep } from './frostCart.ts';
 
 /** 화면이 어두워졌다 밝아지며 넘어갈 때 가운데 뜨는 글(배를 타고 건너면 그 배의 그림). */
@@ -122,6 +124,16 @@ export function talkStepScenes(result: TalkResult | undefined, state: QuestState
     if (frost === 9) scenes.push(morning(PASS_NIGHT_AT, 'blizzard-pass', { title: '그날 밤', sub: '고개 마루의 모닥불' }));
     if (frost === 10) scenes.push(morning(FORK_MORNING_AT, 'white-spring-fork', { title: '하얀 샘 갈림길', sub: '고개를 넘었다' }));
   }
+  // 6장 메인 3: 도란의 손수레를 끌고 리네아의 집 앞으로.
+  if (result.progressed?.id === LINEA_OUTING_QUEST && lineaOutingStep(state) === 3) {
+    scenes.push(morning(HERO_BY_CART, 'village-north', { title: '리네아의 집 앞', sub: '리네아가 손수레에 올랐다' }));
+  }
+  // 6장 메인 4: 횃불을 켜 두고 밤을 맞고, 밤을 지킨 뒤 아침을 맞는다.
+  if (result.progressed?.id === LIT_NIGHT_QUEST) {
+    const night = litNightStep(state);
+    if (night === 8) scenes.push(morning(NIGHT_START, 'village-north', { title: '그날 밤', sub: '마을 북쪽 · 횃불 셋이 켜져 있다' }));
+    if (night === 12) scenes.push(morning(MORNING_AFTER, 'village-north', { title: '이튿날 아침', sub: '마을 북쪽 · 횃불은 꺼지지 않았다' }));
+  }
   // 퀘스트 11: 고백한 모르간을 데리고 강가의 에반에게 간다.
   if (step?.moveTo === 'riverbank') {
     scenes.push(morning(RIVERBANK_HERO, 'ferry-village', { title: '강가', sub: '모르간을 데리고 에반에게 갔다' }));
@@ -168,8 +180,12 @@ export function completionScenes(completed: QuestDef, next?: QuestDef): TalkScen
     // 6장 메인 1: 집에서 하룻밤을 자고 이튿날 아침 침대 앞에서 눈을 뜬다(메인 2 단계 0: 세레나).
     case RETURN_SQUARE_QUEST:
       return [morning(HOME_MORNING_AT, 'in-home', { title: '이튿날 아침', sub: '시온의 집' }, 'home')];
-    // 6장 메인 2: 베르넬과 내일을 약속하며 6장을 마친다. 장 끝 카드가 뒤따른다.
+    // 6장 메인 2·3: 하룻밤이 지나 이튿날 아침 침대 앞에서 눈을 뜬다.
     case LANTERN_BOX_QUEST:
+    case LINEA_OUTING_QUEST:
+      return [morning(HOME_MORNING_AT, 'in-home', { title: '이튿날 아침', sub: '시온의 집' }, 'home')];
+    // 6장 메인 4: 베르넬과 내일을 약속하며 6장을 마친다. 장 끝 카드가 뒤따른다.
+    case LIT_NIGHT_QUEST:
       return [{ kind: 'callout', text: `퀘스트 완료: ${completed.title} · 6장 끝${next ? ` → ${next.title}` : ''}` }];
     // 퀘스트 8을 마치면 그날 밤으로 넘어간다(퀘스트 9: 진짜 종소리에 토비가 사라진다).
     case 'two-bells':
@@ -195,6 +211,9 @@ export function inspectScenes(spot: InspectSpot, islandBefore: number | undefine
       return returnSquareStep(state) === 1
         ? [morning(HILL_ARRIVAL, 'east-stream', { title: '동쪽 개울가 언덕', sub: '몇 주의 길 끝에 · 로웬이 보인다' }, 'home')]
         : [];
+    // 6장 메인 3: 우물가에서 쉬고 해가 지기 전에 리네아의 방으로 돌아온다.
+    case 'outing-well':
+      return [morning(HERO_AT_DUSK, 'in-linea', { title: '해 질 녘', sub: '리네아의 집 · 해 지기 전에 돌아왔다' })];
     // 1장 서브 「사라지는 호박파이」: 통 뒤에서 지켜보다 여관을 나서면 두건 쓴 사람이 광장을 걷고 있다.
     case 'pie-barrel':
       return pumpkinPieStep(state) === PIE_CHASE_STEP

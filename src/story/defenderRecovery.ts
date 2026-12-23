@@ -2,6 +2,7 @@ import type { SaveStorage } from '../entities/saveData.ts';
 import type { NpcId } from '../world/npcs.ts';
 import { GUARDS, isGuardId } from '../world/guards.ts';
 import { chapterPhase } from './chapterOne.ts';
+import { chapterSixStarted } from './chapterSix.ts';
 import type { QuestState } from './quests.ts';
 
 export const DEFENDER_SAVE_KEY = 'untitled-rpg.defender-injuries';
@@ -30,7 +31,8 @@ export function defenderRecovery(id: NpcId, state: QuestState, injured: Readonly
   if (phase === 'day' || !ids.has(id)) return undefined;
   const step = state['village-raid']?.step ?? 0;
   if (phase === 'raid') return (id === 'teon' && step >= 1) || (id === 'ruan' && step >= 5) || injured.has(id) ? 'injured' : undefined;
-  if (id === 'ruan') return 'rest';
+  // 루안은 1부 내내 앉아서 요양하다, 6장에 시온이 돌아올 무렵에는 일어서서 가르친다(다리는 아직 시원찮다).
+  if (id === 'ruan') return chapterSixStarted(state) ? undefined : 'rest';
   // First-sword follows the next day's search and the healer's initial treatment.
   if (state['first-sword']?.status === 'done') return undefined;
   if (id === 'teon') return 'sentry';

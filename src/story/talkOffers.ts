@@ -5,6 +5,8 @@ import { FESTIVAL_EVE_QUEST, festivalEveStep, festivalGamesOpen, type FestivalGa
 import { mindTrainingOpen } from './mindTraining.ts';
 import type { QuestState } from './quests.ts';
 import { canRest, type RestPointId } from './restPoints.ts';
+import { ruanDuelReady } from './returnedSword.ts';
+import { cartRideReady } from './lineaOuting.ts';
 import { FERRY_SMITHY, fernShopOpen, ferryInnRestOpen, kiteFlightReady, martaShopOpen, shelterRestOpen } from './chapterTwo.ts';
 import { joanBackAtFerry, pondRestOpen, willowInnRestOpen, type RenDebt } from './chapterThree.ts';
 import { STATION_QUEST, campRestOpen, renDebtOpen, stationRestOpen, stationStep } from './chapterFour.ts';
@@ -23,8 +25,12 @@ export type TalkOffer =
   | { readonly kind: 'kite' }
   /** 1장 축제 전야의 놀이. shop이 있으면 놀이와 가게 중에서 고른다. */
   | { readonly kind: 'festival-game'; readonly game: FestivalGameId; readonly shop?: Extract<TalkOffer, { kind: 'item-shop' | 'gear-shop' }> }
+  /** 6장 「바람 쐬는 날」의 손수레 밀기 */
+  | { readonly kind: 'cart-ride' }
   | { readonly kind: 'joan-boat' }
   | { readonly kind: 'bram-rematch' }
+  /** 6장 서브 「돌아온 제자의 검」의 친선 대련 */
+  | { readonly kind: 'ruan-duel' }
   | { readonly kind: 'ren-debt' }
   | { readonly kind: 'mind-training' }
   | { readonly kind: 'rest'; readonly point: RestPointId };
@@ -75,6 +81,8 @@ export const TALK_OFFERS: readonly OfferRule[] = [
     offer: { kind: 'festival-game', game: 'bells', shop: { kind: 'item-shop', shop: 'merina' } } },
   { who: 'npc-sia', when: (map, q, talk) => festivalSquare(map, q) && (festivalEveStep(q) ?? 0) > 0
       && (plain(talk) || talk?.progressed?.id === FESTIVAL_EVE_QUEST), offer: { kind: 'festival-game', game: 'fireflies' } },
+  // 6장 서브 「돌아온 제자의 검」: 수련검을 받아 왔으면 마음속 수련보다 먼저 대련을 묻는다.
+  { who: 'npc-ruan', when: (map, q, talk) => plain(talk) && ruanDuelReady(q, map), offer: { kind: 'ruan-duel' } },
   // 루안: 「늘어난 마물」 뒤 평소 대화 뒤 마음속 수련 (습격의 밤에는 하지 않는다).
   { who: 'npc-ruan', when: (_m, q, talk) => plain(talk) && mindTrainingOpen(q), offer: { kind: 'mind-training' } },
   // 메리나: 퀘스트와 상관없는 평소 대화 뒤 잡화점.
@@ -105,6 +113,8 @@ export const TALK_OFFERS: readonly OfferRule[] = [
     offer: { kind: 'heal', healer: 'abbess' } },
   // 서브 9: 윗선착장의 핀에게 연 띄우기.
   { who: 'npc-finn', when: (map, q, talk) => plain(talk) && map === 'ferry-village' && kiteFlightReady(q), offer: { kind: 'kite' } },
+  // 6장 메인 3: 집 앞 손수레에 앉은 리네아.
+  { who: 'npc-linea', when: (map, q, talk) => plain(talk) && map === 'village-north' && cartRideReady(q), offer: { kind: 'cart-ride' } },
   { who: 'npc-dor', when: (_m, q, talk) => plain(talk) && shelterRestOpen(q), offer: { kind: 'rest', point: 'shelter' } },
   { who: 'npc-odel', when: (_m, q, talk) => plain(talk) && pondRestOpen(q), offer: { kind: 'rest', point: 'pond-village' } },
   { who: 'npc-fog-innkeeper', when: (_m, q, talk) => plain(talk) && ferryInnRestOpen(q), offer: { kind: 'rest', point: 'ferry-inn' } },

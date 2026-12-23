@@ -157,6 +157,9 @@ export interface ContactResult {
   readonly heavy?: boolean;
 }
 
+/** 칼이 닿을 때 사건이 정하는 규칙. 결과가 없으면 보통처럼 맞는다 */
+export type ContactRule = (hero: { x: number; y: number }, piercing: boolean) => ContactResult | undefined;
+
 export class Enemy {
   readonly character: Character;
   readonly kind?: MonsterKind;
@@ -325,7 +328,7 @@ export class Enemy {
   private shellOpenUntil = 0;
   private cartGoal?: { x: number; y: number };
   /** 칼이 닿을 때 싸움이 정하는 규칙 (하겔처럼 사건이 몸을 움직이는 적). 없으면 보통 */
-  private contactRule?: (hero: { x: number; y: number }) => ContactResult;
+  private contactRule?: ContactRule;
   private bearMark?: Phaser.GameObjects.Graphics;
   private bearGround?: Phaser.GameObjects.Image;
   private bearOuter?: Phaser.GameObjects.Image;
@@ -359,7 +362,7 @@ export class Enemy {
     if (boss || midBoss === 'swamp-maw' || midBoss === 'lotus-mother') {
       this.hazards = new BossHazards(scene, midBoss === 'lotus-mother' ? 'pollen' : midBoss ? 'mud' : 'corrosion');
     }
-    if (midBoss === 'bram-duel') this.duelFx = new BramDuelFx(scene);
+    if (midBoss === 'bram-duel' || midBoss === 'ruan-duel') this.duelFx = new BramDuelFx(scene);
     if (midBoss === 'frost-mane') {
       this.bearMark = scene.add.graphics().setDepth(-40);
       this.bearGround = scene.add.image(0, 0, BEAR_GROUND.slam).setDepth(-41).setVisible(false).setName('bear-ground-effect');
@@ -1782,8 +1785,7 @@ export class Enemy {
       c.flash(0xfff4c8);
       return true;
     }
-    const facing = c.sprite instanceof MonsterSprite ? c.sprite.facingVector() : this.aim;
-    this.frontal = frontalHit(this.frontal, time, withinArc(facing, dx, dy, BRAM_DUEL.sidestep.frontHalfDeg));
+    this.frontal = frontalHit(this.frontal, time, withinArc(this.facing, dx, dy, BRAM_DUEL.sidestep.frontHalfDeg));
     return false;
   }
 
@@ -1982,10 +1984,10 @@ export class Enemy {
     this.duelFx?.cancelCatch();
   }
 
-  /** 브람의 공격 자세와 검기 (combat/BramDuelFx.ts) */
+  /** 브람의 공격 자세와 검기 (combat/BramDuelFx.ts). 연계로 싸우는 루안의 칼빛은 drawStrikeFx가 그린다. */
   private drawDuelFx(time: number): void {
     const fx = this.duelFx;
-    if (!fx) return;
+    if (!fx || this.moves) return;
     fx.updateCatch(time);
     const c = this.character;
     const sprite = c.sprite instanceof MonsterSprite ? c.sprite : undefined;
@@ -2019,13 +2021,19 @@ export class Enemy {
   // ---------------------------------------------------------------- 사건이 몸을 움직이는 적 (4장 메인 3 하겔, encounters/HagelTrial.ts)
 
   /** 칼이 닿을 때의 규칙을 정한다 (막힘 알림 등). 이 적의 스스로 움직이는 상태 기계는 돌지 않는다(update가 건너뛴다). */
-  setContactRule(rule: ((hero: { x: number; y: number }) => ContactResult) | undefined): void {
+  setContactRule(rule: ContactRule | undefined): void {
     this.contactRule = rule;
   }
 
-  /** 칼이 닿았다: 규칙이 있으면 그 결과 */
-  scriptedContact(heroX: number, heroY: number): ContactResult | undefined {
-    return this.contactRule?.({ x: heroX, y: heroY });
+  /** 지금 바라보는 방향 */
+  get facing(): { x: number; y: number } {
+    const { sprite } = this.character;
+    return sprite instanceof MonsterSprite ? sprite.facingVector() : this.aim;
+  }
+
+  /** 칼이 닿았다: 규칙이 있으면 그 결과 (undefined면 보통처럼 맞는다). `piercing`은 막기를 꿰뚫는 칼 */
+  scriptedContact(heroX: number, heroY: number, piercing: boolean): ContactResult | undefined {
+    return this.contactRule?.({ x: heroX, y: heroY }, piercing);
   }
 
   /** 싸움이 정한 자리에 세우고 그쪽을 보게 하고, 걷기·서기 그림을 게임 시계로 넘긴다 */
@@ -3757,6 +3765,7 @@ export class Enemy {
     const strike = this.state === 'windup' && this.attackStartedAt !== undefined ? this.currentStrike : undefined;
     if (!strike || this.attackStartedAt === undefined) {
       fx.clear();
+      this.duelFx?.clear();
       return;
     }
     const started = time - this.attackStartedAt;
@@ -3795,6 +3804,10 @@ export class Enemy {
     }
     const from = strike.pose === 'rush' ? this.strikeMs * 0.7 : 0;
     const side = this.comboIndex % 2 === 0 ? 1 : -1;
+    if (this.moves?.theme === 'steel') {
+      this.duelFx?.slash(c.x, c.y, height, this.aim, (after - from) / (span - from), side, strike.reach + 65);
+      return;
+    }
     if (strike.pose === 'bite') {
       fx.bite(c.x, c.y, height, this.aim, after / span, this.strikeMs / span);
       return;

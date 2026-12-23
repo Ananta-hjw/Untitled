@@ -358,6 +358,12 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
       key: 'npc-linea-recovery', url: lineaRecoveryUrl, frames: [frame], fps: 0,
       bodyHeight: frame.name === 'journal' ? 650 : 385, onTalk: 'keep' as const,
     }])),
+    // 손수레에 앉은 모습(6장 「바람 쐬는 날」): 일지를 쓰는 그림의 윗몸만 쓰고, 잘린 아래는 수레 앞판이 가린다(world/cartArt.ts).
+    'cart-seat': {
+      key: 'npc-linea-recovery', url: lineaRecoveryUrl,
+      frames: lineaRecoveryData.frames.filter(f => f.name === 'journal').map(f => ({ ...f, name: 'cart-seat', h: 420, originY: 1.28 })), fps: 0,
+      bodyHeight: 650, onTalk: 'keep' as const, labelOffset: 128,
+    },
     // 자기 집의 세로 침대에 잠든 모습: 치유소에서 누운 그림을 머리가 베개 쪽으로 가게 돌린다.
     asleep: {
       key: 'npc-linea-recovery', url: lineaRecoveryUrl, frames: lineaRecoveryData.frames.filter(f => f.name === 'unconscious'), fps: 0,

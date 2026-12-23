@@ -39,7 +39,7 @@ const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const insideEllipse = (p, e) => ((p.x - e.x) / e.rx) ** 2 + ((p.y - e.y) / e.ry) ** 2 <= 1;
 
 test('보스 연습: 각 장의 보스와 브람이 모두 있고, 연습 키는 묶은 저장의 칸이 아니다', () => {
-  assert.deepEqual(BOSS_PRACTICES.map(p => p.id), ['executioner', 'swamp-maw', 'mist-weaver', 'gardener', 'bram-duel', 'frost-mane', 'hagel', 'lotus-mother']);
+  assert.deepEqual(BOSS_PRACTICES.map(p => p.id), ['executioner', 'swamp-maw', 'mist-weaver', 'gardener', 'bram-duel', 'frost-mane', 'hagel', 'lotus-mother', 'ruan-duel']);
   assert.equal(isProgressKey(PRACTICE_KEY), false);
   assert.equal(bossPractice('bram-duel')?.name, '브람 (오해의 결투)');
   assert.equal(bossPractice('nobody'), undefined);
@@ -64,7 +64,8 @@ test('보스 연습: 시작 자리는 걸을 수 있고 보스가 깨어나는 �
 test('보스 연습: 퀘스트는 앞의 메인을 다 마치고 그 보스의 단계에 서 있다', () => {
   for (const p of BOSS_PRACTICES) {
     const def = QUESTS.find(q => q.id === p.quest);
-    assert.ok(def?.main, p.id);
+    // 루안의 친선 대련만 서브 퀘스트다.
+    assert.equal(!!def?.main, p.id !== 'ruan-duel', p.id);
     assert.ok(p.step < def.steps.length, p.id);
     const state = practiceQuests(p);
     // 저장했다 읽어도 그대로다 (지난 수련 퀘스트를 건너뛰는 규칙 등에 걸리지 않는다).

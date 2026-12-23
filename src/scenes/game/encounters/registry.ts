@@ -8,6 +8,7 @@ import { SPRING_HOLDOUT_ENCOUNTER } from './SpringHoldout.ts';
 import { SWAMP_MAW_ENCOUNTER } from './SwampMaw.ts';
 import { UNDYING_GARDENER_ENCOUNTER } from './UndyingGardener.ts';
 import { BRAM_DUEL_ENCOUNTER } from './BramDuel.ts';
+import { RUAN_DUEL_ENCOUNTER } from './RuanDuel.ts';
 import { FROST_MANE_ENCOUNTER } from './FrostMane.ts';
 import { AVALANCHE_ROAD_ENCOUNTER } from './AvalancheRoad.ts';
 import { HAGEL_TRIAL_ENCOUNTER } from './HagelTrial.ts';
@@ -15,7 +16,7 @@ import { MIND_TRIAL_ENCOUNTER } from './MindTrial.ts';
 import { LOTUS_MOTHER_ENCOUNTER } from './LotusMother.ts';
 
 export const MAP_ENCOUNTERS: EncounterRegistry<Enemy> = {
-  'village': [RAID_WAVES_ENCOUNTER],
+  'village': [RAID_WAVES_ENCOUNTER, RUAN_DUEL_ENCOUNTER],
   'village-north': [RAID_WAVES_ENCOUNTER],
   'mind-ring': [MIND_TRIAL_ENCOUNTER],
   'reed-swamp': [SWAMP_MAW_ENCOUNTER],
