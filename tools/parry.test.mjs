@@ -182,8 +182,8 @@ test('차지 패링: 길게 눌러 충전하고 떼는 창에서 최고 등급 �
   assert.equal(addResonanceParts(14, BLOCK.unboundResonanceParts, maxCharge(RESONANCE)), maxCharge(RESONANCE));
 });
 
-test('헛막기 쿨타임(450ms)과 정밀 패링 회피 쿨 감소(0.5초), 연타 시 정밀 창 축소(170 → 110 → 80ms) 및 휴식 후 복구', () => {
-  assert.equal(BLOCK.dodgeRefundMs, 500);
+test('헛막기 쿨타임(450ms)과 정밀 패링 회피 쿨 감소(1초), 연타 시 정밀 창 축소(170 → 110 → 80ms) 및 휴식 후 복구', () => {
+  assert.equal(BLOCK.dodgeRefundMs, 1000);
   assert.equal(BLOCK.cooldownMs, 450);
   assert.equal(BLOCK.imperfectCooldownMs, 60);
   assert.ok(BLOCK.imperfectCooldownMs < BLOCK.cooldownMs, '불완전 막기 쿨은 헛막기보다 짧아 빠른 후속타를 정밀 패링으로 복구할 수 있다');

@@ -164,18 +164,19 @@ export class CombatAudio {
 
     const slot = Math.max(1, Math.min(3, Math.floor(chain)));
     const pitch = parryPitchRatio(chain);
-    const sampleRate = Math.min(1.26, 1 + Math.max(0, chain - 1) * 0.068 + (heavy ? 0.04 : 0));
+    const sampleRate = Math.min(1.3, 1 + Math.max(0, chain - 1) * 0.085 + (heavy ? 0.05 : 0));
     if (this.playSample(ctx, `parry-${slot}`, heavy ? 1.12 : 0.96, sampleRate)) {
+      // 1회부터 선명한 강철 울림을 얹고, 연속 패링(2·3회+)마다 음정이 단계적으로 맑게 올라가 리듬감을 살린다.
+      const hi = 2200 * pitch * (heavy ? 1.16 : 1);
+      this.playTone(ctx, now + 0.005, 'sine', hi, hi * 0.992, heavy ? 0.42 : chain >= 2 ? 0.3 : 0.18, heavy ? 0.105 : chain >= 2 ? 0.075 : 0.042);
       if (chain >= 2 || heavy) {
-        // 연속 패링 시 음정이 또렷하게 상승하는 배음 공명 + 연타 파훼(heavy) 시 묵직한 저음 철공명
-        const hi = 2150 * pitch * (heavy ? 1.14 : 1);
-        this.playTone(ctx, now + 0.008, 'sine', hi, hi * 0.99, heavy ? 0.42 : 0.3, heavy ? 0.095 : 0.068);
-        if (chain >= 3 || heavy) {
-          this.playTone(ctx, now + 0.014, 'triangle', hi * 1.5, hi * 1.48, 0.38, 0.065);
-        }
-        if (heavy) {
-          this.playTone(ctx, now, 'sine', 130, 42, 0.18, 0.28);
-        }
+        this.playTone(ctx, now + 0.012, 'triangle', hi * 1.498, hi * 1.485, heavy ? 0.42 : 0.28, heavy ? 0.078 : 0.052);
+      }
+      if (chain >= 3 || heavy) {
+        this.playTone(ctx, now + 0.018, 'sine', hi * 2, hi * 1.985, 0.36, 0.048);
+      }
+      if (heavy) {
+        this.playTone(ctx, now, 'sine', 130, 42, 0.18, 0.28);
       }
       return;
     }
@@ -245,17 +246,17 @@ export class CombatAudio {
       return;
     }
     if (resolved === 'charge') {
-      // 진홍 차지 패링 예고: 부저 같은 생 톱니파 대신 로우패스 필터링된 묵직한 강철 긴장음 + 짧은 쇠 불티
-      this.playNoise(ctx, now, 0.028, 3600, 'highpass', 0.9, 0.14);
-      this.playSweptNoise(ctx, now, 0.21, 900, 320, 'bandpass', 1.4, 0.15);
-      this.playFilteredTone(ctx, now, 'sawtooth', 195, 178, 0.22, 0.09, 520, 260);
-      this.playTone(ctx, now, 'sine', 135, 76, 0.22, 0.16);
+      // 진홍 차지 패링 예고: 일반 '팅!'과 귀로 즉시 갈리는 묵직한 저역 철 울림('우웅—') + 거친 강철 불티
+      this.playNoise(ctx, now, 0.032, 3200, 'highpass', 0.9, 0.15);
+      this.playSweptNoise(ctx, now, 0.24, 820, 260, 'bandpass', 1.35, 0.17);
+      this.playFilteredTone(ctx, now, 'sawtooth', 182, 158, 0.25, 0.11, 480, 220);
+      this.playTone(ctx, now, 'sine', 124, 64, 0.26, 0.2);
       return;
     }
-    // 황금 일반 패링 예고: '삐융!' 피치 상승 대신 짧고 건조한 칼날 스침 + 미세한 강철 공명('스윽-팅')
-    this.playNoise(ctx, now, 0.024, 4400, 'highpass', 0.95, 0.11);
-    this.playFilteredTone(ctx, now, 'triangle', 2637, 2610, 0.075, 0.05, 4200, 2800);
-    this.playFilteredTone(ctx, now + 0.006, 'sine', 3951, 3920, 0.065, 0.032, 5200, 3400);
+    // 백금·청백 일반 패링 예고: 맑고 짧게 끊어지는 고역 강철 '팅!' (붉은 저음 예고와 확실히 대비)
+    this.playNoise(ctx, now, 0.022, 4800, 'highpass', 0.95, 0.12);
+    this.playFilteredTone(ctx, now, 'triangle', 3136, 3110, 0.09, 0.068, 5200, 3400);
+    this.playFilteredTone(ctx, now + 0.005, 'sine', 4698, 4670, 0.075, 0.044, 6200, 4000);
   }
 
   /** 적이 치는 순간: 녹음된 실제 휘두르기 음원을 낮고 무겁게 재생(폴백은 필터링된 건조 바람음, 만화 피치 다운 제거) */

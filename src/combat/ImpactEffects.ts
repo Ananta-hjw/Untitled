@@ -638,15 +638,15 @@ export class ImpactEffects {
   /**
    * 적 공격 직전 예고 안광 — 플레이어 공격 이펙트와 색상·실루엣·깊이를 완전히 분리해
    * 콤보 연타 중에도 최상단(DEPTH_UI - 3)에 즉각 읽히게 한다.
-   * - parry(황금): 일반 패링·막기 가능 — 수평 황금 플래어 + 별빛 + 원형 수축 링
+   * - parry(백금·청백): 일반 패링·막기 가능 — 수평 백금 강철 플래어 + 순백 별빛 + 청백 수축 링 (진홍과 0.1초 구분)
    * - charge(진홍): 차지 패링으로 정면 파훼 가능(또는 회피) — 진홍 X자 경고선 + 2중 붉은 수축 링
    * - dodge(보라): 패링·차지 패링 모두 불가(회피/이탈 전용) — 보라·자주 마름모(◇) 프레임 + 보라 경고 링
    */
   glint(x: number, y: number, now: number, kind: GlintKind | boolean = 'parry', leadMs?: number): void {
     const resolved: GlintKind = typeof kind === 'boolean' ? (kind ? 'charge' : 'parry') : kind;
     const topDepth = DEPTH_UI - 3;
-    const coreColor = resolved === 'dodge' ? 0xe58cff : resolved === 'charge' ? 0xff4d6a : 0xffe45e;
-    const outerColor = resolved === 'dodge' ? 0x9b28ff : resolved === 'charge' ? 0xff163a : 0xff8c1a;
+    const coreColor = resolved === 'dodge' ? 0xe58cff : resolved === 'charge' ? 0xff3b5c : 0xeefbff;
+    const outerColor = resolved === 'dodge' ? 0x9b28ff : resolved === 'charge' ? 0xe6002e : 0x6ce2ff;
     // 수축 링과 플래어 수명을 실제 안광→타격 딜레이(leadMs)에 맞춰 박자를 정확히 읽을 수 있게 한다.
     const defaultLead = resolved === 'parry' ? 420 : 740;
     const ringLife = Math.max(320, Math.min(820, Math.round(leadMs ?? defaultLead)));
@@ -683,18 +683,22 @@ export class ImpactEffects {
     }
 
     const charge = resolved === 'charge';
-    // 패링 가능: 수평 황금 플래어 / 차지 패링 가능: 진홍 X자 경고선
+    // 패링 가능: 백금·청백 수평 강철 섬광 / 차지 패링 가능: 진홍 X자 경고선
     if (charge) {
       for (const rot of [-0.68, 0.68]) {
         this.spawn(TEX.slash, now, {
-          x, y, life: flareLife, scale0: 1.45, scale1: 0.24, alpha0: 1,
+          x, y, life: flareLife, scale0: 1.52, scale1: 0.24, alpha0: 1,
           tint: outerColor, rotation: rot, depthOverride: topDepth,
         });
       }
     } else {
       this.spawn(TEX.slash, now, {
-        x, y, life: flareLife, scale0: 1.32, scale1: 0.16, alpha0: 1,
+        x, y, life: flareLife, scale0: 1.38, scale1: 0.16, alpha0: 1,
         tint: coreColor, rotation: 0, depthOverride: topDepth,
+      });
+      this.spawn(TEX.slash, now, {
+        x, y, life: Math.round(flareLife * 0.72), scale0: 0.74, scale1: 0.12, alpha0: 0.85,
+        tint: outerColor, rotation: Math.PI / 2, depthOverride: topDepth,
       });
     }
     this.spawn(TEX.star, now, {

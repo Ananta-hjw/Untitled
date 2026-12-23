@@ -11,7 +11,7 @@ const WALK_CYCLE = [1, 2, 3, 2];
 const DIRECTIONS: Facing[] = ['down', 'left', 'right', 'up'];
 const DIAGONALS: Facing[] = ['down-left', 'down-right', 'up-left', 'up-right'];
 const COMPASS: Facing[] = ['right', 'down-right', 'down', 'down-left', 'left', 'up-left', 'up', 'up-right'];
-export const ACTION_DURATION = { attack1: 345 + PLAYER.combo[0].followPauseMs, attack2: 325 + PLAYER.combo[1].followPauseMs, attack3: 412 + PLAYER.combo[2].followPauseMs, dodge: 300, death: 600 };
+export const ACTION_DURATION = { attack1: 286 + PLAYER.combo[0].followPauseMs, attack2: 272 + PLAYER.combo[1].followPauseMs, attack3: 412 + PLAYER.combo[2].followPauseMs, dodge: 300, death: 600 };
 const DEATH_POSE_STARTS = [0, 80, 170, 270, 390, 520];
 
 /**
@@ -52,8 +52,8 @@ export function parryDeflectFrame(facing: Facing, tier: 1 | 2 | 3 = 1): string {
 }
 // Put the drawn striking pose inside each configured damage window.
 const POSE_STARTS = {
-  attack1: [0, 38, 110, 178],
-  attack2: [0, 34, 98, 166],
+  attack1: [0, 30, 86, 150],
+  attack2: [0, 28, 78, 140],
   attack3: [0, 56, 166, 248],
   dodge: [0, 60, 130, 240],
 };
@@ -65,22 +65,22 @@ const POSE_STARTS = {
  * - 3타: 초저자세 압축 코일(2) → 360° 회전 대베기 피크(3) → 낮은 착지 잔심(4) → 복귀(5)
  */
 const SIDE_SIX = {
-  attack1: { frame: 'attack-side6', starts: [0, 110, 268], poses: [2, 4, 5], strikeAt: 110 },
-  attack2: { frame: 'attack2-side6', starts: [0, 98, 156, 250], poses: [2, 3, 4, 5], strikeAt: 98 },
+  attack1: { frame: 'attack-side6', starts: [0, 86, 224], poses: [2, 4, 5], strikeAt: 86 },
+  attack2: { frame: 'attack2-side6', starts: [0, 78, 136, 212], poses: [2, 3, 4, 5], strikeAt: 78 },
   attack3: { frame: 'attack3-side6', starts: [0, 166, 234, 336], poses: [2, 3, 4, 5], strikeAt: 166 },
 } as const;
 
 /** 정면 6자세: 1타 내려베기 · 2타 백핸드 역횡베기 · 3타 돌진 회전 대베기. */
 const FRONT_SIX = {
-  attack1: { frame: 'attack-front6', starts: [0, 110, 174, 268], poses: [2, 3, 4, 5], strikeAt: 110 },
-  attack2: { frame: 'attack2-front6', starts: [0, 98, 156, 250], poses: [2, 3, 4, 5], strikeAt: 98 },
+  attack1: { frame: 'attack-front6', starts: [0, 86, 148, 224], poses: [2, 3, 4, 5], strikeAt: 86 },
+  attack2: { frame: 'attack2-front6', starts: [0, 78, 136, 212], poses: [2, 3, 4, 5], strikeAt: 78 },
   attack3: { frame: 'attack3-front6', starts: [0, 166, 234, 336], poses: [2, 3, 4, 5], strikeAt: 166 },
 } as const;
 
 /** 뒷면 6자세: 타격 시각을 옆·정면과 공유하고 1·2타 복귀 자세를 다음 입력 전에 보여 준다. */
 const BACK_SIX = {
-  attack1: { frame: 'attack-back6', starts: [0, 110, 174, 248], poses: [2, 3, 4, 5], strikeAt: 110 },
-  attack2: { frame: 'attack2-back6', starts: [0, 98, 156, 232], poses: [2, 3, 4, 5], strikeAt: 98 },
+  attack1: { frame: 'attack-back6', starts: [0, 86, 148, 210], poses: [2, 3, 4, 5], strikeAt: 86 },
+  attack2: { frame: 'attack2-back6', starts: [0, 78, 136, 200], poses: [2, 3, 4, 5], strikeAt: 78 },
   attack3: { frame: 'attack3-back6', starts: [0, 166, 234, 336], poses: [2, 3, 4, 5], strikeAt: 166 },
 } as const;
 

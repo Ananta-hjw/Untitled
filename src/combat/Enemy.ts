@@ -30,7 +30,7 @@ import { SWAMP_MAW, insideEmerge, mawPhase, midBossStats, travelDone, wantsDive,
 import { BRAM_DUEL, NO_FRONTAL_HITS, counterCatches, flankGoal, frontalHit, grabDistance, nextBramSkill, shoveReaches, sidestepVector, skillGap, tempo, wideWindups, withinArc, type BramSkill, type FrontalHits } from './bramDuel';
 import { BramDuelFx } from './BramDuelFx';
 import { BossStrikeFx } from './BossStrikeFx';
-import { FRESH_PRESSURE, bossLunge, bossMovesFor, bossStrikeHit, followUpDue, noteCloseness, notePressureHit, pickBossString, pressesOn, punishDue, spendPunish,
+import { FRESH_PRESSURE, activeFollowUp, bossLunge, bossMovesFor, bossStrikeHit, followUpDue, hasBossString, noteCloseness, notePressureHit, pickBossString, pressesOn, punishDue, spendPunish,
   type BossMoveSet, type BossStrike, type BossStrikeTheme, type PressureState, type StrikePose } from './bossMoves';
 import { FROST_MANE, cartFar, cartRunMs, cartStop, insideSlam, insideSlamOuterRing, nextBearSkill, slamCenter, type BearSkill } from './frostMane';
 import { footworkId, footworkSpeed, footworkStep, nextFootwork, SLIDE_TURNS, startFootwork, turnVector, type Footwork, type FootworkId } from './bossFootwork';
@@ -633,7 +633,7 @@ export class Enemy {
           }
           // 연계가 없는 보스(집행자)는 고르지 않는다: 난수를 쓰지 않아야 전투 재생이 그대로다.
           const string = this.moves.strings.length && area.hasClearPath(c.x, c.y, opponent.x, opponent.y)
-            ? pickBossString(this.moves, Math.hypot(dx, dy), Math.random()) : undefined;
+            ? pickBossString(this.moves, Math.hypot(dx, dy), Math.random(), this.phase) : undefined;
           if (string) {
             this.beginBossString(time, string, dx, dy);
             break;
@@ -801,12 +801,13 @@ export class Enemy {
           // 연속 공격의 다음 타: 쉬는 동안 움직인 주인공 쪽을 다시 겨눈다.
           this.chainPending = false;
           this.beginWindup(time, dx, dy);
-        } else if (this.followUpPending && opponent.alive && this.moves?.followUp) {
+        } else if (this.followUpPending && opponent.alive && this.moves) {
           this.followUpPending = false;
+          const fu = activeFollowUp(this.moves, this.phase);
           // 짧은 긴장 박자 뒤에도 주인공이 여전히 근처에 남아 있으면 조건부 마무리 휩쓸기, 빠졌으면 헛치지 않고 물러난다.
-          if (Math.hypot(dx, dy) <= this.moves.followUp.radius * 1.18) {
-            this.followUpReadyAt = time + this.moves.followUp.cooldownMs;
-            this.beginBossString(time, [this.moves.followUp.strike], dx, dy);
+          if (fu && Math.hypot(dx, dy) <= fu.radius * 1.18) {
+            this.followUpReadyAt = time + fu.cooldownMs;
+            this.beginBossString(time, [fu.strike], dx, dy);
           } else {
             this.bossString = undefined;
             if (!this.beginFootwork(time)) this.state = 'chase';
@@ -3082,13 +3083,14 @@ export class Enemy {
         // 부식의 집행자 연쇄 돌진이 다음 타로 꺾일 때 급제동 먼지·불꽃 신호
         if (wasBossCharge) this.bossImpactCue = 'skid';
       }
-      const wantsFollowUp = !chained && !this.deferredParry && opponent.alive && !!this.moves?.followUp
-        && !!finishedString && this.moves.strings.includes(finishedString)
-        && followUpDue(this.moves, Math.hypot(opponent.x - c.x, opponent.y - c.y), time, this.followUpReadyAt);
+      const nextFollowUp = this.moves ? activeFollowUp(this.moves, this.phase) : undefined;
+      const wantsFollowUp = !chained && !this.deferredParry && opponent.alive && !!nextFollowUp
+        && !!finishedString && hasBossString(this.moves!, finishedString)
+        && followUpDue(this.moves!, Math.hypot(opponent.x - c.x, opponent.y - c.y), time, this.followUpReadyAt, this.phase);
       this.chainPending = chained;
       this.followUpPending = wantsFollowUp;
       this.timer = this.attackStartedAt + endAt + (chained ? (this.boss ? BOSS.chainGapMs : ENEMY_COMBO.gapMs)
-        : wantsFollowUp ? this.moves!.followUp!.gapMs
+        : wantsFollowUp ? nextFollowUp!.gapMs
         : this.moves && finishedString ? this.moves.recoverMs : recoverMs);
       this.attackStartedAt = undefined;
       this.waterJet?.clear();
@@ -3635,7 +3637,7 @@ export class Enemy {
       return true;
     }
     if (!pressesOn(m, time - this.openSince, distance) || !area.hasClearPath(c.x, c.y, c.x + dx, c.y + dy)) return false;
-    const string = pickBossString(m, distance, Math.random());
+    const string = pickBossString(m, distance, Math.random(), this.phase);
     if (!string) return false;
     this.beginBossString(time, string, dx, dy);
     return true;

@@ -25,9 +25,10 @@ export const BOSS = {
   chargeDistance: 400,
   /**
    * 주인공을 치고 지나간 뒤 더 달려가는 거리(px). 같은 빠르기로 더 오래 달린다(돌진 시간 = strikeMs × (거리+이것)/거리).
+   * 공방 밀도를 유지해 패링·회피 직후 곧바로 반격할 수 있게 과도한 오버슈트를 줄인다.
    * 벽·건물·보스전 결계에 닿으면 그 자리에서 멈춘다(WalkArea.move).
    */
-  chargeOvershoot: 260,
+  chargeOvershoot: 165,
   chainGapMs: 360,
   /** 보스 연타 중 앞 타를 패링했을 때 다음 타가 이어지는 리듬 간격(ms) */
   parryChainGapMs: 240,
@@ -38,9 +39,9 @@ export const BOSS = {
   unboundCounterScale: 4.5,
   phaseTwoAt: 0.5,
   roarMs: 1300,
-  retreatDistance: 500,
+  retreatDistance: 320,
   retreatSpeed: 580,
-  retreatMaxMs: 950,
+  retreatMaxMs: 700,
   warningMs: 2800,
   /** 보통 공격에 밀려나는 정도 (보통 몬스터 대비) */
   knockbackScale: 0.15,

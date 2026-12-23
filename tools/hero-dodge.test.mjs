@@ -74,8 +74,14 @@ test('멈추면 진행이 끝나고, 남은 대기는 짧은 대기로 줄일 �
   assert.equal(dodge.readyAt, 1100, '짧은 대기를 다시 늘리지는 않는다');
 });
 
-test('마을에서 싸우지 않을 때만 짧은 대기, 그 밖에는 민첩이 줄인 기본 대기', () => {
+test('마을에서 싸우지 않을 때만 짧은 대기, 그 밖에는 민첩이 줄인 기본 대기(3초)와 패링 1초 단축', () => {
+  assert.equal(DODGE.cooldownMs, 3000);
   assert.equal(dodgeCooldownMs(true, false, 0.5), DODGE.townCooldownMs);
   assert.equal(dodgeCooldownMs(true, true, 0.5), DODGE.cooldownMs * 0.5);
   assert.equal(dodgeCooldownMs(false, false, 0.8), DODGE.cooldownMs * 0.8);
+  const dodge = new HeroDodge();
+  dodge.start(1000, { x: 0, y: 0 }, { x: 1, y: 0 }, DODGE.cooldownMs);
+  assert.equal(dodge.readyAt, 4000);
+  dodge.refund(1500, 1000);
+  assert.equal(dodge.readyAt, 3000, '정밀 패링 1회 시 회피 대기가 1초 줄어든다');
 });

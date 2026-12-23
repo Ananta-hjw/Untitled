@@ -44,8 +44,8 @@ export const PLAYER = {
    *  - lungeStartMs / lungeEndMs: 전진 구간(공격 시작 기준)
    */
   combo: [
-    { intervalMs: 365, followPauseAtMs: 184, followPauseMs: 85, hitDelayMs: 112, damage: 1, knockback: 0.7, lungeDistance: 26, lungeStartMs: 50, lungeEndMs: 172 },
-    { intervalMs: 345, followPauseAtMs: 172, followPauseMs: 80, hitDelayMs: 100, damage: 1.15, knockback: 0.85, lungeDistance: 32, lungeStartMs: 42, lungeEndMs: 160 },
+    { intervalMs: 300, followPauseAtMs: 158, followPauseMs: 64, hitDelayMs: 88, damage: 1, knockback: 0.7, lungeDistance: 26, lungeStartMs: 36, lungeEndMs: 146 },
+    { intervalMs: 285, followPauseAtMs: 148, followPauseMs: 60, hitDelayMs: 80, damage: 1.15, knockback: 0.85, lungeDistance: 32, lungeStartMs: 32, lungeEndMs: 138 },
     { intervalMs: 530, followPauseAtMs: 256, followPauseMs: 118, hitDelayMs: 168, damage: 1.3, knockback: 1.75, lungeDistance: 64, lungeStartMs: 96, lungeEndMs: 238 },
   ],
   /** 이 시간 안에 다음 공격을 이어야 콤보가 유지된다 (이전 공격이 끝난 뒤부터) */
@@ -74,7 +74,7 @@ export const PLAYER = {
 export const DODGE = {
   distance: 250,
   durationMs: 300,
-  cooldownMs: 10000,
+  cooldownMs: 3000,
   /** 마을(로웬·물안개 나루와 그 실내)에서 싸우지 않을 때의 재사용 대기 (ms). 전투 중이면 cooldownMs를 쓴다. */
   townCooldownMs: 1000,
   /** 회피가 끝난 직후에도 잠깐 더 무적 */
@@ -238,15 +238,15 @@ export const HIT_FEEL = {
   finisherHitStopMs: 62,
   counterHitStopMs: 80,
   /** 정밀 패링(1·2회): 경쾌하게 '탁-탁!' 튕겨내는 짧은 정지 */
-  parryHitStopMs: 60,
+  parryHitStopMs: 44,
   /** 3연속 정밀 패링: 클라이맥스를 각인시키는 묵직한 정지 */
-  parryHeavyHitStopMs: 100,
+  parryHeavyHitStopMs: 88,
   /** 보스 연속 패링 파훼: 마지막 타를 받아냈을 때의 묵직한 정지 */
   chainBreakHitStopMs: 115,
   /** 차지 패링: 붉은 강공격·장막을 파훼하는 최고 등급 정지 */
   unboundHitStopMs: 135,
   /** 불완전 막기: 정밀 패링보다 짧고 둔탁한 정지 */
-  imperfectGuardHitStopMs: 40,
+  imperfectGuardHitStopMs: 30,
   /** 적을 쓰러뜨린 막타의 시원한 짧은 정지 */
   killHitStopMs: 55,
   hurtHitStopMs: 60,
@@ -493,7 +493,7 @@ export const BLOCK = {
   chainWindowMs: 1800,
   slowOutMs: 115,
   /** 3연속 정밀 패링에 거는 짧은 여운 슬로우아웃(1·2회는 슬로우 없이 경쾌하게 연결). */
-  chainSlowOutMs: 65,
+  chainSlowOutMs: 45,
   slowOutScale: 0.5,
   unboundSlowOutMs: 175,
   unboundSlowOutScale: 0.38,
@@ -519,5 +519,5 @@ export const BLOCK = {
   /** 일반 정밀 패링은 기절(스턴)을 주지 않고 공격만 끊어 평소 회복으로 넘긴다(연속 파훼·차지 패링만 특수 경직). */
   stunMs: 0,
   moveScale: 0.4,
-  dodgeRefundMs: 500,
+  dodgeRefundMs: 1000,
 };

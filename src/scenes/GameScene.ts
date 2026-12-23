@@ -4753,25 +4753,30 @@ export class GameScene extends Phaser.Scene {
           this.progressEffects.showPopup(player.x, player.y - 205, `+${recoveredInternal}`, '#9effc0');
           this.drawHud();
         }
-        // 정밀 패링·연타 파훼 결과를 세련된 단일 카드로 표시(판정 제목 + 흡수 단수 + 태세/내상 칩)
+        // 공방 화면을 깔끔하게 유지한다: 단발 일반 패링은 섬광·음향·흡수 구슬로 읽고,
+        // 연속 패링·연타 파훼·투사체 반사·태세 피해·내상 회수·최대 흡수 도달처럼 핵심 순간에만 결과 카드를 띄운다.
         const parryChips: Array<{ label: string; color: string }> = [];
         if (brokeByChain) parryChips.push({ label: '태세 붕괴', color: '#ffe875' });
         else if (staggerLost > 0) parryChips.push({ label: `태세 -${staggerLost}`, color: '#ffe67a' });
         if (recoveredInternal > 0) parryChips.push({ label: `내상 +${recoveredInternal}`, color: '#9ff2c8' });
         const heavyBanner = chainBreak || chain >= 3;
-        const bannerTitle = chainBreak
-          ? (brokeByChain ? `${enemy.stats.name} 기절!` : '연타 파훼')
-          : continuing ? `연속 패링  ${step} / ${total}`
-          : ranged ? '투사체 반사'
-          : chain >= 2 ? `정밀 패링 ×${chain}` : '정밀 패링';
-        this.hud.showParryFeedback({
-          title: bannerTitle,
-          accent: heavyBanner ? 0xffd866 : continuing || chain >= 2 ? 0xffe08a : 0x8be4ff,
-          titleColor: heavyBanner || continuing || chain >= 2 ? '#fff0b2' : '#eefaff',
-          absorb: this.absorbSystem.banner(),
-          chips: parryChips,
-          heavy: heavyBanner,
-        });
+        const showBanner = heavyBanner || continuing || chain >= 2 || ranged
+          || brokeByChain || staggerLost > 0 || recoveredInternal > 0 || this.absorb.tier >= ABSORB.maxTier;
+        if (showBanner) {
+          const bannerTitle = chainBreak
+            ? (brokeByChain ? `${enemy.stats.name} 기절!` : '연타 파훼')
+            : continuing ? `연속 패링  ${step} / ${total}`
+            : ranged ? '투사체 반사'
+            : chain >= 2 ? `정밀 패링 ×${chain}` : '정밀 패링';
+          this.hud.showParryFeedback({
+            title: bannerTitle,
+            accent: heavyBanner ? 0xffd866 : continuing || chain >= 2 ? 0xffe08a : 0x8be4ff,
+            titleColor: heavyBanner || continuing || chain >= 2 ? '#fff0b2' : '#eefaff',
+            absorb: this.absorbSystem.banner(),
+            chips: parryChips,
+            heavy: heavyBanner,
+          });
+        }
         this.focusCompanion(enemy);
         this.bumpHitCombo(1, 'counter');
         this.recordStyleAction(chainBreak ? 'chainBreak' : 'parry');

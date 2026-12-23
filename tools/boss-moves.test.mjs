@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BOSS_MOVES, EXECUTIONER_MOVES, FRESH_PRESSURE, FROST_MANE_MOVES, SWAMP_MAW_MOVES, UNDYING_GARDENER_MOVES, bossLunge, bossMovesFor, bossStrikeHit, followUpDue, noteCloseness, notePressureHit,
+import { BOSS_MOVES, EXECUTIONER_MOVES, FRESH_PRESSURE, FROST_MANE_MOVES, LOTUS_MOTHER_MOVES, SWAMP_MAW_MOVES, UNDYING_GARDENER_MOVES, activeFollowUp, activeStrings, bossLunge, bossMovesFor, bossStrikeHit, followUpDue, hasBossString, noteCloseness, notePressureHit,
   pickBossString, pressesOn, punishDue, spendPunish, startRange, strikeReach } from '../src/combat/bossMoves.ts';
 import { enemyHitReaches } from '../src/combat/monsterTypes.ts';
 import { BLOCK } from '../src/config.ts';
@@ -14,7 +14,14 @@ test('보스 연계는 기술 하나씩이고 모든 타가 안광을 볼 만큼
   assert.equal(bossMovesFor('bram-duel'), undefined, '브람은 제 결투 규칙(bramDuel.ts)으로 싸운다');
   assert.equal(bossMovesFor(undefined, undefined), undefined);
   for (const set of Object.values(BOSS_MOVES)) {
-    for (const string of [...set.strings, [set.punish.strike]]) {
+    const allStrings = [
+      ...set.strings,
+      ...(set.phaseTwoStrings ?? []),
+      [set.punish.strike],
+      ...(set.followUp ? [[set.followUp.strike]] : []),
+      ...(set.phaseTwoFollowUp ? [[set.phaseTwoFollowUp.strike]] : []),
+    ];
+    for (const string of allStrings) {
       assert.ok(string.length >= 1 && string.length <= 4);
       for (const strike of string) {
         // 안광은 일격이 닿기 bossGlintLeadMs 전에 뜬다: 예비 동작이 시작된 뒤에 떠야 다 보인다.
@@ -156,4 +163,31 @@ test('곰의 도약 덮치기(leap), 정원지기의 백스텝 채찍(backstep),
   assert.equal(UNDYING_GARDENER_MOVES.theme, 'water');
   assert.equal(SWAMP_MAW_MOVES.theme, 'mud');
   assert.equal(EXECUTIONER_MOVES.theme, 'corrosion');
+});
+
+test('5장 보스 수련 어미부터 2페이즈 진화(엇박 3타·조건부 후속타)가 점진적으로 열리고 1~4장 보스는 초반 난이도를 유지한다', () => {
+  // 1~4장 보스는 2페이즈 전용 진화 연계를 두지 않아 초반 난이도를 과도하게 올리지 않는다.
+  for (const early of [EXECUTIONER_MOVES, SWAMP_MAW_MOVES, UNDYING_GARDENER_MOVES, FROST_MANE_MOVES]) {
+    assert.equal(early.phaseTwoStrings, undefined);
+    assert.equal(early.phaseTwoFollowUp, undefined);
+    assert.equal(activeStrings(early, 2), early.strings);
+    assert.equal(activeFollowUp(early, 2), early.followUp);
+  }
+
+  // 5장 수련 어미 1페이즈: 기본 2타 중심 + 조건부 후속타 없음
+  assert.equal(activeStrings(LOTUS_MOTHER_MOVES, 1), LOTUS_MOTHER_MOVES.strings);
+  assert.equal(activeFollowUp(LOTUS_MOTHER_MOVES, 1), undefined);
+  assert.equal(followUpDue(LOTUS_MOTHER_MOVES, 120, 5000, 0, 1), false);
+  assert.ok(LOTUS_MOTHER_MOVES.strings.every(s => s.length === 2));
+
+  // 5장 수련 어미 2페이즈: '탁-탁-엇박 강채찍' 3타 + 백스텝 3타 변주 + 조건부 근접 후속타 해금
+  const p2 = activeStrings(LOTUS_MOTHER_MOVES, 2);
+  assert.equal(p2, LOTUS_MOTHER_MOVES.phaseTwoStrings);
+  assert.ok(p2.some(s => s.length === 3 && s[2].windupMs - s[1].windupMs >= 350), '2페이즈에 엇박 3연타가 포함된다');
+  const pickedP2 = pickBossString(LOTUS_MOTHER_MOVES, 160, 0, 2);
+  assert.ok(pickedP2 && hasBossString(LOTUS_MOTHER_MOVES, pickedP2));
+  const fu2 = activeFollowUp(LOTUS_MOTHER_MOVES, 2);
+  assert.ok(fu2);
+  assert.equal(followUpDue(LOTUS_MOTHER_MOVES, fu2.radius, 5000, 0, 2), true);
+  assert.equal(followUpDue(LOTUS_MOTHER_MOVES, fu2.radius + 1, 5000, 0, 2), false);
 });

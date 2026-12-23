@@ -68,8 +68,12 @@ export interface BossMoveSet {
   stopGap: number;
   /** 정해진 연계. 비어 있으면 연계 없이 제 공격(돌진 등)을 그대로 쓰고, 붙어서 두들길 때 쳐내기만 더한다. */
   strings: readonly (readonly BossStrike[])[];
+  /** 2페이즈 진화 연계(5장 보스부터 점진적으로 추가): 엇박·후속 변주를 더해 1페이즈와 리듬을 차별화한다. */
+  phaseTwoStrings?: readonly (readonly BossStrike[])[];
   /** 전진 연계 직후 주인공이 여전히 가까우면 이어 치는 조건부 마무리 (멀어지면 끊는다) */
   followUp?: BossFollowUp;
+  /** 2페이즈 전용 조건부 마무리 (1페이즈는 부드럽게 유지하고 2페이즈부터 압박을 더한다) */
+  phaseTwoFollowUp?: BossFollowUp;
   punish: BossPunish;
   /**
    * 밀고 들어오기: 거리를 재는 동안에도 빈틈이 이만큼 지났는데 상대가 pressOnRange 안에 붙어 있으면
@@ -183,7 +187,8 @@ export const UNDYING_GARDENER_MOVES: BossMoveSet = {
 
 /**
  * 거듭 피어나는 수련 어미 (5장 메인 2). 연못에서 뻗은 덩굴 채찍으로 다가오며 친다(정원지기와 같은 아우레아 계열의 채찍,
- * 조금 짧고 촘촘하다). 붙어서 두들기면 꽃잎을 몸 둘레로 확 펼쳐 쳐낸다. 꽃가루 화살·꽃잎 회오리·봉오리는 제 기술(lotusMother.ts)이다.
+ * 조금 짧고 촘촘하다). 1페이즈는 기본 2연타 중심으로 익히게 두고, 2페이즈부터 엇박 3타('탁-탁-엇박 강채찍')와
+ * 백스텝 변주·조건부 근접 꽃잎 휩쓸기가 점진적으로 해금된다.
  */
 export const LOTUS_MOTHER_MOVES: BossMoveSet = {
   recoverMs: 780,
@@ -197,6 +202,22 @@ export const LOTUS_MOTHER_MOVES: BossMoveSet = {
     // 뒤로 빠지며 긋기 → 다시 채찍
     [backstepWhip(560, 120, 0.9), whip(520, 160)],
   ],
+  phaseTwoStrings: [
+    // 2페이즈 진화 1: '탁-탁-(한 박자 엇박)-강채찍!' 3연타 (초반 1~4장에 없던 첫 엇박 리듬 입문)
+    [whip(560, 140), whip(400, 95, 0.8), { ...whip(820, 165, 1.2), strikeMs: 210 }],
+    // 2페이즈 진화 2: 물살 파고들기 → 빠른 채찍 → 뒤로 빠지며 전방 견제 긋기
+    [{ windupMs: 660, strikeMs: 270, lunge: 300, reach: 120, radiusX: 120, radiusY: 72, shape: 'front', pose: 'rush', damageScale: 1.05 },
+      whip(420, 105, 0.85),
+      backstepWhip(540, 125, 0.95)],
+    // 2페이즈 진화 3: 뒤로 빠지며 긋기 → 한 박자 늦춘 강채찍
+    [backstepWhip(540, 120, 0.9), { ...whip(840, 180, 1.15), strikeMs: 210 }],
+  ],
+  phaseTwoFollowUp: {
+    radius: 190,
+    gapMs: 340,
+    cooldownMs: 5600,
+    strike: { windupMs: 600, strikeMs: 240, lunge: 0, reach: 0, radiusX: 245, radiusY: 138, shape: 'around', pose: 'sweep', damageScale: 1.05 },
+  },
   punish: {
     // 꽃잎 펼치기: 몸 둘레를 휩쓴다
     strike: { windupMs: 600, strikeMs: 240, lunge: 0, reach: 0, radiusX: 250, radiusY: 140, shape: 'around', pose: 'sweep', damageScale: 1.15 },
@@ -294,20 +315,37 @@ export function bossLunge(strike: BossStrike, targetDistance: number, stopGap: n
   return Math.max(minStep, Math.min(strike.lunge, targetDistance - stopGap));
 }
 
+/** 현재 페이즈에 활성화된 보스 연계 목록 (2페이즈 진화 연계가 있으면 그것을 쓴다) */
+export function activeStrings(set: BossMoveSet, phase: 1 | 2 = 1): readonly (readonly BossStrike[])[] {
+  return phase === 2 && set.phaseTwoStrings?.length ? set.phaseTwoStrings : set.strings;
+}
+
+/** 현재 페이즈에 활성화된 조건부 후속타 (2페이즈 전용 후속타가 있으면 우선 적용) */
+export function activeFollowUp(set: BossMoveSet, phase: 1 | 2 = 1): BossFollowUp | undefined {
+  return phase === 2 && set.phaseTwoFollowUp ? set.phaseTwoFollowUp : set.followUp;
+}
+
+/** 주어진 연계가 이 보스의 1·2페이즈 기본 연계 중 하나인지 (후속타·응징 단타는 제외) */
+export function hasBossString(set: BossMoveSet, string: readonly BossStrike[]): boolean {
+  return set.strings.includes(string) || (set.phaseTwoStrings?.includes(string) ?? false);
+}
+
 /**
  * 거리에 맞는 연계를 하나 고른다: 첫 타가 닿는 연계 가운데 roll(0~1)로.
  * 아무 연계도 닿지 않으면 undefined (더 다가간다).
  */
-export function pickBossString(set: BossMoveSet, distance: number, roll: number): readonly BossStrike[] | undefined {
-  const reachable = set.strings.filter(s => s.length > 0 && distance <= strikeReach(s[0]));
+export function pickBossString(set: BossMoveSet, distance: number, roll: number, phase: 1 | 2 = 1): readonly BossStrike[] | undefined {
+  const pool = activeStrings(set, phase);
+  const reachable = pool.filter(s => s.length > 0 && distance <= strikeReach(s[0]));
   if (!reachable.length) return undefined;
   const i = Math.min(reachable.length - 1, Math.max(0, Math.floor(roll * reachable.length)));
   return reachable[i];
 }
 
 /** 이 연계를 시작할 수 있는 가장 먼 거리 */
-export function startRange(set: BossMoveSet): number {
-  return set.strings.length ? Math.max(...set.strings.map(s => strikeReach(s[0]))) : 0;
+export function startRange(set: BossMoveSet, phase: 1 | 2 = 1): number {
+  const pool = activeStrings(set, phase);
+  return pool.length ? Math.max(...pool.map(s => strikeReach(s[0]))) : 0;
 }
 
 interface Point { x: number; y: number }
@@ -336,8 +374,9 @@ export function bossStrikeHit(strike: BossStrike, from: Point, to: Point, aim: P
 }
 
 /** 전진 연계가 막 끝난 시점에 조건부 근접 후속타를 이어 칠지 */
-export function followUpDue(set: BossMoveSet, distance: number, now: number, readyAt: number): boolean {
-  return !!set.followUp && now >= readyAt && distance <= set.followUp.radius;
+export function followUpDue(set: BossMoveSet, distance: number, now: number, readyAt: number, phase: 1 | 2 = 1): boolean {
+  const fu = activeFollowUp(set, phase);
+  return !!fu && now >= readyAt && distance <= fu.radius;
 }
 
 /** 응징 판정에 쓰는 상태: 빈틈에 맞은 때들, 몸 곁에 붙기 시작한 때, 다음 응징을 쓸 수 있는 때 */
