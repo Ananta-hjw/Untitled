@@ -4,7 +4,24 @@ import joanRowUrl from '../../assets/maps/willow-village/quest-art/joan-solo-row
 import joanRowData from '../../assets/maps/willow-village/quest-art/joan-solo-row-frames.json';
 import { ARIN_QUEST, arinStep } from '../../story/chapterThreeSides';
 import { ArinPotStage, preloadArinPot } from '../SideQuestStage';
+import { WILLOW_STORE_PROPS } from '../willowVillage';
 import type { StageDefinition } from './MapStage';
+
+const STORE_ART = import.meta.glob<string>('../../assets/maps/willow-village/interiors/store/*.webp', {
+  eager: true, query: '?url', import: 'default',
+});
+
+export const WILLOW_STORE_STAGE: StageDefinition = {
+  id: 'willow-store-interior',
+  preload(scene) {
+    for (const { texture, frame } of WILLOW_STORE_PROPS) {
+      if (texture && !scene.textures.exists(texture)) {
+        scene.load.image(texture, STORE_ART[`../../assets/maps/willow-village/interiors/store/${frame}.webp`]!);
+      }
+    }
+  },
+  create: () => ({}),
+};
 
 export const JOAN_SOLO_ROW = { key: 'willow-joan-solo-row', url: joanRowUrl, ...joanRowData };
 

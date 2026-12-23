@@ -27,9 +27,11 @@ test('닫힌 문을 누르면 대화 없이 알림만 띄운다', () => {
   assert.ok(spot.inspect.text.length > 0);
 });
 
-test('나중에 만들 실내는 들어가는 것이 자연스러운 건물만이다', () => {
-  assert.deepEqual(PLANNED_INTERIORS.map(d => d.id).sort(),
-    ['closed-willow-store']);
+test('버들목 잡화점에는 닫힌 문 대신 실내로 들어가는 문이 있다', () => {
+  assert.ok(!PLANNED_INTERIORS.some(d => d.id === 'closed-willow-store'));
+  const { interactables } = MAPS['willow-village'];
+  assert.ok(!interactables.some(spot => spot.id === 'closed-willow-store'));
+  assert.equal(interactables.find(spot => spot.id === 'door-willow-store').enter.to, 'in-willow-store');
   const ids = CLOSED_DOORS.map(d => d.id);
   assert.equal(new Set(ids).size, ids.length);
 });

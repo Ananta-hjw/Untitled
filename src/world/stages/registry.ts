@@ -25,7 +25,7 @@ import { SWAMP_MAW_ART } from './reedSwamp';
 import { RIVER_ROAD_PILGRIMS } from './riverRoad';
 import { CLINIC_BED, FERN_CART_STAGE, FIRST_WELL_STAGE, HOME_BED, LANTERN_BOX_PEOPLE, RAID_GATE, RAID_NORTH, ROWEN_RECOVERY, SIA_KNOT, SOUTH_FIELD_STORY } from './rowen';
 import { WAREHOUSE_STEALTH, WAREHOUSE_WORKER_ART } from './warehouse';
-import { ARIN_POT_STAGE, ARIN_SCAR_STAGE, PILGRIM_ROAD_GATE, WILLOW_DOCK_STORY } from './willowVillage';
+import { ARIN_POT_STAGE, ARIN_SCAR_STAGE, PILGRIM_ROAD_GATE, WILLOW_DOCK_STORY, WILLOW_STORE_STAGE } from './willowVillage';
 
 /** 나루의 실내 맵. 모두 나루 사람 그림(FERRY_PEOPLE_ART)을 불러 둔다. */
 const FERRY_ROOMS = Object.keys(FERRY_INTERIOR_MAPS) as FerryRoomId[];
@@ -45,6 +45,7 @@ export const MAP_STAGES: StageRegistry = {
   'river-road': [RIVER_ROAD_PILGRIMS],
   'pilgrim-road': [PILGRIM_PATH],
   'willow-village': [ARIN_POT_STAGE, ARIN_SCAR_STAGE, PILGRIM_ROAD_GATE, WILLOW_DOCK_STORY],
+  'in-willow-store': [WILLOW_STORE_STAGE],
   'pond-backwood': [BACKWOOD_STAGE],
   'pond-village': [POND_STAGE, GARDEN_SKILLS],
   // 4장 메인 1 「행렬의 뒤」

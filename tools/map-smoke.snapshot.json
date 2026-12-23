@@ -348,9 +348,9 @@
    "spots": [
     "closed-dona-house",
     "closed-willow-house",
-    "closed-willow-store",
     "door-willow-inn",
-    "door-willow-station"
+    "door-willow-station",
+    "door-willow-store"
    ],
    "doors": [],
    "exits": {
@@ -1738,9 +1738,9 @@
    "spots": [
     "closed-dona-house",
     "closed-willow-house",
-    "closed-willow-store",
     "door-willow-inn",
-    "door-willow-station"
+    "door-willow-station",
+    "door-willow-store"
    ],
    "doors": [],
    "exits": {
@@ -3133,9 +3133,9 @@
    "spots": [
     "closed-dona-house",
     "closed-willow-house",
-    "closed-willow-store",
     "door-willow-inn",
-    "door-willow-station"
+    "door-willow-station",
+    "door-willow-store"
    ],
    "doors": [
     "door-willow-inn[progress]"
@@ -4554,9 +4554,9 @@
    "spots": [
     "closed-dona-house",
     "closed-willow-house",
-    "closed-willow-store",
     "door-willow-inn",
-    "door-willow-station"
+    "door-willow-station",
+    "door-willow-store"
    ],
    "doors": [],
    "exits": {
@@ -6702,9 +6702,9 @@
    "spots": [
     "closed-dona-house",
     "closed-willow-house",
-    "closed-willow-store",
     "door-willow-inn",
-    "door-willow-station"
+    "door-willow-station",
+    "door-willow-store"
    ],
    "doors": [
     "door-willow-inn[progress]"
@@ -6739,9 +6739,9 @@
    "spots": [
     "closed-dona-house",
     "closed-willow-house",
-    "closed-willow-store",
     "door-willow-inn",
-    "door-willow-station"
+    "door-willow-station",
+    "door-willow-store"
    ],
    "doors": [
     "door-willow-station[progress]"
@@ -6821,9 +6821,9 @@
    "spots": [
     "closed-dona-house",
     "closed-willow-house",
-    "closed-willow-store",
     "door-willow-inn",
-    "door-willow-station"
+    "door-willow-station",
+    "door-willow-store"
    ],
    "doors": [
     "door-willow-station[progress]"
@@ -7116,9 +7116,9 @@
    "spots": [
     "closed-dona-house",
     "closed-willow-house",
-    "closed-willow-store",
     "door-willow-inn",
     "door-willow-station",
+    "door-willow-store",
     "story-willow-well"
    ],
    "doors": [

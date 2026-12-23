@@ -36,8 +36,6 @@ const door = (
 
 export const CLOSED_DOORS: readonly ClosedDoor[] = [
   // 3장 버들목
-  door('willow-store', 'willow-village', { x: 1230, y: 2720 }, '잡화점',
-    '「물건 들이는 중」 팻말이 걸려 있다 · 문이 잠겨 있다', true),
   door('dona-house', 'willow-village', { x: 2805, y: 2440 }, '도나의 집',
     '도나의 집이다 · 주인 없이 들어갈 수는 없다', false),
   door('willow-house', 'willow-village', { x: 345, y: 3040 }, '닫힌 문',

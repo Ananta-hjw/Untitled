@@ -7050,6 +7050,48 @@ test('낚시 노인은 나루에서 낚시를 하다가 대화 중 정면 SD와 
   }
 });
 
+test('버들목 잡화점 문으로 드나들고 가구 발밑은 걸을 수 없다', { timeout: 90000 }, async () => {
+  await load('willow-village&companion=none');
+  const result = await evaluate(`(async () => {
+    const game = window.__game, s = game.scene.getScene('game');
+    let time = performance.now();
+    const step = () => game.headlessStep(time += 16, 16);
+    async function useDoor(id, action, target) {
+      const door = s.interactables.find(spot => spot.id === id);
+      s.player.placeAt(door.x, door.y);
+      step();
+      if (s.attackButton.text.text !== action) throw Error(id + ': ' + s.attackButton.text.text);
+      s.attackButton.pressed = true;
+      for (let i = 0; i < 400; i++) {
+        step();
+        if (s.mapId === target && s.sys.isActive() && s.minimap?.title.text === s.map.name) {
+          step();
+          return;
+        }
+        await new Promise(resolve => setTimeout(resolve, 8));
+      }
+      throw Error('지도 이동 시간 초과: ' + target);
+    }
+    await useDoor('door-willow-store', '들어가기', 'in-willow-store');
+    const ground = s.children.getByName('map-art-background');
+    const background = [ground.displayWidth, ground.displayHeight, ground.scaleX, ground.scaleY];
+    const entry = s.walkArea.contains(s.player.x, s.player.y);
+    const aisleClear = [560, 640, 730, 820].every(y => s.walkArea.contains(750, y));
+    const wallBlocked = !s.walkArea.contains(750, 430) && !s.walkArea.contains(130, 540);
+    const furniture = s.map.props.filter(p => {
+      const image = s.children.getByName('village-prop-' + p.frame);
+      return image?.texture.key === p.texture && image.depth === p.y && image.scaleX <= 1 &&
+        !s.walkArea.contains(p.x, p.y + p.footprint.offsetY);
+    }).length;
+    await useDoor('exit-willow-store', '나가기', 'willow-village');
+    const returned = s.walkArea.contains(s.player.x, s.player.y);
+    return { background, entry, aisleClear, wallBlocked, furniture, returned };
+  })()`, 65000);
+  assert.deepEqual(result, {
+    background: [1536, 1024, 1, 1], entry: true, aisleClear: true, wallBlocked: true, furniture: 4, returned: true,
+  });
+});
+
 test('버들목 주민 네 명이 각자의 걷기 시트와 대화 초상화를 사용한다', async () => {
   await load('willow-village&companion=none');
   const storageKey = 'untitled-rpg.quests';

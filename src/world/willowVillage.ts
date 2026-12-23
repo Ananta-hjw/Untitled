@@ -2,14 +2,14 @@ import { ferryTexture } from './ferryVillage.ts';
 import type { Interactable } from './interactables.ts';
 import type { GameMap, Point } from './maps.ts';
 import type { Obstacle } from './obstacles.ts';
-import type { VillageProp, WillowObjectId } from './villageLayout.ts';
+import type { VillageProp, WillowObjectId, WillowStorePropId } from './villageLayout.ts';
 
 /**
  * 버들목 (3장 메인 1·2, docs/story-chapter3.md "3장 맵 구성").
  * 강가 마을. 4800×3200 바닥(src/assets/maps/willow-village/ground*.webp)을 원본 크기로 놓고, 빈 집터 위에 건물 그림을 얹는다
  * (물안개 나루와 같은 방식). 서쪽은 강가 길, 북쪽은 버들밭, 동쪽 강가에는 강길 끝 작은 나루터(메인 2)가 있다.
  * 남동쪽 아래 흙길은 순례자 길(메인 3)로 이어진다. 메인 3 "시들지 않는 정원"을 받기 전에는 장면이 출구를 막는다.
- * 역참과 여관은 들어갈 수 있다(in-willow-station, in-willow-inn). 실내 그림은 가구까지 한 장이라, 가구는 보이지 않는 장애물로 막는다.
+ * 역참·여관·잡화점은 들어갈 수 있다. 잡화점 가구는 바닥 위에 별도 소품으로 배치한다.
  * 이 파일은 Phaser를 쓰지 않아 tools/maps.test.mjs가 직접 불러 검사한다.
  */
 
@@ -112,7 +112,7 @@ export const WILLOW_VILLAGE: GameMap = {
 
 // ---------------------------------------------------------------- 실내
 
-export type WillowRoomId = 'in-willow-inn' | 'in-willow-station';
+export type WillowRoomId = 'in-willow-inn' | 'in-willow-station' | 'in-willow-store';
 
 interface Room {
   name: string;
@@ -124,10 +124,22 @@ interface Room {
   /** 문턱 가운데 (원화 좌표) */
   door: Point;
   /** 그림에 그려진 가구: 보이지 않는 장애물 */
-  furniture: Obstacle[];
+  furniture?: Obstacle[];
+  props?: VillageProp[];
 }
 
 const rect = (x: number, y: number, rx: number, ry: number): Obstacle => ({ x, y, rx, ry, shape: 'rect' });
+
+function storeFurniture(frame: WillowStorePropId, x: number, y: number, width: number, rx: number, ry: number): VillageProp {
+  return { frame, texture: `willow-interior-${frame}`, x, y, width, footprint: { rx, ry, offsetY: 4 - ry, shape: 'rect' } };
+}
+
+export const WILLOW_STORE_PROPS = [
+  storeFurniture('store-counter', 963, 610, 350, 160, 40),
+  storeFurniture('store-shelf', 1194, 488, 295, 134, 22),
+  storeFurniture('store-display', 360, 640, 250, 111, 51),
+  storeFurniture('store-stock', 1265, 768, 190, 82, 37),
+];
 
 export const WILLOW_ROOMS: Record<WillowRoomId, Room> = {
   // 벽난로·카운터·2층 계단, 왼쪽 탁자 둘과 오른쪽 탁자·긴 의자
@@ -143,6 +155,12 @@ export const WILLOW_ROOMS: Record<WillowRoomId, Room> = {
     floor: [110, 580, 300, 480, 1420, 480, 1450, 850, 900, 850, 900, 900, 605, 900, 605, 850, 80, 850],
     door: { x: 752, y: 892 },
     furniture: [rect(955, 478, 290, 88), rect(240, 745, 170, 105), rect(1250, 675, 205, 118), rect(1360, 805, 95, 45)],
+  },
+  'in-willow-store': {
+    name: '버들목 잡화점', building: 'willow-store', doorFraction: .666,
+    floor: [306, 463, 1407, 463, 1452, 832, 882, 832, 882, 897, 615, 897, 615, 832, 83, 832, 115, 613, 292, 519],
+    door: { x: 750, y: 889 },
+    props: WILLOW_STORE_PROPS,
   },
 };
 
@@ -169,8 +187,8 @@ function interiorMap(id: WillowRoomId, room: Room): GameMap {
     bounds: { left: 60, top: 400, right: 1470, bottom: room.door.y + 10 },
     walkPolygon: room.floor,
     indoorThreshold: room.door,
-    obstacles: room.furniture,
-    props: [], buildings: [], npcs: [], enemies: [], exits: [],
+    obstacles: room.furniture ?? [],
+    props: room.props ?? [], buildings: [], npcs: [], enemies: [], exits: [],
     spawn: arrival(room),
     interactables: [{
       id: `exit-${id.slice('in-'.length)}`, x: room.door.x, y: room.door.y - 20, radius: 75, markerHeight: 108,
