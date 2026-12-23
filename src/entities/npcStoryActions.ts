@@ -28,6 +28,8 @@ import siaLanternUrl from '../assets/characters/sia/unlit-sky-lantern.webp?url';
 import siaLanternData from '../assets/characters/sia/unlit-sky-lantern-frames.json';
 import lineaRecoveryUrl from '../assets/characters/linea/recovery.webp?url';
 import lineaRecoveryData from '../assets/characters/linea/recovery-frames.json';
+import lineaCartUrl from '../assets/characters/linea/cart-seat.webp?url';
+import lineaCartData from '../assets/characters/linea/cart-seat-frames.json';
 import eilaTreatmentUrl from '../assets/characters/eila/treatment.webp?url';
 import eilaTreatmentData from '../assets/characters/eila/treatment-frames.json';
 import serenaCookingUrl from '../assets/characters/serena/cooking.webp?url';
@@ -358,12 +360,16 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
       key: 'npc-linea-recovery', url: lineaRecoveryUrl, frames: [frame], fps: 0,
       bodyHeight: frame.name === 'journal' ? 650 : 385, onTalk: 'keep' as const,
     }])),
-    // 손수레에 앉은 모습(6장 「바람 쐬는 날」): 일지를 쓰는 그림의 윗몸만 쓰고, 잘린 아래는 수레 앞판이 가린다(world/cartArt.ts).
-    'cart-seat': {
-      key: 'npc-linea-recovery', url: lineaRecoveryUrl,
-      frames: lineaRecoveryData.frames.filter(f => f.name === 'journal').map(f => ({ ...f, name: 'cart-seat', h: 420, originY: 1.28 })), fps: 0,
-      bodyHeight: 650, onTalk: 'keep' as const, labelOffset: 128,
-    },
+    // 손수레의 오른쪽 자세를 뒤집어 왼쪽에도 쓴다. 수레 바닥 기준점은 모든 프레임에서 같다.
+    ...Object.fromEntries(lineaCartData.frames.flatMap(frame => {
+      const action = { key: 'npc-linea-cart-seat', url: lineaCartUrl, frames: [frame], fps: 0,
+        bodyHeight: lineaCartData.bodyHeight, onTalk: 'keep' as const, labelOffset: 128, deferred: true };
+      if (frame.name === 'cart-seat' || frame.name === 'cart-seat-brace') {
+        const left = frame.name.replace('cart-seat', 'cart-seat-left');
+        return [[frame.name, action], [left, { ...action, flipX: true }]];
+      }
+      return [[frame.name, action]];
+    })),
     // 자기 집의 세로 침대에 잠든 모습: 치유소에서 누운 그림을 머리가 베개 쪽으로 가게 돌린다.
     asleep: {
       key: 'npc-linea-recovery', url: lineaRecoveryUrl, frames: lineaRecoveryData.frames.filter(f => f.name === 'unconscious'), fps: 0,

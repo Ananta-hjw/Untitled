@@ -3,7 +3,7 @@ import type Phaser from 'phaser';
 import { preloadNpcs } from '../../entities/Npc';
 import { CART_AT_WELL, CART_ROAD, GREETINGS, cartParkedAt, greeterDef, lineaIsOut } from '../../story/lineaOuting';
 import { poseOnRoad } from '../../story/cartRide';
-import { HandcartArt, drawHandcart } from '../cartArt';
+import { HandcartArt, preloadHandcart } from '../cartArt';
 import type { MapStage, StageDefinition } from './MapStage';
 
 /** 손수레가 선 동안 시온이 지나가지 못하는 넓이 */
@@ -34,7 +34,7 @@ export const LINEA_OUTING_STAGE: StageDefinition<HandcartStage> = {
   id: 'linea-outing',
   active: lineaIsOut,
   preload(scene) {
-    drawHandcart(scene);
+    preloadHandcart(scene);
     preloadNpcs(scene, GREETINGS.map(greeterDef));
   },
   create(ctx) {
@@ -52,7 +52,7 @@ export const LINEA_OUTING_STAGE: StageDefinition<HandcartStage> = {
         gravel ??= drawGravel(ctx.scene);
         cart ??= new HandcartArt(ctx.scene, at.x, at.y);
         cart.place(at.x, at.y, at === CART_AT_WELL ? -1 : 1, 0, 0);
-        linea.placeAt(at.x, at.y);
+        cart.seat(linea, at.x, at.y);
         ctx.setObstacles([{ x: at.x, y: at.y - 8, ...CART_FOOTPRINT }]);
       },
       hint: () => '마을 북쪽 · 리네아가 손수레에 타고 있습니다',

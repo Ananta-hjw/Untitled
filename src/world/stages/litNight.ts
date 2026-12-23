@@ -1,5 +1,7 @@
 // 6장 메인 4 「불 켜진 밤」의 연출 (story/litNight.ts): 횃불 셋, 북쪽 길로 드나드는 사람, 밤에 막히는 광장 길, 불러낼 짐승의 그림.
 import type Phaser from 'phaser';
+import torchStandUrl from '../../assets/chapter6/lit-night/torch-stand.webp?url';
+import torchFlamesUrl from '../../assets/chapter6/lit-night/torch-flames.webp?url';
 import { DEPTH_LIGHTING } from '../../config';
 import { preloadMonsters } from '../../combat/MonsterSprite';
 import { preloadNpcs } from '../../entities/Npc';
@@ -11,24 +13,18 @@ import { MAPS } from '../maps';
 import { NPCS } from '../npcs';
 import type { StageDefinition } from './MapStage';
 
-const ART = { stand: 'night-torch-stand', glow: 'night-torch-glow' } as const;
+const ART = { stand: 'night-torch-stand', flame: 'night-torch-flame', glow: 'night-torch-glow' } as const;
 /** 불꽃 그림이 놓이는 높이 (기름 그릇의 가운데) */
 const FLAME_Y = -112;
+const FLAME_FRAMES = 5;
+const FLAME_FRAME_MS = 120;
 
-/** 세 발 받침과 기름 그릇, 둘레를 밝히는 빛 (전용 그림이 생기기 전까지 쓰는 코드 그림) */
-function drawTorch(scene: Phaser.Scene): void {
-  drawOnce(scene, ART.stand, 120, 260, g => {
-    const pole = (x: number) => {
-      for (const [width, color] of [[17, '#24170c'], [9, '#7a4f29']] as const) {
-        g.beginPath(); g.moveTo(60, 62); g.lineTo(x, 248); g.lineWidth = width; g.strokeStyle = color; g.stroke();
-      }
-    };
-    pole(16); pole(104); pole(60);
-    g.beginPath(); g.moveTo(30, 178); g.lineTo(90, 178); g.lineWidth = 9; g.strokeStyle = '#4a3423'; g.stroke();
-    g.beginPath(); g.moveTo(14, 34); g.lineTo(106, 34); g.lineTo(84, 82); g.lineTo(36, 82); g.closePath();
-    g.fillStyle = '#4b525c'; g.fill(); g.lineWidth = 6; g.strokeStyle = '#1d1712'; g.stroke();
-    g.beginPath(); g.ellipse(60, 34, 46, 12, 0, 0, Math.PI * 2); g.fillStyle = '#2b2018'; g.fill(); g.stroke();
-  });
+/** 받침과 불꽃은 따로 놓고 빛은 밤 그늘 위에 합성한다. */
+function preloadTorch(scene: Phaser.Scene): void {
+  if (!scene.textures.exists(ART.stand)) scene.load.image(ART.stand, torchStandUrl);
+  if (!scene.textures.exists(ART.flame)) {
+    scene.load.spritesheet(ART.flame, torchFlamesUrl, { frameWidth: 120, frameHeight: 112 });
+  }
   drawOnce(scene, ART.glow, 256, 256, g => {
     const light = g.createRadialGradient(128, 128, 6, 128, 128, 126);
     light.addColorStop(0, 'rgba(255,196,110,0.75)');
@@ -43,11 +39,12 @@ function drawTorch(scene: Phaser.Scene): void {
 class Torch {
   private readonly stand: Phaser.GameObjects.Image;
   private readonly glow: Phaser.GameObjects.Image;
-  private readonly flame: Phaser.GameObjects.Graphics;
+  private readonly flame: Phaser.GameObjects.Image;
 
-  constructor(scene: Phaser.Scene, private readonly x: number, private readonly y: number, private readonly phase: number) {
-    this.stand = scene.add.image(x, y, ART.stand).setOrigin(0.5, 0.96).setScale(0.5).setDepth(y);
-    this.flame = scene.add.graphics().setPosition(x, y + FLAME_Y).setDepth(y + 1).setVisible(false);
+  constructor(scene: Phaser.Scene, x: number, y: number, private readonly phaseMs: number) {
+    this.stand = scene.add.image(x, y, ART.stand).setOrigin(0.5, 1).setScale(0.5).setDepth(y);
+    this.flame = scene.add.image(x, y + FLAME_Y, ART.flame, 0)
+      .setOrigin(0.5, 1).setScale(0.5).setDepth(y + 1).setVisible(false);
     // 밤 그늘 위에 얹어야 둘레가 밝아진다.
     this.glow = scene.add.image(x, y - 60, ART.glow).setBlendMode('ADD').setDepth(DEPTH_LIGHTING + 1).setVisible(false);
   }
@@ -59,12 +56,10 @@ class Torch {
 
   update(now: number, night: boolean): void {
     if (!this.flame.visible) return;
-    const t = now / 1000 + this.phase, sway = Math.sin(t * 7) * 4 + Math.sin(t * 11.3) * 2, tall = 40 + Math.sin(t * 9.1) * 5;
-    const g = this.flame.clear();
-    for (const [color, width, height] of [[0xe2531c, 21, 1], [0xff9a2e, 15, 0.76], [0xffe08a, 8, 0.48]] as const) {
-      g.fillStyle(color, 0.95).fillEllipse(0, -4, width * 2, width * 1.1);
-      g.fillTriangle(-width, -6, width, -6, sway * height, -tall * height - 6);
-    }
+    const elapsed = now + this.phaseMs;
+    const frame = Math.floor(elapsed / FLAME_FRAME_MS) % FLAME_FRAMES;
+    if (Number(this.flame.frame.name) !== frame) this.flame.setFrame(frame);
+    const t = elapsed / 1000;
     this.glow.setScale((night ? 2.9 : 1.1) + Math.sin(t * 6.3) * 0.06).setAlpha(night ? 0.9 : 0.35);
   }
 
@@ -78,7 +73,7 @@ export const LIT_NIGHT_STAGE: StageDefinition = {
   id: 'lit-night',
   active: quests => (litNightStep(quests) ?? Infinity) < Infinity,
   preload(scene) {
-    drawTorch(scene);
+    preloadTorch(scene);
     preloadNpcs(scene, [RICK, ...NPCS.filter(n => ['teon', 'vernel', 'ruan'].includes(n.id))]);
     preloadMonsters(scene, Object.values(BEAST_WAVES).flat());
   },
@@ -88,7 +83,7 @@ export const LIT_NIGHT_STAGE: StageDefinition = {
     return {
       sync(quests) {
         if (torchesStand(quests) && torches.length === 0) {
-          torches.push(...TORCHES.map((p, i) => new Torch(ctx.scene, p.x, p.y, i * 1.7)));
+          torches.push(...TORCHES.map((p, i) => new Torch(ctx.scene, p.x, p.y, i * FLAME_FRAME_MS)));
           ctx.setObstacles(TORCHES.map(p => ({ x: p.x, y: p.y - 6, rx: 24, ry: 11 })));
         }
         torches.forEach((torch, i) => { torch.lit = torchLit(quests, i); });

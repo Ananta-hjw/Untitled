@@ -134,8 +134,7 @@ export class CartRideStage implements MiniGame {
     // 덜컹하는 순간 통통 튀고, 자갈길에서는 잘게 떤다.
     const wobble = run.jolting ? Math.abs(Math.sin(this.elapsed / 70)) * 9 : run.speed > 0 ? Math.abs(Math.sin(run.at / 7)) * run.shake * 5 : 0;
     host.cart.place(x, y, dx, dy, run.at, wobble);
-    host.linea.placeAt(x, y - wobble);
-    host.linea.setDepth(y);
+    host.cart.seat(host.linea, x, y, wobble, run.jolting);
     host.strideHero(x - heading.x * BEHIND.x, y - heading.y * BEHIND.y + 2, CART.maxSpeed, stepMs || 16);
   }
 

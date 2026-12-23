@@ -32,6 +32,8 @@ export interface BossStrike {
   radiusY: number;
   shape: StrikeShape;
   pose: StrikePose;
+  /** 늦은 베기에서 실제 타격 전에 칼끝을 한 번 낮춘다. */
+  lowerBlade?: boolean;
   damageScale: number;
   /** 도약 덮치기(leap) 시 공중으로 솟아오르는 최고 높이 (px, 그림자는 바닥 유지) */
   arcHeight?: number;
@@ -287,7 +289,9 @@ const slash = (windupMs: number, lunge: number, damageScale = 1): BossStrike => 
   windupMs, strikeMs: 140, lunge, reach: 92, radiusX: 112, radiusY: 72, shape: 'front', pose: 'slash', damageScale,
 });
 /** 루안의 버릇: 칼끝을 한 번 낮췄다가 반 박자 늦게 오는 마지막 칼. 시온의 세 번째 베기도 여기서 배웠다. */
-const lateSlash = (lunge: number, damageScale = 1.3): BossStrike => ({ ...slash(900, lunge, damageScale), strikeMs: 160 });
+const lateSlash = (lunge: number, damageScale = 1.3): BossStrike => ({
+  ...slash(900, lunge, damageScale), strikeMs: 160, lowerBlade: true,
+});
 
 /**
  * 루안 (6장 서브 「돌아온 제자의 검」, combat/ruanDuel.ts): 뛰어다니지 않고 한 걸음씩 들어오며 벤다.

@@ -551,6 +551,12 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
   }
 
   private shellReaction?: { name: string; until: number };
+  private duelDeflectUntil = 0;
+
+  showDuelDeflect(): void {
+    this.duelDeflectUntil = this.clock + 180;
+    this.showFrame();
+  }
 
   reactToShell(broken: boolean): void {
     if (this.kind !== 'rock-shell') return;
@@ -668,7 +674,8 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
     const reaction = this.shellReaction;
     const posed = reaction && reaction.until > this.clock
       ? this.poseFrame(reaction.name, Math.min(3, Math.floor((240 - (reaction.until - this.clock)) / 60)))
-      : this.pose && this.poseFrame(this.pose.name, this.pose.index);
+      : this.pose ? this.poseFrame(this.pose.name, this.pose.index)
+        : this.clock < this.duelDeflectUntil ? this.poseFrame('ruan-duel', 5) : undefined;
     if (posed) {
       const f = posed.frame;
       const texture = this.scene.textures.get(keyFor(this.art, f.sheet));

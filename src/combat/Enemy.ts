@@ -2025,6 +2025,10 @@ export class Enemy {
     this.contactRule = rule;
   }
 
+  showDuelDeflect(): void {
+    if (this.character.sprite instanceof MonsterSprite) this.character.sprite.showDuelDeflect();
+  }
+
   /** 지금 바라보는 방향 */
   get facing(): { x: number; y: number } {
     const { sprite } = this.character;
@@ -3726,6 +3730,16 @@ export class Enemy {
 
   /** 연계 타의 그림 자세 (곰: 기본 할퀴기, 돌진, 도약 후 내려찍기, 포효 후 휩쓸기) */
   private showStrikePose(sprite: MonsterSprite, pose: StrikePose, elapsed: number, windup: number, strike: number, recovery: number): void {
+    if (this.kind === 'ruan-duelist') {
+      if (elapsed >= windup + strike + recovery) sprite.endPose();
+      else {
+        const lowered = this.currentStrike?.lowerBlade && elapsed >= windup * .55;
+        const frame = elapsed < windup ? (lowered ? 1 : 0)
+          : elapsed < windup + strike ? (pose === 'sweep' ? 4 : 2) : 3;
+        sprite.showPose('ruan-duel', frame);
+      }
+      return;
+    }
     if (this.kind === 'lotus-mother' && pose === 'sweep') {
       if (elapsed >= windup + strike + recovery) sprite.endPose();
       else sprite.showPose('lotus-whirl', elapsed < windup * 0.5 ? 0 : elapsed < windup ? 1 : elapsed < windup + strike ? 2 : 3);

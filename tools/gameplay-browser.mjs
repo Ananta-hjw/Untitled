@@ -10328,6 +10328,10 @@ test('6장 메인 3: 리네아를 손수레에 태워 우물까지 밀고, 그�
     await open('village-north', before('linea-outing', 3));
     const linea = person('linea');
     out.seat = linea.currentStoryAction;
+    out.seatArt = linea.figure.texture.key;
+    const nearPanel = s.children.getByName('handcart-near-panel');
+    const farPanel = s.children.getByName('handcart-back');
+    out.layers = farPanel.depth < linea.depth && nearPanel.depth > linea.depth;
     out.empty = !person('rosetta') && !person('rick');
     const ask = () => { s.openDialogue(person('linea').spot); flush(); const asked = s.storyChoice.isOpen; s.storyChoice.accept(); return asked; };
     out.asked = ask();
@@ -10335,9 +10339,14 @@ test('6장 메인 3: 리네아를 손수레에 태워 우물까지 밀고, 그�
     out.greeters = s.children.getByName('cart-ride-ui')?.visible;
     // 조금 밀다가 그만두면 아무것도 세지 않고 수레가 집 앞으로 돌아온다.
     s.miniGame.pointer = 1; step(160); const moved = person('linea').x - linea.def.x;
+    for (let i = 0; i < 900 && !s.miniGame.run.jolting; i++) step();
+    out.braced = /-brace$/.test(linea.figure.frame.name) && s.miniGame.run.jolts > 0;
+    for (let i = 0; i < 65 && s.miniGame.run.jolting; i++) step();
+    out.settled = !/-brace$/.test(linea.figure.frame.name);
     s.miniGame.report(undefined); step(5);
     out.moved = moved > 20; out.quit = !s.miniGame && s.quests['linea-outing'].step === 3;
     out.back = Math.abs(person('linea').x - linea.def.x) < 1;
+    out.seatReset = linea.figure.frame.name === 'cart-seat';
     // 끝까지 민다: 자갈길에서는 손을 떼어 늦춘다.
     ask(); const ride = s.miniGame, gold = s.inventory.gold;
     for (let i = 0; i < 4000 && s.miniGame && !s.dialogue.isOpen; i++) {
@@ -10354,7 +10363,8 @@ test('6장 메인 3: 리네아를 손수레에 태워 우물까지 밀고, 그�
     return out;
   })()`, 100000);
   assert.deepEqual(result, {
-    seat: 'cart-seat', empty: true, asked: true, riding: true, greeters: true, moved: true, quit: true, back: true,
+    seat: 'cart-seat', seatArt: 'npc-linea-cart-seat', layers: true, empty: true, asked: true, riding: true, greeters: true,
+    moved: true, braced: true, settled: true, quit: true, back: true, seatReset: true,
     jolts: 0, praise: true, over: true, step: 4, gold: 200, spot: true, near: true, after: 5,
   });
 });
@@ -10366,23 +10376,35 @@ test('6장 메인 4: 횃불을 켜고 테온과 함께 두 무리를 쫓아내�
     const out = {};
     const beasts = () => s.enemies.filter(e => e.character.alive).map(e => e.kind).sort().join();
     const teons = () => [s.npcs.filter(n => n.def.id === 'teon' && !s.leavingNpcs.has(n)).length, s.companionId ?? '-'].join();
+    const torchParts = part => TORCHES.map(p => s.children.list.find(obj => obj.x === p.x && obj.texture?.key === 'night-torch-' + part));
+    const litTorches = () => torchParts('flame').map((flame, i) => flame.visible && torchParts('glow')[i].visible);
     await open('village-north', before('lit-night', 4));
     out.day = [beasts(), teons()];
-    for (const n of [1, 2, 3]) inspect('story-north-torch-' + n);
+    out.stands = torchParts('stand').every(stand => stand?.type === 'Image' && stand.visible);
+    out.torchLighting = [litTorches()];
+    for (const n of [1, 2, 3]) {
+      inspect('story-north-torch-' + n);
+      out.torchLighting.push(litTorches());
+    }
     out.torches = s.quests['lit-night'].step;
     out.ruan = !!person('ruan');
     await open('village-north', before('lit-night', 8), { x: TORCHES[0].x, y: TORCHES[0].y + 60 });
     s.player.invulnerableUntil = Infinity;
     out.night = [beasts(), teons()];
     out.rest = !!s.exitBlockReason(s.map.exits[0]);
+    const flame = torchParts('flame')[0], firstFrame = flame.frame.name;
+    step(7);
+    out.flicker = flame.frame.name !== firstFrame;
     const chase = () => { for (const e of s.enemies.filter(e => e.character.alive)) { const died = e.character.hurt(1e6); s.resolveEnemyHit(e, died, 1, 0, 0); } step(3); };
     // 다섯 가운데 둘만 쫓아내고 맵을 다시 열면 셋만 남는다.
     for (const e of s.enemies.filter(e => e.character.alive).slice(0, 2)) s.resolveEnemyHit(e, e.character.hurt(1e6), 1, 0, 0);
     step(3); await open('village-north'); s.player.invulnerableUntil = Infinity;
     out.left = beasts();
     chase(); out.blown = [s.quests['lit-night'].step, beasts()];
+    out.blownArt = torchParts('flame').map((flame, i) => [flame.visible, torchParts('glow')[i].visible]);
     inspect('story-north-torch-out'); step(3);
     out.second = [s.quests['lit-night'].step, beasts(), teons()];
+    out.relit = litTorches();
     chase(); step(3);
     out.calm = [s.quests['lit-night'].step, beasts(), teons()];
     clear();
@@ -10392,6 +10414,8 @@ test('6장 메인 4: 횃불을 켜고 테온과 함께 두 무리를 쫓아내�
   const L = 'iron-scale-lizard', R = 'rock-shell';
   assert.deepEqual(result, {
     day: ['', '1,-'], torches: 7, ruan: true, night: [wave([L, L, L, L, L]), '0,teon'], rest: true, left: wave([L, L, L]),
+    stands: true, torchLighting: [[false, false, false], [true, false, false], [true, true, false], [true, true, true]],
+    flicker: true, blownArt: [[true, true], [false, false], [true, true]], relit: [true, true, true],
     blown: [9, ''], second: [10, wave([L, L, L, R, R]), '0,teon'], calm: [11, '', '1,-'],
   });
 });
@@ -10427,7 +10451,24 @@ test('6장 서브: 루안과 겨루면 정면의 평범한 칼은 흘려 내고,
     for (let i = 0; i < 300 && ruan.state !== 'chase' && ruan.state !== 'footwork'; i++) step();
     const f = ruan.facing, side = k => { s.player.placeAt(c.x + f.x * 90 * k, c.y + f.y * 90 * k); };
     side(1); out.front = s.shellBlocked(ruan, false, c.x, c.y); out.pierce = s.shellBlocked(ruan, true, c.x, c.y);
+    const sprite = c.sprite;
+    out.deflectArt = sprite.image.frame.name.startsWith('ruan-duel-') && sprite.image.frame.name.endsWith('-5');
     side(-1); out.behind = s.shellBlocked(ruan, false, c.x, c.y);
+    const { RUAN_DUEL_MOVES } = await import('/src/combat/bossMoves.ts');
+    const slow = RUAN_DUEL_MOVES.strings[0].at(-1);
+    ruan.bossString = [slow]; ruan.comboIndex = 0;
+    sprite.setMovement(0, -1);
+    const pose = (strike, elapsed) => {
+      ruan.showStrikePose(sprite, strike.pose, elapsed, strike.windupMs, strike.strikeMs, 400);
+      return sprite.image.frame.name;
+    };
+    const phase = [0, slow.windupMs * .75, slow.windupMs, slow.windupMs + slow.strikeMs];
+    out.attackArt = phase.map(ms => pose(slow, ms));
+    const sweep = RUAN_DUEL_MOVES.punish.strike;
+    ruan.bossString = [sweep];
+    out.sweepArt = pose(sweep, sweep.windupMs);
+    sprite.endStrike();
+    ruan.bossString = undefined;
     c.hurt(1e6); out.standing = c.alive;
     step(3); settle();
     out.won = [s.quests['returned-sword'].step, !!s.boss, person('ruan').visible];
@@ -10440,7 +10481,9 @@ test('6장 서브: 루안과 겨루면 정면의 평범한 칼은 흘려 내고,
   })()`, 100000);
   assert.deepEqual(result, {
     first: true, hidden: true, clear: true, alive: true, lost: [1, false, true], home: true, again: true,
-    front: true, pierce: false, behind: false, standing: true, won: [2, false, true], done: 'done', cord: true, icon: true,
+    front: true, pierce: false, behind: false, deflectArt: true,
+    attackArt: ['ruan-duel-up-0', 'ruan-duel-up-1', 'ruan-duel-up-2', 'ruan-duel-up-3'], sweepArt: 'ruan-duel-up-4',
+    standing: true, won: [2, false, true], done: 'done', cord: true, icon: true,
   });
 });
 
