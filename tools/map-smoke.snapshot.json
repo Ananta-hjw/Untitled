@@ -10084,7 +10084,7 @@
     "guard-west-north",
     "guard-west-south",
     "rick",
-    "ruan",
+    "ruan[sub-new]",
     "teon",
     "vernel[progress]"
    ],
@@ -10436,7 +10436,7 @@
     "guard-west-north",
     "guard-west-south",
     "rick",
-    "ruan",
+    "ruan[sub-new]",
     "teon",
     "vernel[progress]"
    ],
@@ -10533,7 +10533,606 @@
     "guard-west-north",
     "guard-west-south",
     "rick",
-    "ruan",
+    "ruan[sub-new]",
+    "teon",
+    "vernel"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-hall",
+    "door-inn",
+    "door-smithy",
+    "door-store",
+    "village-sign"
+   ],
+   "doors": [
+    "door-smithy[sub-new]"
+   ],
+   "exits": {
+    "village-north@1430,0": null,
+    "south-field@1474,2080": null,
+    "west-forest@0,1222": null,
+    "east-stream@3286,1248": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "village-north": {
+   "map": "village-north",
+   "npcs": [
+    "guard-homes-east",
+    "guard-homes-west",
+    "herman"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-chief",
+    "door-clinic",
+    "door-home",
+    "door-linea",
+    "rowen-first-well"
+   ],
+   "doors": [
+    "door-linea[target]"
+   ],
+   "exits": {
+    "village@1430,1950": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-home": {
+   "map": "in-home",
+   "npcs": [
+    "serena"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-home",
+    "rest-home"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-linea": {
+   "map": "in-linea",
+   "npcs": [
+    "linea[target]"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-linea"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "바람 쐬는 날 손수레": {
+  "village-north": {
+   "map": "village-north",
+   "npcs": [
+    "guard-homes-east",
+    "guard-homes-west",
+    "herman",
+    "linea[target]",
+    "serena"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-chief",
+    "door-clinic",
+    "door-home",
+    "door-linea",
+    "rowen-first-well"
+   ],
+   "doors": [],
+   "exits": {
+    "village@1430,1950": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-linea": {
+   "map": "in-linea",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-linea"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "바람 쐬는 날 우물가": {
+  "village-north": {
+   "map": "village-north",
+   "npcs": [
+    "guard-homes-east",
+    "guard-homes-west",
+    "herman",
+    "linea[progress]",
+    "serena"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-chief",
+    "door-clinic",
+    "door-home",
+    "door-linea",
+    "rowen-first-well",
+    "story-outing-well"
+   ],
+   "doors": [],
+   "exits": {
+    "village@1430,1950": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-linea": {
+   "map": "in-linea",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-linea"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "바람 쐬는 날 해 질 녘": {
+  "in-linea": {
+   "map": "in-linea",
+   "npcs": [
+    "linea[target]",
+    "serena"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-linea"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  },
+  "in-home": {
+   "map": "in-home",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-home",
+    "rest-home"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "불 켜진 밤 수련장": {
+  "village": {
+   "map": "village",
+   "npcs": [
+    "guard-east-north",
+    "guard-east-south",
+    "guard-plaza-east",
+    "guard-plaza-west",
+    "guard-south-east",
+    "guard-south-west",
+    "guard-west-north",
+    "guard-west-south",
+    "rick",
+    "ruan[sub-new]",
+    "vernel[progress]"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-hall",
+    "door-inn",
+    "door-smithy",
+    "door-store",
+    "village-sign"
+   ],
+   "doors": [
+    "door-smithy[sub-new]"
+   ],
+   "exits": {
+    "village-north@1430,0": null,
+    "south-field@1474,2080": null,
+    "west-forest@0,1222": null,
+    "east-stream@3286,1248": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "village-north": {
+   "map": "village-north",
+   "npcs": [
+    "guard-homes-east",
+    "guard-homes-west",
+    "herman",
+    "teon[progress]"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-chief",
+    "door-clinic",
+    "door-home",
+    "door-linea",
+    "rowen-first-well"
+   ],
+   "doors": [],
+   "exits": {
+    "village@1430,1950": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "불 켜진 밤 저녁": {
+  "village": {
+   "map": "village",
+   "npcs": [
+    "guard-east-north",
+    "guard-east-south",
+    "guard-plaza-east",
+    "guard-plaza-west",
+    "guard-south-east",
+    "guard-south-west",
+    "guard-west-north",
+    "guard-west-south",
+    "ruan[sub-new]",
+    "vernel[progress]"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-hall",
+    "door-inn",
+    "door-smithy",
+    "door-store",
+    "village-sign"
+   ],
+   "doors": [
+    "door-smithy[sub-new]"
+   ],
+   "exits": {
+    "village-north@1430,0": null,
+    "south-field@1474,2080": null,
+    "west-forest@0,1222": null,
+    "east-stream@3286,1248": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "village-north": {
+   "map": "village-north",
+   "npcs": [
+    "guard-homes-east",
+    "guard-homes-west",
+    "herman",
+    "rick",
+    "teon[progress]"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-chief",
+    "door-clinic",
+    "door-home",
+    "door-linea",
+    "rowen-first-well",
+    "story-north-torch-3"
+   ],
+   "doors": [],
+   "exits": {
+    "village@1430,1950": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "불 켜진 밤 첫 무리": {
+  "village-north": {
+   "map": "village-north",
+   "npcs": [
+    "rick"
+   ],
+   "enemies": [
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "iron-scale-lizard"
+   ],
+   "spots": [
+    "door-chief",
+    "door-clinic",
+    "door-home",
+    "door-linea",
+    "rowen-first-well"
+   ],
+   "doors": [],
+   "exits": {
+    "village@1430,1950": "짐승이 내려오는 동안에는 북쪽 길을 비울 수 없어"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 1420,
+    "y": 990
+   },
+   "stages": [],
+   "companion": "teon",
+   "shade": true,
+   "errors": []
+  },
+  "in-chief": {
+   "map": "in-chief",
+   "npcs": [
+    "herman"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-chief"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 1420,
+    "y": 990
+   },
+   "stages": [],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  },
+  "in-home": {
+   "map": "in-home",
+   "npcs": [
+    "serena"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-home",
+    "rest-home"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 1420,
+    "y": 990
+   },
+   "stages": [],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  }
+ },
+ "불 켜진 밤 꺼진 횃불": {
+  "village-north": {
+   "map": "village-north",
+   "npcs": [
+    "rick"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-chief",
+    "door-clinic",
+    "door-home",
+    "door-linea",
+    "rowen-first-well",
+    "story-north-torch-out"
+   ],
+   "doors": [],
+   "exits": {
+    "village@1430,1950": "짐승이 내려오는 동안에는 북쪽 길을 비울 수 없어"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 1420,
+    "y": 990
+   },
+   "stages": [],
+   "companion": "teon",
+   "shade": true,
+   "errors": []
+  }
+ },
+ "불 켜진 밤 이튿날": {
+  "village": {
+   "map": "village",
+   "npcs": [
+    "guard-east-north",
+    "guard-east-south",
+    "guard-plaza-east",
+    "guard-plaza-west",
+    "guard-south-east",
+    "guard-south-west",
+    "guard-west-north",
+    "guard-west-south",
+    "rick",
+    "ruan[sub-new]",
+    "teon[progress]"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-hall",
+    "door-inn",
+    "door-smithy",
+    "door-store",
+    "village-sign"
+   ],
+   "doors": [
+    "door-smithy[sub-new]"
+   ],
+   "exits": {
+    "village-north@1430,0": null,
+    "south-field@1474,2080": null,
+    "west-forest@0,1222": null,
+    "east-stream@3286,1248": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "village-north": {
+   "map": "village-north",
+   "npcs": [
+    "guard-homes-east",
+    "guard-homes-west",
+    "herman",
+    "vernel[target]"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-chief",
+    "door-clinic",
+    "door-home",
+    "door-linea",
+    "rowen-first-well"
+   ],
+   "doors": [],
+   "exits": {
+    "village@1430,1950": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "불 켜진 밤 끝": {
+  "village": {
+   "map": "village",
+   "npcs": [
+    "guard-east-north",
+    "guard-east-south",
+    "guard-plaza-east",
+    "guard-plaza-west",
+    "guard-south-east",
+    "guard-south-west",
+    "guard-west-north",
+    "guard-west-south",
+    "rick",
+    "ruan[sub-new]",
     "teon",
     "vernel"
    ],
@@ -10626,6 +11225,51 @@
    ],
    "doors": [],
    "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "돌아온 제자의 검 겨루기": {
+  "village": {
+   "map": "village",
+   "npcs": [
+    "guard-east-north",
+    "guard-east-south",
+    "guard-plaza-east",
+    "guard-plaza-west",
+    "guard-south-east",
+    "guard-south-west",
+    "guard-west-north",
+    "guard-west-south",
+    "rick",
+    "ruan[progress]",
+    "teon",
+    "vernel"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-hall",
+    "door-inn",
+    "door-smithy",
+    "door-store",
+    "village-sign"
+   ],
+   "doors": [
+    "door-smithy[sub-new]"
+   ],
+   "exits": {
+    "village-north@1430,0": null,
+    "south-field@1474,2080": null,
+    "west-forest@0,1222": null,
+    "east-stream@3286,1248": null
+   },
    "restart": {
     "map": "village-north",
     "x": 559,
