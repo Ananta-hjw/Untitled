@@ -5,7 +5,7 @@ import {
   GARDENER, caughtRising, chooseRipples, draggedDistance, insideDrop, insideSpout, nextGardenSkill, rainDrops,
   type GardenSkill, type Ripples,
 } from '../undyingGardener.ts';
-import { CAST_GRIP, CHANNEL_GRIP, type SkillGrip, type SkillTurn, type Vec } from './BossSkills.ts';
+import { CAST_GRIP, CHANNEL_GRIP, OPEN_GRIP, type SkillGrip, type SkillTurn, type Vec } from './BossSkills.ts';
 import { SkillCaster } from './SkillCaster.ts';
 
 /** 정원지기가 지금 쓰는 기술 (combat/GardenSkills.ts가 물웅덩이와 예고를 그린다) */
@@ -28,7 +28,6 @@ export interface GardenCast {
 }
 
 /** 무방비로 드러난 동안: 맞으면 움찔한다 */
-const OPEN_GRIP: SkillGrip = { ...CAST_GRIP, flinches: true };
 /** 채찍 그림이 가슴이 아니라 상대의 몸 높이로 뻗게 하는 비율 */
 const WHIP_HEIGHT = 0.62;
 

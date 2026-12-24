@@ -7,7 +7,7 @@ import type { QuestId, QuestState } from './quests.ts';
 
 export const CHAPTER_CARD_SAVE_KEY = 'untitled-rpg.chapter-cards';
 
-export type ChapterNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+export type ChapterNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 export type ChapterCardId = `start-${ChapterNumber}` | `end-${ChapterNumber}`;
 
 /** 장 끝 정리의 한 줄 */
@@ -163,6 +163,19 @@ export const CHAPTERS: readonly ChapterDef[] = [
       row('비어 있던 자리', '우물 앞 아이의 얼굴'),
       row('새로 적기 시작한 것', '마물 수첩'),
       ...(done(ctx.quests, 'new-forging') ? [row('손에 낀 것', '유적의 철반지')] : []),
+    ],
+  },
+  {
+    n: 8, title: '천 년을 지킨 자',
+    opening: ['오래 닫혀 있던 문이 열렸다.', '안에서는 아직도 누가 지키고 있었다.'],
+    endTitle: '등불 하나', closing: '비워 두지 않은 자리에, 등불이 하나 늘었다.',
+    endsWith: 'one-lantern',
+    recap: ctx => [
+      row('비켜 준 것', '잠든 성역의 석주 파수꾼'),
+      row('눈을 뜬 사람', '오르웬'),
+      row('채운 자리', '마지막 줄의 등불 한 칸'),
+      row('아직 열지 못한 것', '손잡이 없는 문'),
+      ...(done(ctx.quests, 'second-forging') ? [row('다시 벼린 것', '도란의 검 · 두 번째 벼림')] : []),
     ],
   },
 ];

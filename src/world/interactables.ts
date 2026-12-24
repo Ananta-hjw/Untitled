@@ -37,8 +37,10 @@ export interface Interactable {
   inspect?: { label: string; text: string };
   /** 파쇄 일격(기술 칸)으로 쳐야 열리는 자리: 살펴보기 버튼은 그 방법만 알려 준다 (combat/shatter.ts). */
   needs?: 'shatter';
-  /** 문·배편처럼 누르면 목적지로 이동하는 자리. */
-  enter?: { to: string; at: { x: number; y: number }; label: string; boat?: boolean; guideToInspection?: boolean };
+  /** 문·배편처럼 누르면 목적지로 이동하는 자리. inward면 바깥 맵이라도 "들어가기"로 보인다(유적의 돌문). */
+  enter?: { to: string; at: { x: number; y: number }; label: string; boat?: boolean; inward?: boolean; guideToInspection?: boolean };
+  /** 맵 연출이 직접 처리하는 자리(상자 밀기, 불 옮기기 …)의 버튼 글과 머리 위 표시. 누르면 MapStage.use가 받는다. */
+  act?: { readonly button: string; readonly marker: string };
 }
 
 /** 조사 지점의 원화를 지면 기준점에 맞춰 놓는다. */

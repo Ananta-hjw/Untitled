@@ -136,6 +136,8 @@ export const NOTEBOOK: readonly NotebookRegion[] = [
       tip: '높이 떠올랐다가 바닥의 둥근 자리로 내리꽂힌다. 막지 말고 벗어난다. 내려앉은 직후가 빈틈이다.', note: '위를 보느라 목이 아프다. 베르넬은 바닥만 본다.' }),
     entry('ward-beetle', { home: '북쪽 유적 외곽 회랑',
       tip: '두꺼운 갑각이 앞을 막는다. 등 뒤로 돌거나, 막은 뒤 되받아친다.', note: '고갯길 딱정벌레의 할아버지쯤 되나 보다. 뒤로 도는 데 한참 걸린다.' }),
+    entry('pillar-warden', { home: '북쪽 유적 안쪽 성소', rank: 'boss', past: fought('thousand-years'),
+      tip: '성한 기둥 뒤에 숨어 울림을 피한다. 멀리서 달려오게 해 기둥을 들이받으면 가슴이 열린다.', note: '이긴 게 아니다. 비켜 준 거다. 천 년 만에 처음으로.' }),
   ] },
 ];
 

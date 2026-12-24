@@ -110,6 +110,7 @@ export function regionOf(mapId: MapId): RegionId {
   if (mapId.startsWith('in-white-spring-hospice-')) return 'white-spring-hospice';
   if (mapId.startsWith('in-white-spring-')) return 'white-spring-town';
   if (mapId.startsWith('in-') || mapId === 'village-north') return 'village';
+  if (mapId === 'north-ruins-sanctum') return 'north-ruins'; // 외곽 회랑의 돌문 안
   return REGIONS.find((r) => r.mapId === mapId)?.id ?? 'village';
 }
 

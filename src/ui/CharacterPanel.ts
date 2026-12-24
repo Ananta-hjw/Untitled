@@ -852,10 +852,11 @@ export class CharacterPanel {
     if (!recipe) {
       const desc = rk >= MAX_RANK
         ? `최대 승급(${rankLabel(MAX_RANK)})에 도달했습니다.`
-        : `현재 장에서는 ${rankLabel(maxRank)}(+${maxRank})까지 승급할 수 있습니다.\n${rankLabel(maxRank + 1)} 이상 승급은 이후 장에서 해금될 예정입니다.`;
+        : rk > maxRank ? `지금은 ${rankLabel(rk)}(+${rk})입니다.\n더 높은 승급은 이후 장에서 해금될 예정입니다.`
+          : `현재 장에서는 ${rankLabel(maxRank)}(+${maxRank})까지 승급할 수 있습니다.\n${rankLabel(maxRank + 1)} 이상 승급은 이후 장에서 해금될 예정입니다.`;
       this.renderDetailBody(x, right, y, bottom, specs, desc, undefined, true);
       const buttonY = bottom - 36, buttonWidth = right - x - 36;
-      this.actionButton.setText(rk >= MAX_RANK ? `최대 승급 (${rankLabel(MAX_RANK)})` : `현재 장 최대 승급 (${rankLabel(maxRank)})`);
+      this.actionButton.setText(rk >= MAX_RANK ? `최대 승급 (${rankLabel(MAX_RANK)})` : `현재 장 최대 승급 (${rankLabel(Math.max(rk, maxRank))})`);
       placeMenuButton(g, this.actionButton, x + 18 + buttonWidth / 2, buttonY, buttonWidth, 48, 'disabled');
       return;
     }

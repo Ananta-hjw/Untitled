@@ -6,6 +6,7 @@ import { MonsterSprite, preloadMonsters } from '../../combat/MonsterSprite';
 import type { Npc } from '../../entities/Npc';
 import { preloadNpcs } from '../../entities/Npc';
 import type { StageContext } from '../../scenes/game/GameContext';
+import { sanctumOpen } from '../../story/chapterEight';
 import { chapterNpcs } from '../../story/chapterOne';
 import {
   RUINS_REST_SPOT, chapterSevenMoves, ruinsSteleStep, oreMined, oresShown, passBlocked, puzzleActive, puzzleSolved, puzzleSpotId, pulleyGateOpen,
@@ -18,6 +19,8 @@ import {
   ANCIENT_ORES, BEETLE_PASS, CRACKED_WALL_LOOK, DOOR_STATUES, ENTRANCE_STELE, FAINT_WALL_LOOK, HORIZONTAL_WALLS, NORTH_RUINS, PASS_RUBBLE_FOOTPRINT, PULLEY, PULLEY_GATE,
   PULLEY_GATE_FOOTPRINT, RUINS_CAMPFIRE, RUINS_FRAME, STATUE_ROW, STONE_DOOR, TABLETS, VERTICAL_WALLS, WAKING_STATUES, WELL_RELIEF,
 } from '../northRuins';
+import type { Interactable } from '../interactables';
+import { SANCTUM_DOOR } from '../northSanctum';
 import { NPCS } from '../npcs';
 import type { Obstacle } from '../obstacles';
 import { defaultPropsTexture } from '../village';
@@ -25,39 +28,12 @@ import { VILLAGE_GATES } from '../villagePerimeter';
 import { FIRE, placeFire } from './blizzardPass';
 import { loadStageImage } from './frostRidge';
 import type { StageChoice, StageDefinition } from './MapStage';
+import { RUINS_ART, buildRuinsWalls, preloadRuinsArt } from './ruinsArt';
 
-const RUINS_TEXTURES = import.meta.glob<string>('../../assets/maps/north-ruins-outer/objects/*.webp', {
-  eager: true, query: '?url', import: 'default',
-});
 const ART = {
-  wall: 'ruins-wall', side: 'ruins-side', cap: 'ruins-cap',
-  stele: 'ruins-stele', tablet: 'ruins-tablet', relief: 'ruins-relief',
-  door: 'ruins-door', doorOpen: 'ruins-door-open',
-  gate: 'ruins-gate', gateUp: 'ruins-gate-up', pulley: 'ruins-pulley',
-  ore: 'ruins-ore', cracked: 'ruins-cracked-wall', faint: 'ruins-faint-wall', statue: 'ruins-statue', village: 'ruins-village-gate',
+  ...RUINS_ART, ore: 'ruins-ore', cracked: 'ruins-cracked-wall', faint: 'ruins-faint-wall', village: 'ruins-village-gate',
 } as const;
-const WALL_HEIGHT = 128;
-const SIDE_WIDTH = 56;
 const GAZE_VIEW: Record<StatueGaze | 'front', string> = { front: 'front', well: 'left', road: 'right', door: 'back' };
-
-function preloadRuinsArt(scene: Phaser.Scene): void {
-  for (const [path, url] of Object.entries(RUINS_TEXTURES)) {
-    loadStageImage(scene, path.slice(path.lastIndexOf('/') + 1, -5), url);
-  }
-}
-
-function buildWalls(scene: Phaser.Scene): Phaser.GameObjects.GameObject[] {
-  const parts: Phaser.GameObjects.GameObject[] = [];
-  const tile = (key: string, x: number, y: number, w: number, h: number, depth: number) =>
-    parts.push(scene.add.tileSprite(x, y, w, h, key).setOrigin(0, 0).setDepth(depth));
-  for (const { x, from, to } of VERTICAL_WALLS) {
-    // 벽 끝은 윗면과 별도로 놓아 통로의 기존 너비를 지킨다.
-    tile(ART.side, x - SIDE_WIDTH / 2, from - 100, SIDE_WIDTH, to - from + 22, to + 20);
-    parts.push(scene.add.image(x, to + 22, ART.cap).setOrigin(0.5, 1).setDepth(to + 21));
-  }
-  for (const { y, from, to } of HORIZONTAL_WALLS) tile(ART.wall, from - 22, y + 22 - WALL_HEIGHT, to - from + 44, WALL_HEIGHT, y + 22);
-  return parts;
-}
 
 /** 딱정벌레가 쌓은 돌더미: 뒤에서 앞으로 겹쳐 길을 메운다 */
 const RUBBLE = [{ dx: -10, y: BEETLE_PASS.top + 60, width: 180 }, { dx: 16, y: BEETLE_PASS.top + 135, width: 200 }, { dx: -8, y: BEETLE_PASS.bottom + 6, width: 210 }] as const;
@@ -89,6 +65,10 @@ function walkVernel(ctx: StageContext, quests: QuestState): void {
   moved.walkTo([...(chapterSevenMoves(quests)[0]?.via ?? []), { x: def.x, y: def.y }], VERNEL_HURRY);
 }
 
+/** 8장이 열리면 돌문 안으로 들어갈 수 있다 */
+const DOOR_SPOTS: readonly Interactable[] = [SANCTUM_DOOR];
+const NO_SPOTS: readonly Interactable[] = [];
+
 export const NORTH_RUINS_STAGE: StageDefinition = {
   id: 'north-ruins',
   preload(scene) {
@@ -99,7 +79,7 @@ export const NORTH_RUINS_STAGE: StageDefinition = {
   },
   create(ctx) {
     const { scene } = ctx;
-    const parts = buildWalls(scene);
+    const parts = buildRuinsWalls(scene, HORIZONTAL_WALLS, VERTICAL_WALLS);
     const stand = (key: string, at: Point, depth = at.y): Phaser.GameObjects.Image => {
       const image = scene.add.image(at.x, at.y, key).setOrigin(0.5, 1).setDepth(depth);
       parts.push(image);
@@ -166,6 +146,7 @@ export const NORTH_RUINS_STAGE: StageDefinition = {
           } })),
         };
       },
+      get liveSpots() { return sanctumOpen(ctx.quests) ? DOOR_SPOTS : NO_SPOTS; },
       spots: quests => ruinsRestOpen(quests) ? [{ ...RUINS_REST_SPOT }] : [],
       destroy() {
         for (const part of parts) part.destroy();

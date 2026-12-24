@@ -14,7 +14,7 @@ import { MIND_PICK, mindTrainingOpen } from '../../story/mindTraining.ts';
 import { PIE_GUESS_TEXT, PIE_SUSPECTS, pieHideLines, type PieSuspect } from '../../story/pumpkinPie.ts';
 import type { DepartureLeftover } from '../../story/departure.ts';
 import {
-  HEAL_PROMPTS, JOAN_BOAT_PROMPT, FESTIVAL_HOST_PICK, festivalGamePrompt, BRAM_REMATCH_PROMPT, RUAN_DUEL_PROMPT, CART_RIDE_PROMPT, KITE_PROMPT, departurePrompt, purchasePrompt, renDebtPrompt, renRemainderPrompt, restPrompt, sideQuestPrompt, campfireChoicePrompt, type ChoicePrompt,
+  HEAL_PROMPTS, JOAN_BOAT_PROMPT, FESTIVAL_HOST_PICK, festivalGamePrompt, BRAM_REMATCH_PROMPT, RUAN_DUEL_PROMPT, CART_RIDE_PROMPT, FORGE_BELLOWS_PROMPT, KITE_PROMPT, departurePrompt, purchasePrompt, renDebtPrompt, renRemainderPrompt, restPrompt, sideQuestPrompt, campfireChoicePrompt, type ChoicePrompt,
 } from '../../story/choicePrompts.ts';
 import { REN_REMAINDER, renFarewellLines, type RenDebt } from '../../story/chapterThree.ts';
 import { renDebtLaterLines, renDebtPaidLines, renDebtSettledLines, renDebtShortLines } from '../../story/chapterFour.ts';
@@ -117,6 +117,8 @@ export interface TalkHost<T extends TalkTarget, P extends TalkPerson> {
   startFestivalGame(id: FestivalGameId): void;
   /** 6장 「바람 쐬는 날」의 손수레 밀기 */
   startCartRide(): void;
+  /** 8장 「두 번째 벼림」의 풀무 밟기 */
+  startForgeBellows(): void;
   /** 4장: 겨루기를 골랐다 (기록을 남기면 야영지의 결투가 시작된다) */
   startBramRematch(): void;
   /** 6장: 루안과의 친선 대련을 건다 */
@@ -275,6 +277,7 @@ export class TalkFlow<T extends TalkTarget, P extends TalkPerson> {
       case 'heal': host.choose(() => host.healAtClinic(), HEAL_PROMPTS[offer.healer]); return;
       case 'kite': host.choose(() => host.startKite(), KITE_PROMPT); return;
       case 'cart-ride': host.choose(() => host.startCartRide(), CART_RIDE_PROMPT); return;
+      case 'forge-bellows': host.choose(() => host.startForgeBellows(), FORGE_BELLOWS_PROMPT); return;
       case 'festival-game': this.offerFestivalGame(offer); return;
       case 'bram-rematch': host.choose(() => host.startBramRematch(), BRAM_REMATCH_PROMPT); return;
       case 'ruan-duel': host.choose(() => host.startRuanDuel(), RUAN_DUEL_PROMPT); return;

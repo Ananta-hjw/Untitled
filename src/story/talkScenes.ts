@@ -19,6 +19,7 @@ import { TOWN_GATE_DUSK } from '../world/whiteSpringTown.ts';
 import { HILL_ARRIVAL, HOME_MORNING_AT, LANTERN_BOX_QUEST, RETURN_SQUARE_QUEST, returnSquareStep } from './chapterSix.ts';
 import { HERO_AT_DUSK, HERO_BY_CART, LINEA_OUTING_QUEST, lineaOutingStep } from './lineaOuting.ts';
 import { LIT_NIGHT_QUEST, MORNING_AFTER, NIGHT_START, litNightStep } from './litNight.ts';
+import { ONE_LANTERN_QUEST, oneLanternStep } from './chapterEight.ts';
 import { INNER_SOUND_QUEST, THREE_TABLETS_QUEST } from './chapterSeven.ts';
 import { NORTH_RUINS } from '../world/northRuins.ts';
 import { BLIZZARD_LOST_AT, BLIZZARD_MORNING_AT, FORK_MORNING_AT, FROST_CART_QUEST, PASS_NIGHT_AT, fordRoped, frostCartStep } from './frostCart.ts';
@@ -126,6 +127,10 @@ export function talkStepScenes(result: TalkResult | undefined, state: QuestState
     if (frost === 9) scenes.push(morning(PASS_NIGHT_AT, 'blizzard-pass', { title: '그날 밤', sub: '고개 마루의 모닥불' }));
     if (frost === 10) scenes.push(morning(FORK_MORNING_AT, 'white-spring-fork', { title: '하얀 샘 갈림길', sub: '고개를 넘었다' }));
   }
+  // 8장 메인 3: 리네아와 약속한 밤이 지나 이튿날 아침 집에서 눈을 뜬다.
+  if (result.progressed?.id === ONE_LANTERN_QUEST && oneLanternStep(state) === 2) {
+    scenes.push(morning(HOME_MORNING_AT, 'in-home', { title: '이튿날 아침', sub: '시온의 집 · 리네아의 등불을 챙겼다' }, 'home'));
+  }
   // 6장 메인 3: 도란의 손수레를 끌고 리네아의 집 앞으로.
   if (result.progressed?.id === LINEA_OUTING_QUEST && lineaOutingStep(state) === 3) {
     scenes.push(morning(HERO_BY_CART, 'village-north', { title: '리네아의 집 앞', sub: '리네아가 손수레에 올랐다' }));
@@ -198,6 +203,9 @@ export function completionScenes(completed: QuestDef, next?: QuestDef): TalkScen
     // 7장 메인 3: 시온이 돌문 안으로 들어서며 7장을 마친다. 장 끝 카드가 뒤따른다.
     case INNER_SOUND_QUEST:
       return [{ kind: 'callout', text: `퀘스트 완료: ${completed.title} · 7장 끝${next ? ` → ${next.title}` : ''}` }];
+    // 8장 메인 3: 모닥불 앞에서 페른의 손종 소리를 들으며 8장을 마친다. 장 끝 카드가 뒤따른다.
+    case ONE_LANTERN_QUEST:
+      return [{ kind: 'callout', text: `퀘스트 완료: ${completed.title} · 8장 끝${next ? ` → ${next.title}` : ''}` }];
     // 퀘스트 8을 마치면 그날 밤으로 넘어간다(퀘스트 9: 진짜 종소리에 토비가 사라진다).
     case 'two-bells':
       return [morning(FERRY_NIGHT_START, 'ferry-village', THAT_NIGHT_CAPTION)];

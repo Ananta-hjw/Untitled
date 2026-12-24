@@ -248,7 +248,8 @@ export class EconomyUi {
     if (current >= CURRENT_CHAPTER_MAX_RANK) {
       const msg = current >= MAX_RANK
         ? `${SLOT_INFO[slot].name} 칸은 이미 최대 승급(${rankLabel(MAX_RANK)})입니다.`
-        : `현재 장에서는 ${rankLabel(CURRENT_CHAPTER_MAX_RANK)}(+${CURRENT_CHAPTER_MAX_RANK})까지 승급할 수 있어요.`;
+        : current > CURRENT_CHAPTER_MAX_RANK ? '더 높은 승급은 이후 장에서 할 수 있어요.'
+          : `현재 장에서는 ${rankLabel(CURRENT_CHAPTER_MAX_RANK)}(+${CURRENT_CHAPTER_MAX_RANK})까지 승급할 수 있어요.`;
       panel?.setStatus(msg, true);
       return;
     }
@@ -376,6 +377,12 @@ export class EconomyUi {
     const hero = host.hero;
     if (hero) labels.forEach((label, i) => host.popup(hero.x, hero.y - 150 + i * 28, label, i === 0 && gold ? '#ffd23f' : '#a8f0ff'));
     host.refreshInventory();
+  }
+
+  /** 퀘스트를 마치며 건넨 물건을 가방에서 뺀다. */
+  handOver(ids: readonly ItemId[]): void {
+    this.economy.handOver(ids);
+    this.host.refreshInventory();
   }
 
   /** 몬스터 보상을 바로 줍는다. 몬스터 레벨에 비례해 골드가 늘며, 슬라임은 점액을 떨어뜨린다(승급 재료는 퀘스트 보상으로만 얻는다). */

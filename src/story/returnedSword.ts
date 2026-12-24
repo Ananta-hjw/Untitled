@@ -51,8 +51,11 @@ export function returnedSwordDialogue(person: string, state: QuestState): Dialog
   if (person === 'doran' && step === RUAN_DUEL_STEP) {
     return [say('doran', '도란', '날은 없어도 쇠는 쇠다. 영감 다리 쪽은 치지 마라. 뭐, 닿지도 않겠지만.')];
   }
-  if (person === 'ruan' && step === Infinity && !litNight(state)) {
-    return [ruan('손목끈은 풀지 마라. 칼을 놓칠 것 같을 때 한 번은 붙잡아 줄 거다.')];
-  }
   return undefined;
+}
+
+/** 손목끈을 받은 뒤 루안의 평소 말. 그 뒤의 이야기(불 켜진 밤, 유적)에서 새로 할 말이 생기면 그쪽이 먼저다. */
+export function mentorCordDialogue(person: string, state: QuestState): DialogueLine[] | undefined {
+  if (person !== 'ruan' || questStep(state, RETURNED_SWORD_QUEST) !== Infinity || litNight(state)) return undefined;
+  return [ruan('손목끈은 풀지 마라. 칼을 놓칠 것 같을 때 한 번은 붙잡아 줄 거다.')];
 }

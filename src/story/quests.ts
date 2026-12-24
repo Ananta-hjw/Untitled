@@ -62,12 +62,15 @@ export type QuestId = 'ruan-training' | 'ruan-dodge' | 'ruan-parry' | 'ruan-fiel
   // 6장 서브 (story/returnedSword.ts)
   | 'returned-sword'
   // 7장 메인 1·2·3과 서브 (docs/story-part2.md 제7장, story/chapterSeven.ts)
-  | 'ruins-stele' | 'three-tablets' | 'inner-sound' | 'new-forging';
+  | 'ruins-stele' | 'three-tablets' | 'inner-sound' | 'new-forging'
+  // 8장 메인 1·2·3과 서브 (docs/story-part2.md 제8장, story/chapterEight.ts)
+  | 'sleeping-sanctum' | 'thousand-years' | 'one-lantern' | 'second-forging';
 
 /** 게임에서 일어나서 퀘스트 목표를 채우는 일 */
 export type QuestEvent =
   | { type: 'kill'; map: MapId; monster?: MonsterKind; encounter?: QuestEncounter }
-  | { type: 'finisher' }
+  // map: 어느 맵에서 했는지 (장면이 채운다). 목표에 맵이 있으면 그 맵의 것만 센다.
+  | { type: 'finisher'; map?: MapId }
   // 초반 전투 수련(story/tutorial.ts): 회피, 패링 성공, 회복 아이템 사용, 공명 사용
   | { type: 'dodge' }
   // charge: 차지 패링
@@ -87,6 +90,8 @@ export type QuestEncounter = 'village-raid' | 'mist-holdout' | 'undying-gardener
   | 'lotus-mother'
   // 7장 메인 2: 탁본을 뜨는 베르넬 지키기
   | 'tablet-rubbing'
+  // 8장 메인 2: 잠든 성역의 석주 파수꾼 (쓰러뜨리지 않는다. 무릎을 꿇으면 센다)
+  | 'pillar-warden'
   // 6장 서브: 루안과의 친선 대련 (이기면 센다. 쓰러뜨리지 않는다)
   | 'ruan-duel';
 
@@ -141,7 +146,11 @@ export type InspectSpot =
   | 'north-torch-1' | 'north-torch-2' | 'north-torch-3' | 'north-torch-out'
   // 7장 (story/chapterSeven.ts)
   | 'ruins-stele' | 'statue-row' | 'ruins-tablet-1' | 'ruins-tablet-2' | 'ruins-tablet-3' | 'ruins-pulley'
-  | 'stone-door' | 'door-statues' | 'open-door' | 'beyond-door' | 'ancient-ore-1' | 'ancient-ore-2' | 'ancient-ore-3';
+  | 'stone-door' | 'door-statues' | 'open-door' | 'beyond-door' | 'ancient-ore-1' | 'ancient-ore-2' | 'ancient-ore-3'
+  // 8장 (story/chapterEight.ts): four-sockets는 살펴보는 자리가 아니라 네 홈의 문을 열면, forge-bellows는 풀무질을 마치면 센다
+  | 'stair-marks' | 'sanctum-mural' | 'eye-stone' | 'lantern-stone' | 'four-sockets' | 'lantern-hall'
+  | 'sanctum-pillar' | 'kneeling-warden' | 'old-knight' | 'deep-door'
+  | 'well-water' | 'last-lantern' | 'knight-cup' | 'warden-hands' | 'forge-bellows';
 
 export interface QuestObjective {
   /** 추적 표시에 나오는 글 (예: "남쪽 들판의 슬라임") */
@@ -194,9 +203,10 @@ export interface QuestObjective {
   standIn?: StandIn;
 }
 
-/** 다른 퀘스트가 이 단계에 이른 뒤로는 원래 상대 대신 이 사람이 단계를 받는다. done은 끝 대사를 대신한다. */
+/** 다른 퀘스트가 이 단계에 이른 뒤로(until 퀘스트를 마칠 때까지) 원래 상대 대신 이 사람이 단계를 받는다. done은 끝 대사를 대신한다. */
 export interface StandIn {
   readonly since: { readonly quest: QuestId; readonly step: number };
+  readonly until?: QuestId;
   readonly npc: NpcId;
   readonly label: string;
   readonly lines: DialogueLine[];
@@ -291,6 +301,8 @@ export interface QuestDef {
   rewardXp: number;
   rewardGold?: number;
   rewardItems?: Array<{ id: ItemId; count: number }>;
+  /** 마치면서 건네는 물건: 가방에서 빠진다 (8장 「두 번째 벼림」의 석주의 심) */
+  handsOver?: readonly ItemId[];
   /** 보상 장신구 (가방에 들어간다) */
   rewardGear?: GearId[];
   /** 보상 칸 승급 (1장 완료 '도란의 검' 등 스토리 이벤트 전용: 지정 칸을 최소 targetRank까지 무료 승급) */
@@ -2273,8 +2285,8 @@ export const QUESTS: QuestDef[] = [
         ruan('허. 내가 할 말을 네가 하는구나. 마을부터 둘러보고 오너라.'),
       ] },
       { label: '대장간의 도란에게 인사하기', need: 1, event: 'talk', npc: 'doran', lines: [
-        line('doran', '도란', '그 칼, 이리 줘 봐라. …날이 많이 상했구먼. 험한 길을 다녔어.'),
-        line('doran', '도란', '북쪽 유적 길이 뚫렸다더라. 거기 돌이 쓸 만하면 더 단단히 벼려 주마.'),
+        line('doran', '도란', '그 칼, 이리 줘 봐라. …험한 길을 다녔구먼. 날은 갈면 되는데, 속이 지쳤어.'),
+        line('doran', '도란', '베르넬이 북쪽 유적 길을 뚫고 있다더라. 거기 돌이 쓸 만하면 더 단단히 벼려 주마.'),
         hero('그때 부탁드릴게요.'),
       ] },
       { label: '남문의 테온에게 인사하기', need: 1, event: 'talk', npc: 'teon', reward: { xp: 1600, gold: 250 }, lines: [
@@ -2394,7 +2406,13 @@ export const QUESTS: QuestDef[] = [
       { label: '대장간의 도란에게 손수레 빌리기', need: 1, event: 'talk', npc: 'doran', lines: [
         hero('도란 아저씨, 손수레 하나 빌릴 수 있을까요? 리네아를 태우려고요.'),
         line('doran', '도란', '석탄 나르던 거밖에 없는데. …한 시간만 줘라.'),
-        narrate('대장간', '도란은 수레를 물로 씻어 내고, 바퀴에 가죽을 두 겹 감고, 바닥에 담요를 깐다.'),
+        narrate('대장간', '도란은 수레를 물로 씻어 내고, 바닥에 담요를 깐다. 그러고는 나무 바퀴와 쇠테 사이에 가죽을 두 겹 끼워 감는다.'),
+        // 8장 「두 번째 벼림」의 석주의 심(붙들고 안 놓는 것)으로 이어지는 말. 무엇을 찾으라고는 하지 않는다.
+        hero('가죽은 왜 사이에 넣어요?'),
+        line('doran', '도란', '나무랑 쇠는 사이가 나빠. 그냥 끼우면 하루도 못 가서 따로 논다.'),
+        line('doran', '도란', '칼도 그래. 좋은 쇠를 얻어 와도, 사이에서 붙들어 주는 놈이 없으면 겉돌거든.'),
+        hero('그런 게 있어요?'),
+        line('doran', '도란', '있으면 내가 진작 썼지. 자, 다 됐다.'),
         line('doran', '도란', '수레는 미는 놈 성질대로 간다. 자갈길에서는 살살 밀어라. 엉덩이로 다 전해지니까.'),
         hero('고맙습니다, 아저씨.'),
       ] },
@@ -2409,6 +2427,7 @@ export const QUESTS: QuestDef[] = [
     // 단계: 0 리네아 · 1 에일라 · 2 도란 · 3 손수레 밀기 · 4 첫 우물 · 5 리네아
     remindersByStep: {
       linea: [
+        { steps: [1, 1], lines: [line('linea', '리네아', '선생님은 치유소에 계셔. 「잠깐만요」, 잊지 마.')] },
         { steps: [2, 2], lines: [line('linea', '리네아', '허락받았어? 진짜? 나 담요 두 장 꺼내 놨어. 일지도 가져갈 거야.')] },
         { steps: [3, 3], lines: [line('linea', '리네아', '담요도 덮었고, 일지도 챙겼고. 시온, 살살 밀어야 돼?')] },
         { steps: [4, 4], lines: [line('linea', '리네아', '우물물에 손 한 번만 담가 보고 싶어.')] },
@@ -2458,7 +2477,7 @@ export const QUESTS: QuestDef[] = [
         line('ruan', '루안', '첫 수련 때 네가 몇 번 만에 했는지 말해 줄까?'),
         hero('…보여 줄게요.'),
       ] },
-      { label: '병사들 앞에서 세 번째 베기 보여 주기', need: 3, event: 'finisher' },
+      { label: '광장의 병사들 앞에서 세 번째 베기 보여 주기', need: 3, event: 'finisher', map: 'village' },
       { label: '마을 북쪽 우물가의 횃불 켜기', need: 1, event: 'inspect', spot: 'north-torch-1', map: 'village-north' },
       { label: '참나무 곁의 횃불 켜기', need: 1, event: 'inspect', spot: 'north-torch-2', map: 'village-north' },
       { label: '치유소 옆의 횃불 켜기', need: 1, event: 'inspect', spot: 'north-torch-3', map: 'village-north' },
@@ -2526,7 +2545,7 @@ export const QUESTS: QuestDef[] = [
         hero('네. 스승님, 다리는 괜찮으세요?'),
         ruan('괜찮다. 오늘은 한 번도 안 아팠다. 이상한 일이지.'),
         ruan('그런데 그 발놀림은 내가 가르친 게 아니구나. 누구한테 배웠냐.'),
-        hero('북쪽 고갯길에서 만난 용병한테요. 피난민 행렬을 지키던 분이에요.'),
+        hero('서릿재에서 만난 용병한테요. 피난민 행렬을 지키던 분이에요.'),
         ruan('…용병이라.'),
         narrate('로웬 수련장', '루안은 잠시 먼 산을 보다가, 손목에 감고 있던 낡은 가죽끈을 푼다.'),
         ruan('좋은 사람한테 배웠구나. 손 이리 내라.'),
@@ -2624,6 +2643,7 @@ export const QUESTS: QuestDef[] = [
     reminder: [line('vernel', '베르넬', '석판은 다 그림이야. 글자를 모르는 사람한테도 보여 주고 싶었던 거지.')],
     remindersByStep: {
       vernel: [
+        { steps: [0, 0], lines: [line('vernel', '베르넬', '첫째 석판은 바로 저기야. 다 그림이더라. 글자를 모르는 사람한테도 보여 주고 싶었던 거지.')] },
         { steps: [1, 1], lines: [line('vernel', '베르넬', '저 딱정벌레, 앞은 벽이야. 등 뒤로 돌아가. 아니면 한 대 받아 내고 되돌려 주든가.')] },
         { steps: [2, 2], lines: [line('vernel', '베르넬', '둘째 석판이야. 첫째에 있던 사람이 또 나와.')] },
         { steps: [4, 4], lines: [line('vernel', '베르넬', '반쯤 떴어! 조금만, 조금만 더!')] },
@@ -2658,16 +2678,17 @@ export const QUESTS: QuestDef[] = [
     ],
     rewardXp: 3800, rewardGold: 520,
     offer: [line('vernel', '베르넬', '석판이 말하는 문은 북쪽 단에 있어. 손잡이가 없더라. 같이 가 보자.')],
-    reminder: [line('vernel', '베르넬', '이 문, 천 년은 닫혀 있었을 거야. 급할 건 없지만… 궁금하잖아.')],
+    reminder: [line('vernel', '베르넬', '이 문, 아주 오래 닫혀 있었을 거야. 급할 건 없지만… 궁금하잖아.')],
     remindersByStep: {
       vernel: [
+        { steps: [0, 0], lines: [line('vernel', '베르넬', '돌문은 북쪽 단 위야. 가까이서 봐 봐. 이렇게 큰데 손잡이가 없어.')] },
         { steps: [1, 1], lines: [line('vernel', '베르넬', '석판 셋, 석상 셋. 누가 어디를 보고 있었는지 떠올려 봐.')] },
         { steps: [2, 2], lines: [line('vernel', '베르넬', '문이 떨려! 저 녀석들만 멈추면 열릴 것 같아!')] },
         { steps: [3, 4], lines: [line('vernel', '베르넬', '열렸어…. 네가 먼저 봐. 나는 다리에 힘이 풀렸어.')] },
       ],
     },
     done: [
-      line('vernel', '베르넬', '문이 열렸어. 천 년 만에…. 근데 안쪽 글자가 너무 많아. 나는 여기서 이걸 다 베낄게.'),
+      line('vernel', '베르넬', '문이 열렸어. 진짜로 열렸어…. 근데 안쪽 글자가 너무 많아. 나는 여기서 이걸 다 베낄게.'),
       hero('무서운 건 아니고요?'),
       line('vernel', '베르넬', '그것도 있고.'),
       narrate('열린 돌문', '어둠 속에서 다시 돌 긁는 소리가 난다. 이번에는 가깝다.'),
@@ -2697,7 +2718,146 @@ export const QUESTS: QuestDef[] = [
       hero('아저씨.'),
       line('doran', '도란', '농담이다. 네 칼에 먹여야지. …그런데 이놈, 너무 단단하군. 불에 넣어도 칼하고 섞이질 않아.'),
       narrate('도란의 대장간', '도란은 두 덩이를 선반에 올려 두고, 남은 하나를 한참 두드려 가느다란 반지를 말아 주었다.'),
-      line('doran', '도란', '쇠는 됐는데, 묶어 줄 게 없다. 그걸 찾거든 그때 칼 내놔라. 오늘은 반지나 끼고 가고.'),
+      line('doran', '도란', '쇠는 됐는데, 묶어 줄 게 있어야 한다. 그게 생기거든 그때 칼 내놔라. 우선 이 반지나 끼고.'),
+    ],
+  },
+  {
+    // 8장 메인 1 (docs/story-part2.md 제8장, story/chapterEight.ts). 돌문이 열린 그날. 작은 단락 셋: 세는 걸 그만둔 벽 · 새김돌 셋(퍼즐) · 네 홈의 문.
+    id: 'sleeping-sanctum', title: '잠든 성역', giver: 'vernel', main: true, requires: 'inner-sound', completeOnTarget: true, turnIn: 'vernel',
+    objective: { label: '돌문 안쪽 계단의 벽 살펴보기', need: 1, event: 'inspect', spot: 'stair-marks', map: 'north-ruins-sanctum' },
+    sections: [
+      { title: '세는 걸 그만둔 벽', steps: 2 },
+      { title: '새김돌 셋', steps: 3 },
+      { title: '네 홈의 문', steps: 3 },
+    ],
+    steps: [
+      { label: '돌문 안쪽 계단의 벽 살펴보기', need: 1, event: 'inspect', spot: 'stair-marks', map: 'north-ruins-sanctum' },
+      { label: '가운데 방의 벽화 살펴보기', need: 1, event: 'inspect', spot: 'sanctum-mural', map: 'north-ruins-sanctum' },
+      { label: '서쪽 방의 발판 둘을 눌러 새김돌 꺼내기', need: 1, event: 'inspect', spot: 'eye-stone', map: 'north-ruins-sanctum' },
+      { label: '동쪽 방의 석등 셋을 켜고 새김돌 꺼내기', need: 1, event: 'inspect', spot: 'lantern-stone', map: 'north-ruins-sanctum' },
+      { label: '가운데 방에서 깨어난 돌들 물리치기', need: 3, event: 'kill', map: 'north-ruins-sanctum', reward: { xp: 1300, gold: 220 } },
+      { label: '북쪽 문의 네 홈에 새김돌 맞추기', need: 1, event: 'inspect', spot: 'four-sockets', map: 'north-ruins-sanctum' },
+      { label: '문 너머의 등불 살펴보기', need: 1, event: 'inspect', spot: 'lantern-hall', map: 'north-ruins-sanctum' },
+      { label: '뒤따라온 베르넬과 이야기하기', need: 1, event: 'talk', npc: 'vernel', map: 'north-ruins-sanctum' },
+    ],
+    rewardXp: 2600, rewardGold: 380,
+    offer: [hero('(계단이 아래로 이어져. …숨소리 같은 게 들려.)')],
+    reminder: [line('vernel', '베르넬', '나는 여기서 벽 글자를 베끼고 있을게. 이상하면 바로 나와. 알았지?')],
+    done: [
+      line('vernel', '베르넬', '시온! 나야, 돌 아니야! 치지 마!'),
+      hero('밖에 있는다면서요.'),
+      line('vernel', '베르넬', '혼자 있으니까 더 무섭더라. 뒤로 걸어왔어. 석상을 계속 보면서.'),
+      hero('여기 등불, 다 우리 마을 거예요.'),
+      line('vernel', '베르넬', '…그러다 어느 해부터 아무도 안 왔구나. 잊어버린 거야. 여기 누가 있는지.'),
+      narrate('안쪽', '안쪽에서 돌이 돌을 긁는 소리가 난다.'),
+      line('vernel', '베르넬', '나는 여기까지. 등불 수를 세고 있을게. 백까지 세도 안 오면… 이백까지 셀 거야.'),
+    ],
+  },
+  {
+    // 8장 메인 2. 작은 단락 둘: 비키지 않는 돌(보스 석주 파수꾼, 중간 보상) · 노기사.
+    id: 'thousand-years', title: '천 년을 지킨 자', giver: 'vernel', main: true, requires: 'sleeping-sanctum', completeOnTarget: true, turnIn: 'vernel',
+    objective: { label: '성소 가운데의 돌기둥 살펴보기', need: 1, event: 'inspect', spot: 'sanctum-pillar', map: 'north-ruins-sanctum' },
+    sections: [
+      { title: '비키지 않는 돌', steps: 3 },
+      { title: '노기사', steps: 3 },
+    ],
+    steps: [
+      { label: '성소 가운데의 돌기둥 살펴보기', need: 1, event: 'inspect', spot: 'sanctum-pillar', map: 'north-ruins-sanctum' },
+      { label: '잠든 성역의 석주 파수꾼과 겨루기', need: 1, event: 'kill', map: 'north-ruins-sanctum', encounter: 'pillar-warden', reward: { xp: 2400, gold: 400 } },
+      { label: '무릎 꿇은 파수꾼 살펴보기', need: 1, event: 'inspect', spot: 'kneeling-warden', map: 'north-ruins-sanctum', reward: { items: [{ id: 'pillar-core', count: 1 }] } },
+      { label: '벽에 기대앉은 노기사와 이야기하기', need: 1, event: 'inspect', spot: 'old-knight', map: 'north-ruins-sanctum' },
+      { label: '성소 안쪽의 닫힌 문 살펴보기', need: 1, event: 'inspect', spot: 'deep-door', map: 'north-ruins-sanctum' },
+      { label: '등불의 방에 있는 베르넬과 이야기하기', need: 1, event: 'talk', npc: 'vernel', map: 'north-ruins-sanctum' },
+    ],
+    rewardXp: 4200, rewardGold: 560,
+    offer: [hero('이백까지 세기 전에 올게요.')],
+    reminder: [line('vernel', '베르넬', '마흔하나, 마흔둘…. 말 걸지 마, 까먹어. …아니야, 걸어도 돼.')],
+    remindersByStep: {
+      vernel: [
+        { steps: [0, 0], lines: [line('vernel', '베르넬', '마흔하나, 마흔둘…. 말 걸지 마, 까먹어. …아니야, 걸어도 돼.')] },
+        { steps: [1, 1], lines: [line('vernel', '베르넬', '바닥이 울려! 등불이 다 떨려! 기둥이든 뭐든, 뒤에 숨어!')] },
+        { steps: [2, 4], lines: [line('vernel', '베르넬', '백구십팔, 백구십구…. 조용해졌네. 다 끝난 거야? 나 아직 못 가. 다리가 안 움직여.')] },
+      ],
+    },
+    done: [
+      line('vernel', '베르넬', '이백열둘! 이백열둘까지 셌어! 다친 데는?'),
+      hero('없어요. 안에 사람이 있었어요. 오르웬이래요. 서신을 쓴 사람 같아요.'),
+      line('vernel', '베르넬', '…살아 있어? 천 년 전 사람이? 왜 안 불렀어!'),
+      hero('금방 잠들었어요. 우물 물이 맑은지, 그것만 묻고요.'),
+      line('vernel', '베르넬', '…(수첩을 폈다가, 도로 덮는다.) 이건 나중에 쓸래.'),
+      line('vernel', '베르넬', '촌장님께 먼저 말씀드리자. 이 집안이 지킨 게 뭔지, 그분이 제일 먼저 아셔야지.'),
+    ],
+  },
+  {
+    // 8장 메인 3. 싸움 없음. 작은 단락 셋: 빠뜨린 말 · 마지막 줄의 빈자리 · 새 이웃. 끝나면 8장 끝 카드.
+    id: 'one-lantern', title: '등불 하나', giver: 'vernel', main: true, requires: 'thousand-years', completeOnTarget: true, turnIn: 'vernel',
+    objective: { label: '촌장의 집에서 헤르만에게 알리기', need: 1, event: 'talk', npc: 'herman' },
+    sections: [
+      { title: '빠뜨린 말', steps: 2 },
+      { title: '마지막 줄의 빈자리', steps: 3 },
+      { title: '새 이웃', steps: 2 },
+    ],
+    steps: [
+      { label: '촌장의 집에서 헤르만에게 알리기', need: 1, event: 'talk', npc: 'herman', lines: [
+        line('herman', '헤르만', '살아… 계셨단 말인가. 서신을 남긴 분이.'),
+        hero('저희 마을 물이 아직 맑냐고 물으셨어요.'),
+        line('herman', '헤르만', '(한참 말이 없다.) …우리 집안은 "때가 오면 열라"는 말만 대대로 전했네. 그분이 거기 계신다는 말은, 어느 대에서 빠뜨렸을까.'),
+        hero('촌장님 잘못이 아니에요.'),
+        line('herman', '헤르만', '알아. 그래도 부끄럽구먼.'),
+      ] },
+      { label: '집에 있는 리네아에게 들르기', need: 1, event: 'talk', npc: 'linea', lines: [
+        line('linea', '리네아', '두 사람 몫 봤어? 보여 줘.'),
+        narrate('리네아의 방', '시온이 그림을 내민다. 리네아가 한참 들여다본다.'),
+        line('linea', '리네아', '…이거 감자야?'),
+        hero('할아버지야.'),
+        line('linea', '리네아', '(웃다가 기침한다.) …혼자 있었대? 그 할아버지.'),
+        hero('응. 아주 오래.'),
+        line('linea', '리네아', '그럼 등불 하나 갖다줘. 내 거. 나는 이제 밤에 안 무서워. 다들 있으니까.'),
+        hero('…응. 내일 아침에 갈게.'),
+      ] },
+      { label: '집 뒤의 첫 우물에서 물 긷기', need: 1, event: 'inspect', spot: 'well-water', map: 'village-north' },
+      { label: '불의 방에서 등불을 켜 등불의 방 빈자리에 놓기', need: 1, event: 'inspect', spot: 'last-lantern', map: 'north-ruins-sanctum' },
+      { label: '잠든 오르웬 곁에 우물물 놓기', need: 1, event: 'inspect', spot: 'knight-cup', map: 'north-ruins-sanctum' },
+      { label: '무릎 꿇은 파수꾼 살펴보기', need: 1, event: 'inspect', spot: 'warden-hands', map: 'north-ruins-sanctum' },
+      { label: '유적 모닥불의 베르넬과 이야기하기', need: 1, event: 'talk', npc: 'vernel', map: 'north-ruins-outer' },
+    ],
+    rewardXp: 3200, rewardGold: 450,
+    offer: [line('vernel', '베르넬', '너 먼저 내려가. 나는 불 피워 놓고, 센 걸 적어 둘게. 이백열둘이나 되잖아.')],
+    reminder: [line('vernel', '베르넬', '촌장님께는 네가 말씀드려. 직접 들은 사람은 너니까.')],
+    remindersByStep: {
+      vernel: [
+        { steps: [2, 5], lines: [line('vernel', '베르넬', '등불? 리네아 거야? …안쪽 화로에 아직 불씨가 있을 거야. 바람 조심해.')] },
+      ],
+    },
+    done: [
+      line('vernel', '베르넬', '나 여기 남을래. 가끔 들러서 등불 기름도 채우고. 아주 오랜만에 이웃이 생긴 거잖아.'),
+      hero('무섭다면서요.'),
+      line('vernel', '베르넬', '무섭지. 근데 살아 있는 옛 기록이잖아! …깨시면 뭐부터 여쭤보지?'),
+      line('vernel', '베르넬', '아, 서신 사본에 석판 그림을 옮겨 뒀어. 바깥에 옛 글자 아는 사람이 있으면 보여 줘.'),
+      hero('한 명 알 것 같아요. 공짜로는 안 읽어 줄 사람인데.'),
+      narrate('북쪽 유적', '멀리 마을 쪽에서 딸랑딸랑 손종 소리가 올라온다. 떠돌이 행상이 돌아왔다고 알리는 소리다.'),
+      hero('페른 아저씨다. …리네아한테 가 볼게요.'),
+    ],
+  },
+  {
+    // 8장 서브: 석주의 심으로 고대 광석과 칼을 묶는다. 무기 2단계 승급은 여기서만 열린다(사용자 결정). 풀무질은 story/forgeBellows.ts.
+    id: 'second-forging', title: '두 번째 벼림', giver: 'doran', requires: 'new-forging', requiresStep: { quest: 'thousand-years', minStep: 3 }, completeOnTarget: true, turnIn: 'doran',
+    objective: { label: '대장간에서 도란의 풀무 밟기', need: 1, event: 'inspect', spot: 'forge-bellows', map: 'in-smithy' },
+    steps: [
+      { label: '대장간에서 도란의 풀무 밟기', need: 1, event: 'inspect', spot: 'forge-bellows', map: 'in-smithy' },
+      { label: '도란에게 칼 받기', need: 1, event: 'talk', npc: 'doran' },
+    ],
+    rewardXp: 1500, rewardPromote: [{ slot: 'weapon', targetRank: 2 }], handsOver: ['pillar-core'],
+    offer: [
+      line('doran', '도란', '돌이 아직 따뜻하다고? 이리 내 봐. …허. 이건 돌이 아니다. 심이야.'),
+      hero('지키라고 만든 거래요.'),
+      line('doran', '도란', '그래서 쇠가 붙는군. 붙들고 안 놓는 게 이놈 일이야. 풀무 밟아라, 불 꺼뜨리면 처음부터다.'),
+    ],
+    reminder: [line('doran', '도란', '불 보고 있다. 풀무 밟을 준비 됐냐?')],
+    done: [
+      line('doran', '도란', '…됐다. 들어 봐. 무거워진 게 아니라, 네 손이 덜 흔들리는 거다.'),
+      hero('정말이다. 손에 붙어 있는 것 같아요.'),
+      line('doran', '도란', '천 년 버틴 놈이 네 칼에 들어갔다. 너도 좀 버텨라. 이기고 오란 소리 아니다. 돌아오란 소리지.'),
     ],
   },
   // ---------------------------------------------------------------- 3장 서브 1·2 (docs/story-chapter3.md "서브 퀘스트 (2개)", story/chapterThreeSides.ts)
@@ -3127,8 +3287,8 @@ export const QUESTS: QuestDef[] = [
         fern('오, 기름 먹인 천이로군! 튼튼해 보이네.'),
         { speaker: '남문 안쪽', text: '페른과 함께 삭은 덮개를 걷어 내고 새 천을 팽팽하게 씌웠다. 수레가 몰라보게 말끔해졌다.' },
         fern('짐이 다 젖을까 봐 밤마다 마음을 졸였거든. 이제 비가 와도 끄떡없겠어.')],
-      // 6장에는 페른이 강 건너로 물건을 떼러 가 있어, 수레를 맡은 테온이 천을 받는다.
-      standIn: { since: { quest: 'return-square', step: 5 }, npc: 'teon', label: '페른의 수레를 맡은 테온에게 덮개 천 가져다주기',
+      // 6~8장에는 페른이 강 건너로 물건을 떼러 가 있어, 수레를 맡은 테온이 천을 받는다.
+      standIn: { since: { quest: 'return-square', step: 5 }, until: 'one-lantern', npc: 'teon', label: '페른의 수레를 맡은 테온에게 덮개 천 가져다주기',
         lines: [
           line('teon', '테온', '그거 페른 아저씨가 부탁한 천이지? 아저씨는 강 건너로 물건 떼러 갔어. 수레는 내가 맡아 두고 있고.'),
           { speaker: '남문 안쪽', text: '테온과 함께 삭은 덮개를 걷어 내고 새 천을 팽팽하게 씌웠다. 수레가 몰라보게 말끔해졌다.' },
@@ -3633,7 +3793,7 @@ export function currentObjective(def: QuestDef, progress?: QuestProgress, state?
 }
 
 function activeStandIn({ standIn }: QuestObjective, state: QuestState): StandIn | undefined {
-  if (!standIn) return undefined;
+  if (!standIn || (standIn.until && state[standIn.until]?.status === 'done')) return undefined;
   const progress = state[standIn.since.quest];
   return progress && (progress.status === 'done' || (progress.step ?? 0) >= standIn.since.step) ? standIn : undefined;
 }

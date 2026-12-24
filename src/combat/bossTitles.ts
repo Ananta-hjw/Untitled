@@ -34,6 +34,8 @@ export const BOSS_TITLES: Readonly<Record<BossTitleId, BossTitle>> = {
   'bram-duel': { epithet: '행렬을 지키는 늙은 칼' },
   // 6장: 제자와의 친선 대련. 브람처럼 바닥에서 끝나므로 등장 카드만 쓴다.
   'ruan-duel': { epithet: '제자를 기다린 첫 스승' },
+  // 8장: 오르웬이 빚은 유적 수호체. 권속이 아니라 등급이 없고, 부수지 않고 무릎을 꿇으므로 등장 카드만 쓴다.
+  'pillar-warden': { epithet: '천 년 동안 비키지 않은 돌' },
 };
 
 /** 쓰러뜨리지 않는 버티기 싸움의 칭호. 경고 띠에는 할 일을 그대로 두고, 싸움이 시작될 때 이름 카드로만 띄운다.

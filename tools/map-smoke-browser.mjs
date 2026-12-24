@@ -143,6 +143,14 @@ const SCENARIOS = [
   ['북쪽 유적 도르래', mainAt('three-tablets', 6), ['north-ruins-outer']],
   ['북쪽 유적 돌문의 석상', withSide(mainAt('inner-sound', 1), 'new-forging', 1), ['north-ruins-outer']],
   ['북쪽 유적 끝', mainsThrough('inner-sound'), ['north-ruins-outer', 'village-north', 'village']],
+  ['안쪽 성소 계단', mainAt('sleeping-sanctum', 0), ['north-ruins-sanctum', 'north-ruins-outer']],
+  ['안쪽 성소 깨어난 돌들', mainAt('sleeping-sanctum', 4), ['north-ruins-sanctum']],
+  ['안쪽 성소 네 홈의 문', mainAt('sleeping-sanctum', 5), ['north-ruins-sanctum']],
+  ['안쪽 성소 돌기둥', mainAt('thousand-years', 0), ['north-ruins-sanctum']],
+  ['안쪽 성소 무릎 꿇은 파수꾼', mainAt('thousand-years', 2), ['north-ruins-sanctum']],
+  ['등불 하나 로웬', mainAt('one-lantern', 1), ['in-chief', 'in-home', 'village-north']],
+  ['등불 하나 등불의 방', withSide(mainAt('one-lantern', 3), 'second-forging', 0), ['north-ruins-sanctum', 'in-smithy']],
+  ['등불 하나 끝', mainsThrough('one-lantern'), ['north-ruins-sanctum', 'north-ruins-outer', 'village-north', 'village']],
 ];
 
 // ---------------------------------------------------------------- 지문

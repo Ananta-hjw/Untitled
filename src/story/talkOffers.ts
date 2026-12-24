@@ -6,6 +6,7 @@ import { mindTrainingOpen } from './mindTraining.ts';
 import type { QuestState } from './quests.ts';
 import { canRest, type RestPointId } from './restPoints.ts';
 import { ruanDuelReady } from './returnedSword.ts';
+import { bellowsReady } from './forgeBellows.ts';
 import { cartRideReady } from './lineaOuting.ts';
 import { FERRY_SMITHY, fernShopOpen, ferryInnRestOpen, kiteFlightReady, martaShopOpen, shelterRestOpen } from './chapterTwo.ts';
 import { joanBackAtFerry, pondRestOpen, willowInnRestOpen, type RenDebt } from './chapterThree.ts';
@@ -27,6 +28,7 @@ export type TalkOffer =
   | { readonly kind: 'festival-game'; readonly game: FestivalGameId; readonly shop?: Extract<TalkOffer, { kind: 'item-shop' | 'gear-shop' }> }
   /** 6장 「바람 쐬는 날」의 손수레 밀기 */
   | { readonly kind: 'cart-ride' }
+  | { readonly kind: 'forge-bellows' }
   | { readonly kind: 'joan-boat' }
   | { readonly kind: 'bram-rematch' }
   /** 6장 서브 「돌아온 제자의 검」의 친선 대련 */
@@ -98,6 +100,8 @@ export const TALK_OFFERS: readonly OfferRule[] = [
       && (plain(talk) || talk?.completed?.id === 'fern-cart' || talk?.completed?.id === 'fern-cover'), offer: { kind: 'fern-shop' } },
   // 마르타: "멈춘 나루" 뒤 대장간 안의 평소 대화 뒤에 청동 장비.
   { who: 'npc-marta', when: (map, q, talk) => plain(talk) && map === FERRY_SMITHY && martaShopOpen(q), offer: { kind: 'gear-shop', shop: 'marta' } },
+  // 8장 서브 「두 번째 벼림」: 대장간의 도란. 맡긴 직후에도, 나중에 다시 말을 걸어도 풀무를 밟겠는지 먼저 묻는다.
+  { who: 'npc-doran', when: (map, q, talk) => map === 'in-smithy' && bellowsReady(q) && (plain(talk) || talk?.accepted?.id === 'second-forging'), offer: { kind: 'forge-bellows' } },
   // 도란: 대장간 안의 평소 대화 뒤, 그리고 "담금질 재료"를 끝낸 직후(무료 강화를 보여 준다).
   { who: 'npc-doran', when: (map, q, talk) => (map === 'in-smithy' && plain(talk)) || ((map === 'in-smithy' || festivalSquare(map, q)) && talk?.completed?.id === 'doran-gel'),
     offer: { kind: 'gear-shop', shop: 'doran' } },

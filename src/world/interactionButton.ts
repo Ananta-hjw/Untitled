@@ -22,6 +22,7 @@ export type InteractionUse =
   | 'swamp-shortcut'  // 창고 뒷문 빗장·나무 데크
   | 'ladder-top' | 'ladder-bottom' // 고개 쉼터 사다리의 위·아래 자리
   | 'door'            // 문·배·나가기 (travel)
+  | 'act'             // 맵 연출의 물건 다루기 (MapStage.use)
   | 'inspect'         // 살펴보기 (대사가 없으면 알림 글만)
   | 'needs-shatter'   // 파쇄 일격으로 쳐야 하는 자리: 그 방법만 알린다
   | 'talk';           // 대화 (여럿이 모여 있으면 고르기)
@@ -48,23 +49,23 @@ export function interactionButton(target: Interactable, context: InteractionCont
   const enter = target.enter;
   const boat = enter?.boat;
   // 실내에서 바깥으로 나가는 문은 "나가기"
-  const leaving = !!enter && !enter.to.startsWith('in-') && !boat;
+  const leaving = !!enter && !enter.to.startsWith('in-') && !boat && !enter.inward;
   const observingPatient = id === 'npc-linea' && !chapterCanTalk('linea', context.quests);
   const bridgeLever = id === FOREST_BRIDGE_LEVER.id;
   const passLadder = id === PASS_LADDER_TOP.id || id === PASS_LADDER_BOTTOM.id;
   const swampGate = id === SWAMP_GATE_LATCH.id || id === FERRY_GATE_LATCH.id;
   const swampDeck = id === SWAMP_DECK_WINCH.id;
-  const inspecting = !!target.inspect || bridgeLever || passLadder || swampGate || swampDeck
+  const inspecting = !!target.inspect || !!target.act || bridgeLever || passLadder || swampGate || swampDeck
     || id.startsWith('story-') || id === SHRINE_BELL_ID || id === SIA_APPARITION_ID || observingPatient;
   const action: ActionIcon = leaving ? 'exit' : enter ? 'enter' : inspecting ? 'inspect'
     : id.startsWith('rest-') ? 'rest' : id.startsWith('heal-') ? 'heal' : 'talk';
   const ladderLabel = !context.ladderDown ? '사다리 내리기' : id === PASS_LADDER_TOP.id ? '내려가기' : '올라가기';
-  const label = swampGate ? (ferryBackGateUnlocked(context.quests) ? '문 빗장 열기' : '살펴보기') : swampDeck ? '데크 내리기'
+  const label = target.act ? target.act.button : swampGate ? (ferryBackGateUnlocked(context.quests) ? '문 빗장 열기' : '살펴보기') : swampDeck ? '데크 내리기'
     : passLadder ? ladderLabel : bridgeLever ? '다리 내리기' : leaving ? '나가기' : boat ? '배 타기' : enter ? '들어가기'
     : id === SHRINE_BELL_ID ? '종 울리기' : action === 'inspect' ? '살펴보기' : action === 'rest' ? '쉬기' : action === 'heal' ? '치료받기' : '대화';
-  const marker = swampGate ? '창고 뒷문' : swampDeck ? '나무 데크' : passLadder ? '쉼터 사다리' : bridgeLever ? '통나무 다리'
+  const marker = target.act ? target.act.marker : swampGate ? '창고 뒷문' : swampDeck ? '나무 데크' : passLadder ? '쉼터 사다리' : bridgeLever ? '통나무 다리'
     : leaving ? '▼ 나가기' : enter ? `▲ ${enter.label}` : target.needs === 'shatter' ? '파쇄 일격으로' : target.inspect?.label ?? '···';
-  const use: InteractionUse = bridgeLever ? 'bridge' : swampGate || swampDeck ? 'swamp-shortcut'
+  const use: InteractionUse = target.act ? 'act' : bridgeLever ? 'bridge' : swampGate || swampDeck ? 'swamp-shortcut'
     : passLadder ? (id === PASS_LADDER_TOP.id ? 'ladder-top' : 'ladder-bottom')
     : enter && isMapId(enter.to) ? 'door' : target.needs === 'shatter' ? 'needs-shatter' : target.inspect ? 'inspect' : 'talk';
   return { action, label, marker, badge: leaving ? 'exit' : enter ? 'enter' : 'talk', use };

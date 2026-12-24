@@ -4,7 +4,7 @@ import {
 } from '../bramDuel.ts';
 import type { BramDuelFx } from '../BramDuelFx';
 import type { EnemyHit } from '../monsterTypes';
-import { CAST_GRIP, type BossBody, type SkillGrip, type SkillTurn, type Vec } from './BossSkills.ts';
+import { CAST_GRIP, OPEN_GRIP, type BossBody, type SkillGrip, type SkillTurn, type Vec } from './BossSkills.ts';
 import { SkillCaster } from './SkillCaster.ts';
 
 /** 브람이 잡은 자세 하나와 거기서 이어지는 칼 */
@@ -31,7 +31,6 @@ export interface DuelCast {
 /** 보통 공격처럼 저스트 회피로 끊긴다 */
 const CUT_GRIP: SkillGrip = { ...CAST_GRIP, parryable: true };
 /** 칼을 거두거나 자세가 무너져 열려 있다 */
-const OPEN_GRIP: SkillGrip = { ...CAST_GRIP, flinches: true };
 /** 자세마다 보이는 그림: 치켜든 칼, 옆으로 뻗은 칼, 칼끝을 내린 자세 (공격 시트의 칸) */
 const POSE: Record<BramStance, number> = { raised: 1, level: 2, lowered: 3 };
 /** 칼날이 지나간 것으로 치는 때 (strikeMs 안의 비율) */

@@ -52,7 +52,7 @@ type State = 'wander' | 'chase' | 'footwork' | 'windup' | 'recover' | 'roar' | '
  * 서리 박쥐(7장): 급강하(bat-dive: 바닥 범위 공격).
  */
 export type HazardKind = 'pool' | 'veil' | 'pop' | 'rain' | 'pillar' | 'heal' | 'downpour' | 'sweep' | 'slam' | 'feast' | 'weight-slam' | 'bat-dive'
-  | 'found' | 'buds' | 'vine' | 'petals' | 'harvest';
+  | 'found' | 'buds' | 'vine' | 'petals' | 'harvest' | 'raise' | 'quake' | 'shatter';
 export type HazardHandler = (enemy: Enemy, kind: HazardKind, hit: boolean, dirX: number, dirY: number) => void;
 
 /** 적 공격이 닿기 직전 예고 안광을 띄울 위치, 안광 종류(parry/charge/dodge), 실제 타격까지 남은 예고 시간(ms) */
@@ -719,9 +719,9 @@ export class Enemy {
       || (this.state === 'recover' && this.chainPending);
   }
 
-  /** 샘물 달팽이가 껍질로 움츠린 동안 받는 피해를 줄인다 */
+  /** 껍질로 움츠린 샘물 달팽이와, 제 기술로 몸이 단단해지거나 무너진 보스가 받는 피해의 배율 */
   get damageTakenScale(): number {
-    return this.state === 'mob-tuck' ? SNAIL_SHELL.damageTakenScale : 1;
+    return this.state === 'mob-tuck' ? SNAIL_SHELL.damageTakenScale : this.skills?.damageTakenScale ?? 1;
   }
 
   /** 돌처럼 서 있던 석상을 깨운다 (이야기가 부른 석상, 유적 석판을 뜨는 동안) */

@@ -209,10 +209,10 @@ test('방어구 세트 단계는 4부위가 모두 같아질 때마다 오르고
   }
 });
 
-test('1장 끝 도란의 검 퀘스트만 무기 1단계 무료 승급(도란의 검 외형)을 부여하고, 2장에는 승급 이벤트가 없다', () => {
+test('무료 승급은 1장 끝 도란의 검(무기 1단계)과 8장 두 번째 벼림(무기 2단계)뿐이다', () => {
   const promoteQuests = QUESTS.filter(q => q.rewardPromote && q.rewardPromote.length > 0);
-  assert.deepEqual(promoteQuests.map(q => q.id), ['first-sword']);
-  assert.deepEqual(promoteQuests[0].rewardPromote, [{ slot: 'weapon', targetRank: 1 }]);
+  assert.deepEqual(promoteQuests.map(q => q.id), ['first-sword', 'second-forging']);
+  assert.deepEqual(promoteQuests.map(q => q.rewardPromote), [[{ slot: 'weapon', targetRank: 1 }], [{ slot: 'weapon', targetRank: 2 }]]);
 
   const granted = grantSlotRank(startingGear(), 'weapon', 1);
   assert.equal(granted.rank, 1);
@@ -220,6 +220,12 @@ test('1장 끝 도란의 검 퀘스트만 무기 1단계 무료 승급(도란의
   assert.equal(weaponVisualForRank(granted.gear.rank.weapon), 'iron-sword');
   assert.equal(gearBonus(granted.gear).str, 1);
   assert.equal(gearScales(granted.gear).damage, 1.25);
+  // 2단계는 겉모습을 바꾸지 않고 피해만 올린다. 대장간에서 돈으로 올릴 수 있는 것은 여전히 1단계까지다.
+  const again = grantSlotRank(granted.gear, 'weapon', 2);
+  assert.equal(again.rank, 2);
+  assert.equal(again.appearanceChanged, false);
+  assert.equal(gearScales(again.gear).damage, 1.5);
+  assert.equal(CURRENT_CHAPTER_MAX_RANK, 1);
 
 });
 

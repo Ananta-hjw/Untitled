@@ -178,6 +178,7 @@ import { FERRY_NIGHT } from '../world/stages/ferryVillage';
 import { LINEA_OUTING_STAGE } from '../world/stages/lineaOuting';
 import { FESTIVAL_SQUARE } from '../world/stages/festivalSquare';
 import { BLIZZARD_STAGE } from '../world/stages/blizzardPass';
+import { NORTH_SANCTUM_STAGE } from '../world/stages/northSanctum';
 import { SWAMP_ESCAPE_STAGE } from '../world/stages/reedSwamp';
 import {
   SNARE_BIND_MS, SNARE_RADIUS, SNARE_REARM_MS, snareTraps, snaresSet,
@@ -780,7 +781,7 @@ export class GameScene extends Phaser.Scene {
       dodgeCooldownMs: () => this.dodgeCooldownMs(),
       showDodgeReady: ready => this.dodgeButton.setEnabled(ready),
       flashScreen: (ms, red, green, blue) => this.cameras.main.flash(ms, red, green, blue),
-      questEvent: event => this.questEvent(event),
+      questEvent: event => this.questEvent(event.type === 'finisher' ? { ...event, map: this.mapId } : event),
       interruptSkills: () => {
         this.shatterSkill?.cancel();
         this.hero.flash.cancel(this.now);
@@ -1520,11 +1521,7 @@ export class GameScene extends Phaser.Scene {
     if (turnBack) {
       player.placeAt(turnBack.at.x, turnBack.at.y);
       player.setMotion(false, -1);
-      this.clearAttackInput();
-      this.joystick.vector.set(0, 0);
-      this.attackButton.setVisible(false);
-      this.hideTalkMarker();
-      this.dialogue.open(turnBack.lines, () => this.onResume());
+      this.speak(turnBack.lines);
       return true;
     }
     const blockReason = this.exitBlockReason(exit);
@@ -1658,6 +1655,7 @@ export class GameScene extends Phaser.Scene {
       now: () => this.now,
       blizzard: () => this.stages.get(BLIZZARD_STAGE),
       swamp: () => this.stages.get(SWAMP_ESCAPE_STAGE),
+      sanctum: () => this.stages.get(NORTH_SANCTUM_STAGE),
       groundHit: hit => this.groundHit(hit),
       placeHero: at => { this.player.x = at.x; this.player.y = at.y; },
       sound: cue => {
@@ -1730,6 +1728,11 @@ export class GameScene extends Phaser.Scene {
         strideHero: (x, y, speed, stepMs) => this.strideInMiniGame(x, y, speed, stepMs),
         jolt: () => { this.combatAudio.playShellBlock(); this.cameras.main.shake(140, 0.004); },
         greet: () => this.combatAudio.playOrbAbsorb(false),
+        inspected: spot => this.questEvent({ type: 'inspect', spot, map: this.mapId }),
+      },
+      forgeTools: {
+        hammer: () => this.combatAudio.playShellBlock(),
+        hiss: () => this.combatAudio.playSwing(1),
         inspected: spot => this.questEvent({ type: 'inspect', spot, map: this.mapId }),
       },
     };
@@ -1876,7 +1879,11 @@ export class GameScene extends Phaser.Scene {
       get dodging() { return scene.dodge.active; },
       get bound() { return !!scene.mistEffects?.bound; },
       inCombat: () => this.inCombat(),
-      get interactables() { return scene.interactables; },
+      get interactables() {
+        const live = scene.stages.liveSpots;
+        return live.length ? [...scene.interactables, ...live] : scene.interactables;
+      },
+      act: target => this.stages.use(target.id),
       get combatSpot() { return scene.mistWeaver && scene.interactables.includes(SHRINE_BELL_SPOT) ? SHRINE_BELL_SPOT : undefined; },
       get people() { return scene.npcs; },
       showButton: (visible) => this.attackButton.setVisible(visible),
@@ -1905,13 +1912,7 @@ export class GameScene extends Phaser.Scene {
         this.joystick.vector.set(0, 0);
         this.storyChoice?.pick(choices);
       },
-      showLocked: (lines) => {
-        this.clearHoldInputs();
-        this.player.setMotion(false);
-        this.attackButton.setVisible(false);
-        this.hideTalkMarker();
-        this.dialogue.open(lines, () => this.onResume());
-      },
+      showLocked: (lines) => this.speak(lines),
       travelTo: (to, at) => {
         this.hud.dismissHint();
         this.clearAttackInput();
@@ -2043,6 +2044,7 @@ export class GameScene extends Phaser.Scene {
         const player = this.player;
         this.combatAudio.playQuest('complete');
         this.gainXp(def.rewardXp, player.x, player.y - 185);
+        if (def.handsOver) this.economyUi.handOver(def.handsOver);
         this.economyUi.giveRewards(def.rewardGold ?? 0, def.rewardItems ?? [], def.rewardGear ?? [], def.rewardPromote ?? [], def.rewardEnhance ?? []);
         if (def.rewardSkill) this.learnSkill(def.rewardSkill);
         if (def.rewardFlask) this.economyUi.applyFlaskReward(def.rewardFlask, oldHeal, next);
@@ -2104,6 +2106,7 @@ export class GameScene extends Phaser.Scene {
       festivalBest: id => this.cutscenes.festivalGames.best(id),
       startFestivalGame: id => this.cutscenes.festivalGames.start(id),
       startCartRide: () => this.cutscenes.cartRide.start(),
+      startForgeBellows: () => this.cutscenes.forgeBellows.start(),
       startBramRematch: () => {
         const record = parseBramDuel(this.storage?.getItem(BRAM_DUEL_SAVE_KEY) ?? null);
         try { this.storage?.setItem(BRAM_DUEL_SAVE_KEY, serializeBramDuel(requestRematch(record))); } catch { /* 저장소가 막히면 겨루지 못한다 */ }
@@ -2212,7 +2215,16 @@ export class GameScene extends Phaser.Scene {
       get map() { return scene.map; },
       get quests() { return scene.quests; },
       get hero() { return scene.player ?? scene.map.spawn; },
+      get heroLook() {
+        const player = scene.player;
+        return player?.sprite instanceof HeroSprite ? attackVector(player.sprite.lookDirection) : { x: player?.facing ?? 1, y: 0 };
+      },
       setHeroVisible: visible => scene.player?.setVisible(visible),
+      placeHero: at => {
+        scene.dodge.stop();
+        scene.player?.placeAt(at.x, at.y);
+      },
+      speak: (lines, done) => scene.speak(lines, done),
       get previewing() { return !!scene.previewNpcGroup; },
       get npcs() { return scene.npcs; },
       npcById: id => scene.npcById(id),
@@ -3317,6 +3329,18 @@ export class GameScene extends Phaser.Scene {
       // 살펴본 뒤의 연출(환영이 흩어진다, 조안이 남는다, 아침, 창고 문 …)은 story/talkScenes.ts가 고른다.
       for (const scene of inspectScenes(spot, islandBefore, this.quests)) this.playTalkScene(scene);
     }, index => this.stages.inspectionLine(spot, index));
+  }
+
+  /** 시온을 세우고 대사를 보여 준다 (잠긴 문, 되돌아서기, 맵 연출의 독백) */
+  private speak(lines: readonly DialogueLine[], done?: () => void): void {
+    this.clearHoldInputs();
+    this.player.setMotion(false);
+    this.attackButton.setVisible(false);
+    this.hideTalkMarker();
+    this.dialogue.open([...lines], () => {
+      this.onResume();
+      done?.();
+    });
   }
 
   /** 말을 걸기 전 준비: 그 사람을 세우고 주인공을 멈추고 버튼·표시를 숨긴다. 말을 건 사람을 돌려준다. */

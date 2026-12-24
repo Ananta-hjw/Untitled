@@ -15,6 +15,7 @@ import basquePortrait from '../assets/characters/basque/dialogue-768.webp?url';
 import donaPortrait from '../assets/characters/dona/dialogue-768.webp?url';
 import arinPortrait from '../assets/characters/arin/dialogue-768.webp?url';
 import willowInnkeeperPortrait from '../assets/characters/willow-innkeeper/dialogue-768.webp?url';
+import orwenPortrait from '../assets/commanders/orwen/dialogue-768.webp?url';
 import razenPortrait from '../assets/characters/razen/dialogue-768.webp?url';
 import velkaPortrait from '../assets/characters/velka/dialogue-768.webp?url';
 import kairenPortrait from '../assets/characters/kairen/dialogue-768.webp?url';
@@ -108,6 +109,7 @@ const PORTRAITS: Record<Portrait, { key: string; url: string }> = {
   hanna: { key: 'portrait-hanna', url: hannaPortrait },
   orsa: { key: 'portrait-orsa', url: orsaPortrait },
   hagel: { key: 'portrait-hagel', url: hagelPortrait },
+  orwen: { key: 'portrait-orwen', url: orwenPortrait },
   magda: { key: 'portrait-magda', url: magdaPortrait },
   'deserter-a': { key: 'portrait-deserter-a', url: deserterPortrait },
   gord: { key: 'portrait-gord', url: gordPortrait },

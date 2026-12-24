@@ -1,0 +1,160 @@
+// 8장 불의 방 화면 (규칙은 story/fireRoom.ts): 화로와 석등 셋, 벽 틈의 바람, 시온이 드는 불(횃대 또는 리네아의 등불).
+import type Phaser from 'phaser';
+import type { StageContext } from '../../scenes/game/GameContext';
+import { FIRE_ROOM, FireRoom, GENTLE_WIND, SANCTUM_WIND } from '../../story/fireRoom';
+import { hero, scene as narrate } from '../../story/chapterSixParts';
+import type { DialogueLine } from '../../story/dialogues';
+import type { Interactable } from '../interactables';
+import { LANTERN_NICHE, SANCTUM_ROOMS, insideRoom, nicheGate } from '../northSanctum';
+import type { Obstacle } from '../obstacles';
+import { RUINS_ART } from './ruinsArt';
+import { DEEP_STONE_TINT, SANCTUM_ART, SanctumFlame } from './sanctumArt';
+import { actSpot, type SanctumRoomView } from './sanctumRoom';
+
+const F = FIRE_ROOM;
+const ROOM = SANCTUM_ROOMS.fire;
+const lampId = (i: number): string => `sanctum-lamp-${i}`;
+const LAMP_FLAME_Y = -58;
+const STREAKS = 26;
+const SOLVED_LINES: readonly DialogueLine[] = [
+  narrate('불의 방', '세 번째 석등이 켜지자 벽 틈이 스스로 닫힌다. 쇠창살이 올라간다.'),
+  hero('(숨을 멈췄네.)'),
+];
+const TAKE_NOTE = { torch: '횃대에 불을 옮겼다 · 바람이 불면 기둥 뒤로', lantern: '리네아의 등불에 불을 옮겼다' } as const;
+const WIND_NOTE = '(바람이 숨을 쉬는 것 같아. 들이쉴 때… 지금.)';
+const HINT = '(기둥에 바짝 붙어 서쪽에 서면 바람이 안 닿아. 켜 둔 석등에서 다시 불을 얻어도 되고.)';
+
+/** `solve`: 석등 셋을 켠다 / `lantern`: 켜 둔 방에서 리네아의 등불에 불을 옮긴다 / `rest`: 더 할 일이 없다 */
+export type FireRoomTask = 'solve' | 'lantern' | 'rest';
+
+export class FireRoomView implements SanctumRoomView {
+  readonly room: FireRoom;
+  private readonly parts: { destroy(): void }[] = [];
+  private readonly lamps: readonly SanctumFlame[];
+  private readonly brazier: SanctumFlame;
+  private readonly carried: SanctumFlame;
+  private readonly tool: Phaser.GameObjects.Image;
+  private readonly gate: Phaser.GameObjects.Image;
+  private readonly wind: Phaser.GameObjects.Graphics;
+  private blocked: Obstacle[] = [];
+  private spots: Interactable[] = [];
+  private elapsed = 0;
+  private toldWind = false;
+
+  constructor(private readonly ctx: StageContext, private task: FireRoomTask, private readonly moved: () => void) {
+    const { scene } = ctx;
+    this.room = new FireRoom(task === 'solve' ? SANCTUM_WIND : GENTLE_WIND);
+    if (task !== 'solve') this.room.lit.fill(true);
+    const put = (key: string, x: number, y: number, depth = y) => {
+      const image = scene.add.image(x, y, key).setOrigin(0.5, 1).setDepth(depth);
+      this.parts.push(image);
+      return image;
+    };
+    for (const at of F.pillars) put(SANCTUM_ART.pillar, at.x, at.y + 18, at.y).setScale(0.86);
+    for (const y of [2010, 2240, 2470]) put(SANCTUM_ART.crack, F.crackX + 32, y, ROOM.bottom + 30).setScale(0.8);
+    put(SANCTUM_ART.brazier, F.brazier.x, F.brazier.y);
+    for (const at of F.lamps) put(SANCTUM_ART.lamp, at.x, at.y);
+    this.gate = put(RUINS_ART.gate, (LANTERN_NICHE.left + LANTERN_NICHE.right) / 2, LANTERN_NICHE.gateY + 22).setDisplaySize(262, 190).setTint(DEEP_STONE_TINT);
+    this.brazier = new SanctumFlame(scene, 0.62, 0, 2.3).place(F.brazier.x, F.brazier.y - 46, F.brazier.y + 1);
+    this.brazier.lit = true;
+    this.lamps = F.lamps.map((at, i) => new SanctumFlame(scene, 0.34, 300 * i, 2).place(at.x, at.y + LAMP_FLAME_Y, at.y + 1));
+    this.carried = new SanctumFlame(scene, task === 'lantern' ? 0.16 : 0.4, 150, 1.9);
+    this.tool = task === 'lantern'
+      ? put(SANCTUM_ART.handLantern, 0, 0).setDisplaySize(30, 52) : put('__WHITE', 0, 0).setDisplaySize(5, 52).setTint(0x6b4a2c);
+    this.tool.setVisible(false);
+    this.wind = scene.add.graphics().setDepth(ROOM.bottom + 40);
+    this.parts.push(this.brazier, ...this.lamps, this.carried, this.wind);
+    this.refresh();
+  }
+
+  get obstacles(): readonly Obstacle[] { return this.blocked; }
+  get liveSpots(): readonly Interactable[] { return this.spots; }
+  /** 불붙은 등불(횃대)을 들고 있다 */
+  get carrying(): boolean { return this.room.flame; }
+
+  /** 더 할 일이 없어졌다: 들고 있던 불을 거둔다. */
+  finish(): void {
+    this.task = 'rest';
+    this.room.flame = false;
+    this.refresh();
+  }
+
+  use(spotId: string): boolean {
+    const { room } = this, lamp = F.lamps.findIndex((_, i) => lampId(i) === spotId);
+    if (spotId !== 'sanctum-brazier' && lamp < 0) return false;
+    if (lamp >= 0 && room.light(lamp)) {
+      if (room.solved) {
+        this.task = 'rest';
+        room.flame = false;
+        this.ctx.speak(SOLVED_LINES);
+      } else this.ctx.callout('석등에 불이 옮겨붙었다');
+    } else {
+      room.take();
+      this.ctx.callout(TAKE_NOTE[this.task === 'lantern' ? 'lantern' : 'torch']);
+    }
+    this.refresh();
+    return true;
+  }
+
+  update(stepMs: number): void {
+    const { room, ctx } = this, inside = insideRoom(ROOM, ctx.hero);
+    this.elapsed += stepMs;
+    const event = this.task === 'rest' ? undefined : room.step(stepMs, inside ? ctx.hero : undefined);
+    const { phase, t } = room.gust, strength = this.task === 'rest' || phase === 'calm' ? 0 : phase === 'rising' ? t * 0.35 : Math.sin(Math.PI * Math.min(1, t * 1.05));
+    this.brazier.update(stepMs, -strength * 0.35);
+    for (const lamp of this.lamps) lamp.update(stepMs, 0);
+    this.carry(stepMs, inside ? -strength : 0);
+    this.drawWind(inside ? strength : 0, phase === 'gust');
+    if (event === 'blown-out') {
+      ctx.callout('바람에 불이 꺼졌다 · 켜진 불에서 다시 옮기자');
+      this.refresh();
+    } else if (event === 'wind-rises' && !this.toldWind) {
+      this.toldWind = true;
+      ctx.callout(WIND_NOTE);
+    } else if (event === 'hint') ctx.callout(HINT);
+  }
+
+  destroy(): void {
+    for (const part of this.parts) part.destroy();
+  }
+
+  private refresh(): void {
+    const { room, task } = this, open = room.solved;
+    this.lamps.forEach((lamp, i) => { lamp.lit = room.lit[i]!; });
+    this.carried.lit = room.flame;
+    this.gate.setTexture(open ? RUINS_ART.gateUp : RUINS_ART.gate);
+    this.blocked = [
+      ...F.pillars.map(p => ({ ...p, ...F.pillarSize })), ...F.lamps.map(p => ({ x: p.x, y: p.y - 6, rx: 34, ry: 14 })),
+      { x: F.brazier.x, y: F.brazier.y - 8, rx: 44, ry: 18 }, ...(open ? [] : [nicheGate(LANTERN_NICHE)]),
+    ];
+    this.spots = task === 'rest' ? [] : [
+      ...(room.flame ? [] : [actSpot('brazier', F.brazier.x, F.brazier.y + 30, '불 옮기기', '화로', 100, 130)]),
+      ...F.lamps.flatMap((at, i) => room.lit[i] === room.flame ? []
+        : [{ ...actSpot('', at.x, at.y + 24, room.flame ? '불 켜기' : '불 옮기기', room.flame ? '꺼진 석등' : '켜진 석등', 92, 140), id: lampId(i) }]),
+    ];
+    this.moved();
+  }
+
+  /** 시온이 든 불: 바라보는 쪽 손에 붙어 다닌다. */
+  private carry(stepMs: number, lean: number): void {
+    const { ctx, carried, tool } = this;
+    tool.setVisible(this.room.flame);
+    if (!this.room.flame) return;
+    const { x, y } = ctx.hero, side = ctx.heroLook.x < -0.1 ? -1 : 1, depth = ctx.heroLook.y < -0.5 ? y - 1 : y + 1;
+    tool.setPosition(x + side * 30, y - 34).setDepth(depth);
+    carried.place(x + side * 30, y - (this.task === 'lantern' ? 44 : 82), depth + 1).update(stepMs, lean);
+  }
+
+  /** 벽 틈에서 서쪽으로 흐르는 바람 줄기. 기둥 뒤의 가려진 자리는 바닥에 옅게 보인다. */
+  private drawWind(strength: number, blowing: boolean): void {
+    const g = this.wind.clear();
+    if (strength <= 0) return;
+    const { length, halfWidth } = F.shelter;
+    for (const p of F.pillars) g.fillStyle(0xffe2a0, 0.1 * strength + (blowing ? 0.08 : 0)).fillEllipse(p.x - length / 2 - 14, p.y, length - 20, halfWidth * 1.7);
+    const span = ROOM.right - ROOM.left - 130;
+    for (let i = 0; i < STREAKS; i++) {
+      const y = 2010 + ((i * 97) % 520), run = (this.elapsed * (0.9 + (i % 5) * 0.12) + i * 211) % span, x = ROOM.right - 66 - run;
+      g.lineStyle(2 + (i % 3), 0xd8ecff, (blowing ? 0.42 : 0.2) * strength).lineBetween(x, y, Math.max(ROOM.left + 60, x - 70 - (i % 4) * 26), y + 3);
+    }
+  }
+}

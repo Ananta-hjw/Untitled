@@ -82,7 +82,7 @@ const VERNEL_BY_FIRST_TABLET: Point = { x: TABLETS[0]!.x + 220, y: TABLETS[0]!.y
 const VERNEL_BY_SECOND_TABLET: Point = { x: TABLETS[1]!.x + 210, y: TABLETS[1]!.y + 80 };
 /** 셋째 석판 앞: 여기서 탁본을 뜬다 */
 export const VERNEL_AT_RUBBING: Point = { x: TABLETS[2]!.x - 90, y: TABLETS[2]!.y + 65 };
-const VERNEL_BY_FIRE: Point = { x: RUINS_CAMPFIRE.x + 130, y: RUINS_CAMPFIRE.y - 30 };
+export const VERNEL_BY_FIRE: Point = { x: RUINS_CAMPFIRE.x + 130, y: RUINS_CAMPFIRE.y - 30 };
 const VERNEL_BY_DOOR: Point = { x: STONE_DOOR.x + 290, y: STONE_DOOR.y + 170 };
 
 const passMiddle = (BEETLE_PASS.top + BEETLE_PASS.bottom) / 2;
@@ -245,7 +245,7 @@ export const CHAPTER_SEVEN_INSPECTIONS: Record<string, DialogueLine[]> = {
   'story-open-door': [
     scene('열린 돌문', '돌문이 천천히 벽 속으로 미끄러져 들어갔다. 안쪽에서 차고 마른 공기가 흘러나온다.'),
     hero('안쪽 벽에도 글자가 가득해요.'),
-    vernelSays('이걸 다…. 천 년 동안 아무도 못 본 거야.'),
+    vernelSays('이걸 다…. 마을 기록에는 한 줄도 없던 이야기야.'),
   ],
   'story-beyond-door': [
     hero('(바람 소리인가. …아니야.)'),

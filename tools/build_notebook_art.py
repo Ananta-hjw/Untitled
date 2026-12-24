@@ -26,6 +26,7 @@ SOURCES = {name: (MONSTERS / name, MONSTERS / name, None) for name in PLAIN} | {
     'swamp-maw': (MONSTERS / 'mud-maw', MONSTERS / 'mud-maw', None),
     'snow-mole': (MAIN2 / 'snowdrift-mole', MAIN2 / 'snowdrift-mole', None),
     'rock-shell': (MAIN2 / 'rock-shell', MAIN2 / 'rock-shell', None),
+    'pillar-warden': (MONSTERS / 'stone-sentry', MONSTERS / 'stone-sentry', 0xb9c4c8),
 }
 # 걷기 시트가 없는 몬스터는 서 있는 그림을 그대로 쓴다
 STILLS = {'river-fish-hunter': ASSETS / 'chapter2/river-fish-hunter/sd_idle.webp'}

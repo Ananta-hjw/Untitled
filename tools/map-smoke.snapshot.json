@@ -236,6 +236,27 @@
    "shade": false,
    "errors": []
   },
+  "north-ruins-sanctum": {
+   "map": "north-ruins-sanctum",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "north-ruins-outer@1616,2920": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "north-sanctum"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
   "reed-swamp": {
    "map": "reed-swamp",
    "npcs": [],
@@ -1694,6 +1715,27 @@
    },
    "stages": [
     "north-ruins"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "north-ruins-sanctum": {
+   "map": "north-ruins-sanctum",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "north-ruins-outer@1616,2920": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "north-sanctum"
    ],
    "companion": null,
    "shade": false,
@@ -3161,6 +3203,27 @@
    },
    "stages": [
     "north-ruins"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "north-ruins-sanctum": {
+   "map": "north-ruins-sanctum",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "north-ruins-outer@1616,2920": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "north-sanctum"
    ],
    "companion": null,
    "shade": false,
@@ -4656,6 +4719,27 @@
    },
    "stages": [
     "north-ruins"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "north-ruins-sanctum": {
+   "map": "north-ruins-sanctum",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "north-ruins-outer@1616,2920": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "north-sanctum"
    ],
    "companion": null,
    "shade": false,
@@ -11736,6 +11820,426 @@
   "north-ruins-outer": {
    "map": "north-ruins-outer",
    "npcs": [
+    "vernel[progress]"
+   ],
+   "enemies": [
+    "frost-bat",
+    "frost-bat",
+    "frost-bat",
+    "moss-statue",
+    "moss-statue",
+    "ward-beetle"
+   ],
+   "spots": [
+    "rest-ruins",
+    "ruins-cracked-wall",
+    "ruins-faint-wall"
+   ],
+   "doors": [],
+   "exits": {
+    "village-north@1566,2180": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "north-ruins"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "village-north": {
+   "map": "village-north",
+   "npcs": [
+    "guard-homes-east",
+    "guard-homes-west",
+    "herman"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-chief",
+    "door-clinic",
+    "door-home",
+    "door-linea",
+    "rowen-first-well"
+   ],
+   "doors": [],
+   "exits": {
+    "village@1430,1950": null,
+    "north-ruins-outer@3020,0": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "village": {
+   "map": "village",
+   "npcs": [
+    "guard-east-north",
+    "guard-east-south",
+    "guard-plaza-east",
+    "guard-plaza-west",
+    "guard-south-east",
+    "guard-south-west",
+    "guard-west-north",
+    "guard-west-south",
+    "rick",
+    "ruan[sub-new]",
+    "teon"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-hall",
+    "door-inn",
+    "door-smithy",
+    "door-store",
+    "village-sign"
+   ],
+   "doors": [
+    "door-smithy[sub-new]"
+   ],
+   "exits": {
+    "village-north@1430,0": null,
+    "south-field@1474,2080": null,
+    "west-forest@0,1222": null,
+    "east-stream@3286,1248": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "안쪽 성소 계단": {
+  "north-ruins-sanctum": {
+   "map": "north-ruins-sanctum",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "story-stair-marks"
+   ],
+   "doors": [],
+   "exits": {
+    "north-ruins-outer@1616,2920": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "north-sanctum"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "north-ruins-outer": {
+   "map": "north-ruins-outer",
+   "npcs": [
+    "vernel[progress]"
+   ],
+   "enemies": [
+    "frost-bat",
+    "frost-bat",
+    "frost-bat",
+    "moss-statue",
+    "moss-statue",
+    "ward-beetle"
+   ],
+   "spots": [
+    "rest-ruins",
+    "ruins-cracked-wall",
+    "ruins-faint-wall"
+   ],
+   "doors": [],
+   "exits": {
+    "village-north@1566,2180": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "north-ruins"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "안쪽 성소 깨어난 돌들": {
+  "north-ruins-sanctum": {
+   "map": "north-ruins-sanctum",
+   "npcs": [],
+   "enemies": [
+    "moss-statue",
+    "moss-statue",
+    "ward-beetle"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "north-ruins-outer@1616,2920": null
+   },
+   "restart": {
+    "map": "north-ruins-sanctum",
+    "x": 1716,
+    "y": 2800
+   },
+   "stages": [
+    "north-sanctum"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "안쪽 성소 네 홈의 문": {
+  "north-ruins-sanctum": {
+   "map": "north-ruins-sanctum",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "story-door-socket-0",
+    "story-door-socket-1",
+    "story-door-socket-2",
+    "story-door-socket-3"
+   ],
+   "doors": [],
+   "exits": {
+    "north-ruins-outer@1616,2920": null
+   },
+   "restart": {
+    "map": "north-ruins-sanctum",
+    "x": 1716,
+    "y": 2800
+   },
+   "stages": [
+    "north-sanctum"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "안쪽 성소 돌기둥": {
+  "north-ruins-sanctum": {
+   "map": "north-ruins-sanctum",
+   "npcs": [
+    "vernel[progress]"
+   ],
+   "enemies": [],
+   "spots": [
+    "story-sanctum-pillar"
+   ],
+   "doors": [],
+   "exits": {
+    "north-ruins-outer@1616,2920": null
+   },
+   "restart": {
+    "map": "north-ruins-sanctum",
+    "x": 1716,
+    "y": 1660
+   },
+   "stages": [
+    "north-sanctum"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "안쪽 성소 무릎 꿇은 파수꾼": {
+  "north-ruins-sanctum": {
+   "map": "north-ruins-sanctum",
+   "npcs": [
+    "vernel[progress]"
+   ],
+   "enemies": [],
+   "spots": [
+    "story-kneeling-warden"
+   ],
+   "doors": [],
+   "exits": {
+    "north-ruins-outer@1616,2920": null
+   },
+   "restart": {
+    "map": "north-ruins-sanctum",
+    "x": 1716,
+    "y": 1660
+   },
+   "stages": [
+    "north-sanctum"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "등불 하나 로웬": {
+  "in-chief": {
+   "map": "in-chief",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-chief"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-home": {
+   "map": "in-home",
+   "npcs": [
+    "serena"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-home",
+    "rest-home"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "village-north": {
+   "map": "village-north",
+   "npcs": [
+    "guard-homes-east",
+    "guard-homes-west",
+    "herman"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-chief",
+    "door-clinic",
+    "door-home",
+    "door-linea",
+    "rowen-first-well"
+   ],
+   "doors": [
+    "door-linea[target]"
+   ],
+   "exits": {
+    "village@1430,1950": null,
+    "north-ruins-outer@3020,0": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "등불 하나 등불의 방": {
+  "north-ruins-sanctum": {
+   "map": "north-ruins-sanctum",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "orwen-asleep"
+   ],
+   "doors": [],
+   "exits": {
+    "north-ruins-outer@1616,2920": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "north-sanctum"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-smithy": {
+   "map": "in-smithy",
+   "npcs": [
+    "doran[sub-new]"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-smithy"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "등불 하나 끝": {
+  "north-ruins-sanctum": {
+   "map": "north-ruins-sanctum",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "orwen-asleep"
+   ],
+   "doors": [],
+   "exits": {
+    "north-ruins-outer@1616,2920": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "north-sanctum"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "north-ruins-outer": {
+   "map": "north-ruins-outer",
+   "npcs": [
     "vernel"
    ],
    "enemies": [
@@ -11800,6 +12304,7 @@
   "village": {
    "map": "village",
    "npcs": [
+    "fern[sub-new]",
     "guard-east-north",
     "guard-east-south",
     "guard-plaza-east",

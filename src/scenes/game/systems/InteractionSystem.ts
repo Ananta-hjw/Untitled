@@ -46,6 +46,8 @@ export interface InteractionHost<N extends CrowdPerson> {
   openSwampShortcut(target: Interactable): void;
   usePassLadder(fromTop: boolean): void;
   openDialogue(target: Interactable): void;
+  /** 맵 연출이 다루는 물건을 쓴다 (MapStage.use) */
+  act(target: Interactable): void;
   callout(text: string): void;
   pick(choices: { label: string; onPick: () => void }[]): void;
   /** 잠긴 문 앞: 입력을 비우고 버튼·표시를 숨긴 채 대사를 연다 */
@@ -118,6 +120,7 @@ export class InteractionSystem<N extends CrowdPerson> {
       case 'ladder-top': host.usePassLadder(true); break;
       case 'ladder-bottom': host.usePassLadder(false); break;
       case 'door': this.enterDoor(target); break;
+      case 'act': host.act(target); break;
       case 'needs-shatter': host.callout(NEEDS_SHATTER_HINT); break;
       case 'inspect':
         if (target.dialogue) host.openDialogue(target);

@@ -103,11 +103,15 @@ export interface SkillGrip {
 
 /** 기술 대부분: 기절이나 차지 패링으로만 끊긴다 */
 export const CAST_GRIP: SkillGrip = { steady: true, flinches: false, parryable: false, unbreakable: false };
+/** 무너져 있는 틈: 맞으면 움찔한다 */
+export const OPEN_GRIP: SkillGrip = { ...CAST_GRIP, flinches: true };
 /** 끝까지 하는 기술 (정원지기의 회복 시도) */
 export const CHANNEL_GRIP: SkillGrip = { ...CAST_GRIP, unbreakable: true };
 
 /** 보스의 제 기술이 보통 공격과 연계에 끼어드는 자리. 필요한 보스만 채운다. */
 export interface AttackTweaks {
+  /** 칼에 받는 피해의 배율 */
+  readonly damageTakenScale: number;
   /** 기술도 연계도 없을 때 보통 공격과 걸음을 대신했으면 true */
   approach(turn: SkillTurn): boolean;
   /** 코앞에서 다른 연계보다 먼저 치는 연계 */

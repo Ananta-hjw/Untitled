@@ -1,5 +1,6 @@
 import { forestKillCounts, forestSpawns } from './forestVoice.ts';
 import { litNightSpawns, teonFightsAlong } from './litNight.ts';
+import { chapterEightKillCounts, chapterEightSpawns } from './chapterEight.ts';
 import { chapterSevenKillCounts, chapterSevenSpawns } from './chapterSeven.ts';
 import { lanternKillCounts, lanternSpawns } from './threeLanterns.ts';
 import type { DialogueLine } from './dialogues.ts';
@@ -342,8 +343,8 @@ export type ChapterThreeSpawn = MapEnemySpawn & { level: number; id: string; res
 
 /** 퀘스트 단계에 따라 맵에 더 나오는 몬스터와 그 레벨 */
 export function chapterThreeSpawns(state: QuestState, map: MapId): ChapterThreeSpawn[] {
-  // 1장 「셋이서 만드는 등불」의 요정과 「숲에서 들린 소리」의 권속, 6장 「불 켜진 밤」의 짐승, 7장 유적의 석상도 같은 장부(StoryFoes)로 불러낸다.
-  return [...lanternSpawns(state, map), ...forestSpawns(state, map), ...litNightSpawns(state, map), ...chapterSevenSpawns(state, map), ...mainSpawns(state, map), ...sideSpawns(state, map), ...chapterFourSpawns(state, map)];
+  // 1장 「셋이서 만드는 등불」의 요정과 「숲에서 들린 소리」의 권속, 6장 「불 켜진 밤」의 짐승, 7장·8장 유적의 석상도 같은 장부(StoryFoes)로 불러낸다.
+  return [...lanternSpawns(state, map), ...forestSpawns(state, map), ...litNightSpawns(state, map), ...chapterSevenSpawns(state, map), ...chapterEightSpawns(state, map), ...mainSpawns(state, map), ...sideSpawns(state, map), ...chapterFourSpawns(state, map)];
 }
 
 function mainSpawns(state: QuestState, map: MapId): ChapterThreeSpawn[] {
@@ -370,7 +371,8 @@ function mainSpawns(state: QuestState, map: MapId): ChapterThreeSpawn[] {
  * 강가 길에 원래 사는 미끄럼이를 잡아 단계가 넘어가면, 순례자가 아직 둘러싸인 채 까치 이야기를 하게 된다.
  */
 export function chapterThreeKillCounts(state: QuestState, map: MapId, kind: string | undefined, storyFoe: boolean, trapBound = false): boolean {
-  if (!lanternKillCounts(state, map, kind, storyFoe) || !forestKillCounts(state, map, storyFoe) || !chapterSevenKillCounts(state, map, storyFoe)) return false;
+  if (!lanternKillCounts(state, map, kind, storyFoe) || !forestKillCounts(state, map, storyFoe) || !chapterSevenKillCounts(state, map, storyFoe)
+    || !chapterEightKillCounts(state, map, storyFoe)) return false;
   // 서브: 꽃 둘레의 무리만, 덫에 묶인 덩굴이만 센다(chapterThreeSides.ts)
   if (!sideKillCounts(state, map, kind, storyFoe, trapBound)) return false;
   // 4장: 수레 둘레와 바위 틈 둘레의 늑대만 센다(chapterFour.ts)

@@ -6,6 +6,7 @@ import type { Enemy, HazardKind } from '../../../combat/Enemy';
 import { FROST_MANE } from '../../../combat/frostMane.ts';
 import { LOTUS } from '../../../combat/lotusMother.ts';
 import { DRIFTING_WEIGHT, FROST_BAT } from '../../../combat/mobPatterns.ts';
+import { PILLAR_WARDEN } from '../../../combat/pillarWarden.ts';
 import { GARDENER } from '../../../combat/undyingGardener.ts';
 import type { Npc } from '../../../entities/Npc';
 import type { CombatFeedback } from '../CombatFeedback';
@@ -86,6 +87,12 @@ const HAZARD_RULES: Partial<Record<HazardKind, HazardRule>> = {
     scale: () => FROST_MANE.slam.damageScale,
     slow: { scale: FROST_MANE.slam.slowScale, ms: FROST_MANE.slam.slowMs, callout: '얼음 조각에 발이 묶였다' },
     burst: (enemy, now, feedback) => feedback.impacts.groundScar(enemy.character.x, enemy.character.y, 0, 'crater', now, 1.15),
+  },
+  // 잠든 성역의 석주 파수꾼 (combat/pillarWarden.ts)
+  raise: { what: '솟는 돌기둥', scale: PILLAR_WARDEN.raise.damageScale, color: '#d8cfff', push: PILLAR_WARDEN.raise.push, heavy: true },
+  quake: {
+    what: '성소의 울림', scale: PILLAR_WARDEN.quake.damageScale, color: '#d8cfff', push: PILLAR_WARDEN.quake.push, heavy: true,
+    burst: thud({ shake: [360, 0.012], heavySound: true, dust: [16, 160], crater: 1.3 }),
   },
   // 부식의 집행자 2페이즈의 장막
   veil: {

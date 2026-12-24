@@ -4,6 +4,7 @@ import { FIELD_PROPS } from '../src/world/southFieldLayout.ts';
 import { DIALOGUES } from '../src/story/dialogues.ts';
 import { findInteractable } from '../src/world/interactables.ts';
 import { FERRY_BUILDINGS } from '../src/world/ferryVillage.ts';
+import { SANCTUM_DOOR } from '../src/world/northSanctum.ts';
 import { MAPS, START_MAP, findExit, insideRect, isIndoorMap, isMapId, mapObstacles, walkable } from '../src/world/maps.ts';
 import { FIELD_BRUSH_HINT, FOREST_BRIDGE_LEVER, rowenShortcutMap } from '../src/world/rowenShortcut.ts';
 import { eastPassLadderMap, PASS_LADDER_TOP, PASS_LADDER_BOTTOM, PASS_LADDER_BOTTOM_HINT } from '../src/world/eastPass.ts';
@@ -155,7 +156,8 @@ test('모든 출구는 되돌아오는 출구가 있고, 그 출구로 돌아오
     for (const exit of map.exits) {
       // 되돌아오는 길은 출구이거나, 실내라면 마을 건물의 문("들어가기")이다.
       const target = MAPS[exit.to];
-      const door = target.interactables.find((i) => i.enter?.to === map.id);
+      // 유적 안쪽 성소로 들어가는 돌문은 8장이 열려야 맵 연출이 내놓는다.
+      const door = [...target.interactables, SANCTUM_DOOR].find((i) => i.enter?.to === map.id);
       const back = target.exits.find((e) => e.to === map.id) ?? (door && { arrive: door.enter.at });
       assert.ok(back, `${exit.to} → ${map.id}`);
       const z = exit.zone;

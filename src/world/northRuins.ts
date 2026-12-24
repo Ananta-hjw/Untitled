@@ -1,5 +1,6 @@
 import type { GameMap, Point } from './maps.ts';
 import type { Obstacle } from './obstacles.ts';
+import { WALL_HALF, WALL_SIDE_ROOM, block, wallObstacles, type HorizontalWall, type VerticalWall } from './ruinsWalls.ts';
 import type { VillageProp } from './villageLayout.ts';
 
 /**
@@ -21,11 +22,6 @@ export const RUINS_ENTRY: Point = { x: 1716, y: 2070 };
 
 // ---------------------------------------------------------------- 돌벽
 
-/** 벽 두께의 절반 */
-const HALF = 22;
-/** 세로 벽 옆에 선 사람의 몸이 벽에 파묻히지 않게 두는 여유 */
-const SIDE_ROOM = 44;
-
 /** 회랑의 테두리: 앞뜰과 회랑의 경계(south), 회랑과 북쪽 단의 경계(middle), 북쪽 단의 끝(north) */
 export const RUINS_FRAME = { left: 150, right: 3290, north: 260, middle: 860, south: 1560 } as const;
 /** 회랑 사이의 세로 벽 */
@@ -40,9 +36,6 @@ export const BEETLE_PASS = { x: HALL_DIVIDERS.west, top: 1080, bottom: 1300 } as
 export const EAST_PASSAGE = { x: HALL_DIVIDERS.east, top: 1080, bottom: 1300 } as const;
 /** 동쪽 회랑과 앞뜰 사이의 쇠창살 문 (안쪽 도르래로 연다) */
 export const PULLEY_GATE = { left: 2620, right: 2840, y: RUINS_FRAME.south } as const;
-
-export interface HorizontalWall { readonly y: number; readonly from: number; readonly to: number }
-export interface VerticalWall { readonly x: number; readonly from: number; readonly to: number }
 
 const { left, right, north, middle, south } = RUINS_FRAME;
 export const HORIZONTAL_WALLS: readonly HorizontalWall[] = [
@@ -63,15 +56,11 @@ export const VERTICAL_WALLS: readonly VerticalWall[] = [
   { x: HALL_DIVIDERS.east, from: EAST_PASSAGE.bottom, to: south },
 ];
 
-const span = (x: number, y: number, rx: number, ry: number): Obstacle => ({ x, y, rx, ry, shape: 'rect' });
-const across = ({ y, from, to }: HorizontalWall): Obstacle => span((from + to) / 2, y, (to - from) / 2 + HALF, HALF);
-const along = ({ x, from, to }: VerticalWall): Obstacle => span(x, (from + to) / 2, HALF + SIDE_ROOM, (to - from) / 2 + HALF);
-
 /** 닫힌 동안만 막는 것들 (world/stages/northRuins.ts가 단계에 맞춰 놓는다) */
 export const PASS_RUBBLE_FOOTPRINT: Obstacle =
-  span(BEETLE_PASS.x, (BEETLE_PASS.top + BEETLE_PASS.bottom) / 2, HALF + SIDE_ROOM, (BEETLE_PASS.bottom - BEETLE_PASS.top) / 2);
+  block(BEETLE_PASS.x, (BEETLE_PASS.top + BEETLE_PASS.bottom) / 2, WALL_HALF + WALL_SIDE_ROOM, (BEETLE_PASS.bottom - BEETLE_PASS.top) / 2);
 export const PULLEY_GATE_FOOTPRINT: Obstacle =
-  span((PULLEY_GATE.left + PULLEY_GATE.right) / 2, PULLEY_GATE.y, (PULLEY_GATE.right - PULLEY_GATE.left) / 2, HALF);
+  block((PULLEY_GATE.left + PULLEY_GATE.right) / 2, PULLEY_GATE.y, (PULLEY_GATE.right - PULLEY_GATE.left) / 2, WALL_HALF);
 
 // ---------------------------------------------------------------- 이야기의 자리
 
@@ -87,11 +76,11 @@ export const PULLEY: Point = { x: 2920, y: 1450 };
 /** 베르넬의 모닥불 (앞뜰, 쇠창살 문 앞) */
 export const RUINS_CAMPFIRE: Point = { x: 2560, y: 1820 };
 /** 북쪽 단의 돌문 */
-export const STONE_DOOR: Point = { x: 1716, y: north + HALF };
+export const STONE_DOOR: Point = { x: 1716, y: north + WALL_HALF };
 /** 돌문 앞의 돌아가는 석상 셋 */
 export const DOOR_STATUES: readonly Point[] = [{ x: 1180, y: 600 }, { x: 1716, y: 560 }, { x: 2250, y: 600 }];
 /** 서쪽 끝의 우물 돋을새김과 동쪽 끝의 산길 (석상이 바라볼 곳) */
-export const WELL_RELIEF: Point = { x: 420, y: north + HALF };
+export const WELL_RELIEF: Point = { x: 420, y: north + WALL_HALF };
 export const MOUNTAIN_ROAD: Point = { x: 3060, y: 470 };
 export const CRACKED_WALL_LOOK = { x: 3190, y: 1180 } as const;
 export const FAINT_WALL_LOOK = { x: 260, y: 640 } as const;
@@ -132,7 +121,7 @@ export const NORTH_RUINS_OUTER: GameMap = {
   props: PROPS,
   buildings: [],
   obstacles: [
-    ...HORIZONTAL_WALLS.map(across), ...VERTICAL_WALLS.map(along),
+    ...wallObstacles(HORIZONTAL_WALLS, VERTICAL_WALLS),
     // 석비, 돌문, 석상과 도르래의 받침
     { x: ENTRANCE_STELE.x, y: ENTRANCE_STELE.y - 8, rx: 52, ry: 16 },
     ...STATUE_ROW.filter((_, i) => !WAKING_STATUES.includes(i)).map(p => ({ x: p.x, y: p.y - 6, rx: 36, ry: 15 })),

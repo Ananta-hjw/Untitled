@@ -72,6 +72,18 @@ test('소모품은 함께 쓰는 재사용 시간이 있고, 맵을 옮겨도 �
   assert.equal(new EconomySystem(storage, 10 ** 9).nextUseAt, USE_COOLDOWN_MS);
 });
 
+test('이야기에서 건넨 물건은 가방과 저장에서 빠지고, 없는 물건은 넘어간다', async () => {
+  const { QUESTS } = await import('../src/story/quests.ts');
+  const { handsOver } = QUESTS.find(q => q.id === 'second-forging');
+  assert.deepEqual(handsOver, ['pillar-core']);
+  const storage = memory(), economy = new EconomySystem(storage);
+  economy.receive(10, [{ id: 'pillar-core', count: 1 }, { id: 'antidote-herb', count: 1 }]);
+  economy.handOver(handsOver);
+  economy.handOver(handsOver);
+  assert.deepEqual(new EconomySystem(storage).inventory.items, { 'antidote-herb': 1 });
+  assert.equal(economy.gold, 10);
+});
+
 test('저장소가 막혀 있어도 이번 실행 동안은 기억한다', () => {
   const broken = { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); }, removeItem: () => {} };
   const economy = new EconomySystem(broken);

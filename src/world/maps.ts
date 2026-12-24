@@ -14,6 +14,7 @@ import { FROST_RIDGE_ROAD } from './frostRidgeRoad.ts';
 import { REFUGEE_CAMP } from './refugeeCamp.ts';
 import { APOTHECARY_DOOR, APOTHECARY_MAP, JAENEOMI_STATION, STATION_INTERIOR_MAPS, STATION_OFFICE_DOOR, STATION_OFFICE_ID, STATION_OFFICE_MAP, TAVERN_DOOR, type ApothecaryId, type StationOfficeId, type StationRoomId } from './jaeneomiStation.ts';
 import { NORTH_RUINS, NORTH_RUINS_OUTER, RUINS_ENTRY } from './northRuins.ts';
+import { NORTH_RUINS_SANCTUM, NORTH_SANCTUM } from './northSanctum.ts';
 import { MESSENGER_POST } from './messengerPost.ts';
 import { BLIZZARD_PASS } from './blizzardPass.ts';
 import { WHITE_SPRING_FORK } from './whiteSpringFork.ts';
@@ -59,8 +60,8 @@ export type MapId = 'village' | 'village-north' | 'south-field' | 'west-forest' 
   | 'frost-ridge-road' | 'refugee-camp' | 'jaeneomi-station' | 'messenger-post' | 'blizzard-pass' | 'white-spring-fork'
   // 1장 「마음속 수련」의 자리 (story/mindTraining.ts)
   | 'mind-ring'
-  // 7장 (docs/story-part2.md 제7장)
-  | 'north-ruins-outer'
+  // 7장·8장 (docs/story-part2.md 제7장·제8장)
+  | 'north-ruins-outer' | 'north-ruins-sanctum'
   // 5장 (docs/story-chapter5.md)
   | 'lily-pilgrim-road' | 'white-spring-town' | 'white-spring-hospice' | 'spring-source' | 'lily-herb-garden' | `in-${InteriorId}` | FerryRoomId | WillowRoomId | StationRoomId | StationOfficeId | ApothecaryId | WhiteSpringRoomId | HospiceRoomId;
 
@@ -382,6 +383,7 @@ export const MAPS = {
   'east-stream': EAST_STREAM,
   'east-pass': EAST_PASS,
   [NORTH_RUINS]: NORTH_RUINS_OUTER,
+  [NORTH_SANCTUM]: NORTH_RUINS_SANCTUM,
   'reed-swamp': REED_SWAMP,
   'abandoned-foundry': ABANDONED_FOUNDRY,
   'mist-island': MIST_ISLAND,

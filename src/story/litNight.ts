@@ -160,6 +160,8 @@ export function litNightDialogue(npc: NpcId, state: QuestState): DialogueLine[] 
   const step = litNightStep(state);
   if (step === undefined) return undefined;
   const done = step === Infinity, night = litNight(state), after = done || step === 12;
+  // 루안과 설 자리를 정하기 전에는 횃불을 켠다는 것을 아직 아무도 모른다(바람을 쐰 이튿날의 말이 이어진다).
+  const planned = step >= 3;
   switch (npc) {
     case 'rick':
       return [rickSays(after ? '횃불, 아침까지 다 켜져 있었어요. …한 번 꺼진 건 비밀로 해 주세요.'
@@ -171,7 +173,7 @@ export function litNightDialogue(npc: NpcId, state: QuestState): DialogueLine[] 
     case 'ruan':
       return after ? [say('ruan', '루안', '밤새 길목에 서 있었는데, 나한테까지 온 녀석이 하나도 없더구나. …잘했다.')] : undefined;
     case 'vernel':
-      return done ? [say('vernel', '베르넬', '내일 아침, 마을 북쪽 끝! 등불이랑 먹을 거 챙겨 갈게.')] : undefined;
+      return step === 0 ? [say('vernel', '베르넬', '북쪽 담장에서 테온이 너를 찾더라. …나한테도 할 말이 있는 얼굴이던데.')] : undefined;
     case 'herman':
       return [say('herman', '헤르만', after ? '습격 뒤로 밤이 오는 게 무서웠는데… 어젯밤은 오랜만에 불빛을 보며 잠들었네.'
         : night ? '우리는 안에 있겠네. 불빛이 창으로 다 보이는구먼. 든든하네.' : '화분을 다 엎어 놨더군. 짐승이라 다행이지, 또 그날 밤인 줄 알았네.')];
@@ -179,13 +181,13 @@ export function litNightDialogue(npc: NpcId, state: QuestState): DialogueLine[] 
       return [say('eila', '에일라', after ? '다친 사람이 없어서 할 일이 없었어. 이런 밤만 있으면 좋겠구나.'
         : night ? '문은 열어 둘게. 다치면 바로 들어와.' : '밤새 담장 쪽이 시끄럽더라. 다들 조심해야 할 텐데.')];
     case 'serena':
-      return [say('serena', '세레나', after ? '창으로 다 봤어. 불빛 앞에 서 있는 네 등이 아버지랑 똑같더라.'
+      return !planned ? undefined : [say('serena', '세레나', after ? '창으로 다 봤어. 불빛 앞에 서 있는 네 등이 아버지랑 똑같더라.'
         : night ? '엄마는 괜찮아. 어서 가 봐, 다들 기다리잖니.' : '다치지 마. 저녁은 따뜻하게 데워 둘게.')];
     case 'linea':
-      return [say('linea', '리네아', after ? '밤에 창문이 환했어. 무섭지 않은 밤은 오랜만이라, 일지에 「밝음」이라고 적었어.'
+      return !planned ? undefined : [say('linea', '리네아', after ? '밤에 창문이 환했어. 무섭지 않은 밤은 오랜만이라, 일지에 「밝음」이라고 적었어.'
         : night ? '창으로 횃불 셋 다 보여. 세고 있을게. 꺼지면 소리 지를 거야.' : '오늘 밤에 불을 켠다며? 잘 보이게 침대를 창가로 돌려 달라고 했어.')];
     case 'rosetta':
-      return [say('rosetta', '로제타', after ? '밤새 지킨 사람들 아침은 전부 여관에서 낸다! 너도 먹고 가.' : '밤참은 내가 만들어 둘게. 다들 배고프면 못 버텨.')];
+      return !planned ? undefined : [say('rosetta', '로제타', after ? '밤새 지킨 사람들 아침은 전부 여관에서 낸다! 너도 먹고 가.' : '밤참은 내가 만들어 둘게. 다들 배고프면 못 버텨.')];
     case 'doran':
       return after ? [say('doran', '도란', '횃불대, 내가 밤새 두드린 거다. 바람에 자빠진 건 하나도 없지?')] : undefined;
     default:

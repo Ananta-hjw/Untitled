@@ -30,6 +30,7 @@ import { LIT_NIGHT_STAGE, LIT_NIGHT_TRAINING } from './litNight';
 import { CLINIC_BED, FERN_CART_STAGE, FIRST_WELL_STAGE, HOME_BED, LANTERN_BOX_PEOPLE, RAID_GATE, RAID_NORTH, ROWEN_RECOVERY, SIA_KNOT, SOUTH_FIELD_STORY } from './rowen';
 import { LANTERN_MAKERS_LEAVE, LANTERN_TWIGS } from './threeLanterns';
 import { NORTH_RUINS_STAGE, NORTH_VILLAGE_GATE } from './northRuins';
+import { NORTH_SANCTUM_STAGE } from './northSanctum';
 import { MIND_RING_STAGE } from './mindRing';
 import { PIE_BESIDE_RUAN_STAGE, PIE_CHASE, PIE_KITCHEN } from './pumpkinPie';
 import { WAREHOUSE_STEALTH, WAREHOUSE_WORKER_ART } from './warehouse';
@@ -52,6 +53,8 @@ export const MAP_STAGES: StageRegistry = {
   'mind-ring': [MIND_RING_STAGE],
   // 7장 「북쪽 유적의 문」
   'north-ruins-outer': [NORTH_RUINS_STAGE],
+  // 8장 「천 년을 지킨 자」
+  'north-ruins-sanctum': [NORTH_SANCTUM_STAGE],
   'east-pass': [EAST_PASS_SCENERY],
   'east-bank': [EAST_BANK_HINT],
   'river-road': [RIVER_ROAD_PILGRIMS],

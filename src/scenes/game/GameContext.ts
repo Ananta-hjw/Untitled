@@ -3,6 +3,7 @@
 // 한 인터페이스에 모든 것을 몰아넣지 않는다. 이 파일은 타입만 담는다(실행 코드가 없다).
 import type Phaser from 'phaser';
 import type { Npc } from '../../entities/Npc';
+import type { DialogueLine } from '../../story/dialogues';
 import type { QuestState } from '../../story/quests';
 import type { GameMap, MapId, Point } from '../../world/maps';
 import type { NpcDef } from '../../world/npcs';
@@ -23,11 +24,15 @@ export interface StoryView {
 /** 주인공의 발 위치와 바라보는 쪽 (읽기 전용) */
 export interface HeroView {
   readonly hero: { readonly x: number; readonly y: number; readonly facing?: number };
+  /** 몸이 향한 쪽 (단위 방향, 여덟 방향) */
+  readonly heroLook: { readonly x: number; readonly y: number };
 }
 
 /** 화면 가운데 위의 짧은 알림 */
 export interface Notices {
   callout(text: string): void;
+  /** 게임을 멈추고 대사를 보여 준다. 닫히면 done */
+  speak(lines: readonly DialogueLine[], done?: () => void): void;
 }
 
 /** 걷는 땅: 연출이 세운 물건을 장애물로 더하거나 교체하고 길찾기를 다시 만든다 */
@@ -58,4 +63,6 @@ export interface Cast {
 export interface StageContext extends Clock, StoryView, HeroView, Notices, Terrain, Cast {
   readonly scene: Phaser.Scene;
   setHeroVisible(visible: boolean): void;
+  /** 시온을 그 자리로 옮긴다 (밀려났을 때) */
+  placeHero(at: Point): void;
 }

@@ -11,7 +11,7 @@ import {
   type FlaskState,
 } from '../../../items/healFlask.ts';
 import {
-  INVENTORY_SAVE_KEY, USE_COOLDOWN_MS, addGold, addItem, applyDrop, parseInventory, serializeInventory, useConsumable,
+  INVENTORY_SAVE_KEY, USE_COOLDOWN_MS, addGold, addItem, applyDrop, parseInventory, removeItem, serializeInventory, useConsumable,
   type Drop, type Inventory, type ItemId, type UseResult, type UseStatus,
 } from '../../../items/inventory.ts';
 
@@ -95,6 +95,11 @@ export class EconomySystem {
     let next = addGold(this.inventory, gold);
     for (const item of items) next = addItem(next, item.id, item.count);
     this.setInventory(next);
+  }
+
+  /** 이야기에서 건넨 물건을 가방에서 뺀다. 갖고 있지 않은 것은 넘어간다. */
+  handOver(ids: readonly ItemId[]): void {
+    this.setInventory(ids.reduce((inv, id) => removeItem(inv, id) ?? inv, this.inventory));
   }
 
   /** 소모품을 쓴다. 재사용 시간이 남았거나 효과가 없으면 쓰지 않는다. */

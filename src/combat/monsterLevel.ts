@@ -38,6 +38,7 @@ export const AREA_LEVELS: Partial<Record<MapId, LevelRange>> = {
   'spring-source': { min: 22, max: 23 },
   // 7장 (docs/story-part2.md 제7장)
   'north-ruins-outer': { min: 23, max: 25 },
+  'north-ruins-sanctum': { min: 25, max: 26 },
 };
 
 /** 3장 메인 3 연못골의 보스 시들지 않는 정원지기 */

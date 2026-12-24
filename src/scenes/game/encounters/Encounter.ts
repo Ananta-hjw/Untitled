@@ -38,6 +38,7 @@ import type { OpeningStep } from '../../../story/opening';
 import type { MindTrialDef, TrialScore } from '../../../story/mindTraining';
 import type { FightGuideId } from '../../../story/tutorial';
 import type { BlizzardPainter } from '../../../world/blizzardPainter';
+import type { SanctumPainter } from '../../../world/sanctumPainter';
 import type { SwampPainter } from '../../../world/swampPainter';
 
 /** 사건이 장면에 요청하는 전투 효과음 */
@@ -155,6 +156,8 @@ export interface EncounterHost<E> {
   blizzard(): BlizzardPainter | undefined;
   /** 갈대밭 늪 연출이 그리는 도망치는 장면 (reed-swamp가 아니면 undefined) */
   swamp(): SwampPainter | undefined;
+  /** 안쪽 성소 연출이 보여 주는 싸움 앞뒤의 파수꾼 (north-ruins-sanctum이 아니면 undefined) */
+  sanctum(): SanctumPainter | undefined;
   /** 적이 아닌 것(눈사태, 하겔의 기술, 진흙 아가리)이 주인공을 친다. 무적·대화 중이면 맞지 않는다. 맞았으면 true */
   groundHit(hit: GroundHit): boolean;
   /** 주인공을 그 자리에 놓는다 (솟은 땅이 막을 때) */

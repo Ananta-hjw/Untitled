@@ -14,6 +14,8 @@ import { FrostManePainter } from './FrostManePainter';
 import { FrostManeSkills } from './FrostManeSkills';
 import { LotusMotherSkills } from './LotusMotherSkills';
 import { LotusPainter } from './LotusPainter';
+import { PillarWardenPainter } from './PillarWardenPainter';
+import { PillarWardenSkills } from './PillarWardenSkills';
 import { RuanDuelSkills } from './RuanDuelSkills';
 import { UndyingGardenerSkills } from './UndyingGardenerSkills';
 
@@ -25,6 +27,7 @@ export interface BossSkillBook {
   'frost-mane': FrostManeSkills;
   'lotus-mother': LotusMotherSkills;
   'ruan-duel': RuanDuelSkills;
+  'pillar-warden': PillarWardenSkills;
 }
 export type SkilledBossId = keyof BossSkillBook;
 
@@ -35,6 +38,7 @@ const SKILLS: { readonly [K in SkilledBossId]: (scene: Phaser.Scene, body: BossB
   'frost-mane': (scene, body) => new FrostManeSkills(body, new FrostManePainter(scene)),
   'lotus-mother': (scene, body) => new LotusMotherSkills(body, new LotusPainter(scene, body.stats.height)),
   'ruan-duel': (_scene, body, steelFx) => new RuanDuelSkills(body, steelFx),
+  'pillar-warden': (scene, body) => new PillarWardenSkills(body, new PillarWardenPainter(scene)),
 };
 
 /** 몸의 생김새: 바닥 기술의 색, 연계(bossMoves.ts) 없이 기술로만 뻗는 일격의 색 */

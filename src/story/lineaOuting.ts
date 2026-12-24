@@ -101,7 +101,7 @@ export const OUTING_INSPECTIONS: Record<string, DialogueLine[]> = {
     linea('여기서 셋이 등불 얘기 했었는데. 시아가 버들가지 세 번이나 세고도 모자랐던 날.'),
     hero('네가 묶는 법 다시 가르쳐 줬잖아. 내가 묶은 건 다 풀린다고.'),
     linea('지금도 풀릴걸.'),
-    hero('…리네아. 그저께 등불 상자를 열었어. 시아 등불이 거기 있었어.'),
+    hero('…리네아. 어제 등불 상자를 열었어. 시아 등불이 거기 있었어.'),
     linea('…그 애가 넣어 두고 간 거야?'),
     hero('쪽지도 있었어. 번져서 다는 못 읽었는데, 「등불은 그때 같이」라고.'),
     scene('오래된 첫 우물', '리네아는 한참 우물 안을 들여다본다. 물에 하늘이 동그랗게 떠 있다.'),
@@ -125,23 +125,24 @@ export function rideEndLines(jolts: number): DialogueLine[] {
 export function outingDialogue(npc: NpcId, state: QuestState): DialogueLine[] | undefined {
   const step = lineaOutingStep(state);
   if (step === undefined) return undefined;
-  const done = step === Infinity;
+  const done = step === Infinity, dusk = step >= 4;
   switch (npc) {
     // 외출하는 날 리네아가 단계마다 하는 말은 퀘스트의 진행 안내(quests.ts의 remindersByStep)에 있다.
     case 'linea':
       return done ? [linea('어제 일지, 두 쪽이나 썼어. 「맑음, 바람 조금, 사람 많음」.')] : undefined;
     case 'serena':
       return [say('serena', '세레나', done ? '어제는 국을 한 그릇 다 비웠어. 몇 주 만인지 몰라.'
-        : step === 3 || step === 4 ? '천천히 다녀와. 엄마는 이불 좀 털어 놓을게.' : '리네아가 바깥에 나가고 싶어 하지? 요 며칠 계속 창가에만 앉아 있더라.')];
+        : step === 3 || step === 4 ? '천천히 다녀와. 엄마는 이불 좀 털어 놓을게.'
+          : step === 5 ? '바람 냄새를 잔뜩 묻혀 왔네. 어서 가 봐. 할 말이 많은 얼굴이야.' : '리네아가 바깥에 나가고 싶어 하지? 요 며칠 계속 창가에만 앉아 있더라.')];
     case 'eila':
-      return [say('eila', '에일라', done ? '볕을 쬔 게 약이 됐나 봐. 밤에 한 번도 안 깼대.'
-        : step <= 1 ? '리네아가 오늘은 창가에 앉아 있더구나. 무슨 일 있니?' : '아주 천천히야. 해 지기 전에 들어오고.')];
+      return [say('eila', '에일라', step <= 1 ? '리네아가 오늘은 창가에 앉아 있더구나. 무슨 일 있니?' : '아주 천천히야. 해 지기 전에 들어오고.')];
     case 'doran':
       return done || step <= 2 ? undefined : [say('doran', '도란', '바퀴에 가죽을 두 겹 감았다. 그래도 자갈길에서는 살살 밀어라.')];
     case 'rosetta':
-      return [say('rosetta', '로제타', done ? '리네아 웃는 소리, 여관까지 들리더라. 얼마 만이야, 정말.' : '리네아가 바람을 쐰다고? 길가에 나가 있을게!')];
+      if (step < 2) return undefined;
+      return [say('rosetta', '로제타', dusk ? '리네아 웃는 소리, 여관까지 들리더라. 얼마 만이야, 정말.' : '리네아가 바람을 쐰다고? 길가에 나가 있을게!')];
     case 'herman':
-      return [say('herman', '헤르만', done ? '손수레 지나간 자국이 아직 그대로더군. 비 오기 전까지는 두려고 하네.' : '날이 좋구먼. 아픈 사람한테는 볕이 보약이지.')];
+      return [say('herman', '헤르만', dusk ? '손수레 지나간 자국이 아직 그대로더군. 비 오기 전까지는 두려고 하네.' : '날이 좋구먼. 아픈 사람한테는 볕이 보약이지.')];
     case 'vernel':
       return [say('vernel', '베르넬', '돌무더기가 생각보다 커. 하루만 더 줘. 내일이면 입구가 보일 거야.')];
     default:

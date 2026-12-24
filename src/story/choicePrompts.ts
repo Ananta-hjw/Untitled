@@ -71,6 +71,7 @@ export function sideQuestPrompt(def: QuestDef, accepted: QuestState): ChoiceProm
     def.rewardGold ? `${def.rewardGold} G` : '',
     ...(def.rewardItems ?? []).map(i => `${ITEMS[i.id].name}${i.count > 1 ? ` ×${i.count}` : ''}`),
     ...(def.rewardGear ?? []).map(id => GEAR[id].name),
+    ...(def.rewardPromote ?? []).map(p => `${SLOT_INFO[p.slot].name} ${p.targetRank}단계 승급`),
     ...(def.rewardEnhance ?? []).map(e => `${SLOT_INFO[e.slot].name} 무료 강화 +${e.levels}`),
     def.rewardFlask?.heal ? `한 모금 회복량 +${def.rewardFlask.heal} HP` : '',
     def.rewardFlask?.charges ? `물약 최대 사용 횟수 +${def.rewardFlask.charges}회` : '',
@@ -172,6 +173,14 @@ export const CART_RIDE_PROMPT: ChoicePrompt = {
   text: '리네아가 담요를 덮고 일지를 무릎에 올린다.',
   summary: '누르고 있으면 밀고, 떼면 천천히 멈춰요.\n자갈길에서 빨리 밀면 수레가 흔들리고, 흔들림이 가득 차면 덜컹해요.\n실패는 없어요. 우물까지 천천히 가요.',
   yes: '밀기', no: '나중에',
+};
+
+/** 8장 서브 「두 번째 벼림」: 풀무 밟기 */
+export const FORGE_BELLOWS_PROMPT: ChoicePrompt = {
+  title: '풀무 밟기',
+  text: '도란이 집게로 따뜻한 심을 화덕에 넣는다.',
+  summary: '누르고 있으면 불이 세지고, 떼면 사그라들어요.\n도란이 부르는 빛깔에 불빛을 맞추고 있으면 칼이 벼려져요.\n불을 꺼뜨리면 처음부터예요. 몇 번이고 다시 할 수 있어요.',
+  yes: '밟기', no: '나중에',
 };
 
 /** 4장: 고갯길 결투에서 진 뒤 야영지의 브람이 청하는 재대결 */

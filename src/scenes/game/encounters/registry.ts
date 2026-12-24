@@ -14,6 +14,7 @@ import { AVALANCHE_ROAD_ENCOUNTER } from './AvalancheRoad.ts';
 import { HAGEL_TRIAL_ENCOUNTER } from './HagelTrial.ts';
 import { MIND_TRIAL_ENCOUNTER } from './MindTrial.ts';
 import { LOTUS_MOTHER_ENCOUNTER } from './LotusMother.ts';
+import { PILLAR_WARDEN_ENCOUNTER } from './PillarWarden.ts';
 import { TABLET_RUBBING_ENCOUNTER } from './TabletRubbing.ts';
 
 export const MAP_ENCOUNTERS: EncounterRegistry<Enemy> = {
@@ -33,4 +34,6 @@ export const MAP_ENCOUNTERS: EncounterRegistry<Enemy> = {
   'spring-source': [LOTUS_MOTHER_ENCOUNTER],
   // 7장 메인 2 「세 개의 석판」: 탁본을 뜨는 베르넬 지키기
   'north-ruins-outer': [TABLET_RUBBING_ENCOUNTER],
+  // 8장 메인 2 「천 년을 지킨 자」: 안쪽 성소의 석주 파수꾼
+  'north-ruins-sanctum': [PILLAR_WARDEN_ENCOUNTER],
 };

@@ -28,7 +28,7 @@ export { PRACTICE_KEY, practiceStorage } from './borrowedSave.ts';
  * Phaser를 쓰지 않아 tools/boss-practice.test.mjs가 직접 불러 검사한다.
  */
 
-export type BossPracticeId = 'executioner' | 'mist-weaver' | 'gardener' | 'bram-duel' | 'hagel' | 'lotus-mother' | 'ruan-duel';
+export type BossPracticeId = 'executioner' | 'mist-weaver' | 'gardener' | 'bram-duel' | 'hagel' | 'lotus-mother' | 'ruan-duel' | 'pillar-warden';
 
 /** 연습 동안 모자란 장비·물약만 이 기준까지 채워 준다(이미 더 높으면 그대로 둔다). */
 export interface PracticeBaseline {
@@ -76,6 +76,8 @@ export const BOSS_PRACTICES: readonly BossPractice[] = [
   // 수련장 앞: 루안에게 말을 걸어 겨루기를 고르면 시작한다
   { id: 'ruan-duel', chapter: '6장', name: '루안 (친선 대련)', quest: 'returned-sword', step: 1, map: 'village', at: { x: 1090, y: 1330 }, level: 22,
     baseline: { enhance: 7, rank: RANK_ALL_1, flaskExtraCharges: 2, flaskExtraHeal: 50 } },
+  { id: 'pillar-warden', chapter: '8장', name: '잠든 성역의 석주 파수꾼', quest: 'thousand-years', step: 1, map: 'north-ruins-sanctum', at: { x: 1716, y: 1240 }, level: 26,
+    baseline: { enhance: 8, rank: RANK_ALL_1, flaskExtraCharges: 2, flaskExtraHeal: 50 } },
 ];
 
 export function bossPractice(id: string | undefined | null): BossPractice | undefined {

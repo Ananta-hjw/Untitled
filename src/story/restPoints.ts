@@ -10,6 +10,8 @@ import { CAMP_FIRE } from '../world/refugeeCamp.ts';
 import { FORK_REST_SPOT, frostCartRestart } from './frostCart.ts';
 import { springRestart } from './chapterFive.ts';
 import { litNight, litNightRestart } from './litNight.ts';
+import { sanctumRestart } from './chapterEight.ts';
+import { NORTH_SANCTUM } from '../world/northSanctum.ts';
 import { RUINS_REST_SPOT, ruinsRestart } from './chapterSeven.ts';
 import { NORTH_RUINS, RUINS_CAMPFIRE } from '../world/northRuins.ts';
 import type { QuestState } from './quests.ts';
@@ -165,6 +167,8 @@ const STORY_RESTARTS: readonly ((state: QuestState) => StoryRestart | undefined)
   state => at('촌장의 집 앞길', 'village-north', litNightRestart(state)),
   // 7장: 유적의 모닥불에서 쉴 수 있게 되기 전에는 앞뜰 어귀(또는 동쪽 회랑)에서 다시 일어난다.
   state => at('북쪽 유적', NORTH_RUINS, ruinsRestart(state)),
+  // 8장: 안쪽 성소를 살피는 동안은 계단 아래(파수꾼과 싸우는 동안은 등불의 방)에서 다시 일어난다.
+  state => at('안쪽 성소', NORTH_SANCTUM, sanctumRestart(state)),
 ];
 
 function at(name: string, map: MapId, point: Point | undefined): StoryRestart | undefined {

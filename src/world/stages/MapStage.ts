@@ -20,6 +20,7 @@
 //   talked?  → 대화가 끝나고 퀘스트 변화를 반영한 뒤 (모든 연출에 알린다)
 //   stealth? → 숨어들기가 도는 맵이면 그 화면과, 붙잡혔을 때의 대사와 돌아갈 자리
 //   choice?  → 그 자리를 살펴볼 때 고르기 창을 연다면 그 내용 (석상 돌리기 …)
+//   liveSpots? / use? → 매 프레임 자리가 바뀌는 물건(미는 상자, 들고 다니는 불 …)과 그것을 눌렀을 때 할 일
 //   destroy? → 장면이 끝날 때 (scene.restart 포함)
 import type Phaser from 'phaser';
 import type { Npc } from '../../entities/Npc';
@@ -85,6 +86,9 @@ export interface MapStage {
   dialogueUpdate?(elapsedMs: number): void;
   inspectionLine?(spot: InspectSpot, index: number): void;
   choice?(spotId: string): StageChoice | undefined;
+  /** 지금 닿을 수 있는 움직이는 자리. `act`가 있으면 use가 받고, `story-…`나 `enter`면 여느 자리처럼 다룬다. */
+  readonly liveSpots?: readonly Interactable[];
+  use?(spotId: string): void;
   talked?(talk: StageTalk): void;
   clinicTreated?(): void;
   destroy?(): void;

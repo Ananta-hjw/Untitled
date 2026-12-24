@@ -8337,7 +8337,9 @@ test('전투·모션 버그 회귀: 민첩 확률 회피 삭제·play 가드 초
 });
 
 test('스토리·UI·입력·오디오·마이너 버그 회귀: 동쪽 고개 나루 차단·대화/연출 입력 잠금·장신구 설명 비겹침·프롤로그 재재생·오디오 루프·마이너 5건', async () => {
-  // 1) 동쪽 고개(east-pass)에서 퀘스트 3 미진행 시 물안개 나루 출구 차단
+  // 1) 동쪽 고개(east-pass)에서 퀘스트 3 미진행 시 물안개 나루 출구 차단 (앞 테스트가 남긴 퀘스트 저장은 지운다)
+  await load('east-pass');
+  await evaluate(`(() => { __saves.removeItem('untitled-rpg.quests'); return true; })()`);
   await load('east-pass');
   const gateBlocked = await evaluate(`(() => {
     const s = window.__game.scene.getScene('game');
@@ -8452,11 +8454,16 @@ test('스토리·UI·입력·오디오·마이너 버그 회귀: 동쪽 고개 �
         return node;
       },
       createBiquadFilter: () => ({ type: '', frequency: { setValueAtTime: () => {} }, Q: { setValueAtTime: () => {} }, connect: () => ({ connect: () => {} }) }),
-      createGain: () => ({ gain: { setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} }, connect: () => {} }),
+      createGain: () => ({ gain: { value: 1, setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} }, connect: next => next }),
+      createDynamicsCompressor: () => ({ threshold: {}, knee: {}, ratio: {}, attack: {}, release: {}, connect: next => next }),
     };
+    // 출력 단(음량과 리미터)은 문맥마다 한 번 만들므로, 가짜 문맥의 것이 진짜 게임 소리에 남지 않게 되돌린다.
+    const origMaster = audio.master;
+    audio.master = undefined;
     audio.noise = undefined;
     audio.playNoise(fakeCtx, 0, 0.8, 360, 'lowpass', 0.62, 0.1);
     audio.ctx = origCtx;
+    audio.master = origMaster;
     audio.noise = undefined;
 
     return {
@@ -10627,6 +10634,195 @@ test('7장 메인 3: 석상을 석판 그림대로 돌리면 문지기가 깨어
     title: ['등불을 든 석상', '우물 쪽,산길 쪽,돌문 쪽'], wrong: 1, half: 1, right: 2, turned: true, doorArt: [true, true], guards: ['moss-statue,moss-statue,ward-beetle', true], cleared: 3,
     done: 'done', button: true, frozen: true, first: ['로웬 둘레', '슬라임', true], last: ['북쪽 유적', '5 / 5'], closed: true,
   });
+});
+
+/** 8장 성소의 퍼즐을 대화 단추로 다루는 손 */
+const SANCTUM_HANDS = `
+    const M = 'north-ruins-sanctum';
+    // 퍼즐이 내놓는 자리는 그때그때 바뀌어 맵의 살펴보는 자리 목록에는 없다.
+    const live = id => s.stages.liveSpots.find(i => i.id === id);
+    const take = id => { s.openDialogue(live(id)); flush(); };
+    /** 그 자리에 서서 단추를 누른다. 무엇을 눌렀는지 단추 이름을 돌려준다 */
+    const press = (x, y) => {
+      s.player.placeAt(x, y); step(2);
+      const label = s.attackButton.text.text;
+      s.talkPressed = () => true; step(); delete s.talkPressed;
+      return label;
+    };
+    const look = dir => Object.defineProperty(s.player.sprite, 'lookDirection', { get: () => dir, configurable: true });
+`;
+
+test('8장 메인 1: 상자를 밀고 석상을 꾀어 새김돌을 꺼내고, 불을 옮겨 석등을 켠 뒤, 네 홈의 문을 손바닥으로 연다', { timeout: 120000 }, async () => {
+  await load('north-ruins-outer&companion=none');
+  const result = await evaluate(`(async () => {${CHAPTER_SIX_SETUP}${SANCTUM_HANDS}
+    const { WEIGHT_ROOM: W, WeightRoom } = await import('/src/story/weightRoom.ts');
+    const { FIRE_ROOM: F } = await import('/src/story/fireRoom.ts');
+    const out = {}, quest = () => s.quests['sleeping-sanctum'];
+    await open('north-ruins-outer', before('sleeping-sanctum', 0));
+    out.door = live('ruins-stone-door')?.enter?.to;
+    await open(M);
+    s.player.invulnerableUntil = Infinity;
+    inspect('story-stair-marks'); inspect('story-sanctum-mural'); step(2);
+    out.start = quest().step;
+    // 무게의 방: 규칙으로 찾은 길대로 상자를 민다.
+    const sides = [[-80, 0], [80, 0], [0, -56], [0, 56]], key = p => p.x + ',' + p.y;
+    const queue = [[{ ...W.box }, []]], seen = new Set([key(W.box)]);
+    let route;
+    while (queue.length && !route) {
+      const [at, path] = queue.shift();
+      for (const side of sides) {
+        const room = new WeightRoom(); Object.assign(room.box, at);
+        if (room.push({ x: at.x + side[0], y: at.y + side[1] }) === 'stuck' || seen.has(key(room.box))) continue;
+        seen.add(key(room.box)); const next = [...path, side];
+        if (room.boxSeated) { route = next; break; }
+        queue.push([{ ...room.box }, next]);
+      }
+    }
+    const box = () => live('sanctum-box');
+    out.push = new Set();
+    for (const [dx, dy] of route) { const b = box(); out.push.add(press(b.x + dx, b.y + dy)); step(12); }
+    out.push = [...out.push].join(); flush(); step(2);
+    out.seated = !box();
+    // 등을 돌리면 다가오고, 발판 위에서 바라보면 잠든다.
+    s.player.placeAt(W.statuePlate.x + 100, W.statuePlate.y + 70); look('right');
+    let seat = 0;
+    for (; seat < 700; seat++) {
+      const near = s.children.list.some(o => o !== s.player && o.anims && Math.hypot(o.x - W.statuePlate.x, (o.y - W.statuePlate.y) * 1.6) < 45);
+      if (near) look('left');
+      step(); if (s.dialogue.isOpen) break;
+    }
+    out.lured = seat < 700; flush(); step(2);
+    take('story-eye-stone'); step(2); out.eye = quest().step;
+    // 불의 방: 화로에서 불을 얻어 석등 셋을 켠다. 바람을 맞으면 꺼진다.
+    out.fire = [press(F.brazier.x, F.brazier.y + 60)];
+    s.player.placeAt(2650, 2100); step(300);
+    out.blown = press(F.brazier.x, F.brazier.y + 60);
+    for (const lamp of F.lamps) {
+      let name = press(lamp.x, lamp.y + 50);
+      for (let i = 0; i < 8 && name !== '불 켜기'; i++) { press(F.brazier.x, F.brazier.y + 60); name = press(lamp.x, lamp.y + 50); }
+      out.fire.push(name); flush();
+    }
+    step(4); flush();
+    take('story-lantern-stone'); step(4); out.lantern = quest().step;
+    const foes = () => s.enemies.filter(e => e.character.alive && s.storyFoes.isStory(e));
+    s.player.placeAt(1716, 2300); step(4);
+    out.foes = foes().length;
+    for (const e of foes()) s.resolveEnemyHit(e, e.character.hurt(1e6), 1, 0, 0);
+    step(3); out.cleared = quest().step;
+    // 네 홈의 문
+    const { DOOR_SOCKETS, RUNE_STONES } = await import('/src/story/fourSockets.ts');
+    const spots = s.interactables.filter(i => i.id.includes('socket')).sort((a, b) => a.x - b.x);
+    out.sockets = spots.length;
+    const choose = (index, label) => {
+      s.openDialogue(spots[index]);
+      s.storyChoice.choose(s.storyChoice.picks.findIndex(p => p.label === label)); flush(); step(2);
+    };
+    out.shut = !s.walkArea.contains(1716, 1760);
+    choose(3, '손바닥을 댄다'); choose(0, '눈이 새겨진 돌'); out.wrong = quest().step;
+    DOOR_SOCKETS.forEach((d, i) => { if (d.answer) choose(i, RUNE_STONES.find(r => r.id === d.answer).label); });
+    choose(3, '손바닥을 댄다'); step(3);
+    out.opened = [quest().step, s.walkArea.contains(1716, 1760)];
+    inspect('story-lantern-hall'); step(400);
+    s.openDialogue(person('vernel').spot); flush(); step(2);
+    out.done = quest().status;
+    clear();
+    return out;
+  })()`, 110000);
+  assert.deepEqual(result, {
+    door: 'north-ruins-sanctum', start: 2, push: '밀기', seated: true, lured: true, eye: 3, fire: ['불 옮기기', '불 켜기', '불 켜기', '불 켜기'], blown: '불 옮기기',
+    lantern: 4, foes: 3, cleared: 5, sockets: 4, shut: true, wrong: 5, opened: [6, true], done: 'done',
+  });
+});
+
+test('8장 메인 2: 파수꾼은 기둥을 들이받으면 가슴이 열리고, 부서지지 않고 무릎을 꿇는다. 노기사가 이름을 말한다', { timeout: 120000 }, async () => {
+  await load('north-ruins-outer&companion=none');
+  const result = await evaluate(`(async () => {${CHAPTER_SIX_SETUP}${SANCTUM_HANDS}
+    const out = {}, quest = () => s.quests['thousand-years'];
+    await open(M, before('thousand-years', 0), { x: 1716, y: 1010 });
+    s.player.invulnerableUntil = Infinity;
+    step(60); out.quiet = !s.boss;
+    inspect('story-sanctum-pillar'); s.player.placeAt(1716, 820);
+    for (let i = 0; i < 500 && !s.boss; i++) step();
+    const boss = s.boss, skills = boss.skillsOf('pillar-warden');
+    out.boss = [boss.kind, boss.character.hpFloor, s.arenaClosed ?? !!s.arena];
+    // 기둥이 솟으면 남아서 길을 막는다.
+    for (let i = 0; i < 600 && !skills.pillars.length; i++) step();
+    const [p] = skills.pillars; s.player.placeAt(p.x + 6, p.y + 2); step(1);
+    out.blocks = Math.hypot((s.player.x - p.x) / 46, (s.player.y - p.y) / 24) > 0.99;
+    // 멀리서 기둥으로 달려들게 한다.
+    for (let i = 0; i < 400 && boss.state === 'skill'; i++) step();
+    skills.pillars.splice(0); boss.character.placeAt(1250, 690); skills.pillars.push({ x: 1600, y: 690, cracked: false }); s.player.placeAt(1760, 690);
+    skills.begin({ skill: 'ram', step: 'windup', at: s.now, strike: 0, ran: 0 }, 510, 0);
+    const closed = boss.damageTakenScale;
+    for (let i = 0; i < 200 && !skills.opened; i++) step();
+    out.opened = [skills.opened, skills.pillars.length, boss.damageTakenScale > closed];
+    boss.character.hurt(1e7); step(2);
+    out.end = [quest().step, !s.boss]; step(120); out.free = !s.arenaClosed;
+    for (let i = 0; i < 800 && !s.interactables.some(i => i.id === 'story-kneeling-warden'); i++) step();
+    inspect('story-kneeling-warden'); step(2);
+    out.core = s.inventory.items['pillar-core'];
+    s.openDialogue(s.interactables.find(i => i.id === 'story-old-knight'));
+    const seen = new Set();
+    for (let i = 0; i < 80 && s.dialogue.isOpen; i++) { for (const k of ['orwen-seated-awake', 'orwen-seated-asleep']) if (s.children.list.some(o => o.texture?.key.includes(k.slice(-6)))) seen.add(k.slice(-6)); s.dialogue.advance(); }
+    out.orwen = seen.size;
+    step(2); inspect('story-deep-door'); step(2); out.step = quest().step;
+    s.openDialogue(person('vernel').spot); flush(); step(2); out.done = quest().status;
+    clear(); __saves.removeItem('untitled-rpg.notebook');
+    return out;
+  })()`, 110000);
+  assert.deepEqual(result, {
+    quiet: true, boss: ['pillar-warden', 1, true], blocks: true, opened: [true, 0, true], end: [2, true], free: true, core: 1, orwen: 2, step: 5, done: 'done',
+  });
+});
+
+test('8장 메인 3: 리네아의 등불에 불을 옮겨 빈자리에 놓고, 우물물을 두고 오면 8장이 끝난다', { timeout: 120000 }, async () => {
+  await load('north-ruins-outer&companion=none');
+  const result = await evaluate(`(async () => {${CHAPTER_SIX_SETUP}${SANCTUM_HANDS}
+    const { FIRE_ROOM: F } = await import('/src/story/fireRoom.ts');
+    const out = {}, quest = () => s.quests['one-lantern'];
+    await open(M, before('one-lantern', 3));
+    out.early = !!live('story-last-lantern');
+    out.light = press(F.brazier.x, F.brazier.y + 60); step(2);
+    out.spot = !!live('story-last-lantern');
+    s.player.placeAt(1600, 1400); take('story-last-lantern'); step(2);
+    inspect('story-knight-cup'); inspect('story-warden-hands'); step(2);
+    out.step = quest().step;
+    await open('north-ruins-outer');
+    s.openDialogue(person('vernel').spot); flush(); step(2);
+    out.done = quest().status;
+    clear();
+    return out;
+  })()`, 110000);
+  assert.deepEqual(result, { early: false, light: '불 옮기기', spot: true, step: 6, done: 'done' });
+});
+
+test('8장 서브 「두 번째 벼림」: 도란의 풀무를 밟으면 칼이 무기 2단계로 오르고, 불을 꺼뜨리면 처음부터 다시 밟는다', { timeout: 120000 }, async () => {
+  await load('in-smithy&companion=none');
+  const result = await evaluate(`(async () => {${CHAPTER_SIX_SETUP}
+    const out = {}, quest = () => s.quests['second-forging'];
+    // 도란의 다른 서브는 모두 마쳤다.
+    const seed = before('one-lantern', 0);
+    for (const q of QUESTS) if (!q.main && q.giver === 'doran' && q.id !== 'second-forging') seed[q.id] = { status: 'done', count: 1, ...(q.steps ? { step: q.steps.length - 1 } : {}) };
+    await open('in-smithy', seed);
+    s.economy?.setGear?.({ ...s.character.gear, rank: { ...s.character.gear.rank, weapon: 1 } });
+    s.openDialogue(person('doran').spot); flush();
+    out.offer = s.storyChoice.summary?.text?.includes('2단계 승급');
+    s.storyChoice.accept(); flush(); step(2);
+    if (!s.storyChoice.isOpen) { s.openDialogue(person('doran').spot); flush(); step(); }
+    out.title = s.storyChoice.title.text;
+    s.storyChoice.accept(); step(2);
+    const game = s.miniGame;
+    const now = s.now;
+    for (let i = 0; i < 60; i++) game.update(50, { held: false, pressed: false, move: { x: 0, y: 0 } });
+    out.out = game.run.outs > 0;
+    for (let i = 0; i < 3000 && s.miniGame; i++) { const r = game.run; game.update(20, { held: r.heat < (r.wanted.from + r.wanted.to) / 2, pressed: false, move: { x: 0, y: 0 } }); }
+    out.played = [quest().step, !s.miniGame, s.now === now];
+    s.openDialogue(person('doran').spot); flush(); step(2);
+    out.done = [quest().status, s.character.gear.rank.weapon];
+    clear();
+    return out;
+  })()`, 110000);
+  assert.deepEqual(result, { offer: true, title: '풀무 밟기', out: true, played: [1, true, true], done: ['done', 2] });
 });
 
 test('6장 서브: 루안과 겨루면 정면의 평범한 칼은 흘려 내고, 져도 다시 걸 수 있으며, 이기면 손목끈을 받는다', { timeout: 120000 }, async () => {

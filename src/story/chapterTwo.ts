@@ -8,6 +8,7 @@ import { currentObjective, questDef, type InspectSpot, type QuestId, type QuestS
 import type { Interactable, StorySpotArt } from '../world/interactables.ts';
 import type { Sentry } from '../world/stealth.ts';
 import { PASS_KILN } from '../world/eastPass.ts';
+import { chapterEightDone } from './chapterEight.ts';
 import { chapterSixDialogue, chapterSixStarted } from './chapterSix.ts';
 import { CHAPTER_THREE_INSPECTIONS, JOAN_AT_FERRY, chapterThreeDialogue, chapterThreeNpcs, chapterThreeSpots, joanBackAtFerry, joanLeftParty } from './chapterThree.ts';
 import { BELL_CARRY_PATH, EVAN_AT_JOAN, FORK, ISLAND_LANDING, MORGAN_AT_JOAN, SHRINE_LAMP_SPOT, SIA_ILLUSION, cocoonAt } from '../world/mistIsland.ts';
@@ -33,8 +34,8 @@ export function chapterTwoFinished(state: QuestState): boolean {
   return state['rising-boat']?.status === 'done';
 }
 
-/** 지금 만든 마지막 메인 퀘스트(7장 메인 3 「안쪽의 소리」)를 마친 뒤 이어지는 메인 퀘스트가 없을 때 퀘스트 목록에 남기는 안내 */
-export const CHAPTER_END_NOTE = '◆ 7장 「북쪽 유적의 문」 끝 · 다음 이야기는 준비 중입니다';
+/** 지금 만든 마지막 메인 퀘스트(8장 메인 3 「등불 하나」)를 마친 뒤 이어지는 메인 퀘스트가 없을 때 퀘스트 목록에 남기는 안내 */
+export const CHAPTER_END_NOTE = '◆ 8장 「천 년을 지킨 자」 끝 · 다음 이야기는 준비 중입니다';
 
 /** 페른의 수레: 광장의 남문 안쪽, 남문 오른쪽 기둥 위(북동쪽)의 빈 풀밭. 발 위치(아래 가운데)와 화면 너비. */
 export const FERN_CART = { ...mapPoint({ x: 1470, y: 1420 }), width: mapLength(220) };
@@ -229,8 +230,8 @@ export function chapterTwoNpcs(state: QuestState, map: MapId): NpcDef[] {
   const three = chapterThreeNpcs(state, map);
   if (three) return three;
   if (!chapterTwoStarted(state)) return [];
-  // 6장: 페른은 수레를 테온에게 맡겨 두고 강 건너로 물건을 떼러 갔다(9장 대호송 때 다시 만난다).
-  if (map === 'village') return chapterSixStarted(state) ? [] : [{ ...FERN }];
+  // 6~8장: 페른은 수레를 테온에게 맡겨 두고 강 건너로 물건을 떼러 갔다가, 8장이 끝나면 돌아와 수레를 다시 연다.
+  if (map === 'village') return chapterSixStarted(state) && !chapterEightDone(state) ? [] : [{ ...FERN }];
   if (!ferryOpen(state)) return [];
   // 퀘스트 9의 밤: 대장간 앞의 마르타와 강가의 에반만 밖에 있다. 실내는 비어 있다.
   if (thatNightStep(state) !== undefined) {

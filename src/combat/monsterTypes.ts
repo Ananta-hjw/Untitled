@@ -7,10 +7,12 @@ export type EnemyKey = Exclude<MonsterKind, 'slime'> | 'slime-green' | 'slime-bl
 export const BORROWED_ART: Partial<Record<MonsterKind, MonsterKind>> = {
   // 봉오리 전용 텍스처(lotus-rebloom)를 읽지 못했을 때만 물방울 버섯 그림을 폴백으로 쓴다.
   'lotus-bud': 'waterdrop-mushroom',
+  // 8장의 석주 파수꾼은 전용 원화가 생길 때까지 닮은 몬스터의 그림에 색을 입혀 쓴다(BORROWED_TINT).
+  'pillar-warden': 'stone-sentry',
 };
 /** 빌린 그림에 입히는 색 (전용 원화가 생기면 BORROWED_ART와 함께 뺀다) */
 export const BORROWED_TINT: Partial<Record<MonsterKind, number>> = {
-  'lotus-bud': 0xffc8de,
+  'lotus-bud': 0xffc8de, 'pillar-warden': 0xb9c4c8,
 };
 /** 이 종류가 실제로 그리는 그림의 종류 */
 export const ownArt = (kind: MonsterKind): MonsterKind => BORROWED_ART[kind] ?? kind;
@@ -129,6 +131,10 @@ export const MONSTERS = {
   // 6장 친선 대련의 루안 (combat/ruanDuel.ts). 자리를 지키며 정면의 칼을 흘려 내므로 체력은 브람보다 적다(경험치 없음).
   'ruan-duelist': { name: '루안', hp: 760, damage: 13, defense: 1.1, xp: 0, height: 156, speed: 120, rank: 'elite', stagger: 14,
     windupMs: 640, strikeMs: 140, returnMs: 220, recoverMs: 700, color: 0x3f4a78 },
+  // 8장 보스 잠든 성역의 석주 파수꾼 (combat/pillarWarden.ts): 보통 공격 없이 제 기술만 쓴다. 닫힌 돌 몸은 칼을 덜 받는다.
+  // 체력이 바닥나면 무릎을 꿇으므로 쓰러지지 않는다(경험치 없음).
+  'pillar-warden': { name: '잠든 성역의 석주 파수꾼', hp: 1600, damage: 18.75, defense: 1.2, xp: 0, height: 320, speed: 90, rank: 'elite', stagger: 16,
+    windupMs: 950, strikeMs: 220, returnMs: 300, recoverMs: 900, color: 0x9aa7a0 },
   // 4장 메인 3 하겔의 시험 (combat/hagelTrial.ts): 쓰러뜨릴 수 없는 거인 사령관. 체력은 깎이지 않고 사건(encounters/HagelTrial.ts)이
   // 자리와 방패 기술 자세를 정한다.
   'hagel': { name: '방패의 거인', hp: 9999, damage: 30, defense: 9, xp: 0, height: 300, speed: 95, rank: 'elite', stagger: 99,

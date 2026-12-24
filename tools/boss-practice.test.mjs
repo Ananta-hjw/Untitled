@@ -19,6 +19,7 @@ import { holdoutActive } from '../src/story/chapterTwo.ts';
 import { gardenerActive } from '../src/story/chapterThree.ts';
 import { refugeeStep } from '../src/story/chapterFour.ts';
 import { APPROACH_RADIUS } from '../src/combat/encounterFlow.ts';
+import { WARDEN_ARENA } from '../src/world/northSanctum.ts';
 import { GARDEN_ARENA } from '../src/world/pondVillage.ts';
 import { DUEL_ARENA } from '../src/world/frostRidgeRoad.ts';
 import { HOLDOUT_ARENA } from '../src/world/mistIsland.ts';
@@ -39,7 +40,7 @@ const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const insideEllipse = (p, e) => ((p.x - e.x) / e.rx) ** 2 + ((p.y - e.y) / e.ry) ** 2 <= 1;
 
 test('보스 연습: 각 장의 보스와 브람이 모두 있고, 연습 키는 묶은 저장의 칸이 아니다', () => {
-  assert.deepEqual(BOSS_PRACTICES.map(p => p.id), ['executioner', 'mist-weaver', 'gardener', 'bram-duel', 'hagel', 'lotus-mother', 'ruan-duel']);
+  assert.deepEqual(BOSS_PRACTICES.map(p => p.id), ['executioner', 'mist-weaver', 'gardener', 'bram-duel', 'hagel', 'lotus-mother', 'ruan-duel', 'pillar-warden']);
   assert.equal(isProgressKey(PRACTICE_KEY), false);
   assert.equal(bossPractice('bram-duel')?.name, '브람 (오해의 결투)');
   assert.equal(bossPractice('nobody'), undefined);
@@ -55,6 +56,7 @@ test('보스 연습: 시작 자리는 걸을 수 있고 보스가 깨어나는 �
   assert.ok(distance(at('bram-duel'), DUEL_ARENA) > APPROACH_RADIUS && !insideEllipse(at('bram-duel'), DUEL_ARENA));
   assert.ok(!insideEllipse(at('mist-weaver'), HOLDOUT_ARENA));
   assert.ok(!insideEllipse(at('hagel'), HAGEL_ARENA) && distance(at('hagel'), HAGEL_ARENA) < 700, '하겔: 결계 바로 바깥');
+  assert.ok(!insideEllipse(at('pillar-warden'), WARDEN_ARENA) && distance(at('pillar-warden'), WARDEN_ARENA) < 700, '석주 파수꾼: 결계 바로 바깥');
   const boss = raidSpawns(practiceQuests(bossPractice('executioner')), 'village-north')[0];
   assert.ok(distance(at('executioner'), boss) > APPROACH_RADIUS);
 });

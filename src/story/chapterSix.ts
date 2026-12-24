@@ -1,12 +1,14 @@
 import { hero, inRoom, movedNpc, movesAt, questStep, say, scene, spotsAt, type RowenMove, type SpotRow } from './chapterSixParts.ts';
 import type { DialogueLine } from './dialogues.ts';
-import { returnedSwordDialogue } from './returnedSword.ts';
-import { LIT_NIGHT_INSPECTIONS, LIT_NIGHT_SPOT_LABELS, litNightDialogue, litNightGuard, litNightMoves, teonFightsAlong, litNightSpots } from './litNight.ts';
+import { mentorCordDialogue, returnedSwordDialogue } from './returnedSword.ts';
+import { LIT_NIGHT_INSPECTIONS, LIT_NIGHT_SPOT_LABELS, litNightDialogue, litNightGuard, litNightMoves, litNightStep, teonFightsAlong, litNightSpots } from './litNight.ts';
 import { OUTING_INSPECTIONS, OUTING_SPOT_LABELS, outingDialogue, outingMoves, outingSpots } from './lineaOuting.ts';
+import { CHAPTER_EIGHT_INSPECTIONS, CHAPTER_EIGHT_SPOT_LABELS, chapterEightDialogue, chapterEightMoves, chapterEightSpots } from './chapterEight.ts';
 import {
   CHAPTER_SEVEN_INSPECTIONS, CHAPTER_SEVEN_SPOT_LABELS, chapterSevenDialogue, chapterSevenMoves, chapterSevenSpots,
 } from './chapterSeven.ts';
 import type { QuestState } from './quests.ts';
+import { GUARDS, isGuardId } from '../world/guards.ts';
 import type { Interactable } from '../world/interactables.ts';
 import { mapPoint } from '../world/mapScale.ts';
 import type { MapId, Point } from '../world/maps.ts';
@@ -18,7 +20,7 @@ import { TOWN_GATE_DUSK } from '../world/whiteSpringTown.ts';
  * 이 모듈은 1~5장 모듈을 가져오지 않는다(순환을 막는다). 로웬 사람 배치는 story/chapterOne.ts가,
  * 살펴보는 자리·이름·대사는 story/chapterTwo.ts·story/chapterFive.ts가 이것을 먼저 묻고 합친다.
  * 메인 3 「바람 쐬는 날」은 story/lineaOuting.ts에, 메인 4 「불 켜진 밤」은 story/litNight.ts에 있고, 여기서 합친다.
- * 이어지는 7장(story/chapterSeven.ts)도 같은 로웬에서 시작하므로 사람 자리·살펴보는 자리·평소 말을 여기서 함께 합친다.
+ * 이어지는 7장·8장(story/chapterSeven.ts·chapterEight.ts)도 같은 로웬에서 시작하므로 사람 자리·살펴보는 자리·평소 말을 여기서 함께 합친다.
  */
 
 export const RETURN_SQUARE_QUEST = 'return-square' as const;
@@ -91,10 +93,10 @@ const LANTERN_MOVES: readonly RowenMove[] = [
 /**
  * 6장 로웬 사람 배치. `people`은 이 맵의 기본 사람(도란은 망치질), `linea`는 리네아의 집 침상에 잠든 리네아.
  * 습격 뒤의 맡은 일(수리·경계 표시)은 끝났고, 시아는 없고, 세레나는 시온의 집, 에일라는 치유소에 있다.
- * 메인 퀘스트 동안에는 단계에 맞는 자리로 옮긴다(LANTERN_MOVES, outingMoves, litNightMoves, chapterSevenMoves). 리네아가 외출하면 침상은 빈다.
+ * 메인 퀘스트 동안에는 단계에 맞는 자리로 옮긴다(LANTERN_MOVES, outingMoves, litNightMoves, chapterSevenMoves, chapterEightMoves). 리네아가 외출하면 침상은 빈다.
  */
 export function chapterSixRowenNpcs(people: readonly NpcDef[], map: MapId | undefined, linea: NpcDef | undefined, state: QuestState): NpcDef[] {
-  const moved = [SERENA_HOME, ...movesAt(LANTERN_MOVES, lanternBoxStep(state)), ...outingMoves(state), ...litNightMoves(state), ...chapterSevenMoves(state)]
+  const moved = [SERENA_HOME, ...movesAt(LANTERN_MOVES, lanternBoxStep(state)), ...outingMoves(state), ...litNightMoves(state), ...chapterSevenMoves(state), ...chapterEightMoves(state)]
     .reduce((places, move) => places.set(move.id, move), new Map<NpcId, RowenMove>());
   const placed = people
     .filter(n => n.id !== 'sia' && n.id !== 'linea' && !moved.has(n.id))
@@ -127,10 +129,12 @@ export const CHAPTER_SIX_SPOT_LABELS: Record<string, string> = {
   ...OUTING_SPOT_LABELS,
   ...LIT_NIGHT_SPOT_LABELS,
   ...CHAPTER_SEVEN_SPOT_LABELS,
+  ...CHAPTER_EIGHT_SPOT_LABELS,
 };
 
 export function chapterSixSpots(state: QuestState, map: MapId): Interactable[] {
-  return [...spotsAt(RETURN_SPOTS, returnSquareStep(state), map), ...spotsAt(LANTERN_SPOTS, lanternBoxStep(state), map), ...outingSpots(state, map), ...litNightSpots(state, map), ...chapterSevenSpots(state, map)];
+  return [...spotsAt(RETURN_SPOTS, returnSquareStep(state), map), ...spotsAt(LANTERN_SPOTS, lanternBoxStep(state), map), ...outingSpots(state, map), ...litNightSpots(state, map), ...chapterSevenSpots(state, map),
+    ...chapterEightSpots(state, map, FIRST_WELL)];
 }
 
 const serenaSays = (text: string): DialogueLine => say('serena', '세레나', text);
@@ -185,13 +189,26 @@ export const CHAPTER_SIX_INSPECTIONS: Record<string, DialogueLine[]> = {
   ...OUTING_INSPECTIONS,
   ...LIT_NIGHT_INSPECTIONS,
   ...CHAPTER_SEVEN_INSPECTIONS,
+  ...CHAPTER_EIGHT_INSPECTIONS,
 };
 
 // ---------------------------------------------------------------- 평소 대사
 
+/** 복구된 마을을 지키는 병사들의 말. 습격 뒤의 말(chapterOne.ts)을 대신한다. */
+function guardDialogue(npc: NpcId, state: QuestState): DialogueLine[] | undefined {
+  const guard = isGuardId(npc) ? GUARDS.find(g => g.id === npc) : undefined;
+  if (!guard) return undefined;
+  const lit = litNightStep(state) ?? 0;
+  const text = lit === 12 || lit === Infinity ? '횃불은 이제 밤마다 켜 둡니다. 다들 그 불빛을 봐야 잠이 온다더군요.'
+    : lit >= 8 ? '이쪽 길목은 저희가 지키겠습니다. 북쪽을 부탁드립니다!'
+      : lit >= 3 ? '세 번째 베기, 저희도 오늘 안에 몸에 붙여 보겠습니다.'
+        : guard.gate === 'south' ? '남문 기둥은 새로 세웠습니다. 테온 대장님이 하루에 세 번은 두드려 보십니다.'
+          : '순찰 중입니다. 지붕도 담장도 거의 다 고쳤습니다. 마을이 다시 마을 같아졌지요.';
+  return [{ speaker: guard.name, portrait: 'soldier', text }];
+}
+
 /** 돌아온 이튿날(메인 2)부터 달라지는 평소 말. 달라지지 않는 사람은 undefined. */
 function lanternDayDialogue(npc: NpcId, step: number): DialogueLine[] | undefined {
-  const done = step === Infinity;
   switch (npc) {
     case 'rosetta':
       return [say('rosetta', '로제타', '리네아를 데려간다며? 길에서 먹을 건 내가 챙겨 줄게. 너는 네 몸이나 챙겨.')];
@@ -201,13 +218,13 @@ function lanternDayDialogue(npc: NpcId, step: number): DialogueLine[] | undefine
     case 'serena':
       return [serenaSays('리네아 짐에 새 등불 하나 넣어 뒀어. 셋이 띄울 건 상자에 그대로 있고.')];
     case 'herman':
-      return [say('herman', '헤르만', done ? '베르넬이 돌무더기를 치우느라 밤을 새우더군. 유적에 가게 되거든 자네가 좀 말려 주게.' : '어머니와 리네아부터 챙기게. 내 이야기는 급하지 않네.')];
+      return [say('herman', '헤르만', step === 6 ? '서신 사본은 베르넬이 갖고 있네. 광장에 있을 게야.' : '어머니와 리네아부터 챙기게. 내 이야기는 급하지 않네.')];
     case 'vernel':
-      return [say('vernel', '베르넬', done ? '이틀이면 돼. 입구가 열리면 제일 먼저 알려 줄게.' : '줄 게 있는데, 급한 일부터 보고 와. 나는 광장에 있을게.')];
+      return [say('vernel', '베르넬', '줄 게 있는데, 급한 일부터 보고 와. 나는 광장에 있을게.')];
     case 'linea':
       return step < 1
         ? [scene('리네아의 집', '리네아가 아직 잠들어 있다. 창으로 아침 볕이 든다.'), hero('(어머니가 죽을 싸고 계셨지. 같이 오자.)')]
-        : [say('linea', '리네아', done ? '유적에 간다며? 갔다 오면 얘기해 줘. 일지에 적어 둘게. 나는 못 가 본 데니까.' : '나 괜찮아. 일지도 다시 펼쳤고. …시온 손, 아직도 따뜻한 것 같아.')];
+        : [say('linea', '리네아', '나 괜찮아. 일지도 다시 펼쳤고. …시온 손, 아직도 따뜻한 것 같아.')];
     default:
       return undefined;
   }
@@ -223,7 +240,8 @@ export function chapterSixDialogue(npc: NpcId, state: QuestState): DialogueLine[
   const done = step === Infinity;
   const lantern = lanternBoxStep(state);
   // 뒤의 날일수록 먼저 묻는다.
-  const next = returnedSwordDialogue(npc, state) ?? chapterSevenDialogue(npc, state) ?? litNightDialogue(npc, state) ?? outingDialogue(npc, state) ?? (lantern === undefined ? undefined : lanternDayDialogue(npc, lantern));
+  const next = returnedSwordDialogue(npc, state) ?? chapterEightDialogue(npc, state) ?? chapterSevenDialogue(npc, state) ?? litNightDialogue(npc, state) ?? outingDialogue(npc, state)
+    ?? mentorCordDialogue(npc, state) ?? guardDialogue(npc, state) ?? (lantern === undefined ? undefined : lanternDayDialogue(npc, lantern));
   if (next) return next;
   switch (npc) {
     case 'rosetta':

@@ -65,6 +65,15 @@ export class StageHost {
     return this.first(stage => stage.choice?.(spotId));
   }
 
+  /** 연출들이 지금 내놓은 움직이는 자리 */
+  get liveSpots(): readonly Interactable[] {
+    return this.stages.flatMap(stage => stage.liveSpots ?? []);
+  }
+
+  use(spotId: string): void {
+    for (const stage of this.stages) stage.use?.(spotId);
+  }
+
   inspectionLine(spot: InspectSpot, index: number): void {
     for (const stage of this.stages) stage.inspectionLine?.(spot, index);
   }
