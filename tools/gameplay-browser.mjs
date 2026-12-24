@@ -9121,12 +9121,12 @@ test('샘물 달팽이 물길과 떠돌이 추 중력장이 순례자 길에서 
     // 떠돌이 추: 실제 낙하(slam)가 끝나는 순간 중력장이 생긴다.
     const t = now + 100;
     weight.state = 'weight';
-    weight.weightDrop = { phase: 'slam', at: t, targetX: weight.character.x, targetY: weight.character.y };
+    weight.airDrop = { phase: 'slam', at: t, targetX: weight.character.x, targetY: weight.character.y };
     const area = { move(x, y, dx, dy, out) { out.x = x + dx; out.y = y + dy; } };
     const far = { x: -9999, y: -9999, alive: false };
-    weight.updateWeightDrop(t + DRIFTING_WEIGHT.slamMs - 10, .016, s.player.character ?? s.player, far, area);
+    weight.updateAirDrop(t + DRIFTING_WEIGHT.slamMs - 10, .016, s.player.character ?? s.player, far, area);
     const beforeLanding = weight.takeGravityDrop();
-    weight.updateWeightDrop(t + DRIFTING_WEIGHT.slamMs + 1, .016, s.player.character ?? s.player, far, area);
+    weight.updateAirDrop(t + DRIFTING_WEIGHT.slamMs + 1, .016, s.player.character ?? s.player, far, area);
     const drop = weight.takeGravityDrop();
     zones.addGravity(drop.x, drop.y, t + DRIFTING_WEIGHT.slamMs + 1);
     zones.update(t + DRIFTING_WEIGHT.slamMs + 1);
@@ -10450,6 +10450,129 @@ test('6장 메인 4: 횃불을 켜고 테온과 함께 두 무리를 쫓아내�
     stands: true, torchLighting: [[false, false, false], [true, false, false], [true, true, false], [true, true, true]],
     flicker: true, blownArt: [[true, true], [false, false], [true, true]], relit: [true, true, true],
     blown: [9, ''], second: [10, wave([L, L, L, R, R]), '0,teon'], calm: [11, '', '1,-'],
+  });
+});
+
+test('7장 메인 1: 베르넬이 수첩을 주고 북쪽 문으로 나가면 문이 열리고, 잠든 석상은 다가가야 깨어난다', { timeout: 120000 }, async () => {
+  await load('village-north&companion=none');
+  const result = await evaluate(`(async () => {${CHAPTER_SIX_SETUP}
+    const out = {};
+    const north = () => s.map.exits.find(e => e.to === 'north-ruins-outer');
+    await open('village-north', before('lit-night', 0));
+    out.closed = !!s.exitBlockReason(north());
+    __saves.removeItem('untitled-rpg.notebook');
+    await open('village-north', before('ruins-stele', 1));
+    out.noNotebook = !s.monsterNotebook.owned;
+    s.openDialogue(person('vernel').spot); flush(); step(2);
+    out.step = s.quests['ruins-stele'].step;
+    out.owned = s.monsterNotebook.owned;
+    out.open = !s.exitBlockReason(north());
+    for (let i = 0; i < 700 && person('vernel'); i++) step();
+    out.left = !person('vernel');
+    await open('north-ruins-outer');
+    out.beside = !!person('vernel');
+    inspect('story-ruins-stele');
+    out.bats = s.enemies.filter(e => e.character.alive && s.storyFoes.isStory(e)).map(e => e.kind).join();
+    await open('north-ruins-outer', before('ruins-stele', 5), { x: 1000, y: 1420 });
+    s.player.invulnerableUntil = Infinity;
+    const statue = s.enemies.find(e => s.storyFoes.isStory(e));
+    step(60);
+    out.asleep = statue.dormant;
+    s.player.placeAt(statue.character.x + 120, statue.character.y + 40); step(60);
+    out.awake = !statue.dormant;
+    out.met = s.monsterNotebook.pages.met.includes('moss-statue');
+    clear(); __saves.removeItem('untitled-rpg.notebook');
+    return out;
+  })()`, 110000);
+  assert.deepEqual(result, {
+    closed: true, noNotebook: true, step: 2, owned: true, open: true, left: true, beside: true,
+    bats: 'frost-bat,frost-bat,frost-bat,frost-bat', asleep: true, awake: true, met: true,
+  });
+});
+
+test('7장 메인 2: 탁본을 지키면 쇠창살 문이 열리고, 모닥불 뒤에는 고대 광석을 캐 도란에게 가져간다', { timeout: 120000 }, async () => {
+  await load('north-ruins-outer&companion=none');
+  const result = await evaluate(`(async () => {${CHAPTER_SIX_SETUP}
+    const out = {}, quest = () => s.quests['three-tablets'];
+    await open('north-ruins-outer', before('three-tablets', 1), { x: 900, y: 1190 });
+    const passes = () => s.walkArea.contains(1120, 1190), gate = () => s.walkArea.contains(2730, 1560);
+    out.blocked = !passes();
+    s.player.invulnerableUntil = Infinity;
+    const beetle = s.enemies.find(e => s.storyFoes.isStory(e));
+    s.resolveEnemyHit(beetle, beetle.character.hurt(1e6), 1, 0, 0); step(3);
+    out.passed = [passes(), quest().step];
+    await open('north-ruins-outer', before('three-tablets', 4), { x: 2500, y: 1150 });
+    s.player.invulnerableUntil = Infinity; step(5);
+    const rubbing = () => s.encounters.encounters.find(e => 'run' in e && e.quarry);
+    out.started = !!rubbing().run;
+    out.stay = s.exitBlockReason(s.map.exits[0]);
+    // 적이 베르넬 곁에 닿아 있으면 손이 멈추고, 떼어 내면 다시 뜬다.
+    const foe = s.enemies.find(e => e.character.alive), vernel = person('vernel');
+    s.player.placeAt(3000, 1450); foe.character.placeAt(vernel.x - 40, vernel.y + 40); step(1);
+    const held = rubbing().run.progress; step(10);
+    out.paused = rubbing().run.paused && rubbing().run.progress === held;
+    for (let i = 0; i < 2600 && quest().step === 4; i++) {
+      for (const e of s.enemies) if (e.character.alive) s.resolveEnemyHit(e, e.character.hurt(1e6), 1, 0, 0);
+      step();
+    }
+    out.rubbed = quest().step;
+    out.shut = !gate();
+    inspect('story-ruins-tablet-3'); inspect('story-ruins-pulley'); step(3);
+    out.gate = [gate(), quest().step];
+    const after = { ...before('inner-sound', 0), 'new-forging': { status: 'active', count: 0, step: 0 } };
+    await open('north-ruins-outer', after);
+    out.fire = s.interactables.some(i => i.id === 'rest-ruins');
+    const ores = () => s.children.list.filter(o => o.texture?.key === 'ruins-ore' && o.visible).length;
+    out.ores = [ores()];
+    for (const n of [1, 2, 3]) { inspect('story-ancient-ore-' + n); step(2); out.ores.push(ores()); }
+    await open('in-smithy');
+    s.openDialogue(person('doran').spot); flush(); step(2);
+    out.forged = [s.quests['new-forging'].status, !!s.character.gear.bag['ruins-iron-ring'] || Object.values(s.character.gear.equipped).includes('ruins-iron-ring')];
+    clear();
+    return out;
+  })()`, 110000);
+  assert.deepEqual(result, {
+    blocked: true, passed: [true, 2], started: true, stay: '베르넬을 두고 갈 수는 없어', paused: true, rubbed: 5, shut: true, gate: [true, 7],
+    fire: true, ores: [3, 2, 1, 0], forged: ['done', true],
+  });
+});
+
+test('7장 메인 3: 석상을 석판 그림대로 돌리면 문지기가 깨어나고, 물리치면 돌문이 열리며 7장이 끝난다', { timeout: 120000 }, async () => {
+  await load('north-ruins-outer&companion=none');
+  const result = await evaluate(`(async () => {${CHAPTER_SIX_SETUP}
+    const out = {}, quest = () => s.quests['inner-sound'];
+    await open('north-ruins-outer', before('inner-sound', 1), { x: 1716, y: 720 });
+    s.player.invulnerableUntil = Infinity;
+    const turn = (statue, gaze) => {
+      s.openDialogue(s.interactables.find(i => i.id === 'story-door-statue-' + statue));
+      out.title ??= [s.storyChoice.title.text, s.storyChoice.picks.map(p => p.label).join()];
+      s.storyChoice.choose(gaze); flush(); step();
+    };
+    turn(0, 0); turn(1, 0); turn(2, 0); out.wrong = quest().step;
+    turn(0, 2); out.half = quest().step; turn(2, 1); step(2);
+    out.right = quest().step; step(60);
+    const guards = () => s.enemies.filter(e => e.character.alive && s.storyFoes.isStory(e));
+    out.guards = [guards().map(e => e.kind).sort().join(), guards().every(e => !e.dormant)];
+    for (const e of guards()) s.resolveEnemyHit(e, e.character.hurt(1e6), 1, 0, 0);
+    step(3); out.cleared = quest().step;
+    inspect('story-open-door'); inspect('story-beyond-door'); step(2);
+    s.openDialogue(person('vernel').spot); flush(); step(2);
+    out.done = quest().status;
+    // 수첩: 이미 이긴 마물은 채워져 있고, 창이 열려 있는 동안 게임은 멈춘다.
+    s.openPause(); step();
+    out.button = s.pauseMenu.notebookButton.visible;
+    s.pauseMenu.openNotebook(); const now = s.now; step(10);
+    out.frozen = s.menuOpen() && s.now === now;
+    const book = s.ui.notebook;
+    out.first = [book.region.text, book.name.text, book.note.visible];
+    book.turn(4); out.last = [book.region.text, book.pageLabel.text];
+    book.close(); out.closed = !s.menuOpen();
+    clear(); __saves.removeItem('untitled-rpg.notebook');
+    return out;
+  })()`, 110000);
+  assert.deepEqual(result, {
+    title: ['등불을 든 석상', '우물 쪽,산길 쪽,돌문 쪽'], wrong: 1, half: 1, right: 2, guards: ['moss-statue,moss-statue,ward-beetle', true], cleared: 3,
+    done: 'done', button: true, frozen: true, first: ['로웬 둘레', '슬라임', true], last: ['북쪽 유적', '5 / 5'], closed: true,
   });
 });
 

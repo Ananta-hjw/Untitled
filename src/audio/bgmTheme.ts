@@ -20,7 +20,7 @@ const WHITE_SPRING_MAPS: ReadonlySet<MapId> = new Set<MapId>([
 ]);
 
 const DANGER_MAPS: ReadonlySet<MapId> = new Set<MapId>([
-  'reed-swamp', 'mist-island', 'abandoned-foundry',
+  'reed-swamp', 'mist-island', 'abandoned-foundry', 'north-ruins-outer',
 ]);
 
 export function bgmThemeFor(mapId: MapId, ctx: BgmContext = {}): BgmTheme {

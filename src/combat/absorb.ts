@@ -80,6 +80,7 @@ export function absorbElementOf(kind: MonsterKind | undefined): AbsorbElement {
     case 'frost-wolf':
     case 'frost-mane':
     case 'snow-mole':
+    case 'frost-bat':
     case 'hagel':
       return 'frost';
     case 'corrosion-tracker':

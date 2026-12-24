@@ -91,6 +91,7 @@ import type { FestivalGameTools } from './game/cutscenes/FestivalGames';
 import { festivalEveStep } from '../story/festivalGames';
 import { RAID_MORNING, Transitions, type MorningCaption, type TransitionHost } from './game/cutscenes/Transitions';
 import { InteractionSystem, type InteractionHost } from './game/systems/InteractionSystem';
+import { MonsterNotebook, type NotebookHost } from './game/systems/MonsterNotebook';
 import { TalkFlow, type TalkHost } from './game/TalkFlow';
 import { titleResume } from './game/startMap';
 import { MAPS, START_MAP, findExit, isMapId, isTownMap, mapObstacles, type GameMap, type MapExit, type MapId, type Point } from '../world/maps';
@@ -459,6 +460,7 @@ export class GameScene extends Phaser.Scene {
   private visited = new Set<RegionId>();
   /** 지름길·사다리·창고 뒷문과 그 열림 기록 (scenes/game/systems/WorldGates.ts). init에서 새로 만든다. */
   private gates!: WorldGates;
+  private monsterNotebook!: MonsterNotebook;
   private economyUi!: EconomyUi;
   /** 버튼·조이스틱·키·HUD·일시정지 메뉴와 설정·미니맵·퀘스트 표시·월드맵·출구 안내 (scenes/game/GameUi.ts). init에서 새로 만든다. */
   private ui!: GameUi;
@@ -565,8 +567,9 @@ export class GameScene extends Phaser.Scene {
     this.afterglow = new AfterglowSystem(this, this.storage);
     this.questDirector = new QuestDirector(this.storage);
     this.resonance = new ResonanceSystem(this.storage, this.carriedResonance, this.resonancePower());
-    this.storyFoes = new StoryFoes((key, x, y, level) => {
+    this.storyFoes = new StoryFoes((key, x, y, level, awake) => {
       const enemy = new Enemy(this, key, x, y, level);
+      if (awake) enemy.wake(this.now);
       this.enemies.push(enemy);
       return enemy;
     });
@@ -586,6 +589,7 @@ export class GameScene extends Phaser.Scene {
     this.claimStepFlaskCharges();
     this.claimBramCrest();
     this.gates = new WorldGates(this.storage, this.registry);
+    this.monsterNotebook = new MonsterNotebook(this.notebookHost());
     this.economyUi = new EconomyUi(this.economy, this.economyUiHost());
     this.ui = new GameUi(this.gameUiHost());
     this.combatGuide = new CombatGuide(this.combatGuideHost());
@@ -1088,6 +1092,7 @@ export class GameScene extends Phaser.Scene {
     this.cutscenes.updateFestivalRaiders(time, gameStep);
     this.updateRespawns(time);
     this.updateBoss(time, dt);
+    this.monsterNotebook.update(time, this.player, this.enemies);
     this.updateAfterglow(time);
     this.hero.blade.updateLunge(time);
     this.updateInteraction();
@@ -1143,7 +1148,7 @@ export class GameScene extends Phaser.Scene {
         ? { slot: flankSlot++, allyAttacking: activeMobAttackers > 0 && !enemy.midAttack }
         : undefined;
       enemy.update(time, dt, this.player, this.walkArea, this.nav, this.onEnemyStrike, this.onBossHazard,
-        defender ? { x: defender.x, y: defender.y, alive: defender.canFight } : undefined, this.onEnemyGlint, pack);
+        defender ? { x: defender.x, y: defender.y, alive: defender.canFight } : this.encounters.quarry(enemy), this.onEnemyGlint, pack);
       if (enemy.takeSwingCue() && enemy.character.alive) this.cues.swing(enemy);
       const impactCue = enemy.takeBossImpactCue();
       if (impactCue && enemy.character.alive) this.cues.bossImpact(enemy, impactCue);
@@ -1996,6 +2001,7 @@ export class GameScene extends Phaser.Scene {
       },
       healAtClinic: () => this.healAtClinic(),
       inspect: (target, spot, lines) => this.openInspection(target, spot, lines),
+      stageChoice: id => this.stages.choice(id),
       prepareTalk: target => this.prepareTalk(target),
       dialoguePoses: talk => this.stages.dialoguePoses(talk),
       dialogueCue: talk => this.stages.dialogueCue(talk),
@@ -2287,6 +2293,7 @@ export class GameScene extends Phaser.Scene {
         list: () => this.transitions.replayableChapters(),
         play: n => this.transitions.replayChapter(n as ChapterNumber),
       },
+      notebook: { owned: () => this.monsterNotebook.owned, open: () => this.openNotebook() },
       practice: {
         bosses: BOSS_PRACTICES.map(p => ({ id: p.id, label: `${p.chapter} · ${p.name}` })),
         active: () => this.bossPractice.active?.name ?? this.mindTraining.active?.title,
@@ -2549,6 +2556,7 @@ export class GameScene extends Phaser.Scene {
       if (input.quest) journal.close();
       else if (input.escape) journal.back();
     }, journal => journal.back()),
+    overlay(() => this.ui.notebook, (notebook, input) => { if (input.escape) notebook.close(); }, notebook => notebook.close()),
   ]);
 
   private updateGuide(guide: GuideCard | RangeGuide, input: OverlayInput): void {
@@ -3038,6 +3046,7 @@ export class GameScene extends Phaser.Scene {
       const recoveringStaff = this.mapId === 'river-road' && enemy.kind === 'water-magpie' && whiteFlowerStep(this.quests) === 3;
       const staff = recoveringStaff && c.sprite instanceof MonsterSprite ? c.sprite.takePilgrimStaff() : undefined;
       enemy.kill();
+      this.monsterNotebook.killed(enemy);
       if (staff) this.animatePilgrimStaffPickup(staff, c.x, c.y);
       const lastKill = wasBoss || this.enemies.every(e => !e.character.alive || e.kind === 'mist-weaver');
       this.impacts.splatter(c.x, c.y, enemy.color, this.now);
@@ -3470,6 +3479,7 @@ export class GameScene extends Phaser.Scene {
   /** 머리 위 표시와 퀘스트 목록을 지금 상태로 맞춘다. */
   private refreshQuests(deferShade = false): void {
     this.encounters.questsChanged();
+    this.monsterNotebook.sync();
     // 공명은 마친 단계의 rewardResonance로 자란다(브람과의 첫 결투). 카드는 장면이 조용해지면 updateResonanceGrowth가 띄운다.
     this.resonance.setPower(this.resonancePower());
     if (this.player) {
@@ -3964,6 +3974,21 @@ export class GameScene extends Phaser.Scene {
     this.exitHint?.update(this.player, true, false);
     this.setQuickButtonsVisible(false);
     this.questJournal.show(this.quests);
+  }
+
+  /** 마물 수첩을 편다 (일시정지 메뉴에서) */
+  private openNotebook(): void {
+    this.ui.notebook?.open(this.monsterNotebook.pages, this.quests);
+  }
+
+  private notebookHost(): NotebookHost {
+    const scene = this;
+    return {
+      storage: this.storage,
+      get quests() { return scene.quests; },
+      say: text => this.hud.showCallout(text),
+      reward: (gold, items) => this.economyUi.giveRewards(gold, items),
+    };
   }
 
   private loadVisited(): Set<RegionId> {

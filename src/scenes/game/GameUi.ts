@@ -15,7 +15,8 @@ import { ExitHint } from '../../ui/ExitHint';
 import { Hud } from '../../ui/Hud';
 import { ITEM_ICON_TEXTURE } from '../../ui/itemIcons';
 import { Minimap } from '../../ui/Minimap';
-import { PauseMenu, type ChapterMenuOptions, type DebugWeaponRankOptions, type PracticeMenuOptions } from '../../ui/PauseMenu';
+import { NotebookPanel } from '../../ui/NotebookPanel';
+import { PauseMenu, type ChapterMenuOptions, type DebugWeaponRankOptions, type NotebookMenuOptions, type PracticeMenuOptions } from '../../ui/PauseMenu';
 import { QuestJournal } from '../../ui/QuestJournal';
 import { QuestTracker } from '../../ui/QuestTracker';
 import { loadSettings, saveSettings, sizeScale, type Settings } from '../../ui/settingsData';
@@ -62,6 +63,7 @@ export interface GameUiHost {
   /** 무기 승급(디버그): 조작 설정에서 0~5단계 즉시 전환 */
   readonly debugWeaponRank?: DebugWeaponRankOptions;
   readonly chapters?: ChapterMenuOptions;
+  readonly notebook?: NotebookMenuOptions;
 }
 
 export class GameUi {
@@ -80,6 +82,7 @@ export class GameUi {
   minimap?: Minimap;
   questTracker?: QuestTracker;
   questJournal?: QuestJournal;
+  notebook?: NotebookPanel;
   worldMap?: WorldMap;
   exitHint?: ExitHint;
   attackKeys: Key[] = [];
@@ -219,6 +222,7 @@ export class GameUi {
       practice: host.practice,
       debugWeaponRank: host.debugWeaponRank,
       chapters: host.chapters,
+      notebook: host.notebook,
     });
     const keyboard = scene.input.keyboard;
     this.pauseKeys = keyboard ? [keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC)] : [];
@@ -233,6 +237,7 @@ export class GameUi {
     this.minimap = new Minimap(scene, host.map);
     this.questTracker = new QuestTracker(scene, () => host.openQuestJournal());
     this.questJournal = new QuestJournal(scene, () => host.resume());
+    this.notebook = new NotebookPanel(scene, () => host.resume());
     this.questKeys = keyboard ? [keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.O)] : [];
   }
 
@@ -310,6 +315,7 @@ export class GameUi {
     if (this.minimap) this.questTracker?.layout(width - 20, this.minimap.bottom + 4);
     this.worldMap?.layout(width);
     this.questJournal?.layout(width);
+    this.notebook?.layout(width);
     this.exitHint?.layout(width);
     this.pauseMenu.layout(width);
   }

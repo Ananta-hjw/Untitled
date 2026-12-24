@@ -23,6 +23,13 @@ export interface PauseMenuOptions {
   debugWeaponRank?: DebugWeaponRankOptions;
   /** 지난 장 다시 보기: 있으면 일시정지 첫 화면에 「지난 장」을 보인다 (story/chapterCards.ts) */
   chapters?: ChapterMenuOptions;
+  /** 마물 수첩: 받은 뒤부터 일시정지 첫 화면에 「마물 수첩」을 보인다 (story/monsterNotebook.ts) */
+  notebook?: NotebookMenuOptions;
+}
+
+export interface NotebookMenuOptions {
+  owned: () => boolean;
+  open: () => void;
 }
 
 export interface DebugWeaponRankOptions {
@@ -87,6 +94,7 @@ export class PauseMenu {
   private readonly practiceNote: Phaser.GameObjects.Text;
   private readonly practiceChoices: Array<{ id: string; button: Phaser.GameObjects.Text }> = [];
   private readonly chaptersButton: Phaser.GameObjects.Text;
+  private readonly notebookButton: Phaser.GameObjects.Text;
   private readonly chapterNote: Phaser.GameObjects.Text;
   private readonly chapterChoices: Array<{ n: number; button: Phaser.GameObjects.Text }> = [];
   private readonly preview: Phaser.GameObjects.Graphics;
@@ -126,6 +134,7 @@ export class PauseMenu {
       this.practiceChoices.push({ id: boss.id, button: button(boss.label, () => this.startPractice(boss.id), 18) });
     }
     this.chaptersButton = button('지난 장', () => this.show('chapters'));
+    this.notebookButton = button('마물 수첩', () => this.openNotebook());
     this.chapterNote = menuText(scene, DEPTH + 2, '', 17, MENU_COLOR.muted).setOrigin(0, .5).setLineSpacing(6);
     for (let i = 0; i < CHAPTER_SLOTS; i++) {
       const choice = { n: 0, button: button('', () => this.playChapter(choice.n), 19) };
@@ -205,6 +214,11 @@ export class PauseMenu {
     if (!this.options.onCharacter(tab)) this.show('main');
   }
 
+  private openNotebook(): void {
+    this.show('closed');
+    this.options.notebook?.open();
+  }
+
   private startPractice(id: string): void {
     if (this.view !== 'practice') return;
     this.show('closed');
@@ -240,6 +254,7 @@ export class PauseMenu {
     });
     this.chapterNote.setVisible(chapters);
     this.chaptersButton.setVisible(main && !!this.options.chapters);
+    this.notebookButton.setVisible(main && !!this.options.notebook?.owned());
     const practicing = !!this.options.practice?.active();
     this.shade.setVisible(open);
     this.panel.setVisible(open);
@@ -273,7 +288,7 @@ export class PauseMenu {
     const hasStress = !!(this.options.stressLabel && this.options.onStress);
     const hasPracticeEnd = !!this.options.practice?.active();
     const hasFooter = hasStress || this.options.canExit || hasPracticeEnd;
-    const w = Math.min(width - 48, settings || practice || chapters ? 868 : exit ? 530 : 702);
+    const w = Math.min(width - 48, settings || practice || chapters ? 868 : exit ? 530 : this.options.notebook?.owned() ? 790 : 702);
     const h = settings ? 636 : practice || chapters ? 610 : exit ? 203 : hasFooter ? 344 : 272;
     const x = cx - w / 2, y = (VIEW_HEIGHT - h) / 2, right = x + w;
     const g = this.panel;
@@ -297,9 +312,12 @@ export class PauseMenu {
     }
     if (!settings) {
       placeMenuButton(g, this.resumeButton, cx, y + 136, w - 60, 62, 'primary');
-      const row = this.options.chapters
-        ? [this.characterButton, this.bagButton, this.chaptersButton, this.settingsButton]
-        : [this.characterButton, this.bagButton, this.settingsButton];
+      const row = [
+        this.characterButton, this.bagButton,
+        ...(this.options.notebook?.owned() ? [this.notebookButton] : []),
+        ...(this.options.chapters ? [this.chaptersButton] : []),
+        this.settingsButton,
+      ];
       const buttonWidth = (w - 60 - 12 * (row.length - 1)) / row.length;
       row.forEach((button, index) => {
         placeMenuButton(g, button, x + 30 + buttonWidth / 2 + index * (buttonWidth + 12), y + 215, buttonWidth, 62);

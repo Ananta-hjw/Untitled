@@ -16,7 +16,6 @@ test('실내는 각 건물이 있는 마을의 지역으로 기록된다', () =>
     else assert.equal(REGIONS.find((r) => r.id === region).mapId, id);
   }
   assert.equal(new Set(REGIONS.map((r) => `${r.gx},${r.gy}`)).size, REGIONS.length, '칸이 겹치지 않는다');
-  assert.ok(REGIONS.some((r) => !r.mapId), '아직 갈 수 없는 곳이 있다');
 });
 
 test('지도의 길은 실제 맵의 출구와 같다 (아직 갈 수 없는 곳은 빼고)', () => {
@@ -35,10 +34,10 @@ test('지도의 길은 실제 맵의 출구와 같다 (아직 갈 수 없는 곳
   }
 });
 
-test('가 본 지역은 저장했다가 불러오고, 모르는 값이나 갈 수 없는 곳은 버린다', () => {
+test('가 본 지역은 저장했다가 불러오고, 모르는 값은 버린다', () => {
   const visited = new Set(['village', 'east-stream']);
   assert.deepEqual([...parseVisited(serializeVisited(visited))].sort(), ['east-stream', 'village']);
   assert.deepEqual([...parseVisited(null)], []);
   assert.deepEqual([...parseVisited('{oops')], []);
-  assert.deepEqual([...parseVisited(JSON.stringify(['village', 'moon', 'north-ruins', 3]))], ['village']);
+  assert.deepEqual([...parseVisited(JSON.stringify(['village', 'moon', 'north-ruins', 3]))], ['village', 'north-ruins']);
 });

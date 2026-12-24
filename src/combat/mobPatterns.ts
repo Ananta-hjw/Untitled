@@ -1,3 +1,4 @@
+import type { HazardKind } from './Enemy';
 import type { MonsterKind } from './monsterTypes.ts';
 
 /**
@@ -49,8 +50,28 @@ export const SNAIL_SHELL = {
   counterDamageScale: 1.15,
 } as const;
 
+/** 떠올라 쫓다가 바닥 원을 예고하고 내리꽂히는 공격: 바닥 공격이라 회피나 범위 밖으로만 피한다 */
+export interface AirDrop {
+  readonly triggerRange: number;
+  readonly riseMs: number;
+  readonly trackSpeed: number;
+  readonly hoverHeight: number;
+  readonly telegraphMs: number;
+  readonly slamMs: number;
+  /** 내려앉은 뒤의 빈틈 */
+  readonly recoverMs: number;
+  readonly cooldownMs: number;
+  readonly rx: number;
+  readonly ry: number;
+  readonly damageScale: number;
+  readonly push: number;
+  /** 터질 때 알리는 바닥 공격 (scenes/game/hero/GroundHazards.ts) */
+  readonly hazard: HazardKind;
+}
+
 /** 떠돌이 추 (3장): 공중 부양 추적 → 바닥 원 예고 → 수직 낙하 → 3.2초 중력장(둔화) */
 export const DRIFTING_WEIGHT = {
+  hazard: 'weight-slam',
   triggerRange: 340,
   riseMs: 420,
   trackSpeed: 155,
@@ -65,6 +86,29 @@ export const DRIFTING_WEIGHT = {
   push: 1.35,
   gravity: { rx: 118, ry: 64, lifeMs: 3200, speedScale: 0.58, max: 6 },
 } as const;
+
+/** 서리 박쥐 (7장): 높이 떠올라 빠르게 쫓다가 짧은 예고 뒤 내리꽂힌다. 내려앉은 직후가 빈틈이다. */
+export const FROST_BAT = {
+  hazard: 'bat-dive',
+  triggerRange: 380, riseMs: 360, trackSpeed: 235, hoverHeight: 150, telegraphMs: 460, slamMs: 120, recoverMs: 1250, cooldownMs: 2600,
+  rx: 82, ry: 46, damageScale: 1.1, push: 0.9,
+} as const satisfies AirDrop;
+
+/** 내리꽂히는 공격만 하는 몬스터의 수치. 그런 몬스터가 아니면 undefined */
+export function airDropOf(kind: MonsterKind | undefined): AirDrop | undefined {
+  return kind === 'drifting-weight' ? DRIFTING_WEIGHT : kind === 'frost-bat' ? FROST_BAT : undefined;
+}
+
+/**
+ * 이끼 낀 석상 병사 (7장): 주인공이 wakeRadius(바닥 거리) 안에 들어오거나 얻어맞기 전에는 돌처럼 서 있고,
+ * 깨어나면 wakeMs 동안 몸을 떨며 이끼를 턴 뒤 쫓는다. 창이 길어 attackRange에서부터 찌른다.
+ */
+export const MOSS_STATUE = { wakeRadius: 215, wakeMs: 760, attackRange: 175, attackDepth: 80 } as const;
+
+/** 다가온 주인공에게 깨어날지 */
+export function statueWakes(dx: number, dy: number): boolean {
+  return Math.hypot(dx, dy) <= MOSS_STATUE.wakeRadius;
+}
 
 /** 서리 늑대 (4장): 중거리 도약 덮치기 + 연타 끝 짧은 뒤걸음 + 무리 측면 포위 */
 export const FROST_WOLF = {
@@ -96,6 +140,7 @@ const MID_LATE_MOBS = new Set<MonsterKind>([
   'shoal-toad', 'shoal-glider', 'water-magpie', 'spring-snail', 'drifting-weight',
   'ashen-hound', 'pondweed-creeper', 'channel-keeper',
   'frost-wolf', 'rock-shell', 'snow-mole',
+  'moss-statue', 'frost-bat', 'ward-beetle',
 ]);
 
 /** 3·4장 일반 몬스터인지 (측면 포위·경량 궤적 대상) */
@@ -116,9 +161,12 @@ export function mobStrikeTheme(kind: MonsterKind | undefined): MobStrikeTheme | 
       return 'water';
     case 'drifting-weight':
     case 'rock-shell':
+    case 'moss-statue':
+    case 'ward-beetle':
       return 'gravity';
     case 'frost-wolf':
     case 'snow-mole':
+    case 'frost-bat':
       return 'frost';
     case 'ashen-hound':
       return 'corrosion';
@@ -137,9 +185,9 @@ export function wantsWolfPounce(distance: number, now: number, readyAt: number):
   return now >= readyAt && distance >= FROST_WOLF.pounce.minRange && distance <= FROST_WOLF.pounce.maxRange;
 }
 
-/** 떠돌이 추가 공중 중력 낙하를 시작할지 */
-export function wantsWeightDrop(distance: number, now: number, readyAt: number): boolean {
-  return now >= readyAt && distance <= DRIFTING_WEIGHT.triggerRange;
+/** 떠올라 내리꽂히기를 시작할지 */
+export function wantsAirDrop(drop: AirDrop, distance: number, now: number, readyAt: number): boolean {
+  return now >= readyAt && distance <= drop.triggerRange;
 }
 
 /** (x, y)가 타원(cx, cy, rx, ry) 안인지 */

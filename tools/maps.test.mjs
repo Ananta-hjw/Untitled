@@ -166,9 +166,9 @@ test('모든 출구는 되돌아오는 출구가 있고, 그 출구로 돌아오
   }
 });
 
-test('마을 광장에서 세 사냥터와 마을 북쪽으로, 사냥터에서 마을로 갈 수 있다', () => {
+test('마을 광장에서 세 사냥터와 마을 북쪽으로, 북쪽에서 유적으로, 사냥터에서 마을로 갈 수 있다', () => {
   assert.deepEqual(MAPS.village.exits.map((e) => e.to).sort(), ['east-stream', 'south-field', 'village-north', 'west-forest']);
-  assert.deepEqual(MAPS['village-north'].exits.map((e) => e.to), ['village']);
+  assert.deepEqual(MAPS['village-north'].exits.map((e) => e.to), ['village', 'north-ruins-outer']);
   for (const map of maps) {
     const points = reachable(map, map.spawn);
     for (const exit of map.exits) {

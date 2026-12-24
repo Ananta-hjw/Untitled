@@ -62,7 +62,8 @@
    ],
    "doors": [],
    "exits": {
-    "village@1430,1950": null
+    "village@1430,1950": null,
+    "north-ruins-outer@3020,0": "북쪽 문에 빗장이 걸려 있어"
    },
    "restart": {
     "map": "village-north",
@@ -199,6 +200,37 @@
    },
    "stages": [
     "passScenery"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "north-ruins-outer": {
+   "map": "north-ruins-outer",
+   "npcs": [],
+   "enemies": [
+    "frost-bat",
+    "frost-bat",
+    "frost-bat",
+    "moss-statue",
+    "moss-statue",
+    "ward-beetle"
+   ],
+   "spots": [
+    "ruins-cracked-wall",
+    "ruins-faint-wall"
+   ],
+   "doors": [],
+   "exits": {
+    "village-north@1566,2180": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "north-ruins"
    ],
    "companion": null,
    "shade": false,
@@ -1493,7 +1525,8 @@
    ],
    "doors": [],
    "exits": {
-    "village@1430,1950": null
+    "village@1430,1950": null,
+    "north-ruins-outer@3020,0": "북쪽 문에 빗장이 걸려 있어"
    },
    "restart": {
     "map": "village-north",
@@ -1630,6 +1663,37 @@
    },
    "stages": [
     "passScenery"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "north-ruins-outer": {
+   "map": "north-ruins-outer",
+   "npcs": [],
+   "enemies": [
+    "frost-bat",
+    "frost-bat",
+    "frost-bat",
+    "moss-statue",
+    "moss-statue",
+    "ward-beetle"
+   ],
+   "spots": [
+    "ruins-cracked-wall",
+    "ruins-faint-wall"
+   ],
+   "doors": [],
+   "exits": {
+    "village-north@1566,2180": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "north-ruins"
    ],
    "companion": null,
    "shade": false,
@@ -2928,7 +2992,8 @@
     "door-linea[sub-new]"
    ],
    "exits": {
-    "village@1430,1950": null
+    "village@1430,1950": null,
+    "north-ruins-outer@3020,0": "북쪽 문에 빗장이 걸려 있어"
    },
    "restart": {
     "map": "village-north",
@@ -3065,6 +3130,37 @@
    },
    "stages": [
     "passScenery"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "north-ruins-outer": {
+   "map": "north-ruins-outer",
+   "npcs": [],
+   "enemies": [
+    "frost-bat",
+    "frost-bat",
+    "frost-bat",
+    "moss-statue",
+    "moss-statue",
+    "ward-beetle"
+   ],
+   "spots": [
+    "ruins-cracked-wall",
+    "ruins-faint-wall"
+   ],
+   "doors": [],
+   "exits": {
+    "village-north@1566,2180": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "north-ruins"
    ],
    "companion": null,
    "shade": false,
@@ -4391,7 +4487,8 @@
     "door-linea[sub-new]"
    ],
    "exits": {
-    "village@1430,1950": null
+    "village@1430,1950": null,
+    "north-ruins-outer@3020,0": "북쪽 문에 빗장이 걸려 있어"
    },
    "restart": {
     "map": "village-north",
@@ -4528,6 +4625,37 @@
    },
    "stages": [
     "passScenery"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "north-ruins-outer": {
+   "map": "north-ruins-outer",
+   "npcs": [],
+   "enemies": [
+    "frost-bat",
+    "frost-bat",
+    "frost-bat",
+    "moss-statue",
+    "moss-statue",
+    "ward-beetle"
+   ],
+   "spots": [
+    "ruins-cracked-wall",
+    "ruins-faint-wall"
+   ],
+   "doors": [],
+   "exits": {
+    "village-north@1566,2180": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "north-ruins"
    ],
    "companion": null,
    "shade": false,
@@ -5855,7 +5983,8 @@
     "door-clinic[sub-new]"
    ],
    "exits": {
-    "village@1430,1950": null
+    "village@1430,1950": null,
+    "north-ruins-outer@3020,0": "북쪽 문에 빗장이 걸려 있어"
    },
    "restart": {
     "map": "village-north",
@@ -5891,7 +6020,8 @@
     "door-clinic[sub-new]"
    ],
    "exits": {
-    "village@1430,1950": null
+    "village@1430,1950": null,
+    "north-ruins-outer@3020,0": "북쪽 문에 빗장이 걸려 있어"
    },
    "restart": {
     "map": "village-north",
@@ -6054,7 +6184,8 @@
     "door-clinic[sub-new]"
    ],
    "exits": {
-    "village@1430,1950": null
+    "village@1430,1950": null,
+    "north-ruins-outer@3020,0": "북쪽 문에 빗장이 걸려 있어"
    },
    "restart": {
     "map": "village-north",
@@ -6134,7 +6265,8 @@
    ],
    "doors": [],
    "exits": {
-    "village@1430,1950": null
+    "village@1430,1950": null,
+    "north-ruins-outer@3020,0": "북쪽 문에 빗장이 걸려 있어"
    },
    "restart": {
     "map": "village-north",
@@ -6207,7 +6339,8 @@
     "door-clinic[progress]"
    ],
    "exits": {
-    "village@1430,1950": null
+    "village@1430,1950": null,
+    "north-ruins-outer@3020,0": "북쪽 문에 빗장이 걸려 있어"
    },
    "restart": {
     "map": "village-north",
@@ -6282,7 +6415,8 @@
     "door-clinic[target]"
    ],
    "exits": {
-    "village@1430,1950": null
+    "village@1430,1950": null,
+    "north-ruins-outer@3020,0": "북쪽 문에 빗장이 걸려 있어"
    },
    "restart": {
     "map": "village-north",
@@ -6664,7 +6798,8 @@
     "door-linea[target]"
    ],
    "exits": {
-    "village@1430,1950": null
+    "village@1430,1950": null,
+    "north-ruins-outer@3020,0": "북쪽 문에 빗장이 걸려 있어"
    },
    "restart": {
     "map": "village-north",
@@ -9917,7 +10052,8 @@
     "door-home[progress]"
    ],
    "exits": {
-    "village@1430,1950": null
+    "village@1430,1950": null,
+    "north-ruins-outer@3020,0": "북쪽 문에 빗장이 걸려 있어"
    },
    "restart": {
     "map": "village-north",
@@ -9993,7 +10129,8 @@
     "door-home[progress]"
    ],
    "exits": {
-    "village@1430,1950": null
+    "village@1430,1950": null,
+    "north-ruins-outer@3020,0": "북쪽 문에 빗장이 걸려 있어"
    },
    "restart": {
     "map": "village-north",
@@ -10134,7 +10271,8 @@
     "door-home[target]"
    ],
    "exits": {
-    "village@1430,1950": null
+    "village@1430,1950": null,
+    "north-ruins-outer@3020,0": "북쪽 문에 빗장이 걸려 있어"
    },
    "restart": {
     "map": "village-north",
@@ -10189,7 +10327,8 @@
     "door-linea[target]"
    ],
    "exits": {
-    "village@1430,1950": null
+    "village@1430,1950": null,
+    "north-ruins-outer@3020,0": "북쪽 문에 빗장이 걸려 있어"
    },
    "restart": {
     "map": "village-north",
@@ -10332,7 +10471,8 @@
     "door-linea[progress]"
    ],
    "exits": {
-    "village@1430,1950": null
+    "village@1430,1950": null,
+    "north-ruins-outer@3020,0": "북쪽 문에 빗장이 걸려 있어"
    },
    "restart": {
     "map": "village-north",
@@ -10387,7 +10527,8 @@
     "door-home[progress]"
    ],
    "exits": {
-    "village@1430,1950": null
+    "village@1430,1950": null,
+    "north-ruins-outer@3020,0": "북쪽 문에 빗장이 걸려 있어"
    },
    "restart": {
     "map": "village-north",
@@ -10486,7 +10627,8 @@
     "door-home[progress]"
    ],
    "exits": {
-    "village@1430,1950": null
+    "village@1430,1950": null,
+    "north-ruins-outer@3020,0": "북쪽 문에 빗장이 걸려 있어"
    },
    "restart": {
     "map": "village-north",
@@ -10583,7 +10725,8 @@
     "door-linea[target]"
    ],
    "exits": {
-    "village@1430,1950": null
+    "village@1430,1950": null,
+    "north-ruins-outer@3020,0": "북쪽 문에 빗장이 걸려 있어"
    },
    "restart": {
     "map": "village-north",
@@ -10659,7 +10802,8 @@
    ],
    "doors": [],
    "exits": {
-    "village@1430,1950": null
+    "village@1430,1950": null,
+    "north-ruins-outer@3020,0": "북쪽 문에 빗장이 걸려 있어"
    },
    "restart": {
     "map": "village-north",
@@ -10712,7 +10856,8 @@
    ],
    "doors": [],
    "exits": {
-    "village@1430,1950": null
+    "village@1430,1950": null,
+    "north-ruins-outer@3020,0": "북쪽 문에 빗장이 걸려 있어"
    },
    "restart": {
     "map": "village-north",
@@ -10849,7 +10994,8 @@
    ],
    "doors": [],
    "exits": {
-    "village@1430,1950": null
+    "village@1430,1950": null,
+    "north-ruins-outer@3020,0": "북쪽 문에 빗장이 걸려 있어"
    },
    "restart": {
     "map": "village-north",
@@ -10924,7 +11070,8 @@
    ],
    "doors": [],
    "exits": {
-    "village@1430,1950": null
+    "village@1430,1950": null,
+    "north-ruins-outer@3020,0": "북쪽 문에 빗장이 걸려 있어"
    },
    "restart": {
     "map": "village-north",
@@ -10959,7 +11106,8 @@
    ],
    "doors": [],
    "exits": {
-    "village@1430,1950": "짐승이 내려오는 동안에는 북쪽 길을 비울 수 없어"
+    "village@1430,1950": "짐승이 내려오는 동안에는 북쪽 길을 비울 수 없어",
+    "north-ruins-outer@3020,0": "짐승이 내려오는 동안에는 북쪽 길을 비울 수 없어"
    },
    "restart": {
     "map": "village-north",
@@ -11032,7 +11180,8 @@
    ],
    "doors": [],
    "exits": {
-    "village@1430,1950": "짐승이 내려오는 동안에는 북쪽 길을 비울 수 없어"
+    "village@1430,1950": "짐승이 내려오는 동안에는 북쪽 길을 비울 수 없어",
+    "north-ruins-outer@3020,0": "짐승이 내려오는 동안에는 북쪽 길을 비울 수 없어"
    },
    "restart": {
     "map": "village-north",
@@ -11106,7 +11255,8 @@
    ],
    "doors": [],
    "exits": {
-    "village@1430,1950": null
+    "village@1430,1950": null,
+    "north-ruins-outer@3020,0": "북쪽 문에 빗장이 걸려 있어"
    },
    "restart": {
     "map": "village-north",
@@ -11133,8 +11283,7 @@
     "guard-west-south",
     "rick",
     "ruan[sub-new]",
-    "teon",
-    "vernel"
+    "teon"
    ],
    "enemies": [],
    "spots": [
@@ -11168,7 +11317,8 @@
    "npcs": [
     "guard-homes-east",
     "guard-homes-west",
-    "herman"
+    "herman",
+    "vernel[progress]"
    ],
    "enemies": [],
    "spots": [
@@ -11178,9 +11328,12 @@
     "door-linea",
     "rowen-first-well"
    ],
-   "doors": [],
+   "doors": [
+    "door-linea[target]"
+   ],
    "exits": {
-    "village@1430,1950": null
+    "village@1430,1950": null,
+    "north-ruins-outer@3020,0": "베르넬한테 먼저 들르자"
    },
    "restart": {
     "map": "village-north",
@@ -11217,7 +11370,7 @@
   "in-linea": {
    "map": "in-linea",
    "npcs": [
-    "linea"
+    "linea[target]"
    ],
    "enemies": [],
    "spots": [
@@ -11250,8 +11403,387 @@
     "guard-west-south",
     "rick",
     "ruan[progress]",
-    "teon",
+    "teon"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-hall",
+    "door-inn",
+    "door-smithy",
+    "door-store",
+    "village-sign"
+   ],
+   "doors": [
+    "door-smithy[sub-new]"
+   ],
+   "exits": {
+    "village-north@1430,0": null,
+    "south-field@1474,2080": null,
+    "west-forest@0,1222": null,
+    "east-stream@3286,1248": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "북쪽 유적 문 앞": {
+  "village-north": {
+   "map": "village-north",
+   "npcs": [
+    "guard-homes-east",
+    "guard-homes-west",
+    "herman",
+    "vernel[target]"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-chief",
+    "door-clinic",
+    "door-home",
+    "door-linea",
+    "rowen-first-well"
+   ],
+   "doors": [],
+   "exits": {
+    "village@1430,1950": null,
+    "north-ruins-outer@3020,0": "베르넬한테 먼저 들르자"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-linea": {
+   "map": "in-linea",
+   "npcs": [
+    "linea"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-linea"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "북쪽 유적 서리 박쥐": {
+  "north-ruins-outer": {
+   "map": "north-ruins-outer",
+   "npcs": [
+    "vernel[progress]"
+   ],
+   "enemies": [
+    "frost-bat",
+    "frost-bat",
+    "frost-bat",
+    "frost-bat",
+    "frost-bat",
+    "frost-bat",
+    "frost-bat",
+    "moss-statue",
+    "moss-statue",
+    "ward-beetle"
+   ],
+   "spots": [
+    "ruins-cracked-wall",
+    "ruins-faint-wall"
+   ],
+   "doors": [],
+   "exits": {
+    "village-north@1566,2180": null
+   },
+   "restart": {
+    "map": "north-ruins-outer",
+    "x": 1716,
+    "y": 2070
+   },
+   "stages": [
+    "north-ruins"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "village-north": {
+   "map": "village-north",
+   "npcs": [
+    "guard-homes-east",
+    "guard-homes-west",
+    "herman"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-chief",
+    "door-clinic",
+    "door-home",
+    "door-linea",
+    "rowen-first-well"
+   ],
+   "doors": [],
+   "exits": {
+    "village@1430,1950": null,
+    "north-ruins-outer@3020,0": null
+   },
+   "restart": {
+    "map": "north-ruins-outer",
+    "x": 1716,
+    "y": 2070
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "북쪽 유적 깨어난 석상": {
+  "north-ruins-outer": {
+   "map": "north-ruins-outer",
+   "npcs": [
+    "vernel[progress]"
+   ],
+   "enemies": [
+    "frost-bat",
+    "frost-bat",
+    "frost-bat",
+    "moss-statue",
+    "moss-statue",
+    "moss-statue",
+    "moss-statue",
+    "ward-beetle"
+   ],
+   "spots": [
+    "ruins-cracked-wall",
+    "ruins-faint-wall"
+   ],
+   "doors": [],
+   "exits": {
+    "village-north@1566,2180": null
+   },
+   "restart": {
+    "map": "north-ruins-outer",
+    "x": 1716,
+    "y": 2070
+   },
+   "stages": [
+    "north-ruins"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "북쪽 유적 막힌 길": {
+  "north-ruins-outer": {
+   "map": "north-ruins-outer",
+   "npcs": [
+    "vernel[progress]"
+   ],
+   "enemies": [
+    "frost-bat",
+    "frost-bat",
+    "frost-bat",
+    "moss-statue",
+    "moss-statue",
+    "ward-beetle",
+    "ward-beetle"
+   ],
+   "spots": [
+    "ruins-cracked-wall",
+    "ruins-faint-wall"
+   ],
+   "doors": [],
+   "exits": {
+    "village-north@1566,2180": null
+   },
+   "restart": {
+    "map": "north-ruins-outer",
+    "x": 1716,
+    "y": 2070
+   },
+   "stages": [
+    "north-ruins"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "북쪽 유적 도르래": {
+  "north-ruins-outer": {
+   "map": "north-ruins-outer",
+   "npcs": [
+    "vernel[progress]"
+   ],
+   "enemies": [
+    "frost-bat",
+    "frost-bat",
+    "frost-bat",
+    "moss-statue",
+    "moss-statue",
+    "ward-beetle"
+   ],
+   "spots": [
+    "ruins-cracked-wall",
+    "ruins-faint-wall",
+    "story-ruins-pulley"
+   ],
+   "doors": [],
+   "exits": {
+    "village-north@1566,2180": null
+   },
+   "restart": {
+    "map": "north-ruins-outer",
+    "x": 2450,
+    "y": 1190
+   },
+   "stages": [
+    "north-ruins"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "북쪽 유적 돌문의 석상": {
+  "north-ruins-outer": {
+   "map": "north-ruins-outer",
+   "npcs": [
+    "vernel[progress]"
+   ],
+   "enemies": [
+    "frost-bat",
+    "frost-bat",
+    "frost-bat",
+    "moss-statue",
+    "moss-statue",
+    "ward-beetle"
+   ],
+   "spots": [
+    "rest-ruins",
+    "ruins-cracked-wall",
+    "ruins-faint-wall",
+    "story-ancient-ore-2",
+    "story-door-statue-0",
+    "story-door-statue-1",
+    "story-door-statue-2"
+   ],
+   "doors": [],
+   "exits": {
+    "village-north@1566,2180": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "north-ruins"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "북쪽 유적 끝": {
+  "north-ruins-outer": {
+   "map": "north-ruins-outer",
+   "npcs": [
     "vernel"
+   ],
+   "enemies": [
+    "frost-bat",
+    "frost-bat",
+    "frost-bat",
+    "moss-statue",
+    "moss-statue",
+    "ward-beetle"
+   ],
+   "spots": [
+    "rest-ruins",
+    "ruins-cracked-wall",
+    "ruins-faint-wall"
+   ],
+   "doors": [],
+   "exits": {
+    "village-north@1566,2180": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "north-ruins"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "village-north": {
+   "map": "village-north",
+   "npcs": [
+    "guard-homes-east",
+    "guard-homes-west",
+    "herman"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-chief",
+    "door-clinic",
+    "door-home",
+    "door-linea",
+    "rowen-first-well"
+   ],
+   "doors": [],
+   "exits": {
+    "village@1430,1950": null,
+    "north-ruins-outer@3020,0": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "village": {
+   "map": "village",
+   "npcs": [
+    "guard-east-north",
+    "guard-east-south",
+    "guard-plaza-east",
+    "guard-plaza-west",
+    "guard-south-east",
+    "guard-south-west",
+    "guard-west-north",
+    "guard-west-south",
+    "rick",
+    "ruan[sub-new]",
+    "teon"
    ],
    "enemies": [],
    "spots": [

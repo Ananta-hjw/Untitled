@@ -43,7 +43,7 @@ test('「불 켜진 밤」을 처음부터 끝까지 진행하면 6장이 끝난
     }
   }
   assert.equal(end.completed?.id, 'lit-night');
-  assert.equal(end.next, undefined, '7장은 아직 없다');
+  assert.equal(end.next?.id, 'ruins-stele', '이튿날 7장이 이어진다');
   assert.match(completionScenes(end.completed)[0].text, /6장 끝/);
   for (const key of ['rewardFlask', 'rewardPromote', 'rewardEnhance', 'rewardSkill', 'rewardGear', 'rewardItems']) assert.equal(DEF[key], undefined, key);
 });

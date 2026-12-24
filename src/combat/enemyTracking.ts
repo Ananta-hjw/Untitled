@@ -48,6 +48,9 @@ const MELEE_LUNGE_BY_KIND: Partial<Record<MonsterKind, MeleeLungeConfig>> = {
   'stone-sentry': { distance: 22, stopGap: 50, reachForward: 54, radiusX: 72, radiusY: 54 },
   'frost-beetle': { distance: 60, stopGap: 44, reachForward: 48, radiusX: 70, radiusY: 52 },
   'rock-shell': { distance: 50, stopGap: 46, reachForward: 50, radiusX: 74, radiusY: 54 },
+  // 석상 병사: 거의 제자리에서 긴 창을 곧게 뻗는다.
+  'moss-statue': { distance: 34, stopGap: 96, reachForward: 128, radiusX: 52, radiusY: 40 },
+  'ward-beetle': { distance: 70, stopGap: 50, reachForward: 56, radiusX: 82, radiusY: 58 },
   'snow-mole': { distance: 90, stopGap: 42, reachForward: 56, radiusX: 70, radiusY: 54 },
   // 브람의 넓은 칼: 한 걸음 크게 들어오며 앞쪽 반원을 휩쓴다.
   'bram-duelist': { distance: 120, stopGap: 50, reachForward: 92, radiusX: 118, radiusY: 74 },
@@ -63,6 +66,8 @@ const TURN_RATE_BY_KIND: Partial<Record<MonsterKind, number>> = {
   'frost-beetle': 2.2,
   'rock-shell': 2.0,
   'stone-sentry': 2.4,
+  'moss-statue': 2.6,
+  'ward-beetle': 2.2,
   'swamp-lurker': 3.2,
   'corrosion-executioner': 4.6,
   'iron-scale-lizard': 5.0,

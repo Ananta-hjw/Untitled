@@ -5,7 +5,7 @@ import type { MapId } from './maps.ts';
  *
  * 지역마다 지도 위의 칸 위치(gx, gy: 로웬 마을이 가운데 0, 0)와 이어진 길을 정한다. 길은 가로·세로·대각선으로 이웃한 칸끼리 잇는다.
  * 건물 실내는 방문 기록상 건물이 있는 마을에 속한다.
- * 북쪽 유적처럼 아직 갈 수 없는 곳(mapId 없음)은 방문 기록에서 제외한다.
+ * 아직 갈 수 없는 곳(mapId 없음)은 방문 기록에서 제외한다.
  * 가 본 지역은 기기에 따로 저장한다(untitled-rpg.visited).
  * 이 파일은 Phaser를 쓰지 않아 tools/world-map.test.mjs가 직접 불러 검사한다.
  */
@@ -66,8 +66,8 @@ export const REGIONS: Region[] = [
   { id: 'spring-source', name: '샘의 근원', mapId: 'spring-source', gx: 16, gy: 1, tint: 0xdfeadf },
   // 5장 서브 2 "백합 수도회의 약초밭": 성읍 동문 밖.
   { id: 'lily-herb-garden', name: '백합 약초밭', mapId: 'lily-herb-garden', gx: 17, gy: 3, tint: 0xe4ecd2 },
-  // 헤르만의 서신 뒤에 열리는 베르넬의 유적 (docs/story-chapter1.md). 아직 맵이 없다.
-  { id: 'north-ruins', name: '북쪽 유적', gx: 0, gy: -1 },
+  // 베르넬이 1장부터 조사하던 유적. 7장에서 마을 북쪽 문이 열린다(docs/story-part2.md 제7장).
+  { id: 'north-ruins', name: '북쪽 유적', mapId: 'north-ruins-outer', gx: 0, gy: -1, tint: 0xc4d0c0 },
 ];
 
 /** 지도에 그리는 길 */

@@ -17,6 +17,8 @@ import bramUrl from '../../../assets/characters/bram/campfire.webp?url';
 import bramFrames from '../../../assets/characters/bram/campfire-frames.json';
 import lampUrl from '../../../assets/effects/campfire/oil-lamp.webp?url';
 
+import { NORTH_RUINS, RUINS_CAMPFIRE } from '../../../world/northRuins';
+
 const JOAN = { key: 'campfire-joan-pose', url: joanUrl, ...joanFrames };
 const BRAM = { key: 'campfire-bram-pose', url: bramUrl, ...bramFrames };
 // 현장에 배우가 없는 대화에서도 같은 월드 키를 쓴다.
@@ -24,7 +26,7 @@ const PARTNER_HEIGHT: Partial<Record<NpcId, number>> = { joan: 142, bram: 158, d
 const LAMP = 'campfire-oil-lamp';
 const LIGHT = 'campfire-light';
 const FIRES: Partial<Record<RestPointId, Point>> = {
-  shelter: PASS_FIRE, 'pond-village': POND_FIRE, 'refugee-camp': CAMP_FIRE, 'white-spring-fork': FORK_SHELTER,
+  shelter: PASS_FIRE, 'pond-village': POND_FIRE, 'refugee-camp': CAMP_FIRE, 'white-spring-fork': FORK_SHELTER, 'north-ruins': RUINS_CAMPFIRE,
 };
 
 export function campfirePartner(id: CampfireTalkId): NpcId | undefined {
@@ -58,7 +60,7 @@ export function preloadCampfireArt(scene: Phaser.Scene, map: MapId): void {
     if (!scene.textures.exists(key)) scene.load.image(key, url);
   };
   if (rest !== 'camp') load(LAMP, lampUrl);
-  if (map !== 'pond-village' && map !== 'refugee-camp' && map !== 'white-spring-fork') load(JOAN.key, JOAN.url);
+  if (map !== 'pond-village' && map !== 'refugee-camp' && map !== 'white-spring-fork' && map !== NORTH_RUINS) load(JOAN.key, JOAN.url);
   if (map === 'refugee-camp') load(BRAM.key, BRAM.url);
   if (map === 'pond-village') {
     for (const id of ['kaya', 'odel'] as const) {

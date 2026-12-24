@@ -4,7 +4,7 @@ import type { HazardKind } from '../../../combat/Enemy';
 import type { EnemyKey } from '../../../combat/monsterTypes';
 import type { QuestEvent, QuestState } from '../../../story/quests';
 import type { MapId } from '../../../world/maps';
-import type { Encounter, EncounterDefinition, EncounterHost, EncounterRegistry } from './Encounter';
+import type { Encounter, EncounterDefinition, EncounterHost, EncounterRegistry, Quarry } from './Encounter';
 
 export class EncounterRunner<E> {
   private definitions: readonly EncounterDefinition<E, Encounter<E>>[] = [];
@@ -75,6 +75,15 @@ export class EncounterRunner<E> {
   /** 사건 하나라도 맵의 사냥터 몬스터를 막는지 */
   quietMap(): boolean {
     return this.encounters.some(e => e.quietMap?.() ?? false);
+  }
+
+  /** 이 적이 주인공 대신 노릴 자리 (처음 답한 사건) */
+  quarry(enemy: E): Quarry | undefined {
+    for (const e of this.encounters) {
+      const at = e.quarry?.(enemy);
+      if (at) return at;
+    }
+    return undefined;
   }
 
   /** 보스 기술이 터졌다: 먼저 다 맡은 사건이 있으면 true */

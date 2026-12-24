@@ -12,8 +12,8 @@ export interface StoryFoe {
   respawn(x: number, y: number): void;
 }
 
-/** 적 하나를 만들어 맵의 적 목록에 넣는 일 (장면이 한다) */
-export type SpawnFoe<E> = (key: EnemyKey, x: number, y: number, level: number) => E;
+/** 적 하나를 만들어 맵의 적 목록에 넣는 일 (장면이 한다). awake면 잠든 채 서 있지 않고 곧바로 깨어난다. */
+export type SpawnFoe<E> = (key: EnemyKey, x: number, y: number, level: number, awake?: boolean) => E;
 
 /**
  * 퀘스트 단계가 불러내는 적의 장부: 다시 나오지 않는 이야기의 적(안개 환영, 중간 보스, 버티기 무리 …),
@@ -85,7 +85,7 @@ export class StoryFoes<E extends StoryFoe> {
     for (const s of spawns) {
       if (this.chapterThreeIds.has(s.id)) continue;
       this.chapterThreeIds.add(s.id);
-      const enemy = this.spawn(s.key, s.x, s.y, s.level);
+      const enemy = this.spawn(s.key, s.x, s.y, s.level, s.awake);
       this.chapterThree.push(enemy);
       if (s.respawn) this.fixed.set(enemy, { id: s.id, x: s.x, y: s.y });
       else this.story.add(enemy);

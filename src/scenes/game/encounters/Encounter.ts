@@ -14,6 +14,7 @@
 //   afterHero? → 매 프레임, 주인공이 움직인 뒤 (보스 포효·이동·메뉴 중에는 부르지 않는다)
 //   owns?    → 이 사건이 부른 적인지
 //   quietMap? → 이 사건이 도는 동안 맵의 사냥터 몬스터를 내지 않는지 (buildCharacters)
+//   quarry?  → 이 적이 주인공 대신 노릴 자리 (없으면 보통처럼 주인공이나 동료를 노린다)
 //   hazard?  → 보스 기술이 터질 때. 다 맡았으면 true (주인공 피해와 차지 패링은 장면이 맡는다)
 //   defeated? → 보스나 중간 보스가 쓰러졌을 때
 //   heroDown? → 주인공이 쓰러졌을 때 (버티기를 거둔다)
@@ -183,6 +184,9 @@ export interface GroundHit {
   readonly color?: string;
 }
 
+/** 적이 주인공 대신 다가가는 자리 */
+export interface Quarry extends Point { readonly alive: boolean }
+
 export interface Encounter<E> {
   built?(): void;
   questsChanged?(): void;
@@ -190,6 +194,7 @@ export interface Encounter<E> {
   afterHero?(now: number, dt: number): void;
   owns?(enemy: E): boolean;
   quietMap?(): boolean;
+  quarry?(enemy: E): Quarry | undefined;
   hazard?(enemy: E, kind: HazardKind, hit: boolean, now: number): boolean;
   defeated?(enemy: E, now: number): void;
   heroDown?(): void;

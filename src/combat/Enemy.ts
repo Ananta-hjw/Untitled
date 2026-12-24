@@ -33,14 +33,14 @@ import { FRESH_PRESSURE, activeFollowUp, bossLunge, bossMovesFor, bossStrikeHit,
   type BossMoveSet, type BossStrike, type BossStrikeTheme, type PressureState, type StrikePose } from './bossMoves';
 import { footworkId, footworkSpeed, footworkStep, nextFootwork, SLIDE_TURNS, startFootwork, turnVector, type Footwork, type FootworkId } from './bossFootwork';
 import { MobStrikeFx } from './MobStrikeFx';
-import { DRIFTING_WEIGHT, FRESH_HIT_COUNTER, FROST_WOLF, MOLE_ESCAPE, ROCK_SHELL, SHOAL_GLIDER, SHOAL_TOAD, SNAIL_SHELL, SNAIL_TRAIL, WATER_MAGPIE,
-  featherFanDirections, flankChaseGoal, insideMobEllipse, isMidLateMob, mobStrikeTheme, recordCounterHit, wantsToadHop, wantsWeightDrop, wantsWolfPounce,
+import { FRESH_HIT_COUNTER, FROST_WOLF, MOLE_ESCAPE, MOSS_STATUE, ROCK_SHELL, SHOAL_GLIDER, SHOAL_TOAD, SNAIL_SHELL, SNAIL_TRAIL, WATER_MAGPIE,
+  airDropOf, featherFanDirections, flankChaseGoal, insideMobEllipse, isMidLateMob, mobStrikeTheme, recordCounterHit, statueWakes, wantsToadHop, wantsAirDrop, wantsWolfPounce,
   type HitCounterState } from './mobPatterns';
 
 const FAIRY_BLINK = { cooldownMs: 2400, durationMs: 540, escapeDistance: 190, minPlayerDistance: 125 };
 const SENTRY_PATROL_HALF = 92;
 
-type State = 'wander' | 'chase' | 'footwork' | 'windup' | 'recover' | 'roar' | 'retreat' | 'skill' | 'dive' | 'mob-hop' | 'mob-tuck' | 'weight-drop' | 'dead';
+type State = 'wander' | 'chase' | 'footwork' | 'windup' | 'recover' | 'roar' | 'retreat' | 'skill' | 'dive' | 'mob-hop' | 'mob-tuck' | 'air-drop' | 'dead';
 
 /**
  * 보스·몬스터의 범위 기술이 터졌음을 알린다. hit: 주인공이 범위 안이었는지.
@@ -50,8 +50,9 @@ type State = 'wander' | 'chase' | 'footwork' | 'windup' | 'recover' | 'roar' | '
  * 서리갈기 곰(4장): 내려찍기(slam: 막을 수 없다, hit는 주인공 기준), 수레를 먹음(feast: 맞히지 않는다, 회복),
  * 포효(bear-roar: 맞히지 않는다, 서리 늑대를 부른다).
  * 떠돌이 추(3장): 공중 중력 낙하(weight-slam: 바닥 범위 공격이라 회피로 빠지며 중력장이 남는다).
+ * 서리 박쥐(7장): 급강하(bat-dive: 바닥 범위 공격).
  */
-export type HazardKind = 'pool' | 'veil' | 'emerge' | 'pop' | 'rain' | 'pillar' | 'heal' | 'downpour' | 'shove' | 'slam' | 'feast' | 'bear-roar' | 'weight-slam'
+export type HazardKind = 'pool' | 'veil' | 'emerge' | 'pop' | 'rain' | 'pillar' | 'heal' | 'downpour' | 'shove' | 'slam' | 'feast' | 'bear-roar' | 'weight-slam' | 'bat-dive'
   | 'buds' | 'whirl' | 'rebloom';
 export type HazardHandler = (enemy: Enemy, kind: HazardKind, hit: boolean, dirX: number, dirY: number) => void;
 
@@ -108,10 +109,14 @@ export class Enemy {
   private wolfHopReadyAt = 0;
   private mobHop?: { start: number; durationMs: number; dirX: number; dirY: number; distance: number; arcHeight: number; progress: number; recoverMs: number };
   private mobTuckUntil = 0;
-  private weightDrop?: { phase: 'rise' | 'telegraph' | 'slam' | 'recover'; at: number; targetX: number; targetY: number };
+  /** 떠올라 내리꽂히기 (떠돌이 추·서리 박쥐, mobPatterns.ts의 AirDrop) */
+  private airDrop?: { phase: 'rise' | 'telegraph' | 'slam' | 'recover'; at: number; targetX: number; targetY: number };
   private mobSpecialAttack?: 'wolf-pounce' | 'rock-counter' | 'snail-counter';
   private shellCounter: HitCounterState = FRESH_HIT_COUNTER;
   private molePressure: HitCounterState = FRESH_HIT_COUNTER;
+  /** 이끼 낀 석상 병사: 깨어나기 전이면 dormant, 깨어나는 중이면 wakeAt에 움직이기 시작한다 (mobPatterns.ts MOSS_STATUE) */
+  private dormant = false;
+  private wakeAt?: number;
   private lastTrailPos?: { x: number; y: number };
   private snailTrail?: { x: number; y: number };
   private gravityDrop?: { x: number; y: number };
@@ -272,12 +277,9 @@ export class Enemy {
     if (skilled) this.skills = createBossSkills(skilled, scene, this.bossBody());
     // 동쪽 개울가의 푸른 슬라임은 초록 슬라임 시트에 푸른 물빛을 입혀 구분한다.
     if (this.character.sprite instanceof MonsterSprite && key === 'slime-blue') {
-      this.character.sprite.setTint(0x7cc4ff);
+      this.character.sprite.dye(0x7cc4ff);
     }
-    // 봉오리 전용 그림을 쓰지 못했을 때만 대체 그림에 연분홍빛을 입힌다.
-    if (this.character.sprite instanceof MonsterSprite && this.kind === 'lotus-bud' && !this.character.sprite.hasLotusBudArt) {
-      this.character.sprite.setTint(0xffc8de);
-    }
+    this.dormant = this.kind === 'moss-statue';
     if (this.kind === 'snow-mole') {
       this.burrowMark = scene.add.graphics().setDepth(-40);
       this.burrowMound = scene.add.image(x, y, SNOW_MOLE_MOUND.travel).setDepth(-41).setVisible(false);
@@ -382,6 +384,7 @@ export class Enemy {
 
     switch (this.state) {
       case 'wander': {
+        if (this.stoneStill(time, opponent.alive && statueWakes(dx, dy))) break;
         if (playerNear) {
           this.state = 'chase';
           break;
@@ -450,12 +453,13 @@ export class Enemy {
           this.startMobHop(time, -dx, -dy, SHOAL_TOAD.hop.distance, SHOAL_TOAD.hop.durationMs, SHOAL_TOAD.hop.arcHeight, 120);
           break;
         }
-        // 떠돌이 추(3장): 공중으로 떠올라 바닥 원 예고 뒤 수직 낙하해 중력장을 남긴다.
-        if (this.kind === 'drifting-weight' && opponent.alive && wantsWeightDrop(distNow, time, this.mobReadyAt)) {
+        // 떠돌이 추(3장)·서리 박쥐(7장): 공중으로 떠올라 바닥 원 예고 뒤 내리꽂힌다. 추는 중력장을 남긴다.
+        const airDrop = airDropOf(this.kind);
+        if (airDrop && opponent.alive && wantsAirDrop(airDrop, distNow, time, this.mobReadyAt)) {
           this.cancelStrike();
-          this.state = 'weight-drop';
+          this.state = 'air-drop';
           this.glintShown = false;
-          this.weightDrop = { phase: 'rise', at: time, targetX: opponent.x, targetY: opponent.y };
+          this.airDrop = { phase: 'rise', at: time, targetX: opponent.x, targetY: opponent.y };
           break;
         }
         // 서리 늑대(4장): 중거리에서 낮게 웅크렸다가 포물선 도약으로 덮쳐 문다.
@@ -480,7 +484,8 @@ export class Enemy {
         const inRange = ranged ? distNow <= (this.waterJet ? SWAMP_JET.attackRange : this.kind === 'channel-keeper' ? CHANNEL_KEEPER.cannonRange : 350) && area.hasClearPath(c.x, c.y, opponent.x, opponent.y)
           : charge ? distNow <= this.chargeRange && area.hasClearPath(c.x, c.y, opponent.x, opponent.y)
           : this.moves ? false
-          : this.kind === 'drifting-weight' ? false
+          : airDrop ? false
+          : this.kind === 'moss-statue' ? Math.abs(dx) < MOSS_STATUE.attackRange && Math.abs(dy) < MOSS_STATUE.attackDepth
           : this.kind === 'shoal-glider' ? distNow <= SHOAL_GLIDER.startRange && area.hasClearPath(c.x, c.y, opponent.x, opponent.y)
           : this.kind === 'river-fish-hunter' ? distNow <= 145
           : Math.abs(dx) < ENEMY.attackRangeX && Math.abs(dy) < ENEMY.attackRangeY;
@@ -544,8 +549,8 @@ export class Enemy {
         this.updateMobTuck(time, opponent, dx, dy);
         break;
 
-      case 'weight-drop':
-        this.updateWeightDrop(time, dt, player, opponent, area, onHazard, onGlint);
+      case 'air-drop':
+        this.updateAirDrop(time, dt, player, opponent, area, onHazard, onGlint);
         break;
 
       case 'recover':
@@ -724,13 +729,37 @@ export class Enemy {
    */
   get midAttack(): boolean {
     return this.state === 'windup' || !!this.skillGrip?.steady
-      || this.state === 'mob-hop' || this.state === 'mob-tuck' || this.state === 'weight-drop'
+      || this.state === 'mob-hop' || this.state === 'mob-tuck' || this.state === 'air-drop'
       || (this.state === 'recover' && this.chainPending);
   }
 
   /** 샘물 달팽이가 껍질로 움츠린 동안 받는 피해를 줄인다 */
   get damageTakenScale(): number {
     return this.state === 'mob-tuck' ? SNAIL_SHELL.damageTakenScale : 1;
+  }
+
+  /** 돌처럼 서 있던 석상을 깨운다 (이야기가 부른 석상, 유적 석판을 뜨는 동안) */
+  wake(time: number): void {
+    if (this.dormant) this.wakeAt ??= time + MOSS_STATUE.wakeMs;
+  }
+
+  /** 이끼 낀 석상 병사가 아직 돌처럼 서 있거나 몸을 떨며 깨어나는 중이면 true (그동안 움직이지 않는다) */
+  private stoneStill(time: number, disturbed: boolean): boolean {
+    if (!this.dormant) return false;
+    const c = this.character;
+    c.setMotion(false);
+    if (disturbed) this.wake(time);
+    if (this.wakeAt === undefined) return true;
+    if (time < this.wakeAt) {
+      c.sprite.setPosition(Math.sin(time / 18) * 3, 0);
+      return true;
+    }
+    this.dormant = false;
+    this.wakeAt = undefined;
+    c.sprite.setPosition(0, 0);
+    c.flash(0xd8e8c8);
+    this.state = 'chase';
+    return true;
   }
 
   /** 바위 등딱지(4장): 정면에서 연달아 막히면 짧은 전방 지면 박치기로 반격한다 */
@@ -944,6 +973,7 @@ export class Enemy {
 
   /** 칼에 맞았을 때: 그 자리에서 납작해졌다가 출렁이며 돌아온다 (게임 시계 기준). 패링 경직 중에는 점멸·도주하지 않는다. */
   onHit(time: number, area?: WalkArea, threat?: { x: number; y: number }): void {
+    this.dormant = false;
     const stunned = this.isParryStunned(time) || this.deferredParry !== undefined;
     if (!stunned && this.kind === 'blink-fairy' && this.character.alive && area && threat
       && !this.blink && time - this.escapedAt >= FAIRY_BLINK.cooldownMs) {
@@ -1215,8 +1245,8 @@ export class Enemy {
 
   /** 잠근 방향으로 몸이 실제로 옮겨 가는 공격인지 (돌진류, 수로지기의 몸 굴리기) */
   private get charging(): boolean {
-    // 연계 타(휩쓸기 포함)와 공중 중력 낙하를 쓰는 떠돌이 추는 지상 돌진을 하지 않는다.
-    if (this.bossString || this.kind === 'drifting-weight') return false;
+    // 연계 타(휩쓸기 포함)와 공중에서 내리꽂히는 몬스터(떠돌이 추·서리 박쥐)는 지상 돌진을 하지 않는다.
+    if (this.bossString || airDropOf(this.kind)) return false;
     return isCharger(this.kind) || (this.kind === 'channel-keeper' && this.keeperRoll) || this.skills?.chargeDistance !== undefined;
   }
 
@@ -1242,7 +1272,7 @@ export class Enemy {
 
   /** 근접 적이 주인공 옆에서 설 거리 */
   private get meleeStandOff(): number {
-    return this.skills?.standOff ?? ENEMY.attackRangeX - 25;
+    return this.skills?.standOff ?? (this.kind === 'moss-statue' ? MOSS_STATUE.attackRange : ENEMY.attackRangeX) - 25;
   }
 
   /** 눈더미 두더지의 파고들기 진행 (한 번에 기술 하나: 파고드는 동안에는 할퀴지 않는다). */
@@ -1377,7 +1407,7 @@ export class Enemy {
     this.strikeFx?.clear();
     this.mobFx?.clear();
     this.mobHop = undefined;
-    this.weightDrop = undefined;
+    this.airDrop = undefined;
     this.mobSpecialAttack = undefined;
     this.snailTrail = undefined;
     this.gravityDrop = undefined;
@@ -1404,7 +1434,9 @@ export class Enemy {
     this.mobReadyAt = 0;
     this.wolfHopReadyAt = 0;
     this.mobHop = undefined;
-    this.weightDrop = undefined;
+    this.airDrop = undefined;
+    this.dormant = this.kind === 'moss-statue';
+    this.wakeAt = undefined;
     this.mobSpecialAttack = undefined;
     this.shellCounter = FRESH_HIT_COUNTER;
     this.molePressure = FRESH_HIT_COUNTER;
@@ -2091,17 +2123,17 @@ export class Enemy {
   }
 
   /** 떠돌이 추(3장): 공중 부양 추적(rise) → 원 예고(telegraph) → 수직 낙하(slam) → 중력장 생성 후 숨 고르기 */
-  private updateWeightDrop(
+  private updateAirDrop(
     time: number, dt: number, player: Character, opponent: { x: number; y: number; alive: boolean },
     area: WalkArea, onHazard?: HazardHandler, onGlint?: GlintHandler,
   ): void {
-    const drop = this.weightDrop;
+    const drop = this.airDrop;
     const c = this.character;
     if (!drop) {
       this.state = 'chase';
       return;
     }
-    const W = DRIFTING_WEIGHT;
+    const W = airDropOf(this.kind)!;
     const elapsed = time - drop.at;
     c.setMotion(false);
     if (drop.phase === 'rise') {
@@ -2117,7 +2149,7 @@ export class Enemy {
         }
       }
       if (p >= 1) {
-        this.weightDrop = { phase: 'telegraph', at: time, targetX: c.x, targetY: c.y };
+        this.airDrop = { phase: 'telegraph', at: time, targetX: c.x, targetY: c.y };
         this.glintShown = false;
       }
       return;
@@ -2131,7 +2163,7 @@ export class Enemy {
         onGlint?.(this, c.x, c.y - W.hoverHeight - 40, 'dodge', Math.min(W.telegraphMs, BLOCK.unblockableGlintLeadMs));
       }
       if (p >= 1) {
-        this.weightDrop = { phase: 'slam', at: time, targetX: drop.targetX, targetY: drop.targetY };
+        this.airDrop = { phase: 'slam', at: time, targetX: drop.targetX, targetY: drop.targetY };
       }
       return;
     }
@@ -2142,18 +2174,18 @@ export class Enemy {
       c.sprite.setPosition(0, 0).setScale(1.24, 0.76);
       c.flash(0xdce4ff);
       this.lastStrikeAt = time;
-      this.gravityDrop = { x: c.x, y: c.y };
+      if (this.kind === 'drifting-weight') this.gravityDrop = { x: c.x, y: c.y };
       const hit = player.alive && insideMobEllipse(c.x, c.y, W.rx, W.ry, player.x, player.y);
       const len = Math.hypot(player.x - c.x, player.y - c.y) || 1;
-      onHazard?.(this, 'weight-slam', hit, (player.x - c.x) / len, (player.y - c.y) / len);
-      this.weightDrop = { phase: 'recover', at: time, targetX: c.x, targetY: c.y };
+      onHazard?.(this, W.hazard, hit, (player.x - c.x) / len, (player.y - c.y) / len);
+      this.airDrop = { phase: 'recover', at: time, targetX: c.x, targetY: c.y };
       return;
     }
     const p = Math.min(1, elapsed / W.recoverMs);
     const settle = Math.min(1, p * 2.5);
     c.sprite.setPosition(0, 0).setScale(1.24 - 0.24 * settle, 0.76 + 0.24 * settle);
     if (p >= 1) {
-      this.weightDrop = undefined;
+      this.airDrop = undefined;
       this.mobReadyAt = time + W.cooldownMs;
       this.state = 'chase';
     }
@@ -2169,12 +2201,12 @@ export class Enemy {
       fx.shellGuard(c.x, c.y, height, time);
       return;
     }
-    if (this.state === 'weight-drop' && this.weightDrop) {
-      const W = DRIFTING_WEIGHT;
-      const elapsed = time - this.weightDrop.at;
-      if (this.weightDrop.phase === 'telegraph') {
+    if (this.state === 'air-drop' && this.airDrop) {
+      const W = airDropOf(this.kind)!;
+      const elapsed = time - this.airDrop.at;
+      if (this.airDrop.phase === 'telegraph') {
         fx.dropTelegraph(c.x, c.y, W.rx, W.ry, Math.min(1, elapsed / W.telegraphMs), time);
-      } else if (this.weightDrop.phase === 'recover') {
+      } else if (this.airDrop.phase === 'recover') {
         fx.impactRing(c.x, c.y, W.rx * 1.1, W.ry * 1.1, Math.min(1, elapsed / 320));
       } else {
         fx.clear();

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { BEAR_BRAM_MOTION_ART, BEAR_OUTER_ART, BRAM_CATCH_ART, BRAM_SLASH_ART, FROST_MANE_EFFECT_ART, EXECUTIONER_ATTACK_ART, EXECUTIONER_COMBO_ART, GARDEN_WHIP_ART, LOTUS_ATTACK_ART, LOTUS_REBLOOM_ART, LOTUS_VINE_ART, MUD_MAW_EFFECT_ART, MUD_EMERGE_ART, MUD_WAVE_ART, preloadBossEffect, preloadBossImpact, registerBossEffect } from './bossEffectArt';
-import { BORROWED_ART, FROST_SHELL, MONSTERS, hasShell, monsterKind, ownArt, isWaterShooter, type EnemyKey, type MonsterKind } from './monsterTypes';
+import { BORROWED_ART, BORROWED_TINT, FROST_SHELL, MONSTERS, hasShell, monsterKind, ownArt, isWaterShooter, type EnemyKey, type MonsterKind } from './monsterTypes';
 import { WHITE_FLOWER_STAFF_TEXTURE } from '../world/riverRoad';
 import { direction8, direction8Smooth, type Direction8 } from '../world/npcs';
 import phantomFadeUrl from '../assets/monsters/mist-phantom/fade.webp?url';
@@ -286,6 +286,8 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
   private swampMotion?: { phase: keyof typeof SWAMP_TRANSITIONS; elapsed: number };
   /** 그림을 키운 배율 (중간 보스). 가라앉기·튀어 오르기 그림에도 같이 곱한다. */
   private growth = 1;
+  /** 입혀 둔 색 */
+  private dyed?: number;
   /** 그리는 그림 (보통은 종류와 같다) */
   readonly art: MonsterArt;
 
@@ -335,10 +337,11 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
     this.image = scene.add.image(0, 0, keyFor(look, 'walk_cardinal.png'));
     // 나방은 땅에서 조금 떠서 난다. 그림자는 바닥(컨테이너 원점)에 그대로 남는다.
     if (kind === 'ashen-moth') this.image.setY(-28);
-    if (kind === 'fog-crow') this.image.setY(-12);
+    if (look === 'fog-crow') this.image.setY(-12);
     if (kind === 'blink-fairy') this.image.setY(-16);
     // 떠돌이 추는 땅에서 떠 있다(그림자는 땅에 남는다).
     if (kind === 'drifting-weight') this.image.setY(-24);
+    if (look !== kind && BORROWED_TINT[kind] !== undefined) this.dye(BORROWED_TINT[kind]);
     const special = specialAtlas(kind);
     if (special) {
       const texture = scene.textures.get(keyFor(kind, special.sheet));
@@ -477,7 +480,17 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
   setFlipX(_flip: boolean): this { return this; }
   setTint(color: number): this { this.image.setTint(color); return this; }
   setTintMode(mode: Phaser.TintModes): this { this.image.setTintMode(mode); return this; }
-  clearTint(): this { this.image.clearTint(); return this; }
+  /** 번쩍임이 끝난 뒤에는 입혀 둔 색으로 돌아간다. */
+  clearTint(): this {
+    if (this.dyed === undefined) this.image.clearTint();
+    else this.image.setTint(this.dyed);
+    return this;
+  }
+  /** 그림에 색을 입혀 다른 종류와 구분한다 (푸른 슬라임, 그림을 빌려 쓰는 몬스터) */
+  dye(color: number): this {
+    this.dyed = color;
+    return this.setTint(color);
+  }
   get hasLotusBudArt(): boolean { return this.kind === 'lotus-bud' && this.image.texture.key === LOTUS_REBLOOM_ART; }
 
   growLotusBud(): void {

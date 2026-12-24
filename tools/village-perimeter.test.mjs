@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { MAPS, findExit, walkable } from '../src/world/maps.ts';
 import { perimeterPieces, VILLAGE_EDGE, VILLAGE_GATES, WALL_HALF_WIDTH, WALL_CHARACTER_CLEARANCE, WALL_INNER_LEFT, WALL_INNER_RIGHT } from '../src/world/villagePerimeter.ts';
 
-test('마을 외곽 돌담은 닫혀 있고 실제 세 출입구와 마을 안길만 열려 있다', () => {
+test('마을 외곽 돌담은 닫혀 있고 실제 세 출입구와 북쪽 문, 마을 안길만 열려 있다', () => {
   const e = VILLAGE_EDGE;
   for (const id of ['village', 'village-north']) {
     for (let y = 300; y < 1500; y += 32) {
@@ -16,8 +16,12 @@ test('마을 외곽 돌담은 닫혀 있고 실제 세 출입구와 마을 안�
       }
     }
   }
+  const north = VILLAGE_GATES.north;
+  const gateX = (north.left + north.right) / 2;
+  assert.equal(walkable(MAPS['village-north'], gateX, north.y), true, '북쪽 문');
+  assert.equal(findExit(MAPS['village-north'], gateX, north.y)?.to, 'north-ruins-outer');
   for (let x = e.left + 40; x < e.right - 40; x += 32) {
-    assert.equal(walkable(MAPS['village-north'], x, e.north), false, '북쪽 외곽');
+    if (x < north.left - 30 || x > north.right + 30) assert.equal(walkable(MAPS['village-north'], x, e.north), false, '북쪽 외곽');
     if (x > mapLength(840) && x < mapLength(1510)) continue; // 초소·수레와 기존 아치가 있는 구간
     assert.equal(walkable(MAPS.village, x, e.south), false, '남쪽 외곽');
   }

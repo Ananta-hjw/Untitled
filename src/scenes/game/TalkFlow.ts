@@ -38,6 +38,13 @@ export interface FlowTalk<P> {
   readonly result: TalkResult | undefined;
 }
 
+/** 맵 연출이 여는 고르기 창 (`world/stages/MapStage.ts`의 `StageChoice`와 같은 모양) */
+export interface FlowChoice {
+  readonly title: string;
+  readonly hint: string;
+  readonly options: readonly { readonly label: string; choose(): { readonly lines: readonly DialogueLine[]; readonly records?: InspectSpot } }[];
+}
+
 export interface TalkHost<T extends TalkTarget, P extends TalkPerson> {
   readonly quests: QuestState;
   readonly map: MapId;
@@ -80,6 +87,8 @@ export interface TalkHost<T extends TalkTarget, P extends TalkPerson> {
   campfireSeen(id: CampfireTalkId, answer?: string): void;
   healAtClinic(): void;
   inspect(target: T, spot: InspectSpot, lines: readonly DialogueLine[]): void;
+  /** 이 자리에서 맵 연출이 여는 고르기 창 (world/stages/MapStage.ts의 choice, 없으면 undefined) */
+  stageChoice?(spotId: string): FlowChoice | undefined;
   /** 말 걸기 준비(사람을 세우고 주인공을 멈추고 버튼을 숨긴다). 말을 건 사람을 돌려준다. */
   prepareTalk(target: T): P | undefined;
   dialoguePoses(talk: FlowTalk<P>): readonly (string | undefined)[] | undefined;
@@ -129,6 +138,8 @@ export class TalkFlow<T extends TalkTarget, P extends TalkPerson> {
   open(target: T, confirmed = false): void {
     const host = this.host;
     if (host.choosing) return;
+    const choice = host.stageChoice?.(target.id);
+    if (choice) { this.openStageChoice(target, choice); return; }
     const plan = talkPlan(target, host.quests, {
       map: host.map, gold: host.gold, confirmed, weaverAwake: host.weaverAwake, apparition: host.apparition,
       bramRematch: host.bramRematch, renDebt: host.renDebt, pieGuess: host.pieGuess,
@@ -169,6 +180,17 @@ export class TalkFlow<T extends TalkTarget, P extends TalkPerson> {
         return;
       case 'talk': this.converse(target, plan);
     }
+  }
+
+  /** 맵 연출의 고르기 창: 고르면 대사를 보이고, 퀘스트에 적을 일이면 살펴보기로 남긴다. */
+  private openStageChoice(target: T, choice: FlowChoice): void {
+    const host = this.host;
+    host.clearHoldInputs();
+    host.pick(choice.options.map(option => ({ label: option.label, onPick: () => {
+      const { lines, records } = option.choose();
+      if (records) host.inspect(target, records, lines);
+      else host.showLines(lines, () => host.clearAfterTalk());
+    } })), choice.title, choice.hint);
   }
 
   /**

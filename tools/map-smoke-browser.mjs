@@ -135,6 +135,13 @@ const SCENARIOS = [
   ['불 켜진 밤 이튿날', mainAt('lit-night', 12), village],
   ['불 켜진 밤 끝', mainsThrough('lit-night'), [...village, 'in-home', 'in-linea']],
   ['돌아온 제자의 검 겨루기', withSide(mainsThrough('lit-night'), 'returned-sword', 1), ['village']],
+  ['북쪽 유적 문 앞', mainAt('ruins-stele', 1), ['village-north', 'in-linea']],
+  ['북쪽 유적 서리 박쥐', mainAt('ruins-stele', 3), ['north-ruins-outer', 'village-north']],
+  ['북쪽 유적 깨어난 석상', mainAt('ruins-stele', 5), ['north-ruins-outer']],
+  ['북쪽 유적 막힌 길', mainAt('three-tablets', 1), ['north-ruins-outer']],
+  ['북쪽 유적 도르래', mainAt('three-tablets', 6), ['north-ruins-outer']],
+  ['북쪽 유적 돌문의 석상', withSide(mainAt('inner-sound', 1), 'new-forging', 1), ['north-ruins-outer']],
+  ['북쪽 유적 끝', mainsThrough('inner-sound'), ['north-ruins-outer', 'village-north', 'village']],
 ];
 
 // ---------------------------------------------------------------- 지문
@@ -189,6 +196,7 @@ const MOVED_STAGES = {
   'linea-outing': null,
   'lit-night': null,
   'lit-night-training': null,
+  'north-village-gate': null,
   'arin-scar': null,
   'bell-ringer': null,
   'ferry-witnesses': null,

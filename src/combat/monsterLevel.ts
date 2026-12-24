@@ -36,6 +36,8 @@ export const AREA_LEVELS: Partial<Record<MapId, LevelRange>> = {
   'lily-pilgrim-road': { min: 21, max: 22 },
   // 메인 2 「흐려진 샘」의 샘의 근원
   'spring-source': { min: 22, max: 23 },
+  // 7장 (docs/story-part2.md 제7장)
+  'north-ruins-outer': { min: 23, max: 25 },
 };
 
 /** 3장 메인 3 연못골의 보스 시들지 않는 정원지기 */

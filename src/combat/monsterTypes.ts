@@ -7,6 +7,14 @@ export type EnemyKey = Exclude<MonsterKind, 'slime'> | 'slime-green' | 'slime-bl
 export const BORROWED_ART: Partial<Record<MonsterKind, MonsterKind>> = {
   // 봉오리 전용 텍스처(lotus-rebloom)를 읽지 못했을 때만 물방울 버섯 그림을 폴백으로 쓴다.
   'lotus-bud': 'waterdrop-mushroom',
+  // 7장 북쪽 유적의 셋은 전용 원화가 생길 때까지 닮은 몬스터의 그림에 색을 입혀 쓴다(BORROWED_TINT).
+  'moss-statue': 'stone-sentry',
+  'frost-bat': 'fog-crow',
+  'ward-beetle': 'frost-beetle',
+};
+/** 빌린 그림에 입히는 색 (전용 원화가 생기면 BORROWED_ART와 함께 뺀다) */
+export const BORROWED_TINT: Partial<Record<MonsterKind, number>> = {
+  'lotus-bud': 0xffc8de, 'moss-statue': 0xa9c79a, 'frost-bat': 0xa8d8ff, 'ward-beetle': 0xd8b878,
 };
 /** 이 종류가 실제로 그리는 그림의 종류 */
 export const ownArt = (kind: MonsterKind): MonsterKind => BORROWED_ART[kind] ?? kind;
@@ -87,9 +95,19 @@ export const MONSTERS = {
   // 눈더미 두더지: 멀리 있으면 눈 속으로 파고들어 발밑에서 튀어나온다(combat/snowMole.ts). 가까우면 앞발로 할퀸다(전용 원화).
   'snow-mole': { name: '눈더미 두더지', hp: 98, damage: 12, xp: 28, height: 92, speed: 120,
     windupMs: 460, strikeMs: 100, returnMs: 220, recoverMs: 1150, color: 0xd9e2ea },
+  // 7장 북쪽 유적 외곽 회랑 (docs/story-part2.md 제7장). 특징은 combat/mobPatterns.ts의 MOSS_STATUE·FROST_BAT.
+  // 이끼 낀 석상 병사: 다가가기 전에는 돌처럼 서 있다가 깨어난다. 느리지만 창이 길게 닿는다.
+  'moss-statue': { name: '이끼 낀 석상 병사', hp: 172, damage: 15, defense: 1.2, xp: 36, height: 158, speed: 62,
+    windupMs: 780, strikeMs: 130, returnMs: 340, recoverMs: 1500, color: 0x8f9c86 },
+  // 서리 박쥐: 높이 떠올랐다가 머리 위로 내리꽂힌다. 내려앉은 직후가 빈틈이다.
+  'frost-bat': { name: '서리 박쥐', hp: 92, damage: 13, xp: 30, height: 100, speed: 150,
+    windupMs: 460, strikeMs: 130, returnMs: 240, recoverMs: 1100, color: 0xa9cfe8 },
+  // 낡은 결계 딱정벌레(정예): 정면을 막는 갑각. 등 뒤로 돌거나 반격으로 친다.
+  'ward-beetle': { name: '낡은 결계 딱정벌레', hp: 420, damage: 17, defense: 1.2, xp: 92, height: 138, speed: 66, rank: 'elite', stagger: 9,
+    windupMs: 560, strikeMs: 140, returnMs: 260, recoverMs: 1300, color: 0xb39a6a },
   // 4장 메인 1의 중간 보스 서리갈기 곰 (combat/frostMane.ts): 내려찍기·수레 돌진·포효를 한 번에 하나씩 쓰고, 그 사이는 앞발로 할퀸다.
   // 무겁고 느리다(정예: 맞아도 휘청이지 않는다, 전용 원화).
-  'frost-mane': { name: '서리갈기 곰', hp: 1440, damage: 15, defense: 1.25, xp: 180, height: 215, speed: 115, rank: 'elite', stagger: 16,
+  'frost-mane': { name: '서리갈기 곰', hp: 1440, damage: 18.75, defense: 1.25, xp: 180, height: 215, speed: 115, rank: 'elite', stagger: 16,
     windupMs: 720, strikeMs: 130, returnMs: 300, recoverMs: 1000, color: 0xcfe3ef },
   // 3장 메인 3 연못골 (docs/story-chapter3.md "3장의 일반 몬스터"). 물풀 덩굴이(하급)는 몸을 던져 철퍼덕 덮치고(짧은 돌진),
   // 떨어진 자리에 작은 물웅덩이(WATER_PUDDLE)가 남는다.
@@ -99,17 +117,17 @@ export const MONSTERS = {
   'channel-keeper': { name: '수로지기', hp: 254, damage: 16, defense: 1.15, xp: 70, height: 165, speed: 90,
     windupMs: 900, strikeMs: 240, returnMs: 300, recoverMs: 1300, color: 0x4f8fa8 },
   // 3장 보스 시들지 않는 정원지기(아우레아 중급 네임드, combat/undyingGardener.ts). 중간 보스로 나와 제 기술을 쓴다.
-  'undying-gardener': { name: '시들지 않는 정원지기', hp: 1512, damage: 15, defense: 1.2, xp: 160, height: 290, speed: 95, rank: 'elite', stagger: 14,
+  'undying-gardener': { name: '시들지 않는 정원지기', hp: 1512, damage: 18.75, defense: 1.2, xp: 160, height: 290, speed: 95, rank: 'elite', stagger: 14,
     windupMs: 760, strikeMs: 150, returnMs: 300, recoverMs: 1100, color: 0x8fc7c4 },
   // 5장 메인 2 샘의 근원의 중간 보스 거듭 피어나는 수련 어미(아우레아 일반 상급, combat/lotusMother.ts). 주 원소 생명을 얕게 다루며 짧게 말을 읊조린다.
-  'lotus-mother': { name: '거듭 피어나는 수련 어미', hp: 1656, damage: 15, defense: 1.2, xp: 190, height: 290, speed: 100, rank: 'elite', stagger: 15,
+  'lotus-mother': { name: '거듭 피어나는 수련 어미', hp: 1656, damage: 18.75, defense: 1.2, xp: 190, height: 290, speed: 100, rank: 'elite', stagger: 15,
     windupMs: 760, strikeMs: 150, returnMs: 300, recoverMs: 1100, color: 0xf0d6e4 },
   // 수련 어미가 연못가에 심는 봉오리: 움직이지도 치지도 않는다. 베지 않고 두면 피어 덩굴이가 기어 나온다(encounters/LotusMother.ts).
   'lotus-bud': { name: '수련 봉오리', hp: 8, damage: 0, xp: 0, height: 78, speed: 0,
     windupMs: 0, strikeMs: 0, returnMs: 0, recoverMs: 0, color: 0xf3c9dc },
   // 4장 오해의 결투의 브람 (combat/bramDuel.ts). 넓은 칼과 빠른 발: 예비 동작이 짧고, 맞아도 휘청이지 않는다(정예).
   // 체력 20%에서 싸움이 끝나므로 쓰러지지 않는다(경험치 없음). 공격 자세에 칼빛을 더한다.
-  'bram-duelist': { name: '늙은 용병', hp: 1368, damage: 14, defense: 1.2, xp: 0, height: 158, speed: 210, rank: 'elite', stagger: 16,
+  'bram-duelist': { name: '늙은 용병', hp: 1368, damage: 16.1, defense: 1.2, xp: 0, height: 158, speed: 210, rank: 'elite', stagger: 16,
     windupMs: 620, strikeMs: 110, returnMs: 190, recoverMs: 260, color: 0x8c7a62 },
   // 6장 친선 대련의 루안 (combat/ruanDuel.ts). 자리를 지키며 정면의 칼을 흘려 내므로 체력은 브람보다 적다(경험치 없음).
   'ruan-duelist': { name: '루안', hp: 760, damage: 13, defense: 1.1, xp: 0, height: 156, speed: 120, rank: 'elite', stagger: 14,
@@ -188,9 +206,9 @@ export function insidePuddle(cx: number, cy: number, x: number, y: number, scale
  */
 export const FROST_SHELL = { frontDegrees: 60, turnMs: 260 };
 
-/** 등딱지로 정면을 막고 몸을 천천히 돌리는 몬스터: 서리 딱정벌레(2장), 바위 등딱지(4장) */
+/** 등딱지로 정면을 막고 몸을 천천히 돌리는 몬스터: 서리 딱정벌레(2장), 바위 등딱지(4장), 낡은 결계 딱정벌레(7장) */
 export function hasShell(kind: MonsterKind | undefined): boolean {
-  return kind === 'frost-beetle' || kind === 'rock-shell';
+  return kind === 'frost-beetle' || kind === 'rock-shell' || kind === 'ward-beetle';
 }
 
 /** 이 몬스터가 attacker 쪽에서 온 공격을 껍질로 막는지. facing은 몬스터가 바라보는 방향(화면 좌표). */

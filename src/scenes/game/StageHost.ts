@@ -4,7 +4,7 @@ import type Phaser from 'phaser';
 import type { InspectSpot, QuestState } from '../../story/quests';
 import type { Interactable } from '../../world/interactables';
 import type { MapExit, MapId, Point } from '../../world/maps';
-import type { MapStage, StageDefinition, StageRegistry, StageTalk, StealthWatch, TurnBack } from '../../world/stages/MapStage';
+import type { MapStage, StageChoice, StageDefinition, StageRegistry, StageTalk, StealthWatch, TurnBack } from '../../world/stages/MapStage';
 import type { StageContext } from './GameContext';
 
 export class StageHost {
@@ -59,6 +59,10 @@ export class StageHost {
 
   dialogueUpdate(elapsedMs: number): void {
     for (const stage of this.stages) stage.dialogueUpdate?.(elapsedMs);
+  }
+
+  choice(spotId: string): StageChoice | undefined {
+    return this.first(stage => stage.choice?.(spotId));
   }
 
   inspectionLine(spot: InspectSpot, index: number): void {

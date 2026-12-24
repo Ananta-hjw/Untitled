@@ -46,7 +46,7 @@ export function isArmorSlot(slot: SlotId): slot is ArmorSlotId {
 
 /** 승급(진화) 최대 단계: 0(기본) ~ 5(5단계 진화). */
 export const MAX_RANK = 5;
-/** 현재 장(1~2장)까지 허용되는 최대 승급 단계: 1단계 진화(+1). 이후 단계는 추후 장에서 해금한다. */
+/** 지금 구현된 장까지 허용되는 최대 승급 단계: 1단계 진화(+1). 2단계는 8장 석주 파수꾼을 이긴 뒤 연다(docs/story-part2.md 제8장). */
 export const CURRENT_CHAPTER_MAX_RANK = 1;
 
 export interface PromotionStageDef {
@@ -267,7 +267,9 @@ export type GearId =
   | 'white-lily-rosary'
   | 'pilgrim-lily-brooch'
   // 6장 서브 「돌아온 제자의 검」: 루안이 젊을 때부터 매던 손목끈
-  | 'mentor-wrist-cord';
+  | 'mentor-wrist-cord'
+  // 7장 서브 「도란의 새 벼림」: 도란이 유적의 쇠로 말아 준 반지
+  | 'ruins-iron-ring';
 
 export interface GearDef {
   id: GearId;
@@ -305,6 +307,8 @@ export const GEAR: Record<GearId, GearDef> = {
   'pilgrim-lily-brooch': { id: 'pilgrim-lily-brooch', name: '순례자의 백합 브로치', description: '백합 꽃잎을 새긴 은빛 순례 브로치. 먼 길을 버텨 내는 발걸음과 손끝을 날카롭게 다듬어 준다.', kind: 'accessory', stats: { str: 5, dex: 5 }, price: 550, sellPrice: 210, shop: 'white-spring' },
   // 6장: 스승을 이긴 제자가 받는 손목끈. 팔 수 없다. 칼을 놓치지 않는 손(힘)과 끝까지 기다리는 눈(민첩)을 준다.
   'mentor-wrist-cord': { id: 'mentor-wrist-cord', name: '스승의 손목끈', description: '루안이 젊을 때부터 매던 낡은 가죽 손목끈. 지친 날에도 손에서 칼이 떨어지지 않게 붙잡아 준다.', kind: 'accessory', stats: { str: 6, dex: 6 }, sellPrice: 0 },
+  // 7장: 녹슬지 않는 유적의 쇠. 팔 수 없다. 버티는 몸(방어)과 조금의 힘을 준다.
+  'ruins-iron-ring': { id: 'ruins-iron-ring', name: '유적의 철반지', description: '천 년을 녹슬지 않고 버틴 유적의 쇠를 도란이 가늘게 말아 만든 반지. 손끝까지 묵직하고 단단해진다.', kind: 'accessory', stats: { def: 7, str: 4 }, sellPrice: 0 },
 };
 export const GEAR_IDS = Object.keys(GEAR) as GearId[];
 export const MAX_GEAR_STACK = 9;

@@ -19,6 +19,7 @@
 //   dialoguePoses? → 이 대화 동안 말하는 사람이 대사 줄마다 보일 이야기 동작 (처음 답한 연출)
 //   talked?  → 대화가 끝나고 퀘스트 변화를 반영한 뒤 (모든 연출에 알린다)
 //   stealth? → 숨어들기가 도는 맵이면 그 화면과, 붙잡혔을 때의 대사와 돌아갈 자리
+//   choice?  → 그 자리를 살펴볼 때 고르기 창을 연다면 그 내용 (석상 돌리기 …)
 //   destroy? → 장면이 끝날 때 (scene.restart 포함)
 import type Phaser from 'phaser';
 import type { Npc } from '../../entities/Npc';
@@ -52,6 +53,19 @@ export interface StealthWatch {
   caught(): { readonly lines: DialogueLine[]; readonly to?: { readonly map: MapId; readonly at: Point } };
 }
 
+/** 고르기 창에서 하나를 고른 뒤: 보여 줄 대사와, 퀘스트에 적을 살펴보기(있으면) */
+export interface StageChoiceResult {
+  readonly lines: readonly DialogueLine[];
+  readonly records?: InspectSpot;
+}
+
+/** 자리를 살펴볼 때 여는 고르기 창 */
+export interface StageChoice {
+  readonly title: string;
+  readonly hint: string;
+  readonly options: readonly { readonly label: string; choose(): StageChoiceResult }[];
+}
+
 export interface MapStage {
   readonly stealth?: StealthWatch;
   sync?(quests: QuestState): void;
@@ -70,6 +84,7 @@ export interface MapStage {
   /** 대화 시간(ms). 전투와 이동의 시계는 정지한다. */
   dialogueUpdate?(elapsedMs: number): void;
   inspectionLine?(spot: InspectSpot, index: number): void;
+  choice?(spotId: string): StageChoice | undefined;
   talked?(talk: StageTalk): void;
   clinicTreated?(): void;
   destroy?(): void;

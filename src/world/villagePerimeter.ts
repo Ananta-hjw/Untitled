@@ -10,6 +10,8 @@ const BASE_GATES = {
   west: { x: 112, top: 940, bottom: 1160 },
   east: { x: WORLD_WIDTH - 112, top: 960, bottom: 1140 },
   south: { left: 1134, right: 1228, y: 1600 },
+  // 북쪽 유적으로 나가는 문 (치유소 오른쪽)
+  north: { left: 2323, right: 2409, y: BASE_EDGE.north },
 };
 // 대각선 걷기 그림(발에서 최대65.25px)과 그림자(반폭55px)가 담 안쪽에 남을 여유를 둔다.
 const WALL_HALF = 32;
@@ -19,6 +21,7 @@ export const VILLAGE_GATES = {
   west: { x: mapLength(BASE_GATES.west.x), top: mapLength(BASE_GATES.west.top), bottom: mapLength(BASE_GATES.west.bottom) },
   east: { x: mapLength(BASE_GATES.east.x), top: mapLength(BASE_GATES.east.top), bottom: mapLength(BASE_GATES.east.bottom) },
   south: { left: mapLength(BASE_GATES.south.left), right: mapLength(BASE_GATES.south.right), y: mapLength(BASE_GATES.south.y) },
+  north: { left: mapLength(BASE_GATES.north.left), right: mapLength(BASE_GATES.north.right), y: mapLength(BASE_GATES.north.y) },
 };
 export const WALL_HALF_WIDTH = mapLength(WALL_HALF);
 export const WALL_CHARACTER_CLEARANCE = mapLength(CHARACTER_CLEARANCE);
@@ -59,9 +62,15 @@ function post(map: string, x: number, y: number, name: string): void {
 }
 
 const e = BASE_EDGE;
-// 북쪽의 담과 양옆 담. 광장으로 이어지는 아래쪽에는 가로 담을 세우지 않는다.
-horizontal('village-north', e.left, e.right, e.north);
-obstacles['village-north'].push(rect(e.left - 24, 224, e.right + 24, e.north + 6));
+// 북쪽의 담(치유소 오른쪽에 유적으로 나가는 문이 있다)과 양옆 담. 광장으로 이어지는 아래쪽에는 가로 담을 세우지 않는다.
+for (const [from, to] of [[e.left - 24, BASE_GATES.north.left], [BASE_GATES.north.right, e.right + 24]]) {
+  horizontal('village-north', Math.max(from, e.left), Math.min(to, e.right), e.north);
+  obstacles['village-north'].push(rect(from, 224, to, e.north + 6));
+}
+for (const x of [BASE_GATES.north.left - 27, BASE_GATES.north.right + 27]) {
+  // 문기둥의 돌 밑동은 담의 충돌 안에 있다.
+  pieces['village-north'].push({ frame: 'gatepost', x: x + 8, y: e.north + 6, width: 80, height: 142, name: 'village-gate-north' });
+}
 for (const x of [e.left, e.right]) {
   vertical('village-north', x, 224, WORLD_HEIGHT);
   post('village-north', x, e.north + 6, 'village-wall-corner');

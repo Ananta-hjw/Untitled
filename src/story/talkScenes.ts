@@ -19,6 +19,8 @@ import { TOWN_GATE_DUSK } from '../world/whiteSpringTown.ts';
 import { HILL_ARRIVAL, HOME_MORNING_AT, LANTERN_BOX_QUEST, RETURN_SQUARE_QUEST, returnSquareStep } from './chapterSix.ts';
 import { HERO_AT_DUSK, HERO_BY_CART, LINEA_OUTING_QUEST, lineaOutingStep } from './lineaOuting.ts';
 import { LIT_NIGHT_QUEST, MORNING_AFTER, NIGHT_START, litNightStep } from './litNight.ts';
+import { INNER_SOUND_QUEST, THREE_TABLETS_QUEST } from './chapterSeven.ts';
+import { NORTH_RUINS } from '../world/northRuins.ts';
 import { BLIZZARD_LOST_AT, BLIZZARD_MORNING_AT, FORK_MORNING_AT, FROST_CART_QUEST, PASS_NIGHT_AT, fordRoped, frostCartStep } from './frostCart.ts';
 
 /** 화면이 어두워졌다 밝아지며 넘어갈 때 가운데 뜨는 글(배를 타고 건너면 그 배의 그림). */
@@ -184,9 +186,18 @@ export function completionScenes(completed: QuestDef, next?: QuestDef): TalkScen
     case LANTERN_BOX_QUEST:
     case LINEA_OUTING_QUEST:
       return [morning(HOME_MORNING_AT, 'in-home', { title: '이튿날 아침', sub: '시온의 집' }, 'home')];
-    // 6장 메인 4: 베르넬과 내일을 약속하며 6장을 마친다. 장 끝 카드가 뒤따른다.
+    // 6장 메인 4: 베르넬과 내일을 약속하고 푹 잔 뒤, 이튿날 아침 집에서 7장을 연다. 장 끝 카드가 뒤따른다.
     case LIT_NIGHT_QUEST:
-      return [{ kind: 'callout', text: `퀘스트 완료: ${completed.title} · 6장 끝${next ? ` → ${next.title}` : ''}` }];
+      return [
+        { kind: 'callout', text: `퀘스트 완료: ${completed.title} · 6장 끝${next ? ` → ${next.title}` : ''}` },
+        morning(HOME_MORNING_AT, 'in-home', { title: '이튿날 아침', sub: '시온의 집' }, 'home'),
+      ];
+    // 7장 메인 2: 모닥불 곁에서 빵을 먹고 쉰 뒤(쉴 수 있는 자리가 된다) 돌문으로 간다.
+    case THREE_TABLETS_QUEST:
+      return [morning(REST_POINTS['north-ruins'].at, NORTH_RUINS, { title: '한낮이 지난 무렵', sub: '북쪽 유적 · 앞뜰의 모닥불' }, 'north-ruins')];
+    // 7장 메인 3: 시온이 돌문 안으로 들어서며 7장을 마친다. 장 끝 카드가 뒤따른다.
+    case INNER_SOUND_QUEST:
+      return [{ kind: 'callout', text: `퀘스트 완료: ${completed.title} · 7장 끝${next ? ` → ${next.title}` : ''}` }];
     // 퀘스트 8을 마치면 그날 밤으로 넘어간다(퀘스트 9: 진짜 종소리에 토비가 사라진다).
     case 'two-bells':
       return [morning(FERRY_NIGHT_START, 'ferry-village', THAT_NIGHT_CAPTION)];

@@ -43,11 +43,11 @@ export const HAGEL = {
   /** 수레의 몸 (쐐기·밀치기가 닿는 반지름) */
   cartRadius: 110,
   /** 성벽 세우기: 1.85초 버틴 뒤 방패를 쿵 찍으며 전방 부채꼴 서리 파동 방출 (그 전에 옆·뒤를 치면 캔슬) */
-  wall: { holdMs: 1850, frontHalfDeg: 65, shakenBonus: .06, waveRange: 270, waveHalfDeg: 68, waveDamage: 24, wavePush: 1.4 },
+  wall: { holdMs: 1850, frontHalfDeg: 65, shakenBonus: .06, waveRange: 270, waveHalfDeg: 68, waveDamage: 43, wavePush: 1.4 },
   /** 서리 창: 초반 1발 → 중반 2연사(팅-탱) → 후반 3연사(엇박) 리듬 */
-  spikes: { telegraphMs: 820, followTelegraphMs: 480, thirdTelegraphMs: 620, speed: 900, width: 66, overshoot: 40, damage: 30, slowScale: .6, slowMs: 1800, holdMs: 220, parryLead: 34, parryBonus: .035 },
-  rise: { telegraphMs: 920, length: 600, thickness: 64, holdMs: 3800, damage: 26, push: 1.5 },
-  shove: { windupMs: 1250, distance: 560, speed: 980, reach: 88, damage: 36, push: 2.6, recoverMs: 460, chargeParryBonus: .07 },
+  spikes: { telegraphMs: 820, followTelegraphMs: 480, thirdTelegraphMs: 620, speed: 900, width: 66, overshoot: 40, damage: 54, slowScale: .6, slowMs: 1800, holdMs: 220, parryLead: 34, parryBonus: .035 },
+  rise: { telegraphMs: 920, length: 600, thickness: 64, holdMs: 3800, damage: 47, push: 1.5 },
+  shove: { windupMs: 1250, distance: 560, speed: 980, reach: 88, damage: 65, push: 2.6, recoverMs: 460, chargeParryBonus: .07 },
   final: { windupMs: 9000, markRadius: 80 },
   /** 칼이 닿았을 때 "꿈쩍도 않는다"를 다시 띄우기까지 */
   glanceMs: 1400,

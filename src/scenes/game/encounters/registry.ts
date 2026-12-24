@@ -14,6 +14,7 @@ import { AVALANCHE_ROAD_ENCOUNTER } from './AvalancheRoad.ts';
 import { HAGEL_TRIAL_ENCOUNTER } from './HagelTrial.ts';
 import { MIND_TRIAL_ENCOUNTER } from './MindTrial.ts';
 import { LOTUS_MOTHER_ENCOUNTER } from './LotusMother.ts';
+import { TABLET_RUBBING_ENCOUNTER } from './TabletRubbing.ts';
 
 export const MAP_ENCOUNTERS: EncounterRegistry<Enemy> = {
   'village': [RAID_WAVES_ENCOUNTER, RUAN_DUEL_ENCOUNTER],
@@ -30,4 +31,6 @@ export const MAP_ENCOUNTERS: EncounterRegistry<Enemy> = {
   'blizzard-pass': [AVALANCHE_ROAD_ENCOUNTER, HAGEL_TRIAL_ENCOUNTER],
   // 5장 메인 2 「흐려진 샘」: 샘의 근원의 수련 어미
   'spring-source': [LOTUS_MOTHER_ENCOUNTER],
+  // 7장 메인 2 「세 개의 석판」: 탁본을 뜨는 베르넬 지키기
+  'north-ruins-outer': [TABLET_RUBBING_ENCOUNTER],
 };

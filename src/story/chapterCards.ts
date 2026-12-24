@@ -7,7 +7,7 @@ import type { QuestId, QuestState } from './quests.ts';
 
 export const CHAPTER_CARD_SAVE_KEY = 'untitled-rpg.chapter-cards';
 
-export type ChapterNumber = 1 | 2 | 3 | 4 | 5 | 6;
+export type ChapterNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 export type ChapterCardId = `start-${ChapterNumber}` | `end-${ChapterNumber}`;
 
 /** 장 끝 정리의 한 줄 */
@@ -150,6 +150,19 @@ export const CHAPTERS: readonly ChapterDef[] = [
       row('상자 속에서 찾은 것', '시아의 등불과 쪽지'),
       row('다시 켠 것', '북쪽 길의 횃불 셋'),
       row('남은 약속', '셋이서 띄울 등불, 하얀 샘까지의 길'),
+    ],
+  },
+  {
+    n: 7, title: '북쪽 유적의 문',
+    opening: ['산이 삼킨 돌문 앞에 두 사람이 선다.', '글자를 아는 사람은 없다. 그림만이 천 년을 건너왔다.'],
+    endTitle: '안쪽의 소리', closing: '돌문이 열렸다. 어둠 속에서 누군가 아직 깨어 있다.',
+    endsWith: 'inner-sound',
+    recap: ctx => [
+      row('함께 걸은 사람', '베르넬'),
+      row('찾아낸 것', '세 개의 석판'),
+      row('비어 있던 자리', '우물 앞 아이의 얼굴'),
+      row('새로 적기 시작한 것', '마물 수첩'),
+      ...(done(ctx.quests, 'new-forging') ? [row('손에 낀 것', '유적의 철반지')] : []),
     ],
   },
 ];

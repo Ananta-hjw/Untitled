@@ -38,6 +38,8 @@ export type ItemId = 'slime-gel' | 'antidote-herb'
   | 'flower-mark-letter'
   // 6장 메인 2 "등불 상자와 첫 빛": 헤르만이 지키는 봉인된 서신을 베르넬이 베껴 준 것
   | 'ancient-letter-copy'
+  // 7장 마물 수첩: 다 채운 수첩에 리네아가 그려 준 표지
+  | 'notebook-cover'
   // 대장간 승급 재료: 철광석 조각(무기), 청동 주괴(투구·갑옷), 무두질한 가죽(장갑·신발), 공명 광석(3~5단계)
   | 'iron-shard' | 'bronze-ingot' | 'tanned-leather' | 'resonance-ore';
 
@@ -75,6 +77,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   'pilgrim-cart-pass': { id: 'pilgrim-cart-pass', name: '순례 수레 통행 증표', description: '하얀 샘 치유원에서 미렐이 숯으로 적어 준 얇은 나무패. 리네아, 로웬, 그리고 맨 아래 작은 백합 하나. 순례 수레의 사제에게 보이면 강 건너부터 하얀 샘까지 수레가 실어 준다.', kind: 'keepsake', sellPrice: 0 },
   'flower-mark-letter': { id: 'flower-mark-letter', name: '흰 꽃 자국의 편지', description: '하얀 샘 성읍 여관 앞에서 버들목의 테사가 건넨 종이 한 장. 손등의 흰 꽃 자국 위에 먹을 묻혀 꾹 눌러 찍었다. "편지를 날라 준 사람에게."', kind: 'keepsake', sellPrice: 0 },
   'ancient-letter-copy': { id: 'ancient-letter-copy', name: '고대 서신 사본', description: '헤르만이 지키는 봉인된 서신을 베르넬이 한 자도 빠짐없이 베낀 종이. 아무도 읽지 못하는 글자가 빼곡하고, 맨 위에 북쪽 유적 입구와 같은 표식이 있다.', kind: 'keepsake', sellPrice: 0 },
+  'notebook-cover': { id: 'notebook-cover', name: '리네아가 그린 표지', description: '다 채운 마물 수첩에 리네아가 씌워 준 종이 표지. 슬라임부터 돌 병사까지 한데 모여 웃고 있다. "무섭게 생긴 애들도 이렇게 그리면 괜찮지?"', kind: 'keepsake', sellPrice: 0 },
   'orsa-ledger-page': { id: 'orsa-ledger-page', name: '명부의 한 장', description: '오르사가 행렬의 명부에서 옮겨 적어 준 이름 넷. 고갯길의 노인과 소년, 주막의 수레꾼, 염소 키우는 소녀. 이름마다 옆에 작은 점이 찍혀 있다.', kind: 'keepsake', sellPrice: 0 },
   'iron-shard': { id: 'iron-shard', name: '철광석 조각', description: '단단한 철광석 조각. 대장간에서 무기 승급 재료로 쓴다.', kind: 'material', sellPrice: 0 },
   'bronze-ingot': { id: 'bronze-ingot', name: '청동 주괴', description: '불순물을 걷어 낸 청동 주괴. 대장간에서 투구·갑옷 승급 재료로 쓴다.', kind: 'material', sellPrice: 0 },

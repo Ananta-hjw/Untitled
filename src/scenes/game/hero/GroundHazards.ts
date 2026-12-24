@@ -5,7 +5,7 @@ import { BRAM_DUEL } from '../../../combat/bramDuel.ts';
 import type { Enemy, HazardKind } from '../../../combat/Enemy';
 import { FROST_MANE } from '../../../combat/frostMane.ts';
 import { LOTUS } from '../../../combat/lotusMother.ts';
-import { DRIFTING_WEIGHT } from '../../../combat/mobPatterns.ts';
+import { DRIFTING_WEIGHT, FROST_BAT } from '../../../combat/mobPatterns.ts';
 import { SWAMP_MAW } from '../../../combat/swampMaw.ts';
 import { GARDENER } from '../../../combat/undyingGardener.ts';
 import type { Npc } from '../../../entities/Npc';
@@ -74,6 +74,11 @@ const HAZARD_RULES: Partial<Record<HazardKind, HazardRule>> = {
   'weight-slam': {
     what: '중력 낙하', scale: DRIFTING_WEIGHT.damageScale, color: '#c8ceff', push: DRIFTING_WEIGHT.push, heavy: false,
     burst: thud({ shake: [200, 0.006], heavySound: false, dust: [9, 80], crater: 0.85 }),
+  },
+  // 서리 박쥐의 급강하
+  'bat-dive': {
+    what: '급강하', scale: FROST_BAT.damageScale, color: '#bfe4ff', push: FROST_BAT.push, heavy: false,
+    burst: thud({ shake: [140, 0.004], heavySound: false, dust: [7, 60] }),
   },
   // 브람의 어깨 밀치기 (combat/bramDuel.ts)
   shove: {

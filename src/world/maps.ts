@@ -13,6 +13,7 @@ import { POND_BACKWOOD } from './pondBackwood.ts';
 import { FROST_RIDGE_ROAD } from './frostRidgeRoad.ts';
 import { REFUGEE_CAMP } from './refugeeCamp.ts';
 import { APOTHECARY_DOOR, APOTHECARY_MAP, JAENEOMI_STATION, STATION_INTERIOR_MAPS, STATION_OFFICE_DOOR, STATION_OFFICE_ID, STATION_OFFICE_MAP, TAVERN_DOOR, type ApothecaryId, type StationOfficeId, type StationRoomId } from './jaeneomiStation.ts';
+import { NORTH_RUINS, NORTH_RUINS_OUTER, RUINS_ENTRY } from './northRuins.ts';
 import { MESSENGER_POST } from './messengerPost.ts';
 import { BLIZZARD_PASS } from './blizzardPass.ts';
 import { WHITE_SPRING_FORK } from './whiteSpringFork.ts';
@@ -58,6 +59,8 @@ export type MapId = 'village' | 'village-north' | 'south-field' | 'west-forest' 
   | 'frost-ridge-road' | 'refugee-camp' | 'jaeneomi-station' | 'messenger-post' | 'blizzard-pass' | 'white-spring-fork'
   // 1장 「마음속 수련」의 자리 (story/mindTraining.ts)
   | 'mind-ring'
+  // 7장 (docs/story-part2.md 제7장)
+  | 'north-ruins-outer'
   // 5장 (docs/story-chapter5.md)
   | 'lily-pilgrim-road' | 'white-spring-town' | 'white-spring-hospice' | 'spring-source' | 'lily-herb-garden' | `in-${InteriorId}` | FerryRoomId | WillowRoomId | StationRoomId | StationOfficeId | ApothecaryId | WhiteSpringRoomId | HospiceRoomId;
 
@@ -143,6 +146,9 @@ const VILLAGE_NORTH: GameMap = {
   exits: [
     { to: 'village', zone: { left: VILLAGE_LINK.left, top: mapLength(1500), right: VILLAGE_LINK.right, bottom: WORLD_HEIGHT },
       arrive: { x: LINK_X, y: mapLength(330) }, label: '▼ 로웬 마을 광장', labelAt: { x: LINK_X, y: mapLength(1478) } },
+    // 북쪽 담의 문. 7장에서 빗장을 푼다(world/stages/northRuins.ts).
+    { to: NORTH_RUINS, zone: { left: VILLAGE_GATES.north.left, top: 0, right: VILLAGE_GATES.north.right, bottom: VILLAGE_GATES.north.y + 34 },
+      arrive: RUINS_ENTRY, label: '▲ 북쪽 유적', labelAt: { x: (VILLAGE_GATES.north.left + VILLAGE_GATES.north.right) / 2, y: VILLAGE_GATES.north.y + 70 } },
   ],
   interactables: [
     ...doorSpots('village-north'),
@@ -375,6 +381,7 @@ export const MAPS = {
   'west-forest': WEST_FOREST,
   'east-stream': EAST_STREAM,
   'east-pass': EAST_PASS,
+  [NORTH_RUINS]: NORTH_RUINS_OUTER,
   'reed-swamp': REED_SWAMP,
   'abandoned-foundry': ABANDONED_FOUNDRY,
   'mist-island': MIST_ISLAND,

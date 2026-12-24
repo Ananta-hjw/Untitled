@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  DRIFTING_WEIGHT, FRESH_HIT_COUNTER, FROST_WOLF, MOLE_ESCAPE, ROCK_SHELL,
+  DRIFTING_WEIGHT, FRESH_HIT_COUNTER, FROST_BAT, FROST_WOLF, MOLE_ESCAPE, MOSS_STATUE, ROCK_SHELL,
   SHOAL_GLIDER, SHOAL_TOAD, SNAIL_SHELL, SNAIL_TRAIL, WATER_MAGPIE,
-  featherFanDirections, flankChaseGoal, insideMobEllipse, isMidLateMob,
-  mobStrikeTheme, recordCounterHit, wantsToadHop, wantsWeightDrop, wantsWolfPounce,
+  airDropOf, featherFanDirections, flankChaseGoal, insideMobEllipse, isMidLateMob,
+  mobStrikeTheme, recordCounterHit, statueWakes, wantsToadHop, wantsAirDrop, wantsWolfPounce,
 } from '../src/combat/mobPatterns.ts';
-import { WATER_SHOT } from '../src/combat/monsterTypes.ts';
+import { BORROWED_ART, BORROWED_TINT, MONSTERS, WATER_SHOT, shellBlocks } from '../src/combat/monsterTypes.ts';
 
 test('3·4장 일반 몬스터만 중후반 포위·경량 궤적 대상이고 1·2장 몹은 건드리지 않는다', () => {
   for (const kind of ['shoal-toad', 'shoal-glider', 'water-magpie', 'spring-snail', 'drifting-weight', 'frost-wolf', 'rock-shell', 'snow-mole']) {
@@ -41,8 +41,8 @@ test('3장 5종: 두꺼비 고속 물줄기·점프, 미끄럼이 2연 슬라이
   assert.ok(SNAIL_SHELL.damageTakenScale < 0.6);
 
   // 떠돌이 추: 사거리 안이면 공중 낙하를 시작하고, 타원 안만 맞히며 중력장이 걸음을 늦춘다.
-  assert.equal(wantsWeightDrop(DRIFTING_WEIGHT.triggerRange, 4000, 0), true);
-  assert.equal(wantsWeightDrop(DRIFTING_WEIGHT.triggerRange + 1, 4000, 0), false);
+  assert.equal(wantsAirDrop(DRIFTING_WEIGHT, DRIFTING_WEIGHT.triggerRange, 4000, 0), true);
+  assert.equal(wantsAirDrop(DRIFTING_WEIGHT, DRIFTING_WEIGHT.triggerRange + 1, 4000, 0), false);
   assert.equal(insideMobEllipse(100, 100, DRIFTING_WEIGHT.rx, DRIFTING_WEIGHT.ry, 180, 100), true);
   assert.equal(insideMobEllipse(100, 100, DRIFTING_WEIGHT.rx, DRIFTING_WEIGHT.ry, 100, 180), false);
   assert.ok(DRIFTING_WEIGHT.gravity.speedScale < 0.7);
@@ -86,4 +86,29 @@ test('다수 교전 측면 포위(flankChaseGoal): 선봉은 정면 옆자리, �
 
   const waitFlank = flankChaseGoal(self, hero, 90, 0, true);
   assert.ok(Math.hypot(waitFlank.x - hero.x, waitFlank.y - hero.y) > 85, '동료가 공격 중이면 겹치지 않고 각을 벌린다');
+});
+
+test('7장 북쪽 유적 셋: 석상은 다가가야 깨어나 긴 창으로 찌르고, 박쥐는 내리꽂힌 뒤 빈틈이 길고, 결계 딱정벌레는 정면을 막는 정예다', () => {
+  for (const kind of ['moss-statue', 'frost-bat', 'ward-beetle']) {
+    assert.ok(MONSTERS[kind], `${kind}의 수치`);
+    assert.equal(isMidLateMob(kind), true);
+    assert.ok(mobStrikeTheme(kind), `${kind}의 궤적 테마`);
+    assert.ok(BORROWED_ART[kind] && BORROWED_TINT[kind], '전용 원화가 생기기 전에는 닮은 그림에 색을 입힌다');
+  }
+  // 바닥 거리 안에 들어와야 깨어나고, 창은 깨어나는 거리보다 짧다.
+  assert.equal(statueWakes(MOSS_STATUE.wakeRadius - 1, 0), true);
+  assert.equal(statueWakes(MOSS_STATUE.wakeRadius, 40), false);
+  assert.ok(MOSS_STATUE.attackRange < MOSS_STATUE.wakeRadius);
+  // 떠올라 내리꽂히는 규칙은 떠돌이 추와 함께 쓰고 수치만 다르다.
+  assert.equal(airDropOf('frost-bat'), FROST_BAT);
+  assert.equal(airDropOf('drifting-weight'), DRIFTING_WEIGHT);
+  assert.equal(airDropOf('ward-beetle'), undefined);
+  assert.equal(wantsAirDrop(FROST_BAT, FROST_BAT.triggerRange, 1000, 1000), true);
+  assert.equal(wantsAirDrop(FROST_BAT, FROST_BAT.triggerRange + 1, 1000, 1000), false);
+  assert.equal(wantsAirDrop(FROST_BAT, 0, 999, 1000), false, '다시 떠오르기 전의 쉬는 시간');
+  assert.ok(FROST_BAT.telegraphMs >= 400 && FROST_BAT.recoverMs > FROST_BAT.telegraphMs, '보고 피할 시간이 있고 내려앉은 뒤가 더 길다');
+  assert.notEqual(FROST_BAT.hazard, DRIFTING_WEIGHT.hazard);
+  assert.equal(MONSTERS['ward-beetle'].rank, 'elite');
+  assert.equal(shellBlocks('ward-beetle', { x: 1, y: 0 }, 60, 0), true, '정면의 칼은 튕긴다');
+  assert.equal(shellBlocks('ward-beetle', { x: 1, y: 0 }, -60, 0), false, '등 뒤의 칼은 들어간다');
 });

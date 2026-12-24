@@ -29,6 +29,7 @@ import { LINEA_OUTING_STAGE } from './lineaOuting';
 import { LIT_NIGHT_STAGE, LIT_NIGHT_TRAINING } from './litNight';
 import { CLINIC_BED, FERN_CART_STAGE, FIRST_WELL_STAGE, HOME_BED, LANTERN_BOX_PEOPLE, RAID_GATE, RAID_NORTH, ROWEN_RECOVERY, SIA_KNOT, SOUTH_FIELD_STORY } from './rowen';
 import { LANTERN_MAKERS_LEAVE, LANTERN_TWIGS } from './threeLanterns';
+import { NORTH_RUINS_STAGE, NORTH_VILLAGE_GATE } from './northRuins';
 import { MIND_RING_STAGE } from './mindRing';
 import { PIE_BESIDE_RUAN_STAGE, PIE_CHASE, PIE_KITCHEN } from './pumpkinPie';
 import { WAREHOUSE_STEALTH, WAREHOUSE_WORKER_ART } from './warehouse';
@@ -40,7 +41,7 @@ const FERRY_ROOMS = Object.keys(FERRY_INTERIOR_MAPS) as FerryRoomId[];
 export const MAP_STAGES: StageRegistry = {
   ...Object.fromEntries(FERRY_ROOMS.map(id => [id, [FERRY_PEOPLE_ART]])),
   'village': [FESTIVAL_SQUARE, PIE_CHASE, PIE_BESIDE_RUAN_STAGE, RICK_RETURNS, LIT_NIGHT_TRAINING, RAID_GATE, FERN_CART_STAGE, ROWEN_RECOVERY],
-  'village-north': [RAID_NORTH, SIA_KNOT, LANTERN_MAKERS_LEAVE, FIRST_WELL_STAGE, LINEA_OUTING_STAGE, LIT_NIGHT_STAGE],
+  'village-north': [RAID_NORTH, SIA_KNOT, LANTERN_MAKERS_LEAVE, FIRST_WELL_STAGE, LINEA_OUTING_STAGE, LIT_NIGHT_STAGE, NORTH_VILLAGE_GATE],
   'in-home': [HOME_BED, LANTERN_BOX_PEOPLE, LANTERN_BOX_STAGE],
   'in-inn': [PIE_KITCHEN],
   'in-linea': [LANTERN_BOX_PEOPLE, LINEA_FIRST_LIGHT_STAGE],
@@ -49,6 +50,8 @@ export const MAP_STAGES: StageRegistry = {
   'west-forest': [FOREST_VOICE_STAGE, DEAD_END_STAGE],
   'east-stream': [EAST_PASS_GATE, LANTERN_TWIGS],
   'mind-ring': [MIND_RING_STAGE],
+  // 7장 「북쪽 유적의 문」
+  'north-ruins-outer': [NORTH_RUINS_STAGE],
   'east-pass': [EAST_PASS_SCENERY],
   'east-bank': [EAST_BANK_HINT],
   'river-road': [RIVER_ROAD_PILGRIMS],

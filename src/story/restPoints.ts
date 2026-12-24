@@ -10,6 +10,8 @@ import { CAMP_FIRE } from '../world/refugeeCamp.ts';
 import { FORK_REST_SPOT, frostCartRestart } from './frostCart.ts';
 import { springRestart } from './chapterFive.ts';
 import { litNight, litNightRestart } from './litNight.ts';
+import { RUINS_REST_SPOT, ruinsRestart } from './chapterSeven.ts';
+import { NORTH_RUINS, RUINS_CAMPFIRE } from '../world/northRuins.ts';
 import type { QuestState } from './quests.ts';
 
 /**
@@ -23,7 +25,7 @@ import type { QuestState } from './quests.ts';
  */
 
 export type RestPointId = 'inn' | 'home' | 'shelter' | 'ferry-inn' | 'willow-inn' | 'pond-village' | 'refugee-camp' | 'jaeneomi-tavern'
-  | 'white-spring-fork' | 'white-spring-inn';
+  | 'white-spring-fork' | 'white-spring-inn' | 'north-ruins';
 
 export type RestKind = 'seat' | 'camp' | 'sleep';
 
@@ -62,6 +64,8 @@ export const REST_POINTS: Record<RestPointId, RestPoint> = {
   'white-spring-fork': { id: 'white-spring-fork', name: '하얀 샘 갈림길 쉼터', map: 'white-spring-fork', kind: 'camp', at: { x: FORK_REST_SPOT.x, y: FORK_REST_SPOT.y + 70 } },
   // 5장: 하얀 샘 성읍 순례자 여관 안, 화롯가 (메인 1 "백합의 문"을 마친 뒤 카운터의 여관 안주인에게 말해 쉬어 간다)
   'white-spring-inn': { id: 'white-spring-inn', name: '하얀 샘 순례자 여관', map: 'in-white-spring-inn', kind: 'sleep', at: { x: 860, y: 700 } },
+  // 7장: 북쪽 유적 앞뜰의 모닥불 (메인 2 "세 개의 석판"을 마친 뒤 그 자리의 "쉬기"로 쉬어 간다)
+  'north-ruins': { id: 'north-ruins', name: '북쪽 유적 모닥불', map: NORTH_RUINS, kind: 'camp', at: { x: RUINS_CAMPFIRE.x - 70, y: RUINS_CAMPFIRE.y + 80 } },
 };
 
 /** 이 맵에 쉴 곳이 있으면 그 연출 종류를 돌려준다 (RestStage.preloadRestArt가 미리 그림을 읽는다) */
@@ -76,12 +80,13 @@ export function restKindForMap(map: MapId): RestKind | undefined {
 export const HOME_BED_SPOT = { id: 'rest-home', ...interiorArtPoint(home, 1000, 520), radius: 95, markerHeight: 150 };
 
 /**
- * 사람 없이 그 자리의 "쉬기"로 쉬는 곳(자리 id → 쉬는 곳). 시온의 집 침대와 하얀 샘 갈림길 쉼터.
+ * 사람 없이 그 자리의 "쉬기"로 쉬는 곳(자리 id → 쉬는 곳). 시온의 집 침대, 하얀 샘 갈림길 쉼터, 북쪽 유적의 모닥불.
  * 갈림길 쉼터의 자리는 메인 3을 마친 뒤에만 무대(world/stages/whiteSpringFork.ts)가 내놓는다.
  */
 export const REST_SPOTS: Readonly<Record<string, RestPointId>> = {
   [HOME_BED_SPOT.id]: 'home',
   [FORK_REST_SPOT.id]: 'white-spring-fork',
+  [RUINS_REST_SPOT.id]: 'north-ruins',
 };
 
 const clinic = INTERIORS.find((i) => i.id === 'clinic')!;
@@ -158,6 +163,8 @@ const STORY_RESTARTS: readonly ((state: QuestState) => StoryRestart | undefined)
   state => at('샘의 근원 어귀', 'spring-source', springRestart(state)),
   // 6장 메인 4: 횃불을 켜 둔 밤에는 촌장의 집 앞길에서 다시 일어난다.
   state => at('촌장의 집 앞길', 'village-north', litNightRestart(state)),
+  // 7장: 유적의 모닥불에서 쉴 수 있게 되기 전에는 앞뜰 어귀(또는 동쪽 회랑)에서 다시 일어난다.
+  state => at('북쪽 유적', NORTH_RUINS, ruinsRestart(state)),
 ];
 
 function at(name: string, map: MapId, point: Point | undefined): StoryRestart | undefined {
