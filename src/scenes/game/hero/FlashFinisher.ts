@@ -200,7 +200,7 @@ export class FlashFinisher {
     const x = c.alive ? c.x : sever.x;
     const y = c.alive ? c.y - sever.enemy.stats.height * 0.48 : sever.y;
     feedback.impacts.delayedSeverBurst(x, y, sever.angle, time, c.alive ? c.y : sever.y + 60);
-    feedback.audio.playHeavyImpact(true);
+    feedback.audio.playFlashSever?.();
     feedback.shake(155, 0.0065);
     if (sever.damage <= 0 || !c.alive || sever.enemy.untouchable) return;
     const died = c.hurt(sever.damage, 0xc8f0ff);

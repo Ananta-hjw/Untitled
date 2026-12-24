@@ -61,6 +61,8 @@ function decodeDataUrl(url: string): ArrayBuffer | undefined {
 export class CombatAudio {
   private ctx?: AudioContext;
   private master?: GainNode;
+  private echoBright?: GainNode;
+  private echoDark?: GainNode;
   private volume = 1;
   private noise?: AudioBuffer;
   private swingBuffers?: AudioBuffer[];
@@ -80,9 +82,85 @@ export class CombatAudio {
     if (!this.master) {
       this.master = ctx.createGain();
       this.master.gain.value = this.volume;
-      this.master.connect(ctx.destination);
+      // 여러 레이어와 에코가 겹쳐도 1.0 초과 하드 클리핑(소리 깨짐)이 나지 않도록 소프트 리미터를 거친다.
+      const limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -6;
+      limiter.knee.value = 12;
+      limiter.ratio.value = 10;
+      limiter.attack.value = 0.002;
+      limiter.release.value = 0.14;
+      this.master.connect(limiter).connect(ctx.destination);
     }
     return this.master;
+  }
+
+  /**
+   * 일섬·발도 전용 에코/여운 버스 (마스터 볼륨·리미터 연동, 일반 타격에는 섞이지 않는다).
+   * - bright: 일섬 전용 — 고역이 살아 있는 청명하고 날렵한 백금빛 잔향
+   * - dark  : 7단 발도 전용 — 낮고 깊은 어두운 공간 잔향
+   */
+  private echoBus(ctx: AudioContext, style: 'bright' | 'dark' = 'dark'): AudioNode {
+    if (style === 'bright') {
+      if (!this.echoBright) {
+        const input = ctx.createGain();
+        input.gain.value = 0.62;
+        const hp = ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = 620;
+        input.connect(hp);
+        for (const [delaySec, fbGain, lpHz, outGain] of [
+          [0.085, 0.24, 4400, 0.28],
+          [0.155, 0.18, 3200, 0.18],
+        ] as const) {
+          const delay = ctx.createDelay(0.5);
+          delay.delayTime.value = delaySec;
+          const lp = ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = lpHz;
+          const fb = ctx.createGain();
+          fb.gain.value = fbGain;
+          const wet = ctx.createGain();
+          wet.gain.value = outGain;
+          hp.connect(delay).connect(lp);
+          lp.connect(fb).connect(delay);
+          lp.connect(wet).connect(this.output(ctx));
+        }
+        this.echoBright = input;
+      }
+      return this.echoBright;
+    }
+    if (!this.echoDark) {
+      const input = ctx.createGain();
+      input.gain.value = 0.65;
+      for (const [delaySec, fbGain, lpHz, outGain] of [
+        [0.155, 0.36, 1750, 0.34],
+        [0.275, 0.30, 1150, 0.24],
+      ] as const) {
+        const delay = ctx.createDelay(0.5);
+        delay.delayTime.value = delaySec;
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = lpHz;
+        const fb = ctx.createGain();
+        fb.gain.value = fbGain;
+        const wet = ctx.createGain();
+        wet.gain.value = outGain;
+        input.connect(delay).connect(lp);
+        lp.connect(fb).connect(delay);
+        lp.connect(wet).connect(this.output(ctx));
+      }
+      this.echoDark = input;
+    }
+    return this.echoDark;
+  }
+
+  private connectOut(ctx: AudioContext, node: AudioNode, echoWet = 0, echoStyle: 'bright' | 'dark' = 'dark'): void {
+    node.connect(this.output(ctx));
+    if (echoWet > 0) {
+      const send = ctx.createGain();
+      send.gain.value = echoWet;
+      node.connect(send).connect(this.echoBus(ctx, echoStyle));
+    }
   }
 
   /** A quiet plucked tune that ends as soon as the south gate alarm sounds. */
@@ -301,11 +379,11 @@ export class CombatAudio {
     const pitch = Math.max(0.92, Math.min(1.22, pitchRatio));
     this.loadSwingBuffers(ctx);
     if (counter) {
-      // 일섬·반격 일섬: 실제 고속 찌르기 음원 + 날카로운 공기 절단 + 미세 강철 스침(톱니파 제거)
-      const played = this.playSwingSample(ctx, 2, 0.56, Math.min(1.36, 1.24 * pitch));
-      this.playNoise(ctx, now, 0.048, 4200 * pitch, 'highpass', 0.95, 0.22);
-      this.playSweptNoise(ctx, now + 0.006, 0.11, 3200 * pitch, 980 * pitch, 'bandpass', 1.4, played ? 0.14 : 0.22);
-      this.playTone(ctx, now, 'sine', 190, 62, 0.095, 0.18);
+      // 일섬(0~6단) 돌파: 발도와 질감이 다른 가볍고 빠른 백금빛 고속 풍압('슈악!') + 청명한 잔향
+      const played = this.playSwingSample(ctx, 1, 0.48, Math.min(1.46, 1.36 * pitch), 0.32, 'bright');
+      this.playNoise(ctx, now, 0.042, 4800 * pitch, 'highpass', 0.95, 0.18, 0.30, 'bright');
+      this.playSweptNoise(ctx, now + 0.004, 0.095, 4600 * pitch, 1600 * pitch, 'bandpass', 1.5, played ? 0.14 : 0.20, 0.32, 'bright');
+      this.playTone(ctx, now, 'sine', 220, 88, 0.068, 0.11, 0.14, 'bright');
       return;
     }
     if (this.playSwingSample(ctx, stage, 0.42, Math.min(1.18, 0.96 + (pitch - 1) * 0.75 + (resonating ? 0.04 : 0)))) {
@@ -458,11 +536,12 @@ export class CombatAudio {
 
     let playedSample = false;
     if (kind === 'counter') {
-      // 반격 일섬·관통 일섬: 실제 hit-3 강타 + parry-1 날카로운 강철 스침 + 깊은 절단 저음
-      playedSample = this.playSample(ctx, 'hit-3', 1.0, Math.min(1.26, 1.08 * pitch));
-      this.playSample(ctx, 'parry-1', 0.38, Math.min(1.4, 1.28 * pitch), 0.006, 5600);
-      this.playNoise(ctx, now, 0.034, 4400 * pitch, 'highpass', 0.9, 0.18);
-      this.playTone(ctx, now, 'sine', 152, 36, 0.16, 0.28);
+      // 일섬(0~6단) 적중: 피·둔탁함 없이 깨끗하고 차가운 백금빛 면도날 스침 + 청명한 잔향
+      playedSample = this.playSample(ctx, 'hit-3', 0.68, Math.min(1.4, 1.28 * pitch), 0, 0, 0.26, 'bright');
+      this.playSample(ctx, 'parry-1', 0.34, Math.min(1.9, 1.82 * pitch), 0.003, 0, 0.36, 'bright');
+      this.playNoise(ctx, now, 0.036, 5800 * pitch, 'highpass', 0.95, 0.16, 0.28, 'bright');
+      this.playSweptNoise(ctx, now + 0.003, 0.075, 7600 * pitch, 2800 * pitch, 'bandpass', 1.9, 0.14, 0.28, 'bright');
+      this.playTone(ctx, now, 'sine', 175, 58, 0.095, 0.15, 0.12, 'bright');
     } else {
       const slot = stage !== undefined
         ? Math.max(1, Math.min(3, Math.floor(stage) + 1))
@@ -575,55 +654,103 @@ export class CombatAudio {
     }
   }
 
-  /** 7단 검붉은 발도 웅크림: 칼집 쇠 걸쇠 클릭('카찰') + 낮고 무거운 기운 수렴음 */
+  /** 7단 검붉은 발도 웅크림: 무거운 쇠 걸쇠 클릭('카찰') + 어둡게 숨을 들이마시는 진공 기운 수렴음 */
   playIaidoCharge(): void {
     this.vibrate(12);
     const ctx = this.readyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
-    // 칼집 코이구치 금속 클릭
-    this.playNoise(ctx, now, 0.02, 5400, 'highpass', 1.1, 0.22);
-    this.playFilteredTone(ctx, now, 'triangle', 3300, 3050, 0.05, 0.11, 5600, 3200);
-    // 낮고 팽팽하게 숨을 들이마시는 검기 수렴음
-    this.playSweptNoise(ctx, now + 0.015, 0.13, 1200, 3400, 'bandpass', 2.2, 0.12);
-    this.playTone(ctx, now + 0.01, 'sine', 84, 132, 0.14, 0.16);
+    // 칼집 코이구치 무거운 금속 걸쇠 클릭
+    this.playSample(ctx, 'parry-1', 0.22, 1.32, 0, 3600, 0.24, 'dark');
+    this.playNoise(ctx, now, 0.018, 4800, 'highpass', 1.1, 0.16, 0.18, 'dark');
+    this.playFilteredTone(ctx, now, 'triangle', 2800, 2550, 0.045, 0.08, 4600, 2600, 0.22, 'dark');
+    // 낮고 팽팽하게 공기를 빨아들이는 어두운 수렴음
+    this.playSweptNoise(ctx, now + 0.014, 0.135, 900, 2200, 'bandpass', 2.0, 0.12);
+    this.playTone(ctx, now + 0.01, 'sine', 74, 112, 0.145, 0.18);
   }
 
-  /** 7단 검붉은 발도 돌파: 실제 고속 발도 바람음 + 날카로운 강철 스침 (폭발음은 납도 순간까지 아껴 둔다) */
+  /** 7단 검붉은 발도 돌파: 칼집을 긁으며 뽑히는 마찰음('스르릉—샤악!') + 묵직한 발도 바람 + 적 시간정지 저음 압력 */
   playIaidoThunder(): void {
     this.vibrate(18);
     const ctx = this.readyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
     this.loadSwingBuffers(ctx);
-    // 1) 칼집에서 뽑아내는 실제 초고속 절단 바람("슈악—!") + 얇은 칼날 광택음
-    this.playSwingSample(ctx, 2, 0.58, 1.16);
-    this.playSample(ctx, 'parry-1', 0.34, 1.44, 0.004, 6200);
-    this.playNoise(ctx, now, 0.04, 4200, 'highpass', 0.85, 0.24);
-    this.playSweptNoise(ctx, now + 0.008, 0.17, 4200, 920, 'bandpass', 1.35, 0.18);
-    // 2) 낮게 깔리는 공간 가름 서브음
-    this.playTone(ctx, now, 'sine', 142, 48, 0.2, 0.24);
+    // 1) 칼날이 칼집 안쪽을 긁으며 뽑히는 상승 강철 마찰음('스르릉—샤악!')
+    this.playSweptNoise(ctx, now, 0.085, 1900, 6800, 'bandpass', 3.2, 0.18, 0.36, 'dark');
+    this.playSample(ctx, 'parry-2', 0.26, 1.42, 0.008, 5200, 0.42, 'dark');
+    // 2) 일섬보다 훨씬 낮고 무거운 발도 참격 바람
+    this.playSwingSample(ctx, 2, 0.62, 0.86, 0.42, 'dark');
+    this.playSweptNoise(ctx, now + 0.012, 0.20, 2600, 480, 'bandpass', 1.2, 0.20, 0.42, 'dark');
+    // 3) 적이 멈춰 있는 0.28초 동안 귀를 짓누르는 시간 정지 저음 진공 압력
+    this.playTone(ctx, now, 'sine', 125, 42, 0.26, 0.28, 0.28, 'dark');
+    this.playTone(ctx, now + 0.05, 'sine', 56, 44, 0.24, 0.15);
   }
 
-  /** 7단 검붉은 발도 납도('찰칵!') + 적중 대상 일괄 참격 파열음('콰아앙!!', 실제 강철·타격 음원 레이어링) */
-  playIaidoSheath(burst: boolean): void {
-    this.vibrate(burst ? [14, 24, 46] : 10);
+  /** 일섬(0~6단) 0.165초 지연 절단음: 피 소리 없이 깨끗하게 갈라지는 단칼 + 차가운 은빛 검명('키잉…') */
+  playFlashSever(): void {
+    this.vibrate(16);
     const ctx = this.readyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
-    // 1) 칼집에 칼이 딱 맞물리는 날카로운 실제 금속 납도음('찰칵!')
-    this.playSample(ctx, 'parry-1', 0.3, 1.82, 0, 5600);
-    this.playNoise(ctx, now, 0.015, 6200, 'highpass', 1.2, 0.26);
-    this.playFilteredTone(ctx, now, 'triangle', 3960, 3820, 0.05, 0.11, 6000, 3400);
+    this.playSample(ctx, 'hit-2', 0.62, 1.42, 0, 0, 0.34, 'bright');
+    this.playSample(ctx, 'parry-1', 0.32, 1.92, 0.002, 0, 0.42, 'bright');
+    this.playNoise(ctx, now, 0.035, 6200, 'highpass', 0.95, 0.16, 0.34, 'bright');
+    this.playSweptNoise(ctx, now + 0.003, 0.10, 7200, 2600, 'bandpass', 1.7, 0.14, 0.36, 'bright');
+    this.playTone(ctx, now, 'sine', 165, 56, 0.095, 0.13, 0.14, 'bright');
+    // 일섬 전용 시그니처: 피 튀김 대신 맑고 차가운 백금빛 검명('키잉—…')
+    this.playFilteredTone(ctx, now + 0.008, 'sine', 2637, 2624, 0.44, 0.058, 5200, 2400, 0.48, 'bright');
+    this.playFilteredTone(ctx, now + 0.012, 'triangle', 3951, 3934, 0.34, 0.036, 6400, 2800, 0.44, 'bright');
+    this.playFilteredTone(ctx, now + 0.010, 'sine', 1318.5, 1312, 0.36, 0.038, 3200, 1500, 0.38, 'bright');
+  }
+
+  /** 7단 검붉은 발도 납도('차각—딱!') → 0.06초 짧은 정적 → 묵직한 살 베임 + 고압 피 분사 + 깊은 어두운 여운 */
+  playIaidoSheath(burst: boolean): void {
+    this.vibrate(burst ? [14, 24, 42] : 10);
+    const ctx = this.readyContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // 1) 2단 쇠 걸쇠 납도음('차각—딱!'): 칼집 진입 마찰 + 최종 잠금 클릭
+    this.playNoise(ctx, now, 0.012, 5600, 'highpass', 1.2, 0.16, 0.24, 'dark');
+    this.playFilteredTone(ctx, now, 'triangle', 3200, 2950, 0.024, 0.06, 5200, 3000, 0.26, 'dark');
+    const lock = now + 0.024;
+    this.playSample(ctx, 'parry-1', 0.34, 1.88, 0.024, 5800, 0.50, 'dark');
+    this.playNoise(ctx, lock, 0.016, 6400, 'highpass', 1.2, 0.22, 0.36, 'dark');
+    this.playFilteredTone(ctx, lock, 'triangle', 4100, 3920, 0.055, 0.10, 6200, 3500, 0.46, 'dark');
     if (!burst) return;
-    // 2) 납도 직후(0.028초 뒤) 베인 자리가 한꺼번에 찢어지는 묵직한 검붉은 참격 파열음!
-    const t = now + 0.028;
-    this.playSample(ctx, 'hit-3', 1.05, 0.84, 0.028);
-    this.playSample(ctx, 'parry-3', 0.85, 0.72, 0.032, 3800);
-    this.playNoise(ctx, t, 0.052, 3200, 'highpass', 0.85, 0.28);
-    this.playSweptNoise(ctx, t + 0.008, 0.26, 3400, 380, 'bandpass', 1.15, 0.22);
-    this.playTone(ctx, t, 'sine', 135, 26, 0.46, 0.44);
-    this.playNoise(ctx, t + 0.016, 0.42, 260, 'lowpass', 0.72, 0.3);
+    // 2) 잠금 직후 0.062초 짧은 숨 고르기(정적) 뒤에 터지는 깊고 묵직한 살 베임('스악—척! 쿵!')
+    const t = lock + 0.062;
+    this.playSample(ctx, 'hit-2', 0.78, 0.90, 0.086, 0, 0.40, 'dark');
+    this.playSample(ctx, 'hit-1', 0.56, 1.08, 0.106, 0, 0.36, 'dark');
+    this.playNoise(ctx, t, 0.045, 5200, 'highpass', 0.9, 0.18, 0.34, 'dark');
+    this.playSweptNoise(ctx, t + 0.003, 0.12, 6400, 1750, 'bandpass', 1.6, 0.19, 0.38, 'dark');
+    this.playSweptNoise(ctx, t + 0.016, 0.13, 1900, 520, 'bandpass', 1.1, 0.16, 0.34, 'dark');
+    this.playTone(ctx, t, 'sine', 108, 34, 0.22, 0.26, 0.26, 'dark');
+    // 3) 7단 발도 전용 시그니처: 베인 직후 또렷하게 분리되어 터지는 고압 피 분사('촤아아악—') + 핏방울('후두둑!')
+    this.playBloodSplatter(ctx, t + 0.058, 0.90, 0.38);
+  }
+
+  /** 절단 직후 고압 분사('촤아아악—') + 바닥에 흩뿌려지는 선명한 젖은 방울('후두둑!') */
+  private playBloodSplatter(ctx: AudioContext, start: number, intensity = 1, echoWet = 0): void {
+    // 1) 강하게 뿜어져 나오는 액체 분사('촤아아악—') — 클리핑 없는 깔끔한 레벨
+    this.playSweptNoise(ctx, start, 0.28, 3000, 760, 'bandpass', 0.8, 0.28 * intensity, echoWet);
+    this.playSweptNoise(ctx, start + 0.008, 0.20, 5600, 2200, 'highpass', 0.85, 0.16 * intensity, echoWet * 0.7);
+    this.playSweptNoise(ctx, start + 0.016, 0.15, 1450, 480, 'bandpass', 1.3, 0.18 * intensity, echoWet * 0.8);
+    // 2) 바닥·공기에 연이어 튀는 젖은 핏방울 스플래터('후두둑-툭툭!')
+    const drops: readonly [number, number, number, number, number][] = [
+      [0.048, 0.034, 1950, 340, 0.20],
+      [0.092, 0.030, 1380, 290, 0.18],
+      [0.138, 0.036, 2450, 380, 0.15],
+      [0.186, 0.028, 1220, 260, 0.13],
+      [0.238, 0.032, 1820, 310, 0.11],
+      [0.295, 0.026, 1540, 270, 0.085],
+    ];
+    for (const [delay, dur, freq, popHz, gain] of drops) {
+      const at = start + delay;
+      this.playNoise(ctx, at, dur, freq, 'bandpass', 3.0, gain * intensity, echoWet * 0.6);
+      // 젖은 방울이 바닥에 튀는 짧은 수분 팝(상승 피치 22ms)
+      this.playTone(ctx, at, 'sine', popHz, popHz * 1.85, 0.022, 0.085 * intensity, echoWet * 0.4);
+    }
   }
 
   /** 눈사태·내려찍기·솟는 땅·파쇄 일격 등 묵직한 지면 충격음 */
@@ -775,7 +902,14 @@ export class CombatAudio {
     return out;
   }
 
-  private playSwingSample(ctx: AudioContext, stage: number, gainValue = 0.42, playbackRate = 1): boolean {
+  private playSwingSample(
+    ctx: AudioContext,
+    stage: number,
+    gainValue = 0.42,
+    playbackRate = 1,
+    echoWet = 0,
+    echoStyle: 'bright' | 'dark' = 'dark',
+  ): boolean {
     const buffer = this.swingBuffers?.[stage];
     if (!buffer) return false;
     const swing = ctx.createBufferSource();
@@ -783,7 +917,8 @@ export class CombatAudio {
     gain.gain.value = gainValue;
     swing.buffer = buffer;
     swing.playbackRate.value = playbackRate;
-    swing.connect(gain).connect(this.output(ctx));
+    swing.connect(gain);
+    this.connectOut(ctx, gain, echoWet, echoStyle);
     swing.start(ctx.currentTime);
     return true;
   }
@@ -795,6 +930,8 @@ export class CombatAudio {
     playbackRate = 1,
     delaySec = 0,
     lowpassHz = 0,
+    echoWet = 0,
+    echoStyle: 'bright' | 'dark' = 'dark',
   ): boolean {
     const buf = this.buffers.get(key);
     if (!buf) {
@@ -815,7 +952,7 @@ export class CombatAudio {
     } else {
       src.connect(gain);
     }
-    gain.connect(this.output(ctx));
+    this.connectOut(ctx, gain, echoWet, echoStyle);
     src.start(ctx.currentTime + delaySec);
     return true;
   }
@@ -898,6 +1035,8 @@ export class CombatAudio {
     peakGain: number,
     cutoff0: number,
     cutoff1: number,
+    echoWet = 0,
+    echoStyle: 'bright' | 'dark' = 'dark',
   ): void {
     const osc = ctx.createOscillator();
     const filter = ctx.createBiquadFilter();
@@ -911,7 +1050,8 @@ export class CombatAudio {
     gain.gain.setValueAtTime(0.0001, start);
     gain.gain.linearRampToValueAtTime(peakGain, start + 0.005);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-    osc.connect(filter).connect(gain).connect(this.output(ctx));
+    osc.connect(filter).connect(gain);
+    this.connectOut(ctx, gain, echoWet, echoStyle);
     osc.start(start);
     osc.stop(start + duration + 0.02);
   }
@@ -925,6 +1065,8 @@ export class CombatAudio {
     filterType: BiquadFilterType,
     q: number,
     peakGain: number,
+    echoWet = 0,
+    echoStyle: 'bright' | 'dark' = 'dark',
   ): void {
     const src = ctx.createBufferSource();
     src.buffer = this.ensureNoise(ctx);
@@ -938,7 +1080,8 @@ export class CombatAudio {
     gain.gain.setValueAtTime(0.0001, start);
     gain.gain.linearRampToValueAtTime(peakGain, start + Math.min(0.015, duration * 0.2));
     gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-    src.connect(filter).connect(gain).connect(this.output(ctx));
+    src.connect(filter).connect(gain);
+    this.connectOut(ctx, gain, echoWet, echoStyle);
     src.start(start);
     src.stop(start + duration + 0.02);
   }
@@ -951,6 +1094,8 @@ export class CombatAudio {
     freq1: number,
     duration: number,
     peakGain: number,
+    echoWet = 0,
+    echoStyle: 'bright' | 'dark' = 'dark',
   ): void {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -960,7 +1105,8 @@ export class CombatAudio {
     gain.gain.setValueAtTime(0.0001, start);
     gain.gain.linearRampToValueAtTime(peakGain, start + 0.004);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-    osc.connect(gain).connect(this.output(ctx));
+    osc.connect(gain);
+    this.connectOut(ctx, gain, echoWet, echoStyle);
     osc.start(start);
     osc.stop(start + duration + 0.02);
   }
@@ -973,6 +1119,8 @@ export class CombatAudio {
     filterType: BiquadFilterType,
     q: number,
     peakGain: number,
+    echoWet = 0,
+    echoStyle: 'bright' | 'dark' = 'dark',
   ): void {
     const src = ctx.createBufferSource();
     src.buffer = this.ensureNoise(ctx);
@@ -984,7 +1132,8 @@ export class CombatAudio {
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(peakGain, start);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-    src.connect(filter).connect(gain).connect(this.output(ctx));
+    src.connect(filter).connect(gain);
+    this.connectOut(ctx, gain, echoWet, echoStyle);
     src.start(start);
     src.stop(start + duration + 0.02);
   }
