@@ -68,7 +68,12 @@ export class HeroParry {
       strikeBack: () => {
         let killedBoss = false;
         if (guard.ranged && hit) this.reflect(enemy, at, hit, true);
-        else killedBoss = this.shock(enemy, guard);
+        else {
+          if (enemy.kind === 'pillar-warden' && enemy.heavyRush) {
+            enemy.skillsOf('pillar-warden')?.parryImpact(this.clashPoint(at), host.now, true);
+          }
+          killedBoss = this.shock(enemy, guard);
+        }
         host.focusCompanion(enemy);
         return killedBoss;
       },
@@ -108,6 +113,9 @@ export class HeroParry {
     // 튕겨내기 자세를 먼저 잡은 뒤 실제 칼날 자리를 읽어 섬광이 칼날 위에서 터지게 한다.
     this.deflect(chainBreak ? 3 : parryTier(chain, host.absorb.state.tier));
     const clash = this.clashPoint(at);
+    if (enemy.kind === 'pillar-warden' && response === 'melee') {
+      enemy.skillsOf('pillar-warden')?.parryImpact(clash, now, false);
+    }
     this.clashSpark(clash, { x: guard.fromX, y: guard.fromY }, chain, rig?.getBlade());
 
     if (chainBreak) {

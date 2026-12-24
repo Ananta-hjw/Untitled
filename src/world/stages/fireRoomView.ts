@@ -30,6 +30,7 @@ export type FireRoomTask = 'solve' | 'lantern' | 'rest';
 export class FireRoomView implements SanctumRoomView {
   readonly room: FireRoom;
   private readonly parts: { destroy(): void }[] = [];
+  private readonly lampBodies: readonly Phaser.GameObjects.Image[];
   private readonly lamps: readonly SanctumFlame[];
   private readonly brazier: SanctumFlame;
   private readonly carried: SanctumFlame;
@@ -53,14 +54,14 @@ export class FireRoomView implements SanctumRoomView {
     for (const at of F.pillars) put(SANCTUM_ART.pillar, at.x, at.y + 18, at.y).setScale(0.86);
     for (const y of [2010, 2240, 2470]) put(SANCTUM_ART.crack, F.crackX + 32, y, ROOM.bottom + 30).setScale(0.8);
     put(SANCTUM_ART.brazier, F.brazier.x, F.brazier.y);
-    for (const at of F.lamps) put(SANCTUM_ART.lamp, at.x, at.y);
+    this.lampBodies = F.lamps.map(at => put(SANCTUM_ART.lamp, at.x, at.y));
     this.gate = put(RUINS_ART.gate, (LANTERN_NICHE.left + LANTERN_NICHE.right) / 2, LANTERN_NICHE.gateY + 22).setDisplaySize(262, 190).setTint(DEEP_STONE_TINT);
     this.brazier = new SanctumFlame(scene, 0.62, 0, 2.3).place(F.brazier.x, F.brazier.y - 46, F.brazier.y + 1);
     this.brazier.lit = true;
     this.lamps = F.lamps.map((at, i) => new SanctumFlame(scene, 0.34, 300 * i, 2).place(at.x, at.y + LAMP_FLAME_Y, at.y + 1));
     this.carried = new SanctumFlame(scene, task === 'lantern' ? 0.16 : 0.4, 150, 1.9);
     this.tool = task === 'lantern'
-      ? put(SANCTUM_ART.handLantern, 0, 0).setDisplaySize(30, 52) : put('__WHITE', 0, 0).setDisplaySize(5, 52).setTint(0x6b4a2c);
+      ? put(SANCTUM_ART.handLantern, 0, 0).setDisplaySize(30, 52) : put(SANCTUM_ART.torch, 0, 0).setDisplaySize(13, 52);
     this.tool.setVisible(false);
     this.wind = scene.add.graphics().setDepth(ROOM.bottom + 40);
     this.parts.push(this.brazier, ...this.lamps, this.carried, this.wind);
@@ -120,7 +121,11 @@ export class FireRoomView implements SanctumRoomView {
 
   private refresh(): void {
     const { room, task } = this, open = room.solved;
-    this.lamps.forEach((lamp, i) => { lamp.lit = room.lit[i]!; });
+    this.lamps.forEach((lamp, i) => {
+      const lit = room.lit[i]!;
+      lamp.lit = lit;
+      this.lampBodies[i]!.setTexture(lit ? SANCTUM_ART.lampLit : SANCTUM_ART.lamp);
+    });
     this.carried.lit = room.flame;
     this.gate.setTexture(open ? RUINS_ART.gateUp : RUINS_ART.gate);
     this.blocked = [

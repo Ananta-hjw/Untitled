@@ -17,7 +17,7 @@ import { WALL_HALF, block, wallObstacles, wallWithGap, type HorizontalWall, type
  *            [ 계단 ]  ← 외곽 회랑
  *
  * 떠도는 몬스터는 없다. 퍼즐 규칙은 story/weightRoom.ts·fireRoom.ts·fourSockets.ts, 그림은 world/stages/northSanctum.ts에 있다.
- * 돌바닥은 외곽 회랑의 바닥 원화를 어둡게 이어 붙인 것이다(tools/build_sanctum_art.py). 이 파일은 Phaser를 쓰지 않아 tools/maps.test.mjs가 직접 불러 검사한다.
+ * 성소 바닥은 방마다 다른 돌 원화를 맵 크기에 맞춰 확대 없이 조합한다(tools/build_sanctum_art.py). 이 파일은 Phaser를 쓰지 않아 tools/maps.test.mjs가 직접 불러 검사한다.
  */
 export const NORTH_SANCTUM = 'north-ruins-sanctum' as const;
 

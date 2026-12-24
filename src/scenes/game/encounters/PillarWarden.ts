@@ -115,7 +115,7 @@ export class PillarWarden implements Encounter<Enemy> {
 
 export const PILLAR_WARDEN_ENCOUNTER: EncounterDefinition<Enemy, PillarWarden> = {
   id: 'pillar-warden',
-  // 돌기둥을 살펴본 뒤 맵을 다시 열지 않고 깨어나므로 늘 불러 둔다(석상과 같은 그림이라 가볍다).
+  // 돌기둥을 살펴본 뒤 맵을 다시 열지 않고 깨어나므로 전용 그림을 미리 불러 둔다.
   preloadSpawns: () => [{ key: 'pillar-warden' }],
   create: host => new PillarWarden(host),
 };

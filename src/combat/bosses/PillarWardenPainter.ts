@@ -1,11 +1,9 @@
 import type Phaser from 'phaser';
+import { PILLAR_WARDEN_ART, registerBossEffect } from '../bossEffectArt';
 import type { Arena } from '../bossArena';
 import { PILLAR_WARDEN, type Pillar } from '../pillarWarden';
 import type { Vec } from './BossSkills';
 import type { WardenCast } from './PillarWardenSkills';
-
-/** 기둥 그림의 텍스처 (성소의 연출 world/stages/sanctumArt.ts가 불러 둔다) */
-export const WARDEN_PILLAR_ART = { whole: 'sanctum-pillar', cracked: 'sanctum-pillar-cracked' } as const;
 
 /** 그림이 보는 석주 파수꾼의 지금 */
 export interface WardenView {
@@ -23,32 +21,50 @@ const GROUND = -45;
 const SQUASH = 0.6;
 const WARN = 0xb48cff;
 const SAFE = 0xffe2a0;
-const PILLAR_SCALE = 1.05;
 const RISE_MS = 160;
 const CRUMBLE_MS = 420;
 const RING_MS = 520;
-const SHARDS = 7;
+const BURST_LIMIT = 8;
+const BURST_MS = { crumble: CRUMBLE_MS, collision: 380, parry: 280, 'charge-parry': 430 } as const;
+type Burst = keyof typeof BURST_MS;
+interface Impact extends Vec { at: number; frame: Burst; bodyDepth: number }
 
 /** 석주 파수꾼의 그림: 솟는 기둥, 울림의 고리와 기둥 뒤의 안전한 그늘, 돌진할 길, 열린 가슴의 빛, 무너지는 돌조각 */
 export class PillarWardenPainter {
   private readonly ground: Phaser.GameObjects.Graphics;
-  private readonly air: Phaser.GameObjects.Graphics;
+  private readonly artReady: boolean;
+  private readonly effects: readonly Phaser.GameObjects.Image[];
+  private readonly eruptions: readonly Phaser.GameObjects.Image[];
+  private readonly shockwave: Phaser.GameObjects.Image;
+  private readonly chest: Phaser.GameObjects.Image;
+  private readonly wake: Phaser.GameObjects.Image;
   private readonly stones: readonly Phaser.GameObjects.Image[];
   /** 기둥이 처음 보인 때 (솟아오르는 그림) */
   private readonly risen = new Map<Pillar, number>();
-  private readonly falls: { x: number; y: number; at: number }[] = [];
+  private readonly impacts: Impact[] = [];
   private ringAt?: { x: number; y: number; at: number };
 
   constructor(scene: Phaser.Scene) {
     this.ground = scene.add.graphics().setDepth(GROUND).setName('warden-ground');
-    this.air = scene.add.graphics().setName('warden-air');
-    const key = scene.textures.exists(WARDEN_PILLAR_ART.whole) ? WARDEN_PILLAR_ART.whole : '__WHITE';
-    this.stones = Array.from({ length: PILLAR_WARDEN.raise.max }, () => scene.add.image(0, 0, key).setOrigin(0.5, 1).setVisible(false).setName('warden-pillar'));
+    const ready = this.artReady = registerBossEffect(scene, PILLAR_WARDEN_ART);
+    const piece = (name: string, frame: string) => scene.add.image(0, 0, ready ? PILLAR_WARDEN_ART : '__WHITE', ready ? frame : undefined)
+      .setName(`warden-${name}`).setVisible(false);
+    this.stones = Array.from({ length: PILLAR_WARDEN.raise.max }, () => piece('pillar', 'pillar').setOrigin(0.5, 1));
+    this.eruptions = this.stones.map(() => piece('eruption', 'eruption').setDepth(GROUND + 1).setOrigin(0.5, 0.76));
+    this.effects = Array.from({ length: BURST_LIMIT }, () => piece('impact', 'collision'));
+    this.shockwave = piece('shockwave', 'ring-start').setDepth(GROUND + 1);
+    this.chest = piece('chest-light', 'chest');
+    this.wake = piece('ram-wake', 'wake').setDepth(GROUND + 1);
   }
 
-  /** 기둥이 무너진다 */
+  /** 기둥이 무너지는 자리. */
   crumble(pillars: readonly Vec[], now: number): void {
-    for (const { x, y } of pillars) this.falls.push({ x, y, at: now });
+    for (const p of pillars) this.impact('crumble', p, now, p.y + 1);
+  }
+
+  impact(frame: Burst, at: Vec, now: number, bodyDepth: number): void {
+    if (this.impacts.length === BURST_LIMIT) this.impacts.shift();
+    this.impacts.push({ x: at.x, y: at.y, at: now, frame, bodyDepth });
   }
 
   ring(at: Vec, now: number): void {
@@ -58,20 +74,22 @@ export class PillarWardenPainter {
   /** 기술이 끊기거나 끝났다: 예고 그림만 지운다 (다음 draw가 기둥은 다시 그린다) */
   settle(): void {
     this.ground.clear();
-    this.air.clear();
+    this.wake.setVisible(false);
+    this.chest.setVisible(false);
   }
 
   clear(): void {
     this.settle();
     this.risen.clear();
-    this.falls.length = 0;
+    this.impacts.length = 0;
     this.ringAt = undefined;
-    for (const stone of this.stones) stone.setVisible(false);
+    this.shockwave.setVisible(false);
+    for (const art of [...this.stones, ...this.eruptions, ...this.effects]) art.setVisible(false);
   }
 
   draw({ body, height, aim, cast, pillars, opened, arena, phase }: WardenView, now: number): void {
-    const g = this.ground.clear(), elapsed = cast ? now - cast.at : 0, blink = 0.5 + 0.5 * Math.sin(now / 60);
-    this.air.clear().setDepth(body.y + 2);
+    this.settle();
+    const elapsed = cast ? now - cast.at : 0, blink = 0.5 + 0.5 * Math.sin(now / 60);
     if (cast?.skill === 'raise' && cast.step === 'telegraph') {
       for (const p of cast.spots ?? []) this.raiseWarning(p, Math.min(1, elapsed / PILLAR_WARDEN.raise.telegraphMs), blink);
     }
@@ -80,26 +98,47 @@ export class PillarWardenPainter {
       this.quakeWarning(body, pillars, arena, Math.min(1, elapsed / whole), blink);
     }
     if (cast?.skill === 'ram' && cast.step === 'windup') this.ramPath(body, aim, pillars, Math.min(1, elapsed / PILLAR_WARDEN.ram.windupMs), blink);
-    if (opened) this.openChest(body, height, now);
-    if (this.ringAt) {
-      const t = (now - this.ringAt.at) / RING_MS;
-      if (t >= 1) this.ringAt = undefined;
-      else g.lineStyle(16 * (1 - t) + 3, 0xd9ccff, 0.8 * (1 - t)).strokeEllipse(this.ringAt.x, this.ringAt.y, 1500 * t, 1500 * t * SQUASH);
+    if (this.artReady && cast?.skill === 'ram' && cast.step === 'run') {
+      const angle = Math.atan2(aim.y * SQUASH, aim.x);
+      this.wake.setFrame('wake').setPosition(body.x - aim.x * 135, body.y - aim.y * 85)
+        .setRotation(angle).setDisplaySize(245, 99).setAlpha(0.8).setVisible(true);
     }
+    if (this.artReady && opened) {
+      const pulse = 1 + 0.1 * Math.sin(now / 90);
+      this.chest.setFrame('chest').setPosition(body.x + aim.x * 34, body.y - height * 0.54)
+        .setDepth(body.y + 2).setDisplaySize(118 * pulse, 114 * pulse).setAlpha(0.86).setVisible(true);
+    }
+    if (!this.artReady) return;
+    this.drawRing(now);
     this.drawPillars(pillars, now, phase);
-    this.drawFalls(now);
+    this.drawImpacts(now);
+  }
+
+  private drawRing(now: number): void {
+    this.shockwave.setVisible(false);
+    const ring = this.ringAt;
+    if (!ring) return;
+    const t = (now - ring.at) / RING_MS;
+    if (t >= 1) { this.ringAt = undefined; return; }
+    const size = 160 + 1340 * t;
+    this.shockwave.setFrame(t < 0.23 ? 'ring-start' : t < 0.67 ? 'ring-wave' : 'ring-fade')
+      .setPosition(ring.x, ring.y).setDisplaySize(size, size * SQUASH).setAlpha(1 - t * 0.92).setVisible(true);
   }
 
   private drawPillars(pillars: readonly Pillar[], now: number, phase: 1 | 2): void {
     for (const p of this.risen.keys()) if (!pillars.includes(p)) this.risen.delete(p);
     this.stones.forEach((stone, i) => {
       const p = pillars[i];
+      const burst = this.eruptions[i]!;
+      burst.setVisible(false);
       stone.setVisible(!!p);
       if (!p) return;
       if (!this.risen.has(p)) this.risen.set(p, now);
       const rise = Math.min(1, (now - this.risen.get(p)!) / RISE_MS);
-      if (stone.texture.key !== '__WHITE') stone.setTexture(p.cracked ? WARDEN_PILLAR_ART.cracked : WARDEN_PILLAR_ART.whole);
-      stone.setPosition(p.x, p.y + 20).setDepth(p.y).setScale(PILLAR_SCALE, PILLAR_SCALE * (0.2 + 0.8 * rise)).setTint(p.cracked ? 0xb9a9a0 : phase === 2 ? 0xe9e2ff : 0xffffff);
+      stone.setFrame(p.cracked ? 'pillar-cracked' : 'pillar').setPosition(p.x, p.y + 20).setDepth(p.y)
+        .setDisplaySize(116, 206 * (0.18 + 0.82 * rise)).setTint(phase === 2 ? 0xe9e2ff : 0xffffff);
+      if (rise < 1) burst.setPosition(p.x, p.y + 18).setDisplaySize(125 + 38 * rise, 102 + 16 * rise)
+        .setAlpha(1 - rise).setVisible(true);
     });
   }
 
@@ -140,23 +179,20 @@ export class PillarWardenPainter {
     }
   }
 
-  /** 열린 가슴에서 새어 나오는 빛 */
-  private openChest(body: Vec, height: number, now: number): void {
-    const y = body.y - height * 0.5, pulse = 1 + 0.12 * Math.sin(now / 90);
-    this.air.fillStyle(0xffb84a, 0.22).fillCircle(body.x, y, 58 * pulse);
-    this.air.fillStyle(0xffd98a, 0.45).fillCircle(body.x, y, 34 * pulse);
-    this.air.fillStyle(0xfff6d8, 0.9).fillCircle(body.x, y, 15 * pulse);
-  }
-
-  private drawFalls(now: number): void {
-    for (let i = this.falls.length - 1; i >= 0; i--) {
-      const f = this.falls[i]!, t = (now - f.at) / CRUMBLE_MS;
-      if (t >= 1) { this.falls.splice(i, 1); continue; }
-      for (let n = 0; n < SHARDS; n++) {
-        const angle = n * 2.4, size = (20 - n * 1.4) * (1 - t * 0.6);
-        this.air.fillStyle(n % 2 ? 0x79817f : 0x9aa29d, 1 - t)
-          .fillRect(f.x + Math.cos(angle) * (24 + 90 * t) - size / 2, f.y - 130 + n * 18 + 150 * t * t + Math.sin(angle) * 20 * t, size, size);
-      }
+  private drawImpacts(now: number): void {
+    for (let i = this.impacts.length - 1; i >= 0; i--) {
+      const impact = this.impacts[i]!;
+      if (now - impact.at >= BURST_MS[impact.frame]) this.impacts.splice(i, 1);
     }
+    this.effects.forEach((art, i) => {
+      const impact = this.impacts[i];
+      art.setVisible(!!impact);
+      if (!impact) return;
+      const t = (now - impact.at) / BURST_MS[impact.frame];
+      const size = impact.frame === 'crumble' ? 160 : impact.frame === 'charge-parry' ? 132 : 112;
+      art.setFrame(impact.frame).setPosition(impact.x, impact.y - (impact.frame === 'crumble' ? 78 - 35 * t : 0))
+        .setDepth(impact.bodyDepth).setDisplaySize(size * (0.85 + 0.6 * t), size * (0.72 + 0.5 * t))
+        .setAlpha(1 - t).setVisible(true);
+    });
   }
 }

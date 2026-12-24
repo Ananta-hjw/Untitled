@@ -27,6 +27,8 @@ import ruanSweepUrl from '../assets/effects/boss-attacks/ruan-sweep.webp?url';
 import ruanSweepFrames from '../assets/effects/boss-attacks/ruan-sweep-frames.json';
 import frostBatImpactUrl from '../assets/effects/monster-ground/frost-bat-impact.webp?url';
 import frostBatImpactFrames from '../assets/effects/monster-ground/frost-bat-impact-frames.json';
+import wardenEffectsUrl from '../assets/effects/boss-attacks/pillar-warden.webp?url';
+import wardenEffectsFrames from '../assets/effects/boss-attacks/pillar-warden-frames.json';
 import rockCounterUrl from '../assets/effects/monster-ground/rock-shell-counter.webp?url';
 import rockCounterFrames from '../assets/effects/monster-ground/rock-shell-counter-frames.json';
 import bladeUrl from '../assets/effects/slash_fx.png?url';
@@ -51,6 +53,7 @@ export const BEAR_BRAM_MOTION_ART = 'bear-bram-motion-art';
 export const BRAM_CATCH_ART = 'bram-catch-art';
 export const RUAN_SWEEP_ART = 'ruan-sweep-art';
 export const FROST_BAT_IMPACT_ART = 'frost-bat-impact-art';
+export const PILLAR_WARDEN_ART = 'pillar-warden-effects';
 export const ROCK_COUNTER_ART = 'rock-shell-counter-art';
 export const BRAM_SLASH_ART = 'bram-slash-art';
 export const LOTUS_ATTACK_ART = 'lotus-attack-art';
@@ -84,6 +87,7 @@ const ATLASES = {
   [BRAM_CATCH_ART]: { url: guardUrl, frames: guardFrames },
   [RUAN_SWEEP_ART]: { url: ruanSweepUrl, frames: ruanSweepFrames },
   [FROST_BAT_IMPACT_ART]: { url: frostBatImpactUrl, frames: frostBatImpactFrames },
+  [PILLAR_WARDEN_ART]: { url: wardenEffectsUrl, frames: wardenEffectsFrames },
   [ROCK_COUNTER_ART]: { url: rockCounterUrl, frames: rockCounterFrames },
   [BRAM_SLASH_ART]: { url: bladeUrl, frames: Object.fromEntries(bladeAtlas.frames.map(frame => [frame.name, frame])) },
   [MIST_THREAD_ART]: { url: mistThreadUrl, frames: mistThreadFrames },
