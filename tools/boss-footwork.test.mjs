@@ -4,28 +4,26 @@ import {
   FOOTWORK, SLIDE_TURNS, footworkId, footworkSpeed, footworkStep, nextFootwork, pickWeighted, startFootwork, turnVector,
 } from '../src/combat/bossFootwork.ts';
 import { BOSS } from '../src/combat/bossPattern.ts';
-import { SWAMP_MAW } from '../src/combat/swampMaw.ts';
-
-/** SWAMP_JET.attackRange (combat/SwampWaterJet.ts는 그림을 불러 Node에서 읽을 수 없다) */
-const WATER_JET_RANGE = 355;
 
 /** 정해진 값을 차례로 돌려주는 난수 */
 const seq = (...values) => { let i = 0; return () => values[i++ % values.length]; };
 
-test('거리 재기는 다섯 보스만 한다 (버티기 전투와 보통 적은 하지 않는다)', () => {
+test('거리 재기는 부식의 집행자와 루안만 한다 (다른 보스는 저마다 제 방식으로 움직인다)', () => {
   assert.equal(footworkId('corrosion-executioner', true), 'executioner');
   assert.equal(footworkId('corrosion-executioner', false), undefined, '습격의 보통 집행자는 하지 않는다');
-  for (const id of ['swamp-maw', 'undying-gardener', 'frost-mane', 'bram-duel']) assert.equal(footworkId('x', false, id), id);
+  assert.equal(footworkId('ruan-duelist', false, 'ruan-duel'), 'ruan-duel');
+  for (const id of ['undying-gardener', 'bram-duel', 'lotus-mother']) assert.equal(footworkId('x', true, id), undefined, id);
+  assert.equal(footworkId('frost-mane', false), undefined);
   assert.equal(footworkId('hagel', true), undefined);
   assert.equal(footworkId('mist-weaver', true), undefined);
   assert.equal(footworkId('slime', false), undefined);
 });
 
 test('가중치 고르기: 구간대로 고르고, 가중치가 없으면 고르지 않는다', () => {
-  assert.equal(pickWeighted({ back: 0.6, sink: 0.4 }, 0), 'back');
-  assert.equal(pickWeighted({ back: 0.6, sink: 0.4 }, 0.59), 'back');
-  assert.equal(pickWeighted({ back: 0.6, sink: 0.4 }, 0.61), 'sink');
-  assert.equal(pickWeighted({ back: 0.6, sink: 0.4 }, 0.999), 'sink');
+  assert.equal(pickWeighted({ back: 0.6, hold: 0.4 }, 0), 'back');
+  assert.equal(pickWeighted({ back: 0.6, hold: 0.4 }, 0.59), 'back');
+  assert.equal(pickWeighted({ back: 0.6, hold: 0.4 }, 0.61), 'hold');
+  assert.equal(pickWeighted({ back: 0.6, hold: 0.4 }, 0.999), 'hold');
   assert.equal(pickWeighted({}, 0.5), undefined);
 });
 
@@ -53,48 +51,33 @@ test('따라붙어 물러서기가 길어지거나 막히면 그만두고 다음
 });
 
 test('밀착 해소: 옆걸음·노려보기 중 바짝 붙으면 한 번 더 물러서고, 그 뒤 끝난다', () => {
-  const fw = startFootwork('frost-mane', 1, 0, seq(0, 0.9, 0, 0));
-  assert.equal(fw.then, 'hold');
-  const hold = nextFootwork(fw, { now: 500, distance: 260, blocked: false });
-  assert.equal(hold.move, 'hold');
-  const back = nextFootwork(hold, { now: 600, distance: FOOTWORK['frost-mane'].crowd - 1, blocked: false });
+  const fw = startFootwork('executioner', 1, 0, seq(0, 0, 0, 0));
+  const circle = nextFootwork(fw, { now: 500, distance: fw.backTo, blocked: false });
+  assert.equal(circle.move, 'circle');
+  const back = nextFootwork(circle, { now: 600, distance: FOOTWORK.executioner.crowd - 1, blocked: false });
   assert.equal(back.move, 'back');
   assert.equal(back.crowdUsed, true);
-  assert.equal(nextFootwork(back, { now: 900, distance: 260, blocked: false }), null, '두 번째 물러서기 뒤에는 끝난다');
+  assert.equal(nextFootwork(back, { now: 900, distance: fw.backTo, blocked: false }), null, '두 번째 물러서기 뒤에는 끝난다');
 });
 
 test('옆걸음이 막히면 반대쪽으로 돈다', () => {
-  const circle = { ...startFootwork('undying-gardener', 1, 0, seq(0, 0, 0, 0)), move: 'circle', side: 1 };
+  const circle = { ...startFootwork('executioner', 1, 0, seq(0, 0, 0, 0)), move: 'circle', side: 1 };
   assert.equal(nextFootwork(circle, { now: 100, distance: 300, blocked: true }).side, -1);
 });
 
-test('브람은 한 발 물러서기만 하고, 옆걸음은 결투 발놀림이 맡는다', () => {
-  const fw = startFootwork('bram-duel', 1, 0, seq(0.3));
+test('루안은 다리가 성치 않아 짧게 한 걸음 물러난 뒤, 칼을 겨누고 서거나 천천히 돈다', () => {
+  const fw = startFootwork('ruan-duel', 1, 0, seq(0, 0, 0, 0));
   assert.equal(fw.move, 'back');
-  assert.equal(fw.then, null);
-  assert.equal(nextFootwork(fw, { now: 200, distance: 215, blocked: false }), null);
-  assert.ok(FOOTWORK['bram-duel'].maxBackMs <= 500, '짧게 끊는다');
-});
-
-test('진흙 아가리는 가끔 가라앉아 물러나고, 그 뒤 노려본다', () => {
-  const sink = startFootwork('swamp-maw', 1, 0, seq(0.9, 0, 0, 0));
-  assert.equal(sink.move, 'sink');
-  assert.equal(sink.then, 'hold');
-  assert.equal(footworkSpeed(sink), FOOTWORK['swamp-maw'].sinkSpeed);
-  assert.equal(nextFootwork(sink, { now: FOOTWORK['swamp-maw'].maxSinkMs, distance: 100, blocked: false }).move, 'hold');
-  assert.equal(nextFootwork(sink, { now: FOOTWORK['swamp-maw'].maxBackMs, distance: 100, blocked: false }), sink,
-    '가라앉는 그림이 있어 물러서기보다 오래 갈 수 있다');
+  assert.equal(fw.then, 'hold');
+  const hold = nextFootwork(fw, { now: FOOTWORK['ruan-duel'].maxBackMs, distance: 120, blocked: false });
+  assert.equal(footworkSpeed(hold), 0);
+  assert.equal(nextFootwork(hold, { now: hold.at + 1, distance: 10, blocked: false }), hold, '바짝 붙어도 더 물러나지 않는다');
 });
 
 test('물러선 거리에서 다음 공격이 이어진다', () => {
   // 집행자: 1페이즈는 돌진 거리 안, 2페이즈는 산탄 거리 밖
   assert.ok(FOOTWORK.executioner.backTo[0] <= BOSS.chargeRange);
   assert.ok(FOOTWORK.executioner.backTo[1] >= BOSS.shot.minDistance);
-  // 진흙 아가리: 물러선 자리에서 물줄기가 닿고, 파고들기 거리보다 멀다
-  for (const d of FOOTWORK['swamp-maw'].backTo) {
-    assert.ok(d <= WATER_JET_RANGE);
-    assert.ok(d >= SWAMP_MAW.dive.minDistance);
-  }
 });
 
 test('물러서기는 주인공 반대쪽으로, 옆걸음은 거리를 지키며 돈다', () => {
@@ -126,11 +109,11 @@ test('물러서기는 주인공 반대쪽으로, 옆걸음은 거리를 지키�
 });
 
 test('옆걸음은 프레임 속도와 상관없이 같은 만큼 돈다', () => {
-  const circle = { ...startFootwork('frost-mane', 1, 0, seq(0, 0, 0, 0)), move: 'circle', side: 1 };
+  const circle = { ...startFootwork('executioner', 1, 0, seq(0, 0, 0, 0)), move: 'circle', side: 1 };
   const angles = [20, 30, 60, 120].map((fps) => {
     let self = { x: circle.backTo, y: 0 };
     for (let i = 0; i < fps; i++) {
-      const s = footworkStep(circle, self, { x: 0, y: 0 }, FOOTWORK['frost-mane'].circleSpeed / fps);
+      const s = footworkStep(circle, self, { x: 0, y: 0 }, FOOTWORK.executioner.circleSpeed / fps);
       self = { x: self.x + s.x, y: self.y + s.y };
     }
     return Math.atan2(self.y, self.x);

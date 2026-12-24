@@ -65,7 +65,7 @@ const LEDGER_ART = { dx: 0, dy: -8, height: 44 };
 /**
  * 이야기 소품: 다시 뜨는 배 단계 1의 어부 가족 재회(나루),
  * 퀘스트 11 창고 구석의 종(천을 덮었다가 모르간이 나타나면 걷힌다)과 밀랍 자루, 상자 위의 장부,
- * 퀘스트 12 진흙 속 종의 추(진흙 아가리를 쓰러뜨린 뒤).
+ * 퀘스트 12 진흙 속 종의 추(찾아 메기 전까지).
  */
 export function storyProps(quests: QuestState, map: MapId): StoryProp[] {
   const props: StoryProp[] = [];
@@ -85,7 +85,7 @@ export function storyProps(quests: QuestState, map: MapId): StoryProp[] {
     props.push({ art: 'ledger', x: ledger.x + LEDGER_ART.dx, y: ledger.y + LEDGER_ART.dy, height: LEDGER_ART.height, depth: ledger.y + 40 });
   }
   const tongue = quests['bell-tongue'];
-  if (map === 'reed-swamp' && tongue?.status === 'active' && tongue.step === 4) {
+  if (map === 'reed-swamp' && tongue?.status === 'active' && tongue.step === 3) {
     props.push({ art: 'clapper-mud', x: BELL_CLAPPER.x, y: BELL_CLAPPER.y, height: 90, depth: BELL_CLAPPER.y - 40 });
   }
   return props;

@@ -691,8 +691,8 @@ test('서브 7 약값: 약초 가게에서 60골드로 약을 사서 어머니�
   assert.equal(people[1].storyAction, 'head-bowed', '돌아온 아들은 고개를 숙인다');
 });
 
-test('퀘스트 12 종의 혀: 마르타 → 강가의 모르간 → 늪 입구의 모르간 → 진흙 아가리 → 진흙 속 추 → 마르타(둔한 종소리) → 마르타', async () => {
-  const { SWAMP_MORGAN, SWAMP_MAW, BELL_CLAPPER, swampMawActive, bellTongueStep } = await import('../src/story/chapterTwo.ts');
+test('퀘스트 12 종의 혀: 마르타 → 강가의 모르간 → 늪 입구의 모르간 → 진흙 속 추 → 추를 메고 달아나기 → 마르타(둔한 종소리) → 마르타', async () => {
+  const { SWAMP_MORGAN, BELL_CLAPPER, swampEscapeActive, swampHushed, bellTongueStep } = await import('../src/story/chapterTwo.ts');
   const { DULL_BELL } = await import('../src/story/nightBell.ts');
   const { mapObstacles } = await import('../src/world/maps.ts');
   const mains = QUESTS.filter(q => q.main);
@@ -702,7 +702,7 @@ test('퀘스트 12 종의 혀: 마르타 → 강가의 모르간 → 늪 입구�
   assert.deepEqual(state['bell-tongue'], { status: 'active', count: 0 });
   const talk = npc => { const r = talkTo(npc, state); state = r.state; return r; };
   const swamp = MAPS['reed-swamp'];
-  for (const p of [SWAMP_MORGAN, SWAMP_MAW, BELL_CLAPPER]) {
+  for (const p of [SWAMP_MORGAN, BELL_CLAPPER]) {
     assert.ok(walkable(swamp, p.x, p.y, mapObstacles(swamp)) && !findExit(swamp, p.x, p.y), JSON.stringify(p));
   }
   const smithy = MAPS['in-ferry-marta-smithy'];
@@ -714,15 +714,17 @@ test('퀘스트 12 종의 혀: 마르타 → 강가의 모르간 → 늪 입구�
   assert.ok(talk('morgan').lines.some(l => l.text.includes('늪')));
   assert.ok(!chapterTwoNpcs(state, 'ferry-village').some(n => n.id === 'morgan'), '늪 입구로 앞장섰다');
   assert.deepEqual(chapterTwoNpcs(state, 'reed-swamp').map(n => n.id), ['morgan']);
-  assert.equal(swampMawActive(state, 'reed-swamp'), false);
+  assert.equal(swampHushed(state, 'reed-swamp'), true, '모르간을 만날 때부터 다른 마물이 숨었다');
+  assert.equal(swampHushed(state, 'ferry-village'), false);
   talk('morgan');
-  assert.equal(swampMawActive(state, 'reed-swamp'), true);
-  assert.equal(swampMawActive(state, 'ferry-village'), false);
-  state = recordEvent(state, { type: 'kill', map: 'reed-swamp', monster: 'swamp-lurker' }).state;
-  assert.equal(bellTongueStep(state), 3, '보통 늪 숨은놈은 세지 않는다');
-  state = recordEvent(state, { type: 'kill', map: 'reed-swamp', monster: 'swamp-lurker', encounter: 'swamp-maw' }).state;
   assert.deepEqual(chapterTwoSpots(state, 'reed-swamp').map(s => s.id), ['story-bell-clapper']);
+  assert.equal(swampEscapeActive(state, 'reed-swamp'), false);
   state = recordEvent(state, { type: 'inspect', map: 'reed-swamp', spot: 'bell-clapper' }).state;
+  assert.equal(swampEscapeActive(state, 'reed-swamp'), true);
+  assert.deepEqual(chapterTwoSpots(state, 'reed-swamp'), [], '달아나는 단계에는 살펴볼 자리가 없다');
+  assert.deepEqual(chapterTwoNpcs(state, 'reed-swamp').map(n => n.id), ['morgan'], '모르간이 입구에서 기다린다');
+  state = recordEvent(state, { type: 'inspect', map: 'reed-swamp', spot: 'swamp-escape' }).state;
+  assert.equal(bellTongueStep(state), 5);
   assert.equal(talk('marta').stepDone?.cutscene, 'dull-bell');
   assert.ok(chapterTwoNpcs(state, 'ferry-village').some(n => n.id === 'morgan'), '모르간은 강가로 돌아왔다');
   const done = talk('marta');

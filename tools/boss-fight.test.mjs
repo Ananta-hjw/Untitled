@@ -87,7 +87,7 @@ test('2페이즈 알림은 중간 보스마다 한 번만', () => {
   const fight = new BossFight(host, WARNING_MS);
   let shown = 0;
   const options = { entrance: () => '', phaseTwo: () => { shown += 1; } };
-  fight.warn(0, [{ key: 'swamp-lurker', x: 0, y: 0, level: 13, boss: true, midBoss: 'swamp-maw' }], '진흙 아가리', options);
+  fight.warn(0, [{ key: 'undying-gardener', x: 0, y: 0, level: 18, boss: true, midBoss: 'undying-gardener' }], '시들지 않는 정원지기', options);
   fight.update(WARNING_MS, 16);
   const boss = fight.boss;
   fight.update(WARNING_MS + 16, 16);
@@ -98,7 +98,7 @@ test('2페이즈 알림은 중간 보스마다 한 번만', () => {
   assert.equal(shown, 1);
   // 쓰러진 뒤 다시 나온 중간 보스는 또 알린다.
   fight.defeated();
-  fight.warn(5000, [{ key: 'swamp-lurker', x: 0, y: 0, level: 13, boss: true, midBoss: 'swamp-maw' }], '진흙 아가리', options);
+  fight.warn(5000, [{ key: 'undying-gardener', x: 0, y: 0, level: 18, boss: true, midBoss: 'undying-gardener' }], '시들지 않는 정원지기', options);
   fight.update(5000 + WARNING_MS, 16);
   host.phaseTwo.add(fight.boss);
   fight.update(5000 + WARNING_MS + 16, 16);

@@ -70,7 +70,7 @@ test('바닥 공격은 범위 밖이면 연출만 나고, 안이면 표의 배�
 
   const hit = hazards({ player: fakeCharacter({ hp: 1000, maxHp: 1000 }) });
   hit.hazards.strike(fakeEnemy(), 'pillar', true, { x: 1, y: 0 });
-  assert.equal(hit.player.hp, 1000 - 20 * GARDENER.pillar.damageScale);
+  assert.equal(hit.player.hp, 1000 - 20 * GARDENER.spout.damageScale);
   assert.equal(hit.host.hurt.slowed(hit.host.now), true, '물기둥은 느려지게 한다');
 });
 

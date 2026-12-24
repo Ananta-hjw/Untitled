@@ -39,7 +39,7 @@ export function preloadGardenWater(scene: Phaser.Scene): void {
 
 /**
  * 시들지 않는 정원지기의 기술을 그린다 (combat/undyingGardener.ts, 게임 시계):
- * 물방울 비의 물빛 원과 떨어지는 물방울, 물기둥의 번지는 물빛과 솟구치는 기둥, 비 장막(화면을 흐리는 굵은 비와 얼굴의 꽃잎 빛),
+ * 앞마당에 고인 물과 일렁임, 진짜 물에 뜬 흰 꽃잎, 가짜 물에서 솟구치는 기둥, 채찍이 뻗을 줄, 물방울 비의 물빛 원과 떨어지는 물방울, 비 장막(화면을 흐리는 굵은 비와 얼굴의 꽃잎 빛),
  * 회복 시도 때 막힌 물길에서 떨어지는 진흙과 물풀, 쓰러질 때 우물 쪽으로 뻗는 마지막 물줄기와 시드는 꽃잎.
  * 그리기만 한다. 맞았는지는 Enemy가 정하고 씬(onBossHazard)이 처리한다.
  */
@@ -99,9 +99,9 @@ export class GardenSkills {
     this.push({ kind: 'whip-impact', x, groundY, dx, at: now, until: now + 270 });
   }
 
-  /** 물기둥이 솟구친다 */
-  pillar(center: Point, now: number): void {
-    this.push({ kind: 'pillar', x: center.x, y: center.y, at: now, until: now + 520 });
+  /** 가짜 물마다 물기둥이 솟구친다 */
+  spouts(centers: readonly Point[], now: number): void {
+    for (const { x, y } of centers) this.push({ kind: 'pillar', x, y, at: now, until: now + 520 });
   }
 
   /** 회복 시도: 막아 둔 물길 어귀마다 물 대신 진흙과 물풀이 몇 가닥 흘러내린다 */
@@ -124,7 +124,8 @@ export class GardenSkills {
     this.hideTransientArt();
     const skills = gardener?.character.alive ? gardener.skillsOf('undying-gardener') : undefined;
     const cast = skills?.casting;
-    if (cast && gardener) this.drawCast(cast, gardener, now, ground, air);
+    if (skills) this.drawPools(skills.pools, cast, now, ground);
+    if (skills && cast && gardener) this.drawCast(cast, skills.lashAim, gardener, now, ground, air);
     if (gardener && skills && now < skills.downpourUntil) this.drawDownpour(gardener, skills.downpourUntil - now, now, air);
     this.effects = this.effects.filter(e => now < e.until);
     for (const e of this.effects) this.drawEffect(e, now, ground);
@@ -135,7 +136,7 @@ export class GardenSkills {
     );
   }
 
-  private drawCast(cast: Readonly<GardenCast>, gardener: Enemy, now: number,
+  private drawCast(cast: Readonly<GardenCast>, aim: Point, gardener: Enemy, now: number,
     ground: Phaser.GameObjects.Graphics, air: Phaser.GameObjects.Graphics): void {
     const c = gardener.character;
     const elapsed = now - cast.at;
@@ -170,15 +171,8 @@ export class GardenSkills {
       }
       return;
     }
-    if (cast.skill === 'pillar' && cast.step === 'telegraph' && cast.center) {
-      const P = GARDENER.pillar;
-      const t = Math.min(1, elapsed / P.telegraphMs);
-      const { x, y } = cast.center;
-      ground.fillStyle(0x2f86c0, 0.16 + 0.24 * t).fillEllipse(x, y, P.rx * 2, P.ry * 2);
-      ground.fillStyle(0xa6e6ff, 0.3).fillEllipse(x, y, P.rx * 2 * t, P.ry * 2 * t);
-      ground.lineStyle(4, 0xffffff, 0.55 + 0.35 * Math.sin(now / 60)).strokeEllipse(x, y, P.rx * 2, P.ry * 2);
-      // 물이 땅 밑에서 밀려오는 줄 (몸 → 범위)
-      ground.lineStyle(6, 0x7fd0f0, 0.45).lineBetween(c.x, c.y, x, y);
+    if (cast.skill === 'whip' && cast.step === 'cast') {
+      this.drawLash(c, aim, Math.min(1, elapsed / GARDENER.whip.windupMs[gardener.phase - 1]!), ground);
       return;
     }
     if (cast.skill === 'downpour' && cast.step === 'cast') {
@@ -198,6 +192,63 @@ export class GardenSkills {
     }
   }
 
+  /** 앞마당에 고인 물. 정원지기가 숨으면 몇 군데가 일렁이고, 진짜에만 흰 꽃잎이 뜬다. 가짜는 솟구치기 전에 부풀어 오른다 */
+  private drawPools(pools: readonly Point[], cast: Readonly<GardenCast> | undefined, now: number, ground: Phaser.GameObjects.Graphics): void {
+    const { rx, ry } = GARDENER.pool;
+    for (const p of pools) {
+      ground.fillStyle(0x23485a, 0.30).fillEllipse(p.x, p.y, rx * 2, ry * 2);
+      ground.fillStyle(0x5fa9c4, 0.26).fillEllipse(p.x, p.y + 3, rx * 1.72, ry * 1.62);
+      ground.lineStyle(2, 0xd4f2fa, 0.22).strokeEllipse(p.x, p.y, rx * 2, ry * 2);
+    }
+    const ripples = cast?.step === 'ripple' ? cast.ripples : undefined;
+    if (!ripples || !cast) return;
+    const elapsed = now - cast.at;
+    this.drawRipple(ripples.real, elapsed, ground);
+    for (const [i, p] of ripples.decoys.entries()) {
+      this.drawRipple(p, elapsed + 190 * (i + 1), ground);
+      const swell = Math.min(1, elapsed / GARDENER.melt.rippleMs[1]);
+      const { rx: sx, ry: sy } = GARDENER.spout;
+      ground.fillStyle(0x3f9fd0, 0.10 + 0.24 * swell).fillEllipse(p.x, p.y, sx * 2 * swell, sy * 2 * swell);
+      ground.lineStyle(3, 0xbfeaff, 0.28 + 0.4 * swell).strokeEllipse(p.x, p.y, sx * 2, sy * 2);
+    }
+    this.drawPetal(ripples.real, now, Math.min(1, elapsed / 260));
+  }
+
+  private drawRipple(p: Point, elapsed: number, ground: Phaser.GameObjects.Graphics): void {
+    for (let i = 0; i < 2; i++) {
+      const t = (elapsed / 900 + i / 2) % 1;
+      ground.lineStyle(3, 0xeafaff, 0.7 * (1 - t)).strokeEllipse(p.x, p.y, GARDENER.pool.rx * 2 * t, GARDENER.pool.ry * 2 * t);
+    }
+  }
+
+  /** 진짜 물에 뜬 흰 꽃잎: 흔들리며 물 위로 흰빛을 올린다 */
+  private drawPetal(p: Point, now: number, alpha: number): void {
+    const bob = Math.sin(now / 260), glow = 0.8 + 0.2 * Math.sin(now / 150);
+    for (let i = 3; i > 0; i--) this.air.fillStyle(0xfffdf2, 0.13 * alpha * glow).fillEllipse(p.x, p.y - 4, 44 * i, 24 * i);
+    this.air.fillStyle(0xfffdf2, 0.16 * alpha * glow).fillTriangle(p.x - 26, p.y - 4, p.x + 26, p.y - 4, p.x, p.y - 150);
+    this.showPetal(p.x + bob * 7, p.y - 12 + bob * 2, bob * 0.2, 44)?.setAlpha(alpha);
+  }
+
+  private showPetal(x: number, y: number, rotation: number, width: number): Phaser.GameObjects.Image | undefined {
+    if (!this.scene.textures.exists(POND_PETAL_TEXTURE)) return undefined;
+    this.petal ??= this.scene.add.image(x, y, POND_PETAL_TEXTURE).setDepth(8800).setName('gardener-falling-petal');
+    return this.petal.setPosition(x, y).setScale(width / 128).setRotation(rotation).setAlpha(1).setVisible(true);
+  }
+
+  /** 채찍이 뻗을 줄: 물기가 몸에서 겨눈 쪽으로 번져 나간다 */
+  private drawLash(from: Point, aim: Point, t: number, ground: Phaser.GameObjects.Graphics): void {
+    const { reach, radiusY } = GARDENER.whip;
+    const w = radiusY * 0.8, nx = -aim.y, ny = aim.x;
+    const wedge = (length: number): void => {
+      const x = from.x + aim.x * length, y = from.y + aim.y * length;
+      ground.fillTriangle(from.x, from.y, x + nx * w, y + ny * w, x - nx * w, y - ny * w);
+    };
+    ground.fillStyle(0x4aa6c8, 0.16);
+    wedge(reach);
+    ground.fillStyle(0xbdeaff, 0.28);
+    wedge(reach * t);
+  }
+
   /** 비 장막: 굵은 비가 화면을 흐리고, 몸이 흐려진 정원지기의 얼굴 물방울 속 꽃잎만 빛난다 */
   private drawDownpour(gardener: Enemy, left: number, now: number, air: Phaser.GameObjects.Graphics): void {
     const fadeIn = Math.min(1, (GARDENER.downpour.durationMs - left) / 500);
@@ -212,6 +263,8 @@ export class GardenSkills {
       this.rain.tilePositionY = -now * 0.96;
       this.rain.setAlpha(0.74 * a).setVisible(true);
     }
+    // 물에 숨은 동안에는 꽃잎이 진짜 물 위에 떠 있다(drawPools).
+    if (gardener.skillsOf('undying-gardener')?.hidden) return;
     const c = gardener.character;
     const headY = c.y - (gardener.stats.height ?? 290) * 0.82;
     const glow = 0.75 + 0.25 * Math.sin(now / 160);
@@ -245,7 +298,7 @@ export class GardenSkills {
       case 'pillar': {
         const frame = t < .22 ? 'pillar-rise' : t < .62 ? 'pillar-peak' : 'pillar-break';
         const fade = 1 - Math.max(0, (t - .62) / .38);
-        this.showWater(frame, e.x, e.y + GARDENER.pillar.ry * .55, GARDENER.pillar.rx * (t < .22 ? 1.2 : 2), fade);
+        this.showWater(frame, e.x, e.y + GARDENER.spout.ry * .55, GARDENER.spout.rx * (t < .22 ? 1.2 : 2), fade);
         return;
       }
       case 'drip': {
@@ -282,9 +335,7 @@ export class GardenSkills {
         // 꽃잎이 흔들리며 내려앉는다. 내려앉을수록 흰빛이 바랜다(이제야 시든다).
         const x = e.from.x + (e.to.x - e.from.x) * t + Math.sin(t * Math.PI * 4) * 26 * (1 - t);
         const y = e.from.y + (e.to.y - e.from.y) * t;
-        if (!this.scene.textures.exists(POND_PETAL_TEXTURE)) return;
-        this.petal ??= this.scene.add.image(x, y, POND_PETAL_TEXTURE).setScale(18 / 128).setDepth(8800).setName('gardener-falling-petal');
-        this.petal.setPosition(x, y).setRotation(Math.sin(t * Math.PI * 4) * .7 * (1 - t)).setVisible(true);
+        this.showPetal(x, y, Math.sin(t * Math.PI * 4) * .7 * (1 - t), 18);
         return;
       }
     }

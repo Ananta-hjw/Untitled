@@ -77,10 +77,10 @@ export type QuestEvent =
   | { type: 'talk'; npc: NpcId }
   | { type: 'inspect'; spot: InspectSpot; map: MapId };
 
-/** 특정 싸움에서 쓰러뜨린 적만 세는 목표: 1장 습격, 퀘스트 12의 늪 중간 보스 "진흙 아가리", 3장 메인 3의 "시들지 않는 정원지기", 3장 서브 "카야의 덫"의 샘터 버티기 */
-export type QuestEncounter = 'village-raid' | 'swamp-maw' | 'mist-holdout' | 'undying-gardener' | 'spring-holdout'
-  // 4장 메인 1: 브람과의 오해의 결투, 브람과 나란히 싸우는 서리갈기 곰
-  | 'bram-duel' | 'frost-mane'
+/** 특정 싸움에서 쓰러뜨린 적만 세는 목표: 1장 습격, 3장 메인 3의 "시들지 않는 정원지기", 3장 서브 "카야의 덫"의 샘터 버티기 */
+export type QuestEncounter = 'village-raid' | 'mist-holdout' | 'undying-gardener' | 'spring-holdout'
+  // 4장 메인 1: 브람과의 오해의 결투
+  | 'bram-duel'
   // 4장 메인 3: 하겔의 시험 (서리 수레 버티기, 쓰러뜨리지 않는다)
   | 'hagel-trial'
   // 5장 메인 2: 샘의 근원의 거듭 피어나는 수련 어미
@@ -106,7 +106,7 @@ export type InspectSpot =
   | 'reed-bundle-1' | 'reed-bundle-2' | 'reed-bundle-3' | 'tangled-net-1' | 'tangled-net-2' | 'tangled-net-3'
   | 'bronze-shard' | 'toby-trail-1' | 'toby-trail-2'
   | 'ford-tracks' | 'sia-thread' | 'song-wall'
-  | 'warehouse-ledger' | 'warehouse-bell' | 'bell-clapper'
+  | 'warehouse-ledger' | 'warehouse-bell' | 'bell-clapper' | 'swamp-escape'
   | 'island-fork' | 'sia-illusion' | 'island-cocoons'
   // 서브 9 "다시 나는 연": 살펴보는 자리가 아니라 핀과 연을 끝까지 띄우면 센다
   | 'finn-kite'
@@ -1247,7 +1247,7 @@ export const QUESTS: QuestDef[] = [
   },
   {
     // 퀘스트 12 (docs/story-chapter2.md "종의 혀"): 되찾은 종에 추가 없다. 모르간이 늪 입구까지 앞장서고,
-    // 쇠 냄새에 몰려든 늪의 중간 보스 "진흙 아가리"를 쓰러뜨려 진흙 속의 추를 찾는다. 마르타가 추를 단 그날 밤,
+    // 진흙 속의 추를 찾아 등에 메고, 쇠 냄새를 쫓는 큰 마물 "진흙 아가리"를 피해 늪을 빠져나온다(싸우지 않는다). 마르타가 추를 단 그날 밤,
     // 방앗간 젊은이가 대장간에서 종을 쳐 버린다(소리가 둔하게 먹히고 안개가 짙어진다). 이튿날 마르타가 종 거는 법을 일러 준다.
     id: 'bell-tongue', title: '종의 혀', giver: 'marta', main: true, requires: 'missing-bronze', completeOnTarget: true,
     objective: { label: '대장간의 마르타에게 종 이야기 듣기', need: 1, event: 'talk', npc: 'marta' },
@@ -1262,13 +1262,14 @@ export const QUESTS: QuestDef[] = [
       { label: '갈대밭 늪 입구의 모르간에게 가기', need: 1, event: 'talk', npc: 'morgan', lines: [
         morgan('여기요. 저 아래 진흙에 추를 버렸소. 그런데…'),
         narrate('갈대밭 늪', '늪 한가운데의 진흙이 숨을 쉬듯 부풀었다가 가라앉았다. 쇠 냄새를 맡은 무언가가 그 아래에 있다.'),
-        morgan('쇠 냄새에 큰 놈이 몰려든 거요. 진흙 속에 숨어 있다가 튀어나오고, 물을 뿜지.'),
-        morgan('…나는 여기서 길을 지키겠소. 입구 쪽으로 다른 놈들이 못 오게.'),
+        morgan('진흙 아가리요. 싸울 생각은 마시오. 창으로 찔러도 진흙만 튀던 놈이니.'),
+        morgan('추는 저 동쪽 끝 진흙에 있소. 메거든 뒤돌아보지 말고 이리로 뛰시오. 마른 땅까지는 못 올라오니까.'),
         hero('진흙이 일렁이면 피할게요. 다녀올게요.')] },
-      { label: '진흙 아가리 쓰러뜨리기', need: 1, event: 'kill', map: 'reed-swamp', encounter: 'swamp-maw' },
-      { label: '진흙 속의 종 추 찾기', need: 1, event: 'inspect', map: 'reed-swamp', spot: 'bell-clapper' },
+      { label: '늪 동쪽 진흙에서 종의 추 찾기', need: 1, event: 'inspect', map: 'reed-swamp', spot: 'bell-clapper' },
+      // 살펴보는 자리가 아니라 추를 메고 서쪽 마른 땅에 닿으면 센다 (story/swampEscape.ts)
+      { label: '추를 메고 모르간이 있는 서쪽 입구로 달아나기', need: 1, event: 'inspect', map: 'reed-swamp', spot: 'swamp-escape' },
       { label: '대장간의 마르타에게 추 가져가기', need: 1, event: 'talk', npc: 'marta', cutscene: 'dull-bell', lines: [
-        hero('할머니, 찾았어요. 늪 진흙 속에 박혀 있었어요.'),
+        hero('할머니, 찾았어요. 늪 진흙 속에 박혀 있었어요. …큰 게 쫓아왔고요.'),
         marta('…이거다. 할머니가 부은 혀야. 오늘 밤 안에 다시 달아 두마.'),
         narrate('물안개 나루', '그날 밤, 대장간에서는 밤새 쇠 두드리는 소리가 났다. 이튿날 "사당 종을 찾았다"는 말이 마을에 퍼졌다.')] },
       { label: '대장간의 마르타에게 종 거는 법 듣기', need: 1, event: 'talk', npc: 'marta', lines: [
@@ -1280,10 +1281,10 @@ export const QUESTS: QuestDef[] = [
     rewardXp: 360, rewardGold: 250, rewardItems: [{ id: 'slime-gel', count: 4 }],
     offer: [hero('(종은 찾았다. 그런데 노래는 "혀를 단 청동"이라고 했다.)')],
     reminder: [marta('추 없는 종은 쇳덩이다. 모르간에게 물어봐라.')],
-    // 단계: 0 마르타, 1 강가의 모르간, 2 늪 입구의 모르간, 3 진흙 아가리, 4 추, 5 마르타(밤), 6 마르타(아침)
+    // 단계: 0 마르타, 1 강가의 모르간, 2 늪 입구의 모르간, 3 추, 4 늪에서 달아나기, 5 마르타(밤), 6 마르타(아침)
     remindersByStep: {
       marta: [{ steps: [1, 4], lines: [marta('추를 찾거든 곧장 가져오너라. 그 무게면 혼자 들기도 벅찰 게다.')] }],
-      morgan: [{ steps: [3, 4], lines: [morgan('저 진흙 아래요. 쇠 냄새에 큰 놈이 몰려들었소. …조심하시오.')] }],
+      morgan: [{ steps: [3, 4], lines: [morgan('추는 동쪽 끝 진흙에 있소. 메거든 싸우지 말고 이리로 뛰시오.')] }],
     },
     done: [
       hero('(종은 제자리에서만 운다.)'),
@@ -1734,7 +1735,7 @@ export const QUESTS: QuestDef[] = [
         bramLine('칼 쓸 줄 아는 건 방금 봤다. 앞을 같이 막아 다오.'),
         hero('같이 가요.'),
       ] },
-      { label: '행렬의 앞을 막은 서리갈기 곰', need: 1, event: 'kill', map: 'frost-ridge-road', encounter: 'frost-mane',
+      { label: '행렬의 앞을 막은 서리갈기 곰', need: 1, event: 'kill', map: 'frost-ridge-road', monster: 'frost-mane',
         reward: { xp: 1400, gold: 300 } },
       { label: '피난민 야영지의 브람과 이야기하기', need: 1, event: 'talk', npc: 'bram', lines: [
         narrate('피난민 야영지', '수레 서른이 모닥불을 둘러 멈춰 섰다. 사람들이 언 손을 불에 녹인다.'),

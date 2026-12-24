@@ -46,8 +46,8 @@ test('이야기 소품: 창고의 종은 천을 덮었다가 걷히고, 밀랍 �
   assert.deepEqual(arts(at('missing-bronze', 3), 'in-ferry-morgan-warehouse'), ['bell-bare', 'wax', 'ledger']);
   assert.deepEqual(arts(at('missing-bronze', 4), 'in-ferry-morgan-warehouse'), ['bell-bare', 'ledger']);
   assert.deepEqual(arts(at('missing-bronze', 1), 'ferry-village'), []);
-  assert.deepEqual(arts(at('bell-tongue', 4), 'reed-swamp'), ['clapper-mud']);
-  assert.deepEqual(arts(at('bell-tongue', 3), 'reed-swamp'), []);
+  assert.deepEqual(arts(at('bell-tongue', 3), 'reed-swamp'), ['clapper-mud']);
+  assert.deepEqual(arts(at('bell-tongue', 4), 'reed-swamp'), []);
   assert.deepEqual(arts(at('rising-boat', 1), 'ferry-village'), ['fisher-reunion']);
   const ledger = storyProps(at('missing-bronze', 1), 'in-ferry-morgan-warehouse').find(p => p.art === 'ledger');
   assert.equal(ledger.depth, ledger.y + 8 + 40);

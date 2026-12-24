@@ -67,6 +67,11 @@ export class EncounterRunner<E> {
     return undefined;
   }
 
+  /** 주인공의 걸음에 곱할 배율 */
+  walkScale(): number {
+    return this.encounters.reduce((scale, e) => scale * (e.walkScale?.() ?? 1), 1);
+  }
+
   /** 퀘스트가 세는 사건: 먼저 맡아 퀘스트에 적지 않을 사건이 있으면 true */
   event(event: QuestEvent): boolean {
     return this.encounters.some(e => e.event?.(event) ?? false);

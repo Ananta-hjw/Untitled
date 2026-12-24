@@ -2,7 +2,6 @@
  * 보스의 거리 재기(발놀림): 공격 하나가 끝날 때마다 곧장 다시 붙지 않고, 보스마다 자기 방식으로 거리를 잰 뒤 다음 공격을 고른다.
  *
  *  1) 첫 걸음: 물러서기(back) — 주인공을 바라본 채 뒷걸음질로 좋아하는 거리(backTo)까지 벌린다.
- *     진흙 아가리는 가끔 진흙 속으로 가라앉아 물러난다(sink, 공격 없이 자리만 옮긴다).
  *  2) 이어지는 걸음: 옆걸음(circle) — 그 거리를 지키며 주인공 둘레를 돈다. 또는 노려보기(hold) — 멈춰 서서 숨을 고른다.
  *  3) 밀착 해소: 옆걸음·노려보기 중에 주인공이 crowd보다 가까이 붙으면 한 번 더 물러선다.
  *
@@ -11,9 +10,9 @@
  * 이 파일은 Phaser를 쓰지 않아 tools/boss-footwork.test.mjs가 직접 불러 검사한다.
  */
 
-export type FootworkId = 'executioner' | 'swamp-maw' | 'undying-gardener' | 'lotus-mother' | 'frost-mane' | 'bram-duel' | 'ruan-duel';
-export type FootworkMove = 'back' | 'sink' | 'circle' | 'hold';
-type FirstMove = 'back' | 'sink';
+export type FootworkId = 'executioner' | 'ruan-duel';
+export type FootworkMove = 'back' | 'circle' | 'hold';
+type FirstMove = 'back';
 type ThenMove = 'circle' | 'hold';
 
 export interface FootworkProfile {
@@ -25,9 +24,6 @@ export interface FootworkProfile {
   readonly maxBackMs: number;
   /** 첫 걸음의 가중치 */
   readonly first: Readonly<Partial<Record<FirstMove, number>>>;
-  /** 진흙 속으로 가라앉아 물러나는 빠르기와 가장 긴 시간 */
-  readonly sinkSpeed?: number;
-  readonly maxSinkMs?: number;
   /** 이어지는 걸음의 가중치 (비어 있으면 물러서기만 한다) */
   readonly then: Readonly<Partial<Record<ThenMove, number>>>;
   /** 이어지는 걸음의 길이 [최소, 최대] (ms) */
@@ -49,36 +45,6 @@ export const FOOTWORK: Readonly<Record<FootworkId, FootworkProfile>> = {
     first: { back: 1 },
     then: { circle: 1 }, thenMs: [600, 1000], circleSpeed: 170, crowd: 150,
   },
-  // 진흙 아가리: 물줄기 뒤 진흙 위를 미끄러지듯 빠지거나, 진흙 속으로 가라앉아 자리를 옮긴 뒤 잠깐 노려본다.
-  'swamp-maw': {
-    backTo: [280, 300], backSpeed: 200, maxBackMs: 1100,
-    first: { back: 0.6, sink: 0.4 }, sinkSpeed: 320, maxSinkMs: 1500,
-    then: { hold: 1 }, thenMs: [450, 750], circleSpeed: 0, crowd: 120,
-  },
-  // 시들지 않는 정원지기: 시전형이라 중간 거리를 좋아한다. 채찍을 휘두른 뒤 한 걸음 물러나 비를 부를 자리를 잡는다.
-  'undying-gardener': {
-    backTo: [300, 320], backSpeed: 150, maxBackMs: 900,
-    first: { back: 1 },
-    then: { circle: 0.5, hold: 0.5 }, thenMs: [500, 800], circleSpeed: 110, crowd: 140,
-  },
-  // 거듭 피어나는 수련 어미: 연못에 뿌리를 내린 꽃이라 멀리 물러나지 않는다. 연못 가장자리를 따라 천천히 돌며 꽃가루를 쏠 틈을 잰다.
-  'lotus-mother': {
-    backTo: [280, 300], backSpeed: 140, maxBackMs: 800,
-    first: { back: 1 },
-    then: { circle: 0.7, hold: 0.3 }, thenMs: [600, 900], circleSpeed: 100, crowd: 140,
-  },
-  // 서리갈기 곰: 무거운 맹수. 몇 걸음 물러나 좌우로 어슬렁거리며 노려보다가 덤빈다(빠르게 춤추지 않는다).
-  'frost-mane': {
-    backTo: [250, 270], backSpeed: 120, maxBackMs: 900,
-    first: { back: 1 },
-    then: { circle: 0.7, hold: 0.3 }, thenMs: [900, 1400], circleSpeed: 85, crowd: 130,
-  },
-  // 브람: 연속 공격 뒤 한 발 물러나 간격을 잰다. 옆으로 도는 발놀림은 원래의 결투 발놀림(bramDuel.ts)이 맡는다.
-  'bram-duel': {
-    backTo: [210, 220], backSpeed: 330, maxBackMs: 450,
-    first: { back: 1 },
-    then: {}, thenMs: [0, 0], circleSpeed: 0, crowd: 0,
-  },
   // 루안: 다리가 성치 않아 한 걸음만 물러나 칼을 겨눈 채 기다린다. 이 동안 정면의 칼은 흘려 낸다(ruanDuel.ts).
   'ruan-duel': {
     backTo: [190, 190], backSpeed: 150, maxBackMs: 500,
@@ -90,7 +56,7 @@ export const FOOTWORK: Readonly<Record<FootworkId, FootworkProfile>> = {
 /** 이 적이 거리 재기를 하는지와 그 방식 */
 export function footworkId(kind: string | undefined, boss: boolean, midBoss?: string): FootworkId | undefined {
   if (boss && kind === 'corrosion-executioner') return 'executioner';
-  if (midBoss === 'swamp-maw' || midBoss === 'undying-gardener' || midBoss === 'lotus-mother' || midBoss === 'frost-mane' || midBoss === 'bram-duel' || midBoss === 'ruan-duel') return midBoss;
+  if (midBoss === 'ruan-duel') return midBoss;
   return undefined;
 }
 
@@ -146,9 +112,8 @@ export interface FootworkFrame {
 export function nextFootwork(fw: Footwork, frame: FootworkFrame): Footwork | null {
   const p = FOOTWORK[fw.id];
   const elapsed = frame.now - fw.at;
-  if (fw.move === 'back' || fw.move === 'sink') {
-    const limit = fw.move === 'sink' ? p.maxSinkMs ?? p.maxBackMs : p.maxBackMs;
-    if (frame.distance < fw.backTo && elapsed < limit && !frame.blocked) return fw;
+  if (fw.move === 'back') {
+    if (frame.distance < fw.backTo && elapsed < p.maxBackMs && !frame.blocked) return fw;
     if (!fw.then || fw.crowdUsed) return null;
     return { ...fw, move: fw.then, at: frame.now };
   }
@@ -164,14 +129,13 @@ export function nextFootwork(fw: Footwork, frame: FootworkFrame): Footwork | nul
 export function footworkSpeed(fw: Footwork): number {
   const p = FOOTWORK[fw.id];
   if (fw.move === 'back') return p.backSpeed;
-  if (fw.move === 'sink') return p.sinkSpeed ?? p.backSpeed;
   if (fw.move === 'circle') return p.circleSpeed;
   return 0;
 }
 
 /**
  * 이번 프레임에 옮길 걸음(dx, dy). step은 이번에 갈 수 있는 거리(빠르기 × dt).
- * 물러서기·가라앉기는 주인공에게서 곧장 멀어지고, 옆걸음은 주인공 둘레의 접선 방향으로 걸으며 backTo 거리를 지킨다.
+ * 물러서기는 주인공에게서 곧장 멀어지고, 옆걸음은 주인공 둘레의 접선 방향으로 걸으며 backTo 거리를 지킨다.
  */
 export function footworkStep(fw: Footwork, self: { x: number; y: number }, hero: { x: number; y: number }, step: number): { x: number; y: number } {
   if (step <= 0 || fw.move === 'hold') return { x: 0, y: 0 };

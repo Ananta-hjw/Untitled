@@ -1,28 +1,28 @@
-// 브람 결투의 검기·받아치기·어깨 밀치기. 표시 시점은 공격의 게임 시계를 따른다.
+// 브람 결투의 자세와 검기 (루안의 대련도 slash를 쓴다). 표시 시점은 공격의 게임 시계를 따른다.
 import Phaser from 'phaser';
 import { VERTICAL_SPEED_RATIO } from '../config';
-import { BEAR_BRAM_MOTION_ART, BRAM_CATCH_ART, BRAM_SLASH_ART, registerBossEffect } from './bossEffectArt';
+import { BRAM_DUEL, type BramStance } from './bramDuel';
+import { BRAM_CATCH_ART, BRAM_SLASH_ART, registerBossEffect } from './bossEffectArt';
 
 const INK = 0x101318;
 const BLADE = 0xe9eef2;
 const EDGE = 0xfff4c8;
 const CATCH_DURATION_MS = 190;
+const SWEEP_SEGMENTS = 30;
 
 export class BramDuelFx {
   private readonly g: Phaser.GameObjects.Graphics;
+  private readonly ground: Phaser.GameObjects.Graphics;
   private readonly slashArt?: Phaser.GameObjects.Image;
-  private readonly shoveArt?: Phaser.GameObjects.Image;
   private readonly stanceArt?: Phaser.GameObjects.Image;
   private readonly catchArt?: Phaser.GameObjects.Image;
   private caughtAt = -Infinity;
 
   constructor(scene: Phaser.Scene) {
     this.g = scene.add.graphics().setName('bram-duel-fx');
+    this.ground = scene.add.graphics().setName('bram-duel-ground').setDepth(-39);
     if (registerBossEffect(scene, BRAM_SLASH_ART)) {
       this.slashArt = scene.add.image(0, 0, BRAM_SLASH_ART).setName('bram-duel-slash').setVisible(false);
-    }
-    if (registerBossEffect(scene, BEAR_BRAM_MOTION_ART)) {
-      this.shoveArt = scene.add.image(0, 0, BEAR_BRAM_MOTION_ART).setName('bram-duel-shove').setVisible(false);
     }
     if (registerBossEffect(scene, BRAM_CATCH_ART)) {
       this.stanceArt = scene.add.image(0, 0, BRAM_CATCH_ART, 'blade-glint').setName('bram-duel-glint').setVisible(false);
@@ -32,8 +32,8 @@ export class BramDuelFx {
 
   clear(): void {
     this.g.clear();
+    this.ground.clear();
     this.slashArt?.setVisible(false);
-    this.shoveArt?.setVisible(false);
     this.stanceArt?.setVisible(false);
   }
 
@@ -44,8 +44,8 @@ export class BramDuelFx {
 
   destroy(): void {
     this.g.destroy();
+    this.ground.destroy();
     this.slashArt?.destroy();
-    this.shoveArt?.destroy();
     this.stanceArt?.destroy();
     this.catchArt?.destroy();
   }
@@ -99,32 +99,53 @@ export class BramDuelFx {
     }
   }
 
-  /** 받아치기: 브람의 방어 자세 위 칼날 끝이 번뜩인다. caught면 막아 낸 순간의 불꽃과 호광 */
-  stance(x: number, y: number, height: number, facing: { x: number; y: number }, time: number, caught: boolean): void {
+  /**
+   * 자세를 읽게 하는 그림. 치켜든 칼은 칼끝에 금빛이 맺히고, 눕힌 칼은 벨 범위가 발밑에 번지고,
+   * 내린 칼끝은 발치에 흰 줄을 그은 채 고요하다. settled는 자세가 잡힌 정도, held는 버틴 정도 (0~1)
+   */
+  stance(stance: BramStance, x: number, y: number, height: number, facing: { x: number; y: number }, time: number, settled: number, held: number): void {
     this.clear();
     const g = this.g.setDepth(y + 2);
-    const bx = x + facing.x * 34, by = y - height * 0.2 + facing.y * 10;
-    const top = by - height * 0.72;
-    const pulse = 0.55 + 0.45 * Math.sin(time / 70);
-    const tipX = bx + facing.x * 6, r = caught ? 22 : 9 + 5 * pulse;
-    if (this.stanceArt) {
-      const art = this.stanceArt;
-      art.setPosition(tipX, top).setScale((22 + 8 * pulse) / art.frame.height)
-        .setAlpha(0.44 + 0.44 * pulse).setDepth(y + 2).setVisible(!caught);
+    if (stance === 'level') {
+      const { rx, ry } = BRAM_DUEL.level;
+      this.ground.fillStyle(0x8d5fd0, 0.10 * settled + 0.12 * held).fillEllipse(x, y, rx * 2, ry * 2);
+      this.ground.fillStyle(0xc9a6ff, 0.20).fillEllipse(x, y, rx * 2 * held, ry * 2 * held);
+      this.ground.lineStyle(3, 0xd9c2ff, 0.65 * settled).strokeEllipse(x, y, rx * 2, ry * 2);
       return;
     }
-    if (caught) {
-      g.lineStyle(3, EDGE, 0.85).strokeCircle(tipX, top, 24);
+    if (stance === 'lowered') {
+      const tx = x + facing.x * 46, ty = y + facing.y * 24;
+      const breath = 0.5 + 0.5 * Math.sin(time / 240);
+      this.ground.lineStyle(2.5, BLADE, (0.35 + 0.3 * breath) * settled)
+        .strokeEllipse(tx, ty, 70 + 26 * breath, 34 + 12 * breath);
+      g.lineStyle(2, EDGE, 0.8 * settled).lineBetween(tx - 9, ty, tx + 9, ty).lineBetween(tx, ty - 9, tx, ty + 9);
+      return;
     }
-    g.fillStyle(EDGE, caught ? 1 : 0.65 + 0.35 * pulse);
-    g.fillPoints([
-      new Phaser.Math.Vector2(tipX, top - r), new Phaser.Math.Vector2(tipX + r * 0.3, top),
-      new Phaser.Math.Vector2(tipX, top + r), new Phaser.Math.Vector2(tipX - r * 0.3, top),
-    ], true);
-    g.fillPoints([
-      new Phaser.Math.Vector2(tipX - r, top), new Phaser.Math.Vector2(tipX, top - r * 0.3),
-      new Phaser.Math.Vector2(tipX + r, top), new Phaser.Math.Vector2(tipX, top + r * 0.3),
-    ], true);
+    const top = y - height * 1.02, tipX = x - facing.x * 26;
+    const pulse = 0.55 + 0.45 * Math.sin(time / 70);
+    if (this.stanceArt) {
+      this.stanceArt.setPosition(tipX, top).setScale((26 + 20 * held + 6 * pulse) / this.stanceArt.frame.height)
+        .setAlpha(settled * (0.4 + 0.6 * held)).setDepth(y + 2).setVisible(true);
+    } else g.fillStyle(EDGE, settled * (0.4 + 0.6 * held)).fillCircle(tipX, top, 6 + 8 * held);
+  }
+
+  /** 눕힌 칼이 몸 둘레를 한 바퀴 돈다. t는 휘두르기 시작(0)부터 칼빛이 사라질 때(1)까지 */
+  sweep(x: number, y: number, height: number, aim: { x: number; y: number }, t: number, rx: number, ry: number): void {
+    this.clear();
+    if (t < 0 || t >= 1) return;
+    const g = this.g.setDepth(y + 2);
+    const swing = Math.min(1, t / 0.4), fade = t < 0.4 ? 1 : 1 - (t - 0.4) / 0.6;
+    const from = Math.atan2(aim.y, aim.x) - Math.PI * 0.9;
+    const cy = y - height * 0.3;
+    // 칼끝에서 멀어질수록 가늘고 옅어지는 꼬리
+    for (let i = 0; i < SWEEP_SEGMENTS; i++) {
+      const k = i / SWEEP_SEGMENTS, a0 = from + swing * Math.PI * 2 * k, a1 = from + swing * Math.PI * 2 * (k + 1 / SWEEP_SEGMENTS);
+      const ax = x + Math.cos(a0) * rx * 0.94, ay = cy + Math.sin(a0) * ry * 0.94;
+      const bx = x + Math.cos(a1) * rx * 0.94, by = cy + Math.sin(a1) * ry * 0.94;
+      g.lineStyle(4 + 20 * k, INK, 0.34 * fade * k).lineBetween(ax, ay, bx, by);
+      g.lineStyle(2 + 12 * k, BLADE, 0.75 * fade * k).lineBetween(ax, ay, bx, by);
+      g.lineStyle(1 + 3 * k, EDGE, 0.95 * fade * k).lineBetween(ax, ay, bx, by);
+    }
   }
 
   bladeCaught(x: number, y: number, height: number, facing: { x: number; y: number }, now: number): void {
@@ -144,33 +165,5 @@ export class BramDuelFx {
     }
     art.setFrame(t < 0.38 ? 'blade-catch' : 'blade-sparks')
       .setScale((53 + 29 * t) / art.frame.width).setAlpha(1 - t * t).setVisible(true);
-  }
-
-  /** 어깨 밀치기: 예비 동작 동안 어깨 앞에 붉은 경고 고리가 조여 들고(막을 수 없다), 밀고 들어올 때 바람 줄이 뒤로 흐른다 */
-  shove(x: number, y: number, height: number, aim: { x: number; y: number }, windup: number, rushing: boolean): void {
-    this.clear();
-    const g = this.g.setDepth(y + 2);
-    const sx = x + aim.x * 30, sy = y - height * 0.6 + aim.y * 8;
-    if (this.shoveArt && (rushing || windup >= 0.60)) {
-      const art = this.shoveArt.setFrame(!rushing ? 'shove-load' : windup < 0.67 ? 'shove-drive' : 'shove-release');
-      const width = rushing ? 92 + 36 * windup : 64;
-      const flip = aim.x < 0;
-      art.setPosition(x - aim.x * 23, y - aim.y * 15).setOrigin(flip ? 0.23 : 0.77, 0.82)
-        .setFlipX(flip).setRotation(Math.atan2(aim.y * VERTICAL_SPEED_RATIO, Math.abs(aim.x)) * (flip ? -0.5 : 0.5))
-        .setScale(width / art.frame.width).setAlpha(rushing ? 0.85 - 0.47 * windup : 0.38)
-        .setDepth(y - 1).setVisible(true);
-      if (rushing) return;
-    }
-    if (!rushing) {
-      const outer = 34 - 14 * windup;
-      g.fillStyle(0xff4d4d, 0.1 + 0.16 * windup).fillCircle(sx, sy, 14 + 8 * windup);
-      g.lineStyle(2.5, 0xff6b5a, 0.45 + 0.45 * windup).strokeCircle(sx, sy, outer);
-      return;
-    }
-    for (let i = 0; i < 4; i++) {
-      const off = (i - 1.5) * 22;
-      const px = x - aim.y * off, py = y - height * (0.35 + i * 0.12) + aim.x * off * 0.3;
-      g.lineStyle(3, 0xf2e6d0, 0.6).lineBetween(px - aim.x * 70, py - aim.y * 30, px - aim.x * 20, py - aim.y * 8);
-    }
   }
 }

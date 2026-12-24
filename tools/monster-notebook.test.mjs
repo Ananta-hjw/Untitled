@@ -105,7 +105,7 @@ test('가까이 온 살아 있는 마물만 만난 것으로 적고, 시험이 �
 
 test('한 지역을 다 채우면 골드를 한 번, 모두 채우면 기념품을 준다', () => {
   const quests = owned(), storage = memory(), first = notebook(quests, storage);
-  const fill = (book, r) => { for (const e of r.entries) for (let i = 0; i < e.need; i++) book.killed(foe(e.id === 'swamp-maw' ? 'swamp-lurker' : e.id, 0, 0, e.id === 'swamp-maw' ? { midBoss: 'swamp-maw' } : {})); };
+  const fill = (book, r) => { for (const e of r.entries) for (let i = 0; i < e.need; i++) book.killed(foe(e.id)); };
   fill(first.book, region('ruins'));
   assert.deepEqual(first.paid, [{ gold: region('ruins').gold, items: [] }]);
   // 다시 켜도 두 번 주지 않고, 남은 쪽을 채우면 이어서 준다

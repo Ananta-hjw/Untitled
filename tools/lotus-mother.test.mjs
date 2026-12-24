@@ -1,94 +1,110 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  LOTUS, budBlooms, budPoints, budsToPlant, insideWhirl, lotusPhase, nextLotusSkill, rebloomHeal, rebloomRetreatDone,
+  LOTUS, angleBetween, budPoints, flatPolar, harvestHeal, insideVine, nextLotusSkill, openRing, ringAt, ringPasses,
 } from '../src/combat/lotusMother.ts';
-import { BUD_POINTS, LOTUS_ARENA, LOTUS_RISE } from '../src/world/springSource.ts';
+import { insideArena } from '../src/combat/bossArena.ts';
+import { BUD_POINTS, LOTUS_ARENA, LOTUS_RISE, SPRING_SOURCE } from '../src/world/springSource.ts';
+import { mapObstacles, walkable } from '../src/world/maps.ts';
 
-const choice = o => ({ phase: 1, distance: 500, now: 10000, readyAt: 0, rebloomUsed: false, hpRatio: 1, budsAlive: 0, ...o });
+const choice = o => ({ now: 10000, readyAt: 0, distance: 400, planted: true, ripe: false, ...o });
+const at = (angle, r) => ({ x: LOTUS_RISE.x + Math.cos(angle) * r, y: LOTUS_RISE.y + Math.sin(angle) * r * LOTUS.squash });
 
-test('체력이 절반 이하면 2페이즈', () => {
-  assert.equal(lotusPhase(460, 460), 1);
-  assert.equal(lotusPhase(231, 460), 1);
-  assert.equal(lotusPhase(230, 460), 2);
+test('기술은 한 번에 하나: 쉴 차례면 쓰지 않고, 봉오리가 없으면 먼저 맺고, 여물면 거둔다', () => {
+  assert.equal(nextLotusSkill(choice({ now: 100, readyAt: 200, planted: false })), undefined);
+  assert.equal(nextLotusSkill(choice({ planted: false, ripe: true, last: 'vine' })), 'buds');
+  assert.equal(nextLotusSkill(choice({ ripe: true })), 'harvest');
 });
 
-test('한 번 2페이즈에 들어가면 거듭 피어나기로 체력을 되찾아도 끝까지 2페이즈', () => {
-  assert.equal(lotusPhase(400, 460, 2), 2);
-  assert.equal(lotusPhase(460, 460, 2), 2);
-  assert.equal(lotusPhase(400, 460, 1), 1);
+test('공격은 덩굴 → 고리 → 꽃가루 차례로 돌고, 코앞에서는 꽃가루 대신 덩굴을 친다', () => {
+  const seen = [];
+  for (let i = 0, last = 'buds'; i < 6; i++) seen.push(last = nextLotusSkill(choice({ last })));
+  assert.deepEqual(seen, ['vine', 'ring', 'pollen', 'vine', 'ring', 'pollen']);
+  assert.equal(nextLotusSkill(choice({ last: 'ring', distance: LOTUS.pollen.minDistance - 1 })), 'vine');
 });
 
-test('기술은 한 번에 하나: 쉴 차례면 아무것도 쓰지 않는다 (덩굴 채찍 연계로 붙는다)', () => {
-  assert.equal(nextLotusSkill(choice({ now: 100, readyAt: 200 })), undefined);
-});
-
-test('거듭 피어나기는 체력이 절반 아래로 처음 떨어지면 쉴 차례와 상관없이 한 번만', () => {
-  assert.equal(nextLotusSkill(choice({ now: 100, readyAt: 9999, hpRatio: 0.5 })), 'rebloom');
-  assert.notEqual(nextLotusSkill(choice({ hpRatio: 0.3, rebloomUsed: true })), 'rebloom');
-  assert.notEqual(nextLotusSkill(choice({ hpRatio: 0.51 })), 'rebloom');
-});
-
-test('가까우면 꽃잎 회오리, 자리가 남았으면 봉오리, 멀면 꽃가루 화살, 같은 기술은 잇달아 쓰지 않는다', () => {
-  assert.equal(nextLotusSkill(choice({ distance: 200 })), 'whirl');
-  assert.equal(nextLotusSkill(choice({ distance: 200, last: 'whirl' })), 'buds');
-  assert.equal(nextLotusSkill(choice({ distance: 500 })), 'buds');
-  assert.equal(nextLotusSkill(choice({ distance: 500, last: 'buds' })), 'pollen');
-  assert.equal(nextLotusSkill(choice({ distance: 500, budsAlive: LOTUS.buds.max })), 'pollen');
-  // 가깝지도 멀지도 않고 봉오리가 꽉 찼으면, 회오리 다음에는 화살
-  assert.equal(nextLotusSkill(choice({ distance: 200, last: 'whirl', budsAlive: LOTUS.buds.max })), 'pollen');
-  for (const last of ['buds', 'pollen', 'whirl']) {
-    for (const distance of [100, 300, 600]) {
-      for (const budsAlive of [0, LOTUS.buds.max]) {
-        assert.notEqual(nextLotusSkill(choice({ last, distance, budsAlive })), last, `${last} ${distance} ${budsAlive}`);
-      }
-    }
+test('봉오리는 둘레에 고르게 흩어져 맺히고, 번갈아 시작 자리를 바꾼다', () => {
+  for (const count of LOTUS.buds.count) for (let start = 0; start < BUD_POINTS.length; start++) {
+    const points = budPoints(BUD_POINTS, count, start);
+    assert.equal(points.length, count);
+    points.forEach((p, i) => points.slice(i + 1).forEach(q => assert.ok(Math.hypot(p.x - q.x, p.y - q.y) > 250, '뭉치지 않는다')));
   }
+  assert.equal(budPoints(BUD_POINTS.slice(0, 2), 4).length, 2);
 });
 
-test('봉오리는 페이즈마다 정한 수를 최대 수 안에서 심는다', () => {
-  assert.equal(budsToPlant(1, 0), LOTUS.buds.count[0]);
-  assert.equal(budsToPlant(2, 0), LOTUS.buds.count[1]);
-  assert.equal(budsToPlant(2, LOTUS.buds.max - 1), 1);
-  assert.equal(budsToPlant(1, LOTUS.buds.max), 0);
-});
-
-test('봉오리 자리는 이미 있는 자리를 빼고 돌아가며 고르고, 모자라면 있는 만큼만', () => {
-  const pts = [{ x: 0, y: 0 }, { x: 200, y: 0 }, { x: 400, y: 0 }];
-  assert.deepEqual(budPoints(pts, [], 2, 1), [{ x: 200, y: 0 }, { x: 400, y: 0 }]);
-  assert.deepEqual(budPoints(pts, [{ x: 10, y: 10 }], 5), [{ x: 200, y: 0 }, { x: 400, y: 0 }]);
-  assert.deepEqual(budPoints(pts, pts, 2), []);
-});
-
-test('봉오리는 bloomMs가 지나야 핀다', () => {
-  assert.equal(budBlooms(1000, 1000 + LOTUS.buds.bloomMs - 1), false);
-  assert.equal(budBlooms(1000, 1000 + LOTUS.buds.bloomMs), true);
-});
-
-test('거듭 피어나기는 살아 있는 봉오리만큼 되찾고, 다 베어 두면 하나도 되찾지 못한다', () => {
-  assert.equal(rebloomHeal(1000, 0), 0);
-  assert.equal(rebloomHeal(1000, 3), Math.round(1000 * LOTUS.rebloom.perBud * 3));
-  assert.ok(rebloomHeal(1000, LOTUS.buds.max) < 1000 / 2, '봉오리를 다 남겨도 절반 넘게 되찾지는 못한다');
-});
-
-test('꽃잎 회오리는 바닥 타원(세로가 짧다) 안에만 닿는다', () => {
-  const c = { x: 0, y: 0 };
-  assert.ok(insideWhirl(c, LOTUS.whirl.rx - 1, 0));
-  assert.ok(!insideWhirl(c, 0, LOTUS.whirl.rx - 1));
-  assert.ok(insideWhirl(c, 0, LOTUS.whirl.ry - 1));
-  assert.ok(LOTUS.whirl.maxDistance > LOTUS.whirl.rx, '닿는 거리보다 조금 멀리서도 쓴다');
-});
-
-test('거듭 피어나기의 물러나기는 연못 가운데에 닿거나 시간이 다 되면 끝난다', () => {
-  assert.equal(rebloomRetreatDone(0, 500), false);
-  assert.equal(rebloomRetreatDone(0, 20), true);
-  assert.equal(rebloomRetreatDone(LOTUS.rebloom.maxRetreatMs, 500), true);
-});
-
-test('일어서는 자리와 봉오리 자리는 결계 안이다', () => {
+test('봉오리와 어미의 자리는 결계 안의 걸을 수 있는 땅이고, 봉오리는 몸에 가리지 않게 떨어져 있다', () => {
+  const obstacles = mapObstacles(SPRING_SOURCE);
   for (const p of [LOTUS_RISE, ...BUD_POINTS]) {
-    const nx = (p.x - LOTUS_ARENA.x) / LOTUS_ARENA.rx, ny = (p.y - LOTUS_ARENA.y) / LOTUS_ARENA.ry;
-    assert.ok(nx * nx + ny * ny < 1, `${p.x},${p.y}`);
+    assert.ok(insideArena(LOTUS_ARENA, p.x, p.y), `${p.x},${p.y}`);
+    assert.ok(walkable(SPRING_SOURCE, p.x, p.y, obstacles), `${p.x},${p.y}`);
   }
-  assert.ok(BUD_POINTS.length >= LOTUS.buds.max, '최대 수만큼 자리가 있다');
+  for (const p of BUD_POINTS) assert.ok(flatPolar(LOTUS_RISE, p.x, p.y).r > 300);
+});
+
+test('덩굴은 겨눈 쪽 부채꼴에만 닿고, 몸에 붙어 있으면 어느 쪽이든 맞는다', () => {
+  const { reach, halfAngle } = LOTUS.vine;
+  for (const aim of [0, 1, Math.PI, -2.5]) {
+    const hit = (turn, r) => { const p = at(aim + turn, r); return insideVine(LOTUS_RISE, aim, p.x, p.y); };
+    assert.ok(hit(0, reach - 5));
+    assert.ok(hit(halfAngle - 0.02, 400));
+    assert.ok(!hit(halfAngle + 0.05, 400));
+    assert.ok(!hit(0, reach + 5));
+    assert.ok(hit(Math.PI, 40));
+  }
+});
+
+test('꽃잎 고리: 틈은 상대가 선 쪽에서 비켜 열리고, 2페이즈에는 마주 오는 쪽으로 돈다', () => {
+  for (const [r1, side] of [[0, -1], [0.9, 1]]) {
+    const rands = [r1, 0.5];
+    const ring = openRing(LOTUS_RISE, 0.3, 2, () => rands.shift());
+    const away = ring.gap - 0.3;
+    assert.equal(Math.sign(away), side);
+    assert.ok(Math.abs(away) >= LOTUS.ring.offset[0] && Math.abs(away) <= LOTUS.ring.offset[1]);
+    assert.equal(Math.sign(ring.spin), -side);
+  }
+  const still = openRing(LOTUS_RISE, 0.3, 1, () => 0.5);
+  assert.equal(still.spin === 0, true);
+  assert.equal(ringAt(still, 2000).gap, still.gap);
+});
+
+test('꽃잎 고리: 몸에 닿는 순간 틈 안이면 빠지고 아니면 쓸린다. 닿기 전에는 아무 일도 없다', () => {
+  const ring = { center: LOTUS_RISE, gap: 1, spin: 0 };
+  const reach = r => r / LOTUS.ring.speed * 1000;
+  const inGap = at(1.2, 330), out = at(2.2, 330);
+  assert.equal(ringPasses(ring, reach(320), out.x, out.y), undefined);
+  assert.equal(ringPasses(ring, reach(331), out.x, out.y), 'hit');
+  assert.equal(ringPasses(ring, reach(331), inGap.x, inGap.y), 'gap');
+  const turning = { ...ring, spin: LOTUS.ring.spin };
+  assert.equal(ringPasses(turning, reach(331), inGap.x, inGap.y), 'gap');
+  const behind = at(1 - LOTUS.ring.gap + 0.05, 660);
+  assert.equal(ringPasses(ring, reach(661), behind.x, behind.y), 'gap');
+  assert.equal(ringPasses(turning, reach(661), behind.x, behind.y), 'hit', '틈이 돌아가 버렸다');
+});
+
+test('꽃잎 고리의 틈까지는 걸어서 닿을 수 있다 (구르지 않아도 피할 길이 있다)', () => {
+  const speed = 300;
+  for (const phase of [1, 2]) for (const start of [180, 320, 520]) for (const r of [[0, 0.99], [0.9, 0.99]]) {
+    const rands = [...r];
+    const ring = openRing(LOTUS_RISE, 0.4, phase, () => rands.shift());
+    const hero = at(0.4, start);
+    let result;
+    for (let t = 0; !result; t += 16) {
+      const elapsed = t - LOTUS.ring.telegraphMs;
+      const { gap } = ringAt(ring, elapsed);
+      const { r: radius, angle } = flatPolar(LOTUS_RISE, hero.x, hero.y);
+      if (angleBetween(angle, gap) > 0.08) {
+        const goal = at(angle + Math.sign(Math.sin(gap - angle)) * 0.12, radius);
+        const d = Math.hypot(goal.x - hero.x, goal.y - hero.y);
+        hero.x += (goal.x - hero.x) / d * speed * 0.016; hero.y += (goal.y - hero.y) / d * speed * 0.016;
+      }
+      if (elapsed >= 0) result = ringPasses(ring, elapsed, hero.x, hero.y);
+    }
+    assert.equal(result, 'gap', `${phase} ${start} ${r}`);
+  }
+});
+
+test('거두기는 남은 봉오리만큼 되찾고, 싸움 전체에서 되찾는 몫에는 끝이 있다', () => {
+  assert.equal(harvestHeal(1000, 0), 0);
+  assert.equal(harvestHeal(1000, 3), 1000 * LOTUS.harvest.perBud * 3);
+  assert.ok(LOTUS.harvest.perBud * LOTUS.buds.count[1] * LOTUS.harvest.times <= 0.5);
 });

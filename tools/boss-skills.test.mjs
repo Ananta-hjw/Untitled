@@ -7,12 +7,10 @@ import { ExecutionerSkills } from '../src/combat/bosses/ExecutionerSkills.ts';
 import { FrostManeSkills } from '../src/combat/bosses/FrostManeSkills.ts';
 import { LotusMotherSkills } from '../src/combat/bosses/LotusMotherSkills.ts';
 import { RuanDuelSkills } from '../src/combat/bosses/RuanDuelSkills.ts';
-import { SwampMawSkills } from '../src/combat/bosses/SwampMawSkills.ts';
 import { UndyingGardenerSkills } from '../src/combat/bosses/UndyingGardenerSkills.ts';
 import { BRAM_DUEL } from '../src/combat/bramDuel.ts';
 import { FROST_MANE } from '../src/combat/frostMane.ts';
 import { LOTUS } from '../src/combat/lotusMother.ts';
-import { SWAMP_MAW } from '../src/combat/swampMaw.ts';
 import { GARDENER } from '../src/combat/undyingGardener.ts';
 
 /** 무엇을 불러도 받아 주는 그림 (불린 이름을 적는다) */
@@ -26,7 +24,8 @@ function fakeBody(kind, over = {}) {
   const log = [];
   const character = {
     x: 0, y: 0, hp: 1000, maxHp: 1000, alive: true, concealed: false,
-    knockback: { set() {} }, sprite: { setAlpha() {}, setPosition() {} },
+    knockback: { set() {} }, sprite: { setAlpha() {}, setPosition() {}, setScale() {} },
+    placeAt(x, y) { this.x = x; this.y = y; },
     setMotion() {}, flash() {}, setConcealed(on) { this.concealed = on; },
   };
   const body = {
@@ -68,58 +67,176 @@ const gardener = body => new UndyingGardenerSkills(body);
 const bear = body => new FrostManeSkills(body, fakePainter().view);
 const lotus = body => new LotusMotherSkills(body, fakePainter().view);
 
-test('첫 기술까지 쉬고, 기술 사이에는 연계를 한 번 기다린다', () => {
-  for (const [kind, make, first] of [['undying-gardener', gardener, GARDENER.firstSkillMs], ['frost-mane', bear, FROST_MANE.firstSkillMs], ['lotus-mother', lotus, LOTUS.firstSkillMs]]) {
-    const body = fakeBody(kind), skills = make(body);
-    skills.start(1000);
-    assert.equal(skills.choose(turnAt(1000 + first - 1, 60, 0)), false, `${kind}: 아직 쉰다`);
-    body.owesString = true;
-    assert.equal(skills.choose(turnAt(1000 + first + 1, 60, 0)), false, `${kind}: 연계가 먼저다`);
-    assert.equal(skills.due(1000 + first + 1), false);
-    body.owesString = false;
-    assert.equal(skills.due(1000 + first + 1), true);
-    assert.equal(skills.choose(turnAt(1000 + first + 1, 60, 0)), true, `${kind}: 이제 쓴다`);
-    assert.deepEqual(body.log, ['dropAttack', 'enterSkill'], '하던 공격을 접고 들어간다');
-    assert.ok(skills.casting);
-  }
+test('첫 기술까지 쉬고, 곰은 기술 사이에 연계를 한 번 기다린다', () => {
+  const body = fakeBody('frost-mane'), skills = bear(body), first = FROST_MANE.firstSkillMs;
+  skills.start(1000);
+  assert.equal(skills.choose(turnAt(1000 + first - 1, 60, 0)), false, '아직 쉰다');
+  body.owesString = true;
+  assert.equal(skills.choose(turnAt(1000 + first + 1, 60, 0)), false, '연계가 먼저다');
+  assert.equal(skills.due(1000 + first + 1), false);
+  body.owesString = false;
+  assert.equal(skills.due(1000 + first + 1), true);
+  assert.equal(skills.choose(turnAt(1000 + first + 1, 60, 0)), true, '이제 쓴다');
+  assert.deepEqual(body.log, ['dropAttack', 'enterSkill'], '하던 공격을 접고 들어간다');
+  assert.ok(skills.casting);
 });
 
-test('기절로 끊기면 그림을 치우고, 보통 쉼의 0.6배는 쉰다', () => {
-  const body = fakeBody('undying-gardener'), skills = gardener(body);
+/** 고인 물 셋을 아는 정원지기 */
+const POOLS = [{ x: 0, y: 0 }, { x: 500, y: 0 }, { x: 0, y: 400 }];
+function gardenerAt(over = {}) {
+  const body = fakeBody('undying-gardener', over), skills = gardener(body);
+  skills.pools = POOLS;
   skills.start(0);
+  return { body, skills };
+}
+/** step까지 돌린다 */
+function until(skills, step, from, x, y, events, over) {
+  let time = from;
+  while (skills.casting && skills.casting.step !== step && time < from + 9000) skills.update(turnAt(time += 16, x, y, events, over));
+  assert.equal(skills.casting?.step, step);
+  return time;
+}
+
+test('기절로 끊기면 그림을 치우고, 보통 쉼의 0.6배는 쉰다', () => {
+  const { skills } = gardenerAt();
   const at = GARDENER.firstSkillMs + 10;
-  assert.ok(skills.choose(turnAt(at, 60, 0)));
+  assert.equal(skills.choose(turnAt(GARDENER.firstSkillMs - 1, 400, 0)), false);
+  assert.ok(skills.choose(turnAt(at, 400, 0)));
   skills.cancel(at + 100);
   assert.equal(skills.casting, undefined);
-  assert.equal(skills.due(at + 100 + GARDENER.skillEveryMs * 0.6 - 1), false);
-  assert.equal(skills.due(at + 100 + GARDENER.skillEveryMs * 0.6), true);
+  assert.equal(skills.due(at + 100 + GARDENER.restMs[0] * 0.6 - 1), false);
+  assert.equal(skills.due(at + 100 + GARDENER.restMs[0] * 0.6), true);
   // 쓰던 기술이 없으면 쉼도 늘지 않는다.
   skills.cancel(at + 90000);
   assert.equal(skills.due(at + 90000), true);
 });
 
-test('끝까지 하는 기술만 끊기지 않는다: 회복 시도, 거듭 피어나기, 포효', () => {
-  const cases = [['undying-gardener', gardener, 'heal', GARDENER.heal.below], ['lotus-mother', lotus, 'rebloom', LOTUS.rebloom.below], ['frost-mane', bear, 'roar', FROST_MANE.roar.below]];
-  for (const [kind, make, name, below] of cases) {
-    const body = fakeBody(kind, { owesString: true, phase: 2 }), skills = make(body), events = [];
-    skills.start(0);
-    body.character.hp = body.character.maxHp * below - 1;
-    assert.ok(skills.choose(turnAt(60000, 400, 0)), `${kind}: 연계를 기다리지 않는다`);
-    assert.equal(skills.casting.skill, name);
-    assert.equal(skills.grip.unbreakable, true);
-    const end = play(skills, body, 60000, 400, 0, events);
-    assert.equal(events.filter(([k]) => k !== 'glint').length, 1, '한 번만 알린다');
-    // 한 번뿐이다: 다음 기술은 보통 기술이고 끊을 수 있다.
-    body.owesString = false;
-    if (skills.choose(turnAt(end + 60000, 60, 0))) {
-      assert.notEqual(skills.casting.skill, name);
-      assert.equal(skills.grip.unbreakable, false);
-    }
-  }
+test('정원지기: 회복 시도는 끊을 수 없고, 한 번만 알린다', () => {
+  const { body, skills } = gardenerAt(), events = [];
+  body.character.hp = body.character.maxHp * GARDENER.heal.below - 1;
+  assert.ok(skills.choose(turnAt(60000, 400, 0)));
+  assert.equal(skills.casting.skill, 'heal');
+  assert.equal(skills.grip.unbreakable, true);
+  const end = play(skills, body, 60000, 400, 0, events);
+  assert.deepEqual(events, [['heal', false]]);
+  assert.ok(skills.choose(turnAt(end + 60000, 400, 0)));
+  assert.notEqual(skills.casting.skill, 'heal');
+  assert.equal(skills.grip.unbreakable, false);
 });
 
-test('수련 어미: 거둔 봉오리로 되찾은 체력은 최대 체력을 넘지 않고, 쓰러진 뒤에는 되찾지 못한다', () => {
+test('정원지기: 걸어오지 않고, 멀리서 긴 채찍을 뻗은 뒤 물에 녹아 다른 물에서 솟는다', () => {
+  const { body, skills } = gardenerAt(), events = [], hits = [];
+  const strike = hit => { hits.push(hit); return false; };
+  assert.equal(skills.approach(turnAt(10, 400, 0)), true);
+  let time = GARDENER.firstSkillMs + 1;
+  assert.ok(skills.choose(turnAt(time, 400, 0)));
+  assert.equal(skills.casting.skill, 'whip');
+  while (body.state === 'skill') skills.update(turnAt(time += 16, 400, 0, events, { strike }));
+  assert.equal(hits.length, 1, '한 번만 친다');
+  assert.equal(hits[0].toX, GARDENER.whip.reach);
+  assert.deepEqual(events, [['glint', 'parry']], '금빛으로 패링을 알린다');
+  assert.deepEqual([body.character.x, body.character.y], [0, 0], '제자리에서 친다');
+  assert.ok(skills.choose(turnAt(time += GARDENER.restMs[0] + 1, 400, 0)));
+  assert.equal(skills.casting.skill, 'melt');
+  time = until(skills, 'ripple', time, 400, 0, events);
+  assert.equal(skills.untouchable, true, '녹아 있는 동안에는 칼이 닿지 않는다');
+  play(skills, body, time, 400, 300, events);
+  assert.ok(body.character.x !== 0 || body.character.y !== 0);
+  assert.equal(skills.untouchable, false);
+});
+
+test('정원지기: 솟는 물가에서 기다리던 시온에게 들키면 오래 비틀거리고, 가짜 물에서는 물기둥에 맞는다', () => {
+  const melting = () => {
+    const made = gardenerAt();
+    let time = GARDENER.firstSkillMs + 1;
+    made.skills.choose(turnAt(time, 400, 0));
+    time = play(made.skills, made.body, time, 400, 0, []) + GARDENER.restMs[0] + 1;
+    made.skills.choose(turnAt(time, 400, 0));
+    return { ...made, time: until(made.skills, 'ripple', time, 400, 0, []) };
+  };
+  const right = melting(), { real } = right.skills.casting.ripples, events = [];
+  const at = until(right.skills, 'caught', right.time, real.x + 40, real.y, events);
+  assert.deepEqual(events, [['pillar', false], ['found', false]]);
+  assert.equal(right.skills.grip.flinches, true, '무방비다');
+  assert.ok(play(right.skills, right.body, at, real.x + 40, real.y, events) - at >= GARDENER.melt.caughtMs[0]);
+  const wrong = melting(), decoy = wrong.skills.casting.ripples.decoys[0], hurt = [];
+  play(wrong.skills, wrong.body, wrong.time, decoy.x, decoy.y, hurt);
+  assert.deepEqual(hurt, [['pillar', true]]);
+});
+
+test('정원지기: 채찍을 정밀 패링하면 물 밖으로 끌려 나와 오래 열리고, 그냥 막으면 이어진다', () => {
+  const lash = perfect => {
+    const { body, skills } = gardenerAt();
+    let time = GARDENER.firstSkillMs + 1;
+    skills.choose(turnAt(time, 400, 0));
+    const from = time;
+    const strike = () => { skills.parried(time, perfect); return true; };
+    while (body.state === 'skill') skills.update(turnAt(time += 16, 400, 0, [], { strike }));
+    return { x: body.character.x, ms: time - from };
+  };
+  const pulled = lash(true), blocked = lash(false);
+  assert.ok(Math.abs(pulled.x - GARDENER.dragged.distance) < 1, `끌려온 거리 ${pulled.x}`);
+  assert.equal(blocked.x, 0);
+  assert.ok(pulled.ms - blocked.ms > 2000, '반격할 틈이 크다');
+});
+
+test('수련 어미: 봉오리를 맺고 나서 공격하고, 오므린 동안에는 닫혀 있다', () => {
+  const body = fakeBody('lotus-mother'), skills = lotus(body), events = [];
+  skills.start(0);
+  assert.equal(skills.choose(turnAt(LOTUS.firstSkillMs - 1, 300, 0)), false);
+  assert.equal(skills.approach(turnAt(10, 300, 0)), true, '다가가지 않는다');
+  let time = LOTUS.firstSkillMs + 1;
+  const used = [];
+  for (let i = 0; i < 4; i++) {
+    assert.ok(skills.choose(turnAt(time, 300, 0)));
+    used.push(skills.casting.skill);
+    assert.equal(skills.closed, true);
+    time = play(skills, body, time, 300, 0, events) + LOTUS.restMs[0] + 1;
+  }
+  assert.deepEqual(used, ['buds', 'vine', 'ring', 'pollen']);
+  assert.deepEqual(events.map(([k]) => k).filter(k => k !== 'glint'), ['buds', 'vine', 'petals']);
+  assert.equal(events.find(([k]) => k === 'vine')[1], true, '가만히 서 있으면 덩굴에 맞는다');
+  assert.equal(events.find(([k]) => k === 'petals')[1], true, '틈은 늘 비켜 열린다');
+});
+
+test('수련 어미: 마지막 봉오리가 베이면 하던 기술이 끊기고 열렸다가, 오므린 뒤 다시 맺는다', () => {
+  const body = fakeBody('lotus-mother'), skills = lotus(body), events = [];
+  skills.start(0);
+  let time = LOTUS.firstSkillMs + 1;
+  skills.choose(turnAt(time, 300, 0));
+  time = play(skills, body, time, 300, 0, events) + LOTUS.restMs[0] + 1;
+  assert.ok(skills.planted);
+  skills.choose(turnAt(time, 300, 0));
+  skills.blossom(time += 300);
+  assert.equal(skills.casting.skill, 'open');
+  assert.equal(skills.closed, false);
+  const end = play(skills, body, time, 300, 0, events);
+  assert.ok(end - time >= LOTUS.open.ms[0]);
+  assert.equal(events.some(([k]) => k === 'vine'), false, '끊긴 덩굴은 떨어지지 않는다');
+  assert.equal(skills.closed, true);
+  assert.ok(skills.choose(turnAt(end + LOTUS.restMs[0] + 1, 300, 0)));
+  assert.equal(skills.casting.skill, 'buds');
+});
+
+test('수련 어미: 기절하면 오므린 꽃잎도 벌어진다', () => {
   const body = fakeBody('lotus-mother'), skills = lotus(body);
+  assert.equal(skills.closed, true);
+  body.stunned = true;
+  assert.equal(skills.closed, false);
+});
+
+test('수련 어미: 2페이즈에만 봉오리가 여물고, 정한 횟수만 거둔다', () => {
+  const body = fakeBody('lotus-mother'), skills = lotus(body);
+  skills.start(0);
+  let time = LOTUS.firstSkillMs + 1, harvested = 0;
+  const events = [];
+  const next = () => { skills.choose(turnAt(time, 300, 0)); const { skill } = skills.casting; time = play(skills, body, time, 300, 0, events) + LOTUS.restMs[0] + 1; return skill; };
+  next();
+  assert.equal(skills.ripeness(time + 90000), 0, '1페이즈에는 거두지 않는다');
+  body.phase = 2;
+  for (let i = 0; i < 40; i++) if (next() === 'harvest') harvested++;
+  assert.equal(harvested, LOTUS.harvest.times);
+  assert.equal(events.filter(([k]) => k === 'harvest').length, LOTUS.harvest.times);
   body.character.hp = 990;
   skills.regain(50);
   assert.equal(body.character.hp, 1000);
@@ -128,14 +245,13 @@ test('수련 어미: 거둔 봉오리로 되찾은 체력은 최대 체력을 �
   assert.equal(body.character.hp, 0);
 });
 
-test('곰: 내려찍기는 안쪽이 터진 뒤 바깥 고리가 한 번 더 터진다', () => {
+test('곰: 내려찍기는 예고 뒤 한 번 터진다', () => {
   const body = fakeBody('frost-mane'), skills = bear(body), events = [];
   skills.start(0);
   assert.ok(skills.choose(turnAt(FROST_MANE.firstSkillMs + 1, 60, 0)));
   assert.equal(skills.casting.skill, 'slam');
   play(skills, body, FROST_MANE.firstSkillMs + 1, 60, 0, events);
-  assert.deepEqual(events.map(([k]) => k), ['glint', 'slam', 'slam']);
-  assert.ok(events[1][1] !== events[2][1], '안쪽에 선 사람은 둘 중 하나에만 맞는다');
+  assert.deepEqual(events.map(([k]) => k), ['glint', 'slam']);
 });
 
 test('곰: 수레로 달리다 사람에게 닿으면 멈추고, 끝까지 가면 수레를 먹는다', () => {
@@ -155,53 +271,73 @@ test('곰: 수레로 달리다 사람에게 닿으면 멈추고, 끝까지 가�
   assert.ok(run(() => false).events.includes('feast'));
 });
 
-test('브람: 받아치기 자세는 앞쪽 칼을 한 번 막고 되받아 벤다', () => {
-  const body = fakeBody('bram-duelist'), skills = new BramDuelSkills(body, fakePainter().view);
+/** 정해진 자세를 잡은 브람 (이어 잡을 자세 없이) */
+function bramIn(stance, over = {}) {
+  const body = fakeBody('bram-duelist', over), skills = new BramDuelSkills(body, fakePainter().view);
   skills.start(0);
-  skills.open({ skill: 'counter', step: 'stance', at: 100, done: 0 });
-  assert.equal(skills.bladeContact(120, 80, 0, false), true, '앞에서 친 칼은 막는다');
-  skills.update(turnAt(140, 80, 0));
-  assert.equal(body.log.at(-1), 'attack 1');
-  assert.equal(skills.attackScale, BRAM_DUEL.counter.damageScale);
-  assert.equal(skills.casting, undefined);
-  assert.equal(skills.bladeContact(160, 80, 0, false), false, '자세가 풀리면 맞는다');
-});
+  skills.queue = [{ stance }];
+  skills.takeStance(100, 150, 0);
+  return { body, skills };
+}
 
-test('브람: 붙잡기 돌진의 거리는 접히면 지워진다', () => {
-  const body = fakeBody('bram-duelist'), skills = new BramDuelSkills(body, fakePainter().view);
-  skills.startSkill(100, 'grab', 400, 0);
-  assert.ok(skills.chargeDistance > 0);
-  skills.attackDropped();
-  assert.equal(skills.chargeDistance, undefined);
-});
-
-test('진흙 아가리: 멀리서만 파고들고, 2페이즈에는 두 번 솟구치며, 끊기면 땅 위로 나온다', () => {
-  const dive = phase => {
-    const body = fakeBody('swamp-lurker', { phase }), skills = new SwampMawSkills(body, fakePainter().view), events = [];
-    skills.start(0);
-    const at = SWAMP_MAW.dive.firstMs + 1;
-    assert.equal(skills.choose(turnAt(at, 40, 0)), false, '붙어 있으면 파고들지 않는다');
-    assert.ok(skills.choose(turnAt(at, 500, 0)));
-    play(skills, body, at, 500, 0, events, 20000);
-    return events.filter(([k]) => k === 'emerge');
+test('브람: 치켜든 칼은 금빛 안광 뒤 한 번 내려치고, 정밀 패링하면 자세가 오래 무너진다', () => {
+  const cut = perfect => {
+    const { body, skills } = bramIn('raised'), events = [], hits = [];
+    let time = 100, broken = false;
+    const strike = hit => { hits.push(hit); broken = skills.parried(time, perfect); return true; };
+    while (body.state === 'skill') skills.update(turnAt(time += 16, 150, 0, events, { strike }));
+    assert.equal(hits.length, 1);
+    assert.deepEqual(events, [['glint', 'parry']]);
+    return { broken, ms: time };
   };
-  assert.deepEqual(dive(1), [['emerge', true]]);
-  assert.equal(dive(2).length, 2);
-
-  const body = fakeBody('swamp-lurker'), skills = new SwampMawSkills(body, fakePainter().view);
-  skills.open({ skill: 'dive', step: 'travel', at: 0, chainsLeft: 0, markMs: 0 });
-  body.character.concealed = true;
-  assert.equal(skills.grip.steady || skills.grip.parryable, false);
-  skills.cancel(100);
-  assert.equal(body.character.concealed, false);
+  const good = cut(true), late = cut(false);
+  assert.deepEqual([good.broken, late.broken], [true, false], '늦은 막기로는 무너지지 않는다');
+  assert.ok(good.ms - late.ms > 900);
 });
 
-test('진흙 아가리: 원거리 차례마다 물대포와 진흙 파도를 번갈아 쓴다', () => {
-  const skills = new SwampMawSkills(fakeBody('swamp-lurker'), fakePainter({ mudWaves: () => ['파도'] }).view);
-  const turns = [];
-  for (let i = 0; i < 4; i++) { skills.attackBegun(); turns.push(skills.shoots); }
-  assert.deepEqual(turns, [true, false, true, false]);
-  assert.deepEqual(skills.shoot(0), ['파도']);
+test('브람: 눕힌 칼은 보랏빛 안광 뒤 몸 둘레를 벤다. 막아도 소용없고, 물러서면 닿지 않는다', () => {
+  const near = bramIn('level'), events = [];
+  play(near.skills, near.body, 100, 150, 0, events);
+  assert.deepEqual(events, [['glint', 'dodge'], ['sweep', true]]);
+  const away = bramIn('level'), missed = [];
+  play(away.skills, away.body, 100, 600, 0, missed);
+  assert.deepEqual(missed.at(-1), ['sweep', false]);
+  assert.equal(away.skills.parried(0, true), false);
+});
+
+test('브람: 내린 칼끝은 먼저 치면 받아쳐 베고, 기다리면 스스로 푼다', () => {
+  const { body, skills } = bramIn('lowered'), hits = [];
+  const strike = hit => { hits.push(hit); return false; };
+  assert.equal(skills.bladeContact(110, 80, 0, false), false, '자세가 채 잡히기 전에는 맞는다');
+  assert.equal(skills.bladeContact(500, 80, 0, true), false, '저스트 회피 반격은 뚫는다');
+  assert.equal(skills.bladeContact(500, 80, 0, false), true);
+  let time = 500;
+  while (body.state === 'skill') skills.update(turnAt(time += 16, 80, 0, [], { strike }));
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].damageScale, BRAM_DUEL.lowered.damageScale);
+  const waited = bramIn('lowered'), events = [];
+  const at = until(waited.skills, 'recover', 100, 80, 0, events, { strike });
+  assert.equal(hits.length, 1, '치지 않으면 베지 않는다');
+  assert.equal(waited.skills.bladeContact(at + 1, 80, 0, false), false, '푼 자세는 막지 못한다');
+  assert.equal(waited.skills.grip.flinches, true);
+  assert.ok(play(waited.skills, waited.body, at, 80, 0, events) - at >= BRAM_DUEL.lowered.recoverMs);
+});
+
+test('브람: 2페이즈에는 두 자세를 쉬지 않고 잇고, 기절하면 잇던 자세도 버린다', () => {
+  const body = fakeBody('bram-duelist', { phase: 2 }), skills = new BramDuelSkills(body, fakePainter().view);
+  skills.start(0);
+  let time = BRAM_DUEL.firstSkillMs + 1;
+  const run = () => {
+    const seen = new Set();
+    assert.ok(skills.choose(turnAt(time, 150, 0)));
+    while (body.state === 'skill') { seen.add(skills.casting.skill); skills.update(turnAt(time += 16, 150, 0)); }
+    time += BRAM_DUEL.restMs[1] + 1;
+    return seen.size;
+  };
+  for (let i = 0; i < 6; i++) assert.equal(run(), 2);
+  assert.ok(skills.choose(turnAt(time, 150, 0)));
+  skills.cancel(time + 50);
+  assert.equal(skills.queue.length, 0);
 });
 
 test('집행자: 2페이즈에 멀면 산탄(받아칠 수 있다), 체력이 바닥나면 장막 한 번(끊을 수 없다)', () => {

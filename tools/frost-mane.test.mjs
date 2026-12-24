@@ -1,20 +1,21 @@
-// 4장 메인 1 단계 6: 서리갈기 곰의 기술 규칙(combat/frostMane.ts)과 손님 동료 브람의 기술(entities/npcCombat.ts, entities/companion.ts).
+// 4장 메인 1 단계 6: 정예 서리갈기 곰의 기술 규칙(combat/frostMane.ts)과 손님 동료 브람의 기술(entities/npcCombat.ts, entities/companion.ts).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  FROST_MANE, cartFar, cartRunMs, cartStop, feastHeal, insideSlam, insideSlamOuterRing, nextBearSkill, slamCenter,
+  FROST_MANE, cartFar, cartRunMs, cartStop, feastHeal, insideSlam, nextBearSkill, slamCenter,
 } from '../src/combat/frostMane.ts';
+import { FROST_MANE_MOVES } from '../src/combat/bossMoves.ts';
+import { bossTitle } from '../src/combat/bossTitles.ts';
+import { isEliteKind } from '../src/combat/monsterTypes.ts';
 import { NpcFighter, fighterSkills } from '../src/entities/npcCombat.ts';
 import { COMPANIONS, canEngage, interceptSpot, parseCompanion } from '../src/entities/companion.ts';
 import { bramFightsAlong, frostManeActive } from '../src/story/chapterFour.ts';
 import { guestCompanion } from '../src/story/chapterThree.ts';
 
-const choice = (over = {}) => ({ now: 10000, readyAt: 0, hpRatio: 1, roared: false, distance: 600, cartReadyAt: 0, cartOpen: false, ...over });
+const choice = (over = {}) => ({ now: 10000, readyAt: 0, distance: 600, cartReadyAt: 0, cartOpen: false, ...over });
 
-test('곰은 쉴 차례면 기술을 쓰지 않고, 절반 아래에서 한 번 포효하고, 수레가 트였으면 수레로 달리고, 가까우면 내려찍는다', () => {
+test('곰은 쉴 차례면 기술을 쓰지 않고, 수레가 트였으면 수레로 달리고, 가까우면 내려찍는다', () => {
   assert.equal(nextBearSkill(choice({ readyAt: 20000, distance: 100 })), undefined, '쉴 차례');
-  assert.equal(nextBearSkill(choice({ hpRatio: 0.49 })), 'roar');
-  assert.equal(nextBearSkill(choice({ hpRatio: 0.49, roared: true, distance: 100 })), 'slam', '포효는 한 번');
   assert.equal(nextBearSkill(choice({ cartOpen: true, distance: 100 })), 'cart', '수레가 먼저');
   assert.equal(nextBearSkill(choice({ cartOpen: true, cartReadyAt: 20000, distance: 100 })), 'slam', '수레 돌진은 쉴 차례가 따로');
   assert.equal(nextBearSkill(choice({ distance: FROST_MANE.slam.range })), 'slam');
@@ -32,13 +33,6 @@ test('내려찍기는 몸 앞의 갈라진 땅 안만 맞힌다', () => {
   assert.ok(!insideSlam(center, center.x, center.y + FROST_MANE.slam.ry + 1));
   const down = slamCenter(body, { x: 0, y: 1 });
   assert.ok(down.y - body.y < FROST_MANE.slam.forward, '아래쪽은 바닥 원근으로 짧다');
-
-  // 2차 바깥 서리 도넛 파동: 안쪽은 안전 지대, 도넛 고리만 피격, 고리 밖은 안전
-  assert.equal(insideSlamOuterRing(center, center.x, center.y), false, '안쪽 중심은 안전 지대');
-  assert.equal(insideSlamOuterRing(center, center.x + FROST_MANE.slam.outerInnerRx - 5, center.y), false, '안쪽 경계 내부는 안전');
-  const midRing = (FROST_MANE.slam.outerInnerRx + FROST_MANE.slam.outerRx) / 2;
-  assert.equal(insideSlamOuterRing(center, center.x + midRing, center.y), true, '도넛 고리 안쪽은 피격');
-  assert.equal(insideSlamOuterRing(center, center.x + FROST_MANE.slam.outerRx + 5, center.y), false, '바깥 경계 너머는 안전');
 });
 
 test('수레 돌진은 수레 바로 앞에서 멈추고, 빠르기만큼 걸리며, 너무 가까우면 달리지 않는다', () => {
@@ -65,6 +59,15 @@ test('브람은 단계 6~7의 고갯길에서만 함께 싸우는 손님이고, 
   assert.equal(frostManeActive(at(7), 'frost-ridge-road'), false);
   assert.equal(COMPANIONS.bram.guest, true);
   assert.equal(parseCompanion('bram'), undefined, '손님은 저장하지 않는다');
+});
+
+test('곰은 보스가 아니라 정예다: 제 기술이 있고, 몸 둘레 휩쓸기와 이름 카드가 없다', () => {
+  assert.equal(isEliteKind('frost-mane'), true);
+  assert.equal(FROST_MANE_MOVES.punish, undefined);
+  assert.equal(FROST_MANE_MOVES.followUp, undefined);
+  assert.equal(bossTitle('frost-mane'), undefined);
+  // 막아서면 수레를 먹는 것보다 오래 비틀거린다: 막아설 값어치가 있다.
+  assert.ok(FROST_MANE.cart.blockedRecoverMs > FROST_MANE.cart.eatMs);
 });
 
 test('브람은 보스도 노리고, 카야와 조안은 보스를 노리지 않는다', () => {

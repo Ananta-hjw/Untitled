@@ -6,9 +6,7 @@ import {
 
 test('보스 칭호는 중간 보스면 싸움 이름으로, 습격 보스면 몬스터 종류로 찾는다', () => {
   assert.equal(bossTitle('corrosion-executioner')?.epithet, '등불을 끄러 온 습격의 선두');
-  // 진흙 아가리는 늪 잠복자 몸을 빌려 쓰므로 싸움 이름(midBoss)이 먼저다.
-  assert.equal(bossTitle('swamp-lurker', 'swamp-maw')?.epithet, '종의 혀를 삼킨 늪');
-  assert.equal(bossTitle('swamp-lurker'), undefined);
+  assert.equal(bossTitle('slime', 'lotus-mother')?.epithet, '지지 않는 꽃의 어미', '싸움 이름(midBoss)이 먼저다');
   assert.equal(bossTitle(undefined), undefined);
   assert.equal(bossTitle('slime'), undefined);
 });
@@ -23,7 +21,7 @@ test('버티기 싸움의 칭호는 이름 카드에만 쓰고 보스 종류로�
 test('이름 카드 등급과 개체 구분은 이야기 설정을 따른다', () => {
   assert.deepEqual(Object.values(BOSS_RANK_LABELS), ['하급', '중급', '상급', '최상급', '사령관']);
   assert.deepEqual(Object.values(BOSS_TITLES).map(bossRankLabel), [
-    '중급 · 정예', '하급 · 정예', '중급 · 네임드', '상급', '', '', '정예',
+    '중급 · 정예', '중급 · 네임드', '상급', '', '',
   ]);
   assert.equal(bossRankLabel(HOLDOUT_TITLES['mist-holdout']), '상급 · 네임드');
   assert.equal(bossRankLabel(HOLDOUT_TITLES['hagel-trial']), '사령관');

@@ -5,7 +5,7 @@ import type { EncounterRegistry } from './Encounter';
 import { RAID_WAVES_ENCOUNTER } from './RaidWaves.ts';
 import { MIST_HOLDOUT_ENCOUNTER } from './MistHoldoutFight.ts';
 import { SPRING_HOLDOUT_ENCOUNTER } from './SpringHoldout.ts';
-import { SWAMP_MAW_ENCOUNTER } from './SwampMaw.ts';
+import { SWAMP_ESCAPE_ENCOUNTER } from './SwampEscape.ts';
 import { UNDYING_GARDENER_ENCOUNTER } from './UndyingGardener.ts';
 import { BRAM_DUEL_ENCOUNTER } from './BramDuel.ts';
 import { RUAN_DUEL_ENCOUNTER } from './RuanDuel.ts';
@@ -20,7 +20,7 @@ export const MAP_ENCOUNTERS: EncounterRegistry<Enemy> = {
   'village': [RAID_WAVES_ENCOUNTER, RUAN_DUEL_ENCOUNTER],
   'village-north': [RAID_WAVES_ENCOUNTER],
   'mind-ring': [MIND_TRIAL_ENCOUNTER],
-  'reed-swamp': [SWAMP_MAW_ENCOUNTER],
+  'reed-swamp': [SWAMP_ESCAPE_ENCOUNTER],
   'pond-village': [UNDYING_GARDENER_ENCOUNTER],
   'mist-island': [MIST_HOLDOUT_ENCOUNTER],
   'pond-backwood': [SPRING_HOLDOUT_ENCOUNTER],

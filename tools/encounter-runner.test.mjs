@@ -3,11 +3,14 @@ import test from 'node:test';
 import { EncounterRunner } from '../src/scenes/game/encounters/EncounterRunner.ts';
 import { RAID_WAVES_ENCOUNTER, RaidWaves } from '../src/scenes/game/encounters/RaidWaves.ts';
 import { MAP_ENCOUNTERS } from '../src/scenes/game/encounters/registry.ts';
-import { SWAMP_MAW_ENCOUNTER } from '../src/scenes/game/encounters/SwampMaw.ts';
+import { SWAMP_ESCAPE_ENCOUNTER } from '../src/scenes/game/encounters/SwampEscape.ts';
+import { ESCAPE_RETRY, SWAMP_ESCAPE } from '../src/story/swampEscape.ts';
 import { UNDYING_GARDENER_ENCOUNTER } from '../src/scenes/game/encounters/UndyingGardener.ts';
-import { SWAMP_MAW } from '../src/story/chapterTwo.ts';
+import { BELL_CLAPPER } from '../src/story/chapterTwo.ts';
 import { GARDEN_CREEPER_POINTS } from '../src/story/chapterThree.ts';
 import { GARDEN_ARENA, GARDENER_RISE } from '../src/world/pondVillage.ts';
+import { LOTUS, harvestHeal } from '../src/combat/lotusMother.ts';
+import { LOTUS_ARENA } from '../src/world/springSource.ts';
 import { GARDENER } from '../src/combat/undyingGardener.ts';
 import { MIST_HOLDOUT_ENCOUNTER, HOLDOUT_RELOAD_MS } from '../src/scenes/game/encounters/MistHoldoutFight.ts';
 import { SPRING_HOLDOUT_ENCOUNTER } from '../src/scenes/game/encounters/SpringHoldout.ts';
@@ -16,7 +19,7 @@ import { FROST_MANE_ENCOUNTER } from '../src/scenes/game/encounters/FrostMane.ts
 import { LOTUS_MOTHER_ENCOUNTER } from '../src/scenes/game/encounters/LotusMother.ts';
 import { SPRING_WAVES, SPRING_WAVE_GAP_MS } from '../src/story/chapterThreeSides.ts';
 import { SPRING_ARENA } from '../src/world/pondBackwood.ts';
-import { BEAR_ARENA, DUEL_ARENA, FOOD_CART } from '../src/world/frostRidgeRoad.ts';
+import { BEAR_RISE, DUEL_ARENA, FOOD_CART } from '../src/world/frostRidgeRoad.ts';
 import { HOLDOUT_ARENA } from '../src/world/mistIsland.ts';
 import { BOSS } from '../src/combat/bossPattern.ts';
 import { QUESTS, continueMainQuest } from '../src/story/quests.ts';
@@ -76,7 +79,7 @@ test('지금 맵에 등록된 사건만 등록 순서대로 부르고, 적의 �
   assert.equal(runner.get(b), undefined);
 });
 
-test('습격 무리는 로웬 두 맵, 진흙 아가리는 늪, 정원지기는 연못골, 두 버티기는 안개섬과 뒷숲, 브람과의 결투는 고갯길과 야영지와 역참, 서리갈기 곰은 고갯길, 수련 어미는 샘의 근원, 루안과의 대련은 로웬 광장, 마음속 수련은 제 자리에, 탁본 지키기는 북쪽 유적에 등록된다', () => {
+test('습격 무리는 로웬 두 맵, 늪에서 달아나기는 늪, 정원지기는 연못골, 두 버티기는 안개섬과 뒷숲, 브람과의 결투는 고갯길과 야영지와 역참, 서리갈기 곰은 고갯길, 수련 어미는 샘의 근원, 루안과의 대련은 로웬 광장, 마음속 수련은 제 자리에, 탁본 지키기는 북쪽 유적에 등록된다', () => {
   assert.deepEqual(Object.keys(MAP_ENCOUNTERS).sort(), ['blizzard-pass', 'frost-ridge-road', 'jaeneomi-station', 'mind-ring', 'mist-island', 'north-ruins-outer', 'pond-backwood', 'pond-village', 'reed-swamp', 'refugee-camp', 'spring-source', 'village', 'village-north']);
   assert.deepEqual(MAP_ENCOUNTERS['spring-source'], [LOTUS_MOTHER_ENCOUNTER]);
   assert.deepEqual(MAP_ENCOUNTERS['north-ruins-outer'].map(e => e.id), ['tablet-rubbing']);
@@ -88,7 +91,7 @@ test('습격 무리는 로웬 두 맵, 진흙 아가리는 늪, 정원지기는 
   assert.deepEqual(MAP_ENCOUNTERS['pond-backwood'], [SPRING_HOLDOUT_ENCOUNTER]);
   assert.deepEqual(MAP_ENCOUNTERS['village'].map(e => e.id), ['village-raid', 'ruan-duel']);
   assert.deepEqual(MAP_ENCOUNTERS['village-north'], [RAID_WAVES_ENCOUNTER]);
-  assert.deepEqual(MAP_ENCOUNTERS['reed-swamp'], [SWAMP_MAW_ENCOUNTER]);
+  assert.deepEqual(MAP_ENCOUNTERS['reed-swamp'], [SWAMP_ESCAPE_ENCOUNTER]);
   assert.deepEqual(MAP_ENCOUNTERS['pond-village'], [UNDYING_GARDENER_ENCOUNTER]);
 });
 
@@ -224,7 +227,7 @@ function fakeHost(mapId, quests, options = {}) {
     },
     flash: () => {},
     record: event => host.recorded.push(event),
-    reopenMap: () => { host.reopened += 1; },
+    reopenMap: at => { host.reopened += 1; host.reopenedAt = at; },
     startMistHoldout: (now, events) => host.holdoutStart?.(now, events),
     failMistHoldout: failure => host.failures.push(failure),
     releaseCocoons: () => { host.cocoonsReleased = true; },
@@ -323,40 +326,62 @@ test('습격이 끝나면 기다림을 거두고, 미리 읽을 권속은 이 �
   assert.deepEqual(RAID_WAVES_ENCOUNTER.preloadSpawns(state, 'village-north'), raidSpawnsAnyStep(state, 'village-north'));
 });
 
-// ---------------------------------------------------------------- 늪 진흙 아가리
+// ---------------------------------------------------------------- 늪에서 달아나기
 
-const mawState = step => ({ 'bell-tongue': { status: 'active', step, count: 0 } });
+const tongueState = step => ({ 'bell-tongue': { status: 'active', step, count: 0 } });
 
-test('진흙 아가리: 단계 3에 늪 한가운데 460px 안으로 오면 늪 마물을 흩고 경고한다', () => {
-  const host = fakeHost('reed-swamp', mawState(2), { hero: { x: SWAMP_MAW.x - 400, y: SWAMP_MAW.y } });
-  const maw = SWAMP_MAW_ENCOUNTER.create(host);
-  assert.equal(maw.quietMap(), false, '단계 3 전에는 늪 마물이 나온다');
-  maw.update(0, 0.016);
-  assert.deepEqual(host.warnings, []);
-  host.state = mawState(3);
-  assert.equal(maw.quietMap(), true);
-  host.heroAt = { x: SWAMP_MAW.x - 500, y: SWAMP_MAW.y };
-  maw.update(0, 0.016);
-  assert.deepEqual(host.warnings, [], '멀면 기다린다');
-  host.heroAt = { x: SWAMP_MAW.x - 400, y: SWAMP_MAW.y };
-  host.inCutscene = true;
-  maw.update(0, 0.016);
-  assert.deepEqual(host.warnings, [], '연출 중에는 깨어나지 않는다');
-  host.inCutscene = false;
-  maw.update(0, 0.016);
-  assert.deepEqual(host.warnings, [{ keys: ['swamp-lurker'], name: '진흙 아가리' }]);
-  assert.equal(host.warned.spawns[0].midBoss, 'swamp-maw');
-  assert.equal(host.cleared, 1);
-  assert.deepEqual(host.callouts, ['늪 한가운데의 진흙이 크게 부풀어 오른다!']);
-  // 경고가 도는 동안이나 이미 살아 있으면 다시 깨우지 않는다.
-  maw.update(0, 0.016);
-  host.warning = false;
-  host.midBoss = true;
-  maw.update(0, 0.016);
-  assert.equal(host.warnings.length, 1);
-  // 2페이즈에는 한 번 외친다(그 한 번은 BossFight가 지킨다).
-  host.warned.options.phaseTwo({ stats: { name: '진흙 아가리' } });
-  assert.equal(host.callouts.at(-1), '진흙 아가리가 진흙을 토해 낸다! 진흙 웅덩이를 피하세요');
+function escapeHost(step, hero) {
+  const host = fakeHost('reed-swamp', tongueState(step), { hero });
+  const seen = { views: [], hits: [], floor: undefined };
+  Object.assign(host, {
+    swamp: () => ({ escape: view => seen.views.push(view) }),
+    setHeroFloor: hp => { seen.floor = hp; },
+    groundHit: hit => { seen.hits.push(hit); return host.open !== false; },
+  });
+  return { host, seen };
+}
+
+test('늪에서 달아나기: 추 곁에 가면 메고, 걸음이 무거워지고, 서쪽 입구로만 나가며, 마른 땅에 닿으면 기록한다', () => {
+  const { host, seen } = escapeHost(3, { ...BELL_CLAPPER });
+  const escape = SWAMP_ESCAPE_ENCOUNTER.create(host);
+  assert.equal(escape.quietMap(), true);
+  escape.afterHero(0, 0.016);
+  assert.equal(escape.run, undefined, '추를 찾는 단계에는 시작하지 않는다');
+  host.state = tongueState(4);
+  host.heroAt = { ...ESCAPE_RETRY };
+  escape.afterHero(16, 0.016);
+  assert.equal(escape.run, undefined, '다시 서는 자리에서는 아직 메지 않았다');
+  assert.equal(escape.walkScale(), 1);
+  assert.equal(escape.exitBlock(), undefined);
+  host.heroAt = { ...BELL_CLAPPER };
+  escape.afterHero(32, 0.016);
+  assert.ok(escape.run);
+  assert.equal(seen.floor, 1, '달아나는 동안에는 쓰러지지 않는다');
+  assert.equal(escape.walkScale(), SWAMP_ESCAPE.carryScale);
+  assert.match(escape.exitBlock(), /서쪽 입구/);
+  assert.deepEqual(seen.views.at(-1).carrier, host.heroAt);
+  host.heroAt = { x: SWAMP_ESCAPE.dryX - 1, y: 880 };
+  escape.afterHero(48, 0.016);
+  assert.deepEqual(host.recorded.at(-1), { type: 'inspect', spot: 'swamp-escape', map: 'reed-swamp' });
+  assert.equal(escape.run, undefined);
+  assert.equal(seen.floor, 0);
+  assert.equal(seen.views.at(-1), undefined, '그림을 걷는다');
+});
+
+test('늪에서 달아나기: 구르면 세지 않고, 세 번 물리면 추를 놓치고 추 옆에서 다시 한다', () => {
+  const { host, seen } = escapeHost(4, { ...BELL_CLAPPER });
+  const escape = SWAMP_ESCAPE_ENCOUNTER.create(host);
+  let now = 0;
+  const until = done => { for (let i = 0; i < 4000 && !done(); i++) escape.afterHero(now += 16, 0.016); assert.ok(done()); };
+  host.open = false;
+  until(() => seen.hits.length === 1);
+  assert.equal(escape.run.caught, 0, '무적이면 물리지 않았다');
+  host.open = true;
+  until(() => host.reopened === 1);
+  assert.equal(seen.hits.length, 4);
+  assert.equal(host.reopenedAt, ESCAPE_RETRY);
+  assert.match(seen.hits[1].slow.callout, /1\/3/);
+  assert.equal(host.recorded.length, 0);
 });
 
 // ---------------------------------------------------------------- 정원지기
@@ -410,8 +435,10 @@ test('정원지기: 회복 시도와 2페이즈에 결계 안에서 덩굴이가
   assert.equal(host.callouts.at(-1), '카야: 덩굴이는 내가 맡을게! 넌 저 큰 걸!');
   host.warned.options.phaseTwo(gardener);
   assert.ok(host.spawned.length > first);
-  // 다른 적의 기술은 맡지 않고, 비와 물기둥은 그림만 그리고 장면에 넘긴다.
-  assert.equal(encounter.hazard({ midBoss: 'swamp-maw' }, 'heal', false, 0), false);
+  // 솟는 자리를 들키면 외침만 띄우고, 비와 물기둥은 그림만 그리고 피해는 장면에 넘긴다.
+  assert.equal(encounter.hazard(gardener, 'found', false, 0), true);
+  assert.match(host.callouts.at(-1), /찾았다/);
+  assert.equal(encounter.hazard({ midBoss: 'lotus-mother' }, 'heal', false, 0), false);
   assert.equal(encounter.hazard(gardener, 'pillar', true, 0), false);
   encounter.defeated(gardener, 500);
   assert.equal(host.skills.at(-1), 'collapse');
@@ -433,6 +460,62 @@ test('정원지기: 비 장막이 내리는 동안 젖은 땅이 이어서 고�
   assert.equal(host.puddles.length, GARDENER.downpour.puddles + 1);
   encounter.update(skills.downpourUntil + 10);
   assert.equal(host.puddles.length, GARDENER.downpour.puddles + 1, '비가 그치면 멈춘다');
+});
+
+// ---------------------------------------------------------------- 수련 어미
+
+/** 수련 어미를 깨우고 기술 객체를 흉내 낸다 */
+function wakeLotus() {
+  const host = fakeHost('spring-source', { 'clouded-spring': { status: 'active', step: 7, count: 0 } }, { hero: { x: LOTUS_ARENA.x, y: LOTUS_ARENA.y } });
+  const encounter = LOTUS_MOTHER_ENCOUNTER.create(host);
+  assert.equal(encounter.quietMap(), true, '근원의 짐승은 나오지 않는다');
+  encounter.update(0);
+  assert.equal(host.warned.options.arena, LOTUS_ARENA);
+  const skills = { closed: true, planted: false, buds: [], opened: 0, healed: 0, playBloom: () => false,
+    blossom() { this.planted = false; this.closed = false; this.opened++; }, regain(amount) { this.healed += amount; } };
+  const mother = { midBoss: 'lotus-mother', phase: 1, character: { alive: true, maxHp: 1000 }, skillsOf: () => skills,
+    setContactRule(rule) { this.rule = rule; } };
+  host.warned.options.spawned(mother);
+  host.warning = false;
+  host.boss = true;
+  const spawnStory = host.spawnStory;
+  host.spawnStory = (...args) => Object.assign(spawnStory.apply(host, args), { growLotusBud() {} });
+  return { host, encounter, mother, skills };
+}
+
+test('수련 어미: 봉오리를 모두 베어야 꽃이 열리고, 오므린 동안에는 칼이 들지 않는다', () => {
+  const { host, encounter, mother, skills } = wakeLotus();
+  assert.equal(encounter.hazard(mother, 'vine', true, 0), false, '덩굴의 피해는 장면이 맡는다');
+  assert.equal(encounter.hazard(mother, 'buds', false, 100), true);
+  skills.planted = true;
+  assert.equal(host.spawned.length, LOTUS.buds.count[0]);
+  assert.ok(host.spawned.every(b => b.kind === 'lotus-bud' && b.rewardless && encounter.owns(b)));
+  assert.equal(mother.rule().blocked, true);
+  encounter.update(200);
+  assert.equal(skills.buds.length, host.spawned.length);
+  for (const bud of host.spawned.slice(1)) bud.kill();
+  encounter.update(300);
+  assert.equal(skills.opened, 0, '하나라도 남으면 열리지 않는다');
+  host.spawned[0].kill();
+  encounter.update(400);
+  assert.equal(skills.opened, 1);
+  assert.equal(mother.rule(), undefined, '열리면 칼이 든다');
+  encounter.update(500);
+  assert.equal(skills.opened, 1, '한 번만 연다');
+});
+
+test('수련 어미: 거두기는 남은 봉오리 수만큼 체력을 되찾고, 쓰러지면 봉오리도 시든다', () => {
+  const { host, encounter, mother, skills } = wakeLotus();
+  mother.phase = 2;
+  encounter.hazard(mother, 'buds', false, 0);
+  host.spawned[0].kill();
+  assert.equal(encounter.hazard(mother, 'harvest', false, 1000), true);
+  assert.equal(skills.healed, harvestHeal(1000, LOTUS.buds.count[1] - 1));
+  assert.ok(host.spawned.every(b => !b.character.alive));
+  encounter.hazard(mother, 'buds', false, 2000);
+  encounter.defeated(mother, 3000);
+  assert.ok(host.spawned.every(b => !b.character.alive));
+  assert.equal(encounter.owns(mother), false);
 });
 
 // ---------------------------------------------------------------- 샘터 버티기
@@ -723,62 +806,50 @@ test('결투에 이미 다친 채 들어서면 시온의 바닥은 지금 체력
   assert.equal(host.scripts.length, 0, '맞기 전에는 끝나지 않는다');
 });
 
-const bearEnemy = (over = {}, skills = { cart: undefined, casting: undefined, aimCart(at) { this.cart = at; } }) => ({
-  midBoss: 'frost-mane', kind: 'frost-mane', stats: { damage: 50 },
-  character: { x: BEAR_ARENA.x, y: BEAR_ARENA.y, hp: 1000, maxHp: 2000, alive: true },
-  skillsOf: id => id === 'frost-mane' ? skills : undefined, ...over,
-});
-
-test('서리갈기 곰: 단계 6에 결계 가까이 오면 깨어나 수레를 노리고, 수레를 먹으면 조금 회복하고, 포효에 늑대 둘을 부르며 쓰러지면 늑대도 흩어진다', () => {
+test('서리갈기 곰: 단계 6에 가까이 오면 보스 경고 없이 나타나 수레를 노리고, 수레를 먹으면 조금 회복한다', () => {
   const host = fakeHost('frost-ridge-road', refugeeAt(6), { hero: { x: 0, y: 0 } });
-  const hurt = [];
+  const hurt = [], woke = [];
+  const skills = { started: undefined, cart: undefined, casting: undefined, start(now) { this.started = now; }, aimCart(at) { this.cart = at; } };
+  const spawnStory = host.spawnStory;
+  host.spawnStory = (...args) => Object.assign(spawnStory(...args), {
+    stats: { damage: 50 }, skillsOf: id => id === 'frost-mane' ? skills : undefined, wake: now => woke.push(now),
+  });
   host.hurtCompanionIn = (inside, source, damage) => { hurt.push({ inside, source, damage }); return false; };
   const fight = FROST_MANE_ENCOUNTER.create(host);
   assert.equal(fight.quietMap(), true, '곰과 싸우는 차례에는 고갯길 늑대가 나오지 않는다');
   fight.update(0, 0.016);
-  assert.equal(host.warnings.length, 0, '멀면 아직');
-  host.heroAt = { x: BEAR_ARENA.x - 300, y: BEAR_ARENA.y };
-  fight.update(0, 0.016);
-  assert.deepEqual(host.warnings, [{ keys: ['frost-mane'], name: '서리갈기 곰' }]);
-  assert.equal(host.warned.spawns[0].midBoss, 'frost-mane');
-  assert.deepEqual(host.warned.options.arena, BEAR_ARENA);
+  assert.equal(host.spawned.length, 0, '멀면 아직');
+  host.heroAt = { x: BEAR_RISE.x - 300, y: BEAR_RISE.y };
+  fight.update(40, 0.016);
+  assert.equal(host.warnings.length, 0, '보스전이 아니다');
   assert.equal(host.cleared, 1);
-  const bear = bearEnemy();
-  host.warned.options.spawned(bear);
-  assert.deepEqual(bear.skillsOf('frost-mane').cart, { ...FOOD_CART });
+  const [bear] = host.spawned;
+  assert.equal(bear.kind, 'frost-mane');
+  assert.deepEqual([skills.started, woke, skills.cart], [40, [40], { ...FOOD_CART }], '나타나자마자 덤빈다');
   assert.ok(fight.owns(bear));
-  // 경고 중이거나 곰이 있으면 다시 깨우지 않는다.
-  host.boss = true;
-  fight.update(10, 0.016);
-  assert.equal(host.warnings.length, 1);
+  fight.update(50, 0.016);
+  assert.equal(host.spawned.length, 1, '한 마리뿐이다');
 
+  Object.assign(bear.character, { hp: 1000, maxHp: 2000 });
   assert.equal(fight.hazard(bear, 'feast', false, 100), true);
-  assert.equal(bear.character.hp, 1080, '최대 체력의 4%');
-  assert.equal(fight.hazard(bear, 'bear-roar', false, 200), true);
-  const wolves = host.spawned.filter(e => e.kind === 'frost-wolf');
-  assert.equal(wolves.length, 2);
-  for (const w of wolves) assert.ok(fight.owns(w));
+  assert.equal(bear.character.hp, 1160, '최대 체력의 8%');
   // 내려찍기: 주인공 피해는 장면이, 브람은 이 사건이 본다.
-  bear.skillsOf('frost-mane').casting = { center: { x: 10, y: 20 } };
+  skills.casting = { center: { x: 10, y: 20 } };
   assert.equal(fight.hazard(bear, 'slam', true, 300), false);
   assert.equal(hurt.length, 1);
   assert.equal(hurt[0].damage, 50 * 1.6);
   assert.ok(hurt[0].inside(10, 20) && !hurt[0].inside(10, 400));
   // 곰이 아닌 적의 기술은 모른다.
-  assert.equal(fight.hazard({ midBoss: 'undying-gardener' }, 'feast', false, 0), false);
-
-  fight.defeated(bear, 400);
-  for (const w of wolves) assert.equal(w.character.alive, false, '늑대는 꼬리를 말고 흩어진다');
-  assert.equal(fight.owns(bear), false);
+  assert.equal(fight.hazard({ kind: 'channel-keeper' }, 'feast', false, 0), false);
 });
 
 test('서리갈기 곰은 단계 6이 아니거나 고갯길이 아니면 깨어나지 않는다', () => {
   for (const [map, step] of [['frost-ridge-road', 5], ['frost-ridge-road', 7], ['refugee-camp', 6]]) {
-    const host = fakeHost(map, refugeeAt(step), { hero: { x: BEAR_ARENA.x, y: BEAR_ARENA.y } });
+    const host = fakeHost(map, refugeeAt(step), { hero: { ...BEAR_RISE } });
     const fight = FROST_MANE_ENCOUNTER.create(host);
     fight.update(0, 0.016);
-    assert.equal(host.warnings.length, 0, `${map} ${step}`);
+    assert.equal(host.spawned.length, 0, `${map} ${step}`);
   }
-  assert.deepEqual(FROST_MANE_ENCOUNTER.preloadSpawns(refugeeAt(5), 'frost-ridge-road').map(s => s.key), ['frost-mane', 'frost-wolf']);
+  assert.deepEqual(FROST_MANE_ENCOUNTER.preloadSpawns(refugeeAt(5), 'frost-ridge-road').map(s => s.key), ['frost-mane']);
   assert.deepEqual(FROST_MANE_ENCOUNTER.preloadSpawns(refugeeAt(6), 'refugee-camp'), []);
 });

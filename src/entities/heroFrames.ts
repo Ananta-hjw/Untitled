@@ -178,7 +178,7 @@ export function insideMeleeArc(
 }
 
 /** 3타 회전 대베기의 크기: 반지름(지면 거리), 사방이 다 맞는 안쪽 원의 비율, 바깥 고리가 덮는 앞쪽 각도(±도) */
-export const SPIN_CLEAVE = { radius: 182, innerRatio: 0.52, halfAngleDeg: 130 } as const;
+export const SPIN_CLEAVE = { radius: 182, innerRatio: 0.468, halfAngleDeg: 130 } as const;
 
 /**
  * 3타 돌진 회전 대베기 지면 판정 (크기는 SPIN_CLEAVE):
@@ -196,6 +196,7 @@ export function insideSpinCleave(
   const dist = Math.hypot(gx, gy);
   const effRadius = radius + bodyRadius * 0.65;
   if (dist > effRadius) return false;
+  // 궤적은 앞쪽에만 그려지므로 등 뒤까지 닿는 안쪽 원은 앞쪽 사거리(182)가 늘기 전 크기를 지킨다.
   // 가까운 안쪽 원은 360° 전부 적중, 외곽에서는 뒤쪽 사각지대(약 100°)만 제외한다.
   if (dist <= effRadius * SPIN_CLEAVE.innerRatio) return true;
   const dirLen = Math.hypot(direction.x, direction.y);

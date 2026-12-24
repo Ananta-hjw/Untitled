@@ -58,6 +58,11 @@ export const SOUTHEAST_FORK: Point = { x: 3150, y: 2060 };
 export const GARDEN_ARENA = { x: 1900, y: 1280, rx: 728, ry: 403 } as const;
 /** 정원지기가 연못에서 솟아오르는 자리 (연못 남동쪽 기슭) */
 export const GARDENER_RISE: Point = { x: 1900, y: 1010 };
+/** 앞마당에 고인 물 여섯: 정원지기가 녹아들어 옮겨 다닌다 (첫째는 솟아오른 기슭).
+ * 결계 안 어디에 서 있든 다른 물 하나는 화면에 보이게 놓았다(tools/undying-gardener.test.mjs). */
+export const GARDEN_POOLS: readonly Point[] = [
+  GARDENER_RISE, { x: 1660, y: 1190 }, { x: 2140, y: 1190 }, { x: 1450, y: 1360 }, { x: 2350, y: 1360 }, { x: 1900, y: 1420 },
+];
 
 // ---- 서브 「카야의 덫」 (docs/story-chapter3.md 서브 2)
 /** 뒷숲에서 돌아와 서는 자리 (북쪽 끝 숲길 입구) */

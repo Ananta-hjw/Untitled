@@ -314,13 +314,14 @@ function fighter(api, options = {}) {
  * cut이면 보스가 제 기술을 쓰는 도중에 기절·차지 패링·정밀 패링·끊기를 번갈아 건다(기술을 거두는 길까지 본다).
  */
 function sturdy(api, midBoss, roam, cut) {
-  const { s, p, memo } = api, boss = midBoss ? s.enemies.find(e => e.midBoss === midBoss) : s.boss;
+  const { s, p, memo } = api, boss = midBoss ? s.enemies.find(e => e.midBoss === midBoss || e.kind === midBoss) : s.boss;
   if (p.hp < p.maxHp * 0.6) { p.hp = p.maxHp; api.say('setup heal'); }
   if (!boss) return;
   // 처음 1000프레임 뒤에는 체력을 절반 아래로 낮춰 2페이즈 기술까지 보게 한다.
   memo.from ??= api.frame;
   if (!memo.half && api.frame - memo.from > 1000) { memo.half = true; boss.character.hp = Math.min(boss.character.hp, Math.ceil(boss.character.maxHp * 0.45)); }
   if (cut) interruptSkill(api, boss);
+  if (answerGlint(api, boss)) return;
   const mode = Math.floor((api.frame - memo.from) / 200) % (roam ? 4 : 3);
   if (mode === 3) {
     const c = boss.character, side = c.x > roam.x ? -1 : 1;
@@ -329,6 +330,43 @@ function sturdy(api, midBoss, roam, cut) {
     return;
   }
   fighter(api, { aggressive: true, parryAt: mode === 2 ? -1 : 80, dodge: () => mode === 1 });
+}
+
+/**
+ * 제 기술로 싸우는 보스의 안광에 답한다: 금빛이면 닿기 직전에 막고, 보랏빛이면 구른다. 네 번에 한 번은 그냥 맞는다.
+ * 금빛에 앞서 누르는 때를 조금씩 바꿔 정밀 패링과 늦은 막기를 모두 본다. 이번 프레임에 눌렀으면 true
+ */
+function answerGlint(api, boss) {
+  const { s, memo } = api, glint = api.glint;
+  if (boss.state !== 'skill') { memo.answerAt = undefined; memo.seen = glint; return false; }
+  if (glint && glint !== memo.seen) {
+    memo.seen = glint;
+    const turn = memo.glints = (memo.glints ?? 0) + 1;
+    memo.answerAt = turn % 4 === 0 ? undefined : glint.at + (glint.kind === 'parry' ? 540 - [70, 130, 240][turn % 3] : 740 - 110);
+    memo.answer = glint.kind === 'parry' ? 'block' : 'dodge';
+  }
+  if (memo.answerAt === undefined || s.now < memo.answerAt) return false;
+  memo.answerAt = undefined;
+  api.toward(boss, memo.answer === 'dodge' ? -1 : 1);
+  api.press(memo.answer);
+  return true;
+}
+
+/** 늪에서 달아나는 손: 길목(path)을 차례로 지난다. 풀더미에서는 잠깐 쉬고, 물결 위에 있으면 구른다. */
+function runner(api, path) {
+  const { s, p, memo } = api, run = s.encounters.encounters[0].run;
+  const goal = path[memo.leg ??= 0];
+  if (!goal) return;
+  if (Math.hypot(goal[0] - p.x, goal[1] - p.y) < 36) { memo.leg++; return; }
+  api.stick(goal[0] - p.x, goal[1] - p.y);
+  if (run && run.phase !== memo.phase) { memo.phase = run.phase; api.say('maw ' + run.phase + ' ' + Math.round(run.maw.x) + ',' + Math.round(run.maw.y) + ' caught ' + run.caught); }
+  // 물결이 번질 때마다 번갈아 구르고, 그냥 걷는다.
+  if (run?.phase === 'mark' && memo.rolled !== run.maw.x) {
+    if (run.progress(s.now) < 0.8) return;
+    memo.rolled = run.maw.x;
+    memo.rolls = (memo.rolls ?? 0) + 1;
+    if (memo.rolls % 2 === 1) api.press('dodge');
+  }
 }
 
 /** 보스가 기술(연계가 아닌 제 상태)을 시작하고 조금 지나면 네 가지 방법으로 차례차례 끊는다. 세 번에 한 번은 끝까지 두고 본다. */
@@ -340,15 +378,14 @@ function interruptSkill(api, boss) {
   const way = memo.cuts = (memo.cuts ?? 0) + 1;
   api.say('setup cut ' + way % 4);
   if (way % 4 === 0) boss.applyStaggerAmount(s.now, 99);
-  // 진흙 속의 아가리에게는 차지 패링이 닿지 않는다.
-  else if (way % 4 === 1 && boss.midBoss !== 'swamp-maw') boss.onUnboundParried(s.now, 0, 1, 0, 300);
+  else if (way % 4 === 1) boss.onUnboundParried(s.now, 0, 1, 0, 300);
   else if (way % 4 === 2) boss.onParried(s.now, 0, 1, 0, 300);
   else boss.interrupt(s.now);
 }
 
 /** 겨루기는 어느 한쪽이 20%가 되면 끝나므로, 기술을 다 보도록 상대의 체력을 한 번 크게 늘린다. */
 function tough(api, midBoss) {
-  const boss = api.s.enemies.find(e => e.midBoss === midBoss);
+  const boss = api.s.enemies.find(e => e.midBoss === midBoss || e.kind === midBoss);
   if (!boss || api.memo.tough) return;
   api.memo.tough = true;
   boss.character.setMaxHp(boss.character.maxHp * 10, true);
@@ -491,15 +528,16 @@ const SCENARIOS = [
       if (!memo.releaseAt && Math.hypot(spot.x - p.x, spot.y - p.y) > 24) api.stick(spot.x - p.x, spot.y - p.y);
       else api.toward(hagel);
     }],
-  ['정원지기의 채찍과 바닥 공격', 'pond-village', '', storage(mainAt('undying-garden', 11), 24), 3000,
+  ['정원지기의 숨기와 채찍', 'pond-village', '', storage(mainAt('undying-garden', 11), 24), 3000,
     api => { api.p.hp = api.p.maxHp; api.p.placeAt(1700, 1280); },
     api => sturdy(api, 'undying-gardener')],
   ['서리갈기 곰과 브람', 'frost-ridge-road', '', storage(mainAt('refugee-column', 6), 26), 2600,
     api => { api.p.hp = api.p.maxHp; api.p.placeAt(2500, 1420); },
     api => sturdy(api, 'frost-mane')],
-  ['진흙 아가리의 물대포와 파고들기', 'reed-swamp', '', storage(mainAt('bell-tongue', 3), 18), 3400,
-    api => { api.p.hp = api.p.maxHp; api.p.placeAt(1600, 840); },
-    api => sturdy(api, 'swamp-maw', { x: 1240, y: 860, reach: 420 })],
+  ['진흙 아가리에게서 달아나기', 'reed-swamp', '', storage(mainAt('bell-tongue', 4), 18), 1500,
+    api => { api.p.hp = api.p.maxHp; api.p.placeAt(1830, 880); },
+    // 동쪽 깊은 진흙은 아래로, 서쪽 것은 위로 돌아 풀더미를 딛고 마른 땅까지
+    api => runner(api, [[1690, 1090], [1480, 1190], [1300, 1010], [1190, 640], [860, 640], [540, 860]])],
   ['수련 어미와 봉오리', 'spring-source', '', storage(mainAt('clouded-spring', 7), 28), 3400,
     api => { api.p.hp = api.p.maxHp; api.p.placeAt(1716, 1500); },
     api => sturdy(api, 'lotus-mother', { x: 1716, y: 1300, reach: 420 })],
@@ -518,16 +556,13 @@ const SCENARIOS = [
       if (boss?.phase === 2 && !api.memo.low && api.frame > 2800) { api.memo.low = true; boss.character.hp = Math.ceil(boss.character.maxHp * 0.2); }
       sturdy(api, undefined, arena && { x: arena.x, y: arena.y, reach: 420 });
     }],
-  // 아래 다섯은 보스의 기술을 도중에 끊는다. 체력을 늘려 두어 2페이즈의 기술까지 오래 본다.
+  // 아래 넷은 보스의 기술을 도중에 끊는다. 체력을 늘려 두어 2페이즈의 기술까지 오래 본다.
   ['정원지기의 기술 끊기', 'pond-village', '', storage(mainAt('undying-garden', 11), 24), 4500,
     api => { api.p.hp = api.p.maxHp; api.p.placeAt(1700, 1280); },
     api => { tough(api, 'undying-gardener'); sturdy(api, 'undying-gardener', { x: 1700, y: 1300, reach: 420 }, true); }],
   ['서리갈기 곰의 기술 끊기', 'frost-ridge-road', '', storage(mainAt('refugee-column', 6), 26), 4500,
     api => { api.p.hp = api.p.maxHp; api.p.placeAt(2500, 1420); },
     api => { tough(api, 'frost-mane'); sturdy(api, 'frost-mane', { x: 2500, y: 1420, reach: 420 }, true); }],
-  ['진흙 아가리의 기술 끊기', 'reed-swamp', '', storage(mainAt('bell-tongue', 3), 18), 3400,
-    api => { api.p.hp = api.p.maxHp; api.p.placeAt(1600, 840); },
-    api => { tough(api, 'swamp-maw'); sturdy(api, 'swamp-maw', { x: 1240, y: 860, reach: 420 }, true); }],
   ['수련 어미의 기술 끊기', 'spring-source', '', storage(mainAt('clouded-spring', 7), 28), 7000,
     api => { api.p.hp = api.p.maxHp; api.p.placeAt(1716, 1500); },
     api => { tough(api, 'lotus-mother'); sturdy(api, 'lotus-mother', { x: 1716, y: 1300, reach: 420 }, true); }],
@@ -569,7 +604,7 @@ for (const [name, map, query, save, frames, setup, policy] of SCENARIOS) {
   test(`전투 재생: ${name}`, { timeout: 300000 }, async () => {
     await harness.open(map, save, query);
     const expression = `(${replay})(${JSON.stringify({ seed: 7, frames, detail: !!DETAIL })}, ${setup}, (api) => (${policy})(api))`;
-    const got = await harness.evaluate(`(() => { const fighter = ${fighter}; const sturdy = ${sturdy}; const tough = ${tough}; const interruptSkill = ${interruptSkill}; const keepOnly = ${keepOnly}; return ${expression}; })()`, 240000);
+    const got = await harness.evaluate(`(() => { const fighter = ${fighter}; const sturdy = ${sturdy}; const tough = ${tough}; const interruptSkill = ${interruptSkill}; const answerGlint = ${answerGlint}; const runner = ${runner}; const keepOnly = ${keepOnly}; return ${expression}; })()`, 240000);
     const errors = harness.takePageErrors();
     results[name] = { ...got, errors };
     assert.deepEqual(errors, [], `${name}: 페이지 오류`);

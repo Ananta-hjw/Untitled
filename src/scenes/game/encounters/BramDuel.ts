@@ -1,7 +1,7 @@
 // 4장 메인 1 「행렬의 뒤」 단계 4의 오해의 결투, 그리고 메인 1을 마친 뒤 야영지의 재대결 (docs/story-chapter4.md).
 // 브람은 죽지 않는다: 시온도 브람도 체력이 20% 바닥(combat/bramDuel.ts)에서 더 떨어지지 않고, 둘 중 하나가 닿으면 싸움이 멈춘다.
 // 고갯길에서는 피오가 한나를 끌고 달려와 끼어들고(승패와 상관없이 퀘스트가 넘어간다), 재대결(야영지, 행렬이 옮긴 뒤로는 재너미 역참)은 브람과 둘이서 끝난다.
-// 이기면 녹슨 용병단 표식을 한 번만 받는다. 기술(받아치기 자세, 옆걸음, 넓게 베기, 어깨 밀치기, 거리 좁히기)은 적(Enemy) 안의 일.
+// 이기면 녹슨 용병단 표식을 한 번만 받는다. 자세와 칼은 bosses/BramDuelSkills.ts의 일.
 import { withinApproach } from '../../../combat/encounterFlow.ts';
 import {
   BRAM_DUEL, BRAM_DUEL_SAVE_KEY, afterDuel, duelFloor, duelOutcome, heroDuelFloor, parseBramDuel, serializeBramDuel, type DuelOutcome,
@@ -14,6 +14,9 @@ import { DUEL_ARENA } from '../../../world/frostRidgeRoad.ts';
 import type { Enemy } from '../../../combat/Enemy';
 import type { Encounter, EncounterDefinition, EncounterHost } from './Encounter';
 
+/** 브람이 나선 뒤, 그의 첫마디가 지나갈 때까지 */
+const ADVICE_DELAY_MS = 2600;
+
 export class BramDuel implements Encounter<Enemy> {
   private readonly host: EncounterHost<Enemy>;
   /** 야영지나 재너미 역참의 재대결인지 (고갯길이면 첫 싸움) */
@@ -21,8 +24,11 @@ export class BramDuel implements Encounter<Enemy> {
   /** 재대결에서 브람이 서 있던 자리 (야영지 모닥불 곁, 행렬이 옮긴 뒤로는 역참 마당) */
   private readonly home: Point;
   private bram?: Enemy;
+  /** 자세를 읽는 법을 혼잣말로 알려 줄 때 (한 번만) */
+  private adviceAt?: number;
   private heroFloor = 0;
   private bramFloor = 0;
+  private advised = false;
   /** 이 맵에서 결투를 한 번 끝냈다 (연출이 도는 동안 다시 걸지 않는다) */
   private done = false;
 
@@ -41,8 +47,13 @@ export class BramDuel implements Encounter<Enemy> {
     return enemy === this.bram;
   }
 
-  update(): void {
+  update(now: number): void {
     if (this.bram) {
+      this.adviceAt ??= now + ADVICE_DELAY_MS;
+      if (now >= this.adviceAt && !this.advised) {
+        this.advised = true;
+        this.host.callout('시온: 칼이 말을 한다. 치켜들면 막고, 눕히면 피하고, 내리면… 기다린다');
+      }
       this.watch();
       return;
     }
@@ -81,7 +92,7 @@ export class BramDuel implements Encounter<Enemy> {
       barName: title,
       entrance: () => rematch ? '브람이 칼을 고쳐 쥔다. "들어와라. 이번엔 제대로."' : '늙은 용병이 칼을 뽑았다! "아이를 어디로 데려가려 했나."',
       phaseTwo: () => {
-        host.callout(`${title}의 발이 빨라진다! "이제 몸이 풀렸군."`);
+        host.callout(`${title}의 자세가 쉴 새 없이 바뀐다! "이제 몸이 풀렸군."`);
         host.shake(220, 0.006);
       },
       spawned: enemy => this.begin(enemy),

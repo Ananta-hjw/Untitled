@@ -15,12 +15,12 @@ import { BRAM_DUEL_SAVE_KEY } from '../src/combat/bramDuel.ts';
 import { COMPANION_SAVE_KEY } from '../src/entities/companion.ts';
 import { DEFENDER_SAVE_KEY } from '../src/story/defenderRecovery.ts';
 import { raidSpawns } from '../src/story/chapterOne.ts';
-import { holdoutActive, swampMawActive, SWAMP_MAW } from '../src/story/chapterTwo.ts';
+import { holdoutActive } from '../src/story/chapterTwo.ts';
 import { gardenerActive } from '../src/story/chapterThree.ts';
-import { frostManeActive, refugeeStep } from '../src/story/chapterFour.ts';
+import { refugeeStep } from '../src/story/chapterFour.ts';
 import { APPROACH_RADIUS } from '../src/combat/encounterFlow.ts';
 import { GARDEN_ARENA } from '../src/world/pondVillage.ts';
-import { DUEL_ARENA, BEAR_ARENA } from '../src/world/frostRidgeRoad.ts';
+import { DUEL_ARENA } from '../src/world/frostRidgeRoad.ts';
 import { HOLDOUT_ARENA } from '../src/world/mistIsland.ts';
 import { HAGEL_ARENA } from '../src/world/blizzardPass.ts';
 import { frostCartRestart, frostCartStep } from '../src/story/frostCart.ts';
@@ -39,7 +39,7 @@ const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const insideEllipse = (p, e) => ((p.x - e.x) / e.rx) ** 2 + ((p.y - e.y) / e.ry) ** 2 <= 1;
 
 test('보스 연습: 각 장의 보스와 브람이 모두 있고, 연습 키는 묶은 저장의 칸이 아니다', () => {
-  assert.deepEqual(BOSS_PRACTICES.map(p => p.id), ['executioner', 'swamp-maw', 'mist-weaver', 'gardener', 'bram-duel', 'frost-mane', 'hagel', 'lotus-mother', 'ruan-duel']);
+  assert.deepEqual(BOSS_PRACTICES.map(p => p.id), ['executioner', 'mist-weaver', 'gardener', 'bram-duel', 'hagel', 'lotus-mother', 'ruan-duel']);
   assert.equal(isProgressKey(PRACTICE_KEY), false);
   assert.equal(bossPractice('bram-duel')?.name, '브람 (오해의 결투)');
   assert.equal(bossPractice('nobody'), undefined);
@@ -51,10 +51,8 @@ test('보스 연습: 시작 자리는 걸을 수 있고 보스가 깨어나는 �
     assert.ok(walkable(MAPS[p.map], p.at.x, p.at.y), `${p.id} 시작 자리`);
   }
   const at = id => bossPractice(id).at;
-  assert.ok(distance(at('swamp-maw'), SWAMP_MAW) > APPROACH_RADIUS);
   assert.ok(!insideEllipse(at('gardener'), GARDEN_ARENA));
   assert.ok(distance(at('bram-duel'), DUEL_ARENA) > APPROACH_RADIUS && !insideEllipse(at('bram-duel'), DUEL_ARENA));
-  assert.ok(distance(at('frost-mane'), BEAR_ARENA) > APPROACH_RADIUS && !insideEllipse(at('frost-mane'), BEAR_ARENA));
   assert.ok(!insideEllipse(at('mist-weaver'), HOLDOUT_ARENA));
   assert.ok(!insideEllipse(at('hagel'), HAGEL_ARENA) && distance(at('hagel'), HAGEL_ARENA) < 700, '하겔: 결계 바로 바깥');
   const boss = raidSpawns(practiceQuests(bossPractice('executioner')), 'village-north')[0];
@@ -77,11 +75,9 @@ test('보스 연습: 퀘스트는 앞의 메인을 다 마치고 그 보스의 �
   }
   const quests = id => practiceQuests(bossPractice(id));
   assert.deepEqual(raidSpawns(quests('executioner'), 'village-north').map(s => s.key), ['corrosion-executioner']);
-  assert.ok(swampMawActive(quests('swamp-maw'), 'reed-swamp'));
   assert.ok(holdoutActive(quests('mist-weaver'), 'mist-island'));
   assert.ok(gardenerActive(quests('gardener'), 'pond-village'));
   assert.equal(refugeeStep(quests('bram-duel')), 4);
-  assert.ok(frostManeActive(quests('frost-mane'), 'frost-ridge-road'));
   assert.equal(frostCartStep(quests('hagel')), 7);
   assert.deepEqual(frostCartRestart(quests('hagel'))?.at, bossPractice('hagel').at, '하겔: 쓰러지면 다시 서는 자리와 같다');
 });
@@ -95,7 +91,7 @@ test('보스 연습: 연습 저장은 레벨을 올리고 잔광·결투 기록�
     [DEFENDER_SAVE_KEY]: '["ruan"]',
     'untitled-rpg.inventory': 'bag',
   };
-  const slices = practiceSlices(base, bossPractice('frost-mane'));
+  const slices = practiceSlices(base, bossPractice('bram-duel'));
   assert.deepEqual(parseSave(slices[SAVE_KEY]), { level: 20, xp: 0 });
   assert.equal(slices[AFTERGLOW_SAVE_KEY], undefined);
   assert.equal(slices[BRAM_DUEL_SAVE_KEY], undefined);

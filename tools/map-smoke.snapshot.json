@@ -7153,7 +7153,34 @@
    "errors": []
   }
  },
- "종의 혀 진흙 아가리": {
+ "종의 혀 조용한 늪": {
+  "reed-swamp": {
+   "map": "reed-swamp",
+   "npcs": [
+    "morgan"
+   ],
+   "enemies": [],
+   "spots": [
+    "story-bell-clapper",
+    "swamp-deck-winch",
+    "swamp-gate-latch"
+   ],
+   "doors": [],
+   "exits": {
+    "ferry-village@0,805": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "종의 혀 추를 메고 달아나기": {
   "reed-swamp": {
    "map": "reed-swamp",
    "npcs": [

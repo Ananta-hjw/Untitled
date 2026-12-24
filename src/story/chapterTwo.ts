@@ -395,10 +395,8 @@ export const RIVERBANK_MORGAN = { x: 2840, y: 2570 };
 export const RIVERBANK_HERO = { x: 2960, y: 2630 };
 /** 퀘스트 12에서 모르간이 기다리는 갈대밭 늪 입구 (나루 남서쪽 길로 들어온 곳의 오른쪽 위) */
 export const SWAMP_MORGAN = { x: 420, y: 860 };
-/** 진흙 아가리가 숨어 있는 늪 한가운데와, 쓰러뜨린 뒤 종의 추가 박혀 있는 진흙 */
-export const SWAMP_MAW = { x: 1240, y: 840 };
-export const BELL_CLAPPER = { x: 1240, y: 900 };
-export const SWAMP_MAW_LEVEL = 13;
+/** 종의 추가 박혀 있는 진흙 (늪 동쪽, 창고 뒷문으로 나가는 길목) */
+export const BELL_CLAPPER = { x: 1800, y: 830 };
 
 /** 사내의 어머니와(서브 7 뒤) 돌아온 사내: 나루의 작은 집 안 (실내 원화 좌표) */
 export const RINGER_HOME: MapId = 'in-ferry-village-house-a';
@@ -431,9 +429,15 @@ function bronzePlacement(state: QuestState, map: MapId, people: NpcDef[]): NpcDe
   return people;
 }
 
-/** 퀘스트 12의 늪 중간 보스를 지금 불러낼지: 늪에서 단계 3(진흙 아가리)일 때 */
-export function swampMawActive(state: QuestState, map: MapId): boolean {
-  return map === 'reed-swamp' && bellTongueStep(state) === 3;
+/** 진흙 아가리가 깨어 늪의 다른 마물이 숨은 때: 입구의 모르간을 만날 때(단계 2)부터 추를 메고 나갈 때(4)까지 (맵을 다시 열지 않고 이어진다) */
+export function swampHushed(state: QuestState, map: MapId): boolean {
+  const step = bellTongueStep(state);
+  return map === 'reed-swamp' && step !== undefined && step >= 2 && step <= 4;
+}
+
+/** 종의 추를 메고 늪을 빠져나갈 차례인지 (story/swampEscape.ts) */
+export function swampEscapeActive(state: QuestState, map: MapId): boolean {
+  return map === 'reed-swamp' && bellTongueStep(state) === 4;
 }
 
 /** 떠날 채비 전 동쪽 고갯길 통로에 닿았을 때 시온이 자연스럽게 되돌아서는 대사. */
@@ -734,9 +738,10 @@ export const CHAPTER_TWO_INSPECTIONS: Record<string, DialogueLine[]> = {
     { speaker: '모르간의 창고', text: '그때 등 뒤에서 창고 문이 열렸다.' },
   ],
   'story-bell-clapper': [
-    { speaker: '갈대밭 늪', text: '진흙 아가리가 가라앉은 자리, 진흙 속에 무언가가 박혀 있다. 팔뚝만 한 청동 추다.' },
-    { speaker: '갈대밭 늪', text: '끌어올리자 추 끝이 녹 사이로 희미하게 빛났다. 종의 혀다.' },
-    { speaker: '시온', portrait: 'hero-neutral', text: '(이걸 마르타 할머니께. …모르간 씨는 늪 입구에서 기다리고 있겠지.)' },
+    { speaker: '갈대밭 늪', text: '진흙 속에 무언가가 박혀 있다. 팔뚝만 한 청동 추다.' },
+    { speaker: '갈대밭 늪', text: '끌어올리자 추 끝이 녹 사이로 희미하게 빛났다. 종의 혀다. 끈으로 묶어 등에 멨다. 걸음이 묵직해진다.' },
+    { speaker: '갈대밭 늪', text: '그때 발밑의 진흙이 크게 부풀었다. 쇠 냄새를 맡던 것이 눈을 떴다.' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '(너무 커. 저건 칼로 어쩔 수 있는 게 아니야. 모르간 씨가 있는 서쪽 입구까지 뛰자!)' },
   ],
   ...Object.fromEntries(REED_LINES.map((text, i) => [`story-reed-bundle-${i + 1}`, [{ speaker: '갈대밭 늪', text }]])),
   ...Object.fromEntries(NET_LINES.map((text, i) => [`story-tangled-net-${i + 1}`, [{ speaker: '갈대밭 물가', text }]])),

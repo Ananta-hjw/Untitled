@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  BRAM_DUEL, NO_DUEL, NO_FRONTAL_HITS, afterDuel, bramPhase, counterCatches, duelFloor, duelOutcome, flankGoal, frontalHit,
-  heroDuelFloor, nextBramSkill, parseBramDuel, rematchOffered, requestRematch, serializeBramDuel, shoveReaches, sidestepVector,
-  skillGap, tempo, wideWindups,
+  BRAM_DUEL, NO_DUEL, afterDuel, bramPhase, counterCatches, cutLunge, duelFloor, duelOutcome, flankGoal, heroDuelFloor, holdMs, nextStances,
+  parseBramDuel, rematchOffered, requestRematch, serializeBramDuel, sweepReaches,
 } from '../src/combat/bramDuel.ts';
 import { MONSTERS } from '../src/combat/monsterTypes.ts';
 import { BRAM_DUEL_RISE, bramDuelEndSteps, bramDuelRestSpots } from '../src/story/chapterFour.ts';
@@ -29,73 +28,77 @@ test('결투의 끝: 먼저 바닥에 닿은 쪽, 같은 순간이면 시온이 
   assert.equal(duelOutcome({ ...hero, hp: 80 }, { ...bram, hp: 76 }), 'won');
 });
 
-test('2페이즈(절반 아래)는 더 빠르고 넓게 베기가 세 번이 된다', () => {
+/** 정해진 값을 차례로 돌려주는 난수 */
+const seq = (...values) => { let i = 0; return () => values[i++ % values.length]; };
+
+test('1페이즈는 자세 하나씩, 바로 앞 자세는 다시 잡지 않는다', () => {
   assert.equal(bramPhase(200, 380), 1);
   assert.equal(bramPhase(190, 380), 2);
-  assert.equal(wideWindups(1).length, 2);
-  assert.equal(wideWindups(2).length, 3);
-  assert.ok(tempo(400, 2) < tempo(400, 1));
-  assert.ok(skillGap(2) < skillGap(1));
-  // 상급 적보다 빠르다: 넓게 베기 첫 예비 동작이 정원지기 같은 상급 적의 평타 예비보다 짧고, 어깨 밀치기는 붉은 안광을 보고 피할 여유를 확보한다.
-  assert.ok(wideWindups(1)[0] < MONSTERS['undying-gardener'].windupMs);
-  assert.ok(BRAM_DUEL.shove.windupMs >= BLOCK.unblockableGlintLeadMs);
-});
-
-test('기술은 한 번에 하나: 틈이 남았으면 아무것도 쓰지 않고, 멀면 붙잡기 돌진, 가까우면 차례대로', () => {
-  const base = { phase: 1, distance: 120, now: 1000, readyAt: 1500, frontal: NO_FRONTAL_HITS, index: 0 };
-  assert.equal(nextBramSkill(base), undefined);
-  assert.deepEqual(nextBramSkill({ ...base, readyAt: 0, distance: 400 }), { skill: 'grab', next: 0 });
-  const order = [];
-  let index = 0;
-  for (let i = 0; i < 4; i++) {
-    const choice = nextBramSkill({ ...base, readyAt: 0, index });
-    order.push(choice.skill);
-    index = choice.next;
+  for (const last of [undefined, 'raised', 'level', 'lowered']) {
+    const seen = new Set();
+    for (let r = 0; r < 1; r += 0.05) {
+      const moves = nextStances(1, last, () => r);
+      assert.equal(moves.length, 1);
+      assert.equal(moves[0].feint, undefined, '1페이즈에는 속이지 않는다');
+      seen.add(moves[0].stance);
+    }
+    assert.equal(seen.has(last), false);
+    assert.equal(seen.size, last ? 2 : 3);
   }
-  assert.deepEqual(order, [...BRAM_DUEL.rotation[0]]);
 });
 
-test('사거리 밖의 기술은 건너뛰고, 다 밖이면 다가간다', () => {
-  const base = { phase: 1, now: 1000, readyAt: 0, frontal: NO_FRONTAL_HITS };
-  // 180: 넓게 베기·받아치기(190)는 닿지만 어깨 밀치기(170)는 안 닿는다.
-  assert.deepEqual(nextBramSkill({ ...base, distance: 180, index: 3 }), { skill: 'wide', next: 1 });
-  assert.equal(nextBramSkill({ ...base, distance: 250, index: 0 }), undefined);
+test('2페이즈는 서로 다른 두 자세를 잇고, 가끔 첫 자세를 바꿔 속인다', () => {
+  const plain = nextStances(2, undefined, seq(0, BRAM_DUEL.feint.chance, 0));
+  assert.deepEqual(plain, [{ stance: 'raised' }, { stance: 'level' }]);
+  const feint = nextStances(2, undefined, seq(0, 0, 0.99, 0));
+  assert.deepEqual(feint, [{ stance: 'raised', feint: 'lowered' }, { stance: 'level' }]);
+  for (let i = 0; i < 200; i++) {
+    const [a, b] = nextStances(2, 'level', Math.random);
+    assert.notEqual(a.stance, b.stance);
+    assert.notEqual(a.stance, 'level');
+    assert.notEqual(a.stance, a.feint, '속이는 자세는 진짜와 다르다');
+  }
 });
 
-test('정면에서 세 번 이어 맞으면 틈과 상관없이 흘려 넘긴다. 옆에서 맞거나 틈이 길면 처음부터', () => {
-  let hits = NO_FRONTAL_HITS;
-  hits = frontalHit(hits, 0, true);
-  hits = frontalHit(hits, 400, true);
-  assert.equal(nextBramSkill({ phase: 1, distance: 100, now: 400, readyAt: 9999, frontal: hits, index: 0 }), undefined);
-  hits = frontalHit(hits, 800, true);
-  assert.deepEqual(nextBramSkill({ phase: 1, distance: 100, now: 800, readyAt: 9999, frontal: hits, index: 2 }), { skill: 'sidestep', next: 2 });
-  assert.deepEqual(frontalHit(hits, 900, false), NO_FRONTAL_HITS);
-  assert.equal(frontalHit(hits, 800 + BRAM_DUEL.sidestep.chainMs + 1, true).count, 1);
+test('자세를 읽을 시간이 있다: 버티는 시간이 안광보다 길고, 치켜든 칼은 떨어지는 때가 그때그때 다르다', () => {
+  for (const phase of [1, 2]) {
+    assert.ok(holdMs('raised', phase, () => 0) >= BLOCK.bossGlintLeadMs);
+    assert.ok(holdMs('level', phase, () => 0) >= BLOCK.unblockableGlintLeadMs);
+  }
+  assert.ok(holdMs('raised', 1, () => 1) - holdMs('raised', 1, () => 0) >= 400, '박자를 외워서 막을 수 없다');
+  assert.ok(holdMs('raised', 2, () => 0) < holdMs('raised', 1, () => 0));
 });
 
-test('받아치기 자세는 앞에서 친 칼만 막고, 저스트 회피 반격·기운을 푼 칼은 뚫는다', () => {
+test('답을 맞히면 빈틈이 크다: 패링, 회피, 기다림', () => {
+  assert.ok(BRAM_DUEL.raised.brokenMs[0] > BRAM_DUEL.lowered.recoverMs, '패링이 가장 크다');
+  assert.ok(BRAM_DUEL.lowered.recoverMs > BRAM_DUEL.raised.recoverMs * 2);
+  assert.ok(BRAM_DUEL.level.recoverMs > BRAM_DUEL.raised.recoverMs * 2);
+});
+
+test('내려치기는 시온 앞에서 멈추고, 눕힌 칼은 몸 둘레 타원 안만 벤다', () => {
+  assert.equal(cutLunge(900), BRAM_DUEL.raised.lunge);
+  assert.equal(cutLunge(150), 150 - BRAM_DUEL.raised.stopGap);
+  assert.equal(cutLunge(20), 0);
+  const body = { x: 100, y: 50 }, { rx, ry } = BRAM_DUEL.level;
+  assert.equal(sweepReaches(body, 100 + rx - 1, 50), true);
+  assert.equal(sweepReaches(body, 100 - rx + 1, 50), true, '등 뒤도');
+  assert.equal(sweepReaches(body, 100, 50 + ry + 1), false);
+  assert.ok(rx < BRAM_DUEL.range, '자세를 본 뒤 물러서서 벗어날 수 있다');
+});
+
+test('내린 칼끝은 앞에서 친 칼만 받아치고, 저스트 회피 반격과 기운을 푼 칼은 뚫는다', () => {
   const facing = { x: 1, y: 0 };
-  assert.equal(counterCatches(true, facing, 100, 20, false), true);
-  assert.equal(counterCatches(true, facing, -100, 0, false), false, '뒤');
-  assert.equal(counterCatches(true, facing, 100, 0, true), false, '뚫는 칼');
-  assert.equal(counterCatches(false, facing, 100, 0, false), false, '자세가 아니면');
+  assert.equal(counterCatches(facing, 100, 20, false), true);
+  assert.equal(counterCatches(facing, -100, 0, false), false, '뒤');
+  assert.equal(counterCatches(facing, 100, 0, true), false, '뚫는 칼');
 });
 
-test('발놀림과 옆걸음은 시온과의 거리를 지키며 옆으로 돈다', () => {
+test('숨을 고르는 동안에는 시온과의 거리를 지키며 옆으로 돈다', () => {
   const hero = { x: 0, y: 0 }, bram = { x: 150, y: 0 };
   const goal = flankGoal(bram, hero, 1);
   assert.ok(Math.abs(Math.hypot(goal.x, goal.y) - BRAM_DUEL.footwork.standOff) < 1e-9);
   assert.ok(goal.y > 0);
-  const side = sidestepVector(bram, hero, 1);
-  assert.ok(Math.abs(side.x) < 1e-9 && Math.abs(Math.abs(side.y) - 1) < 1e-9);
-});
-
-test('어깨 밀치기는 몸 앞의 타원에만 닿는다', () => {
-  const body = { x: 0, y: 0 }, aim = { x: 1, y: 0 };
-  assert.equal(shoveReaches(body, aim, 70, 0), true);
-  assert.equal(shoveReaches(body, aim, 160, 0), true);
-  assert.equal(shoveReaches(body, aim, -60, 0), false);
-  assert.equal(shoveReaches(body, aim, 70, 80), false);
+  assert.ok(flankGoal(bram, hero, -1).y < 0);
 });
 
 test('기록: 첫 싸움 결과를 남기고, 이기면 표식은 한 번만, 재대결은 졌고 표식이 없을 때만 묻는다', () => {
@@ -165,11 +168,4 @@ test('끝 연출에서 사람들이 서고 걷는 자리는 모두 걸을 수 �
     for (const p of points) assert.ok(walkable(ridge, p.x, p.y), `${s.type} ${s.id} ${p.x},${p.y}`);
   }
   for (const spot of bramDuelRestSpots(true)) assert.ok(walkable(MAPS['refugee-camp'], spot.at.x, spot.at.y));
-});
-
-test('붙잡기 돌진은 시온 몸 앞에서 멈추고, 최대 거리를 넘지 않는다', async () => {
-  const { grabDistance } = await import('../src/combat/bramDuel.ts');
-  assert.equal(grabDistance(360), 360 - BRAM_DUEL.grab.stopShort);
-  assert.equal(grabDistance(900), BRAM_DUEL.grab.distance);
-  assert.ok(BRAM_DUEL.grab.stopShort < 65, '돌진의 맞는 범위 안에서 멈춘다');
 });

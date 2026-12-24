@@ -6,7 +6,6 @@ import type { Enemy, HazardKind } from '../../../combat/Enemy';
 import { FROST_MANE } from '../../../combat/frostMane.ts';
 import { LOTUS } from '../../../combat/lotusMother.ts';
 import { DRIFTING_WEIGHT, FROST_BAT } from '../../../combat/mobPatterns.ts';
-import { SWAMP_MAW } from '../../../combat/swampMaw.ts';
 import { GARDENER } from '../../../combat/undyingGardener.ts';
 import type { Npc } from '../../../entities/Npc';
 import type { CombatFeedback } from '../CombatFeedback';
@@ -51,19 +50,15 @@ const HAZARD_RULES: Partial<Record<HazardKind, HazardRule>> = {
   // 시들지 않는 정원지기 (combat/undyingGardener.ts)
   rain: { what: '물방울 비', scale: GARDENER.rain.damageScale, color: '#9fdcff', push: 0, heavy: false },
   pillar: {
-    what: '솟구치는 물기둥', scale: GARDENER.pillar.damageScale, color: '#9fdcff', push: 1.5, heavy: true,
-    slow: { scale: GARDENER.pillar.slowScale, ms: GARDENER.pillar.slowMs, callout: '흠뻑 젖어 몸이 무거워졌다' },
+    what: '솟구치는 물기둥', scale: GARDENER.spout.damageScale, color: '#9fdcff', push: GARDENER.spout.push, heavy: true,
+    slow: { scale: GARDENER.spout.slowScale, ms: GARDENER.spout.slowMs, callout: '흠뻑 젖어 몸이 무거워졌다' },
   },
   // 거듭 피어나는 수련 어미 (combat/lotusMother.ts)
-  whirl: {
-    what: '꽃잎 회오리', scale: LOTUS.whirl.damageScale, color: '#ffc8de', push: 1.5, heavy: true, wardable: true,
-    burst: thud({ shake: [240, 0.008], heavySound: false, dust: [12, 140] }),
+  vine: {
+    what: '덩굴 내리치기', scale: LOTUS.vine.damageScale, color: '#c9e08a', push: LOTUS.vine.push, heavy: true, wardable: true,
+    burst: thud({ shake: [240, 0.008], heavySound: true, dust: [12, 140] }),
   },
-  // 진흙 아가리가 발밑에서 튀어 오른다
-  emerge: {
-    what: '튀어 오르기', scale: SWAMP_MAW.dive.damageScale, color: '#ffb47a', push: 1.8, heavy: true,
-    burst: thud({ shake: [260, 0.01], heavySound: true, dust: [14, 110], crater: 1 }),
-  },
+  petals: { what: '꽃잎 고리', scale: LOTUS.ring.damageScale, color: '#ffc8de', push: LOTUS.ring.push, heavy: true, wardable: true },
   // 눈더미 두더지가 눈 속에서 튀어나온다 (combat/snowMole.ts)
   pop: {
     what: '튀어나오기', scale: SNOW_MOLE.damageScale, color: '#ffb47a', push: SNOW_MOLE.push, heavy: false,
@@ -80,15 +75,15 @@ const HAZARD_RULES: Partial<Record<HazardKind, HazardRule>> = {
     what: '급강하', scale: FROST_BAT.damageScale, color: '#bfe4ff', push: FROST_BAT.push, heavy: false,
     burst: thud({ shake: [140, 0.004], heavySound: false, dust: [7, 60] }),
   },
-  // 브람의 어깨 밀치기 (combat/bramDuel.ts)
-  shove: {
-    what: '어깨 밀치기', scale: BRAM_DUEL.shove.damageScale, color: '#ffb47a', push: BRAM_DUEL.shove.knockback, heavy: true,
+  // 브람의 눕힌 칼 (combat/bramDuel.ts)
+  sweep: {
+    what: '눕혀 베기', scale: BRAM_DUEL.level.damageScale, color: '#ffb47a', push: BRAM_DUEL.level.push, heavy: true,
     burst: thud({ shake: [200, 0.006], heavySound: false, dust: [9, 80] }),
   },
   // 서리갈기 곰의 내려찍기: 흔들림과 소리는 그 싸움(encounters/FrostMane.ts)이 낸다
   slam: {
     what: '내려찍기', color: '#bfe4ff', push: 1.4, heavy: true,
-    scale: enemy => enemy.skillsOf('frost-mane')?.casting?.outerFired ? FROST_MANE.slam.outerDamageScale : FROST_MANE.slam.damageScale,
+    scale: () => FROST_MANE.slam.damageScale,
     slow: { scale: FROST_MANE.slam.slowScale, ms: FROST_MANE.slam.slowMs, callout: '얼음 조각에 발이 묶였다' },
     burst: (enemy, now, feedback) => feedback.impacts.groundScar(enemy.character.x, enemy.character.y, 0, 'crater', now, 1.15),
   },
@@ -115,10 +110,6 @@ const CORROSION_POOL: PoolRule = {
   what: '부식 웅덩이', scale: BOSS.pool.damageScale,
   slow: { scale: ASH_SLOW.speedScale, ms: BOSS.pool.slowMs, callout: '부식 웅덩이에 발이 무거워졌다' },
 };
-const MUD_POOL: PoolRule = {
-  what: '진흙 웅덩이', scale: SWAMP_MAW.mud.damageScale,
-  slow: { scale: SWAMP_MAW.mud.slowScale, ms: SWAMP_MAW.mud.slowMs, callout: '진흙이 발을 붙잡는다' },
-};
 
 export interface GroundHazardsHost extends Pick<HeroCombat, 'now' | 'player' | 'feedback' | 'refreshHud'> {
   readonly damage: HeroDamage;
@@ -140,7 +131,7 @@ export class GroundHazards {
   /** hit는 주인공이 범위 안에 있었는지, dir은 밀려날 쪽 */
   strike(enemy: Enemy, kind: HazardKind, hit: boolean, dir: Spot): void {
     if (kind === 'pool') {
-      if (hit) this.soak(enemy, enemy.midBoss === 'swamp-maw' ? MUD_POOL : CORROSION_POOL);
+      if (hit) this.soak(enemy, CORROSION_POOL);
       return;
     }
     const rule = HAZARD_RULES[kind];

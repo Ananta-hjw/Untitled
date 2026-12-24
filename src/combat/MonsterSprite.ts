@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { BEAR_BRAM_MOTION_ART, BEAR_OUTER_ART, BRAM_CATCH_ART, BRAM_SLASH_ART, FROST_MANE_EFFECT_ART, EXECUTIONER_ATTACK_ART, EXECUTIONER_COMBO_ART, GARDEN_WHIP_ART, LOTUS_ATTACK_ART, LOTUS_REBLOOM_ART, LOTUS_VINE_ART, MUD_MAW_EFFECT_ART, MUD_EMERGE_ART, MUD_WAVE_ART, preloadBossEffect, preloadBossImpact, registerBossEffect } from './bossEffectArt';
+import { BEAR_BRAM_MOTION_ART, BRAM_CATCH_ART, BRAM_SLASH_ART, FROST_MANE_EFFECT_ART, EXECUTIONER_ATTACK_ART, EXECUTIONER_COMBO_ART, GARDEN_WHIP_ART, LOTUS_ATTACK_ART, LOTUS_REBLOOM_ART, LOTUS_VINE_ART, preloadBossEffect, preloadBossImpact, registerBossEffect } from './bossEffectArt';
 import { BORROWED_ART, BORROWED_TINT, FROST_SHELL, MONSTERS, hasShell, monsterKind, ownArt, isWaterShooter, type EnemyKey, type MonsterKind } from './monsterTypes';
 import { WHITE_FLOWER_STAFF_TEXTURE } from '../world/riverRoad';
 import { direction8, direction8Smooth, type Direction8 } from '../world/npcs';
@@ -8,8 +8,6 @@ import phantomFade from '../assets/monsters/mist-phantom/fade-frames.json';
 import weaverShadowUrl from '../assets/monsters/mist-weaver/shadowless-pounce-shadow.png?url';
 import swampBurrow from '../assets/monsters/swamp-lurker/burrow-frames.json';
 import swampEmerge from '../assets/monsters/swamp-lurker/emerge-frames.json';
-import mawBurrow from '../assets/monsters/mud-maw/burrow-frames.json';
-import mawEmerge from '../assets/monsters/mud-maw/emerge-frames.json';
 
 import riverSurfaceUrl from '../assets/chapter2/river-fish-hunter/surface-idle.webp?url';
 import riverSurface from '../assets/chapter2/river-fish-hunter/surface-idle-frames.json';
@@ -70,10 +68,8 @@ export function registerKeeperShot(scene: Phaser.Scene): boolean {
   }
   return true;
 }
-/** 종류와 다른 그림을 쓰는 적: 퀘스트 12의 중간 보스 진흙 아가리는 늪 숨은놈의 움직임에 전용 그림을 입힌다. */
-export type MonsterArt = MonsterKind | 'mud-maw';
-const keyFor = (kind: MonsterArt, sheet: string) => `monster-${kind}-${sheet.replace('.png', '')}`;
-const monsterArtPath = (kind: MonsterArt): string => kind === 'snow-mole' ? '../assets/chapter4/main2/monsters/snowdrift-mole'
+const keyFor = (kind: MonsterKind, sheet: string) => `monster-${kind}-${sheet.replace('.png', '')}`;
+const monsterArtPath = (kind: MonsterKind): string => kind === 'snow-mole' ? '../assets/chapter4/main2/monsters/snowdrift-mole'
   : kind === 'rock-shell' ? '../assets/chapter4/main2/monsters/rock-shell'
     : `../assets/monsters/${kind}`;
 // 이동 시트와 방패 시트는 원본 배율에 맞춘 좌표를 각각 갖고 있다.
@@ -101,7 +97,7 @@ for (const [kind, rear] of Object.entries(REAR_SKILL_ART)) {
   const base = DATA[path]!;
   DATA[path] = { ...base, sheets: { ...base.sheets, ...rear.sheets }, frames: [...base.frames, ...rear.frames] };
 }
-const frameData = (kind: MonsterArt): FrameData | undefined => kind === 'hagel' ? HAGEL_ART : DATA[`${monsterArtPath(kind === 'foundry-waterdrop-mushroom' ? 'waterdrop-mushroom' : kind)}/animation_frames.json`];
+const frameData = (kind: MonsterKind): FrameData | undefined => kind === 'hagel' ? HAGEL_ART : DATA[`${monsterArtPath(kind === 'foundry-waterdrop-mushroom' ? 'waterdrop-mushroom' : kind)}/animation_frames.json`];
 export const SNOW_MOLE_MOUND = { travel: 'monster-snow-mole-mound-small', mark: 'monster-snow-mole-mound-warning' } as const;
 export const BEAR_GROUND = { slam: 'bear-ground-slam', cart: 'bear-ground-cart' } as const;
 const idleKey = (kind: MonsterKind) => keyFor(kind, 'idle');
@@ -116,11 +112,8 @@ const WEAVER_SHADOW = 'monster-mist-weaver-shadow';
 const SHADOW_DIRECTIONS: Direction8[] = ['down', 'left', 'right', 'up', 'down-left', 'down-right', 'up-left', 'up-right'];
 const SHADOW_CELL = 313;
 const SWAMP_TRANSITIONS = { burrow: swampBurrow.frames, emerge: swampEmerge.frames };
-/** 가라앉기·튀어 오르기 그림(4칸씩)과, 그 그림에서 다 드러난 몸의 키(px) */
-const TRANSITIONS: Partial<Record<MonsterArt, { frames: typeof SWAMP_TRANSITIONS; body: number }>> = {
-  'swamp-lurker': { frames: SWAMP_TRANSITIONS, body: 270 },
-  'mud-maw': { frames: { burrow: mawBurrow.frames, emerge: mawEmerge.frames }, body: 344 },
-};
+/** 가라앉기·튀어 오르기 그림에서 다 드러난 몸의 키(px) */
+const SWAMP_BODY = 270;
 const SWAMP_FRAME_MS = 120;
 const HOUND_BREATH_KEY = 'monster-ashen-hound-breath';
 const HOUND_BREATH_CELL = 188;
@@ -149,23 +142,6 @@ const SWAMP_MOUTH: Record<Direction8, [number, number]> = {
   down: [13, -119], left: [-100, -97], right: [99, -97], up: [13, -223],
   'down-left': [-92, -112], 'down-right': [91, -112], 'up-left': [-99, -174], 'up-right': [98, -174],
 };
-/** 진흙 아가리의 입: 몸이 늪의 잠복 마물보다 조금 크고(테두리 비 1.09) 목이 길다. */
-const MAW_MOUTH: Record<Direction8, [number, number]> = Object.fromEntries(Object.entries(SWAMP_MOUTH)
-  .map(([d, [x, y]]) => [d, [x * 1.09, y * 1.09]])) as Record<Direction8, [number, number]>;
-
-/** 진흙 아가리의 그림(걷기·공격 시트, 가라앉기·튀어 오르기)을 읽는다. */
-export function preloadMonsterArt(scene: Phaser.Scene, art: 'mud-maw'): void {
-  const data = frameData(art)!;
-  for (const sheet of Object.keys(data.sheets)) {
-    const key = keyFor(art, sheet);
-    if (!scene.textures.exists(key)) scene.load.image(key, URLS[`../assets/monsters/${art}/${sheet.replace('.png', '.webp')}`]);
-  }
-  for (const name of ['burrow', 'emerge']) {
-    const key = keyFor(art, name);
-    if (!scene.textures.exists(key)) scene.load.image(key, URLS[`../assets/monsters/${art}/${name}.webp`]);
-  }
-}
-
 /** Load only species that inhabit the current map; textures are reused on revisits. */
 export function preloadMonsters(scene: Phaser.Scene, spawns: readonly { key: EnemyKey }[]): void {
   const kinds = new Set(spawns.map(s => monsterKind(s.key)).filter((k): k is MonsterKind => !!k).map(ownArt));
@@ -174,18 +150,13 @@ export function preloadMonsters(scene: Phaser.Scene, spawns: readonly { key: Ene
     preloadBossEffect(scene, LOTUS_VINE_ART);
   }
   if (spawns.some(s => s.key === 'lotus-mother' || s.key === 'lotus-bud')) preloadBossEffect(scene, LOTUS_REBLOOM_ART);
-  if (kinds.has('corrosion-executioner') || kinds.has('frost-mane') || kinds.has('swamp-lurker')) preloadBossImpact(scene);
-  if (kinds.has('swamp-lurker')) {
-    preloadBossEffect(scene, MUD_MAW_EFFECT_ART);
-    preloadBossEffect(scene, MUD_WAVE_ART);
-    preloadBossEffect(scene, MUD_EMERGE_ART);
-  }
+  if (kinds.has('corrosion-executioner') || kinds.has('frost-mane')) preloadBossImpact(scene);
   if (kinds.has('undying-gardener')) preloadBossEffect(scene, GARDEN_WHIP_ART);
   if (kinds.has('corrosion-executioner')) {
     preloadBossEffect(scene, EXECUTIONER_ATTACK_ART);
     preloadBossEffect(scene, EXECUTIONER_COMBO_ART);
   }
-  if (kinds.has('frost-mane') || kinds.has('bram-duelist')) preloadBossEffect(scene, BEAR_BRAM_MOTION_ART);
+  if (kinds.has('frost-mane')) preloadBossEffect(scene, BEAR_BRAM_MOTION_ART);
   if (kinds.has('ruan-duelist')) preloadBossEffect(scene, BRAM_SLASH_ART);
   for (const kind of kinds) {
     if (kind === 'river-fish-hunter') {
@@ -200,7 +171,6 @@ export function preloadMonsters(scene: Phaser.Scene, spawns: readonly { key: Ene
     }
     if (kind === 'frost-mane') {
       preloadBossEffect(scene, FROST_MANE_EFFECT_ART);
-      preloadBossEffect(scene, BEAR_OUTER_ART);
       if (!scene.textures.exists(BEAR_GROUND.slam)) scene.load.image(BEAR_GROUND.slam, bearSlamGroundUrl);
       if (!scene.textures.exists(BEAR_GROUND.cart)) scene.load.image(BEAR_GROUND.cart, bearCartTracksUrl);
     }
@@ -284,16 +254,14 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
   private fade?: { motion: FadeMotion; elapsed: number };
   private castShadow?: Phaser.GameObjects.Image;
   private swampMotion?: { phase: keyof typeof SWAMP_TRANSITIONS; elapsed: number };
-  /** 그림을 키운 배율 (중간 보스). 가라앉기·튀어 오르기 그림에도 같이 곱한다. */
-  private growth = 1;
   /** 입혀 둔 색 */
   private dyed?: number;
   /** 그리는 그림 (보통은 종류와 같다) */
-  readonly art: MonsterArt;
+  readonly art: MonsterKind;
 
-  constructor(scene: Phaser.Scene, readonly kind: MonsterKind, art?: MonsterArt) {
+  constructor(scene: Phaser.Scene, readonly kind: MonsterKind) {
     super(scene, 0, 0);
-    const wanted = art ?? BORROWED_ART[kind];
+    const wanted = BORROWED_ART[kind];
     const look = this.art = wanted && frameData(wanted) && scene.textures.exists(keyFor(wanted, 'walk_cardinal.png')) ? wanted : kind;
     const data = this.sheetData = frameData(look);
     this.frames = new Map(data?.frames.map(f => [f.name, f]));
@@ -357,10 +325,8 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
       }
     }
     this.add(this.image);
-    const transitions = TRANSITIONS[look];
-    if (kind === 'swamp-lurker' && transitions) {
-      for (const [name, frames] of Object.entries(transitions.frames)) {
-        if (!scene.textures.exists(keyFor(look, name))) continue;
+    if (kind === 'swamp-lurker') {
+      for (const [name, frames] of Object.entries(SWAMP_TRANSITIONS)) {
         const texture = scene.textures.get(keyFor(look, name));
         for (const frame of frames) {
           if (!texture.has(frame.name)) texture.add(frame.name, 0, frame.x, frame.y, frame.w, frame.h);
@@ -446,20 +412,6 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
     this.showFrame();
   }
 
-  /** 그림 전체를 키운다 (중간 보스: 같은 그림을 크게 그린다). */
-  grow(factor: number): void {
-    this.scale0 *= factor;
-    this.growth *= factor;
-    this.showFrame();
-  }
-
-  /** 가라앉기·튀어 오르기 그림: 전용 그림이 읽혀 있으면 그것, 아니면 늪 숨은놈의 것 */
-  private transitions(): { frames: typeof SWAMP_TRANSITIONS; body: number; art: MonsterArt } {
-    const own = TRANSITIONS[this.art];
-    if (own && this.scene.textures.exists(keyFor(this.art, 'burrow'))) return { ...own, art: this.art };
-    return { ...TRANSITIONS['swamp-lurker']!, art: 'swamp-lurker' };
-  }
-
   get swampConcealed(): boolean { return this.swampMotion?.phase === 'burrow'; }
 
   /** Returns true while the ground transition owns the sprite and pauses the chase. */
@@ -472,7 +424,7 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
   }
 
   swampMouthOffset(): { x: number; y: number } {
-    const [x, y] = (this.art === 'mud-maw' ? MAW_MOUTH : SWAMP_MOUTH)[this.direction];
+    const [x, y] = SWAMP_MOUTH[this.direction];
     const scale = this.scale0 * this.frames.get(`attack-${this.direction}-2`)!.scale;
     return { x: x * scale, y: y * scale };
   }
@@ -504,7 +456,7 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
     }
     if (this.swampMotion) {
       this.swampMotion.elapsed += deltaMs;
-      if (this.swampMotion.phase === 'emerge' && this.swampMotion.elapsed >= SWAMP_FRAME_MS * this.transitions().frames.emerge.length) {
+      if (this.swampMotion.phase === 'emerge' && this.swampMotion.elapsed >= SWAMP_FRAME_MS * SWAMP_TRANSITIONS.emerge.length) {
         this.swampMotion = undefined;
       }
     }
@@ -664,11 +616,10 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
     if (this.fade) { this.showFade(this.fade.motion, this.fade.elapsed); return; }
     if (this.swampMotion) {
       const { phase, elapsed } = this.swampMotion;
-      const transitions = this.transitions();
-      const frames = transitions.frames[phase];
+      const frames = SWAMP_TRANSITIONS[phase];
       const frame = frames[Math.min(frames.length - 1, Math.floor(elapsed / SWAMP_FRAME_MS))];
-      this.image.setTexture(keyFor(transitions.art, phase), frame.name).setOrigin(frame.originX, frame.originY)
-        .setScale(MONSTERS[this.kind].height * this.growth / transitions.body).setFlipX(this.direction.endsWith('left'));
+      this.image.setTexture(keyFor('swamp-lurker', phase), frame.name).setOrigin(frame.originX, frame.originY)
+        .setScale(MONSTERS[this.kind].height / SWAMP_BODY).setFlipX(this.direction.endsWith('left'));
       return;
     }
     if (this.special) {

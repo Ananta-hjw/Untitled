@@ -1,31 +1,24 @@
 import type Phaser from 'phaser';
-import { BEAR_OUTER_ART, registerBossEffect } from '../bossEffectArt';
 import { FROST_MANE, cartStop } from '../frostMane';
 import { BEAR_GROUND } from '../MonsterSprite';
 import type { Vec } from './BossSkills';
 import type { BearCast } from './FrostManeSkills';
 
-const OUTER_BURST_FRAMES = ['outer-hit', 'outer-spread', 'outer-shards', 'outer-fade'] as const;
 const WARN = 0xffb04a;
 
-/** 서리갈기 곰의 바닥 그림: 내려찍기의 갈라짐과 바깥 고리, 수레로 달릴 길 */
+/** 서리갈기 곰의 바닥 그림: 내려찍기의 갈라짐, 수레로 달릴 길 */
 export class FrostManePainter {
   private readonly mark: Phaser.GameObjects.Graphics;
   private readonly ground: Phaser.GameObjects.Image;
-  private readonly outer?: Phaser.GameObjects.Image;
 
   constructor(scene: Phaser.Scene) {
     this.mark = scene.add.graphics().setDepth(-40);
     this.ground = scene.add.image(0, 0, BEAR_GROUND.slam).setDepth(-41).setVisible(false).setName('bear-ground-effect');
-    if (registerBossEffect(scene, BEAR_OUTER_ART)) {
-      this.outer = scene.add.image(0, 0, BEAR_OUTER_ART, 'outer-warn').setDepth(-41).setVisible(false).setName(BEAR_OUTER_ART);
-    }
   }
 
   clear(): void {
     this.mark.clear();
     this.ground.setVisible(false);
-    this.outer?.setVisible(false);
   }
 
   draw(cast: Readonly<BearCast> | undefined, body: Vec, aim: Vec, cart: Vec | undefined, time: number): void {
@@ -34,7 +27,7 @@ export class FrostManePainter {
     const elapsed = time - cast.at;
     const blink = 0.5 + 0.5 * Math.sin(time / 60);
     if (cast.step === 'telegraph' && cast.center) this.crackWarning(cast.center, elapsed, blink);
-    else if (cast.step === 'burst' && cast.center) this.crack(cast.center, elapsed, blink);
+    else if (cast.step === 'burst' && cast.center) this.crack(cast.center, elapsed);
     else if (cast.step === 'windup' && cart) this.cartPath(body, aim, cartStop(body, cart), elapsed, blink);
   }
 
@@ -47,35 +40,14 @@ export class FrostManePainter {
     this.mark.lineStyle(4, WARN, 0.5 + 0.5 * blink).strokeEllipse(x, y, rx * 2, ry * 2);
   }
 
-  /** 안쪽이 터져 스러지고, 바깥 고리가 차올랐다가 터진다 */
-  private crack({ x, y }: Vec, elapsed: number, blink: number): void {
-    const g = this.mark;
-    const { rx, ry, outerDelayMs, outerInnerRx, outerInnerRy, outerRx, outerRy } = FROST_MANE.slam;
+  /** 갈라진 땅이 터져 스러진다 */
+  private crack({ x, y }: Vec, elapsed: number): void {
+    const { rx, ry } = FROST_MANE.slam;
     const t = Math.min(1, elapsed / 320);
+    if (t >= 1) return;
     this.ground.setTexture(BEAR_GROUND.slam).setRotation(0).setPosition(x, y)
-      .setDisplaySize(rx * 2, ry * 2).setAlpha(1 - t).setVisible(t < 1);
-    if (t < 1) {
-      g.lineStyle(6, 0xeaf6ff, 0.8 * (1 - t)).strokeEllipse(x, y, rx * 2 * (1 + 0.25 * t), ry * 2 * (1 + 0.25 * t));
-    }
-    if (elapsed < outerDelayMs) {
-      const p = elapsed / outerDelayMs;
-      this.outer?.setFrame(p < 0.52 ? 'outer-warn' : 'outer-charge').setPosition(x, y)
-        .setDisplaySize(outerRx * 2, outerRy * 2).setAlpha(0.30 + 0.55 * p).setVisible(true);
-      g.lineStyle(4, 0x9fe6ff, 0.45 + 0.45 * blink).strokeEllipse(x, y, outerRx * 2, outerRy * 2);
-      g.lineStyle(2.5, 0xdff6ff, 0.35 + 0.4 * p).strokeEllipse(x, y, outerInnerRx * 2, outerInnerRy * 2);
-      return;
-    }
-    const p = Math.min(1, (elapsed - outerDelayMs) / 280);
-    if (this.outer && p < 1) {
-      this.outer.setFrame(OUTER_BURST_FRAMES[Math.floor(p * 4)]!).setPosition(x, y)
-        .setDisplaySize(outerRx * 2 * (1 + 0.09 * p), outerRy * 2 * (1 + 0.09 * p))
-        .setAlpha(1 - p ** 1.5).setVisible(true);
-    } else if (!this.outer) {
-      const grown = 0.4 + 0.6 * p;
-      g.lineStyle(12, 0xbfe8ff, 0.78 * (1 - p))
-        .strokeEllipse(x, y, (outerInnerRx + (outerRx - outerInnerRx) * grown) * 2, (outerInnerRy + (outerRy - outerInnerRy) * grown) * 2);
-    }
-    g.lineStyle(4, 0xffffff, 0.9 * (1 - p)).strokeEllipse(x, y, outerRx * 2 * (1 + 0.1 * p), outerRy * 2 * (1 + 0.1 * p));
+      .setDisplaySize(rx * 2, ry * 2).setAlpha(1 - t).setVisible(true);
+    this.mark.lineStyle(6, 0xeaf6ff, 0.8 * (1 - t)).strokeEllipse(x, y, rx * 2 * (1 + 0.25 * t), ry * 2 * (1 + 0.25 * t));
   }
 
   /** 수레 돌진 예고: 몸에서 수레 앞까지의 길 */

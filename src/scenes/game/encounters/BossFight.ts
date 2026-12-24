@@ -1,12 +1,12 @@
 // 보스전의 공통 흐름 (docs/refactor-plan.md 8단계 ②): 경고 → 결계 열기·주인공 끌어들이기 → 등장 → 체력 막대 → 쓰러짐.
-// 1장 보스(습격 무리), 늪의 진흙 아가리, 정원지기가 같은 흐름을 쓴다. 각 사건은 warn()으로 부탁만 하고,
+// 1장 보스(습격 무리), 정원지기, 수련 어미, 결투가 같은 흐름을 쓴다. 각 사건은 warn()으로 부탁만 하고,
 // 무엇을 외칠지·결계를 어디에 열지·2페이즈에 무엇을 할지는 BossWarnOptions로 넘긴다.
 // 장면과 Phaser 없이 Node 테스트로 확인한다(tools/boss-fight.test.mjs). 적 하나는 기술을 한 번에 하나씩 쓴다는
 // 규칙은 적(Enemy) 안의 일이라 여기서 건드리지 않는다.
 import type { Arena } from '../../../combat/bossArena';
 import { bossTitle, type BossTitle } from '../../../combat/bossTitles.ts';
 import type { EnemyKey } from '../../../combat/monsterTypes';
-import type { MidBossId } from '../../../combat/swampMaw';
+import type { MidBossId } from '../../../combat/midBoss';
 import type { Point } from '../../../world/maps';
 
 /** 경고가 끝나면 나올 적 하나. boss가 있으면 체력 막대가 따로 뜨는 보스다. */

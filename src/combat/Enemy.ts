@@ -23,13 +23,13 @@ import { BOSS, bossWindupMs, retreatDone, type BossPhase } from './bossPattern';
 import { BossHazards } from './BossHazards';
 import { SWAMP_JET, SwampWaterJet } from './SwampWaterJet';
 import { SNOW_MOLE, burrowArrived, insidePop, wantsBurrow, type BurrowPhase } from './snowMole';
-import { mawPhase, midBossStats, type MidBossId } from './swampMaw';
+import { bossPhase, type MidBossId } from './midBoss';
 import { BramDuelFx } from './BramDuelFx';
 import { BossStrikeFx } from './BossStrikeFx';
 import type { BossBody, BossSkills, Foe, SkillGrip, SkillTurn, Swing } from './bosses/BossSkills';
 import { bossLook, createBossSkills, skilledBossId, type BossSkillBook, type SkilledBossId } from './bosses/registry';
 import type { EnemyShot } from './EnemyShot';
-import { FRESH_PRESSURE, activeFollowUp, bossLunge, bossMovesFor, bossStrikeHit, followUpDue, hasBossString, noteCloseness, notePressureHit, pickBossString, pressesOn, punishDue, spendPunish,
+import { FRESH_PRESSURE, bossLunge, bossMovesFor, bossStrikeHit, hasBossString, noteCloseness, notePressureHit, pickBossString, pressesOn, punishDue, spendPunish,
   type BossMoveSet, type BossStrike, type BossStrikeTheme, type PressureState, type StrikePose } from './bossMoves';
 import { footworkId, footworkSpeed, footworkStep, nextFootwork, SLIDE_TURNS, startFootwork, turnVector, type Footwork, type FootworkId } from './bossFootwork';
 import { MobStrikeFx } from './MobStrikeFx';
@@ -44,16 +44,15 @@ type State = 'wander' | 'chase' | 'footwork' | 'windup' | 'recover' | 'roar' | '
 
 /**
  * 보스·몬스터의 범위 기술이 터졌음을 알린다. hit: 주인공이 범위 안이었는지.
- * 부식(1장 보스): 웅덩이 틱, 장막. 진흙 아가리: 튀어 오르기. 정원지기(3장): 물방울 비, 물기둥,
+ * 부식(1장 보스): 웅덩이 틱, 장막. 정원지기(3장): 물방울 비, 가짜 물의 물기둥(pillar), 들킴(found: 맞히지 않는다),
  * 회복 시도(heal: 맞히지 않는다, 연출과 물풀 덩굴이), 비 장막(downpour: 맞히지 않는다, 비와 젖은 땅).
- * 브람(4장 오해의 결투): 어깨 밀치기(shove: 막을 수 없다, 옆으로 피한다).
- * 서리갈기 곰(4장): 내려찍기(slam: 막을 수 없다, hit는 주인공 기준), 수레를 먹음(feast: 맞히지 않는다, 회복),
- * 포효(bear-roar: 맞히지 않는다, 서리 늑대를 부른다).
+ * 브람(4장 오해의 결투): 눕혀 베기(sweep: 막을 수 없다, 회피로 지나거나 물러선다).
+ * 서리갈기 곰(4장): 내려찍기(slam: 막을 수 없다, hit는 주인공 기준), 수레를 먹음(feast: 맞히지 않는다, 회복).
  * 떠돌이 추(3장): 공중 중력 낙하(weight-slam: 바닥 범위 공격이라 회피로 빠지며 중력장이 남는다).
  * 서리 박쥐(7장): 급강하(bat-dive: 바닥 범위 공격).
  */
-export type HazardKind = 'pool' | 'veil' | 'emerge' | 'pop' | 'rain' | 'pillar' | 'heal' | 'downpour' | 'shove' | 'slam' | 'feast' | 'bear-roar' | 'weight-slam' | 'bat-dive'
-  | 'buds' | 'whirl' | 'rebloom';
+export type HazardKind = 'pool' | 'veil' | 'pop' | 'rain' | 'pillar' | 'heal' | 'downpour' | 'sweep' | 'slam' | 'feast' | 'weight-slam' | 'bat-dive'
+  | 'found' | 'buds' | 'vine' | 'petals' | 'harvest';
 export type HazardHandler = (enemy: Enemy, kind: HazardKind, hit: boolean, dirX: number, dirY: number) => void;
 
 /** 적 공격이 닿기 직전 예고 안광을 띄울 위치, 안광 종류(parry/charge/dodge), 실제 타격까지 남은 예고 시간(ms) */
@@ -188,6 +187,8 @@ export class Enemy {
   private nextGhostAt = 0;
   /** 중간 보스 (combat/swampMaw.ts): 1장 보스의 돌진·포효 대신 제 기술을 쓴다. 보스 체력 막대와 결계는 씬이 맡는다. */
   readonly midBoss?: MidBossId;
+  /** 제 기술이 있는 적이면 그 기술 객체의 이름 (combat/bosses/registry.ts) */
+  private readonly skilled?: SkilledBossId;
   /** 보스의 제 기술 (combat/bosses/). 기술을 쓰는 동안 상태는 'skill'이다. */
   private readonly skills?: BossSkills;
   /** 눈더미 두더지의 파고들기 (combat/snowMole.ts). 상태는 'dive'다(파고든 동안 다른 기술·경직을 받지 않는다). */
@@ -222,11 +223,10 @@ export class Enemy {
   private readonly strikeFx?: BossStrikeFx;
   /** 지난 기술 뒤로 친 연계 수 (기술 사이에는 연계를 하나 이상 친다) */
   private stringsSinceSkill = 0;
-  /** 연계 마지막 타 직후 주인공이 가까우면 이어 치는 조건부 후속타 상태 */
-  private followUpPending = false;
-  private followUpReadyAt = 0;
   /** 도약 착지·연쇄 돌진 급제동 등 씬에 전달할 묵직한 타격 연출 신호 */
   private bossImpactCue?: 'leap-land' | 'skid';
+  /** 보스 궤적·충격파의 색 (없으면 제 색이 없는 적) */
+  readonly strikeTheme: BossStrikeTheme | undefined;
   /** 중간 보스 2페이즈(체력 절반 이하) 첫 진입 연출 신호 */
   private phaseTwoSignaled = false;
   private phaseTwoCue = false;
@@ -235,30 +235,30 @@ export class Enemy {
     this.scene = scene;
     this.boss = boss;
     this.midBoss = midBoss;
-    const skilled = skilledBossId(boss, midBoss);
+    this.kind = monsterKind(key);
+    const skilled = skilledBossId(boss, midBoss, this.kind);
+    this.skilled = skilled;
     const look = bossLook(skilled);
     if (look.hazards) this.hazards = new BossHazards(scene, look.hazards);
-    this.kind = monsterKind(key);
-    // 보스 연계(bossMoves.ts): 중간 보스는 id로, 1장 보스는 몬스터 종류로 찾는다.
-    this.moves = bossMovesFor(midBoss, boss ? this.kind : undefined);
-    if (this.moves) this.strikeFx = new BossStrikeFx(scene, this.moves.theme);
-    if (this.moves?.theme === 'steel') this.steelFx = new BramDuelFx(scene);
+    // 연계(bossMoves.ts): 중간 보스는 id로, 1장 보스와 정예는 몬스터 종류로 찾는다.
+    this.moves = bossMovesFor(midBoss, skilled && this.kind);
+    this.strikeTheme = this.moves?.theme ?? look.strikes;
+    if (this.strikeTheme) this.strikeFx = new BossStrikeFx(scene, this.strikeTheme);
+    if (this.strikeTheme === 'steel') this.steelFx = new BramDuelFx(scene);
     const mobTheme = !boss && !midBoss ? mobStrikeTheme(this.kind) : undefined;
     if (mobTheme) this.mobFx = new MobStrikeFx(scene, mobTheme);
     if (this.kind === 'spring-snail') this.lastTrailPos = { x, y };
     if (this.kind === 'stone-sentry') this.patrolHome = { x, y };
     if (this.kind === 'river-fish-hunter') this.waterline = { x, y };
-    if (this.kind === 'swamp-lurker') this.waterJet = new SwampWaterJet(scene, look.grown);
+    if (this.kind === 'swamp-lurker') this.waterJet = new SwampWaterJet(scene);
     this.level = level;
-    const scaled = scaleMonster<MonsterStats>(MONSTERS[this.kind ?? 'slime'], level);
-    this.stats = midBoss ? midBossStats(scaled, midBoss) : scaled;
+    this.stats = scaleMonster<MonsterStats>(MONSTERS[this.kind ?? 'slime'], level);
     const staggerMax = staggerMaxOf(this.kind, boss);
     if (staggerMax !== undefined) this.stagger = createStagger(staggerMax);
     this.color = key === 'slime-blue' ? 0x5aa8e6 : this.stats.color;
     this.character = new Character(scene, x, y, {
       key,
       monster: this.kind,
-      monsterArt: look.art,
       shadowWidth: this.kind === 'mist-phantom' || this.kind === 'river-fish-hunter' ? 0 : this.kind === 'fog-crow' ? 54 : 100,
       maxHp: this.stats.hp,
       // 하겔(4장 메인 3)은 쓰러뜨릴 수 없는 시험이라 체력 막대를 띄우지 않는다(버티기 진행 막대만 보인다).
@@ -271,9 +271,6 @@ export class Enemy {
     this.syncStaggerBar();
     this.pressureHp = this.character.hp;
     this.staggerMark = scene.add.graphics().setVisible(false);
-    if (look.grown && this.character.sprite instanceof MonsterSprite) {
-      this.character.sprite.grow(this.stats.height / MONSTERS[this.kind ?? 'slime'].height);
-    }
     if (skilled) this.skills = createBossSkills(skilled, scene, this.bossBody());
     // 동쪽 개울가의 푸른 슬라임은 초록 슬라임 시트에 푸른 물빛을 입혀 구분한다.
     if (this.character.sprite instanceof MonsterSprite && key === 'slime-blue') {
@@ -352,12 +349,12 @@ export class Enemy {
         && area.hasClearPath(c.x, c.y, opponent.x, opponent.y)
       : this.boss || !!this.midBoss || (Math.abs(dx) < ENEMY.aggroX && Math.abs(dy) < ENEMY.aggroY));
     if (this.midBoss) {
-      const nextPhase = mawPhase(c.hp, c.maxHp);
+      const nextPhase = bossPhase(c.hp, c.maxHp);
       if (nextPhase === 2 && this.phase === 1 && !this.phaseTwoSignaled) {
         this.phaseTwoSignaled = true;
         this.phaseTwoCue = true;
       }
-      // 한 번 2페이즈에 들어가면 체력을 되찾아도(수련 어미의 거듭 피어나기, 곰의 수레 먹기) 끝까지 2페이즈다.
+      // 한 번 2페이즈에 들어가면 체력을 되찾아도(수련 어미의 거두기) 끝까지 2페이즈다.
       if (nextPhase > this.phase) this.phase = nextPhase;
     }
     if (this.moves) this.trackPressure(time, opponent.alive ? Math.hypot(dx, dy) : Infinity);
@@ -372,11 +369,9 @@ export class Enemy {
     }
     if (this.waterJet && c.sprite instanceof MonsterSprite) {
       if (playerNear && c.sprite.swampConcealed) c.sprite.setMovement(dx, dy);
-      const sinking = this.state === 'footwork' && this.footwork?.move === 'sink';
-      const transitioning = c.sprite.setSwampBurrowed((this.state === 'wander' && !playerNear) || sinking);
+      const transitioning = c.sprite.setSwampBurrowed(this.state === 'wander' && !playerNear);
       c.setConcealed(c.sprite.swampConcealed);
-      // 숨은 상태는 가라앉아 있는 내내 이어지므로, 거리 재기로 가라앉은 동안에는 멈추지 않고 진흙 속을 옮겨 간다.
-      if (transitioning && !sinking) {
+      if (transitioning) {
         c.setMotion(false);
         return;
       }
@@ -506,7 +501,6 @@ export class Enemy {
           this.chainLeft = total - 1;
           this.comboParries = 0;
           this.beginWindup(time, dx, dy);
-          this.skills?.attackBegun?.();
           if (this.jet && c.sprite instanceof MonsterSprite) {
             const mouth = c.sprite.swampMouthOffset();
             this.jet.prepare(area, c, { x: c.x + mouth.x, y: c.y + mouth.y }, this.aim.x, this.aim.y, Math.hypot(dx, dy));
@@ -555,8 +549,8 @@ export class Enemy {
 
       case 'recover':
         c.setMotion(false);
-        // 빈틈에 붙어서 계속 두들기면 숨 고르기를 끊고 몸 둘레를 휩쓴다 (기절·패링 경직·조건부 후속타 대기 중에는 하지 않는다).
-        if (this.moves && !this.chainPending && !this.followUpPending && opponent.alive && time >= this.parryStunUntil && !this.staggerStunned
+        // 빈틈에 붙어서 계속 두들기면 숨 고르기를 끊고 몸 둘레를 휩쓴다 (기절·패링 경직 중에는 하지 않는다).
+        if (this.moves && !this.chainPending && opponent.alive && time >= this.parryStunUntil && !this.staggerStunned
           && this.tryPunish(time, dx, dy)) break;
         if (time < this.timer) break;
         if (c.sprite instanceof MonsterSprite) c.sprite.endSpecial();
@@ -564,20 +558,8 @@ export class Enemy {
           // 연속 공격의 다음 타: 쉬는 동안 움직인 주인공 쪽을 다시 겨눈다.
           this.chainPending = false;
           this.beginWindup(time, dx, dy);
-        } else if (this.followUpPending && opponent.alive && this.moves) {
-          this.followUpPending = false;
-          const fu = activeFollowUp(this.moves, this.phase);
-          // 짧은 긴장 박자 뒤에도 주인공이 여전히 근처에 남아 있으면 조건부 마무리 휩쓸기, 빠졌으면 헛치지 않고 물러난다.
-          if (fu && Math.hypot(dx, dy) <= fu.radius * 1.18) {
-            this.followUpReadyAt = time + fu.cooldownMs;
-            this.beginBossString(time, [fu.strike], dx, dy);
-          } else {
-            this.bossString = undefined;
-            if (!this.beginFootwork(time)) this.state = 'chase';
-          }
         } else {
           this.chainPending = false;
-          this.followUpPending = false;
           this.bossString = undefined;
           // 보스는 곧장 다시 붙지 않고 거리를 잰 뒤 다음 공격을 고른다.
           if (!this.beginFootwork(time) || !opponent.alive) this.state = 'chase';
@@ -585,8 +567,7 @@ export class Enemy {
         break;
 
       case 'footwork':
-        // 진흙 속에 가라앉아 옮기는 동안에는 치지 않는다 (떠오른 뒤에 쫓으며 고른다).
-        if (this.moves && opponent.alive && this.footwork?.move !== 'sink'
+        if (this.moves && opponent.alive
           && (this.tryPunish(time, dx, dy) || this.tryPressOn(time, dx, dy, area))) break;
         this.updateFootwork(time, dt, opponent, area);
         break;
@@ -640,6 +621,10 @@ export class Enemy {
     pass?: 'straight',
   ): ParryBreakResult {
     const c = this.character;
+    if (this.state === 'skill' && this.skills?.parried?.(time, perfect)) {
+      c.flash(0xffe880);
+      return { outcome: 'chainBreak', step: 1, total: 1 };
+    }
     if (this.state === 'dead' || this.state === 'roar' || this.state === 'retreat' || this.state === 'dive' || (this.skillGrip && !this.skillGrip.parryable)) {
       return { outcome: 'normalBreak', step: 1, total: 1 };
     }
@@ -741,6 +726,7 @@ export class Enemy {
   /** 돌처럼 서 있던 석상을 깨운다 (이야기가 부른 석상, 유적 석판을 뜨는 동안) */
   wake(time: number): void {
     if (this.dormant) this.wakeAt ??= time + MOSS_STATUE.wakeMs;
+    else if (this.state === 'wander') this.state = 'chase';
   }
 
   /** 이끼 낀 석상 병사가 아직 돌처럼 서 있거나 몸을 떨며 깨어나는 중이면 true (그동안 움직이지 않는다) */
@@ -934,7 +920,6 @@ export class Enemy {
     this.cancelStrike();
     this.chainLeft = 0;
     this.chainPending = false;
-    this.followUpPending = false;
     this.bossString = undefined;
   }
 
@@ -1107,7 +1092,7 @@ export class Enemy {
 
   /** 이 보스의 기술 객체 (그 보스가 아니면 없음). 싸움과 그림이 보스만의 값을 읽는다. */
   skillsOf<K extends SkilledBossId>(id: K): BossSkillBook[K] | undefined {
-    return skilledBossId(this.boss, this.midBoss) === id ? this.skills as unknown as BossSkillBook[K] : undefined;
+    return this.skilled === id ? this.skills as unknown as BossSkillBook[K] : undefined;
   }
 
   /** 중간 보스가 처음 나타났을 때: 곧바로 기술을 쓰지 않게 쉰다. home은 물러날 자리 */
@@ -1131,6 +1116,7 @@ export class Enemy {
       get facing() { return enemy.facing; },
       get swing() { return enemy.swing; },
       get strike() { return enemy.state === 'windup' ? enemy.currentStrike : undefined; },
+      get stunned() { return enemy.staggerStunned; },
       get owesString() { return !!enemy.moves && enemy.stringsSinceSkill < 1; },
       dropAttack: () => {
         this.cancelStrike();
@@ -1167,6 +1153,11 @@ export class Enemy {
         this.pressureHp = character.hp;
       },
     };
+  }
+
+  /** 뿌리를 내려 걷지도 밀리지도 않는 보스인지 (수련 어미) */
+  get rooted(): boolean {
+    return !!this.skills?.rooted;
   }
 
   /** 이번 프레임에 기술이 보는 세상 */
@@ -1250,15 +1241,14 @@ export class Enemy {
     return isCharger(this.kind) || (this.kind === 'channel-keeper' && this.keeperRoll) || this.skills?.chargeDistance !== undefined;
   }
 
-  /** 이번 공격이 물대포인지 (진흙 아가리는 번갈아 진흙 파도를 쏜다) */
+  /** 물대포를 쏘는 적이면 그 물줄기 */
   private get jet(): SwampWaterJet | undefined {
-    return this.bossString || this.skills?.shoots ? undefined : this.waterJet;
+    return this.waterJet;
   }
 
-  /** 물방울·물대포·3갈래 진흙 파도를 쏘는 공격인지 */
+  /** 물방울이나 물대포를 쏘는 공격인지 */
   private get shooting(): boolean {
-    return isWaterShooter(this.kind) || (this.kind === 'channel-keeper' && !this.keeperRoll)
-      || (!this.bossString && !!this.skills?.shoots);
+    return isWaterShooter(this.kind) || (this.kind === 'channel-keeper' && !this.keeperRoll);
   }
 
   /** 돌진을 시작하는 거리 */
@@ -1638,7 +1628,7 @@ export class Enemy {
       c.flash(0xffffff);
     }
 
-    // 3) 근접 적 전진·백스텝 스텝: 양수는 전진(몸 겹침 직전 정지), 음수는 뒤로 빠지며 전방 견제.
+    // 3) 근접 적의 전진 스텝 (몸이 겹치기 직전에 멈춘다)
     const meleeLunge = !this.houndBreath && !this.jet && !this.charging && !this.shooting;
     if (meleeLunge && elapsed >= windupMs) {
       if (this.lungeProgress === 0) {
@@ -1649,8 +1639,7 @@ export class Enemy {
       const eased = this.currentStrike?.pose === 'leap' ? raw : raw * raw;
       if (eased > this.lungeProgress) {
         const stepDist = (eased - this.lungeProgress) * this.lungeDist;
-        // 뒤로 빠지는 백스텝(stepDist < 0)은 상대 몸 간격으로 막지 않는다.
-        const keep = stepDist > 0 && opponent.alive ? spacingStepScale(c, this.aim.x * stepDist, this.aim.y * stepDist, [opponent]) : 1;
+        const keep = opponent.alive ? spacingStepScale(c, this.aim.x * stepDist, this.aim.y * stepDist, [opponent]) : 1;
         area.move(c.x, c.y, this.aim.x * stepDist * keep, this.aim.y * stepDist * keep, this.scratch);
         c.placeAt(this.scratch.x, this.scratch.y);
         this.lungeProgress = eased;
@@ -1850,14 +1839,8 @@ export class Enemy {
         // 부식의 집행자 연쇄 돌진이 다음 타로 꺾일 때 급제동 먼지·불꽃 신호
         if (wasBossCharge) this.bossImpactCue = 'skid';
       }
-      const nextFollowUp = this.moves ? activeFollowUp(this.moves, this.phase) : undefined;
-      const wantsFollowUp = !chained && !this.deferredParry && opponent.alive && !!nextFollowUp
-        && !!finishedString && hasBossString(this.moves!, finishedString)
-        && followUpDue(this.moves!, Math.hypot(opponent.x - c.x, opponent.y - c.y), time, this.followUpReadyAt, this.phase);
       this.chainPending = chained;
-      this.followUpPending = wantsFollowUp;
       this.timer = this.attackStartedAt + endAt + (chained ? (this.boss ? BOSS.chainGapMs : ENEMY_COMBO.gapMs)
-        : wantsFollowUp ? nextFollowUp!.gapMs
         : this.moves && finishedString ? this.moves.recoverMs : recoverMs);
       this.attackStartedAt = undefined;
       this.waterJet?.clear();
@@ -1970,10 +1953,6 @@ export class Enemy {
 
   private fireProjectile(time: number): void {
     this.clearProjectile();
-    if (this.skills?.shoot) {
-      this.projectiles.push(...this.skills.shoot(time));
-      return;
-    }
     // 수로지기의 물대포: 크고 빠른 물줄기 (막기·패링으로 되돌려 보낼 수 있다)
     if (this.kind === 'channel-keeper' && registerKeeperShot(this.scene)) {
       const x = this.character.x + this.aim.x * 60, y = this.character.y + this.aim.y * 40;
@@ -2244,12 +2223,7 @@ export class Enemy {
 
   /** 휘두르기 연출이 고르는 자세 (씬의 onEnemySwing) */
   get strikePose(): StrikePose | undefined {
-    return this.state === 'windup' ? this.currentStrike?.pose : undefined;
-  }
-
-  /** 보스 궤적·충격파 테마 색감 (씬의 onEnemySwing / onBossImpactCue) */
-  get strikeTheme(): BossStrikeTheme | undefined {
-    return this.moves?.theme;
+    return this.state === 'windup' ? this.currentStrike?.pose : this.state === 'skill' ? this.skills?.strikePose : undefined;
   }
 
   /** 도약 착지·연쇄 돌진 급제동 연출 신호를 한 번 꺼낸다 */
@@ -2309,26 +2283,27 @@ export class Enemy {
 
   /** 빈틈에 맞은 것과 몸 곁에 붙은 것을 센다. 공격·포효 중이나 기절 중에는 세지 않는다. */
   private trackPressure(time: number, distance: number): void {
-    const m = this.moves!;
     const hp = this.character.hp;
     const busy = this.state === 'windup' || this.state === 'skill' || this.state === 'roar' || this.state === 'retreat'
-      || this.chainPending || this.followUpPending;
+      || this.chainPending;
     const stunned = this.staggerStunned || time < this.parryStunUntil;
     if (busy) this.openSince = undefined;
     else this.openSince ??= time;
-    if (hp < this.pressureHp && !busy && !stunned) this.pressure = notePressureHit(this.pressure, time, m.punish);
+    const { punish } = this.moves!;
+    if (!punish) return;
+    if (hp < this.pressureHp && !busy && !stunned) this.pressure = notePressureHit(this.pressure, time, punish);
     this.pressureHp = hp;
-    this.pressure = busy || stunned ? { ...this.pressure, closeSince: undefined } : noteCloseness(this.pressure, time, distance, m.punish);
+    this.pressure = busy || stunned ? { ...this.pressure, closeSince: undefined } : noteCloseness(this.pressure, time, distance, punish);
   }
 
   /** 쳐낼 차례면 몸 둘레 휩쓸기를 시작하고 true */
   private tryPunish(time: number, dx: number, dy: number): boolean {
-    const m = this.moves;
-    if (!m) return false;
+    const punish = this.moves?.punish;
+    if (!punish) return false;
     const open = this.openSince === undefined ? 0 : time - this.openSince;
-    if (!punishDue(this.pressure, time, open, m.punish)) return false;
-    this.pressure = spendPunish(time, m.punish);
-    this.beginBossString(time, [m.punish.strike], dx, dy);
+    if (!punishDue(this.pressure, time, open, punish)) return false;
+    this.pressure = spendPunish(time, punish);
+    this.beginBossString(time, [punish.strike], dx, dy);
     return true;
   }
 
@@ -2338,7 +2313,7 @@ export class Enemy {
     if (!m || this.openSince === undefined) return false;
     const c = this.character, distance = Math.hypot(dx, dy);
     // 제 기술 차례면 쫓기로 넘겨 기술을 고르게 한다 (기술은 쫓는 동안에 고른다).
-    if (this.skills?.due(time) && time - this.openSince >= m.pressOnMs) {
+    if (this.skills?.due(time) && time - this.openSince >= (m.pressOnMs ?? Infinity)) {
       this.footwork = undefined;
       this.state = 'chase';
       return true;
@@ -2354,8 +2329,7 @@ export class Enemy {
    * 연계 타의 몸 움직임 (그림이 몇 장뿐이라 몸 전체로 무게를 싣는다).
    * - around(휩쓸기): 웅크려 떨며 모았다가 몸을 크게 부풀리며 돈다.
    * - leap(도약 덮치기): 낮게 웅크려 장전 → 포물선 공중 도약(그림자는 바닥 유지) → 착지 압착 반동.
-   * - backstep(백스텝 견제): 앞쪽으로 살짝 숙였다가 뒤로 젖혀지며 미끄러져 빠진다.
-   * - front(전진 할퀴기·채찍·들이받기): 뒤로 젖히며 장전 → 낮고 길게 늘어나며 앞으로 쏠린다.
+   * - front(전진 할퀴기·베기·들이받기): 뒤로 젖히며 장전 → 낮고 길게 늘어나며 앞으로 쏠린다.
    */
   private bossBodyMotion(sprite: MonsterSprite, strike: BossStrike, elapsed: number, windupMs: number, strikeMs: number,
     returnMs: number, cock: number): void {
@@ -2390,19 +2364,6 @@ export class Enemy {
         const p = Math.min(1, (elapsed - strikeAt) / Math.max(1, returnMs));
         const ease = 1 - (1 - p) ** 2;
         sprite.setPosition(ax * 14 * (1 - ease), 6 * (1 - ease)).setScale(1.22 - 0.22 * ease, 0.78 + 0.22 * ease);
-      }
-      return;
-    }
-    if (strike.pose === 'backstep') {
-      if (elapsed < windupMs) {
-        const p = 1 - (1 - elapsed / windupMs) ** 2;
-        sprite.setPosition(ax * (8 * p), 4 * p).setScale(1 + 0.06 * p, 1 - 0.06 * p);
-      } else if (elapsed < strikeAt) {
-        const p = ((elapsed - windupMs) / Math.max(1, strikeMs)) ** 0.7;
-        sprite.setPosition(-ax * 22 * p, -ay * 10 * p - 6 * Math.sin(p * Math.PI)).setScale(1.1 * p + (1 - p), 0.94 * p + (1 - p));
-      } else {
-        const p = 1 - (1 - Math.min(1, (elapsed - strikeAt) / Math.max(1, returnMs))) ** 2;
-        sprite.setPosition(-ax * 22 * (1 - p), -ay * 10 * (1 - p)).setScale(1.1 - 0.1 * p, 0.94 + 0.06 * p);
       }
       return;
     }
@@ -2462,17 +2423,9 @@ export class Enemy {
       }
       return;
     }
-    const waterRush = strike.pose === 'rush' && this.moves?.rushEnd === 'whip';
-    if (strike.pose === 'rush' && after < this.strikeMs * (waterRush ? 0.70 : 1)) {
+    if (strike.pose === 'rush' && after < this.strikeMs) {
       fx.rush(c.x, c.y, height, this.aim, after / this.strikeMs);
       this.spawnGhost(time);
-      return;
-    }
-    if (strike.pose === 'backstep') {
-      if (after < this.strikeMs) this.spawnGhost(time);
-      const side = this.comboIndex % 2 === 0 ? 1 : -1;
-      // 백스텝은 빠지기 시작한 자리(lungeStart)의 전방을 긋는다.
-      fx.whip(this.lungeStartX, this.lungeStartY, height, this.aim, after / span, this.strikeMs / span, side, strike.reach + 50);
       return;
     }
     const from = strike.pose === 'rush' ? this.strikeMs * 0.7 : 0;
@@ -2481,18 +2434,10 @@ export class Enemy {
       this.steelFx?.slash(c.x, c.y, height, this.aim, (after - from) / (span - from), side, strike.reach + 65);
       return;
     }
-    if (strike.pose === 'bite') {
-      fx.bite(c.x, c.y, height, this.aim, after / span, this.strikeMs / span);
-      return;
-    }
-    if (strike.pose === 'whip' || waterRush) {
-      fx.whip(c.x, c.y, height, this.aim, (after - from) / (span - from), (this.strikeMs - from) / (span - from), side, strike.reach + 55);
-      return;
-    }
     fx.claw(c.x, c.y, height, this.aim, (after - from) / (span - from), side, strike.reach + 70, (this.strikeMs - from) / (span - from));
   }
 
-  /** 이 적의 거리 재기 방식 (다섯 보스만) */
+  /** 이 적의 거리 재기 방식 (부식의 집행자와 루안만) */
   private get footworkKind(): FootworkId | undefined {
     return footworkId(this.kind, this.boss, this.midBoss);
   }
@@ -2519,8 +2464,8 @@ export class Enemy {
     const move = footworkStep(fw, c, opponent, step);
     const blocked = step > 0 && !this.slideMove(move.x, move.y, step, area);
     const dx = opponent.x - c.x, dy = opponent.y - c.y;
-    // 진흙 속으로 가라앉아 옮길 때는 걷는 그림을 쓰지 않는다. 몸은 늘 주인공을 본다.
-    c.setMotion(step > 0 && !blocked && fw.move !== 'sink', dx);
+    // 몸은 늘 주인공을 본다.
+    c.setMotion(step > 0 && !blocked, dx);
     if (c.sprite instanceof MonsterSprite) c.sprite.setMovement(dx, dy);
     const after = nextFootwork(fw, { now: time, distance: Math.hypot(dx, dy), blocked });
     this.footwork = after ?? undefined;
@@ -2554,7 +2499,7 @@ export class Enemy {
     const dx = x - c.x;
     const dy = y - c.y;
     const distance = Math.hypot(dx, dy);
-    if (distance < 6) {
+    if (this.rooted || distance < 6) {
       c.setMotion(false);
       return false;
     }

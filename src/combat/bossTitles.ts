@@ -2,7 +2,7 @@
 // 보스마다 등장 때와 쓰러뜨렸을 때 띄울 칭호를 정한다. 카드가 어떻게 나타나고 사라지는지도
 // 여기서 시간으로만 정하고, 그리는 일은 ui/BossHud.ts가 한다. Phaser 없이 tools/boss-titles.test.mjs로 확인한다.
 // 칭호에는 이오르하·균열·공허·태초 같은 말을 쓰지 않는다(docs/story.md의 정체 공개 순서).
-import type { MidBossId } from './swampMaw.ts';
+import type { MidBossId } from './midBoss.ts';
 
 export const BOSS_RANK_LABELS = { low: '하급', mid: '중급', high: '상급', supreme: '최상급', commander: '사령관' } as const;
 export type BossRank = keyof typeof BOSS_RANK_LABELS;
@@ -22,10 +22,6 @@ export const BOSS_TITLES: Readonly<Record<BossTitleId, BossTitle>> = {
   'corrosion-executioner': {
     epithet: '등불을 끄러 온 습격의 선두', rank: 'mid', distinction: 'elite',
   },
-  // 2장: 마르타 가문의 종 추(혀)를 삼키고 늪 바닥에 숨은 큰 물 마물.
-  'swamp-maw': {
-    epithet: '종의 혀를 삼킨 늪', rank: 'low', distinction: 'elite',
-  },
   // 3장: 아무것도 시들지 않게 마을을 물과 덩굴로 붙잡아 둔 중급 네임드.
   'undying-gardener': {
     epithet: '연못골을 잠재운 물', rank: 'mid', distinction: 'named',
@@ -38,10 +34,6 @@ export const BOSS_TITLES: Readonly<Record<BossTitleId, BossTitle>> = {
   'bram-duel': { epithet: '행렬을 지키는 늙은 칼' },
   // 6장: 제자와의 친선 대련. 브람처럼 바닥에서 끝나므로 등장 카드만 쓴다.
   'ruan-duel': { epithet: '제자를 기다린 첫 스승' },
-  // 4장: 행렬의 양식 수레를 노리는 굶주린 곰.
-  'frost-mane': {
-    epithet: '눈길의 양식을 노리는 굶주림', distinction: 'elite',
-  },
 };
 
 /** 쓰러뜨리지 않는 버티기 싸움의 칭호. 경고 띠에는 할 일을 그대로 두고, 싸움이 시작될 때 이름 카드로만 띄운다.

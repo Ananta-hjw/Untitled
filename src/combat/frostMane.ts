@@ -1,11 +1,11 @@
-// 4장 메인 1 「행렬의 뒤」 단계 6의 중간 보스 서리갈기 곰 (docs/story-chapter4.md "서리갈기 곰").
-// 피난 행렬의 식량 수레 냄새를 맡고 고갯길을 막은 큰 짐승. 기술은 한 번에 하나씩:
-//   내려찍기(slam) · 수레 돌진(cart) · 포효(roar, 체력이 절반 아래로 처음 떨어질 때 한 번)
-// 기술 사이에는 앞발로 할퀸다(보통 공격). 브람의 호통에 걸리면 그동안은 브람을 노린다(장면이 정한다).
-// 이 모듈은 Phaser를 쓰지 않는다(tools/frost-mane.test.mjs). 기술을 실제로 움직이는 것은 적(Enemy)의 bear 상태,
-// 싸움의 흐름(경고, 늑대 부르기, 수레를 먹은 회복)은 scenes/game/encounters/FrostMane.ts.
+// 4장 메인 1 「행렬의 뒤」 단계 6의 정예 서리갈기 곰 (docs/story-chapter4.md "서리갈기 곰").
+// 피난 행렬의 식량 수레 냄새를 맡고 고갯길을 막은 큰 짐승. 보스가 아니라 브람과 나란히 상대하는 짧은 싸움이다.
+// 묻는 것은 하나다: 수레로 달려드는 앞을 막아설 수 있는가. 기술은 한 번에 하나씩:
+//   내려찍기(slam) · 수레 돌진(cart). 기술 사이에는 앞발로 할퀸다(combat/bossMoves.ts FROST_MANE_MOVES).
+// 이 모듈은 Phaser를 쓰지 않는다(tools/frost-mane.test.mjs). 기술을 움직이는 것은 combat/bosses/FrostManeSkills.ts,
+// 싸움의 흐름(나타나기, 수레를 먹은 회복)은 scenes/game/encounters/FrostMane.ts.
 
-export type BearSkill = 'slam' | 'cart' | 'roar';
+export type BearSkill = 'slam' | 'cart';
 
 interface Point { x: number; y: number }
 
@@ -30,14 +30,7 @@ export const FROST_MANE = {
     forward: 150,
     rx: 175,
     ry: 95,
-    /** 2중 서리 도넛 파동: 안쪽 원이 터진 뒤 outerDelayMs 후 바깥 도넛 고리가 터진다 (안쪽은 안전 지대!) */
-    outerDelayMs: 460,
-    outerInnerRx: 155,
-    outerInnerRy: 84,
-    outerRx: 285,
-    outerRy: 155,
     damageScale: 1.6,
-    outerDamageScale: 1.15,
     slowScale: 0.7,
     slowMs: 1600,
   },
@@ -55,21 +48,15 @@ export const FROST_MANE = {
     ry: 55,
     damageScale: 1.4,
     /** 막혀 멈춘 뒤 휘청이는 시간 */
-    blockedRecoverMs: 1100,
+    blockedRecoverMs: 1700,
     /** 수레를 먹는 시간과 채우는 체력(최대 체력의 비율) */
     eatMs: 1300,
-    healRatio: 0.04,
+    healRatio: 0.08,
     /** 나타나서 첫 수레 돌진까지, 그 뒤 다시 쓰기까지 */
-    firstMs: 5000,
-    cooldownMs: 11000,
+    firstMs: 2600,
+    cooldownMs: 6500,
     /** 수레가 이보다 가까우면 달리지 않는다 (이미 붙어 있다) */
     minDistance: 260,
-  },
-  /** 포효: 체력이 below 아래로 처음 떨어지면 한 번. 서리 늑대 wolves마리를 부른다(브람이 맡는다). */
-  roar: {
-    below: 0.5,
-    castMs: 1100,
-    wolves: 2,
   },
 } as const;
 
@@ -77,8 +64,6 @@ export interface BearChoice {
   now: number;
   /** 다음 기술을 쓸 수 있는 때 */
   readyAt: number;
-  hpRatio: number;
-  roared: boolean;
   /** 노리는 상대까지의 거리 */
   distance: number;
   /** 수레 돌진을 쓸 수 있는 때 */
@@ -87,10 +72,9 @@ export interface BearChoice {
   cartOpen: boolean;
 }
 
-/** 다음 기술: 쉴 차례면 없음. 포효(한 번) → 수레 돌진 → 가까우면 내려찍기. 아니면 다가가 할퀸다(없음). */
+/** 다음 기술: 쉴 차례면 없음. 수레 돌진 → 가까우면 내려찍기. 아니면 다가가 할퀸다(없음). */
 export function nextBearSkill(s: BearChoice): BearSkill | undefined {
   if (s.now < s.readyAt) return undefined;
-  if (!s.roared && s.hpRatio < FROST_MANE.roar.below) return 'roar';
   if (s.cartOpen && s.now >= s.cartReadyAt) return 'cart';
   if (s.distance <= FROST_MANE.slam.range) return 'slam';
   return undefined;
@@ -105,15 +89,6 @@ export function slamCenter(body: Point, aim: Point): Point {
 export function insideSlam(center: Point, x: number, y: number): boolean {
   const dx = (x - center.x) / FROST_MANE.slam.rx, dy = (y - center.y) / FROST_MANE.slam.ry;
   return dx * dx + dy * dy <= 1;
-}
-
-/** 2차 바깥 서리 도넛 고리 안인지 (안쪽 원으로 파고들면 안전하다!) */
-export function insideSlamOuterRing(center: Point, x: number, y: number): boolean {
-  const S = FROST_MANE.slam;
-  const ox = (x - center.x) / S.outerRx, oy = (y - center.y) / S.outerRy;
-  if (ox * ox + oy * oy > 1) return false;
-  const ix = (x - center.x) / S.outerInnerRx, iy = (y - center.y) / S.outerInnerRy;
-  return ix * ix + iy * iy >= 1;
 }
 
 /** 수레 돌진이 멈출 자리: 곰에서 수레로 가는 곧은 줄 위, 수레 가운데에서 stopShort 앞 */

@@ -87,7 +87,7 @@ export const CHAPTERS: readonly ChapterDef[] = [
     endsWith: 'rising-boat',
     recap: ctx => [
       row('돌아온 사람', '안개섬 고치 속의 여섯 사람'),
-      row('쓰러뜨린 적', '진흙 아가리'),
+      row('따돌린 것', '늪의 진흙 아가리'),
       row('버텨 낸 싸움', '안개를 잣는 자'),
       row('함께하는 사람', '조안'),
       ...(done(ctx.quests, 'kite-again') ? [row('나루의 하늘', '핀의 연이 다시 떴다')] : []),

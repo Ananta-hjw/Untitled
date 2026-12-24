@@ -178,6 +178,7 @@ import { FERRY_NIGHT } from '../world/stages/ferryVillage';
 import { LINEA_OUTING_STAGE } from '../world/stages/lineaOuting';
 import { FESTIVAL_SQUARE } from '../world/stages/festivalSquare';
 import { BLIZZARD_STAGE } from '../world/stages/blizzardPass';
+import { SWAMP_ESCAPE_STAGE } from '../world/stages/reedSwamp';
 import {
   SNARE_BIND_MS, SNARE_RADIUS, SNARE_REARM_MS, snareTraps, snaresSet,
 } from '../story/chapterThreeSides';
@@ -1157,7 +1158,7 @@ export class GameScene extends Phaser.Scene {
       if (snailTrail) this.mobGroundZones?.addSlick(snailTrail.x, snailTrail.y, time);
       const gravityDrop = enemy.takeGravityDrop();
       if (gravityDrop) this.mobGroundZones?.addGravity(gravityDrop.x, gravityDrop.y, time);
-      if (enemy.kind !== 'river-fish-hunter') this.applyKnockback(enemy.character, dt);
+      if (enemy.kind !== 'river-fish-hunter' && !enemy.rooted) this.applyKnockback(enemy.character, dt);
     }
     this.mobGroundZones?.update(time);
     this.hero.flash.updateSevers(time);
@@ -1366,7 +1367,7 @@ export class GameScene extends Phaser.Scene {
 
   private buildCharacters(): void {
     // 사냥터 몬스터는 그 맵의 권장 레벨 범위를 차례로 받는다. 해 질 무렵의 나방은 따로 정한 레벨.
-    // 퀘스트 12의 진흙 아가리와 싸우는 동안 늪에는 다른 마물이 나오지 않는다.
+    // 퀘스트 12의 진흙 아가리가 깨어 있는 동안 늪에는 다른 마물이 나오지 않는다.
     if (!this.encounters.quietMap()) {
       // 1장 「셋이서 만드는 등불」 동안 개울가의 마물은 레벨이 낮다.
       const levels = lanternAreaLevels(this.quests, this.mapId);
@@ -1609,8 +1610,7 @@ export class GameScene extends Phaser.Scene {
         const swing = this.hero.blade.trace;
         return !swing || swing.counter || !!swing.dash || swing.stage === PLAYER.combo.length - 1;
       },
-      reopenMap: () => {
-        const at = { x: this.player.x, y: this.player.y };
+      reopenMap: (at = { x: this.player.x, y: this.player.y }) => {
         this.travel({ to: this.mapId, arrive: at, zone: { left: 0, top: 0, right: 0, bottom: 0 }, label: '', labelAt: at });
       },
       startMistHoldout: (now, events) => this.startHoldout(now, events),
@@ -1656,6 +1656,7 @@ export class GameScene extends Phaser.Scene {
       playScript: (steps, finish) => this.cutscenes.script(steps, finish),
       now: () => this.now,
       blizzard: () => this.stages.get(BLIZZARD_STAGE),
+      swamp: () => this.stages.get(SWAMP_ESCAPE_STAGE),
       groundHit: hit => this.groundHit(hit),
       placeHero: at => { this.player.x = at.x; this.player.y = at.y; },
       sound: cue => {
@@ -2777,7 +2778,7 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  /** 지금 낼 수 있는 가장 빠른 걸음 (px/s): 둔화, 물웅덩이와 중력장, 막기, 실내, 공명 */
+  /** 지금 낼 수 있는 가장 빠른 걸음 (px/s): 둔화, 물웅덩이와 중력장, 막기, 실내, 전투 사건(메고 가는 짐), 공명 */
   private walkSpeedLimit(time: number, charging: boolean, indoors: boolean): number {
     const { x, y } = this.player;
     // 얕은 물웅덩이·떠돌이 추 중력장은 다른 둔화와 겹치지 않고 더 느린 쪽만 받는다.
@@ -2789,7 +2790,7 @@ export class GameScene extends Phaser.Scene {
     const guard = charging ? BLOCK.chargeMoveScale : this.guard.blocking ? BLOCK.moveScale : 1;
     return PLAYER_SPEED * Math.min(this.heroHurt.speedScale(time), puddle, gravity)
       * (gliding ? ABSORB.water.puddleSpeedBonus : 1)
-      * guard * (indoors ? LOCOMOTION.indoorSpeedScale : 1) * resonanceSpeed(this.resonating, this.resonance.power);
+      * guard * (indoors ? LOCOMOTION.indoorSpeedScale : 1) * this.encounters.walkScale() * resonanceSpeed(this.resonating, this.resonance.power);
   }
 
   private dismissHint(): void {
@@ -3352,7 +3353,7 @@ export class GameScene extends Phaser.Scene {
 
   /**
    * 이야기 소품: 퀘스트 11 창고 구석의 종(천을 덮었다가 모르간이 나타나면 걷힌다)과 밀랍 자루, 상자 위의 장부,
-   * 퀘스트 12 진흙 속 종의 추(진흙 아가리를 쓰러뜨린 뒤).
+   * 퀘스트 12 진흙 속 종의 추(찾아 메기 전까지).
    */
   private drawStoryProps(): void {
     for (const image of this.storyProps ?? []) image.destroy();
@@ -4250,7 +4251,7 @@ export class GameScene extends Phaser.Scene {
   private updateBoss(time: number, dt: number): void {
     this.syncBgm();
     this.drawArena(time);
-    // 늪 진흙 아가리·정원지기가 깨어날 때와 습격 보스가 주인공을 기다리는 거리(scenes/game/encounters/).
+    // 정원지기가 깨어날 때와 습격 보스가 주인공을 기다리는 거리(scenes/game/encounters/).
     this.encounters.update(time, dt);
     this.bossFight.update(time, dt);
     this.bossHud?.update(time);

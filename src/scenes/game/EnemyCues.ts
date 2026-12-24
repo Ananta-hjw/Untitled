@@ -17,7 +17,7 @@ export interface EnemyCuesHost {
 type PoseCue = (enemy: Enemy, now: number, feedback: CombatFeedback) => void;
 
 const DEFAULT_THEME_COLOR = 0xdff4ff;
-const THEME_COLORS: Partial<Record<BossStrikeTheme, number>> = { water: 0x8be2ff, mud: 0xb59c6b, corrosion: 0xc77dff };
+const THEME_COLORS: Partial<Record<BossStrikeTheme, number>> = { water: 0x8be2ff, corrosion: 0xc77dff };
 
 /** 키에 비례한 가슴 높이 */
 const chest = (enemy: Enemy, ratio: number): number => enemy.character.y - Math.round((enemy.stats.height || 96) * ratio);
@@ -33,14 +33,10 @@ const dustCue = (count: number, spread: number, heavy: boolean, shake?: [number,
 const POSE_CUES: Partial<Record<StrikePose, PoseCue>> = {
   sweep: dustCue(12, 140, true, [110, 0.004]),
   leap: dustCue(10, 120, true),
-  backstep: dustCue(6, 85, false),
   whip: (_enemy, _now, feedback) => feedback.audio.playEnemySwing(true),
   rush: (enemy, now, feedback) => {
     const c = enemy.character, aim = enemy.aimVector, theme = enemy.strikeTheme;
-    // 물줄기 돌진은 제 그림이 있어 빛줄기를 따로 그리지 않는다.
-    if (theme !== 'water') {
-      feedback.impacts.thrustCone(c.x + aim.x * 90, chest(enemy, 0.4), aim.x, aim.y * VERTICAL_SPEED_RATIO, (theme && THEME_COLORS[theme]) ?? DEFAULT_THEME_COLOR, now);
-    }
+    feedback.impacts.thrustCone(c.x + aim.x * 90, chest(enemy, 0.4), aim.x, aim.y * VERTICAL_SPEED_RATIO, (theme && THEME_COLORS[theme]) ?? DEFAULT_THEME_COLOR, now);
     dustCue(8, 110, true, [90, 0.0035])(enemy, now, feedback);
   },
 };

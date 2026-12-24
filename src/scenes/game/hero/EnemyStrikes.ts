@@ -163,8 +163,7 @@ export class EnemyStrikes {
     }
     // 이미 더 강한 둔화(나방 가루·진흙)가 걸려 있으면 그쪽을 남긴다.
     if (enemy.kind === 'ashen-hound' && hurt.corrode(now)) feedback.hud.showCallout('잿빛 반점이 번졌다 · 방어 약화 · 둔화');
-    const pose = enemy.strikePose;
-    if (enemy.strikeTheme === 'water' && (pose === 'whip' || pose === 'backstep' || pose === 'rush' || pose === 'sweep')) {
+    if (enemy.strikeTheme === 'water' && enemy.strikePose === 'whip') {
       waterWhip(player, dirX);
       feedback.audio.playWaterWhipImpact();
     }

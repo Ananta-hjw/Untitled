@@ -2,12 +2,12 @@
 // 사당 앞마당(정해 둔 결계 자리)에 들어서면 연못 기슭에서 솟아오른다. 이 사건이 맡는 것:
 // 깨어나기, 2페이즈와 회복 시도 때 기어 올라오는 물풀 덩굴이(다시 나오지 않고 정원지기와 함께 풀어진다),
 // 비 장막 동안 고이는 젖은 땅, 기술의 그림(연못골 연출의 GardenSkills), 쓰러질 때의 무너짐.
-// 기술 규칙은 combat/undyingGardener.ts와 적(Enemy)의 garden 상태, 주인공 피해·차지 패링은 장면의 onGardenHazard.
+// 기술 규칙은 combat/undyingGardener.ts와 bosses/UndyingGardenerSkills.ts, 주인공이 받는 피해는 hero/GroundHazards.ts.
 import { insideArena } from '../../../combat/bossArena.ts';
 import { GARDENER_LEVEL } from '../../../combat/monsterLevel.ts';
 import { GARDENER, creepersToSpawn } from '../../../combat/undyingGardener.ts';
 import { CREEPER_LEVEL, GARDEN_CREEPER_POINTS, gardenerActive } from '../../../story/chapterThree.ts';
-import { CHANNELS, CHANNEL_ORDER, GARDEN_ARENA, GARDENER_RISE, SHRINE_WELL, WILTED_FLOWER } from '../../../world/pondVillage.ts';
+import { CHANNELS, CHANNEL_ORDER, GARDEN_ARENA, GARDEN_POOLS, GARDENER_RISE, SHRINE_WELL, WILTED_FLOWER } from '../../../world/pondVillage.ts';
 import type { Enemy, HazardKind } from '../../../combat/Enemy';
 import type { Encounter, EncounterDefinition, EncounterHost } from './Encounter';
 
@@ -32,17 +32,21 @@ export class UndyingGardener implements Encounter<Enemy> {
     if (hero && !host.bossWarning() && !host.bossPresent() && host.heroAlive() && !host.cutscene() && !host.talking()
       && gardenerActive(host.quests(), host.mapId) && !host.midBossAlive() && insideArena(GARDEN_ARENA, hero.x, hero.y)) {
       // 정원지기의 결계는 연못 남쪽 앞마당에 정해 둔 자리다(위쪽 끝이 연못 기슭에 닿는다).
-      // 정원지기는 연못 기슭에서 솟아오르고, 회복 시도 때 그 자리로 물러난다.
+      // 정원지기는 연못 기슭에서 솟아오르고, 앞마당에 고인 물 사이를 옮겨 다닌다.
       host.warnBoss([{ key: 'undying-gardener', ...GARDENER_RISE, level: GARDENER_LEVEL, boss: true, midBoss: 'undying-gardener' }], GARDENER.name, {
         arena: GARDEN_ARENA,
         rise: true,
-        entrance: boss => `${boss.stats.name}가 연못 물을 끌어올리며 일어선다!`,
+        entrance: boss => `${boss.stats.name}가 연못 물을 끌어올리며 일어선다! 앞마당 여기저기에 물이 고인다`,
         phaseTwo: boss => {
           host.callout(`${boss.stats.name}의 몸이 출렁인다! 연못 기슭에서 물풀 덩굴이가 더 기어 올라온다`);
           this.spawnCreepers(GARDENER.phaseTwoCreepers);
           host.shake(300, 0.008);
         },
-        spawned: enemy => { this.gardener = enemy; },
+        spawned: enemy => {
+          this.gardener = enemy;
+          const skills = enemy.skillsOf('undying-gardener');
+          if (skills) skills.pools = GARDEN_POOLS;
+        },
       });
       host.callout('연못 물이 발치로 밀려온다… 묶인 사람들이 웃으며 "아프지 않아… 쉬어…"');
     }
@@ -59,8 +63,7 @@ export class UndyingGardener implements Encounter<Enemy> {
   }
 
   /**
-   * 회복 시도와 비 장막은 여기서 다 맡는다. 물방울 비와 물기둥은 그림만 그리고,
-   * 맞았는지·차지 패링으로 받아쳤는지는 장면이 본다(false).
+   * 회복 시도, 비 장막, 들킴은 여기서 다 맡는다. 물방울 비와 물기둥은 그림만 그리고, 맞은 뒤는 장면이 본다(false).
    */
   hazard(enemy: Enemy, kind: HazardKind, _hit: boolean, now: number): boolean {
     if (enemy.midBoss !== 'undying-gardener') return false;
@@ -77,16 +80,20 @@ export class UndyingGardener implements Encounter<Enemy> {
       return true;
     }
     if (kind === 'downpour') {
-      host.callout('굵은 비가 쏟아진다! 정원지기의 얼굴에서 꽃잎만 빛난다');
+      host.callout('굵은 비가 쏟아진다! 정원지기의 얼굴에서 흰 꽃잎만 빛난다');
       host.shake(260, 0.004);
       for (let i = 0; i < GARDENER.downpour.puddles; i++) this.addDownpourPuddle(now);
       this.downpourPuddleAt = now + GARDENER.downpour.puddleEveryMs;
       return true;
     }
     if (kind === 'rain' && cast?.drops) skills?.splash(cast.lastDrop ? [cast.lastDrop] : cast.drops, now);
-    if (kind === 'pillar' && cast?.center) {
-      skills?.pillar(cast.center, now);
+    if (kind === 'pillar' && cast?.ripples) {
+      skills?.spouts(cast.ripples.decoys, now);
       host.shake(260, 0.009);
+    }
+    if (kind === 'found') {
+      host.callout('찾았다! 솟자마자 들킨 정원지기가 비틀거린다');
+      return true;
     }
     return false;
   }

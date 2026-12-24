@@ -1,36 +1,75 @@
 import Phaser from 'phaser';
 import { BossEffectBursts } from '../BossEffectBursts';
-import { LOTUS_REBLOOM_ART, registerBossEffect } from '../bossEffectArt';
+import { LOTUS_ATTACK_ART, LOTUS_REBLOOM_ART, LOTUS_VINE_ART, registerBossEffect } from '../bossEffectArt';
+import { LOTUS, angleBetween, ringAt, type PetalRing } from '../lotusMother';
 import type { Vec } from './BossSkills';
+import type { LotusCast } from './LotusMotherSkills';
 
-export type LotusBloom = 'bud-bloom' | 'bud-absorb' | 'rebloom-open';
+export type LotusBloom = 'bud-absorb' | 'rebloom-open';
 
-/** 수련 어미의 꽃 그림: 가라앉으며 모이는 꽃잎과, 봉오리가 피고 거둬지는 순간 */
+/** 그림이 보는 수련 어미의 지금 */
+export interface LotusView {
+  body: Vec & { sprite: { setAlpha(alpha: number): unknown } };
+  cast?: Readonly<LotusCast>;
+  closed: boolean;
+  buds: readonly Vec[];
+  ripeness: number;
+  phase: 1 | 2;
+}
+
+const GROUND = -52;
+const RING_PETALS = 72;
+const VINES = [-0.27, 0, 0.27] as const;
+const { squash } = LOTUS;
+const out = (t: number): number => 1 - (1 - t) ** 3;
+
+/** 수련 어미의 그림: 오므린 꽃, 뿌리내린 물, 덩굴 부채꼴, 꽃잎 고리와 틈, 여무는 봉오리 */
 export class LotusPainter {
-  private readonly gather?: Phaser.GameObjects.Image;
-  private readonly blooms?: BossEffectBursts;
   private readonly height: number;
+  private readonly ground: Phaser.GameObjects.Graphics;
+  private readonly bud?: Phaser.GameObjects.Image;
+  private readonly blooms?: BossEffectBursts;
+  private readonly petals: Phaser.GameObjects.Image[] = [];
+  private readonly vines: Phaser.GameObjects.Image[] = [];
+  /** 꽃잎이 벌어진 정도 (0 오므림 ~ 1 벌어짐) */
+  private openness = 0;
+  private drawnAt = 0;
 
   constructor(scene: Phaser.Scene, height: number) {
     this.height = height;
-    if (!registerBossEffect(scene, LOTUS_REBLOOM_ART)) return;
-    this.gather = scene.add.image(0, 0, LOTUS_REBLOOM_ART, 'rebloom-gather')
-      .setOrigin(0.5, 0.88).setVisible(false).setName('rebloom-gather');
-    this.blooms = new BossEffectBursts(scene, LOTUS_REBLOOM_ART);
+    this.ground = scene.add.graphics().setDepth(GROUND).setName('lotus-ground');
+    if (registerBossEffect(scene, LOTUS_REBLOOM_ART)) {
+      this.bud = scene.add.image(0, 0, LOTUS_REBLOOM_ART, 'bud-closed').setOrigin(0.5, 0.9).setVisible(false).setName('lotus-closed');
+      this.blooms = new BossEffectBursts(scene, LOTUS_REBLOOM_ART);
+    }
+    if (registerBossEffect(scene, LOTUS_ATTACK_ART)) {
+      for (let i = 0; i < RING_PETALS; i++) {
+        this.petals.push(scene.add.image(0, 0, LOTUS_ATTACK_ART, 'petal').setVisible(false).setName('lotus-ring-petal'));
+      }
+    }
+    if (registerBossEffect(scene, LOTUS_VINE_ART)) {
+      for (const _ of VINES) this.vines.push(scene.add.image(0, 0, LOTUS_VINE_ART, 'whip-load').setVisible(false).setName('lotus-vine'));
+    }
   }
 
-  /** gathered는 꽃잎이 모인 정도 (0~1). 모으는 중이 아니면 undefined */
-  draw({ x, y }: Vec, gathered: number | undefined, time: number): void {
-    this.blooms?.update(time);
-    const { gather } = this;
-    if (!gather) return;
-    if (gathered === undefined) {
-      gather.setVisible(false);
-      return;
+  draw(view: LotusView, now: number): void {
+    const { body, cast, buds, ripeness } = view;
+    this.blooms?.update(now);
+    const g = this.ground.clear();
+    this.pool(body, now);
+    if (ripeness > 0.35) for (const at of buds) this.ripening(at, (ripeness - 0.35) / 0.65, now);
+    this.flower(view, now);
+    if (cast?.skill === 'harvest' && cast.step === 'cast') {
+      const t = (now - cast.at) / LOTUS.harvest.channelMs;
+      for (const at of buds) this.thread(at, body, t, now);
     }
-    const t = Phaser.Math.Clamp(gathered, 0, 1);
-    gather.setPosition(x, y).setDepth(y + 3).setScale(this.height * (0.9 - 0.25 * t) / gather.frame.width)
-      .setAlpha(0.35 + 0.6 * t).setVisible(true);
+    const slam = cast?.skill === 'vine' && cast.aim !== undefined ? cast : undefined;
+    if (slam) this.slam(body, slam, now);
+    else for (const vine of this.vines) vine.setVisible(false);
+    if (cast?.ring && cast.step === 'telegraph') this.gapLane(cast.ring, (now - cast.at) / LOTUS.ring.telegraphMs, now);
+    const spread = cast?.ring && cast.step === 'spread' ? now - cast.at : undefined;
+    this.ring(cast?.ring, spread, now);
+    g.setVisible(true);
   }
 
   /** 그림이 없으면 false (부른 쪽이 먼지로 대신한다) */
@@ -41,12 +80,146 @@ export class LotusPainter {
     return true;
   }
 
-  hideGather(): void {
-    this.gather?.setVisible(false);
-  }
-
   clear(): void {
     this.blooms?.clear();
-    this.hideGather();
+    this.ground.clear();
+    this.bud?.setVisible(false);
+    for (const image of [...this.petals, ...this.vines]) image.setVisible(false);
+  }
+
+  /** 뿌리를 내린 얕은 샘물 */
+  private pool({ x, y }: Vec, now: number): void {
+    const g = this.ground;
+    const w = this.height * 1.15;
+    g.fillStyle(0x3f7f86, 0.5).fillEllipse(x, y, w * 1.12, w * 0.5);
+    g.fillStyle(0x6fb4b4, 0.45).fillEllipse(x, y, w * 0.86, w * 0.36);
+    for (let i = 0; i < 2; i++) {
+      const t = (now / 2600 + i / 2) % 1;
+      g.lineStyle(2, 0xd9f3ee, 0.5 * (1 - t)).strokeEllipse(x, y, w * (0.5 + 0.62 * t), w * (0.2 + 0.3 * t));
+    }
+  }
+
+  /** 오므린 꽃과 벌어진 몸을 서로 바꿔 보인다. 기술을 쓰기 전에는 꽃이 움츠렸다 부푼다 */
+  private flower({ body, cast, closed }: LotusView, now: number): void {
+    const step = Math.min(1, Math.max(0, now - this.drawnAt) / LOTUS.open.unfoldMs);
+    this.drawnAt = now;
+    this.openness = Phaser.Math.Clamp(this.openness + (closed ? -step : step), 0, 1);
+    if (!this.bud) return;
+    body.sprite.setAlpha(this.openness);
+    const winding = cast && (cast.step === 'cast' || cast.step === 'telegraph') ? Math.sin((now - cast.at) / 70) * 0.022 : 0;
+    const breath = Math.sin(now / 520) * 0.014;
+    const scale = this.height * 1.02 / this.bud.frame.height * (1 + 0.16 * this.openness);
+    this.bud.setPosition(body.x, body.y + this.height * 0.09).setDepth(body.y + 1).setVisible(this.openness < 1)
+      .setAlpha(1 - this.openness).setScale(scale * (1 + breath + winding), scale * (1 - breath - winding));
+  }
+
+  /** 여물어 가는 봉오리: 고리가 조여들며 밝아진다 */
+  private ripening({ x, y }: Vec, t: number, now: number): void {
+    const wide = 150 - 70 * t, blink = 0.65 + 0.35 * Math.sin(now / (180 - 110 * t));
+    this.ground.lineStyle(3, 0xffd86b, (0.3 + 0.6 * t) * blink).strokeEllipse(x, y, wide, wide * squash);
+  }
+
+  /** 거두는 동안 봉오리에서 어미로 흘러가는 빛 */
+  private thread(from: Vec, to: Vec, t: number, now: number): void {
+    const g = this.ground;
+    g.lineStyle(3 + 3 * t, 0xffe6a6, 0.3 + 0.4 * t).lineBetween(from.x, from.y, to.x, to.y);
+    for (let i = 0; i < 4; i++) {
+      const k = (now / 700 + i / 4) % 1;
+      g.fillStyle(0xfff6d6, 0.9).fillEllipse(from.x + (to.x - from.x) * k, from.y + (to.y - from.y) * k, 14, 9);
+    }
+  }
+
+  /** 덩굴 부채꼴: 예고가 번지고, 치켜든 덩굴 셋이 바닥에 내리꽂힌다 */
+  private slam({ x, y }: Vec, cast: Readonly<LotusCast>, now: number): void {
+    const V = LOTUS.vine, aim = cast.aim!, elapsed = now - cast.at;
+    const telegraphed = V.telegraphMs[cast.strike ? 1 : 0];
+    const raised = cast.step === 'cast' ? Math.min(1, elapsed / V.castMs) : 1;
+    const fallen = cast.step === 'telegraph' ? Math.max(0, (elapsed - telegraphed + 110) / 110) : cast.step === 'cast' ? 0 : 1;
+    const fade = cast.step === 'burst' ? 1 - Math.max(0, elapsed / V.burstMs - 0.55) / 0.45 : cast.step === 'recover' ? 0 : 1;
+    if (cast.step === 'telegraph') {
+      const t = Math.min(1, elapsed / telegraphed);
+      this.wedge(x, y, aim, V.halfAngle, V.reach, 0x3a1240, 0.26);
+      this.wedge(x, y, aim, V.halfAngle, V.reach * t, 0xb53dff, 0.2 + 0.16 * t);
+      this.outline(x, y, aim, V.halfAngle, V.reach, 0xe89eff, 0.6 + 0.4 * Math.sin(now / 60));
+    } else if (cast.step === 'burst') this.wedge(x, y, aim, V.halfAngle, V.reach, 0x4a3420, 0.4 * fade);
+    this.vines.forEach((vine, i) => {
+      const angle = aim + VINES[i]!;
+      const across = Math.cos(angle), down = Math.sin(angle) * squash;
+      // 치켜든 때는 머리 위로 서 있다가, 떨어지며 바닥 방향으로 눕는다.
+      const lift = (1 - fallen) * (0.9 + 0.1 * raised);
+      const tilt = Math.atan2(down - lift * 1.5, across + (1 - fallen) * VINES[i]! * 1.2);
+      const reach = V.reach * Math.hypot(across, down);
+      const long = Phaser.Math.Linear(this.height * 0.95 * raised, reach, fallen);
+      const flip = across < 0;
+      vine.setFrame(fallen > 0.4 ? 'whip-snap' : 'whip-load').setOrigin(0.025, flip ? 0.17 : 0.83).setFlipY(flip)
+        .setPosition(x, y - this.height * 0.28 * (1 - fallen)).setRotation(tilt)
+        .setDepth(down < 0 && fallen > 0.4 ? y - 1 : y + 2 + i).setAlpha(raised * fade).setVisible(fade > 0);
+      vine.setScale(long / vine.frame.width, Math.min(1.35, long / vine.frame.width) * (fallen > 0.4 ? 0.95 : 0.8));
+    });
+  }
+
+  /** 틈이 열릴 쪽을 밝게 비춘다 */
+  private gapLane({ center: { x, y }, gap, spin }: PetalRing, t: number, now: number): void {
+    const R = LOTUS.ring, shown = out(Math.min(1, t * 1.6));
+    this.ground.lineStyle(4, 0xff9fc6, 0.35 + 0.45 * t).strokeEllipse(x, y, 230 - 90 * t, (230 - 90 * t) * squash);
+    this.wedge(x, y, gap, R.gap, R.reach * 0.78 * shown, 0xfff3d0, 0.2 + 0.08 * Math.sin(now / 90));
+    this.outline(x, y, gap, R.gap, R.reach * 0.78 * shown, 0xfff3d0, 0.75);
+    if (!spin) return;
+    // 도는 틈: 도는 쪽으로 화살 셋
+    for (let i = 1; i <= 3; i++) {
+      const a = gap + Math.sign(spin) * (R.gap + 0.09 * i), r = 250;
+      const px = x + Math.cos(a) * r, py = y + Math.sin(a) * r * squash;
+      const tx = -Math.sin(a) * Math.sign(spin), ty = Math.cos(a) * squash * Math.sign(spin);
+      this.ground.fillStyle(0xfff3d0, 0.9 - 0.2 * i).fillTriangle(px + tx * 16, py + ty * 16, px - ty * 13, py + tx * 9, px + ty * 13, py - tx * 9);
+    }
+  }
+
+  private ring(ring: PetalRing | undefined, elapsed: number | undefined, now: number): void {
+    const at = ring && elapsed !== undefined ? ringAt(ring, elapsed) : undefined;
+    const fade = at ? Phaser.Math.Clamp((LOTUS.ring.reach - at.radius) / 160, 0, 1) : 0;
+    this.petals.forEach((petal, i) => {
+      // 멀리 퍼질수록 꽃잎을 더 많이 써서 빈틈이 생기지 않게 한다.
+      const used = at ? Math.min(RING_PETALS, 18 + Math.floor(at.radius / 11)) : 0;
+      const a = i / Math.max(1, used) * Math.PI * 2 + now / 2600;
+      if (!ring || !at || i >= used || angleBetween(a, at.gap) <= LOTUS.ring.gap) {
+        petal.setVisible(false);
+        return;
+      }
+      const wave = Math.sin(i * 2.4 + now / 130) * 9;
+      const x = ring.center.x + Math.cos(a) * (at.radius + wave), y = ring.center.y + Math.sin(a) * (at.radius + wave) * squash;
+      petal.setPosition(x, y - 16 - 10 * Math.abs(Math.sin(i + now / 170))).setDepth(y)
+        .setRotation(Math.atan2(Math.cos(a) * squash, -Math.sin(a)) + Math.sin(i * 1.7 + now / 210) * 0.5)
+        .setScale(0.82 + 0.3 * (i * 7 % 5) / 4).setAlpha(fade).setVisible(true);
+    });
+    if (!ring || !at) return;
+    const g = this.ground, segments = 60;
+    for (const [width, color, alpha] of [[26, 0x7a1f4c, 0.24], [7, 0xff8fbf, 0.75]] as const) {
+      g.lineStyle(width, color, alpha * fade).beginPath();
+      for (let i = 0; i <= segments; i++) {
+        const a = at.gap + LOTUS.ring.gap + i / segments * (Math.PI * 2 - LOTUS.ring.gap * 2);
+        const x = ring.center.x + Math.cos(a) * at.radius, y = ring.center.y + Math.sin(a) * at.radius * squash;
+        if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+      }
+      g.strokePath();
+    }
+  }
+
+  private wedgePath(x: number, y: number, aim: number, half: number, reach: number): Phaser.GameObjects.Graphics {
+    const g = this.ground.beginPath().moveTo(x, y);
+    for (let i = 0; i <= 14; i++) {
+      const a = aim - half + i / 14 * half * 2;
+      g.lineTo(x + Math.cos(a) * reach, y + Math.sin(a) * reach * squash);
+    }
+    return g.closePath();
+  }
+
+  private wedge(x: number, y: number, aim: number, half: number, reach: number, color: number, alpha: number): void {
+    this.ground.fillStyle(color, alpha);
+    this.wedgePath(x, y, aim, half, reach).fillPath();
+  }
+
+  private outline(x: number, y: number, aim: number, half: number, reach: number, color: number, alpha: number): void {
+    this.ground.lineStyle(3, color, alpha);
+    this.wedgePath(x, y, aim, half, reach).strokePath();
   }
 }

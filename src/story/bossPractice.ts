@@ -28,7 +28,7 @@ export { PRACTICE_KEY, practiceStorage } from './borrowedSave.ts';
  * Phaser를 쓰지 않아 tools/boss-practice.test.mjs가 직접 불러 검사한다.
  */
 
-export type BossPracticeId = 'executioner' | 'swamp-maw' | 'mist-weaver' | 'gardener' | 'bram-duel' | 'frost-mane' | 'hagel' | 'lotus-mother' | 'ruan-duel';
+export type BossPracticeId = 'executioner' | 'mist-weaver' | 'gardener' | 'bram-duel' | 'hagel' | 'lotus-mother' | 'ruan-duel';
 
 /** 연습 동안 모자란 장비·물약만 이 기준까지 채워 준다(이미 더 높으면 그대로 둔다). */
 export interface PracticeBaseline {
@@ -62,15 +62,11 @@ const RANK_ALL_1: Readonly<Partial<Record<EnhanceSlotId, number>>> = { weapon: 1
 export const BOSS_PRACTICES: readonly BossPractice[] = [
   { id: 'executioner', chapter: '1장', name: '부식의 집행자', quest: 'village-raid', step: 4, count: 6, map: 'village-north', at: { x: 655, y: 1183 }, level: 7,
     baseline: { enhance: 1, rank: {}, flaskExtraCharges: 0, flaskExtraHeal: 0 } },
-  { id: 'swamp-maw', chapter: '2장', name: '진흙 아가리', quest: 'bell-tongue', step: 3, map: 'reed-swamp', at: { x: 1890, y: 840 }, level: 13,
-    baseline: { enhance: 3, rank: { weapon: 1 }, flaskExtraCharges: 1, flaskExtraHeal: 25 } },
   { id: 'mist-weaver', chapter: '2장', name: '안개를 잣는 자 (버티기)', quest: 'mist-weaver', step: 1, map: 'mist-island', at: { x: 1000, y: 1600 }, level: 14,
     baseline: { enhance: 3, rank: { weapon: 1 }, flaskExtraCharges: 1, flaskExtraHeal: 25 } },
   { id: 'gardener', chapter: '3장', name: '시들지 않는 정원지기', quest: 'undying-garden', step: 11, map: 'pond-village', at: { x: 1140, y: 1300 }, level: 18,
     baseline: { enhance: 5, rank: { weapon: 1, head: 1, body: 1 }, flaskExtraCharges: 2, flaskExtraHeal: 25 } },
   { id: 'bram-duel', chapter: '4장', name: '브람 (오해의 결투)', quest: 'refugee-column', step: 4, map: 'frost-ridge-road', at: { x: 620, y: 1210 }, level: 20,
-    baseline: { enhance: 6, rank: RANK_ALL_1, flaskExtraCharges: 2, flaskExtraHeal: 25 } },
-  { id: 'frost-mane', chapter: '4장', name: '서리갈기 곰', quest: 'refugee-column', step: 6, map: 'frost-ridge-road', at: { x: 1860, y: 1380 }, level: 20,
     baseline: { enhance: 6, rank: RANK_ALL_1, flaskExtraCharges: 2, flaskExtraHeal: 25 } },
   // 결계(HAGEL_ARENA) 서쪽 바깥, 단계 6~8에 쓰러지면 다시 서는 여울 동쪽 기슭과 같은 자리
   { id: 'hagel', chapter: '4장', name: '하겔 (수레 지키기)', quest: 'frost-cart', step: 7, map: 'blizzard-pass', at: { x: 2210, y: 1280 }, level: 23,

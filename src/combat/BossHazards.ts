@@ -4,7 +4,6 @@ import type { Character } from '../entities/Character';
 import type { WalkArea } from '../world/walkArea';
 import { BOSS, insideEllipse } from './bossPattern';
 import { enemyHitReaches, type EnemyHit } from './monsterTypes';
-import { BRONZE_ART, MUD_ART, PUDDLE_FRAMES } from '../world/bronzeArt';
 import { LOTUS } from './lotusMother';
 
 interface Pool { x: number; y: number; scale: number; born: number; image?: Phaser.GameObjects.Image }
@@ -44,8 +43,8 @@ export class BossHazards {
 
   private readonly scene: Phaser.Scene;
 
-  /** 웅덩이·산탄 색: 1장 집행자의 부식(보라), 진흙 아가리의 진흙(갈색), 수련 어미의 꽃가루(금빛, 떨어져도 웅덩이를 남기지 않는다) */
-  constructor(scene: Phaser.Scene, readonly palette: 'corrosion' | 'mud' | 'pollen' = 'corrosion') {
+  /** 웅덩이·산탄 색: 1장 집행자의 부식(보라), 수련 어미의 꽃가루(금빛, 떨어져도 웅덩이를 남기지 않는다) */
+  constructor(scene: Phaser.Scene, readonly palette: 'corrosion' | 'pollen' = 'corrosion') {
     this.scene = scene;
     this.hasCorrosionArt = palette === 'corrosion' && registerBossEffect(scene, BOSS_IMPACT_ART);
     this.hasAttackArt = palette === 'corrosion' && registerBossEffect(scene, EXECUTIONER_ATTACK_ART);
@@ -54,8 +53,6 @@ export class BossHazards {
         .setName('executioner-veil').setVisible(false);
     }
     if (palette === 'pollen' && registerBossEffect(scene, LOTUS_ATTACK_ART)) {
-      this.veilArt = scene.add.image(0, 0, LOTUS_ATTACK_ART, 'whirl-gather')
-        .setName('lotus-petal-whirl').setVisible(false);
       this.pollenGather = scene.add.image(0, 0, LOTUS_ATTACK_ART, 'pollen-gather')
         .setName('lotus-pollen-gather').setVisible(false);
     }
@@ -68,13 +65,11 @@ export class BossHazards {
   get shotCount(): number { return this.shots.length; }
 
   addPool(x: number, y: number, scale: number, now: number): void {
-    // 진흙 웅덩이는 그림(mud-puddle: 퍼짐 → 일렁임 → 가라앉음)으로 그린다. 웅덩이는 몇 개뿐이라 그때그때 만든다.
-    let image = this.palette === 'mud' && this.scene.textures.exists(BRONZE_ART.puddle)
-      ? this.scene.add.image(x, y, BRONZE_ART.puddle, PUDDLE_FRAMES[0]).setDepth(GROUND_DEPTH - 1) : undefined;
-    if (this.hasCorrosionArt) {
-      image = this.scene.add.image(x, y, BOSS_IMPACT_ART, 'corrosion-pool-shallow')
-        .setName('corrosion-pool-art').setDepth(GROUND_DEPTH - 1).setVisible(false);
-    }
+    // 웅덩이는 몇 개뿐이라 그때그때 만든다.
+    const image = this.hasCorrosionArt
+      ? this.scene.add.image(x, y, BOSS_IMPACT_ART, 'corrosion-pool-shallow')
+        .setName('corrosion-pool-art').setDepth(GROUND_DEPTH - 1).setVisible(false)
+      : undefined;
     this.pools.push({ x, y, scale, born: now, image });
   }
 
@@ -93,9 +88,10 @@ export class BossHazards {
     for (const d of dirs) this.shots.push({ x: x + d.x * 40, y: y + d.y * 40, dx: d.x, dy: d.y, travelled: 0 });
   }
 
-  /** 회피 전용 범위 공격의 예고를 깐다. size가 없으면 부식의 장막 크기(수련 어미의 꽃잎 회오리는 자기 크기를 준다). */
-  startVeil(x: number, y: number, now: number, size: { rx: number; ry: number; telegraphMs: number } = BOSS.veil): void {
-    this.veil = { x, y, from: now, until: now + size.telegraphMs, rx: size.rx, ry: size.ry };
+  /** 회피 전용 범위 공격(부식의 장막)의 예고를 깐다 */
+  startVeil(x: number, y: number, now: number): void {
+    const { telegraphMs, rx, ry } = BOSS.veil;
+    this.veil = { x, y, from: now, until: now + telegraphMs, rx, ry };
   }
 
   /** 장막이 터진다: 범위 표시를 지우고 퍼지는 고리를 그린다. */
@@ -205,48 +201,32 @@ export class BossHazards {
       const age = now - p.born, left = BOSS.pool.durationMs - age;
       const grow = Math.min(1, age / 250), fade = Math.min(1, left / 600);
       const rx = BOSS.pool.rx * p.scale * grow, ry = BOSS.pool.ry * p.scale * grow;
-      const mud = this.palette === 'mud';
       if (p.image) {
-        if (mud) {
-          const frame = PUDDLE_FRAMES[age < 400 ? 0 : left < 900 ? 2 : 1];
-          p.image.setFrame(frame).setScale(rx * 2 / MUD_ART.puddle.w, ry * 2 / MUD_ART.puddle.h);
-        } else {
-          p.image.setFrame(age < 300 || left < 550 ? 'corrosion-pool-shallow' : 'corrosion-pool-active')
-            .setDisplaySize(rx * 2, ry * 2).setVisible(true);
-          g.lineStyle(2.1, 0xe34e83, (0.4 + 0.24 * Math.sin(now / 150 + p.born * 0.01)) * fade)
-            .strokeEllipse(p.x, p.y, rx * 2, ry * 2);
-        }
+        p.image.setFrame(age < 300 || left < 550 ? 'corrosion-pool-shallow' : 'corrosion-pool-active')
+          .setDisplaySize(rx * 2, ry * 2).setVisible(true);
+        g.lineStyle(2.1, 0xe34e83, (0.4 + 0.24 * Math.sin(now / 150 + p.born * 0.01)) * fade)
+          .strokeEllipse(p.x, p.y, rx * 2, ry * 2);
         p.image.setAlpha(0.95 * fade);
         continue;
       }
-      if (mud) {
-        g.fillStyle(0x2e2313, 0.55 * fade).fillEllipse(p.x, p.y, rx * 2, ry * 2);
-        g.fillStyle(0x5e4a2a, 0.45 * fade).fillEllipse(p.x, p.y, rx * 1.5, ry * 1.4);
-        for (let i = 0; i < 5; i++) {
-          const t = ((now / 700) + i / 5) % 1;
-          const a = i * 2.4 + p.born;
-          g.fillStyle(0x9c8459, (1 - t) * 0.7 * fade).fillCircle(p.x + Math.cos(a) * rx * 0.5, p.y + Math.sin(a) * ry * 0.5, 3 + t * 5);
-        }
-      } else {
-        // 적/보스 부식 웅덩이: 어두운 검보라 독기 + 불규칙 가장자리 + 진홍 위험 테두리
-        const warnPulse = 0.5 + 0.5 * Math.sin(now / 150 + p.born * 0.01);
-        g.fillStyle(0x1c0824, 0.68 * fade).fillEllipse(p.x, p.y, rx * 2, ry * 2);
-        // 불규칙하게 번지는 어두운 독기 가장자리
-        for (let i = 0; i < 6; i++) {
-          const a = (i / 6) * Math.PI * 2 + p.born * 0.002 + Math.sin(now / 420 + i) * 0.12;
-          const lx = p.x + Math.cos(a) * rx * 0.78;
-          const ly = p.y + Math.sin(a) * ry * 0.78;
-          g.fillStyle(0x280b32, 0.56 * fade).fillEllipse(lx, ly, rx * 0.56, ry * 0.54);
-        }
-        g.fillStyle(0x521759, 0.56 * fade).fillEllipse(p.x, p.y, rx * 1.48, ry * 1.38);
-        g.lineStyle(2.6, 0xff3b6b, (0.48 + 0.34 * warnPulse) * fade).strokeEllipse(p.x, p.y, rx * 2.02, ry * 2.02);
-        // 부글거리는 검붉은 독기 거품
-        for (let i = 0; i < 5; i++) {
-          const t = ((now / 650) + i / 5) % 1;
-          const a = i * 2.4 + p.born;
-          g.fillStyle(i % 2 === 0 ? 0xb848c8 : 0xff5a8a, (1 - t) * 0.78 * fade)
-            .fillCircle(p.x + Math.cos(a) * rx * 0.5, p.y + Math.sin(a) * ry * 0.5, 3 + t * 5.5);
-        }
+      // 적/보스 부식 웅덩이: 어두운 검보라 독기 + 불규칙 가장자리 + 진홍 위험 테두리
+      const warnPulse = 0.5 + 0.5 * Math.sin(now / 150 + p.born * 0.01);
+      g.fillStyle(0x1c0824, 0.68 * fade).fillEllipse(p.x, p.y, rx * 2, ry * 2);
+      // 불규칙하게 번지는 어두운 독기 가장자리
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + p.born * 0.002 + Math.sin(now / 420 + i) * 0.12;
+        const lx = p.x + Math.cos(a) * rx * 0.78;
+        const ly = p.y + Math.sin(a) * ry * 0.78;
+        g.fillStyle(0x280b32, 0.56 * fade).fillEllipse(lx, ly, rx * 0.56, ry * 0.54);
+      }
+      g.fillStyle(0x521759, 0.56 * fade).fillEllipse(p.x, p.y, rx * 1.48, ry * 1.38);
+      g.lineStyle(2.6, 0xff3b6b, (0.48 + 0.34 * warnPulse) * fade).strokeEllipse(p.x, p.y, rx * 2.02, ry * 2.02);
+      // 부글거리는 검붉은 독기 거품
+      for (let i = 0; i < 5; i++) {
+        const t = ((now / 650) + i / 5) % 1;
+        const a = i * 2.4 + p.born;
+        g.fillStyle(i % 2 === 0 ? 0xb848c8 : 0xff5a8a, (1 - t) * 0.78 * fade)
+          .fillCircle(p.x + Math.cos(a) * rx * 0.5, p.y + Math.sin(a) * ry * 0.5, 3 + t * 5.5);
       }
     }
     // 장막의 범위(회피 전용 폭발 예고): 보라 마름모(◇) 안광 규칙과 통일된 검보라 바닥 + 보라 마름모선 + 굵은 보라 이중 경고선
@@ -254,8 +234,8 @@ export class BossHazards {
       const v = this.veil, t = Math.min(1, (now - v.from) / (v.until - v.from));
       const { rx, ry } = v;
       const blink = 0.5 + 0.5 * Math.sin(now / (90 - 50 * t));
-      g.fillStyle(0x1f0830, pollen ? 0.19 : 0.38).fillEllipse(v.x, v.y, rx * 2, ry * 2);
-      g.fillStyle(0x6b189e, (0.36 + 0.24 * t) * (pollen ? 0.45 : 1)).fillEllipse(v.x, v.y, rx * 2 * t, ry * 2 * t);
+      g.fillStyle(0x1f0830, 0.38).fillEllipse(v.x, v.y, rx * 2, ry * 2);
+      g.fillStyle(0x6b189e, 0.36 + 0.24 * t).fillEllipse(v.x, v.y, rx * 2 * t, ry * 2 * t);
       // 내부 보라 마름모(◇) 프레임(붉은 X와 구분되는 회피 전용 기호)
       const dx = rx * 0.68;
       const dy = ry * 0.68;
@@ -268,19 +248,14 @@ export class BossHazards {
       g.lineStyle(2.5, 0xe89eff, 0.68 * (1 - t * 0.2)).strokeEllipse(v.x, v.y, rx * 2 * expand, ry * 2 * expand);
       g.lineStyle(4.5, 0xb53dff, 0.62 + 0.38 * blink).strokeEllipse(v.x, v.y, rx * 2, ry * 2);
       g.lineStyle(2, 0xf0beff, 0.55 + 0.45 * blink).strokeEllipse(v.x, v.y, rx * 2 + 10, ry * 2 + 6);
-      if (pollen) this.drawWhirl('whirl-gather', v, 0.54 + 0.42 * t, 0.35 + 0.62 * t);
     }
     if (this.burst) {
       const t = (now - this.burst.at) / 450;
       if (t >= 1) this.burst = undefined;
       else {
         const { rx, ry } = this.burst;
-        if (!pollen || !this.veilArt) {
-          g.lineStyle(10 * (1 - t), 0xcf6bff, 1 - t).strokeEllipse(this.burst.x, this.burst.y, rx * 2 * (0.8 + 0.4 * t), ry * 2 * (0.8 + 0.4 * t));
-        }
-        if (pollen && this.veilArt) {
-          this.drawWhirl(t < 0.43 ? 'whirl-burst' : 'whirl-fade', this.burst, 0.97 + 0.24 * t, 1 - t ** 1.4);
-        } else if (this.veilArt) {
+        g.lineStyle(10 * (1 - t), 0xcf6bff, 1 - t).strokeEllipse(this.burst.x, this.burst.y, rx * 2 * (0.8 + 0.4 * t), ry * 2 * (0.8 + 0.4 * t));
+        if (this.veilArt) {
           this.veilArt.setFrame(t < 0.40 ? 'veil-erupt' : 'veil-release').setOrigin(0.5, 0.80)
             .setPosition(this.burst.x, this.burst.y).setDepth(this.burst.y + 2)
             .setDisplaySize(rx * (1.48 + 0.70 * t), ry * (1.55 + 0.32 * t))
@@ -337,10 +312,5 @@ export class BossHazards {
     }
     for (let i = this.shots.length; i < this.shotArt.length; i++) this.shotArt[i]!.setVisible(false);
     if (!this.shots.length) a.setDepth(this.aim ? this.aim.y + 1 : 0);
-  }
-
-  private drawWhirl(frame: string, area: { x: number; y: number; rx: number; ry: number }, scale: number, alpha: number): void {
-    this.veilArt?.setFrame(frame).setPosition(area.x, area.y).setDepth(GROUND_DEPTH + 1)
-      .setDisplaySize(area.rx * 2 * scale, area.ry * 2 * scale).setAlpha(alpha).setVisible(true);
   }
 }

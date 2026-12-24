@@ -52,13 +52,7 @@ const MELEE_LUNGE_BY_KIND: Partial<Record<MonsterKind, MeleeLungeConfig>> = {
   'moss-statue': { distance: 34, stopGap: 96, reachForward: 128, radiusX: 52, radiusY: 40 },
   'ward-beetle': { distance: 70, stopGap: 50, reachForward: 56, radiusX: 82, radiusY: 58 },
   'snow-mole': { distance: 90, stopGap: 42, reachForward: 56, radiusX: 70, radiusY: 54 },
-  // 브람의 넓은 칼: 한 걸음 크게 들어오며 앞쪽 반원을 휩쓴다.
-  'bram-duelist': { distance: 120, stopGap: 50, reachForward: 92, radiusX: 118, radiusY: 74 },
   'ruan-duelist': { distance: 110, stopGap: 56, reachForward: 90, radiusX: 112, radiusY: 72 },
-  // 정원지기의 물줄기 채찍: 몸이 크고 물줄기가 길게 뻗는다.
-  'undying-gardener': { distance: 70, stopGap: 70, reachForward: 120, radiusX: 112, radiusY: 74 },
-  // 수련 어미의 덩굴 채찍 (정원지기와 같은 몸집)
-  'lotus-mother': { distance: 70, stopGap: 70, reachForward: 120, radiusX: 112, radiusY: 74 },
 };
 
 const TURN_RATE_BY_KIND: Partial<Record<MonsterKind, number>> = {

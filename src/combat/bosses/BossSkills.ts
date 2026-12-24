@@ -5,10 +5,9 @@ import type { Character } from '../../entities/Character';
 import type { WalkArea } from '../../world/walkArea';
 import type { BossHazards } from '../BossHazards';
 import type { BossStrikeFx } from '../BossStrikeFx';
-import type { BossStrike } from '../bossMoves';
+import type { BossStrike, StrikePose } from '../bossMoves';
 import type { BossPhase } from '../bossPattern';
 import type { HazardKind } from '../Enemy';
-import type { EnemyShot } from '../EnemyShot';
 import type { GlintKind } from '../ImpactEffects';
 import type { MonsterSprite } from '../MonsterSprite';
 import type { EnemyHit, MonsterKind, MonsterStats } from '../monsterTypes';
@@ -62,6 +61,8 @@ export interface BossBody {
   /** 보통 공격 중이면 그 시계와, 연계의 타면 그 타 */
   readonly swing: Swing | undefined;
   readonly strike: BossStrike | undefined;
+  /** 기절해 늘어져 있는지 */
+  readonly stunned: boolean;
   /** 지난 기술 뒤로 연계를 아직 한 번도 치지 않았는지 */
   readonly owesString: boolean;
   /** 하던 보통 공격과 남은 연타를 접는다 */
@@ -102,7 +103,7 @@ export interface SkillGrip {
 
 /** 기술 대부분: 기절이나 차지 패링으로만 끊긴다 */
 export const CAST_GRIP: SkillGrip = { steady: true, flinches: false, parryable: false, unbreakable: false };
-/** 끝까지 하는 기술 (회복 시도, 거듭 피어나기, 곰의 포효) */
+/** 끝까지 하는 기술 (정원지기의 회복 시도) */
 export const CHANNEL_GRIP: SkillGrip = { ...CAST_GRIP, unbreakable: true };
 
 /** 보스의 제 기술이 보통 공격과 연계에 끼어드는 자리. 필요한 보스만 채운다. */
@@ -113,15 +114,16 @@ export interface AttackTweaks {
   closeString(time: number, distance: number): readonly BossStrike[] | undefined;
   /** 돌진 묶음이 끝난 자리에서 바로 기술로 이었으면 true */
   afterCharge(turn: SkillTurn): boolean;
-  /** 보통 공격을 시작했다 */
-  attackBegun(): void;
   /** 하던 보통 공격이 접혔다 */
   attackDropped(): void;
   /** 예비 동작 동안의 발놀림을 대신했으면 true */
   windupStep(turn: SkillTurn): boolean;
-  /** 이번 원거리 차례에 물대포 대신 날아가는 것을 쏘는지, 쏠 것 */
-  readonly shoots: boolean;
-  shoot(time: number): readonly EnemyShot[];
+  /** 기술로 뻗은 일격이 받아쳐졌다. 제 방식으로 무너졌으면 true */
+  parried(time: number, perfect: boolean): boolean;
+  /** 기술로 뻗는 일격의 자세 (휘두르는 소리와 맞은 자리의 연출이 고른다) */
+  readonly strikePose: StrikePose | undefined;
+  /** 뿌리를 내려 걷지도 밀리지도 않는지 */
+  readonly rooted: boolean;
   /** 이번 보통 공격이 몸으로 달려드는 거리 */
   readonly chargeDistance: number | undefined;
   /** 이번 보통 공격의 피해 배율 */

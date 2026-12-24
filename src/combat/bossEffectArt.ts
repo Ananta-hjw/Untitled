@@ -14,8 +14,6 @@ import detailsFrames from '../assets/effects/boss-attacks/gardener-details-frame
 import executionerUrl from '../assets/effects/boss-attacks/executioner-attacks.webp?url';
 import executionerFrames from '../assets/effects/boss-attacks/executioner-attacks-frames.json';
 
-import mudMawUrl from '../assets/effects/boss-attacks/mud-maw-effects.webp?url';
-import mudMawFrames from '../assets/effects/boss-attacks/mud-maw-effects-frames.json';
 import mistThreadUrl from '../assets/effects/boss-attacks/mist-threads.webp?url';
 import mistThreadFrames from '../assets/effects/boss-attacks/mist-threads-frames.json';
 
@@ -31,12 +29,8 @@ import lotusUrl from '../assets/effects/boss-attacks/lotus-attacks.webp?url';
 import lotusFrames from '../assets/effects/boss-attacks/lotus-attacks-frames.json';
 import lotusRebloomUrl from '../assets/effects/boss-attacks/lotus-rebloom.webp?url';
 import lotusRebloomFrames from '../assets/effects/boss-attacks/lotus-rebloom-frames.json';
-import mudWaveUrl from '../assets/effects/boss-attacks/mud-maw-wave.webp?url';
-import mudWaveFrames from '../assets/effects/boss-attacks/mud-maw-wave-frames.json';
 import mudEmergeUrl from '../assets/effects/boss-attacks/mud-maw-emerge.webp?url';
 import mudEmergeFrames from '../assets/effects/boss-attacks/mud-maw-emerge-frames.json';
-import bearOuterUrl from '../assets/effects/boss-attacks/frost-mane-slam-outer.webp?url';
-import bearOuterFrames from '../assets/effects/boss-attacks/frost-mane-slam-outer-frames.json';
 import shieldWaveUrl from '../assets/chapter4/hagel/shield-wave.webp?url';
 import shieldWaveFrames from '../assets/chapter4/hagel/shield-wave-frames.json';
 import executionerComboUrl from '../assets/effects/boss-attacks/executioner-combo.webp?url';
@@ -52,15 +46,12 @@ export const BRAM_CATCH_ART = 'bram-catch-art';
 export const BRAM_SLASH_ART = 'bram-slash-art';
 export const LOTUS_ATTACK_ART = 'lotus-attack-art';
 export const LOTUS_REBLOOM_ART = 'lotus-rebloom-art';
-export const MUD_WAVE_ART = 'mud-maw-wave-art';
 export const MUD_EMERGE_ART = 'mud-maw-emerge-art';
-export const BEAR_OUTER_ART = 'frost-mane-slam-outer';
 export const HAGEL_WAVE_ART = 'hagel-shield-wave';
 export const EXECUTIONER_COMBO_ART = 'executioner-combo-art';
 export const MIREL_SUPPORT_ART = 'mirel-support-art';
 export const LOTUS_VINE_ART = 'lotus-vine-art';
 
-export const MUD_MAW_EFFECT_ART = 'mud-maw-effect-art';
 export const MIST_THREAD_ART = 'mist-thread-art';
 
 export const GARDEN_WHIP_ART = 'gardener-whip-art';
@@ -77,15 +68,12 @@ const ATLASES = {
   [LOTUS_VINE_ART]: { url: lotusVineUrl, frames: lotusVineFrames },
   [LOTUS_ATTACK_ART]: { url: lotusUrl, frames: lotusFrames },
   [LOTUS_REBLOOM_ART]: { url: lotusRebloomUrl, frames: lotusRebloomFrames },
-  [MUD_WAVE_ART]: { url: mudWaveUrl, frames: mudWaveFrames },
   [MUD_EMERGE_ART]: { url: mudEmergeUrl, frames: mudEmergeFrames },
-  [BEAR_OUTER_ART]: { url: bearOuterUrl, frames: bearOuterFrames },
   [HAGEL_WAVE_ART]: { url: shieldWaveUrl, frames: shieldWaveFrames },
   [FROST_MANE_EFFECT_ART]: { url: bearUrl, frames: bearFrames },
   [BEAR_BRAM_MOTION_ART]: { url: movementUrl, frames: movementFrames },
   [BRAM_CATCH_ART]: { url: guardUrl, frames: guardFrames },
   [BRAM_SLASH_ART]: { url: bladeUrl, frames: Object.fromEntries(bladeAtlas.frames.map(frame => [frame.name, frame])) },
-  [MUD_MAW_EFFECT_ART]: { url: mudMawUrl, frames: mudMawFrames },
   [MIST_THREAD_ART]: { url: mistThreadUrl, frames: mistThreadFrames },
   [BOSS_IMPACT_ART]: { url: bossUrl, frames: bossFrames },
   [GARDEN_CURRENT_ART]: { url: waterUrl, frames: waterFrames },

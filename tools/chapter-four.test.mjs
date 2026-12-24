@@ -13,8 +13,8 @@ import { shadeFor } from '../src/story/storyShade.ts';
 import { talkStepScenes } from '../src/story/talkScenes.ts';
 import { arenaOpenness, insideArena } from '../src/combat/bossArena.ts';
 import { MAPS, findExit, walkable } from '../src/world/maps.ts';
-import { BEAR_ARENA, BEAR_RISE, DUEL_ARENA, FOOD_CART, FOOD_CART_FOOTPRINT } from '../src/world/frostRidgeRoad.ts';
-import { cartFar } from '../src/combat/frostMane.ts';
+import { BEAR_RISE, DUEL_ARENA, FOOD_CART } from '../src/world/frostRidgeRoad.ts';
+import { cartFar, cartStop } from '../src/combat/frostMane.ts';
 import { CAMP_FIRE, PRACTICE_BARRICADE } from '../src/world/refugeeCamp.ts';
 
 // 3장 마지막 메인 「시들지 않는 정원」까지 메인 퀘스트를 모두 끝낸 저장
@@ -67,7 +67,7 @@ test('「행렬의 뒤」를 처음부터 끝까지 진행할 수 있다 (결투
   assert.deepEqual(chapterFourNpcs(state, 'frost-ridge-road').map(n => n.id), ['bram', 'pio', 'hanna']);
   talk('bram');
   assert.equal(refugeeStep(state), 6);
-  kill('frost-ridge-road', 1, { encounter: 'frost-mane' });
+  kill('frost-ridge-road', 1, { monster: 'frost-mane' });
   assert.equal(refugeeStep(state), 7);
   assert.deepEqual(chapterFourNpcs(state, 'refugee-camp').map(n => n.id), ['hanna', 'orsa', 'pio', 'bram']);
   const night = talk('bram');
@@ -100,7 +100,7 @@ test('「행렬의 뒤」를 처음부터 끝까지 진행할 수 있다 (결투
 test('곰을 쓰러뜨리면 중간 보상이 있고, 보상에 물약·최대 체력·승급 재료는 없다', () => {
   const rewards = MAIN.steps.filter(s => s.reward);
   assert.equal(rewards.length, 1);
-  assert.equal(rewards[0].encounter, 'frost-mane');
+  assert.equal(rewards[0].monster, 'frost-mane');
   const all = [...rewards.map(s => s.reward), MAIN];
   for (const r of all) {
     assert.equal(r.rewardFlask, undefined);
@@ -142,20 +142,15 @@ test('4장 사람·살펴보는 자리·늑대·달아나는 길은 모두 걸�
   assert.ok(open('refugee-camp')(CAMP_FIRE.x + 120, CAMP_FIRE.y - 200), '밤에 서는 자리');
 });
 
-test('결투와 곰의 결계는 출구·장애물에 걸리지 않는 트인 땅이다 (곰의 결계에는 식량 수레만 든다)', () => {
-  assert.equal(arenaOpenness(DUEL_ARENA.x, DUEL_ARENA.y, open('frost-ridge-road'), DUEL_ARENA.rx, DUEL_ARENA.ry), 1, '결투');
-  // 곰이 노리는 식량 수레는 결계 안에 든다: 수레 자리만 빼면 트인 땅이다.
+test('결투의 결계는 출구·장애물에 걸리지 않는 트인 땅이고, 곰은 수레까지 곧게 달릴 수 있는 자리에 나타난다', () => {
   const ridge = open('frost-ridge-road');
-  const nearCart = (x, y) => ((x - FOOD_CART_FOOTPRINT.x) / (FOOD_CART_FOOTPRINT.rx + 40)) ** 2 + ((y - FOOD_CART_FOOTPRINT.y) / (FOOD_CART_FOOTPRINT.ry + 40)) ** 2 <= 1;
-  assert.equal(arenaOpenness(BEAR_ARENA.x, BEAR_ARENA.y, (x, y) => nearCart(x, y) || ridge(x, y), BEAR_ARENA.rx, BEAR_ARENA.ry), 1, '곰');
-  assert.ok(insideArena(BEAR_ARENA, FOOD_CART.x, FOOD_CART.y), '식량 수레가 결계 안에 든다');
-  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
-    const x = FOOD_CART_FOOTPRINT.x + dx * FOOD_CART_FOOTPRINT.rx, y = FOOD_CART_FOOTPRINT.y + dy * FOOD_CART_FOOTPRINT.ry;
-    assert.ok(insideArena(BEAR_ARENA, x, y), `수레 끝 ${dx},${dy}`);
-  }
-  assert.ok(insideArena(BEAR_ARENA, BEAR_RISE.x, BEAR_RISE.y) && ridge(BEAR_RISE.x, BEAR_RISE.y), '곰이 솟아오르는 자리');
-  // 수레 돌진: 솟아오른 자리에서 수레까지 곧게 달릴 수 있다.
+  assert.equal(arenaOpenness(DUEL_ARENA.x, DUEL_ARENA.y, ridge, DUEL_ARENA.rx, DUEL_ARENA.ry), 1, '결투');
+  assert.ok(ridge(BEAR_RISE.x, BEAR_RISE.y) && !insideArena(DUEL_ARENA, BEAR_RISE.x, BEAR_RISE.y));
   assert.ok(cartFar(BEAR_RISE, FOOD_CART));
+  const stop = cartStop(BEAR_RISE, FOOD_CART);
+  for (let t = 0; t <= 1; t += 0.05) {
+    assert.ok(ridge(BEAR_RISE.x + (stop.x - BEAR_RISE.x) * t, BEAR_RISE.y + (stop.y - BEAR_RISE.y) * t), `수레로 달릴 길 ${t.toFixed(2)}`);
+  }
 });
 
 test('4장 사람의 평소 대사는 그 사람이 말한다', () => {

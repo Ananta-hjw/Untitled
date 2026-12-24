@@ -23,7 +23,7 @@ import { LANTERN_BOX_STAGE } from './lanternBox';
 import { PILGRIM_PATH } from './pilgrimRoad';
 import { BACKWOOD_STAGE } from './pondBackwood';
 import { GARDEN_SKILLS, POND_STAGE } from './pondVillage';
-import { SWAMP_MAW_ART } from './reedSwamp';
+import { SWAMP_ESCAPE_STAGE } from './reedSwamp';
 import { RIVER_ROAD_PILGRIMS } from './riverRoad';
 import { LINEA_OUTING_STAGE } from './lineaOuting';
 import { LIT_NIGHT_STAGE, LIT_NIGHT_TRAINING } from './litNight';
@@ -84,7 +84,7 @@ export const MAP_STAGES: StageRegistry = {
   [HOSPICE_PRAYER_ROOM]: [HOSPICE_PRAYER_ROOM_STAGE],
   'spring-source': [SPRING_SOURCE_STAGE],
   'lily-herb-garden': [HERB_GARDEN_STAGE],
-  'reed-swamp': [SWAMP_MAW_ART, FERRY_PEOPLE_ART],
+  'reed-swamp': [SWAMP_ESCAPE_STAGE, FERRY_PEOPLE_ART],
   'mist-island': [ISLAND_STAGE, FERRY_PEOPLE_ART],
   'in-ferry-morgan-warehouse': [WAREHOUSE_WORKER_ART, WAREHOUSE_STEALTH, FERRY_PEOPLE_ART],
   'ferry-village': [FERRY_ART, FERRY_SCENERY, FERRY_NIGHT, FERRY_GATES, FERRY_BOATS, FERRY_INN_ROOF, BELL_RINGER_STAGE, FERRY_WITNESSES, FERRY_PEOPLE_ART, DEAD_END_STAGE],

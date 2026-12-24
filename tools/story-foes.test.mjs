@@ -42,7 +42,7 @@ test('나루의 밤: 맵을 열면 안개 환영을 두고, 살아 있는 이야
 
 test('이야기의 적으로 둔 적과 중간 보스', () => {
   const { system } = foes();
-  const boss = { character: { alive: true, x: 0, y: 0 }, midBoss: 'swamp-maw', kill() { this.character.alive = false; }, respawn() {} };
+  const boss = { character: { alive: true, x: 0, y: 0 }, midBoss: 'undying-gardener', kill() { this.character.alive = false; }, respawn() {} };
   const plain = { character: { alive: true, x: 0, y: 0 }, kill() {}, respawn() {} };
   assert.equal(system.midBossAlive(), false);
   assert.equal(system.add(boss), boss);

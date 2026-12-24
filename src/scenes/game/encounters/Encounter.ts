@@ -19,6 +19,7 @@
 //   defeated? → 보스나 중간 보스가 쓰러졌을 때
 //   heroDown? → 주인공이 쓰러졌을 때 (버티기를 거둔다)
 //   exitBlock? → 맵 출구를 막는 말 (보스 결계 다음에 묻는다)
+//   walkScale? → 주인공의 걸음에 곱할 배율 (무거운 짐, 깊은 진흙)
 //   event?   → 퀘스트가 세는 사건(처치, 패링, 마무리 …)이 일어났을 때. true면 퀘스트에 적지 않는다
 //   destroy? → 장면이 끝날 때 (scene.restart 포함)
 import type { BossTitle } from '../../../combat/bossTitles.ts';
@@ -37,6 +38,7 @@ import type { OpeningStep } from '../../../story/opening';
 import type { MindTrialDef, TrialScore } from '../../../story/mindTraining';
 import type { FightGuideId } from '../../../story/tutorial';
 import type { BlizzardPainter } from '../../../world/blizzardPainter';
+import type { SwampPainter } from '../../../world/swampPainter';
 
 /** 사건이 장면에 요청하는 전투 효과음 */
 export type EncounterSound = 'heavy' | 'frost-crack' | 'roar' | 'warn';
@@ -114,8 +116,8 @@ export interface EncounterHost<E> {
   flash(color: number, alpha: number, ms: number): void;
   /** 퀘스트 사건을 기록한다 (버티기를 끝낸 처치) */
   record(event: QuestEvent): void;
-  /** 같은 맵을 주인공 자리에서 다시 연다 */
-  reopenMap(): void;
+  /** 같은 맵을 다시 연다 (at이 없으면 주인공 자리에서) */
+  reopenMap(at?: Point): void;
   /** 퀘스트 14: 안개를 잣는 자를 일으키고 종 버티기를 시작한다 (에반·모르간·섬 연출이 없으면 undefined) */
   startMistHoldout(now: number, events: { fail(failure: HoldoutFailure): void; succeed(): void }): { run: HoldoutRun; caster: E } | undefined;
   /** 시온이 쓰러지지 않은 버티기 실패: 그 장면의 대사 뒤 버티기 처음으로 */
@@ -149,7 +151,9 @@ export interface EncounterHost<E> {
   now(): number;
   /** 눈보라 고개 연출이 그리는 눈사태·하겔의 기술 (blizzard-pass가 아니면 undefined) */
   blizzard(): BlizzardPainter | undefined;
-  /** 적이 아닌 것(눈사태, 하겔의 기술)이 주인공을 친다. 무적·대화 중이면 맞지 않는다. 맞았으면 true */
+  /** 갈대밭 늪 연출이 그리는 도망치는 장면 (reed-swamp가 아니면 undefined) */
+  swamp(): SwampPainter | undefined;
+  /** 적이 아닌 것(눈사태, 하겔의 기술, 진흙 아가리)이 주인공을 친다. 무적·대화 중이면 맞지 않는다. 맞았으면 true */
   groundHit(hit: GroundHit): boolean;
   /** 주인공을 그 자리에 놓는다 (솟은 땅이 막을 때) */
   placeHero(at: Point): void;
@@ -199,6 +203,7 @@ export interface Encounter<E> {
   defeated?(enemy: E, now: number): void;
   heroDown?(): void;
   exitBlock?(): string | undefined;
+  walkScale?(): number;
   event?(event: QuestEvent): boolean;
   destroy?(): void;
 }
