@@ -246,10 +246,12 @@ export function chapterSixDialogue(npc: NpcId, state: QuestState): DialogueLine[
   switch (npc) {
     case 'rosetta':
       return [say('rosetta', '로제타', step <= 2 ? '어머, 시온! 이리 와 봐, 얼굴 좀 보자.'
-        : done ? '오늘 밤은 집에서 자야지? 그래도 방은 언제든 비워 둘게.' : '루안 영감이 수련장에서 기다릴 거야. 네 발소리를 매일 남문 쪽으로 듣고 있었다니까.')];
+        : done ? '오늘 밤은 집에서 자야지? 그래도 방은 언제든 비워 둘게.'
+        : step > 3 ? '루안 영감, 너 보고 나더니 목소리부터 커졌더라. 한 바퀴 돌고 얼른 집에 가 봐. 어머니 기다리셔.' : '루안 영감이 수련장에서 기다릴 거야. 네 발소리를 매일 남문 쪽으로 듣고 있었다니까.')];
     case 'ruan':
       if (step < 3) return [say('ruan', '루안', '…로제타한테 먼저 얼굴 보여라. 너 떠나고 매일 남문을 내다보더구나.')];
-      return [say('ruan', '루안', done ? '대련은 언제든 좋다. 다리가 시원찮아도 칼은 아직 쥔다.' : '마을부터 둘러보고 오너라. 도란 영감이 네 칼을 보고 싶어 할 거다.')];
+      return [say('ruan', '루안', done ? '대련은 언제든 좋다. 다리가 시원찮아도 칼은 아직 쥔다.'
+        : step > 4 ? '도란 영감이 칼을 보더니 혀를 차더냐. 허, 그만큼 휘둘렀다는 뜻이다. 다 돌았으면 집으로 가거라.' : '마을부터 둘러보고 오너라. 도란 영감이 네 칼을 보고 싶어 할 거다.')];
     case 'doran':
       if (step < 4) return [say('doran', '도란', '돌아왔냐! 칼은 이따 보자. 루안 영감한테 먼저 인사드려.')];
       return [say('doran', '도란', '북쪽 유적 돌 이야기는 잊지 마라. 쓸 만하면 그 칼, 한 번 더 벼려 주마.')];
@@ -263,9 +265,9 @@ export function chapterSixDialogue(npc: NpcId, state: QuestState): DialogueLine[
       if (!done) return [scene('시온의 집', '화덕 앞에서 누군가 등을 보인 채 냄비를 젓고 있다.'), hero('(마을 분들께 먼저 인사드리고 오자.)')];
       return [say('serena', '세레나', '밥 더 먹어. 오늘은 아무 생각 말고 푹 자는 거야.')];
     case 'herman':
-      return [say('herman', '헤르만', done ? '하얀 샘 이야기는 에일라에게 들었다. 고생 많았구나.' : '돌아왔구나. 어머니부터 뵙거라. 할 이야기는 그다음이다.')];
+      return [say('herman', '헤르만', done ? '하얀 샘 이야기는 에일라에게 들었네. 고생 많았구먼.' : '돌아왔구먼. 어머니부터 뵙게. 할 이야기는 그다음일세.')];
     case 'vernel':
-      return [say('vernel', '베르넬', '북쪽 유적 길 말이야, 드디어 치웠어. 나중에 들러. 보여 줄 게 있어.')];
+      return [say('vernel', '베르넬', '북쪽 유적 길 말이야, 거의 다 치웠어. 나중에 들러. 보여 줄 게 있어.')];
     case 'merina':
       return [say('merina', '메리나', '어서 와! 가게는 그대로야. 필요한 거 있으면 말해.')];
     case 'linea':

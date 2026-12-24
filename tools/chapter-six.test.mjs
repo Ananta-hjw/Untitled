@@ -240,8 +240,7 @@ test('메인 2의 말도 아직 드러나지 않은 것을 말하지 않고, 받
     ...Object.values(CHAPTER_SIX_INSPECTIONS).flat(), ...states.flatMap(state => people.flatMap(id => chapterSixDialogue(id, state) ?? [])),
   ].map(l => l.text).concat(Object.values(QUEST_JOURNAL['lantern-box']).flat()).join('\n');
   for (const word of ['이오르하', '균열', '공허', '태초', '계승자', '아우레아', '허무', '눈물', '나 때문에']) assert.ok(!texts.includes(word), word);
-  assert.equal(canStartQuest('linea-ink', lanternAt(0)), true);
-  assert.equal(canStartQuest('linea-ink', lanternAt(1)), false);
+  assert.equal(canStartQuest('linea-ink', lanternAt(0)), false, '버들목에서 편지를 읽은 뒤로는 새로 받지 않는다');
 });
 
 test('6장: 페른이 자리를 비운 동안 「행상인의 짐」의 천은 수레를 맡은 테온이 받는다', () => {

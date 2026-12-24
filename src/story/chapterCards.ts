@@ -33,7 +33,7 @@ export interface ChapterCardView {
 export interface ChapterRecapContext {
   readonly quests: QuestState;
   readonly renDebt?: 'paid' | 'owed';
-  /** 브람과의 결투에서 이겨 용병 문장을 받았는지 */
+  /** 브람과의 결투에서 이겨 용병단 표식을 받았는지 */
   readonly bramCrest: boolean;
   /** 모닥불에서 조안에게 한 대답(campfireTalks의 joan-why) */
   readonly joanAnswer?: string;
@@ -115,7 +115,7 @@ export const CHAPTERS: readonly ChapterDef[] = [
     endsWith: 'frost-cart',
     recap: ctx => [
       row('지켜 낸 사람', '피난민 행렬'),
-      row('겨룬 사람', ctx.bramCrest ? '브람 · 이겨서 용병 문장을 받았다' : '브람 · 끝내 이기지 못했다'),
+      row('겨룬 사람', ctx.bramCrest ? '브람 · 이겨서 용병단 표식을 받았다' : '브람 · 끝내 이기지 못했다'),
       row('쓰러뜨린 적', '서리갈기 곰'),
       row('견뎌 낸 시험', '하겔 · 서리 수레를 지켜 냈다'),
       row('배운 것', '차지 패링'),

@@ -74,7 +74,7 @@ test('장 끝 정리: 저장값에 따라 줄이 바뀐다', () => {
   assert.ok(!recap('end-3').some(r => r.startsWith('렌의')));
   assert.ok(recap('end-3', { joanAnswer: 'sia' }).includes('모닥불에서 한 대답:동생을 찾으려고'));
   assert.ok(recap('end-3', { joanAnswer: 'linea' }).includes('모닥불에서 한 대답:리네아를 살릴 방법을 찾으려고'));
-  assert.ok(recap('end-4', { bramCrest: true }).includes('겨룬 사람:브람 · 이겨서 용병 문장을 받았다'));
+  assert.ok(recap('end-4', { bramCrest: true }).includes('겨룬 사람:브람 · 이겨서 용병단 표식을 받았다'));
   assert.ok(recap('end-4').includes('겨룬 사람:브람 · 끝내 이기지 못했다'));
   const end = chapterCardView('end-2', ctx());
   assert.equal(end.kind, 'end');

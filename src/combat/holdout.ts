@@ -230,7 +230,7 @@ const hero = (text: string): DialogueLine => ({ speaker: '시온', portrait: 'he
 /** 실패했을 때의 대사. 이 뒤에 버티기를 처음부터 다시 한다. */
 export const FAILURE_LINES: Record<HoldoutFailure, DialogueLine[]> = {
   evan: [evan('…손이, 손이 안 움직여…!'), { speaker: '사당 마당', text: '줄이 에반의 손을 빠져나갔다. 반쯤 올라간 종이 쿵 하고 땅에 떨어졌다.' },
-    hero('(에반 씨를 묶은 실부터 끊었어야 했어. …다시!)')],
+    hero('(에반 할아버지를 묶은 실부터 끊었어야 했어. …다시!)')],
   morgan: [morgan('들보가… 못 버티겠소!'), { speaker: '사당 마당', text: '거센 바람에 들보가 흔들리고, 모르간이 미끄러졌다. 종이 고리에서 빠져 땅에 떨어졌다.' },
     hero('(돌풍이 들보로 가는 길을 막아야 해. …다시!)')],
   knot: [{ speaker: '사당 마당', text: '기둥에 묶은 도르래 줄의 매듭이 스르르 풀렸다. 종이 들보에서 떨어져 둔하게 울렸다.' },

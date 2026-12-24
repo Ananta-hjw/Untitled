@@ -475,6 +475,13 @@ export function chapterTwoDialogue(npc: NpcId, state: QuestState): DialogueLine[
   if (npc === 'finn' && state['still-ferry']?.status === 'done' && state['night-bell']?.status === 'active' && !night) {
     return [{ speaker: '핀', portrait: 'finn', text: '형, 아빠한테 방 달라고 해. 그리고 귀 꼭 막아.' }];
   }
+  // 안개를 잣는 자의 끝: 고치에서 막 풀린 조안의 첫 말은 에반과의 대화(퀘스트)에서 듣는다.
+  if (npc === 'joan' && mistWeaverStep(state) === 2) {
+    return [
+      { speaker: '사당 마당', text: '조안이 눈을 반쯤 떴다. 아직 꿈속인 듯, 곁에 있는 에반의 소매만 더듬어 찾는다.' },
+      { speaker: '시온', portrait: 'hero-neutral', text: '(…숨소리가 고르다. 에반 할아버지께 먼저 가 보자.)' },
+    ];
+  }
   const departed = state.farewell?.status === 'done';
   const missingOpen = !!state['missing-five'];
   const lines: Partial<Record<NpcId, DialogueLine[]>> = {

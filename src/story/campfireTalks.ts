@@ -271,10 +271,10 @@ export const CAMPFIRE_TALKS: readonly CampfireTalk[] = [
     script: () => ({
       lines: [
         narrate('버들목 여관 · 밤', '창밖 버드나무 잎이 밤바람에 사각거린다.'),
-        willowInnkeeper('흰 꽃의 치유사님이 다녀가신 뒤로, 여기 묵는 손님들 표정이 한결 밝아졌어요.'),
-        willowInnkeeper('아픈 아이를 업고 밤새 울던 어머니도, 아침엔 웃으면서 보리차를 두 잔이나 마셨지요.'),
+        willowInnkeeper('흰 꽃의 치유사님이 다녀가신 뒤로, 여기 묵는 손님들 표정이 한결 밝아졌소.'),
+        willowInnkeeper('아픈 아이를 업고 밤새 울던 어머니도, 아침엔 웃으면서 보리차를 두 잔이나 마셨지.'),
         hero('…그만큼 많은 사람을 돕고 가셨군요.'),
-        willowInnkeeper('그래도 정작 치유사님은 밥 한 그릇도 채 못 비우고 떠나셨어요. 손님도 남동쪽까지 가실 거면, 몸부터 챙기세요.'),
+        willowInnkeeper('그래도 정작 치유사님은 밥 한 그릇도 채 못 비우고 떠나셨소. 손님도 남동쪽까지 갈 거면, 몸부터 챙기시오.'),
       ],
     }),
   },

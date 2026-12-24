@@ -176,8 +176,8 @@ const VISITORS: Partial<Record<RestPointId | 'ferry-night', { npc: string; speak
     '형! 언제 거기 서 있었어? 방금까지 아무도 없었는데…',
   ] },
   'willow-inn': { npc: 'willow-innkeeper', speaker: '여관 주인', portrait: 'willow-innkeeper', asks: [
-    '어라, 손님? 언제 올라오셨어요? 방금 전까지 문이 잠겨 있었는데…',
-    '또 그 자리에 앉아 계시네요. 발소리도 못 들었는데.',
+    '어라, 손님? 언제 올라왔소? 방금 전까지 문이 잠겨 있었는데…',
+    '또 그 자리에 앉아 있구려. 발소리도 못 들었는데.',
   ] },
   'pond-village': { npc: 'odel', speaker: '오델', portrait: 'odel', asks: [
     '불 옆에 쓰러져 있더군. 누가 데려온 기척도 없었는데…',

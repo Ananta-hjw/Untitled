@@ -1,10 +1,10 @@
-// 6~8장 로웬 사람들의 말이 그날의 이야기와 맞는지: 아직 모르는 일을 말하거나, 지난 일을 앞으로의 일처럼 말하지 않는다.
+// 사람들의 말이 그날의 이야기와 맞는지(주로 6~8장 로웬): 아직 모르는 일을 말하거나, 지난 일을 앞으로의 일처럼 말하지 않는다.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { chapterTwoDialogue, chapterTwoNpcs } from '../src/story/chapterTwo.ts';
 import { CHAPTER_EIGHT_INSPECTIONS } from '../src/story/chapterEight.ts';
 import { OUTING_INSPECTIONS } from '../src/story/lineaOuting.ts';
-import { QUESTS, currentObjective, recordEvent, talkTo } from '../src/story/quests.ts';
+import { QUESTS, canStartQuest, currentObjective, recordEvent, talkTo } from '../src/story/quests.ts';
 import { GUARDS } from '../src/world/guards.ts';
 
 const MAINS = QUESTS.filter(q => q.main);
@@ -89,4 +89,36 @@ test('도란의 새 벼림으로 이어지는 실마리: 붙들어 주는 것이
   const core = CHAPTER_EIGHT_INSPECTIONS['story-kneeling-warden'].map(l => l.text).join('\n');
   assert.match(core, /칼집 속의 칼/);
   assert.doesNotMatch(core, /도란/);
+});
+
+test('돌아온 날: 이미 만난 사람을 아직 만나지 않은 것처럼 말하지 않는다', () => {
+  assert.match(heard('rosetta', at('return-square', 3)), /기다릴 거야/);
+  for (const step of [4, 5, 6, 7]) assert.doesNotMatch(heard('rosetta', at('return-square', step)), /기다릴 거야/, `로제타 ${step}`);
+  assert.match(heard('ruan', at('return-square', 4)), /보고 싶어 할 거다/);
+  for (const step of [5, 6, 7]) assert.doesNotMatch(heard('ruan', at('return-square', step)), /보고 싶어 할 거다/, `루안 ${step}`);
+  // 유적 길은 이튿날에도 돌무더기 하나가 남아 있다.
+  assert.doesNotMatch(heard('vernel', at('return-square', 3)), /드디어/);
+  // 성읍 서문을 나서기 전(단계 0)의 세레나는 아직 리네아 곁에 있다.
+  assert.doesNotMatch(heard('serena', at('return-square', 0)), /화덕/);
+  for (const step of [1, 6]) assert.match(heard('serena', at('return-square', step)), /화덕/, `세레나 ${step}`);
+});
+
+test('조안: 막 깨어난 자리와 나루로 돌아간 뒤에 길 안내를 하지 않는다', () => {
+  assert.doesNotMatch(heard('joan', at('mist-weaver', 2)), /안내할게/);
+  const lantern = ['shrine-lantern'];
+  assert.match(heard('joan', at('river-end-promise', 0, lantern)), /잔교를 따라가면/);
+  for (const step of [2, 5, 8]) assert.match(heard('joan', at('river-end-promise', step, lantern)), /내가 저어 줄게/, `단계 ${step}`);
+});
+
+test('「리네아의 첫 잉크」: 편지를 읽은 뒤로는 새로 받지 않고, 늦게 전하면 다 써 가는 공책의 다음 권이 된다', () => {
+  const carrying = (state, step) => ({ ...state, 'linea-ink': { status: 'active', count: 0, step } });
+  assert.equal(canStartQuest('linea-ink', at('river-end-promise', 3)), true);
+  assert.equal(canStartQuest('linea-ink', at('river-end-promise', 4)), false);
+  assert.match(heard('linea', carrying(at('river-end-promise', 3), 1)), /매일 어떤지 적어 둘게/);
+  assert.match(heard('merina', carrying(at('river-end-promise', 4), 0)), /벌써 다 써 간대/);
+  // 재회의 대화가 먼저이고, 그다음에 전한다.
+  const late = heard('linea', carrying(at('lantern-box', 2), 1));
+  assert.match(late, /쓰던 게 몇 장 안 남았/);
+  assert.doesNotMatch(late, /적어 둘게/);
+  assert.match(late, /시온이 잉크를 사 옴/);
 });

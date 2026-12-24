@@ -190,7 +190,7 @@ export interface QuestObjective {
   cost?: number;
   /** cost를 낼 때 묻는 창의 글 (없으면 서브 7의 약값). what은 "약값"처럼 모자랄 때 알림에 쓰는 이름이다. */
   purchase?: { title: string; text: string; what: string };
-  /** ifDone 퀘스트를 끝냈으면 lines 대신 쓰는 대사 */
+  /** 조건이 맞으면(LineVariant) lines 대신 쓰는 대사 */
   linesIf?: LineVariant[];
   /**
    * talk: 다른 퀘스트가 이 단계 범위에 있는 동안은 단계를 마치지 않고 이 대사만 한다
@@ -205,7 +205,7 @@ export interface QuestObjective {
 
 /** 다른 퀘스트가 이 단계에 이른 뒤로(until 퀘스트를 마칠 때까지) 원래 상대 대신 이 사람이 단계를 받는다. done은 끝 대사를 대신한다. */
 export interface StandIn {
-  readonly since: { readonly quest: QuestId; readonly step: number };
+  readonly since: QuestMoment;
   readonly until?: QuestId;
   readonly npc: NpcId;
   readonly label: string;
@@ -242,12 +242,21 @@ export interface QuestSection { title: string; steps: number }
 /** 단계 범위별 진행 안내 (steps: [처음, 끝] 단계 번호) */
 export interface StepReminder { steps: readonly [number, number]; lines: DialogueLine[] }
 
-/** 앞서 ifDone 퀘스트를 끝냈으면 기본 대사 대신 쓰는 대사 (앞의 것이 먼저) */
-export interface LineVariant { ifDone: QuestId; lines: DialogueLine[] }
+/** 이야기의 한 지점: quest가 step 단계(0부터)에 이른 때부터 */
+export interface QuestMoment { readonly quest: QuestId; readonly step: number }
 
-/** variants 중 조건(끝낸 퀘스트)이 맞는 첫 대사, 없으면 기본 대사 */
+/** 이 지점에 이르렀거나 이미 지났는지 */
+export function reachedMoment({ quest, step }: QuestMoment, state: QuestState): boolean {
+  const progress = state[quest];
+  return !!progress && (progress.status === 'done' || (progress.step ?? 0) >= step);
+}
+
+/** 앞서 ifDone 퀘스트를 끝냈거나 ifReached 지점에 이르렀으면 기본 대사 대신 쓰는 대사 (앞의 것이 먼저) */
+export type LineVariant = { lines: DialogueLine[] } & ({ ifDone: QuestId } | { ifReached: QuestMoment });
+
+/** variants 중 조건이 맞는 첫 대사, 없으면 기본 대사 */
 export function pickLines(base: DialogueLine[], variants: LineVariant[] | undefined, state: QuestState): DialogueLine[] {
-  return variants?.find(v => state[v.ifDone]?.status === 'done')?.lines ?? base;
+  return variants?.find(v => 'ifDone' in v ? state[v.ifDone]?.status === 'done' : reachedMoment(v.ifReached, state))?.lines ?? base;
 }
 
 export interface QuestDef {
@@ -263,7 +272,7 @@ export interface QuestDef {
    * 이 퀘스트가 이 단계에 이르거나 끝나면 더는 받을 수 없다(받은 것은 그대로 이어 간다).
    * 4장 서브: 행렬이 재너미 역참을 떠나면(서리 수레 단계 1) 브람과 오르사가 맡기던 일도 사라진다.
    */
-  closesAt?: { quest: QuestId; step: number };
+  closesAt?: QuestMoment;
   /**
    * 서브 의뢰: 이 퀘스트가 끝날 때까지 받지 않았으면 그때 저절로 받는다(그 뒤로는 의뢰인에게 말을 걸 수 없을 때.
    * 서브 10: 조안은 다시 뜨는 배가 끝나면 동료가 된다). 완료 대사 뒤에 의뢰 대사가 이어진다.
@@ -358,6 +367,8 @@ const enokLine = (text: string): DialogueLine => ({ speaker: '에녹', portrait:
 const basqueLine = (text: string): DialogueLine => ({ speaker: '바스크', portrait: 'basque', text });
 const arinLine = (text: string): DialogueLine => ({ speaker: '아린', portrait: 'arin', text });
 const donaLine = (text: string): DialogueLine => ({ speaker: '도나', portrait: 'dona', text });
+/** 리네아가 이미 매일 일지를 쓰고 있다는 것을 시온이 안 때: 버들목에서 리네아의 편지를 읽은 뒤 */
+const LINEA_KEEPS_DIARY: QuestMoment = { quest: 'river-end-promise', step: 4 };
 const innLine = (text: string): DialogueLine => ({ speaker: '여관 주인', portrait: 'willow-innkeeper', text });
 const renLine = (text: string): DialogueLine => ({ speaker: '렌', portrait: 'ren', text });
 // 연못골: 카야와 오델은 초상화가 있다. 마을 사람들은 아직 없다(걷기 그림은 다른 사람의 것을 빌린다).
@@ -406,6 +417,12 @@ function lineaReunionLines(journalLine: string): DialogueLine[] {
     hero('나도 모르겠어. …미렐 님처럼 그런 힘은 없을 텐데.'),
   ];
 }
+
+const DOCK_REMINDER = [line2('joan', '조안', '강길 끝 나루터는 마을 동쪽 끝이야. 잔교를 따라가면 돼.')];
+const SERENA_AT_HEARTH = [
+  narrate('시온의 집', '화덕 앞에서 누군가 등을 보인 채 냄비를 젓고 있다. 낯익은 콧노래.'),
+  hero('(…엄마. 마을 분들께 먼저 인사드리고 오자. 그래야 오래 앉아 있을 수 있어.)'),
+];
 
 export const QUESTS: QuestDef[] = [
   {
@@ -1585,9 +1602,11 @@ export const QUESTS: QuestDef[] = [
       line2('joan', '조안', '시온, 내일 아침엔 강길 끝 나루터까지 같이 걷자. 마을 동쪽 끝, 잔교가 있는 데야.'),
       line2('joan', '조안', '거기까지가 내가 약속한 길이야.'),
     ],
-    reminder: [line2('joan', '조안', '강길 끝 나루터는 마을 동쪽 끝이야. 잔교를 따라가면 돼.')],
+    reminder: DOCK_REMINDER,
     // 단계: 0 나루터 · 1 조안 · 2 바스크 · 3~5 편지 · 6 렌 · 7 지도 사기 · 8 바스크
+    // 조안의 길 안내는 나루터에 닿기 전까지만: 작별한 뒤 물안개 나루의 조안은 제 평소 말을 한다(chapterThree.ts).
     remindersByStep: {
+      joan: [{ steps: [0, 0], lines: DOCK_REMINDER }],
       basque: [
         { steps: [3, 5], lines: [basqueLine('편지는 거기 탁자에서 천천히 읽으시오. 아무도 안 건드리니.')] },
         { steps: [6, 7], lines: [basqueLine('길을 찾는다면 마당의 렌한테 지도부터 사시오. 그 편지 날라 온 친구요.')] },
@@ -2001,7 +2020,7 @@ export const QUESTS: QuestDef[] = [
         hero('그래. 그땐 봐주지 않을게.'),
       ] }] },
       { label: '갈림길의 한나와 인사하기', need: 1, event: 'talk', npc: 'hanna', lines: [
-        hannaLine('브람 영감님이 어젯밤 그러시더라고요. 형이 하겔인지 뭔지 큰 사람 앞에 섰다고. 피오가 그 얘기만 밤새 했어요.'),
+        hannaLine('브람 영감님이 어젯밤 그러시더라고요. 시온 씨가 하겔인지 뭔지 하는 큰 사람 앞에 섰다고. 피오가 그 얘기만 밤새 했어요.'),
         hannaLine('이거 받아요. 길에서 먹을 거. …몸 조심해요. 다시 만날 거죠?'),
       ] },
       { label: '갈림길의 오르사와 인사하기', need: 1, event: 'talk', npc: 'orsa', lines: [
@@ -2306,10 +2325,9 @@ export const QUESTS: QuestDef[] = [
     rewardXp: 3000, rewardGold: 400,
     offer: [narrate('하얀 샘 성읍', '노을이 서문 너머로 길게 눕는다. 이제 집으로 돌아갈 차례다.')],
     // 재회는 마지막 단계에서 한 번만: 그 전에 집에 들르면 세레나는 화덕 앞에서 등을 보인 채라 아직 마주치지 않는다.
-    reminder: [
-      narrate('시온의 집', '화덕 앞에서 누군가 등을 보인 채 냄비를 젓고 있다. 낯익은 콧노래.'),
-      hero('(…엄마. 마을 분들께 먼저 인사드리고 오자. 그래야 오래 앉아 있을 수 있어.)'),
-    ],
+    // 언덕에 닿기 전(단계 0)의 세레나는 아직 리네아 곁에 있으므로 이 말을 쓰지 않는다.
+    reminder: SERENA_AT_HEARTH,
+    remindersByStep: { serena: [{ steps: [1, 7], lines: SERENA_AT_HEARTH }] },
     done: [
       line('serena', '세레나', '…시온? 시온이구나.'),
       line('serena', '세레나', '말 안 해도 돼. 얼굴 보니까 고생했다는 거 다 알아. 우선 앉아, 밥부터 먹자.'),
@@ -3252,19 +3270,29 @@ export const QUESTS: QuestDef[] = [
   {
     // 1. 리네아의 첫 잉크: 떠날 채비에서 리네아를 만난 뒤(step 3 이상). 일지를 쓸 잉크와 공책을 메리나에게 받아다 준다.
     id: 'linea-ink', title: '리네아의 첫 잉크', giver: 'linea', requires: 'fern-cart', requiresStep: { quest: 'farewell', minStep: 3 }, completeOnTarget: true,
-    // 6장에서 다시 만난 리네아는 이미 일지를 채워 왔다: 받지 않았으면 재회와 함께 닫힌다.
-    closesAt: { quest: 'lantern-box', step: 1 },
+    // 버들목에서 읽는 리네아의 편지에는 이미 매일 일지를 쓴다고 적혀 있다: 그때까지 받지 않았으면 닫히고,
+    // 받아 둔 채 늦게 전하면 새로 시작하는 공책이 아니라 다 써 가는 공책의 다음 권이 된다.
+    closesAt: LINEA_KEEPS_DIARY,
     objective: { label: '잡화점의 메리나에게 잉크와 공책 받기', need: 1, event: 'talk', npc: 'merina' },
     steps: [
       { label: '잡화점의 메리나에게 잉크와 공책 받기', need: 1, event: 'talk', npc: 'merina', lines: [
         hero('메리나 아주머니, 리네아가 일지를 쓸 잉크와 공책을 부탁했어요.'),
         line('merina', '메리나', '리네아가? 몸도 성치 않은데 기특하기도 하지. 제일 좋은 걸로 줄게.'),
-        line('merina', '메리나', '값은 됐어. 다 나으면 가게에 얼굴이나 비추라고 전해 줘.')] },
+        line('merina', '메리나', '값은 됐어. 다 나으면 가게에 얼굴이나 비추라고 전해 줘.')],
+      linesIf: [{ ifReached: LINEA_KEEPS_DIARY, lines: [
+        hero('메리나 아주머니, 리네아가 일지를 쓸 잉크와 공책을 부탁했어요.'),
+        line('merina', '메리나', '지난번에 갖다준 공책을 벌써 다 써 간대? 기특하기도 하지. 이번엔 더 두꺼운 걸로 줄게.'),
+        line('merina', '메리나', '값은 됐어. 다 나으면 가게에 얼굴이나 비추라고 전해 줘.')] }] },
       { label: '리네아에게 잉크와 공책 건네기', need: 1, event: 'talk', npc: 'linea', lines: [
         line('linea', '리네아', '와, 새 공책이다. 잉크 냄새도 좋다.'),
         line('linea', '리네아', '아픈 동안 매일 어떤지 적어 둘게. 에일라 선생님이 그러면 낫는 걸 빨리 알 수 있대.'),
         line('linea', '리네아', '…그리고 이건 시온 거. 공책 뒤에서 몇 장 떼었어. 가는 곳마다 한 장씩 편지 써 줘.'),
-        hero('편지라니. …알았어. 꼭 쓸게.')] },
+        hero('편지라니. …알았어. 꼭 쓸게.')],
+      linesIf: [{ ifReached: LINEA_KEEPS_DIARY, lines: [
+        line('linea', '리네아', '와, 새 공책이다. 마침 쓰던 게 몇 장 안 남았었는데.'),
+        line('linea', '리네아', '하루도 안 빼먹고 적고 있거든. 에일라 선생님이 그걸 보면 어제랑 뭐가 다른지 금방 안대.'),
+        line('linea', '리네아', '…그리고 이건 시온 거. 새 공책 뒤에서 몇 장 떼었어. 또 멀리 가게 되면, 가는 곳마다 한 장씩 편지 써 줘.'),
+        hero('편지라니. …알았어. 꼭 쓸게.')] }] },
     ],
     rewardXp: 30, rewardGold: 20, rewardItems: [{ id: 'linea-letter-paper', count: 1 }],
     offer: [
@@ -3794,8 +3822,7 @@ export function currentObjective(def: QuestDef, progress?: QuestProgress, state?
 
 function activeStandIn({ standIn }: QuestObjective, state: QuestState): StandIn | undefined {
   if (!standIn || (standIn.until && state[standIn.until]?.status === 'done')) return undefined;
-  const progress = state[standIn.since.quest];
-  return progress && (progress.status === 'done' || (progress.step ?? 0) >= standIn.since.step) ? standIn : undefined;
+  return reachedMoment(standIn.since, state) ? standIn : undefined;
 }
 
 export function reportTo(def: QuestDef): NpcId { return def.turnIn ?? def.giver; }
@@ -3821,11 +3848,7 @@ function canStart(def: QuestDef, state: QuestState): boolean {
     if (!req) return false;
     if (req.status !== 'done' && (req.step ?? 0) < def.requiresStep.minStep) return false;
   }
-  if (def.closesAt) {
-    const gate = state[def.closesAt.quest];
-    if (gate && (gate.status === 'done' || (gate.step ?? 0) >= def.closesAt.step)) return false;
-  }
-  return true;
+  return !(def.closesAt && reachedMoment(def.closesAt, state));
 }
 
 /** 완료한 메인 다음 의뢰를 자동 수락한다. 첫 수련은 루안에게 직접 받는다. */
