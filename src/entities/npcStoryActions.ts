@@ -1,3 +1,5 @@
+import rubbingUrl from '../assets/characters/vernel/tablet-rubbing.webp?url';
+import rubbingData from '../assets/characters/vernel/tablet-rubbing-frames.json';
 import bramMarkUrl from '../assets/chapter4/bram/shield-mark.webp?url';
 import bramMark from '../assets/chapter4/bram/shield-mark-frames.json';
 import type Phaser from 'phaser';
@@ -210,12 +212,26 @@ function bramCombatPoses(sheet: keyof typeof bramDuel.sheets, url: string) {
       h: Math.round((f.y + f.h) * ratio) - Math.round(f.y * ratio), bodyHeight: bramIdleHeight * ratio / f.scale })));
 }
 
+const rubbing = {
+  key: 'npc-vernel-tablet-rubbing', url: rubbingUrl, bodyHeight: rubbingData.bodyHeight,
+  fps: 4, onTalk: 'keep', deferred: true,
+} as const;
+const [prepareRubbing, rubDown, rubUp, holdPaper, liftPaper, rollPaper] = rubbingData.frames;
+
 const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
   ...Object.fromEntries((['a', 'b', 'c'] as const).map(letter => {
     const root = `../assets/chapter4/caravan/deserters/${letter}/surrender`;
     return [`deserter-${letter}`, markedFrames(`npc-deserter-${letter}-surrender`,
       deserterUrls[`${root}.webp`], deserterFrames[`${root}-frames.json`], 300)];
   })),
+  vernel: {
+    inspect: { key: 'npc-village-relief', url: reliefUrl,
+      frames: reliefData.frames.filter(f => f.name.startsWith('vernel-inspect-')),
+      fps: 1, bodyHeight: 380, labelOffset: 125, onTalk: 'pause', activity: '권속 흔적 조사 중' },
+    rubbing: { ...rubbing, frames: [prepareRubbing, rubDown, rubUp, rubDown] },
+    'rubbing-pause': { ...rubbing, frames: [holdPaper], fps: 0 },
+    'rubbing-finish': { ...rubbing, frames: [liftPaper, rollPaper], fps: 2, loop: false },
+  },
   razen: markedFrames('npc-razen-reveal-die', revealDieUrl, revealDie, revealDie.frames[0].bodyHeight),
   bram: {
     ...measuredPoses('npc-bram-shield-mark', bramMarkUrl, bramMark.frames),
@@ -266,12 +282,10 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
   ...Object.fromEntries(([
     ['herman', 'record', '피해 상황 기록 중'],
     ['merina', 'supplies', '구호 물품 정리 중'], ['rosetta', 'blankets', '담요 준비 중'],
-    ['vernel', 'inspect', '권속 흔적 조사 중'],
   ] as const).map(([skin, name, activity]) => [skin, { [name]: {
     key: 'npc-village-relief', url: reliefUrl,
     frames: reliefData.frames.filter(f => f.name.startsWith(`${skin}-${name}-`)),
-    fps: 1, bodyHeight: skin === 'vernel' ? 380 : 304,
-    labelOffset: skin === 'vernel' ? 125 : undefined, onTalk: 'pause' as const, activity,
+    fps: 1, bodyHeight: 304, onTalk: 'pause' as const, activity,
   } }])),
   ...Object.fromEntries((['ruan', 'teon', 'soldier'] as const).map(skin => [skin,
     { ...Object.fromEntries((skin === 'teon' ? ['sentry'] : skin === 'soldier' ? ['rest', 'repair'] : ['rest']).map(name => [name, {

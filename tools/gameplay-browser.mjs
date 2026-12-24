@@ -10477,6 +10477,7 @@ test('7장 메인 1: 베르넬이 수첩을 주고 북쪽 문으로 나가면 �
     const north = () => s.map.exits.find(e => e.to === 'north-ruins-outer');
     await open('village-north', before('lit-night', 0));
     out.closed = !!s.exitBlockReason(north());
+    out.gateLeaf = s.children.list.some(o => o.texture?.key === 'ruins-village-gate' && o.visible);
     __saves.removeItem('untitled-rpg.notebook');
     await open('village-north', before('ruins-stele', 1));
     out.noNotebook = !s.monsterNotebook.owned;
@@ -10490,24 +10491,39 @@ test('7장 메인 1: 베르넬이 수첩을 주고 북쪽 문으로 나가면 �
     out.beside = !!person('vernel');
     const ground = s.children.list.filter(o => o.name === 'map-art-background');
     out.nativeGround = ground.length === 6 && ground.every(o => o.displayWidth === 1144 && o.displayHeight === 1144 && o.scaleX === 1 && o.scaleY === 1);
-    out.ruinsArt = ['wall', 'side', 'cap', 'stele', 'relief', 'pulley'].every(id =>
+    out.ruinsArt = ['wall', 'side', 'cap', 'stele', 'relief', 'pulley', 'cracked-wall', 'faint-wall'].every(id =>
       s.children.list.some(o => o.texture?.key === 'ruins-' + id));
     inspect('story-ruins-stele');
-    out.bats = s.enemies.filter(e => e.character.alive && s.storyFoes.isStory(e)).map(e => e.kind).join();
+    const bats = s.enemies.filter(e => e.character.alive && s.storyFoes.isStory(e));
+    out.bats = bats.map(e => e.kind).join();
+    const bat = bats[0], dives = () => bat.character.sprite.image.frame.name.startsWith('dive-');
+    out.batArt = bat.character.sprite.art === 'frost-bat';
+    s.player.invulnerableUntil = Infinity;
+    s.player.placeAt(bat.character.x, bat.character.y + 105);
+    let sawDive = false, sawImpact = false;
+    for (let i = 0; i < 145 && !sawImpact; i++) {
+      step();
+      sawDive ||= dives();
+      sawImpact ||= !!bat.mobFx.batArt?.visible;
+    }
+    out.batAttack = [sawDive, sawImpact];
     await open('north-ruins-outer', before('ruins-stele', 5), { x: 1000, y: 1420 });
     s.player.invulnerableUntil = Infinity;
     const statue = s.enemies.find(e => s.storyFoes.isStory(e));
     step(60);
     out.asleep = statue.dormant;
-    s.player.placeAt(statue.character.x + 120, statue.character.y + 40); step(60);
+    s.player.placeAt(statue.character.x + 120, statue.character.y + 40); step(33);
+    out.wakeArt = statue.character.sprite.art === 'moss-statue' && statue.character.sprite.image.frame.name.startsWith('wake-');
+    step(37);
     out.awake = !statue.dormant;
     out.met = s.monsterNotebook.pages.met.includes('moss-statue');
     clear(); __saves.removeItem('untitled-rpg.notebook');
     return out;
   })()`, 110000);
   assert.deepEqual(result, {
-    closed: true, noNotebook: true, step: 2, owned: true, open: true, left: true, beside: true,
-    nativeGround: true, ruinsArt: true, bats: 'frost-bat,frost-bat,frost-bat,frost-bat', asleep: true, awake: true, met: true,
+    closed: true, gateLeaf: true, noNotebook: true, step: 2, owned: true, open: true, left: true, beside: true,
+    nativeGround: true, ruinsArt: true, bats: 'frost-bat,frost-bat,frost-bat,frost-bat', batArt: true, batAttack: [true, true],
+    asleep: true, wakeArt: true, awake: true, met: true,
   });
 });
 
@@ -10520,6 +10536,9 @@ test('7장 메인 2: 탁본을 지키면 쇠창살 문이 열리고, 모닥불 �
     out.blocked = !passes();
     s.player.invulnerableUntil = Infinity;
     const beetle = s.enemies.find(e => s.storyFoes.isStory(e));
+    const beetleSprite = beetle.character.sprite;
+    beetleSprite.reactToShell(false);
+    out.beetleArt = beetleSprite.art === 'ward-beetle' && beetleSprite.image.frame.name.startsWith('shell-guard-');
     s.resolveEnemyHit(beetle, beetle.character.hurt(1e6), 1, 0, 0); step(3);
     out.passed = [passes(), quest().step];
     await open('north-ruins-outer', before('three-tablets', 4), { x: 2500, y: 1150 });
@@ -10529,14 +10548,17 @@ test('7장 메인 2: 탁본을 지키면 쇠창살 문이 열리고, 모닥불 �
     out.stay = s.exitBlockReason(s.map.exits[0]);
     // 적이 베르넬 곁에 닿아 있으면 손이 멈추고, 떼어 내면 다시 뜬다.
     const foe = s.enemies.find(e => e.character.alive), vernel = person('vernel');
+    out.rubbingArt = [vernel.currentStoryAction];
     s.player.placeAt(3000, 1450); foe.character.placeAt(vernel.x - 40, vernel.y + 40); step(1);
     const held = rubbing().run.progress; step(10);
     out.paused = rubbing().run.paused && rubbing().run.progress === held;
+    out.rubbingArt.push(vernel.currentStoryAction);
     for (let i = 0; i < 2600 && quest().step === 4; i++) {
       for (const e of s.enemies) if (e.character.alive) s.resolveEnemyHit(e, e.character.hurt(1e6), 1, 0, 0);
       step();
     }
     out.rubbed = quest().step;
+    out.rubbingArt.push(person('vernel').currentStoryAction);
     out.shut = !gate();
     s.openDialogue(s.interactables.find(i => i.id === 'story-ruins-tablet-3'));
     out.tabletArt = s.dialogue.illustration.visible && s.dialogue.illustration.texture.key;
@@ -10558,7 +10580,8 @@ test('7장 메인 2: 탁본을 지키면 쇠창살 문이 열리고, 모닥불 �
     return out;
   })()`, 110000);
   assert.deepEqual(result, {
-    blocked: true, passed: [true, 2], started: true, stay: '베르넬을 두고 갈 수는 없어', paused: true, rubbed: 5, shut: true, tabletArt: 'ruins-tablet-2', gateArt: [true, true], gate: [true, 7],
+    blocked: true, beetleArt: true, passed: [true, 2], started: true, stay: '베르넬을 두고 갈 수는 없어', paused: true,
+    rubbed: 5, rubbingArt: ['rubbing', 'rubbing-pause', 'rubbing-finish'], shut: true, tabletArt: 'ruins-tablet-2', gateArt: [true, true], gate: [true, 7],
     fire: true, ores: [3, 2, 1, 0], forged: ['done', true],
   });
 });

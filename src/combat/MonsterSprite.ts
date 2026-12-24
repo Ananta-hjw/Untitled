@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { BEAR_BRAM_MOTION_ART, BRAM_CATCH_ART, BRAM_SLASH_ART, FROST_MANE_EFFECT_ART, EXECUTIONER_ATTACK_ART, EXECUTIONER_COMBO_ART, GARDEN_WHIP_ART, LOTUS_ATTACK_ART, LOTUS_REBLOOM_ART, LOTUS_VINE_ART, ROCK_COUNTER_ART, RUAN_SWEEP_ART, preloadBossEffect, preloadBossImpact, registerBossEffect } from './bossEffectArt';
+import { BEAR_BRAM_MOTION_ART, BRAM_CATCH_ART, BRAM_SLASH_ART, FROST_MANE_EFFECT_ART, EXECUTIONER_ATTACK_ART, EXECUTIONER_COMBO_ART, GARDEN_WHIP_ART, LOTUS_ATTACK_ART, LOTUS_REBLOOM_ART, LOTUS_VINE_ART, FROST_BAT_IMPACT_ART, ROCK_COUNTER_ART, RUAN_SWEEP_ART, preloadBossEffect, preloadBossImpact, registerBossEffect } from './bossEffectArt';
 import { BORROWED_ART, BORROWED_TINT, FROST_SHELL, MONSTERS, hasShell, monsterKind, ownArt, isWaterShooter, type EnemyKey, type MonsterKind } from './monsterTypes';
 import { WHITE_FLOWER_STAFF_TEXTURE } from '../world/riverRoad';
 import { direction8, direction8Smooth, type Direction8 } from '../world/npcs';
@@ -41,7 +41,7 @@ interface Frame {
   name: string; animation: string; direction: string; pose: number; sheet: string;
   x: number; y: number; w: number; h: number; originX: number; originY: number; scale: number; flip?: boolean;
 }
-interface FrameData { animations?: { walk: { fps: number; poses: number[] } }; frames: Frame[]; sheets: Record<string, { width: number; height: number }> }
+interface FrameData { bodyHeight?: number; animations?: { walk: { fps: number; poses: number[] } }; frames: Frame[]; sheets: Record<string, { width: number; height: number }> }
 const DATA = import.meta.glob<FrameData>('../assets/{monsters,chapter4/main2/monsters}/*/animation_frames.json', { eager: true, import: 'default' });
 const URLS = import.meta.glob<string>('../assets/{monsters,chapter4/main2/monsters}/*/*.webp', { eager: true, query: '?url', import: 'default' });
 const FOUNDRY_URLS = import.meta.glob<string>('../assets/chapter2/foundry-waterdrop-mushroom/*.webp',
@@ -157,6 +157,7 @@ export function preloadMonsters(scene: Phaser.Scene, spawns: readonly { key: Ene
     preloadBossEffect(scene, EXECUTIONER_COMBO_ART);
   }
   if (kinds.has('frost-mane')) preloadBossEffect(scene, BEAR_BRAM_MOTION_ART);
+  if (kinds.has('frost-bat')) preloadBossEffect(scene, FROST_BAT_IMPACT_ART);
   if (kinds.has('rock-shell')) preloadBossEffect(scene, ROCK_COUNTER_ART);
   if (kinds.has('ruan-duelist')) preloadBossEffect(scene, RUAN_SWEEP_ART);
   if (kinds.has('bram-duelist') || kinds.has('ruan-duelist')) {
@@ -301,13 +302,13 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
       if (!texture.has(f.name)) texture.add(f.name, 0, Math.round(f.x * sx), Math.round(f.y * sy),
         Math.round((f.x + f.w) * sx) - Math.round(f.x * sx), Math.round((f.y + f.h) * sy) - Math.round(f.y * sy));
     }
-    const idleHeight = Math.max(...data.frames.filter(f => f.animation === 'walk' && f.pose === 0).map(f => f.h * f.scale));
+    const idleHeight = data.bodyHeight ?? Math.max(...data.frames.filter(f => f.animation === 'walk' && f.pose === 0).map(f => f.h * f.scale));
     this.scale0 = MONSTERS[kind].height / idleHeight;
     this.image = scene.add.image(0, 0, keyFor(look, 'walk_cardinal.png'));
     // 나방은 땅에서 조금 떠서 난다. 그림자는 바닥(컨테이너 원점)에 그대로 남는다.
     if (kind === 'ashen-moth') this.image.setY(-28);
     if (look === 'fog-crow') this.image.setY(-12);
-    if (kind === 'blink-fairy') this.image.setY(-16);
+    if (kind === 'blink-fairy' || kind === 'frost-bat') this.image.setY(-16);
     // 떠돌이 추는 땅에서 떠 있다(그림자는 땅에 남는다).
     if (kind === 'drifting-weight') this.image.setY(-24);
     if (look !== kind && BORROWED_TINT[kind] !== undefined) this.dye(BORROWED_TINT[kind]);
@@ -525,7 +526,7 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
   }
 
   reactToShell(broken: boolean): void {
-    if (this.kind !== 'rock-shell') return;
+    if (this.kind !== 'rock-shell' && this.kind !== 'ward-beetle') return;
     this.shellReaction = { name: broken ? 'shell-break' : 'shell-guard', until: this.clock + 240 };
     this.showFrame();
   }
@@ -658,7 +659,7 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
         .setScale(MONSTERS.hagel.height / frame.cutHeight).setFlipX(this.direction.endsWith('left'));
       return;
     }
-    const flight = this.kind === 'fog-crow' || this.kind === 'blink-fairy' || this.kind === 'ashen-moth';
+    const flight = this.kind === 'frost-bat' || this.kind === 'fog-crow' || this.kind === 'blink-fairy' || this.kind === 'ashen-moth';
     const cycle = this.sheetData.animations?.walk;
     const poses = cycle?.poses ?? (flight ? [0, 1, 2, 3] : [1, 2, 3, 2]);
     const animate = this.motion === 'walk' || flight;

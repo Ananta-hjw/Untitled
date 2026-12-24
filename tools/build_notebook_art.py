@@ -18,6 +18,7 @@ PLAIN = [
     'corrosion-executioner', 'frost-beetle', 'fog-crow', 'reed-stalker', 'swamp-lurker', 'mist-phantom', 'mist-weaver',
     'shoal-glider', 'water-magpie', 'shoal-toad', 'spring-snail', 'drifting-weight', 'ashen-hound', 'pondweed-creeper',
     'channel-keeper', 'undying-gardener', 'frost-wolf', 'frost-mane', 'lotus-mother',
+    'moss-statue', 'frost-bat', 'ward-beetle',
 ]
 MAIN2 = ASSETS / 'chapter4/main2/monsters'
 SOURCES = {name: (MONSTERS / name, MONSTERS / name, None) for name in PLAIN} | {
@@ -25,9 +26,6 @@ SOURCES = {name: (MONSTERS / name, MONSTERS / name, None) for name in PLAIN} | {
     'swamp-maw': (MONSTERS / 'mud-maw', MONSTERS / 'mud-maw', None),
     'snow-mole': (MAIN2 / 'snowdrift-mole', MAIN2 / 'snowdrift-mole', None),
     'rock-shell': (MAIN2 / 'rock-shell', MAIN2 / 'rock-shell', None),
-    'moss-statue': (MONSTERS / 'stone-sentry', MONSTERS / 'stone-sentry', 0xa9c79a),
-    'frost-bat': (MONSTERS / 'fog-crow', MONSTERS / 'fog-crow', 0xa8d8ff),
-    'ward-beetle': (MONSTERS / 'frost-beetle', MONSTERS / 'frost-beetle', 0xd8b878),
 }
 # 걷기 시트가 없는 몬스터는 서 있는 그림을 그대로 쓴다
 STILLS = {'river-fish-hunter': ASSETS / 'chapter2/river-fish-hunter/sd_idle.webp'}

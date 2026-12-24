@@ -7,14 +7,10 @@ export type EnemyKey = Exclude<MonsterKind, 'slime'> | 'slime-green' | 'slime-bl
 export const BORROWED_ART: Partial<Record<MonsterKind, MonsterKind>> = {
   // 봉오리 전용 텍스처(lotus-rebloom)를 읽지 못했을 때만 물방울 버섯 그림을 폴백으로 쓴다.
   'lotus-bud': 'waterdrop-mushroom',
-  // 7장 북쪽 유적의 셋은 전용 원화가 생길 때까지 닮은 몬스터의 그림에 색을 입혀 쓴다(BORROWED_TINT).
-  'moss-statue': 'stone-sentry',
-  'frost-bat': 'fog-crow',
-  'ward-beetle': 'frost-beetle',
 };
 /** 빌린 그림에 입히는 색 (전용 원화가 생기면 BORROWED_ART와 함께 뺀다) */
 export const BORROWED_TINT: Partial<Record<MonsterKind, number>> = {
-  'lotus-bud': 0xffc8de, 'moss-statue': 0xa9c79a, 'frost-bat': 0xa8d8ff, 'ward-beetle': 0xd8b878,
+  'lotus-bud': 0xffc8de,
 };
 /** 이 종류가 실제로 그리는 그림의 종류 */
 export const ownArt = (kind: MonsterKind): MonsterKind => BORROWED_ART[kind] ?? kind;

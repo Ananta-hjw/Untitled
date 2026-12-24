@@ -93,7 +93,8 @@ test('7장 북쪽 유적 셋: 석상은 다가가야 깨어나 긴 창으로 찌
     assert.ok(MONSTERS[kind], `${kind}의 수치`);
     assert.equal(isMidLateMob(kind), true);
     assert.ok(mobStrikeTheme(kind), `${kind}의 궤적 테마`);
-    assert.ok(BORROWED_ART[kind] && BORROWED_TINT[kind], '전용 원화가 생기기 전에는 닮은 그림에 색을 입힌다');
+    assert.equal(BORROWED_ART[kind], undefined, '유적 마물은 각자의 시트를 쓴다');
+    assert.equal(BORROWED_TINT[kind], undefined, '빌린 그림에 쓰던 색을 덧입히지 않는다');
   }
   // 바닥 거리 안에 들어와야 깨어나고, 창은 깨어나는 거리보다 짧다.
   assert.equal(statueWakes(MOSS_STATUE.wakeRadius - 1, 0), true);

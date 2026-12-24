@@ -247,7 +247,7 @@ export class Enemy {
     if (this.strikeTheme) this.strikeFx = new BossStrikeFx(scene, this.strikeTheme, look.sweepArt);
     if (this.strikeTheme === 'steel') this.steelFx = new BramDuelFx(scene);
     const mobTheme = !boss && !midBoss ? mobStrikeTheme(this.kind) : undefined;
-    if (mobTheme) this.mobFx = new MobStrikeFx(scene, mobTheme, this.kind === 'rock-shell');
+    if (mobTheme) this.mobFx = new MobStrikeFx(scene, mobTheme, this.kind);
     if (this.kind === 'spring-snail') this.lastTrailPos = { x, y };
     if (this.kind === 'stone-sentry') this.patrolHome = { x, y };
     if (this.kind === 'river-fish-hunter') this.waterline = { x, y };
@@ -738,11 +738,13 @@ export class Enemy {
     if (disturbed) this.wake(time);
     if (this.wakeAt === undefined) return true;
     if (time < this.wakeAt) {
+      if (c.sprite instanceof MonsterSprite) c.sprite.showPose('wake', time >= this.wakeAt - MOSS_STATUE.wakeMs / 2 ? 1 : 0);
       c.sprite.setPosition(Math.sin(time / 18) * 3, 0);
       return true;
     }
     this.dormant = false;
     this.wakeAt = undefined;
+    if (c.sprite instanceof MonsterSprite) c.sprite.endPose();
     c.sprite.setPosition(0, 0);
     c.flash(0xd8e8c8);
     this.state = 'chase';
@@ -959,6 +961,7 @@ export class Enemy {
 
   /** 칼에 맞았을 때: 그 자리에서 납작해졌다가 출렁이며 돌아온다 (게임 시계 기준). 패링 경직 중에는 점멸·도주하지 않는다. */
   onHit(time: number, area?: WalkArea, threat?: { x: number; y: number }): void {
+    if (this.dormant && this.character.sprite instanceof MonsterSprite) this.character.sprite.endPose();
     this.dormant = false;
     const stunned = this.isParryStunned(time) || this.deferredParry !== undefined;
     if (!stunned && this.kind === 'blink-fairy' && this.character.alive && area && threat
@@ -2115,6 +2118,7 @@ export class Enemy {
     }
     const W = airDropOf(this.kind)!;
     const elapsed = time - drop.at;
+    const bat = this.kind === 'frost-bat' && c.sprite instanceof MonsterSprite ? c.sprite : undefined;
     c.setMotion(false);
     if (drop.phase === 'rise') {
       const p = Math.min(1, elapsed / W.riseMs);
@@ -2148,6 +2152,7 @@ export class Enemy {
       return;
     }
     if (drop.phase === 'slam') {
+      bat?.showPose('dive', 0);
       const p = Math.min(1, elapsed / W.slamMs);
       c.sprite.setPosition(0, -W.hoverHeight * (1 - p * p));
       if (p < 1) return;
@@ -2162,6 +2167,8 @@ export class Enemy {
       return;
     }
     const p = Math.min(1, elapsed / W.recoverMs);
+    if (p < .55) bat?.showPose('dive', 1);
+    else bat?.endPose();
     const settle = Math.min(1, p * 2.5);
     c.sprite.setPosition(0, 0).setScale(1.24 - 0.24 * settle, 0.76 + 0.24 * settle);
     if (p >= 1) {
@@ -2187,7 +2194,9 @@ export class Enemy {
       if (this.airDrop.phase === 'telegraph') {
         fx.dropTelegraph(c.x, c.y, W.rx, W.ry, Math.min(1, elapsed / W.telegraphMs), time);
       } else if (this.airDrop.phase === 'recover') {
-        fx.impactRing(c.x, c.y, W.rx * 1.1, W.ry * 1.1, Math.min(1, elapsed / 320));
+        if (this.kind !== 'frost-bat' || !fx.frostBatImpact(c.x, c.y, elapsed)) {
+          fx.impactRing(c.x, c.y, W.rx * 1.1, W.ry * 1.1, Math.min(1, elapsed / 320));
+        }
       } else {
         fx.clear();
       }
@@ -2206,6 +2215,10 @@ export class Enemy {
     if (this.mobSpecialAttack === 'rock-counter' && fx.rockCounter(c.x, c.y, this.aim, after, this.strikeMs, this.stats.returnMs)) return;
     if (this.mobSpecialAttack === 'rock-counter' && after >= this.strikeMs) {
       fx.impactRing(c.x + this.aim.x * 52, c.y + this.aim.y * 28, ROCK_SHELL.rx, ROCK_SHELL.ry, (after - this.strikeMs) / Math.max(1, this.stats.returnMs));
+      return;
+    }
+    if (this.kind === 'moss-statue') {
+      fx.wake(c.x, c.y, height, this.aim, after / Math.max(1, this.strikeMs));
       return;
     }
     if ((this.kind === 'shoal-glider' || this.mobSpecialAttack === 'wolf-pounce') && after < this.strikeMs * 0.75) {

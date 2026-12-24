@@ -1,0 +1,59 @@
+{
+  "bodyHeight": 432,
+  "frames": [
+    {
+      "name": "prepare",
+      "x": 4,
+      "y": 4,
+      "w": 261,
+      "h": 432,
+      "originX": 0.42,
+      "originY": 0.985
+    },
+    {
+      "name": "rub-down",
+      "x": 274,
+      "y": 4,
+      "w": 261,
+      "h": 432,
+      "originX": 0.43,
+      "originY": 0.985
+    },
+    {
+      "name": "rub-up",
+      "x": 544,
+      "y": 4,
+      "w": 260,
+      "h": 432,
+      "originX": 0.42,
+      "originY": 0.985
+    },
+    {
+      "name": "pause",
+      "x": 4,
+      "y": 444,
+      "w": 261,
+      "h": 432,
+      "originX": 0.43,
+      "originY": 0.985
+    },
+    {
+      "name": "lift",
+      "x": 274,
+      "y": 444,
+      "w": 233,
+      "h": 432,
+      "originX": 0.43,
+      "originY": 0.985
+    },
+    {
+      "name": "roll",
+      "x": 544,
+      "y": 444,
+      "w": 205,
+      "h": 432,
+      "originX": 0.47,
+      "originY": 0.985
+    }
+  ]
+}

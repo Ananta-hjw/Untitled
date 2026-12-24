@@ -1639,6 +1639,7 @@ export class GameScene extends Phaser.Scene {
         try { this.storage?.setItem(key, value); } catch { /* 저장소가 막히면 이번 실행 동안만 */ }
       },
       giveGear: ids => this.economyUi.giveRewards(0, [], ids),
+      poseNpc: (id, action) => { this.npcById(id)?.setStoryAction(action); },
       standNpc: (id, at) => {
         const npc = this.npcById(id);
         if (!npc) return;

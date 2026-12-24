@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { VERTICAL_SPEED_RATIO } from '../config';
-import { ROCK_COUNTER_ART, registerBossEffect } from './bossEffectArt';
-import { ROCK_SHELL, type MobStrikeTheme } from './mobPatterns';
+import { FROST_BAT_IMPACT_ART, ROCK_COUNTER_ART, registerBossEffect } from './bossEffectArt';
+import type { MonsterKind } from './monsterTypes';
+import { FROST_BAT, ROCK_SHELL, type MobStrikeTheme } from './mobPatterns';
 
 interface Palette {
   readonly ink: number;
@@ -26,12 +27,18 @@ export class MobStrikeFx {
   private readonly pal: Palette;
   private readonly rockArt?: Phaser.GameObjects.Image;
 
-  constructor(scene: Phaser.Scene, theme: MobStrikeTheme, rockCounter = false) {
+  private readonly batArt?: Phaser.GameObjects.Image;
+
+  constructor(scene: Phaser.Scene, theme: MobStrikeTheme, kind?: MonsterKind) {
     this.pal = PALETTES[theme];
     this.g = scene.add.graphics().setName('mob-strike-fx');
     this.ground = scene.add.graphics().setName('mob-strike-ground').setDepth(-40);
-    if (rockCounter && registerBossEffect(scene, ROCK_COUNTER_ART)) {
+    if (kind === 'rock-shell' && registerBossEffect(scene, ROCK_COUNTER_ART)) {
       this.rockArt = scene.add.image(0, 0, ROCK_COUNTER_ART, 'wake').setDepth(-39).setName(ROCK_COUNTER_ART).setVisible(false);
+    }
+    if (kind === 'frost-bat' && registerBossEffect(scene, FROST_BAT_IMPACT_ART)) {
+      this.batArt = scene.add.image(0, 0, FROST_BAT_IMPACT_ART, 'burst').setDepth(-39)
+        .setName(FROST_BAT_IMPACT_ART).setVisible(false);
     }
   }
 
@@ -39,12 +46,28 @@ export class MobStrikeFx {
     this.g.clear();
     this.ground.clear();
     this.rockArt?.setVisible(false);
+    this.batArt?.setVisible(false);
   }
 
   destroy(): void {
     this.g.destroy();
     this.ground.destroy();
     this.rockArt?.destroy();
+    this.batArt?.destroy();
+  }
+
+  /** 실제로 내리꽂힌 자리에서 서리 파편이 퍼진 뒤 가라앉는다. */
+  frostBatImpact(x: number, y: number, elapsed: number): boolean {
+    const art = this.batArt;
+    if (!art) return false;
+    this.clear();
+    const life = 390;
+    if (elapsed >= life) return true;
+    const progress = elapsed / life;
+    art.setFrame(progress < .22 ? 'burst' : progress < .57 ? 'spread' : 'fade')
+      .setPosition(x, y).setDisplaySize(FROST_BAT.rx * (1.7 + .5 * progress), FROST_BAT.ry * (1.65 + .45 * progress))
+      .setAlpha(1 - progress ** 1.8).setVisible(true);
+    return true;
   }
 
   /** 몸 뒤의 먼지와, 머리가 닿는 자리의 파편. 먼지는 지면 레이어에 깐다. */

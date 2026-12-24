@@ -1,5 +1,6 @@
 // 7장 북쪽 유적의 소품과 퍼즐. 원화는 월드 바닥과 별도로 놓아 충돌과 깊이 기준을 공유한다.
 import type Phaser from 'phaser';
+import villageGateUrl from '../../assets/maps/north-ruins-outer/ruins-village-gate.webp?url';
 import fireUrl from '../../assets/maps/pond-village/odel-campfire.webp?url';
 import { MonsterSprite, preloadMonsters } from '../../combat/MonsterSprite';
 import type { Npc } from '../../entities/Npc';
@@ -8,15 +9,14 @@ import type { StageContext } from '../../scenes/game/GameContext';
 import { chapterNpcs } from '../../story/chapterOne';
 import {
   RUINS_REST_SPOT, chapterSevenMoves, ruinsSteleStep, oreMined, oresShown, passBlocked, puzzleActive, puzzleSolved, puzzleSpotId, pulleyGateOpen,
-  ruinsFireLit, ruinsOpen, ruinsRestOpen, statuesWoke, stoneDoorOpen,
+  ruinsFireLit, ruinsOpen, ruinsRestOpen, statuesWoke, stoneDoorOpen, threeTabletsStep,
 } from '../../story/chapterSeven';
 import { PUZZLE_STATUES, STATUE_GAZES, StatuePuzzle, puzzleLines, type StatueGaze } from '../../story/statuePuzzle';
 import type { QuestState } from '../../story/quests';
-import { drawOnce } from '../chapterOneArt';
 import { MAPS, type Point } from '../maps';
 import {
-  ANCIENT_ORES, BEETLE_PASS, DOOR_STATUES, ENTRANCE_STELE, HORIZONTAL_WALLS, NORTH_RUINS, PASS_RUBBLE_FOOTPRINT, PULLEY, PULLEY_GATE,
-  PULLEY_GATE_FOOTPRINT, RUINS_CAMPFIRE, STATUE_ROW, STONE_DOOR, TABLETS, VERTICAL_WALLS, WAKING_STATUES, WELL_RELIEF,
+  ANCIENT_ORES, BEETLE_PASS, CRACKED_WALL_LOOK, DOOR_STATUES, ENTRANCE_STELE, FAINT_WALL_LOOK, HORIZONTAL_WALLS, NORTH_RUINS, PASS_RUBBLE_FOOTPRINT, PULLEY, PULLEY_GATE,
+  PULLEY_GATE_FOOTPRINT, RUINS_CAMPFIRE, RUINS_FRAME, STATUE_ROW, STONE_DOOR, TABLETS, VERTICAL_WALLS, WAKING_STATUES, WELL_RELIEF,
 } from '../northRuins';
 import { NPCS } from '../npcs';
 import type { Obstacle } from '../obstacles';
@@ -34,7 +34,7 @@ const ART = {
   stele: 'ruins-stele', tablet: 'ruins-tablet', relief: 'ruins-relief',
   door: 'ruins-door', doorOpen: 'ruins-door-open',
   gate: 'ruins-gate', gateUp: 'ruins-gate-up', pulley: 'ruins-pulley',
-  ore: 'ruins-ore', statue: 'ruins-statue', village: 'ruins-village-gate',
+  ore: 'ruins-ore', cracked: 'ruins-cracked-wall', faint: 'ruins-faint-wall', statue: 'ruins-statue', village: 'ruins-village-gate',
 } as const;
 const WALL_HEIGHT = 128;
 const SIDE_WIDTH = 56;
@@ -44,13 +44,6 @@ function preloadRuinsArt(scene: Phaser.Scene): void {
   for (const [path, url] of Object.entries(RUINS_TEXTURES)) {
     loadStageImage(scene, path.slice(path.lastIndexOf('/') + 1, -5), url);
   }
-  drawOnce(scene, ART.ore, 84, 64, g => {
-    g.strokeStyle = '#1f262e'; g.lineWidth = 3;
-    for (const [x, y, s, c] of [[28, 42, 20, '#46525f'], [54, 40, 22, '#53616f'], [42, 26, 18, '#647484']] as const) {
-      g.fillStyle = c; g.beginPath(); g.moveTo(x - s, y + s * 0.5); g.lineTo(x - s * 0.4, y - s * 0.8);
-      g.lineTo(x + s * 0.7, y - s * 0.5); g.lineTo(x + s, y + s * 0.5); g.closePath(); g.fill(); g.stroke();
-    }
-  });
 }
 
 function buildWalls(scene: Phaser.Scene): Phaser.GameObjects.GameObject[] {
@@ -101,7 +94,7 @@ export const NORTH_RUINS_STAGE: StageDefinition = {
   preload(scene) {
     preloadRuinsArt(scene);
     loadStageImage(scene, FIRE, fireUrl);
-    preloadNpcs(scene, NPCS.filter(n => n.id === VERNEL));
+    preloadNpcs(scene, NPCS.filter(n => n.id === VERNEL).map(n => ({ ...n, storyAction: 'rubbing' })));
     preloadMonsters(scene, [{ key: 'moss-statue' }]);
   },
   create(ctx) {
@@ -112,6 +105,9 @@ export const NORTH_RUINS_STAGE: StageDefinition = {
       parts.push(image);
       return image;
     };
+    // 조사 지점은 벽 앞 통로에 두고, 원화는 실제 벽의 발자국 위에 겹친다.
+    stand(ART.cracked, { x: RUINS_FRAME.right - 17, y: CRACKED_WALL_LOOK.y + 62 }, RUINS_FRAME.south + 21);
+    stand(ART.faint, { x: RUINS_FRAME.left + 18, y: FAINT_WALL_LOOK.y + 62 }, RUINS_FRAME.south + 21);
     stand(ART.stele, ENTRANCE_STELE);
     TABLETS.forEach((at, i) => stand(`${ART.tablet}-${i}`, { x: at.x, y: at.y - 22 }).setDisplaySize(140, 131));
     stand(ART.relief, { x: WELL_RELIEF.x, y: WELL_RELIEF.y - 14 }, WELL_RELIEF.y + 1);
@@ -149,6 +145,11 @@ export const NORTH_RUINS_STAGE: StageDefinition = {
         ctx.setObstacles(ruinsObstacles(quests));
         // 처음 부를 때는 맵이 베르넬을 이미 제자리에 세워 둔 뒤다.
         if (placed && !ctx.previewing) walkVernel(ctx, quests);
+        const step = threeTabletsStep(quests);
+        const vernel = ctx.npcById(VERNEL);
+        if ((step === 5 || step === 6) && vernel?.currentStoryAction !== 'rubbing-finish') {
+          vernel?.setStoryAction('rubbing-finish');
+        }
         placed = true;
       },
       choice(spotId): StageChoice | undefined {
@@ -178,19 +179,11 @@ export const NORTH_RUINS_STAGE: StageDefinition = {
 export const NORTH_VILLAGE_GATE: StageDefinition = {
   id: 'north-village-gate',
   preload(scene) {
-    const width = Math.round(VILLAGE_GATES.north.right - VILLAGE_GATES.north.left);
-    drawOnce(scene, ART.village, width, 118, g => {
-      for (let x = 0; x < width; x += 19) {
-        g.fillStyle = x % 38 ? '#7d5d3f' : '#8a6847'; g.fillRect(x, 8 + (x % 38 ? 4 : 0), 18, 108);
-        g.strokeStyle = '#3f2c1c'; g.lineWidth = 2; g.strokeRect(x, 8 + (x % 38 ? 4 : 0), 18, 108);
-      }
-      g.fillStyle = '#5e432c'; for (const y of [30, 84]) { g.fillRect(0, y, width, 13); g.strokeRect(0, y, width, 13); }
-      g.fillStyle = '#4b4f52'; g.fillRect(width / 2 - 26, 55, 52, 13); g.strokeRect(width / 2 - 26, 55, 52, 13);
-    });
+    loadStageImage(scene, ART.village, villageGateUrl);
   },
   create(ctx) {
     const { left, right, y } = VILLAGE_GATES.north;
-    const leaf = ctx.scene.add.image((left + right) / 2, y + 10, ART.village).setOrigin(0.5, 1).setDepth(y + 10);
+    const leaf = ctx.scene.add.image((left + right) / 2, y + 10, ART.village).setOrigin(0.5, 1).setDisplaySize(right - left, 118).setDepth(y + 10);
     const closed: Obstacle = { x: (left + right) / 2, y: y - 8, rx: (right - left) / 2, ry: 22, shape: 'rect' };
     let open: boolean | undefined;
     return {

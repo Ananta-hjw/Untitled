@@ -139,6 +139,8 @@ export interface EncounterHost<E> {
   giveGear(ids: readonly GearId[]): void;
   /** 그 사람을 숨기거나(at 없음) 그 자리에 다시 세운다 */
   standNpc(id: string, at: Point | undefined): void;
+  /** 현재 자리에서 이벤트 자세를 보인다. */
+  poseNpc?(id: string, action: string): void;
   /** 화면 UI를 숨기고 짧은 연출 대본을 한다. 끝나면(건너뛰어도) finish */
   playScript(steps: OpeningStep[], finish: () => void): void;
 

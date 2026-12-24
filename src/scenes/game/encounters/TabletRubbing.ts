@@ -48,16 +48,19 @@ export class TabletRubbing<E extends Foe> implements Encounter<E> {
       if (!hero || !inEastHall(hero)) return;
       host.clearMapFoes();
       this.run = new RubbingRun(VERNEL_AT_RUBBING);
+      host.poseNpc?.('vernel', 'rubbing');
       host.shake(260, 0.003);
       host.callout('베르넬이 탁본을 다 뜰 때까지 석상을 막아라');
     }
     const run = this.run;
+    const wasPaused = run.paused;
     for (const { key, x, y } of run.step(dt * 1000, this.living())) {
       const enemy = host.spawnStory(key, x, y, RUINS_FOE_LEVEL);
       enemy.wake(now);
       this.foes.push(enemy);
       host.dust(x, y, 8, now, 80);
     }
+    if (run.paused !== wasPaused) host.poseNpc?.('vernel', run.paused ? 'rubbing-pause' : 'rubbing');
     host.holdoutBar(run.progress, '탁본 뜨기', run.paused ? '손이 멈췄다! 베르넬 곁의 적을 떼어 내세요' : `${Math.floor(run.progress * 100)}%`);
     if (run.done) this.finish(now);
   }

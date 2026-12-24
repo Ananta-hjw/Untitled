@@ -93,6 +93,8 @@ export const DOOR_STATUES: readonly Point[] = [{ x: 1180, y: 600 }, { x: 1716, y
 /** 서쪽 끝의 우물 돋을새김과 동쪽 끝의 산길 (석상이 바라볼 곳) */
 export const WELL_RELIEF: Point = { x: 420, y: north + HALF };
 export const MOUNTAIN_ROAD: Point = { x: 3060, y: 470 };
+export const CRACKED_WALL_LOOK = { x: 3190, y: 1180 } as const;
+export const FAINT_WALL_LOOK = { x: 260, y: 640 } as const;
 /** 도란이 부탁한 고대 광석 셋 (서브 「도란의 새 벼림」) */
 export const ANCIENT_ORES: readonly Point[] = [{ x: 330, y: 1440 }, { x: 2060, y: 1450 }, { x: 3120, y: 1020 }];
 
@@ -152,9 +154,9 @@ export const NORTH_RUINS_OUTER: GameMap = {
       label: '▼ 로웬 마을 북쪽', labelAt: { x: 1716, y: 2130 } },
   ],
   interactables: [
-    look('ruins-cracked-wall', { x: 3190, y: 1180 }, '금이 간 돌벽',
+    look('ruins-cracked-wall', CRACKED_WALL_LOOK, '금이 간 돌벽',
       '벽 한가운데가 거미줄처럼 갈라져 있다. 틈으로 찬 바람이 새어 나온다. 칼로 두드려 봐도 끄떡없다. 한 번에 크게 내리칠 수 있다면 모를까.'),
-    look('ruins-faint-wall', { x: 260, y: 640 }, '희미한 문양의 벽',
+    look('ruins-faint-wall', FAINT_WALL_LOOK, '희미한 문양의 벽',
       '벽에 문양이 있는 것 같은데, 눈을 가까이 대면 사라진다. 등불을 비춰도 보이지 않는다. 다른 빛이 필요한 것 같다.'),
   ],
 };
