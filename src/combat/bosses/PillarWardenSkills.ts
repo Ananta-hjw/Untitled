@@ -24,6 +24,7 @@ export interface WardenCast {
 
 const FIRST_STEP = { raise: 'cast', quake: 'cast', ram: 'windup', fist: 'windup', open: 'open' } as const;
 const W = PILLAR_WARDEN;
+const WAKE_MS = 780;
 
 /** 석주 파수꾼 (8장, 규칙은 pillarWarden.ts): 기둥 세우기, 성소의 울림, 석벽 돌진, 돌주먹 */
 export class PillarWardenSkills extends SkillCaster<WardenCast> {
@@ -34,6 +35,7 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
   private readonly painter: PillarWardenPainter;
   private readonly used: WardenSkill[] = [];
   private usedPhase = 1;
+  private wakeAt = -Infinity;
 
   constructor(body: BossBody, painter: PillarWardenPainter) {
     super(body);
@@ -64,6 +66,8 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
 
   start(time: number): void {
     this.readyAt = time + W.firstSkillMs;
+    this.wakeAt = time;
+    this.body.sprite?.showPose('warden-wake', 0);
   }
 
   choose({ time, opponent }: SkillTurn): boolean {
@@ -102,14 +106,20 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
     return true;
   }
 
+  parryImpact(at: Vec, time: number, charge: boolean): void {
+    this.painter.impact(charge ? 'charge-parry' : 'parry', at, time, this.body.character.y + 4);
+  }
+
   draw(time: number): void {
     const { body } = this;
+    this.showBodyPose(time);
     this.painter.draw({ body: body.character, height: body.stats.height, aim: body.aim, cast: this.cast, pillars: this.pillars, opened: this.opened, arena: this.arena, phase: body.phase }, time);
   }
 
   /** 싸움이 끝났다: 서 있던 기둥이 모두 가라앉는다 */
   override clear(): void {
     super.clear();
+    this.body.sprite?.endPose();
     this.pillars.length = 0;
     this.painter.clear();
   }
@@ -139,7 +149,6 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
   private raise(cast: WardenCast, turn: SkillTurn, elapsed: number): void {
     const { time, opponent, player } = turn, { character: c, phase } = this.body, R = W.raise;
     if (cast.step === 'cast') {
-      this.swing(elapsed, R.castMs, 0);
       this.trackAim(turn);
       if (elapsed < R.castMs) return;
       const spots = this.arena ? pillarSpots(opponent, c, this.pillars, phase, this.arena) : [];
@@ -148,7 +157,6 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
       return;
     }
     if (cast.step === 'telegraph') {
-      this.swing(0, 1, 0);
       this.dodgeGlint(turn, R.telegraphMs - elapsed);
       if (elapsed < R.telegraphMs) return;
       this.next(cast, 'burst', time);
@@ -159,7 +167,6 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
       turn.blow('raise', !!under, away?.dirX ?? 0, away?.dirY ?? 0);
       return;
     }
-    this.swing(elapsed, 1, 200);
     if (elapsed >= R.recoverMs) this.finish(time, 80);
   }
 
@@ -167,13 +174,11 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
   private quake(cast: WardenCast, turn: SkillTurn, elapsed: number): void {
     const { time, player } = turn, { character: c, phase } = this.body, Q = W.quake;
     if (cast.step === 'cast') {
-      this.swing(elapsed, Q.castMs, 0);
       if (elapsed >= Q.castMs) this.next(cast, 'telegraph', time);
       return;
     }
     if (cast.step === 'telegraph') {
       const whole = cast.strike ? Q.secondMs : Q.telegraphMs;
-      this.swing(0, 1, 0);
       if (!cast.strike) this.dodgeGlint(turn, whole - elapsed);
       if (elapsed < whole) return;
       const { sheltered, fallen } = ringOut(c, player, this.pillars);
@@ -186,7 +191,6 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
       turn.blow('quake', player.alive && !sheltered, dirX, dirY);
       return;
     }
-    this.swing(elapsed, 1, 260);
     if (elapsed >= Q.recoverMs) this.finish(time, 80);
   }
 
@@ -194,7 +198,6 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
   private ram(cast: WardenCast, turn: SkillTurn, elapsed: number): void {
     const { time, dt, area } = turn, { body } = this, { character: c, aim, sprite } = body, R = W.ram;
     if (cast.step === 'windup') {
-      this.swing(elapsed, R.windupMs, 0);
       if (elapsed < R.windupMs - R.lockMs) this.trackAim(turn);
       if (elapsed >= R.windupMs - BLOCK.bossGlintLeadMs) this.glintOnce(turn, c.x + aim.x * 50, c.y - body.stats.height * 0.6, 'charge', R.windupMs - elapsed);
       if (elapsed < R.windupMs) return;
@@ -203,7 +206,6 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
       return;
     }
     if (cast.step === 'recover') {
-      this.swing(elapsed, 1, 200);
       if (elapsed >= R.recoverMs) this.finish(time, 80);
       return;
     }
@@ -212,12 +214,12 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
     const gone = Math.hypot(c.x - from.x, c.y - from.y);
     cast.ran! += step;
     sprite?.setMovement(aim.x, aim.y);
-    sprite?.endStrike();
     body.ghost(time);
     const hit = rammedPillar(c, this.pillars);
     if (hit) {
       this.pillars.splice(this.pillars.indexOf(hit), 1);
       this.painter.crumble([hit], time);
+      this.painter.impact('collision', { x: hit.x, y: hit.y - 53 }, time, hit.y + 3);
       const hard = cast.ran! >= R.runUp;
       if (hard) this.breakOpen(cast, time, R.openMs);
       else this.next(cast, 'recover', time);
@@ -235,7 +237,6 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
   private fist(cast: WardenCast, turn: SkillTurn, elapsed: number): void {
     const { time, area } = turn, { body } = this, { character: c, aim } = body, F = W.fist;
     if (cast.step === 'windup') {
-      this.swing(elapsed, F.windupMs, 0);
       if (elapsed < F.windupMs * 0.8) this.trackAim(turn);
       const left = F.windupMs + F.strikeMs * 0.5 - elapsed;
       if (left <= BLOCK.bossGlintLeadMs) this.glintOnce(turn, c.x + aim.x * 50, c.y - body.stats.height * 0.75, 'parry', left);
@@ -245,12 +246,10 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
       return;
     }
     if (cast.step === 'recover') {
-      this.swing(elapsed, 1, 220);
       if (elapsed >= F.recoverMs) this.finish(time, 80);
       return;
     }
     const t = Math.min(1, elapsed / F.strikeMs), step = F.lunge * t - cast.ran!;
-    this.swing(1, 1, 200);
     if (step > 0) {
       body.shift(aim.x * step, aim.y * step, area);
       cast.ran = F.lunge * t;
@@ -268,9 +267,36 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
     this.next(cast, 'open', time, { openMs });
   }
 
-  /** 팔을 들고(windup) 내려치는(strike) 그림: 전용 원화가 생기기 전까지 보통 공격 그림을 빌린다 */
-  private swing(elapsed: number, windupMs: number, strikeMs: number): void {
-    this.body.sprite?.showAttack(elapsed, windupMs, strikeMs, 240);
+  /** 판정이 쓰는 단계에서 몸 그림도 고른다. 가슴이 열린 자세가 항상 우선한다. */
+  private showBodyPose(now: number): void {
+    const sprite = this.body.sprite;
+    if (!sprite) return;
+    if (this.opened) {
+      sprite.showPose('warden-open', 0);
+      return;
+    }
+    const cast = this.cast;
+    if (!cast) {
+      const age = now - this.wakeAt;
+      if (age < WAKE_MS) sprite.showPose('warden-wake', age < WAKE_MS / 2 ? 0 : 1);
+      else sprite.endPose();
+      return;
+    }
+    const step = cast.step;
+    switch (cast.skill) {
+      case 'raise':
+        sprite.showPose('warden-raise', step === 'burst' ? 1 : 0);
+        break;
+      case 'quake':
+        sprite.showPose('warden-quake', step === 'recover' || step === 'telegraph' && now - cast.at < 140 && !!cast.strike ? 1 : 0);
+        break;
+      case 'ram':
+        sprite.showPose('warden-ram', step === 'run' ? 1 + (Math.floor((now - cast.at) / 130) % 2) : step === 'recover' ? 3 : 0);
+        break;
+      case 'fist':
+        sprite.showPose('warden-fist', step === 'strike' ? 1 : step === 'recover' ? 2 : 0);
+        break;
+    }
   }
 
   private dodgeGlint(turn: SkillTurn, leftMs: number): void {

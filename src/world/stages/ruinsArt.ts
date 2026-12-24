@@ -21,11 +21,11 @@ export function preloadRuinsArt(scene: Phaser.Scene): void {
   }
 }
 
-/** tint를 주면 벽돌에 색을 입힌다 (햇빛이 들지 않는 안쪽) */
-export function buildRuinsWalls(scene: Phaser.Scene, horizontal: readonly HorizontalWall[], vertical: readonly VerticalWall[], tint?: number): Phaser.GameObjects.GameObject[] {
+/** 같은 충돌 경계를 외곽과 성소의 각 벽 원화로 그린다. */
+type WallArt = { readonly wall: string; readonly side: string; readonly cap: string };
+export function buildRuinsWalls(scene: Phaser.Scene, horizontal: readonly HorizontalWall[], vertical: readonly VerticalWall[], art: WallArt = RUINS_ART): Phaser.GameObjects.GameObject[] {
   const parts: Phaser.GameObjects.GameObject[] = [];
   const add = <T extends Phaser.GameObjects.TileSprite | Phaser.GameObjects.Image>(part: T): T => {
-    if (tint !== undefined) part.setTint(tint);
     parts.push(part);
     return part;
   };
@@ -33,9 +33,9 @@ export function buildRuinsWalls(scene: Phaser.Scene, horizontal: readonly Horizo
     add(scene.add.tileSprite(x, y, w, h, key).setOrigin(0, 0).setDepth(depth));
   for (const { x, from, to } of vertical) {
     // 벽 끝은 윗면과 별도로 놓아 통로의 기존 너비를 지킨다.
-    tile(RUINS_ART.side, x - SIDE_WIDTH / 2, from - 100, SIDE_WIDTH, to - from + 22, to + 20);
-    add(scene.add.image(x, to + 22, RUINS_ART.cap).setOrigin(0.5, 1).setDepth(to + 21));
+    tile(art.side, x - SIDE_WIDTH / 2, from - 100, SIDE_WIDTH, to - from + 22, to + 20);
+    add(scene.add.image(x, to + 22, art.cap).setOrigin(0.5, 1).setDepth(to + 21));
   }
-  for (const { y, from, to } of horizontal) tile(RUINS_ART.wall, from - 22, y + 22 - WALL_HEIGHT, to - from + 44, WALL_HEIGHT, y + 22);
+  for (const { y, from, to } of horizontal) tile(art.wall, from - 22, y + 22 - WALL_HEIGHT, to - from + 44, WALL_HEIGHT, y + 22);
   return parts;
 }

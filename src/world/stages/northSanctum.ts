@@ -23,8 +23,8 @@ import type { Obstacle } from '../obstacles';
 import { FireRoomView, type FireRoomTask } from './fireRoomView';
 import type { SanctumPainter } from '../sanctumPainter';
 import type { MapStage, StageChoice, StageDefinition } from './MapStage';
-import { RUINS_ART, buildRuinsWalls, preloadRuinsArt } from './ruinsArt';
-import { DEEP_STONE_TINT, SANCTUM_ART, SanctumFlame, drawFromRuins, preloadSanctumArt, runeKey, socketKey } from './sanctumArt';
+import { buildRuinsWalls, preloadRuinsArt } from './ruinsArt';
+import { SANCTUM_ART, SanctumFlame, preloadSanctumArt, runeKey, socketKey } from './sanctumArt';
 import { WeightRoomView } from './weightRoomView';
 
 const VERNEL = 'vernel';
@@ -35,7 +35,6 @@ const VERNEL_OUT: Point[] = [HALL_AISLE, { x: HALL_AISLE.x, y: 1860 }, { x: HALL
 const VERNEL_PACE = 1.8;
 /** 마지막 돌이 부서지고 새김돌을 줍기까지 */
 const WELL_STONE_DELAY_MS = 900;
-const WARDEN_PILLAR_SCALE = 1.7;
 const WARDEN_WALK_SPEED = 190;
 export const WARDEN_ASLEEP_FOOTPRINT: Obstacle = { ...SANCTUM_CENTER, rx: 92, ry: 36 };
 const WARDEN_KNEEL_FOOTPRINT: Obstacle = { x: WARDEN_KNEEL.x, y: WARDEN_KNEEL.y - 6, rx: 92, ry: 34 };
@@ -43,12 +42,12 @@ const WARDEN_KNEEL_FOOTPRINT: Obstacle = { x: WARDEN_KNEEL.x, y: WARDEN_KNEEL.y 
 /** 안쪽 성소의 연출. 파수꾼과의 싸움(scenes/game/encounters/PillarWarden.ts)은 싸움 앞뒤의 모습을 맡기려고 이것을 받는다. */
 export interface SanctumStage extends MapStage, SanctumPainter {}
 
-/** 무릎 꿇은 파수꾼: 전용 원화가 생기기 전까지 선 그림을 낮추고 어둡게 한다. 노기사 쪽(서쪽)을 본다. */
+/** 무릎 꿇은 파수꾼이 노기사 쪽을 본다. */
 function kneelingWarden(scene: Phaser.Scene): MonsterSprite {
   const sprite = scene.add.existing(new MonsterSprite(scene, 'pillar-warden'));
   sprite.snapFacing(-1, 0.6);
-  sprite.setPosition(WARDEN_KNEEL.x, WARDEN_KNEEL.y + 14).setDepth(WARDEN_KNEEL.y).setScale(1, 0.74);
-  return sprite.dye(0x8f9a9e);
+  sprite.showPose('warden-kneel', 0);
+  return sprite.setPosition(WARDEN_KNEEL.x, WARDEN_KNEEL.y).setDepth(WARDEN_KNEEL.y);
 }
 
 /** 싸움을 마친 파수꾼이 노기사 곁으로 걸어간다 */
@@ -107,8 +106,7 @@ export const NORTH_SANCTUM_STAGE: StageDefinition<SanctumStage> = {
   },
   create(ctx) {
     const { scene } = ctx;
-    drawFromRuins(scene);
-    const parts: Phaser.GameObjects.GameObject[] = [...buildRuinsWalls(scene, SANCTUM_HORIZONTAL, SANCTUM_VERTICAL, DEEP_STONE_TINT), ...placeOldLanterns(scene)];
+    const parts: Phaser.GameObjects.GameObject[] = [...buildRuinsWalls(scene, SANCTUM_HORIZONTAL, SANCTUM_VERTICAL, SANCTUM_ART), ...placeOldLanterns(scene)];
     const stand = (key: string, at: Point, depth = at.y): Phaser.GameObjects.Image => {
       const image = scene.add.image(at.x, at.y, key).setOrigin(0.5, 1).setDepth(depth);
       parts.push(image);
@@ -116,14 +114,22 @@ export const NORTH_SANCTUM_STAGE: StageDefinition<SanctumStage> = {
     };
     stand(SANCTUM_ART.marks, { x: STAIR_MARKS.x, y: STAIR_MARKS.y - 26 }, STAIR_MARKS.y + 1);
     stand(SANCTUM_ART.mural, { x: MURAL.x, y: MURAL.y - 2 }, MURAL.y + 1);
-    const socketDoor = stand(RUINS_ART.door, { x: (SOCKET_DOOR.left + SOCKET_DOOR.right) / 2, y: SOCKET_DOOR.y + 22 }, SOCKET_DOOR.y + 24).setTint(DEEP_STONE_TINT);
-    SOCKETS.forEach((at, i) => stand(socketKey(i), { x: at.x, y: at.y - 14 }, at.y + 3).setTint(0xc4c4bd));
-    const fitted = SOCKETS.map(at => stand(SANCTUM_ART.glow, { x: at.x, y: at.y - 18 }, at.y + 4).setVisible(false));
+    const socketDoor = stand(SANCTUM_ART.doorClosed, { x: (SOCKET_DOOR.left + SOCKET_DOOR.right) / 2, y: SOCKET_DOOR.y + 22 }, SOCKET_DOOR.y + 24);
+    SOCKETS.forEach((at, i) => stand(socketKey(i), { x: at.x, y: at.y - 14 }, at.y + 3));
+    const fitted = DOOR_SOCKETS.map((socket, i) => {
+      if (!socket.answer) return undefined;
+      const at = SOCKETS[i]!;
+      return stand(runeKey(socket.answer), { x: at.x, y: at.y - 21 }, at.y + 4).setDisplaySize(26, 22).setVisible(false);
+    });
     const nicheStones = ([['eye', EYE_NICHE], ['lantern', LANTERN_NICHE]] as const).map(([stone, { stone: at }]) => stand(runeKey(stone), at));
-    stand(SANCTUM_ART.blankDoor, DEEP_DOOR, DEEP_DOOR.y + 1).setTint(DEEP_STONE_TINT);
+    stand(SANCTUM_ART.blankDoor, DEEP_DOOR, DEEP_DOOR.y + 1);
     const orwen = stand(SANCTUM_ART.orwenAsleep, ORWEN_SEAT).setDisplaySize(115, 150);
     const cup = stand(SANCTUM_ART.cup, { x: ORWEN_SEAT.x + 74, y: ORWEN_SEAT.y + 10 });
-    const asleep = stand(SANCTUM_ART.pillar, { x: SANCTUM_CENTER.x, y: SANCTUM_CENTER.y + 22 }, SANCTUM_CENTER.y).setScale(WARDEN_PILLAR_SCALE);
+    const core = stand(SANCTUM_ART.core, { x: WARDEN_KNEEL.x - 45, y: WARDEN_KNEEL.y + 30 }).setVisible(false);
+    const asleep = scene.add.existing(new MonsterSprite(scene, 'pillar-warden'));
+    asleep.setPosition(SANCTUM_CENTER.x, SANCTUM_CENTER.y).setDepth(SANCTUM_CENTER.y);
+    asleep.showPose('warden-dormant', 0);
+    parts.push(asleep);
     const kneeling = kneelingWarden(scene);
     parts.push(kneeling);
     const ownLantern = stand(SANCTUM_ART.lantern, EMPTY_LANTERN_PLACE).setDisplaySize(36, 54);
@@ -162,13 +168,16 @@ export const NORTH_SANCTUM_STAGE: StageDefinition<SanctumStage> = {
         const before = step;
         step = sleepingSanctumStep(quests);
         if (before === 4 && step === 5) wellStoneIn = WELL_STONE_DELAY_MS;
-        socketDoor.setVisible(!socketDoorOpen(quests));
-        fitted.forEach((light, i) => light.setVisible(socketDoorOpen(quests) || sockets.placed[i] !== undefined).setScale(0.3));
+        const opened = socketDoorOpen(quests);
+        socketDoor.setTexture(opened ? SANCTUM_ART.doorOpen : SANCTUM_ART.doorClosed);
+        fitted.forEach((stone, i) => stone?.setVisible(opened || sockets.placed[i] !== undefined));
         nicheStones[0]!.setVisible((step ?? 0) <= 2);
         nicheStones[1]!.setVisible((step ?? 0) <= 3);
         asleep.setVisible((thousandYearsStep(quests) ?? 0) <= 1);
         kneeling.setVisible(wardenKneels(quests));
-        cup.setVisible(cupFilled(quests));
+        cup.setVisible(orwenMet(quests)).setTexture(cupFilled(quests) ? SANCTUM_ART.cupFilled : SANCTUM_ART.cup);
+        if (thousandYearsStep(quests) !== 2) core.setVisible(false);
+        if (orwenMet(quests)) orwen.setTexture(SANCTUM_ART.orwenSettled);
         ownLantern.setVisible(lastLanternPlaced(quests));
         ownFlame.lit = lastLanternPlaced(quests);
         if (lastLanternPlaced(quests) && fire.carrying) fire.finish();
@@ -210,7 +219,7 @@ export const NORTH_SANCTUM_STAGE: StageDefinition<SanctumStage> = {
         const socket = DOOR_SOCKETS[index]!;
         const put = (stone: RuneStone) => () => {
           const result = sockets.place(index, stone);
-          fitted[index]!.setVisible(result === 'fits');
+          fitted[index]?.setVisible(result === 'fits');
           return { lines: socketLines(index, result, sockets) };
         };
         return {
@@ -225,9 +234,11 @@ export const NORTH_SANCTUM_STAGE: StageDefinition<SanctumStage> = {
         };
       },
       inspectionLine(spot, line) {
+        if (spot === 'kneeling-warden') core.setVisible(line === 2);
         if (spot !== 'old-knight') return;
-        const awake = line >= ORWEN_WAKES_LINE && line < ORWEN_SLEEPS_LINE;
-        orwen.setTexture(awake ? SANCTUM_ART.orwenAwake : SANCTUM_ART.orwenAsleep).setDisplaySize(115, 150);
+        const pose = line >= ORWEN_SLEEPS_LINE ? SANCTUM_ART.orwenSettled
+          : line >= ORWEN_WAKES_LINE ? SANCTUM_ART.orwenAwake : SANCTUM_ART.orwenAsleep;
+        orwen.setTexture(pose).setDisplaySize(115, 150);
       },
       spots: quests => orwenMet(quests) ? [{
         id: 'orwen-asleep', x: ORWEN_SEAT.x - 20, y: ORWEN_SEAT.y + 55, radius: 120, markerHeight: 190,
