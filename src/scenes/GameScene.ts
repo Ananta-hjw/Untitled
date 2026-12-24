@@ -3810,6 +3810,7 @@ export class GameScene extends Phaser.Scene {
     this.combatAudio.unlock();
     this.combatAudio.playPotion();
     this.feedback.damage(player.x, player.y - 190, heal, '#7dff8a', 38);
+    if (player.sprite instanceof HeroSprite) player.sprite.showPotionDrink();
     this.effects.startPotionGlow(player, this.now);
     this.drawHud();
     this.refreshFlaskButton();

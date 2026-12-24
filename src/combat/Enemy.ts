@@ -86,7 +86,8 @@ export interface ContactResult {
 }
 
 /** 칼이 닿을 때 사건이 정하는 규칙. 결과가 없으면 보통처럼 맞는다 */
-export type ContactRule = (hero: { x: number; y: number }, piercing: boolean) => ContactResult | undefined;
+export interface BladeImpact { readonly x: number; readonly y: number; readonly time: number }
+export type ContactRule = (hero: { x: number; y: number }, piercing: boolean, impact?: BladeImpact) => ContactResult | undefined;
 
 export class Enemy {
   readonly character: Character;
@@ -243,10 +244,10 @@ export class Enemy {
     // 연계(bossMoves.ts): 중간 보스는 id로, 1장 보스와 정예는 몬스터 종류로 찾는다.
     this.moves = bossMovesFor(midBoss, skilled && this.kind);
     this.strikeTheme = this.moves?.theme ?? look.strikes;
-    if (this.strikeTheme) this.strikeFx = new BossStrikeFx(scene, this.strikeTheme);
+    if (this.strikeTheme) this.strikeFx = new BossStrikeFx(scene, this.strikeTheme, look.sweepArt);
     if (this.strikeTheme === 'steel') this.steelFx = new BramDuelFx(scene);
     const mobTheme = !boss && !midBoss ? mobStrikeTheme(this.kind) : undefined;
-    if (mobTheme) this.mobFx = new MobStrikeFx(scene, mobTheme);
+    if (mobTheme) this.mobFx = new MobStrikeFx(scene, mobTheme, this.kind === 'rock-shell');
     if (this.kind === 'spring-snail') this.lastTrailPos = { x, y };
     if (this.kind === 'stone-sentry') this.patrolHome = { x, y };
     if (this.kind === 'river-fish-hunter') this.waterline = { x, y };
@@ -271,7 +272,7 @@ export class Enemy {
     this.syncStaggerBar();
     this.pressureHp = this.character.hp;
     this.staggerMark = scene.add.graphics().setVisible(false);
-    if (skilled) this.skills = createBossSkills(skilled, scene, this.bossBody());
+    if (skilled) this.skills = createBossSkills(skilled, scene, this.bossBody(), this.steelFx);
     // 동쪽 개울가의 푸른 슬라임은 초록 슬라임 시트에 푸른 물빛을 입혀 구분한다.
     if (this.character.sprite instanceof MonsterSprite && key === 'slime-blue') {
       this.character.sprite.dye(0x7cc4ff);
@@ -1216,8 +1217,8 @@ export class Enemy {
   }
 
   /** 칼이 닿았다: 규칙이 있으면 그 결과 (undefined면 보통처럼 맞는다). `piercing`은 막기를 꿰뚫는 칼 */
-  scriptedContact(heroX: number, heroY: number, piercing: boolean): ContactResult | undefined {
-    return this.contactRule?.({ x: heroX, y: heroY }, piercing);
+  scriptedContact(heroX: number, heroY: number, piercing: boolean, impact?: BladeImpact): ContactResult | undefined {
+    return this.contactRule?.({ x: heroX, y: heroY }, piercing, impact);
   }
 
   /** 싸움이 정한 자리에 세우고 그쪽을 보게 하고, 걷기·서기 그림을 게임 시계로 넘긴다 */
@@ -2202,6 +2203,7 @@ export class Enemy {
       return;
     }
     const span = this.strikeMs + this.stats.returnMs;
+    if (this.mobSpecialAttack === 'rock-counter' && fx.rockCounter(c.x, c.y, this.aim, after, this.strikeMs, this.stats.returnMs)) return;
     if (this.mobSpecialAttack === 'rock-counter' && after >= this.strikeMs) {
       fx.impactRing(c.x + this.aim.x * 52, c.y + this.aim.y * 28, ROCK_SHELL.rx, ROCK_SHELL.ry, (after - this.strikeMs) / Math.max(1, this.stats.returnMs));
       return;

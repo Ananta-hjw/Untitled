@@ -17,6 +17,8 @@ import runData from '../assets/hero/academy/run/frames.json';
 import runSheet from '../assets/hero/academy/run/run.webp?url';
 import dodgeData from '../assets/hero/academy/dodge/frames.json';
 import dodgeSheet from '../assets/hero/academy/dodge/cardinal.webp?url';
+import potionData from '../assets/hero/academy/potion/frames.json';
+import potionSheet from '../assets/hero/academy/potion/drink.webp?url';
 import attackSideData from '../assets/hero/academy/attack-six/attack-side_frames.json';
 import attackSideSheet from '../assets/hero/academy/attack-six/attack-side.webp?url';
 import attack2SideData from '../assets/hero/academy/attack-six/attack2-side_frames.json';
@@ -49,6 +51,10 @@ import { weaponId, weaponLengthScale, weaponPose, type WeaponId } from './weapon
 import { ACTION_DURATION, attackFacingFor, cardinalPoseFacing, heroFrame, movementFacing, parryDeflectFrame, runFrame, type AttackFacing, type Facing, type HeroAction } from './heroFrames';
 
 export const HERO_SPRITE_HEIGHT = data.height;
+const POTION_TEXTURE = 'hero-academy-potion';
+const POTION_SIP_MS = 110;
+const POTION_LOWER_MS = 320;
+const POTION_END_MS = 510;
 interface CoverFrame { name: string; x: number; y: number; w: number; h: number }
 interface SpriteFrame {
   name: string; texture: string; x: number; y: number; w: number; h: number;
@@ -72,6 +78,7 @@ const FRAMES = new Map<string, SpriteFrame>([
   ...parryDeflectData.frames,
   ...runData.frames,
   ...dodgeData.frames,
+  ...potionData.frames,
   // Match the walking body height while keeping the equipped blade at its authored length.
   ...[...attackSideData.frames, ...attack2SideData.frames, ...attack3SideData.frames]
     .map(frame => ({ ...frame, bodyScale: 0.96 })),
@@ -113,6 +120,7 @@ export function heroPreviewWalkTexture(scene: Phaser.Scene, stage: number): stri
 }
 
 export function preloadHeroSprite(scene: Phaser.Scene): void {
+  if (!scene.textures.exists(POTION_TEXTURE)) scene.load.image(POTION_TEXTURE, potionSheet);
   if (!scene.textures.exists('hero-academy-death')) scene.load.image('hero-academy-death', deathSheet);
   if (!scene.textures.exists('hero-academy-dodge-cardinal')) scene.load.image('hero-academy-dodge-cardinal', dodgeSheet);
   if (!scene.textures.exists('hero-academy-attack-side6')) scene.load.image('hero-academy-attack-side6', attackSideSheet);
@@ -171,6 +179,7 @@ export class HeroSprite extends Phaser.GameObjects.Container {
   private hurtRecoilDuration: number = HERO_HURT_FEEL.recoilMs;
   private hurtRecoilDirX = 1;
   private hurtRecoilHeavy = false;
+  private potionElapsed = Infinity;
   /** 7단 발도 전용 자세: 웅크림(crouch) → 돌파 잔심(follow) → 납도(sheath) */
   private iaidoStance: 'none' | 'crouch' | 'follow' | 'sheath' = 'none';
   private lastPartOrder = -1;
@@ -213,6 +222,7 @@ export class HeroSprite extends Phaser.GameObjects.Container {
   play(key: string): this {
     const name = key.slice(key.lastIndexOf('-') + 1) as HeroAction;
     if (!['idle', 'walk', 'attack1', 'attack2', 'attack3', 'dodge', 'death'].includes(name)) return this;
+    if (name !== 'idle') this.potionElapsed = Infinity;
     if (name.startsWith('attack') || name === 'dodge' || name === 'death') {
       this.guarding = false;
       this.guardMode = 'guard';
@@ -230,6 +240,7 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     if (this.animation !== 'idle' && this.animation !== 'walk') return;
     const next = movementFacing(dx, dy, this.facing, this.moving);
     this.moving = Math.abs(dx) + Math.abs(dy) >= 0.001;
+    if (this.moving) this.potionElapsed = Infinity;
     if (next !== this.facing) { this.facing = next; this.time = 0; }
     this.attackFacing = attackFacingFor(this.facing, this.flipX ? -1 : 1);
     this.applyFrame();
@@ -243,6 +254,13 @@ export class HeroSprite extends Phaser.GameObjects.Container {
 
   get isGuarding(): boolean { return this.guarding; }
 
+  /** 회복은 씬에서 바로 처리한다. 시온이 제자리에 설 때만 병을 드는 자세를 겹쳐 보여 준다. */
+  showPotionDrink(): void {
+    if (this.animation !== 'idle' || this.moving || this.guarding || this.iaidoStance !== 'none' || this.hurtRecoilElapsed >= 0) return;
+    this.potionElapsed = 0;
+    this.applyFrame();
+  }
+
   getGuardSupportPoint(): { x: number; y: number } | undefined {
     const f = this.frame, palm = f.supportGrip;
     if (!this.guarding || !palm) return undefined;
@@ -252,6 +270,7 @@ export class HeroSprite extends Phaser.GameObjects.Container {
   setGuarding(active: boolean): void {
     if (this.animation === 'death' || this.guarding === active) return;
     this.guarding = active;
+    if (active) this.potionElapsed = Infinity;
     this.guardTime = 0;
     if (!active) {
       this.guardRecoilAt = -Infinity;
@@ -296,6 +315,7 @@ export class HeroSprite extends Phaser.GameObjects.Container {
   /** 막지 못하고 정통으로 맞았을 때 상체가 뒤로 젖혀지며 찌그러졌다 복구되는 반동을 준다. */
   triggerHurtRecoil(dirX: number, heavy = false): void {
     if (this.animation === 'death') return;
+    this.potionElapsed = Infinity;
     this.hurtRecoilElapsed = 0;
     this.hurtRecoilDuration = heavy ? HERO_HURT_FEEL.heavyRecoilMs : HERO_HURT_FEEL.recoilMs;
     this.hurtRecoilDirX = dirX < 0 ? -1 : 1;
@@ -331,7 +351,10 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     }
     if (this.iaidoStance === mode && !facing) return;
     this.iaidoStance = mode;
-    if (mode !== 'none') this.guarding = false;
+    if (mode !== 'none') {
+      this.guarding = false;
+      this.potionElapsed = Infinity;
+    }
     this.applyFrame();
   }
 
@@ -441,6 +464,7 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     if (this.animation === 'death' && this.finished) return;
     const loop = this.animation === 'idle' || this.animation === 'walk';
     const clamped = Math.max(0, Math.min(delta, 50));
+    if (this.potionElapsed < POTION_END_MS) this.potionElapsed += clamped;
     this.locomotionTime += clamped;
     if (this.guarding) this.guardTime += clamped;
     if (this.hurtRecoilElapsed >= 0) {
@@ -474,14 +498,18 @@ export class HeroSprite extends Phaser.GameObjects.Container {
         : iaidoDir === 'up' ? `iaido-back-${iaidoPoseKey}`
         : `iaido-side-${iaidoPoseKey}`)
       : undefined;
+    const drinking = !iaido && this.potionElapsed < POTION_END_MS;
+    const drinkDir = guardDir === 'up' ? 'back' : guardDir === 'down' ? 'front' : 'side';
+    const drinkPose = this.potionElapsed < POTION_SIP_MS ? 'raise' : this.potionElapsed < POTION_LOWER_MS ? 'sip' : 'lower';
     const frame = FRAMES.get(iaidoFrameName
+      ?? (drinking ? `potion-${drinkDir}-${drinkPose}` : undefined)
       ?? (this.guarding ? guardPoseName
       : running ? runFrame(this.facing, this.time)
         : heroFrame(this.animation, attacking ? this.attackFacing : this.facing, this.time)))!;
     const mirrored = iaido ? this.attackFacing.includes('left')
       : this.guarding ? this.facing.includes('left')
       : attacking ? this.attackFacing.includes('left')
-        : (running || this.animation === 'dodge' || this.animation === 'death') && this.facing.includes('left');
+        : (drinking ? drinkDir === 'side' : running || this.animation === 'dodge' || this.animation === 'death') && this.facing.includes('left');
     this.frame = frame;
     let bodyAngle = 0, scaleX = 1, scaleY = 1, offsetX = 0, offsetY = 0;
     if (iaido) {
@@ -543,7 +571,7 @@ export class HeroSprite extends Phaser.GameObjects.Container {
       offsetY = am.offsetY;
       this.weaponAlpha = am.weaponAlpha;
       this.attackSwordAngle = am.swordAngleOffset;
-    } else if (this.animation === 'idle' || this.animation === 'walk') {
+    } else if (!drinking && (this.animation === 'idle' || this.animation === 'walk')) {
       const effectiveGait: LocomotionGait = this.animation === 'walk'
         ? (this.gait === 'idle' ? 'walk' : this.gait)
         : 'idle';

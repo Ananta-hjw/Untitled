@@ -1,0 +1,202 @@
+{
+  "frames": [
+    {
+      "name": "potion-front-raise",
+      "texture": "hero-academy-potion",
+      "x": 0,
+      "y": 0,
+      "w": 320,
+      "h": 320,
+      "originX": 0.558594,
+      "originY": 0.912109,
+      "scale": 1.08364,
+      "blade": null,
+      "sheathedBlade": {
+        "base": {
+          "x": 138.12,
+          "y": 141.88
+        },
+        "tip": {
+          "x": 175.62,
+          "y": 191.88
+        }
+      }
+    },
+    {
+      "name": "potion-front-sip",
+      "texture": "hero-academy-potion",
+      "x": 320,
+      "y": 0,
+      "w": 320,
+      "h": 320,
+      "originX": 0.53125,
+      "originY": 0.912109,
+      "scale": 1.08364,
+      "blade": null,
+      "sheathedBlade": {
+        "base": {
+          "x": 126.25,
+          "y": 141.88
+        },
+        "tip": {
+          "x": 163.75,
+          "y": 191.88
+        }
+      }
+    },
+    {
+      "name": "potion-front-lower",
+      "texture": "hero-academy-potion",
+      "x": 640,
+      "y": 0,
+      "w": 320,
+      "h": 320,
+      "originX": 0.501953,
+      "originY": 0.912109,
+      "scale": 1.08364,
+      "blade": null,
+      "sheathedBlade": {
+        "base": {
+          "x": 120.62,
+          "y": 141.88
+        },
+        "tip": {
+          "x": 158.12,
+          "y": 191.88
+        }
+      }
+    },
+    {
+      "name": "potion-side-raise",
+      "texture": "hero-academy-potion",
+      "x": 0,
+      "y": 320,
+      "w": 320,
+      "h": 320,
+      "originX": 0.587891,
+      "originY": 0.908203,
+      "scale": 1.07654,
+      "blade": null,
+      "sheathedBlade": {
+        "base": {
+          "x": 146.88,
+          "y": 132.5
+        },
+        "tip": {
+          "x": 184.38,
+          "y": 182.5
+        }
+      }
+    },
+    {
+      "name": "potion-side-sip",
+      "texture": "hero-academy-potion",
+      "x": 320,
+      "y": 320,
+      "w": 320,
+      "h": 320,
+      "originX": 0.544922,
+      "originY": 0.908203,
+      "scale": 1.07654,
+      "blade": null,
+      "sheathedBlade": {
+        "base": {
+          "x": 129.38,
+          "y": 132.5
+        },
+        "tip": {
+          "x": 166.88,
+          "y": 182.5
+        }
+      }
+    },
+    {
+      "name": "potion-side-lower",
+      "texture": "hero-academy-potion",
+      "x": 640,
+      "y": 320,
+      "w": 320,
+      "h": 320,
+      "originX": 0.5,
+      "originY": 0.908203,
+      "scale": 1.07654,
+      "blade": null,
+      "sheathedBlade": {
+        "base": {
+          "x": 117.5,
+          "y": 131.25
+        },
+        "tip": {
+          "x": 155.0,
+          "y": 181.25
+        }
+      }
+    },
+    {
+      "name": "potion-back-raise",
+      "texture": "hero-academy-potion",
+      "x": 0,
+      "y": 640,
+      "w": 320,
+      "h": 320,
+      "originX": 0.5,
+      "originY": 0.943359,
+      "scale": 0.99957,
+      "blade": null,
+      "sheathedBlade": {
+        "base": {
+          "x": 198.12,
+          "y": 140.62
+        },
+        "tip": {
+          "x": 160.62,
+          "y": 190.62
+        }
+      }
+    },
+    {
+      "name": "potion-back-sip",
+      "texture": "hero-academy-potion",
+      "x": 320,
+      "y": 640,
+      "w": 320,
+      "h": 320,
+      "originX": 0.494141,
+      "originY": 0.943359,
+      "scale": 0.99957,
+      "blade": null,
+      "sheathedBlade": {
+        "base": {
+          "x": 200.62,
+          "y": 140.0
+        },
+        "tip": {
+          "x": 163.12,
+          "y": 190.0
+        }
+      }
+    },
+    {
+      "name": "potion-back-lower",
+      "texture": "hero-academy-potion",
+      "x": 640,
+      "y": 640,
+      "w": 320,
+      "h": 320,
+      "originX": 0.490234,
+      "originY": 0.943359,
+      "scale": 0.99957,
+      "blade": null,
+      "sheathedBlade": {
+        "base": {
+          "x": 198.75,
+          "y": 140.62
+        },
+        "tip": {
+          "x": 161.25,
+          "y": 190.62
+        }
+      }
+    }
+  ]
+}

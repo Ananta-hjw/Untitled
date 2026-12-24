@@ -4753,9 +4753,16 @@ test('물약 병 버튼은 등록 없이 남은 횟수만큼 마시고, 메뉴 �
     // 마시면 회복 빛이 시온 몸에 돌다가 사라진다.
     const glowObj=s.player.getByName('potion-recovery');
     const glowShown=!!(glowObj?.active&&glowObj.visible&&glowObj.parentContainer===s.player);
+    const figure = s.player.sprite;
+    const drink = [figure.image.frame.name];
+    tick(3); drink.push(figure.image.frame.name);
+    tick(4); drink.push(figure.image.frame.name);
     s.potionButton.pressed=true;tick();const tooSoon=s.player.hp===60&&s.flask.left===1;
     tick(30);s.potionButton.pressed=true;tick();
     const second={hp:s.player.hp,left:s.flask.left,saved:JSON.parse(__saves.getItem('untitled-rpg.flask')).left};
+    figure.setMovement(1,0);
+    const drinkInterrupted = !figure.image.frame.name.startsWith('potion-');
+    figure.setMovement(0,0);
     tick(30);s.potionButton.pressed=true;tick();const empty=s.player.hp===110&&s.flask.left===0&&s.hud.callout.text.includes('비었다');
     s.healAtClinic();const refilled={left:s.flask.left,label:s.potionButton.text.text};
     s.player.hp=10;s.drawHud();
@@ -4782,11 +4789,13 @@ test('물약 병 버튼은 등록 없이 남은 횟수만큼 마시고, 메뉴 �
     s.applySettings({...s.settings,buttonSize:'normal',joystickSize:'normal'});
     __saves.removeItem('untitled-rpg.flask');
     const glowFaded=!!glowObj&&!glowObj.active&&!glowObj.visible;
-    return {glow:glowShown&&glowFaded,noSlots,first,tooSoon,second,empty,refilled,noBufferedUse,dialogueCleared,restored,layouts};
+    return {glow:glowShown&&glowFaded,drink,drinkInterrupted,noSlots,first,tooSoon,second,empty,refilled,noBufferedUse,dialogueCleared,restored,layouts};
   })()`);
   assert.deepEqual(result.noSlots,{lunch:true,panel:true,label:'물약 2/2',icon:'potion'},'등록 칸 없이 물약 병 하나');
   assert.deepEqual(result.first,{hp:60,left:1,label:'물약 1/2',shade:true});
   assert.deepEqual(result.second,{hp:110,left:0,saved:0});
+  assert.deepEqual(result.drink,['potion-front-raise','potion-front-sip','potion-front-lower']);
+  assert.equal(result.drinkInterrupted,true);
   assert.deepEqual(result.refilled,{left:2,label:'물약 2/2'},'치유소에서 가득 찬다');
   for(const key of ['glow','tooSoon','empty','noBufferedUse','dialogueCleared'])assert.equal(result[key],true,key);
   assert.equal(result.restored,1,'남은 횟수는 저장된다');
@@ -10428,6 +10437,19 @@ test('6장 메인 4: 횃불을 켜고 테온과 함께 두 무리를 쫓아내�
     out.second = [s.quests['lit-night'].step, beasts(), teons()];
     out.relit = litTorches();
     out.rickBackOnWatch = rickFrame();
+    const rock = s.enemies.find(enemy => enemy.kind === 'rock-shell' && enemy.character.alive);
+    const dust = rock.mobFx.rockArt;
+    const firstBlock = rock.onShellBlocked(s.now, 1, 0);
+    out.rockCounter = !firstBlock && rock.onShellBlocked(s.now + 10, 1, 0);
+    const counterAt = rock.attackStartedAt + rock.windupMs;
+    rock.drawMobFx(counterAt - 10);
+    out.rockTelegraph = !dust.visible;
+    out.rockFrames = [counterAt + 20, counterAt + rock.strikeMs, counterAt + rock.strikeMs + rock.stats.returnMs * .6].map(at => {
+      rock.drawMobFx(at);
+      return dust.visible ? dust.frame.name : null;
+    });
+    rock.drawMobFx(counterAt + rock.strikeMs + rock.stats.returnMs + 1);
+    out.rockCleared = !dust.visible;
     chase(); step(3);
     out.calm = [s.quests['lit-night'].step, beasts(), teons()];
     clear();
@@ -10439,6 +10461,7 @@ test('6장 메인 4: 횃불을 켜고 테온과 함께 두 무리를 쫓아내�
     day: ['', '1,-'], torches: 7, ruan: true, night: [wave([L, L, L, L, L]), '0,teon'], rest: true, left: wave([L, L, L]),
     beforeTraces: false, traces: true, teonByTraces: true,
     oilWalk: true, oilIdle: 'rick-oil-idle', oilDelivered: true, rickWatching: 'rick-torch-watch',
+    rockCounter: true, rockTelegraph: true, rockFrames: ['wake','impact','settle'], rockCleared: true,
     rickChecksWick: 'rick-torch-check', rickBackOnWatch: 'rick-torch-watch',
     intercept: [true, 'side-step'], brace: 'side-brace', resumes: true,
     stands: true, torchLighting: [[false, false, false], [true, false, false], [true, true, false], [true, true, true]],
@@ -10600,10 +10623,20 @@ test('6장 서브: 루안과 겨루면 정면의 평범한 칼은 흘려 내고,
     const ruan = s.boss, c = ruan.character; s.player.invulnerableUntil = Infinity;
     for (let i = 0; i < 300 && ruan.state !== 'chase' && ruan.state !== 'footwork'; i++) step();
     const f = ruan.facing, side = k => { s.player.placeAt(c.x + f.x * 90 * k, c.y + f.y * 90 * k); };
-    side(1); out.front = s.shellBlocked(ruan, false, c.x, c.y); out.pierce = s.shellBlocked(ruan, true, c.x, c.y);
+    const clash = ruan.steelFx.catchArt;
+    const hitX = c.x + 16, hitY = c.y - 84;
+    side(1);
+    out.pierce = s.shellBlocked(ruan, true, hitX, hitY);
+    out.noPierceFx = !clash.visible;
+    out.front = s.shellBlocked(ruan, false, hitX, hitY);
+    out.clash = [clash.visible, clash.frame.name, clash.x === hitX && clash.y === hitY];
     const sprite = c.sprite;
     out.deflectArt = sprite.image.frame.name.startsWith('ruan-duel-') && sprite.image.frame.name.endsWith('-5');
+    ruan.skillsOf('ruan-duel').draw(s.now + 90);
+    out.clashFade = clash.frame.name;
+    ruan.skillsOf('ruan-duel').draw(s.now + 200);
     side(-1); out.behind = s.shellBlocked(ruan, false, c.x, c.y);
+    out.noRearFx = !clash.visible;
     const { RUAN_DUEL_MOVES } = await import('/src/combat/bossMoves.ts');
     const slow = RUAN_DUEL_MOVES.strings[0].at(-1);
     ruan.bossString = [slow]; ruan.comboIndex = 0;
@@ -10615,8 +10648,18 @@ test('6장 서브: 루안과 겨루면 정면의 평범한 칼은 흘려 내고,
     const phase = [0, slow.windupMs * .75, slow.windupMs, slow.windupMs + slow.strikeMs];
     out.attackArt = phase.map(ms => pose(slow, ms));
     const sweep = RUAN_DUEL_MOVES.punish.strike;
-    ruan.bossString = [sweep];
+    ruan.beginBossString(s.now, [sweep], 0, -1);
     out.sweepArt = pose(sweep, sweep.windupMs);
+    const trail = ruan.strikeFx.attackTrail;
+    const strikeAt = s.now + ruan.windupMs;
+    ruan.drawStrikeFx(strikeAt - 30);
+    out.sweepTelegraphOnly = trail.texture.key === 'ruan-sweep-art' && !trail.visible;
+    out.sweepFrames = [strikeAt + 20, strikeAt + sweep.strikeMs, strikeAt + sweep.strikeMs + ruan.stats.returnMs * .7].map(at => {
+      ruan.drawStrikeFx(at);
+      return trail.visible ? trail.frame.name : null;
+    });
+    ruan.drawStrikeFx(strikeAt + sweep.strikeMs + ruan.stats.returnMs + 1);
+    out.sweepCleared = !trail.visible;
     sprite.endStrike();
     ruan.bossString = undefined;
     c.hurt(1e6); out.standing = c.alive;
@@ -10631,8 +10674,10 @@ test('6장 서브: 루안과 겨루면 정면의 평범한 칼은 흘려 내고,
   })()`, 100000);
   assert.deepEqual(result, {
     first: true, hidden: true, clear: true, alive: true, lost: [1, false, true], home: true, again: true,
-    front: true, pierce: false, behind: false, deflectArt: true,
+    front: true, pierce: false, behind: false, deflectArt: true, noPierceFx: true, noRearFx: true,
+    clash: [true, 'blade-catch', true], clashFade: 'blade-sparks',
     attackArt: ['ruan-duel-up-0', 'ruan-duel-up-1', 'ruan-duel-up-2', 'ruan-duel-up-3'], sweepArt: 'ruan-duel-up-4',
+    sweepTelegraphOnly: true, sweepFrames: ['sweep-start', 'sweep-crest', 'sweep-release'], sweepCleared: true,
     standing: true, won: [2, false, true], done: 'done', cord: true, icon: true,
   });
 });

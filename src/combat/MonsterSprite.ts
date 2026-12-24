@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { BEAR_BRAM_MOTION_ART, BRAM_CATCH_ART, BRAM_SLASH_ART, FROST_MANE_EFFECT_ART, EXECUTIONER_ATTACK_ART, EXECUTIONER_COMBO_ART, GARDEN_WHIP_ART, LOTUS_ATTACK_ART, LOTUS_REBLOOM_ART, LOTUS_VINE_ART, preloadBossEffect, preloadBossImpact, registerBossEffect } from './bossEffectArt';
+import { BEAR_BRAM_MOTION_ART, BRAM_CATCH_ART, BRAM_SLASH_ART, FROST_MANE_EFFECT_ART, EXECUTIONER_ATTACK_ART, EXECUTIONER_COMBO_ART, GARDEN_WHIP_ART, LOTUS_ATTACK_ART, LOTUS_REBLOOM_ART, LOTUS_VINE_ART, ROCK_COUNTER_ART, RUAN_SWEEP_ART, preloadBossEffect, preloadBossImpact, registerBossEffect } from './bossEffectArt';
 import { BORROWED_ART, BORROWED_TINT, FROST_SHELL, MONSTERS, hasShell, monsterKind, ownArt, isWaterShooter, type EnemyKey, type MonsterKind } from './monsterTypes';
 import { WHITE_FLOWER_STAFF_TEXTURE } from '../world/riverRoad';
 import { direction8, direction8Smooth, type Direction8 } from '../world/npcs';
@@ -157,7 +157,12 @@ export function preloadMonsters(scene: Phaser.Scene, spawns: readonly { key: Ene
     preloadBossEffect(scene, EXECUTIONER_COMBO_ART);
   }
   if (kinds.has('frost-mane')) preloadBossEffect(scene, BEAR_BRAM_MOTION_ART);
-  if (kinds.has('ruan-duelist')) preloadBossEffect(scene, BRAM_SLASH_ART);
+  if (kinds.has('rock-shell')) preloadBossEffect(scene, ROCK_COUNTER_ART);
+  if (kinds.has('ruan-duelist')) preloadBossEffect(scene, RUAN_SWEEP_ART);
+  if (kinds.has('bram-duelist') || kinds.has('ruan-duelist')) {
+    preloadBossEffect(scene, BRAM_CATCH_ART);
+    preloadBossEffect(scene, BRAM_SLASH_ART);
+  }
   for (const kind of kinds) {
     if (kind === 'river-fish-hunter') {
       for (const { key, url } of RIVER_SHEETS) if (!scene.textures.exists(key)) scene.load.image(key, url);
@@ -165,10 +170,6 @@ export function preloadMonsters(scene: Phaser.Scene, spawns: readonly { key: Ene
       continue;
     }
     if (kind === 'hagel' && !scene.textures.exists(idleKey(kind))) scene.load.image(idleKey(kind), hagelIdleUrl);
-    if (kind === 'bram-duelist') {
-      preloadBossEffect(scene, BRAM_CATCH_ART);
-      preloadBossEffect(scene, BRAM_SLASH_ART);
-    }
     if (kind === 'frost-mane') {
       preloadBossEffect(scene, FROST_MANE_EFFECT_ART);
       if (!scene.textures.exists(BEAR_GROUND.slam)) scene.load.image(BEAR_GROUND.slam, bearSlamGroundUrl);

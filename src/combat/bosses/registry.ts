@@ -5,6 +5,8 @@ import type { BossStrikeTheme } from '../bossMoves';
 import { BramDuelFx } from '../BramDuelFx';
 import type { MonsterKind } from '../monsterTypes';
 import type { MidBossId } from '../midBoss';
+import type { SweepArt } from '../BossStrikeFx';
+import { RUAN_SWEEP_ART } from '../bossEffectArt';
 import type { BossBody, BossSkills } from './BossSkills';
 import { BramDuelSkills } from './BramDuelSkills';
 import { ExecutionerSkills } from './ExecutionerSkills';
@@ -26,25 +28,27 @@ export interface BossSkillBook {
 }
 export type SkilledBossId = keyof BossSkillBook;
 
-const SKILLS: { readonly [K in SkilledBossId]: (scene: Phaser.Scene, body: BossBody) => BossSkillBook[K] } = {
+const SKILLS: { readonly [K in SkilledBossId]: (scene: Phaser.Scene, body: BossBody, steelFx?: BramDuelFx) => BossSkillBook[K] } = {
   executioner: (_scene, body) => new ExecutionerSkills(body),
   'undying-gardener': (_scene, body) => new UndyingGardenerSkills(body),
   'bram-duel': (scene, body) => new BramDuelSkills(body, new BramDuelFx(scene)),
   'frost-mane': (scene, body) => new FrostManeSkills(body, new FrostManePainter(scene)),
   'lotus-mother': (scene, body) => new LotusMotherSkills(body, new LotusPainter(scene, body.stats.height)),
-  'ruan-duel': (_scene, body) => new RuanDuelSkills(body),
+  'ruan-duel': (_scene, body, steelFx) => new RuanDuelSkills(body, steelFx),
 };
 
 /** 몸의 생김새: 바닥 기술의 색, 연계(bossMoves.ts) 없이 기술로만 뻗는 일격의 색 */
 export interface BossLook {
   readonly hazards?: BossHazards['palette'];
   readonly strikes?: BossStrikeTheme;
+  readonly sweepArt?: SweepArt;
 }
 
 const LOOKS: Partial<Record<SkilledBossId, BossLook>> = {
   executioner: { hazards: 'corrosion' },
   'undying-gardener': { strikes: 'water' },
   'lotus-mother': { hazards: 'pollen' },
+  'ruan-duel': { sweepArt: { key: RUAN_SWEEP_ART, frames: ['sweep-start', 'sweep-crest', 'sweep-release'] } },
 };
 
 /** 보스가 아니어도 제 기술이 있는 정예 */
@@ -59,6 +63,6 @@ export function bossLook(id: SkilledBossId | undefined): BossLook {
   return (id && LOOKS[id]) ?? {};
 }
 
-export function createBossSkills(id: SkilledBossId, scene: Phaser.Scene, body: BossBody): BossSkills {
-  return SKILLS[id](scene, body);
+export function createBossSkills(id: SkilledBossId, scene: Phaser.Scene, body: BossBody, steelFx?: BramDuelFx): BossSkills {
+  return SKILLS[id](scene, body, steelFx);
 }

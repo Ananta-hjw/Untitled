@@ -19,7 +19,7 @@ export class ShellContact {
     const c = enemy.character;
     if (!(c.sprite instanceof MonsterSprite)) return false;
     // 하겔처럼 싸움이 몸을 움직이는 적은 그 싸움이 정한다 (encounters/HagelTrial.ts).
-    const scripted = enemy.scriptedContact(player.x, player.y, piercing);
+    const scripted = enemy.scriptedContact(player.x, player.y, piercing, { x, y, time: now });
     if (scripted) {
       if (scripted.popup) {
         this.clang(enemy, x, y, scripted.heavy ? 'crit' : 'normal');

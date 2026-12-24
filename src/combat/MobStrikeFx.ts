@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { VERTICAL_SPEED_RATIO } from '../config';
-import type { MobStrikeTheme } from './mobPatterns';
+import { ROCK_COUNTER_ART, registerBossEffect } from './bossEffectArt';
+import { ROCK_SHELL, type MobStrikeTheme } from './mobPatterns';
 
 interface Palette {
   readonly ink: number;
@@ -23,25 +24,52 @@ export class MobStrikeFx {
   private readonly g: Phaser.GameObjects.Graphics;
   private readonly ground: Phaser.GameObjects.Graphics;
   private readonly pal: Palette;
+  private readonly rockArt?: Phaser.GameObjects.Image;
 
-  constructor(scene: Phaser.Scene, theme: MobStrikeTheme) {
+  constructor(scene: Phaser.Scene, theme: MobStrikeTheme, rockCounter = false) {
     this.pal = PALETTES[theme];
     this.g = scene.add.graphics().setName('mob-strike-fx');
     this.ground = scene.add.graphics().setName('mob-strike-ground').setDepth(-40);
+    if (rockCounter && registerBossEffect(scene, ROCK_COUNTER_ART)) {
+      this.rockArt = scene.add.image(0, 0, ROCK_COUNTER_ART, 'wake').setDepth(-39).setName(ROCK_COUNTER_ART).setVisible(false);
+    }
   }
 
   clear(): void {
     this.g.clear();
     this.ground.clear();
+    this.rockArt?.setVisible(false);
   }
 
   destroy(): void {
     this.g.destroy();
     this.ground.destroy();
+    this.rockArt?.destroy();
+  }
+
+  /** 몸 뒤의 먼지와, 머리가 닿는 자리의 파편. 먼지는 지면 레이어에 깐다. */
+  rockCounter(x: number, y: number, aim: { x: number; y: number }, elapsed: number, strikeMs: number, returnMs: number): boolean {
+    const art = this.rockArt;
+    if (!art) return false;
+    this.clear();
+    if (elapsed < 0 || elapsed >= strikeMs + returnMs) return true;
+    if (elapsed < strikeMs) {
+      const progress = elapsed / strikeMs;
+      art.setFrame('wake').setPosition(x - aim.x * 40, y - aim.y * 25)
+        .setRotation(Math.atan2(aim.y * VERTICAL_SPEED_RATIO, aim.x))
+        .setDisplaySize(100 + 49 * progress, 50).setAlpha(Math.min(1, progress * 5)).setVisible(true);
+    } else {
+      const progress = (elapsed - strikeMs) / returnMs;
+      art.setFrame(progress < .42 ? 'impact' : 'settle').setPosition(x + aim.x * 58, y + aim.y * 58)
+        .setRotation(0).setDisplaySize(ROCK_SHELL.rx * (1.8 + .2 * progress), ROCK_SHELL.ry * (1.6 + .2 * progress))
+        .setAlpha(1 - progress).setVisible(true);
+    }
+    return true;
   }
 
   /** 경량 근접 베기/할퀴기 호 (t: 0~1) */
   slash(x: number, y: number, height: number, aim: { x: number; y: number }, t: number, side: 1 | -1, reach: number): void {
+    this.rockArt?.setVisible(false);
     this.ground.clear();
     const g = this.g.clear().setDepth(y + 2);
     if (t < 0 || t >= 1) return;

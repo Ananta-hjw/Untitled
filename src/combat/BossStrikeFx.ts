@@ -18,6 +18,11 @@ interface ThemePalette {
   readonly warn: number;
 }
 
+export interface SweepArt {
+  readonly key: BossEffectArt;
+  readonly frames: readonly [string, string, string];
+}
+
 const PALETTES: Record<BossStrikeTheme, ThemePalette> = {
   frost: { ink: 0x0b1624, main: 0xdff4ff, edge: 0xffffff, shard: 0xaad9f5, warn: 0xffc44d },
   water: { ink: 0x091d26, main: 0x7fd4f5, edge: 0xeafaff, shard: 0xaeeaff, warn: 0xffc44d },
@@ -49,11 +54,11 @@ export class BossStrikeFx {
   private readonly water = Array.from({ length: WATER_SEGMENTS + 1 },
     (): WaterSample => ({ x: 0, y: 0, nx: 0, ny: 0, width: 0 }));
 
-  constructor(scene: Phaser.Scene, theme: BossStrikeTheme = 'frost') {
+  constructor(scene: Phaser.Scene, theme: BossStrikeTheme = 'frost', private readonly sweepArt?: SweepArt) {
     this.theme = theme;
     this.g = scene.add.graphics().setName('boss-strike-fx');
     this.ground = scene.add.graphics().setName('boss-strike-ground').setDepth(-39);
-    const key = TRAIL_ART[theme];
+    const key = this.sweepArt?.key ?? TRAIL_ART[theme];
     if (key && registerBossEffect(scene, key)) {
       this.attackTrail = scene.add.image(0, 0, key).setName(key).setVisible(false);
     }
@@ -360,10 +365,11 @@ export class BossStrikeFx {
     if (t < 0 || t >= 1) return;
     const p = this.pal;
     const fade = 1 - t;
-    if (this.attackTrail && this.theme === 'corrosion') {
+    const frames = this.sweepArt?.frames ?? (this.theme === 'corrosion' ? CORROSION_SWEEP : undefined);
+    if (this.attackTrail && frames) {
       const turn = Math.min(1, t / contact);
       const release = Math.max(0, (t - contact) / (1 - contact));
-      const frame = CORROSION_SWEEP[turn < 0.72 ? 0 : release < 0.24 ? 1 : 2];
+      const frame = frames[turn < 0.72 ? 0 : release < 0.24 ? 1 : 2];
       const spread = 0.88 + 0.12 * turn + 0.12 * release;
       const art = this.attackTrail.setFrame(frame);
       ground.lineStyle(2.1, p.edge, 0.43 * fade).strokeEllipse(x, y, rx * 2, ry * 2);

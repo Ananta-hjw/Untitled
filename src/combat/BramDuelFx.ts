@@ -149,9 +149,13 @@ export class BramDuelFx {
   }
 
   bladeCaught(x: number, y: number, height: number, facing: { x: number; y: number }, now: number): void {
+    this.bladeCaughtAt(x + facing.x * 40, y - height * 0.92 + facing.y * 10, y + 4, now);
+  }
+
+  bladeCaughtAt(x: number, y: number, depth: number, now: number): void {
     if (!this.catchArt) return;
     this.caughtAt = now;
-    this.catchArt.setPosition(x + facing.x * 40, y - height * 0.92 + facing.y * 10).setDepth(y + 4);
+    this.catchArt.setPosition(x, y).setDepth(depth);
     this.updateCatch(now);
   }
 

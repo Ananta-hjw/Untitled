@@ -23,6 +23,10 @@ import movementUrl from '../assets/effects/boss-attacks/bear-bram-motion.webp?ur
 import movementFrames from '../assets/effects/boss-attacks/bear-bram-motion-frames.json';
 import guardUrl from '../assets/effects/boss-attacks/bram-blade-catch.webp?url';
 import guardFrames from '../assets/effects/boss-attacks/bram-blade-catch-frames.json';
+import ruanSweepUrl from '../assets/effects/boss-attacks/ruan-sweep.webp?url';
+import ruanSweepFrames from '../assets/effects/boss-attacks/ruan-sweep-frames.json';
+import rockCounterUrl from '../assets/effects/monster-ground/rock-shell-counter.webp?url';
+import rockCounterFrames from '../assets/effects/monster-ground/rock-shell-counter-frames.json';
 import bladeUrl from '../assets/effects/slash_fx.png?url';
 import bladeAtlas from '../assets/effects/slash_fx_atlas.json';
 import lotusUrl from '../assets/effects/boss-attacks/lotus-attacks.webp?url';
@@ -43,6 +47,8 @@ import lotusVineFrames from '../assets/effects/boss-attacks/lotus-vines-frames.j
 export const FROST_MANE_EFFECT_ART = 'frost-mane-effect-art';
 export const BEAR_BRAM_MOTION_ART = 'bear-bram-motion-art';
 export const BRAM_CATCH_ART = 'bram-catch-art';
+export const RUAN_SWEEP_ART = 'ruan-sweep-art';
+export const ROCK_COUNTER_ART = 'rock-shell-counter-art';
 export const BRAM_SLASH_ART = 'bram-slash-art';
 export const LOTUS_ATTACK_ART = 'lotus-attack-art';
 export const LOTUS_REBLOOM_ART = 'lotus-rebloom-art';
@@ -73,6 +79,8 @@ const ATLASES = {
   [FROST_MANE_EFFECT_ART]: { url: bearUrl, frames: bearFrames },
   [BEAR_BRAM_MOTION_ART]: { url: movementUrl, frames: movementFrames },
   [BRAM_CATCH_ART]: { url: guardUrl, frames: guardFrames },
+  [RUAN_SWEEP_ART]: { url: ruanSweepUrl, frames: ruanSweepFrames },
+  [ROCK_COUNTER_ART]: { url: rockCounterUrl, frames: rockCounterFrames },
   [BRAM_SLASH_ART]: { url: bladeUrl, frames: Object.fromEntries(bladeAtlas.frames.map(frame => [frame.name, frame])) },
   [MIST_THREAD_ART]: { url: mistThreadUrl, frames: mistThreadFrames },
   [BOSS_IMPACT_ART]: { url: bossUrl, frames: bossFrames },

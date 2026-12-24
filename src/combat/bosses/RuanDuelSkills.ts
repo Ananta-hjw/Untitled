@@ -1,4 +1,6 @@
 import type { BossStrike } from '../bossMoves';
+import type { BramDuelFx } from '../BramDuelFx';
+import type { BladeImpact } from '../Enemy';
 import { CAST_GRIP, type BossBody, type BossSkills } from './BossSkills.ts';
 
 /** 루안의 결투 자세 그림의 차례 (monsters/ruan-duelist) */
@@ -10,15 +12,19 @@ const LOWER_FROM = 0.55;
 export class RuanDuelSkills implements BossSkills {
   readonly grip = CAST_GRIP;
   private readonly body: BossBody;
+  private readonly fx?: BramDuelFx;
 
-  constructor(body: BossBody) {
+  constructor(body: BossBody, fx?: BramDuelFx) {
     this.body = body;
+    this.fx = fx;
   }
 
   start(): void {}
   update(): void {}
-  cancel(): void {}
-  clear(): void {}
+  cancel(): void { this.fx?.cancelCatch(); }
+  clear(): void { this.cancel(); }
+
+  draw(time: number): void { this.fx?.updateCatch(time); }
 
   choose(): boolean {
     return false;
@@ -29,8 +35,9 @@ export class RuanDuelSkills implements BossSkills {
   }
 
   /** 앞에서 온 칼을 흘려 넘기는 자세를 잠깐 보인다 (싸움이 부른다) */
-  showDeflect(): void {
+  showDeflect(impact?: BladeImpact): void {
     this.body.sprite?.showDuelDeflect();
+    if (impact) this.fx?.bladeCaughtAt(impact.x, impact.y, this.body.character.y + 4, impact.time);
   }
 
   showStrikePose({ pose, lowerBlade }: BossStrike, elapsed: number, windupMs: number, strikeMs: number, returnMs: number): boolean {
