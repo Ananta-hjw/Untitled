@@ -11,7 +11,7 @@ import type { VillageProp } from './villageLayout.ts';
  *    동쪽 회랑과 앞뜰 사이의 쇠창살 문(PULLEY_GATE)은 안쪽 도르래로 한 번 열면 지름길이 된다.
  *  - 북쪽: 돌문(STONE_DOOR)이 선 단. 돌문 앞에 돌아가는 석상 셋이 있고, 서쪽 끝에 우물 돋을새김, 동쪽 끝에 산길이 있다.
  *
- * 전용 원화가 없어 공용 바닥에 색을 입히고 돌벽·석상은 코드로 그린다(world/stages/northRuins.ts).
+ * 바닥 원화는 3432×2288, 벽과 퀘스트 소품은 독립 원화로 놓는다(world/stages/northRuins.ts).
  * 이 파일은 Phaser를 쓰지 않아 tools/maps.test.mjs가 직접 불러 검사한다.
  */
 export const NORTH_RUINS = 'north-ruins-outer' as const;
@@ -127,7 +127,6 @@ export const NORTH_RUINS_OUTER: GameMap = {
   name: '북쪽 유적 · 외곽 회랑',
   hint: '북쪽 유적 · 숲이 삼킨 옛 회랑',
   bounds: { left: 0, top: 80, right: 3432, bottom: 2250 },
-  groundTint: 0xc4d0c0,
   props: PROPS,
   buildings: [],
   obstacles: [

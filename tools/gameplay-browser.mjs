@@ -10488,6 +10488,10 @@ test('7장 메인 1: 베르넬이 수첩을 주고 북쪽 문으로 나가면 �
     out.left = !person('vernel');
     await open('north-ruins-outer');
     out.beside = !!person('vernel');
+    const ground = s.children.list.filter(o => o.name === 'map-art-background');
+    out.nativeGround = ground.length === 6 && ground.every(o => o.displayWidth === 1144 && o.displayHeight === 1144 && o.scaleX === 1 && o.scaleY === 1);
+    out.ruinsArt = ['wall', 'side', 'cap', 'stele', 'relief', 'pulley'].every(id =>
+      s.children.list.some(o => o.texture?.key === 'ruins-' + id));
     inspect('story-ruins-stele');
     out.bats = s.enemies.filter(e => e.character.alive && s.storyFoes.isStory(e)).map(e => e.kind).join();
     await open('north-ruins-outer', before('ruins-stele', 5), { x: 1000, y: 1420 });
@@ -10503,7 +10507,7 @@ test('7장 메인 1: 베르넬이 수첩을 주고 북쪽 문으로 나가면 �
   })()`, 110000);
   assert.deepEqual(result, {
     closed: true, noNotebook: true, step: 2, owned: true, open: true, left: true, beside: true,
-    bats: 'frost-bat,frost-bat,frost-bat,frost-bat', asleep: true, awake: true, met: true,
+    nativeGround: true, ruinsArt: true, bats: 'frost-bat,frost-bat,frost-bat,frost-bat', asleep: true, awake: true, met: true,
   });
 });
 
@@ -10534,7 +10538,12 @@ test('7장 메인 2: 탁본을 지키면 쇠창살 문이 열리고, 모닥불 �
     }
     out.rubbed = quest().step;
     out.shut = !gate();
-    inspect('story-ruins-tablet-3'); inspect('story-ruins-pulley'); step(3);
+    s.openDialogue(s.interactables.find(i => i.id === 'story-ruins-tablet-3'));
+    out.tabletArt = s.dialogue.illustration.visible && s.dialogue.illustration.texture.key;
+    flush();
+    out.gateArt = [s.children.list.some(o => o.texture?.key === 'ruins-gate')];
+    inspect('story-ruins-pulley'); step(3);
+    out.gateArt.push(s.children.list.some(o => o.texture?.key === 'ruins-gate-up'));
     out.gate = [gate(), quest().step];
     const after = { ...before('inner-sound', 0), 'new-forging': { status: 'active', count: 0, step: 0 } };
     await open('north-ruins-outer', after);
@@ -10549,7 +10558,7 @@ test('7장 메인 2: 탁본을 지키면 쇠창살 문이 열리고, 모닥불 �
     return out;
   })()`, 110000);
   assert.deepEqual(result, {
-    blocked: true, passed: [true, 2], started: true, stay: '베르넬을 두고 갈 수는 없어', paused: true, rubbed: 5, shut: true, gate: [true, 7],
+    blocked: true, passed: [true, 2], started: true, stay: '베르넬을 두고 갈 수는 없어', paused: true, rubbed: 5, shut: true, tabletArt: 'ruins-tablet-2', gateArt: [true, true], gate: [true, 7],
     fire: true, ores: [3, 2, 1, 0], forged: ['done', true],
   });
 });
@@ -10568,10 +10577,14 @@ test('7장 메인 3: 석상을 석판 그림대로 돌리면 문지기가 깨어
     turn(0, 0); turn(1, 0); turn(2, 0); out.wrong = quest().step;
     turn(0, 2); out.half = quest().step; turn(2, 1); step(2);
     out.right = quest().step; step(60);
+    const hasTexture = key => s.children.list.some(o => o.texture?.key === key);
+    out.turned = ['0-back', '1-left', '2-right'].every(id => hasTexture('ruins-statue-' + id));
+    out.doorArt = [hasTexture('ruins-door')];
     const guards = () => s.enemies.filter(e => e.character.alive && s.storyFoes.isStory(e));
     out.guards = [guards().map(e => e.kind).sort().join(), guards().every(e => !e.dormant)];
     for (const e of guards()) s.resolveEnemyHit(e, e.character.hurt(1e6), 1, 0, 0);
     step(3); out.cleared = quest().step;
+    out.doorArt.push(hasTexture('ruins-door-open'));
     inspect('story-open-door'); inspect('story-beyond-door'); step(2);
     s.openDialogue(person('vernel').spot); flush(); step(2);
     out.done = quest().status;
@@ -10588,7 +10601,7 @@ test('7장 메인 3: 석상을 석판 그림대로 돌리면 문지기가 깨어
     return out;
   })()`, 110000);
   assert.deepEqual(result, {
-    title: ['등불을 든 석상', '우물 쪽,산길 쪽,돌문 쪽'], wrong: 1, half: 1, right: 2, guards: ['moss-statue,moss-statue,ward-beetle', true], cleared: 3,
+    title: ['등불을 든 석상', '우물 쪽,산길 쪽,돌문 쪽'], wrong: 1, half: 1, right: 2, turned: true, doorArt: [true, true], guards: ['moss-statue,moss-statue,ward-beetle', true], cleared: 3,
     done: 'done', button: true, frozen: true, first: ['로웬 둘레', '슬라임', true], last: ['북쪽 유적', '5 / 5'], closed: true,
   });
 });

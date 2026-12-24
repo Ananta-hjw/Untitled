@@ -20,7 +20,8 @@ export type ChapterFourSideIllustration =
 export type FlowerLettersIllustration = 'flower-thank-you-letters' | 'flower-writing-paper' | 'flower-replies' | 'flower-mark-letter';
 export type DialogueIllustration = WillowQuestIllustration | ChapterFourSideIllustration | FlowerLettersIllustration
   | 'pilgrim-cart-pass' | 'rowen-homecoming' | 'sia-recovered-lantern' | 'sia-wax-note'
-  | 'linea-symptom-journal' | 'ancient-letter-copy';
+  | 'linea-symptom-journal' | 'ancient-letter-copy'
+  | 'ruins-tablet-0' | 'ruins-tablet-1' | 'ruins-tablet-2';
 
 export interface DialogueLine {
   speaker: string;

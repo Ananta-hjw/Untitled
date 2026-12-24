@@ -168,6 +168,10 @@ const STORY_PANORAMA_MARGIN = 24;
 const QUEST_ILLUSTRATIONS = {
   'linea-symptom-journal': LINEA_SYMPTOM_JOURNAL_ART,
   'ancient-letter-copy': ANCIENT_LETTER_COPY_ART,
+  // 회랑에 놓는 석판 텍스처를 조사창에서도 같은 키로 쓴다.
+  'ruins-tablet-0': { key: 'ruins-tablet-0' },
+  'ruins-tablet-1': { key: 'ruins-tablet-1' },
+  'ruins-tablet-2': { key: 'ruins-tablet-2' },
   'rowen-homecoming': ROWEN_HOMECOMING_ART,
   ...LANTERN_BOX_ILLUSTRATIONS,
   ...WILLOW_QUEST_ART,
@@ -400,7 +404,7 @@ export class DialogueBox {
     this.portrait.setPosition(MARGIN + PORTRAIT_WIDTH / 2 + 10, VIEW_HEIGHT - MARGIN + 6);
     if (this.illustration.visible) {
       const illustration = this.lines[this.index].illustration;
-      const largeDocument = illustration === 'ren-road-map-open' || illustration === 'linea-symptom-journal' || illustration === 'ancient-letter-copy';
+      const largeDocument = illustration === 'ren-road-map-open' || illustration === 'linea-symptom-journal' || illustration === 'ancient-letter-copy' || illustration?.startsWith('ruins-tablet-');
       const panorama = illustration === 'rowen-homecoming';
       const gap = panorama ? STORY_PANORAMA_MARGIN : 32;
       const availableWidth = right - left - gap;

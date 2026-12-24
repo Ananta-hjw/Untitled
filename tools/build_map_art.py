@@ -17,7 +17,7 @@ SOURCES = [*(ROOT / 'village/rowen/interiors').glob('*.png'), ROOT / 'village/gr
 
 TILED_MAPS = {
     'ferry-village': 1600, 'river-road': 1600, 'willow-village': 1600,
-    'pilgrim-road': 1144, 'pond-backwood': 1600, 'west-forest': 1600,
+    'north-ruins-outer': 1144, 'pilgrim-road': 1144, 'pond-backwood': 1600, 'west-forest': 1600,
     'east-stream': 1600, 'frost-ridge-road': 1600, 'jaeneomi-station': 1600,
     'messenger-post': 1600, 'blizzard-pass': 1600, 'white-spring-fork': 1600, 'spring-source': 1600,
     'lily-pilgrim-road': 1600, 'white-spring-town': 1600, 'white-spring-hospice': 1600, 'lily-herb-garden': 1600,
@@ -27,6 +27,7 @@ EXPECTED_GROUND_SIZES = {
     'river-road': (4800, 2400),
     'willow-village': (4800, 3200),
     'pilgrim-road': (3432, 2288),
+    'north-ruins-outer': (3432, 2288),
     'willow-field': (3072, 2048),
     'blizzard-pass': (3432, 2288),
     'white-spring-fork': (3432, 2288),
