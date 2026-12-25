@@ -1,4 +1,4 @@
-import { hero, questStep, scene, spotsAt, type SpotRow } from './chapterSixParts.ts';
+import { hero, questStep, say, scene, spotsAt, type SpotRow } from './chapterSixParts.ts';
 import { LUGGAGE_QUEST, luggageStep } from './chapterTenSteps.ts';
 import type { DialogueLine } from './dialogues.ts';
 import type { MatchItem } from './matchPuzzle.ts';
@@ -27,9 +27,9 @@ export interface Luggage extends MatchItem<LuggageOwner> {
   readonly returned: readonly DialogueLine[];
 }
 
-const driver = (text: string): DialogueLine => scene('수레 몰이꾼', text);
-const pilgrim = (text: string): DialogueLine => scene('순례자', text);
-const grandma = (text: string): DialogueLine => scene('순례자 할머니', text);
+const driver = (text: string): DialogueLine => say('cart-driver', '수레 몰이꾼', text);
+const pilgrim = (text: string): DialogueLine => say('gorge-pilgrim', '순례자', text);
+const grandma = (text: string): DialogueLine => say('gorge-grandma', '순례자 할머니', text);
 
 /** 짐 셋. 겉보기로는 주인을 틀리기 쉽다(뜨개 보따리는 할머니의 것이 아니다). */
 export const LUGGAGE: readonly Luggage[] = [

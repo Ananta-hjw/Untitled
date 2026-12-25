@@ -89,6 +89,9 @@ import lilyAbbessPortrait from '../assets/characters/lily-abbess/dialogue-768.we
 import lilyPriestPortrait from '../assets/characters/lily-priest/dialogue-768.webp?url';
 import whiteSpringInnkeeperPortrait from '../assets/characters/white-spring-innkeeper/dialogue-768.webp?url';
 import whiteSpringOutfitterPortrait from '../assets/characters/white-spring-outfitter/dialogue-768.webp?url';
+import gorgePilgrimPortrait from '../assets/characters/gorge-pilgrim/dialogue-768.png?url';
+import gorgeGrandmaPortrait from '../assets/characters/gorge-grandma/dialogue-768.png?url';
+import cartDriverPortrait from '../assets/characters/cart-driver/dialogue-768.png?url';
 
 const WHITE_SPRING_PORTRAITS = {
   tessa: { key: 'portrait-tessa', url: tessaPortrait },
@@ -162,6 +165,9 @@ const PORTRAITS: Record<Portrait, { key: string; url: string }> = {
   dor: { key: 'portrait-dor', url: dorPortrait },
   'fog-innkeeper': { key: 'portrait-fog-innkeeper', url: fogInnkeeperPortrait },
   fern: { key: 'portrait-fern', url: fernPortrait },
+  'gorge-pilgrim': { key: 'portrait-gorge-pilgrim', url: gorgePilgrimPortrait },
+  'gorge-grandma': { key: 'portrait-gorge-grandma', url: gorgeGrandmaPortrait },
+  'cart-driver': { key: 'portrait-cart-driver', url: cartDriverPortrait },
 };
 /** 초당 나오는 글자 수 (38자는 읽기 전에 지나가서 조금 늦췄다) */
 const CHARS_PER_SECOND = 28;
@@ -200,6 +206,7 @@ const WILLOW_PORTRAITS = new Set<Portrait>([
   'basque', 'dona', 'arin', 'willow-innkeeper', 'toma', 'enok', 'enok-empty', 'kaya', 'odel', 'fork-pilgrim',
 ]);
 const CH4_PORTRAITS = new Set<Portrait>(['pio', 'hanna', 'orsa', 'gord', 'tavern-keeper', 'toma']);
+const CH10_PORTRAITS = new Set<Portrait>(['gorge-pilgrim', 'gorge-grandma', 'cart-driver']);
 
 /** `everyone`: 개발용 인물 미리보기(`?npcs=`)처럼 다른 권역 사람이 이 맵에 서 있을 때는 초상화를 모두 둔다. */
 export function preloadDialogue(scene: Phaser.Scene, map: MapId, everyone = false): void {
@@ -235,6 +242,7 @@ export function preloadDialogue(scene: Phaser.Scene, map: MapId, everyone = fals
     if (!keep && id === 'magda') keep = map === 'in-jaeneomi-apothecary';
     if (!keep && id === 'deserter-a') keep = map === 'refugee-camp';
     if (!keep && id === 'kargas') keep = map === 'pilgrim-gorge';
+    if (!keep && CH10_PORTRAITS.has(id)) keep = map === 'pilgrim-gorge' || whiteSpringMap;
     if (!keep && id === 'orwen') keep = map === 'north-ruins-sanctum';
     if (!keep && id === 'hagel') keep = map === 'blizzard-pass';
     if (!keep) continue;

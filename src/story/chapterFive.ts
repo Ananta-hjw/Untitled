@@ -177,7 +177,7 @@ const SEATED_PATIENT: NpcDef = {
 /** 5장 사람들의 그림을 미리 불러 둘 때 쓰는 목록 (앉은 자세처럼 늦게 부르는 이야기 자세까지 담는다) */
 export const CHAPTER_FIVE_CAST: readonly NpcDef[] = [
   LILY_PRIEST, HOSPICE_GATEKEEPER, WHITE_SPRING_INNKEEPER, WHITE_SPRING_OUTFITTER, LILY_ABBESS, HOSPICE_EXAMINER, MIREL, { ...MIREL, storyAction: 'treat-patient' },
-  { ...MIREL, storyAction: 'spring-rest' }, ...PATIENTS_IN_LINE, SEATED_PATIENT, ...CHAPTER_FIVE_SIDE_CAST,
+  { ...MIREL, storyAction: 'spring-rest' }, { ...MIREL, storyAction: 'ward-care' }, ...PATIENTS_IN_LINE, SEATED_PATIENT, ...CHAPTER_FIVE_SIDE_CAST,
 ];
 /** 이 모듈이 자리를 정하는 사람 (10장에 하얀 샘에 온 사람들까지) */
 export const CHAPTER_FIVE_PEOPLE: ReadonlySet<string> = new Set([...CHAPTER_FIVE_CAST, ...CHAPTER_TEN_CAST].map(d => d.id));
@@ -200,7 +200,10 @@ export function chapterFiveNpcs(state: QuestState, map: MapId): NpcDef[] | undef
   const residents = residentNpcs(state, map);
   if (!residents) return undefined;
   const gone = leftForWhiteCart(state, map), cast = whiteSpringCast(state, map);
-  const stand = (cast?.stand ?? []).map(s => at(CHAPTER_FIVE_CAST.find(d => d.id === s.id)!, s.at, s.facing));
+  const stand = (cast?.stand ?? []).map(s => {
+    const placed = at(CHAPTER_FIVE_CAST.find(d => d.id === s.id)!, s.at, s.facing);
+    return s.storyAction ? { ...placed, storyAction: s.storyAction } : placed;
+  });
   const moved = new Set<string>([...gone, ...(cast?.away ?? []), ...stand.map(d => d.id)]);
   return [...residents.filter(d => !moved.has(d.id)), ...stand, ...(cast?.extra ?? [])];
 }

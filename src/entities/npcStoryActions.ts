@@ -433,6 +433,9 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
       fps: 0, bodyHeight: mirelRest.bodyHeight, labelOffset: 118, onTalk: 'keep', deferred: true },
     'treat-patient': { key: 'npc-mirel-treat', url: mirelTreatUrl, frames: mirelTreat.frames,
       fps: 1.5, bodyHeight: mirelTreat.frames[0]!.bodyHeight, onTalk: 'keep', loop: true, deferred: true, activity: '치료 중' },
+    // 10장 메인 2: 밤새 리네아를 치료한 뒤 침상 곁에서 무릎을 꿇고 숨을 고르는 미렐 (침상 쪽인 왼쪽을 본다)
+    'ward-care': { key: 'npc-mirel-combat-exhaustion', url: mirelExhaustionUrl, frames: mirelExhaustion.frames,
+      fps: 0.9, bodyHeight: mirelExhaustion.bodyHeight, flipX: true, labelOffset: 118, onTalk: 'keep', loop: true, deferred: true, activity: '밤샘 치료 뒤 쉬는 중' },
   },
   magda: {
     'tend-patient': { key: 'npc-magda-tend', url: magdaTreatmentUrl, frames: magdaTreatment.frames,

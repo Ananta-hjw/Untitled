@@ -77,7 +77,7 @@ export function embersRestart(state: QuestState): Point | undefined {
 
 export type ChapterTenNpcId = 'gorge-pilgrim' | 'gorge-grandma' | 'cart-driver';
 const folk = (id: ChapterTenNpcId, at: Point, facing: NpcDef['facing'] = 'down'): NpcDef => ({ ...FOLK[id], ...at, facing });
-/** 전용 그림이 생기기 전까지 비슷한 사람의 그림을 빌린다 */
+/** 대화 초상화는 전용 원화를 쓰고, 필드 SD 시트가 생기기 전까지 외형만 비슷한 사람의 그림을 빌린다 */
 const FOLK: Record<ChapterTenNpcId, Omit<NpcDef, 'x' | 'y'>> = {
   'gorge-pilgrim': { id: 'gorge-pilgrim', name: '순례자', role: '그림 그리는 순례자', visualSkin: 'pilgrim-b', height: 138, dialogue: 'npc-gorge-pilgrim' },
   'gorge-grandma': { id: 'gorge-grandma', name: '순례자 할머니', role: '그라벤에 아들이 있는 순례자', visualSkin: 'pond-villager-d', height: 126, dialogue: 'npc-gorge-grandma' },
@@ -91,7 +91,7 @@ export function gorgePilgrims(state: QuestState, map: MapId): NpcDef[] {
   return [folk('gorge-pilgrim', PILGRIM_IN_SMOKE), folk('gorge-grandma', GRANDMA_IN_SMOKE, 'down-left')];
 }
 
-export interface CastStand { readonly id: NpcId; readonly at: Point; readonly facing: NpcDef['facing'] }
+export interface CastStand { readonly id: NpcId; readonly at: Point; readonly facing: NpcDef['facing']; readonly storyAction?: NpcDef['storyAction'] }
 /** 10장이 바꾸는 하얀 샘 맵의 사람들: 자리를 비운 사람, 옮겨 선 사람, 더 온 사람 */
 export interface WhiteSpringCast { readonly away: readonly NpcId[]; readonly stand: readonly CastStand[]; readonly extra: readonly NpcDef[] }
 
@@ -122,7 +122,7 @@ export function whiteSpringCast(state: QuestState, map: MapId): WhiteSpringCast 
         away: [],
         stand: [
           ...(step === 2 || step === 3 ? [{ id: 'lily-abbess' as const, at: ABBESS_BY_DOOR, facing: 'down-left' as const }] : []),
-          ...(step === 4 ? [{ id: 'mirel' as const, at: MIREL_BY_BED, facing: 'up-left' as const }] : []),
+          ...(step === 4 ? [{ id: 'mirel' as const, at: MIREL_BY_BED, facing: 'up-left' as const, storyAction: 'ward-care' as const }] : []),
         ],
         extra: lineaInWard(state) ? [lineaInBed(state)] : [],
       };
@@ -178,8 +178,8 @@ const abbess = (text: string): DialogueLine => say('lily-abbess', '수녀 원장
 const mirel = (text: string): DialogueLine => say('mirel', '미렐', text);
 const linea = (text: string): DialogueLine => say('linea', '리네아', text);
 const kargas = (text: string): DialogueLine => ({ speaker: '카르가스', portrait: 'kargas', text });
-export const smokePilgrim = (text: string): DialogueLine => scene('순례자', text);
-export const smokeGrandma = (text: string): DialogueLine => scene('순례자 할머니', text);
+export const smokePilgrim = (text: string): DialogueLine => say('gorge-pilgrim', '순례자', text);
+export const smokeGrandma = (text: string): DialogueLine => say('gorge-grandma', '순례자 할머니', text);
 
 export const CHAPTER_TEN_INSPECTIONS: Record<string, DialogueLine[]> = {
   'story-burning-brush': [
