@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  HornFire, KARGAS, beyondWall, bounceDir, echoHits, hasWallRoom, heldByWall, hitsEdge, nextKargasSkill, onBurningEdge, ringHits, rockDirections, wallBetween, wallEnds,
+  HornFire, KARGAS, asideOf, beyondWall, bounceDir, echoHits, fissureLine, hasWallRoom, heldByWall, hitsEdge, nextKargasSkill, offTrail, onBurningEdge, ringHits, ringOrder,
+  rockDirections, volleyOpenMs, volleySpeed, wallBetween, wallEnds,
 } from '../src/combat/kargas.ts';
 import { insideArena } from '../src/combat/bossArena.ts';
 import { KARGAS_ARENA, KARGAS_RISE, PILGRIM_GORGE } from '../src/world/pilgrimGorge.ts';
@@ -54,6 +55,30 @@ test('불고리와 역파동 사이에는 언제나 피할 자리가 있다', ()
   assert.equal(echoHits(body, { x: 240, y: 0 }), false);
   // 품 가장자리에서 역파동 밖까지 걷는 거리는 구르지 않아도 닿을 만하다.
   assert.ok(KARGAS.ring.echo.rx - KARGAS.ring.inner.rx <= 60 && KARGAS.ring.echoMs >= 800);
+});
+
+test('불을 먹은 불고리는 페이즈와 상관없이 품 안부터 터진다', () => {
+  assert.deepEqual(ringOrder(1, false), ['outer']);
+  assert.deepEqual(ringOrder(2, false), ['outer', 'inner']);
+  for (const phase of [1, 2]) assert.deepEqual(ringOrder(phase, true), ['inner', 'outer']);
+});
+
+test('땅 가르기는 결계 안에서 겨눈 쪽으로 뻗고, 한 걸음 옆이면 닿지 않는다', () => {
+  const line = fissureLine({ x: 0, y: 0 }, { x: 1, y: 0 }, ARENA);
+  assert.deepEqual([line.from, line.to], [{ x: 0, y: 0 }, { x: KARGAS.fissure.length, y: 0 }]);
+  assert.ok(offTrail(line, { x: 300, y: 30 }) <= KARGAS.fissure.halfWidth);
+  assert.ok(offTrail(line, { x: 300, y: 45 }) > KARGAS.fissure.halfWidth);
+  assert.ok(offTrail(line, { x: -90, y: 0 }) > KARGAS.fissure.halfWidth, '등 뒤로는 갈라지지 않는다');
+  assert.ok(asideOf(line, { x: 300, y: 20 }).y > 0 && asideOf(line, { x: 300, y: -20 }).y < 0, '가까운 옆으로 밀어낸다');
+  const short = fissureLine({ x: 500, y: 0 }, { x: 1, y: 0 }, ARENA);
+  assert.ok(short.to.x < ARENA.rx + 10);
+});
+
+test('바위는 주고받을수록 빨라지지만 막을 틈은 남고, 오래 주고받을수록 오래 쓰러진다', () => {
+  const most = KARGAS.horn.cells - 1;
+  for (let i = 1; i <= most; i++) assert.ok(volleySpeed(i) > volleySpeed(i - 1) && volleyOpenMs(i) > volleyOpenMs(i - 1));
+  // 벽 너머 가장 가까운 자리에서도 뿔을 치켜드는 때부터 0.4초는 있다.
+  assert.ok(KARGAS.wall.volley.swatMs + (KARGAS.wall.away + 60) / volleySpeed(most) * 1000 > 400);
 });
 
 test('튕긴 방향은 늘 결계 안쪽을 보고, 시온 쪽으로 조금 더 튼다', () => {

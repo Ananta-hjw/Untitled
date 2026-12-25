@@ -21,6 +21,12 @@ const FIRST_SIGHT = {
   wall: '불벽이 섰다. 날아오는 바위를 막아 되돌리자',
   clash: '카르가스: 밀려라!',
 } as const;
+/** 불 먹은 기술의 안내. 여기 없는 기술은 보통 때와 같다 */
+const FIRST_FURY: Partial<Record<string, string>> = {
+  ring: '불이 넘친다! 이번에는 품 안이 먼저 터진다',
+  flurry: '막아 내 불을 꺼라! 못 끄면 마지막 한 방이 땅을 가른다',
+  charge: '달린 자리가 타오른다. 차지 패링으로 세우면 불길도 꺼진다',
+};
 
 export class Kargas implements Encounter<Enemy> {
   private readonly host: EncounterHost<Enemy>;
@@ -84,8 +90,13 @@ export class Kargas implements Encounter<Enemy> {
         host.shake(140, 0.006);
         host.dust(x, y, 8, now, 80);
         return true;
+      case 'volley':
+        host.shake(120, 0.005);
+        host.sound?.('heavy');
+        this.tell('volley', '뿔로 되받아쳤다! 불이 다 꺼질 때까지 받아치자');
+        return true;
       case 'horn-lit':
-        this.tell('horn-lit', '멀리 떨어져 있으면 뿔의 불이 커진다. 네 칸이 다 차면 위험하다');
+        this.tell('horn-lit', '멀리 떨어져 있으면 뿔의 불이 커진다. 네 칸이 다 차면 기술이 사나워진다');
         return true;
       default:
         return false;
@@ -121,12 +132,15 @@ export class Kargas implements Encounter<Enemy> {
   private watch(kargas: Enemy): void {
     const cast = kargas.skillsOf('kargas')?.casting;
     if (cast?.skill === 'clash' && cast.parries > 0) this.tell('push-back', '시온: …안 밀려!');
-    const now = !cast ? undefined : cast.step === 'open' ? `open-${cast.why}` : cast.skill;
+    const now = !cast ? undefined : cast.step === 'open' ? `open-${cast.why}` : cast.fury ? `${cast.skill}-fury` : cast.skill;
     if (now === this.seen) return;
     this.seen = now;
     if (!cast) return;
     if (cast.step === 'open') this.fell(cast.why);
-    else if (cast.skill !== 'open') this.tell(cast.skill, FIRST_SIGHT[cast.skill]);
+    else if (cast.skill !== 'open') {
+      const fury = cast.fury ? FIRST_FURY[cast.skill] : undefined;
+      this.tell(fury ? now! : cast.skill, fury ?? FIRST_SIGHT[cast.skill]);
+    }
   }
 
   private fell(why: string | undefined): void {

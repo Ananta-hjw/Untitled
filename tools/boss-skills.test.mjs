@@ -457,16 +457,115 @@ test('카르가스: 돌진은 결계에 부딪혀 정한 만큼만 꺾이고 늘
   }
 });
 
-test('카르가스: 되돌린 바위가 벽을 뚫고, 불벽은 정한 때가 지나면 스스로 걷힌다', () => {
-  const wall = () => {
-    const made = kargas();
-    let time = 0;
-    while (made.skills.casting?.skill !== 'wall') { if (made.skills.casting) made.skills.cancel(time); made.skills.choose(turnAt(time += 2000, 200, 0)); }
-    return { ...made, time };
+/** 이 기술을 고를 때까지 앞의 기술을 끊어 가며 넘긴다 */
+const kargasCasting = (skill, x, prepare = () => {}, over) => {
+  const made = kargas(over);
+  let time = 0;
+  while (made.skills.casting?.skill !== skill) {
+    if (made.skills.casting) made.skills.cancel(time);
+    prepare(made);
+    made.skills.choose(turnAt(time += 2000, x, 0));
+  }
+  return { ...made, time };
+};
+const fullFire = ({ skills }) => { skills.fire.rekindle(); while (!skills.fire.full) skills.fire.stoke(KARGAS.horn.growMs, 900); };
+
+test('카르가스: 되돌린 바위를 남은 불 칸만큼 쳐 보내고, 끝까지 받아치면 오래 쓰러진다', () => {
+  const { body, skills, time: from } = kargasCasting('wall', 200), events = [], arrivals = [];
+  assert.equal(skills.fire.cells, 3);
+  let time = playTo(skills, body, from, 200, 0, 'hold'), back;
+  const stood = time;
+  // 바위가 닿을 때마다 받아치고, 0.3초 뒤 카르가스에게 돌아간다.
+  while (skills.casting?.step === 'hold' && time < from + 30000) {
+    time += 16;
+    const turn = turnAt(time, 200, 0, events, { strike: hit => { if (hit.toX < 150) return false; back ??= time + 300; arrivals.push(skills.rocks.at(-1).speed); return true; } });
+    skills.linger(turn);
+    skills.update(turn);
+    if (back !== undefined && time >= back) { back = undefined; if (!skills.swatShot(time)) skills.reflected(time); }
+  }
+  assert.deepEqual(events.filter(([k]) => k === 'volley').length, 2, '세 칸이면 두 번 되받아치고 세 번째에 쓰러진다');
+  assert.equal(events.filter(([k, kind]) => k === 'glint' && kind === 'parry').length, 3, '바위마다 안광이 뜬다');
+  assert.ok(arrivals[2] > arrivals[1] && arrivals[1] > arrivals[0]);
+  assert.deepEqual([skills.casting.why, skills.casting.openMs > KARGAS.wall.openMs, skills.fire.out, skills.wall], ['rock', true, true, undefined]);
+  assert.ok(time - stood < KARGAS.wall.lastMs, '주고받기가 늘어지지 않는다');
+  play(skills, body, time, 200, 0, []);
+  assert.equal(skills.fire.cells, KARGAS.horn.rekindle);
+});
+
+test('카르가스: 쳐 보낸 바위를 놓치면 꺼진 불은 그대로 두고 다시 던진다', () => {
+  const { body, skills, time: from } = kargasCasting('wall', 200);
+  let time = playTo(skills, body, from, 200, 0, 'hold'), thrown = 0;
+  assert.equal(skills.swatShot(time), true);
+  assert.equal(skills.swatShot(time), true, '쳐 내는 동안 온 바위는 함께 부서진다');
+  assert.equal(skills.fire.cells, 2);
+  for (; skills.casting?.step === 'hold' && time < from + 30000; time += 16) {
+    const turn = turnAt(time, 200, 0, [], { strike: hit => hit.toX > 150 && ++thrown > 0 });
+    skills.linger(turn);
+    skills.update(turn);
+  }
+  assert.ok(thrown >= 3, `${thrown}`);
+  assert.equal(skills.fire.cells, 2);
+  assert.equal(kargas().skills.swatShot(1000), false, '벽을 세우지 않은 동안에는 쳐 내지 않는다');
+});
+
+test('카르가스: 불 먹은 난무는 마지막에 막을 수 없는 땅을 가르고, 그 전에 한 번 받아 내면 보통 난무로 돌아간다', () => {
+  const flurry = parry => {
+    const made = kargasCasting('flurry', 120, fullFire), { body, skills } = made, events = [], strikes = [];
+    assert.ok(skills.casting.fury);
+    let time = made.time, recovered = 0;
+    while (body.state === 'skill' && time < made.time + 12000) {
+      skills.update(turnAt(time += 16, 120, 0, events, { strike: () => { strikes.push(1); if (parry && strikes.length === 1) skills.parried(time, true); return false; } }));
+      if (skills.casting?.step === 'recover') recovered += 16;
+    }
+    return { events, strikes: strikes.length, trails: skills.trails.length, recovered, skills };
   };
+  const wild = flurry(false);
+  assert.deepEqual([wild.strikes, wild.events.filter(([k]) => k === 'fissure'), wild.trails], [2, [['fissure', true]], 1]);
+  assert.deepEqual(wild.events.filter(([k]) => k === 'glint').map(([, k]) => k), ['parry', 'parry', 'dodge']);
+  assert.ok(wild.recovered > KARGAS.flurry.recoverMs + 500, '뿔이 땅에 박혀 틈이 길다');
+  assert.equal(wild.skills.fire.cells, KARGAS.horn.afterFury);
+  const calm = flurry(true);
+  assert.deepEqual([calm.strikes, calm.events.some(([k]) => k === 'fissure'), calm.trails], [3, false, 0]);
+});
+
+test('카르가스: 불 먹은 돌진은 지나간 길을 태우고, 차지 패링으로 세우면 불길도 꺼진다', () => {
+  const { body, skills, time: from } = kargasCasting('charge', 420, fullFire), events = [];
+  const until = playTo(skills, body, from, 420, 300, 'turn');
+  assert.equal(skills.trails.length, 1);
+  skills.linger(turnAt(until, 0, 0, events));
+  assert.deepEqual(events.filter(([k]) => k === 'fire-trail'), [['fire-trail', true]]);
+  const time = playTo(skills, body, until, 420, 300, 'run');
+  assert.equal(skills.trails.length, 2);
+  assert.ok(skills.unbound(time));
+  assert.equal(skills.trails.length, 0);
+  // 끝까지 달린 뒤에도 잠시 타다가 꺼진다.
+  const left = kargasCasting('charge', 420, fullFire), end = play(left.skills, left.body, left.time, 420, 300, []);
+  left.skills.linger(turnAt(end, 9999, 0));
+  assert.ok(left.skills.trails.length > 0);
+  left.skills.linger(turnAt(end + KARGAS.trail.lastMs, 9999, 0));
+  assert.equal(left.skills.trails.length, 0);
+  const calm = kargasCasting('charge', 420);
+  playTo(calm.skills, calm.body, calm.time, 420, 300, 'turn');
+  assert.equal(calm.skills.trails.length, 0, '불이 가득하지 않으면 남지 않는다');
+});
+
+test('카르가스: 불 먹은 불고리는 품 안이 먼저, 바깥이 나중에 터진다', () => {
+  const ring = x => {
+    const made = kargasCasting('ring', 120, fullFire), events = [];
+    play(made.skills, made.body, made.time, x, 0, events);
+    return events.filter(([k]) => k.startsWith('fire-'));
+  };
+  assert.deepEqual(ring(120), [['fire-echo', true], ['fire-ring', false]]);
+  assert.deepEqual(ring(300), [['fire-echo', false], ['fire-ring', true]]);
+});
+
+test('카르가스: 불이 한 칸 남았을 때 되돌린 바위는 벽을 뚫고, 불벽은 정한 때가 지나면 스스로 걷힌다', () => {
+  const wall = () => kargasCasting('wall', 200);
   const broken = wall();
   let time = playTo(broken.skills, broken.body, broken.time, 200, 0, 'hold');
   assert.ok(broken.skills.wall);
+  broken.skills.fire.douse(2);
+  assert.equal(broken.skills.swatShot(time), false);
   assert.equal(broken.skills.reflected(time), true);
   assert.deepEqual([broken.skills.casting.why, broken.skills.wall, broken.skills.rocks.length], ['rock', undefined, 0]);
   const left = wall();

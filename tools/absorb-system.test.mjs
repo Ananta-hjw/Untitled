@@ -53,6 +53,15 @@ function setup({ enemies = [], wallAt = Infinity } = {}) {
   return { system, host, log };
 }
 
+test('되돌린 공격을 다시 쳐 내는 적에게는 피해가 들어가지 않고 공격만 사라진다', () => {
+  const foe = enemy('frost-beetle', 200, 0);
+  foe.volleys = () => true;
+  const { system, log } = setup({ enemies: [foe] });
+  system.reflect(foe, 0, 0, 1, 0, false, 1, 0);
+  for (let i = 0; i < 60; i++) system.updateShots(i * 16, 0.016);
+  assert.deepEqual([system.shots.length, log.damage, foe.character.hp], [0, [], 100]);
+});
+
 test('정밀 패링마다 한 단씩 담기고(상한까지), 맞거나 불완전하게 막으면 흩어진다', () => {
   const { system, log } = setup();
   assert.equal(system.active, undefined);

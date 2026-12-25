@@ -1,8 +1,8 @@
 import { BLOCK } from '../../config.ts';
 import type { Arena } from '../bossArena.ts';
 import {
-  HornFire, KARGAS, beyondWall, bounceDir, echoHits, flat, hasWallRoom, hitsEdge, nextKargasSkill, onBurningEdge, ringHits, rockDirections, wallBetween,
-  type FireWall, type KargasSkill,
+  HornFire, KARGAS, asideOf, beyondWall, bounceDir, echoHits, fissureLine, flat, hasWallRoom, hitsEdge, nextKargasSkill, offTrail, onBurningEdge, ringHits,
+  ringOrder, rockDirections, volleyOpenMs, volleySpeed, wallBetween, type FireTrail, type FireWall, type KargasSkill,
 } from '../kargas.ts';
 import type { EnemyHit } from '../monsterTypes';
 import { CAST_GRIP, OPEN_GRIP, type BossBody, type SkillGrip, type SkillTurn, type Vec } from './BossSkills.ts';
@@ -14,7 +14,7 @@ export interface KargasCast {
   skill: KargasSkill | 'open';
   step: 'cast' | 'telegraph' | 'echo' | 'windup' | 'run' | 'turn' | 'strike' | 'hold' | 'walk' | 'recover' | 'open';
   at: number;
-  /** 네 칸이 다 찬 채로 쓰는 센 기술인지 */
+  /** 네 칸이 다 찬 채로 쓰는 불 먹은 기술인지 */
   fury: boolean;
   /** 난무의 몇 번째 타, 돌진의 몇 번째 꺾임, 맞대기의 몇 번째 밀기인지 (0부터) */
   round: number;
@@ -31,10 +31,17 @@ export interface KargasCast {
   /** 불벽을 언제 세웠고 바위를 몇 번 던졌는지 */
   wallAt?: number;
   throws?: number;
+  /** 되돌아온 바위를 쳐 낸 횟수, 지금 쳐 내기 시작한 때, 쳐 보낸 바위가 닿을 때와 주고받기가 끝난 것으로 치는 때 */
+  volleys?: number;
+  swatAt?: number;
+  arriveAt?: number;
+  volleyUntil?: number;
+  /** 난무의 마지막이 땅 가르기인지 (마지막 예비 동작에서 정해진다) */
+  cleaves?: boolean;
 }
 
 /** 날아가는 불바위 */
-export interface FireRock extends Vec { dx: number; dy: number; gone: number }
+export interface FireRock extends Vec { dx: number; dy: number; gone: number; speed: number }
 
 const K = KARGAS;
 const FIRST_STEP = { ring: 'cast', flurry: 'windup', charge: 'windup', wall: 'cast', clash: 'cast' } as const;
@@ -45,6 +52,8 @@ const CONTACT = 0.6;
 export class KargasSkills extends SkillCaster<KargasCast> {
   readonly fire = new HornFire();
   readonly rocks: FireRock[] = [];
+  /** 돌진이 지나간 길과 갈라진 땅의 불. 기술이 끝나도 잠시 남는다 */
+  readonly trails: FireTrail[] = [];
   /** 싸움터를 가르는 불벽 (서 있는 동안) */
   wall?: FireWall;
   /** 싸움이 벌어지는 결계 (encounters/Kargas.ts가 정한다) */
@@ -55,6 +64,7 @@ export class KargasSkills extends SkillCaster<KargasCast> {
   private clashed = false;
   private edgeTickAt = 0;
   private wallTickAt = 0;
+  private trailTickAt = 0;
 
   constructor(body: BossBody, painter: KargasPainter) {
     super(body);
@@ -117,6 +127,7 @@ export class KargasSkills extends SkillCaster<KargasCast> {
       this.wallTickAt = time + K.wall.tickMs;
       signal('fire-wall', true);
     }
+    this.burnTrails(turn);
     this.flyRocks(turn);
   }
 
@@ -147,19 +158,34 @@ export class KargasSkills extends SkillCaster<KargasCast> {
     return true;
   }
 
-  /** 되돌린 바위에 맞았다: 벽이 뚫리고 크게 휘청인다 */
-  reflected(time: number): boolean {
-    if (this.cast?.skill !== 'wall' || !this.wall) return false;
+  /** 되돌아온 바위를 뿔로 다시 쳐 낸다: 불이 한 칸 꺼진다. 마지막 한 칸으로는 쳐 내지 못한다 */
+  swatShot(time: number): boolean {
+    const { cast } = this;
+    if (cast?.skill !== 'wall' || !this.wall) return false;
+    if (cast.swatAt !== undefined) return true;
+    if (this.fire.cells <= 1) return false;
+    this.fire.douse();
+    this.rocks.length = 0;
+    cast.volleys = (cast.volleys ?? 0) + 1;
+    cast.swatAt = time;
     this.painter.sparks(this.headAt(), time);
-    if (this.fire.douse()) this.fall(time, 'cold', K.horn.coldMs);
-    else this.fall(time, 'rock', K.wall.brokenMs);
+    return true;
+  }
+
+  /** 되돌린 바위에 맞았다: 남은 불이 꺼지고 벽이 뚫리고, 주고받은 만큼 오래 쓰러진다 */
+  reflected(time: number): boolean {
+    const { cast } = this;
+    if (cast?.skill !== 'wall' || !this.wall) return false;
+    this.painter.sparks(this.headAt(), time);
+    this.fire.douse();
+    this.fall(time, 'rock', volleyOpenMs(cast.volleys ?? 0));
     return true;
   }
 
   draw(time: number): void {
     const { body } = this;
     this.showBodyPose(time);
-    this.painter.draw({ body: body.character, height: body.stats.height, aim: body.aim, facing: body.facing, cast: this.cast, fire: this.fire, rocks: this.rocks,
+    this.painter.draw({ body: body.character, height: body.stats.height, aim: body.aim, facing: body.facing, cast: this.cast, fire: this.fire, rocks: this.rocks, trails: this.trails,
       wall: this.wall, arena: this.arena, edge: this.edgeBurning, opened: this.opened, phase: body.phase }, time);
   }
 
@@ -172,6 +198,7 @@ export class KargasSkills extends SkillCaster<KargasCast> {
   override clear(): void {
     super.clear();
     this.dropFlames();
+    this.trails.length = 0;
     this.painter.clear();
   }
 
@@ -198,36 +225,32 @@ export class KargasSkills extends SkillCaster<KargasCast> {
     }
   }
 
-  /** 불고리: 품 안만 남기고 터진다. 2페이즈에는 한 박자 뒤 품 안이 터진다 */
+  /** 불고리: 품 안만 남기고 터진다. 2페이즈에는 한 박자 뒤 품 안이 터진다. 불을 먹으면 차례가 뒤집힌다 */
   private ring(cast: KargasCast, turn: SkillTurn, elapsed: number): void {
-    const { time, player } = turn, { character: c } = this.body, R = K.ring, { dirX, dirY } = this.toward(player);
+    const { time, player } = turn, { character: c } = this.body, R = K.ring;
     if (cast.step === 'cast') {
       if (elapsed >= R.castMs) this.next(cast, 'telegraph', time);
       return;
     }
-    if (cast.step === 'telegraph') {
-      const left = R.telegraphMs[this.phaseIndex] - elapsed;
-      this.dodgeGlint(turn, left);
-      if (left > 0) return;
-      this.painter.burst('ring', c, time);
-      if (this.body.phase === 2) this.again(cast, 'echo', time, 0);
-      else this.next(cast, 'recover', time);
-      turn.blow('fire-ring', player.alive && ringHits(c, player), dirX, dirY);
-      return;
-    }
-    this.dodgeGlint(turn, R.echoMs - elapsed);
-    if (elapsed < R.echoMs) return;
-    this.painter.burst('echo', c, time);
-    this.next(cast, 'recover', time);
-    turn.blow('fire-echo', player.alive && echoHits(c, player), dirX, dirY);
+    const left = (cast.step === 'telegraph' ? R.telegraphMs[this.phaseIndex] : R.echoMs) - elapsed;
+    this.dodgeGlint(turn, left);
+    if (left > 0) return;
+    const order = ringOrder(this.body.phase, cast.fury), outer = order[cast.round] === 'outer', { dirX, dirY } = this.toward(player);
+    this.painter.burst(outer ? 'ring' : 'echo', c, time);
+    if (cast.round + 1 < order.length) this.again(cast, 'echo', time, cast.round + 1);
+    else this.next(cast, 'recover', time);
+    turn.blow(outer ? 'fire-ring' : 'fire-echo', player.alive && (outer ? ringHits : echoHits)(c, player), dirX, dirY);
   }
 
-  /** 엇박 난무: 마지막 한 방 앞에서 한 박자 쉰다 */
+  /** 엇박 난무: 마지막 한 방 앞에서 한 박자 쉰다. 그때까지 불이 가득하면 마지막은 막을 수 없는 땅 가르기다 */
   private flurry(cast: KargasCast, turn: SkillTurn, elapsed: number): void {
     const { time } = turn, { body } = this, { character: c, aim } = body, F = K.flurry, blows = F.blows[this.phaseIndex], blow = blows[cast.round]!;
     if (cast.step === 'windup') {
-      if (elapsed < blow.windupMs * 0.8) this.trackAim(turn);
-      this.parryGlint(turn, blow.windupMs + F.strikeMs * CONTACT - elapsed, 'parry');
+      if (elapsed < blow.windupMs * (cast.cleaves ? 0.55 : 0.8)) this.trackAim(turn);
+      if (cast.round === blows.length - 1) cast.cleaves ??= cast.fury && this.fire.full;
+      const left = blow.windupMs + F.strikeMs * CONTACT - elapsed;
+      if (cast.cleaves) this.dodgeGlint(turn, left);
+      else this.parryGlint(turn, left, 'parry');
       if (elapsed < blow.windupMs) return;
       this.next(cast, 'strike', time, { landed: false, done: 0, from: { x: c.x, y: c.y } });
       body.cueSwing();
@@ -237,14 +260,22 @@ export class KargasSkills extends SkillCaster<KargasCast> {
     this.stepIn(cast, turn, t, blow.lunge);
     if (!cast.landed && t >= CONTACT) {
       cast.landed = true;
-      turn.strike(this.horns(cast.from!, F, blow.scale * this.fury(cast), aim));
+      if (cast.cleaves) this.cleave(turn);
+      else turn.strike(this.horns(cast.from!, F, blow.scale, aim));
     }
     if (this.cast !== cast || cast.step !== 'strike' || t < 1) return;
     if (cast.round + 1 < blows.length) this.again(cast, 'windup', time, cast.round + 1);
     else this.next(cast, 'recover', time);
   }
 
-  /** 튕기는 돌진: 결계에 부딪힐 때마다 꺾여 다시 달려온다 */
+  /** 땅 가르기: 겨눈 줄이 한꺼번에 터지고, 갈라진 자리가 잠시 탄다 */
+  private cleave(turn: SkillTurn): void {
+    const { time, player } = turn, line = fissureLine(this.body.character, this.body.aim, this.arena!), away = asideOf(line, player);
+    this.trails.push({ ...line, until: time + K.fissure.burnMs });
+    turn.blow('fissure', player.alive && offTrail(line, player) <= K.fissure.halfWidth, away.x, away.y);
+  }
+
+  /** 튕기는 돌진: 결계에 부딪힐 때마다 꺾여 다시 달려온다. 불을 먹으면 지나간 길이 탄다 */
   private charge(cast: KargasCast, turn: SkillTurn, elapsed: number): void {
     const { time, dt, area, opponent } = turn, { body } = this, { character: c, aim, sprite } = body, C = K.charge;
     if (cast.step === 'windup' || cast.step === 'turn') {
@@ -253,6 +284,7 @@ export class KargasSkills extends SkillCaster<KargasCast> {
       this.parryGlint(turn, whole - elapsed, 'charge');
       if (elapsed < whole) return;
       this.next(cast, 'run', time, { landed: false });
+      if (cast.fury) this.trails.push({ from: { x: c.x, y: c.y }, to: { x: c.x, y: c.y }, until: time + K.trail.lastMs });
       body.cueSwing();
       return;
     }
@@ -260,8 +292,10 @@ export class KargasSkills extends SkillCaster<KargasCast> {
     const moved = step > 0 && body.shift(aim.x * step, aim.y * step, area), gone = Math.hypot(c.x - from.x, c.y - from.y);
     sprite?.setMovement(aim.x, aim.y);
     body.ghost(time);
+    const trail = cast.fury ? this.trails.at(-1) : undefined;
+    if (trail) Object.assign(trail, { to: { x: c.x, y: c.y }, until: time + K.trail.lastMs });
     if (!cast.landed && turn.strike({ fromX: from.x, fromY: from.y, toX: c.x + aim.x * C.reach, toY: c.y + aim.y * C.reach * 0.7,
-      radiusX: C.rx, radiusY: C.ry, dx: aim.x, dy: aim.y, damageScale: C.damageScale * this.fury(cast), melee: true })) cast.landed = true;
+      radiusX: C.rx, radiusY: C.ry, dx: aim.x, dy: aim.y, damageScale: C.damageScale, melee: true })) cast.landed = true;
     // 받아쳐져 멈췄으면 이미 다른 단계다.
     if (this.cast !== cast || cast.step !== 'run') return;
     const stopped = step > 0 && (!moved || gone < step * 0.4), edge = !!this.arena && hitsEdge(c, aim, this.arena);
@@ -292,18 +326,47 @@ export class KargasSkills extends SkillCaster<KargasCast> {
       return;
     }
     this.trackAim(turn);
+    if (this.volleying(cast, turn)) return;
     const stood = time - cast.wallAt!, next = cast.throws! * W.throwMs + W.windupMs;
     if (next < W.lastMs - 300) {
       this.parryGlint(turn, next - stood, 'parry');
       if (stood >= next) {
         const directions = rockDirections(c, player, body.phase);
-        for (const d of directions) this.rocks.push({ x: c.x + d.x * 60, y: c.y + d.y * 40, dx: d.x, dy: d.y, gone: 0 });
+        for (const d of directions) this.rocks.push({ x: c.x + d.x * 60, y: c.y + d.y * 40, dx: d.x, dy: d.y, gone: 0, speed: W.rock.speed });
         body.cueSwing();
         this.again(cast, 'hold', time, cast.round);
         cast.throws!++;
       }
     }
     if (stood >= W.lastMs) this.next(cast, 'recover', time);
+  }
+
+  /** 바위를 주고받는 동안: 되돌아온 바위를 쳐 보내고, 다시 받아칠 때까지 벽의 시간도 멈춘다. 주고받는 중이면 true */
+  private volleying(cast: KargasCast, turn: SkillTurn): boolean {
+    const { time, dt, player } = turn, { character: c } = this.body, V = K.wall.volley;
+    if (cast.swatAt !== undefined) {
+      cast.wallAt! += dt * 1000;
+      if (time - cast.swatAt < V.swatMs) return true;
+      const { dx, dy, dirX, dirY } = this.toward(player), speed = volleySpeed(cast.volleys!), rock = { x: c.x + dirX * 60, y: c.y + dirY * 40 };
+      this.rocks.push({ ...rock, dx: dirX, dy: dirY, gone: 0, speed });
+      this.body.cueSwing();
+      // 다음 안광을 띄울 수 있게 다시 연다.
+      this.again(cast, 'hold', time, cast.round);
+      Object.assign(cast, { swatAt: undefined, arriveAt: time + Math.max(0, Math.hypot(dx, dy) - 60 - K.wall.rock.rx) / speed * 1000, volleyUntil: Infinity });
+      turn.signal('volley');
+      return true;
+    }
+    if (cast.volleyUntil === undefined) return false;
+    cast.wallAt! += dt * 1000;
+    if (this.rocks.length > 0) {
+      this.parryGlint(turn, cast.arriveAt! - time, 'parry');
+      return true;
+    }
+    // 바위가 닿았다: 되돌아오고 있을지 모르니 잠깐 기다렸다가, 오지 않으면 다시 던진다.
+    if (cast.volleyUntil === Infinity) cast.volleyUntil = time + V.waitMs;
+    if (time < cast.volleyUntil) return true;
+    cast.volleyUntil = undefined;
+    return false;
   }
 
   /** 뿔 맞대기: 걸어와 맞붙고 네 번 밀어붙인다 */
@@ -351,9 +414,9 @@ export class KargasSkills extends SkillCaster<KargasCast> {
 
   /** 바위는 벽 너머 시온에게 곧장 날아온다. 받아 내면 그대로 되돌아간다 */
   private flyRocks(turn: SkillTurn): void {
-    const { rocks } = this, { speed, range, rx, ry, damageScale } = K.wall.rock, step = speed * turn.dt;
+    const { rocks } = this, { range, rx, ry, damageScale } = K.wall.rock;
     for (let i = rocks.length - 1; i >= 0; i--) {
-      const rock = rocks[i]!, from = { x: rock.x, y: rock.y };
+      const rock = rocks[i]!, from = { x: rock.x, y: rock.y }, step = rock.speed * turn.dt;
       rock.x += rock.dx * step;
       rock.y += rock.dy * step;
       rock.gone += step;
@@ -366,11 +429,21 @@ export class KargasSkills extends SkillCaster<KargasCast> {
     }
   }
 
-  /** 쓰러진다. 하던 기술의 불은 모두 걷힌다 */
+  /** 바닥에 남은 불: 밟으면 조금씩 데고, 때가 지나면 꺼진다 */
+  private burnTrails({ time, player, signal }: SkillTurn): void {
+    const { trails } = this;
+    for (let i = trails.length - 1; i >= 0; i--) if (time >= trails[i]!.until) trails.splice(i, 1);
+    if (time < this.trailTickAt || !trails.some(t => offTrail(t, player) <= K.trail.halfWidth)) return;
+    this.trailTickAt = time + K.trail.tickMs;
+    signal('fire-trail', true);
+  }
+
+  /** 쓰러진다. 하던 기술의 불은 바닥에 남은 것까지 모두 걷힌다 */
   private fall(time: number, why: KargasCast['why'], openMs: number): void {
     const { cast } = this;
     if (!cast) return;
     this.dropFlames();
+    this.trails.length = 0;
     this.painter.settle();
     this.body.sprite?.endStrike();
     this.next(cast, 'open', time, { why, openMs });
@@ -410,9 +483,8 @@ export class KargasSkills extends SkillCaster<KargasCast> {
     return { fromX: from.x, fromY: from.y, toX: c.x + aim.x * reach, toY: c.y + aim.y * reach * 0.7, radiusX: rx, radiusY: ry, dx: aim.x, dy: aim.y, damageScale, melee: true };
   }
 
-  private fury(cast: KargasCast): number { return cast.fury ? K.horn.furyScale : 1; }
-
   private recoverMs(cast: KargasCast): number {
+    if (cast.cleaves) return K.fissure.stuckMs;
     return cast.skill === 'open' ? 0 : K[cast.skill].recoverMs;
   }
 
@@ -445,9 +517,11 @@ export class KargasSkills extends SkillCaster<KargasCast> {
     switch (cast.skill) {
       case 'ring': return sprite.showPose('bear-roar', cast.step === 'cast' ? 0 : cast.step === 'telegraph' ? 1 : cast.step === 'recover' ? 3 : 2);
       case 'flurry':
-      case 'clash': return sprite.showPose('bear-claw', cast.step === 'strike' ? 2 : cast.step === 'recover' ? 3 : early ? 0 : 1);
+      case 'clash':
+        if (cast.cleaves) return sprite.showPose('bear-slam', cast.step === 'windup' ? (early ? 0 : 1) : cast.step === 'strike' ? 2 : 3);
+        return sprite.showPose('bear-claw', cast.step === 'strike' ? 2 : cast.step === 'recover' ? 3 : early ? 0 : 1);
       case 'charge': return sprite.showPose('bear-charge', cast.step === 'run' ? 1 + Math.floor((now - cast.at) / 120) % 2 : cast.step === 'recover' ? 3 : 0);
-      case 'wall': return sprite.showPose('bear-roar', cast.step === 'cast' ? 0 : early ? 2 : 1);
+      case 'wall': return sprite.showPose('bear-roar', cast.step === 'cast' || cast.swatAt !== undefined ? 0 : early ? 2 : 1);
     }
   }
 }

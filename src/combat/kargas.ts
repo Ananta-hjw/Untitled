@@ -1,12 +1,14 @@
 /**
  * 10장 메인 1의 보스 「잿불 뿔짐승 · 카르가스」의 규칙 (docs/story-part2.md 제10장·보스 상세 설계).
  * 이 싸움이 묻는 것은 하나다: 물러설까, 파고들까.
- *  - 뿔의 불(HornFire): 시온이 멀리 있으면 한 칸씩 커지고, 네 칸이 다 차면 다음 기술이 세진다.
+ *  - 뿔의 불(HornFire): 시온이 멀리 있으면 한 칸씩 커지고, 네 칸이 다 차면 다음 기술의 모양이 바뀐다(불 먹은 기술).
+ *    불고리는 품 안부터 터지고, 돌진은 지나간 길에 불을 남기고, 난무는 마지막에 막을 수 없는 땅 가르기를 친다.
  *    붙어서 제대로 받아 내면 한 칸씩 꺼지고, 다 꺼지면 뿔이 식어 쓰러진다.
  *  - 불고리: 멀리 있는 땅이 모두 터진다. 품 안만 안전하다. 2페이즈에는 뒤이어 품 안이 터진다.
  *  - 엇박 난무: 탁, 탁, 쉬고, 쾅. 정밀 패링 한 번에 불이 한 칸씩 꺼진다.
  *  - 튕기는 돌진: 결계에 부딪혀 꺾인다. 차지 패링 한 번이면 멈춘다.
- *  - 불벽과 불바위: 싸움터를 불벽으로 가르고 너머에서 바위를 던진다. 되돌리면 벽이 뚫리고 크게 휘청인다.
+ *  - 불벽과 불바위: 싸움터를 불벽으로 가르고 너머에서 바위를 던진다. 되돌리면 뿔로 다시 쳐 보낸다. 칠 때마다 불이 한 칸
+ *    꺼지고 바위는 빨라진다. 끝까지 받아치면 벽이 뚫리고 오래 쓰러진다.
  *  - 불타는 가장자리(2페이즈 내내): 결계 가장자리에 불이 붙어 싸움터가 좁아진다. 뿔이 식어 있는 동안에는 함께 꺼진다.
  *  - 뿔 맞대기(체력 25%, 한 번): 맞붙어 네 번 밀어붙인다. 네 번 다 막으면 뿔 하나가 부러진다.
  * Phaser를 쓰지 않는다 (tools/kargas.test.mjs).
@@ -29,8 +31,8 @@ export const KARGAS = {
     cells: 4, start: 3,
     /** 이보다 멀리 있으면 뿔의 불이 커진다 (바닥에 편 거리) */
     farAt: 330, growMs: 2600,
-    /** 네 칸이 다 찬 채로 쓰는 기술의 피해 배율, 그 뒤 남는 칸 */
-    furyScale: 1.35, afterFury: 2,
+    /** 네 칸이 다 찬 채로 기술을 쓰고 나서 남는 칸 */
+    afterFury: 2,
     /** 다 꺼져 쓰러져 있는 시간과, 일어날 때 되살아나는 칸 */
     coldMs: 4200, rekindle: 3,
     /** 뿔 하나가 부러진 뒤 붙는 가장 많은 칸 */
@@ -55,8 +57,14 @@ export const KARGAS = {
   wall: { castMs: 700, backOff: 240, away: 190, lastMs: 6000, recoverMs: 700, room: 300, gap: 34, reach: 0.94,
     throwMs: 1500, windupMs: 620, count: [1, 2], spreadDeg: 17, tickMs: 420, tickScale: 0.2,
     rock: { speed: 540, range: 1350, rx: 48, ry: 36, damageScale: 1.25 },
-    /** 되돌린 바위에 맞아 휘청이는 시간 */
-    brokenMs: 2800 },
+    /** 되돌아온 바위를 뿔로 쳐 내는 예비 동작, 칠 때마다 빨라지는 몫, 되돌아오기를 기다리는 시간 */
+    volley: { swatMs: 170, faster: 0.2, waitMs: 1300 },
+    /** 끝내 바위에 맞아 쓰러져 있는 시간과, 주고받은 만큼 길어지는 몫 */
+    openMs: 4200, perVolleyMs: 500 },
+  /** 불 먹은 난무의 마지막 한 방: 뿔이 땅에 박혀 한동안 빠지지 않는다 */
+  fissure: { length: 640, halfWidth: 62, damageScale: 1.45, push: 1.2, stuckMs: 1700, burnMs: 1700 },
+  /** 불 먹은 돌진이 지나간 길 */
+  trail: { halfWidth: 40, lastMs: 4500, tickMs: 420, tickScale: 0.2 },
   edge: { from: 0.8, tickMs: 450, tickScale: 0.22 },
   clash: { at: 0.25, lowerMs: 900, walkSpeed: 190, chargeAfterMs: 3500, contact: 165, shoveMs: [950, 780, 660, 1000], strikeMs: 130, lunge: 80,
     reach: 95, rx: 90, ry: 60, damageScale: 1.1, push: 2.7, recoverMs: 800, brokenMs: 6200 },
@@ -151,6 +159,40 @@ export const ringHits = (body: Spot, hero: Spot): boolean => !insideEllipse(hero
 /** 뒤이어 품 안이 터질 때 맞는지 */
 export const echoHits = (body: Spot, hero: Spot): boolean => insideEllipse(hero, body, K.ring.echo);
 
+/** 터지는 차례. 불을 먹으면 거꾸로 품 안부터 터진다 */
+export function ringOrder(phase: 1 | 2, fury: boolean): readonly ('outer' | 'inner')[] {
+  if (fury) return ['inner', 'outer'];
+  return phase === 2 ? ['outer', 'inner'] : ['outer'];
+}
+
+// ---------------------------------------------------------------- 바닥에 남는 불
+
+/** 타는 길: until이 지나면 꺼진다 */
+export interface FireTrail { from: Spot; to: Spot; until: number }
+
+/** 길의 가운데 줄에서 떨어진 거리 (바닥에 편 거리) */
+export function offTrail({ from, to }: Pick<FireTrail, 'from' | 'to'>, at: Spot): number {
+  const dx = to.x - from.x, dy = (to.y - from.y) / SQUASH, px = at.x - from.x, py = (at.y - from.y) / SQUASH;
+  const t = Math.max(0, Math.min(1, (px * dx + py * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(px - dx * t, py - dy * t);
+}
+
+/** 땅 가르기가 뻗는 줄: 겨눈 쪽으로 곧장, 결계 끝에서 멈춘다 */
+export function fissureLine(body: Spot, aim: Spot, arena: Arena): { from: Spot; to: Spot } {
+  const n = unit({ x: aim.x, y: aim.y / SQUASH }), to = { x: body.x, y: body.y };
+  for (let far = 0; far < K.fissure.length && insideArena(arena, to.x, to.y, 0.98); far += 20) {
+    to.x += n.x * 20;
+    to.y += n.y * 20 * SQUASH;
+  }
+  return { from: { x: body.x, y: body.y }, to };
+}
+
+/** 줄에서 가까운 옆으로 밀어낼 방향 */
+export function asideOf({ from, to }: Pick<FireTrail, 'from' | 'to'>, at: Spot): Spot {
+  const d = unit({ x: to.x - from.x, y: to.y - from.y }), side = (at.x - from.x) * -d.y + (at.y - from.y) * d.x < 0 ? -1 : 1;
+  return { x: -d.y * side, y: d.x * side };
+}
+
 // ---------------------------------------------------------------- 튕기는 돌진
 
 /** 결계에 부딪혀 꺾인 방향: 거울처럼 튕긴 뒤 시온 쪽으로 조금 더 튼다. 늘 안쪽을 본다. */
@@ -214,6 +256,11 @@ export function rockDirections(from: Spot, hero: Spot, phase: 1 | 2): Spot[] {
   // 둘을 던질 때 하나는 곧장 온다: 받아 낼 바위가 늘 하나는 있다.
   return Array.from({ length: count }, (_, i) => ({ x: Math.cos(base + spread * i), y: Math.sin(base + spread * i) }));
 }
+
+/** 뿔로 쳐 보낸 바위의 빠르기: 주고받을수록 빨라진다 */
+export const volleySpeed = (volleys: number): number => K.wall.rock.speed * (1 + K.wall.volley.faster * volleys);
+/** 끝까지 받아쳤을 때 쓰러져 있는 시간 */
+export const volleyOpenMs = (volleys: number): number => K.wall.openMs + K.wall.perVolleyMs * volleys;
 
 // ---------------------------------------------------------------- 불타는 가장자리
 

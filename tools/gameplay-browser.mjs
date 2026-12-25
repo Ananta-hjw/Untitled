@@ -10744,7 +10744,7 @@ test('8장 메인 1: 상자를 밀고 석상을 꾀어 새김돌을 꺼내고, �
   });
 });
 
-test('8장 메인 2: 파수꾼은 기둥을 들이받으면 가슴이 열리고, 부서지지 않고 무릎을 꿇는다. 노기사가 이름을 말한다', { timeout: 120000 }, async () => {
+test('8장 메인 2: 파수꾼은 기둥을 들이받으면 가슴이 열리고, 마지막 버티기를 견디면 무릎을 꿇는다. 노기사가 이름을 말한다', { timeout: 120000 }, async () => {
   await load('north-ruins-outer&companion=none');
   const result = await evaluate(`(async () => {${CHAPTER_SIX_SETUP}${SANCTUM_HANDS}
     const out = {}, quest = () => s.quests['thousand-years'];
@@ -10760,7 +10760,8 @@ test('8장 메인 2: 파수꾼은 기둥을 들이받으면 가슴이 열리고,
     inspect('story-sanctum-pillar'); s.player.placeAt(1716, 820);
     for (let i = 0; i < 500 && !s.boss; i++) step();
     const boss = s.boss, skills = boss.skillsOf('pillar-warden');
-    out.boss = [boss.kind, boss.character.hpFloor, s.arenaClosed ?? !!s.arena];
+    const { standFloor } = await import('/src/combat/pillarWarden.ts');
+    out.boss = [boss.kind, boss.character.hpFloor === standFloor(boss.character.maxHp), s.arenaClosed ?? !!s.arena];
     // 기둥이 솟으면 남아서 길을 막는다.
     out.wardenArt = boss.character.sprite.art === 'pillar-warden';
     out.wakeArt = hasPose('warden-wake'); out.raiseArt = false;
@@ -10789,7 +10790,19 @@ test('8장 메인 2: 파수꾼은 기둥을 들이받으면 가슴이 열리고,
     out.impactArt = ['collision', 'crumble'].every(frame => effect('impact', frame));
     out.chestLight = effect('chest-light', 'chest');
     out.opened = [skills.opened, skills.pillars.length, boss.damageTakenScale > closed];
+    // 칼로는 5분의 1 아래로 깎이지 않는다. 기둥 여섯이 하나씩 다 무너질 때까지 버티면 물러난다.
     boss.character.hurt(1e7); step(2);
+    out.held = [!!s.boss, boss.character.hp === boss.character.hpFloor];
+    for (let i = 0; i < 900 && !skills.standing; i++) step();
+    out.six = skills.pillars.length;
+    const beats = [], hps = new Set();
+    for (let i = 0; i < 4000 && s.boss; i++) {
+      step();
+      const now = skills.casting?.skill;
+      if (now && now !== beats.at(-1)) beats.push(now);
+      if (s.boss) hps.add(boss.character.hp);
+    }
+    out.stand = [beats.filter(k => k !== 'stand').join(' '), hps.size];
     out.end = [quest().step, !s.boss]; step(120); out.free = !s.arenaClosed;
     for (let i = 0; i < 800 && !hasPose('warden-kneel'); i++) step();
     out.kneelArt = hasPose('warden-kneel');
@@ -10818,7 +10831,7 @@ test('8장 메인 2: 파수꾼은 기둥을 들이받으면 가슴이 열리고,
     return out;
   })()`, 110000);
   assert.deepEqual(result, {
-    quiet: true, boss: ['pillar-warden', 1, true], blocks: true, opened: [true, 0, true], end: [2, true], free: true, core: 1, orwen: ['asleep', 'awake', 'settled'], step: 5, done: 'done',
+    quiet: true, boss: ['pillar-warden', true, true], held: [true, true], six: 6, stand: ['ram quake ram quake ram quake', 6], blocks: true, opened: [true, 0, true], end: [2, true], free: true, core: 1, orwen: ['asleep', 'awake', 'settled'], step: 5, done: 'done',
     pillarEffect: true, ramWake: true, impactArt: true, chestLight: true, coreArt: [false, true, false], roomArt: true,
     dormantArt: true, wardenArt: true, wakeArt: true, raiseArt: true, ramArt: true, openArt: true, kneelArt: true,
   });

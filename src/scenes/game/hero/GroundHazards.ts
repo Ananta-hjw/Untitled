@@ -95,6 +95,10 @@ const HAZARD_RULES: Partial<Record<HazardKind, HazardRule>> = {
     what: '성소의 울림', scale: PILLAR_WARDEN.quake.damageScale, color: '#d8cfff', push: PILLAR_WARDEN.quake.push, heavy: true,
     burst: thud({ shake: [360, 0.012], heavySound: true, dust: [16, 160], crater: 1.3 }),
   },
+  'watch-light': {
+    what: '살피는 빛', scale: PILLAR_WARDEN.watch.damageScale, color: '#fff0b8', push: PILLAR_WARDEN.watch.push, heavy: true,
+    burst: (_enemy, _now, feedback) => feedback.impacts.screenFlash(0xfff0b8, 0.16, 200),
+  },
   // 잿불 뿔짐승 카르가스 (combat/kargas.ts)
   'fire-ring': {
     what: '불고리', scale: KARGAS.ring.damageScale, color: '#ff9a5a', push: KARGAS.ring.push, heavy: true,
@@ -103,6 +107,10 @@ const HAZARD_RULES: Partial<Record<HazardKind, HazardRule>> = {
   'fire-echo': {
     what: '되돌아온 불길', scale: KARGAS.ring.echoScale, color: '#ff9a5a', push: KARGAS.ring.push, heavy: true,
     burst: thud({ shake: [260, 0.009], heavySound: true, dust: [12, 140], crater: 1.2 }),
+  },
+  fissure: {
+    what: '땅 가르기', scale: KARGAS.fissure.damageScale, color: '#ff9a5a', push: KARGAS.fissure.push, heavy: true,
+    burst: thud({ shake: [300, 0.011], heavySound: true, dust: [12, 90], crater: 1 }),
   },
   // 부식의 집행자 2페이즈의 장막
   veil: {
@@ -132,6 +140,7 @@ const POOL_RULES: Partial<Record<HazardKind, PoolRule>> = {
   // 카르가스의 불: 느려지지 않고 데기만 한다
   'edge-fire': { what: '불타는 가장자리', scale: KARGAS.edge.tickScale, color: '#ff9a5a' },
   'fire-wall': { what: '불벽', scale: KARGAS.wall.tickScale, color: '#ff9a5a' },
+  'fire-trail': { what: '남은 불길', scale: KARGAS.trail.tickScale, color: '#ff9a5a' },
 };
 
 export interface GroundHazardsHost extends Pick<HeroCombat, 'now' | 'player' | 'feedback' | 'refreshHud'> {

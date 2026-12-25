@@ -5,6 +5,10 @@
  *  - 성소의 울림: 결계 전체가 울린다. 성한 기둥 뒤에 숨어 피하고, 숨겨 준 기둥에는 금이 간다. 금 간 기둥은 다음 울림에 무너진다.
  *  - 석벽 돌진: 곧장 밀고 온다. 기둥을 들이받으면 가슴이 열린다. 차지 패링으로도 멈춘다.
  *  - 돌주먹: 느리고 무거운 한 방. 정밀 패링하면 팔이 튕겨 가슴이 잠깐 열린다.
+ *  - 살피는 빛(2페이즈): 가슴의 빛줄기가 등대처럼 한 바퀴 돌고, 거꾸로 한 바퀴 더 돈다. 숨겨 준 기둥은 빛이 지나가면 무너진다.
+ *    한 번도 비춰지지 않으면 빛이 다해 가슴이 열린다.
+ *  - 마지막 버티기(체력 20%, 한 번): 기둥 여섯을 세우고 돌진과 울림을 쉬지 않고 번갈아 쓴다. 한 번에 기둥이 하나씩 무너지고,
+ *    다 무너질 때까지 시온이 서 있으면 물러난다.
  * 닫힌 돌 몸은 칼을 덜 받고, 가슴이 열린 동안에는 크게 다친다. 체력이 바닥나도 부서지지 않고 무릎을 꿇는다.
  * Phaser를 쓰지 않는다 (tools/pillar-warden.test.mjs).
  */
@@ -33,6 +37,16 @@ export const PILLAR_WARDEN = {
     /** 이만큼은 달려와야 들이받은 힘으로 가슴이 열린다 */
     runUp: 130, openMs: 4200 },
   fist: { range: 235, windupMs: 950, strikeMs: 220, reach: 150, lunge: 60, rx: 74, ry: 50, damageScale: 1.35, recoverMs: 800, openMs: 1700 },
+  watch: { castMs: 950,
+    /** 한 바퀴 도는 시간과, 거꾸로 도는 더 빠른 한 바퀴 */
+    turnMs: [3900, 3200], pauseMs: 450, halfDeg: 8,
+    /** 발치에는 빛이 고여 있어 붙어서 돌 수 없다 (바닥에 편 거리) */
+    foot: 215,
+    damageScale: 1.2, push: 1.1, againMs: 900, openMs: 4400, recoverMs: 900 },
+  stand: { at: 0.2, count: 6, castMs: 700, telegraphMs: 1000, recoverMs: 350,
+    /** 결계 가운데에서 기둥까지 (결계의 비율) */
+    ring: 0.56,
+    restMs: 120, quakeCastMs: 200, quakeMs: 1300, quakePerFallenMs: 120, quakeRecoverMs: 350, ramWindupMs: 780, ramRecoverMs: 400 },
   /** 서 있는 기둥이 사람을 막는 넓이와 돌진하는 몸에 닿는 넓이 */
   pillar: { rx: 46, ry: 24, body: { rx: 104, ry: 62 } },
   /** 기둥 뒤에서 울림이 가려지는 길이와 반폭 (바닥에 편 거리) */
@@ -42,7 +56,7 @@ export const PILLAR_WARDEN = {
 } as const;
 const W = PILLAR_WARDEN;
 
-export type WardenSkill = 'raise' | 'quake' | 'ram' | 'fist';
+export type WardenSkill = 'raise' | 'quake' | 'ram' | 'fist' | 'watch' | 'stand';
 
 /** 기둥이 솟을 자리: 시온의 발밑, 2페이즈에는 그 옆에 하나 더. 결계 안쪽으로 당기고 이미 선 기둥과 겹치면 비켜 세운다. */
 export function pillarSpots(hero: Spot, warden: Spot, pillars: readonly Spot[], phase: 1 | 2, arena: Arena): Spot[] {
@@ -134,20 +148,25 @@ export interface WardenSituation {
   readonly pillars: readonly Pillar[];
   /** 앞서 쓴 기술 (오래된 것부터) */
   readonly recent: readonly WardenSkill[];
+  /** 마지막 버티기를 시작할 때가 됐는지, 이미 버티는 중인지 */
+  readonly standDue?: boolean;
+  readonly standing?: boolean;
 }
 
 /** 페이즈마다의 차례. 기둥이 먼저 서고, 울림과 돌진이 그 기둥을 두고 다툰다. */
 const ORDER: readonly (readonly WardenSkill[])[] = [
   ['raise', 'fist', 'raise', 'quake', 'ram'],
-  ['raise', 'quake', 'fist', 'raise', 'ram'],
+  ['raise', 'quake', 'fist', 'raise', 'watch', 'ram'],
 ];
 
 /** 다음 기술. 쉬는 중이면 undefined */
-export function nextWardenSkill({ now, readyAt, distance, phase, pillars, recent }: WardenSituation): WardenSkill | undefined {
+export function nextWardenSkill({ now, readyAt, distance, phase, pillars, recent, standDue, standing }: WardenSituation): WardenSkill | undefined {
+  if (standDue) return 'stand';
   if (now < readyAt) return undefined;
+  if (standing) return standBeat(pillars.length);
   const order = ORDER[phase - 1]!, planned = order[recent.length % order.length]!, intact = pillars.filter(p => !p.cracked).length;
-  // 숨을 데가 없는 울림은 쓰지 않는다. 2페이즈의 두 번 이어지는 울림에는 성한 기둥이 둘 있어야 한다.
-  if (planned === 'quake' && intact < phase) return pillars.length < W.raise.max ? 'raise' : 'ram';
+  // 숨을 데가 없으면 울림도 빛도 쓰지 않는다. 2페이즈에는 둘 다 두 번 오므로 성한 기둥이 둘 있어야 한다.
+  if ((planned === 'quake' || planned === 'watch') && intact < phase) return pillars.length < W.raise.max ? 'raise' : 'ram';
   if (planned === 'raise' && pillars.length >= W.raise.max) return 'ram';
   // 주먹이 닿지 않는 거리에서는 들이받는다. 받을 기둥이 없어도 달려든다.
   if (planned === 'fist' && distance > W.fist.range) return 'ram';
@@ -160,4 +179,64 @@ export function ringOut(warden: Spot, hero: Spot, pillars: Pillar[]): { sheltere
   for (const p of fallen) pillars.splice(pillars.indexOf(p), 1);
   if (cover) cover.cracked = true;
   return { sheltered: !!cover, fallen };
+}
+
+// ---------------------------------------------------------------- 살피는 빛
+
+/** 도는 빛줄기: 처음 향한 각(바닥에 편 라디안)과 도는 쪽 */
+export interface WatchBeam { readonly from: number; readonly turn: 1 | -1 }
+
+/** 시온의 반대쪽에서 시작한다: 빛이 닿기까지 반 바퀴의 여유가 있다 */
+export function openBeam(warden: Spot, hero: Spot): WatchBeam {
+  return { from: Math.atan2((hero.y - warden.y) / SQUASH, hero.x - warden.x) + Math.PI, turn: hero.x >= warden.x ? 1 : -1 };
+}
+
+export const WATCH_MS = W.watch.turnMs[0] + W.watch.pauseMs + W.watch.turnMs[1];
+
+/** 돌기 시작한 지 elapsed ms 뒤의 각. 되돌기 전에 잠깐 꺼져 있으면 lit이 false */
+export function beamAt({ from, turn }: WatchBeam, elapsed: number): { angle: number; lit: boolean; turn: 1 | -1 } {
+  const [first, second] = W.watch.turnMs, back = elapsed - first - W.watch.pauseMs, whole = Math.PI * 2;
+  if (back < 0) return { angle: from + turn * whole * Math.min(1, elapsed / first), lit: elapsed <= first, turn };
+  return { angle: from - turn * whole * Math.min(1, back / second), lit: back <= second, turn: turn === 1 ? -1 : 1 };
+}
+
+/** 빛이 시온을 비추는지. 발치에 고인 빛은 어느 쪽이든 비춘다 */
+export function beamLights(warden: Spot, angle: number, hero: Spot): boolean {
+  if (inBeamFoot(warden, hero)) return true;
+  const away = Math.atan2((hero.y - warden.y) / SQUASH, hero.x - warden.x) - angle;
+  return Math.abs(Math.atan2(Math.sin(away), Math.cos(away))) <= W.watch.halfDeg * Math.PI / 180;
+}
+export const inBeamFoot = (warden: Spot, hero: Spot): boolean => flat(warden, hero) < W.watch.foot;
+
+// ---------------------------------------------------------------- 마지막 버티기
+
+/** 기둥이 left개 남았을 때의 차례. 마지막 하나는 늘 울림을 막아 주고 무너진다 */
+export const standBeat = (left: number): WardenSkill | undefined => left <= 0 ? undefined : left % 2 ? 'quake' : 'ram';
+
+/** 버티는 동안의 울림 예고: 숨을 기둥이 줄수록 길어진다 */
+export const standQuakeMs = (left: number): number => W.stand.quakeMs + (W.stand.count - left) * W.stand.quakePerFallenMs;
+
+/** 버티는 동안 남아 있는 체력: 기둥이 무너질 때마다 한 몫씩 준다. 칼로는 이 아래로 깎이지 않는다 */
+export const standFloor = (maxHp: number, left: number = W.stand.count): number => Math.max(1, Math.ceil(maxHp * W.stand.at * left / W.stand.count));
+
+/** 결계에 고르게 둘러선 여섯 자리. 파수꾼의 몸과 겹치지 않게 돌려 놓는다 */
+export function standSpots(arena: Arena, warden: Spot): Spot[] {
+  const step = Math.PI * 2 / W.stand.count, tries = 8;
+  let best: Spot[] = [], room = -1;
+  for (let i = 0; i < tries; i++) {
+    const spots = Array.from({ length: W.stand.count }, (_, n): Spot => {
+      const a = step * (n + i / tries);
+      return { x: arena.x + Math.cos(a) * arena.rx * W.stand.ring, y: arena.y + Math.sin(a) * arena.ry * W.stand.ring };
+    });
+    const nearest = Math.min(...spots.map(p => flat(p, warden)));
+    if (nearest > room) { best = spots; room = nearest; }
+  }
+  return best;
+}
+
+/** 한 차례가 끝나 기둥 하나가 무너진다: 들이받히거나 시온을 숨겨 준 기둥, 없으면 시온에게서 가장 먼 기둥 */
+export function standFall<P extends Spot>(hero: Spot, pillars: P[], hit?: P): P | undefined {
+  const gone = hit ?? pillars.reduce<P | undefined>((far, p) => !far || flat(hero, p) > flat(hero, far) ? p : far, undefined);
+  if (gone) pillars.splice(pillars.indexOf(gone), 1);
+  return gone;
 }

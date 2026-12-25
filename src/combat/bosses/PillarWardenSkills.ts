@@ -1,16 +1,17 @@
 import { BLOCK } from '../../config.ts';
 import type { Arena } from '../bossArena.ts';
 import {
-  PILLAR_WARDEN, aroundPillars, insideRaise, nextWardenSkill, pillarSpots, rammedPillar, ringOut, type Pillar, type WardenSkill,
+  PILLAR_WARDEN, WATCH_MS, aroundPillars, beamAt, beamLights, inBeamFoot, insideRaise, nextWardenSkill, openBeam, pillarSpots, rammedPillar, ringOut,
+  shelterFor, standFall, standFloor, standQuakeMs, standSpots, type Pillar, type WardenSkill, type WatchBeam,
 } from '../pillarWarden.ts';
-import { CAST_GRIP, OPEN_GRIP, type BossBody, type SkillGrip, type SkillTurn, type Vec } from './BossSkills.ts';
+import { CAST_GRIP, CHANNEL_GRIP, OPEN_GRIP, type BossBody, type SkillGrip, type SkillTurn, type Vec } from './BossSkills.ts';
 import type { PillarWardenPainter } from './PillarWardenPainter';
 import { SkillCaster } from './SkillCaster.ts';
 
 /** 석주 파수꾼이 지금 쓰는 기술. open은 가슴이 열려 무너진 동안이다 */
 export interface WardenCast {
   skill: WardenSkill | 'open';
-  step: 'cast' | 'telegraph' | 'burst' | 'windup' | 'run' | 'strike' | 'recover' | 'open';
+  step: 'cast' | 'telegraph' | 'burst' | 'windup' | 'run' | 'strike' | 'turn' | 'recover' | 'open';
   at: number;
   /** 기둥이 솟을 자리들 */
   spots?: readonly Vec[];
@@ -20,13 +21,19 @@ export interface WardenCast {
   ran?: number;
   landed?: boolean;
   openMs?: number;
+  /** 살피는 빛: 도는 빛줄기, 지금 시온을 숨겨 주는 기둥, 마지막으로 비춘 때 */
+  beam?: WatchBeam;
+  cover?: Pillar;
+  litAt?: number;
+  /** 버티는 동안의 돌진이 차지 패링에 멈췄다: 기둥 하나 몫이 아직 남았다 */
+  stopped?: boolean;
 }
 
-const FIRST_STEP = { raise: 'cast', quake: 'cast', ram: 'windup', fist: 'windup', open: 'open' } as const;
+const FIRST_STEP = { raise: 'cast', quake: 'cast', ram: 'windup', fist: 'windup', watch: 'cast', stand: 'cast', open: 'open' } as const;
 const W = PILLAR_WARDEN;
 const WAKE_MS = 780;
 
-/** 석주 파수꾼 (8장, 규칙은 pillarWarden.ts): 기둥 세우기, 성소의 울림, 석벽 돌진, 돌주먹 */
+/** 석주 파수꾼 (8장, 규칙은 pillarWarden.ts): 기둥 세우기, 성소의 울림, 석벽 돌진, 돌주먹, 살피는 빛, 마지막 버티기 */
 export class PillarWardenSkills extends SkillCaster<WardenCast> {
   /** 서 있는 기둥들 */
   readonly pillars: Pillar[] = [];
@@ -36,6 +43,7 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
   private readonly used: WardenSkill[] = [];
   private usedPhase = 1;
   private wakeAt = -Infinity;
+  private lastStand = false;
 
   constructor(body: BossBody, painter: PillarWardenPainter) {
     super(body);
@@ -43,10 +51,21 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
   }
 
   protected get restMs(): number {
-    return W.restMs[this.body.phase - 1]!;
+    return this.lastStand ? W.stand.restMs : W.restMs[this.body.phase - 1]!;
+  }
+
+  /** 마지막 버티기가 시작됐다 (기둥 여섯이 솟은 뒤로 끝까지) */
+  get standing(): boolean { return this.lastStand; }
+  /** 버티는 동안 기둥이 모두 무너졌다: 시온이 버텨 냈다 */
+  get outlasted(): boolean { return this.lastStand && this.pillars.length === 0; }
+
+  private get standDue(): boolean {
+    const { hp, maxHp } = this.body.character;
+    return !this.lastStand && this.body.phase === 2 && hp <= standFloor(maxHp);
   }
 
   override get grip(): SkillGrip {
+    if (this.cast?.skill === 'stand') return CHANNEL_GRIP;
     return this.cast?.step === 'open' || this.cast?.step === 'recover' ? OPEN_GRIP : CAST_GRIP;
   }
 
@@ -76,7 +95,8 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
     // 2페이즈에 들면 차례를 처음부터 다시 센다.
     if (phase !== this.usedPhase) { this.usedPhase = phase; this.used.length = 0; }
     const { dx, dy } = this.toward(opponent);
-    const skill = nextWardenSkill({ now: time, readyAt: this.readyAt, distance: Math.hypot(dx, dy), phase, pillars: this.pillars, recent: this.used });
+    const skill = nextWardenSkill({ now: time, readyAt: this.readyAt, distance: Math.hypot(dx, dy), phase, pillars: this.pillars, recent: this.used,
+      standDue: this.standDue, standing: this.lastStand });
     if (!skill) return false;
     this.used.push(skill);
     this.begin({ skill, step: FIRST_STEP[skill], at: time, strike: 0, ran: 0 }, dx, dy);
@@ -106,6 +126,14 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
     return true;
   }
 
+  /** 버티는 동안 차지 패링으로 돌진을 세웠다: 그 자리에 멈추고 기둥 하나 몫이 지나간다. 평소에는 기술이 그냥 끊긴다 */
+  unbound(time: number): boolean {
+    const { cast } = this;
+    if (!this.lastStand || cast?.skill !== 'ram' || cast.step !== 'run') return false;
+    this.next(cast, 'recover', time, { stopped: true });
+    return true;
+  }
+
   parryImpact(at: Vec, time: number, charge: boolean): void {
     this.painter.impact(charge ? 'charge-parry' : 'parry', at, time, this.body.character.y + 4);
   }
@@ -113,7 +141,8 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
   draw(time: number): void {
     const { body } = this;
     this.showBodyPose(time);
-    this.painter.draw({ body: body.character, height: body.stats.height, aim: body.aim, cast: this.cast, pillars: this.pillars, opened: this.opened, arena: this.arena, phase: body.phase }, time);
+    this.painter.draw({ body: body.character, height: body.stats.height, aim: body.aim, cast: this.cast, pillars: this.pillars, opened: this.opened, arena: this.arena, phase: body.phase,
+      quakeMs: this.cast ? this.quakeMs(this.cast) : 0, ramWindupMs: this.ramWindupMs }, time);
   }
 
   /** 싸움이 끝났다: 서 있던 기둥이 모두 가라앉는다 */
@@ -134,7 +163,8 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
     const { time } = turn, elapsed = time - cast.at;
     this.body.character.setMotion(cast.step === 'run', this.body.aim.x);
     if (cast.step === 'open') {
-      if (elapsed >= cast.openMs!) this.finish(time, 200);
+      // 버틸 때가 되면 열린 가슴부터 닫는다.
+      if (elapsed >= cast.openMs! || this.standDue) this.finish(time, 200);
       return;
     }
     switch (cast.skill) {
@@ -142,6 +172,8 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
       case 'quake': return this.quake(cast, turn, elapsed);
       case 'ram': return this.ram(cast, turn, elapsed);
       case 'fist': return this.fist(cast, turn, elapsed);
+      case 'watch': return this.watch(cast, turn, elapsed);
+      case 'stand': return this.stand(cast, turn, elapsed);
     }
   }
 
@@ -159,54 +191,145 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
     if (cast.step === 'telegraph') {
       this.dodgeGlint(turn, R.telegraphMs - elapsed);
       if (elapsed < R.telegraphMs) return;
-      this.next(cast, 'burst', time);
-      this.body.cueSwing();
-      const under = cast.spots!.find(p => player.alive && insideRaise(p, player));
-      for (const p of cast.spots!) this.pillars.push({ x: p.x, y: p.y, cracked: false });
-      const away = under && player.x === under.x && player.y === under.y ? this.toward(player) : under && this.from(under, player);
-      turn.blow('raise', !!under, away?.dirX ?? 0, away?.dirY ?? 0);
+      this.erupt(cast, turn);
       return;
     }
     if (elapsed >= R.recoverMs) this.finish(time, 80);
   }
 
-  /** 성소의 울림: 2페이즈에는 두 번 이어진다 */
-  private quake(cast: WardenCast, turn: SkillTurn, elapsed: number): void {
-    const { time, player } = turn, { character: c, phase } = this.body, Q = W.quake;
+  /** 예고한 자리마다 기둥이 솟는다 */
+  private erupt(cast: WardenCast, turn: SkillTurn): void {
+    const { player } = turn;
+    this.next(cast, 'burst', turn.time);
+    this.body.cueSwing();
+    const under = cast.spots!.find(p => player.alive && insideRaise(p, player));
+    for (const p of cast.spots!) this.pillars.push({ x: p.x, y: p.y, cracked: false });
+    const away = under && player.x === under.x && player.y === under.y ? this.toward(player) : under && this.from(under, player);
+    turn.blow('raise', !!under, away?.dirX ?? 0, away?.dirY ?? 0);
+  }
+
+  /** 마지막 버티기: 서 있던 기둥을 모두 허물고 여섯을 새로 세운다. 그 뒤는 돌진과 울림이 번갈아 온다 */
+  private stand(cast: WardenCast, turn: SkillTurn, elapsed: number): void {
+    const { time } = turn, S = W.stand;
     if (cast.step === 'cast') {
-      if (elapsed >= Q.castMs) this.next(cast, 'telegraph', time);
+      if (elapsed < S.castMs || !this.arena) return;
+      this.painter.crumble(this.pillars.splice(0), time);
+      this.next(cast, 'telegraph', time, { spots: standSpots(this.arena, this.body.character) });
+      turn.signal('last-stand');
       return;
     }
     if (cast.step === 'telegraph') {
-      const whole = cast.strike ? Q.secondMs : Q.telegraphMs;
+      this.dodgeGlint(turn, S.telegraphMs - elapsed);
+      if (elapsed < S.telegraphMs) return;
+      this.erupt(cast, turn);
+      this.lastStand = true;
+      return;
+    }
+    if (elapsed >= S.recoverMs) this.finish(time, 80);
+  }
+
+  /** 버티는 한 차례가 끝났다: 기둥 하나가 무너진다 */
+  private wear(turn: SkillTurn, hit?: Pillar): void {
+    const gone = standFall(turn.player, this.pillars, hit);
+    if (gone) this.painter.crumble([gone], turn.time);
+    turn.signal('crumble');
+  }
+
+  /** 살피는 빛: 한 바퀴, 거꾸로 한 바퀴. 숨겨 준 기둥은 빛이 지나가면 무너진다 */
+  private watch(cast: WardenCast, turn: SkillTurn, elapsed: number): void {
+    const { time, player } = turn, { character: c } = this.body, L = W.watch;
+    if (cast.step === 'cast') {
+      this.dodgeGlint(turn, L.castMs - elapsed);
+      if (elapsed < L.castMs) return;
+      this.next(cast, 'turn', time, { beam: openBeam(c, player) });
+      this.body.cueSwing();
+      return;
+    }
+    if (cast.step === 'recover') {
+      if (elapsed >= L.recoverMs) this.finish(time, 80);
+      return;
+    }
+    const beam = beamAt(cast.beam!, elapsed), on = beam.lit && elapsed < WATCH_MS && player.alive && beamLights(c, beam.angle, player);
+    if (on) this.shine(cast, turn);
+    else if (cast.cover) {
+      const at = this.pillars.indexOf(cast.cover);
+      if (at >= 0) this.painter.crumble(this.pillars.splice(at, 1), time);
+      cast.cover = undefined;
+    }
+    if (elapsed < WATCH_MS) return;
+    if (cast.litAt !== undefined) return this.next(cast, 'recover', time);
+    this.breakOpen(cast, time, L.openMs);
+    turn.signal('dimmed');
+  }
+
+  /** 빛이 시온 쪽에 닿아 있다: 기둥 뒤거나 구르는 중이면 넘긴다 */
+  private shine(cast: WardenCast, { time, player, blow }: SkillTurn): void {
+    const { character: c } = this.body, L = W.watch;
+    const cover = inBeamFoot(c, player) ? undefined : shelterFor(c, player, cast.cover ? [cast.cover] : this.pillars);
+    if (cover) { cast.cover = cover; return; }
+    if (player.invulnerableUntil > time || (cast.litAt !== undefined && time < cast.litAt + L.againMs)) return;
+    cast.litAt = time;
+    const { dirX, dirY } = this.toward(player);
+    blow('watch-light', true, dirX, dirY);
+  }
+
+  /** 성소의 울림: 2페이즈에는 두 번 이어진다 */
+  private quake(cast: WardenCast, turn: SkillTurn, elapsed: number): void {
+    const { time, player } = turn, { character: c, phase } = this.body, Q = W.quake, stand = this.lastStand;
+    if (cast.step === 'cast') {
+      if (elapsed >= (stand ? W.stand.quakeCastMs : Q.castMs)) this.next(cast, 'telegraph', time);
+      return;
+    }
+    if (cast.step === 'telegraph') {
+      const whole = this.quakeMs(cast);
       if (!cast.strike) this.dodgeGlint(turn, whole - elapsed);
       if (elapsed < whole) return;
-      const { sheltered, fallen } = ringOut(c, player, this.pillars);
       const { dirX, dirY } = this.toward(player);
-      this.painter.crumble(fallen, time);
+      const sheltered = stand ? this.standQuake(turn) : this.quakeOnce(turn);
       this.painter.ring(c, time);
       this.body.cueSwing();
-      const again = !cast.strike && phase === 2;
+      const again = !cast.strike && phase === 2 && !stand;
       this.next(cast, again ? 'telegraph' : 'recover', time, { strike: (cast.strike ?? 0) + 1 });
       turn.blow('quake', player.alive && !sheltered, dirX, dirY);
       return;
     }
-    if (elapsed >= Q.recoverMs) this.finish(time, 80);
+    if (elapsed >= (stand ? W.stand.quakeRecoverMs : Q.recoverMs)) this.finish(time, 80);
+  }
+
+  /** 지금 울림의 예고 길이 (그림도 읽는다) */
+  private quakeMs(cast: Readonly<WardenCast>): number {
+    return this.lastStand ? standQuakeMs(this.pillars.length) : cast.strike ? W.quake.secondMs : W.quake.telegraphMs;
+  }
+
+  /** 울림 한 번. 가려졌으면 true */
+  private quakeOnce({ time, player }: SkillTurn): boolean {
+    const { sheltered, fallen } = ringOut(this.body.character, player, this.pillars);
+    this.painter.crumble(fallen, time);
+    return sheltered;
+  }
+
+  /** 버티는 동안의 울림: 숨겨 준 기둥이 그 자리에서 무너진다 */
+  private standQuake(turn: SkillTurn): boolean {
+    const cover = shelterFor(this.body.character, turn.player, this.pillars);
+    this.wear(turn, cover);
+    return !!cover;
   }
 
   /** 석벽 돌진: 겨눈 뒤에는 방향을 바꾸지 못한다. 기둥을 들이받으면 부서지고 가슴이 열린다 */
   private ram(cast: WardenCast, turn: SkillTurn, elapsed: number): void {
-    const { time, dt, area } = turn, { body } = this, { character: c, aim, sprite } = body, R = W.ram;
+    const { time, dt, area } = turn, { body } = this, { character: c, aim, sprite } = body, R = W.ram, stand = this.lastStand;
     if (cast.step === 'windup') {
-      if (elapsed < R.windupMs - R.lockMs) this.trackAim(turn);
-      if (elapsed >= R.windupMs - BLOCK.bossGlintLeadMs) this.glintOnce(turn, c.x + aim.x * 50, c.y - body.stats.height * 0.6, 'charge', R.windupMs - elapsed);
-      if (elapsed < R.windupMs) return;
+      const windupMs = this.ramWindupMs;
+      if (elapsed < windupMs - R.lockMs) this.trackAim(turn);
+      if (elapsed >= windupMs - BLOCK.bossGlintLeadMs) this.glintOnce(turn, c.x + aim.x * 50, c.y - body.stats.height * 0.6, 'charge', windupMs - elapsed);
+      if (elapsed < windupMs) return;
       this.next(cast, 'run', time);
       body.cueSwing();
       return;
     }
     if (cast.step === 'recover') {
-      if (elapsed >= R.recoverMs) this.finish(time, 80);
+      if (cast.stopped) { cast.stopped = false; this.wear(turn); }
+      if (elapsed >= (stand ? W.stand.ramRecoverMs : R.recoverMs)) this.finish(time, 80);
       return;
     }
     const from = { x: c.x, y: c.y }, step = Math.min(R.speed * dt, R.distance - cast.ran!);
@@ -216,6 +339,12 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
     sprite?.setMovement(aim.x, aim.y);
     body.ghost(time);
     const hit = rammedPillar(c, this.pillars);
+    if (hit && stand) {
+      this.painter.impact('collision', { x: hit.x, y: hit.y - 53 }, time, hit.y + 3);
+      this.wear(turn, hit);
+      this.next(cast, 'recover', time);
+      return;
+    }
     if (hit) {
       this.pillars.splice(this.pillars.indexOf(hit), 1);
       this.painter.crumble([hit], time);
@@ -230,8 +359,13 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
       radiusX: R.rx, radiusY: R.ry, dx: aim.x, dy: aim.y, damageScale: R.damageScale, melee: true })) cast.landed = true;
     // 차지 패링으로 멈췄으면 이미 다른 단계다.
     if (this.cast !== cast) return;
-    if (cast.ran! >= R.distance || (step > 0 && (!moved || gone < step * 0.4))) this.next(cast, 'recover', time);
+    if (cast.ran! >= R.distance || (step > 0 && (!moved || gone < step * 0.4))) {
+      if (stand) this.wear(turn);
+      this.next(cast, 'recover', time);
+    }
   }
+
+  private get ramWindupMs(): number { return this.lastStand ? W.stand.ramWindupMs : W.ram.windupMs; }
 
   /** 돌주먹: 느리게 들어 올려 한 걸음 내디디며 친다 */
   private fist(cast: WardenCast, turn: SkillTurn, elapsed: number): void {
@@ -285,7 +419,11 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
     const step = cast.step;
     switch (cast.skill) {
       case 'raise':
+      case 'stand':
         sprite.showPose('warden-raise', step === 'burst' ? 1 : 0);
+        break;
+      case 'watch':
+        sprite.showPose('warden-quake', 0);
         break;
       case 'quake':
         sprite.showPose('warden-quake', step === 'recover' || step === 'telegraph' && now - cast.at < 140 && !!cast.strike ? 1 : 0);

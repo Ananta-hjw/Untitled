@@ -3,7 +3,7 @@
 // 기둥이 솟고 부서질 때의 연출과 안내, 체력이 바닥나면 부수지 않고 싸움을 끝내기.
 // 기술 규칙은 combat/pillarWarden.ts와 combat/bosses/PillarWardenSkills.ts, 울림과 솟는 기둥의 피해는 hero/GroundHazards.ts가 맡는다.
 import { insideArena } from '../../../combat/bossArena.ts';
-import { PILLAR_WARDEN, pushedOut } from '../../../combat/pillarWarden.ts';
+import { PILLAR_WARDEN, pushedOut, standFloor } from '../../../combat/pillarWarden.ts';
 import type { Enemy, HazardKind } from '../../../combat/Enemy';
 import { wardenActive } from '../../../story/chapterEight.ts';
 import { SANCTUM_CENTER, WARDEN_ARENA } from '../../../world/northSanctum.ts';
@@ -28,10 +28,7 @@ export class PillarWarden implements Encounter<Enemy> {
 
   update(): void {
     const { host, warden } = this;
-    if (warden) {
-      if (warden.character.hp <= warden.character.hpFloor) this.finish(warden);
-      return;
-    }
+    if (warden) return this.watch(warden);
     const hero = host.hero();
     if (!hero || !host.heroAlive() || host.bossWarning() || host.bossPresent() || host.cutscene() || host.talking()
       || !wardenActive(host.quests()) || !insideArena(WARDEN_ARENA, hero.x, hero.y, WAKE_WITHIN)) return;
@@ -70,6 +67,29 @@ export class PillarWarden implements Encounter<Enemy> {
       else this.tell('exposed', '성한 기둥 뒤, 노란 그늘에 숨어야 한다');
       return false;
     }
+    if (kind === 'last-stand') {
+      host.shake(520, 0.009);
+      host.sound?.('heavy');
+      host.callout('기둥 여섯이 한꺼번에 솟는다. 마지막 기둥이 무너질 때까지 버텨라!');
+      return true;
+    }
+    if (kind === 'crumble') {
+      const left = enemy.skillsOf('pillar-warden')?.pillars.length ?? 0;
+      host.shake(200, 0.007);
+      host.sound?.('heavy');
+      // 하나하나 세어 주면 안내가 밀려 엉뚱한 수가 보인다. 남은 수는 체력 막대와 기둥이 보여 준다.
+      if (left === 1) host.callout('마지막 기둥이다!');
+      return true;
+    }
+    if (kind === 'dimmed') {
+      host.shake(260, 0.008);
+      host.callout('빛이 다했다! 가슴이 열렸다');
+      return true;
+    }
+    if (kind === 'watch-light') {
+      this.tell('lit', '빛이 돈다. 성한 기둥 뒤로! 숨겨 준 기둥은 곧 무너진다');
+      return false;
+    }
     if (kind !== 'shatter') return false;
     const { x, y } = enemy.character;
     host.dust(x, y, 14, now, 120);
@@ -86,11 +106,21 @@ export class PillarWarden implements Encounter<Enemy> {
 
   private rise(enemy: Enemy): void {
     this.warden = enemy;
-    // 쓰러지지 않는다: 체력이 바닥나면 무릎을 꿇는다.
-    enemy.character.hpFloor = 1;
+    // 칼로는 쓰러지지 않는다: 마지막 버티기를 견뎌야 무릎을 꿇는다.
+    enemy.character.hpFloor = standFloor(enemy.character.maxHp);
     const skills = enemy.skillsOf('pillar-warden');
     if (skills) skills.arena = WARDEN_ARENA;
     this.host.sanctum()?.wardenAsleep(false);
+  }
+
+  /** 버티는 동안 체력은 기둥과 함께 준다. 기둥이 다 무너질 때까지 시온이 서 있으면 끝난다 */
+  private watch(warden: Enemy): void {
+    const skills = warden.skillsOf('pillar-warden'), c = warden.character;
+    if (!skills) return;
+    if (skills.casting?.skill === 'watch') this.tell('watch', '가슴의 빛이 돈다! 빛이 닿기 전에 성한 기둥 뒤로');
+    c.hpFloor = standFloor(c.maxHp, skills.standing ? skills.pillars.length : undefined);
+    if (skills.standing) c.hp = Math.min(c.hp, c.hpFloor);
+    if (skills.outlasted && this.host.heroAlive()) this.finish(warden);
   }
 
   private finish(warden: Enemy): void {

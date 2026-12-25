@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import type { Arena } from '../bossArena';
 import { FlamePool } from '../flameArt';
-import { KARGAS, wallEnds, type FireWall, type HornFire } from '../kargas';
+import { KARGAS, fissureLine, ringOrder, wallEnds, type FireTrail, type FireWall, type HornFire } from '../kargas';
 import type { Vec } from './BossSkills';
 import type { FireRock, KargasCast } from './KargasSkills';
 
@@ -14,6 +14,7 @@ export interface KargasView {
   cast?: Readonly<KargasCast>;
   fire: HornFire;
   rocks: readonly FireRock[];
+  trails: readonly FireTrail[];
   wall?: FireWall;
   arena?: Arena;
   /** 결계 가장자리가 타는지 */
@@ -77,6 +78,7 @@ export class KargasPainter {
     const g = this.ground.clear(), air = this.air.clear().setDepth(view.body.y + 6);
     this.flames.begin();
     if (view.edge && view.arena) this.edge(g, view.arena, now);
+    for (const trail of view.trails) this.trail(g, trail, now);
     if (view.cast) this.telegraph(g, view, view.cast, now);
     if (view.wall && view.arena) this.wall(g, view.wall, view.arena, now);
     for (const rock of view.rocks) this.rock(g, air, rock, now);
@@ -101,21 +103,27 @@ export class KargasPainter {
   private telegraph(g: Phaser.GameObjects.Graphics, { body, aim, phase, arena }: KargasView, cast: Readonly<KargasCast>, now: number): void {
     const elapsed = now - cast.at, side = phase === 2 ? 1 : 0;
     if (cast.skill === 'ring') {
-      if (cast.step === 'echo') {
-        const t = Math.min(1, elapsed / K.ring.echoMs), { rx, ry } = K.ring.echo;
+      const whole = cast.step === 'echo' ? K.ring.echoMs : K.ring.telegraphMs[side]!, inner = ringOrder(phase, cast.fury)[cast.round] === 'inner';
+      if (cast.step === 'recover') return;
+      if (inner) {
+        const t = cast.step === 'cast' ? 0 : Math.min(1, elapsed / whole), { rx, ry } = K.ring.echo;
         g.fillStyle(WARN, 0.14 + 0.24 * t).fillEllipse(body.x, body.y, rx * 2 * t, ry * 2 * t);
         g.lineStyle(4, WARN, 0.9).strokeEllipse(body.x, body.y, rx * 2, ry * 2);
-      } else if (cast.step === 'cast' || cast.step === 'telegraph') {
-        const t = cast.step === 'cast' ? 0 : Math.min(1, elapsed / K.ring.telegraphMs[side]!), { rx, ry } = K.ring.inner;
+      } else {
+        const t = cast.step === 'cast' ? 0 : Math.min(1, elapsed / whole), { rx, ry } = K.ring.inner;
         // 터질 땅은 바깥 전부: 품 둘레에 굵은 띠를 겹쳐 바깥으로 번져 가게 한다.
         const reach = arena ? arena.rx * 1.1 : 700;
         for (let i = 0; i < 5; i++) {
           const at = rx + (reach - rx) * (i + 0.5) / 5;
-          if (cast.step === 'telegraph' && t * 5 >= i) g.lineStyle((reach - rx) / 5 * SQUASH, HOT, 0.13 + 0.12 * t).strokeEllipse(body.x, body.y, at * 2, at * 2 * SQUASH, 64);
+          if (cast.step !== 'cast' && t * 5 >= i) g.lineStyle((reach - rx) / 5 * SQUASH, HOT, 0.13 + 0.12 * t).strokeEllipse(body.x, body.y, at * 2, at * 2 * SQUASH, 64);
         }
         g.fillStyle(SAFE, 0.16).fillEllipse(body.x, body.y, rx * 2, ry * 2);
         g.lineStyle(5, SAFE, 0.65 + 0.3 * Math.sin(now / 90)).strokeEllipse(body.x, body.y, rx * 2, ry * 2, 48);
       }
+    }
+    if (cast.cleaves && cast.step === 'windup' && arena) {
+      const blows = K.flurry.blows[side]!, t = Math.min(1, elapsed / blows[blows.length - 1]!.windupMs);
+      this.fissure(g, body, aim, arena, t, now);
     }
     if (cast.skill === 'charge' && (cast.step === 'windup' || cast.step === 'turn')) {
       const length = 560, wide = K.charge.ry * 0.9;
@@ -130,6 +138,27 @@ export class KargasPainter {
       const t = Math.min(1, elapsed / K.clash.shoveMs[cast.round]!), r = 150 - 70 * t;
       g.lineStyle(6, GLOW, 0.4 + 0.5 * t).strokeEllipse(body.x + aim.x * 70, body.y + aim.y * 50, r * 2, r * 2 * SQUASH);
     }
+  }
+
+  /** 땅 가르기가 뻗을 줄: 금이 몸에서 끝으로 번져 간다 */
+  private fissure(g: Phaser.GameObjects.Graphics, body: Vec, aim: Vec, arena: Arena, t: number, now: number): void {
+    const { from, to } = fissureLine(body, aim, arena), dx = to.x - from.x, dy = (to.y - from.y) / SQUASH, length = Math.hypot(dx, dy) || 1;
+    const wide = K.fissure.halfWidth, nx = -dy / length * wide, ny = dx / length * wide * SQUASH;
+    const band = (reach: number) => [
+      { x: from.x + nx, y: from.y + ny }, { x: from.x + (to.x - from.x) * reach + nx, y: from.y + (to.y - from.y) * reach + ny },
+      { x: from.x + (to.x - from.x) * reach - nx, y: from.y + (to.y - from.y) * reach - ny }, { x: from.x - nx, y: from.y - ny },
+    ] as Phaser.Math.Vector2[];
+    g.fillStyle(WARN, 0.16).fillPoints(band(1), true);
+    g.lineStyle(4, WARN, 0.6 + 0.3 * Math.sin(now / 70)).strokePoints(band(1), true, true);
+    g.fillStyle(HOT, 0.3).fillPoints(band(t), true);
+  }
+
+  /** 바닥에 남은 불. 꺼질 때가 가까우면 사그라든다 */
+  private trail(g: Phaser.GameObjects.Graphics, { from, to, until }: FireTrail, now: number): void {
+    const fade = Math.min(1, Math.max(0, (until - now) / 600)), length = Math.hypot(to.x - from.x, to.y - from.y), count = Math.max(1, Math.round(length / 78));
+    g.lineStyle(K.trail.halfWidth * 2 * 0.8, HOT, 0.22 * fade).lineBetween(from.x, from.y, to.x, to.y);
+    g.lineStyle(10, GLOW, 0.5 * fade).lineBetween(from.x, from.y, to.x, to.y);
+    for (let i = 0; i <= count; i++) this.flames.at(from.x + (to.x - from.x) * i / count, from.y + (to.y - from.y) * i / count + 8, (58 + i % 3 * 14) * fade, now);
   }
 
   private wall(g: Phaser.GameObjects.Graphics, wall: FireWall, arena: Arena, now: number): void {

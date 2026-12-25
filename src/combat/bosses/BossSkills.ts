@@ -126,6 +126,8 @@ export interface AttackTweaks {
   parried(time: number, perfect: boolean): boolean;
   /** 차지 패링에 막혔다. 끊기는 대신 제 방식으로 무너졌으면 true */
   unbound(time: number): boolean;
+  /** 되돌아온 제 투사체를 맞지 않고 다시 쳐 냈으면 true (피해가 없다) */
+  swatShot(time: number): boolean;
   /** 되돌아온 제 투사체에 맞았다. 제 방식으로 무너졌으면 true */
   reflected(time: number): boolean;
   /** 기술이 남긴 것(날아가는 바위, 바닥의 불)과 늘 도는 규칙: 기술을 쓰지 않는 동안에도 매 프레임 */

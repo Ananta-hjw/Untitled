@@ -224,6 +224,10 @@ export class AbsorbSystem {
       });
       if (target) {
         const tc = target.character;
+        if (target.volleys?.(time)) {
+          host.impacts.parryBurst(tc.x, tc.y - 70, shot.dx, shot.dy, 'perfect', 1, time, tc.y + 2);
+          continue;
+        }
         const damage = monsterDamageTaken(Math.round(shot.damage * staggerDamageMultiplier(target.stagger)), target.stats.defense);
         const died = tc.hurt(damage, shot.unbound ? 0xfff0a0 : 0xbfe9ff);
         host.showDamage(tc.x, tc.y - 110, damage, shot.unbound ? '#ffe878' : '#bfe9ff', shot.unbound ? 52 : 44, shot.dx);

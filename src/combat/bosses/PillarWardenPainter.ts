@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { PILLAR_WARDEN_ART, registerBossEffect } from '../bossEffectArt';
 import type { Arena } from '../bossArena';
-import { PILLAR_WARDEN, type Pillar } from '../pillarWarden';
+import { PILLAR_WARDEN, beamAt, type Pillar } from '../pillarWarden';
 import type { Vec } from './BossSkills';
 import type { WardenCast } from './PillarWardenSkills';
 
@@ -15,6 +15,9 @@ export interface WardenView {
   opened: boolean;
   arena?: Arena;
   phase: 1 | 2;
+  /** 지금 울림의 예고와 돌진의 예비 동작 길이 (버티는 동안에는 짧다) */
+  quakeMs: number;
+  ramWindupMs: number;
 }
 
 const GROUND = -45;
@@ -22,6 +25,7 @@ const SQUASH = 0.6;
 const WARN = 0xb48cff;
 const SAFE = 0xffe2a0;
 const RISE_MS = 160;
+const LIGHT = 0xfff0b8;
 const CRUMBLE_MS = 420;
 const RING_MS = 520;
 const BURST_LIMIT = 8;
@@ -49,7 +53,7 @@ export class PillarWardenPainter {
     const ready = this.artReady = registerBossEffect(scene, PILLAR_WARDEN_ART);
     const piece = (name: string, frame: string) => scene.add.image(0, 0, ready ? PILLAR_WARDEN_ART : '__WHITE', ready ? frame : undefined)
       .setName(`warden-${name}`).setVisible(false);
-    this.stones = Array.from({ length: PILLAR_WARDEN.raise.max }, () => piece('pillar', 'pillar').setOrigin(0.5, 1));
+    this.stones = Array.from({ length: Math.max(PILLAR_WARDEN.raise.max, PILLAR_WARDEN.stand.count) }, () => piece('pillar', 'pillar').setOrigin(0.5, 1));
     this.eruptions = this.stones.map(() => piece('eruption', 'eruption').setDepth(GROUND + 1).setOrigin(0.5, 0.76));
     this.effects = Array.from({ length: BURST_LIMIT }, () => piece('impact', 'collision'));
     this.shockwave = piece('shockwave', 'ring-start').setDepth(GROUND + 1);
@@ -87,23 +91,24 @@ export class PillarWardenPainter {
     for (const art of [...this.stones, ...this.eruptions, ...this.effects]) art.setVisible(false);
   }
 
-  draw({ body, height, aim, cast, pillars, opened, arena, phase }: WardenView, now: number): void {
+  draw({ body, height, aim, cast, pillars, opened, arena, phase, quakeMs, ramWindupMs }: WardenView, now: number): void {
     this.settle();
     const elapsed = cast ? now - cast.at : 0, blink = 0.5 + 0.5 * Math.sin(now / 60);
-    if (cast?.skill === 'raise' && cast.step === 'telegraph') {
-      for (const p of cast.spots ?? []) this.raiseWarning(p, Math.min(1, elapsed / PILLAR_WARDEN.raise.telegraphMs), blink);
+    if ((cast?.skill === 'raise' || cast?.skill === 'stand') && cast.step === 'telegraph') {
+      for (const p of cast.spots ?? []) this.raiseWarning(p, Math.min(1, elapsed / PILLAR_WARDEN[cast.skill].telegraphMs), blink);
     }
+    const shining = cast?.skill === 'watch' && (cast.step === 'cast' || cast.step === 'turn');
+    if (shining) this.watchLight(body, pillars, arena, cast, elapsed, blink);
     if (cast?.skill === 'quake' && cast.step === 'telegraph') {
-      const whole = cast.strike ? PILLAR_WARDEN.quake.secondMs : PILLAR_WARDEN.quake.telegraphMs;
-      this.quakeWarning(body, pillars, arena, Math.min(1, elapsed / whole), blink);
+      this.quakeWarning(body, pillars, arena, Math.min(1, elapsed / quakeMs), blink);
     }
-    if (cast?.skill === 'ram' && cast.step === 'windup') this.ramPath(body, aim, pillars, Math.min(1, elapsed / PILLAR_WARDEN.ram.windupMs), blink);
+    if (cast?.skill === 'ram' && cast.step === 'windup') this.ramPath(body, aim, pillars, Math.min(1, elapsed / ramWindupMs), blink);
     if (this.artReady && cast?.skill === 'ram' && cast.step === 'run') {
       const angle = Math.atan2(aim.y * SQUASH, aim.x);
       this.wake.setFrame('wake').setPosition(body.x - aim.x * 135, body.y - aim.y * 85)
         .setRotation(angle).setDisplaySize(245, 99).setAlpha(0.8).setVisible(true);
     }
-    if (this.artReady && opened) {
+    if (this.artReady && (opened || shining)) {
       const pulse = 1 + 0.1 * Math.sin(now / 90);
       this.chest.setFrame('chest').setPosition(body.x + aim.x * 34, body.y - height * 0.54)
         .setDepth(body.y + 2).setDisplaySize(118 * pulse, 114 * pulse).setAlpha(0.86).setVisible(true);
@@ -154,7 +159,12 @@ export class PillarWardenPainter {
     const g = this.ground;
     if (arena) g.fillStyle(WARN, 0.06 + 0.16 * t).fillEllipse(arena.x, arena.y, arena.rx * 2, arena.ry * 2);
     g.lineStyle(5, WARN, 0.4 + 0.5 * blink).strokeEllipse(body.x, body.y, 320 * (1 - t) + 90, (320 * (1 - t) + 90) * SQUASH);
-    const { length, halfWidth } = PILLAR_WARDEN.shelter;
+    this.shade(body, pillars, t, blink);
+  }
+
+  /** 성한 기둥 뒤의 안전한 그늘 */
+  private shade(body: Vec, pillars: readonly Pillar[], t: number, blink: number): void {
+    const g = this.ground, { length, halfWidth } = PILLAR_WARDEN.shelter;
     for (const p of pillars) {
       if (p.cracked) continue;
       const dx = p.x - body.x, dy = (p.y - body.y) / SQUASH, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
@@ -163,6 +173,40 @@ export class PillarWardenPainter {
       g.fillStyle(SAFE, 0.24 + 0.14 * t).fillPoints(corners as unknown as Phaser.Math.Vector2[], true);
       g.lineStyle(3, SAFE, 0.6 + 0.3 * blink).strokePoints(corners as unknown as Phaser.Math.Vector2[], true, true);
     }
+  }
+
+  /** 살피는 빛: 발치에 고인 빛, 도는 빛줄기, 곧 쓸고 갈 자리, 성한 기둥의 그늘 */
+  private watchLight(body: Vec, pillars: readonly Pillar[], arena: Arena | undefined, cast: Readonly<WardenCast>, elapsed: number, blink: number): void {
+    const g = this.ground, { foot, castMs, halfDeg } = PILLAR_WARDEN.watch, t = cast.step === 'cast' ? Math.min(1, elapsed / castMs) : 1;
+    g.fillStyle(LIGHT, 0.1 + 0.2 * t).fillEllipse(body.x, body.y, foot * 2 * t, foot * 2 * SQUASH * t);
+    g.lineStyle(4, WARN, 0.5 + 0.4 * blink).strokeEllipse(body.x, body.y, foot * 2, foot * 2 * SQUASH);
+    this.shade(body, pillars, t, blink);
+    if (!cast.beam) return;
+    const { angle, lit, turn } = beamAt(cast.beam, elapsed), half = halfDeg * Math.PI / 180, reach = arena ? arena.rx * 2 : 1400;
+    const wedge = (from: number, to: number): Phaser.Math.Vector2[] => {
+      const points: Vec[] = [{ x: body.x, y: body.y }];
+      for (let i = 0; i <= 4; i++) {
+        const a = from + (to - from) * i / 4;
+        points.push(this.edgeOf(body, a, reach, arena));
+      }
+      return points as Phaser.Math.Vector2[];
+    };
+    g.fillStyle(WARN, lit ? 0.16 : 0.1 + 0.16 * blink).fillPoints(wedge(angle, angle + turn * half * 4), true);
+    if (!lit) return;
+    g.fillStyle(LIGHT, 0.34 + 0.08 * blink).fillPoints(wedge(angle - half, angle + half), true);
+    g.fillStyle(0xffffff, 0.3).fillPoints(wedge(angle - half * 0.35, angle + half * 0.35), true);
+  }
+
+  /** 몸에서 angle(바닥에 편 각) 쪽으로 결계 가장자리까지 */
+  private edgeOf(body: Vec, angle: number, reach: number, arena: Arena | undefined): Vec {
+    const dx = Math.cos(angle), dy = Math.sin(angle) * SQUASH;
+    let far = reach;
+    if (arena) {
+      const px = (body.x - arena.x) / arena.rx, py = (body.y - arena.y) / arena.ry, qx = dx / arena.rx, qy = dy / arena.ry;
+      const a = qx * qx + qy * qy, b = px * qx + py * qy, c = px * px + py * py - 1, root = b * b - a * c;
+      if (root > 0) far = Math.max(0, (-b + Math.sqrt(root)) / a);
+    }
+    return { x: body.x + dx * far, y: body.y + dy * far };
   }
 
   /** 돌진할 길. 길 위의 기둥에는 노란 고리가 뜬다 (들이받게 할 수 있다) */

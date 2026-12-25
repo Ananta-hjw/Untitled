@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { insideArena } from '../src/combat/bossArena.ts';
 import { PillarWardenSkills } from '../src/combat/bosses/PillarWardenSkills.ts';
 import {
-  PILLAR_WARDEN, aroundPillars, insideRaise, nextWardenSkill, pillarSpots, pushedOut, rammedPillar, ringOut, shelterFor,
+  PILLAR_WARDEN, WATCH_MS, aroundPillars, beamAt, beamLights, insideRaise, nextWardenSkill, openBeam, pillarSpots, pushedOut, rammedPillar, ringOut, shelterFor,
+  standBeat, standFall, standFloor, standQuakeMs, standSpots,
 } from '../src/combat/pillarWarden.ts';
 import { PILLAR_WARDEN_ENCOUNTER } from '../src/scenes/game/encounters/PillarWarden.ts';
 import { QUESTS } from '../src/story/quests.ts';
@@ -50,13 +51,14 @@ test('숨을 데가 없으면 울림을 쓰지 않고, 기둥이 가득하면 �
     const recent = [], seen = new Set();
     for (let i = 0; i < 40; i++) {
       const skill = ask({ phase, pillars, recent });
-      if (skill === 'quake') assert.ok(pillars.filter(p => !p.cracked).length >= phase, '성한 기둥이 있다');
+      if (skill === 'quake' || skill === 'watch') assert.ok(pillars.filter(p => !p.cracked).length >= phase, '성한 기둥이 있다');
       if (skill === 'raise') { assert.ok(pillars.length < W.raise.max); for (let n = 0; n < phase && pillars.length < W.raise.max; n++) pillars.push(pillar(n, n)); }
       if (skill === 'quake') pillars = pillars.filter(p => !p.cracked).map((p, n) => pillar(p.x, p.y, n < phase));
+      if (skill === 'watch') pillars = pillars.filter(p => p.cracked);
       if (skill === 'ram') pillars = pillars.slice(1);
       seen.add(skill); recent.push(skill);
     }
-    assert.deepEqual([...seen].sort(), ['fist', 'quake', 'raise', 'ram'], `${phase}페이즈에 네 기술이 다 나온다`);
+    assert.deepEqual([...seen].sort(), ['fist', 'quake', 'raise', 'ram', ...(phase === 2 ? ['watch'] : [])], `${phase}페이즈의 기술이 다 나온다`);
   }
   assert.equal(ask({ recent: ['raise'], distance: W.fist.range + 1 }), 'ram', '주먹이 닿지 않으면 들이받는다');
 });
@@ -73,6 +75,47 @@ test('기둥은 사람을 밀어내고, 파수꾼은 기둥을 돌아간다', ()
     assert.equal(rammedPillar(at, blocked), undefined, `${at.x},${at.y}`);
   }
   assert.ok(Math.hypot(goal.x - at.x, goal.y - at.y) <= 10);
+});
+
+test('살피는 빛: 시온의 반대쪽에서 시작해 한 바퀴, 거꾸로 한 바퀴를 돌며 한 바퀴에 한 번씩만 지나간다', () => {
+  const warden = { x: 0, y: 0 };
+  for (const hero of [{ x: 400, y: 0 }, { x: -300, y: 120 }, { x: 20, y: 260 }]) {
+    const beam = openBeam(warden, hero), passes = [];
+    let on = false;
+    for (let t = 0; t <= WATCH_MS; t += 10) {
+      const { angle, lit } = beamAt(beam, t), now = lit && beamLights(warden, angle, hero);
+      if (now && !on) passes.push(t);
+      on = now;
+    }
+    assert.equal(passes.length, 2);
+    assert.ok(passes[0] > W.watch.turnMs[0] * 0.4, '첫 빛이 닿기까지 숨을 틈이 있다');
+    assert.ok(passes[1] - passes[0] > 1800, '다음 기둥까지 옮겨 갈 틈이 있다');
+  }
+  assert.ok(beamLights(warden, Math.PI, { x: W.watch.foot - 5, y: 0 }), '발치는 어느 쪽이든 비춘다');
+  // 발치 바로 밖을 걸어서 함께 돌 수는 없다 (걷기는 바닥에 편 거리로 1초에 350)
+  assert.ok(Math.PI * 2 * W.watch.foot / (W.watch.turnMs[0] / 1000) > 340);
+});
+
+test('마지막 버티기: 기둥 여섯이 결계 안에 고르게 서고, 돌진과 울림이 번갈아 와 마지막 하나는 울림을 막는다', () => {
+  for (const warden of [SANCTUM_CENTER, { x: 1716 + 400, y: 690 }, { x: 1716, y: 690 - 220 }]) {
+    const spots = standSpots(WARDEN_ARENA, warden);
+    assert.equal(spots.length, 6);
+    for (const p of spots) assert.ok(insideArena(WARDEN_ARENA, p.x, p.y, 0.7));
+    assert.equal(rammedPillar(warden, spots), undefined, '파수꾼의 몸에서는 솟지 않는다');
+  }
+  assert.deepEqual([6, 5, 4, 3, 2, 1, 0].map(standBeat), ['ram', 'quake', 'ram', 'quake', 'ram', 'quake', undefined]);
+  assert.ok(standQuakeMs(1) > standQuakeMs(5), '기둥이 줄수록 숨을 틈을 더 준다');
+  // 마지막 기둥이 결계 맞은편에 남아도 앞 차례의 틈까지 합치면 걷고 한 번 굴러 숨을 수 있다.
+  const across = 2 * WARDEN_ARENA.rx * W.stand.ring + 90, ms = W.stand.ramRecoverMs + W.stand.restMs + W.stand.quakeCastMs + standQuakeMs(1);
+  assert.ok(ms / 1000 * 300 + 160 > across, `${ms}ms, ${across}px`);
+  assert.deepEqual([standFloor(1000), standFloor(1000, 3), standFloor(1000, 0)], [200, 100, 1]);
+  const pillars = [pillar(0, 0), pillar(500, 0)], hero = { x: 60, y: 0 };
+  assert.equal(standFall(hero, pillars).x, 500, '들이받지도 숨지도 않았으면 먼 것부터 무너진다');
+  assert.equal(standFall(hero, pillars, pillars[0]).x, 0);
+  assert.equal(standFall(hero, pillars), undefined);
+  const ask = over => nextWardenSkill({ now: 100, readyAt: 0, distance: 150, phase: 2, pillars, recent: [], ...over });
+  assert.equal(ask({ standDue: true, readyAt: 9000 }), 'stand', '쉬는 중에도 바로 시작한다');
+  assert.equal(ask({ standing: true, readyAt: 9000 }), undefined);
 });
 
 // ---------------------------------------------------------------- 기술 객체
@@ -101,9 +144,9 @@ function cast(made, skill, hero, over = {}, stop = () => false) {
   let time = 50_000 + Math.random();
   skills.used.length = 0;
   const [x, y] = hero(0);
-  skills.begin({ skill, step: { raise: 'cast', quake: 'cast', ram: 'windup', fist: 'windup' }[skill], at: time, strike: 0, ran: 0 }, x - body.character.x, y - body.character.y);
+  skills.begin({ skill, step: { raise: 'cast', quake: 'cast', ram: 'windup', fist: 'windup', watch: 'cast', stand: 'cast' }[skill], at: time, strike: 0, ran: 0 }, x - body.character.x, y - body.character.y);
   const from = time;
-  while (body.state === 'skill' && time < from + 12_000 && !stop(skills)) { const [hx, hy] = hero(time - from); skills.update(turn(time += 16, hx, hy, events, over)); }
+  while (body.state === 'skill' && time < from + 14_000 && !stop(skills)) { const [hx, hy] = hero(time - from); skills.update(turn(time += 16, hx, hy, events, over)); }
   return { events, time, ms: time - from };
 }
 
@@ -157,14 +200,83 @@ test('기술 객체: 돌주먹은 정밀 패링해야 가슴이 열린다', () =
   assert.ok(skills.opened);
 });
 
+/** 결계 안의 한 바퀴 동안 시온을 at에 세워 두고 살피는 빛을 쓴다 */
+function watchLight(pillars, at, over) {
+  const made = fakeWarden({ phase: 2 });
+  made.skills.pillars.push(...pillars);
+  const { events } = cast(made, 'watch', at, over, s => s.opened);
+  return { ...made, events: events.filter(([k]) => k !== 'glint') };
+}
+
+test('기술 객체: 살피는 빛은 숨겨 준 기둥을 무너뜨리고, 한 번도 비춰지지 않으면 가슴이 열린다', () => {
+  const bare = watchLight([], () => [400, 0]);
+  assert.deepEqual(bare.events, [['watch-light', true], ['watch-light', true]], '빈 땅에서는 두 번 다 맞는다');
+  assert.equal(bare.skills.opened, false);
+  const one = watchLight([pillar(300, 0)], () => [400, 0]);
+  assert.deepEqual([one.events, one.skills.pillars.length], [[['watch-light', true]], 0], '기둥 하나로는 한 번만 막는다');
+  const safe = watchLight([pillar(300, 0), pillar(0, 200), pillar(-300, 0)], t => t < W.watch.castMs + W.watch.turnMs[0] ? [400, 0] : [0, 280]);
+  assert.deepEqual([safe.events, safe.skills.opened, safe.skills.pillars], [[['dimmed', false]], true, [pillar(-300, 0)]], '옮겨 숨으면 숨지 않은 기둥은 남고 가슴이 열린다');
+  assert.equal(watchLight([pillar(300, 0, true)], () => [400, 0]).events.length, 2, '금 간 기둥은 빛을 막지 못한다');
+});
+
+test('기술 객체: 구르는 동안 지나간 빛은 맞은 것으로 치지 않고, 발치에 붙어 있으면 계속 맞는다', () => {
+  const made = fakeWarden({ phase: 2 }), hero = { x: 400, y: 0, alive: true, invulnerableUntil: Infinity }, events = [];
+  cast(made, 'watch', () => [400, 0], { player: hero, signal: k => events.push(k), blow: k => events.push(k) }, s => s.opened);
+  assert.deepEqual([events, made.skills.opened], [['dimmed'], true]);
+  assert.ok(watchLight([], () => [100, 0]).events.length > 4);
+});
+
+/** 버티기를 시작해 끝까지 돌린다. place(skills, hero)가 매 프레임 시온을 옮긴다 */
+function lastStand(place, onRun) {
+  const made = fakeWarden({ phase: 2 }), { body, skills } = made, hero = { x: 300, y: 20, alive: true }, events = [], beats = [];
+  body.character.hp = 200;
+  let time = 1000, cast;
+  for (; !skills.outlasted && time < 90_000; time += 16) {
+    const now = turn(time, hero.x, hero.y, events, { player: hero, opponent: hero });
+    if (skills.casting) skills.update(now); else skills.choose(now);
+    if (skills.casting !== cast) { cast = skills.casting; if (cast) beats.push(cast.skill); }
+    place(skills, hero, body.character);
+    onRun?.(skills, time);
+  }
+  return { ...made, events: events.filter(([k]) => k !== 'glint'), beats, ms: time - 1000 };
+}
+
+test('기술 객체: 버티기는 여섯 차례 만에 반드시 끝나고, 돌진은 가슴을 열지 않으며, 마지막 기둥 뒤에 서면 맞지 않는다', () => {
+  const idle = lastStand(() => {});
+  assert.deepEqual(idle.beats, ['stand', 'ram', 'quake', 'ram', 'quake', 'ram', 'quake']);
+  assert.equal(idle.events.filter(([k]) => k === 'crumble').length, 6);
+  assert.ok(!idle.events.some(([k]) => k === 'shatter'));
+  assert.ok(idle.ms < 26_000, `${idle.ms}`);
+  // 울림이 오면 파수꾼에게서 가장 가까운 기둥 뒤로 간다.
+  const hidden = lastStand((skills, hero, warden) => {
+    if (skills.casting?.skill !== 'quake' || !skills.pillars.length) return;
+    const p = skills.pillars[0], dx = p.x - warden.x, dy = (p.y - warden.y) / SQUASH, d = Math.hypot(dx, dy) || 1;
+    hero.x = p.x + dx / d * 90; hero.y = p.y + dy / d * 90 * SQUASH;
+  });
+  assert.ok(hidden.events.filter(([k]) => k === 'quake').every(([, hit]) => !hit));
+  assert.ok(hidden.skills.outlasted);
+});
+
+test('기술 객체: 버티는 동안 차지 패링으로 돌진을 세우면 그 자리에 멈추고 기둥 하나 몫이 지나간다', () => {
+  let stops = 0;
+  const { events } = lastStand(() => {}, (skills, time) => { if (skills.casting?.step === 'run' && skills.unbound(time)) stops++; });
+  assert.equal(stops, 3);
+  assert.equal(events.filter(([k]) => k === 'crumble').length, 6);
+  const usual = fakeWarden();
+  usual.skills.pillars.push(pillar(700, 0));
+  let answer;
+  cast(usual, 'ram', () => [600, 0], {}, s => { if (s.casting?.step === 'run') answer ??= s.unbound(0); return false; });
+  assert.equal(answer, false, '평소의 돌진은 예전처럼 끊긴다');
+});
+
 // ---------------------------------------------------------------- 싸움
 
-test('싸움: 돌기둥을 살펴본 뒤 다가서면 깨어나고, 체력이 바닥나면 부수지 않고 끝난다', () => {
+test('싸움: 돌기둥을 살펴본 뒤 다가서면 깨어나고, 마지막 버티기를 견디면 부수지 않고 끝난다', () => {
   const quest = QUESTS.find(q => q.id === 'thousand-years');
   const log = [], hero = { x: SANCTUM_CENTER.x, y: 1300 };
   let quests = { 'thousand-years': { status: 'active', step: 0, count: 0 } }, warned, present = false;
-  const c = { x: 1500, y: 600, hp: 900, hpFloor: 0, alive: true };
-  const skills = { pillars: [pillar(hero.x, 800)], clear: () => log.push('clear') };
+  const c = { x: 1500, y: 600, hp: 900, maxHp: 1000, hpFloor: 0, alive: true };
+  const skills = { pillars: [pillar(hero.x, 800)], standing: false, outlasted: false, clear: () => log.push('clear') };
   const enemy = { character: c, skillsOf: () => skills };
   const host = {
     mapId: NORTH_SANCTUM, quests: () => quests, hero: () => hero, heroAlive: () => true, bossWarning: () => !!warned && !present, bossPresent: () => present,
@@ -186,13 +298,21 @@ test('싸움: 돌기둥을 살펴본 뒤 다가서면 깨어나고, 체력이 �
   assert.ok(warned);
   present = true;
   warned.spawned(enemy);
-  assert.equal(c.hpFloor, 1);
+  assert.equal(c.hpFloor, 200, '버티기 전에는 칼로 5분의 1 아래로 깎이지 않는다');
   assert.equal(skills.arena, WARDEN_ARENA);
   fight.update();
   fight.afterHero();
   assert.deepEqual(log, [['asleep', false], ['place', 800 + W.pillar.ry]], '기둥이 길을 막는다');
   log.length = 0;
-  c.hp = 1;
+  c.hp = 200;
+  fight.update();
+  assert.deepEqual(log, [], '체력이 줄었다고 끝나지 않는다');
+  skills.standing = true;
+  skills.pillars = [pillar(0, 0), pillar(1, 1), pillar(2, 2)];
+  fight.update();
+  assert.deepEqual([c.hp, c.hpFloor], [100, 100], '체력은 남은 기둥만큼이다');
+  skills.pillars = [];
+  skills.outlasted = true;
   fight.update();
   assert.deepEqual(log, ['clear', 'vanish', 'endBoss', ['retires', 1500], ['record', 'pillar-warden']]);
   assert.equal(quest.steps[1].encounter, 'pillar-warden');

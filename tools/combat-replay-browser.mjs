@@ -556,9 +556,15 @@ const SCENARIOS = [
       if (boss?.phase === 2 && !api.memo.low && api.frame > 2800) { api.memo.low = true; boss.character.hp = Math.ceil(boss.character.maxHp * 0.2); }
       sturdy(api, undefined, arena && { x: arena.x, y: arena.y, reach: 420 });
     }],
-  ['석주 파수꾼과 돌기둥', 'north-ruins-sanctum', '', storage(mainAt('thousand-years', 1), 30), 4600,
+  ['석주 파수꾼과 돌기둥', 'north-ruins-sanctum', '', storage(mainAt('thousand-years', 1), 30), 6600,
     api => { api.p.hp = api.p.maxHp; api.p.placeAt(1716, 900); },
-    api => { tough(api, 'pillar-warden'); sturdy(api, 'pillar-warden', { x: 1716, y: 690, reach: 420 }); }],
+    api => {
+      tough(api, 'pillar-warden');
+      // 2페이즈의 기술을 본 뒤 체력을 낮춰 마지막 버티기까지 본다.
+      const boss = api.s.boss;
+      if (boss?.phase === 2 && !api.memo.low && api.frame > 5000) { api.memo.low = true; boss.character.hp = Math.ceil(boss.character.maxHp * 0.2); }
+      sturdy(api, 'pillar-warden', { x: 1716, y: 690, reach: 420 });
+    }],
   // 아래 넷은 보스의 기술을 도중에 끊는다. 체력을 늘려 두어 2페이즈의 기술까지 오래 본다.
   ['정원지기의 기술 끊기', 'pond-village', '', storage(mainAt('undying-garden', 11), 24), 4500,
     api => { api.p.hp = api.p.maxHp; api.p.placeAt(1700, 1280); },
