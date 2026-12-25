@@ -47,7 +47,7 @@ export interface AbsorbHost {
   heroDamageMax(): number;
   resonanceDamage(): number;
   readonly impacts: Pick<ImpactEffects, 'dust' | 'thrustCone' | 'impact' | 'slashCut' | 'screenFlash' | 'parryBurst'>
-    & Partial<Pick<ImpactEffects, 'elementBurst' | 'syncElementGrounds'>>;
+    & Partial<Pick<ImpactEffects, 'elementBurst' | 'syncElementGrounds' | 'syncKargasReturns' | 'kargasDeflect'>>;
   hud(info: HudAbsorbInfo | undefined): void;
   callout(text: string, style: { color: string; stroke: string; scale: number }): void;
   popup(x: number, y: number, text: string, color: string): void;
@@ -200,14 +200,21 @@ export class AbsorbSystem {
     const mult = unbound ? BOSS.unboundCounterScale : 3.2;
     const damage = Math.max(1, Math.round(base * mult * host.resonanceDamage()));
     this.shots.push({ x: host.hero.x + dx * 24, y: host.hero.y + dy * 24, dx, dy, travelled: 0, damage, unbound, source });
-    host.impacts.thrustCone(x, y, dx, dy * VERTICAL_SPEED_RATIO, unbound ? 0xffe478 : 0xbfe9ff, now);
+    if (source.kind === 'kargas' && host.impacts.kargasDeflect?.(x, y, dx, dy, now)) {
+      host.impacts.syncKargasReturns?.(this.shots);
+    } else {
+      host.impacts.thrustCone(x, y, dx, dy * VERTICAL_SPEED_RATIO, unbound ? 0xffe478 : 0xbfe9ff, now);
+    }
   }
 
   /** 되돌린 공격이 날아가며 경로의 첫 적(쏜 적 포함)에게 맞는다. 벽이나 사거리 끝에서 흩어진다. dt는 초. */
   updateShots(time: number, dt: number): void {
     const host = this.host, g = this.shotPainter;
     g?.clear();
-    if (!this.shots.length) return;
+    if (!this.shots.length) {
+      host.impacts.syncKargasReturns?.(this.shots);
+      return;
+    }
     const remain: ReflectedShot[] = [];
     for (const shot of this.shots) {
       const step = SHOT_SPEED * dt;
@@ -249,20 +256,23 @@ export class AbsorbSystem {
       shot.x = nx;
       shot.y = ny;
       shot.travelled += step;
-      if (g) {
-        const vy = shot.y - 54;
-        const tailX = shot.x - shot.dx * 34;
-        const tailY = vy - shot.dy * 34;
-        const core = shot.unbound ? 0xfff4b0 : 0xe8fbff;
-        const aura = shot.unbound ? 0xffc84a : 0x67d6ff;
-        g.lineStyle(10, aura, 0.35).lineBetween(tailX, tailY, shot.x, vy);
-        g.lineStyle(4, core, 0.92).lineBetween(tailX, tailY, shot.x, vy);
-        g.fillStyle(aura, 0.55).fillCircle(shot.x, vy, shot.unbound ? 13 : 10);
-        g.fillStyle(core, 1).fillCircle(shot.x, vy, shot.unbound ? 7 : 5);
-      }
       remain.push(shot);
     }
     this.shots = remain;
+    const illustrated = host.impacts.syncKargasReturns?.(remain);
+    if (!g) return;
+    for (const shot of remain) {
+      if (illustrated && shot.source.kind === 'kargas') continue;
+      const vy = shot.y - 54;
+      const tailX = shot.x - shot.dx * 34;
+      const tailY = vy - shot.dy * 34;
+      const core = shot.unbound ? 0xfff4b0 : 0xe8fbff;
+      const aura = shot.unbound ? 0xffc84a : 0x67d6ff;
+      g.lineStyle(10, aura, 0.35).lineBetween(tailX, tailY, shot.x, vy);
+      g.lineStyle(4, core, 0.92).lineBetween(tailX, tailY, shot.x, vy);
+      g.fillStyle(aura, 0.55).fillCircle(shot.x, vy, shot.unbound ? 13 : 10);
+      g.fillStyle(core, 1).fillCircle(shot.x, vy, shot.unbound ? 7 : 5);
+    }
   }
 
   /**

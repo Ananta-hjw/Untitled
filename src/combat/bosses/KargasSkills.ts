@@ -178,6 +178,7 @@ export class KargasSkills extends SkillCaster<KargasCast> {
     if (cast?.skill !== 'wall' || !this.wall) return false;
     this.painter.sparks(this.headAt(), time);
     this.fire.douse();
+    this.painter.breakWall(this.wall, time);
     this.fall(time, 'rock', volleyOpenMs(cast.volleys ?? 0));
     return true;
   }

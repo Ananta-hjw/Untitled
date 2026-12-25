@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import type { Arena } from '../bossArena';
+import { KargasRockImages, KargasWallImages, KARGAS_ROCK_HEIGHT } from '../KargasFireArt';
 import { FlamePool } from '../flameArt';
 import { KARGAS, fissureLine, ringOrder, wallEnds, type FireTrail, type FireWall, type HornFire } from '../kargas';
 import type { MonsterSprite } from '../MonsterSprite';
@@ -33,7 +34,6 @@ const BURST_MS = { ring: 460, echo: 420, cold: 620, stagger: 420 } as const;
 type Burst = keyof typeof BURST_MS;
 const SPARK_MS = 340;
 const EDGE_FLAMES = 34;
-const ROCK_HEIGHT = 58;
 
 /** 카르가스의 그림: 두 뿔과 네 칸의 불, 불고리와 안전한 품, 돌진할 길, 불벽, 불바위, 타는 가장자리. */
 export class KargasPainter {
@@ -42,6 +42,8 @@ export class KargasPainter {
   private readonly hornPoint: Vec = { x: 0, y: 0 };
   private readonly air: Phaser.GameObjects.Graphics;
   private readonly flames: FlamePool;
+  private readonly wallImages: KargasWallImages;
+  private readonly rockImages: KargasRockImages;
   private bursts: Array<Vec & { kind: Burst; at: number }> = [];
   private readonly sparkles: Array<Vec & { at: number }> = [];
 
@@ -50,6 +52,8 @@ export class KargasPainter {
     this.horns = scene.add.graphics().setName('kargas-horns');
     this.air = scene.add.graphics().setName('kargas-air');
     this.flames = new FlamePool(scene);
+    this.wallImages = new KargasWallImages(scene);
+    this.rockImages = new KargasRockImages(scene, false);
   }
 
   burst(kind: Burst, at: Vec, now: number): void {
@@ -61,6 +65,8 @@ export class KargasPainter {
     this.sparkles.push({ x: at.x, y: at.y, at: now });
   }
 
+  breakWall(wall: FireWall, now: number): void { this.wallImages.breakAt(wall, now); }
+
   /** 기술이 끊기거나 끝났다: 예고만 지운다 (다음 draw가 뿔과 가장자리는 다시 그린다) */
   settle(): void { this.ground.clear(); }
 
@@ -69,6 +75,8 @@ export class KargasPainter {
     this.horns.clear();
     this.air.clear();
     this.flames.clear();
+    this.wallImages.clear();
+    this.rockImages.finish();
     this.bursts = [];
     this.sparkles.length = 0;
   }
@@ -79,8 +87,10 @@ export class KargasPainter {
     if (view.edge && view.arena) this.edge(g, view.arena, now);
     for (const trail of view.trails) this.trail(g, trail, now);
     if (view.cast) this.telegraph(g, view, view.cast, now);
+    this.wallImages.sync(view.wall, view.arena, now);
     if (view.wall && view.arena) this.wall(g, view.wall, view.arena, now);
-    for (const rock of view.rocks) this.rock(g, air, rock, now);
+    for (const rock of view.rocks) this.rock(g, air, rock);
+    this.rockImages.finish();
     this.drawHorns(view, now);
     this.drawBursts(g, view, now);
     this.drawSparks(air, now);
@@ -163,18 +173,17 @@ export class KargasPainter {
   private wall(g: Phaser.GameObjects.Graphics, wall: FireWall, arena: Arena, now: number): void {
     const [a, b] = wallEnds(wall, arena), length = Math.hypot(b.x - a.x, b.y - a.y), count = Math.max(2, Math.round(length / 42));
     g.lineStyle(46, HOT, 0.26).lineBetween(a.x, a.y, b.x, b.y).lineStyle(14, GLOW, 0.4).lineBetween(a.x, a.y, b.x, b.y);
+    if (this.wallImages.available) return;
     for (let i = 0; i <= count; i++) {
       const t = i / count;
       this.flames.at(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t + 10, 118 + (i % 3) * 22, now);
     }
   }
 
-  private rock(g: Phaser.GameObjects.Graphics, air: Phaser.GameObjects.Graphics, rock: FireRock, now: number): void {
-    const y = rock.y - ROCK_HEIGHT, spin = now / 90;
+  private rock(g: Phaser.GameObjects.Graphics, air: Phaser.GameObjects.Graphics, rock: FireRock): void {
     g.fillStyle(0x140c0a, 0.36).fillEllipse(rock.x, rock.y, 74, 28);
-    for (let i = 1; i <= 4; i++) air.fillStyle(i < 3 ? GLOW : HOT, 0.42 - i * 0.08).fillCircle(rock.x - rock.dx * i * 21, y - rock.dy * i * 21, 27 - i * 4);
-    air.fillStyle(0x3a2622, 1).fillCircle(rock.x, y, 28).fillStyle(0x5e3b30, 1).fillCircle(rock.x - 6, y - 7, 19);
-    for (let i = 0; i < 3; i++) air.fillStyle(GLOW, 0.95).fillCircle(rock.x + Math.cos(spin + i * 2.1) * 15, y + Math.sin(spin + i * 2.1) * 15, 5);
+    if (this.rockImages.ready) this.rockImages.put(rock);
+    else air.fillStyle(HOT, 0.9).fillCircle(rock.x, rock.y - KARGAS_ROCK_HEIGHT, 28);
   }
 
   /** 원화의 뿔 위 불씨가 차례로 켜진다. 뿔을 잃으면 끝에 회색 파단면만 남는다. */

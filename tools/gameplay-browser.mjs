@@ -11583,6 +11583,55 @@ test('10장 메인 1: 풀을 베어 불길을 끊고, 늑대를 쫓고, 카르�
     end: 'done', next: 0, people: [] });
 });
 
+test('카르가스 불벽과 불바위: 패링하면 반사 원화가 나오고 마지막 반사에 벽이 터진다', { timeout: 120000 }, async () => {
+  await load('pilgrim-gorge&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}
+    const { KARGAS, wallBetween } = await import('/src/combat/kargas.ts');
+    __saves.setItem('untitled-rpg.kargas-met', 'met');
+    await open('pilgrim-gorge', 'gorge-embers', { x: 1235, y: 815, step: 5 });
+    for (let i = 0; i < 500 && !s.boss; i++) step(1);
+    const boss = s.boss, skills = boss.skillsOf('kargas'), p = s.player, c = boss.character;
+    p.placeAt(c.x + 360, c.y); p.knockback.set(0, 0);
+    const still = () => { p.knockback.set(0, 0); c.knockback.set(0, 0); };
+    const drawn = name => s.children.list.find(o => o.name === name && o.visible);
+    const frame = name => drawn(name)?.frame.name;
+    skills.clear();
+    skills.begin({ skill: 'wall', step: 'hold', at: s.now, wallAt: s.now - KARGAS.wall.windupMs,
+      throws: 0, fury: false, round: 0, parries: 0 }, 1, 0);
+    skills.wall = wallBetween(c, p);
+    skills.fire.cells = 2;
+    step(4);
+    const wall = frame('kargas-wall-fire')?.startsWith('wall-');
+    const fire = frame('kargas-rock-out');
+    const startsWithParry = () => {
+      p.invulnerableUntil = 0; p.face(-1); p.sprite.setAttackFacing('left');
+      s.blocking = true; s.parryReadyAt = 0; s.parryStartedAt = s.now; s.parryUntil = s.now + 300;
+      s.onEnemyStrike(boss, { fromX: p.x - 15, fromY: p.y, toX: p.x, toY: p.y,
+        radiusX: 48, radiusY: 36, dx: 1, dy: 0, damageScale: 1 });
+    };
+    const advanceReturn = () => {
+      for (let i = 0; i < 42 && s.absorbSystem.shots.length; i++) s.absorbSystem.updateShots(s.now, 0.026);
+    };
+    startsWithParry();
+    const returnArt = drawn('kargas-rock-return');
+    const returned = returnArt?.frame.name;
+    const returningLeft = Math.abs(returnArt?.rotation ?? 0) > 3;
+    const flash = s.impacts.particles.some(p => p.image.visible && p.image.frame.name === 'rock-parry');
+    advanceReturn();
+    const swatted = skills.casting.swatAt !== undefined && skills.fire.cells === 1 && !!skills.wall;
+    still(); step(35);
+    const sentBack = frame('kargas-rock-out');
+    still(); startsWithParry();
+    advanceReturn();
+    skills.draw(s.now + 16);
+    return { wall, fire, returned, returningLeft, flash, swatted, sentBack, broken: frame('kargas-wall-break'),
+      opened: skills.casting?.why, cleared: !drawn('kargas-wall-fire') && !drawn('kargas-rock-return') };
+  })()`, 100000);
+  assert.deepEqual(result, { wall: true, fire: 'rock-out', returned: 'rock-return', returningLeft: true,
+    flash: true, swatted: true, sentBack: 'rock-out', broken: 'wall-break', opened: 'rock', cleared: true });
+});
+
 test('10장 메인 2: 검사와 밤을 지나 창가 자리를 꾸미고, 미렐에게 리네아를 맡기면 2부가 끝난다', { timeout: 120000 }, async () => {
   await load('white-spring-town&companion=none');
   const result = await evaluate(`(async () => {
