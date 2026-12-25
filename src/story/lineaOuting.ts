@@ -1,7 +1,7 @@
 import type { MapId, Point } from '../world/maps.ts';
 import { NPCS, type NpcDef, type NpcId } from '../world/npcs.ts';
 import { LINEA_YARD } from '../world/villageLayout.ts';
-import { poseOnRoad, roadLength, type CartRoad } from './cartRide.ts';
+import { poseOnRoad, type CartRoad } from './cartRide.ts';
 import { hero, inRoom, movesAt, questStep, say, scene, spotsAt, type RowenMove, type SpotRow } from './chapterSixParts.ts';
 import type { DialogueLine } from './dialogues.ts';
 import { RICK } from './forestVoice.ts';
@@ -35,7 +35,6 @@ export const CART_ROAD: CartRoad = {
 };
 const START = CART_ROAD.path[0]!;
 export const CART_AT_WELL = CART_ROAD.path.at(-1)!;
-export const CART_ROAD_LENGTH = roadLength(CART_ROAD.path);
 
 /** 이 단계에 수레가 서 있는 자리. 없으면 수레도 없다. */
 export function cartParkedAt(state: QuestState): Point | undefined {

@@ -79,9 +79,8 @@ export const RUINS_CAMPFIRE: Point = { x: 2560, y: 1820 };
 export const STONE_DOOR: Point = { x: 1716, y: north + WALL_HALF };
 /** 돌문 앞의 돌아가는 석상 셋 */
 export const DOOR_STATUES: readonly Point[] = [{ x: 1180, y: 600 }, { x: 1716, y: 560 }, { x: 2250, y: 600 }];
-/** 서쪽 끝의 우물 돋을새김과 동쪽 끝의 산길 (석상이 바라볼 곳) */
+/** 서쪽 끝의 우물 돋을새김 (석상이 바라볼 곳) */
 export const WELL_RELIEF: Point = { x: 420, y: north + WALL_HALF };
-export const MOUNTAIN_ROAD: Point = { x: 3060, y: 470 };
 export const CRACKED_WALL_LOOK = { x: 3190, y: 1180 } as const;
 export const FAINT_WALL_LOOK = { x: 260, y: 640 } as const;
 /** 도란이 부탁한 고대 광석 셋 (서브 「도란의 새 벼림」) */

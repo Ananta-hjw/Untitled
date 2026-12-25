@@ -120,9 +120,25 @@ test('찻물은 리네아의 말에 맞는 것 하나, 발작은 에일라가 �
   assert.match(lesson, /고개.*손끝.*숨/);
   const care = new FitCare();
   assert.equal(care.choose('hands'), false);
-  for (const step of FIT_STEPS) assert.equal(care.choose(step.id), true, step.id);
+  assert.match(care.whyNot('hands'), /고개를 먼저/);
+  assert.ok(care.choose('head') && care.choose('hands'));
+  // 이미 해 준 것을 다시 고르면 차례를 틀렸다고 하지 않는다.
+  for (const id of ['head', 'hands']) assert.match(care.whyNot(id), /벌써 했어/, id);
+  assert.ok(care.choose('breath'));
   assert.ok(care.done);
   assert.equal(nine.FIT_LINES.length, FIT_STEPS.length);
+});
+
+test('강을 건넌 뒤 리네아는 부딪힌 만큼만 말한다', () => {
+  const first = bumps => nine.crossingEndLines(bumps)[0].text;
+  assert.match(first(0), /한 번도/);
+  assert.match(first(1), /딱 한 번/);
+  for (const bumps of [2, 3]) assert.match(first(bumps), /두 번째 쿵/);
+});
+
+test('9장이 끝나면 하얀 샘 쪽 길은 수레가 아니라 불길을 말한다', () => {
+  assert.match(nine.whiteSpringRoadText(at(ROAD, 8)), /수레가 앞장서야/);
+  assert.match(nine.whiteSpringRoadText(DONE), /불길/);
 });
 
 test('단계가 끝나면 다음 자리로 넘어간다: 광장 → 쉼터 → 나루 → 강변 → 협곡의 밤과 새벽', () => {
@@ -186,5 +202,9 @@ test('9장의 글은 금지된 말을 쓰지 않고, 떠난 뒤의 로웬 사람
   const text = [...lines, ...talk, ...Object.values(nine.CHAPTER_NINE_INSPECTIONS).flat(), ...nine.TEA_LINES, ...nine.FIT_LINES.flat(), ...nine.crossingEndLines(0), ...JAM_CLEARED_LINES]
     .map(l => `${l.speaker} ${l.text}`).join(' ') + journal;
   assert.doesNotMatch(text, /이오르하|균열|공허|태초|눈물|허무|카르가스/);
+  // 말투는 앞 장과 같다: 순례 사제는 하오체, 리네아는 에일라를 선생님이라 부른다.
+  const said = who => [...lines, ...talk, ...Object.values(nine.CHAPTER_NINE_INSPECTIONS).flat(), ...nine.FIT_LINES.flat()].filter(l => l.speaker === who).map(l => l.text).join('\n');
+  assert.doesNotMatch(said('순례 사제'), /니다|십시오|니까/);
+  assert.doesNotMatch(said('리네아'), /에일라 언니/);
   for (const id of ['serena', 'eila', 'ruan', 'teon', 'herman', 'doran', 'rosetta', 'merina']) assert.ok(chapterTwoDialogue(id, at(PASS, 9))?.length, id);
 });

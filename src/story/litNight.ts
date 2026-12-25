@@ -15,7 +15,6 @@ import type { QuestState } from './quests.ts';
 export const LIT_NIGHT_QUEST = 'lit-night' as const;
 
 export const litNightStep = (state: QuestState): number | undefined => questStep(state, LIT_NIGHT_QUEST);
-export const litNightDone = (state: QuestState): boolean => litNightStep(state) === Infinity;
 
 const between = (state: QuestState, from: number, to: number): boolean => {
   const step = litNightStep(state);

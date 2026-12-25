@@ -49,5 +49,5 @@ export const JAM_CLEARED_LINES: readonly DialogueLine[] = [
 
 export function bellringerDialogue(npc: NpcId, state: QuestState): DialogueLine[] | undefined {
   if (npc !== 'morgan' || changedBellringerStep(state) !== Infinity) return undefined;
-  return [say('morgan', '모르간', '늪 물이 잘 빠진다. 망루에서 보면 물길이 환해. …고맙다는 말은 한 번만 한다.')];
+  return [say('morgan', '모르간', '늪 물이 잘 빠지오. 망루에서 보면 물길이 환하지. …고맙다는 말은 한 번만 하겠소.')];
 }

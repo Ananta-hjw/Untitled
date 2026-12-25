@@ -13,9 +13,8 @@ import { mapPoint } from '../world/mapScale.ts';
  * Phaser를 쓰지 않아 tools/pumpkin-pie.test.mjs가 직접 불러 검사한다.
  */
 export const PUMPKIN_PIE_QUEST = 'pumpkin-pie';
-/** 두건 쓴 사람을 뒤쫓는 단계와, 로제타에게 알리는 마지막 단계 */
+/** 두건 쓴 사람을 뒤쫓는 단계 */
 export const PIE_CHASE_STEP = 4;
-export const PIE_REPORT_STEP = 5;
 
 /** 진행 중이면 지금 단계, 아니면 undefined */
 export function pumpkinPieStep(state: QuestState): number | undefined {

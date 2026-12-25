@@ -237,7 +237,7 @@ export const CHAPTER_NINE_INSPECTIONS: Record<string, DialogueLine[]> = {
     hero('(모닥불 자리는 아니야. 바위가 녹았다가 굳었어.)'),
     scene('그을린 바위', '바위 아래로 짐승 발자국이 어지럽다. 도마뱀도, 등딱지도, 모두 절벽 쪽에서 뛰어 내려왔다.'),
     hero('(절벽 위, 북쪽이야. …사냥을 나온 게 아니라 도망쳐 온 것 같아.)'),
-    say('lily-priest', '순례 사제', '작년까지만 해도 짐승 하나 없던 길입니다. 서두르는 게 좋겠습니다.'),
+    say('lily-priest', '순례 사제', '작년까지만 해도 짐승 하나 없던 길이라오. 서두르는 게 좋겠소.'),
   ],
   'story-gorge-fire': [
     scene('협곡 북쪽', '바위 절벽 위로 불기둥이 솟는다. 늦게 온 소리가 가슴을 때린다. 짐승의 소리다. 크다.'),
@@ -258,10 +258,16 @@ export const TEA_LINES: readonly DialogueLine[] = [
   say('linea', '리네아', '하나 했다. …나 여기까지 온 거, 태어나서 제일 멀리 온 거야.'),
 ];
 
+/** 성읍으로 이어지는 서쪽 길. 9장이 끝나면 수레를 두고 시온이 먼저 앞을 보러 간다. */
+export const whiteSpringRoadText = (state: QuestState): string => chapterNineDone(state)
+  ? '하얀 샘 성읍으로 이어지는 길이다. 북쪽 하늘이 붉다. 저 불길부터 살펴야 수레가 지나갈 수 있다.'
+  : '하얀 샘 성읍으로 이어지는 길이다. 순례 수레가 앞장서야 갈 수 있다.';
+
 /** 강을 건넌 뒤. 부딪힌 횟수에 따라 리네아의 첫마디가 달라진다. */
 export function crossingEndLines(bumps: number): DialogueLine[] {
   return [
     say('linea', '리네아', bumps === 0 ? '한 번도 안 부딪혔어! 물이 하나도 안 튀었는데?'
+      : bumps === 1 ? '재밌었어. 딱 한 번 쿵 했는데, 그게 제일 좋았어.'
       : bumps <= 3 ? '재밌었어. 두 번째 쿵이 제일 좋았어.' : '치마가 다 젖었어. …그래도 재밌었어. 진짜야.'),
     say('joan', '조안', bumps <= 3 ? '처음치고 잘하네. 다음엔 노도 맡겨 볼까.' : '괜찮아. 배는 부딪히라고 단단한 거야.'),
     scene('접은 종이', '시온이 젖은 손을 닦고 둘째 줄을 긋는다. 둘, 강 위의 종소리.'),
@@ -291,9 +297,9 @@ export const FIT_LINES: readonly (readonly DialogueLine[])[] = [
     say('linea', '리네아', '…열까지 가면, 거짓말로 하나 더 세 줘.'),
     hero('열하나까지 셀게.'),
     scene('하얀 수레', '일곱을 셀 즈음 손끝의 떨림이 잦아든다. 리네아가 눈을 뜬다.'),
-    say('linea', '리네아', '에일라 언니가 가르쳐 준 거지. 다 티 나.'),
+    say('linea', '리네아', '에일라 선생님이 가르쳐 주신 거지. 다 티 나.'),
     hero('응. 외우느라 혼났어.'),
-    say('lily-priest', '순례 사제', '(이마의 땀을 닦으며) …잘하셨습니다. 저는 기도밖에 못 했군요.'),
+    say('lily-priest', '순례 사제', '(이마의 땀을 닦으며) …잘했소. 나는 기도밖에 못 했구려.'),
   ],
 ];
 
@@ -335,14 +341,14 @@ export function chapterNineDialogue(npc: NpcId, state: QuestState): DialogueLine
       return step < 6 ? undefined : [say('dor', '도르', step <= 8 ? '아가씨 손 봤나. 산 타는 사람 손은 아니더구먼. 따뜻하게 해 줘.'
         : '그 아가씨, 웃는 얼굴이 자네가 말하던 그대로더군. 내려올 때 또 들르게.')];
     case 'evan':
-      return step < 9 ? undefined : [say('evan', '에반', step <= 12 ? '물이 순한 날이야. 서두르지 않아도 되네. 강은 어디 안 가.'
-        : '아가씨는 잘 건너갔나? 강 가운데서 종소리도 들었겠지. 요즘은 매일 울리네.')];
+      return step < 9 ? undefined : [say('evan', '에반', step <= 12 ? '물이 순한 날이다. 서두르지 마라. 강은 어디 안 가.'
+        : '그 아이는 잘 건너갔느냐? 강 가운데서 종소리도 들었겠지. 요즘은 매일 울린다.')];
     case 'joan':
       return step < 9 ? undefined : [say('joan', '조안', step <= 10 ? '그 애가 리네아지? 네가 배에서 하도 얘기해서 처음 보는 것 같지가 않다.'
         : step <= 12 ? '준비되면 말해. 자리는 가운데가 제일 덜 흔들려.' : '배는 여기 둘게. 언제든 건네줄 테니까 다녀와.')];
     case 'morgan':
-      return step < 9 ? undefined : [say('morgan', '모르간', step <= 10 ? '새 종 줄은 삼을 다섯 겹으로 꼬았다. 이번엔 안 끊어져. 끊어지면 내가 매달리지.'
-        : '망루는 해 지면 오르고 해 뜨면 내려온다. …삯은 없다. 안 받기로 했다.')];
+      return step < 9 ? undefined : [say('morgan', '모르간', step <= 10 ? '새 종 줄은 삼을 다섯 겹으로 꼬았소. 이번엔 안 끊어지오. 끊어지면 내가 매달리지.'
+        : '망루는 해 지면 오르고 해 뜨면 내려오오. …삯은 없소. 안 받기로 했소.')];
     case 'lily-priest':
       return priestLines(step, road);
     default:
@@ -355,7 +361,7 @@ function lineaLines(step: number, road: number | undefined): DialogueLine[] | un
   if (road === 4) return linea('불은 이만하면 됐어. 이리 와서 앉아.');
   if (road !== undefined && road >= 5) return undefined;
   if (step === 0) return undefined;
-  if (step <= 2) return linea('다 챙겼어. 일기장, 숯연필, 등불 사슬. 나머지는 네가 들어.');
+  if (step <= 2) return linea('다 챙겼어. 옷이랑 일기장, 숯연필. 나머지는 네가 들어.');
   if (step <= 8) return linea('불이 가까우니까 좋다. 근데 손끝은 아직 시려.');
   if (step <= 12) return linea('물 냄새가 나. 책에는 강이 파랗다고만 써 있었는데.');
   return linea('하얀 수레다. 정말 하얘. …여기, 백합 그림도 있어.');
@@ -371,10 +377,10 @@ function fernLines(step: number): DialogueLine[] {
 
 function priestLines(step: number, road: number | undefined): DialogueLine[] {
   const priest = (text: string) => [say('lily-priest', '순례 사제', text)];
-  if (road === undefined || road === 0) return priest(step <= 13 ? '하얀 샘에서 연락을 받고 내려와 있었습니다.' : '짐은 다 실었습니다. 떠날 때 말씀해 주십시오.');
-  if (road <= 1) return priest('이 앞은 순례자 아랫길입니다. 눈은 없지만, 비탈이 둘 있습니다.');
-  if (road === 2) return priest('비탈에서는 저 혼자 힘으로는 못 올라갑니다. 뒤에서 밀어 주십시오.');
-  if (road === 3) return priest('균형돌의 점이 무게입니다. 표지에 적힌 대로 셈하면 맞을 겁니다.');
-  if (road <= 5) return priest('저는 수레 곁에서 자겠습니다. 젊은 분들은 이야기 나누십시오.');
-  return priest(road === Infinity ? '이 앞은 저 혼자서는 못 갑니다. 저 소리가 멎기 전에는요.' : '아가씨 곁에 있어 주십시오. 길은 제가 보겠습니다.');
+  if (road === undefined || road === 0) return priest(step <= 13 ? '로웬의 치유사가 보낸 편지를 받고 내려와 있었다오.' : '짐은 다 실었소. 떠날 때 말하시오.');
+  if (road <= 1) return priest('이 앞은 순례자 아랫길이오. 눈은 없지만, 비탈이 둘 있다오.');
+  if (road === 2) return priest('비탈에서는 나 혼자 힘으로는 못 올라간다오. 뒤에서 밀어 주시오.');
+  if (road === 3) return priest('균형돌의 점이 무게라오. 표지에 적힌 대로 셈하면 맞을 거요.');
+  if (road <= 5) return priest('나는 수레 곁에서 자리다. 젊은 사람들은 이야기 나누시오.');
+  return priest(road === Infinity ? '이 앞은 나 혼자서는 못 간다오. 저 소리가 멎기 전에는.' : '아가씨 곁에 있어 주시오. 길은 내가 보리다.');
 }

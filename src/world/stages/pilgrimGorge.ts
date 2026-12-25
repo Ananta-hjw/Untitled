@@ -8,7 +8,7 @@ import { preloadNpcs } from '../../entities/Npc';
 import type { StageContext } from '../../scenes/game/GameContext';
 import {
   ESCORT_ROUTE, FIT_LINES, FIT_SPOT_ID, GORGE_REST_SPOT, HOIST_SPOT_ID, SCORCHED_ROCK, WAGON_ON_UPPER_ROAD,
-  escortActive, gorgeBurning, gorgeNight, gorgeRestOpen, hoistActive, hoistOpen, lowerRoadStep, priestAt, wagonHeading, wagonSpot, whiteCartPeople,
+  escortActive, gorgeBurning, gorgeNight, gorgeRestOpen, hoistActive, hoistOpen, lowerRoadStep, priestAt, wagonHeading, wagonSpot, whiteCartPeople, whiteSpringRoadText,
 } from '../../story/chapterNine';
 import { FIT_STEPS, FitCare } from '../../story/careSteps';
 import { CartHoist, HOIST_LOAD, STONES } from '../../story/cartHoist';
@@ -18,7 +18,7 @@ import type { InspectSpot, QuestState } from '../../story/quests';
 import type { Interactable } from '../interactables';
 import type { Point } from '../maps';
 import type { Obstacle } from '../obstacles';
-import { GORGE_FIRE, HOIST, HOIST_BASKET, HOIST_LEVER, HOIST_STONES, HOIST_TOP, PILGRIM_GORGE } from '../pilgrimGorge';
+import { GORGE_FIRE, HOIST, HOIST_BASKET, HOIST_LEVER, HOIST_STONES, HOIST_TOP, PILGRIM_GORGE, WHITE_SPRING_ROAD } from '../pilgrimGorge';
 import { defaultPropsTexture } from '../village';
 import type { WagonPainter, WagonView } from '../wagonPainter';
 import { FIRE, placeFire } from './blizzardPass';
@@ -205,6 +205,7 @@ export const PILGRIM_GORGE_STAGE: StageDefinition<MapStage & WagonPainter> = {
     const parts: Phaser.GameObjects.GameObject[] = [...drawScorchedRock(ctx), drawSlopes(scene)];
     const spot = wagonSpot(first), team = spot && new WagonTeam(ctx, spot, wagonHeading(first));
     const hoist = new HoistView(scene);
+    const roadSpot: Interactable = { ...WHITE_SPRING_ROAD, inspect: { label: '하얀 샘 쪽 길', get text() { return whiteSpringRoadText(ctx.quests); } } };
     if (hoistOpen(first)) hoist.solve();
     const fire = placeFire(scene, GORGE_FIRE, 'gorge-campfire');
     fire?.setVisible(hoistOpen(first));
@@ -257,7 +258,7 @@ export const PILGRIM_GORGE_STAGE: StageDefinition<MapStage & WagonPainter> = {
         team?.update(dt);
         if (gorgeBurning(ctx.quests)) drawGlow(now);
         if (hoistActive(ctx.quests) && !ctx.isLeaving(ctx.npcById(PRIEST)!) && hoist.puzzle.hintDue(dt * 1000)) {
-          ctx.speak([say(PRIEST, '순례 사제', '빈 수레가 여덟, 탄 사람이 셋, 자루가 하나씩입니다. 저희는 아가씨 한 분에 자루 둘이지요. …셈은 젊은 분께 맡기겠습니다.')]);
+          ctx.speak([say(PRIEST, '순례 사제', '빈 수레가 여덟, 탄 사람이 셋, 자루가 하나씩이라오. 우리는 아가씨 하나에 자루 둘이지. …셈은 젊은이에게 맡기리다.')]);
         }
       },
       dialogueUpdate(ms) {
@@ -288,7 +289,7 @@ export const PILGRIM_GORGE_STAGE: StageDefinition<MapStage & WagonPainter> = {
           hint: '에일라의 말을 떠올리자. 차례가 있었다.',
           options: FIT_OPTIONS.map(option => ({ label: option.label, choose: () => {
             const round = fit.round;
-            if (!fit.choose(option.id)) return { lines: [hero(FIT_STEPS[FIT_STEPS.indexOf(option)]!.wrong)] };
+            if (!fit.choose(option.id)) return { lines: [hero(fit.whyNot(option.id))] };
             return { lines: FIT_LINES[round]!, records: fit.done ? 'linea-fit' as const : undefined };
           } })),
         };
@@ -308,7 +309,7 @@ export const PILGRIM_GORGE_STAGE: StageDefinition<MapStage & WagonPainter> = {
         hoist.toggle(i);
         ctx.callout(`바구니의 무게: 점 ${hoist.puzzle.weight}`);
       },
-      spots: quests => gorgeRestOpen(quests) ? [{ ...GORGE_REST_SPOT }] : [],
+      spots: quests => [roadSpot, ...(gorgeRestOpen(quests) ? [{ ...GORGE_REST_SPOT }] : [])],
       hint: quests => hoistActive(quests) ? '순례 협곡 · 균형돌로 수레와 무게를 맞춰 승강대를 움직이세요'
         : gorgeBurning(quests) ? '순례 협곡 · 북쪽 하늘이 붉다' : hoistOpen(quests) ? '순례 협곡 윗길 · 하얀 샘 성읍까지 하루 길' : undefined,
       destroy() {
@@ -339,7 +340,7 @@ function leverChoice(hoist: HoistView, lifted: () => void): StageChoice {
         return { lines: [
           narrate('순례 승강대', '딱 맞았다. 사제가 수레를 발판 위로 끌고, 시온도 그 옆에 뛰어오른다.'),
           say('linea', '리네아', '시온, 우리 떠 있어! 강이 보여. 우리가 건너온 강.'),
-          say(PRIEST, '순례 사제', '마흔 해를 다녀도 여기서는 눈을 감습니다. …다 왔습니까?'),
+          say(PRIEST, '순례 사제', '마흔 해를 다녀도 여기서는 눈을 감는다오. …다 왔소?'),
           hero('거의요. 하나, 둘… 닿았다.'),
         ], records: 'cart-hoist' as const };
       } },

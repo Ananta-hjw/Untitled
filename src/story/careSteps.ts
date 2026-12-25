@@ -15,10 +15,13 @@ export const RIGHT_JAR = 'red-root';
 
 /** 에일라가 가르쳐 준 차례 */
 export const FIT_STEPS: readonly CareOption[] = [
-  { id: 'head', label: '고개를 높여 준다', wrong: '(고개는 벌써 받쳐 줬어. 그다음이….)' },
+  { id: 'head', label: '고개를 높여 준다', wrong: '' },
   { id: 'hands', label: '손끝을 덥힌다', wrong: '(손부터 잡았더니 숨이 더 걸리는 것 같아. 고개를 먼저 높이라고 하셨어.)' },
   { id: 'breath', label: '숨을 세어 준다', wrong: '(손이 이렇게 찬데 숨이 맞을 리가 없어. 하나 빠뜨렸어.)' },
 ];
+
+/** 이미 해 준 것을 다시 골랐을 때 */
+const ALREADY_DONE = '(그건 벌써 했어. 그다음이….)';
 
 /** 차례대로 하나씩 고르는 달래기 */
 export class FitCare {
@@ -31,5 +34,11 @@ export class FitCare {
     if (this.done || FIT_STEPS[this.at]!.id !== id) return false;
     this.at += 1;
     return true;
+  }
+
+  /** 지금 고르면 안 되는 까닭: 이미 했거나, 아직 차례가 아니거나 */
+  whyNot(id: string): string {
+    const index = FIT_STEPS.findIndex(step => step.id === id);
+    return index < this.at ? ALREADY_DONE : FIT_STEPS[index]!.wrong;
   }
 }

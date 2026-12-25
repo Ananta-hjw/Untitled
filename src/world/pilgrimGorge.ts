@@ -23,9 +23,11 @@ export const GORGE_ENTRY: Point = { x: 250, y: 2115 };
 /** 동쪽 강변의 남쪽 길목으로 돌아가 서는 자리 */
 export const EAST_BANK_FROM_GORGE: Point = { x: 940, y: 740 };
 
+/** 윗길 서쪽 끝, 하얀 샘 성읍으로 이어지는 길목 (글은 이야기에 따라 바뀌어 world/stages/pilgrimGorge.ts가 붙인다) */
+export const WHITE_SPRING_ROAD: Interactable = { id: 'gorge-white-spring-road', x: 130, y: 640, radius: 120, markerHeight: 90 };
+
 /** 절벽에 붙은 순례 승강대: 아래 발판과 위 발판 */
 export const HOIST = { x: 2860, bottom: 1560, top: 1212 } as const;
-export const HOIST_BOTTOM: Point = { x: HOIST.x - 150, y: HOIST.bottom + 40 };
 export const HOIST_TOP: Point = { x: HOIST.x - 40, y: HOIST.top - 90 };
 /** 승강대 곁에 쌓인 균형돌 (서쪽부터 무거운 차례) */
 export const HOIST_STONES: readonly Point[] = [{ x: 3020, y: 1640 }, { x: 3110, y: 1668 }, { x: 3196, y: 1640 }, { x: 3276, y: 1672 }];
@@ -95,7 +97,5 @@ export const PILGRIM_GORGE_MAP: GameMap = {
       inspect: { label: '끊어진 다리', text: '협곡을 건너던 다리가 가운데부터 끊겨 있다. 건너편 바위 틈이 보이지만, 뛰어서 닿을 거리가 아니다.' } },
     { id: 'gorge-plateau-path', x: 3060, y: 330, radius: 115, markerHeight: 90,
       inspect: { label: '바위 고원 비탈', text: '북동쪽 바위 고원으로 오르는 비탈이다. 그라벤 쪽이라고 한다. 바위가 볕에 데운 것보다 따뜻하다.' } },
-    { id: 'gorge-white-spring-road', x: 130, y: 640, radius: 120, markerHeight: 90,
-      inspect: { label: '하얀 샘 쪽 길', text: '하얀 샘 성읍으로 이어지는 길이다. 순례 수레가 앞장서야 갈 수 있다.' } },
   ],
 };
