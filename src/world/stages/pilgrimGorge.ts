@@ -27,6 +27,7 @@ import { GORGE_BROKEN_BRIDGE_TEXTURE, GORGE_CLIFF_TEXTURES, GORGE_FIRE, GORGE_SC
 import type { WagonPainter, WagonView } from '../wagonPainter';
 import { FIRE, placeFire } from './blizzardPass';
 import { loadStageImage } from './frostRidge';
+import { GorgeFireView, preloadGorgeFire } from './gorgeFireView';
 import type { MapStage, StageChoice, StageDefinition } from './MapStage';
 import { placeSeat, placeWagon, preloadWagon, wagonFootprint } from './whiteCartArt';
 
@@ -208,6 +209,7 @@ export const PILGRIM_GORGE_STAGE: StageDefinition<MapStage & WagonPainter> = {
   id: 'pilgrim-gorge',
   preload(scene, quests) {
     preloadWagon(scene);
+    preloadGorgeFire(scene);
     for (const [path, url] of Object.entries(EXTRA_ART)) {
       loadStageImage(scene, path.slice(path.lastIndexOf('/') + 1, -5), url);
     }
@@ -232,8 +234,9 @@ export const PILGRIM_GORGE_STAGE: StageDefinition<MapStage & WagonPainter> = {
     const night = gorgeNight(first) ? whiteCartPeople(first, PILGRIM_GORGE).find(n => n.id === 'linea') : undefined;
     if (night) parts.push(placeSeat(scene, night));
     const push = scene.add.graphics().setDepth(-40);
-    const glow = scene.add.graphics().setDepth(262).setVisible(false);
-    parts.push(push, glow);
+    const omen = new GorgeFireView(scene);
+    omen.setActive(gorgeBurning(first));
+    parts.push(push);
     const fit = new FitCare();
     const care = scene.add.image(0, 0, CARE_POSES[0]).setOrigin(CARE_ORIGIN_X, 1).setScale(CARE_SCALE)
       .setName('linea-gorge-care').setVisible(false);
@@ -272,27 +275,18 @@ export const PILGRIM_GORGE_STAGE: StageDefinition<MapStage & WagonPainter> = {
       const { x, y } = view.pushSpot, on = view.state === 'pushed', pulse = 0.5 + 0.3 * Math.sin(now / 160);
       push.fillStyle(on ? 0x9fe0a0 : 0xffd76a, on ? 0.28 : 0.2).fillEllipse(x, y, 150, 62).lineStyle(4, on ? 0xb8f5b8 : 0xffe9a8, pulse).strokeEllipse(x, y, 150, 62);
     };
-    const drawGlow = (now: number) => {
-      const beat = 0.8 + 0.2 * Math.sin(now / 420) * Math.sin(now / 173);
-      glow.clear();
-      for (let i = 0; i < 5; i++) glow.fillStyle(i < 3 ? 0xff5a22 : 0xffb04a, 0.13 * beat).fillEllipse(1420, 150, 1500 - i * 250, 420 - i * 66);
-      for (let i = 0; i < 7; i++) {
-        const rise = ((now / 5200 + i * 0.37) % 1);
-        glow.fillStyle(0x2a2226, 0.32 * (1 - rise)).fillEllipse(1120 + i * 100 + Math.sin(now / 900 + i) * 20, 270 - rise * 260, 110 + rise * 130, 60 + rise * 70);
-      }
-    };
-
     return {
       sync(quests) {
         const next = lowerRoadStep(quests);
         const at = wagonSpot(quests);
         // 새벽 싸움이 끝나면 수레가 스스로 윗길로 나선다. 다른 단계는 화면이 어두워진 사이에 옮긴다.
         if (team && at && next !== step && next === 6) team.rollTo(at);
+        if (step !== next) omen.clearCue();
         step = next;
         positionCare();
         if (!caring) careIdle();
         ctx.setObstacles(stageObstacles(quests));
-        glow.setVisible(gorgeBurning(quests));
+        omen.setActive(gorgeBurning(quests));
         const priest = ctx.npcById(PRIEST);
         if (priest) ctx.setTalkable(priest, !escortActive(quests));
       },
@@ -302,15 +296,16 @@ export const PILGRIM_GORGE_STAGE: StageDefinition<MapStage & WagonPainter> = {
         team.move(view.pose, view.pose.dx < -0.3 ? -1 : 1, view.state === 'rolling' || view.state === 'pushed');
         drawPush(view, ctx.now);
       },
-      update(now, dt) {
+      update(_now, dt) {
         team?.update(dt);
         if (care.visible) positionCare();
-        if (gorgeBurning(ctx.quests)) drawGlow(now);
+        omen.update(dt * 1000);
         if (hoistActive(ctx.quests) && !ctx.isLeaving(ctx.npcById(PRIEST)!) && hoist.puzzle.hintDue(dt * 1000)) {
           ctx.speak([say(PRIEST, '순례 사제', '빈 수레가 여덟, 탄 사람이 셋, 자루가 하나씩이라오. 우리는 아가씨 하나에 자루 둘이지. …셈은 젊은이에게 맡기리다.')]);
         }
       },
       dialogueUpdate(ms) {
+        omen.update(ms);
         if (!lifting || !team) return;
         const wagon = team.at, ready = Math.abs(wagon.x - HOIST.x) < 2;
         if (!ready) {
@@ -327,7 +322,9 @@ export const PILGRIM_GORGE_STAGE: StageDefinition<MapStage & WagonPainter> = {
         ctx.npcById(PRIEST)?.placeAt(HOIST.x - 96, floor + 6);
       },
       inspectionLine(spotId: InspectSpot, index: number) {
-        if (spotId === 'gorge-fire' && index === 0) { glow.setVisible(true); drawGlow(ctx.now); scene.cameras.main.shake(700, 0.007); }
+        if (spotId !== 'gorge-fire') return;
+        omen.cue(index);
+        if (index === 0) scene.cameras.main.shake(700, 0.007);
       },
       choice(spotId): StageChoice | undefined {
         if (spotId === HOIST_SPOT_ID && hoistActive(ctx.quests)) return leverChoice(hoist, () => { lifting = true; });
@@ -367,6 +364,7 @@ export const PILGRIM_GORGE_STAGE: StageDefinition<MapStage & WagonPainter> = {
         for (const part of parts) part.destroy();
         team?.destroy();
         hoist.destroy();
+        omen.destroy();
         fire?.destroy();
       },
     };

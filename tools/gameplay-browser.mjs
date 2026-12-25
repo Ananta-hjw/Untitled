@@ -11452,6 +11452,69 @@ test('9장 돌봄: 고른 행동에 맞춰 리네아의 자세를 바꾸고 시�
   ], settled: true, step: 7 });
 });
 
+test('9장 소품: 늪의 통나무 다섯 개를 낱개로 치우고 가려진 나무는 그대로 남긴다', { timeout: 120000 }, async () => {
+  await load('reed-swamp&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}
+    await open('reed-swamp', 'changed-bellringer', { x: 930, y: 570, step: 1 });
+    const { JAM_LOGS } = await import('/src/story/logJam.ts');
+    const byId = id => s.children.getByName('jam-' + id);
+    const initial = JAM_LOGS.every(({ id }) => byId(id)?.texture.key === 'swamp-jam-' + id && byId(id).visible);
+    const pick = id => {
+      talk('story-log-jam');
+      const label = JAM_LOGS.find(log => log.id === id).name;
+      s.storyChoice.choose(s.storyChoice.picks.findIndex(p => p.label === label));
+      flush();
+    };
+    pick('black');
+    const blocked = byId('black').visible;
+    const counts = [];
+    for (const id of ['rope', 'birch', 'forked', 'mossy', 'black']) {
+      pick(id);
+      counts.push(JAM_LOGS.filter(log => byId(log.id)?.visible).length);
+    }
+    return { initial, blocked, counts, step: s.quests['changed-bellringer'].step };
+  })()`, 85000);
+  assert.deepEqual(result, { initial: true, blocked: true, counts: [4, 3, 2, 1, 0], step: 2 });
+});
+
+test('9장 복선: 협곡 불길을 조사하면 낙하하는 불티와 뿔 그림자가 순서대로 나타난다', { timeout: 120000 }, async () => {
+  await load('pilgrim-gorge&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}
+    await open('pilgrim-gorge', 'pilgrim-lower-road', { x: 1880, y: 640, step: 7 });
+    const visible = name => s.children.getByName('gorge-omen-' + name)?.visible === true;
+    const ambient = ['haze', 'flame', 'smoke'].every(visible);
+    const before = visible('horns') || visible('debris');
+    talk('story-gorge-fire');
+    const order = [];
+    for (let i = 0; i < 80 && s.dialogue.isOpen; i++) {
+      for (const name of ['debris', 'horns']) if (visible(name) && !order.includes(name)) order.push(name);
+      s.dialogue.advance(); step(4);
+    }
+    return { ambient, before, order, after: visible('horns') || visible('debris'), step: s.quests['pilgrim-lower-road'].step };
+  })()`, 85000);
+  assert.deepEqual(result, { ambient: true, before: false, order: ['debris', 'horns'], after: false, step: 8 });
+});
+
+test('9장 찻물 원화: 도르의 탁자와 약초 단지가 각각 표시되고 고른 단지만 움직인다', { timeout: 120000 }, async () => {
+  await load('east-pass&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}
+    await open('east-pass', 'over-the-pass', { x: 1560, y: 1740, step: 8 });
+    const names = ['table', 'white-leaf', 'purple-flower', 'red-root'];
+    const tea = names.map(name => s.children.getByName('dor-tea-' + name));
+    const seen = tea.map(o => o?.visible && o?.texture.key === o?.name);
+    const y = tea.map(o => o.y);
+    talk('story-dor-tea'); s.storyChoice.choose(0); step(2);
+    const lifted = tea.map((o, i) => o.y < y[i]);
+    flush();
+    const back = tea.every((o, i) => o.y === y[i]);
+    return { seen, lifted, back, step: s.quests['over-the-pass'].step };
+  })()`, 85000);
+  assert.deepEqual(result, { seen: [true, true, true, true], lifted: [false, true, false, false], back: true, step: 8 });
+});
+
 /** 10장: 고르기 창에서 이름으로 고르고 대사를 넘긴다 */
 const PICK_KIT = `
   const pick = label => { const at = s.storyChoice.picks.findIndex(o => o.label === label);

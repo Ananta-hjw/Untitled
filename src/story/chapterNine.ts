@@ -208,7 +208,7 @@ export const TEA_SPOT_ID = 'story-dor-tea';
 export const HOIST_SPOT_ID = 'story-cart-hoist';
 export const FIT_SPOT_ID = 'story-linea-fit';
 
-const PASS_SPOTS: readonly SpotRow[] = [{ step: 8, map: 'east-pass', at: spot('dor-tea', TEA_TABLE, 90) }];
+const PASS_SPOTS: readonly SpotRow[] = [{ step: 8, map: 'east-pass', at: spot('dor-tea', TEA_TABLE, 135) }];
 const GORGE_SPOTS: readonly SpotRow[] = [
   { step: 1, map: PILGRIM_GORGE, at: spot('scorched-rock', SCORCHED_ROCK) },
   { step: 3, map: PILGRIM_GORGE, at: spot('cart-hoist', HOIST_LEVER, 150, 80) },

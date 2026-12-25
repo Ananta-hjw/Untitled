@@ -6,32 +6,43 @@ import {
 } from '../../story/chapterNine';
 import { hero, say } from '../../story/chapterSixParts';
 import type { StageChoice, StageDefinition } from './MapStage';
+import { loadStageImage } from './frostRidge';
 import { fernCartFootprint, placeFernCart, placeSeat, preloadFernCart } from './whiteCartArt';
 
 const CART_WIDTH = 230;
-/** 단지 뚜껑의 빛깔 (TEA_JARS의 차례) */
-const LIDS = [0xeef0e4, 0x9a6fb8, 0xb5432e] as const;
+const TEA_ART = import.meta.glob<string>('../../assets/maps/east-pass/dor-tea/*.webp', {
+  eager: true, query: '?url', import: 'default',
+});
+const teaTexture = (id: string): string => `dor-tea-${id}`;
+const TABLE_WIDTH = 170;
+const JAR_WIDTH = 40;
+const JAR_Y = TEA_TABLE.y - 52;
 
-/** 도르가 낮은 탁자에 늘어놓은 단지 셋 */
-function drawJars(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
-  const g = scene.add.graphics().setPosition(TEA_TABLE.x, TEA_TABLE.y).setDepth(TEA_TABLE.y).setName('dor-tea-jars');
-  g.fillStyle(0x1c1a16, 0.3).fillEllipse(0, 2, 170, 26);
-  g.fillStyle(0x5f4630, 1).fillRect(-68, -26, 10, 26).fillRect(58, -26, 10, 26);
-  g.fillStyle(0x8f6d4a, 1).fillRoundedRect(-78, -38, 156, 16, 5);
-  LIDS.forEach((lid, i) => {
-    const x = (i - 1) * 46;
-    g.fillStyle(0x6e5546, 1).fillEllipse(x, -56, 36, 40).fillStyle(0x8a6c58, 1).fillEllipse(x - 5, -60, 18, 26);
-    g.fillStyle(lid, 1).fillEllipse(x, -76, 28, 11).fillCircle(x, -82, 4);
-  });
-  return g;
+/** 낮은 탁자와 단지는 접지 위치와 그림을 따로 둔다. */
+function placeTea(scene: Phaser.Scene) {
+  const { x, y } = TEA_TABLE;
+  const place = (id: string, atX: number, atY: number, width: number, depth: number) => {
+    const key = teaTexture(id);
+    const image = scene.add.image(atX, atY, key).setOrigin(0.5, 1).setDepth(depth).setName(key);
+    return image.setScale(width / image.width);
+  };
+  const table = place('table', x, y, TABLE_WIDTH, y);
+  const jars = TEA_JARS.map((jar, i) => place(jar.id, x + (i - 1) * 46, JAR_Y, JAR_WIDTH, y + 1));
+  return { table, jars };
 }
 
 export const PASS_EVENING_STAGE: StageDefinition = {
   id: 'pass-evening',
   active: fernAtPass,
-  preload: preloadFernCart,
+  preload(scene) {
+    preloadFernCart(scene);
+    for (const [path, url] of Object.entries(TEA_ART)) {
+      loadStageImage(scene, teaTexture(path.slice(path.lastIndexOf('/') + 1, -5)), url);
+    }
+  },
   create(ctx) {
-    const parts = [placeFernCart(ctx.scene, FERN_CART_AT_PASS, CART_WIDTH), placeSeat(ctx.scene, LINEA_BY_PASS_FIRE), drawJars(ctx.scene)];
+    const { table, jars } = placeTea(ctx.scene);
+    const parts = [placeFernCart(ctx.scene, FERN_CART_AT_PASS, CART_WIDTH), placeSeat(ctx.scene, LINEA_BY_PASS_FIRE), table, ...jars];
     ctx.addObstacles([fernCartFootprint(FERN_CART_AT_PASS), { x: TEA_TABLE.x, y: TEA_TABLE.y - 14, rx: 80, ry: 18, shape: 'rect' }]);
     return {
       hint: () => '고개의 쉼터 · 해 질 녘 · 도르의 모닥불 곁에서 쉬어 가세요',
@@ -40,9 +51,15 @@ export const PASS_EVENING_STAGE: StageDefinition = {
         return {
           title: '어느 단지를 달일까?',
           hint: '붉은 뿌리는 손끝을 덥히고, 흰 잎은 기침을 재우고, 보라 꽃은 잠이 오게 한다.',
-          options: TEA_JARS.map(jar => ({ label: jar.label, choose: () => jar.id === RIGHT_JAR
-            ? { lines: TEA_LINES, records: 'dor-tea' as const }
-            : { lines: [hero(jar.wrong), say('dor', '도르', '아가씨가 뭐라고 했는지 다시 떠올려 보게. 아니면 한 번 더 물어보든가.')] } })),
+          options: TEA_JARS.map((jar, i) => ({
+            label: jar.label,
+            choose: () => {
+              const cue = (line?: number) => { jars[i]!.setY(line === undefined ? JAR_Y : JAR_Y - 6); };
+              return jar.id === RIGHT_JAR
+                ? { lines: TEA_LINES, records: 'dor-tea' as const, cue }
+                : { lines: [hero(jar.wrong), say('dor', '도르', '아가씨가 뭐라고 했는지 다시 떠올려 보게. 아니면 한 번 더 물어보든가.')], cue };
+            },
+          })),
         };
       },
       destroy() { for (const part of parts) part.destroy(); },

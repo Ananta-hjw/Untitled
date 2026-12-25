@@ -31,7 +31,7 @@ export const LOG_JAM_SPOT_ID = 'story-log-jam';
 export const logJamActive = (state: QuestState): boolean => { const step = changedBellringerStep(state); return step === 0 || step === 1; };
 
 const SPOTS: readonly SpotRow[] = [
-  { step: 1, map: SWAMP_MAP, at: { id: LOG_JAM_SPOT_ID, x: LOG_JAM.x, y: LOG_JAM.y + 70, radius: 130, markerHeight: 150 } },
+  { step: 1, map: SWAMP_MAP, at: { id: LOG_JAM_SPOT_ID, x: LOG_JAM.x, y: LOG_JAM.y + 70, radius: 130, markerHeight: 202 } },
 ];
 export const bellringerSpots = (state: QuestState, map: MapId): Interactable[] => spotsAt(SPOTS, changedBellringerStep(state), map);
 export const bellringerLabels: Record<string, string> = { [LOG_JAM_SPOT_ID]: '◆ 통나무 더미' };
