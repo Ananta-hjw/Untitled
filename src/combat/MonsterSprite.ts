@@ -37,9 +37,12 @@ const SPECIAL_ATLASES = {
 const specialAtlas = (kind: MonsterKind) =>
   kind === 'blink-fairy' || kind === 'corrosion-executioner' ? SPECIAL_ATLASES[kind] : undefined;
 
+type ArtPoint = readonly [number, number];
+
 interface Frame {
   name: string; animation: string; direction: string; pose: number; sheet: string;
   x: number; y: number; w: number; h: number; originX: number; originY: number; scale: number; flip?: boolean;
+  horns?: readonly (readonly ArtPoint[])[];
 }
 interface FrameData { bodyHeight?: number; animations?: { walk: { fps: number; poses: number[] } }; frames: Frame[]; sheets: Record<string, { width: number; height: number }> }
 const DATA = import.meta.glob<FrameData>('../assets/{monsters,chapter4/main2/monsters}/*/animation_frames.json', { eager: true, import: 'default' });
@@ -472,7 +475,7 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
     this.showFrame();
   }
   showSpecial(name: string, next?: string, remaining = 0): void {
-    if (!specialAtlas(this.kind)) return;
+    if (!specialAtlas(this.kind) && !this.poseFrame(name, 0)) return;
     this.special = { name, next, remaining };
     this.showFrame();
   }
@@ -627,8 +630,8 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
         .setScale(MONSTERS[this.kind].height / SWAMP_BODY).setFlipX(this.direction.endsWith('left'));
       return;
     }
-    if (this.special) {
-      const atlas = specialAtlas(this.kind)!;
+    const atlas = this.special && specialAtlas(this.kind);
+    if (this.special && atlas) {
       const frame = atlas.data.frames.find(f => f.name === this.special?.name)!;
       this.image.setTexture(keyFor(this.kind, atlas.sheet), frame.name).setOrigin(frame.originX, frame.originY)
         .setScale(MONSTERS[this.kind].height / atlas.data.bodyHeight).setFlipX(this.direction.endsWith('left'));
@@ -641,10 +644,11 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
       return;
     }
     const reaction = this.shellReaction;
-    const posed = reaction && reaction.until > this.clock
+    const specialPose = this.special && this.poseFrame(this.special.name, 0);
+    const posed = specialPose ?? (reaction && reaction.until > this.clock
       ? this.poseFrame(reaction.name, Math.min(3, Math.floor((240 - (reaction.until - this.clock)) / 60)))
       : this.pose ? this.poseFrame(this.pose.name, this.pose.index)
-        : this.clock < this.duelDeflectUntil ? this.poseFrame('ruan-duel', 5) : undefined;
+        : this.clock < this.duelDeflectUntil ? this.poseFrame('ruan-duel', 5) : undefined);
     if (posed) {
       const f = posed.frame;
       const texture = this.scene.textures.get(keyFor(this.art, f.sheet));
@@ -692,6 +696,18 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
       if (this.direction === 'up') this.sendToBack(staff);
       else this.bringToTop(staff);
     }
+  }
+
+  get hornMarks(): readonly (readonly ArtPoint[])[] | undefined {
+    return this.frames.get(this.image.frame.name)?.horns;
+  }
+
+  /** 뿔의 점을 현재 자세, 반전, 피격 때의 크기까지 반영한 발 기준 좌표로 바꾼다. */
+  hornPoint([x, y]: ArtPoint, at: { x: number; y: number }): void {
+    const image = this.image;
+    const u = image.flipX ? 1 - x : x;
+    at.x = this.x + (image.x + (u - image.originX) * image.displayWidth) * this.scaleX;
+    at.y = this.y + (image.y + (y - image.originY) * image.displayHeight) * this.scaleY;
   }
 
   /** 온몸이 보이는 칸을 걷기 그림의 오른쪽 아래 정지 자세와 같은 높이로 그린다. 왼쪽을 보면 뒤집는다. */

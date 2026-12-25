@@ -104,7 +104,9 @@ export class Kargas implements Encounter<Enemy> {
   }
 
   defeated(enemy: Enemy): void {
-    if (enemy === this.kargas) this.kargas = undefined;
+    if (enemy !== this.kargas) return;
+    enemy.skillsOf('kargas')?.showDefeat();
+    this.kargas = undefined;
   }
 
   destroy(): void { this.kargas = undefined; }

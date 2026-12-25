@@ -11,7 +11,7 @@ import type { ExtraSkin, NpcSkin } from '../world/npcs.ts';
 
 /** 대화창 왼쪽에 크게 나오는 그림. 마을 사람은 자기 id를 쓴다. 그림이 없는 화자(표지판 등)는 비워 둔다. */
 /** 초상화가 없는 사람(창고 일꾼)은 빼고 */
-export type Portrait = 'hero-neutral' | 'hagel' | 'orwen' | Exclude<NpcSkin, ExtraSkin | PilgrimId | 'deserter-b' | 'deserter-c' | Exclude<PondNpcId, 'kaya' | 'odel' | 'fork-pilgrim'>>;
+export type Portrait = 'hero-neutral' | 'hagel' | 'orwen' | 'kargas' | Exclude<NpcSkin, ExtraSkin | PilgrimId | 'deserter-b' | 'deserter-c' | Exclude<PondNpcId, 'kaya' | 'odel' | 'fork-pilgrim'>>;
 export type WillowQuestIllustration = 'linea-letter-willow' | 'eila-note' | 'fern-note' | 'ren-road-map-rolled' | 'ren-road-map-open' | 'dispatch-box';
 
 export type ChapterFourSideIllustration =

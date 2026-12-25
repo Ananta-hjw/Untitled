@@ -11483,21 +11483,40 @@ test('10장 메인 1: 풀을 베어 불길을 끊고, 늑대를 쫓고, 카르�
     talk('npc-gorge-pilgrim'); flush();
     const met = stepOf('gorge-embers');
     s.player.placeAt(1250, 820);
-    for (let i = 0; i < 700 && !s.boss; i++) { if (s.dialogue.isOpen) flush(); s.player.hp = s.player.maxHp; step(1); }
+    let portrait = false;
+    for (let i = 0; i < 700 && !s.boss; i++) {
+      if (s.dialogue.isOpen) {
+        for (let line = 0; s.dialogue.isOpen && line < 20; line++) {
+          portrait ||= s.dialogue.portrait.visible && s.dialogue.portrait.texture.key === 'portrait-kargas';
+          s.dialogue.advance();
+        }
+      }
+      s.player.hp = s.player.maxHp;
+      step(1);
+    }
     const boss = s.boss, spawned = boss?.midBoss;
+    const sprite = boss.character.sprite;
+    const bodyArt = sprite.getAt(0);
+    const texture = bodyArt.texture.key;
+    const north = bodyArt.texture.has('walk-up-0');
+    const poses = ['kargas-claw', 'kargas-charge', 'kargas-horn', 'kargas-roar'];
+    const techniques = poses.every(pose => bodyArt.texture.has(pose + '-up-right-2'))
+      && bodyArt.texture.has('kargas-broken-up-right-0') && bodyArt.texture.has('roar-cast-up-0');
     const blocked = !!s.exitBlockReason({ to: 'white-spring-town' });
     step(90); s.player.hp = s.player.maxHp;
     s.resolveEnemyHit(boss, boss.character.hurt(1e6), 1, 0, 0);
+    const defeatPose = bodyArt.frame.name.startsWith('kargas-fallen-');
     for (let i = 0; i < 400; i++) { if (s.dialogue.isOpen) flush(); step(1); }
     const fallen = stepOf('gorge-embers'), free = !s.arenaClosed;
     talk('story-horn-shard'); flush();
     const horn = JSON.stringify(s.inventory).includes('kargas-horn');
     talk('npc-lily-priest'); flush();
     await ready('white-spring-town');
-    return { failed, again, held, wolves: wolves.length, chased, met, spawned, blocked, fallen, free, horn, end: stepOf('gorge-embers'), next: stepOf('white-ward'),
+    return { failed, again, held, wolves: wolves.length, chased, met, spawned, portrait, texture, north, techniques, defeatPose, blocked, fallen, free, horn, end: stepOf('gorge-embers'), next: stepOf('white-ward'),
       people: ['mirel', 'linea', 'lily-priest', 'gorge-pilgrim', 'gorge-grandma', 'cart-driver'].filter(id => !s.npcs.some(n => n.def.id === id)) };
   })()`, 110000);
-  assert.deepEqual(result, { failed: true, again: 1, held: 2, wolves: 3, chased: 4, met: 5, spawned: 'kargas', blocked: true, fallen: 6, free: true, horn: true,
+  assert.deepEqual(result, { failed: true, again: 1, held: 2, wolves: 3, chased: 4, met: 5, spawned: 'kargas',
+    portrait: true, texture: 'monster-kargas-walk_cardinal', north: true, techniques: true, defeatPose: true, blocked: true, fallen: 6, free: true, horn: true,
     end: 'done', next: 0, people: [] });
 });
 

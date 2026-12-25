@@ -3,6 +3,7 @@ import orsaPortrait from '../assets/characters/orsa/dialogue-768.webp?url';
 import hannaPortrait from '../assets/characters/hanna/dialogue-768.webp?url';
 import pioPortrait from '../assets/characters/pio/dialogue-768.webp?url';
 import magdaPortrait from '../assets/characters/magda/dialogue-768.webp?url';
+import kargasPortrait from '../assets/monsters/kargas/dialogue.webp?url';
 import hagelPortrait from '../assets/chapter4/hagel/dialogue-768.webp?url';
 import deserterPortrait from '../assets/chapter4/caravan/deserters/a/dialogue.webp?url';
 import Phaser from 'phaser';
@@ -108,6 +109,7 @@ const PORTRAITS: Record<Portrait, { key: string; url: string }> = {
   pio: { key: 'portrait-pio', url: pioPortrait },
   hanna: { key: 'portrait-hanna', url: hannaPortrait },
   orsa: { key: 'portrait-orsa', url: orsaPortrait },
+  kargas: { key: 'portrait-kargas', url: kargasPortrait },
   hagel: { key: 'portrait-hagel', url: hagelPortrait },
   orwen: { key: 'portrait-orwen', url: orwenPortrait },
   magda: { key: 'portrait-magda', url: magdaPortrait },
@@ -232,6 +234,7 @@ export function preloadDialogue(scene: Phaser.Scene, map: MapId, everyone = fals
     if (!keep && ROWEN_PORTRAITS.has(id)) keep = rowenMap;
     if (!keep && id === 'magda') keep = map === 'in-jaeneomi-apothecary';
     if (!keep && id === 'deserter-a') keep = map === 'refugee-camp';
+    if (!keep && id === 'kargas') keep = map === 'pilgrim-gorge';
     if (!keep && id === 'hagel') keep = map === 'blizzard-pass';
     if (!keep) continue;
     neededKeys.add(key);
