@@ -1,5 +1,5 @@
 // 10장 메인 1 「협곡의 잿불」의 순례 협곡: 번지는 불과 마른 풀밭(불길 끊기 퍼즐), 연기, 탄 순례 수레, 발 묶인 순례자, 서브의 짐.
-// 퍼즐 규칙은 story/fireBreak.ts, 보스는 scenes/game/encounters/Kargas.ts. 퍼즐은 전용 풀밭 원화에 공용 불꽃을 얹고, 짐은 임시로 코드로 그린다.
+// 퍼즐 규칙은 story/fireBreak.ts, 보스는 scenes/game/encounters/Kargas.ts. 퍼즐·연기·탄 수레·짐 모두 전용 원화를 쓴다.
 import type Phaser from 'phaser';
 import { FlamePool, preloadFlames } from '../../combat/flameArt';
 import { preloadNpcs } from '../../entities/Npc';
@@ -16,7 +16,7 @@ import type { QuestState } from '../../story/quests';
 import type { Interactable } from '../interactables';
 import type { Point } from '../maps';
 import type { Obstacle } from '../obstacles';
-import { drawBag } from './luggageArt';
+import { drawBag, preloadLuggageArt } from './luggageArt';
 import type { MapStage, StageChoice, StageDefinition } from './MapStage';
 import { syncPeople } from './syncPeople';
 import { wagonFootprint } from './whiteCartArt';
@@ -120,6 +120,7 @@ export const GORGE_EMBERS_STAGE: StageDefinition = {
   preload(scene) {
     preloadFlames(scene);
     preloadEmbersArt(scene);
+    preloadLuggageArt(scene);
     preloadNpcs(scene, CHAPTER_TEN_FOLK);
   },
   create: ctx => new GorgeEmbers(ctx),
@@ -131,7 +132,7 @@ class GorgeEmbers implements MapStage {
   private readonly smoke: GorgeRescueSmoke;
   private readonly brush: readonly Phaser.GameObjects.Image[];
   private readonly cart: Phaser.GameObjects.Image;
-  private readonly bags: readonly Phaser.GameObjects.Graphics[];
+  private readonly bags: readonly Phaser.GameObjects.Container[];
   private readonly nudge = new PuzzleHint();
   /** 시온이 선 풀 칸 (매 프레임 자리만 바꾼다) */
   private readonly cutSpot: Interactable = { id: CUT_SPOT_ID, x: 0, y: 0, radius: 90, markerHeight: 130, act: CUT_LABEL };

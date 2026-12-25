@@ -1,5 +1,6 @@
 // 10장 「불타는 협곡」 (docs/story-part2.md 제10장): 퀘스트, 사람의 자리, 퍼즐, 장면 전환, 2부 끝 카드.
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import test from 'node:test';
 import { CHAPTER_CARD_IDS, chapterCardView, reachedChapterCards } from '../src/story/chapterCards.ts';
 import { lineaPose } from '../src/story/chapterOne.ts';
@@ -262,4 +263,18 @@ test('10장 병실: 잠든 리네아·밤 이전 원장과 수사는 앞선 시�
   assert.doesNotMatch(heard('linea', at(WARD, 4)), /안 떨려/);
   for (const step of [0, 1]) assert.doesNotMatch(heard('lily-abbess', at(WARD, step)), /밤을 꼬박 새웠/, `${step}`);
   assert.doesNotMatch(heard('hospice-examiner', at(WARD, 0)), /그 아가씨는 좀 어떻습니까/);
+});
+
+test('10장 신규 NPC 3인의 전용 초상화와 병실 새벽 미렐의 간호 자세가 연결되어 있다', () => {
+  const chars = new URL('../src/assets/characters/', import.meta.url);
+  for (const id of ['gorge-pilgrim', 'gorge-grandma', 'cart-driver']) {
+    assert.ok(existsSync(new URL(`${id}/dialogue-768.png`, chars)), `${id} portrait file`);
+  }
+  assert.equal(ten.smokePilgrim('테스트').portrait, 'gorge-pilgrim');
+  assert.equal(ten.smokeGrandma('테스트').portrait, 'gorge-grandma');
+  assert.equal(LUGGAGE_REFUSALS['gorge-pilgrim'].portrait, 'gorge-pilgrim');
+  assert.equal(LUGGAGE_REFUSALS['gorge-grandma'].portrait, 'gorge-grandma');
+  assert.equal(LUGGAGE_REFUSALS['cart-driver'].portrait, 'cart-driver');
+  const mirelInWard = people(at(WARD, 4), HOSPICE_WARD).find(n => n.id === 'mirel');
+  assert.equal(mirelInWard?.storyAction, 'ward-care');
 });

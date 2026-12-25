@@ -1,6 +1,9 @@
 // 10장 메인 2 「하얀 병실」: 성읍 서문에 닿은 하얀 수레, 치유원 마당의 리네아, 병실의 사람과 창가 자리 꾸미기, 서브 「주인 잃은 짐」의 주인 찾아 주기.
-// 이야기는 story/chapterTen.ts, 고르기 규칙은 story/matchPuzzle.ts, 물건과 말은 story/windowSeat.ts·lostLuggage.ts. 소품은 임시로 코드로 그린다.
+// 이야기는 story/chapterTen.ts, 고르기 규칙은 story/matchPuzzle.ts, 물건과 말은 story/windowSeat.ts·lostLuggage.ts. 소품은 전용 원화를 쓴다.
 import type Phaser from 'phaser';
+import seatLanternUrl from '../../assets/maps/white-spring-hospice/objects/seat-lantern.png?url';
+import seatBottleUrl from '../../assets/maps/white-spring-hospice/objects/seat-bottle.png?url';
+import seatPaperUrl from '../../assets/maps/white-spring-hospice/objects/seat-paper.png?url';
 import { preloadNpcs } from '../../entities/Npc';
 import type { StageContext } from '../../scenes/game/GameContext';
 import { CHAPTER_FIVE_CAST, CHAPTER_FIVE_PEOPLE, chapterFiveNpcs } from '../../story/chapterFive';
@@ -13,17 +16,20 @@ import { LUGGAGE, LUGGAGE_OWNERS, LUGGAGE_REFUSALS, LUGGAGE_RETURN, LUGGAGE_RETU
 import { MatchPuzzle } from '../../story/matchPuzzle';
 import type { QuestState } from '../../story/quests';
 import { SEAT_DONE, SEAT_ITEMS, SEAT_PLACES, SEAT_WRONG, type SeatItem, type SeatPlace } from '../../story/windowSeat';
-import { placeCart } from './frostRidge';
-import { drawBag } from './luggageArt';
+import { loadStageImage, placeCart } from './frostRidge';
+import { drawBag, preloadLuggageArt } from './luggageArt';
 import type { StageChoice, StageDefinition } from './MapStage';
 import { syncPeople } from './syncPeople';
-import { placeSeat, placeWagon, preloadWagon, wagonFootprint } from './whiteCartArt';
+import { placeSeat, placeWagon, preloadSeat, preloadWagon, wagonFootprint } from './whiteCartArt';
 
 /** 성읍 서문: 막 닿은 수레와 짐 꾸러미에 앉은 리네아, 협곡으로 돌아가는 길, 여관 앞에 내려놓은 짐 셋 */
 export const WHITE_CART_ARRIVES: StageDefinition = {
   id: 'white-cart-arrives',
   active: embersDone,
-  preload: scene => preloadWagon(scene),
+  preload(scene) {
+    preloadWagon(scene);
+    preloadLuggageArt(scene);
+  },
   create(ctx) {
     const wagon = placeWagon(ctx.scene, WAGON_AT_TOWN_GATE, 'white-wagon'), seat = placeSeat(ctx.scene, LINEA_AT_TOWN_GATE);
     const puzzle = new MatchPuzzle<LuggageOwner, Luggage>(LUGGAGE, LUGGAGE_OWNERS.map(o => o.id));
@@ -63,6 +69,7 @@ function ownerChoice(puzzle: MatchPuzzle<LuggageOwner, Luggage>, changed: () => 
 export const LINEA_IN_YARD_STAGE: StageDefinition = {
   id: 'linea-in-yard',
   active: embersDone,
+  preload: preloadSeat,
   create(ctx) {
     const seat = placeSeat(ctx.scene, LINEA_IN_YARD);
     const sync = () => { seat.setVisible(wardStep(ctx.quests) === 1); };
@@ -71,25 +78,29 @@ export const LINEA_IN_YARD_STAGE: StageDefinition = {
   },
 };
 
-/** 창가 자리에 놓인 물건: 맞은편 벽의 등불, 머리맡 탁자의 물병, 창틀의 종이 (일기장은 베개 밑이라 보이지 않는다) */
-const SEAT_DRAWINGS: Partial<Record<string, (scene: Phaser.Scene) => Phaser.GameObjects.Graphics>> = {
+const WARD_SEAT_ART = {
+  lantern: { key: 'ward-seat-lantern', url: seatLanternUrl },
+  bottle: { key: 'ward-seat-bottle', url: seatBottleUrl },
+  paper: { key: 'ward-seat-paper', url: seatPaperUrl },
+} as const;
+
+type WardProp = Phaser.GameObjects.Image | Phaser.GameObjects.Container;
+
+/** 창가 자리에 놓인 물건: 맞은편 벽의 등불, 머리맡 탁자의 물병과 컵, 창틀의 종이 (일기장은 베개 밑이라 보이지 않는다) */
+const SEAT_DRAWINGS: Partial<Record<string, (scene: Phaser.Scene) => WardProp>> = {
   lantern: scene => {
-    const g = scene.add.graphics().setPosition(1352, 330).setDepth(332).setName('seat-lantern');
-    g.fillStyle(0xffd98a, 0.16).fillCircle(0, 24, 58).fillStyle(0xffe7b0, 0.2).fillCircle(0, 24, 34);
-    g.lineStyle(3, 0x5a4029, 1).lineBetween(0, -14, 0, 2).fillStyle(0x7a5a3b, 1).fillRect(-14, 0, 28, 5).fillRect(-14, 43, 28, 5);
-    return g.fillStyle(0xffefc4, 1).fillRoundedRect(-13, 5, 26, 38, 5).fillStyle(0xffc65a, 1).fillEllipse(0, 28, 10, 18).lineStyle(2, 0x7a5a3b, 1).lineBetween(-13, 5, -13, 43).lineBetween(13, 5, 13, 43);
+    const glow = scene.add.graphics();
+    glow.fillStyle(0xffd98a, 0.16).fillCircle(-4, 24, 56).fillStyle(0xffe7b0, 0.22).fillCircle(-4, 24, 32);
+    const children: Phaser.GameObjects.GameObject[] = [glow];
+    if (scene.textures.exists(WARD_SEAT_ART.lantern.key)) {
+      children.push(scene.add.image(0, 18, WARD_SEAT_ART.lantern.key).setOrigin(0.5, 0.5).setDisplaySize(46, 86));
+    }
+    return scene.add.container(1352, 330, children).setDepth(332).setName('seat-lantern');
   },
-  bottle: scene => {
-    const g = scene.add.graphics().setPosition(668, 462).setDepth(505).setName('seat-bottle');
-    g.fillStyle(0x86b9c9, 0.95).fillRoundedRect(-8, -24, 16, 24, 5).fillRect(-4, -33, 8, 10).fillStyle(0xd9f1f7, 0.8).fillRect(-5, -20, 3, 14);
-    return g.fillStyle(0xe9e2d2, 1).fillRoundedRect(12, -12, 12, 12, 3);
-  },
-  paper: scene => {
-    const g = scene.add.graphics().setPosition(544, 282).setDepth(284).setName('seat-paper');
-    g.fillStyle(0xf6ecd2, 1).fillRect(-17, -42, 34, 42).lineStyle(2, 0xb8a47c, 1).strokeRect(-17, -42, 34, 42);
-    for (let i = 0; i < 4; i++) g.lineStyle(2, i < 3 ? 0x9a8c74 : 0x4a3a28, 1).lineBetween(-11, -34 + i * 9, 10, -34 + i * 9);
-    return g;
-  },
+  bottle: scene => scene.add.image(670, 464, WARD_SEAT_ART.bottle.key)
+    .setOrigin(0.5, 1).setDisplaySize(34, 50).setDepth(505).setName('seat-bottle'),
+  paper: scene => scene.add.image(544, 284, WARD_SEAT_ART.paper.key)
+    .setOrigin(0.5, 1).setDisplaySize(42, 52).setDepth(284).setName('seat-paper'),
 };
 
 const BEDSIDE_TABLE = 'white-spring-bedside-table';
@@ -99,7 +110,10 @@ const TABLE_AT = { x: 676, y: 498, width: 62 } as const;
 export const LINEA_WARD_STAGE: StageDefinition = {
   id: 'linea-ward',
   active: quests => wardStep(quests) !== undefined,
-  preload: scene => preloadNpcs(scene, [...CHAPTER_FIVE_CAST.filter(n => n.id === 'mirel' || n.id === 'lily-abbess'), ...CHAPTER_TEN_CAST.filter(n => n.id === 'linea')]),
+  preload(scene) {
+    preloadNpcs(scene, [...CHAPTER_FIVE_CAST.filter(n => n.id === 'mirel' || n.id === 'lily-abbess'), ...CHAPTER_TEN_CAST.filter(n => n.id === 'linea')]);
+    for (const { key, url } of Object.values(WARD_SEAT_ART)) loadStageImage(scene, key, url);
+  },
   create(ctx) {
     const puzzle = new MatchPuzzle<SeatPlace, SeatItem>(SEAT_ITEMS, SEAT_PLACES.map(p => p.id));
     if ((wardStep(ctx.quests) ?? 0) > 6) puzzle.settle();
