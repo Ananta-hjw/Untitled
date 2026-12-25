@@ -1,5 +1,5 @@
 // 10장 메인 1 「협곡의 잿불」의 순례 협곡: 번지는 불과 마른 풀밭(불길 끊기 퍼즐), 연기, 탄 순례 수레, 발 묶인 순례자, 서브의 짐.
-// 퍼즐 규칙은 story/fireBreak.ts, 보스는 scenes/game/encounters/Kargas.ts. 풀밭과 짐은 임시로 코드로 그리고, 불꽃은 combat/flameArt.ts의 그림을 쓴다.
+// 퍼즐 규칙은 story/fireBreak.ts, 보스는 scenes/game/encounters/Kargas.ts. 퍼즐은 전용 풀밭 원화에 공용 불꽃을 얹고, 짐은 임시로 코드로 그린다.
 import type Phaser from 'phaser';
 import { FlamePool, preloadFlames } from '../../combat/flameArt';
 import { preloadNpcs } from '../../entities/Npc';
@@ -8,7 +8,7 @@ import {
   BURNT_CART, CHAPTER_TEN_FOLK, FIRE_BREAK_ID, FIRE_FIELD_AT, FIRE_LINE_X, gorgePilgrims,
 } from '../../story/chapterTen';
 import { brushBurning, embersDone, embersStep, kargasActive, kargasFallen, luggageStep } from '../../story/chapterTenSteps';
-import { FIELD_ROWS, FireBreak, HOLDING_CUTS } from '../../story/fireBreak';
+import { FIELD_COLS, FireBreak, HOLDING_CUTS, type FieldCell } from '../../story/fireBreak';
 import { hero, scene as narrate } from '../../story/chapterSixParts';
 import { LUGGAGE, bagLies } from '../../story/lostLuggage';
 import { PuzzleHint } from '../../story/puzzleHint';
@@ -19,7 +19,8 @@ import type { Obstacle } from '../obstacles';
 import { drawBag } from './luggageArt';
 import type { MapStage, StageChoice, StageDefinition } from './MapStage';
 import { syncPeople } from './syncPeople';
-import { WAGON, placeWagon, preloadWagon, wagonFootprint } from './whiteCartArt';
+import { wagonFootprint } from './whiteCartArt';
+import { embersArtKey, GorgeRescueSmoke, placeBurntCart, preloadEmbersArt } from './gorgeEmbersArt';
 
 const CUT_SPOT_ID = 'gorge-dry-grass';
 const CUT_LABEL = { button: '베기', marker: '▼ 마른 풀' };
@@ -29,8 +30,6 @@ const BACK_OFF: Point = { x: 2030, y: 740 };
 const FIRE_LINE: readonly Point[] = Array.from({ length: 20 }, (_, i) => ({ x: FIRE_LINE_X + [-24, 26, 2][i % 3]!, y: 300 + i * 50 }));
 /** 불이 번지는 풀밭 밖으로 돌아가지 못하게 막는다 */
 const FIRE_LINE_WALL: Obstacle = { x: FIRE_LINE_X, y: 768, rx: 46, ry: 500, shape: 'rect' };
-/** 연기가 피는 자리 (순례자 둘이 숨은 북쪽 벽 아래) */
-const SMOKE: readonly Point[] = [{ x: 1420, y: 420 }, { x: 1560, y: 500 }, { x: 1700, y: 430 }, { x: 1830, y: 510 }, { x: 1640, y: 600 }];
 const NO_SPOTS: readonly Interactable[] = [];
 const PILGRIMS: ReadonlySet<string> = new Set(CHAPTER_TEN_FOLK.map(n => n.id));
 
@@ -38,23 +37,34 @@ const cellCenter = (col: number, row: number): Point => ({
   x: FIRE_FIELD_AT.left + (col + 0.5) * FIRE_FIELD_AT.width, y: FIRE_FIELD_AT.top + (row + 0.5) * FIRE_FIELD_AT.height,
 });
 
-/** 풀밭: 칸의 모습, 다음에 옮겨붙을 칸의 깜박임, 불꽃. 퍼즐의 진행도 여기서 한다. */
+const FIELD_LOOK: Record<FieldCell, { art: string; width: number; height: number; lift: number }> = {
+  grass: { art: 'grass', width: 106, height: 80, lift: -12 },
+  stone: { art: 'stone', width: 116, height: 75, lift: 0 },
+  fire: { art: 'scorch', width: 108, height: 76, lift: 0 },
+  cut: { art: 'cut', width: 107, height: 72, lift: 0 },
+};
+const FIELD_DEPTH = -66;
+
+/** 상태가 바뀔 때 같은 칸의 그림만 바꾼다. 붉은 예고와 선택 테두리는 풀잎 위에 그린다. */
 class GrassField {
   readonly puzzle = new FireBreak();
-  private readonly ground: Phaser.GameObjects.Graphics;
-  private readonly blades: Phaser.GameObjects.Graphics[] = [];
+  private readonly cells: Phaser.GameObjects.Image[] = [];
   private readonly warn: Phaser.GameObjects.Graphics;
 
   constructor(scene: Phaser.Scene) {
-    this.ground = scene.add.graphics().setDepth(-66).setName('fire-field');
-    this.warn = scene.add.graphics().setDepth(-62);
-    // 풀은 줄마다 따로 그려, 시온이 풀 사이에 선 것처럼 앞뒤가 가려진다.
-    for (let row = 0; row < FIELD_ROWS; row++) this.blades.push(scene.add.graphics().setDepth(cellCenter(0, row).y + FIRE_FIELD_AT.height * 0.4));
+    this.warn = scene.add.graphics().setDepth(FIELD_DEPTH + 4).setName('fire-field-warning');
+    this.puzzle.each((col, row) => {
+      const { x, y } = cellCenter(col, row);
+      this.cells.push(scene.add.image(x, y, embersArtKey('grass')).setName(`fire-field-${col}-${row}`));
+    });
     this.draw();
   }
 
   /** 이미 끊어 낸 풀밭으로 만든다 */
-  settle(): void { for (const { col, row } of HOLDING_CUTS) this.puzzle.cut(col, row); this.draw(); this.ground.setAlpha(0.45); }
+  settle(): void {
+    for (const { col, row } of HOLDING_CUTS) this.puzzle.cut(col, row);
+    this.draw();
+  }
 
   /** 시온이 선 칸 */
   cellAt(at: Point): { col: number; row: number } | undefined {
@@ -63,19 +73,14 @@ class GrassField {
   }
 
   draw(): void {
-    const g = this.ground.clear(), { width: w, height: h } = FIRE_FIELD_AT;
-    for (const row of this.blades) row.clear();
     this.puzzle.each((col, row, cell) => {
+      const image = this.cells[row * FIELD_COLS + col]!;
       const { x, y } = cellCenter(col, row);
-      if (cell === 'stone') { g.fillStyle(0x7d7364, 0.55).fillEllipse(x, y, w * 1.02, h * 1.02).fillStyle(0xa09582, 0.6).fillEllipse(x - 12, y - 8, w * 0.6, h * 0.5); return; }
-      if (cell === 'cut') { g.fillStyle(0x6a5334, 0.5).fillEllipse(x, y, w * 1.08, h * 1.08); this.stubble(g, x, y); return; }
-      if (cell === 'fire') {
-        // 이웃 칸과 겹치는 그을음 얼룩: 타일처럼 각져 보이지 않게
-        g.fillStyle(0x1b1512, 0.3).fillEllipse(x, y, w * 1.4, h * 1.45).fillStyle(0x1b1512, 0.42).fillEllipse(x + (col % 2 ? 8 : -9), y + (row % 2 ? 5 : -4), w * 1.02, h);
-        return;
-      }
-      g.fillStyle(0x9a8442, 0.3).fillEllipse(x, y, w * 1.12, h * 1.12);
-      this.grass(this.blades[row]!, x, y, col * 7 + row * 3);
+      const { art, width, height, lift } = FIELD_LOOK[cell];
+      const alternate = cell === 'grass' && (col + row) % 2 === 1;
+      image.setTexture(embersArtKey(alternate ? 'grass-alt' : art))
+        .setPosition(x, y + lift).setDisplaySize(width, height)
+        .setDepth(cell === 'grass' ? FIELD_DEPTH + 1 : FIELD_DEPTH);
     });
   }
 
@@ -101,39 +106,20 @@ class GrassField {
     });
   }
 
-  private grass(g: Phaser.GameObjects.Graphics, x: number, y: number, seed: number): void {
-    for (let i = 0; i < 9; i++) {
-      const bx = x - 42 + (i * 10.5) + ((seed + i * 5) % 7) - 3, by = y + 30 - ((seed + i * 3) % 5) * 9, lean = ((seed + i) % 5) - 2, tall = 30 + ((seed * 3 + i * 7) % 14);
-      g.fillStyle(i % 3 ? 0xc2a657 : 0xa3873f, 0.95).fillTriangle(bx - 4, by, bx + 4, by, bx + lean * 4, by - tall);
-    }
+  destroy(): void {
+    this.warn.destroy();
+    for (const image of this.cells) image.destroy();
   }
-
-  private stubble(g: Phaser.GameObjects.Graphics, x: number, y: number): void {
-    for (let i = 0; i < 8; i++) {
-      const bx = x - 36 + i * 10, by = y - 14 + (i * 13) % 34;
-      g.lineStyle(3, 0xb49a57, 0.8).lineBetween(bx, by, bx + 2, by - 7);
-    }
-  }
-
-  destroy(): void { for (const part of [this.ground, this.warn, ...this.blades]) part.destroy(); }
 }
 
 const obstacles = (quests: QuestState): Obstacle[] => [wagonFootprint(BURNT_CART), ...(brushBurning(quests) ? [FIRE_LINE_WALL] : [])];
-
-function smokeAt(g: Phaser.GameObjects.Graphics, now: number): void {
-  g.clear();
-  SMOKE.forEach((at, i) => {
-    const drift = Math.sin(now / 2100 + i * 1.9) * 38;
-    g.fillStyle(0x6e645f, 0.17).fillEllipse(at.x + drift, at.y - 40, 330, 128).fillStyle(0xa3978c, 0.13).fillEllipse(at.x - drift, at.y - 76, 230, 92);
-  });
-}
 
 export const GORGE_EMBERS_STAGE: StageDefinition = {
   id: 'gorge-embers',
   active: quests => embersStep(quests) !== undefined,
   preload(scene) {
     preloadFlames(scene);
-    preloadWagon(scene);
+    preloadEmbersArt(scene);
     preloadNpcs(scene, CHAPTER_TEN_FOLK);
   },
   create: ctx => new GorgeEmbers(ctx),
@@ -142,7 +128,8 @@ export const GORGE_EMBERS_STAGE: StageDefinition = {
 class GorgeEmbers implements MapStage {
   private readonly field: GrassField;
   private readonly flames: FlamePool;
-  private readonly smoke: Phaser.GameObjects.Graphics;
+  private readonly smoke: GorgeRescueSmoke;
+  private readonly brush: readonly Phaser.GameObjects.Image[];
   private readonly cart: Phaser.GameObjects.Image;
   private readonly bags: readonly Phaser.GameObjects.Graphics[];
   private readonly nudge = new PuzzleHint();
@@ -155,8 +142,12 @@ class GorgeEmbers implements MapStage {
     const { scene, quests } = ctx;
     this.field = new GrassField(scene);
     this.flames = new FlamePool(scene);
-    this.smoke = scene.add.graphics().setDepth(900).setName('gorge-smoke');
-    this.cart = placeWagon(scene, BURNT_CART, WAGON).setName('burnt-cart').setTint(0x4a3c36).setRotation(-0.09);
+    this.smoke = new GorgeRescueSmoke(scene);
+    this.cart = placeBurntCart(scene, BURNT_CART);
+    this.brush = FIRE_LINE.filter((_, i) => i % 2 === 0).map(({ x, y }, i) =>
+      scene.add.image(x, y, embersArtKey('brush')).setOrigin(0.5, 0.85).setDisplaySize(116, 80)
+        .setName(`gorge-ember-brush-${i + 1}`).setDepth(y - 1).setFlipX(i % 2 !== 0),
+    );
     this.bags = LUGGAGE.map((bag, i) => drawBag(scene, i, bag.at));
     if (!brushBurning(quests)) this.field.settle();
     this.show(quests);
@@ -169,7 +160,7 @@ class GorgeEmbers implements MapStage {
 
   update(now: number, dt: number): void {
     const { ctx, field, flames } = this, quests = ctx.quests;
-    if (this.smoke.visible) smokeAt(this.smoke, now);
+    this.smoke.update(now);
     flames.begin();
     if (brushBurning(quests)) {
       if (!field.puzzle.held) {
@@ -195,6 +186,7 @@ class GorgeEmbers implements MapStage {
     if (result === 'cut') { ctx.callout(`풀을 베었다. 남은 낫질 ${field.puzzle.left}`); return; }
     if (result === 'held') {
       field.unmark();
+      this.show(ctx.quests);
       this.target = undefined;
       ctx.callout('불길이 끊겼다! 풀밭 앞에서 살펴보자');
       return;
@@ -232,12 +224,14 @@ class GorgeEmbers implements MapStage {
   destroy(): void {
     this.field.destroy();
     this.flames.destroy();
-    for (const part of [this.smoke, this.cart, ...this.bags]) part.destroy();
+    this.smoke.destroy();
+    for (const part of [this.cart, ...this.brush, ...this.bags]) part.destroy();
   }
 
   private show(quests: QuestState): void {
     this.ctx.setObstacles(obstacles(quests));
-    this.smoke.setVisible(!kargasFallen(quests));
+    this.smoke.setActive(!kargasFallen(quests));
+    for (const tuft of this.brush) tuft.setVisible(brushBurning(quests) && !this.field.puzzle.held);
     this.bags.forEach((bag, i) => bag.setVisible(bagLies(quests, i)));
     if (!brushBurning(quests)) { this.target = undefined; this.field.unmark(); }
     if (embersDone(quests)) this.cart.setAlpha(0.96);
@@ -269,6 +263,7 @@ class GorgeEmbers implements MapStage {
   private reset(): void {
     this.field.puzzle.reset();
     this.field.draw();
+    this.show(this.ctx.quests);
     this.target = undefined;
     this.ctx.placeHero(BACK_OFF);
   }

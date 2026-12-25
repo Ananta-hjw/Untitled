@@ -11529,6 +11529,13 @@ test('10장 메인 1: 풀을 베어 불길을 끊고, 늑대를 쫓고, 카르�
     const { FIRE_FIELD_AT } = await import('/src/story/chapterTen.ts');
     const { HOLDING_CUTS } = await import('/src/story/fireBreak.ts');
     await open('pilgrim-gorge', 'gorge-embers', { x: 1900, y: 740, step: 1 });
+    const prop = name => s.children.getByName(name);
+    const field = (col, row) => prop('fire-field-' + col + '-' + row).texture.key.replace('gorge-embers-', '');
+    const art = {
+      start: [field(0, 0), field(1, 0), field(1, 2), field(0, 1)],
+      cart: prop('burnt-cart').texture.key,
+      brush: prop('gorge-ember-brush-1').visible && prop('gorge-ember-brush-1').texture.key,
+    };
     const cut = (col, row) => {
       s.player.placeAt(FIRE_FIELD_AT.left + (col + 0.5) * FIRE_FIELD_AT.width, FIRE_FIELD_AT.top + (row + 0.5) * FIRE_FIELD_AT.height);
       step(3); s.stages.use('gorge-dry-grass'); step(2);
@@ -11536,10 +11543,18 @@ test('10장 메인 1: 풀을 베어 불길을 끊고, 늑대를 쫓고, 카르�
     for (let row = 0; row < 5 && !s.dialogue.isOpen; row++) cut(6, row);
     const failed = s.dialogue.isOpen; flush();
     const again = stepOf('gorge-embers');
-    for (const at of HOLDING_CUTS) cut(at.col, at.row);
+    art.reset = field(6, 0);
+    const [first, ...rest] = HOLDING_CUTS;
+    cut(first.col, first.row);
+    art.changed = [field(first.col, first.row), field(1, 1)];
+    for (const at of rest) cut(at.col, at.row);
+    art.brushCleared = !prop('gorge-ember-brush-1').visible;
     talk('story-fire-break'); flush();
     const held = stepOf('gorge-embers');
+    const smoke = prop('gorge-smoke-2');
+    const smokeX = smoke.x;
     talk('story-smoke-bell'); flush(); step(5);
+    art.smoke = smoke.visible && smoke.texture.key === 'gorge-embers-smoke-2' && smoke.x !== smokeX;
     const wolves = s.enemies.filter(e => e.character.alive && s.storyFoes.isStory(e));
     for (const w of wolves) for (let i = 0; i < 40 && w.character.alive; i++) { s.resolveEnemyHit(w, w.character.hurt(1e6), 1, 0, 0); step(1); }
     const chased = stepOf('gorge-embers');
@@ -11571,14 +11586,18 @@ test('10장 메인 1: 풀을 베어 불길을 끊고, 늑대를 쫓고, 카르�
     const defeatPose = bodyArt.frame.name.startsWith('kargas-fallen-');
     for (let i = 0; i < 400; i++) { if (s.dialogue.isOpen) flush(); step(1); }
     const fallen = stepOf('gorge-embers'), free = !s.arenaClosed;
+    art.smokeCleared = !smoke.visible;
     talk('story-horn-shard'); flush();
     const horn = JSON.stringify(s.inventory).includes('kargas-horn');
     talk('npc-lily-priest'); flush();
     await ready('white-spring-town');
-    return { failed, again, held, wolves: wolves.length, chased, met, spawned, portrait, texture, north, techniques, defeatPose, blocked, fallen, free, horn, end: stepOf('gorge-embers'), next: stepOf('white-ward'),
+    return { art, failed, again, held, wolves: wolves.length, chased, met, spawned, portrait, texture, north, techniques, defeatPose, blocked, fallen, free, horn, end: stepOf('gorge-embers'), next: stepOf('white-ward'),
       people: ['mirel', 'linea', 'lily-priest', 'gorge-pilgrim', 'gorge-grandma', 'cart-driver'].filter(id => !s.npcs.some(n => n.def.id === id)) };
   })()`, 110000);
-  assert.deepEqual(result, { failed: true, again: 1, held: 2, wolves: 3, chased: 4, met: 5, spawned: 'kargas',
+  assert.deepEqual(result, {
+    art: { start: ['grass', 'grass-alt', 'stone', 'scorch'], cart: 'gorge-embers-burnt-cart', brush: 'gorge-embers-brush',
+      reset: 'grass', changed: ['cut', 'scorch'], brushCleared: true, smoke: true, smokeCleared: true },
+    failed: true, again: 1, held: 2, wolves: 3, chased: 4, met: 5, spawned: 'kargas',
     portrait: true, texture: 'monster-kargas-walk_cardinal', north: true, techniques: true, defeatPose: true, blocked: true, fallen: 6, free: true, horn: true,
     end: 'done', next: 0, people: [] });
 });
