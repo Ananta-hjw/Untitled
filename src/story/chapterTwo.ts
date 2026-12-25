@@ -9,6 +9,7 @@ import type { Interactable, StorySpotArt } from '../world/interactables.ts';
 import type { Sentry } from '../world/stealth.ts';
 import { PASS_KILN } from '../world/eastPass.ts';
 import { chapterEightDone } from './chapterEight.ts';
+import { fernDeparted, withWhiteCart } from './chapterNine.ts';
 import { chapterSixDialogue, chapterSixStarted } from './chapterSix.ts';
 import { CHAPTER_THREE_INSPECTIONS, JOAN_AT_FERRY, chapterThreeDialogue, chapterThreeNpcs, chapterThreeSpots, joanBackAtFerry, joanLeftParty } from './chapterThree.ts';
 import { BELL_CARRY_PATH, EVAN_AT_JOAN, FORK, ISLAND_LANDING, MORGAN_AT_JOAN, SHRINE_LAMP_SPOT, SIA_ILLUSION, cocoonAt } from '../world/mistIsland.ts';
@@ -34,8 +35,8 @@ export function chapterTwoFinished(state: QuestState): boolean {
   return state['rising-boat']?.status === 'done';
 }
 
-/** 지금 만든 마지막 메인 퀘스트(8장 메인 3 「등불 하나」)를 마친 뒤 이어지는 메인 퀘스트가 없을 때 퀘스트 목록에 남기는 안내 */
-export const CHAPTER_END_NOTE = '◆ 8장 「천 년을 지킨 자」 끝 · 다음 이야기는 준비 중입니다';
+/** 지금 만든 마지막 메인 퀘스트(9장 메인 2 「순례자 아랫길」)를 마친 뒤 이어지는 메인 퀘스트가 없을 때 퀘스트 목록에 남기는 안내 */
+export const CHAPTER_END_NOTE = '◆ 9장 「하얀 수레」 끝 · 다음 이야기는 준비 중입니다';
 
 /** 페른의 수레: 광장의 남문 안쪽, 남문 오른쪽 기둥 위(북동쪽)의 빈 풀밭. 발 위치(아래 가운데)와 화면 너비. */
 export const FERN_CART = { ...mapPoint({ x: 1470, y: 1420 }), width: mapLength(220) };
@@ -224,8 +225,11 @@ export const TOBY_TRAIL = [{ x: 1900, y: 1900 }, { x: 3070, y: 2380 }] as const;
 /** 발자국을 가리는 안개 환영 셋 (퀘스트 9) */
 export const TOBY_TRAIL_PHANTOMS = [{ x: 2260, y: 2020 }, { x: 2520, y: 2140 }, { x: 2740, y: 2260 }];
 
+/** 맵 정의 말고 이야기가 세우는 사람들. 9장에서는 하얀 수레를 따라 자리를 옮긴 사람을 빼고 더한다. */
+export const chapterTwoNpcs = (state: QuestState, map: MapId): NpcDef[] => withWhiteCart(state, map, residentNpcs(state, map));
+
 /** 2장에 더하는 사람들: 로웬 광장의 페른, 물안개 나루 사람들 (밤에는 여관 주인과 핀만 밖에 있다) */
-export function chapterTwoNpcs(state: QuestState, map: MapId): NpcDef[] {
+function residentNpcs(state: QuestState, map: MapId): NpcDef[] {
   // 3장 맵(강가 길, 버들목, 버들밭과 그 실내)의 사람들은 story/chapterThree.ts가 정한다.
   const three = chapterThreeNpcs(state, map);
   if (three) return three;
@@ -292,9 +296,9 @@ export function ferryInnRestOpen(state: QuestState): boolean {
   return state['night-bell']?.status === 'done' && !ferryNight(state) && !ferryDusk(state);
 }
 
-/** 수레가 광장에 있는지 */
+/** 수레가 광장에 있는지 (9장에서 리네아를 태우고 떠난다) */
 export function fernCartVisible(state: QuestState, map: MapId): boolean {
-  return chapterTwoStarted(state) && map === 'village';
+  return chapterTwoStarted(state) && map === 'village' && !fernDeparted(state);
 }
 
 /** 수레 그림 상태: 서브 퀘스트 "행상인의 짐"으로 덮개를 갈면 고친 수레 */

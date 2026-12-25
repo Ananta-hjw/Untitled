@@ -257,6 +257,40 @@
    "shade": false,
    "errors": []
   },
+  "pilgrim-gorge": {
+   "map": "pilgrim-gorge",
+   "npcs": [],
+   "enemies": [
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "rock-shell",
+    "rock-shell",
+    "rock-shell"
+   ],
+   "spots": [
+    "gorge-broken-bridge",
+    "gorge-ladder-bottom-hint",
+    "gorge-ladder-top",
+    "gorge-plateau-path",
+    "gorge-white-spring-road"
+   ],
+   "doors": [],
+   "exits": {
+    "east-bank@0,1960": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "pilgrim-gorge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
   "reed-swamp": {
    "map": "reed-swamp",
    "npcs": [],
@@ -346,14 +380,17 @@
    ],
    "doors": [],
    "exits": {
-    "river-road@1400,400": null
+    "river-road@1400,400": null,
+    "pilgrim-gorge@820,845": "순례 수레가 다니는 낮은 길이다 · 지금은 갈 일이 없어"
    },
    "restart": {
     "map": "village-north",
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "east-bank-wagon"
+   ],
    "companion": null,
    "shade": false,
    "errors": []
@@ -1741,6 +1778,40 @@
    "shade": false,
    "errors": []
   },
+  "pilgrim-gorge": {
+   "map": "pilgrim-gorge",
+   "npcs": [],
+   "enemies": [
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "rock-shell",
+    "rock-shell",
+    "rock-shell"
+   ],
+   "spots": [
+    "gorge-broken-bridge",
+    "gorge-ladder-bottom-hint",
+    "gorge-ladder-top",
+    "gorge-plateau-path",
+    "gorge-white-spring-road"
+   ],
+   "doors": [],
+   "exits": {
+    "east-bank@0,1960": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "pilgrim-gorge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
   "reed-swamp": {
    "map": "reed-swamp",
    "npcs": [],
@@ -1830,14 +1901,17 @@
    ],
    "doors": [],
    "exits": {
-    "river-road@1400,400": null
+    "river-road@1400,400": null,
+    "pilgrim-gorge@820,845": "순례 수레가 다니는 낮은 길이다 · 지금은 갈 일이 없어"
    },
    "restart": {
     "map": "village-north",
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "east-bank-wagon"
+   ],
    "companion": null,
    "shade": false,
    "errors": []
@@ -3229,6 +3303,40 @@
    "shade": false,
    "errors": []
   },
+  "pilgrim-gorge": {
+   "map": "pilgrim-gorge",
+   "npcs": [],
+   "enemies": [
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "rock-shell",
+    "rock-shell",
+    "rock-shell"
+   ],
+   "spots": [
+    "gorge-broken-bridge",
+    "gorge-ladder-bottom-hint",
+    "gorge-ladder-top",
+    "gorge-plateau-path",
+    "gorge-white-spring-road"
+   ],
+   "doors": [],
+   "exits": {
+    "east-bank@0,1960": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "pilgrim-gorge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
   "reed-swamp": {
    "map": "reed-swamp",
    "npcs": [],
@@ -3318,14 +3426,17 @@
    ],
    "doors": [],
    "exits": {
-    "river-road@1400,400": null
+    "river-road@1400,400": null,
+    "pilgrim-gorge@820,845": "순례 수레가 다니는 낮은 길이다 · 지금은 갈 일이 없어"
    },
    "restart": {
     "map": "village-north",
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "east-bank-wagon"
+   ],
    "companion": null,
    "shade": false,
    "errors": []
@@ -4546,9 +4657,7 @@
     "door-linea",
     "rowen-first-well"
    ],
-   "doors": [
-    "door-linea[sub-new]"
-   ],
+   "doors": [],
    "exits": {
     "village@1430,1950": null,
     "north-ruins-outer@3020,0": "북쪽 문에 빗장이 걸려 있어"
@@ -4745,6 +4854,40 @@
    "shade": false,
    "errors": []
   },
+  "pilgrim-gorge": {
+   "map": "pilgrim-gorge",
+   "npcs": [],
+   "enemies": [
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "rock-shell",
+    "rock-shell",
+    "rock-shell"
+   ],
+   "spots": [
+    "gorge-broken-bridge",
+    "gorge-ladder-bottom-hint",
+    "gorge-ladder-top",
+    "gorge-plateau-path",
+    "gorge-white-spring-road"
+   ],
+   "doors": [],
+   "exits": {
+    "east-bank@0,1960": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "pilgrim-gorge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
   "reed-swamp": {
    "map": "reed-swamp",
    "npcs": [],
@@ -4834,14 +4977,17 @@
    ],
    "doors": [],
    "exits": {
-    "river-road@1400,400": null
+    "river-road@1400,400": null,
+    "pilgrim-gorge@820,845": "순례 수레가 다니는 낮은 길이다 · 지금은 갈 일이 없어"
    },
    "restart": {
     "map": "village-north",
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "east-bank-wagon"
+   ],
    "companion": null,
    "shade": false,
    "errors": []
@@ -5869,7 +6015,7 @@
    "map": "in-linea",
    "npcs": [
     "eila",
-    "linea[sub-new]",
+    "linea",
     "serena"
    ],
    "enemies": [],
@@ -7511,14 +7657,17 @@
    ],
    "doors": [],
    "exits": {
-    "river-road@1400,400": null
+    "river-road@1400,400": null,
+    "pilgrim-gorge@820,845": "순례 수레가 다니는 낮은 길이다 · 지금은 갈 일이 없어"
    },
    "restart": {
     "map": "village-north",
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "east-bank-wagon"
+   ],
    "companion": null,
    "shade": false,
    "errors": []
@@ -12286,7 +12435,9 @@
     "door-linea",
     "rowen-first-well"
    ],
-   "doors": [],
+   "doors": [
+    "door-linea[target]"
+   ],
    "exits": {
     "village@1430,1950": null,
     "north-ruins-outer@3020,0": null
@@ -12305,6 +12456,828 @@
    "map": "village",
    "npcs": [
     "fern[sub-new]",
+    "guard-east-north",
+    "guard-east-south",
+    "guard-plaza-east",
+    "guard-plaza-west",
+    "guard-south-east",
+    "guard-south-west",
+    "guard-west-north",
+    "guard-west-south",
+    "rick",
+    "ruan[sub-new]",
+    "teon"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-hall",
+    "door-inn",
+    "door-smithy",
+    "door-store",
+    "village-sign"
+   ],
+   "doors": [
+    "door-smithy[sub-new]"
+   ],
+   "exits": {
+    "village-north@1430,0": null,
+    "south-field@1474,2080": null,
+    "west-forest@0,1222": null,
+    "east-stream@3286,1248": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "하얀 수레 떠나는 아침": {
+  "in-linea": {
+   "map": "in-linea",
+   "npcs": [
+    "eila",
+    "linea[progress]",
+    "serena[target]"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-linea"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-home": {
+   "map": "in-home",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-home",
+    "rest-home"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "village": {
+   "map": "village",
+   "npcs": [
+    "fern[sub-new]",
+    "guard-east-north",
+    "guard-east-south",
+    "guard-plaza-east",
+    "guard-plaza-west",
+    "guard-south-east",
+    "guard-south-west",
+    "guard-west-north",
+    "guard-west-south",
+    "rick",
+    "ruan[sub-new]",
+    "teon"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-hall",
+    "door-inn",
+    "door-smithy",
+    "door-store",
+    "village-sign"
+   ],
+   "doors": [
+    "door-smithy[sub-new]"
+   ],
+   "exits": {
+    "village-north@1430,0": null,
+    "south-field@1474,2080": null,
+    "west-forest@0,1222": null,
+    "east-stream@3286,1248": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "white-spring-town": {
+   "map": "white-spring-town",
+   "npcs": [
+    "hospice-gatekeeper",
+    "lily-priest",
+    "tessa[sub-new]",
+    "white-spring-outfitter"
+   ],
+   "enemies": [],
+   "spots": [
+    "closed-town-house-a",
+    "closed-town-house-b",
+    "door-white-spring-inn",
+    "door-white-spring-town-hall"
+   ],
+   "doors": [],
+   "exits": {
+    "lily-pilgrim-road@40,1150": null,
+    "white-spring-hospice@1580,80": null,
+    "lily-herb-garden@3330,1150": "동문 밖은 수도회의 약초밭이다. 함부로 들어가지 말자"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "white-spring-town"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "하얀 수레 고개의 찻물": {
+  "east-pass": {
+   "map": "east-pass",
+   "npcs": [
+    "dor[sub-new]",
+    "fern[sub-new]",
+    "linea[progress]"
+   ],
+   "enemies": [
+    "fog-crow",
+    "fog-crow",
+    "fog-crow",
+    "fog-crow",
+    "frost-beetle",
+    "frost-beetle",
+    "frost-beetle"
+   ],
+   "spots": [
+    "east-pass-cracked-wall",
+    "east-pass-sign",
+    "pass-ladder-bottom-hint",
+    "pass-ladder-top",
+    "story-dor-tea"
+   ],
+   "doors": [],
+   "exits": {
+    "east-stream@0,2010": null,
+    "ferry-village@4620,1840": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "passScenery",
+    "pass-evening"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  },
+  "village": {
+   "map": "village",
+   "npcs": [
+    "guard-east-north",
+    "guard-east-south",
+    "guard-plaza-east",
+    "guard-plaza-west",
+    "guard-south-east",
+    "guard-south-west",
+    "guard-west-north",
+    "guard-west-south",
+    "rick",
+    "ruan[sub-new]",
+    "teon"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-hall",
+    "door-inn",
+    "door-smithy",
+    "door-store",
+    "village-sign"
+   ],
+   "doors": [
+    "door-smithy[sub-new]"
+   ],
+   "exits": {
+    "village-north@1430,0": null,
+    "south-field@1474,2080": null,
+    "west-forest@0,1222": null,
+    "east-stream@3286,1248": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-linea": {
+   "map": "in-linea",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-linea"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "하얀 수레 배삯": {
+  "ferry-village": {
+   "map": "ferry-village",
+   "npcs": [
+    "evan[progress]",
+    "fern[sub-new]",
+    "ferry-fisher[sub-new]",
+    "fishing-elder[sub-new]",
+    "joan[target]",
+    "linea[progress]",
+    "morgan[progress]"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-ferry-evan-cottage",
+    "door-ferry-fisherman-house",
+    "door-ferry-herbalist-shop",
+    "door-ferry-inn",
+    "door-ferry-marta-smithy",
+    "door-ferry-morgan-warehouse",
+    "door-ferry-village-house-a",
+    "door-ferry-village-house-b",
+    "door-ferry-watermill",
+    "ferry-east-bank-boat",
+    "ferry-gate-latch",
+    "ferry-island-boat"
+   ],
+   "doors": [
+    "door-ferry-inn[sub-new]",
+    "door-ferry-marta-smithy[sub-new]",
+    "door-ferry-village-house-a[sub-new]"
+   ],
+   "exits": {
+    "east-pass@75,1528": null,
+    "reed-swamp@560,2990": null,
+    "abandoned-foundry@2860,0": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "fern-cart-at-ferry",
+    "dead-ends"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "reed-swamp": {
+   "map": "reed-swamp",
+   "npcs": [],
+   "enemies": [
+    "reed-stalker",
+    "reed-stalker",
+    "reed-stalker",
+    "reed-stalker",
+    "reed-stalker",
+    "reed-stalker",
+    "swamp-lurker"
+   ],
+   "spots": [
+    "swamp-deck-winch",
+    "swamp-gate-latch"
+   ],
+   "doors": [],
+   "exits": {
+    "ferry-village@0,805": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "log-jam"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "east-bank": {
+   "map": "east-bank",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "east-bank-ferry-boat",
+    "east-bank-trail"
+   ],
+   "doors": [],
+   "exits": {
+    "river-road@1400,400": null,
+    "pilgrim-gorge@820,845": "순례 수레가 다니는 낮은 길이다 · 지금은 갈 일이 없어"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "east-bank-wagon"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "하얀 수레 동쪽 강변": {
+  "east-bank": {
+   "map": "east-bank",
+   "npcs": [
+    "lily-priest",
+    "linea[target]"
+   ],
+   "enemies": [],
+   "spots": [
+    "east-bank-ferry-boat",
+    "east-bank-trail"
+   ],
+   "doors": [],
+   "exits": {
+    "river-road@1400,400": null,
+    "pilgrim-gorge@820,845": "하얀 수레와 함께 떠나야 해"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "east-bank-wagon"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "ferry-village": {
+   "map": "ferry-village",
+   "npcs": [
+    "evan[progress]",
+    "fern[sub-new]",
+    "ferry-fisher[sub-new]",
+    "fishing-elder[sub-new]",
+    "joan[progress]",
+    "morgan[progress]"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-ferry-evan-cottage",
+    "door-ferry-fisherman-house",
+    "door-ferry-herbalist-shop",
+    "door-ferry-inn",
+    "door-ferry-marta-smithy",
+    "door-ferry-morgan-warehouse",
+    "door-ferry-village-house-a",
+    "door-ferry-village-house-b",
+    "door-ferry-watermill",
+    "ferry-east-bank-boat",
+    "ferry-gate-latch",
+    "ferry-island-boat"
+   ],
+   "doors": [
+    "door-ferry-inn[sub-new]",
+    "door-ferry-marta-smithy[sub-new]",
+    "door-ferry-village-house-a[sub-new]"
+   ],
+   "exits": {
+    "east-pass@75,1528": null,
+    "reed-swamp@560,2990": null,
+    "abandoned-foundry@2860,0": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "fern-cart-at-ferry",
+    "dead-ends"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "reed-swamp": {
+   "map": "reed-swamp",
+   "npcs": [],
+   "enemies": [
+    "reed-stalker",
+    "reed-stalker",
+    "reed-stalker",
+    "swamp-lurker"
+   ],
+   "spots": [
+    "story-log-jam",
+    "swamp-deck-winch",
+    "swamp-gate-latch"
+   ],
+   "doors": [],
+   "exits": {
+    "ferry-village@0,805": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "log-jam"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "순례자 아랫길 어귀": {
+  "pilgrim-gorge": {
+   "map": "pilgrim-gorge",
+   "npcs": [
+    "lily-priest[progress]"
+   ],
+   "enemies": [
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "rock-shell",
+    "rock-shell",
+    "rock-shell"
+   ],
+   "spots": [
+    "gorge-broken-bridge",
+    "gorge-ladder-bottom-hint",
+    "gorge-ladder-top",
+    "gorge-plateau-path",
+    "gorge-white-spring-road",
+    "story-scorched-rock"
+   ],
+   "doors": [],
+   "exits": {
+    "east-bank@0,1960": null
+   },
+   "restart": {
+    "map": "pilgrim-gorge",
+    "x": 250,
+    "y": 2115
+   },
+   "stages": [
+    "pilgrim-gorge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "east-bank": {
+   "map": "east-bank",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "east-bank-ferry-boat",
+    "east-bank-trail"
+   ],
+   "doors": [],
+   "exits": {
+    "river-road@1400,400": null,
+    "pilgrim-gorge@820,845": null
+   },
+   "restart": {
+    "map": "pilgrim-gorge",
+    "x": 250,
+    "y": 2115
+   },
+   "stages": [
+    "east-bank-wagon"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "순례자 아랫길 승강대": {
+  "pilgrim-gorge": {
+   "map": "pilgrim-gorge",
+   "npcs": [
+    "lily-priest[progress]"
+   ],
+   "enemies": [
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "rock-shell",
+    "rock-shell",
+    "rock-shell"
+   ],
+   "spots": [
+    "gorge-broken-bridge",
+    "gorge-ladder-bottom-hint",
+    "gorge-ladder-top",
+    "gorge-plateau-path",
+    "gorge-white-spring-road",
+    "story-cart-hoist"
+   ],
+   "doors": [],
+   "exits": {
+    "east-bank@0,1960": null
+   },
+   "restart": {
+    "map": "pilgrim-gorge",
+    "x": 250,
+    "y": 2115
+   },
+   "stages": [
+    "pilgrim-gorge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "순례자 아랫길 모닥불": {
+  "pilgrim-gorge": {
+   "map": "pilgrim-gorge",
+   "npcs": [
+    "lily-priest[progress]",
+    "linea[target]"
+   ],
+   "enemies": [
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "rock-shell",
+    "rock-shell",
+    "rock-shell"
+   ],
+   "spots": [
+    "gorge-broken-bridge",
+    "gorge-ladder-bottom-hint",
+    "gorge-ladder-top",
+    "gorge-plateau-path",
+    "gorge-white-spring-road"
+   ],
+   "doors": [],
+   "exits": {
+    "east-bank@0,1960": null
+   },
+   "restart": {
+    "map": "pilgrim-gorge",
+    "x": 2470,
+    "y": 840
+   },
+   "stages": [
+    "pilgrim-gorge"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  }
+ },
+ "순례자 아랫길 새벽": {
+  "pilgrim-gorge": {
+   "map": "pilgrim-gorge",
+   "npcs": [
+    "lily-priest[progress]"
+   ],
+   "enemies": [
+    "ember-wolf",
+    "ember-wolf",
+    "ember-wolf",
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "rock-shell",
+    "rock-shell",
+    "rock-shell"
+   ],
+   "spots": [
+    "gorge-broken-bridge",
+    "gorge-ladder-bottom-hint",
+    "gorge-ladder-top",
+    "gorge-plateau-path",
+    "gorge-white-spring-road",
+    "rest-gorge"
+   ],
+   "doors": [],
+   "exits": {
+    "east-bank@0,1960": null
+   },
+   "restart": {
+    "map": "pilgrim-gorge",
+    "x": 2470,
+    "y": 840
+   },
+   "stages": [
+    "pilgrim-gorge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "순례자 아랫길 멈춘 수레": {
+  "pilgrim-gorge": {
+   "map": "pilgrim-gorge",
+   "npcs": [
+    "lily-priest[progress]"
+   ],
+   "enemies": [
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "rock-shell",
+    "rock-shell",
+    "rock-shell"
+   ],
+   "spots": [
+    "gorge-broken-bridge",
+    "gorge-ladder-bottom-hint",
+    "gorge-ladder-top",
+    "gorge-plateau-path",
+    "gorge-white-spring-road",
+    "rest-gorge",
+    "story-linea-fit"
+   ],
+   "doors": [],
+   "exits": {
+    "east-bank@0,1960": null
+   },
+   "restart": {
+    "map": "pilgrim-gorge",
+    "x": 2470,
+    "y": 840
+   },
+   "stages": [
+    "pilgrim-gorge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "순례자 아랫길 끝": {
+  "pilgrim-gorge": {
+   "map": "pilgrim-gorge",
+   "npcs": [
+    "lily-priest"
+   ],
+   "enemies": [
+    "ember-wolf",
+    "ember-wolf",
+    "ember-wolf",
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "rock-shell",
+    "rock-shell",
+    "rock-shell"
+   ],
+   "spots": [
+    "gorge-broken-bridge",
+    "gorge-ladder-bottom-hint",
+    "gorge-ladder-top",
+    "gorge-plateau-path",
+    "gorge-white-spring-road",
+    "rest-gorge"
+   ],
+   "doors": [],
+   "exits": {
+    "east-bank@0,1960": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "pilgrim-gorge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "east-bank": {
+   "map": "east-bank",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "east-bank-ferry-boat",
+    "east-bank-trail"
+   ],
+   "doors": [],
+   "exits": {
+    "river-road@1400,400": null,
+    "pilgrim-gorge@820,845": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "east-bank-wagon"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "ferry-village": {
+   "map": "ferry-village",
+   "npcs": [
+    "evan[progress]",
+    "fern[sub-new]",
+    "ferry-fisher[sub-new]",
+    "fishing-elder[sub-new]",
+    "joan[progress]",
+    "morgan[sub-new]"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-ferry-evan-cottage",
+    "door-ferry-fisherman-house",
+    "door-ferry-herbalist-shop",
+    "door-ferry-inn",
+    "door-ferry-marta-smithy",
+    "door-ferry-morgan-warehouse",
+    "door-ferry-village-house-a",
+    "door-ferry-village-house-b",
+    "door-ferry-watermill",
+    "ferry-east-bank-boat",
+    "ferry-gate-latch",
+    "ferry-island-boat"
+   ],
+   "doors": [
+    "door-ferry-inn[sub-new]",
+    "door-ferry-marta-smithy[sub-new]",
+    "door-ferry-village-house-a[sub-new]"
+   ],
+   "exits": {
+    "east-pass@75,1528": null,
+    "reed-swamp@560,2990": null,
+    "abandoned-foundry@2860,0": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "fern-cart-at-ferry",
+    "dead-ends"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "village": {
+   "map": "village",
+   "npcs": [
     "guard-east-north",
     "guard-east-south",
     "guard-plaza-east",

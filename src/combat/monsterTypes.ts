@@ -7,10 +7,12 @@ export type EnemyKey = Exclude<MonsterKind, 'slime'> | 'slime-green' | 'slime-bl
 export const BORROWED_ART: Partial<Record<MonsterKind, MonsterKind>> = {
   // 봉오리 전용 텍스처(lotus-rebloom)를 읽지 못했을 때만 물방울 버섯 그림을 폴백으로 쓴다.
   'lotus-bud': 'waterdrop-mushroom',
+  'ember-wolf': 'frost-wolf',
 };
 /** 빌린 그림에 입히는 색 (전용 원화가 생기면 BORROWED_ART와 함께 뺀다) */
 export const BORROWED_TINT: Partial<Record<MonsterKind, number>> = {
   'lotus-bud': 0xffc8de,
+  'ember-wolf': 0xff8f5c,
 };
 /** 이 종류가 실제로 그리는 그림의 종류 */
 export const ownArt = (kind: MonsterKind): MonsterKind => BORROWED_ART[kind] ?? kind;
@@ -84,6 +86,9 @@ export const MONSTERS = {
   // 4장 서릿재 고갯길 (docs/story-chapter4.md "4장의 일반 몬스터"): 무리로 다니며 두세 번 이어 문다(연타).
   'frost-wolf': { name: '서리 늑대', hp: 118, damage: 12, xp: 30, height: 118, speed: 175,
     windupMs: 400, strikeMs: 90, returnMs: 210, recoverMs: 1000, color: 0xb8cfe0 },
+  // 9장 순례 협곡 (docs/story-part2.md 제9장): 북동쪽 고원에서 쫓겨 내려온 불기운의 하급 권속. 서리 늑대처럼 무리로 이어 문다.
+  'ember-wolf': { name: '불티 늑대', hp: 104, damage: 13, xp: 32, height: 118, speed: 185,
+    windupMs: 380, strikeMs: 90, returnMs: 200, recoverMs: 1050, color: 0xf0824a },
   // 4장 메인 2 전령 초소 (docs/story-chapter4.md "4장의 일반 몬스터"). 하급이라 따로 싸움 특징을 두지 않는다.
   // 바위 등딱지: 서리 딱정벌레처럼 등딱지로 정면을 막는다(shellBlocks). 더 느리고 단단하다(전용 원화).
   'rock-shell': { name: '바위 등딱지', hp: 186, damage: 15, defense: 1.15, xp: 34, height: 112, speed: 58,

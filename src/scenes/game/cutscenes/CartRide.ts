@@ -29,6 +29,7 @@ export class CartRide {
     if (!linea || !cart || this.stage) return;
     host.clearAttackInput();
     host.stopJoystick();
+    host.clearCallouts();
     this.hidden = hideScreenUi(host.scene, host.shade);
     linea.setQuestMarker(undefined);
     this.bystanders = host.npcs.filter(n => n !== linea && n.visible);

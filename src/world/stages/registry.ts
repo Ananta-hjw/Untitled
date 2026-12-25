@@ -8,7 +8,10 @@ import { FORK_LILY_GATE, HERB_GARDEN_STAGE, LILY_ROAD_STAGE, SPRING_SOURCE_STAGE
 import { HOSPICE_WARD, HOSPICE_HERB_ROOM, HOSPICE_PRAYER_ROOM } from '../hospiceRooms';
 import { HOSPICE_WARD_STAGE, HOSPICE_HERB_ROOM_STAGE, HOSPICE_PRAYER_ROOM_STAGE } from './hospiceRooms';
 import { DEAD_END_STAGE } from './deadEnds';
-import { EAST_BANK_HINT } from './eastBank';
+import { EAST_BANK_HINT, EAST_BANK_WAGON } from './eastBank';
+import { LOG_JAM_STAGE } from './logJam';
+import { PILGRIM_GORGE_STAGE } from './pilgrimGorge';
+import { FERN_CART_AT_FERRY_STAGE, PASS_EVENING_STAGE } from './whiteCartTrip';
 import { EAST_PASS_SCENERY } from './eastPass';
 import { EAST_PASS_GATE } from './eastStream';
 import { FROST_RIDGE_STAGE, REFUGEE_CAMP_STAGE } from './frostRidge';
@@ -55,8 +58,10 @@ export const MAP_STAGES: StageRegistry = {
   'north-ruins-outer': [NORTH_RUINS_STAGE],
   // 8장 「천 년을 지킨 자」
   'north-ruins-sanctum': [NORTH_SANCTUM_STAGE],
-  'east-pass': [EAST_PASS_SCENERY],
-  'east-bank': [EAST_BANK_HINT],
+  'east-pass': [EAST_PASS_SCENERY, PASS_EVENING_STAGE],
+  'east-bank': [EAST_BANK_WAGON, EAST_BANK_HINT],
+  // 9장 메인 2 「순례자 아랫길」
+  'pilgrim-gorge': [PILGRIM_GORGE_STAGE],
   'river-road': [RIVER_ROAD_PILGRIMS],
   'pilgrim-road': [PILGRIM_PATH],
   'willow-village': [ARIN_POT_STAGE, ARIN_SCAR_STAGE, PILGRIM_ROAD_GATE, WILLOW_DOCK_STORY],
@@ -87,10 +92,10 @@ export const MAP_STAGES: StageRegistry = {
   [HOSPICE_PRAYER_ROOM]: [HOSPICE_PRAYER_ROOM_STAGE],
   'spring-source': [SPRING_SOURCE_STAGE],
   'lily-herb-garden': [HERB_GARDEN_STAGE],
-  'reed-swamp': [SWAMP_ESCAPE_STAGE, FERRY_PEOPLE_ART],
+  'reed-swamp': [SWAMP_ESCAPE_STAGE, LOG_JAM_STAGE, FERRY_PEOPLE_ART],
   'mist-island': [ISLAND_STAGE, FERRY_PEOPLE_ART],
   'in-ferry-morgan-warehouse': [WAREHOUSE_WORKER_ART, WAREHOUSE_STEALTH, FERRY_PEOPLE_ART],
-  'ferry-village': [FERRY_ART, FERRY_SCENERY, FERRY_NIGHT, FERRY_GATES, FERRY_BOATS, FERRY_INN_ROOF, BELL_RINGER_STAGE, FERRY_WITNESSES, FERRY_PEOPLE_ART, DEAD_END_STAGE],
+  'ferry-village': [FERRY_ART, FERRY_SCENERY, FERRY_NIGHT, FERRY_GATES, FERRY_BOATS, FERRY_INN_ROOF, BELL_RINGER_STAGE, FERRY_WITNESSES, FERRY_PEOPLE_ART, FERN_CART_AT_FERRY_STAGE, DEAD_END_STAGE],
   'in-ferry-fisherman-house': [FERRY_WITNESSES, FERRY_PEOPLE_ART],
   'in-ferry-herbalist-shop': [FERRY_WITNESSES, FERRY_PEOPLE_ART],
 };

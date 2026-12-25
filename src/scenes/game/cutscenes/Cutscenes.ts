@@ -28,6 +28,7 @@ import { OpeningDirector } from '../../OpeningDirector';
 import type { MorningCaption } from './Transitions';
 import { CartRide, type CartRideTools } from './CartRide';
 import { ForgeBellows, type ForgeBellowsTools } from './ForgeBellows';
+import { RiverCrossing, type RiverCrossingTools } from './RiverCrossing';
 import { FestivalGames, type FestivalGameTools } from './FestivalGames';
 import { hideScreenUi, restoreScreenUi, type Hideable } from './screenUi';
 
@@ -58,6 +59,8 @@ export interface CutsceneHost {
   readonly cameraOffsetY: number;
 
   clearAttackInput(): void;
+  /** 떠 있거나 기다리는 알림을 거둔다 */
+  clearCallouts(): void;
   stopJoystick(): void;
   say(lines: readonly DialogueLine[], done: () => void, onLine?: (index: number) => void): void;
   closeDialogue(): void;
@@ -83,6 +86,7 @@ export interface CutsceneHost {
   /** 6장 손수레 밀기가 더 빌리는 일 */
   readonly cartTools: CartRideTools;
   readonly forgeTools: ForgeBellowsTools;
+  readonly crossingTools: RiverCrossingTools;
 }
 
 /** 짧은 연출에서 시온이 걷는 빠르기 (쓰지는 않지만 대본 실행기가 받는다) */
@@ -112,16 +116,19 @@ export class Cutscenes {
   readonly cartRide: CartRide;
   /** 8장 「두 번째 벼림」의 풀무 밟기 */
   readonly forgeBellows: ForgeBellows;
+  /** 9장 「강과 고개를 넘어」의 강 건너기 */
+  readonly riverCrossing: RiverCrossing;
 
   constructor(host: CutsceneHost) {
     this.host = host;
     this.festivalGames = new FestivalGames(host, host.gameTools);
     this.cartRide = new CartRide(host, host.cartTools);
     this.forgeBellows = new ForgeBellows(host, host.forgeTools);
+    this.riverCrossing = new RiverCrossing(host, host.crossingTools);
   }
 
   /** 지금 게임을 멈추고 하는 놀이 (연 날리기, 축제 놀이, 손수레 밀기) */
-  get miniGame(): MiniGame | undefined { return this.kiteStage ?? this.festivalGames.stage ?? this.cartRide.stage ?? this.forgeBellows.stage; }
+  get miniGame(): MiniGame | undefined { return this.kiteStage ?? this.festivalGames.stage ?? this.cartRide.stage ?? this.forgeBellows.stage ?? this.riverCrossing.stage; }
 
   /** 게임 시계로 대본과 연출 그림을 한 걸음 돌린다. */
   update(time: number): void {

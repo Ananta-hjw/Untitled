@@ -1,6 +1,7 @@
 import type { GameMap } from './maps.ts';
 import type { Interactable } from './interactables.ts';
 import { FERRY_ENTRY } from './ferryVillage.ts';
+import type { RopeLadder } from './ropeLadder.ts';
 import type { VillageProp } from './villageLayout.ts';
 
 export const PASS_SHELTER = { x: 1800, y: 1420, width: 520 };
@@ -71,15 +72,8 @@ export const EAST_PASS: GameMap = {
   ],
 };
 
-export function eastPassLadderMap(map: GameMap, opened: boolean): GameMap {
-  if (map.id !== 'east-pass') return map;
-  const ladder: VillageProp = { id: PASS_LADDER_PROP, frame: 'rope-ladder',
-    texture: `east-pass-rope-ladder-${opened ? 'open' : 'closed'}`,
-    x: PASS_LADDER_TOP.x, y: 1464, width: 96 };
-  return {
-    ...map,
-    props: [...map.props, ladder],
-    interactables: [...map.interactables, PASS_LADDER_TOP, opened ? PASS_LADDER_BOTTOM : PASS_LADDER_BOTTOM_HINT],
-    localShortcut: opened ? { from: PASS_LADDER_TOP, to: PASS_LADDER_BOTTOM } : undefined,
-  };
-}
+export const PASS_LADDER: RopeLadder = {
+  mapId: 'east-pass', key: PASS_LADDER_KEY, propId: PASS_LADDER_PROP,
+  top: PASS_LADDER_TOP, bottom: PASS_LADDER_BOTTOM, bottomHint: PASS_LADDER_BOTTOM_HINT, footY: 1464,
+  marker: '쉼터 사다리', openedText: '사다리를 내렸다 · 고갯길 지름길 개통',
+};

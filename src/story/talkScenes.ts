@@ -20,6 +20,8 @@ import { HILL_ARRIVAL, HOME_MORNING_AT, LANTERN_BOX_QUEST, RETURN_SQUARE_QUEST, 
 import { HERO_AT_DUSK, HERO_BY_CART, LINEA_OUTING_QUEST, lineaOutingStep } from './lineaOuting.ts';
 import { LIT_NIGHT_QUEST, MORNING_AFTER, NIGHT_START, litNightStep } from './litNight.ts';
 import { ONE_LANTERN_QUEST, oneLanternStep } from './chapterEight.ts';
+import { EAST_BANK_LANDING, FERRY_ARRIVAL, LOWER_ROAD_QUEST, OVER_PASS_QUEST, PASS_ARRIVAL, SQUARE_ARRIVAL, lowerRoadStep, overPassStep } from './chapterNine.ts';
+import { GORGE_ENTRY, GORGE_REST, PILGRIM_GORGE } from '../world/pilgrimGorge.ts';
 import { INNER_SOUND_QUEST, THREE_TABLETS_QUEST } from './chapterSeven.ts';
 import { NORTH_RUINS } from '../world/northRuins.ts';
 import { BLIZZARD_LOST_AT, BLIZZARD_MORNING_AT, FORK_MORNING_AT, FROST_CART_QUEST, PASS_NIGHT_AT, fordRoped, frostCartStep } from './frostCart.ts';
@@ -131,6 +133,19 @@ export function talkStepScenes(result: TalkResult | undefined, state: QuestState
   if (result.progressed?.id === ONE_LANTERN_QUEST && oneLanternStep(state) === 2) {
     scenes.push(morning(HOME_MORNING_AT, 'in-home', { title: '이튿날 아침', sub: '시온의 집 · 리네아의 등불을 챙겼다' }, 'home'));
   }
+  // 9장 메인 1: 하룻밤이 지나 떠나는 아침으로, 리네아를 업고 광장으로, 페른의 수레와 고개 쉼터로.
+  if (result.progressed?.id === OVER_PASS_QUEST) {
+    const pass = overPassStep(state);
+    if (pass === 1) scenes.push(morning(HERO_AT_DUSK, 'in-linea', { title: '떠나는 아침', sub: '리네아의 집' }));
+    if (pass === 3) scenes.push(morning(SQUARE_ARRIVAL, 'village', { title: '로웬 마을 광장', sub: '리네아를 업고 페른의 수레까지 내려왔다' }));
+    if (pass === 6) scenes.push(morning(PASS_ARRIVAL, 'east-pass', { title: '고개의 쉼터', sub: '해 질 녘 · 페른의 수레가 멈춰 섰다' }));
+  }
+  // 9장 메인 2: 하얀 수레와 함께 협곡 어귀로, 모닥불의 밤이 지나 새벽으로.
+  if (result.progressed?.id === LOWER_ROAD_QUEST) {
+    const road = lowerRoadStep(state);
+    if (road === 1) scenes.push(morning(GORGE_ENTRY, PILGRIM_GORGE, { title: '순례 협곡', sub: '하얀 수레와 함께 순례자 아랫길로 내려섰다' }));
+    if (road === 5) scenes.push(morning(GORGE_REST, PILGRIM_GORGE, { title: '새벽', sub: '순례 협곡 · 무언가가 내려온다' }, 'pilgrim-gorge'));
+  }
   // 6장 메인 3: 도란의 손수레를 끌고 리네아의 집 앞으로.
   if (result.progressed?.id === LINEA_OUTING_QUEST && lineaOutingStep(state) === 3) {
     scenes.push(morning(HERO_BY_CART, 'village-north', { title: '리네아의 집 앞', sub: '리네아가 손수레에 올랐다' }));
@@ -206,6 +221,9 @@ export function completionScenes(completed: QuestDef, next?: QuestDef): TalkScen
     // 8장 메인 3: 모닥불 앞에서 페른의 손종 소리를 들으며 8장을 마친다. 장 끝 카드가 뒤따른다.
     case ONE_LANTERN_QUEST:
       return [{ kind: 'callout', text: `퀘스트 완료: ${completed.title} · 8장 끝${next ? ` → ${next.title}` : ''}` }];
+    // 9장 메인 2: 붉은 협곡 앞에서 9장을 마친다. 장 끝 카드가 뒤따른다.
+    case LOWER_ROAD_QUEST:
+      return [{ kind: 'callout', text: `퀘스트 완료: ${completed.title} · 9장 끝${next ? ` → ${next.title}` : ''}` }];
     // 퀘스트 8을 마치면 그날 밤으로 넘어간다(퀘스트 9: 진짜 종소리에 토비가 사라진다).
     case 'two-bells':
       return [morning(FERRY_NIGHT_START, 'ferry-village', THAT_NIGHT_CAPTION)];
@@ -233,6 +251,14 @@ export function inspectScenes(spot: InspectSpot, islandBefore: number | undefine
     // 6장 메인 3: 우물가에서 쉬고 해가 지기 전에 리네아의 방으로 돌아온다.
     case 'outing-well':
       return [morning(HERO_AT_DUSK, 'in-linea', { title: '해 질 녘', sub: '리네아의 집 · 해 지기 전에 돌아왔다' })];
+    // 9장 메인 1: 찻물을 마시고 쉼터에서 하룻밤, 이튿날 나루로. 강을 건너면 하얀 수레가 기다리는 동쪽 강변.
+    case 'dor-tea':
+      return [morning(FERRY_ARRIVAL, 'ferry-village', { title: '이튿날 한낮', sub: '물안개 나루 · 강바람이 분다' }, 'shelter')];
+    case 'river-crossing':
+      return [morning(EAST_BANK_LANDING, 'east-bank', { title: '동쪽 강변', sub: '하얀 수레가 기다리고 있다' })];
+    // 9장 메인 2: 승강대로 절벽을 올라 윗길에서 밤을 지낸다.
+    case 'cart-hoist':
+      return [morning(GORGE_REST, PILGRIM_GORGE, { title: '그날 밤', sub: '순례 협곡 윗길 · 모닥불을 피웠다' })];
     // 1장 서브 「사라지는 호박파이」: 통 뒤에서 지켜보다 여관을 나서면 두건 쓴 사람이 광장을 걷고 있다.
     case 'pie-barrel':
       return pumpkinPieStep(state) === PIE_CHASE_STEP

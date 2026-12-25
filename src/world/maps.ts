@@ -16,6 +16,7 @@ import { APOTHECARY_DOOR, APOTHECARY_MAP, JAENEOMI_STATION, STATION_INTERIOR_MAP
 import { NORTH_RUINS, NORTH_RUINS_OUTER, RUINS_ENTRY } from './northRuins.ts';
 import { NORTH_RUINS_SANCTUM, NORTH_SANCTUM } from './northSanctum.ts';
 import { MESSENGER_POST } from './messengerPost.ts';
+import { PILGRIM_GORGE, PILGRIM_GORGE_MAP } from './pilgrimGorge.ts';
 import { BLIZZARD_PASS } from './blizzardPass.ts';
 import { WHITE_SPRING_FORK } from './whiteSpringFork.ts';
 import { LILY_PILGRIM_ROAD } from './lilyPilgrimRoad.ts';
@@ -62,6 +63,8 @@ export type MapId = 'village' | 'village-north' | 'south-field' | 'west-forest' 
   | 'mind-ring'
   // 7장·8장 (docs/story-part2.md 제7장·제8장)
   | 'north-ruins-outer' | 'north-ruins-sanctum'
+  // 9장 (docs/story-part2.md 제9장)
+  | 'pilgrim-gorge'
   // 5장 (docs/story-chapter5.md)
   | 'lily-pilgrim-road' | 'white-spring-town' | 'white-spring-hospice' | 'spring-source' | 'lily-herb-garden' | `in-${InteriorId}` | FerryRoomId | WillowRoomId | StationRoomId | StationOfficeId | ApothecaryId | WhiteSpringRoomId | HospiceRoomId;
 
@@ -384,6 +387,7 @@ export const MAPS = {
   'east-pass': EAST_PASS,
   [NORTH_RUINS]: NORTH_RUINS_OUTER,
   [NORTH_SANCTUM]: NORTH_RUINS_SANCTUM,
+  [PILGRIM_GORGE]: PILGRIM_GORGE_MAP,
   'reed-swamp': REED_SWAMP,
   'abandoned-foundry': ABANDONED_FOUNDRY,
   'mist-island': MIST_ISLAND,

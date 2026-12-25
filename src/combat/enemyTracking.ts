@@ -42,6 +42,7 @@ const MELEE_LUNGE_BY_KIND: Partial<Record<MonsterKind, MeleeLungeConfig>> = {
   'water-magpie': { distance: 90, stopGap: 42, reachForward: 56, radiusX: 70, radiusY: 54 },
   'ashen-hound': { distance: 110, stopGap: 44, reachForward: 66, radiusX: 82, radiusY: 62 },
   'frost-wolf': { distance: 110, stopGap: 44, reachForward: 64, radiusX: 80, radiusY: 60 },
+  'ember-wolf': { distance: 110, stopGap: 44, reachForward: 64, radiusX: 80, radiusY: 60 },
   // 서리갈기 곰: 몸이 크고 앞발이 길게 닿는다 (연계의 타마다 거리는 combat/bossMoves.ts가 정한다).
   'frost-mane': { distance: 110, stopGap: 56, reachForward: 96, radiusX: 124, radiusY: 76 },
   'spring-snail': { distance: 40, stopGap: 46, reachForward: 52, radiusX: 72, radiusY: 54 },

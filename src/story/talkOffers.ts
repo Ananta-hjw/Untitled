@@ -8,6 +8,7 @@ import { canRest, type RestPointId } from './restPoints.ts';
 import { ruanDuelReady } from './returnedSword.ts';
 import { bellowsReady } from './forgeBellows.ts';
 import { cartRideReady } from './lineaOuting.ts';
+import { OVER_PASS_QUEST, crossingReady } from './chapterNine.ts';
 import { FERRY_SMITHY, fernShopOpen, ferryInnRestOpen, kiteFlightReady, martaShopOpen, shelterRestOpen } from './chapterTwo.ts';
 import { joanBackAtFerry, pondRestOpen, willowInnRestOpen, type RenDebt } from './chapterThree.ts';
 import { STATION_QUEST, campRestOpen, renDebtOpen, stationRestOpen, stationStep } from './chapterFour.ts';
@@ -28,6 +29,7 @@ export type TalkOffer =
   | { readonly kind: 'festival-game'; readonly game: FestivalGameId; readonly shop?: Extract<TalkOffer, { kind: 'item-shop' | 'gear-shop' }> }
   /** 6장 「바람 쐬는 날」의 손수레 밀기 */
   | { readonly kind: 'cart-ride' }
+  | { readonly kind: 'river-crossing' }
   | { readonly kind: 'forge-bellows' }
   | { readonly kind: 'joan-boat' }
   | { readonly kind: 'bram-rematch' }
@@ -94,6 +96,8 @@ export const TALK_OFFERS: readonly OfferRule[] = [
   // 5장: 하얀 샘 성읍 순례 용품점 장인. 평소 대화 뒤 순례 물품·장비 강화·순례 장신구.
   { who: 'npc-white-spring-outfitter', when: (map, _q, talk) => plain(talk) && map === 'white-spring-town', offer: { kind: 'white-spring-shop' } },
   // 3장 메인 2 뒤 나루의 조안: 작별 때 약속대로 동쪽 강변으로 건네준다.
+  // 9장: 리네아와 함께 건널 차례면 여느 뱃길 대신 강 건너기 놀이를 권한다.
+  { who: 'npc-joan', when: (map, q, talk) => map === 'ferry-village' && crossingReady(q) && (plain(talk) || talk?.progressed?.id === OVER_PASS_QUEST), offer: { kind: 'river-crossing' } },
   { who: 'npc-joan', when: (map, q, talk) => plain(talk) && map === 'ferry-village' && joanBackAtFerry(q), offer: { kind: 'joan-boat' } },
   // 페른: "남문의 수레"를 끝낸 대화, "행상인의 짐"을 끝낸 대화, 그 뒤의 평소 대화 뒤에 수레(상점).
   { who: 'npc-fern', when: (_m, q, talk) => fernShopOpen(q)
@@ -167,6 +171,7 @@ export const REST_OFFER_TEXT: Readonly<Record<Exclude<RestPointId, 'home'>, Rest
   'jaeneomi-tavern': { title: '재너미 주막에서 잠자기', text: '주막 주인이 아궁이에 장작을 넣고 국 냄새가 밴 방을 내준다.', place: '재너미 주막', hint: FREE_REST_HINT, yes: '잠자기' },
   'white-spring-fork': { title: '갈림길 쉼터에서 쉬어 가기', text: '바위 그늘에 눈을 쓸어 내고, 남은 장작에 불을 붙인다.', place: '하얀 샘 갈림길 쉼터', hint: FREE_REST_HINT, yes: '쉬어 가기' },
   'north-ruins': { title: '유적 모닥불에서 쉬어 가기', text: '베르넬이 피워 둔 불이 아직 살아 있다. 식은 빵을 불가에 올려 둔다.', place: '북쪽 유적 앞뜰', hint: FREE_REST_HINT, yes: '쉬어 가기' },
+  'pilgrim-gorge': { title: '협곡 모닥불에서 쉬어 가기', text: '사그라든 불씨에 마른 가지를 얹는다. 절벽 아래로 바람 소리가 지나간다.', place: '순례 협곡 야영 자리', hint: FREE_REST_HINT, yes: '쉬어 가기' },
   'white-spring-inn': { title: '순례자 여관에서 잠자기', text: '여관 안주인이 화덕에 장작을 얹고, 담요와 따뜻한 보리차를 내준다.', place: '하얀 샘 순례자 여관', hint: FREE_REST_HINT, yes: '잠자기' },
   'refugee-camp': { title: '야영지 모닥불에서 쉬어 가기', text: '한나가 김이 나는 죽 한 그릇을 건네고 모닥불 곁에 자리를 내준다.', place: '피난민 야영지 모닥불', hint: FREE_REST_HINT, yes: '쉬어 가기' },
 };

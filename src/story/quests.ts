@@ -64,7 +64,9 @@ export type QuestId = 'ruan-training' | 'ruan-dodge' | 'ruan-parry' | 'ruan-fiel
   // 7장 메인 1·2·3과 서브 (docs/story-part2.md 제7장, story/chapterSeven.ts)
   | 'ruins-stele' | 'three-tablets' | 'inner-sound' | 'new-forging'
   // 8장 메인 1·2·3과 서브 (docs/story-part2.md 제8장, story/chapterEight.ts)
-  | 'sleeping-sanctum' | 'thousand-years' | 'one-lantern' | 'second-forging';
+  | 'sleeping-sanctum' | 'thousand-years' | 'one-lantern' | 'second-forging'
+  // 9장 (docs/story-part2.md 제9장)
+  | 'over-the-pass' | 'pilgrim-lower-road' | 'changed-bellringer';
 
 /** 게임에서 일어나서 퀘스트 목표를 채우는 일 */
 export type QuestEvent =
@@ -92,6 +94,8 @@ export type QuestEncounter = 'village-raid' | 'mist-holdout' | 'undying-gardener
   | 'tablet-rubbing'
   // 8장 메인 2: 잠든 성역의 석주 파수꾼 (쓰러뜨리지 않는다. 무릎을 꿇으면 센다)
   | 'pillar-warden'
+  // 9장 하얀 수레 호위
+  | 'wagon-escort'
   // 6장 서브: 루안과의 친선 대련 (이기면 센다. 쓰러뜨리지 않는다)
   | 'ruan-duel';
 
@@ -150,7 +154,9 @@ export type InspectSpot =
   // 8장 (story/chapterEight.ts): four-sockets는 살펴보는 자리가 아니라 네 홈의 문을 열면, forge-bellows는 풀무질을 마치면 센다
   | 'stair-marks' | 'sanctum-mural' | 'eye-stone' | 'lantern-stone' | 'four-sockets' | 'lantern-hall'
   | 'sanctum-pillar' | 'kneeling-warden' | 'old-knight' | 'deep-door'
-  | 'well-water' | 'last-lantern' | 'knight-cup' | 'warden-hands' | 'forge-bellows';
+  | 'well-water' | 'last-lantern' | 'knight-cup' | 'warden-hands' | 'forge-bellows'
+  // 9장
+  | 'dor-tea' | 'river-crossing' | 'scorched-rock' | 'cart-hoist' | 'linea-fit' | 'gorge-fire' | 'log-jam';
 
 export interface QuestObjective {
   /** 추적 표시에 나오는 글 (예: "남쪽 들판의 슬라임") */
@@ -2876,6 +2882,213 @@ export const QUESTS: QuestDef[] = [
       line('doran', '도란', '…됐다. 들어 봐. 무거워진 게 아니라, 네 손이 덜 흔들리는 거다.'),
       hero('정말이다. 손에 붙어 있는 것 같아요.'),
       line('doran', '도란', '천 년 버틴 놈이 네 칼에 들어갔다. 너도 좀 버텨라. 이기고 오란 소리 아니다. 돌아오란 소리지.'),
+    ],
+  },
+  {
+    // 9장 메인 1 (docs/story-part2.md 제9장, story/chapterNine.ts). 페른이 돌아온 날 저녁부터. 싸움 없음.
+    // 작은 단락 넷: 떠나는 아침 · 고개의 찻물(고르기, 중간 보상) · 배삯(강 건너기 놀이, 중간 보상) · 하얀 수레.
+    id: 'over-the-pass', title: '강과 고개를 넘어', giver: 'linea', main: true, requires: 'one-lantern', completeOnTarget: true, turnIn: 'linea',
+    objective: { label: '집에 있는 리네아에게 페른이 왔다고 알리기', need: 1, event: 'talk', npc: 'linea', map: 'in-linea' },
+    sections: [
+      { title: '떠나는 아침', steps: 6 },
+      { title: '고개의 찻물', steps: 3 },
+      { title: '배삯', steps: 4 },
+      { title: '하얀 수레', steps: 2 },
+    ],
+    steps: [
+      { label: '집에 있는 리네아에게 페른이 왔다고 알리기', need: 1, event: 'talk', npc: 'linea', map: 'in-linea', lines: [
+        line('linea', '리네아', '종소리 들었어. 페른 아저씨지?'),
+        hero('응. 내일 아침에 떠나자.'),
+        line('linea', '리네아', '나 벌써 다 쌌어. 봐. 옷 둘, 일기장, 등불 사슬. …그리고 이거.'),
+        narrate('접은 종이', '「가는 길에 꼭 볼 것」. 아래에 셋이 적혀 있다. 하나, 고개 꼭대기 바람. 둘, 강 위의 종소리. 셋, 하얀 수레.'),
+        hero('병 고치러 가는 건데.'),
+        line('linea', '리네아', '그러니까 적은 거야. 아파서 끌려가는 게 아니라, 보러 가는 거라고.'),
+        hero('…하나씩 다 보자.'),
+        line('linea', '리네아', '약속. 다 보면 네가 줄 그어 줘.'),
+      ] },
+      { label: '아침, 리네아의 집에 온 세레나와 이야기하기', need: 1, event: 'talk', npc: 'serena', map: 'in-linea', lines: [
+        line('serena', '세레나', '빵은 이틀 치, 담요는 셋. 리네아 머리맡에 둘 물병도 넣었어.'),
+        hero('어머니도 같이 가시면….'),
+        line('serena', '세레나', '나는 여기 있어야지. 시아가 돌아왔는데 집에 불이 꺼져 있으면 안 되잖니.'),
+        line('serena', '세레나', '그러니까 너희가 갔다 와. 갔다가, 꼭 와.'),
+      ] },
+      { label: '에일라에게 리네아를 돌보는 법 배우기', need: 1, event: 'talk', npc: 'eila', map: 'in-linea', lines: [
+        line('eila', '에일라', '이리 와 보렴. 내가 없을 때 발작이 오면 네가 해야 해. 차례가 있어.'),
+        line('eila', '에일라', '먼저 고개를 높여 줘. 숨길이 트여야 하니까. 그다음 손끝을 덥혀. 마지막에 숨을 같이 세어 주는 거야.'),
+        hero('고개, 손끝, 숨.'),
+        line('eila', '에일라', '그래. 거꾸로 하면 더 힘들어해. 급할수록 손부터 잡고 싶어지거든.'),
+        line('eila', '에일라', '그리고 하얀 샘에 닿거든 치유는 받되, 검사는 절대 응하지 마. 누가 아무리 친절하게 권해도.'),
+        hero('저번에도 그렇게 말씀하셨어요. …알겠어요. 꼭요.'),
+        line('linea', '리네아', '둘이 심각한 얘기 다 했어? 나 업어 줄 사람 필요한데.'),
+        narrate('리네아의 집', '시온이 리네아를 업고 광장까지 내려갔다. 페른의 수레 안쪽에 이불로 자리가 만들어져 있었다.'),
+      ] },
+      { label: '수련장 앞의 루안에게 인사하기', need: 1, event: 'talk', npc: 'ruan', lines: [
+        line('ruan', '루안', '가는구나. 이번에는 누굴 쫓아가는 게 아니라 데려가는 길이지.'),
+        hero('네. 그래서 더 어려워요.'),
+        line('ruan', '루안', '한 가지만 기억해라. 지킬 사람이 등 뒤에 있으면, 멀리 나가 이기지 마라. 가까이 불러들여서 막아.'),
+        hero('떨어지지 말라는 거죠.'),
+        line('ruan', '루안', '그래. 그거면 됐다.'),
+      ] },
+      { label: '남문의 테온에게 인사하기', need: 1, event: 'talk', npc: 'teon', lines: [
+        line('teon', '테온', '횃불 셋, 기름 두 통, 릭 하나. 다 멀쩡하다. 걱정 말고 가.'),
+        hero('릭도 물건이에요?'),
+        line('teon', '테온', '제일 자주 꺼지는 놈이지. …시온. 밤마다 켜 둘게. 돌아올 때 멀리서도 보이게.'),
+        hero('보이면 뛰어올게요.'),
+      ] },
+      { label: '광장의 페른에게 출발하자고 하기', need: 1, event: 'talk', npc: 'fern', map: 'village', lines: [
+        line('fern', '페른', '다 됐어? 아가씨는 안쪽에 탔고, 짐은 위에 올렸고. 나머지는 자네 다리로.'),
+        hero('삯은 얼마예요?'),
+        line('fern', '페른', '덮개 갈아 준 사람, 나방 잡아 준 사람한테 삯을 받으면 내가 뭐가 되나. 가자고.'),
+        narrate('로웬의 남문', '손종이 딸랑거리고 수레가 움직인다. 광장에 나온 사람들이 손을 흔든다. 리네아가 포장을 들치고, 보이지 않게 될 때까지 손을 흔들었다.'),
+      ] },
+      { label: '고개 쉼터의 도르와 이야기하기', need: 1, event: 'talk', npc: 'dor', map: 'east-pass', lines: [
+        line2('dor', '도르', '오, 자네로군! 이쪽이 그 아가씨인가. 자네가 불 앞에서 내내 말하던.'),
+        line('linea', '리네아', '내내요?'),
+        hero('…조금요.'),
+        line2('dor', '도르', '산바람 맞았으니 뜨거운 걸 마셔야지. 단지가 셋 있네. 붉은 뿌리는 손끝까지 덥히고, 흰 잎은 기침을 재우고, 보라 꽃은 잠이 오게 하지.'),
+        line2('dor', '도르', '내가 고르면 틀려. 아가씨 몸은 아가씨가 아니까, 물어보고 자네가 달이게.'),
+      ] },
+      { label: '모닥불 곁의 리네아에게 몸이 어떤지 묻기', need: 1, event: 'talk', npc: 'linea', map: 'east-pass', lines: [
+        hero('어디가 제일 힘들어?'),
+        line('linea', '리네아', '음. 기침은 아까 고개 오르면서 멎었어. 그런데 손끝이 시려. 장갑을 껴도.'),
+        hero('졸리지는 않고?'),
+        line('linea', '리네아', '졸리면 안 돼. 아직 바람을 다 못 봤단 말이야.'),
+      ] },
+      { label: '도르의 단지에서 리네아에게 맞는 약초 고르기', need: 1, event: 'inspect', spot: 'dor-tea', map: 'east-pass', reward: { xp: 1200, gold: 200 } },
+      { label: '강가에 앉은 에반과 이야기하기', need: 1, event: 'talk', npc: 'evan', map: 'ferry-village', lines: [
+        line2('evan', '에반', '왔구먼. 편지는 조안이 읽어 줬네. 이 아가씨가 리네아로군.'),
+        line('linea', '리네아', '안녕하세요. 시온이 할아버지 배 얘기를 많이 했어요. 천천히 간다고요.'),
+        line2('evan', '에반', '허허. 천천히 가야 다 태우지. 오늘은 조안이 저을 걸세. 나보다 물을 잘 읽어.'),
+        line2('evan', '에반', '모르간이 밧줄을 갖고 있으니 한마디 해 두게. 이제는 그 사람이 배터를 다 돌보거든.'),
+      ] },
+      { label: '배를 손보는 모르간과 이야기하기', need: 1, event: 'talk', npc: 'morgan', map: 'ferry-village', lines: [
+        line2('morgan', '모르간', '건널 사람 둘에 짐 두 자루. 어디 보자, 사람이 스물, 짐이 다섯씩이면….'),
+        line2('joan', '조안', '모르간.'),
+        line2('morgan', '모르간', '…버릇이다. 셈만 해 본 거야. 받는다고는 안 했다.'),
+        hero('밧줄, 새로 꼬셨네요.'),
+        line2('morgan', '모르간', '남은 삼으로. 사당 종 줄도 바꿨다. 낮 뱃길에 한 번씩 울려. 오늘은 바람이 좋으니 강 가운데서 제일 잘 들릴 거다.'),
+        line('linea', '리네아', '(귓속말로) 둘째 거다. 강 위의 종소리.'),
+      ] },
+      { label: '배터의 조안과 이야기하기', need: 1, event: 'talk', npc: 'joan', map: 'ferry-village', lines: [
+        line2('joan', '조안', '오랜만이야, 시온. 키가 컸나? 아니면 어깨가 펴졌나.'),
+        hero('조안 누나도 얼굴이 좋아졌어요.'),
+        line2('joan', '조안', '밤에 잘 자니까. …윗물에 비가 왔어. 떠내려오는 게 좀 있을 거야. 노는 내가 저을 테니 너는 뱃머리에서 장대를 잡아.'),
+        line2('joan', '조안', '배를 위아래로 돌려서 피하고, 가까이 온 건 장대로 밀어. 부딪혀도 안 가라앉아. 리네아가 놀랄 뿐이지.'),
+        line('linea', '리네아', '나 안 놀라.'),
+      ] },
+      { label: '조안의 배로 강 건너기', need: 1, event: 'inspect', spot: 'river-crossing', map: 'ferry-village', reward: { xp: 1300, gold: 220 } },
+      { label: '동쪽 강변에 내려온 순례 사제에게 통행 증표 보이기', need: 1, event: 'talk', npc: 'lily-priest', map: 'east-bank', lines: [
+        narrate('순례 수레 통행 증표', '얇은 나무패를 내민다. 숯으로 쓴 두 이름. 리네아. 로웬.'),
+        line2('lily-priest', '순례 사제', '…미렐 자매의 글씨군요. 획마다 힘을 준 버릇이 그대로입니다. 떠난 날부터 날마다 물으셨습니다. 수레가 언제 가느냐고.'),
+        hero('저희를 기다렸어요?'),
+        line2('lily-priest', '순례 사제', '예. 화분에 물을 주면서요. 자, 아가씨 자리는 안쪽입니다. 순례자들이 새 이불을 넣어 두었습니다.'),
+      ] },
+      { label: '하얀 수레 앞의 리네아와 이야기하기', need: 1, event: 'talk', npc: 'linea', map: 'east-bank' },
+    ],
+    rewardXp: 3000, rewardGold: 420,
+    offer: [hero('(페른 아저씨가 왔어. 리네아한테 먼저 알려 주자.)')],
+    reminder: [line('linea', '리네아', '서두르지 마. 나 아직 셋째 거 못 봤어.')],
+    remindersByStep: {
+      linea: [
+        { steps: [1, 2], lines: [line('linea', '리네아', '다 챙겼어. 일기장, 숯연필, 등불 사슬. 나머지는 네가 들어.')] },
+        { steps: [6, 6], lines: [line('linea', '리네아', '첫째 거 봤어. 고개 꼭대기 바람. …머리가 엉망이 됐어. 좋아.')] },
+        { steps: [8, 8], lines: [line('linea', '리네아', '손끝이 시리고, 기침은 멎었고, 졸리기는 싫어. 아무거나 줘도 마실게. 웬만하면 맞는 걸로.')] },
+        { steps: [9, 12], lines: [line('linea', '리네아', '물 냄새가 나. 책에는 강이 파랗다고만 써 있었는데.')] },
+        { steps: [13, 13], lines: [line('linea', '리네아', '인사부터 드려. 저 할아버지 사제님, 우리 이름표를 보고 싶어 하시는 것 같아.')] },
+      ],
+      fern: [{ steps: [0, 4], lines: [line('fern', '페른', '인사는 천천히 해. 배웅받는 것도 짐이야. 다 싣고 가야지. 필요한 거 있으면 골라 보고.')] }],
+    },
+    done: [
+      line('linea', '리네아', '하얀 수레다. 정말 하얘.'),
+      hero('셋 다 봤네. 바람, 종소리, 하얀 수레.'),
+      narrate('접은 종이', '시온이 숯연필로 마지막 줄을 긋는다. 리네아가 종이를 받아 들고, 맨 아래에 뭔가를 더 적더니 손으로 가린다.'),
+      hero('뭐 적었어?'),
+      line('linea', '리네아', '비밀. 도착하면 보여 줄게.'),
+    ],
+  },
+  {
+    // 9장 메인 2. 새 맵 순례 협곡. 작은 단락 셋: 그을린 길(수레 호위, 중간 보상) · 승강대와 모닥불(퍼즐) · 멈춰 선 수레(중간 보상).
+    id: 'pilgrim-lower-road', title: '순례자 아랫길', giver: 'linea', main: true, requires: 'over-the-pass', completeOnTarget: true, turnIn: 'lily-priest',
+    objective: { label: '순례 사제에게 출발하자고 하기', need: 1, event: 'talk', npc: 'lily-priest', map: 'east-bank' },
+    sections: [
+      { title: '그을린 길', steps: 3 },
+      { title: '승강대와 모닥불', steps: 2 },
+      { title: '멈춰 선 수레', steps: 4 },
+    ],
+    steps: [
+      { label: '순례 사제에게 출발하자고 하기', need: 1, event: 'talk', npc: 'lily-priest', map: 'east-bank', lines: [
+        line2('lily-priest', '순례 사제', '눈 고개는 수레로 못 넘습니다. 남쪽 낮은 땅으로 돌아가는 순례자 아랫길이 있지요. 협곡 하나만 지나면 성읍 서문입니다.'),
+        hero('위험한 길이에요?'),
+        line2('lily-priest', '순례 사제', '해마다 다니던 길입니다. …올해는 먼저 간 수레가 하나 되돌아왔습니다. 짐승이 많아졌다고요.'),
+        hero('제가 옆에서 걸을게요.'),
+      ] },
+      { label: '협곡 어귀의 그을린 바위 살펴보기', need: 1, event: 'inspect', spot: 'scorched-rock', map: 'pilgrim-gorge' },
+      { label: '하얀 수레를 지키며 승강대까지 가기', need: 1, event: 'kill', map: 'pilgrim-gorge', encounter: 'wagon-escort', reward: { xp: 1700, gold: 280 } },
+      { label: '균형돌로 순례 승강대 움직이기', need: 1, event: 'inspect', spot: 'cart-hoist', map: 'pilgrim-gorge' },
+      { label: '모닥불 곁의 리네아와 이야기하기', need: 1, event: 'talk', npc: 'linea', map: 'pilgrim-gorge', lines: [
+        line('linea', '리네아', '오늘 하루에 산도 보고 강도 보고 절벽도 올라왔어. 나, 두 해 치는 본 것 같아.'),
+        hero('종이에 마지막으로 적은 거, 뭐야?'),
+        line('linea', '리네아', '도착하면 보여 준다니까. …음. 그럼 반만.'),
+        narrate('접은 종이', '맨 아래에 작은 글씨로 적혀 있다. 넷, 다음에는 셋이서.'),
+        hero('…시아도 좋아할 거야. 특히 배.'),
+        line('linea', '리네아', '노를 뺏으려고 할걸. 그래서 더 못 가고.'),
+        narrate('모닥불', '둘 다 웃는다. 불 속에서 나뭇가지가 툭 부러진다.'),
+        line('linea', '리네아', '시온. 무서우면 무섭다고 해도 돼. 나도 그럴 테니까.'),
+        hero('응. …조금 무서워.'),
+        line('linea', '리네아', '나도 조금.'),
+      ] },
+      { label: '새벽에 내려온 불티 늑대 물리치기', need: 3, event: 'kill', map: 'pilgrim-gorge', monster: 'ember-wolf', reward: { xp: 1500, gold: 260 } },
+      { label: '멈춰 선 수레의 리네아 돌보기', need: 1, event: 'inspect', spot: 'linea-fit', map: 'pilgrim-gorge' },
+      { label: '붉어진 북쪽 하늘 살펴보기', need: 1, event: 'inspect', spot: 'gorge-fire', map: 'pilgrim-gorge' },
+      { label: '순례 사제와 이야기하기', need: 1, event: 'talk', npc: 'lily-priest', map: 'pilgrim-gorge' },
+    ],
+    rewardXp: 3400, rewardGold: 480,
+    offer: [line('linea', '리네아', '이제 진짜 가는 거지? 나 앞자리 앉고 싶은데… 알았어. 안쪽.')],
+    reminder: [line('linea', '리네아', '사제님이 기다리셔. 나는 벌써 준비됐어.')],
+    remindersByStep: {
+      'lily-priest': [
+        { steps: [1, 1], lines: [line2('lily-priest', '순례 사제', '저 바위… 작년에는 저렇지 않았습니다. 한번 봐 주시겠습니까.')] },
+        { steps: [2, 2], lines: [line2('lily-priest', '순례 사제', '가까이 계셔 주십시오. 비탈에서는 뒤에서 밀어 주시고요.')] },
+        { steps: [3, 3], lines: [line2('lily-priest', '순례 사제', '균형돌의 점이 무게입니다. 표지에 적힌 대로 셈하면 맞을 겁니다.')] },
+        { steps: [4, 5], lines: [line2('lily-priest', '순례 사제', '저는 수레 곁에서 자겠습니다. 젊은 분들은 이야기 나누십시오.')] },
+        { steps: [6, 6], lines: [line2('lily-priest', '순례 사제', '숨이… 아가씨 숨이 이상합니다! 어서 수레 안으로!')] },
+        { steps: [7, 7], lines: [line2('lily-priest', '순례 사제', '방금 그 소리는… 북쪽입니다. 하늘이 붉습니다.')] },
+      ],
+    },
+    done: [
+      line2('lily-priest', '순례 사제', '이 길을 마흔 해 다녔습니다만, 저런 소리는 처음 듣습니다.'),
+      hero('돌아갈 수는 없어요?'),
+      line2('lily-priest', '순례 사제', '돌아가면 닷새입니다. 아가씨가 그 닷새를 견딜지, 저는 자신이 없습니다.'),
+      line('linea', '리네아', '…시온. 나 다 들려. 돌아가지 마. 아직 넷째 거 남았잖아.'),
+      hero('사제님, 수레는 여기 두세요. 제가 부를 때까지 움직이지 마시고요.'),
+      line2('lily-priest', '순례 사제', '혼자 가시려고요?'),
+      hero('가까이 불러들여서 막으라고 배웠어요. …여기까지는 못 오게 할게요.'),
+    ],
+  },
+  {
+    // 9장 서브: 스스로 물길을 살피는 모르간. 늪 어귀의 마물과 통나무 더미(퍼즐). 물막이 뒷길은 7부의 밑밥이다.
+    id: 'changed-bellringer', title: '달라진 종지기', giver: 'morgan', requires: 'one-lantern', requiresStep: { quest: 'over-the-pass', minStep: 9 }, completeOnTarget: true, turnIn: 'morgan',
+    objective: { label: '갈대밭 늪 어귀의 마물 물리치기', need: 3, event: 'kill', map: 'reed-swamp' },
+    steps: [
+      { label: '갈대밭 늪 어귀의 마물 물리치기', need: 3, event: 'kill', map: 'reed-swamp' },
+      { label: '물길을 막은 통나무 더미 풀기', need: 1, event: 'inspect', spot: 'log-jam', map: 'reed-swamp' },
+      { label: '모르간에게 물길이 트였다고 알리기', need: 1, event: 'talk', npc: 'morgan', map: 'ferry-village' },
+    ],
+    rewardXp: 1300, rewardGold: 320, rewardItems: [{ id: 'antidote-herb', count: 3 }],
+    offer: [
+      line2('morgan', '모르간', '시온. …부탁이 하나 있다. 삯은, 음, 준다. 이번엔 내가.'),
+      line2('morgan', '모르간', '망루에서 보니 늪 쪽 물길이 막혔어. 물이 안 빠지면 나루까지 차오른다. 아래쪽 집부터 잠기지.'),
+      hero('누가 시킨 거예요?'),
+      line2('morgan', '모르간', '아무도. 내가 봤으니까 내가 말하는 거다. 창으로 쫓아 봤는데 셋은 무리더군. 창은 낚시에나 쓸 걸 그랬어.'),
+    ],
+    reminder: [line2('morgan', '모르간', '늪 물길 말이다. 급하면 나중에 해도 돼. …아니, 너무 나중은 말고.')],
+    done: [
+      hero('물길 트였어요. 통나무 밑에 돌로 쌓은 물막이가 있던데요.'),
+      line2('morgan', '모르간', '…봤나.'),
+      hero('배 한 척 지날 만한 폭이던데요.'),
+      line2('morgan', '모르간', '옛날에 내가 쓰던 길이다. 밤에만. 세관도 나루도 모르는 길이지. 어디까지 이어지는지는 묻지 마라. …언젠가 필요하면, 그때 물어.'),
+      narrate('모르간', '모르간이 낡은 자루를 툭 던진다. 기름 먹인 천에 싼 약초와, 묵은 동전 냄새가 나는 주머니.'),
+      line2('morgan', '모르간', '그때 쟁여 둔 거다. 좋은 데 쓰는 게 낫지. 가져가.'),
     ],
   },
   // ---------------------------------------------------------------- 3장 서브 1·2 (docs/story-chapter3.md "서브 퀘스트 (2개)", story/chapterThreeSides.ts)

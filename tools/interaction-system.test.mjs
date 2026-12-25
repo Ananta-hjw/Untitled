@@ -23,7 +23,7 @@ function makeHost(over = {}) {
     takePress() { const p = this.press; this.press = false; return p; },
     lowerBridge: () => log.push(['bridge']),
     openSwampShortcut: (t) => log.push(['swamp', t.id]),
-    usePassLadder: (top) => log.push(['ladder', top]),
+    useLadder: (top) => log.push(['ladder', top]),
     openDialogue: (t) => log.push(['talk', t.id]),
     callout: (text) => log.push(['callout', text]),
     pick: (choices) => log.push(['pick', choices.map(c => c.label)]),

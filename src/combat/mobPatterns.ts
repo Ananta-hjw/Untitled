@@ -11,7 +11,7 @@ import type { MonsterKind } from './monsterTypes.ts';
  * - Phaser를 쓰지 않아 tools/mob-patterns.test.mjs가 직접 검사한다.
  */
 
-export type MobStrikeTheme = 'water' | 'gravity' | 'frost' | 'corrosion';
+export type MobStrikeTheme = 'water' | 'gravity' | 'frost' | 'corrosion' | 'ember';
 
 /** 여울 두꺼비 (3장): 빠른 직선 물줄기 + 근접 시 뒤로 깡충 뛰어 거리 유지 */
 export const SHOAL_TOAD = {
@@ -140,7 +140,7 @@ const MID_LATE_MOBS = new Set<MonsterKind>([
   'shoal-toad', 'shoal-glider', 'water-magpie', 'spring-snail', 'drifting-weight',
   'ashen-hound', 'pondweed-creeper', 'channel-keeper',
   'frost-wolf', 'rock-shell', 'snow-mole',
-  'moss-statue', 'frost-bat', 'ward-beetle',
+  'moss-statue', 'frost-bat', 'ward-beetle', 'ember-wolf',
 ]);
 
 /** 3·4장 일반 몬스터인지 (측면 포위·경량 궤적 대상) */
@@ -170,6 +170,8 @@ export function mobStrikeTheme(kind: MonsterKind | undefined): MobStrikeTheme | 
       return 'frost';
     case 'ashen-hound':
       return 'corrosion';
+    case 'ember-wolf':
+      return 'ember';
     default:
       return undefined;
   }

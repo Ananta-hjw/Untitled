@@ -214,13 +214,16 @@ export function preloadDialogue(scene: Phaser.Scene, map: MapId, everyone = fals
   const ferryMap = map === 'ferry-village' || map.startsWith('in-ferry-') || map === 'mist-island' || map === 'reed-swamp' || map === 'abandoned-foundry' || map === 'east-bank' || map === 'east-pass';
   const willowMap = map === 'willow-village' || map.startsWith('in-willow-') || map === 'willow-field' || map === 'river-road' || map === 'pilgrim-road' || map === 'pond-village' || map === 'pond-backwood';
   const ch4Map = map === 'frost-ridge-road' || map === 'jaeneomi-station' || map.startsWith('in-jaeneomi-') || map === 'messenger-post' || map === 'refugee-camp' || map === 'blizzard-pass' || map === 'white-spring-fork';
-  const rowenMap = !whiteSpringMap && !ferryMap && !willowMap && !ch4Map;
+  const whiteCartMap = map === 'east-bank' || map === 'pilgrim-gorge';
+  const rowenMap = !whiteSpringMap && !ferryMap && !willowMap && !ch4Map && !whiteCartMap;
 
   const neededKeys = new Set<string>();
   for (const [rawId, { key, url }] of Object.entries(PORTRAITS)) {
     const id = rawId as Portrait;
     let keep = everyone || CORE_PORTRAITS.has(id);
     if (!keep && Object.hasOwn(WHITE_SPRING_PORTRAITS, id)) keep = whiteSpringMap;
+    // 9장: 하얀 수레의 사제는 하얀 샘 밖으로 마중을 나온다.
+    if (!keep && id === 'lily-priest') keep = whiteCartMap;
     if (!keep && id === 'innkeeper-wife') keep = ferryMap || whiteSpringMap;
     if (!keep && FERRY_PORTRAITS.has(id)) keep = ferryMap;
     if (!keep && WILLOW_PORTRAITS.has(id)) keep = willowMap;

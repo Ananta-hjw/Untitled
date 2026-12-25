@@ -7,7 +7,9 @@ import { FERRY_BUILDINGS } from '../src/world/ferryVillage.ts';
 import { SANCTUM_DOOR } from '../src/world/northSanctum.ts';
 import { MAPS, START_MAP, findExit, insideRect, isIndoorMap, isMapId, mapObstacles, walkable } from '../src/world/maps.ts';
 import { FIELD_BRUSH_HINT, FOREST_BRIDGE_LEVER, rowenShortcutMap } from '../src/world/rowenShortcut.ts';
-import { eastPassLadderMap, PASS_LADDER_TOP, PASS_LADDER_BOTTOM, PASS_LADDER_BOTTOM_HINT } from '../src/world/eastPass.ts';
+import { PASS_LADDER, PASS_LADDER_TOP, PASS_LADDER_BOTTOM, PASS_LADDER_BOTTOM_HINT } from '../src/world/eastPass.ts';
+import { ropeLadderMap } from '../src/world/ropeLadder.ts';
+import { GORGE_LADDER, GORGE_LADDER_TOP, PILGRIM_GORGE } from '../src/world/pilgrimGorge.ts';
 import { ferrySwampShortcutMap, FERRY_GATE_LATCH, SWAMP_GATE_LATCH, SWAMP_DECK_WINCH } from '../src/world/ferrySwampShortcuts.ts';
 
 const maps = Object.values(MAPS);
@@ -42,6 +44,12 @@ function reachable(map, from) {
     }
   }
   return points;
+}
+
+/** 맵에서 걸어 닿는 자리. 순례 협곡의 윗길은 승강대나 밧줄 사다리로 오르므로 사다리 위에서도 잰다. */
+function reachableOn(map) {
+  const points = reachable(map, map.spawn);
+  return map.id === PILGRIM_GORGE ? [...points, ...reachable(map, GORGE_LADDER_TOP)] : points;
 }
 
 test('시작 맵은 로웬 마을 북쪽(시온의 집 앞)이고, 맵 id를 구별한다', () => {
@@ -86,7 +94,7 @@ test('로웬 숲길 지름길은 숲길에서만 개통하고 열린 뒤 양쪽 
 test('고갯길 쉼터 사다리는 상단에서만 개통하며 절벽과 기존 길은 양쪽 상태에서 유지된다', () => {
   const map = MAPS['east-pass'];
   for (const opened of [false, true]) {
-    const pass = eastPassLadderMap(map, opened);
+    const pass = ropeLadderMap(map, PASS_LADDER, opened);
     const points = reachable(pass, pass.spawn);
     for (const spot of [PASS_LADDER_TOP, PASS_LADDER_BOTTOM]) {
       assert.ok(walkable(pass, spot.x, spot.y));
@@ -118,7 +126,7 @@ test('창고 뒷문과 늪 데크는 서로 독립적으로 개통하며 기존 
     assert.equal(walkable(swamp, 700, 1040), deckOpened);
     assert.equal(walkable(swamp, 860, 1040), false);
     for (const [map, other] of [[swamp, ferry], [ferry, swamp]]) {
-      const points = map === swamp ? swampPoints : reachable(map, map.spawn);
+      const points = map === swamp ? swampPoints : reachableOn(map);
       assert.equal(map.exits.filter(e => e.shortcut).length, gateOpened ? 1 : 0);
       for (const exit of map.exits) {
         assert.ok(points.some(p => findExit(map, p.x, p.y) === exit), exit.label);
@@ -127,6 +135,18 @@ test('창고 뒷문과 늪 데크는 서로 독립적으로 개통하며 기존 
         assert.equal(findExit(other, exit.arrive.x, exit.arrive.y), undefined);
       }
     }
+  }
+});
+
+test('순례 협곡의 밧줄 사다리는 위에서만 내리고, 위아래는 걸어서 오갈 수 없다', () => {
+  const map = MAPS[PILGRIM_GORGE];
+  const { top, bottom, bottomHint } = GORGE_LADDER;
+  assert.equal(reachable(map, map.spawn).some(p => Math.hypot(p.x - top.x, p.y - top.y) < 60), false);
+  for (const opened of [false, true]) {
+    const gorge = ropeLadderMap(map, GORGE_LADDER, opened);
+    assert.equal(findInteractable(top.x, top.y, gorge.interactables), top);
+    assert.equal(findInteractable(bottom.x, bottom.y, gorge.interactables), opened ? bottom : bottomHint);
+    for (const spot of [top, bottom]) assert.equal(walkable(gorge, spot.x, spot.y), true, spot.id);
   }
 });
 
@@ -172,7 +192,7 @@ test('마을 광장에서 세 사냥터와 마을 북쪽으로, 북쪽에서 유
   assert.deepEqual(MAPS.village.exits.map((e) => e.to).sort(), ['east-stream', 'south-field', 'village-north', 'west-forest']);
   assert.deepEqual(MAPS['village-north'].exits.map((e) => e.to), ['village', 'north-ruins-outer']);
   for (const map of maps) {
-    const points = reachable(map, map.spawn);
+    const points = reachableOn(map);
     for (const exit of map.exits) {
       assert.ok(points.some((p) => insideRect(exit.zone, p.x, p.y)), `${map.id}: ${exit.to} 출구에 걸어서 닿지 못한다`);
     }
@@ -203,7 +223,7 @@ test('사냥터의 표지판은 대사가 있고, 시작점에서는 대화 버�
       if (spot.enter && !isIndoorMap(map) && !isIndoorMap(MAPS[spot.enter.to])) {
         // 바깥 맵끼리 오가는 배(나루 ↔ 안개섬): 내리면 걸을 수 있는 자리에 선다.
         assert.equal(walkable(MAPS[spot.enter.to], spot.enter.at.x, spot.enter.at.y), true, spot.id);
-        assert.ok(reachable(map, map.spawn).some(p => findInteractable(p.x, p.y, map.interactables) === spot), `${spot.id} 앞`);
+        assert.ok(reachableOn(map).some(p => findInteractable(p.x, p.y, map.interactables) === spot), `${spot.id} 앞`);
         continue;
       }
       if (spot.enter) {
@@ -223,7 +243,7 @@ test('사냥터의 표지판은 대사가 있고, 시작점에서는 대화 버�
       }
       if (spot.inspect) {
         assert.ok(spot.inspect.label && spot.inspect.text, spot.id);
-        assert.ok(reachable(map, map.spawn).some(p => findInteractable(p.x, p.y, map.interactables) === spot), spot.id);
+        assert.ok(reachableOn(map).some(p => findInteractable(p.x, p.y, map.interactables) === spot), spot.id);
       } else {
         const lines = DIALOGUES[spot.dialogue];
         assert.ok(lines?.length > 0, spot.dialogue);

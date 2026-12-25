@@ -307,6 +307,14 @@ export class Hud {
     this.playCallout(clean, style);
   }
 
+  /** 떠 있거나 기다리는 알림을 모두 거둔다 (놀이가 화면을 차지할 때 그 위로 떠오르지 않게) */
+  clearCallouts(): void {
+    this.scene.tweens.killTweensOf(this.calloutBox);
+    this.calloutQueue.length = 0;
+    this.calloutActive = undefined;
+    this.calloutBox.setVisible(false);
+  }
+
   private playCallout(text: string, style?: CalloutStyle): void {
     const box = this.calloutBox;
     const label = this.callout;

@@ -2,6 +2,7 @@ import type { GameMap } from './maps.ts';
 import type { Interactable } from './interactables.ts';
 import { foundryTexture } from './abandonedFoundry.ts';
 import { ferryTexture } from './ferryVillage.ts';
+import { GORGE_ENTRY } from './pilgrimGorge.ts';
 
 export const EAST_BANK_ARRIVAL = { x: 660, y: 575 };
 export const EAST_BANK_TRAIL: Interactable = {
@@ -37,6 +38,9 @@ export const EAST_BANK: GameMap = {
   exits: [
     { to: 'river-road', zone: { left: 1400, top: 400, right: 1450, bottom: 600 }, arrive: { x: 220, y: 1240 },
       label: '강가 길 ▶', labelAt: { x: 1330, y: 380 } },
+    // 남쪽 낮은 땅으로 돌아가는 순례 수레의 길 (9장 메인 2가 열기 전에는 world/stages/eastBank.ts가 막는다)
+    { to: 'pilgrim-gorge', zone: { left: 820, top: 845, right: 1060, bottom: 885 }, arrive: GORGE_ENTRY,
+      label: '▼ 순례 협곡', labelAt: { x: 940, y: 815 } },
   ],
   interactables: [EAST_BANK_TRAIL, {
     id: 'east-bank-ferry-boat', x: 558, y: 641, radius: 105, markerHeight: 115,

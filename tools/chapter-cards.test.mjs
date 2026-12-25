@@ -59,7 +59,7 @@ test('장 카드: 이 기능 전의 저장(또는 보스 연습)은 지나온 �
 
 test('장 카드: 저장은 순서대로 쓰고, 모르는 id나 깨진 글은 버린다', () => {
   assert.equal(serializeChapterSeen(new Set(['start-2', 'start-1'])), '{"seen":["start-1","start-2"]}');
-  assert.deepEqual([...parseChapterSeen('{"seen":["start-1","end-9",3]}')], ['start-1']);
+  assert.deepEqual([...parseChapterSeen('{"seen":["start-1","end-99",3]}')], ['start-1']);
   assert.deepEqual([...parseChapterSeen('{')], []);
   assert.deepEqual([...parseChapterSeen(null)], []);
 });

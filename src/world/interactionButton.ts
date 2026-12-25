@@ -8,7 +8,7 @@ import { ferryBackGateUnlocked, ferryNight, islandBoatBlock, warehouseDoorBlock 
 import { stationDoorBlock } from '../story/chapterFour.ts';
 import { SHRINE_BELL_ID, SIA_APPARITION_ID } from '../story/talkPlan.ts';
 import { FOREST_BRIDGE_LEVER } from './rowenShortcut.ts';
-import { PASS_LADDER_BOTTOM, PASS_LADDER_TOP } from './eastPass.ts';
+import { ladderAt } from './ropeLadders.ts';
 import { lilyGateDone } from '../story/chapterFive.ts';
 import { WHITE_SPRING_HALL_ID } from './whiteSpringTown.ts';
 import { FERRY_GATE_LATCH, SWAMP_DECK_WINCH, SWAMP_GATE_LATCH } from './ferrySwampShortcuts.ts';
@@ -20,7 +20,7 @@ import { FERRY_GATE_LATCH, SWAMP_DECK_WINCH, SWAMP_GATE_LATCH } from './ferrySwa
 export type InteractionUse =
   | 'bridge'          // 통나무 다리 내리기
   | 'swamp-shortcut'  // 창고 뒷문 빗장·나무 데크
-  | 'ladder-top' | 'ladder-bottom' // 고개 쉼터 사다리의 위·아래 자리
+  | 'ladder-top' | 'ladder-bottom' // 밧줄 사다리의 위·아래 자리
   | 'door'            // 문·배·나가기 (travel)
   | 'act'             // 맵 연출의 물건 다루기 (MapStage.use)
   | 'inspect'         // 살펴보기 (대사가 없으면 알림 글만)
@@ -37,7 +37,7 @@ export interface InteractionButton {
 
 export interface InteractionContext {
   readonly quests: QuestState;
-  /** 고갯길 사다리가 이미 내려와 있다(맵의 지름길이 열렸다) */
+  /** 밧줄 사다리가 이미 내려와 있다(맵의 지름길이 열렸다) */
   readonly ladderDown: boolean;
 }
 
@@ -52,21 +52,21 @@ export function interactionButton(target: Interactable, context: InteractionCont
   const leaving = !!enter && !enter.to.startsWith('in-') && !boat && !enter.inward;
   const observingPatient = id === 'npc-linea' && !chapterCanTalk('linea', context.quests);
   const bridgeLever = id === FOREST_BRIDGE_LEVER.id;
-  const passLadder = id === PASS_LADDER_TOP.id || id === PASS_LADDER_BOTTOM.id;
+  const climbing = ladderAt(id);
   const swampGate = id === SWAMP_GATE_LATCH.id || id === FERRY_GATE_LATCH.id;
   const swampDeck = id === SWAMP_DECK_WINCH.id;
-  const inspecting = !!target.inspect || !!target.act || bridgeLever || passLadder || swampGate || swampDeck
+  const inspecting = !!target.inspect || !!target.act || bridgeLever || !!climbing || swampGate || swampDeck
     || id.startsWith('story-') || id === SHRINE_BELL_ID || id === SIA_APPARITION_ID || observingPatient;
   const action: ActionIcon = leaving ? 'exit' : enter ? 'enter' : inspecting ? 'inspect'
     : id.startsWith('rest-') ? 'rest' : id.startsWith('heal-') ? 'heal' : 'talk';
-  const ladderLabel = !context.ladderDown ? '사다리 내리기' : id === PASS_LADDER_TOP.id ? '내려가기' : '올라가기';
+  const ladderLabel = !context.ladderDown ? '사다리 내리기' : climbing?.top ? '내려가기' : '올라가기';
   const label = target.act ? target.act.button : swampGate ? (ferryBackGateUnlocked(context.quests) ? '문 빗장 열기' : '살펴보기') : swampDeck ? '데크 내리기'
-    : passLadder ? ladderLabel : bridgeLever ? '다리 내리기' : leaving ? '나가기' : boat ? '배 타기' : enter ? '들어가기'
+    : climbing ? ladderLabel : bridgeLever ? '다리 내리기' : leaving ? '나가기' : boat ? '배 타기' : enter ? enter.button ?? '들어가기'
     : id === SHRINE_BELL_ID ? '종 울리기' : action === 'inspect' ? '살펴보기' : action === 'rest' ? '쉬기' : action === 'heal' ? '치료받기' : '대화';
-  const marker = target.act ? target.act.marker : swampGate ? '창고 뒷문' : swampDeck ? '나무 데크' : passLadder ? '쉼터 사다리' : bridgeLever ? '통나무 다리'
+  const marker = target.act ? target.act.marker : swampGate ? '창고 뒷문' : swampDeck ? '나무 데크' : climbing ? climbing.ladder.marker : bridgeLever ? '통나무 다리'
     : leaving ? '▼ 나가기' : enter ? `▲ ${enter.label}` : target.needs === 'shatter' ? '파쇄 일격으로' : target.inspect?.label ?? '···';
   const use: InteractionUse = target.act ? 'act' : bridgeLever ? 'bridge' : swampGate || swampDeck ? 'swamp-shortcut'
-    : passLadder ? (id === PASS_LADDER_TOP.id ? 'ladder-top' : 'ladder-bottom')
+    : climbing ? (climbing.top ? 'ladder-top' : 'ladder-bottom')
     : enter && isMapId(enter.to) ? 'door' : target.needs === 'shatter' ? 'needs-shatter' : target.inspect ? 'inspect' : 'talk';
   return { action, label, marker, badge: leaving ? 'exit' : enter ? 'enter' : 'talk', use };
 }

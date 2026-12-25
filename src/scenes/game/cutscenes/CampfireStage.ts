@@ -18,6 +18,7 @@ import bramFrames from '../../../assets/characters/bram/campfire-frames.json';
 import lampUrl from '../../../assets/effects/campfire/oil-lamp.webp?url';
 
 import { NORTH_RUINS, RUINS_CAMPFIRE } from '../../../world/northRuins';
+import { GORGE_FIRE } from '../../../world/pilgrimGorge';
 
 const JOAN = { key: 'campfire-joan-pose', url: joanUrl, ...joanFrames };
 const BRAM = { key: 'campfire-bram-pose', url: bramUrl, ...bramFrames };
@@ -26,7 +27,7 @@ const PARTNER_HEIGHT: Partial<Record<NpcId, number>> = { joan: 142, bram: 158, d
 const LAMP = 'campfire-oil-lamp';
 const LIGHT = 'campfire-light';
 const FIRES: Partial<Record<RestPointId, Point>> = {
-  shelter: PASS_FIRE, 'pond-village': POND_FIRE, 'refugee-camp': CAMP_FIRE, 'white-spring-fork': FORK_SHELTER, 'north-ruins': RUINS_CAMPFIRE,
+  shelter: PASS_FIRE, 'pond-village': POND_FIRE, 'refugee-camp': CAMP_FIRE, 'white-spring-fork': FORK_SHELTER, 'north-ruins': RUINS_CAMPFIRE, 'pilgrim-gorge': GORGE_FIRE,
 };
 
 export function campfirePartner(id: CampfireTalkId): NpcId | undefined {

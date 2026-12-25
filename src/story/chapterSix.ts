@@ -4,6 +4,7 @@ import { mentorCordDialogue, returnedSwordDialogue } from './returnedSword.ts';
 import { LIT_NIGHT_INSPECTIONS, LIT_NIGHT_SPOT_LABELS, litNightDialogue, litNightGuard, litNightMoves, litNightStep, teonFightsAlong, litNightSpots } from './litNight.ts';
 import { OUTING_INSPECTIONS, OUTING_SPOT_LABELS, outingDialogue, outingMoves, outingSpots } from './lineaOuting.ts';
 import { CHAPTER_EIGHT_INSPECTIONS, CHAPTER_EIGHT_SPOT_LABELS, chapterEightDialogue, chapterEightMoves, chapterEightSpots } from './chapterEight.ts';
+import { CHAPTER_NINE_INSPECTIONS, CHAPTER_NINE_SPOT_LABELS, chapterNineDialogue, chapterNineMoves, chapterNineSpots, lineaDeparted } from './chapterNine.ts';
 import {
   CHAPTER_SEVEN_INSPECTIONS, CHAPTER_SEVEN_SPOT_LABELS, chapterSevenDialogue, chapterSevenMoves, chapterSevenSpots,
 } from './chapterSeven.ts';
@@ -93,10 +94,10 @@ const LANTERN_MOVES: readonly RowenMove[] = [
 /**
  * 6장 로웬 사람 배치. `people`은 이 맵의 기본 사람(도란은 망치질), `linea`는 리네아의 집 침상에 잠든 리네아.
  * 습격 뒤의 맡은 일(수리·경계 표시)은 끝났고, 시아는 없고, 세레나는 시온의 집, 에일라는 치유소에 있다.
- * 메인 퀘스트 동안에는 단계에 맞는 자리로 옮긴다(LANTERN_MOVES, outingMoves, litNightMoves, chapterSevenMoves, chapterEightMoves). 리네아가 외출하면 침상은 빈다.
+ * 메인 퀘스트 동안에는 단계에 맞는 자리로 옮긴다(LANTERN_MOVES, outingMoves, litNightMoves, chapterSevenMoves, chapterEightMoves, chapterNineMoves). 리네아가 외출하거나 길을 떠나면 침상은 빈다.
  */
 export function chapterSixRowenNpcs(people: readonly NpcDef[], map: MapId | undefined, linea: NpcDef | undefined, state: QuestState): NpcDef[] {
-  const moved = [SERENA_HOME, ...movesAt(LANTERN_MOVES, lanternBoxStep(state)), ...outingMoves(state), ...litNightMoves(state), ...chapterSevenMoves(state), ...chapterEightMoves(state)]
+  const moved = [SERENA_HOME, ...movesAt(LANTERN_MOVES, lanternBoxStep(state)), ...outingMoves(state), ...litNightMoves(state), ...chapterSevenMoves(state), ...chapterEightMoves(state), ...chapterNineMoves(state)]
     .reduce((places, move) => places.set(move.id, move), new Map<NpcId, RowenMove>());
   const placed = people
     .filter(n => n.id !== 'sia' && n.id !== 'linea' && !moved.has(n.id))
@@ -105,7 +106,7 @@ export function chapterSixRowenNpcs(people: readonly NpcDef[], map: MapId | unde
     .flatMap(n => (n.id.startsWith('guard-') ? litNightGuard(n, state) : n) ?? [])
     .map(n => STAYS_PUT.has(n.id) ? { ...n, wander: undefined } : n);
   const extra = [...moved.values()].filter(m => map === undefined || map === m.map).map(movedNpc);
-  if (linea && !moved.has('linea') && (map === undefined || map === 'in-linea')) extra.push(linea);
+  if (linea && !moved.has('linea') && !lineaDeparted(state) && (map === undefined || map === 'in-linea')) extra.push(linea);
   return [...placed, ...extra];
 }
 
@@ -130,11 +131,12 @@ export const CHAPTER_SIX_SPOT_LABELS: Record<string, string> = {
   ...LIT_NIGHT_SPOT_LABELS,
   ...CHAPTER_SEVEN_SPOT_LABELS,
   ...CHAPTER_EIGHT_SPOT_LABELS,
+  ...CHAPTER_NINE_SPOT_LABELS,
 };
 
 export function chapterSixSpots(state: QuestState, map: MapId): Interactable[] {
   return [...spotsAt(RETURN_SPOTS, returnSquareStep(state), map), ...spotsAt(LANTERN_SPOTS, lanternBoxStep(state), map), ...outingSpots(state, map), ...litNightSpots(state, map), ...chapterSevenSpots(state, map),
-    ...chapterEightSpots(state, map, FIRST_WELL)];
+    ...chapterEightSpots(state, map, FIRST_WELL), ...chapterNineSpots(state, map)];
 }
 
 const serenaSays = (text: string): DialogueLine => say('serena', '세레나', text);
@@ -190,6 +192,7 @@ export const CHAPTER_SIX_INSPECTIONS: Record<string, DialogueLine[]> = {
   ...LIT_NIGHT_INSPECTIONS,
   ...CHAPTER_SEVEN_INSPECTIONS,
   ...CHAPTER_EIGHT_INSPECTIONS,
+  ...CHAPTER_NINE_INSPECTIONS,
 };
 
 // ---------------------------------------------------------------- 평소 대사
@@ -240,7 +243,7 @@ export function chapterSixDialogue(npc: NpcId, state: QuestState): DialogueLine[
   const done = step === Infinity;
   const lantern = lanternBoxStep(state);
   // 뒤의 날일수록 먼저 묻는다.
-  const next = returnedSwordDialogue(npc, state) ?? chapterEightDialogue(npc, state) ?? chapterSevenDialogue(npc, state) ?? litNightDialogue(npc, state) ?? outingDialogue(npc, state)
+  const next = returnedSwordDialogue(npc, state) ?? chapterNineDialogue(npc, state) ?? chapterEightDialogue(npc, state) ?? chapterSevenDialogue(npc, state) ?? litNightDialogue(npc, state) ?? outingDialogue(npc, state)
     ?? mentorCordDialogue(npc, state) ?? guardDialogue(npc, state) ?? (lantern === undefined ? undefined : lanternDayDialogue(npc, lantern));
   if (next) return next;
   switch (npc) {

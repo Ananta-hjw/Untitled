@@ -7,7 +7,7 @@ import type { QuestId, QuestState } from './quests.ts';
 
 export const CHAPTER_CARD_SAVE_KEY = 'untitled-rpg.chapter-cards';
 
-export type ChapterNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+export type ChapterNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 export type ChapterCardId = `start-${ChapterNumber}` | `end-${ChapterNumber}`;
 
 /** 장 끝 정리의 한 줄 */
@@ -176,6 +176,20 @@ export const CHAPTERS: readonly ChapterDef[] = [
       row('채운 자리', '마지막 줄의 등불 한 칸'),
       row('아직 열지 못한 것', '손잡이 없는 문'),
       ...(done(ctx.quests, 'second-forging') ? [row('다시 벼린 것', '도란의 검 · 두 번째 벼림')] : []),
+    ],
+  },
+  {
+    n: 9, title: '하얀 수레',
+    opening: ['이번 길은 쫓아가는 길이 아니라, 데려가는 길이다.', '보고 싶은 것 셋을 적은 종이가 앞장선다.'],
+    endTitle: '붉은 협곡', closing: '하얀 샘까지 하루. 그 앞에서 협곡이 울었다.',
+    endsWith: 'pilgrim-lower-road',
+    recap: ctx => [
+      row('함께 떠난 사람', '리네아'),
+      row('목록에 그은 줄', '고개의 바람 · 강 위의 종소리 · 하얀 수레'),
+      row('다시 만난 얼굴', '도르 · 에반 · 조안 · 모르간'),
+      row('맨 아래에 적힌 것', '넷, 다음에는 셋이서'),
+      ...(done(ctx.quests, 'changed-bellringer') ? [row('트인 물길', '모르간의 뒷길')] : []),
+      row('협곡 너머의 것', '구부러진 뿔 그림자'),
     ],
   },
 ];

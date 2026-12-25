@@ -4,7 +4,8 @@ import { ferryBackGateUnlocked } from '../../../story/chapterTwo.ts';
 import { MAPS, type GameMap, type MapId, type Point } from '../../../world/maps.ts';
 import type { Interactable } from '../../../world/interactables.ts';
 import type { VillageProp } from '../../../world/villageLayout.ts';
-import { eastPassLadderMap, PASS_LADDER_BOTTOM, PASS_LADDER_BOTTOM_HINT, PASS_LADDER_KEY, PASS_LADDER_PROP, PASS_LADDER_TOP } from '../../../world/eastPass.ts';
+import { ropeLadderMap } from '../../../world/ropeLadder.ts';
+import { ladderOn } from '../../../world/ropeLadders.ts';
 import { FERRY_BACK_GATE_KEY, FERRY_BACK_GATE_PROP, FERRY_GATE_LATCH, ferrySwampShortcutMap, SWAMP_DECK_KEY, SWAMP_DECK_PROP,
   SWAMP_GATE_LATCH } from '../../../world/ferrySwampShortcuts.ts';
 import { FOREST_BRIDGE_LEVER, ROWEN_SHORTCUT_KEY, ROWEN_SHORTCUT_PROP, rowenShortcutMap } from '../../../world/rowenShortcut.ts';
@@ -68,7 +69,8 @@ export class WorldGates {
   /** 맵에 들어올 때 이미 연 지름길을 연 모양으로 고른다. */
   mapFor(mapId: MapId, map: GameMap, quests: QuestState): GameMap {
     map = crackedWallArtMap(map, this.state);
-    if (mapId === 'east-pass') return eastPassLadderMap(map, this.opened(PASS_LADDER_KEY));
+    const ladder = ladderOn(mapId);
+    if (ladder) return ropeLadderMap(map, ladder, this.opened(ladder.key));
     if (mapId === 'ferry-village' || mapId === 'reed-swamp') {
       return ferrySwampShortcutMap(map, this.ferryBackGateOpened(quests), this.opened(SWAMP_DECK_KEY));
     }
@@ -105,21 +107,23 @@ export class WorldGates {
       : '나무 데크를 내렸다 · 늪 입구 지름길 개통');
   }
 
-  /** 고갯길 사다리: 처음에는 위에서 내리고, 내린 뒤로는 위아래를 오간다. */
-  usePassLadder(host: WorldGatesHost, fromTop: boolean): void {
+  /** 밧줄 사다리: 처음에는 위에서 내리고, 내린 뒤로는 위아래를 오간다. */
+  useLadder(host: WorldGatesHost, fromTop: boolean): void {
+    const ladder = ladderOn(host.mapId);
+    if (!ladder) return;
     if (host.map.localShortcut) {
-      host.climb(fromTop ? PASS_LADDER_BOTTOM : PASS_LADDER_TOP);
+      host.climb(fromTop ? ladder.bottom : ladder.top);
       return;
     }
     if (!fromTop) return;
-    const opened = eastPassLadderMap(crackedWallArtMap(MAPS['east-pass'], this.state), true);
-    const artwork = opened.props.find(prop => prop.id === PASS_LADDER_PROP);
+    const opened = ropeLadderMap(crackedWallArtMap(MAPS[ladder.mapId], this.state), ladder, true);
+    const artwork = opened.props.find(prop => prop.id === ladder.propId);
     if (!artwork?.texture || !host.swapProp(artwork, false)) return;
     host.applyMap(opened, false);
-    host.removeSpot(PASS_LADDER_BOTTOM_HINT);
-    host.addSpot(PASS_LADDER_BOTTOM);
-    this.open(PASS_LADDER_KEY);
-    host.callout('사다리를 내렸다 · 고갯길 지름길 개통');
+    host.removeSpot(ladder.bottomHint);
+    host.addSpot(ladder.bottom);
+    this.open(ladder.key);
+    host.callout(ladder.openedText);
     host.hideTalkMarker();
   }
 

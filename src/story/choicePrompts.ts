@@ -175,6 +175,14 @@ export const CART_RIDE_PROMPT: ChoicePrompt = {
   yes: '밀기', no: '나중에',
 };
 
+/** 9장 「강과 고개를 넘어」의 강 건너기 */
+export const RIVER_CROSSING_PROMPT: ChoicePrompt = {
+  title: '조안의 배로 강 건너기',
+  text: '조안이 노를 잡고, 리네아가 가운데 자리에 앉는다. 뱃머리에는 긴 장대가 놓여 있다.',
+  summary: '위아래로 움직여 떠내려오는 것을 피해요.\n가까이 온 것은 장대로 밀어낼 수 있어요 (화면 오른쪽을 누르거나 공격 키).\n부딪히면 흔들릴 뿐 실패는 없어요.',
+  yes: '건너기', no: '나중에',
+};
+
 /** 8장 서브 「두 번째 벼림」: 풀무 밟기 */
 export const FORGE_BELLOWS_PROMPT: ChoicePrompt = {
   title: '풀무 밟기',

@@ -18,6 +18,8 @@ export const SUB_STORY_SPOTS: ReadonlySet<string> = new Set([
   'story-dry-ash', 'story-ravine-elder', 'story-hollow-pine', 'story-goat-girl',
   // 5장 서브 퀘스트 (story/chapterFiveSides.ts)
   'story-withered-rows', 'story-old-lily-lamp',
+  // 9장 서브 퀘스트 (story/changedBellringer.ts)
+  'story-log-jam',
 ]);
 
 /** 살펴보기 자리 위에 띄우는 이름. 없으면 '◆ 살펴보기'. 3장의 이름은 chapterThree.ts에 있다. */

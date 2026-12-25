@@ -44,7 +44,7 @@ export interface InteractionHost<N extends CrowdPerson> {
 
   lowerBridge(): void;
   openSwampShortcut(target: Interactable): void;
-  usePassLadder(fromTop: boolean): void;
+  useLadder(fromTop: boolean): void;
   openDialogue(target: Interactable): void;
   /** 맵 연출이 다루는 물건을 쓴다 (MapStage.use) */
   act(target: Interactable): void;
@@ -117,8 +117,8 @@ export class InteractionSystem<N extends CrowdPerson> {
     switch (button.use) {
       case 'bridge': host.lowerBridge(); break;
       case 'swamp-shortcut': host.openSwampShortcut(target); break;
-      case 'ladder-top': host.usePassLadder(true); break;
-      case 'ladder-bottom': host.usePassLadder(false); break;
+      case 'ladder-top': host.useLadder(true); break;
+      case 'ladder-bottom': host.useLadder(false); break;
       case 'door': this.enterDoor(target); break;
       case 'act': host.act(target); break;
       case 'needs-shatter': host.callout(NEEDS_SHATTER_HINT); break;

@@ -11,6 +11,8 @@ import { FORK_REST_SPOT, frostCartRestart } from './frostCart.ts';
 import { springRestart } from './chapterFive.ts';
 import { litNight, litNightRestart } from './litNight.ts';
 import { sanctumRestart } from './chapterEight.ts';
+import { GORGE_REST_SPOT, gorgeRestart } from './chapterNine.ts';
+import { GORGE_REST, PILGRIM_GORGE } from '../world/pilgrimGorge.ts';
 import { NORTH_SANCTUM } from '../world/northSanctum.ts';
 import { RUINS_REST_SPOT, ruinsRestart } from './chapterSeven.ts';
 import { NORTH_RUINS, RUINS_CAMPFIRE } from '../world/northRuins.ts';
@@ -27,7 +29,7 @@ import type { QuestState } from './quests.ts';
  */
 
 export type RestPointId = 'inn' | 'home' | 'shelter' | 'ferry-inn' | 'willow-inn' | 'pond-village' | 'refugee-camp' | 'jaeneomi-tavern'
-  | 'white-spring-fork' | 'white-spring-inn' | 'north-ruins';
+  | 'white-spring-fork' | 'white-spring-inn' | 'north-ruins' | 'pilgrim-gorge';
 
 export type RestKind = 'seat' | 'camp' | 'sleep';
 
@@ -68,6 +70,7 @@ export const REST_POINTS: Record<RestPointId, RestPoint> = {
   'white-spring-inn': { id: 'white-spring-inn', name: '하얀 샘 순례자 여관', map: 'in-white-spring-inn', kind: 'sleep', at: { x: 860, y: 700 } },
   // 7장: 북쪽 유적 앞뜰의 모닥불 (메인 2 "세 개의 석판"을 마친 뒤 그 자리의 "쉬기"로 쉬어 간다)
   'north-ruins': { id: 'north-ruins', name: '북쪽 유적 모닥불', map: NORTH_RUINS, kind: 'camp', at: { x: RUINS_CAMPFIRE.x - 70, y: RUINS_CAMPFIRE.y + 80 } },
+  'pilgrim-gorge': { id: 'pilgrim-gorge', name: '순례 협곡 야영 자리', map: PILGRIM_GORGE, kind: 'camp', at: { ...GORGE_REST } },
 };
 
 /** 이 맵에 쉴 곳이 있으면 그 연출 종류를 돌려준다 (RestStage.preloadRestArt가 미리 그림을 읽는다) */
@@ -89,6 +92,7 @@ export const REST_SPOTS: Readonly<Record<string, RestPointId>> = {
   [HOME_BED_SPOT.id]: 'home',
   [FORK_REST_SPOT.id]: 'white-spring-fork',
   [RUINS_REST_SPOT.id]: 'north-ruins',
+  [GORGE_REST_SPOT.id]: 'pilgrim-gorge',
 };
 
 const clinic = INTERIORS.find((i) => i.id === 'clinic')!;
@@ -169,6 +173,8 @@ const STORY_RESTARTS: readonly ((state: QuestState) => StoryRestart | undefined)
   state => at('북쪽 유적', NORTH_RUINS, ruinsRestart(state)),
   // 8장: 안쪽 성소를 살피는 동안은 계단 아래(파수꾼과 싸우는 동안은 등불의 방)에서 다시 일어난다.
   state => at('안쪽 성소', NORTH_SANCTUM, sanctumRestart(state)),
+  // 9장: 하얀 수레를 데리고 협곡을 지나는 동안은 어귀(승강대에 오른 뒤에는 야영 자리)에서 다시 일어난다.
+  state => at('순례 협곡', PILGRIM_GORGE, gorgeRestart(state)),
 ];
 
 function at(name: string, map: MapId, point: Point | undefined): StoryRestart | undefined {

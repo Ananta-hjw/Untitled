@@ -4,6 +4,7 @@ import type { QuestState } from './quests.ts';
 import type { MapId } from '../world/maps.ts';
 import { chapterPhase, isDusk } from './chapterOne.ts';
 import { campNight } from './chapterFour.ts';
+import { fernAtPass, gorgeNight } from './chapterNine.ts';
 import { springPromiseStep } from './chapterFive.ts';
 import { passNight } from './frostCart.ts';
 import { lineaOutingStep } from './lineaOuting.ts';
@@ -41,6 +42,8 @@ export function shadeFor(quests: QuestState, map: MapId, interior: boolean): Sha
   if (litNight(quests)) return interior ? 'raid-indoor' : 'lit-night';
   if (map === 'in-linea' && lineaOutingStep(quests) === 5) return 'dusk';
   if (map === 'refugee-camp' && campNight(quests)) return 'camp-night';
+  if (map === 'pilgrim-gorge' && gorgeNight(quests)) return 'camp-night';
+  if (map === 'east-pass' && fernAtPass(quests)) return 'dusk';
   if (map === 'blizzard-pass' && passNight(quests)) return 'camp-night';
   if (map === 'white-spring-town' && springPromiseStep(quests) === 7 && !interior) return 'dusk';
   if ((isDusk(quests) || (ferryDusk(quests) && map === 'ferry-village')) && !interior) return 'dusk';

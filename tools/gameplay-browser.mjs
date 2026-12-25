@@ -10632,7 +10632,7 @@ test('7장 메인 3: 석상을 석판 그림대로 돌리면 문지기가 깨어
   })()`, 110000);
   assert.deepEqual(result, {
     title: ['등불을 든 석상', '우물 쪽,산길 쪽,돌문 쪽'], wrong: 1, half: 1, right: 2, turned: true, doorArt: [true, true], guards: ['moss-statue,moss-statue,ward-beetle', true], cleared: 3,
-    done: 'done', button: true, frozen: true, first: ['로웬 둘레', '슬라임', true], last: ['북쪽 유적', '5 / 5'], closed: true,
+    done: 'done', button: true, frozen: true, first: ['로웬 둘레', '슬라임', true], last: ['북쪽 유적', '5 / 6'], closed: true,
   });
 });
 
@@ -11258,4 +11258,111 @@ test('마음속 수련: 루안에게 배워 도전을 고르고, 막은 만큼 �
   assert.deepEqual(result.record, { version: 1, met: true, best: { 'catching-blade': 1 } });
   assert.equal(result.extra, '마음속 수련');
   assert.equal(result.picks, 3);
+});
+
+/** 9장 테스트의 준비: 앞의 메인을 모두 마치고 quest의 step 단계인 저장으로 map을 연다 (evaluate 안에서 쓴다) */
+const WHITE_CART_KIT = `
+  const { QUESTS } = await import('/src/story/quests.ts');
+  const g = window.__game;
+  let s = g.scene.getScene('game'), t = performance.now();
+  const step = (n, ms = 16) => { for (let i = 0; i < n; i++) g.headlessStep(t += ms, ms); };
+  const flush = () => { for (let i = 0; i < 80 && s.dialogue.isOpen; i++) { s.dialogue.advance(); step(4); } };
+  const ready = async (map, done = () => true) => {
+    for (let i = 0; i < 900; i++) {
+      g.step(t += 16, 16); s = g.scene.getScene('game');
+      if (s.mapId === map && s.sys.isActive() && s.minimap && !s.traveling && !s.transitions.active && done() && i > 5) return;
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
+    throw Error('준비 시간 초과: ' + map);
+  };
+  const open = async (map, quest, at) => {
+    const seed = {};
+    for (const q of QUESTS.filter(q => q.main)) {
+      if (q.id === quest) break;
+      seed[q.id] = { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) };
+    }
+    seed[quest] = { status: 'active', count: 0, step: at.step };
+    __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
+    s.scene.restart({ map, at });
+    await ready(map);
+  };
+  const talk = id => { s.openDialogue(s.interactables.find(p => p.id === id)); step(2); };
+`;
+
+test('9장 메인 1: 단지를 잘못 고르면 다시 고르고, 조안의 배로 강을 건너면 동쪽 강변에서 하얀 수레를 만난다', { timeout: 120000 }, async () => {
+  await load('east-pass&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}
+    await open('east-pass', 'over-the-pass', { x: 1560, y: 1740, step: 8 });
+    talk('story-dor-tea'); s.storyChoice.choose(0); step(2); flush();
+    const wrong = s.quests['over-the-pass'].step;
+    talk('story-dor-tea'); s.storyChoice.choose(2); step(2); flush();
+    await ready('ferry-village');
+    const ferry = { step: s.quests['over-the-pass'].step, linea: s.npcs.some(n => n.def.id === 'linea'), fern: s.npcs.some(n => n.def.id === 'fern') };
+
+    await open('ferry-village', 'over-the-pass', { x: 2900, y: 2200, step: 12 });
+    s.hud.showCallout('첫 알림'); s.hud.showCallout('기다리던 알림');
+    talk('npc-joan'); flush();
+    const asked = s.storyChoice.isOpen;
+    s.storyChoice.accept(); step(2);
+    const river = !!s.miniGame, quiet = !s.hud.calloutBox.visible;
+    let bell = false, bumps = 0;
+    for (let i = 0; i < 9000 && s.miniGame && !s.dialogue.isOpen; i++) {
+      if (s.miniGame.run.reachable) s.miniGame.tapped = true;
+      bell ||= s.miniGame.run.quiet; bumps = s.miniGame.run.bumps; step(1, 20);
+    }
+    flush();
+    await ready('east-bank');
+    return { wrong, ferry, asked, river, quiet, bell, bumps, step: s.quests['over-the-pass'].step,
+      priest: s.npcs.some(n => n.def.id === 'lily-priest'), portrait: s.textures.exists('portrait-lily-priest') };
+  })()`, 110000);
+  assert.equal(result.wrong, 8, '틀린 단지로는 넘어가지 않는다');
+  assert.deepEqual(result.ferry, { step: 9, linea: true, fern: true });
+  assert.equal(result.asked && result.river, true);
+  assert.equal(result.quiet, true, '놀이가 시작되면 기다리던 알림을 거둔다');
+  assert.equal(result.bell, true, '강 한가운데에서 종소리를 듣는다');
+  assert.ok(result.bumps <= 3, `장대로 밀면 거의 부딪히지 않는다 (${result.bumps})`);
+  assert.deepEqual([result.step, result.priest, result.portrait], [13, true, true]);
+});
+
+test('9장 메인 2: 수레는 시온이 곁에 있어야 가고, 짐승을 물리치며 승강대에 닿아, 무게를 맞추면 윗길로 오른다', { timeout: 120000 }, async () => {
+  await load('pilgrim-gorge&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}
+    await open('pilgrim-gorge', 'pilgrim-lower-road', { x: 700, y: 2150, step: 2 });
+    const escort = s.encounters.encounters?.find(e => e.run?.wagon) ?? [...(s.encounters.list ?? [])].find(e => e.run?.wagon);
+    const { run } = escort;
+    s.player.setPosition(run.wagon.x + 900, run.wagon.y); step(1);
+    const before = run.progress;
+    step(30);
+    const alone = run.progress - before;
+    let seen = 0, halted = false;
+    for (let i = 0; i < 4500 && s.quests['pilgrim-lower-road'].step === 2; i++) {
+      s.player.hp = s.player.maxHp;
+      const spot = run.onSlope ? run.pushSpot : { x: run.wagon.x, y: run.wagon.y + 100 };
+      s.player.setPosition(spot.x, spot.y);
+      halted ||= run.state === 'halted';
+      const live = escort.foes.filter(f => f.character.alive);
+      seen = Math.max(seen, live.length);
+      if (i % 40 === 0) live[0]?.kill();
+      step(1, 25);
+    }
+    const arrived = s.quests['pilgrim-lower-road'].step;
+    const pull = () => { talk('story-cart-hoist'); s.storyChoice.choose(0); step(2); };
+    s.stages.use('gorge-stone-0'); pull(); flush();
+    const light = s.quests['pilgrim-lower-road'].step;
+    s.stages.use('gorge-stone-2'); s.stages.use('gorge-stone-3'); pull();
+    const wagon = s.children.getByName('white-wagon'), from = wagon.y;
+    step(60); s.dialogue.advance(); step(500);
+    const rose = from - wagon.y;
+    flush();
+    await ready('pilgrim-gorge', () => s.npcs.some(n => n.def.id === 'linea'));
+    return { alone, seen, halted, arrived, light, rose, night: s.quests['pilgrim-lower-road'].step, portrait: s.textures.exists('portrait-lily-priest') };
+  })()`, 110000);
+  assert.equal(result.alone, 0, '떨어져 있으면 수레가 가지 않는다');
+  assert.ok(result.seen >= 2 && result.halted, '짐승이 붙으면 멈춘다');
+  assert.equal(result.arrived, 3);
+  assert.equal(result.light, 3, '가벼우면 움직이지 않는다');
+  assert.ok(result.rose > 300, `수레가 오른다 (${result.rose})`);
+  assert.deepEqual([result.night, result.portrait], [4, true]);
 });

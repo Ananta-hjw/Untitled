@@ -151,6 +151,17 @@ const SCENARIOS = [
   ['등불 하나 로웬', mainAt('one-lantern', 1), ['in-chief', 'in-home', 'village-north']],
   ['등불 하나 등불의 방', withSide(mainAt('one-lantern', 3), 'second-forging', 0), ['north-ruins-sanctum', 'in-smithy']],
   ['등불 하나 끝', mainsThrough('one-lantern'), ['north-ruins-sanctum', 'north-ruins-outer', 'village-north', 'village']],
+  // 9장 「하얀 수레」
+  ['하얀 수레 떠나는 아침', mainAt('over-the-pass', 1), ['in-linea', 'in-home', 'village', 'white-spring-town']],
+  ['하얀 수레 고개의 찻물', mainAt('over-the-pass', 8), ['east-pass', 'village', 'in-linea']],
+  ['하얀 수레 배삯', withSide(mainAt('over-the-pass', 11), 'changed-bellringer', 0), ['ferry-village', 'reed-swamp', 'east-bank']],
+  ['하얀 수레 동쪽 강변', withSide(mainAt('over-the-pass', 14), 'changed-bellringer', 1), ['east-bank', 'ferry-village', 'reed-swamp']],
+  ['순례자 아랫길 어귀', mainAt('pilgrim-lower-road', 1), ['pilgrim-gorge', 'east-bank']],
+  ['순례자 아랫길 승강대', mainAt('pilgrim-lower-road', 3), ['pilgrim-gorge']],
+  ['순례자 아랫길 모닥불', mainAt('pilgrim-lower-road', 4), ['pilgrim-gorge']],
+  ['순례자 아랫길 새벽', mainAt('pilgrim-lower-road', 5), ['pilgrim-gorge']],
+  ['순례자 아랫길 멈춘 수레', mainAt('pilgrim-lower-road', 6), ['pilgrim-gorge']],
+  ['순례자 아랫길 끝', mainsThrough('pilgrim-lower-road'), ['pilgrim-gorge', 'east-bank', 'ferry-village', 'village']],
 ];
 
 // ---------------------------------------------------------------- 지문

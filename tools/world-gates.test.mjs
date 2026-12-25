@@ -4,7 +4,10 @@ import { WorldGates } from '../src/scenes/game/systems/WorldGates.ts';
 import { MAPS } from '../src/world/maps.ts';
 import { WORLD_GATES_SAVE_KEY } from '../src/world/gates.ts';
 import { FOREST_BRIDGE_LEVER, ROWEN_SHORTCUT_KEY, ROWEN_SHORTCUT_PROP, rowenShortcutMap } from '../src/world/rowenShortcut.ts';
-import { PASS_LADDER_BOTTOM, PASS_LADDER_BOTTOM_HINT, PASS_LADDER_KEY, PASS_LADDER_PROP, PASS_LADDER_TOP, eastPassLadderMap } from '../src/world/eastPass.ts';
+import { PASS_LADDER, PASS_LADDER_BOTTOM, PASS_LADDER_BOTTOM_HINT, PASS_LADDER_KEY, PASS_LADDER_PROP, PASS_LADDER_TOP } from '../src/world/eastPass.ts';
+import { ropeLadderMap } from '../src/world/ropeLadder.ts';
+
+const passLadderMap = (map, opened) => ropeLadderMap(map, PASS_LADDER, opened);
 import { FERRY_BACK_GATE_KEY, FERRY_BACK_GATE_PROP, FERRY_GATE_LATCH, SWAMP_DECK_KEY, SWAMP_DECK_PROP, SWAMP_DECK_WINCH, SWAMP_GATE_LATCH,
   ferrySwampShortcutMap } from '../src/world/ferrySwampShortcuts.ts';
 import { MISSING_BRONZE_QUEST } from '../src/story/chapterTwo.ts';
@@ -45,7 +48,7 @@ test('처음에는 아무 지름길도 열려 있지 않고, 맵은 닫힌 모�
   const gates = new WorldGates(memoryStorage(), session());
   for (const key of [ROWEN_SHORTCUT_KEY, PASS_LADDER_KEY, FERRY_BACK_GATE_KEY, SWAMP_DECK_KEY]) assert.equal(gates.opened(key), false);
   assert.deepEqual(gates.mapFor('west-forest', MAPS['west-forest'], {}), rowenShortcutMap(MAPS['west-forest'], false));
-  assert.deepEqual(gates.mapFor('east-pass', MAPS['east-pass'], {}), eastPassLadderMap(MAPS['east-pass'], false));
+  assert.deepEqual(gates.mapFor('east-pass', MAPS['east-pass'], {}), passLadderMap(MAPS['east-pass'], false));
   assert.equal(gates.opened('untitled-rpg.nothing'), false);
 });
 
@@ -121,10 +124,10 @@ test('늪 입구 데크는 퀘스트와 상관없이 열고, 뒷문 기록은 �
 test('고갯길 사다리: 아래에서는 내릴 수 없고, 위에서 내린 뒤로는 오르내린다', () => {
   const storage = memoryStorage();
   const gates = new WorldGates(storage, session());
-  const closed = host('east-pass', eastPassLadderMap(MAPS['east-pass'], false));
-  gates.usePassLadder(closed, false);
+  const closed = host('east-pass', passLadderMap(MAPS['east-pass'], false));
+  gates.useLadder(closed, false);
   assert.deepEqual(closed.log, []);
-  gates.usePassLadder(closed, true);
+  gates.useLadder(closed, true);
   assert.deepEqual(closed.log.map(entry => entry[0]), ['swap', 'map', 'remove', 'add', 'callout', 'hide']);
   assert.deepEqual(closed.log[0], ['swap', PASS_LADDER_PROP, false]);
   assert.equal(closed.log[1][1], false);
@@ -134,7 +137,7 @@ test('고갯길 사다리: 아래에서는 내릴 수 없고, 위에서 내린 �
   assert.ok(closed.map.localShortcut);
 
   const down = host('east-pass', gates.mapFor('east-pass', MAPS['east-pass'], {}));
-  gates.usePassLadder(down, true);
-  gates.usePassLadder(down, false);
+  gates.useLadder(down, true);
+  gates.useLadder(down, false);
   assert.deepEqual(down.log, [['climb', PASS_LADDER_BOTTOM], ['climb', PASS_LADDER_TOP]]);
 });

@@ -9,7 +9,7 @@ import type { QuestId, QuestState } from './quests.ts';
  * 무엇이 적혀 있는지는 저장(만남·처치 수)과 지나온 퀘스트에서 그때그때 셈하므로, 수첩을 받기 전에 싸운 마물도 함께 보인다.
  * Phaser를 쓰지 않아 tools/monster-notebook.test.mjs가 직접 불러 검사한다.
  */
-export type NotebookRegionId = 'rowen' | 'ferry' | 'river' | 'snow' | 'ruins';
+export type NotebookRegionId = 'rowen' | 'ferry' | 'river' | 'snow' | 'ruins' | 'gorge';
 
 /** 수첩의 한 칸. 보통은 몬스터 종류이고, 다른 몬스터의 움직임을 빌린 중간 보스는 자기 이름을 쓴다. */
 export type NotebookEntryId = MonsterKind | 'swamp-maw';
@@ -138,6 +138,10 @@ export const NOTEBOOK: readonly NotebookRegion[] = [
       tip: '두꺼운 갑각이 앞을 막는다. 등 뒤로 돌거나, 막은 뒤 되받아친다.', note: '고갯길 딱정벌레의 할아버지쯤 되나 보다. 뒤로 도는 데 한참 걸린다.' }),
     entry('pillar-warden', { home: '북쪽 유적 안쪽 성소', rank: 'boss', past: fought('thousand-years'),
       tip: '성한 기둥 뒤에 숨어 울림을 피한다. 멀리서 달려오게 해 기둥을 들이받으면 가슴이 열린다.', note: '이긴 게 아니다. 비켜 준 거다. 천 년 만에 처음으로.' }),
+  ] },
+  { id: 'gorge', title: '순례 협곡', gold: 150, entries: [
+    entry('ember-wolf', { home: '순례 협곡 윗길', need: 3,
+      tip: '두 번 물고 나서 한 박자 쉬었다가 또 문다. 마지막 것까지 막고 나서 벤다.', note: '털끝에 불티가 붙어 있었다. 사냥하러 온 게 아니라, 뭔가에 쫓겨 온 것 같았다.' }),
   ] },
 ];
 

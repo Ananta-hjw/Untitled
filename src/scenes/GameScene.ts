@@ -179,6 +179,7 @@ import { LINEA_OUTING_STAGE } from '../world/stages/lineaOuting';
 import { FESTIVAL_SQUARE } from '../world/stages/festivalSquare';
 import { BLIZZARD_STAGE } from '../world/stages/blizzardPass';
 import { NORTH_SANCTUM_STAGE } from '../world/stages/northSanctum';
+import { PILGRIM_GORGE_STAGE } from '../world/stages/pilgrimGorge';
 import { SWAMP_ESCAPE_STAGE } from '../world/stages/reedSwamp';
 import {
   SNARE_BIND_MS, SNARE_RADIUS, SNARE_REARM_MS, snareTraps, snaresSet,
@@ -1656,6 +1657,7 @@ export class GameScene extends Phaser.Scene {
       blizzard: () => this.stages.get(BLIZZARD_STAGE),
       swamp: () => this.stages.get(SWAMP_ESCAPE_STAGE),
       sanctum: () => this.stages.get(NORTH_SANCTUM_STAGE),
+      wagon: () => this.stages.get(PILGRIM_GORGE_STAGE),
       groundHit: hit => this.groundHit(hit),
       placeHero: at => { this.player.x = at.x; this.player.y = at.y; },
       sound: cue => {
@@ -1700,6 +1702,7 @@ export class GameScene extends Phaser.Scene {
       get ferryFog() { return scene.ferryFog; },
       cameraOffsetY: CAMERA_FOLLOW_OFFSET_Y,
       clearAttackInput: () => this.clearAttackInput(),
+      clearCallouts: () => this.hud.clearCallouts(),
       stopJoystick: () => this.joystick.vector.set(0, 0),
       say: (lines, done, onLine) => this.dialogue.open(lines, done, onLine),
       closeDialogue: () => { if (this.dialogue.isOpen) this.dialogue.close(); },
@@ -1734,6 +1737,13 @@ export class GameScene extends Phaser.Scene {
         hammer: () => this.combatAudio.playShellBlock(),
         hiss: () => this.combatAudio.playSwing(1),
         inspected: spot => this.questEvent({ type: 'inspect', spot, map: this.mapId }),
+      },
+      crossingTools: {
+        splash: () => this.combatAudio.playShellBlock(),
+        pushOff: () => this.combatAudio.playSwing(1),
+        bell: () => this.combatAudio.playRestCue('bell'),
+        showJoystick: () => this.joystick.setVisible(true),
+        inspected: spot => this.recordInspection(spot),
       },
     };
   }
@@ -1905,7 +1915,7 @@ export class GameScene extends Phaser.Scene {
       },
       lowerBridge: () => this.gates.lowerForestBridge(this.gatesHost()),
       openSwampShortcut: (target) => this.gates.openFerrySwampShortcut(this.gatesHost(), target),
-      usePassLadder: (fromTop) => this.gates.usePassLadder(this.gatesHost(), fromTop),
+      useLadder: (fromTop) => this.gates.useLadder(this.gatesHost(), fromTop),
       openDialogue: (target) => this.openDialogue(target),
       callout: (text) => this.hud.showCallout(text),
       pick: (choices) => {
@@ -2107,6 +2117,7 @@ export class GameScene extends Phaser.Scene {
       startFestivalGame: id => this.cutscenes.festivalGames.start(id),
       startCartRide: () => this.cutscenes.cartRide.start(),
       startForgeBellows: () => this.cutscenes.forgeBellows.start(),
+      startRiverCrossing: () => this.cutscenes.riverCrossing.start(),
       startBramRematch: () => {
         const record = parseBramDuel(this.storage?.getItem(BRAM_DUEL_SAVE_KEY) ?? null);
         try { this.storage?.setItem(BRAM_DUEL_SAVE_KEY, serializeBramDuel(requestRematch(record))); } catch { /* 저장소가 막히면 겨루지 못한다 */ }
@@ -3322,13 +3333,17 @@ export class GameScene extends Phaser.Scene {
         for (const object of hiddenForFork) if (object.active) object.setVisible(true);
         camera.startFollow(this.player, true, 0.12, 0.12, 0, CAMERA_FOLLOW_OFFSET_Y);
       }
-      const islandBefore = mistIslandStep(this.quests);
-      this.questEvent({ type: 'inspect', spot, map: this.mapId });
-      this.onResume();
-      this.drawStoryProps();
-      // 살펴본 뒤의 연출(환영이 흩어진다, 조안이 남는다, 아침, 창고 문 …)은 story/talkScenes.ts가 고른다.
-      for (const scene of inspectScenes(spot, islandBefore, this.quests)) this.playTalkScene(scene);
+      this.recordInspection(spot);
     }, index => this.stages.inspectionLine(spot, index));
+  }
+
+  /** 살펴본 것을 퀘스트에 적고, 뒤따르는 연출(환영이 흩어진다, 조안이 남는다, 아침, 창고 문 …)을 한다. 연출은 story/talkScenes.ts가 고른다. */
+  private recordInspection(spot: InspectSpot): void {
+    const islandBefore = mistIslandStep(this.quests);
+    this.questEvent({ type: 'inspect', spot, map: this.mapId });
+    this.onResume();
+    this.drawStoryProps();
+    for (const scene of inspectScenes(spot, islandBefore, this.quests)) this.playTalkScene(scene);
   }
 
   /** 시온을 세우고 대사를 보여 준다 (잠긴 문, 되돌아서기, 맵 연출의 독백) */

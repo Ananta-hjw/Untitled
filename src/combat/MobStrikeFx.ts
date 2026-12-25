@@ -15,6 +15,7 @@ const PALETTES: Record<MobStrikeTheme, Palette> = {
   gravity: { ink: 0x120f24, main: 0x8c9be0, edge: 0xdce4ff },
   frost: { ink: 0x0b1826, main: 0xcbeeff, edge: 0xffffff },
   corrosion: { ink: 0x180a22, main: 0xa66bd4, edge: 0xf1d6ff },
+  ember: { ink: 0x2a0d06, main: 0xff8a4a, edge: 0xffe3b0 },
 };
 
 /**

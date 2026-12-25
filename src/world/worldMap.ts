@@ -14,6 +14,7 @@ export type RegionId = 'village' | 'south-field' | 'west-forest' | 'east-stream'
   | 'river-road' | 'willow-village' | 'willow-field' | 'pilgrim-road' | 'pond-village' | 'pond-backwood'
   | 'frost-ridge-road' | 'refugee-camp' | 'jaeneomi-station' | 'messenger-post'
   | 'blizzard-pass' | 'white-spring-fork'
+  | 'pilgrim-gorge'
   | 'lily-pilgrim-road' | 'white-spring-town' | 'white-spring-hospice' | 'spring-source' | 'lily-herb-garden';
 
 export interface Region {
@@ -68,6 +69,8 @@ export const REGIONS: Region[] = [
   { id: 'lily-herb-garden', name: '백합 약초밭', mapId: 'lily-herb-garden', gx: 17, gy: 3, tint: 0xe4ecd2 },
   // 베르넬이 1장부터 조사하던 유적. 7장에서 마을 북쪽 문이 열린다(docs/story-part2.md 제7장).
   { id: 'north-ruins', name: '북쪽 유적', mapId: 'north-ruins-outer', gx: 0, gy: -1, tint: 0xc4d0c0 },
+  // 9장: 눈 고개를 피해 남쪽으로 돌아가는 순례 수레의 길.
+  { id: 'pilgrim-gorge', name: '순례 협곡', mapId: 'pilgrim-gorge', gx: 6, gy: 1, tint: 0xe2c9a4 },
 ];
 
 /** 지도에 그리는 길 */
@@ -81,6 +84,8 @@ export const ROUTES: Array<[RegionId, RegionId]> = [
   ['ferry-village', 'reed-swamp'],
   ['ferry-village', 'abandoned-foundry'],
   ['east-bank', 'river-road'],
+  // 동쪽 강변 남쪽의 순례자 아랫길 (대각선 이웃)
+  ['east-bank', 'pilgrim-gorge'],
   ['river-road', 'willow-village'],
   ['willow-village', 'willow-field'],
   // 버들목의 남동쪽 길목에서 순례자 길로 (대각선 이웃)

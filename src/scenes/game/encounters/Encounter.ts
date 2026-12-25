@@ -40,6 +40,7 @@ import type { FightGuideId } from '../../../story/tutorial';
 import type { BlizzardPainter } from '../../../world/blizzardPainter';
 import type { SanctumPainter } from '../../../world/sanctumPainter';
 import type { SwampPainter } from '../../../world/swampPainter';
+import type { WagonPainter } from '../../../world/wagonPainter';
 
 /** 사건이 장면에 요청하는 전투 효과음 */
 export type EncounterSound = 'heavy' | 'frost-crack' | 'roar' | 'warn';
@@ -158,6 +159,8 @@ export interface EncounterHost<E> {
   swamp(): SwampPainter | undefined;
   /** 안쪽 성소 연출이 보여 주는 싸움 앞뒤의 파수꾼 (north-ruins-sanctum이 아니면 undefined) */
   sanctum(): SanctumPainter | undefined;
+  /** 순례 협곡 연출이 굴리는 하얀 수레 (pilgrim-gorge가 아니면 undefined) */
+  wagon(): WagonPainter | undefined;
   /** 적이 아닌 것(눈사태, 하겔의 기술, 진흙 아가리)이 주인공을 친다. 무적·대화 중이면 맞지 않는다. 맞았으면 true */
   groundHit(hit: GroundHit): boolean;
   /** 주인공을 그 자리에 놓는다 (솟은 땅이 막을 때) */

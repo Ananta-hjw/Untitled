@@ -56,10 +56,10 @@ test('세 금 간 벽 원화는 맵에 들어올 때 각 벽의 열림 기록을
   }
 });
 
-test('예전 지름길 저장 키 네 개는 새 저장으로 옮겨 담고 지운다', () => {
+test('지름길마다 따로 쓰던 저장 키는 새 저장으로 옮겨 담고 지운다', () => {
   assert.deepEqual(Object.keys(LEGACY_GATE_KEYS).sort(), [
-    'untitled-rpg.east-pass-ladder', 'untitled-rpg.ferry-back-gate', 'untitled-rpg.reed-swamp-deck', 'untitled-rpg.rowen-field-forest']);
-  assert.equal(SHORTCUT_GATES.length, 4);
+    'untitled-rpg.east-pass-ladder', 'untitled-rpg.ferry-back-gate', 'untitled-rpg.gorge-rope-ladder', 'untitled-rpg.reed-swamp-deck', 'untitled-rpg.rowen-field-forest']);
+  assert.equal(SHORTCUT_GATES.length, 5);
   const old = { 'untitled-rpg.rowen-field-forest': 'open', 'untitled-rpg.reed-swamp-deck': 'open', 'untitled-rpg.east-pass-ladder': 'closed?' };
   const start = openGate(emptyWorldGates(), 'ferry-back-gate');
   const { state, removeKeys } = migrateLegacyGates(start, key => old[key] ?? null);

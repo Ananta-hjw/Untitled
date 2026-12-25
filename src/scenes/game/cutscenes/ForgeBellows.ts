@@ -28,6 +28,7 @@ export class ForgeBellows {
     if (!doran || this.stage) return;
     host.clearAttackInput();
     host.stopJoystick();
+    host.clearCallouts();
     this.hidden = hideScreenUi(host.scene, host.shade);
     doran.setQuestMarker(undefined);
     const smithy = INTERIORS.find(room => room.id === 'smithy')!, fire = interiorArtPoint(smithy, FIRE_ART.x, FIRE_ART.y);

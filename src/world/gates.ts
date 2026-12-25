@@ -28,6 +28,7 @@ export const SHORTCUT_GATES: Gate[] = [
   { id: 'east-pass-ladder', kind: 'shortcut', label: '고갯길 밧줄 사다리' },
   { id: 'ferry-back-gate', kind: 'shortcut', label: '모르간 창고 뒷문' },
   { id: 'reed-swamp-deck', kind: 'shortcut', label: '늪 나무 데크' },
+  { id: 'gorge-rope-ladder', kind: 'shortcut', label: '순례 협곡 밧줄 사다리' },
 ];
 
 /** 능력이 있어야 여는 숨은 구역. 지금 맵에 놓인 것만 넣는다. */
