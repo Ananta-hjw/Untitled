@@ -13949,7 +13949,7 @@
     "linea-ward"
    ],
    "companion": null,
-   "shade": true,
+   "shade": false,
    "errors": []
   },
   "pilgrim-gorge": {

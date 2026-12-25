@@ -293,7 +293,8 @@ function rowenNews(npc: NpcId): DialogueLine[] | undefined {
   }
 }
 
-function lineaLines(ward: number): DialogueLine[] {
+/** 5·8단계는 퀘스트 대사가 맡고, 2·3단계에는 리네아가 자리에 없다 */
+function lineaLines(ward: number): DialogueLine[] | undefined {
   if (ward === 0) return [linea('문이 정말 하얗다. …시온, 나 머리 이상하지 않아?')];
   if (ward === 1) return [linea('저분이 그 검사하는 분이야? 생각보다 순하게 생겼네.')];
   if (ward === 4) return [scene('창가의 침상', '리네아가 고르게 숨을 쉬며 깊이 잠들어 있다. 미렐에게 밤새 있었던 이야기를 먼저 듣자.')];
@@ -301,5 +302,5 @@ function lineaLines(ward: number): DialogueLine[] {
   if (ward === 7) return [linea('광장 다녀와. 나는 여기서 숨 쉬고 있을게. 그게 요즘 내 일이야.')];
   if (ward === 9) return [linea('미렐 님한테 인사하고 가. 나한테는 편지로 하고.')];
   if (ward === Infinity) return [linea('아직 안 갔어? …잘됐다. 구석 자리 아저씨 코 고는 거 같이 듣자.')];
-  return [linea('손, 아직도 안 떨려. 자꾸 보게 돼.')];
+  return undefined;
 }
