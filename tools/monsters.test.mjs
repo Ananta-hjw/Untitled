@@ -36,7 +36,17 @@ test('방향별 몬스터 시트에는 실사용 WebP와 프레임 좌표가 있
     const root = foundry ? new URL(`../src/assets/chapter2/${kind}/`, import.meta.url) : base;
     const data = JSON.parse(readFileSync(new URL('animation_frames.json', base)));
     const directions = ['down', 'left', 'right', 'up', 'down-left', 'down-right', 'up-left', 'up-right'];
-    const attackDirections = kind === 'frost-mane' ? [] : directions;
+    const attackDirections = kind === 'frost-mane' || kind === 'kargas' ? [] : directions;
+    if (kind === 'kargas') {
+      for (const direction of directions) {
+        for (const [move, poses] of [
+          ['kargas-charge', 4], ['kargas-claw', 4], ['kargas-horn', 4], ['kargas-clash', 4], ['kargas-roar', 4],
+          ['kargas-broken', 1], ['kargas-fallen', 1], ['roar-cast', 1],
+        ]) {
+          assert.equal(data.frames.filter(frame => frame.animation === move && frame.direction === direction).length, poses, move);
+        }
+      }
+    }
     for (const sheet of Object.keys(data.sheets)) assert.ok(existsSync(new URL(sheet.replace('.png', '.webp'), root)));
     for (const [action, facings] of [['walk', directions], ['attack', attackDirections]]) {
       assert.equal(data.frames.filter(f => f.animation === action).length, facings.length * 4, kind);

@@ -177,7 +177,7 @@ const priest = (text: string): DialogueLine => say('lily-priest', '순례 사제
 const abbess = (text: string): DialogueLine => say('lily-abbess', '수녀 원장', text);
 const mirel = (text: string): DialogueLine => say('mirel', '미렐', text);
 const linea = (text: string): DialogueLine => say('linea', '리네아', text);
-const kargas = (text: string): DialogueLine => scene('카르가스', text);
+const kargas = (text: string): DialogueLine => ({ speaker: '카르가스', portrait: 'kargas', text });
 export const smokePilgrim = (text: string): DialogueLine => scene('순례자', text);
 export const smokeGrandma = (text: string): DialogueLine => scene('순례자 할머니', text);
 

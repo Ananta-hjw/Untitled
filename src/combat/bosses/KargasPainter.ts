@@ -2,15 +2,15 @@ import type Phaser from 'phaser';
 import type { Arena } from '../bossArena';
 import { FlamePool } from '../flameArt';
 import { KARGAS, fissureLine, ringOrder, wallEnds, type FireTrail, type FireWall, type HornFire } from '../kargas';
+import type { MonsterSprite } from '../MonsterSprite';
 import type { Vec } from './BossSkills';
 import type { FireRock, KargasCast } from './KargasSkills';
 
 /** 그림이 보는 카르가스의 지금 */
 export interface KargasView {
   body: Vec;
-  height: number;
+  sprite?: MonsterSprite;
   aim: Vec;
-  facing: Vec;
   cast?: Readonly<KargasCast>;
   fire: HornFire;
   rocks: readonly FireRock[];
@@ -19,7 +19,6 @@ export interface KargasView {
   arena?: Arena;
   /** 결계 가장자리가 타는지 */
   edge: boolean;
-  opened: boolean;
   phase: 1 | 2;
 }
 
@@ -35,12 +34,12 @@ type Burst = keyof typeof BURST_MS;
 const SPARK_MS = 340;
 const EDGE_FLAMES = 34;
 const ROCK_HEIGHT = 58;
-const HORN_STEPS = 13;
 
-/** 카르가스의 그림: 두 뿔과 네 칸의 불, 불고리와 안전한 품, 돌진할 길, 불벽, 불바위, 타는 가장자리. 전용 원화 전까지 코드로 그린다 */
+/** 카르가스의 그림: 두 뿔과 네 칸의 불, 불고리와 안전한 품, 돌진할 길, 불벽, 불바위, 타는 가장자리. */
 export class KargasPainter {
   private readonly ground: Phaser.GameObjects.Graphics;
   private readonly horns: Phaser.GameObjects.Graphics;
+  private readonly hornPoint: Vec = { x: 0, y: 0 };
   private readonly air: Phaser.GameObjects.Graphics;
   private readonly flames: FlamePool;
   private bursts: Array<Vec & { kind: Burst; at: number }> = [];
@@ -178,29 +177,29 @@ export class KargasPainter {
     for (let i = 0; i < 3; i++) air.fillStyle(GLOW, 0.95).fillCircle(rock.x + Math.cos(spin + i * 2.1) * 15, y + Math.sin(spin + i * 2.1) * 15, 5);
   }
 
-  /** 두 뿔: 네 칸이 뿌리에서 끝으로 차오른다. 다 꺼지면 검게 식는다 */
-  private drawHorns({ body, height, facing, cast, fire, opened }: KargasView, now: number): void {
-    const g = this.horns.clear();
-    const back = facing.y < -0.3, low = opened || cast?.skill === 'clash' || cast?.skill === 'charge';
-    const side = Math.abs(facing.x), hx = body.x + facing.x * height * 0.25, hy = body.y - height * (low ? 0.54 : 0.66) + facing.y * height * 0.05;
-    // 등을 보일 때는 뿔이 머리 뒤에 숨는다.
-    g.setDepth(body.y + (back ? -1 : 2));
-    const size = height * 0.3;
-    for (const sign of [-1, 1] as const) {
-      const snapped = fire.broken && sign === 1, whole = snapped ? 0.42 : 1;
-      const rootX = hx + sign * height * (0.1 - side * 0.025), reach = size * (0.62 - side * 0.2);
-      // 바깥으로 벌어졌다가 안으로 휘어 올라가는 뿔
-      const at = (t: number) => ({ x: rootX + sign * reach * Math.sin(t * 2.3) + facing.x * size * 0.2 * t, y: hy - size * t * 1.02, r: height * (0.034 * (1 - t) + 0.007) });
-      for (const outline of [3.5, 0]) {
-        for (let i = 0; i <= HORN_STEPS; i++) {
-          const t = i / HORN_STEPS * whole, { x, y, r } = at(t), lit = t * K.horn.cells < fire.cells;
-          g.fillStyle(outline ? 0x120c0c : lit ? HOT : 0x4a3e3e, 1).fillCircle(x, y, r + outline);
-          if (!outline && lit) g.fillStyle(0xffe08a, 0.7 + 0.25 * Math.sin(now / 80 + i)).fillCircle(x, y, r * 0.5);
+  /** 원화의 뿔 위 불씨가 차례로 켜진다. 뿔을 잃으면 끝에 회색 파단면만 남는다. */
+  private drawHorns({ body, sprite, fire }: KargasView, now: number): void {
+    const g = this.horns.clear().setDepth(body.y + 2);
+    const marks = sprite?.hornMarks;
+    if (!sprite || !marks) return;
+    const at = this.hornPoint;
+    const bright = 0.78 + 0.16 * Math.sin(now / 85);
+    for (const [side, horn] of marks.entries()) {
+      const broken = fire.broken && (marks.length === 1 || side === 1);
+      for (let index = 0; index < Math.min(fire.cells, horn.length - Number(broken)); index++) {
+        sprite.hornPoint(horn[index], at);
+        const x = body.x + at.x, y = body.y + at.y;
+        g.fillStyle(HOT, 0.25).fillCircle(x, y, 10).fillStyle(GLOW, bright).fillCircle(x, y, 4.5);
+        if (index === fire.cells - 1) {
+          this.flames.at(x, y + 6, 30 + fire.cells * (fire.full ? 13 : 6), now, body.y + 3);
         }
       }
-      const tip = at(whole);
-      if (snapped) g.fillStyle(0xb09a8c, 1).fillCircle(tip.x, tip.y, tip.r);
-      if (fire.cells > 0 && !back) this.flames.at(tip.x, tip.y + 10, 30 + fire.cells * (fire.full ? 15 : 9), now, body.y + 3);
+      if (broken) {
+        sprite.hornPoint(horn[horn.length - 1], at);
+        const x = body.x + at.x, y = body.y + at.y;
+        g.fillStyle(0x382a24, 0.92).fillEllipse(x, y, 22, 12);
+        g.lineStyle(2.5, 0xbfa08b, 0.9).lineBetween(x - 7, y + 2, x + 5, y - 4);
+      }
     }
   }
 

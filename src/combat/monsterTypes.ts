@@ -7,12 +7,10 @@ export type EnemyKey = Exclude<MonsterKind, 'slime'> | 'slime-green' | 'slime-bl
 export const BORROWED_ART: Partial<Record<MonsterKind, MonsterKind>> = {
   // 봉오리 전용 텍스처(lotus-rebloom)를 읽지 못했을 때만 물방울 버섯 그림을 폴백으로 쓴다.
   'lotus-bud': 'waterdrop-mushroom',
-  'kargas': 'frost-mane',
 };
 /** 빌린 그림에 입히는 색 (전용 원화가 생기면 BORROWED_ART와 함께 뺀다) */
 export const BORROWED_TINT: Partial<Record<MonsterKind, number>> = {
   'lotus-bud': 0xffc8de,
-  'kargas': 0xa85a48,
 };
 /** 이 종류가 실제로 그리는 그림의 종류 */
 export const ownArt = (kind: MonsterKind): MonsterKind => BORROWED_ART[kind] ?? kind;
@@ -138,7 +136,7 @@ export const MONSTERS = {
   // 체력이 바닥나면 무릎을 꿇으므로 쓰러지지 않는다(경험치 없음).
   'pillar-warden': { name: '잠든 성역의 석주 파수꾼', hp: 1600, damage: 18.75, defense: 1.2, xp: 0, height: 320, speed: 90, rank: 'elite', stagger: 16,
     windupMs: 950, strikeMs: 220, returnMs: 300, recoverMs: 900, color: 0x9aa7a0 },
-  // 10장 보스 잿불 뿔짐승 카르가스 (드라칸 계열 상급, combat/kargas.ts): 보통 공격 없이 제 기술만 쓴다. 전용 원화 전까지 곰 그림에 색을 입히고 뿔은 코드로 그린다.
+  // 10장 보스 잿불 뿔짐승 카르가스 (드라칸 계열 상급, combat/kargas.ts): 보통 공격 없이 제 기술만 쓴다. 전용 자세와 뿔의 불을 사용한다.
   'kargas': { name: '잿불 뿔짐승 카르가스', hp: 1720, damage: 18.75, defense: 1.2, xp: 210, height: 270, speed: 135, rank: 'elite', stagger: 17,
     windupMs: 760, strikeMs: 150, returnMs: 300, recoverMs: 1000, color: 0x8a3a2a },
   // 4장 메인 3 하겔의 시험 (combat/hagelTrial.ts): 쓰러뜨릴 수 없는 거인 사령관. 체력은 깎이지 않고 사건(encounters/HagelTrial.ts)이

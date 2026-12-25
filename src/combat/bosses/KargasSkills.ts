@@ -185,8 +185,8 @@ export class KargasSkills extends SkillCaster<KargasCast> {
   draw(time: number): void {
     const { body } = this;
     this.showBodyPose(time);
-    this.painter.draw({ body: body.character, height: body.stats.height, aim: body.aim, facing: body.facing, cast: this.cast, fire: this.fire, rocks: this.rocks, trails: this.trails,
-      wall: this.wall, arena: this.arena, edge: this.edgeBurning, opened: this.opened, phase: body.phase }, time);
+    this.painter.draw({ body: body.character, sprite: body.sprite, aim: body.aim, cast: this.cast, fire: this.fire, rocks: this.rocks, trails: this.trails,
+      wall: this.wall, arena: this.arena, edge: this.edgeBurning, phase: body.phase }, time);
   }
 
   override cancel(time: number): void {
@@ -507,21 +507,28 @@ export class KargasSkills extends SkillCaster<KargasCast> {
     this.glintOnce(turn, x, y, 'dodge', Math.max(0, leftMs));
   }
 
-  /** 임시 그림(곰)의 자세. 전용 원화가 오면 여기만 바꾼다 */
+  showDefeat(): void {
+    this.body.sprite?.showPose(this.fire.broken ? 'kargas-broken' : 'kargas-fallen', 0);
+  }
+
+  /** 판정 시각에 맞춰 뿔과 앞발을 내민다. */
   private showBodyPose(now: number): void {
     const { sprite } = this.body, { cast } = this;
     if (!sprite) return;
-    if (this.opened) return sprite.showPose('bear-slam', 3);
+    if (this.opened || this.body.stunned) return this.showDefeat();
     if (!cast || cast.step === 'walk') return sprite.endPose();
     const early = now - cast.at < 220;
     switch (cast.skill) {
-      case 'ring': return sprite.showPose('bear-roar', cast.step === 'cast' ? 0 : cast.step === 'telegraph' ? 1 : cast.step === 'recover' ? 3 : 2);
-      case 'flurry':
-      case 'clash':
-        if (cast.cleaves) return sprite.showPose('bear-slam', cast.step === 'windup' ? (early ? 0 : 1) : cast.step === 'strike' ? 2 : 3);
-        return sprite.showPose('bear-claw', cast.step === 'strike' ? 2 : cast.step === 'recover' ? 3 : early ? 0 : 1);
-      case 'charge': return sprite.showPose('bear-charge', cast.step === 'run' ? 1 + Math.floor((now - cast.at) / 120) % 2 : cast.step === 'recover' ? 3 : 0);
-      case 'wall': return sprite.showPose('bear-roar', cast.step === 'cast' || cast.swatAt !== undefined ? 0 : early ? 2 : 1);
+      case 'ring': return sprite.showPose('kargas-roar', cast.step === 'cast' ? 0 : cast.step === 'telegraph' ? 1 : cast.step === 'recover' ? 3 : 2);
+      case 'flurry': {
+        const motion = cast.cleaves || cast.round === K.flurry.blows[this.phaseIndex].length - 1 ? 'kargas-horn' : 'kargas-claw';
+        return sprite.showPose(motion, cast.step === 'strike' ? 2 : cast.step === 'recover' ? 3 : early ? 0 : 1);
+      }
+      case 'clash': return sprite.showPose('kargas-clash', cast.step === 'strike' ? 2 : cast.step === 'recover' ? 3 : early ? 0 : 1);
+      case 'charge': return sprite.showPose('kargas-charge', cast.step === 'run' ? 1 + Math.floor((now - cast.at) / 120) % 2 : cast.step === 'recover' ? 3 : 0);
+      case 'wall': return cast.swatAt !== undefined
+        ? sprite.showPose('kargas-horn', 2)
+        : sprite.showPose('kargas-roar', cast.step === 'cast' ? 0 : early ? 2 : 1);
     }
   }
 }
