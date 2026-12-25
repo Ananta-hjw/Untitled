@@ -1658,6 +1658,7 @@ export class GameScene extends Phaser.Scene {
       swamp: () => this.stages.get(SWAMP_ESCAPE_STAGE),
       sanctum: () => this.stages.get(NORTH_SANCTUM_STAGE),
       wagon: () => this.stages.get(PILGRIM_GORGE_STAGE),
+      speak: (lines, done) => this.speak(lines, done),
       groundHit: hit => this.groundHit(hit),
       placeHero: at => { this.player.x = at.x; this.player.y = at.y; },
       sound: cue => {

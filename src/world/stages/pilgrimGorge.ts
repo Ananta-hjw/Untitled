@@ -10,6 +10,8 @@ import {
   ESCORT_ROUTE, FIT_LINES, FIT_SPOT_ID, GORGE_REST_SPOT, HOIST_SPOT_ID, SCORCHED_ROCK, WAGON_ON_UPPER_ROAD,
   escortActive, gorgeBurning, gorgeNight, gorgeRestOpen, hoistActive, hoistOpen, lowerRoadStep, priestAt, wagonHeading, wagonSpot, whiteCartPeople, whiteSpringRoadText,
 } from '../../story/chapterNine';
+import { GORGE_TO_TOWN } from '../../story/chapterTen';
+import { gorgeRoadOpen } from '../../story/chapterTenSteps';
 import { FIT_STEPS, FitCare } from '../../story/careSteps';
 import { CartHoist, HOIST_LOAD, STONES } from '../../story/cartHoist';
 import { poseOnRoad, roadLength } from '../../story/cartRide';
@@ -205,7 +207,8 @@ export const PILGRIM_GORGE_STAGE: StageDefinition<MapStage & WagonPainter> = {
     const parts: Phaser.GameObjects.GameObject[] = [...drawScorchedRock(ctx), drawSlopes(scene)];
     const spot = wagonSpot(first), team = spot && new WagonTeam(ctx, spot, wagonHeading(first));
     const hoist = new HoistView(scene);
-    const roadSpot: Interactable = { ...WHITE_SPRING_ROAD, inspect: { label: '하얀 샘 쪽 길', get text() { return whiteSpringRoadText(ctx.quests); } } };
+    // 10장 메인 1을 마치면 서쪽 길이 하얀 샘 성읍으로 이어진다.
+    const roadSpot: Interactable = gorgeRoadOpen(first) ? { ...WHITE_SPRING_ROAD, enter: GORGE_TO_TOWN } : { ...WHITE_SPRING_ROAD, inspect: { label: '하얀 샘 쪽 길', get text() { return whiteSpringRoadText(ctx.quests); } } };
     if (hoistOpen(first)) hoist.solve();
     const fire = placeFire(scene, GORGE_FIRE, 'gorge-campfire');
     fire?.setVisible(hoistOpen(first));

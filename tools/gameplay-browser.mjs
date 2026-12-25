@@ -11260,7 +11260,7 @@ test('마음속 수련: 루안에게 배워 도전을 고르고, 막은 만큼 �
   assert.equal(result.picks, 3);
 });
 
-/** 9장 테스트의 준비: 앞의 메인을 모두 마치고 quest의 step 단계인 저장으로 map을 연다 (evaluate 안에서 쓴다) */
+/** 9~10장 테스트의 준비: 앞의 메인을 모두 마치고 quest의 step 단계인 저장으로 map을 연다 (evaluate 안에서 쓴다) */
 const WHITE_CART_KIT = `
   const { QUESTS } = await import('/src/story/quests.ts');
   const g = window.__game;
@@ -11275,8 +11275,8 @@ const WHITE_CART_KIT = `
     }
     throw Error('준비 시간 초과: ' + map);
   };
-  const open = async (map, quest, at) => {
-    const seed = {};
+  const open = async (map, quest, at, more = {}) => {
+    const seed = { ...more };
     for (const q of QUESTS.filter(q => q.main)) {
       if (q.id === quest) break;
       seed[q.id] = { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) };
@@ -11365,4 +11365,120 @@ test('9장 메인 2: 수레는 시온이 곁에 있어야 가고, 짐승을 물�
   assert.equal(result.light, 3, '가벼우면 움직이지 않는다');
   assert.ok(result.rose > 300, `수레가 오른다 (${result.rose})`);
   assert.deepEqual([result.night, result.portrait], [4, true]);
+});
+
+/** 10장: 고르기 창에서 이름으로 고르고 대사를 넘긴다 */
+const PICK_KIT = `
+  const pick = label => { const at = s.storyChoice.picks.findIndex(o => o.label === label);
+    if (at < 0) throw Error('없는 선택: ' + label); s.storyChoice.choose(at); step(2); flush(); };
+  const stepOf = id => s.quests[id].status === 'done' ? 'done' : s.quests[id].step ?? 0;
+`;
+
+test('10장 메인 1: 풀을 베어 불길을 끊고, 늑대를 쫓고, 카르가스를 쓰러뜨리면 하얀 샘 서문에 닿는다', { timeout: 120000 }, async () => {
+  await load('pilgrim-gorge&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}${PICK_KIT}
+    const { FIRE_FIELD_AT } = await import('/src/story/chapterTen.ts');
+    const { HOLDING_CUTS } = await import('/src/story/fireBreak.ts');
+    await open('pilgrim-gorge', 'gorge-embers', { x: 1900, y: 740, step: 1 });
+    const cut = (col, row) => {
+      s.player.placeAt(FIRE_FIELD_AT.left + (col + 0.5) * FIRE_FIELD_AT.width, FIRE_FIELD_AT.top + (row + 0.5) * FIRE_FIELD_AT.height);
+      step(3); s.stages.use('gorge-dry-grass'); step(2);
+    };
+    for (let row = 0; row < 5 && !s.dialogue.isOpen; row++) cut(6, row);
+    const failed = s.dialogue.isOpen; flush();
+    const again = stepOf('gorge-embers');
+    for (const at of HOLDING_CUTS) cut(at.col, at.row);
+    talk('story-fire-break'); flush();
+    const held = stepOf('gorge-embers');
+    talk('story-smoke-bell'); flush(); step(5);
+    const wolves = s.enemies.filter(e => e.character.alive && s.storyFoes.isStory(e));
+    for (const w of wolves) for (let i = 0; i < 40 && w.character.alive; i++) { s.resolveEnemyHit(w, w.character.hurt(1e6), 1, 0, 0); step(1); }
+    const chased = stepOf('gorge-embers');
+    talk('npc-gorge-pilgrim'); flush();
+    const met = stepOf('gorge-embers');
+    s.player.placeAt(1250, 820);
+    for (let i = 0; i < 700 && !s.boss; i++) { if (s.dialogue.isOpen) flush(); s.player.hp = s.player.maxHp; step(1); }
+    const boss = s.boss, spawned = boss?.midBoss;
+    const blocked = !!s.exitBlockReason({ to: 'white-spring-town' });
+    step(90); s.player.hp = s.player.maxHp;
+    s.resolveEnemyHit(boss, boss.character.hurt(1e6), 1, 0, 0);
+    for (let i = 0; i < 400; i++) { if (s.dialogue.isOpen) flush(); step(1); }
+    const fallen = stepOf('gorge-embers'), free = !s.arenaClosed;
+    talk('story-horn-shard'); flush();
+    const horn = JSON.stringify(s.inventory).includes('kargas-horn');
+    talk('npc-lily-priest'); flush();
+    await ready('white-spring-town');
+    return { failed, again, held, wolves: wolves.length, chased, met, spawned, blocked, fallen, free, horn, end: stepOf('gorge-embers'), next: stepOf('white-ward'),
+      people: ['mirel', 'linea', 'lily-priest', 'gorge-pilgrim', 'gorge-grandma', 'cart-driver'].filter(id => !s.npcs.some(n => n.def.id === id)) };
+  })()`, 110000);
+  assert.deepEqual(result, { failed: true, again: 1, held: 2, wolves: 3, chased: 4, met: 5, spawned: 'kargas', blocked: true, fallen: 6, free: true, horn: true,
+    end: 'done', next: 0, people: [] });
+});
+
+test('10장 메인 2: 검사와 밤을 지나 창가 자리를 꾸미고, 미렐에게 리네아를 맡기면 2부가 끝난다', { timeout: 120000 }, async () => {
+  await load('white-spring-town&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}${PICK_KIT}
+    const at = () => stepOf('white-ward');
+    await open('white-spring-town', 'white-ward', { x: 700, y: 1400, step: 0 }, { 'linea-ink': { status: 'active', step: 1, count: 0 } });
+    const seated = s.npcs.find(n => n.def.id === 'linea')?.def.storyAction;
+    talk('npc-mirel'); flush(); await ready('white-spring-hospice');
+    talk('npc-hospice-examiner'); flush(); await ready('in-white-spring-hospice-ward');
+    const night = at();
+    const go = async map => { s.enterDoor(s.interactables.find(p => p.enter?.to === map)); await ready(map); };
+    await go('in-white-spring-hospice-herb');
+    talk('story-spring-bowl'); flush();
+    await go('in-white-spring-hospice-ward');
+    talk('npc-lily-abbess'); flush(); await ready('in-white-spring-hospice-ward', () => s.npcs.some(n => n.def.id === 'mirel'));
+    const dawn = at();
+    talk('npc-mirel'); flush();
+    talk('npc-linea'); flush();
+    const seat = at();
+    const place = label => { talk('story-window-seat'); pick(label); };
+    place('창틀 위');
+    const wrong = at();
+    for (const label of ['맞은편 벽의 못', '머리맡 탁자', '창틀 위', '베개 밑']) place(label);
+    const decorated = at();
+    const things = ['seat-lantern', 'seat-bottle', 'seat-paper'].filter(name => s.children.getByName(name)?.visible).length;
+    // 받아만 두었던 잉크는 병상의 리네아에게도 건넬 수 있다
+    talk('npc-linea'); flush();
+    const ink = s.quests['linea-ink'].status, portraits = ['linea', 'mirel', 'lily-abbess'].every(id => s.textures.exists('portrait-' + id));
+    return { seated, night, dawn, seat, wrong, decorated, things, ink, portraits };
+  })()`, 110000);
+  assert.deepEqual(result, { seated: 'cart-seat-down', night: 2, dawn: 4, seat: 6, wrong: 6, decorated: 7, things: 3, ink: 'done', portraits: true });
+});
+
+test('10장 메인 2의 끝: 사제, 리네아, 미렐과 차례로 인사하면 그날 밤 병실에서 2부가 끝난다', { timeout: 120000 }, async () => {
+  await load('white-spring-town&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}${PICK_KIT}
+    await open('white-spring-town', 'white-ward', { x: 1100, y: 1500, step: 7 });
+    talk('npc-lily-priest'); flush();
+    const news = stepOf('white-ward');
+    await open('white-spring-hospice', 'white-ward', { x: 1600, y: 1400, step: 9 });
+    talk('npc-mirel'); flush(); await ready('in-white-spring-hospice-ward');
+    return { news, end: stepOf('white-ward'), linea: s.npcs.find(n => n.def.id === 'linea')?.def.storyAction, lantern: s.children.getByName('seat-lantern').visible };
+  })()`, 110000);
+  assert.deepEqual(result, { news: 8, end: 'done', linea: 'awake', lantern: true });
+});
+
+test('10장 서브: 협곡에서 찾은 짐 셋을 안에 든 물건을 보고 주인에게 돌려준다', { timeout: 120000 }, async () => {
+  await load('pilgrim-gorge&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}${PICK_KIT}
+    const luggage = step => ({ 'lost-luggage': { status: 'active', step, count: 0 } });
+    await open('pilgrim-gorge', 'white-ward', { x: 1700, y: 1130, step: 9 }, luggage(0));
+    for (const i of [1, 2, 3]) { talk('story-luggage-' + i); flush(); }
+    const found = stepOf('lost-luggage');
+    await open('white-spring-town', 'white-ward', { x: 1050, y: 1500, step: 8 }, luggage(3));
+    const give = label => { talk('story-luggage-return'); pick(label); };
+    give('순례자 할머니');
+    const wrong = stepOf('lost-luggage');
+    give('수레 몰이꾼'); give('순례자 할머니'); give('젊은 순례자');
+    const given = stepOf('lost-luggage');
+    talk('npc-gorge-pilgrim'); flush();
+    return { found, wrong, given, done: stepOf('lost-luggage'), charm: JSON.stringify(s.character).includes('singed-bell') };
+  })()`, 110000);
+  assert.deepEqual(result, { found: 3, wrong: 3, given: 4, done: 'done', charm: true });
 });

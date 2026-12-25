@@ -69,8 +69,8 @@ test('만나면 이름이, 정해진 수를 쓰러뜨리면 약점이 열린다'
 
 test('지나온 이야기의 마물과 이긴 보스는 처음부터 채워져 있고, 그렇게 찬 쪽에는 골드를 주지 않는다', () => {
   const quests = owned();
-  // 아직 만나지 않은 8장의 파수꾼만 빈칸이다
-  for (const e of entries.filter(e => e.rank === 'boss' && e.id !== 'pillar-warden')) assert.equal(entryState(e, EMPTY_NOTEBOOK, quests), 'full', e.name);
+  // 아직 만나지 않은 8장의 파수꾼과 10장의 카르가스만 빈칸이다
+  for (const e of entries.filter(e => e.rank === 'boss' && !['pillar-warden', 'kargas'].includes(e.id))) assert.equal(entryState(e, EMPTY_NOTEBOOK, quests), 'full', e.name);
   assert.equal(entryState(notebookEntry('stone-sentry'), EMPTY_NOTEBOOK, quests), 'met', '꼭 싸우지는 않은 마물은 이름만');
   assert.equal(entryState(notebookEntry('pillar-warden'), EMPTY_NOTEBOOK, { ...quests, 'thousand-years': { status: 'done', step: 5, count: 0 } }), 'full', '쓰러뜨리지 않아도 이야기를 마치면 채워진다');
   const save = startNotebook(quests);

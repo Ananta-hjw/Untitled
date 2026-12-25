@@ -525,7 +525,8 @@
       "h": 267,
       "originX": 0.5,
       "originY": 0.988764,
-      "scale": 0.844138
+      "scale": 0.844138,
+      "flip": true
     },
     {
       "name": "bear-slam-down-left-1",
@@ -539,7 +540,8 @@
       "h": 293,
       "originX": 0.498366,
       "originY": 0.989761,
-      "scale": 0.844138
+      "scale": 0.844138,
+      "flip": true
     },
     {
       "name": "bear-slam-down-left-2",
@@ -553,7 +555,8 @@
       "h": 264,
       "originX": 0.498418,
       "originY": 0.988636,
-      "scale": 0.844138
+      "scale": 0.844138,
+      "flip": true
     },
     {
       "name": "bear-slam-down-left-3",
@@ -567,7 +570,8 @@
       "h": 252,
       "originX": 0.498366,
       "originY": 0.988095,
-      "scale": 0.844138
+      "scale": 0.844138,
+      "flip": true
     },
     {
       "name": "bear-charge-down-left-0",
@@ -581,7 +585,8 @@
       "h": 244,
       "originX": 0.5,
       "originY": 0.987705,
-      "scale": 0.888522
+      "scale": 0.888522,
+      "flip": true
     },
     {
       "name": "bear-charge-down-left-1",
@@ -595,7 +600,8 @@
       "h": 248,
       "originX": 0.5,
       "originY": 0.987903,
-      "scale": 0.888522
+      "scale": 0.888522,
+      "flip": true
     },
     {
       "name": "bear-charge-down-left-2",
@@ -609,7 +615,8 @@
       "h": 237,
       "originX": 0.497245,
       "originY": 0.987342,
-      "scale": 0.888522
+      "scale": 0.888522,
+      "flip": true
     },
     {
       "name": "bear-charge-down-left-3",
@@ -623,7 +630,8 @@
       "h": 245,
       "originX": 0.5,
       "originY": 0.987755,
-      "scale": 0.888522
+      "scale": 0.888522,
+      "flip": true
     },
     {
       "name": "bear-roar-down-left-0",
@@ -637,7 +645,8 @@
       "h": 292,
       "originX": 0.5,
       "originY": 0.989726,
-      "scale": 0.832004
+      "scale": 0.832004,
+      "flip": true
     },
     {
       "name": "bear-roar-down-left-1",
@@ -651,7 +660,8 @@
       "h": 298,
       "originX": 0.501701,
       "originY": 0.989933,
-      "scale": 0.832004
+      "scale": 0.832004,
+      "flip": true
     },
     {
       "name": "bear-roar-down-left-2",
@@ -665,7 +675,8 @@
       "h": 310,
       "originX": 0.50339,
       "originY": 0.990323,
-      "scale": 0.832004
+      "scale": 0.832004,
+      "flip": true
     },
     {
       "name": "bear-roar-down-left-3",
@@ -679,7 +690,8 @@
       "h": 297,
       "originX": 0.501678,
       "originY": 0.989899,
-      "scale": 0.832004
+      "scale": 0.832004,
+      "flip": true
     },
     {
       "name": "bear-claw-down-0",

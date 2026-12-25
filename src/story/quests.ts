@@ -66,7 +66,9 @@ export type QuestId = 'ruan-training' | 'ruan-dodge' | 'ruan-parry' | 'ruan-fiel
   // 8장 메인 1·2·3과 서브 (docs/story-part2.md 제8장, story/chapterEight.ts)
   | 'sleeping-sanctum' | 'thousand-years' | 'one-lantern' | 'second-forging'
   // 9장 (docs/story-part2.md 제9장)
-  | 'over-the-pass' | 'pilgrim-lower-road' | 'changed-bellringer';
+  | 'over-the-pass' | 'pilgrim-lower-road' | 'changed-bellringer'
+  // 10장 메인 1·2와 서브 (docs/story-part2.md 제10장, story/chapterTen.ts, story/lostLuggage.ts)
+  | 'gorge-embers' | 'white-ward' | 'lost-luggage';
 
 /** 게임에서 일어나서 퀘스트 목표를 채우는 일 */
 export type QuestEvent =
@@ -96,11 +98,16 @@ export type QuestEncounter = 'village-raid' | 'mist-holdout' | 'undying-gardener
   | 'pillar-warden'
   // 9장 하얀 수레 호위
   | 'wagon-escort'
+  // 10장 메인 1: 순례 협곡의 잿불 뿔짐승 카르가스
+  | 'kargas'
   // 6장 서브: 루안과의 친선 대련 (이기면 센다. 쓰러뜨리지 않는다)
   | 'ruan-duel';
 
 /** 살펴보기 지점 (story/chapterOne.ts의 SPOTS) */
 export type InspectSpot =
+  // 10장 (story/chapterTen.ts, story/lostLuggage.ts)
+  | 'burning-brush' | 'fire-break' | 'smoke-bell' | 'horn-shard' | 'spring-bowl' | 'window-seat'
+  | 'luggage-1' | 'luggage-2' | 'luggage-3' | 'luggage-return'
   | 'south-watch' | 'home-search' | 'moth-nest' | 'north-alley' | 'pass-summit' | 'ferry-forge' | 'reed-kite'
   // 1장 서브 「사라지는 호박파이」 (story/pumpkinPie.ts)
   | 'pie-plate' | 'pie-barrel'
@@ -3092,6 +3099,154 @@ export const QUESTS: QuestDef[] = [
       line2('morgan', '모르간', '옛날에 내가 쓰던 길이오. 밤에만. 세관도 나루도 모르는 길이지. 어디까지 이어지는지는 묻지 마시오. …언젠가 필요하면, 그때 물으시오.'),
       narrate('나루 강가', '모르간이 낡은 자루를 툭 던진다. 기름 먹인 천에 싼 약초와, 묵은 동전 냄새가 나는 주머니.'),
       line2('morgan', '모르간', '그때 쟁여 둔 거요. 좋은 데 쓰는 게 낫지. 가져가시오.'),
+    ],
+  },
+  {
+    // 10장 메인 1 (docs/story-part2.md 제10장, story/chapterTen.ts). 9장 끝, 사제와 리네아를 수레에 남겨 두고 혼자 앞을 보러 간다.
+    // 작은 단락 셋: 번지는 불(불길 끊기 퍼즐, 중간 보상) · 연기 속의 방울 · 물러서지 않는 쪽(보스 카르가스, 중간 보상).
+    id: 'gorge-embers', title: '협곡의 잿불', giver: 'lily-priest', main: true, requires: 'pilgrim-lower-road', completeOnTarget: true, turnIn: 'lily-priest',
+    objective: { label: '길을 막은 불붙은 덤불 살펴보기', need: 1, event: 'inspect', spot: 'burning-brush', map: 'pilgrim-gorge' },
+    sections: [
+      { title: '번지는 불', steps: 2 },
+      { title: '연기 속의 방울', steps: 3 },
+      { title: '물러서지 않는 쪽', steps: 3 },
+    ],
+    steps: [
+      { label: '길을 막은 불붙은 덤불 살펴보기', need: 1, event: 'inspect', spot: 'burning-brush', map: 'pilgrim-gorge' },
+      { label: '마른 풀을 베어 불길 끊기', need: 1, event: 'inspect', spot: 'fire-break', map: 'pilgrim-gorge', reward: { xp: 1300, gold: 220 } },
+      { label: '연기 속 방울 소리 따라가기', need: 1, event: 'inspect', spot: 'smoke-bell', map: 'pilgrim-gorge' },
+      { label: '순례자를 에워싼 불티 늑대 쫓기', need: 3, event: 'kill', map: 'pilgrim-gorge', monster: 'ember-wolf' },
+      { label: '발 묶인 순례자와 이야기하기', need: 1, event: 'talk', npc: 'gorge-pilgrim', map: 'pilgrim-gorge', lines: [
+        hero('수레는요?'),
+        narrate('순례자', '탔어요. 뿔 달린 게 길을 막고 있어요. 도망치면 쫓아와요. 뛰는 것부터 쫓아와요.'),
+        hero('…안 뛰면요?'),
+        narrate('순례자', '그걸 누가 해 봐요!'),
+        narrate('순례자 할머니', '총각. 안 뛸 거면 밥은 먹고 가. …아, 밥이 없지.'),
+        hero('(뛰는 것부터 쫓는다. …가까이 불러들여서 막아.)'),
+      ] },
+      { label: '길을 막은 카르가스 쓰러뜨리기', need: 1, event: 'kill', map: 'pilgrim-gorge', encounter: 'kargas', reward: { xp: 2700, gold: 420 } },
+      { label: '카르가스가 쓰러진 자리 살펴보기', need: 1, event: 'inspect', spot: 'horn-shard', map: 'pilgrim-gorge', reward: { items: [{ id: 'kargas-horn', count: 1 }] } },
+      { label: '수레로 돌아가 출발하자고 하기', need: 1, event: 'talk', npc: 'lily-priest', map: 'pilgrim-gorge' },
+    ],
+    rewardXp: 3600, rewardGold: 500,
+    offer: [hero('(수레가 지나갈 수 있어야 해. 먼저 길을 보고 오자.)')],
+    reminder: [line2('lily-priest', '순례 사제', '수레는 염려 마시오. 아가씨는 안에서 뭔가 세고 있다오.')],
+    done: [
+      line2('lily-priest', '순례 사제', '돌아왔구려. …불이 꺼지길래, 어느 쪽이 꺼진 건가 했소.'),
+      line('linea', '리네아', '시온, 눈썹 탔어.'),
+      hero('진짜?'),
+      line('linea', '리네아', '반쪽만. …무서웠어?'),
+      hero('응. 엄청.'),
+      line('linea', '리네아', '나도. 그래서 백까지 셌어. 두 번.'),
+      line2('lily-priest', '순례 사제', '두 분도 어서 타시오. 자리는 좁아도 국은 있소. …자, 갑시다. 해 지기 전에 닿겠구려.'),
+    ],
+  },
+  {
+    // 10장 메인 2. 싸움 없음. 작은 단락 셋: 하얀 샘의 서문 · 치료하는 밤(중간 보상) · 창가의 자리(고르기 퍼즐). 마치면 2부 끝 카드가 뜬다.
+    id: 'white-ward', title: '하얀 병실', giver: 'mirel', main: true, requires: 'gorge-embers', completeOnTarget: true, turnIn: 'mirel',
+    objective: { label: '서문에 나온 미렐과 이야기하기', need: 1, event: 'talk', npc: 'mirel', map: 'white-spring-town' },
+    sections: [
+      { title: '하얀 샘의 서문', steps: 2 },
+      { title: '치료하는 밤', steps: 3 },
+      { title: '창가의 자리', steps: 5 },
+    ],
+    steps: [
+      { label: '서문에 나온 미렐과 이야기하기', need: 1, event: 'talk', npc: 'mirel', map: 'white-spring-town', lines: [
+        line2('mirel', '미렐', '리네아 씨! …아, 뛰지 말라고 하셨는데. 원장님께는 비밀이에요.'),
+        line('linea', '리네아', '안녕하세요. 글씨 삐뚤어서 읽기 힘드셨죠.'),
+        line2('mirel', '미렐', '세 번 읽었어요. 하나도 안 힘들었어요.'),
+        line('linea', '리네아', '(귓속말로) 시온. 편지에 쓴 것보다 훨씬 예쁘시다.'),
+        hero('…그런 건 안 썼거든.'),
+      ] },
+      { label: '치유원 마당의 검사 담당 수사와 이야기하기', need: 1, event: 'talk', npc: 'hospice-examiner', map: 'white-spring-hospice', lines: [
+        line2('hospice-examiner', '검사 담당 수사', '먼 길 오셨습니다. 치료 전에 몸 안의 흐름을 잠깐 보시면 좋습니다만.'),
+        hero('검사는—'),
+        line('linea', '리네아', '잠깐만요. …제가 말할게.'),
+        line('linea', '리네아', '저는 치료받으러 왔어요. 검사는 안 받을래요.'),
+        line2('hospice-examiner', '검사 담당 수사', '…알겠습니다. 마음이 바뀌시면 말씀하십시오.'),
+        line('linea', '리네아', '봤어? 「잠깐만요」, 여기서도 통해.'),
+      ] },
+      { label: '미렐의 약초실에서 맑은 샘물 떠 오기', need: 1, event: 'inspect', spot: 'spring-bowl', map: 'in-white-spring-hospice-herb' },
+      { label: '기도실 앞에서 샘물을 미렐에게 전하기', need: 1, event: 'talk', npc: 'lily-abbess', map: 'in-white-spring-hospice-ward', reward: { xp: 1600, gold: 260 }, lines: [
+        line2('lily-abbess', '수녀 원장', '물은 거기 두세요. 내가 들여보낼게요. …앉아요. 서 있는다고 빨리 끝나지 않아요.'),
+        hero('미렐 님은 괜찮으세요?'),
+        line2('lily-abbess', '수녀 원장', '쓰러지면 내가 받을 거예요. 그러려고 여기 앉아 있는걸요.'),
+        narrate('하얀 샘 치유원', '문틈으로 흰 빛이 새어 나온다. 꺼질 듯 작아졌다가, 다시 번진다. 날이 샐 때까지.'),
+      ] },
+      { label: '새벽, 미렐에게 결과 듣기', need: 1, event: 'talk', npc: 'mirel', map: 'in-white-spring-hospice-ward', lines: [
+        line2('mirel', '미렐', '…멈췄어요. 손목에서 더는 안 올라가요.'),
+        hero('그럼….'),
+        line2('mirel', '미렐', '나은 건 아니에요. 제가 날마다 붙잡고 있어야 해요. 그래도 오늘은, 멈췄어요.'),
+        hero('고맙습니다. 정말…. 고맙습니다.'),
+        line2('mirel', '미렐', '걱정 마세요. 리네아 씨는 꼭 낫게 할 거예요. 어떤 방법을 쓰더라도.'),
+      ] },
+      { label: '깨어난 리네아와 이야기하기', need: 1, event: 'talk', npc: 'linea', map: 'in-white-spring-hospice-ward', lines: [
+        line('linea', '리네아', '시온. 손, 봐. 안 떨려.'),
+        hero('응. 안 떨리네.'),
+        line('linea', '리네아', '…그 얘기는 안 했어. 네 손에서 났던 빛. 네가 말하고 싶을 때 해.'),
+        hero('나도 뭔지 몰라서.'),
+        line('linea', '리네아', '그러니까. 모르는 걸 어떻게 말해.'),
+        line('linea', '리네아', '그보다 나 여기 한참 있어야 한대. 내 자리 좀 꾸며 줘. 어디에 둘지는 내가 다 정해 놨어.'),
+      ] },
+      { label: '리네아의 창가 자리 꾸미기', need: 1, event: 'inspect', spot: 'window-seat', map: 'in-white-spring-hospice-ward' },
+      { label: '성읍 광장의 사제에게 북동쪽 소식 듣기', need: 1, event: 'talk', npc: 'lily-priest', map: 'white-spring-town', lines: [
+        line2('lily-priest', '순례 사제', '짐승들이 왜 도망쳐 왔나 했더니, 저 위 바위 고원에서 불짐승이 자꾸 내려온다는구려.'),
+        narrate('순례자', '그라벤 가는 길이 그래서 텅 비었대요. 큰 도시라 성벽 안은 괜찮다지만.'),
+        hero('혹시 검은 짐승 떼 이야기는 없었어요? 줄을 맞춰서 가는.'),
+        narrate('순례자', '…고원 가장자리에서 봤다는 사람이 있긴 했어요. 다들 술 취한 소리라고 했지만요.'),
+        hero('(시아를 데려간 무리야. …북동쪽.)'),
+      ] },
+      { label: '병실의 리네아에게 돌아가기', need: 1, event: 'talk', npc: 'linea', map: 'in-white-spring-hospice-ward', lines: [
+        line('linea', '리네아', '표정 보니까 들었네. 시아 얘기.'),
+        hero('…아직 확실한 건 아니야.'),
+        line('linea', '리네아', '가.'),
+        hero('너 어제 겨우—'),
+        line('linea', '리네아', '여긴 미렐 님이 있잖아. 밥도 맛있어. 옆자리 아저씨는 코 골고.'),
+        line('linea', '리네아', '나 이거 써 놨잖아. 넷, 다음에는 셋이서. 너 여기 앉아 있으면 계속 둘이야.'),
+        hero('…편지 쓸게. 가는 곳마다.'),
+        line('linea', '리네아', '한 장씩이야. 짧으면 안 돼. 약속.'),
+      ] },
+      { label: '치유원 마당의 미렐에게 리네아를 부탁하기', need: 1, event: 'talk', npc: 'mirel', map: 'white-spring-hospice' },
+    ],
+    rewardXp: 3800, rewardGold: 540,
+    offer: [hero('(서문에 누가 나와 있어. …미렐 님이야.)')],
+    reminder: [line2('mirel', '미렐', '리네아 씨 곁에 있어 주세요. 그게 제일 큰 약이에요.')],
+    remindersByStep: {
+      linea: [{ steps: [0, 0], lines: [line('linea', '리네아', '문이 정말 하얗다. …시온, 나 머리 이상하지 않아?')] }],
+    },
+    done: [
+      hero('리네아를 부탁드려요.'),
+      line2('mirel', '미렐', '네. 매일 아침 제일 먼저 갈게요.'),
+      hero('미렐 님도요. 밥 거르지 마시고요.'),
+      line2('mirel', '미렐', '…원장님이 시키셨죠?'),
+      hero('반은요.'),
+    ],
+  },
+  {
+    // 10장 서브: 탄 수레에서 던져진 짐 셋을 찾아 주인을 맞힌다(story/lostLuggage.ts). 닫히지 않는다.
+    id: 'lost-luggage', title: '주인 잃은 짐', giver: 'gorge-pilgrim', requires: 'gorge-embers', completeOnTarget: true, turnIn: 'gorge-pilgrim',
+    objective: { label: '협곡의 탄 수레 곁에서 짐 찾기', need: 1, event: 'inspect', spot: 'luggage-1', map: 'pilgrim-gorge' },
+    steps: [
+      { label: '협곡의 탄 수레 곁에서 짐 찾기', need: 1, event: 'inspect', spot: 'luggage-1', map: 'pilgrim-gorge' },
+      { label: '협곡 북서쪽 바위 틈에서 짐 찾기', need: 1, event: 'inspect', spot: 'luggage-2', map: 'pilgrim-gorge' },
+      { label: '협곡 끊어진 다리 앞에서 짐 찾기', need: 1, event: 'inspect', spot: 'luggage-3', map: 'pilgrim-gorge' },
+      { label: '성읍 여관 앞에서 짐의 주인 찾아 주기', need: 1, event: 'inspect', spot: 'luggage-return', map: 'white-spring-town' },
+      { label: '순례자와 이야기하기', need: 1, event: 'talk', npc: 'gorge-pilgrim', map: 'white-spring-town' },
+    ],
+    rewardXp: 1600, rewardGold: 340, rewardGear: ['singed-bell'],
+    offer: [
+      narrate('순례자', '살았다 싶으니까 이제야 짐 생각이 나요. 수레에 불붙었을 때 다 던지고 뛰었거든요.'),
+      narrate('순례자 할머니', '짐이야 또 싸면 되지. 안에 든 게 문제야.'),
+      hero('뭐가 들었는데요?'),
+      narrate('순례자', '…급해서 서로 묻지도 못했어요. 누구 게 어느 건지도 몰라요. 셋인 것만 알아요.'),
+      hero('찾아볼게요. 협곡 윗길이죠.'),
+    ],
+    reminder: [narrate('순례자', '하나는 탄 수레 곁에 있을 거예요. 나머지는 짐승이 물고 다녔을지도 몰라요.')],
+    done: [
+      narrate('순례자', '다들 자기 짐 안고 저러고 있네요. 어제까지는 서로 이름도 몰랐는데.'),
+      narrate('순례자', '이거 가져요. 연기 속에서 할머니가 흔들던 방울. 우리는 이제 안 흔들어도 되니까요.'),
+      hero('소리가 맑네요. 그을렸는데도.'),
+      narrate('순례자', '그걸 듣고 왔잖아요. 다음 사람도 듣겠죠.'),
     ],
   },
   // ---------------------------------------------------------------- 3장 서브 1·2 (docs/story-chapter3.md "서브 퀘스트 (2개)", story/chapterThreeSides.ts)

@@ -12,6 +12,7 @@ import { springRestart } from './chapterFive.ts';
 import { litNight, litNightRestart } from './litNight.ts';
 import { sanctumRestart } from './chapterEight.ts';
 import { GORGE_REST_SPOT, gorgeRestart } from './chapterNine.ts';
+import { embersRestart } from './chapterTen.ts';
 import { GORGE_REST, PILGRIM_GORGE } from '../world/pilgrimGorge.ts';
 import { NORTH_SANCTUM } from '../world/northSanctum.ts';
 import { RUINS_REST_SPOT, ruinsRestart } from './chapterSeven.ts';
@@ -175,6 +176,8 @@ const STORY_RESTARTS: readonly ((state: QuestState) => StoryRestart | undefined)
   state => at('안쪽 성소', NORTH_SANCTUM, sanctumRestart(state)),
   // 9장: 하얀 수레를 데리고 협곡을 지나는 동안은 어귀(승강대에 오른 뒤에는 야영 자리)에서 다시 일어난다.
   state => at('순례 협곡', PILGRIM_GORGE, gorgeRestart(state)),
+  // 10장 메인 1: 불길을 끊기 전에는 야영 자리, 끊은 뒤에는 풀밭 어귀(카르가스의 결계 바로 바깥)에서 다시 일어난다.
+  state => at('순례 협곡', PILGRIM_GORGE, embersRestart(state)),
 ];
 
 function at(name: string, map: MapId, point: Point | undefined): StoryRestart | undefined {

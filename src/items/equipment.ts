@@ -269,7 +269,9 @@ export type GearId =
   // 6장 서브 「돌아온 제자의 검」: 루안이 젊을 때부터 매던 손목끈
   | 'mentor-wrist-cord'
   // 7장 서브 「도란의 새 벼림」: 도란이 유적의 쇠로 말아 준 반지
-  | 'ruins-iron-ring';
+  | 'ruins-iron-ring'
+  // 10장 서브 「주인 잃은 짐」: 연기 속에서 길을 알려 준 방울
+  | 'singed-bell';
 
 export interface GearDef {
   id: GearId;
@@ -309,6 +311,8 @@ export const GEAR: Record<GearId, GearDef> = {
   'mentor-wrist-cord': { id: 'mentor-wrist-cord', name: '스승의 손목끈', description: '루안이 젊을 때부터 매던 낡은 가죽 손목끈. 지친 날에도 손에서 칼이 떨어지지 않게 붙잡아 준다.', kind: 'accessory', stats: { str: 6, dex: 6 }, sellPrice: 0 },
   // 7장: 녹슬지 않는 유적의 쇠. 팔 수 없다. 버티는 몸(방어)과 조금의 힘을 준다.
   'ruins-iron-ring': { id: 'ruins-iron-ring', name: '유적의 철반지', description: '천 년을 녹슬지 않고 버틴 유적의 쇠를 도란이 가늘게 말아 만든 반지. 손끝까지 묵직하고 단단해진다.', kind: 'accessory', stats: { def: 7, str: 4 }, sellPrice: 0 },
+  // 10장: 불길 속에서도 소리가 맑은 방울. 팔 수 없다. 버티는 몸(방어)과 가벼운 발(민첩)을 준다.
+  'singed-bell': { id: 'singed-bell', name: '그을린 방울', description: '연기 속에서 할머니가 흔들던 작은 방울. 겉은 까맣게 그을렸는데 소리는 맑다. 길을 잃은 쪽도, 찾는 쪽도 듣는다.', kind: 'accessory', stats: { def: 7, dex: 5 }, sellPrice: 0 },
 };
 export const GEAR_IDS = Object.keys(GEAR) as GearId[];
 export const MAX_GEAR_STACK = 9;

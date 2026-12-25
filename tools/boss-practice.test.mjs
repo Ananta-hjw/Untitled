@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { KARGAS_ARENA } from '../src/world/pilgrimGorge.ts';
 import { test } from 'node:test';
 import {
   BOSS_PRACTICES, BossPracticeSession, PRACTICE_KEY, bossPractice, practiceQuests, practiceSlices, practiceStorage,
@@ -40,7 +41,7 @@ const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const insideEllipse = (p, e) => ((p.x - e.x) / e.rx) ** 2 + ((p.y - e.y) / e.ry) ** 2 <= 1;
 
 test('보스 연습: 각 장의 보스와 브람이 모두 있고, 연습 키는 묶은 저장의 칸이 아니다', () => {
-  assert.deepEqual(BOSS_PRACTICES.map(p => p.id), ['executioner', 'mist-weaver', 'gardener', 'bram-duel', 'hagel', 'lotus-mother', 'ruan-duel', 'pillar-warden']);
+  assert.deepEqual(BOSS_PRACTICES.map(p => p.id), ['executioner', 'mist-weaver', 'gardener', 'bram-duel', 'hagel', 'lotus-mother', 'ruan-duel', 'pillar-warden', 'kargas']);
   assert.equal(isProgressKey(PRACTICE_KEY), false);
   assert.equal(bossPractice('bram-duel')?.name, '브람 (오해의 결투)');
   assert.equal(bossPractice('nobody'), undefined);
@@ -57,6 +58,7 @@ test('보스 연습: 시작 자리는 걸을 수 있고 보스가 깨어나는 �
   assert.ok(!insideEllipse(at('mist-weaver'), HOLDOUT_ARENA));
   assert.ok(!insideEllipse(at('hagel'), HAGEL_ARENA) && distance(at('hagel'), HAGEL_ARENA) < 700, '하겔: 결계 바로 바깥');
   assert.ok(!insideEllipse(at('pillar-warden'), WARDEN_ARENA) && distance(at('pillar-warden'), WARDEN_ARENA) < 700, '석주 파수꾼: 결계 바로 바깥');
+  assert.ok(!insideEllipse(at('kargas'), KARGAS_ARENA) && distance(at('kargas'), KARGAS_ARENA) < 1000, '카르가스: 결계 동쪽 바깥');
   const boss = raidSpawns(practiceQuests(bossPractice('executioner')), 'village-north')[0];
   assert.ok(distance(at('executioner'), boss) > APPROACH_RADIUS);
 });

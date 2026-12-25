@@ -6,6 +6,8 @@ import { FOREST_VOICE_STAGE, RICK_RETURNS } from './forestVoice';
 import { BLIZZARD_STAGE, FORK_STAGE } from './blizzardPass';
 import { FORK_LILY_GATE, HERB_GARDEN_STAGE, LILY_ROAD_STAGE, SPRING_SOURCE_STAGE, WHITE_SPRING_HOSPICE_STAGE, WHITE_SPRING_HALL_STAGE, WHITE_SPRING_INN_STAGE, WHITE_SPRING_TOWN_STAGE } from './whiteSpring';
 import { HOSPICE_WARD, HOSPICE_HERB_ROOM, HOSPICE_PRAYER_ROOM } from '../hospiceRooms';
+import { GORGE_EMBERS_STAGE } from './gorgeEmbers';
+import { LINEA_IN_YARD_STAGE, LINEA_WARD_STAGE, WHITE_CART_ARRIVES } from './whiteWard';
 import { HOSPICE_WARD_STAGE, HOSPICE_HERB_ROOM_STAGE, HOSPICE_PRAYER_ROOM_STAGE } from './hospiceRooms';
 import { DEAD_END_STAGE } from './deadEnds';
 import { EAST_BANK_HINT, EAST_BANK_WAGON } from './eastBank';
@@ -61,7 +63,7 @@ export const MAP_STAGES: StageRegistry = {
   'east-pass': [EAST_PASS_SCENERY, PASS_EVENING_STAGE],
   'east-bank': [EAST_BANK_WAGON, EAST_BANK_HINT],
   // 9장 메인 2 「순례자 아랫길」
-  'pilgrim-gorge': [PILGRIM_GORGE_STAGE],
+  'pilgrim-gorge': [GORGE_EMBERS_STAGE, PILGRIM_GORGE_STAGE],
   'river-road': [RIVER_ROAD_PILGRIMS],
   'pilgrim-road': [PILGRIM_PATH],
   'willow-village': [ARIN_POT_STAGE, ARIN_SCAR_STAGE, PILGRIM_ROAD_GATE, WILLOW_DOCK_STORY],
@@ -83,11 +85,11 @@ export const MAP_STAGES: StageRegistry = {
   'white-spring-fork': [FORK_STAGE, FORK_LILY_GATE, DEAD_END_STAGE],
   // 5장 메인 1 「백합의 문」
   'lily-pilgrim-road': [LILY_ROAD_STAGE],
-  'white-spring-town': [WHITE_SPRING_TOWN_STAGE],
+  'white-spring-town': [WHITE_SPRING_TOWN_STAGE, WHITE_CART_ARRIVES],
   'in-white-spring-inn': [WHITE_SPRING_INN_STAGE],
   'in-white-spring-town-hall': [WHITE_SPRING_HALL_STAGE],
-  'white-spring-hospice': [WHITE_SPRING_HOSPICE_STAGE],
-  [HOSPICE_WARD]: [HOSPICE_WARD_STAGE],
+  'white-spring-hospice': [WHITE_SPRING_HOSPICE_STAGE, LINEA_IN_YARD_STAGE],
+  [HOSPICE_WARD]: [HOSPICE_WARD_STAGE, LINEA_WARD_STAGE],
   [HOSPICE_HERB_ROOM]: [HOSPICE_HERB_ROOM_STAGE],
   [HOSPICE_PRAYER_ROOM]: [HOSPICE_PRAYER_ROOM_STAGE],
   'spring-source': [SPRING_SOURCE_STAGE],

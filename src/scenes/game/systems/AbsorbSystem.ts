@@ -235,6 +235,10 @@ export class AbsorbSystem {
           host.impacts.parryBurst(tc.x, tc.y - 70, shot.dx, shot.dy, 'chainBreak', 3, time, tc.y + 2);
           host.popup(tc.x, tc.y - 175, '갑각 파열!', '#ffe48a');
         }
+        // 제 투사체에 맞고 무너지는 보스 (카르가스의 불바위)
+        if (!died && target.reflected?.(time)) {
+          host.impacts.parryBurst(tc.x, tc.y - 70, shot.dx, shot.dy, 'chainBreak', 3, time, tc.y + 2);
+        }
         host.resolveHit(target, died, shot.dx, shot.dy, PLAYER.knockback * (shot.unbound ? 1.5 : 1.1));
         continue;
       }

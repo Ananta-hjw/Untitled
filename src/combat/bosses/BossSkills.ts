@@ -124,6 +124,12 @@ export interface AttackTweaks {
   windupStep(turn: SkillTurn): boolean;
   /** 기술로 뻗은 일격이 받아쳐졌다. 제 방식으로 무너졌으면 true */
   parried(time: number, perfect: boolean): boolean;
+  /** 차지 패링에 막혔다. 끊기는 대신 제 방식으로 무너졌으면 true */
+  unbound(time: number): boolean;
+  /** 되돌아온 제 투사체에 맞았다. 제 방식으로 무너졌으면 true */
+  reflected(time: number): boolean;
+  /** 기술이 남긴 것(날아가는 바위, 바닥의 불)과 늘 도는 규칙: 기술을 쓰지 않는 동안에도 매 프레임 */
+  linger(turn: SkillTurn): void;
   /** 기술로 뻗는 일격의 자세 (휘두르는 소리와 맞은 자리의 연출이 고른다) */
   readonly strikePose: StrikePose | undefined;
   /** 뿌리를 내려 걷지도 밀리지도 않는지 */

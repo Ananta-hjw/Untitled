@@ -36,6 +36,8 @@ export const BOSS_TITLES: Readonly<Record<BossTitleId, BossTitle>> = {
   'ruan-duel': { epithet: '제자를 기다린 첫 스승' },
   // 8장: 오르웬이 빚은 유적 수호체. 권속이 아니라 등급이 없고, 부수지 않고 무릎을 꿇으므로 등장 카드만 쓴다.
   'pillar-warden': { epithet: '천 년 동안 비키지 않은 돌' },
+  // 10장: 볼가르가 부리는 드라칸 계열의 상급 권속(네임드가 아니다). 도망치는 수레만 쫓아 태운다.
+  'kargas': { epithet: '등을 보인 것부터 태우는 불', rank: 'high' },
 };
 
 /** 쓰러뜨리지 않는 버티기 싸움의 칭호. 경고 띠에는 할 일을 그대로 두고, 싸움이 시작될 때 이름 카드로만 띄운다.

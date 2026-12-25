@@ -162,6 +162,18 @@ const SCENARIOS = [
   ['순례자 아랫길 새벽', mainAt('pilgrim-lower-road', 5), ['pilgrim-gorge']],
   ['순례자 아랫길 멈춘 수레', mainAt('pilgrim-lower-road', 6), ['pilgrim-gorge']],
   ['순례자 아랫길 끝', mainsThrough('pilgrim-lower-road'), ['pilgrim-gorge', 'east-bank', 'ferry-village', 'village']],
+  // 10장
+  ['협곡의 잿불 불길', mainAt('gorge-embers', 1), ['pilgrim-gorge']],
+  ['협곡의 잿불 늑대', mainAt('gorge-embers', 3), ['pilgrim-gorge']],
+  ['협곡의 잿불 카르가스', mainAt('gorge-embers', 5), ['pilgrim-gorge']],
+  ['협곡의 잿불 수레', mainAt('gorge-embers', 7), ['pilgrim-gorge']],
+  ['하얀 병실 서문', mainAt('white-ward', 0), ['white-spring-town', 'white-spring-hospice', 'pilgrim-gorge']],
+  ['하얀 병실 검사', mainAt('white-ward', 1), ['white-spring-hospice', 'white-spring-town']],
+  ['하얀 병실 밤', mainAt('white-ward', 2), [HOSPICE_WARD, HOSPICE_HERB_ROOM]],
+  ['하얀 병실 새벽', mainAt('white-ward', 4), [HOSPICE_WARD]],
+  ['하얀 병실 창가', mainAt('white-ward', 6), [HOSPICE_WARD, 'white-spring-hospice']],
+  ['주인 잃은 짐 주인 찾기', withSide(mainsThrough('white-ward'), 'lost-luggage', 3), ['white-spring-town']],
+  ['하얀 병실 끝', mainsThrough('white-ward'), ['white-spring-town', 'white-spring-hospice', HOSPICE_WARD, 'pilgrim-gorge']],
 ];
 
 // ---------------------------------------------------------------- 지문

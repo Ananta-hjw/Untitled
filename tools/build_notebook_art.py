@@ -27,6 +27,7 @@ SOURCES = {name: (MONSTERS / name, MONSTERS / name, None) for name in PLAIN} | {
     'snow-mole': (MAIN2 / 'snowdrift-mole', MAIN2 / 'snowdrift-mole', None),
     'rock-shell': (MAIN2 / 'rock-shell', MAIN2 / 'rock-shell', None),
     'ember-wolf': (MONSTERS / 'frost-wolf', MONSTERS / 'frost-wolf', 0xff8f5c),
+    'kargas': (MONSTERS / 'frost-mane', MONSTERS / 'frost-mane', 0xa85a48),
     'pillar-warden': (MONSTERS / 'pillar-warden', MONSTERS / 'pillar-warden', None),
 }
 # 걷기 시트가 없는 몬스터는 서 있는 그림을 그대로 쓴다

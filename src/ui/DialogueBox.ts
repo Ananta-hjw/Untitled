@@ -224,6 +224,7 @@ export function preloadDialogue(scene: Phaser.Scene, map: MapId, everyone = fals
     if (!keep && Object.hasOwn(WHITE_SPRING_PORTRAITS, id)) keep = whiteSpringMap;
     // 9장: 하얀 수레의 사제는 하얀 샘 밖으로 마중을 나온다.
     if (!keep && id === 'lily-priest') keep = whiteCartMap;
+    // 10장: 협곡에서 리네아·사제와, 하얀 샘에서 온 리네아와 이야기한다(리네아와 미렐은 늘 불러 둔다).
     if (!keep && id === 'innkeeper-wife') keep = ferryMap || whiteSpringMap;
     if (!keep && FERRY_PORTRAITS.has(id)) keep = ferryMap;
     if (!keep && WILLOW_PORTRAITS.has(id)) keep = willowMap;

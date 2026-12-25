@@ -23,6 +23,15 @@ def save(source, target, size=None, trim=False):
         return im.size
 
 
+def mark_right_facing(path, actions):
+    """곰의 기술 원화는 오른쪽을 본다: 게임이 왼쪽을 볼 때 뒤집도록 `flip`을 남긴다."""
+    data = json.loads(path.read_text(encoding='utf-8'))
+    for frame in data['frames']:
+        if frame.get('animation') in actions:
+            frame['flip'] = True
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+
+
 def build():
     for sub in ['post-village', 'tavern', 'messenger-outpost']:
         for path in (SOURCE / sub).rglob('*.png'):
@@ -47,6 +56,8 @@ def build():
         folder = monsters.ROOT / name
         monsters.SPECIAL_SHEET_ROWS[name] = {special: [(action, 'down-left') for action in actions]}
         monsters.build(name, optional_attack=name == 'frost-mane')
+        if name == 'frost-mane':
+            mark_right_facing(folder / 'animation_frames.json', actions)
         for path in folder.glob('*.png'):
             save(path, path.with_suffix('.webp'), (1024, 1024), trim=path.stem.startswith(('sd_idle', 'mound-')))
     for name in ['dispatch-box', 'razen-note']:

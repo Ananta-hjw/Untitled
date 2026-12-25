@@ -50,9 +50,12 @@ type State = 'wander' | 'chase' | 'footwork' | 'windup' | 'recover' | 'roar' | '
  * 서리갈기 곰(4장): 내려찍기(slam: 막을 수 없다, hit는 주인공 기준), 수레를 먹음(feast: 맞히지 않는다, 회복).
  * 떠돌이 추(3장): 공중 중력 낙하(weight-slam: 바닥 범위 공격이라 회피로 빠지며 중력장이 남는다).
  * 서리 박쥐(7장): 급강하(bat-dive: 바닥 범위 공격).
+ * 카르가스(10장): 불고리(fire-ring)와 뒤이은 역파동(fire-echo)은 막을 수 없는 바닥 공격, 불타는 가장자리(edge-fire)와 불벽(fire-wall)은
+ * 닿아 있는 동안 조금씩 데는 바닥, 벽이 섬(wall-up)·꺾임(bounce)·뿔의 불이 커짐(horn-lit)은 맞히지 않는다(연출).
  */
 export type HazardKind = 'pool' | 'veil' | 'pop' | 'rain' | 'pillar' | 'heal' | 'downpour' | 'sweep' | 'slam' | 'feast' | 'weight-slam' | 'bat-dive'
-  | 'found' | 'buds' | 'vine' | 'petals' | 'harvest' | 'raise' | 'quake' | 'shatter';
+  | 'found' | 'buds' | 'vine' | 'petals' | 'harvest' | 'raise' | 'quake' | 'shatter'
+  | 'fire-ring' | 'fire-echo' | 'edge-fire' | 'fire-wall' | 'wall-up' | 'bounce' | 'horn-lit';
 export type HazardHandler = (enemy: Enemy, kind: HazardKind, hit: boolean, dirX: number, dirY: number) => void;
 
 /** 적 공격이 닿기 직전 예고 안광을 띄울 위치, 안광 종류(parry/charge/dodge), 실제 타격까지 남은 예고 시간(ms) */
@@ -364,6 +367,7 @@ export class Enemy {
       return;
     }
     const turn = this.skills && this.skillTurn(time, dt, player, opponent, area, onStrike, onHazard, onGlint);
+    if (turn && this.state !== 'roar' && this.state !== 'retreat') this.skills!.linger?.(turn);
     if (this.state === 'skill') {
       this.skills!.update(turn!);
       return;
@@ -699,6 +703,10 @@ export class Enemy {
     // 끝까지 하는 기술(회복 시도, 거듭 피어나기, 포효)은 공격이 아니라 끊기지 않는다.
     if (this.skillGrip?.unbreakable) return;
     const c = this.character;
+    if (this.state === 'skill' && this.skills?.unbound?.(time)) {
+      c.flash(0xfff2a6);
+      return;
+    }
     this.breakAll(time);
     this.comboParries = 0;
     this.state = 'recover';
@@ -1192,6 +1200,11 @@ export class Enemy {
   /** 주인공의 칼이 닿았다: 보스가 기술로 막았으면 true (장면이 피해를 주기 전에 묻는다) */
   bladeContact(time: number, heroX: number, heroY: number, piercing: boolean): boolean {
     return this.state !== 'dead' && !!this.skills?.bladeContact?.(time, heroX, heroY, piercing);
+  }
+
+  /** 되돌아온 제 공격에 맞았다: 보스가 제 방식으로 무너졌으면 true */
+  reflected(time: number): boolean {
+    return this.state === 'skill' && !!this.skills?.reflected?.(time);
   }
 
   /** 봉오리가 다 자란 그림으로 바뀐다 (수련 봉오리) */

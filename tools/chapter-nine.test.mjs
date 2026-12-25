@@ -136,9 +136,11 @@ test('강을 건넌 뒤 리네아는 부딪힌 만큼만 말한다', () => {
   for (const bumps of [2, 3]) assert.match(first(bumps), /두 번째 쿵/);
 });
 
-test('9장이 끝나면 하얀 샘 쪽 길은 수레가 아니라 불길을 말한다', () => {
+test('하얀 샘 쪽 길은 9장에는 수레를, 10장에는 막는 것을 말한다', () => {
+  const embers = (step, status = 'active') => ({ ...DONE, 'gorge-embers': { status, count: 0, step } });
   assert.match(nine.whiteSpringRoadText(at(ROAD, 8)), /수레가 앞장서야/);
-  assert.match(nine.whiteSpringRoadText(DONE), /불길/);
+  assert.match(nine.whiteSpringRoadText(embers(2)), /혼자 가 봐야/);
+  assert.match(nine.whiteSpringRoadText(embers(6)), /막는 것이 없다/);
 });
 
 test('단계가 끝나면 다음 자리로 넘어간다: 광장 → 쉼터 → 나루 → 강변 → 협곡의 밤과 새벽', () => {

@@ -5,6 +5,8 @@ import type { MapId } from '../world/maps.ts';
 import { chapterPhase, isDusk } from './chapterOne.ts';
 import { campNight } from './chapterFour.ts';
 import { fernAtPass, gorgeNight } from './chapterNine.ts';
+import { wardNight } from './chapterTenSteps.ts';
+import { HOSPICE_HERB_ROOM, HOSPICE_WARD } from '../world/hospiceRooms.ts';
 import { springPromiseStep } from './chapterFive.ts';
 import { passNight } from './frostCart.ts';
 import { lineaOutingStep } from './lineaOuting.ts';
@@ -45,6 +47,8 @@ export function shadeFor(quests: QuestState, map: MapId, interior: boolean): Sha
   if (map === 'pilgrim-gorge' && gorgeNight(quests)) return 'camp-night';
   if (map === 'east-pass' && fernAtPass(quests)) return 'dusk';
   if (map === 'blizzard-pass' && passNight(quests)) return 'camp-night';
+  // 10장 메인 2: 치료하는 밤과, 떠나기 전날 밤의 병실
+  if ((map === HOSPICE_WARD || map === HOSPICE_HERB_ROOM) && wardNight(quests)) return 'ferry-night-indoor';
   if (map === 'white-spring-town' && springPromiseStep(quests) === 7 && !interior) return 'dusk';
   if ((isDusk(quests) || (ferryDusk(quests) && map === 'ferry-village')) && !interior) return 'dusk';
   return undefined;

@@ -17,6 +17,7 @@ import { LOTUS_MOTHER_ENCOUNTER } from './LotusMother.ts';
 import { PILLAR_WARDEN_ENCOUNTER } from './PillarWarden.ts';
 import { TABLET_RUBBING_ENCOUNTER } from './TabletRubbing.ts';
 import { WAGON_ESCORT_ENCOUNTER } from './WagonEscort.ts';
+import { KARGAS_ENCOUNTER } from './Kargas.ts';
 
 export const MAP_ENCOUNTERS: EncounterRegistry<Enemy> = {
   'village': [RAID_WAVES_ENCOUNTER, RUAN_DUEL_ENCOUNTER],
@@ -37,6 +38,6 @@ export const MAP_ENCOUNTERS: EncounterRegistry<Enemy> = {
   'north-ruins-outer': [TABLET_RUBBING_ENCOUNTER],
   // 8장 메인 2 「천 년을 지킨 자」: 안쪽 성소의 석주 파수꾼
   'north-ruins-sanctum': [PILLAR_WARDEN_ENCOUNTER],
-  // 9장 메인 2 「순례자 아랫길」: 하얀 수레 호위
-  'pilgrim-gorge': [WAGON_ESCORT_ENCOUNTER],
+  // 9장 메인 2 「순례자 아랫길」: 하얀 수레 호위, 10장 메인 1 「협곡의 잿불」: 잿불 뿔짐승 카르가스
+  'pilgrim-gorge': [WAGON_ESCORT_ENCOUNTER, KARGAS_ENCOUNTER],
 };

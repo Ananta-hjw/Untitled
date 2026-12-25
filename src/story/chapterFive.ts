@@ -11,6 +11,8 @@ import {
   ABBESS_SPOT, EXAMINER_SPOT, HEALING_WATCH, MIREL_AFTER, MIREL_AT_SPRING_PATH, MIREL_TREATING, PATIENT_LINE, TREATED_PATIENT,
 } from '../world/whiteSpringHospice.ts';
 import { CLOUDED_BASIN, CORNER_BED, HOSPICE_HERB_ROOM, HOSPICE_WARD, HOSPICE_PRAYER_ROOM } from '../world/hospiceRooms.ts';
+import { leftForWhiteCart } from './chapterNine.ts';
+import { CHAPTER_TEN_CAST, whiteSpringCast } from './chapterTen.ts';
 import { CHAPTER_SIX_INSPECTIONS, CHAPTER_SIX_SPOT_LABELS, chapterSixSpots } from './chapterSix.ts';
 import { CLOUDED_FOES, MIREL_AT_SPRING, SPRING_FROM_HOSPICE, SPRING_ROOTS } from '../world/springSource.ts';
 import {
@@ -177,8 +179,8 @@ export const CHAPTER_FIVE_CAST: readonly NpcDef[] = [
   LILY_PRIEST, HOSPICE_GATEKEEPER, WHITE_SPRING_INNKEEPER, WHITE_SPRING_OUTFITTER, LILY_ABBESS, HOSPICE_EXAMINER, MIREL, { ...MIREL, storyAction: 'treat-patient' },
   { ...MIREL, storyAction: 'spring-rest' }, ...PATIENTS_IN_LINE, SEATED_PATIENT, ...CHAPTER_FIVE_SIDE_CAST,
 ];
-/** 이 모듈이 자리를 정하는 사람 */
-export const CHAPTER_FIVE_PEOPLE: ReadonlySet<string> = new Set(CHAPTER_FIVE_CAST.map(d => d.id));
+/** 이 모듈이 자리를 정하는 사람 (10장에 하얀 샘에 온 사람들까지) */
+export const CHAPTER_FIVE_PEOPLE: ReadonlySet<string> = new Set([...CHAPTER_FIVE_CAST, ...CHAPTER_TEN_CAST].map(d => d.id));
 
 const at = (def: NpcDef, p: Point, facing?: NpcDef['facing']): NpcDef => ({ ...def, x: p.x, y: p.y, ...(facing ? { facing } : {}) });
 
@@ -193,8 +195,18 @@ function hospiceMirel(state: QuestState): NpcDef | undefined {
   return at(MIREL, MIREL_AFTER, 'down');
 }
 
-/** 5장 맵이면 그 맵의 사람들, 아니면 undefined (4장 배치를 그대로 쓴다) */
+/** 5장 맵이면 그 맵의 사람들, 아니면 undefined (4장 배치를 그대로 쓴다). 9장에 마중 나간 사제와 10장의 자리 바꿈까지 담는다. */
 export function chapterFiveNpcs(state: QuestState, map: MapId): NpcDef[] | undefined {
+  const residents = residentNpcs(state, map);
+  if (!residents) return undefined;
+  const gone = leftForWhiteCart(state, map), cast = whiteSpringCast(state, map);
+  const stand = (cast?.stand ?? []).map(s => at(CHAPTER_FIVE_CAST.find(d => d.id === s.id)!, s.at, s.facing));
+  const moved = new Set<string>([...gone, ...(cast?.away ?? []), ...stand.map(d => d.id)]);
+  return [...residents.filter(d => !moved.has(d.id)), ...stand, ...(cast?.extra ?? [])];
+}
+
+/** 5장의 이야기가 정한 자리 */
+function residentNpcs(state: QuestState, map: MapId): NpcDef[] | undefined {
   if (!CHAPTER_FIVE_MAPS.has(map)) return undefined;
   const step = lilyGateStep(state);
   if (step === undefined) return [];

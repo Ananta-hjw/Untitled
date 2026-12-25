@@ -18,9 +18,12 @@ import { MIREL_SUPPORT_ART, preloadBossEffect } from '../../combat/bossEffectArt
 import { preloadNpcs } from '../../entities/Npc';
 import type { StageContext } from '../../scenes/game/GameContext';
 import {
-  CHAPTER_FIVE_CAST, CHAPTER_FIVE_PEOPLE, MIREL, chapterFiveNpcs, cloudedSpringStep, hospiceOpen, lilyRoadOpen,
+  CHAPTER_FIVE_CAST, MIREL, cloudedSpringStep, hospiceOpen, lilyRoadOpen,
   mirelTreating, pilgrimCartStands, springOpen,
 } from '../../story/chapterFive';
+import { CHAPTER_TEN_CAST } from '../../story/chapterTen';
+import { embersDone } from '../../story/chapterTenSteps';
+import type { QuestState } from '../../story/quests';
 import { preloadSpringSourceArt, SpringSourceArt } from '../springSourceArt';
 import { FLOWER_LETTERS_QUEST, herbGardenOpen, herbGardenStep } from '../../story/chapterFiveSides';
 import { HERB_ROWS, HERB_SHED_TEXTURE, OLD_LILY_LAMP_TEXTURE, WITHERED_ROWS } from '../lilyHerbGarden';
@@ -36,6 +39,7 @@ import { COURTYARD_BED_WIDTH, MIREL_TREATING, TEMPORARY_COURTYARD_BEDS, TREATED_
 import type { WhiteSpringPropId } from '../villageLayout';
 import { loadStageImage, placeCart } from './frostRidge';
 import type { MapStage, StageDefinition } from './MapStage';
+import { syncWhiteSpringPeople } from './whiteWard';
 
 const CART = 'white-spring-pilgrim-cart';
 const HOSPICE_STUMBLE_ART = 'mirel-courtyard-stumble';
@@ -46,23 +50,8 @@ const whiteSpringUrls = import.meta.glob<string>('../../assets/chapter4/white-sp
   eager: true, query: '?url', import: 'default',
 });
 
-/**
- * 5장 사람들을 단계에 맞춘다(맵을 다시 열지 않는다): 자리가 바뀐 사람은 다시 세우고, 없어진 사람은 치운다.
- */
-function syncChapterFivePeople(ctx: StageContext): void {
-  if (ctx.previewing) return;
-  const defs = chapterFiveNpcs(ctx.quests, ctx.mapId) ?? [];
-  for (const npc of [...ctx.npcs]) {
-    const id = npc.def.id;
-    if (!CHAPTER_FIVE_PEOPLE.has(id) || ctx.isLeaving(npc)) continue;
-    const def = defs.find(d => d.id === id);
-    if (def && def.x === npc.def.x && def.y === npc.def.y && def.storyAction === npc.def.storyAction) continue;
-    ctx.removeNpc(npc);
-  }
-  for (const def of defs) if (!ctx.npcById(def.id)) ctx.addNpc(def);
-}
-
-const preloadCast = (scene: Phaser.Scene) => preloadNpcs(scene, [...CHAPTER_FIVE_CAST]);
+/** 5장 사람들과, 10장에 하얀 샘에 닿은 뒤로는 새로 온 사람들 */
+const preloadCast = (scene: Phaser.Scene, quests: QuestState) => preloadNpcs(scene, [...CHAPTER_FIVE_CAST, ...(embersDone(quests) ? CHAPTER_TEN_CAST : [])]);
 
 /** 하얀 샘 갈림길: 이정표를 살펴보기 전에는 남동쪽 하얀 샘 길로 나서지 않는다 */
 export const FORK_LILY_GATE: StageDefinition = {
@@ -77,9 +66,9 @@ export const FORK_LILY_GATE: StageDefinition = {
 /** 백합 순례길: 권속에게 쫓기는 순례 수레(단계 1~2), 수레의 사제 */
 export const LILY_ROAD_STAGE: StageDefinition = {
   id: 'lily-pilgrim-road',
-  preload(scene) {
+  preload(scene, quests) {
     loadStageImage(scene, CART, pilgrimCartUrl);
-    preloadCast(scene);
+    preloadCast(scene, quests);
   },
   create(ctx) {
     const { scene } = ctx;
@@ -95,7 +84,7 @@ export const LILY_ROAD_STAGE: StageDefinition = {
     };
     syncCart();
     return {
-      sync: () => { syncChapterFivePeople(ctx); syncCart(); },
+      sync: () => { syncWhiteSpringPeople(ctx); syncCart(); },
       destroy: () => { cart?.destroy(); },
     } satisfies MapStage;
   },
@@ -104,19 +93,19 @@ export const LILY_ROAD_STAGE: StageDefinition = {
 /** 하얀 샘 성읍: 순례자 여관 앞 화톳불, 문지기가 증표를 보기 전에는 치유원으로 오르지 않는다 */
 export const WHITE_SPRING_TOWN_STAGE: StageDefinition = {
   id: 'white-spring-town',
-  preload(scene) {
+  preload(scene, quests) {
     loadStageImage(scene, FIRE, fireUrl);
     loadStageImage(scene, 'white-spring-pilgrim-inn', pilgrimInnUrl);
     loadStageImage(scene, 'white-spring-pilgrim-outfitter', pilgrimOutfitterUrl);
     loadStageImage(scene, 'white-spring-town-hall', townHallUrl);
     loadStageImage(scene, 'white-spring-town-house-a', townHouseAUrl);
     loadStageImage(scene, 'white-spring-town-house-b', townHouseBUrl);
-    preloadCast(scene);
+    preloadCast(scene, quests);
   },
   create(ctx) {
     const fire = placeFire(ctx.scene, TOWN_INN_FIRE, 'white-spring-inn-fire');
     return {
-      sync: () => syncChapterFivePeople(ctx),
+      sync: () => syncWhiteSpringPeople(ctx),
       exitBlock: (exit, quests) => {
         if (exit.to === 'white-spring-hospice' && !hospiceOpen(quests)) return '치유원 문은 외부인에게 닫혀 있다';
         // 서브 2 「백합 수도회의 약초밭」을 받기 전에는 동문 밖 수도회 밭에 갈 일이 없다.
@@ -143,11 +132,11 @@ function preloadTownFurniture(scene: Phaser.Scene, map: typeof WHITE_SPRING_INN_
 
 export const WHITE_SPRING_INN_STAGE: StageDefinition = {
   id: 'white-spring-inn',
-  preload(scene) {
+  preload(scene, quests) {
     preloadTownFurniture(scene, WHITE_SPRING_INN_MAP);
-    preloadCast(scene);
+    preloadCast(scene, quests);
   },
-  create: ctx => ({ sync: () => syncChapterFivePeople(ctx) }) satisfies MapStage,
+  create: ctx => ({ sync: () => syncWhiteSpringPeople(ctx) }) satisfies MapStage,
 };
 
 export const WHITE_SPRING_HALL_STAGE: StageDefinition = {
@@ -163,14 +152,14 @@ const HOSPICE_STORY_ART = {
 /** 치유원 마당: 치유원 건물과 마당 침상(맵 소품, 여기서 불러 둔다), 사람들, 미렐의 손끝에 번지는 흰 빛 */
 export const WHITE_SPRING_HOSPICE_STAGE: StageDefinition = {
   id: 'white-spring-hospice',
-  preload(scene) {
+  preload(scene, quests) {
     loadStageImage(scene, HOSPICE_HEALING_ART, healingArtUrl);
     loadStageImage(scene, HOSPICE_STUMBLE_ART, mirelStumbleUrl);
     for (const [key, url] of Object.entries(HOSPICE_STORY_ART)) loadStageImage(scene, key, url);
     for (const [id, file] of Object.entries(WHITE_SPRING_FILES) as Array<[WhiteSpringPropId, string]>) {
       loadStageImage(scene, whiteSpringTexture(id), whiteSpringUrls[`../../assets/chapter4/white-spring/${file}.webp`]!);
     }
-    preloadCast(scene);
+    preloadCast(scene, quests);
   },
   create(ctx) {
     const texture = ctx.scene.textures.get(HOSPICE_HEALING_ART);
@@ -209,7 +198,7 @@ export const WHITE_SPRING_HOSPICE_STAGE: StageDefinition = {
     return {
       sync: () => {
         if (!mirelTreating(ctx.quests)) endStumble();
-        syncChapterFivePeople(ctx);
+        syncWhiteSpringPeople(ctx);
         syncProps();
       },
       inspectionLine(spot, index) {
@@ -262,7 +251,7 @@ export const SPRING_SOURCE_STAGE: StageDefinition = {
     art.update(0);
     return {
       sync(quests) {
-        syncChapterFivePeople(ctx);
+        syncWhiteSpringPeople(ctx);
         art.sync(cloudedSpringStep(quests));
       },
       update: now => art.update(now),

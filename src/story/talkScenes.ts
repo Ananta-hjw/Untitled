@@ -1,3 +1,6 @@
+import { TOWN_ARRIVAL, WARD_AT_NIGHT, YARD_ARRIVAL } from './chapterTen.ts';
+import { EMBERS_QUEST, WARD_QUEST, wardStep } from './chapterTenSteps.ts';
+import { HOSPICE_WARD } from '../world/hospiceRooms.ts';
 import type { MapId, Point } from '../world/maps.ts';
 import type { InspectSpot, QuestDef, QuestState, TalkResult } from './quests.ts';
 import { REST_POINTS, type RestPointId } from './restPoints.ts';
@@ -156,6 +159,13 @@ export function talkStepScenes(result: TalkResult | undefined, state: QuestState
     if (night === 8) scenes.push(morning(NIGHT_START, 'village-north', { title: '그날 밤', sub: '마을 북쪽 · 횃불 셋이 켜져 있다' }));
     if (night === 12) scenes.push(morning(MORNING_AFTER, 'village-north', { title: '이튿날 아침', sub: '마을 북쪽 · 횃불은 꺼지지 않았다' }));
   }
+  // 10장 메인 2: 서문 → 치유원 마당 → 그날 밤의 병실 → 새벽
+  if (result.progressed?.id === WARD_QUEST) {
+    const ward = wardStep(state);
+    if (ward === 1) scenes.push(morning(YARD_ARRIVAL, 'white-spring-hospice', { title: '하얀 샘 치유원', sub: '리네아를 부축해 마당에 올랐다' }));
+    if (ward === 2) scenes.push(morning(WARD_AT_NIGHT, HOSPICE_WARD, { title: '그날 밤', sub: '치유원 병실 · 기도실에서 치료가 시작됐다' }, 'white-spring-inn'));
+    if (ward === 4) scenes.push(morning(WARD_AT_NIGHT, HOSPICE_WARD, { title: '새벽', sub: '치유원 병실 · 창이 밝아 온다' }));
+  }
   // 퀘스트 11: 고백한 모르간을 데리고 강가의 에반에게 간다.
   if (step?.moveTo === 'riverbank') {
     scenes.push(morning(RIVERBANK_HERO, 'ferry-village', { title: '강가', sub: '모르간을 데리고 에반에게 갔다' }));
@@ -224,6 +234,15 @@ export function completionScenes(completed: QuestDef, next?: QuestDef): TalkScen
     // 9장 메인 2: 붉은 협곡 앞에서 9장을 마친다. 장 끝 카드가 뒤따른다.
     case LOWER_ROAD_QUEST:
       return [{ kind: 'callout', text: `퀘스트 완료: ${completed.title} · 9장 끝${next ? ` → ${next.title}` : ''}` }];
+    // 10장 메인 1: 두 순례자까지 태우고 하얀 샘 성읍 서문에 닿는다.
+    case EMBERS_QUEST:
+      return [morning(TOWN_ARRIVAL, 'white-spring-town', { title: '하얀 샘 성읍 서문', sub: '해 지기 전 · 하얀 수레가 닿았다' }, 'white-spring-inn')];
+    // 10장 메인 2: 떠나기 전날 밤, 리네아의 침상 곁에서 2부를 마친다. 2부 끝 카드가 뒤따른다.
+    case WARD_QUEST:
+      return [
+        { kind: 'callout', text: `퀘스트 완료: ${completed.title} · 2부 끝${next ? ` → ${next.title}` : ''}` },
+        morning(WARD_AT_NIGHT, HOSPICE_WARD, { title: '그날 밤', sub: '치유원 병실 · 맞은편 벽에 새 등불이 걸려 있다' }, 'white-spring-inn'),
+      ];
     // 퀘스트 8을 마치면 그날 밤으로 넘어간다(퀘스트 9: 진짜 종소리에 토비가 사라진다).
     case 'two-bells':
       return [morning(FERRY_NIGHT_START, 'ferry-village', THAT_NIGHT_CAPTION)];

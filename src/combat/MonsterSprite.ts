@@ -539,7 +539,8 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
     const cardinal = this.frames.get(`${name}-${side}-${index}`);
     if (cardinal) return { frame: cardinal, flip: !!cardinal.flip };
     const only = this.frames.get(`${name}-down-left-${index}`);
-    if (only) return { frame: only, flip: this.direction.includes('right') };
+    // 한쪽만 그린 자세: `flip`이 붙은 그림은 원화가 오른쪽을 본다.
+    if (only) return { frame: only, flip: this.direction.includes('right') !== !!only.flip };
     if (this.kind !== 'hagel') return undefined;
     const right = this.frames.get(`${name}-down-right-${index}`);
     return right && { frame: right, flip: this.direction.includes('left') };

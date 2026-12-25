@@ -148,7 +148,7 @@ export class EnemyStrikes {
     const dir = { x: hit?.dx ?? enemy.character.facing, y: hit?.dy ?? 0 };
     const heavy = enemy.boss || !!enemy.midBoss || enemy.chargingNow(host.now) || scale >= HEAVY_STRIKE_SCALE;
     host.damage.land({
-      ...woundFrom(enemy, scale), dir, push: 1, heavy,
+      ...woundFrom(enemy, scale), dir, push: hit?.push ?? 1, heavy,
       color: heavy ? '#ff6454' : '#ff8a7a',
       afflict: () => this.afflict(enemy, dir.x),
     });

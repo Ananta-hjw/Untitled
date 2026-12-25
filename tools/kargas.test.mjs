@@ -1,0 +1,101 @@
+// 10장 보스 카르가스의 순수 규칙 (src/combat/kargas.ts). 기술 객체는 tools/boss-skills.test.mjs가 본다.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  HornFire, KARGAS, beyondWall, bounceDir, echoHits, hasWallRoom, heldByWall, hitsEdge, nextKargasSkill, onBurningEdge, ringHits, rockDirections, wallBetween, wallEnds,
+} from '../src/combat/kargas.ts';
+import { insideArena } from '../src/combat/bossArena.ts';
+import { KARGAS_ARENA, KARGAS_RISE, PILGRIM_GORGE } from '../src/world/pilgrimGorge.ts';
+import { MAPS, walkable } from '../src/world/maps.ts';
+
+const ARENA = { x: 0, y: 0, rx: 728, ry: 403 };
+const HORN = KARGAS.horn;
+
+test('뿔의 불은 멀리 있는 동안에만 커지고, 붙으면 데워지던 것도 식는다', () => {
+  const fire = new HornFire();
+  assert.equal(fire.stoke(HORN.growMs - 1, HORN.farAt + 50), false);
+  assert.equal(fire.stoke(10, HORN.farAt - 1), false, '다가서면 처음부터 다시 데운다');
+  assert.equal(fire.stoke(HORN.growMs - 1, HORN.farAt + 50), false);
+  assert.equal(fire.stoke(1, HORN.farAt + 50), true);
+  assert.deepEqual([fire.cells, fire.full], [4, true]);
+  assert.equal(fire.stoke(HORN.growMs * 2, 900), false, '네 칸이 끝이다');
+  fire.spend();
+  assert.equal(fire.cells, HORN.afterFury);
+});
+
+test('받아 내면 꺼지고, 다 꺼진 순간만 알리며, 부러진 뿔은 다시 다 차지 않는다', () => {
+  const fire = new HornFire();
+  assert.deepEqual([fire.douse(), fire.douse(), fire.douse(), fire.douse()], [false, false, true, false]);
+  fire.rekindle();
+  assert.equal(fire.cells, HORN.rekindle);
+  fire.breakHorn();
+  assert.ok(fire.out && fire.broken);
+  fire.rekindle();
+  for (let i = 0; i < 9; i++) fire.stoke(HORN.growMs, 900);
+  assert.deepEqual([fire.cells, fire.full], [HORN.brokenCells, false]);
+});
+
+const situation = over => ({ now: 5000, readyAt: 0, distance: 120, phase: 1, used: 0, hpRatio: 0.9, clashed: false, wallRoom: true, ...over });
+
+test('기술은 정한 차례로 나오고, 물러나 있으면 난무 대신 달려들고, 벽을 세울 땅이 없으면 불고리를 쓴다', () => {
+  assert.equal(nextKargasSkill(situation({ readyAt: 6000 })), undefined);
+  assert.deepEqual([0, 1, 2, 3, 4].map(used => nextKargasSkill(situation({ used }))), ['flurry', 'ring', 'charge', 'flurry', 'wall']);
+  assert.equal(nextKargasSkill(situation({ distance: 400 })), 'charge');
+  assert.equal(nextKargasSkill(situation({ used: 4, wallRoom: false })), 'ring');
+  assert.equal(nextKargasSkill(situation({ hpRatio: 0.25, phase: 2 })), 'clash');
+  assert.notEqual(nextKargasSkill(situation({ hpRatio: 0.25, phase: 2, clashed: true })), 'clash');
+});
+
+test('불고리와 역파동 사이에는 언제나 피할 자리가 있다', () => {
+  const body = { x: 0, y: 0 };
+  assert.equal(ringHits(body, { x: 100, y: 0 }), false);
+  assert.equal(ringHits(body, { x: 0, y: 130 }), true);
+  assert.equal(echoHits(body, { x: 100, y: 0 }), true);
+  assert.equal(echoHits(body, { x: 240, y: 0 }), false);
+  // 품 가장자리에서 역파동 밖까지 걷는 거리는 구르지 않아도 닿을 만하다.
+  assert.ok(KARGAS.ring.echo.rx - KARGAS.ring.inner.rx <= 60 && KARGAS.ring.echoMs >= 800);
+});
+
+test('튕긴 방향은 늘 결계 안쪽을 보고, 시온 쪽으로 조금 더 튼다', () => {
+  for (let i = 0; i < 48; i++) {
+    const a = i / 48 * Math.PI * 2, at = { x: Math.cos(a) * ARENA.rx * 0.91, y: Math.sin(a) * ARENA.ry * 0.91 };
+    for (const turn of [-1.2, -0.5, 0, 0.5, 1.2]) {
+      const dir = { x: Math.cos(a + turn), y: Math.sin(a + turn) };
+      if (!hitsEdge(at, dir, ARENA)) continue;
+      for (const hero of [{ x: 0, y: 0 }, { x: 600, y: 0 }, { x: -300, y: 250 }]) {
+        const next = bounceDir(at, dir, ARENA, hero);
+        assert.ok(Math.abs(Math.hypot(next.x, next.y) - 1) < 1e-9);
+        assert.equal(hitsEdge(at, next, ARENA), false, `${i} ${turn}`);
+      }
+    }
+  }
+});
+
+test('불벽은 둘 사이에 서고, 시온을 제 편으로 밀어내며, 두 끝은 결계 안에 있다', () => {
+  const body = { x: -200, y: 0 }, hero = { x: 150, y: 60 }, wall = wallBetween(body, hero);
+  assert.ok(beyondWall(wall, hero) > 0 && beyondWall(wall, body) < 0);
+  assert.equal(heldByWall(wall, hero), undefined);
+  const back = heldByWall(wall, { x: body.x + 40, y: 0 });
+  assert.ok(Math.abs(beyondWall(wall, back) - KARGAS.wall.gap) < 1e-6);
+  for (const end of wallEnds(wall, ARENA)) assert.ok(insideArena(ARENA, end.x, end.y));
+  assert.equal(hasWallRoom(body, hero, ARENA), true);
+  assert.equal(hasWallRoom({ x: 500, y: 0 }, { x: 700, y: 0 }, ARENA), false, '시온 뒤에 땅이 없으면 세우지 않는다');
+});
+
+test('바위는 하나가 늘 시온에게 곧장 오고, 2페이즈에는 둘이다', () => {
+  const [one, ...none] = rockDirections({ x: 0, y: 0 }, { x: 300, y: 0 }, 1);
+  assert.deepEqual([one, none.length], [{ x: 1, y: 0 }, 0]);
+  const two = rockDirections({ x: 0, y: 0 }, { x: 300, y: 0 }, 2);
+  assert.equal(two.length, 2);
+  assert.deepEqual(two[0], { x: 1, y: 0 });
+});
+
+test('불타는 가장자리 안에도 싸울 땅이 넉넉하고, 결계는 협곡의 걸을 수 있는 땅에 선다', () => {
+  assert.equal(onBurningEdge(ARENA, { x: ARENA.rx * 0.85, y: 0 }), true);
+  assert.equal(onBurningEdge(ARENA, { x: ARENA.rx * 0.75, y: 0 }), false);
+  const map = MAPS[PILGRIM_GORGE], points = [];
+  for (let x = -0.9; x <= 0.9; x += 0.15) for (let y = -0.9; y <= 0.9; y += 0.15) if (x * x + y * y < 0.81) points.push([KARGAS_ARENA.x + x * KARGAS_ARENA.rx, KARGAS_ARENA.y + y * KARGAS_ARENA.ry]);
+  const open = points.filter(([x, y]) => walkable(map, x, y)).length / points.length;
+  assert.ok(open > 0.93, `트인 바닥 ${open.toFixed(3)}`);
+  assert.ok(walkable(map, KARGAS_RISE.x, KARGAS_RISE.y));
+});

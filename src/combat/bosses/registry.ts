@@ -12,6 +12,8 @@ import { BramDuelSkills } from './BramDuelSkills';
 import { ExecutionerSkills } from './ExecutionerSkills';
 import { FrostManePainter } from './FrostManePainter';
 import { FrostManeSkills } from './FrostManeSkills';
+import { KargasPainter } from './KargasPainter';
+import { KargasSkills } from './KargasSkills';
 import { LotusMotherSkills } from './LotusMotherSkills';
 import { LotusPainter } from './LotusPainter';
 import { PillarWardenPainter } from './PillarWardenPainter';
@@ -28,6 +30,7 @@ export interface BossSkillBook {
   'lotus-mother': LotusMotherSkills;
   'ruan-duel': RuanDuelSkills;
   'pillar-warden': PillarWardenSkills;
+  kargas: KargasSkills;
 }
 export type SkilledBossId = keyof BossSkillBook;
 
@@ -39,6 +42,7 @@ const SKILLS: { readonly [K in SkilledBossId]: (scene: Phaser.Scene, body: BossB
   'lotus-mother': (scene, body) => new LotusMotherSkills(body, new LotusPainter(scene, body.stats.height)),
   'ruan-duel': (_scene, body, steelFx) => new RuanDuelSkills(body, steelFx),
   'pillar-warden': (scene, body) => new PillarWardenSkills(body, new PillarWardenPainter(scene)),
+  kargas: (scene, body) => new KargasSkills(body, new KargasPainter(scene)),
 };
 
 /** 몸의 생김새: 바닥 기술의 색, 연계(bossMoves.ts) 없이 기술로만 뻗는 일격의 색 */

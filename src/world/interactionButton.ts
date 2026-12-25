@@ -1,3 +1,5 @@
+import { prayerRoomClosed } from '../story/chapterTenSteps.ts';
+import { HOSPICE_PRAYER_ROOM, HOSPICE_WARD } from './hospiceRooms.ts';
 import type { ActionIcon } from '../ui/actionIcons';
 import type { Interactable } from './interactables.ts';
 import { isMapId, type MapId } from './maps.ts';
@@ -77,6 +79,11 @@ export type DoorLock = { readonly callout: string } | { readonly lines: Dialogue
 export function doorLock(quests: QuestState, from: MapId, to: MapId): DoorLock | undefined {
   if (from === 'ferry-village' && ferryNight(quests)) return { callout: '한밤중이다. 강가의 종소리부터 확인하자' };
   if (to === WHITE_SPRING_HALL_ID && !lilyGateDone(quests)) return { callout: '치유원 방문을 마친 뒤 성읍 관청에 들어갈 수 있다' };
+  // 10장 메인 2: 치료하는 밤에는 기도실이 닫혀 있고, 시온도 병실을 떠나지 않는다.
+  if (prayerRoomClosed(quests) && from === HOSPICE_WARD) {
+    if (to === HOSPICE_PRAYER_ROOM) return { callout: '문틈으로 흰 빛이 샌다. 지금은 열면 안 된다' };
+    if (to === 'white-spring-hospice') return { callout: '리네아가 치료받는 밤이다. 멀리 갈 수 없다' };
+  }
   const lines = raidDoorBlock(quests, to) ?? warehouseDoorBlock(quests, to) ?? islandBoatBlock(quests, from, to) ?? stationDoorBlock(quests, to);
   return lines ? { lines } : undefined;
 }

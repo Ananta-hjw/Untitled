@@ -7,6 +7,7 @@ import { mapPoint } from '../world/mapScale.ts';
 import { NPCS, type NpcDef, type NpcId } from '../world/npcs.ts';
 import { CAMP_WAGON, GORGE_ENTRY, GORGE_FIRE, GORGE_REST, HOIST_LEVER, PILGRIM_GORGE } from '../world/pilgrimGorge.ts';
 import { hero, inRoom, movesAt, questStep, say, scene, spotsAt, type RowenMove, type SpotRow } from './chapterSixParts.ts';
+import { embersDone, embersStep, kargasFallen } from './chapterTenSteps.ts';
 import type { DialogueLine } from './dialogues.ts';
 import { JAM_FOES, SWAMP_MAP, bellringerDialogue, bellringerInspections, bellringerLabels, bellringerSpots, jamSpawnsLeft } from './changedBellringer.ts';
 import type { QuestState } from './quests.ts';
@@ -47,8 +48,8 @@ export const hoistActive = (state: QuestState): boolean => lowerRoadStep(state) 
 export const hoistOpen = (state: QuestState): boolean => reached(lowerRoadStep(state), 4);
 export const gorgeNight = (state: QuestState): boolean => lowerRoadStep(state) === 4;
 export const gorgeRestOpen = (state: QuestState): boolean => reached(lowerRoadStep(state), 5);
-/** 불길을 본 뒤: 윗길 북쪽 하늘이 붉다 */
-export const gorgeBurning = (state: QuestState): boolean => reached(lowerRoadStep(state), 7);
+/** 불길을 본 뒤부터 카르가스가 쓰러질 때까지: 윗길 북쪽 하늘이 붉다 */
+export const gorgeBurning = (state: QuestState): boolean => reached(lowerRoadStep(state), 7) && !kargasFallen(state);
 
 /** 협곡에서 쓰러지면: 승강대를 오르기 전에는 어귀에서, 오른 뒤에는 야영 자리에서 다시 일어난다 */
 export function gorgeRestart(state: QuestState): Point | undefined {
@@ -96,10 +97,10 @@ export const ESCORT_ROUTE: EscortRoute = {
   ],
 };
 export const WAGON_ON_UPPER_ROAD: Point = { x: 2170, y: 830 };
-/** 단계 0~3 아래, 4~5 야영 자리, 6부터 윗길에 멈춰 섰다 (호위 중에는 호위가 정한다) */
+/** 단계 0~3 아래, 4~5 야영 자리, 6부터 윗길에 멈춰 섰다 (호위 중에는 호위가 정한다). 10장에서 협곡을 빠져나가면 없다. */
 export function wagonSpot(state: QuestState): Point | undefined {
   const step = lowerRoadStep(state);
-  if (!reached(step, 1)) return undefined;
+  if (!reached(step, 1) || embersDone(state)) return undefined;
   return step! <= 2 ? WAGON_AT_ENTRY : step === 3 ? WAGON_AT_HOIST : step! <= 5 ? CAMP_WAGON : WAGON_ON_UPPER_ROAD;
 }
 /** 아랫길은 동쪽으로, 윗길은 서쪽으로 간다 (수레 그림과 끌채의 방향) */
@@ -153,7 +154,7 @@ export function whiteCartPeople(state: QuestState, map: MapId): NpcDef[] {
 export function leftForWhiteCart(state: QuestState, map: MapId): ReadonlySet<string> {
   const gone = new Set<string>();
   if (map === 'village' && fernDeparted(state)) gone.add('fern');
-  if (map === 'white-spring-town' && overPassStep(state) !== undefined) gone.add('lily-priest');
+  if (map === 'white-spring-town' && overPassStep(state) !== undefined && !embersDone(state)) gone.add('lily-priest');
   return gone;
 }
 
@@ -170,7 +171,7 @@ export interface ChapterNineSpawn extends Point { readonly key: EnemyKey; level:
 export const GORGE_FOE_LEVEL = 26;
 /** 새벽에 야영 자리로 내려오는 불티 늑대 셋 */
 export const DAWN_WOLVES: readonly Point[] = [{ x: 1960, y: 700 }, { x: 2060, y: 900 }, { x: 1880, y: 840 }];
-/** 9장이 끝난 뒤 윗길 서쪽을 떠도는 무리 */
+/** 협곡의 불길이 잡힌 뒤(10장 메인 1) 윗길 서쪽을 떠도는 무리 */
 const ROAMING_WOLVES: readonly Point[] = [{ x: 1180, y: 560 }, { x: 1300, y: 960 }, { x: 960, y: 760 }];
 
 export function chapterNineSpawns(state: QuestState, map: MapId): ChapterNineSpawn[] {
@@ -180,7 +181,7 @@ export function chapterNineSpawns(state: QuestState, map: MapId): ChapterNineSpa
     const slain = state[LOWER_ROAD_QUEST]?.count ?? 0;
     return DAWN_WOLVES.map((at, i): ChapterNineSpawn => ({ key: 'ember-wolf', ...at, level: GORGE_FOE_LEVEL, id: `dawn-wolf-${i}`, awake: true })).slice(slain);
   }
-  return chapterNineDone(state) ? ROAMING_WOLVES.map((at, i) => ({ key: 'ember-wolf', ...at, level: GORGE_FOE_LEVEL, id: `gorge-wolf-${i}` })) : [];
+  return embersDone(state) ? ROAMING_WOLVES.map((at, i) => ({ key: 'ember-wolf', ...at, level: GORGE_FOE_LEVEL, id: `gorge-wolf-${i}` })) : [];
 }
 
 /** 이야기 적을 세는 단계에서는 그 적만 센다 */
@@ -258,9 +259,10 @@ export const TEA_LINES: readonly DialogueLine[] = [
   say('linea', '리네아', '하나 했다. …나 여기까지 온 거, 태어나서 제일 멀리 온 거야.'),
 ];
 
-/** 성읍으로 이어지는 서쪽 길. 9장이 끝나면 수레를 두고 시온이 먼저 앞을 보러 간다. */
-export const whiteSpringRoadText = (state: QuestState): string => chapterNineDone(state)
-  ? '하얀 샘 성읍으로 이어지는 길이다. 북쪽 하늘이 붉다. 저 불길부터 살펴야 수레가 지나갈 수 있다.'
+/** 성읍으로 이어지는 서쪽 길. 9장이 끝나면 수레를 두고 시온이 먼저 앞을 보러 간다. 길이 트이면 드나드는 길목이 된다(world/stages/pilgrimGorge.ts). */
+export const whiteSpringRoadText = (state: QuestState): string => embersStep(state) !== undefined
+  ? kargasFallen(state) ? '하얀 샘 성읍으로 이어지는 길이다. 이제 막는 것이 없다. 수레를 부르러 가자.'
+    : '하얀 샘 성읍으로 이어지는 길이다. 혼자 가 봐야 소용없다. 수레가 지나갈 수 있어야 한다.'
   : '하얀 샘 성읍으로 이어지는 길이다. 순례 수레가 앞장서야 갈 수 있다.';
 
 /** 강을 건넌 뒤. 부딪힌 횟수에 따라 리네아의 첫마디가 달라진다. */
@@ -382,5 +384,5 @@ function priestLines(step: number, road: number | undefined): DialogueLine[] {
   if (road === 2) return priest('비탈에서는 나 혼자 힘으로는 못 올라간다오. 뒤에서 밀어 주시오.');
   if (road === 3) return priest('균형돌의 점이 무게라오. 표지에 적힌 대로 셈하면 맞을 거요.');
   if (road <= 5) return priest('나는 수레 곁에서 자리다. 젊은 사람들은 이야기 나누시오.');
-  return priest(road === Infinity ? '이 앞은 나 혼자서는 못 간다오. 저 소리가 멎기 전에는.' : '아가씨 곁에 있어 주시오. 길은 내가 보리다.');
+  return priest('아가씨 곁에 있어 주시오. 길은 내가 보리다.');
 }

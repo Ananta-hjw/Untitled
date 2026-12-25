@@ -12,6 +12,8 @@ import { festivalInvite, placeFestivalHosts } from './festivalGames.ts';
 import { FOREST_INSPECTIONS, FOREST_SPOTS, placeForestPeople, rickDialogue, rickNpcs } from './forestVoice.ts';
 import { PIE_AFTER_RAID_LINES, PIE_INSPECTIONS, PIE_SPOTS, pieBesideRuan, withoutPieThief } from './pumpkinPie.ts';
 import { LANTERN_INSPECTIONS, LANTERN_SPOTS, placeLanternMakers } from './threeLanterns.ts';
+import { lineaDeparted } from './chapterNine.ts';
+import { wardLineaPose } from './chapterTenSteps.ts';
 import { chapterSixRowenNpcs, chapterSixStarted, lineaAsleep } from './chapterSix.ts';
 import { lineaIsOut } from './lineaOuting.ts';
 
@@ -61,8 +63,12 @@ export function lineaRecovery(state: QuestState): LineaRecovery | undefined {
   return search && (search.status === 'done' || (search.step ?? 0) >= 2) ? 'awake' : 'unconscious';
 }
 
-/** 지금 침상의 리네아가 보일 자세. 돌아온 날(6장 메인 1)에는 자기 집에서 잠들어 있고, 손수레로 외출한 동안에는 침상 자세가 없다. */
+/**
+ * 지금 침상의 리네아가 보일 자세. 돌아온 날(6장 메인 1)에는 자기 집에서 잠들어 있고, 손수레로 외출한 동안에는 침상 자세가 없다.
+ * 9장에서 길을 떠난 뒤로는 하얀 샘 병실에 눕기 전까지 없다(그 자리의 앉은 자세를 그대로 쓴다).
+ */
 export function lineaPose(state: QuestState): LineaRecovery | 'asleep' | undefined {
+  if (lineaDeparted(state)) return wardLineaPose(state);
   if (lineaIsOut(state)) return undefined;
   return lineaAsleep(state) ? 'asleep' : lineaRecovery(state);
 }

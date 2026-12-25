@@ -27,6 +27,7 @@ import type { Arena } from '../../../combat/bossArena';
 import type { GardenSkills } from '../../../combat/GardenSkills';
 import type { HazardKind } from '../../../combat/Enemy';
 import type { EnemyKey } from '../../../combat/monsterTypes';
+import type { DialogueLine } from '../../../story/dialogues';
 import type { RaidSpawn } from '../../../story/chapterOne';
 import type { QuestEvent, QuestState } from '../../../story/quests';
 import type { HoldoutFailure } from '../../../combat/holdout';
@@ -89,6 +90,8 @@ export interface EncounterHost<E> {
   /** 연못골 연출이 그리는 정원지기의 기술 (pond-village가 아니면 undefined) */
   gardenSkills(): GardenSkills | undefined;
   callout(text: string): void;
+  /** 게임을 멈추고 대사를 보여 준다. 닫히면 done */
+  speak(lines: readonly DialogueLine[], done?: () => void): void;
 
   // ---- 버티기가 쓰는 것 (8단계 ④)
   /** 맵을 옮기는 중인지 */

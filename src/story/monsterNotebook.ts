@@ -142,6 +142,8 @@ export const NOTEBOOK: readonly NotebookRegion[] = [
   { id: 'gorge', title: '순례 협곡', gold: 150, entries: [
     entry('ember-wolf', { home: '순례 협곡 윗길', need: 3,
       tip: '두 번 물고 나서 한 박자 쉬었다가 또 문다. 마지막 것까지 막고 나서 벤다.', note: '털끝에 불티가 붙어 있었다. 사냥하러 온 게 아니라, 뭔가에 쫓겨 온 것 같았다.' }),
+    entry('kargas', { home: '순례 협곡 윗길', rank: 'boss', past: fought('gorge-embers'),
+      tip: '멀어지면 뿔의 불이 커진다. 품으로 파고들어 막아 내면 한 칸씩 꺼지고, 다 꺼지면 쓰러진다.', note: '춥다고 했다. 마지막에. …고원에서 왔다면 더 있을지도 모른다.' }),
   ] },
 ];
 

@@ -1,3 +1,4 @@
+import type { Arena } from '../combat/bossArena.ts';
 import type { GameMap, Point } from './maps.ts';
 import type { Interactable } from './interactables.ts';
 import type { RopeLadder } from './ropeLadder.ts';
@@ -33,6 +34,10 @@ export const HOIST_TOP: Point = { x: HOIST.x - 40, y: HOIST.top - 90 };
 export const HOIST_STONES: readonly Point[] = [{ x: 3020, y: 1640 }, { x: 3110, y: 1668 }, { x: 3196, y: 1640 }, { x: 3276, y: 1672 }];
 export const HOIST_BASKET: Point = { x: 3040, y: 1560 };
 export const HOIST_LEVER: Point = { x: 2690, y: 1640 };
+
+/** 10장: 윗길 서쪽 너른 터. 카르가스와 싸우는 결계와, 바위인 척 웅크린 자리 */
+export const KARGAS_ARENA: Arena = { x: 960, y: 820, rx: 728, ry: 403 };
+export const KARGAS_RISE: Point = { x: 820, y: 800 };
 
 /** 윗길의 야영 자리 */
 export const GORGE_FIRE: Point = { x: 2500, y: 660 };

@@ -5,11 +5,13 @@ import { BOSS } from '../src/combat/bossPattern.ts';
 import { BramDuelSkills } from '../src/combat/bosses/BramDuelSkills.ts';
 import { ExecutionerSkills } from '../src/combat/bosses/ExecutionerSkills.ts';
 import { FrostManeSkills } from '../src/combat/bosses/FrostManeSkills.ts';
+import { KargasSkills } from '../src/combat/bosses/KargasSkills.ts';
 import { LotusMotherSkills } from '../src/combat/bosses/LotusMotherSkills.ts';
 import { RuanDuelSkills } from '../src/combat/bosses/RuanDuelSkills.ts';
 import { UndyingGardenerSkills } from '../src/combat/bosses/UndyingGardenerSkills.ts';
 import { BRAM_DUEL } from '../src/combat/bramDuel.ts';
 import { FROST_MANE } from '../src/combat/frostMane.ts';
+import { KARGAS } from '../src/combat/kargas.ts';
 import { LOTUS } from '../src/combat/lotusMother.ts';
 import { GARDENER } from '../src/combat/undyingGardener.ts';
 
@@ -378,4 +380,124 @@ test('루안: 제 기술은 없고, 늦은 베기에서만 칼끝을 한 번 낮
   };
   assert.deepEqual(frames(true), [0, 1, 2, 3, '끝']);
   assert.deepEqual(frames(false), [0, 0, 2, 3, '끝']);
+});
+
+// ---------------------------------------------------------------- 카르가스
+
+const PIT = { x: 0, y: 0, rx: 728, ry: 403 };
+const kargas = (over = {}) => {
+  const body = fakeBody('kargas', { stunned: false, ...over }), skills = new KargasSkills(body, fakePainter().view);
+  skills.arena = PIT;
+  return { body, skills };
+};
+/** 이 기술의 이 단계가 될 때까지 돌린다 */
+function playTo(skills, body, from, x, y, step, events = [], over = {}) {
+  let time = from;
+  while (time < from + 12000 && !(skills.casting?.step === step)) skills.update(turnAt(time += 16, x, y, events, over));
+  assert.equal(skills.casting?.step, step);
+  return time;
+}
+
+test('카르가스: 난무를 정밀 패링으로 셋 받아 내면 뿔이 꺼져 쓰러지고, 일어나며 불이 되살아난다', () => {
+  const { body, skills } = kargas();
+  assert.equal(skills.fire.cells, 3);
+  assert.ok(skills.choose(turnAt(1000, 120, 0)));
+  assert.equal(skills.casting.skill, 'flurry');
+  let time = playTo(skills, body, 1000, 120, 0, 'strike');
+  assert.equal(skills.parried(time, false), false, '어설픈 막기는 불을 끄지 못한다');
+  assert.equal(skills.fire.cells, 3);
+  assert.equal(skills.parried(time, true), false);
+  assert.equal(skills.parried(time, true), false);
+  assert.equal(skills.parried(time, true), true, '마지막 칸이 꺼지면 난무가 끊긴다');
+  assert.deepEqual([skills.casting.step, skills.casting.why, skills.opened, skills.damageTakenScale], ['open', 'cold', true, KARGAS.openDamageTaken]);
+  time = play(skills, body, time, 120, 0, []);
+  assert.equal(skills.fire.cells, KARGAS.horn.rekindle);
+  assert.equal(skills.opened, false);
+});
+
+test('카르가스: 불고리는 품 안만 안전하고, 2페이즈에는 뒤이어 품 안이 터진다', () => {
+  const ring = (phase, x) => {
+    const { body, skills } = kargas({ phase }), events = [];
+    body.character.hp = phase === 2 ? 450 : 1000;
+    for (let time = 1000; time < 40000; time += 16) {
+      if (skills.casting) { skills.update(turnAt(time, x, 0, events)); if (events.some(([k]) => k === (phase === 2 ? 'fire-echo' : 'fire-ring'))) break; continue; }
+      body.character.placeAt(0, 0);
+      skills.choose(turnAt(time, x, 0, events));
+    }
+    return events.filter(([k]) => k.startsWith('fire-') && k !== 'fire-wall').map(([, hit]) => hit);
+  };
+  assert.deepEqual(ring(1, 120), [false]);
+  assert.deepEqual(ring(1, 240), [true]);
+  assert.deepEqual(ring(2, 120), [false, true]);
+  assert.deepEqual(ring(2, 260), [true, false]);
+});
+
+test('카르가스: 돌진은 멀리 물러난 시온에게 달려들고, 차지 패링에 멈춰 불 두 칸을 잃는다', () => {
+  const { body, skills } = kargas();
+  assert.ok(skills.choose(turnAt(1000, 420, 0)));
+  assert.equal(skills.casting.skill, 'charge');
+  assert.equal(skills.unbound(1100), false, '달리기 전에는 막을 것이 없다');
+  const time = playTo(skills, body, 1000, 420, 0, 'run');
+  assert.equal(skills.unbound(time), true);
+  assert.deepEqual([skills.casting.why, skills.fire.cells], ['stopped', 1]);
+});
+
+test('카르가스: 돌진은 결계에 부딪혀 정한 만큼만 꺾이고 늘 결계 안에 머문다', () => {
+  for (const [phase, most] of [[1, 2], [2, 3]]) {
+    const { body, skills } = kargas({ phase }), events = [];
+    body.character.hp = phase === 2 ? 450 : 1000;
+    skills.start(0);
+    let time = 2000;
+    while (!skills.casting || skills.casting.skill !== 'charge') { if (skills.casting) skills.cancel(time); skills.choose(turnAt(time += 2000, 420, 0)); }
+    for (; body.state === 'skill' && time < 90000; time += 16) {
+      skills.update(turnAt(time, 420, 0, events));
+      assert.ok((body.character.x / PIT.rx) ** 2 + (body.character.y / PIT.ry) ** 2 < 1.05, `${phase}페이즈 ${body.character.x}, ${body.character.y}`);
+    }
+    assert.equal(events.filter(([k]) => k === 'bounce').length, most, `${phase}페이즈`);
+  }
+});
+
+test('카르가스: 되돌린 바위가 벽을 뚫고, 불벽은 정한 때가 지나면 스스로 걷힌다', () => {
+  const wall = () => {
+    const made = kargas();
+    let time = 0;
+    while (made.skills.casting?.skill !== 'wall') { if (made.skills.casting) made.skills.cancel(time); made.skills.choose(turnAt(time += 2000, 200, 0)); }
+    return { ...made, time };
+  };
+  const broken = wall();
+  let time = playTo(broken.skills, broken.body, broken.time, 200, 0, 'hold');
+  assert.ok(broken.skills.wall);
+  assert.equal(broken.skills.reflected(time), true);
+  assert.deepEqual([broken.skills.casting.why, broken.skills.wall, broken.skills.rocks.length], ['rock', undefined, 0]);
+  const left = wall();
+  play(left.skills, left.body, left.time, 200, 0, []);
+  assert.equal(left.skills.wall, undefined);
+});
+
+test('카르가스: 체력이 바닥나면 뿔 맞대기를 한 번만 하고, 네 번 다 받아 내면 뿔이 부러진다', () => {
+  const { body, skills } = kargas({ phase: 2 });
+  body.character.hp = 240;
+  assert.ok(skills.choose(turnAt(1000, 120, 0)));
+  assert.deepEqual([skills.casting.skill, skills.fire.cells, skills.casting.fury], ['clash', 4, false]);
+  let time = 1000;
+  for (let i = 0; i < 4; i++) {
+    while (skills.casting.step !== 'strike' || skills.casting.round !== i) skills.update(turnAt(time += 16, 120, 0));
+    assert.equal(skills.parried(time, true), i === 3, `${i + 1}번째`);
+  }
+  assert.deepEqual([skills.casting.why, skills.fire.broken, skills.fire.cap], ['broken', true, KARGAS.horn.brokenCells]);
+  time = play(skills, body, time, 120, 0, []);
+  assert.equal(skills.fire.cells, KARGAS.horn.brokenCells);
+  skills.choose(turnAt(time + 5000, 120, 0));
+  assert.notEqual(skills.casting.skill, 'clash', '맞대기는 한 번뿐');
+});
+
+test('카르가스: 2페이즈에는 결계 가장자리가 타고, 뿔이 꺼진 동안에는 함께 꺼진다', () => {
+  const { body, skills } = kargas(), edge = (time, x) => { const events = []; skills.linger(turnAt(time, x, 0, events)); return events.some(([k]) => k === 'edge-fire'); };
+  assert.equal(edge(1000, 700), false, '1페이즈에는 타지 않는다');
+  body.phase = 2;
+  assert.equal(edge(2000, 700), true);
+  assert.equal(edge(2016, 700), false, '한 번 데면 잠깐 쉰다');
+  assert.equal(edge(4000, 300), false, '안쪽은 안전하다');
+  skills.fire.douse(4);
+  assert.equal(edge(6000, 700), false);
 });

@@ -1,0 +1,226 @@
+/**
+ * 10장 메인 1의 보스 「잿불 뿔짐승 · 카르가스」의 규칙 (docs/story-part2.md 제10장·보스 상세 설계).
+ * 이 싸움이 묻는 것은 하나다: 물러설까, 파고들까.
+ *  - 뿔의 불(HornFire): 시온이 멀리 있으면 한 칸씩 커지고, 네 칸이 다 차면 다음 기술이 세진다.
+ *    붙어서 제대로 받아 내면 한 칸씩 꺼지고, 다 꺼지면 뿔이 식어 쓰러진다.
+ *  - 불고리: 멀리 있는 땅이 모두 터진다. 품 안만 안전하다. 2페이즈에는 뒤이어 품 안이 터진다.
+ *  - 엇박 난무: 탁, 탁, 쉬고, 쾅. 정밀 패링 한 번에 불이 한 칸씩 꺼진다.
+ *  - 튕기는 돌진: 결계에 부딪혀 꺾인다. 차지 패링 한 번이면 멈춘다.
+ *  - 불벽과 불바위: 싸움터를 불벽으로 가르고 너머에서 바위를 던진다. 되돌리면 벽이 뚫리고 크게 휘청인다.
+ *  - 불타는 가장자리(2페이즈 내내): 결계 가장자리에 불이 붙어 싸움터가 좁아진다. 뿔이 식어 있는 동안에는 함께 꺼진다.
+ *  - 뿔 맞대기(체력 25%, 한 번): 맞붙어 네 번 밀어붙인다. 네 번 다 막으면 뿔 하나가 부러진다.
+ * Phaser를 쓰지 않는다 (tools/kargas.test.mjs).
+ */
+import { insideArena, type Arena } from './bossArena.ts';
+
+export interface Spot { x: number; y: number }
+
+/** 바닥 원근: 세로는 가로보다 짧게 보인다 */
+export const SQUASH = 0.6;
+
+export const KARGAS = {
+  name: '잿불 뿔짐승 카르가스',
+  level: 28,
+  firstSkillMs: 1200,
+  restMs: [800, 560],
+  /** 쓰러져 있는 동안 받는 피해 */
+  openDamageTaken: 1.25,
+  horn: {
+    cells: 4, start: 3,
+    /** 이보다 멀리 있으면 뿔의 불이 커진다 (바닥에 편 거리) */
+    farAt: 330, growMs: 2600,
+    /** 네 칸이 다 찬 채로 쓰는 기술의 피해 배율, 그 뒤 남는 칸 */
+    furyScale: 1.35, afterFury: 2,
+    /** 다 꺼져 쓰러져 있는 시간과, 일어날 때 되살아나는 칸 */
+    coldMs: 4200, rekindle: 3,
+    /** 뿔 하나가 부러진 뒤 붙는 가장 많은 칸 */
+    brokenCells: 2,
+  },
+  ring: { castMs: 420, telegraphMs: [1300, 1080], recoverMs: 900, inner: { rx: 175, ry: 105 }, damageScale: 1.6, push: 1.2,
+    /** 역파동: 품 안이 뒤이어 터진다 */
+    echoMs: 850, echo: { rx: 225, ry: 135 }, echoScale: 1.3 },
+  flurry: {
+    range: 250, strikeMs: 120, reach: 105, rx: 78, ry: 52, recoverMs: 850,
+    /** 타마다의 예비 동작·피해·내딛는 거리. 마지막 한 방 앞에서 한 박자 쉰다. 2페이즈에는 한 번 는다 */
+    blows: [
+      [{ windupMs: 620, scale: 0.8, lunge: 110 }, { windupMs: 300, scale: 0.8, lunge: 60 }, { windupMs: 880, scale: 1.4, lunge: 130 }],
+      [{ windupMs: 560, scale: 0.8, lunge: 110 }, { windupMs: 290, scale: 0.8, lunge: 60 }, { windupMs: 290, scale: 0.8, lunge: 60 }, { windupMs: 900, scale: 1.45, lunge: 140 }],
+    ],
+  },
+  charge: { windupMs: [950, 800], lockMs: 240, speed: 960, legMs: 1700, bounces: [2, 3], turnMs: 260, rx: 92, ry: 60, reach: 55, damageScale: 1.45, recoverMs: 1050,
+    /** 꺾일 때 시온 쪽으로 더 트는 가장 큰 각도 */
+    homeDeg: 38, edge: 0.9,
+    /** 차지 패링에 막히면 꺼지는 칸과 휘청이는 시간 */
+    douse: 2, stoppedMs: 1700 },
+  wall: { castMs: 700, backOff: 240, away: 190, lastMs: 6000, recoverMs: 700, room: 300, gap: 34, reach: 0.94,
+    throwMs: 1500, windupMs: 620, count: [1, 2], spreadDeg: 17, tickMs: 420, tickScale: 0.2,
+    rock: { speed: 540, range: 1350, rx: 48, ry: 36, damageScale: 1.25 },
+    /** 되돌린 바위에 맞아 휘청이는 시간 */
+    brokenMs: 2800 },
+  edge: { from: 0.8, tickMs: 450, tickScale: 0.22 },
+  clash: { at: 0.25, lowerMs: 900, walkSpeed: 190, chargeAfterMs: 3500, contact: 165, shoveMs: [950, 780, 660, 1000], strikeMs: 130, lunge: 80,
+    reach: 95, rx: 90, ry: 60, damageScale: 1.1, push: 2.7, recoverMs: 800, brokenMs: 6200 },
+  /** 기술 사이의 걸음: 서두르지 않고 똑바로 걸어온다 */
+  walkStop: 175,
+} as const;
+const K = KARGAS;
+
+export type KargasSkill = 'ring' | 'flurry' | 'charge' | 'wall' | 'clash';
+
+/** 바닥에 편 거리 */
+export const flat = (a: Spot, b: Spot): number => Math.hypot(b.x - a.x, (b.y - a.y) / SQUASH);
+
+// ---------------------------------------------------------------- 뿔의 불
+
+export class HornFire {
+  cells: number = K.horn.start;
+  /** 뿔 하나가 부러졌는지 */
+  broken = false;
+  private heatMs = 0;
+
+  get cap(): number { return this.broken ? K.horn.brokenCells : K.horn.cells; }
+  get out(): boolean { return this.cells === 0; }
+  /** 네 칸이 다 찼다: 다음 기술이 세다 (뿔이 부러진 뒤로는 다 차지 않는다) */
+  get full(): boolean { return this.cells >= K.horn.cells; }
+
+  /** 시온이 멀리 있는 동안 커진다. 한 칸 커졌으면 true */
+  stoke(ms: number, distance: number): boolean {
+    if (distance < K.horn.farAt || this.cells >= this.cap) { this.heatMs = 0; return false; }
+    this.heatMs += ms;
+    if (this.heatMs < K.horn.growMs) return false;
+    this.heatMs = 0;
+    this.cells++;
+    return true;
+  }
+
+  /** 제대로 받아 냈다: 꺼진다. 이번에 다 꺼졌으면 true */
+  douse(cells = 1): boolean {
+    if (this.out) return false;
+    this.cells = Math.max(0, this.cells - cells);
+    this.heatMs = 0;
+    return this.out;
+  }
+
+  /** 세진 기술을 쓰고 나면 불이 사그라든다 */
+  spend(): void { this.cells = Math.min(this.cells, K.horn.afterFury); }
+  /** 숨을 고르고 다시 붙는다 */
+  rekindle(): void { this.cells = Math.min(this.cap, K.horn.rekindle); this.heatMs = 0; }
+  /** 뿔 맞대기: 있는 불을 다 태운다 */
+  blaze(): void { this.cells = K.horn.cells; this.heatMs = 0; }
+  breakHorn(): void { this.broken = true; this.cells = 0; }
+}
+
+// ---------------------------------------------------------------- 기술 고르기
+
+export interface KargasSituation {
+  readonly now: number;
+  readonly readyAt: number;
+  readonly distance: number;
+  readonly phase: 1 | 2;
+  /** 이 페이즈에 들어 쓴 기술의 수 */
+  readonly used: number;
+  readonly hpRatio: number;
+  readonly clashed: boolean;
+  /** 시온의 뒤로 불벽을 세울 만한 땅이 남는지 */
+  readonly wallRoom: boolean;
+}
+
+const ORDER: readonly (readonly KargasSkill[])[] = [
+  ['flurry', 'ring', 'charge', 'flurry', 'wall'],
+  ['ring', 'flurry', 'charge', 'wall', 'flurry'],
+];
+
+/** 다음 기술. 쉬는 중이면 undefined */
+export function nextKargasSkill({ now, readyAt, distance, phase, used, hpRatio, clashed, wallRoom }: KargasSituation): KargasSkill | undefined {
+  if (now < readyAt) return undefined;
+  if (!clashed && hpRatio <= K.clash.at) return 'clash';
+  const order = ORDER[phase - 1]!, planned = order[used % order.length]!;
+  if (planned === 'wall' && !wallRoom) return 'ring';
+  // 뿔이 닿지 않는 곳으로 물러나 있으면 달려든다: 도망치는 것부터 쫓는 짐승이다.
+  if (planned === 'flurry' && distance > K.flurry.range) return 'charge';
+  return planned;
+}
+
+// ---------------------------------------------------------------- 불고리
+
+const insideEllipse = (at: Spot, center: Spot, { rx, ry }: { rx: number; ry: number }): boolean =>
+  ((at.x - center.x) / rx) ** 2 + ((at.y - center.y) / ry) ** 2 <= 1;
+
+/** 바깥이 터질 때 맞는지 (품 안은 안전하다) */
+export const ringHits = (body: Spot, hero: Spot): boolean => !insideEllipse(hero, body, K.ring.inner);
+/** 뒤이어 품 안이 터질 때 맞는지 */
+export const echoHits = (body: Spot, hero: Spot): boolean => insideEllipse(hero, body, K.ring.echo);
+
+// ---------------------------------------------------------------- 튕기는 돌진
+
+/** 결계에 부딪혀 꺾인 방향: 거울처럼 튕긴 뒤 시온 쪽으로 조금 더 튼다. 늘 안쪽을 본다. */
+export function bounceDir(at: Spot, dir: Spot, arena: Arena, hero: Spot): Spot {
+  const n = unit({ x: (at.x - arena.x) / arena.rx ** 2, y: (at.y - arena.y) / arena.ry ** 2 });
+  const into = dir.x * n.x + dir.y * n.y;
+  const mirrored = into > 0 ? { x: dir.x - 2 * into * n.x, y: dir.y - 2 * into * n.y } : { ...dir };
+  const wanted = Math.atan2(hero.y - at.y, hero.x - at.x), from = Math.atan2(mirrored.y, mirrored.x), most = K.charge.homeDeg * Math.PI / 180;
+  const turn = Math.max(-most, Math.min(most, wrap(wanted - from)));
+  const next = { x: Math.cos(from + turn), y: Math.sin(from + turn) };
+  // 테두리를 스치듯 튀면 다시 바로 부딪힌다: 안쪽으로 더 튼다.
+  const out = next.x * n.x + next.y * n.y;
+  return out > -0.25 ? unit({ x: next.x - (out + 0.45) * n.x, y: next.y - (out + 0.45) * n.y }) : next;
+}
+
+/** 이 자리에서 이 방향으로는 더 달릴 수 없는지 (결계 가장자리에서 바깥을 본다) */
+export function hitsEdge(at: Spot, dir: Spot, arena: Arena): boolean {
+  return !insideArena(arena, at.x, at.y, K.charge.edge)
+    && (at.x - arena.x) / arena.rx ** 2 * dir.x + (at.y - arena.y) / arena.ry ** 2 * dir.y > 0;
+}
+
+// ---------------------------------------------------------------- 불벽
+
+/** 싸움터를 가르는 불벽: 지나는 점과, 카르가스 쪽에서 시온 쪽을 보는 방향(바닥에 편 단위 벡터) */
+export interface FireWall extends Spot { nx: number; ny: number }
+
+export function wallBetween(body: Spot, hero: Spot): FireWall {
+  const n = unit({ x: hero.x - body.x, y: (hero.y - body.y) / SQUASH });
+  return { x: body.x + n.x * K.wall.away, y: body.y + n.y * K.wall.away * SQUASH, nx: n.x, ny: n.y };
+}
+
+/** 벽에서 시온 쪽으로 떨어진 거리 (바닥에 편 거리, 너머면 음수) */
+export const beyondWall = (wall: FireWall, at: Spot): number => (at.x - wall.x) * wall.nx + (at.y - wall.y) / SQUASH * wall.ny;
+
+/** 벽에 닿았으면 물러날 자리. 닿지 않았으면 undefined */
+export function heldByWall(wall: FireWall, at: Spot): Spot | undefined {
+  const past = K.wall.gap - beyondWall(wall, at);
+  return past <= 0 ? undefined : { x: at.x + wall.nx * past, y: at.y + wall.ny * past * SQUASH };
+}
+
+/** 벽이 결계 안에서 뻗은 두 끝 */
+export function wallEnds(wall: FireWall, arena: Arena): [Spot, Spot] {
+  const along = { x: -wall.ny, y: wall.nx * SQUASH };
+  const end = (sign: 1 | -1): Spot => {
+    let reach = 0;
+    while (reach < 1600 && insideArena(arena, wall.x + along.x * sign * (reach + 20), wall.y + along.y * sign * (reach + 20), K.wall.reach)) reach += 20;
+    return { x: wall.x + along.x * sign * reach, y: wall.y + along.y * sign * reach };
+  };
+  return [end(-1), end(1)];
+}
+
+/** 벽을 세우고도 시온이 움직일 땅이 남는지 */
+export function hasWallRoom(body: Spot, hero: Spot, arena: Arena): boolean {
+  const wall = wallBetween(body, hero);
+  return insideArena(arena, wall.x + wall.nx * K.wall.room, wall.y + wall.ny * K.wall.room * SQUASH);
+}
+
+/** 바위를 던지는 방향들: 시온 쪽 하나, 2페이즈에는 양옆으로 둘 */
+export function rockDirections(from: Spot, hero: Spot, phase: 1 | 2): Spot[] {
+  const base = Math.atan2(hero.y - from.y, hero.x - from.x), count = K.wall.count[phase - 1]!, spread = K.wall.spreadDeg * Math.PI / 180;
+  // 둘을 던질 때 하나는 곧장 온다: 받아 낼 바위가 늘 하나는 있다.
+  return Array.from({ length: count }, (_, i) => ({ x: Math.cos(base + spread * i), y: Math.sin(base + spread * i) }));
+}
+
+// ---------------------------------------------------------------- 불타는 가장자리
+
+export const onBurningEdge = (arena: Arena, at: Spot): boolean => !insideArena(arena, at.x, at.y, K.edge.from);
+
+function unit({ x, y }: Spot): Spot {
+  const length = Math.hypot(x, y);
+  return length < 1e-9 ? { x: 1, y: 0 } : { x: x / length, y: y / length };
+}
+const wrap = (angle: number): number => Math.atan2(Math.sin(angle), Math.cos(angle));

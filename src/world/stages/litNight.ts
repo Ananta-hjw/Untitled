@@ -1,11 +1,11 @@
 // 6장 메인 4 「불 켜진 밤」의 연출 (story/litNight.ts): 횃불 셋, 북쪽 길로 드나드는 사람, 밤에 막히는 광장 길, 불러낼 짐승의 그림.
 import type Phaser from 'phaser';
 import torchStandUrl from '../../assets/chapter6/lit-night/torch-stand.webp?url';
-import torchFlamesUrl from '../../assets/chapter6/lit-night/torch-flames.webp?url';
 import clawMarksUrl from '../../assets/chapter6/lit-night/wall-claw-marks.webp?url';
 import brokenPotUrl from '../../assets/chapter6/lit-night/broken-pot.webp?url';
 import tippedPotUrl from '../../assets/chapter6/lit-night/tipped-pot.webp?url';
 import { DEPTH_LIGHTING } from '../../config';
+import { FLAME_ART, FLAME_FRAME_MS, FLAME_FRAMES, preloadFlames } from '../../combat/flameArt';
 import { preloadMonsters } from '../../combat/MonsterSprite';
 import { preloadNpcs } from '../../entities/Npc';
 import { chapterNpcs } from '../../story/chapterOne';
@@ -17,11 +17,9 @@ import { NPCS } from '../npcs';
 import { VILLAGE_EDGE } from '../villagePerimeter';
 import type { StageDefinition } from './MapStage';
 
-const ART = { stand: 'night-torch-stand', flame: 'night-torch-flame', glow: 'night-torch-glow' } as const;
+const ART = { stand: 'night-torch-stand', flame: FLAME_ART, glow: 'night-torch-glow' } as const;
 /** 불꽃 그림이 놓이는 높이 (기름 그릇의 가운데) */
 const FLAME_Y = -112;
-const FLAME_FRAMES = 5;
-const FLAME_FRAME_MS = 120;
 const RICK_DUTY_ART = { ...RICK, storyAction: 'rick-oil-can' };
 const TRACES = [
   { key: 'night-wall-claw-marks', url: clawMarksUrl, x: NORTH_WALL_TRACE_X, y: VILLAGE_EDGE.north - 36, width: 68, depth: VILLAGE_EDGE.north + 1 },
@@ -32,9 +30,7 @@ const TRACES = [
 /** 받침과 불꽃은 따로 놓고 빛은 밤 그늘 위에 합성한다. */
 function preloadTorch(scene: Phaser.Scene): void {
   if (!scene.textures.exists(ART.stand)) scene.load.image(ART.stand, torchStandUrl);
-  if (!scene.textures.exists(ART.flame)) {
-    scene.load.spritesheet(ART.flame, torchFlamesUrl, { frameWidth: 120, frameHeight: 112 });
-  }
+  preloadFlames(scene);
   drawOnce(scene, ART.glow, 256, 256, g => {
     const light = g.createRadialGradient(128, 128, 6, 128, 128, 126);
     light.addColorStop(0, 'rgba(255,196,110,0.75)');

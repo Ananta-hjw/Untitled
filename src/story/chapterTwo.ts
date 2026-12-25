@@ -10,6 +10,7 @@ import type { Sentry } from '../world/stealth.ts';
 import { PASS_KILN } from '../world/eastPass.ts';
 import { chapterEightDone } from './chapterEight.ts';
 import { fernDeparted, withWhiteCart } from './chapterNine.ts';
+import { gorgePilgrims } from './chapterTen.ts';
 import { chapterSixDialogue, chapterSixStarted } from './chapterSix.ts';
 import { CHAPTER_THREE_INSPECTIONS, JOAN_AT_FERRY, chapterThreeDialogue, chapterThreeNpcs, chapterThreeSpots, joanBackAtFerry, joanLeftParty } from './chapterThree.ts';
 import { BELL_CARRY_PATH, EVAN_AT_JOAN, FORK, ISLAND_LANDING, MORGAN_AT_JOAN, SHRINE_LAMP_SPOT, SIA_ILLUSION, cocoonAt } from '../world/mistIsland.ts';
@@ -35,8 +36,8 @@ export function chapterTwoFinished(state: QuestState): boolean {
   return state['rising-boat']?.status === 'done';
 }
 
-/** 지금 만든 마지막 메인 퀘스트(9장 메인 2 「순례자 아랫길」)를 마친 뒤 이어지는 메인 퀘스트가 없을 때 퀘스트 목록에 남기는 안내 */
-export const CHAPTER_END_NOTE = '◆ 9장 「하얀 수레」 끝 · 다음 이야기는 준비 중입니다';
+/** 지금 만든 마지막 메인 퀘스트(10장 메인 2 「하얀 병실」)를 마친 뒤 이어지는 메인 퀘스트가 없을 때 퀘스트 목록에 남기는 안내 */
+export const CHAPTER_END_NOTE = '◆ 2부 「귀환과 흰 수레」 끝 · 다음 이야기는 준비 중입니다';
 
 /** 페른의 수레: 광장의 남문 안쪽, 남문 오른쪽 기둥 위(북동쪽)의 빈 풀밭. 발 위치(아래 가운데)와 화면 너비. */
 export const FERN_CART = { ...mapPoint({ x: 1470, y: 1420 }), width: mapLength(220) };
@@ -226,7 +227,7 @@ export const TOBY_TRAIL = [{ x: 1900, y: 1900 }, { x: 3070, y: 2380 }] as const;
 export const TOBY_TRAIL_PHANTOMS = [{ x: 2260, y: 2020 }, { x: 2520, y: 2140 }, { x: 2740, y: 2260 }];
 
 /** 맵 정의 말고 이야기가 세우는 사람들. 9장에서는 하얀 수레를 따라 자리를 옮긴 사람을 빼고 더한다. */
-export const chapterTwoNpcs = (state: QuestState, map: MapId): NpcDef[] => withWhiteCart(state, map, residentNpcs(state, map));
+export const chapterTwoNpcs = (state: QuestState, map: MapId): NpcDef[] => [...withWhiteCart(state, map, residentNpcs(state, map)), ...gorgePilgrims(state, map)];
 
 /** 2장에 더하는 사람들: 로웬 광장의 페른, 물안개 나루 사람들 (밤에는 여관 주인과 핀만 밖에 있다) */
 function residentNpcs(state: QuestState, map: MapId): NpcDef[] {

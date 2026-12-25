@@ -7,7 +7,7 @@ import type { QuestId, QuestState } from './quests.ts';
 
 export const CHAPTER_CARD_SAVE_KEY = 'untitled-rpg.chapter-cards';
 
-export type ChapterNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+export type ChapterNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 export type ChapterCardId = `start-${ChapterNumber}` | `end-${ChapterNumber}`;
 
 /** 장 끝 정리의 한 줄 */
@@ -190,6 +190,21 @@ export const CHAPTERS: readonly ChapterDef[] = [
       row('맨 아래에 적힌 것', '넷, 다음에는 셋이서'),
       ...(done(ctx.quests, 'changed-bellringer') ? [row('트인 물길', '모르간의 뒷길')] : []),
       row('협곡 너머의 것', '구부러진 뿔 그림자'),
+    ],
+  },
+  {
+    // 2부의 마지막 장. 메인 2 「하얀 병실」을 마치면 2부 전체를 돌아보는 끝 카드가 뜬다.
+    n: 10, title: '불타는 협곡',
+    opening: ['수레는 하나, 길도 하나. 그 길이 타고 있다.', '도망치는 것부터 쫓아오는 불 앞에서, 한 사람이 멈춰 선다.'],
+    endTitle: '하얀 병실', closing: '맞은편 벽에 등불이 걸렸다. 돌아올 때까지, 누군가 그 불을 본다.',
+    endsWith: 'white-ward',
+    partEnd: { n: 2, title: '귀환과 흰 수레' },
+    recap: () => [
+      row('돌아온 곳', '로웬'),
+      row('만난 사람', '천 년을 지킨 기사, 오르웬'),
+      row('지켜 낸 사람', '리네아'),
+      row('쓰러뜨린 적', '석주 파수꾼 · 잿불 뿔짐승'),
+      row('다음 길', '바위 고원 · 그라벤'),
     ],
   },
 ];
