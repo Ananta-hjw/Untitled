@@ -292,7 +292,7 @@ export function bramDuelEndSteps(outcome: DuelOutcome, rematch: boolean, crest: 
   } else {
     steps.push({ type: 'say', lines: rematch
       ? [bram('아직 멀었다. …그래도 고갯길에서보단 낫군.'), bram('다음에 또 와라. 칼은 언제든 받아 주마.')]
-      : [bram('…내가 잘못 봤다. 요즘 뒤를 무는 놈들이 있어서.'), bram('칼을 거둬라. 아이를 구해 준 사람한테 겨눌 칼은 없다.')] });
+      : [bram('…내가 잘못 봤다. 요즘 뒤를 무는 놈들이 있어서.'), bram('칼 넣어라. …애를 구해 준 사람한테 내가 무슨 짓을.')] });
   }
   if (!rematch) {
     // 첫 결투에서만 공명을 길게 붙드는 법을 일러 준다(이 단계가 끝나면 공명 강화 카드가 뜬다).
@@ -498,17 +498,17 @@ export function chapterFourDialogue(npc: NpcId, state: QuestState): DialogueLine
           : s <= 1 ? '역참지기 어른께 먼저 여쭤봐야 할 텐데… 일단 마당 끝에서 기다리고 있을게요.'
           : '우물가 쪽으로 옮기면 될까요? 말씀해 주시면 바로 끌게요.')];
       }
-      if (done) return [hanna('모닥불은 밤새 꺼지지 않게 할게요. 쉬어 가요. 먹을 건 우리가 챙길게.')];
+      if (done) return [hanna('불은 밤새 봐 둘게요. 쉬어 가요. 죽도 넉넉히 끓여 놨어요.')];
       return [hanna(step >= 8 && step <= 10 ? '피오는 겨우 잠들었어요. 밤에는 늑대 우는 소리에 자꾸 깨요.' : '피오를 구해 줘서 고마워요. 고맙다는 말은… 이따 따뜻한 죽으로 할게요.')];
     case 'orsa':
       if (columnAtStation(state)) {
         const s = stationStep(state) ?? 0;
-        return [orsa(cartSettled(state, 2) ? '헛간 처마 밑이면 아픈 이들도 눈을 피하겠소. 명부에 이 역참 이름도 적어 두었다오.'
+        return [orsa(cartSettled(state, 2) ? '헛간 처마 밑이라 바람이 덜 드는구먼. 아픈 사람들부터 눕혔다오.'
           : s <= 1 ? '역참지기 허락이 나야 수레를 들이지. 여기서 기다리고 있겠소.'
           : '앞 수레들이 자리를 잡으면 내 수레도 뒤따라 옮기겠소.')];
       }
-      if (step >= 8 && step <= 10) return [orsa('명부에 오늘 이름은 줄지 않았다오. 다행이지.')];
-      return [orsa(done ? '길이 열렸으니 내일은 수레 서른이 다 지나갈 게요. 이름 하나 빠뜨리지 않고.' : '행렬의 명부를 맡은 오르사라오. 여기 적힌 이름은 다 살아서 북쪽에 닿아야 해.')];
+      if (step >= 8 && step <= 10) return [orsa('오늘은 아무도 안 잃었소. 혹시 몰라 세 번을 세었다오.')];
+      return [orsa(done ? '길이 열렸다지? 그럼 오늘은 다리 뻗고 자야겠소. 내일은 또 종일 걸을 테니.' : '행렬의 명부를 맡은 오르사라오. 여기 적힌 이름은 다 살아서 북쪽에 닿아야 해.')];
     case 'deserter-a': case 'deserter-b': case 'deserter-c':
       // 단계 10에만 서 있다(빵은 첫째 사내와 이야기할 때 받고, 그 뒤로는 떠난다).
       return [{ speaker: '굶주린 탈영병', portrait: npc === 'deserter-a' ? npc : undefined, text: '가까이 오지 마… 우린 늑대한테 몰렸을 뿐이야.' }];
@@ -696,7 +696,7 @@ function stationDialogue(npc: NpcId, state: QuestState): DialogueLine[] | undefi
   switch (npc) {
     case 'gord':
       if (step <= 5) return [gord('수레는 내가 일러 준 자리에. 마구간 말들은 겁이 많으니 너무 붙이지 말고.')];
-      return [gord(done ? '눈보라 고개는 역참 바로 동쪽이야. 해가 높을 때 넘어. 짐 실을 노새가 모자라면 말해.' : '주막 뒷방 사람? …나는 모르는 일이야. 역참지기는 편지만 나르지.')];
+      return [gord(done ? '눈보라 고개는 역참 바로 동쪽이야. 해가 높을 때 넘어. 짐 실을 노새가 모자라면 말해.' : '주막 뒷방? …글쎄, 나는 모르는 일이야. 국은 먹었나?')];
     case 'toma':
       return [toma(cartSettled(state, 1) ? '마구간 곁이라 밤에도 덜 춥겠어. 수레 바퀴도 이참에 손봐야지.'
         : step <= 1 ? '역참지기 허락이 떨어져야 수레를 풀 텐데… 앞쪽 얘기부터 듣고 와 줘.'
@@ -709,7 +709,7 @@ function stationDialogue(npc: NpcId, state: QuestState): DialogueLine[] | undefi
       if (columnLeftStation(state)) return [magda('눈보라 고개는 손끝부터 얼어요. 다치면 참지 말고 이리 돌아와요.')];
       return [magda('고개 넘어온 행렬 사람이구먼. 언 손발은 쑥물에 담그고, 베인 데는 이리 보여요. 값은 됐수.')];
     case 'razen':
-      if (step >= 8 && step <= 11) return [razen('상자는 초소 마당 안에 있을 거야. 정문은 막혔다던데, 길은 늘 하나 더 있는 법이지.')];
+      if (step >= 8 && step <= 11) return [razen('상자는 초소 마당 안에 있을 거야. 정문은 막혔다던데, 뭐, 담을 한 바퀴 돌아보면 어디든 뚫려 있겠지.')];
       if (step === 13) return [razen('지도는 탁자 위에 있어. 보는 값은 이미 받았고.')];
       if (step === 14) return [razen('브람 영감한테 가 봐. 고개 넘는 건 그 양반이 잘 알아.')];
       return [razen(done ? '또 왔네. 오늘은 뭘 사러? …아니면 그냥 얼굴 보러? 그건 공짜야.' : '어서 와. 값은 그때그때 달라.')];
@@ -724,7 +724,7 @@ export function renDebtOpen(state: QuestState, map: MapId): boolean {
 
 /** 렌의 외상값을 이미 치렀을 때 */
 export function renDebtPaidLines(): DialogueLine[] {
-  return [razen('그때 깎아 준 반값까지 치른 손님은 너밖에 없었어. 셈이 바른 친구는 오래 기억하지.')];
+  return [razen('그때 깎아 준 반값까지 치른 손님은 너밖에 없었어. 솔직히 좀 놀랐다니까.')];
 }
 /** 렌의 외상값을 지금 치렀을 때 */
 export function renDebtSettledLines(): DialogueLine[] {

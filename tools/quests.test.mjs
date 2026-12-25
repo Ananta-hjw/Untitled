@@ -277,3 +277,19 @@ test('작은 단락은 단계를 빠짐없이 나누고, 중간 보상은 마지
     assert.ok(!quest.steps?.at(-1)?.reward, `${quest.id}: 마지막 단계의 보상은 퀘스트 완료 보상으로 준다`);
   }
 });
+
+test('루안은 해라체, 헤르만은 하게체로만 말하고, 시온은 말을 놓은 뒤 카야에게 존댓말을 하지 않는다', () => {
+  const linesIn = (value) => Array.isArray(value) ? value.flatMap(linesIn)
+    : value && typeof value === 'object'
+      ? [...(typeof value.speaker === 'string' && typeof value.text === 'string' ? [value] : []), ...Object.values(value).flatMap(linesIn)]
+      : [];
+  const spoken = linesIn(QUESTS);
+  const said = (speaker, pattern) => spoken.filter(l => l.speaker === speaker && pattern.test(l.text)).map(l => l.text);
+  assert.ok(spoken.length > 1000, '퀘스트 대사를 모두 모은다');
+  assert.deepEqual(said('루안', /(겠니|주렴|보렴|할게|줄게)/), []);
+  assert.deepEqual(said('헤르만', /(구나|거라|한다|나온다|이다|지키마)\./), []);
+  const snares = QUESTS.find(q => q.id === 'kaya-snares');
+  const toKaya = linesIn([snares.offer, snares.done, ...snares.steps.filter(s => s.npc === 'kaya')]).filter(l => l.speaker === '시온');
+  assert.ok(toKaya.length > 0);
+  for (const { text } of toKaya) assert.doesNotMatch(text, /요[.!?…]*$/, text);
+});

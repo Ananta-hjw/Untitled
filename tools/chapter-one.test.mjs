@@ -315,8 +315,8 @@ test('습격 중에는 1일차 서브 퀘스트가 숨고 메인 대사를 가�
   assert.match(chapterDialogue('ruan', raid5)[0].text, /물러난 모양/);
   assert.match(chapterDialogue('teon', raid5)[0].text, /남문은 내가/);
   assert.equal(villageSignDialogue({}), undefined);
-  assert.match(villageSignDialogue(raid5)[1].text, /마을을 지키자/);
-  assert.match(villageSignDialogue(through('village-raid'))[1].text, /무사히 돌아오면/);
+  assert.match(villageSignDialogue(raid5)[1].text, /저놈들부터/);
+  assert.match(villageSignDialogue(through('village-raid'))[1].text, /리네아가 묶은/);
 });
 
 test('돌아오지 않은 동생: 에일라에게 상태를 들은 뒤 깨어난 리네아에게 북쪽 골목 증언을 듣고 완료한다', () => {

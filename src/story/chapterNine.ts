@@ -253,7 +253,7 @@ export const CHAPTER_NINE_INSPECTIONS: Record<string, DialogueLine[]> = {
 export const TEA_LINES: readonly DialogueLine[] = [
   scene('도르의 모닥불', '붉은 뿌리를 잘게 부수어 끓인다. 김에서 흙냄새와 단내가 같이 난다.'),
   say('linea', '리네아', '…맵다. 근데 손끝까지 가. 봐, 손톱이 분홍색이야.'),
-  say('dor', '도르', '허허, 맞게 골랐구먼. 물어본 사람이 이기는 법이지.'),
+  say('dor', '도르', '허허, 맞게 골랐구먼. 나는 꼭 반대로 고르는데.'),
   scene('접은 종이', '리네아가 종이를 펴고, 시온이 숯연필로 첫 줄을 긋는다. 하나, 고개 꼭대기 바람.'),
   say('linea', '리네아', '하나 했다. …나 여기까지 온 거, 태어나서 제일 멀리 온 거야.'),
 ];
@@ -271,7 +271,7 @@ export function crossingEndLines(bumps: number): DialogueLine[] {
       : bumps <= 3 ? '재밌었어. 두 번째 쿵이 제일 좋았어.' : '치마가 다 젖었어. …그래도 재밌었어. 진짜야.'),
     say('joan', '조안', bumps <= 3 ? '처음치고 잘하네. 다음엔 노도 맡겨 볼까.' : '괜찮아. 배는 부딪히라고 단단한 거야.'),
     scene('접은 종이', '시온이 젖은 손을 닦고 둘째 줄을 긋는다. 둘, 강 위의 종소리.'),
-    say('joan', '조안', '리네아. 나도 저 종소리에 깨어난 사람이야. 오래 못 일어난 사람도 일어날 수 있어.'),
+    say('joan', '조안', '리네아. 나도 한참을 못 깨어나다가 저 종소리에 눈을 떴어. …그러니까 너도 금방이야.'),
     say('linea', '리네아', '…응. 고마워요, 언니.'),
   ];
 }
@@ -322,11 +322,11 @@ export function chapterNineDialogue(npc: NpcId, state: QuestState): DialogueLine
       return eve ? [say('eila', '에일라', '내일 아침에 떠나는 걸로 하자. 오늘은 리네아를 일찍 재워.')]
         : [say('eila', '에일라', away ? '차례는 안 잊었지? 고개, 손끝, 숨. …물약 병은 채워 갈래?' : '고개, 손끝, 숨. 잊지 마. 그리고 검사는 절대 안 돼.')];
     case 'ruan':
-      return eve ? undefined : [say('ruan', '루안', away ? '벌써 돌아왔나? …아, 들른 거군. 수레 곁을 오래 비우지 마라.' : '수레를 지키는 싸움은 이기는 싸움이 아니다. 떨어지지 않는 싸움이지.')];
+      return eve ? undefined : [say('ruan', '루안', away ? '벌써 돌아왔나? …아, 들른 거군. 수레 곁을 오래 비우지 마라.' : '수레에서 떨어지지 마라. 도망치는 놈을 쫓아가고 싶을 때가 제일 위험하다.')];
     case 'teon':
       return eve ? undefined : [say('teon', '테온', away ? '등불? 밤마다 켜. 셋 다. 너희가 어디서 봐도 보이게.' : '남문은 열어 둘게. 돌아올 때까지.')];
     case 'herman':
-      return eve ? undefined : [say('herman', '헤르만', away ? '그분께 두 사람이 길을 떠났다고 말씀드려야겠네. 베르넬 편에라도.' : '잘 다녀오게. 마을 하나가 통째로 배웅하는 걸세.')];
+      return eve ? undefined : [say('herman', '헤르만', away ? '그분께 두 사람이 길을 떠났다고 말씀드려야겠네. 베르넬 편에라도.' : '잘 다녀오게. 리네아가 힘들다고 하면 무리하지 말고 쉬어 가고.')];
     case 'doran':
       return eve ? undefined : [say('doran', '도란', away ? '수레바퀴 소리는 안 나더냐. …안 나면 됐다.' : '페른 녀석 수레 바퀴, 어젯밤에 다시 조여 놨다. 말은 하지 마라.')];
     case 'rosetta':

@@ -356,9 +356,9 @@ export const CHAPTER_FIVE_INSPECTIONS: Record<string, DialogueLine[]> = {
   'story-spring-root-3': [
     scene('샘의 근원', '남동쪽 물길의 뿌리를 따라 연못가에 이르자, 연못 한가운데 수레바퀴보다 큰 수련 꽃이 떠 있다.'),
     scene('샘의 근원', '꽃잎이 천천히 열렸다 닫힌다. 열릴 때마다 금빛 가루가 물 위로 흩날린다.'),
-    mirel('…저게 물을 흐리고 있어요. 지지 않으려고, 끝없이 피어나려고.'),
+    mirel('…저게 물을 흐리고 있었어요. 지는 게 싫어서, 피고 또 피고….'),
     hero('미렐 님은 뒤에 계세요.'),
-    mirel('네. 저는 여기서 당신만 볼게요. 꽃잎을 오므리면 칼이 들지 않을 거예요. 봉오리부터 모두 베어 주세요!'),
+    mirel('네. 저는 여기 있을게요. 꽃잎을 오므리면 칼이 안 들어가요. 봉오리부터요, 하나도 남기지 말고!'),
   ],
   'story-corner-bed': [
     scene('하얀 샘 치유원', '병실 안쪽 침상에 마른 사내가 누워 있다. 이불 위에 얹은 손이 잿빛으로 가늘다.'),
@@ -396,10 +396,10 @@ export function chapterFiveDialogue(npc: NpcId, state: QuestState): DialogueLine
   switch (npc) {
     case 'lily-priest':
       if (step <= 2) return [priest('수레 안에는 앓는 순례자가 셋이오. 저것들이 물러나기만 하면 되는데…')];
-      return [priest(done ? '미렐 님을 만났다니 다행이오. 그분은… 너무 많이 주신다오.' : '증표는 문지기에게 보이시오. 나는 여기서 숨 좀 돌리고 올라가리다.')];
+      return [priest(done ? '미렐 님을 만났다니 다행이오. 우리 수레의 셋도 오늘은 편히 누웠다오.' : '증표는 문지기에게 보이시오. 나는 여기서 숨 좀 돌리고 올라가리다.')];
     case 'hospice-gatekeeper':
       if (step < 3) return [gatekeeper('외부인은 들어갈 수 없습니다. 수도회의 증표가 있으면 모를까.')];
-      return [gatekeeper(done ? '미렐 님을 너무 붙잡지는 마십시오. 저분은 쉬는 법을 모르십니다.' : '증표 확인했습니다. 마당으로 오르시지요.')];
+      return [gatekeeper(done ? '미렐 님을 너무 오래 붙잡지는 말아 주십시오. 요즘 낯빛이 안 좋으십니다.' : '증표 확인했습니다. 마당으로 오르시지요.')];
     case 'white-spring-innkeeper':
       return [innkeeper(done ? '먼 데서 오셨지요. 방은 좁아도 이불은 따뜻해요. 쉬었다 가요.' : '순례자 여관이에요. 치유원 줄이 길어서, 다들 여기서 며칠씩 묵고 올라가요.')];
     case 'white-spring-outfitter':
@@ -408,7 +408,7 @@ export function chapterFiveDialogue(npc: NpcId, state: QuestState): DialogueLine
         : '어서 오세요. 순례길 여행 물품도 갖추고 있고, 이가 나간 칼날이나 닳은 가죽도 손봐 드립니다.')];
     case 'lily-abbess':
       if (mirelTreating(state)) return [abbess('줄은 저 끝까지예요. 기다리실 분은 저 그늘에서 기다려 주세요.')];
-      return [abbess(done ? '저 아이는 남을 고치는 일엔 끝을 모른답니다. 자기 몸엔 끝이 있는데도요.' : '미렐에게 할 말이 있으면 짧게 해 주세요. 오늘은 이미 넘치게 썼답니다.')];
+      return [abbess(done ? '미렐은 오늘도 아침을 걸렀답니다. 말을 걸 거면 이 빵이라도 좀 쥐여 주세요.' : '미렐에게 할 말이 있으면 짧게 해 주세요. 오늘은 이미 넘치게 썼답니다.')];
     case 'mirel':
       if (mirelTreating(state)) return [mirel('조금만 기다려 주세요. 이분 다음에 바로 볼게요.')];
       return [mirel(done ? '리네아 씨 이야기, 더 들려주세요. 편지가 있다고 하셨죠?' : '저를 찾아오셨다고요? 앉으세요. 물 한 잔 드릴게요.')];
@@ -451,7 +451,7 @@ function springPromiseDialogue(npc: NpcId, step: number): DialogueLine[] | undef
         ? '마음이 바뀌시면 언제든 말씀하십시오. 억지로 권하지는 않습니다.'
         : '아프신 분의 가족께도 다들 받으십니다. 몸 안의 흐름을 보는 것뿐이에요.')];
     case 'mirel':
-      if (done) return [mirel('리네아 씨 몫의 자리, 비워 두었어요. 창가 쪽으로요. 아침 볕이 제일 먼저 드는 데예요.')];
+      if (done) return [mirel('창가 자리에 새 이불을 깔아 뒀어요. 리네아 씨, 햇볕 좋아하세요?')];
       if (step === 7) return [mirel('…해가 지네요. 로웬은 저쪽이죠?')];
       if (step === 2 || step === 5) return undefined;
       return [mirel('저는 오늘도 줄 끝까지 볼 거예요. 그래도 원장님 말씀대로 물은 꼬박꼬박 마실게요.')];

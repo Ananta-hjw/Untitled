@@ -35,7 +35,7 @@ export const HERO_NAME = '시온';
 const hero = (text: string): DialogueLine => ({ speaker: HERO_NAME, portrait: 'hero-neutral', text });
 
 export const DIALOGUES = {
-  'toby-cocoon': [{ speaker: '시온', portrait: 'hero-neutral', text: '토비가 안에서 잠들어 있어. 숨은 쉬고 있어… 서둘러야 해.' }],
+  'toby-cocoon': [{ speaker: '시온', portrait: 'hero-neutral', text: '토비야! …숨은 쉬는데, 불러도 안 깨. 서두르자.' }],
   'npc-toby': [{ speaker: '토비', portrait: 'toby', text: '풀무는 제가 맡을게요. 불이 약해지면 마르타 선생님이 바로 아시거든요.' }],
   'npc-bell-ringer': [{ speaker: '종을 울리던 사내', portrait: 'bell-ringer', text: '…시키는 대로 했을 뿐이야. 더는 묻지 마.' }],
   'npc-bell-ringer-mother': [{ speaker: '사내의 어머니', portrait: 'bell-ringer-mother', text: '우리 아들이 자꾸 늦게 오는구나. 내 약 때문에 무리하는 건 아닌지….' }],
@@ -66,18 +66,18 @@ export const DIALOGUES = {
   ],
   'west-forest-sign': [
     { speaker: '표지판', text: '서쪽 숲길\n동쪽: 로웬 마을\n물방울 버섯·쇠비늘 도마뱀 출몰 주의' },
-    { speaker: HERO_NAME, portrait: 'hero-neutral', text: '나무가 빽빽해서 낮인데도 어둑하다. 길을 잃지 않게 조심하자.' },
+    { speaker: HERO_NAME, portrait: 'hero-neutral', text: '낮인데도 컴컴하네. 길에서 벗어나지 말자.' },
   ],
   'east-stream-sign': [
     { speaker: '표지판', text: '동쪽 개울가\n서쪽: 로웬 마을 · 동쪽: 동쪽 고갯길' },
-    { speaker: HERO_NAME, portrait: 'hero-neutral', text: '물소리가 시원하다. 발을 헛디디지 않게 조심하자.' },
+    { speaker: HERO_NAME, portrait: 'hero-neutral', text: '물소리 시원하다. 바위가 미끄러우니까 천천히 가자.' },
   ],
 
   'hooded-figure': [{ speaker: '두건 쓴 사람', text: '…….' }],
-  'guard-west': [{ speaker: '서문 병사', portrait: 'soldier', text: '이 문을 나가면 서쪽 숲길입니다. 숲 안에서는 길을 따라 움직이고, 날이 어두워지기 전에 돌아오세요.' }],
-  'guard-east': [{ speaker: '동문 병사', portrait: 'soldier', text: '동쪽 개울가로 가시나요? 젖은 바위가 미끄러우니 물가에서는 발밑을 잘 살피세요.' }],
-  'guard-south': [{ speaker: '남문 병사', portrait: 'soldier', text: '남쪽 들판은 마을 밖입니다. 물약 병은 채워 두셨죠? 무리하지 말고 위험하면 바로 돌아오세요.' }],
-  'guard-patrol': [{ speaker: '순찰 병사', portrait: 'soldier', text: '마을을 순찰하고 있습니다. 도움이 필요하거나 수상한 것을 발견하면 저희에게 알려 주세요.' }],
+  'guard-west': [{ speaker: '서문 병사', portrait: 'soldier', text: '이 문을 나가면 서쪽 숲길입니다. 길로만 다니시고, 어두워지기 전에 돌아오세요.' }],
+  'guard-east': [{ speaker: '동문 병사', portrait: 'soldier', text: '개울에 가세요? 바위가 젖어서 미끄럽습니다. 어제도 한 분 빠졌어요.' }],
+  'guard-south': [{ speaker: '남문 병사', portrait: 'soldier', text: '문 밖은 남쪽 들판입니다. 물약은 채우셨죠? 위험하면 바로 뛰어 들어오세요.' }],
+  'guard-patrol': [{ speaker: '순찰 병사', portrait: 'soldier', text: '순찰 중입니다. 축제 전날이라 다들 들떠 있네요. …저도 조금요.' }],
 
   // 2장 인물의 기본 대사. 조안은 구출 뒤의 대사이며, 본편에서는 구출 단계에 맞춰 배치한다.
   'npc-evan': [
@@ -87,8 +87,8 @@ export const DIALOGUES = {
     { speaker: '조안', portrait: 'joan', text: '여울 너머까지는 내가 안내할게. 강가에서는 발밑부터 살펴.' },
   ],
   'east-bank-trail': [
-    { speaker: HERO_NAME, portrait: 'hero-neutral', text: '발톱 자국이 깊어. 주물터 가는 길에서 봤던 발자국과 닮았어.' },
-    { speaker: '조안', portrait: 'joan', text: '아빠가 말한 동쪽 숲길이 여기야. 북쪽 여울 쪽 강둑을 따라 내려오다 숲 안으로 꺾어 들어간 발자국이네. 이 흔적부터 따라가자.' },
+    { speaker: HERO_NAME, portrait: 'hero-neutral', text: '발톱 자국이 깊네. 주물터 가는 길에서 본 거랑 똑같아.' },
+    { speaker: '조안', portrait: 'joan', text: '아빠가 말한 동쪽 숲길이 여기야. 북쪽 여울에서 내려오다가 숲으로 꺾었네. 이거 따라가자.' },
   ],
   'npc-marta': [
     { speaker: '마르타', portrait: 'marta', text: '쇠도 청동도 서두르면 못 써. 어디, 고칠 물건이 있느냐?' },
@@ -133,7 +133,7 @@ export const DIALOGUES = {
   ],
   'npc-herman': [
     { speaker: '헤르만', portrait: 'herman', text: '축제 준비는 순조롭네. 올해는 수확도 넉넉하고.' },
-    { speaker: '헤르만', portrait: 'herman', text: '…요즘 밤이 유난히 조용하구나. 괜한 걱정이겠지만.' },
+    { speaker: '헤르만', portrait: 'herman', text: '…요즘 밤이 유난히 조용하구먼. 괜한 걱정이겠지만.' },
     { speaker: '헤르만', portrait: 'herman', text: '허허, 늙으면 걱정만 는다네. 오늘은 다들 마음껏 즐기게.' },
   ],
   'npc-eila': [

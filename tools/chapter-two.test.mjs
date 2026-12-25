@@ -110,8 +110,8 @@ test('떠날 채비를 마치기 전에는 동쪽 고갯길 통로가 막히고 
   assert.match(eastPassBlockedDialogue(afterFern)[0].text, /인사/);
   assert.equal(eastPassOpen({ ...afterFern, farewell: { status: 'done', count: 1 } }), true);
   assert.equal(eastPassBlockedDialogue({})[0].portrait, 'hero-neutral');
-  assert.match(eastPassBlockedDialogue({})[0].text, /여기는 아니야/);
-  assert.match(eastPassBlockedDialogue({ 'festival-eve': { status: 'done', count: 1 } })[0].text, /마을로 돌아가야/);
+  assert.match(eastPassBlockedDialogue({})[0].text, /고개 너머는 다음에/);
+  assert.match(eastPassBlockedDialogue({ 'festival-eve': { status: 'done', count: 1 } })[0].text, /나 혼자 어딜 가/);
   assert.match(eastPassBlockedDialogue({ 'village-raid': { status: 'done', count: 1 } })[0].text, /대장간/);
 });
 
@@ -1000,5 +1000,5 @@ test('퀘스트 14·15 정합성: 구출 후 고치 제거, 단계 2 에반·조
   const afterAll = upTo('rising-boat');
   assert.match(chapterTwoDialogue('evan', afterAll)[0].text, /배는 다시 뜬다/);
   assert.match(chapterTwoDialogue('morgan', afterAll)[0].text, /갚아야 할 빚/);
-  assert.match(chapterTwoDialogue('fog-innkeeper', afterAll)[0].text, /안개가 걷히고/);
+  assert.match(chapterTwoDialogue('fog-innkeeper', afterAll)[0].text, /창을 열어 놓고 잤다/);
 });

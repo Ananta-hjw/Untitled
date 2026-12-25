@@ -255,7 +255,7 @@ export const SIDE_INSPECTIONS: Record<string, DialogueLine[]> = {
   'story-ashen-flowers': [
     scene('버들밭', '꽃삽을 흙에 대자 뿌리가 맥없이 부스러진다. 잿빛이 뿌리까지 스며 있다.'),
     hero('이건 못 가져가. 화분에 옮겨도 곧 시들 거야.'),
-    hero('(아린한테 시든 꽃을 줄 수는 없어. 역참의 바스크 씨라면 강가 소문을 알지도 몰라.)'),
+    hero('(시든 걸 갖다줄 수는 없지. …바스크 씨한테 물어볼까. 강가 일은 다 알던데.)'),
   ],
   // · 3 여울가의 꽃
   'story-mark-stone-flowers': [

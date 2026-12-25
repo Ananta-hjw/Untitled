@@ -462,14 +462,14 @@ export const CHAPTER_THREE_INSPECTIONS: Record<string, DialogueLine[]> = {
     narrate('물살이 얕게 바위를 핥는 여울. 큰 짐승 발자국이 물가까지 이어지다가, 물속으로 들어가 사라졌다.'),
     joan('바닥 돌마다 이끼가 끼어서 발 디딜 데가 없어. …건너편은 바위 고원이야. 물은 얕아도 저 벽은 짐승이나 기어오르지 사람은 못 올라.'),
     joan('사람 다리로는 며칠을 돌아가야 해. …미안, 거기까지는 길을 몰라.'),
-    hero('(또 끊겼다. 하지만 발자국은 아직 새것이야.)'),
+    hero('(또 끊겼어. …그래도 발자국은 새거야.)'),
     joan('이 지류 따라 조금만 더 올라가면 버들목 나루터야. 거기까지만 안내해 줄게. 그 전에, 여울가를 좀 더 둘러보자.'),
   ],
   'story-white-flower-mark': [
     narrate('여울가 이끼 낀 바위에 흰 꽃 하나가 새겨져 있다. 꽃잎 다섯 장, 끝이 둥글다.'),
     joan('순례자 표식이야. 나루에도 가끔 이걸 지팡이에 단 사람들이 지나갔어.'),
-    hero('이 길을 오가는 사람들이 있다는 거네. …저쪽 풀밭에서 무슨 소리가 나.'),
-    joan('비명이야! 사람들이 마물한테 둘러싸였어. 가자!'),
+    hero('그럼 여기도 사람이 다니는구나. …잠깐, 저쪽에서 무슨 소리 안 나?'),
+    joan('비명이야! 사람들이 둘러싸였어. 가자!'),
   ],
   // 메인 2 · 1 강 끝의 약속: 조안이 삿대를 내려놓는다. 이 자리를 살펴보면 조안이 동료에서 빠져 잔교 끝에 선다.
   'story-willow-dock': [
@@ -500,7 +500,7 @@ export const CHAPTER_THREE_INSPECTIONS: Record<string, DialogueLine[]> = {
     hero('바스크 씨, 라젠이라는 정보상을 아세요?'),
     basqueSays('이름은 들어 봤소. 본 사람은 없지만.'),
     scene('버들목 역참', '시온은 편지를 두 번 읽었다.'),
-    hero('그 무리를 본 사람이 오면 소식 남겨 주세요. 그동안 저는 리네아에게 시간을 벌어 줄 사람을 찾아볼게요.'),
+    hero('그놈들을 본 사람이 오면 꼭 남겨 주세요. 저는 치유사부터 찾아볼게요.'),
     basqueSays('그러리다. 길을 찾는다면 마당의 렌한테 지도부터 사시오. 그 편지 날라 온 친구요.'),
     hero('(답장은… 치유사를 찾고 나서 쓰자. 아직은 쓸 말이 없어.)'),
   ],
@@ -567,8 +567,8 @@ export const CHAPTER_THREE_INSPECTIONS: Record<string, DialogueLine[]> = {
   'story-relay-reply': [
     scene('연못골 역참 상자', '다시 열린 역참 상자. 시온은 밤새 쓴 답장을 넣었다.'),
     reply('리네아에게. 치유사를 찾았어. 아직 만나지는 못했지만, 길은 알아.'),
-    reply('손끝이 둔하면 일지는 세레나 어머니가 대신 써도 돼. 글씨가 삐뚤어도 다 읽혀.'),
-    reply('조금만 더 기다려 줘. 시간을 벌어 올게.'),
+    reply('손이 둔한 날엔 우리 엄마한테 써 달라고 해. 글씨 삐뚤어도 난 다 읽어.'),
+    reply('조금만 더 기다려. 금방 갈게.'),
     hero('(…늦지 않게 닿기를.)'),
   ],
   // 서브 「아린의 화분」·「카야의 덫」 (chapterThreeSides.ts)
@@ -641,7 +641,7 @@ export function chapterThreeDialogue(npc: NpcId, state: QuestState): DialogueLin
       if (!joanBackAtFerry(state)) return undefined;
       // 작별 때의 약속("강을 건널 땐 내가 노를 저어 줄게")을 지킨다.
       return [joan('왔구나, 시온! 동쪽 강변으로 건너가는 거지? 타, 내가 저어 줄게. 아빠가 손질해 둔 배라 튼튼해.'),
-        joan('…시아는 아직이야? 서두르지 마. 강은 기다려 주지 않아도, 길은 기다려 줘.')];
+        joan('…시아는 아직이야? 그래. …밥은 먹고 다녀. 얼굴이 반쪽이야.')];
     case 'dona': return [dona('아린이 또 뛰어다니네요. 다 나은 뒤로 하루도 가만있질 않아요.')];
     case 'arin': {
       // 렌이 역참 마당에 온 뒤로는 지도 귀퉁이 그림 이야기(라젠 유대 "지도 귀퉁이의 그림"의 복선: 물고기·새·나무)
@@ -707,6 +707,6 @@ export function renFarewellLines(debt: RenDebt, canPay = true): DialogueLine[] {
 /** 동쪽 강변 숲길의 발자국 표지: 조안이 나루로 돌아간 뒤로는 시온 혼자 본다. 그 전에는 undefined(기본 대사). */
 export function eastBankTrailDialogue(state: QuestState): DialogueLine[] | undefined {
   if (!joanLeftParty(state)) return undefined;
-  return [hero('발톱 자국이 깊어. 강가 길 바위 여울까지 이어지다 물속으로 사라진 그 발자국이야.'),
+  return [hero('그 발자국이야. 여기서 강가 길 여울까지 갔다가, 물속으로 사라졌지.'),
     hero('(조안이 처음 짚어 준 자리. …이제 여기서부터는 혼자 간다.)')];
 }

@@ -268,7 +268,7 @@ export function chapterEightDialogue(npc: NpcId, state: QuestState): DialogueLin
     case 'serena':
       return !nextDay ? undefined : [say('serena', '세레나', step === 2 ? '오늘도 북쪽에 가니? 빵 챙겨 가. 넉넉히 싸 뒀어.' : '우물가에 한참 서 있더구나. …목마른 사람이라도 만났니?')];
     case 'ruan':
-      return step < 1 ? undefined : [say('ruan', '루안', '돌로 된 놈이 무릎을 꿇었다고? 그럼 네가 이긴 게 아니라, 그놈이 너를 믿은 거다.')];
+      return step < 1 ? undefined : [say('ruan', '루안', '돌로 된 놈이 무릎을 꿇었다고? …허. 나는 평생 그런 상대는 못 만나 봤다.')];
     case 'eila':
       return !nextDay ? undefined : [say('eila', '에일라', done ? '페른이 왔더구나. 서두르지 말자. 리네아가 푹 자고 일어난 다음에 떠나는 거야.' : '오늘 페른이 온다지. 리네아 짐은 다 꾸려 뒀단다.')];
     case 'teon':

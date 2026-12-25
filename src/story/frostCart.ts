@@ -252,7 +252,7 @@ export function frostCartDialogue(npc: FrostCartPerson, state: QuestState): Dial
     case 'orsa':
       if (step >= 10) return [orsa('명부를 다시 셌다오. 한 명도 줄지 않았소.')];
       if (step === 6) return [orsa('바퀴가 눈 구덩이에 빠졌소. …명부를 쥔 수레가 맨 뒤라니.')];
-      return [orsa('얼음이 우는 소리가 나는구먼. 행렬은 늘 무언가를 건너지.')];
+      return [orsa('얼음이 우는구먼. …이 나이에 얼음 위를 걷게 될 줄이야.')];
     case 'toma':
       if (step >= 10) return [toma('바퀴 하나 안 빠지고 여기까지 왔소. 다 젊은이 덕이오.')];
       return [toma('밧줄 걸리면 우리 수레부터 건너겠소. 무거운 게 먼저 가야 얼음이 버티는지 알지.')];

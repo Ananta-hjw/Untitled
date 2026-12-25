@@ -124,7 +124,7 @@ test('강 끝의 약속을 처음부터 끝까지 진행할 수 있다', async (
   assert.equal(three.joanBackAtFerry(state), false);
   const before = state;
   const farewell = talk('joan');
-  assert.ok(farewell.lines.some(l => /네 목소리로/.test(l.text)));
+  assert.ok(farewell.lines.some(l => /이번엔 네가 불러/.test(l.text)));
   assert.deepEqual(stepRewardsBetween(before, state).map(r => r.reward), [{ xp: 500, gold: 150 }], '단락 1을 마치면 중간 보상');
   assert.ok(!chapterTwoNpcs(state, 'willow-village').some(n => n.id === 'joan'), '조안은 배를 저어 떠난다');
   assert.equal(three.joanBackAtFerry(state), true);
@@ -236,7 +236,7 @@ test('렌의 복선(동전·지도 귀퉁이 그림·고쳐 준 지도)과 조�
   // 에반의 평소 대사도 조안이 버들목에 남았을 때·나루로 돌아온 뒤를 구분한다.
   const { chapterTwoDialogue } = await import('../src/story/chapterTwo.ts');
   assert.doesNotMatch(text(chapterTwoDialogue('evan', at(1))), /잘 다녀오너라/, '조안이 버들목에 남아 있다');
-  assert.match(text(chapterTwoDialogue('evan', at(2))), /무사히 돌아왔/, '조안이 나루로 돌아왔다');
+  assert.match(text(chapterTwoDialogue('evan', at(2))), /조안이 왔다/, '조안이 나루로 돌아왔다');
   // 에녹 일행은 시온이 구한 날 연못골로 떠났으니, 이튿날 바스크는 "어제"라고 말한다.
   const quest = QUESTS.find(q => q.id === 'river-end-promise');
   const last = quest.steps.at(-1).lines.map(l => l.text).join(' ');
@@ -359,8 +359,8 @@ test('시들지 않는 정원을 처음부터 끝까지 진행할 수 있다', a
   const enok = talk('enok');
   assert.ok(enok.lines.some(l => /묶을 수도/.test(l.text)));
   assert.ok(!people().includes('enok') && !people().includes('pilgrim-a'), '에녹 일행은 먼저 길을 나선다');
-  assert.ok(talk('odel').lines.some(l => /늦출 수는 있지만/.test(l.text)));
-  assert.ok(talk('kaya').lines.some(l => /여기 남을래/.test(l.text)));
+  assert.ok(talk('odel').lines.some(l => /늦춰 드릴 수는 있어요/.test(l.text)));
+  assert.ok(talk('kaya').lines.some(l => /여기 있을래/.test(l.text)));
 
   // 5. 흰 꽃의 길
   inspect('relay-reply');

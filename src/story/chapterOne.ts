@@ -236,39 +236,39 @@ export function chapterSpots(state: QuestState, map: MapId): Interactable[] {
 
 export const INSPECTION_LINES: Record<string, DialogueLine[]> = {
   'story-south-watch': [
-    { speaker: '시온', portrait: 'hero-neutral', text: '잿빛 나방이 이렇게 많이 모여 있네. 가까이 가도 날아가지 않아… 테온에게 알려 줘야겠어.' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '잿빛 나방이 왜 이렇게 많지? 가까이 가도 안 날아가네. …테온한테 말해 줘야겠다.' },
   ],
   'story-moth-nest': [
-    { speaker: '시온', portrait: 'hero-neutral', text: '나방이 앉아 있던 풀이 잿빛으로 바스러져 있어. 불에 탄 것도 아닌데… 만지기만 해도 가루가 돼.' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '나방이 앉았던 풀이 다 바스러졌어. 불에 탄 것도 아닌데… 어, 만지니까 가루가 되네.' },
   ],
   'story-north-alley': [
-    { speaker: '시온', portrait: 'hero-neutral', text: '리네아가 들고 가던 손등불이 깨진 채 떨어져 있어. 그 옆에… 시아의 머리끈.' },
-    { speaker: '시온', portrait: 'hero-neutral', text: '둘이 여기 있었던 거야. 다친 사람은 치유소로 옮긴다고 했지. 에일라 선생님이라면 알 거야.' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '리네아가 들고 가던 손등불이야. 깨졌어. 그 옆에… 시아 머리끈.' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '둘 다 여기 있었어. 집이 바로 앞인데. …치유소로 가 보자. 에일라 선생님은 아실 거야.' },
   ],
   'story-home-search': [
-    { speaker: '시온', portrait: 'hero-neutral', text: '시아야? …대답이 없어. 문은 열려 있는데 집은 비어 있어. 시아가 돌아온 흔적은 없어.' },
-    { speaker: '시온', portrait: 'hero-neutral', text: '리네아라면 마지막으로 시아를 봤을 텐데… 에일라 선생님께 가 보자.' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '시아야? …시아야! 문은 열려 있는데. …안 왔구나.' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '리네아가 끝까지 같이 있었잖아. 뭐라도 봤을 거야. 에일라 선생님께 가 보자.' },
   ],
   'story-wildflower': [
-    { speaker: '시온', portrait: 'hero-neutral', text: '하늘색 꽃잎이 햇빛에 반짝이고 있어. 리네아가 좋아할 만한 걸로 한 다발 꺾어 가자.' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '찾았다, 하늘색. …리네아가 좋아하겠네. 예쁜 걸로만 꺾어 가자.' },
   ],
   'story-ancient-tablet': [
-    { speaker: '시온', portrait: 'hero-neutral', text: '풀숲 사이에 반쯤 묻힌 낡은 석판 조각이야. 처음 보는 기하학적인 표식이 새겨져 있네… 베르넬에게 가져다주자.' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '그냥 돌이 아니네. 이 무늬는 뭐지? 베르넬이 보면 난리 나겠다.' },
   ],
   'story-silver-herb-1': [
-    { speaker: '시온', portrait: 'hero-neutral', text: '잎 끝이 은빛으로 빛나는 약초야. 뿌리가 다치지 않게 조심해서 캐자.' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '이거다. 잎 끝이 은빛이네. 뿌리 안 끊어지게, 살살….' },
   ],
   'story-silver-herb-2': [
-    { speaker: '시온', portrait: 'hero-neutral', text: '여기에도 은빛 풀이 자라고 있어. 상쾌한 풀내음이 나네.' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '여기도 있네. 흙을 터니까 냄새가 꽤 좋다.' },
   ],
   'story-silver-herb-3': [
-    { speaker: '시온', portrait: 'hero-neutral', text: '이걸로 세 뿌리째야. 시들기 전에 치유소의 에일라 선생님께 갖다드리자.' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '셋 다 캤다. 시들기 전에 에일라 선생님께 갖다드리자.' },
   ],
   'story-stream-pebble': [
-    { speaker: '시온', portrait: 'hero-neutral', text: '맑은 물에 씻겨 동그랗고 윤이 나는 조약돌이야. 시아가 찾던 게 딱 이거겠네.' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '오, 반들반들하네. 시아가 좋아하겠다.' },
   ],
   'story-clear-water': [
-    { speaker: '시온', portrait: 'hero-neutral', text: '바닥 자갈이 훤히 비칠 만큼 맑은 개울물이야. 물통에 가득 담았으니 어머니께 갖다드리자.' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '바닥 돌까지 다 보이네. 가득 담았으니까 이제 가자. …무겁다.' },
   ],
   ...LANTERN_INSPECTIONS,
   ...FOREST_INSPECTIONS,
@@ -302,10 +302,10 @@ export function raidDoorBlock(state: QuestState, to: MapId): DialogueLine[] | un
   if (step >= 5) return undefined;
   const hero = (text: string): DialogueLine => ({ speaker: '시온', portrait: 'hero-neutral', text });
   return step >= 4
-    ? [hero('리네아, 시아! …대답이 없어.'), hero('집 앞을 막은 권속부터 쓰러뜨리자. 둘은 그다음에 찾는다.')]
+    ? [hero('리네아, 시아! …대답이 없어.'), hero('집 앞을 막은 저놈들부터야. 비켜!')]
     : [{ speaker: '리네아의 집', text: '문이 닫혀 있다. 안은 조용하다.' },
-      hero('리네아, 시아! …대답이 없어. 둘이 피하면서 어디로 간 거지?'),
-      hero('지금은 마을에 들어온 권속부터 막아야 해.')];
+      hero('리네아! 시아! …대답이 없어. 어디로 피한 거야?'),
+      hero('…마을에 들어온 놈들부터 막자. 그래야 찾으러 가지.')];
 }
 
 /** 광장 표지판의 시기별 대사 (습격·수습 중에 첫날 축제 리본 감상이 나오지 않게 한다). */
@@ -314,8 +314,8 @@ export function villageSignDialogue(state: QuestState): DialogueLine[] | undefin
   if (phase === 'day') return undefined;
   const header: DialogueLine = { speaker: '표지판', text: '로웬 마을 광장\n북쪽: 집들 · 남쪽: 들판 · 서쪽: 숲길 · 동쪽: 개울가' };
   const reaction = phase === 'raid'
-    ? '수확제 리본이 바람에 흩날리고 있어… 어서 마을을 지키자.'
-    : '수확제 리본이 아직 걸려 있네… 리네아가 어서 낫고, 시아도 무사히 돌아오면 좋겠어.';
+    ? '리본이 아직 걸려 있는데… 아니, 지금은 저놈들부터다.'
+    : '리본이 아직 그대로네. 리네아가 묶은 건데. …떼지 말아야지.';
   return [header, { speaker: '시온', portrait: 'hero-neutral', text: reaction }];
 }
 
@@ -409,18 +409,18 @@ function dayDialogue(npc: NpcId, state: QuestState): DialogueLine[] | undefined 
     return [{ speaker: '시아', portrait: 'sia', text: '오빠 등불은 아직 보면 안 돼! 이따 띄울 때 보여 줄게.' }];
   }
   if (npc === 'sia' && done('sia-knot')) {
-    return [{ speaker: '시아', portrait: 'sia', text: '창문 끈은 단단히 묶어 놨어! 이제 축제 때 같이 등불 띄우는 일만 남았네!' }];
+    return [{ speaker: '시아', portrait: 'sia', text: '창문 끈은 단단히 묶어 놨어! 이제 등불만 띄우면 돼!' }];
   }
   if (npc === 'serena' && isDusk(state)) {
-    return [{ speaker: '세레나', portrait: 'serena', text: '벌써 해가 기울었구나. 곧 광장에서 잔치를 시작할 테니 서둘러 오렴.' }];
+    return [{ speaker: '세레나', portrait: 'serena', text: '벌써 해가 기울었네. 잔치 곧 시작한다니까 얼른 오렴.' }];
   }
   if (npc === 'doran' && isDusk(state)) {
-    return [{ speaker: '도란', portrait: 'doran', text: '해가 다 졌군. 오늘은 그만 쉬고 광장 잔치나 즐기자고!' }];
+    return [{ speaker: '도란', portrait: 'doran', text: '해 다 졌다! 오늘은 그만하고 잔치나 가자!' }];
   }
   if (npc === 'merina' && isDusk(state)) {
-    return [{ speaker: '메리나', portrait: 'merina', text: '어둑해지니 들판 쪽에 이상한 나방이 보인다는 말이 돌더라. 날갯가루에 몸이 무거워지면 해독 약초를 씹으렴.' }];
+    return [{ speaker: '메리나', portrait: 'merina', text: '들판에 이상한 나방이 돌아다닌대. 가루 맞고 몸이 무거워지면 해독 약초 씹어.' }];
   }
-  if (npc === 'teon' && done('watch-report')) return [{ speaker: '테온', portrait: 'teon', text: '숲 얘기 고마워. 입구는 내가 더 단단히 지킬게.' }];
+  if (npc === 'teon' && done('watch-report')) return [{ speaker: '테온', portrait: 'teon', text: '숲 얘기 고마워. 오늘은 눈 부릅뜨고 있을게.' }];
   return undefined;
 }
 
@@ -432,19 +432,19 @@ export function chapterDialogue(npc: NpcId, state: QuestState): DialogueLine[] |
   const raidStep = raidProgress?.status === 'ready' ? 7 : (raidProgress?.step ?? 0);
   if (npc === 'serena' && phase === 'raid' && raidStep >= 4) return [{
     speaker: '세레나', portrait: 'serena', text: raidStep >= 6
-      ? '리네아는 내가 곁에서 볼게. 에일라에게 상태를 물어보고, 너도 조심하렴.'
+      ? '리네아 손은 엄마가 잡고 있을게. 에일라 선생님 말씀부터 듣고 와.'
       : raidStep >= 5
-        ? '방금 사람들이 리네아를 업고 들어왔어. 시아는 안 보이던데… 북쪽 골목부터 살펴봐 주겠니?'
-        : '여긴 괜찮아. 다친 사람들이 쉴 수 있게 물과 수건을 챙기고 있어. 너도 조심하렴.',
+        ? '방금 사람들이 리네아를 업고 왔어. 그런데 시아가, 시아가 없어…. 북쪽 골목 좀 봐 줘, 시온.'
+        : '엄마는 괜찮아. 물 끓이고 수건 나르는 중이야. …시아 보거든 꼭 이리 데려와.',
   }];
   if (npc === 'eila' && phase === 'raid' && raidStep >= 5) return [{
     speaker: '에일라', portrait: 'eila', text: raidStep >= 7
-      ? '리네아는 내가 곁에서 볼게. 루안도 크게 다쳤으니 광장에 먼저 가 보렴.'
-      : '방금 북쪽 골목에서 리네아를 업고 왔어. 큰 외상은 없는데 깨어나질 않아… 골목부터 살펴봐 주렴.',
+      ? '리네아는 내가 볼게. 루안이 많이 다쳤어. 광장에 먼저 가 보렴.'
+      : '리네아가 방금 업혀 왔어. 겉은 멀쩡한데 눈을 안 떠…. 골목에 뭐가 있었는지 봐 주겠니?',
   }];
-  if (npc === 'linea' && !chapterCanTalk(npc, state)) return [{ speaker: '시온', portrait: 'hero-neutral', text: '리네아는 아직 의식을 되찾지 못했어. 숨은 고르게 쉬고 있어… 에일라 선생님께 상태를 여쭤보자.' }];
+  if (npc === 'linea' && !chapterCanTalk(npc, state)) return [{ speaker: '시온', portrait: 'hero-neutral', text: '리네아? …숨은 쉬고 있는데, 불러도 안 일어나. 에일라 선생님은 뭐라고 하실까.' }];
   if (npc === 'linea' && state['missing-sia']?.status === 'active' && (state['missing-sia'].step ?? 0) === 2) {
-    return [{ speaker: '시온', portrait: 'hero-neutral', text: '리네아가 눈을 뜬 것 같아. 먼저 에일라 선생님께 상태를 여쭤보자.' }];
+    return [{ speaker: '시온', portrait: 'hero-neutral', text: '방금 눈을 떴어…! 선생님! 에일라 선생님!' }];
   }
   // 동료(entities/companion.ts)는 이 대사를 쓰지 않는다.
   if (npc.startsWith('companion-')) return undefined;
@@ -454,38 +454,38 @@ export function chapterDialogue(npc: NpcId, state: QuestState): DialogueLine[] |
     // 남문은 테온이 맡던 자리다. 잔치 날 밤 남문 병사들은 테온의 지휘 아래 있었고, 입구는 뚫렸다.
     const south = guard.gate === 'south';
     const text = phase === 'raid'
-      ? raidStep >= 5 ? '일단 큰 고비는 넘겼습니다. 다친 분들이 괜찮은지 살펴봐 주세요.'
-        : south ? '테온 대장님과 막고 있었는데… 놈들이 너무 많습니다! 마을 안쪽을 부탁드립니다!'
-          : '주민들이 대피할 길을 확보하고 있습니다. 위험하니 마물 가까이에서는 조심하세요!'
+      ? raidStep >= 5 ? '이제 더는 안 몰려옵니다. 다친 분들부터 봐 주세요.'
+        : south ? '테온 대장님이랑 막고 있는데, 너무 많습니다! 안쪽을 부탁합니다!'
+          : '사람들은 이쪽으로 보내고 있습니다! 시온 씨, 조심하세요!'
       : south ? '그날 밤 남문은 테온 대장님과 저희가 지켰습니다. …막아 내지 못했어요. 대장님은 혼자 다 짊어지려 하시고요.'
-        : '다친 주민들을 살피고 경비를 다시 세우고 있습니다. 도움이 필요하면 말씀하세요.';
+        : '무너진 담장부터 메우고 있습니다. 밤에는 둘씩 돌고요. 혼자는… 다들 싫다더군요.';
     return [{ speaker: guard.name, portrait: 'soldier', text }];
   }
   const texts: Partial<Record<NpcId, string>> = {
-    ruan: '조금만 쉬면 괜찮아질 거다. 넌 네가 해야 할 일을 하렴. 다만 혼자 감당하려 들진 말고.',
+    ruan: '조금 쉬면 낫는다. 내 걱정은 말고 네 할 일 해라.',
     linea: state['missing-sia']?.status === 'done'
-      ? '시온… 북쪽 골목에서 내가 끝까지 붙잡았어야 했는데… 시아는 꼭 무사할 거야.'
+      ? '시온… 내가 북쪽 골목에서 손을 안 놓았으면…. …시아, 괜찮을 거야. 그치?'
       : '시온… 시아는 찾았어? 그 아이, 혼자 있으면 안 되는데…',
-    serena: '나는 리네아 곁에 있을게. 시아를 찾아 줘. 너도 꼭 돌아와야 한다.',
-    eila: '보통 상처가 아니야. 내가 곁에서 돌볼 테니, 넌 도울 방법을 찾아보렴.',
+    serena: '리네아 곁에는 엄마가 있을게. 시아 좀 찾아 줘. …너도 꼭 돌아오고.',
+    eila: '보통 상처가 아니야. …리네아는 내가 볼게. 넌 네가 할 수 있는 걸 하렴.',
     teon: state['first-sword']?.status === 'done'
-      ? '상처는 많이 나았어. 순찰도 다시 시작했어. 남아 있는 사람들만큼은 꼭 지킬 거야.'
-      : '붕대는 감았어. 에일라가 무리하지 말래서 당분간 여기서 망을 볼 거야. …남아 있는 사람들만큼은 꼭 지킬 거야.',
-    herman: '아직 돌아오지 못한 사람이 없는지 확인하고 있네. 마을이 버틸 수 있도록 함께 도와주게.',
-    vernel: '권속이 남긴 흔적을 옛 기록과 맞춰 보고 있어. 마을을 도울 단서가 있을지도 몰라.',
-    merina: '필요한 물건이 있으면 말해. 아직 해독 약초는 남아 있어.',
+      ? '많이 나았어. 순찰도 다시 시작했고. …이번엔 아무도 안 놓쳐.'
+      : '에일라 선생님이 뛰면 혼낸대. 당분간은 여기서 망이나 봐야지. …그래도 문은 안 비워.',
+    herman: '집집마다 돌면서 사람 수를 세고 있네. 빠진 사람이 더 없어야 할 텐데.',
+    vernel: '옛 기록에 그놈들 얘기가 있어. 「권속」이라고 부르더라. 더 찾아볼게. 리네아한테 도움이 될지도 모르잖아.',
+    merina: '필요한 거 있으면 말해. 해독 약초는 아직 좀 남았어.',
     doran: '다친 사람부터 챙겨라. 부러진 건 우리가 다시 만들면 돼.',
-    rosetta: '여관은 계속 열어 둘게. 다친 사람도, 집에 돌아가기 힘든 사람도 들어와 쉬면 돼.',
+    rosetta: '여관 문은 안 잠글 거야. 집에 못 가는 사람은 다 여기서 자면 돼.',
   };
   const raidTexts: Partial<Record<NpcId, string>> = {
-    ruan: raidStep >= 5 ? '후우… 권속들은 물러난 모양이구나. 북쪽 골목과 치유소부터 살펴보고 오렴.' : '시온, 길을 막는 녀석들부터 저지하자. 사람들이 지나갈 길을 열어야 해!',
-    serena: '다친 사람들은 북쪽 치유소로 보내고 있어. 시온, 너도 조심하렴.',
-    eila: '움직일 수 있는 사람은 북쪽으로! 다친 사람은 여기서 내가 먼저 살펴볼게.',
-    teon: raidStep >= 2 ? '윽… 남문은 내가 버틸게. 안쪽 사람들을 부탁해!' : '입구에서 밀려들고 있어! 마을 안쪽으로 보내면 안 돼!',
-    herman: '내 집과 치유소에 사람들을 들였네. 뒤처진 사람이 없는지 살펴 주게나.',
-    merina: '가게에서 붕대랑 약초를 챙겨 왔어. 상처가 나면 바로 말해. 필요한 건 여기 있어!',
-    doran: raidStep >= 5 ? '권속들은 물러난 모양이군. 치유소 안을 살펴봐라!' : '치유소 문은 내가 지킨다. 너는 길을 막는 놈들을 부탁한다!',
-    vernel: '무슨 일이 벌어진 거지…? 아이들은 여기서 내가 보고 있을게.',
+    ruan: raidStep >= 5 ? '후우… 물러난 모양이구나. 나는 됐다. 북쪽 골목이랑 치유소부터 가 봐라.' : '시온, 저놈들부터 치우자! 사람들이 지나갈 길이 없다!',
+    serena: '다친 사람들은 북쪽 치유소로 보내고 있어. 시온, 조심해야 해!',
+    eila: '걸을 수 있으면 북쪽으로! 다친 사람은 이리 데려오고!',
+    teon: raidStep >= 2 ? '윽… 남문은 내가 버틸게. 안쪽 사람들을 부탁해!' : '끝도 없이 들어와! 안쪽으로 보내면 안 돼!',
+    herman: '내 집하고 치유소에 사람들을 들였네. 못 따라온 사람이 보이거든 이리 보내 주게.',
+    merina: '가게에 있던 붕대랑 약초, 다 들고 왔어! 다치면 참지 말고 와!',
+    doran: raidStep >= 5 ? '놈들이 물러갔나 보군. 치유소 안부터 들여다봐라!' : '치유소 문은 내가 지킨다. 너는 길을 막는 놈들을 부탁한다!',
+    vernel: '저것들은 대체 뭐야…? 아이들은 내가 볼게. 너는 가!',
     rosetta: '여관은 남쪽 입구와 너무 가까워서 다들 여기로 옮겼어. 담요는 넉넉해!',
   };
   const text = (phase === 'raid' ? raidTexts : texts)[npc];
