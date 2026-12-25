@@ -269,11 +269,9 @@ export function chapterSevenDialogue(npc: NpcId, state: QuestState): DialogueLin
   const forged = newForgingStep(state) === Infinity;
   switch (npc) {
     case 'linea':
-      return [say('linea', '리네아', step < 1 ? '오늘 가는 거지? 유적.'
-        : chapterSevenDone(state) ? '돌문이 열렸다고? …그림으로 그려 줘. 못 그려도 돼.' : '두 사람 몫으로 보고 와. 나는 여기서 기다리는 연습 중이야.')];
+      return [say('linea', '리네아', chapterSevenDone(state) ? '돌문이 열렸다고? …그림으로 그려 줘. 못 그려도 돼.' : '두 사람 몫으로 보고 와. 나는 여기서 기다리는 연습 중이야.')];
     case 'vernel':
-      if (step < 1) return [vernelSays('리네아한테 인사는 했어? 하고 와. 나는 여기서 짐 챙기고 있을게.')];
-      return chapterSevenDone(state) ? [vernelSays('여기는 내가 지키고 있을게. 안으로 들어갈 거면, 이상하다 싶을 때 바로 돌아와.')] : undefined;
+      return step < 1 ? [vernelSays('리네아한테 인사는 했어? 하고 와. 나는 여기서 짐 챙기고 있을게.')] : undefined;
     case 'doran':
       return [say('doran', '도란', forged ? '네 쇠 두 덩이는 선반에 잘 있다. 묶어 줄 것만 있으면 되는데, 그게 뭔지를 모르겠군.' : '유적에 간다며. 돌을 보거든 두드려 봐라. 소리가 맑으면 쇠다.')];
     case 'teon':

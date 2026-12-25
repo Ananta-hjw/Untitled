@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { titleResume } from '../src/scenes/game/startMap.ts';
+import { WARD_AT_NIGHT } from '../src/story/chapterTen.ts';
+import { HOSPICE_WARD } from '../src/world/hospiceRooms.ts';
+import { MAPS, walkable } from '../src/world/maps.ts';
 import { FERRY_NIGHT_START, RIVERBANK_HERO } from '../src/story/chapterTwo.ts';
 import { ISLAND_LANDING } from '../src/world/mistIsland.ts';
 
@@ -46,6 +49,17 @@ test('다시 뜨는 배를 끝내고 동쪽 강변에 가 보지 않았으면 �
   const done = { 'rising-boat': { status: 'done', count: 1, step: 3 } };
   assert.deepEqual(titleResume(done, null, false), { map: 'ferry-village', at: RIVERBANK_HERO, visits: [], eastBankCrossing: true });
   assert.equal(titleResume(done, null, true), undefined, '이미 동쪽 강변에 내렸다');
+});
+
+test('리네아를 치료하는 밤 도중이면 치유원 병실에서 시작한다', () => {
+  const ward = (step, status = 'active') => ({ 'rising-boat': { status: 'done', count: 1, step: 3 }, 'white-ward': { status, count: 0, step } });
+  for (const step of [2, 3]) {
+    const resume = titleResume(ward(step), null, true);
+    assert.deepEqual(resume, { map: HOSPICE_WARD, at: WARD_AT_NIGHT, visits: [HOSPICE_WARD], eastBankCrossing: false }, `단계 ${step}`);
+    assert.ok(walkable(MAPS[HOSPICE_WARD], resume.at.x, resume.at.y));
+  }
+  for (const step of [1, 4, 8]) assert.equal(titleResume(ward(step), null, true), undefined, `단계 ${step}`);
+  assert.equal(titleResume(ward(9, 'done'), null, true), undefined, '2부가 끝난 뒤에는 쉰 곳에서');
 });
 
 test('여럿이 겹치면 뒤의 규칙이 맵을 정하고, 앞의 가 본 곳 기록은 남는다', () => {

@@ -29,11 +29,13 @@ export const kargasFallen = (state: QuestState): boolean => between(embersStep(s
 /** 협곡과 하얀 샘 성읍을 잇는 길이 트였다 */
 export const gorgeRoadOpen = embersDone;
 /** 기도실에서 밤새 치료하는 동안 (병실의 밤) */
-export const wardNight = (state: QuestState): boolean => between(wardStep(state), 2, 3) || chapterTenDone(state);
-/** 기도실의 문이 닫혀 있다 */
-export const prayerRoomClosed = (state: QuestState): boolean => between(wardStep(state), 2, 3);
+export const wardNight = (state: QuestState): boolean => between(wardStep(state), 2, 3);
+/** 그동안 기도실의 문이 닫혀 있다 */
+export const prayerRoomClosed = wardNight;
 /** 리네아가 하얀 샘 치유원 병실에 누워 있다 */
 export const lineaInWard = (state: QuestState): boolean => between(wardStep(state), 4, Infinity);
+/** 창가 자리까지 꾸미고 병실에 자리를 잡았다 (로웬 사람들이 소식을 듣는다) */
+export const lineaSettled = (state: QuestState): boolean => between(wardStep(state), 7, Infinity);
 /** 병실의 리네아의 자세: 새벽에는 잠들어 있고, 깨어난 뒤로는 눈을 뜨고 있다 */
 export const wardLineaPose = (state: QuestState): 'unconscious' | 'awake' | undefined =>
   !lineaInWard(state) ? undefined : wardStep(state) === 4 ? 'unconscious' : 'awake';

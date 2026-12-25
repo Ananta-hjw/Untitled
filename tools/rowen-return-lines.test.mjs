@@ -47,7 +47,7 @@ test('8장: 그림을 보기 전, 물을 긷기 전, 페른이 온 뒤의 말이
   for (const step of [0, 1, 2]) assert.doesNotMatch(heard('serena', at('one-lantern', step)), /우물가/, `${step}`);
   assert.match(heard('eila', at('one-lantern', 0)), /내일이면 페른/);
   assert.match(heard('eila', at('one-lantern', 3)), /오늘 페른/);
-  assert.match(heard('eila', finished()), /페른이 왔/);
+  assert.match(heard('eila', at('over-the-pass', 0)), /페른이 왔/);
 });
 
 test('도란과 루안의 서브를 마친 뒤의 말이 뒤 이야기의 말을 가리지 않는다', () => {

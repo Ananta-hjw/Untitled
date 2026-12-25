@@ -46,7 +46,7 @@ export function ruanDuelEndSteps(outcome: DuelOutcome, ruanAt: Point, home: Poin
 export function returnedSwordDialogue(person: string, state: QuestState): DialogueLine[] | undefined {
   const step = questStep(state, RETURNED_SWORD_QUEST);
   if (person === 'ruan' && step === RUAN_DUEL_STEP) {
-    return [litNight(state) ? ruan('대련은 오늘 밤이 지나고 하자.') : ruan('날 없는 칼이라고 얕보지 마라. 맞으면 아프다.')];
+    return [ruan('날 없는 칼이라고 얕보지 마라. 맞으면 아프다.')];
   }
   if (person === 'doran' && step === RUAN_DUEL_STEP) {
     return [say('doran', '도란', '날은 없어도 쇠는 쇠다. 영감 다리 쪽은 치지 마라. 뭐, 닿지도 않겠지만.')];

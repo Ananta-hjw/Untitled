@@ -264,13 +264,13 @@ export function chapterEightDialogue(npc: NpcId, state: QuestState): DialogueLin
     case 'herman':
       return [say('herman', '헤르만', done ? '날이 풀리면 이 늙은이도 한번 올라가 봐야겠네. 인사가 너무 늦었으니.' : '그분 곁이 춥지는 않던가.')];
     case 'linea':
-      return [say('linea', '리네아', done ? '내 등불, 잘 있대? …헤헤. 거기까지는 못 가도, 등불은 갔네.' : nextDay ? '감자 할아버지한테 안부 전해 줘.' : '왔구나. 촌장님부터 뵙고 와. 나 안 자고 기다릴게.')];
+      return [say('linea', '리네아', nextDay ? '감자 할아버지한테 안부 전해 줘.' : '왔구나. 촌장님부터 뵙고 와. 나 안 자고 기다릴게.')];
     case 'serena':
       return !nextDay ? undefined : [say('serena', '세레나', step === 2 ? '오늘도 북쪽에 가니? 빵 챙겨 가. 넉넉히 싸 뒀어.' : '우물가에 한참 서 있더구나. …목마른 사람이라도 만났니?')];
     case 'ruan':
       return step < 1 ? undefined : [say('ruan', '루안', '돌로 된 놈이 무릎을 꿇었다고? …허. 나는 평생 그런 상대는 못 만나 봤다.')];
     case 'eila':
-      return !nextDay ? undefined : [say('eila', '에일라', done ? '페른이 왔더구나. 서두르지 말자. 리네아가 푹 자고 일어난 다음에 떠나는 거야.' : '오늘 페른이 온다지. 리네아 짐은 다 꾸려 뒀단다.')];
+      return !nextDay ? undefined : [say('eila', '에일라', '오늘 페른이 온다지. 리네아 짐은 다 꾸려 뒀단다.')];
     case 'teon':
       return !nextDay ? undefined : [say('teon', '테온', done ? '페른 아저씨한테 수레 돌려줬어. 흠집 하나 없이 지켰다고 칭찬받았다니까.' : '북쪽 문은 오늘도 열어 뒀어. …안에 사람이 있었다며? 이제 빗장도 함부로 못 걸겠네.')];
     case 'rosetta':

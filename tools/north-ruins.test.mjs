@@ -198,6 +198,6 @@ test('탁본 지키기: 곁에 적이 있는 동안만 멈추고, 무리는 나�
 test('7장의 글은 금지한 이름과 말을 쓰지 않고, 로웬 사람들의 말이 그날에 맞는다', () => {
   const text = JSON.stringify([MAINS, FORGING, CHAPTER_SEVEN_INSPECTIONS, PUZZLE_STATUES]);
   assert.doesNotMatch(text, /이오르하|균열|공허|태초|눈물|허무/);
-  assert.match(chapterTwoDialogue('vernel', DONE)[0].text, /여기는 내가 지키고/);
+  assert.match(chapterTwoDialogue('vernel', at(STELE, 0))[0].text, /리네아한테 인사/);
   assert.match(chapterTwoDialogue('linea', at(STELE, 3))[0].text, /두 사람 몫/);
 });

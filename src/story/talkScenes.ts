@@ -34,6 +34,8 @@ export interface SceneCaption {
   readonly title: string;
   readonly sub: string;
   readonly boat?: 'island' | 'rescue' | 'east-bank' | 'joan-solo';
+  /** 도착한 맵에 머무는 동안은 밤이다. 나갔다 오면 이야기의 시간으로 돌아온다. */
+  readonly night?: boolean;
 }
 
 /**
@@ -241,7 +243,7 @@ export function completionScenes(completed: QuestDef, next?: QuestDef): TalkScen
     case WARD_QUEST:
       return [
         { kind: 'callout', text: `퀘스트 완료: ${completed.title} · 2부 끝${next ? ` → ${next.title}` : ''}` },
-        morning(WARD_AT_NIGHT, HOSPICE_WARD, { title: '그날 밤', sub: '치유원 병실 · 맞은편 벽에 새 등불이 걸려 있다' }, 'white-spring-inn'),
+        morning(WARD_AT_NIGHT, HOSPICE_WARD, { title: '그날 밤', sub: '치유원 병실 · 맞은편 벽에 새 등불이 걸려 있다', night: true }, 'white-spring-inn'),
       ];
     // 퀘스트 8을 마치면 그날 밤으로 넘어간다(퀘스트 9: 진짜 종소리에 토비가 사라진다).
     case 'two-bells':

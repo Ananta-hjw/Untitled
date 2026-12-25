@@ -175,6 +175,10 @@ test('단계가 끝나면 서문 → 마당 → 그날 밤 → 새벽으로 넘�
   assert.deepEqual([2, 3, 4].map(i => wardNight(at(WARD, i))), [true, true, false]);
   assert.equal(shadeFor(at(WARD, 2), HOSPICE_WARD, true), 'ferry-night-indoor');
   assert.equal(shadeFor(at(WARD, 5), HOSPICE_WARD, true), undefined);
+  // 떠나기 전날 밤은 화면 전환이 밤으로 넘긴다: 병실을 나갔다 오면 낮이다.
+  assert.equal(end[1].caption.night, true);
+  assert.equal(shadeFor(DONE, HOSPICE_WARD, true, true), 'ferry-night-indoor');
+  for (const map of [HOSPICE_WARD, HOSPICE_HERB_ROOM]) assert.equal(shadeFor(DONE, map, true), undefined, map);
   for (const to of [HOSPICE_PRAYER_ROOM, 'white-spring-hospice']) {
     assert.ok(doorLock(at(WARD, 2), HOSPICE_WARD, to)?.callout, to);
     assert.equal(doorLock(at(WARD, 5), HOSPICE_WARD, to), undefined, to);
@@ -213,4 +217,42 @@ test('10장의 글은 금지된 말을 쓰지 않고, 사람마다 말투가 앞
   assert.doesNotMatch(said('순례 사제'), /니다|십시오|니까/);
   assert.doesNotMatch(said('미렐'), /니다|십시오/);
   assert.doesNotMatch(said('수레 몰이꾼'), /니다|해요/);
+});
+
+/** 말을 걸었을 때 들리는 말: 퀘스트의 말이 먼저, 없으면 평소 말 */
+const heard = (npc, state) => (talkTo(npc, state)?.lines ?? chapterTwoDialogue(npc, state) ?? []).map(l => l.text).join('\n');
+
+test('「주인 잃은 짐」: 찾는 동안에는 자리를, 셋을 다 찾으면 주인의 실마리를 말한다', () => {
+  for (const step of [0, 1, 2]) {
+    assert.match(heard('gorge-pilgrim', sub(step)), /탄 수레 곁/, `${step}`);
+    assert.doesNotMatch(heard('gorge-pilgrim', sub(step)), /파란 물/, `${step}`);
+  }
+  assert.match(heard('gorge-pilgrim', sub(3)), /손톱 밑에 파란 물/);
+  assert.doesNotMatch(heard('gorge-pilgrim', sub(3)), /탄 수레 곁/);
+  for (const npc of ['gorge-grandma', 'cart-driver']) assert.ok(heard(npc, sub(3)), npc);
+  assert.match(heard('gorge-pilgrim', sub(4, 'done')), /문 색깔/);
+});
+
+test('의뢰인의 말이 단계를 따라간다: 협곡의 사제와 병실 밖의 미렐', () => {
+  assert.match(heard('lily-priest', at(EMBERS, 0)), /바람이 이쪽으로/);
+  assert.match(heard('lily-priest', at(EMBERS, 4)), /세고 있다오/);
+  assert.match(heard('mirel', at(WARD, 1)), /곁에 있어 주세요/);
+  for (const step of [6, 7, 8]) assert.match(heard('mirel', at(WARD, step)), /두 그릇/, `${step}`);
+  assert.match(heard('mirel', DONE), /반은요/);
+});
+
+test('리네아가 자리를 잡으면 로웬과 나루, 줄 선 순례자까지 그 소식에 맞는 말을 한다', () => {
+  // 권하는 의뢰의 말에 가려지지 않게 서브는 모두 마친 것으로 둔다.
+  const subs = Object.fromEntries(QUESTS.filter(q => !q.main).map(q => [q.id, doneOf(q)]));
+  const home = ['serena', 'eila', 'ruan', 'teon', 'herman', 'doran', 'rosetta', 'merina', 'rick', 'evan'];
+  for (const npc of home) {
+    const before = heard(npc, { ...at(WARD, 6), ...subs }), after = heard(npc, { ...at(WARD, 7), ...subs });
+    assert.ok(after, npc);
+    assert.notEqual(after, before, npc);
+    assert.equal(heard(npc, { ...DONE, ...subs }), after, npc);
+  }
+  for (const npc of ['hospice-patient-a', 'hospice-patient-b', 'hospice-patient-c']) {
+    assert.match(heard(npc, at(EMBERS, 2)), /데려온다지요/, npc);
+    for (const state of [at(WARD, 1), at(WARD, 5), DONE]) assert.doesNotMatch(heard(npc, state), /데려온다지요/, npc);
+  }
 });

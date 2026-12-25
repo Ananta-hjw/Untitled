@@ -256,6 +256,8 @@ interface SceneData {
   resonance?: number;
   /** 도착 시 화면이 밝아지는 시간(ms). 생략하면 기본 이동 속도. */
   fadeInMs?: number;
+  /** 도착한 맵에 머무는 동안은 밤이다 (화면 전환 자막의 night). 한 번 쓰고 지운다. */
+  night?: boolean;
   /** 쓰러진 뒤 쉼터에서 깨어난다: 어둠 속 빛 한 점 연출(AwakenStage)과 깨어남 대사. 한 번 쓰고 지운다. */
   awaken?: boolean;
 }
@@ -356,6 +358,7 @@ export class GameScene extends Phaser.Scene {
   private characterPanel?: CharacterPanel;
   private storage?: SaveStorage;
   private arrivalFadeInMs?: number;
+  private arrivedAtNight = false;
   private fromTitle = false;
   private resumeEastBankCrossing = false;
   /** 루안의 수련장 도전 「마음속 수련」의 창과 드나들기 (systems/MindTraining.ts). init()에서 새로 만든다. */
@@ -553,6 +556,8 @@ export class GameScene extends Phaser.Scene {
     this.arrival = data.at;
     this.arrivalFadeInMs = data.fadeInMs;
     data.fadeInMs = undefined;
+    this.arrivedAtNight = !!data.night;
+    data.night = undefined;
     this.fromTitle = !!data.fromTitle;
     // 다음 재시작에 같은 data가 넘어와도 다시 페이드하지 않게 한 번만 쓴다.
     data.fromTitle = undefined;
@@ -1844,8 +1849,8 @@ export class GameScene extends Phaser.Scene {
       },
       clearInputs: () => this.clearHoldInputs(),
       drawHud: () => this.drawHud(),
-      restartAt: (map, at, fadeInMs) => this.scene.restart({
-        map, at, hp: this.player.hp, herb: this.heroHurt.herb, resonance: this.resonance.carryMs(this.now), fadeInMs,
+      restartAt: (map, at, fadeInMs, night) => this.scene.restart({
+        map, at, hp: this.player.hp, herb: this.heroHurt.herb, resonance: this.resonance.carryMs(this.now), fadeInMs, night,
       } satisfies SceneData),
       applyRest: (id, save) => this.applyRest(id, save),
       get hero() { return scene.player; },
@@ -2651,7 +2656,7 @@ export class GameScene extends Phaser.Scene {
 
   /** 밤·해 질 녘 그늘(고르는 것은 story/storyShade.ts의 shadeFor). */
   private drawChapterShade(width: number): void {
-    const kind = shadeFor(this.quests, this.mapId, !!this.map.interior);
+    const kind = shadeFor(this.quests, this.mapId, !!this.map.interior, this.arrivedAtNight);
     if (!kind) {
       this.chapterShade?.destroy();
       this.chapterShade = undefined;

@@ -25,6 +25,8 @@ export interface MorningCaption {
   title: string;
   sub: string;
   boat?: 'island' | 'rescue' | 'east-bank' | 'joan-solo';
+  /** 도착한 맵에 머무는 동안은 밤이다. 나갔다 오면 이야기의 시간으로 돌아온다. */
+  night?: boolean;
 }
 
 export const RAID_MORNING: MorningCaption = { title: '습격 다음 날 아침', sub: '로웬 마을 광장' };
@@ -44,7 +46,7 @@ export interface TransitionHost {
   clearInputs(): void;
   drawHud(): void;
   /** 그 맵 그 자리에서 다시 시작한다(체력·약초 기운·공명은 이어서) */
-  restartAt(map: MapId, at: Point, fadeInMs: number): void;
+  restartAt(map: MapId, at: Point, fadeInMs: number, night?: boolean): void;
 
   /** 체력을 채우고, save면 쉰 자리를 저장한다 */
   applyRest(id: RestPointId, save: boolean): void;
@@ -252,7 +254,7 @@ export class Transitions {
         cleanup();
         scene.tweens.add({
           targets: [title, sub, hint, ...cast], alpha: 0, duration: 280, ease: 'Sine.In',
-          onComplete: () => { if (scene.scene.isActive()) host.restartAt(map, at, 700); },
+          onComplete: () => { if (scene.scene.isActive()) host.restartAt(map, at, 700, text.night); },
         });
       };
       const skip = () => finish();

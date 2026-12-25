@@ -103,14 +103,13 @@ export function luggageDialogue(npc: NpcId, state: QuestState): DialogueLine[] |
   const done = step === Infinity;
   switch (npc) {
     case 'gorge-pilgrim':
-      if (step === undefined) return undefined;
-      return [done ? pilgrim('문 색깔은 정했어요. 흰색인 줄 알았는데, 저녁에는 노랗더라고요.')
-        : scene('순례자', '손톱 밑에 파란 물이 들어 있다. 씻어도 잘 안 지워지는 모양이다.')];
+      // 짐을 찾는 동안의 말과 실마리는 퀘스트의 진행 안내(quests.ts의 remindersByStep)에 있다.
+      return !done ? undefined : [pilgrim('문 색깔은 정했어요. 흰색인 줄 알았는데, 저녁에는 노랗더라고요.')];
     case 'gorge-grandma':
       return [grandma(done ? '아들이 겨울에 온대. 석 달 전 편지에 그렇게 써 있더라고. …큰일 날 뻔했지.'
         : '밥은 먹고 다니지? 여기 국이 맛있어. …바늘귀는 안 보여도 국물은 보이거든.')];
     case 'cart-driver':
-      return [driver(done ? '발에 맞는지 봐야 하는데 할머니가 아까워서 안 신으시오.' : '말이 놀라 줄을 끊고 먼저 성읍에 와 있더이다. 나보다 낫소. …손이 허전하구려.')];
+      return [driver(done ? '발에 맞는지 봐야 하는데 할머니가 아까워서 안 신으시오.' : '사람을 부르러 성읍까지 달려왔더니, 줄을 끊고 달아난 말이 먼저 와 있더이다. 나보다 낫소. …손이 허전하구려.')];
     default: return undefined;
   }
 }

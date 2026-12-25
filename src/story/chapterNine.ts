@@ -307,21 +307,19 @@ export const FIT_LINES: readonly (readonly DialogueLine[])[] = [
 
 // ---------------------------------------------------------------- 평소 말
 
-/** 리네아가 길을 떠난 무렵의 평소 말. 달라지지 않는 사람은 undefined (8장의 말이 이어진다). */
+/** 리네아가 길을 떠난 무렵의 평소 말. 달라지지 않는 사람은 undefined (8장의 말이 이어진다). 리네아와 순례 사제의 말은 퀘스트의 진행 안내(quests.ts)에 있다. */
 export function chapterNineDialogue(npc: NpcId, state: QuestState): DialogueLine[] | undefined {
   const step = overPassStep(state);
   if (step === undefined) return undefined;
   const changed = bellringerDialogue(npc, state);
   if (changed) return changed;
-  const road = lowerRoadStep(state);
   const eve = step === 0, morning = step >= 1 && step <= 5, away = step >= 6;
   switch (npc) {
-    case 'linea': return lineaLines(step, road);
     case 'serena':
       return eve ? undefined : [say('serena', '세레나', away ? '…밥을 넷이서 먹다가, 셋이서 먹다가. 오늘은 상이 넓구나. 둘 다 끼니 거르지 마.'
         : '담요 하나 더 넣었어. 무거워도 가져가. 산은 밤이 추워.')];
     case 'eila':
-      return eve ? [say('eila', '에일라', '내일 아침에 떠나는 걸로 하자. 오늘은 리네아를 일찍 재워.')]
+      return eve ? [say('eila', '에일라', '페른이 왔더구나. 내일 아침에 떠나는 걸로 하자. 오늘은 리네아를 일찍 재워.')]
         : [say('eila', '에일라', away ? '차례는 안 잊었지? 고개, 손끝, 숨. …물약 병은 채워 갈래?' : '고개, 손끝, 숨. 잊지 마. 그리고 검사는 절대 안 돼.')];
     case 'ruan':
       return eve ? undefined : [say('ruan', '루안', away ? '벌써 돌아왔나? …아, 들른 거군. 수레 곁을 오래 비우지 마라.' : '수레에서 떨어지지 마라. 도망치는 놈을 쫓아가고 싶을 때가 제일 위험하다.')];
@@ -348,41 +346,19 @@ export function chapterNineDialogue(npc: NpcId, state: QuestState): DialogueLine
     case 'joan':
       return step < 9 ? undefined : [say('joan', '조안', step <= 10 ? '그 애가 리네아지? 네가 배에서 하도 얘기해서 처음 보는 것 같지가 않다.'
         : step <= 12 ? '준비되면 말해. 자리는 가운데가 제일 덜 흔들려.' : '배는 여기 둘게. 언제든 건네줄 테니까 다녀와.')];
-    case 'morgan':
-      return step < 9 ? undefined : [say('morgan', '모르간', step <= 10 ? '새 종 줄은 삼을 다섯 겹으로 꼬았소. 이번엔 안 끊어지오. 끊어지면 내가 매달리지.'
-        : '망루는 해 지면 오르고 해 뜨면 내려오오. …삯은 없소. 안 받기로 했소.')];
     case 'lily-priest':
-      return priestLines(step, road);
+      return step === 14 ? [say('lily-priest', '순례 사제', '짐은 다 실었소. 떠날 때 말하시오.')] : undefined;
     default:
       return undefined;
   }
 }
 
-function lineaLines(step: number, road: number | undefined): DialogueLine[] | undefined {
-  const linea = (text: string) => [say('linea', '리네아', text)];
-  if (road === 4) return linea('불은 이만하면 됐어. 이리 와서 앉아.');
-  if (road !== undefined && road >= 5) return undefined;
-  if (step === 0) return undefined;
-  if (step <= 2) return linea('다 챙겼어. 옷이랑 일기장, 숯연필. 나머지는 네가 들어.');
-  if (step <= 8) return linea('불이 가까우니까 좋다. 근데 손끝은 아직 시려.');
-  if (step <= 12) return linea('물 냄새가 나. 책에는 강이 파랗다고만 써 있었는데.');
-  return linea('하얀 수레다. 정말 하얘. …여기, 백합 그림도 있어.');
-}
-
-function fernLines(step: number): DialogueLine[] {
-  const text = step <= 2 ? '아가씨 자리는 제일 안쪽에 만들어 뒀어. 짐짝 취급은 안 하지, 암.'
-    : step <= 5 ? '아가씨는 벌써 탔어. 인사 다 했으면 가자고. 필요한 거 있으면 지금 골라.'
+function fernLines(step: number): DialogueLine[] | undefined {
+  // 막 돌아온 날의 인사는 8장의 말이 맡는다(story/chapterEight.ts).
+  if (step < 1) return undefined;
+  const text = step <= 2 ? '아가씨 자리는 제일 안쪽에 만들어 뒀어. 짐짝 취급은 안 하지, 암. 필요한 거 있으면 골라 보고.'
+    : step <= 5 ? '아가씨는 벌써 탔어. 인사는 천천히 해. 해가 높을 때만 나서면 돼. 필요한 거 있으면 골라 보고.'
       : step <= 8 ? '오늘은 여기까지. 수레도 숨을 돌려야 하거든. 필요한 거 있어?'
         : '나는 여기서 장사 좀 하다가 돌아갈게. 강 건너는 하얀 수레가 나보다 나을 거야. 필요한 거 있어?';
   return [say('fern', '페른', text)];
-}
-
-function priestLines(step: number, road: number | undefined): DialogueLine[] {
-  const priest = (text: string) => [say('lily-priest', '순례 사제', text)];
-  if (road === undefined || road === 0) return priest(step <= 13 ? '로웬의 치유사가 보낸 편지를 받고 내려와 있었다오.' : '짐은 다 실었소. 떠날 때 말하시오.');
-  if (road <= 1) return priest('이 앞은 순례자 아랫길이오. 눈은 없지만, 비탈이 둘 있다오.');
-  if (road === 2) return priest('비탈에서는 나 혼자 힘으로는 못 올라간다오. 뒤에서 밀어 주시오.');
-  if (road === 3) return priest('균형돌의 점이 무게라오. 표지에 적힌 대로 셈하면 맞을 거요.');
-  if (road <= 5) return priest('나는 수레 곁에서 자리다. 젊은 사람들은 이야기 나누시오.');
-  return priest('아가씨 곁에 있어 주시오. 길은 내가 보리다.');
 }

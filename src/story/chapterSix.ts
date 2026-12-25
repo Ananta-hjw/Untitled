@@ -221,8 +221,6 @@ function lanternDayDialogue(npc: NpcId, step: number): DialogueLine[] | undefine
     case 'eila':
       return [say('eila', '에일라', step < 1 ? '리네아가 오늘은 일찍 깼더구나. 어머니랑 같이 가 보렴.'
         : step < 3 ? '리네아부터 만나 보렴. 나도 곧 들를게.' : '리네아는 며칠 푹 쉬게 하자. 떠나는 날까지 내가 매일 들를게.')];
-    case 'serena':
-      return [serenaSays('리네아 짐에 새 등불 하나 넣어 뒀어. 셋이 띄울 건 상자에 그대로 있고.')];
     case 'herman':
       return [say('herman', '헤르만', step === 6 ? '서신 사본은 베르넬이 갖고 있네. 광장에 있을 게야.' : '어머니와 리네아부터 챙기게. 내 이야기는 급하지 않네.')];
     case 'vernel':
@@ -252,7 +250,6 @@ export function chapterSixDialogue(npc: NpcId, state: QuestState): DialogueLine[
   switch (npc) {
     case 'rosetta':
       return [say('rosetta', '로제타', step <= 2 ? '어머, 시온! 이리 와 봐, 얼굴 좀 보자.'
-        : done ? '오늘 밤은 집에서 자야지? 그래도 방은 언제든 비워 둘게.'
         : step > 3 ? '루안 영감, 너 보고 나더니 목소리부터 커졌더라. 한 바퀴 돌고 얼른 집에 가 봐. 어머니 기다리셔.' : '루안 영감이 수련장에서 기다릴 거야. 네 발소리를 매일 남문 쪽으로 듣고 있었다니까.')];
     case 'ruan':
       if (step < 3) return [say('ruan', '루안', '…로제타한테 먼저 얼굴 보여라. 너 떠나고 매일 남문을 내다보더구나.')];
@@ -266,12 +263,9 @@ export function chapterSixDialogue(npc: NpcId, state: QuestState): DialogueLine[
       return [say('teon', '테온', '페른 아저씨는 수레를 맡겨 두고 강 건너로 물건 떼러 갔어. 수레는 내가 지키고 있지.')];
     case 'eila':
       if (step < 6) return [say('eila', '에일라', '시온…! 무사했구나. 마을 분들께 먼저 인사드리고 와. 나는 여기 있을게.')];
-      return [say('eila', '에일라', done ? '순례 수레 이야기, 리네아에게는 내가 천천히 할게. 너는 오늘 푹 쉬어.' : '어머니께 어서 가 보렴. 기다리고 계셔.')];
-    case 'serena':
-      if (!done) return [scene('시온의 집', '화덕 앞에서 누군가 등을 보인 채 냄비를 젓고 있다.'), hero('(마을 분들께 먼저 인사드리고 오자.)')];
-      return [say('serena', '세레나', '밥 더 먹어. 오늘은 아무 생각 말고 푹 자는 거야.')];
+      return [say('eila', '에일라', '어머니께 어서 가 보렴. 기다리고 계셔.')];
     case 'herman':
-      return [say('herman', '헤르만', done ? '하얀 샘 이야기는 에일라에게 들었네. 고생 많았구먼.' : '돌아왔구먼. 어머니부터 뵙게. 할 이야기는 그다음일세.')];
+      return [say('herman', '헤르만', '돌아왔구먼. 어머니부터 뵙게. 할 이야기는 그다음일세.')];
     case 'vernel':
       return [say('vernel', '베르넬', '북쪽 유적 길 말이야, 거의 다 치웠어. 나중에 들러. 보여 줄 게 있어.')];
     case 'merina':
@@ -279,7 +273,7 @@ export function chapterSixDialogue(npc: NpcId, state: QuestState): DialogueLine[
     case 'linea':
       return [
         scene('리네아의 집', '리네아가 잠들어 있다. 머리맡에 펼쳐진 일지는 오늘 날짜에서 글씨가 끊겨 있다.'),
-        hero(done ? '(깨우지 말자. 내일 아침에 어머니랑 같이 오자.)' : '(…많이 야위었네. 깨우지 말자.)'),
+        hero('(…많이 야위었네. 깨우지 말자.)'),
       ];
     default:
       return undefined;

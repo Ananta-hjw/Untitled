@@ -37,7 +37,9 @@ export const SHADE_FILL: Record<ShadeKind, { readonly color: number; readonly al
   'lit-night': { color: 0x101a36, alpha: 0.46 },
 };
 
-export function shadeFor(quests: QuestState, map: MapId, interior: boolean): ShadeKind | undefined {
+/** `arrivedAtNight`: 밤으로 넘어온 화면 전환으로 이 맵에 들어와 아직 나가지 않았다 */
+export function shadeFor(quests: QuestState, map: MapId, interior: boolean, arrivedAtNight = false): ShadeKind | undefined {
+  if (arrivedAtNight) return interior ? 'ferry-night-indoor' : 'camp-night';
   // 나루의 밤에는 나루와 여관 안이 어둡다.
   if (ferryNight(quests) && (map === 'ferry-village' || map === FERRY_INN)) return map === FERRY_INN ? 'ferry-night-indoor' : 'ferry-night';
   if (chapterPhase(quests) === 'raid') return interior ? 'raid-indoor' : 'raid';
@@ -47,7 +49,7 @@ export function shadeFor(quests: QuestState, map: MapId, interior: boolean): Sha
   if (map === 'pilgrim-gorge' && gorgeNight(quests)) return 'camp-night';
   if (map === 'east-pass' && fernAtPass(quests)) return 'dusk';
   if (map === 'blizzard-pass' && passNight(quests)) return 'camp-night';
-  // 10장 메인 2: 치료하는 밤과, 떠나기 전날 밤의 병실
+  // 10장 메인 2: 치료하는 밤 (떠나기 전날 밤의 병실은 화면 전환이 밤으로 넘긴다: talkScenes.ts의 night)
   if ((map === HOSPICE_WARD || map === HOSPICE_HERB_ROOM) && wardNight(quests)) return 'ferry-night-indoor';
   if (map === 'white-spring-town' && springPromiseStep(quests) === 7 && !interior) return 'dusk';
   if ((isDusk(quests) || (ferryDusk(quests) && map === 'ferry-village')) && !interior) return 'dusk';

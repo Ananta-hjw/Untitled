@@ -49,7 +49,6 @@ test('대련은 로웬 광장에서만, 짐승이 내려오는 밤에는 하지 
   assert.equal(ruanDuelReady(duelTurn, 'village-north'), false);
   const night = { ...mains('linea-outing'), 'lit-night': { status: 'active', count: 0, step: 8 }, 'returned-sword': duelTurn['returned-sword'] };
   assert.equal(ruanDuelReady(night, 'village'), false);
-  assert.match(returnedSwordDialogue('ruan', night)[0].text, /밤이 지나고/);
   assert.equal(RUAN_DUEL_ENCOUNTER.active(duelTurn, 'village'), true);
   assert.equal(RUAN_DUEL_ENCOUNTER.active(HOME, 'village'), false);
 });

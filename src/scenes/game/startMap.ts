@@ -2,8 +2,11 @@
 // 마지막으로 쉰 곳 대신 이야기가 붙잡는 자리로 돌려보내는 규칙만 모았다. Phaser 없이 Node 테스트로 확인한다
 // (tools/start-map.test.mjs). 장면은 처음 화면에서, 맵을 넘겨받지 않았고, 인물 미리보기가 아닐 때만 묻는다.
 import { ferryNight, FERRY_NIGHT_START, islandRestart, RIVERBANK_HERO } from '../../story/chapterTwo.ts';
+import { WARD_AT_NIGHT } from '../../story/chapterTen.ts';
+import { wardNight } from '../../story/chapterTenSteps.ts';
 import { shouldPlayFestival } from '../../story/festival.ts';
 import type { QuestState } from '../../story/quests.ts';
+import { HOSPICE_WARD } from '../../world/hospiceRooms.ts';
 import type { MapId, Point } from '../../world/maps.ts';
 
 export interface TitleResume {
@@ -23,6 +26,7 @@ export interface TitleResume {
  * - 나루의 밤(밤의 종소리·그날 밤에도) 도중이면 여관 앞의 밤 나루
  * - 안개섬 진행 도중이면 섬 모래톱
  * - 다시 뜨는 배를 끝냈는데 동쪽 강변에 아직 가 보지 않았으면 나루 물가(도강을 다시 본다)
+ * - 하얀 샘에서 리네아를 치료하는 밤 도중이면 치유원 병실
  * 해당하는 것이 없으면 undefined: 마지막으로 쉰 곳에서 시작한다.
  */
 export function titleResume(quests: QuestState, festivalSaved: string | null, eastBankVisited: boolean): TitleResume | undefined {
@@ -43,6 +47,10 @@ export function titleResume(quests: QuestState, festivalSaved: string | null, ea
   }
   if (quests['rising-boat']?.status === 'done' && !eastBankVisited) {
     resume = { map: 'ferry-village', at: { ...RIVERBANK_HERO }, visits, eastBankCrossing: true };
+  }
+  if (wardNight(quests)) {
+    visits.push(HOSPICE_WARD);
+    resume = { map: HOSPICE_WARD, at: { ...WARD_AT_NIGHT }, visits, eastBankCrossing: false };
   }
   return resume;
 }

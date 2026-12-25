@@ -2399,7 +2399,8 @@ export const QUESTS: QuestDef[] = [
         { steps: [2, 2], lines: [line('serena', '세레나', '…이제 좀 편해 보이네. 에일라 선생님 말씀부터 들어 보자.')] },
         { steps: [3, 3], lines: [line('serena', '세레나', '리네아는 엄마가 보고 있을게. 바람 좀 쐬고 와.')] },
         { steps: [4, 4], lines: [line('serena', '세레나', '저 구석에 등불 상자 보이지? 같이 열어 보자.')] },
-        { steps: [5, 6], lines: [line('serena', '세레나', '리네아 짐은 엄마가 마저 쌀게. 촌장님께도 인사드리고 와.')] },
+        { steps: [5, 5], lines: [line('serena', '세레나', '리네아 짐은 엄마가 마저 쌀게. 촌장님께도 인사드리고 와.')] },
+        { steps: [6, 6], lines: [line('serena', '세레나', '리네아 짐에 새 등불 하나 넣어 뒀어. 셋이 띄울 건 상자에 그대로 있고.')] },
       ],
     },
     done: [
@@ -3000,13 +3001,13 @@ export const QUESTS: QuestDef[] = [
     reminder: [line('linea', '리네아', '서두르지 마. 나 아직 셋째 거 못 봤어.')],
     remindersByStep: {
       linea: [
-        { steps: [1, 2], lines: [line('linea', '리네아', '다 챙겼어. 옷이랑 일기장, 숯연필. 나머지는 네가 들어.')] },
+        { steps: [1, 1], lines: [line('linea', '리네아', '다 챙겼어. 옷이랑 일기장, 숯연필. 나머지는 네가 들어.')] },
+        { steps: [2, 2], lines: [line('linea', '리네아', '유적에 둔 내 등불, 잘 있대? …헤헤. 이번엔 나도 가네.')] },
         { steps: [6, 6], lines: [line('linea', '리네아', '첫째 거 봤어. 고개 꼭대기 바람. …머리가 엉망이 됐어. 좋아.')] },
         { steps: [8, 8], lines: [line('linea', '리네아', '손끝이 시리고, 기침은 멎었고, 졸리기는 싫어. 아무거나 줘도 마실게. 웬만하면 맞는 걸로.')] },
         { steps: [9, 12], lines: [line('linea', '리네아', '물 냄새가 나. 책에는 강이 파랗다고만 써 있었는데.')] },
         { steps: [13, 13], lines: [line('linea', '리네아', '인사부터 드려. 저 할아버지 사제님, 우리 이름표를 보고 싶어 하시는 것 같아.')] },
       ],
-      fern: [{ steps: [0, 4], lines: [line('fern', '페른', '인사는 천천히 해. 해가 높을 때만 나서면 돼. 필요한 거 있으면 골라 보고.')] }],
     },
     done: [
       line('linea', '리네아', '하얀 수레다. 정말 하얘.'),
@@ -3036,7 +3037,7 @@ export const QUESTS: QuestDef[] = [
       { label: '하얀 수레를 지키며 승강대까지 가기', need: 1, event: 'kill', map: 'pilgrim-gorge', encounter: 'wagon-escort', reward: { xp: 1700, gold: 280 } },
       { label: '균형돌로 순례 승강대 움직이기', need: 1, event: 'inspect', spot: 'cart-hoist', map: 'pilgrim-gorge' },
       { label: '모닥불 곁의 리네아와 이야기하기', need: 1, event: 'talk', npc: 'linea', map: 'pilgrim-gorge', lines: [
-        line('linea', '리네아', '오늘 하루에 산도 보고 강도 보고 절벽도 올라왔어. 나, 두 해 치는 본 것 같아.'),
+        line('linea', '리네아', '이틀 사이에 산도 보고 강도 보고 절벽도 올라왔어. 나, 두 해 치는 본 것 같아.'),
         hero('종이에 마지막으로 적은 거, 뭐야?'),
         line('linea', '리네아', '도착하면 보여 준다니까. …음. 그럼 반만.'),
         narrate('접은 종이', '맨 아래에 작은 글씨로 적혀 있다. 넷, 다음에는 셋이서.'),
@@ -3054,11 +3055,11 @@ export const QUESTS: QuestDef[] = [
     ],
     rewardXp: 3400, rewardGold: 480,
     offer: [line('linea', '리네아', '이제 진짜 가는 거지? 나 앞자리 앉고 싶은데… 알았어. 안쪽.')],
-    reminder: [line('linea', '리네아', '사제님이 기다리셔. 나는 벌써 준비됐어.')],
+    reminder: [line('linea', '리네아', '사제님이 기다리셔. …이거 봐. 여기 백합 그림도 있어.')],
     remindersByStep: {
       'lily-priest': [
         { steps: [1, 1], lines: [line2('lily-priest', '순례 사제', '저 바위… 작년에는 저렇지 않았소. 한번 봐 주시겠소.')] },
-        { steps: [2, 2], lines: [line2('lily-priest', '순례 사제', '가까이 있어 주시오. 비탈에서는 뒤에서 밀어 주고.')] },
+        { steps: [2, 2], lines: [line2('lily-priest', '순례 사제', '가까이 있어 주시오. 가다 보면 비탈이 둘 있다오. 거기서는 뒤에서 밀어 줘야 올라가오.')] },
         { steps: [3, 3], lines: [line2('lily-priest', '순례 사제', '균형돌의 점이 무게라오. 표지에 적힌 대로 셈하면 맞을 거요.')] },
         { steps: [4, 5], lines: [line2('lily-priest', '순례 사제', '나는 수레 곁에서 자리다. 젊은 사람들은 이야기 나누시오.')] },
         { steps: [6, 6], lines: [line2('lily-priest', '순례 사제', '숨이… 아가씨 숨이 이상하오! 어서 수레 안으로!')] },
@@ -3118,7 +3119,8 @@ export const QUESTS: QuestDef[] = [
       { label: '순례자를 에워싼 불티 늑대 쫓기', need: 3, event: 'kill', map: 'pilgrim-gorge', monster: 'ember-wolf' },
       { label: '발 묶인 순례자와 이야기하기', need: 1, event: 'talk', npc: 'gorge-pilgrim', map: 'pilgrim-gorge', lines: [
         hero('수레는요?'),
-        narrate('순례자', '탔어요. 뿔 달린 게 길을 막고 있어요. 도망치면 쫓아와요. 뛰는 것부터 쫓아와요.'),
+        narrate('순례자', '탔어요. 몰이꾼 아저씨는 사람을 부르러 성읍으로 갔고요.'),
+        narrate('순례자', '그 뒤로 뿔 달린 게 길을 막고 있어요. 도망치면 쫓아와요. 뛰는 것부터 쫓아와요.'),
         hero('…안 뛰면요?'),
         narrate('순례자', '그걸 누가 해 봐요!'),
         narrate('순례자 할머니', '총각. 안 뛸 거면 밥은 먹고 가. …아, 밥이 없지.'),
@@ -3131,6 +3133,12 @@ export const QUESTS: QuestDef[] = [
     rewardXp: 3600, rewardGold: 500,
     offer: [hero('(수레가 지나갈 수 있어야 해. 먼저 길을 보고 오자.)')],
     reminder: [line2('lily-priest', '순례 사제', '수레는 염려 마시오. 아가씨는 안에서 뭔가 세고 있다오.')],
+    remindersByStep: {
+      'lily-priest': [
+        { steps: [0, 1], lines: [line2('lily-priest', '순례 사제', '바람이 이쪽으로 부는구려. 수레는 내가 돌려 놓으리다.')] },
+        { steps: [2, 6], lines: [line2('lily-priest', '순례 사제', '수레는 염려 마시오. 아가씨는 안에서 뭔가 세고 있다오.')] },
+      ],
+    },
     done: [
       line2('lily-priest', '순례 사제', '돌아왔구려. …불이 꺼지길래, 어느 쪽이 꺼진 건가 했소.'),
       line('linea', '리네아', '시온, 눈썹 탔어.'),
@@ -3194,14 +3202,14 @@ export const QUESTS: QuestDef[] = [
         narrate('순례자', '그라벤 가는 길이 그래서 텅 비었대요. 큰 도시라 성벽 안은 괜찮다지만.'),
         hero('혹시 검은 짐승 떼 이야기는 없었어요? 줄을 맞춰서 가는.'),
         narrate('순례자', '…고원 가장자리에서 봤다는 사람이 있긴 했어요. 다들 술 취한 소리라고 했지만요.'),
-        hero('(시아를 데려간 무리야. …북동쪽.)'),
+        hero('(시아와 같이 간 그 무리야. …북동쪽.)'),
       ] },
       { label: '병실의 리네아에게 돌아가기', need: 1, event: 'talk', npc: 'linea', map: 'in-white-spring-hospice-ward', lines: [
         line('linea', '리네아', '표정 보니까 들었네. 시아 얘기.'),
         hero('…아직 확실한 건 아니야.'),
         line('linea', '리네아', '가.'),
         hero('너 어제 겨우—'),
-        line('linea', '리네아', '여긴 미렐 님이 있잖아. 밥도 맛있어. 옆자리 아저씨는 코 골고.'),
+        line('linea', '리네아', '여긴 미렐 님이 있잖아. 밥도 맛있어. 구석 자리 아저씨는 아침부터 코 골고.'),
         line('linea', '리네아', '나 이거 써 놨잖아. 넷, 다음에는 셋이서. 너 여기 앉아 있으면 계속 둘이야.'),
         hero('…편지 쓸게. 가는 곳마다.'),
         line('linea', '리네아', '한 장씩이야. 짧으면 안 돼. 약속.'),
@@ -3213,6 +3221,11 @@ export const QUESTS: QuestDef[] = [
     reminder: [line2('mirel', '미렐', '리네아 씨 곁에 있어 주세요. 그게 제일 큰 약이에요.')],
     remindersByStep: {
       linea: [{ steps: [0, 0], lines: [line('linea', '리네아', '문이 정말 하얗다. …시온, 나 머리 이상하지 않아?')] }],
+      mirel: [
+        { steps: [1, 1], lines: [line2('mirel', '미렐', '리네아 씨 곁에 있어 주세요. 그게 제일 큰 약이에요.')] },
+        { steps: [5, 5], lines: [line2('mirel', '미렐', '리네아 씨가 깼어요. 어서 가 보세요. 밤새 애썼어요, 리네아 씨도.')] },
+        { steps: [6, 8], lines: [line2('mirel', '미렐', '리네아 씨, 아침을 다 드셨어요. 두 그릇이요.')] },
+      ],
     },
     done: [
       hero('리네아를 부탁드려요.'),
@@ -3242,6 +3255,16 @@ export const QUESTS: QuestDef[] = [
       hero('찾아볼게요. 협곡 윗길이죠.'),
     ],
     reminder: [narrate('순례자', '하나는 탄 수레 곁에 있을 거예요. 나머지는 짐승이 물고 다녔을지도 몰라요.')],
+    remindersByStep: {
+      'gorge-pilgrim': [
+        { steps: [0, 2], lines: [narrate('순례자', '국이 이렇게 맛있는 거였나. 세 그릇째예요. …아, 짐이요. 하나는 탄 수레 곁에 있을 거예요. 나머지는 짐승이 물고 다녔을지도 몰라요.')] },
+        // 짐의 주인을 짐작할 실마리 (할머니와 몰이꾼의 실마리는 story/lostLuggage.ts)
+        { steps: [3, 3], lines: [
+          narrate('순례자', '정말 셋 다 찾았네요! 어디 봐요. 누구 건지는 열어 보면 알겠죠?'),
+          narrate('하얀 샘 성읍', '순례자가 짐 위로 두 손을 모아 쥔다. 손톱 밑에 파란 물이 들어 있다. 씻어도 잘 안 지워지는 모양이다.'),
+        ] },
+      ],
+    },
     done: [
       narrate('순례자', '다들 자기 짐 안고 저러고 있네요. 어제까지는 서로 이름도 몰랐는데.'),
       narrate('순례자', '이거 가져요. 연기 속에서 할머니가 흔들던 방울. 우리는 이제 안 흔들어도 되니까요.'),

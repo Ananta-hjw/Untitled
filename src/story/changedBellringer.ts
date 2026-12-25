@@ -3,6 +3,7 @@ import type { Interactable } from '../world/interactables.ts';
 import type { MapId, Point } from '../world/maps.ts';
 import type { NpcId } from '../world/npcs.ts';
 import { hero, questStep, say, scene, spotsAt, type SpotRow } from './chapterSixParts.ts';
+import { embersDone } from './chapterTenSteps.ts';
 import type { DialogueLine } from './dialogues.ts';
 import type { QuestState } from './quests.ts';
 
@@ -49,5 +50,6 @@ export const JAM_CLEARED_LINES: readonly DialogueLine[] = [
 
 export function bellringerDialogue(npc: NpcId, state: QuestState): DialogueLine[] | undefined {
   if (npc !== 'morgan' || changedBellringerStep(state) !== Infinity) return undefined;
+  if (embersDone(state)) return [say('morgan', '모르간', '망루는 해 지면 오르고 해 뜨면 내려오오. …삯은 없소. 안 받기로 했소.')];
   return [say('morgan', '모르간', '늪 물이 잘 빠지오. 망루에서 보면 물길이 환하지. …고맙다는 말은 한 번만 하겠소.')];
 }
