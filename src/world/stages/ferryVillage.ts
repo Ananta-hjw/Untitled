@@ -14,6 +14,8 @@ import { FerryScenery, FERRY_INN_REPAIRED } from '../ferryVillageArt';
 import { preloadKiteStage } from '../KiteStage';
 import { preloadEastBankCrossing, preloadMistIsland } from '../mistIslandArt';
 import type { MapId } from '../maps';
+import { preloadRiverCrossingArt } from '../riverCrossingArt';
+import { overPassStep } from '../../story/chapterNine';
 import type { NpcDef, NpcId } from '../npcs';
 import type { MapStage, StageDefinition } from './MapStage';
 
@@ -24,6 +26,7 @@ export const FERRY_ART: StageDefinition = {
     // 퀘스트 9의 밤에는 발자국을 따라가다 안개 환영이 나타나므로 미리 읽어 둔다.
     if (thatNightStep(quests) !== undefined) preloadMonsters(scene, [{ key: 'mist-phantom' }]);
     preloadKiteStage(scene);
+    if (overPassStep(quests) !== undefined) preloadRiverCrossingArt(scene);
     if (mistIslandStep(quests) !== undefined || risingBoatStep(quests) !== undefined) preloadMistIsland(scene);
     // 다시 뜨는 배 동안과 그 뒤(동쪽 강변에 내리기 전에 앱을 닫았으면 처음 화면에서 이어 할 때 도강을 다시 본다)
     if (risingBoatStep(quests) !== undefined || quests['rising-boat']?.status === 'done') preloadEastBankCrossing(scene);

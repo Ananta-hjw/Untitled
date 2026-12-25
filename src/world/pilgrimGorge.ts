@@ -11,7 +11,7 @@ import type { VillageProp } from './villageLayout.ts';
  *  - 윗길(북쪽 절반): 승강대 위의 야영 자리(GORGE_FIRE)에서 서쪽으로 트인 너른 터를 지나 하얀 샘 쪽으로 나간다(10장).
  *    동쪽 끝의 끊어진 다리와 북동쪽 바위 고원 비탈은 나중에 다시 올 자리라 살펴보기만 된다.
  *
- * 바닥은 임시로 만든 그림이다(tools/build_pilgrim_gorge_ground.py, 3432×2600). 길 좌표는 그 도구와 맞춘다.
+ * 전용 바닥 원화를 3432×2600에서 확대 없이 조합한다. 길 좌표는 tools/build_pilgrim_gorge_ground.py와 맞춘다.
  * 이 파일은 Phaser를 쓰지 않아 tools/maps.test.mjs가 직접 불러 검사한다.
  */
 export const PILGRIM_GORGE = 'pilgrim-gorge' as const;
@@ -50,12 +50,18 @@ export const GORGE_LADDER: RopeLadder = {
   footY: 1512, marker: '협곡 사다리', openedText: '사다리를 내렸다 · 순례 협곡 지름길 개통',
 };
 
-const cliffs = (y: number): VillageProp[] => [330, 1000, 1670, 2340, 3010, 3300].map(x =>
-  ({ frame: 'cliff-straight', texture: 'east-pass-cliff-straight', x, y, width: 740 }));
+export const GORGE_CLIFF_TEXTURES = ['gorge-cliff-a', 'gorge-cliff-b'] as const;
+export const GORGE_BROKEN_BRIDGE_TEXTURE = 'gorge-broken-bridge';
+export const GORGE_SCORCHED_ROCK_TEXTURE = 'gorge-scorched-rock';
+
+const cliffs = (y: number): VillageProp[] => [330, 1000, 1670, 2340, 3010, 3300].map((x, i) =>
+  ({ frame: 'cliff-straight', texture: GORGE_CLIFF_TEXTURES[i % 2], x, y, width: 740 }));
 
 const PROPS: VillageProp[] = [
   ...cliffs(252),
   ...cliffs(CLIFF.bottom),
+  { id: 'gorge-broken-bridge', frame: 'gorge-broken-bridge', texture: GORGE_BROKEN_BRIDGE_TEXTURE, x: 3318, y: 740, width: 252,
+    footprint: { rx: 35, ry: 18 } },
   { frame: 'sign', x: 330, y: 1960, width: 90, label: '순례자 아랫길', footprint: { rx: 16, ry: 12 } },
   ...([[640, 1720], [1130, 1700], [1880, 1720], [2300, 1790], [700, 2440], [1250, 2380], [1980, 2430], [2700, 2380], [3240, 2300], [3330, 2020]] as const).map(([x, y]) =>
     ({ frame: 'pine' as const, x, y, width: 230, footprint: { rx: 33, ry: 22 } })),

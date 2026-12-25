@@ -58,6 +58,8 @@ export interface StealthWatch {
 export interface StageChoiceResult {
   readonly lines: readonly DialogueLine[];
   readonly records?: InspectSpot;
+  /** 결과 대사의 줄, 또는 대사를 닫을 때 undefined. */
+  readonly cue?: (line?: number) => void;
 }
 
 /** 자리를 살펴볼 때 여는 고르기 창 */

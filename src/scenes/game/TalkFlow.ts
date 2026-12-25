@@ -1,3 +1,4 @@
+import type { StageChoice } from '../../world/stages/MapStage';
 import type { MapId } from '../../world/maps.ts';
 import type { NpcId } from '../../world/npcs.ts';
 import type { SkillId } from '../../entities/skills.ts';
@@ -36,13 +37,6 @@ export interface FlowTalk<P> {
   readonly npc: NpcId;
   readonly person: P | undefined;
   readonly result: TalkResult | undefined;
-}
-
-/** 맵 연출이 여는 고르기 창 (`world/stages/MapStage.ts`의 `StageChoice`와 같은 모양) */
-export interface FlowChoice {
-  readonly title: string;
-  readonly hint: string;
-  readonly options: readonly { readonly label: string; choose(): { readonly lines: readonly DialogueLine[]; readonly records?: InspectSpot } }[];
 }
 
 export interface TalkHost<T extends TalkTarget, P extends TalkPerson> {
@@ -86,9 +80,9 @@ export interface TalkHost<T extends TalkTarget, P extends TalkPerson> {
   /** 모닥불 대화를 다 봤다 (고른 대답과 함께 남긴다) */
   campfireSeen(id: CampfireTalkId, answer?: string): void;
   healAtClinic(): void;
-  inspect(target: T, spot: InspectSpot, lines: readonly DialogueLine[]): void;
+  inspect(target: T, spot: InspectSpot, lines: readonly DialogueLine[], cue?: (line?: number) => void): void;
   /** 이 자리에서 맵 연출이 여는 고르기 창 (world/stages/MapStage.ts의 choice, 없으면 undefined) */
-  stageChoice?(spotId: string): FlowChoice | undefined;
+  stageChoice?(spotId: string): StageChoice | undefined;
   /** 말 걸기 준비(사람을 세우고 주인공을 멈추고 버튼을 숨긴다). 말을 건 사람을 돌려준다. */
   prepareTalk(target: T): P | undefined;
   dialoguePoses(talk: FlowTalk<P>): readonly (string | undefined)[] | undefined;
@@ -187,13 +181,16 @@ export class TalkFlow<T extends TalkTarget, P extends TalkPerson> {
   }
 
   /** 맵 연출의 고르기 창: 고르면 대사를 보이고, 퀘스트에 적을 일이면 살펴보기로 남긴다. */
-  private openStageChoice(target: T, choice: FlowChoice): void {
+  private openStageChoice(target: T, choice: StageChoice): void {
     const host = this.host;
     host.clearHoldInputs();
     host.pick(choice.options.map(option => ({ label: option.label, onPick: () => {
-      const { lines, records } = option.choose();
-      if (records) host.inspect(target, records, lines);
-      else host.showLines(lines, () => host.clearAfterTalk());
+      const { lines, records, cue } = option.choose();
+      if (records) host.inspect(target, records, lines, cue);
+      else host.showLines(lines, () => {
+        cue?.();
+        host.clearAfterTalk();
+      }, cue);
     } })), choice.title, choice.hint);
   }
 

@@ -11306,14 +11306,22 @@ test('9장 메인 1: 단지를 잘못 고르면 다시 고르고, 조안의 배�
     const asked = s.storyChoice.isOpen;
     s.storyChoice.accept(); step(2);
     const river = !!s.miniGame, quiet = !s.hud.calloutBox.visible;
-    let bell = false, bumps = 0;
-    for (let i = 0; i < 9000 && s.miniGame && !s.dialogue.isOpen; i++) {
-      if (s.miniGame.run.reachable) s.miniGame.tapped = true;
-      bell ||= s.miniGame.run.quiet; bumps = s.miniGame.run.bumps; step(1, 20);
+    const art = name => s.children.getByName('river-crossing-' + name);
+    const waterArt = ['water', 'bank-north', 'bank-south', 'landing', 'wake', 'log', 'branch', 'reeds']
+      .every(name => art(name)?.texture.key === 'river-crossing-' + name);
+    let bell = false, bumps = 0, splash = false, landing = false;
+    for (let i = 0; i < 1100 && s.miniGame && !s.dialogue.isOpen; i++) {
+      const game = s.miniGame;
+      const push = !!game.run.reachable && bumps > 0;
+      bell ||= game.run.quiet;
+      bumps = game.run.bumps;
+      splash ||= art('splash-rise').visible && art('splash-rise').texture.key.startsWith('river-crossing-splash-');
+      landing ||= art('landing').visible;
+      game.update(50, { held: false, pressed: push, move: { x: 0, y: 0 } });
     }
     flush();
     await ready('east-bank');
-    return { wrong, ferry, asked, river, quiet, bell, bumps, step: s.quests['over-the-pass'].step,
+    return { wrong, ferry, asked, river, quiet, bell, bumps, waterArt, splash, landing, step: s.quests['over-the-pass'].step,
       priest: s.npcs.some(n => n.def.id === 'lily-priest'), portrait: s.textures.exists('portrait-lily-priest') };
   })()`, 110000);
   assert.equal(result.wrong, 8, '틀린 단지로는 넘어가지 않는다');
@@ -11321,6 +11329,7 @@ test('9장 메인 1: 단지를 잘못 고르면 다시 고르고, 조안의 배�
   assert.equal(result.asked && result.river, true);
   assert.equal(result.quiet, true, '놀이가 시작되면 기다리던 알림을 거둔다');
   assert.equal(result.bell, true, '강 한가운데에서 종소리를 듣는다');
+  assert.deepEqual([result.waterArt, result.splash, result.landing], [true, true, true]);
   assert.ok(result.bumps <= 3, `장대로 밀면 거의 부딪히지 않는다 (${result.bumps})`);
   assert.deepEqual([result.step, result.priest, result.portrait], [13, true, true]);
 });
@@ -11349,20 +11358,83 @@ test('9장 메인 2: 수레는 시온이 곁에 있어야 가고, 짐승을 물�
     }
     const arrived = s.quests['pilgrim-lower-road'].step;
     const pull = () => { talk('story-cart-hoist'); s.storyChoice.choose(0); step(2); };
-    s.stages.use('gorge-stone-0'); pull(); flush();
+    const stone = s.children.getByName('gorge-stone-0');
+    const stoneOnGround = stone.list[0].texture.key === 'hoist-stone-6' && stone.scaleX === 1;
+    s.stages.use('gorge-stone-0');
+    const stoneInBasket = stone.scaleX < 1 && stone.x < 3070;
+    pull(); flush();
     const light = s.quests['pilgrim-lower-road'].step;
     s.stages.use('gorge-stone-2'); s.stages.use('gorge-stone-3'); pull();
     const wagon = s.children.getByName('white-wagon'), from = wagon.y;
+    const deck = s.children.getByName('cart-hoist-deck'), deckFrom = deck.y;
     step(60); s.dialogue.advance(); step(500);
     const rose = from - wagon.y;
+    const deckRise = deckFrom - deck.y;
+    const deckArt = deck.texture.key === 'hoist-deck' && s.children.getByName('cart-hoist').texture.key === 'hoist-frame';
     flush();
     await ready('pilgrim-gorge', () => s.npcs.some(n => n.def.id === 'linea'));
-    return { alone, seen, halted, arrived, light, rose, night: s.quests['pilgrim-lower-road'].step, portrait: s.textures.exists('portrait-lily-priest') };
+    return { alone, seen, halted, arrived, light, rose, deckRise, deckArt, stoneOnGround, stoneInBasket, night: s.quests['pilgrim-lower-road'].step, portrait: s.textures.exists('portrait-lily-priest') };
   })()`, 110000);
   assert.equal(result.alone, 0, '떨어져 있으면 수레가 가지 않는다');
   assert.ok(result.seen >= 2 && result.halted, '짐승이 붙으면 멈춘다');
   assert.equal(result.arrived, 3);
   assert.equal(result.light, 3, '가벼우면 움직이지 않는다');
   assert.ok(result.rose > 300, `수레가 오른다 (${result.rose})`);
+  assert.ok(result.deckArt && result.stoneOnGround && result.stoneInBasket && result.deckRise > 300);
   assert.deepEqual([result.night, result.portrait], [4, true]);
+});
+
+test('9장 원화: 협곡 소품과 원본 크기 바닥, 불티 늑대 전용 자세와 이펙트를 표시한다', { timeout: 120000 }, async () => {
+  await load('pilgrim-gorge&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}
+    await open('pilgrim-gorge', 'pilgrim-lower-road', { x: 2350, y: 920, step: 5 });
+    const art = s.children.list.map(o => o.texture?.key);
+    const gorgeArt = ['gorge-cliff-a', 'gorge-cliff-b', 'gorge-broken-bridge', 'gorge-scorched-rock'].every(key => art.includes(key));
+    const floorTiles = s.children.list.filter(o => o.name === 'map-art-background');
+    const nativeGround = floorTiles.length === 9 && floorTiles.every(o => o.scaleX === 1 && o.scaleY === 1);
+    const wolf = s.enemies.find(e => e.kind === 'ember-wolf');
+    const sprite = wolf.character.sprite;
+    sprite.snapFacing(1, -1);
+    const wolfWalk = [sprite.art, sprite.image.frame.name];
+    sprite.showAttack(300, 250, 110, 180);
+    const wolfAttack = [sprite.image.texture.key, sprite.image.frame.name];
+    wolf.mobFx.slash(wolf.character.x, wolf.character.y, 118, { x: 1, y: -1 }, 0.3, 1, 110);
+    const ember = s.children.list.find(o => o.name === 'ember-wolf-bite-art' && o.visible);
+    return { gorgeArt, nativeGround, wolfWalk, wolfAttack, ember: ember?.frame.name };
+  })()`, 65000);
+  assert.ok(result.gorgeArt && result.nativeGround);
+  assert.equal(result.wolfWalk[0], 'ember-wolf');
+  assert.match(result.wolfWalk[1], /^walk-up-right-[0-3]$/);
+  assert.deepEqual(result.wolfAttack, ['monster-ember-wolf-attack_diagonal', 'attack-up-right-2']);
+  assert.equal(result.ember, 'spread');
+});
+
+
+test('9장 돌봄: 고른 행동에 맞춰 리네아의 자세를 바꾸고 시온을 다시 세운다', { timeout: 120000 }, async () => {
+  await load('pilgrim-gorge&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}
+    await open('pilgrim-gorge', 'pilgrim-lower-road', { x: 2210, y: 925, step: 6 });
+    const care = s.children.getByName('linea-gorge-care');
+    const pose = () => care.visible ? care.texture.key : null;
+    const read = () => [pose(), s.player.visible];
+    const seen = [read()];
+    const choose = index => { talk('story-linea-fit'); s.storyChoice.choose(index); };
+    choose(0); seen.push(read()); flush(); // 잘못 고른 손 덥히기는 자세를 바꾸지 않는다.
+    choose(2); seen.push(read()); flush(); seen.push(read());
+    choose(0); seen.push(read()); flush();
+    choose(1);
+    let settled = false;
+    while (s.dialogue.isOpen) {
+      settled ||= pose() === 'care-settled' && !s.player.visible;
+      s.dialogue.advance();
+    }
+    seen.push(read());
+    return { seen, settled, step: s.quests['pilgrim-lower-road'].step };
+  })()`, 85000);
+  assert.deepEqual(result, { seen: [
+    ['care-unwell', true], ['care-unwell', true], ['care-head', false], ['care-waiting', true],
+    ['care-hands', false], ['care-relieved', true],
+  ], settled: true, step: 7 });
 });

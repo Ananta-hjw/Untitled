@@ -1,7 +1,10 @@
 // 9장 메인 2 「순례자 아랫길」의 순례 협곡: 하얀 수레(서 있는 자리와 구르는 모습), 순례 승강대의 균형돌, 야영 자리의 불, 발작 달래기, 붉어진 하늘.
 // 호위의 진행은 scenes/game/encounters/WagonEscort.ts, 퍼즐 규칙은 story/cartHoist.ts와 careSteps.ts.
-// 승강대와 돌, 그을린 바위는 임시로 코드로 그린다.
 import type Phaser from 'phaser';
+import cliffAUrl from '../../assets/maps/pilgrim-gorge/objects/cliff-a.webp?url';
+import cliffBUrl from '../../assets/maps/pilgrim-gorge/objects/cliff-b.webp?url';
+import bridgeUrl from '../../assets/maps/pilgrim-gorge/objects/broken-bridge.webp?url';
+import scorchedRockUrl from '../../assets/maps/pilgrim-gorge/objects/scorched-rock.webp?url';
 import fireUrl from '../../assets/maps/pond-village/odel-campfire.webp?url';
 import { preloadMonsters } from '../../combat/MonsterSprite';
 import { preloadNpcs } from '../../entities/Npc';
@@ -18,13 +21,22 @@ import type { InspectSpot, QuestState } from '../../story/quests';
 import type { Interactable } from '../interactables';
 import type { Point } from '../maps';
 import type { Obstacle } from '../obstacles';
-import { GORGE_FIRE, HOIST, HOIST_BASKET, HOIST_LEVER, HOIST_STONES, HOIST_TOP, PILGRIM_GORGE, WHITE_SPRING_ROAD } from '../pilgrimGorge';
-import { defaultPropsTexture } from '../village';
+import { GORGE_BROKEN_BRIDGE_TEXTURE, GORGE_CLIFF_TEXTURES, GORGE_FIRE, GORGE_SCORCHED_ROCK_TEXTURE, HOIST, HOIST_BASKET, HOIST_LEVER, HOIST_STONES, HOIST_TOP, PILGRIM_GORGE, WHITE_SPRING_ROAD } from '../pilgrimGorge';
 import type { WagonPainter, WagonView } from '../wagonPainter';
 import { FIRE, placeFire } from './blizzardPass';
 import { loadStageImage } from './frostRidge';
 import type { MapStage, StageChoice, StageDefinition } from './MapStage';
 import { placeSeat, placeWagon, preloadWagon, wagonFootprint } from './whiteCartArt';
+
+const EXTRA_ART = import.meta.glob<string>('../../assets/maps/pilgrim-gorge/{hoist,care}/*.webp', {
+  eager: true, query: '?url', import: 'default',
+});
+const CARE_POSES = ['care-unwell', 'care-head', 'care-hands', 'care-settled'] as const;
+const HOIST_DECK_Y = HOIST.bottom + 14;
+// 시온의 기본 월드 배율과 맞춘 시트. 리네아의 앉은 위치는 여섯 칸에 공통으로 둔다.
+const CARE_SCALE = 0.5;
+const CARE_ORIGIN_X = 307 / 448;
+const CARE_BREATH_SETTLES_LINE = 5;
 
 const PRIEST = 'lily-priest';
 /** 새벽에 윗길로 나서는 수레의 빠르기 (px/초) */
@@ -104,28 +116,25 @@ class HoistView {
   readonly puzzle = new CartHoist();
   /** 발판이 오른 높이 */
   lift = 0;
-  private readonly frame: Phaser.GameObjects.Graphics;
-  private readonly moving: Phaser.GameObjects.Graphics;
-  private readonly lever: Phaser.GameObjects.Graphics;
-  private readonly stones: readonly Phaser.GameObjects.Graphics[];
+  private readonly frame: Phaser.GameObjects.Image;
+  private readonly ropes: Phaser.GameObjects.Graphics;
+  private readonly deck: Phaser.GameObjects.Image;
+  private readonly basket: Phaser.GameObjects.Image;
+  private readonly lever: Phaser.GameObjects.Image;
+  private readonly stones: readonly Phaser.GameObjects.Container[];
 
   constructor(scene: Phaser.Scene) {
-    const { x, bottom, top } = HOIST, head = top - 110;
-    const g = this.frame = scene.add.graphics().setDepth(bottom - 40).setName('cart-hoist');
-    for (const side of [-1, 1]) {
-      g.fillStyle(0x3d2c1e, 1).fillRect(x + side * 128 - 13, head, 26, bottom - head).fillStyle(0x7a5a3b, 1).fillRect(x + side * 128 - 13, head, 17, bottom - head);
-      for (let y = head + 60; y < bottom - 60; y += 90) g.lineStyle(7, 0x5a4029, 1).lineBetween(x + side * 128 - 26, y, x + side * 128 + 26, y + 26);
-    }
-    g.fillStyle(0x4b3623, 1).fillRect(x - 160, head - 14, 380, 28).fillStyle(0x8a6742, 1).fillRect(x - 160, head - 14, 380, 17);
-    for (const px of [x - 70, x + 70, HOIST_BASKET.x]) g.fillStyle(0x2c2c30, 1).fillCircle(px, head + 22, 19).fillStyle(0x8c8f96, 1).fillCircle(px, head + 22, 11);
-    this.moving = scene.add.graphics().setDepth(bottom - 38);
-    this.lever = scene.add.graphics().setPosition(HOIST_LEVER.x, HOIST_LEVER.y - 30).setDepth(HOIST_LEVER.y - 30);
-    this.lever.fillStyle(0x1c1a16, 0.3).fillEllipse(0, 2, 62, 16).fillStyle(0x5a4029, 1).fillRoundedRect(-18, -34, 36, 34, 6);
-    this.lever.lineStyle(9, 0x8a6742, 1).lineBetween(0, -28, 26, -84).fillStyle(0xc9b27a, 1).fillCircle(26, -84, 10);
-    // 곁에 선 무게 표지
-    this.lever.fillStyle(0x6d4f33, 1).fillRect(-66, -92, 9, 92).fillStyle(0xcab488, 1).fillRoundedRect(-104, -128, 84, 50, 6);
-    for (let i = 0; i < 3; i++) this.lever.fillStyle(0x4a3a28, 1).fillRect(-96, -118 + i * 13, 40 - i * 9, 4).fillCircle(-34, -116 + i * 13, 3.5);
-    this.stones = STONES.map((dots, i) => drawStone(scene, dots, i));
+    const { x, bottom } = HOIST;
+    this.frame = scene.add.image(x, bottom, 'hoist-frame').setOrigin(0.5, 1)
+      .setDisplaySize(312, 474).setDepth(bottom - 41).setName('cart-hoist');
+    this.ropes = scene.add.graphics().setDepth(bottom - 40);
+    this.deck = scene.add.image(x, HOIST_DECK_Y, 'hoist-deck').setOrigin(0.5, 0.53)
+      .setDisplaySize(244, 78).setName('cart-hoist-deck');
+    this.basket = scene.add.image(HOIST_BASKET.x, HOIST_BASKET.y, 'hoist-basket').setOrigin(0.5, 1)
+      .setDisplaySize(108, 103).setDepth(HOIST_BASKET.y);
+    this.lever = scene.add.image(HOIST_LEVER.x - 20, HOIST_LEVER.y - 20, 'hoist-lever').setOrigin(0.5, 1)
+      .setDisplaySize(151, 135).setDepth(HOIST_LEVER.y - 20);
+    this.stones = STONES.map((dots, i) => placeWeight(scene, dots, i));
     this.draw();
   }
 
@@ -133,47 +142,48 @@ class HoistView {
 
   toggle(i: number): void {
     this.placeStone(i, this.puzzle.toggle(i));
-    this.draw();
   }
 
   private placeStone(i: number, loaded: boolean): void {
-    const at = loaded ? { x: HOIST_BASKET.x - 34 + i * 23, y: HOIST_BASKET.y - 26 - (i % 2) * 10 } : HOIST_STONES[i]!;
-    this.stones[i]!.setPosition(at.x, at.y).setScale(loaded ? 0.62 : 1).setDepth(loaded ? HOIST_BASKET.y + 1 : at.y);
+    const at = loaded ? { x: HOIST_BASKET.x - 31 + i * 20, y: HOIST_BASKET.y - 19 - (i % 2) * 9 } : HOIST_STONES[i]!;
+    this.stones[i]!.setPosition(at.x, at.y).setScale(loaded ? 0.48 : 1).setDepth(loaded ? HOIST_BASKET.y + 1 : at.y);
   }
 
   draw(): void {
-    const { x, bottom, top } = HOIST, head = top - 110, y = bottom + 26 - this.lift, basket = HOIST_BASKET.y;
-    const g = this.moving.clear();
-    g.lineStyle(5, 0x3a2f22, 1);
-    for (const rope of [x - 100, x + 100]) g.lineBetween(x + Math.sign(rope - x) * 70, head + 30, rope, y - 14);
-    g.lineBetween(HOIST_BASKET.x, head + 30, HOIST_BASKET.x, basket - 78);
-    g.fillStyle(0x4b3623, 1).fillRoundedRect(x - 122, y - 12, 244, 34, 6).fillStyle(0xa27c50, 1).fillRoundedRect(x - 122, y - 18, 244, 26, 6);
-    for (let i = -3; i <= 3; i++) g.lineStyle(2, 0x6d4f33, 0.8).lineBetween(x + i * 34, y - 17, x + i * 34, y + 7);
-    g.lineStyle(4, 0x3a2f22, 1).lineBetween(HOIST_BASKET.x, basket - 78, HOIST_BASKET.x - 48, basket - 34).lineBetween(HOIST_BASKET.x, basket - 78, HOIST_BASKET.x + 48, basket - 34);
-    g.fillStyle(0x6d4f33, 1).fillRoundedRect(HOIST_BASKET.x - 54, basket - 36, 108, 38, 10).fillStyle(0x9a7a4e, 1).fillRoundedRect(HOIST_BASKET.x - 54, basket - 36, 108, 26, 10);
+    const { x, top } = HOIST, pulleyY = top - 13, y = HOIST_DECK_Y - this.lift;
+    this.deck.setY(y).setDepth(y - 2);
+    const g = this.ropes.clear();
+    for (const [width, color] of [[6, 0x32251a], [3, 0xaa8456]] as const) {
+      g.lineStyle(width, color, 0.98);
+      for (const side of [-1, 1]) g.lineBetween(x + side * 60, pulleyY, x + side * 101, y - 12);
+      g.lineBetween(x + 60, pulleyY, HOIST_BASKET.x, HOIST_BASKET.y - 95);
+    }
   }
 
-  destroy(): void { for (const part of [this.frame, this.moving, this.lever, ...this.stones]) part.destroy(); }
+  destroy(): void {
+    for (const part of [this.frame, this.ropes, this.deck, this.basket, this.lever, ...this.stones]) part.destroy();
+  }
 }
 
-function drawStone(scene: Phaser.Scene, dots: number, i: number): Phaser.GameObjects.Graphics {
-  const at = HOIST_STONES[i]!, size = 30 + dots * 3;
-  const g = scene.add.graphics().setPosition(at.x, at.y).setDepth(at.y).setName(stoneSpotId(i));
-  g.fillStyle(0x1c1a16, 0.3).fillEllipse(0, 1, size * 1.9, 16);
-  g.fillStyle(0x5e6168, 1).fillRoundedRect(-size * 0.85, -size * 1.25, size * 1.7, size * 1.25, 12);
-  g.fillStyle(0x8d929b, 1).fillRoundedRect(-size * 0.85, -size * 1.25, size * 1.7, size * 1.05, 12);
-  for (let d = 0; d < dots; d++) g.fillStyle(0xfff3cf, 1).fillCircle((d % 3 - 1) * 13, -size * 0.92 + Math.floor(d / 3) * 14, 4);
-  return g;
+function placeWeight(scene: Phaser.Scene, dots: number, i: number): Phaser.GameObjects.Container {
+  const { x, y } = HOIST_STONES[i]!, width = 48 + dots * 5, height = width * 0.81;
+  const art = scene.add.image(0, 0, `hoist-stone-${dots}`).setOrigin(0.5, 1).setDisplaySize(width, height);
+  // 원화 위에 규칙이 정한 수만큼 새겨 배율과 상관없이 점을 정확히 읽게 한다.
+  const marks = scene.add.graphics();
+  for (let d = 0; d < dots; d++) {
+    const row = Math.floor(d / 3), count = Math.min(3, dots - row * 3);
+    const px = (d % 3 - (count - 1) / 2) * width * 0.16, py = -height * (0.57 - row * 0.19);
+    marks.fillStyle(0x322a23, 0.94).fillCircle(px, py, 4.6);
+    marks.fillStyle(0xf9de9c, 1).fillCircle(px, py - 0.6, 3.3);
+  }
+  return scene.add.container(x, y, [art, marks]).setDepth(y).setName(stoneSpotId(i));
 }
 
 /** 새까맣게 그을린 바위 */
-function drawScorchedRock(ctx: StageContext): Phaser.GameObjects.GameObject[] {
-  const { scene } = ctx, { x, y } = SCORCHED_ROCK;
-  const soot = scene.add.graphics().setDepth(-60);
-  soot.fillStyle(0x14100e, 0.34).fillEllipse(x + 10, y - 46, 300, 96).fillStyle(0x14100e, 0.4).fillEllipse(x - 20, y - 52, 190, 60);
-  const rock = scene.add.image(x, y - 42, defaultPropsTexture(ctx.mapId), 'boulders').setOrigin(0.5, 1).setDepth(y - 42).setTint(0x4d4240);
-  rock.setScale(190 / rock.width);
-  return [soot, rock];
+function placeScorchedRock(scene: Phaser.Scene): Phaser.GameObjects.Image {
+  const { x, y } = SCORCHED_ROCK;
+  const rock = scene.add.image(x, y - 42, GORGE_SCORCHED_ROCK_TEXTURE).setOrigin(0.5, 1).setDepth(y - 42);
+  return rock.setScale(190 / rock.width).setName('gorge-scorched-rock');
 }
 
 /** 비탈의 결: 수레가 오르는 두 구간에 통나무를 가로로 깐다 */
@@ -196,13 +206,20 @@ export const PILGRIM_GORGE_STAGE: StageDefinition<MapStage & WagonPainter> = {
   id: 'pilgrim-gorge',
   preload(scene, quests) {
     preloadWagon(scene);
+    for (const [path, url] of Object.entries(EXTRA_ART)) {
+      loadStageImage(scene, path.slice(path.lastIndexOf('/') + 1, -5), url);
+    }
+    loadStageImage(scene, GORGE_CLIFF_TEXTURES[0], cliffAUrl);
+    loadStageImage(scene, GORGE_CLIFF_TEXTURES[1], cliffBUrl);
+    loadStageImage(scene, GORGE_BROKEN_BRIDGE_TEXTURE, bridgeUrl);
+    loadStageImage(scene, GORGE_SCORCHED_ROCK_TEXTURE, scorchedRockUrl);
     loadStageImage(scene, FIRE, fireUrl);
     preloadNpcs(scene, whiteCartPeople(quests, PILGRIM_GORGE));
     preloadMonsters(scene, [{ key: 'ember-wolf' }]);
   },
   create(ctx) {
     const { scene } = ctx, first = ctx.quests;
-    const parts: Phaser.GameObjects.GameObject[] = [...drawScorchedRock(ctx), drawSlopes(scene)];
+    const parts: Phaser.GameObjects.GameObject[] = [placeScorchedRock(scene), drawSlopes(scene)];
     const spot = wagonSpot(first), team = spot && new WagonTeam(ctx, spot, wagonHeading(first));
     const hoist = new HoistView(scene);
     const roadSpot: Interactable = { ...WHITE_SPRING_ROAD, inspect: { label: '하얀 샘 쪽 길', get text() { return whiteSpringRoadText(ctx.quests); } } };
@@ -215,9 +232,35 @@ export const PILGRIM_GORGE_STAGE: StageDefinition<MapStage & WagonPainter> = {
     const glow = scene.add.graphics().setDepth(262).setVisible(false);
     parts.push(push, glow);
     const fit = new FitCare();
+    const care = scene.add.image(0, 0, CARE_POSES[0]).setOrigin(CARE_ORIGIN_X, 1).setScale(CARE_SCALE)
+      .setName('linea-gorge-care').setVisible(false);
+    parts.push(care);
+    let step = lowerRoadStep(first);
+    let caring = false;
+    const hideCareHero = (hidden: boolean) => {
+      if (caring === hidden) return;
+      caring = hidden;
+      ctx.setHeroVisible(!hidden);
+    };
+    const positionCare = () => {
+      const at = team?.at ?? WAGON_ON_UPPER_ROAD;
+      care.setPosition(at.x + 18, at.y + 46).setDepth(at.y + 48);
+    };
+    const careIdle = () => {
+      const pose = step === 7 || fit.done ? 'care-relieved' : fit.round > 0 ? 'care-waiting' : CARE_POSES[0];
+      care.setTexture(pose).setVisible(step === 6 || step === 7);
+    };
+    const careCue = (round: number) => (line?: number) => {
+      hideCareHero(line !== undefined);
+      if (line === undefined) { careIdle(); return; }
+      const pose = round === 0 ? CARE_POSES[1]
+        : round === 1 || line < CARE_BREATH_SETTLES_LINE ? CARE_POSES[2] : CARE_POSES[3];
+      care.setTexture(pose).setVisible(true);
+    };
+    positionCare();
+    careIdle();
     /** 수레가 오르는 장면 (승강대를 맞춘 뒤의 대사 동안) */
     let lifting = false;
-    let step = lowerRoadStep(first);
     const stoneSpots = HOIST_STONES.map((at, i): Interactable => ({ id: stoneSpotId(i), x: at.x, y: at.y + 34, radius: 62, markerHeight: 100 }));
 
     const drawPush = (view: WagonView | undefined, now: number) => {
@@ -243,6 +286,8 @@ export const PILGRIM_GORGE_STAGE: StageDefinition<MapStage & WagonPainter> = {
         // 새벽 싸움이 끝나면 수레가 스스로 윗길로 나선다. 다른 단계는 화면이 어두워진 사이에 옮긴다.
         if (team && at && next !== step && next === 6) team.rollTo(at);
         step = next;
+        positionCare();
+        if (!caring) careIdle();
         ctx.setObstacles(stageObstacles(quests));
         glow.setVisible(gorgeBurning(quests));
         const priest = ctx.npcById(PRIEST);
@@ -256,6 +301,7 @@ export const PILGRIM_GORGE_STAGE: StageDefinition<MapStage & WagonPainter> = {
       },
       update(now, dt) {
         team?.update(dt);
+        if (care.visible) positionCare();
         if (gorgeBurning(ctx.quests)) drawGlow(now);
         if (hoistActive(ctx.quests) && !ctx.isLeaving(ctx.npcById(PRIEST)!) && hoist.puzzle.hintDue(dt * 1000)) {
           ctx.speak([say(PRIEST, '순례 사제', '빈 수레가 여덟, 탄 사람이 셋, 자루가 하나씩이라오. 우리는 아가씨 하나에 자루 둘이지. …셈은 젊은이에게 맡기리다.')]);
@@ -271,7 +317,7 @@ export const PILGRIM_GORGE_STAGE: StageDefinition<MapStage & WagonPainter> = {
         }
         hoist.lift = Math.min(HOIST.bottom - HOIST.top, hoist.lift + (LIFT_SPEED * ms) / 1000);
         hoist.draw();
-        const floor = HOIST.bottom + 14 - hoist.lift;
+        const floor = HOIST_DECK_Y - hoist.lift;
         team.stand({ x: HOIST.x, y: floor });
         // 시온과 사제도 수레 양옆에 서서 함께 오른다.
         ctx.placeHero({ x: HOIST.x + 92, y: floor + 6 });
@@ -284,13 +330,14 @@ export const PILGRIM_GORGE_STAGE: StageDefinition<MapStage & WagonPainter> = {
         if (spotId === HOIST_SPOT_ID && hoistActive(ctx.quests)) return leverChoice(hoist, () => { lifting = true; });
         if (spotId !== FIT_SPOT_ID || step !== 6 || fit.done) return undefined;
         if (team?.rolling) team.stand(WAGON_ON_UPPER_ROAD);
+        positionCare();
         return {
           title: fit.round === 0 ? '리네아가 숨을 몰아쉰다. 무엇부터?' : '그다음은?',
           hint: '에일라의 말을 떠올리자. 차례가 있었다.',
           options: FIT_OPTIONS.map(option => ({ label: option.label, choose: () => {
             const round = fit.round;
             if (!fit.choose(option.id)) return { lines: [hero(fit.whyNot(option.id))] };
-            return { lines: FIT_LINES[round]!, records: fit.done ? 'linea-fit' as const : undefined };
+            return { lines: FIT_LINES[round]!, records: fit.done ? 'linea-fit' as const : undefined, cue: careCue(round) };
           } })),
         };
       },
@@ -313,6 +360,7 @@ export const PILGRIM_GORGE_STAGE: StageDefinition<MapStage & WagonPainter> = {
       hint: quests => hoistActive(quests) ? '순례 협곡 · 균형돌로 수레와 무게를 맞춰 승강대를 움직이세요'
         : gorgeBurning(quests) ? '순례 협곡 · 북쪽 하늘이 붉다' : hoistOpen(quests) ? '순례 협곡 윗길 · 하얀 샘 성읍까지 하루 길' : undefined,
       destroy() {
+        hideCareHero(false);
         for (const part of parts) part.destroy();
         team?.destroy();
         hoist.destroy();

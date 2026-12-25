@@ -1,4 +1,4 @@
-// 9장 「강과 고개를 넘어」의 강 건너기 화면 (규칙은 story/riverCrossing.ts). 강과 떠내려오는 것은 코드로 그린다.
+// 9장 「강과 고개를 넘어」의 강 건너기 화면 (규칙은 story/riverCrossing.ts).
 import type Phaser from 'phaser';
 import lineaSeatFrames from '../assets/characters/linea/cart-seat-frames.json';
 import { DEPTH_UI } from '../config';
@@ -7,6 +7,7 @@ import { CROSSING, CrossingRun, type CrossingEvent, type Drift, type DriftKind }
 import { menuButton, placeMenuButton } from '../ui/menuSkin';
 import { ISLAND_SHEETS } from './mistIslandArt';
 import type { MiniGame, MiniGameInput } from './MiniGame';
+import { riverArt } from './riverCrossingArt';
 
 export interface RiverCrossingHost {
   readonly scene: Phaser.Scene;
@@ -34,19 +35,22 @@ const LANE = { y: 395, half: 185 } as const;
 const BOAT = { x: 0.27, width: 330, art: { w: 768, h: 512 }, foot: 0.757 } as const;
 /** 배 그림 안에서 리네아가 앉는 자리(그림 비율)와, 앞 뱃전이 시작되는 높이 */
 const SEAT = { x: 0.455, y: 0.66, height: 118, rail: 0.585 } as const;
-const WAVES = 34;
+const SPLASH_MS = 370;
 const BELL_WORD_MS = 2600;
 
-const DRIFT_LOOK: Record<DriftKind, { readonly width: number; readonly color: number; readonly dark: number }> = {
-  log: { width: 128, color: 0x7b5a3a, dark: 0x4a3423 },
-  branch: { width: 112, color: 0x86694a, dark: 0x54402c },
-  reeds: { width: 104, color: 0x9a9c56, dark: 0x5f6636 },
-};
+const DRIFT_WIDTH: Record<DriftKind, number> = { log: 128, branch: 112, reeds: 104 };
 
 export class RiverCrossingStage implements MiniGame {
   readonly walks = true;
   private readonly run = new CrossingRun();
-  private readonly water: Phaser.GameObjects.Graphics;
+  private readonly water: Phaser.GameObjects.TileSprite;
+  private readonly banks: readonly [Phaser.GameObjects.TileSprite, Phaser.GameObjects.TileSprite];
+  private readonly nearBank: Phaser.GameObjects.Image;
+  private readonly drifts: readonly Phaser.GameObjects.Image[];
+  private readonly driftHighlight: Phaser.GameObjects.Graphics;
+  private readonly wake: Phaser.GameObjects.Image;
+  private readonly splash: Phaser.GameObjects.Image;
+  private hit?: { at: number; drift: Drift };
   private readonly front: Phaser.GameObjects.Graphics;
   private readonly boat: Phaser.GameObjects.Image;
   private readonly rail: Phaser.GameObjects.Image;
@@ -67,7 +71,20 @@ export class RiverCrossingStage implements MiniGame {
   constructor(private readonly host: RiverCrossingHost) {
     const { scene } = host;
     this.width = scene.scale.gameSize.width;
-    this.water = scene.add.graphics().setScrollFactor(0).setDepth(WATER_DEPTH);
+    const tile = (name: string, y: number, height: number) => scene.add.tileSprite(0, y, this.width, height, riverArt(name))
+      .setOrigin(0, 0).setScrollFactor(0).setDepth(WATER_DEPTH).setName(riverArt(name));
+    const art = (name: string, depth: number) => scene.add.image(0, 0, riverArt(name)).setScrollFactor(0)
+      .setDepth(depth).setName(riverArt(name)).setVisible(false);
+    this.water = tile('water', 0, HEIGHT);
+    this.banks = [tile('bank-north', 0, BANK + 43), tile('bank-south', HEIGHT - BANK - 22, BANK + 22)];
+    this.nearBank = art('landing', WATER_DEPTH + 0.1).setOrigin(0, 0);
+    this.drifts = this.run.drifts.map(drift => {
+      const image = art(drift.kind, WATER_DEPTH + 0.2);
+      return image.setScale(DRIFT_WIDTH[drift.kind] / image.width);
+    });
+    this.driftHighlight = scene.add.graphics().setScrollFactor(0).setDepth(WATER_DEPTH + 0.25);
+    this.wake = art('wake', WATER_DEPTH + 0.5).setDisplaySize(210, 53);
+    this.splash = art('splash-rise', WATER_DEPTH + 4.1).setOrigin(0.5, 0.87);
     const sheet = scene.textures.get(ISLAND_SHEETS.eastBankRow.key);
     for (const f of ISLAND_SHEETS.eastBankRow.frames) if (!sheet.has(f.name)) sheet.add(f.name, 0, f.x, f.y, f.w, f.h);
     const first = ISLAND_SHEETS.eastBankRow.frames[0]!, scale = BOAT.width / BOAT.art.w;
@@ -101,6 +118,7 @@ export class RiverCrossingStage implements MiniGame {
   layout(width: number): void {
     this.width = width;
     this.ui.setX(width / 2);
+    for (const part of [this.water, ...this.banks]) part.setSize(width, part.height);
     this.draw();
   }
 
@@ -131,7 +149,8 @@ export class RiverCrossingStage implements MiniGame {
   destroy(): void {
     this.host.scene.input.off('pointerdown', this.press, this);
     this.clearWords();
-    for (const part of [this.water, this.boat, this.linea, this.rail, this.front, this.ui]) part.destroy();
+    for (const part of [this.water, ...this.banks, this.nearBank, ...this.drifts, this.driftHighlight,
+      this.wake, this.splash, this.boat, this.linea, this.rail, this.front, this.ui]) part.destroy();
   }
 
   /** 왼쪽 절반은 조이스틱, 오른쪽 절반은 장대 */
@@ -143,6 +162,7 @@ export class RiverCrossingStage implements MiniGame {
     const { host } = this;
     switch (event.kind) {
       case 'bump':
+        this.hit = { at: this.elapsed, drift: event.drift };
         host.splash();
         this.say(['으앗, 쿵!', '치마 젖었어!', '나 안 놀랐어!'][(this.run.bumps - 1) % 3]!, -10, -128);
         return;
@@ -193,67 +213,41 @@ export class RiverCrossingStage implements MiniGame {
     }
   }
 
-  /** 강물, 물결, 양쪽 기슭, 떠내려오는 것 */
+  /** 물과 강둑은 다른 속도로 흐르고, 장애물의 좌표는 판정에 쓰는 값을 그대로 읽는다. */
   private drawRiver(): void {
-    const { run, width } = this, g = this.water.clear();
-    g.fillStyle(0x4e8590, 1).fillRect(0, 0, width, HEIGHT);
-    g.fillStyle(0x5c97a0, 1).fillRect(0, LANE.y - 90, width, 200);
-    g.fillStyle(0x6aa6ad, 0.55).fillRect(0, LANE.y - 20, width, 90);
-    for (let i = 0; i < WAVES; i++) {
-      const speed = 0.7 + (i % 4) * 0.14, wx = width + 80 - ((run.at * speed + i * 173 + Math.max(0, this.elapsed) * 0.012) % (width + 160));
-      const wy = BANK + 36 + (i * 97) % (HEIGHT - BANK * 2 - 60), length = 34 + (i * 29) % 58;
-      g.fillStyle(0xd6eef0, run.quiet ? 0.14 : 0.26).fillEllipse(wx, wy, length, 3.5);
-    }
-    for (const top of [true, false]) this.drawBank(g, top);
-    for (const drift of run.drifts) {
-      if (drift.gone) continue;
+    const { run } = this;
+    this.water.tilePositionX = run.at * 0.67 + this.elapsed * 0.012;
+    this.banks[0].tilePositionX = run.at * 0.45;
+    this.banks[1].tilePositionX = run.at * 1.15;
+    const near = this.boatX + 210 + (1 - run.progress) * CROSSING.length;
+    this.nearBank.setPosition(near, 0).setVisible((this.arrivedAt !== undefined || run.progress > 0.93) && near < this.width);
+    const highlight = this.driftHighlight.clear();
+    const reachable = run.reachable;
+    run.drifts.forEach((drift, index) => {
       const { ahead, y } = run.place(drift);
-      if (ahead > CROSSING.view) continue;
-      this.drawDrift(g, drift, this.boatX + ahead, this.laneY(y));
-    }
-    if (this.arrivedAt !== undefined || run.progress > 0.93) {
-      // 건너편 기슭이 다가온다.
-      const near = this.boatX + 210 + (1 - run.progress) * CROSSING.length;
-      g.fillStyle(0xb9a678, 1).fillRect(near, 0, width - near + 10, HEIGHT);
-      g.fillStyle(0x7f9a5c, 1).fillRect(near + 70, 0, width - near, HEIGHT);
-    }
-  }
-
-  private drawBank(g: Phaser.GameObjects.Graphics, top: boolean): void {
-    const { width, run } = this, edge = top ? BANK : HEIGHT - BANK + 26;
-    g.fillStyle(0x6f8a50, 1).fillRect(0, top ? 0 : edge, width, top ? BANK : HEIGHT - edge);
-    g.fillStyle(0x3f6a70, 0.6).fillRect(0, top ? edge : edge - 8, width, 8);
-    for (let i = 0; i < 16; i++) {
-      const x = width + 60 - ((run.at * (top ? 0.45 : 1.15) + i * 109) % (width + 120)), size = 13 + (i * 7) % 12;
-      g.fillStyle(i % 3 ? 0x86a062 : 0xa3a363, 1).fillEllipse(x, edge + (top ? -4 : 6), size * 3, size);
-    }
-  }
-
-  private drawDrift(g: Phaser.GameObjects.Graphics, drift: Drift, x: number, y: number): void {
-    const look = DRIFT_LOOK[drift.kind], half = look.width / 2, bob = Math.sin(this.elapsed / 340 + drift.at) * 3;
-    const near = drift === this.run.reachable;
-    if (near) g.lineStyle(3, 0xffe9a8, 0.9).strokeEllipse(x, y + bob, look.width + 34, 58);
-    g.fillStyle(0x2c545c, 0.4).fillEllipse(x, y + 12, look.width + 16, 22);
-    if (drift.kind === 'reeds') {
-      for (let i = 0; i < 9; i++) g.lineStyle(5, i % 2 ? look.color : look.dark, 1).lineBetween(x - half + i * 11, y + bob + 8 - (i % 3) * 5, x - half + 28 + i * 9, y + bob - 12 + (i % 4) * 6);
-      return;
-    }
-    g.fillStyle(look.dark, 1).fillRoundedRect(x - half, y - 11 + bob, look.width, 27, 12);
-    g.fillStyle(look.color, 1).fillRoundedRect(x - half, y - 14 + bob, look.width, 21, 10);
-    g.fillStyle(0xd8b98a, 1).fillEllipse(x - half + 8, y - 3 + bob, 14, 21);
-    g.lineStyle(2, look.dark, 0.7).lineBetween(x - half + 26, y - 6 + bob, x + half - 18, y - 4 + bob);
-    if (drift.kind === 'branch') {
-      g.lineStyle(7, look.color, 1).lineBetween(x - 6, y - 8 + bob, x + 20, y - 40 + bob).lineBetween(x + 24, y - 2 + bob, x + 52, y + 26 + bob);
-      g.fillStyle(0x7f9a5c, 1).fillEllipse(x + 24, y - 42 + bob, 24, 14);
-    }
+      const visible = !drift.gone && ahead <= CROSSING.view;
+      const art = this.drifts[index]!.setVisible(visible);
+      if (!visible) return;
+      const x = this.boatX + ahead, py = this.laneY(y) + Math.sin(this.elapsed / 340 + drift.at) * 3;
+      art.setPosition(x, py);
+      if (drift === reachable) highlight.lineStyle(2.5, 0xffe9a8, 0.9).strokeEllipse(x, py, DRIFT_WIDTH[drift.kind] + 34, 58);
+    });
   }
 
   /** 물보라, 장대, 종소리 고리 */
   private drawFront(x: number, y: number): void {
     const { run, elapsed } = this, g = this.front.clear();
     const bow = x + BOAT.width * 0.43;
-    if (!run.quiet && !run.arrived) g.fillStyle(0xe6f6f6, 0.55).fillEllipse(bow + 8, y + 6, 44, 9).fillEllipse(bow - 60, y + 18, 90, 7);
-    if (run.shaking) for (let i = 0; i < 7; i++) g.fillStyle(0xffffff, 0.75).fillCircle(bow + Math.cos(i * 1.1) * 44, y - 14 - Math.abs(Math.sin(elapsed / 90 + i)) * 42, 5);
+    this.wake.setPosition(bow - 137, y + 10).setVisible(!run.quiet && !run.arrived)
+      .setAlpha(0.65 + Math.sin(elapsed / 160) * 0.07);
+    const hit = this.hit, since = hit ? elapsed - hit.at : SPLASH_MS;
+    this.splash.setVisible(since < SPLASH_MS);
+    if (hit && since < SPLASH_MS) {
+      const point = run.place(hit.drift), progress = since / SPLASH_MS;
+      this.splash.setTexture(riverArt(progress < 0.4 ? 'splash-rise' : 'splash-fall'))
+        .setPosition(bow - 30, this.laneY(point.y) + 14).setDisplaySize(98 + 30 * progress, 62 + 18 * progress)
+        .setAlpha(1 - progress * progress);
+    }
     if (elapsed < this.poleUntil) {
       const spot = this.poleTo && run.place(this.poleTo), hand = { x: x + BOAT.width * 0.24, y: y - 74 };
       const tip = spot ? { x: x + spot.ahead - 30, y: this.laneY(spot.y) } : { x: hand.x + 190, y: y + 10 };
