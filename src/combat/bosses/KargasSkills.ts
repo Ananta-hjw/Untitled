@@ -149,8 +149,12 @@ export class KargasSkills extends SkillCaster<KargasCast> {
     return true;
   }
 
-  /** 돌진이 차지 패링에 막혔다: 멈춰 서서 휘청인다 */
+  /** 돌진이 차지 패링에 막혔다: 멈춰 서서 휘청인다. 1회성 뿔 맞대기 도중이면 기술을 끊지 않고 한 번 받아 낸 것으로 센다 */
   unbound(time: number): boolean {
+    if (this.cast?.skill === 'clash') {
+      if (this.cast.step === 'strike') this.parried(time, true);
+      return true;
+    }
     if (this.cast?.skill !== 'charge' || this.cast.step !== 'run') return false;
     this.painter.sparks(this.headAt(), time);
     if (this.fire.douse(K.charge.douse)) this.fall(time, 'cold', K.horn.coldMs);

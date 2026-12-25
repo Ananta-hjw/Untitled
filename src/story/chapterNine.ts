@@ -320,11 +320,12 @@ export function chapterNineDialogue(npc: NpcId, state: QuestState): DialogueLine
         : '담요 하나 더 넣었어. 무거워도 가져가. 산은 밤이 추워.')];
     case 'eila':
       return eve ? [say('eila', '에일라', '페른이 왔더구나. 내일 아침에 떠나는 걸로 하자. 오늘은 리네아를 일찍 재워.')]
+        : step === 1 ? [say('eila', '에일라', '세레나랑 인사 다 끝나면 내 쪽으로 와. 떠나기 전에 일러 둘 게 있어.')]
         : [say('eila', '에일라', away ? '차례는 안 잊었지? 고개, 손끝, 숨. …물약 병은 채워 갈래?' : '고개, 손끝, 숨. 잊지 마. 그리고 검사는 절대 안 돼.')];
     case 'ruan':
       return eve ? undefined : [say('ruan', '루안', away ? '벌써 돌아왔나? …아, 들른 거군. 수레 곁을 오래 비우지 마라.' : '수레에서 떨어지지 마라. 도망치는 놈을 쫓아가고 싶을 때가 제일 위험하다.')];
     case 'teon':
-      return eve ? undefined : [say('teon', '테온', away ? '등불? 밤마다 켜. 셋 다. 너희가 어디서 봐도 보이게.' : '남문은 열어 둘게. 돌아올 때까지.')];
+      return eve ? undefined : [say('teon', '테온', away ? '횃불? 밤마다 켜. 셋 다. 너희가 어디서 봐도 보이게.' : '남문은 열어 둘게. 돌아올 때까지.')];
     case 'herman':
       return eve ? undefined : [say('herman', '헤르만', away ? '그분께 두 사람이 길을 떠났다고 말씀드려야겠네. 베르넬 편에라도.' : '잘 다녀오게. 리네아가 힘들다고 하면 무리하지 말고 쉬어 가고.')];
     case 'doran':

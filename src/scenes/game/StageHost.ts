@@ -4,6 +4,7 @@ import type Phaser from 'phaser';
 import type { InspectSpot, QuestState } from '../../story/quests';
 import type { Interactable } from '../../world/interactables';
 import type { MapExit, MapId, Point } from '../../world/maps';
+import type { Obstacle } from '../../world/obstacles';
 import type { MapStage, StageChoice, StageDefinition, StageRegistry, StageTalk, StealthWatch, TurnBack } from '../../world/stages/MapStage';
 import type { StageContext } from './GameContext';
 
@@ -12,6 +13,8 @@ export class StageHost {
   private stages: MapStage[] = [];
   /** 정의 → 그 정의로 만든 연출 (get으로 돌려준다) */
   private readonly byDefinition = new Map<StageDefinition, MapStage>();
+  /** 다중 스테이지 맵에서 한 연출의 setObstacles가 다른 연출의 장애물을 덮어쓰지 않도록 연출별로 분리 보관한다 */
+  private readonly obstaclesByDef = new Map<StageDefinition, Obstacle[]>();
   private readonly registry: StageRegistry;
 
   // Node의 타입 지우기는 생성자 매개변수 속성(private readonly …)을 받지 않아 필드로 적는다.
@@ -30,8 +33,34 @@ export class StageHost {
   }
 
   create(ctx: StageContext): void {
+    this.obstaclesByDef.clear();
+    const syncObstacles = (): void => {
+      if (typeof ctx.setObstacles !== 'function') return;
+      const merged: Obstacle[] = [];
+      for (const def of this.definitions) {
+        const list = this.obstaclesByDef.get(def);
+        if (list?.length) merged.push(...list);
+      }
+      ctx.setObstacles(merged);
+    };
     this.stages = this.definitions.map(d => {
-      const stage = d.create(ctx);
+      const scoped: StageContext = Object.create(ctx, {
+        setObstacles: {
+          value: (obstacles: readonly Obstacle[]) => {
+            this.obstaclesByDef.set(d, [...obstacles]);
+            syncObstacles();
+          },
+        },
+        addObstacles: {
+          value: (obstacles: readonly Obstacle[]) => {
+            const list = this.obstaclesByDef.get(d) ?? [];
+            list.push(...obstacles);
+            this.obstaclesByDef.set(d, list);
+            syncObstacles();
+          },
+        },
+      });
+      const stage = d.create(scoped);
       this.byDefinition.set(d, stage);
       return stage;
     });
@@ -140,6 +169,7 @@ export class StageHost {
     for (const stage of this.stages) stage.destroy?.();
     this.stages = [];
     this.byDefinition.clear();
+    this.obstaclesByDef.clear();
     this.definitions = [];
   }
 }

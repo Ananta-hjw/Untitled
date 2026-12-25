@@ -222,7 +222,7 @@ export function enemyDrop(kind: MonsterKind | undefined, rand: () => number, lev
   const tierScale = kind === 'corrosion-executioner' || kind === 'mist-weaver'
     || kind === 'undying-gardener' || kind === 'frost-mane' || kind === 'lotus-mother' || kind === 'pillar-warden' || kind === 'kargas'
     ? 3
-    : kind === 'swamp-lurker' || kind === 'ashen-hound' || kind === 'channel-keeper'
+    : kind === 'swamp-lurker' || kind === 'ashen-hound' || kind === 'channel-keeper' || kind === 'ward-beetle'
       ? 2
       : 1;
   const gold = scaleGoldForLevel((5 + Math.floor(rand() * 5)) * tierScale, level);

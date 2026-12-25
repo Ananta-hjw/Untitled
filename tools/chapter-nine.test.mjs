@@ -154,13 +154,14 @@ test('단계가 끝나면 다음 자리로 넘어간다: 광장 → 쉼터 → �
     assert.equal(inspectScenes(spot, undefined, at(q, i))[0].map, map, spot);
   }
   assert.match(completionScenes(ROAD)[0].text, /9장 끝/);
+  assert.equal(completionScenes(ROAD)[1]?.kind, 'reenter', '9장 끝에서 10장 연출·카르가스 프리로드를 위해 협곡에 다시 들어선다');
   assert.equal(shadeFor(at(ROAD, 4), PILGRIM_GORGE, false), 'camp-night');
   assert.equal(shadeFor(at(ROAD, 5), PILGRIM_GORGE, false), undefined);
 });
 
 test('조안에게 말하면 강 건너기를 권하고, 새벽 늑대는 이야기 적만 센다', () => {
   assert.equal(talkOffer('npc-joan', 'ferry-village', at(PASS, 12), undefined)?.kind, 'river-crossing');
-  assert.notEqual(talkOffer('npc-joan', 'ferry-village', at(PASS, 10), undefined)?.kind, 'river-crossing');
+  assert.equal(talkOffer('npc-joan', 'ferry-village', at(PASS, 10), undefined), undefined, '리네아와 함께 나루에 도착한 직후 혼자 배를 타지 못한다');
   const dawn = at(ROAD, 5);
   assert.equal(chapterThreeSpawns(dawn, PILGRIM_GORGE).length, 3);
   assert.equal(chapterThreeSpawns(at(ROAD, 5, 2), PILGRIM_GORGE).length, 1);

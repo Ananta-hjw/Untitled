@@ -110,7 +110,7 @@ export const CHAPTERS: readonly ChapterDef[] = [
   },
   {
     n: 4, title: '하얀 샘으로 가는 길',
-    opening: ['갈림길을 넘자 바람이 차가워진다.', '북쪽에서 내려오는 긴 행렬이, 같은 눈길을 걷고 있었다.'],
+    opening: ['갈림길을 넘자 바람이 차가워진다.', '남쪽에서 올라오는 긴 행렬이, 같은 눈길을 걷고 있었다.'],
     endTitle: '하얀 샘으로 가는 길', closing: '행렬은 북동쪽으로 떠났다. 시온은 하얀 샘 쪽으로 발을 돌린다.',
     endsWith: 'frost-cart',
     recap: ctx => [
@@ -203,7 +203,7 @@ export const CHAPTERS: readonly ChapterDef[] = [
       row('돌아온 곳', '로웬'),
       row('만난 사람', '천 년을 지킨 기사, 오르웬'),
       row('지켜 낸 사람', '리네아'),
-      row('쓰러뜨린 적', '석주 파수꾼 · 잿불 뿔짐승'),
+      row('맞선 적', '석주 파수꾼 · 잿불 뿔짐승'),
       row('다음 길', '바위 고원 · 그라벤'),
     ],
   },

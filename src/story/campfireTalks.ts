@@ -7,6 +7,7 @@ import type { QuestId, QuestState } from './quests.ts';
 import type { RestPointId } from './restPoints.ts';
 import { kayaPondSpot } from './chapterThreeSides.ts';
 import { columnAtStation } from './chapterFour.ts';
+import { columnLeftStation } from './frostCart.ts';
 
 export const CAMPFIRE_SAVE_KEY = 'untitled-rpg.campfire';
 
@@ -312,7 +313,7 @@ export const CAMPFIRE_TALKS: readonly CampfireTalk[] = [
     id: 'bram-stance', by: 'host', points: ['refugee-camp', 'jaeneomi-tavern'],
     when: ctx => done(ctx.quests, 'refugee-column') && (
       (ctx.point === 'refugee-camp' && !columnAtStation(ctx.quests))
-      || (ctx.point === 'jaeneomi-tavern' && columnAtStation(ctx.quests) && !done(ctx.quests, 'frost-cart'))
+      || (ctx.point === 'jaeneomi-tavern' && columnAtStation(ctx.quests) && !columnLeftStation(ctx.quests))
     ),
     script: ctx => {
       const place = ctx.point === 'jaeneomi-tavern' ? '재너미 주막' : '피난민 야영지';
@@ -321,7 +322,9 @@ export const CAMPFIRE_TALKS: readonly CampfireTalk[] = [
           narrate(`${place} · 밤`, ctx.point === 'jaeneomi-tavern'
             ? '행렬이 잠든 뒤, 브람이 난로 건너편에서 칼날을 닦고 있다.'
             : '행렬이 잠든 뒤, 브람이 모닥불 건너편에서 칼날을 닦고 있다.'),
-          bram('피오 녀석이 막대기를 들고 네 자세를 흉내 내더군. 오른발이 너무 앞으로 나간다.'),
+          bram(done(ctx.quests, 'wooden-sword')
+            ? '피오 녀석이 목검을 들고 네 자세를 흉내 내더군. 오른발이 너무 앞으로 나간다.'
+            : '피오 녀석이 막대기를 들고 네 자세를 흉내 내더군. 오른발이 너무 앞으로 나간다.'),
           hero('제 자세가요, 피오 자세가요?'),
           bram('둘 다.'),
           ...(ctx.bramCrest ? [
@@ -361,7 +364,7 @@ export const CAMPFIRE_TALKS: readonly CampfireTalk[] = [
   },
   {
     id: 'fork-alone', by: 'host', points: ['white-spring-fork'],
-    when: ctx => done(ctx.quests, 'frost-cart'),
+    when: ctx => done(ctx.quests, 'frost-cart') && !ctx.quests['return-square'],
     script: () => ({
       lines: [
         narrate('하얀 샘 갈림길 · 밤', '행렬이 떠난 쉼터. 처음으로 혼자 피운 불이다.'),
@@ -390,7 +393,7 @@ export const CAMPFIRE_TALKS: readonly CampfireTalk[] = [
   },
   {
     id: 'white-spring-inn-homeward', by: 'host', points: ['white-spring-inn'],
-    when: ctx => done(ctx.quests, 'white-spring-promise') && seen(ctx, 'white-spring-inn-lanterns'),
+    when: ctx => done(ctx.quests, 'white-spring-promise') && seen(ctx, 'white-spring-inn-lanterns') && !ctx.quests['return-square'],
     script: () => ({
       lines: [
         narrate('하얀 샘 순례자 여관 · 밤', '화덕 앞에서 품 안의 얇은 나무패를 꺼내 본다. 숯으로 적은 리네아의 이름 아래 작은 백합 하나.'),

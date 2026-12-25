@@ -102,7 +102,7 @@ export const NORTH_SANCTUM_STAGE: StageDefinition<SanctumStage> = {
     preloadRuinsArt(scene);
     preloadSanctumArt(scene);
     preloadNpcs(scene, NPCS.filter(n => n.id === VERNEL));
-    preloadMonsters(scene, [{ key: 'moss-statue' }, { key: 'pillar-warden' }]);
+    preloadMonsters(scene, [{ key: 'moss-statue' }, { key: 'ward-beetle' }, { key: 'pillar-warden' }]);
   },
   create(ctx) {
     const { scene } = ctx;

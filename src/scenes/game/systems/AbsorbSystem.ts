@@ -57,7 +57,8 @@ export interface AbsorbHost {
 }
 
 const SHOT_SPEED = 640;
-const SHOT_RANGE = 720;
+/** 카르가스 불벽 결계(폭 1456px, 바위 사거리 1350px) 너머까지 되돌려 닿도록 넉넉히 잡는다 */
+const SHOT_RANGE = 1400;
 
 /**
  * 흡수: 정밀 패링으로 칼에 담은 적의 힘(단수와 속성), 그 힘을 실은 첫 명중, 패링으로 되돌려 보낸 원거리 공격,

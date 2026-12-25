@@ -256,3 +256,10 @@ test('리네아가 자리를 잡으면 로웬과 나루, 줄 선 순례자까지
     for (const state of [at(WARD, 1), at(WARD, 5), DONE]) assert.doesNotMatch(heard(npc, state), /데려온다지요/, npc);
   }
 });
+
+test('10장 병실: 잠든 리네아·밤 이전 원장과 수사는 앞선 시점의 말을 하지 않는다', () => {
+  assert.match(heard('linea', at(WARD, 4)), /깊이 잠들어/);
+  assert.doesNotMatch(heard('linea', at(WARD, 4)), /안 떨려/);
+  for (const step of [0, 1]) assert.doesNotMatch(heard('lily-abbess', at(WARD, step)), /밤을 꼬박 새웠/, `${step}`);
+  assert.doesNotMatch(heard('hospice-examiner', at(WARD, 0)), /그 아가씨는 좀 어떻습니까/);
+});

@@ -197,7 +197,7 @@ const FERRY_PORTRAITS = new Set<Portrait>([
   'mill-apprentice', 'fisher-daughter', 'herbalist-elder', 'marta', 'morgan', 'finn', 'fog-innkeeper', 'evan',
 ]);
 const WILLOW_PORTRAITS = new Set<Portrait>([
-  'basque', 'dona', 'arin', 'willow-innkeeper', 'toma', 'enok', 'enok-empty', 'kaya', 'odel',
+  'basque', 'dona', 'arin', 'willow-innkeeper', 'toma', 'enok', 'enok-empty', 'kaya', 'odel', 'fork-pilgrim',
 ]);
 const CH4_PORTRAITS = new Set<Portrait>(['pio', 'hanna', 'orsa', 'gord', 'tavern-keeper', 'toma']);
 
@@ -235,6 +235,7 @@ export function preloadDialogue(scene: Phaser.Scene, map: MapId, everyone = fals
     if (!keep && id === 'magda') keep = map === 'in-jaeneomi-apothecary';
     if (!keep && id === 'deserter-a') keep = map === 'refugee-camp';
     if (!keep && id === 'kargas') keep = map === 'pilgrim-gorge';
+    if (!keep && id === 'orwen') keep = map === 'north-ruins-sanctum';
     if (!keep && id === 'hagel') keep = map === 'blizzard-pass';
     if (!keep) continue;
     neededKeys.add(key);

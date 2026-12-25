@@ -75,13 +75,10 @@ export class Kargas implements Encounter<Enemy> {
     const { host } = this, { x, y } = enemy.character;
     switch (kind) {
       case 'fire-ring':
-        host.shake(260, 0.008);
-        host.sound?.('heavy');
+        // 흔들림·소리는 GroundHazards.ts(HAZARD_RULES['fire-ring'])가 낸다. 여기서는 안전 구역 안내만 띄운다.
         if (!hit) this.tell('ring-safe', '품 안은 타지 않는다!');
         return false;
       case 'fire-echo':
-        host.shake(200, 0.006);
-        host.dust(x, y, 12, now, 150);
         return false;
       case 'wall-up':
         host.sound?.('heavy');

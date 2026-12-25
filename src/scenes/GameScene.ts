@@ -1572,6 +1572,7 @@ export class GameScene extends Phaser.Scene {
       fighting: enemy => enemy.character.alive && enemy.state !== 'dead',
       warnBoss: (spawns, name, options) => this.bossFight.warn(this.now, spawns, name, options),
       clearMapFoes: () => {
+        this.enemyRespawns.length = 0;
         for (const e of this.enemies) if (e.character.alive && !this.storyFoes.isStory(e)) e.kill();
       },
       midBossAlive: () => this.storyFoes.midBossAlive(),

@@ -153,3 +153,18 @@ test('대화 몸짓은 처음 답한 연출을 따르고, 대화가 끝났다는
   host.destroy();
   assert.equal(host.dialoguePoses({ npc: 'bell-ringer' }), undefined);
 });
+
+test('다중 스테이지 맵에서 한 연출의 setObstacles가 다른 연출의 장애물을 지우지 않는다', () => {
+  let latest = [];
+  const host = new StageHost({
+    'pilgrim-gorge': [
+      { id: 'embers', create: ctx => ({ sync: () => ctx.setObstacles([{ x: 1170, y: 768, rx: 46, ry: 500 }]) }) },
+      { id: 'gorge', create: ctx => ({ sync: () => ctx.setObstacles([{ x: 2560, y: 1760, rx: 80, ry: 30 }]) }) },
+    ],
+  });
+  host.choose('pilgrim-gorge', {});
+  host.create({ setObstacles: list => { latest = list; }, addObstacles: () => {} });
+  host.sync({});
+  assert.deepEqual(latest.map(o => o.x), [1170, 2560]);
+  host.destroy();
+});

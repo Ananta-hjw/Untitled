@@ -233,9 +233,12 @@ export function completionScenes(completed: QuestDef, next?: QuestDef): TalkScen
     // 8장 메인 3: 모닥불 앞에서 페른의 손종 소리를 들으며 8장을 마친다. 장 끝 카드가 뒤따른다.
     case ONE_LANTERN_QUEST:
       return [{ kind: 'callout', text: `퀘스트 완료: ${completed.title} · 8장 끝${next ? ` → ${next.title}` : ''}` }];
-    // 9장 메인 2: 붉은 협곡 앞에서 9장을 마친다. 장 끝 카드가 뒤따른다.
+    // 9장 메인 2: 붉은 협곡 앞에서 9장을 마치고, 10장 연출·불길·카르가스 그림을 불러오도록 협곡에 다시 들어선다. 장 끝 카드가 뒤따른다.
     case LOWER_ROAD_QUEST:
-      return [{ kind: 'callout', text: `퀘스트 완료: ${completed.title} · 9장 끝${next ? ` → ${next.title}` : ''}` }];
+      return [
+        { kind: 'callout', text: `퀘스트 완료: ${completed.title} · 9장 끝${next ? ` → ${next.title}` : ''}` },
+        { kind: 'reenter' },
+      ];
     // 10장 메인 1: 두 순례자까지 태우고 하얀 샘 성읍 서문에 닿는다.
     case EMBERS_QUEST:
       return [morning(TOWN_ARRIVAL, 'white-spring-town', { title: '하얀 샘 성읍 서문', sub: '해 지기 전 · 하얀 수레가 닿았다' }, 'white-spring-inn')];

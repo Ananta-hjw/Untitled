@@ -1106,7 +1106,7 @@ export const QUEST_JOURNAL: Record<QuestId, JournalEntry> = {
       '메리나 아주머니에게 비가 새지 않는 기름 먹인 천을 받았다.',
       '남문 안쪽에서 새 천을 씌워 수레를 말끔히 고쳤다.',
     ],
-    outcome: '수레가 말끔해졌고, 페른이 약속한 수고비를 받았다.',
+    outcome: '수레가 말끔해졌고, 페른에게 약속한 수고비를 받았다.',
   },
   'dor-herbs': {
     summary: '쉼터에 쓸 약초를 고갯길에서 캔다.',

@@ -8,7 +8,7 @@ import { canRest, type RestPointId } from './restPoints.ts';
 import { ruanDuelReady } from './returnedSword.ts';
 import { bellowsReady } from './forgeBellows.ts';
 import { cartRideReady } from './lineaOuting.ts';
-import { OVER_PASS_QUEST, crossingReady } from './chapterNine.ts';
+import { OVER_PASS_QUEST, crossingReady, overPassStep } from './chapterNine.ts';
 import { FERRY_SMITHY, fernShopOpen, ferryInnRestOpen, kiteFlightReady, martaShopOpen, shelterRestOpen } from './chapterTwo.ts';
 import { joanBackAtFerry, pondRestOpen, willowInnRestOpen, type RenDebt } from './chapterThree.ts';
 import { STATION_QUEST, campRestOpen, renDebtOpen, stationRestOpen, stationStep } from './chapterFour.ts';
@@ -97,8 +97,13 @@ export const TALK_OFFERS: readonly OfferRule[] = [
   { who: 'npc-white-spring-outfitter', when: (map, _q, talk) => plain(talk) && map === 'white-spring-town', offer: { kind: 'white-spring-shop' } },
   // 3장 메인 2 뒤 나루의 조안: 작별 때 약속대로 동쪽 강변으로 건네준다.
   // 9장: 리네아와 함께 건널 차례면 여느 뱃길 대신 강 건너기 놀이를 권한다.
+  // 9장: 리네아와 나루에 닿아 함께 건널 차례(단계 9~12)에는 혼자 동쪽 강변으로 건너가는 일반 뱃길을 열지 않는다.
   { who: 'npc-joan', when: (map, q, talk) => map === 'ferry-village' && crossingReady(q) && (plain(talk) || talk?.progressed?.id === OVER_PASS_QUEST), offer: { kind: 'river-crossing' } },
-  { who: 'npc-joan', when: (map, q, talk) => plain(talk) && map === 'ferry-village' && joanBackAtFerry(q), offer: { kind: 'joan-boat' } },
+  { who: 'npc-joan', when: (map, q, talk) => {
+    const pass = overPassStep(q);
+    const waitingWithLinea = pass !== undefined && pass >= 9 && pass <= 12;
+    return plain(talk) && map === 'ferry-village' && joanBackAtFerry(q) && !waitingWithLinea;
+  }, offer: { kind: 'joan-boat' } },
   // 페른: "남문의 수레"를 끝낸 대화, "행상인의 짐"을 끝낸 대화, 그 뒤의 평소 대화 뒤에 수레(상점).
   { who: 'npc-fern', when: (_m, q, talk) => fernShopOpen(q)
       && (plain(talk) || talk?.completed?.id === 'fern-cart' || talk?.completed?.id === 'fern-cover'), offer: { kind: 'fern-shop' } },

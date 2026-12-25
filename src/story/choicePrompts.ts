@@ -139,7 +139,7 @@ export const MAGDA_HEAL_PROMPT: ChoicePrompt = {
 
 export const ABBESS_HEAL_PROMPT: ChoicePrompt = {
   title: '치유원의 약초 치료',
-  text: '미렐 손이 모자라도 약초와 붕대는 넉넉하다오. 상처를 씻고 물약 병도 채워 가시오.',
+  text: '미렐 손이 모자라도 약초와 붕대는 넉넉해요. 상처를 씻고 물약 병도 채워 가세요.',
   summary: HEAL_SUMMARY,
   yes: '치료받기', no: '괜찮아요',
 };

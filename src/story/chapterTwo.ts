@@ -535,21 +535,30 @@ export function chapterTwoDialogue(npc: NpcId, state: QuestState): DialogueLine[
         ? '토비까지… 그, 쌀과 등불은 계속 나눠 드리겠습니다. 곧, 곧 괜찮아질 겁니다.'
         : '그놈 일은 제가 맡았습니다. 마을을 겁준 대가는 단단히 치르게 하지요. 이제 곧 괜찮아질 겁니다.' }],
     } : {}),
-    // 퀘스트 11 자백 뒤(step 4~5 및 완료 후): 모르간은 강가에서 배를 손본다. 에반도 섬에 가기로 합의한 상태다.
-    ...((missingBronzeStep(state) ?? -1) >= 4 || state['missing-bronze']?.status === 'done' ? {
-      morgan: [{ speaker: '모르간', portrait: 'morgan', text: state['bell-tongue']?.status === 'done'
-        ? '배 바닥은 다 메웠소. 말뚝 물길은 내 손이 기억하지. 섬까지는… 내가 젓겠소.'
-        : '배 바닥을 손보는 중이오. …추 이야기라면, 내가 늪에 버린 거요.' }],
-      evan: [{ speaker: '에반', portrait: 'evan', text: state['bell-tongue']?.status === 'done'
-        ? '준비되는 대로 뜨자. …내 딸이 거기 있다.'
-        : '추를 달고 귀마개만 되면 나도 간다. 그때까지 배는 내가 보고 있으마.' }],
-      ...(state['missing-bronze']?.status === 'done' ? {
-        'bell-ringer-mother': [{ speaker: '사내의 어머니', portrait: 'bell-ringer-mother', text: state['medicine-debt']?.status === 'done'
-          ? '약이 잘 들어요. 아들이 요즘은 일찍 들어와요. 고마워요, 젊은이.'
-          : '우리 아들이 자꾸 늦게 오는구나. 내 약 때문에 무리하는 건 아닌지….' }],
-        ...(state['medicine-debt']?.status === 'done' ? {
-          'bell-ringer': [{ speaker: '종을 울리던 사내', portrait: 'bell-ringer', text: '…어머니 약값은 제가 벌어서 갚겠습니다. 이번엔 정직하게요.' }],
-        } : {}),
+    // 퀘스트 11 자백 뒤(step 4~5 및 완료 후): 모르간은 강가에서 배를 손본다. 추와 귀마개 이야기는 마르타가 종의 추를 확인한 뒤부터 한다.
+    ...((missingBronzeStep(state) ?? -1) >= 4 || state['missing-bronze']?.status === 'done' ? (() => {
+      const bellProgress = state['bell-tongue'];
+      const clapperKnown = bellProgress?.status === 'done' || (bellProgress?.status === 'active' && (bellProgress.step ?? 0) >= 1);
+      const clapperAsked = bellProgress?.status === 'done' || (bellProgress?.status === 'active' && (bellProgress.step ?? 0) >= 2);
+      const evanHeard = (missingBronzeStep(state) ?? -1) >= 5 || state['missing-bronze']?.status === 'done';
+      return {
+        morgan: [{ speaker: '모르간', portrait: 'morgan', text: bellProgress?.status === 'done'
+          ? '배 바닥은 다 메웠소. 말뚝 물길은 내 손이 기억하지. 섬까지는… 내가 젓겠소.'
+          : clapperAsked ? '배 바닥을 손보는 중이오. …추 이야기라면, 내가 늪에 버린 거요.'
+          : evanHeard ? '배 바닥부터 손보고 있소. 대장간 준비가 끝나면 언제든 노를 잡겠소.'
+          : '…에반 어른께 먼저 말씀드리겠소. 물길은 내가 다 털어놓을 테니.' }],
+        evan: [{ speaker: '에반', portrait: 'evan', text: bellProgress?.status === 'done'
+          ? '준비되는 대로 뜨자. …내 딸이 거기 있다.'
+          : clapperKnown ? '추를 달고 귀마개만 되면 나도 간다. 그때까지 배는 내가 보고 있으마.'
+          : '배는 내가 보고 있으마. 대장간 준비가 끝나는 대로 바로 뜨자.' }],
+      };
+    })() : {}),
+    ...(state['missing-bronze']?.status === 'done' ? {
+      'bell-ringer-mother': [{ speaker: '사내의 어머니', portrait: 'bell-ringer-mother', text: state['medicine-debt']?.status === 'done'
+        ? '약이 잘 들어요. 아들이 요즘은 일찍 들어와요. 고마워요, 젊은이.'
+        : '우리 아들이 자꾸 늦게 오는구나. 내 약 때문에 무리하는 건 아닌지….' }],
+      ...(state['medicine-debt']?.status === 'done' ? {
+        'bell-ringer': [{ speaker: '종을 울리던 사내', portrait: 'bell-ringer', text: '…어머니 약값은 제가 벌어서 갚겠습니다. 이번엔 정직하게요.' }],
       } : {}),
     } : {}),
     ...(state['kite-again']?.status === 'done' ? {

@@ -2596,7 +2596,7 @@ export const QUESTS: QuestDef[] = [
       ruan('도란한테 수련검 두 자루를 맡겨 뒀다. 생각 있으면 가져오너라. 급할 건 없다.'),
     ],
     reminder: [ruan('수련검은 도란한테 있다. 급할 건 없다.')],
-    remindersByNpc: { ruan: [ruan('날 없는 칼이라고 얕보지 마라. 맞으면 아프다.')] },
+    remindersByStep: { ruan: [{ steps: [1, 1], lines: [ruan('날 없는 칼이라고 얕보지 마라. 맞으면 아프다.')] }] },
     done: [narrate('로웬 수련장', '손목에 감은 가죽끈은 오래 써서 부드럽고, 매듭은 놀랄 만큼 단단하다.')],
     rewardXp: 1200, rewardGold: 300, rewardGear: ['mentor-wrist-cord'],
   },
@@ -2949,9 +2949,14 @@ export const QUESTS: QuestDef[] = [
       { label: '광장의 페른에게 출발하자고 하기', need: 1, event: 'talk', npc: 'fern', map: 'village', lines: [
         line('fern', '페른', '다 됐어? 아가씨는 안쪽에 탔고, 짐은 위에 올렸고. 나머지는 자네 다리로.'),
         hero('삯은 얼마예요?'),
+        line('fern', '페른', '나방 잡아 준 사람, 로웬 밤 지켜 준 사람한테 삯을 받으면 내가 뭐가 되나. 가자고.'),
+        narrate('로웬의 남문', '손종이 딸랑거리고 수레가 움직인다. 광장에 나온 사람들이 손을 흔든다. 리네아가 포장을 들치고, 보이지 않게 될 때까지 손을 흔들었다.'),
+      ], linesIf: [{ ifDone: 'fern-cover', lines: [
+        line('fern', '페른', '다 됐어? 아가씨는 안쪽에 탔고, 짐은 위에 올렸고. 나머지는 자네 다리로.'),
+        hero('삯은 얼마예요?'),
         line('fern', '페른', '덮개 갈아 준 사람, 나방 잡아 준 사람한테 삯을 받으면 내가 뭐가 되나. 가자고.'),
         narrate('로웬의 남문', '손종이 딸랑거리고 수레가 움직인다. 광장에 나온 사람들이 손을 흔든다. 리네아가 포장을 들치고, 보이지 않게 될 때까지 손을 흔들었다.'),
-      ] },
+      ] }] },
       { label: '고개 쉼터의 도르와 이야기하기', need: 1, event: 'talk', npc: 'dor', map: 'east-pass', lines: [
         line2('dor', '도르', '오, 자네로군! 이쪽이 그 아가씨인가. 자네가 불 앞에서 내내 말하던.'),
         line('linea', '리네아', '내내요?'),
@@ -3459,7 +3464,7 @@ export const QUESTS: QuestDef[] = [
         { ...narrate('하얀 샘 치유원', '미렐이 노끈을 풀고 한 장씩 펼친다. 삐뚤빼뚤한 아이 글씨, 꾹꾹 눌러 쓴 노인의 글씨. 손등에 꽃 자국이 생긴 뒤로 다시 빨래를 한다는 이야기, 다시 걷게 됐다는 이야기.'), illustration: 'flower-thank-you-letters' },
         mirelLine('…아린이에요. 버들목의 아린. 화분에 흰 꽃을 심을 거래요. 저처럼.'),
         narrate('하얀 샘 치유원', '미렐이 웃으며 다음 장을 넘긴다. 그러다 한 장에서 손이 멈춘다. 연못골이라고 적힌 편지 몇 장.'),
-        mirelLine('…연못골 분들이네요. 물에서 꺼내 주셔서 고맙다고. 우물가의 흰 꽃잎을 아이들이 아직도 이야기한다고.'),
+        mirelLine('…연못골 분들이네요. 순회 때 두고 간 흰 꽃잎을 아이들이 아직도 이야기한다고. 물길이 다시 맑아졌대요.'),
         narrate('하얀 샘 치유원', '미렐은 그 편지들을 한참 내려다보다, 맨 위에 가지런히 올려놓는다.'),
         mirelLine('답장을 쓸게요. 한 분도 빠짐없이. …시온 씨, 원장님께 종이를 좀 얻어다 주실래요? 제 건 벌써 다 썼거든요.'),
       ] },
@@ -3490,7 +3495,7 @@ export const QUESTS: QuestDef[] = [
     reminder: [tessaLine('편지, 미렐 님께 꼭 전해 주세요.')],
     remindersByStep: {
       mirel: [{ steps: [1, 1], lines: [mirelLine('원장님이 종이를 아껴 두셨을 거예요. 늘 제 몫을 따로 챙기시거든요.')] }],
-      tessa: [{ steps: [0, 2], lines: [tessaLine('미렐 님이 읽으셨대요? …다행이다. 답장은 기대 안 했는데.')] }],
+      tessa: [{ steps: [1, 2], lines: [tessaLine('미렐 님이 읽으셨대요? …다행이다. 답장은 기대 안 했는데.')] }],
     },
     done: [
       hero('테사 씨, 미렐 님 답장이에요. 한 분도 빠짐없이 쓰셨대요.'),

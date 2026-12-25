@@ -254,9 +254,13 @@ export function chapterTenDialogue(npc: NpcId, state: QuestState): DialogueLine[
     case 'mirel': return chapterTenDone(state) ? [mirel('아침은 먹었어요. 정말이에요. …반은요.')] : undefined;
     case 'lily-abbess':
       if (ward === undefined) return undefined;
-      return [abbess(ward === 2 ? '약초실 대야의 물이 제일 맑아요. 천천히 떠 오세요.' : ward <= 4 ? '미렐은 병실에 있어요. 밤을 꼬박 새웠지요.' : '병실이 환해졌어요. 웃음소리가 마당까지 들리던걸요.')];
+      return [abbess(ward === 0 ? '서문에 하얀 수레가 닿았다고 들었어요. 안으로 모시고 오세요.'
+        : ward === 1 ? '수사님과는 얘기 잘 끝내셨어요? 병실 자리는 다 마련해 두었답니다.'
+        : ward === 2 ? '약초실 대야의 물이 제일 맑아요. 천천히 떠 오세요.'
+        : ward <= 4 ? '미렐은 병실에 있어요. 밤을 꼬박 새웠지요.'
+        : '병실이 환해졌어요. 웃음소리가 마당까지 들리던걸요.')];
     case 'hospice-examiner':
-      if (ward === undefined) return undefined;
+      if (ward === undefined || ward < 2) return undefined;
       return [say('hospice-examiner', '검사 담당 수사', '그 아가씨는 좀 어떻습니까. …아니요, 권하려는 게 아닙니다. 그냥 궁금해서요.')];
     case 'hospice-patient-a': case 'hospice-patient-b': case 'hospice-patient-c':
       if (ward === undefined) return undefined;
@@ -292,6 +296,7 @@ function rowenNews(npc: NpcId): DialogueLine[] | undefined {
 function lineaLines(ward: number): DialogueLine[] {
   if (ward === 0) return [linea('문이 정말 하얗다. …시온, 나 머리 이상하지 않아?')];
   if (ward === 1) return [linea('저분이 그 검사하는 분이야? 생각보다 순하게 생겼네.')];
+  if (ward === 4) return [scene('창가의 침상', '리네아가 고르게 숨을 쉬며 깊이 잠들어 있다. 미렐에게 밤새 있었던 이야기를 먼저 듣자.')];
   if (ward === 6) return [linea('등불은 안 뜨거운 데, 물병은 가까운 데, 종이는 창 쪽. 일기장은 비밀.')];
   if (ward === 7) return [linea('광장 다녀와. 나는 여기서 숨 쉬고 있을게. 그게 요즘 내 일이야.')];
   if (ward === 9) return [linea('미렐 님한테 인사하고 가. 나한테는 편지로 하고.')];

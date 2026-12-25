@@ -590,6 +590,17 @@ test('카르가스: 체력이 바닥나면 뿔 맞대기를 한 번만 하고, �
   assert.notEqual(skills.casting.skill, 'clash', '맞대기는 한 번뿐');
 });
 
+test('카르가스: 뿔 맞대기 도중 차지 패링이 들어가도 기술이 취소되지 않고 받아 낸 것으로 센다', () => {
+  const { body, skills } = kargas({ phase: 2 });
+  body.character.hp = 240;
+  assert.ok(skills.choose(turnAt(1000, 120, 0)));
+  let time = 1000;
+  while (skills.casting.step !== 'strike') skills.update(turnAt(time += 16, 120, 0));
+  assert.equal(skills.unbound(time), true);
+  assert.equal(skills.casting.skill, 'clash', '1회성 맞대기가 취소되지 않는다');
+  assert.equal(skills.casting.parries, 1);
+});
+
 test('카르가스: 2페이즈에는 결계 가장자리가 타고, 뿔이 꺼진 동안에는 함께 꺼진다', () => {
   const { body, skills } = kargas(), edge = (time, x) => { const events = []; skills.linger(turnAt(time, x, 0, events)); return events.some(([k]) => k === 'edge-fire'); };
   assert.equal(edge(1000, 700), false, '1페이즈에는 타지 않는다');
