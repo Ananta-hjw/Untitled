@@ -5,7 +5,7 @@ import { FlamePool } from '../flameArt';
 import { KARGAS, fissureLine, ringOrder, wallEnds, type FireTrail, type FireWall, type HornFire } from '../kargas';
 import type { MonsterSprite } from '../MonsterSprite';
 import type { Vec } from './BossSkills';
-import type { FireRock, KargasCast } from './KargasSkills';
+import type { FireRock, KargasCast, SiphonEmber } from './KargasSkills';
 
 /** 그림이 보는 카르가스의 지금 */
 export interface KargasView {
@@ -15,6 +15,7 @@ export interface KargasView {
   cast?: Readonly<KargasCast>;
   fire: HornFire;
   rocks: readonly FireRock[];
+  embers: readonly SiphonEmber[];
   trails: readonly FireTrail[];
   wall?: FireWall;
   arena?: Arena;
@@ -89,6 +90,7 @@ export class KargasPainter {
     if (view.cast) this.telegraph(g, view, view.cast, now);
     this.wallImages.sync(view.wall, view.arena, now);
     if (view.wall && view.arena) this.wall(g, view.wall, view.arena, now);
+    for (const ember of view.embers) this.drawEmber(g, air, view.body, ember, now);
     for (const rock of view.rocks) this.rock(g, air, rock);
     this.rockImages.finish();
     this.drawHorns(view, now);
@@ -134,14 +136,30 @@ export class KargasPainter {
       const blows = K.flurry.blows[side]!, t = Math.min(1, elapsed / blows[blows.length - 1]!.windupMs);
       this.fissure(g, body, aim, arena, t, now);
     }
-    if (cast.skill === 'charge' && (cast.step === 'windup' || cast.step === 'turn')) {
-      const length = 560, wide = K.charge.ry * 0.9;
-      g.fillStyle(0xff4030, 0.2);
+    if (cast.skill === 'flurry' && cast.step === 'windup' && cast.branch === 'gore') {
+      const t = Math.min(1, elapsed / K.flurry.gore.windupMs), len = 210, wide = 72;
+      g.fillStyle(0xff4030, 0.16 + 0.2 * t).fillPoints([
+        { x: body.x - aim.y * wide * 0.5, y: body.y + aim.x * wide * 0.5 * SQUASH },
+        { x: body.x + aim.y * wide * 0.5, y: body.y - aim.x * wide * 0.5 * SQUASH },
+        { x: body.x + aim.x * len + aim.y * wide, y: body.y + aim.y * len - aim.x * wide * SQUASH },
+        { x: body.x + aim.x * len - aim.y * wide, y: body.y + aim.y * len + aim.x * wide * SQUASH },
+      ] as Phaser.Math.Vector2[], true);
+      g.lineStyle(4, 0xff7050, 0.55 + 0.35 * Math.sin(now / 55)).lineBetween(body.x, body.y, body.x + aim.x * len, body.y + aim.y * len);
+    }
+    if (cast.skill === 'flurry' && cast.step === 'windup' && cast.branch === 'leap' && cast.leapTo) {
+      const t = Math.min(1, elapsed / K.flurry.leap.windupMs), { rx, ry } = K.flurry.leap, to = cast.leapTo;
+      g.fillStyle(WARN, 0.14 + 0.24 * t).fillEllipse(to.x, to.y, rx * 2 * t, ry * 2 * t);
+      g.lineStyle(4, WARN, 0.65 + 0.3 * Math.sin(now / 60)).strokeEllipse(to.x, to.y, rx * 2, ry * 2);
+    }
+    if (cast.skill === 'charge' && (cast.step === 'windup' || cast.step === 'turn' || cast.step === 'feint')) {
+      const feint = cast.step === 'feint', length = feint ? 680 : 560, wide = K.charge.ry * (feint ? 1.05 : 0.9);
+      g.fillStyle(feint ? 0xff2820 : 0xff4030, feint ? 0.26 + 0.14 * Math.sin(now / 45) : 0.2);
       g.fillPoints([
         { x: body.x - aim.y * wide, y: body.y + aim.x * wide * SQUASH }, { x: body.x + aim.y * wide, y: body.y - aim.x * wide * SQUASH },
         { x: body.x + aim.x * length + aim.y * wide * 0.7, y: body.y + aim.y * length - aim.x * wide * 0.7 * SQUASH },
         { x: body.x + aim.x * length - aim.y * wide * 0.7, y: body.y + aim.y * length + aim.x * wide * 0.7 * SQUASH },
       ] as Phaser.Math.Vector2[], true);
+      if (feint) g.lineStyle(5, GLOW, 0.7 + 0.3 * Math.sin(now / 40)).strokeEllipse(body.x, body.y, 170, 102);
     }
     if (cast.skill === 'clash' && cast.step === 'windup') {
       const t = Math.min(1, elapsed / K.clash.shoveMs[cast.round]!), r = 150 - 70 * t;
@@ -184,6 +202,17 @@ export class KargasPainter {
     g.fillStyle(0x140c0a, 0.36).fillEllipse(rock.x, rock.y, 74, 28);
     if (this.rockImages.ready) this.rockImages.put(rock);
     else air.fillStyle(HOT, 0.9).fillCircle(rock.x, rock.y - KARGAS_ROCK_HEIGHT, 28);
+  }
+
+  /** 잿불 흡수로 끌려오는 불씨: 카르가스 뿔로 향하는 흡입 기류선 + 베거나 패링할 수 있는 금빛 테두리 */
+  private drawEmber(g: Phaser.GameObjects.Graphics, air: Phaser.GameObjects.Graphics, body: Vec, ember: SiphonEmber, now: number): void {
+    const pulse = 0.78 + 0.22 * Math.sin(now / 65);
+    g.lineStyle(12, HOT, 0.16 * pulse).lineBetween(ember.x, ember.y, body.x, body.y);
+    g.lineStyle(3, GLOW, 0.5 * pulse).lineBetween(ember.x, ember.y, body.x, body.y);
+    g.lineStyle(4, SAFE, 0.65 * pulse).strokeEllipse(ember.x, ember.y, 82, 48);
+    this.flames.at(ember.x, ember.y + 6, 76 * pulse, now, ember.y + 2);
+    air.fillStyle(GLOW, 0.92).fillCircle(ember.x, ember.y - 34, 15 * pulse);
+    air.fillStyle(0xffffff, 0.95).fillCircle(ember.x, ember.y - 34, 7);
   }
 
   /** 원화의 뿔 위 불씨가 차례로 켜진다. 뿔을 잃으면 끝에 회색 파단면만 남는다. */

@@ -48,12 +48,21 @@ export const KARGAS = {
       [{ windupMs: 620, scale: 0.8, lunge: 110 }, { windupMs: 300, scale: 0.8, lunge: 60 }, { windupMs: 880, scale: 1.4, lunge: 130 }],
       [{ windupMs: 560, scale: 0.8, lunge: 110 }, { windupMs: 290, scale: 0.8, lunge: 60 }, { windupMs: 290, scale: 0.8, lunge: 60 }, { windupMs: 900, scale: 1.45, lunge: 140 }],
     ],
+    /** 2페이즈 사냥꾼 분기 기준 거리: 가까우면 뿔 치받기(차지 패링), 멀면 도약 화염 찍기(보라 회피) */
+    branchClose: 240,
+    gore: { windupMs: 820, scale: 1.55, lunge: 135, douse: 2, stoppedMs: 1800 },
+    leap: { windupMs: 780, maxJump: 320, rx: 165, ry: 100, damageScale: 1.5, push: 1.35 },
   },
   charge: { windupMs: [950, 800], lockMs: 240, speed: 960, legMs: 1700, bounces: [2, 3], turnMs: 260, rx: 92, ry: 60, reach: 55, damageScale: 1.45, recoverMs: 1050,
     /** 꺾일 때 시온 쪽으로 더 트는 가장 큰 각도 */
     homeDeg: 38, edge: 0.9,
     /** 차지 패링에 막히면 꺼지는 칸과 휘청이는 시간 */
-    douse: 2, stoppedMs: 1700 },
+    douse: 2, stoppedMs: 1700,
+    /** 2페이즈 마지막 반사 급제동 페인트 돌진 */
+    feintMs: 440, feintLockMs: 120, feintSpeedMult: 1.24, feintDouse: 3, feintStoppedMs: 2300 },
+  /** 2페이즈 잿불 흡수: 불씨 3개를 흩뿌려 빨아들인다. 2개 이상 베거나 패링해 쳐내면 흡수가 역류한다 */
+  siphon: { castMs: 560, waitMs: 650, holdMs: 3600, recoverMs: 650, count: 3, radius: 400, speed: 175, bodyHit: 72, cutRadius: 135,
+    rx: 46, ry: 34, damageScale: 0.75, needCuts: 2, backfireMs: 3000 },
   wall: { castMs: 700, backOff: 240, away: 190, lastMs: 6000, recoverMs: 700, room: 300, gap: 34, reach: 0.94,
     throwMs: 1500, windupMs: 620, count: [1, 2], spreadDeg: 17, tickMs: 420, tickScale: 0.2,
     rock: { speed: 540, range: 1350, rx: 48, ry: 36, damageScale: 1.25 },
@@ -73,7 +82,8 @@ export const KARGAS = {
 } as const;
 const K = KARGAS;
 
-export type KargasSkill = 'ring' | 'flurry' | 'charge' | 'wall' | 'clash';
+export type KargasSkill = 'ring' | 'flurry' | 'charge' | 'wall' | 'clash' | 'siphon';
+export type FlurryEnd = 'normal' | 'cleave' | 'gore' | 'leap';
 
 /** 바닥에 편 거리 */
 export const flat = (a: Spot, b: Spot): number => Math.hypot(b.x - a.x, (b.y - a.y) / SQUASH);
@@ -115,6 +125,13 @@ export class HornFire {
   rekindle(): void { this.cells = Math.min(this.cap, K.horn.rekindle); this.heatMs = 0; }
   /** 뿔 맞대기: 있는 불을 다 태운다 */
   blaze(): void { this.cells = K.horn.cells; this.heatMs = 0; }
+  /** 잿불 흡수로 불씨를 먹었다: 한 칸씩 커진다 (부러진 뿔 상한을 넘지 않는다) */
+  feed(cells = 1): boolean {
+    if (this.cells >= this.cap) return false;
+    this.cells = Math.min(this.cap, this.cells + cells);
+    this.heatMs = 0;
+    return true;
+  }
   breakHorn(): void { this.broken = true; this.cells = 0; }
 }
 
@@ -135,7 +152,7 @@ export interface KargasSituation {
 
 const ORDER: readonly (readonly KargasSkill[])[] = [
   ['flurry', 'ring', 'charge', 'flurry', 'wall'],
-  ['ring', 'flurry', 'charge', 'wall', 'flurry'],
+  ['ring', 'flurry', 'charge', 'siphon', 'wall', 'flurry'],
 ];
 
 /** 다음 기술. 쉬는 중이면 undefined */
@@ -265,6 +282,32 @@ export const volleyOpenMs = (volleys: number): number => K.wall.openMs + K.wall.
 // ---------------------------------------------------------------- 불타는 가장자리
 
 export const onBurningEdge = (arena: Arena, at: Spot): boolean => !insideArena(arena, at.x, at.y, K.edge.from);
+
+// ---------------------------------------------------------------- 사냥꾼 분기 & 잿불 흡수
+
+/** 난무 마지막 타의 분기: 불이 가득하면 땅 가르기, 2페이즈 보통 난무는 시온 거리 따라 치받기(빨강) vs 도약 찍기(보라) */
+export function flurryBranch(phase: 1 | 2, fury: boolean, fullFire: boolean, distance: number): FlurryEnd {
+  if (fury && fullFire) return 'cleave';
+  if (phase === 2) return distance <= K.flurry.branchClose ? 'gore' : 'leap';
+  return 'normal';
+}
+
+/** 도약 화염 찍기의 착지 범위 안인지 */
+export const insideLeap = (center: Spot, at: Spot): boolean => insideEllipse(at, center, K.flurry.leap);
+
+/** 잿불 흡수 불씨 3개의 착지 자리: 시온 쪽 반원에 부채꼴로 흩어 결계 안에 놓는다 */
+export function siphonSpots(body: Spot, hero: Spot, arena: Arena): Spot[] {
+  const base = Math.atan2((hero.y - body.y) / SQUASH, hero.x - body.x);
+  const spread = 75 * Math.PI / 180, r = K.siphon.radius;
+  return [-1, 0, 1].map(offset => {
+    const a = base + offset * spread;
+    const raw = { x: body.x + Math.cos(a) * r, y: body.y + Math.sin(a) * r * SQUASH };
+    const nx = (raw.x - arena.x) / arena.rx, ny = (raw.y - arena.y) / arena.ry, len = Math.hypot(nx, ny);
+    if (len <= 0.78) return raw;
+    const s = 0.78 / len;
+    return { x: arena.x + nx * s * arena.rx, y: arena.y + ny * s * arena.ry };
+  });
+}
 
 function unit({ x, y }: Spot): Spot {
   const length = Math.hypot(x, y);

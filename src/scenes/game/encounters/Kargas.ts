@@ -20,6 +20,7 @@ const FIRST_SIGHT = {
   charge: '결계에 부딪혀 꺾여 온다. 차지 패링으로 막아 세우자',
   wall: '불벽이 섰다. 불바위를 정밀 패링으로 되돌리자',
   clash: '카르가스: 밀려라!',
+  siphon: '불씨를 뿔로 빨아들인다! 베거나 패링해 둘 이상 쳐내면 역류한다',
 } as const;
 /** 불 먹은 기술의 안내. 여기 없는 기술은 보통 때와 같다 */
 const FIRST_FURY: Partial<Record<string, string>> = {
@@ -95,6 +96,18 @@ export class Kargas implements Encounter<Enemy> {
       case 'horn-lit':
         this.tell('horn-lit', '멀리 떨어져 있으면 뿔의 불이 커진다. 네 칸이 다 차면 기술이 사나워진다');
         return true;
+      case 'feint-brake':
+        host.shake(150, 0.006);
+        host.dust(x, y, 10, now, 95);
+        this.tell('feint-brake', '급제동! 멈칫한 뒤 곧바로 들이받는다. 붉은 안광에 차지 패링!');
+        return true;
+      case 'ember-cut':
+        host.shake(90, 0.004);
+        host.sound?.('heavy');
+        return true;
+      case 'ember-fed':
+        this.tell('ember-fed', '불씨를 삼켜 뿔의 불이 커졌다!');
+        return true;
       default:
         return false;
     }
@@ -150,6 +163,7 @@ export class Kargas implements Encounter<Enemy> {
     else if (why === 'broken') host.callout('카르가스: 내… 뿔이.');
     else if (why === 'rock') this.tell('rock', '되돌린 바위가 벽을 뚫었다! 몰아쳐라');
     else if (why === 'stopped') this.tell('stopped', '막아 세웠다! 휘청이는 지금이다');
+    else if (why === 'siphon') this.tell('siphon-backfire', '불씨를 쳐내 흡수가 역류했다! 몰아쳐라');
   }
 
   private tell(id: string, text: string): void {

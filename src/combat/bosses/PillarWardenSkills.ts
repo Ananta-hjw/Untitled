@@ -1,8 +1,9 @@
 import { BLOCK } from '../../config.ts';
 import type { Arena } from '../bossArena.ts';
 import {
-  PILLAR_WARDEN, WATCH_MS, aroundPillars, beamAt, beamLights, inBeamFoot, insideRaise, nextWardenSkill, openBeam, pillarSpots, rammedPillar, ringOut,
-  shelterFor, standFall, standFloor, standQuakeMs, standSpots, type Pillar, type WardenSkill, type WatchBeam,
+  PILLAR_WARDEN, WATCH_MS, aroundPillars, asideTether, beamAt, beamLights, crackedPillarNear, inBeamFoot, insideRaise, nextWardenSkill, openBeam,
+  pillarSpots, rammedPillar, ringOut, shardDirections, shelterFor, standFall, standFloor, standQuakeMs, standSpots, tetherHit, tetherLines,
+  type Pillar, type TetherLine, type WardenSkill, type WatchBeam,
 } from '../pillarWarden.ts';
 import { CAST_GRIP, CHANNEL_GRIP, OPEN_GRIP, type BossBody, type SkillGrip, type SkillTurn, type Vec } from './BossSkills.ts';
 import type { PillarWardenPainter } from './PillarWardenPainter';
@@ -11,12 +12,14 @@ import { SkillCaster } from './SkillCaster.ts';
 /** 석주 파수꾼이 지금 쓰는 기술. open은 가슴이 열려 무너진 동안이다 */
 export interface WardenCast {
   skill: WardenSkill | 'open';
-  step: 'cast' | 'telegraph' | 'burst' | 'windup' | 'run' | 'strike' | 'turn' | 'recover' | 'open';
+  step: 'cast' | 'telegraph' | 'burst' | 'walk' | 'windup' | 'run' | 'strike' | 'turn' | 'recover' | 'open';
   at: number;
   /** 기둥이 솟을 자리들 */
   spots?: readonly Vec[];
-  /** 울림을 몇 번째 치는지 (0부터) */
+  /** 울림이나 3연타 주먹을 몇 번째 치는지 (0부터) */
   strike?: number;
+  /** 2페이즈 3연타 중 정밀 패링 성공 횟수 */
+  parries?: number;
   /** 달리거나 내디딘 거리 */
   ran?: number;
   landed?: boolean;
@@ -27,9 +30,16 @@ export interface WardenCast {
   litAt?: number;
   /** 버티는 동안의 돌진이 차지 패링에 멈췄다: 기둥 하나 몫이 아직 남았다 */
   stopped?: boolean;
+  /** 금 간 기둥 후려치기 대상 기둥 */
+  targetPillar?: Pillar;
+  /** 기둥 공명선 현재 선분들 */
+  tethers?: readonly TetherLine[];
 }
 
-const FIRST_STEP = { raise: 'cast', quake: 'cast', ram: 'windup', fist: 'windup', watch: 'cast', stand: 'cast', open: 'open' } as const;
+/** 부서진 기둥에서 날아가는 돌파편 */
+export interface WardenShard extends Vec { dx: number; dy: number; gone: number; speed: number; core: boolean }
+
+const FIRST_STEP = { raise: 'cast', quake: 'cast', ram: 'windup', fist: 'windup', watch: 'cast', stand: 'cast', shatter: 'walk', tether: 'cast', open: 'open' } as const;
 const W = PILLAR_WARDEN;
 const WAKE_MS = 780;
 
@@ -37,6 +47,8 @@ const WAKE_MS = 780;
 export class PillarWardenSkills extends SkillCaster<WardenCast> {
   /** 서 있는 기둥들 */
   readonly pillars: Pillar[] = [];
+  /** 금 간 기둥을 부숴 날린 돌파편들 */
+  readonly shards: WardenShard[] = [];
   /** 싸움이 벌어지는 결계 (싸움 encounters/PillarWarden.ts가 정한다) */
   arena?: Arena;
   private readonly painter: PillarWardenPainter;
@@ -44,6 +56,7 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
   private usedPhase = 1;
   private wakeAt = -Infinity;
   private lastStand = false;
+  private shardReflectUntil = 0;
 
   constructor(body: BossBody, painter: PillarWardenPainter) {
     super(body);
@@ -118,20 +131,74 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
     return true;
   }
 
-  /** 돌주먹을 정밀 패링했다: 팔이 튕겨 가슴이 열린다 */
+  /** 돌주먹 정밀 패링: 1페이즈는 즉시 개방, 2페이즈 3연타는 1·2타를 이어가고 3타까지 다 받아 내면 개방 */
   parried(time: number, perfect: boolean): boolean {
     const { cast } = this;
     if (!perfect || cast?.skill !== 'fist' || cast.step !== 'strike') return false;
-    this.breakOpen(cast, time, W.fist.openMs);
+    if (this.body.phase === 1) {
+      this.breakOpen(cast, time, W.fist.openMs);
+      return true;
+    }
+    const round = cast.strike ?? 0;
+    cast.parries = (cast.parries ?? 0) + 1;
+    this.painter.impact('parry', { x: this.body.character.x + this.body.aim.x * 60, y: this.body.character.y - 90 }, time, this.body.character.y + 4);
+    if (round < W.fist.combo.length - 1) return false;
+    if (cast.parries >= W.fist.combo.length) {
+      this.breakOpen(cast, time, W.fist.openMs);
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * 차지 패링 대응:
+   * - 버티는 동안 돌진을 세우면 그 자리에 멈추고 기둥 하나 몫이 지나간다.
+   * - 2페이즈 3연타 주먹의 마지막 파쇄 내려찍기를 차지 패링하면 팔이 크게 튕겨 가슴이 오래 열린다.
+   */
+  unbound(time: number): boolean {
+    const { cast } = this;
+    if (this.lastStand && cast?.skill === 'ram' && cast.step === 'run') {
+      this.next(cast, 'recover', time, { stopped: true });
+      return true;
+    }
+    if (!this.lastStand && this.body.phase === 2 && cast?.skill === 'fist'
+      && (cast.strike ?? 0) === W.fist.combo.length - 1 && (cast.step === 'strike' || cast.step === 'windup')) {
+      this.painter.impact('charge-parry', { x: this.body.character.x + this.body.aim.x * 60, y: this.body.character.y - 90 }, time, this.body.character.y + 4);
+      this.breakOpen(cast, time, W.fist.comboOpenMs);
+      return true;
+    }
+    return false;
+  }
+
+  /** 금 간 기둥 파편을 정밀 패링으로 되돌려 맞혔다: 가슴이 즉시 크게 열린다 */
+  reflected(time: number): boolean {
+    if (this.lastStand || time > this.shardReflectUntil) return false;
+    this.shardReflectUntil = 0;
+    this.shards.length = 0;
+    this.painter.impact('collision', { x: this.body.character.x, y: this.body.character.y - 90 }, time, this.body.character.y + 4);
+    if (this.cast) this.breakOpen(this.cast, time, W.shatter.openMs);
+    else this.begin({ skill: 'open', step: 'open', at: time, openMs: W.shatter.openMs }, this.body.aim.x, this.body.aim.y);
     return true;
   }
 
-  /** 버티는 동안 차지 패링으로 돌진을 세웠다: 그 자리에 멈추고 기둥 하나 몫이 지나간다. 평소에는 기술이 그냥 끊긴다 */
-  unbound(time: number): boolean {
-    const { cast } = this;
-    if (!this.lastStand || cast?.skill !== 'ram' || cast.step !== 'run') return false;
-    this.next(cast, 'recover', time, { stopped: true });
-    return true;
+  /** 날아가는 돌파편을 매 프레임 갱신한다 (기술이 끝나도 날아가던 파편은 끝까지 간다) */
+  linger(turn: SkillTurn): void {
+    const { shards } = this, S = W.shatter;
+    for (let i = shards.length - 1; i >= 0; i--) {
+      const shard = shards[i]!, from = { x: shard.x, y: shard.y }, step = shard.speed * turn.dt;
+      shard.x += shard.dx * step;
+      shard.y += shard.dy * step;
+      shard.gone += step;
+      const hit = turn.strike({
+        fromX: from.x, fromY: from.y, toX: shard.x, toY: shard.y,
+        radiusX: S.rx, radiusY: S.ry, dx: shard.dx, dy: shard.dy,
+        damageScale: shard.core ? S.coreDamageScale : S.damageScale,
+      });
+      if ((hit || shard.gone >= S.range) && shards[i] === shard) {
+        if (!hit) this.painter.impact('crumble', shard, turn.time, shard.y + 2);
+        shards.splice(i, 1);
+      }
+    }
   }
 
   parryImpact(at: Vec, time: number, charge: boolean): void {
@@ -141,15 +208,17 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
   draw(time: number): void {
     const { body } = this;
     this.showBodyPose(time);
-    this.painter.draw({ body: body.character, height: body.stats.height, aim: body.aim, cast: this.cast, pillars: this.pillars, opened: this.opened, arena: this.arena, phase: body.phase,
+    this.painter.draw({ body: body.character, height: body.stats.height, aim: body.aim, cast: this.cast, pillars: this.pillars, shards: this.shards, opened: this.opened, arena: this.arena, phase: body.phase,
       quakeMs: this.cast ? this.quakeMs(this.cast) : 0, ramWindupMs: this.ramWindupMs }, time);
   }
 
-  /** 싸움이 끝났다: 서 있던 기둥이 모두 가라앉는다 */
+  /** 싸움이 끝났다: 서 있던 기둥과 파편이 모두 가라앉는다 */
   override clear(): void {
     super.clear();
     this.body.sprite?.endPose();
     this.pillars.length = 0;
+    this.shards.length = 0;
+    this.shardReflectUntil = 0;
     this.painter.clear();
   }
 
@@ -161,7 +230,7 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
 
   protected run(cast: WardenCast, turn: SkillTurn): void {
     const { time } = turn, elapsed = time - cast.at;
-    this.body.character.setMotion(cast.step === 'run', this.body.aim.x);
+    this.body.character.setMotion(cast.step === 'run' || cast.step === 'walk', this.body.aim.x);
     if (cast.step === 'open') {
       // 버틸 때가 되면 열린 가슴부터 닫는다.
       if (elapsed >= cast.openMs! || this.standDue) this.finish(time, 200);
@@ -174,6 +243,8 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
       case 'fist': return this.fist(cast, turn, elapsed);
       case 'watch': return this.watch(cast, turn, elapsed);
       case 'stand': return this.stand(cast, turn, elapsed);
+      case 'shatter': return this.shatter(cast, turn, elapsed);
+      case 'tether': return this.tether(cast, turn, elapsed);
     }
   }
 
@@ -367,14 +438,16 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
 
   private get ramWindupMs(): number { return this.lastStand ? W.stand.ramWindupMs : W.ram.windupMs; }
 
-  /** 돌주먹: 느리게 들어 올려 한 걸음 내디디며 친다 */
+  /** 돌주먹: 1페이즈는 느린 단타, 2페이즈는 좌(금)→엇박 우(금)→파쇄 내려찍기(빨강 차지 패링) 3연타 */
   private fist(cast: WardenCast, turn: SkillTurn, elapsed: number): void {
     const { time, area } = turn, { body } = this, { character: c, aim } = body, F = W.fist;
+    const isCombo = body.phase === 2, round = cast.strike ?? 0;
+    const blow = isCombo ? F.combo[round]! : { windupMs: F.windupMs, strikeMs: F.strikeMs, lunge: F.lunge, scale: F.damageScale, kind: 'parry' as const };
     if (cast.step === 'windup') {
-      if (elapsed < F.windupMs * 0.8) this.trackAim(turn);
-      const left = F.windupMs + F.strikeMs * 0.5 - elapsed;
-      if (left <= BLOCK.bossGlintLeadMs) this.glintOnce(turn, c.x + aim.x * 50, c.y - body.stats.height * 0.75, 'parry', left);
-      if (elapsed < F.windupMs) return;
+      if (elapsed < blow.windupMs * 0.8) this.trackAim(turn);
+      const left = blow.windupMs + blow.strikeMs * 0.5 - elapsed;
+      if (left <= BLOCK.bossGlintLeadMs) this.glintOnce(turn, c.x + aim.x * 50, c.y - body.stats.height * 0.75, blow.kind, Math.max(0, left));
+      if (elapsed < blow.windupMs) return;
       this.next(cast, 'strike', time, { ran: 0, landed: false });
       body.cueSwing();
       return;
@@ -383,17 +456,96 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
       if (elapsed >= F.recoverMs) this.finish(time, 80);
       return;
     }
-    const t = Math.min(1, elapsed / F.strikeMs), step = F.lunge * t - cast.ran!;
+    const t = Math.min(1, elapsed / blow.strikeMs), step = blow.lunge * t - cast.ran!;
     if (step > 0) {
       body.shift(aim.x * step, aim.y * step, area);
-      cast.ran = F.lunge * t;
+      cast.ran = blow.lunge * t;
     }
     if (!cast.landed && t >= 0.5) {
       cast.landed = true;
       turn.strike({ fromX: c.x, fromY: c.y, toX: c.x + aim.x * F.reach, toY: c.y + aim.y * F.reach * 0.7,
-        radiusX: F.rx, radiusY: F.ry, dx: aim.x, dy: aim.y, damageScale: F.damageScale, melee: true });
+        radiusX: F.rx, radiusY: F.ry, dx: aim.x, dy: aim.y, damageScale: blow.scale, melee: true });
     }
-    if (this.cast === cast && cast.step === 'strike' && t >= 1) this.next(cast, 'recover', time);
+    if (this.cast !== cast || cast.step !== 'strike' || t < 1) return;
+    if (isCombo && round + 1 < F.combo.length) {
+      this.open(cast);
+      this.next(cast, 'windup', time, { strike: round + 1, ran: 0, landed: false });
+    } else {
+      this.next(cast, 'recover', time);
+    }
+  }
+
+  /** 2페이즈 금 간 기둥 후려치기: 금 간 기둥으로 다가가 부수며 부채꼴 돌파편 3발 발사 (가운데 핵심 파편 반사 시 즉시 개방) */
+  private shatter(cast: WardenCast, turn: SkillTurn, elapsed: number): void {
+    const { time, dt, area, opponent, player } = turn, { body } = this, { character: c, stats } = body, S = W.shatter;
+    if (cast.step === 'walk') {
+      if (!cast.targetPillar || !this.pillars.includes(cast.targetPillar)) {
+        cast.targetPillar = crackedPillarNear(c, this.pillars);
+      }
+      const target = cast.targetPillar;
+      if (!target) { this.finish(time, 120); return; }
+      const dx = target.x - c.x, dy = target.y - c.y, dist = Math.hypot(dx, dy);
+      if (dist <= S.reach || elapsed >= S.walkMs) {
+        this.aimAt(opponent.x - target.x, opponent.y - target.y);
+        this.next(cast, 'windup', time);
+        return;
+      }
+      const goal = aroundPillars(c, target, this.pillars.filter(p => p !== target));
+      body.stepToward(goal.x, goal.y, stats.speed * 1.65 * body.speedScale(time) * dt, area);
+      return;
+    }
+    if (cast.step === 'windup') {
+      const target = cast.targetPillar;
+      if (!target || !this.pillars.includes(target)) { this.next(cast, 'recover', time); return; }
+      this.aimAt(player.x - target.x, player.y - target.y);
+      const left = S.windupMs - elapsed;
+      if (left <= BLOCK.bossGlintLeadMs) this.glintOnce(turn, target.x, target.y - 80, 'parry', Math.max(0, left));
+      if (elapsed < S.windupMs) return;
+      // 기둥을 산산조각 내며 부채꼴 3발 발사
+      const at = this.pillars.indexOf(target);
+      if (at >= 0) this.pillars.splice(at, 1);
+      this.painter.crumble([target], time);
+      this.painter.impact('collision', { x: target.x, y: target.y - 55 }, time, target.y + 3);
+      for (const d of shardDirections(target, player)) {
+        this.shards.push({ x: target.x + d.dx * 28, y: target.y + d.dy * 18, dx: d.dx, dy: d.dy, gone: 0, speed: d.core ? S.coreSpeed : S.speed, core: d.core });
+      }
+      this.shardReflectUntil = time + S.reflectWindowMs;
+      body.cueSwing();
+      this.next(cast, 'strike', time);
+      return;
+    }
+    if (cast.step === 'strike') {
+      if (elapsed >= S.strikeMs) this.next(cast, 'recover', time);
+      return;
+    }
+    if (elapsed >= S.recoverMs) this.finish(time, 80);
+  }
+
+  /** 2페이즈 기둥 공명선: 서 있는 기둥들 사이를 빛줄기로 잇고 1.25초 뒤 선 전체 폭발 */
+  private tether(cast: WardenCast, turn: SkillTurn, elapsed: number): void {
+    const { time, player } = turn, T = W.tether;
+    if (cast.step === 'cast') {
+      if (elapsed < T.castMs) return;
+      const lines = tetherLines(this.pillars);
+      if (lines.length === 0) { this.finish(time, 120); return; }
+      this.next(cast, 'telegraph', time, { tethers: lines });
+      return;
+    }
+    if (cast.step === 'telegraph') {
+      // 기둥이 중간에 무너지면 남은 기둥만 잇는다.
+      cast.tethers = tetherLines(this.pillars);
+      if (cast.tethers.length === 0) { this.finish(time, 120); return; }
+      this.dodgeGlint(turn, T.telegraphMs - elapsed);
+      if (elapsed < T.telegraphMs) return;
+      const hitLine = player.alive ? tetherHit(cast.tethers, player) : undefined;
+      const away = hitLine ? asideTether(hitLine, player) : { x: 0, y: 0 };
+      this.painter.tetherBurst(cast.tethers, time);
+      this.body.cueSwing();
+      this.next(cast, 'recover', time);
+      turn.blow('pillar-tether', !!hitLine, away.x, away.y);
+      return;
+    }
+    if (elapsed >= T.recoverMs) this.finish(time, 80);
   }
 
   private breakOpen(cast: WardenCast, time: number, openMs: number): void {
@@ -420,7 +572,8 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
     switch (cast.skill) {
       case 'raise':
       case 'stand':
-        sprite.showPose('warden-raise', step === 'burst' ? 1 : 0);
+      case 'tether':
+        sprite.showPose('warden-raise', step === 'burst' || step === 'recover' ? 1 : 0);
         break;
       case 'watch':
         sprite.showPose('warden-quake', 0);
@@ -432,7 +585,9 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
         sprite.showPose('warden-ram', step === 'run' ? 1 + (Math.floor((now - cast.at) / 130) % 2) : step === 'recover' ? 3 : 0);
         break;
       case 'fist':
-        sprite.showPose('warden-fist', step === 'strike' ? 1 : step === 'recover' ? 2 : 0);
+      case 'shatter':
+        if (step === 'walk') sprite.endPose();
+        else sprite.showPose('warden-fist', step === 'strike' ? 1 : step === 'recover' ? 2 : 0);
         break;
     }
   }

@@ -611,3 +611,71 @@ test('카르가스: 2페이즈에는 결계 가장자리가 타고, 뿔이 꺼�
   skills.fire.douse(4);
   assert.equal(edge(6000, 700), false);
 });
+
+test('카르가스: 2페이즈 보통 난무는 가까우면 뿔 치받기(차지 패링→불 2칸 소거), 멀면 도약 찍기(보라 회피)로 분기한다', () => {
+  // 근접 분기(gore)
+  const close = kargasCasting('flurry', 120, () => {}, { phase: 2 });
+  let time = close.time;
+  const closeGlints = [];
+  while (close.body.state === 'skill' && time < close.time + 10000) {
+    close.skills.update(turnAt(time += 16, 120, 0, closeGlints));
+    if (close.skills.casting?.branch === 'gore' && close.skills.casting.step === 'strike') {
+      assert.equal(close.skills.unbound(time), true);
+      break;
+    }
+  }
+  assert.equal(close.skills.casting.branch, 'gore');
+  assert.equal(close.skills.fire.cells, 1, '차지 패링으로 불 2칸이 꺼진다');
+  assert.equal(closeGlints.filter(([k]) => k === 'glint').at(-1)[1], 'charge');
+
+  // 원거리 분기(leap)
+  const far = kargasCasting('flurry', 120, () => {}, { phase: 2 });
+  time = far.time;
+  const farEvents = [];
+  while (far.body.state === 'skill' && time < far.time + 10000) {
+    const x = far.skills.casting?.round === 3 ? 340 : 120;
+    far.skills.update(turnAt(time += 16, x, 0, farEvents));
+  }
+  assert.ok(farEvents.some(([k]) => k === 'fire-leap'), '멀어지면 도약 화염 찍기가 나온다');
+  assert.equal(farEvents.filter(([k]) => k === 'glint').at(-1)[1], 'dodge');
+});
+
+test('카르가스: 2페이즈 돌진은 마지막 반사 때 급제동 페인트가 걸리고, 차지 패링하면 불 3칸이 꺼진다', () => {
+  const { body, skills, time: from } = kargasCasting('charge', 420, () => {}, { phase: 2 }), events = [];
+  let time = from, sawFeint = false;
+  while (body.state === 'skill' && time < from + 30000) {
+    skills.update(turnAt(time += 16, 420, 0, events));
+    if (skills.casting?.step === 'feint') sawFeint = true;
+    if (sawFeint && skills.casting?.step === 'run') {
+      assert.equal(skills.casting.feinted, true);
+      assert.equal(skills.unbound(time), true);
+      break;
+    }
+  }
+  assert.equal(sawFeint, true);
+  assert.ok(events.some(([k]) => k === 'feint-brake'));
+  assert.equal(skills.fire.out, true, '3칸이 모두 꺼져 쓰러진다');
+  assert.equal(skills.casting.why, 'cold');
+});
+
+test('카르가스: 2페이즈 잿불 흡수는 불씨를 먹으면 불이 커지고, 둘 이상 쳐내면 역류해 쓰러진다', () => {
+  // 방치하면 불씨 흡수 → 뿔 불 증가
+  const fed = kargasCasting('siphon', 300, () => {}, { phase: 2 }), fedEvents = [];
+  fed.skills.fire.douse(2);
+  play(fed.skills, fed.body, fed.time, 600, 0, fedEvents);
+  assert.equal(fedEvents.filter(([k]) => k === 'ember-fed').length, 3);
+  assert.equal(fed.skills.fire.cells, 4);
+
+  // 2개 이상 칼로 쳐내면 흡수 역류!
+  const cut = kargasCasting('siphon', 300, () => {}, { phase: 2 }), cutEvents = [];
+  let time = cut.time;
+  while (cut.body.state === 'skill' && time < cut.time + 10000) {
+    const first = cut.skills.embers[0];
+    const hero = { x: first?.x ?? 300, y: first?.y ?? 0, alive: true, isAttacking: true };
+    cut.skills.update(turnAt(time += 16, hero.x, hero.y, cutEvents, { player: hero, opponent: hero }));
+    if (cut.skills.casting?.step === 'open') break;
+  }
+  assert.equal(cutEvents.filter(([k]) => k === 'ember-cut').length >= 2, true);
+  assert.equal(cut.skills.casting.why, 'siphon');
+  assert.equal(cut.skills.opened, true);
+});

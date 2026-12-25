@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  HornFire, KARGAS, asideOf, beyondWall, bounceDir, echoHits, fissureLine, hasWallRoom, heldByWall, hitsEdge, nextKargasSkill, offTrail, onBurningEdge, ringHits, ringOrder,
-  rockDirections, volleyOpenMs, volleySpeed, wallBetween, wallEnds,
+  HornFire, KARGAS, asideOf, beyondWall, bounceDir, echoHits, fissureLine, flurryBranch, hasWallRoom, heldByWall, hitsEdge, insideLeap,
+  nextKargasSkill, offTrail, onBurningEdge, ringHits, ringOrder, rockDirections, siphonSpots, volleyOpenMs, volleySpeed, wallBetween, wallEnds,
 } from '../src/combat/kargas.ts';
 import { insideArena } from '../src/combat/bossArena.ts';
 import { KARGAS_ARENA, KARGAS_RISE, PILGRIM_GORGE } from '../src/world/pilgrimGorge.ts';
@@ -123,4 +123,20 @@ test('불타는 가장자리 안에도 싸울 땅이 넉넉하고, 결계는 협
   const open = points.filter(([x, y]) => walkable(map, x, y)).length / points.length;
   assert.ok(open > 0.93, `트인 바닥 ${open.toFixed(3)}`);
   assert.ok(walkable(map, KARGAS_RISE.x, KARGAS_RISE.y));
+});
+
+test('사냥꾼의 분기 콤보와 잿불 흡수 불씨 배치는 거리와 결계 조건을 따른다', () => {
+  assert.equal(flurryBranch(1, false, false, 100), 'normal');
+  assert.equal(flurryBranch(2, true, true, 100), 'cleave');
+  assert.equal(flurryBranch(2, false, false, KARGAS.flurry.branchClose - 10), 'gore');
+  assert.equal(flurryBranch(2, false, false, KARGAS.flurry.branchClose + 40), 'leap');
+  assert.equal(insideLeap({ x: 0, y: 0 }, { x: 80, y: 0 }), true);
+  assert.equal(insideLeap({ x: 0, y: 0 }, { x: 220, y: 0 }), false);
+  const spots = siphonSpots({ x: 0, y: 0 }, { x: 300, y: 0 }, ARENA);
+  assert.equal(spots.length, 3);
+  for (const s of spots) assert.ok(insideArena(ARENA, s.x, s.y, 0.85));
+  const fire = new HornFire();
+  assert.equal(fire.feed(1), true);
+  assert.equal(fire.cells, 4);
+  assert.equal(fire.feed(1), false);
 });

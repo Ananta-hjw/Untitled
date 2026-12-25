@@ -55,7 +55,9 @@ type State = 'wander' | 'chase' | 'footwork' | 'windup' | 'recover' | 'roar' | '
  */
 export type HazardKind = 'pool' | 'veil' | 'pop' | 'rain' | 'pillar' | 'heal' | 'downpour' | 'sweep' | 'slam' | 'feast' | 'weight-slam' | 'bat-dive'
   | 'found' | 'buds' | 'vine' | 'petals' | 'harvest' | 'raise' | 'quake' | 'shatter' | 'watch-light' | 'dimmed' | 'last-stand' | 'crumble'
-  | 'fire-ring' | 'fire-echo' | 'edge-fire' | 'fire-wall' | 'wall-up' | 'bounce' | 'horn-lit' | 'fissure' | 'fire-trail' | 'volley';
+  | 'pillar-tether' | 'shard-return' | 'fist-break'
+  | 'fire-ring' | 'fire-echo' | 'edge-fire' | 'fire-wall' | 'wall-up' | 'bounce' | 'horn-lit' | 'fissure' | 'fire-trail' | 'volley'
+  | 'fire-leap' | 'feint-brake' | 'ember-cut' | 'ember-fed';
 export type HazardHandler = (enemy: Enemy, kind: HazardKind, hit: boolean, dirX: number, dirY: number) => void;
 
 /** 적 공격이 닿기 직전 예고 안광을 띄울 위치, 안광 종류(parry/charge/dodge), 실제 타격까지 남은 예고 시간(ms) */
@@ -1204,7 +1206,7 @@ export class Enemy {
 
   /** 되돌아온 제 공격에 맞았다: 보스가 제 방식으로 무너졌으면 true */
   reflected(time: number): boolean {
-    return this.state === 'skill' && !!this.skills?.reflected?.(time);
+    return this.state !== 'dead' && !!this.skills?.reflected?.(time);
   }
 
   /** 되돌아온 제 투사체를 맞지 않고 다시 쳐 냈으면 true (카르가스의 불바위) */
