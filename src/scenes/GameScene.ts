@@ -2014,7 +2014,7 @@ export class GameScene extends Phaser.Scene {
         }
       },
       healAtClinic: () => this.healAtClinic(),
-      inspect: (target, spot, lines) => this.openInspection(target, spot, lines),
+      inspect: (target, spot, lines, cue) => this.openInspection(target, spot, lines, cue),
       stageChoice: id => this.stages.choice(id),
       prepareTalk: target => this.prepareTalk(target),
       dialoguePoses: talk => this.stages.dialoguePoses(talk),
@@ -3314,7 +3314,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** 조사 지점 살펴보기: 줄을 보이고, 닫히면 퀘스트에 알린 뒤 이어지는 연출(story/talkScenes.ts)을 한다. */
-  private openInspection(target: Interactable, spot: InspectSpot, lines: readonly DialogueLine[]): void {
+  private openInspection(target: Interactable, spot: InspectSpot, lines: readonly DialogueLine[], cue?: (line?: number) => void): void {
     this.clearHoldInputs();
     this.player.setMotion(false);
     this.attackButton.setVisible(false);
@@ -3334,8 +3334,12 @@ export class GameScene extends Phaser.Scene {
         for (const object of hiddenForFork) if (object.active) object.setVisible(true);
         camera.startFollow(this.player, true, 0.12, 0.12, 0, CAMERA_FOLLOW_OFFSET_Y);
       }
+      cue?.();
       this.recordInspection(spot);
-    }, index => this.stages.inspectionLine(spot, index));
+    }, index => {
+      this.stages.inspectionLine(spot, index);
+      cue?.(index);
+    });
   }
 
   /** 살펴본 것을 퀘스트에 적고, 뒤따르는 연출(환영이 흩어진다, 조안이 남는다, 아침, 창고 문 …)을 한다. 연출은 story/talkScenes.ts가 고른다. */

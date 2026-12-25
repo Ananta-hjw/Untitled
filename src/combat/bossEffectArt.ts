@@ -25,6 +25,8 @@ import guardUrl from '../assets/effects/boss-attacks/bram-blade-catch.webp?url';
 import guardFrames from '../assets/effects/boss-attacks/bram-blade-catch-frames.json';
 import ruanSweepUrl from '../assets/effects/boss-attacks/ruan-sweep.webp?url';
 import ruanSweepFrames from '../assets/effects/boss-attacks/ruan-sweep-frames.json';
+import emberBiteUrl from '../assets/effects/monster-ground/ember-wolf-bite.webp?url';
+import emberBiteFrames from '../assets/effects/monster-ground/ember-wolf-bite-frames.json';
 import frostBatImpactUrl from '../assets/effects/monster-ground/frost-bat-impact.webp?url';
 import frostBatImpactFrames from '../assets/effects/monster-ground/frost-bat-impact-frames.json';
 import wardenEffectsUrl from '../assets/effects/boss-attacks/pillar-warden.webp?url';
@@ -52,6 +54,7 @@ export const FROST_MANE_EFFECT_ART = 'frost-mane-effect-art';
 export const BEAR_BRAM_MOTION_ART = 'bear-bram-motion-art';
 export const BRAM_CATCH_ART = 'bram-catch-art';
 export const RUAN_SWEEP_ART = 'ruan-sweep-art';
+export const EMBER_WOLF_BITE_ART = 'ember-wolf-bite-art';
 export const FROST_BAT_IMPACT_ART = 'frost-bat-impact-art';
 export const PILLAR_WARDEN_ART = 'pillar-warden-effects';
 export const ROCK_COUNTER_ART = 'rock-shell-counter-art';
@@ -86,6 +89,7 @@ const ATLASES = {
   [BEAR_BRAM_MOTION_ART]: { url: movementUrl, frames: movementFrames },
   [BRAM_CATCH_ART]: { url: guardUrl, frames: guardFrames },
   [RUAN_SWEEP_ART]: { url: ruanSweepUrl, frames: ruanSweepFrames },
+  [EMBER_WOLF_BITE_ART]: { url: emberBiteUrl, frames: emberBiteFrames },
   [FROST_BAT_IMPACT_ART]: { url: frostBatImpactUrl, frames: frostBatImpactFrames },
   [PILLAR_WARDEN_ART]: { url: wardenEffectsUrl, frames: wardenEffectsFrames },
   [ROCK_COUNTER_ART]: { url: rockCounterUrl, frames: rockCounterFrames },

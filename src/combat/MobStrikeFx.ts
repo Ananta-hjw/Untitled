@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { VERTICAL_SPEED_RATIO } from '../config';
-import { FROST_BAT_IMPACT_ART, ROCK_COUNTER_ART, registerBossEffect } from './bossEffectArt';
+import { EMBER_WOLF_BITE_ART, FROST_BAT_IMPACT_ART, ROCK_COUNTER_ART, registerBossEffect } from './bossEffectArt';
 import type { MonsterKind } from './monsterTypes';
 import { FROST_BAT, ROCK_SHELL, type MobStrikeTheme } from './mobPatterns';
 
@@ -28,12 +28,16 @@ export class MobStrikeFx {
   private readonly pal: Palette;
   private readonly rockArt?: Phaser.GameObjects.Image;
 
+  private readonly emberArt?: Phaser.GameObjects.Image;
   private readonly batArt?: Phaser.GameObjects.Image;
 
   constructor(scene: Phaser.Scene, theme: MobStrikeTheme, kind?: MonsterKind) {
     this.pal = PALETTES[theme];
     this.g = scene.add.graphics().setName('mob-strike-fx');
     this.ground = scene.add.graphics().setName('mob-strike-ground').setDepth(-40);
+    if (kind === 'ember-wolf' && registerBossEffect(scene, EMBER_WOLF_BITE_ART)) {
+      this.emberArt = scene.add.image(0, 0, EMBER_WOLF_BITE_ART, 'flash').setName(EMBER_WOLF_BITE_ART).setVisible(false);
+    }
     if (kind === 'rock-shell' && registerBossEffect(scene, ROCK_COUNTER_ART)) {
       this.rockArt = scene.add.image(0, 0, ROCK_COUNTER_ART, 'wake').setDepth(-39).setName(ROCK_COUNTER_ART).setVisible(false);
     }
@@ -48,6 +52,7 @@ export class MobStrikeFx {
     this.ground.clear();
     this.rockArt?.setVisible(false);
     this.batArt?.setVisible(false);
+    this.emberArt?.setVisible(false);
   }
 
   destroy(): void {
@@ -55,6 +60,7 @@ export class MobStrikeFx {
     this.ground.destroy();
     this.rockArt?.destroy();
     this.batArt?.destroy();
+    this.emberArt?.destroy();
   }
 
   /** 실제로 내리꽂힌 자리에서 서리 파편이 퍼진 뒤 가라앉는다. */
@@ -96,7 +102,17 @@ export class MobStrikeFx {
     this.rockArt?.setVisible(false);
     this.ground.clear();
     const g = this.g.clear().setDepth(y + 2);
+    const ember = this.emberArt;
+    ember?.setVisible(false);
     if (t < 0 || t >= 1) return;
+    if (ember) {
+      const at = reach * 0.58, size = 80 + 25 * t;
+      ember.setFrame(t < 0.2 ? 'flash' : t < 0.58 ? 'spread' : 'fade')
+        .setPosition(x + aim.x * at, y - height * 0.45 + aim.y * at * VERTICAL_SPEED_RATIO)
+        .setDepth(y + 2).setRotation(Math.atan2(aim.y * VERTICAL_SPEED_RATIO, aim.x))
+        .setDisplaySize(size, size * 0.67).setAlpha(1 - 0.75 * t).setVisible(true);
+      return;
+    }
     const p = this.pal;
     const swing = Math.min(1, t / 0.34);
     const fade = t < 0.34 ? 1 : 1 - (t - 0.34) / 0.66;
