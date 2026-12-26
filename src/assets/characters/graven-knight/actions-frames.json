@@ -1,0 +1,64 @@
+{
+  "frames": [
+    {
+      "name": "march-idle",
+      "x": 132,
+      "y": 44,
+      "w": 208,
+      "h": 300,
+      "originX": 0.52,
+      "originY": 1,
+      "bodyHeight": 300
+    },
+    {
+      "name": "march-left",
+      "x": 654,
+      "y": 44,
+      "w": 205,
+      "h": 300,
+      "originX": 0.48,
+      "originY": 1,
+      "bodyHeight": 300
+    },
+    {
+      "name": "march-right",
+      "x": 1168,
+      "y": 44,
+      "w": 193,
+      "h": 300,
+      "originX": 0.5,
+      "originY": 1,
+      "bodyHeight": 300
+    },
+    {
+      "name": "shield-up",
+      "x": 146,
+      "y": 435,
+      "w": 185,
+      "h": 293,
+      "originX": 0.51,
+      "originY": 1,
+      "bodyHeight": 300
+    },
+    {
+      "name": "shield-hold",
+      "x": 649,
+      "y": 436,
+      "w": 206,
+      "h": 292,
+      "originX": 0.5,
+      "originY": 1,
+      "bodyHeight": 300
+    },
+    {
+      "name": "wounded",
+      "x": 1100,
+      "y": 478,
+      "w": 282,
+      "h": 250,
+      "originX": 0.58,
+      "originY": 1,
+      "bodyHeight": 300
+    }
+  ]
+}

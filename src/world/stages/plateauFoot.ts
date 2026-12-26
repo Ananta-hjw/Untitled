@@ -1,6 +1,9 @@
 // 11장 메인 2 「벽 밑의 순찰병」의 바위 고원 벽 밑 길: 순찰조의 모닥불과 사람들, 거울 신호 퍼즐, 방패선의 자리와 구르미 떼.
-// 퍼즐 규칙은 story/mirrorSignal.ts, 싸움은 scenes/game/encounters/ShieldLine.ts. 거울과 빛, 자리 표시는 코드로 그린다.
+// 퍼즐 규칙은 story/mirrorSignal.ts, 싸움은 scenes/game/encounters/ShieldLine.ts. 거울과 마물은 원화, 방패선의 안전한 자리는 바닥 표시로 그린다.
 import type Phaser from 'phaser';
+import propsUrl from '../../assets/maps/plateau-foot/props.webp?url';
+import propsData from '../../assets/maps/plateau-foot/props-frames.json';
+import rollerData from '../../assets/monsters/ash-roller/animation_frames.json';
 import { SHIELD_LINE } from '../../combat/shieldLine';
 import { preloadNpcs } from '../../entities/Npc';
 import type { StageContext } from '../../scenes/game/GameContext';
@@ -13,14 +16,19 @@ import type { QuestState } from '../../story/quests';
 import type { Interactable } from '../interactables';
 import type { MapExit, Point } from '../maps';
 import type { Obstacle } from '../obstacles';
-import { MIRROR_FIELD, PATROL_FIRE, PLATEAU_FOOT, SHIELD_ARENA, SIGNAL_POST } from '../plateauFoot';
+import { MIRROR_FIELD, PATROL_FIRE, SHIELD_ARENA, SIGNAL_POST, TRACKS_END } from '../plateauFoot';
 import type { ShieldPainter, ShieldView } from '../shieldPainter';
-import { defaultPropsTexture } from '../village';
+import { loadStageImage } from './frostRidge';
 import { placeFire, preloadFire } from './blizzardPass';
 import type { MapStage, StageChoice, StageDefinition } from './MapStage';
 import { preloadGorgeCliffs } from './pilgrimGorge';
 import { syncPeople } from './syncPeople';
 
+const PROPS = 'plateau-foot-props';
+const ROLLER = 'monster-ash-roller-walk_cardinal';
+const ROLL_FRAMES = ['plateau-skill-right-1', 'plateau-skill-right-2'] as const;
+const ORDERS = { gather: 'rally', spread: 'spread', hold: 'hold' } as const;
+const CUTS = ['cut-ready', 'cut-strike', 'cut-recover'];
 const FOLK_IDS: ReadonlySet<string> = new Set(CHAPTER_ELEVEN_FOLK.map(n => n.id));
 const cellAt = ({ col, row }: Cell): Point =>
   ({ x: MIRROR_FIELD.left + (col + 0.5) * MIRROR_FIELD.width, y: MIRROR_FIELD.top + (row + 0.5) * MIRROR_FIELD.height });
@@ -38,6 +46,7 @@ export interface PlateauFootStage extends MapStage, ShieldPainter {}
 export const PLATEAU_FOOT_STAGE: StageDefinition<PlateauFootStage> = {
   id: 'plateau-foot',
   preload(scene) {
+    loadStageImage(scene, PROPS, propsUrl);
     preloadFire(scene);
     preloadGorgeCliffs(scene);
     preloadNpcs(scene, CHAPTER_ELEVEN_FOLK.filter(n => n.id === 'iris' || n.id === 'kairen' || n.id.startsWith('graben-knight')));
@@ -51,9 +60,13 @@ class PlateauFoot implements PlateauFootStage {
   private readonly mirrors: readonly Phaser.GameObjects.Graphics[];
   private readonly beam: Phaser.GameObjects.Graphics;
   private readonly ground: Phaser.GameObjects.Graphics;
-  private readonly herd: Phaser.GameObjects.Graphics;
+  private readonly herd: readonly Phaser.GameObjects.Image[];
+  private readonly mirrorArt: readonly Phaser.GameObjects.Image[];
+  private readonly rays: readonly Phaser.GameObjects.Image[];
   private readonly props: readonly Phaser.GameObjects.Image[];
-  private readonly post: Phaser.GameObjects.Graphics;
+  private readonly post: Phaser.GameObjects.Image;
+  private cutAt?: number;
+  private order?: ShieldView['order'];
   private readonly fire?: Phaser.GameObjects.Image;
   private readonly turnSpots: readonly (Interactable & { act: { button: string; marker: string } })[];
   private marked?: Point;
@@ -63,14 +76,25 @@ class PlateauFoot implements PlateauFootStage {
     const { scene, quests } = ctx;
     this.beam = scene.add.graphics().setDepth(MIRROR_FIELD.top + BOARD.rows * MIRROR_FIELD.height).setName('mirror-beam');
     this.ground = scene.add.graphics().setDepth(-60).setName('shield-mark');
-    this.herd = scene.add.graphics().setDepth(SHIELD_ARENA.y + 200).setName('shield-herd');
-    this.post = this.drawPost(scene);
+    const texture = scene.textures.get(PROPS);
+    for (const frame of propsData.frames) if (!texture.has(frame.name)) texture.add(frame.name, 0, frame.x, frame.y, frame.w, frame.h);
+    this.post = this.makeProp(SIGNAL_POST, 'tower', 105).setName('signal-post');
+    this.mirrorArt = MIRRORS.map((m, i) => this.makeProp(cellAt(m), 'mirror', 79).setName(`signal-mirror-art-${i + 1}`));
+    this.rays = Array.from({ length: BOARD.rows * BOARD.cols + 2 }, () => this.makeProp(SIGNAL_POST, 'ray', 1)
+      .setOrigin(0, .5).setDepth(this.beam.depth + 1).setVisible(false));
+    const rolls = scene.textures.get(ROLLER);
+    if (scene.textures.exists(ROLLER)) {
+      for (const f of rollerData.frames.filter(f => ROLL_FRAMES.some(name => name === f.name))) {
+        if (!rolls.has(f.name)) rolls.add(f.name, 0, f.x, f.y, f.w, f.h);
+      }
+    }
+    this.herd = scene.textures.exists(ROLLER) ? Array.from({ length: HERD }, () =>
+      scene.add.image(0, 0, ROLLER, ROLL_FRAMES[0]).setName('shield-herd').setVisible(false)) : [];
     this.mirrors = MIRRORS.map((m, i) => { const at = cellAt(m); return scene.add.graphics({ x: at.x, y: at.y }).setDepth(at.y).setName(`signal-mirror-${i + 1}`); });
-    this.props = MIRROR_ROCKS.map(r => {
-      const { x, y } = cellAt(r);
-      const rock = scene.add.image(x, y + 16, defaultPropsTexture(PLATEAU_FOOT), 'boulders').setOrigin(0.5, 1).setDepth(y);
-      return rock.setScale(108 / rock.width);
-    });
+    this.props = [
+      ...MIRROR_ROCKS.map(r => this.makeProp(cellAt(r), 'boulder', 108)),
+      this.makeProp(TRACKS_END, 'tracks', 129).setDepth(-95),
+    ];
     this.fire = placeFire(scene, PATROL_FIRE, 'patrol-fire');
     this.turnSpots = MIRRORS.map((m, i) => {
       const at = cellAt(m);
@@ -94,10 +118,20 @@ class PlateauFoot implements PlateauFootStage {
   }
 
   update(now: number, dt: number): void {
+    if (this.cutAt !== undefined) {
+      const pose = CUTS[Math.floor((now - this.cutAt) / 145)];
+      const kairen = this.ctx.npcById('kairen');
+      if (kairen?.currentStoryAction !== pose) kairen?.setStoryAction(pose);
+      if (!pose) this.cutAt = undefined;
+    }
+    if (this.marked) for (const { id } of LINE_KNIGHTS) {
+      const knight = this.ctx.npcById(id), guard = this.order === 'hold' ? 'shield-hold' : 'shield-up';
+      if (knight && !knight.walking && knight.currentStoryAction !== guard) knight.setStoryAction(guard);
+    }
     const step = patrolStep(this.ctx.quests);
     const lit = step !== undefined && step >= 4 && step !== 5;
     this.beam.setVisible(lit);
-    if (!lit) return;
+    if (!lit) { this.rays.forEach(ray => ray.setVisible(false)); return; }
     this.drawBeam(now);
     if (step === 4 && !this.signal.solved && this.nudge.due(dt * 1000)) {
       this.ctx.speak([iris('바위에 막히네. 돌아서 보내야겠다.'), iris('오른쪽으로 먼저 보내고, 거기서 다시 위로. 셋 다 쓰면 되지 않을까?')]);
@@ -151,7 +185,11 @@ class PlateauFoot implements PlateauFootStage {
   line(view: ShieldView | undefined, now: number): void {
     const { ground, herd } = this;
     ground.clear();
-    herd.clear();
+    herd.forEach(image => image.setVisible(false));
+    if (view?.order !== this.order) {
+      this.order = view?.order;
+      if (this.cutAt === undefined) this.ctx.npcById('kairen')?.setStoryAction(this.order ? ORDERS[this.order] : undefined);
+    }
     this.hush(!!view);
     this.form(view?.mark);
     if (!view?.mark) return;
@@ -162,29 +200,26 @@ class PlateauFoot implements PlateauFootStage {
     if (view.rush === undefined) return;
     // 서쪽에서 동쪽으로 휩쓸고 지나가는 구르미 떼
     const { x: cx, y: cy, rx: ax, ry: ay } = SHIELD_ARENA;
-    for (let i = 0; i < HERD; i++) {
+    for (const [i, ball] of herd.entries()) {
       const lane = cy - ay * 0.85 + (i / (HERD - 1)) * ay * 1.7, lead = ((i * 7) % 5) * 0.08;
       const t = view.rush * 1.45 - lead;
       if (t < 0 || t > 1.05) continue;
-      const bx = cx - ax + t * ax * 2, r = 30 + (i * 13) % 14, spin = now / 70 + i;
-      herd.fillStyle(0x2a2420, 0.3).fillEllipse(bx, lane + 6, r * 2.1, r * 0.7);
-      const ballX = bx, ballY = lane - r * 0.8;
-      // 등판을 만 채 구르는 돌덩이: 모난 테두리와, 구르는 만큼 도는 등판의 골
-      shell(herd, 0x3f3935, ballX, ballY, r + 4, spin);
-      shell(herd, i % 3 ? 0x8f857d : 0xa29689, ballX, ballY, r, spin);
-      herd.lineStyle(4, 0x57504a, 1);
-      for (let k = 0; k < 3; k++) {
-        const turn = spin + k * 2.1;
-        herd.lineBetween(ballX, ballY, ballX + Math.cos(turn) * r * 0.86, ballY + Math.sin(turn) * r * 0.86);
-      }
-      herd.fillStyle(0xc9bdaf, 0.55).fillEllipse(ballX - r * 0.28, ballY - r * 0.4, r * 0.7, r * 0.4);
-      herd.fillStyle(0xd8cfc2, 0.4).fillEllipse(bx - r * 1.6, lane, r * 1.8, r * 0.6);
+      const bx = cx - ax + t * ax * 2, size = 64 + (i * 13) % 28;
+      ball.setFrame(ROLL_FRAMES[Math.floor(now / 75 + i) % 2]!).setPosition(bx, lane - size * .42)
+        .setDisplaySize(size, size).setRotation(now / 95 + i).setDepth(lane + 1).setVisible(true);
     }
   }
 
+  cut(now: number): void { this.cutAt = now; }
+
   destroy(): void {
-    for (const part of [this.beam, this.ground, this.herd, this.post, ...this.mirrors, ...this.props]) part.destroy();
+    for (const part of [this.beam, this.ground, this.post, ...this.mirrors, ...this.props, ...this.mirrorArt, ...this.rays, ...this.herd]) part.destroy();
     this.fire?.destroy();
+  }
+
+  private makeProp(at: Point, frame: string, width: number): Phaser.GameObjects.Image {
+    const image = this.ctx.scene.add.image(at.x, at.y, PROPS, frame).setOrigin(.5, 1).setDepth(at.y);
+    return image.setScale(width / image.frame.realWidth);
   }
 
   /** 싸우는 동안에는 방패선 사람들에게 말을 걸 수 없다 (공격 단추가 대화로 바뀌지 않게) */
@@ -206,6 +241,8 @@ class PlateauFoot implements PlateauFootStage {
       if (!npc) return;
       const offset = GUARD_OFFSETS[i]!, to = mark ? { x: mark.x + offset.x, y: mark.y + offset.y } : at;
       // 구령이 떨어지고 1.2초 안에 닿을 빠르기로 달린다
+      if (i > 0) npc.setStoryAction(mark ? 'march' : undefined);
+      if (i === 0 && mark && this.order && this.cutAt === undefined) npc.setStoryAction(ORDERS[this.order]);
       npc.walkTo([to, { x: to.x - 1, y: to.y }], Math.max(1.5, Math.hypot(to.x - npc.x, to.y - npc.y) / 94));
     });
   }
@@ -215,11 +252,7 @@ class PlateauFoot implements PlateauFootStage {
       const facing = this.signal.facings[i]!, way = FACINGS[facing]!, length = Math.hypot(way.col, way.row);
       const dx = way.col / length, dy = way.row / length * 0.72;
       g.clear();
-      g.fillStyle(0x1a1410, 0.28).fillEllipse(0, 4, 70, 24);
-      g.lineStyle(7, 0x6b4c31, 1).lineBetween(-16, 4, 0, -GLASS + 18).lineBetween(16, 4, 0, -GLASS + 18).lineBetween(0, 8, 0, -GLASS + 18);
-      g.fillStyle(0x7a5a38, 1).fillCircle(0, -GLASS, 27);
-      g.fillStyle(0xdcecf4, 1).fillEllipse(dx * 5, -GLASS + dy * 5, 42 - Math.abs(dx) * 12, 42 - Math.abs(dy) * 12);
-      g.fillStyle(0xffffff, 0.75).fillEllipse(dx * 5 - 6, -GLASS + dy * 5 - 7, 12, 8);
+      this.mirrorArt[i]!.setFlipX(dx < 0).setAngle(dx * 7);
       // 바닥의 화살표가 거울이 보는 쪽을 알린다
       const tip = { x: dx * 62, y: 6 + dy * 62 };
       g.lineStyle(5, 0xffe08a, 0.85).lineBetween(dx * 34, 6 + dy * 34, tip.x, tip.y);
@@ -231,25 +264,23 @@ class PlateauFoot implements PlateauFootStage {
   private drawBeam(now: number): void {
     const g = this.beam.clear(), { path, end } = this.signal.beam, glow = 0.55 + 0.15 * Math.sin(now / 160);
     const from = cellAt(path[0]!);
-    // 해에서 첫 거울로 내려오는 빛
-    g.lineStyle(10, 0xfff0b8, 0.25).lineBetween(from.x - 150, from.y - GLASS - 260, from.x, from.y - GLASS);
-    for (let i = 1; i < path.length; i++) {
-      const a = cellAt(path[i - 1]!), b = cellAt(path[i]!);
-      g.lineStyle(14, 0xffe08a, glow * 0.35).lineBetween(a.x, a.y - GLASS, b.x, b.y - GLASS);
-      g.lineStyle(4, 0xfffbe6, glow + 0.25).lineBetween(a.x, a.y - GLASS, b.x, b.y - GLASS);
+    let i = 0;
+    const light = (a: Point, b: Point) => {
+      const ray = this.rays[i++];
+      if (!ray) return;
+      const dx = b.x - a.x, dy = b.y - a.y;
+      ray.setPosition(a.x, a.y).setRotation(Math.atan2(dy, dx)).setDisplaySize(Math.hypot(dx, dy), 23)
+        .setAlpha(glow + .25).setVisible(true);
+    };
+    light({ x: from.x - 150, y: from.y - GLASS - 260 }, { x: from.x, y: from.y - GLASS });
+    for (let index = 1; index < path.length; index++) {
+      const a = cellAt(path[index - 1]!), b = cellAt(path[index]!);
+      light({ x: a.x, y: a.y - GLASS }, { x: b.x, y: b.y - GLASS });
     }
     const last = cellAt(path[path.length - 1]!);
-    if (end === 'tower') g.lineStyle(8, 0xfff6cf, glow + 0.2).lineBetween(last.x, last.y - GLASS, last.x + 460, last.y - GLASS - 330);
+    if (end === 'tower') light({ x: last.x, y: last.y - GLASS }, { x: last.x + 460, y: last.y - GLASS - 330 });
     else if (end !== 'away') g.fillStyle(0xfff6cf, glow).fillCircle(last.x, last.y - GLASS + 10, 13);
-  }
-
-  private drawPost(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
-    const g = scene.add.graphics({ x: SIGNAL_POST.x, y: SIGNAL_POST.y }).setDepth(SIGNAL_POST.y).setName('signal-post');
-    g.fillStyle(0x1a1410, 0.28).fillEllipse(0, 2, 56, 18);
-    g.lineStyle(9, 0x6b4c31, 1).lineBetween(0, 0, 0, -170);
-    g.fillStyle(0x8e2f2a, 1).fillTriangle(4, -168, 78, -146, 4, -122);
-    g.fillStyle(0xf0dfb8, 1).fillCircle(26, -146, 7);
-    return g;
+    for (; i < this.rays.length; i++) this.rays[i]!.setVisible(false);
   }
 }
 
@@ -260,14 +291,3 @@ const ORDINALS = ['첫째', '둘째', '셋째'] as const;
 const BEAM_ENDS = { tower: '하늘로 뻗는다.', rock: '바위에 부딪혀 멎는다.', away: '엉뚱한 데로 흘러간다.', loop: '거울 사이만 오가고 있다.' } as const;
 /** 자리의 서쪽을 둘러막는 카이렌과 기사 셋 */
 const GUARD_OFFSETS: readonly Point[] = [{ x: -112, y: 0 }, { x: -84, y: -58 }, { x: -84, y: 62 }, { x: 70, y: -66 }];
-
-/** 모난 돌덩이 하나 (꼭짓점 여덟, 하나 걸러 조금 들어간다) */
-function shell(g: Phaser.GameObjects.Graphics, color: number, x: number, y: number, r: number, spin: number): void {
-  g.fillStyle(color, 1).beginPath();
-  for (let k = 0; k < 8; k++) {
-    const turn = spin + k * Math.PI / 4, reach = k % 2 ? r * 0.88 : r;
-    if (k) g.lineTo(x + Math.cos(turn) * reach, y + Math.sin(turn) * reach);
-    else g.moveTo(x + Math.cos(turn) * reach, y + Math.sin(turn) * reach);
-  }
-  g.closePath().fillPath();
-}

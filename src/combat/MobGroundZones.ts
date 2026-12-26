@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import type { Obstacle } from '../world/obstacles';
+import { createHawkStoneArt } from './cliffHawkArt';
 import { FALLEN_STONE, StoneField } from './plateauFoes';
 import { DRIFTING_WEIGHT, SNAIL_TRAIL, insideMobEllipse } from './mobPatterns';
 import slimeUrl from '../assets/effects/monster-ground/spring-snail-slime.webp?url';
@@ -45,6 +46,7 @@ export class MobGroundZones {
   private slicks: Zone[] = [];
   private gravities: Zone[] = [];
   private readonly stones = new StoneField();
+  private readonly stoneImages: Phaser.GameObjects.Image[] = [];
   private readonly stoneArt: Phaser.GameObjects.Graphics[] = [];
   /** 그림 조각은 풀에 두고 다시 쓴다(그림이 없으면 코드 타원만 그린다). */
   private readonly decals: Record<keyof typeof MOB_GROUND_ART, Phaser.GameObjects.Image[]> = { slick: [], gravity: [] };
@@ -129,9 +131,16 @@ export class MobGroundZones {
       const { x, y } = stone.body, left = stone.until - now;
       g.clear().setDepth(y + 6);
       g.fillStyle(0x201512, 0.28).fillEllipse(x, y + 6, FALLEN_STONE.rx * 2.2, FALLEN_STONE.ry * 1.5);
-      drawStone(g, x + (left < FALLEN_STONE.crumbleMs ? Math.sin(now / 18) * 2 : 0), y, Math.min(1, left / FALLEN_STONE.crumbleMs));
+      const drawX = x + (left < FALLEN_STONE.crumbleMs ? Math.sin(now / 18) * 2 : 0);
+      const alpha = Math.min(1, left / FALLEN_STONE.crumbleMs);
+      const image = this.stoneImages[i] ?? createHawkStoneArt(this.scene)?.setName('fallen-stone-art');
+      if (image) {
+        this.stoneImages[i] = image;
+        image.setPosition(drawX, y).setDepth(y + 6).setAlpha(alpha).setVisible(true);
+      } else drawStone(g, drawX, y, alpha);
     });
     for (let i = stones.length; i < this.stoneArt.length; i++) this.stoneArt[i]!.clear();
+    for (let i = stones.length; i < this.stoneImages.length; i++) this.stoneImages[i]?.setVisible(false);
   }
 
   private drawDecals(kind: keyof typeof MOB_GROUND_ART, zones: readonly Zone[],
@@ -156,6 +165,7 @@ export class MobGroundZones {
 
   destroy(): void {
     for (const g of this.stoneArt) g.destroy();
+    for (const image of this.stoneImages) image.destroy();
     this.slicks = [];
     this.gravities = [];
     this.g.destroy();

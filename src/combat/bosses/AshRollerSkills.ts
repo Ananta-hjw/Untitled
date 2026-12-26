@@ -59,6 +59,10 @@ export class AshRollerSkills extends SkillCaster<RollCast> {
 
   draw(time: number): void {
     this.painter.draw(this.cast, this.body.character, this.body.aim, time);
+    const cast = this.cast;
+    if (!cast || cast.step === 'stop') return;
+    const frame = cast.step === 'curl' ? 0 : cast.step === 'belly' ? 3 : 1 + Math.floor((time - cast.at) / 85) % 2;
+    this.body.sprite?.showPose('plateau-skill', frame);
   }
 
   override clear(): void {
@@ -69,6 +73,7 @@ export class AshRollerSkills extends SkillCaster<RollCast> {
   protected override dropped(): void {
     super.dropped();
     this.painter.clear();
+    this.body.sprite?.endPose();
     this.body.character.sprite.setPosition(0, 0).setRotation(0).setScale(1);
   }
 
@@ -141,7 +146,7 @@ export class AshRollerSkills extends SkillCaster<RollCast> {
     if (step > 0) body.shift(-aim.x * step, -aim.y * step, turn.area);
     cast.knocked = p;
     c.setMotion(false);
-    c.sprite.setScale(1).setRotation(Math.PI + Math.sin(turn.time / 90) * 0.12).setPosition(0, -stats.height * 0.72 - Math.sin(p * Math.PI) * 34);
+    c.sprite.setScale(1).setRotation(Math.sin(turn.time / 90) * 0.12).setPosition(0, -Math.sin(p * Math.PI) * 34);
     if (elapsed >= B.ms) this.finish(turn.time, 200);
   }
 }

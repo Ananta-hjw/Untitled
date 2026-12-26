@@ -1,6 +1,6 @@
 """11장의 바닥과 임시 그림을 만든다: 바위 고원 벽 밑 길(plateau-foot), 그라벤(graben).
 
-바닥은 순례 협곡의 지면 원화(pilgrim-gorge/terrain-source.png) 조각을 깔아 만들고, 길과 빈터는
+고원 바닥은 전용 원화(plateau-foot/ground-source.png) 조각을 깔아 만들고, 길과 빈터는
 world/plateauFoot.ts·world/graben.ts의 자리와 맞춘다. 새긴 성벽과 성문은 전용 원화가 생기기 전까지
 같은 원화의 잿빛 돌로 쌓아 그린다(tools/build_sanctum_art.py와 같은 임시 그림이다).
 """
@@ -68,17 +68,18 @@ def save_tiles(ground, folder):
     (folder / 'ground.json').write_text(json.dumps(dict(sourceWidth=image.width, sourceHeight=image.height, tiles=tiles), indent=2) + '\n')
 
 
-def plateau_ground(source):
+def plateau_ground(_source):
     rng, size = np.random.default_rng(111), PLATEAU_SIZE
-    slate, sand = material(source, SLATE, size, 111), material(source, SAND, size, 112)
-    stone, way = material(source, STONE, size, 113), material(source, ROAD, size, 114)
-    ground = mix(stone * 1.12, slate, soft(size, 70, ovals([(600, 1950, 620, 260), (3100, 760, 360, 230), (1500, 1980, 520, 220), (2950, 2050, 420, 200)])))
-    ground = mix(ground, sand, soft(size, 60, ovals([(1330, 1010, 430, 270), (2300, 830, 520, 300), (2380, 1610, 740, 400), (850, 690, 330, 170)])))
-    ground = mix(ground, way, soft(size, 20, road([(-40, 1350), (500, 1330), (900, 1230), (1400, 1290), (1900, 1380), (2400, 1330), (2900, 1340), (3480, 1350)], 150, rng)))
-    ground = mix(ground, way, soft(size, 18, road([(900, 1230), (840, 960), (860, 640)], 80, rng)))
-    # 벽 밑의 그늘: 벽 그림이 덮는 자리는 어둡다
+    with Image.open(PLATEAU / 'ground-source.png') as art:
+        # 원화에서 자른 자갈과 길 조각을 원래 픽셀 크기로만 배치한다.
+        gravel = np.asarray(scatter(art, [(100, 766, 1450, 1005)], size, patch=225, step=116, seed=111), np.float32)
+        way = np.asarray(scatter(art, [(0, 469, 1410, 638)], size, patch=160, step=82, seed=114), np.float32)
+    route = soft(size, 32, road([(-40, 1350), (500, 1330), (900, 1230), (1400, 1290), (1900, 1380), (2400, 1330), (2900, 1340), (3480, 1350)], 173, rng))
+    trail = soft(size, 26, road([(900, 1230), (840, 960), (860, 640)], 80, rng))
+    clearings = soft(size, 74, ovals([(1330, 1010, 320, 175), (2300, 830, 380, 250), (2380, 1610, 645, 335)], 182))
+    ground = mix(gravel, way, np.maximum(np.maximum(route, trail), clearings))
     rows = np.arange(size[1])
-    shade = np.where(rows < CLIFF_FOOT, 0.4, 0.55 + 0.45 * np.clip((rows - CLIFF_FOOT) / 260, 0, 1))
+    shade = np.where(rows < CLIFF_FOOT, 0.4, 0.59 + 0.41 * np.clip((rows - CLIFF_FOOT) / 260, 0, 1))
     save_tiles(ground * shade[:, None, None], PLATEAU)
 
 

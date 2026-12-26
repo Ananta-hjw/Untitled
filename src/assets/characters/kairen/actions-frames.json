@@ -1,0 +1,64 @@
+{
+  "frames": [
+    {
+      "name": "rally",
+      "x": 129,
+      "y": 44,
+      "w": 236,
+      "h": 300,
+      "originX": 0.47,
+      "originY": 1,
+      "bodyHeight": 300
+    },
+    {
+      "name": "spread",
+      "x": 635,
+      "y": 44,
+      "w": 260,
+      "h": 300,
+      "originX": 0.45,
+      "originY": 1,
+      "bodyHeight": 300
+    },
+    {
+      "name": "hold",
+      "x": 1160,
+      "y": 44,
+      "w": 185,
+      "h": 300,
+      "originX": 0.56,
+      "originY": 1,
+      "bodyHeight": 300
+    },
+    {
+      "name": "cut-ready",
+      "x": 126,
+      "y": 437,
+      "w": 211,
+      "h": 291,
+      "originX": 0.54,
+      "originY": 1,
+      "bodyHeight": 300
+    },
+    {
+      "name": "cut-strike",
+      "x": 646,
+      "y": 434,
+      "w": 294,
+      "h": 294,
+      "originX": 0.36,
+      "originY": 1,
+      "bodyHeight": 300
+    },
+    {
+      "name": "cut-recover",
+      "x": 1180,
+      "y": 428,
+      "w": 182,
+      "h": 300,
+      "originX": 0.46,
+      "originY": 1,
+      "bodyHeight": 300
+    }
+  ]
+}

@@ -1,3 +1,7 @@
+import kairenPlateauUrl from '../assets/characters/kairen/actions.webp?url';
+import kairenPlateauData from '../assets/characters/kairen/actions-frames.json';
+import gravenKnightUrl from '../assets/characters/graven-knight/actions.webp?url';
+import gravenKnightData from '../assets/characters/graven-knight/actions-frames.json';
 import irisActionUrl from '../assets/characters/iris/actions.webp?url';
 import irisActionFrames from '../assets/characters/iris/actions-frames.json';
 import lumieraActionUrl from '../assets/commanders/lumiera/actions.webp?url';
@@ -224,6 +228,15 @@ const rubbing = {
 const [prepareRubbing, rubDown, rubUp, holdPaper, liftPaper, rollPaper] = rubbingData.frames;
 
 const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
+  kairen: Object.fromEntries(Object.entries(measuredPoses('npc-kairen-plateau', kairenPlateauUrl, kairenPlateauData.frames))
+    .map(([name, action]) => [name, { ...action, flipX: true, scriptedWalkFrame: 0 }])),
+  'graven-knight': {
+    ...measuredPoses('npc-graven-knight-actions', gravenKnightUrl, gravenKnightData.frames),
+    march: {
+      key: 'npc-graven-knight-actions', url: gravenKnightUrl, fps: 0, bodyHeight: 300, onTalk: 'keep',
+      frames: gravenKnightData.frames.filter(f => f.name.startsWith('march-')), scriptedWalkCycle: [1, 0, 2, 0],
+    },
+  },
   iris: measuredPoses('npc-iris-actions', irisActionUrl, irisActionFrames.frames),
   lumiera: measuredPoses('npc-lumiera-actions', lumieraActionUrl, lumieraActionFrames.frames),
   ...Object.fromEntries((['a', 'b', 'c'] as const).map(letter => {

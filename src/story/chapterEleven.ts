@@ -82,7 +82,7 @@ export type ChapterElevenNpcId = 'lumiera' | 'iris' | 'graben-gatekeeper' | 'gra
   | 'graben-knight-a' | 'graben-knight-b' | 'graben-knight-c' | 'graben-knight-d' | 'graben-knight-e';
 type Folk = Omit<NpcDef, 'x' | 'y'>;
 const knight = (id: ChapterElevenNpcId, name = '그라벤 기사'): Folk =>
-  ({ id, name, role: '카이렌의 기사', skin: 'graben-folk', visualSkin: 'soldier', height: 150, dialogue: 'npc-graben-knight' });
+  ({ id, name, role: '카이렌의 기사', skin: 'graben-folk', visualSkin: 'graven-knight', height: 150, dialogue: 'npc-graben-knight' });
 /** 문지기·석공·기사는 전용 원화가 생기기 전까지 비슷한 사람의 그림을 빌린다 (초상화도 없다) */
 const FOLK = {
   lumiera: { id: 'lumiera', name: '루미에라', role: '치유원에 들르는 천사', height: 148, dialogue: 'npc-lumiera' },
@@ -110,7 +110,10 @@ export function visitorCast(state: QuestState, map: MapId): WhiteSpringCast | un
 /** 벽 밑 길에 서 있는 사람 */
 function plateauPeople(step: number | undefined): NpcDef[] {
   if (step === undefined || step < 2 || step > 8) return [];
-  const wounded = [stand('graben-knight-a', LAME_KNIGHT, 'right'), stand('graben-knight-b', TIRED_KNIGHT, 'down-right')];
+  const wounded = [
+    { ...stand('graben-knight-a', LAME_KNIGHT, 'right'), storyAction: 'wounded' },
+    stand('graben-knight-b', TIRED_KNIGHT, 'down-right'),
+  ];
   if (step === 2) return wounded;
   if (step === 3) return [...wounded, { ...stand('iris', IRIS_AT_CAMP, 'down-left'), name: '정찰병' }];
   if (step < 6) return [...wounded, stand('iris', IRIS_AT_CAMP, 'down-left')];

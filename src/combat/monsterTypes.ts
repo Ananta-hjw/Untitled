@@ -8,14 +8,10 @@ export const BORROWED_ART: Partial<Record<MonsterKind, MonsterKind>> = {
   // 봉오리 전용 텍스처(lotus-rebloom)를 읽지 못했을 때만 물방울 버섯 그림을 폴백으로 쓴다.
   'lotus-bud': 'waterdrop-mushroom',
   // 11장: 전용 원화가 생기기 전까지
-  'ash-roller': 'rock-shell',
-  'cliff-hawk': 'fog-crow',
 };
 /** 빌린 그림에 입히는 색 (전용 원화가 생기면 BORROWED_ART와 함께 뺀다) */
 export const BORROWED_TINT: Partial<Record<MonsterKind, number>> = {
   'lotus-bud': 0xffc8de,
-  'ash-roller': 0xb7aca6,
-  'cliff-hawk': 0xd09a62,
 };
 /** 이 종류가 실제로 그리는 그림의 종류 */
 export const ownArt = (kind: MonsterKind): MonsterKind => BORROWED_ART[kind] ?? kind;

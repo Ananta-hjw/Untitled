@@ -41,7 +41,7 @@ export class ShieldLine implements Encounter<Enemy> {
     if (!this.run) return;
     const elapsed = now - run.phaseAt;
     host.shields()?.line({
-      mark: run.mark, urgency: run.phase === 'call' ? Math.min(1, elapsed / run.round.callMs) : run.phase === 'rush' ? 1 : 0,
+      mark: run.mark, order: run.mark ? run.round.order : undefined, urgency: run.phase === 'call' ? Math.min(1, elapsed / run.round.callMs) : run.phase === 'rush' ? 1 : 0,
       rush: run.phase === 'rush' ? Math.min(1, elapsed / run.rushMs) : undefined,
     }, now);
     host.holdoutBar(run.progress, '방패선', run.phase === 'call' || run.phase === 'rush' ? `${ORDER_CALLS[run.round.order]} · ${PHASE_TEXT[run.phase]}` : PHASE_TEXT[run.phase]);
@@ -67,7 +67,7 @@ export class ShieldLine implements Encounter<Enemy> {
         break;
       case 'call': host.callout(`카이렌: ${ORDER_CALLS[event.round.order]}`); host.sound?.('warn'); break;
       case 'rush': host.shake(this.run!.rushMs, 0.004); host.sound?.('heavy'); break;
-      case 'covered': this.scales(hero); break;
+      case 'covered': this.scales(hero, now); break;
       case 'exposed':
         host.callout('이리스: 시온, 이쪽!');
         host.groundHit({ name: '잿돌 구르미 떼', level: SHIELD_LINE.level, what: '휩쓸기', damage: SHIELD_LINE.damage,
@@ -78,14 +78,17 @@ export class ShieldLine implements Encounter<Enemy> {
   }
 
   /** 저울 베기: 자리를 지키면 카이렌이 방패 앞의 마물 하나를 벤다. 늘 같은 힘으로 한 번. */
-  private scales(hero: Point): void {
+  private scales(hero: Point, now: number): void {
     const { host } = this;
     let nearest: Enemy | undefined, best: number = SHIELD_LINE.scales.reach;
     for (const foe of this.foes) {
       const distance = Math.hypot(foe.character.x - hero.x, foe.character.y - hero.y);
       if (host.fighting(foe) && distance <= best) { nearest = foe; best = distance; }
     }
-    if (nearest) host.allyBlow('kairen', nearest, SHIELD_LINE.scales.damage, '저울 베기');
+    if (nearest) {
+      host.shields()?.cut?.(now);
+      host.allyBlow('kairen', nearest, SHIELD_LINE.scales.damage, '저울 베기');
+    }
   }
 
   private finish(): void {

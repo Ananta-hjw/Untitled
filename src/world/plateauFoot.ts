@@ -12,7 +12,7 @@ import type { VillageProp } from './villageLayout.ts';
  *  - 가운데: 거울 셋을 세운 신호대(MIRROR_FIELD). 규칙은 story/mirrorSignal.ts
  *  - 남쪽 빈터: 카이렌의 방패선이 서는 자리(SHIELD_ARENA). 규칙은 combat/shieldLine.ts
  *
- * 바닥은 tools/build_chapter_eleven_art.py가 순례 협곡의 원화 조각으로 만든다(길 좌표를 맞춘다). 벽은 협곡의 절벽 그림을 겹쳐 세운다.
+ * 바닥은 tools/build_chapter_eleven_art.py가 고원 전용 원화를 1:1로 잘라 조합한다(길 좌표를 맞춘다). 벽은 협곡의 절벽 그림을 겹쳐 세운다.
  * 이 파일은 Phaser를 쓰지 않아 tools/maps.test.mjs가 직접 불러 검사한다.
  */
 export const PLATEAU_FOOT = 'plateau-foot' as const;

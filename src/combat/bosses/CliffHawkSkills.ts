@@ -43,6 +43,7 @@ export class CliffHawkSkills extends SkillCaster<StoneCast> {
 
   draw(time: number): void {
     this.painter.draw(this.cast, time);
+    if (this.cast) this.body.sprite?.showPose('plateau-skill', this.cast.step === 'rise' ? 0 : this.cast.step === 'fall' ? 1 : 2);
   }
 
   override clear(): void {
@@ -53,6 +54,7 @@ export class CliffHawkSkills extends SkillCaster<StoneCast> {
   protected override dropped(): void {
     super.dropped();
     this.painter.clear();
+    this.body.sprite?.endPose();
     this.body.character.sprite.setPosition(0, 0);
   }
 

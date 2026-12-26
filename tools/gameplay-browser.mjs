@@ -11829,6 +11829,8 @@ test('11장 메인 2: 외침에 깨어난 마물을 막고, 거울로 신호를 
     for (const e of [...s.enemies]) s.resolveEnemyHit(e, e.character.hurt(1e6), 1, 0, 0);
     step(5); flush();
     const saved = at();
+    const woundedArt = s.npcs.find(n => n.def.id === 'graben-knight-a').figure.frame.name;
+    const mirrorArt = s.children.getByName('signal-mirror-art-1').texture.key;
     talk('npc-iris'); flush();
     // 거울 셋을 답이 될 때까지 돌린다
     const spots = s.stages.liveSpots.map(x => x.id);
@@ -11860,9 +11862,9 @@ test('11장 메인 2: 외침에 깨어난 마물을 막고, 거울로 신호를 
     flush();
     const held = at(), opened = !s.arenaClosed;
     talk('npc-kairen'); flush(); await ready('graben');
-    return { woken, guest, saved, spots: spots.length, solved, night, folk, closed, hushed, kairens, calls, covered, safe, held, opened, end: at(), next: stepOf('carved-gate') };
+    return { woken, guest, saved, woundedArt, mirrorArt, spots: spots.length, solved, night, folk, closed, hushed, kairens, calls, covered, safe, held, opened, end: at(), next: stepOf('carved-gate') };
   })()`, 110000);
-  assert.deepEqual(result, { woken: 5, guest: 'iris', saved: 3, spots: 3, solved: true, night: 5, folk: ['graben-knight-a', 'graben-knight-b', 'iris', 'kairen'],
+  assert.deepEqual(result, { woken: 5, guest: 'iris', saved: 3, woundedArt: 'wounded', mirrorArt: 'plateau-foot-props', spots: 3, solved: true, night: 5, folk: ['graben-knight-a', 'graben-knight-b', 'iris', 'kairen'],
     closed: true, hushed: true, kairens: 1, calls: 6, covered: 6, safe: true, held: 8, opened: true, end: 'done', next: 0 });
 });
 

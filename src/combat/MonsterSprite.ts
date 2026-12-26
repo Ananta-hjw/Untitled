@@ -26,6 +26,7 @@ import hagelIdleUrl from '../assets/chapter4/hagel/sd_idle.webp?url';
 import executionerMotion from '../assets/monsters/corrosion-executioner/skill-motion-frames.json';
 import bearRearArt from '../assets/monsters/frost-mane/rear-skill-frames.json';
 import gardenerRearArt from '../assets/monsters/undying-gardener/rear-skill-frames.json';
+import { HAWK_STONE_ART } from './cliffHawkArt';
 import { MOB_GROUND_ART } from './MobGroundZones';
 import bearSlamGroundUrl from '../assets/effects/monster-ground/frost-mane-slam.webp?url';
 import bearCartTracksUrl from '../assets/effects/monster-ground/frost-mane-cart-tracks.webp?url';
@@ -174,6 +175,7 @@ export function preloadMonsters(scene: Phaser.Scene, spawns: readonly { key: Ene
     preloadBossEffect(scene, BRAM_CATCH_ART);
     preloadBossEffect(scene, BRAM_SLASH_ART);
   }
+  if (kinds.has('cliff-hawk') && !scene.textures.exists(HAWK_STONE_ART.key)) scene.load.image(HAWK_STONE_ART.key, HAWK_STONE_ART.url);
   for (const kind of kinds) {
     if (kind === 'river-fish-hunter') {
       for (const { key, url } of RIVER_SHEETS) if (!scene.textures.exists(key)) scene.load.image(key, url);
@@ -318,6 +320,7 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
     // 나방은 땅에서 조금 떠서 난다. 그림자는 바닥(컨테이너 원점)에 그대로 남는다.
     if (kind === 'ashen-moth') this.image.setY(-28);
     if (look === 'fog-crow') this.image.setY(-12);
+    if (kind === 'cliff-hawk') this.image.setY(-32);
     if (kind === 'blink-fairy' || kind === 'frost-bat') this.image.setY(-16);
     // 떠돌이 추는 땅에서 떠 있다(그림자는 땅에 남는다).
     if (kind === 'drifting-weight') this.image.setY(-24);
