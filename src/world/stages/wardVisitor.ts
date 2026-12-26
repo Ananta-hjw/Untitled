@@ -71,6 +71,9 @@ class VisitorWard implements WardVisitorStage {
     for (const lane of this.lanes) lane.clear();
     this.snore.setVisible(!!view);
     if (!view) return;
+    // 꽃잎을 피울 때는 손을 내밀고, 벽이 지나가는 동안에는 다시 침상을 살핀다
+    const visitor = this.ctx.npcById('lumiera'), pose = view.gathering ? 'defend' : 'bedside';
+    if (visitor && visitor.currentStoryAction !== pose) visitor.setStoryAction(pose);
     if (view.snore !== this.heard) {
       this.heard = view.snore;
       const { text, color } = SNORE_LOOK[view.snore];

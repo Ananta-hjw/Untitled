@@ -83,10 +83,10 @@ export type ChapterElevenNpcId = 'lumiera' | 'iris' | 'graben-gatekeeper' | 'gra
 type Folk = Omit<NpcDef, 'x' | 'y'>;
 const knight = (id: ChapterElevenNpcId, name = '그라벤 기사'): Folk =>
   ({ id, name, role: '카이렌의 기사', skin: 'graben-folk', visualSkin: 'soldier', height: 150, dialogue: 'npc-graben-knight' });
-/** 이리스·문지기·석공·기사는 전용 원화가 생기기 전까지 비슷한 사람의 그림을 빌린다 (초상화도 없다) */
+/** 문지기·석공·기사는 전용 원화가 생기기 전까지 비슷한 사람의 그림을 빌린다 (초상화도 없다) */
 const FOLK = {
-  lumiera: { id: 'lumiera', name: '루미에라', role: '치유원에 들르는 천사', height: 152, dialogue: 'npc-lumiera' },
-  iris: { id: 'iris', name: '이리스', role: '그라벤 정찰병', skin: 'graben-folk', visualSkin: 'kaya', height: 144, dialogue: 'npc-iris' },
+  lumiera: { id: 'lumiera', name: '루미에라', role: '치유원에 들르는 천사', height: 148, dialogue: 'npc-lumiera' },
+  iris: { id: 'iris', name: '이리스', role: '그라벤 정찰병', skin: 'graben-folk', visualSkin: 'iris', height: 145, dialogue: 'npc-iris' },
   kairen: { id: 'kairen', name: '카이렌', role: '그라벤 기사단장', skin: 'graben-folk', visualSkin: 'kairen', height: 158, dialogue: 'npc-kairen' },
   'graben-gatekeeper': { id: 'graben-gatekeeper', name: '문지기', role: '그라벤 성문의 문지기', skin: 'graben-folk', visualSkin: 'soldier', height: 152, dialogue: 'npc-graben-gatekeeper' },
   'graben-mason': { id: 'graben-mason', name: '석공', role: '성벽을 고치는 할머니의 아들', visualSkin: 'ferry-fisher-crew-b', height: 150, dialogue: 'npc-graben-mason' },
@@ -102,7 +102,7 @@ export function visitorCast(state: QuestState, map: MapId): WhiteSpringCast | un
   if (map === 'white-spring-hospice' && step === 3) return { away: ['mirel'], stand: [], extra: [] };
   if (map === HOSPICE_PRAYER_ROOM && step === 4) return { away: [], stand: [], extra: [stand('lumiera', LUMIERA_IN_PRAYER, 'down-right')] };
   if (map !== HOSPICE_WARD) return undefined;
-  if (step === 2) return { away: [], stand: [], extra: [{ ...stand('lumiera', WARD.visitor, 'left'), name: '낯선 이' }] };
+  if (step === 2) return { away: [], stand: [], extra: [{ ...stand('lumiera', WARD.visitor, 'left'), name: '낯선 이', storyAction: 'bedside' }] };
   if (step === 3) return { away: [], stand: [{ id: 'mirel', at: MIREL_AT_DAWN, facing: 'up-left' }], extra: [] };
   return undefined;
 }
@@ -142,6 +142,8 @@ export function chapterElevenNpcs(state: QuestState, map: MapId): NpcDef[] {
 }
 
 /** 11장에 새로 나오는 사람: 미리 불러 둘 그림과 이름 */
+/** 제 원화가 있는 두 사람 (개발용 원화 미리보기 stages/chapterElevenArt.ts) */
+export const CHAPTER_ELEVEN_CAST = { iris: FOLK.iris, lumiera: FOLK.lumiera } as const;
 export const CHAPTER_ELEVEN_FOLK: readonly NpcDef[] = (Object.keys(FOLK) as (keyof typeof FOLK)[]).map(id => stand(id, { x: 0, y: 0 }));
 
 /** 이 맵에서 이리스가 함께 싸우는지 (손님 동료, entities/companion.ts) */
@@ -195,7 +197,7 @@ export const CHAPTER_ELEVEN_SPOT_LABELS: Record<string, string> = {
 export const lumiera = (text: string, speaker = '루미에라'): DialogueLine => say('lumiera', speaker, text);
 const mirel = (text: string): DialogueLine => say('mirel', '미렐', text);
 const linea = (text: string): DialogueLine => say('linea', '리네아', text);
-export const iris = (text: string, speaker = '이리스'): DialogueLine => ({ speaker, text });
+export const iris = (text: string, speaker = '이리스'): DialogueLine => say('iris', speaker, text);
 export const kairen = (text: string): DialogueLine => say('kairen', '카이렌', text);
 export const gatekeeper = (text: string): DialogueLine => ({ speaker: '문지기', text });
 

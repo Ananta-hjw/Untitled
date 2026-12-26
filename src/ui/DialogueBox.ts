@@ -71,7 +71,6 @@ import { preloadWillowQuestArt, WILLOW_QUEST_ART } from '../world/willowQuestArt
  */
 
 const FONT = 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-import lumieraPortrait from '../assets/characters/lumiera/dialogue-768.webp?url';
 import kayaPortrait from '../assets/characters/kaya/dialogue-768.webp?url';
 import odelPortrait from '../assets/characters/odel/dialogue-768.webp?url';
 import renPortrait from '../assets/characters/ren/dialogue-768.webp?url';
@@ -90,6 +89,8 @@ import lilyAbbessPortrait from '../assets/characters/lily-abbess/dialogue-768.we
 import lilyPriestPortrait from '../assets/characters/lily-priest/dialogue-768.webp?url';
 import whiteSpringInnkeeperPortrait from '../assets/characters/white-spring-innkeeper/dialogue-768.webp?url';
 import whiteSpringOutfitterPortrait from '../assets/characters/white-spring-outfitter/dialogue-768.webp?url';
+import irisPortrait from '../assets/characters/iris/dialogue-768.webp?url';
+import lumieraPortrait from '../assets/commanders/lumiera/dialogue-768.webp?url';
 import gorgePilgrimPortrait from '../assets/characters/gorge-pilgrim/dialogue-768.png?url';
 import gorgeGrandmaPortrait from '../assets/characters/gorge-grandma/dialogue-768.png?url';
 import cartDriverPortrait from '../assets/characters/cart-driver/dialogue-768.png?url';
@@ -156,7 +157,6 @@ const PORTRAITS: Record<Portrait, { key: string; url: string }> = {
   soldier: { key: 'portrait-soldier', url: soldierPortrait },
   evan: { key: 'portrait-evan', url: evanPortrait },
   joan: { key: 'portrait-joan', url: joanPortrait },
-  lumiera: { key: 'portrait-lumiera', url: lumieraPortrait },
   kaya: { key: 'portrait-kaya', url: kayaPortrait },
   odel: { key: 'portrait-odel', url: odelPortrait },
   ren: { key: 'portrait-ren', url: renPortrait },
@@ -167,6 +167,8 @@ const PORTRAITS: Record<Portrait, { key: string; url: string }> = {
   dor: { key: 'portrait-dor', url: dorPortrait },
   'fog-innkeeper': { key: 'portrait-fog-innkeeper', url: fogInnkeeperPortrait },
   fern: { key: 'portrait-fern', url: fernPortrait },
+  iris: { key: 'portrait-iris', url: irisPortrait },
+  lumiera: { key: 'portrait-lumiera', url: lumieraPortrait },
   'gorge-pilgrim': { key: 'portrait-gorge-pilgrim', url: gorgePilgrimPortrait },
   'gorge-grandma': { key: 'portrait-gorge-grandma', url: gorgeGrandmaPortrait },
   'cart-driver': { key: 'portrait-cart-driver', url: cartDriverPortrait },
@@ -244,6 +246,8 @@ export function preloadDialogue(scene: Phaser.Scene, map: MapId, everyone = fals
     if (!keep && id === 'magda') keep = map === 'in-jaeneomi-apothecary';
     if (!keep && id === 'deserter-a') keep = map === 'refugee-camp';
     if (!keep && id === 'kargas') keep = map === 'pilgrim-gorge';
+    // 협곡은 이리스의 원화 미리보기(stages/chapterElevenArt.ts)에서만 쓴다.
+    if (!keep && id === 'iris') keep = map === 'plateau-foot' || map === 'graben' || map === 'in-graben-barracks' || (import.meta.env.DEV && map === 'pilgrim-gorge');
     if (!keep && CH10_PORTRAITS.has(id)) keep = map === 'pilgrim-gorge' || whiteSpringMap;
     if (!keep && id === 'lumiera') keep = map === 'in-white-spring-hospice-ward' || map === 'in-white-spring-hospice-prayer';
     if (!keep && id === 'orwen') keep = map === 'north-ruins-sanctum';

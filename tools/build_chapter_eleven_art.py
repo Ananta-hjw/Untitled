@@ -3,7 +3,6 @@
 바닥은 순례 협곡의 지면 원화(pilgrim-gorge/terrain-source.png) 조각을 깔아 만들고, 길과 빈터는
 world/plateauFoot.ts·world/graben.ts의 자리와 맞춘다. 새긴 성벽과 성문은 전용 원화가 생기기 전까지
 같은 원화의 잿빛 돌로 쌓아 그린다(tools/build_sanctum_art.py와 같은 임시 그림이다).
-루미에라의 게임용 걷기 시트와 초상화도 원화에서 줄여 만든다.
 """
 import json
 import sys
@@ -13,7 +12,6 @@ import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 from build_pilgrim_gorge_ground import TILE, spline
-from build_rowen_assets import WALK_SCALE, fit_height
 from ground_patches import scatter
 
 ASSETS = Path(__file__).resolve().parents[1] / 'src/assets'
@@ -196,19 +194,8 @@ def wall_art(source):
         gate.save(GRABEN / f'objects/{name}.webp', quality=90, method=6)
 
 
-def lumiera():
-    source, target = ASSETS / 'commanders/lumiera', ASSETS / 'characters/lumiera'
-    target.mkdir(exist_ok=True)
-    fit_height(source / 'dialogue.png', target / 'dialogue-768.webp', 768)
-    for name in ('walk_cardinal', 'walk_diagonal'):
-        with Image.open(source / f'{name}.png') as image:
-            size = (round(image.width * WALK_SCALE), round(image.height * WALK_SCALE))
-            image.convert('RGBA').resize(size, Image.LANCZOS).save(target / f'{name}-60.webp', quality=88, method=6)
-    (target / 'walk_frames.json').write_text((source / 'walk_frames.json').read_text())
-
-
 def main(only=()):
-    """only: plateau, graben, wall, lumiera 가운데 다시 만들 것 (비우면 모두)"""
+    """only: plateau, graben, wall 가운데 다시 만들 것 (비우면 모두)"""
     (GRABEN / 'objects').mkdir(parents=True, exist_ok=True)
     PLATEAU.mkdir(exist_ok=True)
     with Image.open(SOURCE) as source:
@@ -216,8 +203,6 @@ def main(only=()):
         for name, build in {'plateau': plateau_ground, 'graben': graben_ground, 'wall': wall_art}.items():
             if not only or name in only:
                 build(source)
-    if not only or 'lumiera' in only:
-        lumiera()
 
 
 if __name__ == '__main__':

@@ -284,3 +284,13 @@ test('미렐의 기도는 맞으면 끊기고, 끊긴 장막은 고갈을 남기
   for (let now = 120; now <= 1500; now += 20) assert.equal(mirel.step(now, position, [foe], clear, [hero]).ward, undefined);
   assert.equal(mirel.exhausted(1500), false);
 });
+
+test('이리스의 자세: 갈고리는 준비, 던지기, 당기기로 이어지고, 가까운 적에게는 찌르기로 돌아간다', () => {
+  const { hook } = NPC_COMBAT.profiles.iris;
+  const iris = new NpcFighter('iris'), start = 100, land = start + hook.windupMs;
+  const at = (now, x) => { iris.step(now, { x: 0, y: 0 }, [{ id: 1, alive: true, attacking: false, x, y: 0 }], () => true); return iris.attackMoment(now); };
+  assert.deepEqual(at(start, 300), { skill: 'hook', phase: 'ready' });
+  assert.deepEqual(at(land - 100, 300), { skill: 'hook', phase: 'cast' });
+  assert.deepEqual(at(land, 300), { skill: 'hook', phase: 'done' });
+  assert.deepEqual(at(land + 2000, 60), { skill: 'strike', phase: 'ready' });
+});

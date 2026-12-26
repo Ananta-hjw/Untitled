@@ -14,7 +14,7 @@ export interface GateArticle {
 }
 
 const keeper = (text: string): DialogueLine => scene('문지기', text);
-const iris = (text: string): DialogueLine => scene('이리스', text);
+const iris = (text: string): DialogueLine => say('iris', '이리스', text);
 const kairen = (text: string): DialogueLine => say('kairen', '카이렌', text);
 const knight = (text: string): DialogueLine => scene('다친 기사', text);
 

@@ -13,7 +13,7 @@ import type { ExtraSkin, NpcSkin } from '../world/npcs.ts';
 
 /** 대화창 왼쪽에 크게 나오는 그림. 마을 사람은 자기 id를 쓴다. 그림이 없는 화자(표지판 등)는 비워 둔다. */
 /** 초상화가 없는 사람(창고 일꾼)은 빼고 */
-export type Portrait = 'hero-neutral' | 'hagel' | 'orwen' | 'kargas' | 'lumiera' | ChapterTenNpcId | Exclude<NpcSkin, ExtraSkin | PlateauSkin | PilgrimId | 'deserter-b' | 'deserter-c' | Exclude<PondNpcId, 'kaya' | 'odel' | 'fork-pilgrim'>>;
+export type Portrait = 'hero-neutral' | 'hagel' | 'orwen' | 'kargas' | 'lumiera' | 'iris' | ChapterTenNpcId | Exclude<NpcSkin, ExtraSkin | PlateauSkin | PilgrimId | 'deserter-b' | 'deserter-c' | Exclude<PondNpcId, 'kaya' | 'odel' | 'fork-pilgrim'>>;
 export type WillowQuestIllustration = 'linea-letter-willow' | 'eila-note' | 'fern-note' | 'ren-road-map-rolled' | 'ren-road-map-open' | 'dispatch-box';
 
 export type ChapterFourSideIllustration =
@@ -202,7 +202,7 @@ export const DIALOGUES = {
   'npc-gorge-pilgrim': [{ speaker: '순례자', text: '국이 이렇게 맛있는 거였나. 세 그릇째예요.' }],
   'npc-gorge-grandma': [{ speaker: '순례자 할머니', text: '밥은 먹고 다니지? 여기 국이 맛있어.' }],
   'npc-lumiera': [{ speaker: '루미에라', portrait: 'lumiera', text: '다음에 또 만나면, 그때는 앉아서 얘기해요.' }],
-  'npc-iris': [{ speaker: '이리스', text: '소리만 안 지르면 돼. 벽이 잠귀가 밝거든.' }],
+  'npc-iris': [{ speaker: '이리스', portrait: 'iris', text: '소리만 안 지르면 돼. 벽이 잠귀가 밝거든.' }],
   'npc-graben-gatekeeper': [{ speaker: '문지기', text: '용건을 말씀하십시오.' }],
   'npc-graben-mason': [{ speaker: '석공', text: '조심하세요, 돌 떨어져요.' }],
   'npc-graben-knight': [{ speaker: '그라벤 기사', text: '구령을 기다리는 중입니다.' }],

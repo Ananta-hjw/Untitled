@@ -111,6 +111,8 @@ interface StyleRules {
 /** 보조 유형의 축복: 잠깐 주는 피해를 올리고 받는 피해를 줄인다(체력은 채우지 않는다). */
 export interface BlessRules { range: number; windupMs: number; cooldownMs: number; durationMs: number; damageScale: number; takenScale: number }
 
+/** 밧줄 갈고리가 손을 떠나 닿기까지의 시간 (그림만 바뀐다) */
+const HOOK_CAST_MS = 140;
 const BLESS: BlessRules = FIGHT_STYLES.support.bless;
 
 /** 축복 중이면 주는 피해에 곱할 값 */
@@ -189,6 +191,8 @@ export class NpcFighter {
   /** 멀리 떨어진 적에게 쓰는 기술(이리스): 지금 준비하는 것과, 다음에 쓸 수 있는 때 */
   private reachOut?: { skill: 'dash' | 'hook'; at: number; targetId: number };
   private readonly reachReadyAt = { dash: 0, hook: 0 };
+  /** 이번 공격이 멀리 쓰는 기술이었으면 그 기술 (맞힌 뒤의 자세까지 남는다) */
+  private lastReach?: 'dash' | 'hook';
 
   /** style을 주면 프로필의 유형 대신 그 유형으로 싸운다(새 인물을 프로필에 넣기 전 시험할 때). */
   constructor(skin: FighterSkin, style: FightStyle = fighterStyle(skin)) {
@@ -206,6 +210,14 @@ export class NpcFighter {
 
   exhaustionAge(now: number): number | undefined {
     return this.exhausted(now) && this.skills.ward ? now - (this.exhaustedUntil - this.skills.ward.exhaustMs) : undefined;
+  }
+
+  /** 지금 하는 공격이 어떤 기술의 어느 때인지 (그림을 고른다). 갈고리는 던지는 동안(cast)이 따로 있다. */
+  attackMoment(now: number): { skill: 'strike' | 'dash' | 'hook'; phase: 'ready' | 'cast' | 'done' } {
+    const { reachOut } = this;
+    if (!reachOut) return { skill: this.lastReach ?? 'strike', phase: this.strikeAt !== undefined ? 'ready' : 'done' };
+    const casting = reachOut.skill === 'hook' && reachOut.at - now <= HOOK_CAST_MS;
+    return { skill: reachOut.skill, phase: casting ? 'cast' : 'ready' };
   }
 
   get trapPlacementAt(): number | undefined { return this.trapAt; }
@@ -321,6 +333,7 @@ export class NpcFighter {
       this.crowdedSince = undefined;
       this.pose = plan.pose = 'attack';
       this.targetId = target.id;
+      this.lastReach = undefined;
       // 어깨 밀치기(브람): 쉴 차례가 끝났고 바짝 붙어 있으면 이번 공격은 짧게 준비해 밀쳐 낸다.
       const shove = this.skills.shove;
       this.shoving = !!shove && now >= this.shoveReadyAt && distance <= shove.range;
@@ -364,6 +377,7 @@ export class NpcFighter {
     const rules = this.skills[skill]!;
     this.pose = 'attack';
     this.reachOut = { skill, at: now + rules.windupMs, targetId: target.id };
+    this.lastReach = skill;
     this.until = now + rules.windupMs + this.reach.attackMs * 0.5;
     this.readyAt = this.until;
     this.reachReadyAt[skill] = now + rules.cooldownMs;

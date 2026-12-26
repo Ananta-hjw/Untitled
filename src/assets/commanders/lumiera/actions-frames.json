@@ -1,0 +1,34 @@
+{
+  "frames": [
+    {
+      "name": "bedside",
+      "x": 147,
+      "y": 51,
+      "w": 161,
+      "h": 293,
+      "originX": 0.58,
+      "originY": 1,
+      "bodyHeight": 300
+    },
+    {
+      "name": "defend",
+      "x": 665,
+      "y": 44,
+      "w": 177,
+      "h": 300,
+      "originX": 0.49,
+      "originY": 1,
+      "bodyHeight": 300
+    },
+    {
+      "name": "retreat",
+      "x": 1190,
+      "y": 49,
+      "w": 119,
+      "h": 295,
+      "originX": 0.62,
+      "originY": 1,
+      "bodyHeight": 300
+    }
+  ]
+}

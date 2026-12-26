@@ -11,6 +11,7 @@ import { LINEA_IN_YARD_STAGE, LINEA_WARD_STAGE, WHITE_CART_ARRIVES } from './whi
 import { PLATEAU_FOOT_STAGE } from './plateauFoot';
 import { GRABEN_BARRACKS_STAGE, GRABEN_STAGE } from './graben';
 import { PRAYER_VISITOR_STAGE, WARD_VISITOR_STAGE } from './wardVisitor';
+import { IRIS_SCOUT_ART, LUMIERA_WARD_ART } from './chapterElevenArt';
 import { HOSPICE_WARD_STAGE, HOSPICE_HERB_ROOM_STAGE, HOSPICE_PRAYER_ROOM_STAGE } from './hospiceRooms';
 import { DEAD_END_STAGE } from './deadEnds';
 import { EAST_BANK_HINT, EAST_BANK_WAGON } from './eastBank';
@@ -66,7 +67,7 @@ export const MAP_STAGES: StageRegistry = {
   'east-pass': [EAST_PASS_SCENERY, PASS_EVENING_STAGE],
   'east-bank': [EAST_BANK_WAGON, EAST_BANK_HINT],
   // 9장 메인 2 「순례자 아랫길」
-  'pilgrim-gorge': [GORGE_EMBERS_STAGE, PILGRIM_GORGE_STAGE],
+  'pilgrim-gorge': [GORGE_EMBERS_STAGE, PILGRIM_GORGE_STAGE, IRIS_SCOUT_ART],
   // 11장 「법이 새겨진 도시」
   'plateau-foot': [PLATEAU_FOOT_STAGE],
   graben: [GRABEN_STAGE],
@@ -96,7 +97,7 @@ export const MAP_STAGES: StageRegistry = {
   'in-white-spring-inn': [WHITE_SPRING_INN_STAGE],
   'in-white-spring-town-hall': [WHITE_SPRING_HALL_STAGE],
   'white-spring-hospice': [WHITE_SPRING_HOSPICE_STAGE, LINEA_IN_YARD_STAGE],
-  [HOSPICE_WARD]: [HOSPICE_WARD_STAGE, LINEA_WARD_STAGE, WARD_VISITOR_STAGE],
+  [HOSPICE_WARD]: [HOSPICE_WARD_STAGE, LINEA_WARD_STAGE, WARD_VISITOR_STAGE, LUMIERA_WARD_ART],
   [HOSPICE_HERB_ROOM]: [HOSPICE_HERB_ROOM_STAGE],
   [HOSPICE_PRAYER_ROOM]: [HOSPICE_PRAYER_ROOM_STAGE, PRAYER_VISITOR_STAGE],
   'spring-source': [SPRING_SOURCE_STAGE],

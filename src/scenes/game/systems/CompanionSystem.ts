@@ -46,6 +46,9 @@ export interface CompanionFrame {
 export class CompanionSystem {
   id?: CompanionId;
   npc?: Npc;
+  private previewIris = false;
+
+  get previewing(): boolean { return this.previewIris && this.id === 'iris'; }
   /** 쓰러진 게임 시각 (recoverMs 뒤 일어난다) */
   downAt?: number;
   private focusOn?: { enemy: Enemy; until: number };
@@ -77,6 +80,7 @@ export class CompanionSystem {
       try { this.storage?.removeItem(COMPANION_SAVE_KEY); } catch { /* 저장소가 막히면 이번 실행 동안만 */ }
     }
     if (options.guest) id = options.guest;
+    this.previewIris = fromUrl === 'iris' && id === 'iris';
     this.id = id;
   }
 

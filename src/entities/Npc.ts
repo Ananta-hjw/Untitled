@@ -57,14 +57,15 @@ interface IdleData { width: number; height: number; originX: number; originY: nu
 
 // 인물마다 walk_cardinal-60.webp, walk_diagonal-60.webp(줄인 시트)와 walk_frames.json(원본 시트 좌표)이 있다.
 function npcArtRoot(skin: NpcSkin): string {
+  if (skin === 'lumiera') return '../assets/commanders/lumiera';
   if (skin === 'gord' || skin === 'toma') return `../assets/chapter4/main2/characters/${skin}`;
   if (skin === 'tavern-keeper') return '../assets/chapter4/main2/characters/tavernkeeper';
   if (skin.startsWith('deserter-')) return `../assets/chapter4/caravan/deserters/${skin.at(-1)}`;
   return `../assets/characters/${skin}`;
 }
-const FRONT_IDLE = new Set<NpcSkin>(['kaya', 'ren', 'toma', 'gord', 'magda', 'pio', 'hanna', 'orsa']);
-const SHEET_URLS = import.meta.glob<string>('../assets/{characters,chapter4/main2/characters}/*/walk_*-60.webp', { eager: true, query: '?url', import: 'default' });
-const FRAME_DATA = import.meta.glob<WalkData>('../assets/{characters,chapter4/main2/characters}/*/walk_frames.json', { eager: true, import: 'default' });
+const FRONT_IDLE = new Set<NpcSkin>(['iris', 'kaya', 'ren', 'toma', 'gord', 'magda', 'pio', 'hanna', 'orsa']);
+const SHEET_URLS = import.meta.glob<string>('../assets/{characters,commanders,chapter4/main2/characters}/*/walk_*-60.webp', { eager: true, query: '?url', import: 'default' });
+const FRAME_DATA = import.meta.glob<WalkData>('../assets/{characters,commanders,chapter4/main2/characters}/*/walk_frames.json', { eager: true, import: 'default' });
 const IDLE_URLS = import.meta.glob<string>('../assets/{characters,chapter4/main2/characters,chapter4/caravan/deserters}/*/sd_idle-256.webp', { eager: true, query: '?url', import: 'default' });
 const IDLE_DATA = import.meta.glob<IdleData>('../assets/{characters,chapter4/main2/characters,chapter4/caravan/deserters}/*/sd_idle.json', { eager: true, import: 'default' });
 const idleUrl = (id: NpcSkin) => id === 'fishing-elder' ? fishingElderIdleUrl : IDLE_URLS[`${npcArtRoot(id)}/sd_idle-256.webp`];
@@ -826,6 +827,18 @@ export class Npc extends Phaser.GameObjects.Container {
       const action = npcStoryAction('bram', name);
       if (action && this.scene.textures.exists(action.key)) {
         this.showActionFrame(action, 0, !name.startsWith('attack-') && x > 0);
+        return;
+      }
+    }
+    if (this.skin === 'iris' && (pose === 'attack' || pose === 'guard')) {
+      const fighter = this.fighter!;
+      const { skill, phase } = fighter.attackMoment(now);
+      const name = pose === 'guard' ? 'back-to-back'
+        : skill === 'hook' ? ({ ready: 'hook-ready', cast: 'hook-cast', done: 'hook-pull' } as const)[phase]
+        : phase === 'ready' ? 'preempt-ready' : 'preempt-strike';
+      const action = npcStoryAction(this.skin, name);
+      if (action && this.scene.textures.exists(action.key)) {
+        this.showActionFrame(action, 0, fighter.facingX < 0);
         return;
       }
     }
