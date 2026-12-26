@@ -79,9 +79,9 @@ export type ChapterTenNpcId = 'gorge-pilgrim' | 'gorge-grandma' | 'cart-driver';
 const folk = (id: ChapterTenNpcId, at: Point, facing: NpcDef['facing'] = 'down'): NpcDef => ({ ...FOLK[id], ...at, facing });
 /** 대화 초상화는 전용 원화를 쓰고, 필드 SD 시트가 생기기 전까지 외형만 비슷한 사람의 그림을 빌린다 */
 const FOLK: Record<ChapterTenNpcId, Omit<NpcDef, 'x' | 'y'>> = {
-  'gorge-pilgrim': { id: 'gorge-pilgrim', name: '순례자', role: '그림 그리는 순례자', visualSkin: 'pilgrim-b', height: 138, dialogue: 'npc-gorge-pilgrim' },
-  'gorge-grandma': { id: 'gorge-grandma', name: '순례자 할머니', role: '그라벤에 아들이 있는 순례자', visualSkin: 'pond-villager-d', height: 126, dialogue: 'npc-gorge-grandma' },
-  'cart-driver': { id: 'cart-driver', name: '수레 몰이꾼', role: '탄 순례 수레의 몰이꾼', visualSkin: 'ferry-fisher-crew-a', height: 146, dialogue: 'npc-cart-driver' },
+  'gorge-pilgrim': { id: 'gorge-pilgrim', name: '순례자', role: '그림 그리는 순례자', height: 138, dialogue: 'npc-gorge-pilgrim' },
+  'gorge-grandma': { id: 'gorge-grandma', name: '순례자 할머니', role: '그라벤에 아들이 있는 순례자', height: 126, dialogue: 'npc-gorge-grandma' },
+  'cart-driver': { id: 'cart-driver', name: '수레 몰이꾼', role: '탄 순례 수레의 몰이꾼', height: 146, dialogue: 'npc-cart-driver' },
 };
 
 /** 협곡에 서 있는 사람 (사제와 수레는 story/chapterNine.ts) */

@@ -11602,6 +11602,58 @@ test('10장 메인 1: 풀을 베어 불길을 끊고, 늑대를 쫓고, 카르�
     end: 'done', next: 0, people: [] });
 });
 
+test('10장 주민 세 명이 순례 협곡과 하얀 샘에서 각자의 방향별 원화를 쓴다', { timeout: 120000 }, async () => {
+  await load('pilgrim-gorge&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}
+    const check = id => {
+      const n = s.npcs.find(npc => npc.def.id === id);
+      if (!n) return false;
+      n.faceTowards(n.x + 120, n.y + 120);
+      const front = n.figure.texture.key === 'npc-' + id + '-diagonal' && n.figure.frame.name === 'down-right-0';
+      n.faceTowards(n.x - 120, n.y);
+      const side = n.figure.texture.key === 'npc-' + id + '-cardinal' && n.figure.frame.name === 'left-0';
+      n.faceTowards(n.x, n.y - 120);
+      return front && side && n.figure.frame.name === 'up-0' && Math.abs(n.figure.displayHeight - n.def.height) < 2;
+    };
+    await open('pilgrim-gorge', 'gorge-embers', { x: 1660, y: 530, step: 3 });
+    const gorge = ['gorge-pilgrim', 'gorge-grandma'].map(check);
+    await open('white-spring-town', 'white-ward', { x: 1080, y: 1460, step: 0 });
+    return { gorge, town: ['gorge-pilgrim', 'gorge-grandma', 'cart-driver'].map(check) };
+  })()`, 100000);
+  assert.deepEqual(result, { gorge: [true, true], town: [true, true, true] });
+});
+
+test('카르가스 전용 화염 원화가 타격과 불씨 상태를 따라 표시되고 사라진다', { timeout: 120000 }, async () => {
+  await load('pilgrim-gorge&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}
+    const { KARGAS } = await import('/src/combat/kargas.ts');
+    __saves.setItem('untitled-rpg.kargas-met', 'met');
+    await open('pilgrim-gorge', 'gorge-embers', { x: 1235, y: 815, step: 5 });
+    for (let i = 0; i < 500 && !s.boss; i++) step(1);
+    const skills = s.boss.skillsOf('kargas');
+    const c = s.boss.character, now = s.now, painter = skills.painter;
+    const fx = frame => s.children.list.find(o => o.name === 'kargas-fx-' + frame && o.visible);
+    skills.clear();
+    for (const burst of ['ring', 'echo', 'leap', 'ember-cut', 'backfire']) painter.burst(burst, c, now);
+    skills.trails.push({ from: { x: c.x, y: c.y }, to: { x: c.x + 300, y: c.y }, until: now + 1500, fissure: true });
+    skills.begin({ skill: 'siphon', step: 'hold', at: now, fury: false, round: 0, parries: 0 }, 1, 0);
+    const ember = { x: c.x + 250, y: c.y + 60 };
+    skills.embers.push({ ...ember, from: ember });
+    skills.draw(now + 20);
+    const start = ['ring-0', 'echo-0', 'leap', 'fissure-hot', 'ember', 'ember-cut', 'siphon-backfire'].every(frame => !!fx(frame));
+    const preparing = !fx('siphon-stream');
+    const located = fx('ember')?.x === ember.x && fx('leap')?.x === c.x;
+    skills.draw(now + KARGAS.siphon.waitMs + 30);
+    const pulling = !!fx('siphon-stream') && !!fx('fissure-cool') && !fx('ember-cut');
+    skills.clear();
+    const cleared = !s.children.list.some(o => o.name.startsWith('kargas-fx-') && o.visible);
+    return { start, preparing, located, pulling, cleared };
+  })()`, 95000);
+  assert.deepEqual(result, { start: true, preparing: true, located: true, pulling: true, cleared: true });
+});
+
 test('카르가스 불벽과 불바위: 패링하면 반사 원화가 나오고 마지막 반사에 벽이 터진다', { timeout: 120000 }, async () => {
   await load('pilgrim-gorge&companion=none');
   const result = await evaluate(`(async () => {

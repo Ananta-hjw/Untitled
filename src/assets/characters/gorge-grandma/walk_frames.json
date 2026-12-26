@@ -1,0 +1,114 @@
+{
+  "fps": 0,
+  "idlePose": 0,
+  "walkPoses": [
+    0
+  ],
+  "referenceHeight": 425.0,
+  "frames": [
+    {
+      "name": "down-0",
+      "sheet": "walk_cardinal.png",
+      "direction": "down",
+      "pose": 0,
+      "x": 151.66666666666669,
+      "y": 35.0,
+      "w": 195.0,
+      "h": 425.0,
+      "originX": 0.5,
+      "originY": 0.994,
+      "scale": 1
+    },
+    {
+      "name": "left-0",
+      "sheet": "walk_cardinal.png",
+      "direction": "left",
+      "pose": 0,
+      "x": 656.6666666666667,
+      "y": 35.0,
+      "w": 185.0,
+      "h": 425.0,
+      "originX": 0.5,
+      "originY": 0.994,
+      "scale": 1
+    },
+    {
+      "name": "right-0",
+      "sheet": "walk_cardinal.png",
+      "direction": "right",
+      "pose": 0,
+      "x": 156.66666666666669,
+      "y": 535.0,
+      "w": 185.0,
+      "h": 425.0,
+      "originX": 0.5,
+      "originY": 0.994,
+      "scale": 1
+    },
+    {
+      "name": "up-0",
+      "sheet": "walk_cardinal.png",
+      "direction": "up",
+      "pose": 0,
+      "x": 651.6666666666667,
+      "y": 535.0,
+      "w": 195.0,
+      "h": 425.0,
+      "originX": 0.5,
+      "originY": 0.994,
+      "scale": 1
+    },
+    {
+      "name": "down-left-0",
+      "sheet": "walk_diagonal.png",
+      "direction": "down-left",
+      "pose": 0,
+      "x": 158.33333333333334,
+      "y": 35.0,
+      "w": 181.66666666666669,
+      "h": 425.0,
+      "originX": 0.5,
+      "originY": 0.994,
+      "scale": 1
+    },
+    {
+      "name": "down-right-0",
+      "sheet": "walk_diagonal.png",
+      "direction": "down-right",
+      "pose": 0,
+      "x": 658.3333333333334,
+      "y": 35.0,
+      "w": 181.66666666666669,
+      "h": 425.0,
+      "originX": 0.5,
+      "originY": 0.994,
+      "scale": 1
+    },
+    {
+      "name": "up-left-0",
+      "sheet": "walk_diagonal.png",
+      "direction": "up-left",
+      "pose": 0,
+      "x": 151.66666666666669,
+      "y": 535.0,
+      "w": 195.0,
+      "h": 425.0,
+      "originX": 0.5,
+      "originY": 0.994,
+      "scale": 1
+    },
+    {
+      "name": "up-right-0",
+      "sheet": "walk_diagonal.png",
+      "direction": "up-right",
+      "pose": 0,
+      "x": 651.6666666666667,
+      "y": 535.0,
+      "w": 195.0,
+      "h": 425.0,
+      "originX": 0.5,
+      "originY": 0.994,
+      "scale": 1
+    }
+  ]
+}

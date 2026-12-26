@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import type { Arena } from '../bossArena';
-import { KargasRockImages, KargasWallImages, KARGAS_ROCK_HEIGHT } from '../KargasFireArt';
+import { KargasRockImages, KargasSkillImages, KargasWallImages, KARGAS_ROCK_HEIGHT } from '../KargasFireArt';
 import { FlamePool } from '../flameArt';
 import { KARGAS, fissureLine, ringOrder, wallEnds, type FireTrail, type FireWall, type HornFire } from '../kargas';
 import type { MonsterSprite } from '../MonsterSprite';
@@ -31,7 +31,7 @@ const HOT = 0xff5a22;
 const GLOW = 0xffb04a;
 const WARN = 0xb48cff;
 const SAFE = 0xffe2a0;
-const BURST_MS = { ring: 460, echo: 420, cold: 620, stagger: 420 } as const;
+const BURST_MS = { ring: 460, echo: 420, leap: 480, backfire: 650, 'ember-cut': 280, cold: 620, stagger: 420 } as const;
 type Burst = keyof typeof BURST_MS;
 const SPARK_MS = 340;
 const EDGE_FLAMES = 34;
@@ -45,6 +45,7 @@ export class KargasPainter {
   private readonly flames: FlamePool;
   private readonly wallImages: KargasWallImages;
   private readonly rockImages: KargasRockImages;
+  private readonly art: KargasSkillImages;
   private bursts: Array<Vec & { kind: Burst; at: number }> = [];
   private readonly sparkles: Array<Vec & { at: number }> = [];
 
@@ -55,6 +56,7 @@ export class KargasPainter {
     this.flames = new FlamePool(scene);
     this.wallImages = new KargasWallImages(scene);
     this.rockImages = new KargasRockImages(scene, false);
+    this.art = new KargasSkillImages(scene);
   }
 
   burst(kind: Burst, at: Vec, now: number): void {
@@ -78,6 +80,7 @@ export class KargasPainter {
     this.flames.clear();
     this.wallImages.clear();
     this.rockImages.finish();
+    this.art.finish();
     this.bursts = [];
     this.sparkles.length = 0;
   }
@@ -90,12 +93,13 @@ export class KargasPainter {
     if (view.cast) this.telegraph(g, view, view.cast, now);
     this.wallImages.sync(view.wall, view.arena, now);
     if (view.wall && view.arena) this.wall(g, view.wall, view.arena, now);
-    for (const ember of view.embers) this.drawEmber(g, air, view.body, ember, now);
+    for (const ember of view.embers) this.drawEmber(g, air, view.body, ember, now, view.cast?.step === 'hold' && now - view.cast.at >= K.siphon.waitMs);
     for (const rock of view.rocks) this.rock(g, air, rock);
     this.rockImages.finish();
     this.drawHorns(view, now);
     this.drawBursts(g, view, now);
     this.drawSparks(air, now);
+    this.art.finish();
     this.flames.end();
   }
 
@@ -181,8 +185,15 @@ export class KargasPainter {
   }
 
   /** 바닥에 남은 불. 꺼질 때가 가까우면 사그라든다 */
-  private trail(g: Phaser.GameObjects.Graphics, { from, to, until }: FireTrail, now: number): void {
+  private trail(g: Phaser.GameObjects.Graphics, { from, to, until, fissure }: FireTrail, now: number): void {
     const fade = Math.min(1, Math.max(0, (until - now) / 600)), length = Math.hypot(to.x - from.x, to.y - from.y), count = Math.max(1, Math.round(length / 78));
+    if (fissure && this.art.ready) {
+      const dx = to.x - from.x, dy = to.y - from.y;
+      const halfWidth = K.fissure.halfWidth * SQUASH * Math.hypot(dx, dy / SQUASH) / (length || 1);
+      this.art.ground(until - now > 950 ? 'fissure-hot' : 'fissure-cool',
+        (from.x + to.x) / 2, (from.y + to.y) / 2, length, halfWidth * 2, fade, Math.atan2(dy, dx));
+      return;
+    }
     g.lineStyle(K.trail.halfWidth * 2 * 0.8, HOT, 0.22 * fade).lineBetween(from.x, from.y, to.x, to.y);
     g.lineStyle(10, GLOW, 0.5 * fade).lineBetween(from.x, from.y, to.x, to.y);
     for (let i = 0; i <= count; i++) this.flames.at(from.x + (to.x - from.x) * i / count, from.y + (to.y - from.y) * i / count + 8, (58 + i % 3 * 14) * fade, now);
@@ -205,8 +216,16 @@ export class KargasPainter {
   }
 
   /** 잿불 흡수로 끌려오는 불씨: 카르가스 뿔로 향하는 흡입 기류선 + 베거나 패링할 수 있는 금빛 테두리 */
-  private drawEmber(g: Phaser.GameObjects.Graphics, air: Phaser.GameObjects.Graphics, body: Vec, ember: SiphonEmber, now: number): void {
+  private drawEmber(g: Phaser.GameObjects.Graphics, air: Phaser.GameObjects.Graphics, body: Vec, ember: SiphonEmber, now: number, pulling: boolean): void {
     const pulse = 0.78 + 0.22 * Math.sin(now / 65);
+    if (this.art.ready) {
+      const dx = body.x - ember.x, dy = body.y - 84 - (ember.y - 33);
+      if (pulling) this.art.ember('siphon-stream', ember.x + dx / 2, ember.y - 33 + dy / 2,
+        Math.hypot(dx, dy), 26, pulse * 0.82, ember.y + 1, Math.atan2(dy, dx));
+      this.art.ember('ember', ember.x, ember.y - 33, 75, 81, 0.92 + pulse * 0.08, ember.y + 2);
+      g.lineStyle(4, SAFE, 0.65 * pulse).strokeEllipse(ember.x, ember.y, 82, 48);
+      return;
+    }
     g.lineStyle(12, HOT, 0.16 * pulse).lineBetween(ember.x, ember.y, body.x, body.y);
     g.lineStyle(3, GLOW, 0.5 * pulse).lineBetween(ember.x, ember.y, body.x, body.y);
     g.lineStyle(4, SAFE, 0.65 * pulse).strokeEllipse(ember.x, ember.y, 82, 48);
@@ -247,18 +266,34 @@ export class KargasPainter {
       const t = (now - at) / BURST_MS[kind], fade = 1 - t;
       if (kind === 'ring') {
         const from = K.ring.inner.rx, reach = arena ? arena.rx * 1.1 : 700, r = from + (reach - from) * t;
+        if (this.art.ready) {
+          const frame = t < 0.26 ? 'ring-0' : t < 0.7 ? 'ring-1' : 'ring-2';
+          this.art.ground(frame, x, y, r * 3.7, r * 3.7 * SQUASH, 1 - t * t);
+          continue;
+        }
         g.lineStyle(90 * fade + 10, HOT, 0.6 * fade).strokeEllipse(x, y, r * 2, r * 2 * SQUASH, 64);
         for (let i = 0; i < 18; i++) {
           const a = i / 18 * Math.PI * 2;
           this.flames.at(x + Math.cos(a) * r, y + Math.sin(a) * r * SQUASH, 130 * fade, now);
         }
-      } else if (kind === 'echo') {
-        const { rx, ry } = K.ring.echo;
+      } else if (kind === 'echo' || kind === 'leap') {
+        const { rx, ry } = kind === 'leap' ? K.flurry.leap : K.ring.echo;
+        if (this.art.ready) {
+          const frame = kind === 'leap' && t < 0.65 ? 'leap' : t < 0.48 ? 'echo-0' : 'echo-1';
+          const spread = 0.55 + 0.45 * Math.min(1, t * 3);
+          this.art.ground(frame, x, y, rx * 2 * spread, ry * 2 * spread, 1 - t * t);
+          continue;
+        }
         g.fillStyle(HOT, 0.55 * fade).fillEllipse(x, y, rx * 2, ry * 2);
         for (let i = 0; i < 10; i++) {
           const a = i / 10 * Math.PI * 2, r = i % 2 ? 0.8 : 0.4;
           this.flames.at(x + Math.cos(a) * rx * r, y + Math.sin(a) * ry * r, 150 * fade, now);
         }
+      } else if (this.art.ready && (kind === 'backfire' || kind === 'ember-cut')) {
+        const large = kind === 'backfire';
+        const width = (large ? 340 : 105) * (0.48 + 0.52 * t);
+        this.art.ember(large ? 'siphon-backfire' : 'ember-cut', x, y - (large ? 94 : 33),
+          width, width * 0.76, 1 - t * t, y + 7);
       } else {
         const r = kind === 'cold' ? 260 : 170;
         g.lineStyle(10 * fade, kind === 'cold' ? 0xd8dde6 : GLOW, 0.8 * fade).strokeEllipse(x, y, r * 2 * t, r * 2 * t * SQUASH, 48);

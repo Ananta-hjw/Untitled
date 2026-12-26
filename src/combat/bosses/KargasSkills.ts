@@ -328,7 +328,7 @@ export class KargasSkills extends SkillCaster<KargasCast> {
       if (cast.cleaves) this.cleave(turn);
       else if (cast.branch === 'leap') {
         const { dirX, dirY } = this.toward(player);
-        this.painter.burst('echo', c, time);
+        this.painter.burst('leap', c, time);
         turn.blow('fire-leap', player.alive && insideLeap(c, player), dirX, dirY);
       } else {
         const scale = cast.branch === 'gore' ? F.gore.scale : blow.scale;
@@ -343,7 +343,7 @@ export class KargasSkills extends SkillCaster<KargasCast> {
   /** 땅 가르기: 겨눈 줄이 한꺼번에 터지고, 갈라진 자리가 잠시 탄다 */
   private cleave(turn: SkillTurn): void {
     const { time, player } = turn, line = fissureLine(this.body.character, this.body.aim, this.arena!), away = asideOf(line, player);
-    this.trails.push({ ...line, until: time + K.fissure.burnMs });
+    this.trails.push({ ...line, until: time + K.fissure.burnMs, fissure: true });
     turn.blow('fissure', player.alive && offTrail(line, player) <= K.fissure.halfWidth, away.x, away.y);
   }
 
@@ -513,16 +513,18 @@ export class KargasSkills extends SkillCaster<KargasCast> {
       if (player.alive && (player as { isAttacking?: boolean }).isAttacking && flat(ember, player) <= S.cutRadius) {
         this.embers.splice(i, 1);
         cast.intercepted = (cast.intercepted ?? 0) + 1;
-        this.painter.sparks(ember, time);
+        this.painter.burst('ember-cut', ember, time);
         turn.signal('ember-cut');
         continue;
       }
       // 날아오는 불씨를 패링하거나 맞음 (정밀/차지 패링 시 parried/unbound가 intercepted를 올린다)
       if (pulling) {
+        const before = cast.intercepted;
         const hit = turn.strike({ fromX: prev.x, fromY: prev.y, toX: ember.x, toY: ember.y, radiusX: S.rx, radiusY: S.ry, dx: ux, dy: uy, damageScale: S.damageScale });
         if (hit && this.embers[i] === ember) {
           this.embers.splice(i, 1);
-          this.painter.sparks(ember, time);
+          if (cast.intercepted !== before) this.painter.burst('ember-cut', ember, time);
+          else this.painter.sparks(ember, time);
           continue;
         }
       }
@@ -586,7 +588,8 @@ export class KargasSkills extends SkillCaster<KargasCast> {
     this.painter.settle();
     this.body.sprite?.endStrike();
     this.next(cast, 'open', time, { why, openMs });
-    this.painter.burst(why === 'cold' || why === 'broken' ? 'cold' : 'stagger', this.body.character, time);
+    const effect = why === 'siphon' ? 'backfire' : why === 'cold' || why === 'broken' ? 'cold' : 'stagger';
+    this.painter.burst(effect, this.body.character, time);
   }
 
   private breakHorn(time: number): void {
