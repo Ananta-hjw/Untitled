@@ -112,19 +112,22 @@ test('떠날 채비를 마치기 전에는 동쪽 고갯길 통로가 막히고 
   assert.equal(eastPassBlockedDialogue({})[0].portrait, 'hero-neutral');
   assert.match(eastPassBlockedDialogue({})[0].text, /고개 너머는 다음에/);
   assert.match(eastPassBlockedDialogue({ 'festival-eve': { status: 'done', count: 1 } })[0].text, /나 혼자 어딜 가/);
-  assert.match(eastPassBlockedDialogue({ 'village-raid': { status: 'done', count: 1 } })[0].text, /대장간/);
+  assert.match(eastPassBlockedDialogue({ 'village-raid': { status: 'done', count: 1 } })[0].text, /시아/);
+  assert.match(eastPassBlockedDialogue({ 'village-raid': { status: 'done', count: 1 }, 'first-sword': { status: 'active', count: 0 } })[0].text, /대장간/);
 });
 
-test('2장의 베르넬과 테온은 남문의 수레 이후 떠나는 시온에게 한마디씩 한다(그 전에는 1장 회복 대사)', () => {
+test('2장의 베르넬과 테온은 떠날 채비 이후 떠나는 시온에게 한마디씩 한다(그 전에는 1장 회복 대사)', () => {
   assert.equal(chapterTwoDialogue('teon', {}), undefined);
-  // 도란의 검 직후(아직 페른을 만나기 전)에는 1장 회복 대사가 정상 출력된다.
+  // 도란의 검 직후와 떠날 채비 완료 전에는 1장 회복 대사가 정상 출력된다.
   assert.equal(chapterTwoDialogue('teon', afterSword), undefined);
   assert.match(chapterDialogue('teon', afterSword)[0].text, /순찰도 다시 시작/);
   const afterCart = { ...afterSword, 'fern-cart': { status: 'done', count: 1, step: 2 }, farewell: { status: 'active', count: 0, step: 0 } };
-  assert.match(chapterTwoDialogue('teon', afterCart)[0].text, /여기 남을게/);
-  assert.match(chapterTwoDialogue('vernel', afterCart)[0].text, /유적 길/);
+  assert.equal(chapterTwoDialogue('teon', afterCart), undefined);
+  assert.equal(chapterTwoDialogue('vernel', afterCart), undefined);
   assert.equal(chapterTwoDialogue('doran', afterCart), undefined, '나머지는 1장 습격 뒤 대사를 그대로 쓴다');
   const afterFarewell = { ...afterCart, farewell: { status: 'done', count: 1, step: 4 } };
+  assert.match(chapterTwoDialogue('teon', afterFarewell)[0].text, /여기 남을게/);
+  assert.match(chapterTwoDialogue('vernel', afterFarewell)[0].text, /유적 길/);
   assert.match(chapterTwoDialogue('linea', afterFarewell)[0].text, /일지에 적어 둘게/);
   assert.match(chapterTwoDialogue('herman', afterFarewell)[0].text, /몸 조심하게나/);
 });

@@ -259,7 +259,7 @@ export const INSPECTION_LINES: Record<string, DialogueLine[]> = {
     { speaker: '시온', portrait: 'hero-neutral', text: '찾았다, 하늘색. …리네아가 좋아하겠네. 예쁜 걸로만 꺾어 가자.' },
   ],
   'story-ancient-tablet': [
-    { speaker: '시온', portrait: 'hero-neutral', text: '그냥 돌이 아니네. 이 무늬는 뭐지? 베르넬이 보면 난리 나겠다.' },
+    { speaker: '시온', portrait: 'hero-neutral', text: '그냥 돌이 아니네. 이 무늬는 뭐지? 베르넬 씨가 보면 난리 나겠다.' },
   ],
   'story-silver-herb-1': [
     { speaker: '시온', portrait: 'hero-neutral', text: '이거다. 잎 끝이 은빛이네. 뿌리 안 끊어지게, 살살….' },
@@ -423,7 +423,7 @@ function dayDialogue(npc: NpcId, state: QuestState): DialogueLine[] | undefined 
   if (npc === 'doran' && isDusk(state)) {
     return [{ speaker: '도란', portrait: 'doran', text: '해 다 졌다! 오늘은 그만하고 잔치나 가자!' }];
   }
-  if (npc === 'merina' && isDusk(state)) {
+  if (npc === 'merina' && done('evening-patrol')) {
     return [{ speaker: '메리나', portrait: 'merina', text: '들판에 이상한 나방이 돌아다닌대. 가루 맞고 몸이 무거워지면 해독 약초 씹어.' }];
   }
   if (npc === 'teon' && done('watch-report')) return [{ speaker: '테온', portrait: 'teon', text: '숲 얘기 고마워. 오늘은 눈 부릅뜨고 있을게.' }];

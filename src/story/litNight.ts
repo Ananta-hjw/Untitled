@@ -188,7 +188,7 @@ export function litNightDialogue(npc: NpcId, state: QuestState): DialogueLine[] 
     case 'rosetta':
       return !planned ? undefined : [say('rosetta', '로제타', after ? '밤새 지킨 사람들 아침은 전부 여관에서 낸다! 너도 먹고 가.' : '밤참은 내가 만들어 둘게. 다들 배고프면 못 버텨.')];
     case 'doran':
-      return after ? [say('doran', '도란', '횃불대, 내가 밤새 두드린 거다. 바람에 자빠진 건 하나도 없지?')] : undefined;
+      return after ? [say('doran', '도란', '횃불대, 내가 한나절 내내 두드린 거다. 바람에 자빠진 건 하나도 없지?')] : undefined;
     default:
       return undefined;
   }

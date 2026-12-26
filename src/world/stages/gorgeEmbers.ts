@@ -9,7 +9,7 @@ import {
 } from '../../story/chapterTen';
 import { brushBurning, embersDone, embersStep, kargasActive, kargasFallen, luggageStep } from '../../story/chapterTenSteps';
 import { FIELD_COLS, FireBreak, HOLDING_CUTS, type FieldCell } from '../../story/fireBreak';
-import { hero, scene as narrate } from '../../story/chapterSixParts';
+import { hero, say, scene as narrate } from '../../story/chapterSixParts';
 import { LUGGAGE, bagLies } from '../../story/lostLuggage';
 import { PuzzleHint } from '../../story/puzzleHint';
 import type { QuestState } from '../../story/quests';
@@ -253,7 +253,7 @@ class GorgeEmbers implements MapStage {
     }
     field.mark(now, this.target);
     if (this.nudge.due(dt * 1000)) ctx.speak([
-      narrate('순례 사제', '(수레 쪽에서) 젊은이! 불을 따라가지 말고 앞질러 가시오. 돌바닥과 돌바닥 사이만 막으면 되오!'),
+      say('lily-priest', '순례 사제', '(수레 쪽에서) 젊은이! 불을 따라가지 말고 앞질러 가시오. 돌바닥과 돌바닥 사이만 막으면 되오!'),
     ]);
   }
 

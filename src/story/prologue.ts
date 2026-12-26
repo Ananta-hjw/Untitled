@@ -69,8 +69,8 @@ export const PROLOGUE_SLIDES: readonly PrologueSlide[] = [
     id: 'cut3',
     caption: 'III. 오천 년의 전쟁',
     lines: [
-      '결계 너머 아득한 우주에서는 서로의 권능을 용납 못 한 여섯 신이',
-      '유지와 해체로 갈라져 오천 년 동안 우주를 황폐하게 만드는 전쟁을 벌였다.',
+      '결계 너머 아득한 우주에서는 서로의 권능을 용납하지 못한 여섯 신이',
+      '유지와 해체로 갈라져 오천 년 동안 뭇별을 황폐하게 만드는 전쟁을 벌였다.',
     ],
     durationMs: 7800,
     accentColor: 0xffb67a,

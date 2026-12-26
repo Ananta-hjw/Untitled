@@ -87,9 +87,9 @@ test('안개 고리 바로 뒤에는 실 잣기가 오지 않는다 (한 바퀴 
   }
 });
 
-test('단계마다 화면 가운데 지시가 있고, 분신 지시는 매듭부터 베라고 한다', () => {
+test('단계마다 화면 가운데 지시가 있고, 2단계는 안개 실, 3단계·분신 지시는 매듭 기둥을 알린다', () => {
   assert.match(stageDirective('carry').title, /1단계/);
-  assert.match(stageDirective('lift').detail, /매듭/);
+  assert.match(stageDirective('lift').detail, /안개 실/);
   assert.match(stageDirective('tie').detail, /매듭 기둥/);
   assert.equal(stageDirective('done'), undefined);
   assert.match(CLONE_DIRECTIVE.detail, /매듭 기둥 → 고치/);
@@ -100,10 +100,10 @@ test('지킬 대상 화살표: 나르기는 두 사람, 들어 올리기는 에�
   assert.deepEqual(guardMarks(s, false).map(m => m.target), ['bell']);
   s.stage = 'lift';
   assert.deepEqual(guardMarks(s, false).map(m => [m.target, m.alert]), [['evan', false], ['gantry', false]]);
-  // 묶인 에반은 붉게 깜박이며 매듭을 베라고 알린다.
+  // 묶인 에반은 붉게 깜박이며 안개 실을 베라고 알린다.
   const bound = guardMarks(s, true)[0];
   assert.equal(bound.alert, true);
-  assert.match(bound.label, /매듭을 베/);
+  assert.match(bound.label, /실을 베/);
   s.stage = 'tie';
   s.grip = 1;
   const marks = guardMarks(s, true);

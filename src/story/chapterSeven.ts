@@ -194,9 +194,9 @@ export const CHAPTER_SEVEN_SPOT_LABELS: Record<string, string> = {
   ...Object.fromEntries(PUZZLE_STATUES.map((statue, i) => [puzzleSpotId(i), `◆ ${statue.name}`])),
   'story-open-door': '◆ 열린 돌문',
   'story-beyond-door': '◆ 문 너머의 어둠',
-  'story-ancient-ore-1': '◇ 고대 광석',
-  'story-ancient-ore-2': '◇ 고대 광석',
-  'story-ancient-ore-3': '◇ 고대 광석',
+  'story-ancient-ore-1': '◆ 고대 광석',
+  'story-ancient-ore-2': '◆ 고대 광석',
+  'story-ancient-ore-3': '◆ 고대 광석',
 };
 
 const vernelSays = (text: string): DialogueLine => say('vernel', '베르넬', text);

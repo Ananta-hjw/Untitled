@@ -319,7 +319,7 @@ export class MistHoldout {
       if (this.threads.holds(this.evan)) this.threads.clear();
       this.evan.setStoryAction();
       this.evan.walkTo([EVAN_AT_JOAN], 1.1);
-      this.events.showCallout('안전 고정 · 마지막 매듭까지 버티세요');
+      this.events.showCallout('종이 걸렸다 · 마지막 매듭까지 버티세요');
     }
   }
 

@@ -274,7 +274,7 @@ export function crossingEndLines(bumps: number): DialogueLine[] {
     say('joan', '조안', bumps <= 3 ? '처음치고 잘하네. 다음엔 노도 맡겨 볼까.' : '괜찮아. 배는 부딪히라고 단단한 거야.'),
     scene('접은 종이', '시온이 젖은 손을 닦고 둘째 줄을 긋는다. 둘, 강 위의 종소리.'),
     say('joan', '조안', '리네아. 나도 한참을 못 깨어나다가 저 종소리에 눈을 떴어. …그러니까 너도 금방이야.'),
-    say('linea', '리네아', '…응. 고마워요, 언니.'),
+    say('linea', '리네아', '…네. 고마워요, 언니.'),
   ];
 }
 
@@ -329,7 +329,7 @@ export function chapterNineDialogue(npc: NpcId, state: QuestState): DialogueLine
     case 'herman':
       return eve ? undefined : [say('herman', '헤르만', away ? '그분께 두 사람이 길을 떠났다고 말씀드려야겠네. 베르넬 편에라도.' : '잘 다녀오게. 리네아가 힘들다고 하면 무리하지 말고 쉬어 가고.')];
     case 'doran':
-      return eve ? undefined : [say('doran', '도란', away ? '수레바퀴 소리는 안 나더냐. …안 나면 됐다.' : '페른 녀석 수레 바퀴, 어젯밤에 다시 조여 놨다. 말은 하지 마라.')];
+      return eve ? undefined : [say('doran', '도란', away ? '수레바퀴 소리는 안 나더냐. …안 나면 됐다.' : '페른 녀석 수레바퀴, 어젯밤에 다시 조여 놨다. 말은 하지 마라.')];
     case 'rosetta':
       return eve ? undefined : [say('rosetta', '로제타', away ? '리네아 방 창가에 화분을 갖다 놨어. 돌아왔을 때 허전하지 않게.' : '리네아 주려고 구운 거야. 부서지기 쉬우니까 네가 들어.')];
     case 'merina':

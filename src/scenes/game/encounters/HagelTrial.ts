@@ -72,7 +72,7 @@ export class HagelTrial implements Encounter<Enemy> {
       // 안개를 잣는 자처럼 처음 맞붙을 때 안내 창을 먼저 띄우고, 닫힌 다음 프레임에 경고·흔들림·알림을 시작한다.
       if (host.fightGuide('hagel-trial')) return;
       this.warningEnd = now + BOSS.warningMs;
-      host.showWarning(HAGEL.name, now, '수레를 지키세요', HOLDOUT_TITLES['hagel-trial']);
+      host.showWarning(HAGEL.name, now, '수레를 지켜라', HOLDOUT_TITLES['hagel-trial']);
       host.openArena(HAGEL_ARENA);
       host.shake(BOSS.warningMs * .3, .003);
       host.clearMapFoes();

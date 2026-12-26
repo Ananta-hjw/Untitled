@@ -40,7 +40,7 @@ export const DIALOGUES = {
   'toby-cocoon': [{ speaker: '시온', portrait: 'hero-neutral', text: '토비야! …숨은 쉬는데, 불러도 안 깨. 서두르자.' }],
   'npc-toby': [{ speaker: '토비', portrait: 'toby', text: '풀무는 제가 맡을게요. 불이 약해지면 마르타 선생님이 바로 아시거든요.' }],
   'npc-bell-ringer': [{ speaker: '종을 울리던 사내', portrait: 'bell-ringer', text: '…시키는 대로 했을 뿐이야. 더는 묻지 마.' }],
-  'npc-bell-ringer-mother': [{ speaker: '사내의 어머니', portrait: 'bell-ringer-mother', text: '우리 아들이 자꾸 늦게 오는구나. 내 약 때문에 무리하는 건 아닌지….' }],
+  'npc-bell-ringer-mother': [{ speaker: '사내의 어머니', portrait: 'bell-ringer-mother', text: '우리 아들이 자꾸 늦게 오네요. 내 약 때문에 무리하는 건 아닌지….' }],
   'npc-fishing-elder': [{ speaker: '낚시 노인', portrait: 'fishing-elder', text: '찌를 가만히 보고 있으면 강물이 어떻게 흐르는지 보여. 던지는 것보다 기다리는 게 낚시지.' }],
   'fog-sia-illusion': [
     { speaker: '안개 속', text: '안개 속에 선 작은 아이가 시온을 보고 말없이 손을 흔든다.' },
@@ -50,14 +50,14 @@ export const DIALOGUES = {
   'npc-innkeeper-wife': [{ speaker: '핀의 어머니', portrait: 'innkeeper-wife', text: '비만 오면 여관 지붕이 새요. 잘 마른 갈대를 얹으면 한동안은 버틸 텐데.' }],
   'npc-mill-apprentice': [{ speaker: '방앗간 젊은이', portrait: 'mill-apprentice', text: '물레방아가 멈춘 뒤로 방앗간이 조용해졌어요. 형이 빨리 돌아왔으면 좋겠는데….' }],
   'npc-fisher-daughter': [{ speaker: '어부의 딸', portrait: 'fisher-daughter', text: '아빠 찌를 꼭 쥐고 기다리고 있어요. 강 안개가 얼른 걷혔으면 좋겠어요.' }],
-  'npc-herbalist-elder': [{ speaker: '약초 가게 할머니', portrait: 'herbalist-elder', text: '요즘 나루 밤안개가 영 심상치 않구먼. 여행자 양반도 밤엔 조심하게.' }],
+  'npc-herbalist-elder': [{ speaker: '약초 가게 할머니', portrait: 'herbalist-elder', text: '요즘 나루 밤안개가 영 심상치 않구먼. 젊은이도 밤엔 조심하게.' }],
   'npc-bram': [{ speaker: '브람', portrait: 'bram', text: '앞서 가라. 뒤에 남은 사람은 내가 챙기겠다.' }],
   'npc-mirel': [{ speaker: '미렐', portrait: 'mirel', text: '잠깐 쉬어 가세요. 상처부터 살펴볼게요.' }],
   'npc-kairen': [{ speaker: '카이렌', portrait: 'kairen', text: '불편한 것이 있으면 말씀하십시오.' }],
   'npc-velka': [{ speaker: '벨카', portrait: 'velka', text: '내 앞길은 내가 정해. 너도 남의 말만 듣고 걷지는 마.' }],
   'npc-razen': [{ speaker: '라젠', portrait: 'razen', text: '어떤 소식을 찾나? 듣고 싶은 말과 필요한 말은 다를 수 있지.' }],
   'east-pass-sign': [{ speaker: '이정표', text: '동쪽 고갯길 · 서쪽: 동쪽 개울가 · 동쪽: 물안개 나루\n고개 쉼터에서 쉬어 가세요. 안개 까마귀 무리를 조심하세요.' }],
-  'npc-fog-innkeeper': [{ speaker: '여관 주인', portrait: 'fog-innkeeper', text: '방은 남아돌아. 묵어 갈 거면 밤엔 귀를 꼭 막고, 문 밖으로는 한 발짝도 나가지 말게.' }],
+  'npc-fog-innkeeper': [{ speaker: '여관 주인', portrait: 'fog-innkeeper', text: '방은 남아돌아. 묵어 갈 거면 밤엔 귀를 꼭 막고, 문밖으로는 한 발짝도 나가지 말게.' }],
   'village-sign': [
     { speaker: '표지판', text: '로웬 마을 광장\n북쪽: 집들 · 남쪽: 들판 · 서쪽: 숲길 · 동쪽: 개울가' },
     { speaker: HERO_NAME, portrait: 'hero-neutral', text: '표지판에 누가 수확제 리본을 묶어 놨네. 리네아 솜씨다.' },
@@ -78,7 +78,7 @@ export const DIALOGUES = {
   'hooded-figure': [{ speaker: '두건 쓴 사람', text: '…….' }],
   'guard-west': [{ speaker: '서문 병사', portrait: 'soldier', text: '이 문을 나가면 서쪽 숲길입니다. 길로만 다니시고, 어두워지기 전에 돌아오세요.' }],
   'guard-east': [{ speaker: '동문 병사', portrait: 'soldier', text: '개울에 가세요? 바위가 젖어서 미끄럽습니다. 어제도 한 분 빠졌어요.' }],
-  'guard-south': [{ speaker: '남문 병사', portrait: 'soldier', text: '문 밖은 남쪽 들판입니다. 물약은 채우셨죠? 위험하면 바로 뛰어 들어오세요.' }],
+  'guard-south': [{ speaker: '남문 병사', portrait: 'soldier', text: '문밖은 남쪽 들판입니다. 물약은 채우셨죠? 위험하면 바로 뛰어 들어오세요.' }],
   'guard-patrol': [{ speaker: '순찰 병사', portrait: 'soldier', text: '순찰 중입니다. 축제 전날이라 다들 들떠 있네요. …저도 조금요.' }],
 
   // 2장 인물의 기본 대사. 조안은 구출 뒤의 대사이며, 본편에서는 구출 단계에 맞춰 배치한다.
@@ -101,8 +101,9 @@ export const DIALOGUES = {
   'npc-finn': [
     { speaker: '핀', portrait: 'finn', text: '어른들은 내 말을 잘 안 믿어. 하지만 난 봤어. 밤에 강가에서.' },
   ],
+  'npc-warehouse-worker': [{ speaker: '창고 일꾼', text: '바쁘다, 바빠. 짐 나르는데 앞길 막지 마.' }],
   'npc-fern': [
-    { speaker: '페른', portrait: 'fern', text: '어서 와. 길 떠나는 사람한테 필요한 건 다 있어. 천천히 골라 봐.' },
+    { speaker: '페른', portrait: 'fern', text: '어서 오게. 길 떠나는 사람한테 필요한 건 다 있네. 천천히 골라 보게.' },
   ],
   'npc-dor': [
     { speaker: '도르', portrait: 'dor', text: '고개를 넘을 참인가? 물부터 한 모금 마시게. 산길에서는 쉬어 가는 것도 일이야.' },
@@ -116,16 +117,15 @@ export const DIALOGUES = {
     { speaker: '세레나', portrait: 'serena', text: '너희 둘 다 비밀이 많아졌어. …다 컸다는 거겠지.' },
   ],
   'npc-sia': [
-    { speaker: '시아', portrait: 'sia', text: '오빠! 리네아 언니 생일 선물, 엄마한테도 비밀이야. 알지?' },
+    { speaker: '시아', portrait: 'sia', text: '오빠! 엄마한테 비밀인 거 있는데, 이따 수련 끝나고 알려 줄게!' },
     { speaker: '시아', portrait: 'sia', text: '아, 언니네 창문 끈이 또 헐거워졌대. 이따 내가 가서 묶어 줘야지. 내가 묶으면 안 풀리거든!' },
     { speaker: '시아', portrait: 'sia', text: '…요즘 밤마다 이상한 꿈을 꿔. 누가 멀리서 부르는 것 같은.' },
     { speaker: '시아', portrait: 'sia', text: '아냐, 별거 아니야. 축제 때 같이 등불 띄우는 거 잊지 마!' },
   ],
   'npc-linea': [
-    { speaker: '리네아', portrait: 'linea', text: '시온! 축제 장식은 거의 다 됐어. 등불 옆에 꽂을 들꽃만 조금 더 있으면 되는데.' },
-    { speaker: '리네아', portrait: 'linea', text: '루안 아저씨가 너 찾던데. 광장 수련소에서 기다리신대. 늦으면 또 잔소리 들을걸?' },
-    hero('알았어, 지금 갈게.'),
-    { speaker: '리네아', portrait: 'linea', text: '오늘 밤 잔치 끝나면 시아랑 셋이서 등불 띄우자. 약속이야.' },
+    { speaker: '리네아', portrait: 'linea', text: '아직 안 갔어? 루안 아저씨가 광장 수련소에서 기다리실걸. 늦으면 또 잔소리 듣겠다.' },
+    hero('알았어, 지금 바로 갈게.'),
+    { speaker: '리네아', portrait: 'linea', text: '등불 장식은 내가 마저 해 놓을게. 오늘 밤 잔치 끝나고 시아랑 셋이서 띄우자!' },
   ],
   'npc-ruan': [
     { speaker: '루안', portrait: 'ruan', text: '왔구나. 축제 전 마지막 수련이다. 대충 할 생각은 말아라.' },
@@ -176,7 +176,7 @@ export const DIALOGUES = {
   'npc-dona': [{ speaker: '도나', portrait: 'dona', text: '어서 오세요.' }],
   'npc-arin': [{ speaker: '아린', portrait: 'arin', text: '안녕!' }],
   'npc-willow-innkeeper': [{ speaker: '여관 주인', portrait: 'willow-innkeeper', text: '버들목 여관이오.' }],
-  // 연못골 사람들 (3장 메인 3). 아직 초상화가 없다.
+  // 연못골 사람들 (3장 메인 3)
   'npc-kaya': [{ speaker: '카야', portrait: 'kaya', text: '물은 내 물통 걸로 마셔.' }],
   'npc-odel': [{ speaker: '오델', portrait: 'odel', text: '연못골일세.' }],
   'npc-pond-villager': [{ speaker: '연못골 사람', text: '아프지 않아…' }],
@@ -184,8 +184,8 @@ export const DIALOGUES = {
   // 4장 (story/chapterFour.ts). 탈영병 일행 중 첫째 사내가 대표로 이야기한다.
   'npc-pio': [{ speaker: '피오', portrait: 'pio', text: '형 칼, 나도 언젠가 그렇게 휘두를 거야.' }],
   'npc-hanna': [{ speaker: '한나', portrait: 'hanna', text: '고맙다는 말은 따뜻한 죽으로 할게요.' }],
-  'npc-orsa': [{ speaker: '오르사', portrait: 'orsa', text: '여기 적힌 이름은 다 살아서 북쪽에 닿아야 해.' }],
-  'npc-deserter': [{ speaker: '굶주린 탈영병', text: '…빵 고맙다.' }],
+  'npc-orsa': [{ speaker: '오르사', portrait: 'orsa', text: '여기 적힌 이름은 다 살아서 북쪽에 닿아야 하오.' }],
+  'npc-deserter': [{ speaker: '굶주린 탈영병', portrait: 'deserter-a', text: '…빵 고맙다.' }],
   'npc-gord': [{ speaker: '고드', portrait: 'gord', text: '재너미 역참지기 고드요. 편지든 사람이든, 고개를 넘는 건 다 여기서 쉬어 가지.' }],
   'npc-toma': [{ speaker: '토마', portrait: 'toma', text: '바퀴가 또 삐걱거려. 눈보라 고개까지는 버텨야 할 텐데.' }],
   // 5장 (story/chapterFive.ts)
@@ -199,14 +199,14 @@ export const DIALOGUES = {
   'npc-hospice-patient-b': [{ speaker: '순례자', portrait: 'hospice-patient-b', text: '미렐 님 손이 닿으면 다 낫는대요.' }],
   'npc-hospice-patient-c': [{ speaker: '순례자', portrait: 'hospice-patient-c', text: '미렐 님 손이 닿으면 다 낫는대요.' }],
   'npc-hospice-patient-seated': [{ speaker: '환자', portrait: 'hospice-patient-seated', text: '미렐 님 손이 닿으면 다 낫는대요.' }],
-  'npc-gorge-pilgrim': [{ speaker: '순례자', text: '국이 이렇게 맛있는 거였나. 세 그릇째예요.' }],
-  'npc-gorge-grandma': [{ speaker: '순례자 할머니', text: '밥은 먹고 다니지? 여기 국이 맛있어.' }],
+  'npc-gorge-pilgrim': [{ speaker: '순례자', portrait: 'gorge-pilgrim', text: '국이 이렇게 맛있는 거였나. 세 그릇째예요.' }],
+  'npc-gorge-grandma': [{ speaker: '순례자 할머니', portrait: 'gorge-grandma', text: '밥은 먹고 다니지? 여기 국이 맛있어.' }],
   'npc-lumiera': [{ speaker: '루미에라', portrait: 'lumiera', text: '다음에 또 만나면, 그때는 앉아서 얘기해요.' }],
   'npc-iris': [{ speaker: '이리스', portrait: 'iris', text: '소리만 안 지르면 돼. 벽이 잠귀가 밝거든.' }],
   'npc-graben-gatekeeper': [{ speaker: '문지기', text: '용건을 말씀하십시오.' }],
   'npc-graben-mason': [{ speaker: '석공', text: '조심하세요, 돌 떨어져요.' }],
   'npc-graben-knight': [{ speaker: '그라벤 기사', text: '구령을 기다리는 중입니다.' }],
-  'npc-cart-driver': [{ speaker: '수레 몰이꾼', text: '말이 놀라 줄을 끊고 먼저 성읍에 와 있더이다. 나보다 낫소.' }],
+  'npc-cart-driver': [{ speaker: '수레 몰이꾼', portrait: 'cart-driver', text: '말이 놀라 줄을 끊고 먼저 성읍에 와 있더이다. 나보다 낫소.' }],
   'npc-tessa': [{ speaker: '테사', portrait: 'tessa', text: '버들목에서 왔어요. 치유원 줄이 너무 길어서 여기서 며칠째 기다리고 있어요.' }],
   'npc-magda': [{ speaker: '마그다', portrait: 'magda', text: '언 손발은 쑥물에 담그고, 베인 데는 이리 보여요.' }],
   'npc-tavern-keeper': [{ speaker: '주막 주인', portrait: 'tavern-keeper', text: '뜨끈한 국 한 그릇? 행렬 사람이면 반값이오.' }],

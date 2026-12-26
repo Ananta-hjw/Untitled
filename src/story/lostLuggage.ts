@@ -14,7 +14,7 @@ import { PILGRIM_GORGE } from '../world/pilgrimGorge.ts';
  */
 export type LuggageOwner = 'gorge-pilgrim' | 'gorge-grandma' | 'cart-driver';
 export const LUGGAGE_OWNERS: readonly { readonly id: LuggageOwner; readonly label: string }[] = [
-  { id: 'cart-driver', label: '수레 몰이꾼' }, { id: 'gorge-pilgrim', label: '젊은 순례자' }, { id: 'gorge-grandma', label: '순례자 할머니' },
+  { id: 'cart-driver', label: '수레 몰이꾼' }, { id: 'gorge-pilgrim', label: '순례자' }, { id: 'gorge-grandma', label: '순례자 할머니' },
 ];
 
 export interface Luggage extends MatchItem<LuggageOwner> {
@@ -42,7 +42,7 @@ export const LUGGAGE: readonly Luggage[] = [
     returned: [
       driver('내 거 맞소. …뭘 그리 보시오. 말이 쉬는 동안 손이 놀면 아깝잖소.'),
       grandma('나보다 낫네. 코가 아주 고르잖아.'),
-      driver('…한 짝 뜨면 드리리다. 발이 차 보이시던데.'),
+      driver('…한 켤레 뜨면 드리리다. 발이 차 보이시던데.'),
     ] },
   { id: 'case', name: '납작한 가죽 가방', answer: 'gorge-grandma', inside: '같은 글씨로 쓴 편지가 한 묶음 들어 있다. 뜯지 않은 것도 있다.', at: { x: 600, y: 390 },
     found: [
@@ -54,7 +54,7 @@ export const LUGGAGE: readonly Luggage[] = [
       grandma('…있었구나. 우리 아들 편지야. 그라벤에서 성벽 고치는 일을 해.'),
       hero('안 뜯은 게 있던데요.'),
       grandma('눈이 어두워서. 장날마다 읽어 줄 사람을 찾거든. 그러다 밀렸지.'),
-      pilgrim('할머니, 그걸 왜 이제 말해요. 이리 줘 봐요. 오늘 다 읽어요.'),
+      pilgrim('할머니, 그걸 왜 이제 말씀하세요. 이리 주세요. 제가 오늘 다 읽어 드릴게요.'),
     ] },
   { id: 'box', name: '얇은 나무 상자', answer: 'gorge-pilgrim', inside: '붓과 물감 접시, 그리다 만 하얀 성읍 그림이 들어 있다.', at: { x: 3080, y: 1000 },
     found: [

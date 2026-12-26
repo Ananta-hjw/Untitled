@@ -156,7 +156,7 @@ export const DULL_BELL_STEPS: OpeningStep[] = [
   { type: 'npc', id: 'mill-apprentice', path: [{ x: 560, y: 780 }, DULL_BELL.apprenticeStrike], wait: true, speed: 1.6 },
   { type: 'face', id: 'marta', to: 'mill-apprentice' },
   { type: 'say', lines: [
-    miller('사당 종을 찾았다면서요! 이걸 울리면 된다며! 형이… 형이 돌아올 수 있다며!'),
+    miller('사당 종을 찾았다면서요! 이걸 울리면 된다면서요! 형이… 형이 돌아올 수 있다고 했잖아요!'),
     marta('멈춰라! 그건 여기서 치는 게 아니야!'),
   ] },
   { type: 'cue', cue: 'strike' },

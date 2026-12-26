@@ -132,7 +132,7 @@ export const HERBALIST_HEAL_PROMPT: ChoicePrompt = {
 
 export const MAGDA_HEAL_PROMPT: ChoicePrompt = {
   title: '마그다의 치료',
-  text: '어디 봅시다. 언 데부터 녹이고, 베인 데는 싸매 줄 테니.',
+  text: '어디 봐요. 언 데부터 녹이고, 베인 데는 싸매 줄 테니.',
   summary: HEAL_SUMMARY,
   yes: '치료받기', no: '괜찮아요',
 };

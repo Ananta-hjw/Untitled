@@ -48,7 +48,7 @@ export class UndyingGardener implements Encounter<Enemy> {
           if (skills) skills.pools = GARDEN_POOLS;
         },
       });
-      host.callout('연못 물이 발치로 밀려온다… 묶인 사람들이 웃으며 "아프지 않아… 쉬어…"');
+      host.callout('연못 물이 발치로 밀려온다… 묶인 사람들이 웃으며 "아프지 않아… 쉬어…" 하고 속삭인다');
     }
     // 비 장막이 내리는 동안 주인공 둘레에 젖은 땅이 이어서 고인다.
     const gardener = this.gardener;

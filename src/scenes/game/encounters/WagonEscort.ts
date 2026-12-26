@@ -14,10 +14,10 @@ interface Foe {
 
 const STATE_TEXT: Record<WagonState, string> = {
   rolling: '수레가 나아간다',
-  pushed: '영차! 밀고 있다',
-  stuck: '비탈이다! 수레 뒤에 붙어 밀어 주세요',
-  waiting: '수레가 기다린다 · 곁으로 돌아가세요',
-  halted: '짐승이 길을 막았다! 수레 곁의 적을 물리치세요',
+  pushed: '수레를 힘껏 밀고 있다',
+  stuck: '비탈이다! 수레 뒤에 붙어 밀어라',
+  waiting: '수레가 기다린다 · 곁으로 돌아가라',
+  halted: '짐승이 길을 막았다! 수레 곁의 적을 물리쳐라',
   arrived: '승강대에 닿았다',
 };
 

@@ -360,8 +360,8 @@ export const WAREHOUSE_SENTRIES: Sentry[] = [
 ];
 /** 일꾼 둘의 모습: 왼쪽은 남색 니트 모자와 가죽 앞치마, 오른쪽은 녹색 조끼 (WAREHOUSE_SENTRIES와 같은 순서) */
 export const WAREHOUSE_WORKERS: Array<Omit<NpcDef, 'id' | 'x' | 'y'>> = [
-  { name: '창고 일꾼', role: '모르간의 일꾼', height: 146, dialogue: 'npc-bell-ringer', skin: 'warehouse-worker-a' },
-  { name: '창고 일꾼', role: '모르간의 일꾼', height: 144, dialogue: 'npc-bell-ringer', skin: 'warehouse-worker-b' },
+  { name: '창고 일꾼', role: '모르간의 일꾼', height: 146, dialogue: 'npc-warehouse-worker', skin: 'warehouse-worker-a' },
+  { name: '창고 일꾼', role: '모르간의 일꾼', height: 144, dialogue: 'npc-warehouse-worker', skin: 'warehouse-worker-b' },
 ];
 
 /** 퀘스트 11의 단계 (진행 중일 때만) */
@@ -454,7 +454,9 @@ export function eastPassBlockedDialogue(state: QuestState): DialogueLine[] {
     : chapterTwoStarted(state)
       ? '고개 너머까지 갈 일은 없지. 그보다 남문 쪽이 시끄럽다던데, 거기부터 가 보자.'
       : state['village-raid']?.status === 'done'
-    ? '리네아를 저렇게 두고 어딜 가. 대장간이랑 마을 사람들부터 보고 오자.'
+    ? (state['first-sword']
+      ? '리네아를 저렇게 두고 어딜 가. 대장간이랑 마을 사람들부터 보고 오자.'
+      : '시아도 못 찾았고 리네아도 저런데 어딜 가. 마을 사람들부터 보고 오자.')
       : state['festival-eve']?.status === 'done'
         ? '안 돼. 다들 저기 있는데 나 혼자 어딜 가!'
         : '고개 너머는 다음에. 해 지기 전에 들어오라고 하셨잖아.';
@@ -489,11 +491,12 @@ export function chapterTwoDialogue(npc: NpcId, state: QuestState): DialogueLine[
     ];
   }
   const departed = state.farewell?.status === 'done';
-  const missingOpen = !!state['missing-five'];
+  const missingStep = state['missing-five']?.status === 'done' ? Infinity : state['missing-five']?.status === 'active' ? (state['missing-five'].step ?? 0) : -1;
+  const ferryRestored = state['rising-boat']?.status === 'done' || (risingBoatStep(state) ?? 0) >= 2;
   const lines: Partial<Record<NpcId, DialogueLine[]>> = {
-    vernel: [{ speaker: '베르넬', portrait: 'vernel', text: '유적 길? 돌이 생각보다 커서 한참 걸리겠어. 네가 돌아올 때쯤엔 뚫어 놓을게.' }],
-    teon: [{ speaker: '테온', portrait: 'teon', text: '이번엔 여기 남을게. 남은 사람들은 내가 지킨다. …그러니까 너는 뒤돌아보지 말고 가.' }],
     ...(departed ? {
+      vernel: [{ speaker: '베르넬', portrait: 'vernel', text: '유적 길? 돌이 생각보다 커서 한참 걸리겠어. 네가 돌아올 때쯤엔 뚫어 놓을게.' }],
+      teon: [{ speaker: '테온', portrait: 'teon', text: '이번엔 여기 남을게. 남은 사람들은 내가 지킨다. …그러니까 너는 뒤돌아보지 말고 가.' }],
       linea: [{ speaker: '리네아', portrait: 'linea', text: '오늘 뭐 먹었는지까지 다 일지에 적어 둘게. 돌아오면 끝까지 읽어야 해.' }],
       herman: [{ speaker: '헤르만', portrait: 'herman', text: '마을 걱정은 말게. 고개 너머에서도 부디 몸 조심하게나.' }],
       serena: [{ speaker: '세레나', portrait: 'serena', text: '잠깐 들른 거야? 밥은 먹었고? …리네아는 엄마가 보고 있으니까 한술 뜨고 가.' }],
@@ -510,7 +513,7 @@ export function chapterTwoDialogue(npc: NpcId, state: QuestState): DialogueLine[
     ...(state['night-bell']?.status === 'done' && !ferryInnRepaired(state) ? {
       // 종소리의 밤: 그날 밤 솜을 끼고 깊이 잠들어 남편이 나가는 줄도 몰랐다.
       'innkeeper-wife': [
-        { speaker: '핀의 어머니', portrait: 'innkeeper-wife', text: '어젯밤 일은 핀한테 들었어요. 저는 솜을 꼭 끼고 자느라… 그이가 나가는 줄도 몰랐어요.' },
+        { speaker: '핀의 어머니', portrait: 'innkeeper-wife', text: '그날 밤 일은 핀한테 들었어요. 저는 솜을 꼭 끼고 자느라… 그이가 나가는 줄도 몰랐어요.' },
         { speaker: '핀의 어머니', portrait: 'innkeeper-wife', text: '오늘부터는 제가 문 앞에 누워 잘 거예요. 나가려면 저를 밟고 나가라지요.' },
       ],
     } : ferryInnRepaired(state) ? {
@@ -557,7 +560,7 @@ export function chapterTwoDialogue(npc: NpcId, state: QuestState): DialogueLine[
     ...(state['missing-bronze']?.status === 'done' ? {
       'bell-ringer-mother': [{ speaker: '사내의 어머니', portrait: 'bell-ringer-mother', text: state['medicine-debt']?.status === 'done'
         ? '약이 잘 들어요. 아들이 요즘은 일찍 들어와요. 고마워요, 젊은이.'
-        : '우리 아들이 자꾸 늦게 오는구나. 내 약 때문에 무리하는 건 아닌지….' }],
+        : '우리 아들이 자꾸 늦게 오네요. 내 약 때문에 무리하는 건 아닌지….' }],
       ...(state['medicine-debt']?.status === 'done' ? {
         'bell-ringer': [{ speaker: '종을 울리던 사내', portrait: 'bell-ringer', text: '…어머니 약값은 제가 벌어서 갚겠습니다. 이번엔 정직하게요.' }],
       } : {}),
@@ -571,12 +574,16 @@ export function chapterTwoDialogue(npc: NpcId, state: QuestState): DialogueLine[
     ...(state['tangled-nets']?.status === 'done' ? {
       'ferry-fisher': [{ speaker: '나루 어부', portrait: 'ferry-fisher', text: '그물은 다 말려 놨어. 이제 저놈의 안개만 없어지면 되는데.' }],
     } : {}),
-    ...(missingOpen ? {
-      'mill-apprentice': [{ speaker: '방앗간 젊은이', portrait: 'mill-apprentice', text: '형이… 군대에서 돌아오지 못한 친구 이름을 불렀어요.' }],
+    ...(missingStep > 1 ? {
       'fisher-daughter': [{ speaker: '어부의 딸', portrait: 'fisher-daughter', text: '아빠가 강에서 잃은 형 이름을 불렀어요.' }],
+    } : {}),
+    ...(missingStep > 2 ? {
       'herbalist-elder': [{ speaker: '약초 가게 할머니', portrait: 'herbalist-elder', text: '영감이 먼저 간 딸아이를 찾는다고 문을 열었지.' }],
     } : {}),
-    // 퀘스트 14 "안개를 잣는 자" 뒤: 안개가 걷히고 실종자들이 돌아온 뒤의 평소 대사
+    ...(missingStep > 3 ? {
+      'mill-apprentice': [{ speaker: '방앗간 젊은이', portrait: 'mill-apprentice', text: '형이… 군대에서 돌아오지 못한 친구 이름을 불렀어요.' }],
+    } : {}),
+    // 퀘스트 14 "안개를 잣는 자" 뒤: 에반·모르간은 귀환 직후부터 바뀌고, 마을의 며칠 뒤 일상은 조안과 재회한 뒤(rising-boat 2단계~) 나온다.
     ...(state['mist-weaver']?.status === 'done' ? {
       evan: [{ speaker: '에반', portrait: 'evan', text: joanBackAtFerry(state)
         ? '조안이 왔다. 들어오자마자 노부터 잡더구나. …강 건널 거면 그 애한테 말해라.'
@@ -591,6 +598,8 @@ export function chapterTwoDialogue(npc: NpcId, state: QuestState): DialogueLine[
       morgan: [{ speaker: '모르간', portrait: 'morgan', text: state['rising-boat']?.status === 'done' || risingBoatStep(state) === 3
         ? '갚아야 할 빚이 많소. 곡식은 굶는 집부터 보냈고, 밤엔 망루에 오르오. 낮엔 여섯 집을 돌고 나루 수리도 거들지. …문을 안 열어 주는 집도 있더군. 내일 또 가 볼 거요.'
         : '다들 돌아왔소. …이제 내 차례요.' }],
+    } : {}),
+    ...(ferryRestored ? {
       ...(state['kite-again']?.status !== 'done' ? {
         finn: [{ speaker: '핀', portrait: 'finn', text: '토비 형 왔어! 나 어젯밤에 귀 안 막고 잤다? 진짜로!' }],
       } : {}),
@@ -601,7 +610,7 @@ export function chapterTwoDialogue(npc: NpcId, state: QuestState): DialogueLine[
       'ferry-fisher': [{ speaker: '나루 어부', portrait: 'ferry-fisher', text: '오랜만에 그물 던졌더니 장화가 올라왔어. 한 짝만. 그래도 좋더라고!' }],
       'mill-apprentice': [{ speaker: '방앗간 젊은이', portrait: 'mill-apprentice', text: '형이 누워서도 잔소리예요. 방아는 그렇게 돌리는 게 아니라나. …대장간 일은, 정말 죄송했어요.' }],
       'fisher-daughter': [{ speaker: '어부의 딸', portrait: 'fisher-daughter', text: '아빠가 제가 기운 그물을 보더니 다 틀렸대요. 처음부터 다시 배우고 있어요!' }],
-      'herbalist-elder': [{ speaker: '약초 가게 할머니', portrait: 'herbalist-elder', text: '영감이 눈뜨자마자 국부터 찾지 뭔가. 사십 년을 살아도 그 소리가 제일 먼저야. …고맙네.' }],
+      'herbalist-elder': [{ speaker: '약초 가게 할머니', portrait: 'herbalist-elder', text: '영감이 눈뜨자마자 국부터 찾지 뭔가. 사십 년을 살아도 그 소리가 제일 먼저야. …고맙구나.' }],
       marta: [{ speaker: '마르타', portrait: 'marta', text: '습기가 빠지니 불이 잘 붙는다. …칼 이리 내 봐라. 온 김에 보자.' }],
     } : {}),
   };

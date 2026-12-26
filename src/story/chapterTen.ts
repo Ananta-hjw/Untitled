@@ -77,7 +77,7 @@ export function embersRestart(state: QuestState): Point | undefined {
 
 export type ChapterTenNpcId = 'gorge-pilgrim' | 'gorge-grandma' | 'cart-driver';
 const folk = (id: ChapterTenNpcId, at: Point, facing: NpcDef['facing'] = 'down'): NpcDef => ({ ...FOLK[id], ...at, facing });
-/** 대화 초상화는 전용 원화를 쓰고, 필드 SD 시트가 생기기 전까지 외형만 비슷한 사람의 그림을 빌린다 */
+/** 10장 신규 주민 셋: 전용 초상화와 8방향 걷기 원화를 쓴다 */
 const FOLK: Record<ChapterTenNpcId, Omit<NpcDef, 'x' | 'y'>> = {
   'gorge-pilgrim': { id: 'gorge-pilgrim', name: '순례자', role: '그림 그리는 순례자', height: 138, dialogue: 'npc-gorge-pilgrim' },
   'gorge-grandma': { id: 'gorge-grandma', name: '순례자 할머니', role: '그라벤에 아들이 있는 순례자', height: 126, dialogue: 'npc-gorge-grandma' },
@@ -224,7 +224,7 @@ export const KARGAS_MEETING: readonly DialogueLine[] = [
   scene('순례 협곡', '바위인 줄 알았던 것이 고개를 든다. 뿔 끝에 불이 붙는다.'),
   kargas('하나냐. 수레는.'),
   hero('여기서부터는 못 가.'),
-  kargas('다들 그 말을 했다. 그러고는 뛰더군.'),
+  kargas('카르가스라 불린다. 다들 그 말을 했다. 그러고는 뛰더군.'),
   hero('난 안 뛰어.'),
   kargas('…그래? 그럼 재미있겠구나.'),
 ];
@@ -255,16 +255,18 @@ export function chapterTenDialogue(npc: NpcId, state: QuestState): DialogueLine[
     case 'lily-abbess':
       if (ward === undefined) return undefined;
       return [abbess(ward === 0 ? '서문에 하얀 수레가 닿았다고 들었어요. 안으로 모시고 오세요.'
-        : ward === 1 ? '수사님과는 얘기 잘 끝내셨어요? 병실 자리는 다 마련해 두었답니다.'
+        : ward === 1 ? '수사님이 마당에 계시니 인사만 나누고 들어오세요. 병실 자리는 다 마련해 두었답니다.'
         : ward === 2 ? '약초실 대야의 물이 제일 맑아요. 천천히 떠 오세요.'
         : ward <= 4 ? '미렐은 병실에 있어요. 밤을 꼬박 새웠지요.'
+        : ward === 5 ? '리네아 씨가 깼어요. 어서 병실로 가 보세요.'
+        : ward === 6 ? '창가 자리 정리가 끝나면 마당까지 웃음소리가 들리겠네요.'
         : '병실이 환해졌어요. 웃음소리가 마당까지 들리던걸요.')];
     case 'hospice-examiner':
       if (ward === undefined || ward < 2) return undefined;
       return [say('hospice-examiner', '검사 담당 수사', '그 아가씨는 좀 어떻습니까. …아니요, 권하려는 게 아닙니다. 그냥 궁금해서요.')];
     case 'hospice-patient-a': case 'hospice-patient-b': case 'hospice-patient-c':
       if (ward === undefined) return undefined;
-      return [say(npc, '순례자', ward < 5 ? '하얀 수레가 닿았대요. 협곡에 불이 났다던데, 그걸 뚫고 왔다면서요?' : PATIENTS_AFTER[npc])];
+      return [say(npc, '순례자', ward < 7 ? '하얀 수레가 닿았대요. 협곡에 불이 났다던데, 그걸 뚫고 왔다면서요?' : PATIENTS_AFTER[npc])];
     default: return lineaSettled(state) ? rowenNews(npc) : undefined;
   }
 }
@@ -272,7 +274,7 @@ export function chapterTenDialogue(npc: NpcId, state: QuestState): DialogueLine[
 /** 리네아가 깨어난 뒤 줄을 선 순례자들의 말 */
 const PATIENTS_AFTER = {
   'hospice-patient-a': '창가 자리 아가씨 보셨어요? 아침에 저한테 손을 흔들어 줬어요.',
-  'hospice-patient-b': '미렐 님이 아침마다 창가 자리부터 들르신대요. 줄이 좀 늦어져도 괜찮아요. 다들 그러자고 했어요.',
+  'hospice-patient-b': '미렐 님이 앞으로 아침마다 창가 자리부터 들르신대요. 줄이 좀 늦어져도 괜찮아요. 다들 그러자고 했어요.',
   'hospice-patient-c': '저도 나으면 그 하얀 수레를 타고 집에 갈래요. 올 때는 사흘을 걸었거든요.',
 } as const;
 
@@ -283,12 +285,13 @@ function rowenNews(npc: NpcId): DialogueLine[] | undefined {
     case 'eila': return [say(npc, '에일라', '나은 게 아니라 멈춘 거라고? …그걸로 됐어. 그 말을 얼마나 기다렸는지 몰라. 물약 병은 채워 갈래?')];
     case 'ruan': return [say(npc, '루안', '끝까지 데려다줬구나. …지키는 칼이 제일 무겁지. 어깨 좀 돌려 봐라. 뭉쳤을 거다.')];
     case 'teon': return [say(npc, '테온', '리네아 방에도 등불을 걸었다며? 여기 셋, 거기 하나. …그럼 이제 넷이네.')];
-    case 'herman': return [say(npc, '헤르만', '베르넬 편에 그분께도 전했네. 우물 곁의 아이가 벗을 끝까지 데려다주었다고. …주무시느라 들으셨는지는 모르겠네만.')];
+    case 'herman': return [say(npc, '헤르만', '베르넬 편에 그분께도 전했네. 자네가 벗을 끝까지 데려다주었다고. …주무시느라 들으셨는지는 모르겠네만.')];
     case 'doran': return [say(npc, '도란', '잘 갔으면 됐다. …그 손수레 말이다. 안 뜯고 뒀다. 돌아오면 또 태우라고 할 거 아니냐.')];
     case 'rosetta': return [say(npc, '로제타', '거기 밥이 맛있대? …좋은 일인데 왜 섭섭하지. 돌아오기만 해 봐, 두 배로 먹일 거야.')];
     case 'merina': return [say(npc, '메리나', '리네아한테 편지 쓸 거지? 내 얘기도 한 줄만 넣어 줘. 가게는 그대로고, 나는 더 예뻐졌다고!')];
     case 'rick': return [rickSays('오늘도 횃불 당번이에요. 이제 기름 안 흘려요. …거의요.')];
     case 'evan': return [say(npc, '에반', '하얀 샘까지 잘 갔다고. …됐다. 데리러 갈 때도 천천히 저어 주마.')];
+    case 'joan': return [say(npc, '조안', '하얀 샘까지 잘 닿았다며? 다행이야. 데리러 갈 때 나도 같이 저을게.')];
     default: return undefined;
   }
 }

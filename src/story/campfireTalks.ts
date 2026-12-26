@@ -151,7 +151,7 @@ export const CAMPFIRE_TALKS: readonly CampfireTalk[] = [
           ? '불티가 낮게 오른다. 조안이 불가에 한쪽 무릎을 세우고 앉아 있다.'
           : '등잔 불이 낮게 깜박인다. 조안이 등잔 곁에 한쪽 무릎을 세우고 앉아 있다.', 'settle'),
         ctx.point === 'ferry-inn'
-          ? joan('늘 지나다니던 여관인데, 떠나기 전이라 그런가 잠이 안 오네.')
+          ? joan('늘 지나다니던 여관인데, 길 떠나다 다시 들르니 기분이 묘하네.')
           : ctx.point === 'willow-inn'
             ? joan('나루를 벗어나서 자 보는 건 처음이야. 강물 소리가 여긴 좀 다르네.')
             : joan('나루 밖에서 자 보는 건 처음이야. 강 소리가 안 들리니까 잠이 안 오네.'),
@@ -364,7 +364,7 @@ export const CAMPFIRE_TALKS: readonly CampfireTalk[] = [
   },
   {
     id: 'fork-alone', by: 'host', points: ['white-spring-fork'],
-    when: ctx => done(ctx.quests, 'frost-cart') && !ctx.quests['return-square'],
+    when: ctx => done(ctx.quests, 'frost-cart') && ctx.quests['return-square']?.status !== 'done' && (ctx.quests['return-square']?.step ?? 0) < 1,
     script: () => ({
       lines: [
         narrate('하얀 샘 갈림길 · 밤', '행렬이 떠난 쉼터. 처음으로 혼자 피운 불이다.'),
@@ -393,7 +393,7 @@ export const CAMPFIRE_TALKS: readonly CampfireTalk[] = [
   },
   {
     id: 'white-spring-inn-homeward', by: 'host', points: ['white-spring-inn'],
-    when: ctx => done(ctx.quests, 'white-spring-promise') && seen(ctx, 'white-spring-inn-lanterns') && !ctx.quests['return-square'],
+    when: ctx => done(ctx.quests, 'white-spring-promise') && seen(ctx, 'white-spring-inn-lanterns') && ctx.quests['return-square']?.status !== 'done' && (ctx.quests['return-square']?.step ?? 0) < 1,
     script: () => ({
       lines: [
         narrate('하얀 샘 순례자 여관 · 밤', '화덕 앞에서 품 안의 얇은 나무패를 꺼내 본다. 숯으로 적은 리네아의 이름 아래 작은 백합 하나.'),

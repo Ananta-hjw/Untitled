@@ -207,7 +207,7 @@ export const CHAPTER_EIGHT_INSPECTIONS: Record<string, DialogueLine[]> = {
     hero('우물이요? 저희 집 뒤에 있어요. 제가 돌보는데요.'),
     knight('…그런가. 돌보는가. (주름진 입가가 조금 움직인다.) 물은… 아직 맑은가.'),
     hero('네. 맑아요.'),
-    knight('…됐다. 그럼 됐어.'),
+    knight('…됐다. 그것으로 됐다.'),
     hero('누구세요? 왜 여기 혼자….'),
     orwen('…오르웬. 남은 건… 이름뿐이군.'),
     scene('성소의 벽', '투구가 무릎에서 미끄러진다. 시온이 받아 들자 두 손이 닿는다. 손끝이 따뜻해진다. 리네아의 방에서처럼.'),
@@ -233,7 +233,7 @@ export const CHAPTER_EIGHT_INSPECTIONS: Record<string, DialogueLine[]> = {
     hero('(한 칸 채웠어.)'),
   ],
   'story-knight-cup': [
-    scene('오르웬', '찌그러진 잔을 헹구고 우물물을 채워 손 닿는 곳에 두었다. 노기사는 깨지 않는다.'),
+    scene('성소의 벽', '찌그러진 잔을 헹구고 우물물을 채워 손 닿는 곳에 두었다. 노기사는 깨지 않는다.'),
     hero('저희 집 물이에요. 맑아요.'),
   ],
   'story-warden-hands': [

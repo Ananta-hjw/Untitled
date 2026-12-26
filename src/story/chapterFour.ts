@@ -406,7 +406,6 @@ const orsa = (text: string): DialogueLine => ({ speaker: '오르사', portrait: 
 const gord = (text: string): DialogueLine => ({ speaker: '고드', portrait: 'gord', text });
 const toma = (text: string): DialogueLine => ({ speaker: '토마', portrait: 'toma', text });
 const keeper = (text: string): DialogueLine => ({ speaker: '주막 주인', portrait: 'tavern-keeper', text });
-/** 마그다는 초상화가 아직 없다. */
 const magda = (text: string): DialogueLine => ({ speaker: '마그다', portrait: 'magda', text });
 const razen = (text: string): DialogueLine => ({ speaker: '라젠', portrait: 'razen', text });
 
@@ -508,7 +507,7 @@ export function chapterFourDialogue(npc: NpcId, state: QuestState): DialogueLine
           : '앞 수레들이 자리를 잡으면 내 수레도 뒤따라 옮기겠소.')];
       }
       if (step >= 8 && step <= 10) return [orsa('오늘은 아무도 안 잃었소. 혹시 몰라 세 번을 세었다오.')];
-      return [orsa(done ? '길이 열렸다지? 그럼 오늘은 다리 뻗고 자야겠소. 내일은 또 종일 걸을 테니.' : '행렬의 명부를 맡은 오르사라오. 여기 적힌 이름은 다 살아서 북쪽에 닿아야 해.')];
+      return [orsa(done ? '길이 열렸다지? 그럼 오늘은 다리 뻗고 자야겠소. 내일은 또 종일 걸을 테니.' : '행렬의 명부를 맡은 오르사라오. 여기 적힌 이름은 다 살아서 북쪽에 닿아야 하오.')];
     case 'deserter-a': case 'deserter-b': case 'deserter-c':
       // 단계 10에만 서 있다(빵은 첫째 사내와 이야기할 때 받고, 그 뒤로는 떠난다).
       return [{ speaker: '굶주린 탈영병', portrait: npc === 'deserter-a' ? npc : undefined, text: '가까이 오지 마… 우린 늑대한테 몰렸을 뿐이야.' }];
@@ -695,12 +694,13 @@ function stationDialogue(npc: NpcId, state: QuestState): DialogueLine[] | undefi
   const done = step === Infinity;
   switch (npc) {
     case 'gord':
-      if (step <= 5) return [gord('수레는 내가 일러 준 자리에. 마구간 말들은 겁이 많으니 너무 붙이지 말고.')];
-      return [gord(done ? '눈보라 고개는 역참 바로 동쪽이야. 해가 높을 때 넘어. 짐 실을 노새가 모자라면 말해.' : '주막 뒷방? …글쎄, 나는 모르는 일이야. 국은 먹었나?')];
+      if (step <= 5) return [gord('수레는 내가 일러 준 자리에. 마구간 말들은 겁이 많으니 너무 붙이지 말게.')];
+      if (step === 6) return [gord('주막에나 가 보게. 그 집 국이 고개 아래서 제일 뜨겁다네.')];
+      return [gord(done ? '눈보라 고개는 역참 바로 동쪽일세. 해가 높을 때 넘게. 짐 실을 노새가 모자라면 말하게.' : '주막 뒷방? …글쎄, 나는 모르는 일일세. 국은 먹었나?')];
     case 'toma':
-      return [toma(cartSettled(state, 1) ? '마구간 곁이라 밤에도 덜 춥겠어. 수레 바퀴도 이참에 손봐야지.'
-        : step <= 1 ? '역참지기 허락이 떨어져야 수레를 풀 텐데… 앞쪽 얘기부터 듣고 와 줘.'
-        : '고드 씨가 자리를 내줬다고? …우리 수레는 어디로 끌면 돼?')];
+      return [toma(cartSettled(state, 1) ? '마구간 곁이라 밤에도 덜 춥겠군. 수레바퀴도 이참에 손봐야지.'
+        : step <= 1 ? '역참지기 허락이 떨어져야 수레를 풀 텐데… 앞쪽 얘기부터 듣고 와 주시오.'
+        : '고드 영감이 자리를 내줬다고? …우리 수레는 어디로 끌면 되겠소?')];
     case 'tavern-keeper':
       if (step < 6) return [keeper('뜨끈한 국 한 그릇? 행렬 사람이면 반값이오.')];
       return [keeper(done ? '뒷방 손님은 또 지도만 들여다보고 있소. 셈은 꼬박꼬박 하니 됐지.' : '뒷방은 저기요. 노크는 세 번. …난 아무 말도 안 했소.')];
@@ -708,7 +708,7 @@ function stationDialogue(npc: NpcId, state: QuestState): DialogueLine[] | undefi
       if (state['lily-gate']?.status === 'done') return [magda('또 왔수? 어디 까진 데 없나 봐요. …손은 멀쩡하구먼. 그래도 쑥물은 한 잔 하고 가요.')];
       if (state['frost-cart']?.status === 'done') return [magda('갈림길까지 넘어갔다 왔다고? 얼굴이 허옇구먼. 누워요, 봐 줄 테니.')];
       if (columnLeftStation(state)) return [magda('눈보라 고개는 손끝부터 얼어요. 다치면 참지 말고 이리 돌아와요.')];
-      return [magda('고개 넘어온 행렬 사람이구먼. 언 손발은 쑥물에 담그고, 베인 데는 이리 보여요. 값은 됐수.')];
+      return [magda('고개 넘어온 행렬 사람이구먼. 언 손발은 쑥물에 담그고, 베인 데는 이리 보여요. 값은 됐어요.')];
     case 'razen':
       if (step >= 8 && step <= 11) return [razen('상자는 초소 마당 안에 있을 거야. 정문은 막혔다던데, 뭐, 담을 한 바퀴 돌아보면 어디든 뚫려 있겠지.')];
       if (step === 13) return [razen('지도는 탁자 위에 있어. 보는 값은 이미 받았고.')];

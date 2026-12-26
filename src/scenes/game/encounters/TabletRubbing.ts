@@ -61,7 +61,7 @@ export class TabletRubbing<E extends Foe> implements Encounter<E> {
       host.dust(x, y, 8, now, 80);
     }
     if (run.paused !== wasPaused) host.poseNpc?.('vernel', run.paused ? 'rubbing-pause' : 'rubbing');
-    host.holdoutBar(run.progress, '탁본 뜨기', run.paused ? '손이 멈췄다! 베르넬 곁의 적을 떼어 내세요' : `${Math.floor(run.progress * 100)}%`);
+    host.holdoutBar(run.progress, '탁본 뜨기', run.paused ? '손이 멈췄다! 베르넬 곁의 적을 떼어 내라' : `${Math.floor(run.progress * 100)}%`);
     if (run.done) this.finish(now);
   }
 

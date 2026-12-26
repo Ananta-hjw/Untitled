@@ -222,7 +222,7 @@ function lanternDayDialogue(npc: NpcId, step: number): DialogueLine[] | undefine
     case 'rosetta':
       return [say('rosetta', '로제타', '리네아를 데려간다며? 길에서 먹을 건 내가 챙겨 줄게. 너는 네 몸이나 챙겨.')];
     case 'eila':
-      return [say('eila', '에일라', step < 1 ? '리네아가 오늘은 일찍 깼더구나. 어머니랑 같이 가 보렴.'
+      return [say('eila', '에일라', step < 1 ? '리네아는 아직 자고 있을 거야. 어머니랑 같이 가 보렴.'
         : step < 3 ? '리네아부터 만나 보렴. 나도 곧 들를게.' : '리네아는 며칠 푹 쉬게 하자. 떠나는 날까지 내가 매일 들를게.')];
     case 'herman':
       return [say('herman', '헤르만', step === 6 ? '서신 사본은 베르넬이 갖고 있네. 광장에 있을 게야.' : '어머니와 리네아부터 챙기게. 내 이야기는 급하지 않네.')];

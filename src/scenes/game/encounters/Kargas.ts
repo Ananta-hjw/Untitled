@@ -17,15 +17,15 @@ export const KARGAS_MET_KEY = 'untitled-rpg.kargas-met';
 const FIRST_SIGHT = {
   ring: '바깥이 모두 타오른다. 물러서지 말고 품 안으로!',
   flurry: '탁, 탁… 마지막 한 방은 한 박자 늦다',
-  charge: '결계에 부딪혀 꺾여 온다. 차지 패링으로 막아 세우자',
-  wall: '불벽이 섰다. 불바위를 정밀 패링으로 되돌리자',
+  charge: '결계에 부딪혀 꺾여 온다. 차지 패링으로 막아 세워라',
+  wall: '불벽이 섰다. 불바위를 정밀 패링으로 되돌려라',
   clash: '카르가스: 밀려라!',
   siphon: '불씨를 뿔로 빨아들인다! 베거나 패링해 둘 이상 쳐내면 역류한다',
 } as const;
 /** 불 먹은 기술의 안내. 여기 없는 기술은 보통 때와 같다 */
 const FIRST_FURY: Partial<Record<string, string>> = {
   ring: '불이 넘친다! 이번에는 품 안이 먼저 터진다',
-  flurry: '막아 내 불을 꺼라! 못 끄면 마지막 한 방이 땅을 가른다',
+  flurry: '패링으로 불을 꺼라! 못 끄면 마지막 한 방이 땅을 가른다',
   charge: '달린 자리가 타오른다. 차지 패링으로 세우면 불길도 꺼진다',
 };
 
@@ -91,7 +91,7 @@ export class Kargas implements Encounter<Enemy> {
       case 'volley':
         host.shake(120, 0.005);
         host.sound?.('heavy');
-        this.tell('volley', '뿔로 되받아쳤다! 불이 다 꺼질 때까지 받아치자');
+        this.tell('volley', '뿔로 되받아쳤다! 불이 다 꺼질 때까지 받아쳐라');
         return true;
       case 'horn-lit':
         this.tell('horn-lit', '멀리 떨어져 있으면 뿔의 불이 커진다. 네 칸이 다 차면 기술이 사나워진다');
@@ -127,9 +127,9 @@ export class Kargas implements Encounter<Enemy> {
     host.warnBoss([{ key: 'kargas', ...KARGAS_RISE, level: KARGAS.level, boss: true, midBoss: 'kargas' }], KARGAS.name, {
       arena: KARGAS_ARENA,
       rise: true,
-      entrance: () => '카르가스: 다들 뛰더군. 너는 얼마나 버티나 보자',
+      entrance: () => '카르가스: 다들 뛰더군. 너는 얼마나 버티나 보자.',
       phaseTwo: () => {
-        host.callout('카르가스: 왜 안 물러나지. …좋다. 물러날 곳을 없애 주마');
+        host.callout('카르가스: 왜 안 물러나지. …좋다. 물러날 곳을 없애 주마.');
         host.shake(320, 0.008);
       },
       spawned: enemy => {

@@ -171,7 +171,7 @@ const PATIENTS_IN_LINE: readonly NpcDef[] = (['hospice-patient-a', 'hospice-pati
 }));
 /** 미렐 앞에 앉은 환자 */
 const SEATED_PATIENT: NpcDef = {
-  id: 'hospice-patient-seated', name: '환자', role: '', x: TREATED_PATIENT.x, y: TREATED_PATIENT.y,
+  id: 'hospice-patient-seated', name: '환자', role: '치료받는 환자', x: TREATED_PATIENT.x, y: TREATED_PATIENT.y,
   height: 132, dialogue: 'npc-hospice-patient-seated', facing: 'left', storyAction: 'seated-rest', shadow: false,
 };
 
@@ -340,7 +340,7 @@ export const CHAPTER_FIVE_INSPECTIONS: Record<string, DialogueLine[]> = {
     scene('하얀 샘 갈림길', '행렬의 바퀴 자국이 북동쪽 길로 멀어진다. 모닥불 자리에는 재만 남았다.'),
     scene('하얀 샘 갈림길', '남동쪽 이정표에는 「하얀 샘」이라는 글씨 아래 작은 백합 하나가 새겨져 있다. 누군가 그 꽃잎을 손으로 여러 번 쓸어 반들반들하다.'),
     hero('(라젠이 말했지. 미렐 님은 지금도 하얀 샘 치유원에 있다고.)'),
-    hero('(에일라 님 쪽지도 아직 품에 있어. 창조의 권능을 가진 치유사를 찾으라고… 검사는 절대 받지 말라고.)'),
+    hero('(에일라 선생님 쪽지도 아직 품에 있어. 창조의 권능을 가진 치유사를 찾으라고… 검사는 절대 받지 말라고.)'),
     hero('(리네아. 조금만 더 기다려.)'),
     scene('하얀 샘 갈림길', '시온은 혼자 남동쪽 길로 걸음을 옮겼다. 길 저편에서 바퀴 삐걱이는 소리와 사람 외침이 바람에 실려 온다.'),
   ],
@@ -467,7 +467,7 @@ function springPromiseDialogue(npc: NpcId, step: number): DialogueLine[] | undef
     case 'hospice-examiner':
       return [examiner(done || step >= 1
         ? '마음이 바뀌시면 언제든 말씀하십시오. 억지로 권하지는 않습니다.'
-        : '아프신 분의 가족께도 다들 받으십니다. 몸 안의 흐름을 보는 것뿐이에요.')];
+        : '아프신 분 곁에 계신 분들도 다들 받으십니다. 몸 안의 흐름을 보는 것뿐입니다.')];
     case 'mirel':
       if (done) return [mirel('창가 자리에 새 이불을 깔아 뒀어요. 리네아 씨, 햇볕 좋아하세요?')];
       if (step === 7) return [mirel('…해가 지네요. 로웬은 저쪽이죠?')];
@@ -484,7 +484,7 @@ function springPromiseDialogue(npc: NpcId, step: number): DialogueLine[] | undef
       if (done) return [gatekeeper('증표를 가진 분과 그 일행은 줄을 서지 않고 들어오시면 됩니다.')];
       return undefined;
     case 'hospice-patient-a': case 'hospice-patient-b': case 'hospice-patient-c':
-      return [patient(npc, done ? '먼 데서 아픈 아이를 데려온다지요? 미렐 님이 자리를 비워 두셨대요.' : '검사요? 저도 받으라던데… 몸 안의 흐름을 본다나요. 아픈 데는 없대요.')];
+      return [patient(npc, done ? '먼 데서 아픈 아이를 데려온다지요? 미렐 님이 자리를 비워 두셨대요.' : '검사요? 저도 받으라던데… 몸 안의 흐름을 본다나요. 아프지는 않대요.')];
     default: return undefined;
   }
 }

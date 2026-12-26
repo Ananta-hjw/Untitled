@@ -18,6 +18,8 @@ export const SUB_STORY_SPOTS: ReadonlySet<string> = new Set([
   'story-dry-ash', 'story-ravine-elder', 'story-hollow-pine', 'story-goat-girl',
   // 5장 서브 퀘스트 (story/chapterFiveSides.ts)
   'story-withered-rows', 'story-old-lily-lamp',
+  // 7장 서브 퀘스트 (story/chapterSeven.ts)
+  'story-ancient-ore-1', 'story-ancient-ore-2', 'story-ancient-ore-3',
   // 9장 서브 퀘스트 (story/changedBellringer.ts)
   'story-log-jam',
   // 10장 서브 퀘스트 (story/lostLuggage.ts)

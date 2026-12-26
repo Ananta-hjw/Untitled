@@ -60,7 +60,7 @@ export class FrostMane implements Encounter<Enemy> {
   private feast({ character: c }: Enemy, now: number): void {
     const heal = feastHeal(c.maxHp);
     c.hp = Math.min(c.maxHp, c.hp + heal);
-    this.host.callout(`${FROST_MANE.name}이 식량 수레에 머리를 박고 먹는다! (체력 +${heal}) 수레 앞을 막아야 한다`);
+    this.host.callout(`${FROST_MANE.name}이 식량 수레를 뜯어 먹으며 기운을 차린다! 수레 앞을 막아라`);
     this.host.dust(FOOD_CART.x, FOOD_CART.y, 10, now, 90);
   }
 

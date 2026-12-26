@@ -68,7 +68,7 @@ export interface Greeting {
 }
 export const GREETINGS: readonly Greeting[] = [
   { npc: 'rosetta', from: { x: 60, y: 150 }, facing: 'up', says: '어머, 리네아! 볕 쬐러 나왔구나.', linea: '아주머니! 여관 지붕, 여기서도 보여요!' },
-  { npc: 'rick', from: { x: 90, y: -120 }, facing: 'down', says: '리, 리네아 씨! 길에 돌은 다 치워 뒀습니다!', linea: '아까 지나온 데 돌 있던데요?' },
+  { npc: 'rick', from: { x: 90, y: -120 }, facing: 'down', says: '리, 리네아 씨! 길에 돌은 다 치워 뒀어요!', linea: '아까 지나온 데 돌 있던데요?' },
   { npc: 'eila', from: { x: 40, y: -95 }, facing: 'down', says: '뺨에 빛이 도네. 우물까지만이다?', linea: '네, 선생님. 우물까지만!' },
   { npc: 'herman', from: { x: -40, y: 140 }, facing: 'up', says: '허허, 마을이 다 환해지는구먼.', linea: '촌장님, 저 이따 걸어서도 올 거예요.' },
 ];

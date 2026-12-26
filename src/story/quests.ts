@@ -390,10 +390,10 @@ const donaLine = (text: string): DialogueLine => ({ speaker: '도나', portrait:
 const LINEA_KEEPS_DIARY: QuestMoment = { quest: 'river-end-promise', step: 4 };
 const innLine = (text: string): DialogueLine => ({ speaker: '여관 주인', portrait: 'willow-innkeeper', text });
 const renLine = (text: string): DialogueLine => ({ speaker: '렌', portrait: 'ren', text });
-// 연못골: 카야와 오델은 초상화가 있다. 마을 사람들은 아직 없다(걷기 그림은 다른 사람의 것을 빌린다).
+// 연못골: 카야와 오델은 전용 초상화가 있다.
 const kayaLine = (text: string): DialogueLine => ({ speaker: '카야', portrait: 'kaya', text });
 const odelLine = (text: string): DialogueLine => ({ speaker: '오델', portrait: 'odel', text });
-// 4장 (story/chapterFour.ts). 탈영병은 아직 초상화가 없다.
+// 4장 (story/chapterFour.ts).
 const bramLine = (text: string): DialogueLine => ({ speaker: '브람', portrait: 'bram', text });
 const pioLine = (text: string): DialogueLine => ({ speaker: '피오', portrait: 'pio', text });
 const desertLine = (text: string): DialogueLine => ({ speaker: '굶주린 탈영병', portrait: 'deserter-a', text });
@@ -410,6 +410,9 @@ const gatekeeperLine = (text: string): DialogueLine => ({ speaker: '치유원 �
 const abbessLine = (text: string): DialogueLine => ({ speaker: '수녀 원장', portrait: 'lily-abbess', text });
 const examinerLine = (text: string): DialogueLine => ({ speaker: '검사 담당 수사', portrait: 'hospice-examiner', text });
 const tessaLine = (text: string): DialogueLine => ({ speaker: '테사', portrait: 'tessa', text });
+const forkPilgrimLine = (text: string): DialogueLine => ({ speaker: '순례자', portrait: 'fork-pilgrim', text });
+const gorgePilgrimLine = (text: string): DialogueLine => ({ speaker: '순례자', portrait: 'gorge-pilgrim', text });
+const gorgeGrandmaLine = (text: string): DialogueLine => ({ speaker: '순례자 할머니', portrait: 'gorge-grandma', text });
 
 /**
  * 6장 메인 2의 재회 대사. 일지를 보이는 한 줄만 공책이 어디서 났는지(「리네아의 첫 잉크」를 했는지)에 따라 다르다.
@@ -507,7 +510,7 @@ export const QUESTS: QuestDef[] = [
     rewardXp: 23, rewardFlask: { refill: true },
     offer: [ruan('그래도 들판을 돌고 왔으니 에일라에게 가서 상처를 보여라. 약 쓰는 법도 배워 두고. 치유소는 마을 북쪽이다.')],
     reminder: [ruan('치유소의 에일라에게 가 봐라. 마을 북쪽이다.')],
-    remindersByNpc: { eila: [line('eila', '에일라', '아래쪽 물약 버튼을 눌러 한 모금 마셔 보렴.')] },
+    remindersByNpc: { eila: [line('eila', '에일라', '아프기 전에 한 모금 마셔 보렴. (물약 버튼으로 사용)')] },
     done: [line('eila', '에일라', '잘했어. 마신 만큼은 다시 채워 뒀단다. 물약은 아끼다 쓰러지면 소용없어.')],
   },
   {
@@ -517,7 +520,7 @@ export const QUESTS: QuestDef[] = [
     steps: [
       { label: '광장의 베르넬에게 이야기 듣기', need: 1, event: 'talk', npc: 'vernel', lines: [
         line('vernel', '베르넬', '루안에게 들었어. 칼로 공격을 받아낼 때 칼끝이 울린다고.'),
-        line('vernel', '베르넬', '옛 기록에 그런 울림을 모아 몸에 두르는 검사들 얘기가 있어. 구슬 다섯 개가 가득 차면, 잠깐 동안 더 세게 베고 덜 다친대.'),
+        line('vernel', '베르넬', '옛 기록에 그런 울림을 다섯 번 모아 몸에 두르는 검사들 얘기가 있어. 가득 차면 잠깐 동안 더 세게 베고 덜 다친대.'),
         hero('그게 정말 돼요?'),
         line('vernel', '베르넬', '해 보면 알겠지. 마침 네 칼끝에 울림이 가득해 보이는데? 한번 끌어내 보고 루안에게 들려줘.'),
       ] },
@@ -555,7 +558,7 @@ export const QUESTS: QuestDef[] = [
     turnIn: 'linea', completeOnTarget: true,
     objective: { label: '여관의 로제타에게 등불 재료 받기', need: 1, event: 'talk', npc: 'rosetta' },
     steps: [
-      { label: '여관의 로제타에게 등불 재료 받기', need: 1, event: 'talk', npc: 'rosetta', lines: [line('rosetta', '로제타', '여기 등불 종이와 끈이야. 리네아한테 가져다주렴. 찢어지지 않게 조심하고!'), hero('네. 잘 전해 드릴게요.')] },
+      { label: '여관의 로제타에게 등불 재료 받기', need: 1, event: 'talk', npc: 'rosetta', lines: [line('rosetta', '로제타', '여기 등불 종이와 끈이야. 리네아한테 가져다주렴. 찢어지지 않게 조심하고!'), hero('네. 잘 전해 줄게요.')] },
       { label: '마을 북쪽의 리네아에게 등불 재료 전달하기', need: 1, event: 'talk', npc: 'linea', lines: [line('linea', '리네아', '기다리던 재료다! 시온, 고마워. 이것만 달면 장식은 끝이야.')] },
     ],
     rewardXp: 30,
@@ -623,7 +626,7 @@ export const QUESTS: QuestDef[] = [
         { steps: [0, 0], lines: [line('linea', '리네아', '왔구나! 시아가 저기서 뭘 떠올렸는지 자꾸 웃어.')] },
         { steps: [1, 2], lines: [line('linea', '리네아', '가늘고 잘 휘는 버들가지면 돼. 물가에서 꺾어서 큰 나무 그늘에서 묶어 와.')] },
         { steps: [3, 3], lines: [line('linea', '리네아', '요정들이 아직 큰 나무 근처에 있어. 조심해, 시온!')] },
-        { steps: [4, 4], lines: [line('linea', '리네아', '하나는 돌 파수꾼이 도는 쪽에 떨어뜨리는 걸 봤어. 지나간 틈에 얼른 주워 와.')] },
+        { steps: [4, 4], lines: [line('linea', '리네아', '요정 하나가 돌 파수꾼이 도는 쪽으로 날아가더라. 거기 떨어뜨렸을지도 몰라. 지나간 틈에 조심해서 주워 와.')] },
         { steps: [5, 5], lines: [line('linea', '리네아', '다 찾았어? 시아한테 보여 줘. 아까부터 발을 동동 굴렀어.')] },
       ],
       sia: [
@@ -896,7 +899,7 @@ export const QUESTS: QuestDef[] = [
     offer: [line('doran', '도란', '그러고 보니 방금 남문 쪽이 시끄럽더라. 행상인 수레가 막 들어왔다던데, 덮개가 다 찢겼다더군. 한번 가 봐라.')],
     reminder: [fern('잿빛 나방은 남쪽 들판에 있어. 넷이야. 그것들만 없어지면 장사를 열지.')],
     target: [],
-    done: [fern('자, 이제 장사 시작이다. 해독 약초에 여행 장비까지. 필요한 걸 골라 봐.')],
+    done: [fern('자, 이제 장사 시작이네. 해독 약초에 여행 장비까지. 필요한 걸 골라 보게.')],
   },
   {
     id: 'farewell', title: '떠날 채비', giver: 'ruan', main: true, requires: 'fern-cart', turnIn: 'herman', completeOnTarget: true,
@@ -977,7 +980,7 @@ export const QUESTS: QuestDef[] = [
         evan('배는 안 띄워. …밤이 오면 너도 귀를 막고 자라.'),
         hero('누구를 기다리세요?'),
         evan('…딸.'),
-        hero('저는 동생을 찾아요. 혹시 검은 짐승 떼 못 보셨어요? 줄을 맞춰서 가는요.'),
+        hero('저는 시온이에요. 동생을 찾고 있어요. 혹시 검은 짐승 떼 못 보셨어요? 줄을 맞춰서 가는요.'),
         evan('어젯밤 저 위, 개울이 큰 강에 합쳐지는 데서 봤어. 그 무리가 큰 강 여울을 배도 없이 건너더군. 한가운데 놈은 등에 뭘 지고 유난히 천천히 갔고.'),
         hero('그 여울로 가면—'),
         evan('겉보기엔 얕아도 큰 강 한복판은 물살이 세. 사람 발로는 못 건너. 그놈들이니까 건넌 거다.'),
@@ -985,7 +988,7 @@ export const QUESTS: QuestDef[] = [
         { speaker: HERO_NAME, portrait: 'hero-neutral', text: '(배 없이는 못 건너는구나. …여관부터 가 보자.)' }] },
       { label: '나루 여관에서 소문 듣기', need: 1, event: 'talk', npc: 'fog-innkeeper', lines: [
         innkeeper('손님이라니, 오랜만이네. 방은 남아돌아. 요즘 누가 이 나루에 오겠어.'),
-        { speaker: '구석의 손님', text: '(사당 종에 저주가 내렸대. 옛날엔 안개를 쫓던 종이 이젠 사람을 부른다잖아…)' },
+        { speaker: '구석의 손님', text: '사당 종에 저주가 내렸대. 옛날엔 안개를 쫓던 종이 이젠 사람을 부른다잖아…' },
         innkeeper('쉿, 그 얘긴 크게 하지 말게. …밤에 종이 울리면 들은 사람이 강으로 걸어 들어가. 벌써 다섯이야.'),
         innkeeper('모르간 나리가 쌀이며 등불을 나눠 주시니 다들 겨우 버티는 거지. 곧 괜찮아질 거라시더군.'),
         innkeeper('배를 기다릴 거면 마을 일이나 좀 거들어 주게. 대장간 마르타 할멈은 풀무질할 손이 모자라고, 우리 핀 녀석은 연을 잃어버렸다고 난리야.')] },
@@ -1136,7 +1139,7 @@ export const QUESTS: QuestDef[] = [
       { label: '여관의 핀에게 알리기', need: 1, event: 'talk', npc: 'finn', lines: [
         finn('형이 그 아저씨 잡았다며! …근데 이상한 게 있어.'),
         finn('그 아저씨들, 밤에 강가에 나올 때 귀에 노란 게 꽂혀 있었어.'),
-        hero('아저씨"들"? 혼자가 아니었어?'),
+        hero('아저씨들? 혼자가 아니었어?'),
         finn('응. 둘, 셋쯤. 솜은 하얗잖아. 근데 그건 노랬어.'),
         hero('(노란 거…? 솜 말고 다른 걸로 막았다는 거잖아. 그럼 안 끌려가는 건가.)')] },
       { label: '강가의 에반에게 알리기', need: 1, event: 'talk', npc: 'evan', lines: [
@@ -1321,10 +1324,10 @@ export const QUESTS: QuestDef[] = [
         marta('…이거다. 할머니가 부은 혀야. 오늘 밤 안에 다시 달아 두마.'),
         narrate('물안개 나루', '그날 밤, 대장간에서는 밤새 쇠 두드리는 소리가 났다. 이튿날 "사당 종을 찾았다"는 말이 마을에 퍼졌다.')] },
       { label: '대장간의 마르타에게 종 거는 법 듣기', need: 1, event: 'talk', npc: 'marta', lines: [
-        marta('…어젯밤 일은 잊어라. 형을 찾고 싶은 마음은 다 같다.'),
+        marta('…어젯밤 그 아이는 탓하지 마라. 나도 사위를 생각하면 가만있기 힘들었으니.'),
         marta('종을 거는 법을 일러 주마. 옛 고리는 녹이 슬었을 게다. 쐐기로 고리를 고정하고, 도르래에 줄을 걸어 둘이 올려라.'),
         marta('종이 들보에 안전하게 걸린 뒤에야 줄 당기는 손을 놓아도 된다. 마지막엔 줄을 세 번 꿰어 묶고, 입이 강 쪽을 보게 맞춰라.'),
-        marta('서두르면 종이 떨어진다. …그리고 이제 저것도 알아. 종이 돌아온 걸. 섬에서 기다릴 게다.')] },
+        marta('서두르면 종이 떨어진다. 어젯밤 소리에 저것도 눈치를 챘을 테니, 섬에 닿으면 한눈팔지 마라.')] },
     ],
     rewardXp: 360, rewardGold: 250, rewardItems: [{ id: 'slime-gel', count: 4 }],
     offer: [hero('(종은 찾았는데…. 노래에서는 "혀를 단 청동"이랬지.)')],
@@ -1455,9 +1458,9 @@ export const QUESTS: QuestDef[] = [
       { label: '강가의 조안과 이야기하기', need: 1, event: 'talk', npc: 'joan', lines: [
         line2('joan', '조안', '시온, 동쪽으로 간다며? 여울 너머까지는 내가 데려다줄게.'),
         line2('joan', '조안', '섬에는 엄마 목소리에 홀려서 갔잖아. 이번엔 내 발로 가고 싶어. 내가 가고 싶은 데로.'),
-        line2('joan', '조안', '강은 내가 제일 잘 알아. 길잡이 필요하지? …아빠가 허락했어. 겨우.'),
+        line2('joan', '조안', '강은 내가 제일 잘 알아. 길잡이 필요하지? …아빠가 허락했어. 겨우. 아, 말 편하게 해. 동갑인 것 같은데.'),
         evan('그 애 고집은 나도 못 꺾는다. 데려가 다오. 대신 꼭 돌려보내라.'),
-        hero('…부탁할게, 조안.'),
+        hero('…알았어. 부탁할게, 조안.'),
         evan('잠깐. 모르간네 배에서 본 사람이 있대. 그 검은 무리가 여울을 건넌 뒤 동쪽 숲으로 들어갔다더군. 네가 찾는 게 그쪽이냐?'),
         hero('…네. 이번에는 놓치지 않을 거예요.'),
         narrate('나루터', '에반이 선착장에서 밧줄을 풀었다. 조안이 노를 잡자 시온을 태운 배가 물살을 타고 나아갔다.'),
@@ -1493,7 +1496,7 @@ export const QUESTS: QuestDef[] = [
       { label: '물빛 까치에게서 흰 꽃 지팡이 되찾기', need: 3, event: 'kill', map: 'river-road', monster: 'water-magpie' },
       { label: '젊은 순례자 에녹과 이야기하기', need: 1, event: 'talk', npc: 'enok', reward: { xp: 600, gold: 150 }, lines: [
         narrate('강가 풀밭', '되찾은 지팡이 셋을 건네자, 흰 꽃 장식이 달린 지팡이를 받아 든 순례자들이 고개를 숙였다.'),
-        enokLine('어머니 아우레아께서 보내 주신 분인가 봐요. 정말 고맙습니다.'),
+        enokLine('저는 에녹이라고 해요. 어머니 아우레아께서 보내 주신 분인가 봐요. 정말 고맙습니다.'),
         enokLine('한두 달 전에 이 길로 흰 꽃의 치유사님이 지나가셨어요. 손을 얹으시면 상처가 꽃처럼 아물었대요.'),
         enokLine('저희도 그분이 계신 곳으로 가는 길이에요.'),
         hero('혹시… 손끝부터 점점 차가워지는 병도 고치셨어요? 마물한테 당해서요.'),
@@ -1531,7 +1534,7 @@ export const QUESTS: QuestDef[] = [
       ] },
       { label: '버들목 여관에서 하룻밤 묵기', need: 1, event: 'talk', npc: 'willow-innkeeper', night: true, lines: [
         innLine('도나가 보냈다고? 그럼 제일 따뜻한 방을 줘야지.'),
-        narrate('버들목 여관', '창밖으로 지류의 물소리가 밤새 들렸다. 시온은 오래 잠들지 못했다.'),
+        narrate('버들목 여관', '창밖으로 지류의 물소리가 낮게 들려온다. 방으로 올라가기 전부터 잠이 쉽게 오지 않을 것 같았다.'),
         hero('(그 사람이면 리네아를 고칠 수 있어. …늦지만 않으면.)'),
       ] },
     ],
@@ -1793,7 +1796,7 @@ export const QUESTS: QuestDef[] = [
         narrate('피난민 야영지', '수레 서른이 모닥불을 둘러 멈춰 섰다. 사람들이 언 손을 불에 녹인다.'),
         bramLine('오늘은 여기서 묵는다. 곰 덕에 하루가 다 갔어.'),
         bramLine('행렬은 북동쪽 큰 도시로 간다. 받아 달라고 청하러. …받아 줄지는 모르지.'),
-        hero('하얀 샘 갈림길까지는 같은 길이라고 했죠.'),
+        hero('한동안은 같은 길이라고 하셨죠.'),
         bramLine('그래. 그때까지 행렬의 뒤를 맡아 다오. 앞은 내가 본다. 뒤를 무는 놈들이 또 올 거다.'),
         narrate('피난민 야영지', '해가 지고, 모닥불이 낮게 잦아들었다.'),
       ] },
@@ -1831,11 +1834,11 @@ export const QUESTS: QuestDef[] = [
     // 시들지 않는 정원의 끝(갈림길의 순례자)에 이어서 듣는다.
     offer: [
       narrate('남동쪽 갈림길', '이정표 너머 남동쪽 고개 위로, 눈 덮인 길이 구불구불 이어진다.'),
-      { speaker: '순례자', text: '저 고개가 서릿재예요. 요즘 남쪽에서 피난민 행렬이 올라온다더라고요. 늙은 용병이 앞장선대요.' },
-      { speaker: '순례자', text: '하얀 샘으로 가려면 그 고개를 넘어야 해요. 늑대가 많으니 조심하세요.' },
+      forkPilgrimLine('저 고개가 서릿재예요. 요즘 남쪽에서 피난민 행렬이 올라온다더라고요. 늙은 용병이 앞장선대요.'),
+      forkPilgrimLine('하얀 샘으로 가려면 그 고개를 넘어야 해요. 늑대가 많으니 조심하세요.'),
       hero('(행렬… 버들목 역참에서 들은 소문이야. 고개를 넘어 보자.)'),
     ],
-    reminder: [{ speaker: '순례자', text: '서릿재 고갯길은 이 갈림길 동쪽이에요.' }],
+    reminder: [forkPilgrimLine('서릿재 고갯길은 이 갈림길 동쪽이에요.')],
     // 단계: 0 바퀴 자국 · 1 늑대 셋 · 2 피오 · 3 브람 · 4 결투 · 5 브람 · 6 곰 · 7 브람(야영지) · 8 수레 자국 · 9 늑대 넷 · 10 탈영병 · 11 브람 · 12 바리케이드 · 13 바위 더미 · 14 브람
     remindersByStep: {
       bram: [
@@ -1865,7 +1868,7 @@ export const QUESTS: QuestDef[] = [
       { label: '모닥불 곁의 브람과 이야기하기', need: 1, event: 'talk', npc: 'bram', lines: [
         bramLine('수레가 다 모였다. 해 뜨면 고개를 넘는다. 재너미 역참까지는 반나절이야.'),
         bramLine('역참에서 며칠 숨을 고른다. 눈보라 고개를 넘으려면 사람도 노새도 쉬어야 해.'),
-        hero('저도 역참에 볼일이 있어요. 페른 씨가 사람을 찾으려면 라젠이라는 정보상이 제일 빠르다고 했어요.'),
+        hero('저도 역참에 볼일이 있어요. 페른 아저씨가 사람을 찾으려면 라젠이라는 정보상이 제일 빠르다고 했어요.'),
         bramLine('정보상이라. 그런 놈들은 값을 비싸게 부르지. …가자.'),
       ] },
       { label: '재너미 역참의 역참지기 고드와 이야기하기', need: 1, event: 'talk', npc: 'gord', lines: [
@@ -1882,7 +1885,7 @@ export const QUESTS: QuestDef[] = [
       ] },
       { label: '토마네 수레를 마구간 곁으로 안내하기', need: 1, event: 'talk', npc: 'toma', lines: [
         tomaLine('수레꾼 토마요. 마구간 곁? 말 냄새가 좀 나겠지만, 밤엔 따뜻하겠군.'),
-        tomaLine('…애들 셋이 이 수레에서 자. 고맙소, 젊은이.'),
+        tomaLine('…애들 셋이 이 수레에서 자오. 고맙소, 젊은이.'),
         narrate('재너미 역참', '토마가 삐걱거리는 수레를 마구간 쪽으로 몬다.'),
       ] },
       { label: '오르사의 수레를 헛간 처마 밑으로 안내하기', need: 1, event: 'talk', npc: 'orsa', lines: [
@@ -1898,7 +1901,7 @@ export const QUESTS: QuestDef[] = [
       { label: '주막 주인에게 정보상 묻기', need: 1, event: 'talk', npc: 'tavern-keeper', lines: [
         hero('라젠이라는 정보상을 찾고 있어요.'),
         keeperLine('정보상? 그런 사람 없는데.'),
-        hero('페른이 보냈어요.'),
+        hero('페른 아저씨가 보냈어요.'),
         narrate('재너미 주막', '주막 주인이 국자를 내려놓고, 시온을 한 번 위아래로 훑는다.'),
         keeperLine('…뒷방. 노크는 세 번.'),
       ] },
@@ -2041,7 +2044,7 @@ export const QUESTS: QuestDef[] = [
         hero('그래. 그땐 봐주지 않을게.'),
       ] }] },
       { label: '갈림길의 한나와 인사하기', need: 1, event: 'talk', npc: 'hanna', lines: [
-        hannaLine('브람 영감님이 어젯밤 그러시더라고요. 시온 씨가 하겔인지 뭔지 하는 큰 사람 앞에 섰다고. 피오가 그 얘기만 밤새 했어요.'),
+        hannaLine('브람 씨가 어젯밤 그러시더라고요. 시온 씨가 하겔인지 뭔지 하는 큰 사람 앞에 섰다고. 피오가 그 얘기만 밤새 했어요.'),
         hannaLine('이거 받아요. 길에서 먹을 거. …몸 조심해요. 다시 만날 거죠?'),
       ] },
       { label: '갈림길의 오르사와 인사하기', need: 1, event: 'talk', npc: 'orsa', lines: [
@@ -2089,7 +2092,7 @@ export const QUESTS: QuestDef[] = [
       { label: '갈림길의 하얀 샘 이정표 살펴보기', need: 1, event: 'inspect', spot: 'fork-signpost', map: 'white-spring-fork' },
       { label: '순례 수레를 쫓는 여울 미끄럼이 쓰러뜨리기', need: 3, event: 'kill', monster: 'shoal-glider', map: 'lily-pilgrim-road' },
       { label: '순례 수레의 사제와 이야기하기', need: 1, event: 'talk', npc: 'lily-priest', lines: [
-        priestLine('허, 허… 살았구려. 저것들이 사흘째 수레 뒤를 따라붙었다오. 앓는 이 냄새를 맡는 모양이야.'),
+        priestLine('허, 허… 살았구려. 저것들이 사흘째 수레 뒤를 따라붙었다오. 앓는 이 냄새를 맡는 모양이오.'),
         hero('다친 데는 없으세요? 수레 안에 사람이 있는 것 같던데요.'),
         priestLine('앓는 순례자 셋이오. 하얀 샘 치유원에 데려가는 길이지. …그런데 젊은이는 순례자 차림이 아니구려.'),
         hero('치유원의 미렐 님을 만나러 왔어요. 고향에 아픈 친구가 있어요. 손에 부식이 번지고 있어서요.'),
@@ -2101,7 +2104,7 @@ export const QUESTS: QuestDef[] = [
         gatekeeperLine('외부인은 들어갈 수 없습니다. 줄을 서신 분들도 수도회가 하루에 받을 만큼만—'),
         narrate('하얀 샘 성읍', '시온이 나무패를 내밀자, 문지기가 인장을 들여다보고 눈을 크게 떴다.'),
         gatekeeperLine('순례 수레의 사제님 인장이군요. 수레를 지켜 주셨다고요.'),
-        gatekeeperLine('…들어가시지요. 다만 미렐 님께는 줄 끝에서 기다려 주십시오. 오늘도 쉬지 않고 계십니다.'),
+        gatekeeperLine('…들어가시지요. 다만 미렐 님을 뵈려면 줄 끝에서 기다려 주십시오. 오늘도 쉬지 않고 계십니다.'),
       ] },
       { label: '치유원 마당 줄의 맨 앞 살펴보기', need: 1, event: 'inspect', spot: 'hospice-healing', map: 'white-spring-hospice' },
       { label: '미렐과 이야기하기', need: 1, event: 'talk', npc: 'mirel', map: 'white-spring-hospice' },
@@ -2124,14 +2127,14 @@ export const QUESTS: QuestDef[] = [
       mirelLine('…죄송해요. 보기 흉한 꼴을 보였네요. 물 한 잔 마시니 괜찮아요.'),
       mirelLine('저를 찾아 그 먼 길을 오셨다고요? 고개를 셋이나 넘어서.'),
       hero('로웬에 제 친구가 있어요. 리네아예요. 부식이 번지고 있어요. 손등에서 손끝까지.'),
-      hero('에일라 님이… 우리 마을 치유사가, 창조의 권능을 가진 치유사를 찾으라고 했어요.'),
+      hero('에일라 선생님이… 우리 마을 치유사가, 창조의 권능을 가진 치유사를 찾으라고 했어요.'),
       mirelLine('리네아 씨.'),
-      mirelLine('리네아 씨 편지나 에일라 님 쪽지가 있으면 보여 주세요. 오늘은 원장님이 손을 못 쓰게 하시니까, 내일 아침에 천천히 읽을게요.'),
+      mirelLine('리네아 씨 편지나 에일라 선생님 쪽지가 있으면 보여 주세요. 오늘은 원장님이 손을 못 쓰게 하시니까, 내일 아침에 천천히 읽을게요.'),
       // 회복 물약 강화(rewardFlask)의 까닭: 권능이 아니라 흰 꽃 약초를 우려 넣는다.
       mirelLine('아, 잠깐만요. 허리에 찬 그 물약 병… 잠깐 줘 보시겠어요?'),
       abbessLine('미렐. 오늘은 손 쓰지 말라고 했을 텐데.'),
       mirelLine('권능은 안 써요, 원장님. 약초만 우려 넣는 거예요. 치유원 뒤뜰에서 키운 흰 꽃이요.'),
-      mirelLine('(작은 꽃잎 몇 장을 병 입구에 비벼 넣고, 마개를 꼭 닫는다.)'),
+      narrate('하얀 샘 치유원', '미렐이 작은 꽃잎 몇 장을 병 입구에 비벼 넣고, 마개를 꼭 닫는다.'),
       mirelLine('이 꽃은 상처가 벌어지는 걸 먼저 붙잡아요. 한 모금이 조금 더 깊이 닿을 거예요.'),
       mirelLine('고개를 셋이나 넘어오셨으니, 돌아가는 길은 조금이라도 덜 아프셔야죠.'),
       abbessLine('오늘 밤은 성읍 여관에서 쉬세요. 미렐은 제가 재울게요.'),
@@ -2188,7 +2191,8 @@ export const QUESTS: QuestDef[] = [
         { steps: [1, 1], lines: [mirelLine('병실 왼쪽 약초실에 샘물을 떠 놨어요. 대야를 들여다보세요.')] },
       ],
       'lily-abbess': [
-        { steps: [0, 2], lines: [abbessLine('미렐은 아침부터 편지만 들여다보고 있답니다. 가서 말을 걸어 주세요.')] },
+        { steps: [0, 0], lines: [abbessLine('미렐은 아침부터 편지만 들여다보고 있답니다. 가서 말을 걸어 주세요.')] },
+        { steps: [1, 2], lines: [abbessLine('약초실은 병실 왼쪽에 있어요. 샘물이 흐려져서 미렐이 걱정이 많답니다.')] },
         { steps: [3, 8], lines: [abbessLine('미렐을 부탁해요. 괜찮다고 해도 믿지 마세요. 늘 괜찮다고만 하니까요.')] },
       ],
     },
@@ -2221,8 +2225,8 @@ export const QUESTS: QuestDef[] = [
     ],
     steps: [
       { label: '치유원 마당의 검사 담당 수사와 이야기하기', need: 1, event: 'talk', npc: 'hospice-examiner', map: 'white-spring-hospice', lines: [
-        examinerLine('리네아 님의 가족 되시는 분이지요? 미렐 님께 말씀 들었습니다. 먼 길 오셨습니다.'),
-        examinerLine('아프신 분의 가족께도 다들 받으십니다. 몸 안의 흐름을 보는 것뿐이에요. 잠깐이면 됩니다.'),
+        examinerLine('리네아 씨 곁에 계신 분이지요? 미렐 님께 말씀 들었습니다. 먼 길 오셨습니다.'),
+        examinerLine('아프신 분 곁에 계신 분들도 다들 받으십니다. 몸 안의 흐름을 보는 것뿐입니다. 잠깐이면 됩니다.'),
         narrate('하얀 샘 치유원', '수사가 공손히 손바닥을 내민다. 시온의 귓가에 에일라의 쪽지 끝줄이 떠오른다. 검사는 절대 받지 말 것.'),
         hero('치료는 고맙게 받을게요. 검사는 됐어요.'),
         examinerLine('…그러시군요. 억지로 권하지는 않습니다. 마음이 바뀌시면 언제든 말씀하십시오.'),
@@ -2239,18 +2243,18 @@ export const QUESTS: QuestDef[] = [
         hero('…그럼 리네아를 여기로 데려올게요.'),
         mirelLine('고개를 셋이나 넘어야 하는데요?'),
         hero('제가 넘어왔으니까요. 리네아도 넘을 수 있어요.'),
-        mirelLine('…네. 그럼 기다릴게요. 오는 길이 문제네요. 아픈 사람을 걸려 올 수는 없으니까.'),
+        mirelLine('…네. 그럼 기다릴게요. 오는 길이 문제네요. 아픈 사람을 걸어오게 할 수는 없으니까.'),
       ] },
       { label: '수녀 원장에게 아픈 사람을 데려올 방법 묻기', need: 1, event: 'talk', npc: 'lily-abbess', map: 'white-spring-hospice', lines: [
-        abbessLine('아픈 아이를 데려오겠다고요? 걷게 해서는 안 돼요. 순례 수레를 태워야 합니다.'),
+        abbessLine('아픈 아이를 데려오겠다고요? 걷게 해서는 안 돼요. 순례 수레를 태워야 해요.'),
         abbessLine('백합 수도회의 수레는 원래 그러라고 있는 거예요. 앓는 이를 눕혀서 하얀 샘까지 실어 오는 일이지요.'),
         abbessLine('이 성읍이 생기기 전부터 우리는 그 일을 했어요. 손과 약초로 사람을 돌보던 모임이었지요.'),
         abbessLine('시온 님이 순례길에서 지켜 준 수레의 사제가 지금 광장 우물가에서 쉬고 있어요. 그분께 물어보세요.'),
       ] },
       { label: '성읍 광장의 사제에게 순례 수레 부탁하기', need: 1, event: 'talk', npc: 'lily-priest', map: 'white-spring-town', lines: [
-        priestLine('오, 수레를 지켜 준 젊은이로구려. 미렐 님은 만났소?'),
+        priestLine('오, 수레를 지켜 준 젊은이로구려. 미렐 님과 이야기가 잘 되었소?'),
         hero('고향의 리네아를 하얀 샘으로 데려오려고 해요. 순례 수레를 빌릴 수 있을까요?'),
-        priestLine('빌려주고말고! 어디로 보내면 되겠소?'),
+        priestLine('물론 내어 드리리다! 어디로 보내면 되겠소?'),
         hero('물안개 나루요. 그 강을 건너면 고개 너머가 로웬이에요.'),
         priestLine('나루라… 거기까지는 수레가 들어가 본 적이 있소. 강 건너부터 하얀 샘까지는 내가 맡으리다.'),
         priestLine('다만 치유원이 받아 주겠다는 통행 증표가 있어야 하오. 수레에 탄 사람을 문 앞에서 돌려보내는 일은 없어야 하니.'),
@@ -2285,7 +2289,8 @@ export const QUESTS: QuestDef[] = [
       ],
       'lily-abbess': [
         { steps: [0, 2], lines: [abbessLine('미렐이 그 아이 편지와 쪽지를 밤새 들여다봤답니다. 할 말이 있을 거예요.')] },
-        { steps: [4, 5], lines: [abbessLine('수레는 사제에게, 증표는 미렐에게 부탁하세요.')] },
+        { steps: [4, 4], lines: [abbessLine('수레 사제는 광장 우물가에 있어요. 가서 부탁해 보세요.')] },
+        { steps: [5, 5], lines: [abbessLine('사제와 이야기가 됐군요. 통행 증표는 미렐에게 부탁하세요.')] },
       ],
       'lily-priest': [{ steps: [5, 5], lines: [priestLine('증표는 미렐 님 손글씨면 된다오.')] }],
     },
@@ -2375,7 +2380,7 @@ export const QUESTS: QuestDef[] = [
       ] },
       { label: '리네아의 집에서 리네아 만나기', need: 1, event: 'talk', npc: 'linea',
         lines: lineaReunionLines('안 늦었어. 봐, 메리나 아주머니가 갖다주신 공책이야. 하루도 안 빼먹었다? 첫 장이 「맑음」이야.'),
-        linesIf: [{ ifDone: 'linea-ink', lines: lineaReunionLines('안 늦었어. 봐, 일지도 하루도 안 빼먹었다? 첫 장이 「맑음」이야.') }] },
+        linesIf: [{ ifDone: 'linea-ink', lines: lineaReunionLines('안 늦었어. 봐, 일지 하루도 안 빼먹었다? 첫 장이 「맑음」이야.') }] },
       { label: '리네아를 살피러 온 에일라와 이야기하기', need: 1, event: 'talk', npc: 'eila', lines: [
         line('eila', '에일라', '맥이 고르구나. 손끝 빛깔도 조금 돌아왔고. …무슨 일이 있었니?'),
         hero('손을 잡았는데, 이상한 빛이 잠깐 스쳤어요. 제가 뭘 한 건지는 모르겠어요.'),
@@ -2549,12 +2554,13 @@ export const QUESTS: QuestDef[] = [
     remindersByStep: {
       teon: [
         { steps: [1, 1], lines: [line('teon', '테온', '베르넬은 광장에 있을 거야. 어제도 흙투성이로 돌아오더라.')] },
-        { steps: [2, 3], lines: [line('teon', '테온', '나는 담장 낮은 데를 살펴보고 있을게. 루안 어르신께는 네가 말해 줘.')] },
+        { steps: [2, 3], lines: [line('teon', '테온', '나는 담장 낮은 데를 살펴보고 있을게. 루안 선생님께는 네가 말해 줘.')] },
         { steps: [4, 6], lines: [line('teon', '테온', '횃불대는 세워 뒀어. 우물가, 참나무 곁, 치유소 옆. 불만 붙이면 돼.')] },
       ],
       ruan: [
         { steps: [3, 3], lines: [line('ruan', '루안', '세 번 이어 베어라. 셋째에 몸을 다 싣는 거다. 이 녀석들이 보고 있다.')] },
-        { steps: [4, 7], lines: [line('ruan', '루안', '잘 봤다. 저 녀석들 눈빛이 달라졌더구나. 해가 지기 전에 횃불부터 켜 두어라.')] },
+        { steps: [4, 6], lines: [line('ruan', '루안', '잘 봤다. 저 녀석들 눈빛이 달라졌더구나. 해가 지기 전에 횃불부터 켜 두어라.')] },
+        { steps: [7, 7], lines: [line('ruan', '루안', '횃불이 다 켜졌구나. 이제 남문으로 가 테온 곁에 서라.')] },
       ],
       vernel: [
         { steps: [2, 7], lines: [line('vernel', '베르넬', '나는 산길 쪽 돌을 마저 치울게. 녀석들이 돌아갈 길은 넓을수록 좋으니까.')] },
@@ -2824,7 +2830,7 @@ export const QUESTS: QuestDef[] = [
       line('vernel', '베르넬', '이백열둘! 이백열둘까지 셌어! 다친 데는?'),
       hero('없어요. 안에 사람이 있었어요. 오르웬이래요. 서신을 쓴 사람 같아요.'),
       line('vernel', '베르넬', '…살아 있어? 천 년 전 사람이? 왜 안 불렀어!'),
-      hero('금방 잠들었어요. 우물 물이 맑은지, 그것만 묻고요.'),
+      hero('금방 잠들었어요. 우물물이 맑은지, 그것만 묻고요.'),
       line('vernel', '베르넬', '…(수첩을 폈다가, 도로 덮는다.) 이건 나중에 쓸래.'),
       line('vernel', '베르넬', '촌장님께 먼저 말씀드리자. 이 집안이 지킨 게 뭔지, 그분이 제일 먼저 아셔야지.'),
     ],
@@ -2867,7 +2873,8 @@ export const QUESTS: QuestDef[] = [
     reminder: [line('vernel', '베르넬', '촌장님께는 네가 말씀드려. 직접 들은 사람은 너니까.')],
     remindersByStep: {
       vernel: [
-        { steps: [2, 5], lines: [line('vernel', '베르넬', '등불? 리네아 거야? …안쪽 화로에 아직 불씨가 있을 거야. 바람 조심해.')] },
+        { steps: [2, 3], lines: [line('vernel', '베르넬', '등불? 리네아 거야? …안쪽 화로에 아직 불씨가 있을 거야. 바람 조심해.')] },
+        { steps: [4, 5], lines: [line('vernel', '베르넬', '등불은 잘 놓았어? 오르웬 님 곁에도 들러 보고 와.')] },
       ],
     },
     done: [
@@ -2948,9 +2955,9 @@ export const QUESTS: QuestDef[] = [
       ] },
       { label: '남문의 테온에게 인사하기', need: 1, event: 'talk', npc: 'teon', lines: [
         line('teon', '테온', '횃불 셋, 기름 두 통, 릭 하나. 다 멀쩡하다. 걱정 말고 가.'),
-        hero('릭도 물건이에요?'),
+        hero('릭도 물건이야?'),
         line('teon', '테온', '제일 자주 꺼지는 놈이지. …시온. 밤마다 켜 둘게. 돌아올 때 멀리서도 보이게.'),
-        hero('보이면 뛰어올게요.'),
+        hero('보이면 뛰어올게.'),
       ] },
       { label: '광장의 페른에게 출발하자고 하기', need: 1, event: 'talk', npc: 'fern', map: 'village', lines: [
         line('fern', '페른', '다 됐어? 아가씨는 안쪽에 탔고, 짐은 위에 올렸고. 나머지는 자네 다리로.'),
@@ -3002,7 +3009,7 @@ export const QUESTS: QuestDef[] = [
       { label: '동쪽 강변에 내려온 순례 사제에게 통행 증표 보이기', need: 1, event: 'talk', npc: 'lily-priest', map: 'east-bank', lines: [
         narrate('순례 수레 통행 증표', '얇은 나무패를 내민다. 숯으로 쓴 두 이름. 리네아. 로웬.'),
         line2('lily-priest', '순례 사제', '…미렐 님 글씨구려. 획마다 힘을 준 버릇이 그대로요. 젊은이가 떠난 날부터 날마다 물으셨다오. 수레가 언제 가느냐고.'),
-        hero('저희를 기다렸어요?'),
+        hero('저희를 기다리셨어요?'),
         line2('lily-priest', '순례 사제', '그럼. 화분에 물을 주면서 말이오. 자, 아가씨 자리는 안쪽이라오. 순례자들이 새 이불을 넣어 두었소.'),
       ] },
       { label: '하얀 수레 앞의 리네아와 이야기하기', need: 1, event: 'talk', npc: 'linea', map: 'east-bank' },
@@ -3072,7 +3079,8 @@ export const QUESTS: QuestDef[] = [
         { steps: [1, 1], lines: [line2('lily-priest', '순례 사제', '저 바위… 작년에는 저렇지 않았소. 한번 봐 주시겠소.')] },
         { steps: [2, 2], lines: [line2('lily-priest', '순례 사제', '가까이 있어 주시오. 가다 보면 비탈이 둘 있다오. 거기서는 뒤에서 밀어 줘야 올라가오.')] },
         { steps: [3, 3], lines: [line2('lily-priest', '순례 사제', '균형돌의 점이 무게라오. 표지에 적힌 대로 셈하면 맞을 거요.')] },
-        { steps: [4, 5], lines: [line2('lily-priest', '순례 사제', '나는 수레 곁에서 자리다. 젊은 사람들은 이야기 나누시오.')] },
+        { steps: [4, 4], lines: [line2('lily-priest', '순례 사제', '나는 수레 곁에서 자리다. 젊은 사람들은 이야기 나누시오.')] },
+        { steps: [5, 5], lines: [line2('lily-priest', '순례 사제', '수레 안은 내가 지키리다! 늑대들이 가까이 못 오게 막아 주시오!')] },
         { steps: [6, 6], lines: [line2('lily-priest', '순례 사제', '숨이… 아가씨 숨이 이상하오! 어서 수레 안으로!')] },
         { steps: [7, 7], lines: [line2('lily-priest', '순례 사제', '방금 그 소리는… 북쪽이오. 하늘이 붉소.')] },
       ],
@@ -3130,14 +3138,14 @@ export const QUESTS: QuestDef[] = [
       { label: '순례자를 에워싼 불티 늑대 쫓기', need: 3, event: 'kill', map: 'pilgrim-gorge', monster: 'ember-wolf' },
       { label: '발 묶인 순례자와 이야기하기', need: 1, event: 'talk', npc: 'gorge-pilgrim', map: 'pilgrim-gorge', lines: [
         hero('수레는요?'),
-        narrate('순례자', '탔어요. 몰이꾼 아저씨는 사람을 부르러 성읍으로 갔고요.'),
-        narrate('순례자', '그 뒤로 뿔 달린 게 길을 막고 있어요. 도망치면 쫓아와요. 뛰는 것부터 쫓아와요.'),
+        gorgePilgrimLine('탔어요. 몰이꾼 아저씨는 사람을 부르러 성읍으로 갔고요.'),
+        gorgePilgrimLine('그 뒤로 뿔 달린 게 길을 막고 있어요. 도망치면 쫓아와요. 뛰는 것부터 쫓아와요.'),
         hero('…안 뛰면요?'),
-        narrate('순례자', '그걸 누가 해 봐요!'),
-        narrate('순례자 할머니', '총각. 안 뛸 거면 밥은 먹고 가. …아, 밥이 없지.'),
+        gorgePilgrimLine('그걸 누가 해 봐요!'),
+        gorgeGrandmaLine('총각. 안 뛸 거면 밥은 먹고 가. …아, 밥이 없지.'),
         hero('(뛰는 것부터 쫓는다. …가까이 불러들여서 막아.)'),
       ] },
-      { label: '길을 막은 카르가스 쓰러뜨리기', need: 1, event: 'kill', map: 'pilgrim-gorge', encounter: 'kargas', reward: { xp: 2700, gold: 420 } },
+      { label: '길을 막은 뿔 달린 짐승 쓰러뜨리기', need: 1, event: 'kill', map: 'pilgrim-gorge', encounter: 'kargas', reward: { xp: 2700, gold: 420 } },
       { label: '카르가스가 쓰러진 자리 살펴보기', need: 1, event: 'inspect', spot: 'horn-shard', map: 'pilgrim-gorge', reward: { items: [{ id: 'kargas-horn', count: 1 }] } },
       { label: '수레로 돌아가 출발하자고 하기', need: 1, event: 'talk', npc: 'lily-priest', map: 'pilgrim-gorge' },
     ],
@@ -3174,22 +3182,22 @@ export const QUESTS: QuestDef[] = [
         line2('mirel', '미렐', '리네아 씨! …아, 뛰지 말라고 하셨는데. 원장님께는 비밀이에요.'),
         line('linea', '리네아', '안녕하세요. 글씨 삐뚤어서 읽기 힘드셨죠.'),
         line2('mirel', '미렐', '세 번 읽었어요. 하나도 안 힘들었어요.'),
-        line('linea', '리네아', '(귓속말로) 시온. 편지에 쓴 것보다 훨씬 예쁘시다.'),
-        hero('…그런 건 안 썼거든.'),
+        line('linea', '리네아', '(귓속말로) 시온. 네가 말한 것보다 훨씬 예쁘시다.'),
+        hero('…그런 말은 안 했거든.'),
       ] },
       { label: '치유원 마당의 검사 담당 수사와 이야기하기', need: 1, event: 'talk', npc: 'hospice-examiner', map: 'white-spring-hospice', lines: [
         line2('hospice-examiner', '검사 담당 수사', '먼 길 오셨습니다. 치료 전에 몸 안의 흐름을 잠깐 보시면 좋습니다만.'),
         hero('검사는—'),
-        line('linea', '리네아', '잠깐만요. …제가 말할게.'),
+        line('linea', '리네아', '잠깐만요. …시온, 내가 말할게.'),
         line('linea', '리네아', '저는 치료받으러 왔어요. 검사는 안 받을래요.'),
         line2('hospice-examiner', '검사 담당 수사', '…알겠습니다. 마음이 바뀌시면 말씀하십시오.'),
         line('linea', '리네아', '봤어? 「잠깐만요」, 여기서도 통해.'),
       ] },
       { label: '미렐의 약초실에서 맑은 샘물 떠 오기', need: 1, event: 'inspect', spot: 'spring-bowl', map: 'in-white-spring-hospice-herb' },
       { label: '기도실 앞에서 샘물을 미렐에게 전하기', need: 1, event: 'talk', npc: 'lily-abbess', map: 'in-white-spring-hospice-ward', reward: { xp: 1600, gold: 260 }, lines: [
-        line2('lily-abbess', '수녀 원장', '물은 거기 두세요. 내가 들여보낼게요. …앉아요. 서 있는다고 빨리 끝나지 않아요.'),
+        line2('lily-abbess', '수녀 원장', '물은 거기 두세요. 제가 들여보낼게요. …앉으세요. 서 있는다고 빨리 끝나지 않아요.'),
         hero('미렐 님은 괜찮으세요?'),
-        line2('lily-abbess', '수녀 원장', '쓰러지면 내가 받을 거예요. 그러려고 여기 앉아 있는걸요.'),
+        line2('lily-abbess', '수녀 원장', '쓰러지면 제가 받을 거예요. 그러려고 여기 앉아 있는걸요.'),
         narrate('하얀 샘 치유원', '문틈으로 흰 빛이 새어 나온다. 꺼질 듯 작아졌다가, 다시 번진다. 날이 샐 때까지.'),
       ] },
       { label: '새벽, 미렐에게 결과 듣기', need: 1, event: 'talk', npc: 'mirel', map: 'in-white-spring-hospice-ward', lines: [
@@ -3210,9 +3218,9 @@ export const QUESTS: QuestDef[] = [
       { label: '리네아의 창가 자리 꾸미기', need: 1, event: 'inspect', spot: 'window-seat', map: 'in-white-spring-hospice-ward' },
       { label: '성읍 광장의 사제에게 북동쪽 소식 듣기', need: 1, event: 'talk', npc: 'lily-priest', map: 'white-spring-town', lines: [
         line2('lily-priest', '순례 사제', '짐승들이 왜 도망쳐 왔나 했더니, 저 위 바위 고원에서 불짐승이 자꾸 내려온다는구려.'),
-        narrate('순례자', '그라벤 가는 길이 그래서 텅 비었대요. 큰 도시라 성벽 안은 괜찮다지만.'),
+        gorgePilgrimLine('그라벤 가는 길이 그래서 텅 비었대요. 큰 도시라 성벽 안은 괜찮다지만.'),
         hero('혹시 검은 짐승 떼 이야기는 없었어요? 줄을 맞춰서 가는.'),
-        narrate('순례자', '…고원 가장자리에서 봤다는 사람이 있긴 했어요. 다들 술 취한 소리라고 했지만요.'),
+        gorgePilgrimLine('…고원 가장자리에서 봤다는 사람이 있긴 했어요. 다들 술 취한 소리라고 했지만요.'),
         hero('(시아와 같이 간 그 무리야. …북동쪽.)'),
       ] },
       { label: '병실의 리네아에게 돌아가기', need: 1, event: 'talk', npc: 'linea', map: 'in-white-spring-hospice-ward', lines: [
@@ -3259,28 +3267,28 @@ export const QUESTS: QuestDef[] = [
     ],
     rewardXp: 1600, rewardGold: 340, rewardGear: ['singed-bell'],
     offer: [
-      narrate('순례자', '살았다 싶으니까 이제야 짐 생각이 나요. 수레에 불붙었을 때 다 던지고 뛰었거든요.'),
-      narrate('순례자 할머니', '짐이야 또 싸면 되지. 안에 든 게 문제야.'),
+      gorgePilgrimLine('살았다 싶으니까 이제야 짐 생각이 나요. 수레에 불붙었을 때 다 던지고 뛰었거든요.'),
+      gorgeGrandmaLine('짐이야 또 싸면 되지. 안에 든 게 문제야.'),
       hero('뭐가 들었는데요?'),
-      narrate('순례자', '…급해서 서로 묻지도 못했어요. 누구 게 어느 건지도 몰라요. 셋인 것만 알아요.'),
+      gorgePilgrimLine('…급해서 서로 묻지도 못했어요. 누구 게 어느 건지도 몰라요. 셋인 것만 알아요.'),
       hero('찾아볼게요. 협곡 윗길이죠.'),
     ],
-    reminder: [narrate('순례자', '하나는 탄 수레 곁에 있을 거예요. 나머지는 짐승이 물고 다녔을지도 몰라요.')],
+    reminder: [gorgePilgrimLine('하나는 탄 수레 곁에 있을 거예요. 나머지는 짐승이 물고 다녔을지도 몰라요.')],
     remindersByStep: {
       'gorge-pilgrim': [
-        { steps: [0, 2], lines: [narrate('순례자', '국이 이렇게 맛있는 거였나. 세 그릇째예요. …아, 짐이요. 하나는 탄 수레 곁에 있을 거예요. 나머지는 짐승이 물고 다녔을지도 몰라요.')] },
+        { steps: [0, 2], lines: [gorgePilgrimLine('국이 이렇게 맛있는 거였나. 세 그릇째예요. …아, 짐이요. 하나는 탄 수레 곁에 있을 거예요. 나머지는 짐승이 물고 다녔을지도 몰라요.')] },
         // 짐의 주인을 짐작할 실마리 (할머니와 몰이꾼의 실마리는 story/lostLuggage.ts)
         { steps: [3, 3], lines: [
-          narrate('순례자', '정말 셋 다 찾았네요! 어디 봐요. 누구 건지는 열어 보면 알겠죠?'),
+          gorgePilgrimLine('정말 셋 다 찾았네요! 어디 봐요. 누구 건지는 열어 보면 알겠죠?'),
           narrate('하얀 샘 성읍', '순례자가 짐 위로 두 손을 모아 쥔다. 손톱 밑에 파란 물이 들어 있다. 씻어도 잘 안 지워지는 모양이다.'),
         ] },
       ],
     },
     done: [
-      narrate('순례자', '다들 자기 짐 안고 저러고 있네요. 어제까지는 서로 이름도 몰랐는데.'),
-      narrate('순례자', '이거 가져요. 연기 속에서 할머니가 흔들던 방울. 우리는 이제 안 흔들어도 되니까요.'),
+      gorgePilgrimLine('다들 자기 짐 안고 저러고 있네요. 어제까지는 서로 이름도 몰랐는데.'),
+      gorgePilgrimLine('이거 받으세요. 연기 속에서 할머니가 흔들던 방울이에요. 저희는 이제 안 흔들어도 되니까요.'),
       hero('소리가 맑네요. 그을렸는데도.'),
-      narrate('순례자', '그걸 듣고 왔잖아요. 다음 사람도 듣겠죠.'),
+      gorgePilgrimLine('그걸 듣고 왔잖아요. 다음 사람도 듣겠죠.'),
     ],
   },
   // ---------------------------------------------------------------- 11장 (docs/story-part3.md 제11장, story/chapterEleven.ts)
@@ -3580,7 +3588,8 @@ export const QUESTS: QuestDef[] = [
       ],
       dona: [
         { steps: [1, 1], lines: [donaLine('아린한테 가 보세요. 꽃삽을 꼭 쥐고 기다리고 있어요.')] },
-        { steps: [2, 8], lines: [donaLine('버들밭은 마을 북쪽 길로 나가면 돼요. 조심하세요.')] },
+        { steps: [2, 4], lines: [donaLine('버들밭은 마을 북쪽 길로 나가면 돼요. 조심하세요.')] },
+        { steps: [5, 8], lines: [donaLine('버들밭 꽃이 시들었다면, 역참 바스크 씨가 다른 곳을 알지도 몰라요.')] },
         { steps: [11, 11], lines: [donaLine('우물은 마을 한가운데예요. 두레박이 있어요.')] },
       ],
       basque: [{ steps: [6, 8], lines: [basqueLine('표식 돌은 강가 길 여울가요. 까치를 조심하시오.')] }],
@@ -3677,7 +3686,16 @@ export const QUESTS: QuestDef[] = [
         mirelLine('…연못골 분들이네요. 순회 때 두고 간 흰 꽃잎을 아이들이 아직도 이야기한다고. 물길이 다시 맑아졌대요.'),
         narrate('하얀 샘 치유원', '미렐은 그 편지들을 한참 내려다보다, 맨 위에 가지런히 올려놓는다.'),
         mirelLine('답장을 쓸게요. 한 분도 빠짐없이. …시온 씨, 원장님께 종이를 좀 얻어다 주실래요? 제 건 벌써 다 썼거든요.'),
-      ] },
+      ], linesIf: [{ ifDone: 'arin-flowerpot', lines: [
+        hero('미렐 님, 성읍 여관 앞의 테사 씨가 전해 달래요. 버들목이랑 연못골 사람들이 쓴 편지래요.'),
+        mirelLine('편지요? 저한테요?'),
+        { ...narrate('하얀 샘 치유원', '미렐이 노끈을 풀고 한 장씩 펼친다. 삐뚤빼뚤한 아이 글씨, 꾹꾹 눌러 쓴 노인의 글씨. 손등에 꽃 자국이 생긴 뒤로 다시 빨래를 한다는 이야기, 다시 걷게 됐다는 이야기.'), illustration: 'flower-thank-you-letters' },
+        mirelLine('…아린이에요. 버들목의 아린. 화분에 흰 꽃을 심었대요. 저처럼.'),
+        narrate('하얀 샘 치유원', '미렐이 웃으며 다음 장을 넘긴다. 그러다 한 장에서 손이 멈춘다. 연못골이라고 적힌 편지 몇 장.'),
+        mirelLine('…연못골 분들이네요. 순회 때 두고 간 흰 꽃잎을 아이들이 아직도 이야기한다고. 물길이 다시 맑아졌대요.'),
+        narrate('하얀 샘 치유원', '미렐은 그 편지들을 한참 내려다보다, 맨 위에 가지런히 올려놓는다.'),
+        mirelLine('답장을 쓸게요. 한 분도 빠짐없이. …시온 씨, 원장님께 종이를 좀 얻어다 주실래요? 제 건 벌써 다 썼거든요.'),
+      ] }] },
       { label: '수녀 원장에게 답장 쓸 종이 얻기', need: 1, event: 'talk', npc: 'lily-abbess', map: 'white-spring-hospice', lines: [
         abbessLine('종이요? 미렐이 또 답장을 쓴다고 하던가요.'),
         { ...narrate('하얀 샘 치유원', '원장이 품에서 묶인 종이 한 다발을 꺼낸다. 이미 미렐 몫으로 챙겨 둔 듯하다.'), illustration: 'flower-writing-paper' },
@@ -3777,7 +3795,7 @@ export const QUESTS: QuestDef[] = [
       { label: '마구간 곁의 토마에게 나무 묻기', need: 1, event: 'talk', npc: 'toma', lines: [
         hero('토마 씨, 목검을 깎으려는데 어떤 나무가 좋을까요?'),
         tomaLine('목검? 하하, 피오 녀석이구먼. 수레 바퀴살 깎는 나무가 곧 목검 나무지.'),
-        tomaLine('마른 물푸레가 제일 단단하지. 서릿재 고갯길 남쪽 비탈에 잎 다 떨군 놈이 하나 서 있소. 행렬이 올라올 때 봤어.'),
+        tomaLine('마른 물푸레가 제일 단단하지. 서릿재 고갯길 남쪽 비탈에 잎 다 떨군 놈이 하나 서 있소. 행렬이 올라올 때 보았소.'),
         tomaLine('다만 그 둘레 눈밭에 두더지 놈들이 굴을 팠더군. 발밑 조심하시오.'),
       ] },
       { label: '마른 물푸레 둘레의 눈더미 두더지', need: 2, event: 'kill', map: 'frost-ridge-road', monster: 'snow-mole' },
@@ -3793,10 +3811,10 @@ export const QUESTS: QuestDef[] = [
         hero('피오, 받아. 브람 씨가 깎으셨어.'),
         pioLine('…이거, 진짜 칼 같아! 형, 형 칼처럼 휘둘러 볼게!'),
         narrate('재너미 역참', '피오가 목검을 머리 위로 치켜든다. 시온이 무릎을 굽혀 피오의 발을 벌려 주고, 손목을 잡아 칼끝을 세워 준다.', 'pio-wooden-sword-guard'),
-        narrate('재너미 역참', '수레 곁에서 브람이 그 모습을 지켜본다. 무언가 말하려다 그만둔다.'),
+        narrate('재너미 역참', '수레 곁에서 브람이 그 모습을 지켜본다. 잠시 머뭇거리다 낮게 한마디를 던진다.'),
         bramLine('칼은 사람을 지키라고 있는 거다.'),
         narrate('재너미 역참', '브람은 그 말만 하고 수레 쪽으로 돌아선다. 피오가 그 등을 한참 바라보다, 다시 자세를 잡는다.', 'pio-wooden-sword-guard'),
-        pioLine('형, 이거 받아. 깎고 남은 조각에 내가 새긴 거야. …형 얼굴인데, 좀 이상하게 됐어.'),
+        pioLine('형, 이거 받아. 아까 주운 나무토막에 내가 새긴 거야. …형 얼굴인데, 좀 이상하게 됐어.'),
       ] },
     ],
     rewardXp: 700, rewardGold: 160, rewardItems: [{ id: 'pio-carving', count: 1 }],
@@ -3833,7 +3851,7 @@ export const QUESTS: QuestDef[] = [
       { label: '역참지기 고드에게 도착 장부 묻기', need: 1, event: 'talk', npc: 'gord', lines: [
         hero('고드 씨, 오르사 씨 명부에 소식 없는 이름이 넷 있어요. 역참 장부에 혹시 적혀 있나요?'),
         gordLine('도착 장부라. …행렬 서른 대 말고 따로 적힌 이름은 없구먼. 그래도 말없이 들어와 있을 수는 있지.'),
-        gordLine('고갯길에서 처진 거라면 길가 바위 틈이나 큰 나무 밑을 봐. 늑대가 돌면 사람은 좁은 데로 숨거든.'),
+        gordLine('고갯길에서 처진 거라면 길가 바위 틈이나 큰 나무 밑을 보게. 늑대가 돌면 사람은 좁은 데로 숨거든.'),
         gordLine('그리고 어젯밤 주막에서 빵값 대신 신발을 내놓은 사내가 있었다더군. 여자애 하나는 염소를 부르며 북쪽 비탈로 올라가는 걸 본 사람이 있고.'),
         hero('고갯길 둘부터 찾을게요.'),
       ] },
@@ -3846,7 +3864,7 @@ export const QUESTS: QuestDef[] = [
         purchase: { title: '신발 되찾기', text: '수레꾼이 빵값으로 내놓은 신발을 주막 주인에게서 되산다.', what: '신발값' }, lines: [
         narrate('재너미 주막', '주막 구석, 맨발에 헝겊을 감은 사내가 빈 국그릇만 붙들고 앉아 있다.', 'shoeless-teamster'),
         hero('행렬의 수레꾼이시죠? 오르사 씨가 찾으세요.'),
-        narrate('수레꾼', '…명부에서 날 지우라고 하시오. 빵값으로 신발을 팔았소. 맨발로 행렬에 돌아갈 낯이 없어.', 'shoeless-teamster'),
+        narrate('수레꾼', '…명부에서 날 지우라고 하시오. 빵값으로 신발을 팔았소. 맨발로 행렬에 돌아갈 낯이 없소.', 'shoeless-teamster'),
         keeperLine('그 신발, 아직 내가 갖고 있소. 값만 치르면 돌려주지. 나도 장사는 해야 해서.'),
         narrate('재너미 주막', '시온이 값을 치르자 주막 주인이 계산대 밑에서 낡은 가죽 신을 꺼내 사내 앞에 놓는다.'),
         narrate('수레꾼', '…고맙소. 오르사에게 가서, 내 이름 지우지 말라고 하겠소.'),
@@ -3969,7 +3987,7 @@ export const QUESTS: QuestDef[] = [
         label: `갈대밭 늪의 갈대 묶음 줍기 (${i}/3)`, need: 1, event: 'inspect' as const, spot: `reed-bundle-${i}`, map: 'reed-swamp' as const,
       })),
       { label: '핀의 어머니에게 갈대 가져다주기', need: 1, event: 'talk', npc: 'innkeeper-wife', lines: [
-        innWife('어머나, 이렇게나 많이! 잘 마른 것만 골라 왔네.'),
+        innWife('어머나, 이렇게나 많이! 잘 마른 것만 골라 오셨네요.'),
         { speaker: '나루 여관', text: '여관 주인과 함께 지붕에 올라 새는 자리에 갈대를 촘촘히 얹었다. 처마 끝이 한결 단정해졌다.' },
         innWife('이제 비가 와도 손님 방에 물받이를 안 놔도 되겠어요.')] },
     ],

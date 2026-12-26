@@ -245,16 +245,19 @@ export function frostCartDialogue(npc: FrostCartPerson, state: QuestState): Dial
       return [bram(step >= 10 ? '인사는 짧게 해라. 길게 하면 발이 안 떨어진다.' : '앞은 내가 본다.')];
     case 'pio':
       if (step >= 10) return [pio('형, 하얀 샘은 물이 하얗대? 우유처럼?')];
-      return [pio(step <= 4 ? '얼음 밑에서 뭐가 긁는 소리 나! 형도 들었어?' : '눈이 너무 와… 엄마 손 놓으면 안 된대.')];
+      if (step === 4) return [pio('얼음에서 튀어나왔어! 형, 조심해!')];
+      return [pio(step <= 3 ? '얼음 밑에서 뭐가 긁는 소리 나! 형도 들었어?' : '눈이 너무 와… 엄마 손 놓으면 안 된대.')];
     case 'hanna':
       if (step >= 10) return [hanna('북동쪽 큰 도시에 가면 자리 잡을 수 있겠죠. …그래야죠.')];
       return [hanna('피오, 엄마 곁에 있어. 얼음 근처엔 가지 말고.')];
     case 'orsa':
       if (step >= 10) return [orsa('명부를 다시 셌다오. 한 명도 줄지 않았소.')];
-      if (step === 6) return [orsa('바퀴가 눈 구덩이에 빠졌소. …명부를 쥔 수레가 맨 뒤라니.')];
+      if (step === 5 || step === 6) return [orsa('바퀴가 눈 구덩이에 빠졌소. …명부를 쥔 수레가 맨 뒤라니.')];
       return [orsa('얼음이 우는구먼. …이 나이에 얼음 위를 걷게 될 줄이야.')];
     case 'toma':
       if (step >= 10) return [toma('바퀴 하나 안 빠지고 여기까지 왔소. 다 젊은이 덕이오.')];
+      if (step >= 5) return [toma('얼음은 무사히 건넜소. 이제 마루까지만 버티면 되겠군.')];
+      if (step === 4) return [toma('줄이 걸렸소! 놈들만 막아 주면 수레부터 끌고 건너겠소.')];
       return [toma('밧줄 걸리면 우리 수레부터 건너겠소. 무거운 게 먼저 가야 얼음이 버티는지 알지.')];
     default: return undefined;
   }

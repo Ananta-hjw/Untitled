@@ -152,7 +152,7 @@ export interface HoldoutDirective { title: string; detail: string }
 
 const DIRECTIVES: Record<Exclude<HoldoutStage, 'done'>, HoldoutDirective> = {
   carry: { title: '1단계 · 종 나르기', detail: '금빛 바람줄기 안에 서서 몸으로 돌풍을 막으세요 (버튼 불필요 · 구르지 마세요)' },
-  lift: { title: '2단계 · 종 들어 올리기', detail: '에반이 묶이면 머리 위 매듭을 베고, 들보로 가는 돌풍은 금빛 길에 서서 막으세요' },
+  lift: { title: '2단계 · 종 들어 올리기', detail: '에반이 묶이면 안개 실을 베고, 들보로 가는 돌풍은 금빛 길에 서서 막으세요' },
   tie: { title: '3단계 · 마지막 매듭', detail: '분신이 오면 매듭 기둥으로 간 분신부터 베세요' },
 };
 
@@ -178,7 +178,7 @@ export function guardMarks(s: HoldoutState, evanBound: boolean): GuardMark[] {
   const gantry: GuardMark = { target: 'gantry', label: `들보 ${s.grip}/${HOLDOUT.morganGrip}`, alert: s.grip <= 1 };
   switch (s.stage) {
     case 'carry': return [{ target: 'bell', label: '종 나르는 두 사람', alert: false }];
-    case 'lift': return [{ target: 'evan', label: evanBound ? '에반의 매듭을 베세요' : '에반', alert: evanBound }, gantry];
+    case 'lift': return [{ target: 'evan', label: evanBound ? '에반을 묶은 실을 베세요' : '에반', alert: evanBound }, gantry];
     case 'tie': return [{ target: 'knot', label: '매듭 기둥', alert: false }, gantry];
     case 'done': return [];
   }

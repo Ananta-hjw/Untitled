@@ -207,7 +207,7 @@ const FERRY_PORTRAITS = new Set<Portrait>([
   'mill-apprentice', 'fisher-daughter', 'herbalist-elder', 'marta', 'morgan', 'finn', 'fog-innkeeper', 'evan',
 ]);
 const WILLOW_PORTRAITS = new Set<Portrait>([
-  'basque', 'dona', 'arin', 'willow-innkeeper', 'toma', 'enok', 'enok-empty', 'kaya', 'odel', 'fork-pilgrim',
+  'basque', 'dona', 'arin', 'willow-innkeeper', 'enok', 'enok-empty', 'kaya', 'odel', 'fork-pilgrim',
 ]);
 const CH4_PORTRAITS = new Set<Portrait>(['pio', 'hanna', 'orsa', 'gord', 'tavern-keeper', 'toma']);
 const CH10_PORTRAITS = new Set<Portrait>(['gorge-pilgrim', 'gorge-grandma', 'cart-driver']);
@@ -237,8 +237,6 @@ export function preloadDialogue(scene: Phaser.Scene, map: MapId, everyone = fals
     if (!keep && Object.hasOwn(WHITE_SPRING_PORTRAITS, id)) keep = whiteSpringMap;
     // 9장: 하얀 수레의 사제는 하얀 샘 밖으로 마중을 나온다.
     if (!keep && id === 'lily-priest') keep = whiteCartMap;
-    // 10장: 협곡에서 리네아·사제와, 하얀 샘에서 온 리네아와 이야기한다(리네아와 미렐은 늘 불러 둔다).
-    if (!keep && id === 'innkeeper-wife') keep = ferryMap || whiteSpringMap;
     if (!keep && FERRY_PORTRAITS.has(id)) keep = ferryMap;
     if (!keep && WILLOW_PORTRAITS.has(id)) keep = willowMap;
     if (!keep && CH4_PORTRAITS.has(id)) keep = ch4Map;

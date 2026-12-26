@@ -215,7 +215,7 @@ export const WILLOW_INNKEEPER: NpcDef = { id: 'willow-innkeeper', name: '여관 
  * 지도장수 렌 (정체는 라젠, docs/story-chapter3.md "지도장수 렌"): 역참 마당, 역참 문 오른쪽의 빈터.
  * 평범한 지도장수의 옷차림과 얼굴로 나온다. 편지 묶음이 닿은 날(단계 2)부터 지도를 판 뒤 떠날 때까지(단계 7) 있다.
  */
-export const REN: NpcDef = { id: 'ren', name: '렌', role: '떠돌이 지도장수', x: 1120, y: 1090, height: 150, dialogue: 'npc-ren', facing: 'down-left' };
+export const REN: NpcDef = { id: 'ren', name: '렌', role: '떠돌이 지도장수', x: 1120, y: 1090, height: 152, dialogue: 'npc-ren', facing: 'down-left' };
 /** 지도를 판 렌은 서쪽 강가 길로 걸어 나간다(다음 역참으로). */
 export const REN_LEAVE_PATH: readonly Point[] = [{ x: 1120, y: 1600 }, { x: 90, y: 1600 }];
 /** 강길 끝 나루터: 조안이 잔교 끝에 서고, 시온은 그 앞에서 살펴본다 */
@@ -243,10 +243,10 @@ const PILGRIMS_AT_WELL: NpcDef[] = [
 ];
 /** 덩굴에 묶인 마을 사람들 (밭고랑, 집 앞, 골목) */
 const POND_VILLAGERS: NpcDef[] = [
-  { id: 'pond-villager-a', name: '연못골 사람', role: '', x: 1300, y: 1480, height: 140, dialogue: 'npc-pond-villager', facing: 'down' },
-  { id: 'pond-villager-b', name: '연못골 사람', role: '', x: 1950, y: 1880, height: 136, dialogue: 'npc-pond-villager', facing: 'down-right' },
-  { id: 'pond-villager-c', name: '연못골 사람', role: '', x: 2240, y: 2010, height: 140, dialogue: 'npc-pond-villager', facing: 'down-left' },
-  { id: 'pond-villager-d', name: '연못골 사람', role: '', x: 2780, y: 1500, height: 128, dialogue: 'npc-pond-villager', facing: 'left' },
+  { id: 'pond-villager-a', name: '연못골 사람', role: '연못골 주민', x: 1300, y: 1480, height: 140, dialogue: 'npc-pond-villager', facing: 'down' },
+  { id: 'pond-villager-b', name: '연못골 사람', role: '연못골 주민', x: 1950, y: 1880, height: 136, dialogue: 'npc-pond-villager', facing: 'down-right' },
+  { id: 'pond-villager-c', name: '연못골 사람', role: '연못골 주민', x: 2240, y: 2010, height: 140, dialogue: 'npc-pond-villager', facing: 'down-left' },
+  { id: 'pond-villager-d', name: '연못골 사람', role: '연못골 주민', x: 2780, y: 1500, height: 128, dialogue: 'npc-pond-villager', facing: 'left' },
 ];
 /** 남동쪽 갈림길에서 쉬어 가는 순례자 (흰 꽃의 길) */
 export const FORK_PILGRIM: NpcDef = { id: 'fork-pilgrim', name: '순례자', role: '하얀 샘으로 가는 순례자', x: SOUTHEAST_FORK.x - 40, y: SOUTHEAST_FORK.y - 40, height: 140, dialogue: 'npc-fork-pilgrim', facing: 'down-left' };
@@ -486,25 +486,25 @@ export const CHAPTER_THREE_INSPECTIONS: Record<string, DialogueLine[]> = {
     letter('시온에게. 나 리네아야. 에일라 선생님이 매일 일지를 쓰래서, 편지도 일지 쓰듯 써 볼게.'),
     letter('손끝이 둔한 날엔 세레나 아주머니가 증상 칸을 대신 적어 주셔. 창가 메모는 내 자리라 내가 써. 오늘은 참새 세 마리.'),
     letter('테온네 경비대가 매일 아침 집 앞을 지나가. 일부러 큰 소리로 인사하고 가. 시끄러워.'),
-    { ...scene('리네아의 편지', '끝 무렵, 글씨가 조금씩 흔들린다.'), illustration: 'linea-letter-willow' },
+    { ...scene('버들목 역참', '끝 무렵, 글씨가 조금씩 흔들린다.'), illustration: 'linea-letter-willow' },
     letter('요즘 손끝이 좀 둔해. 그래서 글씨가 삐뚤어. 손등에 잿빛 점이 몇 개 생겼는데 에일라 선생님이 일지에 적어 두라고 하셨어.'),
     letter('걱정하지 마. 정말로.'),
     hero('(…잿빛 점. 아린의 팔에 번졌다던 것과 같은…)'),
   ],
   'story-eila-note': [
-    { ...scene('에일라의 쪽지', '편지 사이에 접힌 쪽지 한 장. 에일라의 단정한 글씨다.'), illustration: 'eila-note' },
+    { ...scene('버들목 역참', '편지 사이에 접힌 쪽지 한 장. 에일라의 단정한 글씨다.'), illustration: 'eila-note' },
     eilaNote('반점이 손끝까지 번졌어. 아직은 늦지 않아.'),
     eilaNote('아우레아의 교단이 있는 땅은 강 건너 남동쪽, 먼 고개 너머야. 창조의 권능을 가진 치유사를 찾아.'),
     eilaNote('그리고 떠날 때 당부한 검사 이야기도 잊지 마. 치유원 쪽에서 권하더라도 절대 응하면 안 돼.'),
     hero('(흰 꽃의 치유사… 에녹 씨가 말한 그분이라면.)'),
   ],
   'story-fern-note': [
-    { ...scene('페른의 쪽지', '맨 아래에 뭉툭한 글씨의 쪽지가 끼어 있다. 물안개 나루까지 편지를 실어 온 페른의 것이다.'), illustration: 'fern-note' },
+    { ...scene('버들목 역참', '맨 아래에 뭉툭한 글씨의 쪽지가 끼어 있다. 물안개 나루까지 편지를 실어 온 페른의 것이다.'), illustration: 'fern-note' },
     fernNote('사람을 찾으려면 라젠이라는 정보상이 제일 빠르다. 강 건너 역참들을 돈다더라. 값은 비싸다. 조심해.'),
     hero('바스크 씨, 라젠이라는 정보상을 아세요?'),
     basqueSays('이름은 들어 봤소. 본 사람은 없지만.'),
     scene('버들목 역참', '시온은 편지를 두 번 읽었다.'),
-    hero('그놈들을 본 사람이 오면 꼭 남겨 주세요. 저는 치유사부터 찾아볼게요.'),
+    hero('검은 짐승 떼를 본 사람이 오면 꼭 남겨 주세요. 저는 치유사부터 찾아볼게요.'),
     basqueSays('그러리다. 길을 찾는다면 마당의 렌한테 지도부터 사시오. 그 편지 날라 온 친구요.'),
     hero('(답장은… 치유사를 찾고 나서 쓰자. 아직은 쓸 말이 없어.)'),
   ],
@@ -522,7 +522,7 @@ export const CHAPTER_THREE_INSPECTIONS: Record<string, DialogueLine[]> = {
     scene('사당 우물가', '연못 사당 앞마당에 맞닿은 우물. 온 마을이 흐드러지게 핀 가운데, 우물가의 흰 꽃 한 송이만 고개를 꺾고 시들어 있다.'),
     kaya('치유사가 심고 간 꽃이야. 한 달쯤 전에. 온 마을이 저렇게 폈는데, 이것만 시들었어.'),
     scene('사당 우물가', '우물 곁에 묶인 노인이 흐릿한 눈으로 웃으며 중얼거린다.'),
-    scene('덩굴에 묶인 노인', '아프지 않아… 아무것도 시들지 않아… 그냥 여기 앉아 있어…'),
+    { speaker: '덩굴에 묶인 노인', portrait: 'odel', text: '아프지 않아… 아무것도 시들지 않아… 그냥 여기 앉아 있어…' },
     kaya('…저렇게 웃고 있는데, 손끝 하나 못 움직여. 촌장님이야.'),
     hero('우물이 넘치는 건… 연못에서 물이 밀려오는 거죠?'),
     kaya('응. 마을 둘레의 큰 물길 셋이 연못으로 물을 대. 연못이 넘치니까 연못 물을 끌어 쓰는 우물도 넘쳐.'),
@@ -650,12 +650,12 @@ export function chapterThreeDialogue(npc: NpcId, state: QuestState): DialogueLin
       // 작별 때의 약속("강을 건널 땐 내가 노를 저어 줄게")을 지킨다.
       return [joan('왔구나, 시온! 동쪽 강변으로 건너가는 거지? 타, 내가 저어 줄게. 아빠가 손질해 둔 배라 튼튼해.'),
         joan('…시아는 아직이야? 그래. …밥은 먹고 다녀. 얼굴이 반쪽이야.')];
-    case 'dona': return [dona('아린이 또 뛰어다니네요. 다 나은 뒤로 하루도 가만있질 않아요.')];
+    case 'dona': return [dona(step >= 7 ? '아린이 또 뛰어다니네요. 다 나은 뒤로 하루도 가만있질 않아요.' : '어서 오세요. 강길 따라 먼 곳에서 오셨나 봐요.')];
     case 'arin': {
       // 렌이 역참 마당에 온 뒤로는 지도 귀퉁이 그림 이야기(라젠 유대 "지도 귀퉁이의 그림"의 복선: 물고기·새·나무)
       const riverEnd = riverEndStep(state) ?? -1;
-      if (riverEnd >= 2) return [arin('역참 마당 지도 아저씨가 내 지도 귀퉁이에 물고기를 그려 줬어! 다른 애들은 새랑 나무를 받았대.')];
-      return [arin('내 손등 봤어? 꽃 자국! 다 낫고 나면 이렇게 남는대!')];
+      if (riverEnd >= 2) return [arin('역참 마당 지도 아저씨가 나한테 준 종이 귀퉁이에 물고기를 그려 줬어! 다른 애들은 새랑 나무를 받았대.')];
+      return [arin(step >= 6 ? '내 손등 봤어? 꽃 자국! 다 낫고 나면 이렇게 남는대!' : '안녕! 형도 강 건너에서 온 거야?')];
     }
     case 'willow-innkeeper': return [innkeeper(chapterThreeMainOneDone(state) ? '방은 늘 비워 두었소. 쉬어 가시오.' : '버들목 여관이오. 강바람에 지친 몸 쉬어 가기엔 여기가 제일이지.')];
     default: return undefined;

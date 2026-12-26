@@ -105,7 +105,7 @@ export const LANTERN_INSPECTIONS: Record<string, DialogueLine[]> = {
   ],
   'story-lantern-bundle': [
     hero('이 정도로 묶으면 됐… 어? 가지가 떠다녀?'),
-    { speaker: '시아', portrait: 'sia', text: '오빠! 요정이야! 내 등불 들고 간다!' },
+    hero('깜빡이 요정?! 안 돼, 그거 시아 등불인데!'),
   ],
   'story-lantern-dropped': [
     hero('찾았다, 마지막 가지. 하필 돌 파수꾼이 도는 길목에 떨어뜨렸네.'),
