@@ -14,7 +14,8 @@ export const CAMPFIRE_SAVE_KEY = 'untitled-rpg.campfire';
 export type CampfireTalkId =
   | 'rosetta-pie' | 'serena-lantern-box' | 'dor-fire' | 'innkeeper-finn' | 'innkeeper-sleep-talk'
   | 'joan-why' | 'joan-lamp' | 'willow-inn-rain' | 'kaya-awake' | 'odel-dream' | 'bram-stance' | 'razen-ledger' | 'fork-alone'
-  | 'white-spring-inn-lanterns' | 'white-spring-inn-homeward';
+  | 'white-spring-inn-lanterns' | 'white-spring-inn-homeward'
+  | 'graben-barracks-lamp';
 
 /** 본 대화와 대화 속에서 고른 대답 */
 export interface CampfireSave {
@@ -136,6 +137,7 @@ const bram = (text: string): DialogueLine => ({ speaker: '브람', portrait: 'br
 const razen = (text: string): DialogueLine => ({ speaker: '라젠', portrait: 'razen', text });
 const willowInnkeeper = (text: string): DialogueLine => ({ speaker: '여관 주인', portrait: 'willow-innkeeper', text });
 const springInnkeeper = (text: string): DialogueLine => ({ speaker: '여관 안주인', portrait: 'white-spring-innkeeper', text });
+const iris = (text: string): DialogueLine => ({ speaker: '이리스', portrait: 'iris', text });
 
 /** 조안이 동료로 함께 다니는 동안 쉴 수 있는 자리 */
 const JOAN_REST_POINTS: readonly RestPointId[] = ['ferry-inn', 'willow-inn', 'shelter', 'inn', 'home'];
@@ -401,6 +403,21 @@ export const CAMPFIRE_TALKS: readonly CampfireTalk[] = [
         hero('(조안, 카야, 브람 씨, 그리고 미렐 님까지. 혼자였으면 여기까지 못 왔을 거야.)'),
         narrate('하얀 샘 순례자 여관', '불씨가 탁 튀어 올랐다가 재 위에서 사그라든다.', 'tend-fire'),
         hero('(이제 집으로 돌아갈 차례야. 어머니랑 리네아가 기다리고 있어.)'),
+      ],
+    }),
+  },
+  // ---- 11장: 그라벤 기사단 숙소
+  {
+    id: 'graben-barracks-lamp', by: 'host', points: ['graben-barracks'],
+    when: ctx => done(ctx.quests, 'carved-gate'),
+    script: () => ({
+      lines: [
+        narrate('그라벤 기사단 숙소 · 밤', '창밖으로 멀리 성벽 바깥의 불빛들이 점점이 흔들린다. 이리스가 기름잔 심지를 돋운다.'),
+        iris('침대 삐걱거리는 거 적응됐어? 처음엔 나도 밤새 뒤척였는데, 일주일 지나니까 바닥보다 낫더라.'),
+        hero('벽 밑보다 훨씬 따뜻해. 담요도 두 장이고.'),
+        iris('제9조 덕이지. …다친 그 녀석, 오늘 복도에서 봤는데 생각보다 멀쩡히 걷더라? 아무한테도 말하지 마.'),
+        hero('단장님은 아실 것 같은데.'),
+        iris('아셔도 누가 묻기 전엔 말씀 안 하실걸. …푹 자. 신청서 내려오면 제일 먼저 벽 밑부터 같이 돌자.'),
       ],
     }),
   },

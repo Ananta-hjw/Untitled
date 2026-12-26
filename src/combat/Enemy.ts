@@ -155,6 +155,7 @@ export class Enemy {
   private escapedAt = -Infinity;
   private decoy?: { image: Phaser.GameObjects.Image; born: number };
 
+  private skillsStarted = false;
   /** 쓰러질 때 흩어지는 파편의 색 */
   readonly color: number;
   /** 1장 보스인지 (combat/bossPattern.ts): 돌진을 잇달아 하고, 보통 공격에 움찔하지 않으며, 절반에서 포효한다 */
@@ -272,7 +273,7 @@ export class Enemy {
       showHpBar: !midBoss && this.kind !== 'hagel',
       // 안개를 잣는 자는 정체를 알 수 없는 존재라 레벨 대신 ???를 띄운다.
       levelTag: key === 'mist-weaver' ? '???' : level,
-      labelOffset: this.kind ? this.stats.height + (this.kind === 'fog-crow' ? 36 : 8) : 96,
+      labelOffset: this.kind ? this.stats.height + (this.kind === 'fog-crow' || this.kind === 'cliff-hawk' ? 36 : 8) : 96,
     });
     this.syncStaggerBar();
     this.pressureHp = this.character.hp;
@@ -389,6 +390,7 @@ export class Enemy {
         if (this.stoneStill(time, opponent.alive && statueWakes(dx, dy))) break;
         if (playerNear) {
           this.state = 'chase';
+          if (!this.skillsStarted && this.skills) { this.skillsStarted = true; this.skills.start(time); }
           break;
         }
         if (this.waterJet || this.kind === 'river-fish-hunter') {
@@ -737,7 +739,10 @@ export class Enemy {
   /** 돌처럼 서 있던 석상을 깨운다 (이야기가 부른 석상, 유적 석판을 뜨는 동안) */
   wake(time: number): void {
     if (this.dormant) this.wakeAt ??= time + MOSS_STATUE.wakeMs;
-    else if (this.state === 'wander') this.state = 'chase';
+    else if (this.state === 'wander') {
+      this.state = 'chase';
+      if (!this.skillsStarted && this.skills) { this.skillsStarted = true; this.skills.start(time); }
+    }
   }
 
   /** 이끼 낀 석상 병사가 아직 돌처럼 서 있거나 몸을 떨며 깨어나는 중이면 true (그동안 움직이지 않는다) */
@@ -791,6 +796,10 @@ export class Enemy {
   /** 벼랑 매가 막 떨어뜨린 돌의 자리 */
   takeFallenStone(): { x: number; y: number } | undefined {
     return this.skills?.takeStone?.();
+  }
+  /** 방금 돌이 떨어진 자리 (먼지 연출이 본다) */
+  get stoneImpactSpot(): { x: number; y: number } | undefined {
+    return this.skills?.stoneImpact;
   }
 
   takeGravityDrop(): { x: number; y: number } | undefined {
@@ -1116,6 +1125,7 @@ export class Enemy {
 
   /** 중간 보스가 처음 나타났을 때: 곧바로 기술을 쓰지 않게 쉰다. home은 물러날 자리 */
   startMidBoss(time: number, home?: { x: number; y: number }): void {
+    this.skillsStarted = true;
     this.skills?.start(time, home);
   }
 

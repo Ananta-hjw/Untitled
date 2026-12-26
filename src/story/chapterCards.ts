@@ -217,7 +217,7 @@ export const CHAPTERS: readonly ChapterDef[] = [
       row('만난 사람', '이리스 · 카이렌'),
       row('찾은 것', '벽 앞에서 끊긴 발자국'),
       row('들어온 까닭', '제9조의 손님'),
-      row('부친 편지', quests['grandma-reply']?.status === 'done' ? '리네아에게 한 장 · 할머니의 답장 한 장' : '리네아에게 한 장'),
+      row('전한 편지', quests['grandma-reply']?.status === 'done' ? '리네아에게 한 장 · 할머니의 답장 한 장' : '리네아에게 한 장'),
     ],
   },
 ];

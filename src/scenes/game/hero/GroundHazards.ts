@@ -81,7 +81,12 @@ const HAZARD_RULES: Partial<Record<HazardKind, HazardRule>> = {
   // 벼랑 매가 떨어뜨리는 돌 (combat/plateauFoes.ts)
   'stone-drop': {
     what: '떨어지는 돌', scale: CLIFF_HAWK.damageScale, color: '#d8c4a8', push: CLIFF_HAWK.push, heavy: false,
-    burst: thud({ shake: [160, 0.005], heavySound: false, dust: [8, 70] }),
+    burst: (enemy, now, feedback) => {
+      const at = enemy.stoneImpactSpot ?? enemy.character;
+      feedback.shake(160, 0.005);
+      feedback.audio.playHeavyImpact(false);
+      feedback.impacts.dust(at.x, at.y, 8, now, 70);
+    },
   },
   // 브람의 눕힌 칼 (combat/bramDuel.ts)
   sweep: {

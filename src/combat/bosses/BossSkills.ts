@@ -146,6 +146,8 @@ export interface AttackTweaks {
   readonly standOff: number;
   /** 막 땅에 떨어져 길을 막을 돌 (한 번만 내준다) */
   takeStone(): Vec | undefined;
+  /** 방금 돌이 떨어진 자리 (먼지·충격 연출이 본다) */
+  readonly stoneImpact: Vec | undefined;
   /** 칼이 닿지 않는 때인지 */
   readonly untouchable: boolean;
   /** 흘리면 크게 미끄러지는 큰 돌진 중인지 */

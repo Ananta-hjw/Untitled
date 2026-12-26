@@ -91,6 +91,7 @@ test('장마다의 대화가 그 때에 열린다', () => {
   assert.equal(pick('white-spring-inn', done('lily-gate')), 'white-spring-inn-lanterns');
   const sawLanterns = markCampfireSeen(EMPTY_CAMPFIRE_SAVE, 'white-spring-inn-lanterns');
   assert.equal(pick('white-spring-inn', done('lily-gate', 'white-spring-promise'), { save: sawLanterns }), 'white-spring-inn-homeward');
+  assert.equal(pick('graben-barracks', done('carved-gate')), 'graben-barracks-lamp');
 
   // 조안 첫 대화는 나루 여관에서 '나루를 벗어나면'처럼 장소와 어긋난 말을 하지 않는다
   const joanWhy = CAMPFIRE_TALKS.find(t => t.id === 'joan-why');

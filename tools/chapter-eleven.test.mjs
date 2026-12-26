@@ -7,7 +7,7 @@ import { WARD } from '../src/combat/wardVisitor.ts';
 import { titleResume } from '../src/scenes/game/startMap.ts';
 import { CHAPTER_CARD_IDS, chapterCardView, reachedChapterCards } from '../src/story/chapterCards.ts';
 import * as eleven from '../src/story/chapterEleven.ts';
-import { chapterNpcs, lineaPose } from '../src/story/chapterOne.ts';
+import { chapterCanTalk, chapterNpcs, lineaPose } from '../src/story/chapterOne.ts';
 import { chapterThreeKillCounts, chapterThreeSpawns, guestCompanion } from '../src/story/chapterThree.ts';
 import { chapterTwoDialogue, chapterTwoNpcs, chapterTwoSpots } from '../src/story/chapterTwo.ts';
 import { GATE_ARTICLES, GATE_HINT } from '../src/story/gateArticles.ts';
@@ -87,7 +87,9 @@ test('살펴볼 자리는 단계마다 하나씩 뜨고, 걸어가 닿을 수 �
   const check = (q, state, step, i) => {
     const spot = chapterTwoSpots(state, step.map).find(s => s.id === `story-${step.spot}`);
     assert.ok(spot, `${q.id} ${i} ${step.spot}`);
-    assert.ok(storySpotLabel(spot.id), spot.id);
+    const label = storySpotLabel(spot.id);
+    assert.notEqual(label.text, '◆ 살펴보기', spot.id);
+    assert.equal(label.color, q.main ? '#ffd23f' : '#8cf29e', spot.id);
     const map = MAPS[step.map];
     assert.ok([0, 60, 120, 180, 240, 300].some(a => walkable(map, spot.x + 60 * Math.cos(a * Math.PI / 180), spot.y + 45 * Math.sin(a * Math.PI / 180))), spot.id);
   };
@@ -105,9 +107,22 @@ test('메인 1: 밤에는 병실이 어둡고 병실과 약초실만 오가며, 
     assert.equal(titleResume(state, null, true)?.map, HOSPICE_WARD);
   }
   assert.deepEqual([0, 1, 2, 3, 4, 5].map(step => lineaPose(at(VISITOR, step))), ['awake', 'unconscious', 'unconscious', 'unconscious', 'unconscious', 'awake']);
+  // 잠든 1~4단계에 리네아를 살펴보면 8장 대사로 빠지지 않고 수면 지문이 나온다
+  for (const step of [1, 2, 3, 4]) {
+    const state = at(VISITOR, step);
+    assert.equal(chapterCanTalk('linea', state), false);
+    const asleepLine = chapterTwoDialogue('linea', state);
+    assert.match(asleepLine?.[0]?.text ?? '', /고르게 숨을 쉰다/);
+  }
   assert.equal(doorLock(at(VISITOR, 4), HOSPICE_WARD, HOSPICE_PRAYER_ROOM), undefined);
   assert.ok(people(at(VISITOR, 2), HOSPICE_WARD).some(n => n.id === 'lumiera'));
-  assert.ok(people(at(VISITOR, 4), HOSPICE_PRAYER_ROOM).some(n => n.id === 'lumiera'));
+  const prayerAngel = people(at(VISITOR, 4), HOSPICE_PRAYER_ROOM).find(n => n.id === 'lumiera');
+  assert.equal(prayerAngel?.name, '천사', '자기소개 전에는 천사로 보인다');
+  assert.match(VISITOR.steps[4].lines[0].text, /루미에라/, '기도실 첫 마디에서 이름을 밝힌다');
+  assert.equal(people(at(PATROL, 3), PLATEAU_FOOT).find(n => n.id === 'iris')?.name, '정찰병');
+  assert.equal(people(at(PATROL, 4), PLATEAU_FOOT).find(n => n.id === 'iris')?.name, '이리스');
+  assert.doesNotMatch(chapterTwoDialogue('graben-gatekeeper', at(GATE, 2))?.[0]?.text ?? '', /절고/);
+  assert.match(chapterTwoDialogue('graben-gatekeeper', DONE)?.[0]?.text ?? '', /절고/);
   assert.ok(walkable(MAPS[HOSPICE_WARD], WARD.start.x, WARD.start.y), '밀려난 자리에 설 수 있다');
   const asleep = talkTo('linea', at(VISITOR, 0));
   assert.equal(talkStepScenes(asleep, asleep.state)[0]?.map, HOSPICE_WARD);
@@ -166,7 +181,7 @@ test('돌 글자는 차례로 맞추면 한 줄의 법이 되고, 엉뚱한 돌�
 test('단계가 끝나면 비탈 → 벽 밑 → 모닥불의 밤 → 방패선 → 성문 → 숙소로 넘어간다', () => {
   const inspected = (q, step) => {
     const { spot, map } = q.steps[step], { state } = recordEvent(at(q, step), { type: 'inspect', map, spot });
-    return inspectScenes(spot, state)[0];
+    return inspectScenes(spot, undefined, state)[0];
   };
   assert.equal(inspected(PATROL, 0).map, PLATEAU_FOOT);
   assert.equal(inspected(PATROL, 4).map, PLATEAU_FOOT);
@@ -188,7 +203,8 @@ test('단계가 끝나면 비탈 → 벽 밑 → 모닥불의 밤 → 방패선 
 test('옮겨 서는 자리와 다시 일어나는 자리는 걸을 수 있고 출구 밖이다', () => {
   const spots = [[PLATEAU_FOOT, eleven.CAMP_AT_NIGHT], [PLATEAU_FOOT, eleven.LINE_ENTRY], [GRABEN, eleven.SQUARE_ENTRY], [GRABEN_BARRACKS, eleven.BARRACKS_AT_NIGHT], [HOSPICE_WARD, eleven.WARD_DAWN]];
   for (const state of [...PATROL.steps.map((_, i) => at(PATROL, i)), ...GATE.steps.map((_, i) => at(GATE, i))]) {
-    for (const map of [PLATEAU_FOOT, GRABEN]) { const back = storyRestart(state, map); if (back) spots.push([back.map, back.at]); }
+    const back = storyRestart(state);
+    if (back) spots.push([back.map, back.at]);
   }
   for (const [map, p] of spots) {
     assert.ok(walkable(MAPS[map], p.x, p.y), `${map} ${p.x},${p.y}`);
@@ -200,8 +216,8 @@ test('옮겨 서는 자리와 다시 일어나는 자리는 걸을 수 있고 �
 
 test('11장을 마치면 장 끝 카드가 나오고, 편지 줄은 서브에 따라 달라진다', () => {
   assert.ok(CHAPTER_CARD_IDS.includes('start-11') && CHAPTER_CARD_IDS.includes('end-11'));
-  assert.ok(reachedChapterCards(DONE, true).includes('end-11'));
-  assert.ok(!reachedChapterCards(at(GATE, 3), true).includes('end-11'));
+  assert.ok(reachedChapterCards(DONE, () => true).includes('end-11'));
+  assert.ok(!reachedChapterCards(at(GATE, 3), () => true).includes('end-11'));
   const rows = quests => JSON.stringify(chapterCardView('end-11', { quests }));
   assert.match(rows(DONE), /리네아에게 한 장/);
   assert.match(rows({ ...DONE, 'grandma-reply': doneOf(REPLY) }), /할머니의 답장 한 장/);
@@ -219,7 +235,7 @@ test('11장의 글은 금지된 말을 쓰지 않고, 사람마다 말투가 같
     ...eleven.VISITOR_WAKES, ...GATE_ARTICLES.flatMap(a => a.answer), ...GATE_HINT, ...STONES_DONE, ...Object.values(STONE_WRONG).flat()];
   for (const l of lines) assert.doesNotMatch(l.text, /이오르하|균열|공허|태초|눈물|허무/, l.text);
   for (const l of lines.filter(l => l.speaker === '카이렌')) for (const part of l.text.split(/(?<=[.?!])\s+/)) assert.match(part, /(다|까|오|군요)[.?!]$/, l.text);
-  for (const l of lines.filter(l => l.speaker === '루미에라' || l.speaker === '낯선 이')) assert.match(l.text, /요|쉿/, l.text);
+  for (const l of lines.filter(l => l.speaker === '루미에라' || l.speaker === '천사' || l.speaker === '낯선 이')) assert.match(l.text, /요|쉿/, l.text);
   for (const l of lines.filter(l => l.speaker === '문지기')) assert.match(l.text, /(다|까|오|만)[.?!]$/, l.text);
   // 새로 나온 사람은 언제 말을 걸어도 할 말이 있다
   for (const state of EVERY) for (const map of [PLATEAU_FOOT, GRABEN, GRABEN_BARRACKS]) {

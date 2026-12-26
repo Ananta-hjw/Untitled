@@ -193,6 +193,17 @@ export class WardVisitorRun {
     this.gathering = undefined;
   }
 
+  /** 깨어난 뒤 대화가 끝나면 기다리지 않고 바로 첫 판으로 돌린다 */
+  restartNow(now: number): void {
+    this.phase = 'play';
+    this.phaseUntil = 0;
+    this.walls.length = 0;
+    this.gathering = undefined;
+    this.round = this.stirs = this.count = 0;
+    this.startedAt = now;
+    this.nextWallAt = now + 300;
+  }
+
   private resume(now: number): WardEvent[] {
     const woke = this.phase === 'woke';
     this.phase = 'play';

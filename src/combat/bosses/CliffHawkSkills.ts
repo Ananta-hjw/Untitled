@@ -12,6 +12,7 @@ export class CliffHawkSkills extends SkillCaster<StoneCast> {
   protected readonly restMs = CLIFF_HAWK.restMs;
   private readonly painter: CliffHawkPainter;
   private fallen?: Vec;
+  stoneImpact?: Vec;
 
   constructor(body: BossBody, painter: CliffHawkPainter) {
     super(body);
@@ -78,6 +79,7 @@ export class CliffHawkSkills extends SkillCaster<StoneCast> {
       if (elapsed < H.fallMs) return;
       const dx = player.x - target.x, dy = player.y - target.y, far = Math.hypot(dx, dy) || 1;
       this.fallen = { ...target };
+      this.stoneImpact = { ...target };
       this.next(cast, 'land', time);
       turn.blow('stone-drop', player.alive && underStone(target, player.x, player.y), dx / far, dy / far);
       return;

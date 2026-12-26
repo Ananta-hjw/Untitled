@@ -18,7 +18,11 @@ import { RICK } from '../src/story/forestVoice.ts';
 const people = [...NPCS, RICK, FERN, ...FERRY_PEOPLE, JOAN, ...MAPS['east-pass'].npcs, ...CHAPTER_THREE_CAST, ...RIVER_ROAD_PILGRIM_ART, ...CHAPTER_FOUR_CAST, ...CHAPTER_FIVE_CAST, ...CHAPTER_TEN_FOLK, ...CHAPTER_ELEVEN_FOLK];
 const names = Object.fromEntries(people.map((n) => [n.id, n.name]));
 // 다른 사람의 그림(visualSkin)으로 그려지는 사람은 그 얼굴의 초상화로 말해도 된다(예: 렌은 라젠의 그림).
-const speaksWith = (portrait, speaker) => names[portrait] === speaker || people.some((n) => n.visualSkin === portrait && n.name === speaker);
+// 이름을 밝히기 전 첫마디에서 쓰는 가명도 함께 허용한다.
+const INTRO_ALIASES = { lumiera: '천사', iris: '낯선 정찰병' };
+const speaksWith = (portrait, speaker) => names[portrait] === speaker
+  || INTRO_ALIASES[portrait] === speaker
+  || people.some((n) => n.visualSkin === portrait && n.name === speaker);
 
 test('퀘스트는 마을 사람이 주고, 대사의 화자와 그림이 그 사람이다', () => {
   assert.equal(new Set(QUESTS.map((q) => q.id)).size, QUESTS.length);

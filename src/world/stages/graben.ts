@@ -72,7 +72,7 @@ export const GRABEN_STAGE: StageDefinition = {
           if (!puzzle.place(id)) return { lines: STONE_WRONG[id] };
           sync();
           return puzzle.done ? { lines: STONES_DONE, records: 'stone-letters' as const }
-            : { lines: [{ speaker: '성벽의 빈자리', text: `「${text}」이 새겨진 돌이 덜컥 들어맞는다.` }] };
+            : { lines: [{ speaker: '성벽의 빈자리', text: `「${text}」${subjectParticle(text)} 새겨진 돌이 덜컥 들어맞는다.` }] };
         } })),
       };
     };
@@ -111,6 +111,12 @@ function drawStretcher(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
   g.fillStyle(0xb8a888, 1).fillRoundedRect(-66, -18, 34, 26, 6);
   g.lineStyle(7, 0x6b4c31, 1).lineBetween(-98, -22, 98, -22).lineBetween(-98, 12, 98, 12);
   return g;
+}
+
+/** 한글 마지막 글자의 받침 여부에 따라 주격 조사 '이'·'가'를 고른다 */
+function subjectParticle(text: string): '이' | '가' {
+  const code = text.charCodeAt(text.length - 1);
+  return code >= 0xac00 && code <= 0xd7a3 && (code - 0xac00) % 28 !== 0 ? '이' : '가';
 }
 
 /** 글자가 새겨진 돌 하나 */

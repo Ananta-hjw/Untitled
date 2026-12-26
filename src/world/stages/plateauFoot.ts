@@ -95,12 +95,12 @@ class PlateauFoot implements PlateauFootStage {
 
   update(now: number, dt: number): void {
     const step = patrolStep(this.ctx.quests);
-    const lit = step !== undefined && step >= 4;
+    const lit = step !== undefined && step >= 4 && step !== 5;
     this.beam.setVisible(lit);
     if (!lit) return;
     this.drawBeam(now);
     if (step === 4 && !this.signal.solved && this.nudge.due(dt * 1000)) {
-      this.ctx.speak([iris('바위에 막히네. 돌아서 보내야겠다.'), iris('아래로 먼저 보내고, 거기서 다시 위로. 셋 다 쓰면 되지 않을까?')]);
+      this.ctx.speak([iris('바위에 막히네. 돌아서 보내야겠다.'), iris('오른쪽으로 먼저 보내고, 거기서 다시 위로. 셋 다 쓰면 되지 않을까?')]);
     }
   }
 
@@ -138,8 +138,14 @@ class PlateauFoot implements PlateauFootStage {
   hint(quests: QuestState): string | undefined {
     const step = patrolStep(quests);
     if (step === undefined || step === Infinity) return undefined;
-    return step === 1 ? '벽 밑 길 · 발자국이 북쪽 벽으로 이어진다' : step === 4 ? '벽 밑 길 · 거울 셋으로 망루에 빛을 보내세요'
-      : step === 5 ? '벽 밑 길 · 짠 냄새가 나는 모닥불' : step === 7 ? '벽 밑 길 · 카이렌의 방패선으로 가세요' : '벽 밑 길 · 순찰조가 쉬고 있다';
+    return step === 1 ? '벽 밑 길 · 발자국이 북쪽 벽으로 이어진다'
+      : step === 2 ? '벽 밑 길 · 깨어난 마물로부터 다친 기사들을 지키세요'
+      : step === 3 ? '벽 밑 길 · 모닥불 곁의 정찰병과 이야기하세요'
+      : step === 4 ? '벽 밑 길 · 거울 셋으로 망루에 빛을 보내세요'
+      : step === 5 ? '벽 밑 길 · 짠 냄새가 나는 모닥불'
+      : step === 6 ? '벽 밑 길 · 그라벤의 기사단장이 달려왔다'
+      : step === 7 ? '벽 밑 길 · 카이렌의 방패선으로 가세요'
+      : '벽 밑 길 · 먼지가 가라앉았다';
   }
 
   line(view: ShieldView | undefined, now: number): void {
@@ -251,7 +257,7 @@ const HERD = 13;
 /** 방패선에 서는 카이렌과 기사 셋 (GUARD_OFFSETS와 같은 차례) */
 const SHIELD_FOLK: readonly { readonly id: string; readonly at: Point }[] = [{ id: 'kairen', at: KAIREN_IN_LINE }, ...LINE_KNIGHTS];
 const ORDINALS = ['첫째', '둘째', '셋째'] as const;
-const BEAM_ENDS = { tower: '하늘로 뻗는다.', rock: '바위에 부딪혀 멎는다.', away: '엉뚱한 데로 흘러간다.', loop: '거울끼리 주고받고 있다.' } as const;
+const BEAM_ENDS = { tower: '하늘로 뻗는다.', rock: '바위에 부딪혀 멎는다.', away: '엉뚱한 데로 흘러간다.', loop: '거울 사이만 오가고 있다.' } as const;
 /** 자리의 서쪽을 둘러막는 카이렌과 기사 셋 */
 const GUARD_OFFSETS: readonly Point[] = [{ x: -112, y: 0 }, { x: -84, y: -58 }, { x: -84, y: 62 }, { x: 70, y: -66 }];
 

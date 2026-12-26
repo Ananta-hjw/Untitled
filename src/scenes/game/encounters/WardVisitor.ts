@@ -1,6 +1,7 @@
 // 11장 메인 1 「잠든 병실의 손님」: 리네아를 깨우지 않고 낯선 이에게 다가가는 싸움. 규칙은 combat/wardVisitor.ts, 대사는 story/chapterEleven.ts,
 // 꽃잎 벽과 코 고는 소리는 병실의 연출(world/stages/wardVisitor.ts)이 그린다. 시온은 다치지 않고, 실패하면 처음부터 다시 할 뿐이다.
 import { ROUNDS, WARD, WardVisitorRun, type WardEvent } from '../../../combat/wardVisitor.ts';
+import { LOCOMOTION } from '../../../entities/locomotion.ts';
 import { VISITOR_LEAVES, VISITOR_MEETING, VISITOR_WAKES, WARD_DAWN } from '../../../story/chapterEleven.ts';
 import { visitorHere } from '../../../story/chapterElevenSteps.ts';
 import type { Enemy } from '../../../combat/Enemy';
@@ -30,7 +31,8 @@ export class WardVisitor implements Encounter<Enemy> {
 
   private get active(): boolean { return !this.over && visitorHere(this.host.quests()); }
 
-  walkScale(): number { return this.active ? WARD.walkScale : 1; }
+  // 병실은 실내 감속(indoorSpeedScale)이 이미 걸리므로 이중 감속되지 않게 상쇄해 WARD.walkScale을 그대로 맞춘다.
+  walkScale(): number { return this.active ? WARD.walkScale / LOCOMOTION.indoorSpeedScale : 1; }
   busy(): boolean { return !!this.run; }
 
   afterHero(now: number, dt: number): void {
@@ -75,7 +77,15 @@ export class WardVisitor implements Encounter<Enemy> {
         host.flash(0xf4ecff, 0.3, 320);
         host.callout(event.round === ROUNDS.length - 1 ? '낯선 이: 조금만 물러서 주시겠어요?' : '낯선 이: 그 칼, 여기서는 조심해 주세요.');
         break;
-      case 'woke': host.stopHero(); host.speak(VISITOR_WAKES); break;
+      case 'woke':
+        this.glide = undefined;
+        host.stopHero();
+        host.ward()?.petals(undefined, now);
+        host.speak(VISITOR_WAKES, () => {
+          this.run?.restartNow(host.now());
+          host.placeHero({ ...WARD.start });
+        });
+        break;
       case 'restart': host.placeHero({ ...WARD.start }); this.glide = undefined; break;
       case 'done': this.finish(); break;
     }

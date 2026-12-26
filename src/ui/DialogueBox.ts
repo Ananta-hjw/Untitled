@@ -228,7 +228,8 @@ export function preloadDialogue(scene: Phaser.Scene, map: MapId, everyone = fals
   const willowMap = map === 'willow-village' || map.startsWith('in-willow-') || map === 'willow-field' || map === 'river-road' || map === 'pilgrim-road' || map === 'pond-village' || map === 'pond-backwood';
   const ch4Map = map === 'frost-ridge-road' || map === 'jaeneomi-station' || map.startsWith('in-jaeneomi-') || map === 'messenger-post' || map === 'refugee-camp' || map === 'blizzard-pass' || map === 'white-spring-fork';
   const whiteCartMap = map === 'east-bank' || map === 'pilgrim-gorge';
-  const rowenMap = !whiteSpringMap && !ferryMap && !willowMap && !ch4Map && !whiteCartMap;
+  const ch11Map = map === 'plateau-foot' || map === 'graben' || map === 'in-graben-barracks';
+  const rowenMap = !whiteSpringMap && !ferryMap && !willowMap && !ch4Map && !whiteCartMap && !ch11Map;
 
   const neededKeys = new Set<string>();
   for (const [rawId, { key, url }] of Object.entries(PORTRAITS)) {

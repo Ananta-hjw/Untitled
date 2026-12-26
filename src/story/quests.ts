@@ -3319,7 +3319,7 @@ export const QUESTS: QuestDef[] = [
         line2('mirel', '미렐', '들었어요. 웃으시던데요.'),
       ] },
       { label: '기도실의 천사에게 사과하기', need: 1, event: 'talk', npc: 'lumiera', map: 'in-white-spring-hospice-prayer', lines: [
-        line2('lumiera', '루미에라', '놀라게 했군요. 낮에 오면 줄 선 분들이 다 일어나셔서, 밤에만 다녀요.'),
+        line2('lumiera', '천사', '놀라게 했군요. 저는 루미에라예요. 낮에 오면 줄 선 분들이 다 일어나셔서, 밤에만 다녀요.'),
         hero('…죄송합니다. 칼까지 뽑고.'),
         line2('lumiera', '루미에라', '아니에요. 저 아이 곁에 그런 사람이 있어서 마음이 놓였어요.'),
         hero('리네아는… 어때요?'),
@@ -3331,7 +3331,7 @@ export const QUESTS: QuestDef[] = [
     offer: [hero('(떠나기 전에 한 번 더 보고 가자. 리네아, 아직 안 자겠지.)')],
     reminder: [line('linea', '리네아', '안 자. 아직 서른둘까지밖에 못 셌어.')],
     remindersByStep: {
-      linea: [{ steps: [1, 4], lines: [narrate('창가의 침상', '리네아가 고르게 숨을 쉰다. 이불을 끌어 올려 주었다.')] }],
+      // 리네아가 잠든 1~4단계는 chapterCanTalk가 false라 chapterElevenDialogue가 수면 지문을 돌려준다.
       mirel: [{ steps: [4, 4], lines: [line2('mirel', '미렐', '천사님은 기도실에 계실 거예요. 석상 곁을 좋아하신대요.')] }],
     },
     done: [
@@ -3357,7 +3357,7 @@ export const QUESTS: QuestDef[] = [
       { label: '벽 앞에서 끊긴 발자국 살펴보기', need: 1, event: 'inspect', spot: 'wall-tracks', map: 'plateau-foot' },
       { label: '다친 기사들 앞에서 마물 막기', need: 5, event: 'kill', map: 'plateau-foot' },
       { label: '모닥불 곁의 정찰병과 이야기하기', need: 1, event: 'talk', npc: 'iris', map: 'plateau-foot', lines: [
-        line2('iris', '이리스', '너 잘하네. 어디 소속이야?'),
+        line2('iris', '낯선 정찰병', '너 잘하네. 어디 소속이야?'),
         hero('그런 거 없는데요.'),
         line2('iris', '이리스', '말 놔. 같이 깔릴 뻔했잖아. 난 이리스, 그라벤 정찰병.'),
         hero('시온. 로웬에서 왔어.'),
@@ -3425,7 +3425,7 @@ export const QUESTS: QuestDef[] = [
     steps: [
       { label: '그라벤 성문의 문지기와 이야기하기', need: 1, event: 'talk', npc: 'graben-gatekeeper', map: 'graben', lines: [
         narrate('문지기', '멈추십시오. 성 안 사람이 아니면 못 들어갑니다.'),
-        line2('iris', '이리스', '우리 구해 준 사람이야!'),
+        line2('iris', '이리스', '우리 구해 준 사람이에요!'),
         line2('kairen', '카이렌', '제가 열라고 해도 이 문은 열리지 않습니다. 그래서 쓸모가 있습니다.'),
         hero('제가 들어갈 수 있는 조항이 있어요?'),
         line2('kairen', '카이렌', '있습니다.'),

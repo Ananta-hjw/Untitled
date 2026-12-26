@@ -162,19 +162,39 @@ export class StoryChoice {
       drawMenuCard(g, left + 28, top + 206, w - 56, 148, false);
       this.summary.setPosition(left + 48, top + 228).setWordWrapWidth(w - 96);
     }
-    this.hint.setPosition(left + 36, top + (this.picks.length > 4 ? 394 : 382)).setWordWrapWidth(w - 72);
+    this.hint.setPosition(left + 36, top + (this.picks.length > 4 ? 414 : 382)).setWordWrapWidth(w - 72);
     const buttonWidth = (w - 88) / 2;
     if (this.picks.length > 0) {
-      // 고르기: 두 칸으로 이름 버튼을 놓는다. 다섯부터는 세 줄이라 조금 위에서 시작한다.
-      const first = this.picks.length > 4 ? 152 : 180;
-      this.options.forEach((button, i) => {
-        if (i >= this.picks.length) { button.setVisible(false); return; }
-        const cx = left + 36 + buttonWidth / 2 + (i % 2) * (16 + buttonWidth);
-        const cy = top + first + Math.floor(i / 2) * 92;
-        placeMenuButton(g, button, cx, cy, buttonWidth, 74, 'primary');
-      });
-      this.yes.setVisible(false);
-      placeMenuButton(g, this.no, left + w / 2, top + 474, Math.min(300, buttonWidth), 66, 'quiet');
+      const wideList = this.picks.some(p => p.label.length > 18);
+      if (wideList) {
+        // 긴 문장 선택지(예: 그라벤 성벽 조항)는 한 열 전체 폭으로 쌓아 글자가 잘리지 않게 한다.
+        const fullWidth = w - 72, count = this.picks.length;
+        const btnH = count <= 4 ? 64 : 52, gap = 8, fontSize = count <= 4 ? 19 : 17;
+        const firstCy = top + 110 + btnH / 2;
+        this.options.forEach((button, i) => {
+          if (i >= count) { button.setVisible(false); return; }
+          const cy = firstCy + i * (btnH + gap);
+          button.setFontSize(fontSize).setWordWrapWidth(fullWidth - 28);
+          placeMenuButton(g, button, left + w / 2, cy, fullWidth, btnH, 'primary');
+          const lines = button.getWrappedText().length;
+          const padTop = Math.max(4, Math.floor((btnH - lines * fontSize * 1.3) / 2));
+          button.setPadding(14, padTop, 14, 0);
+        });
+        this.yes.setVisible(false);
+        placeMenuButton(g, this.no, left + w / 2, top + 482, Math.min(300, buttonWidth), 58, 'quiet');
+      } else {
+        // 고르기: 두 칸으로 이름 버튼을 놓는다. 다섯부터는 세 줄이라 조금 위에서 시작한다.
+        const first = this.picks.length > 4 ? 152 : 180;
+        this.options.forEach((button, i) => {
+          if (i >= this.picks.length) { button.setVisible(false); return; }
+          const cx = left + 36 + buttonWidth / 2 + (i % 2) * (16 + buttonWidth);
+          const cy = top + first + Math.floor(i / 2) * 92;
+          button.setFontSize(23).setWordWrapWidth(0);
+          placeMenuButton(g, button, cx, cy, buttonWidth, 74, 'primary');
+        });
+        this.yes.setVisible(false);
+        placeMenuButton(g, this.no, left + w / 2, top + 474, Math.min(300, buttonWidth), 66, 'quiet');
+      }
     } else {
       for (const button of this.options) button.setVisible(false);
       const row = this.extraCallback ? [this.no, this.extra, this.yes] : [this.no, this.yes];

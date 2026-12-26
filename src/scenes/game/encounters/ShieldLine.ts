@@ -70,7 +70,7 @@ export class ShieldLine implements Encounter<Enemy> {
       case 'covered': this.scales(hero); break;
       case 'exposed':
         host.callout('이리스: 시온, 이쪽!');
-        host.groundHit({ name: '잿빛 구르미 떼', level: SHIELD_LINE.level, what: '휩쓸기', damage: SHIELD_LINE.damage,
+        host.groundHit({ name: '잿돌 구르미 떼', level: SHIELD_LINE.level, what: '휩쓸기', damage: SHIELD_LINE.damage,
           from: { x: hero.x - 100, y: hero.y }, push: SHIELD_LINE.push });
         break;
       case 'done': this.finish(); break;
@@ -94,8 +94,8 @@ export class ShieldLine implements Encounter<Enemy> {
     host.hideBossBar();
     host.shields()?.line(undefined, host.now());
     host.liftArena();
-    host.callout('먼지가 가라앉는다 · 방패선이 버텼다');
     host.record({ type: 'kill', map: host.mapId, encounter: 'shield-line' });
+    host.callout('먼지가 가라앉는다 · 방패선이 버텼다');
   }
 }
 

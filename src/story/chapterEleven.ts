@@ -100,7 +100,7 @@ export function visitorCast(state: QuestState, map: MapId): WhiteSpringCast | un
   const step = visitorStep(state);
   if (step === undefined) return undefined;
   if (map === 'white-spring-hospice' && step === 3) return { away: ['mirel'], stand: [], extra: [] };
-  if (map === HOSPICE_PRAYER_ROOM && step === 4) return { away: [], stand: [], extra: [stand('lumiera', LUMIERA_IN_PRAYER, 'down-right')] };
+  if (map === HOSPICE_PRAYER_ROOM && step === 4) return { away: [], stand: [], extra: [{ ...stand('lumiera', LUMIERA_IN_PRAYER, 'down-right'), name: '천사' }] };
   if (map !== HOSPICE_WARD) return undefined;
   if (step === 2) return { away: [], stand: [], extra: [{ ...stand('lumiera', WARD.visitor, 'left'), name: '낯선 이', storyAction: 'bedside' }] };
   if (step === 3) return { away: [], stand: [{ id: 'mirel', at: MIREL_AT_DAWN, facing: 'up-left' }], extra: [] };
@@ -112,6 +112,7 @@ function plateauPeople(step: number | undefined): NpcDef[] {
   if (step === undefined || step < 2 || step > 8) return [];
   const wounded = [stand('graben-knight-a', LAME_KNIGHT, 'right'), stand('graben-knight-b', TIRED_KNIGHT, 'down-right')];
   if (step === 2) return wounded;
+  if (step === 3) return [...wounded, { ...stand('iris', IRIS_AT_CAMP, 'down-left'), name: '정찰병' }];
   if (step < 6) return [...wounded, stand('iris', IRIS_AT_CAMP, 'down-left')];
   if (step === 6) return [...wounded, stand('iris', IRIS_AT_CAMP, 'down-right'), stand('kairen', KAIREN_AT_CAMP, 'left')];
   return [
@@ -223,7 +224,7 @@ export const CHAPTER_ELEVEN_INSPECTIONS: Record<string, DialogueLine[]> = {
     scene('신호대', '빛줄기가 바위를 돌아 하늘로 뻗는다. 한참 뒤, 먼 탑 끝이 두 번 반짝인다.'),
     iris('봤대! 두 번이면 「간다」야.'),
     hero('얼마나 걸려?'),
-    iris('빨라도 내일 아침. 앉아. 오늘은 내가 밥 할게.'),
+    iris('빨라도 내일 아침. 앉아. 오늘은 내가 밥할게.'),
   ],
   // 고르기 창으로 다룬다(world/stages/graben.ts). 창을 열 수 없을 때만 이 줄을 보인다.
   [GATE_ARTICLE_ID]: GATE_ARTICLES.map(a => scene(`제${a.n}조`, a.text)),
@@ -248,7 +249,7 @@ export const VISITOR_MEETING: readonly DialogueLine[] = [
 ];
 export const VISITOR_WAKES: readonly DialogueLine[] = [
   linea('으응… 시온?'),
-  hero('(안 돼. 처음부터.)'),
+  hero('(안 돼. 깨웠어… 다시 물러나자.)'),
 ];
 export const VISITOR_LEAVES: readonly DialogueLine[] = [
   scene('치유원 병실', '복도 끝에서 등불이 다가온다.'),
@@ -270,6 +271,7 @@ export function chapterElevenDialogue(npc: NpcId, state: QuestState): DialogueLi
   if (visitor === undefined) return undefined;
   switch (npc) {
     case 'linea':
+      if (visitor >= 1 && visitor <= 4) return [scene('창가의 침상', '리네아가 고르게 숨을 쉰다. 이불을 끌어 올려 주었다.')];
       return visitor < Infinity ? undefined : [linea(chapterElevenDone(state) ? '편지 왔어. 천사 얘기부터 읽었어. 두 번 읽었어. …세 번.' : gate !== undefined ? '벌써 왔어? 편지로 하기로 했잖아. …그래도 앉았다 가.' : '아직 안 갔어? 편지지 다 말라.')];
     case 'mirel': return visitor < Infinity ? undefined : [mirel('리네아 씨는 아침마다 첫 번째예요. 걱정 말고 다녀오세요.')];
     case 'lumiera': return [lumiera('다음에 또 만나면, 그때는 앉아서 얘기해요.')];
@@ -278,7 +280,7 @@ export function chapterElevenDialogue(npc: NpcId, state: QuestState): DialogueLi
     case 'iris': return gate !== Infinity ? undefined
       : [iris('기사는 조가 짜여야 성벽 밖에 나갈 수 있어. 신청서는 냈어. …처리되는 데 며칠 걸린대.')];
     case 'kairen': return gate !== Infinity ? undefined : [kairen('불편한 것이 있으면 말씀하십시오. 제9조에 따라 손님께는 담요가 두 장입니다.')];
-    case 'graben-gatekeeper': return gate === undefined || gate === 0 ? undefined : [gatekeeper(gate === 1 ? '조항은 벽에 있습니다. 천천히 읽으십시오.' : '제9조 손님이시군요. 그분은 아직 절고 계십니다. 나갔다 들어오셔도 됩니다.')];
+    case 'graben-gatekeeper': return gate === undefined || gate === 0 ? undefined : [gatekeeper(gate === 1 ? '조항은 벽에 있습니다. 천천히 읽으십시오.' : gate === Infinity ? '제9조 손님이시군요. 그분은 아직 절고 계십니다. 나갔다 들어오셔도 됩니다.' : '제9조 손님이시군요. 들어가셔도 됩니다.')];
     case 'graben-knight-a': return [scene('다친 기사', gate === undefined ? '괜찮아요. 발목만 빼면요. …이리스가 저를 업고 뛰었어요. 저보다 작으면서.' : '들것이 생각보다 편하네요. 비밀이에요.')];
     case 'graben-knight-b': return [scene('지친 기사', '교대 날은 진작 지났습니다. 양말이 네 켤레째 젖었어요.')];
     case 'graben-knight-c': case 'graben-knight-d': case 'graben-knight-e': return [scene('그라벤 기사', KNIGHT_LINES[npc])];

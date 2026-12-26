@@ -75,6 +75,14 @@ test('소리가 멎은 동안 휘두르거나 구르면 뒤척이고, 세 번이
   assert.deepEqual(run.step(hush + 500, 0, still(...far)), [], '깨는 동안은 멈춘다');
   assert.ok(run.step(hush + 400 + WARD.wakeMs, 0, still(...far)).some(e => e.kind === 'restart'));
   assert.deepEqual([run.round, run.stirs, run.phase], [0, 0, 'play']);
+  // 대화창을 닫자마자 restartNow를 부르면 wakeMs를 기다리지 않고 즉시 첫 판으로 돌아간다.
+  const t2 = hush + 400 + WARD.wakeMs + hush;
+  run.round = 2;
+  run.step(t2, 0, still(...far, { swung: true }));
+  run.step(t2 + 100, 0, still(...far, { swung: true }));
+  assert.ok(run.step(t2 + 200, 0, still(...far, { swung: true })).some(e => e.kind === 'woke'));
+  run.restartNow(t2 + 200);
+  assert.deepEqual([run.round, run.stirs, run.phase], [0, 0, 'play']);
 });
 
 test('침상 바로 곁에서 휘두르면 코 고는 소리에도 묻히지 않는다', () => {
