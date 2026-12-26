@@ -224,6 +224,7 @@ test('기술 객체: 2페이즈 돌주먹은 3연타(금→금→빨강)로 이�
   assert.deepEqual(glints, ['parry', 'parry', 'charge']);
   assert.equal(made.skills.opened, true);
   assert.equal(made.skills.casting.openMs, W.fist.comboOpenMs);
+  assert.equal(made.skills.casting.openWhy, 'fist-charge');
 });
 
 test('기술 객체: 2페이즈 금 간 기둥 후려치기는 돌파편 셋을 날리고, 핵심 파편을 되돌려 맞히면 즉시 가슴이 열린다', () => {
@@ -234,7 +235,7 @@ test('기술 객체: 2페이즈 금 간 기둥 후려치기는 돌파편 셋을 
   assert.equal(made.skills.shards.length, 3, '돌파편 3발이 날아간다');
   assert.equal(made.skills.shards.filter(s => s.core).length, 1, '가운데 1발이 핵심 파편이다');
   assert.deepEqual(shardDirections({ x: 0, y: 0 }, { x: 300, y: 0 }).map(d => d.core), [false, true, false]);
-  // 옆 파편을 받아치면 온 길로 돌아가고, 핵심 파편만 파수꾼에게 날아가 가슴을 연다
+  // 어느 파편이든 파수꾼에게 되날아가지만, 가슴을 여는 것은 핵심 파편뿐이다
   const parry = core => {
     let back = 'none', at = time;
     while (back === 'none' && made.skills.shards.length && at < time + 3000) {
@@ -247,13 +248,14 @@ test('기술 객체: 2페이즈 금 간 기둥 후려치기는 돌파편 셋을 
     return { back, at };
   };
   const side = parry(false);
-  assert.equal(side.back, undefined);
+  assert.equal(side.back, made.body.character);
   assert.equal(made.skills.reflected(side.at + 200), false, '옆 파편으로는 열리지 않는다');
   const core = parry(true);
   assert.deepEqual([core.back.x, core.back.y], [made.body.character.x, made.body.character.y]);
   assert.equal(made.skills.reflected(core.at + 400), true);
   assert.equal(made.skills.opened, true);
   assert.equal(made.skills.casting.openMs, W.shatter.openMs);
+  assert.equal(made.skills.casting.openWhy, 'shard');
 });
 
 test('기술 객체: 2페이즈 기둥 공명선은 기둥 사이를 이어 폭발하고, 선 밖에서는 맞지 않는다', () => {

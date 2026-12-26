@@ -185,7 +185,7 @@ export function ringOrder(phase: 1 | 2, fury: boolean): readonly ('outer' | 'inn
 // ---------------------------------------------------------------- 바닥에 남는 불
 
 /** 타는 길: until이 지나면 꺼진다 */
-export interface FireTrail { from: Spot; to: Spot; until: number }
+export interface FireTrail { from: Spot; to: Spot; until: number; fissure?: true }
 
 /** 길의 가운데 줄에서 떨어진 거리 (바닥에 편 거리) */
 export function offTrail({ from, to }: Pick<FireTrail, 'from' | 'to'>, at: Spot): number {

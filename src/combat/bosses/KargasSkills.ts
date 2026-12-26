@@ -144,10 +144,15 @@ export class KargasSkills extends SkillCaster<KargasCast> {
     this.flyRocks(turn);
   }
 
-  /** 정밀 패링: 불이 한 칸 꺼진다. 다 꺼지면 쓰러진다 */
+  /** 정밀 패링: 불이 한 칸 꺼진다. 다 꺼지면 쓰러진다. 잿불 흡수 중 불씨를 패링하면 요격으로 센다 */
   parried(time: number, perfect: boolean): boolean {
     const { cast } = this;
     if (!perfect || !cast) return false;
+    if (cast.skill === 'siphon' && cast.step === 'hold') {
+      cast.intercepted = (cast.intercepted ?? 0) + 1;
+      this.painter.sparks(this.headAt(), time);
+      return false;
+    }
     if (cast.skill !== 'flurry' && cast.skill !== 'charge' && cast.skill !== 'clash') return false;
     cast.parries++;
     const out = this.fire.douse();
@@ -176,6 +181,10 @@ export class KargasSkills extends SkillCaster<KargasCast> {
       if (cast.step === 'strike') this.parried(time, true);
       return true;
     }
+    if (cast.skill === 'siphon' && cast.step === 'hold') {
+      cast.intercepted = (cast.intercepted ?? 0) + 1;
+      return true;
+    }
     if (cast.skill === 'flurry' && cast.branch === 'gore' && (cast.step === 'windup' || cast.step === 'strike')) {
       this.painter.sparks(this.headAt(), time);
       if (this.fire.douse(K.flurry.gore.douse)) this.fall(time, 'cold', K.horn.coldMs);
@@ -189,12 +198,6 @@ export class KargasSkills extends SkillCaster<KargasCast> {
     if (this.fire.douse(douse)) this.fall(time, 'cold', K.horn.coldMs);
     else this.fall(time, 'stopped', stoppedMs);
     return true;
-  }
-
-  /** 빨려 가던 불씨를 받아쳤다: 벤 것과 같이 센다. 되튄 불씨는 온 길로 날아간다 */
-  shotParried(): undefined {
-    const { cast } = this;
-    if (cast?.skill === 'siphon' && cast.step === 'hold') cast.intercepted = (cast.intercepted ?? 0) + 1;
   }
 
   /** 되돌아온 바위를 뿔로 다시 쳐 낸다: 불이 한 칸 꺼진다. 마지막 한 칸으로는 쳐 내지 못한다 */
@@ -298,7 +301,12 @@ export class KargasSkills extends SkillCaster<KargasCast> {
         this.trackAim(turn);
         if (cast.branch === 'leap') {
           const dx = opponent.x - c.x, dy = opponent.y - c.y, d = Math.hypot(dx, dy) || 1, jump = Math.min(d, F.leap.maxJump);
-          cast.leapTo = { x: c.x + dx / d * jump, y: c.y + dy / d * jump };
+          let lx = c.x + dx / d * jump, ly = c.y + dy / d * jump;
+          if (this.arena) {
+            const nx = (lx - this.arena.x) / this.arena.rx, ny = (ly - this.arena.y) / this.arena.ry, r = Math.hypot(nx, ny);
+            if (r > 0.94) { lx = this.arena.x + nx / r * 0.94 * this.arena.rx; ly = this.arena.y + ny / r * 0.94 * this.arena.ry; }
+          }
+          cast.leapTo = { x: lx, y: ly };
         }
       }
       const left = windupMs + F.strikeMs * CONTACT - elapsed;
@@ -327,7 +335,7 @@ export class KargasSkills extends SkillCaster<KargasCast> {
       if (cast.cleaves) this.cleave(turn);
       else if (cast.branch === 'leap') {
         const { dirX, dirY } = this.toward(player);
-        this.painter.burst('echo', cast.leapTo!, time);
+        this.painter.burst('leap', cast.leapTo!, time);
         turn.blow('fire-leap', player.alive && insideLeap(cast.leapTo!, player), dirX, dirY);
       } else {
         const scale = cast.branch === 'gore' ? F.gore.scale : blow.scale;
@@ -342,7 +350,7 @@ export class KargasSkills extends SkillCaster<KargasCast> {
   /** 땅 가르기: 겨눈 줄이 한꺼번에 터지고, 갈라진 자리가 잠시 탄다 */
   private cleave(turn: SkillTurn): void {
     const { time, player } = turn, line = fissureLine(this.body.character, this.body.aim, this.arena!), away = asideOf(line, player);
-    this.trails.push({ ...line, until: time + K.fissure.burnMs });
+    this.trails.push({ ...line, until: time + K.fissure.burnMs, fissure: true });
     turn.blow('fissure', player.alive && offTrail(line, player) <= K.fissure.halfWidth, away.x, away.y);
   }
 
@@ -512,16 +520,18 @@ export class KargasSkills extends SkillCaster<KargasCast> {
       if (player.alive && player.isAttacking && flat(ember, player) <= S.cutRadius) {
         this.embers.splice(i, 1);
         cast.intercepted = (cast.intercepted ?? 0) + 1;
-        this.painter.sparks(ember, time);
+        this.painter.burst('ember-cut', ember, time);
         turn.signal('ember-cut');
         continue;
       }
-      // 날아오는 불씨를 패링하거나 맞음 (받아치면 shotParried가 센다)
+      // 날아오는 불씨를 패링하거나 맞음 (melee: true로 정밀/차지 패링이 parried/unbound를 직접 호출해 intercepted를 올린다)
       if (pulling) {
-        const hit = turn.strike({ fromX: prev.x, fromY: prev.y, toX: ember.x, toY: ember.y, radiusX: S.rx, radiusY: S.ry, dx: ux, dy: uy, damageScale: S.damageScale });
+        const before = cast.intercepted;
+        const hit = turn.strike({ fromX: prev.x, fromY: prev.y, toX: ember.x, toY: ember.y, radiusX: S.rx, radiusY: S.ry, dx: ux, dy: uy, damageScale: S.damageScale, melee: true });
         if (hit && this.embers[i] === ember) {
           this.embers.splice(i, 1);
-          this.painter.sparks(ember, time);
+          if (cast.intercepted !== before) this.painter.burst('ember-cut', ember, time);
+          else this.painter.sparks(ember, time);
           continue;
         }
       }
@@ -585,7 +595,8 @@ export class KargasSkills extends SkillCaster<KargasCast> {
     this.painter.settle();
     this.body.sprite?.endStrike();
     this.next(cast, 'open', time, { why, openMs });
-    this.painter.burst(why === 'cold' || why === 'broken' ? 'cold' : 'stagger', this.body.character, time);
+    const effect = why === 'siphon' ? 'backfire' : why === 'cold' || why === 'broken' ? 'cold' : 'stagger';
+    this.painter.burst(effect, this.body.character, time);
   }
 
   private breakHorn(time: number): void {

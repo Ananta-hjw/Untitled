@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { KARGAS_FIRE_ART, BEAR_BRAM_MOTION_ART, BRAM_CATCH_ART, BRAM_SLASH_ART, FROST_MANE_EFFECT_ART, EXECUTIONER_ATTACK_ART, EXECUTIONER_COMBO_ART, GARDEN_WHIP_ART, LOTUS_ATTACK_ART, LOTUS_REBLOOM_ART, LOTUS_VINE_ART, FROST_BAT_IMPACT_ART, EMBER_WOLF_BITE_ART, PILLAR_WARDEN_ART, ROCK_COUNTER_ART, RUAN_SWEEP_ART, preloadBossEffect, preloadBossImpact, registerBossEffect } from './bossEffectArt';
+import { KARGAS_EMBER_ART, KARGAS_GROUND_ART, KARGAS_FIRE_ART, BEAR_BRAM_MOTION_ART, BRAM_CATCH_ART, BRAM_SLASH_ART, FROST_MANE_EFFECT_ART, EXECUTIONER_ATTACK_ART, EXECUTIONER_COMBO_ART, GARDEN_WHIP_ART, LOTUS_ATTACK_ART, LOTUS_REBLOOM_ART, LOTUS_VINE_ART, FROST_BAT_IMPACT_ART, EMBER_WOLF_BITE_ART, PILLAR_WARDEN_ART, ROCK_COUNTER_ART, RUAN_SWEEP_ART, preloadBossEffect, preloadBossImpact, registerBossEffect } from './bossEffectArt';
 import { BORROWED_ART, BORROWED_TINT, FROST_SHELL, MONSTERS, hasShell, monsterKind, ownArt, isWaterShooter, type EnemyKey, type MonsterKind } from './monsterTypes';
 import { WHITE_FLOWER_STAFF_TEXTURE } from '../world/riverRoad';
 import { direction8, direction8Smooth, type Direction8 } from '../world/npcs';
@@ -162,7 +162,11 @@ export function preloadMonsters(scene: Phaser.Scene, spawns: readonly { key: Ene
   if (kinds.has('frost-mane')) preloadBossEffect(scene, BEAR_BRAM_MOTION_ART);
   if (kinds.has('ember-wolf')) preloadBossEffect(scene, EMBER_WOLF_BITE_ART);
   if (kinds.has('frost-bat')) preloadBossEffect(scene, FROST_BAT_IMPACT_ART);
-  if (kinds.has('kargas')) preloadBossEffect(scene, KARGAS_FIRE_ART);
+  if (kinds.has('kargas')) {
+    preloadBossEffect(scene, KARGAS_FIRE_ART);
+    preloadBossEffect(scene, KARGAS_GROUND_ART);
+    preloadBossEffect(scene, KARGAS_EMBER_ART);
+  }
   if (kinds.has('pillar-warden')) preloadBossEffect(scene, PILLAR_WARDEN_ART);
   if (kinds.has('rock-shell')) preloadBossEffect(scene, ROCK_COUNTER_ART);
   if (kinds.has('ruan-duelist')) preloadBossEffect(scene, RUAN_SWEEP_ART);

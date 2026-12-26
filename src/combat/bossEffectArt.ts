@@ -53,6 +53,13 @@ import lotusVineFrames from '../assets/effects/boss-attacks/lotus-vines-frames.j
 import kargasFireUrl from '../assets/effects/boss-attacks/kargas/fire.webp?url';
 import kargasFireFrames from '../assets/effects/boss-attacks/kargas/frames.json';
 
+import kargasGroundUrl from '../assets/effects/boss-attacks/kargas/ground.webp?url';
+import kargasGroundFrames from '../assets/effects/boss-attacks/kargas/ground-frames.json';
+import kargasEmberUrl from '../assets/effects/boss-attacks/kargas/ember.webp?url';
+import kargasEmberFrames from '../assets/effects/boss-attacks/kargas/ember-frames.json';
+
+export const KARGAS_GROUND_ART = 'kargas-ground-art';
+export const KARGAS_EMBER_ART = 'kargas-ember-art';
 export const KARGAS_FIRE_ART = 'kargas-fire-art';
 export const FROST_MANE_EFFECT_ART = 'frost-mane-effect-art';
 export const BEAR_BRAM_MOTION_ART = 'bear-bram-motion-art';
@@ -82,6 +89,8 @@ export const GARDEN_FOCUS_ART = 'gardener-focus-art';
 export const GARDEN_RAIN_ART = 'garden-rain-art';
 
 const ATLASES = {
+  [KARGAS_GROUND_ART]: { url: kargasGroundUrl, frames: kargasGroundFrames },
+  [KARGAS_EMBER_ART]: { url: kargasEmberUrl, frames: kargasEmberFrames },
   [KARGAS_FIRE_ART]: { url: kargasFireUrl, frames: kargasFireFrames },
   [EXECUTIONER_COMBO_ART]: { url: executionerComboUrl, frames: executionerComboFrames },
   [MIREL_SUPPORT_ART]: { url: mirelUrl, frames: mirelFrames },

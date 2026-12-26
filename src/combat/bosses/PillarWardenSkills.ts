@@ -24,6 +24,8 @@ export interface WardenCast {
   ran?: number;
   landed?: boolean;
   openMs?: number;
+  /** 왜 가슴이 열렸는지: 돌진 충돌, 돌주먹 정밀 패링, 3연타 차지 패링, 살피는 빛 소진, 파편 반사 */
+  openWhy?: 'ram' | 'fist' | 'fist-charge' | 'watch' | 'shard';
   /** 살피는 빛: 도는 빛줄기, 지금 시온을 숨겨 주는 기둥, 마지막으로 비춘 때 */
   beam?: WatchBeam;
   cover?: Pillar;
@@ -138,7 +140,7 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
     const { cast } = this;
     if (!perfect || cast?.skill !== 'fist' || cast.step !== 'strike') return false;
     if (this.body.phase === 1) {
-      this.breakOpen(cast, time, W.fist.openMs);
+      this.breakOpen(cast, time, W.fist.openMs, 'fist');
       return true;
     }
     const round = cast.strike ?? 0;
@@ -146,7 +148,7 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
     this.painter.impact('parry', { x: this.body.character.x + this.body.aim.x * 60, y: this.body.character.y - 90 }, time, this.body.character.y + 4);
     if (round < W.fist.combo.length - 1) return false;
     if (cast.parries >= W.fist.combo.length) {
-      this.breakOpen(cast, time, W.fist.openMs);
+      this.breakOpen(cast, time, W.fist.openMs, 'fist');
       return true;
     }
     return false;
@@ -166,16 +168,15 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
     if (!this.lastStand && this.body.phase === 2 && cast?.skill === 'fist'
       && (cast.strike ?? 0) === W.fist.combo.length - 1 && (cast.step === 'strike' || cast.step === 'windup')) {
       this.painter.impact('charge-parry', { x: this.body.character.x + this.body.aim.x * 60, y: this.body.character.y - 90 }, time, this.body.character.y + 4);
-      this.breakOpen(cast, time, W.fist.comboOpenMs);
+      this.breakOpen(cast, time, W.fist.comboOpenMs, 'fist-charge');
       return true;
     }
     return false;
   }
 
-  /** 핵심 파편을 받아쳤다: 부서진 기둥이 아니라 파수꾼의 가슴으로 날아간다 */
-  shotParried(time: number): Vec | undefined {
-    if (!this.landing?.core) return undefined;
-    this.shardReflectUntil = time + W.shatter.reflectWindowMs;
+  /** 파편을 받아쳤다: 부서진 기둥이 아니라 파수꾼에게 날아간다. 가슴을 여는 것은 핵심 파편뿐이다 */
+  shotParried(time: number): Vec {
+    if (this.landing?.core) this.shardReflectUntil = time + W.shatter.reflectWindowMs;
     return this.body.character;
   }
 
@@ -185,8 +186,8 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
     this.shardReflectUntil = 0;
     this.shards.length = 0;
     this.painter.impact('collision', { x: this.body.character.x, y: this.body.character.y - 90 }, time, this.body.character.y + 4);
-    if (this.cast) this.breakOpen(this.cast, time, W.shatter.openMs);
-    else this.begin({ skill: 'open', step: 'open', at: time, openMs: W.shatter.openMs }, this.body.aim.x, this.body.aim.y);
+    if (this.cast) this.breakOpen(this.cast, time, W.shatter.openMs, 'shard');
+    else this.begin({ skill: 'open', step: 'open', at: time, openMs: W.shatter.openMs, openWhy: 'shard' }, this.body.aim.x, this.body.aim.y);
     return true;
   }
 
@@ -340,7 +341,7 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
     }
     if (elapsed < WATCH_MS) return;
     if (cast.litAt !== undefined) return this.next(cast, 'recover', time);
-    this.breakOpen(cast, time, L.openMs);
+    this.breakOpen(cast, time, L.openMs, 'watch');
     turn.signal('dimmed');
   }
 
@@ -432,7 +433,7 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
       this.painter.crumble([hit], time);
       this.painter.impact('collision', { x: hit.x, y: hit.y - 53 }, time, hit.y + 3);
       const hard = cast.ran! >= R.runUp;
-      if (hard) this.breakOpen(cast, time, R.openMs);
+      if (hard) this.breakOpen(cast, time, R.openMs, 'ram');
       else this.next(cast, 'recover', time);
       turn.signal('shatter', hard, aim.x, aim.y);
       return;
@@ -558,9 +559,9 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
     if (elapsed >= T.recoverMs) this.finish(time, 80);
   }
 
-  private breakOpen(cast: WardenCast, time: number, openMs: number): void {
+  private breakOpen(cast: WardenCast, time: number, openMs: number, openWhy?: WardenCast['openWhy']): void {
     this.body.sprite?.endStrike();
-    this.next(cast, 'open', time, { openMs });
+    this.next(cast, 'open', time, { openMs, openWhy });
   }
 
   /** 판정이 쓰는 단계에서 몸 그림도 고른다. 가슴이 열린 자세가 항상 우선한다. */

@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { KARGAS_FIRE_ART, registerBossEffect } from './bossEffectArt';
+import { KARGAS_EMBER_ART, KARGAS_FIRE_ART, KARGAS_GROUND_ART, registerBossEffect } from './bossEffectArt';
 import type { Arena } from './bossArena';
 import { wallEnds, type FireWall } from './kargas';
 
@@ -114,5 +114,42 @@ export class KargasWallImages {
       .setName('kargas-wall-break'));
     image.setPosition(broken.x, broken.y - 52).setDepth(ROCK_DEPTH)
       .setScale(0.38 + t * 0.54).setAlpha(1 - t * t).setVisible(true);
+  }
+}
+
+type GroundFrame = 'ring-0' | 'ring-1' | 'ring-2' | 'echo-0' | 'echo-1' | 'leap' | 'fissure-hot' | 'fissure-cool';
+type EmberFrame = 'ember' | 'siphon-stream' | 'ember-cut' | 'siphon-backfire';
+
+/** 판정 위치에 붙는 원화를 재사용한다. 남은 슬롯은 프레임 끝이나 전투 종료 때 모두 숨긴다. */
+export class KargasSkillImages {
+  readonly ready: boolean;
+  private readonly images: Phaser.GameObjects.Image[] = [];
+  private used = 0;
+
+  constructor(private readonly scene: Phaser.Scene) {
+    const ground = registerBossEffect(scene, KARGAS_GROUND_ART);
+    const ember = registerBossEffect(scene, KARGAS_EMBER_ART);
+    this.ready = ground && ember;
+  }
+
+  ground(frame: GroundFrame, x: number, y: number, width: number, height: number, alpha: number, rotation = 0): void {
+    this.put(KARGAS_GROUND_ART, frame, x, y, width, height, alpha, -46, rotation);
+  }
+
+  ember(frame: EmberFrame, x: number, y: number, width: number, height: number, alpha: number, depth: number, rotation = 0): void {
+    this.put(KARGAS_EMBER_ART, frame, x, y, width, height, alpha, depth, rotation);
+  }
+
+  finish(): void {
+    for (let i = this.used; i < this.images.length; i++) this.images[i]!.setVisible(false);
+    this.used = 0;
+  }
+
+  private put(key: string, frame: string, x: number, y: number, width: number, height: number, alpha: number, depth: number, rotation: number): void {
+    if (!this.ready) return;
+    const index = this.used++;
+    const image = this.images[index] ?? (this.images[index] = this.scene.add.image(0, 0, key, frame));
+    image.setTexture(key, frame).setName(`kargas-fx-${frame}`).setPosition(x, y)
+      .setDisplaySize(width, height).setRotation(rotation).setAlpha(alpha).setDepth(depth).setVisible(true);
   }
 }

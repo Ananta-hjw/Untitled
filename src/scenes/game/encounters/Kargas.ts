@@ -144,6 +144,8 @@ export class Kargas implements Encounter<Enemy> {
   private watch(kargas: Enemy): void {
     const cast = kargas.skillsOf('kargas')?.casting;
     if (cast?.skill === 'clash' && cast.parries > 0) this.tell('push-back', '시온: …안 밀려!');
+    if (cast?.skill === 'flurry' && cast.branch === 'gore') this.tell('branch-gore', '붙어 있으면 뿔로 치받는다! 붉은 안광에 차지 패링');
+    if (cast?.skill === 'flurry' && cast.branch === 'leap') this.tell('branch-leap', '물러서면 뛰어올라 찍는다! 품 안으로 피해라');
     const now = !cast ? undefined : cast.step === 'open' ? `open-${cast.why}` : cast.fury ? `${cast.skill}-fury` : cast.skill;
     if (now === this.seen) return;
     this.seen = now;
