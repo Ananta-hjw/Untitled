@@ -209,6 +209,7 @@ test('기술 객체: 2페이즈 돌주먹은 3연타(금→금→빨강)로 이�
   assert.deepEqual(glints, ['parry', 'parry', 'charge']);
   assert.equal(made.skills.opened, true);
   assert.equal(made.skills.casting.openMs, W.fist.comboOpenMs);
+  assert.equal(made.skills.casting.openWhy, 'fist-charge');
 });
 
 test('기술 객체: 2페이즈 금 간 기둥 후려치기는 돌파편 셋을 날리고, 핵심 파편을 되돌려 맞히면 즉시 가슴이 열린다', () => {
@@ -222,6 +223,7 @@ test('기술 객체: 2페이즈 금 간 기둥 후려치기는 돌파편 셋을 
   assert.equal(made.skills.reflected(time + 400), true);
   assert.equal(made.skills.opened, true);
   assert.equal(made.skills.casting.openMs, W.shatter.openMs);
+  assert.equal(made.skills.casting.openWhy, 'shard');
 });
 
 test('기술 객체: 2페이즈 기둥 공명선은 기둥 사이를 이어 폭발하고, 선 밖에서는 맞지 않는다', () => {

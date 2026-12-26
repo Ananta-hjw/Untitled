@@ -678,4 +678,24 @@ test('카르가스: 2페이즈 잿불 흡수는 불씨를 먹으면 불이 커�
   assert.equal(cutEvents.filter(([k]) => k === 'ember-cut').length >= 2, true);
   assert.equal(cut.skills.casting.why, 'siphon');
   assert.equal(cut.skills.opened, true);
+
+  // 정밀 패링으로도 불씨를 둘 이상 쳐내면 역류한다 (melee: true로 HeroParry → parried 직결 확인)
+  const parriedRun = kargasCasting('siphon', 300, () => {}, { phase: 2 });
+  let pTime = parriedRun.time, meleeHits = 0;
+  while (parriedRun.body.state === 'skill' && pTime < parriedRun.time + 10000) {
+    const first = parriedRun.skills.embers[0];
+    const hero = { x: first?.x ?? 300, y: first?.y ?? 0, alive: true, isAttacking: false };
+    parriedRun.skills.update(turnAt(pTime += 16, hero.x, hero.y, [], {
+      player: hero, opponent: hero,
+      strike: hit => {
+        assert.equal(hit.melee, true, '불씨 패링은 parried/unbound 경로를 탄다');
+        meleeHits++;
+        parriedRun.skills.parried(pTime, true);
+        return true;
+      },
+    }));
+    if (parriedRun.skills.casting?.step === 'open') break;
+  }
+  assert.ok(meleeHits >= 2);
+  assert.equal(parriedRun.skills.casting.why, 'siphon');
 });

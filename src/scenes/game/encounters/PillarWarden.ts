@@ -17,6 +17,7 @@ export class PillarWarden implements Encounter<Enemy> {
   private warden?: Enemy;
   /** 처음 겪는 것만 한 번씩 알려 준다 */
   private readonly told = new Set<string>();
+  private lastOpenAt?: number;
 
   constructor(host: EncounterHost<Enemy>) {
     this.host = host;
@@ -124,6 +125,19 @@ export class PillarWarden implements Encounter<Enemy> {
     if (skills.casting?.skill === 'watch') this.tell('watch', '가슴의 빛이 돈다! 빛이 닿기 전에 성한 기둥 뒤로');
     if (skills.casting?.skill === 'tether') this.tell('tether-cast', '기둥 사이로 빛줄기가 이어진다! 선 밖으로 빠져라');
     if (skills.casting?.skill === 'shatter') this.tell('shatter-cast', '금 간 기둥을 부순다! 가운데 빛나는 파편을 정밀 패링으로 되돌려라');
+    const cast = skills.casting;
+    if (cast?.step === 'open' && cast.at !== this.lastOpenAt) {
+      this.lastOpenAt = cast.at;
+      if (cast.openWhy === 'fist-charge') {
+        this.host.shake(300, 0.01);
+        this.host.sound?.('heavy');
+        this.tell('fist-charge', '파쇄 일격을 받아쳐 가슴이 열렸다!');
+      } else if (cast.openWhy === 'shard') {
+        this.host.shake(320, 0.011);
+        this.host.sound?.('heavy');
+        this.tell('shard-open', '되돌린 파편이 가슴을 열어젖혔다!');
+      }
+    }
     c.hpFloor = standFloor(c.maxHp, skills.standing ? skills.pillars.length : undefined);
     if (skills.standing) c.hp = Math.min(c.hp, c.hpFloor);
     if (skills.outlasted && this.host.heroAlive()) this.finish(warden);

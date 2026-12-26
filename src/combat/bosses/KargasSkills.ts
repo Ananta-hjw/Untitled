@@ -301,7 +301,12 @@ export class KargasSkills extends SkillCaster<KargasCast> {
         this.trackAim(turn);
         if (cast.branch === 'leap') {
           const dx = opponent.x - c.x, dy = opponent.y - c.y, d = Math.hypot(dx, dy) || 1, jump = Math.min(d, F.leap.maxJump);
-          cast.leapTo = { x: c.x + dx / d * jump, y: c.y + dy / d * jump };
+          let lx = c.x + dx / d * jump, ly = c.y + dy / d * jump;
+          if (this.arena) {
+            const nx = (lx - this.arena.x) / this.arena.rx, ny = (ly - this.arena.y) / this.arena.ry, r = Math.hypot(nx, ny);
+            if (r > 0.94) { lx = this.arena.x + nx / r * 0.94 * this.arena.rx; ly = this.arena.y + ny / r * 0.94 * this.arena.ry; }
+          }
+          cast.leapTo = { x: lx, y: ly };
         }
       }
       const left = windupMs + F.strikeMs * CONTACT - elapsed;
@@ -517,10 +522,10 @@ export class KargasSkills extends SkillCaster<KargasCast> {
         turn.signal('ember-cut');
         continue;
       }
-      // 날아오는 불씨를 패링하거나 맞음 (정밀/차지 패링 시 parried/unbound가 intercepted를 올린다)
+      // 날아오는 불씨를 패링하거나 맞음 (melee: true로 정밀/차지 패링이 parried/unbound를 직접 호출해 intercepted를 올린다)
       if (pulling) {
         const before = cast.intercepted;
-        const hit = turn.strike({ fromX: prev.x, fromY: prev.y, toX: ember.x, toY: ember.y, radiusX: S.rx, radiusY: S.ry, dx: ux, dy: uy, damageScale: S.damageScale });
+        const hit = turn.strike({ fromX: prev.x, fromY: prev.y, toX: ember.x, toY: ember.y, radiusX: S.rx, radiusY: S.ry, dx: ux, dy: uy, damageScale: S.damageScale, melee: true });
         if (hit && this.embers[i] === ember) {
           this.embers.splice(i, 1);
           if (cast.intercepted !== before) this.painter.burst('ember-cut', ember, time);

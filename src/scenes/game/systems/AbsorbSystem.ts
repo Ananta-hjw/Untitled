@@ -194,17 +194,22 @@ export class AbsorbSystem {
     }
   }
 
-  /** 패링·차지 패링으로 받아친 원거리 공격을 원래 온 방향(dx, dy)으로 그대로 되돌려 보낸다. */
+  /** 패링·차지 패링으로 받아친 원거리 공격을 원래 온 방향(dx, dy)으로 그대로 되돌려 보낸다. 석주 파수꾼의 기둥 파편은 본체 가슴으로 조준한다. */
   reflect(source: Enemy, x: number, y: number, dx: number, dy: number, unbound: boolean, damageScale: number, now: number): void {
     const host = this.host;
+    let rdx = dx, rdy = dy;
+    if (source.kind === 'pillar-warden' && source.character.alive) {
+      const tx = source.character.x - host.hero.x, ty = source.character.y - host.hero.y, len = Math.hypot(tx, ty);
+      if (len > 1e-3) { rdx = tx / len; rdy = ty / len; }
+    }
     const base = Math.max(host.heroDamageMax(), source.stats.damage * damageScale);
     const mult = unbound ? BOSS.unboundCounterScale : 3.2;
     const damage = Math.max(1, Math.round(base * mult * host.resonanceDamage()));
-    this.shots.push({ x: host.hero.x + dx * 24, y: host.hero.y + dy * 24, dx, dy, travelled: 0, damage, unbound, source });
-    if (source.kind === 'kargas' && host.impacts.kargasDeflect?.(x, y, dx, dy, now)) {
+    this.shots.push({ x: host.hero.x + rdx * 24, y: host.hero.y + rdy * 24, dx: rdx, dy: rdy, travelled: 0, damage, unbound, source });
+    if (source.kind === 'kargas' && host.impacts.kargasDeflect?.(x, y, rdx, rdy, now)) {
       host.impacts.syncKargasReturns?.(this.shots);
     } else {
-      host.impacts.thrustCone(x, y, dx, dy * VERTICAL_SPEED_RATIO, unbound ? 0xffe478 : 0xbfe9ff, now);
+      host.impacts.thrustCone(x, y, rdx, rdy * VERTICAL_SPEED_RATIO, unbound ? 0xffe478 : 0xbfe9ff, now);
     }
   }
 
