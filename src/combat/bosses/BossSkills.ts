@@ -126,6 +126,8 @@ export interface AttackTweaks {
   parried(time: number, perfect: boolean): boolean;
   /** 차지 패링에 막혔다. 끊기는 대신 제 방식으로 무너졌으면 true */
   unbound(time: number): boolean;
+  /** 제 투사체가 받아쳐졌다. 되날아갈 자리를 돌려주면 그리로, 없으면 온 길로 곧게 되돌아간다 */
+  shotParried(time: number): Vec | undefined;
   /** 되돌아온 제 투사체를 맞지 않고 다시 쳐 냈으면 true (피해가 없다) */
   swatShot(time: number): boolean;
   /** 되돌아온 제 투사체에 맞았다. 제 방식으로 무너졌으면 true */

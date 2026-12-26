@@ -32,7 +32,7 @@ export function fakeEnemy(o = {}) {
     lastStrikeAt: 0, heavyRush: false, stagger: undefined, stats: { name: '슬라임', damage: 20, height: 90, defense: 1 },
     character: fakeCharacter({ x: 60 }),
     chargingNow: () => false, interrupted: 0, interrupt() { this.interrupted++; },
-    onParried: () => ({ outcome: 'none', step: 1, total: 1 }), onUnboundParried() {},
+    onParried: () => ({ outcome: 'none', step: 1, total: 1 }), onUnboundParried() {}, shotParried() {},
     ...o,
   };
 }

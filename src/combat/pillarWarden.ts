@@ -169,7 +169,7 @@ export interface WardenSituation {
 /** 페이즈마다의 차례. 기둥이 먼저 서고, 울림·공명선·파편 후려치기·돌진이 그 기둥을 두고 다툰다. */
 const ORDER: readonly (readonly WardenSkill[])[] = [
   ['raise', 'fist', 'raise', 'quake', 'ram'],
-  ['raise', 'tether', 'fist', 'quake', 'shatter', 'watch', 'ram'],
+  ['raise', 'tether', 'fist', 'quake', 'shatter', 'raise', 'watch', 'ram'],
 ];
 
 /** 다음 기술. 쉬는 중이면 undefined */

@@ -91,7 +91,7 @@ export class PillarWarden implements Encounter<Enemy> {
       return false;
     }
     if (kind === 'pillar-tether') {
-      this.tell('tether', '기둥 사이 공명선이 터진다! 선 밖으로 벗어나거나 기둥을 부숴 끊어라');
+      this.tell('tether', '기둥 사이의 공명선이 터졌다! 빛줄기가 이어지면 선 밖으로 벗어나자');
       return false;
     }
     if (kind !== 'shatter') return false;

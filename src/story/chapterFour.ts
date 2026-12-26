@@ -705,6 +705,7 @@ function stationDialogue(npc: NpcId, state: QuestState): DialogueLine[] | undefi
       if (step < 6) return [keeper('뜨끈한 국 한 그릇? 행렬 사람이면 반값이오.')];
       return [keeper(done ? '뒷방 손님은 또 지도만 들여다보고 있소. 셈은 꼬박꼬박 하니 됐지.' : '뒷방은 저기요. 노크는 세 번. …난 아무 말도 안 했소.')];
     case 'magda':
+      if (state['lily-gate']?.status === 'done') return [magda('또 왔수? 어디 까진 데 없나 봐요. …손은 멀쩡하구먼. 그래도 쑥물은 한 잔 하고 가요.')];
       if (state['frost-cart']?.status === 'done') return [magda('갈림길까지 넘어갔다 왔다고? 얼굴이 허옇구먼. 누워요, 봐 줄 테니.')];
       if (columnLeftStation(state)) return [magda('눈보라 고개는 손끝부터 얼어요. 다치면 참지 말고 이리 돌아와요.')];
       return [magda('고개 넘어온 행렬 사람이구먼. 언 손발은 쑥물에 담그고, 베인 데는 이리 보여요. 값은 됐수.')];

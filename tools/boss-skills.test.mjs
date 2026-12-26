@@ -678,4 +678,27 @@ test('카르가스: 2페이즈 잿불 흡수는 불씨를 먹으면 불이 커�
   assert.equal(cutEvents.filter(([k]) => k === 'ember-cut').length >= 2, true);
   assert.equal(cut.skills.casting.why, 'siphon');
   assert.equal(cut.skills.opened, true);
+
+  // 받아친 불씨도 벤 것과 같이 센다
+  const parry = kargasCasting('siphon', 300, () => {}, { phase: 2 });
+  time = parry.time;
+  while (parry.body.state === 'skill' && time < parry.time + 10000 && parry.skills.casting?.step !== 'open') {
+    parry.skills.update(turnAt(time += 16, 300, 0, [], { strike: () => { parry.skills.shotParried(time); return true; } }));
+  }
+  assert.equal(parry.skills.casting?.why, 'siphon');
+});
+
+test('카르가스: 도약 찍기는 어느 쪽으로 뛰든 표시한 자리에서 터진다', () => {
+  for (const [ux, uy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7]]) for (const distance of [260, 320]) {
+    const made = kargasCasting('flurry', 120, () => {}, { phase: 2 }), { skills, body } = made, events = [], hero = { x: 120, y: 0 };
+    let time = made.time, mark;
+    while (body.state === 'skill' && time < made.time + 10000 && !events.some(([k]) => k === 'fire-leap')) {
+      const c = skills.casting;
+      if (c?.round === 3 && !c.branch) Object.assign(hero, { x: body.character.x + ux * distance, y: body.character.y + uy * distance });
+      skills.update(turnAt(time += 16, hero.x, hero.y, events));
+      if (skills.casting?.leapTo) mark = { ...skills.casting.leapTo };
+    }
+    assert.deepEqual(events.find(([k]) => k === 'fire-leap'), ['fire-leap', true], `${ux},${uy} ${distance}: 표시 한가운데서는 맞는다`);
+    assert.ok(Math.hypot(body.character.x - mark.x, body.character.y - mark.y) < 1, '몸도 표시한 자리에 내려앉는다');
+  }
 });

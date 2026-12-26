@@ -592,12 +592,16 @@ const arin = (text: string): DialogueLine => ({ speaker: '아린', portrait: 'ar
 const innkeeper = (text: string): DialogueLine => ({ speaker: '여관 주인', portrait: 'willow-innkeeper', text });
 const ren = (text: string): DialogueLine => ({ speaker: '렌', portrait: 'ren', text });
 
-/** 덩굴에 묶인 연못골 사람들이 나른하게 되뇌는 말, 풀려난 뒤의 말 (사람마다) */
-const POND_MURMURS: Record<PondVillagerId, { bound: string; freed: string }> = {
-  'pond-villager-a': { bound: '아프지 않아… 아무것도 시들지 않아…', freed: '몸이 녹은 것처럼 따스했어요. 아픈 데도 무서운 것도 없고… 그냥 멈춰 있고 싶었어요.' },
-  'pond-villager-b': { bound: '쉬어… 그냥 여기 앉아 있어…', freed: '카야가 차를 끓여 줬어요. 열흘 만에 처음 목을 축이는 것 같아요.' },
-  'pond-villager-c': { bound: '물이 따뜻해… 아무 데도 안 가도 돼…', freed: '수문은 다시 올렸어요. 물은 이제 제 물길로만 흘러요.' },
-  'pond-villager-d': { bound: '시들지 않아… 아무것도…', freed: '그분이 심고 간 꽃이 시들어서 그렇게 서운했는데… 시드는 게 맞는 거였나 봐요.' },
+/** 덩굴에 묶인 연못골 사람들이 나른하게 되뇌는 말, 풀려난 뒤의 말 (사람마다). later는 4장의 서리 수레를 막은 뒤의 말 */
+const POND_MURMURS: Record<PondVillagerId, { bound: string; freed: string; later: string }> = {
+  'pond-villager-a': { bound: '아프지 않아… 아무것도 시들지 않아…', freed: '몸이 녹은 것처럼 따스했어요. 아픈 데도 무서운 것도 없고… 그냥 멈춰 있고 싶었어요.',
+    later: '요즘은 아침마다 제가 물을 길어요. 다리가 아픈데… 아픈 것도 뭐, 나쁘지 않네요.' },
+  'pond-villager-b': { bound: '쉬어… 그냥 여기 앉아 있어…', freed: '카야가 차를 끓여 줬어요. 열흘 만에 처음 목을 축이는 것 같아요.',
+    later: '카야가 또 차를 끓여 놨어요. 이번 건 너무 써요. 그래도 남기면 혼나요.' },
+  'pond-villager-c': { bound: '물이 따뜻해… 아무 데도 안 가도 돼…', freed: '수문은 다시 올렸어요. 물은 이제 제 물길로만 흘러요.',
+    later: '저녁마다 수문을 한 바퀴 돌아요. 물소리가 나야 잠이 오더라고요.' },
+  'pond-villager-d': { bound: '시들지 않아… 아무것도…', freed: '그분이 심고 간 꽃이 시들어서 그렇게 서운했는데… 시드는 게 맞는 거였나 봐요.',
+    later: '꽃이 진 자리는 그냥 뒀어요. 봄에 콩이나 심으려고요. 콩은 시들면 거두면 되잖아요.' },
 };
 const odel = (text: string): DialogueLine => ({ speaker: '오델', portrait: 'odel', text });
 const villager = (text: string): DialogueLine => ({ speaker: '연못골 사람', text });
@@ -618,7 +622,7 @@ export function chapterThreeDialogue(npc: NpcId, state: QuestState): DialogueLin
       if (garden !== undefined) return [{ speaker: '순례자', text: bound ? '어머니… 따뜻해요… 아무 데도 안 가도 돼요…' : '기운이 조금 돌아왔어요. 에녹이 길을 서두르네요.' }];
       return [{ speaker: '순례자', text: step <= 2 ? '어머니 아우레아시여… 제발 저 마물들을 물리쳐 주세요.' : '흰 꽃의 치유사님이 계신 곳까지는 아직 멀었어요. 그래도 걸어가야지요.' }];
     case 'pond-villager-a': case 'pond-villager-b': case 'pond-villager-c': case 'pond-villager-d':
-      return [villager(bound ? POND_MURMURS[npc].bound : POND_MURMURS[npc].freed)];
+      return [villager(POND_MURMURS[npc][bound ? 'bound' : state['frost-cart']?.status === 'done' ? 'later' : 'freed'])];
     case 'odel':
       if (bound) return [odel('아프지 않아… 아무것도 시들지 않아… 그냥 여기 앉아 있어…')];
       return [odel(chapterThreeMainThreeDone(state) ? '연못골에 묵어 가게. 불은 늘 피워 두지.' : '몸이 아직 무겁군. 그래도 불 곁에 있으니 살 것 같네.')];

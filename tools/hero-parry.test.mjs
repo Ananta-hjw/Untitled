@@ -39,6 +39,15 @@ test('원거리 공격을 정밀 패링하면 되돌려 보낸다', () => {
   assert.equal(scale, 0.5);
 });
 
+test('보스가 자리를 정한 투사체는 온 길이 아니라 그 자리로 되날아간다', () => {
+  for (const [back, want] of [[undefined, [1, 0]], [{ x: 0, y: 500 }, [0, 1]]]) {
+    const host = fakeCombat({ player: fakeCharacter({ x: 0, y: 0 }) });
+    new HeroParry(host).perfect(fakeEnemy({ shotParried: () => back }), { ...GUARD, ranged: true }, 'reflect', { dx: -1, dy: 0 });
+    const [, , , , dx, dy] = find(host.log, 'absorb.reflect');
+    assert.ok(Math.hypot(dx - want[0], dy - want[1]) < 0.01, `${dx}, ${dy}`);
+  }
+});
+
 test('불완전 막기: 담은 힘이 흩어지고 내상만 입으며, 바닥 체력 아래로는 줄지 않는다', () => {
   const host = fakeCombat({ player: fakeCharacter({ hp: 21, hpFloor: 20 }) });
   host.absorb.held = true;

@@ -65,6 +65,21 @@ test('숨을 데가 없으면 울림을 쓰지 않고, 기둥이 가득하면 �
     }
     assert.deepEqual([...seen].sort(), ['fist', 'quake', 'raise', 'ram', ...(phase === 2 ? ['shatter', 'tether', 'watch'] : [])], `${phase}페이즈의 기술이 다 나온다`);
   }
+  // 살피는 빛은 2페이즈의 얼굴이다: 어떤 상태로 들어서든 두 바퀴 안에 나온다
+  for (const start of [0, 1, 2, 3, 4]) for (const distance of [150, 500]) {
+    let pillars = Array.from({ length: start }, (_, n) => pillar(n, n));
+    const recent = [];
+    for (let i = 0; i < 16; i++) {
+      const skill = ask({ phase: 2, pillars, recent, distance });
+      recent.push(skill);
+      if (skill === 'raise') for (let n = 0; n < 2 && pillars.length < W.raise.max; n++) pillars.push(pillar(n, n));
+      if (skill === 'quake') for (let n = 0; n < 2; n++) { const cover = pillars.find(p => !p.cracked); pillars = pillars.filter(p => !p.cracked); if (cover) cover.cracked = true; }
+      if (skill === 'shatter') pillars.splice(pillars.findIndex(p => p.cracked), 1);
+      if (skill === 'ram') pillars.shift();
+      if (skill === 'watch') pillars.splice(0, 2);
+    }
+    assert.ok(recent.includes('watch'), `기둥 ${start}개, 거리 ${distance}: ${recent.join(' ')}`);
+  }
   assert.equal(ask({ recent: ['raise'], distance: W.fist.range + 1 }), 'ram', '주먹이 닿지 않으면 들이받는다');
 });
 
@@ -219,7 +234,24 @@ test('기술 객체: 2페이즈 금 간 기둥 후려치기는 돌파편 셋을 
   assert.equal(made.skills.shards.length, 3, '돌파편 3발이 날아간다');
   assert.equal(made.skills.shards.filter(s => s.core).length, 1, '가운데 1발이 핵심 파편이다');
   assert.deepEqual(shardDirections({ x: 0, y: 0 }, { x: 300, y: 0 }).map(d => d.core), [false, true, false]);
-  assert.equal(made.skills.reflected(time + 400), true);
+  // 옆 파편을 받아치면 온 길로 돌아가고, 핵심 파편만 파수꾼에게 날아가 가슴을 연다
+  const parry = core => {
+    let back = 'none', at = time;
+    while (back === 'none' && made.skills.shards.length && at < time + 3000) {
+      made.skills.linger(turn(at += 16, 420, 0, [], { strike: hit => {
+        if (back !== 'none' || (hit.damageScale === W.shatter.coreDamageScale) !== core) return false;
+        back = made.skills.shotParried(at);
+        return true;
+      } }));
+    }
+    return { back, at };
+  };
+  const side = parry(false);
+  assert.equal(side.back, undefined);
+  assert.equal(made.skills.reflected(side.at + 200), false, '옆 파편으로는 열리지 않는다');
+  const core = parry(true);
+  assert.deepEqual([core.back.x, core.back.y], [made.body.character.x, made.body.character.y]);
+  assert.equal(made.skills.reflected(core.at + 400), true);
   assert.equal(made.skills.opened, true);
   assert.equal(made.skills.casting.openMs, W.shatter.openMs);
 });

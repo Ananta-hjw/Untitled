@@ -1209,6 +1209,11 @@ export class Enemy {
     return this.state !== 'dead' && !!this.skills?.bladeContact?.(time, heroX, heroY, piercing);
   }
 
+  /** 이 적의 투사체를 시온이 받아쳤다. 보스가 되날아갈 자리를 정하면 그 자리 */
+  shotParried(time: number): { x: number; y: number } | undefined {
+    return this.state !== 'dead' ? this.skills?.shotParried?.(time) : undefined;
+  }
+
   /** 되돌아온 제 공격에 맞았다: 보스가 제 방식으로 무너졌으면 true */
   reflected(time: number): boolean {
     return this.state !== 'dead' && !!this.skills?.reflected?.(time);

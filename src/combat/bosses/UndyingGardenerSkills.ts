@@ -190,7 +190,7 @@ export class UndyingGardenerSkills extends SkillCaster<GardenCast> {
 
   /** 낚아채는 채찍: 겨눔을 따라 돌다가 뻗기 직전에 굳는다. 금빛 안광으로 패링을 알린다 */
   private whip(cast: GardenCast, turn: SkillTurn): void {
-    const { time, opponent } = turn;
+    const { time } = turn;
     const { body } = this;
     const { character: c, aim, sprite } = body;
     const W = GARDENER.whip;

@@ -56,6 +56,8 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
   private usedPhase = 1;
   private wakeAt = -Infinity;
   private lastStand = false;
+  /** 지금 시온에게 닿는지 묻고 있는 파편과, 되받아친 핵심 파편이 몸에 닿기를 기다리는 때 */
+  private landing?: WardenShard;
   private shardReflectUntil = 0;
 
   constructor(body: BossBody, painter: PillarWardenPainter) {
@@ -170,9 +172,16 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
     return false;
   }
 
+  /** 핵심 파편을 받아쳤다: 부서진 기둥이 아니라 파수꾼의 가슴으로 날아간다 */
+  shotParried(time: number): Vec | undefined {
+    if (!this.landing?.core) return undefined;
+    this.shardReflectUntil = time + W.shatter.reflectWindowMs;
+    return this.body.character;
+  }
+
   /** 금 간 기둥 파편을 정밀 패링으로 되돌려 맞혔다: 가슴이 즉시 크게 열린다 */
   reflected(time: number): boolean {
-    if (this.lastStand || time > this.shardReflectUntil) return false;
+    if (this.lastStand || this.cast?.skill === 'stand' || time > this.shardReflectUntil) return false;
     this.shardReflectUntil = 0;
     this.shards.length = 0;
     this.painter.impact('collision', { x: this.body.character.x, y: this.body.character.y - 90 }, time, this.body.character.y + 4);
@@ -189,11 +198,13 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
       shard.x += shard.dx * step;
       shard.y += shard.dy * step;
       shard.gone += step;
+      this.landing = shard;
       const hit = turn.strike({
         fromX: from.x, fromY: from.y, toX: shard.x, toY: shard.y,
         radiusX: S.rx, radiusY: S.ry, dx: shard.dx, dy: shard.dy,
         damageScale: shard.core ? S.coreDamageScale : S.damageScale,
       });
+      this.landing = undefined;
       if ((hit || shard.gone >= S.range) && shards[i] === shard) {
         if (!hit) this.painter.impact('crumble', shard, turn.time, shard.y + 2);
         shards.splice(i, 1);
@@ -250,7 +261,7 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
 
   /** 기둥 세우기: 팔을 드는 동안 시온을 따라가다가, 예고가 뜨면 자리가 굳는다 */
   private raise(cast: WardenCast, turn: SkillTurn, elapsed: number): void {
-    const { time, opponent, player } = turn, { character: c, phase } = this.body, R = W.raise;
+    const { time, opponent } = turn, { character: c, phase } = this.body, R = W.raise;
     if (cast.step === 'cast') {
       this.trackAim(turn);
       if (elapsed < R.castMs) return;
@@ -509,7 +520,6 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
       for (const d of shardDirections(target, player)) {
         this.shards.push({ x: target.x + d.dx * 28, y: target.y + d.dy * 18, dx: d.dx, dy: d.dy, gone: 0, speed: d.core ? S.coreSpeed : S.speed, core: d.core });
       }
-      this.shardReflectUntil = time + S.reflectWindowMs;
       body.cueSwing();
       this.next(cast, 'strike', time);
       return;
