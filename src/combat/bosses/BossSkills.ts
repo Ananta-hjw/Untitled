@@ -142,6 +142,8 @@ export interface AttackTweaks {
   readonly attackScale: number;
   /** 근접 연타의 예비 동작에 주인공 옆에서 설 거리 */
   readonly standOff: number;
+  /** 막 땅에 떨어져 길을 막을 돌 (한 번만 내준다) */
+  takeStone(): Vec | undefined;
   /** 칼이 닿지 않는 때인지 */
   readonly untouchable: boolean;
   /** 흘리면 크게 미끄러지는 큰 돌진 중인지 */

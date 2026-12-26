@@ -55,7 +55,7 @@ type State = 'wander' | 'chase' | 'footwork' | 'windup' | 'recover' | 'roar' | '
  */
 export type HazardKind = 'pool' | 'veil' | 'pop' | 'rain' | 'pillar' | 'heal' | 'downpour' | 'sweep' | 'slam' | 'feast' | 'weight-slam' | 'bat-dive'
   | 'found' | 'buds' | 'vine' | 'petals' | 'harvest' | 'raise' | 'quake' | 'shatter' | 'watch-light' | 'dimmed' | 'last-stand' | 'crumble'
-  | 'fire-ring' | 'fire-echo' | 'edge-fire' | 'fire-wall' | 'wall-up' | 'bounce' | 'horn-lit' | 'fissure' | 'fire-trail' | 'volley';
+  | 'fire-ring' | 'fire-echo' | 'edge-fire' | 'fire-wall' | 'wall-up' | 'bounce' | 'horn-lit' | 'fissure' | 'fire-trail' | 'volley' | 'stone-drop';
 export type HazardHandler = (enemy: Enemy, kind: HazardKind, hit: boolean, dirX: number, dirY: number) => void;
 
 /** 적 공격이 닿기 직전 예고 안광을 띄울 위치, 안광 종류(parry/charge/dodge), 실제 타격까지 남은 예고 시간(ms) */
@@ -263,7 +263,7 @@ export class Enemy {
     this.character = new Character(scene, x, y, {
       key,
       monster: this.kind,
-      shadowWidth: this.kind === 'mist-phantom' || this.kind === 'river-fish-hunter' ? 0 : this.kind === 'fog-crow' ? 54 : 100,
+      shadowWidth: this.kind === 'mist-phantom' || this.kind === 'river-fish-hunter' ? 0 : this.kind === 'fog-crow' || this.kind === 'cliff-hawk' ? 54 : 100,
       maxHp: this.stats.hp,
       // 하겔(4장 메인 3)은 쓰러뜨릴 수 없는 시험이라 체력 막대를 띄우지 않는다(버티기 진행 막대만 보인다).
       alwaysShowHpBar: !boss && !midBoss && this.stagger !== undefined && this.kind !== 'hagel',
@@ -786,6 +786,11 @@ export class Enemy {
   }
 
   /** 떠돌이 추의 중력장 착지 자리를 한 번 꺼낸다 */
+  /** 벼랑 매가 막 떨어뜨린 돌의 자리 */
+  takeFallenStone(): { x: number; y: number } | undefined {
+    return this.skills?.takeStone?.();
+  }
+
   takeGravityDrop(): { x: number; y: number } | undefined {
     const g = this.gravityDrop;
     this.gravityDrop = undefined;

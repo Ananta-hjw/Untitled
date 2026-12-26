@@ -14,7 +14,7 @@ export type RegionId = 'village' | 'south-field' | 'west-forest' | 'east-stream'
   | 'river-road' | 'willow-village' | 'willow-field' | 'pilgrim-road' | 'pond-village' | 'pond-backwood'
   | 'frost-ridge-road' | 'refugee-camp' | 'jaeneomi-station' | 'messenger-post'
   | 'blizzard-pass' | 'white-spring-fork'
-  | 'pilgrim-gorge'
+  | 'pilgrim-gorge' | 'plateau-foot' | 'graben'
   | 'lily-pilgrim-road' | 'white-spring-town' | 'white-spring-hospice' | 'spring-source' | 'lily-herb-garden';
 
 export interface Region {
@@ -71,6 +71,9 @@ export const REGIONS: Region[] = [
   { id: 'north-ruins', name: '북쪽 유적', mapId: 'north-ruins-outer', gx: 0, gy: -1, tint: 0xc4d0c0 },
   // 9장: 눈 고개를 피해 남쪽으로 돌아가는 순례 수레의 길.
   { id: 'pilgrim-gorge', name: '순례 협곡', mapId: 'pilgrim-gorge', gx: 6, gy: 1, tint: 0xe2c9a4 },
+  // 11장: 협곡 북동쪽 비탈 위의 벽 밑 길과 기사단의 도시(docs/story-part3.md 제11장).
+  { id: 'plateau-foot', name: '벽 밑 길', mapId: 'plateau-foot', gx: 7, gy: 1, tint: 0xc8bfb4 },
+  { id: 'graben', name: '그라벤', mapId: 'graben', gx: 8, gy: 2, tint: 0xd8d6d0 },
 ];
 
 /** 지도에 그리는 길 */
@@ -86,6 +89,8 @@ export const ROUTES: Array<[RegionId, RegionId]> = [
   ['east-bank', 'river-road'],
   // 동쪽 강변 남쪽의 순례자 아랫길 (대각선 이웃)
   ['east-bank', 'pilgrim-gorge'],
+  ['pilgrim-gorge', 'plateau-foot'],
+  ['plateau-foot', 'graben'],
   ['river-road', 'willow-village'],
   ['willow-village', 'willow-field'],
   // 버들목의 남동쪽 길목에서 순례자 길로 (대각선 이웃)
@@ -114,6 +119,7 @@ export function regionOf(mapId: MapId): RegionId {
   if (mapId.startsWith('in-jaeneomi-')) return 'jaeneomi-station';
   if (mapId.startsWith('in-white-spring-hospice-')) return 'white-spring-hospice';
   if (mapId.startsWith('in-white-spring-')) return 'white-spring-town';
+  if (mapId.startsWith('in-graben-')) return 'graben';
   if (mapId.startsWith('in-') || mapId === 'village-north') return 'village';
   if (mapId === 'north-ruins-sanctum') return 'north-ruins'; // 외곽 회랑의 돌문 안
   return REGIONS.find((r) => r.mapId === mapId)?.id ?? 'village';

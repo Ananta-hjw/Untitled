@@ -72,6 +72,11 @@ export class EncounterRunner<E> {
     return this.encounters.reduce((scale, e) => scale * (e.walkScale?.() ?? 1), 1);
   }
 
+  /** 쫓아오는 적이 없어도 싸움이 한창인 사건이 있는지 (공격 단추가 문이나 대화로 바뀌지 않는다) */
+  get busy(): boolean {
+    return this.encounters.some(e => e.busy?.() ?? false);
+  }
+
   /** 퀘스트가 세는 사건: 먼저 맡아 퀘스트에 적지 않을 사건이 있으면 true */
   event(event: QuestEvent): boolean {
     return this.encounters.some(e => e.event?.(event) ?? false);

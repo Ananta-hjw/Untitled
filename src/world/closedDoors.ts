@@ -23,7 +23,7 @@ export interface ClosedDoor {
 
 export type ClosedDoorMap =
   | 'willow-village' | 'pond-village' | 'jaeneomi-station'
-  | 'white-spring-town' | 'lily-herb-garden';
+  | 'white-spring-town' | 'lily-herb-garden' | 'graben';
 
 /** 다른 건물 문과 같은 높이: 건물 그림의 바닥(발 자리)에서 43px 아래 */
 const DOOR_DROP = 43;
@@ -64,6 +64,11 @@ export const CLOSED_DOORS: readonly ClosedDoor[] = [
   // 5장 약초밭
   door('herb-shed', 'lily-herb-garden', { x: 900, y: 700 }, '약초 헛간',
     '괭이와 말린 약초 다발이 걸려 있다 · 자물쇠가 채워져 있다', false),
+  // 11장 그라벤 (성문 광장)
+  door('graben-house-east', 'graben', { x: 1690, y: 600 }, '석공의 집',
+    '문 앞에 돌가루가 하얗다 · 주인은 마당에 있다', false),
+  door('graben-house-north', 'graben', { x: 880, y: 410 }, '닫힌 문',
+    '「용건을 적어 아래 틈에 넣으시오」 · 종이가 몇 장 쌓여 있다', false),
 ];
 
 /** 나중에 실내를 만들 건물(문서와 테스트가 읽는다) */

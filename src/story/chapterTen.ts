@@ -301,6 +301,5 @@ function lineaLines(ward: number): DialogueLine[] | undefined {
   if (ward === 6) return [linea('등불은 안 뜨거운 데, 물병은 가까운 데, 종이는 창 쪽. 일기장은 비밀.')];
   if (ward === 7) return [linea('광장 다녀와. 나는 여기서 숨 쉬고 있을게. 그게 요즘 내 일이야.')];
   if (ward === 9) return [linea('미렐 님한테 인사하고 가. 나한테는 편지로 하고.')];
-  if (ward === Infinity) return [linea('아직 안 갔어? …잘됐다. 구석 자리 아저씨 코 고는 거 같이 듣자.')];
   return undefined;
 }

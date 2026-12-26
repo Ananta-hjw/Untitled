@@ -43,7 +43,7 @@ test('「역참의 정보상」을 마치면 4장 메인 3 「서리 수레」�
   assert.equal(columnLeftStation(mainTwoDone), false);
   // 4장의 마지막 메인이고, 5장 메인 1 「백합의 문」이 뒤를 잇는다.
   assert.deepEqual(QUESTS.filter(q => q.main && q.requires === 'frost-cart').map(q => q.id), ['lily-gate']);
-  assert.match(CHAPTER_END_NOTE, /2부/);
+  assert.match(CHAPTER_END_NOTE, /11장/);
 });
 
 test('「서리 수레」를 처음부터 끝까지 진행할 수 있다', () => {

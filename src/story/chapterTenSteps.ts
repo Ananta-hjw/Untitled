@@ -1,4 +1,5 @@
 import { questStep } from './chapterSixParts.ts';
+import { lineaSleeps } from './chapterElevenSteps.ts';
 import type { QuestState } from './quests.ts';
 
 /**
@@ -38,4 +39,4 @@ export const lineaInWard = (state: QuestState): boolean => between(wardStep(stat
 export const lineaSettled = (state: QuestState): boolean => between(wardStep(state), 7, Infinity);
 /** 병실의 리네아의 자세: 새벽에는 잠들어 있고, 깨어난 뒤로는 눈을 뜨고 있다 */
 export const wardLineaPose = (state: QuestState): 'unconscious' | 'awake' | undefined =>
-  !lineaInWard(state) ? undefined : wardStep(state) === 4 ? 'unconscious' : 'awake';
+  !lineaInWard(state) ? undefined : wardStep(state) === 4 || lineaSleeps(state) ? 'unconscious' : 'awake';

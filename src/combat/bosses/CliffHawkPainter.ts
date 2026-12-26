@@ -1,0 +1,31 @@
+import type Phaser from 'phaser';
+import { drawStone } from '../MobGroundZones';
+import { CLIFF_HAWK } from '../plateauFoes';
+import type { StoneCast } from './CliffHawkSkills';
+
+const DROP_FROM = 430;
+
+/** 벼랑 매의 그림: 돌이 떨어질 자리와 떨어지는 돌 */
+export class CliffHawkPainter {
+  private readonly mark: Phaser.GameObjects.Graphics;
+  private readonly stone: Phaser.GameObjects.Graphics;
+
+  constructor(scene: Phaser.Scene) {
+    this.mark = scene.add.graphics().setDepth(-40);
+    this.stone = scene.add.graphics();
+  }
+
+  clear(): void {
+    this.mark.clear();
+    this.stone.clear();
+  }
+
+  draw(cast: Readonly<StoneCast> | undefined, time: number): void {
+    this.clear();
+    if (cast?.step !== 'fall') return;
+    const { x, y } = cast.target!, { rx, ry, fallMs } = CLIFF_HAWK, p = Math.min(1, (time - cast.at) / fallMs);
+    this.mark.fillStyle(0x201512, 0.16 + 0.24 * p).fillEllipse(x, y, rx * 2 * (0.4 + 0.6 * p), ry * 2 * (0.4 + 0.6 * p));
+    this.mark.lineStyle(3, 0xc9a2ff, 0.5 + 0.4 * p).strokeEllipse(x, y, rx * 2, ry * 2);
+    drawStone(this.stone.setDepth(y + 1), x, y - DROP_FROM * (1 - p * p));
+  }
+}

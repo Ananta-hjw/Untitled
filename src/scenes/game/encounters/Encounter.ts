@@ -20,6 +20,7 @@
 //   heroDown? → 주인공이 쓰러졌을 때 (버티기를 거둔다)
 //   exitBlock? → 맵 출구를 막는 말 (보스 결계 다음에 묻는다)
 //   walkScale? → 주인공의 걸음에 곱할 배율 (무거운 짐, 깊은 진흙)
+//   busy?    → 쫓아오는 적이 없어도 싸움이 한창인지 (그동안 공격 단추가 문이나 대화로 바뀌지 않는다)
 //   event?   → 퀘스트가 세는 사건(처치, 패링, 마무리 …)이 일어났을 때. true면 퀘스트에 적지 않는다
 //   destroy? → 장면이 끝날 때 (scene.restart 포함)
 import type { BossTitle } from '../../../combat/bossTitles.ts';
@@ -41,6 +42,9 @@ import type { FightGuideId } from '../../../story/tutorial';
 import type { BlizzardPainter } from '../../../world/blizzardPainter';
 import type { SanctumPainter } from '../../../world/sanctumPainter';
 import type { SwampPainter } from '../../../world/swampPainter';
+import type { ShieldPainter } from '../../../world/shieldPainter';
+import type { WardPainter } from '../../../world/wardPainter';
+import type { MorningCaption } from '../cutscenes/Transitions';
 import type { WagonPainter } from '../../../world/wagonPainter';
 
 /** 사건이 장면에 요청하는 전투 효과음 */
@@ -164,6 +168,17 @@ export interface EncounterHost<E> {
   sanctum(): SanctumPainter | undefined;
   /** 순례 협곡 연출이 굴리는 하얀 수레 (pilgrim-gorge가 아니면 undefined) */
   wagon(): WagonPainter | undefined;
+  // ---- 11장 병실의 손님·방패선 (encounters/WardVisitor.ts, ShieldLine.ts)
+  /** 치유원 병실 연출이 그리는 꽃잎 벽 (그 연출이 없으면 undefined) */
+  ward(): WardPainter | undefined;
+  /** 벽 밑 길 연출이 그리는 방패선 (plateau-foot이 아니면 undefined) */
+  shields(): ShieldPainter | undefined;
+  /** 주인공이 칼을 휘두르는 중인지 */
+  heroSwinging(): boolean;
+  /** 서 있는 사람이 적을 한 번 벤다. scale은 주인공의 한 칼에 견준 배율, name은 머리 위에 띄울 기술 이름 */
+  allyBlow(id: string, enemy: E, scale: number, name: string): void;
+  /** 자막 뒤 그 맵의 그 자리에서 다음 시간을 연다 */
+  turnTo(at: Point, map: MapId, caption: MorningCaption): void;
   /** 적이 아닌 것(눈사태, 하겔의 기술, 진흙 아가리)이 주인공을 친다. 무적·대화 중이면 맞지 않는다. 맞았으면 true */
   groundHit(hit: GroundHit): boolean;
   /** 주인공을 그 자리에 놓는다 (솟은 땅이 막을 때) */
@@ -215,6 +230,7 @@ export interface Encounter<E> {
   heroDown?(): void;
   exitBlock?(): string | undefined;
   walkScale?(): number;
+  busy?(): boolean;
   event?(event: QuestEvent): boolean;
   destroy?(): void;
 }

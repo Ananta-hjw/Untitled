@@ -176,6 +176,7 @@ export const REST_OFFER_TEXT: Readonly<Record<Exclude<RestPointId, 'home'>, Rest
   'jaeneomi-tavern': { title: '재너미 주막에서 잠자기', text: '주막 주인이 아궁이에 장작을 넣고 국 냄새가 밴 방을 내준다.', place: '재너미 주막', hint: FREE_REST_HINT, yes: '잠자기' },
   'white-spring-fork': { title: '갈림길 쉼터에서 쉬어 가기', text: '바위 그늘에 눈을 쓸어 내고, 남은 장작에 불을 붙인다.', place: '하얀 샘 갈림길 쉼터', hint: FREE_REST_HINT, yes: '쉬어 가기' },
   'north-ruins': { title: '유적 모닥불에서 쉬어 가기', text: '베르넬이 피워 둔 불이 아직 살아 있다. 식은 빵을 불가에 올려 둔다.', place: '북쪽 유적 앞뜰', hint: FREE_REST_HINT, yes: '쉬어 가기' },
+  'graben-barracks': { title: '기사단 숙소에서 잠자기', text: '침대가 삐걱거린다. 접어 둔 담요가 두 장 있다.', place: '그라벤 기사단 숙소', hint: FREE_REST_HINT, yes: '잠자기' },
   'pilgrim-gorge': { title: '협곡 모닥불에서 쉬어 가기', text: '사그라든 불씨에 마른 가지를 얹는다. 절벽 아래로 바람 소리가 지나간다.', place: '순례 협곡 야영 자리', hint: FREE_REST_HINT, yes: '쉬어 가기' },
   'white-spring-inn': { title: '순례자 여관에서 잠자기', text: '여관 안주인이 화덕에 장작을 얹고, 담요와 따뜻한 보리차를 내준다.', place: '하얀 샘 순례자 여관', hint: FREE_REST_HINT, yes: '잠자기' },
   'refugee-camp': { title: '야영지 모닥불에서 쉬어 가기', text: '한나가 김이 나는 죽 한 그릇을 건네고 모닥불 곁에 자리를 내준다.', place: '피난민 야영지 모닥불', hint: FREE_REST_HINT, yes: '쉬어 가기' },

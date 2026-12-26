@@ -113,8 +113,8 @@ test('한 지역을 다 채우면 골드를 한 번, 모두 채우면 기념품�
   // 다시 켜도 두 번 주지 않고, 남은 쪽을 채우면 이어서 준다
   const second = notebook(quests, storage);
   assert.deepEqual(second.paid, []);
-  for (const id of ['rowen', 'ferry', 'river', 'gorge']) fill(second.book, region(id));
-  assert.deepEqual(second.paid.map(p => p.gold), ['rowen', 'ferry', 'river', 'gorge'].map(id => region(id).gold));
+  for (const id of ['rowen', 'ferry', 'river', 'gorge', 'plateau']) fill(second.book, region(id));
+  assert.deepEqual(second.paid.map(p => p.gold), ['rowen', 'ferry', 'river', 'gorge', 'plateau'].map(id => region(id).gold));
   assert.deepEqual(second.paid.at(-1).items, [{ id: 'notebook-cover', count: 1 }]);
   assert.ok(NOTEBOOK.every(r => regionDone(r, second.book.pages, quests)));
   assert.deepEqual(notebook(quests, storage).paid, []);

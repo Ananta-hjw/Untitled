@@ -17,6 +17,8 @@ import { NORTH_RUINS, NORTH_RUINS_OUTER, RUINS_ENTRY } from './northRuins.ts';
 import { NORTH_RUINS_SANCTUM, NORTH_SANCTUM } from './northSanctum.ts';
 import { MESSENGER_POST } from './messengerPost.ts';
 import { PILGRIM_GORGE, PILGRIM_GORGE_MAP } from './pilgrimGorge.ts';
+import { PLATEAU_FOOT, PLATEAU_FOOT_MAP } from './plateauFoot.ts';
+import { GRABEN, GRABEN_BARRACKS, GRABEN_BARRACKS_MAP, GRABEN_MAP, type GrabenRoomId } from './graben.ts';
 import { BLIZZARD_PASS } from './blizzardPass.ts';
 import { WHITE_SPRING_FORK } from './whiteSpringFork.ts';
 import { LILY_PILGRIM_ROAD } from './lilyPilgrimRoad.ts';
@@ -65,6 +67,8 @@ export type MapId = 'village' | 'village-north' | 'south-field' | 'west-forest' 
   | 'north-ruins-outer' | 'north-ruins-sanctum'
   // 9장 (docs/story-part2.md 제9장)
   | 'pilgrim-gorge'
+  // 11장 (docs/story-part3.md)
+  | 'plateau-foot' | 'graben' | GrabenRoomId
   // 5장 (docs/story-chapter5.md)
   | 'lily-pilgrim-road' | 'white-spring-town' | 'white-spring-hospice' | 'spring-source' | 'lily-herb-garden' | `in-${InteriorId}` | FerryRoomId | WillowRoomId | StationRoomId | StationOfficeId | ApothecaryId | WhiteSpringRoomId | HospiceRoomId;
 
@@ -388,6 +392,9 @@ export const MAPS = {
   [NORTH_RUINS]: NORTH_RUINS_OUTER,
   [NORTH_SANCTUM]: NORTH_RUINS_SANCTUM,
   [PILGRIM_GORGE]: PILGRIM_GORGE_MAP,
+  [PLATEAU_FOOT]: PLATEAU_FOOT_MAP,
+  [GRABEN]: { ...GRABEN_MAP, interactables: [...GRABEN_MAP.interactables, ...closedDoorSpots(GRABEN)] },
+  [GRABEN_BARRACKS]: GRABEN_BARRACKS_MAP,
   'reed-swamp': REED_SWAMP,
   'abandoned-foundry': ABANDONED_FOUNDRY,
   'mist-island': MIST_ISLAND,
@@ -431,7 +438,7 @@ export const START_MAP: MapId = 'village-north';
 
 /** 마을인지: 로웬(광장·북쪽), 물안개 나루, 버들목, 재너미 역참, 하얀 샘 성읍·치유원과 모든 실내. 싸우지 않을 때는 회피를 짧은 대기로 쓴다. */
 export function isTownMap(id: MapId): boolean {
-  return id === 'village' || id === 'village-north' || id === 'ferry-village' || id === 'willow-village' || id === 'jaeneomi-station' || id === 'white-spring-town' || id === 'white-spring-hospice' || id.startsWith('in-');
+  return id === 'village' || id === 'village-north' || id === 'ferry-village' || id === 'willow-village' || id === 'jaeneomi-station' || id === 'white-spring-town' || id === 'white-spring-hospice' || id === 'graben' || id.startsWith('in-');
 }
 
 export function isMapId(value: unknown): value is MapId {

@@ -71,6 +71,7 @@ import { preloadWillowQuestArt, WILLOW_QUEST_ART } from '../world/willowQuestArt
  */
 
 const FONT = 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+import lumieraPortrait from '../assets/characters/lumiera/dialogue-768.webp?url';
 import kayaPortrait from '../assets/characters/kaya/dialogue-768.webp?url';
 import odelPortrait from '../assets/characters/odel/dialogue-768.webp?url';
 import renPortrait from '../assets/characters/ren/dialogue-768.webp?url';
@@ -155,6 +156,7 @@ const PORTRAITS: Record<Portrait, { key: string; url: string }> = {
   soldier: { key: 'portrait-soldier', url: soldierPortrait },
   evan: { key: 'portrait-evan', url: evanPortrait },
   joan: { key: 'portrait-joan', url: joanPortrait },
+  lumiera: { key: 'portrait-lumiera', url: lumieraPortrait },
   kaya: { key: 'portrait-kaya', url: kayaPortrait },
   odel: { key: 'portrait-odel', url: odelPortrait },
   ren: { key: 'portrait-ren', url: renPortrait },
@@ -243,6 +245,7 @@ export function preloadDialogue(scene: Phaser.Scene, map: MapId, everyone = fals
     if (!keep && id === 'deserter-a') keep = map === 'refugee-camp';
     if (!keep && id === 'kargas') keep = map === 'pilgrim-gorge';
     if (!keep && CH10_PORTRAITS.has(id)) keep = map === 'pilgrim-gorge' || whiteSpringMap;
+    if (!keep && id === 'lumiera') keep = map === 'in-white-spring-hospice-ward' || map === 'in-white-spring-hospice-prayer';
     if (!keep && id === 'orwen') keep = map === 'north-ruins-sanctum';
     if (!keep && id === 'hagel') keep = map === 'blizzard-pass';
     if (!keep) continue;

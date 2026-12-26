@@ -52,6 +52,8 @@ const MELEE_LUNGE_BY_KIND: Partial<Record<MonsterKind, MeleeLungeConfig>> = {
   // 석상 병사: 거의 제자리에서 긴 창을 곧게 뻗는다.
   'moss-statue': { distance: 34, stopGap: 96, reachForward: 128, radiusX: 52, radiusY: 40 },
   'ward-beetle': { distance: 70, stopGap: 50, reachForward: 56, radiusX: 82, radiusY: 58 },
+  'ash-roller': { distance: 60, stopGap: 46, reachForward: 50, radiusX: 74, radiusY: 54 },
+  'cliff-hawk': { distance: 90, stopGap: 42, reachForward: 56, radiusX: 70, radiusY: 54 },
   'snow-mole': { distance: 90, stopGap: 42, reachForward: 56, radiusX: 70, radiusY: 54 },
   'ruan-duelist': { distance: 110, stopGap: 56, reachForward: 90, radiusX: 112, radiusY: 72 },
 };
@@ -63,6 +65,7 @@ const TURN_RATE_BY_KIND: Partial<Record<MonsterKind, number>> = {
   'stone-sentry': 2.4,
   'moss-statue': 2.6,
   'ward-beetle': 2.2,
+  'ash-roller': 2.6,
   'swamp-lurker': 3.2,
   'corrosion-executioner': 4.6,
   'iron-scale-lizard': 5.0,

@@ -33,6 +33,10 @@ export interface NpcCombatActs {
   shove?: (id: number, damage: number, push: number) => void;
   /** 호통으로 그 적의 시선을 durationMs 동안 끌었다(브람). */
   taunt?: (id: number, durationMs: number) => void;
+  /** 앞질러 베기: from에서 달려와 벴다 (자국을 그린다) */
+  dash?: (id: number, from: { x: number; y: number }) => void;
+  /** 밧줄 갈고리: 그 적을 제 앞으로 당긴다 */
+  hook?: (id: number, damage: number, pull: number) => void;
   /** 흰 꽃 정화로 그 아군의 둔화·잿빛 반점을 지웠다(미렐). */
   cleanse?: (allyId: number) => void;
   /** 생명의 장막을 그 아군에게 lastMs 동안 걸었다(미렐). */
@@ -439,7 +443,7 @@ export class Npc extends Phaser.GameObjects.Container {
         : direction8Smooth(plan.moveX, plan.moveY, this.direction);
       this.showFrame(walkPose(this.walked, this.def.height, this.walk.walkPoses), true);
       this.spot.x = this.x + (this.def.talkOffsetX ?? 0); this.spot.y = this.y + (this.def.talkOffset ?? 0);
-    } else if (this.skin !== 'kaya' || !this.showKayaCombat(now, plan)) this.showCombat(plan.pose, now);
+    } else if (this.fighter.skin !== 'kaya' || !this.showKayaCombat(now, plan)) this.showCombat(plan.pose, now);
     const damage = NPC_COMBAT.profiles[this.fighter.skin].damage * blessDamageScale(this.fighter.blessed(now));
     if (plan.strike !== undefined) acts.strike(plan.strike, damage);
     if (plan.shot) {
@@ -457,6 +461,13 @@ export class Npc extends Phaser.GameObjects.Container {
       if (acts.shove) acts.shove(plan.shove, damage * skills.shove.damageScale, skills.shove.push);
       else acts.strike(plan.shove, damage * skills.shove.damageScale);
     }
+    if (plan.dash && skills.dash) {
+      const from = { x: this.x, y: this.y };
+      if (area.contains(plan.dash.to.x, plan.dash.to.y)) this.placeAt(plan.dash.to.x, plan.dash.to.y);
+      acts.dash?.(plan.dash.id, from);
+      acts.strike(plan.dash.id, damage * skills.dash.damageScale);
+    }
+    if (plan.hook !== undefined && skills.hook) acts.hook?.(plan.hook, damage * skills.hook.damageScale, skills.hook.pull);
     if (plan.taunt !== undefined && skills.taunt) acts.taunt?.(plan.taunt, skills.taunt.durationMs);
     if (plan.cleanse !== undefined) acts.cleanse?.(plan.cleanse);
     if (plan.ward !== undefined && skills.ward) acts.ward?.(plan.ward, skills.ward.lastMs);
@@ -465,8 +476,8 @@ export class Npc extends Phaser.GameObjects.Container {
   private interceptPose?: { started: number; view: 'side' | 'front' | 'back'; flip: boolean };
 
   /** 막아서기: 주인공 대신 일격을 받고 공격을 향해 돌아선다. */
-  intercept(now: number, hero: { x: number; y: number }, source: { x: number; y: number }): boolean {
-    if (!this.fighter || !this.canFight || !this.fighter.intercept(now, this, hero)) return false;
+  intercept(now: number, hero: { x: number; y: number }, source: { x: number; y: number }, fromBehind = false): boolean {
+    if (!this.fighter || !this.canFight || !this.fighter.intercept(now, this, hero, fromBehind)) return false;
     const dx = source.x - this.x, dy = source.y - this.y, distance = Math.hypot(dx, dy) || 1;
     this.fighter.facingX = dx / distance;
     this.fighter.facingY = dy / distance;

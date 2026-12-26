@@ -7,12 +7,13 @@
  */
 
 import type { PilgrimId, PondNpcId } from './chapterThree.ts';
+import type { PlateauSkin } from '../world/npcs.ts';
 import type { ChapterTenNpcId } from './chapterTen.ts';
 import type { ExtraSkin, NpcSkin } from '../world/npcs.ts';
 
 /** 대화창 왼쪽에 크게 나오는 그림. 마을 사람은 자기 id를 쓴다. 그림이 없는 화자(표지판 등)는 비워 둔다. */
 /** 초상화가 없는 사람(창고 일꾼)은 빼고 */
-export type Portrait = 'hero-neutral' | 'hagel' | 'orwen' | 'kargas' | ChapterTenNpcId | Exclude<NpcSkin, ExtraSkin | PilgrimId | 'deserter-b' | 'deserter-c' | Exclude<PondNpcId, 'kaya' | 'odel' | 'fork-pilgrim'>>;
+export type Portrait = 'hero-neutral' | 'hagel' | 'orwen' | 'kargas' | 'lumiera' | ChapterTenNpcId | Exclude<NpcSkin, ExtraSkin | PlateauSkin | PilgrimId | 'deserter-b' | 'deserter-c' | Exclude<PondNpcId, 'kaya' | 'odel' | 'fork-pilgrim'>>;
 export type WillowQuestIllustration = 'linea-letter-willow' | 'eila-note' | 'fern-note' | 'ren-road-map-rolled' | 'ren-road-map-open' | 'dispatch-box';
 
 export type ChapterFourSideIllustration =
@@ -52,7 +53,7 @@ export const DIALOGUES = {
   'npc-herbalist-elder': [{ speaker: '약초 가게 할머니', portrait: 'herbalist-elder', text: '요즘 나루 밤안개가 영 심상치 않구먼. 여행자 양반도 밤엔 조심하게.' }],
   'npc-bram': [{ speaker: '브람', portrait: 'bram', text: '앞서 가라. 뒤에 남은 사람은 내가 챙기겠다.' }],
   'npc-mirel': [{ speaker: '미렐', portrait: 'mirel', text: '잠깐 쉬어 가세요. 상처부터 살펴볼게요.' }],
-  'npc-kairen': [{ speaker: '카이렌', portrait: 'kairen', text: '길을 지키는 것이 우리의 임무다. 목적지를 말해라.' }],
+  'npc-kairen': [{ speaker: '카이렌', portrait: 'kairen', text: '불편한 것이 있으면 말씀하십시오.' }],
   'npc-velka': [{ speaker: '벨카', portrait: 'velka', text: '내 앞길은 내가 정해. 너도 남의 말만 듣고 걷지는 마.' }],
   'npc-razen': [{ speaker: '라젠', portrait: 'razen', text: '어떤 소식을 찾나? 듣고 싶은 말과 필요한 말은 다를 수 있지.' }],
   'east-pass-sign': [{ speaker: '이정표', text: '동쪽 고갯길 · 서쪽: 동쪽 개울가 · 동쪽: 물안개 나루\n고개 쉼터에서 쉬어 가세요. 안개 까마귀 무리를 조심하세요.' }],
@@ -200,6 +201,11 @@ export const DIALOGUES = {
   'npc-hospice-patient-seated': [{ speaker: '환자', portrait: 'hospice-patient-seated', text: '미렐 님 손이 닿으면 다 낫는대요.' }],
   'npc-gorge-pilgrim': [{ speaker: '순례자', text: '국이 이렇게 맛있는 거였나. 세 그릇째예요.' }],
   'npc-gorge-grandma': [{ speaker: '순례자 할머니', text: '밥은 먹고 다니지? 여기 국이 맛있어.' }],
+  'npc-lumiera': [{ speaker: '루미에라', portrait: 'lumiera', text: '다음에 또 만나면, 그때는 앉아서 얘기해요.' }],
+  'npc-iris': [{ speaker: '이리스', text: '소리만 안 지르면 돼. 벽이 잠귀가 밝거든.' }],
+  'npc-graben-gatekeeper': [{ speaker: '문지기', text: '용건을 말씀하십시오.' }],
+  'npc-graben-mason': [{ speaker: '석공', text: '조심하세요, 돌 떨어져요.' }],
+  'npc-graben-knight': [{ speaker: '그라벤 기사', text: '구령을 기다리는 중입니다.' }],
   'npc-cart-driver': [{ speaker: '수레 몰이꾼', text: '말이 놀라 줄을 끊고 먼저 성읍에 와 있더이다. 나보다 낫소.' }],
   'npc-tessa': [{ speaker: '테사', portrait: 'tessa', text: '버들목에서 왔어요. 치유원 줄이 너무 길어서 여기서 며칠째 기다리고 있어요.' }],
   'npc-magda': [{ speaker: '마그다', portrait: 'magda', text: '언 손발은 쑥물에 담그고, 베인 데는 이리 보여요.' }],

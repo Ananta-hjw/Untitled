@@ -3,6 +3,7 @@
 // (tools/start-map.test.mjs). 장면은 처음 화면에서, 맵을 넘겨받지 않았고, 인물 미리보기가 아닐 때만 묻는다.
 import { ferryNight, FERRY_NIGHT_START, islandRestart, RIVERBANK_HERO } from '../../story/chapterTwo.ts';
 import { WARD_AT_NIGHT } from '../../story/chapterTen.ts';
+import { visitorNight } from '../../story/chapterElevenSteps.ts';
 import { wardNight } from '../../story/chapterTenSteps.ts';
 import { shouldPlayFestival } from '../../story/festival.ts';
 import type { QuestState } from '../../story/quests.ts';
@@ -48,7 +49,7 @@ export function titleResume(quests: QuestState, festivalSaved: string | null, ea
   if (quests['rising-boat']?.status === 'done' && !eastBankVisited) {
     resume = { map: 'ferry-village', at: { ...RIVERBANK_HERO }, visits, eastBankCrossing: true };
   }
-  if (wardNight(quests)) {
+  if (wardNight(quests) || visitorNight(quests)) {
     visits.push(HOSPICE_WARD);
     resume = { map: HOSPICE_WARD, at: { ...WARD_AT_NIGHT }, visits, eastBankCrossing: false };
   }

@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import type { Obstacle } from '../world/obstacles';
+import { FALLEN_STONE, StoneField } from './plateauFoes';
 import { DRIFTING_WEIGHT, SNAIL_TRAIL, insideMobEllipse } from './mobPatterns';
 import slimeUrl from '../assets/effects/monster-ground/spring-snail-slime.webp?url';
 import impactUrl from '../assets/effects/monster-ground/drifting-weight-impact.webp?url';
@@ -9,18 +11,41 @@ export const MOB_GROUND_ART = {
   gravity: { key: 'heavy-ground-art', url: impactUrl },
 } as const;
 
+/** 돌의 면: 색과, 너비(FALLEN_STONE.rx)를 1로 본 꼭짓점 (x, y가 번갈아 온다) */
+const STONE_FACES: ReadonlyArray<readonly [color: number, alpha: number, points: readonly number[]]> = [
+  [0x5e554f, 1, [-1, 0.18, -0.86, -0.62, -0.3, -1.12, 0.42, -1.02, 0.94, -0.44, 1, 0.2, 0.3, 0.42, -0.46, 0.42]],
+  [0x8d8178, 1, [-0.86, -0.62, -0.3, -1.12, 0.42, -1.02, 0.2, -0.52, -0.4, -0.4]],
+  [0xb5a899, 0.8, [-0.62, -0.74, -0.28, -1.04, 0.2, -0.98, -0.1, -0.66]],
+];
+
+/** 떨어지거나 땅에 박힌 돌 하나 (밑면 가운데가 (x, y)) */
+export function drawStone(g: Phaser.GameObjects.Graphics, x: number, y: number, alpha = 1): void {
+  const { rx } = FALLEN_STONE;
+  for (const [color, opacity, points] of STONE_FACES) {
+    g.fillStyle(color, alpha * opacity).beginPath().moveTo(x + points[0]! * rx, y + points[1]! * rx);
+    for (let i = 2; i < points.length; i += 2) g.lineTo(x + points[i]! * rx, y + points[i + 1]! * rx);
+    g.closePath().fillPath();
+  }
+}
+
+/** 돌이 길을 막는 세상: 걷는 영역의 장애물과, 돌에 끼면 안 되는 몸들 */
+export interface StoneWorld { readonly obstacles: Obstacle[]; bodies(): Iterable<{ x: number; y: number }> }
+
 interface Zone { x: number; y: number; born: number; until: number }
 
 /**
  * 3·4장 일반 몬스터가 바닥에 남기는 지면 효과 모음:
  *  - 샘물 달팽이의 미끄러운 물길(slick): 밟고 있으면 회피 거리가 소폭 짧아진다(SNAIL_TRAIL.dodgeScale).
  *  - 떠돌이 추의 중력장(gravity): 밟고 있으면 걸음이 무거워진다(DRIFTING_WEIGHT.gravity.speedScale).
+ *  - 벼랑 매가 떨어뜨린 돌(stone): 잠시 길을 막는다(plateauFoes.ts의 StoneField).
  * 그래픽 하나에 모두 그려 타격마다 새 객체를 만들지 않는다.
  */
 export class MobGroundZones {
   private readonly g: Phaser.GameObjects.Graphics;
   private slicks: Zone[] = [];
   private gravities: Zone[] = [];
+  private readonly stones = new StoneField();
+  private readonly stoneArt: Phaser.GameObjects.Graphics[] = [];
   /** 그림 조각은 풀에 두고 다시 쓴다(그림이 없으면 코드 타원만 그린다). */
   private readonly decals: Record<keyof typeof MOB_GROUND_ART, Phaser.GameObjects.Image[]> = { slick: [], gravity: [] };
 
@@ -36,6 +61,10 @@ export class MobGroundZones {
   addGravity(x: number, y: number, now: number): void {
     if (this.gravities.length >= DRIFTING_WEIGHT.gravity.max) this.gravities.shift();
     this.gravities.push({ x, y, born: now, until: now + DRIFTING_WEIGHT.gravity.lifeMs });
+  }
+
+  addStone(x: number, y: number, now: number): void {
+    this.stones.add(x, y, now);
   }
 
   /** 미끄러운 물길 위라면 회피 거리 배율 반환 */
@@ -58,7 +87,9 @@ export class MobGroundZones {
     return 1;
   }
 
-  update(now: number): void {
+  update(now: number, world: StoneWorld): void {
+    if (this.stones.stones.length) this.stones.update(now, world.obstacles, world.bodies());
+    this.drawStones(now);
     const g = this.g;
     g.clear();
     this.slicks = this.slicks.filter(s => now < s.until);
@@ -90,6 +121,19 @@ export class MobGroundZones {
     }
   }
 
+  /** 돌은 사람과 앞뒤로 겹치므로 하나씩 제 깊이에 그린다 */
+  private drawStones(now: number): void {
+    const { stones } = this.stones;
+    stones.forEach((stone, i) => {
+      const g = this.stoneArt[i] ??= this.scene.add.graphics().setName('fallen-stone');
+      const { x, y } = stone.body, left = stone.until - now;
+      g.clear().setDepth(y + 6);
+      g.fillStyle(0x201512, 0.28).fillEllipse(x, y + 6, FALLEN_STONE.rx * 2.2, FALLEN_STONE.ry * 1.5);
+      drawStone(g, x + (left < FALLEN_STONE.crumbleMs ? Math.sin(now / 18) * 2 : 0), y, Math.min(1, left / FALLEN_STONE.crumbleMs));
+    });
+    for (let i = stones.length; i < this.stoneArt.length; i++) this.stoneArt[i]!.clear();
+  }
+
   private drawDecals(kind: keyof typeof MOB_GROUND_ART, zones: readonly Zone[],
     size: { rx: number; ry: number }, now: number, fadeMs: number): void {
     const pool = this.decals[kind];
@@ -111,6 +155,7 @@ export class MobGroundZones {
   }
 
   destroy(): void {
+    for (const g of this.stoneArt) g.destroy();
     this.slicks = [];
     this.gravities = [];
     this.g.destroy();

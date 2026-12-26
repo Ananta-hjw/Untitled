@@ -11,6 +11,7 @@ test('실내는 각 건물이 있는 마을의 지역으로 기록된다', () =>
     else if (id.startsWith('in-jaeneomi-')) assert.equal(region, 'jaeneomi-station', id);
     else if (id.startsWith('in-white-spring-hospice-')) assert.equal(region, 'white-spring-hospice', id);
     else if (id.startsWith('in-white-spring-')) assert.equal(region, 'white-spring-town', id);
+    else if (id === 'in-graben-barracks') assert.equal(region, 'graben', id);
     // 마음속 수련의 자리(mind-ring)는 어디에도 없는 곳이라 로웬으로 친다.
     else if (id.startsWith('in-') || id === 'village-north' || id === 'mind-ring') assert.equal(region, 'village', id);
     // 북쪽 유적의 안쪽 성소는 외곽 회랑과 한 칸을 쓴다.

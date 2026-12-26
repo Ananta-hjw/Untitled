@@ -178,6 +178,8 @@ import { FERRY_NIGHT } from '../world/stages/ferryVillage';
 import { LINEA_OUTING_STAGE } from '../world/stages/lineaOuting';
 import { FESTIVAL_SQUARE } from '../world/stages/festivalSquare';
 import { BLIZZARD_STAGE } from '../world/stages/blizzardPass';
+import { PLATEAU_FOOT_STAGE } from '../world/stages/plateauFoot';
+import { WARD_VISITOR_STAGE } from '../world/stages/wardVisitor';
 import { NORTH_SANCTUM_STAGE } from '../world/stages/northSanctum';
 import { PILGRIM_GORGE_STAGE } from '../world/stages/pilgrimGorge';
 import { SWAMP_ESCAPE_STAGE } from '../world/stages/reedSwamp';
@@ -189,7 +191,7 @@ import { chapterFourMainOneDone, chargeParryLearned } from '../story/chapterFour
 import { BRAM_DUEL_SAVE_KEY, parseBramDuel, rematchOffered, requestRematch, serializeBramDuel } from '../combat/bramDuel';
 import { SHATTER } from '../combat/shatter';
 import { ABILITY_SAVE_KEY, learnAbility, parseAbilities, serializeAbilities } from '../entities/abilities';
-import { companionDamage, type CompanionId } from '../entities/companion';
+import { companionDamage, fromBehind, type CompanionId } from '../entities/companion';
 import { arenaPost } from '../story/arenaPosts';
 import { bossLanding, insideArena, type Arena } from '../combat/bossArena';
 import { BossHud } from '../ui/BossHud';
@@ -813,7 +815,7 @@ export class GameScene extends Phaser.Scene {
       allies: () => [...this.npcs.filter(npc => !this.awayNpcs.has(npc)), ...this.companionFighters()],
       allyInjured: npc => { if (this.npcs.includes(npc)) this.syncDefenderRecovery(npc); },
       consumeWard: () => this.allies.consumeWard(this.now),
-      intercept: source => this.companions.intercept(this.now, source),
+      intercept: source => this.companions.intercept(this.now, source, fromBehind(this.player, attackVector(this.heroLook()), source)),
       waterWhip: (at, dirX) => this.gardenSkills?.whipImpact(at.x, at.y, dirX, this.now),
     };
   }
@@ -1165,9 +1167,11 @@ export class GameScene extends Phaser.Scene {
       if (snailTrail) this.mobGroundZones?.addSlick(snailTrail.x, snailTrail.y, time);
       const gravityDrop = enemy.takeGravityDrop();
       if (gravityDrop) this.mobGroundZones?.addGravity(gravityDrop.x, gravityDrop.y, time);
+      const stone = enemy.takeFallenStone();
+      if (stone) this.mobGroundZones?.addStone(stone.x, stone.y, time);
       if (enemy.kind !== 'river-fish-hunter' && !enemy.rooted) this.applyKnockback(enemy.character, dt);
     }
-    this.mobGroundZones?.update(time);
+    this.mobGroundZones?.update(time, { obstacles: this.walkArea.obstacles, bodies: () => this.groundedBodies() });
     this.hero.flash.updateSevers(time);
     if (!this.hero.flash.holding) this.separateEnemies(dt);
     for (const npc of this.npcs) {
@@ -1664,6 +1668,16 @@ export class GameScene extends Phaser.Scene {
       swamp: () => this.stages.get(SWAMP_ESCAPE_STAGE),
       sanctum: () => this.stages.get(NORTH_SANCTUM_STAGE),
       wagon: () => this.stages.get(PILGRIM_GORGE_STAGE),
+      ward: () => this.stages.get(WARD_VISITOR_STAGE),
+      shields: () => this.stages.get(PLATEAU_FOOT_STAGE),
+      heroSwinging: () => !!this.hero.blade.trace,
+      allyBlow: (id, enemy, scale, name) => {
+        const npc = this.npcById(id);
+        if (!npc) return;
+        this.feedback.popup(npc.x, npc.y - 190, name, '#ffe9b0');
+        this.allyStrike(npc, enemy, this.stats.damageMax * scale, this.now);
+      },
+      turnTo: (at, map, caption) => this.transitionToMorning(at, map, caption),
       speak: (lines, done) => this.speak(lines, done),
       groundHit: hit => this.groundHit(hit),
       placeHero: at => { this.player.x = at.x; this.player.y = at.y; },
@@ -3273,7 +3287,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private inCombat(): boolean {
-    return this.bossFight.busy
+    return this.bossFight.busy || this.encounters.busy
       || !!this.mistWeaver?.threads.active
       || !!this.mistWeaver?.effects.active
       || !!this.mistWeaver?.clones.active
@@ -4464,6 +4478,11 @@ export class GameScene extends Phaser.Scene {
   /** 동료가 설 자리: 주인공 뒤, 막혀 있으면 주인공 옆, 그것도 막히면 주인공 자리 */
   private companionSpot(): { x: number; y: number } {
     return this.companions.spot();
+  }
+
+  /** 떨어진 돌이 덮치면 끼어 버릴 몸: 주인공과 살아 있는 적 */
+  private groundedBodies(): { x: number; y: number }[] {
+    return [this.player, ...this.enemies.filter(e => e.character.alive).map(e => e.character)];
   }
 
   /** 적이 노리거나 칠 수 있는 동료 (쓰러져 있거나 숨어 있으면 없음) */

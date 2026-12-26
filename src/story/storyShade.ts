@@ -5,6 +5,7 @@ import type { MapId } from '../world/maps.ts';
 import { chapterPhase, isDusk } from './chapterOne.ts';
 import { campNight } from './chapterFour.ts';
 import { fernAtPass, gorgeNight } from './chapterNine.ts';
+import { barracksNight, patrolNight, visitorNight } from './chapterElevenSteps.ts';
 import { wardNight } from './chapterTenSteps.ts';
 import { HOSPICE_HERB_ROOM, HOSPICE_WARD } from '../world/hospiceRooms.ts';
 import { springPromiseStep } from './chapterFive.ts';
@@ -51,6 +52,10 @@ export function shadeFor(quests: QuestState, map: MapId, interior: boolean, arri
   if (map === 'blizzard-pass' && passNight(quests)) return 'camp-night';
   // 10장 메인 2: 치료하는 밤 (떠나기 전날 밤의 병실은 화면 전환이 밤으로 넘긴다: talkScenes.ts의 night)
   if ((map === HOSPICE_WARD || map === HOSPICE_HERB_ROOM) && wardNight(quests)) return 'ferry-night-indoor';
+  // 11장: 모두 잠든 병실의 밤, 순찰조의 모닥불, 숙소의 첫 밤
+  if ((map === HOSPICE_WARD || map === HOSPICE_HERB_ROOM) && visitorNight(quests)) return 'ferry-night-indoor';
+  if (map === 'plateau-foot' && patrolNight(quests)) return 'camp-night';
+  if (map === 'in-graben-barracks' && barracksNight(quests)) return 'ferry-night-indoor';
   if (map === 'white-spring-town' && springPromiseStep(quests) === 7 && !interior) return 'dusk';
   if ((isDusk(quests) || (ferryDusk(quests) && map === 'ferry-village')) && !interior) return 'dusk';
   return undefined;

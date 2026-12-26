@@ -667,7 +667,7 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
         .setScale(MONSTERS.hagel.height / frame.cutHeight).setFlipX(this.direction.endsWith('left'));
       return;
     }
-    const flight = this.kind === 'frost-bat' || this.kind === 'fog-crow' || this.kind === 'blink-fairy' || this.kind === 'ashen-moth';
+    const flight = this.kind === 'frost-bat' || this.kind === 'fog-crow' || this.kind === 'cliff-hawk' || this.kind === 'blink-fairy' || this.kind === 'ashen-moth';
     const cycle = this.sheetData.animations?.walk;
     const poses = cycle?.poses ?? (flight ? [0, 1, 2, 3] : [1, 2, 3, 2]);
     const animate = this.motion === 'walk' || flight;

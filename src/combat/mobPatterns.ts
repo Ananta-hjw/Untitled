@@ -141,6 +141,7 @@ const MID_LATE_MOBS = new Set<MonsterKind>([
   'ashen-hound', 'pondweed-creeper', 'channel-keeper',
   'frost-wolf', 'rock-shell', 'snow-mole',
   'moss-statue', 'frost-bat', 'ward-beetle', 'ember-wolf',
+  'ash-roller', 'cliff-hawk',
 ]);
 
 /** 3·4장 일반 몬스터인지 (측면 포위·경량 궤적 대상) */
@@ -163,6 +164,8 @@ export function mobStrikeTheme(kind: MonsterKind | undefined): MobStrikeTheme | 
     case 'rock-shell':
     case 'moss-statue':
     case 'ward-beetle':
+    case 'ash-roller':
+    case 'cliff-hawk':
       return 'gravity';
     case 'frost-wolf':
     case 'snow-mole':

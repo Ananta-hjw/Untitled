@@ -8,7 +8,11 @@ import type { MidBossId } from '../midBoss';
 import type { SweepArt } from '../BossStrikeFx';
 import { RUAN_SWEEP_ART } from '../bossEffectArt';
 import type { BossBody, BossSkills } from './BossSkills';
+import { AshRollerPainter } from './AshRollerPainter';
+import { AshRollerSkills } from './AshRollerSkills';
 import { BramDuelSkills } from './BramDuelSkills';
+import { CliffHawkPainter } from './CliffHawkPainter';
+import { CliffHawkSkills } from './CliffHawkSkills';
 import { ExecutionerSkills } from './ExecutionerSkills';
 import { FrostManePainter } from './FrostManePainter';
 import { FrostManeSkills } from './FrostManeSkills';
@@ -31,6 +35,8 @@ export interface BossSkillBook {
   'ruan-duel': RuanDuelSkills;
   'pillar-warden': PillarWardenSkills;
   kargas: KargasSkills;
+  'ash-roller': AshRollerSkills;
+  'cliff-hawk': CliffHawkSkills;
 }
 export type SkilledBossId = keyof BossSkillBook;
 
@@ -43,6 +49,8 @@ const SKILLS: { readonly [K in SkilledBossId]: (scene: Phaser.Scene, body: BossB
   'ruan-duel': (_scene, body, steelFx) => new RuanDuelSkills(body, steelFx),
   'pillar-warden': (scene, body) => new PillarWardenSkills(body, new PillarWardenPainter(scene)),
   kargas: (scene, body) => new KargasSkills(body, new KargasPainter(scene)),
+  'ash-roller': (scene, body) => new AshRollerSkills(body, new AshRollerPainter(scene)),
+  'cliff-hawk': (scene, body) => new CliffHawkSkills(body, new CliffHawkPainter(scene)),
 };
 
 /** 몸의 생김새: 바닥 기술의 색, 연계(bossMoves.ts) 없이 기술로만 뻗는 일격의 색 */
@@ -59,12 +67,12 @@ const LOOKS: Partial<Record<SkilledBossId, BossLook>> = {
   'ruan-duel': { sweepArt: { key: RUAN_SWEEP_ART, frames: ['sweep-start', 'sweep-crest', 'sweep-release'] } },
 };
 
-/** 보스가 아니어도 제 기술이 있는 정예 */
-const SKILLED_ELITES: Partial<Record<MonsterKind, SkilledBossId>> = { 'frost-mane': 'frost-mane' };
+/** 보스가 아니어도 제 기술이 있는 마물: 정예 서리갈기 곰(4장), 벽 밑 길의 구르미와 매(11장) */
+const SKILLED_FOES: Partial<Record<MonsterKind, SkilledBossId>> = { 'frost-mane': 'frost-mane', 'ash-roller': 'ash-roller', 'cliff-hawk': 'cliff-hawk' };
 
 /** 이 적이 어느 기술 객체를 쓰는지. 기술 객체가 없는 적(보통 몬스터, 안개를 잣는 자)은 undefined */
 export function skilledBossId(boss: boolean, midBoss: MidBossId | undefined, kind: MonsterKind | undefined): SkilledBossId | undefined {
-  return midBoss ?? (boss ? 'executioner' : kind && SKILLED_ELITES[kind]);
+  return midBoss ?? (boss ? 'executioner' : kind && SKILLED_FOES[kind]);
 }
 
 export function bossLook(id: SkilledBossId | undefined): BossLook {

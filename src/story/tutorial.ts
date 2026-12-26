@@ -1,3 +1,4 @@
+import { WARD } from '../combat/wardVisitor.ts';
 import { HAGEL } from '../combat/hagelTrial.ts';
 import { HOLDOUT } from '../combat/holdout.ts';
 import type { QuestId, QuestState } from './quests.ts';
@@ -17,7 +18,7 @@ export type LessonId = 'dodge' | 'parry' | 'potion' | 'resonance' | 'charge-parr
 /** 땅 위에 그려 보여 주는 범위 안내 */
 export type RangeHintId = 'attack-range' | 'parry-range';
 /** 처음 맞붙는 특별한 싸움 앞에서 한 번 띄우는 안내 창 */
-export type FightGuideId = 'mist-holdout' | 'hagel-trial';
+export type FightGuideId = 'mist-holdout' | 'hagel-trial' | 'ward-visitor' | 'shield-line';
 export type GuideId = LessonId | RangeHintId | FightGuideId;
 /** 반짝여 알려 줄 버튼 */
 export type GuideButton = 'attack' | 'dodge' | 'block' | 'item' | 'resonance';
@@ -207,6 +208,24 @@ export const FIGHT_GUIDES: Readonly<Record<FightGuideId, FightGuide>> = {
         `수레가 ${HAGEL.cartHitsToFail}번 맞으면 잔광 없이 처음부터 다시 시작합니다. 진행 막대가 다 차면 수레 앞 노란 원 안에 서서 마지막 일격을 막아내세요.`,
       ],
     ],
+  },
+  // 11장 메인 1 (combat/wardVisitor.ts)
+  'ward-visitor': {
+    id: 'ward-visitor', badge: '싸움 안내 · 깨우지 않기', title: '리네아를 깨우지 말 것',
+    pages: [[
+      '낯선 이는 때리지 않습니다. 꽃잎 벽을 세워 밀어낼 뿐입니다. 벽마다 비어 있는 줄로 지나 침상 곁까지 가세요. 세 번 다가가면 끝납니다.',
+      '칼로 벽을 베면 앞의 한 줄이 뚫립니다. 구석 자리의 코 고는 소리가 칼 소리를 묻어 줍니다.',
+      `코 고는 소리가 멎은 동안에는 칼도 구르기도 멈추세요. 침상 바로 곁에서도 휘두르지 마세요. 리네아가 ${WARD.stirsToWake}번 뒤척이면 처음부터 다시 합니다.`,
+    ]],
+  },
+  // 11장 메인 2 (combat/shieldLine.ts)
+  'shield-line': {
+    id: 'shield-line', badge: '싸움 안내 · 방패선', title: '카이렌의 구령',
+    pages: [[
+      '싸우는 사이 카이렌이 구령을 부르면 땅에 금빛 자리가 뜹니다. 구르미 떼가 닿기 전에 그 안에 서면 기사들이 막아 줍니다.',
+      '「모여!」는 한가운데, 「벌려!」는 바깥 자리, 「버텨!」는 지금 선 자리를 떠나지 않는 것입니다.',
+      '자리를 지키면 카이렌이 앞의 마물을 벱니다. 놓치면 혼자 떼를 맞습니다.',
+    ]],
   },
 };
 

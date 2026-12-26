@@ -1,4 +1,6 @@
+import { barracksNight, visitorNight } from '../story/chapterElevenSteps.ts';
 import { prayerRoomClosed } from '../story/chapterTenSteps.ts';
+import { GRABEN_BARRACKS } from './graben.ts';
 import { HOSPICE_PRAYER_ROOM, HOSPICE_WARD } from './hospiceRooms.ts';
 import type { ActionIcon } from '../ui/actionIcons';
 import type { Interactable } from './interactables.ts';
@@ -84,6 +86,12 @@ export function doorLock(quests: QuestState, from: MapId, to: MapId): DoorLock |
     if (to === HOSPICE_PRAYER_ROOM) return { callout: '문틈으로 흰 빛이 샌다. 지금은 열면 안 된다' };
     if (to === 'white-spring-hospice') return { callout: '리네아가 치료받는 밤이다. 멀리 갈 수 없다' };
   }
+  // 11장 메인 1: 모두 잠든 밤에는 병실과 약초실만 오간다.
+  if (visitorNight(quests) && from === HOSPICE_WARD && (to === HOSPICE_PRAYER_ROOM || to === 'white-spring-hospice')) {
+    return { callout: '다들 잠들었다. 리네아 곁으로 돌아가자' };
+  }
+  // 11장 메인 3: 숙소에서 보내는 첫 밤에는 이리스와 이야기를 마칠 때까지 나가지 않는다.
+  if (barracksNight(quests) && from === GRABEN_BARRACKS) return { callout: '밤이 깊었다. 이리스가 창가에서 부른다' };
   const lines = raidDoorBlock(quests, to) ?? warehouseDoorBlock(quests, to) ?? islandBoatBlock(quests, from, to) ?? stationDoorBlock(quests, to);
   return lines ? { lines } : undefined;
 }

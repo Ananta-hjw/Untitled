@@ -174,6 +174,20 @@ const SCENARIOS = [
   ['하얀 병실 창가', mainAt('white-ward', 6), [HOSPICE_WARD, 'white-spring-hospice']],
   ['주인 잃은 짐 주인 찾기', withSide(mainsThrough('white-ward'), 'lost-luggage', 3), ['white-spring-town']],
   ['하얀 병실 끝', mainsThrough('white-ward'), ['white-spring-town', 'white-spring-hospice', HOSPICE_WARD, 'pilgrim-gorge']],
+  // 11장
+  ['잠든 병실의 손님 물 긷기', mainAt('ward-visitor', 1), [HOSPICE_WARD, HOSPICE_HERB_ROOM]],
+  ['잠든 병실의 손님 낯선 이', mainAt('ward-visitor', 2), [HOSPICE_WARD]],
+  ['잠든 병실의 손님 기도실', mainAt('ward-visitor', 4), [HOSPICE_PRAYER_ROOM, HOSPICE_WARD, 'white-spring-hospice']],
+  ['벽 밑의 순찰병 식은 비탈', mainAt('wall-patrol', 0), ['pilgrim-gorge', HOSPICE_WARD]],
+  ['벽 밑의 순찰병 발자국', mainAt('wall-patrol', 1), ['plateau-foot', 'pilgrim-gorge']],
+  ['벽 밑의 순찰병 외침', mainAt('wall-patrol', 2), ['plateau-foot']],
+  ['벽 밑의 순찰병 거울', mainAt('wall-patrol', 4), ['plateau-foot']],
+  ['벽 밑의 순찰병 모닥불의 밤', mainAt('wall-patrol', 5), ['plateau-foot']],
+  ['벽 밑의 순찰병 방패선', mainAt('wall-patrol', 7), ['plateau-foot']],
+  ['새겨진 문 조항', mainAt('carved-gate', 1), ['graben', 'plateau-foot']],
+  ['새겨진 문 닳은 줄', withSide(mainAt('carved-gate', 2), 'grandma-reply', 1), ['graben']],
+  ['새겨진 문 숙소', mainAt('carved-gate', 3), ['in-graben-barracks']],
+  ['새겨진 문 끝', mainsThrough('carved-gate'), ['graben', 'in-graben-barracks', 'plateau-foot', HOSPICE_WARD, 'pilgrim-gorge']],
 ];
 
 // ---------------------------------------------------------------- 지문

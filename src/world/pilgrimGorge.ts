@@ -10,7 +10,7 @@ import type { VillageProp } from './villageLayout.ts';
  *  - 아랫길(남쪽 절반): 서쪽 어귀(GORGE_ENTRY)에서 비탈 둘을 넘어 동쪽 끝의 승강대(HOIST)까지 이어진다.
  *  - 절벽 띠(CLIFF): 아래와 위를 가른다. 승강대와, 위에서 내려 여는 밧줄 사다리(GORGE_LADDER)로만 오르내린다.
  *  - 윗길(북쪽 절반): 승강대 위의 야영 자리(GORGE_FIRE)에서 서쪽으로 트인 너른 터를 지나 하얀 샘 쪽으로 나간다(10장).
- *    동쪽 끝의 끊어진 다리와 북동쪽 바위 고원 비탈은 나중에 다시 올 자리라 살펴보기만 된다.
+ *    동쪽 끝의 끊어진 다리는 나중에 다시 올 자리라 살펴보기만 된다. 북동쪽 비탈은 11장에서 벽 밑 길(plateau-foot)로 열린다.
  *
  * 전용 바닥 원화를 3432×2600에서 확대 없이 조합한다. 길 좌표는 tools/build_pilgrim_gorge_ground.py와 맞춘다.
  * 이 파일은 Phaser를 쓰지 않아 tools/maps.test.mjs가 직접 불러 검사한다.
@@ -102,11 +102,12 @@ export const PILGRIM_GORGE_MAP: GameMap = {
   exits: [
     { to: 'east-bank', zone: { left: 0, top: 1960, right: 110, bottom: 2270 }, arrive: EAST_BANK_FROM_GORGE,
       label: '◀ 동쪽 강변', labelAt: { x: 230, y: 2290 } },
+    // 11장: 바위가 식은 뒤에 오르는 북동쪽 비탈 (world/stages/pilgrimGorge.ts가 그 전에는 막는다)
+    { to: 'plateau-foot', zone: { left: 2960, top: 285, right: 3160, bottom: 335 }, arrive: { x: 280, y: 1350 },
+      label: '▲ 바위 고원', labelAt: { x: 3060, y: 275 } },
   ],
   interactables: [
     { id: 'gorge-broken-bridge', x: 3300, y: 780, radius: 115, markerHeight: 90,
       inspect: { label: '끊어진 다리', text: '협곡을 건너던 다리가 가운데부터 끊겨 있다. 건너편 바위 틈이 보이지만, 뛰어서 닿을 거리가 아니다.' } },
-    { id: 'gorge-plateau-path', x: 3060, y: 330, radius: 115, markerHeight: 90,
-      inspect: { label: '바위 고원 비탈', text: '북동쪽 바위 고원으로 오르는 비탈이다. 그라벤 쪽이라고 한다. 바위가 볕에 데운 것보다 따뜻하다.' } },
   ],
 };

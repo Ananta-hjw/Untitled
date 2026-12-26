@@ -7,7 +7,7 @@ import type { QuestId, QuestState } from './quests.ts';
 
 export const CHAPTER_CARD_SAVE_KEY = 'untitled-rpg.chapter-cards';
 
-export type ChapterNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+export type ChapterNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
 export type ChapterCardId = `start-${ChapterNumber}` | `end-${ChapterNumber}`;
 
 /** 장 끝 정리의 한 줄 */
@@ -205,6 +205,19 @@ export const CHAPTERS: readonly ChapterDef[] = [
       row('지켜 낸 사람', '리네아'),
       row('맞선 적', '석주 파수꾼 · 잿불 뿔짐승'),
       row('다음 길', '바위 고원 · 그라벤'),
+    ],
+  },
+  {
+    n: 11, title: '법이 새겨진 도시',
+    opening: ['맞은편 벽의 등불을 두고, 다시 길을 나선다.', '발자국은 벽 앞에서 끊기고, 벽에는 끝까지 읽은 사람이 없는 글이 있다.'],
+    endTitle: '새겨진 문', closing: '한 장을 다 채웠다. 창밖에는 아직 들어오지 못한 불빛들이 있다.',
+    endsWith: 'carved-gate',
+    recap: ({ quests }) => [
+      row('칼을 뽑은 상대', '천사 루미에라 · 한 대도 못 맞힘'),
+      row('만난 사람', '이리스 · 카이렌'),
+      row('찾은 것', '벽 앞에서 끊긴 발자국'),
+      row('들어온 까닭', '제9조의 손님'),
+      row('부친 편지', quests['grandma-reply']?.status === 'done' ? '리네아에게 한 장 · 할머니의 답장 한 장' : '리네아에게 한 장'),
     ],
   },
 ];

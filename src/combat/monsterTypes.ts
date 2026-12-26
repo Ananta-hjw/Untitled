@@ -7,10 +7,15 @@ export type EnemyKey = Exclude<MonsterKind, 'slime'> | 'slime-green' | 'slime-bl
 export const BORROWED_ART: Partial<Record<MonsterKind, MonsterKind>> = {
   // 봉오리 전용 텍스처(lotus-rebloom)를 읽지 못했을 때만 물방울 버섯 그림을 폴백으로 쓴다.
   'lotus-bud': 'waterdrop-mushroom',
+  // 11장: 전용 원화가 생기기 전까지
+  'ash-roller': 'rock-shell',
+  'cliff-hawk': 'fog-crow',
 };
 /** 빌린 그림에 입히는 색 (전용 원화가 생기면 BORROWED_ART와 함께 뺀다) */
 export const BORROWED_TINT: Partial<Record<MonsterKind, number>> = {
   'lotus-bud': 0xffc8de,
+  'ash-roller': 0xb7aca6,
+  'cliff-hawk': 0xd09a62,
 };
 /** 이 종류가 실제로 그리는 그림의 종류 */
 export const ownArt = (kind: MonsterKind): MonsterKind => BORROWED_ART[kind] ?? kind;
@@ -104,6 +109,12 @@ export const MONSTERS = {
   // 낡은 결계 딱정벌레(정예): 정면을 막는 갑각. 등 뒤로 돌거나 반격으로 친다.
   'ward-beetle': { name: '낡은 결계 딱정벌레', hp: 420, damage: 17, defense: 1.2, xp: 92, height: 138, speed: 66, rank: 'elite', stagger: 9,
     windupMs: 560, strikeMs: 140, returnMs: 260, recoverMs: 1300, color: 0xb39a6a },
+  // 11장 벽 밑 길 (combat/plateauFoes.ts). 잿돌 구르미: 굴러 와 벽이나 돌에 부딪히면 배가 드러난다.
+  'ash-roller': { name: '잿돌 구르미', hp: 118, damage: 13, defense: 1.1, xp: 34, height: 104, speed: 92,
+    windupMs: 620, strikeMs: 140, returnMs: 280, recoverMs: 1200, color: 0x9a8f8a },
+  // 벼랑 매: 떠올라 돌을 떨어뜨린다. 떨어진 돌은 잠시 길을 막는다.
+  'cliff-hawk': { name: '벼랑 매', hp: 88, damage: 12, xp: 32, height: 96, speed: 165,
+    windupMs: 480, strikeMs: 130, returnMs: 240, recoverMs: 1100, color: 0xb98a58 },
   // 4장 메인 1의 정예 서리갈기 곰 (combat/frostMane.ts): 내려찍기·수레 돌진을 한 번에 하나씩 쓰고, 그 사이는 앞발로 할퀸다.
   // 무겁고 느리다(정예: 맞아도 휘청이지 않는다, 전용 원화). 브람과 나란히 상대하는 짧은 싸움이라 보스보다 몸이 가볍다.
   'frost-mane': { name: '서리갈기 곰', hp: 640, damage: 17, defense: 1.2, xp: 120, height: 215, speed: 125, rank: 'elite', stagger: 10,

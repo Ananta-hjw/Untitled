@@ -45,6 +45,9 @@ export const COMBO_PATTERNS: Partial<Record<MonsterKind, readonly ComboPattern[]
   'rock-shell': [[600], [600, 700]],
   // 7장 낡은 결계 딱정벌레: 들이받고, 한 박자 늦게 한 번 더 들이받는다.
   'ward-beetle': [[560], [560, 700]],
+  // 11장 잿돌 구르미: 코앞에서는 묵직하게 들이받는다. 벼랑 매는 두 번 쪼아 댄다.
+  'ash-roller': [[620]],
+  'cliff-hawk': [[480, 320]],
   // 돌진 한 번, 또는 돌아서 한 번 더 돌진.
   'iron-scale-lizard': [[560], [560, 460]],
   // 습격의 집행자(보스가 아닐 때): 무거운 돌진 한 번, 또는 가속 2연속 돌진.

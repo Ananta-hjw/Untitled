@@ -1,0 +1,267 @@
+// 11장 메인 2 「벽 밑의 순찰병」의 바위 고원 벽 밑 길: 순찰조의 모닥불과 사람들, 거울 신호 퍼즐, 방패선의 자리와 구르미 떼.
+// 퍼즐 규칙은 story/mirrorSignal.ts, 싸움은 scenes/game/encounters/ShieldLine.ts. 거울과 빛, 자리 표시는 코드로 그린다.
+import type Phaser from 'phaser';
+import { SHIELD_LINE } from '../../combat/shieldLine';
+import { preloadNpcs } from '../../entities/Npc';
+import type { StageContext } from '../../scenes/game/GameContext';
+import { CHAPTER_ELEVEN_FOLK, KAIREN_IN_LINE, LINE_KNIGHTS, MIRROR_SIGNAL_ID, chapterElevenNpcs, iris } from '../../story/chapterEleven';
+import { patrolStep, shieldLineActive } from '../../story/chapterElevenSteps';
+import { hero } from '../../story/chapterSixParts';
+import { BOARD, FACINGS, FACING_NAMES, MIRRORS, MIRROR_ROCKS, MirrorSignal, type Cell } from '../../story/mirrorSignal';
+import { PuzzleHint } from '../../story/puzzleHint';
+import type { QuestState } from '../../story/quests';
+import type { Interactable } from '../interactables';
+import type { MapExit, Point } from '../maps';
+import type { Obstacle } from '../obstacles';
+import { MIRROR_FIELD, PATROL_FIRE, PLATEAU_FOOT, SHIELD_ARENA, SIGNAL_POST } from '../plateauFoot';
+import type { ShieldPainter, ShieldView } from '../shieldPainter';
+import { defaultPropsTexture } from '../village';
+import { placeFire, preloadFire } from './blizzardPass';
+import type { MapStage, StageChoice, StageDefinition } from './MapStage';
+import { preloadGorgeCliffs } from './pilgrimGorge';
+import { syncPeople } from './syncPeople';
+
+const FOLK_IDS: ReadonlySet<string> = new Set(CHAPTER_ELEVEN_FOLK.map(n => n.id));
+const cellAt = ({ col, row }: Cell): Point =>
+  ({ x: MIRROR_FIELD.left + (col + 0.5) * MIRROR_FIELD.width, y: MIRROR_FIELD.top + (row + 0.5) * MIRROR_FIELD.height });
+/** 거울의 유리가 달린 높이. 빛줄기도 이 높이로 지나간다. */
+const GLASS = 58;
+const NO_SPOTS: readonly Interactable[] = [];
+const FIELD_OBSTACLES: readonly Obstacle[] = [
+  ...MIRRORS.map((m): Obstacle => ({ ...cellAt(m), rx: 26, ry: 14 })),
+  ...MIRROR_ROCKS.map((r): Obstacle => ({ ...cellAt(r), rx: 40, ry: 20 })),
+  { ...SIGNAL_POST, rx: 18, ry: 10 }, { ...PATROL_FIRE, rx: 46, ry: 24 },
+];
+
+export interface PlateauFootStage extends MapStage, ShieldPainter {}
+
+export const PLATEAU_FOOT_STAGE: StageDefinition<PlateauFootStage> = {
+  id: 'plateau-foot',
+  preload(scene) {
+    preloadFire(scene);
+    preloadGorgeCliffs(scene);
+    preloadNpcs(scene, CHAPTER_ELEVEN_FOLK.filter(n => n.id === 'iris' || n.id === 'kairen' || n.id.startsWith('graben-knight')));
+  },
+  create: ctx => new PlateauFoot(ctx),
+};
+
+class PlateauFoot implements PlateauFootStage {
+  readonly signal = new MirrorSignal();
+  private readonly nudge = new PuzzleHint();
+  private readonly mirrors: readonly Phaser.GameObjects.Graphics[];
+  private readonly beam: Phaser.GameObjects.Graphics;
+  private readonly ground: Phaser.GameObjects.Graphics;
+  private readonly herd: Phaser.GameObjects.Graphics;
+  private readonly props: readonly Phaser.GameObjects.Image[];
+  private readonly post: Phaser.GameObjects.Graphics;
+  private readonly fire?: Phaser.GameObjects.Image;
+  private readonly turnSpots: readonly (Interactable & { act: { button: string; marker: string } })[];
+  private marked?: Point;
+  private fighting = false;
+
+  constructor(private readonly ctx: StageContext) {
+    const { scene, quests } = ctx;
+    this.beam = scene.add.graphics().setDepth(MIRROR_FIELD.top + BOARD.rows * MIRROR_FIELD.height).setName('mirror-beam');
+    this.ground = scene.add.graphics().setDepth(-60).setName('shield-mark');
+    this.herd = scene.add.graphics().setDepth(SHIELD_ARENA.y + 200).setName('shield-herd');
+    this.post = this.drawPost(scene);
+    this.mirrors = MIRRORS.map((m, i) => { const at = cellAt(m); return scene.add.graphics({ x: at.x, y: at.y }).setDepth(at.y).setName(`signal-mirror-${i + 1}`); });
+    this.props = MIRROR_ROCKS.map(r => {
+      const { x, y } = cellAt(r);
+      const rock = scene.add.image(x, y + 16, defaultPropsTexture(PLATEAU_FOOT), 'boulders').setOrigin(0.5, 1).setDepth(y);
+      return rock.setScale(108 / rock.width);
+    });
+    this.fire = placeFire(scene, PATROL_FIRE, 'patrol-fire');
+    this.turnSpots = MIRRORS.map((m, i) => {
+      const at = cellAt(m);
+      return { id: `signal-mirror-${i + 1}`, x: at.x, y: at.y + 24, radius: 78, markerHeight: 130, act: { button: '돌리기', marker: '' } };
+    });
+    if ((patrolStep(quests) ?? 0) > 4) this.signal.settle();
+    this.drawMirrors();
+    ctx.setObstacles(FIELD_OBSTACLES);
+    this.lightFire(quests);
+  }
+
+  private lightFire(quests: QuestState): void {
+    const step = patrolStep(quests);
+    this.fire?.setVisible(step !== undefined && step >= 2 && step <= 8);
+  }
+
+  sync(quests: QuestState): void {
+    this.lightFire(quests);
+    // 싸우는 동안의 자리는 구령이 정한다. 동료로 싸우는 이리스는 동료 쪽이 세운다.
+    syncPeople(this.ctx, chapterElevenNpcs(quests, this.ctx.mapId), id => FOLK_IDS.has(id));
+  }
+
+  update(now: number, dt: number): void {
+    const step = patrolStep(this.ctx.quests);
+    const lit = step !== undefined && step >= 4;
+    this.beam.setVisible(lit);
+    if (!lit) return;
+    this.drawBeam(now);
+    if (step === 4 && !this.signal.solved && this.nudge.due(dt * 1000)) {
+      this.ctx.speak([iris('바위에 막히네. 돌아서 보내야겠다.'), iris('아래로 먼저 보내고, 거기서 다시 위로. 셋 다 쓰면 되지 않을까?')]);
+    }
+  }
+
+  get liveSpots(): readonly Interactable[] { return patrolStep(this.ctx.quests) === 4 && !this.signal.solved ? this.turnSpots : NO_SPOTS; }
+
+  use(spotId: string): void {
+    const i = this.turnSpots.findIndex(s => s.id === spotId);
+    if (i < 0 || this.signal.solved) return;
+    this.signal.turn(i);
+    this.drawMirrors();
+    if (this.signal.solved) this.ctx.callout('빛이 바위를 돌아 나갔다! 신호대에서 살펴보자');
+  }
+
+  choice(spotId: string): StageChoice | undefined {
+    if (spotId !== MIRROR_SIGNAL_ID || this.signal.solved) return undefined;
+    return {
+      title: '거울 신호', hint: '거울 곁에서 한 칸씩 돌린다 · 빛은 거울이 보는 쪽으로 곧게 간다',
+      options: [
+        { label: '빛줄기 살펴보기', choose: () => ({ lines: [
+          iris('저기 북동쪽 끝, 하늘로 트인 데 보이지? 망루는 그쪽이야.'),
+          hero(`(지금 빛은 ${BEAM_ENDS[this.signal.beam.end]})`),
+        ] }) },
+        { label: '그만 보기', choose: () => ({ lines: [hero('(거울을 하나씩 돌려 보자.)')] }) },
+      ],
+    };
+  }
+
+  exitBlock(exit: MapExit, quests: QuestState): string | undefined {
+    const step = patrolStep(quests);
+    if (step === undefined || step === Infinity) return undefined;
+    if (step >= 2) return '다친 사람들을 두고 갈 수는 없어';
+    return exit.to === 'graben' ? '발자국부터 찾아보자. 북쪽 벽 앞이야' : undefined;
+  }
+
+  hint(quests: QuestState): string | undefined {
+    const step = patrolStep(quests);
+    if (step === undefined || step === Infinity) return undefined;
+    return step === 1 ? '벽 밑 길 · 발자국이 북쪽 벽으로 이어진다' : step === 4 ? '벽 밑 길 · 거울 셋으로 망루에 빛을 보내세요'
+      : step === 5 ? '벽 밑 길 · 짠 냄새가 나는 모닥불' : step === 7 ? '벽 밑 길 · 카이렌의 방패선으로 가세요' : '벽 밑 길 · 순찰조가 쉬고 있다';
+  }
+
+  line(view: ShieldView | undefined, now: number): void {
+    const { ground, herd } = this;
+    ground.clear();
+    herd.clear();
+    this.hush(!!view);
+    this.form(view?.mark);
+    if (!view?.mark) return;
+    const { x, y } = view.mark, { rx, ry } = SHIELD_LINE.mark, pulse = 0.5 + 0.5 * Math.sin(now / 110);
+    ground.fillStyle(0xffe08a, 0.16 + 0.1 * pulse).fillEllipse(x, y, rx * 2, ry * 2);
+    ground.fillStyle(0xffe9b0, 0.28).fillEllipse(x, y, rx * 2 * view.urgency, ry * 2 * view.urgency);
+    ground.lineStyle(5, 0xfff3cf, 0.9).strokeEllipse(x, y, rx * 2, ry * 2);
+    if (view.rush === undefined) return;
+    // 서쪽에서 동쪽으로 휩쓸고 지나가는 구르미 떼
+    const { x: cx, y: cy, rx: ax, ry: ay } = SHIELD_ARENA;
+    for (let i = 0; i < HERD; i++) {
+      const lane = cy - ay * 0.85 + (i / (HERD - 1)) * ay * 1.7, lead = ((i * 7) % 5) * 0.08;
+      const t = view.rush * 1.45 - lead;
+      if (t < 0 || t > 1.05) continue;
+      const bx = cx - ax + t * ax * 2, r = 30 + (i * 13) % 14, spin = now / 70 + i;
+      herd.fillStyle(0x2a2420, 0.3).fillEllipse(bx, lane + 6, r * 2.1, r * 0.7);
+      const ballX = bx, ballY = lane - r * 0.8;
+      // 등판을 만 채 구르는 돌덩이: 모난 테두리와, 구르는 만큼 도는 등판의 골
+      shell(herd, 0x3f3935, ballX, ballY, r + 4, spin);
+      shell(herd, i % 3 ? 0x8f857d : 0xa29689, ballX, ballY, r, spin);
+      herd.lineStyle(4, 0x57504a, 1);
+      for (let k = 0; k < 3; k++) {
+        const turn = spin + k * 2.1;
+        herd.lineBetween(ballX, ballY, ballX + Math.cos(turn) * r * 0.86, ballY + Math.sin(turn) * r * 0.86);
+      }
+      herd.fillStyle(0xc9bdaf, 0.55).fillEllipse(ballX - r * 0.28, ballY - r * 0.4, r * 0.7, r * 0.4);
+      herd.fillStyle(0xd8cfc2, 0.4).fillEllipse(bx - r * 1.6, lane, r * 1.8, r * 0.6);
+    }
+  }
+
+  destroy(): void {
+    for (const part of [this.beam, this.ground, this.herd, this.post, ...this.mirrors, ...this.props]) part.destroy();
+    this.fire?.destroy();
+  }
+
+  /** 싸우는 동안에는 방패선 사람들에게 말을 걸 수 없다 (공격 단추가 대화로 바뀌지 않게) */
+  private hush(fighting: boolean): void {
+    if (fighting === this.fighting) return;
+    this.fighting = fighting;
+    for (const { id } of SHIELD_FOLK) {
+      const npc = this.ctx.npcById(id);
+      if (npc) this.ctx.setTalkable(npc, !fighting);
+    }
+  }
+
+  /** 기사들이 구령에 맞춰 자리 앞으로 뛰어가고, 끝나면 제자리로 돌아간다 */
+  private form(mark: Point | undefined): void {
+    if (!shieldLineActive(this.ctx.quests) || mark === this.marked) return;
+    this.marked = mark;
+    SHIELD_FOLK.forEach(({ id, at }, i) => {
+      const npc = this.ctx.npcById(id);
+      if (!npc) return;
+      const offset = GUARD_OFFSETS[i]!, to = mark ? { x: mark.x + offset.x, y: mark.y + offset.y } : at;
+      // 구령이 떨어지고 1.2초 안에 닿을 빠르기로 달린다
+      npc.walkTo([to, { x: to.x - 1, y: to.y }], Math.max(1.5, Math.hypot(to.x - npc.x, to.y - npc.y) / 94));
+    });
+  }
+
+  private drawMirrors(): void {
+    this.mirrors.forEach((g, i) => {
+      const facing = this.signal.facings[i]!, way = FACINGS[facing]!, length = Math.hypot(way.col, way.row);
+      const dx = way.col / length, dy = way.row / length * 0.72;
+      g.clear();
+      g.fillStyle(0x1a1410, 0.28).fillEllipse(0, 4, 70, 24);
+      g.lineStyle(7, 0x6b4c31, 1).lineBetween(-16, 4, 0, -GLASS + 18).lineBetween(16, 4, 0, -GLASS + 18).lineBetween(0, 8, 0, -GLASS + 18);
+      g.fillStyle(0x7a5a38, 1).fillCircle(0, -GLASS, 27);
+      g.fillStyle(0xdcecf4, 1).fillEllipse(dx * 5, -GLASS + dy * 5, 42 - Math.abs(dx) * 12, 42 - Math.abs(dy) * 12);
+      g.fillStyle(0xffffff, 0.75).fillEllipse(dx * 5 - 6, -GLASS + dy * 5 - 7, 12, 8);
+      // 바닥의 화살표가 거울이 보는 쪽을 알린다
+      const tip = { x: dx * 62, y: 6 + dy * 62 };
+      g.lineStyle(5, 0xffe08a, 0.85).lineBetween(dx * 34, 6 + dy * 34, tip.x, tip.y);
+      g.fillStyle(0xffe08a, 0.95).fillTriangle(tip.x + dx * 14, tip.y + dy * 14, tip.x - dy * 9, tip.y + dx * 9, tip.x + dy * 9, tip.y - dx * 9);
+      this.turnSpots[i]!.act.marker = `▼ ${ORDINALS[i]} 거울 · ${FACING_NAMES[facing]}`;
+    });
+  }
+
+  private drawBeam(now: number): void {
+    const g = this.beam.clear(), { path, end } = this.signal.beam, glow = 0.55 + 0.15 * Math.sin(now / 160);
+    const from = cellAt(path[0]!);
+    // 해에서 첫 거울로 내려오는 빛
+    g.lineStyle(10, 0xfff0b8, 0.25).lineBetween(from.x - 150, from.y - GLASS - 260, from.x, from.y - GLASS);
+    for (let i = 1; i < path.length; i++) {
+      const a = cellAt(path[i - 1]!), b = cellAt(path[i]!);
+      g.lineStyle(14, 0xffe08a, glow * 0.35).lineBetween(a.x, a.y - GLASS, b.x, b.y - GLASS);
+      g.lineStyle(4, 0xfffbe6, glow + 0.25).lineBetween(a.x, a.y - GLASS, b.x, b.y - GLASS);
+    }
+    const last = cellAt(path[path.length - 1]!);
+    if (end === 'tower') g.lineStyle(8, 0xfff6cf, glow + 0.2).lineBetween(last.x, last.y - GLASS, last.x + 460, last.y - GLASS - 330);
+    else if (end !== 'away') g.fillStyle(0xfff6cf, glow).fillCircle(last.x, last.y - GLASS + 10, 13);
+  }
+
+  private drawPost(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
+    const g = scene.add.graphics({ x: SIGNAL_POST.x, y: SIGNAL_POST.y }).setDepth(SIGNAL_POST.y).setName('signal-post');
+    g.fillStyle(0x1a1410, 0.28).fillEllipse(0, 2, 56, 18);
+    g.lineStyle(9, 0x6b4c31, 1).lineBetween(0, 0, 0, -170);
+    g.fillStyle(0x8e2f2a, 1).fillTriangle(4, -168, 78, -146, 4, -122);
+    g.fillStyle(0xf0dfb8, 1).fillCircle(26, -146, 7);
+    return g;
+  }
+}
+
+const HERD = 13;
+/** 방패선에 서는 카이렌과 기사 셋 (GUARD_OFFSETS와 같은 차례) */
+const SHIELD_FOLK: readonly { readonly id: string; readonly at: Point }[] = [{ id: 'kairen', at: KAIREN_IN_LINE }, ...LINE_KNIGHTS];
+const ORDINALS = ['첫째', '둘째', '셋째'] as const;
+const BEAM_ENDS = { tower: '하늘로 뻗는다.', rock: '바위에 부딪혀 멎는다.', away: '엉뚱한 데로 흘러간다.', loop: '거울끼리 주고받고 있다.' } as const;
+/** 자리의 서쪽을 둘러막는 카이렌과 기사 셋 */
+const GUARD_OFFSETS: readonly Point[] = [{ x: -112, y: 0 }, { x: -84, y: -58 }, { x: -84, y: 62 }, { x: 70, y: -66 }];
+
+/** 모난 돌덩이 하나 (꼭짓점 여덟, 하나 걸러 조금 들어간다) */
+function shell(g: Phaser.GameObjects.Graphics, color: number, x: number, y: number, r: number, spin: number): void {
+  g.fillStyle(color, 1).beginPath();
+  for (let k = 0; k < 8; k++) {
+    const turn = spin + k * Math.PI / 4, reach = k % 2 ? r * 0.88 : r;
+    if (k) g.lineTo(x + Math.cos(turn) * reach, y + Math.sin(turn) * reach);
+    else g.moveTo(x + Math.cos(turn) * reach, y + Math.sin(turn) * reach);
+  }
+  g.closePath().fillPath();
+}

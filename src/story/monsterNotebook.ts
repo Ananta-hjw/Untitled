@@ -9,7 +9,7 @@ import type { QuestId, QuestState } from './quests.ts';
  * 무엇이 적혀 있는지는 저장(만남·처치 수)과 지나온 퀘스트에서 그때그때 셈하므로, 수첩을 받기 전에 싸운 마물도 함께 보인다.
  * Phaser를 쓰지 않아 tools/monster-notebook.test.mjs가 직접 불러 검사한다.
  */
-export type NotebookRegionId = 'rowen' | 'ferry' | 'river' | 'snow' | 'ruins' | 'gorge';
+export type NotebookRegionId = 'rowen' | 'ferry' | 'river' | 'snow' | 'ruins' | 'gorge' | 'plateau';
 
 /** 수첩의 한 칸. 보통은 몬스터 종류이고, 다른 몬스터의 움직임을 빌린 중간 보스는 자기 이름을 쓴다. */
 export type NotebookEntryId = MonsterKind | 'swamp-maw';
@@ -144,6 +144,12 @@ export const NOTEBOOK: readonly NotebookRegion[] = [
       tip: '두 번 물고 나서 한 박자 쉬었다가 또 문다. 마지막 것까지 막고 나서 벤다.', note: '털끝에 불티가 붙어 있었다. 사냥하러 온 게 아니라, 뭔가에 쫓겨 온 것 같았다.' }),
     entry('kargas', { home: '순례 협곡 윗길', rank: 'boss', past: fought('gorge-embers'),
       tip: '멀어지면 뿔의 불이 커진다. 품으로 파고들어 막아 내면 한 칸씩 꺼지고, 다 꺼지면 쓰러진다. 되돌린 바위는 다시 온다.', note: '춥다고 했다. 마지막에. …고원에서 왔다면 더 있을지도 모른다.' }),
+  ] },
+  { id: 'plateau', title: '바위 고원', gold: 150, entries: [
+    entry('ash-roller', { home: '벽 밑 길',
+      tip: '벽이나 돌에 부딪히면 뒤집혀 배가 드러난다. 돌을 등지고 섰다가 비키거나, 구르는 것을 정밀하게 받아친다.', note: '벽에 붙어 있으면 그냥 바위다. 소리를 지르면 깬다. 내가 깨웠다.' }),
+    entry('cliff-hawk', { home: '벽 밑 길',
+      tip: '돌을 떨어뜨린 뒤 내려앉아 숨을 고른다. 떨어진 돌은 잠시 남으니 구르미가 들이받게 쓴다.', note: '던지는 게 아니라 놓치는 것 같다. 그런데 꼭 내 머리 위에서 놓친다.' }),
   ] },
 ];
 

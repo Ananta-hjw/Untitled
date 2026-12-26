@@ -28,7 +28,7 @@ export function bgmThemeFor(mapId: MapId, ctx: BgmContext = {}): BgmTheme {
   if (ctx.raid || ctx.ferryNight || DANGER_MAPS.has(mapId)) return 'danger';
   if (WHITE_SPRING_MAPS.has(mapId) || mapId.startsWith('in-white-spring-hospice-')) return 'white-spring';
   if (SNOW_MAPS.has(mapId) || mapId.startsWith('in-jaeneomi-')) return 'snow';
-  if (mapId === 'village' || mapId === 'village-north' || (mapId.startsWith('in-') && !mapId.startsWith('in-ferry-') && !mapId.startsWith('in-willow-'))) {
+  if (mapId === 'village' || mapId === 'village-north' || (mapId.startsWith('in-') && !mapId.startsWith('in-ferry-') && !mapId.startsWith('in-willow-') && !mapId.startsWith('in-graben-'))) {
     return 'rowen';
   }
   return 'field';

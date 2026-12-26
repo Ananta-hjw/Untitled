@@ -1,3 +1,7 @@
+import { BARRACKS_AT_NIGHT, CAMP_AT_NIGHT, LINE_ENTRY, SQUARE_ENTRY } from './chapterEleven.ts';
+import { GATE_QUEST, PATROL_QUEST, VISITOR_QUEST, patrolStep, visitorStep } from './chapterElevenSteps.ts';
+import { GATE_OUTSIDE, GRABEN, GRABEN_BARRACKS } from '../world/graben.ts';
+import { PLATEAU_ENTRY, PLATEAU_FOOT } from '../world/plateauFoot.ts';
 import { TOWN_ARRIVAL, WARD_AT_NIGHT, YARD_ARRIVAL } from './chapterTen.ts';
 import { EMBERS_QUEST, WARD_QUEST, wardStep } from './chapterTenSteps.ts';
 import { HOSPICE_WARD } from '../world/hospiceRooms.ts';
@@ -168,6 +172,16 @@ export function talkStepScenes(result: TalkResult | undefined, state: QuestState
     if (ward === 2) scenes.push(morning(WARD_AT_NIGHT, HOSPICE_WARD, { title: '그날 밤', sub: '치유원 병실 · 기도실에서 치료가 시작됐다' }, 'white-spring-inn'));
     if (ward === 4) scenes.push(morning(WARD_AT_NIGHT, HOSPICE_WARD, { title: '새벽', sub: '치유원 병실 · 창이 밝아 온다' }));
   }
+  // 11장 메인 1: 리네아가 잠들면 모두 잠든 밤으로.
+  if (result.progressed?.id === VISITOR_QUEST && visitorStep(state) === 1) {
+    scenes.push(morning(WARD_AT_NIGHT, HOSPICE_WARD, { title: '모두 잠든 밤', sub: '치유원 병실 · 코 고는 소리만 들린다' }, 'white-spring-inn'));
+  }
+  // 11장 메인 2: 모닥불의 밤이 지나 아침으로, 기사단장의 뒤를 따라 방패선으로.
+  if (result.progressed?.id === PATROL_QUEST) {
+    const patrol = patrolStep(state);
+    if (patrol === 6) scenes.push(morning(CAMP_AT_NIGHT, PLATEAU_FOOT, { title: '이튿날 아침', sub: '벽 밑 · 동쪽에서 말발굽 소리가 들린다' }));
+    if (patrol === 7) scenes.push({ kind: 'travel', map: PLATEAU_FOOT, at: { ...LINE_ENTRY } });
+  }
   // 퀘스트 11: 고백한 모르간을 데리고 강가의 에반에게 간다.
   if (step?.moveTo === 'riverbank') {
     scenes.push(morning(RIVERBANK_HERO, 'ferry-village', { title: '강가', sub: '모르간을 데리고 에반에게 갔다' }));
@@ -248,6 +262,15 @@ export function completionScenes(completed: QuestDef, next?: QuestDef): TalkScen
         { kind: 'callout', text: `퀘스트 완료: ${completed.title} · 2부 끝${next ? ` → ${next.title}` : ''}` },
         morning(WARD_AT_NIGHT, HOSPICE_WARD, { title: '그날 밤', sub: '치유원 병실 · 맞은편 벽에 새 등불이 걸려 있다', night: true }, 'white-spring-inn'),
       ];
+    // 11장 메인 2: 들것을 메고 벽을 따라 그라벤의 성문 앞에 닿는다.
+    case PATROL_QUEST:
+      return [morning(GATE_OUTSIDE, GRABEN, { title: '그라벤', sub: '다친 기사를 메고 벽을 따라 걸었다 · 법을 새긴 성벽 앞' })];
+    // 11장 메인 3: 첫 편지를 쓴 밤이 지나 숙소에서 아침을 맞으며 11장을 마친다. 장 끝 카드가 뒤따른다.
+    case GATE_QUEST:
+      return [
+        { kind: 'callout', text: `퀘스트 완료: ${completed.title} · 11장 끝${next ? ` → ${next.title}` : ''}` },
+        morning(BARRACKS_AT_NIGHT, GRABEN_BARRACKS, { title: '이튿날 아침', sub: '기사단 숙소 · 편지를 부쳤다' }, 'graben-barracks'),
+      ];
     // 퀘스트 8을 마치면 그날 밤으로 넘어간다(퀘스트 9: 진짜 종소리에 토비가 사라진다).
     case 'two-bells':
       return [morning(FERRY_NIGHT_START, 'ferry-village', THAT_NIGHT_CAPTION)];
@@ -275,6 +298,15 @@ export function inspectScenes(spot: InspectSpot, islandBefore: number | undefine
     // 6장 메인 3: 우물가에서 쉬고 해가 지기 전에 리네아의 방으로 돌아온다.
     case 'outing-well':
       return [morning(HERO_AT_DUSK, 'in-linea', { title: '해 질 녘', sub: '리네아의 집 · 해 지기 전에 돌아왔다' })];
+    // 11장: 비탈을 올라 사흘 뒤 벽 밑으로, 신호를 보낸 날 밤의 모닥불로, 열린 성문 안으로, 숙소의 밤으로.
+    case 'cold-slope':
+      return [morning(PLATEAU_ENTRY, PLATEAU_FOOT, { title: '사흘 뒤', sub: '바위 고원 · 벽 밑 길' })];
+    case 'mirror-signal':
+      return [morning(CAMP_AT_NIGHT, PLATEAU_FOOT, { title: '그날 밤', sub: '벽 밑 · 순찰조의 모닥불' })];
+    case 'gate-article':
+      return [{ kind: 'travel', map: GRABEN, at: { ...SQUARE_ENTRY } }];
+    case 'worn-line':
+      return [morning(BARRACKS_AT_NIGHT, GRABEN_BARRACKS, { title: '그날 밤', sub: '기사단 숙소 · 성벽 밖에 불빛이 늘어서 있다' }, 'graben-barracks')];
     // 9장 메인 1: 찻물을 마시고 쉼터에서 하룻밤, 이튿날 나루로. 강을 건너면 하얀 수레가 기다리는 동쪽 강변.
     case 'dor-tea':
       return [morning(FERRY_ARRIVAL, 'ferry-village', { title: '이튿날 한낮', sub: '물안개 나루 · 강바람이 분다' }, 'shelter')];

@@ -154,6 +154,18 @@ export const NPC_COMBAT = {
       cleanse: { range: 520, windupMs: 520, cooldownMs: 7000 },
       ward: { range: 520, windupMs: 900, cooldownMs: 24000, lastMs: 14000, exhaustMs: 3200 },
     },
+    /**
+     * 이리스(11장 메인 2, 그라벤 정찰병): 근접 유형, 가볍고 빠르다. 이리스만의 기술 셋:
+     *  - dash 앞질러 베기: minRange~range 떨어진 적에게 windupMs 뒤 한달음에 달려가 벤다(피해 × damageScale). 먼저 보고 먼저 가는 것이 정찰병의 일이다.
+     *  - hook 밧줄 갈고리: minRange~range 떨어진 적을 갈고리로 걸어 제 앞으로 당긴다(pull). 벽 밑을 돌며 늘 지니는 연장이다.
+     *  - intercept 등 맞대기: 주인공의 등 뒤에서 오는 일격 하나만 대신 막는다(behindOnly).
+     */
+    iris: {
+      hp: 120, damage: 11, attackWindupMs: 180, attackMs: 440, attackCooldownMs: 1100,
+      dash: { minRange: 170, range: 340, windupMs: 320, cooldownMs: 6500, damageScale: 1.6 },
+      hook: { minRange: 200, range: 420, windupMs: 420, cooldownMs: 11000, damageScale: 0.6, pull: 460 },
+      intercept: { range: 300, cooldownMs: 12000, behindOnly: true },
+    },
   },
 } as const;
 

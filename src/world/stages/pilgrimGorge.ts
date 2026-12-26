@@ -1,5 +1,7 @@
 // 9장 메인 2 「순례자 아랫길」의 순례 협곡: 하얀 수레(서 있는 자리와 구르는 모습), 순례 승강대의 균형돌, 야영 자리의 불, 발작 달래기, 붉어진 하늘.
 // 호위의 진행은 scenes/game/encounters/WagonEscort.ts, 퍼즐 규칙은 story/cartHoist.ts와 careSteps.ts.
+import { plateauOpen, slopeCooled } from '../../story/chapterElevenSteps';
+import { PLATEAU_FOOT, PLATEAU_PATH } from '../plateauFoot';
 import type Phaser from 'phaser';
 import cliffAUrl from '../../assets/maps/pilgrim-gorge/objects/cliff-a.webp?url';
 import cliffBUrl from '../../assets/maps/pilgrim-gorge/objects/cliff-b.webp?url';
@@ -205,6 +207,12 @@ function drawSlopes(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
   return g;
 }
 
+/** 협곡의 절벽 그림 (11장 벽 밑 길의 벽도 함께 쓴다) */
+export function preloadGorgeCliffs(scene: Phaser.Scene): void {
+  loadStageImage(scene, GORGE_CLIFF_TEXTURES[0], cliffAUrl);
+  loadStageImage(scene, GORGE_CLIFF_TEXTURES[1], cliffBUrl);
+}
+
 export const PILGRIM_GORGE_STAGE: StageDefinition<MapStage & WagonPainter> = {
   id: 'pilgrim-gorge',
   preload(scene, quests) {
@@ -213,8 +221,7 @@ export const PILGRIM_GORGE_STAGE: StageDefinition<MapStage & WagonPainter> = {
     for (const [path, url] of Object.entries(EXTRA_ART)) {
       loadStageImage(scene, path.slice(path.lastIndexOf('/') + 1, -5), url);
     }
-    loadStageImage(scene, GORGE_CLIFF_TEXTURES[0], cliffAUrl);
-    loadStageImage(scene, GORGE_CLIFF_TEXTURES[1], cliffBUrl);
+    preloadGorgeCliffs(scene);
     loadStageImage(scene, GORGE_BROKEN_BRIDGE_TEXTURE, bridgeUrl);
     loadStageImage(scene, GORGE_SCORCHED_ROCK_TEXTURE, scorchedRockUrl);
     loadStageImage(scene, FIRE, fireUrl);
@@ -356,7 +363,9 @@ export const PILGRIM_GORGE_STAGE: StageDefinition<MapStage & WagonPainter> = {
         hoist.toggle(i);
         ctx.callout(`바구니의 무게: 점 ${hoist.puzzle.weight}`);
       },
-      spots: quests => [roadSpot, ...(gorgeRestOpen(quests) ? [{ ...GORGE_REST_SPOT }] : [])],
+      exitBlock: (exit, quests) => exit.to === PLATEAU_FOOT && !plateauOpen(quests)
+        ? slopeCooled(quests) ? '비탈부터 살펴보자' : '바위가 아직 뜨겁다 · 지금은 오를 수 없어' : undefined,
+      spots: quests => [plateauPath(quests), roadSpot, ...(gorgeRestOpen(quests) ? [{ ...GORGE_REST_SPOT }] : [])],
       hint: quests => hoistActive(quests) ? '순례 협곡 · 균형돌로 수레와 무게를 맞춰 승강대를 움직이세요'
         : gorgeBurning(quests) ? '순례 협곡 · 북쪽 하늘이 붉다' : hoistOpen(quests) ? '순례 협곡 윗길 · 하얀 샘 성읍까지 하루 길' : undefined,
       destroy() {
@@ -371,6 +380,10 @@ export const PILGRIM_GORGE_STAGE: StageDefinition<MapStage & WagonPainter> = {
   },
 };
 
+/** 북동쪽 고원으로 오르는 비탈: 11장에는 다 식어 있다 */
+const plateauPath = (quests: QuestState): Interactable => ({ ...PLATEAU_PATH, inspect: { label: '고원으로 오르는 비탈', text: slopeCooled(quests)
+  ? '북동쪽 바위 고원으로 오르는 비탈이다. 뜨겁던 바위가 다 식었다. 그라벤 쪽 길이다.'
+  : '북동쪽 바위 고원으로 오르는 비탈이다. 그라벤 쪽이라고 한다. 바위가 볕에 데운 것보다 따뜻하다.' } });
 const ON_GROUND = STONE_NAMES.map(name => ({ button: '담기', marker: `▼ ${name} 돌` }));
 const IN_BASKET = STONE_NAMES.map(name => ({ button: '꺼내기', marker: `▼ ${name} 돌 (바구니)` }));
 

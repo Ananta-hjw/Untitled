@@ -138,6 +138,19 @@ export class AllySystem {
         this.host.popup(npc.x, npc.y - 190, '밀치기', '#ffd9a0');
         this.host.dust(enemy.character.x, enemy.character.y, 6, time, 60);
       },
+      // 앞질러 베기(이리스): 달려온 자리에 먼지가 인다. 베는 피해는 strike가 준다.
+      dash: (id, from) => {
+        this.host.dust(from.x, from.y, 6, time, 70);
+        this.host.popup(npc.x, npc.y - 190, '앞질러 베기', '#bfe9ff');
+      },
+      // 밧줄 갈고리(이리스): 떨어진 적을 제 앞으로 당긴다(밀어내는 힘을 거꾸로).
+      hook: (id, damage, pull) => {
+        const enemy = this.host.enemies[id];
+        if (!enemy) return;
+        this.host.strike(npc, enemy, damageOf(enemy, damage), time, -pull);
+        this.host.popup(npc.x, npc.y - 190, '밧줄 갈고리', '#ffd9a0');
+        this.host.dust(enemy.character.x, enemy.character.y, 5, time, 50);
+      },
       // 호통(브람): 그 적이 durationMs 동안 이 사람을 노린다.
       taunt: (id, durationMs) => {
         const enemy = this.host.enemies[id];

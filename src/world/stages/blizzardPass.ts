@@ -34,6 +34,7 @@ const FORD_CARTS = [{ x: 1250, y: 1560, width: 240 }, { x: 1380, y: 1820, width:
 const FLAKES = { calm: 46, thick: 130 } as const;
 
 /** 모닥불 그림 하나 (불 붙은 칸) + 은은한 불꽃 일렁임 */
+export const preloadFire = (scene: Phaser.Scene): void => loadStageImage(scene, FIRE, fireUrl);
 export function placeFire(scene: Phaser.Scene, at: Point, name: string): Phaser.GameObjects.Image | undefined {
   if (!scene.textures.exists(FIRE)) return undefined;
   const texture = scene.textures.get(FIRE);

@@ -17,6 +17,8 @@ import { LOTUS_MOTHER_ENCOUNTER } from './LotusMother.ts';
 import { PILLAR_WARDEN_ENCOUNTER } from './PillarWarden.ts';
 import { TABLET_RUBBING_ENCOUNTER } from './TabletRubbing.ts';
 import { WAGON_ESCORT_ENCOUNTER } from './WagonEscort.ts';
+import { SHIELD_LINE_ENCOUNTER } from './ShieldLine.ts';
+import { WARD_VISITOR_ENCOUNTER } from './WardVisitor.ts';
 import { KARGAS_ENCOUNTER } from './Kargas.ts';
 
 export const MAP_ENCOUNTERS: EncounterRegistry<Enemy> = {
@@ -40,4 +42,7 @@ export const MAP_ENCOUNTERS: EncounterRegistry<Enemy> = {
   'north-ruins-sanctum': [PILLAR_WARDEN_ENCOUNTER],
   // 9장 메인 2 「순례자 아랫길」: 하얀 수레 호위, 10장 메인 1 「협곡의 잿불」: 잿불 뿔짐승 카르가스
   'pilgrim-gorge': [WAGON_ESCORT_ENCOUNTER, KARGAS_ENCOUNTER],
+  // 11장 메인 1: 병실의 손님, 메인 2: 카이렌의 방패선
+  'in-white-spring-hospice-ward': [WARD_VISITOR_ENCOUNTER],
+  'plateau-foot': [SHIELD_LINE_ENCOUNTER],
 };

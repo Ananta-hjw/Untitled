@@ -12,8 +12,11 @@ import { springRestart } from './chapterFive.ts';
 import { litNight, litNightRestart } from './litNight.ts';
 import { sanctumRestart } from './chapterEight.ts';
 import { GORGE_REST_SPOT, gorgeRestart } from './chapterNine.ts';
+import { BARRACKS_AT_NIGHT, grabenRestart, patrolRestart } from './chapterEleven.ts';
 import { embersRestart } from './chapterTen.ts';
 import { GORGE_REST, PILGRIM_GORGE } from '../world/pilgrimGorge.ts';
+import { BARRACKS_REST_SPOT, GRABEN, GRABEN_BARRACKS } from '../world/graben.ts';
+import { PLATEAU_FOOT } from '../world/plateauFoot.ts';
 import { NORTH_SANCTUM } from '../world/northSanctum.ts';
 import { RUINS_REST_SPOT, ruinsRestart } from './chapterSeven.ts';
 import { NORTH_RUINS, RUINS_CAMPFIRE } from '../world/northRuins.ts';
@@ -30,7 +33,7 @@ import type { QuestState } from './quests.ts';
  */
 
 export type RestPointId = 'inn' | 'home' | 'shelter' | 'ferry-inn' | 'willow-inn' | 'pond-village' | 'refugee-camp' | 'jaeneomi-tavern'
-  | 'white-spring-fork' | 'white-spring-inn' | 'north-ruins' | 'pilgrim-gorge';
+  | 'white-spring-fork' | 'white-spring-inn' | 'north-ruins' | 'pilgrim-gorge' | 'graben-barracks';
 
 export type RestKind = 'seat' | 'camp' | 'sleep';
 
@@ -72,6 +75,8 @@ export const REST_POINTS: Record<RestPointId, RestPoint> = {
   // 7장: 북쪽 유적 앞뜰의 모닥불 (메인 2 "세 개의 석판"을 마친 뒤 그 자리의 "쉬기"로 쉬어 간다)
   'north-ruins': { id: 'north-ruins', name: '북쪽 유적 모닥불', map: NORTH_RUINS, kind: 'camp', at: { x: RUINS_CAMPFIRE.x - 70, y: RUINS_CAMPFIRE.y + 80 } },
   'pilgrim-gorge': { id: 'pilgrim-gorge', name: '순례 협곡 야영 자리', map: PILGRIM_GORGE, kind: 'camp', at: { ...GORGE_REST } },
+  // 11장: 그라벤 기사단 숙소 (메인 3 "새겨진 문"을 마친 뒤 침상의 "쉬기"로 쉬어 간다)
+  'graben-barracks': { id: 'graben-barracks', name: '그라벤 기사단 숙소', map: GRABEN_BARRACKS, kind: 'sleep', at: { ...BARRACKS_AT_NIGHT } },
 };
 
 /** 이 맵에 쉴 곳이 있으면 그 연출 종류를 돌려준다 (RestStage.preloadRestArt가 미리 그림을 읽는다) */
@@ -94,6 +99,7 @@ export const REST_SPOTS: Readonly<Record<string, RestPointId>> = {
   [FORK_REST_SPOT.id]: 'white-spring-fork',
   [RUINS_REST_SPOT.id]: 'north-ruins',
   [GORGE_REST_SPOT.id]: 'pilgrim-gorge',
+  [BARRACKS_REST_SPOT.id]: 'graben-barracks',
 };
 
 const clinic = INTERIORS.find((i) => i.id === 'clinic')!;
@@ -178,6 +184,9 @@ const STORY_RESTARTS: readonly ((state: QuestState) => StoryRestart | undefined)
   state => at('순례 협곡', PILGRIM_GORGE, gorgeRestart(state)),
   // 10장 메인 1: 불길을 끊기 전에는 야영 자리, 끊은 뒤에는 풀밭 어귀(카르가스의 결계 바로 바깥)에서 다시 일어난다.
   state => at('순례 협곡', PILGRIM_GORGE, embersRestart(state)),
+  // 11장: 벽 밑 길에서는 어귀나 순찰조의 모닥불, 숙소에 묵기 전에는 그라벤 성문 앞에서 다시 일어난다.
+  state => at('벽 밑 길', PLATEAU_FOOT, patrolRestart(state)),
+  state => at('그라벤 성문 앞', GRABEN, grabenRestart(state)),
 ];
 
 function at(name: string, map: MapId, point: Point | undefined): StoryRestart | undefined {

@@ -277,7 +277,8 @@
    ],
    "doors": [],
    "exits": {
-    "east-bank@0,1960": null
+    "east-bank@0,1960": null,
+    "plateau-foot@2960,285": "바위가 아직 뜨겁다 · 지금은 오를 수 없어"
    },
    "restart": {
     "map": "village-north",
@@ -286,6 +287,83 @@
    },
    "stages": [
     "pilgrim-gorge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "plateau-foot": {
+   "map": "plateau-foot",
+   "npcs": [],
+   "enemies": [
+    "ash-roller",
+    "ash-roller",
+    "ash-roller",
+    "cliff-hawk",
+    "cliff-hawk",
+    "cliff-hawk"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "pilgrim-gorge@0,1200": null,
+    "graben@3322,1200": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "plateau-foot"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "graben": {
+   "map": "graben",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "closed-graben-house-east",
+    "closed-graben-house-north",
+    "door-graben-barracks",
+    "graben-city-road"
+   ],
+   "doors": [],
+   "exits": {
+    "plateau-foot@0,1650": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-graben-barracks": {
+   "map": "in-graben-barracks",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "barracks-rules",
+    "exit-graben-barracks"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben-barracks"
    ],
    "companion": null,
    "shade": false,
@@ -1798,7 +1876,8 @@
    ],
    "doors": [],
    "exits": {
-    "east-bank@0,1960": null
+    "east-bank@0,1960": null,
+    "plateau-foot@2960,285": "바위가 아직 뜨겁다 · 지금은 오를 수 없어"
    },
    "restart": {
     "map": "village-north",
@@ -1807,6 +1886,83 @@
    },
    "stages": [
     "pilgrim-gorge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "plateau-foot": {
+   "map": "plateau-foot",
+   "npcs": [],
+   "enemies": [
+    "ash-roller",
+    "ash-roller",
+    "ash-roller",
+    "cliff-hawk",
+    "cliff-hawk",
+    "cliff-hawk"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "pilgrim-gorge@0,1200": null,
+    "graben@3322,1200": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "plateau-foot"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "graben": {
+   "map": "graben",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "closed-graben-house-east",
+    "closed-graben-house-north",
+    "door-graben-barracks",
+    "graben-city-road"
+   ],
+   "doors": [],
+   "exits": {
+    "plateau-foot@0,1650": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-graben-barracks": {
+   "map": "in-graben-barracks",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "barracks-rules",
+    "exit-graben-barracks"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben-barracks"
    ],
    "companion": null,
    "shade": false,
@@ -3323,7 +3479,8 @@
    ],
    "doors": [],
    "exits": {
-    "east-bank@0,1960": null
+    "east-bank@0,1960": null,
+    "plateau-foot@2960,285": "바위가 아직 뜨겁다 · 지금은 오를 수 없어"
    },
    "restart": {
     "map": "village-north",
@@ -3332,6 +3489,83 @@
    },
    "stages": [
     "pilgrim-gorge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "plateau-foot": {
+   "map": "plateau-foot",
+   "npcs": [],
+   "enemies": [
+    "ash-roller",
+    "ash-roller",
+    "ash-roller",
+    "cliff-hawk",
+    "cliff-hawk",
+    "cliff-hawk"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "pilgrim-gorge@0,1200": null,
+    "graben@3322,1200": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "plateau-foot"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "graben": {
+   "map": "graben",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "closed-graben-house-east",
+    "closed-graben-house-north",
+    "door-graben-barracks",
+    "graben-city-road"
+   ],
+   "doors": [],
+   "exits": {
+    "plateau-foot@0,1650": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-graben-barracks": {
+   "map": "in-graben-barracks",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "barracks-rules",
+    "exit-graben-barracks"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben-barracks"
    ],
    "companion": null,
    "shade": false,
@@ -4874,7 +5108,8 @@
    ],
    "doors": [],
    "exits": {
-    "east-bank@0,1960": null
+    "east-bank@0,1960": null,
+    "plateau-foot@2960,285": "바위가 아직 뜨겁다 · 지금은 오를 수 없어"
    },
    "restart": {
     "map": "village-north",
@@ -4883,6 +5118,83 @@
    },
    "stages": [
     "pilgrim-gorge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "plateau-foot": {
+   "map": "plateau-foot",
+   "npcs": [],
+   "enemies": [
+    "ash-roller",
+    "ash-roller",
+    "ash-roller",
+    "cliff-hawk",
+    "cliff-hawk",
+    "cliff-hawk"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "pilgrim-gorge@0,1200": null,
+    "graben@3322,1200": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "plateau-foot"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "graben": {
+   "map": "graben",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "closed-graben-house-east",
+    "closed-graben-house-north",
+    "door-graben-barracks",
+    "graben-city-road"
+   ],
+   "doors": [],
+   "exits": {
+    "plateau-foot@0,1650": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-graben-barracks": {
+   "map": "in-graben-barracks",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "barracks-rules",
+    "exit-graben-barracks"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben-barracks"
    ],
    "companion": null,
    "shade": false,
@@ -12960,7 +13272,8 @@
    ],
    "doors": [],
    "exits": {
-    "east-bank@0,1960": null
+    "east-bank@0,1960": null,
+    "plateau-foot@2960,285": "바위가 아직 뜨겁다 · 지금은 오를 수 없어"
    },
    "restart": {
     "map": "pilgrim-gorge",
@@ -13024,7 +13337,8 @@
    ],
    "doors": [],
    "exits": {
-    "east-bank@0,1960": null
+    "east-bank@0,1960": null,
+    "plateau-foot@2960,285": "바위가 아직 뜨겁다 · 지금은 오를 수 없어"
    },
    "restart": {
     "map": "pilgrim-gorge",
@@ -13063,7 +13377,8 @@
    ],
    "doors": [],
    "exits": {
-    "east-bank@0,1960": null
+    "east-bank@0,1960": null,
+    "plateau-foot@2960,285": "바위가 아직 뜨겁다 · 지금은 오를 수 없어"
    },
    "restart": {
     "map": "pilgrim-gorge",
@@ -13105,7 +13420,8 @@
    ],
    "doors": [],
    "exits": {
-    "east-bank@0,1960": null
+    "east-bank@0,1960": null,
+    "plateau-foot@2960,285": "바위가 아직 뜨겁다 · 지금은 오를 수 없어"
    },
    "restart": {
     "map": "pilgrim-gorge",
@@ -13145,7 +13461,8 @@
    ],
    "doors": [],
    "exits": {
-    "east-bank@0,1960": null
+    "east-bank@0,1960": null,
+    "plateau-foot@2960,285": "바위가 아직 뜨겁다 · 지금은 오를 수 없어"
    },
    "restart": {
     "map": "pilgrim-gorge",
@@ -13185,7 +13502,8 @@
    ],
    "doors": [],
    "exits": {
-    "east-bank@0,1960": null
+    "east-bank@0,1960": null,
+    "plateau-foot@2960,285": "바위가 아직 뜨겁다 · 지금은 오를 수 없어"
    },
    "restart": {
     "map": "pilgrim-gorge",
@@ -13341,7 +13659,8 @@
    ],
    "doors": [],
    "exits": {
-    "east-bank@0,1960": null
+    "east-bank@0,1960": null,
+    "plateau-foot@2960,285": "바위가 아직 뜨겁다 · 지금은 오를 수 없어"
    },
    "restart": {
     "map": "pilgrim-gorge",
@@ -13386,7 +13705,8 @@
    ],
    "doors": [],
    "exits": {
-    "east-bank@0,1960": null
+    "east-bank@0,1960": null,
+    "plateau-foot@2960,285": "바위가 아직 뜨겁다 · 지금은 오를 수 없어"
    },
    "restart": {
     "map": "pilgrim-gorge",
@@ -13421,7 +13741,8 @@
    ],
    "doors": [],
    "exits": {
-    "east-bank@0,1960": null
+    "east-bank@0,1960": null,
+    "plateau-foot@2960,285": "바위가 아직 뜨겁다 · 지금은 오를 수 없어"
    },
    "restart": {
     "map": "pilgrim-gorge",
@@ -13463,7 +13784,8 @@
    ],
    "doors": [],
    "exits": {
-    "east-bank@0,1960": null
+    "east-bank@0,1960": null,
+    "plateau-foot@2960,285": "바위가 아직 뜨겁다 · 지금은 오를 수 없어"
    },
    "restart": {
     "map": "pilgrim-gorge",
@@ -13576,7 +13898,8 @@
    ],
    "doors": [],
    "exits": {
-    "east-bank@0,1960": null
+    "east-bank@0,1960": null,
+    "plateau-foot@2960,285": "바위가 아직 뜨겁다 · 지금은 오를 수 없어"
    },
    "restart": {
     "map": "village-north",
@@ -13908,7 +14231,9 @@
     "door-hospice-ward",
     "hospice-lily-relief"
    ],
-   "doors": [],
+   "doors": [
+    "door-hospice-ward[target]"
+   ],
    "exits": {
     "white-spring-town@1580,2180": null,
     "spring-source@2480,80": null
@@ -13921,6 +14246,457 @@
    "stages": [
     "white-spring-hospice",
     "linea-in-yard"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-white-spring-hospice-ward": {
+   "map": "in-white-spring-hospice-ward",
+   "npcs": [
+    "linea[target]"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-hospice-herb",
+    "door-hospice-prayer",
+    "exit-white-spring-hospice-ward"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "in-white-spring-hospice-ward",
+    "linea-ward",
+    "ward-visitor"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "pilgrim-gorge": {
+   "map": "pilgrim-gorge",
+   "npcs": [],
+   "enemies": [
+    "ember-wolf",
+    "ember-wolf",
+    "ember-wolf",
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "rock-shell",
+    "rock-shell",
+    "rock-shell"
+   ],
+   "spots": [
+    "gorge-broken-bridge",
+    "gorge-ladder-bottom-hint",
+    "gorge-ladder-top",
+    "gorge-plateau-path",
+    "gorge-white-spring-road",
+    "rest-gorge"
+   ],
+   "doors": [],
+   "exits": {
+    "east-bank@0,1960": null,
+    "plateau-foot@2960,285": "바위가 아직 뜨겁다 · 지금은 오를 수 없어"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "gorge-embers",
+    "pilgrim-gorge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "잠든 병실의 손님 물 긷기": {
+  "in-white-spring-hospice-ward": {
+   "map": "in-white-spring-hospice-ward",
+   "npcs": [
+    "linea"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-hospice-herb",
+    "door-hospice-prayer",
+    "exit-white-spring-hospice-ward"
+   ],
+   "doors": [
+    "door-hospice-herb[target]"
+   ],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "in-white-spring-hospice-ward",
+    "linea-ward",
+    "ward-visitor"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  },
+  "in-white-spring-hospice-herb": {
+   "map": "in-white-spring-hospice-herb",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-white-spring-hospice-herb",
+    "story-night-water"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "in-white-spring-hospice-herb"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  }
+ },
+ "잠든 병실의 손님 낯선 이": {
+  "in-white-spring-hospice-ward": {
+   "map": "in-white-spring-hospice-ward",
+   "npcs": [
+    "linea",
+    "lumiera"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-hospice-herb",
+    "door-hospice-prayer",
+    "exit-white-spring-hospice-ward"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "in-white-spring-hospice-ward",
+    "linea-ward",
+    "ward-visitor"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  }
+ },
+ "잠든 병실의 손님 기도실": {
+  "in-white-spring-hospice-prayer": {
+   "map": "in-white-spring-hospice-prayer",
+   "npcs": [
+    "lumiera[target]"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-white-spring-hospice-prayer",
+    "hospice-prayer-altar"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "in-white-spring-hospice-prayer",
+    "prayer-visitor"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-white-spring-hospice-ward": {
+   "map": "in-white-spring-hospice-ward",
+   "npcs": [
+    "linea"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-hospice-herb",
+    "door-hospice-prayer",
+    "exit-white-spring-hospice-ward"
+   ],
+   "doors": [
+    "door-hospice-prayer[target]"
+   ],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "in-white-spring-hospice-ward",
+    "linea-ward",
+    "ward-visitor"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "white-spring-hospice": {
+   "map": "white-spring-hospice",
+   "npcs": [
+    "hospice-examiner",
+    "hospice-patient-a",
+    "hospice-patient-b",
+    "hospice-patient-c",
+    "lily-abbess[sub-new]",
+    "mirel"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-hospice-ward",
+    "hospice-lily-relief"
+   ],
+   "doors": [
+    "door-hospice-ward[target]"
+   ],
+   "exits": {
+    "white-spring-town@1580,2180": null,
+    "spring-source@2480,80": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "white-spring-hospice",
+    "linea-in-yard"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "새겨진 문 조항": {
+  "graben": {
+   "map": "graben",
+   "npcs": [
+    "graben-gatekeeper",
+    "graben-knight-a",
+    "iris[progress]",
+    "kairen[progress]"
+   ],
+   "enemies": [],
+   "spots": [
+    "closed-graben-house-east",
+    "closed-graben-house-north",
+    "door-graben-barracks",
+    "graben-city-road",
+    "story-gate-article"
+   ],
+   "doors": [],
+   "exits": {
+    "plateau-foot@0,1650": "들것을 두고 갈 수는 없어"
+   },
+   "restart": {
+    "map": "graben",
+    "x": 1144,
+    "y": 1430
+   },
+   "stages": [
+    "graben"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "plateau-foot": {
+   "map": "plateau-foot",
+   "npcs": [],
+   "enemies": [
+    "ash-roller",
+    "ash-roller",
+    "ash-roller",
+    "cliff-hawk",
+    "cliff-hawk",
+    "cliff-hawk"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "pilgrim-gorge@0,1200": null,
+    "graben@3322,1200": null
+   },
+   "restart": {
+    "map": "graben",
+    "x": 1144,
+    "y": 1430
+   },
+   "stages": [
+    "plateau-foot"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "새겨진 문 닳은 줄": {
+  "graben": {
+   "map": "graben",
+   "npcs": [
+    "graben-gatekeeper",
+    "graben-mason[progress]",
+    "iris[progress]",
+    "kairen[progress]"
+   ],
+   "enemies": [],
+   "spots": [
+    "closed-graben-house-east",
+    "closed-graben-house-north",
+    "door-graben-barracks",
+    "graben-city-road",
+    "story-stone-letters",
+    "story-worn-line"
+   ],
+   "doors": [],
+   "exits": {
+    "plateau-foot@0,1650": null
+   },
+   "restart": {
+    "map": "graben",
+    "x": 1144,
+    "y": 1430
+   },
+   "stages": [
+    "graben"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "새겨진 문 숙소": {
+  "in-graben-barracks": {
+   "map": "in-graben-barracks",
+   "npcs": [
+    "iris[target]"
+   ],
+   "enemies": [],
+   "spots": [
+    "barracks-rules",
+    "exit-graben-barracks"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben-barracks"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  }
+ },
+ "새겨진 문 끝": {
+  "graben": {
+   "map": "graben",
+   "npcs": [
+    "graben-gatekeeper",
+    "graben-mason",
+    "kairen"
+   ],
+   "enemies": [],
+   "spots": [
+    "closed-graben-house-east",
+    "closed-graben-house-north",
+    "door-graben-barracks",
+    "graben-city-road"
+   ],
+   "doors": [],
+   "exits": {
+    "plateau-foot@0,1650": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-graben-barracks": {
+   "map": "in-graben-barracks",
+   "npcs": [
+    "iris"
+   ],
+   "enemies": [],
+   "spots": [
+    "barracks-rules",
+    "exit-graben-barracks",
+    "rest-graben"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben-barracks"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "plateau-foot": {
+   "map": "plateau-foot",
+   "npcs": [],
+   "enemies": [
+    "ash-roller",
+    "ash-roller",
+    "ash-roller",
+    "cliff-hawk",
+    "cliff-hawk",
+    "cliff-hawk"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "pilgrim-gorge@0,1200": null,
+    "graben@3322,1200": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "plateau-foot"
    ],
    "companion": null,
    "shade": false,
@@ -13976,7 +14752,8 @@
    ],
    "doors": [],
    "exits": {
-    "east-bank@0,1960": null
+    "east-bank@0,1960": null,
+    "plateau-foot@2960,285": null
    },
    "restart": {
     "map": "village-north",
@@ -13988,6 +14765,261 @@
     "pilgrim-gorge"
    ],
    "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "벽 밑의 순찰병 식은 비탈": {
+  "pilgrim-gorge": {
+   "map": "pilgrim-gorge",
+   "npcs": [],
+   "enemies": [
+    "ember-wolf",
+    "ember-wolf",
+    "ember-wolf",
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "rock-shell",
+    "rock-shell",
+    "rock-shell"
+   ],
+   "spots": [
+    "gorge-broken-bridge",
+    "gorge-ladder-bottom-hint",
+    "gorge-ladder-top",
+    "gorge-plateau-path",
+    "gorge-white-spring-road",
+    "rest-gorge",
+    "story-cold-slope"
+   ],
+   "doors": [],
+   "exits": {
+    "east-bank@0,1960": null,
+    "plateau-foot@2960,285": "비탈부터 살펴보자"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "gorge-embers",
+    "pilgrim-gorge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-white-spring-hospice-ward": {
+   "map": "in-white-spring-hospice-ward",
+   "npcs": [
+    "linea[progress]"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-hospice-herb",
+    "door-hospice-prayer",
+    "exit-white-spring-hospice-ward"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "in-white-spring-hospice-ward",
+    "linea-ward"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "벽 밑의 순찰병 발자국": {
+  "plateau-foot": {
+   "map": "plateau-foot",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "story-wall-tracks"
+   ],
+   "doors": [],
+   "exits": {
+    "pilgrim-gorge@0,1200": null,
+    "graben@3322,1200": "발자국부터 찾아보자. 북쪽 벽 앞이야"
+   },
+   "restart": {
+    "map": "plateau-foot",
+    "x": 280,
+    "y": 1350
+   },
+   "stages": [
+    "plateau-foot"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "pilgrim-gorge": {
+   "map": "pilgrim-gorge",
+   "npcs": [],
+   "enemies": [
+    "ember-wolf",
+    "ember-wolf",
+    "ember-wolf",
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "rock-shell",
+    "rock-shell",
+    "rock-shell"
+   ],
+   "spots": [
+    "gorge-broken-bridge",
+    "gorge-ladder-bottom-hint",
+    "gorge-ladder-top",
+    "gorge-plateau-path",
+    "gorge-white-spring-road",
+    "rest-gorge"
+   ],
+   "doors": [],
+   "exits": {
+    "east-bank@0,1960": null,
+    "plateau-foot@2960,285": null
+   },
+   "restart": {
+    "map": "plateau-foot",
+    "x": 280,
+    "y": 1350
+   },
+   "stages": [
+    "gorge-embers",
+    "pilgrim-gorge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "벽 밑의 순찰병 외침": {
+  "plateau-foot": {
+   "map": "plateau-foot",
+   "npcs": [
+    "graben-knight-a",
+    "graben-knight-b"
+   ],
+   "enemies": [
+    "ash-roller",
+    "ash-roller",
+    "ash-roller",
+    "cliff-hawk",
+    "cliff-hawk"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "pilgrim-gorge@0,1200": "다친 사람들을 두고 갈 수는 없어",
+    "graben@3322,1200": "다친 사람들을 두고 갈 수는 없어"
+   },
+   "restart": {
+    "map": "plateau-foot",
+    "x": 280,
+    "y": 1350
+   },
+   "stages": [
+    "plateau-foot"
+   ],
+   "companion": "iris",
+   "shade": false,
+   "errors": []
+  }
+ },
+ "벽 밑의 순찰병 거울": {
+  "plateau-foot": {
+   "map": "plateau-foot",
+   "npcs": [
+    "graben-knight-a",
+    "graben-knight-b",
+    "iris"
+   ],
+   "enemies": [],
+   "spots": [
+    "story-mirror-signal"
+   ],
+   "doors": [],
+   "exits": {
+    "pilgrim-gorge@0,1200": "다친 사람들을 두고 갈 수는 없어",
+    "graben@3322,1200": "다친 사람들을 두고 갈 수는 없어"
+   },
+   "restart": {
+    "map": "plateau-foot",
+    "x": 1360,
+    "y": 1160
+   },
+   "stages": [
+    "plateau-foot"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "벽 밑의 순찰병 모닥불의 밤": {
+  "plateau-foot": {
+   "map": "plateau-foot",
+   "npcs": [
+    "graben-knight-a",
+    "graben-knight-b",
+    "iris[target]"
+   ],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "pilgrim-gorge@0,1200": "다친 사람들을 두고 갈 수는 없어",
+    "graben@3322,1200": "다친 사람들을 두고 갈 수는 없어"
+   },
+   "restart": {
+    "map": "plateau-foot",
+    "x": 1360,
+    "y": 1160
+   },
+   "stages": [
+    "plateau-foot"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  }
+ },
+ "벽 밑의 순찰병 방패선": {
+  "plateau-foot": {
+   "map": "plateau-foot",
+   "npcs": [
+    "graben-knight-c",
+    "graben-knight-d",
+    "graben-knight-e",
+    "kairen[progress]"
+   ],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "pilgrim-gorge@0,1200": "방패선을 두고 갈 수는 없어",
+    "graben@3322,1200": "방패선을 두고 갈 수는 없어"
+   },
+   "restart": {
+    "map": "plateau-foot",
+    "x": 1700,
+    "y": 1500
+   },
+   "stages": [
+    "plateau-foot"
+   ],
+   "companion": "iris",
    "shade": false,
    "errors": []
   }

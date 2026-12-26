@@ -10632,7 +10632,7 @@ test('7장 메인 3: 석상을 석판 그림대로 돌리면 문지기가 깨어
   })()`, 110000);
   assert.deepEqual(result, {
     title: ['등불을 든 석상', '우물 쪽,산길 쪽,돌문 쪽'], wrong: 1, half: 1, right: 2, turned: true, doorArt: [true, true], guards: ['moss-statue,moss-statue,ward-beetle', true], cleared: 3,
-    done: 'done', button: true, frozen: true, first: ['로웬 둘레', '슬라임', true], last: ['북쪽 유적', '5 / 6'], closed: true,
+    done: 'done', button: true, frozen: true, first: ['로웬 둘레', '슬라임', true], last: ['북쪽 유적', '5 / 7'], closed: true,
   });
 });
 
@@ -11716,4 +11716,132 @@ test('10장 서브: 협곡에서 찾은 짐 셋을 안에 든 물건을 보고 �
     return { found, wrong, given, done: stepOf('lost-luggage'), charm: JSON.stringify(s.character).includes('singed-bell') };
   })()`, 110000);
   assert.deepEqual(result, { found: 3, wrong: 3, given: 4, done: 'done', charm: true });
+});
+
+test('11장 메인 1: 밤에 낯선 이의 꽃잎 벽을 지나 침상까지 다가가고, 이튿날 기도실에서 사과한다', { timeout: 120000 }, async () => {
+  await load('white-spring-town&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}${PICK_KIT}
+    const { WARD, laneCenter } = await import('/src/combat/wardVisitor.ts');
+    const WARD_MAP = 'in-white-spring-hospice-ward', at = () => stepOf('ward-visitor');
+    const go = async map => { s.enterDoor(s.interactables.find(p => p.enter?.to === map)); await ready(map); };
+    await open(WARD_MAP, 'ward-visitor', { x: 800, y: 720, step: 0 });
+    talk('npc-linea'); flush(); await ready(WARD_MAP);
+    const night = at(), linea = s.npcs.find(n => n.def.id === 'linea').def.storyAction;
+    await go('in-white-spring-hospice-herb');
+    talk('story-night-water'); flush();
+    await go(WARD_MAP);
+    step(3); flush(); step(3);
+    const visitor = s.npcs.find(n => n.def.id === 'lumiera');
+    const quiet = !s.interactables.includes(visitor.spot), name = visitor.def.name;
+    const fight = [...s.encounters.byDefinition].find(([d]) => d.id === 'ward-visitor')[1];
+    const hp = s.player.hp;
+    // 벽에 닿으면 밀려나고, 벽이 없는 줄로만 들어가면 라운드가 넘어간다
+    for (let i = 0; i < 400 && !fight.run.walls.length; i++) step(1);
+    s.player.placeAt(WARD.start.x - 60, laneCenter((fight.run.walls[0].gap + 1) % WARD.lanes));
+    for (let i = 0; i < 400 && fight.run.round === 0 && s.player.x < WARD.start.x - 10; i++) step(1);
+    const pushed = s.player.x >= WARD.start.x - 10 && fight.run.round === 0;
+    // 싸우는 동안에는 문 곁에서도 공격 단추가 그대로다
+    fight.run.walls.length = 0; s.player.placeAt(860, 826); step(1);
+    const nearDoor = [s.primaryAction, s.encounters.busy];
+    const rounds = [];
+    for (let i = 0; i < 900 && fight.run; i++) {
+      if (!rounds.includes(fight.run.round)) rounds.push(fight.run.round);
+      if (fight.run.phase === 'play') { fight.run.walls.length = 0; s.player.placeAt(WARD.visitor.x + 60, WARD.visitor.y + 20); }
+      step(1);
+    }
+    flush(); step(3); flush();
+    await ready(WARD_MAP, () => s.npcs.some(n => n.def.id === 'mirel'));
+    const dawn = at(), unhurt = s.player.hp >= hp;
+    talk('npc-mirel'); flush();
+    await go('in-white-spring-hospice-prayer');
+    const portrait = s.textures.exists('portrait-lumiera');
+    talk('npc-lumiera'); flush();
+    await go(WARD_MAP);
+    talk('npc-linea'); flush();
+    return { night, linea, quiet, name, pushed, nearDoor, rounds, dawn, unhurt, portrait, end: at(), next: stepOf('wall-patrol') };
+  })()`, 110000);
+  assert.deepEqual(result, { night: 1, linea: 'unconscious', quiet: true, name: '낯선 이', pushed: true, nearDoor: ['attack', true], rounds: [0, 1, 2], dawn: 3, unhurt: true, portrait: true, end: 'done', next: 0 });
+});
+
+test('11장 메인 2: 외침에 깨어난 마물을 막고, 거울로 신호를 보내고, 구령에 맞춰 방패선을 지킨다', { timeout: 120000 }, async () => {
+  await load('pilgrim-gorge&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}${PICK_KIT}
+    const { SHIELD_ARENA } = await import('/src/world/plateauFoot.ts');
+    const at = () => stepOf('wall-patrol'), P = 'plateau-foot';
+    await open('pilgrim-gorge', 'wall-patrol', { x: 2900, y: 420, step: 0 });
+    talk('story-cold-slope'); flush(); await ready(P);
+    talk('story-wall-tracks'); flush(); step(5); flush();
+    const woken = s.enemies.filter(e => e.character.alive).length, guest = s.companionId;
+    for (const e of [...s.enemies]) s.resolveEnemyHit(e, e.character.hurt(1e6), 1, 0, 0);
+    step(5); flush();
+    const saved = at();
+    talk('npc-iris'); flush();
+    // 거울 셋을 답이 될 때까지 돌린다
+    const spots = s.stages.liveSpots.map(x => x.id);
+    let turns = 0;
+    search: for (let a = 0; a < 8; a++) { for (let b = 0; b < 8; b++) { for (let c = 0; c < 8; c++) {
+      if (!s.stages.liveSpots.length) break search;
+      s.stages.use(spots[2]); turns++;
+    } if (!s.stages.liveSpots.length) break search; s.stages.use(spots[1]); } if (!s.stages.liveSpots.length) break search; s.stages.use(spots[0]); }
+    const solved = !s.stages.liveSpots.length;
+    talk('story-mirror-signal'); flush(); await ready(P);
+    const night = at();
+    talk('npc-iris'); flush(); await ready(P);
+    const folk = s.npcs.map(n => n.def.id).sort();
+    talk('npc-kairen'); flush(); await ready(P);
+    s.player.placeAt(SHIELD_ARENA.x - 40, SHIELD_ARENA.y); step(5); flush();
+    const line = [...s.encounters.byDefinition].find(([d]) => d.id === 'shield-line')[1];
+    const closed = s.arenaClosed, hushed = !s.interactables.some(p => p.id === 'npc-kairen');
+    const kairens = s.children.list.filter(o => o.def?.id === 'kairen').length;
+    let covered = 0, safe = true, calls = 0, last;
+    for (let i = 0; i < 6000 && line.run; i++) {
+      const { run } = line;
+      if (run.phase !== last) { if (run.phase === 'call') calls++; if (last === 'rush') covered++; last = run.phase; }
+      if (run.mark) s.player.placeAt(run.mark.x, run.mark.y);
+      else if (i % 20 === 0) for (const e of [...s.enemies]) if (e.character.alive) s.resolveEnemyHit(e, e.character.hurt(1e6), 1, 0, 0);
+      if (run.phase === 'rush') safe = safe && s.player.hp > 0;
+      s.player.invulnerableUntil = run.phase === 'rush' ? 0 : s.now + 100;
+      step(1, 25);
+    }
+    flush();
+    const held = at(), opened = !s.arenaClosed;
+    talk('npc-kairen'); flush(); await ready('graben');
+    return { woken, guest, saved, spots: spots.length, solved, night, folk, closed, hushed, kairens, calls, covered, safe, held, opened, end: at(), next: stepOf('carved-gate') };
+  })()`, 110000);
+  assert.deepEqual(result, { woken: 5, guest: 'iris', saved: 3, spots: 3, solved: true, night: 5, folk: ['graben-knight-a', 'graben-knight-b', 'iris', 'kairen'],
+    closed: true, hushed: true, kairens: 1, calls: 6, covered: 6, safe: true, held: 8, opened: true, end: 'done', next: 0 });
+});
+
+test('11장 메인 3과 서브: 조항을 읽어 성문을 열고, 돌 글자를 맞춘 뒤 숙소에서 하루를 마친다', { timeout: 120000 }, async () => {
+  await load('graben&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}${PICK_KIT}
+    const { GATE_ARTICLES } = await import('/src/story/gateArticles.ts');
+    const { STONE_SLOTS, stoneText } = await import('/src/story/stoneLetters.ts');
+    const at = () => stepOf('carved-gate'), label = a => '제' + a.n + '조 · ' + a.text;
+    const luggage = { 'lost-luggage': { status: 'done', step: 4, count: 1 }, 'grandma-reply': { status: 'active', step: 0, count: 0 } };
+    await open('graben', 'carved-gate', { x: 1144, y: 1480, step: 0 }, luggage);
+    const shut = s.children.getByName('graben-gate').texture.key;
+    talk('npc-graben-gatekeeper'); flush();
+    const choose = a => { talk('story-gate-article'); pick(label(a)); };
+    choose(GATE_ARTICLES.find(a => !a.right));
+    const wrong = at();
+    choose(GATE_ARTICLES.find(a => a.right)); await ready('graben');
+    const inside = at(), openGate = s.children.getByName('graben-gate').texture.key;
+    talk('npc-graben-mason'); flush();
+    const place = id => { talk('story-stone-letters'); pick('「' + stoneText(id) + '」'); };
+    place('yield');
+    const loose = [1, 2, 3, 4].filter(i => s.children.getByName('letter-stone-' + i).visible).length;
+    for (const slot of STONE_SLOTS) place(slot.answer);
+    const left = [1, 2, 3, 4].filter(i => s.children.getByName('letter-stone-' + i).visible).length;
+    talk('npc-graben-mason'); flush();
+    const reply = stepOf('grandma-reply'), rubbing = JSON.stringify(s.inventory).includes('stone-rubbing');
+    talk('story-worn-line'); flush(); await ready('in-graben-barracks');
+    const night = at();
+    talk('npc-iris'); flush(); await ready('in-graben-barracks');
+    return { shut, wrong, inside, openGate, loose, left, reply, rubbing, night, end: at(), rest: !!s.interactables.find(p => p.id === 'rest-graben') };
+  })()`, 110000);
+  assert.deepEqual(result, { shut: 'graben-gate-closed', wrong: 1, inside: 2, openGate: 'graben-gate-open', loose: 4, left: 0, reply: 'done', rubbing: true, night: 3, end: 'done', rest: true });
 });

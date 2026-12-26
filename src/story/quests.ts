@@ -68,7 +68,9 @@ export type QuestId = 'ruan-training' | 'ruan-dodge' | 'ruan-parry' | 'ruan-fiel
   // 9장 (docs/story-part2.md 제9장)
   | 'over-the-pass' | 'pilgrim-lower-road' | 'changed-bellringer'
   // 10장 메인 1·2와 서브 (docs/story-part2.md 제10장, story/chapterTen.ts, story/lostLuggage.ts)
-  | 'gorge-embers' | 'white-ward' | 'lost-luggage';
+  | 'gorge-embers' | 'white-ward' | 'lost-luggage'
+  // 11장 메인 1·2·3과 서브 (docs/story-part3.md 제11장, story/chapterEleven.ts, story/stoneLetters.ts)
+  | 'ward-visitor' | 'wall-patrol' | 'carved-gate' | 'grandma-reply';
 
 /** 게임에서 일어나서 퀘스트 목표를 채우는 일 */
 export type QuestEvent =
@@ -100,11 +102,15 @@ export type QuestEncounter = 'village-raid' | 'mist-holdout' | 'undying-gardener
   | 'wagon-escort'
   // 10장 메인 1: 순례 협곡의 잿불 뿔짐승 카르가스
   | 'kargas'
+  // 11장: 병실의 손님(때리지 않는다. 침상에 닿으면 센다), 카이렌의 방패선
+  | 'ward-visitor' | 'shield-line'
   // 6장 서브: 루안과의 친선 대련 (이기면 센다. 쓰러뜨리지 않는다)
   | 'ruan-duel';
 
 /** 살펴보기 지점 (story/chapterOne.ts의 SPOTS) */
 export type InspectSpot =
+  // 11장 (story/chapterEleven.ts, story/stoneLetters.ts): mirror-signal·gate-article·stone-letters는 퍼즐을 풀면 센다
+  | 'night-water' | 'cold-slope' | 'wall-tracks' | 'mirror-signal' | 'gate-article' | 'worn-line' | 'stone-letters'
   // 10장 (story/chapterTen.ts, story/lostLuggage.ts)
   | 'burning-brush' | 'fire-break' | 'smoke-bell' | 'horn-shard' | 'spring-bowl' | 'window-seat'
   | 'luggage-1' | 'luggage-2' | 'luggage-3' | 'luggage-return'
@@ -3275,6 +3281,210 @@ export const QUESTS: QuestDef[] = [
       narrate('순례자', '이거 가져요. 연기 속에서 할머니가 흔들던 방울. 우리는 이제 안 흔들어도 되니까요.'),
       hero('소리가 맑네요. 그을렸는데도.'),
       narrate('순례자', '그걸 듣고 왔잖아요. 다음 사람도 듣겠죠.'),
+    ],
+  },
+  // ---------------------------------------------------------------- 11장 (docs/story-part3.md 제11장, story/chapterEleven.ts)
+  {
+    // 메인 1. 잠든 병실의 손님: 떠나기 전날 밤 → 모두 잠든 밤(낯선 이와의 싸움, 중간 보상) → 새벽 → 배웅.
+    id: 'ward-visitor', title: '잠든 병실의 손님', giver: 'linea', main: true, requires: 'white-ward', completeOnTarget: true, turnIn: 'linea',
+    objective: { label: '병실의 리네아와 이야기하기', need: 1, event: 'talk', npc: 'linea', map: 'in-white-spring-hospice-ward' },
+    sections: [
+      { title: '떠나기 전날 밤', steps: 2 },
+      { title: '침상 곁의 낯선 이', steps: 1 },
+      { title: '천사에게 한 사과', steps: 3 },
+    ],
+    steps: [
+      { label: '병실의 리네아와 이야기하기', need: 1, event: 'talk', npc: 'linea', map: 'in-white-spring-hospice-ward', lines: [
+        line('linea', '리네아', '왔네. 짐은 다 쌌어?'),
+        hero('응. 내일 가려고.'),
+        line('linea', '리네아', '그럼 나 잘 때까지만 있어.'),
+        hero('물병 비었다. 채워 올게.'),
+        line('linea', '리네아', '이따가. …지금 아저씨 코 고는 거 세는 중이야. 서른둘.'),
+      ] },
+      { label: '약초실에서 물병 채우기', need: 1, event: 'inspect', spot: 'night-water', map: 'in-white-spring-hospice-herb' },
+      { label: '병실의 낯선 이에게서 리네아 지키기', need: 1, event: 'kill', encounter: 'ward-visitor', map: 'in-white-spring-hospice-ward', reward: { xp: 2200, gold: 280 } },
+      { label: '새벽, 미렐과 이야기하기', need: 1, event: 'talk', npc: 'mirel', map: 'in-white-spring-hospice-ward', lines: [
+        line2('mirel', '미렐', '어젯밤 그분이요. 천사님이 리네아 씨를 살피러 오셨대요.'),
+        hero('…천사요?'),
+        line2('mirel', '미렐', '가끔 들르세요. 아픈 사람이 많은 곳은 다 다니신대요. …아직 기도실에 계세요.'),
+        hero('저, 칼을 뽑았는데요.'),
+        line2('mirel', '미렐', '들었어요. 웃으시던데요.'),
+      ] },
+      { label: '기도실의 천사에게 사과하기', need: 1, event: 'talk', npc: 'lumiera', map: 'in-white-spring-hospice-prayer', lines: [
+        line2('lumiera', '루미에라', '놀라게 했군요. 낮에 오면 줄 선 분들이 다 일어나셔서, 밤에만 다녀요.'),
+        hero('…죄송합니다. 칼까지 뽑고.'),
+        line2('lumiera', '루미에라', '아니에요. 저 아이 곁에 그런 사람이 있어서 마음이 놓였어요.'),
+        hero('리네아는… 어때요?'),
+        line2('lumiera', '루미에라', '미렐 님이 잘 붙잡고 계세요. 제가 더 할 일은 없었어요. 잠든 얼굴만 보고 왔답니다.'),
+      ] },
+      { label: '깨어난 리네아에게 인사하기', need: 1, event: 'talk', npc: 'linea', map: 'in-white-spring-hospice-ward' },
+    ],
+    rewardXp: 3000, rewardGold: 420,
+    offer: [hero('(떠나기 전에 한 번 더 보고 가자. 리네아, 아직 안 자겠지.)')],
+    reminder: [line('linea', '리네아', '안 자. 아직 서른둘까지밖에 못 셌어.')],
+    remindersByStep: {
+      linea: [{ steps: [1, 4], lines: [narrate('창가의 침상', '리네아가 고르게 숨을 쉰다. 이불을 끌어 올려 주었다.')] }],
+      mirel: [{ steps: [4, 4], lines: [line2('mirel', '미렐', '천사님은 기도실에 계실 거예요. 석상 곁을 좋아하신대요.')] }],
+    },
+    done: [
+      hero('나 어젯밤에 천사한테 칼을 뽑았어.'),
+      line('linea', '리네아', '…뭐? 나 살피러 온 천사를?'),
+      hero('응. 한 대도 못 맞혔어.'),
+      line('linea', '리네아', '그게 더 웃겨. 아, 배 아파. …편지에 그 얘기 제일 먼저 써.'),
+      hero('다 아는 얘기를?'),
+      line('linea', '리네아', '네가 쓴 걸로 읽고 싶어. 다녀와.'),
+    ],
+  },
+  {
+    // 메인 2. 벽 밑의 순찰병: 협곡 비탈 → 새 맵 「벽 밑 길」 → 거울 신호 퍼즐(중간 보상) → 모닥불의 밤 → 카이렌의 방패선(보상) → 그라벤으로.
+    id: 'wall-patrol', title: '벽 밑의 순찰병', giver: 'linea', main: true, requires: 'ward-visitor', completeOnTarget: true, turnIn: 'kairen',
+    objective: { label: '순례 협곡 북동쪽 비탈 살펴보기', need: 1, event: 'inspect', spot: 'cold-slope', map: 'pilgrim-gorge' },
+    sections: [
+      { title: '끊긴 발자국', steps: 3 },
+      { title: '거울 셋', steps: 3 },
+      { title: '방패선', steps: 3 },
+    ],
+    steps: [
+      { label: '순례 협곡 북동쪽 비탈 살펴보기', need: 1, event: 'inspect', spot: 'cold-slope', map: 'pilgrim-gorge' },
+      { label: '벽 앞에서 끊긴 발자국 살펴보기', need: 1, event: 'inspect', spot: 'wall-tracks', map: 'plateau-foot' },
+      { label: '다친 기사들 앞에서 마물 막기', need: 5, event: 'kill', map: 'plateau-foot' },
+      { label: '모닥불 곁의 정찰병과 이야기하기', need: 1, event: 'talk', npc: 'iris', map: 'plateau-foot', lines: [
+        narrate('이리스', '너 잘하네. 어디 소속이야?'),
+        hero('그런 거 없는데요.'),
+        narrate('이리스', '말 놔. 같이 깔릴 뻔했잖아. 난 이리스, 그라벤 정찰병.'),
+        hero('시온. 로웬에서 왔어.'),
+        narrate('이리스', '시아는 누구야? 아까 부르던데.'),
+        hero('동생. 검은 짐승들이랑 저 위로 간 것 같아.'),
+        narrate('이리스', '…저 위는 나도 몰라. 우린 벽 밑만 돌거든. 그 발자국은 나도 딱 한 번 봤어, 지난달에. 여기서 끊겨서 보고서에도 그렇게만 썼어.'),
+        hero('(지난달. …그때도 지나갔구나.)'),
+        narrate('이리스', '벽 밑을 도는 건 우리뿐이야. 같이 돌면 또 볼지도 모르지. …그 전에 저 둘부터 옮겨야 하고.'),
+        narrate('이리스', '어제 한 명을 도시로 보냈는데 아직 아무도 안 와. 저쪽 신호대 거울 셋을 맞추면 망루까지 빛이 가. 도와줄래?'),
+      ] },
+      { label: '신호대의 거울 셋으로 빛을 망루까지 보내기', need: 1, event: 'inspect', spot: 'mirror-signal', map: 'plateau-foot', reward: { xp: 1800, gold: 260 } },
+      { label: '모닥불 곁의 이리스와 이야기하기', need: 1, event: 'talk', npc: 'iris', map: 'plateau-foot', lines: [
+        narrate('이리스', '먹어. 맛은 묻지 말고.'),
+        hero('…짜다.'),
+        narrate('이리스', '묻지 말랬지. …원래 교대가 사흘 전이야. 순찰 명령이 또 늦게 왔어. 이번 달만 세 번째야.'),
+        hero('명령 없이는 못 나와?'),
+        narrate('이리스', '우리 도시가 좀 그래. 다 적혀 있거든, 벽에. 진짜로.'),
+        narrate('이리스', '…동생 찾으면 제일 먼저 뭐 할 거야?'),
+        hero('밥 먹일 거야.'),
+        narrate('이리스', '혼부터 낼 줄 알았는데.'),
+        hero('그건 밥 먹이고.'),
+      ] },
+      { label: '달려온 기사단장과 이야기하기', need: 1, event: 'talk', npc: 'kairen', map: 'plateau-foot', lines: [
+        line2('kairen', '카이렌', '이리스 경, 보고하십시오.'),
+        narrate('이리스', '부상 둘! 하나는 걷고, 하나는 못 걷습니다! 그리고 도와준 사람 하나요!'),
+        line2('kairen', '카이렌', '기사단장 카이렌입니다. 제 사람들을 지켜 주셨군요. 감사합니다.'),
+        narrate('이리스', '출동 명령은 언제 떨어졌어요?'),
+        line2('kairen', '카이렌', '떨어지지 않았습니다. 조난 신호에는 명령이 필요 없습니다. 제4조입니다.'),
+        narrate('이리스', '제가 보낸 애는요?'),
+        line2('kairen', '카이렌', '그저께 닿았습니다. 보고서는 아직 서기관 책상에 있습니다. 빛은 책상을 거치지 않습니다.'),
+        narrate('벽 밑', '땅이 울린다. 서쪽에서 흙먼지가 낮게 깔려 온다.'),
+        line2('kairen', '카이렌', '방패선을 세웁니다. 구령에 맞춰 서십시오. 그 자리는 저희가 막습니다.'),
+        narrate('이리스', '(작게) 저분이 반말하시는 건 구령할 때뿐이야.'),
+      ] },
+      { label: '방패선에서 구령에 맞춰 버티기', need: 1, event: 'kill', encounter: 'shield-line', map: 'plateau-foot', reward: { xp: 2800, gold: 420 } },
+      { label: '카이렌과 이야기하기', need: 1, event: 'talk', npc: 'kairen', map: 'plateau-foot' },
+    ],
+    rewardXp: 3600, rewardGold: 520,
+    offer: [hero('(짐은 다 챙겼고. …협곡 북동쪽, 그 비탈부터 가 보자. 이제 식었을 거야.)')],
+    reminder: [line('linea', '리네아', '아직 안 갔어? 편지지 다 말라.')],
+    remindersByStep: {
+      linea: [{ steps: [1, 8], lines: [line('linea', '리네아', '뭐 놓고 갔어? …어서 가. 나는 잘 있어.')] }],
+      iris: [
+        { steps: [4, 4], lines: [narrate('이리스', '거울을 하나씩 돌려 봐. 첫 번째 거울이 해를 받아. 나머지는 받은 걸 넘겨주기만 하면 돼.')] },
+        { steps: [6, 6], lines: [narrate('이리스', '단장님 왔다. 나 지금 똑바로 서 있지?')] },
+        { steps: [8, 8], lines: [narrate('이리스', '끝까지 안 비켰네. 처음 서 본 거 맞아?')] },
+      ],
+      kairen: [{ steps: [7, 7], lines: [line2('kairen', '카이렌', '구령이 들리면 땅을 보십시오. 서실 자리가 있습니다.')] }],
+    },
+    done: [
+      line2('kairen', '카이렌', '끝까지 서 계셨습니다. 그게 제일 어렵습니다.'),
+      hero('뒤에 사람이 있어서요.'),
+      line2('kairen', '카이렌', '들것을 들 손이 모자랍니다. 도와주시겠습니까.'),
+      hero('네. 어느 쪽을 들까요.'),
+    ],
+  },
+  {
+    // 메인 3. 새겨진 문: 그라벤의 성문 → 조항 고르기 퍼즐(중간 보상) → 닳은 끝 줄 → 숙소의 밤과 첫 편지. 싸움은 없다.
+    id: 'carved-gate', title: '새겨진 문', giver: 'kairen', main: true, requires: 'wall-patrol', completeOnTarget: true, turnIn: 'iris',
+    objective: { label: '그라벤 성문의 문지기와 이야기하기', need: 1, event: 'talk', npc: 'graben-gatekeeper', map: 'graben' },
+    sections: [
+      { title: '열리지 않는 문', steps: 2 },
+      { title: '벽에 적힌 도시', steps: 2 },
+    ],
+    steps: [
+      { label: '그라벤 성문의 문지기와 이야기하기', need: 1, event: 'talk', npc: 'graben-gatekeeper', map: 'graben', lines: [
+        narrate('문지기', '멈추십시오. 성 안 사람이 아니면 못 들어갑니다.'),
+        narrate('이리스', '우리 구해 준 사람이야!'),
+        line2('kairen', '카이렌', '제가 열라고 해도 이 문은 열리지 않습니다. 그래서 쓸모가 있습니다.'),
+        hero('제가 들어갈 수 있는 조항이 있어요?'),
+        line2('kairen', '카이렌', '있습니다.'),
+        hero('어느 건지 아세요?'),
+        line2('kairen', '카이렌', '압니다. 알려 드릴 수는 없습니다.'),
+        narrate('그라벤의 성문', '이리스가 하늘을 본다. 들것을 본다. 다시 하늘을 본다.'),
+      ] },
+      { label: '성벽에서 나를 들여보낼 조항 찾기', need: 1, event: 'inspect', spot: 'gate-article', map: 'graben', reward: { xp: 1800, gold: 280 } },
+      { label: '성벽 안쪽의 닳은 끝 줄 살펴보기', need: 1, event: 'inspect', spot: 'worn-line', map: 'graben' },
+      { label: '기사단 숙소의 이리스와 이야기하기', need: 1, event: 'talk', npc: 'iris', map: 'in-graben-barracks' },
+    ],
+    rewardXp: 4000, rewardGold: 560,
+    offer: [line2('kairen', '카이렌', '벽을 따라 동쪽으로 반나절이면 그라벤입니다. 쉬었다 가겠습니다. 다친 사람이 앞장섭니다.')],
+    reminder: [line2('kairen', '카이렌', '문지기에게 말씀하십시오. 저 사람은 저보다 이 문을 잘 압니다.')],
+    remindersByStep: {
+      kairen: [
+        { steps: [0, 0], lines: [line2('kairen', '카이렌', '문지기에게 말씀하십시오. 저 사람은 저보다 이 문을 잘 압니다.')] },
+        { steps: [1, 1], lines: [line2('kairen', '카이렌', '알려 드릴 수는 없습니다. 읽는 것은 막지 않습니다.')] },
+        { steps: [2, 2], lines: [line2('kairen', '카이렌', '글자가 닳은 까닭은 기록에 없습니다. 그 점이 늘 걸립니다.')] },
+      ],
+      iris: [
+        { steps: [0, 0], lines: [narrate('이리스', '저 아저씨 원래 저래. 나도 신발에 흙 묻었다고 못 들어간 적 있어.')] },
+        { steps: [1, 1], lines: [narrate('이리스', '나는 말 못 해. 기사는 알려 주면 안 되거든. …근데 하늘은 봐도 되지.')] },
+        { steps: [2, 2], lines: [narrate('이리스', '안쪽 벽도 봐. 맨 끝 줄만 이상하게 닳았어.')] },
+      ],
+    },
+    done: [
+      hero('성벽 밖 저 불빛은 뭐야?'),
+      narrate('이리스', '피난민들. 온 지 한참 됐어. 여기 눌러살려면 심사를 받아야 하는데, 그게 한참 밀렸대.'),
+      hero('…거기 늘 맨 뒤에 서는 사람 없어?'),
+      narrate('이리스', '있어! 아는 사람이야? 그럼 나중에 같이 가 보자. …나가려면 신청서부터 써야 하지만.'),
+      narrate('기사단 숙소', '이리스가 돌아간 뒤, 책상에 종이를 한 장 폈다. 첫 줄은 이미 정해져 있다.'),
+      narrate('시온의 편지', '리네아에게. / 천사한테 칼을 뽑았어. 한 대도 못 맞혔어. 네가 제일 먼저 쓰라고 해서 쓴다.'),
+      narrate('시온의 편지', '여기는 그라벤이야. 다친 사람을 데려와서 들어왔는데, 그 사람이 다 나으면 나가야 한대.'),
+      narrate('시온의 편지', '검은 짐승 발자국을 찾았어. 벽 앞에서 끊겼지만 방향은 맞아. 기사단이 그 벽 밑을 돈대. 나도 같이 돌아 보려고.'),
+      narrate('시온의 편지', '밥은 먹고 있어. 짜. / 한 장 다 채웠다. 시온.'),
+    ],
+  },
+  {
+    // 서브. 할머니의 답장: 「주인 잃은 짐」을 마친 뒤 하얀 샘의 할머니 → 그라벤의 아들(석공) → 돌 글자 맞추기. 닫히지 않는다(story/stoneLetters.ts).
+    id: 'grandma-reply', title: '할머니의 답장', giver: 'gorge-grandma', requires: 'lost-luggage', requiresStep: { quest: 'white-ward', minStep: 9 },
+    completeOnTarget: true, turnIn: 'graben-mason',
+    objective: { label: '그라벤의 석공에게 답장 전하기', need: 1, event: 'talk', npc: 'graben-mason', map: 'graben' },
+    steps: [
+      { label: '그라벤의 석공에게 답장 전하기', need: 1, event: 'talk', npc: 'graben-mason', map: 'graben', lines: [
+        hero('하얀 샘에서 왔어요. 어머니 답장이에요.'),
+        narrate('석공', '어머니가 답장을요? …답장은 처음이에요. 닿기는 하는지 몰랐는데.'),
+        hero('이제 읽어 주는 사람이 있어요.'),
+        narrate('석공', '「겨울에는 오지 마라. 길이 아직 험하다. 봄에 오면 국 끓여 주마.」 …어머니 말투 그대로네.'),
+        narrate('석공', '그럼 더 자주 써야겠네요. 아, 그 돌 좀 봐 주실래요? 빼낸 순서를 잊어버렸어요.'),
+      ] },
+      { label: '빼낸 돌 넷을 글이 되게 맞추기', need: 1, event: 'inspect', spot: 'stone-letters', map: 'graben' },
+      { label: '석공과 이야기하기', need: 1, event: 'talk', npc: 'graben-mason', map: 'graben' },
+    ],
+    rewardXp: 1900, rewardGold: 380, rewardItems: [{ id: 'stone-rubbing', count: 1 }],
+    offer: [
+      line2('gorge-grandma', '순례자 할머니', '총각, 그라벤 쪽으로 간다며. 우리 아들이 겨울에 온다는데, 오지 말라고 전해 줘.'),
+      hero('오지 말라고요?'),
+      line2('gorge-grandma', '순례자 할머니', '길이 아직 험하대. 봄에 오면 국 끓여 준다고. 저 그림 그리는 청년이 받아 적어 줬어. 글씨가 아주 예뻐.'),
+      hero('전할게요. 그라벤에서 뭐 하는 분이에요?'),
+      line2('gorge-grandma', '순례자 할머니', '성벽 고쳐. 돌가루 뒤집어쓴 애를 찾아. 이마가 나를 닮았어.'),
+    ],
+    reminder: [line2('gorge-grandma', '순례자 할머니', '그라벤 가면 돌가루 뒤집어쓴 애를 찾아. 이마가 나를 닮았어.')],
+    done: [
+      narrate('석공', '덕분에 오늘 안에 끼우겠어요. 이거 가져가세요. 방금 맞춘 줄을 종이에 떠 놨어요.'),
+      hero('「짐을 든 이에게는 길을 먼저 내준다.」'),
+      narrate('석공', '어머니한테도 한 장 보낼 거예요. 이번에는 답장이 올 테니까요.'),
     ],
   },
   // ---------------------------------------------------------------- 3장 서브 1·2 (docs/story-chapter3.md "서브 퀘스트 (2개)", story/chapterThreeSides.ts)

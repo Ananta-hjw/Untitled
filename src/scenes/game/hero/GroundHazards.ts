@@ -7,6 +7,7 @@ import { KARGAS } from '../../../combat/kargas.ts';
 import { FROST_MANE } from '../../../combat/frostMane.ts';
 import { LOTUS } from '../../../combat/lotusMother.ts';
 import { DRIFTING_WEIGHT, FROST_BAT } from '../../../combat/mobPatterns.ts';
+import { CLIFF_HAWK } from '../../../combat/plateauFoes.ts';
 import { PILLAR_WARDEN } from '../../../combat/pillarWarden.ts';
 import { GARDENER } from '../../../combat/undyingGardener.ts';
 import type { Npc } from '../../../entities/Npc';
@@ -76,6 +77,11 @@ const HAZARD_RULES: Partial<Record<HazardKind, HazardRule>> = {
   'bat-dive': {
     what: '급강하', scale: FROST_BAT.damageScale, color: '#bfe4ff', push: FROST_BAT.push, heavy: false,
     burst: thud({ shake: [140, 0.004], heavySound: false, dust: [7, 60] }),
+  },
+  // 벼랑 매가 떨어뜨리는 돌 (combat/plateauFoes.ts)
+  'stone-drop': {
+    what: '떨어지는 돌', scale: CLIFF_HAWK.damageScale, color: '#d8c4a8', push: CLIFF_HAWK.push, heavy: false,
+    burst: thud({ shake: [160, 0.005], heavySound: false, dust: [8, 70] }),
   },
   // 브람의 눕힌 칼 (combat/bramDuel.ts)
   sweep: {
