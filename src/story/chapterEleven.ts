@@ -274,7 +274,7 @@ export function chapterElevenDialogue(npc: NpcId, state: QuestState): DialogueLi
     case 'lily-abbess': return visitor < Infinity ? undefined
       : [say(npc, '수녀 원장', '천사님은 아무 때나 오셨다 가세요. 그래서 창을 안 잠가 둔답니다.')];
     case 'iris': return gate !== Infinity ? undefined
-      : [iris('성벽 밖은 순찰 조가 짜여야 나갈 수 있대. 신청서는 냈어. …처리되는 데 며칠 걸린대.')];
+      : [iris('기사는 조가 짜여야 성벽 밖에 나갈 수 있어. 신청서는 냈어. …처리되는 데 며칠 걸린대.')];
     case 'kairen': return gate !== Infinity ? undefined : [kairen('불편한 것이 있으면 말씀하십시오. 제9조에 따라 손님께는 담요가 두 장입니다.')];
     case 'graben-gatekeeper': return gate === undefined || gate === 0 ? undefined : [gatekeeper(gate === 1 ? '조항은 벽에 있습니다. 천천히 읽으십시오.' : '제9조 손님이시군요. 그분은 아직 절고 계십니다. 나갔다 들어오셔도 됩니다.')];
     case 'graben-knight-a': return [scene('다친 기사', gate === undefined ? '괜찮아요. 발목만 빼면요. …이리스가 저를 업고 뛰었어요. 저보다 작으면서.' : '들것이 생각보다 편하네요. 비밀이에요.')];
