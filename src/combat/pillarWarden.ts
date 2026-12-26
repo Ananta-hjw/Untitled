@@ -36,7 +36,19 @@ export const PILLAR_WARDEN = {
   ram: { windupMs: 950, lockMs: 260, speed: 900, distance: 920, reach: 60, rx: 92, ry: 58, damageScale: 1.7, recoverMs: 850,
     /** 이만큼은 달려와야 들이받은 힘으로 가슴이 열린다 */
     runUp: 130, openMs: 4200 },
-  fist: { range: 235, windupMs: 950, strikeMs: 220, reach: 150, lunge: 60, rx: 74, ry: 50, damageScale: 1.35, recoverMs: 800, openMs: 1700 },
+  fist: { range: 235, windupMs: 950, strikeMs: 220, reach: 150, lunge: 60, rx: 74, ry: 50, damageScale: 1.35, recoverMs: 800, openMs: 1700,
+    /** 2페이즈 3연타 혼합 콤보: 좌주먹(금) → 엇박 우주먹(금) → 파쇄 내려찍기(빨강 차지 패링) */
+    combo: [
+      { windupMs: 740, strikeMs: 200, lunge: 55, scale: 1.0, kind: 'parry' as const },
+      { windupMs: 520, strikeMs: 200, lunge: 65, scale: 1.15, kind: 'parry' as const },
+      { windupMs: 820, strikeMs: 240, lunge: 85, scale: 1.6, kind: 'charge' as const },
+    ],
+    comboOpenMs: 2800 },
+  /** 2페이즈 금 간 기둥 후려치기: 부채꼴 돌파편 3발, 가운데 빛나는 핵심 파편을 정밀 패링으로 반사하면 즉시 가슴 개방 */
+  shatter: { walkMs: 1100, reach: 170, windupMs: 760, strikeMs: 220, recoverMs: 750, spreadDeg: 24, speed: 520, coreSpeed: 560, range: 1150,
+    rx: 42, ry: 30, damageScale: 1.0, coreDamageScale: 1.2, openMs: 3200, reflectWindowMs: 2800 },
+  /** 2페이즈 기둥 공명선: 서 있는 기둥들 사이를 빛줄기로 이은 뒤 선 전체가 폭발 */
+  tether: { castMs: 420, telegraphMs: 1250, recoverMs: 750, halfWidth: 44, damageScale: 1.35, push: 1.25 },
   watch: { castMs: 950,
     /** 한 바퀴 도는 시간과, 거꾸로 도는 더 빠른 한 바퀴 */
     turnMs: [3900, 3200], pauseMs: 450, halfDeg: 8,
@@ -56,7 +68,8 @@ export const PILLAR_WARDEN = {
 } as const;
 const W = PILLAR_WARDEN;
 
-export type WardenSkill = 'raise' | 'quake' | 'ram' | 'fist' | 'watch' | 'stand';
+export type WardenSkill = 'raise' | 'quake' | 'ram' | 'fist' | 'watch' | 'stand' | 'shatter' | 'tether';
+export interface TetherLine { readonly from: Spot; readonly to: Spot }
 
 /** 기둥이 솟을 자리: 시온의 발밑, 2페이즈에는 그 옆에 하나 더. 결계 안쪽으로 당기고 이미 선 기둥과 겹치면 비켜 세운다. */
 export function pillarSpots(hero: Spot, warden: Spot, pillars: readonly Spot[], phase: 1 | 2, arena: Arena): Spot[] {
@@ -153,10 +166,10 @@ export interface WardenSituation {
   readonly standing?: boolean;
 }
 
-/** 페이즈마다의 차례. 기둥이 먼저 서고, 울림과 돌진이 그 기둥을 두고 다툰다. */
+/** 페이즈마다의 차례. 기둥이 먼저 서고, 울림·공명선·파편 후려치기·돌진이 그 기둥을 두고 다툰다. */
 const ORDER: readonly (readonly WardenSkill[])[] = [
   ['raise', 'fist', 'raise', 'quake', 'ram'],
-  ['raise', 'quake', 'fist', 'raise', 'watch', 'ram'],
+  ['raise', 'tether', 'fist', 'quake', 'shatter', 'watch', 'ram'],
 ];
 
 /** 다음 기술. 쉬는 중이면 undefined */
@@ -167,6 +180,8 @@ export function nextWardenSkill({ now, readyAt, distance, phase, pillars, recent
   const order = ORDER[phase - 1]!, planned = order[recent.length % order.length]!, intact = pillars.filter(p => !p.cracked).length;
   // 숨을 데가 없으면 울림도 빛도 쓰지 않는다. 2페이즈에는 둘 다 두 번 오므로 성한 기둥이 둘 있어야 한다.
   if ((planned === 'quake' || planned === 'watch') && intact < phase) return pillars.length < W.raise.max ? 'raise' : 'ram';
+  if (planned === 'tether' && pillars.length < 2) return 'raise';
+  if (planned === 'shatter' && !pillars.some(p => p.cracked)) return 'ram';
   if (planned === 'raise' && pillars.length >= W.raise.max) return 'ram';
   // 주먹이 닿지 않는 거리에서는 들이받는다. 받을 기둥이 없어도 달려든다.
   if (planned === 'fist' && distance > W.fist.range) return 'ram';
@@ -239,4 +254,62 @@ export function standFall<P extends Spot>(hero: Spot, pillars: P[], hit?: P): P 
   const gone = hit ?? pillars.reduce<P | undefined>((far, p) => !far || flat(hero, p) > flat(hero, far) ? p : far, undefined);
   if (gone) pillars.splice(pillars.indexOf(gone), 1);
   return gone;
+}
+
+// ---------------------------------------------------------------- 기둥 공명선 & 파편 후려치기
+
+/** 서 있는 기둥들을 외곽 순환 선분으로 잇는다 (2개면 1선, 3~4개면 다각형 변). */
+export function tetherLines(pillars: readonly Spot[]): TetherLine[] {
+  if (pillars.length < 2) return [];
+  if (pillars.length === 2) return [{ from: pillars[0]!, to: pillars[1]! }];
+  const cx = pillars.reduce((s, p) => s + p.x, 0) / pillars.length;
+  const cy = pillars.reduce((s, p) => s + p.y, 0) / pillars.length;
+  const ordered = [...pillars].sort((a, b) => Math.atan2((a.y - cy) / SQUASH, a.x - cx) - Math.atan2((b.y - cy) / SQUASH, b.x - cx));
+  return ordered.map((from, i) => ({ from, to: ordered[(i + 1) % ordered.length]! }));
+}
+
+/** 바닥 원근을 반영한 선분까지의 최단 거리 */
+export function offTether({ from, to }: TetherLine, at: Spot): number {
+  const dx = to.x - from.x, dy = (to.y - from.y) / SQUASH, px = at.x - from.x, py = (at.y - from.y) / SQUASH;
+  const t = Math.max(0, Math.min(1, (px * dx + py * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(px - dx * t, py - dy * t);
+}
+
+/** 공명선에 닿은 가장 가까운 선분 (안전하면 undefined) */
+export function tetherHit(lines: readonly TetherLine[], at: Spot): TetherLine | undefined {
+  let hit: TetherLine | undefined;
+  let best: number = W.tether.halfWidth;
+  for (const line of lines) {
+    const dist = offTether(line, at);
+    if (dist <= best) { best = dist; hit = line; }
+  }
+  return hit;
+}
+
+/** 선분에서 바깥쪽(시온이 있는 쪽)으로 밀어내는 단위 벡터 */
+export function asideTether({ from, to }: TetherLine, at: Spot): Spot {
+  const dx = to.x - from.x, dy = to.y - from.y, len = Math.hypot(dx, dy) || 1;
+  const ux = dx / len, uy = dy / len;
+  const side = (at.x - from.x) * -uy + (at.y - from.y) * ux < 0 ? -1 : 1;
+  return { x: -uy * side, y: ux * side };
+}
+
+/** 파수꾼에게 가장 가까운 금 간 기둥 */
+export function crackedPillarNear<P extends Pillar>(warden: Spot, pillars: readonly P[]): P | undefined {
+  let best: P | undefined;
+  for (const p of pillars) {
+    if (!p.cracked) continue;
+    if (!best || flat(warden, p) < flat(warden, best)) best = p;
+  }
+  return best;
+}
+
+/** 부서진 기둥에서 시온 쪽으로 퍼지는 돌파편 3발 (가운데가 정밀 패링 반사용 핵심 파편) */
+export function shardDirections(from: Spot, hero: Spot): readonly { dx: number; dy: number; core: boolean }[] {
+  const base = Math.atan2(hero.y - from.y, hero.x - from.x), spread = W.shatter.spreadDeg * Math.PI / 180;
+  return [-1, 0, 1].map(offset => ({
+    dx: Math.cos(base + offset * spread),
+    dy: Math.sin(base + offset * spread),
+    core: offset === 0,
+  }));
 }

@@ -105,6 +105,10 @@ const HAZARD_RULES: Partial<Record<HazardKind, HazardRule>> = {
     what: '살피는 빛', scale: PILLAR_WARDEN.watch.damageScale, color: '#fff0b8', push: PILLAR_WARDEN.watch.push, heavy: true,
     burst: (_enemy, _now, feedback) => feedback.impacts.screenFlash(0xfff0b8, 0.16, 200),
   },
+  'pillar-tether': {
+    what: '기둥 공명선', scale: PILLAR_WARDEN.tether.damageScale, color: '#d8cfff', push: PILLAR_WARDEN.tether.push, heavy: true,
+    burst: thud({ shake: [280, 0.01], heavySound: true, dust: [12, 120] }),
+  },
   // 잿불 뿔짐승 카르가스 (combat/kargas.ts)
   'fire-ring': {
     what: '불고리', scale: KARGAS.ring.damageScale, color: '#ff9a5a', push: KARGAS.ring.push, heavy: true,
@@ -117,6 +121,10 @@ const HAZARD_RULES: Partial<Record<HazardKind, HazardRule>> = {
   fissure: {
     what: '땅 가르기', scale: KARGAS.fissure.damageScale, color: '#ff9a5a', push: KARGAS.fissure.push, heavy: true,
     burst: thud({ shake: [300, 0.011], heavySound: true, dust: [12, 90], crater: 1 }),
+  },
+  'fire-leap': {
+    what: '도약 화염 찍기', scale: KARGAS.flurry.leap.damageScale, color: '#ff9a5a', push: KARGAS.flurry.leap.push, heavy: true,
+    burst: thud({ shake: [300, 0.011], heavySound: true, dust: [14, 130], crater: 1.15 }),
   },
   // 부식의 집행자 2페이즈의 장막
   veil: {

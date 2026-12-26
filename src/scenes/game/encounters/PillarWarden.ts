@@ -90,6 +90,10 @@ export class PillarWarden implements Encounter<Enemy> {
       this.tell('lit', '빛이 돈다. 성한 기둥 뒤로! 숨겨 준 기둥은 곧 무너진다');
       return false;
     }
+    if (kind === 'pillar-tether') {
+      this.tell('tether', '기둥 사이 공명선이 터진다! 선 밖으로 벗어나거나 기둥을 부숴 끊어라');
+      return false;
+    }
     if (kind !== 'shatter') return false;
     const { x, y } = enemy.character;
     host.dust(x, y, 14, now, 120);
@@ -118,6 +122,8 @@ export class PillarWarden implements Encounter<Enemy> {
     const skills = warden.skillsOf('pillar-warden'), c = warden.character;
     if (!skills) return;
     if (skills.casting?.skill === 'watch') this.tell('watch', '가슴의 빛이 돈다! 빛이 닿기 전에 성한 기둥 뒤로');
+    if (skills.casting?.skill === 'tether') this.tell('tether-cast', '기둥 사이로 빛줄기가 이어진다! 선 밖으로 빠져라');
+    if (skills.casting?.skill === 'shatter') this.tell('shatter-cast', '금 간 기둥을 부순다! 가운데 빛나는 파편을 정밀 패링으로 되돌려라');
     c.hpFloor = standFloor(c.maxHp, skills.standing ? skills.pillars.length : undefined);
     if (skills.standing) c.hp = Math.min(c.hp, c.hpFloor);
     if (skills.outlasted && this.host.heroAlive()) this.finish(warden);

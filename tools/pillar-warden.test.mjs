@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { insideArena } from '../src/combat/bossArena.ts';
 import { PillarWardenSkills } from '../src/combat/bosses/PillarWardenSkills.ts';
 import {
-  PILLAR_WARDEN, WATCH_MS, aroundPillars, beamAt, beamLights, insideRaise, nextWardenSkill, openBeam, pillarSpots, pushedOut, rammedPillar, ringOut, shelterFor,
-  standBeat, standFall, standFloor, standQuakeMs, standSpots,
+  PILLAR_WARDEN, WATCH_MS, aroundPillars, beamAt, beamLights, insideRaise, nextWardenSkill, openBeam, pillarSpots, pushedOut, rammedPillar, ringOut,
+  shardDirections, shelterFor, standBeat, standFall, standFloor, standQuakeMs, standSpots, tetherHit, tetherLines,
 } from '../src/combat/pillarWarden.ts';
 import { PILLAR_WARDEN_ENCOUNTER } from '../src/scenes/game/encounters/PillarWarden.ts';
 import { QUESTS } from '../src/story/quests.ts';
@@ -55,10 +55,15 @@ test('숨을 데가 없으면 울림을 쓰지 않고, 기둥이 가득하면 �
       if (skill === 'raise') { assert.ok(pillars.length < W.raise.max); for (let n = 0; n < phase && pillars.length < W.raise.max; n++) pillars.push(pillar(n, n)); }
       if (skill === 'quake') pillars = pillars.filter(p => !p.cracked).map((p, n) => pillar(p.x, p.y, n < phase));
       if (skill === 'watch') pillars = pillars.filter(p => p.cracked);
+      if (skill === 'shatter') {
+        assert.ok(pillars.some(p => p.cracked), '금 간 기둥이 있다');
+        pillars.splice(pillars.findIndex(p => p.cracked), 1);
+      }
+      if (skill === 'tether') assert.ok(pillars.length >= 2, '기둥이 둘 이상 있어야 공명선을 잇는다');
       if (skill === 'ram') pillars = pillars.slice(1);
       seen.add(skill); recent.push(skill);
     }
-    assert.deepEqual([...seen].sort(), ['fist', 'quake', 'raise', 'ram', ...(phase === 2 ? ['watch'] : [])], `${phase}페이즈의 기술이 다 나온다`);
+    assert.deepEqual([...seen].sort(), ['fist', 'quake', 'raise', 'ram', ...(phase === 2 ? ['shatter', 'tether', 'watch'] : [])], `${phase}페이즈의 기술이 다 나온다`);
   }
   assert.equal(ask({ recent: ['raise'], distance: W.fist.range + 1 }), 'ram', '주먹이 닿지 않으면 들이받는다');
 });
@@ -144,7 +149,7 @@ function cast(made, skill, hero, over = {}, stop = () => false) {
   let time = 50_000 + Math.random();
   skills.used.length = 0;
   const [x, y] = hero(0);
-  skills.begin({ skill, step: { raise: 'cast', quake: 'cast', ram: 'windup', fist: 'windup', watch: 'cast', stand: 'cast' }[skill], at: time, strike: 0, ran: 0 }, x - body.character.x, y - body.character.y);
+  skills.begin({ skill, step: { raise: 'cast', quake: 'cast', ram: 'windup', fist: 'windup', watch: 'cast', stand: 'cast', shatter: 'walk', tether: 'cast' }[skill], at: time, strike: 0, ran: 0 }, x - body.character.x, y - body.character.y);
   const from = time;
   while (body.state === 'skill' && time < from + 14_000 && !stop(skills)) { const [hx, hy] = hero(time - from); skills.update(turn(time += 16, hx, hy, events, over)); }
   return { events, time, ms: time - from };
@@ -187,6 +192,49 @@ test('기술 객체: 돌진은 프레임이 달라도 같은 거리를 가고, �
     assert.equal(hits.length, 1);
     assert.ok(Math.abs(made.body.character.x - W.ram.distance) < 1, `${made.body.character.x}`);
   }
+});
+
+test('기술 객체: 2페이즈 돌주먹은 3연타(금→금→빨강)로 이어지고, 마지막 파쇄 내려찍기를 차지 패링하면 오래 열린다', () => {
+  const made = fakeWarden({ phase: 2 }), glints = [];
+  let strikeCount = 0;
+  cast(made, 'fist', () => [130, 0], {
+    glint: (_x, _y, kind) => glints.push(kind),
+    strike: () => {
+      strikeCount++;
+      if (strikeCount < 3) assert.equal(made.skills.parried(60_000, true), false, '1·2타 정밀 패링에서는 연타가 이어진다');
+      else assert.equal(made.skills.unbound(60_000), true, '3타 차지 패링으로 가슴이 열린다');
+      return true;
+    },
+  }, s => s.opened);
+  assert.deepEqual(glints, ['parry', 'parry', 'charge']);
+  assert.equal(made.skills.opened, true);
+  assert.equal(made.skills.casting.openMs, W.fist.comboOpenMs);
+});
+
+test('기술 객체: 2페이즈 금 간 기둥 후려치기는 돌파편 셋을 날리고, 핵심 파편을 되돌려 맞히면 즉시 가슴이 열린다', () => {
+  const made = fakeWarden({ phase: 2 });
+  made.skills.pillars.push(pillar(120, 0, true));
+  const { time } = cast(made, 'shatter', () => [420, 0]);
+  assert.equal(made.skills.pillars.length, 0, '금 간 기둥이 부서진다');
+  assert.equal(made.skills.shards.length, 3, '돌파편 3발이 날아간다');
+  assert.equal(made.skills.shards.filter(s => s.core).length, 1, '가운데 1발이 핵심 파편이다');
+  assert.deepEqual(shardDirections({ x: 0, y: 0 }, { x: 300, y: 0 }).map(d => d.core), [false, true, false]);
+  assert.equal(made.skills.reflected(time + 400), true);
+  assert.equal(made.skills.opened, true);
+  assert.equal(made.skills.casting.openMs, W.shatter.openMs);
+});
+
+test('기술 객체: 2페이즈 기둥 공명선은 기둥 사이를 이어 폭발하고, 선 밖에서는 맞지 않는다', () => {
+  const lines = tetherLines([pillar(-200, 0), pillar(200, 0)]);
+  assert.equal(lines.length, 1);
+  assert.ok(tetherHit(lines, { x: 0, y: 0 }));
+  assert.equal(tetherHit(lines, { x: 0, y: 120 }), undefined);
+  const hit = fakeWarden({ phase: 2 });
+  hit.skills.pillars.push(pillar(-200, 0), pillar(200, 0));
+  assert.deepEqual(cast(hit, 'tether', () => [0, 0]).events, [['glint', 'dodge'], ['pillar-tether', true]]);
+  const safe = fakeWarden({ phase: 2 });
+  safe.skills.pillars.push(pillar(-200, 0), pillar(200, 0));
+  assert.deepEqual(cast(safe, 'tether', () => [0, 140]).events, [['glint', 'dodge'], ['pillar-tether', false]]);
 });
 
 test('기술 객체: 돌주먹은 정밀 패링해야 가슴이 열린다', () => {

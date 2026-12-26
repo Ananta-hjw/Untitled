@@ -1,9 +1,9 @@
 import type Phaser from 'phaser';
 import { PILLAR_WARDEN_ART, registerBossEffect } from '../bossEffectArt';
 import type { Arena } from '../bossArena';
-import { PILLAR_WARDEN, beamAt, type Pillar } from '../pillarWarden';
+import { PILLAR_WARDEN, beamAt, type Pillar, type TetherLine } from '../pillarWarden';
 import type { Vec } from './BossSkills';
-import type { WardenCast } from './PillarWardenSkills';
+import type { WardenCast, WardenShard } from './PillarWardenSkills';
 
 /** 그림이 보는 석주 파수꾼의 지금 */
 export interface WardenView {
@@ -12,6 +12,7 @@ export interface WardenView {
   aim: Vec;
   cast?: Readonly<WardenCast>;
   pillars: readonly Pillar[];
+  shards: readonly WardenShard[];
   opened: boolean;
   arena?: Arena;
   phase: 1 | 2;
@@ -28,14 +29,16 @@ const RISE_MS = 160;
 const LIGHT = 0xfff0b8;
 const CRUMBLE_MS = 420;
 const RING_MS = 520;
+const TETHER_BURST_MS = 380;
 const BURST_LIMIT = 8;
 const BURST_MS = { crumble: CRUMBLE_MS, collision: 380, parry: 280, 'charge-parry': 430 } as const;
 type Burst = keyof typeof BURST_MS;
 interface Impact extends Vec { at: number; frame: Burst; bodyDepth: number }
 
-/** 석주 파수꾼의 그림: 솟는 기둥, 울림의 고리와 기둥 뒤의 안전한 그늘, 돌진할 길, 열린 가슴의 빛, 무너지는 돌조각 */
+/** 석주 파수꾼의 그림: 솟는 기둥, 울림의 고리와 기둥 뒤의 안전한 그늘, 돌진할 길, 공명선, 돌파편, 열린 가슴의 빛, 무너지는 돌조각 */
 export class PillarWardenPainter {
   private readonly ground: Phaser.GameObjects.Graphics;
+  private readonly air: Phaser.GameObjects.Graphics;
   private readonly artReady: boolean;
   private readonly effects: readonly Phaser.GameObjects.Image[];
   private readonly eruptions: readonly Phaser.GameObjects.Image[];
@@ -47,9 +50,11 @@ export class PillarWardenPainter {
   private readonly risen = new Map<Pillar, number>();
   private readonly impacts: Impact[] = [];
   private ringAt?: { x: number; y: number; at: number };
+  private tetherFlash?: { lines: readonly TetherLine[]; at: number };
 
   constructor(scene: Phaser.Scene) {
     this.ground = scene.add.graphics().setDepth(GROUND).setName('warden-ground');
+    this.air = scene.add.graphics().setDepth(900).setName('warden-air');
     const ready = this.artReady = registerBossEffect(scene, PILLAR_WARDEN_ART);
     const piece = (name: string, frame: string) => scene.add.image(0, 0, ready ? PILLAR_WARDEN_ART : '__WHITE', ready ? frame : undefined)
       .setName(`warden-${name}`).setVisible(false);
@@ -75,9 +80,15 @@ export class PillarWardenPainter {
     this.ringAt = { x: at.x, y: at.y, at: now };
   }
 
+  /** 기둥 공명선 폭발 잔광 */
+  tetherBurst(lines: readonly TetherLine[], now: number): void {
+    this.tetherFlash = { lines: lines.map(l => ({ from: { ...l.from }, to: { ...l.to } })), at: now };
+  }
+
   /** 기술이 끊기거나 끝났다: 예고 그림만 지운다 (다음 draw가 기둥은 다시 그린다) */
   settle(): void {
     this.ground.clear();
+    this.air.clear();
     this.wake.setVisible(false);
     this.chest.setVisible(false);
   }
@@ -87,11 +98,12 @@ export class PillarWardenPainter {
     this.risen.clear();
     this.impacts.length = 0;
     this.ringAt = undefined;
+    this.tetherFlash = undefined;
     this.shockwave.setVisible(false);
     for (const art of [...this.stones, ...this.eruptions, ...this.effects]) art.setVisible(false);
   }
 
-  draw({ body, height, aim, cast, pillars, opened, arena, phase, quakeMs, ramWindupMs }: WardenView, now: number): void {
+  draw({ body, height, aim, cast, pillars, shards, opened, arena, phase, quakeMs, ramWindupMs }: WardenView, now: number): void {
     this.settle();
     const elapsed = cast ? now - cast.at : 0, blink = 0.5 + 0.5 * Math.sin(now / 60);
     if ((cast?.skill === 'raise' || cast?.skill === 'stand') && cast.step === 'telegraph') {
@@ -102,7 +114,21 @@ export class PillarWardenPainter {
     if (cast?.skill === 'quake' && cast.step === 'telegraph') {
       this.quakeWarning(body, pillars, arena, Math.min(1, elapsed / quakeMs), blink);
     }
+    if (cast?.skill === 'tether' && cast.step === 'telegraph' && cast.tethers?.length) {
+      this.tetherWarning(cast.tethers, Math.min(1, elapsed / PILLAR_WARDEN.tether.telegraphMs), blink);
+    }
+    if (cast?.skill === 'shatter' && cast.step === 'windup' && cast.targetPillar) {
+      this.shatterWarning(cast.targetPillar, aim, Math.min(1, elapsed / PILLAR_WARDEN.shatter.windupMs), blink);
+    }
+    if (cast?.skill === 'fist' && phase === 2 && cast.step === 'windup' && (cast.strike ?? 0) === PILLAR_WARDEN.fist.combo.length - 1) {
+      const t = Math.min(1, elapsed / PILLAR_WARDEN.fist.combo[2]!.windupMs), { reach, rx, ry } = PILLAR_WARDEN.fist;
+      const sx = body.x + aim.x * reach, sy = body.y + aim.y * reach * 0.7;
+      this.ground.fillStyle(0xff4c3b, 0.14 + 0.22 * t).fillEllipse(sx, sy, rx * 2.2 * t, ry * 2.2 * t);
+      this.ground.lineStyle(4, 0xff705a, 0.55 + 0.4 * blink).strokeEllipse(sx, sy, rx * 2.2, ry * 2.2);
+    }
     if (cast?.skill === 'ram' && cast.step === 'windup') this.ramPath(body, aim, pillars, Math.min(1, elapsed / ramWindupMs), blink);
+    this.drawTetherFlash(now);
+    this.drawShards(shards, now);
     if (this.artReady && cast?.skill === 'ram' && cast.step === 'run') {
       const angle = Math.atan2(aim.y * SQUASH, aim.x);
       this.wake.setFrame('wake').setPosition(body.x - aim.x * 135, body.y - aim.y * 85)
@@ -220,6 +246,63 @@ export class PillarWardenPainter {
     for (const p of pillars) {
       const ahead = (p.x - body.x) * aim.x + (p.y - body.y) * aim.y, aside = Math.abs((p.x - body.x) * -aim.y + (p.y - body.y) * aim.x);
       if (ahead > 0 && ahead < distance && aside < PILLAR_WARDEN.pillar.body.ry) g.lineStyle(5, SAFE, 0.5 + 0.5 * blink).strokeEllipse(p.x, p.y, 130, 74);
+    }
+  }
+
+  /** 기둥 공명선 예고: 기둥 사이를 잇는 보라·금빛 띠가 점점 굵어지며 터질 준비를 한다 */
+  private tetherWarning(lines: readonly TetherLine[], t: number, blink: number): void {
+    const g = this.ground, half = PILLAR_WARDEN.tether.halfWidth;
+    for (const { from, to } of lines) {
+      g.lineStyle(half * 2 * (0.45 + 0.55 * t), WARN, 0.14 + 0.2 * t).lineBetween(from.x, from.y, to.x, to.y);
+      g.lineStyle(6 + 8 * t, LIGHT, 0.45 + 0.45 * blink).lineBetween(from.x, from.y, to.x, to.y);
+      g.lineStyle(4, WARN, 0.5 + 0.4 * blink).strokeEllipse(from.x, from.y, 118, 66);
+    }
+  }
+
+  /** 공명선 폭발 섬광 */
+  private drawTetherFlash(now: number): void {
+    const flash = this.tetherFlash;
+    if (!flash) return;
+    const t = (now - flash.at) / TETHER_BURST_MS;
+    if (t >= 1) { this.tetherFlash = undefined; return; }
+    const fade = 1 - t, w = PILLAR_WARDEN.tether.halfWidth * 2 * (0.7 + 0.5 * t);
+    this.ground.lineStyle(w, WARN, 0.55 * fade);
+    this.air.lineStyle(18 * fade + 4, 0xffffff, 0.9 * fade);
+    for (const { from, to } of flash.lines) {
+      this.ground.lineBetween(from.x, from.y, to.x, to.y);
+      this.air.lineBetween(from.x, from.y - 36, to.x, to.y - 36);
+    }
+  }
+
+  /** 금 간 기둥 후려치기 예고: 기둥 강조 + 부채꼴 3줄 (가운데 핵심 파편은 금빛) */
+  private shatterWarning(pillar: Pillar, aim: Vec, t: number, blink: number): void {
+    const g = this.ground, base = Math.atan2(aim.y, aim.x), spread = PILLAR_WARDEN.shatter.spreadDeg * Math.PI / 180;
+    g.lineStyle(5, SAFE, 0.5 + 0.5 * blink).strokeEllipse(pillar.x, pillar.y, 132, 76);
+    for (const offset of [-1, 0, 1]) {
+      const a = base + offset * spread, len = 460 * (0.4 + 0.6 * t);
+      const col = offset === 0 ? SAFE : WARN;
+      g.lineStyle(offset === 0 ? 8 : 5, col, (offset === 0 ? 0.55 : 0.32) + 0.25 * blink)
+        .lineBetween(pillar.x, pillar.y, pillar.x + Math.cos(a) * len, pillar.y + Math.sin(a) * len);
+    }
+  }
+
+  /** 날아가는 돌파편: 일반 파편은 어두운 암석, 가운데 핵심 파편은 금빛 후광과 꼬리 */
+  private drawShards(shards: readonly WardenShard[], now: number): void {
+    if (!shards.length) return;
+    const g = this.ground, air = this.air, pulse = 0.8 + 0.2 * Math.sin(now / 55);
+    for (const s of shards) {
+      g.fillStyle(0x140e1a, 0.38).fillEllipse(s.x, s.y, s.core ? 62 : 48, s.core ? 24 : 18);
+      const vy = s.y - 46, tx = s.x - s.dx * 42, ty = vy - s.dy * 42;
+      if (s.core) {
+        air.lineStyle(18, SAFE, 0.35 * pulse).lineBetween(tx, ty, s.x, vy);
+        air.lineStyle(7, 0xffffff, 0.85).lineBetween(tx * 0.5 + s.x * 0.5, ty * 0.5 + vy * 0.5, s.x, vy);
+        air.fillStyle(SAFE, 0.95).fillCircle(s.x, vy, 20 * pulse);
+        air.fillStyle(0xffffff, 0.95).fillCircle(s.x, vy, 10);
+      } else {
+        air.lineStyle(10, 0x8e86a8, 0.35).lineBetween(tx, ty, s.x, vy);
+        air.fillStyle(0x5c576e, 0.95).fillCircle(s.x, vy, 15);
+        air.lineStyle(3, 0xc8c0df, 0.8).strokeCircle(s.x, vy, 15);
+      }
     }
   }
 
