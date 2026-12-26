@@ -36,6 +36,8 @@ export const HERO_NAME = '시온';
 const hero = (text: string): DialogueLine => ({ speaker: HERO_NAME, portrait: 'hero-neutral', text });
 
 export const DIALOGUES = {
+  'npc-iris': [{ speaker: '이리스', portrait: 'iris', text: '그라벤 정찰병 이리스야. 다친 사람들이 먼저야. 길 좀 봐줄래?' }],
+  'npc-lumiera': [{ speaker: '루미에라', portrait: 'lumiera', text: '놀라게 해 드렸군요. 환자분을 살피러 왔어요.' }],
   'toby-cocoon': [{ speaker: '시온', portrait: 'hero-neutral', text: '토비야! …숨은 쉬는데, 불러도 안 깨. 서두르자.' }],
   'npc-toby': [{ speaker: '토비', portrait: 'toby', text: '풀무는 제가 맡을게요. 불이 약해지면 마르타 선생님이 바로 아시거든요.' }],
   'npc-bell-ringer': [{ speaker: '종을 울리던 사내', portrait: 'bell-ringer', text: '…시키는 대로 했을 뿐이야. 더는 묻지 마.' }],

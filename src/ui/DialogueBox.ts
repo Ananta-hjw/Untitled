@@ -89,6 +89,8 @@ import lilyAbbessPortrait from '../assets/characters/lily-abbess/dialogue-768.we
 import lilyPriestPortrait from '../assets/characters/lily-priest/dialogue-768.webp?url';
 import whiteSpringInnkeeperPortrait from '../assets/characters/white-spring-innkeeper/dialogue-768.webp?url';
 import whiteSpringOutfitterPortrait from '../assets/characters/white-spring-outfitter/dialogue-768.webp?url';
+import irisPortrait from '../assets/characters/iris/dialogue-768.webp?url';
+import lumieraPortrait from '../assets/commanders/lumiera/dialogue-768.webp?url';
 import gorgePilgrimPortrait from '../assets/characters/gorge-pilgrim/dialogue-768.png?url';
 import gorgeGrandmaPortrait from '../assets/characters/gorge-grandma/dialogue-768.png?url';
 import cartDriverPortrait from '../assets/characters/cart-driver/dialogue-768.png?url';
@@ -165,6 +167,8 @@ const PORTRAITS: Record<Portrait, { key: string; url: string }> = {
   dor: { key: 'portrait-dor', url: dorPortrait },
   'fog-innkeeper': { key: 'portrait-fog-innkeeper', url: fogInnkeeperPortrait },
   fern: { key: 'portrait-fern', url: fernPortrait },
+  iris: { key: 'portrait-iris', url: irisPortrait },
+  lumiera: { key: 'portrait-lumiera', url: lumieraPortrait },
   'gorge-pilgrim': { key: 'portrait-gorge-pilgrim', url: gorgePilgrimPortrait },
   'gorge-grandma': { key: 'portrait-gorge-grandma', url: gorgeGrandmaPortrait },
   'cart-driver': { key: 'portrait-cart-driver', url: cartDriverPortrait },
@@ -242,6 +246,8 @@ export function preloadDialogue(scene: Phaser.Scene, map: MapId, everyone = fals
     if (!keep && id === 'magda') keep = map === 'in-jaeneomi-apothecary';
     if (!keep && id === 'deserter-a') keep = map === 'refugee-camp';
     if (!keep && id === 'kargas') keep = map === 'pilgrim-gorge';
+    if (!keep && id === 'lumiera') keep = map === 'in-white-spring-hospice-ward';
+    if (!keep && id === 'iris') keep = map === 'pilgrim-gorge';
     if (!keep && CH10_PORTRAITS.has(id)) keep = map === 'pilgrim-gorge' || whiteSpringMap;
     if (!keep && id === 'orwen') keep = map === 'north-ruins-sanctum';
     if (!keep && id === 'hagel') keep = map === 'blizzard-pass';

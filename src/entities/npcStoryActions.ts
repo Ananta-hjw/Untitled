@@ -1,3 +1,8 @@
+import irisActionUrl from '../assets/characters/iris/actions.webp?url';
+import irisActionFrames from '../assets/characters/iris/actions-frames.json';
+import lumieraActionUrl from '../assets/commanders/lumiera/actions.webp?url';
+import lumieraActionFrames from '../assets/commanders/lumiera/actions-frames.json';
+
 import rubbingUrl from '../assets/characters/vernel/tablet-rubbing.webp?url';
 import rubbingData from '../assets/characters/vernel/tablet-rubbing-frames.json';
 import bramMarkUrl from '../assets/chapter4/bram/shield-mark.webp?url';
@@ -219,6 +224,8 @@ const rubbing = {
 const [prepareRubbing, rubDown, rubUp, holdPaper, liftPaper, rollPaper] = rubbingData.frames;
 
 const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
+  iris: measuredPoses('npc-iris-actions', irisActionUrl, irisActionFrames.frames),
+  lumiera: measuredPoses('npc-lumiera-actions', lumieraActionUrl, lumieraActionFrames.frames),
   ...Object.fromEntries((['a', 'b', 'c'] as const).map(letter => {
     const root = `../assets/chapter4/caravan/deserters/${letter}/surrender`;
     return [`deserter-${letter}`, markedFrames(`npc-deserter-${letter}-surrender`,

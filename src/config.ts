@@ -113,6 +113,8 @@ export const NPC_COMBAT = {
      */
     teon: { hp: 120, damage: 10, intercept: { range: 260, cooldownMs: 14000 } },
     soldier: { hp: 75, damage: 7 },
+    // 정찰병 이리스는 짧게 준비해 먼저 찌른다.
+    iris: { hp: 120, damage: 10, attackWindupMs: 140, attackMs: 430 },
     /**
      * 조안(창술사, 사공의 긴 노): 더 멀리서 찌르고 닿지만 준비가 길고 뜸하게 친다.
      * 위의 공통 값(attackRange 등)을 이 사람만 바꾼다.

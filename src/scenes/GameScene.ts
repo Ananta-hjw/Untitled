@@ -4427,7 +4427,7 @@ export class GameScene extends Phaser.Scene {
       }
       this.setCompanion(want);
       if (at && this.companion && this.walkArea.contains(at.x, at.y)) this.companion.placeAt(at.x, at.y);
-    } else if (!want && this.companions.guest) {
+    } else if (!want && this.companions.guest && !this.companions.previewing) {
       const left = this.companionId, from = this.companion && { x: this.companion.x, y: this.companion.y };
       this.setCompanion(undefined);
       // 싸움을 마치고 그 자리에 남는 사람(6장의 테온)은 싸우던 곳에서 제자리로 걸어간다. 정해진 몸짓이 있으면 바로 그 자리에 있다.

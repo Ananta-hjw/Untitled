@@ -8,6 +8,7 @@ import { FORK_LILY_GATE, HERB_GARDEN_STAGE, LILY_ROAD_STAGE, SPRING_SOURCE_STAGE
 import { HOSPICE_WARD, HOSPICE_HERB_ROOM, HOSPICE_PRAYER_ROOM } from '../hospiceRooms';
 import { GORGE_EMBERS_STAGE } from './gorgeEmbers';
 import { LINEA_IN_YARD_STAGE, LINEA_WARD_STAGE, WHITE_CART_ARRIVES } from './whiteWard';
+import { IRIS_SCOUT_ART, LUMIERA_WARD_ART } from './chapterElevenArt';
 import { HOSPICE_WARD_STAGE, HOSPICE_HERB_ROOM_STAGE, HOSPICE_PRAYER_ROOM_STAGE } from './hospiceRooms';
 import { DEAD_END_STAGE } from './deadEnds';
 import { EAST_BANK_HINT, EAST_BANK_WAGON } from './eastBank';
@@ -63,7 +64,7 @@ export const MAP_STAGES: StageRegistry = {
   'east-pass': [EAST_PASS_SCENERY, PASS_EVENING_STAGE],
   'east-bank': [EAST_BANK_WAGON, EAST_BANK_HINT],
   // 9장 메인 2 「순례자 아랫길」
-  'pilgrim-gorge': [GORGE_EMBERS_STAGE, PILGRIM_GORGE_STAGE],
+  'pilgrim-gorge': [GORGE_EMBERS_STAGE, PILGRIM_GORGE_STAGE, IRIS_SCOUT_ART],
   'river-road': [RIVER_ROAD_PILGRIMS],
   'pilgrim-road': [PILGRIM_PATH],
   'willow-village': [ARIN_POT_STAGE, ARIN_SCAR_STAGE, PILGRIM_ROAD_GATE, WILLOW_DOCK_STORY],
@@ -89,7 +90,7 @@ export const MAP_STAGES: StageRegistry = {
   'in-white-spring-inn': [WHITE_SPRING_INN_STAGE],
   'in-white-spring-town-hall': [WHITE_SPRING_HALL_STAGE],
   'white-spring-hospice': [WHITE_SPRING_HOSPICE_STAGE, LINEA_IN_YARD_STAGE],
-  [HOSPICE_WARD]: [HOSPICE_WARD_STAGE, LINEA_WARD_STAGE],
+  [HOSPICE_WARD]: [HOSPICE_WARD_STAGE, LINEA_WARD_STAGE, LUMIERA_WARD_ART],
   [HOSPICE_HERB_ROOM]: [HOSPICE_HERB_ROOM_STAGE],
   [HOSPICE_PRAYER_ROOM]: [HOSPICE_PRAYER_ROOM_STAGE],
   'spring-source': [SPRING_SOURCE_STAGE],

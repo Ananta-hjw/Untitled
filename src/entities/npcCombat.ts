@@ -196,6 +196,8 @@ export class NpcFighter {
     return this.exhausted(now) && this.skills.ward ? now - (this.exhaustedUntil - this.skills.ward.exhaustMs) : undefined;
   }
 
+  get attackPreparing(): boolean { return this.pose === 'attack' && this.strikeAt !== undefined; }
+
   get trapPlacementAt(): number | undefined { return this.trapAt; }
 
   get maxHp(): number { return NPC_COMBAT.profiles[this.skin].hp; }

@@ -11769,3 +11769,77 @@ test('10장 서브: 협곡에서 찾은 짐 셋을 안에 든 물건을 보고 �
   })()`, 110000);
   assert.deepEqual(result, { found: 3, wrong: 3, given: 4, done: 'done', charm: true });
 });
+
+test('11장 원화: 이리스의 초상화와 밧줄 갈고리 자세가 협곡에서 연결된다', async () => {
+  await load('pilgrim-gorge&chapter11-art=iris');
+  const result = await evaluate(`(() => {
+    const s = window.__game.scene.getScene('game');
+    const iris = s.npcById('iris');
+    const idle = iris.figure.texture.key;
+    s.openDialogue(iris.spot);
+    const portrait = s.dialogue.portrait.texture.key;
+    while (s.dialogue.isOpen) s.dialogue.advance();
+    iris.faceTowards(iris.x + 100, iris.y - 100);
+    const diagonal = iris.figure.texture.key;
+    s.stages.use('iris-hook-preview');
+    const hooks = [0, 220, 440, 660].map(ms => {
+      s.stages.update(s.now + ms, 0);
+      return iris.currentStoryAction ?? null;
+    });
+    return { idle, portrait, diagonal, hooks };
+  })()`);
+  assert.deepEqual(result, {
+    idle: 'npc-iris-idle', portrait: 'portrait-iris', diagonal: 'npc-iris-diagonal',
+    hooks: ['hook-ready', 'hook-cast', 'hook-pull', null],
+  });
+});
+
+test('11장 원화: 이리스 손님 동료의 걷기와 찌르기, 방어 그림이 전환된다', async () => {
+  await load('south-field&companion=iris');
+  const result = await evaluate(`(() => {
+    const s = window.__game.scene.getScene('game');
+    const c = s.companion;
+    const frame = () => [c.figure.texture.key, c.figure.frame.name];
+    c.setCutsceneReady(c.x + 1);
+    const guard = frame();
+    c.placeAt(s.player.x - 240, s.player.y);
+    c.followHero(s.player, 0.1, 200, s.walkArea, { kind: 'move', x: 1, y: 0, scale: 1 }, s.player);
+    const walk = frame();
+    const targets = [{ id: 0, alive: true, attacking: false, x: c.x + 65, y: c.y }];
+    const acts = { strike: () => {} };
+    const at = s.now;
+    c.updateCombat(at + 10, 0, targets, s.walkArea, () => true, acts);
+    const ready = frame();
+    c.updateCombat(at + 160, 0, targets, s.walkArea, () => true, acts);
+    const strike = frame();
+    return { guard, walk, ready, strike, saved: __saves.getItem('untitled-rpg.companion') };
+  })()`);
+  assert.deepEqual(result.guard, ['npc-iris-actions', 'back-to-back']);
+  assert.equal(result.walk[0], 'npc-iris-cardinal');
+  assert.deepEqual(result.ready, ['npc-iris-actions', 'preempt-ready']);
+  assert.deepEqual(result.strike, ['npc-iris-actions', 'preempt-strike']);
+  assert.notEqual(result.saved, 'iris');
+});
+
+test('11장 원화: 루미에라 병상 확인에서 꽃잎 벽이 나타났다 사라진다', async () => {
+  await load('in-white-spring-hospice-ward&chapter11-art=ward&companion=none');
+  const result = await evaluate(`(() => {
+    const s = window.__game.scene.getScene('game');
+    const visitor = s.npcById('lumiera');
+    const sleeper = s.npcById('linea');
+    const left = s.children.getByName('chapter-eleven-petal-wall-left');
+    const right = s.children.getByName('chapter-eleven-petal-wall-right');
+    const pose = () => [visitor.figure.frame.name, left.visible ? left.frame.name : null];
+    const bedside = pose();
+    s.openDialogue(visitor.spot);
+    const portrait = s.dialogue.portrait.texture.key;
+    while (s.dialogue.isOpen) s.dialogue.advance();
+    s.stages.use('chapter-eleven-petal-wall');
+    const sequence = [120, 420, 940, 1500].map(age => { s.stages.update(s.now + age, 0); return pose(); });
+    return { bedside, sequence, portrait, sleeper: sleeper.figure.frame.name, gap: Math.round(right.x - left.x - left.displayWidth) };
+  })()`);
+  assert.deepEqual(result, {
+    bedside: ['bedside', null], sequence: [['defend', 'rise'], ['defend', 'hold'], ['retreat', 'release'], ['bedside', null]],
+    portrait: 'portrait-lumiera', sleeper: 'unconscious', gap: 104,
+  });
+});
