@@ -1,4 +1,6 @@
 import type Phaser from 'phaser';
+import { BossEffectBursts } from '../BossEffectBursts';
+import { PLATEAU_IMPACT_ART, ROLLER_CRASH_FRAMES, registerBossEffect } from '../bossEffectArt';
 import { ASH_ROLLER } from '../plateauFoes';
 import type { Vec } from './BossSkills';
 import type { RollCast } from './AshRollerSkills';
@@ -9,24 +11,31 @@ const CRASH_MS = 420;
 export class AshRollerPainter {
   private readonly ground: Phaser.GameObjects.Graphics;
   private readonly over: Phaser.GameObjects.Graphics;
+  private readonly impacts?: BossEffectBursts;
   private crashed?: Vec & { at: number };
 
   constructor(scene: Phaser.Scene) {
     this.ground = scene.add.graphics().setDepth(-40);
     this.over = scene.add.graphics();
+    if (registerBossEffect(scene, PLATEAU_IMPACT_ART)) this.impacts = new BossEffectBursts(scene, PLATEAU_IMPACT_ART);
   }
 
   clear(): void {
     this.ground.clear();
     this.over.clear();
+    this.impacts?.clear();
+    this.crashed = undefined;
   }
 
   crash(x: number, y: number, at: number): void {
-    this.crashed = { x, y, at };
+    if (this.impacts) this.impacts.play(ROLLER_CRASH_FRAMES, x, y - 10, y + 3, at, CRASH_MS, 158, 0.5, 0.83);
+    else this.crashed = { x, y, at };
   }
 
   draw(cast: Readonly<RollCast> | undefined, body: Vec, aim: Vec, time: number): void {
-    this.clear();
+    this.ground.clear();
+    this.over.clear();
+    this.impacts?.update(time);
     this.dust(time);
     if (cast?.step === 'curl') this.path(body, aim, (time - cast.at) / ASH_ROLLER.roll.windupMs);
     else if (cast?.step === 'belly') this.stars(body, time);

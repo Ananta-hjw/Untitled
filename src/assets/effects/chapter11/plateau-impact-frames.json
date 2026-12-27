@@ -1,0 +1,38 @@
+{
+  "roller-crash-start": {
+    "x": 0,
+    "y": 0,
+    "w": 256,
+    "h": 137
+  },
+  "roller-crash-burst": {
+    "x": 256,
+    "y": 0,
+    "w": 256,
+    "h": 137
+  },
+  "roller-crash-fade": {
+    "x": 512,
+    "y": 0,
+    "w": 256,
+    "h": 137
+  },
+  "shield-impact-start": {
+    "x": 0,
+    "y": 137,
+    "w": 256,
+    "h": 137
+  },
+  "shield-impact-burst": {
+    "x": 256,
+    "y": 137,
+    "w": 256,
+    "h": 137
+  },
+  "shield-impact-fade": {
+    "x": 512,
+    "y": 137,
+    "w": 256,
+    "h": 137
+  }
+}

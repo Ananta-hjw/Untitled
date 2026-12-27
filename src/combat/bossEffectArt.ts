@@ -1,3 +1,7 @@
+import plateauImpactUrl from '../assets/effects/chapter11/plateau-impact.webp?url';
+import plateauImpactFrames from '../assets/effects/chapter11/plateau-impact-frames.json';
+import forgeBellowsUrl from '../assets/effects/forge-bellows.webp?url';
+import forgeBellowsFrames from '../assets/effects/forge-bellows-frames.json';
 import type Phaser from 'phaser';
 import bossUrl from '../assets/effects/boss-attacks/impact.webp?url';
 import bossFrames from '../assets/effects/boss-attacks/impact-frames.json';
@@ -58,6 +62,11 @@ import kargasGroundFrames from '../assets/effects/boss-attacks/kargas/ground-fra
 import kargasEmberUrl from '../assets/effects/boss-attacks/kargas/ember.webp?url';
 import kargasEmberFrames from '../assets/effects/boss-attacks/kargas/ember-frames.json';
 
+export const PLATEAU_IMPACT_ART = 'plateau-impact-art';
+export const ROLLER_CRASH_FRAMES = ['roller-crash-start', 'roller-crash-burst', 'roller-crash-fade'] as const;
+export const SHIELD_IMPACT_FRAMES = ['shield-impact-start', 'shield-impact-burst', 'shield-impact-fade'] as const;
+export const FORGE_BELLOWS_ART = 'forge-bellows-art';
+
 export const KARGAS_GROUND_ART = 'kargas-ground-art';
 export const KARGAS_EMBER_ART = 'kargas-ember-art';
 export const KARGAS_FIRE_ART = 'kargas-fire-art';
@@ -90,6 +99,8 @@ export const GARDEN_FOCUS_ART = 'gardener-focus-art';
 export const GARDEN_RAIN_ART = 'garden-rain-art';
 
 const ATLASES = {
+  [PLATEAU_IMPACT_ART]: { url: plateauImpactUrl, frames: plateauImpactFrames },
+  [FORGE_BELLOWS_ART]: { url: forgeBellowsUrl, frames: forgeBellowsFrames },
   [KARGAS_GROUND_ART]: { url: kargasGroundUrl, frames: kargasGroundFrames },
   [KARGAS_EMBER_ART]: { url: kargasEmberUrl, frames: kargasEmberFrames },
   [KARGAS_FIRE_ART]: { url: kargasFireUrl, frames: kargasFireFrames },

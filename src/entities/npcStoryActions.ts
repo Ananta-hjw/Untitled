@@ -384,6 +384,8 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
   // 서브 7 "약값": 침대에 누워 쉬는 어머니(침대는 실내 그림의 것), 돌아와 고개를 숙이는 아들.
   'bell-ringer-mother': { 'bed-rest': { ...specialAction('bell-ringer-mother', 'bed-rest', BED_REST_BODY), onTalk: 'keep' } },
   doran: {
+    ...measuredPoses('npc-doran-hammer', doranHammerUrl, doranHammerData.frames
+      .map(frame => ({ ...frame, name: `forge-${frame.name}`, bodyHeight: doranHammerData.bodyHeight }))),
     hammer: { key: 'npc-doran-hammer', url: doranHammerUrl, frames: doranHammerData.frames,
       fps: doranHammerData.fps, bodyHeight: doranHammerData.bodyHeight, onTalk: 'pause' },
   },

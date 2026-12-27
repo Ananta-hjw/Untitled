@@ -10899,16 +10899,34 @@ test('8장 서브 「두 번째 벼림」: 도란의 풀무를 밟으면 칼이 
     s.storyChoice.accept(); step(2);
     const game = s.miniGame;
     const now = s.now;
+    const flame = s.children.getByName('forge-flame');
+    const initialHeat = game.run.heat;
+    out.fireStates = [0.2, 0.54, 0.97].map(heat => { game.run.heat = heat; game.draw(); return flame.frame.name.split('-')[0]; });
+    game.run.heat = initialHeat;
     for (let i = 0; i < 60; i++) game.update(50, { held: false, pressed: false, move: { x: 0, y: 0 } });
     out.out = game.run.outs > 0;
-    for (let i = 0; i < 3000 && s.miniGame; i++) { const r = game.run; game.update(20, { held: r.heat < (r.wanted.from + r.wanted.to) / 2, pressed: false, move: { x: 0, y: 0 } }); }
+    const sparks = new Set();
+    let strikeWithSparks = false;
+    for (let i = 0; i < 3000 && s.miniGame; i++) {
+      const r = game.run;
+      game.update(20, { held: r.heat < (r.wanted.from + r.wanted.to) / 2, pressed: false, move: { x: 0, y: 0 } });
+      const burst = s.children.getByName('hammer-start');
+      if (burst?.visible) {
+        sparks.add(burst.frame.name);
+        strikeWithSparks ||= person('doran').figure.frame.name === 'forge-strike';
+      }
+    }
+    out.sparks = [...sparks];
+    out.strikeWithSparks = strikeWithSparks;
+    out.cleaned = !s.children.getByName('forge-flame') && !s.children.getByName('hammer-start');
     out.played = [quest().step, !s.miniGame, s.now === now];
     s.openDialogue(person('doran').spot); flush(); step(2);
     out.done = [quest().status, s.character.gear.rank.weapon];
     clear();
     return out;
   })()`, 110000);
-  assert.deepEqual(result, { offer: true, title: '풀무 밟기', out: true, played: [1, true, true], done: ['done', 2] });
+  assert.deepEqual(result, { offer: true, title: '풀무 밟기', out: true, fireStates: ['low', 'steady', 'high'], sparks: ['hammer-start', 'hammer-burst', 'hammer-fade'],
+    strikeWithSparks: true, cleaned: true, played: [1, true, true], done: ['done', 2] });
 });
 
 test('6장 서브: 루안과 겨루면 정면의 평범한 칼은 흘려 내고, 져도 다시 걸 수 있으며, 이기면 손목끈을 받는다', { timeout: 120000 }, async () => {
@@ -11886,6 +11904,46 @@ test('11장 메인 2: 외침에 깨어난 마물을 막고, 거울로 신호를 
   })()`, 110000);
   assert.deepEqual(result, { woken: 5, guest: 'iris', saved: 3, woundedArt: 'wounded', mirrorArt: 'plateau-foot-props', spots: 3, solved: true, night: 5, folk: ['graben-knight-a', 'graben-knight-b', 'iris', 'kairen'],
     closed: true, hushed: true, kairens: 1, calls: 6, covered: 6, safe: true, held: 8, opened: true, end: 'done', next: 0 });
+});
+
+
+test('11장 충돌 원화: 구르미가 돌가루를 남기고 방패에 닿을 때 불꽃이 튄다', { timeout: 90000 }, async () => {
+  await load('plateau-foot&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}
+    const { SHIELD_ARENA } = await import('/src/world/plateauFoot.ts');
+    const { AshRollerPainter } = await import('/src/combat/bosses/AshRollerPainter.ts');
+    const { x, y } = SHIELD_ARENA;
+    await open('plateau-foot', 'wall-patrol', { x, y, step: 7 });
+    const painter = new AshRollerPainter(s);
+    painter.crash(x, y, s.now);
+    const crash = s.children.getByName('roller-crash-start');
+    const crashFrames = [0, 170, 330, 430].map(age => {
+      painter.draw(undefined, { x, y }, { x: 1, y: 0 }, s.now + age);
+      return crash.visible ? crash.frame.name : null;
+    });
+    painter.clear();
+
+    s.player.placeAt(x, y);
+    step(5); flush(); step(5);
+    const line = [...s.encounters.byDefinition].find(([d]) => d.id === 'shield-line')[1];
+    const shieldFrames = new Set();
+    for (let i = 0; i < 650 && line.run && line.run.index < 1; i++) {
+      if (line.run.mark) s.player.placeAt(line.run.mark.x, line.run.mark.y);
+      if (i % 20 === 0) for (const e of s.enemies) {
+        if (e.character.alive) s.resolveEnemyHit(e, e.character.hurt(1e6), 1, 0, 0);
+      }
+      step(1, 25);
+      for (const image of s.children.list) {
+        if (image.name === 'shield-impact-start' && image.visible) shieldFrames.add(image.frame.name);
+      }
+    }
+    return { crashFrames, shieldFrames: [...shieldFrames], covered: line.run?.covered };
+  })()`, 65000);
+  assert.deepEqual(result, {
+    crashFrames: ['roller-crash-start', 'roller-crash-burst', 'roller-crash-fade', null],
+    shieldFrames: ['shield-impact-start', 'shield-impact-burst', 'shield-impact-fade'], covered: 1,
+  });
 });
 
 test('11장 메인 3과 서브: 조항을 읽어 성문을 열고, 돌 글자를 맞춘 뒤 숙소에서 하루를 마친다', { timeout: 120000 }, async () => {
