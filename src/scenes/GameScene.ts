@@ -1679,6 +1679,17 @@ export class GameScene extends Phaser.Scene {
         this.combatAudio.playGlint(kind);
       },
       parryProjectile: (_from, dir, damage, _source, chargeOnly) => this.hero.parry.projectile({ dir, damage, chargeOnly: !!chargeOnly }),
+      heroGuard: () => {
+        const g = this.guard;
+        const blocking = g.blocking;
+        const perfect = blocking && Math.max(0, this.now - g.parryStartedAt) <= Math.max(1, g.activePerfectWindowMs);
+        return { blocking, perfect };
+      },
+      healHero: () => {
+        if (!this.player) return;
+        this.player.hp = this.player.maxHp;
+        this.drawHud();
+      },
       hurtCompanionIn: (inside, source, damage) => {
         let hurt = false;
         for (const npc of this.companionFighters()) {
@@ -2116,7 +2127,7 @@ export class GameScene extends Phaser.Scene {
         if (offer.kind === 'item-shop') this.openItemPanel('shop', offer.shop);
         else if (offer.kind === 'fern-shop') this.economyUi.openFernShop();
         else if (offer.kind === 'white-spring-shop') this.economyUi.openWhiteSpringShop();
-        else if (offer.shop === 'marta' || offer.shop === 'white-spring') this.openCharacterPanel('items', true, false, offer.shop);
+        else if (offer.shop === 'marta' || offer.shop === 'white-spring' || offer.shop === 'graben') this.openCharacterPanel('items', true, false, offer.shop);
         else this.openCharacterPanel('items', true);
       },
       boardJoanBoat: () => this.enterDoor(FERRY_EAST_BANK_BOAT),
@@ -2242,6 +2253,14 @@ export class GameScene extends Phaser.Scene {
       placeHero: at => {
         scene.dodge.stop();
         scene.player?.placeAt(at.x, at.y);
+      },
+      record: event => scene.questEvent(event),
+      readSave: key => { try { return scene.storage?.getItem(key) ?? null; } catch { return null; } },
+      writeSave: (key, value) => { try { scene.storage?.setItem(key, value); } catch { /* 저장소가 막히면 이번 실행 동안만 */ } },
+      grantBounty: (xp, gold, gear) => {
+        scene.combatAudio.playQuest('complete');
+        if (xp > 0 && scene.player) scene.gainXp(xp, scene.player.x, scene.player.y - 185);
+        scene.economyUi.giveRewards(gold, [], gear ?? []);
       },
       speak: (lines, done) => scene.speak(lines, done),
       get previewing() { return !!scene.previewNpcGroup; },
@@ -4523,7 +4542,7 @@ export class GameScene extends Phaser.Scene {
     this.companions.update(time, dt, {
       cutscene: !!this.opening,
       arenaUp: this.arena !== undefined,
-      post: arenaPost(this.companionId, this.boss?.midBoss),
+      post: this.encounters.companionPost() ?? arenaPost(this.companionId, this.boss?.midBoss),
       enemies: this.enemies,
       acts: (npc, focused) => this.allyActs(npc, time, (enemy) => companionDamage(this.stats.damageMin, this.stats.damageMax, focused(enemy))),
       allies: () => this.combatAllies(),

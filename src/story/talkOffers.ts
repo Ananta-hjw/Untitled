@@ -13,6 +13,7 @@ import { FERRY_SMITHY, fernShopOpen, ferryInnRestOpen, kiteFlightReady, martaSho
 import { joanBackAtFerry, pondRestOpen, willowInnRestOpen, type RenDebt } from './chapterThree.ts';
 import { STATION_QUEST, campRestOpen, renDebtOpen, stationRestOpen, stationStep } from './chapterFour.ts';
 import { lilyGateDone, whiteSpringRestOpen } from './chapterFive.ts';
+import { campBountiesOpen, curfewNight } from './chapterTwelveSteps.ts';
 
 /**
  * 대화가 끝난 뒤 이어서 여는 것: 상점(메리나·페른·버들목 역참·하얀 샘), 대장간, 치료(에일라·약초 할머니·마그다·수녀 원장), 쉬어 가기, 조안의 배, 핀의 연.
@@ -22,7 +23,7 @@ export type TalkOffer =
   | { readonly kind: 'item-shop'; readonly shop: ShopId }
   | { readonly kind: 'fern-shop' }
   | { readonly kind: 'white-spring-shop' }
-  | { readonly kind: 'gear-shop'; readonly shop: 'doran' | 'marta' | 'white-spring' }
+  | { readonly kind: 'gear-shop'; readonly shop: 'doran' | 'marta' | 'white-spring' | 'graben' }
   | { readonly kind: 'heal'; readonly healer: Healer }
   | { readonly kind: 'kite' }
   /** 1장 축제 전야의 놀이. shop이 있으면 놀이와 가게 중에서 고른다. */
@@ -39,8 +40,8 @@ export type TalkOffer =
   | { readonly kind: 'mind-training' }
   | { readonly kind: 'rest'; readonly point: RestPointId };
 
-/** 치료해 주는 사람: 로웬 에일라, 2장 나루 약초 할머니, 4장 재너미 마그다, 5장 하얀 샘 수녀 원장 */
-export type Healer = 'eila' | 'herbalist' | 'magda' | 'abbess';
+/** 치료해 주는 사람: 로웬 에일라, 2장 나루 약초 할머니, 4장 재너미 마그다, 5장 하얀 샘 수녀 원장, 12장 그라벤 의무병 */
+export type Healer = 'eila' | 'herbalist' | 'magda' | 'abbess' | 'graben';
 
 /** 이번 대화가 퀘스트를 어떻게 움직였는지 (story/quests.ts의 TalkResult 중 필요한 것만). */
 export interface TalkOutcome {
@@ -95,6 +96,10 @@ export const TALK_OFFERS: readonly OfferRule[] = [
   { who: 'npc-basque', when: (map, _q, talk) => plain(talk) && map === 'in-willow-station', offer: { kind: 'item-shop', shop: 'willow' } },
   // 5장: 하얀 샘 성읍 순례 용품점 장인. 평소 대화 뒤 순례 물품·장비 강화·순례 장신구.
   { who: 'npc-white-spring-outfitter', when: (map, _q, talk) => plain(talk) && map === 'white-spring-town', offer: { kind: 'white-spring-shop' } },
+  // 12장: 그라벤 종탑 거리의 잡화점·대장간·의무실 (통금 밤에는 열지 않는다).
+  { who: 'npc-graben-merchant', when: (map, q, talk) => plain(talk) && map === 'graben-street' && !curfewNight(q), offer: { kind: 'item-shop', shop: 'graben' } },
+  { who: 'npc-graben-smith', when: (map, q, talk) => plain(talk) && map === 'graben-street' && !curfewNight(q), offer: { kind: 'gear-shop', shop: 'graben' } },
+  { who: 'npc-graben-medic', when: (map, q, talk) => plain(talk) && map === 'graben-street' && !curfewNight(q), offer: { kind: 'heal', healer: 'graben' } },
   // 3장 메인 2 뒤 나루의 조안: 작별 때 약속대로 동쪽 강변으로 건네준다.
   // 9장: 리네아와 함께 건널 차례면 여느 뱃길 대신 강 건너기 놀이를 권한다.
   // 9장: 리네아와 나루에 닿아 함께 건널 차례(단계 9~12)에는 혼자 동쪽 강변으로 건너가는 일반 뱃길을 열지 않는다.
@@ -132,11 +137,13 @@ export const TALK_OFFERS: readonly OfferRule[] = [
   { who: 'npc-odel', when: (_m, q, talk) => plain(talk) && pondRestOpen(q), offer: { kind: 'rest', point: 'pond-village' } },
   { who: 'npc-fog-innkeeper', when: (_m, q, talk) => plain(talk) && ferryInnRestOpen(q), offer: { kind: 'rest', point: 'ferry-inn' } },
   { who: 'npc-willow-innkeeper', when: (_m, q, talk) => plain(talk) && willowInnRestOpen(q), offer: { kind: 'rest', point: 'willow-inn' } },
-  // 4장: 고갯길 결투에서 졌으면 「행렬의 뒤」를 마친 뒤 브람(야영지, 행렬이 옮긴 뒤로는 재너미 역참)이 다시 겨뤄 보자고 한다.
-  { who: 'npc-bram', when: (map, _q, talk, flags) => plain(talk) && (map === 'refugee-camp' || map === 'jaeneomi-station') && !!flags.bramRematch,
+  // 4장·12장: 고갯길 결투에서 졌으면 야영지(4장·12장)나 재너미 역참의 브람이 다시 겨뤄 보자고 한다.
+  { who: 'npc-bram', when: (map, _q, talk, flags) => plain(talk) && (map === 'refugee-camp' || map === 'jaeneomi-station' || map === 'graben-camp') && !!flags.bramRematch,
     offer: { kind: 'bram-rematch' } },
   // 4장: 「행렬의 뒤」를 마친 뒤 야영지 모닥불의 한나에게 (행렬이 역참으로 옮긴 뒤로는 야영지에 아무도 없다).
   { who: 'npc-hanna', when: (map, q, talk) => plain(talk) && map === 'refugee-camp' && campRestOpen(q), offer: { kind: 'rest', point: 'refugee-camp' } },
+  // 12장: 「벽 밖의 명부」를 마친 뒤 성벽 밖 야영지 모닥불의 한나에게.
+  { who: 'npc-hanna', when: (map, q, talk) => plain(talk) && map === 'graben-camp' && campBountiesOpen(q) && !curfewNight(q), offer: { kind: 'rest', point: 'graben-camp' } },
   // 4장 메인 2: 뒷방이 열린 뒤 재너미 주막 주인에게.
   { who: 'npc-tavern-keeper', when: (_m, q, talk) => plain(talk) && stationRestOpen(q), offer: { kind: 'rest', point: 'jaeneomi-tavern' } },
   // 5장 메인 1: 「백합의 문」을 마친 뒤 하얀 샘 성읍 순례자 여관 안주인에게.
@@ -177,6 +184,7 @@ export const REST_OFFER_TEXT: Readonly<Record<Exclude<RestPointId, 'home'>, Rest
   'white-spring-fork': { title: '갈림길 쉼터에서 쉬어 가기', text: '바위 그늘에 눈을 쓸어 내고, 남은 장작에 불을 붙인다.', place: '하얀 샘 갈림길 쉼터', hint: FREE_REST_HINT, yes: '쉬어 가기' },
   'north-ruins': { title: '유적 모닥불에서 쉬어 가기', text: '베르넬이 피워 둔 불이 아직 살아 있다. 식은 빵을 불가에 올려 둔다.', place: '북쪽 유적 앞뜰', hint: FREE_REST_HINT, yes: '쉬어 가기' },
   'graben-barracks': { title: '기사단 숙소에서 잠자기', text: '침대가 삐걱거린다. 접어 둔 담요가 두 장 있다.', place: '그라벤 기사단 숙소', hint: FREE_REST_HINT, yes: '잠자기' },
+  'graben-camp': { title: '성벽 밖 야영지에서 쉬어 가기', text: '한나가 모닥불 옆에 따뜻한 죽 한 그릇과 담요를 내준다.', place: '성벽 밖 야영지 모닥불', hint: FREE_REST_HINT, yes: '쉬어 가기' },
   'pilgrim-gorge': { title: '협곡 모닥불에서 쉬어 가기', text: '사그라든 불씨에 마른 가지를 얹는다. 절벽 아래로 바람 소리가 지나간다.', place: '순례 협곡 야영 자리', hint: FREE_REST_HINT, yes: '쉬어 가기' },
   'white-spring-inn': { title: '순례자 여관에서 잠자기', text: '여관 안주인이 화덕에 장작을 얹고, 담요와 따뜻한 보리차를 내준다.', place: '하얀 샘 순례자 여관', hint: FREE_REST_HINT, yes: '잠자기' },
   'refugee-camp': { title: '야영지 모닥불에서 쉬어 가기', text: '한나가 김이 나는 죽 한 그릇을 건네고 모닥불 곁에 자리를 내준다.', place: '피난민 야영지 모닥불', hint: FREE_REST_HINT, yes: '쉬어 가기' },

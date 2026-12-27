@@ -8,7 +8,7 @@ test('쉬는 곳(여관·시온의 집·고개 쉼터·나루 여관·버들목 
   for (const point of Object.values(REST_POINTS)) {
     const map = MAPS[point.map];
     // 마을과 나루의 쉬는 곳은 실내(나루 여관은 원화 실내 indoorThreshold), 2장의 고개 쉼터와 3장의 연못골 모닥불, 4장의 피난민 야영지 모닥불, 7장의 북쪽 유적 모닥불, 9장의 순례 협곡 야영 자리는 바깥
-    const outside = { shelter: 'east-pass', 'pond-village': 'pond-village', 'refugee-camp': 'refugee-camp', 'white-spring-fork': 'white-spring-fork', 'north-ruins': 'north-ruins-outer', 'pilgrim-gorge': 'pilgrim-gorge' }[point.id];
+    const outside = { shelter: 'east-pass', 'pond-village': 'pond-village', 'refugee-camp': 'refugee-camp', 'white-spring-fork': 'white-spring-fork', 'north-ruins': 'north-ruins-outer', 'pilgrim-gorge': 'pilgrim-gorge', 'graben-camp': 'graben-camp' }[point.id];
     assert.ok(outside ? point.map === outside : map?.interior || map?.indoorThreshold, point.id);
     assert.equal(restKindForMap(point.map), point.kind, point.id);
     assert.equal(point.kind, outside ? 'camp' : point.id === 'home' ? 'seat' : 'sleep', point.id);

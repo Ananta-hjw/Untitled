@@ -3,8 +3,9 @@
 // 한 인터페이스에 모든 것을 몰아넣지 않는다. 이 파일은 타입만 담는다(실행 코드가 없다).
 import type Phaser from 'phaser';
 import type { Npc } from '../../entities/Npc';
+import type { GearId } from '../../items/equipment';
 import type { DialogueLine } from '../../story/dialogues';
-import type { QuestState } from '../../story/quests';
+import type { QuestEvent, QuestState } from '../../story/quests';
 import type { GameMap, MapId, Point } from '../../world/maps';
 import type { NpcDef } from '../../world/npcs';
 import type { Obstacle } from '../../world/obstacles';
@@ -65,4 +66,11 @@ export interface StageContext extends Clock, StoryView, HeroView, Notices, Terra
   setHeroVisible(visible: boolean): void;
   /** 시온을 그 자리로 옮긴다 (밀려났을 때) */
   placeHero(at: Point): void;
+  /** 퀘스트 사건을 기록한다 (실시간 살펴보기 완료 등) */
+  record(event: QuestEvent): void;
+  /** 진행 저장의 한 조각 읽기·쓰기 (현상금 등) */
+  readSave(key: string): string | null;
+  writeSave(key: string, value: string): void;
+  /** 현상금 보상을 지급한다 (경험치·골드·장신구) */
+  grantBounty(xp: number, gold: number, gear?: readonly GearId[]): void;
 }

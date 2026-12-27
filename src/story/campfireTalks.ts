@@ -15,7 +15,7 @@ export type CampfireTalkId =
   | 'rosetta-pie' | 'serena-lantern-box' | 'dor-fire' | 'innkeeper-finn' | 'innkeeper-sleep-talk'
   | 'joan-why' | 'joan-lamp' | 'willow-inn-rain' | 'kaya-awake' | 'odel-dream' | 'bram-stance' | 'razen-ledger' | 'fork-alone'
   | 'white-spring-inn-lanterns' | 'white-spring-inn-homeward'
-  | 'graben-barracks-lamp';
+  | 'graben-barracks-lamp' | 'graben-camp-bram';
 
 /** 본 대화와 대화 속에서 고른 대답 */
 export interface CampfireSave {
@@ -418,6 +418,21 @@ export const CAMPFIRE_TALKS: readonly CampfireTalk[] = [
         iris('제9조 덕이지. …다친 그 녀석, 오늘 복도에서 봤는데 생각보다 멀쩡히 걷더라? 아무한테도 말하지 마.'),
         hero('단장님은 아실 것 같은데.'),
         iris('아셔도 누가 묻기 전엔 말씀 안 하실걸. …푹 자. 신청서 내려오면 제일 먼저 벽 밑부터 같이 돌자.'),
+      ],
+    }),
+  },
+  // ---- 12장: 성벽 밖 야영지 모닥불
+  {
+    id: 'graben-camp-bram', by: 'host', points: ['graben-camp'],
+    when: ctx => done(ctx.quests, 'outer-roster'),
+    script: () => ({
+      lines: [
+        narrate('성벽 밖 야영지 · 밤', '성벽 그림자 아래 모닥불이 타오른다. 브람이 장작을 뒤집으며 시온을 힐끗 본다.', 'tend-fire'),
+        bram('서릿재에서 처음 만났을 때보다 어깨가 넓어졌군. 오늘 동쪽 틈도 꽤 버텼어.'),
+        hero('브람 씨가 서쪽을 꽉 막아 주셔서요.'),
+        bram('…그 칼 버릇 말이다. 서릿재에서 다음에 묻겠다고 했지. 네 스승, 혹시 다리 절지 않느냐.'),
+        hero('…어떻게 아세요? 루안 스승님이요.'),
+        bram('옛날에 한 번 칼을 섞은 적이 있다. …그래, 그 양반 제자였군. 썩 잘 배웠다. 오늘은 푹 자 둬라.'),
       ],
     }),
   },

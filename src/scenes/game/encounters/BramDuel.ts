@@ -9,6 +9,7 @@ import {
 import {
   BRAM, BRAM_AT_STATION, BRAM_DUEL_LEVEL, BRAM_DUEL_RISE, bramDuelEndSteps, bramDuelRestSpots, chapterFourMainOneDone, columnAtStation, refugeeStep,
 } from '../../../story/chapterFour.ts';
+import { campBountiesOpen } from '../../../story/chapterTwelveSteps.ts';
 import type { Point } from '../../../world/maps.ts';
 import { DUEL_ARENA } from '../../../world/frostRidgeRoad.ts';
 import type { Enemy } from '../../../combat/Enemy';
@@ -35,7 +36,8 @@ export class BramDuel implements Encounter<Enemy> {
   constructor(host: EncounterHost<Enemy>) {
     this.host = host;
     this.rematch = host.mapId !== 'frost-ridge-road';
-    this.home = host.mapId === 'jaeneomi-station' ? BRAM_AT_STATION : BRAM;
+    this.home = host.mapId === 'graben-camp' ? { x: 1220, y: 1080 }
+      : host.mapId === 'jaeneomi-station' ? BRAM_AT_STATION : BRAM;
   }
 
   /** 고갯길 결투 차례에는 늑대가 나오지 않는다 */
@@ -75,8 +77,12 @@ export class BramDuel implements Encounter<Enemy> {
 
   private rematchPending(): boolean {
     const quests = this.host.quests();
-    // 브람은 행렬이 옮기기 전에는 야영지에, 옮긴 뒤로는 역참에 있다.
-    if (columnAtStation(quests) !== (this.host.mapId === 'jaeneomi-station')) return false;
+    // 브람은 행렬이 옮기기 전에는 야영지에, 옮긴 뒤로는 역참에, 12장 메인 2 뒤로는 성벽 밖 야영지에 있다.
+    if (this.host.mapId === 'graben-camp') {
+      if (!campBountiesOpen(quests)) return false;
+    } else if (columnAtStation(quests) !== (this.host.mapId === 'jaeneomi-station')) {
+      return false;
+    }
     return chapterFourMainOneDone(quests) && !!parseBramDuel(this.host.readSave(BRAM_DUEL_SAVE_KEY)).rematch;
   }
 

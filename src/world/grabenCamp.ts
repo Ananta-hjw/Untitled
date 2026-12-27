@@ -1,0 +1,62 @@
+import type { Arena } from '../combat/bossArena.ts';
+import { ferryTexture } from './ferryVillage.ts';
+import { GRABEN } from './graben.ts';
+import type { GameMap, Point } from './maps.ts';
+import type { VillageProp } from './villageLayout.ts';
+
+/**
+ * 성벽 밖 야영지 (12장 메인 2 「벽 밖의 명부」, docs/story-part3.md 제12장).
+ * 4장의 `refugee-camp`(피난민 야영지)와 ID·이름을 분리했다. 그라벤 성문 밖 동쪽 끝에서 이어진다.
+ * 브람과 피난민 행렬은 4부~6부(7부 초입까지) 이곳에 머문다.
+ */
+export const GRABEN_CAMP = 'graben-camp' as const;
+
+export const CAMP_FROM_GRABEN: Point = { x: 240, y: 1180 };
+export const GRABEN_FROM_CAMP: Point = { x: 2020, y: 1750 };
+
+/** 야영지 모닥불, 오르사의 명부 탁자, 피오의 대련 자리 */
+export const GRABEN_CAMP_FIRE: Point = { x: 1060, y: 1120 };
+export const GRABEN_CAMP_REST_AT: Point = { x: GRABEN_CAMP_FIRE.x - 10, y: GRABEN_CAMP_FIRE.y + 110 };
+export const ROSTER_TABLE: Point = { x: 820, y: 980 };
+export const PIO_SPAR_CENTER: Point = { x: 1460, y: 960 };
+
+/** 메인 2 「두 군데의 틈」 결계와 서쪽 틈(브람)·동쪽 틈(시온) */
+export const TWO_GAPS_ARENA: Arena = { x: 1680, y: 1460, rx: 560, ry: 340 };
+export const WEST_GAP: Point = { x: TWO_GAPS_ARENA.x - 360, y: TWO_GAPS_ARENA.y - 60 };
+export const EAST_GAP: Point = { x: TWO_GAPS_ARENA.x + 360, y: TWO_GAPS_ARENA.y - 60 };
+/** 야영지 둘레 현상금(5·6번) 마물이 나타나는 동쪽 바위터 */
+export const CAMP_BOUNTY_SPOT: Point = { x: 2560, y: 1160 };
+
+const tree = (x: number, y: number): VillageProp => ({ frame: 'pine', x, y, width: 210, footprint: { rx: 31, ry: 21 } });
+const crate = (x: number, y: number): VillageProp => ({ frame: 'crates', texture: ferryTexture('crates'), x, y, width: 130, footprint: { rx: 52, ry: 22 } });
+
+const PROPS: VillageProp[] = [
+  crate(680, 820), crate(960, 760), crate(1320, 740),
+  crate(640, 1460), crate(980, 1520),
+  { frame: 'boulders', x: 2220, y: 780, width: 190, footprint: { rx: 76, ry: 32 } },
+  { frame: 'boulders', x: 2820, y: 1580, width: 200, footprint: { rx: 80, ry: 34 } },
+  tree(320, 760), tree(2600, 720), tree(2940, 1020), tree(420, 1740), tree(2480, 1860),
+];
+
+export const GRABEN_CAMP_MAP: GameMap = {
+  id: GRABEN_CAMP,
+  name: '성벽 밖 야영지',
+  hint: '성벽 밖 야영지 · 심사를 기다리는 피난민 수레들이 모여 있다',
+  artBounds: { left: 0, top: 0, right: 3200, bottom: 2050 },
+  bounds: { left: 80, top: 560, right: 3100, bottom: 1960 },
+  props: PROPS,
+  buildings: [],
+  npcs: [],
+  obstacles: [],
+  spawn: CAMP_FROM_GRABEN,
+  enemies: [
+    { key: 'frost-wolf', x: 2440, y: 980 },
+    { key: 'rock-shell', x: 2740, y: 1260 },
+    { key: 'ash-roller', x: 2560, y: 1520 },
+  ],
+  exits: [
+    { to: GRABEN, zone: { left: 80, top: 1040, right: 170, bottom: 1320 }, arrive: GRABEN_FROM_CAMP,
+      label: '◀ 그라벤 성문 밖', labelAt: { x: 290, y: 1020 } },
+  ],
+  interactables: [],
+};

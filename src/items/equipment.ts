@@ -168,12 +168,12 @@ export function slotStats(slot: EnhanceSlotId, enhance: number, rank: number): P
   return def > 0 ? { dex, def } : { dex };
 }
 
-/** 대장간·상점 구분: 로웬 도란, 물안개 나루 마르타, 하얀 샘 순례 공방(강화·승급 가능), 페른의 수레(장신구 전용) */
-export type GearShopId = 'doran' | 'fern' | 'marta' | 'white-spring';
+/** 대장간·상점 구분: 로웬 도란, 물안개 나루 마르타, 하얀 샘 순례 공방, 그라벤 종탑 대장간(강화·승급 가능), 페른의 수레(장신구 전용) */
+export type GearShopId = 'doran' | 'fern' | 'marta' | 'white-spring' | 'graben';
 
 /** 이 상점이 대장간(강화·승급 가능)인지 */
 export function canSmithyWork(shop: GearShopId): boolean {
-  return shop === 'doran' || shop === 'marta' || shop === 'white-spring';
+  return shop === 'doran' || shop === 'marta' || shop === 'white-spring' || shop === 'graben';
 }
 
 /**
@@ -271,7 +271,9 @@ export type GearId =
   // 7장 서브 「도란의 새 벼림」: 도란이 유적의 쇠로 말아 준 반지
   | 'ruins-iron-ring'
   // 10장 서브 「주인 잃은 짐」: 연기 속에서 길을 알려 준 방울
-  | 'singed-bell';
+  | 'singed-bell'
+  // 12장 「벽 안쪽의 하루」: 종탑 대장간 장신구, 피오 겨루기 유품, 현상금 게시판 완수 휘장
+  | 'graben-wall-seal' | 'pio-wood-charm' | 'graben-bounty-badge';
 
 export interface GearDef {
   id: GearId;
@@ -313,6 +315,10 @@ export const GEAR: Record<GearId, GearDef> = {
   'ruins-iron-ring': { id: 'ruins-iron-ring', name: '유적의 철반지', description: '천 년을 녹슬지 않고 버틴 유적의 쇠를 도란이 가늘게 말아 만든 반지. 손끝까지 묵직하고 단단해진다.', kind: 'accessory', stats: { def: 7, str: 4 }, sellPrice: 0 },
   // 10장: 불길 속에서도 소리가 맑은 방울. 팔 수 없다. 버티는 몸(방어)과 가벼운 발(민첩)을 준다.
   'singed-bell': { id: 'singed-bell', name: '그을린 방울', description: '연기 속에서 할머니가 흔들던 작은 방울. 겉은 까맣게 그을렸는데 소리는 맑다. 길을 잃은 쪽도, 찾는 쪽도 듣는다.', kind: 'accessory', stats: { def: 7, dex: 5 }, sellPrice: 0 },
+  // 12장: 그라벤 종탑 대장간 장신구, 피오의 목검 부적, 현상금 게시판 완수 휘장
+  'graben-wall-seal': { id: 'graben-wall-seal', name: '그라벤 성벽 인장', description: '그라벤 대장장이가 성벽 문양을 작게 본떠 두드린 쇠 인장. 몸이 흔들리지 않게 받쳐 준다.', kind: 'accessory', stats: { def: 6, vit: 5 }, price: 720, sellPrice: 260, shop: 'graben' },
+  'pio-wood-charm': { id: 'pio-wood-charm', name: '피오의 목검 부적', description: '겨루기 뒤 피오가 깎아 건넨 손가락만 한 작은 목검 부적. 받아 내는 손목이 가벼워진다.', kind: 'accessory', stats: { dex: 6, def: 4 }, sellPrice: 0 },
+  'graben-bounty-badge': { id: 'graben-bounty-badge', name: '그라벤 현상금 휘장', description: '여섯 현상금 의뢰를 모두 끝낸 이에게 시민들이 모아 준 놋쇠 휘장. 어떤 길에서도 흔들리지 않는다.', kind: 'accessory', stats: { str: 7, dex: 7, vit: 5 }, sellPrice: 0 },
 };
 export const GEAR_IDS = Object.keys(GEAR) as GearId[];
 export const MAX_GEAR_STACK = 9;

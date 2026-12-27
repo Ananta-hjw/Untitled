@@ -20,6 +20,9 @@ import { WAGON_ESCORT_ENCOUNTER } from './WagonEscort.ts';
 import { SHIELD_LINE_ENCOUNTER } from './ShieldLine.ts';
 import { WARD_VISITOR_ENCOUNTER } from './WardVisitor.ts';
 import { KARGAS_ENCOUNTER } from './Kargas.ts';
+import { BOUNTY_HUNT_ENCOUNTER } from './BountyHunt.ts';
+import { TWO_GAPS_ENCOUNTER } from './TwoGaps.ts';
+import { PIO_SPAR_ENCOUNTER } from './PioSpar.ts';
 
 export const MAP_ENCOUNTERS: EncounterRegistry<Enemy> = {
   'village': [RAID_WAVES_ENCOUNTER, RUAN_DUEL_ENCOUNTER],
@@ -40,9 +43,11 @@ export const MAP_ENCOUNTERS: EncounterRegistry<Enemy> = {
   'north-ruins-outer': [TABLET_RUBBING_ENCOUNTER],
   // 8장 메인 2 「천 년을 지킨 자」: 안쪽 성소의 석주 파수꾼
   'north-ruins-sanctum': [PILLAR_WARDEN_ENCOUNTER],
-  // 9장 메인 2 「순례자 아랫길」: 하얀 수레 호위, 10장 메인 1 「협곡의 잿불」: 잿불 뿔짐승 카르가스
-  'pilgrim-gorge': [WAGON_ESCORT_ENCOUNTER, KARGAS_ENCOUNTER],
-  // 11장 메인 1: 병실의 손님, 메인 2: 카이렌의 방패선
+  // 9장 메인 2 「순례자 아랫길」: 하얀 수레 호위, 10장 메인 1 「협곡의 잿불」: 잿불 뿔짐승 카르가스, 12장 현상금
+  'pilgrim-gorge': [WAGON_ESCORT_ENCOUNTER, KARGAS_ENCOUNTER, BOUNTY_HUNT_ENCOUNTER],
+  // 11장 메인 1: 병실의 손님, 메인 2: 카이렌의 방패선, 12장 현상금
   'in-white-spring-hospice-ward': [WARD_VISITOR_ENCOUNTER],
-  'plateau-foot': [SHIELD_LINE_ENCOUNTER],
+  'plateau-foot': [SHIELD_LINE_ENCOUNTER, BOUNTY_HUNT_ENCOUNTER],
+  // 12장 메인 2 「두 군데의 틈」, 서브 「피오와의 겨루기」, 현상금, 브람 재대결
+  'graben-camp': [TWO_GAPS_ENCOUNTER, PIO_SPAR_ENCOUNTER, BOUNTY_HUNT_ENCOUNTER, BRAM_DUEL_ENCOUNTER],
 };

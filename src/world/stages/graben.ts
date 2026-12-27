@@ -15,11 +15,13 @@ import toOneUrl from '../../assets/maps/graben/objects/letter-stone-to-one.webp?
 import { preloadNpcs } from '../../entities/Npc';
 import { CHAPTER_ELEVEN_FOLK, GATE_ARTICLE_ID, chapterElevenNpcs } from '../../story/chapterEleven';
 import { chapterElevenDone, gateStep, grabenGateOpen, replyStep } from '../../story/chapterElevenSteps';
+import { chapterTwelveNpcs } from '../../story/chapterTwelve';
+import { chapterTwelveDone, chapterTwelveStarted, curfewNight, grabenCampOpen, grabenStreetOpen, tokenStep } from '../../story/chapterTwelveSteps';
 import { GATE_ARTICLES, GATE_HINT } from '../../story/gateArticles';
 import { MatchPuzzle } from '../../story/matchPuzzle';
 import type { QuestState } from '../../story/quests';
 import { LETTER_STONES, STONES_DONE, STONES_ID, STONE_SLOTS, STONE_WRONG, stoneText, type StoneId, type StoneSlot } from '../../story/stoneLetters';
-import { BARRACKS_REST_SPOT, CARVED_LAWS, WORN_LINE, GATE, GATE_SHUT, GRABEN_ART, GRABEN_MAP, LOOSE_STONES, WALL } from '../graben';
+import { BARRACKS_REST_SPOT, CARVED_LAWS, WORN_LINE, GATE, GATE_SHUT, GRABEN_ART, GRABEN_CITY_ROAD_SPOT, GRABEN_MAP, LOOSE_STONES, WALL } from '../graben';
 import { loadStageImage } from './frostRidge';
 import type { StageChoice, StageDefinition } from './MapStage';
 import { syncPeople } from './syncPeople';
@@ -72,7 +74,7 @@ export const GRABEN_STAGE: StageDefinition = {
     };
     const sync = () => {
       show();
-      syncPeople(ctx, chapterElevenNpcs(ctx.quests, ctx.mapId), id => FOLK_IDS.has(id));
+      syncPeople(ctx, [...chapterElevenNpcs(ctx.quests, ctx.mapId), ...chapterTwelveNpcs(ctx.quests, ctx.mapId)], id => FOLK_IDS.has(id));
     };
     show();
 
@@ -99,12 +101,24 @@ export const GRABEN_STAGE: StageDefinition = {
     };
     return {
       sync,
+      spots: quests => !grabenStreetOpen(quests) ? [{ ...GRABEN_CITY_ROAD_SPOT }] : [],
       choice: spotId => spotId === GATE_ARTICLE_ID ? articles() : spotId === STONES_ID ? letters() : undefined,
-      exitBlock: (_exit, quests: QuestState) => {
+      exitBlock: (exit, quests: QuestState) => {
         const step = gateStep(quests);
-        return step !== undefined && step < 2 ? '들것을 두고 갈 수는 없어' : undefined;
+        if (step !== undefined && step < 2) return '들것을 두고 갈 수는 없어';
+        if (exit.to === 'graben-street' && !grabenStreetOpen(quests)) return '허가받은 볼일이 있는 이만 들어갈 수 있어';
+        if (exit.to === 'graben-camp' && !grabenCampOpen(quests)) return '지금은 성벽 밖으로 나갈 볼일이 없다';
+        if (curfewNight(quests) && (exit.to === 'plateau-foot' || exit.to === 'graben-camp')) return '통금 시간이다. 종탑 거리 순찰부터 마치자';
+        return undefined;
       },
       hint: (quests: QuestState) => {
+        if (chapterTwelveDone(quests)) return '그라벤 · 바위 협곡 토벌 명령서가 내려왔다';
+        if (curfewNight(quests)) return '그라벤 · 통금 종이 울렸다';
+        if (chapterTwelveStarted(quests)) {
+          return (tokenStep(quests) ?? 0) >= 2
+            ? '그라벤 · 제7조의 손님으로 자유로이 드나든다'
+            : '그라벤 · 다친 기사가 광장에 나와 있다';
+        }
         const step = gateStep(quests);
         return step === 0 || step === 1 ? '그라벤 성문 앞 · 문이 닫혀 있다' : step === 2 ? '그라벤 · 안쪽 벽 맨 아래, 닳은 줄이 있다'
           : step === Infinity ? '그라벤 · 제9조의 손님으로 머문다' : undefined;
@@ -137,7 +151,7 @@ export const GRABEN_BARRACKS_STAGE: StageDefinition = {
   id: 'graben-barracks',
   preload: scene => preloadNpcs(scene, CHAPTER_ELEVEN_FOLK.filter(n => n.id === 'iris')),
   create: ctx => ({
-    sync: () => syncPeople(ctx, chapterElevenNpcs(ctx.quests, ctx.mapId), id => FOLK_IDS.has(id)),
+    sync: () => syncPeople(ctx, [...chapterElevenNpcs(ctx.quests, ctx.mapId), ...chapterTwelveNpcs(ctx.quests, ctx.mapId)], id => FOLK_IDS.has(id)),
     spots: quests => chapterElevenDone(quests) ? [{ ...BARRACKS_REST_SPOT }] : [],
   }),
 };

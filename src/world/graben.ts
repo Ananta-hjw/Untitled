@@ -57,6 +57,12 @@ const PROPS: VillageProp[] = [
   tree(180, 1480), tree(2090, 1980), tree(1650, 2180), tree(860, 2140),
 ];
 
+/** 11장에서 종탑 거리 앞을 막는 팻말 (12장에서 종탑 거리가 열리면 무대가 치운다) */
+export const GRABEN_CITY_ROAD_SPOT: Interactable = {
+  id: 'graben-city-road', x: 1144, y: 480, radius: 120, markerHeight: 120,
+  inspect: { label: '도시로 가는 길', text: '돌길이 종탑 쪽으로 곧게 뻗어 있다. 길목마다 「허가받은 볼일이 있는 이만」이라는 팻말이 서 있다.' },
+};
+
 export const GRABEN_MAP: GameMap = {
   id: GRABEN,
   name: '그라벤',
@@ -72,12 +78,14 @@ export const GRABEN_MAP: GameMap = {
   exits: [
     { to: PLATEAU_FOOT, zone: { left: 0, top: 1650, right: 110, bottom: 1950 }, arrive: PLATEAU_FROM_GRABEN,
       label: '◀ 벽 밑 길', labelAt: { x: 230, y: 1630 } },
+    { to: 'graben-street', zone: { left: 960, top: 300, right: 1328, bottom: 375 }, arrive: { x: 1144, y: 1980 },
+      label: '▲ 종탑 거리', labelAt: { x: 1144, y: 405 } },
+    { to: 'graben-camp', zone: { left: 2140, top: 1640, right: 2238, bottom: 1890 }, arrive: { x: 240, y: 1180 },
+      label: '▶ 성벽 밖 야영지', labelAt: { x: 2010, y: 1620 } },
   ],
   interactables: [
     { id: 'door-graben-barracks', ...BARRACKS_FRONT, radius: 72, markerHeight: 163, reach: { rx: 85, up: 41, down: 58 },
       enter: { to: GRABEN_BARRACKS, at: { x: 768, y: 724 }, label: '기사단 숙소' } },
-    { id: 'graben-city-road', x: 1144, y: 480, radius: 120, markerHeight: 120,
-      inspect: { label: '도시로 가는 길', text: '돌길이 종탑 쪽으로 곧게 뻗어 있다. 길목마다 「허가받은 볼일이 있는 이만」이라는 팻말이 서 있다.' } },
   ],
 };
 

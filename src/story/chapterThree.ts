@@ -3,6 +3,7 @@ import { litNightSpawns, teonFightsAlong } from './litNight.ts';
 import { chapterEightKillCounts, chapterEightSpawns } from './chapterEight.ts';
 import { chapterNineKillCounts, chapterNineSpawns, chapterNineSpawnsAnyStep } from './chapterNine.ts';
 import { chapterElevenKillCounts, chapterElevenSpawns, irisBeside } from './chapterEleven.ts';
+import { bramInCampFight, irisOnBounty } from './chapterTwelve.ts';
 import { chapterTenKillCounts, chapterTenSpawns } from './chapterTen.ts';
 import { chapterSevenKillCounts, chapterSevenSpawns } from './chapterSeven.ts';
 import { lanternKillCounts, lanternSpawns } from './threeLanterns.ts';
@@ -165,8 +166,9 @@ export function guestCompanion(state: QuestState, map: MapId): 'kaya' | 'bram' |
   if (mirelFightsAlong(state, map)) return 'mirel';
   // 6장 메인 4: 북쪽 길을 함께 지키는 테온 (story/litNight.ts)
   if (teonFightsAlong(state, map)) return 'teon';
-  // 11장 메인 2: 벽 밑 길의 이리스 (story/chapterEleven.ts)
-  if (irisBeside(state, map)) return 'iris';
+  // 11장 메인 2: 벽 밑 길의 이리스 (story/chapterEleven.ts), 12장 메인 1·2: 이리스·브람 (story/chapterTwelve.ts)
+  if (irisBeside(state, map) || irisOnBounty(state, map)) return 'iris';
+  if (bramInCampFight(state, map)) return 'bram';
   return undefined;
 }
 

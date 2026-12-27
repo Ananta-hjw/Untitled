@@ -1,4 +1,5 @@
 import { barracksNight, visitorNight } from '../story/chapterElevenSteps.ts';
+import { curfewNight } from '../story/chapterTwelveSteps.ts';
 import { prayerRoomClosed } from '../story/chapterTenSteps.ts';
 import { GRABEN_BARRACKS } from './graben.ts';
 import { HOSPICE_PRAYER_ROOM, HOSPICE_WARD } from './hospiceRooms.ts';
@@ -92,6 +93,8 @@ export function doorLock(quests: QuestState, from: MapId, to: MapId): DoorLock |
   }
   // 11장 메인 3: 숙소에서 보내는 첫 밤에는 이리스와 이야기를 마칠 때까지 나가지 않는다.
   if (barracksNight(quests) && from === GRABEN_BARRACKS) return { callout: '밤이 깊었다. 이리스가 창가에서 부른다' };
+  // 12장 메인 3: 통금 순찰 밤에는 숙소에 들어가지 않고 종탑 거리를 마저 살핀다.
+  if (curfewNight(quests) && to === GRABEN_BARRACKS) return { callout: '통금 순찰 중이다. 종탑 거리로 돌아가자' };
   const lines = raidDoorBlock(quests, to) ?? warehouseDoorBlock(quests, to) ?? islandBoatBlock(quests, from, to) ?? stationDoorBlock(quests, to);
   return lines ? { lines } : undefined;
 }

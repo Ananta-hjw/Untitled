@@ -70,7 +70,9 @@ export type QuestId = 'ruan-training' | 'ruan-dodge' | 'ruan-parry' | 'ruan-fiel
   // 10장 메인 1·2와 서브 (docs/story-part2.md 제10장, story/chapterTen.ts, story/lostLuggage.ts)
   | 'gorge-embers' | 'white-ward' | 'lost-luggage'
   // 11장 메인 1·2·3과 서브 (docs/story-part3.md 제11장, story/chapterEleven.ts, story/stoneLetters.ts)
-  | 'ward-visitor' | 'wall-patrol' | 'carved-gate' | 'grandma-reply';
+  | 'ward-visitor' | 'wall-patrol' | 'carved-gate' | 'grandma-reply'
+  // 12장 메인 1·2·3과 서브 둘 (docs/story-part3.md 제12장, story/chapterTwelve.ts)
+  | 'seventh-token' | 'outer-roster' | 'ten-bells' | 'ninth-sock' | 'pio-spar';
 
 /** 게임에서 일어나서 퀘스트 목표를 채우는 일 */
 export type QuestEvent =
@@ -104,6 +106,8 @@ export type QuestEncounter = 'village-raid' | 'mist-holdout' | 'undying-gardener
   | 'kargas'
   // 11장: 병실의 손님(때리지 않는다. 침상에 닿으면 센다), 카이렌의 방패선
   | 'ward-visitor' | 'shield-line'
+  // 12장: 현상금 게시판 첫 의뢰, 성벽 밖 야영지 두 군데의 틈, 피오와의 겨루기
+  | 'bounty-hunt' | 'two-gaps' | 'pio-spar'
   // 6장 서브: 루안과의 친선 대련 (이기면 센다. 쓰러뜨리지 않는다)
   | 'ruan-duel';
 
@@ -111,6 +115,8 @@ export type QuestEncounter = 'village-raid' | 'mist-holdout' | 'undying-gardener
 export type InspectSpot =
   // 11장 (story/chapterEleven.ts, story/stoneLetters.ts): mirror-signal·gate-article·stone-letters는 퍼즐을 풀면 센다
   | 'night-water' | 'cold-slope' | 'wall-tracks' | 'mirror-signal' | 'gate-article' | 'worn-line' | 'stone-letters'
+  // 12장 (story/chapterTwelve.ts, story/rosterPuzzle.ts, story/curfewPatrol.ts)
+  | 'roster-blanks' | 'curfew-diff' | 'wall-overlook' | 'bell-tower' | 'barracks-ninth-rule'
   // 10장 (story/chapterTen.ts, story/lostLuggage.ts)
   | 'burning-brush' | 'fire-break' | 'smoke-bell' | 'horn-shard' | 'spring-bowl' | 'window-seat'
   | 'luggage-1' | 'luggage-2' | 'luggage-3' | 'luggage-return'
@@ -345,6 +351,8 @@ export interface QuestDef {
   /** 보상 기술 (entities/skills.ts). 비어 있는 첫 기술 칸에 들어간다. */
   rewardSkill?: SkillId;
   offer: DialogueLine[];
+  /** ifDone·ifReached 조건에 맞으면 offer 대신 쓰는 제안 대사 */
+  offerIf?: LineVariant[];
   /** 진행 중에 퀘스트를 준 사람에게 말을 걸면 */
   reminder: DialogueLine[];
   /** 의뢰인과 보고 대상이 다를 때, 대화 상대 자신의 진행 안내. */
@@ -3495,6 +3503,217 @@ export const QUESTS: QuestDef[] = [
       line2('graben-mason', '석공', '어머니한테도 한 장 보낼 거예요. 이번에는 답장이 올 테니까요.'),
     ],
   },
+  // ---------------------------------------------------------------- 12장 (docs/story-part3.md 제12장, story/chapterTwelve.ts)
+  {
+    // 메인 1. 제 발로 걷는 날: 다친 기사의 꾀병 → 서기관(제7조 증표) → 이리스와 낮의 종탑 거리 → 첫 현상금(이리스 동행) → 보고.
+    id: 'seventh-token', title: '제 발로 걷는 날', giver: 'iris', main: true, requires: 'carved-gate', completeOnTarget: true, turnIn: 'iris',
+    objective: { label: '성문 광장의 다친 기사와 이야기하기', need: 1, event: 'talk', npc: 'graben-knight-a', map: 'graben' },
+    sections: [
+      { title: '제 발로 선 날', steps: 2 },
+      { title: '낮의 종탑 거리', steps: 1 },
+      { title: '첫 현상금', steps: 2 },
+    ],
+    steps: [
+      { label: '성문 광장의 다친 기사와 이야기하기', need: 1, event: 'talk', npc: 'graben-knight-a', map: 'graben', lines: [
+        narrate('다친 기사', '아이고, 발목이 아직도… 어, 시온 씨! 저 아직 한참은 더 절어야 할 것 같아요. 진짜로요.'),
+        hero('아까 우물까지 뛰어갔다 오시는 걸 봤는데요.'),
+        narrate('다친 기사', '…! 그건, 잠깐 쥐가 풀려서….'),
+        line2('kairen', '카이렌', '이제 똑바로 걸으십시오. 발목이 나은 것은 그저께부터 알고 있었습니다.'),
+        narrate('다친 기사', '단장님! 왜 말씀을 안 하셨어요?'),
+        line2('kairen', '카이렌', '아무도 묻지 않았습니다. 시온 씨, 제7조 손님 증표 서류를 며칠 전 서기관 청사에 올려 두었습니다.'),
+        line2('kairen', '카이렌', '오늘 내려왔을 것입니다. 북쪽 종탑 거리의 서기관에게 받아 두십시오.'),
+        hero('감사합니다. 기사단 명령에 묶이지 않고 벽 밑을 돌 수 있게 됐네요.'),
+      ] },
+      { label: '종탑 거리의 서기관에게 제7조 손님 증표 받기', need: 1, event: 'talk', npc: 'graben-clerk', map: 'graben-street',
+        reward: { items: [{ id: 'graben-guest-token', count: 1 }] }, lines: [
+          narrate('서기관', '시온 씨이시군요. 카이렌 단장님께서 올려 두신 제7조 손님 증표입니다.'),
+          narrate('서기관', '이 증표가 있으면 성문과 종탑 거리를 자유롭게 드나드실 수 있습니다. 기사단 소속이 아니니 출동 명령에도 묶이지 않습니다.'),
+          hero('시아를 찾으려면 벽 밑을 자주 돌아야 하거든요. 잘 지니고 다니겠습니다.'),
+          narrate('서기관', '이리스 경이 게시판 앞에서 기다리고 있더군요. 거리 안내를 맡겠다고 했습니다.'),
+        ] },
+      { label: '종탑 거리 게시판 앞의 이리스와 낮 거리 둘러보기', need: 1, event: 'talk', npc: 'iris', map: 'graben-street', lines: [
+        line2('iris', '이리스', '증표 받았네! 좋아, 그럼 내가 종탑 거리부터 한 바퀴 훑어 줄게.'),
+        line2('iris', '이리스', '가운데 저 맑은 분수는 밤에도 물이 안 끊겨. 동쪽 대장간 모루 옆은 늘 재로 덮어 두고, 종탑 앞 가로등은 해 지면 바로 켜져.'),
+        line2('iris', '이리스', '그리고 저 북동쪽 종탑 아래 작은 쪽문은 늘 빗장이 채워져 있고. 여기 내 옆이 현상금 게시판이야.'),
+        hero('시민들이 직접 돈을 걸었네.'),
+        line2('iris', '이리스', '순찰 명령이 자꾸 늦어지니까 그렇지. 마침 내가 냈던 외출 신청서가 오늘 통과됐어!'),
+        line2('iris', '이리스', '기사는 상금을 못 받지만 같이 싸우는 건 안 막거든. 벽 밑 길에 큰 잿돌 구르미가 떴대. 첫 의뢰, 같이 가 보자!'),
+      ] },
+      { label: '벽 밑 길의 첫 현상금: 단단한 잿돌 구르미 쓰러뜨리기', need: 1, event: 'kill', encounter: 'bounty-hunt', map: 'plateau-foot',
+        reward: { xp: 2200, gold: 340 } },
+      { label: '종탑 거리 게시판 앞의 이리스에게 돌아가기', need: 1, event: 'talk', npc: 'iris', map: 'graben-street' },
+    ],
+    rewardXp: 3800, rewardGold: 540,
+    offer: [hero('(며칠이 지났다. 다친 기사님 발목도 슬슬 나았을 텐데, 성문 광장에 나가 보자.)')],
+    reminder: [line2('iris', '이리스', '광장에서 다친 녀석부터 보고 와. 아까부터 괜히 다리를 끌더라.')],
+    remindersByStep: {
+      iris: [
+        { steps: [1, 1], lines: [line2('iris', '이리스', '서기관 청사는 종탑 거리 북서쪽이야. 증표부터 받아 와.')] },
+        { steps: [3, 3], lines: [line2('iris', '이리스', '벽 밑 길에 큰 잿돌 구르미가 떴대. 준비되면 같이 내려가자!')] },
+      ],
+      kairen: [{ steps: [1, 2], lines: [line2('kairen', '카이렌', '서기관 청사는 성문 광장 북쪽, 종탑 거리에 있습니다.')] }],
+    },
+    done: [
+      line2('iris', '이리스', '깔끔하네! 역시 같이 뛰니까 훨씬 빠르다. 상금은 네 몫이야. 나는 게시판에 나머지 의뢰도 열어 둘게.'),
+      hero('고마워, 이리스. 그런데 성벽 밖 야영지 사람들은 요즘 어때?'),
+      line2('iris', '이리스', '아, 며칠 전 네가 말한 그 늘 맨 뒤에 서는 사람! 성문 밖 동쪽 길로 가면 야영지가 있어. 지금쯤 또 심사 서류 때문에 골치 아플걸.'),
+    ],
+  },
+  {
+    // 메인 2. 벽 밖의 명부: 브람·피오·한나·토마 재회 → 오르사 → 빈칸 채우기 퍼즐 → 서기관 접수 → 두 군데의 틈(브람 동행) → 오르사.
+    id: 'outer-roster', title: '벽 밖의 명부', giver: 'iris', main: true, requires: 'seventh-token', completeOnTarget: true, turnIn: 'orsa',
+    objective: { label: '성벽 밖 야영지의 브람과 재회하기', need: 1, event: 'talk', npc: 'bram', map: 'graben-camp' },
+    sections: [
+      { title: '다시 만난 행렬', steps: 2 },
+      { title: '빈칸 채우기', steps: 2 },
+      { title: '두 군데의 틈', steps: 2 },
+    ],
+    steps: [
+      { label: '성벽 밖 야영지의 브람과 재회하기', need: 1, event: 'talk', npc: 'bram', map: 'graben-camp', lines: [
+        bramLine('…누군가 했더니 로웬 녀석이군. 그라벤까지 닿았냐.'),
+        pioLine('형! 진짜 형이다! 나 목검 연습 하루도 안 빼먹었어!'),
+        hannaLine('시온 씨, 무사하셨군요! 하얀 샘 친구분은 잘 닿으셨나요?'),
+        hero('네, 하얀 샘에 잘 모셔 뒀어요. 모두 무사히 여기까지 오셨네요.'),
+        tomaLine('바퀴가 두 번이나 나갔소만, 어찌어찌 굴러왔구려. 그라벤 성문 턱이 고개보다 높더군.'),
+        bramLine('갈림길에서 다음에 묻겠다고 한 네 칼 버릇 얘긴 나중에 하자. 지금은 오르사가 골치를 앓고 있어. 가서 말 좀 들어 줘라.'),
+      ] },
+      { label: '오르사에게 심사 서류 사정 듣기', need: 1, event: 'talk', npc: 'orsa', map: 'graben-camp', lines: [
+        orsaLine('오, 시온 젊은이! 마침 잘 왔소. 그라벤 입성 심사 서류가 벌써 두 번이나 반려됐소.'),
+        orsaLine('내 명부에는 이름이랑 간혹 고향 정도만 적혀 있는데, 서기관은 고향과 할 줄 아는 일을 다 채워야 받는다는구려.'),
+        orsaLine('사람들이 수레랑 방책 손보러 흩어진 사이에, 미리 받아 적은 메모 네 장이 바람에 뒤섞여 버렸소. 같이 짝을 맞춰 주겠소?'),
+        hero('네, 탁자 위의 메모부터 볼게요.'),
+      ] },
+      { label: '오르사의 뒤섞인 심사 메모 채우기', need: 1, event: 'inspect', spot: 'roster-blanks', map: 'graben-camp',
+        reward: { xp: 1800, gold: 280 } },
+      { label: '종탑 거리의 서기관에게 심사 서류 접수하기', need: 1, event: 'talk', npc: 'graben-clerk', map: 'graben-street', lines: [
+        hero('성벽 밖 피난민 행렬의 심사 서류예요. 빈칸 없이 다 채워 왔어요.'),
+        narrate('서기관', '…확실히 빈칸이 없군요. 접수하겠습니다.'),
+        hero('그럼 언제쯤 안으로 들어올 수 있나요?'),
+        narrate('서기관', '접수와 허가는 별개입니다. 성 안 사정이 여의치 않아 당분간은 성벽 밖에서 기다리셔야 합니다.'),
+        hero('(…그래도 반려되지는 않았어. 오르사 씨께 알리러 가자.)'),
+      ] },
+      { label: '성벽 밖 야영지의 두 군데 틈 지키기', need: 1, event: 'kill', encounter: 'two-gaps', map: 'graben-camp',
+        reward: { xp: 2800, gold: 440 } },
+      { label: '오르사에게 서류 접수 소식 전하기', need: 1, event: 'talk', npc: 'orsa', map: 'graben-camp' },
+    ],
+    rewardXp: 4000, rewardGold: 580,
+    offer: [hero('(성문 밖 동쪽 길로 나가면 피난민 야영지가 있댔지. 브람 씨랑 다들 잘 계신지 가 보자.)')],
+    reminder: [bramLine('오르사가 명부 탁자 앞에 있다. 가 봐라.')],
+    remindersByStep: {
+      orsa: [
+        { steps: [2, 2], lines: [orsaLine('탁자 위 메모 네 장이오. 야영지 사람들과 얘기해 보면 금방 알 수 있을 게요.')] },
+        { steps: [3, 3], lines: [orsaLine('종탑 거리의 서기관에게 서류를 전해 주시오. 이번엔 돌려받지 않을 게요.')] },
+        { steps: [4, 4], lines: [orsaLine('방책 틈으로 마물이 몰려오오! 브람과 함께 막아 주시오!')] },
+      ],
+      bram: [
+        { steps: [1, 3], lines: [bramLine('오르사 일부터 거들어 줘라. 서류가 통과돼야 애들이 지붕 밑에서 자지.')] },
+        { steps: [5, 5], lines: [bramLine('잘 막았다. 기사단이 오기 전에 정리됐군. 오르사한테 서류 얘기나 전해 줘라.')] },
+      ],
+    },
+    done: [
+      orsaLine('접수됐다니… 그것만으로도 한시름 놓았소. 허가가 날 때까지 여기서 버틸 수 있소.'),
+      bramLine('오늘 동쪽 틈 잘 막았다. 해가 기우는군. 성 안에는 통금 종이 있다더라. 늦기 전에 들어가라.'),
+      hero('네. 내일 또 들를게요.'),
+    ],
+  },
+  {
+    // 메인 3. 종이 열 번 울리면: 해 질 녘 이리스 → 통금 밤 달라진 다섯 곳 → 성벽 위 쪽문 목격 → 종탑 위 이리스 → 아침 카이렌(토벌 명령서).
+    id: 'ten-bells', title: '종이 열 번 울리면', giver: 'orsa', main: true, requires: 'outer-roster', completeOnTarget: true, turnIn: 'kairen',
+    objective: { label: '해 질 녘 종탑 거리의 이리스와 이야기하기', need: 1, event: 'talk', npc: 'iris', map: 'graben-street' },
+    sections: [
+      { title: '열 번의 통금 종', steps: 2 },
+      { title: '쪽문 아래의 그림자', steps: 2 },
+      { title: '늦게 온 명령서', steps: 1 },
+    ],
+    steps: [
+      { label: '해 질 녘 종탑 거리의 이리스와 이야기하기', need: 1, event: 'talk', npc: 'iris', map: 'graben-street', lines: [
+        line2('iris', '이리스', '마침 딱 맞춰 왔네. 곧 종이 열 번 울릴 거야. 열 번이 끝나면 가게도 집도 다 문을 닫아.'),
+        hero('그 뒤엔 아무도 못 돌아다녀?'),
+        line2('iris', '이리스', '순찰 조만. 제7조 손님도 순찰 조랑 같이면 괜찮아. 오늘 밤은 나랑 같이 한 바퀴 돌자.'),
+        narrate('그라벤 종탑', '댕, 댕, 댕…. 묵직한 종소리가 열 번 울리고, 거리의 창문 불빛이 하나둘 꺼진다.'),
+        line2('iris', '이리스', '자, 낮에 본 거리랑 달라진 데가 없는지 살펴보자. 이상한 곳 다섯 군데만 찾아보면 돼.'),
+      ] },
+      { label: '통금 밤 종탑 거리에서 낮과 달라진 다섯 곳 찾기', need: 1, event: 'inspect', spot: 'curfew-diff', map: 'graben-street' },
+      { label: '성벽 위 전망에서 쪽문 안쪽 살펴보기', need: 1, event: 'inspect', spot: 'wall-overlook', map: 'graben-street',
+        reward: { xp: 2000, gold: 320 } },
+      { label: '그라벤 종탑 위에서 이리스와 이야기하기', need: 1, event: 'inspect', spot: 'bell-tower', map: 'graben-street' },
+      { label: '아침, 성문 광장의 카이렌과 이야기하기', need: 1, event: 'talk', npc: 'kairen', map: 'graben' },
+    ],
+    rewardXp: 4200, rewardGold: 600,
+    offer: [hero('(곧 통금 종이 울릴 시간이야. 종탑 거리의 이리스한테 가 보자.)')],
+    reminder: [line2('iris', '이리스', '통금 종 울리기 전에 종탑 거리로 와.')],
+    remindersByStep: {
+      iris: [
+        { steps: [1, 1], lines: [line2('iris', '이리스', '분수, 게시판, 대장간 모루, 종탑 가로등, 쪽문 빗장. 낮에 본 다섯 곳을 잘 살펴봐.')] },
+        { steps: [2, 2], lines: [line2('iris', '이리스', '북동쪽 성벽 위 전망으로 올라가 보자. 쪽문 안쪽이 내려다보여.')] },
+        { steps: [3, 3], lines: [line2('iris', '이리스', '종탑으로 올라오면 성 안팎이 다 보여. 잠깐 바람 좀 쐬자.')] },
+      ],
+    },
+    done: [
+      hero('단장님, 어젯밤 통금 중에 브람 씨가 기사단 부관님과 만나는 걸 봤어요. 무슨 일인가요?'),
+      line2('kairen', '카이렌', '…그분이 직접 꺼내지 않으신 이야기를 제가 옮길 수는 없습니다. 다만 성벽의 법을 어긴 일은 아닙니다.'),
+      hero('…알겠습니다.'),
+      line2('kairen', '카이렌', '그보다, 늦었던 토벌 명령서가 오늘 아침에야 내려왔습니다. 행선지는 북동쪽 바위 협곡입니다.'),
+      line2('iris', '이리스', '바위 협곡이면… 검은 짐승 떼 발자국이 이어지던 쪽이잖아!'),
+      line2('kairen', '카이렌', '제7조 손님이시니 동행은 자유입니다. 준비가 끝나면 바위 협곡으로 출발합니다.'),
+    ],
+  },
+  {
+    // 서브 1. 아홉 번째 양말 (닫히지 않음): 숙소 규칙판 제3조(자기 이름 적기) → 아홉 번째 줄의 카이렌 → 누명 해소.
+    id: 'ninth-sock', title: '아홉 번째 양말', giver: 'graben-knight-b', requires: 'seventh-token', completeOnTarget: true, turnIn: 'graben-knight-b',
+    objective: { label: '기사단 숙소의 규칙판 살펴보기', need: 1, event: 'inspect', spot: 'barracks-ninth-rule', map: 'in-graben-barracks' },
+    steps: [
+      { label: '기사단 숙소의 규칙판 살펴보기', need: 1, event: 'inspect', spot: 'barracks-ninth-rule', map: 'in-graben-barracks' },
+      { label: '성문 광장의 카이렌에게 여쭤보기', need: 1, event: 'talk', npc: 'kairen', map: 'graben', lines: [
+        hero('단장님, 숙소 규칙판 아홉 번째 줄에 단장님 성함이 적혀 있던데요.'),
+        line2('kairen', '카이렌', '…제가 적었습니다. 그저께 밤 순찰이 늦어 숙소 빈 침상에서 잠깐 눈을 붙였습니다.'),
+        line2('kairen', '카이렌', '새벽에 불을 켜지 않고 신다 보니 남의 양말을 잘못 신었습니다. 제3조에 따라 제 이름을 적었습니다.'),
+        hero('다른 기사님들이 여덟 번 적힌 분 탓으로 알고 계시던데요.'),
+        line2('kairen', '카이렌', '규칙판 끝까지 안 읽어 본 탓이군요. 양말은 빨아 두었으니 제게 돌려주라고 전해 주십시오.'),
+      ] },
+      { label: '지친 기사에게 누명이 풀렸다고 전하기', need: 1, event: 'talk', npc: 'graben-knight-b', map: 'graben' },
+    ],
+    rewardXp: 1800, rewardGold: 340, rewardItems: [{ id: 'knights-spare-socks', count: 1 }],
+    offer: [
+      narrate('지친 기사', '시온 씨, 잠깐만요! 내 양말이 또 사라졌다고 다들 나만 쳐다봐요.'),
+      narrate('지친 기사', '숙소 규칙판에 내 이름이 여덟 번 적힌 건 맞아요. 근데 아홉 번째는 정말 내가 아니라니까요!'),
+      hero('규칙판에 뭐라고 적혀 있는지 제가 가서 확인해 볼게요.'),
+    ],
+    reminder: [narrate('지친 기사', '기사단 숙소 벽에 걸린 규칙판이에요. 끝까지 한 번 봐 주세요!')],
+    remindersByStep: {
+      'graben-knight-b': [{ steps: [1, 1], lines: [narrate('지친 기사', '어, 아홉 번째 줄에 단장님 이름이요?! 진짜예요? 직접 여쭤봐 주세요!')] }],
+    },
+    done: [
+      narrate('지친 기사', '단장님이 직접 적으신 거였다니! …제3조는 정말 무서운 법이네요.'),
+      narrate('지친 기사', '누명 벗겨 줘서 고마워요. 이건 내 여분 양말이에요. 고원 바람이 차니까 꼭 신으세요.'),
+    ],
+  },
+  {
+    // 서브 2. 피오와의 겨루기 (닫히지 않음): 4장 「목검 하나」 완료 여부에 따라 분기. 막기·패링 전용 기믹전.
+    id: 'pio-spar', title: '피오와의 겨루기', giver: 'pio', requires: 'outer-roster', completeOnTarget: true, turnIn: 'pio',
+    objective: { label: '피오의 목검 세 차례 받아내기', need: 1, event: 'kill', encounter: 'pio-spar', map: 'graben-camp' },
+    steps: [
+      { label: '피오의 목검 세 차례 받아내기', need: 1, event: 'kill', encounter: 'pio-spar', map: 'graben-camp' },
+      { label: '숨을 고르는 피오와 이야기하기', need: 1, event: 'talk', npc: 'pio', map: 'graben-camp' },
+    ],
+    rewardXp: 2000, rewardGold: 360, rewardGear: ['pio-wood-charm'],
+    offer: [
+      pioLine('형! 갈림길에서 한 약속 기억나지? 다음에 만나면 나랑 겨뤄 본다고 했잖아!'),
+      pioLine('오는 길에 주워 깎은 나무 막대기로 매일 연습했어! 딱 세 번만 받아 줘!'),
+      hero('좋아. 대신 나는 막기만 할게. 다치지 말고 힘껏 쳐 봐.'),
+    ],
+    offerIf: [{ ifDone: 'wooden-sword', lines: [
+      pioLine('형! 갈림길에서 한 약속 기억나지? 다음에 만나면 나랑 겨뤄 본다고 했잖아!'),
+      pioLine('브람 아저씨가 깎아 준 목검으로 매일 연습했어! 딱 세 번만 받아 줘!'),
+      hero('좋아. 대신 나는 막기만 할게. 다치지 말고 힘껏 쳐 봐.'),
+    ] }],
+    reminder: [pioLine('여기 공터에서 막기만 해 주면 돼! 나 준비 다 됐어!')],
+    done: [
+      pioLine('후아… 형 하나도 안 밀리네! 팔이 얼얼해!'),
+      bramLine('자세는 제법 잡혔다. 팔이 아니라 발에서 밀어야 안 튕겨 나간다.'),
+      pioLine('이거 받아, 형! 내가 깎은 작은 목검 부적이야. 다음엔 진짜로 한 번 밀어낼 거야!'),
+    ],
+  },
   // ---------------------------------------------------------------- 3장 서브 1·2 (docs/story-chapter3.md "서브 퀘스트 (2개)", story/chapterThreeSides.ts)
   {
     // 서브 1. 아린의 화분: 강 끝의 약속을 마친 뒤(시온이 리네아의 반점을 편지로 안 뒤). 작은 단락 넷:
@@ -4541,7 +4760,7 @@ function finish(state: QuestState, def: QuestDef, lines: DialogueLine[]): TalkRe
   const started = QUESTS.filter(q => !done[q.id] && nextState[q.id]).sort((a, b) => Number(!!a.main) - Number(!!b.main));
   const next = started.find(q => q.main) ?? started[0];
   const farewell = activeStandIn(objective, state)?.done ?? def.done;
-  return { lines: [...lines, ...farewell, ...started.flatMap(q => q.offer)], state: nextState, completed: def, next };
+  return { lines: [...lines, ...farewell, ...started.flatMap(q => pickLines(q.offer, q.offerIf, nextState))], state: nextState, completed: def, next };
 }
 
 /** 메인 완료 > 메인 목표 > 서브 완료 > 서브 목표 > 새 의뢰 > 진행 안내 순서. */
@@ -4567,7 +4786,7 @@ export function talkTo(npc: NpcId, state: QuestState): TalkResult | undefined {
   if (subReady) return finish(state, subReady, []);
   if (subTarget) return talkStep(subTarget);
   const offer = ordered.find(q => q.giver === npc && canStart(q, state));
-  if (offer) return { lines: offer.offer, state: { ...state, [offer.id]: { status: 'active', count: 0 } }, accepted: offer };
+  if (offer) return { lines: pickLines(offer.offer, offer.offerIf, state), state: { ...state, [offer.id]: { status: 'active', count: 0 } }, accepted: offer };
   for (const q of ordered) {
     if (state[q.id]?.status !== 'active') continue;
     const lines = reminderFor(q, npc, state[q.id]!);

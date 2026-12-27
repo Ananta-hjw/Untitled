@@ -144,8 +144,15 @@ export const ABBESS_HEAL_PROMPT: ChoicePrompt = {
   yes: '치료받기', no: '괜찮아요',
 };
 
+export const GRABEN_MEDIC_HEAL_PROMPT: ChoicePrompt = {
+  title: '기사단 의무실 치료',
+  text: '제7조 손님이시군요. 상처를 소독하고 물약 병도 채워 드리겠습니다.',
+  summary: HEAL_SUMMARY,
+  yes: '치료받기', no: '괜찮아요',
+};
+
 export const HEAL_PROMPTS: Readonly<Record<Healer, ChoicePrompt>> = {
-  eila: EILA_HEAL_PROMPT, herbalist: HERBALIST_HEAL_PROMPT, magda: MAGDA_HEAL_PROMPT, abbess: ABBESS_HEAL_PROMPT,
+  eila: EILA_HEAL_PROMPT, herbalist: HERBALIST_HEAL_PROMPT, magda: MAGDA_HEAL_PROMPT, abbess: ABBESS_HEAL_PROMPT, graben: GRABEN_MEDIC_HEAL_PROMPT,
 };
 
 /** 1장 축제 전야의 놀이: 규칙과 등급, 최고 기록을 보이고 시작할지 묻는다. */

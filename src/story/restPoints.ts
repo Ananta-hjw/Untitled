@@ -13,6 +13,9 @@ import { litNight, litNightRestart } from './litNight.ts';
 import { sanctumRestart } from './chapterEight.ts';
 import { GORGE_REST_SPOT, gorgeRestart } from './chapterNine.ts';
 import { BARRACKS_AT_NIGHT, grabenRestart, patrolRestart } from './chapterEleven.ts';
+import { chapterTwelveRestart } from './chapterTwelve.ts';
+import { curfewNight } from './chapterTwelveSteps.ts';
+import { GRABEN_CAMP, GRABEN_CAMP_REST_AT } from '../world/grabenCamp.ts';
 import { embersRestart } from './chapterTen.ts';
 import { GORGE_REST, PILGRIM_GORGE } from '../world/pilgrimGorge.ts';
 import { BARRACKS_REST_SPOT, GRABEN, GRABEN_BARRACKS } from '../world/graben.ts';
@@ -33,7 +36,7 @@ import type { QuestState } from './quests.ts';
  */
 
 export type RestPointId = 'inn' | 'home' | 'shelter' | 'ferry-inn' | 'willow-inn' | 'pond-village' | 'refugee-camp' | 'jaeneomi-tavern'
-  | 'white-spring-fork' | 'white-spring-inn' | 'north-ruins' | 'pilgrim-gorge' | 'graben-barracks';
+  | 'white-spring-fork' | 'white-spring-inn' | 'north-ruins' | 'pilgrim-gorge' | 'graben-barracks' | 'graben-camp';
 
 export type RestKind = 'seat' | 'camp' | 'sleep';
 
@@ -77,6 +80,8 @@ export const REST_POINTS: Record<RestPointId, RestPoint> = {
   'pilgrim-gorge': { id: 'pilgrim-gorge', name: '순례 협곡 야영 자리', map: PILGRIM_GORGE, kind: 'camp', at: { ...GORGE_REST } },
   // 11장: 그라벤 기사단 숙소 (메인 3 "새겨진 문"을 마친 뒤 침상의 "쉬기"로 쉬어 간다)
   'graben-barracks': { id: 'graben-barracks', name: '그라벤 기사단 숙소', map: GRABEN_BARRACKS, kind: 'sleep', at: { ...BARRACKS_AT_NIGHT } },
+  // 12장: 성벽 밖 야영지 모닥불 (메인 2 "벽 밖의 명부"를 마친 뒤 한나에게 말해 쉬어 간다)
+  'graben-camp': { id: 'graben-camp', name: '성벽 밖 야영지 모닥불', map: GRABEN_CAMP, kind: 'camp', at: { ...GRABEN_CAMP_REST_AT } },
 };
 
 /** 이 맵에 쉴 곳이 있으면 그 연출 종류를 돌려준다 (RestStage.preloadRestArt가 미리 그림을 읽는다) */
@@ -125,7 +130,7 @@ export function herbBonus(baseMaxHp: number): number {
 
 /** 지금 쉴 수 있는지. 습격의 밤과 나루의 밤(퀘스트 6 "밤의 종소리", 퀘스트 9 "그날 밤에도"), 6장의 불 켜진 밤에는 쉴 수 없다. */
 export function canRest(state: QuestState): boolean {
-  return chapterPhase(state) !== 'raid' && !ferryNight(state) && !litNight(state);
+  return chapterPhase(state) !== 'raid' && !ferryNight(state) && !litNight(state) && !curfewNight(state);
 }
 
 export const REST_SAVE_KEY = 'untitled-rpg.rest';
@@ -187,6 +192,8 @@ const STORY_RESTARTS: readonly ((state: QuestState) => StoryRestart | undefined)
   // 11장: 벽 밑 길에서는 어귀나 순찰조의 모닥불, 숙소에 묵기 전에는 그라벤 성문 앞에서 다시 일어난다.
   state => at('벽 밑 길', PLATEAU_FOOT, patrolRestart(state)),
   state => at('그라벤 성문 앞', GRABEN, grabenRestart(state)),
+  // 12장: 성벽 밖 야영지의 「두 군데의 틈」 버티기 중에는 모닥불 앞에서 다시 일어난다.
+  state => at('성벽 밖 야영지', GRABEN_CAMP, chapterTwelveRestart(state)),
 ];
 
 function at(name: string, map: MapId, point: Point | undefined): StoryRestart | undefined {

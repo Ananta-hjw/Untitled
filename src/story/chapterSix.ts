@@ -5,6 +5,7 @@ import { LIT_NIGHT_INSPECTIONS, LIT_NIGHT_SPOT_LABELS, litNightDialogue, litNigh
 import { OUTING_INSPECTIONS, OUTING_SPOT_LABELS, outingDialogue, outingMoves, outingSpots } from './lineaOuting.ts';
 import { CHAPTER_EIGHT_INSPECTIONS, CHAPTER_EIGHT_SPOT_LABELS, chapterEightDialogue, chapterEightMoves, chapterEightSpots } from './chapterEight.ts';
 import { CHAPTER_ELEVEN_INSPECTIONS, CHAPTER_ELEVEN_SPOT_LABELS, chapterElevenDialogue, chapterElevenSpots } from './chapterEleven.ts';
+import { CHAPTER_TWELVE_INSPECTIONS, CHAPTER_TWELVE_SPOT_LABELS, chapterTwelveSpots } from './chapterTwelve.ts';
 import { CHAPTER_TEN_INSPECTIONS, CHAPTER_TEN_SPOT_LABELS, chapterTenDialogue, chapterTenSpots } from './chapterTen.ts';
 import { CHAPTER_NINE_INSPECTIONS, CHAPTER_NINE_SPOT_LABELS, chapterNineDialogue, chapterNineMoves, chapterNineSpots, lineaDeparted } from './chapterNine.ts';
 import {
@@ -136,11 +137,12 @@ export const CHAPTER_SIX_SPOT_LABELS: Record<string, string> = {
   ...CHAPTER_NINE_SPOT_LABELS,
   ...CHAPTER_TEN_SPOT_LABELS,
   ...CHAPTER_ELEVEN_SPOT_LABELS,
+  ...CHAPTER_TWELVE_SPOT_LABELS,
 };
 
 export function chapterSixSpots(state: QuestState, map: MapId): Interactable[] {
   return [...spotsAt(RETURN_SPOTS, returnSquareStep(state), map), ...spotsAt(LANTERN_SPOTS, lanternBoxStep(state), map), ...outingSpots(state, map), ...litNightSpots(state, map), ...chapterSevenSpots(state, map),
-    ...chapterEightSpots(state, map, FIRST_WELL), ...chapterNineSpots(state, map), ...chapterTenSpots(state, map), ...chapterElevenSpots(state, map)];
+    ...chapterEightSpots(state, map, FIRST_WELL), ...chapterNineSpots(state, map), ...chapterTenSpots(state, map), ...chapterElevenSpots(state, map), ...chapterTwelveSpots(state, map)];
 }
 
 const serenaSays = (text: string): DialogueLine => say('serena', '세레나', text);
@@ -199,6 +201,7 @@ export const CHAPTER_SIX_INSPECTIONS: Record<string, DialogueLine[]> = {
   ...CHAPTER_NINE_INSPECTIONS,
   ...CHAPTER_TEN_INSPECTIONS,
   ...CHAPTER_ELEVEN_INSPECTIONS,
+  ...CHAPTER_TWELVE_INSPECTIONS,
 };
 
 // ---------------------------------------------------------------- 평소 대사

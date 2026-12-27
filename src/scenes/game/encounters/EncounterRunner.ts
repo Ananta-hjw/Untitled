@@ -2,6 +2,7 @@
 // 등록부를 생성자로 받으므로 Phaser 없이 Node 테스트로 확인할 수 있다(tools/encounter-runner.test.mjs).
 import type { HazardKind } from '../../../combat/Enemy';
 import type { EnemyKey } from '../../../combat/monsterTypes';
+import type { ArenaPost } from '../../../entities/companion';
 import type { QuestEvent, QuestState } from '../../../story/quests';
 import type { MapId } from '../../../world/maps';
 import type { Encounter, EncounterDefinition, EncounterHost, EncounterRegistry, Quarry } from './Encounter';
@@ -92,6 +93,15 @@ export class EncounterRunner<E> {
     for (const e of this.encounters) {
       const at = e.quarry?.(enemy);
       if (at) return at;
+    }
+    return undefined;
+  }
+
+  /** 싸움 동안 손님 동료가 지킬 자리 (처음 답한 사건) */
+  companionPost(): ArenaPost | undefined {
+    for (const e of this.encounters) {
+      const post = e.companionPost?.();
+      if (post) return post;
     }
     return undefined;
   }

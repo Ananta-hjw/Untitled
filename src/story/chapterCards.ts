@@ -7,7 +7,7 @@ import type { QuestId, QuestState } from './quests.ts';
 
 export const CHAPTER_CARD_SAVE_KEY = 'untitled-rpg.chapter-cards';
 
-export type ChapterNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
+export type ChapterNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
 export type ChapterCardId = `start-${ChapterNumber}` | `end-${ChapterNumber}`;
 
 /** 장 끝 정리의 한 줄 */
@@ -218,6 +218,19 @@ export const CHAPTERS: readonly ChapterDef[] = [
       row('찾은 것', '벽 앞에서 끊긴 발자국'),
       row('들어온 까닭', '제9조의 손님'),
       row('전한 편지', quests['grandma-reply']?.status === 'done' ? '리네아에게 한 장 · 할머니의 답장 한 장' : '리네아에게 한 장'),
+    ],
+  },
+  {
+    n: 12, title: '벽 안쪽의 하루',
+    opening: ['다친 기사가 제 발로 걸었다. 이제 다른 증표가 필요하다.', '종탑 거리의 낮과, 종이 열 번 울린 뒤의 밤. 그리고 성벽 밖의 불빛.'],
+    endTitle: '늦게 온 명령서', closing: '행선지는 바위 협곡이다. 성벽 밖의 사람들도, 종탑 위의 약속도 남긴 채 길을 나선다.',
+    endsWith: 'ten-bells',
+    recap: ({ quests }) => [
+      row('받은 증표', '제7조의 손님 · 명령에 묶이지 않는 길'),
+      row('다시 만난 사람', '브람 · 오르사 · 피오 · 한나 · 토마'),
+      row('지켜 낸 자리', '성벽 밖 야영지의 두 군데 틈'),
+      row('남긴 이야기', quests['ninth-sock']?.status === 'done' ? '아홉 번째 양말 · 쪽문 아래의 그림자' : '쪽문 아래의 그림자'),
+      row('다음 길', '바위 협곡 토벌'),
     ],
   },
 ];

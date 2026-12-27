@@ -28,6 +28,7 @@ import type { Arena } from '../../../combat/bossArena';
 import type { GardenSkills } from '../../../combat/GardenSkills';
 import type { HazardKind } from '../../../combat/Enemy';
 import type { EnemyKey } from '../../../combat/monsterTypes';
+import type { ArenaPost } from '../../../entities/companion';
 import type { DialogueLine } from '../../../story/dialogues';
 import type { RaidSpawn } from '../../../story/chapterOne';
 import type { QuestEvent, QuestState } from '../../../story/quests';
@@ -197,6 +198,10 @@ export interface EncounterHost<E> {
   parryProjectile?(from: Point, dir: Point, damage: number, source?: E, chargeOnly?: boolean): 'perfect' | 'unbound' | 'imperfect' | 'none';
   /** 사건의 보스 예고 안광(parry=황금 패링, charge=진홍 차지 패링, dodge=보라 회피 전용) */
   glint?(x: number, y: number, kind: 'parry' | 'charge' | 'dodge', leadMs?: number): void;
+  /** 주인공의 막기·정밀 패링 구간 여부 (피오와의 겨루기 등) */
+  heroGuard?(): { readonly blocking: boolean; readonly perfect: boolean };
+  /** 무손실 재시작 시 주인공 체력을 되돌린다 */
+  healHero?(): void;
 }
 
 /** 적이 아닌 것이 주인공을 칠 때 */
@@ -225,6 +230,8 @@ export interface Encounter<E> {
   owns?(enemy: E): boolean;
   quietMap?(): boolean;
   quarry?(enemy: E): Quarry | undefined;
+  /** 이 싸움 동안 손님 동료가 지킬 자리 (보스전이 아닌 버티기에서도 동료를 배치한다) */
+  companionPost?(): ArenaPost | undefined;
   hazard?(enemy: E, kind: HazardKind, hit: boolean, now: number): boolean;
   defeated?(enemy: E, now: number): void;
   heroDown?(): void;

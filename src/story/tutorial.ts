@@ -18,7 +18,7 @@ export type LessonId = 'dodge' | 'parry' | 'potion' | 'resonance' | 'charge-parr
 /** 땅 위에 그려 보여 주는 범위 안내 */
 export type RangeHintId = 'attack-range' | 'parry-range';
 /** 처음 맞붙는 특별한 싸움 앞에서 한 번 띄우는 안내 창 */
-export type FightGuideId = 'mist-holdout' | 'hagel-trial' | 'ward-visitor' | 'shield-line';
+export type FightGuideId = 'mist-holdout' | 'hagel-trial' | 'ward-visitor' | 'shield-line' | 'two-gaps' | 'pio-spar';
 export type GuideId = LessonId | RangeHintId | FightGuideId;
 /** 반짝여 알려 줄 버튼 */
 export type GuideButton = 'attack' | 'dodge' | 'block' | 'item' | 'resonance';
@@ -225,6 +225,23 @@ export const FIGHT_GUIDES: Readonly<Record<FightGuideId, FightGuide>> = {
       '싸우는 사이 카이렌이 구령을 부르면 땅에 금빛 자리가 뜹니다. 구르미 떼가 닿기 전에 그 안에 서면 기사들이 막아 줍니다.',
       '「모여!」는 한가운데, 「벌려!」는 바깥 자리, 「버텨!」는 지금 선 자리를 떠나지 않는 것입니다.',
       '자리를 지키면 카이렌이 앞의 마물을 벱니다. 놓치면 혼자 떼를 맞습니다.',
+    ]],
+  },
+  // 12장 메인 2 (combat/twoGaps.ts)
+  'two-gaps': {
+    id: 'two-gaps', badge: '싸움 안내 · 야영지 지키기', title: '두 군데의 틈',
+    pages: [[
+      '서쪽 틈의 무거운 마물은 브람이 막아 섭니다. 시온은 동쪽 틈으로 파고드는 빠른 마물을 막아 야영지 안쪽으로 못 들어가게 하세요.',
+      '마물이 야영지 방어선 안쪽으로 세 마리 이상 뚫고 들어가면 실패합니다.',
+      '실패하거나 쓰러져도 잔광을 남기지 않고 즉시 다시 도전할 수 있습니다.',
+    ]],
+  },
+  // 12장 서브 2 (combat/pioSpar.ts)
+  'pio-spar': {
+    id: 'pio-spar', badge: '싸움 안내 · 목검 겨루기', title: '피오와의 겨루기',
+    pages: [[
+      '어린 피오에게 진짜 칼을 휘두르면 안 됩니다. 피오가 기합을 넣고 목검을 휘두를 때 막기(L)나 패링으로 세 차례 받아 내세요.',
+      '칼을 휘두르거나 세 번 놓치면 처음부터 다시 겨룹니다. 잃는 것은 없습니다.',
     ]],
   },
 };

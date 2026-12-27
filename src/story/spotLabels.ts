@@ -26,6 +26,8 @@ export const SUB_STORY_SPOTS: ReadonlySet<string> = new Set([
   'story-luggage-1', 'story-luggage-2', 'story-luggage-3', 'story-luggage-return',
   // 11장 서브 퀘스트 (story/stoneLetters.ts)
   'story-stone-letters',
+  // 12장 서브 퀘스트 (story/chapterTwelve.ts)
+  'story-barracks-ninth-rule', 'story-bounty-board',
 ]);
 
 /** 살펴보기 자리 위에 띄우는 이름. 없으면 '◆ 살펴보기'. 3장의 이름은 chapterThree.ts에 있다. */

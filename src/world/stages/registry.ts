@@ -10,6 +10,8 @@ import { GORGE_EMBERS_STAGE } from './gorgeEmbers';
 import { LINEA_IN_YARD_STAGE, LINEA_WARD_STAGE, WHITE_CART_ARRIVES } from './whiteWard';
 import { PLATEAU_FOOT_STAGE } from './plateauFoot';
 import { GRABEN_BARRACKS_STAGE, GRABEN_STAGE } from './graben';
+import { GRABEN_STREET_STAGE } from './grabenStreet';
+import { GRABEN_CAMP_STAGE } from './grabenCamp';
 import { PRAYER_VISITOR_STAGE, WARD_VISITOR_STAGE } from './wardVisitor';
 import { IRIS_SCOUT_ART, LUMIERA_WARD_ART } from './chapterElevenArt';
 import { HOSPICE_WARD_STAGE, HOSPICE_HERB_ROOM_STAGE, HOSPICE_PRAYER_ROOM_STAGE } from './hospiceRooms';
@@ -68,10 +70,12 @@ export const MAP_STAGES: StageRegistry = {
   'east-bank': [EAST_BANK_WAGON, EAST_BANK_HINT],
   // 9장 메인 2 「순례자 아랫길」
   'pilgrim-gorge': [GORGE_EMBERS_STAGE, PILGRIM_GORGE_STAGE, IRIS_SCOUT_ART],
-  // 11장 「법이 새겨진 도시」
+  // 11장 「법이 새겨진 도시」 · 12장 「벽 안쪽의 하루」
   'plateau-foot': [PLATEAU_FOOT_STAGE],
   graben: [GRABEN_STAGE],
   'in-graben-barracks': [GRABEN_BARRACKS_STAGE],
+  'graben-street': [GRABEN_STREET_STAGE],
+  'graben-camp': [GRABEN_CAMP_STAGE],
   'river-road': [RIVER_ROAD_PILGRIMS],
   'pilgrim-road': [PILGRIM_PATH],
   'willow-village': [ARIN_POT_STAGE, ARIN_SCAR_STAGE, PILGRIM_ROAD_GATE, WILLOW_DOCK_STORY],

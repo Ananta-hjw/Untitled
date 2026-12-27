@@ -41,8 +41,9 @@ export const AREA_LEVELS: Partial<Record<MapId, LevelRange>> = {
   'north-ruins-sanctum': { min: 25, max: 26 },
   // 9장 (docs/story-part2.md 제9장)
   'pilgrim-gorge': { min: 26, max: 27 },
-  // 11장 (docs/story-part3.md 제11장)
+  // 11장·12장 (docs/story-part3.md)
   'plateau-foot': { min: 28, max: 29 },
+  'graben-camp': { min: 29, max: 30 },
 };
 
 /** 3장 메인 3 연못골의 보스 시들지 않는 정원지기 */

@@ -5,6 +5,7 @@ import { LINEA_YARD, type VillageArea } from './villageLayout.ts';
 import type { ChapterThreeNpcId } from '../story/chapterThree.ts';
 import type { ChapterFiveNpcId } from '../story/chapterFive.ts';
 import type { ChapterElevenNpcId } from '../story/chapterEleven.ts';
+import type { ChapterTwelveNpcId } from '../story/chapterTwelve.ts';
 import type { ChapterTenNpcId } from '../story/chapterTen.ts';
 import type { ChapterFourNpcId } from '../story/chapterFour.ts';
 
@@ -37,7 +38,7 @@ export type ExtraSkin = 'warehouse-worker-a' | 'warehouse-worker-b' | 'ferry-fis
 /** 11장: 제 그림이 있는 이리스와 루미에라, 병사 그림을 빌리되 수비대로 싸우지 않는 그라벤 사람 */
 export type PlateauSkin = 'iris' | 'lumiera' | 'graben-folk' | 'graven-knight' | 'graben-gatekeeper' | 'graben-mason';
 export type NpcSkin = ChapterTenNpcId | NamedNpcId | ChapterTwoNpcId | ChapterThreeNpcId | ChapterFiveNpcId | SuccessorNpcId | ExtraSkin | PlateauSkin | 'enok-empty' | 'soldier' | 'toma' | 'gord' | 'tavern-keeper' | 'magda' | 'pio' | 'hanna' | 'orsa' | 'deserter-a' | 'deserter-b' | 'deserter-c';
-export type NpcId = NamedNpcId | RescuedNpcId | PieNpcId | ChapterTwoNpcId | ChapterThreeNpcId | ChapterFourNpcId | ChapterTenNpcId | ChapterElevenNpcId | SuccessorNpcId | `guard-${string}` | `companion-${string}`;
+export type NpcId = NamedNpcId | RescuedNpcId | PieNpcId | ChapterTwoNpcId | ChapterThreeNpcId | ChapterFourNpcId | ChapterTenNpcId | ChapterElevenNpcId | ChapterTwelveNpcId | SuccessorNpcId | `guard-${string}` | `companion-${string}`;
 
 export interface NpcDef {
   id: NpcId;

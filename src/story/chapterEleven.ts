@@ -12,6 +12,8 @@ import type { WhiteSpringCast } from './chapterTen.ts';
 import {
   PATROL_QUEST, chapterElevenDone, gateStep, irisFightsAlong, patrolStep, visitorStep,
 } from './chapterElevenSteps.ts';
+import { chapterTwelveDialogue } from './chapterTwelve.ts';
+import { chapterTwelveStarted } from './chapterTwelveSteps.ts';
 import type { DialogueLine } from './dialogues.ts';
 import { GATE_ARTICLES } from './gateArticles.ts';
 import type { QuestState } from './quests.ts';
@@ -139,7 +141,7 @@ export function chapterElevenNpcs(state: QuestState, map: MapId): NpcDef[] {
   switch (map) {
     case PLATEAU_FOOT: return plateauPeople(patrolStep(state));
     case GRABEN: return grabenPeople(state);
-    case GRABEN_BARRACKS: return gateStep(state) !== undefined && gateStep(state)! >= 3 ? [stand('iris', IRIS_AT_DESK, 'down-right')] : [];
+    case GRABEN_BARRACKS: return !chapterTwelveStarted(state) && gateStep(state) !== undefined && gateStep(state)! >= 3 ? [stand('iris', IRIS_AT_DESK, 'down-right')] : [];
     default: return [];
   }
 }
@@ -267,6 +269,8 @@ export const VISITOR_LEAVES: readonly DialogueLine[] = [
 
 /** 11장의 평소 말. 달라지지 않는 사람은 undefined. 의뢰인이 단계마다 하는 말은 퀘스트의 진행 안내(quests.ts의 remindersByStep)에 있다. */
 export function chapterElevenDialogue(npc: NpcId, state: QuestState): DialogueLine[] | undefined {
+  const twelve = chapterTwelveDialogue(npc, state);
+  if (twelve) return twelve;
   const reply = replyDialogue(npc, state);
   if (reply) return reply;
   const visitor = visitorStep(state), gate = gateStep(state);

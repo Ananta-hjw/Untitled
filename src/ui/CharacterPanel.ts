@@ -94,7 +94,7 @@ function statsText(stats: Partial<StatBlock>): string {
 
 /** 대장간·상점 창의 제목 */
 const GEAR_SHOP_TITLE: Record<GearShopId, string> = {
-  doran: '도란의 대장간', fern: '페른의 수레 · 여행 장신구', marta: '마르타의 대장간', 'white-spring': '하얀 샘 순례 공방',
+  doran: '도란의 대장간', fern: '페른의 수레 · 여행 장신구', marta: '마르타의 대장간', 'white-spring': '하얀 샘 순례 공방', graben: '그라벤 종탑 대장간',
 };
 
 export class CharacterPanel {
