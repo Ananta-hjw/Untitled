@@ -12,6 +12,8 @@ const LEAVE_RADIUS = 360;
 
 export class PioSpar implements Encounter<Enemy> {
   run?: PioSparRun;
+  private lastRecovery?: number;
+  private pose?: string;
   private readonly host: EncounterHost<Enemy>;
 
   constructor(host: EncounterHost<Enemy>) { this.host = host; }
@@ -43,6 +45,7 @@ export class PioSpar implements Encounter<Enemy> {
     });
     for (const ev of events) this.play(ev);
     if (!this.run) return;
+    this.drawPose(now);
     host.holdoutBar(
       this.run.progress,
       '피오와의 겨루기',
@@ -65,15 +68,18 @@ export class PioSpar implements Encounter<Enemy> {
         host.sound?.('warn');
         break;
       case 'guarded':
+        this.lastRecovery = event.round;
         host.flash(0xffe8a0, 0.16, 150);
         host.shake(110, 0.003);
         host.callout(event.perfect ? '완벽하게 목검을 받아 냈다!' : '목검을 단단히 막아 냈다!');
         break;
       case 'missed':
+        this.lastRecovery = this.run?.round;
         host.shake(90, 0.002);
         host.callout(`목검이 어깨에 툭 닿았다 (놓침 ${event.misses}/${PIO_SPAR.maxMisses})`);
         break;
       case 'swung':
+        this.lastRecovery = undefined;
         host.callout('브람: 아이한테 진짜 칼을 휘두르지 마라! 막기만 해라!');
         break;
       case 'failed':
@@ -88,9 +94,25 @@ export class PioSpar implements Encounter<Enemy> {
     }
   }
 
+  private drawPose(now: number): void {
+    const { run } = this;
+    if (!run) return;
+    const weapon = this.host.quests()['wooden-sword']?.status === 'done' ? 'sword' : 'branch';
+    const phase = run.phase === 'windup' ? 'ready' : run.phase === 'strike' ? 'strike'
+      : run.phase === 'pause' && this.lastRecovery !== undefined && now - run.phaseAt < 300 ? 'recover' : undefined;
+    const round = phase === 'recover' ? this.lastRecovery : run.round;
+    const pose = phase ? `spar-${weapon}-${round}-${phase}` : undefined;
+    if (pose === this.pose) return;
+    this.pose = pose;
+    this.host.poseNpc?.('pio', pose);
+  }
+
   private cancel(): void {
     if (!this.run) return;
     this.run = undefined;
+    this.lastRecovery = undefined;
+    this.pose = undefined;
+    this.host.poseNpc?.('pio');
     this.host.hideBossBar();
   }
 }

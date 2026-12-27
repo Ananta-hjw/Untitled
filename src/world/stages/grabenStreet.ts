@@ -16,9 +16,10 @@ import {
 import { CURFEW_DIFF_COUNT, CURFEW_SPOTS, CurfewPatrolRun } from '../../story/curfewPatrol';
 import { PuzzleHint } from '../../story/puzzleHint';
 import type { QuestState } from '../../story/quests';
+import { grabenProp, preloadGrabenArt, setGrabenPropFrame } from '../grabenChapterArt';
 import { GRABEN_ART } from '../graben';
 import {
-  GRABEN_STREET, STREET_BOARD, STREET_FOUNTAIN, STREET_LANTERN, STREET_SIDE_GATE, STREET_SMITHY,
+  GRABEN_STREET, STREET_BOARD, STREET_FOUNTAIN, STREET_LANTERN, STREET_SIDE_GATE, STREET_SMITHY, STREET_BELL_TOWER, STREET_OTHER_LAMPS,
 } from '../grabenStreet';
 import type { Interactable } from '../interactables';
 import { loadStageImage } from './frostRidge';
@@ -39,6 +40,7 @@ export const GRABEN_STREET_STAGE: StageDefinition = {
   id: 'graben-street',
   preload(scene) {
     loadStageImage(scene, GRABEN_ART.barracks, barracksUrl);
+    preloadGrabenArt(scene, 'street');
     preloadNpcs(scene, [
       ...CHAPTER_TWELVE_FOLK.filter(n => STREET_FOLK_IDS.has(n.id)),
       ...CHAPTER_ELEVEN_FOLK.filter(n => n.id === 'iris'),
@@ -51,17 +53,13 @@ class GrabenStreetStage implements MapStage {
   private readonly ctx: StageContext;
   private readonly patrol = new CurfewPatrolRun();
   private readonly nudge = new PuzzleHint();
-  private readonly boardGraphic: Phaser.GameObjects.Container;
-  private readonly dayCues: Phaser.GameObjects.Graphics;
-  private readonly nightCues: Phaser.GameObjects.Graphics;
+  private readonly landmarks: ReturnType<typeof placeLandmarks>;
   private spotsCache: Interactable[] = [];
 
   constructor(ctx: StageContext) {
     this.ctx = ctx;
     if ((curfewStep(ctx.quests) ?? 0) > 1) this.patrol.settle();
-    this.boardGraphic = drawBountyBoard(ctx.scene);
-    this.dayCues = drawDayLandmarks(ctx.scene);
-    this.nightCues = drawNightLandmarks(ctx.scene);
+    this.landmarks = placeLandmarks(ctx.scene);
     this.refreshVisuals();
   }
 
@@ -189,15 +187,16 @@ class GrabenStreetStage implements MapStage {
   }
 
   destroy(): void {
-    this.boardGraphic.destroy();
-    this.dayCues.destroy();
-    this.nightCues.destroy();
+    for (const image of this.landmarks.objects) image.destroy();
   }
 
   private refreshVisuals(): void {
     const night = curfewNight(this.ctx.quests);
-    this.dayCues.setVisible(!night);
-    this.nightCues.setVisible(night);
+    const { fountain, gate, lantern, clues } = this.landmarks;
+    setGrabenPropFrame(fountain, night ? 'fountain-dry' : 'fountain-flowing', FOUNTAIN_WIDTH);
+    setGrabenPropFrame(gate, night ? 'gate-ajar' : 'gate-closed', GATE_WIDTH);
+    setGrabenPropFrame(lantern, night ? 'lantern-out' : 'lantern-lit', LANTERN_WIDTH);
+    for (const clue of clues) clue.setVisible(night);
     this.refreshLiveSpots();
   }
 
@@ -218,51 +217,32 @@ class GrabenStreetStage implements MapStage {
   }
 }
 
-/** 현상금 게시판 나무 푯말 */
-function drawBountyBoard(scene: Phaser.Scene): Phaser.GameObjects.Container {
-  const g = scene.add.graphics();
-  g.fillStyle(0x1a1410, 0.28).fillEllipse(0, 8, 126, 30);
-  g.fillStyle(0x5c3e26, 1).fillRect(-46, -86, 10, 92).fillRect(36, -86, 10, 92);
-  g.fillStyle(0x7c5737, 1).fillRoundedRect(-58, -118, 116, 74, 6);
-  g.lineStyle(3, 0x452d1a, 1).strokeRoundedRect(-58, -118, 116, 74, 6);
-  // 종이 몇 장
-  g.fillStyle(0xe8dec6, 1).fillRect(-46, -108, 28, 34).fillRect(-10, -104, 26, 30).fillRect(22, -108, 24, 34);
-  const label = scene.add.text(0, -134, '현상금 게시판', {
+const FOUNTAIN_WIDTH = 172;
+const GATE_WIDTH = 132;
+const LANTERN_WIDTH = 46;
+
+function placeLandmarks(scene: Phaser.Scene) {
+  const prop = (name: string, frame: string, x: number, y: number, width: number) =>
+    grabenProp(scene, 'street', frame, x, y, width, name);
+  const fountain = prop('street-fountain', 'fountain-flowing', STREET_FOUNTAIN.x, STREET_FOUNTAIN.y, FOUNTAIN_WIDTH);
+  const gate = prop('street-side-gate', 'gate-closed', STREET_SIDE_GATE.x, STREET_SIDE_GATE.y, GATE_WIDTH);
+  const lantern = prop('street-lantern', 'lantern-lit', STREET_LANTERN.x, STREET_LANTERN.y, LANTERN_WIDTH);
+  const board = prop('graben-bounty-board', 'board', STREET_BOARD.x, STREET_BOARD.y, 148);
+  const label = scene.add.text(STREET_BOARD.x, STREET_BOARD.y - board.displayHeight - 9, '현상금 게시판', {
     fontFamily: FONT, fontSize: '15px', fontStyle: 'bold', color: '#f5e7c4', stroke: '#23180f', strokeThickness: 4,
-  }).setOrigin(0.5).setResolution(2);
-  return scene.add.container(STREET_BOARD.x, STREET_BOARD.y, [g, label]).setDepth(STREET_BOARD.y).setName('graben-bounty-board');
-}
-
-/** 낮의 다섯 자리 모습 (물 찰랑이는 분수 · 닫힌 쪽문 · 마른 바닥) */
-function drawDayLandmarks(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
-  const g = scene.add.graphics().setDepth(350).setName('street-day-cues');
-  // 분수 물빛
-  g.fillStyle(0x66b8e0, 0.55).fillEllipse(STREET_FOUNTAIN.x, STREET_FOUNTAIN.y - 26, 94, 36);
-  // 쪽문 (닫힌 나무문)
-  g.fillStyle(0x5a4330, 1).fillRoundedRect(STREET_SIDE_GATE.x - 42, STREET_SIDE_GATE.y - 80, 84, 82, 4);
-  g.lineStyle(4, 0x3b2a1c, 1).lineBetween(STREET_SIDE_GATE.x - 32, STREET_SIDE_GATE.y - 40, STREET_SIDE_GATE.x + 32, STREET_SIDE_GATE.y - 40);
-  // 대장간 옆 물통
-  g.fillStyle(0x4b382a, 1).fillEllipse(STREET_SMITHY.x - 56, STREET_SMITHY.y + 12, 34, 22);
-  return g;
-}
-
-/** 통금 밤에 달라진 다섯 자리 모습 (마른 분수 · 떨어진 종이 · 젖은 발자국 · 꺼진 가로등 · 열린 쪽문) */
-function drawNightLandmarks(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
-  const g = scene.add.graphics().setDepth(350).setName('street-night-cues');
-  // 1. 마른 분수 + 비뚤어진 수로 뚜껑
-  g.fillStyle(0x3a3733, 0.7).fillEllipse(STREET_FOUNTAIN.x, STREET_FOUNTAIN.y - 26, 94, 36);
-  g.fillStyle(0x7c7468, 1).fillRoundedRect(STREET_FOUNTAIN.x + 28, STREET_FOUNTAIN.y + 18, 32, 16, 3);
-  // 2. 게시판 밑 떨어진 찢긴 명령서
-  g.fillStyle(0xefe6cc, 0.95).fillRect(STREET_BOARD.x - 24, STREET_BOARD.y + 24, 24, 16);
-  // 3. 대장간 물통 주변 물 자국과 북쪽으로 이어진 진흙 발자국
-  g.fillStyle(0x2a455a, 0.55).fillEllipse(STREET_SMITHY.x - 48, STREET_SMITHY.y + 20, 56, 26);
-  g.fillStyle(0x4a3826, 0.85);
-  for (let i = 0; i < 4; i++) g.fillEllipse(STREET_SMITHY.x - 20 + (i % 2) * 18, STREET_SMITHY.y - 10 - i * 32, 14, 9);
-  // 4. 켜진 다른 가로등과 대비되게 STREET_LANTERN 자리만 어둡고 바닥에 열린 기름통 표시
-  g.fillStyle(0xffd27d, 0.22).fillCircle(1460, 1130, 86).fillCircle(860, 1790, 86).fillCircle(1440, 1790, 86);
-  g.fillStyle(0x24201c, 0.85).fillCircle(STREET_LANTERN.x + 14, STREET_LANTERN.y + 14, 10);
-  // 5. 반쯤 풀린 쪽문과 안쪽의 어두운 틈
-  g.fillStyle(0x5a4330, 1).fillRoundedRect(STREET_SIDE_GATE.x - 42, STREET_SIDE_GATE.y - 80, 52, 82, 4);
-  g.fillStyle(0x0c0e16, 0.92).fillRect(STREET_SIDE_GATE.x + 10, STREET_SIDE_GATE.y - 78, 32, 80);
-  return g;
+  }).setOrigin(0.5, 1).setResolution(2).setDepth(STREET_BOARD.y);
+  const clues = [
+    prop('street-drain-lid', 'drain-lid', STREET_FOUNTAIN.x + 55, STREET_FOUNTAIN.y + 20, 36),
+    prop('street-torn-order', 'torn-order', STREET_BOARD.x - 24, STREET_BOARD.y + 32, 48),
+    prop('street-wet-prints', 'wet-prints', STREET_SMITHY.x - 34, STREET_SMITHY.y + 22, 68),
+    prop('street-oil-pot', 'oil-pot', STREET_LANTERN.x + 25, STREET_LANTERN.y + 17, 39),
+  ];
+  for (const clue of clues) clue.setDepth(-89);
+  const objects = [
+    fountain, gate, lantern, board, label, ...clues,
+    prop('street-bell-tower', 'tower', STREET_BELL_TOWER.x, STREET_BELL_TOWER.y - 40, 224),
+    prop('street-smith-tub', 'smith-tub', STREET_SMITHY.x - 56, STREET_SMITHY.y + 12, 58),
+    ...STREET_OTHER_LAMPS.map(({ x, y }, i) => prop(`street-lantern-${i + 2}`, 'lantern-lit', x, y, LANTERN_WIDTH)),
+  ];
+  return { fountain, gate, lantern, clues, objects };
 }

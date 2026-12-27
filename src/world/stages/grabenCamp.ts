@@ -1,6 +1,8 @@
 // 12장 메인 2 「벽 밖의 명부」의 성벽 밖 야영지: 모닥불, 오르사의 심사 서류(빈칸 채우기 퍼즐), 두 군데 틈의 방책, 피오의 대련 자리.
 // 퍼즐 규칙은 story/rosterPuzzle.ts, 싸움은 encounters/TwoGaps.ts, encounters/PioSpar.ts.
 import type Phaser from 'phaser';
+import tentUrl from '../../assets/chapter4/caravan/objects/tent.webp?url';
+import wagonUrl from '../../assets/chapter4/caravan/objects/wagon.webp?url';
 import { TWO_GAPS } from '../../combat/twoGaps';
 import { preloadNpcs } from '../../entities/Npc';
 import { CHAPTER_TWELVE_FOLK, chapterTwelveNpcs } from '../../story/chapterTwelve';
@@ -11,7 +13,9 @@ import {
   ROSTER_DONE, ROSTER_NOTES, ROSTER_PUZZLE_ID, ROSTER_SLOTS, ROSTER_WRONG,
   type RosterPersonId, type RosterSlot,
 } from '../../story/rosterPuzzle';
-import { EAST_GAP, GRABEN_CAMP_FIRE, PIO_SPAR_CENTER, ROSTER_TABLE, WEST_GAP } from '../grabenCamp';
+import { grabenProp, preloadGrabenArt } from '../grabenChapterArt';
+import { CAMP_BARRICADES, CAMP_SHELTERS, EAST_GAP, GRABEN_CAMP_FIRE, PIO_SPAR_CENTER, ROSTER_TABLE_ART, WEST_GAP } from '../grabenCamp';
+import { loadStageImage } from './frostRidge';
 import { placeFire, preloadFire } from './blizzardPass';
 import type { StageChoice, StageDefinition } from './MapStage';
 import { syncPeople } from './syncPeople';
@@ -22,13 +26,23 @@ export const GRABEN_CAMP_STAGE: StageDefinition = {
   id: 'graben-camp',
   preload(scene) {
     preloadFire(scene);
-    preloadNpcs(scene, CHAPTER_TWELVE_FOLK.filter(n => CAMP_FOLK_IDS.has(n.id)));
+    preloadGrabenArt(scene, 'camp');
+    loadStageImage(scene, 'column-tent', tentUrl);
+    loadStageImage(scene, 'column-wagon', wagonUrl);
+    preloadNpcs(scene, CHAPTER_TWELVE_FOLK.filter(n => CAMP_FOLK_IDS.has(n.id))
+      .map(npc => npc.id === 'pio' ? { ...npc, storyAction: 'spar-sword-0-ready' } : npc));
   },
   create(ctx) {
     const { scene } = ctx;
     const fire = placeFire(scene, GRABEN_CAMP_FIRE, 'graben-camp-fire');
-    const table = drawRosterTable(scene);
-    const barricades = drawBarricades(scene);
+    const table = grabenProp(scene, 'camp', 'roster-table', ROSTER_TABLE_ART.x, ROSTER_TABLE_ART.y, 138, 'roster-table');
+    const barricades = CAMP_BARRICADES.map(({ x, y, width }, i) =>
+      grabenProp(scene, 'camp', 'palisade', x, y + 11, width, `camp-barricade-${i + 1}`).setFlipX(i % 2 === 1));
+    const shelters = CAMP_SHELTERS.map(({ at, frame, width }, i) => {
+      const art = scene.add.image(at.x, at.y, `column-${frame}`).setOrigin(0.5, 1)
+        .setDepth(at.y).setName(`camp-${frame}-${i + 1}`);
+      return art.setScale(width / art.frame.realWidth);
+    });
     const gapLine = drawBreachLine(scene);
     const sparRing = drawSparRing(scene);
 
@@ -81,7 +95,7 @@ export const GRABEN_CAMP_STAGE: StageDefinition = {
       destroy() {
         fire?.destroy();
         table.destroy();
-        barricades.destroy();
+        for (const prop of [...barricades, ...shelters]) prop.destroy();
         gapLine.destroy();
         sparRing.destroy();
       },
@@ -89,34 +103,13 @@ export const GRABEN_CAMP_STAGE: StageDefinition = {
   },
 };
 
-function drawRosterTable(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
-  const g = scene.add.graphics({ x: ROSTER_TABLE.x, y: ROSTER_TABLE.y }).setDepth(ROSTER_TABLE.y - 2).setName('roster-table');
-  g.fillStyle(0x1a1410, 0.26).fillEllipse(0, 12, 128, 36);
-  g.fillStyle(0x6e4d30, 1).fillRoundedRect(-54, -30, 108, 42, 6);
-  g.lineStyle(3, 0x452d1a, 1).strokeRoundedRect(-54, -30, 108, 42, 6);
-  g.fillStyle(0xefe6cc, 1).fillRect(-34, -22, 26, 20).fillRect(6, -18, 28, 22);
-  return g;
-}
-
-function drawBarricades(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
-  const g = scene.add.graphics().setDepth(TWO_GAPS.breachY - 4).setName('camp-barricades');
-  const stake = (x: number, y: number) => {
-    g.fillStyle(0x5c3e26, 1).fillRect(x - 10, y - 48, 20, 50);
-    g.fillStyle(0x7c5737, 1).fillRect(x - 14, y - 30, 28, 10);
-  };
-  // 서쪽 틈과 동쪽 틈 양옆에 말뚝 표시
-  stake(WEST_GAP.x - 120, TWO_GAPS.breachY);
-  stake(WEST_GAP.x + 120, TWO_GAPS.breachY);
-  stake(EAST_GAP.x - 120, TWO_GAPS.breachY);
-  stake(EAST_GAP.x + 120, TWO_GAPS.breachY);
-  return g;
-}
-
 function drawBreachLine(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
   const g = scene.add.graphics().setDepth(320).setName('two-gaps-breach-line');
   g.lineStyle(3, 0xffaa66, 0.45);
-  for (let x = WEST_GAP.x - 110; x < EAST_GAP.x + 110; x += 48) {
-    g.lineBetween(x, TWO_GAPS.breachY, x + 28, TWO_GAPS.breachY);
+  for (const gap of [WEST_GAP, EAST_GAP]) {
+    for (let dx = -86; dx < 85; dx += 32) {
+      g.lineBetween(gap.x + dx, TWO_GAPS.breachY, gap.x + dx + 20, TWO_GAPS.breachY);
+    }
   }
   return g;
 }
