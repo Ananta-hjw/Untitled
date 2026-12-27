@@ -25,7 +25,7 @@ export const STONE_SLOTS: readonly StoneSlot[] = [
   { id: 'slot-3', name: '셋째 칸', answer: 'road-first' }, { id: 'slot-4', name: '넷째 칸', answer: 'yield' },
 ];
 
-export const mason = (text: string): DialogueLine => scene('석공', text);
+export const mason = (text: string): DialogueLine => say('graben-mason', '석공', text);
 /** 이 돌을 엉뚱한 칸에 끼웠을 때 */
 export const STONE_WRONG: Readonly<Record<StoneId, readonly DialogueLine[]>> = {
   load: [mason('「짐을 든」…. 그 돌은 뒤에 누가 와야 말이 되는데요.')],

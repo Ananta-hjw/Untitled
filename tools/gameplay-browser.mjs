@@ -11982,3 +11982,101 @@ test('11장 원화: 루미에라 병상 확인에서 꽃잎 벽이 나타났다 
     portrait: 'portrait-lumiera', sleeper: 'unconscious', gap: 104,
   });
 });
+
+test('그라벤 원화: 성문에 맞춰 길이 열리고 기사단 숙소 문으로 드나든다', { timeout: 90000 }, async () => {
+  await load('graben&companion=none');
+  const result = await evaluate(`(async () => {
+    const game = window.__game;
+    const s = game.scene.getScene('game');
+    let time = performance.now();
+    const step = () => game.headlessStep(time += 16, 16);
+    const art = name => s.children.getByName(name);
+    const gate = art('graben-gate');
+    const sealed = gate.texture.key === 'graben-gate-closed' && !s.walkArea.contains(1144, 1100);
+    const ground = s.children.list.filter(o => o.name === 'map-art-background');
+    const native = ground.length === 4 && ground.every(o => o.scaleX === 1 && o.scaleY === 1);
+    const outside = ['graben-law-plaque', 'graben-worn-plaque', 'village-prop-graben-barracks'].map(name => art(name).texture.key);
+    s.quests['carved-gate'] = { status: 'active', count: 0, step: 2 };
+    s.stages.sync(s.quests);
+    const open = gate.texture.key === 'graben-gate-open' && s.walkArea.contains(1144, 1100);
+    async function useDoor(id, map) {
+      const door = s.interactables.find(spot => spot.id === id);
+      s.player.placeAt(door.x, door.y);
+      step();
+      s.attackButton.pressed = true;
+      for (let i = 0; i < 600; i++) {
+        step();
+        if (s.mapId === map && s.sys.isActive() && !s.traveling && s.children.getByName('map-art-background') && i > 4) return;
+        await new Promise(resolve => setTimeout(resolve, 10));
+      }
+      throw Error('문 전환 시간 초과: ' + id);
+    }
+    await useDoor('door-graben-barracks', 'in-graben-barracks');
+    const room = art('map-art-background');
+    const interior = [room.texture.key, room.displayWidth, room.displayHeight];
+    const floor = s.walkArea.contains(768, 880) && !s.walkArea.contains(400, 392) && !s.walkArea.contains(400, 860);
+    const furnished = ['barracks-bed-1', 'barracks-bed-2', 'barracks-bed-3', 'barracks-desk'].every(id => !!art('village-prop-' + id));
+    await useDoor('exit-graben-barracks', 'graben');
+    return { sealed, native, outside, open, interior, floor, furnished, exit: s.mapId };
+  })()`, 65000);
+  assert.deepEqual(result, {
+    sealed: true, native: true, outside: ['graben-law-plaque', 'graben-worn-plaque', 'graben-barracks'], open: true,
+    interior: ['map-art-in-graben-barracks', 1536, 1024], floor: true, furnished: true, exit: 'graben',
+  });
+});
+
+test('11장 본편 원화: 그라벤 인물과 퀘스트 소품, 병실의 꽃잎 벽과 퇴장 자세', { timeout: 90000 }, async () => {
+  await load('graben&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}
+    await open('graben', 'carved-gate', { x: 1144, y: 1480, step: 0 }, {
+      'grandma-reply': { status: 'active', step: 0, count: 0 },
+    });
+    const art = name => s.children.getByName(name);
+    const keeper = s.npcById('graben-gatekeeper').figure.texture.key;
+    s.openDialogue(s.npcById('graben-gatekeeper').spot);
+    const keeperPortrait = s.dialogue.portrait.texture.key;
+    const stretcher = art('stretcher').visible && art('stretcher').texture.key;
+    const stones = [1, 2, 3, 4].map(i => art('letter-stone-' + i));
+    const hidden = stones.every(stone => !stone.visible);
+
+    s.quests['carved-gate'] = { status: 'active', count: 0, step: 2 };
+    s.quests['grandma-reply'] = { status: 'active', count: 0, step: 1 };
+    s.stages.sync(s.quests);
+    const mason = s.npcById('graben-mason').figure.texture.key;
+    const slabs = stones.map(stone => [stone.list[0].texture.key, stone.list[1].text, stone.visible]);
+    const leftStretcher = !art('stretcher').visible;
+    const portraitLoaded = s.textures.exists('portrait-graben-mason');
+
+    const wardMap = 'in-white-spring-hospice-ward';
+    await open(wardMap, 'ward-visitor', { x: 1200, y: 700, step: 2 });
+    const { WARD_VISITOR_STAGE } = await import('/src/world/stages/wardVisitor.ts');
+    const { WARD, laneCenter } = await import('/src/combat/wardVisitor.ts');
+    const ward = s.stages.get(WARD_VISITOR_STAGE);
+    const visitor = s.npcById('lumiera');
+    const curtain = () => s.children.list.filter(o => o.name === 'ward-petal-curtain' && o.visible);
+    ward.petals({ walls: [], gathering: { gap: 1, bloom: 0.7 }, snore: 'loud' }, s.now);
+    const gathering = curtain().map(o => [o.frame.name, o.depth]);
+    const wall = { x: 1000, gap: 1, cut: 0 };
+    ward.petals({ walls: [wall], snore: 'loud' }, s.now);
+    const active = curtain().map(o => [o.frame.name, o.x]);
+    ward.petals({ walls: [{ ...wall, x: WARD.wallTo - 25 }], snore: 'loud' }, s.now);
+    const fading = curtain().map(o => o.frame.name);
+    ward.petals(undefined, s.now);
+    ward.visitorLeaves();
+    return { keeper, keeperPortrait, stretcher, hidden, mason, slabs, leftStretcher, portraitLoaded,
+      gathering, depths: [laneCenter(0) + 21, laneCenter(2) + 21], active, fading,
+      clear: curtain().length === 0, retreat: visitor.figure.frame.name, mirel: !!s.npcById('mirel') };
+  })()`, 65000);
+  assert.deepEqual(result, {
+    keeper: 'npc-graben-gatekeeper-idle', keeperPortrait: 'portrait-graben-gatekeeper',
+    stretcher: 'graben-stretcher', hidden: true, mason: 'npc-graben-mason-idle',
+    slabs: [
+      ['graben-letter-stone-road-first', '길을 먼저', true], ['graben-letter-stone-yield', '내준다', true],
+      ['graben-letter-stone-load', '짐을 든', true], ['graben-letter-stone-to-one', '이에게는', true],
+    ],
+    leftStretcher: true, portraitLoaded: true,
+    gathering: result.depths.map(depth => ['gather', depth]), depths: result.depths,
+    active: [['active', 1000]], fading: ['dissipate'], clear: true, retreat: 'retreat', mirel: true,
+  });
+});

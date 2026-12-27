@@ -11,7 +11,7 @@ import type { VillageProp } from './villageLayout.ts';
  * 남쪽 절반은 성문 밖, 북쪽 절반은 성문 광장이고, 그 사이를 법을 새긴 성벽(WALL)이 가로지른다.
  * 11장에는 성문과 광장, 광장 곁의 기사단 숙소(in-graben-barracks)만 있다. 도시의 나머지는 12장부터 연다.
  *
- * 성벽과 성문은 tools/build_chapter_eleven_art.py가 만든 임시 그림이고, 건물은 재너미 역참과 물안개 나루의 그림을 빌린다.
+ * 성벽·성문·기사단 숙소는 그라벤 원화를 쓰며, 주변 가옥과 숙소의 가구는 기존 소품을 재사용한다.
  * 이 파일은 Phaser를 쓰지 않아 tools/maps.test.mjs가 직접 불러 검사한다.
  */
 export const GRABEN = 'graben' as const;
@@ -45,7 +45,7 @@ const house = (frame: 'village-house-a' | 'village-house-b' | 'watchtower', x: n
 const tree = (x: number, y: number): VillageProp => ({ frame: 'pine', x, y, width: 210, footprint: { rx: 31, ry: 21 } });
 
 const PROPS: VillageProp[] = [
-  { frame: 'crates', texture: GRABEN_ART.barracks, x: BARRACKS_FRONT.x, y: BARRACKS_FRONT.y - 40, width: 600, label: '기사단 숙소',
+  { id: 'graben-barracks', frame: 'crates', texture: GRABEN_ART.barracks, x: BARRACKS_FRONT.x, y: BARRACKS_FRONT.y - 40, width: 600, label: '기사단 숙소',
     footprint: { rx: 270, ry: 98, shape: 'rect', offsetY: -92 } },
   house('village-house-a', 1690, 600, 460), house('village-house-b', 880, 410, 400), house('watchtower', 2130, 560, 170),
   { frame: 'well', texture: ferryTexture('well'), x: 1144, y: 700, width: 170, footprint: { rx: 66, ry: 28 } },
@@ -103,13 +103,13 @@ export const GRABEN_BARRACKS_MAP: GameMap = {
   name: '기사단 숙소',
   hint: '기사단 숙소 · 순찰조가 묵는 방이다',
   artBounds: { left: 0, top: 0, right: 1536, bottom: 1024 },
-  bounds: { left: 155, top: 382, right: 1381, bottom: 888 },
-  walkPolygon: [178, 382, 1358, 382, 1381, 774, 865, 774, 865, 888, 671, 888, 671, 774, 155, 774],
+  bounds: { left: 155, top: 421, right: 1381, bottom: 888 },
+  walkPolygon: [178, 421, 1358, 421, 1381, 808, 865, 808, 865, 888, 671, 888, 671, 808, 155, 808],
   indoorThreshold: { x: 768, y: 888 },
   spawn: { x: 768, y: 724 },
   props: [
     furniture('bed', 262, 560, 149, 62, 37, 'barracks-bed-1'), furniture('bed', 432, 560, 149, 62, 37, 'barracks-bed-2'),
-    furniture('bed', 262, 715, 149, 62, 37, 'barracks-bed-3'), furniture('hearth', 800, 445, 183, 78, 31),
+    furniture('bed', 262, 752, 149, 62, 37, 'barracks-bed-3'), furniture('hearth', 945, 461, 170, 73, 29),
     furniture('table', BARRACKS_DESK.x, BARRACKS_DESK.y - 40, 176, 72, 30, 'barracks-desk'), furniture('chair', 1190, 560, 61, 25, 20),
     furniture('rug', 760, 660, 245, 0, 0),
   ],

@@ -1,10 +1,17 @@
 // 11장 메인 3 「새겨진 문」과 서브 「할머니의 답장」의 그라벤: 법을 새긴 성벽과 성문, 조항 고르기, 석공의 빼낸 돌, 기사단 숙소.
-// 조항은 story/gateArticles.ts, 돌 글자는 story/stoneLetters.ts. 성벽과 성문은 임시 그림이고 건물은 재너미 역참의 것을 빌린다.
+// 조항은 story/gateArticles.ts, 돌 글자는 story/stoneLetters.ts. 성벽과 성문, 법 조각과 숙소는 그라벤 전용 원화로 그린다.
 import type Phaser from 'phaser';
 import wallUrl from '../../assets/maps/graben/objects/carved-wall.webp?url';
 import gateClosedUrl from '../../assets/maps/graben/objects/gate-closed.webp?url';
 import gateOpenUrl from '../../assets/maps/graben/objects/gate-open.webp?url';
-import barracksUrl from '../../assets/chapter4/main2/post-village/objects/station.webp?url';
+import barracksUrl from '../../assets/maps/graben/objects/barracks.webp?url';
+import lawPlaqueUrl from '../../assets/maps/graben/objects/law-plaque.webp?url';
+import wornPlaqueUrl from '../../assets/maps/graben/objects/worn-plaque.webp?url';
+import stretcherUrl from '../../assets/maps/graben/objects/stretcher.webp?url';
+import roadFirstUrl from '../../assets/maps/graben/objects/letter-stone-road-first.webp?url';
+import yieldUrl from '../../assets/maps/graben/objects/letter-stone-yield.webp?url';
+import loadUrl from '../../assets/maps/graben/objects/letter-stone-load.webp?url';
+import toOneUrl from '../../assets/maps/graben/objects/letter-stone-to-one.webp?url';
 import { preloadNpcs } from '../../entities/Npc';
 import { CHAPTER_ELEVEN_FOLK, GATE_ARTICLE_ID, chapterElevenNpcs } from '../../story/chapterEleven';
 import { chapterElevenDone, gateStep, grabenGateOpen, replyStep } from '../../story/chapterElevenSteps';
@@ -12,13 +19,20 @@ import { GATE_ARTICLES, GATE_HINT } from '../../story/gateArticles';
 import { MatchPuzzle } from '../../story/matchPuzzle';
 import type { QuestState } from '../../story/quests';
 import { LETTER_STONES, STONES_DONE, STONES_ID, STONE_SLOTS, STONE_WRONG, stoneText, type StoneId, type StoneSlot } from '../../story/stoneLetters';
-import { BARRACKS_REST_SPOT, GATE, GATE_SHUT, GRABEN_ART, GRABEN_MAP, LOOSE_STONES, WALL } from '../graben';
+import { BARRACKS_REST_SPOT, CARVED_LAWS, WORN_LINE, GATE, GATE_SHUT, GRABEN_ART, GRABEN_MAP, LOOSE_STONES, WALL } from '../graben';
 import { loadStageImage } from './frostRidge';
 import type { StageChoice, StageDefinition } from './MapStage';
 import { syncPeople } from './syncPeople';
 
 const FOLK_IDS: ReadonlySet<string> = new Set(CHAPTER_ELEVEN_FOLK.map(n => n.id));
-const WALL_TILE = 512;
+const WALL_TILE = 1024;
+const WALL_HEIGHT = 300;
+const GATE_STONE_OVERLAP = 36;
+const LAW_PLAQUE = 'graben-law-plaque';
+const WORN_PLAQUE = 'graben-worn-plaque';
+const STRETCHER = 'graben-stretcher';
+const STONE_URLS: Record<StoneId, string> = { 'road-first': roadFirstUrl, yield: yieldUrl, load: loadUrl, 'to-one': toOneUrl };
+const stoneTexture = (id: StoneId): string => `graben-letter-stone-${id}`;
 const FONT = 'system-ui, sans-serif';
 
 export const GRABEN_STAGE: StageDefinition = {
@@ -28,18 +42,25 @@ export const GRABEN_STAGE: StageDefinition = {
     loadStageImage(scene, GRABEN_ART.closed, gateClosedUrl);
     loadStageImage(scene, GRABEN_ART.open, gateOpenUrl);
     loadStageImage(scene, GRABEN_ART.barracks, barracksUrl);
+    loadStageImage(scene, LAW_PLAQUE, lawPlaqueUrl);
+    loadStageImage(scene, WORN_PLAQUE, wornPlaqueUrl);
+    loadStageImage(scene, STRETCHER, stretcherUrl);
+    for (const { id } of LETTER_STONES) loadStageImage(scene, stoneTexture(id), STONE_URLS[id]);
     preloadNpcs(scene, CHAPTER_ELEVEN_FOLK.filter(n => n.id !== 'lumiera'));
   },
   create(ctx) {
     const { scene } = ctx;
-    const wall = Array.from({ length: 5 }, (_, i) =>
-      scene.add.image(i * WALL_TILE, WALL.foot, GRABEN_ART.wall).setOrigin(0, 1).setDepth(WALL.foot - 2).setName(`carved-wall-${i + 1}`)
-        .setCrop(0, 0, Math.min(WALL_TILE, GRABEN_MAP.artBounds!.right - i * WALL_TILE), 300));
+    const wall = drawWalls(scene);
+    const inscriptions = [
+      mountInscription(scene, LAW_PLAQUE, CARVED_LAWS.x, WALL.foot - 36, 206),
+      mountInscription(scene, WORN_PLAQUE, WORN_LINE.x, WALL.top + 92, 142),
+    ];
     const gate = scene.add.image(GATE.x, GATE.foot, GRABEN_ART.closed).setOrigin(0.5, 1).setDisplaySize(GATE.width, 380).setDepth(WALL.foot - 1).setName('graben-gate');
-    const stretcher = drawStretcher(scene);
+    const stretcher = scene.add.image(760, 1410, STRETCHER).setDisplaySize(196, 68)
+      .setDepth(1409).setName('stretcher');
     const puzzle = new MatchPuzzle<StoneId, StoneSlot>(STONE_SLOTS, LETTER_STONES.map(s => s.id));
     if ((replyStep(ctx.quests) ?? 0) > 1) puzzle.settle();
-    const stones = LETTER_STONES.map(({ id, text }, i) => ({ id, image: drawStone(scene, text, i) }));
+    const stones = LETTER_STONES.map(({ id, text }, i) => ({ id, image: drawStone(scene, id, text, i) }));
     let misses = 0;
 
     const show = () => {
@@ -47,7 +68,7 @@ export const GRABEN_STAGE: StageDefinition = {
       gate.setTexture(open ? GRABEN_ART.open : GRABEN_ART.closed).setDisplaySize(GATE.width, 380);
       ctx.setObstacles(open ? [] : [GATE_SHUT]);
       stretcher.setVisible(step !== undefined && step < 2);
-      for (const { id, image } of stones) image.setVisible(!puzzle.settled.some(slot => slot.answer === id));
+      for (const { id, image } of stones) image.setVisible(replyStep(ctx.quests) === 1 && !puzzle.settled.some(slot => slot.answer === id));
     };
     const sync = () => {
       show();
@@ -88,10 +109,28 @@ export const GRABEN_STAGE: StageDefinition = {
         return step === 0 || step === 1 ? '그라벤 성문 앞 · 문이 닫혀 있다' : step === 2 ? '그라벤 · 안쪽 벽 맨 아래, 닳은 줄이 있다'
           : step === Infinity ? '그라벤 · 제9조의 손님으로 머문다' : undefined;
       },
-      destroy() { for (const part of [...wall, gate, stretcher, ...stones.map(s => s.image)]) part.destroy(); },
+      destroy() { for (const part of [...wall, ...inscriptions, gate, stretcher, ...stones.map(s => s.image)]) part.destroy(); },
     };
   },
 };
+
+/** 양옆 성벽을 문설주 뒤까지만 깐다. 열린 아치는 실제 바닥을 비춘다. */
+function drawWalls(scene: Phaser.Scene): Phaser.GameObjects.Image[] {
+  const gateEdge = GATE.width / 2 - GATE_STONE_OVERLAP;
+  const span = [[0, GATE.x - gateEdge], [GATE.x + gateEdge, GRABEN_MAP.artBounds!.right]] as const;
+  return span.flatMap(([left, right], side) =>
+    Array.from({ length: Math.ceil((right - left) / WALL_TILE) }, (_, index) => {
+      const x = left + index * WALL_TILE;
+      return scene.add.image(x, WALL.foot, GRABEN_ART.wall).setOrigin(0, 1)
+        .setDepth(WALL.foot - 2).setName(`carved-wall-${side + 1}-${index + 1}`)
+        .setCrop(0, 0, Math.min(WALL_TILE, right - x), WALL_HEIGHT);
+    }));
+}
+
+function mountInscription(scene: Phaser.Scene, key: string, x: number, y: number, width: number): Phaser.GameObjects.Image {
+  const slab = scene.add.image(x, y, key).setOrigin(.5, 1).setDepth(WALL.foot - 1).setName(key);
+  return slab.setScale(width / slab.width);
+}
 
 /** 기사단 숙소: 이리스와, 묵은 뒤로 쉬어 갈 수 있는 침상 */
 export const GRABEN_BARRACKS_STAGE: StageDefinition = {
@@ -103,16 +142,6 @@ export const GRABEN_BARRACKS_STAGE: StageDefinition = {
   }),
 };
 
-/** 들것 (다친 기사가 그 앞에 서서 기댄다) */
-function drawStretcher(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
-  const g = scene.add.graphics({ x: 760, y: 1410 }).setDepth(1409).setName('stretcher');
-  g.fillStyle(0x1a1410, 0.25).fillEllipse(0, 6, 190, 44);
-  g.fillStyle(0xd9cbb0, 1).fillRoundedRect(-70, -22, 140, 34, 8);
-  g.fillStyle(0xb8a888, 1).fillRoundedRect(-66, -18, 34, 26, 6);
-  g.lineStyle(7, 0x6b4c31, 1).lineBetween(-98, -22, 98, -22).lineBetween(-98, 12, 98, 12);
-  return g;
-}
-
 /** 한글 마지막 글자의 받침 여부에 따라 주격 조사 '이'·'가'를 고른다 */
 function subjectParticle(text: string): '이' | '가' {
   const code = text.charCodeAt(text.length - 1);
@@ -120,11 +149,11 @@ function subjectParticle(text: string): '이' | '가' {
 }
 
 /** 글자가 새겨진 돌 하나 */
-function drawStone(scene: Phaser.Scene, text: string, index: number): Phaser.GameObjects.Container {
+function drawStone(scene: Phaser.Scene, id: StoneId, text: string, index: number): Phaser.GameObjects.Container {
   const x = LOOSE_STONES.x - 60 + (index % 2) * 124, y = LOOSE_STONES.y - 26 + Math.floor(index / 2) * 56;
-  const g = scene.add.graphics();
-  g.fillStyle(0x1a1410, 0.25).fillEllipse(0, 6, 116, 26);
-  g.fillStyle(0x8d8579, 1).fillRoundedRect(-54, -34, 108, 40, 6).fillStyle(0xbfb6a6, 1).fillRoundedRect(-54, -40, 108, 36, 6);
-  const label = scene.add.text(0, -22, text, { fontFamily: FONT, fontSize: '19px', fontStyle: 'bold', color: '#4a4136' }).setOrigin(0.5).setResolution(2);
-  return scene.add.container(x, y, [g, label]).setDepth(y - 2).setName(`letter-stone-${index + 1}`);
+  const stone = scene.add.image(0, -18, stoneTexture(id)).setDisplaySize(112, 52);
+  const label = scene.add.text(0, -22, text, {
+    fontFamily: FONT, fontSize: '19px', fontStyle: 'bold', color: '#f3e5ca', stroke: '#352e25', strokeThickness: 3,
+  }).setOrigin(0.5).setResolution(2);
+  return scene.add.container(x, y, [stone, label]).setDepth(y - 2).setName(`letter-stone-${index + 1}`);
 }

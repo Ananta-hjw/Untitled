@@ -83,13 +83,12 @@ export type ChapterElevenNpcId = 'lumiera' | 'iris' | 'graben-gatekeeper' | 'gra
 type Folk = Omit<NpcDef, 'x' | 'y'>;
 const knight = (id: ChapterElevenNpcId, name = '그라벤 기사'): Folk =>
   ({ id, name, role: '카이렌의 기사', skin: 'graben-folk', visualSkin: 'graven-knight', height: 150, dialogue: 'npc-graben-knight' });
-/** 문지기·석공·기사는 전용 원화가 생기기 전까지 비슷한 사람의 그림을 빌린다 (초상화도 없다) */
 const FOLK = {
   lumiera: { id: 'lumiera', name: '루미에라', role: '치유원에 들르는 천사', height: 148, dialogue: 'npc-lumiera' },
   iris: { id: 'iris', name: '이리스', role: '그라벤 정찰병', skin: 'graben-folk', visualSkin: 'iris', height: 145, dialogue: 'npc-iris' },
   kairen: { id: 'kairen', name: '카이렌', role: '그라벤 기사단장', skin: 'graben-folk', visualSkin: 'kairen', height: 158, dialogue: 'npc-kairen' },
-  'graben-gatekeeper': { id: 'graben-gatekeeper', name: '문지기', role: '그라벤 성문의 문지기', skin: 'graben-folk', visualSkin: 'soldier', height: 152, dialogue: 'npc-graben-gatekeeper' },
-  'graben-mason': { id: 'graben-mason', name: '석공', role: '성벽을 고치는 할머니의 아들', visualSkin: 'ferry-fisher-crew-b', height: 150, dialogue: 'npc-graben-mason' },
+  'graben-gatekeeper': { id: 'graben-gatekeeper', name: '문지기', role: '그라벤 성문의 문지기', skin: 'graben-folk', visualSkin: 'graben-gatekeeper', height: 152, dialogue: 'npc-graben-gatekeeper' },
+  'graben-mason': { id: 'graben-mason', name: '석공', role: '성벽을 고치는 할머니의 아들', visualSkin: 'graben-mason', height: 150, dialogue: 'npc-graben-mason' },
   'graben-knight-a': knight('graben-knight-a', '다친 기사'), 'graben-knight-b': knight('graben-knight-b', '지친 기사'),
   'graben-knight-c': knight('graben-knight-c'), 'graben-knight-d': knight('graben-knight-d'), 'graben-knight-e': knight('graben-knight-e'),
 } satisfies Record<ChapterElevenNpcId | 'kairen', Folk>;
@@ -203,7 +202,7 @@ const mirel = (text: string): DialogueLine => say('mirel', '미렐', text);
 const linea = (text: string): DialogueLine => say('linea', '리네아', text);
 export const iris = (text: string, speaker = '이리스'): DialogueLine => say('iris', speaker, text);
 export const kairen = (text: string): DialogueLine => say('kairen', '카이렌', text);
-export const gatekeeper = (text: string): DialogueLine => ({ speaker: '문지기', text });
+export const gatekeeper = (text: string): DialogueLine => say('graben-gatekeeper', '문지기', text);
 
 export const CHAPTER_ELEVEN_INSPECTIONS: Record<string, DialogueLine[]> = {
   'story-night-water': [

@@ -3424,7 +3424,7 @@ export const QUESTS: QuestDef[] = [
     ],
     steps: [
       { label: '그라벤 성문의 문지기와 이야기하기', need: 1, event: 'talk', npc: 'graben-gatekeeper', map: 'graben', lines: [
-        narrate('문지기', '멈추십시오. 성 안 사람이 아니면 못 들어갑니다.'),
+        line2('graben-gatekeeper', '문지기', '멈추십시오. 성 안 사람이 아니면 못 들어갑니다.'),
         line2('iris', '이리스', '우리 구해 준 사람이에요!'),
         line2('kairen', '카이렌', '제가 열라고 해도 이 문은 열리지 않습니다. 그래서 쓸모가 있습니다.'),
         hero('제가 들어갈 수 있는 조항이 있어요?'),
@@ -3472,10 +3472,10 @@ export const QUESTS: QuestDef[] = [
     steps: [
       { label: '그라벤의 석공에게 답장 전하기', need: 1, event: 'talk', npc: 'graben-mason', map: 'graben', lines: [
         hero('하얀 샘에서 왔어요. 어머니 답장이에요.'),
-        narrate('석공', '어머니가 답장을요? …답장은 처음이에요. 닿기는 하는지 몰랐는데.'),
+        line2('graben-mason', '석공', '어머니가 답장을요? …답장은 처음이에요. 닿기는 하는지 몰랐는데.'),
         hero('이제 읽어 주는 사람이 있어요.'),
-        narrate('석공', '「겨울에는 오지 마라. 길이 아직 험하다. 봄에 오면 국 끓여 주마.」 …어머니 말투 그대로네.'),
-        narrate('석공', '그럼 더 자주 써야겠네요. 아, 그 돌 좀 봐 주실래요? 빼낸 순서를 잊어버렸어요.'),
+        line2('graben-mason', '석공', '「겨울에는 오지 마라. 길이 아직 험하다. 봄에 오면 국 끓여 주마.」 …어머니 말투 그대로네.'),
+        line2('graben-mason', '석공', '그럼 더 자주 써야겠네요. 아, 그 돌 좀 봐 주실래요? 빼낸 순서를 잊어버렸어요.'),
       ] },
       { label: '빼낸 돌 넷을 글이 되게 맞추기', need: 1, event: 'inspect', spot: 'stone-letters', map: 'graben' },
       { label: '석공과 이야기하기', need: 1, event: 'talk', npc: 'graben-mason', map: 'graben' },
@@ -3490,9 +3490,9 @@ export const QUESTS: QuestDef[] = [
     ],
     reminder: [line2('gorge-grandma', '순례자 할머니', '그라벤 가면 돌가루 뒤집어쓴 애를 찾아. 이마가 나를 닮았어.')],
     done: [
-      narrate('석공', '덕분에 오늘 안에 끼우겠어요. 이거 가져가세요. 방금 맞춘 줄을 종이에 떠 놨어요.'),
+      line2('graben-mason', '석공', '덕분에 오늘 안에 끼우겠어요. 이거 가져가세요. 방금 맞춘 줄을 종이에 떠 놨어요.'),
       hero('「짐을 든 이에게는 길을 먼저 내준다.」'),
-      narrate('석공', '어머니한테도 한 장 보낼 거예요. 이번에는 답장이 올 테니까요.'),
+      line2('graben-mason', '석공', '어머니한테도 한 장 보낼 거예요. 이번에는 답장이 올 테니까요.'),
     ],
   },
   // ---------------------------------------------------------------- 3장 서브 1·2 (docs/story-chapter3.md "서브 퀘스트 (2개)", story/chapterThreeSides.ts)

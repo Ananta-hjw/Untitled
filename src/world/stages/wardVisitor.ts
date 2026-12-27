@@ -1,6 +1,8 @@
 // 11장 메인 1 「잠든 병실의 손님」의 하얀 샘 병실과 기도실: 꽃잎 벽, 코 고는 아저씨, 손님과 미렐의 드나듦.
-// 싸움의 규칙은 combat/wardVisitor.ts, 흐름은 scenes/game/encounters/WardVisitor.ts. 꽃잎은 코드로 그린다.
+// 싸움의 규칙은 combat/wardVisitor.ts, 흐름은 scenes/game/encounters/WardVisitor.ts.
 import type Phaser from 'phaser';
+import petalWallUrl from '../../assets/effects/chapter11/vertical-petal-wall.webp?url';
+import petalWallData from '../../assets/effects/chapter11/vertical-petal-wall-frames.json';
 import { WARD, laneCenter, type Snore } from '../../combat/wardVisitor';
 import { preloadNpcs } from '../../entities/Npc';
 import type { StageContext } from '../../scenes/game/GameContext';
@@ -11,6 +13,7 @@ import { CORNER_BED } from '../hospiceRooms';
 import { CHAPTER_FIVE_CAST } from '../../story/chapterFive';
 import type { WardPainter, WardView } from '../wardPainter';
 import type { MapStage, StageDefinition } from './MapStage';
+import { loadStageImage } from './frostRidge';
 import { syncWhiteSpringPeople } from './whiteWard';
 
 const visiting = (quests: QuestState): boolean => { const step = visitorStep(quests); return step !== undefined && step !== Infinity; };
@@ -18,7 +21,9 @@ const LUMIERA = CHAPTER_ELEVEN_FOLK.filter(n => n.id === 'lumiera');
 const SNORE_LOOK: Record<Snore, { text: string; color: string }> = {
   loud: { text: '드르렁… 쿠우…', color: '#d8e4f4' }, falter: { text: '드르… 컥', color: '#ffd98a' }, hush: { text: '…', color: '#ff9c8a' },
 };
-const PETALS_PER_LANE = 9;
+const PETAL_WALL = 'ward-vertical-petal-wall';
+const LANE_HEIGHT = (WARD.bottom - WARD.top) / WARD.lanes;
+type PetalFrame = 'gather' | 'active' | 'dissipate';
 const FONT = 'system-ui, sans-serif';
 
 /** 병실의 그림을 싸움에 빌려준다 (장면은 StageHost.get(WARD_VISITOR_STAGE)로 받는다) */
@@ -28,6 +33,7 @@ export const WARD_VISITOR_STAGE: StageDefinition<WardVisitorStage> = {
   id: 'ward-visitor',
   active: visiting,
   preload(scene) {
+    loadStageImage(scene, PETAL_WALL, petalWallUrl);
     preloadNpcs(scene, [...LUMIERA, ...CHAPTER_FIVE_CAST.filter(n => n.id === 'mirel')]);
   },
   create: ctx => new VisitorWard(ctx),
@@ -36,11 +42,18 @@ export const WARD_VISITOR_STAGE: StageDefinition<WardVisitorStage> = {
 class VisitorWard implements WardVisitorStage {
   /** 줄마다 하나: 시온의 앞뒤로 알맞게 가려지게 깊이를 나눈다 */
   private readonly lanes: readonly Phaser.GameObjects.Graphics[];
+  private readonly curtains: Phaser.GameObjects.Image[] = [];
+  private curtainCount = 0;
+  private departure?: Phaser.Tweens.Tween;
   private readonly snore: Phaser.GameObjects.Text;
   private heard?: Snore;
 
   constructor(private readonly ctx: StageContext) {
     const { scene } = ctx;
+    const texture = scene.textures.get(PETAL_WALL);
+    for (const { name, x, y, w, h } of petalWallData.frames) {
+      if (!texture.has(name)) texture.add(name, 0, x, y, w, h);
+    }
     this.lanes = Array.from({ length: WARD.lanes }, (_, lane) => scene.add.graphics().setDepth(laneCenter(lane) + 20).setName(`ward-petals-${lane}`));
     // 코를 고는 사람은 5장부터 구석 자리에 누워 있던 환자다 (그림은 stages/hospiceRooms.ts)
     this.snore = scene.add.text(CORNER_BED.x, CORNER_BED.y - 150, '', {
@@ -69,6 +82,8 @@ class VisitorWard implements WardVisitorStage {
 
   petals(view: WardView | undefined, now: number): void {
     for (const lane of this.lanes) lane.clear();
+    for (const curtain of this.curtains) curtain.setVisible(false);
+    this.curtainCount = 0;
     this.snore.setVisible(!!view);
     if (!view) return;
     // 꽃잎을 피울 때는 손을 내밀고, 벽이 지나가는 동안에는 다시 침상을 살핀다
@@ -83,39 +98,46 @@ class VisitorWard implements WardVisitorStage {
       const fade = Math.min(1, (WARD.wallTo - wall.x) / 110);
       for (let lane = 0; lane < WARD.lanes; lane++) {
         if (lane === wall.gap) this.opening(lane, wall.x, now, fade);
-        else if (lane !== wall.cut) this.curtain(lane, wall.x, now, fade);
+        else if (lane !== wall.cut) this.curtain(lane, wall.x, fade < 0.64 ? 'dissipate' : 'active', fade);
       }
     }
     if (!view.gathering) return;
     const { gap, bloom } = view.gathering;
     for (let lane = 0; lane < WARD.lanes; lane++) {
       if (lane === gap) this.opening(lane, WARD.wallFrom, now, bloom);
-      else this.curtain(lane, WARD.wallFrom, now, bloom * 0.7, bloom);
+      else this.curtain(lane, WARD.wallFrom, 'gather', bloom * 0.85);
     }
   }
 
   visitorLeaves(): void {
     const { ctx } = this, visitor = ctx.npcById('lumiera');
-    if (visitor) ctx.removeNpc(visitor);
+    if (visitor) {
+      visitor.setStoryAction('retreat');
+      this.departure = ctx.scene.tweens.add({
+        targets: visitor, x: visitor.x - 34, y: visitor.y - 24, alpha: 0,
+        duration: 540, ease: 'Sine.easeIn',
+        onComplete: () => { this.departure = undefined; ctx.removeNpc(visitor); },
+      });
+    }
     if (!ctx.npcById('mirel')) ctx.addNpc({ ...CHAPTER_FIVE_CAST.find(n => n.id === 'mirel')!, ...MIREL_AT_DAWN, facing: 'right' });
   }
 
   destroy(): void {
+    this.departure?.stop();
+    for (const curtain of this.curtains) curtain.destroy();
     for (const lane of this.lanes) lane.destroy();
     this.snore.destroy();
   }
 
-  /** 꽃잎이 드리운 줄: 바닥의 옅은 빛 띠 위로 꽃잎이 흔들리며 떠 있다 */
-  private curtain(lane: number, x: number, now: number, alpha: number, bloom = 1): void {
-    const g = this.lanes[lane]!, half = (WARD.bottom - WARD.top) / WARD.lanes / 2, y = laneCenter(lane);
-    g.fillStyle(0x7d62c8, 0.3 * alpha).fillRoundedRect(x - WARD.wallHalf, y - half, WARD.wallHalf * 2, half * 2, 18);
-    for (let i = 0; i < PETALS_PER_LANE; i++) {
-      const sway = Math.sin(now / 260 + i * 1.9 + lane), rise = (30 + (i * 37) % 78) * bloom;
-      const px = x + sway * 14 + ((i * 29) % 34) - 17, py = y - half + ((i + 0.5) / PETALS_PER_LANE) * half * 2 - rise;
-      // 밝은 마룻바닥에서도 보이게 짙은 테두리를 먼저 깐다
-      g.fillStyle(0x8468c4, 0.75 * alpha).fillEllipse(px, py, 35 + 6 * sway, 20 - 4 * sway);
-      g.fillStyle(i % 3 ? 0xffffff : 0xeadfff, alpha).fillEllipse(px, py, 29 + 6 * sway, 14 - 4 * sway);
-    }
+  /** 꽃잎 그림 아래의 얇은 빛 띠가 실제로 막히는 범위를 보여 준다. */
+  private curtain(lane: number, x: number, phase: PetalFrame, alpha: number): void {
+    const y = laneCenter(lane), index = this.curtainCount++;
+    this.lanes[lane]!.fillStyle(0x7d62c8, 0.2 * alpha)
+      .fillRoundedRect(x - WARD.wallHalf, y - LANE_HEIGHT / 2, WARD.wallHalf * 2, LANE_HEIGHT, 14);
+    const image = this.curtains[index] ??= this.ctx.scene.add.image(0, 0, PETAL_WALL)
+      .setOrigin(0.5, 1).setName('ward-petal-curtain');
+    image.setFrame(phase).setDisplaySize(62, LANE_HEIGHT + 18)
+      .setPosition(x, y + LANE_HEIGHT / 2).setDepth(y + 21).setAlpha(alpha).setVisible(true);
   }
 
   /** 비어 있는 줄: 바닥에 달빛이 길을 낸다 */

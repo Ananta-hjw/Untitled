@@ -1,3 +1,4 @@
+import barracksGround from '../assets/maps/graben/interiors/barracks-ground.webp?url';
 import pilgrimInnGround from '../assets/maps/white-spring-town/interiors/pilgrim-inn-ground.webp?url';
 import townHallGround from '../assets/maps/white-spring-town/interiors/town-hall-ground.webp?url';
 import { WHITE_SPRING_HALL_ID, WHITE_SPRING_INN_ID } from './whiteSpringTown';
@@ -62,7 +63,7 @@ import type { GameMap } from './maps';
 const URLS: Record<string, string> = {
   'mind-ring': mindRingGround,
   // 11장 기사단 숙소: 전용 원화가 생기기 전까지 순례자 여관의 방을 빌린다
-  [GRABEN_BARRACKS]: pilgrimInnGround,
+  [GRABEN_BARRACKS]: barracksGround,
   [STATION_OFFICE_ID]: stationOfficeGround,
   [WHITE_SPRING_INN_ID]: pilgrimInnGround, [WHITE_SPRING_HALL_ID]: townHallGround,
   [HOSPICE_WARD]: wardGround, [HOSPICE_HERB_ROOM]: herbRoomGround, [HOSPICE_PRAYER_ROOM]: prayerRoomGround, 'refugee-camp': campGround, 'in-jaeneomi-tavern': tavernGround, 'in-jaeneomi-backroom': backroomArt, 'in-jaeneomi-apothecary': apothecaryGround, home, linea, chief, clinic, hall, store, smithy, inn, 'south-field': field, 'reed-swamp': swamp, 'abandoned-foundry': foundry, 'mist-island': island, 'east-bank': eastBank, 'willow-field': willowField };
