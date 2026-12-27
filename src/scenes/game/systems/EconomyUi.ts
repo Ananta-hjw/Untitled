@@ -15,6 +15,7 @@ import type { CharacterPanel, CharacterTab, CharacterView } from '../../../ui/Ch
 import type { PanelAction } from '../../../ui/ItemPanel.ts';
 import type { ChoiceOption } from '../../../ui/StoryChoice.ts';
 import type { UpgradeNotice, UpgradeRow, UpgradeVisual } from '../../../ui/UpgradeCelebration.ts';
+import type { PanelHandle } from '../LazyPanel.ts';
 import type { EconomySystem, FlaskReward } from './EconomySystem.ts';
 
 /**
@@ -54,8 +55,8 @@ export interface EconomyUiHost {
   readonly baseMaxHp: number;
   /** 약초 기운으로 늘어난 최대 체력 */
   readonly herb: number;
-  readonly characterPanel: CharacterPanelView | undefined;
-  readonly itemPanel: ItemPanelView | undefined;
+  readonly characterPanel: PanelHandle<CharacterPanelView>;
+  readonly itemPanel: PanelHandle<ItemPanelView>;
   readonly celebration: CelebrationView | undefined;
   /** 잿빛 가루·부식으로 느려져 있는지 */
   slowed(): boolean;
@@ -119,10 +120,10 @@ export class EconomyUi {
   /** 캐릭터 창을 연다. smithy면 shop의 대장간(강화·승급·장신구). 대화·메뉴·이동 중에는 열지 않는다. */
   openCharacterPanel(tab: CharacterTab, smithy = false, fromPause = false, shop: GearShopId = 'doran'): boolean {
     const { host } = this;
-    const panel = host.characterPanel;
-    if (!host.hero?.alive || !panel || !host.canOpenPanel()) return false;
+    if (!host.hero?.alive || !host.canOpenPanel()) return false;
     this.returnToPause = fromPause;
     host.hideForPanel();
+    const panel = host.characterPanel.get();
     if (smithy) panel.showSmithy(this.characterView(), shop);
     else panel.show(tab, this.characterView(), fromPause);
     return true;
@@ -140,7 +141,7 @@ export class EconomyUi {
   openItemPanel(mode: 'bag' | 'shop', shop: ShopId = 'merina'): void {
     this.shopId = shop;
     this.host.hideForPanel();
-    this.host.itemPanel?.show(mode, this.economy.inventory, shop);
+    this.host.itemPanel.get().show(mode, this.economy.inventory, shop);
   }
 
   /** 페른의 수레: 여행 물품(아이템 창)과 여행 장신구(장신구 상점 창) 가운데 고른다. */
@@ -163,7 +164,7 @@ export class EconomyUi {
 
   onItemAction(action: PanelAction): void {
     const { economy, host } = this;
-    const items = host.itemPanel, character = host.characterPanel;
+    const items = host.itemPanel.made, character = host.characterPanel.made;
     if (action.type === 'use') {
       if (host.now < economy.nextUseAt) {
         const message = `재사용까지 ${Math.ceil((economy.nextUseAt - host.now) / 1000)}초 · 창을 닫으면 시간이 흐릅니다.`;
@@ -203,43 +204,43 @@ export class EconomyUi {
     const { economy, host } = this;
     const next = allocate(economy.character.alloc, stat, host.level);
     if (!next) {
-      host.characterPanel?.setStatus('남은 포인트가 없어요. 레벨이 오르면 받을 수 있어요.', true);
+      host.characterPanel.made?.setStatus('남은 포인트가 없어요. 레벨이 오르면 받을 수 있어요.', true);
       return;
     }
     economy.setAlloc(next);
     host.applyCharacterChange();
-    host.characterPanel?.setStatus(`능력치를 올렸어요 · 남은 포인트 ${pointsLeft(host.level, next)}`);
+    host.characterPanel.made?.setStatus(`능력치를 올렸어요 · 남은 포인트 ${pointsLeft(host.level, next)}`);
   }
 
   /** 장신구를 끼거나 뺀다. next가 null이면 그 칸에 낄 수 없다. */
   changeGear(next: CharacterData['gear'] | null, message: string): void {
     const { host } = this;
     if (!next) {
-      host.characterPanel?.setStatus('이 칸에는 낄 수 없어요.', true);
+      host.characterPanel.made?.setStatus('이 칸에는 낄 수 없어요.', true);
       return;
     }
     this.economy.setGear(next);
     host.applyCharacterChange();
-    host.characterPanel?.setStatus(message);
+    host.characterPanel.made?.setStatus(message);
   }
 
   enhanceGearSlot(slot: EnhanceSlotId): void {
     const { host } = this;
-    const result = this.economy.enhance(slot, host.characterPanel?.shop ?? 'doran');
+    const result = this.economy.enhance(slot, host.characterPanel.made?.shop ?? 'doran');
     if (!result) {
-      host.characterPanel?.setStatus('골드가 부족해 강화할 수 없어요.', true);
+      host.characterPanel.made?.setStatus('골드가 부족해 강화할 수 없어요.', true);
       return;
     }
     host.refreshInventory();
     host.applyCharacterChange();
     host.onForgeUpgrade?.(false, 1);
-    host.characterPanel?.flashSlot?.(slot, false, 1);
-    host.characterPanel?.setStatus(`${SLOT_INFO[slot].name} +${result.level} 강화 · −${result.cost} G`);
+    host.characterPanel.made?.flashSlot?.(slot, false, 1);
+    host.characterPanel.made?.setStatus(`${SLOT_INFO[slot].name} +${result.level} 강화 · −${result.cost} G`);
   }
 
   promoteGearSlot(slot: EnhanceSlotId): void {
     const { economy, host } = this;
-    const panel = host.characterPanel;
+    const panel = host.characterPanel.made;
     if (host.quests['first-sword']?.status !== 'done') {
       panel?.setStatus("1장 '도란의 검' 퀘스트 완료 후 승급할 수 있어요.", true);
       return;
@@ -338,7 +339,7 @@ export class EconomyUi {
   /** 대장간·수레의 장신구를 사거나 판다. */
   tradeGear(id: GearId, type: 'buy' | 'sell'): void {
     const { host } = this;
-    const panel = host.characterPanel;
+    const panel = host.characterPanel.made;
     if (!this.economy.tradeGear(id, type, panel?.shop ?? 'doran')) {
       panel?.setStatus('거래할 수 없어요. 골드와 보유 수량을 확인해 주세요.', true);
       return;

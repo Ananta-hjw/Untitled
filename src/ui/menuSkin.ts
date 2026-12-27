@@ -20,7 +20,8 @@ const BUTTON_SKINS: Record<ButtonTone, [number, number, string]> = {
 export function menuText(scene: Phaser.Scene, depth: number, content: string, size: number, color = MENU_COLOR.ink, bold = false) {
   return scene.add.text(0, 0, content, {
     fontFamily: FONT, fontSize: `${size}px`, fontStyle: bold ? 'bold' : 'normal', color,
-  }).setDepth(depth).setScrollFactor(0).setResolution(2);
+    resolution: 2, // setResolution()으로 나중에 정하면 글자를 두 번 그린다.
+  }).setDepth(depth).setScrollFactor(0);
 }
 
 export function menuButton(scene: Phaser.Scene, depth: number, label: string, onTap: () => void, size = 21) {

@@ -9168,7 +9168,8 @@ test('3장 서브 카야의 덫: 덫에 묶인 덩굴이만 세고, 뒷숲 샘�
       loose.character.hp = 0;
       s.resolveEnemyHit(loose, true, 0, 0, 0);
       const countLoose = s.quests['kaya-snares'].count;
-      step(Math.ceil(${ENEMY.respawnMs} / 25) + 10);
+      // 되살아나는 때는 게임 시계라 타격 멈춤과 느려짐만큼 밀린다. 넉넉히 기다린다.
+      for (let i = 0; i < ${ENEMY.respawnMs} / 25 * 2 && creepers().length < 3; i++) step(1);
       const respawned = creepers().length;
       // 덫 위로 데려간 덩굴이는 묶이고, 묶인 채 쓰러뜨리면 센다
       const bound = creepers()[0];
@@ -10623,7 +10624,7 @@ test('7장 메인 3: 석상을 석판 그림대로 돌리면 문지기가 깨어
     out.button = s.pauseMenu.notebookButton.visible;
     s.pauseMenu.openNotebook(); const now = s.now; step(10);
     out.frozen = s.menuOpen() && s.now === now;
-    const book = s.ui.notebook;
+    const book = s.panels.notebook.get();
     out.first = [book.region.text, book.name.text, book.note.visible];
     book.turn(4); out.last = [book.region.text, book.pageLabel.text];
     book.close(); out.closed = !s.menuOpen();
@@ -11762,7 +11763,7 @@ test('10장 서브: 협곡에서 찾은 짐 셋을 안에 든 물건을 보고 �
     const give = label => { talk('story-luggage-return'); pick(label); };
     give('순례자 할머니');
     const wrong = stepOf('lost-luggage');
-    give('수레 몰이꾼'); give('순례자 할머니'); give('젊은 순례자');
+    give('수레 몰이꾼'); give('순례자 할머니'); give('순례자');
     const given = stepOf('lost-luggage');
     talk('npc-gorge-pilgrim'); flush();
     return { found, wrong, given, done: stepOf('lost-luggage'), charm: JSON.stringify(s.character).includes('singed-bell') };

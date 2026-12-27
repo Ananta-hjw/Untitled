@@ -1,5 +1,5 @@
 // 장면의 화면 틀 (12단계 ③, docs/refactor-plan.md): 조이스틱, 전투·물약·기술 버튼과 그 키, HUD,
-// 일시정지 버튼·메뉴와 설정, 미니맵·퀘스트 표시·퀘스트 창, 정보 버튼, 월드맵, 출구 안내를 만들고 자리를 잡는다.
+// 일시정지 버튼과 설정, 미니맵·퀘스트 표시, 정보 버튼, 출구 안내를 만들고 자리를 잡는다(창들은 GamePanels.ts).
 // 누를 때 무슨 일이 일어나는지(대화 넘기기, 창 열기, 일시정지 …)는 장면의 일이라 좁은 GameUiHost로 빌린다.
 // 장면의 init()에서 새로 만든다. 만든 것들은 재시작 때 장면과 함께 사라진다.
 import Phaser from 'phaser';
@@ -10,18 +10,14 @@ import type { SaveStorage } from '../../entities/saveData';
 import { ActionButton } from '../../ui/ActionButton';
 import { actionIcon, createActionIcons } from '../../ui/actionIcons';
 import { BUTTON_RADIUS, JOYSTICK_REST, SKILL_SLOT_COUNT, combatButtonLayout, joystickRestPosition, joystickZone } from '../../ui/buttonLayout';
-import type { CharacterTab } from '../../ui/CharacterPanel';
 import { ExitHint } from '../../ui/ExitHint';
 import { Hud } from '../../ui/Hud';
 import { ITEM_ICON_TEXTURE } from '../../ui/itemIcons';
 import { Minimap } from '../../ui/Minimap';
-import { NotebookPanel } from '../../ui/NotebookPanel';
-import { PauseMenu, type ChapterMenuOptions, type DebugWeaponRankOptions, type NotebookMenuOptions, type PracticeMenuOptions } from '../../ui/PauseMenu';
-import { QuestJournal } from '../../ui/QuestJournal';
+import type { PauseMenuOptions } from '../../ui/PauseMenu';
 import { QuestTracker } from '../../ui/QuestTracker';
 import { loadSettings, saveSettings, sizeScale, type Settings } from '../../ui/settingsData';
 import { VirtualJoystick } from '../../ui/VirtualJoystick';
-import { WorldMap } from '../../ui/WorldMap';
 import type { Interactable } from '../../world/interactables';
 import type { GameMap } from '../../world/maps';
 import { nextStressCount } from '../../world/npcs';
@@ -49,21 +45,16 @@ export interface GameUiHost {
   /** 맵 이름 아래 들어올 때의 안내 */
   hudHint(): string;
   drawHud(): void;
-  /** 설정이 바뀐 뒤: 저스트 회피 시간과, 메뉴가 있으면 자리 다시 잡기 */
-  settingsApplied(settings: Settings, layout: boolean): void;
+  /** 설정을 적용한 뒤: 저스트 회피 시간과 음량, 자리 다시 잡기 */
+  settingsApplied(settings: Settings): void;
   resume(): void;
   backButton(): void;
-  openCharacterPanel(tab: CharacterTab): boolean;
   openQuestJournal(): void;
   openWorldMap(): void;
   /** 출구 안내의 문을 눌렀을 때 */
   tapDoor(door: Interactable): void;
-  /** 보스 연습(디버그): 조작 설정 아래의 목록과 시작·끝내기 (story/bossPractice.ts) */
-  readonly practice?: PracticeMenuOptions;
-  /** 무기 승급(디버그): 조작 설정에서 0~5단계 즉시 전환 */
-  readonly debugWeaponRank?: DebugWeaponRankOptions;
-  readonly chapters?: ChapterMenuOptions;
-  readonly notebook?: NotebookMenuOptions;
+  /** 일시정지 메뉴 가운데 장면이 정하는 것 (캐릭터 창, 보스 연습, 지난 장, 마물 수첩 …) */
+  readonly pauseMenu: Pick<PauseMenuOptions, 'onCharacter' | 'practice' | 'debugWeaponRank' | 'chapters' | 'notebook'>;
 }
 
 export class GameUi {
@@ -77,13 +68,9 @@ export class GameUi {
   pauseButton!: ActionButton;
   characterButton?: ActionButton;
   hud!: Hud;
-  pauseMenu!: PauseMenu;
   settings!: Settings;
   minimap?: Minimap;
   questTracker?: QuestTracker;
-  questJournal?: QuestJournal;
-  notebook?: NotebookPanel;
-  worldMap?: WorldMap;
   exitHint?: ExitHint;
   attackKeys: Key[] = [];
   blockKeys: Key[] = [];
@@ -195,13 +182,32 @@ export class GameUi {
     host.drawHud();
   }
 
-  /** 일시정지 버튼·메뉴(설정을 읽어 적용한다), Esc, 안드로이드 뒤로가기, 미니맵·퀘스트 표시·퀘스트 창 */
+  /** 일시정지 버튼과 설정(읽어서 적용한다), Esc, 안드로이드 뒤로가기, 미니맵·퀘스트 표시 */
   buildPause(): void {
     const { host } = this;
     const scene = host.scene;
     this.settings = loadSettings(host.storage);
     this.pauseButton = new ActionButton(scene, { x: 0, y: 0, radius: 30, label: 'II', color: 0x2a2018, fontSize: 22 });
-    this.pauseMenu = new PauseMenu(scene, {
+    const keyboard = scene.input.keyboard;
+    this.pauseKeys = keyboard ? [keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC)] : [];
+    // 안드로이드 뒤로가기: 바로 앱을 끄지 않고 일시정지 메뉴를 연다 (웹에서는 아무 일도 없다).
+    try {
+      this.backButtonListener = App.addListener('backButton', () => host.backButton());
+      this.backButtonListener.catch(() => undefined);
+    } catch {
+      this.backButtonListener = undefined;
+    }
+    this.applySettings(this.settings);
+    this.minimap = new Minimap(scene, host.map);
+    this.questTracker = new QuestTracker(scene, () => host.openQuestJournal());
+    this.questKeys = keyboard ? [keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.O)] : [];
+  }
+
+  /** 일시정지 메뉴의 내용 (GamePanels가 메뉴를 처음 열 때 묻는다) */
+  pauseOptions(): PauseMenuOptions {
+    const { host } = this;
+    const { scene } = host;
+    return {
       settings: this.settings,
       onResume: () => host.resume(),
       onSettingsChange: (settings) => {
@@ -218,27 +224,8 @@ export class GameUi {
       stressLabel: import.meta.env.DEV ? () => `성능 테스트: ${host.stressCount ? `${host.stressCount}명` : '끔'}` : undefined,
       // 마을에서 사람 수를 바꿔 다시 시작한다. 끔 → 50 → 100 → 200 → 끔 (DEV 전용).
       onStress: import.meta.env.DEV ? () => scene.scene.restart({ map: 'village', stress: nextStressCount(host.stressCount) }) : undefined,
-      onCharacter: tab => host.openCharacterPanel(tab),
-      practice: host.practice,
-      debugWeaponRank: host.debugWeaponRank,
-      chapters: host.chapters,
-      notebook: host.notebook,
-    });
-    const keyboard = scene.input.keyboard;
-    this.pauseKeys = keyboard ? [keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC)] : [];
-    // 안드로이드 뒤로가기: 바로 앱을 끄지 않고 일시정지 메뉴를 연다 (웹에서는 아무 일도 없다).
-    try {
-      this.backButtonListener = App.addListener('backButton', () => host.backButton());
-      this.backButtonListener.catch(() => undefined);
-    } catch {
-      this.backButtonListener = undefined;
-    }
-    this.applySettings(this.settings);
-    this.minimap = new Minimap(scene, host.map);
-    this.questTracker = new QuestTracker(scene, () => host.openQuestJournal());
-    this.questJournal = new QuestJournal(scene, () => host.resume());
-    this.notebook = new NotebookPanel(scene, () => host.resume());
-    this.questKeys = keyboard ? [keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.O)] : [];
+      ...host.pauseMenu,
+    };
   }
 
   /** 회복 물약 병 버튼(키 Q)과 기술 칸(키 1–4). 물약 그림은 registerItemIcons 뒤에 쓴다. */
@@ -262,7 +249,7 @@ export class GameUi {
     this.skillKeys = keyboard ? digits.slice(0, SKILL_SLOT_COUNT).map(code => keyboard.addKey(code)) : [];
   }
 
-  /** 정보 버튼(키 C·I), 월드맵(미니맵을 누르거나 M), 출구 안내 */
+  /** 정보 버튼(키 C·I), 월드맵을 여는 미니맵과 키 M, 출구 안내 */
   buildMapControls(): void {
     const { host } = this;
     const scene = host.scene;
@@ -271,13 +258,12 @@ export class GameUi {
     this.characterButton = new ActionButton(scene, { x: 0, y: 0, radius: 30, label: '정보', color: 0x2a2018, fontSize: 17 });
     this.characterKeys = keyboard
       ? [keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.C), keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.I)] : [];
-    this.worldMap = new WorldMap(scene, host.map, () => host.resume());
     this.exitHint = new ExitHint(scene, host.map, (door) => host.tapDoor(door));
     this.minimap?.onTap(() => host.openWorldMap());
     this.mapKeys = keyboard ? [keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.M)] : [];
   }
 
-  /** 버튼·조이스틱 크기와 저스트 회피 시간. 메뉴가 이미 있으면(설정을 바꾼 것이면) 자리도 다시 잡는다. */
+  /** 버튼·조이스틱 크기와 저스트 회피 시간. 자리도 다시 잡는다. */
   applySettings(settings: Settings): void {
     this.settings = settings;
     const buttons = sizeScale(settings.buttonSize);
@@ -289,7 +275,7 @@ export class GameUi {
     this.host.resonanceButton?.setSizeScale(buttons);
     for (const button of this.skillButtons) button.setSizeScale(buttons);
     this.joystick.setSizeScale(sizeScale(settings.joystickSize));
-    this.host.settingsApplied(settings, !!this.pauseMenu);
+    this.host.settingsApplied(settings);
   }
 
   /** 화면 너비가 바뀔 때 이 틀이 만든 것의 자리를 잡는다. 장면의 layout()이 부른다. */
@@ -313,11 +299,7 @@ export class GameUi {
     // 미니맵은 일시정지 버튼 왼쪽, 퀘스트 목록은 그 아래에 오른쪽으로 맞춘다.
     this.minimap?.layout(width - 172, 92);
     if (this.minimap) this.questTracker?.layout(width - 20, this.minimap.bottom + 4);
-    this.worldMap?.layout(width);
-    this.questJournal?.layout(width);
-    this.notebook?.layout(width);
     this.exitHint?.layout(width);
-    this.pauseMenu.layout(width);
   }
 
   /** 장면이 끝날 때: 안드로이드 뒤로가기 듣기를 멈춘다. */

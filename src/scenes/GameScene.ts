@@ -34,6 +34,7 @@ import { BreakReticle } from '../combat/BreakReticle';
 import { WorldGates, type WorldGatesHost } from './game/systems/WorldGates';
 import { WORLD_GATES_SAVE_KEY } from '../world/gates';
 import { EconomyUi, type EconomyUiHost } from './game/systems/EconomyUi';
+import { GamePanels, type GamePanelsHost } from './game/GamePanels';
 import { GameUi, type GameUiHost } from './game/GameUi';
 import { weaponSlashPalette } from '../combat/attackFeel';
 import { canMoveCancelAttack } from '../entities/attackTiming';
@@ -67,7 +68,7 @@ import {
   gearScales,
 } from '../items/equipment';
 import { weaponVisualForRank } from '../entities/weaponPose';
-import { CharacterPanel, type CharacterTab, type CharacterView } from '../ui/CharacterPanel';
+import type { CharacterPanel, CharacterTab, CharacterView } from '../ui/CharacterPanel';
 import { preloadIcons } from '../ui/icons';
 import { locomotionRate } from '../entities/movement';
 import { Character } from '../entities/Character';
@@ -99,7 +100,7 @@ import { mapPreview } from '../ui/mapPreview';
 import { Hud, ORBS, type HudAbsorbInfo } from '../ui/Hud';
 import { DamageNumbers } from '../ui/DamageNumbers';
 import { DialogueBox, preloadDialogue } from '../ui/DialogueBox';
-import { PauseMenu } from '../ui/PauseMenu';
+import type { PauseMenu } from '../ui/PauseMenu';
 import { TITLE_FADE_MS } from './TitleScene';
 import { IDLE_FPS, PLAY_FPS, frameRate } from '../core/frameRate';
 import { resonanceSpeed, orbFill, grownResonance, resonanceGrowthRows, type ResonancePower } from '../combat/resonance';
@@ -128,7 +129,7 @@ import { AbsorbSystem, type AbsorbHost, type AllyPool, type ReflectedShot } from
 import { inspectScenes, type TalkScene } from '../story/talkScenes';
 import { NightBellStage } from './NightBellStage';
 import type { StealthStage } from '../world/StealthStage';
-import { DeathPanel } from '../ui/DeathPanel';
+import type { DeathPanel } from '../ui/DeathPanel';
 import { deathReport, emptyDamageLog, recordDamage, type DamageLog } from '../combat/damageLog';
 import { audioScale, justDodgeWindowMs, sizeScale, type Settings } from '../ui/settingsData';
 import { HERO_NAME, type DialogueLine } from '../story/dialogues';
@@ -145,8 +146,8 @@ import { FERN, chapterTwoNpcs, chapterTwoSpots, FERRY_INN, FERRY_NIGHT_LEVEL, fe
 import { PerfOverlay } from '../ui/PerfOverlay';
 import { Minimap } from '../ui/Minimap';
 import { QuestTracker } from '../ui/QuestTracker';
-import { QuestJournal } from '../ui/QuestJournal';
-import { StoryChoice } from '../ui/StoryChoice';
+import type { QuestJournal } from '../ui/QuestJournal';
+import type { StoryChoice } from '../ui/StoryChoice';
 import { lanternAreaLevels } from '../story/threeLanterns';
 import { JOAN_DOCK, REN_DEBT_KEY, REN_LEAVE_PATH, parseRenDebt, WHITE_FLOWER_QUEST, chapterThreeKillCounts, chapterThreeNpcs, chapterThreeSpawnsAnyStep, joanLeftParty, whiteFlowerStep } from '../story/chapterThree';
 import { BorrowedSave } from '../story/borrowedSave';
@@ -213,8 +214,8 @@ import { defenderRecovery, loadDefenderInjuries, saveDefenderInjuries } from '..
 import type { NpcId } from '../world/npcs';
 import { FLASK, flaskHeal, flaskMax, type FlaskState } from '../items/healFlask';
 import { preloadItemIcons, registerItemIcons } from '../ui/itemIcons';
-import { ItemPanel, type PanelAction } from '../ui/ItemPanel';
-import { WorldMap } from '../ui/WorldMap';
+import type { ItemPanel, PanelAction } from '../ui/ItemPanel';
+import type { WorldMap } from '../ui/WorldMap';
 import { ExitHint } from '../ui/ExitHint';
 import { DoorVisuals } from '../ui/DoorVisuals';
 import { VISITED_SAVE_KEY, parseVisited, regionOf, serializeVisited, type RegionId } from '../world/worldMap';
@@ -278,8 +279,6 @@ export class GameScene extends Phaser.Scene {
   private deathMessage?: Phaser.GameObjects.Text;
   /** 이 맵에 들어오거나 다시 일어난 뒤 받은 피해 (쓰러지면 보여 준다) */
   private damageLog: DamageLog = emptyDamageLog();
-  /** 쓰러졌을 때의 창: 누구에게 얼마나 맞았는지, 확인하면 마지막으로 쉰 곳으로 */
-  private deathPanel?: DeathPanel;
   /** 1장 보스: 경고·체력 막대, 싸우는 보스, 경고가 끝나는 시각과 그때 나올 무리, 포효가 끝나는 시각 (게임 시계) */
   private bossHud?: BossHud;
   /** 보스전의 공통 흐름: 경고·결계·등장·체력 막대 (scenes/game/encounters/BossFight.ts) */
@@ -357,7 +356,6 @@ export class GameScene extends Phaser.Scene {
   private stats: LevelStats = statsForLevel(1);
   /** 레벨·능력치·장비로 계산한 전투 수치. 바뀔 때마다 recomputeStats()로 다시 만든다. */
   private derived: DerivedStats = deriveStats(1, totalStats(newCharacter().alloc));
-  private characterPanel?: CharacterPanel;
   private storage?: SaveStorage;
   private arrivalFadeInMs?: number;
   private arrivedAtNight = false;
@@ -450,7 +448,6 @@ export class GameScene extends Phaser.Scene {
   /** 퀘스트 상태와 저장 */
   private questDirector!: QuestDirector;
   private defenderInjuries = new Set<NpcId>();
-  private storyChoice?: StoryChoice;
   /** 마지막으로 대화를 넘긴 누름 (onDialoguePointer) */
   private dialogueTap?: { id: number; downTime: number };
   /** 살펴보기 자리의 표시와 소품 그림 (퀘스트가 바뀔 때마다 지우고 다시 그린다) */
@@ -463,7 +460,8 @@ export class GameScene extends Phaser.Scene {
   private doorMarkers: Array<{ spot: Interactable; text: Phaser.GameObjects.Text; npcs: NpcId[]; marker?: QuestMarker }> = [];
   /** 골드·가방·물약 병과 그 저장 (scenes/game/systems/EconomySystem.ts) */
   private economy!: EconomySystem;
-  private itemPanel?: ItemPanel;
+  /** 게임을 멈추고 열리는 창들(처음 열 때 만든다). create()에서 새로 만든다. */
+  private panels?: GamePanels;
   private doorVisuals?: DoorVisuals;
   private visited = new Set<RegionId>();
   /** 지름길·사다리·창고 뒷문과 그 열림 기록 (scenes/game/systems/WorldGates.ts). init에서 새로 만든다. */
@@ -486,15 +484,20 @@ export class GameScene extends Phaser.Scene {
   private get pauseButton(): ActionButton { return this.ui.pauseButton; }
   private get characterButton(): ActionButton | undefined { return this.ui.characterButton; }
   private get hud(): Hud { return this.ui.hud; }
-  private get pauseMenu(): PauseMenu { return this.ui.pauseMenu; }
+  // 창을 열거나 다루는 이름: 아직 없으면 지금 만든다. 열려 있는지만 볼 때는 panels.….made를 본다.
+  private get pauseMenu(): PauseMenu | undefined { return this.panels?.pause.get(); }
+  private get characterPanel(): CharacterPanel | undefined { return this.panels?.character.get(); }
+  private get itemPanel(): ItemPanel | undefined { return this.panels?.items.get(); }
+  private get storyChoice(): StoryChoice | undefined { return this.panels?.choice.get(); }
+  private get deathPanel(): DeathPanel | undefined { return this.panels?.death.get(); }
   /** 조작 설정. 바꿀 때마다 기기에 저장한다. */
   private get settings(): Settings { return this.ui.settings; }
   private get minimap(): Minimap | undefined { return this.ui.minimap; }
   private get questTracker(): QuestTracker | undefined { return this.ui.questTracker; }
   /** 퀘스트 창 (추적 목록을 누르거나 O) */
-  private get questJournal(): QuestJournal | undefined { return this.ui.questJournal; }
+  private get questJournal(): QuestJournal | undefined { return this.panels?.journal.get(); }
   /** 전체 지도 화면 */
-  private get worldMap(): WorldMap | undefined { return this.ui.worldMap; }
+  private get worldMap(): WorldMap | undefined { return this.panels?.worldMap.get(); }
   private get exitHint(): ExitHint | undefined { return this.ui.exitHint; }
   private get attackKeys(): Phaser.Input.Keyboard.Key[] { return this.ui.attackKeys; }
   private get blockKeys(): Phaser.Input.Keyboard.Key[] { return this.ui.blockKeys; }
@@ -683,13 +686,12 @@ export class GameScene extends Phaser.Scene {
     this.npcs = [];
     this.interactables = [];
     this.perf = undefined;
-    this.storyChoice = undefined;
     this.dialogueTap = undefined;
     this.storyProps = undefined;
     this.chapterShade = undefined;
     this.doorMarkers = [];
     // 지난 장면의 창은 재시작 때 사라지므로 새로 만들 때까지 비워 둔다.
-    this.itemPanel = undefined;
+    this.panels = undefined;
     this.doorVisuals = undefined;
     this.now = 0;
     this.lastExitBlockCalloutAt = -Infinity;
@@ -697,14 +699,12 @@ export class GameScene extends Phaser.Scene {
     this.scratch.set(0, 0);
     this.enemyRespawns = [];
     this.progress = { level: 1, xp: 0 };
-    this.characterPanel = undefined;
     this.nextNavAt = 0;
     this.breakReticle = undefined;
     this.shield = undefined;
     this.playerRespawnAt = undefined;
     this.deathMessage = undefined;
     this.damageLog = emptyDamageLog();
-    this.deathPanel = undefined;
     this.bossHud = undefined;
     this.bossRoarUntil = 0;
     this.leavingNpcs = new Map();
@@ -904,8 +904,7 @@ export class GameScene extends Phaser.Scene {
       else this.onResume();
     });
     this.dialogue = new DialogueBox(this);
-    this.storyChoice = new StoryChoice(this, () => this.onResume());
-    this.deathPanel = new DeathPanel(this);
+    this.panels = new GamePanels(this.panelsHost());
     this.guideCard = new GuideCard(this);
     this.rangeGuide = new RangeGuide(this);
     this.loadCompanion();
@@ -935,22 +934,11 @@ export class GameScene extends Phaser.Scene {
     registerItemIcons(this);
     this.ui.buildQuickBar();
     this.refreshSkillButtons();
-    this.itemPanel = new ItemPanel(this, (action) => this.economyUi.onItemAction(action), () => this.onResume());
-    const ui = this.economyUi;
-    this.characterPanel = new CharacterPanel(this, {
-      allocate: (stat) => ui.allocateStat(stat),
-      enhance: (slot) => ui.enhanceGearSlot(slot),
-      promote: (slot) => ui.promoteGearSlot(slot),
-      equip: (id, slot) => ui.changeGear(equip(this.character.gear, id, slot), `${GEAR[id].name} 장착`),
-      unequip: (slot) => ui.changeGear(unequip(this.character.gear, slot), `${SLOT_INFO[slot].name} 장신구 해제`),
-      use: (id) => ui.onItemAction({ type: 'use', id }),
-      buy: (id) => ui.tradeGear(id, 'buy'),
-      sell: (id) => ui.tradeGear(id, 'sell'),
-      close: () => ui.closeCharacterPanel(),
-    });
     // 공명 버튼: 물약 칸 위(자리는 layout). 키 F.
     this.resonance.createUi(this, { ignore: this.ignoreCombatPress, sizeScale: sizeScale(this.settings.buttonSize) });
     this.ui.buildMapControls();
+    // 보스가 나타나는 순간에 곡을 만드느라 멈칫하지 않게 미리 만들어 둔다.
+    bgmPlayer.prepare('boss');
     this.refreshInventory();
     this.refreshQuests();
     this.layout();
@@ -1023,7 +1011,7 @@ export class GameScene extends Phaser.Scene {
     if (this.transitions.update(step)) return;
     if (this.miniGame && !this.dialogue.isOpen) {
       if (this.pauseKeys.some(key => Phaser.Input.Keyboard.JustDown(key))) this.onBackButton();
-      if (this.pauseMenu.isOpen) return;
+      if (this.panels?.pause.made?.isOpen) return;
       frameRate.fps = PLAY_FPS;
       const pressed = this.attackKeys.map(key => Phaser.Input.Keyboard.JustDown(key)).some(Boolean);
       this.miniGame.update(step, { move: this.readInput(), held: this.attackKeys.some(key => key.isDown), pressed });
@@ -1050,7 +1038,7 @@ export class GameScene extends Phaser.Scene {
     // C/I와 캐릭터 버튼은 캐릭터 창을, M은 전체 지도를, O는 퀘스트 창을 연다.
     if (this.characterButton?.consumePress()) this.openCharacterPanel('status');
     else if (input.character) this.openCharacterPanel(input.character);
-    if (this.characterPanel?.isOpen) return;
+    if (this.panels?.character.made?.isOpen) return;
     if (input.map) {
       this.openWorldMap();
       return;
@@ -1966,7 +1954,7 @@ export class GameScene extends Phaser.Scene {
       get pieGuess() { return parsePieGuess(scene.storage?.getItem(PIE_GUESS_KEY)); },
       guessPieThief: suspect => scene.storage?.setItem(PIE_GUESS_KEY, suspect),
       get apparition() { return !!scene.fogApparition; },
-      get choosing() { return !!scene.storyChoice?.isOpen; },
+      get choosing() { return !!scene.panels?.choice.made?.isOpen; },
       choose: (yes, prompt, no, extra) => this.storyChoice?.open(yes, prompt, no, extra),
       pick: (options, title, hint) => this.storyChoice?.pick(options, title, hint),
       get knowsMindTraining() { return scene.mindTraining.met; },
@@ -2309,7 +2297,7 @@ export class GameScene extends Phaser.Scene {
       get stressCount() { return scene.stressCount; },
       get resonanceButton() { return scene.resonanceButton; },
       ignoreCombatPress: pointer => this.ignoreCombatPress(pointer),
-      canGrabJoystick: () => !this.opening && (this.miniGame?.walks ? !this.pauseMenu.isOpen && !this.dialogue.isOpen : !this.menuOpen()),
+      canGrabJoystick: () => !this.opening && (this.miniGame?.walks ? !this.panels?.pause.made?.isOpen && !this.dialogue.isOpen : !this.menuOpen()),
       unlockAudio: () => { this.combatAudio.unlock(); bgmPlayer.unlock(); },
       dialoguePointer: pointer => this.onDialoguePointer(pointer),
       attackKeyDown: () => this.onAttackKeyDown(),
@@ -2318,38 +2306,64 @@ export class GameScene extends Phaser.Scene {
         ? '리네아의 집 앞 북쪽 길에 강한 기운이 서려 있습니다 · 준비를 마치고 다가가세요'
         : (this.stages.hint(this.quests) ?? this.map.hint) + levelHint(this.mapId, lanternAreaLevels(this.quests, this.mapId)),
       drawHud: () => this.drawHud(),
-      settingsApplied: (settings, layout) => {
+      settingsApplied: (settings) => {
         this.justDodgeWindow = justDodgeWindowMs(settings.justDodgeTiming);
         bgmPlayer.setVolume(audioScale(settings.bgmVolume));
         this.combatAudio.setVolume(audioScale(settings.sfxVolume));
         this.syncBgm();
-        if (layout) this.layout();
+        this.layout();
       },
       resume: () => this.onResume(),
       backButton: () => this.onBackButton(),
-      openCharacterPanel: tab => this.openCharacterPanel(tab, false, true),
       openQuestJournal: () => this.openQuestJournal(),
       openWorldMap: () => this.openWorldMap(),
       tapDoor: door => {
         if (this.traveling || this.menuOpen() || this.opening || !this.player?.alive) return;
         this.enterDoor(door);
       },
-      // 보스 연습은 APK(정식 빌드)에서도 항상 보인다(사용자 요청).
-      chapters: {
-        list: () => this.transitions.replayableChapters(),
-        play: n => this.transitions.replayChapter(n as ChapterNumber),
+      pauseMenu: {
+        onCharacter: tab => this.openCharacterPanel(tab, false, true),
+        chapters: {
+          list: () => this.transitions.replayableChapters(),
+          play: n => this.transitions.replayChapter(n as ChapterNumber),
+        },
+        notebook: { owned: () => this.monsterNotebook.owned, open: () => this.openNotebook() },
+        // 보스 연습은 APK(정식 빌드)에서도 항상 보인다(사용자 요청).
+        practice: {
+          bosses: BOSS_PRACTICES.map(p => ({ id: p.id, label: `${p.chapter} · ${p.name}` })),
+          active: () => this.bossPractice.active?.name ?? this.mindTraining.active?.title,
+          start: id => this.startBossPractice(id as BossPracticeId),
+          end: () => { if (!this.mindTraining.leave()) this.endBossPractice(); },
+        },
+        debugWeaponRank: {
+          current: () => this.character.gear.rank.weapon,
+          set: rank => this.setDebugWeaponRank(rank),
+        },
       },
-      notebook: { owned: () => this.monsterNotebook.owned, open: () => this.openNotebook() },
-      practice: {
-        bosses: BOSS_PRACTICES.map(p => ({ id: p.id, label: `${p.chapter} · ${p.name}` })),
-        active: () => this.bossPractice.active?.name ?? this.mindTraining.active?.title,
-        start: id => this.startBossPractice(id as BossPracticeId),
-        end: () => { if (!this.mindTraining.leave()) this.endBossPractice(); },
+    };
+  }
+
+  /** 창들이 빌려 쓰는 장면의 것 (scenes/game/GamePanels.ts) */
+  private panelsHost(): GamePanelsHost {
+    const scene = this;
+    const ui = this.economyUi;
+    return {
+      scene: this,
+      get map() { return scene.map; },
+      pauseOptions: () => this.ui.pauseOptions(),
+      characterActions: {
+        allocate: (stat) => ui.allocateStat(stat),
+        enhance: (slot) => ui.enhanceGearSlot(slot),
+        promote: (slot) => ui.promoteGearSlot(slot),
+        equip: (id, slot) => ui.changeGear(equip(this.character.gear, id, slot), `${GEAR[id].name} 장착`),
+        unequip: (slot) => ui.changeGear(unequip(this.character.gear, slot), `${SLOT_INFO[slot].name} 장신구 해제`),
+        use: (id) => ui.onItemAction({ type: 'use', id }),
+        buy: (id) => ui.tradeGear(id, 'buy'),
+        sell: (id) => ui.tradeGear(id, 'sell'),
+        close: () => ui.closeCharacterPanel(),
       },
-      debugWeaponRank: {
-        current: () => this.character.gear.rank.weapon,
-        set: rank => this.setDebugWeaponRank(rank),
-      },
+      itemAction: action => ui.onItemAction(action),
+      resume: () => this.onResume(),
     };
   }
 
@@ -2436,8 +2450,8 @@ export class GameScene extends Phaser.Scene {
       get derived() { return scene.derived; },
       get baseMaxHp() { return scene.stats.maxHp; },
       get herb() { return scene.heroHurt.herb; },
-      get characterPanel() { return scene.characterPanel; },
-      get itemPanel() { return scene.itemPanel; },
+      get characterPanel() { return scene.panels!.character; },
+      get itemPanel() { return scene.panels!.items; },
       get celebration() { return scene.upgradeCelebration; },
       slowed: () => this.heroHurt.slowed(this.now),
       canOpenPanel: () => !this.opening && !this.menuOpen(),
@@ -2484,7 +2498,7 @@ export class GameScene extends Phaser.Scene {
         if (walls) {
           this.walkArea.obstacles.splice(0, this.walkArea.obstacles.length, ...mapObstacles(this.map), ...this.stageObstacles);
           this.rebuildNavigation();
-          for (const exit of newExits) this.worldMap?.addExit(exit);
+          for (const exit of newExits) this.panels?.worldMap.made?.addExit(exit);
         }
         mapPreview(this, this.map, true);
       },
@@ -2580,29 +2594,29 @@ export class GameScene extends Phaser.Scene {
     // 전투 가이드는 화면을 새로 누르거나 Enter·E로만 넘어간다. 싸우던 손이 못 보고 넘기지 않게 공격 키, Esc, 뒤로 가기는 받지 않는다.
     overlay(() => this.guideCard, (card, input) => this.updateGuide(card, input), () => {}),
     overlay(() => this.rangeGuide, (guide, input) => this.updateGuide(guide, input), () => {}),
-    overlay(() => this.deathPanel, (panel, input) => { if (input.escape || input.confirm()) panel.confirm(); }, panel => panel.confirm()),
-    overlay(() => this.storyChoice, (choice, input) => {
+    overlay(() => this.panels?.death.made, (panel, input) => { if (input.escape || input.confirm()) panel.confirm(); }, panel => panel.confirm()),
+    overlay(() => this.panels?.choice.made, (choice, input) => {
       if (input.escape) choice.cancel();
       else if (input.enter()) choice.accept();
     }, choice => choice.cancel()),
-    overlay(() => this.pauseMenu, (menu, input) => { if (input.escape) menu.back(); }, menu => menu.back()),
-    overlay(() => this.itemPanel, (panel, input) => { if (input.escape) panel.close(); }, panel => panel.close()),
+    overlay(() => this.panels?.pause.made, (menu, input) => { if (input.escape) menu.back(); }, menu => menu.back()),
+    overlay(() => this.panels?.items.made, (panel, input) => { if (input.escape) panel.close(); }, panel => panel.close()),
     // 창을 연 키를 다시 누르면 닫히고, 다른 탭의 키는 그 탭으로 옮긴다.
-    overlay(() => this.characterPanel, (panel, input) => {
+    overlay(() => this.panels?.character.made, (panel, input) => {
       if (input.escape) panel.close();
       else if (input.character) panel.shortcut(input.character);
     }, panel => panel.close()),
     overlay(() => this.dialogue, (dialogue, input) => this.updateDialogue(dialogue, input), dialogue => dialogue.advance()),
-    overlay(() => this.worldMap, (map, input) => {
+    overlay(() => this.panels?.worldMap.made, (map, input) => {
       map.update(this.time.now);
       if (input.escape || input.map) map.close();
     }, map => map.close()),
     // Esc는 상세 → 목록 → 닫기, O는 바로 닫기
-    overlay(() => this.questJournal, (journal, input) => {
+    overlay(() => this.panels?.journal.made, (journal, input) => {
       if (input.quest) journal.close();
       else if (input.escape) journal.back();
     }, journal => journal.back()),
-    overlay(() => this.ui.notebook, (notebook, input) => { if (input.escape) notebook.close(); }, notebook => notebook.close()),
+    overlay(() => this.panels?.notebook.made, (notebook, input) => { if (input.escape) notebook.close(); }, notebook => notebook.close()),
   ]);
 
   private updateGuide(guide: GuideCard | RangeGuide, input: OverlayInput): void {
@@ -2649,17 +2663,14 @@ export class GameScene extends Phaser.Scene {
   private layout(): void {
     const { width } = this.scale.gameSize;
     if (this.map) this.setCameraBounds();
-    // 버튼·조이스틱·HUD·미니맵·퀘스트 표시·월드맵·출구 안내·일시정지 메뉴
+    // 버튼·조이스틱·HUD·미니맵·퀘스트 표시·출구 안내, 그리고 창들
     this.ui.layout(width);
+    this.panels?.layout(width);
     this.impacts?.layout(width);
     this.miniGame?.layout(width);
-    this.characterPanel?.layout(width);
     this.opening?.layout(width);
-    this.itemPanel?.layout(width);
     this.upgradeCelebration?.layout(width);
     this.dialogue.layout(width);
-    this.storyChoice?.layout(width);
-    this.deathPanel?.layout(width);
     this.bossHud?.layout(width);
     this.guideCard?.layout(width);
     this.rangeGuide?.layout(width);
@@ -3168,7 +3179,8 @@ export class GameScene extends Phaser.Scene {
     if (this.transitions.active || this.traveling) return;
     if (this.miniGame && !this.dialogue.isOpen) {
       this.miniGame.clearPull();
-      if (this.pauseMenu.isOpen) this.pauseMenu.back();
+      const pause = this.panels?.pause.made;
+      if (pause?.isOpen) pause.back();
       else this.openPause();
       return;
     }
@@ -3188,13 +3200,13 @@ export class GameScene extends Phaser.Scene {
 
   private openPause(): void {
     this.clearHoldInputs();
-    if (!this.pauseMenu || this.overlays.isOpen || this.traveling || !this.player?.alive || this.opening || this.transitions.active) return;
+    if (!this.panels || this.overlays.isOpen || this.traveling || !this.player?.alive || this.opening || this.transitions.active) return;
     this.pauseButton.setVisible(false);
     this.characterButton?.setVisible(false);
     this.setQuickButtonsVisible(false);
     this.combatAudio.unlock();
     this.combatAudio.playUi('open');
-    this.pauseMenu.open();
+    this.pauseMenu?.open();
   }
 
   /** 메뉴를 닫을 때 메뉴를 누르던 입력이 공격·회피·대화로 이어지지 않게 비운다. */
@@ -3267,7 +3279,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private onDialoguePointer(pointer?: Phaser.Input.Pointer): void {
-    if (!this.dialogue.isOpen || this.pauseMenu.isOpen) return;
+    if (!this.dialogue.isOpen || this.panels?.pause.made?.isOpen) return;
     // 이 누름은 대화를 넘기는 데 썼다. 같은 누름이 그 자리의 전투 버튼(공명·막기 등)으로 이어지지 않게 적어 둔다.
     if (pointer) this.dialogueTap = { id: pointer.id, downTime: pointer.downTime };
     this.dialogue.advance();
@@ -3983,7 +3995,9 @@ export class GameScene extends Phaser.Scene {
   /** 전체 지도를 연다. 대화·메뉴·이동 중에는 열지 않는다. */
   private openWorldMap(): void {
     if (!this.player?.alive || this.opening) return;
-    if (!this.worldMap || this.menuOpen()) return;
+    if (this.menuOpen()) return;
+    const { worldMap } = this;
+    if (!worldMap) return;
     this.combatAudio.unlock();
     this.combatAudio.playUi('open');
     this.clearHoldInputs();
@@ -4001,14 +4015,14 @@ export class GameScene extends Phaser.Scene {
       if (reason || ferryNight(this.quests)) blocked.add(boat.target);
       boatBlockNote ??= reason?.[0]?.text;
     }
-    this.worldMap.setBoats(boats);
+    worldMap.setBoats(boats);
     const blockNote = boatBlockNote ?? this.stages.worldMapNote(this.quests)
       ?? (ferryNight(this.quests) ? '밤의 종소리가 멈출 때까지 물안개 나루를 떠날 수 없습니다'
         : '습격 중에는 마을 밖 사냥터로 나갈 수 없습니다');
     // 아직 갈 수 없는 계획된 길 (예: 렌의 지도를 산 뒤 버들목의 남동쪽 길)
     const planned = this.stages.plannedRoad(this.quests);
-    if (planned) this.worldMap.setPlannedRoad(planned.at, planned.label);
-    this.worldMap.show(this.player, { npcs: this.npcs.filter(n => n.visible).map(n => ({ x: n.x, y: n.y })),
+    if (planned) worldMap.setPlannedRoad(planned.at, planned.label);
+    worldMap.show(this.player, { npcs: this.npcs.filter(n => n.visible).map(n => ({ x: n.x, y: n.y })),
       enemies: this.enemies.filter(e => e.character.alive).map(e => ({ x: e.character.x, y: e.character.y })),
       objective: this.mapId === 'ferry-village' || this.mapId === 'mist-island' ? this.mapQuestTarget() : undefined },
       blocked, blockNote, this.visited);
@@ -4030,7 +4044,7 @@ export class GameScene extends Phaser.Scene {
 
   /** 퀘스트 창을 연다 (추적 목록을 누르거나 O). 연출·메뉴·대화 중에는 열지 않는다. */
   private openQuestJournal(): void {
-    if (!this.questJournal || !this.player?.alive || this.opening || this.menuOpen()) return;
+    if (!this.panels || !this.player?.alive || this.opening || this.menuOpen()) return;
     this.combatAudio.unlock();
     this.combatAudio.playUi('open');
     this.clearHoldInputs();
@@ -4040,12 +4054,12 @@ export class GameScene extends Phaser.Scene {
     this.characterButton?.setVisible(false);
     this.exitHint?.update(this.player, true, false);
     this.setQuickButtonsVisible(false);
-    this.questJournal.show(this.quests);
+    this.questJournal?.show(this.quests);
   }
 
   /** 마물 수첩을 편다 (일시정지 메뉴에서) */
   private openNotebook(): void {
-    this.ui.notebook?.open(this.monsterNotebook.pages, this.quests);
+    this.panels?.notebook.get().open(this.monsterNotebook.pages, this.quests);
   }
 
   private notebookHost(): NotebookHost {
@@ -4098,7 +4112,7 @@ export class GameScene extends Phaser.Scene {
       if (max > beforeHp && player.alive) player.hp = Math.min(max, player.hp + (max - beforeHp));
     }
     this.drawHud();
-    this.characterPanel?.refresh(this.characterView());
+    this.panels?.character.made?.refresh(this.characterView());
   }
 
   /** 브라우저 테스트가 부르는 옛 이름: 창 열기와 그 결과는 EconomyUi에 있다. */

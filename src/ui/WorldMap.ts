@@ -338,7 +338,7 @@ export class WorldMap {
       ...this.legend, ...this.overviewLegend, ...this.labels.map(l => l.text), ...this.overviewLabels.values()]) object.setVisible(visible);
   }
   private text(content: string, size: number, color: string): Phaser.GameObjects.Text {
-    return this.scene.add.text(0, 0, content, { fontFamily: FONT, fontSize: `${size}px`, fontStyle: 'bold', color })
-      .setScrollFactor(0).setDepth(DEPTH + 5).setResolution(2);
+    return this.scene.add.text(0, 0, content, { fontFamily: FONT, fontSize: `${size}px`, fontStyle: 'bold', color, resolution: 2 })
+      .setScrollFactor(0).setDepth(DEPTH + 5);
   }
 }
