@@ -15,6 +15,8 @@ const FESTIVAL: ChoicePrompt = {
 /** 고르기 창의 한 항목 */
 export interface ChoiceOption { label: string; onPick: () => void }
 const MAX_OPTIONS = 6;
+/** 긴 문장 선택지를 넉넉한 높이로 쌓을 수 있는 줄 수 */
+const WIDE_ROWS_ROOMY = 5;
 
 export class StoryChoice {
   private readonly shade: Phaser.GameObjects.Rectangle;
@@ -162,14 +164,16 @@ export class StoryChoice {
       drawMenuCard(g, left + 28, top + 206, w - 56, 148, false);
       this.summary.setPosition(left + 48, top + 228).setWordWrapWidth(w - 96);
     }
-    this.hint.setPosition(left + 36, top + (this.picks.length > 4 ? 414 : 382)).setWordWrapWidth(w - 72);
+    const hintY = this.picks.length > WIDE_ROWS_ROOMY ? 428 : this.picks.length > 4 ? 414 : 382;
+    this.hint.setPosition(left + 36, top + hintY).setWordWrapWidth(w - 72);
     const buttonWidth = (w - 88) / 2;
     if (this.picks.length > 0) {
       const wideList = this.picks.some(p => p.label.length > 18);
       if (wideList) {
         // 긴 문장 선택지(예: 그라벤 성벽 조항)는 한 열 전체 폭으로 쌓아 글자가 잘리지 않게 한다.
         const fullWidth = w - 72, count = this.picks.length;
-        const btnH = count <= 4 ? 64 : 52, gap = 8, fontSize = count <= 4 ? 19 : 17;
+        // 여섯 줄이면 안내 글과 취소 버튼을 덮지 않게 줄을 낮춘다.
+        const btnH = count <= 4 ? 64 : count <= WIDE_ROWS_ROOMY ? 52 : 46, gap = count <= WIDE_ROWS_ROOMY ? 8 : 6, fontSize = count <= 4 ? 19 : 17;
         const firstCy = top + 110 + btnH / 2;
         this.options.forEach((button, i) => {
           if (i >= count) { button.setVisible(false); return; }

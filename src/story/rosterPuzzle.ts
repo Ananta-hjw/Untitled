@@ -38,7 +38,7 @@ export const ROSTER_SLOTS: readonly RosterSlot[] = [
   {
     id: 'slot-hanna', name: '한나', answer: 'hanna',
     clue: '피오 어머니. 모닥불 앞에서 행렬 식구들 끼니를 늘 챙긴다.',
-    matched: [orsa('한나, 강둑 출신, 죽과 빵. 맞소. 4장 고갯길에서도 그 손이 다들 살렸지.')],
+    matched: [orsa('한나, 강둑 출신, 죽과 빵. 맞소. 서릿재 고갯길에서도 그 손이 다들 살렸지.')],
   },
   {
     id: 'slot-toma', name: '토마', answer: 'toma',

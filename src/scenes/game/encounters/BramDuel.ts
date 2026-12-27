@@ -94,7 +94,7 @@ export class BramDuel implements Encounter<Enemy> {
     if (rematch) host.standNpc('bram', undefined);
     const title = rematch ? '브람' : BRAM_DUEL.name;
     host.warnBoss([{ key: 'bram-duelist', ...at, level: BRAM_DUEL_LEVEL, boss: true, midBoss: 'bram-duel' }], title, {
-      ...(rematch ? {} : { arena: DUEL_ARENA, rise: true }),
+      ...(rematch ? { clearPeople: true } : { arena: DUEL_ARENA, rise: true }),
       barName: title,
       entrance: () => rematch ? '브람이 칼을 고쳐 쥔다. "들어와라. 이번엔 제대로."' : '늙은 용병이 칼을 뽑았다! "아이를 어디로 데려가려 했나."',
       phaseTwo: () => {

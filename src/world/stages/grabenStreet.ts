@@ -5,15 +5,15 @@ import barracksUrl from '../../assets/maps/graben/objects/barracks.webp?url';
 import { preloadNpcs } from '../../entities/Npc';
 import type { StageContext } from '../../scenes/game/GameContext';
 import {
-  BOUNTIES, BOUNTY_SAVE_KEY, acceptBounty, availableBounties, claimReadyBounties, claimedBountyCount,
-  parseBountySave, serializeBountySave,
+  BOUNTIES, BOUNTY_SAVE_KEY, acceptBounty, claimReadyBounties, claimedBountyCount,
+  parseBountySave, postedBounties, serializeBountySave,
 } from '../../story/bounties';
 import { CHAPTER_ELEVEN_FOLK } from '../../story/chapterEleven';
 import { CHAPTER_TWELVE_FOLK, chapterTwelveNpcs } from '../../story/chapterTwelve';
 import {
   bountyBoardOpen, chapterTwelveDone, curfewDusk, curfewNight, curfewStep, firstBountyActive, tokenStep,
 } from '../../story/chapterTwelveSteps';
-import { CURFEW_DIFF_COUNT, CURFEW_DIFFS, CurfewPatrolRun } from '../../story/curfewPatrol';
+import { CURFEW_DIFF_COUNT, CURFEW_SPOTS, CurfewPatrolRun } from '../../story/curfewPatrol';
 import { PuzzleHint } from '../../story/puzzleHint';
 import type { QuestState } from '../../story/quests';
 import { GRABEN_ART } from '../graben';
@@ -30,6 +30,9 @@ const STREET_FOLK_IDS: ReadonlySet<string> = new Set([
 ]);
 const BOUNTY_BOARD_ID = 'story-bounty-board';
 const NO_SPOTS: readonly Interactable[] = [];
+const BOARD_SPOTS: readonly Interactable[] = [
+  { id: BOUNTY_BOARD_ID, x: STREET_BOARD.x, y: STREET_BOARD.y + 42, radius: 115, markerHeight: 135 },
+];
 const FONT = 'system-ui, "Noto Sans KR", sans-serif';
 
 export const GRABEN_STREET_STAGE: StageDefinition = {
@@ -62,16 +65,14 @@ class GrabenStreetStage implements MapStage {
     this.refreshVisuals();
   }
 
+  /**
+   * 낮에는 게시판, 통금 밤에는 살펴볼 자리들. 게시판은 `spots`에 두면 안 된다: 퀘스트를 갱신할 때 장면이
+   * 퀘스트의 살펴보기 자리(`story-…`)를 새로 쓰며 함께 지운다.
+   */
   get liveSpots(): readonly Interactable[] {
-    if (curfewStep(this.ctx.quests) !== 1 || this.patrol.done) return NO_SPOTS;
-    return this.spotsCache;
-  }
-
-  spots(quests: QuestState): readonly Interactable[] {
-    if ((bountyBoardOpen(quests) || firstBountyActive(quests)) && !curfewNight(quests)) {
-      return [{ id: BOUNTY_BOARD_ID, x: STREET_BOARD.x, y: STREET_BOARD.y + 42, radius: 115, markerHeight: 135 }];
-    }
-    return NO_SPOTS;
+    const { quests } = this.ctx;
+    if (curfewNight(quests)) return curfewStep(quests) === 1 && !this.patrol.done ? this.spotsCache : NO_SPOTS;
+    return bountyBoardOpen(quests) || firstBountyActive(quests) ? BOARD_SPOTS : NO_SPOTS;
   }
 
   sync(): void {
@@ -90,12 +91,12 @@ class GrabenStreetStage implements MapStage {
 
   use(spotId: string): void {
     if (curfewStep(this.ctx.quests) !== 1) return;
-    const diff = CURFEW_DIFFS.find(d => d.spotId === spotId);
-    if (!diff) return;
-    const result = this.patrol.inspect(diff.id);
-    this.nudge.progress();
+    const spot = CURFEW_SPOTS.find(d => d.spotId === spotId);
+    if (!spot) return;
+    const result = this.patrol.inspect(spot.id);
+    if (result === 'same') this.nudge.miss(); else this.nudge.progress();
     this.refreshLiveSpots();
-    this.ctx.speak(diff.nightLines, () => {
+    this.ctx.speak(spot.nightLines, () => {
       if (result !== 'new') return;
       if (this.patrol.done) {
         this.ctx.callout('달라진 다섯 곳을 모두 찾았다 · 성벽 위 전망으로 올라가자');
@@ -110,7 +111,6 @@ class GrabenStreetStage implements MapStage {
     if (spotId !== BOUNTY_BOARD_ID) return undefined;
     const { ctx } = this;
     const save = parseBountySave(ctx.readSave(BOUNTY_SAVE_KEY));
-    const open = availableBounties(ctx.quests);
     const ready = BOUNTIES.filter(b => save.status[b.id] === 'ready');
     const claimedCount = claimedBountyCount(save);
     const options: StageChoice['options'][number][] = [];
@@ -136,22 +136,12 @@ class GrabenStreetStage implements MapStage {
       });
     }
 
-    for (const bounty of open) {
-      const status = save.status[bounty.id];
-      const tag = status === 'claimed' ? '[완료]'
-        : status === 'ready' ? '[보고 가능]'
-        : status === 'accepted' || (bounty.id === 'wall-roller' && firstBountyActive(ctx.quests)) ? '[수주 중]'
-        : '[수주하기]';
+    for (const bounty of postedBounties(save, ctx.quests)) {
+      const taken = save.status[bounty.id] === 'accepted' || (bounty.id === 'wall-roller' && firstBountyActive(ctx.quests));
       options.push({
-        label: `${tag} ${bounty.title} (${bounty.rewardGold}G)`,
+        label: `${taken ? '[수주 중]' : '[수주하기]'} ${bounty.title} (${bounty.rewardGold}G)`,
         choose: () => {
-          if (status === 'claimed') {
-            return { lines: [{ speaker: '현상금 게시판', text: `「${bounty.title}」 — 이미 보고를 마친 의뢰다.` }] };
-          }
-          if (status === 'ready') {
-            return { lines: [{ speaker: '현상금 게시판', text: `「${bounty.title}」은 처치를 마쳤다. 맨 위의 「완료된 의뢰 한꺼번에 보고」를 고르자.` }] };
-          }
-          if (status === 'accepted' || (bounty.id === 'wall-roller' && firstBountyActive(ctx.quests))) {
+          if (taken) {
             return { lines: [{ speaker: '현상금 게시판', text: `${bounty.targetName} (Lv.${bounty.level}) · ${bounty.conditionText}` }] };
           }
           const next = acceptBounty(save, bounty.id);
@@ -170,7 +160,7 @@ class GrabenStreetStage implements MapStage {
     if (options.length === 0) {
       options.push({
         label: '게시판에서 물러난다',
-        choose: () => ({ lines: [{ speaker: '현상금 게시판', text: '아직 맡을 수 있는 현상금이 걸려 있지 않다.' }] }),
+        choose: () => ({ lines: [{ speaker: '현상금 게시판', text: claimedCount > 0 ? '걸려 있던 의뢰를 모두 마쳤다.' : '아직 맡을 수 있는 현상금이 걸려 있지 않다.' }] }),
       });
     }
 
@@ -216,13 +206,14 @@ class GrabenStreetStage implements MapStage {
       this.spotsCache = [];
       return;
     }
-    this.spotsCache = CURFEW_DIFFS.filter(d => !this.patrol.found.has(d.id)).map(d => ({
+    // 이름표가 답을 알려 주지 않도록 달라진 곳도 그대로인 곳도 똑같이 「살펴보기」로 보인다.
+    this.spotsCache = CURFEW_SPOTS.filter(d => !this.patrol.checked.has(d.id)).map(d => ({
       id: d.spotId,
       x: d.at.x,
       y: d.at.y,
       radius: 105,
       markerHeight: 115,
-      act: { button: '살펴보기', marker: d.label },
+      act: { button: '살펴보기', marker: '◆ 살펴보기' },
     }));
   }
 }

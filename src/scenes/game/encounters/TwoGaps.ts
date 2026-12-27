@@ -1,7 +1,8 @@
 // 12장 메인 2 「벽 밖의 명부」의 싸움 「두 군데의 틈」 (docs/story-part3.md 제12장).
 // 규칙과 웨이브는 combat/twoGaps.ts. 서쪽 틈은 손님 동료 브람이 맡아 무거운 마물을 막고,
 // 동쪽 틈은 시온이 맡아 빠른 마물이 야영지 안쪽(y <= TWO_GAPS.breachY)으로 뚫고 들어오지 못하게 막는다.
-// 3회 돌파되거나 시온이 쓰러지면 잔광 없이 무손실로 다시 시작한다.
+// 3회 돌파되거나 시온의 체력이 바닥나면 잔광 없이 무손실로 다시 시작한다: 체력은 HERO_FLOOR 아래로 내려가지 않아
+// 사망 처리(골드와 공명을 잃는 잔광)까지 가지 않는다.
 import { insideArena } from '../../../combat/bossArena.ts';
 import { TWO_GAPS, TWO_GAPS_WAVES, TwoGapsRun, type TwoGapsEvent } from '../../../combat/twoGaps.ts';
 import type { Enemy } from '../../../combat/Enemy';
@@ -22,6 +23,9 @@ const BRAM_POST: ArenaPost = {
   radius: TWO_GAPS.bramPost.radius,
   line: '브람: 서쪽 무거운 놈들은 내가 맡는다. 동쪽 틈은 네가 막아라!',
 };
+
+/** 싸우는 동안 시온의 체력이 멈추는 바닥. 여기 닿으면 쓰러진 것으로 친다. */
+const HERO_FLOOR = 1;
 
 const UNIQUE_KEYS = Array.from(new Set(TWO_GAPS_WAVES.flatMap(w => w.map(s => s.key)))).map(key => ({ key }));
 
@@ -59,10 +63,15 @@ export class TwoGaps implements Encounter<Enemy> {
     if (!this.run) {
       if (!insideArena(TWO_GAPS_ARENA, hero.x, hero.y) || host.fightGuide('two-gaps')) return;
       host.clearMapFoes();
-      host.openArena(TWO_GAPS_ARENA);
+      host.openArena(TWO_GAPS_ARENA, true);
       host.closeArena();
       host.callout(BRAM_POST.line);
+      host.setHeroFloor(HERO_FLOOR);
       this.run = new TwoGapsRun(now);
+    }
+    if (host.heroHealth().hp <= HERO_FLOOR) {
+      this.resetLossless('무릎이 꺾였다');
+      return;
     }
     const alive = this.foes
       .filter(f => host.fighting(f.enemy))
@@ -106,7 +115,7 @@ export class TwoGaps implements Encounter<Enemy> {
         host.callout(`방어선이 뚫렸다! (${event.count}/${TWO_GAPS.maxBreaches})`);
         break;
       case 'failed':
-        this.resetLossless();
+        this.resetLossless('방어선이 뚫렸다');
         break;
       case 'done':
         this.finish();
@@ -114,29 +123,25 @@ export class TwoGaps implements Encounter<Enemy> {
     }
   }
 
-  private resetLossless(): void {
+  /** 잃는 것 없이 처음부터: 마물을 치우고, 체력을 채우고, 모닥불 곁으로 물린다 */
+  private resetLossless(reason: string): void {
     const { host } = this;
     for (const f of this.foes) if (host.fighting(f.enemy)) host.vanish(f.enemy);
-    this.foes.length = 0;
-    this.run = undefined;
-    host.hideBossBar();
-    host.liftArena();
+    this.cleanup();
     host.healHero?.();
     host.placeHero(GRABEN_CAMP_REST_AT);
-    host.callout('방어선이 뚫렸다 · 잔광 없이 다시 자리를 잡고 막아 보자');
+    host.callout(`${reason} · 잃은 것은 없다. 다시 자리를 잡고 막아 보자`);
   }
 
   private finish(): void {
     const { host } = this;
-    this.foes.length = 0;
-    this.run = undefined;
-    host.hideBossBar();
-    host.liftArena();
+    this.cleanup();
     host.record({ type: 'kill', map: host.mapId, encounter: 'two-gaps' });
     host.callout('기사단의 뿔피리가 울린다 · 두 군데 틈을 지켜 냈다!');
   }
 
   private cleanup(): void {
+    if (this.run) this.host.setHeroFloor(0);
     this.run = undefined;
     this.foes.length = 0;
     this.host.hideBossBar();

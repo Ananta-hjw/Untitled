@@ -188,6 +188,15 @@ const SCENARIOS = [
   ['새겨진 문 닳은 줄', withSide(mainAt('carved-gate', 2), 'grandma-reply', 1), ['graben']],
   ['새겨진 문 숙소', mainAt('carved-gate', 3), ['in-graben-barracks']],
   ['새겨진 문 끝', mainsThrough('carved-gate'), ['graben', 'in-graben-barracks', 'plateau-foot', HOSPICE_WARD, 'pilgrim-gorge']],
+  // 12장
+  ['제 발로 걷는 날 거리', mainAt('seventh-token', 2), ['graben-street', 'graben', 'in-graben-barracks']],
+  ['제 발로 걷는 날 현상금', mainAt('seventh-token', 3), ['plateau-foot', 'graben-street']],
+  ['벽 밖의 명부 서류', mainAt('outer-roster', 2), ['graben-camp', 'graben']],
+  ['벽 밖의 명부 두 틈', mainAt('outer-roster', 4), ['graben-camp', 'graben-street']],
+  ['종이 열 번 해 질 녘', withSide(mainAt('ten-bells', 0), 'ninth-sock', 0), ['graben-street', 'in-graben-barracks']],
+  ['종이 열 번 밤 순찰', mainAt('ten-bells', 1), ['graben-street', 'graben']],
+  ['종이 열 번 종탑', mainAt('ten-bells', 3), ['graben-street']],
+  ['벽 안쪽의 하루 끝', withSide(mainsThrough('ten-bells'), 'pio-spar', 0), ['graben', 'graben-street', 'graben-camp', 'in-graben-barracks']],
 ];
 
 // ---------------------------------------------------------------- 지문

@@ -11907,6 +11907,145 @@ test('11장 메인 3과 서브: 조항을 읽어 성문을 열고, 돌 글자를
   assert.deepEqual(result, { shut: 'graben-gate-closed', wrong: 1, inside: 2, openGate: 'graben-gate-open', loose: 4, left: 0, reply: 'done', rubbing: true, night: 3, end: 'done', rest: true });
 });
 
+test('12장 메인 1: 증표를 받아 거리를 돌고, 첫 현상금을 잡은 뒤 게시판의 의뢰를 맡고 보고한다', { timeout: 120000 }, async () => {
+  await load('graben&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}${PICK_KIT}
+    const { BOUNTIES, BOUNTY_BY_ID } = await import('/src/story/bounties.ts');
+    const at = () => stepOf('seventh-token'), hunt = () => [...s.encounters.byDefinition].find(([d]) => d.id === 'bounty-hunt')[1];
+    const save = status => __saves.setItem('untitled-rpg.bounties', JSON.stringify({ status, badgeClaimed: false }));
+    await open('graben', 'seventh-token', { x: 1144, y: 1000, step: 0 });
+    talk('npc-graben-knight-a'); flush();
+    s.scene.restart({ map: 'graben-street', at: { x: 1144, y: 1700 } }); await ready('graben-street');
+    talk('npc-graben-clerk'); flush();
+    talk('npc-iris'); flush();
+    const sent = at();
+    const target = BOUNTY_BY_ID['wall-roller'];
+    s.scene.restart({ map: 'plateau-foot', at: { x: target.at.x - 200, y: target.at.y + 40 } }); await ready('plateau-foot');
+    step(5);
+    const along = s.companionId, foe = [...hunt().active.values()][0].enemy;
+    s.resolveEnemyHit(foe, foe.character.hurt(1e6), 1, 0, 0); step(5);
+    const caught = at();
+    s.scene.restart({ map: 'graben-street', at: { x: 1144, y: 1700 } }); await ready('graben-street');
+    talk('npc-iris'); flush();
+    // 여섯 의뢰가 모두 열린 게시판: 보고 줄까지 더해도 창 안에 다 보인다
+    save(Object.fromEntries(BOUNTIES.slice(0, 1).map(b => [b.id, 'ready'])));
+    await open('graben-street', 'ten-bells', { x: 760, y: 1600, step: 0 });
+    // 다가가면 단추가 게시판을 가리키고, 눌러서 연다
+    s.player.placeAt(700, 1540); step(4);
+    const near = s.talkMarker.visible && s.primaryAction === 'inspect';
+    const board = () => { s.openDialogue(s.stages.liveSpots.find(p => p.id === 'story-bounty-board')); step(2); return s.storyChoice.picks.map(o => o.label); };
+    const rows = board(), full = s.stages.choice('story-bounty-board').options.length;
+    const buttons = s.storyChoice.options.filter(o => o.visible), hint = s.storyChoice.hint, no = s.storyChoice.no;
+    const last = buttons.at(-1), bottom = last.y + last.displayHeight * (1 - last.originY);
+    const clear = bottom <= hint.y && hint.y + hint.height <= no.y - no.displayHeight * no.originY + 1;
+    const gold = s.inventory.gold;
+    pick(rows[0]);
+    const paid = s.inventory.gold - gold;
+    pick(board().find(l => l.includes('잿더미 우두머리')));
+    const after = board(); s.storyChoice.cancel(); step(2);
+    return { sent, along, caught, near, shown: rows.length === full, rows: rows.length, clear, paid, taken: after.filter(l => l.startsWith('[수주 중]')).length, left: after.length };
+  })()`, 110000);
+  assert.deepEqual(result, { sent: 3, along: 'iris', caught: 4, near: true, shown: true, rows: 6, clear: true, paid: 320, taken: 1, left: 5 });
+});
+
+test('12장 메인 2: 명부의 빈칸을 채우고, 쓰러져도 잃는 것 없이 두 군데의 틈을 지켜 낸다', { timeout: 120000 }, async () => {
+  await load('graben-camp&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}${PICK_KIT}
+    const { ROSTER_NOTES, ROSTER_SLOTS } = await import('/src/story/rosterPuzzle.ts');
+    const { TWO_GAPS_ARENA, GRABEN_CAMP_REST_AT } = await import('/src/world/grabenCamp.ts');
+    const at = () => stepOf('outer-roster'), label = id => ROSTER_NOTES.find(n => n.id === id).label;
+    await open('graben-camp', 'outer-roster', { x: 1050, y: 1230, step: 0 });
+    talk('npc-bram'); flush(); talk('npc-orsa'); flush();
+    talk('story-roster-blanks'); pick(label('toma')); const wrong = at();
+    for (const slot of ROSTER_SLOTS) { talk('story-roster-blanks'); pick(label(slot.answer)); }
+    const filled = at();
+    s.scene.restart({ map: 'graben-street', at: { x: 700, y: 900 } }); await ready('graben-street');
+    talk('npc-graben-clerk'); flush();
+    s.scene.restart({ map: 'graben-camp', at: { x: 1050, y: 1230 } }); await ready('graben-camp');
+    step(5);
+    const gaps = [...s.encounters.byDefinition].find(([d]) => d.id === 'two-gaps')[1];
+    const enter = () => { s.player.placeAt(TWO_GAPS_ARENA.x, TWO_GAPS_ARENA.y); step(3); };
+    s.inventory = { ...s.inventory, gold: 777 };
+    enter();
+    step(5);
+    const started = !!gaps.run, along = s.companionId, away = [...s.awayNpcs].map(n => n.def.id);
+    step(60);
+    s.player.invulnerableUntil = 0;
+    s.hurtPlayer(gaps.foes[0].enemy, 99999, '시험');
+    step(5);
+    const again = { alive: s.player.alive, gold: s.inventory.gold, glow: !!s.afterglowGlow, hp: s.player.hp === s.player.maxHp, step: at(),
+      back: Math.hypot(s.player.x - GRABEN_CAMP_REST_AT.x, s.player.y - GRABEN_CAMP_REST_AT.y) < 40, people: s.awayNpcs.size };
+    enter();
+    let waves = 0;
+    for (let i = 0; i < 4000 && at() === 4; i++) {
+      s.player.invulnerableUntil = s.now + 100;
+      if (gaps.run) waves = Math.max(waves, gaps.run.wave + 1);
+      if (i % 60 === 59) for (const e of [...s.enemies]) if (e.character.alive) s.resolveEnemyHit(e, e.character.hurt(1e6), 1, 0, 0);
+      step(1, 25);
+    }
+    step(3);
+    talk('npc-orsa'); flush();
+    return { wrong, filled, started, along, away, again, waves, floor: s.player.hpFloor, end: at() };
+  })()`, 110000);
+  assert.deepEqual(result, { wrong: 2, filled: 3, started: true, along: 'bram', away: ['benya'],
+    again: { alive: true, gold: 777, glow: false, hp: true, step: 4, back: true, people: 0 }, waves: 3, floor: 0, end: 'done' });
+});
+
+test('12장 메인 3: 통금 밤에 그대로인 자리를 가려내며 다섯 곳을 찾고, 종탑에 오르면 아침 명령서가 온다', { timeout: 120000 }, async () => {
+  await load('graben-street&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}${PICK_KIT}
+    const { CURFEW_DECOYS, CURFEW_DIFFS } = await import('/src/story/curfewPatrol.ts');
+    const at = () => stepOf('ten-bells'), live = () => s.stages.liveSpots;
+    await open('graben-street', 'ten-bells', { x: 1000, y: 1650, step: 0 });
+    talk('npc-iris'); flush(); await ready('graben-street');
+    step(3);
+    const night = at(), spots = live().length, names = [...new Set(live().map(p => p.act.marker))];
+    const shut = !!s.exitBlockReason(s.map.exits.find(e => e.to === 'graben'));
+    for (const p of CURFEW_DECOYS) { s.stages.use(p.spotId); step(2); flush(); }
+    const same = at(), rest = live().length;
+    for (const p of CURFEW_DIFFS) { s.stages.use(p.spotId); step(2); flush(); }
+    step(2);
+    const found = at();
+    talk('story-wall-overlook'); flush(); step(2);
+    talk('story-bell-tower'); flush(); await ready('graben');
+    const morning = at();
+    talk('npc-kairen'); flush();
+    return { night, spots, names, shut, same, rest, found, morning, end: at() };
+  })()`, 110000);
+  assert.deepEqual(result, { night: 1, spots: 9, names: ['◆ 살펴보기'], shut: true, same: 1, rest: 5, found: 2, morning: 4, end: 'done' });
+});
+
+test('12장 서브: 아홉 번째 양말의 주인을 찾고, 피오의 목검 세 차례를 받아 낸다', { timeout: 120000 }, async () => {
+  await load('graben-camp&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}${PICK_KIT}
+    await open('in-graben-barracks', 'outer-roster', { x: 700, y: 640, step: 0 }, { 'ninth-sock': { status: 'active', step: 0, count: 0 } });
+    talk('story-barracks-ninth-rule'); flush();
+    s.scene.restart({ map: 'graben', at: { x: 1144, y: 1000 } }); await ready('graben');
+    talk('npc-kairen'); flush(); talk('npc-graben-knight-b'); flush();
+    const sock = stepOf('ninth-sock');
+    await open('graben-camp', 'ten-bells', { x: 1300, y: 1100, step: 0 }, { 'pio-spar': { status: 'active', step: 0, count: 0 } });
+    const spar = [...s.encounters.byDefinition].find(([d]) => d.id === 'pio-spar')[1];
+    s.player.placeAt(1400, 1010); step(6);
+    const started = !!spar.run, hp = s.player.hp;
+    let missed = 0;
+    for (let i = 0; i < 4000 && spar.run; i++) {
+      const run = spar.run;
+      missed = Math.max(missed, run.misses);
+      // 첫 차례는 막지 않아 한 번 놓치고, 그다음부터는 휘두르는 순간 막는다
+      if (missed > 0 && run.phase === 'strike') { s.blocking = true; s.parryReadyAt = 0; s.parryStartedAt = s.now; s.parryUntil = s.now + 300; }
+      step(1);
+    }
+    const ready2 = stepOf('pio-spar'), unhurt = s.player.hp === hp;
+    talk('npc-pio'); flush();
+    return { sock, started, missed, unhurt, ready2, end: stepOf('pio-spar') };
+  })()`, 110000);
+  assert.deepEqual(result, { sock: 'done', started: true, missed: 1, unhurt: true, ready2: 1, end: 'done' });
+});
+
 test('11장 원화: 이리스의 초상화와 밧줄 갈고리 자세가 협곡에서 연결된다', async () => {
   await load('pilgrim-gorge&chapter11-art=iris');
   const result = await evaluate(`(() => {

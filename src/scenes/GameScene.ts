@@ -1587,7 +1587,7 @@ export class GameScene extends Phaser.Scene {
         enemy.kill();
         enemy.character.setVisible(false);
       },
-      openArena: fixed => this.openArena(fixed),
+      openArena: (fixed, clearPeople) => this.openArena(fixed, clearPeople),
       closeArena: () => this.closeArena(),
       liftArena: () => this.liftArena(),
       showWarning: (name, now, subtitle, title) => this.bossHud?.showWarning(name, now, subtitle, title),
@@ -2169,7 +2169,7 @@ export class GameScene extends Phaser.Scene {
       shake: (ms, intensity) => this.cameras.main.shake(ms, intensity),
       clearArena: () => { this.arena = undefined; },
       arenaNeeded: () => !this.arena || this.arenas.fadeAt !== undefined,
-      openArena: fixed => this.openArena(fixed),
+      openArena: (fixed, clearPeople) => this.openArena(fixed, clearPeople),
       pushIntoArena: dt => this.pushIntoArena(dt),
       closeArena: () => this.closeArena(),
       landing: () => this.arena ? bossLanding(this.arena, this.player, this.arenaOpen) : undefined,
@@ -4573,16 +4573,17 @@ export class GameScene extends Phaser.Scene {
   private get arenaOpen(): (x: number, y: number) => boolean { return this.arenas.openGround; }
 
   /** "보스 등장" 경고와 함께: 결계 자리를 고르고 고리를 번지게 하며, 싸우던 병사들은 물러난다. */
-  private openArena(fixed?: Arena): void {
+  private openArena(fixed?: Arena, clearPeople = false): void {
     // 싸우던 병사는 모두, 평소에는 고리 안에 서 있는 병사만 물러난다(감춰 둔 사람은 그대로).
+    // clearPeople이면 고리 안의 주민도 함께 물러난다.
     const arena = this.arenas.open(fixed, this.now, (ring) => this.npcs.filter((npc) =>
-      npc.isFighter && (npc.canFight || (npc.visible && insideArena(ring, npc.x, npc.y)))));
+      (npc.isFighter && npc.canFight) || ((npc.isFighter || clearPeople) && npc.visible && insideArena(ring, npc.x, npc.y))));
     const away = [...this.awayNpcs];
     // 이 맵에 잔광이 남아 있으면 결계의 정중앙으로 옮긴다: 싸우면서 가운데로 들어가 되찾는다(story/afterglow.ts).
     if (this.afterglow.here()) this.afterglow.moveTo(arenaCenterSpot(arena, this.arenas.baseContains), this.now);
     const spots = new Set(away.map((npc) => npc.spot));
     this.interactables = this.interactables.filter((spot) => !spots.has(spot));
-    if (away.length > 0) this.hud.showCallout('병사들이 주민들을 지키러 물러난다');
+    if (away.length > 0 && !clearPeople) this.hud.showCallout('병사들이 주민들을 지키러 물러난다');
   }
 
   /** 경고 동안: 고리 밖에 있으면 안개가 주인공을 고리 안쪽으로 밀어 넣는다(조작은 막지 않는다). */
@@ -4605,7 +4606,7 @@ export class GameScene extends Phaser.Scene {
   private liftArena(): void {
     const back = this.arenas.lift(this.now);
     for (const npc of back) if (!this.interactables.includes(npc.spot)) this.interactables.push(npc.spot);
-    if (back.length > 0) this.hud.showCallout('결계가 걷히고 병사들이 돌아온다');
+    if (back.some((npc) => npc.isFighter)) this.hud.showCallout('결계가 걷히고 병사들이 돌아온다');
   }
 
   private drawArena(time: number): void {

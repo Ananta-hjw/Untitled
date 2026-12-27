@@ -148,7 +148,7 @@ export class KargasSkillImages {
   private put(key: string, frame: string, x: number, y: number, width: number, height: number, alpha: number, depth: number, rotation: number): void {
     if (!this.ready) return;
     const index = this.used++;
-    const image = this.images[index] ?? (this.images[index] = this.scene.add.image(0, 0, key, frame));
+    const image = this.images[index] ?? (this.images[index] = this.scene.add.image(0, 0, key, frame).setName(`kargas-fx-${frame}`));
     if (image.texture.key !== key || image.frame.name !== frame) {
       image.setTexture(key, frame).setName(`kargas-fx-${frame}`);
     }

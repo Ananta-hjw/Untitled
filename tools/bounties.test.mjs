@@ -4,7 +4,7 @@ import test from 'node:test';
 import {
   BOUNTIES, BOUNTY_ALL_REWARD, BOUNTY_BY_ID, EMPTY_BOUNTY_SAVE,
   acceptBounty, activeBountiesOnMap, availableBounties, bountyConditionMet,
-  claimReadyBounties, claimedBountyCount, markBountyReady, parseBountySave, serializeBountySave,
+  claimReadyBounties, claimedBountyCount, markBountyReady, parseBountySave, postedBounties, serializeBountySave,
 } from '../src/story/bounties.ts';
 import { ROSTER_QUEST, TOKEN_QUEST } from '../src/story/chapterTwelveSteps.ts';
 import { MAPS, walkable } from '../src/world/maps.ts';
@@ -74,4 +74,20 @@ test('여러 건을 동시에 수주하고 한 번에 보고할 수 있으며, 6
   // 직렬화·복원 왕복
   const round = parseBountySave(serializeBountySave(secondClaim.save));
   assert.deepEqual(round, secondClaim.save);
+});
+
+test('게시판에는 끝나지 않은 의뢰만 걸려, 보고 줄까지 더해도 고르기 창 여섯 줄에 들어간다', () => {
+  const open = {
+    [TOKEN_QUEST]: { status: 'done', count: 1, step: 4 },
+    [ROSTER_QUEST]: { status: 'done', count: 1, step: 5 },
+  };
+  let save = EMPTY_BOUNTY_SAVE;
+  assert.equal(postedBounties(save, open).length, 6);
+  for (const b of BOUNTIES) {
+    save = markBountyReady(save, b.id);
+    const rows = postedBounties(save, open);
+    assert.ok(!rows.includes(b), b.id);
+    assert.ok(rows.length + 1 <= 6, `${b.id}: ${rows.length}`);
+  }
+  assert.deepEqual(postedBounties(claimReadyBounties(save).save, open), []);
 });

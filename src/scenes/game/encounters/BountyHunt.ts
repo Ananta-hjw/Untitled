@@ -15,6 +15,8 @@ interface LiveBounty {
   readonly def: BountyDef;
   readonly enemy: Enemy;
   startedAt: number | undefined;
+  /** 이 마물이 마지막으로 때린 때: 패링이 이 마물의 공격을 받아 낸 것인지 가린다 */
+  seenStrikeAt: number | undefined;
   stoneHits: number;
   perfectParries: number;
   chargeParries: number;
@@ -26,6 +28,8 @@ const ENGAGE_RADIUS = 540;
 export class BountyHunt implements Encounter<Enemy> {
   private readonly host: EncounterHost<Enemy>;
   private readonly active = new Map<BountyId, LiveBounty>();
+  /** 이번 방문에서 이미 쓰러뜨린 의뢰: 조건을 못 채웠으면 맵에 다시 와야 나온다 */
+  private readonly fallen = new Set<BountyId>();
 
   constructor(host: EncounterHost<Enemy>) { this.host = host; }
 
@@ -40,7 +44,8 @@ export class BountyHunt implements Encounter<Enemy> {
   event(ev: QuestEvent): boolean {
     if (ev.type === 'parry') {
       for (const entry of this.active.values()) {
-        if (entry.startedAt === undefined) continue;
+        if (entry.startedAt === undefined || entry.enemy.lastStrikeAt === entry.seenStrikeAt) continue;
+        entry.seenStrikeAt = entry.enemy.lastStrikeAt;
         entry.perfectParries += 1;
         if (ev.charge) entry.chargeParries += 1;
       }
@@ -68,9 +73,11 @@ export class BountyHunt implements Encounter<Enemy> {
       const { def, enemy } = entry;
       if (!this.host.fighting(enemy)) {
         this.active.delete(id);
+        this.fallen.add(id);
         this.resolveDefeat(entry, now);
         continue;
       }
+      entry.seenStrikeAt = enemy.lastStrikeAt;
       if (entry.startedAt === undefined) {
         const c = enemy.character;
         if (c.hp < c.maxHp || Math.hypot(hero.x - c.x, hero.y - c.y) <= ENGAGE_RADIUS) {
@@ -90,13 +97,14 @@ export class BountyHunt implements Encounter<Enemy> {
     const save = parseBountySave(host.readSave(BOUNTY_SAVE_KEY));
     const list = activeBountiesOnMap(save, host.quests(), host.mapId);
     for (const def of list) {
-      if (this.active.has(def.id)) continue;
+      if (this.active.has(def.id) || this.fallen.has(def.id)) continue;
       const enemy = host.spawnStory(def.key, def.at.x, def.at.y, def.level, 1.55);
       enemy.character.setScale(1.16);
-      const sprite = enemy.character.sprite as { setTint?: (c: number) => unknown };
-      sprite.setTint?.(def.tint);
+      // 맞아서 번쩍인 뒤에도 색이 남도록 입혀 둔다(MonsterSprite.dye).
+      const sprite = enemy.character.sprite as { dye?: (color: number) => unknown };
+      sprite.dye?.(def.tint);
       this.active.set(def.id, {
-        def, enemy, startedAt: undefined,
+        def, enemy, startedAt: undefined, seenStrikeAt: undefined,
         stoneHits: 0, perfectParries: 0, chargeParries: 0, flasksUsed: 0,
       });
     }

@@ -109,8 +109,8 @@ export interface EncounterHost<E> {
   clearFoesExcept(kind: EnemyKey): void;
   /** 적을 쓰러뜨리고 숨긴다 */
   vanish(enemy: E): void;
-  /** 결계: 정해 둔 자리에 열고, 닫아 가두고, 걷는다 */
-  openArena(fixed?: Arena): void;
+  /** 결계: 정해 둔 자리에 열고(clearPeople이면 고리 안의 주민도 물러난다), 닫아 가두고, 걷는다 */
+  openArena(fixed?: Arena, clearPeople?: boolean): void;
   closeArena(): void;
   liftArena(): void;
   /** 보스 HUD: 경고(아래 작은 글), 막대 숨기기, 버티기 진행 막대 */

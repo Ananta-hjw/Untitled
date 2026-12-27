@@ -134,6 +134,14 @@ export function availableBounties(quests: QuestState): BountyDef[] {
   });
 }
 
+/**
+ * 게시판에 한 줄씩 걸리는 의뢰: 아직 끝나지 않은 것만. 보고할 것은 맨 위의 「한꺼번에 보고」 한 줄이 맡고
+ * 보고를 마친 것은 내려가, 여섯 의뢰가 모두 열려도 고르기 창(최대 여섯 줄)에 다 들어간다.
+ */
+export function postedBounties(save: BountySave, quests: QuestState): BountyDef[] {
+  return availableBounties(quests).filter(b => save.status[b.id] !== 'ready' && save.status[b.id] !== 'claimed');
+}
+
 /** 이 맵에 지금 나타나야 할 수주 중인 현상금 목록 (메인 1 첫 현상금 포함) */
 export function activeBountiesOnMap(save: BountySave, quests: QuestState, map: MapId): BountyDef[] {
   return BOUNTIES.filter(b => {

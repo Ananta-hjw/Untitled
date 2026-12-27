@@ -42,7 +42,8 @@ export const GRABEN_CAMP_MAP: GameMap = {
   id: GRABEN_CAMP,
   name: '성벽 밖 야영지',
   hint: '성벽 밖 야영지 · 심사를 기다리는 피난민 수레들이 모여 있다',
-  artBounds: { left: 0, top: 0, right: 3200, bottom: 2050 },
+  // 전용 바닥이 생기기 전까지 벽 밑 길의 바닥을 빌린다(world/mapArt.ts). 바닥 그림의 크기와 같아야 맵이 열린다.
+  artBounds: { left: 0, top: 0, right: 3432, bottom: 2288 },
   bounds: { left: 80, top: 560, right: 3100, bottom: 1960 },
   props: PROPS,
   buildings: [],

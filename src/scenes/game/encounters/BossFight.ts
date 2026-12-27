@@ -22,6 +22,8 @@ export interface BossSpawn {
 export interface BossWarnOptions<E> {
   /** 정해 둔 결계 자리 (없으면 경고 때 주인공 둘레에서 고른다) */
   readonly arena?: Arena;
+  /** 결계 안에 서 있던 주민도 싸우는 동안 물러난다 (없으면 싸우는 병사만). 알리는 말은 부탁한 사건이 한다. */
+  readonly clearPeople?: boolean;
   /** 결계 안 주인공 반대편에 내려앉지 않고 자기 자리에서 솟아오른다 (그 자리가 물러날 집이 된다) */
   readonly rise?: boolean;
   /** 체력 막대에 띄울 이름 (없으면 적의 기본 이름) */
@@ -43,7 +45,7 @@ export interface BossFightHost<E> {
   clearArena(): void;
   /** 결계가 아직 없거나 걷히는 중이라 새로 열어야 하나 */
   arenaNeeded(): boolean;
-  openArena(fixed?: Arena): void;
+  openArena(fixed?: Arena, clearPeople?: boolean): void;
   pushIntoArena(dt: number): void;
   closeArena(): void;
   /** 결계 안 주인공 반대편의 내려앉을 자리 (결계가 없으면 undefined) */
@@ -102,7 +104,7 @@ export class BossFight<E> {
     const host = this.host;
     if (this.warningEnd !== undefined) {
       host.updateWarning(now);
-      if (host.arenaNeeded()) host.openArena(this.options?.arena);
+      if (host.arenaNeeded()) host.openArena(this.options?.arena, this.options?.clearPeople);
       host.pushIntoArena(dt);
       if (now >= this.warningEnd) this.spawn(now);
     }

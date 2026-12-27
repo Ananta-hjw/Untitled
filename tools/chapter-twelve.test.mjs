@@ -2,6 +2,7 @@
 // 메인 셋(제 발로 걷는 날 · 벽 밖의 명부 · 종이 열 번 울리면), 서브 둘(아홉 번째 양말 · 피오와의 겨루기),
 // 두 새 맵(graben-street · graben-camp), 퍼즐 둘(빈칸 채우기 · 달라진 것 찾기), 통금 밤 연출, 장 카드, 말투·금지어.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { insideArena } from '../src/combat/bossArena.ts';
 import { GEAR, canSmithyWork } from '../src/items/equipment.ts';
@@ -13,7 +14,7 @@ import { guestCompanion } from '../src/story/chapterThree.ts';
 import { chapterTwoDialogue, chapterTwoNpcs, chapterTwoSpots } from '../src/story/chapterTwo.ts';
 import * as twelve from '../src/story/chapterTwelve.ts';
 import * as steps from '../src/story/chapterTwelveSteps.ts';
-import { CURFEW_DIFF_COUNT, CURFEW_DIFFS, CurfewPatrolRun } from '../src/story/curfewPatrol.ts';
+import { CURFEW_DECOYS, CURFEW_DIFF_COUNT, CURFEW_DIFFS, CURFEW_SPOTS, CurfewPatrolRun } from '../src/story/curfewPatrol.ts';
 import { MatchPuzzle } from '../src/story/matchPuzzle.ts';
 import { QUEST_JOURNAL } from '../src/story/questJournal.ts';
 import { QUESTS, recordEvent, talkTo } from '../src/story/quests.ts';
@@ -132,6 +133,42 @@ test('12장 살펴볼 자리와 통금 달라진 다섯 곳은 모두 걸어갈 
   assert.equal(patrol.nextHint(), undefined);
 });
 
+test('통금 밤에는 그대로인 자리도 섞여 있고, 헛짚어도 찾은 수에 들지 않는다', () => {
+  assert.ok(CURFEW_DECOYS.length >= 3);
+  assert.equal(new Set(CURFEW_SPOTS.map(s => s.spotId)).size, CURFEW_SPOTS.length);
+  const patrol = new CurfewPatrolRun();
+  for (const decoy of CURFEW_DECOYS) {
+    assert.ok(walkable(MAPS[GRABEN_STREET], decoy.at.x, decoy.at.y), decoy.id);
+    // 살펴보기 단추가 엉뚱한 자리를 가리키지 않게 서로 떨어져 있다
+    for (const other of CURFEW_SPOTS) if (other !== decoy) assert.ok(apart(decoy.at, other.at) > 210, `${decoy.id} - ${other.id}`);
+    assert.equal(patrol.inspect(decoy.id), 'same');
+    assert.equal(patrol.inspect(decoy.id), 'seen');
+  }
+  assert.deepEqual([patrol.count, patrol.done], [0, false]);
+  assert.ok(patrol.nextHint());
+  patrol.settle();
+  assert.equal(patrol.done, true);
+});
+
+test('새 맵의 바닥 그림은 맵의 크기와 같아 맵이 열린다', () => {
+  // world/mapArt.ts는 크기가 다르면 맵을 열다 멈춘다. 야영지는 벽 밑 길, 종탑 거리는 그라벤 성문의 바닥을 빌린다.
+  for (const [map, folder] of [[GRABEN_CAMP, 'plateau-foot'], [GRABEN_STREET, 'graben']]) {
+    const ground = JSON.parse(readFileSync(new URL(`../src/assets/maps/${folder}/ground.json`, import.meta.url), 'utf8'));
+    const { left, top, right, bottom } = MAPS[map].artBounds;
+    assert.deepEqual([right - left, bottom - top], [ground.sourceWidth, ground.sourceHeight], map);
+  }
+});
+
+test('12장의 말에는 장 번호가 나오지 않고, 브람은 루안 이야기를 아직 꺼내지 않는다', () => {
+  const said = [
+    ...ROSTER_SLOTS.flatMap(s => s.matched.map(l => l.text)), ...ROSTER_DONE.map(l => l.text),
+    ...ALL.flatMap(q => [QUEST_JOURNAL[q.id].summary, QUEST_JOURNAL[q.id].outcome, ...QUEST_JOURNAL[q.id].log]),
+  ].join(' ');
+  assert.doesNotMatch(said, /[0-9]장/);
+  const talk = CAMPFIRE_TALKS.find(t => t.id === 'graben-camp-bram').script({ quests: DONE });
+  assert.doesNotMatch(talk.lines.map(l => l.text).join(' '), /루안|칼을 섞은/);
+});
+
 test('빈칸 채우기 퍼즐(오르사의 명부)은 4인 짝이 유일하고 오답은 진행을 막지 않는다', () => {
   const puzzle = new MatchPuzzle(ROSTER_SLOTS, ROSTER_NOTES.map(n => n.id));
   assert.equal(ROSTER_SLOTS.length, 4);
@@ -240,7 +277,7 @@ test('12장 새 장신구·소지품과 야영지 전투 좌표, 금지어가 �
       ...QUEST_JOURNAL[q.id].log, ...(QUEST_JOURNAL[q.id].sections ?? []).map(s => typeof s === 'string' ? s : s.title ?? ''),
     ]),
     ...Object.values(twelve.CHAPTER_TWELVE_INSPECTIONS).flat().map(l => l.text),
-    ...CURFEW_DIFFS.flatMap(d => [d.dayNote, d.hint, ...d.nightLines.map(l => l.text)]),
+    ...CURFEW_DIFFS.flatMap(d => [d.hint, ...d.nightLines.map(l => l.text)]),
     ...ROSTER_SLOTS.flatMap(s => [s.clue, ...s.matched.map(l => l.text)]),
     ...ROSTER_DONE.map(l => l.text),
     ...chapterCardView('start-12', { quests: DONE }).lines,
