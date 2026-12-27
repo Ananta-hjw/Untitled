@@ -332,7 +332,7 @@
 - 조우 `BramDuel`(`scenes/game/encounters/BramDuel.ts`, 고갯길과 야영지·역참에 등록): 고갯길 단계 4에서 `DUEL_ARENA`에 다가가면 경고(체력바 이름 「늙은 용병」, 재대결은 「브람」), 고갯길 몬스터를 치우고 투기장을 친다. 둘 중 하나가 하한에 닿으면 싸움을 멈추고 끼어듦 연출(`bramDuelEndSteps`: 첫 싸움은 피오와 한나가 달려와 사이에 선다, 이기고 지는 대사가 갈린다, 마지막에 "그 칼, 어디서 본 버릇인데.")을 `Cutscenes.script`로 틀고, 첫 싸움이면 퀘스트 단계를 넘긴다. 사망 패널과 잔광은 없다. 결투가 시작되면 시온이 자세 읽는 법을 한 번 혼잣말로 알려 준다.
 - 재대결: 메인 1을 마친 뒤 첫 싸움에서 졌다면 야영지 브람과의 평소 대화 끝에 「브람과 겨루기」 선택지(`talkOffers`의 `bram-rematch`, `BRAM_REMATCH_PROMPT`). 고르면 야영지에서 같은 규칙으로 싸우고, 이기면 표식을 받고 제안이 사라진다.
 - 장신구 녹슨 용병단 표식(`mercenary-crest`, 힘 +6 방어력 +5 체력 +4, 팔 수 없음). 아이콘은 `assets/chapter4/caravan/mercenary-crest.webp`(`ui/icons.ts`)이고, `ui/itemIcons.ts`의 그림은 그 파일이 없을 때만 쓰는 대체 그림이다.
-- 원화: 결투의 브람은 전용 걷기·공격·막기·밀치기 시트(`monsters/bram-duelist`, `tools/build_bram_duelist.py`)를 쓰고, 자세마다 다른 칼날 빛과 바닥 표시, 베기 궤적은 `combat/BramDuelFx.ts`가 코드로 그린다.
+- 원화: 결투의 브람은 전용 걷기·공격·막기·밀치기 시트(`monsters/bram-duelist`, `tools/build_bram_duelist.py`)를 쓰고, 칼날 빛과 베기 궤적은 `combat/BramDuelFx.ts`가 표시한다. 눕힌 칼의 돌려 베기는 루안의 검기 세 칸을 브람의 범위와 타이밍에 맞춰 재생한다.
 
 ③에서 넣은 것:
 

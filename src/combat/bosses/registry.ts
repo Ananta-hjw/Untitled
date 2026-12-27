@@ -6,7 +6,7 @@ import { BramDuelFx } from '../BramDuelFx';
 import type { MonsterKind } from '../monsterTypes';
 import type { MidBossId } from '../midBoss';
 import type { SweepArt } from '../BossStrikeFx';
-import { RUAN_SWEEP_ART } from '../bossEffectArt';
+import { RUAN_SWEEP_ART, STEEL_SWEEP_FRAMES } from '../bossEffectArt';
 import type { BossBody, BossSkills } from './BossSkills';
 import { AshRollerPainter } from './AshRollerPainter';
 import { AshRollerSkills } from './AshRollerSkills';
@@ -64,7 +64,7 @@ const LOOKS: Partial<Record<SkilledBossId, BossLook>> = {
   executioner: { hazards: 'corrosion' },
   'undying-gardener': { strikes: 'water' },
   'lotus-mother': { hazards: 'pollen' },
-  'ruan-duel': { sweepArt: { key: RUAN_SWEEP_ART, frames: ['sweep-start', 'sweep-crest', 'sweep-release'] } },
+  'ruan-duel': { sweepArt: { key: RUAN_SWEEP_ART, frames: STEEL_SWEEP_FRAMES } },
 };
 
 /** 보스가 아니어도 제 기술이 있는 마물: 정예 서리갈기 곰(4장), 벽 밑 길의 구르미와 매(11장) */

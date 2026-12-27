@@ -1,3 +1,4 @@
+import rickPortrait from '../assets/characters/rick/dialogue-768.webp?url';
 import { iconKey } from './icons';
 import orsaPortrait from '../assets/characters/orsa/dialogue-768.webp?url';
 import hannaPortrait from '../assets/characters/hanna/dialogue-768.webp?url';
@@ -121,6 +122,7 @@ const PORTRAITS: Record<Portrait, { key: string; url: string }> = {
   orwen: { key: 'portrait-orwen', url: orwenPortrait },
   magda: { key: 'portrait-magda', url: magdaPortrait },
   'deserter-a': { key: 'portrait-deserter-a', url: deserterPortrait },
+  rick: { key: 'portrait-rick', url: rickPortrait },
   gord: { key: 'portrait-gord', url: gordPortrait },
   'tavern-keeper': { key: 'portrait-tavern-keeper', url: tavernPortrait },
   toma: { key: 'portrait-toma', url: tomaPortrait },
@@ -205,7 +207,7 @@ const PORTRAIT_WIDTH = 220;
 const CORE_PORTRAITS = new Set<Portrait>([
   'hero-neutral', 'serena', 'sia', 'linea', 'eila', 'fern', 'bram', 'mirel', 'razen', 'ren', 'joan', 'dor', 'kairen', 'velka',
 ]);
-const ROWEN_PORTRAITS = new Set<Portrait>(['ruan', 'herman', 'merina', 'doran', 'rosetta', 'vernel', 'teon', 'soldier']);
+const ROWEN_PORTRAITS = new Set<Portrait>(['ruan', 'herman', 'merina', 'doran', 'rosetta', 'vernel', 'teon', 'soldier', 'rick']);
 const FERRY_PORTRAITS = new Set<Portrait>([
   'toby', 'bell-ringer', 'bell-ringer-mother', 'fishing-elder', 'ferry-fisher', 'innkeeper-wife',
   'mill-apprentice', 'fisher-daughter', 'herbalist-elder', 'marta', 'morgan', 'finn', 'fog-innkeeper', 'evan',

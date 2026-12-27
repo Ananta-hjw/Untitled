@@ -170,8 +170,8 @@ export function preloadMonsters(scene: Phaser.Scene, spawns: readonly { key: Ene
   }
   if (kinds.has('pillar-warden')) preloadBossEffect(scene, PILLAR_WARDEN_ART);
   if (kinds.has('rock-shell')) preloadBossEffect(scene, ROCK_COUNTER_ART);
-  if (kinds.has('ruan-duelist')) preloadBossEffect(scene, RUAN_SWEEP_ART);
   if (kinds.has('bram-duelist') || kinds.has('ruan-duelist')) {
+    preloadBossEffect(scene, RUAN_SWEEP_ART);
     preloadBossEffect(scene, BRAM_CATCH_ART);
     preloadBossEffect(scene, BRAM_SLASH_ART);
   }

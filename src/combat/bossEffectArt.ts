@@ -65,6 +65,7 @@ export const FROST_MANE_EFFECT_ART = 'frost-mane-effect-art';
 export const BEAR_BRAM_MOTION_ART = 'bear-bram-motion-art';
 export const BRAM_CATCH_ART = 'bram-catch-art';
 export const RUAN_SWEEP_ART = 'ruan-sweep-art';
+export const STEEL_SWEEP_FRAMES = ['sweep-start', 'sweep-crest', 'sweep-release'] as const;
 export const EMBER_WOLF_BITE_ART = 'ember-wolf-bite-art';
 export const FROST_BAT_IMPACT_ART = 'frost-bat-impact-art';
 export const PILLAR_WARDEN_ART = 'pillar-warden-effects';

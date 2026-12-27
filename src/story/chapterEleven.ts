@@ -1,6 +1,6 @@
 import type { EnemyKey } from '../combat/monsterTypes.ts';
 import { WARD } from '../combat/wardVisitor.ts';
-import { GATE_OUTSIDE, GRABEN, GRABEN_BARRACKS, BARRACKS_DESK, CARVED_LAWS, WORN_LINE } from '../world/graben.ts';
+import { GATE_OUTSIDE, GRABEN_STRETCHER, GRABEN, GRABEN_BARRACKS, BARRACKS_DESK, CARVED_LAWS, WORN_LINE } from '../world/graben.ts';
 import { CLOUDED_BASIN, HOSPICE_HERB_ROOM, HOSPICE_PRAYER_ROOM, HOSPICE_WARD } from '../world/hospiceRooms.ts';
 import type { Interactable } from '../world/interactables.ts';
 import type { MapId, Point } from '../world/maps.ts';
@@ -57,7 +57,7 @@ const KEEPER_SHUT: Point = { x: 1290, y: 1340 };
 const KEEPER_OPEN: Point = { x: 1370, y: 1330 };
 const IRIS_AT_GATE: Point = { x: 960, y: 1480 };
 const KAIREN_AT_GATE: Point = { x: 1310, y: 1540 };
-const LAME_AT_GATE: Point = { x: 830, y: 1400 };
+const LAME_AT_GATE: Point = { x: GRABEN_STRETCHER.x, y: GRABEN_STRETCHER.y + 20 };
 const IRIS_AT_LINE: Point = { x: 730, y: 930 };
 const KAIREN_AT_LINE: Point = { x: 390, y: 910 };
 const KAIREN_IN_SQUARE: Point = { x: 760, y: 780 };
@@ -129,7 +129,7 @@ function grabenPeople(state: QuestState): NpcDef[] {
   const step = gateStep(state);
   if (step === undefined) return [];
   if (step < 2) {
-    return [stand('graben-gatekeeper', KEEPER_SHUT, 'down-left'), stand('iris', IRIS_AT_GATE, 'up-right'), stand('kairen', KAIREN_AT_GATE, 'up-left'), stand('graben-knight-a', LAME_AT_GATE, 'right')];
+    return [stand('graben-gatekeeper', KEEPER_SHUT, 'down-left'), stand('iris', IRIS_AT_GATE, 'up-right'), stand('kairen', KAIREN_AT_GATE, 'up-left'), { ...stand('graben-knight-a', LAME_AT_GATE, 'right'), storyAction: 'stretcher', shadow: false }];
   }
   const inside = [stand('graben-gatekeeper', KEEPER_OPEN, 'down-left'), stand('graben-mason', MASON_SPOT, 'down')];
   if (step === 2) return [...inside, stand('iris', IRIS_AT_LINE, 'up-left'), stand('kairen', KAIREN_AT_LINE, 'up-right')];

@@ -167,8 +167,8 @@ export class BramDuelSkills extends SkillCaster<DuelCast> {
   /** 휘두른 칼빛은 거두는 동안에도 잠깐 남는다 */
   private slash(cast: DuelCast, elapsed: number): void {
     const { character: c, aim, stats } = this.body;
-    const t = elapsed / (this.strikeMs(cast) + 260);
-    if (cast.skill === 'level') this.fx.sweep(c.x, c.y, stats.height, aim, t, BRAM_DUEL.level.rx, BRAM_DUEL.level.ry);
+    const strikeMs = this.strikeMs(cast), total = strikeMs + 260, t = elapsed / total;
+    if (cast.skill === 'level') this.fx.sweep(c.x, c.y, stats.height, aim, t, strikeMs / total, BRAM_DUEL.level.rx, BRAM_DUEL.level.ry);
     else this.fx.slash(c.x, c.y, stats.height, aim, t, cast.caught ? -1 : 1, BRAM_DUEL.raised.reach + 66);
   }
 

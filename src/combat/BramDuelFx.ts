@@ -2,7 +2,7 @@
 import Phaser from 'phaser';
 import { VERTICAL_SPEED_RATIO } from '../config';
 import { BRAM_DUEL, type BramStance } from './bramDuel';
-import { BRAM_CATCH_ART, BRAM_SLASH_ART, registerBossEffect } from './bossEffectArt';
+import { BRAM_CATCH_ART, BRAM_SLASH_ART, RUAN_SWEEP_ART, STEEL_SWEEP_FRAMES, registerBossEffect } from './bossEffectArt';
 
 const INK = 0x101318;
 const BLADE = 0xe9eef2;
@@ -14,6 +14,7 @@ export class BramDuelFx {
   private readonly g: Phaser.GameObjects.Graphics;
   private readonly ground: Phaser.GameObjects.Graphics;
   private readonly slashArt?: Phaser.GameObjects.Image;
+  private readonly sweepArt?: Phaser.GameObjects.Image;
   private readonly stanceArt?: Phaser.GameObjects.Image;
   private readonly catchArt?: Phaser.GameObjects.Image;
   private caughtAt = -Infinity;
@@ -23,6 +24,9 @@ export class BramDuelFx {
     this.ground = scene.add.graphics().setName('bram-duel-ground').setDepth(-39);
     if (registerBossEffect(scene, BRAM_SLASH_ART)) {
       this.slashArt = scene.add.image(0, 0, BRAM_SLASH_ART).setName('bram-duel-slash').setVisible(false);
+    }
+    if (registerBossEffect(scene, RUAN_SWEEP_ART)) {
+      this.sweepArt = scene.add.image(0, 0, RUAN_SWEEP_ART).setName('bram-duel-sweep').setVisible(false);
     }
     if (registerBossEffect(scene, BRAM_CATCH_ART)) {
       this.stanceArt = scene.add.image(0, 0, BRAM_CATCH_ART, 'blade-glint').setName('bram-duel-glint').setVisible(false);
@@ -34,6 +38,7 @@ export class BramDuelFx {
     this.g.clear();
     this.ground.clear();
     this.slashArt?.setVisible(false);
+    this.sweepArt?.setVisible(false);
     this.stanceArt?.setVisible(false);
   }
 
@@ -46,6 +51,7 @@ export class BramDuelFx {
     this.g.destroy();
     this.ground.destroy();
     this.slashArt?.destroy();
+    this.sweepArt?.destroy();
     this.stanceArt?.destroy();
     this.catchArt?.destroy();
   }
@@ -130,11 +136,21 @@ export class BramDuelFx {
   }
 
   /** 눕힌 칼이 몸 둘레를 한 바퀴 돈다. t는 휘두르기 시작(0)부터 칼빛이 사라질 때(1)까지 */
-  sweep(x: number, y: number, height: number, aim: { x: number; y: number }, t: number, rx: number, ry: number): void {
+  sweep(x: number, y: number, height: number, aim: { x: number; y: number }, t: number, strikeEnd: number, rx: number, ry: number): void {
     this.clear();
     if (t < 0 || t >= 1) return;
     const g = this.g.setDepth(y + 2);
-    const swing = Math.min(1, t / 0.4), fade = t < 0.4 ? 1 : 1 - (t - 0.4) / 0.6;
+    const swing = Math.min(1, t / strikeEnd);
+    const release = Math.max(0, (t - strikeEnd) / (1 - strikeEnd));
+    const fade = 1 - release;
+    if (this.sweepArt) {
+      const frame = STEEL_SWEEP_FRAMES[swing < 0.72 ? 0 : release < 0.24 ? 1 : 2];
+      const spread = 0.88 + 0.12 * swing + 0.08 * release;
+      this.sweepArt.setFrame(frame).setPosition(x, y - height * 0.22)
+        .setDisplaySize(rx * 2 * spread, ry * 2 * spread).setDepth(y + 2)
+        .setFlipX(aim.x > 0).setAlpha((0.62 + 0.38 * swing) * fade ** 1.2).setVisible(true);
+      return;
+    }
     const from = Math.atan2(aim.y, aim.x) - Math.PI * 0.9;
     const cy = y - height * 0.3;
     // 칼끝에서 멀어질수록 가늘고 옅어지는 꼬리

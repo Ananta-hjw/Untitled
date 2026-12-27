@@ -40,10 +40,10 @@ export const HERO_BY_TEON: Point = { x: 1735, y: 1890 };
 /** 돌아온 뒤로 내내 지키는 남문 안쪽 (망루 왼쪽. 오른쪽에는 2장부터 페른의 수레가 선다) */
 export const RICK_AT_GATE: Point = { x: 1090, y: 1800 };
 
-/** 싸우지 않는 이야기 인물. 그림과 초상화는 로웬 병사의 것을 함께 쓴다. */
+/** 싸우지 않는 이야기 인물. */
 export const RICK: NpcDef = {
-  id: 'rick', name: '릭', role: '남문의 막내 병사', skin: 'soldier', visualSkin: 'soldier', area: 'village', ...RICK_AT_GATE, height: 142,
-  dialogue: 'guard-south', facing: 'down',
+  id: 'rick', name: '릭', role: '남문의 막내 병사', skin: 'rick', area: 'village', ...RICK_AT_GATE, height: 142,
+  dialogue: 'npc-rick', facing: 'down',
 };
 
 /** 이 맵에 서 있는 릭. map이 없으면 어디에 있든. */
@@ -56,7 +56,7 @@ export function rickNpcs(state: QuestState, map: MapId | undefined): NpcDef[] {
   const [home, at, facing] = rickRescued(state) ? ['village', RICK_AT_GATE, 'down'] as const
     : step === 7 ? ['village', RICK_BY_TEON, 'right'] as const
       : step === 6 ? ['west-forest', { x: HOLLOW_OAK.x + 80, y: HOLLOW_OAK.y + 20 }, 'down-right'] as const : [undefined, RICK, 'down'] as const;
-  return home && (map === undefined || map === home) ? [{ ...RICK, x: at.x, y: at.y, facing }] : [];
+  return home && (map === undefined || map === home) ? [{ ...RICK, x: at.x, y: at.y, facing, ...(home === 'west-forest' ? { storyAction: 'oak-hide' } : {}) }] : [];
 }
 
 /** 습격 뒤의 마을 사람들에 릭을 더하고, 테온은 이야기할 동안 자리를 지키게 한다. */
@@ -71,7 +71,7 @@ export function placeForestPeople(people: NpcDef[], state: QuestState, map: MapI
 
 const say = (speaker: string, portrait: DialogueLine['portrait'], text: string): DialogueLine => ({ speaker, portrait, text });
 const hero = (text: string): DialogueLine => say(HERO_NAME, 'hero-neutral', text);
-export const rick = (text: string): DialogueLine => say('릭', 'soldier', text);
+export const rick = (text: string): DialogueLine => say('릭', 'rick', text);
 
 /** 릭의 평소 대사. homecoming은 6장, 돌아온 로웬 */
 export function rickDialogue(state: QuestState, homecoming: boolean): DialogueLine[] {

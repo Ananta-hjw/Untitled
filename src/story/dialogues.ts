@@ -78,6 +78,7 @@ export const DIALOGUES = {
   'hooded-figure': [{ speaker: '두건 쓴 사람', text: '…….' }],
   'guard-west': [{ speaker: '서문 병사', portrait: 'soldier', text: '이 문을 나가면 서쪽 숲길입니다. 길로만 다니시고, 어두워지기 전에 돌아오세요.' }],
   'guard-east': [{ speaker: '동문 병사', portrait: 'soldier', text: '개울에 가세요? 바위가 젖어서 미끄럽습니다. 어제도 한 분 빠졌어요.' }],
+  'npc-rick': [{ speaker: '릭', portrait: 'rick', text: '…저 이제 문 앞을 잘 지켜요.' }],
   'guard-south': [{ speaker: '남문 병사', portrait: 'soldier', text: '문밖은 남쪽 들판입니다. 물약은 채우셨죠? 위험하면 바로 뛰어 들어오세요.' }],
   'guard-patrol': [{ speaker: '순찰 병사', portrait: 'soldier', text: '순찰 중입니다. 축제 전날이라 다들 들떠 있네요. …저도 조금요.' }],
 
