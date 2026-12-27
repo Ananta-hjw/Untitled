@@ -1446,8 +1446,7 @@ export class GameScene extends Phaser.Scene {
       maxHp: this.stats.maxHp,
     });
     if (this.player.sprite instanceof HeroSprite) {
-      this.player.sprite.setWeapon(weaponVisualForRank(this.character.gear.rank.weapon));
-      this.player.sprite.setArmorStage(armorAppearanceStage(this.character.gear));
+      this.player.sprite.wear(weaponVisualForRank(this.character.gear.rank.weapon), armorAppearanceStage(this.character.gear));
     }
     if (this.carriedHerb) {
       // 맵을 옮겨도 약초 기운은 이어진다.
@@ -4104,8 +4103,7 @@ export class GameScene extends Phaser.Scene {
     this.recomputeStats();
     if (player) {
       if (player.sprite instanceof HeroSprite) {
-        player.sprite.setWeapon(weaponVisualForRank(this.character.gear.rank.weapon));
-        player.sprite.setArmorStage(armorAppearanceStage(this.character.gear));
+        player.sprite.wear(weaponVisualForRank(this.character.gear.rank.weapon), armorAppearanceStage(this.character.gear));
       }
       const max = this.stats.maxHp + this.heroHurt.herb;
       player.setMaxHp(max, false);

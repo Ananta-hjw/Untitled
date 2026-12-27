@@ -28,8 +28,9 @@ export interface RibbonTaper {
   minSegments: number;
 }
 
-export const SWING_TAPER: RibbonTaper = { end: 0.94, belly: 1.15, minRadius: 16, segments: 60, minSegments: 16 };
-export const SPIN_TAPER: RibbonTaper = { end: 0.92, belly: 1.1, minRadius: 20, segments: 80, minSegments: 20 };
+// 마디는 화면에서 12~20px마다 하나다. 곧은 선분과 진짜 호의 차이가 반 픽셀도 안 되어, 더 촘촘히 나눠도 계산만 늘어난다.
+export const SWING_TAPER: RibbonTaper = { end: 0.94, belly: 1.15, minRadius: 16, segments: 30, minSegments: 10 };
+export const SPIN_TAPER: RibbonTaper = { end: 0.92, belly: 1.1, minRadius: 20, segments: 48, minSegments: 12 };
 
 /** Phaser의 Graphics 가운데 리본을 칠하는 데 필요한 것 */
 export interface RibbonPath {

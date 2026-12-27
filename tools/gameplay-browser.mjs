@@ -287,6 +287,12 @@ test('장면을 다섯 번 재시작해도 적·포인터·텍스처 수와 초�
     const g = window.__game, s = g.scene.getScene('game');
     const counts = () => [s.enemies.length, s.input.manager.pointers.length, Object.keys(s.textures.list).length,
       s.events.listenerCount('update'), g.events.listenerCount('blur'), s.attackKeys.reduce((n, key) => n + key.listenerCount('down'), 0)];
+    // 시온의 원화는 프레임 사이에 조금씩 칠한다(core/paintQueue.ts). 다 칠해 텍스처 수가 멈춘 뒤에 센다.
+    for (let i = 0, still = 0, last = -1, t = performance.now(); still < 90 && i < 1500; i++) {
+      g.headlessStep(t += 16, 16);
+      const n = Object.keys(s.textures.list).length;
+      still = n === last ? still + 1 : 0; last = n;
+    }
     const initial = counts(), restarts = [];
     for (let i = 0; i < 5; i++) {
       s.now = 8000; s.nextAttackAt = 9999; s.dodgeReadyAt = 9999;

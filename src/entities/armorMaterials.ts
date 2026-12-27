@@ -1,6 +1,8 @@
 /** 1단계 경갑의 소재별 색. 원화의 명암과 알파를 그대로 사용한다. */
-const ramp = (from: number, to: number, value: number): number =>
-  Math.max(0, Math.min(1, (value - from) / (to - from)));
+function ramp(from: number, to: number, value: number): number {
+  const t = (value - from) / (to - from);
+  return t <= 0 ? 0 : t >= 1 ? 1 : t;
+}
 
 export type ArmorPalette = 'base-match' | 'bronze';
 const COAT_COLOR: Record<ArmorPalette, readonly [number, number, number]> = {
@@ -49,11 +51,10 @@ function reinforcePlates(pixels: Uint8ClampedArray, plate: Uint8Array, fabric: U
       const p = queue[i], x = p % width, y = Math.floor(p / width);
       sumX += x;
       sumY += y;
-      for (const next of [x > 0 ? p - 1 : -1, x + 1 < width ? p + 1 : -1, p - width, p + width]) {
-        if (plate[next] !== 1) continue;
-        plate[next] = 2;
-        queue.push(next);
-      }
+      if (x > 0 && plate[p - 1] === 1) { plate[p - 1] = 2; queue.push(p - 1); }
+      if (x + 1 < width && plate[p + 1] === 1) { plate[p + 1] = 2; queue.push(p + 1); }
+      if (plate[p - width] === 1) { plate[p - width] = 2; queue.push(p - width); }
+      if (plate[p + width] === 1) { plate[p + width] = 2; queue.push(p + width); }
     }
     if (queue.length < radius * radius * 7 || queue.length > height * 2.5) continue;
     // 천 위에만 테가 얹힌다. 몸 바깥, 피부, 칼집과 가려진 부분은 지나가지 않는다.
@@ -113,6 +114,7 @@ export function paintArmorMaterials(pixels: Uint8ClampedArray, width: number, he
   for (let y = 0; y < height; y++) {
     const vertical = y / height;
     const y0 = Math.max(0, y - radius), y1 = Math.min(height, y + radius + 1);
+    const top = y0 * stride, bottom = y1 * stride;
     for (let x = 0; x < width; x++) {
       const i = (y * width + x) * 4;
       if (!pixels[i + 3]) continue;
@@ -120,9 +122,11 @@ export function paintArmorMaterials(pixels: Uint8ClampedArray, width: number, he
       const red = Math.min(r - g, r - b);
 
       const x0 = Math.max(0, x - radius), x1 = Math.min(width, x + radius + 1);
-      const redNearby = (cloth[y1 * stride + x1] - cloth[y1 * stride + x0] - cloth[y0 * stride + x1] + cloth[y0 * stride + x0])
+      const redNearby = (cloth[bottom + x1] - cloth[bottom + x0] - cloth[top + x1] + cloth[top + x0])
         / ((x1 - x0) * (y1 - y0));
       const nextToCoat = ramp(.06, .25, redNearby);
+      // 머리카락·피부처럼 붉은 천도, 그 둘레도, 신발도 아닌 점은 달라질 것이 없다(시트의 절반쯤이 여기서 끝난다).
+      if (red <= 31 && nextToCoat === 0 && !(bronze && !detail && grounded && vertical > .79)) continue;
       const fabric = Math.max(ramp(49, 68, red), ramp(31, 49, red) * ramp(.12, .44, redNearby))
         * (1 - ramp(105, 143, g)) * (1 - ramp(16, 36, g - b));
       // 남청색의 음영을 살리고 밝은 주름은 채도가 낮은 청회색으로 이어지게 한다.

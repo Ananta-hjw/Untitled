@@ -27,11 +27,15 @@ import type { Point } from '../maps';
 import type { Obstacle } from '../obstacles';
 import { GORGE_BROKEN_BRIDGE_TEXTURE, GORGE_CLIFF_TEXTURES, GORGE_FIRE, GORGE_SCORCHED_ROCK_TEXTURE, HOIST, HOIST_BASKET, HOIST_LEVER, HOIST_STONES, HOIST_TOP, PILGRIM_GORGE, WHITE_SPRING_ROAD } from '../pilgrimGorge';
 import type { WagonPainter, WagonView } from '../wagonPainter';
+import { drawOnce } from '../chapterOneArt';
 import { FIRE, placeFire } from './blizzardPass';
 import { loadStageImage } from './frostRidge';
 import { GorgeFireView, preloadGorgeFire } from './gorgeFireView';
 import type { MapStage, StageChoice, StageDefinition } from './MapStage';
 import { placeSeat, placeWagon, preloadWagon, wagonFootprint } from './whiteCartArt';
+
+/** 작은 무늬는 두 배로 구워 또렷하게 둔다 */
+const BAKE = 2;
 
 const EXTRA_ART = import.meta.glob<string>('../../assets/maps/pilgrim-gorge/{hoist,care}/*.webp', {
   eager: true, query: '?url', import: 'default',
@@ -173,15 +177,29 @@ class HoistView {
 function placeWeight(scene: Phaser.Scene, dots: number, i: number): Phaser.GameObjects.Container {
   const { x, y } = HOIST_STONES[i]!, width = 48 + dots * 5, height = width * 0.81;
   const art = scene.add.image(0, 0, `hoist-stone-${dots}`).setOrigin(0.5, 1).setDisplaySize(width, height);
-  // 원화 위에 규칙이 정한 수만큼 새겨 배율과 상관없이 점을 정확히 읽게 한다.
-  const marks = scene.add.graphics();
-  for (let d = 0; d < dots; d++) {
-    const row = Math.floor(d / 3), count = Math.min(3, dots - row * 3);
-    const px = (d % 3 - (count - 1) / 2) * width * 0.16, py = -height * (0.57 - row * 0.19);
-    marks.fillStyle(0x322a23, 0.94).fillCircle(px, py, 4.6);
-    marks.fillStyle(0xf9de9c, 1).fillCircle(px, py - 0.6, 3.3);
-  }
+  const marks = scene.add.image(0, 0, stoneMarks(scene, dots, width, height)).setOrigin(0.5, 1).setScale(1 / BAKE);
   return scene.add.container(x, y, [art, marks]).setDepth(y).setName(stoneSpotId(i));
+}
+
+/** 돌에 새긴 점. 원화 위에 규칙이 정한 수만큼 새겨 배율과 상관없이 정확히 읽게 하고, 한 번만 굽는다. */
+function stoneMarks(scene: Phaser.Scene, dots: number, width: number, height: number): string {
+  const key = `gorge-stone-marks-${dots}`;
+  drawOnce(scene, key, Math.ceil(width * BAKE), Math.ceil(height * BAKE), pen => {
+    pen.scale(BAKE, BAKE);
+    const dot = (x: number, y: number, radius: number, color: string) => {
+      pen.fillStyle = color;
+      pen.beginPath();
+      pen.arc(x, y, radius, 0, Math.PI * 2);
+      pen.fill();
+    };
+    for (let d = 0; d < dots; d++) {
+      const row = Math.floor(d / 3), count = Math.min(3, dots - row * 3);
+      const x = width / 2 + (d % 3 - (count - 1) / 2) * width * 0.16, y = height * (0.43 + row * 0.19);
+      dot(x, y, 4.6, 'rgba(50, 42, 35, 0.94)');
+      dot(x, y - 0.6, 3.3, '#f9de9c');
+    }
+  });
+  return key;
 }
 
 /** 새까맣게 그을린 바위 */
@@ -191,20 +209,42 @@ function placeScorchedRock(scene: Phaser.Scene): Phaser.GameObjects.Image {
   return rock.setScale(190 / rock.width).setName('gorge-scorched-rock');
 }
 
-/** 비탈의 결: 수레가 오르는 두 구간에 통나무를 가로로 깐다 */
-function drawSlopes(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
-  const g = scene.add.graphics().setDepth(-70), length = roadLength(ESCORT_ROUTE.path);
-  for (const { from, to } of ESCORT_ROUTE.slopes) {
+/** 비탈의 결: 수레가 오르는 두 구간에 가로로 깐 통나무. 움직이지 않으므로 구간마다 한 장으로 굽는다. */
+function placeSlopes(scene: Phaser.Scene): Phaser.GameObjects.Image[] {
+  const length = roadLength(ESCORT_ROUTE.path);
+  return ESCORT_ROUTE.slopes.map(({ from, to }, i) => {
+    const logs: SlopeLog[] = [];
     for (let at = from; at <= to; at += 0.022) {
       const { x, y, dx, dy } = poseOnRoad(ESCORT_ROUTE.path, at * length);
       // 바퀴가 미끄러지지 않게 가로로 박은 통나무. 길의 결처럼 보이도록 끝을 조금씩 어긋나게 둔다.
       const half = 40 + Math.round(at * 1000) % 3 * 7;
-      g.lineStyle(12, 0x2c2117, 0.32).lineBetween(x - dy * half, y + dx * half + 4, x + dy * half, y - dx * half + 4);
-      g.lineStyle(9, 0x5d4530, 0.85).lineBetween(x - dy * half, y + dx * half, x + dy * half, y - dx * half);
-      g.lineStyle(3, 0x93734e, 0.8).lineBetween(x - dy * half, y + dx * half - 2, x + dy * half, y - dx * half - 2);
+      logs.push({ x, y, sideX: -dy * half, sideY: dx * half });
     }
+    const xs = logs.map(l => l.x), ys = logs.map(l => l.y);
+    const left = Math.floor(Math.min(...xs)) - LOG_PAD, top = Math.floor(Math.min(...ys)) - LOG_PAD;
+    const key = `gorge-slope-${i}`;
+    drawOnce(scene, key, Math.ceil(Math.max(...xs)) + LOG_PAD - left, Math.ceil(Math.max(...ys)) + LOG_PAD - top, pen => {
+      pen.translate(-left, -top);
+      pen.lineCap = 'butt';
+      for (const log of logs) drawLog(pen, log);
+    });
+    return scene.add.image(left, top, key).setOrigin(0).setDepth(-70).setName(key);
+  });
+}
+
+interface SlopeLog extends Point { sideX: number; sideY: number }
+/** 통나무 끝과 그림자까지 들어가는 여유 */
+const LOG_PAD = 70;
+
+function drawLog(pen: CanvasRenderingContext2D, { x, y, sideX, sideY }: SlopeLog): void {
+  for (const [width, color, down] of [[12, 'rgba(44, 33, 23, 0.32)', 4], [9, 'rgba(93, 69, 48, 0.85)', 0], [3, 'rgba(147, 115, 78, 0.8)', -2]] as const) {
+    pen.lineWidth = width;
+    pen.strokeStyle = color;
+    pen.beginPath();
+    pen.moveTo(x + sideX, y + sideY + down);
+    pen.lineTo(x - sideX, y - sideY + down);
+    pen.stroke();
   }
-  return g;
 }
 
 /** 협곡의 절벽 그림 (11장 벽 밑 길의 벽도 함께 쓴다) */
@@ -230,7 +270,7 @@ export const PILGRIM_GORGE_STAGE: StageDefinition<MapStage & WagonPainter> = {
   },
   create(ctx) {
     const { scene } = ctx, first = ctx.quests;
-    const parts: Phaser.GameObjects.GameObject[] = [placeScorchedRock(scene), drawSlopes(scene)];
+    const parts: Phaser.GameObjects.GameObject[] = [placeScorchedRock(scene), ...placeSlopes(scene)];
     const spot = wagonSpot(first), team = spot && new WagonTeam(ctx, spot, wagonHeading(first));
     const hoist = new HoistView(scene);
     // 10장 메인 1을 마치면 서쪽 길이 하얀 샘 성읍으로 이어진다.
