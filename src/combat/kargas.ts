@@ -42,24 +42,24 @@ export const KARGAS = {
     /** 역파동: 품 안이 뒤이어 터진다 */
     echoMs: 850, echo: { rx: 225, ry: 135 }, echoScale: 1.3 },
   flurry: {
-    range: 250, strikeMs: 120, reach: 105, rx: 78, ry: 52, recoverMs: 850,
-    /** 타마다의 예비 동작·피해·내딛는 거리. 마지막 한 방 앞에서 한 박자 쉰다. 2페이즈에는 한 번 는다 */
+    range: 250, strikeMs: 140, reach: 145, rx: 96, ry: 66, recoverMs: 850,
+    /** 타마다의 예비 동작·피해·내딛는 거리. 모든 타가 보스 안광 여유(540ms)를 확보하면서 탁-탁-쉬고-쾅 리듬을 유지한다. */
     blows: [
-      [{ windupMs: 620, scale: 0.8, lunge: 110 }, { windupMs: 300, scale: 0.8, lunge: 60 }, { windupMs: 880, scale: 1.4, lunge: 130 }],
-      [{ windupMs: 560, scale: 0.8, lunge: 110 }, { windupMs: 290, scale: 0.8, lunge: 60 }, { windupMs: 290, scale: 0.8, lunge: 60 }, { windupMs: 900, scale: 1.45, lunge: 140 }],
+      [{ windupMs: 640, scale: 0.8, lunge: 135 }, { windupMs: 490, scale: 0.8, lunge: 120 }, { windupMs: 960, scale: 1.4, lunge: 165 }],
+      [{ windupMs: 600, scale: 0.8, lunge: 135 }, { windupMs: 480, scale: 0.8, lunge: 120 }, { windupMs: 480, scale: 0.8, lunge: 120 }, { windupMs: 980, scale: 1.45, lunge: 175 }],
     ],
     /** 2페이즈 사냥꾼 분기 기준 거리: 가까우면 뿔 치받기(차지 패링), 멀면 도약 화염 찍기(보라 회피) */
     branchClose: 240,
-    gore: { windupMs: 820, scale: 1.55, lunge: 135, douse: 2, stoppedMs: 1800 },
+    gore: { windupMs: 820, scale: 1.55, lunge: 155, douse: 2, stoppedMs: 1800 },
     leap: { windupMs: 780, maxJump: 320, rx: 165, ry: 100, damageScale: 1.5, push: 1.35 },
   },
-  charge: { windupMs: [950, 800], lockMs: 240, speed: 960, legMs: 1700, bounces: [2, 3], turnMs: 260, rx: 92, ry: 60, reach: 55, damageScale: 1.45, recoverMs: 1050,
-    /** 꺾일 때 시온 쪽으로 더 트는 가장 큰 각도 */
-    homeDeg: 38, edge: 0.9,
+  charge: { windupMs: [950, 800], lockMs: 220, speed: 960, legMs: 1700, bounces: [2, 3], turnMs: 360, turnLockMs: 140, rx: 96, ry: 64, reach: 70, damageScale: 1.45, recoverMs: 1050,
+    /** 꺾일 때 시온 쪽으로 트는 최대 각도 (안쪽 안전각만 지키면서 시온을 직접 겨눈다) */
+    homeDeg: 145, edge: 0.9,
     /** 차지 패링에 막히면 꺼지는 칸과 휘청이는 시간 */
     douse: 2, stoppedMs: 1700,
     /** 2페이즈 마지막 반사 급제동 페인트 돌진 */
-    feintMs: 440, feintLockMs: 120, feintSpeedMult: 1.24, feintDouse: 3, feintStoppedMs: 2300 },
+    feintMs: 480, feintLockMs: 130, feintSpeedMult: 1.24, feintDouse: 3, feintStoppedMs: 2300 },
   /** 2페이즈 잿불 흡수: 불씨 3개를 흩뿌려 빨아들인다. 2개 이상 베거나 패링해 쳐내면 흡수가 역류한다 */
   siphon: { castMs: 560, waitMs: 650, holdMs: 3600, recoverMs: 650, count: 3, radius: 400, speed: 175, bodyHit: 72, cutRadius: 135,
     rx: 46, ry: 34, damageScale: 0.75, needCuts: 2, backfireMs: 3000 },
@@ -212,12 +212,15 @@ export function asideOf({ from, to }: Pick<FireTrail, 'from' | 'to'>, at: Spot):
 
 // ---------------------------------------------------------------- 튕기는 돌진
 
-/** 결계에 부딪혀 꺾인 방향: 거울처럼 튕긴 뒤 시온 쪽으로 조금 더 튼다. 늘 안쪽을 본다. */
+/** 결계에 부딪혀 꺾인 방향: 시온 쪽으로 직접 겨누되, 테두리를 스치지 않게 늘 결계 안쪽을 본다. */
 export function bounceDir(at: Spot, dir: Spot, arena: Arena, hero: Spot): Spot {
   const n = unit({ x: (at.x - arena.x) / arena.rx ** 2, y: (at.y - arena.y) / arena.ry ** 2 });
   const into = dir.x * n.x + dir.y * n.y;
   const mirrored = into > 0 ? { x: dir.x - 2 * into * n.x, y: dir.y - 2 * into * n.y } : { ...dir };
-  const wanted = Math.atan2(hero.y - at.y, hero.x - at.x), from = Math.atan2(mirrored.y, mirrored.x), most = K.charge.homeDeg * Math.PI / 180;
+  const hdx = hero.x - at.x, hdy = hero.y - at.y;
+  const hasHero = Math.hypot(hdx, hdy) > 12;
+  const wanted = hasHero ? Math.atan2(hdy, hdx) : Math.atan2(mirrored.y, mirrored.x);
+  const from = Math.atan2(mirrored.y, mirrored.x), most = K.charge.homeDeg * Math.PI / 180;
   const turn = Math.max(-most, Math.min(most, wrap(wanted - from)));
   const next = { x: Math.cos(from + turn), y: Math.sin(from + turn) };
   // 테두리를 스치듯 튀면 다시 바로 부딪힌다: 안쪽으로 더 튼다.

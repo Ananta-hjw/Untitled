@@ -35,11 +35,14 @@ export class FlamePool {
     if (!image) this.images.push(image = this.scene.add.image(0, 0, FLAME_ART, 0).setOrigin(0.5, 1).setName('ember-flame'));
     const frame = flameFrame(now, i * 173);
     if (Number(image.frame.name) !== frame) image.setFrame(frame);
-    image.setPosition(x, y).setScale(height / FRAME.height).setDepth(depth).setAlpha(alpha).setVisible(true);
+    image.setPosition(x, y).setScale(height / FRAME.height).setDepth(depth).setAlpha(alpha);
+    if (!image.visible) image.setVisible(true);
   }
 
   end(): void {
-    for (let i = this.used; i < this.images.length; i++) this.images[i]!.setVisible(false);
+    for (let i = this.used; i < this.images.length; i++) {
+      if (this.images[i]!.visible) this.images[i]!.setVisible(false);
+    }
   }
 
   clear(): void { this.used = 0; this.end(); }

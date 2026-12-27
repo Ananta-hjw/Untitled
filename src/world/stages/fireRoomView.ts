@@ -99,6 +99,8 @@ export class FireRoomView implements SanctumRoomView {
 
   update(stepMs: number): void {
     const { room, ctx } = this, inside = insideRoom(ROOM, ctx.hero);
+    // 방이 이미 끝났고 시온이 밖(파수꾼 보스전 등)에 있으면 화면 밖 불꽃·바람 갱신을 건너뛴다.
+    if (this.task === 'rest' && !inside && !room.flame) return;
     this.elapsed += stepMs;
     const event = this.task === 'rest' ? undefined : room.step(stepMs, inside ? ctx.hero : undefined);
     const { phase, t } = room.gust, strength = this.task === 'rest' || phase === 'calm' ? 0 : phase === 'rising' ? t * 0.35 : Math.sin(Math.PI * Math.min(1, t * 1.05));

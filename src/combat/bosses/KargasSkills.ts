@@ -297,8 +297,12 @@ export class KargasSkills extends SkillCaster<KargasCast> {
         if (end === 'gore' || end === 'leap') cast.branch = end;
       }
       const windupMs = cast.branch === 'gore' ? F.gore.windupMs : cast.branch === 'leap' ? F.leap.windupMs : blow.windupMs;
-      if (elapsed < windupMs * (cast.cleaves ? 0.55 : cast.branch === 'leap' ? 0.65 : 0.8)) {
+      if (elapsed < windupMs * (cast.cleaves ? 0.55 : cast.branch === 'leap' ? 0.65 : 0.72)) {
         this.trackAim(turn);
+        // 패링 밀침이나 뒷걸음 뒤에도 리듬 연타가 헛치지 않게 준비 동작 초반에 사거리 안으로 한 걸음 좁힌다.
+        if (!cast.cleaves && cast.branch !== 'leap' && opponent.alive && flat(c, opponent) > 150) {
+          body.stepToward(opponent.x, opponent.y, body.stats.speed * 1.15 * body.speedScale(time) * turn.dt, area, opponent);
+        }
         if (cast.branch === 'leap') {
           const dx = opponent.x - c.x, dy = opponent.y - c.y, d = Math.hypot(dx, dy) || 1, jump = Math.min(d, F.leap.maxJump);
           let lx = c.x + dx / d * jump, ly = c.y + dy / d * jump;
@@ -360,7 +364,16 @@ export class KargasSkills extends SkillCaster<KargasCast> {
     if (cast.step === 'windup' || cast.step === 'turn' || cast.step === 'feint') {
       const whole = cast.step === 'windup' ? C.windupMs[this.phaseIndex] : cast.step === 'feint' ? C.feintMs : C.turnMs;
       if (cast.step === 'windup' && elapsed < whole - C.lockMs) this.trackAim(turn);
-      if (cast.step === 'feint' && elapsed < whole - C.feintLockMs) this.trackAim(turn);
+      if (cast.step === 'turn' && elapsed < whole - C.turnLockMs) {
+        const prevX = aim.x, prevY = aim.y;
+        this.trackAim(turn);
+        if (this.arena && hitsEdge(c, aim, this.arena)) this.aimAt(prevX, prevY);
+      }
+      if (cast.step === 'feint' && elapsed < whole - C.feintLockMs) {
+        const prevX = aim.x, prevY = aim.y;
+        this.trackAim(turn);
+        if (this.arena && hitsEdge(c, aim, this.arena)) this.aimAt(prevX, prevY);
+      }
       this.parryGlint(turn, whole - elapsed, 'charge');
       if (elapsed < whole) return;
       const feinted = cast.step === 'feint';
@@ -379,7 +392,7 @@ export class KargasSkills extends SkillCaster<KargasCast> {
       radiusX: C.rx, radiusY: C.ry, dx: aim.x, dy: aim.y, damageScale: C.damageScale, melee: true })) cast.landed = true;
     // 받아쳐져 멈췄으면 이미 다른 단계다.
     if (this.cast !== cast || cast.step !== 'run') return;
-    const stopped = step > 0 && (!moved || gone < step * 0.4), edge = !!this.arena && hitsEdge(c, aim, this.arena);
+    const stopped = step > 0 && (!moved || gone < step * 0.4), edge = elapsed >= 90 && !!this.arena && hitsEdge(c, aim, this.arena);
     if (!stopped && !edge && elapsed < C.legMs) return;
     if (cast.round >= C.bounces[this.phaseIndex] || !this.arena) {
       this.next(cast, 'recover', time);
@@ -646,7 +659,8 @@ export class KargasSkills extends SkillCaster<KargasCast> {
   }
 
   private parryGlint(turn: SkillTurn, leftMs: number, kind: 'parry' | 'charge'): void {
-    if (leftMs > BLOCK.bossGlintLeadMs) return;
+    const lead = kind === 'charge' ? BLOCK.unblockableGlintLeadMs : BLOCK.bossGlintLeadMs;
+    if (leftMs > lead) return;
     const { x, y } = this.headAt();
     this.glintOnce(turn, x, y, kind, Math.max(0, leftMs));
   }

@@ -5,6 +5,7 @@ import {
   HornFire, KARGAS, asideOf, beyondWall, bounceDir, echoHits, fissureLine, flurryBranch, hasWallRoom, heldByWall, hitsEdge, insideLeap,
   nextKargasSkill, offTrail, onBurningEdge, ringHits, ringOrder, rockDirections, siphonSpots, volleyOpenMs, volleySpeed, wallBetween, wallEnds,
 } from '../src/combat/kargas.ts';
+import { BLOCK } from '../src/config.ts';
 import { insideArena } from '../src/combat/bossArena.ts';
 import { KARGAS_ARENA, KARGAS_RISE, PILGRIM_GORGE } from '../src/world/pilgrimGorge.ts';
 import { MAPS, walkable } from '../src/world/maps.ts';
@@ -139,4 +140,22 @@ test('사냥꾼의 분기 콤보와 잿불 흡수 불씨 배치는 거리와 결
   assert.equal(fire.feed(1), true);
   assert.equal(fire.cells, 4);
   assert.equal(fire.feed(1), false);
+});
+
+test('튕긴 돌진은 옆으로 빠진 시온 쪽을 직접 겨누고, 엇박 난무 모든 타는 안광 여유와 사거리를 확보한다', () => {
+  // 오른쪽 벽에서 튕길 때 남서쪽에 선 시온 쪽을 제대로 향한다 (기존 38° 제한에서는 크게 빗나갔다)
+  const at = { x: ARENA.rx * 0.91, y: 0 }, hero = { x: -120, y: 260 };
+  const next = bounceDir(at, { x: 0.8, y: 0.6 }, ARENA, hero);
+  const toHero = { x: hero.x - at.x, y: hero.y - at.y };
+  const cos = (next.x * toHero.x + next.y * toHero.y) / Math.hypot(toHero.x, toHero.y);
+  assert.ok(cos > 0.96, `반사 뒤 시온 정렬 cos=${cos.toFixed(3)}`);
+
+  // 리듬 난무(1·2페이즈)의 모든 타는 안광 예고(BLOCK.bossGlintLeadMs) 이상의 반응 여유를 확보하고 마지막 타는 한 박자 늦다
+  for (const blows of KARGAS.flurry.blows) {
+    for (const b of blows) {
+      assert.ok(b.windupMs + KARGAS.flurry.strikeMs * 0.6 >= BLOCK.bossGlintLeadMs, `windup ${b.windupMs}ms`);
+    }
+    assert.ok(blows.at(-1).windupMs - blows[1].windupMs >= 400, '마지막 한 방 앞에서 한 박자 쉰다');
+  }
+  assert.ok(KARGAS.flurry.reach >= 140 && KARGAS.flurry.rx >= 90);
 });

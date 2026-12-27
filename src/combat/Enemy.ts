@@ -1518,8 +1518,8 @@ export class Enemy {
   private spawnGhost(time: number): void {
     const sprite = this.character.sprite;
     if (!(sprite instanceof MonsterSprite) || time < this.nextGhostAt) return;
-    const every = this.boss ? 22 : STRIKE_FEEL.ghostEveryMs;
-    const max = this.boss ? 9 : STRIKE_FEEL.ghostMax;
+    const every = this.boss ? 48 : STRIKE_FEEL.ghostEveryMs;
+    const max = this.boss ? 5 : STRIKE_FEEL.ghostMax;
     this.nextGhostAt = time + every;
     let recycled: Phaser.GameObjects.Image | undefined;
     if (this.ghosts.length >= max) {

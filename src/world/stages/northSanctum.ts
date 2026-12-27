@@ -23,6 +23,7 @@ import type { Obstacle } from '../obstacles';
 import { FireRoomView, type FireRoomTask } from './fireRoomView';
 import type { SanctumPainter } from '../sanctumPainter';
 import type { MapStage, StageChoice, StageDefinition } from './MapStage';
+import { drawOnce } from '../chapterOneArt';
 import { buildRuinsWalls, preloadRuinsArt } from './ruinsArt';
 import { SANCTUM_ART, SanctumFlame, preloadSanctumArt, runeKey, socketKey } from './sanctumArt';
 import { WeightRoomView } from './weightRoomView';
@@ -77,13 +78,36 @@ class RetiringWarden {
   private place(): void { this.sprite.setPosition(this.at.x, this.at.y).setDepth(this.at.y); }
 }
 
-/** 두고 간 등불들: 안쪽(위) 줄일수록 덜 녹슬고, 가장 안쪽 줄은 몇 칸이 비어 있다. */
+/** 두고 간 등불들: 112개의 정적 등불을 구역당 한 장으로 구워(드로우 콜 112→2) 파수꾼 전투 부하를 줄인다. */
 function placeOldLanterns(scene: Phaser.Scene): Phaser.GameObjects.Image[] {
+  const source = scene.textures.exists(SANCTUM_ART.lantern)
+    ? scene.textures.get(SANCTUM_ART.lantern).getSourceImage() as CanvasImageSource | undefined
+    : undefined;
   const images: Phaser.GameObjects.Image[] = [];
   LANTERN_FIELDS.forEach(({ left, right, top, bottom }, field) => {
     const columns = 8, rows = 7, dx = (right - left - 40) / (columns - 1), dy = (bottom - top - 46) / (rows - 1);
+    const pad = 42, w = Math.ceil(right - left + pad * 2), h = Math.ceil(bottom - top + pad * 2);
+    const key = `sanctum-old-lanterns-${field}`;
+    if (source) {
+      drawOnce(scene, key, w, h, pen => {
+        for (let row = 0; row < rows; row++) {
+          const from = row === 0 && field === 1 ? 4 : 0, to = row === 0 && field === 0 ? columns - 3 : columns;
+          pen.globalAlpha = row < 2 ? 0.9 : row < 5 ? 0.78 : 0.66;
+          for (let column = from; column < to; column++) {
+            const wobble = ((row * 7 + column * 13 + field * 5) % 9) - 4, hurried = (row * 5 + column * 3 + field) % 11 === 0;
+            const x = pad + 20 + column * dx + wobble * 1.6, y = pad + 42 + row * dy + (wobble % 3) * 3;
+            pen.save();
+            pen.translate(x, y);
+            pen.rotate((hurried ? 78 : wobble) * Math.PI / 180);
+            pen.drawImage(source, -16.5, -49, 33, 49);
+            pen.restore();
+          }
+        }
+      });
+      images.push(scene.add.image(left - pad, top - pad, key).setOrigin(0, 0).setDepth(bottom).setName(key));
+      return;
+    }
     for (let row = 0; row < rows; row++) {
-      // 가장 안쪽 줄은 통로 쪽이 비어 있다.
       const from = row === 0 && field === 1 ? 4 : 0, to = row === 0 && field === 0 ? columns - 3 : columns;
       for (let column = from; column < to; column++) {
         const wobble = ((row * 7 + column * 13 + field * 5) % 9) - 4, hurried = (row * 5 + column * 3 + field) % 11 === 0;

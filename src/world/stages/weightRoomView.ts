@@ -93,13 +93,14 @@ export class WeightRoomView implements SanctumRoomView {
   }
 
   update(stepMs: number): void {
-    const { room, ctx } = this, inside = insideRoom(SANCTUM_ROOMS.weight, ctx.hero);
+    const { room, ctx } = this;
     if (this.slide > 0) {
       this.slide = Math.max(0, this.slide - stepMs);
       this.placeBox();
     }
-    this.gaze.clear();
     if (this.solved) return;
+    const inside = insideRoom(SANCTUM_ROOMS.weight, ctx.hero);
+    this.gaze.clear();
     const event = room.step(stepMs, inside ? ctx.hero : undefined, ctx.heroLook);
     if (room.awake && inside) this.drawGaze();
     this.statue.anims.timeScale = 1;
@@ -112,6 +113,7 @@ export class WeightRoomView implements SanctumRoomView {
     } else if (event === 'hint') ctx.callout(room.awake ? HINTS.statue : HINTS.box);
     else if (event === 'statue-seated') {
       this.solved = true;
+      this.gaze.clear();
       ctx.speak(STATUE_SEATED);
       this.refresh();
     }

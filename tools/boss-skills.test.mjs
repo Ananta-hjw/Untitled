@@ -714,3 +714,32 @@ test('카르가스: 도약 찍기는 어느 쪽으로 뛰든 표시한 자리에
     assert.ok(Math.hypot(body.character.x - mark.x, body.character.y - mark.y) < 1, '몸도 표시한 자리에 내려앉는다');
   }
 });
+
+test('카르가스: 엇박 난무는 최대 발동 거리(240px)에서도 사거리가 닿고, 반사 돌진도 시온 쪽을 겨눈다', () => {
+  // 240px 떨어진 시온에게 난무를 걸면 첫 타·둘째 타 모두 시온 위치까지 타격 캡슐이 닿는다
+  const made = kargasCasting('flurry', 240), { body, skills } = made, hits = [];
+  let time = made.time;
+  while (body.state === 'skill' && time < made.time + 8000) {
+    skills.update(turnAt(time += 16, 240, 0, [], { strike: hit => { hits.push(hit); return false; } }));
+  }
+  assert.equal(hits.length, 3);
+  for (const [i, hit] of hits.entries()) {
+    const reach = hit.toX + hit.radiusX;
+    assert.ok(reach >= 240, `${i + 1}타 도달 ${reach} < 240`);
+  }
+
+  // 돌진 중 벽에 부딪혀 꺾일 때 시온이 옆으로 이동해 있어도 시온 쪽으로 향한다
+  const ch = kargasCasting('charge', 420), events = [];
+  let t = ch.time, bouncedTowardHero = false;
+  while (ch.body.state === 'skill' && t < ch.time + 10000) {
+    const prevBounces = events.filter(([k]) => k === 'bounce').length;
+    ch.skills.update(turnAt(t += 16, -150, 220, events));
+    if (events.filter(([k]) => k === 'bounce').length > prevBounces) {
+      const dx = -150 - ch.body.character.x, dy = 220 - ch.body.character.y;
+      const cos = (ch.body.aim.x * dx + ch.body.aim.y * dy) / (Math.hypot(dx, dy) || 1);
+      if (cos > 0.9) bouncedTowardHero = true;
+      break;
+    }
+  }
+  assert.equal(bouncedTowardHero, true, '벽 반사 뒤 시온 쪽으로 방향을 잡는다');
+});

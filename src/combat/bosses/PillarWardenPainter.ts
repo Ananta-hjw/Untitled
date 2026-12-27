@@ -48,9 +48,12 @@ export class PillarWardenPainter {
   private readonly stones: readonly Phaser.GameObjects.Image[];
   /** 기둥이 처음 보인 때 (솟아오르는 그림) */
   private readonly risen = new Map<Pillar, number>();
+  private readonly settledPillars: Array<{ pillar?: Pillar; cracked?: boolean; phase?: number }> = [];
   private readonly impacts: Impact[] = [];
   private ringAt?: { x: number; y: number; at: number };
   private tetherFlash?: { lines: readonly TetherLine[]; at: number };
+  private groundDirty = false;
+  private airDirty = false;
 
   constructor(scene: Phaser.Scene) {
     this.ground = scene.add.graphics().setDepth(GROUND).setName('warden-ground');
@@ -87,8 +90,8 @@ export class PillarWardenPainter {
 
   /** 기술이 끊기거나 끝났다: 예고 그림만 지운다 (다음 draw가 기둥은 다시 그린다) */
   settle(): void {
-    this.ground.clear();
-    this.air.clear();
+    if (this.groundDirty) { this.ground.clear(); this.groundDirty = false; }
+    if (this.airDirty) { this.air.clear(); this.airDirty = false; }
     this.wake.setVisible(false);
     this.chest.setVisible(false);
   }
@@ -96,6 +99,7 @@ export class PillarWardenPainter {
   clear(): void {
     this.settle();
     this.risen.clear();
+    this.settledPillars.length = 0;
     this.impacts.length = 0;
     this.ringAt = undefined;
     this.tetherFlash = undefined;
@@ -107,28 +111,36 @@ export class PillarWardenPainter {
     this.settle();
     const elapsed = cast ? now - cast.at : 0, blink = 0.5 + 0.5 * Math.sin(now / 60);
     if ((cast?.skill === 'raise' || cast?.skill === 'stand') && cast.step === 'telegraph') {
+      this.groundDirty = true;
       for (const p of cast.spots ?? []) this.raiseWarning(p, Math.min(1, elapsed / PILLAR_WARDEN[cast.skill].telegraphMs), blink);
     }
     const shining = cast?.skill === 'watch' && (cast.step === 'cast' || cast.step === 'turn');
-    if (shining) this.watchLight(body, pillars, arena, cast, elapsed, blink);
+    if (shining) { this.groundDirty = true; this.watchLight(body, pillars, arena, cast, elapsed, blink); }
     if (cast?.skill === 'quake' && cast.step === 'telegraph') {
+      this.groundDirty = true;
       this.quakeWarning(body, pillars, arena, Math.min(1, elapsed / quakeMs), blink);
     }
     if (cast?.skill === 'tether' && cast.step === 'telegraph' && cast.tethers?.length) {
+      this.groundDirty = true;
       this.tetherWarning(cast.tethers, Math.min(1, elapsed / PILLAR_WARDEN.tether.telegraphMs), blink);
     }
     if (cast?.skill === 'shatter' && cast.step === 'windup' && cast.targetPillar) {
+      this.groundDirty = true;
       this.shatterWarning(cast.targetPillar, aim, Math.min(1, elapsed / PILLAR_WARDEN.shatter.windupMs), blink);
     }
     if (cast?.skill === 'fist' && phase === 2 && cast.step === 'windup' && (cast.strike ?? 0) === PILLAR_WARDEN.fist.combo.length - 1) {
+      this.groundDirty = true;
       const t = Math.min(1, elapsed / PILLAR_WARDEN.fist.combo[2]!.windupMs), { reach, rx, ry } = PILLAR_WARDEN.fist;
       const sx = body.x + aim.x * reach, sy = body.y + aim.y * reach * 0.7;
       this.ground.fillStyle(0xff4c3b, 0.14 + 0.22 * t).fillEllipse(sx, sy, rx * 2.2 * t, ry * 2.2 * t);
-      this.ground.lineStyle(4, 0xff705a, 0.55 + 0.4 * blink).strokeEllipse(sx, sy, rx * 2.2, ry * 2.2);
+      this.ground.lineStyle(4, 0xff705a, 0.55 + 0.4 * blink).strokeEllipse(sx, sy, rx * 2.2, ry * 2.2, 28);
     }
-    if (cast?.skill === 'ram' && cast.step === 'windup') this.ramPath(body, aim, pillars, Math.min(1, elapsed / ramWindupMs), blink);
-    this.drawTetherFlash(now);
-    this.drawShards(shards, now);
+    if (cast?.skill === 'ram' && cast.step === 'windup') {
+      this.groundDirty = true;
+      this.ramPath(body, aim, pillars, Math.min(1, elapsed / ramWindupMs), blink);
+    }
+    if (this.tetherFlash) { this.groundDirty = true; this.airDirty = true; this.drawTetherFlash(now); }
+    if (shards.length) { this.groundDirty = true; this.airDirty = true; this.drawShards(shards, now); }
     if (this.artReady && cast?.skill === 'ram' && cast.step === 'run') {
       const angle = Math.atan2(aim.y * SQUASH, aim.x);
       this.wake.setFrame('wake').setPosition(body.x - aim.x * 135, body.y - aim.y * 85)
@@ -157,20 +169,39 @@ export class PillarWardenPainter {
   }
 
   private drawPillars(pillars: readonly Pillar[], now: number, phase: 1 | 2): void {
-    for (const p of this.risen.keys()) if (!pillars.includes(p)) this.risen.delete(p);
-    this.stones.forEach((stone, i) => {
+    if (this.risen.size > pillars.length) {
+      for (const p of this.risen.keys()) if (!pillars.includes(p)) this.risen.delete(p);
+    }
+    for (let i = 0; i < this.stones.length; i++) {
+      const stone = this.stones[i]!;
       const p = pillars[i];
       const burst = this.eruptions[i]!;
-      burst.setVisible(false);
-      stone.setVisible(!!p);
-      if (!p) return;
+      if (!p) {
+        if (stone.visible) stone.setVisible(false);
+        if (burst.visible) burst.setVisible(false);
+        if (this.settledPillars[i]) this.settledPillars[i] = {};
+        continue;
+      }
       if (!this.risen.has(p)) this.risen.set(p, now);
       const rise = Math.min(1, (now - this.risen.get(p)!) / RISE_MS);
+      const slot = this.settledPillars[i] ?? (this.settledPillars[i] = {});
+      if (rise >= 1 && slot.pillar === p && slot.cracked === p.cracked && slot.phase === phase && stone.visible) {
+        if (burst.visible) burst.setVisible(false);
+        continue;
+      }
       stone.setFrame(p.cracked ? 'pillar-cracked' : 'pillar').setPosition(p.x, p.y + 20).setDepth(p.y)
-        .setDisplaySize(116, 206 * (0.18 + 0.82 * rise)).setTint(phase === 2 ? 0xe9e2ff : 0xffffff);
-      if (rise < 1) burst.setPosition(p.x, p.y + 18).setDisplaySize(125 + 38 * rise, 102 + 16 * rise)
-        .setAlpha(1 - rise).setVisible(true);
-    });
+        .setDisplaySize(116, 206 * (0.18 + 0.82 * rise)).setTint(phase === 2 ? 0xe9e2ff : 0xffffff).setVisible(true);
+      if (rise < 1) {
+        slot.pillar = undefined;
+        burst.setPosition(p.x, p.y + 18).setDisplaySize(125 + 38 * rise, 102 + 16 * rise)
+          .setAlpha(1 - rise).setVisible(true);
+      } else {
+        slot.pillar = p;
+        slot.cracked = p.cracked;
+        slot.phase = phase;
+        if (burst.visible) burst.setVisible(false);
+      }
+    }
   }
 
   /** 기둥이 솟을 자리 */
@@ -180,11 +211,15 @@ export class PillarWardenPainter {
     g.lineStyle(4, WARN, 0.5 + 0.5 * blink).strokeEllipse(x, y, rx * 2, ry * 2);
   }
 
-  /** 울림: 결계 전체가 물들고, 성한 기둥 뒤에만 노란 그늘이 남는다 */
+  /** 울림: 결계 테두리 경고선과 안쪽으로 모이는 파동 링으로 전체 오버드로우를 피하고, 성한 기둥 뒤 노란 그늘을 강조한다 */
   private quakeWarning(body: Vec, pillars: readonly Pillar[], arena: Arena | undefined, t: number, blink: number): void {
     const g = this.ground;
-    if (arena) g.fillStyle(WARN, 0.06 + 0.16 * t).fillEllipse(arena.x, arena.y, arena.rx * 2, arena.ry * 2);
-    g.lineStyle(5, WARN, 0.4 + 0.5 * blink).strokeEllipse(body.x, body.y, 320 * (1 - t) + 90, (320 * (1 - t) + 90) * SQUASH);
+    if (arena) {
+      g.lineStyle(18, WARN, 0.14 + 0.24 * t).strokeEllipse(arena.x, arena.y, arena.rx * 1.94, arena.ry * 1.94, 36);
+      const wave = 1 - t * 0.72;
+      g.lineStyle(5, WARN, 0.3 + 0.4 * blink).strokeEllipse(arena.x, arena.y, arena.rx * 2 * wave, arena.ry * 2 * wave, 36);
+    }
+    g.lineStyle(5, WARN, 0.4 + 0.5 * blink).strokeEllipse(body.x, body.y, 320 * (1 - t) + 90, (320 * (1 - t) + 90) * SQUASH, 28);
     this.shade(body, pillars, t, blink);
   }
 

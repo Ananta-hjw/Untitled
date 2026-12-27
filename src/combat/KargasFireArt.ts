@@ -149,7 +149,10 @@ export class KargasSkillImages {
     if (!this.ready) return;
     const index = this.used++;
     const image = this.images[index] ?? (this.images[index] = this.scene.add.image(0, 0, key, frame));
-    image.setTexture(key, frame).setName(`kargas-fx-${frame}`).setPosition(x, y)
-      .setDisplaySize(width, height).setRotation(rotation).setAlpha(alpha).setDepth(depth).setVisible(true);
+    if (image.texture.key !== key || image.frame.name !== frame) {
+      image.setTexture(key, frame).setName(`kargas-fx-${frame}`);
+    }
+    image.setPosition(x, y).setDisplaySize(width, height).setRotation(rotation).setAlpha(alpha).setDepth(depth);
+    if (!image.visible) image.setVisible(true);
   }
 }
