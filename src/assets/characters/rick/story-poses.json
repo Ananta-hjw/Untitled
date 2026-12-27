@@ -1,0 +1,41 @@
+{
+  "bodyHeight": 256,
+  "frames": [
+    {
+      "name": "return-idle",
+      "x": 83,
+      "y": 14,
+      "w": 105,
+      "h": 256,
+      "originX": 0.5,
+      "originY": 1
+    },
+    {
+      "name": "return-stride",
+      "x": 331,
+      "y": 18,
+      "w": 154,
+      "h": 252,
+      "originX": 0.5,
+      "originY": 1
+    },
+    {
+      "name": "return-pass",
+      "x": 627,
+      "y": 16,
+      "w": 106,
+      "h": 254,
+      "originX": 0.5,
+      "originY": 1
+    },
+    {
+      "name": "oak-hide",
+      "x": 887,
+      "y": 66,
+      "w": 130,
+      "h": 204,
+      "originX": 0.5,
+      "originY": 1
+    }
+  ]
+}

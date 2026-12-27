@@ -1,3 +1,6 @@
+import stretcherKnightUrl from '../assets/characters/graven-knight/stretcher-pose.webp?url';
+import rickPosesUrl from '../assets/characters/rick/story-poses.webp?url';
+import rickPoses from '../assets/characters/rick/story-poses.json';
 import kairenPlateauUrl from '../assets/characters/kairen/actions.webp?url';
 import kairenPlateauData from '../assets/characters/kairen/actions-frames.json';
 import gravenKnightUrl from '../assets/characters/graven-knight/actions.webp?url';
@@ -232,6 +235,11 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
     .map(([name, action]) => [name, { ...action, flipX: true, scriptedWalkFrame: 0 }])),
   'graven-knight': {
     ...measuredPoses('npc-graven-knight-actions', gravenKnightUrl, gravenKnightData.frames),
+    stretcher: {
+      key: 'npc-graven-knight-stretcher', url: stretcherKnightUrl, fps: 0, bodyHeight: 512,
+      frames: [{ name: 'stretcher', x: 0, y: 0, w: 512, h: 162, originX: 0.5, originY: 1 }],
+      labelOffset: 56, onTalk: 'keep', deferred: true,
+    },
     march: {
       key: 'npc-graven-knight-actions', url: gravenKnightUrl, fps: 0, bodyHeight: 300, onTalk: 'keep',
       frames: gravenKnightData.frames.filter(f => f.name.startsWith('march-')), scriptedWalkCycle: [1, 0, 2, 0],
@@ -314,14 +322,23 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
       fps: name === 'repair' ? 2 : 1, bodyHeight: skin === 'teon' ? 304 : 380,
       labelOffset: skin === 'teon' ? undefined : 125, onTalk: 'pause' as const,
     }])),
-    ...(skin === 'soldier' ? {
-      'rick-oil-can': { key: 'npc-rick-torch-duty', url: rickDutyUrl, frames: rickDuty.frames.slice(0, 4),
-        fps: 0, onTalk: 'keep' as const, bodyHeight: rickDuty.bodyHeight, deferred: true, flipX: true, scriptedWalkCycle: [1, 2, 3, 2] },
-      ...Object.fromEntries(rickDuty.frames.slice(4).map(frame => [frame.name, {
-        key: 'npc-rick-torch-duty', url: rickDutyUrl, frames: [frame], fps: 0,
-        onTalk: 'keep' as const, bodyHeight: rickDuty.bodyHeight, deferred: true, flipX: true,
-      }])),
-    } : {}) }])),
+    }])),
+  rick: {
+    'oak-hide': {
+      key: 'npc-rick-story', url: rickPosesUrl, frames: [rickPoses.frames[3]!],
+      fps: 0, onTalk: 'keep', bodyHeight: rickPoses.bodyHeight, labelOffset: 105, deferred: true,
+    },
+    'return-walk': {
+      key: 'npc-rick-story', url: rickPosesUrl, frames: rickPoses.frames.slice(0, 3),
+      fps: 0, onTalk: 'keep', bodyHeight: rickPoses.bodyHeight, scriptedWalkCycle: [1, 2], deferred: true,
+    },
+    'rick-oil-can': { key: 'npc-rick-torch-duty', url: rickDutyUrl, frames: rickDuty.frames.slice(0, 4),
+      fps: 0, onTalk: 'keep', bodyHeight: rickDuty.bodyHeight, deferred: true, flipX: true, scriptedWalkCycle: [1, 2, 3, 2] },
+    ...Object.fromEntries(rickDuty.frames.slice(4).map(frame => [frame.name, {
+      key: 'npc-rick-torch-duty', url: rickDutyUrl, frames: [frame], fps: 0,
+      onTalk: 'keep' as const, bodyHeight: rickDuty.bodyHeight, deferred: true, flipX: true,
+    }])),
+  },
   'fishing-elder': {
     'fish-idle': { key: 'npc-fishing-elder-fish-idle', url: fishingIdleUrl, frames: fishingIdle.frames,
       fps: fishingIdle.fps, bodyHeight: 255, onTalk: 'stop', loop: fishingIdle.loop },

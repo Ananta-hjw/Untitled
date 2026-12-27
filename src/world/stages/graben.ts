@@ -21,7 +21,7 @@ import { GATE_ARTICLES, GATE_HINT } from '../../story/gateArticles';
 import { MatchPuzzle } from '../../story/matchPuzzle';
 import type { QuestState } from '../../story/quests';
 import { LETTER_STONES, STONES_DONE, STONES_ID, STONE_SLOTS, STONE_WRONG, stoneText, type StoneId, type StoneSlot } from '../../story/stoneLetters';
-import { BARRACKS_REST_SPOT, CARVED_LAWS, WORN_LINE, GATE, GATE_SHUT, GRABEN_ART, GRABEN_CITY_ROAD_SPOT, GRABEN_MAP, LOOSE_STONES, WALL } from '../graben';
+import { BARRACKS_REST_SPOT, CARVED_LAWS, WORN_LINE, GATE, GATE_SHUT, GRABEN_ART, GRABEN_CITY_ROAD_SPOT, GRABEN_MAP, GRABEN_STRETCHER, LOOSE_STONES, WALL } from '../graben';
 import { loadStageImage } from './frostRidge';
 import type { StageChoice, StageDefinition } from './MapStage';
 import { syncPeople } from './syncPeople';
@@ -39,7 +39,7 @@ const FONT = 'system-ui, sans-serif';
 
 export const GRABEN_STAGE: StageDefinition = {
   id: 'graben',
-  preload(scene) {
+  preload(scene, quests) {
     loadStageImage(scene, GRABEN_ART.wall, wallUrl);
     loadStageImage(scene, GRABEN_ART.closed, gateClosedUrl);
     loadStageImage(scene, GRABEN_ART.open, gateOpenUrl);
@@ -48,7 +48,8 @@ export const GRABEN_STAGE: StageDefinition = {
     loadStageImage(scene, WORN_PLAQUE, wornPlaqueUrl);
     loadStageImage(scene, STRETCHER, stretcherUrl);
     for (const { id } of LETTER_STONES) loadStageImage(scene, stoneTexture(id), STONE_URLS[id]);
-    preloadNpcs(scene, CHAPTER_ELEVEN_FOLK.filter(n => n.id !== 'lumiera'));
+    const folk = CHAPTER_ELEVEN_FOLK.filter(n => n.id !== 'lumiera');
+    preloadNpcs(scene, [...folk, ...chapterElevenNpcs(quests, 'graben')]);
   },
   create(ctx) {
     const { scene } = ctx;
@@ -58,8 +59,9 @@ export const GRABEN_STAGE: StageDefinition = {
       mountInscription(scene, WORN_PLAQUE, WORN_LINE.x, WALL.top + 92, 142),
     ];
     const gate = scene.add.image(GATE.x, GATE.foot, GRABEN_ART.closed).setOrigin(0.5, 1).setDisplaySize(GATE.width, 380).setDepth(WALL.foot - 1).setName('graben-gate');
-    const stretcher = scene.add.image(760, 1410, STRETCHER).setDisplaySize(196, 68)
-      .setDepth(1409).setName('stretcher');
+    const { x, y, width, height } = GRABEN_STRETCHER;
+    const stretcher = scene.add.image(x, y, STRETCHER).setDisplaySize(width, height)
+      .setDepth(y - 1).setName('stretcher');
     const puzzle = new MatchPuzzle<StoneId, StoneSlot>(STONE_SLOTS, LETTER_STONES.map(s => s.id));
     if ((replyStep(ctx.quests) ?? 0) > 1) puzzle.settle();
     const stones = LETTER_STONES.map(({ id, text }, i) => ({ id, image: drawStone(scene, id, text, i) }));

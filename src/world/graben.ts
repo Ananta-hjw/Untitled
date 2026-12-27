@@ -23,6 +23,8 @@ export const GRABEN_FROM_PLATEAU: Point = { x: 270, y: 1800 };
 /** 새긴 성벽: 걸을 수 없는 띠와 그 가운데의 성문 */
 export const WALL = { top: 990, foot: 1240 } as const;
 export const GATE = { x: 1144, foot: 1262, width: 420, passage: 86 } as const;
+/** 성문 앞 들것과 누운 기사가 같은 위치를 기준으로 그려진다. */
+export const GRABEN_STRETCHER = { x: 760, y: 1410, width: 196, height: 68 } as const;
 export const GATE_OUTSIDE: Point = { x: 1144, y: 1430 };
 export const GRABEN_ART = { wall: 'graben-carved-wall', closed: 'graben-gate-closed', open: 'graben-gate-open', barracks: 'graben-barracks' } as const;
 

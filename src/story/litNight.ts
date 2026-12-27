@@ -130,7 +130,7 @@ export const LIT_NIGHT_SPOT_LABELS: Record<string, string> = {
 export const litNightSpots = (state: QuestState, map: MapId) => spotsAt(SPOTS, litNightStep(state), map);
 
 const teon = (text: string): DialogueLine => say('teon', '테온', text);
-export const rickSays = (text: string): DialogueLine => ({ speaker: '릭', portrait: 'soldier', text });
+export const rickSays = (text: string): DialogueLine => ({ speaker: '릭', portrait: 'rick', text });
 
 export const LIT_NIGHT_INSPECTIONS: Record<string, DialogueLine[]> = {
   'story-north-torch-1': [

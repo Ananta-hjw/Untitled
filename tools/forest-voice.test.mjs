@@ -9,6 +9,7 @@ import {
 import { QUESTS, completedSteps, markerFor, parseQuests, questDef, recordEvent, serializeQuests, talkTo } from '../src/story/quests.ts';
 import { storySpotLabel } from '../src/story/spotLabels.ts';
 import { talkStepScenes } from '../src/story/talkScenes.ts';
+import { npcSkin } from '../src/world/npcs.ts';
 import { guardsForMap } from '../src/world/guards.ts';
 import { MAPS, findExit, walkable } from '../src/world/maps.ts';
 
@@ -92,7 +93,9 @@ test('릭은 구한 뒤로만 마을에 있고, 6장에도 남문 안쪽을 지�
   assert.deepEqual(where(home), ['village']);
   assert.match(chapterDialogue('rick', home)[0].text, /돌아오셨군요/);
   assert.equal(chapterCanTalk('rick', home), true);
-  assert.equal(RICK.visualSkin, 'soldier');
+  assert.equal(npcSkin(RICK), 'rick');
+  assert.equal(chapterDialogue('rick', home)[0].portrait, 'rick');
+  assert.equal(rickNpcs(at(6), 'west-forest')[0].storyAction, 'oak-hide');
 });
 
 test('흔적은 그 단계에만 보이고, 권속을 부른 이나 간 방향은 말하지 않는다', () => {

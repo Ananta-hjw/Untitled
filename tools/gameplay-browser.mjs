@@ -7128,10 +7128,16 @@ test('숲에서 들린 소리의 수색 단서는 단계별로 전용 원화를 
     scene.openDialogue(scene.interactables.find(p => p.id === 'story-drag-marks'));
     while (scene.dialogue.isOpen) scene.dialogue.advance();
     const oak = files(scene);
+    scene.quests['forest-voice'] = { status: 'active', step: 6, count: 0 };
+    scene.stages.sync(scene.quests);
+    const rick = scene.npcById('rick');
+    scene.openDialogue(rick.spot);
+    const rescue = [rick.figure.texture.key, rick.figure.frame.name, scene.dialogue.portrait.texture.key];
     __saves.removeItem('untitled-rpg.quests');
-    return { field, forest, oak };
+    return { field, forest, oak, rescue };
   })()`, 65000);
-  assert.deepEqual(result, { field: ['forest-broken-spear'], forest: ['forest-drag-marks'], oak: ['forest-claw-marks'] });
+  assert.deepEqual(result, { field: ['forest-broken-spear'], forest: ['forest-drag-marks'], oak: ['forest-claw-marks'],
+    rescue: ['npc-rick-story', 'oak-hide', 'portrait-rick'] });
 });
 
 test('셋이서 만드는 등불: 둘이 개울로 떠나고, 요정에게서 가지를 되찾아 리네아의 집 앞에서 등불을 만든다', { timeout: 120000 }, async () => {
@@ -9793,10 +9799,17 @@ test('브람과의 결투는 칼의 자세가 묻는다: 치켜든 칼은 패링
     // 눕힌 칼은 막아도 맞는다.
     pose('level');
     let blow;
-    until(() => { blow = skills.casting?.landed; return blow; }, 200);
-    return { frames, caught, broken, blow };
+    const sweepFrames = new Set();
+    until(() => {
+      const art = s.children.list.find(o => o.name === 'bram-duel-sweep' && o.visible);
+      if (art?.texture.key === 'ruan-sweep-art') sweepFrames.add(art.frame.name);
+      blow ||= skills.casting?.landed;
+      return sweepFrames.size === 3 && blow;
+    }, 200);
+    return { frames, caught, broken, blow, sweepFrames: [...sweepFrames] };
   })()`));
-  assert.deepEqual(result, { frames: ['1', '2', '3'], caught: 'riposte', broken: 'broken', blow: true });
+  assert.deepEqual(result, { frames: ['1', '2', '3'], caught: 'riposte', broken: 'broken', blow: true,
+    sweepFrames: ['sweep-start', 'sweep-crest', 'sweep-release'] });
 });
 
 test('부식의 집행자는 돌진을 그대로 쓰고, 돌진 뒤 빈틈에 붙어서 두들기면 칼날을 휘둘러 쳐낸다', { timeout: 120000 }, async () => {
@@ -12176,6 +12189,8 @@ test('11장 본편 원화: 그라벤 인물과 퀘스트 소품, 병실의 꽃�
     s.openDialogue(s.npcById('graben-gatekeeper').spot);
     const keeperPortrait = s.dialogue.portrait.texture.key;
     const stretcher = art('stretcher').visible && art('stretcher').texture.key;
+    const knight = s.npcById('graben-knight-a'), bed = art('stretcher');
+    const lying = [knight.figure.frame.name, knight.x === bed.x, knight.depth > bed.depth];
     const stones = [1, 2, 3, 4].map(i => art('letter-stone-' + i));
     const hidden = stones.every(stone => !stone.visible);
 
@@ -12203,13 +12218,13 @@ test('11장 본편 원화: 그라벤 인물과 퀘스트 소품, 병실의 꽃�
     const fading = curtain().map(o => o.frame.name);
     ward.petals(undefined, s.now);
     ward.visitorLeaves();
-    return { keeper, keeperPortrait, stretcher, hidden, mason, slabs, leftStretcher, portraitLoaded,
+    return { keeper, keeperPortrait, stretcher, lying, hidden, mason, slabs, leftStretcher, portraitLoaded,
       gathering, depths: [laneCenter(0) + 21, laneCenter(2) + 21], active, fading,
       clear: curtain().length === 0, retreat: visitor.figure.frame.name, mirel: !!s.npcById('mirel') };
   })()`, 65000);
   assert.deepEqual(result, {
     keeper: 'npc-graben-gatekeeper-idle', keeperPortrait: 'portrait-graben-gatekeeper',
-    stretcher: 'graben-stretcher', hidden: true, mason: 'npc-graben-mason-idle',
+    stretcher: 'graben-stretcher', lying: ['stretcher', true, true], hidden: true, mason: 'npc-graben-mason-idle',
     slabs: [
       ['graben-letter-stone-road-first', '길을 먼저', true], ['graben-letter-stone-yield', '내준다', true],
       ['graben-letter-stone-load', '짐을 든', true], ['graben-letter-stone-to-one', '이에게는', true],

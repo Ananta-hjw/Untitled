@@ -11,7 +11,7 @@ export const FOREST_VOICE_STAGE: StageDefinition = {
   active: quests => forestVoiceStep(quests) !== undefined,
   preload(scene, _quests, mapId) {
     preloadForestTraces(scene, mapId === 'south-field');
-    preloadNpcs(scene, [RICK]);
+    if (mapId === 'west-forest') preloadNpcs(scene, [{ ...RICK, storyAction: 'oak-hide' }]);
     preloadMonsters(scene, mapId === 'south-field' ? FIELD_TRACKERS.map(() => ({ key: 'corrosion-tracker' as const })) : OAK_HUNTERS);
   },
   create: ctx => ({
@@ -31,6 +31,7 @@ export const FOREST_VOICE_STAGE: StageDefinition = {
 export const RICK_RETURNS: StageDefinition = {
   id: 'rick-returns',
   active: quests => (forestVoiceStep(quests) ?? Infinity) <= 7,
+  preload: scene => preloadNpcs(scene, [{ ...RICK, storyAction: 'return-walk' }]),
   create: ctx => ({
     sync(quests) {
       const [def] = rickNpcs(quests, ctx.mapId), npc = ctx.npcById(RICK.id);
@@ -39,6 +40,7 @@ export const RICK_RETURNS: StageDefinition = {
       ctx.removeNpc(npc);
       const moved = ctx.addNpc(def);
       moved.placeAt(x, y);
+      moved.setStoryAction('return-walk');
       moved.walkTo([{ x: def.x, y: def.y }]);
     },
   }),
