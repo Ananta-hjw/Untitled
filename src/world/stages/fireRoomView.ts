@@ -13,6 +13,7 @@ import { actSpot, type SanctumRoomView } from './sanctumRoom';
 
 const F = FIRE_ROOM;
 const ROOM = SANCTUM_ROOMS.fire;
+const ROOM_VISIBLE = { left: ROOM.left - 420, right: ROOM.right + 420, top: ROOM.top - 420, bottom: ROOM.bottom + 420 } as const;
 const lampId = (i: number): string => `sanctum-lamp-${i}`;
 const LAMP_FLAME_Y = -58;
 const STREAKS = 26;
@@ -41,6 +42,7 @@ export class FireRoomView implements SanctumRoomView {
   private spots: Interactable[] = [];
   private elapsed = 0;
   private toldWind = false;
+  private flamesActive = true;
 
   constructor(private readonly ctx: StageContext, private task: FireRoomTask, private readonly moved: () => void) {
     const { scene } = ctx;
@@ -99,8 +101,14 @@ export class FireRoomView implements SanctumRoomView {
 
   update(stepMs: number): void {
     const { room, ctx } = this, inside = insideRoom(ROOM, ctx.hero);
+    const near = inside || insideRoom(ROOM_VISIBLE, ctx.hero);
+    if (near !== this.flamesActive) {
+      this.flamesActive = near;
+      this.brazier.setActive(near);
+      for (const lamp of this.lamps) lamp.setActive(near);
+    }
     // 방이 이미 끝났고 시온이 밖(파수꾼 보스전 등)에 있으면 화면 밖 불꽃·바람 갱신을 건너뛴다.
-    if (this.task === 'rest' && !inside && !room.flame) return;
+    if (this.task === 'rest' && !near && !room.flame) return;
     this.elapsed += stepMs;
     const event = this.task === 'rest' ? undefined : room.step(stepMs, inside ? ctx.hero : undefined);
     const { phase, t } = room.gust, strength = this.task === 'rest' || phase === 'calm' ? 0 : phase === 'rising' ? t * 0.35 : Math.sin(Math.PI * Math.min(1, t * 1.05));

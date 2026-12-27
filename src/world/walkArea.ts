@@ -10,10 +10,23 @@ export type { Obstacle } from './obstacles';
 export class WalkArea {
   readonly polygon: Phaser.Geom.Polygon;
   readonly obstacles: Obstacle[];
+  private revision = 0;
 
   constructor(points: number[], obstacles: Obstacle[] = []) {
     this.polygon = new Phaser.Geom.Polygon(points);
     this.obstacles = obstacles;
+  }
+
+  /** 장애물 목록에 항목을 더하고 캐시된 부분 목록(결계 등)을 갱신한다. */
+  addObstacles(items: readonly Obstacle[]): void {
+    this.obstacles.push(...items);
+    this.revision++;
+  }
+
+  /** 장애물 목록 전체를 교체하고 캐시된 부분 목록(결계 등)을 갱신한다. */
+  setObstacles(items: readonly Obstacle[]): void {
+    this.obstacles.splice(0, this.obstacles.length, ...items);
+    this.revision++;
   }
 
   contains(x: number, y: number): boolean {
@@ -69,11 +82,33 @@ export class WalkArea {
   /**
    * 이 영역 가운데 fence 안만 걸을 수 있는 영역 (보스전 결계). 원래 영역은 그대로 두고,
    * move·hasClearPath·randomPoint가 모두 새 contains를 따르도록 이 객체를 원형으로 삼는다.
+   * bounds를 넘기면 그 경계와 겹치는 장애물만 추려 검사해 넓은 던전에서의 매 프레임 충돌 검사 비용을 줄인다.
    */
-  fenced(fence: (x: number, y: number) => boolean): WalkArea {
+  fenced(fence: (x: number, y: number) => boolean, bounds?: { left: number; top: number; right: number; bottom: number }): WalkArea {
     const base = this;
     const area: WalkArea = Object.create(base);
-    area.contains = (x: number, y: number) => base.contains(x, y) && fence(x, y);
+    area.addObstacles = (items: readonly Obstacle[]) => base.addObstacles(items);
+    area.setObstacles = (items: readonly Obstacle[]) => base.setObstacles(items);
+    if (!bounds) {
+      area.contains = (x: number, y: number) => fence(x, y) && base.contains(x, y);
+      return area;
+    }
+    let cachedRevision = -1;
+    let local: Obstacle[] = [];
+    const syncLocal = () => {
+      cachedRevision = base.revision;
+      local = base.obstacles.filter(o =>
+        o.x + o.rx >= bounds.left && o.x - o.rx <= bounds.right
+        && o.y + o.ry >= bounds.top && o.y - o.ry <= bounds.bottom);
+    };
+    area.contains = (x: number, y: number) => {
+      if (!fence(x, y) || !base.polygon.contains(x, y)) return false;
+      if (cachedRevision !== base.revision) syncLocal();
+      for (let i = 0; i < local.length; i++) {
+        if (insideObstacle(local[i]!, x, y)) return false;
+      }
+      return true;
+    };
     return area;
   }
 

@@ -295,13 +295,18 @@ export class Enemy {
     this.timer = Phaser.Math.Between(300, 1800);
   }
 
+  /** 이 적이 현재 길찾기 격자(NavGrid)를 필요로 하는지 (추격 중이며 전용 접근법이 없을 때만) */
+  get needsNav(): boolean {
+    return this.character.alive && this.state === 'chase' && !this.skills?.approach;
+  }
+
   /** onStrike: 돌진이 닿는 순간 호출된다. 실제로 맞았는지는 씬이 판정한다. */
   update(
     time: number,
     dt: number,
     player: Character,
     area: WalkArea,
-    nav: NavGrid,
+    nav: NavGrid | undefined,
     onStrike: (enemy: Enemy, hit?: EnemyHit) => boolean | void,
     onHazard?: HazardHandler,
     chaseTarget?: { x: number; y: number; alive: boolean },
@@ -530,7 +535,7 @@ export class Enemy {
         const goalX = flank.x, goalY = flank.y;
         const step = this.stats.speed * this.speedScale(time) * dt;
         // 곧장 갈 수 있으면 곧장 가고, 테이블이나 카운터에 막혀 있으면 격자가 알려 주는 길로 돌아간다.
-        if (!chaseTarget && !area.hasClearPath(c.x, c.y, goalX, goalY) && nav.next(c.x, c.y, this.waypoint)) {
+        if (!chaseTarget && !area.hasClearPath(c.x, c.y, goalX, goalY) && nav?.next(c.x, c.y, this.waypoint)) {
           this.stepToward(this.waypoint.x, this.waypoint.y, step, area, opponent);
         } else {
           this.stepToward(goalX, goalY, step, area, opponent);

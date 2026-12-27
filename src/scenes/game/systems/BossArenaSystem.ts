@@ -102,7 +102,9 @@ export class BossArenaSystem {
       moved = entryPoint(arena, hero.x, hero.y, (x, y) => base.contains(x, y));
       hero.placeAt(moved.x, moved.y);
     }
-    this.host.walkArea = base.fenced((x, y) => insideArena(arena, x, y));
+    this.host.walkArea = base.fenced((x, y) => insideArena(arena, x, y), {
+      left: arena.x - arena.rx, right: arena.x + arena.rx, top: arena.y - arena.ry, bottom: arena.y + arena.ry,
+    });
     this.closed = true;
     return moved;
   }
