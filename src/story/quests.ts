@@ -3515,21 +3515,21 @@ export const QUESTS: QuestDef[] = [
     ],
     steps: [
       { label: '성문 광장의 다친 기사와 이야기하기', need: 1, event: 'talk', npc: 'graben-knight-a', map: 'graben', lines: [
-        narrate('다친 기사', '아이고, 발목이 아직도… 어, 시온 씨! 저 아직 한참은 더 절어야 할 것 같아요. 진짜로요.'),
+        line2('graben-knight-recovered', '다친 기사', '아이고, 발목이 아직도… 어, 시온 씨! 저 아직 한참은 더 절어야 할 것 같아요. 진짜로요.'),
         hero('아까 우물까지 뛰어갔다 오시는 걸 봤는데요.'),
-        narrate('다친 기사', '…! 그건, 잠깐 쥐가 풀려서….'),
+        line2('graben-knight-recovered', '다친 기사', '…! 그건, 잠깐 쥐가 풀려서….'),
         line2('kairen', '카이렌', '이제 똑바로 걸으십시오. 발목이 나은 것은 그저께부터 알고 있었습니다.'),
-        narrate('다친 기사', '단장님! 왜 말씀을 안 하셨어요?'),
+        line2('graben-knight-recovered', '다친 기사', '단장님! 왜 말씀을 안 하셨어요?'),
         line2('kairen', '카이렌', '아무도 묻지 않았습니다. 시온 씨, 제7조 손님 증표 서류를 며칠 전 서기관 청사에 올려 두었습니다.'),
         line2('kairen', '카이렌', '오늘 내려왔을 것입니다. 북쪽 종탑 거리의 서기관에게 받아 두십시오.'),
         hero('감사합니다. 기사단 명령에 묶이지 않고 벽 밑을 돌 수 있게 됐네요.'),
       ] },
       { label: '종탑 거리의 서기관에게 제7조 손님 증표 받기', need: 1, event: 'talk', npc: 'graben-clerk', map: 'graben-street',
         reward: { items: [{ id: 'graben-guest-token', count: 1 }] }, lines: [
-          narrate('서기관', '시온 씨이시군요. 카이렌 단장님께서 올려 두신 제7조 손님 증표입니다.'),
-          narrate('서기관', '이 증표가 있으면 성문과 종탑 거리를 자유롭게 드나드실 수 있습니다. 기사단 소속이 아니니 출동 명령에도 묶이지 않습니다.'),
+          line2('graben-clerk', '서기관', '시온 씨이시군요. 카이렌 단장님께서 올려 두신 제7조 손님 증표입니다.'),
+          line2('graben-clerk', '서기관', '이 증표가 있으면 성문과 종탑 거리를 자유롭게 드나드실 수 있습니다. 기사단 소속이 아니니 출동 명령에도 묶이지 않습니다.'),
           hero('시아를 찾으려면 벽 밑을 자주 돌아야 하거든요. 잘 지니고 다니겠습니다.'),
-          narrate('서기관', '이리스 경이 게시판 앞에서 기다리고 있더군요. 거리 안내를 맡겠다고 했습니다.'),
+          line2('graben-clerk', '서기관', '이리스 경이 게시판 앞에서 기다리고 있더군요. 거리 안내를 맡겠다고 했습니다.'),
         ] },
       { label: '종탑 거리 게시판 앞의 이리스와 낮 거리 둘러보기', need: 1, event: 'talk', npc: 'iris', map: 'graben-street', lines: [
         line2('iris', '이리스', '증표 받았네! 좋아, 그럼 내가 종탑 거리부터 한 바퀴 훑어 줄게.'),
@@ -3587,9 +3587,9 @@ export const QUESTS: QuestDef[] = [
         reward: { xp: 1800, gold: 280 } },
       { label: '종탑 거리의 서기관에게 심사 서류 접수하기', need: 1, event: 'talk', npc: 'graben-clerk', map: 'graben-street', lines: [
         hero('성벽 밖 피난민 행렬의 심사 서류예요. 빈칸 없이 다 채워 왔어요.'),
-        narrate('서기관', '…확실히 빈칸이 없군요. 접수하겠습니다.'),
+        line2('graben-clerk', '서기관', '…확실히 빈칸이 없군요. 접수하겠습니다.'),
         hero('그럼 언제쯤 안으로 들어올 수 있나요?'),
-        narrate('서기관', '접수와 허가는 별개입니다. 성 안 사정이 여의치 않아 당분간은 성벽 밖에서 기다리셔야 합니다.'),
+        line2('graben-clerk', '서기관', '접수와 허가는 별개입니다. 성 안 사정이 여의치 않아 당분간은 성벽 밖에서 기다리셔야 합니다.'),
         hero('(…그래도 반려되지는 않았어. 오르사 씨께 알리러 가자.)'),
       ] },
       { label: '성벽 밖 야영지의 두 군데 틈 지키기', need: 1, event: 'kill', encounter: 'two-gaps', map: 'graben-camp',
@@ -3675,17 +3675,17 @@ export const QUESTS: QuestDef[] = [
     ],
     rewardXp: 1800, rewardGold: 340, rewardItems: [{ id: 'knights-spare-socks', count: 1 }],
     offer: [
-      narrate('지친 기사', '시온 씨, 잠깐만요! 숙소에서 또 양말이 사라졌는데, 다들 나만 쳐다봐요.'),
-      narrate('지친 기사', '숙소 규칙판에 내 이름이 여덟 번 적힌 건 맞아요. 근데 아홉 번째는 정말 내가 아니라니까요!'),
+      line2('graben-knight-weary', '지친 기사', '시온 씨, 잠깐만요! 숙소에서 또 양말이 사라졌는데, 다들 나만 쳐다봐요.'),
+      line2('graben-knight-weary', '지친 기사', '숙소 규칙판에 내 이름이 여덟 번 적힌 건 맞아요. 근데 아홉 번째는 정말 내가 아니라니까요!'),
       hero('규칙판에 뭐라고 적혀 있는지 제가 가서 확인해 볼게요.'),
     ],
-    reminder: [narrate('지친 기사', '기사단 숙소 벽에 걸린 규칙판이에요. 끝까지 한 번 봐 주세요!')],
+    reminder: [line2('graben-knight-weary', '지친 기사', '기사단 숙소 벽에 걸린 규칙판이에요. 끝까지 한 번 봐 주세요!')],
     remindersByStep: {
-      'graben-knight-b': [{ steps: [1, 1], lines: [narrate('지친 기사', '어, 아홉 번째 줄에 단장님 이름이요?! 진짜예요? 직접 여쭤봐 주세요!')] }],
+      'graben-knight-b': [{ steps: [1, 1], lines: [line2('graben-knight-weary', '지친 기사', '어, 아홉 번째 줄에 단장님 이름이요?! 진짜예요? 직접 여쭤봐 주세요!')] }],
     },
     done: [
-      narrate('지친 기사', '단장님이 직접 적으신 거였다니! …제3조는 정말 무서운 법이네요.'),
-      narrate('지친 기사', '누명 벗겨 줘서 고마워요. 이건 내 여분 양말이에요. 고원 바람이 차니까 꼭 신으세요.'),
+      line2('graben-knight-weary', '지친 기사', '단장님이 직접 적으신 거였다니! …제3조는 정말 무서운 법이네요.'),
+      line2('graben-knight-weary', '지친 기사', '누명 벗겨 줘서 고마워요. 이건 내 여분 양말이에요. 고원 바람이 차니까 꼭 신으세요.'),
     ],
   },
   {

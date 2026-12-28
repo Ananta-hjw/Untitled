@@ -37,7 +37,9 @@ export type SuccessorNpcId = 'bram' | 'mirel' | 'kairen' | 'velka' | 'razen';
 export type ExtraSkin = 'warehouse-worker-a' | 'warehouse-worker-b' | 'ferry-fisher-crew-a' | 'ferry-fisher-crew-b' | PieNpcId;
 /** 11장: 제 그림이 있는 이리스와 루미에라, 병사 그림을 빌리되 수비대로 싸우지 않는 그라벤 사람 */
 export type PlateauSkin = 'iris' | 'lumiera' | 'graben-folk' | 'graven-knight' | 'graben-gatekeeper' | 'graben-mason';
-export type NpcSkin = RescuedNpcId | ChapterTenNpcId | NamedNpcId | ChapterTwoNpcId | ChapterThreeNpcId | ChapterFiveNpcId | SuccessorNpcId | ExtraSkin | PlateauSkin | 'enok-empty' | 'soldier' | 'toma' | 'gord' | 'tavern-keeper' | 'magda' | 'pio' | 'hanna' | 'orsa' | 'deserter-a' | 'deserter-b' | 'deserter-c';
+export type ChapterTwelveSkin = 'graben-clerk' | 'graben-merchant' | 'graben-smith' | 'graben-medic'
+  | 'benya' | 'ida' | 'graben-knight-recovered' | 'graben-knight-weary';
+export type NpcSkin = ChapterTwelveSkin | RescuedNpcId | ChapterTenNpcId | NamedNpcId | ChapterTwoNpcId | ChapterThreeNpcId | ChapterFiveNpcId | SuccessorNpcId | ExtraSkin | PlateauSkin | 'enok-empty' | 'soldier' | 'toma' | 'gord' | 'tavern-keeper' | 'magda' | 'pio' | 'hanna' | 'orsa' | 'deserter-a' | 'deserter-b' | 'deserter-c';
 export type NpcId = NamedNpcId | RescuedNpcId | PieNpcId | ChapterTwoNpcId | ChapterThreeNpcId | ChapterFourNpcId | ChapterTenNpcId | ChapterElevenNpcId | ChapterTwelveNpcId | SuccessorNpcId | `guard-${string}` | `companion-${string}`;
 
 export interface NpcDef {

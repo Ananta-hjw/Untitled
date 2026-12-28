@@ -1,9 +1,21 @@
 import Phaser from 'phaser';
 import { DEPTH_UI, VIEW_HEIGHT } from '../config';
+import grabenDayUrl from '../assets/chapter12/cards/day.webp?url';
+import grabenNightUrl from '../assets/chapter12/cards/night.webp?url';
 import type { ChapterCardView } from '../story/chapterCards';
 
 const FONT = 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
 const DEPTH = DEPTH_UI + 85;
+const CHAPTER_TWELVE_CARDS = [
+  { key: 'chapter-card-graben-day', url: grabenDayUrl },
+  { key: 'chapter-card-graben-night', url: grabenNightUrl },
+] as const;
+
+export function preloadChapterCardArt(scene: Phaser.Scene): void {
+  for (const { key, url } of CHAPTER_TWELVE_CARDS) {
+    if (!scene.textures.exists(key)) scene.load.image(key, url);
+  }
+}
 
 /** 카드 연출의 시간(ms, 그리는 시계) */
 export const CHAPTER_CARD_TIMING = {
@@ -36,6 +48,7 @@ export const CHAPTER_CARD_TIMING = {
  */
 export class ChapterCardStage {
   private readonly veil: Phaser.GameObjects.Rectangle;
+  private art?: Phaser.GameObjects.Image;
   private readonly bars: Phaser.GameObjects.Graphics;
   private readonly rule: Phaser.GameObjects.Graphics;
   private readonly heading: Phaser.GameObjects.Text;
@@ -144,6 +157,14 @@ export class ChapterCardStage {
     this.elapsed = 0;
     this.veilFrom = this.veil.alpha;
     this.barsFrom = this.bar;
+    this.art?.destroy();
+    this.art = undefined;
+    if (card.id === 'start-12' || card.id === 'end-12') {
+      const { key } = CHAPTER_TWELVE_CARDS[card.kind === 'start' ? 0 : 1];
+      if (this.scene.textures.exists(key)) {
+        this.art = this.scene.add.image(0, 0, key).setName('chapter-card-art').setScrollFactor(0).setDepth(DEPTH + 0.5);
+      }
+    }
     this.heading.setText(card.heading);
     this.title.setText(card.title);
     const scene = this.scene;
@@ -177,6 +198,10 @@ export class ChapterCardStage {
     // 마지막 카드를 거두면 막도 걷힌다. 다음 카드가 있으면 막은 그대로 이어진다.
     const veil = (this.veilFrom + (veilTarget - this.veilFrom) * veilIn) * (last ? out : 1);
     this.veil.setAlpha(veil);
+    if (this.art) {
+      const scale = Math.max(width / this.art.width, h / this.art.height);
+      this.art.setPosition(width / 2, h / 2).setScale(scale).setAlpha(0.34 * veilIn * out);
+    }
     const barTarget = card.kind === 'end' ? 1 : 0;
     this.bar = (this.barsFrom + (barTarget - this.barsFrom) * veilIn) * (last ? out : 1);
     const barH = t.barH * this.bar;
@@ -215,6 +240,7 @@ export class ChapterCardStage {
     if (this.done) return;
     this.done = true;
     this.scene.input.keyboard?.off('keydown', this.onKey);
+    this.art?.destroy();
     for (const object of [this.veil, this.bars, this.rule, this.heading, this.title, this.hint, ...this.lines, ...this.labels, ...this.values]) object.destroy();
   }
 }

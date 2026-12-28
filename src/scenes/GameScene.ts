@@ -7,6 +7,8 @@ import Phaser from 'phaser';
 import type { BladeSweep } from '../combat/blade';
 import { CombatEffects } from '../combat/CombatEffects';
 import { Enemy, type HazardKind } from '../combat/Enemy';
+import { preloadBountyArt } from '../combat/bountyArt';
+import { preloadChapterCardArt } from './ChapterCardStage';
 import { MonsterSprite, preloadMonsters } from '../combat/MonsterSprite';
 import { WHITE_FLOWER_STAFF_TEXTURE } from '../world/riverRoad';
 import { MistThreads } from '../combat/MistThreads';
@@ -840,6 +842,8 @@ export class GameScene extends Phaser.Scene {
     }
     preloadIcons(this);
     // 습격 중에는 이 맵에 나올 모든 무리의 그림을 미리 읽는다(대화 뒤 다음 무리가 바로 나타난다).
+    preloadBountyArt(this, this.mapId);
+    preloadChapterCardArt(this);
     preloadMonsters(this, [...this.map.enemies, ...this.duskSpawns(), ...ferryNightSpawns(this.quests, this.mapId), ...riverAnglerPreload(this.quests, this.mapId), ...chapterThreeSpawnsAnyStep(this.mapId), ...this.encounters.preloadSpawns(this.quests, this.mapId), ...this.previewMonsters()]);
     // 개발용 갈대밭의 안개를 잣는 자 연습. 안개섬 버티기의 그림은 안개섬 연출(ISLAND_STAGE)이 불러 둔다.
     if (this.previewMistWeaver) {

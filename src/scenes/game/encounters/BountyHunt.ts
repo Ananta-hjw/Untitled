@@ -2,6 +2,7 @@
 // 벽 밑 길(plateau-foot), 순례 협곡(pilgrim-gorge), 성벽 밖 야영지(graben-camp)에 수주 중인 정예를 세운다.
 // 특수 조건(돌 피격 0, 정밀 패링, 90초 제한, 차지 패링, 물약 미사용)을 만족한 채 쓰러뜨리면 'ready'로 저장한다.
 // 1번(wall-roller)은 메인 1 첫 현상금 단계 완료도 함께 기록한다.
+import type { MonsterSprite } from '../../../combat/MonsterSprite';
 import type { Enemy, HazardKind } from '../../../combat/Enemy';
 import {
   BOUNTIES, BOUNTY_SAVE_KEY, activeBountiesOnMap, bountyConditionMet, markBountyReady,
@@ -100,9 +101,7 @@ export class BountyHunt implements Encounter<Enemy> {
       if (this.active.has(def.id) || this.fallen.has(def.id)) continue;
       const enemy = host.spawnStory(def.key, def.at.x, def.at.y, def.level, 1.55);
       enemy.character.setScale(1.16);
-      // 맞아서 번쩍인 뒤에도 색이 남도록 입혀 둔다(MonsterSprite.dye).
-      const sprite = enemy.character.sprite as { dye?: (color: number) => unknown };
-      sprite.dye?.(def.tint);
+      (enemy.character.sprite as MonsterSprite).useBountyArt(def.id, def.tint);
       this.active.set(def.id, {
         def, enemy, startedAt: undefined, seenStrikeAt: undefined,
         stoneHits: 0, perfectParries: 0, chargeParries: 0, flasksUsed: 0,

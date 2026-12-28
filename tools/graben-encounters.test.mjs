@@ -30,7 +30,7 @@ function fakeHost(mapId, quests) {
     spawnStory: (key, x, y, level) => {
       const enemy = {
         key, level, lastStrikeAt: undefined, wake() {},
-        character: { x, y, alive: true, hp: 100, maxHp: 100, setScale() {}, sprite: { dyed: undefined, dye(color) { this.dyed = color; } } },
+        character: { x, y, alive: true, hp: 100, maxHp: 100, setScale() {}, sprite: { useBountyArt(id) { this.bountyArt = id; } } },
       };
       host.foes.push(enemy);
       return enemy;
@@ -88,7 +88,7 @@ function hunt(id) {
 test('현상금: 조건을 못 채우고 쓰러뜨린 마물은 이번 방문에 다시 나오지 않고, 다시 오면 나온다', () => {
   const { host, encounter, foe, status } = hunt('ash-pack-alpha');
   assert.equal(host.mapId, PLATEAU_FOOT);
-  assert.equal(foe.character.sprite.dyed, BOUNTY_BY_ID['ash-pack-alpha'].tint, '맞아도 색이 남게 입혀 둔다');
+  assert.equal(foe.character.sprite.bountyArt, 'ash-pack-alpha');
   foe.character.alive = false;
   encounter.update(1000);
   assert.equal(status(), 'accepted');

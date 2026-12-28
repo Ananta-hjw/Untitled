@@ -15,7 +15,7 @@ import toOneUrl from '../../assets/maps/graben/objects/letter-stone-to-one.webp?
 import { preloadNpcs } from '../../entities/Npc';
 import { CHAPTER_ELEVEN_FOLK, GATE_ARTICLE_ID, chapterElevenNpcs } from '../../story/chapterEleven';
 import { chapterElevenDone, gateStep, grabenGateOpen, replyStep } from '../../story/chapterElevenSteps';
-import { chapterTwelveNpcs } from '../../story/chapterTwelve';
+import { CHAPTER_TWELVE_KNIGHTS, chapterTwelveNpcs } from '../../story/chapterTwelve';
 import { chapterTwelveDone, chapterTwelveStarted, curfewNight, grabenCampOpen, grabenStreetOpen, tokenStep } from '../../story/chapterTwelveSteps';
 import { GATE_ARTICLES, GATE_HINT } from '../../story/gateArticles';
 import { MatchPuzzle } from '../../story/matchPuzzle';
@@ -49,7 +49,7 @@ export const GRABEN_STAGE: StageDefinition = {
     loadStageImage(scene, STRETCHER, stretcherUrl);
     for (const { id } of LETTER_STONES) loadStageImage(scene, stoneTexture(id), STONE_URLS[id]);
     const folk = CHAPTER_ELEVEN_FOLK.filter(n => n.id !== 'lumiera');
-    preloadNpcs(scene, [...folk, ...chapterElevenNpcs(quests, 'graben')]);
+    preloadNpcs(scene, [...folk, ...CHAPTER_TWELVE_KNIGHTS, ...chapterElevenNpcs(quests, 'graben')]);
   },
   create(ctx) {
     const { scene } = ctx;
