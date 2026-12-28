@@ -25,7 +25,7 @@ export type GrabenIllustration =
   | 'graben-overlook' | 'graben-tower-view' | 'graben-rules' | 'graben-roster' | 'graben-notes' | 'graben-sealed-order';
 export type DialogueIllustration = GrabenIllustration | WillowQuestIllustration | ChapterFourSideIllustration | FlowerLettersIllustration
   | 'pilgrim-cart-pass' | 'rowen-homecoming' | 'sia-recovered-lantern' | 'sia-wax-note'
-  | 'linea-symptom-journal' | 'ancient-letter-copy'
+  | 'linea-symptom-journal' | 'ancient-letter-copy' | 'stone-clad-claw-marks'
   | 'ruins-tablet-0' | 'ruins-tablet-1' | 'ruins-tablet-2';
 
 export interface DialogueLine {

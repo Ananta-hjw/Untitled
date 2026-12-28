@@ -1,5 +1,6 @@
 // 13장 보스의 갑옷, 등장·쓰러짐 자세와 전투 이펙트.
 import type Phaser from 'phaser';
+import { preloadQuarryEffects, registerQuarryEffects } from './quarryEffectsArt';
 import armorUrl from '../assets/monsters/stone-clad/armor.webp?url';
 import armorFrames from '../assets/monsters/stone-clad/armor-frames.json';
 import storyUrl from '../assets/monsters/stone-clad/story.webp?url';
@@ -19,10 +20,12 @@ const atlases = [
 ] as const;
 
 export function preloadStoneClad(scene: Phaser.Scene): void {
+  preloadQuarryEffects(scene);
   for (const { key, url } of atlases) if (!scene.textures.exists(key)) scene.load.image(key, url);
 }
 
 export function registerStoneClad(scene: Phaser.Scene): void {
+  registerQuarryEffects(scene);
   for (const { key, frames } of atlases) {
     const texture = scene.textures.get(key);
     for (const [name, { x, y, w, h }] of Object.entries(frames)) {

@@ -1,5 +1,7 @@
 // 13장 「세 군데에서 두드려 보기」의 화면 (규칙은 story/stoneKnock.ts): 무너진 갱도 입구의 돌 더미와 틈 다섯, 두드리는 자리 셋, 땅에 번지는 동그라미.
 import type Phaser from 'phaser';
+import { BossEffectBursts } from '../../combat/BossEffectBursts';
+import { QUARRY_EFFECTS } from '../../combat/quarryEffectsArt';
 import { QUARRY_GAPS, QUARRY_PROPS } from './quarryArt';
 import type { StageContext } from '../../scenes/game/GameContext';
 import { KNOCK_LINES } from '../../story/chapterThirteen';
@@ -21,6 +23,7 @@ const PICKS: readonly Interactable[] = KNOCK_GAPS.map(({ id, label, x, y }) =>
 export class StoneKnockView {
   readonly knock = new StoneKnock();
   private readonly nudge = new PuzzleHint();
+  private readonly bursts: BossEffectBursts;
   private readonly rings: Phaser.GameObjects.Graphics;
   private readonly parts: Phaser.GameObjects.GameObject[];
   private readonly supplies: Phaser.GameObjects.Image;
@@ -29,6 +32,7 @@ export class StoneKnockView {
 
   constructor(private readonly ctx: StageContext, private readonly active: () => boolean) {
     const { scene } = ctx;
+    this.bursts = new BossEffectBursts(scene, QUARRY_EFFECTS);
     this.rings = scene.add.graphics().setDepth(-80).setName('knock-rings');
     this.parts = [
       ...HEAPS.map(({ x, y, width }, i) => {
@@ -58,7 +62,11 @@ export class StoneKnockView {
     const { knock, ctx } = this;
     const spot = KNOCKS.findIndex(s => s.id === spotId);
     if (spot >= 0) {
-      if (knock.knock(spot)) ctx.callout('똑. 똑똑.');
+      if (knock.knock(spot)) {
+        const { x, y } = KNOCK_SPOTS[spot]!;
+        this.bursts.play(['quarry-chips', 'quarry-dust'], x, y - 4, y + 1, ctx.now, 300, 54, .5, .85);
+        ctx.callout('똑. 똑똑.');
+      }
       return;
     }
     const gap = KNOCK_GAPS.find(g => `gorge-gap-${g.id}` === spotId);
@@ -73,6 +81,7 @@ export class StoneKnockView {
 
   update(ms: number): void {
     const { ctx, knock } = this, active = this.active();
+    this.bursts.update(ctx.now);
     this.rings.setVisible(active);
     if (!active || knock.solved) return;
     if (!this.heard) {
@@ -93,6 +102,7 @@ export class StoneKnockView {
   settle(): void { this.knock.settle(); }
 
   destroy(): void {
+    this.bursts.destroy();
     this.rings.destroy();
     this.supplies.destroy();
     for (const part of this.parts) part.destroy();

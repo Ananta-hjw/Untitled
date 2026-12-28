@@ -211,6 +211,7 @@ export class StoneCladSkills extends SkillCaster<CladCast> {
     }
     if (!cast.landed && t >= 0.5) {
       cast.landed = true;
+      this.painter.sweep('paw', c, aim, time);
       turn.strike({ fromX: c.x, fromY: c.y, toX: c.x + aim.x * P.reach, toY: c.y + aim.y * P.reach * 0.7,
         radiusX: P.rx, radiusY: P.ry, dx: aim.x, dy: aim.y, damageScale: P.damageScale, melee: true });
     }
@@ -231,6 +232,7 @@ export class StoneCladSkills extends SkillCaster<CladCast> {
     if (cast.step === 'recover') return this.rest(turn, elapsed, T.recoverMs);
     if (!cast.landed && elapsed >= T.strikeMs / 2) {
       cast.landed = true;
+      this.painter.sweep('tail', c, aim, time);
       const { dirX, dirY } = this.toward(opponent);
       turn.strike({ fromX: c.x, fromY: c.y, toX: c.x, toY: c.y, radiusX: T.rx, radiusY: T.ry, dx: dirX, dy: dirY,
         damageScale: T.damageScale, push: T.push, melee: true, chargeOnly: true });

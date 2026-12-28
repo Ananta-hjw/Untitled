@@ -1,4 +1,6 @@
 import type Phaser from 'phaser';
+import { BossEffectBursts } from '../BossEffectBursts';
+import { QUARRY_EFFECTS } from '../quarryEffectsArt';
 import { CLAD_ARMOR, CLAD_EFFECT, registerStoneClad, type RockFrame } from '../stoneCladArt';
 import { STONE_CLAD, STONE_PARTS, type StoneArmor, type StonePart } from '../stoneClad';
 import type { Vec } from './BossSkills';
@@ -40,6 +42,7 @@ interface Burst extends Vec { at: number; kind: 'crumble' | 'crack' | 'ring' | '
 
 /** 돌을 껴입는 자의 그림: 몸에 붙은 돌 셋과 큰 돌, 드러난 결, 떨어지는 돌과 바닥에 남은 돌, 꼬리가 휩쓸 자리 */
 export class StoneCladPainter {
+  private readonly gravel: BossEffectBursts;
   private readonly ground: Phaser.GameObjects.Graphics;
   private readonly grain: readonly Phaser.GameObjects.Image[];
   private readonly wrapping: Phaser.GameObjects.Image;
@@ -53,6 +56,7 @@ export class StoneCladPainter {
 
   constructor(scene: Phaser.Scene) {
     registerStoneClad(scene);
+    this.gravel = new BossEffectBursts(scene, QUARRY_EFFECTS);
     this.ground = scene.add.graphics().setDepth(GROUND).setName('clad-ground');
     const rock = (name: string, frame: RockFrame) => scene.add.image(0, 0, CLAD_ARMOR, frame).setName(`clad-${name}`).setVisible(false);
     const plate = (part: StonePart) => rock(part, part).setOrigin(0.5, 0.6).setTint(WORN_TINT);
@@ -76,6 +80,13 @@ export class StoneCladPainter {
   crack(at: Vec, now: number): void { this.burst('crack', at, now); }
   ring(at: Vec, now: number): void { this.burst('ring', at, now); }
 
+  sweep(kind: 'paw' | 'tail', body: Vec, aim: Vec, now: number): void {
+    const paw = kind === 'paw', direction = Math.atan2(aim.y * .65, aim.x);
+    const x = body.x + aim.x * (paw ? 84 : -40), y = body.y + aim.y * (paw ? 54 : -26);
+    const width = paw ? 172 : 324, rotation = paw ? direction + .35 : Math.sin(direction) * .24;
+    this.gravel.play([paw ? 'paw-gravel' : 'tail-gravel', 'quarry-dust'], x, y, body.y + 5, now, 340, width, paw ? .27 : .5, .77, rotation);
+  }
+
   /** 기술이 끊기거나 끝났다: 예고 그림만 지운다 */
   settle(): void {
     if (this.dirty) {
@@ -87,6 +98,7 @@ export class StoneCladPainter {
 
   clear(): void {
     this.settle();
+    this.gravel.clear();
     this.bursts.length = 0;
     for (const art of [...Object.values(this.plates), this.mantle, ...this.lying, ...this.pieces]) art.setVisible(false);
   }
@@ -96,6 +108,7 @@ export class StoneCladPainter {
     this.drawArmor(view, now);
     this.drawLying(view.stones, now);
     this.drawBursts(now);
+    this.gravel.update(now);
     const { cast, body } = view;
     if (!cast) return;
     const elapsed = now - cast.at, blink = 0.5 + 0.5 * Math.sin(now / 60);

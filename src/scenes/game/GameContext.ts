@@ -2,6 +2,7 @@
 // 연출 객체는 GameScene 전체가 아니라 여기 적힌 것만 쓴다. 필요한 것이 늘면 기능별로 작은 인터페이스를 더하고,
 // 한 인터페이스에 모든 것을 몰아넣지 않는다. 이 파일은 타입만 담는다(실행 코드가 없다).
 import type Phaser from 'phaser';
+import type { Facing } from '../../entities/heroFrames';
 import type { Npc } from '../../entities/Npc';
 import type { GearId } from '../../items/equipment';
 import type { ItemId } from '../../items/inventory';
@@ -65,6 +66,8 @@ export interface Cast {
 export interface StageContext extends Clock, StoryView, HeroView, Notices, Terrain, Cast {
   readonly scene: Phaser.Scene;
   setHeroVisible(visible: boolean): void;
+  /** 대화 연출에서 이미 있는 파쇄 자세만 보인다. */
+  setHeroShatterPose(pose?: 0 | 1 | 2, facing?: Facing): void;
   /** 시온을 그 자리로 옮긴다 (밀려났을 때) */
   placeHero(at: Point): void;
   /** 퀘스트 사건을 기록한다 (실시간 살펴보기 완료 등) */

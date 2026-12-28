@@ -84,6 +84,8 @@ class StoneGorge implements MapStage, HillPainter {
     if (this.hill.visible) this.hill.setScale(this.hillScale, this.hillScale * breath);
   }
 
+  dialogueUpdate(ms: number): void { this.grain.advanceEffects(ms); }
+
   get liveSpots(): readonly Interactable[] {
     const knocks = this.knock.liveSpots;
     return knocks.length ? knocks : this.grain.liveSpots;

@@ -160,7 +160,7 @@ export const CHAPTER_THIRTEEN_INSPECTIONS: Record<string, DialogueLine[]> = {
     gorgeMason('이쪽은 바위가 달라서 안 울려요.'),
   ],
   'story-claw-marks': [
-    scene('쓰러진 짐승', '돌을 다 잃은 짐승이 모로 누워 있다. 돌에 덮여 있던 옆구리에, 잿빛으로 삭은 발톱 자국 넷이 나란하다.'),
+    { ...scene('쓰러진 짐승', '돌을 다 잃은 짐승이 모로 누워 있다. 돌에 덮여 있던 옆구리에, 잿빛으로 삭은 발톱 자국 넷이 나란하다.'), illustration: 'stone-clad-claw-marks' },
     hero('…이거, 그 검은 짐승들 발톱이랑 같아.'),
     gorgeIris('벽 밑에서 본 발자국이 지난달이었어. 이 자국도 그쯤 된 것 같아.'),
     gorgeIris('이 상처 가리려고 돌을 껴입기 시작했나 봐.'),
@@ -216,7 +216,6 @@ export const HILL_LINES: readonly DialogueLine[] = [
 ];
 /** 셋째 받침돌을 깼을 때. 센 수를 말로 바꿔 넣는다. */
 export const ceilingOutLines = (count: string): DialogueLine[] => [
-  gorgeIris('뚫렸다! 다친 분부터!'),
   kairen(`${count}. …다 나오셨습니까.`),
   gorgeIris('다섯! 다 나왔어요!'),
 ];

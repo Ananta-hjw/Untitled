@@ -12252,7 +12252,12 @@ test('13장 메인 1: 세 군데에서 두드려 사람들을 찾고, 칼이 안
     talk('story-gorge-cracked-wall'); flush();
     s.player.placeAt(KNOCK_SPOTS[0].x, KNOCK_SPOTS[0].y); step(3); const greeted = s.dialogue.isOpen; flush();
     const gaps = () => s.stages.liveSpots.filter(p => p.id.startsWith('gorge-gap')).length, early = gaps();
-    KNOCK_SPOTS.forEach((_, i) => { s.stages.use('gorge-knock-' + i); step(300); });
+    let knockChips = false;
+    KNOCK_SPOTS.forEach((_, i) => {
+      s.stages.use('gorge-knock-' + i);
+      knockChips ||= !!s.children.getByName('quarry-chips')?.visible;
+      step(300);
+    });
     const heard = gaps();
     s.stages.use('gorge-gap-' + KNOCK_GAPS.find(g => g.id !== 'wet-gap').id); flush(); const wrong = at();
     s.stages.use('gorge-gap-wet-gap'); flush(); const found = at();
@@ -12265,9 +12270,9 @@ test('13장 메인 1: 세 군데에서 두드려 사람들을 찾고, 칼이 안
     const talked = s.dialogue.isOpen; flush(); await ready('stone-gorge');
     const after = { step: at(), kept: gold > 0 && s.inventory.gold === gold, alive: s.player.alive, hp: s.player.hp === s.player.maxHp, floor: s.player.hpFloor, boss: !!s.boss, note: !!s.afterglowGlow };
     talk('npc-kairen'); flush();
-    return { shut, people, leave, greeted, early, heard, wrong, found, hill: hill?.midBoss, full, title, blocked: contact?.blocked, talked, after, end: at(), next: stepOf('keystone') };
+    return { shut, people, leave, greeted, early, heard, knockChips, wrong, found, hill: hill?.midBoss, full, title, blocked: contact?.blocked, talked, after, end: at(), next: stepOf('keystone') };
   })()`, 110000);
-  assert.deepEqual(result, { shut: true, people: true, leave: true, greeted: true, early: 0, heard: 5, wrong: 2, found: 3, hill: 'stone-clad', full: true, title: false, blocked: true, talked: true,
+  assert.deepEqual(result, { shut: true, people: true, leave: true, greeted: true, early: 0, heard: 5, knockChips: true, wrong: 2, found: 3, hill: 'stone-clad', full: true, title: false, blocked: true, talked: true,
     after: { step: 5, kept: true, alive: true, hp: true, floor: 0, boss: false, note: false }, end: 'done', next: 0 });
 });
 
@@ -12283,9 +12288,9 @@ test('13장 메인 2: 결을 읽어 돌 셋을 가르고, 브람에게 파쇄 �
     s.player.placeAt(GRAIN_STONE_SPOTS[0].x + 110, GRAIN_STONE_SPOTS[0].y + 60); step(3); flush();
     const dry = s.stages.liveSpots.map(p => p.id), slab = s.children.getByName('grain-stone-1');
     const dryFrame = slab.frame.name;
-    s.stages.use('gorge-pour'); const wetFrame = slab.frame.name; step(400);
+    s.stages.use('gorge-pour'); const wetFrame = slab.frame.name, water = s.children.getByName('water-pour').visible; step(400);
     const wrongLine = GRAIN_STONES[0].lines.findIndex((_, i) => i !== GRAIN_STONES[0].grain);
-    s.stages.use('gorge-strike-' + wrongLine + '-0'); const chipped = s.dialogue.isOpen; flush();
+    s.stages.use('gorge-strike-' + wrongLine + '-0'); const chipped = s.dialogue.isOpen, chipEffect = s.children.getByName('quarry-chips').visible; flush();
     // 틀리면 결이 바뀌므로 지금 돌의 결을 규칙에서 읽는다
     const { STONE_GORGE_STAGE } = await import('/src/world/stages/stoneGorge.ts');
     const rule = s.stages.get(STONE_GORGE_STAGE).grain.grain;
@@ -12295,15 +12300,23 @@ test('13장 메인 2: 결을 읽어 돌 셋을 가르고, 브람에게 파쇄 �
     const bounced = at();
     talk('npc-kairen'); flush(); await ready('graben-camp');
     talk('npc-toma'); flush(); const known = s.learnedSkills.length;
-    talk('npc-bram'); flush(); await ready('stone-gorge');
+    talk('npc-bram');
+    let charged = false, lessonHit = false;
+    for (let i = 0; i < 80 && s.dialogue.isOpen; i++) {
+      const lessonStone = s.children.getByName('shatter-lesson-stone');
+      charged ||= lessonStone.visible && s.player.sprite.image.frame.name === 'shatter-side-0';
+      lessonHit ||= lessonStone.frame.name === 'lesson-split' && !!s.children.getByName('shatter-hit')?.visible;
+      s.dialogue.advance(); step(4);
+    }
+    await ready('stone-gorge');
     const learned = [...s.learnedSkills], back = at(), wall = s.children.getByName('gorge-mine-wall').texture.key;
     s.learnedSkills = learned;
     shatter(MINE_WALL.x, MINE_WALL.y + 90, 0, -1); flush(); await ready('stone-gorge', () => stepOf('keystone') === 6);
     const open6 = s.children.getByName('gorge-mine-wall').texture.key, door = s.interactables.some(p => p.id === 'gorge-mine-door');
     talk('npc-graben-mason'); flush(); await ready('old-mine');
-    return { dry, dryFrame, wetFrame, splitFrame, chipped, whole, still, bounced, known, learned, back, wall, open6, door, end: at(), next: stepOf('stone-wearer') };
+    return { dry, dryFrame, wetFrame, splitFrame, water, chipped, chipEffect, charged, lessonHit, whole, still, bounced, known, learned, back, wall, open6, door, end: at(), next: stepOf('stone-wearer') };
   })()`, 110000);
-  assert.deepEqual(result, { dry: ['gorge-pour'], dryFrame: 'slab-dry', wetFrame: 'slab-wet', splitFrame: 'slab-split', chipped: true, whole: ['gorge-whole-stone'], still: 1, bounced: 2, known: 0, learned: ['shatter'], back: 5,
+  assert.deepEqual(result, { dry: ['gorge-pour'], dryFrame: 'slab-dry', wetFrame: 'slab-wet', splitFrame: 'slab-split', water: true, chipped: true, chipEffect: true, charged: true, lessonHit: true, whole: ['gorge-whole-stone'], still: 1, bounced: 2, known: 0, learned: ['shatter'], back: 5,
     wall: 'gorge-mine-wall-closed', open6: 'gorge-mine-wall-open', door: true, end: 'done', next: 0 });
 });
 
@@ -12322,6 +12335,7 @@ test('13장 메인 3: 카이렌이 백을 세는 동안 받침돌 셋을 깨고,
     const hold = [...s.encounters.byDefinition].find(([d]) => d.id === 'ceiling-hold')[1];
     const started = !!hold.run, pose = s.npcById('kairen').currentStoryAction, foes = s.enemies.filter(e => e.character.alive).length;
     const grit = s.children.getByName('mine-grit').texture.key;
+    const neutralStone = s.children.getByName('mine-stone-0-0').frame.name;
     const hit = (heap, stone) => {
       for (const e of [...s.enemies]) if (e.character.alive) e.kill();
       const p = heapStone(HEAP_SPOTS[heap], stone, MINE_HEAPS[heap].stones);
@@ -12337,7 +12351,17 @@ test('13장 메인 3: 카이렌이 백을 세는 동안 받침돌 셋을 깨고,
     s.inventory = { ...s.inventory, gold: 432 };
     s.player.invulnerableUntil = 0; s.hurtPlayer(hold.foes.at(-1) ?? s.enemies[0], 99999, '시험'); step(1);
     const retry = { opened: hold.run.opened, back: Math.hypot(s.player.x - HOLD_RETRY_AT[1].x, s.player.y - HOLD_RETRY_AT[1].y) < 30, gold: s.inventory.gold, alive: s.player.alive };
-    hit(1, MINE_HEAPS[1].keystone); hit(2, MINE_HEAPS[2].keystone);
+    hit(1, MINE_HEAPS[1].keystone);
+    const trapped = s.npcs.filter(n => n.def.id.startsWith('quarry-mason') || n.def.id === 'old-mason');
+    const starts = trapped.map(n => n.x);
+    hit(2, MINE_HEAPS[2].keystone);
+    const lastHeap = ['mine-prop-2', 'mine-broken-keystone-2'].every(name => s.children.getByName(name).visible);
+    const beforeFarewell = !s.dialogue.isOpen && s.mapId === 'old-mine';
+    step(76);
+    const walking = trapped.filter((n, i) => n.walking && n.x < starts[i] - 20
+      && n.figure.texture.key.startsWith('npc-' + n.def.id + '-')
+      && !n.currentStoryAction).length;
+    for (let i = 0; i < 420 && !s.dialogue.isOpen; i++) step(1);
     flush(); await ready('stone-gorge');
     const out = { step: at(), floor: s.player.hpFloor, masons: s.npcs.filter(n => n.def.id.startsWith('quarry-mason') || n.def.id === 'old-mason').length };
     const foreman = s.npcById('old-mason').figure.texture.key;
@@ -12349,14 +12373,14 @@ test('13장 메인 3: 카이렌이 백을 세는 동안 받침돌 셋을 깨고,
     s.player.invulnerableUntil = s.now + 1e6;
     s.resolveEnemyHit(boss, boss.character.hurt(1e7), 1, 0, 0); step(400); flush();
     const felled = at(), lies = s.children.getByName('fallen-clad').visible;
-    talk('story-claw-marks'); flush(); await ready('stone-gorge', () => at() === 5);
+    talk('story-claw-marks'); const scars = s.dialogue.illustration.texture.key; flush(); await ready('stone-gorge', () => at() === 5);
     talk('npc-kairen'); flush(); await ready('graben');
     const morning = at();
     talk('npc-graben-gatekeeper'); flush();
-    return { started, pose, foes, grit, resting, foreman, portrait, shatterArt, wrong, first, support, broken, retry, out, bossName, hillGone, art, plate, felled, lies, morning, end: at() };
+    return { started, pose, foes, grit, neutralStone, resting, foreman, portrait, shatterArt, wrong, first, support, broken, retry, lastHeap, beforeFarewell, walking, out, bossName, hillGone, art, plate, felled, lies, scars, morning, end: at() };
   })()`, 110000);
-  assert.deepEqual(result, { started: true, pose: 'ceiling-brace', foes: result.foes, grit: 'mine-rescue', resting: 'npc-quarry-mason-4-rest', foreman: 'npc-old-mason-cardinal', portrait: 'portrait-old-mason', shatterArt: { charge: 'shatter-side-0', contact: true }, wrong: { opened: 0, slipped: true }, first: 1, support: true, broken: true, retry: { opened: 1, back: true, gold: 432, alive: true },
-    out: { step: 2, floor: 0, masons: 5 }, bossName: 'stone-clad', hillGone: true, art: true, plate: 'stone-clad-armor', felled: 4, lies: true, morning: 6, end: 'done' });
+  assert.deepEqual(result, { started: true, pose: 'ceiling-brace', foes: result.foes, grit: 'mine-rescue', neutralStone: 'plain-keystone', resting: 'npc-quarry-mason-4-rest', foreman: 'npc-old-mason-cardinal', portrait: 'portrait-old-mason', shatterArt: { charge: 'shatter-side-0', contact: true }, wrong: { opened: 0, slipped: true }, first: 1, support: true, broken: true, retry: { opened: 1, back: true, gold: 432, alive: true },
+    lastHeap: true, beforeFarewell: true, walking: 5, out: { step: 2, floor: 0, masons: 5 }, bossName: 'stone-clad', hillGone: true, art: true, plate: 'stone-clad-armor', felled: 4, lies: true, scars: 'stone-clad-claw-marks', morning: 6, end: 'done' });
   assert.ok(result.foes > 0);
 });
 
