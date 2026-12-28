@@ -2308,9 +2308,10 @@ export class GameScene extends Phaser.Scene {
   }
 
   private rebuildNavigation(): void {
-    const bounds = this.walkArea.bounds;
+    // 보스전 중에 처음 만들어도 맵 전체를 담는다: 결계 안만 담으면 걷힌 뒤 적이 벽을 돌아오지 못한다.
+    const area = this.baseWalkArea ?? this.walkArea, { bounds } = area;
     this.nav = new NavGrid(bounds.left, bounds.top, bounds.right, bounds.bottom, NAV_CELL,
-      (x, y) => this.walkArea.contains(x, y));
+      (x, y) => area.contains(x, y));
     this.nextNavAt = 0;
   }
 

@@ -1620,7 +1620,9 @@
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "forge-bellows-art"
+   ],
    "companion": null,
    "shade": false,
    "errors": []
@@ -3269,7 +3271,9 @@
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "forge-bellows-art"
+   ],
    "companion": null,
    "shade": false,
    "errors": []
@@ -4948,7 +4952,9 @@
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "forge-bellows-art"
+   ],
    "companion": null,
    "shade": false,
    "errors": []
@@ -6633,7 +6639,9 @@
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "forge-bellows-art"
+   ],
    "companion": null,
    "shade": false,
    "errors": []
@@ -12860,7 +12868,9 @@
     "x": 559,
     "y": 832
    },
-   "stages": [],
+   "stages": [
+    "forge-bellows-art"
+   ],
    "companion": null,
    "shade": false,
    "errors": []
