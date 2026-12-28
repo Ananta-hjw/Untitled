@@ -403,7 +403,8 @@
    "spots": [],
    "doors": [],
    "exits": {
-    "graben@80,1040": null
+    "graben@80,1040": null,
+    "stone-gorge@3010,700": "바위가 많은 비탈길이다. 아직은 이쪽으로 갈 일이 없다"
    },
    "restart": {
     "map": "village-north",
@@ -412,6 +413,128 @@
    },
    "stages": [
     "graben-camp"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "stone-gorge": {
+   "map": "stone-gorge",
+   "npcs": [],
+   "enemies": [
+    "ash-roller",
+    "ash-roller",
+    "cliff-hawk",
+    "cliff-hawk",
+    "rock-shell",
+    "rock-shell"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "graben-camp@0,1600": "갇힌 사람들을 두고 갈 수는 없어"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "stone-gorge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "old-mine": {
+   "map": "old-mine",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "mine-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "old-mine",
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "forest-cave": {
+   "map": "forest-cave",
+   "npcs": [],
+   "enemies": [
+    "moss-statue",
+    "moss-statue"
+   ],
+   "spots": [
+    "forest-cave-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "pass-cave": {
+   "map": "pass-cave",
+   "npcs": [],
+   "enemies": [
+    "frost-bat",
+    "frost-bat"
+   ],
+   "spots": [
+    "pass-cave-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "foundry-cave": {
+   "map": "foundry-cave",
+   "npcs": [],
+   "enemies": [
+    "ash-roller",
+    "rock-shell"
+   ],
+   "spots": [
+    "foundry-cave-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
    ],
    "companion": null,
    "shade": false,
@@ -2052,7 +2175,8 @@
    "spots": [],
    "doors": [],
    "exits": {
-    "graben@80,1040": null
+    "graben@80,1040": null,
+    "stone-gorge@3010,700": "바위가 많은 비탈길이다. 아직은 이쪽으로 갈 일이 없다"
    },
    "restart": {
     "map": "village-north",
@@ -2061,6 +2185,128 @@
    },
    "stages": [
     "graben-camp"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "stone-gorge": {
+   "map": "stone-gorge",
+   "npcs": [],
+   "enemies": [
+    "ash-roller",
+    "ash-roller",
+    "cliff-hawk",
+    "cliff-hawk",
+    "rock-shell",
+    "rock-shell"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "graben-camp@0,1600": "갇힌 사람들을 두고 갈 수는 없어"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "stone-gorge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "old-mine": {
+   "map": "old-mine",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "mine-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "old-mine",
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "forest-cave": {
+   "map": "forest-cave",
+   "npcs": [],
+   "enemies": [
+    "moss-statue",
+    "moss-statue"
+   ],
+   "spots": [
+    "forest-cave-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "pass-cave": {
+   "map": "pass-cave",
+   "npcs": [],
+   "enemies": [
+    "frost-bat",
+    "frost-bat"
+   ],
+   "spots": [
+    "pass-cave-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "foundry-cave": {
+   "map": "foundry-cave",
+   "npcs": [],
+   "enemies": [
+    "ash-roller",
+    "rock-shell"
+   ],
+   "spots": [
+    "foundry-cave-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
    ],
    "companion": null,
    "shade": false,
@@ -3705,7 +3951,8 @@
    "spots": [],
    "doors": [],
    "exits": {
-    "graben@80,1040": null
+    "graben@80,1040": null,
+    "stone-gorge@3010,700": "바위가 많은 비탈길이다. 아직은 이쪽으로 갈 일이 없다"
    },
    "restart": {
     "map": "village-north",
@@ -3714,6 +3961,128 @@
    },
    "stages": [
     "graben-camp"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "stone-gorge": {
+   "map": "stone-gorge",
+   "npcs": [],
+   "enemies": [
+    "ash-roller",
+    "ash-roller",
+    "cliff-hawk",
+    "cliff-hawk",
+    "rock-shell",
+    "rock-shell"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "graben-camp@0,1600": "갇힌 사람들을 두고 갈 수는 없어"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "stone-gorge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "old-mine": {
+   "map": "old-mine",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "mine-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "old-mine",
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "forest-cave": {
+   "map": "forest-cave",
+   "npcs": [],
+   "enemies": [
+    "moss-statue",
+    "moss-statue"
+   ],
+   "spots": [
+    "forest-cave-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "pass-cave": {
+   "map": "pass-cave",
+   "npcs": [],
+   "enemies": [
+    "frost-bat",
+    "frost-bat"
+   ],
+   "spots": [
+    "pass-cave-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "foundry-cave": {
+   "map": "foundry-cave",
+   "npcs": [],
+   "enemies": [
+    "ash-roller",
+    "rock-shell"
+   ],
+   "spots": [
+    "foundry-cave-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
    ],
    "companion": null,
    "shade": false,
@@ -5384,7 +5753,8 @@
    "spots": [],
    "doors": [],
    "exits": {
-    "graben@80,1040": null
+    "graben@80,1040": null,
+    "stone-gorge@3010,700": "바위가 많은 비탈길이다. 아직은 이쪽으로 갈 일이 없다"
    },
    "restart": {
     "map": "village-north",
@@ -5393,6 +5763,128 @@
    },
    "stages": [
     "graben-camp"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "stone-gorge": {
+   "map": "stone-gorge",
+   "npcs": [],
+   "enemies": [
+    "ash-roller",
+    "ash-roller",
+    "cliff-hawk",
+    "cliff-hawk",
+    "rock-shell",
+    "rock-shell"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "graben-camp@0,1600": "갇힌 사람들을 두고 갈 수는 없어"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "stone-gorge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "old-mine": {
+   "map": "old-mine",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "mine-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "old-mine",
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "forest-cave": {
+   "map": "forest-cave",
+   "npcs": [],
+   "enemies": [
+    "moss-statue",
+    "moss-statue"
+   ],
+   "spots": [
+    "forest-cave-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "pass-cave": {
+   "map": "pass-cave",
+   "npcs": [],
+   "enemies": [
+    "frost-bat",
+    "frost-bat"
+   ],
+   "spots": [
+    "pass-cave-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "foundry-cave": {
+   "map": "foundry-cave",
+   "npcs": [],
+   "enemies": [
+    "ash-roller",
+    "rock-shell"
+   ],
+   "spots": [
+    "foundry-cave-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
    ],
    "companion": null,
    "shade": false,
@@ -8955,7 +9447,7 @@
    "spots": [],
    "doors": [],
    "exits": {
-    "frost-ridge-road@0,1500": null,
+    "frost-ridge-road@0,1500": "어두워져 산길로 내려갈 수 없다 · 야영지 사람들과 밤을 보내자",
     "jaeneomi-station@3362,1350": "행렬이 떠날 채비를 마치면 함께 고개를 넘는다"
    },
    "restart": {
@@ -9454,7 +9946,7 @@
    ],
    "doors": [],
    "exits": {
-    "jaeneomi-station@0,1050": null,
+    "jaeneomi-station@0,1050": "눈보라가 거세 역참으로 되돌아갈 수 없다",
     "white-spring-fork@3362,480": "행렬과 함께 고개를 마저 넘는다"
    },
    "restart": {
@@ -9488,7 +9980,7 @@
    ],
    "doors": [],
    "exits": {
-    "jaeneomi-station@0,1050": null,
+    "jaeneomi-station@0,1050": "눈보라가 잦아든 밤이다 · 모닥불 곁에서 밤을 보내자",
     "white-spring-fork@3362,480": "행렬과 함께 고개를 마저 넘는다"
    },
    "restart": {
@@ -10533,7 +11025,7 @@
     "white-spring-town"
    ],
    "companion": null,
-   "shade": false,
+   "shade": true,
    "errors": []
   },
   "white-spring-hospice": {
@@ -10601,7 +11093,7 @@
     "white-spring-town"
    ],
    "companion": null,
-   "shade": false,
+   "shade": true,
    "errors": []
   },
   "white-spring-hospice": {
@@ -10698,7 +11190,7 @@
     "white-spring-town"
    ],
    "companion": null,
-   "shade": false,
+   "shade": true,
    "errors": []
   }
  },
@@ -14695,6 +15187,261 @@
    "errors": []
   }
  },
+ "벽 밑의 순찰병 식은 비탈": {
+  "pilgrim-gorge": {
+   "map": "pilgrim-gorge",
+   "npcs": [],
+   "enemies": [
+    "ember-wolf",
+    "ember-wolf",
+    "ember-wolf",
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "rock-shell",
+    "rock-shell",
+    "rock-shell"
+   ],
+   "spots": [
+    "gorge-broken-bridge",
+    "gorge-ladder-bottom-hint",
+    "gorge-ladder-top",
+    "gorge-plateau-path",
+    "gorge-white-spring-road",
+    "rest-gorge",
+    "story-cold-slope"
+   ],
+   "doors": [],
+   "exits": {
+    "east-bank@0,1960": null,
+    "plateau-foot@2960,285": "비탈부터 살펴보자"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "gorge-embers",
+    "pilgrim-gorge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-white-spring-hospice-ward": {
+   "map": "in-white-spring-hospice-ward",
+   "npcs": [
+    "linea[progress]"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-hospice-herb",
+    "door-hospice-prayer",
+    "exit-white-spring-hospice-ward"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "in-white-spring-hospice-ward",
+    "linea-ward"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "벽 밑의 순찰병 발자국": {
+  "plateau-foot": {
+   "map": "plateau-foot",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "story-wall-tracks"
+   ],
+   "doors": [],
+   "exits": {
+    "pilgrim-gorge@0,1200": null,
+    "graben@3322,1200": "발자국부터 찾아보자. 북쪽 벽 앞이야"
+   },
+   "restart": {
+    "map": "plateau-foot",
+    "x": 280,
+    "y": 1350
+   },
+   "stages": [
+    "plateau-foot"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "pilgrim-gorge": {
+   "map": "pilgrim-gorge",
+   "npcs": [],
+   "enemies": [
+    "ember-wolf",
+    "ember-wolf",
+    "ember-wolf",
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "iron-scale-lizard",
+    "rock-shell",
+    "rock-shell",
+    "rock-shell"
+   ],
+   "spots": [
+    "gorge-broken-bridge",
+    "gorge-ladder-bottom-hint",
+    "gorge-ladder-top",
+    "gorge-plateau-path",
+    "gorge-white-spring-road",
+    "rest-gorge"
+   ],
+   "doors": [],
+   "exits": {
+    "east-bank@0,1960": null,
+    "plateau-foot@2960,285": null
+   },
+   "restart": {
+    "map": "plateau-foot",
+    "x": 280,
+    "y": 1350
+   },
+   "stages": [
+    "gorge-embers",
+    "pilgrim-gorge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "벽 밑의 순찰병 외침": {
+  "plateau-foot": {
+   "map": "plateau-foot",
+   "npcs": [
+    "graben-knight-a",
+    "graben-knight-b"
+   ],
+   "enemies": [
+    "ash-roller",
+    "ash-roller",
+    "ash-roller",
+    "cliff-hawk",
+    "cliff-hawk"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "pilgrim-gorge@0,1200": "다친 사람들을 두고 갈 수는 없어",
+    "graben@3322,1200": "다친 사람들을 두고 갈 수는 없어"
+   },
+   "restart": {
+    "map": "plateau-foot",
+    "x": 280,
+    "y": 1350
+   },
+   "stages": [
+    "plateau-foot"
+   ],
+   "companion": "iris",
+   "shade": false,
+   "errors": []
+  }
+ },
+ "벽 밑의 순찰병 거울": {
+  "plateau-foot": {
+   "map": "plateau-foot",
+   "npcs": [
+    "graben-knight-a",
+    "graben-knight-b",
+    "iris"
+   ],
+   "enemies": [],
+   "spots": [
+    "story-mirror-signal"
+   ],
+   "doors": [],
+   "exits": {
+    "pilgrim-gorge@0,1200": "다친 사람들을 두고 갈 수는 없어",
+    "graben@3322,1200": "다친 사람들을 두고 갈 수는 없어"
+   },
+   "restart": {
+    "map": "plateau-foot",
+    "x": 1360,
+    "y": 1160
+   },
+   "stages": [
+    "plateau-foot"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "벽 밑의 순찰병 모닥불의 밤": {
+  "plateau-foot": {
+   "map": "plateau-foot",
+   "npcs": [
+    "graben-knight-a",
+    "graben-knight-b",
+    "iris[target]"
+   ],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "pilgrim-gorge@0,1200": "다친 사람들을 두고 갈 수는 없어",
+    "graben@3322,1200": "다친 사람들을 두고 갈 수는 없어"
+   },
+   "restart": {
+    "map": "plateau-foot",
+    "x": 1360,
+    "y": 1160
+   },
+   "stages": [
+    "plateau-foot"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  }
+ },
+ "벽 밑의 순찰병 방패선": {
+  "plateau-foot": {
+   "map": "plateau-foot",
+   "npcs": [
+    "graben-knight-c",
+    "graben-knight-d",
+    "graben-knight-e",
+    "kairen[progress]"
+   ],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "pilgrim-gorge@0,1200": "방패선을 두고 갈 수는 없어",
+    "graben@3322,1200": "방패선을 두고 갈 수는 없어"
+   },
+   "restart": {
+    "map": "plateau-foot",
+    "x": 1700,
+    "y": 1500
+   },
+   "stages": [
+    "plateau-foot"
+   ],
+   "companion": "iris",
+   "shade": false,
+   "errors": []
+  }
+ },
  "새겨진 문 조항": {
   "graben": {
    "map": "graben",
@@ -14981,261 +15728,6 @@
    "errors": []
   }
  },
- "벽 밑의 순찰병 식은 비탈": {
-  "pilgrim-gorge": {
-   "map": "pilgrim-gorge",
-   "npcs": [],
-   "enemies": [
-    "ember-wolf",
-    "ember-wolf",
-    "ember-wolf",
-    "iron-scale-lizard",
-    "iron-scale-lizard",
-    "iron-scale-lizard",
-    "rock-shell",
-    "rock-shell",
-    "rock-shell"
-   ],
-   "spots": [
-    "gorge-broken-bridge",
-    "gorge-ladder-bottom-hint",
-    "gorge-ladder-top",
-    "gorge-plateau-path",
-    "gorge-white-spring-road",
-    "rest-gorge",
-    "story-cold-slope"
-   ],
-   "doors": [],
-   "exits": {
-    "east-bank@0,1960": null,
-    "plateau-foot@2960,285": "비탈부터 살펴보자"
-   },
-   "restart": {
-    "map": "village-north",
-    "x": 559,
-    "y": 832
-   },
-   "stages": [
-    "gorge-embers",
-    "pilgrim-gorge"
-   ],
-   "companion": null,
-   "shade": false,
-   "errors": []
-  },
-  "in-white-spring-hospice-ward": {
-   "map": "in-white-spring-hospice-ward",
-   "npcs": [
-    "linea[progress]"
-   ],
-   "enemies": [],
-   "spots": [
-    "door-hospice-herb",
-    "door-hospice-prayer",
-    "exit-white-spring-hospice-ward"
-   ],
-   "doors": [],
-   "exits": {},
-   "restart": {
-    "map": "village-north",
-    "x": 559,
-    "y": 832
-   },
-   "stages": [
-    "in-white-spring-hospice-ward",
-    "linea-ward"
-   ],
-   "companion": null,
-   "shade": false,
-   "errors": []
-  }
- },
- "벽 밑의 순찰병 발자국": {
-  "plateau-foot": {
-   "map": "plateau-foot",
-   "npcs": [],
-   "enemies": [],
-   "spots": [
-    "story-wall-tracks"
-   ],
-   "doors": [],
-   "exits": {
-    "pilgrim-gorge@0,1200": null,
-    "graben@3322,1200": "발자국부터 찾아보자. 북쪽 벽 앞이야"
-   },
-   "restart": {
-    "map": "plateau-foot",
-    "x": 280,
-    "y": 1350
-   },
-   "stages": [
-    "plateau-foot"
-   ],
-   "companion": null,
-   "shade": false,
-   "errors": []
-  },
-  "pilgrim-gorge": {
-   "map": "pilgrim-gorge",
-   "npcs": [],
-   "enemies": [
-    "ember-wolf",
-    "ember-wolf",
-    "ember-wolf",
-    "iron-scale-lizard",
-    "iron-scale-lizard",
-    "iron-scale-lizard",
-    "rock-shell",
-    "rock-shell",
-    "rock-shell"
-   ],
-   "spots": [
-    "gorge-broken-bridge",
-    "gorge-ladder-bottom-hint",
-    "gorge-ladder-top",
-    "gorge-plateau-path",
-    "gorge-white-spring-road",
-    "rest-gorge"
-   ],
-   "doors": [],
-   "exits": {
-    "east-bank@0,1960": null,
-    "plateau-foot@2960,285": null
-   },
-   "restart": {
-    "map": "plateau-foot",
-    "x": 280,
-    "y": 1350
-   },
-   "stages": [
-    "gorge-embers",
-    "pilgrim-gorge"
-   ],
-   "companion": null,
-   "shade": false,
-   "errors": []
-  }
- },
- "벽 밑의 순찰병 외침": {
-  "plateau-foot": {
-   "map": "plateau-foot",
-   "npcs": [
-    "graben-knight-a",
-    "graben-knight-b"
-   ],
-   "enemies": [
-    "ash-roller",
-    "ash-roller",
-    "ash-roller",
-    "cliff-hawk",
-    "cliff-hawk"
-   ],
-   "spots": [],
-   "doors": [],
-   "exits": {
-    "pilgrim-gorge@0,1200": "다친 사람들을 두고 갈 수는 없어",
-    "graben@3322,1200": "다친 사람들을 두고 갈 수는 없어"
-   },
-   "restart": {
-    "map": "plateau-foot",
-    "x": 280,
-    "y": 1350
-   },
-   "stages": [
-    "plateau-foot"
-   ],
-   "companion": "iris",
-   "shade": false,
-   "errors": []
-  }
- },
- "벽 밑의 순찰병 거울": {
-  "plateau-foot": {
-   "map": "plateau-foot",
-   "npcs": [
-    "graben-knight-a",
-    "graben-knight-b",
-    "iris"
-   ],
-   "enemies": [],
-   "spots": [
-    "story-mirror-signal"
-   ],
-   "doors": [],
-   "exits": {
-    "pilgrim-gorge@0,1200": "다친 사람들을 두고 갈 수는 없어",
-    "graben@3322,1200": "다친 사람들을 두고 갈 수는 없어"
-   },
-   "restart": {
-    "map": "plateau-foot",
-    "x": 1360,
-    "y": 1160
-   },
-   "stages": [
-    "plateau-foot"
-   ],
-   "companion": null,
-   "shade": false,
-   "errors": []
-  }
- },
- "벽 밑의 순찰병 모닥불의 밤": {
-  "plateau-foot": {
-   "map": "plateau-foot",
-   "npcs": [
-    "graben-knight-a",
-    "graben-knight-b",
-    "iris[target]"
-   ],
-   "enemies": [],
-   "spots": [],
-   "doors": [],
-   "exits": {
-    "pilgrim-gorge@0,1200": "다친 사람들을 두고 갈 수는 없어",
-    "graben@3322,1200": "다친 사람들을 두고 갈 수는 없어"
-   },
-   "restart": {
-    "map": "plateau-foot",
-    "x": 1360,
-    "y": 1160
-   },
-   "stages": [
-    "plateau-foot"
-   ],
-   "companion": null,
-   "shade": true,
-   "errors": []
-  }
- },
- "벽 밑의 순찰병 방패선": {
-  "plateau-foot": {
-   "map": "plateau-foot",
-   "npcs": [
-    "graben-knight-c",
-    "graben-knight-d",
-    "graben-knight-e",
-    "kairen[progress]"
-   ],
-   "enemies": [],
-   "spots": [],
-   "doors": [],
-   "exits": {
-    "pilgrim-gorge@0,1200": "방패선을 두고 갈 수는 없어",
-    "graben@3322,1200": "방패선을 두고 갈 수는 없어"
-   },
-   "restart": {
-    "map": "plateau-foot",
-    "x": 1700,
-    "y": 1500
-   },
-   "stages": [
-    "plateau-foot"
-   ],
-   "companion": "iris",
-   "shade": false,
-   "errors": []
-  }
- },
  "제 발로 걷는 날 거리": {
   "graben-street": {
    "map": "graben-street",
@@ -15379,33 +15871,6 @@
    "errors": []
   }
  },
- "종이 열 번 종탑": {
-  "graben-street": {
-   "map": "graben-street",
-   "npcs": [
-    "iris"
-   ],
-   "enemies": [],
-   "spots": [
-    "story-bell-tower"
-   ],
-   "doors": [],
-   "exits": {
-    "graben@960,2090": "통금 순찰 중이다. 달라진 곳과 종탑을 마저 살피자"
-   },
-   "restart": {
-    "map": "village-north",
-    "x": 559,
-    "y": 832
-   },
-   "stages": [
-    "graben-street"
-   ],
-   "companion": null,
-   "shade": true,
-   "errors": []
-  }
- },
  "벽 밖의 명부 서류": {
   "graben-camp": {
    "map": "graben-camp",
@@ -15428,7 +15893,8 @@
    ],
    "doors": [],
    "exits": {
-    "graben@80,1040": null
+    "graben@80,1040": null,
+    "stone-gorge@3010,700": "바위가 많은 비탈길이다. 아직은 이쪽으로 갈 일이 없다"
    },
    "restart": {
     "map": "village-north",
@@ -15493,12 +15959,13 @@
    "spots": [],
    "doors": [],
    "exits": {
-    "graben@80,1040": "야영지 방책의 틈을 두고 갈 수는 없어"
+    "graben@80,1040": "야영지 방책의 틈을 두고 갈 수는 없어",
+    "stone-gorge@3010,700": "야영지 방책의 틈을 두고 갈 수는 없어"
    },
    "restart": {
     "map": "graben-camp",
-    "x": 1050,
-    "y": 1230
+    "x": 684,
+    "y": 1168
    },
    "stages": [
     "graben-camp"
@@ -15523,8 +15990,8 @@
    },
    "restart": {
     "map": "graben-camp",
-    "x": 1050,
-    "y": 1230
+    "x": 684,
+    "y": 1168
    },
    "stages": [
     "graben-street"
@@ -15567,7 +16034,6 @@
    "npcs": [],
    "enemies": [],
    "spots": [
-    "barracks-rules",
     "exit-graben-barracks",
     "rest-graben",
     "story-barracks-ninth-rule"
@@ -15645,6 +16111,33 @@
    "errors": []
   }
  },
+ "종이 열 번 종탑": {
+  "graben-street": {
+   "map": "graben-street",
+   "npcs": [
+    "iris"
+   ],
+   "enemies": [],
+   "spots": [
+    "story-bell-tower"
+   ],
+   "doors": [],
+   "exits": {
+    "graben@960,2090": "통금 순찰 중이다. 달라진 곳과 종탑을 마저 살피자"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben-street"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  }
+ },
  "벽 안쪽의 하루 끝": {
   "graben": {
    "map": "graben",
@@ -15653,7 +16146,7 @@
     "graben-knight-a",
     "graben-knight-b[sub-new]",
     "graben-mason",
-    "kairen"
+    "kairen[target]"
    ],
    "enemies": [],
    "spots": [
@@ -15725,7 +16218,8 @@
    "spots": [],
    "doors": [],
    "exits": {
-    "graben@80,1040": null
+    "graben@80,1040": null,
+    "stone-gorge@3010,700": "바위가 많은 비탈길이다. 아직은 이쪽으로 갈 일이 없다"
    },
    "restart": {
     "map": "village-north",
@@ -15757,6 +16251,715 @@
    },
    "stages": [
     "graben-barracks"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "돌 속의 두드림 출발": {
+  "graben": {
+   "map": "graben",
+   "npcs": [
+    "graben-gatekeeper",
+    "graben-knight-a",
+    "graben-knight-b[sub-new]",
+    "graben-mason",
+    "kairen[target]"
+   ],
+   "enemies": [],
+   "spots": [
+    "closed-graben-house-east",
+    "closed-graben-house-north",
+    "door-graben-barracks"
+   ],
+   "doors": [],
+   "exits": {
+    "plateau-foot@0,1650": null,
+    "graben-street@960,300": null,
+    "graben-camp@2140,1640": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "graben-camp": {
+   "map": "graben-camp",
+   "npcs": [
+    "benya",
+    "bram",
+    "hanna",
+    "ida",
+    "orsa",
+    "pio[sub-new]",
+    "toma"
+   ],
+   "enemies": [
+    "ash-roller",
+    "frost-wolf",
+    "rock-shell"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "graben@80,1040": null,
+    "stone-gorge@3010,700": "바위가 많은 비탈길이다. 아직은 이쪽으로 갈 일이 없다"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben-camp"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "돌 속의 두드림 돌 더미": {
+  "stone-gorge": {
+   "map": "stone-gorge",
+   "npcs": [
+    "graben-mason",
+    "iris",
+    "kairen[progress]"
+   ],
+   "enemies": [
+    "ash-roller",
+    "ash-roller",
+    "cliff-hawk",
+    "cliff-hawk",
+    "rock-shell",
+    "rock-shell"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "graben-camp@0,1600": "갇힌 사람들을 두고 갈 수는 없어"
+   },
+   "restart": {
+    "map": "stone-gorge",
+    "x": 270,
+    "y": 1750
+   },
+   "stages": [
+    "stone-gorge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "graben": {
+   "map": "graben",
+   "npcs": [
+    "graben-gatekeeper",
+    "graben-knight-a",
+    "graben-knight-b[sub-new]"
+   ],
+   "enemies": [],
+   "spots": [
+    "closed-graben-house-east",
+    "closed-graben-house-north",
+    "door-graben-barracks"
+   ],
+   "doors": [],
+   "exits": {
+    "plateau-foot@0,1650": null,
+    "graben-street@960,300": null,
+    "graben-camp@2140,1640": null
+   },
+   "restart": {
+    "map": "stone-gorge",
+    "x": 270,
+    "y": 1750
+   },
+   "stages": [
+    "graben"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "graben-camp": {
+   "map": "graben-camp",
+   "npcs": [
+    "benya",
+    "bram",
+    "hanna",
+    "ida",
+    "orsa",
+    "pio[sub-new]",
+    "toma"
+   ],
+   "enemies": [
+    "ash-roller",
+    "frost-wolf",
+    "rock-shell"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "graben@80,1040": null,
+    "stone-gorge@3010,700": null
+   },
+   "restart": {
+    "map": "stone-gorge",
+    "x": 270,
+    "y": 1750
+   },
+   "stages": [
+    "graben-camp"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "돌 속의 두드림 언덕": {
+  "stone-gorge": {
+   "map": "stone-gorge",
+   "npcs": [
+    "graben-mason",
+    "iris",
+    "kairen[progress]"
+   ],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "graben-camp@0,1600": "갇힌 사람들을 두고 갈 수는 없어"
+   },
+   "restart": {
+    "map": "stone-gorge",
+    "x": 270,
+    "y": 1750
+   },
+   "stages": [
+    "stone-gorge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "받침돌 하나 결 읽기": {
+  "stone-gorge": {
+   "map": "stone-gorge",
+   "npcs": [
+    "graben-mason[progress]",
+    "iris",
+    "kairen"
+   ],
+   "enemies": [
+    "ash-roller",
+    "ash-roller",
+    "cliff-hawk",
+    "cliff-hawk",
+    "rock-shell",
+    "rock-shell"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "graben-camp@0,1600": null
+   },
+   "restart": {
+    "map": "stone-gorge",
+    "x": 270,
+    "y": 1750
+   },
+   "stages": [
+    "stone-gorge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "받침돌 하나 야영지": {
+  "graben-camp": {
+   "map": "graben-camp",
+   "npcs": [
+    "benya",
+    "bram[target]",
+    "hanna",
+    "ida",
+    "orsa",
+    "pio[sub-new]",
+    "toma"
+   ],
+   "enemies": [
+    "ash-roller",
+    "frost-wolf",
+    "rock-shell"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "graben@80,1040": null,
+    "stone-gorge@3010,700": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben-camp"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "stone-gorge": {
+   "map": "stone-gorge",
+   "npcs": [
+    "graben-mason[progress]",
+    "iris",
+    "kairen"
+   ],
+   "enemies": [
+    "ash-roller",
+    "ash-roller",
+    "cliff-hawk",
+    "cliff-hawk",
+    "rock-shell",
+    "rock-shell"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "graben-camp@0,1600": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "stone-gorge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "받침돌 하나 금 간 벽": {
+  "stone-gorge": {
+   "map": "stone-gorge",
+   "npcs": [
+    "graben-mason[progress]",
+    "iris",
+    "kairen"
+   ],
+   "enemies": [
+    "ash-roller",
+    "ash-roller",
+    "cliff-hawk",
+    "cliff-hawk",
+    "rock-shell",
+    "rock-shell"
+   ],
+   "spots": [
+    "story-mine-wall"
+   ],
+   "doors": [],
+   "exits": {
+    "graben-camp@0,1600": null
+   },
+   "restart": {
+    "map": "stone-gorge",
+    "x": 270,
+    "y": 1750
+   },
+   "stages": [
+    "stone-gorge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "graben-street": {
+   "map": "graben-street",
+   "npcs": [
+    "graben-clerk",
+    "graben-medic",
+    "graben-merchant",
+    "graben-smith"
+   ],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "graben@960,2090": null
+   },
+   "restart": {
+    "map": "stone-gorge",
+    "x": 270,
+    "y": 1750
+   },
+   "stages": [
+    "graben-street"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "돌을 껴입는 자 갱도": {
+  "old-mine": {
+   "map": "old-mine",
+   "npcs": [
+    "graben-mason",
+    "iris",
+    "kairen[progress]",
+    "old-mason",
+    "quarry-mason-1",
+    "quarry-mason-2",
+    "quarry-mason-3",
+    "quarry-mason-4"
+   ],
+   "enemies": [],
+   "spots": [
+    "mine-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "stone-gorge",
+    "x": 270,
+    "y": 1750
+   },
+   "stages": [
+    "old-mine",
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "stone-gorge": {
+   "map": "stone-gorge",
+   "npcs": [],
+   "enemies": [
+    "ash-roller",
+    "ash-roller",
+    "cliff-hawk",
+    "cliff-hawk",
+    "rock-shell",
+    "rock-shell"
+   ],
+   "spots": [
+    "gorge-mine-door"
+   ],
+   "doors": [],
+   "exits": {
+    "graben-camp@0,1600": null
+   },
+   "restart": {
+    "map": "stone-gorge",
+    "x": 270,
+    "y": 1750
+   },
+   "stages": [
+    "stone-gorge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "돌을 껴입는 자 보스": {
+  "stone-gorge": {
+   "map": "stone-gorge",
+   "npcs": [
+    "graben-mason",
+    "iris",
+    "kairen[progress]",
+    "old-mason",
+    "quarry-mason-1",
+    "quarry-mason-2",
+    "quarry-mason-3",
+    "quarry-mason-4"
+   ],
+   "enemies": [],
+   "spots": [
+    "gorge-mine-door"
+   ],
+   "doors": [],
+   "exits": {
+    "graben-camp@0,1600": null
+   },
+   "restart": {
+    "map": "stone-gorge",
+    "x": 1500,
+    "y": 1640
+   },
+   "stages": [
+    "stone-gorge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "old-mine": {
+   "map": "old-mine",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "mine-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "stone-gorge",
+    "x": 1500,
+    "y": 1640
+   },
+   "stages": [
+    "old-mine",
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "돌을 껴입는 자 해 질 녘": {
+  "stone-gorge": {
+   "map": "stone-gorge",
+   "npcs": [
+    "graben-mason",
+    "iris",
+    "kairen[target]",
+    "old-mason",
+    "quarry-mason-1",
+    "quarry-mason-2",
+    "quarry-mason-4"
+   ],
+   "enemies": [],
+   "spots": [
+    "gorge-mine-door"
+   ],
+   "doors": [],
+   "exits": {
+    "graben-camp@0,1600": null
+   },
+   "restart": {
+    "map": "stone-gorge",
+    "x": 270,
+    "y": 1750
+   },
+   "stages": [
+    "stone-gorge"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  }
+ },
+ "받침돌 하나 끝": {
+  "stone-gorge": {
+   "map": "stone-gorge",
+   "npcs": [
+    "old-mason[progress]",
+    "quarry-mason-1",
+    "quarry-mason-2"
+   ],
+   "enemies": [
+    "ash-roller",
+    "ash-roller",
+    "cliff-hawk",
+    "cliff-hawk",
+    "rock-shell",
+    "rock-shell"
+   ],
+   "spots": [
+    "gorge-mine-door",
+    "story-stone-tower"
+   ],
+   "doors": [],
+   "exits": {
+    "graben-camp@0,1600": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "stone-gorge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "old-mine": {
+   "map": "old-mine",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "mine-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "old-mine",
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "graben": {
+   "map": "graben",
+   "npcs": [
+    "graben-gatekeeper",
+    "graben-knight-a",
+    "graben-knight-b[sub-new]",
+    "graben-mason",
+    "kairen"
+   ],
+   "enemies": [],
+   "spots": [
+    "closed-graben-house-east",
+    "closed-graben-house-north",
+    "door-graben-barracks"
+   ],
+   "doors": [],
+   "exits": {
+    "plateau-foot@0,1650": null,
+    "graben-street@960,300": null,
+    "graben-camp@2140,1640": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "graben-camp": {
+   "map": "graben-camp",
+   "npcs": [
+    "benya",
+    "bram",
+    "hanna",
+    "ida",
+    "orsa",
+    "pio[sub-new]",
+    "toma"
+   ],
+   "enemies": [
+    "ash-roller",
+    "frost-wolf",
+    "rock-shell"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "graben@80,1040": null,
+    "stone-gorge@3010,700": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben-camp"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "forest-cave": {
+   "map": "forest-cave",
+   "npcs": [],
+   "enemies": [
+    "moss-statue",
+    "moss-statue"
+   ],
+   "spots": [
+    "forest-cave-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "pass-cave": {
+   "map": "pass-cave",
+   "npcs": [],
+   "enemies": [
+    "frost-bat",
+    "frost-bat"
+   ],
+   "spots": [
+    "pass-cave-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "foundry-cave": {
+   "map": "foundry-cave",
+   "npcs": [],
+   "enemies": [
+    "ash-roller",
+    "rock-shell"
+   ],
+   "spots": [
+    "foundry-cave-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
    ],
    "companion": null,
    "shade": false,

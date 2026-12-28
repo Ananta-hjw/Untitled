@@ -205,6 +205,7 @@ export const DIALOGUES = {
   'npc-lumiera': [{ speaker: '루미에라', portrait: 'lumiera', text: '다음에 또 만나면, 그때는 앉아서 얘기해요.' }],
   'npc-iris': [{ speaker: '이리스', portrait: 'iris', text: '소리만 안 지르면 돼. 벽이 잠귀가 밝거든.' }],
   'npc-graben-gatekeeper': [{ speaker: '문지기', portrait: 'graben-gatekeeper', text: '용건을 말씀하십시오.' }],
+  'npc-old-mason': [{ speaker: '석공', text: '머리 조심하시오. 돌은 말을 안 하고 떨어지니까.' }],
   'npc-graben-mason': [{ speaker: '석공', portrait: 'graben-mason', text: '조심하세요, 돌 떨어져요.' }],
   'npc-graben-knight': [{ speaker: '그라벤 기사', text: '구령을 기다리는 중입니다.' }],
   'npc-graben-clerk': [{ speaker: '서기관', text: '제7조 서류 건으로 오셨습니까.' }],

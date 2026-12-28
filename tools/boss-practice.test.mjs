@@ -41,7 +41,7 @@ const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const insideEllipse = (p, e) => ((p.x - e.x) / e.rx) ** 2 + ((p.y - e.y) / e.ry) ** 2 <= 1;
 
 test('보스 연습: 각 장의 보스와 브람이 모두 있고, 연습 키는 묶은 저장의 칸이 아니다', () => {
-  assert.deepEqual(BOSS_PRACTICES.map(p => p.id), ['executioner', 'mist-weaver', 'gardener', 'bram-duel', 'hagel', 'lotus-mother', 'ruan-duel', 'pillar-warden', 'kargas']);
+  assert.deepEqual(BOSS_PRACTICES.map(p => p.id), ['executioner', 'mist-weaver', 'gardener', 'bram-duel', 'hagel', 'lotus-mother', 'ruan-duel', 'pillar-warden', 'kargas', 'stone-clad']);
   assert.equal(isProgressKey(PRACTICE_KEY), false);
   assert.equal(bossPractice('bram-duel')?.name, '브람 (오해의 결투)');
   assert.equal(bossPractice('nobody'), undefined);

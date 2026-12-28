@@ -1,6 +1,6 @@
 /**
  * 시온의 첫 기술 「파쇄 일격」 (docs/story-chapter4.md 시온의 첫 기술, docs/metroidvania-design.md 능력 2).
- * 원래 4장 메인 1에서 브람에게 배우려 했으나 뺐다(어디서 배울지는 docs/story-chapter4.md "정할 것"). 권능이 아니라 발에서 허리, 칼끝으로 몸무게를 싣는 몸의 기술이다.
+ * 13장 메인 2 「받침돌 하나」에서 브람에게 배운다(docs/story-part3.md 제13장). 권능이 아니라 발에서 허리, 칼끝으로 몸무게를 싣는 몸의 기술이다.
  *
  *  - 짧게 모았다(chargeMs) 내려치는 무거운 한 방. 모으는 동안은 움직이지 못하고, 맞으면 끊긴다.
  *  - 내려친 자리(주인공 앞의 바닥 타원) 안의 적에게 큰 피해를 주고, 정면을 막는 등딱지도 뚫어 한동안 깨 둔다.
@@ -53,6 +53,12 @@ export function insideShatter(center: Point, x: number, y: number): boolean {
 /** 깰 자리에 닿는가: 내려친 타원의 가운데에서 자리까지가 자리 반지름 + breakReach 안이면 닿는다. */
 export function reachesBreakable(center: Point, spot: Point & { radius: number }): boolean {
   return Math.hypot(spot.x - center.x, (spot.y - center.y) / VERTICAL_SPEED_RATIO) <= spot.radius + SHATTER.breakReach;
+}
+
+/** 닿는 자리 가운데 가장 가까운 것 */
+export function nearestBreakable<T extends Point & { radius: number }>(center: Point, spots: readonly T[]): T | undefined {
+  const far = (s: Point) => Math.hypot(s.x - center.x, (s.y - center.y) / VERTICAL_SPEED_RATIO);
+  return spots.filter(s => reachesBreakable(center, s)).sort((a, b) => far(a) - far(b))[0];
 }
 
 /** 피해: 주인공 최대 피해 × max(최소 배율 3.0, 흡수 단수 × 2.0) × 그 밖의 배율(공명·축복). 1 아래로 내려가지 않는다. */

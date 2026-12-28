@@ -12166,6 +12166,158 @@ test('12장 서브: 아홉 번째 양말의 주인을 찾고, 피오의 목검 �
   assert.deepEqual(result, { sock: 'done', campCast: true, native: true, fences: true, lanes: true, table: 'roster-table', motion: true, recovered: true, restored: true, started: true, missed: 1, unhurt: true, ready2: 1, end: 'done' });
 });
 
+/** 13장: 파쇄 일격을 (dx, dy) 쪽으로 진짜로 쓴다 */
+const SHATTER_KIT = `
+  const shatter = (x, y, dx, dy) => { s.player.placeAt(x, y); s.player.invulnerableUntil = s.now + 5000; s.shatterSkill.host.input = () => ({ x: dx, y: dy });
+    for (let i = 0; i < 1500 && !s.shatterSkill.ready(s.now); i++) { s.player.invulnerableUntil = s.now + 5000; step(1); } s.player.placeAt(x, y);
+    if (!s.shatterSkill.start(s.now)) throw Error('파쇄 일격을 쓸 수 없다'); for (let i = 0; i < 200 && s.shatterSkill.active; i++) { s.player.invulnerableUntil = s.now + 200; step(1); } };
+`;
+
+test('13장 메인 1: 세 군데에서 두드려 사람들을 찾고, 칼이 안 드는 돌 언덕 앞에서 잃는 것 없이 물러난다', { timeout: 120000 }, async () => {
+  await load('graben&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}${PICK_KIT}
+    const { KNOCK_GAPS, KNOCK_SPOTS } = await import('/src/story/stoneKnock.ts');
+    const { HILL, STONE_CLAD_ARENA } = await import('/src/world/stoneGorge.ts');
+    const at = () => stepOf('knock-in-stone');
+    await open('graben-camp', 'knock-in-stone', { x: 2300, y: 1100, step: 0 });
+    const shut = !!s.exitBlockReason(s.map.exits.find(e => e.to === 'stone-gorge'));
+    s.scene.restart({ map: 'graben', at: { x: 1144, y: 1000 } }); await ready('graben');
+    talk('npc-kairen'); flush(); await ready('stone-gorge');
+    const people = ['kairen', 'iris', 'graben-mason'].every(id => s.npcById(id)), leave = !!s.exitBlockReason(s.map.exits[0]);
+    talk('story-gorge-cracked-wall'); flush();
+    s.player.placeAt(KNOCK_SPOTS[0].x, KNOCK_SPOTS[0].y); step(3); const greeted = s.dialogue.isOpen; flush();
+    const gaps = () => s.stages.liveSpots.filter(p => p.id.startsWith('gorge-gap')).length, early = gaps();
+    KNOCK_SPOTS.forEach((_, i) => { s.stages.use('gorge-knock-' + i); step(300); });
+    const heard = gaps();
+    s.stages.use('gorge-gap-' + KNOCK_GAPS.find(g => g.id !== 'wet-gap').id); flush(); const wrong = at();
+    s.stages.use('gorge-gap-wet-gap'); flush(); const found = at();
+    talk('story-narrow-gap'); flush();
+    const gold = s.inventory.gold;
+    s.player.placeAt(STONE_CLAD_ARENA.x - 400, HILL.y + 160); step(200);
+    const hill = s.boss, full = hill?.character.hp === hill?.character.maxHp, title = !!s.children.getByName('boss-title-card')?.visible;
+    const contact = hill.contactRule?.(false) ?? null;
+    s.player.invulnerableUntil = 0; s.hurtPlayer(hill, 99999, '시험'); step(3);
+    const talked = s.dialogue.isOpen; flush(); await ready('stone-gorge');
+    const after = { step: at(), kept: gold > 0 && s.inventory.gold === gold, alive: s.player.alive, hp: s.player.hp === s.player.maxHp, floor: s.player.hpFloor, boss: !!s.boss, note: !!s.afterglowGlow };
+    talk('npc-kairen'); flush();
+    return { shut, people, leave, greeted, early, heard, wrong, found, hill: hill?.midBoss, full, title, blocked: contact?.blocked, talked, after, end: at(), next: stepOf('keystone') };
+  })()`, 110000);
+  assert.deepEqual(result, { shut: true, people: true, leave: true, greeted: true, early: 0, heard: 5, wrong: 2, found: 3, hill: 'stone-clad', full: true, title: false, blocked: true, talked: true,
+    after: { step: 5, kept: true, alive: true, hp: true, floor: 0, boss: false, note: false }, end: 'done', next: 0 });
+});
+
+test('13장 메인 2: 결을 읽어 돌 셋을 가르고, 브람에게 파쇄 일격을 배워 금 간 벽을 깬다', { timeout: 120000 }, async () => {
+  await load('stone-gorge&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}${PICK_KIT}${SHATTER_KIT}
+    const { GRAIN_STONES } = await import('/src/story/stoneGrain.ts');
+    const { GRAIN_STONE_SPOTS, MINE_WALL } = await import('/src/world/stoneGorge.ts');
+    const at = () => stepOf('keystone');
+    await open('stone-gorge', 'keystone', { x: 900, y: 1000, step: 0 });
+    talk('npc-graben-mason'); flush();
+    s.player.placeAt(GRAIN_STONE_SPOTS[0].x + 110, GRAIN_STONE_SPOTS[0].y + 60); step(3); flush();
+    const dry = s.stages.liveSpots.map(p => p.id);
+    s.stages.use('gorge-pour'); step(400);
+    const wrongLine = GRAIN_STONES[0].lines.findIndex((_, i) => i !== GRAIN_STONES[0].grain);
+    s.stages.use('gorge-strike-' + wrongLine + '-0'); const chipped = s.dialogue.isOpen; flush();
+    // 틀리면 결이 바뀌므로 지금 돌의 결을 규칙에서 읽는다
+    const { STONE_GORGE_STAGE } = await import('/src/world/stages/stoneGorge.ts');
+    const rule = s.stages.get(STONE_GORGE_STAGE).grain.grain;
+    for (const _ of GRAIN_STONES) { s.stages.use('gorge-pour'); step(400); s.stages.use('gorge-strike-' + rule.grain + '-0'); flush(); }
+    const whole = s.stages.liveSpots.map(p => p.id), still = at();
+    s.stages.use('gorge-whole-stone'); flush();
+    const bounced = at();
+    talk('npc-kairen'); flush(); await ready('graben-camp');
+    talk('npc-toma'); flush(); const known = s.learnedSkills.length;
+    talk('npc-bram'); flush(); await ready('stone-gorge');
+    const learned = [...s.learnedSkills], back = at(), wall = s.children.getByName('gorge-mine-wall').texture.key;
+    s.learnedSkills = learned;
+    shatter(MINE_WALL.x, MINE_WALL.y + 90, 0, -1); flush(); await ready('stone-gorge', () => stepOf('keystone') === 6);
+    const open6 = s.children.getByName('gorge-mine-wall').texture.key, door = s.interactables.some(p => p.id === 'gorge-mine-door');
+    talk('npc-graben-mason'); flush(); await ready('old-mine');
+    return { dry, chipped, whole, still, bounced, known, learned, back, wall, open6, door, end: at(), next: stepOf('stone-wearer') };
+  })()`, 110000);
+  assert.deepEqual(result, { dry: ['gorge-pour'], chipped: true, whole: ['gorge-whole-stone'], still: 1, bounced: 2, known: 0, learned: ['shatter'], back: 5,
+    wall: 'gorge-mine-wall-closed', open6: 'gorge-mine-wall-open', door: true, end: 'done', next: 0 });
+});
+
+test('13장 메인 3: 카이렌이 백을 세는 동안 받침돌 셋을 깨고, 돌을 껴입는 자를 쓰러뜨리면 이튿날 성문에 손님이 와 있다', { timeout: 120000 }, async () => {
+  await load('old-mine&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}${PICK_KIT}${SHATTER_KIT}
+    const { MINE_HEAPS } = await import('/src/combat/ceilingHold.ts');
+    const { HEAP_SPOTS, HOLD_RETRY_AT, heapStone } = await import('/src/world/oldMine.ts');
+    const { STONE_CLAD_ARENA } = await import('/src/world/stoneGorge.ts');
+    const at = () => stepOf('stone-wearer');
+    await open('old-mine', 'stone-wearer', { x: 330, y: 760, step: 0 });
+    s.learnSkill('shatter'); step(3);
+    talk('npc-kairen'); flush(); step(5);
+    const hold = [...s.encounters.byDefinition].find(([d]) => d.id === 'ceiling-hold')[1];
+    const started = !!hold.run, pose = s.npcById('kairen').currentStoryAction, foes = s.enemies.filter(e => e.character.alive).length;
+    const hit = (heap, stone) => { for (const e of [...s.enemies]) if (e.character.alive) e.kill(); const p = heapStone(HEAP_SPOTS[heap], stone, MINE_HEAPS[heap].stones); shatter(p.x - 70, p.y, 1, 0); step(2); };
+    const before = hold.run.count(s.now);
+    hit(0, MINE_HEAPS[0].keystone === 0 ? 1 : 0);
+    const wrong = { opened: hold.run.opened, slipped: hold.run.count(s.now) - before > 5 };
+    hit(0, MINE_HEAPS[0].keystone);
+    const first = hold.run.opened;
+    s.inventory = { ...s.inventory, gold: 432 };
+    s.player.invulnerableUntil = 0; s.hurtPlayer(hold.foes.at(-1) ?? s.enemies[0], 99999, '시험'); step(1);
+    const retry = { opened: hold.run.opened, back: Math.hypot(s.player.x - HOLD_RETRY_AT[1].x, s.player.y - HOLD_RETRY_AT[1].y) < 30, gold: s.inventory.gold, alive: s.player.alive };
+    hit(1, MINE_HEAPS[1].keystone); hit(2, MINE_HEAPS[2].keystone);
+    flush(); await ready('stone-gorge');
+    const out = { step: at(), floor: s.player.hpFloor, masons: s.npcs.filter(n => n.def.id.startsWith('quarry-mason') || n.def.id === 'old-mason').length };
+    talk('npc-old-mason'); flush();
+    s.player.placeAt(STONE_CLAD_ARENA.x - 300, STONE_CLAD_ARENA.y + 120); step(200);
+    const boss = s.boss, bossName = boss?.midBoss, hillGone = !s.children.getByName('gorge-hill').visible;
+    s.player.invulnerableUntil = s.now + 1e6;
+    s.resolveEnemyHit(boss, boss.character.hurt(1e7), 1, 0, 0); step(400); flush();
+    const felled = at(), lies = s.children.getByName('fallen-clad').visible;
+    talk('story-claw-marks'); flush(); await ready('stone-gorge', () => at() === 5);
+    talk('npc-kairen'); flush(); await ready('graben');
+    const morning = at();
+    talk('npc-graben-gatekeeper'); flush();
+    return { started, pose, foes, wrong, first, retry, out, bossName, hillGone, felled, lies, morning, end: at() };
+  })()`, 110000);
+  assert.deepEqual(result, { started: true, pose: 'rally', foes: result.foes, wrong: { opened: 0, slipped: true }, first: 1, retry: { opened: 1, back: true, gold: 432, alive: true },
+    out: { step: 2, floor: 0, masons: 5 }, bossName: 'stone-clad', hillGone: true, felled: 4, lies: true, morning: 6, end: 'done' });
+  assert.ok(result.foes > 0);
+});
+
+test('13장 서브와 숨은 굴: 돌탑 일곱 개를 쌓고, 예전 금 간 벽을 깨면 굴 안에 한 번만 여는 상자가 있다', { timeout: 120000 }, async () => {
+  await load('stone-gorge&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}${PICK_KIT}${SHATTER_KIT}
+    const { TOWER_STONES, StoneTower, TOWER_PLACES } = await import('/src/story/stoneTower.ts');
+    const { HIDDEN_GATES } = await import('/src/world/gates.ts');
+    await open('stone-gorge', 'stone-wearer', { x: 1180, y: 1660, step: 6 }, {});
+    const done = { ...s.quests, 'stone-wearer': { status: 'done', count: 1, step: 6 }, 'stone-tower': { status: 'active', count: 0, step: 0 } };
+    __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: done }));
+    s.scene.restart({ map: 'stone-gorge', at: { x: 1180, y: 1660 } }); await ready('stone-gorge');
+    // 규칙 모듈로 무너지지 않는 답을 찾은 뒤, 창에서 그대로 고른다
+    const solve = (picks) => { const t = new StoneTower(); for (const [f, p] of picks) if (['narrow', 'leaned'].includes(t.lay(f, p))) return undefined; if (t.done) return picks;
+      for (const f of [false, true]) for (const { place } of TOWER_PLACES) { const r = solve([...picks, [f, place]]); if (r) return r; } };
+    const picks = solve([]);
+    for (const [flipped, place] of picks) { talk('story-stone-tower'); pick((flipped ? '뒤집어서 ' : '그대로 ') + TOWER_PLACES.find(p => p.place === place).label); }
+    const laid = picks.length === TOWER_STONES.length, tower = stepOf('stone-tower');
+    talk('npc-old-mason'); flush();
+    const plumb = JSON.stringify(s.character).includes('mason-plumb');
+    s.scene.restart({ map: 'west-forest', at: { x: 400, y: 1100 } }); await ready('west-forest');
+    s.learnSkill('shatter'); step(3);
+    const gate = HIDDEN_GATES.length === 3, wall = s.interactables.find(p => p.needs === 'shatter');
+    for (const e of [...s.enemies]) if (e.character.alive) e.kill();
+    let broke = false;
+    for (const [x, y] of [[90, 0], [0, 90], [-90, 0], [0, -90]]) { if (broke || !s.walkArea.contains(wall.x + x, wall.y + y)) continue; shatter(wall.x + x, wall.y + y, -Math.sign(x), -Math.sign(y)); flush(); step(5); broke = !s.interactables.some(p => p.needs === 'shatter'); }
+    const door = s.interactables.find(p => p.enter?.to === 'forest-cave');
+    s.scene.restart({ map: 'forest-cave' }); await ready('forest-cave');
+    const gold = s.inventory.gold;
+    s.stages.use('hidden-cache'); flush(); step(3);
+    const got = s.inventory.gold - gold; s.stages.use('hidden-cache'); flush();
+    return { laid, tower, sub: stepOf('stone-tower'), plumb, gate, broke, door: !!door, got, twice: s.inventory.gold - gold };
+  })()`, 110000);
+  assert.deepEqual(result, { laid: true, tower: 1, sub: 'done', plumb: true, gate: true, broke: true, door: true, got: 800, twice: 800 });
+});
+
 test('12장 원화: 지난 장 카드 두 장과 보상 아이콘이 연결된다', async () => {
   await load('graben&companion=none');
   const result = await evaluate(`(() => {
@@ -12273,6 +12425,9 @@ test('그라벤 원화: 성문에 맞춰 길이 열리고 기사단 숙소 문�
     let time = performance.now();
     const step = () => game.headlessStep(time += 16, 16);
     const art = name => s.children.getByName(name);
+    // 앞 테스트가 남긴 진행에서는 성문이 이미 열려 있을 수 있어 처음 상태로 되돌린다
+    s.quests = {};
+    s.stages.sync(s.quests);
     const gate = art('graben-gate');
     const sealed = gate.texture.key === 'graben-gate-closed' && !s.walkArea.contains(1144, 1100);
     const ground = s.children.list.filter(o => o.name === 'map-art-background');

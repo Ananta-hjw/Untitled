@@ -9,7 +9,8 @@ import { ladderOn } from '../../../world/ropeLadders.ts';
 import { FERRY_BACK_GATE_KEY, FERRY_BACK_GATE_PROP, FERRY_GATE_LATCH, ferrySwampShortcutMap, SWAMP_DECK_KEY, SWAMP_DECK_PROP,
   SWAMP_GATE_LATCH } from '../../../world/ferrySwampShortcuts.ts';
 import { FOREST_BRIDGE_LEVER, ROWEN_SHORTCUT_KEY, ROWEN_SHORTCUT_PROP, rowenShortcutMap } from '../../../world/rowenShortcut.ts';
-import { LEGACY_GATE_KEYS, WORLD_GATES_SAVE_KEY, crackedWallArtMap, emptyWorldGates, gateOpened, migrateLegacyGates, openGate, parseWorldGates,
+import { ABILITY_SAVE_KEY, parseAbilities } from '../../../entities/abilities.ts';
+import { HIDDEN_GATES, LEGACY_GATE_KEYS, WORLD_GATES_SAVE_KEY, crackedWallMap, emptyWorldGates, gateOpened, migrateLegacyGates, openGate, parseWorldGates,
   serializeWorldGates, type WorldGateState } from '../../../world/gates.ts';
 
 /** 저장소가 막혀도 이번 실행 동안 열림 기록을 기억해 두는 곳 (장면의 registry) */
@@ -36,7 +37,7 @@ export interface WorldGatesHost {
 }
 
 /**
- * 지름길·사다리·창고 뒷문 (12단계 ①, docs/metroidvania-design.md 6-2).
+ * 지름길·사다리·창고 뒷문과 금 간 벽 (12단계 ①, docs/metroidvania-design.md 6-2).
  * 열림 기록(`untitled-rpg.world-gates`)을 읽고 쓰고, 맵을 열린 모양으로 고르고, 손잡이를 당기면 연다.
  * 그림 바꾸기·장애물 다시 만들기·화면 어둡게 하기는 WorldGatesHost가 한다.
  */
@@ -68,7 +69,7 @@ export class WorldGates {
 
   /** 맵에 들어올 때 이미 연 지름길을 연 모양으로 고른다. */
   mapFor(mapId: MapId, map: GameMap, quests: QuestState): GameMap {
-    map = crackedWallArtMap(map, this.state);
+    map = this.withWalls(map);
     const ladder = ladderOn(mapId);
     if (ladder) return ropeLadderMap(map, ladder, this.opened(ladder.key));
     if (mapId === 'ferry-village' || mapId === 'reed-swamp') {
@@ -80,7 +81,7 @@ export class WorldGates {
   /** 서쪽 숲의 통나무 다리 */
   lowerForestBridge(host: WorldGatesHost): void {
     if (!host.map.interactables.includes(FOREST_BRIDGE_LEVER)) return;
-    const opened = rowenShortcutMap(crackedWallArtMap(MAPS['west-forest'], this.state), true);
+    const opened = rowenShortcutMap(this.withWalls(MAPS['west-forest']), true);
     if (!this.openPassage(host, opened, ROWEN_SHORTCUT_PROP, FOREST_BRIDGE_LEVER, ROWEN_SHORTCUT_KEY)) return;
     host.callout('통나무 다리를 내렸다 · 남쪽 들판 지름길 개통');
   }
@@ -116,7 +117,7 @@ export class WorldGates {
       return;
     }
     if (!fromTop) return;
-    const opened = ropeLadderMap(crackedWallArtMap(MAPS[ladder.mapId], this.state), ladder, true);
+    const opened = ropeLadderMap(this.withWalls(MAPS[ladder.mapId]), ladder, true);
     const artwork = opened.props.find(prop => prop.id === ladder.propId);
     if (!artwork?.texture || !host.swapProp(artwork, false)) return;
     host.applyMap(opened, false);
@@ -125,6 +126,29 @@ export class WorldGates {
     this.open(ladder.key);
     host.callout(ladder.openedText);
     host.hideTalkMarker();
+  }
+
+  /** 파쇄 일격으로 금 간 벽을 깬다: 벽 그림이 열린 그림으로 바뀌고 그 자리가 굴로 들어가는 자리가 된다. 벽이 아니면 false */
+  breakWall(host: WorldGatesHost, spot: Interactable): boolean {
+    const wall = HIDDEN_GATES.find(gate => gate.id === spot.id && gate.needs === spot.needs);
+    if (!wall || gateOpened(this.state, wall.id)) return false;
+    const prop = host.map.props.find(p => p.id === wall.id);
+    if (!prop) return false;
+    this.remember(wall.id);
+    const opened = crackedWallMap(host.map, this.state, true);
+    host.swapProp(opened.props.find(p => p.id === wall.id)!, true);
+    host.applyMap(opened, false);
+    host.removeSpot(spot);
+    host.addSpot(opened.interactables.find(s => s.id === wall.id)!);
+    host.callout('벽이 무너졌다 · 너머로 길이 나 있다');
+    host.hideTalkMarker();
+    return true;
+  }
+
+  private withWalls(map: GameMap): GameMap {
+    let owned = false;
+    try { owned = parseAbilities(this.storage?.getItem(ABILITY_SAVE_KEY) ?? null).has('shatter'); } catch { /* 저장소가 막히면 아직 배우지 않은 것으로 본다 */ }
+    return crackedWallMap(map, this.state, owned);
   }
 
   /** 막혀 있던 길을 연다: 소품 그림, 맵(출구·장애물), 손잡이 자리, 저장. 그림이 없으면 false */
@@ -140,7 +164,10 @@ export class WorldGates {
 
   private open(key: string): void {
     const id = LEGACY_GATE_KEYS[key];
-    if (!id) return;
+    if (id) this.remember(id);
+  }
+
+  private remember(id: string): void {
     this.state = openGate(this.state, id);
     this.session.set(WORLD_GATES_SAVE_KEY, this.state);
     try { this.storage?.setItem(WORLD_GATES_SAVE_KEY, serializeWorldGates(this.state)); } catch { /* 이번 실행 동안만 기억한다 */ }

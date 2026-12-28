@@ -273,7 +273,9 @@ export type GearId =
   // 10장 서브 「주인 잃은 짐」: 연기 속에서 길을 알려 준 방울
   | 'singed-bell'
   // 12장 「벽 안쪽의 하루」: 종탑 대장간 장신구, 피오 겨루기 유품, 현상금 게시판 완수 휘장
-  | 'graben-wall-seal' | 'pio-wood-charm' | 'graben-bounty-badge';
+  | 'graben-wall-seal' | 'pio-wood-charm' | 'graben-bounty-badge'
+  // 13장: 돌탑 내기에서 받은 다림추, 고갯길 절벽 속 굴에서 찾은 목걸이
+  | 'mason-plumb' | 'ice-bead-necklace';
 
 export interface GearDef {
   id: GearId;
@@ -319,6 +321,9 @@ export const GEAR: Record<GearId, GearDef> = {
   'graben-wall-seal': { id: 'graben-wall-seal', name: '그라벤 성벽 인장', description: '그라벤 대장장이가 성벽 문양을 작게 본떠 두드린 쇠 인장. 몸이 흔들리지 않게 받쳐 준다.', kind: 'accessory', stats: { def: 6, vit: 5 }, price: 720, sellPrice: 260, shop: 'graben' },
   'pio-wood-charm': { id: 'pio-wood-charm', name: '피오의 목검 부적', description: '겨루기 뒤 피오가 깎아 건넨 손가락만 한 작은 목검 부적. 받아 내는 손목이 가벼워진다.', kind: 'accessory', stats: { dex: 6, def: 4 }, sellPrice: 0 },
   'graben-bounty-badge': { id: 'graben-bounty-badge', name: '그라벤 현상금 휘장', description: '여섯 현상금 의뢰를 모두 끝낸 이에게 시민들이 모아 준 놋쇠 휘장. 어떤 길에서도 흔들리지 않는다.', kind: 'accessory', stats: { str: 7, dex: 7, vit: 5 }, sellPrice: 0 },
+  // 13장: 팔 수 없다. 다림추는 버티는 몸과 힘을, 얼음 구슬은 가벼운 발과 체력을 준다.
+  'mason-plumb': { id: 'mason-plumb', name: '석공의 다림추', description: '늙은 석공이 평생 쓴 작은 쇠 추. 실에 매달면 늘 똑바로 아래를 가리킨다. 지금 똑바로 서 있는지 모르겠을 때 보라고 했다.', kind: 'accessory', stats: { str: 7, def: 6 }, sellPrice: 0 },
+  'ice-bead-necklace': { id: 'ice-bead-necklace', name: '얼음 구슬 목걸이', description: '고갯길 절벽 속 굴에서 찾은 구슬 목걸이. 여름에도 녹지 않고, 쥐고 있으면 숨이 고르게 가라앉는다.', kind: 'accessory', stats: { dex: 7, vit: 5 }, sellPrice: 0 },
 };
 export const GEAR_IDS = Object.keys(GEAR) as GearId[];
 export const MAX_GEAR_STACK = 9;

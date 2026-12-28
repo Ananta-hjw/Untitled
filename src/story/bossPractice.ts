@@ -28,7 +28,7 @@ export { PRACTICE_KEY, practiceStorage } from './borrowedSave.ts';
  * Phaser를 쓰지 않아 tools/boss-practice.test.mjs가 직접 불러 검사한다.
  */
 
-export type BossPracticeId = 'executioner' | 'mist-weaver' | 'gardener' | 'bram-duel' | 'hagel' | 'lotus-mother' | 'ruan-duel' | 'pillar-warden' | 'kargas';
+export type BossPracticeId = 'executioner' | 'mist-weaver' | 'gardener' | 'bram-duel' | 'hagel' | 'lotus-mother' | 'ruan-duel' | 'pillar-warden' | 'kargas' | 'stone-clad';
 
 /** 연습 동안 모자란 장비·물약만 이 기준까지 채워 준다(이미 더 높으면 그대로 둔다). */
 export interface PracticeBaseline {
@@ -81,6 +81,9 @@ export const BOSS_PRACTICES: readonly BossPractice[] = [
   // 결계 동쪽 바깥, 쓰러지면 다시 서는 풀밭 어귀와 같은 자리
   { id: 'kargas', chapter: '10장', name: '잿불 뿔짐승 카르가스', quest: 'gorge-embers', step: 5, map: 'pilgrim-gorge', at: { x: 1900, y: 720 }, level: 28,
     baseline: { enhance: 9, rank: { ...RANK_ALL_1, weapon: 2 }, flaskExtraCharges: 2, flaskExtraHeal: 50 } },
+  // 결계 서쪽 바깥, 쓰러지면 다시 서는 자리 (story/chapterThirteen.ts)
+  { id: 'stone-clad', chapter: '13장', name: '돌을 껴입는 자', quest: 'stone-wearer', step: 3, map: 'stone-gorge', at: { x: 1500, y: 1640 }, level: 31,
+    baseline: { enhance: 10, rank: { ...RANK_ALL_1, weapon: 2 }, flaskExtraCharges: 2, flaskExtraHeal: 50 } },
 ];
 
 export function bossPractice(id: string | undefined | null): BossPractice | undefined {

@@ -21,6 +21,9 @@ import { PLATEAU_FOOT, PLATEAU_FOOT_MAP } from './plateauFoot.ts';
 import { GRABEN, GRABEN_BARRACKS, GRABEN_BARRACKS_MAP, GRABEN_MAP, type GrabenRoomId } from './graben.ts';
 import { GRABEN_STREET, GRABEN_STREET_MAP } from './grabenStreet.ts';
 import { GRABEN_CAMP, GRABEN_CAMP_MAP } from './grabenCamp.ts';
+import { OLD_MINE_MAP } from './oldMine.ts';
+import { OLD_MINE, STONE_GORGE, STONE_GORGE_MAP } from './stoneGorge.ts';
+import { HIDDEN_CAVE_MAPS, type HiddenCaveId } from './hiddenCaves.ts';
 import { BLIZZARD_PASS } from './blizzardPass.ts';
 import { WHITE_SPRING_FORK } from './whiteSpringFork.ts';
 import { LILY_PILGRIM_ROAD } from './lilyPilgrimRoad.ts';
@@ -71,6 +74,8 @@ export type MapId = 'village' | 'village-north' | 'south-field' | 'west-forest' 
   | 'pilgrim-gorge'
   // 11장·12장 (docs/story-part3.md)
   | 'plateau-foot' | 'graben' | 'graben-street' | 'graben-camp' | GrabenRoomId
+  // 13장 (docs/story-part3.md 제13장): 채석장과 옛 갱도, 예전 맵의 금 간 벽 너머
+  | 'stone-gorge' | 'old-mine' | HiddenCaveId
   // 5장 (docs/story-chapter5.md)
   | 'lily-pilgrim-road' | 'white-spring-town' | 'white-spring-hospice' | 'spring-source' | 'lily-herb-garden' | `in-${InteriorId}` | FerryRoomId | WillowRoomId | StationRoomId | StationOfficeId | ApothecaryId | WhiteSpringRoomId | HospiceRoomId;
 
@@ -108,6 +113,8 @@ export interface GameMap {
   npcs: NpcDef[];
   /** 지면 색조. 같은 땅 그림을 맵마다 다른 분위기로 쓴다. */
   groundTint?: number;
+  /** 여러 맵이 함께 쓰는 바닥 그림의 이름 (assets/maps/<이름>). groundTint로 맵마다 색을 달리한다 */
+  groundArt?: string;
   /** 화면 위쪽에 그리는 개울. 걸을 수 있는 영역 밖에 있다. */
   water?: { top: number; bottom: number };
   /** 처음 이 맵에서 시작하거나 쓰러졌다 일어날 때 서는 자리 */
@@ -399,6 +406,9 @@ export const MAPS = {
   [GRABEN_BARRACKS]: GRABEN_BARRACKS_MAP,
   [GRABEN_STREET]: GRABEN_STREET_MAP,
   [GRABEN_CAMP]: GRABEN_CAMP_MAP,
+  [STONE_GORGE]: STONE_GORGE_MAP,
+  [OLD_MINE]: OLD_MINE_MAP,
+  ...HIDDEN_CAVE_MAPS,
   'reed-swamp': REED_SWAMP,
   'abandoned-foundry': ABANDONED_FOUNDRY,
   'mist-island': MIST_ISLAND,

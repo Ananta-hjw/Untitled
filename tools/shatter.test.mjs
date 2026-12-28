@@ -61,10 +61,10 @@ test('피해는 주인공 최대 피해 × max(최소 3.0배, 흡수 단수×2.0
   assert.ok(!reachesBreakable(center, { x: 101 + SHATTER.breakReach, y: 0, radius: 100 }));
 });
 
-test('파쇄 일격은 기술 칸의 기술이고 탐색 능력 shatter가 딸려 있지만, 지금 이야기에서는 아직 배우지 않는다', () => {
+test('파쇄 일격은 탐색 능력 shatter가 딸린 기술이고, 13장 「받침돌 하나」에서 브람에게 배운다', () => {
   assert.equal(SKILLS.shatter.name, '파쇄 일격');
   assert.equal(SKILLS.shatter.ability, 'shatter');
-  assert.ok(QUESTS.every(q => (q.steps ?? []).every(s => s.rewardSkill !== 'shatter')), '어느 퀘스트 단계도 파쇄 일격을 주지 않는다');
+  assert.deepEqual(QUESTS.flatMap(q => (q.steps ?? []).filter(s => s.rewardSkill === 'shatter').map(s => `${q.id} ${s.npc}`)), ['keystone bram']);
 });
 
 test('바리케이드와 바위 더미는 평범한 살펴보기 자리이고, 바위 더미를 깨면 길이 열린 야영지로 다시 들어간다', () => {

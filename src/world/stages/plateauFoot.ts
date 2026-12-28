@@ -1,7 +1,7 @@
 // 11장 메인 2 「벽 밑의 순찰병」의 바위 고원 벽 밑 길: 순찰조의 모닥불과 사람들, 거울 신호 퍼즐, 방패선의 자리와 구르미 떼.
 // 퍼즐 규칙은 story/mirrorSignal.ts, 싸움은 scenes/game/encounters/ShieldLine.ts. 거울과 마물은 원화, 방패선의 안전한 자리는 바닥 표시로 그린다.
 import type Phaser from 'phaser';
-import propsUrl from '../../assets/maps/plateau-foot/props.webp?url';
+import { PLATEAU_PROPS } from '../../combat/stoneCladArt';
 import propsData from '../../assets/maps/plateau-foot/props-frames.json';
 import rollerData from '../../assets/monsters/ash-roller/animation_frames.json';
 import { BossEffectBursts } from '../../combat/BossEffectBursts';
@@ -26,7 +26,7 @@ import type { MapStage, StageChoice, StageDefinition } from './MapStage';
 import { preloadGorgeCliffs } from './pilgrimGorge';
 import { syncPeople } from './syncPeople';
 
-const PROPS = 'plateau-foot-props';
+const PROPS = PLATEAU_PROPS.key;
 const ROLLER = 'monster-ash-roller-walk_cardinal';
 const ROLL_FRAMES = ['plateau-skill-right-1', 'plateau-skill-right-2'] as const;
 const ORDERS = { gather: 'rally', spread: 'spread', hold: 'hold' } as const;
@@ -48,7 +48,7 @@ export interface PlateauFootStage extends MapStage, ShieldPainter {}
 export const PLATEAU_FOOT_STAGE: StageDefinition<PlateauFootStage> = {
   id: 'plateau-foot',
   preload(scene) {
-    loadStageImage(scene, PROPS, propsUrl);
+    loadStageImage(scene, PROPS, PLATEAU_PROPS.url);
     preloadBossEffect(scene, PLATEAU_IMPACT_ART);
     preloadFire(scene);
     preloadGorgeCliffs(scene);

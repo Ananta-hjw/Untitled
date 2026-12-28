@@ -7,7 +7,7 @@ import type { QuestId, QuestState } from './quests.ts';
 
 export const CHAPTER_CARD_SAVE_KEY = 'untitled-rpg.chapter-cards';
 
-export type ChapterNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
+export type ChapterNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13;
 export type ChapterCardId = `start-${ChapterNumber}` | `end-${ChapterNumber}`;
 
 /** 장 끝 정리의 한 줄 */
@@ -231,6 +231,20 @@ export const CHAPTERS: readonly ChapterDef[] = [
       row('지켜 낸 자리', '성벽 밖 야영지의 두 군데 틈'),
       row('남긴 이야기', quests['ninth-sock']?.status === 'done' ? '아홉 번째 양말 · 쪽문 아래의 그림자' : '쪽문 아래의 그림자'),
       row('다음 길', '바위 협곡 토벌'),
+    ],
+  },
+  {
+    n: 13, title: '받침돌 하나',
+    opening: ['사흘 늦은 명령서 뒤에, 사흘 묵은 종이 한 장이 붙어 있었다.', '돌 더미 너머에서 누군가 두드린다. 여기 있다고.'],
+    endTitle: '백하나', closing: '아무도 백하나를 세지 않았다. 성문에는 벽에 기대 잠든 손님이 있다.',
+    endsWith: 'stone-wearer',
+    recap: ({ quests, renDebt }) => [
+      row('구해 낸 사람', '갇힌 석공 다섯'),
+      row('배운 것', '파쇄 일격 · 피오가 지은 이름'),
+      row('쓰러뜨린 상대', '돌을 껴입는 자'),
+      row('알게 된 것', '카이렌은 백을 셀 만큼만 쓴다'),
+      ...(quests['stone-tower']?.status === 'done' ? [row('쌓은 것', '돌 일곱 개')] : []),
+      row('기다리는 손님', renDebt === 'paid' ? '반값까지 받아 간 사람' : '외상값을 받으러 온 사람'),
     ],
   },
 ];

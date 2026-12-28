@@ -6,6 +6,7 @@ import wagonUrl from '../../assets/chapter4/caravan/objects/wagon.webp?url';
 import { TWO_GAPS } from '../../combat/twoGaps';
 import { preloadNpcs } from '../../entities/Npc';
 import { CHAPTER_TWELVE_FOLK, chapterTwelveNpcs } from '../../story/chapterTwelve';
+import { gorgeOpen, keystoneStep, partyAtGorge } from '../../story/chapterThirteenSteps';
 import { campBountiesOpen, pioSparActive, rosterStep, twoGapsActive } from '../../story/chapterTwelveSteps';
 import { MatchPuzzle } from '../../story/matchPuzzle';
 import type { QuestState } from '../../story/quests';
@@ -15,6 +16,7 @@ import {
 } from '../../story/rosterPuzzle';
 import { grabenProp, preloadGrabenArt } from '../grabenChapterArt';
 import { CAMP_BARRICADES, CAMP_SHELTERS, EAST_GAP, GRABEN_CAMP_FIRE, PIO_SPAR_CENTER, ROSTER_TABLE_ART, WEST_GAP } from '../grabenCamp';
+import { STONE_GORGE } from '../stoneGorge';
 import { loadStageImage } from './frostRidge';
 import { placeFire, preloadFire } from './blizzardPass';
 import type { StageChoice, StageDefinition } from './MapStage';
@@ -82,7 +84,11 @@ export const GRABEN_CAMP_STAGE: StageDefinition = {
     return {
       sync,
       choice: spotId => spotId === ROSTER_PUZZLE_ID ? rosterChoice() : undefined,
+      exitBlock: (exit, quests) => exit.to === STONE_GORGE && !gorgeOpen(quests) ? '바위가 많은 비탈길이다. 아직은 이쪽으로 갈 일이 없다' : undefined,
       hint: (quests: QuestState) => {
+        const errand = keystoneStep(quests);
+        if (errand === 3 || errand === 4) return '성벽 밖 야영지 · 토마에게 버팀목을, 브람에게 칼을 묻는다';
+        if (partyAtGorge(quests)) return '성벽 밖 야영지 · 바위 협곡은 동쪽 길로 나간다';
         if (twoGapsActive(quests)) return '성벽 밖 야영지 · 서쪽 틈은 브람, 동쪽 틈은 시온이 막는다';
         if (pioSparActive(quests)) return '성벽 밖 야영지 · 피오의 목검 세 차례를 막기로 받아 내자';
         const step = rosterStep(quests);

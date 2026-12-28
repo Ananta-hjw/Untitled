@@ -55,6 +55,10 @@ import plateauGround from '../assets/maps/plateau-foot/ground.json';
 import grabenGround from '../assets/maps/graben/ground.json';
 import streetGround from '../assets/maps/graben-street/ground.json';
 import campGroundTiles from '../assets/maps/graben-camp/ground.json';
+import stoneGorgeGround from '../assets/maps/stone-gorge/ground.json';
+import oldMineGround from '../assets/maps/old-mine/ground.json';
+import hiddenCaveGround from '../assets/maps/hidden-cave/ground.json';
+import { OLD_MINE, STONE_GORGE } from './stoneGorge';
 import { GRABEN, GRABEN_BARRACKS } from './graben';
 import { GRABEN_STREET } from './grabenStreet';
 import { GRABEN_CAMP } from './grabenCamp';
@@ -71,13 +75,13 @@ const URLS: Record<string, string> = {
   [WHITE_SPRING_INN_ID]: pilgrimInnGround, [WHITE_SPRING_HALL_ID]: townHallGround,
   [HOSPICE_WARD]: wardGround, [HOSPICE_HERB_ROOM]: herbRoomGround, [HOSPICE_PRAYER_ROOM]: prayerRoomGround, 'refugee-camp': campGround, 'in-jaeneomi-tavern': tavernGround, 'in-jaeneomi-backroom': backroomArt, 'in-jaeneomi-apothecary': apothecaryGround, home, linea, chief, clinic, hall, store, smithy, inn, 'south-field': field, 'reed-swamp': swamp, 'abandoned-foundry': foundry, 'mist-island': island, 'east-bank': eastBank, 'willow-field': willowField };
 export const mapArtKey = (id: string): string => `map-art-${id}`;
-const tileUrls = import.meta.glob<string>('../assets/maps/{east-pass,ferry-village,river-road,willow-village,pilgrim-road,pond-village,pond-backwood,west-forest,east-stream,frost-ridge-road,jaeneomi-station,messenger-post,blizzard-pass,white-spring-fork,spring-source,lily-pilgrim-road,white-spring-town,white-spring-hospice,lily-herb-garden,north-ruins-outer,north-ruins-sanctum,pilgrim-gorge,plateau-foot,graben,graben-street,graben-camp}/ground-*.webp', { eager: true, query: '?url', import: 'default' });
+const tileUrls = import.meta.glob<string>('../assets/maps/{east-pass,ferry-village,river-road,willow-village,pilgrim-road,pond-village,pond-backwood,west-forest,east-stream,frost-ridge-road,jaeneomi-station,messenger-post,blizzard-pass,white-spring-fork,spring-source,lily-pilgrim-road,white-spring-town,white-spring-hospice,lily-herb-garden,north-ruins-outer,north-ruins-sanctum,pilgrim-gorge,plateau-foot,graben,graben-street,graben-camp,stone-gorge,old-mine,hidden-cave}/ground-*.webp', { eager: true, query: '?url', import: 'default' });
 const interiorUrls = import.meta.glob<string>('../assets/maps/{ferry-village,willow-village}/interiors/rooms/*.webp', {
   eager: true, query: '?url', import: 'default',
 });
 interface GroundPiece { key: string; x: number; y: number; width: number; height: number }
 
-const tiledGround = new Map(Object.entries({ [NORTH_RUINS]: northRuinsGround, [NORTH_SANCTUM]: northSanctumGround, [PILGRIM_GORGE]: gorgeGround, [PLATEAU_FOOT]: plateauGround, [GRABEN]: grabenGround, [GRABEN_STREET]: streetGround, [GRABEN_CAMP]: campGroundTiles, 'blizzard-pass': blizzardGround, 'white-spring-fork': forkGround, 'spring-source': springSourceGround, 'lily-pilgrim-road': lilyRoadGround, 'white-spring-town': whiteSpringTownGround, 'white-spring-hospice': whiteSpringHospiceGround, 'lily-herb-garden': herbGardenGround, 'frost-ridge-road': ridgeGround, 'jaeneomi-station': stationGround, 'messenger-post': postGround, 'east-pass': passAssets.ground, 'ferry-village': ferryGround, 'river-road': riverRoadGround, 'willow-village': willowGround, 'pilgrim-road': pilgrimRoadGround, 'pond-village': pondGround, 'pond-backwood': backwoodGround, 'west-forest': forestGround, 'east-stream': streamGround })
+const tiledGround = new Map(Object.entries({ [NORTH_RUINS]: northRuinsGround, [NORTH_SANCTUM]: northSanctumGround, [PILGRIM_GORGE]: gorgeGround, [PLATEAU_FOOT]: plateauGround, [GRABEN]: grabenGround, [GRABEN_STREET]: streetGround, [GRABEN_CAMP]: campGroundTiles, [STONE_GORGE]: stoneGorgeGround, [OLD_MINE]: oldMineGround, 'hidden-cave': hiddenCaveGround, 'blizzard-pass': blizzardGround, 'white-spring-fork': forkGround, 'spring-source': springSourceGround, 'lily-pilgrim-road': lilyRoadGround, 'white-spring-town': whiteSpringTownGround, 'white-spring-hospice': whiteSpringHospiceGround, 'lily-herb-garden': herbGardenGround, 'frost-ridge-road': ridgeGround, 'jaeneomi-station': stationGround, 'messenger-post': postGround, 'east-pass': passAssets.ground, 'ferry-village': ferryGround, 'river-road': riverRoadGround, 'willow-village': willowGround, 'pilgrim-road': pilgrimRoadGround, 'pond-village': pondGround, 'pond-backwood': backwoodGround, 'west-forest': forestGround, 'east-stream': streamGround })
   .map(([id, { sourceWidth, sourceHeight, tiles }]) => {
     return [id, {
       sourceWidth, sourceHeight,
@@ -88,8 +92,13 @@ const tiledGround = new Map(Object.entries({ [NORTH_RUINS]: northRuinsGround, [N
     }] as const;
   }));
 
+/** 바닥 그림의 이름: 여러 맵이 함께 쓰는 그림이면 그 이름(groundArt) */
+const groundOf = (map: GameMap) => tiledGround.get(map.groundArt ?? map.id);
+/** 이 맵의 바깥 바닥 그림을 불러 둔 키 */
+export const fieldArtKey = (map: GameMap): string => mapArtKey(map.groundArt ?? map.id);
+
 export function hasCustomMapArt(map: GameMap): boolean {
-  if (tiledGround.has(map.id)) return true;
+  if (groundOf(map)) return true;
   const id = map.interior?.id ?? map.id;
   return Object.hasOwn(URLS, id) || !!map.indoorThreshold;
 }
@@ -107,7 +116,7 @@ export function evictUnusedMapArt(scene: Phaser.Scene, keepKeys: ReadonlySet<str
 
 /** 입장하는 맵만 다운로드하고, 이전 맵의 대형 바닥 텍스처는 VRAM에서 비운다. */
 export function preloadMapArt(scene: Phaser.Scene, map: GameMap): void {
-  const ground = tiledGround.get(map.id);
+  const ground = groundOf(map);
   const keep = new Set<string>();
   if (ground) {
     for (const { key } of ground.tiles) keep.add(key);
@@ -130,7 +139,7 @@ export function preloadMapArt(scene: Phaser.Scene, map: GameMap): void {
 export function fieldArtPieces(map: GameMap): readonly GroundPiece[] {
   const { left, top, right, bottom } = outdoorArtBounds(map);
   const width = right - left, height = bottom - top;
-  const ground = tiledGround.get(map.id);
+  const ground = groundOf(map);
   if (!ground) return [{ key: mapArtKey(map.id), x: left, y: top, width, height }];
   if (ground.sourceWidth !== width || ground.sourceHeight !== height) {
     throw new Error(`Map ground ${map.id} must match its ${width}×${height} world bounds`);
@@ -148,5 +157,8 @@ export function addGroundImage(scene: Phaser.Scene, { key, x, y, width, height }
 }
 
 export function drawFieldArt(scene: Phaser.Scene, map: GameMap): void {
-  for (const piece of fieldArtPieces(map)) addGroundImage(scene, piece);
+  for (const piece of fieldArtPieces(map)) {
+    const image = addGroundImage(scene, piece);
+    if (map.groundArt && map.groundTint !== undefined) image.setTint(map.groundTint);
+  }
 }

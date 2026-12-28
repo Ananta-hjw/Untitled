@@ -12,6 +12,7 @@ import {
   bramGuardsCamp, chapterTwelveDone, chapterTwelveStarted, curfewNight, curfewStep,
   firstBountyActive, grabenCampOpen, pioSparStep, rosterStep, sockStep, tokenStep, twoGapsActive,
 } from './chapterTwelveSteps.ts';
+import { partyAtGorge } from './chapterThirteenSteps.ts';
 import type { DialogueLine } from './dialogues.ts';
 import type { QuestState } from './quests.ts';
 import { ROSTER_PUZZLE_ID } from './rosterPuzzle.ts';
@@ -79,12 +80,13 @@ const CAMP_BRAM_AT: Point = { x: 1220, y: 1080 };
 const CAMP_ORSA_AT: Point = { x: ROSTER_TABLE.x + 80, y: ROSTER_TABLE.y + 70 };
 const CAMP_PIO_AT: Point = { x: PIO_SPAR_CENTER.x + 40, y: PIO_SPAR_CENTER.y + 20 };
 const CAMP_HANNA_AT: Point = { x: GRABEN_CAMP_FIRE.x - 110, y: GRABEN_CAMP_FIRE.y + 50 };
-const CAMP_TOMA_AT: Point = { x: 780, y: 1320 };
+export const TOMA_AT_CAMP: Point = { x: 780, y: 1320 };
 const CAMP_BENYA_AT: Point = { x: 1180, y: 1340 };
 const CAMP_IDA_AT: Point = { x: 960, y: 870 };
 
 /** 이리스가 12장 동안 종탑 거리에 나와 있어야 하는지 (그렇지 않으면 기사단 숙소에 있다) */
 export function irisOnGrabenStreet(state: QuestState): boolean {
+  if (partyAtGorge(state)) return false;
   const token = tokenStep(state);
   if (token === 2 || token === 4) return true;
   if (curfewStep(state) !== undefined) return true;
@@ -129,13 +131,13 @@ export function chapterTwelveNpcs(state: QuestState, map: MapId): NpcDef[] {
         campFolk('orsa', CAMP_ORSA_AT, 'down'),
         campFolk('pio', CAMP_PIO_AT, 'left'),
         campFolk('hanna', CAMP_HANNA_AT, 'down-right'),
-        campFolk('toma', CAMP_TOMA_AT, 'up-right'),
+        campFolk('toma', TOMA_AT_CAMP, 'up-right'),
         stand('benya', CAMP_BENYA_AT, 'up-left'),
         stand('ida', CAMP_IDA_AT, 'down'),
       ];
     }
     case GRABEN_BARRACKS:
-      return !irisOnGrabenStreet(state) && !firstBountyActive(state)
+      return !irisOnGrabenStreet(state) && !firstBountyActive(state) && !partyAtGorge(state)
         ? [{ id: 'iris', name: '이리스', role: '그라벤 정찰병', skin: 'graben-folk', visualSkin: 'iris', height: 145, dialogue: 'npc-iris', x: BARRACKS_DESK.x - 150, y: BARRACKS_DESK.y + 60, facing: 'down-right' }]
         : [];
     default:
@@ -228,7 +230,7 @@ export function chapterTwelveDialogue(npc: NpcId, state: QuestState): DialogueLi
     case 'iris':
       if (curfewNight(state)) return [iris(curfew === 1 ? '낮이랑 달라진 다섯 곳을 다 찾아보자. 서두르지 말고 천천히 봐.' : '성벽 위 전망이랑 종탑 쪽을 살펴보자.')];
       if (curfew === 4) return [iris('어젯밤 쪽문 일… 일단 광장의 카이렌 단장님께 먼저 여쭤보자.')];
-      if (chapterTwelveDone(state)) return [iris('바위 협곡이라… 드디어 벽 너머로 가네. 준비되면 같이 가자, 시온!')];
+      if (chapterTwelveDone(state)) return [iris('바위 협곡이라… 드디어 벽 밑 말고 딴 데로 가네. 준비되면 같이 가자, 시온!')];
       return [iris(token === Infinity ? '외출 신청서 통과된 김에 현상금 게시판도 틈틈이 보자. 난 상금은 못 받지만, 같이 뛰는 건 재밌잖아.'
         : token < 1 ? '광장에서 다친 녀석부터 보고 와. 아까부터 괜히 다리를 끌더라.'
         : '서기관한테 증표부터 받아 와. 난 종탑 거리 게시판 앞에서 기다릴게.')];
@@ -244,6 +246,10 @@ export function chapterTwelveDialogue(npc: NpcId, state: QuestState): DialogueLi
       return [clerk(roster !== undefined && roster >= 4 ? '피난민 행렬의 심사 서류는 접수되었습니다. 허가까지는 시일이 걸립니다.'
         : token >= 2 ? '제7조 증표는 늘 몸에 지니십시오. 분실 시 재발급에는 사흘이 걸립니다.'
         : '제7조 손님 증표 건으로 오셨군요. 잠시만 기다리십시오.')];
+    case 'graben-mason':
+      // 채석장에 간 다섯이 돌아오지 않는다. 답장 이야기가 한창일 때는 그 말이 먼저다(story/stoneLetters.ts).
+      return curfew !== undefined && (state['grandma-reply']?.status ?? 'done') === 'done'
+        ? [say('graben-mason', '석공', '채석장 간 형님들이 늦네요. 신고는 했는데…. 이 시간이면 벌써 와서 밥 달라고 했을 텐데.')] : undefined;
     case 'graben-merchant':
       return [merchant('종탑 거리 잡화점입니다. 고원 길 나서기 전에 약초랑 짐 정리하고 가세요.')];
     case 'graben-smith':

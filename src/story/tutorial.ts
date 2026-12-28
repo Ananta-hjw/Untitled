@@ -18,7 +18,7 @@ export type LessonId = 'dodge' | 'parry' | 'potion' | 'resonance' | 'charge-parr
 /** 땅 위에 그려 보여 주는 범위 안내 */
 export type RangeHintId = 'attack-range' | 'parry-range';
 /** 처음 맞붙는 특별한 싸움 앞에서 한 번 띄우는 안내 창 */
-export type FightGuideId = 'mist-holdout' | 'hagel-trial' | 'ward-visitor' | 'shield-line' | 'two-gaps' | 'pio-spar';
+export type FightGuideId = 'mist-holdout' | 'hagel-trial' | 'ward-visitor' | 'shield-line' | 'two-gaps' | 'pio-spar' | 'ceiling-hold' | 'stone-clad';
 export type GuideId = LessonId | RangeHintId | FightGuideId;
 /** 반짝여 알려 줄 버튼 */
 export type GuideButton = 'attack' | 'dodge' | 'block' | 'item' | 'resonance';
@@ -242,6 +242,26 @@ export const FIGHT_GUIDES: Readonly<Record<FightGuideId, FightGuide>> = {
     pages: [[
       '어린 피오에게 진짜 칼을 휘두르면 안 됩니다. 피오가 기합을 넣고 목검을 휘두를 때 막기(L)나 패링으로 세 차례 받아 내세요.',
       '칼을 휘두르면 그 차례를, 세 번 놓치면 처음부터 다시 겨룹니다. 잃는 것은 없습니다.',
+    ]],
+  },
+  // 13장 메인 3 (combat/ceilingHold.ts)
+  'ceiling-hold': {
+    id: 'ceiling-hold', badge: '구출 안내 · 옛 갱도', title: '천장이 버티는 동안',
+    pages: [[
+      '카이렌이 백을 셀 동안 천장이 버팁니다. 갱도를 막은 더미 셋을 차례로 열어 갇힌 석공들에게 닿으세요.',
+      '더미마다 드러난 돌 가운데 결이 끝에서 끝까지 이어진 것이 받침돌입니다. 그 앞에서 기술 「파쇄 일격」을 쓰세요.',
+      '결이 끊긴 돌을 치면 셈이 훌쩍 넘어갑니다. 마물을 다 쓰러뜨릴 필요는 없습니다.',
+    ], [
+      '백을 넘기거나 쓰러지면 마지막으로 더미를 연 때로 되돌아갑니다. 잃는 것은 없습니다.',
+    ]],
+  },
+  // 13장 메인 3 (combat/stoneClad.ts)
+  'stone-clad': {
+    id: 'stone-clad', badge: '보스 안내', title: '돌을 껴입는 자',
+    pages: [[
+      '앞발, 등, 꼬리에 돌을 붙여 입었습니다. 돌이 있는 쪽은 칼이 거의 들지 않습니다. 앞에서 치면 앞발, 옆에서 치면 등, 뒤에서 치면 꼬리의 돌이 갈라집니다.',
+      '셋을 다 벗기면 크게 무너집니다. 놈은 바닥에 남은 돌을 주워 다시 입으니, 그 돌부터 깨세요.',
+      '큰 돌을 통째로 걸치면, 숨을 고를 때 빛나는 쪽으로 가서 「파쇄 일격」을 쓰세요.',
     ]],
   },
 };

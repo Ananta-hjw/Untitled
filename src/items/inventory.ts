@@ -48,6 +48,8 @@ export type ItemId = 'slime-gel' | 'antidote-herb'
   | 'stone-rubbing'
   // 12장 「벽 안쪽의 하루」
   | 'graben-guest-token' | 'knights-spare-socks'
+  // 13장 메인 3: 갇힌 석공들이 신호를 보내던 돌
+  | 'knocking-stone'
   // 대장간 승급 재료: 철광석 조각(무기), 청동 주괴(투구·갑옷), 무두질한 가죽(장갑·신발), 공명 광석(3~5단계)
   | 'iron-shard' | 'bronze-ingot' | 'tanned-leather' | 'resonance-ore';
 
@@ -91,6 +93,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   'stone-rubbing': { id: 'stone-rubbing', name: '돌 글자 탁본', description: '그라벤의 석공이 종이에 떠 준 성벽의 한 줄. 「짐을 든 이에게는 길을 먼저 내준다.」 작아서 아무도 안 읽지만 다들 지킨다고 한다.', kind: 'keepsake', sellPrice: 0 },
   'graben-guest-token': { id: 'graben-guest-token', name: '제7조 손님 증표', description: '그라벤 서기관이 내준 둥근 납 증표. 기사단 명령에 묶이지 않고 성문을 드나들며 벽 밑을 돌 수 있는 표식이다.', kind: 'keepsake', sellPrice: 0 },
   'knights-spare-socks': { id: 'knights-spare-socks', name: '기사단의 여분 양말', description: '누명이 풀린 지친 기사가 고맙다며 건넨 두툼한 양말 한 켤레. 아직 마른 채로 잘 접혀 있다.', kind: 'keepsake', sellPrice: 0 },
+  'knocking-stone': { id: 'knocking-stone', name: '두드리던 돌', description: '바위 협곡의 늙은 석공이 갱도 안에서 사흘 동안 벽을 두드린 주먹만 한 돌. 한쪽 면이 반들반들하게 닳았다. "대답이 와서 다행이었소."', kind: 'keepsake', sellPrice: 0 },
   'orsa-ledger-page': { id: 'orsa-ledger-page', name: '명부의 한 장', description: '오르사가 행렬의 명부에서 옮겨 적어 준 이름 넷. 고갯길의 노인과 소년, 주막의 수레꾼, 염소 키우는 소녀. 이름마다 옆에 작은 점이 찍혀 있다.', kind: 'keepsake', sellPrice: 0 },
   'iron-shard': { id: 'iron-shard', name: '철광석 조각', description: '단단한 철광석 조각. 대장간에서 무기 승급 재료로 쓴다.', kind: 'material', sellPrice: 0 },
   'bronze-ingot': { id: 'bronze-ingot', name: '청동 주괴', description: '불순물을 걷어 낸 청동 주괴. 대장간에서 투구·갑옷 승급 재료로 쓴다.', kind: 'material', sellPrice: 0 },
@@ -229,7 +232,7 @@ export function slimeDrop(rand: () => number, level = 1): Drop {
 export function enemyDrop(kind: MonsterKind | undefined, rand: () => number, level = 1): Drop {
   if (kind === 'slime') return slimeDrop(rand, level);
   const tierScale = kind === 'corrosion-executioner' || kind === 'mist-weaver'
-    || kind === 'undying-gardener' || kind === 'frost-mane' || kind === 'lotus-mother' || kind === 'pillar-warden' || kind === 'kargas'
+    || kind === 'undying-gardener' || kind === 'frost-mane' || kind === 'lotus-mother' || kind === 'pillar-warden' || kind === 'kargas' || kind === 'stone-clad'
     ? 3
     : kind === 'swamp-lurker' || kind === 'ashen-hound' || kind === 'channel-keeper' || kind === 'ward-beetle'
       ? 2

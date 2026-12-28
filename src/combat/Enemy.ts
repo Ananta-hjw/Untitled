@@ -52,11 +52,13 @@ type State = 'wander' | 'chase' | 'footwork' | 'windup' | 'recover' | 'roar' | '
  * 서리 박쥐(7장): 급강하(bat-dive: 바닥 범위 공격).
  * 카르가스(10장): 불고리(fire-ring)와 뒤이은 역파동(fire-echo)은 막을 수 없는 바닥 공격, 불타는 가장자리(edge-fire)와 불벽(fire-wall)은
  * 닿아 있는 동안 조금씩 데는 바닥, 벽이 섬(wall-up)·꺾임(bounce)·뿔의 불이 커짐(horn-lit)은 맞히지 않는다(연출).
+ * 돌을 껴입는 자(13장): 돌비(rock-rain)는 막을 수 없는 바닥 공격, 나머지는 돌을 입고 벗은 일의 알림이다(맞히지 않는다).
  */
 export type HazardKind = 'pool' | 'veil' | 'pop' | 'rain' | 'pillar' | 'heal' | 'downpour' | 'sweep' | 'slam' | 'feast' | 'weight-slam' | 'bat-dive'
   | 'found' | 'buds' | 'vine' | 'petals' | 'harvest' | 'raise' | 'quake' | 'shatter' | 'watch-light' | 'dimmed' | 'last-stand' | 'crumble'
   | 'pillar-tether' | 'stone-drop'
   | 'fire-ring' | 'fire-echo' | 'edge-fire' | 'fire-wall' | 'wall-up' | 'bounce' | 'horn-lit' | 'fissure' | 'fire-trail' | 'volley'
+  | 'rock-rain' | 'paw-off' | 'back-off' | 'tail-off' | 'mantle-on' | 'mantle-off' | 'grain-shown' | 'stone-cut' | 'stone-worn'
   | 'fire-leap' | 'feint-brake' | 'ember-cut' | 'ember-fed';
 export type HazardHandler = (enemy: Enemy, kind: HazardKind, hit: boolean, dirX: number, dirY: number) => void;
 
@@ -839,8 +841,9 @@ export class Enemy {
     return this.state === 'recover' && time < this.parryStunUntil;
   }
 
-  /** 파쇄 일격으로 등딱지를 깬다: until까지 정면에서 쳐도 막지 못한다. */
-  breakShell(until: number): void {
+  /** 파쇄 일격으로 등딱지를 깬다: until까지 정면에서 쳐도 막지 못한다. 제 돌을 입은 보스는 그 돌이 깨진다. */
+  breakShell(until: number, time: number): void {
+    if (this.state !== 'dead' && this.state !== 'roar') this.skills?.shattered?.(time);
     this.shellOpenUntil = Math.max(this.shellOpenUntil, until);
     if (this.character.sprite instanceof MonsterSprite) this.character.sprite.reactToShell(true);
   }

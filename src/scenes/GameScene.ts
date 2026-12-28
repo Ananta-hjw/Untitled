@@ -182,6 +182,8 @@ import { LINEA_OUTING_STAGE } from '../world/stages/lineaOuting';
 import { FESTIVAL_SQUARE } from '../world/stages/festivalSquare';
 import { BLIZZARD_STAGE } from '../world/stages/blizzardPass';
 import { PLATEAU_FOOT_STAGE } from '../world/stages/plateauFoot';
+import { OLD_MINE_STAGE } from '../world/stages/oldMine';
+import { STONE_GORGE_STAGE } from '../world/stages/stoneGorge';
 import { WARD_VISITOR_STAGE } from '../world/stages/wardVisitor';
 import { NORTH_SANCTUM_STAGE } from '../world/stages/northSanctum';
 import { PILGRIM_GORGE_STAGE } from '../world/stages/pilgrimGorge';
@@ -1669,6 +1671,8 @@ export class GameScene extends Phaser.Scene {
       wagon: () => this.stages.get(PILGRIM_GORGE_STAGE),
       ward: () => this.stages.get(WARD_VISITOR_STAGE),
       shields: () => this.stages.get(PLATEAU_FOOT_STAGE),
+      hill: () => this.stages.get(STONE_GORGE_STAGE),
+      mine: () => this.stages.get(OLD_MINE_STAGE),
       heroSwinging: () => !!this.hero.blade.trace,
       allyBlow: (id, enemy, scale, name) => {
         const npc = this.npcById(id);
@@ -2269,10 +2273,10 @@ export class GameScene extends Phaser.Scene {
       record: event => scene.questEvent(event),
       readSave: key => { try { return scene.storage?.getItem(key) ?? null; } catch { return null; } },
       writeSave: (key, value) => { try { scene.storage?.setItem(key, value); } catch { /* 저장소가 막히면 이번 실행 동안만 */ } },
-      grantBounty: (xp, gold, gear) => {
+      grantBounty: (xp, gold, gear, items) => {
         scene.combatAudio.playQuest('complete');
         if (xp > 0 && scene.player) scene.gainXp(xp, scene.player.x, scene.player.y - 185);
-        scene.economyUi.giveRewards(gold, [], gear ?? []);
+        scene.economyUi.giveRewards(gold, items ?? [], gear ?? []);
       },
       speak: (lines, done) => scene.speak(lines, done),
       get previewing() { return !!scene.previewNpcGroup; },
@@ -3803,11 +3807,14 @@ export class GameScene extends Phaser.Scene {
       get player() { return scene.player; },
       get impacts() { return scene.impacts; },
       enemies: () => this.enemies,
-      spots: () => this.interactables,
+      spots: () => { const live = this.stages.liveSpots; return live.length ? [...this.interactables, ...live] : this.interactables; },
       input: () => { const v = this.readInput(); return { x: v.x, y: v.y }; },
       heroDamage: () => ({ max: this.stats.damageMax, scale: this.resonanceDamage(), absorbScale: absorbDamageScale(this.absorbSystem.active?.tier ?? 0) }),
       strikeEnemy: (enemy, damage, dirX, dirY) => this.hero.shatter.strike(enemy, damage, dirX, dirY),
-      breakSpot: (spot) => this.openDialogue(spot),
+      breakSpot: (spot) => {
+        if (spot.act) this.stages.use(spot.id);
+        else if (!this.gates.breakWall(this.gatesHost(), spot)) this.openDialogue(spot);
+      },
       shake: (ms, intensity) => this.cameras.main.shake(ms, intensity),
       sound: () => {
         this.combatAudio.playSwing(2, true, this.resonating);

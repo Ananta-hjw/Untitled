@@ -9,9 +9,12 @@ import { HOSPICE_WARD, HOSPICE_HERB_ROOM, HOSPICE_PRAYER_ROOM } from '../hospice
 import { GORGE_EMBERS_STAGE } from './gorgeEmbers';
 import { LINEA_IN_YARD_STAGE, LINEA_WARD_STAGE, WHITE_CART_ARRIVES } from './whiteWard';
 import { PLATEAU_FOOT_STAGE } from './plateauFoot';
+import { OLD_MINE_STAGE } from './oldMine';
+import { STONE_GORGE_STAGE } from './stoneGorge';
 import { GRABEN_BARRACKS_STAGE, GRABEN_STAGE } from './graben';
 import { GRABEN_STREET_STAGE } from './grabenStreet';
 import { GRABEN_CAMP_STAGE } from './grabenCamp';
+import { HIDDEN_CACHE_STAGE } from './hiddenCaches';
 import { PRAYER_VISITOR_STAGE, WARD_VISITOR_STAGE } from './wardVisitor';
 import { IRIS_SCOUT_ART, LUMIERA_WARD_ART } from './chapterElevenArt';
 import { HOSPICE_WARD_STAGE, HOSPICE_HERB_ROOM_STAGE, HOSPICE_PRAYER_ROOM_STAGE } from './hospiceRooms';
@@ -77,6 +80,12 @@ export const MAP_STAGES: StageRegistry = {
   'in-graben-barracks': [GRABEN_BARRACKS_STAGE],
   'graben-street': [GRABEN_STREET_STAGE],
   'graben-camp': [GRABEN_CAMP_STAGE],
+  // 13장 「받침돌 하나」와, 예전 맵의 금 간 벽 너머
+  'stone-gorge': [STONE_GORGE_STAGE],
+  'old-mine': [OLD_MINE_STAGE, HIDDEN_CACHE_STAGE],
+  'forest-cave': [HIDDEN_CACHE_STAGE],
+  'pass-cave': [HIDDEN_CACHE_STAGE],
+  'foundry-cave': [HIDDEN_CACHE_STAGE],
   'river-road': [RIVER_ROAD_PILGRIMS],
   'pilgrim-road': [PILGRIM_PATH],
   'willow-village': [ARIN_POT_STAGE, ARIN_SCAR_STAGE, PILGRIM_ROAD_GATE, WILLOW_DOCK_STORY],

@@ -72,7 +72,9 @@ export type QuestId = 'ruan-training' | 'ruan-dodge' | 'ruan-parry' | 'ruan-fiel
   // 11장 메인 1·2·3과 서브 (docs/story-part3.md 제11장, story/chapterEleven.ts, story/stoneLetters.ts)
   | 'ward-visitor' | 'wall-patrol' | 'carved-gate' | 'grandma-reply'
   // 12장 메인 1·2·3과 서브 둘 (docs/story-part3.md 제12장, story/chapterTwelve.ts)
-  | 'seventh-token' | 'outer-roster' | 'ten-bells' | 'ninth-sock' | 'pio-spar';
+  | 'seventh-token' | 'outer-roster' | 'ten-bells' | 'ninth-sock' | 'pio-spar'
+  // 13장 (docs/story-part3.md, story/chapterThirteen.ts)
+  | 'knock-in-stone' | 'keystone' | 'stone-wearer' | 'stone-tower';
 
 /** 게임에서 일어나서 퀘스트 목표를 채우는 일 */
 export type QuestEvent =
@@ -104,6 +106,8 @@ export type QuestEncounter = 'village-raid' | 'mist-holdout' | 'undying-gardener
   | 'wagon-escort'
   // 10장 메인 1: 순례 협곡의 잿불 뿔짐승 카르가스
   | 'kargas'
+  // 13장: 언덕이 몸을 일으킴, 천장이 버티는 동안의 갱도, 보스 돌을 껴입는 자
+  | 'hill-stirs' | 'ceiling-hold' | 'stone-clad'
   // 11장: 병실의 손님(때리지 않는다. 침상에 닿으면 센다), 카이렌의 방패선
   | 'ward-visitor' | 'shield-line'
   // 12장: 현상금 게시판 첫 의뢰, 성벽 밖 야영지 두 군데의 틈, 피오와의 겨루기
@@ -113,6 +117,8 @@ export type QuestEncounter = 'village-raid' | 'mist-holdout' | 'undying-gardener
 
 /** 살펴보기 지점 (story/chapterOne.ts의 SPOTS) */
 export type InspectSpot =
+  // 13장 (story/chapterThirteen.ts): knock-field·grain-stones·stone-tower는 퍼즐을 풀면 센다
+  | 'gorge-cracked-wall' | 'knock-field' | 'narrow-gap' | 'grain-stones' | 'mine-wall' | 'claw-marks' | 'stone-tower'
   // 11장 (story/chapterEleven.ts, story/stoneLetters.ts): mirror-signal·gate-article·stone-letters는 퍼즐을 풀면 센다
   | 'night-water' | 'cold-slope' | 'wall-tracks' | 'mirror-signal' | 'gate-article' | 'worn-line' | 'stone-letters'
   // 12장 (story/chapterTwelve.ts, story/rosterPuzzle.ts, story/curfewPatrol.ts)
@@ -411,6 +417,29 @@ const gordLine = (text: string): DialogueLine => ({ speaker: '고드', portrait:
 const tomaLine = (text: string): DialogueLine => ({ speaker: '토마', portrait: 'toma', text });
 const hannaLine = (text: string): DialogueLine => ({ speaker: '한나', portrait: 'hanna', text });
 const orsaLine = (text: string): DialogueLine => ({ speaker: '오르사', portrait: 'orsa', text });
+/** 13장: 제 초상화가 없는 채석장 석공들 */
+const quarryLine = (speaker: string, text: string): DialogueLine => ({ speaker, text });
+/** 13장 메인 1의 첫 대화. 석공이 시온을 알아보는 한 줄(할머니의 답장을 전했으면)만 달라진다. */
+function departureLines(...greeting: DialogueLine[]): DialogueLine[] {
+  const kairen = (text: string) => line2('kairen', '카이렌', text), mason = (text: string) => line2('graben-mason', '석공', text);
+  return [
+    kairen('명령서를 쓴 날과 받은 날이 사흘 어긋납니다.'),
+    hero('사흘이요? 이거, 통금 밤에 게시판 밑에 떨어져 있었어요. 이것도 사흘 늦은 거던데.'),
+    kairen('제 부관이 찾던 것입니다. 늦게 온 명령서마다 날짜가 적힌 귀퉁이를 떼어 모으고 있습니다. 제가 부탁했습니다.'),
+    hero('베껴 두면 안 돼요?'),
+    kairen('베낀 것은 증거가 되지 않습니다.'),
+    line2('iris', '이리스', '명령서를 찢어도 돼요?!'),
+    kairen('금하는 조항을 찾아보았습니다. 없었습니다. 어디서 사흘이 걸렸는지, 청사에 기록도 청해 두었습니다.'),
+    mason('단장님! 제가 낸 신고, 답 왔어요?'),
+    ...greeting,
+    kairen('어떤 신고입니까.'),
+    mason('사흘 전에 냈는데요! 바위 협곡 채석장에 간 다섯이 안 돌아왔다고요.'),
+    narrate('성문 광장', '명령서를 뒤집자, 얇은 종이 한 장이 뒤에 붙어 있다.'),
+    kairen('…여기 있습니다. 지금 읽었습니다.'),
+    kairen('바로 출발합니다. 이리스 경, 물과 빵을 챙기십시오.'),
+    mason('저도 갈게요. 거기 돌은 제가 알아요.'),
+  ];
+}
 const keeperLine = (text: string): DialogueLine => ({ speaker: '주막 주인', portrait: 'tavern-keeper', text });
 const razenLine = (text: string): DialogueLine => ({ speaker: '라젠', portrait: 'razen', text });
 const mirelLine = (text: string): DialogueLine => ({ speaker: '미렐', portrait: 'mirel', text });
@@ -3663,7 +3692,7 @@ export const QUESTS: QuestDef[] = [
       line2('kairen', '카이렌', '…그분이 직접 꺼내지 않으신 이야기를 제가 옮길 수는 없습니다. 다만 성벽의 법을 어긴 일은 아닙니다.'),
       hero('…알겠습니다.'),
       line2('kairen', '카이렌', '그보다, 늦었던 토벌 명령서가 오늘 아침에야 내려왔습니다. 행선지는 북동쪽 바위 협곡입니다.'),
-      hero('바위 협곡이면… 검은 짐승 떼 발자국이 이어지던 쪽이네요.'),
+      line2('iris', '이리스', '바위 협곡이면… 고원이랑 맞붙은 데잖아!'),
       line2('kairen', '카이렌', '제7조 손님이시니 동행은 자유입니다. 준비가 끝나면 바위 협곡으로 출발합니다.'),
     ],
   },
@@ -3724,6 +3753,198 @@ export const QUESTS: QuestDef[] = [
       pioLine('후아… 형 하나도 안 밀리네! 팔이 얼얼해!'),
       bramLine('자세는 제법 잡혔다. 팔이 아니라 발에서 밀어야 안 튕겨 나간다.'),
       pioLine('이거 받아, 형! 내가 깎은 작은 목검 부적이야. 다음엔 진짜로 한 번 밀어낼 거야!'),
+    ],
+  },
+  // ---------------------------------------------------------------- 13장 (docs/story-part3.md 제13장, story/chapterThirteen.ts)
+  {
+    // 메인 1. 돌 속의 두드림: 광장의 카이렌(사흘 어긋난 명령서, 신고) → 금 간 벽 → 세 군데에서 두드리기 → 틈 너머의 다섯 → 언덕이 움직인다 → 카이렌.
+    id: 'knock-in-stone', title: '돌 속의 두드림', giver: 'kairen', main: true, requires: 'ten-bells', completeOnTarget: true, turnIn: 'kairen',
+    objective: { label: '성문 광장의 카이렌에게 준비됐다고 말하기', need: 1, event: 'talk', npc: 'kairen', map: 'graben' },
+    sections: [
+      { title: '사흘 늦은 종이', steps: 2 },
+      { title: '여기 있다', steps: 2 },
+      { title: '숨 쉬는 언덕', steps: 2 },
+    ],
+    steps: [
+      { label: '성문 광장의 카이렌에게 준비됐다고 말하기', need: 1, event: 'talk', npc: 'kairen', map: 'graben',
+        lines: departureLines(), linesIf: [{ ifDone: 'grandma-reply', lines: departureLines(line2('graben-mason', '석공', '아, 어머니 답장 가져다주신 분!')) }] },
+      { label: '석공이 가리킨 금 간 벽 살펴보기', need: 1, event: 'inspect', spot: 'gorge-cracked-wall', map: 'stone-gorge' },
+      { label: '돌 더미를 세 군데에서 두드려 갇힌 사람들 찾기', need: 1, event: 'inspect', spot: 'knock-field', map: 'stone-gorge',
+        reward: { xp: 2200, gold: 340 } },
+      { label: '물 고인 틈에 대고 안부 묻기', need: 1, event: 'inspect', spot: 'narrow-gap', map: 'stone-gorge' },
+      { label: '빈터에서 일어나는 돌 언덕을 막아서기', need: 1, event: 'kill', encounter: 'hill-stirs', map: 'stone-gorge' },
+      { label: '금 간 벽 앞의 카이렌과 이야기하기', need: 1, event: 'talk', npc: 'kairen', map: 'stone-gorge' },
+    ],
+    rewardXp: 4200, rewardGold: 600,
+    offer: [hero('(바위 협곡이라. 짐을 챙겨서 단장님께 가 보자.)')],
+    reminder: [line2('kairen', '카이렌', '준비가 되시면 말씀하십시오. 바로 출발합니다.')],
+    remindersByStep: {
+      kairen: [
+        { steps: [1, 1], lines: [line2('kairen', '카이렌', '석공 분이 가리킨 벽부터 살펴봐 주십시오.')] },
+        { steps: [2, 2], lines: [line2('kairen', '카이렌', '갇힌 분들이 어디 계신지부터 찾아야 합니다. 저는 조용히 있겠습니다.')] },
+        { steps: [3, 3], lines: [line2('kairen', '카이렌', '틈에 대고 말을 걸어 보십시오. 몇 분이신지 알아야 합니다.')] },
+      ],
+    },
+    done: [
+      line2('iris', '이리스', '쫓아오진 않네. 다시 웅크렸어.'),
+      hero('사람들부터 꺼내야겠어요. 저놈은 그다음에.'),
+      line2('kairen', '카이렌', '같은 생각입니다.'),
+    ],
+  },
+  {
+    // 메인 2. 받침돌 하나: 석공(받침돌) → 결 읽기, 통돌에 튕김 → 카이렌 → 야영지의 토마(버팀목)와 브람(파쇄 일격) → 금 간 벽 → 석공.
+    id: 'keystone', title: '받침돌 하나', giver: 'graben-mason', main: true, requires: 'knock-in-stone', completeOnTarget: true, turnIn: 'graben-mason',
+    objective: { label: '석공에게 돌 더미 치우는 법 묻기', need: 1, event: 'talk', npc: 'graben-mason', map: 'stone-gorge' },
+    sections: [
+      { title: '한 번에요', steps: 3 },
+      { title: '길 내기', steps: 2 },
+      { title: '금 간 벽', steps: 2 },
+    ],
+    steps: [
+      { label: '석공에게 돌 더미 치우는 법 묻기', need: 1, event: 'talk', npc: 'graben-mason', map: 'stone-gorge', lines: [
+        hero('지렛대로 들어내면 안 돼요?'),
+        line2('graben-mason', '석공', '더미를 들면 천장이 먼저 내려앉아요. 정으로 쪼면 울려서 또 내려앉고.'),
+        line2('graben-mason', '석공', '더미를 다 물고 있는 돌이 하나씩 있어요. 받침돌이요. 그것만 한 번에 깨면 더미가 앞으로 쏟아져요.'),
+        line2('iris', '이리스', '한 번에 안 깨지면?'),
+        line2('graben-mason', '석공', '…그러니까 한 번에요. 떠 놓은 돌로 연습부터 해 봐요.'),
+      ] },
+      { label: '물을 부어 결을 읽고, 떠 놓은 돌 셋과 통돌 치기', need: 1, event: 'inspect', spot: 'grain-stones', map: 'stone-gorge' },
+      { label: '카이렌에게 버팀목이 필요한지 묻기', need: 1, event: 'talk', npc: 'kairen', map: 'stone-gorge', lines: [
+        hero('자리는 알겠는데, 힘이 돌 속까지 안 들어가요.'),
+        line2('kairen', '카이렌', '사람들이 나올 길에 버팀목도 필요합니다. 가까운 곳은 성벽 밖 야영지입니다.'),
+        hero('…칼은, 물어볼 사람이 거기 있어요.'),
+        line2('kairen', '카이렌', '이쪽은 저희가 지키겠습니다. 다녀오십시오.'),
+      ] },
+      { label: '성벽 밖 야영지의 토마에게 버팀목 부탁하기', need: 1, event: 'talk', npc: 'toma', map: 'graben-camp', lines: [
+        hero('토마 씨, 갱도에 사람들이 갇혔어요. 버팀목으로 쓸 나무가 있을까요?'),
+        line2('toma', '토마', '버팀목? 수레 고치려던 통나무가 있소. 다 가져가시오. 수레는 하루 더 서 있어도 안 죽소.'),
+      ] },
+      { label: '브람에게 돌 깨는 법 묻기', need: 1, event: 'talk', npc: 'bram', map: 'graben-camp', rewardSkill: 'shatter', lines: [
+        bramLine('돌 깨러 왔다며.'),
+        hero('고개에서 받침돌 깼을 때처럼 했는데, 이번엔 튕겨요.'),
+        bramLine('그때 그 돌은 더미에 눌려 반은 갈라져 있었다. 이번 건 속이 통째야.'),
+        bramLine('쳐 봐라.'),
+        narrate('성벽 밖 야영지', '방책 곁의 차돌을 쳤다. 칼이 튕긴다.'),
+        bramLine('봤다. 닿기 전에 힘을 빼는군. 튕길까 봐.'),
+        hero('…….'),
+        bramLine('멈춰 서라. 발 붙이고, 숨 참고, 모아. 칼이 무거워질 때까지.'),
+        bramLine('그리고 한 번이다. 두 번 칠 생각이면 치지 마라.'),
+        narrate('성벽 밖 야영지', '차돌이 소리 없이 둘로 갈라진다.'),
+        pioLine('우와아! 형, 그거 이름 뭐야?'),
+        bramLine('없다. 용병들은 그냥 길 내기라고 했다.'),
+        pioLine('그럼 내가 지을래. 파쇄 일격!'),
+        hero('파쇄는 어디서 배웠어?'),
+        pioLine('토마 아저씨가 돌 깰 때 그랬어. "에잇, 파쇄다!"'),
+        line2('toma', '토마', '…큼. 버팀목이나 싣겠소.'),
+        bramLine('모으는 동안은 못 피한다. 아무 때나 쓰지 마라.'),
+        hero('같이 가 주시면 안 돼요?'),
+        bramLine('나까지 가면 여기 틈이 둘 다 빈다. 가라.'),
+      ] },
+      { label: '파쇄 일격으로 옛 갱도의 금 간 벽 깨기', need: 1, event: 'inspect', spot: 'mine-wall', map: 'stone-gorge' },
+      { label: '석공과 이야기하기', need: 1, event: 'talk', npc: 'graben-mason', map: 'stone-gorge' },
+    ],
+    rewardXp: 4200, rewardGold: 600,
+    offer: [hero('(석공한테 저 더미를 어떻게 치우면 되는지 물어보자.)')],
+    reminder: [line2('graben-mason', '석공', '받침돌만 한 번에 깨면 돼요. 한 번에요.')],
+    remindersByStep: {
+      'graben-mason': [
+        { steps: [1, 1], lines: [line2('graben-mason', '석공', '물을 붓고, 제일 먼저 마르는 줄을 봐요. 그 줄 끝에 서서 치면 돼요.')] },
+        { steps: [2, 4], lines: [line2('graben-mason', '석공', '버팀목 자리는 제가 재 놓을게요. 얼른 다녀오세요.')] },
+        { steps: [5, 5], lines: [line2('graben-mason', '석공', '벽 두께는 제가 재 봤어요. 어른 팔 하나예요. 멈춰 서서 힘을 모아 치세요.')] },
+      ],
+      toma: [{ steps: [4, 4], lines: [line2('toma', '토마', '통나무는 싣는 중이오. 브람 영감이 아까부터 이쪽을 보던데.')] }],
+      bram: [{ steps: [3, 3], lines: [bramLine('토마한테 먼저 가 봐라. 통나무부터 실어야 하니.')] }],
+    },
+    done: [
+      line2('iris', '이리스', '이 길이면 저 언덕 안 깨우고 들어갈 수 있겠는데?'),
+      line2('kairen', '카이렌', '그렇습니다. 잘하셨습니다.'),
+      line2('graben-mason', '석공', '안에서 무너진 갱도랑 이어져요. 버팀목 들고 따라갈게요.'),
+    ],
+  },
+  {
+    // 메인 3. 돌을 껴입는 자: 옛 갱도의 카이렌 → 천장이 버티는 동안 → 늙은 석공 → 보스 → 발톱 자국 → 해 질 녘 카이렌 → 이튿날 문지기(14장 예고).
+    id: 'stone-wearer', title: '돌을 껴입는 자', giver: 'kairen', main: true, requires: 'keystone', completeOnTarget: true, turnIn: 'graben-gatekeeper',
+    objective: { label: '옛 갱도의 카이렌과 이야기하기', need: 1, event: 'talk', npc: 'kairen', map: 'old-mine' },
+    sections: [
+      { title: '백을 세겠습니다', steps: 3 },
+      { title: '무엇부터 벗길까', steps: 2 },
+      { title: '백하나', steps: 2 },
+    ],
+    steps: [
+      { label: '옛 갱도의 카이렌과 이야기하기', need: 1, event: 'talk', npc: 'kairen', map: 'old-mine', lines: [
+        line2('graben-mason', '석공', '받침돌이 셋이에요. 하나 깰 때마다 천장이 비어요. 버팀목 세울 동안 받칠 게 없는데….'),
+        line2('kairen', '카이렌', '그동안은 제가 받치겠습니다.'),
+        line2('graben-mason', '석공', '천장을요? 뭘로요?'),
+        line2('kairen', '카이렌', '백을 세겠습니다. 백 안에 모두 나오셔야 합니다.'),
+        narrate('옛 갱도', '카이렌이 한 손을 든다. 떨어지던 돌가루가 허공에 멈춘다.'),
+        hero('…….'),
+        line2('iris', '이리스', '놀라는 건 나중에! 하나, 둘, 셋!'),
+      ] },
+      { label: '카이렌이 백을 세는 동안 받침돌 셋 깨기', need: 1, event: 'kill', encounter: 'ceiling-hold', map: 'old-mine',
+        reward: { xp: 3000, gold: 460 } },
+      { label: '밖으로 나온 늙은 석공과 이야기하기', need: 1, event: 'talk', npc: 'old-mason', map: 'stone-gorge', lines: [
+        quarryLine('늙은 석공', '해가 이렇게 밝았나.'),
+        line2('graben-mason', '석공', '형님! 신고했어요! 사흘 전에 했는데 그게 종이 뒤에 붙어서….'),
+        quarryLine('늙은 석공', '됐다. 네가 두드리는 소린 줄 알았다. 박자가 급하더라.'),
+        hero('갱도는 왜 무너졌어요?'),
+        quarryLine('늙은 석공', '저놈이 기둥돌을 뽑아 갔소. 등에 대니까 얼음이 확 돋더니 딱 붙더군. 옷 입듯이.'),
+        hero('옷…. 그럼 벗길 수도 있겠네요.'),
+        narrate('바위 협곡', '빈터의 돌 언덕이 몸을 일으킨다. 돌이 돌을 긁는 소리가 협곡을 울린다.'),
+        line2('kairen', '카이렌', '저는 오늘 몫을 다 썼습니다. 떨어지는 돌은 저희가 막겠습니다. 뒤는 보지 마십시오.'),
+      ] },
+      { label: '돌을 껴입는 자', need: 1, event: 'kill', encounter: 'stone-clad', map: 'stone-gorge' },
+      { label: '쓰러진 짐승 살펴보기', need: 1, event: 'inspect', spot: 'claw-marks', map: 'stone-gorge' },
+      { label: '협곡 어귀의 카이렌과 이야기하기', need: 1, event: 'talk', npc: 'kairen', map: 'stone-gorge', lines: [
+        hero('아까 천장이요. 손도 안 대고 받치셨잖아요.'),
+        line2('kairen', '카이렌', '보셨습니까.'),
+        hero('다 봤죠.'),
+        line2('kairen', '카이렌', '저는 계승자입니다. 질서의 신, 세르딘의 힘을 물려받았습니다.'),
+        hero('(계승자. …브람 씨 얘기는, 내가 옮길 게 아니지.)'),
+        hero('왜 말 안 하셨어요?'),
+        line2('kairen', '카이렌', '아무도 묻지 않았습니다.'),
+        hero('그 힘이면 처음부터 돌을 다 치울 수도 있었던 거 아니에요?'),
+        line2('kairen', '카이렌', '백을 셀 만큼만 씁니다. 제가 정한 규칙입니다.'),
+        hero('백 안에 못 나왔으면요?'),
+        line2('kairen', '카이렌', '…….'),
+        line2('kairen', '카이렌', '백하나를 세어 본 적은 없습니다. 오늘은 셀 뻔했습니다.'),
+        line2('iris', '이리스', '단장님! 석공 아저씨들이 밥 먹고 가래요!'),
+        line2('kairen', '카이렌', '…명령입니까.'),
+        line2('iris', '이리스', '초대요!'),
+        line2('kairen', '카이렌', '가겠습니다.'),
+      ] },
+      { label: '그라벤 성문의 문지기와 이야기하기', need: 1, event: 'talk', npc: 'graben-gatekeeper', map: 'graben' },
+    ],
+    rewardXp: 4800, rewardGold: 680, rewardItems: [{ id: 'knocking-stone', count: 1 }],
+    offer: [hero('(안쪽 더미는 받침돌 셋. 단장님이랑 순서를 맞춰야겠다.)')],
+    reminder: [line2('kairen', '카이렌', '준비가 되시면 말씀하십시오. 세기 시작하면 멈추지 않습니다.')],
+    remindersByStep: {
+      kairen: [{ steps: [2, 3], lines: [line2('kairen', '카이렌', '떨어지는 돌은 저희가 막겠습니다. 뒤는 보지 마십시오.')] }],
+      'graben-gatekeeper': [{ steps: [0, 5], lines: [line2('graben-gatekeeper', '문지기', '단장님은 바위 협곡에 나가 계십니다. 명령서는 제가 맡아 두었습니다. 날짜도 적어 두었습니다.')] }],
+    },
+    done: [
+      line2('graben-gatekeeper', '문지기', '손님을 찾는 분이 성문에 와 계십니다. 맞는 조항을 찾다가 벽에 기대 주무십니다.'),
+      hero('어떻게 생긴 분인데요?'),
+    ],
+  },
+  {
+    // 서브. 돌탑 내기 (닫히지 않음): 석공들의 채석장에서 돌 일곱 개를 쌓는다. 규칙은 story/stoneTower.ts.
+    id: 'stone-tower', title: '돌탑 내기', giver: 'old-mason', requires: 'stone-wearer', completeOnTarget: true, turnIn: 'old-mason',
+    objective: { label: '바위 협곡에서 돌 일곱 개 쌓기', need: 1, event: 'inspect', spot: 'stone-tower', map: 'stone-gorge' },
+    steps: [
+      { label: '바위 협곡에서 돌 일곱 개 쌓기', need: 1, event: 'inspect', spot: 'stone-tower', map: 'stone-gorge' },
+      { label: '늙은 석공과 이야기하기', need: 1, event: 'talk', npc: 'old-mason', map: 'stone-gorge' },
+    ],
+    rewardXp: 2000, rewardGold: 380, rewardGear: ['mason-plumb'],
+    offer: [
+      quarryLine('늙은 석공', '구해 준 값은 돌로 갚는 게 우리 법이오. 일곱 개 쌓으면 이거 주겠소.'),
+      hero('못 쌓으면요?'),
+      quarryLine('늙은 석공', '쌓을 때까지 밥을 먹이지.'),
+    ],
+    reminder: [quarryLine('늙은 석공', '돌은 저기 일곱 개요. 넓적한 면부터 보시오.')],
+    done: [
+      quarryLine('늙은 석공', '섰네. …자, 이건 내 다림추요. 똑바로 서 있는지 모르겠을 때 보시오.'),
+      hero('돌이요?'),
+      quarryLine('늙은 석공', '돌도.'),
     ],
   },
   // ---------------------------------------------------------------- 3장 서브 1·2 (docs/story-chapter3.md "서브 퀘스트 (2개)", story/chapterThreeSides.ts)

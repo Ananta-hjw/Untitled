@@ -25,7 +25,7 @@ import frames from '../assets/village/frames.json';
 import snowProps from '../assets/chapter4/snow-props/snow-props.webp?url';
 import snowPropFrames from '../assets/chapter4/snow-props/snow-props.json';
 import { WalkArea } from './walkArea';
-import { addGroundImage, drawFieldArt, hasCustomMapArt, mapArtKey, preloadMapArt } from './mapArt';
+import { addGroundImage, drawFieldArt, fieldArtKey, hasCustomMapArt, preloadMapArt } from './mapArt';
 import { drawInterior } from './interiorArt';
 import { mapObstacles, mapPolygon, type GameMap, type MapId } from './maps';
 import { ROWEN_SHORTCUT_PROP } from './rowenShortcut';
@@ -138,7 +138,7 @@ export function buildMap(scene: Phaser.Scene, map: GameMap): WalkArea {
       if (!buildingTexture.has(f.name)) buildingTexture.add(f.name, 0, f.x, f.y, f.w, f.h);
     }
   }
-  if (map.indoorThreshold || scene.textures.exists(mapArtKey(map.id))) drawFieldArt(scene, map);
+  if (map.indoorThreshold || scene.textures.exists(fieldArtKey(map))) drawFieldArt(scene, map);
   else {
     const floor = addGroundImage(scene, { key: 'village-ground', x: 0, y: 0, width: WORLD_WIDTH, height: WORLD_HEIGHT });
     if (map.groundTint !== undefined) floor.setTint(map.groundTint);

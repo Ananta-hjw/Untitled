@@ -9,7 +9,7 @@ import { HeroSprite } from '../../../entities/HeroSprite';
 import { attackFacingFor, attackVector, movementFacing, strikePoseStart, type Facing } from '../../../entities/heroFrames';
 import type { Enemy } from '../../../combat/Enemy';
 import type { ImpactEffects } from '../../../combat/ImpactEffects';
-import { SHATTER, ShatterSwing, insideShatter, reachesBreakable, shatterCenter, shatterDamage, type Point } from '../../../combat/shatter.ts';
+import { SHATTER, ShatterSwing, insideShatter, nearestBreakable, shatterCenter, shatterDamage, type Point } from '../../../combat/shatter.ts';
 import type { Interactable } from '../../../world/interactables';
 
 export interface ShatterHost {
@@ -115,7 +115,8 @@ export class ShatterSkill {
       const len = Math.hypot(c.x - hero.x, c.y - hero.y) || 1;
       this.host.strikeEnemy(enemy, damage, (c.x - hero.x) / len, (c.y - hero.y) / len);
     }
-    const spot = this.host.spots().find(s => s.needs === 'shatter' && reachesBreakable(center, s));
+    // 깰 자리가 여럿이면 내려친 가운데에서 가장 가까운 것 하나만 깬다.
+    const spot = nearestBreakable(center, this.host.spots().filter(s => s.needs === 'shatter'));
     if (spot) this.host.breakSpot(spot);
   }
 

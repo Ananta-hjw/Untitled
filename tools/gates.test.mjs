@@ -5,7 +5,9 @@ import {
   HIDDEN_GATES, LEGACY_GATE_KEYS, SHORTCUT_GATES, emptyWorldGates, gateOpened, migrateLegacyGates,
   openGate, parseWorldGates, serializeWorldGates,
 } from '../src/world/gates.ts';
-import { MAPS } from '../src/world/maps.ts';
+import { MAPS, walkable } from '../src/world/maps.ts';
+import { HIDDEN_CAVES } from '../src/world/hiddenCaves.ts';
+import { findInteractable } from '../src/world/interactables.ts';
 import { WorldGates } from '../src/scenes/game/systems/WorldGates.ts';
 
 test('탐색 능력 넷은 처음에 하나도 없고, 저장했다 불러와도 얻은 것만 남으며 모르는 값은 버린다', () => {
@@ -53,6 +55,34 @@ test('세 금 간 벽 원화는 맵에 들어올 때 각 벽의 열림 기록을
     assert.deepEqual(opened.props.find(prop => prop.id === id), { ...closedProp, texture: `${id}-open` });
     assert.deepEqual(opened.obstacles, closed.obstacles);
     assert.deepEqual(opened.exits, closed.exits);
+  }
+});
+
+test('금 간 벽: 배우기 전에는 살펴보기만 하고, 배우면 깨는 자리, 깬 뒤에는 굴로 들어가는 자리가 된다', () => {
+  for (const { id } of HIDDEN_GATES) {
+    const map = Object.values(MAPS).find(m => m.props.some(prop => prop.id === id));
+    const spotOf = m => m.interactables.find(spot => spot.id === id);
+    const saved = new Map([['untitled-rpg.abilities', serializeAbilities(learnAbility(new Set(), 'shatter'))]]);
+    const storage = { getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value), removeItem: key => saved.delete(key) };
+    assert.equal(spotOf(new WorldGates(undefined, new Map()).mapFor(map.id, map, {})).needs, undefined);
+    const gates = new WorldGates(storage, new Map()), here = gates.mapFor(map.id, map, {}), spot = spotOf(here);
+    assert.equal(spot.needs, 'shatter');
+    const log = [];
+    const host = { map: here, swapProp: prop => log.push(prop.texture), applyMap: opened => { host.map = opened; }, removeSpot: s => log.push(s === spot),
+      addSpot: s => log.push(s.enter.to), callout() {}, hideTalkMarker() {} };
+    assert.equal(gates.breakWall(host, { ...spot, id: 'story-elsewhere' }), false);
+    assert.equal(gates.breakWall(host, spot), true);
+    const cave = HIDDEN_CAVES.find(c => c.wall === id);
+    assert.deepEqual(log, [`${id}-open`, true, cave.id]);
+    assert.equal(cave.outside.map, map.id);
+    // 다시 들어와도 열려 있고, 굴에서 나오면 벽 앞에 선다.
+    const again = spotOf(new WorldGates(storage, new Map()).mapFor(map.id, map, {}));
+    assert.deepEqual([again.enter.to, again.needs, again.inspect], [cave.id, undefined, undefined]);
+    const back = MAPS[cave.id].interactables[0].enter;
+    assert.equal(back.to, map.id);
+    assert.ok(Math.hypot(back.at.x - again.x, back.at.y - again.y) < 260);
+    assert.equal(findInteractable(back.at.x, back.at.y, [again]), undefined, '나오자마자 다시 들어가지 않는다');
+    assert.ok(walkable(map, back.at.x, back.at.y), id);
   }
 });
 
