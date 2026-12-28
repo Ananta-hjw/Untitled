@@ -15,8 +15,12 @@ function isLoadedImage(textures: Phaser.Textures.TextureManager, key: string): b
  *
  * `preload` 동안 있는지 물어본 그림(`textures.exists`)이 이 맵이 쓰는 그림이다. 불러오는 코드는 모두 먼저 이것을 묻고,
  * Phaser의 로더도 겹치는 키를 이것으로 거른다. 앞 장면의 객체는 이미 사라진 뒤라 지워도 안전하다.
+ * `retired`가 참인 그림은 이야기가 지나가 다시 나오지 않는 것이다(story/retiredArt.ts). 이미 있다고 답해 부르지 않게 하고,
+ * 이 맵이 쓰는 것으로 적지도 않아 남아 있던 것까지 지워지게 한다.
  */
-export function preloadKeepingMemory(scene: Phaser.Scene, map: string, preload: () => void): void {
+export function preloadKeepingMemory(
+  scene: Phaser.Scene, map: string, preload: () => void, retired: (key: string) => boolean = () => false,
+): void {
   const { textures } = scene;
   let keeper = keepers.get(textures);
   if (!keeper) keepers.set(textures, keeper = new TextureKeeper());
@@ -24,6 +28,7 @@ export function preloadKeepingMemory(scene: Phaser.Scene, map: string, preload: 
   const asked = keeper;
   const exists = textures.exists;
   textures.exists = key => {
+    if (retired(key)) return true;
     asked.need(key);
     return exists.call(textures, key);
   };

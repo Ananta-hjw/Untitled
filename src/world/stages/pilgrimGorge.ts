@@ -266,7 +266,6 @@ export const PILGRIM_GORGE_STAGE: StageDefinition<MapStage & WagonPainter> = {
     loadStageImage(scene, GORGE_SCORCHED_ROCK_TEXTURE, scorchedRockUrl);
     loadStageImage(scene, FIRE, fireUrl);
     preloadNpcs(scene, whiteCartPeople(quests, PILGRIM_GORGE));
-    preloadMonsters(scene, [{ key: 'ember-wolf' }]);
   },
   create(ctx) {
     const { scene } = ctx, first = ctx.quests;

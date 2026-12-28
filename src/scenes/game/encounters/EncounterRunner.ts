@@ -25,8 +25,8 @@ export class EncounterRunner<E> {
   }
 
   /** 고른 사건들이 부를 수 있는 적 (그림을 미리 읽어 둔다) */
-  preloadSpawns(quests: QuestState, mapId: MapId): { readonly key: EnemyKey }[] {
-    return this.definitions.flatMap(d => [...(d.preloadSpawns?.(quests, mapId) ?? [])]);
+  preloadSpawns(quests: QuestState, mapId: MapId, readSave: (key: string) => string | null): { readonly key: EnemyKey }[] {
+    return this.definitions.flatMap(d => [...(d.preloadSpawns?.(quests, mapId, readSave) ?? [])]);
   }
 
   create(host: EncounterHost<E>): void {

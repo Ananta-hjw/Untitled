@@ -113,7 +113,3 @@ export function luggageDialogue(npc: NpcId, state: QuestState): DialogueLine[] |
     default: return undefined;
   }
 }
-/** 서브 의뢰인의 말 (story/quests.ts) */
-export const luggagePilgrim = pilgrim;
-export const luggageGrandma = grandma;
-export const luggageDriver = driver;

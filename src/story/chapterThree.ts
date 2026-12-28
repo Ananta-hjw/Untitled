@@ -387,9 +387,10 @@ export function chapterThreeKillCounts(state: QuestState, map: MapId, kind: stri
   return storyFoe || !(map === 'river-road' && kind === 'shoal-glider' && whiteFlowerStep(state) === 2);
 }
 
-/** 이 맵에서 나올 수 있는 3장 단계 몬스터 전부 (미리 불러 둔다) */
-export function chapterThreeSpawnsAnyStep(map: MapId): MapEnemySpawn[] {
+/** 이 맵에서 앞으로 나올 수 있는 이야기 몬스터 전부 (미리 불러 둔다). 이미 마친 퀘스트의 큰 보스는 뺀다. */
+export function chapterThreeSpawnsAnyStep(state: QuestState, map: MapId): MapEnemySpawn[] {
   const side = [...sideSpawnsAnyStep(map), ...chapterFourSpawnsAnyStep(map), ...chapterNineSpawnsAnyStep(map)];
+  if (map === 'pond-village' && state[GARDEN_QUEST]?.status === 'done') return side;
   if (map === 'river-road') return [{ key: 'shoal-glider', ...PILGRIM_RAIDERS[0] }, ...side];
   if (map === 'willow-field') return [...HOUND_PACK.map(p => ({ ...p })), ...side];
   if (map === 'pond-village') return [{ key: 'channel-keeper', ...CHANNELS.west.keeper }, { key: 'pondweed-creeper', ...POND_CREEPERS[0]! }, { key: 'undying-gardener', x: GARDEN_ARENA.x, y: GARDEN_ARENA.y }, ...side];

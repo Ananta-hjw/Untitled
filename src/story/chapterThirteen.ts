@@ -243,9 +243,9 @@ export function chapterThirteenDialogue(npc: NpcId, state: QuestState): Dialogue
   const away = partyAtGorge(state), done = chapterThirteenDone(state);
   switch (npc) {
     case 'kairen':
-      if (wearer !== undefined) return [kairen(done ? '채석장 신고는 이제 제 책상으로 바로 옵니다. 석공 분들이 그렇게 정하셨습니다.' : wearer >= 6 ? '문지기가 손님을 찾고 있습니다. 가 보십시오.' : '떨어지는 돌은 저희가 막겠습니다. 뒤는 보지 마십시오.')];
+      if (wearer !== undefined) return [kairen(done ? '채석장 신고는 이제 제 책상으로 바로 옵니다. 석공 분들이 그렇게 정하셨습니다.' : '문지기가 손님을 찾고 있습니다. 가 보십시오.')];
       if (keystone !== undefined) return [kairen(keystone === 3 || keystone === 4 ? '이쪽은 저희가 지키겠습니다. 다녀오십시오.' : '갱도 안의 두드림은 고릅니다. 아직 괜찮습니다.')];
-      return [kairen(knock === 0 ? '준비가 되시면 말씀하십시오. 바로 출발합니다.' : '갇힌 분들이 어디 계신지부터 찾아야 합니다.')];
+      return [kairen(knock === 0 ? '준비가 되시면 말씀하십시오. 바로 출발합니다.' : '사람부터 꺼내겠습니다. 언덕은 그다음입니다.')];
     case 'iris':
       if (done) return [gorgeIris('석공 아저씨들이 성벽에 우리 이름 새겨 준대. 아주 작게. 규정에 안 걸리게.')];
       if (wearer !== undefined) return [gorgeIris(wearer >= 6 ? '문지기 아저씨가 너 찾던데? 누가 왔나 봐.' : wearer === 5 ? '배고프다. 저쪽에서 국 끓이는 냄새 나.' : '아저씨들은 내가 볼게. 넌 앞만 봐!')];

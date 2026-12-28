@@ -10,6 +10,8 @@ import type { QuestState } from './quests.ts';
 export const EMBERS_QUEST = 'gorge-embers' as const;
 export const WARD_QUEST = 'white-ward' as const;
 export const LUGGAGE_QUEST = 'lost-luggage' as const;
+/** 카르가스와 마주하는 대사를 이미 보았는지 (쓰러져 다시 찾아오면 곧바로 싸운다) */
+export const KARGAS_MET_KEY = 'untitled-rpg.kargas-met';
 
 /** 메인 1 「협곡의 잿불」: 0 덤불 · 1 불길 끊기 · 2 방울 소리 · 3 불티 늑대 · 4 순례자 · 5 카르가스 · 6 뿔 조각 · 7 수레의 사제 */
 export const embersStep = (state: QuestState): number | undefined => questStep(state, EMBERS_QUEST);

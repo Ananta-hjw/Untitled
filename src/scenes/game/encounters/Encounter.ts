@@ -254,7 +254,7 @@ export interface EncounterDefinition<E, T extends Encounter<E> = Encounter<E>> {
   readonly id: string;
   active?(quests: QuestState, map: MapId): boolean;
   /** 그림을 미리 읽어 둘 적 (어느 단계에서든 나올 수 있는 것) */
-  preloadSpawns?(quests: QuestState, map: MapId): readonly { readonly key: EnemyKey }[];
+  preloadSpawns?(quests: QuestState, map: MapId, readSave: (key: string) => string | null): readonly { readonly key: EnemyKey }[];
   create(host: EncounterHost<E>): T;
 }
 

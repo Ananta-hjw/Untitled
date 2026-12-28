@@ -159,6 +159,6 @@ export class TwoGaps implements Encounter<Enemy> {
 
 export const TWO_GAPS_ENCOUNTER: EncounterDefinition<Enemy, TwoGaps> = {
   id: 'two-gaps',
-  preloadSpawns: quests => rosterStep(quests) !== undefined ? UNIQUE_KEYS : [],
+  preloadSpawns: quests => (rosterStep(quests) ?? Infinity) < Infinity ? UNIQUE_KEYS : [],
   create: host => new TwoGaps(host),
 };

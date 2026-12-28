@@ -426,7 +426,7 @@ export class HeroSprite extends Phaser.GameObjects.Container {
   getBlade(): Blade {
     const f = this.frame;
     const p = this.parentContainer;
-    const key = `${this.x}|${this.y}|${this.scaleX}|${this.scaleY}|${this.angle}|${p ? `${p.x}|${p.y}` : ''}|${this.image.x}|${this.image.y}|${f.name}|${this.weapon ?? ''}|${this.weaponFront.x}|${this.weaponFront.y}|${this.weaponFront.rotation}|${this.weaponFront.scaleX}|${this.weaponFront.scaleY}`;
+    const key = `${this.x}|${this.y}|${this.scaleX}|${this.scaleY}|${this.angle}|${p ? `${p.x}|${p.y}` : ''}|${this.image.x}|${this.image.y}|${this.image.scaleX}|${this.image.scaleY}|${this.image.rotation}|${f.name}|${this.weapon ?? ''}|${this.weaponFront.x}|${this.weaponFront.y}|${this.weaponFront.rotation}|${this.weaponFront.scaleX}|${this.weaponFront.scaleY}`;
     if (key === this.bladeCacheKey) {
       return { base: { x: this.bladeCache.base.x, y: this.bladeCache.base.y }, tip: { x: this.bladeCache.tip.x, y: this.bladeCache.tip.y } };
     }

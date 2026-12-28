@@ -78,6 +78,6 @@ export class FrostMane implements Encounter<Enemy> {
 export const FROST_MANE_ENCOUNTER: EncounterDefinition<Enemy, FrostMane> = {
   id: 'frost-mane',
   // 결투 뒤 같은 방문에서 단계 6이 되기도 하므로, 고갯길이면 언제나 미리 불러 둔다.
-  preloadSpawns: (_quests, map) => map === 'frost-ridge-road' ? [{ key: 'frost-mane' }] : [],
+  preloadSpawns: (quests, map) => map === 'frost-ridge-road' && quests['refugee-column']?.status !== 'done' ? [{ key: 'frost-mane' }] : [],
   create: host => new FrostMane(host),
 };

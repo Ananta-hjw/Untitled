@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { KARGAS_MET_KEY } from '../src/story/chapterTenSteps.ts';
 import { KARGAS_ARENA } from '../src/world/pilgrimGorge.ts';
 import { test } from 'node:test';
 import {
@@ -183,4 +184,8 @@ test('보스 연습: replaceAll이 실패하면 PRACTICE_KEY를 되돌려 고아
   assert.equal(session.begin('gardener'), undefined);
   assert.equal(raw.getItem(PRACTICE_KEY), null, '실패 시 연습 키가 남지 않는다');
   assert.equal(session.active, undefined);
+});
+
+test('보스 연습: 카르가스와 처음 마주한 기록을 빼서 대사부터 다시 본다', () => {
+  assert.equal(practiceSlices({ [KARGAS_MET_KEY]: 'met' }, bossPractice('kargas'))[KARGAS_MET_KEY], undefined);
 });

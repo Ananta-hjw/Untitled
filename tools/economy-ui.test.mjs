@@ -131,6 +131,20 @@ test('소모품은 느려짐을 풀고, 재사용 시간 안에는 남은 초를
   assert.equal(itemPanel.statuses.at(-1).error, true);
 });
 
+test('승급: 8장 뒤에도 방어구는 1단계까지만 올린다 (2단계 재료를 아직 주지 않는다)', () => {
+  const quests = { 'first-sword': { status: 'done', step: 0, count: 0 }, 'thousand-years': { status: 'done', step: 5, count: 0 } };
+  const { ui, economy, characterPanel } = setup({ quests });
+  const { maxPromotionRank } = ui.characterView();
+  assert.deepEqual(['weapon', 'head', 'body', 'hands', 'feet'].map(maxPromotionRank), [2, 1, 1, 1, 1]);
+  economy.changeGold(5000);
+  economy.receive(0, [{ id: 'bronze-ingot', count: 2 }]);
+  ui.promoteGearSlot('head');
+  ui.promoteGearSlot('head');
+  assert.equal(economy.character.gear.rank.head, 1);
+  assert.match(characterPanel.statuses.at(-1).message, /현재 장에서는/);
+  assert.equal(economy.inventory.items['bronze-ingot'], 1, '막힌 승급은 재료를 쓰지 않는다');
+});
+
 test('승급은 도란의 검 전에는 막히고, 뒤에는 축하 카드를 띄운다', () => {
   const locked = setup();
   locked.ui.promoteGearSlot('weapon');

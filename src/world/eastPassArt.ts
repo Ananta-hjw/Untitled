@@ -10,13 +10,17 @@ import ladderOpen from '../assets/maps/east-pass/ladder-open.webp?url';
 import charcoalKiln from '../assets/maps/east-pass/charcoal-kiln.webp?url';
 import charcoalSmoke from '../assets/maps/east-pass/charcoal-smoke.webp?url';
 
-export function preloadEastPass(scene: Phaser.Scene): void {
+/** 고갯길의 소품. only는 빌려 쓰는 맵(협곡, 벽 밑 길 …)이 쓰는 텍스처 이름이고, 밧줄 사다리는 열고 닫는 두 그림을 늘 함께 부른다. */
+export function preloadEastPass(scene: Phaser.Scene, only?: ReadonlySet<string>): void {
+  const ladder = !only || [...only].some(texture => texture.startsWith('east-pass-rope-ladder-'));
   for (const [key, url] of Object.entries({ 'dead-tree': tree, 'cliff-straight': cliff, 'cliff-corner': corner,
     'stone-shelter': shelter, 'rope-ladder-closed': ladderClosed, 'rope-ladder-open': ladderOpen,
     'charcoal-kiln': charcoalKiln, 'charcoal-smoke': charcoalSmoke })) {
+    if (only && !only.has(`east-pass-${key}`) && !(ladder && key.startsWith('rope-ladder-'))) continue;
     if (!scene.textures.exists(`east-pass-${key}`)) scene.load.image(`east-pass-${key}`, url);
   }
-  preloadFestival(scene);
+  // 도르의 모닥불은 고갯길에만 있다
+  if (!only) preloadFestival(scene);
 }
 
 /** Independent campfire and roof transparency use the same paused game clock as NPCs. */

@@ -46,8 +46,16 @@ export function isArmorSlot(slot: SlotId): slot is ArmorSlotId {
 
 /** 승급(진화) 최대 단계: 0(기본) ~ 5(5단계 진화). */
 export const MAX_RANK = 5;
-/** 지금 구현된 장까지 허용되는 최대 승급 단계: 8장 석주 파수꾼 이후 2단계 진화(+2)까지 연다(무기·방어구 공통). */
+/** 지금 구현된 장까지 허용되는 무기의 최대 승급 단계: 8장 석주 파수꾼 이후 2단계 진화(+2)까지 연다. */
 export const CURRENT_CHAPTER_MAX_RANK = 2;
+/** 방어구의 최대 승급 단계. 2단계에 쓸 승급 재료를 줄 장이 정해지면 올린다. */
+export const CURRENT_ARMOR_MAX_RANK = 1;
+
+/** 지금 이 칸을 올릴 수 있는 단계. laterRanks는 1단계 위가 열렸는지(8장 석주 파수꾼 이후) */
+export function slotMaxRank(slot: EnhanceSlotId, laterRanks: boolean): number {
+  if (slot !== 'weapon') return CURRENT_ARMOR_MAX_RANK;
+  return laterRanks ? CURRENT_CHAPTER_MAX_RANK : 1;
+}
 
 export interface PromotionStageDef {
   rank: number;

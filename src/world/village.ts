@@ -5,6 +5,7 @@ import perimeterFrames from '../assets/village/rowen/perimeter.json';
 import { PERIMETER_TEXTURE, perimeterPieces } from './villagePerimeter';
 import { preloadEastPass } from './eastPassArt';
 import { preloadFoundry, preloadFoundryTracks } from './foundryArt';
+import { ferryTexture } from './ferryVillage';
 import { preloadFerryInterior, preloadFerryVillage } from './ferryVillageArt';
 import flowerStoneUrl from '../assets/maps/river-road/white-flower-stone.webp?url';
 import flowerStaffUrl from '../assets/maps/river-road/white-flower-staff.webp?url';
@@ -73,12 +74,15 @@ export function preloadVillage(scene: Phaser.Scene, map: GameMap): void {
     }
   }
   // 다른 맵의 그림을 빌려 쓰는 맵(4장 재너미 역참, 9장 순례 협곡)도 소품의 텍스처 이름으로 알아본다.
-  const borrows = (prefix: string) => map.props.some(prop => prop.texture?.startsWith(prefix));
-  if (borrows('east-pass-')) preloadEastPass(scene);
-  if (map.id === 'ferry-village' || map.id === 'east-bank' || map.id === 'willow-village' || map.id === 'pond-village' || (!map.indoorThreshold && borrows('ferry-'))) preloadFerryVillage(scene);
+  // 빌려 쓰는 맵은 그 소품의 그림만 부른다(나루의 집 여덟 채를 나무 상자 하나 때문에 부르지 않게).
+  const propTextures = new Set(map.props.map(prop => prop.texture).filter(texture => texture !== undefined));
+  const borrows = (prefix: string) => [...propTextures].some(texture => texture.startsWith(prefix));
+  if (borrows('east-pass-')) preloadEastPass(scene, map.id === 'east-pass' ? undefined : propTextures);
+  if (map.id === 'ferry-village') preloadFerryVillage(scene);
+  else if (!map.indoorThreshold && borrows('ferry-')) preloadFerryVillage(scene, propTextures);
   if (map.id === 'willow-village' || map.id === 'willow-field' || borrows('willow-')) preloadWillowVillage(scene);
   if (map.id === 'willow-field' && !scene.textures.exists(ASHEN_WILLOW_STUMP)) scene.load.image(ASHEN_WILLOW_STUMP, ashenStumpUrl);
-  if (map.id === 'reed-swamp') preloadFerryVillage(scene, 'reeds');
+  if (map.id === 'reed-swamp') preloadFerryVillage(scene, new Set([ferryTexture('reeds')]));
   if (map.id === 'abandoned-foundry') preloadFoundry(scene);
   if (map.id === 'east-bank' || map.id === 'river-road') preloadFoundryTracks(scene);
   // 연못골(3장 메인 3) 역참 길 어귀 우물가에 순례자들의 흰 꽃 지팡이가 기대어 있다.

@@ -57,6 +57,13 @@ export interface GameUiHost {
   readonly pauseMenu: Pick<PauseMenuOptions, 'onCharacter' | 'practice' | 'debugWeaponRank' | 'chapters' | 'notebook'>;
 }
 
+/** 이 키들의 새 누름을 하나도 남기지 않고 비운다. 하나라도 눌렸으면 true */
+function drainKeys(keys: readonly Phaser.Input.Keyboard.Key[]): boolean {
+  let hit = false;
+  for (const key of keys) if (Phaser.Input.Keyboard.JustDown(key)) hit = true;
+  return hit;
+}
+
 export class GameUi {
   joystick!: VirtualJoystick;
   attackButton!: ActionButton;
@@ -275,28 +282,31 @@ export class GameUi {
     });
   }
 
-  /** 히트스톱 중에도 놓치지 않은 키보드 입력 걸쇠를 꺼내고 비운다. */
+  /**
+   * 히트스톱 중에도 놓치지 않은 키보드 입력 걸쇠를 꺼내고 비운다.
+   * 같은 누름이 Phaser의 JustDown에도 남아 있으므로 함께 비운다. 그러지 않으면 다음 프레임에 한 번 더 눌린 것으로 센다.
+   */
   consumeDodgeKey(): boolean {
-    const hit = this.dodgeKeyPressed || this.dodgeKeys.some(k => Phaser.Input.Keyboard.JustDown(k));
+    const hit = drainKeys(this.dodgeKeys) || this.dodgeKeyPressed;
     this.dodgeKeyPressed = false;
     return hit;
   }
 
   consumeFlashKey(): boolean {
-    const hit = this.flashKeyPressed || this.flashKeys.some(k => Phaser.Input.Keyboard.JustDown(k));
+    const hit = drainKeys(this.flashKeys) || this.flashKeyPressed;
     this.flashKeyPressed = false;
     return hit;
   }
 
   consumePotionKey(): boolean {
-    const hit = this.potionKeyPressed || this.potionKeys.some(k => Phaser.Input.Keyboard.JustDown(k));
+    const hit = drainKeys(this.potionKeys) || this.potionKeyPressed;
     this.potionKeyPressed = false;
     return hit;
   }
 
   consumeSkillKey(index: number): boolean {
     const key = this.skillKeys[index];
-    const hit = !!this.skillKeyPressed[index] || (!!key && Phaser.Input.Keyboard.JustDown(key));
+    const hit = drainKeys(key ? [key] : []) || !!this.skillKeyPressed[index];
     this.skillKeyPressed[index] = false;
     return hit;
   }
