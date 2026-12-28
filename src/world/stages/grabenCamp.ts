@@ -3,6 +3,7 @@
 import type Phaser from 'phaser';
 import tentUrl from '../../assets/chapter4/caravan/objects/tent.webp?url';
 import wagonUrl from '../../assets/chapter4/caravan/objects/wagon.webp?url';
+import { BossEffectBursts } from '../../combat/BossEffectBursts';
 import { TWO_GAPS } from '../../combat/twoGaps';
 import { preloadNpcs } from '../../entities/Npc';
 import { CHAPTER_TWELVE_FOLK, chapterTwelveNpcs } from '../../story/chapterTwelve';
@@ -14,20 +15,26 @@ import {
   ROSTER_DONE, ROSTER_NOTES, ROSTER_PUZZLE_ID, ROSTER_SLOTS, ROSTER_WRONG,
   type RosterPersonId, type RosterSlot,
 } from '../../story/rosterPuzzle';
+import { GAP_BREACH, GAP_BREACH_FRAMES, GRABEN_ILLUSTRATIONS, preloadGapBreach } from '../grabenDetailArt';
 import { grabenProp, preloadGrabenArt } from '../grabenChapterArt';
 import { CAMP_BARRICADES, CAMP_SHELTERS, EAST_GAP, GRABEN_CAMP_FIRE, PIO_SPAR_CENTER, ROSTER_TABLE_ART, WEST_GAP } from '../grabenCamp';
 import { STONE_GORGE } from '../stoneGorge';
 import { loadStageImage } from './frostRidge';
 import { placeFire, preloadFire } from './blizzardPass';
-import type { StageChoice, StageDefinition } from './MapStage';
+import type { MapStage, StageChoice, StageDefinition } from './MapStage';
 import { syncPeople } from './syncPeople';
 
 const CAMP_FOLK_IDS: ReadonlySet<string> = new Set(['bram', 'orsa', 'pio', 'hanna', 'toma', 'benya', 'ida']);
 
-export const GRABEN_CAMP_STAGE: StageDefinition = {
+interface GrabenCampStage extends MapStage {
+  breach(lane: 'west' | 'east', now: number): void;
+}
+
+export const GRABEN_CAMP_STAGE: StageDefinition<GrabenCampStage> = {
   id: 'graben-camp',
   preload(scene) {
     preloadFire(scene);
+    preloadGapBreach(scene);
     preloadGrabenArt(scene, 'camp');
     loadStageImage(scene, 'column-tent', tentUrl);
     loadStageImage(scene, 'column-wagon', wagonUrl);
@@ -38,6 +45,10 @@ export const GRABEN_CAMP_STAGE: StageDefinition = {
     const { scene } = ctx;
     const fire = placeFire(scene, GRABEN_CAMP_FIRE, 'graben-camp-fire');
     const table = grabenProp(scene, 'camp', 'roster-table', ROSTER_TABLE_ART.x, ROSTER_TABLE_ART.y, 138, 'roster-table');
+    const notes = scene.add.image(ROSTER_TABLE_ART.x - 11, ROSTER_TABLE_ART.y - 49, GRABEN_ILLUSTRATIONS['graben-notes'].key)
+      .setDepth(ROSTER_TABLE_ART.y + 1).setName('graben-roster-notes');
+    notes.setScale(63 / notes.width);
+    const bursts = new BossEffectBursts(scene, GAP_BREACH);
     const barricades = CAMP_BARRICADES.map(({ x, y, width }, i) =>
       grabenProp(scene, 'camp', 'palisade', x, y + 11, width, `camp-barricade-${i + 1}`).setFlipX(i % 2 === 1));
     const shelters = CAMP_SHELTERS.map(({ at, frame, width }, i) => {
@@ -53,6 +64,7 @@ export const GRABEN_CAMP_STAGE: StageDefinition = {
 
     const show = () => {
       gapLine.setVisible(twoGapsActive(ctx.quests));
+      notes.setVisible(rosterStep(ctx.quests) === 1 || rosterStep(ctx.quests) === 2);
       sparRing.setVisible(pioSparActive(ctx.quests));
     };
     const sync = () => {
@@ -74,7 +86,7 @@ export const GRABEN_CAMP_STAGE: StageDefinition = {
             if (!puzzle.place(note.id)) return { lines: ROSTER_WRONG[note.id] };
             sync();
             return puzzle.done
-              ? { lines: [...slot.matched, ...ROSTER_DONE], records: 'roster-blanks' as const }
+              ? { lines: [...slot.matched, ...ROSTER_DONE.map(line => ({ ...line, illustration: 'graben-roster' as const }))], records: 'roster-blanks' as const }
               : { lines: slot.matched };
           },
         })),
@@ -83,6 +95,12 @@ export const GRABEN_CAMP_STAGE: StageDefinition = {
 
     return {
       sync,
+      update: now => bursts.update(now),
+      breach(lane, now) {
+        if (!scene.textures.exists(GAP_BREACH)) return;
+        const gap = lane === 'west' ? WEST_GAP : EAST_GAP;
+        bursts.play(GAP_BREACH_FRAMES, gap.x, TWO_GAPS.breachY, TWO_GAPS.breachY + 24, now, 440, 182, .5, .71);
+      },
       choice: spotId => spotId === ROSTER_PUZZLE_ID ? rosterChoice() : undefined,
       exitBlock: (exit, quests) => exit.to === STONE_GORGE && !gorgeOpen(quests) ? '바위가 많은 비탈길이다. 아직은 이쪽으로 갈 일이 없다' : undefined,
       hint: (quests: QuestState) => {
@@ -101,6 +119,8 @@ export const GRABEN_CAMP_STAGE: StageDefinition = {
       destroy() {
         fire?.destroy();
         table.destroy();
+        notes.destroy();
+        bursts.destroy();
         for (const prop of [...barricades, ...shelters]) prop.destroy();
         gapLine.destroy();
         sparRing.destroy();

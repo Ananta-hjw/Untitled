@@ -17,8 +17,9 @@ export const CAMP_TO_GORGE = { left: 3010, top: 700, right: 3100, bottom: 960 } 
 export const GRABEN_FROM_CAMP: Point = { x: 2020, y: 1750 };
 
 /** 야영지 모닥불, 오르사의 명부 탁자, 피오의 대련 자리 */
-export const GRABEN_CAMP_FIRE: Point = { x: 1060, y: 1120 };
-export const GRABEN_CAMP_REST_AT: Point = { x: GRABEN_CAMP_FIRE.x - 10, y: GRABEN_CAMP_FIRE.y + 110 };
+// 방책 왼쪽의 빈터에 불과 두 사람이 함께 보이도록 둔다.
+export const GRABEN_CAMP_FIRE: Point = { x: 760, y: 1115 };
+export const GRABEN_CAMP_REST_AT: Point = { x: GRABEN_CAMP_FIRE.x - 76, y: GRABEN_CAMP_FIRE.y + 53 };
 export const ROSTER_TABLE: Point = { x: 820, y: 980 };
 export const ROSTER_TABLE_ART: Point = { x: ROSTER_TABLE.x, y: ROSTER_TABLE.y - 33 };
 export const PIO_SPAR_CENTER: Point = { x: 1460, y: 960 };

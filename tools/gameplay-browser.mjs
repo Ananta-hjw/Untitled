@@ -12051,10 +12051,17 @@ test('12장 메인 2: 명부의 빈칸을 채우고, 쓰러져도 잃는 것 없
   const result = await evaluate(`(async () => {
     ${WHITE_CART_KIT}${PICK_KIT}
     const { ROSTER_NOTES, ROSTER_SLOTS } = await import('/src/story/rosterPuzzle.ts');
-    const { TWO_GAPS_ARENA, GRABEN_CAMP_REST_AT } = await import('/src/world/grabenCamp.ts');
+    const { TWO_GAPS_ARENA, GRABEN_CAMP_REST_AT, EAST_GAP, CAMP_DEFENSE_Y } = await import('/src/world/grabenCamp.ts');
     const at = () => stepOf('outer-roster'), label = id => ROSTER_NOTES.find(n => n.id === id).label;
     await open('graben-camp', 'outer-roster', { x: 1050, y: 1230, step: 0 });
-    talk('npc-bram'); flush(); talk('npc-orsa'); flush();
+    talk('npc-bram'); flush(); talk('npc-orsa');
+    const notes = () => s.children.getByName('dialogue-illustration');
+    let notesShown = false;
+    for (let i = 0; i < 30 && s.dialogue.isOpen; i++) {
+      notesShown ||= notes().visible && notes().texture.key === 'graben-notes-art';
+      s.dialogue.advance(); step(2);
+    }
+    const notesOnTable = s.children.getByName('graben-roster-notes').visible;
     talk('story-roster-blanks'); pick(label('toma')); const wrong = at();
     for (const slot of ROSTER_SLOTS) { talk('story-roster-blanks'); pick(label(slot.answer)); }
     const filled = at();
@@ -12069,6 +12076,10 @@ test('12장 메인 2: 명부의 빈칸을 채우고, 쓰러져도 잃는 것 없
     step(5);
     const started = !!gaps.run, along = s.companionId, away = [...s.awayNpcs].map(n => n.def.id);
     step(60);
+    gaps.foes[0].enemy.character.placeAt(EAST_GAP.x, CAMP_DEFENSE_Y - 26);
+    gaps.update(s.now);
+    const burst = s.children.list.filter(image => image.visible && image.texture?.key === 'graben-gap-breach');
+    const eastBreach = burst.length === 1 && burst[0].x === EAST_GAP.x;
     s.player.invulnerableUntil = 0;
     s.hurtPlayer(gaps.foes[0].enemy, 99999, '시험');
     step(5);
@@ -12084,9 +12095,9 @@ test('12장 메인 2: 명부의 빈칸을 채우고, 쓰러져도 잃는 것 없
     }
     step(3);
     talk('npc-orsa'); flush();
-    return { wrong, filled, started, along, away, again, waves, floor: s.player.hpFloor, end: at() };
+    return { notesShown, notesOnTable, eastBreach, wrong, filled, started, along, away, again, waves, floor: s.player.hpFloor, end: at() };
   })()`, 110000);
-  assert.deepEqual(result, { wrong: 2, filled: 3, started: true, along: 'bram', away: ['benya'],
+  assert.deepEqual(result, { notesShown: true, notesOnTable: true, eastBreach: true, wrong: 2, filled: 3, started: true, along: 'bram', away: ['benya'],
     again: { alive: true, gold: 777, glow: false, hp: true, step: 4, back: true, people: 0 }, waves: 3, floor: 0, end: 'done' });
 });
 
@@ -12102,7 +12113,17 @@ test('12장 메인 3: 통금 밤에 그대로인 자리를 가려내며 다섯 �
     const dayArt = landmarks(), hidden = clues().every(image => !image.visible);
     const tiles = s.children.list.filter(image => image.name === 'map-art-background');
     const native = tiles.length === 4 && tiles.every(tile => tile.scaleX === 1 && tile.scaleY === 1);
-    talk('npc-iris'); flush(); await ready('graben-street');
+    const windowLight = n => s.children.getByName('curfew-window-' + n);
+    const glow = n => s.children.getByName('curfew-lamp-glow-' + n);
+    const illustration = () => s.children.getByName('dialogue-illustration');
+    const windowsAtDusk = [0, 1, 2, 3].every(n => windowLight(n).visible);
+    const anvil = s.children.getByName('street-anvil')?.texture.key;
+    talk('npc-iris');
+    for (let i = 0; i < 20 && s.dialogue.isOpen && s.dialogue.index < 3; i++) s.dialogue.advance();
+    s.stages.dialogueUpdate(600);
+    const closingInOrder = windowLight(0).visible && !windowLight(1).visible && windowLight(2).visible;
+    flush(); await ready('graben-street');
+    const nightLights = windowLight(0).visible && !windowLight(1).visible && !glow(0).visible && glow(1).visible;
     const nightArt = landmarks(), distinctClues = new Set(clues().filter(image => image.visible).map(image => image.frame.name)).size;
     step(3);
     const night = at(), spots = live().length, names = [...new Set(live().map(p => p.act.marker))];
@@ -12112,13 +12133,24 @@ test('12장 메인 3: 통금 밤에 그대로인 자리를 가려내며 다섯 �
     for (const p of CURFEW_DIFFS) { s.stages.use(p.spotId); step(2); flush(); }
     step(2);
     const found = at();
-    talk('story-wall-overlook'); flush(); step(2);
-    talk('story-bell-tower'); flush(); await ready('graben');
+    talk('story-wall-overlook');
+    const wall = illustration().visible && illustration().texture.key;
+    flush(); step(2);
+    talk('story-bell-tower');
+    const tower = illustration().visible && illustration().texture.key;
+    flush(); await ready('graben');
     const morning = at();
-    talk('npc-kairen'); flush();
-    return { dayArt, nightArt, hidden, native, distinctClues, night, spots, names, shut, same, rest, found, morning, end: at() };
+    talk('npc-kairen');
+    let order = false;
+    for (let i = 0; s.dialogue.isOpen && i < 35; i++) {
+      order ||= illustration().visible && illustration().texture.key === 'graben-sealed-order-art';
+      s.dialogue.advance(); step(2);
+    }
+    return { windowsAtDusk, closingInOrder, nightLights, anvil, wall, tower, order, dayArt, nightArt, hidden, native, distinctClues, night, spots, names, shut, same, rest, found, morning, end: at() };
   })()`, 110000);
-  assert.deepEqual(result, { dayArt: ['fountain-flowing', 'gate-closed', 'lantern-lit', 'lantern-lit'],
+  assert.deepEqual(result, { windowsAtDusk: true, closingInOrder: true, nightLights: true, anvil: 'street-anvil',
+    wall: 'graben-overlook-art', tower: 'graben-tower-view-art', order: true,
+    dayArt: ['fountain-flowing', 'gate-closed', 'lantern-lit', 'lantern-lit'],
     nightArt: ['fountain-dry', 'gate-ajar', 'lantern-out', 'lantern-lit'], hidden: true, native: true, distinctClues: 4,
     night: 1, spots: 9, names: ['◆ 살펴보기'], shut: true, same: 1, rest: 5, found: 2, morning: 4, end: 'done' });
 });
@@ -12128,7 +12160,10 @@ test('12장 서브: 아홉 번째 양말의 주인을 찾고, 피오의 목검 �
   const result = await evaluate(`(async () => {
     ${WHITE_CART_KIT}${PICK_KIT}
     await open('in-graben-barracks', 'outer-roster', { x: 700, y: 640, step: 0 }, { 'ninth-sock': { status: 'active', step: 0, count: 0 } });
-    talk('story-barracks-ninth-rule'); flush();
+    talk('story-barracks-ninth-rule');
+    const rule = s.children.getByName('dialogue-illustration');
+    const rulesArt = rule.visible && rule.texture.key === 'graben-rules-art' && !!s.children.getByName('graben-barracks-rules-art');
+    flush();
     s.scene.restart({ map: 'graben', at: { x: 1144, y: 1000 } }); await ready('graben');
     talk('npc-kairen'); flush(); talk('npc-graben-knight-b'); flush();
     const sock = stepOf('ninth-sock');
@@ -12161,9 +12196,29 @@ test('12장 서브: 아홉 번째 양말의 주인을 찾고, 피오의 목검 �
     const restored = s.npcById('pio').currentStoryAction === undefined;
     const ready2 = stepOf('pio-spar'), unhurt = s.player.hp === hp;
     talk('npc-pio'); flush();
-    return { sock, campCast, native, fences, lanes, table, motion, recovered, restored, started, missed, unhurt, ready2, end: stepOf('pio-spar') };
+    return { rulesArt, sock, campCast, native, fences, lanes, table, motion, recovered, restored, started, missed, unhurt, ready2, end: stepOf('pio-spar') };
   })()`, 110000);
-  assert.deepEqual(result, { sock: 'done', campCast: true, native: true, fences: true, lanes: true, table: 'roster-table', motion: true, recovered: true, restored: true, started: true, missed: 1, unhurt: true, ready2: 1, end: 'done' });
+  assert.deepEqual(result, { rulesArt: true, sock: 'done', campCast: true, native: true, fences: true, lanes: true, table: 'roster-table', motion: true, recovered: true, restored: true, started: true, missed: 1, unhurt: true, ready2: 1, end: 'done' });
+});
+
+
+test('12장 모닥불: 기존 브람 시트가 실제 야영지 불 옆에 나온다', { timeout: 60000 }, async () => {
+  await load('graben-camp&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}
+    const { CAMPFIRE_SAVE_KEY } = await import('/src/story/campfireTalks.ts');
+    __saves.removeItem(CAMPFIRE_SAVE_KEY);
+    await open('graben-camp', 'ten-bells', { x: 1050, y: 1230, step: 0 });
+    talk('npc-hanna'); flush();
+    s.storyChoice.accept(); step(4);
+    const partner = s.children.getByName('campfire-partner');
+    const fire = s.children.getByName('graben-camp-fire');
+    return { partner: partner?.texture.key, gesture: partner?.frame.name === s.transitions.campfireStage?.otherArt?.frames[3]?.name,
+      noLamp: !s.children.getByName('campfire-lamp'),
+      staged: s.transitions.campfireStage?.fire.x === fire.x && s.transitions.campfireStage?.fire.y === fire.y,
+      standingHidden: !s.npcById('bram')?.visible };
+  })()`);
+  assert.deepEqual(result, { partner: 'campfire-bram-pose', gesture: true, noLamp: true, staged: true, standingHidden: true });
 });
 
 /** 13장: 파쇄 일격을 (dx, dy) 쪽으로 진짜로 쓴다 */

@@ -2,6 +2,7 @@
 // 현상금 규칙은 story/bounties.ts, 통금 순찰은 story/curfewPatrol.ts.
 import type Phaser from 'phaser';
 import barracksUrl from '../../assets/maps/graben/objects/barracks.webp?url';
+import anvilUrl from '../../assets/maps/ferry-village/interiors/props/anvil.webp?url';
 import { preloadNpcs } from '../../entities/Npc';
 import type { StageContext } from '../../scenes/game/GameContext';
 import {
@@ -11,7 +12,7 @@ import {
 import { CHAPTER_ELEVEN_FOLK } from '../../story/chapterEleven';
 import { CHAPTER_TWELVE_FOLK, chapterTwelveNpcs } from '../../story/chapterTwelve';
 import {
-  bountyBoardOpen, chapterTwelveDone, curfewDusk, curfewNight, curfewStep, firstBountyActive, tokenStep,
+  bountyBoardOpen, chapterTwelveDone, CURFEW_QUEST, curfewDusk, curfewNight, curfewStep, firstBountyActive, tokenStep,
 } from '../../story/chapterTwelveSteps';
 import { CURFEW_DIFF_COUNT, CURFEW_SPOTS, CurfewPatrolRun } from '../../story/curfewPatrol';
 import { PuzzleHint } from '../../story/puzzleHint';
@@ -19,11 +20,13 @@ import type { QuestState } from '../../story/quests';
 import { grabenProp, preloadGrabenArt, setGrabenPropFrame } from '../grabenChapterArt';
 import { GRABEN_ART } from '../graben';
 import {
-  GRABEN_STREET, STREET_BOARD, STREET_FOUNTAIN, STREET_LANTERN, STREET_SIDE_GATE, STREET_SMITHY, STREET_BELL_TOWER, STREET_OTHER_LAMPS,
+  GRABEN_STREET, STREET_BOARD, STREET_FOUNTAIN, STREET_LANTERN, STREET_SIDE_GATE, STREET_SMITHY, STREET_ANVIL, STREET_BELL_TOWER, STREET_OTHER_LAMPS,
 } from '../grabenStreet';
 import type { Interactable } from '../interactables';
 import { loadStageImage } from './frostRidge';
-import type { MapStage, StageChoice, StageDefinition } from './MapStage';
+import { preloadCurfewLights } from '../grabenDetailArt';
+import { GrabenCurfewLights } from './grabenCurfewLights';
+import type { MapStage, StageChoice, StageDefinition, StageTalk } from './MapStage';
 import { syncPeople } from './syncPeople';
 
 const STREET_FOLK_IDS: ReadonlySet<string> = new Set([
@@ -34,6 +37,7 @@ const NO_SPOTS: readonly Interactable[] = [];
 const BOARD_SPOTS: readonly Interactable[] = [
   { id: BOUNTY_BOARD_ID, x: STREET_BOARD.x, y: STREET_BOARD.y + 42, radius: 115, markerHeight: 135 },
 ];
+const ANVIL = 'street-anvil';
 const FONT = 'system-ui, "Noto Sans KR", sans-serif';
 
 export const GRABEN_STREET_STAGE: StageDefinition = {
@@ -41,6 +45,8 @@ export const GRABEN_STREET_STAGE: StageDefinition = {
   preload(scene) {
     loadStageImage(scene, GRABEN_ART.barracks, barracksUrl);
     preloadGrabenArt(scene, 'street');
+    preloadCurfewLights(scene);
+    loadStageImage(scene, ANVIL, anvilUrl);
     preloadNpcs(scene, [
       ...CHAPTER_TWELVE_FOLK.filter(n => STREET_FOLK_IDS.has(n.id)),
       ...CHAPTER_ELEVEN_FOLK.filter(n => n.id === 'iris'),
@@ -54,12 +60,14 @@ class GrabenStreetStage implements MapStage {
   private readonly patrol = new CurfewPatrolRun();
   private readonly nudge = new PuzzleHint();
   private readonly landmarks: ReturnType<typeof placeLandmarks>;
+  private readonly lights: GrabenCurfewLights;
   private spotsCache: Interactable[] = [];
 
   constructor(ctx: StageContext) {
     this.ctx = ctx;
     if ((curfewStep(ctx.quests) ?? 0) > 1) this.patrol.settle();
     this.landmarks = placeLandmarks(ctx.scene);
+    this.lights = new GrabenCurfewLights(ctx.scene);
     this.refreshVisuals();
   }
 
@@ -78,6 +86,13 @@ class GrabenStreetStage implements MapStage {
     this.refreshVisuals();
     syncPeople(this.ctx, chapterTwelveNpcs(this.ctx.quests, this.ctx.mapId), id => STREET_FOLK_IDS.has(id));
   }
+
+  dialogueCue(talk: StageTalk): ((line?: number) => void) | undefined {
+    if (talk.npc !== 'iris' || talk.result?.progressed?.id !== CURFEW_QUEST || !curfewDusk(this.ctx.quests)) return;
+    return line => { if (line === 3) this.lights.begin(); };
+  }
+
+  dialogueUpdate(deltaMs: number): void { this.lights.advance(deltaMs); }
 
   update(_now: number, dt: number): void {
     if (curfewStep(this.ctx.quests) !== 1 || this.patrol.done) return;
@@ -187,11 +202,13 @@ class GrabenStreetStage implements MapStage {
   }
 
   destroy(): void {
+    this.lights.destroy();
     for (const image of this.landmarks.objects) image.destroy();
   }
 
   private refreshVisuals(): void {
     const night = curfewNight(this.ctx.quests);
+    this.lights.sync(curfewDusk(this.ctx.quests), night);
     const { fountain, gate, lantern, clues } = this.landmarks;
     setGrabenPropFrame(fountain, night ? 'fountain-dry' : 'fountain-flowing', FOUNTAIN_WIDTH);
     setGrabenPropFrame(gate, night ? 'gate-ajar' : 'gate-closed', GATE_WIDTH);
@@ -238,7 +255,11 @@ function placeLandmarks(scene: Phaser.Scene) {
     prop('street-oil-pot', 'oil-pot', STREET_LANTERN.x + 25, STREET_LANTERN.y + 17, 39),
   ];
   for (const clue of clues) clue.setDepth(-89);
+  const anvil = scene.add.image(STREET_ANVIL.x, STREET_ANVIL.y, ANVIL).setOrigin(.5, 1)
+    .setName(ANVIL).setDepth(STREET_ANVIL.y);
+  anvil.setScale(73 / anvil.width);
   const objects = [
+    anvil,
     fountain, gate, lantern, board, label, ...clues,
     prop('street-bell-tower', 'tower', STREET_BELL_TOWER.x, STREET_BELL_TOWER.y - 40, 224),
     prop('street-smith-tub', 'smith-tub', STREET_SMITHY.x - 56, STREET_SMITHY.y + 12, 58),

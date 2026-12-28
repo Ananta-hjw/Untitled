@@ -17,6 +17,7 @@ export const GRABEN_FROM_STREET: Point = { x: 1144, y: 440 };
 export const STREET_BOARD: Point = { x: 760, y: 1480 };
 export const STREET_FOUNTAIN: Point = { x: 1144, y: 1220 };
 export const STREET_SMITHY: Point = { x: 1620, y: 1460 };
+export const STREET_ANVIL: Point = { x: STREET_SMITHY.x + 36, y: STREET_SMITHY.y + 26 };
 export const STREET_LANTERN: Point = { x: 760, y: 780 };
 export const STREET_SIDE_GATE: Point = { x: 1620, y: 740 };
 export const STREET_WALL_OVERLOOK: Point = { x: 1560, y: 460 };
@@ -61,6 +62,7 @@ export const GRABEN_STREET_MAP: GameMap = {
     { ...STREET_FOUNTAIN, rx: 66, ry: 28 },
     { ...STREET_SIDE_GATE, rx: 56, ry: 12, shape: 'rect' },
     { x: STREET_SMITHY.x - 56, y: STREET_SMITHY.y + 12, rx: 22, ry: 12 },
+    { x: STREET_ANVIL.x, y: STREET_ANVIL.y - 9, rx: 26, ry: 15 },
     ...[STREET_LANTERN, ...STREET_OTHER_LAMPS].map(at => ({ ...at, rx: 14, ry: 10 })),
   ],
   spawn: STREET_FROM_GRABEN,
