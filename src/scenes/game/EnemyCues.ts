@@ -74,10 +74,10 @@ export class EnemyCues {
   }
 
   /** 공격이 닿기 직전의 안광과 짧은 경고음 */
-  glint(x: number, y: number, kind: GlintKind, leadMs?: number): void {
+  glint(x: number, y: number, kind: GlintKind, leadMs?: number, follow?: { readonly x: number; readonly y: number }): void {
     const { hidden, now, feedback } = this.host;
     if (hidden) return;
-    feedback.impacts.glint(x, y, now, kind, leadMs);
+    feedback.impacts.glint(x, y, now, kind, leadMs, follow);
     feedback.audio.playGlint(kind);
   }
 

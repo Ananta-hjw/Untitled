@@ -302,7 +302,7 @@ export class BossHazards {
     if (this.aim) {
       this.airDirty = true;
       const t = Math.min(1, (now - this.aim.from) / Math.max(1, this.aim.until - this.aim.from));
-      const aimLen = pollen ? LOTUS.pollen.range : BOSS.shot.range * 0.6;
+      const aimLen = pollen ? LOTUS.pollen.range : BOSS.shot.range;
       for (const d of this.aim.dirs) {
         a.lineStyle(5, pollen ? 0xffd86b : 0xc77dff, 0.25 + 0.55 * t)
           .lineBetween(this.aim.x, this.aim.y - SHOT_HEIGHT, this.aim.x + d.x * aimLen, this.aim.y + d.y * aimLen - SHOT_HEIGHT);
@@ -313,13 +313,16 @@ export class BossHazards {
         const width = 24 + 43 * t;
         this.pollenGather.setPosition(x + center.x * 30, y - SHOT_HEIGHT + center.y * 30)
           .setRotation(Math.atan2(center.y, center.x))
-          .setDepth(y + 2).setScale(width / this.pollenGather.frame.width).setAlpha(0.28 + 0.72 * t).setVisible(true);
+          .setScale(width / this.pollenGather.frame.width).setAlpha(0.28 + 0.72 * t).setVisible(true);
+        if (this.pollenGather.depth !== y + 2) this.pollenGather.setDepth(y + 2);
       }
     }
-    for (const [index, shot] of this.shots.entries()) {
+    let maxShotY = -Infinity;
+    for (let index = 0; index < this.shots.length; index++) {
+      const shot = this.shots[index]!;
       this.airDirty = true;
-      if (a.depth !== shot.y + 1) a.setDepth(shot.y + 1);
-      a.fillStyle(0x000000, 0.25).fillEllipse(shot.x, shot.y, 34, 12, 16);
+      if (shot.y > maxShotY) maxShotY = shot.y;
+      a.fillStyle(0x000000, 0.28).fillEllipse(shot.x, shot.y, 36, 13, 16);
       if (this.pollenGather) {
         const art = this.shotArt[index] ??= this.scene.add.image(0, 0, LOTUS_ATTACK_ART, 'pollen-flight')
           .setName('lotus-pollen-arrow').setOrigin(0.79, 0.5);
@@ -346,6 +349,7 @@ export class BossHazards {
       a.fillStyle(0x4b2a63, 1).fillCircle(shot.x, shot.y - SHOT_HEIGHT, 14);
       a.fillStyle(0xb98ad8, 0.9).fillCircle(shot.x - 4, shot.y - SHOT_HEIGHT - 4, 5);
     }
+    if (maxShotY > -Infinity && a.depth !== maxShotY + 1) a.setDepth(maxShotY + 1);
     for (let i = this.shots.length; i < this.shotArt.length; i++) if (this.shotArt[i]!.visible) this.shotArt[i]!.setVisible(false);
     if (!this.shots.length && this.aim && a.depth !== this.aim.y + 1) a.setDepth(this.aim.y + 1);
   }

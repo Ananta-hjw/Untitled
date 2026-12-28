@@ -256,24 +256,35 @@ export class AllySystem {
   private shotsDirty = false;
   private trapsDirty = false;
   private blessDirty = false;
+  private readonly arrowPool: Phaser.GameObjects.Image[] = [];
+
+  private releaseArrow(art?: Phaser.GameObjects.Image): void {
+    if (!art) return;
+    art.setVisible(false);
+    this.arrowPool.push(art);
+  }
 
   /** 아군 화살: 날아가는 동안 적의 지금 자리를 따라가고, 닿을 때 적이 살아 있으면 맞는다. */
   private updateShots(time: number): void {
     const g = this.shotGraphics;
     if (this.shotsDirty) { g?.clear(); this.shotsDirty = false; }
     if (!this.shots.length) return;
-    this.shots = this.shots.filter((shot) => {
+    let keep = 0;
+    for (let i = 0; i < this.shots.length; i++) {
+      const shot = this.shots[i]!;
       const c = shot.enemy.character;
       if (!c.alive || shot.enemy.untouchable) {
-        shot.art?.destroy();
-        return false;
+        this.releaseArrow(shot.art);
+        shot.art = undefined;
+        continue;
       }
-      if (time < shot.startAt) return true;
+      if (time < shot.startAt) { this.shots[keep++] = shot; continue; }
       const t = shot.arriveAt <= shot.startAt ? 1 : Math.min(1, (time - shot.startAt) / (shot.arriveAt - shot.startAt));
       if (t >= 1) {
-        shot.art?.destroy();
+        this.releaseArrow(shot.art);
+        shot.art = undefined;
         this.host.strike(shot.npc, shot.enemy, shot.damage, time);
-        return false;
+        continue;
       }
       if (g) {
         const fromY = shot.fromY - 80, toY = c.y - 65;
@@ -281,10 +292,11 @@ export class AllySystem {
         const dx = c.x - shot.fromX, dy = toY - fromY;
         const scene = this.host.scene;
         if (npcSkin(shot.npc.def) === 'kaya' && scene.textures.exists(ARROW_TEXTURE)) {
-          shot.art ??= scene.add.image(x, y, ARROW_TEXTURE).setOrigin(.02, .5).setDepth(9000).setName(ARROW_TEXTURE);
+          shot.art ??= this.arrowPool.pop() ?? scene.add.image(x, y, ARROW_TEXTURE).setOrigin(.02, .5).setDepth(9000).setName(ARROW_TEXTURE);
           shot.art.setPosition(x, y).setRotation(Math.atan2(dy - Math.cos(Math.PI * t) * Math.PI * 26, dx) + Math.PI)
-            .setScale(36 / shot.art.width);
-          return true;
+            .setScale(36 / shot.art.width).setVisible(true);
+          this.shots[keep++] = shot;
+          continue;
         }
         this.shotsDirty = true;
         const len = Math.hypot(dx, dy) || 1;
@@ -292,8 +304,9 @@ export class AllySystem {
         g.lineStyle(3, 0xf3e2b8, 0.95).lineBetween(tailX, tailY, x, y);
         g.fillStyle(0xfff6dc, 1).fillCircle(x, y, 3);
       }
-      return true;
-    });
+      this.shots[keep++] = shot;
+    }
+    this.shots.length = keep;
   }
 
   /** 덫: 걸린 적을 묶고 사라진다. 놓인 동안 바닥에 나무 테와 덩굴 올가미를 그린다. */

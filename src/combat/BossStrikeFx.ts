@@ -55,6 +55,12 @@ export class BossStrikeFx {
     (): WaterSample => ({ x: 0, y: 0, nx: 0, ny: 0, width: 0 }));
   private gDirty = false;
   private groundDirty = false;
+  private readonly clawPoly: Phaser.Math.Vector2[] = Array.from({ length: 26 }, () => new Phaser.Math.Vector2());
+  private readonly clawInk: Phaser.Math.Vector2[] = Array.from({ length: 26 }, () => new Phaser.Math.Vector2());
+  private readonly clawOuter: Phaser.Math.Vector2[] = Array.from({ length: 13 }, () => new Phaser.Math.Vector2());
+  private readonly sweepPoly: Phaser.Math.Vector2[] = Array.from({ length: 58 }, () => new Phaser.Math.Vector2());
+  private readonly sweepInk: Phaser.Math.Vector2[] = Array.from({ length: 58 }, () => new Phaser.Math.Vector2());
+  private readonly sweepOuter: Phaser.Math.Vector2[] = Array.from({ length: 29 }, () => new Phaser.Math.Vector2());
 
   constructor(scene: Phaser.Scene, theme: BossStrikeTheme = 'frost', private readonly sweepArt?: SweepArt) {
     this.theme = theme;
@@ -128,25 +134,27 @@ export class BossStrikeFx {
       return;
     }
     this.gDirty = true;
+    const clawPoly = this.clawPoly, clawInk = this.clawInk, clawOuter = this.clawOuter;
+    const steps = 12;
     for (let k = -1; k <= 1; k++) {
       const radius = reach * (0.86 + k * 0.13);
       const from = base - side * 1.12, to = from + side * 2.24 * swing;
-      const steps = 12;
-      const outer: Phaser.Math.Vector2[] = [], inner: Phaser.Math.Vector2[] = [];
-      const inkOut: Phaser.Math.Vector2[] = [], inkIn: Phaser.Math.Vector2[] = [];
       for (let i = 0; i <= steps; i++) {
         const a = from + (to - from) * (i / steps);
         const thick = Math.sin((i / steps) * Math.PI) * (k === 0 ? 12 : 7.5);
         const r0 = radius - thick, r1 = radius + thick * 0.42;
         const cos = Math.cos(a), sin = Math.sin(a) * VERTICAL_SPEED_RATIO;
-        outer.push(new Phaser.Math.Vector2(x + cos * r1, cy + sin * r1));
-        inner.push(new Phaser.Math.Vector2(x + cos * r0, cy + sin * r0));
-        inkOut.push(new Phaser.Math.Vector2(x + cos * (r1 + 4), cy + sin * (r1 + 4)));
-        inkIn.push(new Phaser.Math.Vector2(x + cos * (r0 - 3), cy + sin * (r0 - 3)));
+        const rev = steps * 2 + 1 - i;
+        const ox = x + cos * r1, oy = cy + sin * r1;
+        clawPoly[i]!.x = ox; clawPoly[i]!.y = oy;
+        clawOuter[i]!.x = ox; clawOuter[i]!.y = oy;
+        clawPoly[rev]!.x = x + cos * r0; clawPoly[rev]!.y = cy + sin * r0;
+        clawInk[i]!.x = x + cos * (r1 + 4); clawInk[i]!.y = cy + sin * (r1 + 4);
+        clawInk[rev]!.x = x + cos * (r0 - 3); clawInk[rev]!.y = cy + sin * (r0 - 3);
       }
-      g.fillStyle(p.ink, (k === 0 ? 0.56 : 0.42) * fade).fillPoints([...inkOut, ...inkIn.reverse()], true);
-      g.fillStyle(p.main, (k === 0 ? 0.85 : 0.64) * fade).fillPoints([...outer, ...inner.reverse()], true);
-      g.lineStyle(2.2, p.edge, 0.92 * fade).strokePoints(outer, false);
+      g.fillStyle(p.ink, (k === 0 ? 0.56 : 0.42) * fade).fillPoints(clawInk, true);
+      g.fillStyle(p.main, (k === 0 ? 0.85 : 0.64) * fade).fillPoints(clawPoly, true);
+      g.lineStyle(2.2, p.edge, 0.92 * fade).strokePoints(clawOuter, false);
     }
     const scatter = Math.max(0, (t - 0.14) / 0.86);
     if (scatter > 0) {
@@ -400,23 +408,25 @@ export class BossStrikeFx {
     const turn = Math.min(1, t / 0.42);
     const steps = 28, cy = y - height * 0.26;
     const bands = this.theme === 'corrosion' ? [-1, 0, 1] : [0];
+    const sweepPoly = this.sweepPoly, sweepInk = this.sweepInk, sweepOuter = this.sweepOuter;
     for (const band of bands) {
       const scale = 0.92 + band * 0.085;
       const thickBase = band === 0 ? 0.17 : 0.085;
-      const outer: Phaser.Math.Vector2[] = [], inner: Phaser.Math.Vector2[] = [];
-      const inkOut: Phaser.Math.Vector2[] = [], inkIn: Phaser.Math.Vector2[] = [];
       for (let i = 0; i <= steps; i++) {
         const a = startAngle + Math.PI * 2 * turn * (i / steps);
         const thick = (0.55 + 0.45 * (i / steps)) * thickBase;
         const cos = Math.cos(a), sin = Math.sin(a);
-        outer.push(new Phaser.Math.Vector2(x + cos * rx * scale, cy + sin * ry * scale));
-        inner.push(new Phaser.Math.Vector2(x + cos * rx * (scale - thick), cy + sin * ry * (scale - thick)));
-        inkOut.push(new Phaser.Math.Vector2(x + cos * rx * (scale + 0.025), cy + sin * ry * (scale + 0.025)));
-        inkIn.push(new Phaser.Math.Vector2(x + cos * rx * (scale - thick - 0.02), cy + sin * ry * (scale - thick - 0.02)));
+        const rev = steps * 2 + 1 - i;
+        const ox = x + cos * rx * scale, oy = cy + sin * ry * scale;
+        sweepPoly[i]!.x = ox; sweepPoly[i]!.y = oy;
+        sweepOuter[i]!.x = ox; sweepOuter[i]!.y = oy;
+        sweepPoly[rev]!.x = x + cos * rx * (scale - thick); sweepPoly[rev]!.y = cy + sin * ry * (scale - thick);
+        sweepInk[i]!.x = x + cos * rx * (scale + 0.025); sweepInk[i]!.y = cy + sin * ry * (scale + 0.025);
+        sweepInk[rev]!.x = x + cos * rx * (scale - thick - 0.02); sweepInk[rev]!.y = cy + sin * ry * (scale - thick - 0.02);
       }
-      g.fillStyle(p.ink, (band === 0 ? 0.55 : 0.38) * fade).fillPoints([...inkOut, ...inkIn.reverse()], true);
-      g.fillStyle(p.main, (band === 0 ? 0.72 : 0.54) * fade).fillPoints([...outer, ...inner.reverse()], true);
-      g.lineStyle(band === 0 ? 2.6 : 1.6, p.edge, 0.9 * fade).strokePoints(outer, false);
+      g.fillStyle(p.ink, (band === 0 ? 0.55 : 0.38) * fade).fillPoints(sweepInk, true);
+      g.fillStyle(p.main, (band === 0 ? 0.72 : 0.54) * fade).fillPoints(sweepPoly, true);
+      g.lineStyle(band === 0 ? 2.6 : 1.6, p.edge, 0.9 * fade).strokePoints(sweepOuter, false);
     }
 
     // 회전 끝에서 바깥으로 튀는 테마 파편

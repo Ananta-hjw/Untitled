@@ -38,11 +38,13 @@ export class TimeFeel {
     return true;
   }
 
-  /** 공격·패링 히트스톱 중에 새 막기 입력이 들어오면 즉시 풀어 딜레이 없이 패링으로 전환한다. */
+  /** 공격·패링 히트스톱 중에 새 막기 입력이 들어오면 히트스톱과 잔여 슬로우아웃을 즉시 풀어 딜레이 없이 패링으로 전환한다. */
   releaseForParry(): boolean {
-    if (this.hitStopLeft <= 0) return false;
+    const had = this.hitStopLeft > 0 || this.slowOutLeft > 0;
+    if (!had) return false;
     this.hitStopLeft = 0;
     this.hitStopIsParry = false;
+    this.slowOutLeft = 0;
     return true;
   }
 

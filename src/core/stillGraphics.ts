@@ -40,6 +40,6 @@ export function replayStillGraphics(): void {
       try { draw(renderer, graphics, context, parent); }
       finally { delete nodes.Submitter; writing = undefined; }
     }
-    if (tape.indexes.length > 0) graphics.defaultRenderNodes.Submitter.batch(context, tape.indexes, tape.placed(calc), tape.colors, false);
+    if (tape.indexes.length > 0) graphics.defaultRenderNodes.Submitter.batch(context, tape.indexes, tape.placed(calc), tape.tinted(graphics.alpha), false);
   };
 }

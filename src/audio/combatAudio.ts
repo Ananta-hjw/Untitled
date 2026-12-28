@@ -246,7 +246,8 @@ export class CombatAudio {
     }
 
     const pitch = parryPitchRatio(chain);
-    const sampleRate = 1 + Math.min(3, Math.max(0, chain - 1)) * 0.04 + (heavy ? 0.03 : 0);
+    // 연속 패링 체인에 맞춰 parryPitchRatio(1.0→1.5)를 실제 샘플 피치에 반영해 '챙→쨍→쩡!' 리듬 상승감을 살린다.
+    const sampleRate = Math.min(1.42, 0.96 + (pitch - 1) * 0.72 + (heavy ? 0.05 : 0));
     if (this.playSample(ctx, 'parry-2', heavy ? 1.12 : 1.0, sampleRate)) {
       // 전자 배음을 빼고 실제 강철 질감을 살린다: 짧은 고역 어택 클릭 + 미세 저역 탄성(연타 파훼 때만 묵직하게 보강)
       this.playNoise(ctx, now, 0.014, 4600, 'highpass', 1.0, heavy ? 0.16 : 0.11);
@@ -623,15 +624,35 @@ export class CombatAudio {
     }
   }
 
-  /** 차지 패링 충전 완료 알림: 검날에 기가 응축되는 맑은 강철 공명음 */
-  playChargeReady(): void {
-    this.vibrate(12);
+  /** 차지 패링 모으기 시작(110ms): 검에 기가 모여드는 짧은 저역→중역 상승음 */
+  playChargeBuild(): void {
     const ctx = this.readyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
-    this.playNoise(ctx, now, 0.014, 5200, 'highpass', 1.1, 0.12);
-    this.playFilteredTone(ctx, now, 'triangle', 1480, 1472, 0.24, 0.11, 3200, 1400);
-    this.playFilteredTone(ctx, now + 0.015, 'sine', 2217, 2208, 0.28, 0.075, 4200, 1800);
+    this.playSweptNoise(ctx, now, 0.19, 680, 2100, 'bandpass', 2.4, 0.065);
+    this.playFilteredTone(ctx, now, 'sine', 260, 520, 0.19, 0.06, 1200, 220);
+  }
+
+  /** 차지 패링 충전 완료 알림: 저스트 회피와 구분되는 묵직한 강철 잠금 공명음 */
+  playChargeReady(): void {
+    this.vibrate(14);
+    const ctx = this.readyContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.playNoise(ctx, now, 0.018, 4600, 'highpass', 1.2, 0.15);
+    this.playTone(ctx, now, 'sine', 180, 90, 0.08, 0.14);
+    this.playFilteredTone(ctx, now, 'triangle', 988, 982, 0.26, 0.14, 2600, 900);
+    this.playFilteredTone(ctx, now + 0.014, 'sine', 1480, 1474, 0.3, 0.11, 3600, 1300);
+  }
+
+  /** 패링 직후 발도 반격(Riposte) 전용 날카로운 강철 역베기음 */
+  playRiposte(): void {
+    const ctx = this.readyContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.playNoise(ctx, now, 0.048, 3600, 'bandpass', 1.8, 0.16);
+    this.playFilteredTone(ctx, now, 'triangle', 1240, 2180, 0.09, 0.11, 4200, 1000);
+    this.playTone(ctx, now, 'sine', 240, 88, 0.08, 0.14);
   }
 
   /** 차지 패링 버튼을 떼어 전개할 때의 짧은 기류 방출음 */

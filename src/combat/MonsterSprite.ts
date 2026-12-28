@@ -537,7 +537,10 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
       this.riverPose = elapsed < windup * 0.55 ? 0 : elapsed < windup ? 1
         : elapsed < windup + strike ? 2 : 3;
     }
-    this.attackPose = elapsed < windup ? 1 : elapsed < windup + strike ? 2 : elapsed < windup + strike + recovery ? 3 : undefined;
+    // 2단계 준비 동작(0: 동작 시작 → 1: 정점 응축) → 2: 타격 스냅 → 3: 잔심 복귀
+    // (기존에는 0을 건너뛰고 선딜 내내 1에 석상처럼 멈춰 준비 동작의 흐름이 밋밋했다.)
+    const prep0 = windup >= 260 && elapsed < windup * 0.45;
+    this.attackPose = elapsed < windup ? (prep0 ? 0 : 1) : elapsed < windup + strike ? 2 : elapsed < windup + strike + recovery ? 3 : undefined;
     this.showFrame();
   }
   showHoundBreath(elapsed: number, windup: number, strike: number, aim: { x: number; y: number }): void {

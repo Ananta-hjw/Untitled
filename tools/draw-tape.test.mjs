@@ -28,16 +28,25 @@ test('명령이 바뀌면 적어 둔 삼각형을 쓰지 않는다', () => {
   assert.equal(tape.fits(at(10, 20), 1), false);
 });
 
-test('위치만 옮겨지면 다시 쓰고, 크기나 투명도가 바뀌면 다시 적는다', () => {
+test('위치 이동·카메라 줌 확대·페이드아웃은 삼각형을 다시 쓰되, 회전이나 알파 증가는 다시 적는다', () => {
   const tape = recorded();
   assert.equal(tape.fits(at(-50, 3), 1), true);
-  assert.equal(tape.fits(at(10, 20, 1.2), 1), false);
-  assert.equal(tape.fits(at(10, 20), 0.5), false);
+  assert.equal(tape.fits(at(10, 20, 1.2), 1), true, '축 정렬 확대(카메라 줌 펀치)는 재사용');
+  assert.equal(tape.fits(at(10, 20), 0.5), true, '페이드아웃(알파 감소)은 재사용');
+  assert.equal(tape.fits({ a: 1, b: 0.2, c: -0.2, d: 1, e: 10, f: 20 }, 1), false, '회전은 다시 적는다');
+  const half = new DrawTape();
+  half.unchanged([1]);
+  half.begin(at(0, 0), 0.4);
+  half.add([0, 1, 2], [0, 0, 2, 0, 2, 2], [0x66112233, 0x66112233, 0x66112233]);
+  assert.equal(half.fits(at(0, 0), 0.9), false, '원래보다 불투명해지면 정밀도 유지를 위해 다시 적는다');
+  assert.equal(half.tinted(0.2)[0] >>> 24, Math.round(0x66 * 0.5), '알파 바이트만 비례 축소한다');
+  assert.equal(half.tinted(0.2)[0] & 0xffffff, 0x112233);
 });
 
-test('옮겨진 만큼 꼭짓점을 밀고, 원래 적은 것은 그대로 둔다', () => {
+test('옮겨지거나 확대된 만큼 꼭짓점을 변환하고, 원래 적은 것은 그대로 둔다', () => {
   const tape = recorded();
   assert.deepEqual([...tape.placed(at(13, 18))], [3, -2, 7, -2, 7, 2]);
+  assert.deepEqual([...tape.placed(at(10, 20, 2))], [-10, -20, -2, -20, -2, -12]);
   assert.deepEqual([...tape.placed(at(10, 20))], [0, 0, 4, 0, 4, 4]);
 });
 

@@ -28,10 +28,12 @@ test('패링 히트스톱만 연속 막기 입력으로 바로 풀린다', () =>
   assert.equal(t.releaseParryStop(), true);
   assert.equal(t.hitStopLeft, 0);
   assert.equal(t.hitStopIsParry, false);
-  // 공격 히트스톱도 새 막기 입력(releaseForParry)에서는 즉시 풀린다
+  // 공격 히트스톱과 잔여 슬로우아웃도 새 막기 입력(releaseForParry)에서는 즉시 풀린다
   t.hitStop(60, false);
+  t.slowOut(BLOCK.slowOutScale, BLOCK.chainSlowOutMs);
   assert.equal(t.releaseForParry(), true);
   assert.equal(t.hitStopLeft, 0);
+  assert.equal(t.slowOutLeft, 0);
   assert.equal(t.releaseForParry(), false);
 });
 

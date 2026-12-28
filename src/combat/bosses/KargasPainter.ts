@@ -39,8 +39,6 @@ const SPARK_MS = 340;
 const SPARK_DOTS = 7;
 const EDGE_FLAMES = 16;
 const EDGE_BAKE = 0.5;
-/** 보스가 나타난 뒤 가장자리 불 그림을 구울 때까지 (장면이 한창 몰리는 순간을 피한다) */
-const EDGE_BAKE_DELAY_MS = 700;
 const EDGE_ROW = 56;
 const HORN_DOT_KEY = 'kargas-horn-dot';
 const HORN_STUB_KEY = 'kargas-horn-stub';
@@ -64,7 +62,6 @@ export class KargasPainter {
   private readonly quadPts: Vec[] = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }];
   private edgeRing?: Phaser.GameObjects.Container;
   private edgeRingKey = '';
-  private edgeBakeAt?: number;
   private cachedWall?: { wall: FireWall; arena: Arena; ends: [Vec, Vec] };
   private groundDirty = false;
   private airDirty = false;
@@ -149,9 +146,8 @@ export class KargasPainter {
     const g = this.ground;
     const air = this.air;
     this.flames.begin();
-    // 2페이즈로 넘어가는 순간 멈칫하지 않게 가장자리 불 그림을 미리 굽는다. 할 일이 많은 등장 순간은 피한다.
-    this.edgeBakeAt ??= now + EDGE_BAKE_DELAY_MS;
-    if (view.arena && now >= this.edgeBakeAt) this.ensureEdgeRing(view.arena);
+    // 전투가 본격화되기 전(등장 직후 첫 프레임)에 가장자리 불 그림을 바로 구워 교전 중 스파이크를 막는다.
+    if (view.arena && !this.edgeRing) this.ensureEdgeRing(view.arena);
     if (view.edge && view.arena) this.edge(view.arena, now);
     else if (this.edgeRing?.visible) this.edgeRing.setVisible(false);
     for (const trail of view.trails) this.trail(g, trail, now);
@@ -275,6 +271,47 @@ export class KargasPainter {
       const t = Math.min(1, elapsed / K.clash.shoveMs[cast.round]!), r = 150 - 70 * t;
       this.groundDirty = true;
       g.lineStyle(6, GLOW, 0.4 + 0.5 * t).strokeEllipse(body.x + aim.x * 70, body.y + aim.y * 50, r * 2, r * 2 * SQUASH, 24);
+    }
+    // 불바위 투척 예고: 조준선 + 손끝 화염 바위 응축
+    if (cast.skill === 'wall' && cast.step === 'hold' && cast.swatAt === undefined && cast.volleyUntil === undefined && cast.wallAt !== undefined) {
+      const stood = now - cast.wallAt;
+      const next = (cast.throws ?? 0) * K.wall.throwMs + K.wall.windupMs;
+      const left = next - stood;
+      if (next < K.wall.lastMs - 300 && left > 0 && left <= K.wall.windupMs) {
+        const t = 1 - left / K.wall.windupMs;
+        const blink = 0.5 + 0.5 * Math.sin(now / 45);
+        this.groundDirty = true;
+        this.airDirty = true;
+        const sx = body.x + aim.x * 60, sy = body.y + aim.y * 40;
+        const len = 560;
+        g.lineStyle(5, HOT, 0.2 + 0.32 * t).lineBetween(sx, sy, sx + aim.x * len, sy + aim.y * len);
+        g.lineStyle(2.5, SAFE, 0.35 + 0.5 * blink).lineBetween(sx, sy, sx + aim.x * len * t, sy + aim.y * len * t);
+        const r = 8 + 18 * t;
+        this.air.fillStyle(HOT, 0.4 + 0.35 * t).fillCircle(sx, sy - 64, r * 1.35);
+        this.air.fillStyle(SAFE, 0.8 + 0.2 * blink).fillCircle(sx, sy - 64, r * 0.65);
+      }
+    }
+    // 난무 타격 호(발톱/뿔 화염 궤적)
+    if (cast.skill === 'flurry' && cast.step === 'strike' && !cast.cleaves && cast.branch !== 'leap') {
+      const t = Math.min(1, elapsed / K.flurry.strikeMs);
+      const fade = 1 - t;
+      const swing = Math.min(1, t / 0.55);
+      const side = cast.round % 2 === 0 ? 1 : -1;
+      const base = Math.atan2(aim.y, aim.x);
+      const from = base - side * 1.05, to = from + side * 2.1 * swing;
+      const reach = cast.branch === 'gore' ? 168 : 148;
+      const cy = body.y - 68;
+      this.airDirty = true;
+      const col = cast.branch === 'gore' ? 0xff3b5c : HOT;
+      const edge = cast.branch === 'gore' ? 0xffc6d0 : SAFE;
+      for (let i = 0; i < 8; i++) {
+        const a0 = from + (to - from) * (i / 8);
+        const a1 = from + (to - from) * ((i + 1) / 8);
+        const x0 = body.x + Math.cos(a0) * reach, y0 = cy + Math.sin(a0) * reach * SQUASH;
+        const x1 = body.x + Math.cos(a1) * reach, y1 = cy + Math.sin(a1) * reach * SQUASH;
+        this.air.lineStyle(18 * (0.4 + 0.6 * Math.sin((i + 0.5) / 8 * Math.PI)), col, 0.55 * fade).lineBetween(x0, y0, x1, y1);
+        this.air.lineStyle(5, edge, 0.92 * fade).lineBetween(x0, y0, x1, y1);
+      }
     }
   }
 

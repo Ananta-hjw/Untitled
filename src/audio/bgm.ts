@@ -1,11 +1,17 @@
 import { BgmRender, RECIPES } from './bgmSynth.ts';
 import type { BgmTheme } from './bgmTheme.ts';
 
-/** 곡을 만드는 일을 이만큼(ms)씩 끊고, 끊을 때마다 이만큼 쉰다. 그 사이에 게임이 한 프레임씩 그려진다. */
-const SLICE_MS = 4;
-const SLICE_GAP_MS = 12;
+/** 곡을 만드는 일을 아주 짧게(1.5ms) 끊어 전투 프레임(16.6ms)을 밀어내지 않게 한다. */
+const SLICE_MS = 1.5;
+const SLICE_GAP_MS = 24;
 /** 시간을 다시 재기 전에 만드는 표본 수 */
-const SLICE_SAMPLES = 2048;
+const SLICE_SAMPLES = 512;
+
+function scheduleIdle(work: () => void): void {
+  const ric = (globalThis as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => void }).requestIdleCallback;
+  if (ric) ric(work, { timeout: 60 });
+  else setTimeout(work, SLICE_GAP_MS);
+}
 
 /**
  * Web Audio API 기반 지역별 배경음(BGM) 합성 재생기.
@@ -34,7 +40,7 @@ export class BgmPlayer {
   /** 잠시 뒤에 이어서 하기 (테스트가 바꿔 넣는다) */
   private readonly later: (work: () => void) => void;
 
-  constructor(later: (work: () => void) => void = work => { setTimeout(work, SLICE_GAP_MS); }) {
+  constructor(later: (work: () => void) => void = scheduleIdle) {
     this.later = later;
   }
 

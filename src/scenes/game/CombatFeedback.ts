@@ -52,8 +52,13 @@ export class CombatFeedback {
     this.shake(ms, intensity);
   }
 
-  /** 게임 시간을 잠깐 멈춘다. 겹치면 더 긴 쪽을 따른다. */
+  /**
+   * 게임 시간을 잠깐 멈춘다. 겹치면 더 긴 쪽을 따른다.
+   * 평타·일반 치명타(normal/crit)는 화면 전체(날아오는 투사체·적)를 얼리면 끊김처럼 느껴지므로
+   * 적 플래시·찌그러짐·반동·흔들림으로만 손맛을 주고, 3타 마무리·처치·패링·피격 등 큰 순간에만 전체 정지를 건다.
+   */
   hitStop(kind: HitKind): void {
+    if (kind === 'normal' || kind === 'crit') return;
     this.feel.hitStop(hitStopMs(kind), GUARD_KINDS.has(kind));
   }
 

@@ -58,8 +58,8 @@ export class NavGrid {
     }
   }
 
-  /** 목표 위치를 알린다. 목표가 다른 칸으로 옮겨 갔을 때만 다시 계산한다. */
-  setTarget(x: number, y: number): void {
+  /** 목표 위치를 알린다. 목표가 다른 칸으로 옮겨 갔을 때만 다시 계산한다. maxSteps > 0이면 그 반경까지만 탐색한다. */
+  setTarget(x: number, y: number, maxSteps = 0): void {
     const target = this.nearestWalkable(x, y);
     if (target === this.targetCell) return;
     this.targetCell = target;
@@ -73,12 +73,14 @@ export class NavGrid {
     this.queue[tail++] = target;
     while (head < tail) {
       const current = this.queue[head++];
+      const stepDist = this.distance[current];
+      if (maxSteps > 0 && stepDist >= maxSteps) continue;
       const col = current % this.cols;
       const row = (current - col) / this.cols;
       for (let n = 0; n < 8; n++) {
         const next = this.neighbor(col, row, n);
         if (next < 0 || this.distance[next] !== UNREACHABLE) continue;
-        this.distance[next] = this.distance[current] + 1;
+        this.distance[next] = stepDist + 1;
         this.queue[tail++] = next;
       }
     }

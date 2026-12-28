@@ -18,11 +18,18 @@ export function restyle(label: Phaser.GameObjects.Text, text: string, look: Labe
   const fontSize = look.fontSize ?? style.fontSize, strokeThickness = look.strokeThickness ?? style.strokeThickness;
   const measured = fontSize !== style.fontSize || strokeThickness !== style.strokeThickness;
   const painted = color !== style.color || stroke !== style.stroke;
+  const changedText = label.text !== text;
+  if (!measured && !painted && !changedText) return;
   style.color = color;
   style.stroke = stroke;
   style.fontSize = fontSize;
   style.strokeThickness = strokeThickness;
-  if (measured) style.update(true);
-  if (label.text !== text) label.setText(text);
-  else if (painted && !measured) label.updateText();
+  // 글자 크기·테두리와 문구가 함께 바뀔 때도 캔버스 재그리기 + WebGL 업로드를 1회로 합친다.
+  if (measured) {
+    if (changedText) (label as unknown as { _text: string })._text = text;
+    style.update(true);
+    return;
+  }
+  if (changedText) label.setText(text);
+  else if (painted) label.updateText();
 }

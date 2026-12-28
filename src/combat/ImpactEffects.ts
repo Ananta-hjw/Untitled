@@ -88,6 +88,12 @@ interface Particle {
   depthOffset: number;
   /** 지정하면 Y 정렬 대신 이 깊이를 그대로 쓴다(임팩트 프레임 위로 솟는 별빛 등) */
   depthOverride?: number;
+  /** true면 사라지는 대신 수명 끝(타격 박자)에 가까워질수록 더 밝고 또렷해진다(수축 타이밍 링) */
+  brighten?: boolean;
+  /** 움직이는 공격자를 따라가며 상대 오프셋을 유지한다 */
+  followTarget?: { readonly x: number; readonly y: number };
+  followOx?: number;
+  followOy?: number;
 }
 
 interface ScreenOrb {
@@ -648,15 +654,16 @@ export class ImpactEffects {
    * - charge(진홍): 차지 패링으로 정면 파훼 가능(또는 회피) — 진홍 X자 경고선 + 2중 붉은 수축 링
    * - dodge(보라): 패링·차지 패링 모두 불가(회피/이탈 전용) — 보라·자주 마름모(◇) 프레임 + 보라 경고 링
    */
-  glint(x: number, y: number, now: number, kind: GlintKind | boolean = 'parry', leadMs?: number): void {
+  glint(x: number, y: number, now: number, kind: GlintKind | boolean = 'parry', leadMs?: number, follow?: { readonly x: number; readonly y: number }): void {
     const resolved: GlintKind = typeof kind === 'boolean' ? (kind ? 'charge' : 'parry') : kind;
     const topDepth = DEPTH_UI - 3;
     const coreColor = resolved === 'dodge' ? 0xe58cff : resolved === 'charge' ? 0xff3b5c : 0xeefbff;
     const outerColor = resolved === 'dodge' ? 0x9b28ff : resolved === 'charge' ? 0xe6002e : 0x6ce2ff;
-    // 수축 링과 플래어 수명을 실제 안광→타격 딜레이(leadMs)에 맞춰 박자를 정확히 읽을 수 있게 한다.
-    const defaultLead = resolved === 'parry' ? 420 : 740;
-    const ringLife = Math.max(320, Math.min(820, Math.round(leadMs ?? defaultLead)));
-    const flareLife = Math.round(ringLife * 0.92);
+    // 수축 링과 플래어 수명을 실제 안광→타격 딜레이(leadMs)에 정확히 맞춘다(원거리 탄·긴 선딜도 820ms에서 잘리지 않게 상한 확장).
+    const defaultLead = resolved === 'parry' ? 310 : 740;
+    const ringLife = Math.max(150, Math.min(1600, Math.round(leadMs ?? defaultLead)));
+    const flareLife = Math.round(ringLife * 0.96);
+    const followOpts = follow ? { followTarget: follow, followOx: x - follow.x, followOy: y - follow.y } : {};
 
     if (resolved === 'dodge') {
       // 회피 전용: 붉은 X자와 확실히 구분되는 보라색 마름모(◇) 4변 경고 프레임 + 보라 파동
@@ -670,20 +677,21 @@ export class ImpactEffects {
         this.spawn(TEX.slash, now, {
           x: x + ox, y: y + oy, life: flareLife, scale0: 0.72, scale1: 0.16, alpha0: 0.98,
           tint: coreColor, rotation: rot, depthOverride: topDepth,
+          ...(follow ? { followTarget: follow, followOx: x + ox - follow.x, followOy: y + oy - follow.y } : {}),
         });
       }
       this.spawn(TEX.flash, now, {
-        x, y, life: Math.round(ringLife * 0.8), scale0: 1.05, scale1: 0.28, alpha0: 0.78,
-        tint: outerColor, depthOverride: topDepth - 1,
+        x, y, life: Math.round(ringLife * 0.82), scale0: 1.05, scale1: 0.28, alpha0: 0.78,
+        tint: outerColor, depthOverride: topDepth - 1, ...followOpts,
       });
       // 바깥으로 번졌다가 경고하는 보라 2중 링(수축하는 패링·차지 패링 링과 움직임까지 다르게)
       this.spawn(TEX.ring, now, {
         x, y, life: ringLife, scale0: 0.32, scale1: 1.85, alpha0: 0.94,
-        tint: coreColor, depthOverride: topDepth - 1,
+        tint: coreColor, depthOverride: topDepth - 1, brighten: true, ...followOpts,
       });
       this.spawn(TEX.ring, now, {
         x, y, life: ringLife + 40, scale0: 0.55, scale1: 2.25, alpha0: 0.72,
-        tint: outerColor, depthOverride: topDepth - 1,
+        tint: outerColor, depthOverride: topDepth - 1, ...followOpts,
       });
       return;
     }
@@ -694,36 +702,36 @@ export class ImpactEffects {
       for (const rot of [-0.68, 0.68]) {
         this.spawn(TEX.slash, now, {
           x, y, life: flareLife, scale0: 1.52, scale1: 0.24, alpha0: 1,
-          tint: outerColor, rotation: rot, depthOverride: topDepth,
+          tint: outerColor, rotation: rot, depthOverride: topDepth, ...followOpts,
         });
       }
     } else {
       this.spawn(TEX.slash, now, {
         x, y, life: flareLife, scale0: 1.38, scale1: 0.16, alpha0: 1,
-        tint: coreColor, rotation: 0, depthOverride: topDepth,
+        tint: coreColor, rotation: 0, depthOverride: topDepth, ...followOpts,
       });
       this.spawn(TEX.slash, now, {
         x, y, life: Math.round(flareLife * 0.72), scale0: 0.74, scale1: 0.12, alpha0: 0.85,
-        tint: outerColor, rotation: Math.PI / 2, depthOverride: topDepth,
+        tint: outerColor, rotation: Math.PI / 2, depthOverride: topDepth, ...followOpts,
       });
     }
     this.spawn(TEX.star, now, {
       x, y, life: flareLife, scale0: charge ? 1.3 : 1.08, scale1: 0.28, alpha0: 1,
-      tint: charge ? 0xff9aae : 0xffffff, rotation: 0, spin: 0.55, depthOverride: topDepth,
+      tint: charge ? 0xff9aae : 0xffffff, rotation: 0, spin: 0.55, depthOverride: topDepth, ...followOpts,
     });
     this.spawn(TEX.flash, now, {
       x, y, life: Math.round(ringLife * 0.78), scale0: charge ? 1.0 : 0.74, scale1: 0.22, alpha0: 0.74,
-      tint: outerColor, depthOverride: topDepth - 1,
+      tint: outerColor, depthOverride: topDepth - 1, ...followOpts,
     });
-    // 바깥에서 안쪽으로 수축하는 타이밍 링: 원이 모이는 박자에 맞춰 패링·차지 패링할 수 있다.
+    // 바깥에서 안쪽으로 수축하는 타이밍 링: 모일수록 선명해지고(brighten) 공격자를 따라다녀 패링 순간을 정확히 짚어 준다.
     this.spawn(TEX.ring, now, {
-      x, y, life: ringLife, scale0: charge ? 1.65 : 1.42, scale1: 0.18, alpha0: 0.94,
-      tint: coreColor, depthOverride: topDepth - 1,
+      x, y, life: ringLife, scale0: charge ? 1.65 : 1.42, scale1: 0.18, alpha0: 0.96,
+      tint: coreColor, depthOverride: topDepth - 1, brighten: true, ...followOpts,
     });
     if (charge) {
       this.spawn(TEX.ring, now, {
-        x, y, life: ringLife + 40, scale0: 2.0, scale1: 0.28, alpha0: 0.72,
-        tint: outerColor, depthOverride: topDepth - 1,
+        x, y, life: ringLife + 40, scale0: 2.0, scale1: 0.28, alpha0: 0.78,
+        tint: outerColor, depthOverride: topDepth - 1, brighten: true, ...followOpts,
       });
     }
   }
@@ -1104,7 +1112,10 @@ export class ImpactEffects {
         p.image.setVisible(false);
         continue;
       }
-      if (dt > 0) {
+      if (p.followTarget) {
+        p.x = p.followTarget.x + (p.followOx ?? 0);
+        p.y = p.followTarget.y + (p.followOy ?? 0);
+      } else if (dt > 0) {
         const keep = Math.max(0, 1 - p.drag * dt);
         p.vx *= keep; p.vy *= keep;
         p.x += p.vx * dt; p.y += p.vy * dt;
@@ -1115,10 +1126,16 @@ export class ImpactEffects {
           if (p.h === 0) { p.vh = 0; p.vx *= 0.6; p.vy *= 0.6; }
         }
       }
+      if (p.followTarget && p.spin && dt > 0) p.rotation += p.spin * dt;
       const scale = p.scale0 + (p.scale1 - p.scale0) * t;
+      const depth = p.depthOverride ?? p.y + p.depthOffset;
+      const alpha = p.brighten
+        ? Math.min(1, p.alpha0 * (0.34 + 0.66 * (t ** 0.75)))
+        : p.alpha0 * (1 - t) * (1 - t * 0.3);
+      if (p.brighten && t >= 0.84) p.image.setTint(0xffffff);
       p.image.setPosition(p.x, p.y - p.h).setScale(scale, scale * p.flat)
-        .setAlpha(p.alpha0 * (1 - t) * (1 - t * 0.3))
-        .setDepth(p.depthOverride ?? p.y + p.depthOffset);
+        .setAlpha(alpha);
+      if (p.image.depth !== depth) p.image.setDepth(depth);
       if (p.align && (p.vx || p.vy)) p.image.setRotation(Math.atan2(p.vy, p.vx));
       else p.image.setRotation(p.rotation);
     }
@@ -1612,6 +1629,7 @@ export class ImpactEffects {
     x: number; y: number; vx?: number; vy?: number; h?: number; vh?: number; gravity?: number; drag?: number;
     life: number; scale0: number; scale1: number; alpha0: number; tint?: number; flat?: number; align?: boolean;
     rotation?: number; spin?: number; depthOffset?: number; depthOverride?: number;
+    brighten?: boolean; followTarget?: { readonly x: number; readonly y: number }; followOx?: number; followOy?: number;
   }): void {
     const p = this.particles[this.next];
     this.next = (this.next + 1) % MAX_PARTICLES;
@@ -1620,13 +1638,15 @@ export class ImpactEffects {
       gravity: o.gravity ?? 0, drag: o.drag ?? 0, scale0: o.scale0, scale1: o.scale1, flat: o.flat ?? 1,
       alpha0: o.alpha0, align: o.align ?? false, rotation: o.rotation ?? 0, spin: o.spin ?? 0,
       depthOffset: o.depthOffset ?? 0, depthOverride: o.depthOverride,
+      brighten: o.brighten ?? false, followTarget: o.followTarget, followOx: o.followOx, followOy: o.followOy,
     });
     // 흙먼지·슬라임 파편·먹빛 인장/칼자국 바탕은 빛이 아니라서 더하기 합성을 쓰지 않는다.
     const additive = o.additive ?? (texture !== TEX.dust && texture !== TEX.drop && texture !== TEX.sealInk && texture !== TEX.slashInk);
     const initRot = o.align && (o.vx || o.vy) ? Math.atan2(o.vy ?? 0, o.vx ?? 0) : (o.rotation ?? 0);
+    const initAlpha = o.brighten ? o.alpha0 * 0.34 : o.alpha0;
     p.image.setTexture(texture, o.frame).setRotation(initRot)
       .setBlendMode(additive ? Phaser.BlendModes.ADD : Phaser.BlendModes.NORMAL)
-      .setPosition(o.x, o.y - p.h).setScale(o.scale0, o.scale0 * p.flat).setAlpha(o.alpha0)
+      .setPosition(o.x, o.y - p.h).setScale(o.scale0, o.scale0 * p.flat).setAlpha(initAlpha)
       .setDepth(o.depthOverride ?? o.y + p.depthOffset).setVisible(true);
     if (o.tint !== undefined) p.image.setTint(o.tint);
     else p.image.clearTint();

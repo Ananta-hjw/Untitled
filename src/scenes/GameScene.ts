@@ -954,7 +954,11 @@ export class GameScene extends Phaser.Scene {
     this.breakReticle = new BreakReticle(this);
 
     this.setCameraBounds();
-    this.cameras.main.startFollow(this.player, true, 0.12, 0.12, 0, CAMERA_FOLLOW_OFFSET_Y);
+    // roundPixels=false: 카메라 줌 펀치(1.0↔1.032) 때 픽셀 스냅이 켜졌다 꺼지며 화면 전체가 1px 튀는 현상과
+    // 느린 추적 시 1px 계단 끊김을 없앤다.
+    this.cameras.main.startFollow(this.player, false, 0.12, 0.12, 0, CAMERA_FOLLOW_OFFSET_Y);
+    // 전투 시작 첫 프레임에 7,700셀 NavGrid를 동기 생성하며 툭 멈추지 않게 맵 로드 시 미리 구축한다.
+    if (this.enemies.length > 0) this.rebuildNavigation();
     if (this.fromTitle) this.cameras.main.fadeIn(TITLE_FADE_MS, 0, 0, 0);
     else if (this.arrival) this.cameras.main.fadeIn(this.arrivalFadeInMs ?? TRAVEL_FADE_MS, 0, 0, 0);
     if (this.playOpening) this.cutscenes.opening();
@@ -1145,7 +1149,8 @@ export class GameScene extends Phaser.Scene {
     if (hasNavChaser) {
       if (!this.nav) this.rebuildNavigation();
       if (time >= this.nextNavAt) {
-        this.nav!.setTarget(this.player.x, this.player.y);
+        // 전투 반경(44셀 ≈ 1408px) 안만 국소 BFS 탐색해 매 180ms마다 전체 맵을 훑는 비용을 줄인다.
+        this.nav!.setTarget(this.player.x, this.player.y, 44);
         this.nextNavAt = time + 180;
       }
     }
@@ -4264,8 +4269,8 @@ export class GameScene extends Phaser.Scene {
     this.gardenSkills?.update(time, gardener);
   }
 
-  private readonly onEnemyGlint = (_enemy: Enemy, x: number, y: number, kind: GlintKind, leadMs?: number): void =>
-    this.cues.glint(x, y, kind, leadMs);
+  private readonly onEnemyGlint = (enemy: Enemy, x: number, y: number, kind: GlintKind, leadMs?: number): void =>
+    this.cues.glint(x, y, kind, leadMs, enemy.character);
 
   /** 대기 시간이 지난 내상(회복 가능 체력)을 서서히 체력으로 되돌린다. */
   private updateInternalHeal(time: number, dt: number): void {

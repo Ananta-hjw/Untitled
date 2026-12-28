@@ -27,6 +27,9 @@ const game = new Phaser.Game({
   parent: 'game',
   backgroundColor: '#0d0907',
   render: { pathDetailThreshold: 2 },
+  // Phaser 기본 deltaHistory(10프레임 이동평균)는 일시적 1프레임 지연을 10프레임에 걸쳐 번지게 해
+  // 빠른 투사체 속도가 꿀렁이는 느낌을 만든다. GameScene이 자체적으로 step 상한(50ms)을 관리하므로 끈다.
+  fps: { smoothStep: false },
   callbacks: { postBoot: stabilizeTextureSampling },
   scale: {
     mode: Phaser.Scale.FIT,

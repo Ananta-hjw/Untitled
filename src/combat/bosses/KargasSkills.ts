@@ -332,6 +332,14 @@ export class KargasSkills extends SkillCaster<KargasCast> {
       if (cast.cleaves || cast.branch === 'leap') this.dodgeGlint(turn, left);
       else if (cast.branch === 'gore') this.parryGlint(turn, left, 'charge');
       else this.parryGlint(turn, left, 'parry');
+      // 카르가스 난무 준비 자세: 몸을 뒤로 당기고 웅크려 다음 박자의 폭발력을 예고한다.
+      if (body.sprite) {
+        const p = Math.min(1, elapsed / Math.max(1, windupMs));
+        const coil = 1 - (1 - p) ** 2;
+        const tremble = p > 0.72 ? Math.sin(time / 22) * 3 : 0;
+        body.sprite.setPosition?.(-aim.x * 18 * coil + tremble, 6 * coil);
+        body.sprite.setScale?.(1 + 0.08 * coil, 1 - 0.1 * coil);
+      }
       if (elapsed < windupMs) return;
       this.next(cast, 'strike', time, { landed: false, done: 0, from: { x: c.x, y: c.y } });
       body.cueSwing();
@@ -339,15 +347,21 @@ export class KargasSkills extends SkillCaster<KargasCast> {
     }
     const t = Math.min(1, elapsed / F.strikeMs);
     if (cast.branch === 'leap' && cast.leapTo) {
-      // 치는 때에 맞춰 표시한 자리에 내려앉는다.
+      // 치는 때에 맞춰 표시한 자리에 포물선 도약 후 내려앉는다.
       const landed = Math.min(1, t / CONTACT), step = landed - (cast.done ?? 0);
       const dx = cast.leapTo.x - cast.from!.x, dy = cast.leapTo.y - cast.from!.y;
       cast.done = landed;
       if (step > 0) body.shift(dx * step, dy * step, area);
+      const lift = Math.sin(landed * Math.PI) * 112;
+      body.sprite?.setPosition?.(0, -lift);
+      body.sprite?.setScale?.(0.94 + 0.16 * (1 - Math.sin(landed * Math.PI)), 1.08 - 0.14 * (1 - Math.sin(landed * Math.PI)));
       body.ghost(time);
     } else {
       const lunge = cast.branch === 'gore' ? F.gore.lunge : blow.lunge;
       this.stepIn(cast, turn, t, lunge);
+      const snap = Math.sin(Math.min(1, t / CONTACT) * Math.PI);
+      body.sprite?.setPosition?.(aim.x * 22 * snap, aim.y * 8 * snap);
+      body.sprite?.setScale?.(1 + 0.1 * snap, 1 - 0.08 * snap);
     }
     if (!cast.landed && t >= CONTACT) {
       cast.landed = true;
@@ -362,6 +376,8 @@ export class KargasSkills extends SkillCaster<KargasCast> {
       }
     }
     if (this.cast !== cast || cast.step !== 'strike' || t < 1) return;
+    body.sprite?.setPosition?.(0, 0);
+    body.sprite?.setScale?.(1);
     if (cast.round + 1 < blows.length) this.again(cast, 'windup', time, cast.round + 1);
     else this.next(cast, 'recover', time);
   }
@@ -444,7 +460,13 @@ export class KargasSkills extends SkillCaster<KargasCast> {
     if (this.volleying(cast, turn)) return;
     const stood = time - cast.wallAt!, next = cast.throws! * W.throwMs + W.windupMs;
     if (next < W.lastMs - 300) {
-      this.parryGlint(turn, next - stood, 'parry');
+      const left = next - stood;
+      const dist = Math.hypot(player.x - c.x, player.y - c.y);
+      const flightMs = Math.max(0, dist - 60 - W.rock.rx) / W.rock.speed * 1000;
+      if (left <= BLOCK.bossGlintLeadMs) {
+        const { x, y } = this.headAt();
+        this.glintOnce(turn, x, y, 'parry', Math.max(0, left) + flightMs);
+      }
       if (stood >= next) {
         const directions = rockDirections(c, player, body.phase);
         for (const d of directions) this.rocks.push({ x: c.x + d.x * 60, y: c.y + d.y * 40, dx: d.x, dy: d.y, gone: 0, speed: W.rock.speed });
@@ -694,14 +716,30 @@ export class KargasSkills extends SkillCaster<KargasCast> {
   private showBodyPose(now: number): void {
     const { sprite } = this.body, { cast } = this;
     if (!sprite) return;
-    if (this.opened || this.body.stunned) return this.showDefeat();
-    if (!cast || cast.step === 'walk') return sprite.endPose();
+    if (this.opened || this.body.stunned) {
+      sprite.setPosition?.(0, 0);
+      sprite.setScale?.(1);
+      return this.showDefeat();
+    }
+    if (!cast || cast.step === 'walk') {
+      sprite.setPosition?.(0, 0);
+      sprite.setScale?.(1);
+      return sprite.endPose();
+    }
+    if (cast.skill !== 'flurry' || cast.step === 'recover') {
+      sprite.setPosition?.(0, 0);
+      sprite.setScale?.(1);
+    }
     const early = now - cast.at < 220;
     switch (cast.skill) {
       case 'ring': return sprite.showPose('kargas-roar', cast.step === 'cast' ? 0 : cast.step === 'telegraph' ? 1 : cast.step === 'recover' ? 3 : 2);
       case 'flurry': {
-        const motion = cast.cleaves || cast.round === K.flurry.blows[this.phaseIndex].length - 1 ? 'kargas-horn' : 'kargas-claw';
-        return sprite.showPose(motion, cast.step === 'strike' ? 2 : cast.step === 'recover' ? 3 : early ? 0 : 1);
+        const blows = K.flurry.blows[this.phaseIndex];
+        const blow = blows[cast.round];
+        const wMs = cast.branch === 'gore' ? K.flurry.gore.windupMs : cast.branch === 'leap' ? K.flurry.leap.windupMs : (blow?.windupMs ?? 500);
+        const prep0 = now - cast.at < wMs * 0.45;
+        const motion = cast.cleaves || cast.round === blows.length - 1 ? 'kargas-horn' : 'kargas-claw';
+        return sprite.showPose(motion, cast.step === 'strike' ? 2 : cast.step === 'recover' ? 3 : prep0 ? 0 : 1);
       }
       case 'clash': return sprite.showPose('kargas-clash', cast.step === 'strike' ? 2 : cast.step === 'recover' ? 3 : early ? 0 : 1);
       case 'charge': return sprite.showPose('kargas-charge', cast.step === 'run' ? 1 + Math.floor((now - cast.at) / 120) % 2 : cast.step === 'recover' ? 3 : 0);

@@ -202,7 +202,11 @@ export class LotusMotherSkills extends SkillCaster<LotusCast> {
     const elapsed = time - cast.at;
     if (cast.step === 'cast') {
       const left = P.windupMs - elapsed;
-      if (left <= BLOCK.bossGlintLeadMs) this.glintOnce(turn, c.x, this.headY, 'parry', Math.max(0, left));
+      if (left <= BLOCK.bossGlintLeadMs) {
+        const dist = Math.hypot(turn.opponent.x - c.x, turn.opponent.y - c.y);
+        const flightMs = Math.max(0, dist - 36) / P.speed * 1000;
+        this.glintOnce(turn, c.x, this.headY, 'parry', Math.max(0, left) + flightMs);
+      }
       if (left > 0) return;
       this.next(cast, 'recover', time);
       turn.struck();

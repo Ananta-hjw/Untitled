@@ -27,6 +27,7 @@ export interface GuardPress {
  */
 export class GuardStance {
   private readonly host: GuardStanceHost;
+  private chargeBuildCued = false;
 
   constructor(host: GuardStanceHost) {
     this.host = host;
@@ -42,9 +43,16 @@ export class GuardStance {
       guard.beginCharge(time);
     }
     if (press.held && guard.charging && !player.isAttacking) {
+      if (!this.chargeBuildCued && guard.chargeHoldStart !== undefined && time - guard.chargeHoldStart >= 110) {
+        this.chargeBuildCued = true;
+        feedback.audio.playChargeBuild?.();
+      }
       if (guard.holdCharge(time)) this.showCharged(time);
     } else if (!press.held && guard.charging) {
+      this.chargeBuildCued = false;
       if (guard.releaseCharge(time, player.isAttacking) === 'unbound') this.releaseCharge(time);
+    } else if (!guard.charging) {
+      this.chargeBuildCued = false;
     }
     // 아무 공격도 막지 못하고 창이 끝났으면 헛막기로 적는다.
     return guard.settle(time, press.held, player.isAttacking);

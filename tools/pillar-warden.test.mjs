@@ -210,10 +210,10 @@ test('기술 객체: 돌진은 프레임이 달라도 같은 거리를 가고, �
 });
 
 test('기술 객체: 2페이즈 돌주먹은 3연타(금→금→빨강)로 이어지고, 마지막 파쇄 내려찍기를 차지 패링하면 오래 열린다', () => {
-  const made = fakeWarden({ phase: 2 }), glints = [];
+  const made = fakeWarden({ phase: 2 }), glints = [], leads = [];
   let strikeCount = 0;
   cast(made, 'fist', () => [130, 0], {
-    glint: (_x, _y, kind) => glints.push(kind),
+    glint: (_x, _y, kind, lead) => { glints.push(kind); leads.push(lead); },
     strike: () => {
       strikeCount++;
       if (strikeCount < 3) assert.equal(made.skills.parried(60_000, true), false, '1·2타 정밀 패링에서는 연타가 이어진다');
@@ -222,6 +222,7 @@ test('기술 객체: 2페이즈 돌주먹은 3연타(금→금→빨강)로 이�
     },
   }, s => s.opened);
   assert.deepEqual(glints, ['parry', 'parry', 'charge']);
+  assert.ok(leads[2] >= 700, `3타 진홍 안광은 차지 패링 충전+반응 여유를 확보해야 한다(lead=${leads[2]})`);
   assert.equal(made.skills.opened, true);
   assert.equal(made.skills.casting.openMs, W.fist.comboOpenMs);
   assert.equal(made.skills.casting.openWhy, 'fist-charge');

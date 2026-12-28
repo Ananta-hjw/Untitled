@@ -134,6 +134,9 @@ export class BramDuelSkills extends SkillCaster<DuelCast> {
 
   protected override dropped(): void {
     super.dropped();
+    const sp = this.body.character.sprite;
+    sp?.setPosition?.(0, 0);
+    sp?.setScale?.(1);
     this.fx.clear();
   }
 
@@ -146,24 +149,40 @@ export class BramDuelSkills extends SkillCaster<DuelCast> {
     const elapsed = time - cast.at;
     if (cast.step === 'feint' || cast.step === 'hold') {
       const stance = cast.step === 'feint' ? cast.feint! : cast.skill;
-      sprite?.showPose('attack', POSE[stance]);
+      // 눕혀 베기(level)가 준비·타격·후딜 모두 attack-2에 고정되던 문제 수정: 준비(hold)에서는 0(낮게 모으기) + 응축 기울기, 타격 때 2로 폭발
+      const poseIdx = stance === 'level' ? 0 : POSE[stance];
+      sprite?.showPose('attack', poseIdx);
       const settled = Math.min(1, elapsed / BRAM_DUEL.settleMs);
-      fx.stance(stance, c.x, c.y, stats.height, aim, time, settled, cast.step === 'hold' ? Math.min(1, elapsed / cast.holdMs) : 0);
+      const holdP = cast.step === 'hold' ? Math.min(1, elapsed / Math.max(1, cast.holdMs)) : 0;
+      const tremble = holdP > 0.72 ? Math.sin(time / 22) * 2.5 : 0;
+      c.sprite.setPosition(-aim.x * 14 * holdP + tremble, stance === 'level' ? 5 * holdP : -2 * holdP);
+      c.sprite.setScale?.(1 + 0.08 * holdP, 1 - 0.09 * holdP);
+      fx.stance(stance, c.x, c.y, stats.height, aim, time, settled, holdP);
     } else if (cast.step === 'riposte') {
       sprite?.showPose('attack', POSE.raised);
+      c.sprite.setPosition(-aim.x * 10, 0);
+      c.sprite.setScale?.(1.04, 0.96);
       fx.clear();
     } else if (cast.step === 'strike') {
       sprite?.showPose('attack', 2);
+      const sT = Math.min(1, elapsed / Math.max(1, this.strikeMs(cast)));
+      const snap = Math.sin(Math.min(1, sT / CONTACT) * Math.PI);
+      c.sprite.setPosition(aim.x * 22 * snap, aim.y * 8 * snap);
+      c.sprite.setScale?.(1 + 0.1 * snap, 1 - 0.08 * snap);
       this.slash(cast, elapsed);
     } else if (cast.step === 'recover') {
+      c.sprite.setPosition(0, 0);
+      c.sprite.setScale?.(1);
       if (cast.skill === 'lowered' && !cast.caught) {
         sprite?.endPose();
         fx.clear();
       } else {
-        sprite?.showPose('attack', cast.skill === 'level' && elapsed < 260 ? 2 : 3);
+        sprite?.showPose('attack', cast.skill === 'level' && elapsed < 140 ? 2 : 3);
         this.slash(cast, elapsed + this.strikeMs(cast));
       }
     } else {
+      c.sprite.setPosition(0, 0);
+      c.sprite.setScale?.(1);
       sprite?.showPose('bram-defense', 1);
       fx.clear();
     }

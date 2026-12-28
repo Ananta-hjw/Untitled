@@ -22,6 +22,7 @@ export class DrawTape {
   readonly colors: number[] = [];
   private readonly vertices: number[] = [];
   private readonly moved: number[] = [];
+  private readonly tintedBuf: number[] = [];
   private readonly commands: unknown[] = [];
   private at?: DrawMatrix;
   private look = NaN;
@@ -38,10 +39,18 @@ export class DrawTape {
     return false;
   }
 
-  /** 적어 둔 삼각형을 이 자리에 다시 쓸 수 있는가 (크기·회전·투명도가 같고 위치만 다를 수 있다) */
+  /**
+   * 적어 둔 삼각형을 이 자리에 다시 쓸 수 있는가.
+   * 위치(e·f), 축 정렬 확대/축소(카메라 줌 펀치 등 a·d), 투명도 감소(페이드아웃 look <= this.look)는
+   * 삼각형을 다시 쪼개지 않고 꼭짓점·알파만 갱신해 재사용한다.
+   */
   fits({ a, b, c, d }: DrawMatrix, look: number): boolean {
     const { at } = this;
-    return !!at && this.look === look && at.a === a && at.b === b && at.c === c && at.d === d;
+    if (!at) return false;
+    const alphaOk = this.look === look || (this.look > 0.001 && look >= 0 && look <= this.look + 1e-6);
+    if (!alphaOk) return false;
+    if (at.a === a && at.b === b && at.c === c && at.d === d) return true;
+    return at.b === 0 && at.c === 0 && b === 0 && c === 0 && at.a !== 0 && at.d !== 0;
   }
 
   /** 새로 적기 시작한다. 이어서 add로 도형을 차례로 넣는다. */
@@ -58,15 +67,42 @@ export class DrawTape {
     for (let i = 0; i < colors.length; i++) this.colors.push(colors[i]!);
   }
 
-  /** 지금 자리에 맞춘 꼭짓점 좌표 */
-  placed({ e, f }: DrawMatrix): readonly number[] {
-    const { vertices, moved, at } = this, dx = at ? e - at.e : 0, dy = at ? f - at.f : 0;
-    if (dx === 0 && dy === 0) return vertices;
+  /** 지금 자리와 확대/축소 배율에 맞춘 꼭짓점 좌표 */
+  placed({ a, d, e, f }: DrawMatrix): readonly number[] {
+    const { vertices, moved, at } = this;
+    if (!at) return vertices;
+    const sx = at.a !== 0 ? a / at.a : 1;
+    const sy = at.d !== 0 ? d / at.d : 1;
+    const sameScale = sx === 1 && sy === 1;
+    const dx = e - at.e, dy = f - at.f;
+    if (sameScale && dx === 0 && dy === 0) return vertices;
     moved.length = vertices.length;
-    for (let i = 0; i < vertices.length; i += 2) {
-      moved[i] = vertices[i]! + dx;
-      moved[i + 1] = vertices[i + 1]! + dy;
+    if (sameScale) {
+      for (let i = 0; i < vertices.length; i += 2) {
+        moved[i] = vertices[i]! + dx;
+        moved[i + 1] = vertices[i + 1]! + dy;
+      }
+    } else {
+      const ox = at.e, oy = at.f;
+      for (let i = 0; i < vertices.length; i += 2) {
+        moved[i] = (vertices[i]! - ox) * sx + e;
+        moved[i + 1] = (vertices[i + 1]! - oy) * sy + f;
+      }
     }
     return moved;
+  }
+
+  /** 지금 투명도(look)에 맞춘 정점 색 배열(ABGR의 상위 알파 바이트만 조정). */
+  tinted(look: number): readonly number[] {
+    if (this.look === look || this.look <= 0.001) return this.colors;
+    const ratio = Math.max(0, Math.min(1, look / this.look));
+    const { colors, tintedBuf } = this;
+    tintedBuf.length = colors.length;
+    for (let i = 0; i < colors.length; i++) {
+      const c = colors[i]!;
+      const a = Math.round(((c >>> 24) & 0xff) * ratio);
+      tintedBuf[i] = ((a << 24) | (c & 0xffffff)) >>> 0;
+    }
+    return tintedBuf;
   }
 }

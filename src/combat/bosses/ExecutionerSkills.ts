@@ -103,8 +103,11 @@ export class ExecutionerSkills extends SkillCaster<ExecutionerCast> {
       this.trackAim(turn);
       this.showFan(time, end);
     }
-    if (end - time <= BLOCK.bossGlintLeadMs) {
-      this.glintOnce(turn, c.x + aim.x * 36, c.y - Math.round(stats.height * 0.56), 'parry', BLOCK.bossGlintLeadMs);
+    const left = end - time;
+    if (left <= BLOCK.bossGlintLeadMs) {
+      const dist = Math.hypot(opponent.x - c.x, opponent.y - c.y);
+      const flightMs = Math.max(0, dist - 36) / BOSS.shot.speed * 1000;
+      this.glintOnce(turn, c.x + aim.x * 36, c.y - Math.round(stats.height * 0.56), 'parry', Math.max(0, left) + flightMs);
     }
     c.setMotion(false, aim.x);
     if (time < end) return;

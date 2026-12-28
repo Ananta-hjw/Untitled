@@ -127,11 +127,18 @@ export class LotusPainter {
     this.openness = Phaser.Math.Clamp(this.openness + (closed ? -step : step), 0, 1);
     if (!this.bud) return;
     body.sprite.setAlpha(this.openness);
-    const winding = cast && (cast.step === 'cast' || cast.step === 'telegraph') ? Math.sin((now - cast.at) / 70) * 0.022 : 0;
-    const breath = Math.sin(now / 520) * 0.014;
+    const isWindup = cast && (cast.step === 'cast' || cast.step === 'telegraph');
+    const isBurst = cast && (cast.step === 'burst' || cast.step === 'spread');
+    const windElapsed = isWindup ? Math.min(1, (now - cast.at) / 650) : 0;
+    const winding = isWindup ? 0.08 * windElapsed + Math.sin((now - cast.at) / 48) * 0.045 : 0;
+    const burstPop = isBurst ? Math.max(0, 1 - (now - cast.at) / 220) * 0.18 : 0;
+    const jitterX = isWindup && windElapsed > 0.55 ? Math.sin(now / 24) * 3.5 : 0;
+    const breath = Math.sin(now / 520) * 0.016;
     const scale = this.height * 1.02 / this.bud.frame.height * (1 + 0.16 * this.openness);
-    this.bud.setPosition(body.x, body.y + this.height * 0.09).setDepth(body.y + 1).setVisible(this.openness < 1)
-      .setAlpha(1 - this.openness).setScale(scale * (1 + breath + winding), scale * (1 - breath - winding));
+    this.bud.setPosition(body.x + jitterX, body.y + this.height * 0.09 + (isWindup ? 6 * windElapsed : 0) - burstPop * 28)
+      .setDepth(body.y + 1).setVisible(this.openness < 1)
+      .setAlpha(1 - this.openness)
+      .setScale(scale * (1 + breath + winding + burstPop), scale * (1 - breath - winding * 1.15 + burstPop * 0.6));
   }
 
   /** 여물어 가는 봉오리: 고리가 조여들며 밝아진다 */

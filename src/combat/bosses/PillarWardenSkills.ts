@@ -405,7 +405,10 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
     if (cast.step === 'windup') {
       const windupMs = this.ramWindupMs;
       if (elapsed < windupMs - R.lockMs) this.trackAim(turn);
-      if (elapsed >= windupMs - BLOCK.bossGlintLeadMs) this.glintOnce(turn, c.x + aim.x * 50, c.y - body.stats.height * 0.6, 'charge', windupMs - elapsed);
+      // 진홍 안광(차지 패링 전용): 차지 충전 시간을 확보할 수 있게 unblockableGlintLeadMs 전에 켠다.
+      if (elapsed >= windupMs - BLOCK.unblockableGlintLeadMs) {
+        this.glintOnce(turn, c.x + aim.x * 50, c.y - body.stats.height * 0.6, 'charge', Math.max(0, windupMs - elapsed));
+      }
       if (elapsed < windupMs) return;
       this.next(cast, 'run', time);
       body.cueSwing();
@@ -459,17 +462,30 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
     if (cast.step === 'windup') {
       if (elapsed < blow.windupMs * 0.8) this.trackAim(turn);
       const left = blow.windupMs + blow.strikeMs * 0.5 - elapsed;
-      if (left <= BLOCK.bossGlintLeadMs) this.glintOnce(turn, c.x + aim.x * 50, c.y - body.stats.height * 0.75, blow.kind, Math.max(0, left));
+      const lead = blow.kind === 'charge' ? BLOCK.unblockableGlintLeadMs : BLOCK.bossGlintLeadMs;
+      if (left <= lead) this.glintOnce(turn, c.x + aim.x * 50, c.y - body.stats.height * 0.75, blow.kind, Math.max(0, left));
+      if (body.sprite) {
+        const p = Math.min(1, elapsed / Math.max(1, blow.windupMs));
+        const coil = 1 - (1 - p) ** 2;
+        const tremble = p > 0.72 ? Math.sin(time / 22) * 2.8 : 0;
+        body.sprite.setPosition?.(-aim.x * 16 * coil + tremble, 5 * coil);
+        body.sprite.setScale?.(1 + 0.08 * coil, 1 - 0.09 * coil);
+      }
       if (elapsed < blow.windupMs) return;
       this.next(cast, 'strike', time, { ran: 0, landed: false });
       body.cueSwing();
       return;
     }
     if (cast.step === 'recover') {
+      body.sprite?.setPosition?.(0, 0);
+      body.sprite?.setScale?.(1);
       if (elapsed >= F.recoverMs) this.finish(time, 80);
       return;
     }
     const t = Math.min(1, elapsed / blow.strikeMs), step = blow.lunge * t - cast.ran!;
+    const snap = Math.sin(Math.min(1, t / 0.55) * Math.PI);
+    body.sprite?.setPosition?.(aim.x * 20 * snap, aim.y * 8 * snap);
+    body.sprite?.setScale?.(1 + 0.09 * snap, 1 - 0.07 * snap);
     if (step > 0) {
       body.shift(aim.x * step, aim.y * step, area);
       cast.ran = blow.lunge * t;
@@ -480,6 +496,8 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
         radiusX: F.rx, radiusY: F.ry, dx: aim.x, dy: aim.y, damageScale: blow.scale, melee: true, chargeOnly: blow.kind === 'charge' });
     }
     if (this.cast !== cast || cast.step !== 'strike' || t < 1) return;
+    body.sprite?.setPosition?.(0, 0);
+    body.sprite?.setScale?.(1);
     if (isCombo && round + 1 < F.combo.length) {
       this.open(cast);
       this.next(cast, 'windup', time, { strike: round + 1, ran: 0, landed: false });
@@ -512,16 +530,20 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
     if (cast.step === 'windup') {
       const target = cast.targetPillar;
       if (!target || !this.pillars.includes(target)) { this.next(cast, 'recover', time); return; }
-      this.aimAt(player.x - target.x, player.y - target.y);
       const left = S.windupMs - elapsed;
-      if (left <= BLOCK.bossGlintLeadMs) this.glintOnce(turn, target.x, target.y - 80, 'parry', Math.max(0, left));
+      // 발사 직전까지 계속 따라오지 않고 안광 시점에 조준을 잠가 플레이어가 궤적을 읽고 피하거나 패링할 수 있게 한다.
+      if (left > BLOCK.bossGlintLeadMs) this.aimAt(player.x - target.x, player.y - target.y);
+      const dist = Math.hypot(player.x - target.x, player.y - target.y);
+      const flightMs = Math.max(0, dist - 28) / S.coreSpeed * 1000;
+      if (left <= BLOCK.bossGlintLeadMs) this.glintOnce(turn, target.x, target.y - 80, 'parry', Math.max(0, left) + flightMs);
       if (elapsed < S.windupMs) return;
-      // 기둥을 산산조각 내며 부채꼴 3발 발사
+      // 기둥을 산산조각 내며 잠긴 조준 방향 그대로 부채꼴 3발 발사
       const at = this.pillars.indexOf(target);
       if (at >= 0) this.pillars.splice(at, 1);
       this.painter.crumble([target], time);
       this.painter.impact('collision', { x: target.x, y: target.y - 55 }, time, target.y + 3);
-      for (const d of shardDirections(target, player)) {
+      const lockedGoal = { x: target.x + body.aim.x * 300, y: target.y + body.aim.y * 300 };
+      for (const d of shardDirections(target, lockedGoal)) {
         this.shards.push({ x: target.x + d.dx * 28, y: target.y + d.dy * 18, dx: d.dx, dy: d.dy, gone: 0, speed: d.core ? S.coreSpeed : S.speed, core: d.core });
       }
       body.cueSwing();
@@ -566,6 +588,8 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
   }
 
   private breakOpen(cast: WardenCast, time: number, openMs: number, openWhy?: WardenCast['openWhy']): void {
+    this.body.sprite?.setPosition?.(0, 0);
+    this.body.sprite?.setScale?.(1);
     this.body.sprite?.endStrike();
     this.next(cast, 'open', time, { openMs, openWhy });
   }

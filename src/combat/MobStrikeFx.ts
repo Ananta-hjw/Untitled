@@ -30,6 +30,9 @@ export class MobStrikeFx {
 
   private readonly emberArt?: Phaser.GameObjects.Image;
   private readonly batArt?: Phaser.GameObjects.Image;
+  private readonly slashPoly: Phaser.Math.Vector2[] = Array.from({ length: 22 }, () => new Phaser.Math.Vector2());
+  private readonly inkPoly: Phaser.Math.Vector2[] = Array.from({ length: 22 }, () => new Phaser.Math.Vector2());
+  private readonly outerPts: Phaser.Math.Vector2[] = Array.from({ length: 11 }, () => new Phaser.Math.Vector2());
 
   constructor(scene: Phaser.Scene, theme: MobStrikeTheme, kind?: MonsterKind) {
     this.pal = PALETTES[theme];
@@ -101,7 +104,8 @@ export class MobStrikeFx {
   slash(x: number, y: number, height: number, aim: { x: number; y: number }, t: number, side: 1 | -1, reach: number): void {
     this.rockArt?.setVisible(false);
     this.ground.clear();
-    const g = this.g.clear().setDepth(y + 2);
+    const g = this.g.clear();
+    if (g.depth !== y + 2) g.setDepth(y + 2);
     const ember = this.emberArt;
     ember?.setVisible(false);
     if (t < 0 || t >= 1) return;
@@ -109,8 +113,9 @@ export class MobStrikeFx {
       const at = reach * 0.58, size = 80 + 25 * t;
       ember.setFrame(t < 0.2 ? 'flash' : t < 0.58 ? 'spread' : 'fade')
         .setPosition(x + aim.x * at, y - height * 0.45 + aim.y * at * VERTICAL_SPEED_RATIO)
-        .setDepth(y + 2).setRotation(Math.atan2(aim.y * VERTICAL_SPEED_RATIO, aim.x))
+        .setRotation(Math.atan2(aim.y * VERTICAL_SPEED_RATIO, aim.x))
         .setDisplaySize(size, size * 0.67).setAlpha(1 - 0.75 * t).setVisible(true);
+      if (ember.depth !== y + 2) ember.setDepth(y + 2);
       return;
     }
     const p = this.pal;
@@ -120,21 +125,23 @@ export class MobStrikeFx {
     const cy = y - height * 0.44;
     const from = base - side * 1.05, to = from + side * 2.1 * swing;
     const steps = 10;
-    const outer: Phaser.Math.Vector2[] = [], inner: Phaser.Math.Vector2[] = [];
-    const inkOut: Phaser.Math.Vector2[] = [], inkIn: Phaser.Math.Vector2[] = [];
+    const slashPoly = this.slashPoly, inkPoly = this.inkPoly, outerPts = this.outerPts;
     for (let i = 0; i <= steps; i++) {
       const a = from + (to - from) * (i / steps);
       const thick = Math.sin((i / steps) * Math.PI) * 10 + 2;
       const r0 = reach * 0.68 - thick, r1 = reach * 0.68 + thick * 0.45;
       const cos = Math.cos(a), sin = Math.sin(a) * VERTICAL_SPEED_RATIO;
-      outer.push(new Phaser.Math.Vector2(x + cos * r1, cy + sin * r1));
-      inner.push(new Phaser.Math.Vector2(x + cos * r0, cy + sin * r0));
-      inkOut.push(new Phaser.Math.Vector2(x + cos * (r1 + 3), cy + sin * (r1 + 3)));
-      inkIn.push(new Phaser.Math.Vector2(x + cos * (r0 - 2.5), cy + sin * (r0 - 2.5)));
+      const rev = steps * 2 + 1 - i;
+      const ox = x + cos * r1, oy = cy + sin * r1;
+      slashPoly[i]!.x = ox; slashPoly[i]!.y = oy;
+      outerPts[i]!.x = ox; outerPts[i]!.y = oy;
+      slashPoly[rev]!.x = x + cos * r0; slashPoly[rev]!.y = cy + sin * r0;
+      inkPoly[i]!.x = x + cos * (r1 + 3); inkPoly[i]!.y = cy + sin * (r1 + 3);
+      inkPoly[rev]!.x = x + cos * (r0 - 2.5); inkPoly[rev]!.y = cy + sin * (r0 - 2.5);
     }
-    g.fillStyle(p.ink, 0.48 * fade).fillPoints([...inkOut, ...inkIn.reverse()], true);
-    g.fillStyle(p.main, 0.72 * fade).fillPoints([...outer, ...inner.reverse()], true);
-    g.lineStyle(2, p.edge, 0.9 * fade).strokePoints(outer, false);
+    g.fillStyle(p.ink, 0.48 * fade).fillPoints(inkPoly, true);
+    g.fillStyle(p.main, 0.72 * fade).fillPoints(slashPoly, true);
+    g.lineStyle(2, p.edge, 0.9 * fade).strokePoints(outerPts, false);
   }
 
   /** 슬라이드·도약 이동 시 뒤로 흐르는 속성 바람 줄 (progress: 0~1) */

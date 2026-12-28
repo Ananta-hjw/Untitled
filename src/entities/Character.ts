@@ -238,10 +238,10 @@ export class Character extends Phaser.GameObjects.Container {
     this.sprite.setAlpha(phase === 0 ? HERO_HURT_FEEL.blinkMinAlpha : 1);
   }
 
-  /** 발 위치를 옮기고 깊이(Y정렬)를 갱신한다. */
+  /** 발 위치를 옮기고 깊이(Y정렬)를 바뀔 때만 갱신한다. */
   placeAt(x: number, y: number): void {
     this.setPosition(x, y);
-    this.setDepth(y);
+    if (this.depth !== y) this.setDepth(y);
   }
 
   /** 피해를 준다. 이번 타격으로 쓰러졌으면 true. */
@@ -264,6 +264,7 @@ export class Character extends Phaser.GameObjects.Container {
       }
       this.hpGhostTween?.stop();
       const proxy = { ghost: this.hpGhostRatio };
+      let lastGhostDraw = this.hpGhostRatio;
       this.hpGhostTween = this.scene.tweens.add({
         targets: proxy,
         ghost: nextRatio,
@@ -272,7 +273,10 @@ export class Character extends Phaser.GameObjects.Container {
         ease: 'Cubic.easeOut',
         onUpdate: () => {
           this.hpGhostRatio = proxy.ghost;
-          this.drawHpBar();
+          if (Math.abs(proxy.ghost - lastGhostDraw) >= 0.015) {
+            lastGhostDraw = proxy.ghost;
+            this.drawHpBar();
+          }
         },
         onComplete: () => {
           this.hpGhostRatio = nextRatio;

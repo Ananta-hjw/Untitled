@@ -504,8 +504,9 @@ export const BLOCK = {
   parryGraceMs: 90,
   /** 정밀 패링 직후 전용 발도 반격(Riposte) 스텝·검호로 이어지는 시간 창(게임 시계 ms). */
   riposteWindowMs: 450,
-  /** 발도 반격 시 추가 전방 스텝 거리(px) 및 초압축 발동 시점(ms). */
+  /** 발도 반격 시 추가 전방 스텝 거리(px)와 피해 배율. */
   riposteLungeBonus: 26,
+  riposteDamageScale: 1.32,
   chainWindowMs: 1800,
   slowOutMs: 115,
   /** 3연속 정밀 패링에 거는 짧은 여운 슬로우아웃(1·2회는 슬로우 없이 경쾌하게 연결). */
@@ -519,18 +520,18 @@ export const BLOCK = {
   zoomUnboundPeak: 1.12,
   zoomInMs: 26,
   zoomOutMs: 175,
-  chargeHoldMs: 380,
+  chargeHoldMs: 310,
   unboundWindowMs: 240,
   chargeMoveScale: 0.2,
   /** 차지 패링 성공 시 회피 쿨타임을 즉시 초기화(resetCooldown)한다. */
   unboundDodgeRefundMs: 3000,
   chainBreakResonanceBonus: 1,
   unboundResonanceParts: 3,
-  /** 일반 몬스터 안광 예고 → 타격까지의 여유(ms) */
-  glintLeadMs: 420,
+  /** 일반 몬스터 안광 예고 → 타격까지의 여유(ms): 반응(~190ms) 후 170ms 정밀 패링 창 한가운데에 걸리도록 정렬 */
+  glintLeadMs: 310,
   /** 보스·중간 보스·정예의 일반 안광 예고 → 타격까지의 여유(ms) */
-  bossGlintLeadMs: 540,
-  /** 빨간 안광(회피·차지 패링 대상) 예고 → 타격까지의 여유(ms): 반응 + 차지 패링 충전(380ms)까지 확보 */
+  bossGlintLeadMs: 360,
+  /** 빨간 안광(회피·차지 패링 대상) 예고 → 타격까지의 여유(ms): 반응 + 차지 패링 충전(310ms)까지 넉넉히 확보 */
   unblockableGlintLeadMs: 740,
   cooldownMs: 450,
   /** 일반 정밀 패링은 기절(스턴)을 주지 않고 공격만 끊어 평소 회복으로 넘긴다(연속 파훼·차지 패링만 특수 경직). */

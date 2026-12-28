@@ -232,11 +232,36 @@ export class PillarWardenPainter {
       this.groundDirty = true;
       this.shatterWarning(cast.targetPillar, aim, Math.min(1, elapsed / PILLAR_WARDEN.shatter.windupMs), blink);
     }
-    if (cast?.skill === 'fist' && phase === 2 && cast.step === 'windup' && (cast.strike ?? 0) === PILLAR_WARDEN.fist.combo.length - 1) {
-      const t = Math.min(1, elapsed / PILLAR_WARDEN.fist.combo[2]!.windupMs), { reach, rx, ry } = PILLAR_WARDEN.fist;
+    if (cast?.skill === 'fist' && cast.step === 'windup') {
+      const isLastCombo = phase === 2 && (cast.strike ?? 0) === PILLAR_WARDEN.fist.combo.length - 1;
+      const wMs = phase === 2 ? PILLAR_WARDEN.fist.combo[cast.strike ?? 0]!.windupMs : PILLAR_WARDEN.fist.windupMs;
+      const t = Math.min(1, elapsed / Math.max(1, wMs)), { reach, rx, ry } = PILLAR_WARDEN.fist;
       const sx = body.x + aim.x * reach, sy = body.y + aim.y * reach * 0.7;
-      this.putDisc(sx, sy, rx * 2.2 * t, ry * 2.2 * t, 0xff4c3b, 0.14 + 0.22 * t);
-      this.putRing(sx, sy, rx * 2.2, ry * 2.2, 0xff705a, 0.55 + 0.4 * blink);
+      const scale = isLastCombo ? 2.2 : 1.65;
+      const fillCol = isLastCombo ? 0xff4c3b : SAFE;
+      const ringCol = isLastCombo ? 0xff705a : 0xffeaa0;
+      this.putDisc(sx, sy, rx * scale * t, ry * scale * t, fillCol, (isLastCombo ? 0.14 : 0.09) + 0.2 * t);
+      this.putRing(sx, sy, rx * scale, ry * scale, ringCol, (isLastCombo ? 0.55 : 0.42) + 0.4 * blink);
+    }
+    if (cast?.skill === 'fist' && cast.step === 'strike') {
+      const sMs = phase === 2 ? PILLAR_WARDEN.fist.combo[cast.strike ?? 0]!.strikeMs : PILLAR_WARDEN.fist.strikeMs;
+      const t = Math.min(1, elapsed / Math.max(1, sMs)), fade = 1 - t;
+      const isLast = phase === 2 && (cast.strike ?? 0) === PILLAR_WARDEN.fist.combo.length - 1;
+      const side = (cast.strike ?? 0) % 2 === 0 ? 1 : -1;
+      const base = Math.atan2(aim.y, aim.x);
+      const from = base - side * 0.95, to = from + side * 1.9 * Math.min(1, t / 0.55);
+      const reach = PILLAR_WARDEN.fist.reach + 36, cy = body.y - height * 0.48;
+      this.airDirty = true;
+      const col = isLast ? 0xff4c3b : SAFE;
+      for (let i = 0; i < 6; i++) {
+        const a0 = from + (to - from) * (i / 6), a1 = from + (to - from) * ((i + 1) / 6);
+        const x0 = body.x + Math.cos(a0) * reach, y0 = cy + Math.sin(a0) * reach * SQUASH;
+        const x1 = body.x + Math.cos(a1) * reach, y1 = cy + Math.sin(a1) * reach * SQUASH;
+        this.air.lineStyle(18, col, 0.52 * fade).lineBetween(x0, y0, x1, y1);
+        this.air.lineStyle(5, 0xffffff, 0.88 * fade).lineBetween(x0, y0, x1, y1);
+      }
+      const d = Math.round(body.y) + 4;
+      if (this.air.depth !== d) this.air.setDepth(d);
     }
     if (cast?.skill === 'ram' && cast.step === 'windup') {
       this.groundDirty = true;
@@ -440,14 +465,14 @@ export class PillarWardenPainter {
     }
   }
 
-  /** 금 간 기둥 후려치기 예고: 기둥 강조 + 부채꼴 3줄 (가운데 핵심 파편은 금빛) */
+  /** 금 간 기둥 후려치기 예고: 기둥 강조 + 부채꼴 3줄 (가운데 핵심 파편은 금빛, 실제 사거리까지 길게 표시) */
   private shatterWarning(pillar: Pillar, aim: Vec, t: number, blink: number): void {
     const g = this.ground, base = Math.atan2(aim.y, aim.x), spread = PILLAR_WARDEN.shatter.spreadDeg * Math.PI / 180;
     this.putRing(pillar.x, pillar.y, 132, 76, SAFE, 0.5 + 0.5 * blink);
     for (const offset of [-1, 0, 1]) {
-      const a = base + offset * spread, len = 460 * (0.4 + 0.6 * t);
+      const a = base + offset * spread, len = 760 * (0.45 + 0.55 * t);
       const col = offset === 0 ? SAFE : WARN;
-      g.lineStyle(offset === 0 ? 8 : 5, col, (offset === 0 ? 0.55 : 0.32) + 0.25 * blink)
+      g.lineStyle(offset === 0 ? 8 : 5, col, (offset === 0 ? 0.58 : 0.34) + 0.25 * blink)
         .lineBetween(pillar.x, pillar.y, pillar.x + Math.cos(a) * len, pillar.y + Math.sin(a) * len);
     }
   }

@@ -217,13 +217,17 @@ export class AbsorbSystem {
   private readonly chilledBuf: Point[] = [];
   private readonly poolSyncBuf: Array<{ x: number; y: number; until: number; rx: number; ry: number }> = [];
 
+  private readonly shotHitBuf: EnemyHit = { fromX: 0, fromY: 0, toX: 0, toY: 0, radiusX: 46, radiusY: 34, dx: 1, dy: 0 };
+
   /** 되돌린 공격이 날아가며 경로의 첫 적(쏜 적 포함)에게 맞는다. 벽이나 사거리 끝에서 흩어진다. dt는 초. */
   updateShots(time: number, dt: number): void {
     const host = this.host, g = this.shotPainter;
     if (this.shotsDirty) { g?.clear(); this.shotsDirty = false; }
     if (!this.shots.length) return;
-    const remain: ReflectedShot[] = [];
-    for (const shot of this.shots) {
+    const hitBox = this.shotHitBuf;
+    let keep = 0;
+    for (let i = 0; i < this.shots.length; i++) {
+      const shot = this.shots[i]!;
       const step = SHOT_SPEED * dt;
       const nx = shot.x + shot.dx * step;
       const ny = shot.y + shot.dy * step;
@@ -231,11 +235,16 @@ export class AbsorbSystem {
         host.impacts.dust(shot.x, shot.y, 4, time, 28);
         continue;
       }
-      const hitBox: EnemyHit = { fromX: shot.x, fromY: shot.y, toX: nx, toY: ny, radiusX: 46, radiusY: 34, dx: shot.dx, dy: shot.dy };
-      const target = host.enemies.find(enemy => {
+      hitBox.fromX = shot.x; hitBox.fromY = shot.y; hitBox.toX = nx; hitBox.toY = ny;
+      hitBox.dx = shot.dx; hitBox.dy = shot.dy;
+      let target: Enemy | undefined;
+      for (const enemy of host.enemies) {
         const c = enemy.character;
-        return c.alive && !enemy.untouchable && !host.shotImmune(enemy) && enemyHitReaches(hitBox, c.x, c.y);
-      });
+        if (c.alive && !enemy.untouchable && !host.shotImmune(enemy) && enemyHitReaches(hitBox, c.x, c.y)) {
+          target = enemy;
+          break;
+        }
+      }
       if (target) {
         const tc = target.character;
         if (target.volleys?.(time)) {
@@ -263,23 +272,29 @@ export class AbsorbSystem {
       shot.x = nx;
       shot.y = ny;
       shot.travelled += step;
-      remain.push(shot);
+      this.shots[keep++] = shot;
     }
-    this.shots = remain;
-    const illustrated = host.impacts.syncKargasReturns?.(remain);
+    this.shots.length = keep;
+    const illustrated = host.impacts.syncKargasReturns?.(this.shots);
     if (!g) return;
-    for (const shot of remain) {
+    for (let i = 0; i < this.shots.length; i++) {
+      const shot = this.shots[i]!;
       if (illustrated && shot.source.kind === 'kargas') continue;
       this.shotsDirty = true;
       const vy = shot.y - 54;
-      const tailX = shot.x - shot.dx * 34;
-      const tailY = vy - shot.dy * 34;
-      const core = shot.unbound ? 0xfff4b0 : 0xe8fbff;
-      const aura = shot.unbound ? 0xffc84a : 0x67d6ff;
-      g.lineStyle(10, aura, 0.35).lineBetween(tailX, tailY, shot.x, vy);
-      g.lineStyle(4, core, 0.92).lineBetween(tailX, tailY, shot.x, vy);
-      g.fillStyle(aura, 0.55).fillCircle(shot.x, vy, shot.unbound ? 13 : 10);
-      g.fillStyle(core, 1).fillCircle(shot.x, vy, shot.unbound ? 7 : 5);
+      const tailX = shot.x - shot.dx * 46;
+      const tailY = vy - shot.dy * 46;
+      const ink = shot.unbound ? 0x2b1206 : 0x071a26;
+      const core = shot.unbound ? 0xfff6be : 0xf0fcff;
+      const aura = shot.unbound ? 0xffb83c : 0x5cd2ff;
+      // 바닥 그림자 + 먹선 윤곽 + 발광 코어로 반사탄의 라인·속도감을 또렷하게 만든다.
+      g.fillStyle(0x000000, 0.28).fillEllipse(shot.x, shot.y, 38, 13);
+      g.lineStyle(14, ink, 0.42).lineBetween(tailX, tailY, shot.x, vy);
+      g.lineStyle(10, aura, 0.55).lineBetween(tailX, tailY, shot.x, vy);
+      g.lineStyle(4.5, core, 0.96).lineBetween(tailX, tailY, shot.x, vy);
+      g.fillStyle(ink, 0.48).fillCircle(shot.x, vy, shot.unbound ? 16 : 13);
+      g.fillStyle(aura, 0.72).fillCircle(shot.x, vy, shot.unbound ? 13 : 10);
+      g.fillStyle(core, 1).fillCircle(shot.x, vy, shot.unbound ? 7.5 : 5.5);
     }
   }
 

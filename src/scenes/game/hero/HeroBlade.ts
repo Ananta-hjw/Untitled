@@ -75,6 +75,7 @@ export class HeroBlade {
   private readonly trail: SwingTrail;
   /** 프레임마다 적의 크기를 재는 데 다시 쓰는 사각형 (처음 잴 때 만들어진다) */
   private bounds?: Phaser.Geom.Rectangle;
+  private readonly lungeBodies: Array<Enemy['character']> = [];
 
   constructor(host: HeroBladeHost) {
     this.host = host;
@@ -132,7 +133,9 @@ export class HeroBlade {
     }
     const step = attack.stepLunge(time, !!rig)!;
     // 앞의 적과 몸이 겹치기 직전에 멈춘다 (combat/spacing.ts).
-    const bodies = enemies.filter(e => e.character.alive && e.state !== 'dead').map(e => e.character);
+    const bodies = this.lungeBodies;
+    bodies.length = 0;
+    for (const e of enemies) if (e.character.alive && e.state !== 'dead') bodies.push(e.character);
     const keep = spacingStepScale(player, step.moveX, step.moveY, bodies);
     const next = ground.move(player.x, player.y, step.moveX * keep, step.moveY * keep);
     player.placeAt(next.x, next.y);
@@ -154,8 +157,9 @@ export class HeroBlade {
       impacts.mistStep(player.x, player.y, direction.x, direction.y, time, true);
       this.ghost(time, 0x7ce6ff, 0.46);
     } else if (riposte) {
+      audio.playRiposte?.();
       impacts.mistStep(player.x, player.y, direction.x, direction.y, time, true);
-      this.ghost(time, 0x9ceeff, 0.42);
+      this.ghost(time, 0x9ceeff, 0.45);
     } else if (resonating) {
       this.ghost(time, resonanceSlashPalette(weaponRank).bladeSheath, 0.34);
     }
@@ -180,7 +184,9 @@ export class HeroBlade {
     const blade = rig.getBlade();
     const elapsed = time - trace.startedAt;
     const from = trace.elapsed;
-    const strikeAt = strikePoseStart(trace.stage, rig.activeAttackFacing);
+    const rawStrikeAt = strikePoseStart(trace.stage, rig.activeAttackFacing);
+    // 패링 직후 발도 반격(Riposte)은 선딜을 32% 압축해 '패링 → 찰진 즉각 반격' 리듬을 살린다.
+    const strikeAt = trace.riposte ? Math.round(rawStrikeAt * 0.68) : rawStrikeAt;
     this.playSwing(trace, from, elapsed, strikeAt);
     // 안개를 담은 칼과 대시 공격은 칼끝이 더 멀리 닿는다: 보이는 자국도 판정도 길어진 칼로 잰다.
     const reach = absorbReach(trace.absorb) * (trace.dash ? STYLE_COMBAT.dashStrikeReachScale : 1);
@@ -200,7 +206,7 @@ export class HeroBlade {
   }
 
   private playSwing(trace: SwingTrace, from: number, to: number, strikeAt: number): void {
-    if (trace.counter || trace.dash) return; // 시작할 때 이미 울렸다
+    if (trace.counter || trace.dash || trace.riposte) return; // 시작할 때 이미 울렸다
     const { feedback, resonating, style } = this.host;
     const cueAt = swingCueAt(trace.stage, strikeAt);
     if (from < cueAt && to >= cueAt) feedback.audio.playSwing(trace.stage, false, resonating, style.pitch(trace.stage));
@@ -280,7 +286,9 @@ export class HeroBlade {
     // 반격 일섬은 담은 단수에 따로 비례하고, 나머지는 콤보 단계의 배율에 담은 힘의 배율을 곱한다.
     const swing = trace.counter
       ? counterDamageScale(tier, JUST_DODGE.counterDamage, JUST_DODGE.counterTierScale)
-      : PLAYER.combo[trace.stage].damage * (trace.dash ? STYLE_COMBAT.dashStrikeDamageScale : 1);
+      : PLAYER.combo[trace.stage].damage
+        * (trace.dash ? STYLE_COMBAT.dashStrikeDamageScale : 1)
+        * (trace.riposte ? BLOCK.riposteDamageScale : 1);
     const power = trace.counter ? 1 : absorbDamageScale(tier);
     const raw = randomInt(stats.damageMin, stats.damageMax) * swing * critMultiplier(crit, derived.critDamage)
       * damageScale() * power * staggerDamageMultiplier(enemy.stagger) * style.damageScale * enemy.damageTakenScale;
@@ -303,6 +311,8 @@ export class HeroBlade {
     if (trace.counter) {
       impacts.iaidoCut(x, y, cutAngle, 0x8ce4ff, time, { lengthScale: 3.1, thickScale: 0.82 });
       impacts.groundScar(c.x, c.y, cutAngle, 'slash', time, 0.95);
+    } else if (trace.riposte) {
+      impacts.iaidoCut(x, y, cutAngle, 0x9ceeff, time, { lengthScale: 1.65, thickScale: 0.52 });
     } else if (finisher && !trace.dash) {
       impacts.groundScar(c.x, c.y, cutAngle, 'slash', time, 0.85);
     }

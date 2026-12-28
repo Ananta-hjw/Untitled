@@ -111,7 +111,13 @@ for (const frame of FRAMES.values()) {
 const BAKED_WEAPON_SHEETS = new Set([...ARMOR_FRAMES].filter(([, frames]) => frames.some(f => f.bakedWeapon)).map(([key]) => key));
 /** 미리 칠하는 차례: 걷고 달리고 막고 베는 그림이 먼저, 물약과 쓰러짐은 나중 */
 const PAINT_LAST = ['hero-academy-iaido', 'hero-academy-potion', 'hero-academy-death'];
-const PAINT_FIRST = ['hero-academy-walk', 'hero-academy-run', 'hero-academy-guard-baked', 'hero-academy-parry-deflect', 'hero-academy-dodge-cardinal', 'hero-academy-diagonal'];
+const PAINT_FIRST = [
+  'hero-academy-walk', 'hero-academy-run', 'hero-academy-guard-baked', 'hero-academy-parry-deflect',
+  'hero-academy-dodge-cardinal',
+  'hero-academy-attack-side6', 'hero-academy-attack2-side6', 'hero-academy-attack3-side6',
+  'hero-academy-attack-front6', 'hero-academy-attack2-front6', 'hero-academy-attack3-front6',
+  'hero-academy-diagonal',
+];
 const PAINT_ORDER = [...PAINT_FIRST, ...[...ARMOR_FRAMES.keys()].filter(key => ![...PAINT_FIRST, ...PAINT_LAST].includes(key)), ...PAINT_LAST];
 
 /** 축하 카드 미리보기용 정면 시온(`walk-0`) 텍스처 키를 돌려준다. */
@@ -420,17 +426,43 @@ export class HeroSprite extends Phaser.GameObjects.Container {
 
   get activeAttackFacing(): AttackFacing { return this.attackFacing; }
 
-  private bladeCacheKey = '';
+  private bX = NaN;
+  private bY = NaN;
+  private bSx = NaN;
+  private bSy = NaN;
+  private bAng = NaN;
+  private bPx = NaN;
+  private bPy = NaN;
+  private bIx = NaN;
+  private bIy = NaN;
+  private bFrame = '';
+  private bWeap: WeaponId | null = null;
+  private bWx = NaN;
+  private bWy = NaN;
+  private bWr = NaN;
+  private bWsx = NaN;
+  private bWsy = NaN;
   private bladeCache: Blade = { base: { x: 0, y: 0 }, tip: { x: 0, y: 0 } };
 
   getBlade(): Blade {
     const f = this.frame;
     const p = this.parentContainer;
-    const key = `${this.x}|${this.y}|${this.scaleX}|${this.scaleY}|${this.angle}|${p ? `${p.x}|${p.y}` : ''}|${this.image.x}|${this.image.y}|${f.name}|${this.weapon ?? ''}|${this.weaponFront.x}|${this.weaponFront.y}|${this.weaponFront.rotation}|${this.weaponFront.scaleX}|${this.weaponFront.scaleY}`;
-    if (key === this.bladeCacheKey) {
+    const px = p ? p.x : 0, py = p ? p.y : 0;
+    const img = this.image, wf = this.weaponFront;
+    if (
+      this.bX === this.x && this.bY === this.y && this.bSx === this.scaleX && this.bSy === this.scaleY &&
+      this.bAng === this.angle && this.bPx === px && this.bPy === py &&
+      this.bIx === img.x && this.bIy === img.y && this.bFrame === f.name && this.bWeap === this.weapon &&
+      this.bWx === wf.x && this.bWy === wf.y && this.bWr === wf.rotation &&
+      this.bWsx === wf.scaleX && this.bWsy === wf.scaleY
+    ) {
       return { base: { x: this.bladeCache.base.x, y: this.bladeCache.base.y }, tip: { x: this.bladeCache.tip.x, y: this.bladeCache.tip.y } };
     }
-    this.bladeCacheKey = key;
+    this.bX = this.x; this.bY = this.y; this.bSx = this.scaleX; this.bSy = this.scaleY;
+    this.bAng = this.angle; this.bPx = px; this.bPy = py;
+    this.bIx = img.x; this.bIy = img.y; this.bFrame = f.name; this.bWeap = this.weapon;
+    this.bWx = wf.x; this.bWy = wf.y; this.bWr = wf.rotation;
+    this.bWsx = wf.scaleX; this.bWsy = wf.scaleY;
     if (!this.weapon || !f.blade) {
       const pt = f.blade?.base ?? { x: f.originX * f.w, y: f.h };
       const point = this.image.getWorldTransformMatrix().transformPoint(pt.x - f.originX * f.w, pt.y - f.originY * f.h);
@@ -504,8 +536,8 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     const iaido = this.iaidoStance !== 'none' && this.animation !== 'death';
     const running = !this.guarding && !iaido && this.animation === 'walk' && this.gait === 'run';
     const guardDir = cardinalPoseFacing(this.facing);
-    const guardPoseName = this.guardMode === 'deflect'
-      ? parryDeflectFrame(this.facing, this.parryTier)
+    const guardPoseName = (this.guardMode === 'deflect' || this.guardMode === 'unboundRelease')
+      ? parryDeflectFrame(this.facing, this.guardMode === 'unboundRelease' ? 3 : this.parryTier)
       : (this.guardMode === 'charging' || this.guardMode === 'chargeReady')
         ? (guardDir === 'down' ? 'guard-charge-front' : guardDir === 'up' ? 'guard-charge-back' : 'guard-charge-side')
         : (guardDir === 'down' ? 'guard-baked-front' : guardDir === 'up' ? 'guard-baked-back' : 'guard-baked-side');

@@ -69,6 +69,11 @@ export class GuardPainter {
     if (look.unbound) this.unboundFan(shield, fan, time);
     else if (look.charging && look.ready) this.readySeal(shield, fan, time, pulse);
     else if (look.charging) this.chargeRing(shield, fan, time);
+    else if (this.host.guard.chargeHoldStart !== undefined && time - this.host.guard.chargeHoldStart >= 110 && !look.deflect) {
+      // 일반 패링 창이 끝나기 전(110ms 이후)부터 차지 링이 차오르는 모습을 바로 보여 줘
+      // 300ms에 갑자기 79%로 튀어나오는 어색함을 없앤다.
+      this.chargeRing(shield, fan, time);
+    }
     this.bladeSheen(shield, rig, look, time, pulse);
   }
 
@@ -95,10 +100,11 @@ export class GuardPainter {
     const active = look.blocking || look.charging || look.unbound || look.recoil;
     rig.setGuarding(active);
     if (active) {
+      const earlyCharge = this.host.guard.chargeHoldStart !== undefined && !look.perfect && !look.deflect && !look.unbound;
       rig.setGuardMode(
         look.deflect ? 'deflect'
           : look.unbound ? 'unboundRelease'
-          : look.charging ? (look.ready ? 'chargeReady' : 'charging')
+          : (look.charging || earlyCharge) ? (look.ready ? 'chargeReady' : 'charging')
           : 'guard',
       );
     }
