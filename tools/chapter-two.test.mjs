@@ -977,9 +977,9 @@ test('2장의 마지막 메인 퀘스트를 마치면 다음 장이 준비 중�
   assert.equal(chapterTwoFinished({}), false);
   assert.equal(chapterTwoFinished({ 'rising-boat': { status: 'active', count: 0, step: 3 } }), false);
   assert.equal(chapterTwoFinished({ 'rising-boat': { status: 'done', count: 1 } }), true);
-  // 안내는 지금까지 만든 마지막 메인(12장 메인 3 「종이 열 번 울리면」) 뒤를 가리키고, 그 뒤를 잇는 메인은 아직 없다.
-  assert.match(CHAPTER_END_NOTE, /12장 「벽 안쪽의 하루」/);
-  assert.equal(QUESTS.some(q => q.requires === 'ten-bells' && q.main), false, '아직 13장은 없다 (생기면 이 안내를 바꾼다)');
+  // 안내는 지금까지 만든 마지막 메인(13장 메인 3 「돌을 껴입는 자」) 뒤를 가리키고, 그 뒤를 잇는 메인은 아직 없다.
+  assert.match(CHAPTER_END_NOTE, /13장 「받침돌 하나」/);
+  assert.equal(QUESTS.some(q => q.requires === 'stone-wearer' && q.main), false, '아직 14장은 없다 (생기면 이 안내를 바꾼다)');
 });
 
 test('퀘스트 14·15 정합성: 구출 후 고치 제거, 단계 2 에반·조안 비겹침과 저녁 노을, 구출 뒤 나루 NPC 대사 갱신', async () => {

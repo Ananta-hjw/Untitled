@@ -7,7 +7,7 @@ export type EnemyKey = Exclude<MonsterKind, 'slime'> | 'slime-green' | 'slime-bl
 export const BORROWED_ART: Partial<Record<MonsterKind, MonsterKind>> = {
   // 봉오리 전용 텍스처(lotus-rebloom)를 읽지 못했을 때만 물방울 버섯 그림을 폴백으로 쓴다.
   'lotus-bud': 'waterdrop-mushroom',
-  // 11장: 전용 원화가 생기기 전까지
+  // 13장: 전용 원화가 생기기 전까지 서리갈기 곰의 몸에 돌을 덧입힌다(bosses/StoneCladPainter.ts).
 };
 /** 빌린 그림에 입히는 색 (전용 원화가 생기면 BORROWED_ART와 함께 뺀다) */
 export const BORROWED_TINT: Partial<Record<MonsterKind, number>> = {
@@ -146,6 +146,9 @@ export const MONSTERS = {
   // 10장 보스 잿불 뿔짐승 카르가스 (드라칸 계열 상급, combat/kargas.ts): 보통 공격 없이 제 기술만 쓴다. 전용 자세와 뿔의 불을 사용한다.
   'kargas': { name: '잿불 뿔짐승 카르가스', hp: 1720, damage: 18.75, defense: 1.2, xp: 210, height: 270, speed: 135, rank: 'elite', stagger: 17,
     windupMs: 760, strikeMs: 150, returnMs: 300, recoverMs: 1000, color: 0x8a3a2a },
+  // 13장 메인 3의 보스 돌을 껴입는 자(바르덴 계열 중급 네임드, combat/stoneClad.ts). 돌이 있는 쪽은 칼이 거의 들지 않는다.
+  'stone-clad': { name: '돌을 껴입는 자', hp: 1500, damage: 18.75, defense: 1.2, xp: 230, height: 265, speed: 98, rank: 'elite', stagger: 18,
+    windupMs: 760, strikeMs: 150, returnMs: 300, recoverMs: 1100, color: 0xa9bccb },
   // 4장 메인 3 하겔의 시험 (combat/hagelTrial.ts): 쓰러뜨릴 수 없는 거인 사령관. 체력은 깎이지 않고 사건(encounters/HagelTrial.ts)이
   // 자리와 방패 기술 자세를 정한다.
   'hagel': { name: '방패의 거인', hp: 9999, damage: 30, defense: 9, xp: 0, height: 300, speed: 95, rank: 'elite', stagger: 99,

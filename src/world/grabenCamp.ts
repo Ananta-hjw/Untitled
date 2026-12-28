@@ -12,6 +12,8 @@ import type { VillageProp } from './villageLayout.ts';
 export const GRABEN_CAMP = 'graben-camp' as const;
 
 export const CAMP_FROM_GRABEN: Point = { x: 240, y: 1180 };
+/** 북동쪽 바위 협곡(13장)으로 나가는 길 */
+export const CAMP_TO_GORGE = { left: 3010, top: 700, right: 3100, bottom: 960 } as const;
 export const GRABEN_FROM_CAMP: Point = { x: 2020, y: 1750 };
 
 /** 야영지 모닥불, 오르사의 명부 탁자, 피오의 대련 자리 */
@@ -69,13 +71,15 @@ export const GRABEN_CAMP_MAP: GameMap = {
   ],
   spawn: CAMP_FROM_GRABEN,
   enemies: [
-    { key: 'frost-wolf', x: 2440, y: 980 },
-    { key: 'rock-shell', x: 2740, y: 1260 },
-    { key: 'ash-roller', x: 2560, y: 1520 },
+    { key: 'frost-wolf', x: 2210, y: 990 },
+    { key: 'rock-shell', x: 2690, y: 1470 },
+    { key: 'ash-roller', x: 2500, y: 1660 },
   ],
   exits: [
     { to: GRABEN, zone: { left: 80, top: 1040, right: 170, bottom: 1320 }, arrive: GRABEN_FROM_CAMP,
       label: '◀ 그라벤 성문 밖', labelAt: { x: 290, y: 1020 } },
+    { to: 'stone-gorge', zone: { ...CAMP_TO_GORGE }, arrive: { x: 270, y: 1750 },
+      label: '바위 협곡 ▶', labelAt: { x: 2960, y: 680 } },
   ],
   interactables: [],
 };

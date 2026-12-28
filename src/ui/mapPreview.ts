@@ -4,7 +4,7 @@ import type { GameMap, Rect } from '../world/maps';
 import { interiorArtRect } from '../world/interiors';
 import { PERIMETER_TEXTURE, perimeterPieces } from '../world/villagePerimeter';
 import { defaultPropsTexture } from '../world/village';
-import { fieldArtPieces, mapArtKey } from '../world/mapArt';
+import { fieldArtKey, fieldArtPieces, mapArtKey } from '../world/mapArt';
 
 export interface MapPreview { key: string; frame: string; bounds: Rect; width: number; height: number }
 const KEY = 'current-area-preview';
@@ -22,7 +22,7 @@ export function mapPreview(scene: Phaser.Scene, map: GameMap, refresh = false): 
   const ctx = texture.context;
   ctx.clearRect(0, 0, SIZE, SIZE);
   ctx.fillStyle = '#192019'; ctx.fillRect(0, 0, width, height);
-  const art = mapArtKey(map.interior?.id ?? map.id);
+  const art = map.interior ? mapArtKey(map.interior.id) : fieldArtKey(map);
   if (map.interior && scene.textures.exists(art)) {
     ctx.drawImage(scene.textures.get(art).getSourceImage() as CanvasImageSource, 0, 0, width, height);
   } else if (scene.textures.exists(art)) {

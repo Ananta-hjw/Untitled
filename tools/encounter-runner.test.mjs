@@ -79,8 +79,8 @@ test('지금 맵에 등록된 사건만 등록 순서대로 부르고, 적의 �
   assert.equal(runner.get(b), undefined);
 });
 
-test('습격 무리는 로웬 두 맵, 늪에서 달아나기는 늪, 정원지기는 연못골, 두 버티기는 안개섬과 뒷숲, 브람과의 결투는 고갯길과 야영지와 역참, 서리갈기 곰은 고갯길, 수련 어미는 샘의 근원, 루안과의 대련은 로웬 광장, 마음속 수련은 제 자리에, 탁본 지키기는 북쪽 유적에, 석주 파수꾼은 안쪽 성소에, 하얀 수레 호위와 카르가스는 순례 협곡에, 병실의 손님은 치유원 병실에, 방패선은 벽 밑 길에 등록된다', () => {
-  assert.deepEqual(Object.keys(MAP_ENCOUNTERS).sort(), ['blizzard-pass', 'frost-ridge-road', 'graben-camp', 'in-white-spring-hospice-ward', 'jaeneomi-station', 'mind-ring', 'mist-island', 'north-ruins-outer', 'north-ruins-sanctum', 'pilgrim-gorge', 'plateau-foot', 'pond-backwood', 'pond-village', 'reed-swamp', 'refugee-camp', 'spring-source', 'village', 'village-north']);
+test('습격 무리는 로웬 두 맵, 늪에서 달아나기는 늪, 정원지기는 연못골, 두 버티기는 안개섬과 뒷숲, 브람과의 결투는 고갯길과 야영지와 역참, 서리갈기 곰은 고갯길, 수련 어미는 샘의 근원, 루안과의 대련은 로웬 광장, 마음속 수련은 제 자리에, 탁본 지키기는 북쪽 유적에, 석주 파수꾼은 안쪽 성소에, 하얀 수레 호위와 카르가스는 순례 협곡에, 병실의 손님은 치유원 병실에, 방패선은 벽 밑 길에, 돌 언덕과 돌을 껴입는 자는 바위 협곡에, 천장이 버티는 동안은 옛 갱도에 등록된다', () => {
+  assert.deepEqual(Object.keys(MAP_ENCOUNTERS).sort(), ['blizzard-pass', 'frost-ridge-road', 'graben-camp', 'in-white-spring-hospice-ward', 'jaeneomi-station', 'mind-ring', 'mist-island', 'north-ruins-outer', 'north-ruins-sanctum', 'old-mine', 'pilgrim-gorge', 'plateau-foot', 'pond-backwood', 'pond-village', 'reed-swamp', 'refugee-camp', 'spring-source', 'stone-gorge', 'village', 'village-north']);
   assert.deepEqual(MAP_ENCOUNTERS['spring-source'], [LOTUS_MOTHER_ENCOUNTER]);
   assert.deepEqual(MAP_ENCOUNTERS['north-ruins-outer'].map(e => e.id), ['tablet-rubbing']);
   assert.deepEqual(MAP_ENCOUNTERS['north-ruins-sanctum'].map(e => e.id), ['pillar-warden']);
@@ -88,6 +88,8 @@ test('습격 무리는 로웬 두 맵, 늪에서 달아나기는 늪, 정원지�
   assert.deepEqual(MAP_ENCOUNTERS['in-white-spring-hospice-ward'].map(e => e.id), ['ward-visitor']);
   assert.deepEqual(MAP_ENCOUNTERS['plateau-foot'].map(e => e.id), ['shield-line', 'bounty-hunt']);
   assert.deepEqual(MAP_ENCOUNTERS['graben-camp'].map(e => e.id), ['two-gaps', 'pio-spar', 'bounty-hunt', 'bram-duel']);
+  assert.deepEqual(MAP_ENCOUNTERS['stone-gorge'].map(e => e.id), ['hill-stirs', 'stone-clad']);
+  assert.deepEqual(MAP_ENCOUNTERS['old-mine'].map(e => e.id), ['ceiling-hold']);
   assert.deepEqual(MAP_ENCOUNTERS['mind-ring'].map(e => e.id), ['mind-trial']);
   assert.deepEqual(MAP_ENCOUNTERS['frost-ridge-road'], [BRAM_DUEL_ENCOUNTER, FROST_MANE_ENCOUNTER]);
   assert.deepEqual(MAP_ENCOUNTERS['refugee-camp'], [BRAM_DUEL_ENCOUNTER]);
@@ -329,6 +331,33 @@ test('습격이 끝나면 기다림을 거두고, 미리 읽을 권속은 이 �
   assert.equal(raid.awaiting, false);
   const state = raidAt(0, 0);
   assert.deepEqual(RAID_WAVES_ENCOUNTER.preloadSpawns(state, 'village-north'), raidSpawnsAnyStep(state, 'village-north'));
+});
+
+test('현상금: 지금 쫓는 정예의 그림만 미리 부른다', () => {
+  const quests = through('ten-bells'), definition = MAP_ENCOUNTERS['graben-camp'].find(e => e.id === 'bounty-hunt');
+  const keys = status => definition.preloadSpawns(quests, 'graben-camp', () => JSON.stringify({ status })).map(s => s.key);
+  assert.deepEqual(keys({}), []);
+  assert.deepEqual(keys({ 'camp-shell-brute': 'accepted', 'gorge-ember-hound': 'accepted' }), ['rock-shell']);
+  assert.deepEqual(keys({ 'camp-shell-brute': 'claimed' }), []);
+});
+
+test('천장이 버티는 동안: 장면이 닫히면 이미 사라진 적을 건드리지 않고 체력 바닥만 돌려놓는다', () => {
+  const [definition] = MAP_ENCOUNTERS['old-mine'];
+  const state = { ...through('keystone'), 'stone-wearer': { status: 'active', step: 1, count: 0 } };
+  const host = fakeHost('old-mine', state);
+  const calls = [];
+  Object.assign(host, {
+    fightGuide: () => false, heroHealth: () => ({ hp: 100, maxHp: 100 }), mine: () => undefined, holdoutBar() {}, sound() {},
+    setHeroFloor: hp => calls.push(hp), vanish() { throw new Error('장면이 닫힐 때 적을 치우면 안 된다'); },
+    fighting: () => true, spawnStory: () => ({ wake() {}, character: { alive: true, x: 0, y: 0 } }),
+  });
+  const hold = definition.create(host);
+  hold.update(0);
+  assert.ok(hold.busy());
+  hold.foes.push({ character: {} });
+  hold.destroy();
+  assert.equal(hold.busy(), false);
+  assert.equal(calls.at(-1), 0);
 });
 
 // ---------------------------------------------------------------- 늪에서 달아나기

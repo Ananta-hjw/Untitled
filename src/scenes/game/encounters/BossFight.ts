@@ -28,6 +28,8 @@ export interface BossWarnOptions<E> {
   readonly rise?: boolean;
   /** 체력 막대에 띄울 이름 (없으면 적의 기본 이름) */
   readonly barName?: string;
+  /** 아직 이름을 모르는 적: 칭호와 이름 카드를 띄우지 않는다 */
+  readonly nameless?: boolean;
   /** 보스가 나타날 때 외치는 말 */
   entrance(boss: E): string;
   /** 2페이즈에 처음 들어섰을 때 한 번 (중간 보스) */
@@ -94,7 +96,7 @@ export class BossFight<E> {
     this.options = options;
     this.warningEnd = now + this.warningMs;
     const lead = spawns.find(spawn => spawn.boss);
-    const title = lead && bossTitle(lead.key, lead.midBoss);
+    const title = lead && !options.nameless ? bossTitle(lead.key, lead.midBoss) : undefined;
     this.host.showWarning(name, now, title?.epithet, title);
     this.host.clearArena();
     this.host.shake(this.warningMs * 0.3, 0.003);
@@ -150,7 +152,7 @@ export class BossFight<E> {
       if (spawn.midBoss) this.phaseShown = false;
       if (!spawn.boss) continue;
       this.boss = enemy;
-      host.enter(enemy, options?.entrance(enemy) ?? '', now, options?.barName, bossTitle(spawn.key, spawn.midBoss));
+      host.enter(enemy, options?.entrance(enemy) ?? '', now, options?.barName, options?.nameless ? undefined : bossTitle(spawn.key, spawn.midBoss));
     }
   }
 }

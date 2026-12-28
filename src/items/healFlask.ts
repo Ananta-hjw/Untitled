@@ -5,7 +5,7 @@ import type { SaveStorage } from '../entities/saveData.ts';
  *
  * 물약은 가방에 쌓이는 아이템이 아니다. 시온은 물약 병 하나를 들고 다니며, 병에 든 횟수(left)만큼 마실 수 있다.
  * - 처음에는 최대 2회, 한 번에 체력 50.
- * - 치유소에서 치료받으면(로웬 치유소 침대, 에일라의 치료) 최대 횟수까지 다시 찬다.
+ * - 치료받거나(치유소 침대, 치유사의 치료) 쉼터에서 쉬면 최대 횟수까지 다시 찬다.
  * - 이야기가 진행되면 upgradeFlask()로 최대 횟수(extraCharges)나 한 번에 채우는 체력(extraHeal)을 늘린다.
  * 완료한 퀘스트의 회복량 강화는 장면에서 bonus로 넘긴다.
  * 이 파일은 Phaser를 쓰지 않아 tools/heal-flask.test.mjs가 직접 불러 검사한다.

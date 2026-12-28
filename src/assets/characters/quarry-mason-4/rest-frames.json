@@ -1,0 +1,14 @@
+{
+  "bodyHeight": 301,
+  "frames": [
+    {
+      "name": "rest",
+      "x": 0,
+      "y": 0,
+      "w": 197,
+      "h": 237,
+      "originX": 0.63,
+      "originY": 0.89
+    }
+  ]
+}

@@ -26,10 +26,13 @@ export const FERRY_ART: StageDefinition = {
     // 퀘스트 9의 밤에는 발자국을 따라가다 안개 환영이 나타나므로 미리 읽어 둔다.
     if (thatNightStep(quests) !== undefined) preloadMonsters(scene, [{ key: 'mist-phantom' }]);
     preloadKiteStage(scene);
-    if (overPassStep(quests) !== undefined) preloadRiverCrossingArt(scene);
+    const crossing = (overPassStep(quests) ?? Infinity) < Infinity;
+    if (crossing) preloadRiverCrossingArt(scene);
     if (mistIslandStep(quests) !== undefined || risingBoatStep(quests) !== undefined) preloadMistIsland(scene);
-    // 다시 뜨는 배 동안과 그 뒤(동쪽 강변에 내리기 전에 앱을 닫았으면 처음 화면에서 이어 할 때 도강을 다시 본다)
-    if (risingBoatStep(quests) !== undefined || quests['rising-boat']?.status === 'done') preloadEastBankCrossing(scene);
+    // 다시 뜨는 배부터 강가의 첫 일을 마칠 때까지(동쪽 강변에 내리기 전에 앱을 닫았으면 처음 화면에서 이어 할 때 도강을 다시 본다),
+    // 그리고 9장에서 조안이 강을 건네줄 때
+    if (crossing || risingBoatStep(quests) !== undefined
+      || (quests['rising-boat']?.status === 'done' && quests['white-flower-mark']?.status !== 'done')) preloadEastBankCrossing(scene);
   },
   create: () => ({}),
 };

@@ -1,0 +1,310 @@
+{
+  "frames": [
+    {
+      "name": "shatter-front-0",
+      "texture": "hero-academy-shatter",
+      "x": 6,
+      "y": 6,
+      "w": 168,
+      "h": 270,
+      "originX": 0.5014,
+      "originY": 0.952,
+      "scale": 1.1728,
+      "blade": {
+        "base": {
+          "x": 44.39,
+          "y": 95.34
+        },
+        "tip": {
+          "x": 53.65,
+          "y": 2.8
+        }
+      },
+      "grip": {
+        "x": 43.2,
+        "y": 107.28
+      },
+      "gripCover": {
+        "name": "shatter-front-0-fist",
+        "x": 30,
+        "y": 94,
+        "w": 26,
+        "h": 26,
+        "atlasX": 0,
+        "atlasY": 940
+      }
+    },
+    {
+      "name": "shatter-front-1",
+      "texture": "hero-academy-shatter",
+      "x": 318,
+      "y": 6,
+      "w": 168,
+      "h": 256,
+      "originX": 0.5014,
+      "originY": 0.945,
+      "scale": 1.1728,
+      "blade": {
+        "base": {
+          "x": 83.04,
+          "y": 216.79
+        },
+        "tip": {
+          "x": 107.24,
+          "y": 306.58
+        }
+      },
+      "grip": {
+        "x": 79.92,
+        "y": 205.2
+      },
+      "gripCover": {
+        "name": "shatter-front-1-fist",
+        "x": 67,
+        "y": 192,
+        "w": 26,
+        "h": 26,
+        "atlasX": 32,
+        "atlasY": 940
+      }
+    },
+    {
+      "name": "shatter-front-2",
+      "texture": "hero-academy-shatter",
+      "x": 630,
+      "y": 6,
+      "w": 158,
+      "h": 267,
+      "originX": 0.4876,
+      "originY": 0.9492,
+      "scale": 1.1728,
+      "blade": {
+        "base": {
+          "x": 50.4,
+          "y": 211.2
+        },
+        "tip": {
+          "x": 106.2,
+          "y": 285.6
+        }
+      },
+      "grip": {
+        "x": 43.2,
+        "y": 201.6
+      },
+      "gripCover": {
+        "name": "shatter-front-2-fist",
+        "x": 30,
+        "y": 189,
+        "w": 26,
+        "h": 26,
+        "atlasX": 64,
+        "atlasY": 940
+      }
+    },
+    {
+      "name": "shatter-side-0",
+      "texture": "hero-academy-shatter",
+      "x": 6,
+      "y": 318,
+      "w": 188,
+      "h": 265,
+      "originX": 0.4213,
+      "originY": 0.9509,
+      "scale": 1.1728,
+      "blade": {
+        "base": {
+          "x": 60.0,
+          "y": 76.8
+        },
+        "tip": {
+          "x": 78.6,
+          "y": -14.32
+        }
+      },
+      "grip": {
+        "x": 57.6,
+        "y": 88.56
+      },
+      "gripCover": {
+        "name": "shatter-side-0-fist",
+        "x": 45,
+        "y": 76,
+        "w": 26,
+        "h": 26,
+        "atlasX": 96,
+        "atlasY": 940
+      }
+    },
+    {
+      "name": "shatter-side-1",
+      "texture": "hero-academy-shatter",
+      "x": 318,
+      "y": 318,
+      "w": 189,
+      "h": 251,
+      "originX": 0.4952,
+      "originY": 0.9466,
+      "scale": 1.1728,
+      "blade": {
+        "base": {
+          "x": 164.76,
+          "y": 187.62
+        },
+        "tip": {
+          "x": 247.57,
+          "y": 229.96
+        }
+      },
+      "grip": {
+        "x": 154.08,
+        "y": 182.16
+      },
+      "gripCover": {
+        "name": "shatter-side-1-fist",
+        "x": 141,
+        "y": 169,
+        "w": 26,
+        "h": 26,
+        "atlasX": 128,
+        "atlasY": 940
+      }
+    },
+    {
+      "name": "shatter-side-2",
+      "texture": "hero-academy-shatter",
+      "x": 630,
+      "y": 318,
+      "w": 174,
+      "h": 266,
+      "originX": 0.5421,
+      "originY": 0.9447,
+      "scale": 1.1728,
+      "blade": {
+        "base": {
+          "x": 97.3,
+          "y": 179.87
+        },
+        "tip": {
+          "x": 176.22,
+          "y": 229.08
+        }
+      },
+      "grip": {
+        "x": 87.12,
+        "y": 173.52
+      },
+      "gripCover": {
+        "name": "shatter-side-2-fist",
+        "x": 74,
+        "y": 161,
+        "w": 26,
+        "h": 26,
+        "atlasX": 160,
+        "atlasY": 940
+      }
+    },
+    {
+      "name": "shatter-back-0",
+      "texture": "hero-academy-shatter",
+      "x": 6,
+      "y": 630,
+      "w": 158,
+      "h": 255,
+      "originX": 0.483,
+      "originY": 0.9572,
+      "scale": 1.1728,
+      "blade": {
+        "base": {
+          "x": 141.01,
+          "y": 55.28
+        },
+        "tip": {
+          "x": 162.47,
+          "y": -35.21
+        }
+      },
+      "grip": {
+        "x": 138.24,
+        "y": 66.96
+      },
+      "gripCover": {
+        "name": "shatter-back-0-fist",
+        "x": 125,
+        "y": 54,
+        "w": 26,
+        "h": 26,
+        "atlasX": 192,
+        "atlasY": 940
+      }
+    },
+    {
+      "name": "shatter-back-1",
+      "texture": "hero-academy-shatter",
+      "x": 318,
+      "y": 630,
+      "w": 174,
+      "h": 243,
+      "originX": 0.4386,
+      "originY": 0.9452,
+      "scale": 1.1728,
+      "blade": {
+        "base": {
+          "x": 168.25,
+          "y": 120.59
+        },
+        "tip": {
+          "x": 244.62,
+          "y": 67.51
+        }
+      },
+      "grip": {
+        "x": 158.4,
+        "y": 127.44
+      },
+      "gripCover": {
+        "name": "shatter-back-1-fist",
+        "x": 145,
+        "y": 114,
+        "w": 26,
+        "h": 26,
+        "atlasX": 224,
+        "atlasY": 940
+      }
+    },
+    {
+      "name": "shatter-back-2",
+      "texture": "hero-academy-shatter",
+      "x": 630,
+      "y": 630,
+      "w": 162,
+      "h": 258,
+      "originX": 0.4756,
+      "originY": 0.9572,
+      "scale": 1.1728,
+      "blade": {
+        "base": {
+          "x": 150.71,
+          "y": 173.39
+        },
+        "tip": {
+          "x": 202.73,
+          "y": 250.48
+        }
+      },
+      "grip": {
+        "x": 144.0,
+        "y": 163.44
+      },
+      "gripCover": {
+        "name": "shatter-back-2-fist",
+        "x": 131,
+        "y": 150,
+        "w": 26,
+        "h": 26,
+        "atlasX": 256,
+        "atlasY": 940
+      }
+    }
+  ]
+}

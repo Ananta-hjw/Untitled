@@ -29,7 +29,7 @@ export class ShatterBlow {
     const c = enemy.character;
     const chestY = c.y - enemy.stats.height * 0.45;
     if (enemy.kind === 'hagel' && shellBlocked(enemy, true, c.x, chestY)) return;
-    enemy.breakShell(now + SHATTER.shellBreakMs);
+    enemy.breakShell(now + SHATTER.shellBreakMs, now);
     const taken = monsterDamageTaken(
       Math.round(damage * staggerDamageMultiplier(enemy.stagger) * style.damageScale * (enemy.damageTakenScale ?? 1)),
       enemy.stats.defense,

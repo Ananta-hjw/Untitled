@@ -1,5 +1,8 @@
 import { BARRACKS_AT_NIGHT, CAMP_AT_NIGHT, LINE_ENTRY, SQUARE_ENTRY } from './chapterEleven.ts';
 import { GATE_QUEST, PATROL_QUEST, VISITOR_QUEST, patrolStep, visitorStep } from './chapterElevenSteps.ts';
+import { CAMP_ERRAND_AT, GORGE_DUSK_AT, MINE_YARD } from './chapterThirteen.ts';
+import { KEYSTONE_QUEST, KNOCK_QUEST, WEARER_QUEST, keystoneStep, knockStep, wearerStep } from './chapterThirteenSteps.ts';
+import { MINE_ENTRY, OLD_MINE, GORGE_FROM_CAMP, STONE_GORGE } from '../world/stoneGorge.ts';
 import { SQUARE_AFTER_CURFEW, STREET_CURFEW_START } from './chapterTwelve.ts';
 import { CURFEW_QUEST, ROSTER_QUEST, curfewStep } from './chapterTwelveSteps.ts';
 import { GRABEN_STREET, STREET_FROM_GRABEN } from '../world/grabenStreet.ts';
@@ -189,6 +192,20 @@ export function talkStepScenes(result: TalkResult | undefined, state: QuestState
   if (result.progressed?.id === CURFEW_QUEST && curfewStep(state) === 1) {
     scenes.push(morning(STREET_CURFEW_START, GRABEN_STREET, { title: '통금의 밤', sub: '그라벤 종탑 거리 · 종이 열 번 울렸다' }));
   }
+  // 13장 메인 1: 신고를 읽고 곧바로 바위 협곡으로.
+  if (result.progressed?.id === KNOCK_QUEST && knockStep(state) === 1) {
+    scenes.push(morning(GORGE_FROM_CAMP, STONE_GORGE, { title: '바위 협곡', sub: '그날 한낮 · 그라벤 석공들의 채석장' }, 'graben-camp'));
+  }
+  // 13장 메인 2: 버팀목을 얻으러 야영지로, 파쇄 일격을 배워 다시 협곡으로.
+  if (result.progressed?.id === KEYSTONE_QUEST) {
+    const keystone = keystoneStep(state);
+    if (keystone === 3) scenes.push(morning(CAMP_ERRAND_AT, 'graben-camp', { title: '그날 오후', sub: '성벽 밖 야영지 · 버팀목을 얻으러 왔다' }));
+    if (keystone === 5) scenes.push(morning(MINE_YARD, STONE_GORGE, { title: '해 지기 전', sub: '바위 협곡 · 버팀목을 싣고 돌아왔다' }));
+  }
+  // 13장 메인 3: 석공들과 저녁을 먹고, 이튿날 아침 그라벤으로.
+  if (result.progressed?.id === WEARER_QUEST && wearerStep(state) === 6) {
+    scenes.push(morning(SQUARE_AFTER_CURFEW, GRABEN, { title: '이튿날 아침', sub: '그라벤 성문 광장 · 석공들과 함께 돌아왔다' }, 'graben-barracks'));
+  }
   // 퀘스트 11: 고백한 모르간을 데리고 강가의 에반에게 간다.
   if (step?.moveTo === 'riverbank') {
     scenes.push(morning(RIVERBANK_HERO, 'ferry-village', { title: '강가', sub: '모르간을 데리고 에반에게 갔다' }));
@@ -284,6 +301,12 @@ export function completionScenes(completed: QuestDef, next?: QuestDef): TalkScen
     // 12장 메인 3: 바위 협곡 토벌 명령서를 받으며 12장을 마친다. 장 끝 카드가 뒤따른다.
     case CURFEW_QUEST:
       return [{ kind: 'callout', text: `퀘스트 완료: ${completed.title} · 12장 끝${next ? ` → ${next.title}` : ''}` }];
+    // 13장 메인 2: 깬 벽 안쪽의 옛 갱도로 함께 들어선다.
+    case KEYSTONE_QUEST:
+      return [{ kind: 'travel', map: OLD_MINE, at: { ...MINE_ENTRY } }];
+    // 13장 메인 3: 성문에 와 있는 손님 이야기를 들으며 13장을 마친다. 장 끝 카드가 뒤따른다.
+    case WEARER_QUEST:
+      return [{ kind: 'callout', text: `퀘스트 완료: ${completed.title} · 13장 끝${next ? ` → ${next.title}` : ''}` }];
     // 퀘스트 8을 마치면 그날 밤으로 넘어간다(퀘스트 9: 진짜 종소리에 토비가 사라진다).
     case 'two-bells':
       return [morning(FERRY_NIGHT_START, 'ferry-village', THAT_NIGHT_CAPTION)];
@@ -323,6 +346,11 @@ export function inspectScenes(spot: InspectSpot, islandBefore: number | undefine
     // 12장 메인 3: 종탑 위의 밤을 지나 이튿날 아침 성문 광장의 카이렌에게로.
     case 'bell-tower':
       return [morning(SQUARE_AFTER_CURFEW, GRABEN, { title: '이튿날 아침', sub: '그라벤 성문 광장 · 카이렌을 만나자' })];
+    // 13장: 벽이 무너지면 갱도로 들어가는 길이 열리고, 발톱 자국을 살핀 뒤 해 질 녘 협곡 어귀로.
+    case 'mine-wall':
+      return [{ kind: 'reenter' }];
+    case 'claw-marks':
+      return [morning(GORGE_DUSK_AT, STONE_GORGE, { title: '해 질 녘', sub: '바위 협곡 · 석공들이 솥을 걸었다' })];
     // 9장 메인 1: 찻물을 마시고 쉼터에서 하룻밤, 이튿날 나루로. 강을 건너면 하얀 수레가 기다리는 동쪽 강변.
     case 'dor-tea':
       return [morning(FERRY_ARRIVAL, 'ferry-village', { title: '이튿날 한낮', sub: '물안개 나루 · 강바람이 분다' }, 'shelter')];

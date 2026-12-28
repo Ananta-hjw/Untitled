@@ -6,6 +6,8 @@ import { DIALOGUES, type DialogueId, type DialogueLine } from './dialogues.ts';
 import { QUESTS, currentObjective, talkTo, type InspectSpot, type QuestDef, type QuestObjective, type QuestState, type TalkResult } from './quests.ts';
 import { INSPECTION_LINES, chapterCanTalk, chapterDialogue, chapterPhase, villageSignDialogue } from './chapterOne.ts';
 import { CHAPTER_TWO_INSPECTIONS, chapterTwoDialogue } from './chapterTwo.ts';
+import { gateVisitorLines } from './chapterThirteen.ts';
+import { WEARER_QUEST } from './chapterThirteenSteps.ts';
 import { eastBankTrailDialogue, type RenDebt } from './chapterThree.ts';
 import { REST_SPOTS, canRest } from './restPoints.ts';
 import type { RestPointId } from './restPoints.ts';
@@ -211,7 +213,7 @@ export function talkPlan(target: TalkTarget, quests: QuestState, context: TalkCo
   const signLines = target.id === 'village-sign' ? villageSignDialogue(quests)
     : target.id === 'east-bank-trail' ? eastBankTrailDialogue(quests) : undefined;
   const lines = result?.stepDone?.npc === 'hooded-figure' ? pieRevealLines(context.pieGuess)
-    : result?.lines.length ? result.lines
+    : result?.lines.length ? result.completed?.id === WEARER_QUEST ? [...result.lines, ...gateVisitorLines(context.renDebt)] : result.lines
     : signLines ?? ((npc && (chapterTwoDialogue(npc, quests) ?? chapterDialogue(npc, quests))) || dialogueLines(target.dialogue));
   return {
     kind: 'talk', ...(npc ? { npc } : {}), ...(result ? { result } : {}), lines, ...(short ? { short } : {}),

@@ -44,6 +44,11 @@ export const AREA_LEVELS: Partial<Record<MapId, LevelRange>> = {
   // 11장·12장 (docs/story-part3.md)
   'plateau-foot': { min: 28, max: 29 },
   'graben-camp': { min: 29, max: 30 },
+  // 13장: 채석장과 옛 갱도, 파쇄 일격으로 여는 숨은 굴
+  'stone-gorge': { min: 30, max: 31 },
+  'forest-cave': { min: 30, max: 31 },
+  'pass-cave': { min: 30, max: 31 },
+  'foundry-cave': { min: 30, max: 31 },
 };
 
 /** 3장 메인 3 연못골의 보스 시들지 않는 정원지기 */

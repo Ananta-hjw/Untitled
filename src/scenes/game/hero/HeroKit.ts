@@ -1,4 +1,4 @@
-import { VERTICAL_SPEED_RATIO } from '../../../config.ts';
+import { pickGuardAim } from '../../../combat/guardAim.ts';
 import { movementFacing } from '../../../entities/heroFrames.ts';
 import { CombatCamera } from './CombatCamera.ts';
 import { EnemyStrikes, type EnemyStrikesHost } from './EnemyStrikes.ts';
@@ -93,23 +93,11 @@ export class HeroKit {
       aimGuardThreat: fromAttack => {
         const { player, rig, enemies } = host;
         if (!rig) return;
-        let threatDist = 480;
-        let threat: { dx: number; dy: number } | undefined;
-        let nearDist = fromAttack ? 260 : 0;
-        let near: { dx: number; dy: number } | undefined;
-        for (const enemy of enemies) {
-          const c = enemy.character;
-          if (!c.alive || enemy.untouchable) continue;
-          const dx = c.x - player.x, dy = c.y - player.y;
-          const dist = Math.hypot(dx, dy / VERTICAL_SPEED_RATIO);
-          if (enemy.midAttack || enemy.state === 'skill' || enemy.state === 'dive') {
-            if (dist < threatDist) { threatDist = dist; threat = { dx, dy }; }
-          } else if (dist < nearDist) {
-            nearDist = dist;
-            near = { dx, dy };
-          }
-        }
-        const pick = threat ?? near;
+        const foes = enemies.filter(e => e.character.alive && !e.untouchable).map(e => ({
+          dx: e.character.x - player.x, dy: e.character.y - player.y,
+          attacking: e.midAttack || e.state === 'skill' || e.state === 'dive',
+        }));
+        const pick = pickGuardAim(rig.lookDirection, foes, fromAttack);
         if (!pick) return;
         rig.setAttackFacing(movementFacing(pick.dx, pick.dy, rig.lookDirection, false));
         if (Math.abs(pick.dx) > 6) player.face(pick.dx);

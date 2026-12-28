@@ -23,6 +23,9 @@ import { KARGAS_ENCOUNTER } from './Kargas.ts';
 import { BOUNTY_HUNT_ENCOUNTER } from './BountyHunt.ts';
 import { TWO_GAPS_ENCOUNTER } from './TwoGaps.ts';
 import { PIO_SPAR_ENCOUNTER } from './PioSpar.ts';
+import { CEILING_HOLD_ENCOUNTER } from './CeilingHold.ts';
+import { HILL_STIRS_ENCOUNTER } from './HillStirs.ts';
+import { STONE_CLAD_ENCOUNTER } from './StoneClad.ts';
 
 export const MAP_ENCOUNTERS: EncounterRegistry<Enemy> = {
   'village': [RAID_WAVES_ENCOUNTER, RUAN_DUEL_ENCOUNTER],
@@ -50,4 +53,7 @@ export const MAP_ENCOUNTERS: EncounterRegistry<Enemy> = {
   'plateau-foot': [SHIELD_LINE_ENCOUNTER, BOUNTY_HUNT_ENCOUNTER],
   // 12장 메인 2 「두 군데의 틈」, 서브 「피오와의 겨루기」, 현상금, 브람 재대결
   'graben-camp': [TWO_GAPS_ENCOUNTER, PIO_SPAR_ENCOUNTER, BOUNTY_HUNT_ENCOUNTER, BRAM_DUEL_ENCOUNTER],
+  // 13장: 메인 1의 움직이는 언덕과 메인 3의 보스, 옛 갱도의 「천장이 버티는 동안」
+  'stone-gorge': [HILL_STIRS_ENCOUNTER, STONE_CLAD_ENCOUNTER],
+  'old-mine': [CEILING_HOLD_ENCOUNTER],
 };

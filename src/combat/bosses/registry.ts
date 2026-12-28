@@ -23,6 +23,8 @@ import { LotusPainter } from './LotusPainter';
 import { PillarWardenPainter } from './PillarWardenPainter';
 import { PillarWardenSkills } from './PillarWardenSkills';
 import { RuanDuelSkills } from './RuanDuelSkills';
+import { StoneCladPainter } from './StoneCladPainter';
+import { StoneCladSkills } from './StoneCladSkills';
 import { UndyingGardenerSkills } from './UndyingGardenerSkills';
 
 /** 제 기술이 있는 보스와 그 기술 객체. 1장 보스는 id가 없어 'executioner'로 부른다 */
@@ -35,6 +37,7 @@ export interface BossSkillBook {
   'ruan-duel': RuanDuelSkills;
   'pillar-warden': PillarWardenSkills;
   kargas: KargasSkills;
+  'stone-clad': StoneCladSkills;
   'ash-roller': AshRollerSkills;
   'cliff-hawk': CliffHawkSkills;
 }
@@ -49,6 +52,7 @@ const SKILLS: { readonly [K in SkilledBossId]: (scene: Phaser.Scene, body: BossB
   'ruan-duel': (_scene, body, steelFx) => new RuanDuelSkills(body, steelFx),
   'pillar-warden': (scene, body) => new PillarWardenSkills(body, new PillarWardenPainter(scene)),
   kargas: (scene, body) => new KargasSkills(body, new KargasPainter(scene)),
+  'stone-clad': (scene, body) => new StoneCladSkills(body, new StoneCladPainter(scene)),
   'ash-roller': (scene, body) => new AshRollerSkills(body, new AshRollerPainter(scene)),
   'cliff-hawk': (scene, body) => new CliffHawkSkills(body, new CliffHawkPainter(scene)),
 };

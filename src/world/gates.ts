@@ -1,10 +1,12 @@
 import type { AbilityId } from '../entities/abilities.ts';
+import { CAVE_ENTRY, caveBehind } from './hiddenCaves.ts';
+import type { Interactable } from './interactables.ts';
 import type { GameMap } from './maps.ts';
 
 /**
  * 지름길·숨은 구역의 열림 기록 (docs/metroidvania-design.md 6-2).
  * - 지름길(shortcut): 현장에서 여는 물리 지름길.
- * - 숨은 구역(hidden-area): 능력이 있어야 여는 곳(금 간 벽 등). 아직 여는 길이 없다.
+ * - 숨은 구역(hidden-area): 능력이 있어야 여는 곳. 금 간 벽 셋은 13장에서 배우는 파쇄 일격으로 깨고, 너머의 굴(world/hiddenCaves.ts)로 들어간다.
  * 지역 탐색률은 두지 않기로 했다(사용자 결정).
  *
  * 열림 기록은 untitled-rpg.world-gates 하나에 저장한다. 예전에 지름길마다 따로 쓰던 키는
@@ -91,10 +93,19 @@ export function gateOpened(state: WorldGateState, id: string): boolean {
   return state.opened.has(id);
 }
 
-/** 저장된 열림 상태에 맞춰 금 간 벽의 원화를 고른다. */
-export function crackedWallArtMap(map: GameMap, state: WorldGateState): GameMap {
+/** 금 간 벽 앞의 자리: 깨기 전에는 살펴보기(능력이 있으면 파쇄로 치는 자리), 깬 뒤에는 너머의 굴로 들어가는 자리 */
+function wallSpot(spot: Interactable, opened: boolean, canBreak: boolean): Interactable {
+  const cave = caveBehind(spot.id);
+  if (!cave) return spot;
+  if (!opened) return canBreak ? { ...spot, needs: 'shatter' } : spot;
+  const { inspect: _closed, needs: _needs, ...place } = spot;
+  return { ...place, enter: { to: cave.id, at: { ...CAVE_ENTRY }, label: cave.name, inward: true } };
+}
+
+/** 저장된 열림 상태에 맞춰 금 간 벽의 원화와 그 앞의 자리를 고른다. canBreak는 벽을 깨는 능력(파쇄 일격)이 있는지 */
+export function crackedWallMap(map: GameMap, state: WorldGateState, canBreak = false): GameMap {
   if (!map.props.some(prop => prop.frame === 'cracked-wall')) return map;
-  return { ...map, props: map.props.map(prop => {
+  return { ...map, interactables: map.interactables.map(spot => wallSpot(spot, gateOpened(state, spot.id), canBreak)), props: map.props.map(prop => {
     if (prop.frame !== 'cracked-wall' || !prop.id) return prop;
     const texture = `${prop.id}-${gateOpened(state, prop.id) ? 'open' : 'closed'}`;
     return prop.texture === texture ? prop : { ...prop, texture };

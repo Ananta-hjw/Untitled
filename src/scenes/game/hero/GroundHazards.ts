@@ -9,6 +9,7 @@ import { LOTUS } from '../../../combat/lotusMother.ts';
 import { DRIFTING_WEIGHT, FROST_BAT } from '../../../combat/mobPatterns.ts';
 import { CLIFF_HAWK } from '../../../combat/plateauFoes.ts';
 import { PILLAR_WARDEN } from '../../../combat/pillarWarden.ts';
+import { STONE_CLAD } from '../../../combat/stoneClad.ts';
 import { GARDENER } from '../../../combat/undyingGardener.ts';
 import type { Npc } from '../../../entities/Npc';
 import type { CombatFeedback } from '../CombatFeedback';
@@ -133,6 +134,14 @@ const HAZARD_RULES: Partial<Record<HazardKind, HazardRule>> = {
   'fire-leap': {
     what: '도약 화염 찍기', scale: KARGAS.flurry.leap.damageScale, color: '#ff9a5a', push: KARGAS.flurry.leap.push, heavy: true,
     burst: thud({ shake: [300, 0.011], heavySound: true, dust: [14, 130], crater: 1.15 }),
+  },
+  // 돌을 껴입는 자 (combat/stoneClad.ts)
+  'rock-rain': {
+    what: '돌비', scale: STONE_CLAD.rain.damageScale, color: '#d8c4a8', push: STONE_CLAD.rain.push, heavy: true,
+    burst: (_enemy, _now, feedback) => {
+      feedback.shake(150, 0.006);
+      feedback.audio.playHeavyImpact(false);
+    },
   },
   // 부식의 집행자 2페이즈의 장막
   veil: {

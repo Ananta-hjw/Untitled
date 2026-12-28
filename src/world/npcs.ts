@@ -5,6 +5,7 @@ import { LINEA_YARD, type VillageArea } from './villageLayout.ts';
 import type { ChapterThreeNpcId } from '../story/chapterThree.ts';
 import type { ChapterFiveNpcId } from '../story/chapterFive.ts';
 import type { ChapterElevenNpcId } from '../story/chapterEleven.ts';
+import type { ChapterThirteenNpcId } from '../story/chapterThirteen.ts';
 import type { ChapterTwelveNpcId } from '../story/chapterTwelve.ts';
 import type { ChapterTenNpcId } from '../story/chapterTen.ts';
 import type { ChapterFourNpcId } from '../story/chapterFour.ts';
@@ -39,8 +40,8 @@ export type ExtraSkin = 'warehouse-worker-a' | 'warehouse-worker-b' | 'ferry-fis
 export type PlateauSkin = 'iris' | 'lumiera' | 'graben-folk' | 'graven-knight' | 'graben-gatekeeper' | 'graben-mason';
 export type ChapterTwelveSkin = 'graben-clerk' | 'graben-merchant' | 'graben-smith' | 'graben-medic'
   | 'benya' | 'ida' | 'graben-knight-recovered' | 'graben-knight-weary';
-export type NpcSkin = ChapterTwelveSkin | RescuedNpcId | ChapterTenNpcId | NamedNpcId | ChapterTwoNpcId | ChapterThreeNpcId | ChapterFiveNpcId | SuccessorNpcId | ExtraSkin | PlateauSkin | 'enok-empty' | 'soldier' | 'toma' | 'gord' | 'tavern-keeper' | 'magda' | 'pio' | 'hanna' | 'orsa' | 'deserter-a' | 'deserter-b' | 'deserter-c';
-export type NpcId = NamedNpcId | RescuedNpcId | PieNpcId | ChapterTwoNpcId | ChapterThreeNpcId | ChapterFourNpcId | ChapterTenNpcId | ChapterElevenNpcId | ChapterTwelveNpcId | SuccessorNpcId | `guard-${string}` | `companion-${string}`;
+export type NpcSkin = ChapterThirteenNpcId | ChapterTwelveSkin | RescuedNpcId | ChapterTenNpcId | NamedNpcId | ChapterTwoNpcId | ChapterThreeNpcId | ChapterFiveNpcId | SuccessorNpcId | ExtraSkin | PlateauSkin | 'enok-empty' | 'soldier' | 'toma' | 'gord' | 'tavern-keeper' | 'magda' | 'pio' | 'hanna' | 'orsa' | 'deserter-a' | 'deserter-b' | 'deserter-c';
+export type NpcId = NamedNpcId | RescuedNpcId | PieNpcId | ChapterTwoNpcId | ChapterThreeNpcId | ChapterFourNpcId | ChapterTenNpcId | ChapterElevenNpcId | ChapterTwelveNpcId | ChapterThirteenNpcId | SuccessorNpcId | `guard-${string}` | `companion-${string}`;
 
 export interface NpcDef {
   id: NpcId;

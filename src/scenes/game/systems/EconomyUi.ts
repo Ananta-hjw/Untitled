@@ -2,8 +2,8 @@ import type { MonsterKind } from '../../../combat/monsterTypes.ts';
 import { STAT_IDS, STAT_INFO, allocate, deriveStats, pointsLeft, totalStats, type DerivedStats, type StatId } from '../../../entities/attributes.ts';
 import type { CharacterData } from '../../../entities/characterData.ts';
 import {
-  CURRENT_CHAPTER_MAX_RANK, GEAR, MAX_RANK, SLOT_INFO, appearanceStage, armorAppearanceStage, armorSetRank, gearBonus, gearScales,
-  rankLabel, weaponAppearanceLabel, weaponAppearanceName,
+  GEAR, MAX_RANK, SLOT_INFO, appearanceStage, armorAppearanceStage, armorSetRank, gearBonus, gearScales,
+  rankLabel, slotMaxRank, weaponAppearanceLabel, weaponAppearanceName,
   type EnhanceSlotId, type GearId, type GearShopId,
 } from '../../../items/equipment.ts';
 import { weaponVisualForRank } from '../../../entities/weaponPose.ts';
@@ -97,10 +97,10 @@ export class EconomyUi {
 
   // ------------------------------------------------------------ 창 열기·닫기
 
-  /** 8장 석주 파수꾼 이후 2단계 진화(+2)를 연다(이전 장은 1단계까지). */
-  private maxPromotionRank(): number {
+  /** 8장 석주 파수꾼 이후 무기의 2단계 진화(+2)를 연다(이전 장과 방어구는 1단계까지). */
+  private maxPromotionRank(slot: EnhanceSlotId): number {
     const q = this.host.quests['thousand-years'];
-    return q?.status === 'done' || (q?.status === 'active' && (q.step ?? 0) >= 4) ? CURRENT_CHAPTER_MAX_RANK : 1;
+    return slotMaxRank(slot, q?.status === 'done' || (q?.status === 'active' && (q.step ?? 0) >= 4));
   }
 
   characterView(): CharacterView {
@@ -119,7 +119,7 @@ export class EconomyUi {
       inventory: economy.inventory,
       gear: character.gear,
       promotionUnlocked: host.quests['first-sword']?.status === 'done',
-      maxPromotionRank: this.maxPromotionRank(),
+      maxPromotionRank: slot => this.maxPromotionRank(slot),
     };
   }
 
@@ -251,7 +251,7 @@ export class EconomyUi {
       panel?.setStatus("1장 '도란의 검' 퀘스트 완료 후 승급할 수 있어요.", true);
       return;
     }
-    const maxRank = this.maxPromotionRank();
+    const maxRank = this.maxPromotionRank(slot);
     const current = economy.character.gear.rank[slot];
     if (current >= maxRank) {
       const msg = current >= MAX_RANK

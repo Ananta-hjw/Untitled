@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { KARGAS_MET_KEY } from '../src/story/chapterTenSteps.ts';
 import { KARGAS_ARENA } from '../src/world/pilgrimGorge.ts';
 import { test } from 'node:test';
 import {
@@ -41,7 +42,7 @@ const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const insideEllipse = (p, e) => ((p.x - e.x) / e.rx) ** 2 + ((p.y - e.y) / e.ry) ** 2 <= 1;
 
 test('보스 연습: 각 장의 보스와 브람이 모두 있고, 연습 키는 묶은 저장의 칸이 아니다', () => {
-  assert.deepEqual(BOSS_PRACTICES.map(p => p.id), ['executioner', 'mist-weaver', 'gardener', 'bram-duel', 'hagel', 'lotus-mother', 'ruan-duel', 'pillar-warden', 'kargas']);
+  assert.deepEqual(BOSS_PRACTICES.map(p => p.id), ['executioner', 'mist-weaver', 'gardener', 'bram-duel', 'hagel', 'lotus-mother', 'ruan-duel', 'pillar-warden', 'kargas', 'stone-clad']);
   assert.equal(isProgressKey(PRACTICE_KEY), false);
   assert.equal(bossPractice('bram-duel')?.name, '브람 (오해의 결투)');
   assert.equal(bossPractice('nobody'), undefined);
@@ -183,4 +184,8 @@ test('보스 연습: replaceAll이 실패하면 PRACTICE_KEY를 되돌려 고아
   assert.equal(session.begin('gardener'), undefined);
   assert.equal(raw.getItem(PRACTICE_KEY), null, '실패 시 연습 키가 남지 않는다');
   assert.equal(session.active, undefined);
+});
+
+test('보스 연습: 카르가스와 처음 마주한 기록을 빼서 대사부터 다시 본다', () => {
+  assert.equal(practiceSlices({ [KARGAS_MET_KEY]: 'met' }, bossPractice('kargas'))[KARGAS_MET_KEY], undefined);
 });

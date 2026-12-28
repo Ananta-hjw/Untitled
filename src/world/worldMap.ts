@@ -1,3 +1,4 @@
+import { HIDDEN_CAVES } from './hiddenCaves.ts';
 import type { MapId } from './maps.ts';
 
 /**
@@ -14,7 +15,7 @@ export type RegionId = 'village' | 'south-field' | 'west-forest' | 'east-stream'
   | 'river-road' | 'willow-village' | 'willow-field' | 'pilgrim-road' | 'pond-village' | 'pond-backwood'
   | 'frost-ridge-road' | 'refugee-camp' | 'jaeneomi-station' | 'messenger-post'
   | 'blizzard-pass' | 'white-spring-fork'
-  | 'pilgrim-gorge' | 'plateau-foot' | 'graben' | 'graben-camp'
+  | 'pilgrim-gorge' | 'plateau-foot' | 'graben' | 'graben-camp' | 'stone-gorge'
   | 'lily-pilgrim-road' | 'white-spring-town' | 'white-spring-hospice' | 'spring-source' | 'lily-herb-garden';
 
 export interface Region {
@@ -76,6 +77,8 @@ export const REGIONS: Region[] = [
   { id: 'graben', name: '그라벤', mapId: 'graben', gx: 8, gy: 2, tint: 0xd8d6d0 },
   // 12장: 성벽 밖 야영지 (종탑 거리는 그라벤 권역에 속한다)
   { id: 'graben-camp', name: '성벽 밖 야영지', mapId: 'graben-camp', gx: 9, gy: 2, tint: 0xd0cbc2 },
+  // 13장: 야영지 북동쪽으로 두어 시간 거리의 채석장
+  { id: 'stone-gorge', name: '바위 협곡', mapId: 'stone-gorge', gx: 10, gy: 1, tint: 0xc4c2be },
 ];
 
 /** 지도에 그리는 길 */
@@ -94,6 +97,8 @@ export const ROUTES: Array<[RegionId, RegionId]> = [
   ['pilgrim-gorge', 'plateau-foot'],
   ['plateau-foot', 'graben'],
   ['graben', 'graben-camp'],
+  // 야영지에서 바위 협곡으로 (대각선 이웃)
+  ['graben-camp', 'stone-gorge'],
   ['river-road', 'willow-village'],
   ['willow-village', 'willow-field'],
   // 버들목의 남동쪽 길목에서 순례자 길로 (대각선 이웃)
@@ -124,6 +129,9 @@ export function regionOf(mapId: MapId): RegionId {
   if (mapId.startsWith('in-white-spring-')) return 'white-spring-town';
   if (mapId.startsWith('in-graben-') || mapId === 'graben-street') return 'graben';
   if (mapId.startsWith('in-') || mapId === 'village-north') return 'village';
+  if (mapId === 'old-mine') return 'stone-gorge';
+  const cave = HIDDEN_CAVES.find(c => c.id === mapId);
+  if (cave) return regionOf(cave.outside.map);
   if (mapId === 'north-ruins-sanctum') return 'north-ruins'; // 외곽 회랑의 돌문 안
   return REGIONS.find((r) => r.mapId === mapId)?.id ?? 'village';
 }

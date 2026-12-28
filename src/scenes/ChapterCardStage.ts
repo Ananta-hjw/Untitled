@@ -2,20 +2,19 @@ import Phaser from 'phaser';
 import { DEPTH_UI, VIEW_HEIGHT } from '../config';
 import grabenDayUrl from '../assets/chapter12/cards/day.webp?url';
 import grabenNightUrl from '../assets/chapter12/cards/night.webp?url';
-import type { ChapterCardView } from '../story/chapterCards';
+import quarryDayUrl from '../assets/chapter13/cards/quarry-day.webp?url';
+import quarryDuskUrl from '../assets/chapter13/cards/quarry-dusk.webp?url';
+import type { ChapterCardId, ChapterCardView } from '../story/chapterCards';
 
 const FONT = 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
 const DEPTH = DEPTH_UI + 85;
-const CHAPTER_TWELVE_CARDS = [
-  { key: 'chapter-card-graben-day', url: grabenDayUrl },
-  { key: 'chapter-card-graben-night', url: grabenNightUrl },
-] as const;
-
-export function preloadChapterCardArt(scene: Phaser.Scene): void {
-  for (const { key, url } of CHAPTER_TWELVE_CARDS) {
-    if (!scene.textures.exists(key)) scene.load.image(key, url);
-  }
-}
+/** 뒤에 그림을 까는 카드. 그 카드가 뜰 때 불러온다(맵마다 미리 부르면 늘 메모리를 차지한다). */
+const CARD_ART: Partial<Record<ChapterCardId, { readonly key: string; readonly url: string }>> = {
+  'start-12': { key: 'chapter-card-graben-day', url: grabenDayUrl },
+  'end-12': { key: 'chapter-card-graben-night', url: grabenNightUrl },
+  'start-13': { key: 'chapter-card-quarry-day', url: quarryDayUrl },
+  'end-13': { key: 'chapter-card-quarry-dusk', url: quarryDuskUrl },
+};
 
 /** 카드 연출의 시간(ms, 그리는 시계) */
 export const CHAPTER_CARD_TIMING = {
@@ -49,6 +48,8 @@ export const CHAPTER_CARD_TIMING = {
 export class ChapterCardStage {
   private readonly veil: Phaser.GameObjects.Rectangle;
   private art?: Phaser.GameObjects.Image;
+  /** 그림이 깔린 때(카드 시계). 여기서부터 떠오른다 */
+  private artFrom = 0;
   private readonly bars: Phaser.GameObjects.Graphics;
   private readonly rule: Phaser.GameObjects.Graphics;
   private readonly heading: Phaser.GameObjects.Text;
@@ -157,14 +158,7 @@ export class ChapterCardStage {
     this.elapsed = 0;
     this.veilFrom = this.veil.alpha;
     this.barsFrom = this.bar;
-    this.art?.destroy();
-    this.art = undefined;
-    if (card.id === 'start-12' || card.id === 'end-12') {
-      const { key } = CHAPTER_TWELVE_CARDS[card.kind === 'start' ? 0 : 1];
-      if (this.scene.textures.exists(key)) {
-        this.art = this.scene.add.image(0, 0, key).setName('chapter-card-art').setScrollFactor(0).setDepth(DEPTH + 0.5);
-      }
-    }
+    this.showArt(card);
     this.heading.setText(card.heading);
     this.title.setText(card.title);
     const scene = this.scene;
@@ -185,6 +179,23 @@ export class ChapterCardStage {
     this.paint();
   }
 
+  /** 카드 뒤의 그림: 있으면 바로 깔고, 없으면 불러온 뒤 천천히 떠오르게 한다 */
+  private showArt(card: ChapterCardView): void {
+    this.art?.destroy();
+    this.art = undefined;
+    const source = CARD_ART[card.id];
+    if (!source) return;
+    const { scene } = this, { key, url } = source;
+    const place = () => {
+      if (this.done || this.card !== card) return;
+      this.artFrom = this.elapsed;
+      this.art = scene.add.image(0, 0, key).setName('chapter-card-art').setScrollFactor(0).setDepth(DEPTH + 0.5).setAlpha(0);
+    };
+    if (scene.textures.exists(key)) return place();
+    scene.load.once(`filecomplete-image-${key}`, place);
+    scene.load.image(key, url).start();
+  }
+
   private fade(at: number): number {
     return Phaser.Math.Clamp((this.elapsed - at) / CHAPTER_CARD_TIMING.fadeMs, 0, 1);
   }
@@ -200,7 +211,7 @@ export class ChapterCardStage {
     this.veil.setAlpha(veil);
     if (this.art) {
       const scale = Math.max(width / this.art.width, h / this.art.height);
-      this.art.setPosition(width / 2, h / 2).setScale(scale).setAlpha(0.34 * veilIn * out);
+      this.art.setPosition(width / 2, h / 2).setScale(scale).setAlpha(0.34 * Phaser.Math.Clamp((this.elapsed - this.artFrom) / t.veilMs, 0, 1) * out);
     }
     const barTarget = card.kind === 'end' ? 1 : 0;
     this.bar = (this.barsFrom + (barTarget - this.barsFrom) * veilIn) * (last ? out : 1);

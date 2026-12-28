@@ -13,6 +13,7 @@ import { litNight, litNightRestart } from './litNight.ts';
 import { sanctumRestart } from './chapterEight.ts';
 import { GORGE_REST_SPOT, gorgeRestart } from './chapterNine.ts';
 import { BARRACKS_AT_NIGHT, grabenRestart, patrolRestart } from './chapterEleven.ts';
+import { chapterThirteenRestart } from './chapterThirteen.ts';
 import { chapterTwelveRestart } from './chapterTwelve.ts';
 import { curfewNight } from './chapterTwelveSteps.ts';
 import { GRABEN_CAMP, GRABEN_CAMP_REST_AT } from '../world/grabenCamp.ts';
@@ -192,6 +193,8 @@ const STORY_RESTARTS: readonly ((state: QuestState, currentMap?: MapId) => Story
   state => at('그라벤 성문 앞', GRABEN, grabenRestart(state)),
   // 12장: 성벽 밖 야영지의 「두 군데의 틈」 버티기 중에는 모닥불 앞에서 다시 일어난다.
   state => at('성벽 밖 야영지', GRABEN_CAMP, chapterTwelveRestart(state)),
+  // 13장: 석공들을 구하는 동안은 협곡 어귀(보스와 싸울 차례에는 결계 바로 바깥)에서 다시 일어난다.
+  state => at('바위 협곡', 'stone-gorge', chapterThirteenRestart(state)),
   // 3장 선택 서브 「카야의 덫」: 뒷숲 사건 중(연못골/뒷숲에서만 적용해 4~12장 부활을 가로채지 않는다).
   (state, map) => (map === undefined || map === 'pond-village' || map === 'pond-backwood')
     ? at('연못골 북쪽 숲길 입구', 'pond-village', backwoodRestart(state))

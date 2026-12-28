@@ -44,6 +44,7 @@ const MELEE_LUNGE_BY_KIND: Partial<Record<MonsterKind, MeleeLungeConfig>> = {
   'frost-wolf': { distance: 110, stopGap: 44, reachForward: 64, radiusX: 80, radiusY: 60 },
   'ember-wolf': { distance: 110, stopGap: 44, reachForward: 64, radiusX: 80, radiusY: 60 },
   // 서리갈기 곰: 몸이 크고 앞발이 길게 닿는다 (연계의 타마다 거리는 combat/bossMoves.ts가 정한다).
+  'stone-clad': { distance: 110, stopGap: 56, reachForward: 96, radiusX: 124, radiusY: 76 },
   'frost-mane': { distance: 110, stopGap: 56, reachForward: 96, radiusX: 124, radiusY: 76 },
   'spring-snail': { distance: 40, stopGap: 46, reachForward: 52, radiusX: 72, radiusY: 54 },
   'stone-sentry': { distance: 22, stopGap: 50, reachForward: 54, radiusX: 72, radiusY: 54 },

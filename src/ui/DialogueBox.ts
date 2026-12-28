@@ -92,6 +92,7 @@ import lilyPriestPortrait from '../assets/characters/lily-priest/dialogue-768.we
 import whiteSpringInnkeeperPortrait from '../assets/characters/white-spring-innkeeper/dialogue-768.webp?url';
 import whiteSpringOutfitterPortrait from '../assets/characters/white-spring-outfitter/dialogue-768.webp?url';
 import grabenGatekeeperPortrait from '../assets/characters/graben-gatekeeper/dialogue-768.webp?url';
+import oldMasonPortrait from '../assets/characters/old-mason/dialogue-768.webp?url';
 import grabenMasonPortrait from '../assets/characters/graben-mason/dialogue-768.webp?url';
 import irisPortrait from '../assets/characters/iris/dialogue-768.webp?url';
 import lumieraPortrait from '../assets/commanders/lumiera/dialogue-768.webp?url';
@@ -194,6 +195,7 @@ const PORTRAITS: Record<Portrait, { key: string; url: string }> = {
   'fog-innkeeper': { key: 'portrait-fog-innkeeper', url: fogInnkeeperPortrait },
   fern: { key: 'portrait-fern', url: fernPortrait },
   'graben-gatekeeper': { key: 'portrait-graben-gatekeeper', url: grabenGatekeeperPortrait },
+  'old-mason': { key: 'portrait-old-mason', url: oldMasonPortrait },
   'graben-mason': { key: 'portrait-graben-mason', url: grabenMasonPortrait },
   iris: { key: 'portrait-iris', url: irisPortrait },
   lumiera: { key: 'portrait-lumiera', url: lumieraPortrait },
@@ -258,7 +260,8 @@ export function preloadDialogue(scene: Phaser.Scene, map: MapId, everyone = fals
   const willowMap = map === 'willow-village' || map.startsWith('in-willow-') || map === 'willow-field' || map === 'river-road' || map === 'pilgrim-road' || map === 'pond-village' || map === 'pond-backwood';
   const ch4Map = map === 'frost-ridge-road' || map === 'jaeneomi-station' || map.startsWith('in-jaeneomi-') || map === 'messenger-post' || map === 'refugee-camp' || map === 'blizzard-pass' || map === 'white-spring-fork';
   const whiteCartMap = map === 'east-bank' || map === 'pilgrim-gorge';
-  const ch11Map = map === 'plateau-foot' || map === 'graben' || map === 'in-graben-barracks' || map === 'graben-street' || map === 'graben-camp';
+  const gorgeMap = map === 'stone-gorge' || map === 'old-mine';
+  const ch11Map = map === 'plateau-foot' || map === 'graben' || map === 'in-graben-barracks' || map === 'graben-street' || map === 'graben-camp' || gorgeMap;
   const rowenMap = !whiteSpringMap && !ferryMap && !willowMap && !ch4Map && !whiteCartMap && !ch11Map;
 
   const neededKeys = new Set<string>();
@@ -280,9 +283,11 @@ export function preloadDialogue(scene: Phaser.Scene, map: MapId, everyone = fals
     if (!keep && id === 'deserter-a') keep = map === 'refugee-camp';
     if (!keep && id === 'kargas') keep = map === 'pilgrim-gorge';
     // 협곡은 이리스의 원화 미리보기(stages/chapterElevenArt.ts)에서만 쓴다.
-    if (!keep && id === 'iris') keep = map === 'plateau-foot' || map === 'graben' || map === 'in-graben-barracks' || map === 'graben-street' || (import.meta.env.DEV && map === 'pilgrim-gorge');
+    if (!keep && id === 'iris') keep = map === 'plateau-foot' || map === 'graben' || map === 'in-graben-barracks' || map === 'graben-street' || gorgeMap || (import.meta.env.DEV && map === 'pilgrim-gorge');
     if (!keep && CH10_PORTRAITS.has(id)) keep = map === 'pilgrim-gorge' || whiteSpringMap;
-    if (!keep && (id === 'graben-gatekeeper' || id === 'graben-mason')) keep = map === 'graben';
+    if (!keep && id === 'graben-gatekeeper') keep = map === 'graben';
+    if (!keep && id === 'old-mason') keep = gorgeMap;
+    if (!keep && id === 'graben-mason') keep = map === 'graben' || gorgeMap;
     if (!keep && id === 'lumiera') keep = map === 'in-white-spring-hospice-ward' || map === 'in-white-spring-hospice-prayer';
     if (!keep && id === 'orwen') keep = map === 'north-ruins-sanctum';
     if (!keep && id === 'hagel') keep = map === 'blizzard-pass';

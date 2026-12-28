@@ -197,6 +197,17 @@ const SCENARIOS = [
   ['종이 열 번 밤 순찰', mainAt('ten-bells', 1), ['graben-street', 'graben']],
   ['종이 열 번 종탑', mainAt('ten-bells', 3), ['graben-street']],
   ['벽 안쪽의 하루 끝', withSide(mainsThrough('ten-bells'), 'pio-spar', 0), ['graben', 'graben-street', 'graben-camp', 'in-graben-barracks']],
+  // 13장
+  ['돌 속의 두드림 출발', mainAt('knock-in-stone', 0), ['graben', 'graben-camp']],
+  ['돌 속의 두드림 돌 더미', mainAt('knock-in-stone', 2), ['stone-gorge', 'graben', 'graben-camp']],
+  ['돌 속의 두드림 언덕', mainAt('knock-in-stone', 4), ['stone-gorge']],
+  ['받침돌 하나 결 읽기', mainAt('keystone', 1), ['stone-gorge']],
+  ['받침돌 하나 야영지', mainAt('keystone', 4), ['graben-camp', 'stone-gorge']],
+  ['받침돌 하나 금 간 벽', mainAt('keystone', 5), ['stone-gorge', 'graben-street']],
+  ['돌을 껴입는 자 갱도', mainAt('stone-wearer', 1), ['old-mine', 'stone-gorge']],
+  ['돌을 껴입는 자 보스', mainAt('stone-wearer', 3), ['stone-gorge', 'old-mine']],
+  ['돌을 껴입는 자 해 질 녘', mainAt('stone-wearer', 5), ['stone-gorge']],
+  ['받침돌 하나 끝', withSide(mainsThrough('stone-wearer'), 'stone-tower', 0), ['stone-gorge', 'old-mine', 'graben', 'graben-camp', 'forest-cave', 'pass-cave', 'foundry-cave']],
 ];
 
 // ---------------------------------------------------------------- 지문
@@ -295,11 +306,12 @@ let expected = {};
 
 before(async () => {
   await harness.start();
-  if (!UPDATE) expected = JSON.parse(await readFile(SNAPSHOT, 'utf8'));
+  // 다시 뜰 때도 읽어 둔다: 이름으로 골라 돌리면 그 시나리오만 바꾼다
+  expected = JSON.parse(await readFile(SNAPSHOT, 'utf8').catch(() => '{}'));
 }, { timeout: 70000 });
 
 after(async () => {
-  if (UPDATE) await writeFile(SNAPSHOT, JSON.stringify(results, null, 1) + '\n');
+  if (UPDATE) await writeFile(SNAPSHOT, JSON.stringify(Object.fromEntries(SCENARIOS.map(([name]) => [name, results[name] ?? expected[name]])), null, 1) + '\n');
   await harness.stop();
 });
 

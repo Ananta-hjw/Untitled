@@ -4,6 +4,7 @@
 import type Phaser from 'phaser';
 import type { Npc } from '../../entities/Npc';
 import type { GearId } from '../../items/equipment';
+import type { ItemId } from '../../items/inventory';
 import type { DialogueLine } from '../../story/dialogues';
 import type { QuestEvent, QuestState } from '../../story/quests';
 import type { GameMap, MapId, Point } from '../../world/maps';
@@ -72,5 +73,5 @@ export interface StageContext extends Clock, StoryView, HeroView, Notices, Terra
   readSave(key: string): string | null;
   writeSave(key: string, value: string): void;
   /** 현상금 보상을 지급한다 (경험치·골드·장신구) */
-  grantBounty(xp: number, gold: number, gear?: readonly GearId[]): void;
+  grantBounty(xp: number, gold: number, gear?: readonly GearId[], items?: ReadonlyArray<{ readonly id: ItemId; readonly count: number }>): void;
 }

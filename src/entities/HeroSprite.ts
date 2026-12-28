@@ -37,6 +37,8 @@ import attack2BackData from '../assets/hero/academy/attack-six/attack2-back_fram
 import attack2BackSheet from '../assets/hero/academy/attack-six/attack2-back.webp?url';
 import attack3BackData from '../assets/hero/academy/attack-six/attack3-back_frames.json';
 import attack3BackSheet from '../assets/hero/academy/attack-six/attack3-back.webp?url';
+import shatterData from '../assets/hero/academy/shatter/frames.json';
+import shatterSheet from '../assets/hero/academy/shatter/shatter.webp?url';
 import iaidoData from '../assets/hero/academy/iaido/frames.json';
 import iaidoSheet from '../assets/hero/academy/iaido/iaido.webp?url';
 import { isAttackFollowPause } from './attackTiming';
@@ -79,6 +81,7 @@ const FRAMES = new Map<string, SpriteFrame>([
   ...runData.frames,
   ...dodgeData.frames,
   ...potionData.frames,
+  ...shatterData.frames,
   // Match the walking body height while keeping the equipped blade at its authored length.
   ...[...attackSideData.frames, ...attack2SideData.frames, ...attack3SideData.frames]
     .map(frame => ({ ...frame, bodyScale: 0.96 })),
@@ -145,6 +148,7 @@ export function preloadHeroSprite(scene: Phaser.Scene): void {
   if (!scene.textures.exists('hero-academy-attack-back6')) scene.load.image('hero-academy-attack-back6', attack1BackSheet);
   if (!scene.textures.exists('hero-academy-attack2-back6')) scene.load.image('hero-academy-attack2-back6', attack2BackSheet);
   if (!scene.textures.exists('hero-academy-attack3-back6')) scene.load.image('hero-academy-attack3-back6', attack3BackSheet);
+  if (!scene.textures.exists('hero-academy-shatter')) scene.load.image('hero-academy-shatter', shatterSheet);
   if (!scene.textures.exists('hero-academy-iaido')) scene.load.image('hero-academy-iaido', iaidoSheet);
   if (!scene.textures.exists('hero-weapons')) scene.load.image('hero-weapons', weaponSheet);
   if (!scene.textures.exists('hero-weapons-perspective')) scene.load.image('hero-weapons-perspective', perspectiveSheet);
@@ -198,6 +202,7 @@ export class HeroSprite extends Phaser.GameObjects.Container {
   private potionElapsed = Infinity;
   /** 7단 발도 전용 자세: 웅크림(crouch) → 돌파 잔심(follow) → 납도(sheath) */
   private iaidoStance: 'none' | 'crouch' | 'follow' | 'sheath' = 'none';
+  private shatterPose?: 0 | 1 | 2;
   private lastPartOrder = -1;
 
   constructor(scene: Phaser.Scene) {
@@ -374,6 +379,12 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     this.applyFrame();
   }
 
+  setShatterPose(pose?: 0 | 1 | 2): void {
+    if (this.shatterPose === pose) return;
+    this.shatterPose = pose;
+    this.applyFrame();
+  }
+
   /** 7단 발도 전용 웅크림 / 돌파 잔심 / 납도 자세 전환. */
   setIaidoStance(mode: 'none' | 'crouch' | 'follow' | 'sheath', facing?: AttackFacing): void {
     if (facing) {
@@ -435,6 +446,9 @@ export class HeroSprite extends Phaser.GameObjects.Container {
   private bPy = NaN;
   private bIx = NaN;
   private bIy = NaN;
+  private bIsx = NaN;
+  private bIsy = NaN;
+  private bIr = NaN;
   private bFrame = '';
   private bWeap: WeaponId | null = null;
   private bWx = NaN;
@@ -452,7 +466,8 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     if (
       this.bX === this.x && this.bY === this.y && this.bSx === this.scaleX && this.bSy === this.scaleY &&
       this.bAng === this.angle && this.bPx === px && this.bPy === py &&
-      this.bIx === img.x && this.bIy === img.y && this.bFrame === f.name && this.bWeap === this.weapon &&
+      this.bIx === img.x && this.bIy === img.y && this.bIsx === img.scaleX && this.bIsy === img.scaleY && this.bIr === img.rotation &&
+      this.bFrame === f.name && this.bWeap === this.weapon &&
       this.bWx === wf.x && this.bWy === wf.y && this.bWr === wf.rotation &&
       this.bWsx === wf.scaleX && this.bWsy === wf.scaleY
     ) {
@@ -460,7 +475,8 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     }
     this.bX = this.x; this.bY = this.y; this.bSx = this.scaleX; this.bSy = this.scaleY;
     this.bAng = this.angle; this.bPx = px; this.bPy = py;
-    this.bIx = img.x; this.bIy = img.y; this.bFrame = f.name; this.bWeap = this.weapon;
+    this.bIx = img.x; this.bIy = img.y; this.bIsx = img.scaleX; this.bIsy = img.scaleY; this.bIr = img.rotation;
+    this.bFrame = f.name; this.bWeap = this.weapon;
     this.bWx = wf.x; this.bWy = wf.y; this.bWr = wf.rotation;
     this.bWsx = wf.scaleX; this.bWsy = wf.scaleY;
     if (!this.weapon || !f.blade) {
@@ -548,21 +564,27 @@ export class HeroSprite extends Phaser.GameObjects.Container {
         : iaidoDir === 'up' ? `iaido-back-${iaidoPoseKey}`
         : `iaido-side-${iaidoPoseKey}`)
       : undefined;
-    const drinking = !iaido && this.potionElapsed < POTION_END_MS;
+    const shatter = this.shatterPose !== undefined && this.animation !== 'death';
+    const shatterDir = iaidoDir === 'up' ? 'back' : iaidoDir === 'down' ? 'front' : 'side';
+    const drinking = !iaido && !shatter && this.potionElapsed < POTION_END_MS;
     const drinkDir = guardDir === 'up' ? 'back' : guardDir === 'down' ? 'front' : 'side';
     const drinkPose = this.potionElapsed < POTION_SIP_MS ? 'raise' : this.potionElapsed < POTION_LOWER_MS ? 'sip' : 'lower';
-    const frame = FRAMES.get(iaidoFrameName
+    const frame = FRAMES.get((shatter ? `shatter-${shatterDir}-${this.shatterPose}` : undefined)
+      ?? iaidoFrameName
       ?? (drinking ? `potion-${drinkDir}-${drinkPose}` : undefined)
       ?? (this.guarding ? guardPoseName
       : running ? runFrame(this.facing, this.time)
         : heroFrame(this.animation, attacking ? this.attackFacing : this.facing, this.time)))!;
-    const mirrored = iaido ? this.attackFacing.includes('left')
+    const mirrored = shatter || iaido ? this.attackFacing.includes('left')
       : this.guarding ? this.facing.includes('left')
       : attacking ? this.attackFacing.includes('left')
         : (drinking ? drinkDir === 'side' : running || this.animation === 'dodge' || this.animation === 'death') && this.facing.includes('left');
     this.frame = frame;
     let bodyAngle = 0, scaleX = 1, scaleY = 1, offsetX = 0, offsetY = 0;
-    if (iaido) {
+    if (shatter) {
+      this.weaponAlpha = 1;
+      this.attackSwordAngle = 0;
+    } else if (iaido) {
       const side = iaidoDir === 'left' ? -1 : iaidoDir === 'right' ? 1 : 0;
       if (this.iaidoStance === 'crouch') {
         // 7단 발도 준비 웅크림 포즈: 전용 원화 비율을 해치지 않는 선에서 전방 응축 기울기만 더한다.
@@ -671,8 +693,9 @@ export class HeroSprite extends Phaser.GameObjects.Container {
       if (this.supportHand.visible) this.supportHand.setVisible(false);
       return;
     }
-    const attacking = (this.animation.startsWith('attack') || this.iaidoStance !== 'none') && !this.guarding;
-    this.attackWeaponBehind = attacking && this.attackFacing === 'up';
+    const shatter = this.shatterPose !== undefined;
+    const attacking = shatter || ((this.animation.startsWith('attack') || this.iaidoStance !== 'none') && !this.guarding);
+    this.attackWeaponBehind = attacking && !shatter && this.attackFacing === 'up';
     const order = ((!this.guarding || this.guardMode === 'deflect') && this.frame?.gripCover) ? 0
       : (this.guardWeaponBehind || this.attackWeaponBehind) ? 1
         : this.supportHandInFront ? 2 : 3;

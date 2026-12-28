@@ -43,6 +43,8 @@ import type { FightGuideId } from '../../../story/tutorial';
 import type { BlizzardPainter } from '../../../world/blizzardPainter';
 import type { SanctumPainter } from '../../../world/sanctumPainter';
 import type { SwampPainter } from '../../../world/swampPainter';
+import type { HillPainter } from '../../../world/hillPainter';
+import type { MinePainter } from '../../../world/minePainter';
 import type { ShieldPainter } from '../../../world/shieldPainter';
 import type { WardPainter } from '../../../world/wardPainter';
 import type { MorningCaption } from '../cutscenes/Transitions';
@@ -175,6 +177,11 @@ export interface EncounterHost<E> {
   ward(): WardPainter | undefined;
   /** 벽 밑 길 연출이 그리는 방패선 (plateau-foot이 아니면 undefined) */
   shields(): ShieldPainter | undefined;
+  // ---- 13장 바위 협곡 (encounters/HillStirs.ts, StoneClad.ts, CeilingHold.ts)
+  /** 바위 협곡 연출이 놓는 돌 언덕 (stone-gorge가 아니면 undefined) */
+  hill(): HillPainter | undefined;
+  /** 옛 갱도 연출이 그리는 더미와 천장 (old-mine이 아니면 undefined) */
+  mine(): MinePainter | undefined;
   /** 주인공이 칼을 휘두르는 중인지 */
   heroSwinging(): boolean;
   /** 서 있는 사람이 적을 한 번 벤다. scale은 주인공의 한 칼에 견준 배율, name은 머리 위에 띄울 기술 이름 */
@@ -247,7 +254,7 @@ export interface EncounterDefinition<E, T extends Encounter<E> = Encounter<E>> {
   readonly id: string;
   active?(quests: QuestState, map: MapId): boolean;
   /** 그림을 미리 읽어 둘 적 (어느 단계에서든 나올 수 있는 것) */
-  preloadSpawns?(quests: QuestState, map: MapId): readonly { readonly key: EnemyKey }[];
+  preloadSpawns?(quests: QuestState, map: MapId, readSave: (key: string) => string | null): readonly { readonly key: EnemyKey }[];
   create(host: EncounterHost<E>): T;
 }
 

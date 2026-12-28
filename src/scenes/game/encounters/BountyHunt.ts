@@ -5,7 +5,7 @@
 import type { MonsterSprite } from '../../../combat/MonsterSprite';
 import type { Enemy, HazardKind } from '../../../combat/Enemy';
 import {
-  BOUNTIES, BOUNTY_SAVE_KEY, activeBountiesOnMap, bountyConditionMet, markBountyReady,
+  BOUNTY_SAVE_KEY, activeBountiesOnMap, bountyConditionMet, markBountyReady,
   parseBountySave, serializeBountySave, type BountyDef, type BountyId,
 } from '../../../story/bounties.ts';
 import { firstBountyActive } from '../../../story/chapterTwelveSteps.ts';
@@ -145,8 +145,8 @@ export class BountyHunt implements Encounter<Enemy> {
 
 export const BOUNTY_HUNT_ENCOUNTER: EncounterDefinition<Enemy, BountyHunt> = {
   id: 'bounty-hunt',
-  preloadSpawns: (_quests, map) => {
-    const keys = new Set(BOUNTIES.filter(b => b.map === map).map(b => b.key));
+  preloadSpawns: (quests, map, readSave) => {
+    const keys = new Set(activeBountiesOnMap(parseBountySave(readSave(BOUNTY_SAVE_KEY)), quests, map).map(b => b.key));
     return [...keys].map(key => ({ key }));
   },
   create: host => new BountyHunt(host),

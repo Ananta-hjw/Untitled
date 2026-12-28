@@ -16,6 +16,7 @@ import { preloadNpcs } from '../../entities/Npc';
 import { CHAPTER_ELEVEN_FOLK, GATE_ARTICLE_ID, chapterElevenNpcs } from '../../story/chapterEleven';
 import { chapterElevenDone, gateStep, grabenGateOpen, replyStep } from '../../story/chapterElevenSteps';
 import { CHAPTER_TWELVE_KNIGHTS, chapterTwelveNpcs } from '../../story/chapterTwelve';
+import { chapterThirteenDone, partyAtGorge } from '../../story/chapterThirteenSteps';
 import { chapterTwelveDone, chapterTwelveStarted, curfewNight, grabenCampOpen, grabenStreetOpen, sockStep, tokenStep } from '../../story/chapterTwelveSteps';
 import { GATE_ARTICLES, GATE_HINT } from '../../story/gateArticles';
 import { MatchPuzzle } from '../../story/matchPuzzle';
@@ -115,6 +116,8 @@ export const GRABEN_STAGE: StageDefinition = {
         return undefined;
       },
       hint: (quests: QuestState) => {
+        if (chapterThirteenDone(quests)) return '그라벤 · 성벽에 기대 잠든 손님이 있었다고 한다';
+        if (partyAtGorge(quests)) return '그라벤 · 카이렌은 바위 협곡에 나가 있다';
         if (chapterTwelveDone(quests)) return '그라벤 · 바위 협곡 토벌 명령서가 내려왔다';
         if (curfewNight(quests)) return '그라벤 · 통금 종이 울렸다';
         if (chapterTwelveStarted(quests)) {

@@ -1,4 +1,6 @@
 import { outdoorArtBounds } from '../world/maps';
+import { BOUNTY_SAVE_KEY, activeBountiesOnMap, parseBountySave } from '../story/bounties';
+import { retiredArt } from '../story/retiredArt';
 import { FISHER_REUNION_ART, preloadStorySpotArt } from '../world/ferryVillageArt';
 import { FERRY_EAST_BANK_BOAT } from '../world/eastBank';
 import { mapPoint } from '../world/mapScale';
@@ -9,7 +11,6 @@ import { CombatEffects } from '../combat/CombatEffects';
 import { Enemy, type HazardKind } from '../combat/Enemy';
 import { GRABEN_CAMP_STAGE } from '../world/stages/grabenCamp';
 import { preloadBountyArt } from '../combat/bountyArt';
-import { preloadChapterCardArt } from './ChapterCardStage';
 import { MonsterSprite, preloadMonsters } from '../combat/MonsterSprite';
 import { WHITE_FLOWER_STAFF_TEXTURE } from '../world/riverRoad';
 import { MistThreads } from '../combat/MistThreads';
@@ -80,6 +81,7 @@ import { browserStorage, loadProgress, saveProgress, type SaveStorage } from '..
 import { ActionButton } from '../ui/ActionButton';
 import { actionIcon, type ActionIcon } from '../ui/actionIcons';
 import { VirtualJoystick } from '../ui/VirtualJoystick';
+import { preloadMineRescue } from '../combat/mineRescueArt';
 import { HERO_SPRITE_HEIGHT, HeroSprite, preloadHeroSprite } from '../entities/HeroSprite';
 import { attackVector, dodgeFacingFor, type Facing } from '../entities/heroFrames';
 import { createPlaceholderArt } from '../world/placeholderArt';
@@ -183,6 +185,8 @@ import { LINEA_OUTING_STAGE } from '../world/stages/lineaOuting';
 import { FESTIVAL_SQUARE } from '../world/stages/festivalSquare';
 import { BLIZZARD_STAGE } from '../world/stages/blizzardPass';
 import { PLATEAU_FOOT_STAGE } from '../world/stages/plateauFoot';
+import { OLD_MINE_STAGE } from '../world/stages/oldMine';
+import { STONE_GORGE_STAGE } from '../world/stages/stoneGorge';
 import { WARD_VISITOR_STAGE } from '../world/stages/wardVisitor';
 import { NORTH_SANCTUM_STAGE } from '../world/stages/northSanctum';
 import { PILGRIM_GORGE_STAGE } from '../world/stages/pilgrimGorge';
@@ -825,7 +829,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   preload(): void {
-    preloadKeepingMemory(this, this.mapId, () => this.preloadMap());
+    preloadKeepingMemory(this, this.mapId, () => this.preloadMap(), retiredArt(this.quests));
   }
 
   /** 이 맵이 쓰는 그림을 모두 부른다. 여기서 부르지 않은 그림은 두 맵 뒤에 지워진다 (world/textureMemory.ts). */
@@ -834,6 +838,7 @@ export class GameScene extends Phaser.Scene {
     this.stages.preload(this, this.quests, this.mapId);
     this.encounters.choose(this.mapId, this.quests);
     preloadHeroSprite(this);
+    preloadMineRescue(this);
     preloadImpactEffects(this);
     preloadRestArt(this, this.mapId);
     preloadCampfireArt(this, this.mapId);
@@ -843,9 +848,9 @@ export class GameScene extends Phaser.Scene {
     }
     preloadIcons(this);
     // 습격 중에는 이 맵에 나올 모든 무리의 그림을 미리 읽는다(대화 뒤 다음 무리가 바로 나타난다).
-    preloadBountyArt(this, this.mapId);
-    preloadChapterCardArt(this);
-    preloadMonsters(this, [...this.map.enemies, ...this.duskSpawns(), ...ferryNightSpawns(this.quests, this.mapId), ...riverAnglerPreload(this.quests, this.mapId), ...chapterThreeSpawnsAnyStep(this.mapId), ...this.encounters.preloadSpawns(this.quests, this.mapId), ...this.previewMonsters()]);
+    const readSave = (key: string) => { try { return this.storage?.getItem(key) ?? null; } catch { return null; } };
+    preloadBountyArt(this, activeBountiesOnMap(parseBountySave(readSave(BOUNTY_SAVE_KEY)), this.quests, this.mapId));
+    preloadMonsters(this, [...this.map.enemies, ...this.duskSpawns(), ...ferryNightSpawns(this.quests, this.mapId), ...riverAnglerPreload(this.quests, this.mapId), ...chapterThreeSpawnsAnyStep(this.quests, this.mapId), ...this.encounters.preloadSpawns(this.quests, this.mapId, readSave), ...this.previewMonsters()]);
     // 개발용 갈대밭의 안개를 잣는 자 연습. 안개섬 버티기의 그림은 안개섬 연출(ISLAND_STAGE)이 불러 둔다.
     if (this.previewMistWeaver) {
       preloadMistWeaverEffects(this);
@@ -1679,6 +1684,8 @@ export class GameScene extends Phaser.Scene {
       wagon: () => this.stages.get(PILGRIM_GORGE_STAGE),
       ward: () => this.stages.get(WARD_VISITOR_STAGE),
       shields: () => this.stages.get(PLATEAU_FOOT_STAGE),
+      hill: () => this.stages.get(STONE_GORGE_STAGE),
+      mine: () => this.stages.get(OLD_MINE_STAGE),
       heroSwinging: () => !!this.hero.blade.trace,
       allyBlow: (id, enemy, scale, name) => {
         const npc = this.npcById(id);
@@ -2279,10 +2286,10 @@ export class GameScene extends Phaser.Scene {
       record: event => scene.questEvent(event),
       readSave: key => { try { return scene.storage?.getItem(key) ?? null; } catch { return null; } },
       writeSave: (key, value) => { try { scene.storage?.setItem(key, value); } catch { /* 저장소가 막히면 이번 실행 동안만 */ } },
-      grantBounty: (xp, gold, gear) => {
+      grantBounty: (xp, gold, gear, items) => {
         scene.combatAudio.playQuest('complete');
         if (xp > 0 && scene.player) scene.gainXp(xp, scene.player.x, scene.player.y - 185);
-        scene.economyUi.giveRewards(gold, [], gear ?? []);
+        scene.economyUi.giveRewards(gold, items ?? [], gear ?? []);
       },
       speak: (lines, done) => scene.speak(lines, done),
       get previewing() { return !!scene.previewNpcGroup; },
@@ -3817,11 +3824,14 @@ export class GameScene extends Phaser.Scene {
       get player() { return scene.player; },
       get impacts() { return scene.impacts; },
       enemies: () => this.enemies,
-      spots: () => this.interactables,
+      spots: () => { const live = this.stages.liveSpots; return live.length ? [...this.interactables, ...live] : this.interactables; },
       input: () => { const v = this.readInput(); return { x: v.x, y: v.y }; },
       heroDamage: () => ({ max: this.stats.damageMax, scale: this.resonanceDamage(), absorbScale: absorbDamageScale(this.absorbSystem.active?.tier ?? 0) }),
       strikeEnemy: (enemy, damage, dirX, dirY) => this.hero.shatter.strike(enemy, damage, dirX, dirY),
-      breakSpot: (spot) => this.openDialogue(spot),
+      breakSpot: (spot) => {
+        if (spot.act) this.stages.use(spot.id);
+        else if (!this.gates.breakWall(this.gatesHost(), spot)) this.openDialogue(spot);
+      },
       shake: (ms, intensity) => this.cameras.main.shake(ms, intensity),
       sound: () => {
         this.combatAudio.playSwing(2, true, this.resonating);
@@ -3936,7 +3946,7 @@ export class GameScene extends Phaser.Scene {
     button.setEnabled(ready);
     button.setCooldown(this.economy.flaskCooldown(time), FLASK.cooldownMs);
     if (pressed && ready) this.drinkFlask();
-    else if (pressed && this.flask.left <= 0 && player.alive) this.hud.showCallout('물약 병이 비었다 · 치유소에서 다시 채울 수 있다');
+    else if (pressed && this.flask.left <= 0 && player.alive) this.hud.showCallout('물약 병이 비었다 · 쉬거나 치료받으면 다시 찬다');
     else if (pressed && player.alive && player.hp >= player.maxHp) this.hud.showCallout('체력이 가득 차 있다');
   }
 

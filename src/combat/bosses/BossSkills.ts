@@ -154,6 +154,8 @@ export interface AttackTweaks {
   readonly heavyRush: boolean;
   /** 주인공의 칼이 닿았다. 막았으면 true */
   bladeContact(time: number, heroX: number, heroY: number, piercing: boolean): boolean;
+  /** 파쇄 일격(combat/shatter.ts)에 맞았다. 피해를 셈하기 전에 부른다 */
+  shattered(time: number): void;
   /** 연계 타의 자세를 제 그림으로 그렸으면 true */
   showStrikePose(strike: BossStrike, elapsed: number, windupMs: number, strikeMs: number, returnMs: number): boolean;
   /** 연계의 궤적 그림으로 기술을 그렸으면 true */

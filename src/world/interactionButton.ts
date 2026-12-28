@@ -65,14 +65,15 @@ export function interactionButton(target: Interactable, context: InteractionCont
   const action: ActionIcon = leaving ? 'exit' : enter ? 'enter' : inspecting ? 'inspect'
     : id.startsWith('rest-') ? 'rest' : id.startsWith('heal-') ? 'heal' : 'talk';
   const ladderLabel = !context.ladderDown ? '사다리 내리기' : climbing?.top ? '내려가기' : '올라가기';
+  const needsShatter = target.needs === 'shatter';
   const label = target.act ? target.act.button : swampGate ? (ferryBackGateUnlocked(context.quests) ? '문 빗장 열기' : '살펴보기') : swampDeck ? '데크 내리기'
     : climbing ? ladderLabel : bridgeLever ? '다리 내리기' : leaving ? '나가기' : boat ? '배 타기' : enter ? enter.button ?? '들어가기'
     : id === SHRINE_BELL_ID ? '종 울리기' : action === 'inspect' ? '살펴보기' : action === 'rest' ? '쉬기' : action === 'heal' ? '치료받기' : '대화';
   const marker = target.act ? target.act.marker : swampGate ? '창고 뒷문' : swampDeck ? '나무 데크' : climbing ? climbing.ladder.marker : bridgeLever ? '통나무 다리'
-    : leaving ? '▼ 나가기' : enter ? `▲ ${enter.label}` : target.needs === 'shatter' ? '파쇄 일격으로' : target.inspect?.label ?? '···';
-  const use: InteractionUse = target.act ? 'act' : bridgeLever ? 'bridge' : swampGate || swampDeck ? 'swamp-shortcut'
+    : leaving ? '▼ 나가기' : enter ? `▲ ${enter.label}` : needsShatter ? '파쇄 일격으로' : target.inspect?.label ?? '···';
+  const use: InteractionUse = target.act ? (needsShatter ? 'needs-shatter' : 'act') : bridgeLever ? 'bridge' : swampGate || swampDeck ? 'swamp-shortcut'
     : climbing ? (climbing.top ? 'ladder-top' : 'ladder-bottom')
-    : enter && isMapId(enter.to) ? 'door' : target.needs === 'shatter' ? 'needs-shatter' : target.inspect ? 'inspect' : 'talk';
+    : enter && isMapId(enter.to) ? 'door' : needsShatter ? 'needs-shatter' : target.inspect ? 'inspect' : 'talk';
   return { action, label, marker, badge: leaving ? 'exit' : enter ? 'enter' : 'talk', use };
 }
 

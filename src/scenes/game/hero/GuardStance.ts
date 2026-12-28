@@ -7,7 +7,7 @@ export interface GuardStanceHost extends Pick<HeroCombat, 'player' | 'rig' | 'fe
   clearPresses(): void;
   /** 피격 깜박임 무적이 아닌 잔여 회피·패링 유예 무적을 정리해 새 패링 창이 무적에 삼켜지지 않게 한다 */
   trimGraceInvulnerability?(time: number): void;
-  /** 방향키 없이 막기를 올릴 때 가까이 공격해 오는 적(또는 공격 중이던 앞의 적) 쪽으로 시선을 맞춘다 */
+  /** 방향키 없이 막기를 올릴 때 앞이나 옆에서 공격해 오는 적 쪽으로 시선을 맞춘다. 등 뒤의 적은 맞춰 주지 않는다 (combat/guardAim.ts) */
   aimGuardThreat?(fromAttack: boolean): void;
 }
 

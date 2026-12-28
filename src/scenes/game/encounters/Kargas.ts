@@ -6,12 +6,9 @@ import { insideArena } from '../../../combat/bossArena.ts';
 import { KARGAS, heldByWall } from '../../../combat/kargas.ts';
 import type { Enemy, HazardKind } from '../../../combat/Enemy';
 import { KARGAS_MEETING, KARGAS_WAKE_WITHIN } from '../../../story/chapterTen.ts';
-import { kargasActive } from '../../../story/chapterTenSteps.ts';
+import { KARGAS_MET_KEY, kargasActive } from '../../../story/chapterTenSteps.ts';
 import { KARGAS_ARENA, KARGAS_RISE, PILGRIM_GORGE } from '../../../world/pilgrimGorge.ts';
 import type { Encounter, EncounterDefinition, EncounterHost } from './Encounter';
-
-/** 마주하는 대사를 이미 보았는지 (쓰러져 다시 찾아오면 곧바로 싸운다) */
-export const KARGAS_MET_KEY = 'untitled-rpg.kargas-met';
 
 /** 처음 겪는 기술의 안내 (기술마다 한 번) */
 const FIRST_SIGHT = {

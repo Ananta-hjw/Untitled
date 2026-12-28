@@ -6,6 +6,7 @@ import { chapterPhase, isDusk } from './chapterOne.ts';
 import { campNight } from './chapterFour.ts';
 import { fernAtPass, gorgeNight } from './chapterNine.ts';
 import { barracksNight, patrolNight, visitorNight } from './chapterElevenSteps.ts';
+import { gorgeDusk } from './chapterThirteenSteps.ts';
 import { curfewDusk, curfewNight } from './chapterTwelveSteps.ts';
 import { wardNight } from './chapterTenSteps.ts';
 import { HOSPICE_HERB_ROOM, HOSPICE_WARD } from '../world/hospiceRooms.ts';
@@ -62,6 +63,7 @@ export function shadeFor(quests: QuestState, map: MapId, interior: boolean, arri
   if ((map === 'graben-street' || map === 'graben' || map === 'in-graben-barracks') && curfewNight(quests)) {
     return interior ? 'ferry-night-indoor' : 'ferry-night';
   }
+  if (map === 'stone-gorge' && gorgeDusk(quests)) return 'dusk';
   if (map === 'white-spring-town' && !interior
     && (springPromiseStep(quests) === 7 || (quests['return-square']?.status === 'active' && (quests['return-square'].step ?? 0) === 0))) return 'dusk';
   if ((isDusk(quests) || (ferryDusk(quests) && map === 'ferry-village')) && !interior) return 'dusk';

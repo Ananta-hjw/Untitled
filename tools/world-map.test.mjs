@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { MAPS, isIndoorMap } from '../src/world/maps.ts';
+import { HIDDEN_CAVES } from '../src/world/hiddenCaves.ts';
 import { REGIONS, ROUTES, parseVisited, regionOf, serializeVisited } from '../src/world/worldMap.ts';
 
 test('실내는 각 건물이 있는 마을의 지역으로 기록된다', () => {
@@ -16,6 +17,9 @@ test('실내는 각 건물이 있는 마을의 지역으로 기록된다', () =>
     else if (id.startsWith('in-') || id === 'village-north' || id === 'mind-ring') assert.equal(region, 'village', id);
     // 북쪽 유적의 안쪽 성소는 외곽 회랑과 한 칸을 쓴다.
     else if (id === 'north-ruins-sanctum') assert.equal(region, 'north-ruins', id);
+    // 옛 갱도와 금 간 벽 너머의 굴은 바깥 맵과 한 칸을 쓴다.
+    else if (id === 'old-mine') assert.equal(region, 'stone-gorge', id);
+    else if (HIDDEN_CAVES.some(cave => cave.id === id)) assert.equal(region, regionOf(HIDDEN_CAVES.find(cave => cave.id === id).outside.map), id);
     else assert.equal(REGIONS.find((r) => r.id === region).mapId, id);
   }
   assert.equal(new Set(REGIONS.map((r) => `${r.gx},${r.gy}`)).size, REGIONS.length, '칸이 겹치지 않는다');

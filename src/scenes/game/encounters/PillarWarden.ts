@@ -131,7 +131,7 @@ export class PillarWarden implements Encounter<Enemy> {
       if (cast.openWhy === 'fist-charge') {
         this.host.shake(300, 0.01);
         this.host.sound?.('heavy');
-        this.tell('fist-charge', '파쇄 일격을 받아쳐 가슴이 열렸다!');
+        this.tell('fist-charge', '내리친 주먹을 받아쳐 가슴이 열렸다!');
       } else if (cast.openWhy === 'shard') {
         this.host.shake(320, 0.011);
         this.host.sound?.('heavy');

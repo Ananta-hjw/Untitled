@@ -139,7 +139,7 @@ export class AshRollerSkills extends SkillCaster<RollCast> {
   /** 뒤집혀 버둥거린다: 이때 칼이 깊이 든다 */
   private lieOpen(cast: RollCast, turn: SkillTurn, elapsed: number): void {
     const { body } = this;
-    const { character: c, aim, stats } = body;
+    const { character: c, aim } = body;
     const B = ASH_ROLLER.belly;
     const p = knockProgress(elapsed);
     const step = (p - cast.knocked!) * B.knockBack;
