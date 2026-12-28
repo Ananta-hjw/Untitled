@@ -5,6 +5,10 @@ import rickPosesUrl from '../assets/characters/rick/story-poses.webp?url';
 import rickPoses from '../assets/characters/rick/story-poses.json';
 import kairenPlateauUrl from '../assets/characters/kairen/actions.webp?url';
 import kairenPlateauData from '../assets/characters/kairen/actions-frames.json';
+import kairenBraceUrl from '../assets/chapter13/old-mine/kairen-brace.webp?url';
+import kairenBraceData from '../assets/chapter13/old-mine/kairen-brace-frames.json';
+import masonRestUrl from '../assets/characters/quarry-mason-4/rest.webp?url';
+import masonRestData from '../assets/characters/quarry-mason-4/rest-frames.json';
 import gravenKnightUrl from '../assets/characters/graven-knight/actions.webp?url';
 import gravenKnightData from '../assets/characters/graven-knight/actions-frames.json';
 import irisActionUrl from '../assets/characters/iris/actions.webp?url';
@@ -233,8 +237,16 @@ const rubbing = {
 const [prepareRubbing, rubDown, rubUp, holdPaper, liftPaper, rollPaper] = rubbingData.frames;
 
 const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
-  kairen: Object.fromEntries(Object.entries(measuredPoses('npc-kairen-plateau', kairenPlateauUrl, kairenPlateauData.frames))
-    .map(([name, action]) => [name, { ...action, flipX: true, scriptedWalkFrame: 0 }])),
+  kairen: {
+    ...Object.fromEntries(Object.entries(measuredPoses('npc-kairen-plateau', kairenPlateauUrl, kairenPlateauData.frames))
+      .map(([name, action]) => [name, { ...action, flipX: true, scriptedWalkFrame: 0 }])),
+    'ceiling-brace': {
+      key: 'npc-kairen-ceiling-brace', url: kairenBraceUrl, bodyHeight: kairenBraceData.bodyHeight,
+      frames: [kairenBraceData.frames[0]!, kairenBraceData.frames[1]!, kairenBraceData.frames[2]!, kairenBraceData.frames[1]!],
+      fps: 2, onTalk: 'keep',
+    },
+  },
+  'quarry-mason-4': markedFrames('npc-quarry-mason-4-rest', masonRestUrl, masonRestData, masonRestData.bodyHeight),
   'graven-knight': {
     ...measuredPoses('npc-graven-knight-actions', gravenKnightUrl, gravenKnightData.frames),
     stretcher: {

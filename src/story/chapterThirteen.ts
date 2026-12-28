@@ -1,7 +1,7 @@
 import { TOMA_AT_CAMP } from './chapterTwelve.ts';
 import type { Interactable } from '../world/interactables.ts';
 import type { MapId, Point } from '../world/maps.ts';
-import type { NpcDef, NpcId, NpcSkin } from '../world/npcs.ts';
+import type { NpcDef, NpcId } from '../world/npcs.ts';
 import { KAIREN_HOLDS_AT, TRAPPED_MASONS_AT } from '../world/oldMine.ts';
 import { FALLEN_AT, GORGE_FROM_CAMP, MINE_WALL_FRONT, NARROW_GAP, OLD_MINE, STONE_GORGE, TOWER_SPOT } from '../world/stoneGorge.ts';
 import { hero, say, scene, spotsAt, type SpotRow } from './chapterSixParts.ts';
@@ -21,18 +21,17 @@ export type QuarryMasonId = 'old-mason' | 'quarry-mason-1' | 'quarry-mason-2' | 
 export type ChapterThirteenNpcId = QuarryMasonId;
 
 type Folk = Omit<NpcDef, 'x' | 'y'>;
-/** 채석장 석공들. 제 그림이 생기기 전까지 다른 사람의 걷는 그림을 빌린다. */
-const quarryMason = (id: QuarryMasonId, visualSkin: NpcSkin, name = '석공', role = '채석장의 석공'): Folk =>
-  ({ id, name, role, visualSkin, height: 150, dialogue: 'npc-old-mason' });
+const quarryMason = (id: QuarryMasonId, name = '석공', role = '채석장의 석공'): Folk =>
+  ({ id, name, role, visualSkin: id, height: 150, dialogue: 'npc-old-mason' });
 const FOLK = {
   kairen: { id: 'kairen', name: '카이렌', role: '그라벤 기사단장', skin: 'graben-folk', visualSkin: 'kairen', height: 158, dialogue: 'npc-kairen' },
   iris: { id: 'iris', name: '이리스', role: '그라벤 정찰병', skin: 'graben-folk', visualSkin: 'iris', height: 145, dialogue: 'npc-iris' },
   'graben-mason': { id: 'graben-mason', name: '석공', role: '성벽을 고치는 할머니의 아들', visualSkin: 'graben-mason', height: 150, dialogue: 'npc-graben-mason' },
-  'old-mason': quarryMason('old-mason', 'gord', '늙은 석공', '석공들의 맏형'),
-  'quarry-mason-1': quarryMason('quarry-mason-1', 'graben-smith'),
-  'quarry-mason-2': quarryMason('quarry-mason-2', 'benya'),
-  'quarry-mason-3': quarryMason('quarry-mason-3', 'graben-smith'),
-  'quarry-mason-4': quarryMason('quarry-mason-4', 'benya', '다리 다친 석공'),
+  'old-mason': quarryMason('old-mason', '늙은 석공', '석공들의 맏형'),
+  'quarry-mason-1': quarryMason('quarry-mason-1'),
+  'quarry-mason-2': quarryMason('quarry-mason-2'),
+  'quarry-mason-3': quarryMason('quarry-mason-3'),
+  'quarry-mason-4': quarryMason('quarry-mason-4', '다리 다친 석공'),
 } satisfies Record<QuarryMasonId | 'kairen' | 'iris' | 'graben-mason', Folk>;
 type FolkId = keyof typeof FOLK;
 const stand = (id: FolkId, x: number, y: number, facing: NpcDef['facing'] = 'down'): NpcDef => ({ ...FOLK[id], x, y, facing });
@@ -78,7 +77,7 @@ function gorgePeople(state: QuestState): NpcDef[] {
     if (wearer === 5) return [
       stand('kairen', 500, 1690, 'down-left'), stand('iris', 830, 1600, 'left'), stand('graben-mason', 960, 1500, 'down'),
       stand('old-mason', 1080, 1600, 'left'), stand('quarry-mason-1', 1000, 1720, 'up'),
-      stand('quarry-mason-2', 1200, 1700, 'up-left'), stand('quarry-mason-4', 1260, 1580, 'left'),
+      stand('quarry-mason-2', 1200, 1700, 'up-left'), { ...stand('quarry-mason-4', 1260, 1580, 'left'), storyAction: 'rest' },
     ];
     return [stand('old-mason', TOWER_SPOT.x - 190, TOWER_SPOT.y - 70, 'down-right'), stand('quarry-mason-1', 560, 1210, 'right'), stand('quarry-mason-2', 1220, 1090, 'left')];
   }
@@ -98,7 +97,7 @@ function minePeople(state: QuestState): NpcDef[] {
   return [
     stand('kairen', KAIREN_HOLDS_AT.x, KAIREN_HOLDS_AT.y, 'right'), stand('iris', 440, 880, 'up-right'), stand('graben-mason', 430, 570, 'down-right'),
     stand('old-mason', x, y - 30, 'left'), stand('quarry-mason-1', x + 90, y - 110, 'left'), stand('quarry-mason-2', x - 30, y + 110, 'left'),
-    stand('quarry-mason-3', x + 120, y + 30, 'left'), stand('quarry-mason-4', x + 60, y + 170, 'up-left'),
+    stand('quarry-mason-3', x + 120, y + 30, 'left'), { ...stand('quarry-mason-4', x + 60, y + 170, 'up-left'), storyAction: 'rest' },
   ];
 }
 
@@ -135,7 +134,7 @@ const kairen = (text: string): DialogueLine => say('kairen', '카이렌', text);
 export const gorgeIris = (text: string): DialogueLine => say('iris', '이리스', text);
 export const gorgeMason = (text: string): DialogueLine => say('graben-mason', '석공', text);
 const trapped = (text: string): DialogueLine => scene('갇힌 석공', text);
-export const oldMason = (text: string): DialogueLine => scene('늙은 석공', text);
+export const oldMason = (text: string): DialogueLine => say('old-mason', '늙은 석공', text);
 
 export const CHAPTER_THIRTEEN_INSPECTIONS: Record<string, DialogueLine[]> = {
   'story-gorge-cracked-wall': [

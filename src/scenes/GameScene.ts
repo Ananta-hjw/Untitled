@@ -80,6 +80,7 @@ import { browserStorage, loadProgress, saveProgress, type SaveStorage } from '..
 import { ActionButton } from '../ui/ActionButton';
 import { actionIcon, type ActionIcon } from '../ui/actionIcons';
 import { VirtualJoystick } from '../ui/VirtualJoystick';
+import { preloadMineRescue } from '../combat/mineRescueArt';
 import { HERO_SPRITE_HEIGHT, HeroSprite, preloadHeroSprite } from '../entities/HeroSprite';
 import { attackVector, dodgeFacingFor, type Facing } from '../entities/heroFrames';
 import { createPlaceholderArt } from '../world/placeholderArt';
@@ -836,6 +837,7 @@ export class GameScene extends Phaser.Scene {
     this.stages.preload(this, this.quests, this.mapId);
     this.encounters.choose(this.mapId, this.quests);
     preloadHeroSprite(this);
+    preloadMineRescue(this);
     preloadImpactEffects(this);
     preloadRestArt(this, this.mapId);
     preloadCampfireArt(this, this.mapId);

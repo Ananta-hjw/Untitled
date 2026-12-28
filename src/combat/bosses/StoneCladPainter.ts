@@ -1,6 +1,5 @@
 import type Phaser from 'phaser';
-import { PILLAR_WARDEN_ART } from '../bossEffectArt';
-import { PLATEAU_PROPS, registerStoneClad, type RockFrame } from '../stoneCladArt';
+import { CLAD_ARMOR, CLAD_EFFECT, registerStoneClad, type RockFrame } from '../stoneCladArt';
 import { STONE_CLAD, STONE_PARTS, type StoneArmor, type StonePart } from '../stoneClad';
 import type { Vec } from './BossSkills';
 import type { CladCast, GroundStone } from './StoneCladSkills';
@@ -37,12 +36,13 @@ const PLACES: Readonly<Record<StonePart, { forward: number; up: number; width: n
   tail: { forward: -84, up: 0.26, width: 116 },
 };
 
-interface Burst extends Vec { at: number; kind: 'crumble' | 'crack' | 'ring' }
+interface Burst extends Vec { at: number; kind: 'crumble' | 'crack' | 'ring' | 'impact' }
 
 /** 돌을 껴입는 자의 그림: 몸에 붙은 돌 셋과 큰 돌, 드러난 결, 떨어지는 돌과 바닥에 남은 돌, 꼬리가 휩쓸 자리 */
 export class StoneCladPainter {
   private readonly ground: Phaser.GameObjects.Graphics;
-  private readonly air: Phaser.GameObjects.Graphics;
+  private readonly grain: readonly Phaser.GameObjects.Image[];
+  private readonly wrapping: Phaser.GameObjects.Image;
   private readonly plates: Readonly<Record<StonePart, Phaser.GameObjects.Image>>;
   private readonly mantle: Phaser.GameObjects.Image;
   private readonly lying: readonly Phaser.GameObjects.Image[];
@@ -54,14 +54,16 @@ export class StoneCladPainter {
   constructor(scene: Phaser.Scene) {
     registerStoneClad(scene);
     this.ground = scene.add.graphics().setDepth(GROUND).setName('clad-ground');
-    this.air = scene.add.graphics().setDepth(900).setName('clad-air');
-    const rock = (name: string, frame: RockFrame) => scene.add.image(0, 0, PLATEAU_PROPS.key, frame).setName(`clad-${name}`).setVisible(false);
-    const plate = (part: StonePart) => rock(part, part === 'back' ? 'boulder' : 'falling-stone').setOrigin(0.5, 0.6).setTint(WORN_TINT);
+    const rock = (name: string, frame: RockFrame) => scene.add.image(0, 0, CLAD_ARMOR, frame).setName(`clad-${name}`).setVisible(false);
+    const plate = (part: StonePart) => rock(part, part).setOrigin(0.5, 0.6).setTint(WORN_TINT);
     this.plates = { paw: plate('paw'), back: plate('back'), tail: plate('tail') };
-    this.mantle = rock('mantle', 'boulder').setOrigin(0.5, 0.86).setTint(WORN_TINT);
-    this.lying = Array.from({ length: STONE_CLAD.ground.max }, () => rock('lying', 'falling-stone').setOrigin(0.5, 0.86));
-    this.falling = Array.from({ length: Math.max(...STONE_CLAD.rain.count) }, () => rock('falling', 'falling-stone').setOrigin(0.5, 0.86));
-    this.pieces = Array.from({ length: BURSTS }, () => scene.add.image(0, 0, PILLAR_WARDEN_ART, 'crumble').setName('clad-burst').setVisible(false));
+    this.mantle = rock('mantle', 'mantle').setOrigin(0.5, 0.86).setTint(WORN_TINT);
+    this.lying = Array.from({ length: STONE_CLAD.ground.max }, () => rock('lying', 'lying').setOrigin(0.5, 0.86));
+    this.falling = Array.from({ length: Math.max(...STONE_CLAD.rain.count) }, () => rock('falling', 'falling').setOrigin(0.5, 0.86));
+    const effect = (frame: string, name: string) => scene.add.image(0, 0, CLAD_EFFECT, frame).setName(name).setVisible(false);
+    this.pieces = Array.from({ length: BURSTS }, () => effect('crumble', 'clad-burst'));
+    this.grain = Array.from({ length: 2 }, () => effect('grain', 'clad-grain'));
+    this.wrapping = effect('ice-wrap', 'clad-ice-wrap');
   }
 
   partAt(part: StonePart, body: Vec, aim: Vec, height: number): Vec {
@@ -70,6 +72,7 @@ export class StoneCladPainter {
   }
 
   crumble(at: Vec, now: number): void { this.burst('crumble', at, now); }
+  impact(at: Vec, now: number): void { this.burst('impact', at, now); }
   crack(at: Vec, now: number): void { this.burst('crack', at, now); }
   ring(at: Vec, now: number): void { this.burst('ring', at, now); }
 
@@ -77,10 +80,9 @@ export class StoneCladPainter {
   settle(): void {
     if (this.dirty) {
       this.ground.clear();
-      this.air.clear();
       this.dirty = false;
     }
-    for (const stone of this.falling) if (stone.visible) stone.setVisible(false);
+    for (const art of [...this.falling, ...this.grain, this.wrapping]) if (art.visible) art.setVisible(false);
   }
 
   clear(): void {
@@ -99,7 +101,11 @@ export class StoneCladPainter {
     const elapsed = now - cast.at, blink = 0.5 + 0.5 * Math.sin(now / 60);
     if (cast.skill === 'rain' && cast.step === 'telegraph') this.drawRain(cast, elapsed, blink);
     if (cast.skill === 'tail' && cast.step === 'windup') this.drawSweep(body, Math.min(1, elapsed / STONE_CLAD.tail.windupMs), blink);
-    if (cast.stone && view.stones.includes(cast.stone)) this.drawAim(cast.stone, blink);
+    if (cast.stone && view.stones.includes(cast.stone)) {
+      this.drawAim(cast.stone, blink);
+      if (cast.skill === 'wear' && cast.step !== 'walk') this.drawWrap(cast.stone, elapsed, blink, 150);
+    }
+    if ((cast.skill === 'mantle' || cast.skill === 'tear') && cast.step === 'cast') this.drawWrap({ x: body.x, y: body.y - view.height * .35 }, elapsed, blink, view.height * 1.55);
   }
 
   /** 몸에 붙은 돌: 갈라질수록 작아지고 떨린다. 몸보다 앞이면 앞에, 뒤면 뒤에 그린다 */
@@ -128,7 +134,7 @@ export class StoneCladPainter {
     const glow = 0.55 + 0.45 * Math.sin(now / 110), facing = Math.atan2(aim.y / 0.6, aim.x);
     const { front, rear } = STONE_CLAD.sides, rad = Math.PI / 180;
     const arcs = side === 'paw' ? [[-front, front]] : side === 'tail' ? [[rear, 360 - rear]] : [[front, rear], [-rear, -front]];
-    for (const [from, to] of arcs) {
+    for (const [index, [from, to]] of arcs.entries()) {
       const g = this.ground, points = 14;
       g.fillStyle(GRAIN, 0.16 + 0.16 * glow).beginPath().moveTo(body.x, body.y);
       for (let i = 0; i <= points; i++) {
@@ -138,10 +144,9 @@ export class StoneCladPainter {
       g.closePath().fillPath();
       const middle = facing + ((from! + to!) / 2) * rad;
       const x = body.x + Math.cos(middle) * 74, y = body.y + Math.sin(middle) * 44 - height * 0.42;
-      for (const [w, alpha, color] of [[9, 0.35, GRAIN], [3.5, 0.95, 0xf2fcff]] as const) {
-        this.air.lineStyle(w, color, alpha * (0.6 + 0.4 * glow)).beginPath().moveTo(x - 6, y - 58).lineTo(x + 9, y - 26)
-          .lineTo(x - 8, y + 2).lineTo(x + 7, y + 34).lineTo(x - 3, y + 62).strokePath();
-      }
+      const art = this.grain[index]!;
+      art.setVisible(true).setPosition(x, y).setDepth(body.y + 3)
+        .setScale(126 / art.height).setAlpha(0.65 + 0.35 * glow);
     }
   }
 
@@ -186,15 +191,27 @@ export class StoneCladPainter {
   }
 
   private drawBursts(now: number): void {
-    const last = { crumble: CRUMBLE_MS, crack: CRACK_MS, ring: RING_MS };
+    const last = { crumble: CRUMBLE_MS, crack: CRACK_MS, ring: RING_MS, impact: 320 };
+    const styles = {
+      crumble: { frames: ['crumble', 'crumble-fade'], size: 190 },
+      crack: { frames: ['frost-shards', 'frost-shards'], size: 96 },
+      ring: { frames: ['ice-wrap', 'ice-lock'], size: 170 },
+      impact: { frames: ['rain-impact', 'rain-dust'], size: 192 },
+    };
     for (let i = this.bursts.length - 1; i >= 0; i--) if (now - this.bursts[i]!.at >= last[this.bursts[i]!.kind]) this.bursts.splice(i, 1);
     this.pieces.forEach((art, i) => {
       const burst = this.bursts[i];
       art.setVisible(!!burst);
       if (!burst) return;
-      const p = (now - burst.at) / last[burst.kind], size = burst.kind === 'crumble' ? 190 : burst.kind === 'crack' ? 96 : 170;
-      art.setFrame(burst.kind === 'crumble' ? 'crumble' : 'collision').setPosition(burst.x, burst.y).setDepth(burst.y + 190)
-        .setScale((size / art.width) * (0.6 + 0.5 * p)).setTint(burst.kind === 'crumble' ? 0xffffff : ICE).setAlpha(1 - p * p);
+      const p = (now - burst.at) / last[burst.kind], { frames, size } = styles[burst.kind];
+      const lands = burst.kind === 'impact';
+      art.setFrame(frames[p < .43 ? 0 : 1]!).setPosition(burst.x, burst.y).setDepth(burst.y + 190)
+        .setOrigin(0.5, lands ? .86 : .5).setScale((size / art.width) * (0.83 + 0.25 * p)).setAlpha(1 - p * p);
     });
+  }
+
+  private drawWrap(at: Vec, elapsed: number, blink: number, width: number): void {
+    const art = this.wrapping.setVisible(true).setFrame(elapsed < 430 ? 'ice-wrap' : 'ice-lock');
+    art.setPosition(at.x, at.y).setDepth(at.y + 170).setScale(width / art.width).setAlpha(.55 + .25 * blink);
   }
 }

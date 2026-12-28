@@ -1,8 +1,7 @@
 // 11장 메인 2 「벽 밑의 순찰병」의 바위 고원 벽 밑 길: 순찰조의 모닥불과 사람들, 거울 신호 퍼즐, 방패선의 자리와 구르미 떼.
 // 퍼즐 규칙은 story/mirrorSignal.ts, 싸움은 scenes/game/encounters/ShieldLine.ts. 거울과 마물은 원화, 방패선의 안전한 자리는 바닥 표시로 그린다.
 import type Phaser from 'phaser';
-import { PLATEAU_PROPS } from '../../combat/stoneCladArt';
-import propsData from '../../assets/maps/plateau-foot/props-frames.json';
+import { PLATEAU_PROPS, registerPlateauProps } from './plateauProps';
 import rollerData from '../../assets/monsters/ash-roller/animation_frames.json';
 import { BossEffectBursts } from '../../combat/BossEffectBursts';
 import { PLATEAU_IMPACT_ART, SHIELD_IMPACT_FRAMES, preloadBossEffect, registerBossEffect } from '../../combat/bossEffectArt';
@@ -83,8 +82,7 @@ class PlateauFoot implements PlateauFootStage {
     this.beam = scene.add.graphics().setDepth(MIRROR_FIELD.top + BOARD.rows * MIRROR_FIELD.height).setName('mirror-beam');
     this.ground = scene.add.graphics().setDepth(-60).setName('shield-mark');
     if (registerBossEffect(scene, PLATEAU_IMPACT_ART)) this.shieldImpacts = new BossEffectBursts(scene, PLATEAU_IMPACT_ART);
-    const texture = scene.textures.get(PROPS);
-    for (const frame of propsData.frames) if (!texture.has(frame.name)) texture.add(frame.name, 0, frame.x, frame.y, frame.w, frame.h);
+    registerPlateauProps(scene);
     this.post = this.makeProp(SIGNAL_POST, 'tower', 105).setName('signal-post');
     this.mirrorArt = MIRRORS.map((m, i) => this.makeProp(cellAt(m), 'mirror', 79).setName(`signal-mirror-art-${i + 1}`));
     this.rays = Array.from({ length: BOARD.rows * BOARD.cols + 2 }, () => this.makeProp(SIGNAL_POST, 'ray', 1)

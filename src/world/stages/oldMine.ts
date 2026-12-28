@@ -3,7 +3,8 @@
 import type Phaser from 'phaser';
 import rockfallUrl from '../../assets/maps/refugee-camp/camp-rockfall.webp?url';
 import { MINE_HEAPS } from '../../combat/ceilingHold';
-import { PLATEAU_PROPS, preloadStoneClad, registerRocks } from '../../combat/stoneCladArt';
+import { CLAD_ARMOR, preloadStoneClad, registerStoneClad } from '../../combat/stoneCladArt';
+import { MINE_RESCUE, preloadMineRescue, registerMineRescue } from '../../combat/mineRescueArt';
 import { preloadNpcs } from '../../entities/Npc';
 import type { StageContext } from '../../scenes/game/GameContext';
 import { CHAPTER_THIRTEEN_FOLK, chapterThirteenNpcs } from '../../story/chapterThirteen';
@@ -17,44 +18,51 @@ import type { MapStage, StageDefinition } from './MapStage';
 import { syncPeople } from './syncPeople';
 
 const FOLK_IDS: ReadonlySet<string> = new Set(CHAPTER_THIRTEEN_FOLK.map(n => n.id));
-const STONE = { width: 132, tint: 0xb3a994 } as const;
+const STONE_WIDTH = 132;
 const NO_SPOTS: readonly Interactable[] = [];
 const STONE_ID = /^mine-stone-(\d)-(\d)$/;
-const GRIT = 46;
 /** 카이렌이 천장을 받치는 자세 */
-const HOLD_POSE = 'rally';
+const HOLD_POSE = 'ceiling-brace';
 
 export const OLD_MINE_STAGE: StageDefinition<MapStage & MinePainter> = {
   id: 'old-mine',
   preload(scene) {
     preloadStoneClad(scene);
+    preloadMineRescue(scene);
     loadStageImage(scene, 'camp-rockfall', rockfallUrl);
     preloadNpcs(scene, CHAPTER_THIRTEEN_FOLK);
   },
   create: ctx => new OldMine(ctx),
 };
 
-interface Heap { readonly pile: readonly Phaser.GameObjects.Image[]; readonly stones: readonly Phaser.GameObjects.GameObject[]; readonly props: Phaser.GameObjects.Graphics }
+interface Heap {
+  readonly pile: readonly Phaser.GameObjects.Image[];
+  readonly stones: readonly (Phaser.GameObjects.Image | Phaser.GameObjects.Graphics)[];
+  readonly cleared: readonly Phaser.GameObjects.Image[];
+}
+
+const GRIT_SPOTS = [
+  { x: 465, y: 506, scale: 0.83 }, { x: 740, y: 620, scale: 1.10 }, { x: 1020, y: 476, scale: 0.93 },
+  { x: 1370, y: 700, scale: 1.14 }, { x: 1680, y: 487, scale: 0.85 }, { x: 1970, y: 640, scale: 1.03 },
+];
 
 class OldMine implements MapStage, MinePainter {
   private readonly heaps: readonly Heap[];
   private readonly stoneSpots: readonly (readonly Interactable[])[];
-  private readonly grit: Phaser.GameObjects.Graphics;
+  private readonly grit: readonly Phaser.GameObjects.Image[];
   private view?: CeilingView;
   private opened = -1;
 
   constructor(private readonly ctx: StageContext) {
-    registerRocks(ctx.scene);
+    registerStoneClad(ctx.scene);
+    registerMineRescue(ctx.scene);
     this.heaps = HEAP_SPOTS.map((_, i) => this.buildHeap(i));
     this.stoneSpots = MINE_HEAPS.map(({ stones }, heap) => Array.from({ length: stones }, (_, i) => {
       const at = heapStone(HEAP_SPOTS[heap]!, i, stones);
       return { id: `mine-stone-${heap}-${i}`, x: at.x, y: at.y, radius: 62, markerHeight: 100, needs: 'shatter' as const, act: { button: '살펴보기', marker: '▼ 드러난 돌' } };
     }));
-    this.grit = ctx.scene.add.graphics().setDepth(960).setName('mine-grit').setVisible(false);
-    for (let i = 0; i < GRIT; i++) {
-      const x = 380 + (i * 397) % 1720, y = 330 + (i * 211) % 520;
-      this.grit.fillStyle(i % 3 ? 0xcfc6b6 : 0xf6e9c4, 0.75).fillRect(x, y, 3 + i % 4, 3 + (i * 3) % 4);
-    }
+    this.grit = GRIT_SPOTS.map(({ x, y, scale }, i) => ctx.scene.add.image(x, y, MINE_RESCUE, 'grit')
+      .setDepth(960).setScale(scale).setFlipX(i % 2 === 0).setAlpha(.68).setName('mine-grit').setVisible(false));
     this.open(this.passed(ctx.quests));
   }
 
@@ -74,7 +82,10 @@ class OldMine implements MapStage, MinePainter {
     if (!view) return;
     // 멈춘 돌가루가 셈이 늘수록 떨린다.
     const shiver = view.strain * 2.6;
-    this.grit.setPosition(Math.sin(now / 37) * shiver, Math.cos(now / 29) * shiver);
+    this.grit.forEach((art, i) => {
+      const { x, y } = GRIT_SPOTS[i]!;
+      art.setPosition(x + Math.sin(now / 37 + i) * shiver, y + Math.cos(now / 29 + i) * shiver);
+    });
   }
 
   get liveSpots(): readonly Interactable[] { return this.view ? this.stoneSpots[this.view.opened] ?? NO_SPOTS : NO_SPOTS; }
@@ -92,15 +103,15 @@ class OldMine implements MapStage, MinePainter {
   }
 
   destroy(): void {
-    this.grit.destroy();
-    for (const { pile, stones, props } of this.heaps) for (const part of [...pile, ...stones, props]) part.destroy();
+    for (const art of this.grit) art.destroy();
+    for (const { pile, stones, cleared } of this.heaps) for (const part of [...pile, ...stones, ...cleared]) part.destroy();
   }
 
   private passed(quests: QuestState): number { return masonsFree(quests) ? HEAP_SPOTS.length : 0; }
 
   /** 버티기가 시작되고 끝날 때: 돌가루가 멈추고, 카이렌이 손을 들고, 사람들에게 말을 걸 수 없다 */
   private hold(on: boolean): void {
-    this.grit.setVisible(on);
+    for (const art of this.grit) art.setVisible(on);
     this.ctx.npcById('kairen')?.setStoryAction(on ? HOLD_POSE : undefined);
     for (const npc of this.ctx.npcs) if (FOLK_IDS.has(npc.def.id)) this.ctx.setTalkable(npc, !on);
   }
@@ -108,10 +119,10 @@ class OldMine implements MapStage, MinePainter {
   private open(count: number): void {
     if (count === this.opened) return;
     this.opened = count;
-    this.heaps.forEach(({ pile, stones, props }, i) => {
+    this.heaps.forEach(({ pile, stones, cleared }, i) => {
       for (const part of pile) part.setVisible(i >= count);
-      for (const part of stones) (part as Phaser.GameObjects.Image).setVisible(i >= count);
-      props.setVisible(i < count);
+      for (const part of stones) part.setVisible(i >= count);
+      for (const part of cleared) part.setVisible(i < count);
     });
     this.ctx.setObstacles(HEAP_SPOTS.filter((_, i) => i >= count).map(heapObstacle));
   }
@@ -124,14 +135,18 @@ class OldMine implements MapStage, MinePainter {
     });
     const stones = Array.from({ length: count }, (_, i) => {
       const at = heapStone({ x, y }, i, count);
-      const rock = scene.add.image(at.x + 34, at.y + 30, PLATEAU_PROPS.key, 'falling-stone').setOrigin(0.5, 1).setDepth(y + 150 + i).setTint(STONE.tint).setName(`mine-stone-${index}-${i}`);
-      rock.setScale(STONE.width / rock.width);
+      const rock = scene.add.image(at.x + 34, at.y + 30, CLAD_ARMOR, 'keystone').setOrigin(0.5, 1).setDepth(y + 150 + i).setName(`mine-stone-${index}-${i}`);
+      rock.setScale(STONE_WIDTH / rock.width);
       return [rock, this.drawGrain(at.x + 26, at.y - 4, y + 150.5 + i, i === keystone, i)];
     }).flat();
-    const props = scene.add.graphics({ x, y: y - 150 }).setDepth(y - 150).setName('mine-prop');
-    for (const dx of [-54, 46]) props.fillStyle(0x4d3522, 1).fillRect(dx, -120, 16, 122).fillStyle(0x7a5636, 1).fillRect(dx + 2, -120, 7, 122);
-    props.fillStyle(0x4d3522, 1).fillRect(-76, -136, 160, 20).fillStyle(0x8a6340, 1).fillRect(-76, -136, 160, 8);
-    return { pile, stones, props };
+    const support = scene.add.image(x, y - 148, MINE_RESCUE, 'support')
+      .setOrigin(.5, .98).setDepth(y - 148).setName(`mine-prop-${index}`);
+    support.setScale(180 / support.width);
+    const at = heapStone({ x, y }, keystone, count);
+    const broken = scene.add.image(at.x + 34, at.y + 25, CLAD_ARMOR, 'keystone-broken')
+      .setOrigin(.5, .98).setDepth(at.y).setName(`mine-broken-keystone-${index}`);
+    broken.setScale(122 / broken.width);
+    return { pile, stones, cleared: [support, broken] };
   }
 
   /** 돌 위의 결: 받침돌은 끝에서 끝까지 이어지고, 다른 돌은 가운데가 끊겼다 */

@@ -12225,7 +12225,16 @@ test('12장 모닥불: 기존 브람 시트가 실제 야영지 불 옆에 나�
 const SHATTER_KIT = `
   const shatter = (x, y, dx, dy) => { s.player.placeAt(x, y); s.player.invulnerableUntil = s.now + 5000; s.shatterSkill.host.input = () => ({ x: dx, y: dy });
     for (let i = 0; i < 1500 && !s.shatterSkill.ready(s.now); i++) { s.player.invulnerableUntil = s.now + 5000; step(1); } s.player.placeAt(x, y);
-    if (!s.shatterSkill.start(s.now)) throw Error('파쇄 일격을 쓸 수 없다'); for (let i = 0; i < 200 && s.shatterSkill.active; i++) { s.player.invulnerableUntil = s.now + 200; step(1); } };
+    if (!s.shatterSkill.start(s.now)) throw Error('파쇄 일격을 쓸 수 없다');
+    const hero = s.player.sprite;
+    const charge = hero.image.frame.name;
+    let contact = false;
+    for (let i = 0; i < 200 && s.shatterSkill.active; i++) {
+      s.player.invulnerableUntil = s.now + 200; step(1);
+      if (hero.image.frame.name === 'shatter-side-1' && s.children.getByName('shatter-impact').visible) contact = true;
+    }
+    return { charge, contact };
+  };
 `;
 
 test('13장 메인 1: 세 군데에서 두드려 사람들을 찾고, 칼이 안 드는 돌 언덕 앞에서 잃는 것 없이 물러난다', { timeout: 120000 }, async () => {
@@ -12272,15 +12281,16 @@ test('13장 메인 2: 결을 읽어 돌 셋을 가르고, 브람에게 파쇄 �
     await open('stone-gorge', 'keystone', { x: 900, y: 1000, step: 0 });
     talk('npc-graben-mason'); flush();
     s.player.placeAt(GRAIN_STONE_SPOTS[0].x + 110, GRAIN_STONE_SPOTS[0].y + 60); step(3); flush();
-    const dry = s.stages.liveSpots.map(p => p.id);
-    s.stages.use('gorge-pour'); step(400);
+    const dry = s.stages.liveSpots.map(p => p.id), slab = s.children.getByName('grain-stone-1');
+    const dryFrame = slab.frame.name;
+    s.stages.use('gorge-pour'); const wetFrame = slab.frame.name; step(400);
     const wrongLine = GRAIN_STONES[0].lines.findIndex((_, i) => i !== GRAIN_STONES[0].grain);
     s.stages.use('gorge-strike-' + wrongLine + '-0'); const chipped = s.dialogue.isOpen; flush();
     // 틀리면 결이 바뀌므로 지금 돌의 결을 규칙에서 읽는다
     const { STONE_GORGE_STAGE } = await import('/src/world/stages/stoneGorge.ts');
     const rule = s.stages.get(STONE_GORGE_STAGE).grain.grain;
     for (const _ of GRAIN_STONES) { s.stages.use('gorge-pour'); step(400); s.stages.use('gorge-strike-' + rule.grain + '-0'); flush(); }
-    const whole = s.stages.liveSpots.map(p => p.id), still = at();
+    const whole = s.stages.liveSpots.map(p => p.id), still = at(), splitFrame = slab.frame.name;
     s.stages.use('gorge-whole-stone'); flush();
     const bounced = at();
     talk('npc-kairen'); flush(); await ready('graben-camp');
@@ -12291,9 +12301,9 @@ test('13장 메인 2: 결을 읽어 돌 셋을 가르고, 브람에게 파쇄 �
     shatter(MINE_WALL.x, MINE_WALL.y + 90, 0, -1); flush(); await ready('stone-gorge', () => stepOf('keystone') === 6);
     const open6 = s.children.getByName('gorge-mine-wall').texture.key, door = s.interactables.some(p => p.id === 'gorge-mine-door');
     talk('npc-graben-mason'); flush(); await ready('old-mine');
-    return { dry, chipped, whole, still, bounced, known, learned, back, wall, open6, door, end: at(), next: stepOf('stone-wearer') };
+    return { dry, dryFrame, wetFrame, splitFrame, chipped, whole, still, bounced, known, learned, back, wall, open6, door, end: at(), next: stepOf('stone-wearer') };
   })()`, 110000);
-  assert.deepEqual(result, { dry: ['gorge-pour'], chipped: true, whole: ['gorge-whole-stone'], still: 1, bounced: 2, known: 0, learned: ['shatter'], back: 5,
+  assert.deepEqual(result, { dry: ['gorge-pour'], dryFrame: 'slab-dry', wetFrame: 'slab-wet', splitFrame: 'slab-split', chipped: true, whole: ['gorge-whole-stone'], still: 1, bounced: 2, known: 0, learned: ['shatter'], back: 5,
     wall: 'gorge-mine-wall-closed', open6: 'gorge-mine-wall-open', door: true, end: 'done', next: 0 });
 });
 
@@ -12307,24 +12317,35 @@ test('13장 메인 3: 카이렌이 백을 세는 동안 받침돌 셋을 깨고,
     const at = () => stepOf('stone-wearer');
     await open('old-mine', 'stone-wearer', { x: 330, y: 760, step: 0 });
     s.learnSkill('shatter'); step(3);
+    const resting = s.npcById('quarry-mason-4').figure.texture.key;
     talk('npc-kairen'); flush(); step(5);
     const hold = [...s.encounters.byDefinition].find(([d]) => d.id === 'ceiling-hold')[1];
     const started = !!hold.run, pose = s.npcById('kairen').currentStoryAction, foes = s.enemies.filter(e => e.character.alive).length;
-    const hit = (heap, stone) => { for (const e of [...s.enemies]) if (e.character.alive) e.kill(); const p = heapStone(HEAP_SPOTS[heap], stone, MINE_HEAPS[heap].stones); shatter(p.x - 70, p.y, 1, 0); step(2); };
+    const grit = s.children.getByName('mine-grit').texture.key;
+    const hit = (heap, stone) => {
+      for (const e of [...s.enemies]) if (e.character.alive) e.kill();
+      const p = heapStone(HEAP_SPOTS[heap], stone, MINE_HEAPS[heap].stones);
+      const art = shatter(p.x - 70, p.y, 1, 0); step(2);
+      return art;
+    };
     const before = hold.run.count(s.now);
-    hit(0, MINE_HEAPS[0].keystone === 0 ? 1 : 0);
+    const shatterArt = hit(0, MINE_HEAPS[0].keystone === 0 ? 1 : 0);
     const wrong = { opened: hold.run.opened, slipped: hold.run.count(s.now) - before > 5 };
     hit(0, MINE_HEAPS[0].keystone);
     const first = hold.run.opened;
+    const support = s.children.getByName('mine-prop-0').visible, broken = s.children.getByName('mine-broken-keystone-0').visible;
     s.inventory = { ...s.inventory, gold: 432 };
     s.player.invulnerableUntil = 0; s.hurtPlayer(hold.foes.at(-1) ?? s.enemies[0], 99999, '시험'); step(1);
     const retry = { opened: hold.run.opened, back: Math.hypot(s.player.x - HOLD_RETRY_AT[1].x, s.player.y - HOLD_RETRY_AT[1].y) < 30, gold: s.inventory.gold, alive: s.player.alive };
     hit(1, MINE_HEAPS[1].keystone); hit(2, MINE_HEAPS[2].keystone);
     flush(); await ready('stone-gorge');
     const out = { step: at(), floor: s.player.hpFloor, masons: s.npcs.filter(n => n.def.id.startsWith('quarry-mason') || n.def.id === 'old-mason').length };
-    talk('npc-old-mason'); flush();
+    const foreman = s.npcById('old-mason').figure.texture.key;
+    talk('npc-old-mason'); const portrait = s.dialogue.portrait.texture.key; flush();
     s.player.placeAt(STONE_CLAD_ARENA.x - 300, STONE_CLAD_ARENA.y + 120); step(200);
     const boss = s.boss, bossName = boss?.midBoss, hillGone = !s.children.getByName('gorge-hill').visible;
+    const art = boss.character.sprite.image.texture.key.startsWith('monster-stone-clad-');
+    const plate = s.children.getByName('clad-paw').texture.key;
     s.player.invulnerableUntil = s.now + 1e6;
     s.resolveEnemyHit(boss, boss.character.hurt(1e7), 1, 0, 0); step(400); flush();
     const felled = at(), lies = s.children.getByName('fallen-clad').visible;
@@ -12332,10 +12353,10 @@ test('13장 메인 3: 카이렌이 백을 세는 동안 받침돌 셋을 깨고,
     talk('npc-kairen'); flush(); await ready('graben');
     const morning = at();
     talk('npc-graben-gatekeeper'); flush();
-    return { started, pose, foes, wrong, first, retry, out, bossName, hillGone, felled, lies, morning, end: at() };
+    return { started, pose, foes, grit, resting, foreman, portrait, shatterArt, wrong, first, support, broken, retry, out, bossName, hillGone, art, plate, felled, lies, morning, end: at() };
   })()`, 110000);
-  assert.deepEqual(result, { started: true, pose: 'rally', foes: result.foes, wrong: { opened: 0, slipped: true }, first: 1, retry: { opened: 1, back: true, gold: 432, alive: true },
-    out: { step: 2, floor: 0, masons: 5 }, bossName: 'stone-clad', hillGone: true, felled: 4, lies: true, morning: 6, end: 'done' });
+  assert.deepEqual(result, { started: true, pose: 'ceiling-brace', foes: result.foes, grit: 'mine-rescue', resting: 'npc-quarry-mason-4-rest', foreman: 'npc-old-mason-cardinal', portrait: 'portrait-old-mason', shatterArt: { charge: 'shatter-side-0', contact: true }, wrong: { opened: 0, slipped: true }, first: 1, support: true, broken: true, retry: { opened: 1, back: true, gold: 432, alive: true },
+    out: { step: 2, floor: 0, masons: 5 }, bossName: 'stone-clad', hillGone: true, art: true, plate: 'stone-clad-armor', felled: 4, lies: true, morning: 6, end: 'done' });
   assert.ok(result.foes > 0);
 });
 
@@ -12355,6 +12376,7 @@ test('13장 서브와 숨은 굴: 돌탑 일곱 개를 쌓고, 예전 금 간 �
     const picks = solve([]);
     for (const [flipped, place] of picks) { talk('story-stone-tower'); pick((flipped ? '뒤집어서 ' : '그대로 ') + TOWER_PLACES.find(p => p.place === place).label); }
     const laid = picks.length === TOWER_STONES.length, tower = stepOf('stone-tower');
+    const towerArt = s.children.getByName('tower-stone-7').texture.key;
     talk('npc-old-mason'); flush();
     const plumb = JSON.stringify(s.character).includes('mason-plumb');
     s.scene.restart({ map: 'west-forest', at: { x: 400, y: 1100 } }); await ready('west-forest');
@@ -12368,12 +12390,12 @@ test('13장 서브와 숨은 굴: 돌탑 일곱 개를 쌓고, 예전 금 간 �
     const gold = s.inventory.gold;
     s.stages.use('hidden-cache'); flush(); step(3);
     const got = s.inventory.gold - gold; s.stages.use('hidden-cache'); flush();
-    return { laid, tower, sub: stepOf('stone-tower'), plumb, gate, broke, door: !!door, got, twice: s.inventory.gold - gold };
+    return { laid, tower, towerArt, sub: stepOf('stone-tower'), plumb, gate, broke, door: !!door, got, twice: s.inventory.gold - gold };
   })()`, 110000);
-  assert.deepEqual(result, { laid: true, tower: 1, sub: 'done', plumb: true, gate: true, broke: true, door: true, got: 800, twice: 800 });
+  assert.deepEqual(result, { laid: true, tower: 1, towerArt: 'quarry-tower', sub: 'done', plumb: true, gate: true, broke: true, door: true, got: 800, twice: 800 });
 });
 
-test('12장 원화: 지난 장 카드 두 장과 보상 아이콘이 연결된다', async () => {
+test('12·13장 원화: 장 카드와 보상 아이콘이 연결된다', async () => {
   await load('graben&companion=none');
   const result = await evaluate(`(() => {
     const s = window.__game.scene.getScene('game');
@@ -12391,9 +12413,17 @@ test('12장 원화: 지난 장 카드 두 장과 보상 아이콘이 연결된�
     const cleared = art() === null;
     const icons = ['graben-guest-token', 'knights-spare-socks', 'graben-wall-seal', 'pio-wood-charm', 'graben-bounty-badge']
       .every(id => s.textures.get('icon:items/' + id).getSourceImage().width === 192);
-    return { day, night, cleared, icons };
+    s.transitions.replayChapter(13);
+    const quarry = art();
+    s.transitions.chapterStage.update(1500);
+    s.transitions.chapterStage.press();
+    s.transitions.chapterStage.update(450);
+    const dusk = art();
+    const quarryIcons = ['ice-bead-necklace', 'mason-plumb', 'knocking-stone']
+      .every(id => s.textures.get('icon:items/' + id).getSourceImage().width === 256);
+    return { day, night, cleared, icons, quarry, dusk, quarryIcons };
   })()`);
-  assert.deepEqual(result, { day: 'chapter-card-graben-day', night: 'chapter-card-graben-night', cleared: true, icons: true });
+  assert.deepEqual(result, { day: 'chapter-card-graben-day', night: 'chapter-card-graben-night', cleared: true, icons: true, quarry: 'chapter-card-quarry-day', dusk: 'chapter-card-quarry-dusk', quarryIcons: true });
 });
 
 test('11장 원화: 이리스의 초상화와 밧줄 갈고리 자세가 협곡에서 연결된다', async () => {

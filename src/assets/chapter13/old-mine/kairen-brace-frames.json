@@ -1,0 +1,32 @@
+{
+  "bodyHeight": 272,
+  "frames": [
+    {
+      "name": "brace-raise",
+      "x": 6,
+      "y": 6,
+      "w": 206,
+      "h": 347,
+      "originX": 0.5,
+      "originY": 0.985
+    },
+    {
+      "name": "brace-hold",
+      "x": 390,
+      "y": 6,
+      "w": 202,
+      "h": 332,
+      "originX": 0.5,
+      "originY": 0.985
+    },
+    {
+      "name": "brace-strain",
+      "x": 774,
+      "y": 6,
+      "w": 203,
+      "h": 307,
+      "originX": 0.5,
+      "originY": 0.985
+    }
+  ]
+}

@@ -6,6 +6,7 @@
 import type Phaser from 'phaser';
 import type { Character } from '../../../entities/Character';
 import { HeroSprite } from '../../../entities/HeroSprite';
+import { MINE_RESCUE, registerMineRescue } from '../../../combat/mineRescueArt';
 import { attackFacingFor, attackVector, movementFacing, strikePoseStart, type Facing } from '../../../entities/heroFrames';
 import type { Enemy } from '../../../combat/Enemy';
 import type { ImpactEffects } from '../../../combat/ImpactEffects';
@@ -34,12 +35,17 @@ export interface ShatterHost {
 export class ShatterSkill {
   private readonly swing = new ShatterSwing();
   private readonly mark: Phaser.GameObjects.Graphics;
-  /** 모으기를 시작할 때 본 쪽과, 내려치는 자세를 틀었는지 (자세의 타격 순간이 내려치는 순간과 맞도록 늦게 튼다) */
+  private readonly charge: Phaser.GameObjects.Image;
+  private readonly burst: Phaser.GameObjects.Image;
+  /** 모으기를 시작할 때 본 쪽과, 내려치는 자세를 틀었는지 (기존 공격 상태는 그에 맞춰 켠다) */
   private look: Facing = 'right';
   private posed = false;
 
-  constructor(scene: Phaser.Scene, private readonly host: ShatterHost) {
+  constructor(private readonly scene: Phaser.Scene, private readonly host: ShatterHost) {
+    registerMineRescue(scene);
     this.mark = scene.add.graphics().setName('shatter-mark');
+    this.charge = scene.add.image(0, 0, MINE_RESCUE, 'grit').setName('shatter-charge').setVisible(false);
+    this.burst = scene.add.image(0, 0, MINE_RESCUE, 'shatter-hit').setOrigin(.5, .83).setName('shatter-impact').setVisible(false);
   }
 
   /** 모으거나 내려치는 중: 주인공은 움직이지도, 다른 동작을 하지도 않는다 */
@@ -67,6 +73,7 @@ export class ShatterSkill {
     hero.sprite.setAttackFacing(attackFacingFor(look));
     hero.endAttack();
     hero.setMotion(false);
+    hero.sprite.setShatterPose(0);
     this.host.impacts.dust(hero.x, hero.y, 4, time, 30);
     return true;
   }
@@ -79,21 +86,26 @@ export class ShatterSkill {
       this.posed = false;
       this.host.player.endAttack();
     }
-    this.mark.clear();
+    this.clearPose();
   }
 
   /** 매 프레임 (주인공을 움직이는 대신 부른다) */
   update(time: number): void {
     const hero = this.host.player;
     hero.setMotion(false);
-    // 3단 마무리 자세를 내려치는 순간에 타격 자세가 오도록 그만큼 앞서 튼다.
+    // 기존 공격 상태만 시작한다. 전용 시트의 충돌 자세는 파쇄 판정과 동시에 바꾼다.
     if (this.swing.charging && !this.posed && this.swing.elapsed(time) >= SHATTER.chargeMs - strikePoseStart(2, this.look)) {
       this.posed = true;
       hero.playAttack(3);
     }
     const event = this.swing.step(time);
-    if (event === 'strike') this.strike(time);
-    if (event === 'end' || !this.swing.active) { this.mark.clear(); return; }
+    if (event === 'strike') {
+      if (hero.sprite instanceof HeroSprite) hero.sprite.setShatterPose(1);
+      this.strike(time);
+    } else if (!this.swing.charging && this.swing.elapsed(time) >= SHATTER.chargeMs + 115) {
+      if (hero.sprite instanceof HeroSprite) hero.sprite.setShatterPose(2);
+    }
+    if (event === 'end' || !this.swing.active) { this.clearPose(); return; }
     this.draw(time);
   }
 
@@ -103,7 +115,7 @@ export class ShatterSkill {
     const center = shatterCenter(hero, dir);
     if (!this.posed) hero.playAttack(3);
     this.host.sound();
-    this.host.impacts.impact(center.x, center.y - 20, dir.x, dir.y, 'finisher', time, center.y);
+    this.showImpact(center);
     this.host.impacts.groundScar(center.x, center.y, Math.atan2(dir.y, dir.x), 'crater', time, 1.05);
     this.host.impacts.dust(center.x, center.y, 12, time, SHATTER.rx * .6);
     this.host.shake(150, 0.012);
@@ -126,13 +138,41 @@ export class ShatterSkill {
     const center = shatterCenter(hero, this.swing.dir);
     const t = this.swing.progress(time);
     const g = this.mark.clear().setDepth(center.y - 2);
+    this.charge.setVisible(this.swing.charging);
     if (!this.swing.charging) return;
+    this.charge.setPosition(center.x, center.y - t * 19).setDepth(center.y + 1)
+      .setScale(0.85 - .35 * t, .52 - .20 * t).setAlpha(.14 + .54 * t).setRotation(time * .002);
     g.lineStyle(4, 0xffe2a0, .35 + t * .45).strokeEllipse(center.x, center.y, SHATTER.rx * 2, SHATTER.ry * 2);
     g.fillStyle(0xffc860, .10 + t * .22).fillEllipse(center.x, center.y, SHATTER.rx * 2 * t, SHATTER.ry * 2 * t);
     if (t >= 1) g.lineStyle(6, 0xfff4d0, .9).strokeEllipse(center.x, center.y, SHATTER.rx * 2 + 12, SHATTER.ry * 2 + 8);
   }
 
+  private showImpact({ x, y }: Point): void {
+    const art = this.burst.setFrame('shatter-hit').setPosition(x, y).setDepth(y + 92).setAlpha(1).setVisible(true);
+    art.setScale(SHATTER.rx * 1.9 / art.width);
+    this.scene.tweens.killTweensOf(art);
+    this.scene.tweens.add({
+      targets: art, alpha: 0, duration: 320, ease: 'Quad.easeIn',
+      onUpdate: () => {
+        if (art.alpha < .79 && art.frame.name !== 'shatter-fade') {
+          art.setFrame('shatter-fade').setScale(SHATTER.rx * 2.2 / art.width);
+        }
+      },
+      onComplete: () => { art.setVisible(false); },
+    });
+  }
+
+  private clearPose(): void {
+    const { sprite } = this.host.player;
+    if (sprite instanceof HeroSprite) sprite.setShatterPose();
+    this.mark.clear();
+    this.charge.setVisible(false);
+  }
+
   destroy(): void {
+    this.scene.tweens.killTweensOf(this.burst);
+    this.burst.destroy();
+    this.charge.destroy();
     this.mark.destroy();
   }
 }

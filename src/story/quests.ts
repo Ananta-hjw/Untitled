@@ -417,13 +417,14 @@ const gordLine = (text: string): DialogueLine => ({ speaker: '고드', portrait:
 const tomaLine = (text: string): DialogueLine => ({ speaker: '토마', portrait: 'toma', text });
 const hannaLine = (text: string): DialogueLine => ({ speaker: '한나', portrait: 'hanna', text });
 const orsaLine = (text: string): DialogueLine => ({ speaker: '오르사', portrait: 'orsa', text });
-/** 13장: 제 초상화가 없는 채석장 석공들 */
-const quarryLine = (speaker: string, text: string): DialogueLine => ({ speaker, text });
+/** 13장: 늙은 석공은 말할 때 초상화를 보여 준다. */
+const quarryLine = (speaker: string, text: string): DialogueLine =>
+  ({ speaker, text, ...(speaker === '늙은 석공' ? { portrait: 'old-mason' } : {}) });
 /** 13장 메인 1의 첫 대화. 석공이 시온을 알아보는 한 줄(할머니의 답장을 전했으면)만 달라진다. */
 function departureLines(...greeting: DialogueLine[]): DialogueLine[] {
   const kairen = (text: string) => line2('kairen', '카이렌', text), mason = (text: string) => line2('graben-mason', '석공', text);
   return [
-    kairen('명령서를 쓴 날과 받은 날이 사흘 어긋납니다.'),
+    { ...kairen('명령서를 쓴 날과 받은 날이 사흘 어긋납니다.'), illustration: 'graben-sealed-order' },
     hero('사흘이요? 이거, 통금 밤에 게시판 밑에 떨어져 있었어요. 이것도 사흘 늦은 거던데.'),
     kairen('제 부관이 찾던 것입니다. 늦게 온 명령서마다 날짜가 적힌 귀퉁이를 떼어 모으고 있습니다. 제가 부탁했습니다.'),
     hero('베껴 두면 안 돼요?'),

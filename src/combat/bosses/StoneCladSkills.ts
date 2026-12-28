@@ -41,6 +41,7 @@ export class StoneCladSkills extends SkillCaster<CladCast> {
   /** 주인공이 선 쪽 */
   private heroSide: StonePart = 'paw';
   private mantleReadyAt = Infinity;
+  private risingUntil = 0;
   private readonly used: CladSkill[] = [];
   /** 아직 장면에 알리지 않은 일 (칼이 닿는 순간은 기술의 차례가 아니라 다음 프레임에 알린다) */
   private readonly news: HazardKind[] = [];
@@ -67,6 +68,8 @@ export class StoneCladSkills extends SkillCaster<CladCast> {
 
   start(time: number): void {
     this.readyAt = time + S.firstSkillMs;
+    this.risingUntil = time + 520;
+    this.body.sprite?.showPose('clad-rise', 0);
   }
 
   choose({ time, opponent }: SkillTurn): boolean {
@@ -256,8 +259,8 @@ export class StoneCladSkills extends SkillCaster<CladCast> {
     cast.fallen = fallen + 1;
     const dx = player.x - spot.x, dy = player.y - spot.y, length = Math.hypot(dx, dy) || 1;
     turn.blow('rock-rain', player.alive && underRock(spot, player.x, player.y), dx / length, dy / length);
+    this.painter.impact(spot, time);
     if (body.phase === 1 && spots.length - fallen <= R.leave) this.leave(spot, time);
-    else this.painter.crumble(spot, time);
   }
 
   private leave(spot: Vec, time: number): void {
@@ -367,14 +370,17 @@ export class StoneCladSkills extends SkillCaster<CladCast> {
 
   private showBodyPose(time: number): void {
     const { cast, body: { sprite } } = this;
-    if (!cast || !sprite) return;
-    const elapsed = time - cast.at;
-    if (cast.skill === 'paw') sprite.showPose('bear-claw', cast.step === 'windup' ? (elapsed < 420 ? 0 : 1) : cast.step === 'strike' ? 2 : 3);
-    else if (cast.skill === 'tail') sprite.showPose('bear-charge', cast.step === 'windup' ? (elapsed < 500 ? 0 : 1) : cast.step === 'strike' ? 2 : 3);
-    else if (cast.skill === 'open') sprite.showPose('bear-slam', 3);
-    else if (cast.skill === 'pant') sprite.showPose('bear-slam', 3);
-    else if (cast.step === 'walk') sprite.endPose();
-    else if (cast.skill === 'rain') sprite.showPose('bear-slam', cast.step === 'cast' ? 1 : cast.step === 'telegraph' ? 2 : 3);
-    else sprite.showPose('bear-slam', elapsed % 700 < 350 ? 0 : 1);
+    if (!sprite) return;
+    if (this.risingUntil > 0 && time >= this.risingUntil) {
+      this.risingUntil = 0;
+      sprite.endPose();
+    }
+    if (!cast) return;
+    if (cast.skill === 'paw' || cast.skill === 'tail') {
+      if (cast.step === 'recover' && time - cast.at >= 85) sprite.endPose();
+      else sprite.showPose(`clad-${cast.skill}`, cast.step === 'windup' ? 0 : 1);
+    } else if (cast.skill === 'open' || cast.skill === 'pant') sprite.showPose('clad-exhausted', 0);
+    else if (cast.step === 'walk' || cast.step === 'recover') sprite.endPose();
+    else sprite.showPose('clad-paw', 0);
   }
 }

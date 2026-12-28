@@ -31,8 +31,7 @@ SOURCES = {name: (MONSTERS / name, MONSTERS / name, None) for name in PLAIN} | {
     'ember-wolf': (MONSTERS / 'ember-wolf', MONSTERS / 'ember-wolf', None),
     'kargas': (MONSTERS / 'kargas', MONSTERS / 'kargas', None),
     'pillar-warden': (MONSTERS / 'pillar-warden', MONSTERS / 'pillar-warden', None),
-    # 제 원화가 생기기 전까지 서리갈기 곰의 그림을 돌빛으로 물들인다 (monsterTypes.ts의 BORROWED_TINT)
-    'stone-clad': (MONSTERS / 'frost-mane', MONSTERS / 'frost-mane', 0x9fb2c4),
+    'stone-clad': (MONSTERS / 'stone-clad', MONSTERS / 'stone-clad', None),
 }
 # 걷기 시트가 없는 몬스터는 서 있는 그림을 그대로 쓴다
 STILLS = {'river-fish-hunter': ASSETS / 'chapter2/river-fish-hunter/sd_idle.webp'}

@@ -13,7 +13,7 @@ import type { VillageProp } from './villageLayout.ts';
  *  - 서남쪽: 떠 놓은 돌들이 놓인 석공의 일터(결 읽기 GRAIN_STONE_SPOTS, 돌탑 TOWER_SPOT)
  *  - 동쪽 빈터: 웅크린 돌 언덕(HILL)과, 돌을 껴입는 자의 결계(STONE_CLAD_ARENA)
  *
- * 바닥은 tools/build_chapter_thirteen_ground.py가 고원과 협곡의 원화를 1:1로 조합한다(길 좌표를 맞춘다).
+ * 바닥은 tools/build_chapter_thirteen_ground.py가 협곡 전용 질감 원화를 1:1로 조합한다(길 좌표를 맞춘다).
  * 이 파일은 Phaser를 쓰지 않아 tools/maps.test.mjs가 직접 불러 검사한다.
  */
 export const STONE_GORGE = 'stone-gorge' as const;

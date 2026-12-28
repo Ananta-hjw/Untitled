@@ -1,14 +1,13 @@
 // 13장 「세 군데에서 두드려 보기」의 화면 (규칙은 story/stoneKnock.ts): 무너진 갱도 입구의 돌 더미와 틈 다섯, 두드리는 자리 셋, 땅에 번지는 동그라미.
 import type Phaser from 'phaser';
-import { PLATEAU_PROPS } from '../../combat/stoneCladArt';
+import { QUARRY_GAPS, QUARRY_PROPS } from './quarryArt';
 import type { StageContext } from '../../scenes/game/GameContext';
 import { KNOCK_LINES } from '../../story/chapterThirteen';
 import { PuzzleHint } from '../../story/puzzleHint';
-import { KNOCK_GAPS, KNOCK_SPOTS, StoneKnock, type KnockGap } from '../../story/stoneKnock';
+import { KNOCK_GAPS, KNOCK_SPOTS, StoneKnock } from '../../story/stoneKnock';
 import type { Interactable } from '../interactables';
 
 const HEAPS = [{ x: 1580, y: 588, width: 430 }, { x: 1950, y: 634, width: 430 }] as const;
-const HEAP_TEXTURE = 'camp-rockfall';
 const RING = { asking: 0xfff0c0, answered: 0x9fe6ff } as const;
 /** 이만큼 다가서면 두드리는 소리가 들린다 */
 const HEARD_WITHIN = 420;
@@ -24,6 +23,7 @@ export class StoneKnockView {
   private readonly nudge = new PuzzleHint();
   private readonly rings: Phaser.GameObjects.Graphics;
   private readonly parts: Phaser.GameObjects.GameObject[];
+  private readonly supplies: Phaser.GameObjects.Image;
   private drawn = -1;
   private heard = false;
 
@@ -32,13 +32,22 @@ export class StoneKnockView {
     this.rings = scene.add.graphics().setDepth(-80).setName('knock-rings');
     this.parts = [
       ...HEAPS.map(({ x, y, width }, i) => {
-        const art = scene.add.image(x, y, HEAP_TEXTURE).setOrigin(0.5, 0.92).setDepth(y - 60).setFlipX(i === 1).setName('gorge-rockfall');
+        const art = scene.add.image(x, y, QUARRY_PROPS, 'rockfall').setOrigin(0.5, 0.92).setDepth(y - 60).setFlipX(i === 1).setName('gorge-rockfall');
         return art.setScale(width / art.width);
       }),
-      ...KNOCK_GAPS.flatMap(gap => this.drawGap(gap)),
+      ...KNOCK_GAPS.map(({ id, x, y }) => {
+        const art = scene.add.image(x, y - 8, QUARRY_GAPS, id).setOrigin(.5, .98).setDepth(y - 20).setName(`gorge-gap-${id}`);
+        return art.setScale(128 / art.width);
+      }),
       ...KNOCK_SPOTS.map(({ x, y }, i) => this.drawStand(x, y, i)),
     ];
+    const { x, y } = KNOCK_GAPS.find(gap => gap.id === 'wet-gap')!;
+    this.supplies = scene.add.image(x + 31, y + 5, QUARRY_PROPS, 'supplies')
+      .setOrigin(.5, .92).setDepth(y + 5).setName('gorge-rescue-supplies').setVisible(false);
+    this.supplies.setScale(59 / this.supplies.width);
   }
+
+  showSupplies(visible: boolean): void { this.supplies.setVisible(visible); }
 
   get liveSpots(): readonly Interactable[] {
     if (!this.active() || this.knock.solved || this.knock.waiting) return NO_SPOTS;
@@ -85,6 +94,7 @@ export class StoneKnockView {
 
   destroy(): void {
     this.rings.destroy();
+    this.supplies.destroy();
     for (const part of this.parts) part.destroy();
   }
 
@@ -96,17 +106,6 @@ export class StoneKnockView {
       g.lineStyle(answered ? 12 : 16, color, 0.2).strokeEllipse(x, y, rx * 2, ry * 2);
       g.lineStyle(4, color, 0.9).strokeEllipse(x, y, rx * 2, ry * 2);
     }
-  }
-
-  private drawGap({ id, x, y }: KnockGap): Phaser.GameObjects.GameObject[] {
-    const { scene } = this.ctx;
-    const rock = scene.add.image(x, y - 8, PLATEAU_PROPS.key, 'boulder').setOrigin(0.5, 1).setDepth(y - 20).setFlipX(x % 2 === 1).setName(`gorge-gap-${id}`);
-    const hole = scene.add.graphics({ x, y: y - 30 }).setDepth(y - 19);
-    rock.setScale(128 / rock.width);
-    hole.fillStyle(0x0d0b10, 0.92).fillEllipse(0, 0, id === 'dry-crack' ? 16 : 34, id === 'low-hole' ? 20 : 40);
-    if (id === 'wet-gap') hole.fillStyle(0x7fb4d6, 0.55).fillEllipse(0, 34, 84, 26).fillStyle(0xd8f0ff, 0.5).fillEllipse(-12, 31, 26, 6);
-    if (id === 'root-gap') hole.lineStyle(5, 0x5a4432, 1).lineBetween(-26, -34, -4, 22).lineBetween(18, -36, 8, 18);
-    return [rock, hole];
   }
 
   private drawStand(x: number, y: number, index: number): Phaser.GameObjects.Graphics {
