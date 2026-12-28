@@ -38,8 +38,8 @@ export const BOSS_TITLES: Readonly<Record<BossTitleId, BossTitle>> = {
   'pillar-warden': { epithet: '천 년 동안 비키지 않은 돌' },
   // 10장: 볼가르가 부리는 드라칸 계열의 상급 권속(네임드가 아니다). 도망치는 수레만 쫓아 태운다.
   'kargas': { epithet: '등을 보인 것부터 태우는 불', rank: 'high' },
-  // 13장: 옆구리의 상처를 가리려고 산의 돌을 뜯어 입는 바르덴 계열의 중급 네임드. 말이 없다.
-  'stone-clad': { epithet: '산을 뜯어 입은 상처', rank: 'mid', distinction: 'named' },
+  // 13장: 옆구리의 상처를 가리려고 산의 돌을 뜯어 입는 바르덴 계열의 상급 권속(네임드가 아니다). 짧게 말한다.
+  'stone-clad': { epithet: '산을 뜯어 입은 상처', rank: 'high' },
 };
 
 /** 쓰러뜨리지 않는 버티기 싸움의 칭호. 경고 띠에는 할 일을 그대로 두고, 싸움이 시작될 때 이름 카드로만 띄운다.

@@ -46,6 +46,12 @@ const thud = (o: { shake: [number, number]; heavySound: boolean; dust: [number, 
     if (o.crater !== undefined) feedback.impacts.groundScar(c.x, c.y, 0, 'crater', now, o.crater);
   };
 
+/** 여러 번 잇달아 터지는 돌: 가벼운 흔들림과 소리만 (먼지는 그 기술의 그림이 낸다) */
+const thump = (ms: number, strength: number): HazardRule['burst'] => (_enemy, _now, feedback) => {
+  feedback.shake(ms, strength);
+  feedback.audio.playHeavyImpact(false);
+};
+
 /**
  * 바닥에 깔리거나 몸 둘레를 휩쓰는 공격들. 패링도 차지 패링도 받지 않고, 회피(무적)나 범위 밖으로 빠져서만 피한다.
  * 새 바닥 공격은 여기에 한 줄을 더하면 된다. 여기 없는 종류는 그 싸움(scenes/game/encounters/)이 맡는다.
@@ -137,11 +143,16 @@ const HAZARD_RULES: Partial<Record<HazardKind, HazardRule>> = {
   },
   // 돌을 껴입는 자 (combat/stoneClad.ts)
   'rock-rain': {
-    what: '돌비', scale: STONE_CLAD.rain.damageScale, color: '#d8c4a8', push: STONE_CLAD.rain.push, heavy: true,
-    burst: (_enemy, _now, feedback) => {
-      feedback.shake(150, 0.006);
-      feedback.audio.playHeavyImpact(false);
-    },
+    what: '떨어지는 돌', scale: STONE_CLAD.rock.damageScale, color: '#d8c4a8', push: STONE_CLAD.rock.push, heavy: true,
+    burst: thump(150, 0.005),
+  },
+  'rock-crash': {
+    what: '내리꽂기', scale: STONE_CLAD.dive.damageScale, color: '#d8c4a8', push: STONE_CLAD.dive.push, heavy: true,
+    burst: thud({ shake: [280, 0.011], heavySound: true, dust: [12, 120], crater: 1.1 }),
+  },
+  'stone-spikes': {
+    what: '솟는 돌', scale: STONE_CLAD.spikes.damageScale, color: '#d8c4a8', push: STONE_CLAD.spikes.push, heavy: true,
+    burst: thump(170, 0.006),
   },
   // 부식의 집행자 2페이즈의 장막
   veil: {

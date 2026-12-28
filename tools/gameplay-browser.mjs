@@ -5,6 +5,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
+import { RELEASE_GRAPHICS } from './browser-harness.mjs';
 // 맵 크기·좌표는 게임 코드에서 그대로 가져온다(맵을 넓히거나 줄여도 기대값이 따라간다).
 import { ENEMY, PLAYER, WORLD_HEIGHT, WORLD_WIDTH } from '../src/config.ts';
 import { heroFrame, strikePoseStart } from '../src/entities/heroFrames.ts';
@@ -91,6 +92,12 @@ const RESTART_AT = `const restartAt = async (map) => {
   throw Error('맵 입장 시간 초과: ' + map);
 };`;
 
+/** 지금 페이지의 그림 메모리를 놓고 다음 페이지로 간다 */
+async function leaveTo(search) {
+  await evaluate(RELEASE_GRAPHICS).catch(() => undefined);
+  await send('Page.navigate', { url: appUrl + search });
+}
+
 async function load(map = 'south-field', { guide = false } = {}) {
   // 긴 전체 실행의 끝무렵에는 헤드리스 Chromium에서 새 페이지가 가끔 아주 느리게(1초에 1프레임 남짓) 돌아
   // 준비 시간을 넘긴다(브라우저 디버깅 기능을 켜면 사라져 원인은 못 찾았다). 그럴 때 한 번 다시 불러온다.
@@ -98,7 +105,7 @@ async function load(map = 'south-field', { guide = false } = {}) {
   await evaluate(`(() => { try { __saves.removeItem('untitled-rpg.afterglow'); } catch {} return true; })()`).catch(() => undefined);
   for (let attempt = 0; ; attempt++) {
     const search = '?test=' + ++navigation + '&map=' + map;
-    await send('Page.navigate', { url: appUrl + search });
+    await leaveTo(search);
     try {
       await until(() => evaluate(`location.search === ${JSON.stringify(search)} && !!window.__game?.scene.getScene('game')?.damageNumbers`));
       break;
@@ -1274,6 +1281,7 @@ test('좌우와 위쪽 1타의 몸 크기는 걷기와 자연스럽게 이어지
     return [[-1, 0], [1, 0], [0, -1]].map(([dx, dy]) => {
       p.revive(1000, 640); s.comboExpiresAt = 0;
       hero.setWeapon('iron-sword');
+      hero.locomotionTime = 0; // 걸음의 출렁임이 아니라 몸 크기를 잰다
       hero.setLocomotion('walk', 1); hero.setMovement(dx, dy); hero.play('hero-walk');
       const walk = height();
       s.startAttack(1000, dx, dy);
@@ -1591,7 +1599,7 @@ test('일시정지는 게임 시계를 멈추고, 뒤로가기·앱 전환으로
   assert.equal(reopened.window, result.changed.window);
 });
 
-test('느린 화면 중의 공격도 맞고, 칼이 닿으면 게임 시간이 잠깐 멈추며 맞은 슬라임은 납작해졌다가 돌아온다', async () => {
+test('느린 화면 중의 공격도 맞고, 1타는 게임 시간을 멈추지 않지만 3타 마무리는 잠깐 멈추며 맞은 슬라임은 납작해졌다가 돌아온다', async () => {
   await load();
   const result = await evaluate(`(() => {
     const g = window.__game;
@@ -1608,21 +1616,27 @@ test('느린 화면 중의 공격도 맞고, 칼이 닿으면 게임 시간이 �
     let { s, e } = setup();
     s.slowMotionLeft = 650; s.startAttack(s.now, 1, 0); step(80);
     const slowDamage = 999 - e.character.hp;
-    // 히트스톱과 찌그러짐: 칼이 처음 닿는 프레임을 찾는다
-    ({ s, e } = setup());
-    s.startAttack(s.now, 1, 0);
-    let frames = 0;
-    while (e.character.hp === 999 && frames < 200) { step(); frames++; }
+    // 히트스톱과 찌그러짐: 칼이 처음 닿는 프레임을 찾는다. 1타는 화면을 얼리지 않고 3타 마무리만 멈춘다
+    const strike = (stage) => {
+      ({ s, e } = setup());
+      s.comboStage = stage; s.comboExpiresAt = s.now + 1000;
+      s.startAttack(s.now, 1, 0);
+      for (let frames = 0; e.character.hp === 999 && frames < 200; frames++) step();
+      return s.hitStopLeft;
+    };
+    const lightStop = strike(0);
+    strike(2);
     const hitAtNow = s.now, stop = s.hitStopLeft, squash = e.character.sprite.scaleX;
     step(1);
     const frozenAfterHit = s.now === hitAtNow;
     step(30);
     const resumed = s.now > hitAtNow;
     const settled = Math.abs(e.character.sprite.scaleX - 1) < 1e-6 && Math.abs(e.character.sprite.scaleY - 1) < 1e-6;
-    return { slowDamage, hit: e.character.hp < 999, stop, frozenAfterHit, resumed, squash, settled };
+    return { slowDamage, hit: e.character.hp < 999, lightStop, stop, frozenAfterHit, resumed, squash, settled };
   })()`);
   assert.ok(result.slowDamage > 0, '느린 화면 중 공격이 맞아야 한다');
   assert.equal(result.hit, true);
+  assert.equal(result.lightStop, 0);
   assert.ok(result.stop > 0);
   assert.equal(result.frozenAfterHit, true);
   assert.equal(result.resumed, true);
@@ -2696,7 +2710,7 @@ test('맵을 지정하지 않으면 처음 화면에서 시작하고, 시작하�
   // 앞 테스트가 남긴 진행 저장이 있으면 버튼이 이어하기로 바뀌므로, 저장을 비워 새 게임으로 연다.
   await evaluate('localStorage.clear()').catch(() => undefined);
   const search = '?test=' + ++navigation;
-  await send('Page.navigate', { url: appUrl + search });
+  await leaveTo(search);
   await until(() => evaluate(`location.search === ${JSON.stringify(search)} && !!window.__game?.scene.isActive('title')`));
   const before = await evaluate(`(() => {
     const g = window.__game, t = g.scene.getScene('title');
@@ -2786,15 +2800,16 @@ test('몬스터 원화는 8방향 이동과 공격 단계를 표시하며 맵별
     const s = window.__game.scene.getScene('game'), e = s.enemies[0], art = e.character.sprite;
     const directions = [[0,1],[-1,0],[1,0],[0,-1],[-1,1],[1,1],[-1,-1],[1,-1]];
     const frames = directions.map(([x,y]) => { art.play('slime-green-walk'); art.setMovement(x,y); art.advance(140); return art.list[0].frame.name; });
-    art.showAttack(100,480,110,220); const windup=art.list[0].frame.name;
+    art.showAttack(100,480,110,220); const ready=art.list[0].frame.name;
+    art.showAttack(300,480,110,220); const windup=art.list[0].frame.name;
     art.showAttack(500,480,110,220); const strike=art.list[0].frame.name;
     art.showAttack(620,480,110,220); const recover=art.list[0].frame.name;
-    return { kinds:s.enemies.map(e=>e.kind), frames, windup,strike,recover,
+    return { kinds:s.enemies.map(e=>e.kind), frames, ready,windup,strike,recover,
       textures:Object.keys(s.textures.list).filter(k=>k.startsWith('monster-')) };
   })()`);
   assert.deepEqual(new Set(field.kinds), new Set(['slime', 'waterdrop-mushroom']));
   assert.equal(new Set(field.frames).size, 8);
-  assert.ok(field.windup.endsWith('-1') && field.strike.endsWith('-2') && field.recover.endsWith('-3'));
+  assert.ok(field.ready.endsWith('-0') && field.windup.endsWith('-1') && field.strike.endsWith('-2') && field.recover.endsWith('-3'));
   assert.equal(field.textures.some(k => k.includes('iron-scale-lizard')), false);
   await load('west-forest');
   const kinds = await evaluate(`window.__game.scene.getScene('game').enemies.map(e=>e.kind)`);
@@ -3274,7 +3289,7 @@ test('새 게임 오프닝: 시온이 스스로 걸으며 마을 사람과 이�
   await load('village-north');
   await evaluate(`__saves.removeItem('untitled-rpg.opening'); true`);
   const search = '?test=' + ++navigation + '&map=village-north&opening';
-  await send('Page.navigate', { url: appUrl + search });
+  await leaveTo(search);
   await until(() => evaluate(`location.search === ${JSON.stringify(search)} && !!window.__game?.scene.getScene('game')?.damageNumbers`));
   await evaluate('window.__game.loop.sleep()');
   const result = await evaluate(`(() => {
@@ -3845,7 +3860,7 @@ test('1장 보스 부식의 집행자: 경고 뒤 등장하고, 빠르게 두 �
   assert.deepEqual(result.spawned, { kind: 'corrosion-executioner', isBoss: true, hp: 2700, bar: true });
   assert.ok(Math.abs(result.gap1 - 360) <= 45, `연속 돌진 사이 ${result.gap1}ms`);
   assert.ok(result.gap2 >= 700, `두 번째 돌진 뒤에는 숨을 고른다 ${result.gap2}ms`);
-  assert.deepEqual(result.chargePoses, [1, 2, 3], '돌진 준비·타격·제동에 전용 공격 그림을 쓴다');
+  assert.deepEqual(result.chargePoses, [0, 1, 2, 3], '돌진 준비·타격·제동에 전용 공격 그림을 쓴다');
   assert.equal(result.returnedToWalk, true, '돌진이 끝나면 기본 자세로 돌아온다');
   assert.equal(result.armored, true);
   assert.deepEqual(result.roar, { state: 'roar', untouchable: true, until: true });
@@ -3880,7 +3895,8 @@ test('습격의 부식의 추적자와 잿빛 나방은 8방향 전용 공격 �
           return { frame: sprite.image.frame.name, key: sprite.image.texture.key };
         };
         const strike = windupMs + strikeMs, end = strike + returnMs;
-        const poses = [at(1), at(windupMs + 1), at(strike), at(strike + 1), at(end)];
+        // 준비 앞부분(0)은 짧은 타에서 건너뛰므로, 몸을 다 웅크린 뒷부분(1)부터 본다.
+        const poses = [at(windupMs * 0.7), at(windupMs + 1), at(strike), at(strike + 1), at(end)];
         return { poses, hits, state: enemy.state };
       })];
     }));
@@ -4474,7 +4490,7 @@ test('여관의 로제타에게 쉬어 가거나 집 침대에서 쉬면 체력�
   // 저장된 진행이 없으면 처음 화면이 세계관 프롤로그부터 틀어 주므로(이 테스트만 돌릴 때), 본 것으로 적어 둔다.
   await evaluate(`__saves.setItem('untitled-rpg.prologue', 'seen'); true`);
   const search = '?test=' + ++navigation;
-  await send('Page.navigate', { url: appUrl + search });
+  await leaveTo(search);
   await until(() => evaluate(`location.search === ${JSON.stringify(search)} && !!window.__game?.scene.isActive('title')`));
   await evaluate(`window.__game.scene.getScene('title').start()`);
   await until(() => evaluate(`!!window.__game.scene.getScene('game')?.damageNumbers && window.__game.scene.isActive('game')`));
@@ -6851,8 +6867,8 @@ test('안개 실 잣기는 바닥을 예고하고 시온·에반을 묶으며 �
     const until = (condition) => { for (let i = 0; !condition() && i < 450; i++) tick(); return condition(); };
     until(() => threads.active);
     const warned = pattern.commandBuffer.length > 0 && weaveArt.visible && weaveArt.frame.name === 'weave-start' && !threads.holds(p)
-      && caster.character.sprite.list[0].frame.name === 'attack-left-1';
-    const realShadow = caster.character.shadow.frame.name === 'shadow-left-1';
+      && caster.character.sprite.list[0].frame.name === 'attack-left-0';
+    const realShadow = caster.character.shadow.frame.name === 'shadow-left-0';
     const hp = p.hp, bossHp = caster.character.hp;
     const caught = until(() => threads.holds(p));
     const heldArt = bindArt.visible && bindArt.frame.name === 'bind-rise';
@@ -6981,13 +6997,14 @@ test('나루의 후반부 원화와 늪 마물의 잠복·출현을 재생한다
   })()`);
   assert.deepEqual(actions, { missing: [], caught: 'npc-bell-ringer-caught' });
 
-  for (const [group, count, first] of [['rescue', 4, 'cocoon-asleep'], ['bell-carry', 1, 'carry-step-1']]) {
+  // 그림은 저절로 다음 칸으로 넘어가므로 어느 칸인지는 보지 않는다.
+  for (const [group, count, prefix] of [['rescue', 4, 'cocoon-'], ['bell-carry', 1, 'carry-step-']]) {
     await load('east-stream&companion=none&npcs=' + group);
     const found = await evaluate(`window.__game.scene.getScene('game').children.list
       .filter(o => o.texture?.key.startsWith('../assets/chapter2/'))
       .map(o => [o.frame.name, o.texture.getFrameNames().length])`);
     assert.equal(found.length, count);
-    assert(found.every(([name, size]) => name === first && size > 1), JSON.stringify(found));
+    assert(found.every(([name, size]) => name.startsWith(prefix) && size > 1), JSON.stringify(found));
   }
 
   await load('reed-swamp&companion=none');
@@ -9817,7 +9834,7 @@ test('브람과의 결투는 칼의 자세가 묻는다: 치켜든 칼은 패링
     }, 200);
     return { frames, caught, broken, blow, sweepFrames: [...sweepFrames] };
   })()`));
-  assert.deepEqual(result, { frames: ['1', '2', '3'], caught: 'riposte', broken: 'broken', blow: true,
+  assert.deepEqual(result, { frames: ['1', '0', '3'], caught: 'riposte', broken: 'broken', blow: true,
     sweepFrames: ['sweep-start', 'sweep-crest', 'sweep-release'] });
 });
 

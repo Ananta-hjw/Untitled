@@ -164,6 +164,7 @@ export const CHAPTER_THIRTEEN_INSPECTIONS: Record<string, DialogueLine[]> = {
     hero('…이거, 그 검은 짐승들 발톱이랑 같아.'),
     gorgeIris('벽 밑에서 본 발자국이 지난달이었어. 이 자국도 그쯤 된 것 같아.'),
     gorgeIris('이 상처 가리려고 돌을 껴입기 시작했나 봐.'),
+    hero('…보지 말라고 했었어. 이거였구나.'),
     hero('어디로 갔는지는?'),
     gorgeIris('…돌에는 안 적혀 있네. 미안.'),
     hero('아니야. 지나간 건 맞잖아. 그거면 됐어.'),

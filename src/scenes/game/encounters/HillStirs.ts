@@ -61,7 +61,10 @@ export class HillStirs implements Encounter<Enemy> {
         host.hill()?.hillRises(true);
         host.setHeroFloor(Math.ceil(host.heroHealth().maxHp * HILL_STIRS.heroFloor));
         const skills = enemy.skillsOf('stone-clad');
-        if (skills) skills.arena = STONE_CLAD_ARENA;
+        if (skills) {
+          skills.arena = STONE_CLAD_ARENA;
+          skills.repertoire = ['slash', 'dive'];
+        }
         // 지금은 결을 모른다: 어디를 쳐도 튕겨 나온다.
         enemy.setContactRule(() => ({ blocked: true, popup: '튕김' }));
       },

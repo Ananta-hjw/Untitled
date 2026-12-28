@@ -63,7 +63,7 @@ Before connecting new or revised map ground, view several 100% crops of the sour
 
 ## Fighting Traits
 
-Whenever you design or add a character who fights in the game — an ally (companion, fighting NPC) or an enemy of upper rank or above (상급 이상: commanders, bosses, heirs, named rivals) — always propose its fighting traits: the character's own fighting style and signature combat arts (skills), each with a one-line reason tied to its story. There are no jobs or job advancement (the user removed them); a skill belongs to the character, not to a class, and Sion learns new arts through the story. Propose traits only for characters who need to fight; people who never fight (villagers, shopkeepers, story-only characters) and low/mid-rank minions get none.
+Whenever you design or add a character who fights in the game — an ally (companion, fighting NPC) or an enemy of upper rank or above (상급 이상: commanders, bosses, heirs, named rivals) — always propose its fighting traits: the character's own fighting style and signature combat arts (skills), each with a one-line reason tied to its story. There are no jobs or job advancement (the user removed them); a skill belongs to the character, not to a class, and Sion learns new arts through the story. Propose traits only for characters who need to fight; people who never fight (villagers, shopkeepers, story-only characters) and low/mid-rank minions get none. From chapter 13 on, a boss fight is always against an upper-rank (상급) foe or above.
 
 ## Enemy Skills
 

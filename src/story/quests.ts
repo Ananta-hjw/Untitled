@@ -3869,7 +3869,7 @@ export const QUESTS: QuestDef[] = [
     objective: { label: '옛 갱도의 카이렌과 이야기하기', need: 1, event: 'talk', npc: 'kairen', map: 'old-mine' },
     sections: [
       { title: '백을 세겠습니다', steps: 3 },
-      { title: '무엇부터 벗길까', steps: 2 },
+      { title: '산을 뜯어 입은 것', steps: 2 },
       { title: '백하나', steps: 2 },
     ],
     steps: [

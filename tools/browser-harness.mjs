@@ -23,6 +23,12 @@ export async function until(check, timeoutMs = 30000) {
   throw new Error('개발 서버 또는 Chromium 준비 시간 초과');
 }
 
+/**
+ * 떠나는 페이지가 그림 메모리를 놓게 하는 식. 크롬이 지난 페이지를 한동안 붙들고 있어서, 맵을 이어 열면 몇 GB가 쌓여
+ * 브라우저가 강제로 꺼진다.
+ */
+export const RELEASE_GRAPHICS = "window.__game?.renderer?.gl?.getExtension('WEBGL_lose_context')?.loseContext(); true";
+
 export class BrowserHarness {
   vite;
   chrome;
@@ -132,6 +138,7 @@ export class BrowserHarness {
 
   async navigate(search, ready) {
     this.navigation++;
+    await this.evaluate(RELEASE_GRAPHICS);
     await this.send('Page.navigate', { url: this.appUrl + search });
     await until(ready);
   }
