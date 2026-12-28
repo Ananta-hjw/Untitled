@@ -12,7 +12,8 @@ export interface ForgeBellowsTools extends Pick<ForgeBellowsHost, 'hammer' | 'hi
 }
 
 /** 대장간 그림에서 화덕의 불이 있는 자리 (원화 좌표) */
-const FIRE_ART = { x: 342, y: 330 } as const;
+const FIRE_ART = { x: 351, y: 394 } as const;
+const ANVIL_ART = { x: 307, y: 568 } as const;
 /** 도란의 말풍선: 불을 가리지 않게 오른쪽 위에 띄운다 */
 const SPEECH = { x: 190, y: -150 } as const;
 
@@ -31,9 +32,18 @@ export class ForgeBellows {
     host.clearCallouts();
     this.hidden = hideScreenUi(host.scene, host.shade);
     doran.setQuestMarker(undefined);
-    const smithy = INTERIORS.find(room => room.id === 'smithy')!, fire = interiorArtPoint(smithy, FIRE_ART.x, FIRE_ART.y);
+    const smithy = INTERIORS.find(room => room.id === 'smithy')!;
+    const fire = interiorArtPoint(smithy, FIRE_ART.x, FIRE_ART.y);
+    const anvil = interiorArtPoint(smithy, ANVIL_ART.x, ANVIL_ART.y);
+    const previousPose = doran.currentStoryAction;
     this.stage = new ForgeBellowsStage({
-      scene: host.scene, fire, smith: { x: doran.x + SPEECH.x, y: doran.y + SPEECH.y }, hammer: tools.hammer, hiss: tools.hiss, end: done => this.finish(done),
+      scene: host.scene, fire, anvil, smith: { x: doran.x + SPEECH.x, y: doran.y + SPEECH.y },
+      hammer: tools.hammer, hiss: tools.hiss,
+      hammerPose: pose => {
+        const action = `forge-${pose}`;
+        if (doran.currentStoryAction !== action) doran.setStoryAction(action);
+      },
+      end: done => { doran.setStoryAction(previousPose); this.finish(done); },
     });
   }
 

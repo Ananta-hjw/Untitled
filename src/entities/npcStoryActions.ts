@@ -1,3 +1,5 @@
+import pioSparUrl from '../assets/characters/pio/spar.webp?url';
+import pioSparFrames from '../assets/characters/pio/spar-frames.json';
 import stretcherKnightUrl from '../assets/characters/graven-knight/stretcher-pose.webp?url';
 import rickPosesUrl from '../assets/characters/rick/story-poses.webp?url';
 import rickPoses from '../assets/characters/rick/story-poses.json';
@@ -269,9 +271,13 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
     ...bramCombatPoses('shove-shout-source.png', bramSkillsUrl),
   },
   ...Object.fromEntries((['pio', 'hanna', 'orsa'] as const).map(skin => [skin,
-    measuredPoses('npc-refugee-shelter', refugeeShelterUrl,
-      refugeeShelter.frames.filter(frame => frame.name.startsWith(`${skin}-`))
-        .map(frame => ({ ...frame, bodyHeight: refugeeShelter.frames.find(f => f.name === `${skin}-wary`)!.bodyHeight }))),
+    {
+      ...measuredPoses('npc-refugee-shelter', refugeeShelterUrl,
+        refugeeShelter.frames.filter(frame => frame.name.startsWith(`${skin}-`))
+          .map(frame => ({ ...frame, bodyHeight: refugeeShelter.frames.find(f => f.name === `${skin}-wary`)!.bodyHeight }))),
+      ...(skin === 'pio' ? Object.fromEntries(Object.entries(measuredPoses('npc-pio-spar', pioSparUrl, pioSparFrames.frames))
+        .map(([name, action]) => [name, { ...action, deferred: true }])) : {}),
+    },
   ])),
   toma: {
     'pull-cart': { key: 'npc-toma-pull-cart', url: tomaPullUrl, frames: tomaPull.frames,
@@ -384,6 +390,8 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
   // 서브 7 "약값": 침대에 누워 쉬는 어머니(침대는 실내 그림의 것), 돌아와 고개를 숙이는 아들.
   'bell-ringer-mother': { 'bed-rest': { ...specialAction('bell-ringer-mother', 'bed-rest', BED_REST_BODY), onTalk: 'keep' } },
   doran: {
+    ...measuredPoses('npc-doran-hammer', doranHammerUrl, doranHammerData.frames
+      .map(frame => ({ ...frame, name: `forge-${frame.name}`, bodyHeight: doranHammerData.bodyHeight }))),
     hammer: { key: 'npc-doran-hammer', url: doranHammerUrl, frames: doranHammerData.frames,
       fps: doranHammerData.fps, bodyHeight: doranHammerData.bodyHeight, onTalk: 'pause' },
   },

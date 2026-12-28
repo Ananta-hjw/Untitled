@@ -25,12 +25,24 @@ export function preloadRuinsArt(scene: Phaser.Scene): void {
 type WallArt = { readonly wall: string; readonly side: string; readonly cap: string };
 export function buildRuinsWalls(scene: Phaser.Scene, horizontal: readonly HorizontalWall[], vertical: readonly VerticalWall[], art: WallArt = RUINS_ART): Phaser.GameObjects.GameObject[] {
   const parts: Phaser.GameObjects.GameObject[] = [];
-  const add = <T extends Phaser.GameObjects.TileSprite | Phaser.GameObjects.Image>(part: T): T => {
+  const add = <T extends Phaser.GameObjects.Image>(part: T): T => {
     parts.push(part);
     return part;
   };
-  const tile = (key: string, x: number, y: number, w: number, h: number, depth: number) =>
-    add(scene.add.tileSprite(x, y, w, h, key).setOrigin(0, 0).setDepth(depth));
+  // 정적 돌벽을 TileSprite 대신 일반 Image 조각으로 이어 붙여 WebGL 배치가 끊기지 않게 한다.
+  const tile = (key: string, x: number, y: number, w: number, h: number, depth: number) => {
+    if (w <= 0 || h <= 0) return;
+    const frame = scene.textures.getFrame(key);
+    const fw = frame?.width || w, fh = frame?.height || h;
+    for (let oy = 0; oy < h; oy += fh) {
+      const segH = Math.min(fh, h - oy);
+      for (let ox = 0; ox < w; ox += fw) {
+        const segW = Math.min(fw, w - ox);
+        const image = add(scene.add.image(x + ox, y + oy, key).setOrigin(0, 0).setDepth(depth));
+        if (segW < fw || segH < fh) image.setCrop(0, 0, segW, segH);
+      }
+    }
+  };
   for (const { x, from, to } of vertical) {
     // 벽 끝은 윗면과 별도로 놓아 통로의 기존 너비를 지킨다.
     tile(art.side, x - SIDE_WIDTH / 2, from - 100, SIDE_WIDTH, to - from + 22, to + 20);

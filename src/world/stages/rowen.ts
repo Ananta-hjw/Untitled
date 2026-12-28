@@ -1,3 +1,4 @@
+import { FORGE_BELLOWS_ART, preloadBossEffect } from '../../combat/bossEffectArt';
 // 로웬 마을 (1장, 2장 시작): 습격 중 광장 출구 막기와 입장 문구, 북쪽 골목의 단서 그림, 남쪽 들판의 조사 물건 그림과
 // 나방 안내, 남문 안쪽 페른의 수레, 시온의 집 침대와 치유소 침대, 시아의 매듭 몸짓,
 // 6장의 고친 여관 지붕·남문 기둥, 「등불 상자와 첫 빛」의 드나드는 사람. 축제와 습격 무리·수비병은 오프닝 감독·보스전과 엮여 있어 아직 GameScene에 있다.
@@ -179,4 +180,11 @@ export const FIRST_WELL_STAGE: StageDefinition = {
       }
     },
   }),
+};
+
+/** 의뢰를 받고 바로 시작할 수 있어 대장간에 들어올 때 미리 읽는다. */
+export const FORGE_BELLOWS_STAGE_ART: StageDefinition = {
+  id: 'forge-bellows-art',
+  preload: scene => preloadBossEffect(scene, FORGE_BELLOWS_ART),
+  create: () => ({}),
 };

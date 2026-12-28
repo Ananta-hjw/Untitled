@@ -6,7 +6,7 @@ import { ringStrips, type RingBand } from './ringStrips';
 /** 부드러운 안개는 절반 해상도로 굽고 두 배로 늘려 그린다 */
 const BAKE = 0.5;
 const PAD = 240;
-const ROW = 32;
+const ROW = 56;
 const DEPTH = -40;
 /** 획의 가장자리가 옅게 번지는 몫 */
 const FEATHER = 8;
@@ -44,7 +44,13 @@ export class ArenaRing {
   }
 
   draw(arena: Arena, time: number, scale: number, alpha: number): void {
-    this.group?.setPosition(arena.x, arena.y).setScale(scale).setAlpha(alpha).setVisible(true);
+    const group = this.group;
+    if (group) {
+      if (group.x !== arena.x || group.y !== arena.y) group.setPosition(arena.x, arena.y);
+      if (group.scaleX !== scale || group.scaleY !== scale) group.setScale(scale);
+      if (group.alpha !== alpha) group.setAlpha(alpha);
+      if (!group.visible) group.setVisible(true);
+    }
     this.wisps?.setRotation(time / 8000);
     this.inner?.setAlpha(0.72 + 0.28 * Math.sin(time / 180));
   }

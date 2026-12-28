@@ -71,6 +71,8 @@ export class SanctumFlame {
   private readonly flame: Phaser.GameObjects.Image;
   private readonly glow: Phaser.GameObjects.Image;
   private elapsed: number;
+  private isLit = false;
+  private active = true;
 
   constructor(scene: Phaser.Scene, private readonly size: number, phaseMs: number, private readonly spread = 1.6) {
     this.elapsed = phaseMs;
@@ -79,8 +81,21 @@ export class SanctumFlame {
   }
 
   set lit(lit: boolean) {
-    this.flame.setVisible(lit);
-    this.glow.setVisible(lit);
+    this.isLit = lit;
+    this.syncVisibility();
+  }
+
+  /** 시야 밖 방의 ADD 블렌드 글로우가 배치를 끊지 않도록 화면 밖에서는 숨긴다. */
+  setActive(active: boolean): void {
+    if (this.active === active) return;
+    this.active = active;
+    this.syncVisibility();
+  }
+
+  private syncVisibility(): void {
+    const show = this.isLit && this.active;
+    if (this.flame.visible !== show) this.flame.setVisible(show);
+    if (this.glow.visible !== show) this.glow.setVisible(show);
   }
 
   place(x: number, y: number, depth: number): this {

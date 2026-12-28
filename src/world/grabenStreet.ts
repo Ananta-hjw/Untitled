@@ -32,25 +32,20 @@ export const STREET_LANDMARK_AT: Readonly<Record<StreetLandmarkId, Point>> = {
   'side-gate': { x: STREET_SIDE_GATE.x, y: STREET_SIDE_GATE.y + 66 },
 };
 
-const house = (frame: 'village-house-a' | 'village-house-b' | 'watchtower', x: number, y: number, width: number, label?: string): VillageProp =>
+const house = (frame: 'village-house-a' | 'village-house-b', x: number, y: number, width: number, label?: string): VillageProp =>
   ({ frame, texture: ferryTexture(frame), x, y, width, ...(label ? { label } : {}), footprint: { rx: width * 0.42, ry: width * 0.18, shape: 'rect', offsetY: -width * 0.18 + 6 } });
 
 const PROPS: VillageProp[] = [
   // 북쪽 중앙의 종탑과 좌우 건물
-  house('watchtower', STREET_BELL_TOWER.x, STREET_BELL_TOWER.y - 40, 210, '그라벤 종탑'),
   { frame: 'crates', texture: GRABEN_ART.barracks, x: 460, y: 640, width: 520, label: '서기관 청사',
     footprint: { rx: 230, ry: 88, shape: 'rect', offsetY: -82 } },
   house('village-house-a', 1840, 620, 440, '기사단 의무실'),
   house('village-house-b', 420, 1440, 400, '종탑 잡화점'),
   house('village-house-a', 1860, 1420, 430, '종탑 대장간'),
-  // 가운데 분수(우물), 가로등, 상자
-  { frame: 'well', texture: ferryTexture('well'), x: STREET_FOUNTAIN.x, y: STREET_FOUNTAIN.y, width: 170, footprint: { rx: 66, ry: 28 } },
-  { frame: 'crates', texture: ferryTexture('crates'), x: STREET_SMITHY.x, y: STREET_SMITHY.y, width: 120, footprint: { rx: 48, ry: 20 } },
-  { frame: 'lamp-post', texture: ferryTexture('lamp-post'), x: STREET_LANTERN.x, y: STREET_LANTERN.y, width: 64, footprint: { rx: 14, ry: 10 } },
-  { frame: 'lamp-post', texture: ferryTexture('lamp-post'), x: 1460, y: 1180, width: 64, footprint: { rx: 14, ry: 10 } },
-  { frame: 'lamp-post', texture: ferryTexture('lamp-post'), x: 860, y: 1840, width: 64, footprint: { rx: 14, ry: 10 } },
-  { frame: 'lamp-post', texture: ferryTexture('lamp-post'), x: 1440, y: 1840, width: 64, footprint: { rx: 14, ry: 10 } },
+
 ];
+
+export const STREET_OTHER_LAMPS: readonly Point[] = [{ x: 1460, y: 1180 }, { x: 860, y: 1840 }, { x: 1440, y: 1840 }];
 
 export const GRABEN_STREET_MAP: GameMap = {
   id: GRABEN_STREET,
@@ -61,7 +56,13 @@ export const GRABEN_STREET_MAP: GameMap = {
   props: PROPS,
   buildings: [],
   npcs: [],
-  obstacles: [],
+  obstacles: [
+    { x: STREET_BELL_TOWER.x, y: STREET_BELL_TOWER.y - 72, rx: 90, ry: 38, shape: 'rect' },
+    { ...STREET_FOUNTAIN, rx: 66, ry: 28 },
+    { ...STREET_SIDE_GATE, rx: 56, ry: 12, shape: 'rect' },
+    { x: STREET_SMITHY.x - 56, y: STREET_SMITHY.y + 12, rx: 22, ry: 12 },
+    ...[STREET_LANTERN, ...STREET_OTHER_LAMPS].map(at => ({ ...at, rx: 14, ry: 10 })),
+  ],
   spawn: STREET_FROM_GRABEN,
   enemies: [],
   exits: [

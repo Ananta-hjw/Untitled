@@ -1,18 +1,24 @@
 // 8장 서브 「두 번째 벼림」의 풀무 밟기 화면 (규칙은 story/forgeBellows.ts). 누르고 있으면 밟고 떼면 쉰다.
 import type Phaser from 'phaser';
+import { BossEffectBursts } from '../combat/BossEffectBursts';
+import { FORGE_BELLOWS_ART, registerBossEffect } from '../combat/bossEffectArt';
 import { DEPTH_UI } from '../config';
 import { BellowsRun, FORGE_CALLS, type ForgeEvent } from '../story/forgeBellows';
 import { menuButton, placeMenuButton } from '../ui/menuSkin';
 import type { Point } from './maps';
 import type { MiniGame, MiniGameInput } from './MiniGame';
 
+export type HammerPose = 'ready' | 'raise' | 'swing' | 'strike';
+
 export interface ForgeBellowsHost {
   readonly scene: Phaser.Scene;
   /** 화덕의 불과 도란의 머리 (맵 좌표) */
   readonly fire: Point;
+  readonly anvil: Point;
   readonly smith: Point;
   /** 도란이 망치를 내리친다 */
   hammer(): void;
+  hammerPose(pose: HammerPose): void;
   /** 불이 꺼졌다 */
   hiss(): void;
   /** 다 벼렸으면 true, 도중에 그만두면 false */
@@ -26,7 +32,9 @@ const SAY_MS = 2600;
 const UI_DEPTH = DEPTH_UI + 12;
 const FONT = 'system-ui, sans-serif';
 const BAR = { x: -230, y: 78, w: 460, h: 20 } as const;
-const SPARKS = 10;
+const FLAME_DEPTH_OFFSET = 400;
+const FIRE_OUT_MS = 230;
+const SPARK_FRAMES = ['hammer-start', 'hammer-burst', 'hammer-fade'] as const;
 
 /** 불의 세기가 보이는 빛깔: 검붉은 색 → 붉은색 → 귤색 → 흰색 */
 const GLOW = [[0, 0x4a1c14], [0.35, 0xb8341c], [0.6, 0xf0702a], [0.82, 0xffc25a], [1, 0xfff4d8]] as const;
@@ -42,6 +50,9 @@ export class ForgeBellowsStage implements MiniGame {
   private readonly ui: Phaser.GameObjects.Container;
   private readonly bars: Phaser.GameObjects.Graphics;
   private readonly glow: Phaser.GameObjects.Graphics;
+  private readonly flame?: Phaser.GameObjects.Image;
+  private readonly sparks?: BossEffectBursts;
+  private relightAt = -Infinity;
   private readonly status: Phaser.GameObjects.Text;
   private readonly speech: Phaser.GameObjects.Text;
   private speechUntil = 0;
@@ -71,7 +82,12 @@ export class ForgeBellowsStage implements MiniGame {
     placeMenuButton(buttons, quit, 0, 672, 146, 50);
     this.ui = scene.add.container(scene.scale.gameSize.width / 2, 14, [panel, title, this.status, labels, this.bars, hint, buttons, quit])
       .setScrollFactor(0).setDepth(UI_DEPTH).setName('forge-bellows-ui');
-    this.glow = scene.add.graphics().setDepth(host.fire.y + 400).setName('forge-glow');
+    this.glow = scene.add.graphics().setDepth(host.fire.y + FLAME_DEPTH_OFFSET).setName('forge-glow');
+    if (registerBossEffect(scene, FORGE_BELLOWS_ART)) {
+      this.flame = scene.add.image(host.fire.x, host.fire.y, FORGE_BELLOWS_ART, 'low-a')
+        .setOrigin(0.5, 1).setDepth(this.glow.depth + 1).setName('forge-flame');
+      this.sparks = new BossEffectBursts(scene, FORGE_BELLOWS_ART);
+    }
     this.speech = scene.add.text(host.smith.x, host.smith.y, '', {
       fontFamily: FONT, fontSize: '19px', color: '#3a2a18', backgroundColor: '#fff6e0', padding: { x: 12, y: 8 },
     }).setResolution(2).setOrigin(0.5, 1).setDepth(UI_DEPTH - 1).setVisible(false);
@@ -91,6 +107,8 @@ export class ForgeBellowsStage implements MiniGame {
       if (this.run.inBand && this.elapsed >= this.nextHammer) {
         this.nextHammer = this.elapsed + HAMMER_MS;
         this.lastHammer = this.elapsed;
+        const { x, y } = this.host.anvil;
+        this.sparks?.play(SPARK_FRAMES, x, y, y + 65, this.elapsed, 380, 115, 0.5, 0.92);
         this.host.hammer();
       }
     }
@@ -106,6 +124,8 @@ export class ForgeBellowsStage implements MiniGame {
     input.off('pointerup', this.release, this);
     input.off('pointerupoutside', this.release, this);
     this.glow.destroy();
+    this.flame?.destroy();
+    this.sparks?.destroy();
     this.speech.destroy();
     this.ui.destroy();
   }
@@ -121,6 +141,8 @@ export class ForgeBellowsStage implements MiniGame {
   private react(event: ForgeEvent): void {
     if (event.kind === 'call') this.say(FORGE_CALLS[event.index]!.says);
     else if (event.kind === 'out') {
+      this.relightAt = this.elapsed + FIRE_OUT_MS;
+      this.sparks?.clear();
       this.host.hiss();
       this.say('꺼졌잖냐! …다시. 처음부터.');
     } else {
@@ -145,20 +167,32 @@ export class ForgeBellowsStage implements MiniGame {
     if (this.status.text !== status) this.status.setText(status);
     this.speech.setVisible(this.elapsed < this.speechUntil);
     this.drawFire(color);
+    this.sparks?.update(this.elapsed);
+    this.host.hammerPose(this.hammerPose());
+  }
+
+  private hammerPose(): HammerPose {
+    if (this.elapsed - this.lastHammer < 105) return 'strike';
+    if (!this.run.inBand || this.run.done || this.elapsed < 0) return 'ready';
+    const untilHammer = this.nextHammer - this.elapsed;
+    return untilHammer <= 100 ? 'swing' : untilHammer <= 260 ? 'raise' : 'ready';
   }
 
   private drawFire(color: number): void {
-    const { fire } = this.host, { heat } = this.run, flicker = 1 + 0.05 * Math.sin(this.elapsed / 70), g = this.glow.clear();
-    g.fillStyle(color, 0.1 + 0.12 * heat).fillCircle(fire.x, fire.y, (90 + 90 * heat) * flicker);
-    g.fillStyle(color, 0.3 + 0.3 * heat).fillCircle(fire.x, fire.y, (34 + 34 * heat) * flicker);
-    g.fillStyle(0xfff4d8, 0.75 * heat).fillCircle(fire.x, fire.y, 26 * heat * flicker);
-    // 망치질에 튀는 불똥
-    const t = (this.elapsed - this.lastHammer) / 420;
-    if (t < 0 || t >= 1) return;
-    for (let i = 0; i < SPARKS; i++) {
-      const angle = -Math.PI * (0.1 + 0.8 * i / (SPARKS - 1)), far = 30 + 80 * t * (0.6 + (i % 3) * 0.25);
-      g.fillStyle(0xffd98a, 1 - t).fillCircle(fire.x + Math.cos(angle) * far, fire.y + Math.sin(angle) * far + 70 * t * t, 3.4 * (1 - t) + 1);
+    const { fire } = this.host, { heat, wanted } = this.run;
+    const light = this.glow.clear();
+    const lit = this.elapsed >= this.relightAt;
+    this.flame?.setVisible(lit);
+    if (!lit) {
+      light.fillStyle(0x120b08, 0.64).fillEllipse(fire.x, fire.y - 18, 132, 68);
+      return;
     }
+    const flicker = 1 + 0.04 * Math.sin(this.elapsed / 70);
+    light.fillStyle(color, 0.10 + 0.12 * heat).fillEllipse(fire.x, fire.y - 24, 185 * flicker, 110 * flicker);
+    if (!this.flame) return;
+    const level = heat < wanted.from ? 'low' : heat > wanted.to ? 'high' : 'steady';
+    const phase = Math.floor(this.elapsed / 130) % 2 === 0 ? 'a' : 'b';
+    this.flame.setFrame(`${level}-${phase}`).setScale(flicker);
   }
 
   private report(done: boolean): void {

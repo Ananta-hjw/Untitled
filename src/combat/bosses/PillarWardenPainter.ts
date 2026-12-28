@@ -54,6 +54,10 @@ export class PillarWardenPainter {
   private tetherFlash?: { lines: readonly TetherLine[]; at: number };
   private groundDirty = false;
   private airDirty = false;
+  private readonly shadePts: Vec[] = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }];
+  private readonly wedgePts: Vec[] = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }];
+  private readonly ramPts: Vec[] = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }];
+  private readonly edgePt: Vec = { x: 0, y: 0 };
 
   constructor(scene: Phaser.Scene) {
     this.ground = scene.add.graphics().setDepth(GROUND).setName('warden-ground');
@@ -92,8 +96,8 @@ export class PillarWardenPainter {
   settle(): void {
     if (this.groundDirty) { this.ground.clear(); this.groundDirty = false; }
     if (this.airDirty) { this.air.clear(); this.airDirty = false; }
-    this.wake.setVisible(false);
-    this.chest.setVisible(false);
+    if (this.wake.visible) this.wake.setVisible(false);
+    if (this.chest.visible) this.chest.setVisible(false);
   }
 
   clear(): void {
@@ -158,11 +162,17 @@ export class PillarWardenPainter {
   }
 
   private drawRing(now: number): void {
-    this.shockwave.setVisible(false);
     const ring = this.ringAt;
-    if (!ring) return;
+    if (!ring) {
+      if (this.shockwave.visible) this.shockwave.setVisible(false);
+      return;
+    }
     const t = (now - ring.at) / RING_MS;
-    if (t >= 1) { this.ringAt = undefined; return; }
+    if (t >= 1) {
+      this.ringAt = undefined;
+      if (this.shockwave.visible) this.shockwave.setVisible(false);
+      return;
+    }
     const size = 160 + 1340 * t;
     this.shockwave.setFrame(t < 0.23 ? 'ring-start' : t < 0.67 ? 'ring-wave' : 'ring-fade')
       .setPosition(ring.x, ring.y).setDisplaySize(size, size * SQUASH).setAlpha(1 - t * 0.92).setVisible(true);
@@ -225,41 +235,51 @@ export class PillarWardenPainter {
 
   /** 성한 기둥 뒤의 안전한 그늘 */
   private shade(body: Vec, pillars: readonly Pillar[], t: number, blink: number): void {
-    const g = this.ground, { length, halfWidth } = PILLAR_WARDEN.shelter;
+    const g = this.ground, { length, halfWidth } = PILLAR_WARDEN.shelter, corners = this.shadePts;
     for (const p of pillars) {
       if (p.cracked) continue;
       const dx = p.x - body.x, dy = (p.y - body.y) / SQUASH, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
-      const at = (along: number, aside: number): Vec => ({ x: p.x + ux * along - uy * aside, y: p.y + (uy * along + ux * aside) * SQUASH });
-      const corners = [at(10, -halfWidth), at(length, -halfWidth), at(length, halfWidth), at(10, halfWidth)] as const;
+      const sx = -uy * halfWidth, sy = ux * halfWidth * SQUASH;
+      const nearX = p.x + ux * 10, nearY = p.y + uy * 10 * SQUASH;
+      const farX = p.x + ux * length, farY = p.y + uy * length * SQUASH;
+      corners[0]!.x = nearX - sx; corners[0]!.y = nearY - sy;
+      corners[1]!.x = farX - sx; corners[1]!.y = farY - sy;
+      corners[2]!.x = farX + sx; corners[2]!.y = farY + sy;
+      corners[3]!.x = nearX + sx; corners[3]!.y = nearY + sy;
       g.fillStyle(SAFE, 0.24 + 0.14 * t).fillPoints(corners as unknown as Phaser.Math.Vector2[], true);
       g.lineStyle(3, SAFE, 0.6 + 0.3 * blink).strokePoints(corners as unknown as Phaser.Math.Vector2[], true, true);
     }
   }
 
-  /** 살피는 빛: 발치에 고인 빛, 도는 빛줄기, 곧 쓸고 갈 자리, 성한 기둥의 그늘 */
+  /** 살피는 빛: 발치에 고인 빛, 도는 빛줄기, 곧 쓸고 갈 예고선, 성한 기둥의 그늘 */
   private watchLight(body: Vec, pillars: readonly Pillar[], arena: Arena | undefined, cast: Readonly<WardenCast>, elapsed: number, blink: number): void {
     const g = this.ground, { foot, castMs, halfDeg } = PILLAR_WARDEN.watch, t = cast.step === 'cast' ? Math.min(1, elapsed / castMs) : 1;
     g.fillStyle(LIGHT, 0.1 + 0.2 * t).fillEllipse(body.x, body.y, foot * 2 * t, foot * 2 * SQUASH * t);
-    g.lineStyle(4, WARN, 0.5 + 0.4 * blink).strokeEllipse(body.x, body.y, foot * 2, foot * 2 * SQUASH);
+    g.lineStyle(4, WARN, 0.5 + 0.4 * blink).strokeEllipse(body.x, body.y, foot * 2, foot * 2 * SQUASH, 28);
     this.shade(body, pillars, t, blink);
     if (!cast.beam) return;
     const { angle, lit, turn } = beamAt(cast.beam, elapsed), half = halfDeg * Math.PI / 180, reach = arena ? arena.rx * 2 : 1400;
-    const wedge = (from: number, to: number): Phaser.Math.Vector2[] => {
-      const points: Vec[] = [{ x: body.x, y: body.y }];
-      for (let i = 0; i <= 4; i++) {
-        const a = from + (to - from) * i / 4;
-        points.push(this.edgeOf(body, a, reach, arena));
+    const fillWedge = (from: number, to: number): Phaser.Math.Vector2[] => {
+      const pts = this.wedgePts;
+      pts[0]!.x = body.x; pts[0]!.y = body.y;
+      for (let i = 0; i <= 2; i++) {
+        this.edgeInto(body, from + (to - from) * i / 2, reach, arena, pts[i + 1]!);
       }
-      return points as Phaser.Math.Vector2[];
+      return pts as Phaser.Math.Vector2[];
     };
-    g.fillStyle(WARN, lit ? 0.16 : 0.1 + 0.16 * blink).fillPoints(wedge(angle, angle + turn * half * 4), true);
-    if (!lit) return;
-    g.fillStyle(LIGHT, 0.34 + 0.08 * blink).fillPoints(wedge(angle - half, angle + half), true);
-    g.fillStyle(0xffffff, 0.3).fillPoints(wedge(angle - half * 0.35, angle + half * 0.35), true);
+    if (!lit) {
+      g.fillStyle(WARN, 0.12 + 0.14 * blink).fillPoints(fillWedge(angle, angle + turn * half * 3.5), true);
+      return;
+    }
+    const lead = this.edgeInto(body, angle + turn * half * 3.2, reach, arena, this.edgePt);
+    g.lineStyle(4, WARN, 0.42 + 0.28 * blink).lineBetween(body.x, body.y, lead.x, lead.y);
+    g.fillStyle(LIGHT, 0.36 + 0.08 * blink).fillPoints(fillWedge(angle - half, angle + half), true);
+    const core = this.edgeInto(body, angle, reach, arena, this.edgePt);
+    g.lineStyle(8, 0xffffff, 0.62).lineBetween(body.x, body.y, core.x, core.y);
   }
 
   /** 몸에서 angle(바닥에 편 각) 쪽으로 결계 가장자리까지 */
-  private edgeOf(body: Vec, angle: number, reach: number, arena: Arena | undefined): Vec {
+  private edgeInto(body: Vec, angle: number, reach: number, arena: Arena | undefined, out: Vec): Vec {
     const dx = Math.cos(angle), dy = Math.sin(angle) * SQUASH;
     let far = reach;
     if (arena) {
@@ -267,20 +287,24 @@ export class PillarWardenPainter {
       const a = qx * qx + qy * qy, b = px * qx + py * qy, c = px * px + py * py - 1, root = b * b - a * c;
       if (root > 0) far = Math.max(0, (-b + Math.sqrt(root)) / a);
     }
-    return { x: body.x + dx * far, y: body.y + dy * far };
+    out.x = body.x + dx * far;
+    out.y = body.y + dy * far;
+    return out;
   }
 
   /** 돌진할 길. 길 위의 기둥에는 노란 고리가 뜬다 (들이받게 할 수 있다) */
   private ramPath(body: Vec, aim: Vec, pillars: readonly Pillar[], t: number, blink: number): void {
     const { distance, ry } = PILLAR_WARDEN.ram, g = this.ground, nx = -aim.y * ry, ny = aim.x * ry;
-    const end = { x: body.x + aim.x * distance, y: body.y + aim.y * distance };
-    g.fillStyle(0xff5a4a, 0.1 + 0.16 * t).fillPoints([
-      { x: body.x + nx, y: body.y + ny }, { x: end.x + nx, y: end.y + ny }, { x: end.x - nx, y: end.y - ny }, { x: body.x - nx, y: body.y - ny },
-    ] as Phaser.Math.Vector2[], true);
-    g.lineStyle(3, 0xff7a5a, 0.4 + 0.5 * blink).lineBetween(body.x, body.y, end.x, end.y);
+    const ex = body.x + aim.x * distance, ey = body.y + aim.y * distance, pts = this.ramPts;
+    pts[0]!.x = body.x + nx; pts[0]!.y = body.y + ny;
+    pts[1]!.x = ex + nx; pts[1]!.y = ey + ny;
+    pts[2]!.x = ex - nx; pts[2]!.y = ey - ny;
+    pts[3]!.x = body.x - nx; pts[3]!.y = body.y - ny;
+    g.fillStyle(0xff5a4a, 0.1 + 0.16 * t).fillPoints(pts as Phaser.Math.Vector2[], true);
+    g.lineStyle(3, 0xff7a5a, 0.4 + 0.5 * blink).lineBetween(body.x, body.y, ex, ey);
     for (const p of pillars) {
       const ahead = (p.x - body.x) * aim.x + (p.y - body.y) * aim.y, aside = Math.abs((p.x - body.x) * -aim.y + (p.y - body.y) * aim.x);
-      if (ahead > 0 && ahead < distance && aside < PILLAR_WARDEN.pillar.body.ry) g.lineStyle(5, SAFE, 0.5 + 0.5 * blink).strokeEllipse(p.x, p.y, 130, 74);
+      if (ahead > 0 && ahead < distance && aside < PILLAR_WARDEN.pillar.body.ry) g.lineStyle(5, SAFE, 0.5 + 0.5 * blink).strokeEllipse(p.x, p.y, 130, 74, 24);
     }
   }
 
@@ -346,15 +370,18 @@ export class PillarWardenPainter {
       const impact = this.impacts[i]!;
       if (now - impact.at >= BURST_MS[impact.frame]) this.impacts.splice(i, 1);
     }
-    this.effects.forEach((art, i) => {
+    for (let i = 0; i < this.effects.length; i++) {
+      const art = this.effects[i]!;
       const impact = this.impacts[i];
-      art.setVisible(!!impact);
-      if (!impact) return;
+      if (!impact) {
+        if (art.visible) art.setVisible(false);
+        continue;
+      }
       const t = (now - impact.at) / BURST_MS[impact.frame];
       const size = impact.frame === 'crumble' ? 160 : impact.frame === 'charge-parry' ? 132 : 112;
       art.setFrame(impact.frame).setPosition(impact.x, impact.y - (impact.frame === 'crumble' ? 78 - 35 * t : 0))
         .setDepth(impact.bodyDepth).setDisplaySize(size * (0.85 + 0.6 * t), size * (0.72 + 0.5 * t))
         .setAlpha(1 - t).setVisible(true);
-    });
+    }
   }
 }

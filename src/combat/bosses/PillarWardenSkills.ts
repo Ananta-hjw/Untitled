@@ -34,8 +34,9 @@ export interface WardenCast {
   stopped?: boolean;
   /** 금 간 기둥 후려치기 대상 기둥 */
   targetPillar?: Pillar;
-  /** 기둥 공명선 현재 선분들 */
+  /** 기둥 공명선 현재 선분들과 계산 시점 기둥 수 */
   tethers?: readonly TetherLine[];
+  tetherCount?: number;
 }
 
 /** 부서진 기둥에서 날아가는 돌파편 */
@@ -539,13 +540,16 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
       if (elapsed < T.castMs) return;
       const lines = tetherLines(this.pillars);
       if (lines.length === 0) { this.finish(time, 120); return; }
-      this.next(cast, 'telegraph', time, { tethers: lines });
+      this.next(cast, 'telegraph', time, { tethers: lines, tetherCount: this.pillars.length });
       return;
     }
     if (cast.step === 'telegraph') {
-      // 기둥이 중간에 무너지면 남은 기둥만 잇는다.
-      cast.tethers = tetherLines(this.pillars);
-      if (cast.tethers.length === 0) { this.finish(time, 120); return; }
+      // 기둥 수가 바뀐 경우에만 남은 기둥 선분을 다시 계산한다.
+      if (cast.tetherCount !== this.pillars.length) {
+        cast.tethers = tetherLines(this.pillars);
+        cast.tetherCount = this.pillars.length;
+      }
+      if (!cast.tethers?.length) { this.finish(time, 120); return; }
       this.dodgeGlint(turn, T.telegraphMs - elapsed);
       if (elapsed < T.telegraphMs) return;
       const hitLine = player.alive ? tetherHit(cast.tethers, player) : undefined;

@@ -1,0 +1,184 @@
+{
+  "frames": [
+    {
+      "name": "spar-sword-0-ready",
+      "x": 0,
+      "y": 0,
+      "w": 149,
+      "h": 280,
+      "originX": 0.48322147651006714,
+      "originY": 1,
+      "bodyHeight": 256
+    },
+    {
+      "name": "spar-sword-0-strike",
+      "x": 290,
+      "y": 0,
+      "w": 169,
+      "h": 255,
+      "originX": 0.5,
+      "originY": 1,
+      "bodyHeight": 256
+    },
+    {
+      "name": "spar-sword-0-recover",
+      "x": 580,
+      "y": 0,
+      "w": 143,
+      "h": 262,
+      "originX": 0.4965034965034965,
+      "originY": 1,
+      "bodyHeight": 256
+    },
+    {
+      "name": "spar-sword-1-ready",
+      "x": 0,
+      "y": 288,
+      "w": 169,
+      "h": 264,
+      "originX": 0.4408284023668639,
+      "originY": 1,
+      "bodyHeight": 256
+    },
+    {
+      "name": "spar-sword-1-strike",
+      "x": 290,
+      "y": 288,
+      "w": 233,
+      "h": 256,
+      "originX": 0.6909871244635193,
+      "originY": 1,
+      "bodyHeight": 256
+    },
+    {
+      "name": "spar-sword-1-recover",
+      "x": 580,
+      "y": 288,
+      "w": 204,
+      "h": 260,
+      "originX": 0.6715686274509803,
+      "originY": 1,
+      "bodyHeight": 256
+    },
+    {
+      "name": "spar-sword-2-ready",
+      "x": 0,
+      "y": 576,
+      "w": 154,
+      "h": 276,
+      "originX": 0.5551948051948052,
+      "originY": 1,
+      "bodyHeight": 256
+    },
+    {
+      "name": "spar-sword-2-strike",
+      "x": 290,
+      "y": 576,
+      "w": 242,
+      "h": 272,
+      "originX": 0.6652892561983471,
+      "originY": 1,
+      "bodyHeight": 256
+    },
+    {
+      "name": "spar-sword-2-recover",
+      "x": 580,
+      "y": 576,
+      "w": 169,
+      "h": 274,
+      "originX": 0.6005917159763313,
+      "originY": 1,
+      "bodyHeight": 256
+    },
+    {
+      "name": "spar-branch-0-ready",
+      "x": 0,
+      "y": 864,
+      "w": 147,
+      "h": 280,
+      "originX": 0.47278911564625853,
+      "originY": 1,
+      "bodyHeight": 256
+    },
+    {
+      "name": "spar-branch-0-strike",
+      "x": 290,
+      "y": 864,
+      "w": 165,
+      "h": 257,
+      "originX": 0.5,
+      "originY": 1,
+      "bodyHeight": 256
+    },
+    {
+      "name": "spar-branch-0-recover",
+      "x": 580,
+      "y": 864,
+      "w": 145,
+      "h": 265,
+      "originX": 0.5,
+      "originY": 1,
+      "bodyHeight": 256
+    },
+    {
+      "name": "spar-branch-1-ready",
+      "x": 0,
+      "y": 1152,
+      "w": 161,
+      "h": 264,
+      "originX": 0.4658385093167702,
+      "originY": 1,
+      "bodyHeight": 256
+    },
+    {
+      "name": "spar-branch-1-strike",
+      "x": 290,
+      "y": 1152,
+      "w": 229,
+      "h": 258,
+      "originX": 0.6812227074235808,
+      "originY": 1,
+      "bodyHeight": 256
+    },
+    {
+      "name": "spar-branch-1-recover",
+      "x": 580,
+      "y": 1152,
+      "w": 204,
+      "h": 260,
+      "originX": 0.6715686274509803,
+      "originY": 1,
+      "bodyHeight": 256
+    },
+    {
+      "name": "spar-branch-2-ready",
+      "x": 0,
+      "y": 1440,
+      "w": 155,
+      "h": 278,
+      "originX": 0.5516129032258065,
+      "originY": 1,
+      "bodyHeight": 256
+    },
+    {
+      "name": "spar-branch-2-strike",
+      "x": 290,
+      "y": 1440,
+      "w": 241,
+      "h": 272,
+      "originX": 0.6597510373443983,
+      "originY": 1,
+      "bodyHeight": 256
+    },
+    {
+      "name": "spar-branch-2-recover",
+      "x": 580,
+      "y": 1440,
+      "w": 173,
+      "h": 276,
+      "originX": 0.6040462427745664,
+      "originY": 1,
+      "bodyHeight": 256
+    }
+  ]
+}

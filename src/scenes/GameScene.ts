@@ -432,7 +432,7 @@ export class GameScene extends Phaser.Scene {
   private traveling = false;
   /** 막힌 출구에 닿았을 때 안내 콜아웃 중복 방지 시각 */
   private lastExitBlockCalloutAt = -Infinity;
-  private nav!: NavGrid;
+  private nav?: NavGrid;
   /** 이 맵의 마을 사람들 */
   private npcs: Npc[] = [];
   /** 마을 사람이 목적지로 고를 수 있는 곳: 맵 출구 안은 뺀다. */
@@ -699,6 +699,7 @@ export class GameScene extends Phaser.Scene {
     this.scratch.set(0, 0);
     this.enemyRespawns = [];
     this.progress = { level: 1, xp: 0 };
+    this.nav = undefined;
     this.nextNavAt = 0;
     this.breakReticle = undefined;
     this.shield = undefined;
@@ -884,7 +885,7 @@ export class GameScene extends Phaser.Scene {
     this.encounters.create(this.encounterHost());
     if (this.map.waterPuddles) this.waterPuddles = new WaterPuddles(this);
     this.mobGroundZones = new MobGroundZones(this);
-    this.rebuildNavigation();
+    this.invalidateNavigation();
     this.bossHud = new BossHud(this);
     this.buildCharacters();
     this.drawStoryProps();
@@ -1121,17 +1122,20 @@ export class GameScene extends Phaser.Scene {
     this.updateNpcCombat(time, dt);
     this.updateCompanion(time, dt);
     this.allies.update(time, SNARE_REARM_MS);
-    // 3·4장 일반 몬스터 무리 측면 포위 + 길찾기(살아 있는 적이 있을 때만, 180ms 주기로 갱신)
+    // 3·4장 일반 몬스터 무리 측면 포위 + 길찾기(실제로 NavGrid로 추격하는 적이 있을 때만 구축·갱신)
     let activeMobAttackers = 0;
-    let hasAliveEnemy = false;
+    let hasNavChaser = false;
     for (const e of this.enemies) {
       if (!e.character.alive) continue;
-      hasAliveEnemy = true;
+      if (e.needsNav) hasNavChaser = true;
       if (!e.boss && !e.midBoss && isMidLateMob(e.kind) && e.midAttack) activeMobAttackers++;
     }
-    if (hasAliveEnemy && time >= this.nextNavAt) {
-      this.nav.setTarget(this.player.x, this.player.y);
-      this.nextNavAt = time + 180;
+    if (hasNavChaser) {
+      if (!this.nav) this.rebuildNavigation();
+      if (time >= this.nextNavAt) {
+        this.nav!.setTarget(this.player.x, this.player.y);
+        this.nextNavAt = time + 180;
+      }
     }
     let flankSlot = 0;
     for (const enemy of this.enemies) {
@@ -2287,21 +2291,27 @@ export class GameScene extends Phaser.Scene {
       callout: text => scene.hud.showCallout(text),
       addObstacles: obstacles => {
         scene.stageObstacles.push(...obstacles);
-        scene.walkArea.obstacles.push(...obstacles);
-        scene.rebuildNavigation();
+        scene.walkArea.addObstacles(obstacles);
+        scene.invalidateNavigation();
       },
       setObstacles: obstacles => {
         scene.stageObstacles = [...obstacles];
-        scene.walkArea.obstacles.splice(0, scene.walkArea.obstacles.length, ...mapObstacles(scene.map), ...scene.stageObstacles);
-        scene.rebuildNavigation();
+        scene.walkArea.setObstacles([...mapObstacles(scene.map), ...scene.stageObstacles]);
+        scene.invalidateNavigation();
       },
     };
+  }
+
+  private invalidateNavigation(): void {
+    this.nav = undefined;
+    this.nextNavAt = 0;
   }
 
   private rebuildNavigation(): void {
     const bounds = this.walkArea.bounds;
     this.nav = new NavGrid(bounds.left, bounds.top, bounds.right, bounds.bottom, NAV_CELL,
       (x, y) => this.walkArea.contains(x, y));
+    this.nextNavAt = 0;
   }
 
   /** 지름길을 열 때 장면이 해 주는 일 (scenes/game/systems/WorldGates.ts) */
@@ -2514,8 +2524,8 @@ export class GameScene extends Phaser.Scene {
         const newExits = opened.exits.filter(exit => !this.map.exits.includes(exit));
         Object.assign(this.map, opened);
         if (walls) {
-          this.walkArea.obstacles.splice(0, this.walkArea.obstacles.length, ...mapObstacles(this.map), ...this.stageObstacles);
-          this.rebuildNavigation();
+          this.walkArea.setObstacles([...mapObstacles(this.map), ...this.stageObstacles]);
+          this.invalidateNavigation();
           for (const exit of newExits) this.panels?.worldMap.made?.addExit(exit);
         }
         mapPreview(this, this.map, true);

@@ -1,6 +1,6 @@
 import type { EnemyKey } from './monsterTypes.ts';
 import type { Point } from '../world/maps.ts';
-import { EAST_GAP, WEST_GAP } from '../world/grabenCamp.ts';
+import { CAMP_DEFENSE_Y, EAST_GAP, WEST_GAP } from '../world/grabenCamp.ts';
 
 /**
  * 12장 메인 2 「벽 밖의 명부」의 싸움 「두 군데의 틈」 (docs/story-part3.md 제12장).
@@ -20,7 +20,7 @@ export interface GapSpawn {
 export const TWO_GAPS = {
   level: 29,
   /** 이 세로선을 넘어 북쪽(야영지 안쪽)으로 들어가면 틈이 뚫린 것이다 */
-  breachY: 1180,
+  breachY: CAMP_DEFENSE_Y,
   /** 세 마리가 야영지로 뚫고 들어가면 실패(무손실 재시작) */
   maxBreaches: 3,
   waveGapMs: 1400,

@@ -38,7 +38,7 @@ import { SWAMP_ESCAPE_STAGE } from './reedSwamp';
 import { RIVER_ROAD_PILGRIMS } from './riverRoad';
 import { LINEA_OUTING_STAGE } from './lineaOuting';
 import { LIT_NIGHT_STAGE, LIT_NIGHT_TRAINING } from './litNight';
-import { CLINIC_BED, FERN_CART_STAGE, FIRST_WELL_STAGE, HOME_BED, LANTERN_BOX_PEOPLE, RAID_GATE, RAID_NORTH, ROWEN_RECOVERY, SIA_KNOT, SOUTH_FIELD_STORY } from './rowen';
+import { CLINIC_BED, FERN_CART_STAGE, FIRST_WELL_STAGE, FORGE_BELLOWS_STAGE_ART, HOME_BED, LANTERN_BOX_PEOPLE, RAID_GATE, RAID_NORTH, ROWEN_RECOVERY, SIA_KNOT, SOUTH_FIELD_STORY } from './rowen';
 import { LANTERN_MAKERS_LEAVE, LANTERN_TWIGS } from './threeLanterns';
 import { NORTH_RUINS_STAGE, NORTH_VILLAGE_GATE } from './northRuins';
 import { NORTH_SANCTUM_STAGE } from './northSanctum';
@@ -58,6 +58,7 @@ export const MAP_STAGES: StageRegistry = {
   'in-inn': [PIE_KITCHEN],
   'in-linea': [LANTERN_BOX_PEOPLE, LINEA_FIRST_LIGHT_STAGE],
   'in-clinic': [CLINIC_BED],
+  'in-smithy': [FORGE_BELLOWS_STAGE_ART],
   'south-field': [FOREST_VOICE_STAGE, SOUTH_FIELD_STORY, DEAD_END_STAGE],
   'west-forest': [FOREST_VOICE_STAGE, DEAD_END_STAGE],
   'east-stream': [EAST_PASS_GATE, LANTERN_TWIGS],

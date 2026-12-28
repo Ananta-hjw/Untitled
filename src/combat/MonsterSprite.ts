@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { KARGAS_EMBER_ART, KARGAS_GROUND_ART, KARGAS_FIRE_ART, BEAR_BRAM_MOTION_ART, BRAM_CATCH_ART, BRAM_SLASH_ART, FROST_MANE_EFFECT_ART, EXECUTIONER_ATTACK_ART, EXECUTIONER_COMBO_ART, GARDEN_WHIP_ART, LOTUS_ATTACK_ART, LOTUS_REBLOOM_ART, LOTUS_VINE_ART, FROST_BAT_IMPACT_ART, EMBER_WOLF_BITE_ART, PILLAR_WARDEN_ART, ROCK_COUNTER_ART, RUAN_SWEEP_ART, preloadBossEffect, preloadBossImpact, registerBossEffect } from './bossEffectArt';
+import { KARGAS_EMBER_ART, KARGAS_GROUND_ART, KARGAS_FIRE_ART, BEAR_BRAM_MOTION_ART, BRAM_CATCH_ART, BRAM_SLASH_ART, FROST_MANE_EFFECT_ART, EXECUTIONER_ATTACK_ART, EXECUTIONER_COMBO_ART, GARDEN_WHIP_ART, LOTUS_ATTACK_ART, LOTUS_REBLOOM_ART, LOTUS_VINE_ART, FROST_BAT_IMPACT_ART, EMBER_WOLF_BITE_ART, PILLAR_WARDEN_ART, PLATEAU_IMPACT_ART, ROCK_COUNTER_ART, RUAN_SWEEP_ART, preloadBossEffect, preloadBossImpact, registerBossEffect } from './bossEffectArt';
 import { BORROWED_ART, BORROWED_TINT, FROST_SHELL, MONSTERS, hasShell, monsterKind, ownArt, isWaterShooter, type EnemyKey, type MonsterKind } from './monsterTypes';
 import { WHITE_FLOWER_STAFF_TEXTURE } from '../world/riverRoad';
 import { direction8, direction8Smooth, type Direction8 } from '../world/npcs';
@@ -169,6 +169,7 @@ export function preloadMonsters(scene: Phaser.Scene, spawns: readonly { key: Ene
     preloadBossEffect(scene, KARGAS_EMBER_ART);
   }
   if (kinds.has('pillar-warden')) preloadBossEffect(scene, PILLAR_WARDEN_ART);
+  if (kinds.has('ash-roller')) preloadBossEffect(scene, PLATEAU_IMPACT_ART);
   if (kinds.has('rock-shell')) preloadBossEffect(scene, ROCK_COUNTER_ART);
   if (kinds.has('bram-duelist') || kinds.has('ruan-duelist')) {
     preloadBossEffect(scene, RUAN_SWEEP_ART);
@@ -270,6 +271,10 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
   private swampMotion?: { phase: keyof typeof SWAMP_TRANSITIONS; elapsed: number };
   /** 입혀 둔 색 */
   private dyed?: number;
+  /** 마지막으로 image에 적용한 시트 프레임 (같은 프레임 반복 바인딩 생략) */
+  private appliedKey?: string;
+  private appliedFrame?: string;
+  private appliedFlip?: boolean;
   /** 그리는 그림 (보통은 종류와 같다) */
   readonly art: MonsterKind;
 
@@ -629,8 +634,9 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
       return;
     }
     if (!this.sheetData) return;
-    if (this.fade) { this.showFade(this.fade.motion, this.fade.elapsed); return; }
+    if (this.fade) { this.appliedKey = undefined; this.showFade(this.fade.motion, this.fade.elapsed); return; }
     if (this.swampMotion) {
+      this.appliedKey = undefined;
       const { phase, elapsed } = this.swampMotion;
       const frames = SWAMP_TRANSITIONS[phase];
       const frame = frames[Math.min(frames.length - 1, Math.floor(elapsed / SWAMP_FRAME_MS))];
@@ -640,12 +646,14 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
     }
     const atlas = this.special && specialAtlas(this.kind);
     if (this.special && atlas) {
+      this.appliedKey = undefined;
       const frame = atlas.data.frames.find(f => f.name === this.special?.name)!;
       this.image.setTexture(keyFor(this.kind, atlas.sheet), frame.name).setOrigin(frame.originX, frame.originY)
         .setScale(MONSTERS[this.kind].height / atlas.data.bodyHeight).setFlipX(this.direction.endsWith('left'));
       return;
     }
     if (this.houndBreathFrame !== undefined) {
+      this.appliedKey = undefined;
       // 원화 4×4 칸의 공통 발 기준선과 대기 자세의 몸 높이를 맞춘다.
       this.image.setTexture(HOUND_BREATH_KEY, String(this.houndBreathFrame)).setOrigin(.5, 165 / HOUND_BREATH_CELL)
         .setScale(MONSTERS['ashen-hound'].height / 155).setFlipX(false);
@@ -659,15 +667,21 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
         : this.clock < this.duelDeflectUntil ? this.poseFrame('ruan-duel', 5) : undefined);
     if (posed) {
       const f = posed.frame;
-      const texture = this.scene.textures.get(keyFor(this.art, f.sheet));
+      const key = keyFor(this.art, f.sheet);
+      if (this.appliedKey === key && this.appliedFrame === f.name && this.appliedFlip === posed.flip) return;
+      const texture = this.scene.textures.get(key);
       const source = this.sheetData.sheets[f.sheet];
       const sx = texture.getSourceImage().width / source.width, sy = texture.getSourceImage().height / source.height;
       const originX = (this.kind === 'hagel' || f.flip) && posed.flip ? 1 - f.originX : f.originX;
       this.image.setTexture(texture.key, f.name).setOrigin(originX, f.originY)
         .setScale(this.scale0 * f.scale / sx, this.scale0 * f.scale / sy).setFlipX(posed.flip);
+      this.appliedKey = key;
+      this.appliedFrame = f.name;
+      this.appliedFlip = posed.flip;
       return;
     }
     if (this.kind === 'hagel' && this.motion === 'idle' && this.direction.startsWith('down')) {
+      this.appliedKey = undefined;
       const key = idleKey(this.kind);
       const frame = this.scene.textures.getFrame(key);
       this.image.setTexture(key).setOrigin(.5, 1)
@@ -688,11 +702,18 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
     this.castShadow?.setFrame(`shadow-${this.direction}-${pose}`);
     const f = this.frames.get(`${this.attackPose === undefined ? 'walk' : 'attack'}-${this.direction}-${pose}`)
       ?? this.frames.get(`walk-${this.direction}-${pose}`)!;
-    const texture = this.scene.textures.get(keyFor(this.art, f.sheet));
-    const source = this.sheetData.sheets[f.sheet];
-    const sx = texture.getSourceImage().width / source.width, sy = texture.getSourceImage().height / source.height;
-    this.image.setTexture(texture.key, f.name).setOrigin(f.flip ? 1 - f.originX : f.originX, f.originY)
-      .setScale(this.scale0 * f.scale / sx, this.scale0 * f.scale / sy).setFlipX(!!f.flip);
+    const key = keyFor(this.art, f.sheet);
+    const flip = !!f.flip;
+    if (this.appliedKey !== key || this.appliedFrame !== f.name || this.appliedFlip !== flip) {
+      const texture = this.scene.textures.get(key);
+      const source = this.sheetData.sheets[f.sheet];
+      const sx = texture.getSourceImage().width / source.width, sy = texture.getSourceImage().height / source.height;
+      this.image.setTexture(texture.key, f.name).setOrigin(f.flip ? 1 - f.originX : f.originX, f.originY)
+        .setScale(this.scale0 * f.scale / sx, this.scale0 * f.scale / sy).setFlipX(flip);
+      this.appliedKey = key;
+      this.appliedFrame = f.name;
+      this.appliedFlip = flip;
+    }
     const staff = this.pilgrimStaff;
     if (staff) {
       const [beakX, beakY] = MAGPIE_BEAK[`${f.animation}-${f.direction}`][f.pose];

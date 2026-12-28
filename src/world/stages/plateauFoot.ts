@@ -4,6 +4,8 @@ import type Phaser from 'phaser';
 import propsUrl from '../../assets/maps/plateau-foot/props.webp?url';
 import propsData from '../../assets/maps/plateau-foot/props-frames.json';
 import rollerData from '../../assets/monsters/ash-roller/animation_frames.json';
+import { BossEffectBursts } from '../../combat/BossEffectBursts';
+import { PLATEAU_IMPACT_ART, SHIELD_IMPACT_FRAMES, preloadBossEffect, registerBossEffect } from '../../combat/bossEffectArt';
 import { SHIELD_LINE } from '../../combat/shieldLine';
 import { preloadNpcs } from '../../entities/Npc';
 import type { StageContext } from '../../scenes/game/GameContext';
@@ -47,6 +49,7 @@ export const PLATEAU_FOOT_STAGE: StageDefinition<PlateauFootStage> = {
   id: 'plateau-foot',
   preload(scene) {
     loadStageImage(scene, PROPS, propsUrl);
+    preloadBossEffect(scene, PLATEAU_IMPACT_ART);
     preloadFire(scene);
     preloadGorgeCliffs(scene);
     preloadNpcs(scene, CHAPTER_ELEVEN_FOLK.filter(n => n.id === 'iris' || n.id === 'kairen' || n.id.startsWith('graben-knight')));
@@ -60,6 +63,9 @@ class PlateauFoot implements PlateauFootStage {
   private readonly mirrors: readonly Phaser.GameObjects.Graphics[];
   private readonly beam: Phaser.GameObjects.Graphics;
   private readonly ground: Phaser.GameObjects.Graphics;
+  private readonly shieldImpacts?: BossEffectBursts;
+  private readonly hitShields = new Set<string>();
+  private lastRush = 0;
   private readonly herd: readonly Phaser.GameObjects.Image[];
   private readonly mirrorArt: readonly Phaser.GameObjects.Image[];
   private readonly rays: readonly Phaser.GameObjects.Image[];
@@ -76,6 +82,7 @@ class PlateauFoot implements PlateauFootStage {
     const { scene, quests } = ctx;
     this.beam = scene.add.graphics().setDepth(MIRROR_FIELD.top + BOARD.rows * MIRROR_FIELD.height).setName('mirror-beam');
     this.ground = scene.add.graphics().setDepth(-60).setName('shield-mark');
+    if (registerBossEffect(scene, PLATEAU_IMPACT_ART)) this.shieldImpacts = new BossEffectBursts(scene, PLATEAU_IMPACT_ART);
     const texture = scene.textures.get(PROPS);
     for (const frame of propsData.frames) if (!texture.has(frame.name)) texture.add(frame.name, 0, frame.x, frame.y, frame.w, frame.h);
     this.post = this.makeProp(SIGNAL_POST, 'tower', 105).setName('signal-post');
@@ -192,6 +199,12 @@ class PlateauFoot implements PlateauFootStage {
     }
     this.hush(!!view);
     this.form(view?.mark);
+    if (!view) this.shieldImpacts?.clear();
+    this.shieldImpacts?.update(now);
+    if (view?.rush === undefined) {
+      this.lastRush = 0;
+      this.hitShields.clear();
+    }
     if (!view?.mark) return;
     const { x, y } = view.mark, { rx, ry } = SHIELD_LINE.mark, pulse = 0.5 + 0.5 * Math.sin(now / 110);
     ground.fillStyle(0xffe08a, 0.16 + 0.1 * pulse).fillEllipse(x, y, rx * 2, ry * 2);
@@ -207,6 +220,23 @@ class PlateauFoot implements PlateauFootStage {
       const bx = cx - ax + t * ax * 2, size = 64 + (i * 13) % 28;
       ball.setFrame(ROLL_FRAMES[Math.floor(now / 75 + i) % 2]!).setPosition(bx, lane - size * .42)
         .setDisplaySize(size, size).setRotation(now / 95 + i).setDepth(lane + 1).setVisible(true);
+      const previousX = cx - ax + (this.lastRush * 1.45 - lead) * ax * 2;
+      this.shieldContact(previousX + size / 2, bx + size / 2, lane, now);
+    }
+    this.lastRush = view.rush;
+  }
+
+  /** 화면을 지나가는 구르미의 앞쪽이 방패와 만날 때만 한 번 튄다. */
+  private shieldContact(previousX: number, x: number, lane: number, now: number): void {
+    if (!this.shieldImpacts) return;
+    for (const { id } of SHIELD_FOLK) {
+      if (this.hitShields.has(id)) continue;
+      const knight = this.ctx.npcById(id);
+      if (!knight || knight.walking || Math.abs(lane - knight.y) > 42) continue;
+      const contact = knight.x - 36;
+      if (previousX > contact || x < contact) continue;
+      this.hitShields.add(id);
+      this.shieldImpacts.play(SHIELD_IMPACT_FRAMES, contact, knight.y - 40, knight.y + 5, now, 370, 142, 0.5, 0.72);
     }
   }
 
@@ -214,6 +244,7 @@ class PlateauFoot implements PlateauFootStage {
 
   destroy(): void {
     for (const part of [this.beam, this.ground, this.post, ...this.mirrors, ...this.props, ...this.mirrorArt, ...this.rays, ...this.herd]) part.destroy();
+    this.shieldImpacts?.destroy();
     this.fire?.destroy();
   }
 
