@@ -2519,6 +2519,7 @@ export class GameScene extends Phaser.Scene {
           for (const exit of newExits) this.panels?.worldMap.made?.addExit(exit);
         }
         mapPreview(this, this.map, true);
+        this.minimap?.mapChanged();
       },
       removeSpot: (spot) => { this.interactables = this.interactables.filter(other => other !== spot); },
       addSpot: (spot) => { this.interactables.push(spot); },

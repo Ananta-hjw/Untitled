@@ -609,6 +609,10 @@ test('고갯길 사다리는 위에서 내려 양쪽으로 쓰며 같은 맵의 
     const bottom = s.interactables.find(a => a.id === 'pass-ladder-bottom');
     const open = ladder.texture.key;
     const route = s.map.localShortcut?.from === top && s.map.localShortcut?.to === bottom;
+    // 미니맵의 땅도 새로 구워 지름길 줄이 보인다.
+    const land = s.minimap.ground.texture, b = s.minimap.preview.bounds, image = land.getSourceImage();
+    const pixel = image.getContext('2d').getImageData((top.x - b.left) / (b.right - b.left) * image.width, ((top.y + bottom.y) / 2 - b.top) / (b.bottom - b.top) * image.height, 1, 1).data;
+    const minimapLine = land === g.textures.get('minimap-ground') && Math.abs(pixel[0] - 0xc6) + Math.abs(pixel[1] - 0xdb) + Math.abs(pixel[2] - 0xa2) < 60;
     const wallSolid = !s.walkArea.hasClearPath(top.x, top.y, bottom.x, bottom.y);
     const enemies = s.enemies.slice();
     const hp = p.hp;
@@ -625,12 +629,12 @@ test('고갯길 사다리는 위에서 내려 양쪽으로 쓰며 같은 맵의 
     };
     const down = travel();
     const up = travel();
-    return { closed, bottomLocked, unlockLabel, open, route, wallSolid, down, up,
+    return { closed, bottomLocked, unlockLabel, open, route, minimapLine, wallSolid, down, up,
       sameMap: s.mapId === 'east-pass', sameEnemies: enemies.every((enemy, i) => enemy === s.enemies[i]), sameHp: p.hp === hp };
   })()`);
   assert.deepEqual(result, {
     closed: 'east-pass-rope-ladder-closed', bottomLocked: true, unlockLabel: '사다리 내리기', open: 'east-pass-rope-ladder-open',
-    route: true, wallSolid: true,
+    route: true, minimapLine: true, wallSolid: true,
     down: { label: '내려가기', started: true, arrived: [1250, 1500], ended: true },
     up: { label: '올라가기', started: true, arrived: [1250, 1210], ended: true },
     sameMap: true, sameEnemies: true, sameHp: true,
@@ -1781,8 +1785,11 @@ test('퀘스트: 머리 위 표시, 대화로 받고 완료, 목록 표시, 저�
     s.player.placeAt(1600, 1150);
     for (let i = 0; i < 10; i++) g.step(t += 16, 16);
     s.minimap.elapsed = 999; s.update(t, 16);
-    const ctx = s.minimap.texture.context, px = ctx.getImageData(150, 150, 1, 1).data, edge = ctx.getImageData(150, 6, 1, 1).data;
-    const minimap = { center: [px[0], px[1], px[2]], edgeAlpha: edge[3], visible: s.minimap.image.visible, title: s.minimap.title.text };
+    const rim = s.minimap.image.frame, ctx = rim.source.image.getContext('2d'), at = (x, y) => ctx.getImageData(rim.cutX + x, rim.cutY + y, 1, 1).data;
+    const px = at(150, 150), edge = at(150, 6), shown = s.minimap.marks.filter(m => m.visible);
+    const ruanAt = s.npcs.find(n => n.def.id === 'ruan'), dot = shown.find(m => m.frame.name === 'marker-progress');
+    const minimap = { center: [px[0], px[1], px[2]], edgeAlpha: edge[3], visible: s.minimap.image.visible, title: s.minimap.title.text,
+      marker: dot && Math.sign(Math.round(dot.x)) === Math.sign(Math.round((ruanAt.x - s.player.x) / 9.6)), inside: shown.every(m => Math.hypot(m.x, m.y) < 75) };
     s.scene.restart(); g.step(t += 16, 16);
     return { start, speaker, accepted, ready, xpGained: xpAfter > xpBefore, afterDone, minimap,
       reloaded: { quests: s.quests, ruan: marker('ruan'), tracker: s.questTracker.text.text } };
@@ -1798,6 +1805,8 @@ test('퀘스트: 머리 위 표시, 대화로 받고 완료, 목록 표시, 저�
   assert.equal(result.afterDone.ruan, 'progress');
   assert.deepEqual(result.minimap.center, [94, 200, 255], '가운데는 플레이어(하늘색 점)');
   assert.ok(result.minimap.edgeAlpha > 200, '테두리가 그려진다');
+  assert.equal(result.minimap.marker, true, '루안 쪽에 퀘스트 표시가 붙는다');
+  assert.equal(result.minimap.inside, true, '표시는 모두 미니맵 안에 있다');
   assert.equal(result.minimap.title, '로웬 마을');
   assert.deepEqual(result.reloaded.quests, { 'ruan-training': { status: 'done', count: 3 }, 'ruan-dodge': { status: 'active', count: 0 } });
   assert.equal(result.reloaded.ruan, 'progress');

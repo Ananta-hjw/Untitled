@@ -114,7 +114,7 @@ export class Hud {
       .setDepth(DEPTH_UI)
       .setResolution(2);
 
-    this.bar = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH_UI);
+    this.bar = this.gauge();
     this.hpText = scene.add
       .text(BAR.x + 10, BAR.y + BAR.height / 2, '', {
         fontFamily: FONT,
@@ -129,8 +129,8 @@ export class Hud {
       .setDepth(DEPTH_UI + 1)
       .setResolution(2);
 
-    this.orbs = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH_UI);
-    this.xpBar = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH_UI);
+    this.orbs = this.gauge();
+    this.xpBar = this.gauge();
     this.xpText = scene.add
       .text(XP_BAR.x + XP_BAR.width + 12, XP_BAR.y + XP_BAR.height / 2, '', {
         fontFamily: FONT,
@@ -285,6 +285,13 @@ export class Hud {
       .setDepth(DEPTH_UI - 1)
       .setAlpha(0)
       .setVisible(false);
+  }
+
+  /** 늘 떠 있는 막대와 구슬. 모서리가 반지름 10px 안팎이라 2px 간격이면 충분하고, 점이 줄어 매 프레임 비용이 준다. */
+  private gauge(): Phaser.GameObjects.Graphics {
+    const g = this.scene.add.graphics().setScrollFactor(0).setDepth(DEPTH_UI);
+    g.pathDetailThreshold = 2;
+    return g;
   }
 
   /**

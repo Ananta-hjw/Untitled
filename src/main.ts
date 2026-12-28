@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { MAX_ASPECT, MIN_ASPECT, VIEW_HEIGHT } from './config';
 import { frameRate, shouldRunFrame } from './core/frameRate';
+import { replayStillGraphics } from './core/stillGraphics';
 import { stabilizeTextureSampling } from './core/textureSampling';
 import { GameScene } from './scenes/GameScene';
 import { PrologueScene } from './scenes/PrologueScene';
@@ -18,6 +19,8 @@ function viewWidth(): number {
 const query = import.meta.env.DEV ? new URLSearchParams(window.location.search) : undefined;
 const startPrologue = !!query?.has('prologue');
 const skipTitle = !!query?.has('map');
+
+replayStillGraphics();
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,

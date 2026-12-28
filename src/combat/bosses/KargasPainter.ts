@@ -5,6 +5,7 @@ import { FlamePool } from '../flameArt';
 import { KARGAS, fissureLine, ringOrder, wallEnds, type FireTrail, type FireWall, type HornFire } from '../kargas';
 import type { MonsterSprite } from '../MonsterSprite';
 import { ringStrips } from '../ringStrips';
+import { bakeTexture } from '../../world/bakedTexture';
 import type { Vec } from './BossSkills';
 import type { FireRock, KargasCast, SiphonEmber } from './KargasSkills';
 
@@ -37,6 +38,8 @@ type Burst = keyof typeof BURST_MS;
 const SPARK_MS = 340;
 const EDGE_FLAMES = 18;
 const EDGE_BAKE = 0.5;
+/** 보스가 나타난 뒤 가장자리 불 그림을 구울 때까지 (장면이 한창 몰리는 순간을 피한다) */
+const EDGE_BAKE_DELAY_MS = 700;
 const EDGE_ROW = 32;
 
 /** 카르가스의 그림: 두 뿔과 네 칸의 불, 불고리와 안전한 품, 돌진할 길, 불벽, 불바위, 타는 가장자리. */
@@ -54,6 +57,7 @@ export class KargasPainter {
   private readonly sparkles: Array<Vec & { at: number }> = [];
   private edgeRing?: Phaser.GameObjects.Container;
   private edgeRingKey = '';
+  private edgeBakeAt?: number;
   private cachedWall?: { wall: FireWall; arena: Arena; ends: [Vec, Vec] };
   private airDirty = false;
 
@@ -101,6 +105,9 @@ export class KargasPainter {
     if (this.airDirty) { this.air.clear(); this.airDirty = false; }
     const air = this.air.setDepth(view.body.y + 6);
     this.flames.begin();
+    // 2페이즈로 넘어가는 순간 멈칫하지 않게 가장자리 불 그림을 미리 굽는다. 할 일이 많은 등장 순간은 피한다.
+    this.edgeBakeAt ??= now + EDGE_BAKE_DELAY_MS;
+    if (view.arena && now >= this.edgeBakeAt) this.ensureEdgeRing(view.arena);
     if (view.edge && view.arena) this.edge(view.arena, now);
     else this.edgeRing?.setVisible(false);
     for (const trail of view.trails) this.trail(g, trail, now);
@@ -138,25 +145,17 @@ export class KargasPainter {
     const pad = 28;
     const w = Math.ceil((arena.rx + pad) * 2 * EDGE_BAKE), h = Math.ceil((arena.ry + pad) * 2 * EDGE_BAKE);
     const key = `kargas-edge-ring-${size}`;
-    if (!scene.textures.exists(key)) {
-      const canvas = scene.textures.createCanvas(key, w, h);
-      if (canvas) {
-        const pen = canvas.getContext(), cx = w / 2, cy = h / 2;
-        const bandW = arena.ry * (1 - from) * EDGE_BAKE;
-        pen.strokeStyle = 'rgba(255, 90, 34, 0.25)';
-        pen.lineWidth = bandW;
+    const texture = bakeTexture(scene.textures, key, w, h, pen => {
+      const ellipse = (scale: number, width: number, color: string): void => {
+        pen.strokeStyle = color;
+        pen.lineWidth = width * EDGE_BAKE;
         pen.beginPath();
-        pen.ellipse(cx, cy, arena.rx * mid * EDGE_BAKE, arena.ry * mid * EDGE_BAKE, 0, 0, Math.PI * 2);
+        pen.ellipse(w / 2, h / 2, arena.rx * scale * EDGE_BAKE, arena.ry * scale * EDGE_BAKE, 0, 0, Math.PI * 2);
         pen.stroke();
-        pen.strokeStyle = 'rgba(255, 176, 74, 0.8)';
-        pen.lineWidth = 4 * EDGE_BAKE;
-        pen.beginPath();
-        pen.ellipse(cx, cy, arena.rx * from * EDGE_BAKE, arena.ry * from * EDGE_BAKE, 0, 0, Math.PI * 2);
-        pen.stroke();
-        canvas.refresh();
-      }
-    }
-    const texture = scene.textures.get(key);
+      };
+      ellipse(mid, arena.ry * (1 - from), 'rgba(255, 90, 34, 0.25)');
+      ellipse(from, 4, 'rgba(255, 176, 74, 0.8)');
+    });
     const band = {
       inRx: Math.max(0, arena.rx * from - 10) * EDGE_BAKE,
       inRy: Math.max(0, arena.ry * from - 10) * EDGE_BAKE,
