@@ -186,7 +186,7 @@ export function talkPlan(target: TalkTarget, quests: QuestState, context: TalkCo
   }
   // 마을 사람이면 퀘스트 대화를 먼저 본다.
   const npc = target.id.startsWith('npc-') ? target.id.slice(4) as NpcId : undefined;
-  let result = npc && chapterCanTalk(npc, quests) ? talkTo(npc, quests) : undefined;
+  let result = npc && chapterCanTalk(npc, quests) ? talkTo(npc, quests, context.map) : undefined;
   if (pendingSub) {
     const sub = talkTo('rosetta', { [pendingSub]: quests[pendingSub] });
     if (sub) result = { ...sub, state: { ...quests, [pendingSub]: sub.state[pendingSub] } };

@@ -3,6 +3,8 @@ import { VIEW_HEIGHT } from '../config';
 import backgroundUrl from '../assets/title/background.webp';
 import { bgmPlayer } from '../audio/bgm';
 import { browserStorage, loadProgress } from '../entities/saveData';
+import { BorrowedSave } from '../story/borrowedSave';
+import { practiceStorage } from '../story/bossPractice';
 import { PROLOGUE_SAVE_KEY, shouldPlayPrologue } from '../story/prologue';
 import { clearProgressSave, titleSaveSummary, type TitleSaveSummary } from '../story/titleSummary';
 import { PauseMenu } from '../ui/PauseMenu';
@@ -48,6 +50,8 @@ export class TitleScene extends Phaser.Scene {
     this.hovered = '';
     this.confirmOpen = false;
     const storage = browserStorage();
+    // 보스 연습·마음 수련 도중 앱을 닫았다가 돌아온 경우, 타이틀 요약을 읽기 전에 본편 저장부터 복구한다.
+    new BorrowedSave(practiceStorage(storage)).end();
     const initialSettings = loadSettings(storage);
     bgmPlayer.setVolume(audioScale(initialSettings.bgmVolume));
     bgmPlayer.play('title');

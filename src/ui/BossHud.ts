@@ -59,7 +59,7 @@ export class BossHud {
   private width = 0;
   private warnStart?: number;
   private warningTheme = THEMES.neutral;
-  private holdout?: { progress: number; label: string; detail: string };
+  private holdout?: { progress: number; label: string; detail: string; markers?: readonly number[] };
   private shown?: {
     name: string; hp: number; maxHp: number; phase: BossPhase;
     stagger: number; maxStagger: number; stunned: boolean; stunRatio: number;
@@ -358,17 +358,17 @@ export class BossHud {
    * 버티기 막대 (퀘스트 14): 지금 하는 일과 종 설치 진행(0~1),
    * 아래에 버팀 수(고치·들보)를 적는다. 값이 바뀔 때만 다시 그린다.
    */
-  setHoldout(progress: number, label: string, detail: string): void {
+  setHoldout(progress: number, label: string, detail: string, markers?: readonly number[]): void {
     const quantized = Math.round(progress * 400) / 400;
     const old = this.holdout;
-    if (old?.progress === quantized && old.label === label && old.detail === detail) return;
-    this.holdout = { progress: quantized, label, detail };
+    if (old?.progress === quantized && old.label === label && old.detail === detail && old.markers === markers) return;
+    this.holdout = { progress: quantized, label, detail, markers };
     this.shown = undefined;
     this.drawHoldout();
   }
 
   private drawHoldout(): void {
-    const { progress, label, detail } = this.holdout!;
+    const { progress, label, detail, markers } = this.holdout!;
     const safeLeft = BAR_LEFT, safeRight = this.width - BAR_RIGHT_MARGIN;
     const centeredMax = Math.min(this.width / 2 - safeLeft, safeRight - this.width / 2) * 2;
     const w = centeredMax >= 240 ? Math.min(420, centeredMax) : Math.max(160, safeRight - safeLeft);
@@ -385,8 +385,10 @@ export class BossHud {
     const ratio = Phaser.Math.Clamp(progress, 0, 1);
     g.fillStyle(0xe8c15a, 1).fillRect(left, y, w * ratio, BAR_HEIGHT);
     g.fillStyle(0xffffff, 0.2).fillRect(left, y, w * ratio, BAR_HEIGHT * 0.4);
-    // 나르기 · 들어 올리기 · 매듭의 경계
-    g.fillStyle(0xf5ecff, 0.85).fillRect(left + w * 0.25 - 1, y - 3, 2, BAR_HEIGHT + 6).fillRect(left + w * 0.5 - 1, y - 3, 2, BAR_HEIGHT + 6);
+    if (markers?.length) {
+      g.fillStyle(0xf5ecff, 0.85);
+      for (const m of markers) g.fillRect(left + w * m - 1, y - 3, 2, BAR_HEIGHT + 6);
+    }
     g.lineStyle(1, 0xcdb8ff, 0.8).strokeRect(left, y, w, BAR_HEIGHT);
   }
 

@@ -84,7 +84,7 @@ export const BOUNTIES: readonly BountyDef[] = [
   },
   {
     id: 'camp-frost-stalker', title: '야영지 들머리의 서리 늑대', targetName: '굶주린 서리 늑대 우두머리',
-    sponsor: '성벽 밖 야영지 의뢰', map: GRABEN_CAMP, at: { x: CAMP_BOUNTY_SPOT.x + 160, y: CAMP_BOUNTY_SPOT.y + 180 },
+    sponsor: '성벽 밖 야영지 의뢰', map: GRABEN_CAMP, at: { x: CAMP_BOUNTY_SPOT.x + 280, y: CAMP_BOUNTY_SPOT.y + 520 },
     key: 'frost-wolf', level: 30, tint: 0xaad8ff, condition: 'no-flask',
     conditionText: '조건: 물약 병을 쓰지 않고 처치',
     rewardXp: 2100, rewardGold: 480, tier: 2,

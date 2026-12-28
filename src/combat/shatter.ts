@@ -80,6 +80,11 @@ export class ShatterSwing {
   /** 모으는 중인가 (아직 내려치지 않았다) */
   get charging(): boolean { return this.active && !this.struck; }
 
+  /** 내려친 뒤 후딜 후반부인지 (회피·막기 캔슬 허용 구간) */
+  canCancel(time: number): boolean {
+    return this.active && this.struck && time - this.startedAt >= SHATTER.chargeMs + SHATTER.recoverMs * 0.5;
+  }
+
   ready(time: number): boolean { return !this.active && time >= this.readyAt; }
 
   /** 모으기를 시작한다. 쓸 수 없으면 false. */

@@ -54,6 +54,8 @@ class GrabenStreetStage implements MapStage {
   private readonly boardGraphic: Phaser.GameObjects.Container;
   private readonly dayCues: Phaser.GameObjects.Graphics;
   private readonly nightCues: Phaser.GameObjects.Graphics;
+  private readonly dayFountain: Phaser.GameObjects.Graphics;
+  private readonly nightFountain: Phaser.GameObjects.Graphics;
   private spotsCache: Interactable[] = [];
 
   constructor(ctx: StageContext) {
@@ -62,6 +64,8 @@ class GrabenStreetStage implements MapStage {
     this.boardGraphic = drawBountyBoard(ctx.scene);
     this.dayCues = drawDayLandmarks(ctx.scene);
     this.nightCues = drawNightLandmarks(ctx.scene);
+    this.dayFountain = drawFountainCue(ctx.scene, false);
+    this.nightFountain = drawFountainCue(ctx.scene, true);
     this.refreshVisuals();
   }
 
@@ -192,12 +196,16 @@ class GrabenStreetStage implements MapStage {
     this.boardGraphic.destroy();
     this.dayCues.destroy();
     this.nightCues.destroy();
+    this.dayFountain.destroy();
+    this.nightFountain.destroy();
   }
 
   private refreshVisuals(): void {
     const night = curfewNight(this.ctx.quests);
     this.dayCues.setVisible(!night);
     this.nightCues.setVisible(night);
+    this.dayFountain.setVisible(!night);
+    this.nightFountain.setVisible(night);
     this.refreshLiveSpots();
   }
 
@@ -233,11 +241,16 @@ function drawBountyBoard(scene: Phaser.Scene): Phaser.GameObjects.Container {
   return scene.add.container(STREET_BOARD.x, STREET_BOARD.y, [g, label]).setDepth(STREET_BOARD.y).setName('graben-bounty-board');
 }
 
-/** 낮의 다섯 자리 모습 (물 찰랑이는 분수 · 닫힌 쪽문 · 마른 바닥) */
+/** 분수 수면은 well 소품(depth = STREET_FOUNTAIN.y) 위에 그려야 가려지지 않는다 */
+function drawFountainCue(scene: Phaser.Scene, dry: boolean): Phaser.GameObjects.Graphics {
+  const g = scene.add.graphics().setDepth(STREET_FOUNTAIN.y + 1).setName(dry ? 'street-night-fountain' : 'street-day-fountain');
+  g.fillStyle(dry ? 0x3a3733 : 0x66b8e0, dry ? 0.7 : 0.55).fillEllipse(STREET_FOUNTAIN.x, STREET_FOUNTAIN.y - 26, 94, 36);
+  return g;
+}
+
+/** 낮의 다섯 자리 모습 (닫힌 쪽문 · 대장간 물통) */
 function drawDayLandmarks(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
   const g = scene.add.graphics().setDepth(350).setName('street-day-cues');
-  // 분수 물빛
-  g.fillStyle(0x66b8e0, 0.55).fillEllipse(STREET_FOUNTAIN.x, STREET_FOUNTAIN.y - 26, 94, 36);
   // 쪽문 (닫힌 나무문)
   g.fillStyle(0x5a4330, 1).fillRoundedRect(STREET_SIDE_GATE.x - 42, STREET_SIDE_GATE.y - 80, 84, 82, 4);
   g.lineStyle(4, 0x3b2a1c, 1).lineBetween(STREET_SIDE_GATE.x - 32, STREET_SIDE_GATE.y - 40, STREET_SIDE_GATE.x + 32, STREET_SIDE_GATE.y - 40);
@@ -246,11 +259,10 @@ function drawDayLandmarks(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
   return g;
 }
 
-/** 통금 밤에 달라진 다섯 자리 모습 (마른 분수 · 떨어진 종이 · 젖은 발자국 · 꺼진 가로등 · 열린 쪽문) */
+/** 통금 밤에 달라진 다섯 자리 모습 (비뚤어진 수로 뚜껑 · 떨어진 종이 · 젖은 발자국 · 꺼진 가로등 · 열린 쪽문) */
 function drawNightLandmarks(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
   const g = scene.add.graphics().setDepth(350).setName('street-night-cues');
-  // 1. 마른 분수 + 비뚤어진 수로 뚜껑
-  g.fillStyle(0x3a3733, 0.7).fillEllipse(STREET_FOUNTAIN.x, STREET_FOUNTAIN.y - 26, 94, 36);
+  // 1. 비뚤어진 수로 뚜껑 (마른 수면은 drawFountainCue가 우물 위에 그린다)
   g.fillStyle(0x7c7468, 1).fillRoundedRect(STREET_FOUNTAIN.x + 28, STREET_FOUNTAIN.y + 18, 32, 16, 3);
   // 2. 게시판 밑 떨어진 찢긴 명령서
   g.fillStyle(0xefe6cc, 0.95).fillRect(STREET_BOARD.x - 24, STREET_BOARD.y + 24, 24, 16);

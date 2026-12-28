@@ -269,9 +269,10 @@ export class BossHazards {
     // 겨눔선: 준비 동작 동안 점점 진해진다
     if (this.aim) {
       const t = Math.min(1, (now - this.aim.from) / Math.max(1, this.aim.until - this.aim.from));
+      const aimLen = pollen ? LOTUS.pollen.range : BOSS.shot.range * 0.6;
       for (const d of this.aim.dirs) {
         a.lineStyle(5, pollen ? 0xffd86b : 0xc77dff, 0.25 + 0.55 * t)
-          .lineBetween(this.aim.x, this.aim.y - SHOT_HEIGHT, this.aim.x + d.x * BOSS.shot.range * 0.6, this.aim.y + d.y * BOSS.shot.range * 0.6 - SHOT_HEIGHT);
+          .lineBetween(this.aim.x, this.aim.y - SHOT_HEIGHT, this.aim.x + d.x * aimLen, this.aim.y + d.y * aimLen - SHOT_HEIGHT);
       }
       const { x, y, dirs } = this.aim;
       const center = dirs[Math.floor(dirs.length / 2)];

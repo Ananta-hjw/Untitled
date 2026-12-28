@@ -151,10 +151,16 @@ export function strikeOutcome(input: StrikeInput): StrikeOutcome {
   const guard = strikeGuard(hit, enemy, hero);
   if (isUnboundActive(now, hero.unboundUntil, guard.inFront)) return { kind: 'charge-parry', guard };
 
+  // 진홍 안광 강공격(chargeOnly)은 차지 패링 또는 회피로만 막을 수 있다.
+  if (hit?.chargeOnly) {
+    if (now < hero.parryGraceUntil) return { kind: 'miss', reason: 'parry-grace' };
+    return { kind: 'hit' };
+  }
+
   let grade = gradeParry(hero.blocking, now - hero.parryStartedAt, guard.inFront, hero.perfectWindowMs);
   let multi = false;
   // 같은 프레임·초근접(<=multiParryGraceMs) 동시 다중 타격은 공격·회피로 바꾸지 않고 막기를 유지할 때만 연쇄로 받아친다.
-  const sameEnemyRepeat = !guard.ranged && hero.parriedBefore;
+  const sameEnemyRepeat = !guard.ranged && !hit?.remoteParry && hero.parriedBefore;
   const inParryStance = !hero.attacking && hero.dodgeProgress === 1
     && (hero.blocking || now < hero.guardDeflectUntil || now < hero.guardPoseUntil);
   if (grade === 'none' && !sameEnemyRepeat && guard.inFront && inParryStance && now <= hero.parryMultiUntil) {

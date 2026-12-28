@@ -81,7 +81,7 @@ export class MistHoldoutFight<E> implements Encounter<E> {
     if (!run) return;
     run.update(now, host.heroDodging());
     if (run.heroCaught) host.stopHero();
-    if (run.busy) host.holdoutBar(run.progress, run.label, run.detail);
+    if (run.busy) host.holdoutBar(run.progress, run.label, run.detail, [0.25, 0.5]);
   }
 
   owns(enemy: E): boolean {

@@ -212,13 +212,13 @@ export class HagelTrialRun {
     this.readyAt = now + HAGEL.openingMs;
   }
 
-  /** 한 걸음. dt는 초. tryParry는 서리 창(일반/차지 패링)·방패 밀치기(차지 패링 전용) 판정 결과를 돌려준다. */
+  /** 한 걸음. dt는 초. tryParry는 서리 창·방패 파동(일반/차지 패링)·방패 밀치기(차지 패링 전용) 판정 결과를 돌려준다. */
   step(
     now: number,
     dt: number,
     hero: Point,
     dodging: boolean,
-    tryParry?: (line: GroundLine, chargeOnly?: boolean) => HagelParryResult,
+    tryParry?: (line: GroundLine, chargeOnly?: boolean, attack?: 'spikes' | 'wall-wave' | 'shove') => HagelParryResult,
   ): HagelEvent[] {
     const events: HagelEvent[] = [];
     if (this.wall && now > this.wall.until) this.wall = undefined;
@@ -304,7 +304,7 @@ export class HagelTrialRun {
     }
   }
 
-  private runCast(now: number, dt: number, hero: Point, dodging: boolean, tryParry: ((line: GroundLine, chargeOnly?: boolean) => HagelParryResult) | undefined, events: HagelEvent[]): void {
+  private runCast(now: number, dt: number, hero: Point, dodging: boolean, tryParry: ((line: GroundLine, chargeOnly?: boolean, attack?: 'spikes' | 'wall-wave' | 'shove') => HagelParryResult) | undefined, events: HagelEvent[]): void {
     const cast = this.cast!;
     const elapsed = now - cast.at;
     if (cast.skill === 'wall') {
@@ -317,7 +317,7 @@ export class HagelTrialRun {
         const inCone = dist <= W.waveRange && (dir.x * cast.facing.x + dir.y * cast.facing.y) >= Math.cos(W.waveHalfDeg * Math.PI / 180);
         let parried: HagelParryResult = 'none';
         if (inCone && !dodging && tryParry) {
-          parried = tryParry({ from: { ...this.hagel }, dir, length: W.waveRange });
+          parried = tryParry({ from: { ...this.hagel }, dir, length: W.waveRange }, false, 'wall-wave');
         }
         events.push({ kind: 'wall-wave', hit: inCone && !dodging && parried === 'none', parried, push: dir });
         this.endCast(now);
@@ -351,7 +351,7 @@ export class HagelTrialRun {
       // 창이 이미 시온을 지나쳐 간 뒤 줄 안으로 걸어 들어온 경우는 맞거나 뒤로 되돌아가지 않게 통과 구간으로 제한한다.
       if (heroOn && !cast.heroChecked && front >= h.along - s.parryLead && prevFront <= h.along + 48) {
         cast.heroChecked = true;
-        const parried: HagelParryResult = !dodging && tryParry ? tryParry(cast.line) : 'none';
+        const parried: HagelParryResult = !dodging && tryParry ? tryParry(cast.line, false, 'spikes') : 'none';
         if (parried !== 'none') {
           cast.stop = h.along;
           cast.resolved = 'hero';
@@ -411,7 +411,7 @@ export class HagelTrialRun {
     cast.travelled = travelled;
     if (!cast.heroHit && length(hero.x - this.hagel.x, hero.y - this.hagel.y) <= sh.reach) {
       cast.heroHit = true;
-      const chargeParried = !dodging && tryParry?.(cast.line, true) === 'unbound';
+      const chargeParried = !dodging && tryParry?.(cast.line, true, 'shove') === 'unbound';
       if (chargeParried) {
         this.progress = Math.min(1, this.progress + sh.chargeParryBonus);
         cast.cartHit = true;

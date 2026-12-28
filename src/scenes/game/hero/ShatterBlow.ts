@@ -30,7 +30,10 @@ export class ShatterBlow {
     const chestY = c.y - enemy.stats.height * 0.45;
     if (enemy.kind === 'hagel' && shellBlocked(enemy, true, c.x, chestY)) return;
     enemy.breakShell(now + SHATTER.shellBreakMs);
-    const taken = monsterDamageTaken(Math.round(damage * staggerDamageMultiplier(enemy.stagger) * style.damageScale), enemy.stats.defense);
+    const taken = monsterDamageTaken(
+      Math.round(damage * staggerDamageMultiplier(enemy.stagger) * style.damageScale * (enemy.damageTakenScale ?? 1)),
+      enemy.stats.defense,
+    );
     const died = c.hurt(taken, 0xffe0a0);
     const lastKill = died && (isBoss(enemy) || enemies.every(e => !e.character.alive || e.kind === 'mist-weaver'));
     audio.playHit('finisher', died, lastKill, 2, style.pitch(2));

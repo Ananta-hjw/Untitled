@@ -126,6 +126,7 @@ export function practiceSlices(base: SaveSlices, practice: BossPractice): SaveSl
     [FESTIVAL_SAVE_KEY]: _festival,
     [COMPANION_SAVE_KEY]: _companion,
     [DEFENDER_SAVE_KEY]: _defenders,
+    untitled_kargas_met: _kargasMet,
     ...rest
   } = base;
   const progress = parseSave(base[SAVE_KEY] ?? null);

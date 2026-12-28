@@ -98,7 +98,10 @@ const HAZARD_RULES: Partial<Record<HazardKind, HazardRule>> = {
     what: '내려찍기', color: '#bfe4ff', push: 1.4, heavy: true,
     scale: () => FROST_MANE.slam.damageScale,
     slow: { scale: FROST_MANE.slam.slowScale, ms: FROST_MANE.slam.slowMs, callout: '얼음 조각에 발이 묶였다' },
-    burst: (enemy, now, feedback) => feedback.impacts.groundScar(enemy.character.x, enemy.character.y, 0, 'crater', now, 1.15),
+    burst: (enemy, now, feedback) => {
+      const at = enemy.skillsOf('frost-mane')?.slamCenter ?? enemy.character;
+      feedback.impacts.groundScar(at.x, at.y, 0, 'crater', now, 1.15);
+    },
   },
   // 잠든 성역의 석주 파수꾼 (combat/pillarWarden.ts)
   raise: { what: '솟는 돌기둥', scale: PILLAR_WARDEN.raise.damageScale, color: '#d8cfff', push: PILLAR_WARDEN.raise.push, heavy: true },

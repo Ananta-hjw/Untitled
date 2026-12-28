@@ -62,7 +62,8 @@ export function shadeFor(quests: QuestState, map: MapId, interior: boolean, arri
   if ((map === 'graben-street' || map === 'graben' || map === 'in-graben-barracks') && curfewNight(quests)) {
     return interior ? 'ferry-night-indoor' : 'ferry-night';
   }
-  if (map === 'white-spring-town' && springPromiseStep(quests) === 7 && !interior) return 'dusk';
+  if (map === 'white-spring-town' && !interior
+    && (springPromiseStep(quests) === 7 || (quests['return-square']?.status === 'active' && (quests['return-square'].step ?? 0) === 0))) return 'dusk';
   if ((isDusk(quests) || (ferryDusk(quests) && map === 'ferry-village')) && !interior) return 'dusk';
   return undefined;
 }

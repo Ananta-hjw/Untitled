@@ -37,6 +37,8 @@ interface DelayedSever {
   readonly x: number;
   readonly y: number;
   readonly angle: number;
+  readonly dirX: number;
+  readonly dirY: number;
   readonly at: number;
   readonly damage: number;
 }
@@ -182,8 +184,13 @@ export class FlashFinisher {
         feedback.impacts.screenFlash(0xffe066, 0.2, 240);
         feedback.popupOver(enemy, 55, '붕괴', '#ffe875');
       }
+      if (died) {
+        host.style.record(time, 'kill');
+        const bonus = host.style.bonusResonanceParts;
+        if (bonus > 0) host.gains.resonance(center, bonus);
+      }
       this.severs.push({
-        enemy, x: center.x, y: center.y, angle, at: time + PIERCE.severDelayMs,
+        enemy, x: center.x, y: center.y, angle, dirX: aim.direction.x, dirY: aim.direction.y, at: time + PIERCE.severDelayMs,
         damage: Math.max(1, Math.round(damage * delayedSeverRatio(tier))),
       });
       host.resolveHit(enemy, died, aim.direction.x, aim.direction.y, PLAYER.knockback * 1.5);
@@ -195,7 +202,7 @@ export class FlashFinisher {
   }
 
   private sever(sever: DelayedSever, time: number): void {
-    const { feedback, resolveHit } = this.host;
+    const { feedback, resolveHit, style, gains } = this.host;
     const c = sever.enemy.character;
     const x = c.alive ? c.x : sever.x;
     const y = c.alive ? c.y - sever.enemy.stats.height * 0.48 : sever.y;
@@ -205,7 +212,12 @@ export class FlashFinisher {
     if (sever.damage <= 0 || !c.alive || sever.enemy.untouchable) return;
     const died = c.hurt(sever.damage, 0xc8f0ff);
     feedback.damage(c.x, c.y - 135, sever.damage, '#e4f8ff', 52);
-    resolveHit(sever.enemy, died, Math.cos(sever.angle), Math.sin(sever.angle), PLAYER.knockback * 0.7);
+    if (died) {
+      style.record(time, 'kill');
+      const bonus = style.bonusResonanceParts;
+      if (bonus > 0) gains.resonance({ x, y }, bonus);
+    }
+    resolveHit(sever.enemy, died, sever.dirX, sever.dirY, PLAYER.knockback * 0.7);
   }
 
   // ---------------------------------------------------------------- 발도
@@ -288,9 +300,15 @@ export class FlashFinisher {
       const died = c.hurt(damage, 0xff2848);
       feedback.damage(c.x, c.y - 135, damage, '#ff4d6a', 64, run.direction.x);
       feedback.impacts.thunderSeverBurst(x, y, angle, time, c.y);
+      if (died) {
+        host.style.record(time, 'kill');
+        const bonus = host.style.bonusResonanceParts;
+        if (bonus > 0) host.gains.resonance({ x, y }, bonus);
+      }
       if (execute) host.gains.resonance({ x, y }, STYLE_COMBAT.breakFinisherResonanceParts);
       else if (!died) this.breakStagger(enemy, ABSORB.maxTier, { x, y }, run.direction, time);
-      if (hits === 1) {
+      // 7단 속성 폭발은 1회성: 일반 공격으로 이미 방출했으면(charged === false) 발도에서 중복 폭발하지 않는다.
+      if (hits === 1 && run.absorbed.charged) {
         host.absorb.release(run.absorbed, enemy, x, y, run.direction, died, time, true);
         if (run.absorbed.element === 'frost') feedback.audio.playFrostCrack();
       }

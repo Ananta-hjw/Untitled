@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { DEPTH_UI, VIEW_HEIGHT } from '../config';
 import { STAT_IDS, STAT_INFO, statCardDetail, type DerivedStats, type StatBlock, type StatId } from '../entities/attributes';
 import {
-  ENHANCE_SLOT_IDS, GEAR, GEAR_IDS, MAX_RANK, SLOT_IDS, SLOT_INFO,
+  ENHANCE_SLOT_IDS, GEAR, GEAR_IDS, MAX_GEAR_STACK, MAX_RANK, SLOT_IDS, SLOT_INFO,
   appearanceStage, armorAppearanceLabel, armorPromotionStatus, armorSetRank, nextAppearanceRank, canAffordPromotion, canSmithyWork,
   enhanceCost, fits, gearCount, gearForSale, isEnhanceSlot, promotionRecipe, rankLabel,
   slotDisplayName, slotIconId, slotStats, weaponAppearanceLabel, weaponDamageScale, gearScales, armorTakenScale,
@@ -973,12 +973,15 @@ export class CharacterPanel {
       description = def.description;
       if (this.mode === 'smithy') {
         const buying = this.shopTab === 'buy';
+        const owned = gearCount(view.gear, shown.id);
+        const maxed = buying && owned >= MAX_GEAR_STACK;
         const price = buying ? def.price ?? Infinity : def.sellPrice;
-        enabled = buying ? view.inventory.gold >= price : gearCount(view.gear, shown.id) > 0 && def.sellPrice > 0;
+        enabled = buying ? view.inventory.gold >= price && !maxed : owned > 0 && def.sellPrice > 0;
         label = `${buying ? '구매' : '판매'}  ${price} G`;
-        badge = `보유 ${gearCount(view.gear, shown.id)}개`;
+        badge = `보유 ${owned}개`;
         specs.push({ label: buying ? '구매 가격' : '판매 가격', value: `${price.toLocaleString()} G`, color: enabled ? MENU_COLOR.gold : MENU_COLOR.danger });
-        if (buying && !enabled) note = { text: '골드가 부족합니다.', danger: true };
+        if (maxed) note = { text: `최대 보유 수량(${MAX_GEAR_STACK}개)에 도달했습니다.`, danger: true };
+        else if (buying && !enabled) note = { text: '골드가 부족합니다.', danger: true };
       } else if (!entry && equipped) {
         badge = '착용 중';
         label = '장신구 해제';

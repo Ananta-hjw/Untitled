@@ -137,8 +137,9 @@ export const TALK_OFFERS: readonly OfferRule[] = [
   { who: 'npc-odel', when: (_m, q, talk) => plain(talk) && pondRestOpen(q), offer: { kind: 'rest', point: 'pond-village' } },
   { who: 'npc-fog-innkeeper', when: (_m, q, talk) => plain(talk) && ferryInnRestOpen(q), offer: { kind: 'rest', point: 'ferry-inn' } },
   { who: 'npc-willow-innkeeper', when: (_m, q, talk) => plain(talk) && willowInnRestOpen(q), offer: { kind: 'rest', point: 'willow-inn' } },
-  // 4장·12장: 고갯길 결투에서 졌으면 야영지(4장·12장)나 재너미 역참의 브람이 다시 겨뤄 보자고 한다.
-  { who: 'npc-bram', when: (map, _q, talk, flags) => plain(talk) && (map === 'refugee-camp' || map === 'jaeneomi-station' || map === 'graben-camp') && !!flags.bramRematch,
+  // 4장·12장: 고갯길 결투에서 졌으면 야영지(4장·12장, 12장은 명부 완료 뒤)나 재너미 역참의 브람이 다시 겨뤄 보자고 한다.
+  { who: 'npc-bram', when: (map, q, talk, flags) => plain(talk) && !!flags.bramRematch
+      && (map === 'refugee-camp' || map === 'jaeneomi-station' || (map === 'graben-camp' && campBountiesOpen(q))),
     offer: { kind: 'bram-rematch' } },
   // 4장: 「행렬의 뒤」를 마친 뒤 야영지 모닥불의 한나에게 (행렬이 역참으로 옮긴 뒤로는 야영지에 아무도 없다).
   { who: 'npc-hanna', when: (map, q, talk) => plain(talk) && map === 'refugee-camp' && campRestOpen(q), offer: { kind: 'rest', point: 'refugee-camp' } },

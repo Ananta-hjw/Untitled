@@ -204,7 +204,7 @@ const smith = (text: string): DialogueLine => ({ speaker: '그라벤 대장장�
 const medic = (text: string): DialogueLine => ({ speaker: '기사단 의무병', text });
 const benya = (text: string): DialogueLine => ({ speaker: '베냐', text });
 const ida = (text: string): DialogueLine => ({ speaker: '이다', text });
-const gatekeeper = (text: string): DialogueLine => ({ speaker: '문지기', text });
+const gatekeeper = (text: string): DialogueLine => say('graben-gatekeeper', '문지기', text);
 
 export function chapterTwelveDialogue(npc: NpcId, state: QuestState): DialogueLine[] | undefined {
   if (!chapterTwelveStarted(state)) return undefined;
@@ -224,14 +224,19 @@ export function chapterTwelveDialogue(npc: NpcId, state: QuestState): DialogueLi
         : '제7조 손님은 기사단 명령에 묶이지 않습니다. 필요하신 길을 걸으십시오.')];
     case 'iris':
       if (curfewNight(state)) return [iris(curfew === 1 ? '낮이랑 달라진 다섯 곳을 다 찾아보자. 서두르지 말고 천천히 봐.' : '성벽 위 전망이랑 종탑 쪽을 살펴보자.')];
+      if (curfew === 4) return [iris('어젯밤 쪽문 일… 일단 광장의 카이렌 단장님께 먼저 여쭤보자.')];
       if (chapterTwelveDone(state)) return [iris('바위 협곡이라… 드디어 벽 너머로 가네. 준비되면 같이 가자, 시온!')];
       return [iris(token === Infinity ? '외출 신청서 통과된 김에 현상금 게시판도 틈틈이 보자. 난 상금은 못 받지만, 같이 뛰는 건 재밌잖아.'
+        : token < 1 ? '광장에서 다친 녀석부터 보고 와. 아까부터 괜히 다리를 끌더라.'
         : '서기관한테 증표부터 받아 와. 난 종탑 거리 게시판 앞에서 기다릴게.')];
     case 'graben-knight-a':
-      return [scene('다친 기사', token < 1 ? '아이고, 발목이 아직도 시큰거리네…. 정말이에요.' : '들켰네요. …그래도 제7조 증표 받으셨다니 다행이에요! 이제 저도 뛰어야죠.')];
+      return [scene('다친 기사', token < 1 ? '아이고, 발목이 아직도 시큰거리네…. 정말이에요.'
+        : token < 2 ? '들켰네요. …서기관 청사에 제7조 증표가 올라가 있대요. 얼른 받아 오세요!'
+        : '들켰네요. …그래도 제7조 증표 받으셨다니 다행이에요! 이제 저도 뛰어야죠.')];
     case 'graben-knight-b':
       return [scene('지친 기사', sock === Infinity ? '단장님이 직접 적으신 거였다니! …아, 앞으론 제 양말도 꼭 챙기겠습니다.'
-        : '여덟 번은 제가 잘못 신은 게 맞아요. 근데 아홉 번째는 정말 저 아니라니까요!')];
+        : token === Infinity ? '여덟 번은 제가 잘못 신은 게 맞아요. 근데 아홉 번째는 정말 저 아니라니까요!'
+        : '순찰 교대가 밀려서 다들 눈이 퀭해요. 숙소 규칙판이나 잘 지켜야지….')];
     case 'graben-clerk':
       return [clerk(roster !== undefined && roster >= 4 ? '피난민 행렬의 심사 서류는 접수되었습니다. 허가까지는 시일이 걸립니다.'
         : token >= 2 ? '제7조 증표는 늘 몸에 지니십시오. 분실 시 재발급에는 사흘이 걸립니다.'
@@ -260,8 +265,8 @@ export function chapterTwelveDialogue(npc: NpcId, state: QuestState): DialogueLi
       return [benya('포구에서 그물 깁던 손으로 요즘은 천막을 꿰매고 있소. 바람이 차니 단단히 매야지.')];
     case 'ida':
       return [ida(state['scattered-names']?.status === 'done'
-        ? '오빠! 재너미 역참에서 얼룩이 같이 찾아 줬었지? 우리 염소, 여기까지 무사히 걸어왔어!'
-        : '밤나무골에서 데려온 염소야. 성벽 밑 풀이 억세도 잘 먹어.')];
+        ? '시온 오빠! 재너미 역참에서 얼룩이 같이 찾아 주셨잖아요! 우리 염소, 여기까지 무사히 걸어왔어요!'
+        : '밤나무골에서 데려온 염소예요. 성벽 밑 풀이 억세도 잘 먹어요.')];
     default:
       return undefined;
   }

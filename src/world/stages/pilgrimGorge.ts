@@ -301,7 +301,7 @@ export const PILGRIM_GORGE_STAGE: StageDefinition<MapStage & WagonPainter> = {
     };
     const careIdle = () => {
       const pose = step === 7 || fit.done ? 'care-relieved' : fit.round > 0 ? 'care-waiting' : CARE_POSES[0];
-      care.setTexture(pose).setVisible(step === 6 || step === 7);
+      care.setTexture(pose).setVisible((step === 6 || step === 7) && !team?.rolling);
     };
     const careCue = (round: number) => (line?: number) => {
       hideCareHero(line !== undefined);
@@ -344,7 +344,9 @@ export const PILGRIM_GORGE_STAGE: StageDefinition<MapStage & WagonPainter> = {
         drawPush(view, ctx.now);
       },
       update(_now, dt) {
+        const wasRolling = !!team?.rolling;
         team?.update(dt);
+        if (wasRolling && !team?.rolling && !caring) careIdle();
         if (care.visible) positionCare();
         omen.update(dt * 1000);
         if (hoistActive(ctx.quests) && !ctx.isLeaving(ctx.npcById(PRIEST)!) && hoist.puzzle.hintDue(dt * 1000)) {
@@ -393,6 +395,13 @@ export const PILGRIM_GORGE_STAGE: StageDefinition<MapStage & WagonPainter> = {
         if (!hoistActive(ctx.quests) || hoist.puzzle.solved) return NO_SPOTS;
         stoneSpots.forEach((at, i) => {
           const loaded = hoist.puzzle.inBasket(i);
+          if (loaded) {
+            at.x = HOIST_BASKET.x - 31 + i * 20;
+            at.y = HOIST_BASKET.y + 18;
+          } else {
+            at.x = HOIST_STONES[i]!.x;
+            at.y = HOIST_STONES[i]!.y + 34;
+          }
           at.act = loaded ? IN_BASKET[i]! : ON_GROUND[i]!;
         });
         return stoneSpots;
@@ -440,7 +449,7 @@ function leverChoice(hoist: HoistView, lifted: () => void): StageChoice {
         if (pull === 'heavy') return { lines: [narrate('순례 승강대', '발판이 덜컥 튀더니 멈춤쇠가 철컥 걸린다. 바구니가 수레보다 무겁다.')] };
         lifted();
         return { lines: [
-          narrate('순례 승강대', '딱 맞았다. 사제가 수레를 발판 위로 끌고, 시온도 그 옆에 뛰어오른다.'),
+          narrate('순례 승강대', '딱 맞았다. 사제가 수레를 발판 위로 올리고 멈춤쇠를 풀자, 시온과 사제도 양옆 줄을 잡은 채 천천히 함께 오른다.'),
           say('linea', '리네아', '시온, 우리 떠 있어! 강이 보여. 우리가 건너온 강.'),
           say(PRIEST, '순례 사제', '마흔 해를 다녀도 여기서는 눈을 감는다오. …다 왔소?'),
           hero('거의요. 하나, 둘… 닿았다.'),

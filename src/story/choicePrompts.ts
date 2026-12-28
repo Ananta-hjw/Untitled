@@ -226,13 +226,16 @@ export interface DeparturePrompt {
 const LEFTOVER_NAME: Readonly<Record<DepartureLeftover, string>> = {
   'wooden-sword': '「목검 하나」(브람)',
   'scattered-names': '「흩어진 이름」(헛간 처마 밑의 오르사)',
-  crest: '브람과의 재대결(녹슨 용병단 표식)',
+  crest: '브람과의 재대결(나중에 야영지에서도 가능)',
 };
 
 export function departurePrompt(left: readonly DepartureLeftover[]): DeparturePrompt {
+  const onlyCrest = left.length === 1 && left[0] === 'crest';
   return {
     title: '행렬이 떠나기 전에',
-    hint: `떠나면 다시 할 수 없어요: ${left.map(id => LEFTOVER_NAME[id]).join(' · ')}`,
+    hint: onlyCrest
+      ? `지금 해 두고 떠날 수 있어요: ${LEFTOVER_NAME.crest}`
+      : `떠나면 다시 할 수 없어요: ${left.map(id => LEFTOVER_NAME[id]).join(' · ')}`,
     go: '그래도 떠난다',
     sword: '피오의 목검 일 맡기',
     duel: '브람과 다시 겨루기',

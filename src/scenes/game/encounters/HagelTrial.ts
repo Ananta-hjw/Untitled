@@ -90,8 +90,11 @@ export class HagelTrial implements Encounter<Enemy> {
     const hagel = this.hagel;
     if (!run || !hagel) return;
     const tryParry = host.parryProjectile
-      ? (line: { readonly from: { x: number; y: number }; readonly dir: { x: number; y: number } }, chargeOnly = false) =>
-          host.parryProjectile!(line.from, line.dir, chargeOnly ? HAGEL.shove.damage : HAGEL.spikes.damage, hagel, chargeOnly)
+      ? (line: { readonly from: { x: number; y: number }; readonly dir: { x: number; y: number } }, chargeOnly = false, attack: 'spikes' | 'wall-wave' | 'shove' = chargeOnly ? 'shove' : 'spikes') => {
+          const damage = attack === 'shove' ? HAGEL.shove.damage : attack === 'wall-wave' ? HAGEL.wall.waveDamage : HAGEL.spikes.damage;
+          const label = attack === 'wall-wave' ? '방패 파동' : undefined;
+          return host.parryProjectile!(line.from, line.dir, damage, hagel, chargeOnly, label);
+        }
       : undefined;
     const wallFacing = run.cast?.skill === 'wall' ? run.cast.facing : undefined;
     for (const event of run.step(now, dt, hero, host.heroDodging(), tryParry)) {

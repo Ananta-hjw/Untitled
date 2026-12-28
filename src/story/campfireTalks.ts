@@ -409,7 +409,7 @@ export const CAMPFIRE_TALKS: readonly CampfireTalk[] = [
   // ---- 11장: 그라벤 기사단 숙소
   {
     id: 'graben-barracks-lamp', by: 'host', points: ['graben-barracks'],
-    when: ctx => done(ctx.quests, 'carved-gate'),
+    when: ctx => done(ctx.quests, 'carved-gate') && !done(ctx.quests, 'seventh-token') && (ctx.quests['seventh-token']?.step ?? 0) < 1,
     script: () => ({
       lines: [
         narrate('그라벤 기사단 숙소 · 밤', '창밖으로 멀리 성벽 바깥의 불빛들이 점점이 흔들린다. 이리스가 기름잔 심지를 돋운다.'),

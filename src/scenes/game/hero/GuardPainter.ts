@@ -60,7 +60,7 @@ export class GuardPainter {
 
     const pulse = 0.80 + 0.20 * Math.sin(time / (look.ready || look.unbound || look.deflect ? 46 : 75));
     const facing = attackVector(rig.lookDirection);
-    const fan: Fan = { x: player.x, y: player.y - 84, angle: Math.atan2(facing.y * VERTICAL_SPEED_RATIO, facing.x) };
+    const fan: Fan = { x: player.x, y: player.y - 84, angle: Math.atan2(facing.y, facing.x) };
     if (look.blocking && !look.deflect) {
       if (look.perfect) this.perfectArc(shield, fan, look, pulse);
       else this.imperfectArc(shield, fan, look);

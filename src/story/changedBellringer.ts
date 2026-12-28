@@ -42,7 +42,7 @@ export const bellringerInspections: Record<string, DialogueLine[]> = {
 
 /** 더미를 다 풀었을 때 */
 export const JAM_CLEARED_LINES: readonly DialogueLine[] = [
-  scene('통나무 더미', '검은 나무를 빼내자 나머지가 우르르 무너진다. 막혔던 물이 한꺼번에 쏟아져 내려간다.'),
+  scene('통나무 더미', '검은 나무까지 빼내자 얽혀 있던 잔가지와 진흙이 한꺼번에 무너진다. 막혔던 물이 시원하게 쏟아져 내려간다.'),
   hero('(됐다. 물이 강 쪽으로 흘러.)'),
   scene('통나무 더미', '나무가 치워진 자리에 돌로 쌓은 낮은 물막이가 드러난다. 배 한 척이 겨우 지날 폭이다.'),
   hero('(사람이 만든 길이야. …누가 쓰던 거지?)'),

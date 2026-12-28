@@ -177,9 +177,10 @@ export const NORTH_SANCTUM_STAGE: StageDefinition<SanctumStage> = {
     const sockets = new FourSockets();
     ready = true;
 
-    let step = sleepingSanctumStep(first), placed = false, wellStoneIn: number | undefined, last = ctx.now, retiring: RetiringWarden | undefined;
+    let step = sleepingSanctumStep(first), placed = false, wellStoneIn: number | undefined, last = ctx.now, retiring: RetiringWarden | undefined, wardenFighting = false;
     return {
       wardenAsleep(visible) {
+        wardenFighting = !visible;
         asleep.setVisible(visible);
         placeObstacles();
       },
@@ -197,7 +198,7 @@ export const NORTH_SANCTUM_STAGE: StageDefinition<SanctumStage> = {
         fitted.forEach((stone, i) => stone?.setVisible(opened || sockets.placed[i] !== undefined));
         nicheStones[0]!.setVisible((step ?? 0) <= 2);
         nicheStones[1]!.setVisible((step ?? 0) <= 3);
-        asleep.setVisible((thousandYearsStep(quests) ?? 0) <= 1);
+        asleep.setVisible(!wardenFighting && (thousandYearsStep(quests) ?? 0) <= 1);
         kneeling.setVisible(wardenKneels(quests));
         cup.setVisible(orwenMet(quests)).setTexture(cupFilled(quests) ? SANCTUM_ART.cupFilled : SANCTUM_ART.cup);
         if (thousandYearsStep(quests) !== 2) core.setVisible(false);

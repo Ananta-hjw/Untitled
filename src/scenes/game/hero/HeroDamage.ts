@@ -102,8 +102,8 @@ export class HeroDamage {
   take({ level, damage, source, dot = false }: Wound): { taken: number; died: boolean } {
     const { host } = this;
     const { player, feedback, hurt } = host;
-    if (!dot) this.breakOff(damage);
     const taken = host.taken(damage);
+    if (!dot) this.breakOff(taken);
     const died = player.hurt(taken, dot ? 0xb87ae6 : 0xff5a4a);
     // 받은 피해의 일부를 내상(회복 가능 체력)으로 남겨 패링·반격으로 되찾게 한다.
     if (!dot && !died) hurt.rallyFromHit(host.now, taken, player.hp, player.maxHp, RALLY_RATIO);

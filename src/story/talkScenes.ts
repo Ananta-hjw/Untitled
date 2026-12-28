@@ -187,7 +187,7 @@ export function talkStepScenes(result: TalkResult | undefined, state: QuestState
   }
   // 12장 메인 3: 통금 종이 열 번 울리면 종탑 거리가 통금 밤으로 넘어간다.
   if (result.progressed?.id === CURFEW_QUEST && curfewStep(state) === 1) {
-    scenes.push(morning(STREET_CURFEW_START, GRABEN_STREET, { title: '통금의 밤', sub: '그라벤 종탑 거리 · 종이 열 번 울렸다', night: true }));
+    scenes.push(morning(STREET_CURFEW_START, GRABEN_STREET, { title: '통금의 밤', sub: '그라벤 종탑 거리 · 종이 열 번 울렸다' }));
   }
   // 퀘스트 11: 고백한 모르간을 데리고 강가의 에반에게 간다.
   if (step?.moveTo === 'riverbank') {

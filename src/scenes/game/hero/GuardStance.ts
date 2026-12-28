@@ -5,6 +5,8 @@ import type { HeroCombat, Spot } from './HeroCombat';
 export interface GuardStanceHost extends Pick<HeroCombat, 'player' | 'rig' | 'feedback' | 'input' | 'attack' | 'guard' | 'blade' | 'dismissHint'> {
   /** 아직 처리하지 않은 공격·막기·기술 누름을 버린다 */
   clearPresses(): void;
+  /** 피격 깜박임 무적이 아닌 잔여 회피·패링 유예 무적을 정리해 새 패링 창이 무적에 삼켜지지 않게 한다 */
+  trimGraceInvulnerability?(time: number): void;
 }
 
 export interface GuardPress {
@@ -60,6 +62,7 @@ export class GuardStance {
     blade.drop();
     attack.resetCombo();
     input.blockReleased();
+    this.host.trimGraceInvulnerability?.(time);
     attack.holdUntil(guard.startParry(time, canCharge));
     dismissHint();
     this.snap(time);
@@ -89,10 +92,11 @@ export class GuardStance {
 
   private releaseCharge(time: number): void {
     const { player, rig, feedback, attack, guard } = this.host;
+    this.host.trimGraceInvulnerability?.(time);
     attack.holdUntil(guard.unboundUntil);
     feedback.audio.playUnboundRelease();
     const facing = rig ? attackVector(rig.lookDirection) : { x: player.facing, y: 0 };
-    feedback.impacts.unboundReleasePulse(player.x, player.y - 85, time, Math.atan2(facing.y * VERTICAL_SPEED_RATIO, facing.x));
+    feedback.impacts.unboundReleasePulse(player.x, player.y - 85, time, Math.atan2(facing.y, facing.x));
     rig?.triggerGuardRecoil();
   }
 }

@@ -44,14 +44,24 @@ export class BountyHunt implements Encounter<Enemy> {
   event(ev: QuestEvent): boolean {
     if (ev.type === 'parry') {
       for (const entry of this.active.values()) {
-        if (entry.startedAt === undefined || entry.enemy.lastStrikeAt === entry.seenStrikeAt) continue;
+        if (entry.enemy.lastStrikeAt === undefined || entry.enemy.lastStrikeAt === entry.seenStrikeAt) continue;
+        // 540px 진입 직후 같은 프레임의 첫 패링도 놓치지 않도록 즉시 교전 시작으로 기록한다.
+        if (entry.startedAt === undefined) {
+          entry.startedAt = this.host.now();
+          this.host.callout(`현상금 대상: ${entry.def.targetName} · ${entry.def.conditionText}`);
+        }
         entry.seenStrikeAt = entry.enemy.lastStrikeAt;
         entry.perfectParries += 1;
         if (ev.charge) entry.chargeParries += 1;
       }
     } else if (ev.type === 'item') {
+      const hero = this.host.hero();
       for (const entry of this.active.values()) {
-        if (entry.startedAt !== undefined) entry.flasksUsed += 1;
+        if (entry.startedAt === undefined) continue;
+        const c = entry.enemy.character;
+        const engaged = entry.enemy.state !== 'wander' || c.hp < c.maxHp
+          || (hero !== undefined && Math.hypot(hero.x - c.x, hero.y - c.y) <= ENGAGE_RADIUS);
+        if (engaged) entry.flasksUsed += 1;
       }
     }
     return false;
@@ -80,7 +90,7 @@ export class BountyHunt implements Encounter<Enemy> {
       entry.seenStrikeAt = enemy.lastStrikeAt;
       if (entry.startedAt === undefined) {
         const c = enemy.character;
-        if (c.hp < c.maxHp || Math.hypot(hero.x - c.x, hero.y - c.y) <= ENGAGE_RADIUS) {
+        if (c.hp < c.maxHp || enemy.state !== 'wander' || Math.hypot(hero.x - c.x, hero.y - c.y) <= ENGAGE_RADIUS) {
           entry.startedAt = now;
           this.host.callout(`현상금 대상: ${def.targetName} · ${def.conditionText}`);
         }

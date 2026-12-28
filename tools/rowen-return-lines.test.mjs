@@ -120,5 +120,5 @@ test('「리네아의 첫 잉크」: 편지를 읽은 뒤로는 새로 받지 �
   const late = heard('linea', carrying(at('lantern-box', 2), 1));
   assert.match(late, /쓰던 게 몇 장 안 남았/);
   assert.doesNotMatch(late, /적어 둘게/);
-  assert.match(late, /시온이 잉크를 사 옴/);
+  assert.match(late, /시온이 잉크를 구해 옴/);
 });

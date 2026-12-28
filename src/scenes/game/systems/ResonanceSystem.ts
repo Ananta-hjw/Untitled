@@ -33,6 +33,7 @@ export class ResonanceSystem {
   private bladeGlow?: Phaser.GameObjects.Graphics;
   private auraStage = -1;
   private keys: Phaser.Input.Keyboard.Key[] = [];
+  private keyPressed = false;
   private readonly storage?: SaveStorage;
   private readonly carriedMs?: number;
 
@@ -73,6 +74,12 @@ export class ResonanceSystem {
     });
     this.button.setSizeScale(options.sizeScale);
     this.keys = scene.input.keyboard ? [scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.F)] : [];
+    const onDown = () => { this.keyPressed = true; };
+    for (const key of this.keys) key.on('down', onDown);
+    const keys = this.keys;
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      for (const key of keys) key.off('down', onDown);
+    });
     this.aura = scene.add.graphics().setVisible(false);
     this.auraStage = -1;
     this.bladeInk = scene.add.graphics().setVisible(false).setBlendMode(Phaser.BlendModes.NORMAL);
@@ -135,7 +142,8 @@ export class ResonanceSystem {
   ): { press: ResonancePress; toggled: boolean } {
     const button = this.button;
     if (!button) return { press: undefined, toggled: false };
-    let pressed = button.consumePress();
+    let pressed = button.consumePress() || this.keyPressed;
+    this.keyPressed = false;
     for (const key of this.keys) if (Phaser.Input.Keyboard.JustDown(key)) pressed = true;
     const wasActive = this.aura?.visible ?? false;
     const active = this.isActive(now);
@@ -200,6 +208,7 @@ export class ResonanceSystem {
   /** 창을 닫은 뒤 등: 쌓인 누름과 F 키를 버린다. */
   drainInput(): void {
     this.button?.consumePress();
+    this.keyPressed = false;
     for (const key of this.keys) Phaser.Input.Keyboard.JustDown(key);
   }
 

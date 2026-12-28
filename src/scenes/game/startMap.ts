@@ -2,11 +2,14 @@
 // 마지막으로 쉰 곳 대신 이야기가 붙잡는 자리로 돌려보내는 규칙만 모았다. Phaser 없이 Node 테스트로 확인한다
 // (tools/start-map.test.mjs). 장면은 처음 화면에서, 맵을 넘겨받지 않았고, 인물 미리보기가 아닐 때만 묻는다.
 import { ferryNight, FERRY_NIGHT_START, islandRestart, RIVERBANK_HERO } from '../../story/chapterTwo.ts';
+import { litNight, litNightRestart } from '../../story/litNight.ts';
 import { WARD_AT_NIGHT } from '../../story/chapterTen.ts';
 import { visitorNight } from '../../story/chapterElevenSteps.ts';
 import { wardNight } from '../../story/chapterTenSteps.ts';
+import { curfewNight } from '../../story/chapterTwelveSteps.ts';
 import { shouldPlayFestival } from '../../story/festival.ts';
 import type { QuestState } from '../../story/quests.ts';
+import { GRABEN_STREET, STREET_FROM_GRABEN } from '../../world/grabenStreet.ts';
 import { HOSPICE_WARD } from '../../world/hospiceRooms.ts';
 import type { MapId, Point } from '../../world/maps.ts';
 
@@ -49,9 +52,20 @@ export function titleResume(quests: QuestState, festivalSaved: string | null, ea
   if (quests['rising-boat']?.status === 'done' && !eastBankVisited) {
     resume = { map: 'ferry-village', at: { ...RIVERBANK_HERO }, visits, eastBankCrossing: true };
   }
+  if (litNight(quests)) {
+    const at = litNightRestart(quests);
+    if (at) {
+      visits.push('village-north');
+      resume = { map: 'village-north', at: { ...at }, visits, eastBankCrossing: false };
+    }
+  }
   if (wardNight(quests) || visitorNight(quests)) {
     visits.push(HOSPICE_WARD);
     resume = { map: HOSPICE_WARD, at: { ...WARD_AT_NIGHT }, visits, eastBankCrossing: false };
+  }
+  if (curfewNight(quests)) {
+    visits.push(GRABEN_STREET);
+    resume = { map: GRABEN_STREET, at: { ...STREET_FROM_GRABEN }, visits, eastBankCrossing: false };
   }
   return resume;
 }

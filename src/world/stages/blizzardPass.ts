@@ -12,7 +12,7 @@ import { preloadNpcs } from '../../entities/Npc';
 import { CHAPTER_FOUR_CAST } from '../../story/chapterFour';
 import {
   FORK_REST_SPOT, blizzardThick, columnAtFord, columnAtFork, fordBlocked, fordRoped, forkOpen, forkRestOpen, frostCartStands,
-  orsaCartStuck, passFireLit,
+  orsaCartStuck, passFireLit, passNight,
 } from '../../story/frostCart';
 import {
   AVALANCHE_ZONES, CART_GUARD_MARK, FORD_THIN_ICE, FROST_CART, ORSA_STUCK_CART, PASS_FIRE,
@@ -129,9 +129,11 @@ export const BLIZZARD_STAGE: StageDefinition<BlizzardStage> = {
         redraw(now);
         updateSnowField(snowField, scene.cameras.main.worldView, now, blizzardThick(ctx.quests));
       },
-      exitBlock: (exit, quests) => exit.to === 'white-spring-fork' && !forkOpen(quests)
-        ? '행렬과 함께 고개를 마저 넘는다'
-        : undefined,
+      exitBlock: (exit, quests) => exit.to === 'jaeneomi-station' && (blizzardThick(quests) || passNight(quests))
+        ? (passNight(quests) ? '눈보라가 잦아든 밤이다 · 모닥불 곁에서 밤을 보내자' : '눈보라가 거세 역참으로 되돌아갈 수 없다')
+        : exit.to === 'white-spring-fork' && !forkOpen(quests)
+          ? '행렬과 함께 고개를 마저 넘는다'
+          : undefined,
       dialoguePoses({ npc, result }) {
         if (npc !== 'bram' || result?.progressed?.id !== 'frost-cart' || result.state['frost-cart']?.step !== 10) return;
         return ['mark-covered', 'mark-covered', 'mark-revealed', 'mark-revealed', 'mark-covered', undefined];

@@ -571,7 +571,7 @@ export const CHAPTER_THREE_INSPECTIONS: Record<string, DialogueLine[]> = {
   ],
   // · 5 흰 꽃의 길
   'story-relay-reply': [
-    scene('연못골 역참 상자', '다시 열린 역참 상자. 시온은 밤새 쓴 답장을 넣었다.'),
+    scene('연못골 역참 상자', '다시 열린 역참 상자. 시온은 마음을 담아 적은 답장을 넣었다.'),
     reply('리네아에게. 치유사를 찾았어. 아직 만나지는 못했지만, 길은 알아.'),
     reply('손이 둔한 날엔 우리 엄마한테 써 달라고 해. 글씨 삐뚤어도 난 다 읽어.'),
     reply('조금만 더 기다려. 금방 갈게.'),

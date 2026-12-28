@@ -45,6 +45,9 @@ export class ShatterSkill {
   /** 모으거나 내려치는 중: 주인공은 움직이지도, 다른 동작을 하지도 않는다 */
   get active(): boolean { return this.swing.active; }
 
+  /** 내려친 뒤 후딜 후반부에서 회피·막기로 매끄럽게 캔슬할 수 있는지 */
+  canCancel(time: number): boolean { return this.swing.canCancel(time); }
+
   ready(time: number): boolean { return this.swing.ready(time); }
 
   cooldownLeft(time: number): number { return this.swing.cooldownLeft(time); }

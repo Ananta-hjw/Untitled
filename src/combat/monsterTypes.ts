@@ -266,7 +266,11 @@ export const WATER_SHOT = { speed: 560, lifetimeMs: 1800, radiusX: 24, radiusY: 
 /** damageScale: 몬스터 공격력에 곱하는 배율 (보스의 부식 산탄 등). 없으면 1. melee: 근접 스텝 공격 여부 */
 export interface EnemyHit { fromX: number; fromY: number; toX: number; toY: number; radiusX: number; radiusY: number; dx: number; dy: number; damageScale?: number; melee?: boolean; cone?: { range: number; halfAngle: number };
   /** 맞았을 때 밀려나는 세기의 배율 (없으면 1) */
-  push?: number }
+  push?: number;
+  /** 진홍 안광 강공격: 일반 정밀 패링·막기로는 막지 못하고 차지 패링(또는 회피)으로만 파훼한다 */
+  chargeOnly?: boolean;
+  /** 멀리 떠 있는 소환물·불씨에 대한 근접 패링: 차지 패링 시 본체 원격 반격 피해 및 동일 적 연쇄 차단을 건너뛴다 */
+  remoteParry?: boolean }
 /** 적 공격을 막았을 때의 성질: 근접 맞부딪침(경직·넉백), 부채꼴 가루(패링은 되지만 멀리 있는 적은 밀지 않음), 투사체(반사). */
 export type HitParryKind = 'melee' | 'cone' | 'projectile';
 export function hitParryKind(hit?: EnemyHit): HitParryKind {

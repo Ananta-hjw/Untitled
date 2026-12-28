@@ -156,8 +156,13 @@ export class BramDuelSkills extends SkillCaster<DuelCast> {
       sprite?.showPose('attack', 2);
       this.slash(cast, elapsed);
     } else if (cast.step === 'recover') {
-      sprite?.showPose('attack', cast.skill === 'level' && elapsed < 260 ? 2 : 3);
-      this.slash(cast, elapsed + this.strikeMs(cast));
+      if (cast.skill === 'lowered' && !cast.caught) {
+        sprite?.endPose();
+        fx.clear();
+      } else {
+        sprite?.showPose('attack', cast.skill === 'level' && elapsed < 260 ? 2 : 3);
+        this.slash(cast, elapsed + this.strikeMs(cast));
+      }
     } else {
       sprite?.showPose('bram-defense', 1);
       fx.clear();

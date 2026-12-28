@@ -16,12 +16,12 @@ import { preloadNpcs } from '../../entities/Npc';
 import { CHAPTER_ELEVEN_FOLK, GATE_ARTICLE_ID, chapterElevenNpcs } from '../../story/chapterEleven';
 import { chapterElevenDone, gateStep, grabenGateOpen, replyStep } from '../../story/chapterElevenSteps';
 import { chapterTwelveNpcs } from '../../story/chapterTwelve';
-import { chapterTwelveDone, chapterTwelveStarted, curfewNight, grabenCampOpen, grabenStreetOpen, tokenStep } from '../../story/chapterTwelveSteps';
+import { chapterTwelveDone, chapterTwelveStarted, curfewNight, grabenCampOpen, grabenStreetOpen, sockStep, tokenStep } from '../../story/chapterTwelveSteps';
 import { GATE_ARTICLES, GATE_HINT } from '../../story/gateArticles';
 import { MatchPuzzle } from '../../story/matchPuzzle';
 import type { QuestState } from '../../story/quests';
 import { LETTER_STONES, STONES_DONE, STONES_ID, STONE_SLOTS, STONE_WRONG, stoneText, type StoneId, type StoneSlot } from '../../story/stoneLetters';
-import { BARRACKS_REST_SPOT, CARVED_LAWS, WORN_LINE, GATE, GATE_SHUT, GRABEN_ART, GRABEN_CITY_ROAD_SPOT, GRABEN_MAP, GRABEN_STRETCHER, LOOSE_STONES, WALL } from '../graben';
+import { BARRACKS_REST_SPOT, BARRACKS_RULES_NINTH_SPOT, BARRACKS_RULES_SPOT, CARVED_LAWS, WORN_LINE, GATE, GATE_SHUT, GRABEN_ART, GRABEN_CITY_ROAD_SPOT, GRABEN_MAP, GRABEN_STRETCHER, LOOSE_STONES, WALL } from '../graben';
 import { loadStageImage } from './frostRidge';
 import type { StageChoice, StageDefinition } from './MapStage';
 import { syncPeople } from './syncPeople';
@@ -148,13 +148,20 @@ function mountInscription(scene: Phaser.Scene, key: string, x: number, y: number
   return slab.setScale(width / slab.width);
 }
 
-/** 기사단 숙소: 이리스와, 묵은 뒤로 쉬어 갈 수 있는 침상 */
+/** 기사단 숙소: 이리스와, 묵은 뒤로 쉬어 갈 수 있는 침상, 그리고 진행에 맞춰 바뀌는 숙소 규칙판 */
 export const GRABEN_BARRACKS_STAGE: StageDefinition = {
   id: 'graben-barracks',
   preload: scene => preloadNpcs(scene, CHAPTER_ELEVEN_FOLK.filter(n => n.id === 'iris')),
   create: ctx => ({
     sync: () => syncPeople(ctx, [...chapterElevenNpcs(ctx.quests, ctx.mapId), ...chapterTwelveNpcs(ctx.quests, ctx.mapId)], id => FOLK_IDS.has(id)),
-    spots: quests => chapterElevenDone(quests) ? [{ ...BARRACKS_REST_SPOT }] : [],
+    spots: quests => {
+      const sock = sockStep(quests);
+      const list = chapterElevenDone(quests) ? [{ ...BARRACKS_REST_SPOT }] : [];
+      if (sock !== 0) {
+        list.push({ ...(sock !== undefined && sock >= 1 ? BARRACKS_RULES_NINTH_SPOT : BARRACKS_RULES_SPOT) });
+      }
+      return list;
+    },
   }),
 };
 

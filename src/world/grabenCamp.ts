@@ -20,10 +20,10 @@ export const GRABEN_CAMP_REST_AT: Point = { x: GRABEN_CAMP_FIRE.x - 10, y: GRABE
 export const ROSTER_TABLE: Point = { x: 820, y: 980 };
 export const PIO_SPAR_CENTER: Point = { x: 1460, y: 960 };
 
-/** 메인 2 「두 군데의 틈」 결계와 서쪽 틈(브람)·동쪽 틈(시온) */
-export const TWO_GAPS_ARENA: Arena = { x: 1680, y: 1460, rx: 560, ry: 340 };
-export const WEST_GAP: Point = { x: TWO_GAPS_ARENA.x - 360, y: TWO_GAPS_ARENA.y - 60 };
-export const EAST_GAP: Point = { x: TWO_GAPS_ARENA.x + 360, y: TWO_GAPS_ARENA.y - 60 };
+/** 메인 2 「두 군데의 틈」 결계와 서쪽 틈(브람)·동쪽 틈(시온). 양쪽 틈 북쪽이 breachY(1180) 너머까지 열려야 돌파 판정이 동작한다. */
+export const TWO_GAPS_ARENA: Arena = { x: 1680, y: 1420, rx: 640, ry: 360 };
+export const WEST_GAP: Point = { x: TWO_GAPS_ARENA.x - 360, y: TWO_GAPS_ARENA.y - 20 };
+export const EAST_GAP: Point = { x: TWO_GAPS_ARENA.x + 360, y: TWO_GAPS_ARENA.y - 20 };
 /** 야영지 둘레 현상금(5·6번) 마물이 나타나는 동쪽 바위터 */
 export const CAMP_BOUNTY_SPOT: Point = { x: 2560, y: 1160 };
 

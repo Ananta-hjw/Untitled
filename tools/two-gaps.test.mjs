@@ -1,7 +1,9 @@
 // 12장 메인 2 「두 군데의 틈」 버티기 규칙 (combat/twoGaps.ts).
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { insideArena } from '../src/combat/bossArena.ts';
 import { TWO_GAPS, TWO_GAPS_WAVES, TwoGapsRun } from '../src/combat/twoGaps.ts';
+import { EAST_GAP, TWO_GAPS_ARENA, WEST_GAP } from '../src/world/grabenCamp.ts';
 
 test('두 군데의 틈: 3개 물결을 모두 막아 내면 완료된다', () => {
   const run = new TwoGapsRun(0);
@@ -57,4 +59,14 @@ test('두 군데의 틈: 같은 적은 한 번만 돌파로 세고, 3마리가 �
   assert.deepEqual(b3, [{ kind: 'breach', count: 3 }, { kind: 'failed' }]);
   assert.equal(run.failed, true);
   assert.deepEqual(run.step(1600, []), []);
+});
+
+test('두 군데의 틈 결계: 서쪽·동쪽 틈 북쪽의 돌파선(breachY)과 모든 스폰 좌표가 결계 안에 있다', () => {
+  assert.equal(insideArena(TWO_GAPS_ARENA, WEST_GAP.x, TWO_GAPS.breachY), true);
+  assert.equal(insideArena(TWO_GAPS_ARENA, EAST_GAP.x, TWO_GAPS.breachY), true);
+  for (const wave of TWO_GAPS_WAVES) {
+    for (const spawn of wave) {
+      assert.equal(insideArena(TWO_GAPS_ARENA, spawn.at.x, spawn.at.y), true, `${spawn.lane} ${spawn.key}`);
+    }
+  }
 });

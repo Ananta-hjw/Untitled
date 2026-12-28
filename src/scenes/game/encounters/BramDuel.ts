@@ -9,6 +9,7 @@ import {
 import {
   BRAM, BRAM_AT_STATION, BRAM_DUEL_LEVEL, BRAM_DUEL_RISE, bramDuelEndSteps, bramDuelRestSpots, chapterFourMainOneDone, columnAtStation, refugeeStep,
 } from '../../../story/chapterFour.ts';
+import { columnLeftStation } from '../../../story/frostCart.ts';
 import { campBountiesOpen } from '../../../story/chapterTwelveSteps.ts';
 import type { Point } from '../../../world/maps.ts';
 import { DUEL_ARENA } from '../../../world/frostRidgeRoad.ts';
@@ -80,7 +81,9 @@ export class BramDuel implements Encounter<Enemy> {
     // 브람은 행렬이 옮기기 전에는 야영지에, 옮긴 뒤로는 역참에, 12장 메인 2 뒤로는 성벽 밖 야영지에 있다.
     if (this.host.mapId === 'graben-camp') {
       if (!campBountiesOpen(quests)) return false;
-    } else if (columnAtStation(quests) !== (this.host.mapId === 'jaeneomi-station')) {
+    } else if (this.host.mapId === 'jaeneomi-station') {
+      if (!columnAtStation(quests) || columnLeftStation(quests)) return false;
+    } else if (columnAtStation(quests)) {
       return false;
     }
     return chapterFourMainOneDone(quests) && !!parseBramDuel(this.host.readSave(BRAM_DUEL_SAVE_KEY)).rematch;

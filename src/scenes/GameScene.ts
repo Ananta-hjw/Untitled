@@ -15,7 +15,7 @@ import { MistWeaverEffects, preloadMistWeaverEffects } from '../combat/MistWeave
 import { FogApparition, placePreviewBell, preloadFogEncounter, SHRINE_BELL_SPOT, SIA_APPARITION_SPOT } from '../story/fogApparition';
 import { MONSTERS, WATER_PUDDLE, monsterDamageTaken, type EnemyHit, type EnemyKey } from '../combat/monsterTypes';
 import { ABSORB, NO_ABSORB, absorbDamageScale, waterMobilityActive, type AbsorbState } from '../combat/absorb';
-import { staggerStunRatio } from '../combat/stagger';
+import { staggerDamageMultiplier, staggerStunRatio } from '../combat/stagger';
 import { HeroInput } from './game/hero/HeroInput';
 import { HeroDodge, dodgeCooldownMs } from './game/hero/HeroDodge';
 import { HeroAttack } from './game/hero/HeroAttack';
@@ -1102,11 +1102,15 @@ export class GameScene extends Phaser.Scene {
     if (time < this.bossRoarUntil) {
       this.player.setMotion(false);
       this.clearAttackInput();
+      this.dodgeButton?.consumePress();
+      this.ui.clearDodgeKey();
       this.heroInput.dropBlock();
       this.blockButton?.consumePress();
     } else if (this.hero.flash.active && !this.opening) {
       this.player.setMotion(false);
       this.clearAttackInput();
+      this.dodgeButton?.consumePress();
+      this.ui.clearDodgeKey();
       this.hero.flash.update(time);
       this.encounters.afterHero(time, dt);
     } else {
@@ -1299,7 +1303,7 @@ export class GameScene extends Phaser.Scene {
     if (!enemy.character.alive || enemy.untouchable) return;
     const c = enemy.character, distance = Math.hypot(c.x-npc.x, c.y-npc.y) || 1;
     const dx = (c.x-npc.x)/distance, dy = (c.y-npc.y)/distance;
-    const taken = monsterDamageTaken(damage, enemy.stats.defense);
+    const taken = monsterDamageTaken(Math.round(damage * staggerDamageMultiplier(enemy.stagger) * (enemy.damageTakenScale ?? 1)), enemy.stats.defense);
     const died = c.hurt(taken);
     this.feedback.damage(c.x, c.y-95, taken, '#bfe9ff', 26);
     this.impacts.impact(c.x, c.y-65, dx, dy, 'normal', time, c.y);
@@ -1599,7 +1603,7 @@ export class GameScene extends Phaser.Scene {
       hideWarning: () => this.bossHud?.hideWarning(),
       hideBossBar: () => this.bossHud?.hideBar(),
       titleCard: (name, title, now) => this.bossHud?.showTitleCard(name, title, now),
-      holdoutBar: (progress, label, detail) => this.bossHud?.setHoldout(progress, label, detail),
+      holdoutBar: (progress, label, detail, markers) => this.bossHud?.setHoldout(progress, label, detail, markers),
       fightGuide: id => this.combatGuide.showFight(id),
       flash: (color, alpha, ms) => this.impacts.screenFlash(color, alpha, ms),
       record: event => this.questEvent(event),
@@ -1682,7 +1686,7 @@ export class GameScene extends Phaser.Scene {
         this.impacts.glint(x, y, this.now, kind, leadMs);
         this.combatAudio.playGlint(kind);
       },
-      parryProjectile: (_from, dir, damage, _source, chargeOnly) => this.hero.parry.projectile({ dir, damage, chargeOnly: !!chargeOnly }),
+      parryProjectile: (_from, dir, damage, _source, chargeOnly, label) => this.hero.parry.projectile({ dir, damage, chargeOnly: !!chargeOnly, label }),
       heroGuard: () => {
         const g = this.guard;
         const blocking = g.blocking;
@@ -2748,10 +2752,7 @@ export class GameScene extends Phaser.Scene {
 
   private updatePlayer(time: number, dt: number): void {
     const player = this.player;
-    let dodgePressed = this.dodgeButton.consumePress();
-    for (const key of this.dodgeKeys) {
-      if (Phaser.Input.Keyboard.JustDown(key)) dodgePressed = true;
-    }
+    let dodgePressed = this.dodgeButton.consumePress() || this.ui.consumeDodgeKey();
     this.heroInput.releaseAttack(this.attackButton.isDown || this.attackKeys.some(key => key.isDown));
     let blockKeyJustDown = false;
     const attackButtonPressed = this.attackButton.consumePress();
@@ -2774,14 +2775,20 @@ export class GameScene extends Phaser.Scene {
       this.drainFlashInput();
       return;
     }
-    // 파쇄 일격을 모으거나 내려치는 동안은 움직이지도, 다른 동작을 하지도 않는다.
+    // 파쇄 일격을 모으거나 내려치는 동안은 움직이지도, 다른 동작을 하지도 않는다. 단 내려친 뒤 후딜 후반부에는 회피·막기로 캔슬할 수 있다.
     if (this.shatterSkill.active) {
-      this.shatterSkill.update(time);
-      this.heroInput.dropBuffers();
-      this.heroInput.takeAttack();
-      this.drainFlashInput();
-      this.dodgeButton.setEnabled(false);
-      return;
+      const boundNow = this.mistThreads?.holds(player) || this.mistEffects?.bound;
+      const canCancelShatter = !this.opening && this.shatterSkill.canCancel(time);
+      if (canCancelShatter && ((dodgePressed && !boundNow && this.dodge.ready(time)) || (this.heroInput.wantsParry(parryPressed) && this.guard.ready(time)))) {
+        this.shatterSkill.cancel();
+      } else {
+        this.shatterSkill.update(time);
+        this.heroInput.dropBuffers();
+        this.heroInput.takeAttack();
+        this.drainFlashInput();
+        this.dodgeButton.setEnabled(false);
+        return;
+      }
     }
 
     const followPause = player.sprite instanceof HeroSprite && player.sprite.isInFollowPause;
@@ -2799,6 +2806,8 @@ export class GameScene extends Phaser.Scene {
       // 회피 끝자락(80% 이상)에 막기·공격 입력이 들어오면 즉시 정밀 패링 또는 대시 공격으로 캔슬한다.
       if (this.dodge.canCancelToStrike() && !this.opening && this.heroInput.wantsParry(parryPressed) && this.guard.ready(time)) {
         this.dodge.finishForStrike(time);
+        // 남은 회피 무적이 정밀 패링 창을 삼키지 않게 피격 무적이 아닐 때만 정리한다.
+        if (time >= this.hero.damage.blinkUntil) player.invulnerableUntil = Math.min(player.invulnerableUntil, time);
         player.setDodging(false);
         this.heroAttack.allowBy(time);
       } else if (this.dodge.canCancelToStrike() && !this.opening && !bound && this.wantsAttack(time)) {
@@ -2838,8 +2847,7 @@ export class GameScene extends Phaser.Scene {
       pressed: parryPressed, held: blockHeld, move: v, canCharge: chargeParryLearned(this.quests),
     });
 
-    const flashPressed = (this.flashButton?.consumePress() ?? false)
-      || this.flashKeys.some((key) => Phaser.Input.Keyboard.JustDown(key));
+    const flashPressed = (this.flashButton?.consumePress() ?? false) || this.ui.consumeFlashKey();
     if (flashPressed && !this.opening && !bound && !this.dodge.active && !this.guard.blocking && !chargingParry
       && !this.shatterSkill.active && this.heroAttack.ready(time) && this.hero.flash.release(time, v)) return;
 
@@ -3052,8 +3060,9 @@ export class GameScene extends Phaser.Scene {
     this.attackButton?.consumePress();
     this.blockButton?.consumePress();
     this.flashButton?.consumePress();
-    for (const key of this.flashKeys) Phaser.Input.Keyboard.JustDown(key);
+    this.ui?.clearFlashKey();
     for (const button of this.skillButtons) button.consumePress();
+    this.ui?.clearSkillKeys();
   }
 
   /** 포커스 이탈·메뉴·컷신 진입/종료 시 조이스틱·차지 패링·대기 입력을 모두 깔끔히 비운다. */
@@ -3068,6 +3077,7 @@ export class GameScene extends Phaser.Scene {
     this.resonanceButton?.release();
     for (const button of this.skillButtons) button.release();
     this.dodgeButton?.consumePress();
+    this.ui?.clearDodgeKey();
     this.resonanceButton?.consumePress();
     this.pauseButton?.consumePress();
     this.characterButton?.consumePress();
@@ -3332,7 +3342,7 @@ export class GameScene extends Phaser.Scene {
       || !!this.mistWeaver?.effects.active
       || !!this.mistWeaver?.clones.active
       || this.holdoutWarningEnd !== undefined || !!this.holdout?.busy
-      || this.enemies.some((e) => e.state === 'chase' || e.state === 'footwork' || e.state === 'windup' || e.state === 'recover' || e.state === 'roar' || e.state === 'retreat' || e.state === 'skill' || e.state === 'dive');
+      || this.enemies.some((e) => e.state === 'chase' || e.state === 'footwork' || e.state === 'windup' || e.state === 'recover' || e.state === 'roar' || e.state === 'retreat' || e.state === 'skill' || e.state === 'dive' || e.state === 'mob-hop' || e.state === 'mob-tuck' || e.state === 'air-drop');
   }
 
   private setPrimaryAction(action: ActionIcon, label: string): void {
@@ -3734,7 +3744,7 @@ export class GameScene extends Phaser.Scene {
 
   private drainFlashInput(): void {
     this.flashButton?.consumePress();
-    for (const key of this.flashKeys) Phaser.Input.Keyboard.JustDown(key);
+    this.ui?.clearFlashKey();
   }
 
   /** 전용 일섬·발도 버튼 상태 동기화: 2단 이상 또는 기절 적이 사거리 안에 있고 즉시 행동 가능할 때 활성화된다. */
@@ -3763,17 +3773,16 @@ export class GameScene extends Phaser.Scene {
     const canUse = player.alive && !this.opening && !this.traveling && !this.menuOpen() && !bound
       && !this.dodge.active && !this.guard.charging && !this.hero.flash.active && time >= this.bossRoarUntil && time >= this.hero.damage.hitstunUntil;
     this.skillButtons.forEach((button, i) => {
-      let pressed = button.consumePress();
-      const key = this.skillKeys[i];
-      if (key && Phaser.Input.Keyboard.JustDown(key)) pressed = true;
+      const pressed = button.consumePress() || this.ui.consumeSkillKey(i);
       if (this.skillSlots[i] !== 'shatter') { button.setEnabled(false); return; }
-      button.setEnabled(this.shatterSkill.ready(time));
+      button.setEnabled(canUse && this.shatterSkill.ready(time));
       button.setCooldown(this.shatterSkill.cooldownLeft(time), SHATTER.cooldownMs);
       if (!pressed || !canUse || !this.shatterSkill.start(time)) return;
       this.combatAudio.unlock();
       this.hero.blade.drop();
       this.heroAttack.resetCombo();
       this.clearAttackInput();
+      this.guard.breakBlock();
       this.guard.cancelStance();
       this.hero.walk.halt();
       this.dismissHint();
@@ -3857,10 +3866,12 @@ export class GameScene extends Phaser.Scene {
   private updateResonance(time: number): void {
     const weaponRank = this.character.gear.rank.weapon;
     const heldBlade = this.player.alive && this.player.sprite instanceof HeroSprite ? this.player.sprite.getBlade() : undefined;
+    const canResonateNow = this.player.alive && !this.opening && !this.hero.flash.active && !this.shatterSkill.active
+      && time >= this.bossRoarUntil && time >= this.hero.damage.hitstunUntil;
     const { press, toggled } = this.resonance.update(
       time,
       this.player,
-      this.player.alive && !this.opening,
+      canResonateNow,
       this.afterglow.cracked,
       weaponRank,
       heldBlade,
@@ -3895,15 +3906,16 @@ export class GameScene extends Phaser.Scene {
   private updatePotion(time: number): void {
     const button = this.potionButton;
     if (!button) return;
-    let pressed = button.consumePress();
-    for (const key of this.potionKeys) if (Phaser.Input.Keyboard.JustDown(key)) pressed = true;
-    if (this.opening) pressed = false;
+    let pressed = button.consumePress() || this.ui.consumePotionKey();
+    const blocked = this.opening || this.hero.flash.active || this.shatterSkill.active || time < this.bossRoarUntil;
+    if (blocked) pressed = false;
     const player = this.player;
-    const ready = player.alive && this.economy.canDrink(time, player.hp, player.maxHp);
+    const ready = player.alive && !blocked && this.economy.canDrink(time, player.hp, player.maxHp);
     button.setEnabled(ready);
     button.setCooldown(this.economy.flaskCooldown(time), FLASK.cooldownMs);
     if (pressed && ready) this.drinkFlask();
     else if (pressed && this.flask.left <= 0 && player.alive) this.hud.showCallout('물약 병이 비었다 · 치유소에서 다시 채울 수 있다');
+    else if (pressed && player.alive && player.hp >= player.maxHp) this.hud.showCallout('체력이 가득 차 있다');
   }
 
   /** 물약 병에서 한 모금 마신다. 완료한 퀘스트의 회복량 강화를 적용한다. */
@@ -3984,8 +3996,9 @@ export class GameScene extends Phaser.Scene {
     this.heroInput.dropBlock();
     this.resonance.drainInput();
     for (const key of this.blockKeys) Phaser.Input.Keyboard.JustDown(key);
-    for (const key of this.flashKeys) Phaser.Input.Keyboard.JustDown(key);
-    for (const key of this.potionKeys) Phaser.Input.Keyboard.JustDown(key);
+    this.ui?.clearFlashKey();
+    this.ui?.clearQuickKeys();
+    this.ui?.clearSkillKeys();
   }
 
   /** 아이템을 쓸 때의 몸 상태 (체력·느려짐) */
@@ -4367,6 +4380,8 @@ export class GameScene extends Phaser.Scene {
   /** 체력이 절반 아래: 보스와 주인공이 함께 멈추고, 보스가 포효한 뒤 물러나 2페이즈를 시작한다. */
   private startBossRoar(enemy: Enemy): void {
     const now = this.now;
+    // 보스가 무적(roar)에 들어가기 전에 진행 중인 7단 발도 납도 피해를 먼저 정산해 피해 증발을 막는다.
+    this.hero.flash.cancel(now);
     enemy.startRoar(now);
     this.bossRoarUntil = now + BOSS.roarMs;
     this.player.invulnerableUntil = Math.max(this.player.invulnerableUntil, this.bossRoarUntil);
@@ -4376,7 +4391,6 @@ export class GameScene extends Phaser.Scene {
     this.player.setDodging(false);
     this.heroInput.takeAttack();
     this.shatterSkill?.cancel();
-    this.hero.flash.cancel(now);
     this.hero.blade.drop();
     this.guard.breakBlock();
     this.guard.cancelStance();
@@ -4805,7 +4819,7 @@ export class GameScene extends Phaser.Scene {
   /** 다시 시작할 곳: 마지막으로 쉰 곳(여관·시온의 집), 쉰 적이 없으면 시온의 집 앞 */
   private restartPoint(): { name: string; map: MapId; at: Point; id?: RestPointId | 'ferry-night' } {
     // 이야기가 정한 자리(종소리의 밤, 안개섬, 연못골 …)가 먼저다: story/restPoints.ts의 storyRestart.
-    const story = storyRestart(this.quests);
+    const story = storyRestart(this.quests, this.mapId);
     if (story) return { ...story, at: { ...story.at } };
     const rested = this.loadRestPoint();
     return rested ? { name: `마지막으로 쉰 곳(${rested.name})`, map: rested.map, at: { ...rested.at }, id: rested.id }

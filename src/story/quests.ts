@@ -159,8 +159,9 @@ export type InspectSpot =
   | 'avalanche-road' | 'frozen-ford'
   // 4장 서브 「목검 하나」·「흩어진 이름」 (story/chapterFourSides.ts)
   | 'dry-ash' | 'ravine-elder' | 'hollow-pine' | 'goat-girl'
-  // 5장 메인 1·2·3 (story/chapterFive.ts)
+  // 5장 메인 1·2·3·서브 (story/chapterFive.ts, chapterFiveSides.ts)
   | 'fork-signpost' | 'hospice-healing' | 'clouded-basin' | 'spring-root-1' | 'spring-root-2' | 'spring-root-3' | 'corner-bed'
+  | 'withered-rows' | 'old-lily-lamp'
   // 6장 메인 1·2 (story/chapterSix.ts)
   | 'west-gate-road' | 'rowen-hill' | 'first-well' | 'lantern-box'
   // 6장 메인 3 (story/lineaOuting.ts): linea-ride는 살펴보는 자리가 아니라 손수레를 우물까지 밀면 센다
@@ -1507,7 +1508,7 @@ export const QUESTS: QuestDef[] = [
         enokLine('저는 에녹이라고 해요. 어머니 아우레아께서 보내 주신 분인가 봐요. 정말 고맙습니다.'),
         enokLine('한두 달 전에 이 길로 흰 꽃의 치유사님이 지나가셨어요. 손을 얹으시면 상처가 꽃처럼 아물었대요.'),
         enokLine('저희도 그분이 계신 곳으로 가는 길이에요.'),
-        hero('혹시… 손끝부터 점점 차가워지는 병도 고치셨어요? 마물한테 당해서요.'),
+        hero('혹시… 마물한테 당해서 몸속부터 갉아먹히는 병도 고치셨어요?'),
         enokLine('마물한테요? …그러고 보니 버들목에 그런 아이가 있었대요. 팔에 잿빛 반점이 번졌는데 그분이 고쳐 주셨다고. 이 지류만 따라가면 돼요.'),
         line2('joan', '조안', '버들목이면 내가 아는 길이야. 역참도 있으니까 검은 무리 소문도 물어볼 수 있을 거야.'),
       ] },
@@ -2359,7 +2360,7 @@ export const QUESTS: QuestDef[] = [
     rewardXp: 3000, rewardGold: 400,
     offer: [narrate('하얀 샘 성읍', '노을이 서문 너머로 길게 눕는다. 이제 집으로 돌아갈 차례다.')],
     // 재회는 마지막 단계에서 한 번만: 그 전에 집에 들르면 세레나는 화덕 앞에서 등을 보인 채라 아직 마주치지 않는다.
-    // 언덕에 닿기 전(단계 0)의 세레나는 아직 리네아 곁에 있으므로 이 말을 쓰지 않는다.
+    // 언덕에 닿기 전(단계 0)의 세레나는 아직 리네아 곁에 있으므로 remindersByStep으로 1~7단계에만 한정한다.
     reminder: SERENA_AT_HEARTH,
     remindersByStep: { serena: [{ steps: [1, 7], lines: SERENA_AT_HEARTH }] },
     done: [
@@ -2568,7 +2569,7 @@ export const QUESTS: QuestDef[] = [
       ruan: [
         { steps: [3, 3], lines: [line('ruan', '루안', '세 번 이어 베어라. 셋째에 몸을 다 싣는 거다. 이 녀석들이 보고 있다.')] },
         { steps: [4, 6], lines: [line('ruan', '루안', '잘 봤다. 저 녀석들 눈빛이 달라졌더구나. 해가 지기 전에 횃불부터 켜 두어라.')] },
-        { steps: [7, 7], lines: [line('ruan', '루안', '횃불이 다 켜졌구나. 이제 남문으로 가 테온 곁에 서라.')] },
+        { steps: [7, 7], lines: [line('ruan', '루안', '횃불이 다 켜졌구나. 이제 테온 곁에 서라.')] },
       ],
       vernel: [
         { steps: [2, 7], lines: [line('vernel', '베르넬', '나는 산길 쪽 돌을 마저 치울게. 녀석들이 돌아갈 길은 넓을수록 좋으니까.')] },
@@ -2897,7 +2898,7 @@ export const QUESTS: QuestDef[] = [
   },
   {
     // 8장 서브: 석주의 심으로 고대 광석과 칼을 묶는다. 무기 2단계 승급은 여기서만 열린다(사용자 결정). 풀무질은 story/forgeBellows.ts.
-    id: 'second-forging', title: '두 번째 벼림', giver: 'doran', requires: 'new-forging', requiresStep: { quest: 'thousand-years', minStep: 3 }, completeOnTarget: true, turnIn: 'doran',
+    id: 'second-forging', title: '두 번째 벼림', giver: 'doran', requires: 'new-forging', requiresStep: { quest: 'thousand-years', minStep: 4 }, completeOnTarget: true, turnIn: 'doran',
     objective: { label: '대장간에서 도란의 풀무 밟기', need: 1, event: 'inspect', spot: 'forge-bellows', map: 'in-smithy' },
     steps: [
       { label: '대장간에서 도란의 풀무 밟기', need: 1, event: 'inspect', spot: 'forge-bellows', map: 'in-smithy' },
@@ -3544,10 +3545,11 @@ export const QUESTS: QuestDef[] = [
       { label: '종탑 거리 게시판 앞의 이리스에게 돌아가기', need: 1, event: 'talk', npc: 'iris', map: 'graben-street' },
     ],
     rewardXp: 3800, rewardGold: 540,
-    offer: [hero('(며칠이 지났다. 다친 기사님 발목도 슬슬 나았을 텐데, 성문 광장에 나가 보자.)')],
+    offer: [hero('(이튿날 아침. 다친 기사님 발목도 슬슬 나았을 텐데, 성문 광장에 나가 보자.)')],
     reminder: [line2('iris', '이리스', '광장에서 다친 녀석부터 보고 와. 아까부터 괜히 다리를 끌더라.')],
     remindersByStep: {
       iris: [
+        { steps: [0, 0], lines: [line2('iris', '이리스', '광장에서 다친 녀석부터 보고 와. 아까부터 괜히 다리를 끌더라.')] },
         { steps: [1, 1], lines: [line2('iris', '이리스', '서기관 청사는 종탑 거리 북서쪽이야. 증표부터 받아 와.')] },
         { steps: [3, 3], lines: [line2('iris', '이리스', '벽 밑 길에 큰 잿돌 구르미가 떴대. 준비되면 같이 내려가자!')] },
       ],
@@ -3571,12 +3573,19 @@ export const QUESTS: QuestDef[] = [
     steps: [
       { label: '성벽 밖 야영지의 브람과 재회하기', need: 1, event: 'talk', npc: 'bram', map: 'graben-camp', lines: [
         bramLine('…누군가 했더니 로웬 녀석이군. 그라벤까지 닿았냐.'),
+        pioLine('형! 진짜 형이다! 오는 길에 깎은 막대기로 연습 하루도 안 빼먹었어!'),
+        hannaLine('시온 씨, 무사하셨군요! 하얀 샘 친구분은 잘 닿으셨나요?'),
+        hero('네, 하얀 샘에 잘 모셔 뒀어요. 모두 무사히 여기까지 오셨네요.'),
+        tomaLine('바퀴가 두 번이나 나갔소만, 어찌어찌 굴러왔구려. 그라벤 성문 턱이 고개보다 높더군.'),
+        bramLine('갈림길에서 다음에 묻겠다고 한 네 칼 버릇 얘긴 나중에 하자. 지금은 오르사가 골치를 앓고 있어. 가서 말 좀 들어 줘라.'),
+      ], linesIf: [{ ifDone: 'wooden-sword', lines: [
+        bramLine('…누군가 했더니 로웬 녀석이군. 그라벤까지 닿았냐.'),
         pioLine('형! 진짜 형이다! 나 목검 연습 하루도 안 빼먹었어!'),
         hannaLine('시온 씨, 무사하셨군요! 하얀 샘 친구분은 잘 닿으셨나요?'),
         hero('네, 하얀 샘에 잘 모셔 뒀어요. 모두 무사히 여기까지 오셨네요.'),
         tomaLine('바퀴가 두 번이나 나갔소만, 어찌어찌 굴러왔구려. 그라벤 성문 턱이 고개보다 높더군.'),
         bramLine('갈림길에서 다음에 묻겠다고 한 네 칼 버릇 얘긴 나중에 하자. 지금은 오르사가 골치를 앓고 있어. 가서 말 좀 들어 줘라.'),
-      ] },
+      ] }] },
       { label: '오르사에게 심사 서류 사정 듣기', need: 1, event: 'talk', npc: 'orsa', map: 'graben-camp', lines: [
         orsaLine('오, 시온 젊은이! 마침 잘 왔소. 그라벤 입성 심사 서류가 벌써 두 번이나 반려됐소.'),
         orsaLine('내 명부에는 이름이랑 간혹 고향 정도만 적혀 있는데, 서기관은 고향과 할 줄 아는 일을 다 채워야 받는다는구려.'),
@@ -3598,7 +3607,7 @@ export const QUESTS: QuestDef[] = [
     ],
     rewardXp: 4000, rewardGold: 580,
     offer: [hero('(성문 밖 동쪽 길로 나가면 피난민 야영지가 있댔지. 브람 씨랑 다들 잘 계신지 가 보자.)')],
-    reminder: [bramLine('오르사가 명부 탁자 앞에 있다. 가 봐라.')],
+    reminder: [line2('iris', '이리스', '성문 밖 동쪽 길로 나가면 야영지야. 브람 씨랑 사람들부터 만나 보고 와.')],
     remindersByStep: {
       orsa: [
         { steps: [2, 2], lines: [orsaLine('탁자 위 메모 네 장이오. 야영지 사람들과 얘기해 보면 금방 알 수 있을 게요.')] },
@@ -3641,7 +3650,7 @@ export const QUESTS: QuestDef[] = [
     ],
     rewardXp: 4200, rewardGold: 600,
     offer: [hero('(곧 통금 종이 울릴 시간이야. 종탑 거리의 이리스한테 가 보자.)')],
-    reminder: [line2('iris', '이리스', '통금 종 울리기 전에 종탑 거리로 와.')],
+    reminder: [orsaLine('해가 기울었소. 통금 종 울리기 전에 성 안 종탑 거리로 들어가 보시오.')],
     remindersByStep: {
       iris: [
         { steps: [1, 1], lines: [line2('iris', '이리스', '첫날 낮에 내가 짚어 준 데 기억나? 이상한 데가 다섯 군데는 있어. 멀쩡한 데도 많으니까 잘 비교해 봐.')] },
@@ -3654,7 +3663,7 @@ export const QUESTS: QuestDef[] = [
       line2('kairen', '카이렌', '…그분이 직접 꺼내지 않으신 이야기를 제가 옮길 수는 없습니다. 다만 성벽의 법을 어긴 일은 아닙니다.'),
       hero('…알겠습니다.'),
       line2('kairen', '카이렌', '그보다, 늦었던 토벌 명령서가 오늘 아침에야 내려왔습니다. 행선지는 북동쪽 바위 협곡입니다.'),
-      line2('iris', '이리스', '바위 협곡이면… 검은 짐승 떼 발자국이 이어지던 쪽이잖아!'),
+      hero('바위 협곡이면… 검은 짐승 떼 발자국이 이어지던 쪽이네요.'),
       line2('kairen', '카이렌', '제7조 손님이시니 동행은 자유입니다. 준비가 끝나면 바위 협곡으로 출발합니다.'),
     ],
   },
@@ -3681,7 +3690,10 @@ export const QUESTS: QuestDef[] = [
     ],
     reminder: [narrate('지친 기사', '기사단 숙소 벽에 걸린 규칙판이에요. 끝까지 한 번 봐 주세요!')],
     remindersByStep: {
-      'graben-knight-b': [{ steps: [1, 1], lines: [narrate('지친 기사', '어, 아홉 번째 줄에 단장님 이름이요?! 진짜예요? 직접 여쭤봐 주세요!')] }],
+      'graben-knight-b': [
+        { steps: [0, 0], lines: [narrate('지친 기사', '기사단 숙소 벽에 걸린 규칙판이에요. 끝까지 한 번 봐 주세요!')] },
+        { steps: [1, 1], lines: [narrate('지친 기사', '어, 아홉 번째 줄에 단장님 이름이요?! 진짜예요? 직접 여쭤봐 주세요!')] },
+      ],
     },
     done: [
       narrate('지친 기사', '단장님이 직접 적으신 거였다니! …제3조는 정말 무서운 법이네요.'),
@@ -4147,7 +4159,7 @@ export const QUESTS: QuestDef[] = [
       hero('그 정도야 금방이지. 다녀올게.'),
     ],
     reminder: [line('linea', '리네아', '메리나 아주머니 잡화점이야. 잉크는 너무 진하지 않은 걸로!')],
-    done: [line('linea', '리네아', '첫 장에는 오늘 날씨부터 적을래. …맑음, 시온이 잉크를 사 옴.')],
+    done: [line('linea', '리네아', '첫 장에는 오늘 날씨부터 적을래. …맑음, 시온이 잉크를 구해 옴.')],
   },
   {
     // 2. 행상인의 짐: 남문의 수레 뒤. 나방에 삭은 수레 덮개를 갈 천을 메리나에게 받아 온다. 끝나면 수레가 고쳐진다.
@@ -4159,13 +4171,13 @@ export const QUESTS: QuestDef[] = [
         line('merina', '메리나', '수레 덮개라… 비 안 새는 기름 먹인 천이 한 필 있지. 무거우니 조심해서 들고 가.')] },
       { label: '페른에게 덮개 천 가져다주기', need: 1, event: 'talk', npc: 'fern', lines: [
         fern('오, 기름 먹인 천이로군! 튼튼해 보이네.'),
-        { speaker: '남문 안쪽', text: '페른과 함께 삭은 덮개를 걷어 내고 새 천을 팽팽하게 씌웠다. 수레가 몰라보게 말끔해졌다.' },
+        { speaker: '페른의 수레', text: '페른과 함께 삭은 덮개를 걷어 내고 새 천을 팽팽하게 씌웠다. 수레가 몰라보게 말끔해졌다.' },
         fern('짐이 다 젖을까 봐 밤마다 마음을 졸였거든. 이제 비가 와도 끄떡없겠어.')],
       // 6~8장에는 페른이 강 건너로 물건을 떼러 가 있어, 수레를 맡은 테온이 천을 받는다.
       standIn: { since: { quest: 'return-square', step: 5 }, until: 'one-lantern', npc: 'teon', label: '페른의 수레를 맡은 테온에게 덮개 천 가져다주기',
         lines: [
           line('teon', '테온', '그거 페른 아저씨가 부탁한 천이지? 아저씨는 강 건너로 물건 떼러 갔어. 수레는 내가 맡아 두고 있고.'),
-          { speaker: '남문 안쪽', text: '테온과 함께 삭은 덮개를 걷어 내고 새 천을 팽팽하게 씌웠다. 수레가 몰라보게 말끔해졌다.' },
+          { speaker: '페른의 수레', text: '테온과 함께 삭은 덮개를 걷어 내고 새 천을 팽팽하게 씌웠다. 수레가 몰라보게 말끔해졌다.' },
           line('teon', '테온', '아저씨가 돌아와서 보면 깜짝 놀라겠다.')],
         done: [line('teon', '테온', '아, 이거 받아. 네가 천을 가져오면 전해 달라고 아저씨가 수고비를 맡기고 갔어.')] } },
     ],
@@ -4764,8 +4776,9 @@ function finish(state: QuestState, def: QuestDef, lines: DialogueLine[]): TalkRe
 }
 
 /** 메인 완료 > 메인 목표 > 서브 완료 > 서브 목표 > 새 의뢰 > 진행 안내 순서. */
-export function talkTo(npc: NpcId, state: QuestState): TalkResult | undefined {
+export function talkTo(npc: NpcId, state: QuestState, map?: MapId): TalkResult | undefined {
   const ordered = questsFor(npc, state);
+  const onMap = (obj: QuestObjective) => !map || !obj.map || obj.map === map;
   const talkStep = (def: QuestDef): TalkResult => {
     const objective = currentObjective(def, state[def.id], state);
     const waiting = waitingLines(objective, state);
@@ -4777,9 +4790,9 @@ export function talkTo(npc: NpcId, state: QuestState): TalkResult | undefined {
   };
   const mainReady = ordered.find(q => q.main && reportTo(q) === npc && state[q.id]?.status === 'ready');
   if (mainReady) return finish(state, mainReady, []);
-  const mainTarget = ordered.find(q => q.main && state[q.id]?.status === 'active' && currentObjective(q, state[q.id]).event === 'talk' && currentObjective(q, state[q.id], state).npc === npc);
+  const mainTarget = ordered.find(q => q.main && state[q.id]?.status === 'active' && currentObjective(q, state[q.id]).event === 'talk' && currentObjective(q, state[q.id], state).npc === npc && onMap(currentObjective(q, state[q.id], state)));
   const subReady = ordered.find(q => !q.main && reportTo(q) === npc && state[q.id]?.status === 'ready');
-  const subTarget = ordered.find(q => !q.main && state[q.id]?.status === 'active' && currentObjective(q, state[q.id]).event === 'talk' && currentObjective(q, state[q.id], state).npc === npc);
+  const subTarget = ordered.find(q => !q.main && state[q.id]?.status === 'active' && currentObjective(q, state[q.id]).event === 'talk' && currentObjective(q, state[q.id], state).npc === npc && onMap(currentObjective(q, state[q.id], state)));
   // 메인이 서브를 기다리는 중이면(waitWhile) 같은 사람의 서브 대화를 먼저 한다: 그래야 기다리는 까닭이 풀린다.
   const mainWaits = mainTarget && waitingLines(currentObjective(mainTarget, state[mainTarget.id]), state) && (subReady || subTarget);
   if (mainTarget && !mainWaits) return talkStep(mainTarget);

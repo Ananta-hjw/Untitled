@@ -243,7 +243,10 @@ export class TalkFlow<T extends TalkTarget, P extends TalkPerson> {
       switch (step.kind) {
         case 'side-offer':
           // 서브 퀘스트는 의뢰를 다 들은 뒤 받을지 고른다. '나중에'면 받지 않은 채 평소 대화처럼 이어 간다.
-          host.choose(() => host.acceptSide(step.def, step.state), sideQuestPrompt(step.def, step.state),
+          host.choose(() => {
+            host.acceptSide(step.def, step.state);
+            if (step.def.id === 'second-forging') this.openOffer({ kind: 'forge-bellows' });
+          }, sideQuestPrompt(step.def, step.state),
             () => this.run(target, step.later, talk, oldHeal));
           return;
         case 'commit': host.commit(step.state, step.cost, step.deferShade); break;

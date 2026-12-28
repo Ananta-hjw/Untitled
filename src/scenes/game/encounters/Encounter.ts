@@ -120,7 +120,7 @@ export interface EncounterHost<E> {
   hideBossBar(): void;
   /** 보스 이름 카드 (칭호 위에 큰 이름): 버티기 싸움이 시작될 때 */
   titleCard(name: string, title: BossTitle, now: number): void;
-  holdoutBar(progress: number, label: string, detail: string): void;
+  holdoutBar(progress: number, label: string, detail: string, markers?: readonly number[]): void;
   /** 처음 맞붙는 싸움의 안내 창을 한 번 띄운다 (본 적이 있으면 띄우지 않는다). 띄웠으면 true */
   fightGuide(id: FightGuideId): boolean;
   flash(color: number, alpha: number, ms: number): void;
@@ -194,8 +194,8 @@ export interface EncounterHost<E> {
   heroFinishing(): boolean;
   /** 사건 효과음 (눈사태·서리 균열·포효 등) */
   sound?(cue: EncounterSound): void;
-  /** 사건의 패링 가능한 투사체·강돌진(하겔의 서리 창·방패 밀치기 등)을 막기·정밀 패링·차지 패링으로 판정한다 */
-  parryProjectile?(from: Point, dir: Point, damage: number, source?: E, chargeOnly?: boolean): 'perfect' | 'unbound' | 'imperfect' | 'none';
+  /** 사건의 패링 가능한 투사체·강돌진(하겔의 서리 창·방패 파동·방패 밀치기 등)을 막기·정밀 패링·차지 패링으로 판정한다 */
+  parryProjectile?(from: Point, dir: Point, damage: number, source?: E, chargeOnly?: boolean, label?: string): 'perfect' | 'unbound' | 'imperfect' | 'none';
   /** 사건의 보스 예고 안광(parry=황금 패링, charge=진홍 차지 패링, dodge=보라 회피 전용) */
   glint?(x: number, y: number, kind: 'parry' | 'charge' | 'dodge', leadMs?: number): void;
   /** 주인공의 막기·정밀 패링 구간 여부 (피오와의 겨루기 등) */

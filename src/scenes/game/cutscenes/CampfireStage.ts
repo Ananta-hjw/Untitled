@@ -8,6 +8,7 @@ import { PASS_FIRE } from '../../../world/eastPass';
 import { POND_FIRE } from '../../../world/pondVillage';
 import { CAMP_FIRE } from '../../../world/refugeeCamp';
 import { FORK_SHELTER } from '../../../world/whiteSpringFork';
+import { GRABEN_CAMP_FIRE } from '../../../world/grabenCamp';
 import type { MapId, Point } from '../../../world/maps';
 import { RestFigure, type RestCue } from '../../RestStage';
 
@@ -27,13 +28,13 @@ const PARTNER_HEIGHT: Partial<Record<NpcId, number>> = { joan: 142, bram: 158, d
 const LAMP = 'campfire-oil-lamp';
 const LIGHT = 'campfire-light';
 const FIRES: Partial<Record<RestPointId, Point>> = {
-  shelter: PASS_FIRE, 'pond-village': POND_FIRE, 'refugee-camp': CAMP_FIRE, 'white-spring-fork': FORK_SHELTER, 'north-ruins': RUINS_CAMPFIRE, 'pilgrim-gorge': GORGE_FIRE,
+  shelter: PASS_FIRE, 'pond-village': POND_FIRE, 'refugee-camp': CAMP_FIRE, 'white-spring-fork': FORK_SHELTER, 'north-ruins': RUINS_CAMPFIRE, 'pilgrim-gorge': GORGE_FIRE, 'graben-camp': GRABEN_CAMP_FIRE,
 };
 
 export function campfirePartner(id: CampfireTalkId): NpcId | undefined {
   switch (id) {
     case 'joan-why': case 'joan-lamp': return 'joan';
-    case 'bram-stance': return 'bram';
+    case 'bram-stance': case 'graben-camp-bram': return 'bram';
     case 'dor-fire': return 'dor';
     case 'kaya-awake': return 'kaya';
     case 'odel-dream': return 'odel';
@@ -62,7 +63,7 @@ export function preloadCampfireArt(scene: Phaser.Scene, map: MapId): void {
   };
   if (rest !== 'camp') load(LAMP, lampUrl);
   if (map !== 'pond-village' && map !== 'refugee-camp' && map !== 'white-spring-fork' && map !== NORTH_RUINS) load(JOAN.key, JOAN.url);
-  if (map === 'refugee-camp') load(BRAM.key, BRAM.url);
+  if (map === 'refugee-camp' || map === 'graben-camp') load(BRAM.key, BRAM.url);
   if (map === 'pond-village') {
     for (const id of ['kaya', 'odel'] as const) {
       const art = partnerArt(id);

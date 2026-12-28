@@ -149,7 +149,12 @@ export const LIT_NIGHT_TRAINING: StageDefinition = {
         const defs = chapterNpcs(MAPS[ctx.mapId].npcs, quests, ctx.mapId);
         for (const id of TRAINING_CREW) {
           const def = defs.find(n => n.id === id), npc = ctx.npcById(id);
-          if (!def || !npc || def.wander !== undefined || (npc.def.x === def.x && npc.def.y === def.y)) continue;
+          if (!npc) continue;
+          if (!def) {
+            ctx.removeNpc(npc);
+            continue;
+          }
+          if (def.wander !== undefined || (npc.def.x === def.x && npc.def.y === def.y)) continue;
           const { x, y } = npc;
           ctx.removeNpc(npc);
           const moved = ctx.addNpc(def);

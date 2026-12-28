@@ -229,3 +229,13 @@ test('여러 적·다중 투사체·빠른 연타 공격도 타이밍만 맞으�
   assert.equal(closeRush.kind, 'perfect-parry');
   assert.equal(closeRush.guard.overlapping, true);
 });
+
+test('진홍 안광 근접 공격(chargeOnly)은 일반 패링·불완전 막기를 뚫고 차지 패링으로만 막는다', () => {
+  const crimsonHit = { fromX: 160, fromY: 0, toX: 0, toY: 0, radiusX: 80, radiusY: 50, dx: -1, dy: 0, chargeOnly: true };
+  // 일반 정밀 패링 창 안이어도 피격된다
+  assert.equal(outcome({ hit: crimsonHit, h: { blocking: true, parryStartedAt: NOW - 40 } }).kind, 'hit');
+  // 불완전 막기 상태여도 피격된다
+  assert.equal(outcome({ hit: crimsonHit, h: { blocking: true, parryStartedAt: NOW - BLOCK.perfectWindowMs - 50 } }).kind, 'hit');
+  // 차지 패링(unbound) 창 안이면 막아 낸다
+  assert.equal(outcome({ hit: crimsonHit, h: { unboundUntil: NOW + 80 } }).kind, 'charge-parry');
+});

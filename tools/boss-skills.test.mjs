@@ -432,7 +432,22 @@ test('카르가스: 불고리는 품 안만 안전하고, 2페이즈에는 뒤�
   assert.deepEqual(ring(2, 260), [true, false]);
 });
 
-test('카르가스: 돌진은 멀리 물러난 시온에게 달려들고, 차지 패링에 멈춰 불 두 칸을 잃는다', () => {
+test('카르가스: 돌진은 황금 안광을 띄워 일반 정밀 패링(불 1칸 소거)과 차지 패링(불 2칸 소거) 모두로 멈출 수 있다', () => {
+  // 1) 일반 정밀 패링: 황금('parry') 안광 + chargeOnly 없음 + 불 1칸 꺼지고 멈춤
+  const normal = kargas(), events = [], hits = [];
+  assert.ok(normal.skills.choose(turnAt(1000, 420, 0)));
+  assert.equal(normal.skills.casting.skill, 'charge');
+  let t = 1000;
+  while (normal.skills.casting?.step !== 'run' && t < 5000) {
+    normal.skills.update(turnAt(t += 16, 420, 0, events));
+  }
+  assert.equal(events.filter(([k]) => k === 'glint').at(-1)[1], 'parry');
+  normal.skills.update(turnAt(t += 16, 420, 0, events, { strike: hit => { hits.push(hit); return false; } }));
+  assert.ok(hits.length > 0 && !hits[0].chargeOnly);
+  assert.equal(normal.skills.parried(t, true), true);
+  assert.deepEqual([normal.skills.casting.why, normal.skills.fire.cells], ['stopped', 2]);
+
+  // 2) 차지 패링: 불 2칸 소거
   const { body, skills } = kargas();
   assert.ok(skills.choose(turnAt(1000, 420, 0)));
   assert.equal(skills.casting.skill, 'charge');

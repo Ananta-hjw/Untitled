@@ -46,8 +46,8 @@ export function isArmorSlot(slot: SlotId): slot is ArmorSlotId {
 
 /** 승급(진화) 최대 단계: 0(기본) ~ 5(5단계 진화). */
 export const MAX_RANK = 5;
-/** 지금 구현된 장까지 허용되는 최대 승급 단계: 1단계 진화(+1). 2단계는 8장 석주 파수꾼을 이긴 뒤 연다(docs/story-part2.md 제8장). */
-export const CURRENT_CHAPTER_MAX_RANK = 1;
+/** 지금 구현된 장까지 허용되는 최대 승급 단계: 8장 석주 파수꾼 이후 2단계 진화(+2)까지 연다(무기·방어구 공통). */
+export const CURRENT_CHAPTER_MAX_RANK = 2;
 
 export interface PromotionStageDef {
   rank: number;

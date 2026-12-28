@@ -183,7 +183,7 @@ export class AbsorbSystem {
         : (!died && c.alive && !enemy.untouchable ? [enemy] : []);
       for (const t of targets) {
         const tc = t.character;
-        const dmg = monsterDamageTaken(Math.round(baseBurst * staggerDamageMultiplier(t.stagger)), t.stats.defense);
+        const dmg = monsterDamageTaken(Math.round(baseBurst * staggerDamageMultiplier(t.stagger) * (t.damageTakenScale ?? 1)), t.stats.defense);
         const killed = tc.hurt(dmg, look.color);
         host.showDamage(tc.x, tc.y - 126, dmg, look.text, 44, direction.x);
         host.impacts.impact(tc.x, tc.y - 60, direction.x, direction.y, 'counter', now, tc.y);
@@ -236,7 +236,7 @@ export class AbsorbSystem {
           host.impacts.parryBurst(tc.x, tc.y - 70, shot.dx, shot.dy, 'perfect', 1, time, tc.y + 2);
           continue;
         }
-        const damage = monsterDamageTaken(Math.round(shot.damage * staggerDamageMultiplier(target.stagger)), target.stats.defense);
+        const damage = monsterDamageTaken(Math.round(shot.damage * staggerDamageMultiplier(target.stagger) * (target.damageTakenScale ?? 1)), target.stats.defense);
         const died = tc.hurt(damage, shot.unbound ? 0xfff0a0 : 0xbfe9ff);
         host.showDamage(tc.x, tc.y - 110, damage, shot.unbound ? '#ffe878' : '#bfe9ff', shot.unbound ? 52 : 44, shot.dx);
         host.impacts.impact(tc.x, tc.y - 60, shot.dx, shot.dy, shot.unbound ? 'finisher' : 'counter', time, tc.y);
@@ -408,7 +408,7 @@ export class AbsorbSystem {
       for (const enemy of host.enemies) {
         const c = enemy.character;
         if (!c.alive || enemy.untouchable || !insidePool(c.x - pool.x, c.y - pool.y)) continue;
-        const damage = monsterDamageTaken(Math.round(host.heroDamageMax() * tickRatio[pool.tier] * host.resonanceDamage() * staggerDamageMultiplier(enemy.stagger)), enemy.stats.defense);
+        const damage = monsterDamageTaken(Math.round(host.heroDamageMax() * tickRatio[pool.tier] * host.resonanceDamage() * staggerDamageMultiplier(enemy.stagger) * (enemy.damageTakenScale ?? 1)), enemy.stats.defense);
         const died = c.hurt(damage, ABSORB_LOOK.corrosion.color);
         host.showDamage(c.x, c.y - 100, damage, ABSORB_LOOK.corrosion.text, 28);
         if (died) host.resolveHit(enemy, true, 0, 0, 0);

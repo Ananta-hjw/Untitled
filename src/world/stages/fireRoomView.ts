@@ -18,8 +18,8 @@ const lampId = (i: number): string => `sanctum-lamp-${i}`;
 const LAMP_FLAME_Y = -58;
 const STREAKS = 26;
 const SOLVED_LINES: readonly DialogueLine[] = [
-  narrate('불의 방', '세 번째 석등이 켜지자 벽 틈이 스스로 닫힌다. 쇠창살이 올라간다.'),
-  hero('(숨을 멈췄네.)'),
+  narrate('불의 방', '세 번째 석등이 켜지자 벽 틈의 세찬 바람이 잦아든다. 쇠창살이 올라간다.'),
+  hero('(거센 바람이 잦아들었네.)'),
 ];
 const TAKE_NOTE = { torch: '횃대에 불을 옮겼다 · 바람이 불면 기둥 뒤로', lantern: '리네아의 등불에 불을 옮겼다' } as const;
 const WIND_NOTE = '(바람이 숨을 쉬는 것 같아. 들이쉴 때… 지금.)';

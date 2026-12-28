@@ -69,7 +69,7 @@ export function sanctumRestart(state: QuestState): Point | undefined {
 const VERNEL_MOVES: readonly (RowenMove & { readonly quest: 'sanctum' | 'watch' | 'lantern' })[] = [
   { quest: 'sanctum', id: 'vernel', steps: [7], map: NORTH_SANCTUM, at: VERNEL_IN_LANTERNS, facing: 'down-left' },
   { quest: 'watch', id: 'vernel', steps: [0, 1, 2, 3, 4, 5], map: NORTH_SANCTUM, at: VERNEL_IN_LANTERNS, facing: 'down-left' },
-  { quest: 'lantern', id: 'vernel', steps: [0, 1, 2, 3, 4, 5, 6, Infinity], map: NORTH_RUINS, at: VERNEL_BY_FIRE, facing: 'left' },
+  { quest: 'lantern', id: 'vernel', steps: [0, 1, 2, 3, 4, 5, 6], map: NORTH_RUINS, at: VERNEL_BY_FIRE, facing: 'left' },
 ];
 export function chapterEightMoves(state: QuestState): RowenMove[] {
   const steps = { sanctum: sleepingSanctumStep(state), watch: thousandYearsStep(state), lantern: oneLanternStep(state) };
@@ -260,7 +260,7 @@ export function chapterEightDialogue(npc: NpcId, state: QuestState): DialogueLin
   const done = step === Infinity, nextDay = step >= 2;
   switch (npc) {
     case 'vernel':
-      return [say('vernel', '베르넬', done ? '등불 기름만 채우고 내려갈 거야. …한 시간만 더 있다가.' : '촌장님께 먼저 말씀드려. 나는 등불 수를 마저 적을게. 이백열둘, 이백열셋….')];
+      return [say('vernel', '베르넬', done ? '등불 기름만 채우고 내려갈 거야. …한 시간만 더 있다가.' : '촌장님께 먼저 말씀드려. 나는 모닥불 곁에서 기록 좀 정리하고 내려갈게.')];
     case 'herman':
       return [say('herman', '헤르만', done ? '날이 풀리면 이 늙은이도 한번 올라가 봐야겠네. 인사가 너무 늦었으니.' : '그분 곁이 춥지는 않던가.')];
     case 'linea':

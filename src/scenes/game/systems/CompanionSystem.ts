@@ -176,7 +176,8 @@ export class CompanionSystem {
     if (c.showInterceptPose(time)) return;
     const hero = this.host.hero;
     const fightsBosses = !!this.id && !!COMPANIONS[this.id].fightsBosses;
-    const rawFocus = this.focusOn && time < this.focusOn.until && this.focusOn.enemy.character.alive ? this.focusOn.enemy : undefined;
+    const rawFocus = this.focusOn && time < this.focusOn.until && this.focusOn.enemy.character.alive && !this.focusOn.enemy.untouchable
+      ? this.focusOn.enemy : undefined;
     const focus = rawFocus && (fightsBosses || (!rawFocus.boss && !rawFocus.midBoss)) ? rawFocus : undefined;
     if (!focus) this.focusOn = undefined;
     // 치지 않는 손님(미렐)은 보스까지 모든 적을 '싸움이 났다'는 표시로만 보고(치지 않는다), 주인공 곁의 싸움을 알아채면

@@ -493,6 +493,7 @@ export function chapterTwoDialogue(npc: NpcId, state: QuestState): DialogueLine[
   }
   const departed = state.farewell?.status === 'done';
   const missingStep = state['missing-five']?.status === 'done' ? Infinity : state['missing-five']?.status === 'active' ? (state['missing-five'].step ?? 0) : -1;
+  const mistCleared = state['mist-weaver']?.status === 'done';
   const ferryRestored = state['rising-boat']?.status === 'done' || (risingBoatStep(state) ?? 0) >= 2;
   const lines: Partial<Record<NpcId, DialogueLine[]>> = {
     ...(departed ? {
@@ -584,8 +585,15 @@ export function chapterTwoDialogue(npc: NpcId, state: QuestState): DialogueLine[
     ...(missingStep > 3 ? {
       'mill-apprentice': [{ speaker: '방앗간 젊은이', portrait: 'mill-apprentice', text: '형이… 군대에서 돌아오지 못한 친구 이름을 불렀어요.' }],
     } : {}),
-    // 퀘스트 14 "안개를 잣는 자" 뒤: 에반·모르간은 귀환 직후부터 바뀌고, 마을의 며칠 뒤 일상은 조안과 재회한 뒤(rising-boat 2단계~) 나온다.
-    ...(state['mist-weaver']?.status === 'done' ? {
+    // 퀘스트 14 "안개를 잣는 자" 뒤: 에반·모르간과 마을 사람들은 귀환 직후 안개가 걷힌 것을 안다.
+    ...(mistCleared ? {
+      ...(state['kite-again']?.status !== 'done' ? {
+        finn: [{ speaker: '핀', portrait: 'finn', text: '안개가 다 걷혔어! 토비 형도 돌아왔고… 형, 진짜 고마워!' }],
+      } : {}),
+      'ferry-fisher': [{ speaker: '나루 어부', portrait: 'ferry-fisher', text: '안개가 걷히니 강바람이 이렇게 시원한 줄 몰랐어. 다들 무사히 돌아와서 정말 다행이야.' }],
+      'fisher-daughter': [{ speaker: '어부의 딸', portrait: 'fisher-daughter', text: '아빠가 돌아왔어요! 아직 기운이 없으시지만… 이제 정말 괜찮대요.' }],
+      'herbalist-elder': [{ speaker: '약초 가게 할머니', portrait: 'herbalist-elder', text: '영감이 무사히 돌아왔어. 아직 쉬고 있지만 숨소리가 고르구나. …정말 고맙네.' }],
+      'mill-apprentice': [{ speaker: '방앗간 젊은이', portrait: 'mill-apprentice', text: '형이 돌아왔어요! 아직 눕혀 뒀는데, 금방 기운 차릴 거예요. 정말 감사합니다.' }],
       evan: [{ speaker: '에반', portrait: 'evan', text: joanBackAtFerry(state)
         ? '조안이 왔다. 들어오자마자 노부터 잡더구나. …강 건널 거면 그 애한테 말해라.'
         : joanLeftParty(state)

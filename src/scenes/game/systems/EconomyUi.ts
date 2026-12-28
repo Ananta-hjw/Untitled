@@ -97,6 +97,12 @@ export class EconomyUi {
 
   // ------------------------------------------------------------ 창 열기·닫기
 
+  /** 8장 석주 파수꾼 이후 2단계 진화(+2)를 연다(이전 장은 1단계까지). */
+  private maxPromotionRank(): number {
+    const q = this.host.quests['thousand-years'];
+    return q?.status === 'done' || (q?.status === 'active' && (q.step ?? 0) >= 4) ? CURRENT_CHAPTER_MAX_RANK : 1;
+  }
+
   characterView(): CharacterView {
     const { economy, host } = this;
     const character = economy.character;
@@ -113,7 +119,7 @@ export class EconomyUi {
       inventory: economy.inventory,
       gear: character.gear,
       promotionUnlocked: host.quests['first-sword']?.status === 'done',
-      maxPromotionRank: CURRENT_CHAPTER_MAX_RANK,
+      maxPromotionRank: this.maxPromotionRank(),
     };
   }
 
@@ -245,17 +251,18 @@ export class EconomyUi {
       panel?.setStatus("1장 '도란의 검' 퀘스트 완료 후 승급할 수 있어요.", true);
       return;
     }
+    const maxRank = this.maxPromotionRank();
     const current = economy.character.gear.rank[slot];
-    if (current >= CURRENT_CHAPTER_MAX_RANK) {
+    if (current >= maxRank) {
       const msg = current >= MAX_RANK
         ? `${SLOT_INFO[slot].name} 칸은 이미 최대 승급(${rankLabel(MAX_RANK)})입니다.`
-        : current > CURRENT_CHAPTER_MAX_RANK ? '더 높은 승급은 이후 장에서 할 수 있어요.'
-          : `현재 장에서는 ${rankLabel(CURRENT_CHAPTER_MAX_RANK)}(+${CURRENT_CHAPTER_MAX_RANK})까지 승급할 수 있어요.`;
+        : current > maxRank ? '더 높은 승급은 이후 장에서 할 수 있어요.'
+          : `현재 장에서는 ${rankLabel(maxRank)}(+${maxRank})까지 승급할 수 있어요.`;
       panel?.setStatus(msg, true);
       return;
     }
     const beforeGear = economy.character.gear;
-    const result = economy.promote(slot, panel?.shop ?? 'doran', CURRENT_CHAPTER_MAX_RANK);
+    const result = economy.promote(slot, panel?.shop ?? 'doran', maxRank);
     if (typeof result === 'string') {
       panel?.setStatus(result === 'gold' ? '승급에 필요한 골드가 부족해요.' : '승급에 필요한 재료가 부족해요.', true);
       return;

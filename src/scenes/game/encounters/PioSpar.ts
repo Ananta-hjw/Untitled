@@ -12,6 +12,7 @@ const LEAVE_RADIUS = 360;
 
 export class PioSpar implements Encounter<Enemy> {
   run?: PioSparRun;
+  private wasSwinging = false;
   private readonly host: EncounterHost<Enemy>;
 
   constructor(host: EncounterHost<Enemy>) { this.host = host; }
@@ -36,11 +37,13 @@ export class PioSpar implements Encounter<Enemy> {
       return;
     }
     const guard = host.heroGuard?.() ?? { blocking: false, perfect: false };
+    const swinging = host.heroSwinging();
     const events = this.run.step(now, {
       blocking: guard.blocking,
       perfectParry: guard.perfect,
-      swung: host.heroSwinging(),
+      swung: swinging && !this.wasSwinging,
     });
+    this.wasSwinging = swinging;
     for (const ev of events) this.play(ev);
     if (!this.run) return;
     host.holdoutBar(

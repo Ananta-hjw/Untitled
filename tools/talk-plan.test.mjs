@@ -185,7 +185,7 @@ test('모든 메인 퀘스트의 대화 단계: 상태를 먼저 바꾸고, 입�
     for (const [step, objective] of def.steps.entries()) {
       if (objective.event !== 'talk' || objective.cost) continue;
       const state = before ? atStep(before, def.id, step) : { [def.id]: { status: 'active', count: 0, step } };
-      const plan = talkPlan({ id: `npc-${objective.npc}` }, state, ctx('village', 0, { confirmed: true }));
+      const plan = talkPlan({ id: `npc-${objective.npc}` }, state, ctx(objective.map ?? 'village', 0, { confirmed: true }));
       if (plan.kind !== 'talk' || !plan.result) continue;
       checked++;
       assert.equal(plan.after[0].kind, 'commit', `${def.id} ${step}`);

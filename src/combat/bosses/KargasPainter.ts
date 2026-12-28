@@ -213,7 +213,7 @@ export class KargasPainter {
     }
     if (cast.skill === 'charge' && (cast.step === 'windup' || cast.step === 'turn' || cast.step === 'feint')) {
       const feint = cast.step === 'feint', length = feint ? 680 : 560, wide = K.charge.ry * (feint ? 1.05 : 0.9);
-      g.fillStyle(feint ? 0xff2820 : 0xff4030, feint ? 0.26 + 0.14 * Math.sin(now / 45) : 0.2);
+      g.fillStyle(feint ? 0xffc850 : GLOW, feint ? 0.28 + 0.14 * Math.sin(now / 45) : 0.22);
       g.fillPoints([
         { x: body.x - aim.y * wide, y: body.y + aim.x * wide * SQUASH }, { x: body.x + aim.y * wide, y: body.y - aim.x * wide * SQUASH },
         { x: body.x + aim.x * length + aim.y * wide * 0.7, y: body.y + aim.y * length - aim.x * wide * 0.7 * SQUASH },

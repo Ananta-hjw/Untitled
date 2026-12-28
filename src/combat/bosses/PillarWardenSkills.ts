@@ -440,7 +440,7 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
       return;
     }
     if (!cast.landed && turn.strike({ fromX: from.x, fromY: from.y, toX: c.x + aim.x * R.reach, toY: c.y + aim.y * R.reach * 0.6,
-      radiusX: R.rx, radiusY: R.ry, dx: aim.x, dy: aim.y, damageScale: R.damageScale, melee: true })) cast.landed = true;
+      radiusX: R.rx, radiusY: R.ry, dx: aim.x, dy: aim.y, damageScale: R.damageScale, melee: true, chargeOnly: true })) cast.landed = true;
     // 차지 패링으로 멈췄으면 이미 다른 단계다.
     if (this.cast !== cast) return;
     if (cast.ran! >= R.distance || (step > 0 && (!moved || gone < step * 0.4))) {
@@ -477,7 +477,7 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
     if (!cast.landed && t >= 0.5) {
       cast.landed = true;
       turn.strike({ fromX: c.x, fromY: c.y, toX: c.x + aim.x * F.reach, toY: c.y + aim.y * F.reach * 0.7,
-        radiusX: F.rx, radiusY: F.ry, dx: aim.x, dy: aim.y, damageScale: blow.scale, melee: true });
+        radiusX: F.rx, radiusY: F.ry, dx: aim.x, dy: aim.y, damageScale: blow.scale, melee: true, chargeOnly: blow.kind === 'charge' });
     }
     if (this.cast !== cast || cast.step !== 'strike' || t < 1) return;
     if (isCombo && round + 1 < F.combo.length) {

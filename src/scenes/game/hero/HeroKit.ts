@@ -21,7 +21,7 @@ type Needs = HeroAimHost & HeroBladeHost & HeroDamageHost & HeroGainsHost & Hero
   & FlashFinisherHost & EnemyStrikesHost & GroundHazardsHost & GuardPainterHost & GuardStanceHost & JustDodgeHost & ResonanceBurstHost & ShatterBlowHost;
 
 /** 그 가운데 여기서 만든 객체들이 서로에게 주는 것 */
-type Provided = 'style' | 'camera' | 'aim' | 'gains' | 'blade' | 'damage' | 'parry' | 'shellBlocked' | 'stopMoving' | 'justDodge' | 'warded' | 'walkSpeed';
+type Provided = 'style' | 'camera' | 'aim' | 'gains' | 'blade' | 'damage' | 'parry' | 'shellBlocked' | 'stopMoving' | 'justDodge' | 'warded' | 'walkSpeed' | 'trimGraceInvulnerability';
 
 /** 나머지는 장면이 준다 */
 export type HeroKitHost = Omit<Needs, Provided>;
@@ -85,6 +85,9 @@ export class HeroKit {
       shellBlocked: (enemy, piercing, x, y) => kit.shell.blocked(enemy, piercing, x, y),
       justDodge: enemy => kit.dodgeReward.reward(enemy),
       warded: source => kit.strikes.warded(source),
+      trimGraceInvulnerability: time => {
+        if (time >= kit.damage.blinkUntil) host.player.invulnerableUntil = Math.min(host.player.invulnerableUntil, time);
+      },
     };
     return Object.create(host, Object.getOwnPropertyDescriptors(own)) as Needs;
   }

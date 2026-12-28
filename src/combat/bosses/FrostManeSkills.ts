@@ -140,6 +140,11 @@ export class FrostManeSkills extends SkillCaster<BearCast> {
     if (elapsed >= S.recoverMs) this.finish(time, 160);
   }
 
+  /** 최근 내려찍기의 실제 타격 중심 (바닥 균열 연출용) */
+  get slamCenter(): Vec | undefined {
+    return this.cast?.skill === 'slam' ? this.cast.center : undefined;
+  }
+
   /** 땅이 터진다. 맞았는지는 주인공 기준이다 (동료는 싸움이 따로 본다) */
   private crack(center: Vec, { player, blow }: SkillTurn): void {
     const dx = player.x - center.x, dy = player.y - center.y;

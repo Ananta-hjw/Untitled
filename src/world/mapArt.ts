@@ -64,7 +64,6 @@ import type { GameMap } from './maps';
 
 const URLS: Record<string, string> = {
   'mind-ring': mindRingGround,
-  // 11장 기사단 숙소: 전용 원화가 생기기 전까지 순례자 여관의 방을 빌린다
   [GRABEN_BARRACKS]: barracksGround,
   [STATION_OFFICE_ID]: stationOfficeGround,
   [WHITE_SPRING_INN_ID]: pilgrimInnGround, [WHITE_SPRING_HALL_ID]: townHallGround,

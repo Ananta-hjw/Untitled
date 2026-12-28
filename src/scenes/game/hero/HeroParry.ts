@@ -25,6 +25,8 @@ export interface Projectile {
   readonly damage: number;
   /** 차지 패링으로만 막을 수 있다 (하겔의 방패 밀치기) */
   readonly chargeOnly: boolean;
+  /** 정밀 패링 배너에 띄울 공격 이름 (생략 시 '서리 창') */
+  readonly label?: string;
 }
 
 interface Chip {
@@ -68,7 +70,9 @@ export class HeroParry {
       strikeBack: () => {
         let killedBoss = false;
         if (guard.ranged && hit) this.reflect(enemy, at, hit, true);
-        else {
+        else if (hit?.remoteParry) {
+          enemy.onUnboundParried(host.now, BOSS.unboundStunMs, guard.enemyPushX, guard.enemyPushY, 0);
+        } else {
           if (enemy.kind === 'pillar-warden' && enemy.heavyRush) {
             enemy.skillsOf('pillar-warden')?.parryImpact(this.clashPoint(at), host.now, true);
           }
@@ -96,7 +100,7 @@ export class HeroParry {
 
     const heavyCounter = enemy.heavyRush;
     // 동시 다중 패링 유예·체인·발도 반격 기한을 열고, 곧바로 다시 막고 반격할 수 있게 한다.
-    const chain = host.guard.perfect(now, ranged ? undefined : enemy);
+    const chain = host.guard.perfect(now, (ranged || hit?.remoteParry) ? undefined : enemy);
     let chainBreak = false, continuing = false, step = 1, total = 1;
     if (response === 'reflect' && hit) {
       this.reflect(enemy, at, hit, false);
@@ -168,7 +172,7 @@ export class HeroParry {
   // ---------------------------------------------------------------- 사건의 투사체
 
   /** 사건이 날린 투사체를 막는다. 바라보는 쪽이 맞고 막기·차지 패링 창 안이면 쳐내고 결과를 돌려준다. */
-  projectile({ dir, damage, chargeOnly }: Projectile): ProjectileParry {
+  projectile({ dir, damage, chargeOnly, label }: Projectile): ProjectileParry {
     const { host } = this;
     const { now, player, rig, guard } = host;
     if (!player?.alive || host.talking) return 'none';
@@ -189,21 +193,21 @@ export class HeroParry {
     if (unbound) {
       this.unbound({
         away, recoil: 1.1, protectMs: 400, clash: () => clash, source: 'frost-beetle',
-        title: chargeOnly ? '차지 패링 · 돌진 저지' : '차지 패링 · 서리 창 파쇄',
+        title: label ? `차지 패링 · ${label} 파쇄` : chargeOnly ? '차지 패링 · 돌진 저지' : '차지 패링 · 서리 창 파쇄',
         chips: () => [CART_CHIP],
       });
       return 'unbound';
     }
     guard.land(now);
     if (now - guard.parryStartedAt <= guard.activePerfectWindowMs || now <= guard.parryMultiUntil) {
-      this.perfectProjectile(clash, from, away);
+      this.perfectProjectile(clash, from, away, label);
       return 'perfect';
     }
     this.weakGuard({ at: clash, away, damage, title: () => '막기', chips: [CART_CHIP] });
     return 'imperfect';
   }
 
-  private perfectProjectile(clash: Spot, from: Spot, away: Spot): void {
+  private perfectProjectile(clash: Spot, from: Spot, away: Spot, label = '서리 창'): void {
     const { host } = this;
     const { now, player, rig, feedback } = host;
     const chain = host.guard.perfect(now, undefined);
@@ -216,10 +220,10 @@ export class HeroParry {
     feedback.audio.playParry('perfect', chain);
     player.flash(0xd0f4ff);
     this.pushHero(away.x, away.y, BLOCK.perfectRecoil);
-    host.gains.resonanceOnParry(clash, host.style.bonusResonanceParts);
-    if (host.gains.rally(BLOCK.internalHealOnParry) > 0) host.refreshHud();
+    host.gains.resonanceOnParry(clash, 0);
+    if (host.gains.rally(host.hurt.rallyRecoverAmount('parry')) > 0) host.refreshHud();
     feedback.hud.showParryFeedback({
-      title: chain >= 2 ? `서리 창 패링 ×${chain}` : '서리 창 패링',
+      title: chain >= 2 ? `${label} 패링 ×${chain}` : `${label} 패링`,
       accent: 0x8be4ff,
       titleColor: '#eefaff',
       absorb: host.absorb.banner(),
@@ -250,7 +254,10 @@ export class HeroParry {
     feedback.audio.playUnboundCounter();
     feedback.impacts.parryBurst(clash.x, clash.y, -move.away.x, -move.away.y, 'unbound', 3, now, player.y + 2);
     player.flash(0xfff4b0);
-    player.knockback.set(move.away.x * BLOCK.perfectRecoil * move.recoil, move.away.y * BLOCK.perfectRecoil * VERTICAL_SPEED_RATIO);
+    player.knockback.set(
+      move.away.x * BLOCK.perfectRecoil * move.recoil,
+      move.away.y * BLOCK.perfectRecoil * move.recoil * VERTICAL_SPEED_RATIO,
+    );
     player.invulnerableUntil = Math.max(player.invulnerableUntil, now + move.protectMs);
     host.gains.resonance(clash, BLOCK.unboundResonanceParts);
     host.gains.power(move.source, ABSORB.chargeParryTiers);
@@ -377,7 +384,7 @@ export class HeroParry {
     enemy.onUnboundParried(host.now, BOSS.unboundStunMs, guard.enemyPushX, guard.enemyPushY, BLOCK.enemyKnockback);
     if (!c.alive || enemy.untouchable) return false;
     const damage = monsterDamageTaken(
-      Math.round(host.stats.damageMax * BOSS.unboundCounterScale * host.damageScale() * staggerDamageMultiplier(enemy.stagger)),
+      Math.round(host.stats.damageMax * BOSS.unboundCounterScale * host.damageScale() * staggerDamageMultiplier(enemy.stagger) * (enemy.damageTakenScale ?? 1)),
       enemy.stats.defense,
     );
     const died = c.hurt(damage, 0xfff0a0);

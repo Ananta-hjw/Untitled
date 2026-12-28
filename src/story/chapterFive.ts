@@ -470,6 +470,7 @@ function springPromiseDialogue(npc: NpcId, step: number): DialogueLine[] | undef
         : '아프신 분 곁에 계신 분들도 다들 받으십니다. 몸 안의 흐름을 보는 것뿐입니다.')];
     case 'mirel':
       if (done) return [mirel('창가 자리에 새 이불을 깔아 뒀어요. 리네아 씨, 햇볕 좋아하세요?')];
+      if (step === 6) return [mirel('원장님께 인사하고 오세요. 저는 서문에서 기다리고 있을게요.')];
       if (step === 7) return [mirel('…해가 지네요. 로웬은 저쪽이죠?')];
       if (step === 2 || step === 5) return undefined;
       return [mirel('저는 오늘도 줄 끝까지 볼 거예요. 그래도 원장님 말씀대로 물은 꼬박꼬박 마실게요.')];

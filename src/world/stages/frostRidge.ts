@@ -6,7 +6,7 @@ import fireUrl from '../../assets/maps/pond-village/odel-campfire.webp?url';
 import fireData from '../../assets/maps/pond-village/odel-campfire-frames.json';
 import { preloadNpcs } from '../../entities/Npc';
 import type { StageContext } from '../../scenes/game/GameContext';
-import { CHAPTER_FOUR_CAST, PIO_RUN_PATH, campOccupied, campOpen, chapterFourNpcs, foodCartStands, refugeeStep, rockfallStands, stationOpen } from '../../story/chapterFour';
+import { CHAPTER_FOUR_CAST, PIO_RUN_PATH, campNight, campOccupied, campOpen, chapterFourNpcs, foodCartStands, refugeeStep, rockfallStands, stationOpen } from '../../story/chapterFour';
 import { scatteredNamesStep } from '../../story/chapterFourSides';
 import { CART_TRACKS, FOOD_CART, FOOD_CART_FOOTPRINT, OVERTURNED_CART } from '../frostRidgeRoad';
 import { CAMP_BACK_TRACKS, CAMP_CARTS, CAMP_FIRE, PRACTICE_BARRICADE, ROCKFALL, ROCKFALL_FOOTPRINT, ROCKFALL_ROCKS, cartFootprint } from '../refugeeCamp';
@@ -179,10 +179,12 @@ export const REFUGEE_CAMP_STAGE: StageDefinition = {
         ctx.npcById('deserter-c')?.setStoryAction('surrender');
         return ['surrender'];
       },
-      // 4장 메인 2: 행렬과 함께 떠나기 전(브람과 첫 대화 전)에는 동쪽 길로 재너미 역참에 가지 않는다.
-      exitBlock: (exit, quests) => exit.to === 'jaeneomi-station' && !stationOpen(quests)
-        ? '행렬이 떠날 채비를 마치면 함께 고개를 넘는다'
-        : undefined,
+      // 4장 메인 1~2: 야간 모닥불(campNight) 중에는 서쪽 길로 나가지 않고, 행렬 출발 전에는 동쪽 역참으로 가지 않는다.
+      exitBlock: (exit, quests) => exit.to === 'frost-ridge-road' && campNight(quests)
+        ? '어두워져 산길로 내려갈 수 없다 · 야영지 사람들과 밤을 보내자'
+        : exit.to === 'jaeneomi-station' && !stationOpen(quests)
+          ? '행렬이 떠날 채비를 마치면 함께 고개를 넘는다'
+          : undefined,
       destroy: () => { for (const o of objects) o?.destroy(); },
     } satisfies MapStage;
   },

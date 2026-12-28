@@ -84,6 +84,10 @@ export class GameUi {
   characterKeys: Key[] = [];
   mapKeys: Key[] = [];
   keys?: MoveKeys;
+  private dodgeKeyPressed = false;
+  private flashKeyPressed = false;
+  private potionKeyPressed = false;
+  private skillKeyPressed: boolean[] = Array(SKILL_SLOT_COUNT).fill(false);
   private backButtonListener?: Promise<PluginListenerHandle>;
   private readonly host: GameUiHost;
 
@@ -140,11 +144,15 @@ export class GameUi {
       keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.U),
       keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.R),
     ] : [];
+    const flashDown = () => { this.flashKeyPressed = true; };
+    for (const key of this.flashKeys) key.on('down', flashDown);
     const blockDown = (key: Key, event?: KeyboardEvent) => host.blockKeyDown(key, event);
     for (const key of this.blockKeys) key.on('down', blockDown);
     const blockKeys = this.blockKeys;
+    const flashKeys = this.flashKeys;
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       for (const key of blockKeys) key.off('down', blockDown);
+      for (const key of flashKeys) key.off('down', flashDown);
     });
 
     if (keyboard) {
@@ -166,6 +174,12 @@ export class GameUi {
         keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT),
         keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.K),
       ];
+      const dodgeDown = () => { this.dodgeKeyPressed = true; };
+      for (const key of this.dodgeKeys) key.on('down', dodgeDown);
+      const dodgeKeys = this.dodgeKeys;
+      scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+        for (const key of dodgeKeys) key.off('down', dodgeDown);
+      });
       this.keys = keyboard.addKeys({
         up: Phaser.Input.Keyboard.KeyCodes.UP,
         down: Phaser.Input.Keyboard.KeyCodes.DOWN,
@@ -239,6 +253,8 @@ export class GameUi {
     this.potionButton = new ActionButton(scene, { x: 0, y: 0, radius: BUTTON_RADIUS.item, label: '', color: 0x3e2221, fontSize: 18, icon: { texture: ITEM_ICON_TEXTURE, frame: 'potion' }, cooldown: true, ignore });
     this.potionButton.setSizeScale(scale);
     this.potionKeys = keyboard ? [keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.Q)] : [];
+    const potionDown = () => { this.potionKeyPressed = true; };
+    for (const key of this.potionKeys) key.on('down', potionDown);
     this.skillButtons = Array.from({ length: SKILL_SLOT_COUNT }, () =>
       new ActionButton(scene, {
         x: 0, y: 0, radius: BUTTON_RADIUS.skill, label: '', icon: actionIcon('shatter'), color: 0x3b2d22, fontSize: 13, cooldown: true, ignore,
@@ -247,6 +263,62 @@ export class GameUi {
     const digits = [Phaser.Input.Keyboard.KeyCodes.ONE, Phaser.Input.Keyboard.KeyCodes.TWO, Phaser.Input.Keyboard.KeyCodes.THREE,
       Phaser.Input.Keyboard.KeyCodes.FOUR];
     this.skillKeys = keyboard ? digits.slice(0, SKILL_SLOT_COUNT).map(code => keyboard.addKey(code)) : [];
+    const skillHandlers = this.skillKeys.map((key, idx) => {
+      const fn = () => { this.skillKeyPressed[idx] = true; };
+      key.on('down', fn);
+      return { key, fn };
+    });
+    const potionKeys = this.potionKeys;
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      for (const key of potionKeys) key.off('down', potionDown);
+      for (const { key, fn } of skillHandlers) key.off('down', fn);
+    });
+  }
+
+  /** 히트스톱 중에도 놓치지 않은 키보드 입력 걸쇠를 꺼내고 비운다. */
+  consumeDodgeKey(): boolean {
+    const hit = this.dodgeKeyPressed || this.dodgeKeys.some(k => Phaser.Input.Keyboard.JustDown(k));
+    this.dodgeKeyPressed = false;
+    return hit;
+  }
+
+  consumeFlashKey(): boolean {
+    const hit = this.flashKeyPressed || this.flashKeys.some(k => Phaser.Input.Keyboard.JustDown(k));
+    this.flashKeyPressed = false;
+    return hit;
+  }
+
+  consumePotionKey(): boolean {
+    const hit = this.potionKeyPressed || this.potionKeys.some(k => Phaser.Input.Keyboard.JustDown(k));
+    this.potionKeyPressed = false;
+    return hit;
+  }
+
+  consumeSkillKey(index: number): boolean {
+    const key = this.skillKeys[index];
+    const hit = !!this.skillKeyPressed[index] || (!!key && Phaser.Input.Keyboard.JustDown(key));
+    this.skillKeyPressed[index] = false;
+    return hit;
+  }
+
+  clearSkillKeys(): void {
+    for (let i = 0; i < this.skillKeyPressed.length; i++) this.skillKeyPressed[i] = false;
+    for (const key of this.skillKeys) Phaser.Input.Keyboard.JustDown(key);
+  }
+
+  clearQuickKeys(): void {
+    this.potionKeyPressed = false;
+    for (const key of this.potionKeys) Phaser.Input.Keyboard.JustDown(key);
+  }
+
+  clearDodgeKey(): void {
+    this.dodgeKeyPressed = false;
+    for (const key of this.dodgeKeys) Phaser.Input.Keyboard.JustDown(key);
+  }
+
+  clearFlashKey(): void {
+    this.flashKeyPressed = false;
+    for (const key of this.flashKeys) Phaser.Input.Keyboard.JustDown(key);
   }
 
   /** 정보 버튼(키 C·I), 월드맵을 여는 미니맵과 키 M, 출구 안내 */
