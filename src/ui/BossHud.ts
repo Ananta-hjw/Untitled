@@ -4,6 +4,7 @@ import { BOSS, type BossPhase } from '../combat/bossPattern';
 import {
   BOSS_CARD, BOSS_FINALE, DEFAULT_BOSS_EPITHET, bossRankLabel, cardAlpha, letterboxAmount, type BossRank, type BossTitle,
 } from '../combat/bossTitles';
+import { restyle } from './restyle';
 
 const FONT = 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
 /** 화면 위쪽, 왼쪽 HUD(체력·구슬)와 오른쪽 미니맵 사이의 빈 띠에 막대를 둔다 */
@@ -13,6 +14,8 @@ const STAGGER_GAP = 4;
 const STAGGER_HEIGHT = 9;
 const BAR_LEFT = 505;
 const BAR_RIGHT_MARGIN = 265;
+/** 등장 경고가 다 나타날 때까지 */
+const WARN_FADE_IN_MS = 200;
 /** 이름 카드(등장·쓰러뜨림)의 이름 줄 높이: 주인공(화면 가운데)과 아래쪽 전투 버튼 사이 */
 const CARD_Y = VIEW_HEIGHT * 0.67;
 const CARD_TITLE_WIDTH = 536;
@@ -59,6 +62,8 @@ export class BossHud {
   private width = 0;
   private warnStart?: number;
   private warningTheme = THEMES.neutral;
+  /** 경고가 끝나기 전에 미리 그려 둘 이름 카드의 글자 */
+  private upcoming: Array<() => void> = [];
   private holdout?: { progress: number; label: string; detail: string; markers?: readonly number[] };
   private shown?: {
     name: string; hp: number; maxHp: number; phase: BossPhase;
@@ -109,13 +114,20 @@ export class BossHud {
     return this.card?.kind;
   }
 
+  /** 이름 카드의 글자들. 이미 같은 글자면 다시 그리지 않는다. */
+  private titleTexts(name: string, title: BossTitle): Array<() => void> {
+    return [
+      () => restyle(this.cardRank, bossRankLabel(title), { color: cardTheme(title).ink }),
+      () => restyle(this.cardTop, title.epithet, { color: '#dfd4c6' }),
+      () => restyle(this.cardName, name),
+    ];
+  }
+
   /** 등급과 개체 구분, 이름, 칭호 순서로 표시한다. */
   showTitleCard(name: string, title: BossTitle, now: number): void {
     const theme = cardTheme(title);
     this.card = { kind: 'title', start: now, theme };
-    this.cardRank.setText(bossRankLabel(title)).setColor(theme.ink);
-    this.cardTop.setText(title.epithet).setColor('#dfd4c6');
-    this.cardName.setText(name);
+    for (const write of this.titleTexts(name, title)) write();
     this.cardLine.setText('');
     this.update(now);
   }
@@ -236,6 +248,8 @@ export class BossHud {
   showWarning(name: string, now: number, subtitle = DEFAULT_BOSS_EPITHET, title?: BossTitle): void {
     this.warnStart = now;
     this.warningTheme = cardTheme(title);
+    // 보스가 나타나는 프레임은 할 일이 몰리므로, 이름 카드의 글자는 경고가 떠 있는 동안 한 프레임에 하나씩 미리 그린다.
+    this.upcoming = title && !this.card ? this.titleTexts(name, title) : [];
     this.warnTitle.setColor(this.warningTheme.ink);
     this.warnName.setText(`${name} — ${subtitle}`);
     this.warnBands.setVisible(true);
@@ -255,7 +269,7 @@ export class BossHud {
   updateWarning(now: number): void {
     if (this.warnStart === undefined) return;
     const t = now - this.warnStart;
-    const alpha = cardAlpha(t, BOSS.warningMs, 200, 300);
+    const alpha = cardAlpha(t, BOSS.warningMs, WARN_FADE_IN_MS, 300);
     const w = this.width, cy = VIEW_HEIGHT / 2;
     const panelWidth = Math.min(640, w - 48);
     const g = this.warnBands.clear();
@@ -263,6 +277,7 @@ export class BossHud {
     this.drawPlaque(g, w / 2, cy - 61, panelWidth, 122, this.warningTheme, alpha);
     this.warnTitle.setY(cy - 18).setAlpha(alpha);
     this.warnName.setY(cy + 25).setAlpha(alpha).setScale(Math.min(1, (panelWidth - 50) / Math.max(1, this.warnName.width)));
+    if (t >= WARN_FADE_IN_MS) this.upcoming.shift()?.();
   }
 
   showBar(name: string, level: number, hp: number, maxHp: number, stagger = 0, maxStagger = 0): void {
@@ -278,7 +293,7 @@ export class BossHud {
     };
     this.barName.setVisible(true).setText(this.shown.name);
     this.bar.setVisible(true);
-    this.staggerLabel.setColor('#f5d87a').setVisible(maxStagger > 0);
+    this.staggerLabel.setVisible(maxStagger > 0);
     this.drawBar();
   }
 
@@ -457,7 +472,6 @@ export class BossHud {
     this.staggerLabel.setX(left + w);
     const nextStaggerText = s.stunned ? '기절!' : `${s.stagger} / ${s.maxStagger}`;
     const nextStaggerColor = s.stunned ? '#fff099' : s.regenerating ? '#ffe899' : '#f5d87a';
-    if (this.staggerLabel.style.color !== nextStaggerColor) this.staggerLabel.setColor(nextStaggerColor);
-    if (this.staggerLabel.text !== nextStaggerText) this.staggerLabel.setText(nextStaggerText);
+    restyle(this.staggerLabel, nextStaggerText, { color: nextStaggerColor });
   }
 }

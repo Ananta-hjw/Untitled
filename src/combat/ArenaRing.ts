@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { bakeTexture } from '../world/bakedTexture';
 import type { Arena } from './bossArena';
 import { ringStrips, type RingBand } from './ringStrips';
 
@@ -70,14 +71,7 @@ export class ArenaRing {
   /** 한 겹을 구워 색이 있는 띠들로 놓는다 */
   private layer(key: string, w: number, h: number, colored: RingBand, paint: (pen: Pen) => void): Phaser.GameObjects.Container {
     const { scene } = this, { textures } = scene;
-    if (!textures.exists(key)) {
-      const canvas = textures.createCanvas(key, w, h);
-      if (canvas) {
-        paint(canvas.getContext());
-        canvas.refresh();
-      }
-    }
-    const texture = textures.get(key);
+    const texture = bakeTexture(textures, key, w, h, paint);
     return scene.add.container(0, 0, ringStrips(w, h, colored, ROW).map(({ x, y, width, height }, i) => {
       const frame = `strip-${i}`;
       if (!texture.has(frame)) texture.add(frame, 0, x, y, width, height);

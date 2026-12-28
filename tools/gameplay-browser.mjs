@@ -609,6 +609,10 @@ test('고갯길 사다리는 위에서 내려 양쪽으로 쓰며 같은 맵의 
     const bottom = s.interactables.find(a => a.id === 'pass-ladder-bottom');
     const open = ladder.texture.key;
     const route = s.map.localShortcut?.from === top && s.map.localShortcut?.to === bottom;
+    // 미니맵의 땅도 새로 구워 지름길 줄이 보인다.
+    const land = s.minimap.ground.texture, b = s.minimap.preview.bounds, image = land.getSourceImage();
+    const pixel = image.getContext('2d').getImageData((top.x - b.left) / (b.right - b.left) * image.width, ((top.y + bottom.y) / 2 - b.top) / (b.bottom - b.top) * image.height, 1, 1).data;
+    const minimapLine = land === g.textures.get('minimap-ground') && Math.abs(pixel[0] - 0xc6) + Math.abs(pixel[1] - 0xdb) + Math.abs(pixel[2] - 0xa2) < 60;
     const wallSolid = !s.walkArea.hasClearPath(top.x, top.y, bottom.x, bottom.y);
     const enemies = s.enemies.slice();
     const hp = p.hp;
@@ -625,12 +629,12 @@ test('고갯길 사다리는 위에서 내려 양쪽으로 쓰며 같은 맵의 
     };
     const down = travel();
     const up = travel();
-    return { closed, bottomLocked, unlockLabel, open, route, wallSolid, down, up,
+    return { closed, bottomLocked, unlockLabel, open, route, minimapLine, wallSolid, down, up,
       sameMap: s.mapId === 'east-pass', sameEnemies: enemies.every((enemy, i) => enemy === s.enemies[i]), sameHp: p.hp === hp };
   })()`);
   assert.deepEqual(result, {
     closed: 'east-pass-rope-ladder-closed', bottomLocked: true, unlockLabel: '사다리 내리기', open: 'east-pass-rope-ladder-open',
-    route: true, wallSolid: true,
+    route: true, minimapLine: true, wallSolid: true,
     down: { label: '내려가기', started: true, arrived: [1250, 1500], ended: true },
     up: { label: '올라가기', started: true, arrived: [1250, 1210], ended: true },
     sameMap: true, sameEnemies: true, sameHp: true,
@@ -1781,8 +1785,11 @@ test('퀘스트: 머리 위 표시, 대화로 받고 완료, 목록 표시, 저�
     s.player.placeAt(1600, 1150);
     for (let i = 0; i < 10; i++) g.step(t += 16, 16);
     s.minimap.elapsed = 999; s.update(t, 16);
-    const ctx = s.minimap.texture.context, px = ctx.getImageData(150, 150, 1, 1).data, edge = ctx.getImageData(150, 6, 1, 1).data;
-    const minimap = { center: [px[0], px[1], px[2]], edgeAlpha: edge[3], visible: s.minimap.image.visible, title: s.minimap.title.text };
+    const rim = s.minimap.image.frame, ctx = rim.source.image.getContext('2d'), at = (x, y) => ctx.getImageData(rim.cutX + x, rim.cutY + y, 1, 1).data;
+    const px = at(150, 150), edge = at(150, 6), shown = s.minimap.marks.filter(m => m.visible);
+    const ruanAt = s.npcs.find(n => n.def.id === 'ruan'), dot = shown.find(m => m.frame.name === 'marker-progress');
+    const minimap = { center: [px[0], px[1], px[2]], edgeAlpha: edge[3], visible: s.minimap.image.visible, title: s.minimap.title.text,
+      marker: dot && Math.sign(Math.round(dot.x)) === Math.sign(Math.round((ruanAt.x - s.player.x) / 9.6)), inside: shown.every(m => Math.hypot(m.x, m.y) < 75) };
     s.scene.restart(); g.step(t += 16, 16);
     return { start, speaker, accepted, ready, xpGained: xpAfter > xpBefore, afterDone, minimap,
       reloaded: { quests: s.quests, ruan: marker('ruan'), tracker: s.questTracker.text.text } };
@@ -1798,6 +1805,8 @@ test('퀘스트: 머리 위 표시, 대화로 받고 완료, 목록 표시, 저�
   assert.equal(result.afterDone.ruan, 'progress');
   assert.deepEqual(result.minimap.center, [94, 200, 255], '가운데는 플레이어(하늘색 점)');
   assert.ok(result.minimap.edgeAlpha > 200, '테두리가 그려진다');
+  assert.equal(result.minimap.marker, true, '루안 쪽에 퀘스트 표시가 붙는다');
+  assert.equal(result.minimap.inside, true, '표시는 모두 미니맵 안에 있다');
   assert.equal(result.minimap.title, '로웬 마을');
   assert.deepEqual(result.reloaded.quests, { 'ruan-training': { status: 'done', count: 3 }, 'ruan-dodge': { status: 'active', count: 0 } });
   assert.equal(result.reloaded.ruan, 'progress');
@@ -11986,15 +11995,30 @@ test('12장 메인 1: 증표를 받아 거리를 돌고, 첫 현상금을 잡은
     const at = () => stepOf('seventh-token'), hunt = () => [...s.encounters.byDefinition].find(([d]) => d.id === 'bounty-hunt')[1];
     const save = status => __saves.setItem('untitled-rpg.bounties', JSON.stringify({ status, badgeClaimed: false }));
     await open('graben', 'seventh-token', { x: 1144, y: 1000, step: 0 });
-    talk('npc-graben-knight-a'); flush();
+    const knight = s.npcById('graben-knight-a').figure.texture.key;
+    const weary = s.npcById('graben-knight-b').figure.texture.key;
+    talk('npc-graben-knight-a');
+    const knightPortrait = s.dialogue.portrait.texture.key;
+    flush();
     s.scene.restart({ map: 'graben-street', at: { x: 1144, y: 1700 } }); await ready('graben-street');
-    talk('npc-graben-clerk'); flush();
+    const streetCast = ['graben-clerk', 'graben-merchant', 'graben-smith', 'graben-medic'].every(id =>
+      s.npcById(id).figure.texture.key === 'npc-' + id + '-idle' && s.textures.exists('portrait-' + id));
+    talk('npc-graben-clerk');
+    const clerkPortrait = s.dialogue.portrait.texture.key;
+    flush();
     talk('npc-iris'); flush();
     const sent = at();
     const target = BOUNTY_BY_ID['wall-roller'];
     s.scene.restart({ map: 'plateau-foot', at: { x: target.at.x - 200, y: target.at.y + 40 } }); await ready('plateau-foot');
     step(5);
     const along = s.companionId, foe = [...hunt().active.values()][0].enemy;
+    const body = foe.character.sprite;
+    body.setMovement(1, 0);
+    body.advance(180);
+    const moving = body.image.texture.key;
+    body.setTint(0xffffff).clearTint();
+    body.advance(180);
+    const afterFlash = body.image.texture.key;
     s.resolveEnemyHit(foe, foe.character.hurt(1e6), 1, 0, 0); step(5);
     const caught = at();
     s.scene.restart({ map: 'graben-street', at: { x: 1144, y: 1700 } }); await ready('graben-street');
@@ -12015,9 +12039,11 @@ test('12장 메인 1: 증표를 받아 거리를 돌고, 첫 현상금을 잡은
     const paid = s.inventory.gold - gold;
     pick(board().find(l => l.includes('잿더미 우두머리')));
     const after = board(); s.storyChoice.cancel(); step(2);
-    return { sent, along, caught, near, shown: rows.length === full, rows: rows.length, clear, paid, taken: after.filter(l => l.startsWith('[수주 중]')).length, left: after.length };
+    return { knight, weary, knightPortrait, streetCast, clerkPortrait, moving, afterFlash, sent, along, caught, near, shown: rows.length === full, rows: rows.length, clear, paid, taken: after.filter(l => l.startsWith('[수주 중]')).length, left: after.length };
   })()`, 110000);
-  assert.deepEqual(result, { sent: 3, along: 'iris', caught: 4, near: true, shown: true, rows: 6, clear: true, paid: 320, taken: 1, left: 5 });
+  assert.deepEqual(result, { knight: 'npc-graben-knight-recovered-idle', weary: 'npc-graben-knight-weary-idle',
+    knightPortrait: 'portrait-graben-knight-recovered', streetCast: true, clerkPortrait: 'portrait-graben-clerk',
+    moving: 'bounty-wall-roller-walk_cardinal', afterFlash: 'bounty-wall-roller-walk_cardinal', sent: 3, along: 'iris', caught: 4, near: true, shown: true, rows: 6, clear: true, paid: 320, taken: 1, left: 5 });
 });
 
 test('12장 메인 2: 명부의 빈칸을 채우고, 쓰러져도 잃는 것 없이 두 군데의 틈을 지켜 낸다', { timeout: 120000 }, async () => {
@@ -12071,7 +12097,13 @@ test('12장 메인 3: 통금 밤에 그대로인 자리를 가려내며 다섯 �
     const { CURFEW_DECOYS, CURFEW_DIFFS } = await import('/src/story/curfewPatrol.ts');
     const at = () => stepOf('ten-bells'), live = () => s.stages.liveSpots;
     await open('graben-street', 'ten-bells', { x: 1000, y: 1650, step: 0 });
+    const landmarks = () => ['street-fountain', 'street-side-gate', 'street-lantern', 'street-lantern-4'].map(name => s.children.getByName(name).frame.name);
+    const clues = () => ['street-drain-lid', 'street-torn-order', 'street-wet-prints', 'street-oil-pot'].map(name => s.children.getByName(name));
+    const dayArt = landmarks(), hidden = clues().every(image => !image.visible);
+    const tiles = s.children.list.filter(image => image.name === 'map-art-background');
+    const native = tiles.length === 4 && tiles.every(tile => tile.scaleX === 1 && tile.scaleY === 1);
     talk('npc-iris'); flush(); await ready('graben-street');
+    const nightArt = landmarks(), distinctClues = new Set(clues().filter(image => image.visible).map(image => image.frame.name)).size;
     step(3);
     const night = at(), spots = live().length, names = [...new Set(live().map(p => p.act.marker))];
     const shut = !!s.exitBlockReason(s.map.exits.find(e => e.to === 'graben'));
@@ -12084,9 +12116,11 @@ test('12장 메인 3: 통금 밤에 그대로인 자리를 가려내며 다섯 �
     talk('story-bell-tower'); flush(); await ready('graben');
     const morning = at();
     talk('npc-kairen'); flush();
-    return { night, spots, names, shut, same, rest, found, morning, end: at() };
+    return { dayArt, nightArt, hidden, native, distinctClues, night, spots, names, shut, same, rest, found, morning, end: at() };
   })()`, 110000);
-  assert.deepEqual(result, { night: 1, spots: 9, names: ['◆ 살펴보기'], shut: true, same: 1, rest: 5, found: 2, morning: 4, end: 'done' });
+  assert.deepEqual(result, { dayArt: ['fountain-flowing', 'gate-closed', 'lantern-lit', 'lantern-lit'],
+    nightArt: ['fountain-dry', 'gate-ajar', 'lantern-out', 'lantern-lit'], hidden: true, native: true, distinctClues: 4,
+    night: 1, spots: 9, names: ['◆ 살펴보기'], shut: true, same: 1, rest: 5, found: 2, morning: 4, end: 'done' });
 });
 
 test('12장 서브: 아홉 번째 양말의 주인을 찾고, 피오의 목검 세 차례를 받아 낸다', { timeout: 120000 }, async () => {
@@ -12099,9 +12133,19 @@ test('12장 서브: 아홉 번째 양말의 주인을 찾고, 피오의 목검 �
     talk('npc-kairen'); flush(); talk('npc-graben-knight-b'); flush();
     const sock = stepOf('ninth-sock');
     await open('graben-camp', 'ten-bells', { x: 1300, y: 1100, step: 0 }, { 'pio-spar': { status: 'active', step: 0, count: 0 } });
+    const campCast = ['benya', 'ida'].every(id =>
+      s.npcById(id).figure.texture.key === 'npc-' + id + '-idle' && s.textures.exists('portrait-' + id));
+    const { CAMP_BARRICADES, CAMP_DEFENSE_Y, WEST_GAP, EAST_GAP } = await import('/src/world/grabenCamp.ts');
+    const tiles = s.children.list.filter(image => image.name === 'map-art-background');
+    const native = tiles.length === 6 && tiles.every(tile => tile.scaleX === 1 && tile.scaleY === 1);
+    const fences = CAMP_BARRICADES.every(({ x }, i) => s.children.getByName('camp-barricade-' + (i + 1)).frame.name === 'palisade'
+      && !s.walkArea.contains(x, CAMP_DEFENSE_Y));
+    const lanes = [WEST_GAP, EAST_GAP].every(gap => s.walkArea.contains(gap.x, CAMP_DEFENSE_Y));
+    const table = s.children.getByName('roster-table').frame.name;
     const spar = [...s.encounters.byDefinition].find(([d]) => d.id === 'pio-spar')[1];
     s.player.placeAt(1400, 1010); step(6);
     const started = !!spar.run, hp = s.player.hp;
+    const poses = new Set();
     let missed = 0;
     for (let i = 0; i < 4000 && spar.run; i++) {
       const run = spar.run;
@@ -12109,12 +12153,40 @@ test('12장 서브: 아홉 번째 양말의 주인을 찾고, 피오의 목검 �
       // 첫 차례는 막지 않아 한 번 놓치고, 그다음부터는 휘두르는 순간 막는다
       if (missed > 0 && run.phase === 'strike') { s.blocking = true; s.parryReadyAt = 0; s.parryStartedAt = s.now; s.parryUntil = s.now + 300; }
       step(1);
+      const pose = s.npcById('pio').currentStoryAction;
+      if (pose) poses.add(pose);
     }
+    const motion = [0, 1, 2].every(round => ['ready', 'strike'].every(phase => poses.has('spar-branch-' + round + '-' + phase)));
+    const recovered = [...poses].some(pose => pose.endsWith('-recover'));
+    const restored = s.npcById('pio').currentStoryAction === undefined;
     const ready2 = stepOf('pio-spar'), unhurt = s.player.hp === hp;
     talk('npc-pio'); flush();
-    return { sock, started, missed, unhurt, ready2, end: stepOf('pio-spar') };
+    return { sock, campCast, native, fences, lanes, table, motion, recovered, restored, started, missed, unhurt, ready2, end: stepOf('pio-spar') };
   })()`, 110000);
-  assert.deepEqual(result, { sock: 'done', started: true, missed: 1, unhurt: true, ready2: 1, end: 'done' });
+  assert.deepEqual(result, { sock: 'done', campCast: true, native: true, fences: true, lanes: true, table: 'roster-table', motion: true, recovered: true, restored: true, started: true, missed: 1, unhurt: true, ready2: 1, end: 'done' });
+});
+
+test('12장 원화: 지난 장 카드 두 장과 보상 아이콘이 연결된다', async () => {
+  await load('graben&companion=none');
+  const result = await evaluate(`(() => {
+    const s = window.__game.scene.getScene('game');
+    const art = () => s.children.getByName('chapter-card-art')?.texture.key ?? null;
+    s.transitions.replayChapter(12);
+    const stage = s.transitions.chapterStage;
+    stage.update(1500);
+    const day = art();
+    stage.press();
+    stage.update(450);
+    const night = art();
+    stage.update(1500);
+    stage.press();
+    stage.update(450);
+    const cleared = art() === null;
+    const icons = ['graben-guest-token', 'knights-spare-socks', 'graben-wall-seal', 'pio-wood-charm', 'graben-bounty-badge']
+      .every(id => s.textures.get('icon:items/' + id).getSourceImage().width === 192);
+    return { day, night, cleared, icons };
+  })()`);
+  assert.deepEqual(result, { day: 'chapter-card-graben-day', night: 'chapter-card-graben-night', cleared: true, icons: true });
 });
 
 test('11장 원화: 이리스의 초상화와 밧줄 갈고리 자세가 협곡에서 연결된다', async () => {

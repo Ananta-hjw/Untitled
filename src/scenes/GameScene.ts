@@ -7,6 +7,8 @@ import Phaser from 'phaser';
 import type { BladeSweep } from '../combat/blade';
 import { CombatEffects } from '../combat/CombatEffects';
 import { Enemy, type HazardKind } from '../combat/Enemy';
+import { preloadBountyArt } from '../combat/bountyArt';
+import { preloadChapterCardArt } from './ChapterCardStage';
 import { MonsterSprite, preloadMonsters } from '../combat/MonsterSprite';
 import { WHITE_FLOWER_STAFF_TEXTURE } from '../world/riverRoad';
 import { MistThreads } from '../combat/MistThreads';
@@ -840,6 +842,8 @@ export class GameScene extends Phaser.Scene {
     }
     preloadIcons(this);
     // 습격 중에는 이 맵에 나올 모든 무리의 그림을 미리 읽는다(대화 뒤 다음 무리가 바로 나타난다).
+    preloadBountyArt(this, this.mapId);
+    preloadChapterCardArt(this);
     preloadMonsters(this, [...this.map.enemies, ...this.duskSpawns(), ...ferryNightSpawns(this.quests, this.mapId), ...riverAnglerPreload(this.quests, this.mapId), ...chapterThreeSpawnsAnyStep(this.mapId), ...this.encounters.preloadSpawns(this.quests, this.mapId), ...this.previewMonsters()]);
     // 개발용 갈대밭의 안개를 잣는 자 연습. 안개섬 버티기의 그림은 안개섬 연출(ISLAND_STAGE)이 불러 둔다.
     if (this.previewMistWeaver) {
@@ -2312,9 +2316,10 @@ export class GameScene extends Phaser.Scene {
   }
 
   private rebuildNavigation(): void {
-    const bounds = this.walkArea.bounds;
+    // 보스전 중에 처음 만들어도 맵 전체를 담는다: 결계 안만 담으면 걷힌 뒤 적이 벽을 돌아오지 못한다.
+    const area = this.baseWalkArea ?? this.walkArea, { bounds } = area;
     this.nav = new NavGrid(bounds.left, bounds.top, bounds.right, bounds.bottom, NAV_CELL,
-      (x, y) => this.walkArea.contains(x, y));
+      (x, y) => area.contains(x, y));
     this.nextNavAt = 0;
   }
 
@@ -2533,6 +2538,7 @@ export class GameScene extends Phaser.Scene {
           for (const exit of newExits) this.panels?.worldMap.made?.addExit(exit);
         }
         mapPreview(this, this.map, true);
+        this.minimap?.mapChanged();
       },
       removeSpot: (spot) => { this.interactables = this.interactables.filter(other => other !== spot); },
       addSpot: (spot) => { this.interactables.push(spot); },

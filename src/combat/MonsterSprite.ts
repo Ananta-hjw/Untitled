@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { bountySheetKey } from './bountyArt';
+import type { BountyId } from '../story/bounties';
 import { KARGAS_EMBER_ART, KARGAS_GROUND_ART, KARGAS_FIRE_ART, BEAR_BRAM_MOTION_ART, BRAM_CATCH_ART, BRAM_SLASH_ART, FROST_MANE_EFFECT_ART, EXECUTIONER_ATTACK_ART, EXECUTIONER_COMBO_ART, GARDEN_WHIP_ART, LOTUS_ATTACK_ART, LOTUS_REBLOOM_ART, LOTUS_VINE_ART, FROST_BAT_IMPACT_ART, EMBER_WOLF_BITE_ART, PILLAR_WARDEN_ART, PLATEAU_IMPACT_ART, ROCK_COUNTER_ART, RUAN_SWEEP_ART, preloadBossEffect, preloadBossImpact, registerBossEffect } from './bossEffectArt';
 import { BORROWED_ART, BORROWED_TINT, FROST_SHELL, MONSTERS, hasShell, monsterKind, ownArt, isWaterShooter, type EnemyKey, type MonsterKind } from './monsterTypes';
 import { WHITE_FLOWER_STAFF_TEXTURE } from '../world/riverRoad';
@@ -271,6 +273,7 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
   private swampMotion?: { phase: keyof typeof SWAMP_TRANSITIONS; elapsed: number };
   /** 입혀 둔 색 */
   private dyed?: number;
+  private bountyLook?: BountyId;
   /** 마지막으로 image에 적용한 시트 프레임 (같은 프레임 반복 바인딩 생략) */
   private appliedKey?: string;
   private appliedFrame?: string;
@@ -463,6 +466,31 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
     this.dyed = color;
     return this.setTint(color);
   }
+  /** 정예 변종은 원본과 같은 좌표로 움직임을 유지한다. */
+  useBountyArt(id: BountyId, fallbackTint: number): void {
+    const textures = this.scene.textures;
+    if (!textures.exists(bountySheetKey(id, 'walk_cardinal'))) {
+      this.dye(fallbackTint);
+      return;
+    }
+    this.bountyLook = id;
+    this.showFrame();
+  }
+
+  private motionSheet(frame: Frame): string {
+    const base = keyFor(this.art, frame.sheet);
+    if (!this.bountyLook) return base;
+    const key = bountySheetKey(this.bountyLook, frame.sheet);
+    const manager = this.scene.textures;
+    if (!manager.exists(key)) return base;
+    const variant = manager.get(key);
+    if (!variant.has(frame.name)) {
+      const f = manager.getFrame(base, frame.name);
+      variant.add(frame.name, 0, f.cutX, f.cutY, f.cutWidth, f.cutHeight);
+    }
+    return key;
+  }
+
   get hasLotusBudArt(): boolean { return this.kind === 'lotus-bud' && this.image.texture.key === LOTUS_REBLOOM_ART; }
 
   growLotusBud(): void {
@@ -667,7 +695,7 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
         : this.clock < this.duelDeflectUntil ? this.poseFrame('ruan-duel', 5) : undefined);
     if (posed) {
       const f = posed.frame;
-      const key = keyFor(this.art, f.sheet);
+      const key = this.motionSheet(f);
       if (this.appliedKey === key && this.appliedFrame === f.name && this.appliedFlip === posed.flip) return;
       const texture = this.scene.textures.get(key);
       const source = this.sheetData.sheets[f.sheet];
@@ -702,7 +730,7 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
     this.castShadow?.setFrame(`shadow-${this.direction}-${pose}`);
     const f = this.frames.get(`${this.attackPose === undefined ? 'walk' : 'attack'}-${this.direction}-${pose}`)
       ?? this.frames.get(`walk-${this.direction}-${pose}`)!;
-    const key = keyFor(this.art, f.sheet);
+    const key = this.motionSheet(f);
     const flip = !!f.flip;
     if (this.appliedKey !== key || this.appliedFrame !== f.name || this.appliedFlip !== flip) {
       const texture = this.scene.textures.get(key);

@@ -151,9 +151,8 @@ test('통금 밤에는 그대로인 자리도 섞여 있고, 헛짚어도 찾은
 });
 
 test('새 맵의 바닥 그림은 맵의 크기와 같아 맵이 열린다', () => {
-  // world/mapArt.ts는 크기가 다르면 맵을 열다 멈춘다. 야영지는 벽 밑 길, 종탑 거리는 그라벤 성문의 바닥을 빌린다.
-  for (const [map, folder] of [[GRABEN_CAMP, 'plateau-foot'], [GRABEN_STREET, 'graben']]) {
-    const ground = JSON.parse(readFileSync(new URL(`../src/assets/maps/${folder}/ground.json`, import.meta.url), 'utf8'));
+  for (const map of [GRABEN_CAMP, GRABEN_STREET]) {
+    const ground = JSON.parse(readFileSync(new URL(`../src/assets/maps/${map}/ground.json`, import.meta.url), 'utf8'));
     const { left, top, right, bottom } = MAPS[map].artBounds;
     assert.deepEqual([right - left, bottom - top], [ground.sourceWidth, ground.sourceHeight], map);
   }

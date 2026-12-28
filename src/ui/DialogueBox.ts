@@ -98,6 +98,26 @@ import gorgePilgrimPortrait from '../assets/characters/gorge-pilgrim/dialogue-76
 import gorgeGrandmaPortrait from '../assets/characters/gorge-grandma/dialogue-768.png?url';
 import cartDriverPortrait from '../assets/characters/cart-driver/dialogue-768.png?url';
 
+import clerkPortrait from '../assets/characters/graben-clerk/dialogue-768.webp?url';
+import grabenSmithPortrait from '../assets/characters/graben-smith/dialogue-768.webp?url';
+import grabenMerchantPortrait from '../assets/characters/graben-merchant/dialogue-768.webp?url';
+import grabenMedicPortrait from '../assets/characters/graben-medic/dialogue-768.webp?url';
+import benyaPortrait from '../assets/characters/benya/dialogue-768.webp?url';
+import idaPortrait from '../assets/characters/ida/dialogue-768.webp?url';
+import grabenKnightRecoveredPortrait from '../assets/characters/graben-knight-recovered/dialogue-768.webp?url';
+import grabenKnightWearyPortrait from '../assets/characters/graben-knight-weary/dialogue-768.webp?url';
+
+const CHAPTER_TWELVE_PORTRAITS = {
+  'graben-clerk': { key: 'portrait-graben-clerk', url: clerkPortrait },
+  'graben-smith': { key: 'portrait-graben-smith', url: grabenSmithPortrait },
+  'graben-merchant': { key: 'portrait-graben-merchant', url: grabenMerchantPortrait },
+  'graben-medic': { key: 'portrait-graben-medic', url: grabenMedicPortrait },
+  'benya': { key: 'portrait-benya', url: benyaPortrait },
+  'ida': { key: 'portrait-ida', url: idaPortrait },
+  'graben-knight-recovered': { key: 'portrait-graben-knight-recovered', url: grabenKnightRecoveredPortrait },
+  'graben-knight-weary': { key: 'portrait-graben-knight-weary', url: grabenKnightWearyPortrait },
+} as const;
+
 const WHITE_SPRING_PORTRAITS = {
   tessa: { key: 'portrait-tessa', url: tessaPortrait },
   'hospice-examiner': { key: 'portrait-hospice-examiner', url: hospiceExaminerPortrait },
@@ -114,6 +134,7 @@ const WHITE_SPRING_PORTRAITS = {
 
 const PORTRAITS: Record<Portrait, { key: string; url: string }> = {
   ...WHITE_SPRING_PORTRAITS,
+  ...CHAPTER_TWELVE_PORTRAITS,
   pio: { key: 'portrait-pio', url: pioPortrait },
   hanna: { key: 'portrait-hanna', url: hannaPortrait },
   orsa: { key: 'portrait-orsa', url: orsaPortrait },
@@ -241,6 +262,10 @@ export function preloadDialogue(scene: Phaser.Scene, map: MapId, everyone = fals
   for (const [rawId, { key, url }] of Object.entries(PORTRAITS)) {
     const id = rawId as Portrait;
     let keep = everyone || CORE_PORTRAITS.has(id);
+    if (!keep && Object.hasOwn(CHAPTER_TWELVE_PORTRAITS, id)) {
+      keep = id === 'benya' || id === 'ida' ? map === 'graben-camp'
+        : id.startsWith('graben-knight-') ? map === 'graben' : map === 'graben-street';
+    }
     if (!keep && Object.hasOwn(WHITE_SPRING_PORTRAITS, id)) keep = whiteSpringMap;
     // 9장: 하얀 수레의 사제는 하얀 샘 밖으로 마중을 나온다.
     if (!keep && id === 'lily-priest') keep = whiteCartMap;

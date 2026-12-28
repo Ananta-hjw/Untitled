@@ -53,6 +53,8 @@ import northSanctumGround from '../assets/maps/north-ruins-sanctum/ground.json';
 import gorgeGround from '../assets/maps/pilgrim-gorge/ground.json';
 import plateauGround from '../assets/maps/plateau-foot/ground.json';
 import grabenGround from '../assets/maps/graben/ground.json';
+import streetGround from '../assets/maps/graben-street/ground.json';
+import campGroundTiles from '../assets/maps/graben-camp/ground.json';
 import { GRABEN, GRABEN_BARRACKS } from './graben';
 import { GRABEN_STREET } from './grabenStreet';
 import { GRABEN_CAMP } from './grabenCamp';
@@ -69,20 +71,19 @@ const URLS: Record<string, string> = {
   [WHITE_SPRING_INN_ID]: pilgrimInnGround, [WHITE_SPRING_HALL_ID]: townHallGround,
   [HOSPICE_WARD]: wardGround, [HOSPICE_HERB_ROOM]: herbRoomGround, [HOSPICE_PRAYER_ROOM]: prayerRoomGround, 'refugee-camp': campGround, 'in-jaeneomi-tavern': tavernGround, 'in-jaeneomi-backroom': backroomArt, 'in-jaeneomi-apothecary': apothecaryGround, home, linea, chief, clinic, hall, store, smithy, inn, 'south-field': field, 'reed-swamp': swamp, 'abandoned-foundry': foundry, 'mist-island': island, 'east-bank': eastBank, 'willow-field': willowField };
 export const mapArtKey = (id: string): string => `map-art-${id}`;
-const tileUrls = import.meta.glob<string>('../assets/maps/{east-pass,ferry-village,river-road,willow-village,pilgrim-road,pond-village,pond-backwood,west-forest,east-stream,frost-ridge-road,jaeneomi-station,messenger-post,blizzard-pass,white-spring-fork,spring-source,lily-pilgrim-road,white-spring-town,white-spring-hospice,lily-herb-garden,north-ruins-outer,north-ruins-sanctum,pilgrim-gorge,plateau-foot,graben}/ground-*.webp', { eager: true, query: '?url', import: 'default' });
+const tileUrls = import.meta.glob<string>('../assets/maps/{east-pass,ferry-village,river-road,willow-village,pilgrim-road,pond-village,pond-backwood,west-forest,east-stream,frost-ridge-road,jaeneomi-station,messenger-post,blizzard-pass,white-spring-fork,spring-source,lily-pilgrim-road,white-spring-town,white-spring-hospice,lily-herb-garden,north-ruins-outer,north-ruins-sanctum,pilgrim-gorge,plateau-foot,graben,graben-street,graben-camp}/ground-*.webp', { eager: true, query: '?url', import: 'default' });
 const interiorUrls = import.meta.glob<string>('../assets/maps/{ferry-village,willow-village}/interiors/rooms/*.webp', {
   eager: true, query: '?url', import: 'default',
 });
 interface GroundPiece { key: string; x: number; y: number; width: number; height: number }
 
-const tiledGround = new Map(Object.entries({ [NORTH_RUINS]: northRuinsGround, [NORTH_SANCTUM]: northSanctumGround, [PILGRIM_GORGE]: gorgeGround, [PLATEAU_FOOT]: plateauGround, [GRABEN]: grabenGround, [GRABEN_STREET]: grabenGround, [GRABEN_CAMP]: plateauGround, 'blizzard-pass': blizzardGround, 'white-spring-fork': forkGround, 'spring-source': springSourceGround, 'lily-pilgrim-road': lilyRoadGround, 'white-spring-town': whiteSpringTownGround, 'white-spring-hospice': whiteSpringHospiceGround, 'lily-herb-garden': herbGardenGround, 'frost-ridge-road': ridgeGround, 'jaeneomi-station': stationGround, 'messenger-post': postGround, 'east-pass': passAssets.ground, 'ferry-village': ferryGround, 'river-road': riverRoadGround, 'willow-village': willowGround, 'pilgrim-road': pilgrimRoadGround, 'pond-village': pondGround, 'pond-backwood': backwoodGround, 'west-forest': forestGround, 'east-stream': streamGround })
+const tiledGround = new Map(Object.entries({ [NORTH_RUINS]: northRuinsGround, [NORTH_SANCTUM]: northSanctumGround, [PILGRIM_GORGE]: gorgeGround, [PLATEAU_FOOT]: plateauGround, [GRABEN]: grabenGround, [GRABEN_STREET]: streetGround, [GRABEN_CAMP]: campGroundTiles, 'blizzard-pass': blizzardGround, 'white-spring-fork': forkGround, 'spring-source': springSourceGround, 'lily-pilgrim-road': lilyRoadGround, 'white-spring-town': whiteSpringTownGround, 'white-spring-hospice': whiteSpringHospiceGround, 'lily-herb-garden': herbGardenGround, 'frost-ridge-road': ridgeGround, 'jaeneomi-station': stationGround, 'messenger-post': postGround, 'east-pass': passAssets.ground, 'ferry-village': ferryGround, 'river-road': riverRoadGround, 'willow-village': willowGround, 'pilgrim-road': pilgrimRoadGround, 'pond-village': pondGround, 'pond-backwood': backwoodGround, 'west-forest': forestGround, 'east-stream': streamGround })
   .map(([id, { sourceWidth, sourceHeight, tiles }]) => {
-    const folder = id === GRABEN_STREET ? GRABEN : id === GRABEN_CAMP ? PLATEAU_FOOT : id;
     return [id, {
       sourceWidth, sourceHeight,
       tiles: tiles.map(({ file, ...bounds }, index) => ({
         ...bounds, key: index === 0 ? mapArtKey(id) : `${mapArtKey(id)}-${index}`,
-        url: tileUrls[`../assets/maps/${folder}/${file}`],
+        url: tileUrls[`../assets/maps/${id}/${file}`],
       })),
     }] as const;
   }));
