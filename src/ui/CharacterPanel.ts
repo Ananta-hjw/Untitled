@@ -60,8 +60,8 @@ export interface CharacterView {
   gear: Gear;
   /** 대장간 승급 기능 해금 여부(1장 '도란의 검' 완료 후 해금). 생략 시 true */
   promotionUnlocked?: boolean;
-  /** 현재 장에서 허용되는 최대 승급 단계 (생략 시 MAX_RANK) */
-  maxPromotionRank?: number;
+  /** 현재 장에서 그 칸에 허용되는 최대 승급 단계 (생략 시 MAX_RANK) */
+  maxPromotionRank?: (slot: EnhanceSlotId) => number;
 }
 
 export interface CharacterActions {
@@ -847,7 +847,7 @@ export class CharacterPanel {
       return;
     }
 
-    const maxRank = Math.min(MAX_RANK, view.maxPromotionRank ?? MAX_RANK);
+    const maxRank = Math.min(MAX_RANK, view.maxPromotionRank?.(slot) ?? MAX_RANK);
     const recipe = rk < maxRank ? promotionRecipe(slot, rk) : null;
     if (!recipe) {
       const desc = rk >= MAX_RANK

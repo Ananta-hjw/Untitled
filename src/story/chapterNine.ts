@@ -28,7 +28,6 @@ export const lowerRoadStep = (state: QuestState): number | undefined => questSte
 const between = (step: number | undefined, from: number, to = from): boolean => step !== undefined && step >= from && step <= to;
 const reached = (step: number | undefined, at: number): boolean => step !== undefined && step >= at;
 
-export const chapterNineDone = (state: QuestState): boolean => lowerRoadStep(state) === Infinity;
 /** 리네아가 페른의 수레에 올라 집을 비웠다 */
 export const lineaDeparted = (state: QuestState): boolean => reached(overPassStep(state), 3);
 /** 페른의 수레가 로웬을 떠났다 */

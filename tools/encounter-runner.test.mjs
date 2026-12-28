@@ -333,6 +333,33 @@ test('습격이 끝나면 기다림을 거두고, 미리 읽을 권속은 이 �
   assert.deepEqual(RAID_WAVES_ENCOUNTER.preloadSpawns(state, 'village-north'), raidSpawnsAnyStep(state, 'village-north'));
 });
 
+test('현상금: 지금 쫓는 정예의 그림만 미리 부른다', () => {
+  const quests = through('ten-bells'), definition = MAP_ENCOUNTERS['graben-camp'].find(e => e.id === 'bounty-hunt');
+  const keys = status => definition.preloadSpawns(quests, 'graben-camp', () => JSON.stringify({ status })).map(s => s.key);
+  assert.deepEqual(keys({}), []);
+  assert.deepEqual(keys({ 'camp-shell-brute': 'accepted', 'gorge-ember-hound': 'accepted' }), ['rock-shell']);
+  assert.deepEqual(keys({ 'camp-shell-brute': 'claimed' }), []);
+});
+
+test('천장이 버티는 동안: 장면이 닫히면 이미 사라진 적을 건드리지 않고 체력 바닥만 돌려놓는다', () => {
+  const [definition] = MAP_ENCOUNTERS['old-mine'];
+  const state = { ...through('keystone'), 'stone-wearer': { status: 'active', step: 1, count: 0 } };
+  const host = fakeHost('old-mine', state);
+  const calls = [];
+  Object.assign(host, {
+    fightGuide: () => false, heroHealth: () => ({ hp: 100, maxHp: 100 }), mine: () => undefined, holdoutBar() {}, sound() {},
+    setHeroFloor: hp => calls.push(hp), vanish() { throw new Error('장면이 닫힐 때 적을 치우면 안 된다'); },
+    fighting: () => true, spawnStory: () => ({ wake() {}, character: { alive: true, x: 0, y: 0 } }),
+  });
+  const hold = definition.create(host);
+  hold.update(0);
+  assert.ok(hold.busy());
+  hold.foes.push({ character: {} });
+  hold.destroy();
+  assert.equal(hold.busy(), false);
+  assert.equal(calls.at(-1), 0);
+});
+
 // ---------------------------------------------------------------- 늪에서 달아나기
 
 const tongueState = step => ({ 'bell-tongue': { status: 'active', step, count: 0 } });

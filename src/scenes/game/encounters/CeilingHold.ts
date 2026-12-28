@@ -46,7 +46,13 @@ export class CeilingHold implements Encounter<Enemy> {
   }
 
   heroDown(): void { this.cleanup(); }
-  destroy(): void { this.cleanup(); }
+
+  /** 장면이 닫힌다: 적과 막대는 장면과 함께 사라지므로(몸이 이미 없을 수 있다) 체력 바닥만 돌려놓는다 */
+  destroy(): void {
+    if (this.run) this.host.setHeroFloor(0);
+    this.run = undefined;
+    this.foes.length = 0;
+  }
 
   private start(run: CeilingHoldRun): void {
     this.run = run;

@@ -3784,6 +3784,7 @@ export const QUESTS: QuestDef[] = [
         { steps: [1, 1], lines: [line2('kairen', '카이렌', '석공 분이 가리킨 벽부터 살펴봐 주십시오.')] },
         { steps: [2, 2], lines: [line2('kairen', '카이렌', '갇힌 분들이 어디 계신지부터 찾아야 합니다. 저는 조용히 있겠습니다.')] },
         { steps: [3, 3], lines: [line2('kairen', '카이렌', '틈에 대고 말을 걸어 보십시오. 몇 분이신지 알아야 합니다.')] },
+        { steps: [4, 4], lines: [line2('kairen', '카이렌', '빈터의 언덕이 움직입니다. 쓰러뜨리지 않아도 됩니다. 이쪽으로 오지 못하게만 막아 주십시오.')] },
       ],
     },
     done: [
@@ -3919,7 +3920,11 @@ export const QUESTS: QuestDef[] = [
     offer: [hero('(안쪽 더미는 받침돌 셋. 단장님이랑 순서를 맞춰야겠다.)')],
     reminder: [line2('kairen', '카이렌', '준비가 되시면 말씀하십시오. 세기 시작하면 멈추지 않습니다.')],
     remindersByStep: {
-      kairen: [{ steps: [2, 3], lines: [line2('kairen', '카이렌', '떨어지는 돌은 저희가 막겠습니다. 뒤는 보지 마십시오.')] }],
+      kairen: [
+        { steps: [2, 2], lines: [line2('kairen', '카이렌', '어르신께서 저 짐승이 돌을 집어 가는 것을 보셨습니다. 먼저 들어 보십시오.')] },
+        { steps: [3, 3], lines: [line2('kairen', '카이렌', '떨어지는 돌은 저희가 막겠습니다. 뒤는 보지 마십시오.')] },
+        { steps: [4, 4], lines: [line2('kairen', '카이렌', '이제 움직이지 않습니다. 돌이 벗겨진 자리를 살펴봐 주십시오.')] },
+      ],
       'graben-gatekeeper': [{ steps: [0, 5], lines: [line2('graben-gatekeeper', '문지기', '단장님은 바위 협곡에 나가 계십니다. 명령서는 제가 맡아 두었습니다. 날짜도 적어 두었습니다.')] }],
     },
     done: [

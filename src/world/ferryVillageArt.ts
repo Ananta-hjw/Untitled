@@ -4,12 +4,12 @@ import type { FerryObjectId, VillageProp } from './villageLayout';
 
 const urls = import.meta.glob<string>('../assets/maps/ferry-village/objects/*.webp', { eager: true, query: '?url', import: 'default' });
 
-/** 물안개 나루의 건물·소품을 하나씩 따로 불러온다(각 그림이 하나의 텍스처, 프레임은 '__BASE'). */
-export function preloadFerryVillage(scene: Phaser.Scene, only?: FerryObjectId): void {
+/** 물안개 나루의 건물·소품을 하나씩 따로 불러온다(각 그림이 하나의 텍스처, 프레임은 '__BASE'). only는 빌려 쓰는 맵이 쓰는 텍스처 이름 */
+export function preloadFerryVillage(scene: Phaser.Scene, only?: ReadonlySet<string>): void {
   for (const [path, url] of Object.entries(urls)) {
     const id = path.slice(path.lastIndexOf('/') + 1, -'.webp'.length) as FerryObjectId;
-    if (only && id !== only) continue;
     const key = ferryTexture(id);
+    if (only && !only.has(key)) continue;
     if (!scene.textures.exists(key)) scene.load.image(key, url);
   }
 }

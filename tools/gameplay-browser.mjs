@@ -9589,8 +9589,8 @@ test('서리 수레 시험에서 하겔 시트와 효과, 수레 상태, 초상�
 });
 
 test('서리갈기 곰은 떨어진 자리에서 파고들며 연계로 치고, 붙어서 두들겨도 몸 둘레를 휩쓸지 않는다', { timeout: 120000 }, async () => {
-  await load('frost-ridge-road');
-  const result = await evaluate(`(async () => {
+  // 곰의 그림은 행렬의 뒤를 마치기 전까지만 불러온다
+  const result = await atMainStep('frost-ridge-road', 'refugee-column', 5, () => evaluate(`(async () => {
     const s = __game.scene.getScene('game');
     const { Enemy } = await import('/src/combat/Enemy.ts');
     const { FROST_MANE_MOVES } = await import('/src/combat/bossMoves.ts');
@@ -9638,7 +9638,7 @@ test('서리갈기 곰은 떨어진 자리에서 파고들며 연계로 치고, 
     return { opener, landed, rushFrames: [...rushFrames], swept: swept.length, ring: s.children.getByName('boss-strike-ground') !== null,
       claw, clawEnded: sprite.image.texture.key !== 'monster-frost-mane-claw-swipe',
       start: FROST_MANE_MOVES.strings.some(str => str[0].pose === 'rush') };
-  })()`);
+  })()`));
   assert.equal(result.opener.state, 'windup');
   assert.equal(result.opener.pose, 'rush', '멀리서는 달려드는 연계로 연다');
   assert.ok(result.opener.from >= 380, `연계를 시작한 거리 ${result.opener.from}`);
@@ -12397,33 +12397,39 @@ test('13장 서브와 숨은 굴: 돌탑 일곱 개를 쌓고, 예전 금 간 �
 
 test('12·13장 원화: 장 카드와 보상 아이콘이 연결된다', async () => {
   await load('graben&companion=none');
-  const result = await evaluate(`(() => {
+  const result = await evaluate(`(async () => {
     const s = window.__game.scene.getScene('game');
     const art = () => s.children.getByName('chapter-card-art')?.texture.key ?? null;
+    // 그림은 그 카드가 뜰 때 불러온다
+    const drawn = async stage => { for (let i = 0; i < 400 && !art(); i++) { s.load.update?.(); await new Promise(r => setTimeout(r, 10)); stage.update(1); } return art(); };
+    const before = s.textures.exists('chapter-card-graben-day');
     s.transitions.replayChapter(12);
     const stage = s.transitions.chapterStage;
     stage.update(1500);
-    const day = art();
+    const day = await drawn(stage);
     stage.press();
     stage.update(450);
-    const night = art();
+    const night = await drawn(stage);
     stage.update(1500);
     stage.press();
     stage.update(450);
     const cleared = art() === null;
     const icons = ['graben-guest-token', 'knights-spare-socks', 'graben-wall-seal', 'pio-wood-charm', 'graben-bounty-badge']
       .every(id => s.textures.get('icon:items/' + id).getSourceImage().width === 192);
+    const beforeQuarry = s.textures.exists('chapter-card-quarry-day');
     s.transitions.replayChapter(13);
-    const quarry = art();
-    s.transitions.chapterStage.update(1500);
-    s.transitions.chapterStage.press();
-    s.transitions.chapterStage.update(450);
-    const dusk = art();
+    const quarryStage = s.transitions.chapterStage;
+    quarryStage.update(1500);
+    const quarry = await drawn(quarryStage);
+    quarryStage.press();
+    quarryStage.update(450);
+    const dusk = await drawn(quarryStage);
     const quarryIcons = ['ice-bead-necklace', 'mason-plumb', 'knocking-stone']
       .every(id => s.textures.get('icon:items/' + id).getSourceImage().width === 256);
-    return { day, night, cleared, icons, quarry, dusk, quarryIcons };
+    return { before, beforeQuarry, day, night, cleared, icons, quarry, dusk, quarryIcons };
   })()`);
-  assert.deepEqual(result, { day: 'chapter-card-graben-day', night: 'chapter-card-graben-night', cleared: true, icons: true, quarry: 'chapter-card-quarry-day', dusk: 'chapter-card-quarry-dusk', quarryIcons: true });
+  assert.deepEqual(result, { before: false, beforeQuarry: false, day: 'chapter-card-graben-day', night: 'chapter-card-graben-night',
+    cleared: true, icons: true, quarry: 'chapter-card-quarry-day', dusk: 'chapter-card-quarry-dusk', quarryIcons: true });
 });
 
 test('11장 원화: 이리스의 초상화와 밧줄 갈고리 자세가 협곡에서 연결된다', async () => {

@@ -1,6 +1,7 @@
 import { AFTERGLOW_SAVE_KEY } from './afterglow.ts';
 import { BRAM_DUEL_SAVE_KEY } from '../combat/bramDuel.ts';
 import { CHAPTER_CARD_IDS, CHAPTER_CARD_SAVE_KEY, serializeChapterSeen } from './chapterCards.ts';
+import { KARGAS_MET_KEY } from './chapterTenSteps.ts';
 import { COMPANION_SAVE_KEY } from '../entities/companion.ts';
 import { pointsLeft, type StatId } from '../entities/attributes.ts';
 import { CHARACTER_SAVE_KEY, parseCharacter, serializeCharacter } from '../entities/characterData.ts';
@@ -129,7 +130,7 @@ export function practiceSlices(base: SaveSlices, practice: BossPractice): SaveSl
     [FESTIVAL_SAVE_KEY]: _festival,
     [COMPANION_SAVE_KEY]: _companion,
     [DEFENDER_SAVE_KEY]: _defenders,
-    untitled_kargas_met: _kargasMet,
+    [KARGAS_MET_KEY]: _kargasMet,
     ...rest
   } = base;
   const progress = parseSave(base[SAVE_KEY] ?? null);
