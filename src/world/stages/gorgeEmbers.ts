@@ -159,8 +159,16 @@ class GorgeEmbers implements MapStage {
     syncPeople(this.ctx, gorgePilgrims(quests, this.ctx.mapId), id => PILGRIMS.has(id));
   }
 
+  private smokeSuppressed = false;
+
   update(now: number, dt: number): void {
     const { ctx, field, flames } = this, quests = ctx.quests;
+    // 카르가스 결계 안에서는 결계 우측과 겹치는 대형 반투명 연기 5장을 숨겨 오버드로우를 줄인다.
+    const hideSmoke = kargasActive(quests) && ctx.hero.x < 1760;
+    if (hideSmoke !== this.smokeSuppressed) {
+      this.smokeSuppressed = hideSmoke;
+      this.smoke.setActive(!kargasFallen(quests) && !hideSmoke);
+    }
     this.smoke.update(now);
     flames.begin();
     if (brushBurning(quests)) {
@@ -169,7 +177,7 @@ class GorgeEmbers implements MapStage {
         field.burn(flames, now);
       }
       this.play(now, dt);
-    } else if (kargasActive(quests)) {
+    } else if (kargasActive(quests) && ctx.hero.x < 1900) {
       // 카르가스가 막고 선 터의 가장자리에 남은 불씨
       for (let i = 0; i < 6; i++) flames.at(420 + i * 215, i % 2 ? 392 : 1206, 46, now);
     }
@@ -231,7 +239,8 @@ class GorgeEmbers implements MapStage {
 
   private show(quests: QuestState): void {
     this.ctx.setObstacles(obstacles(quests));
-    this.smoke.setActive(!kargasFallen(quests));
+    this.smokeSuppressed = kargasActive(quests) && this.ctx.hero.x < 1760;
+    this.smoke.setActive(!kargasFallen(quests) && !this.smokeSuppressed);
     for (const tuft of this.brush) tuft.setVisible(brushBurning(quests) && !this.field.puzzle.held);
     this.bags.forEach((bag, i) => bag.setVisible(bagLies(quests, i)));
     if (!brushBurning(quests)) { this.target = undefined; this.field.unmark(); }

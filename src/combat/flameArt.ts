@@ -35,7 +35,11 @@ export class FlamePool {
     if (!image) this.images.push(image = this.scene.add.image(0, 0, FLAME_ART, 0).setOrigin(0.5, 1).setName('ember-flame'));
     const frame = flameFrame(now, i * 173);
     if (Number(image.frame.name) !== frame) image.setFrame(frame);
-    image.setPosition(x, y).setScale(height / FRAME.height).setDepth(depth).setAlpha(alpha);
+    const scale = height / FRAME.height;
+    if (image.x !== x || image.y !== y) image.setPosition(x, y);
+    if (image.scaleX !== scale || image.scaleY !== scale) image.setScale(scale);
+    if (image.depth !== depth) image.setDepth(depth);
+    if (image.alpha !== alpha) image.setAlpha(alpha);
     if (!image.visible) image.setVisible(true);
   }
 

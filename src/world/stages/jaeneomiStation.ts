@@ -144,6 +144,7 @@ export const STATION_STAGE: StageDefinition = {
       ? { speed: WALK_SPEED, action: def.id === 'toma' ? 'pull-cart' : undefined } : undefined;
     let defsShown = false;
     const placeCarts = () => {
+      const shown = columnAtStation(ctx.quests) && !columnLeftStation(ctx.quests);
       STATION_FAMILIES.forEach((id, i) => {
         const cart = carts[i];
         if (!cart) return;
@@ -151,9 +152,12 @@ export const STATION_STAGE: StageDefinition = {
         const spot = familySpot(ctx.quests, i);
         const at = stationCartAt(ctx.quests, i);
         // 사람이 걸어가는 동안은 수레가 사람 뒤를 따라간다(사람과 수레의 간격은 처음과 끝이 같다).
-        const p = npc && ctx.isLeaving(npc) ? { x: npc.x - (spot.x - at.x), y: npc.y - (spot.y - at.y) } : at;
+        const px = npc && ctx.isLeaving(npc) ? npc.x - (spot.x - at.x) : at.x;
+        const py = npc && ctx.isLeaving(npc) ? npc.y - (spot.y - at.y) : at.y;
         // 메인 3: 행렬이 눈보라 고개로 떠나면 수레도 없다.
-        cart.setPosition(p.x, p.y).setDepth(p.y).setVisible(columnAtStation(ctx.quests) && !columnLeftStation(ctx.quests));
+        if (cart.x !== px || cart.y !== py) cart.setPosition(px, py);
+        if (cart.depth !== py) cart.setDepth(py);
+        if (cart.visible !== shown) cart.setVisible(shown);
       });
     };
     const sync = () => {

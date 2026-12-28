@@ -31,7 +31,7 @@ export const FIRE = 'pond-campfire';
 /** 여울 서쪽 기슭에서 기다리는 행렬의 수레 둘 (단계 2~4) */
 const FORD_CARTS = [{ x: 1250, y: 1560, width: 240 }, { x: 1380, y: 1820, width: 240, flip: true }] as const;
 /** 눈발: 화면을 덮는 눈송이 수 (평소, 눈보라) */
-const FLAKES = { calm: 46, thick: 130 } as const;
+const FLAKES = { calm: 36, thick: 64 } as const;
 
 /** 모닥불 그림 하나 (불 붙은 칸) + 은은한 불꽃 일렁임 */
 export const preloadFire = (scene: Phaser.Scene): void => loadStageImage(scene, FIRE, fireUrl);
@@ -111,15 +111,17 @@ export const BLIZZARD_STAGE: StageDefinition<BlizzardStage> = {
     };
     syncProps();
 
+    let groundDirty = false;
     const redraw = (now: number) => {
-      ground.clear();
+      if (groundDirty) { ground.clear(); groundDirty = false; }
       avalancheArt.draw(avalanche);
       if (avalanche) {
+        groundDirty = true;
         leadCart?.setVisible(true).setPosition(avalanche.cart.x, avalanche.cart.y).setDepth(avalanche.cart.y)
           .setAlpha(avalanche.buried ? .66 : 1);
         drawAvalancheMarkers(ground, avalanche);
-      } else leadCart?.setVisible(false);
-      if (trial) drawTrialMarkers(ground, trial);
+      } else if (leadCart?.visible) leadCart.setVisible(false);
+      if (trial) { groundDirty = true; drawTrialMarkers(ground, trial); }
       trialArt.draw(now, trial, crumbleAt);
     };
 
@@ -283,22 +285,25 @@ function drawTrialMarkers(ground: Phaser.GameObjects.Graphics, view: TrialView):
   }
 }
 
+const RISEN_WALL_PTS: Point[] = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }];
+
 /** 솟은 땅의 실제 바닥 범위는 원화 아래에 표시한다. */
 function drawRisenWallShadow(ground: Phaser.GameObjects.Graphics, wall: NonNullable<TrialView['wall']>): void {
   const half = wall.length / 2, t = wall.thickness / 2;
-  const corner = (a: number, n: number) => ({
-    x: wall.center.x + wall.along.x * a - wall.along.y * n,
-    y: wall.center.y + wall.along.y * a + wall.along.x * n,
-  });
-  const pts = [corner(-half, -t), corner(half, -t), corner(half, t), corner(-half, t)];
-  fillPoly(ground.fillStyle(0x000000, .18), pts.map(p => ({ x: p.x, y: p.y + 10 })));
+  const cx = wall.center.x, cy = wall.center.y + 10, ax = wall.along.x, ay = wall.along.y;
+  const set = (i: number, a: number, n: number) => {
+    RISEN_WALL_PTS[i]!.x = cx + ax * a - ay * n;
+    RISEN_WALL_PTS[i]!.y = cy + ay * a + ax * n;
+  };
+  set(0, -half, -t); set(1, half, -t); set(2, half, t); set(3, -half, t);
+  fillPoly(ground.fillStyle(0x000000, .18), RISEN_WALL_PTS);
 }
 
 /** 점 목록으로 닫힌 다각형을 채운다 */
 function fillPoly(g: Phaser.GameObjects.Graphics, pts: readonly Point[]): void {
   g.beginPath();
   g.moveTo(pts[0]!.x, pts[0]!.y);
-  for (const p of pts.slice(1)) g.lineTo(p.x, p.y);
+  for (let i = 1; i < pts.length; i++) g.lineTo(pts[i]!.x, pts[i]!.y);
   g.closePath();
   g.fillPath();
 }
@@ -348,12 +353,15 @@ function createSnowField(scene: Phaser.Scene, maxFlakes: number = FLAKES.thick):
 function updateSnowField(field: SnowField, view: Phaser.Geom.Rectangle, now: number, thick: boolean): void {
   const n = thick ? FLAKES.thick : FLAKES.calm;
   const t = now / 1000;
-  field.veil.setVisible(thick);
-  if (thick) field.veil.setDisplaySize(view.width + 4, view.height + 4);
+  if (field.veil.visible !== thick) field.veil.setVisible(thick);
+  if (thick) {
+    const w = view.width + 4, h = view.height + 4;
+    if (field.veil.displayWidth !== w || field.veil.displayHeight !== h) field.veil.setDisplaySize(w, h);
+  }
   const alpha = thick ? 0.9 : 0.75;
   const drift = thick ? 220 : 30;
   for (let i = 0; i < field.flakes.length; i++) {
-    const flake = field.flakes[i];
+    const flake = field.flakes[i]!;
     if (i >= n) {
       if (flake.visible) flake.setVisible(false);
       continue;
@@ -361,6 +369,8 @@ function updateSnowField(field: SnowField, view: Phaser.Geom.Rectangle, now: num
     const speed = thick ? 260 + (i % 7) * 40 : 60 + (i % 5) * 18;
     const fx = ((i * 197.3 + t * drift) % view.width + view.width) % view.width;
     const fy = ((i * 131.7 + t * speed) % view.height + view.height) % view.height;
-    flake.setPosition(view.x + fx, view.y + fy).setAlpha(alpha).setVisible(true);
+    flake.setPosition(view.x + fx, view.y + fy);
+    if (flake.alpha !== alpha) flake.setAlpha(alpha);
+    if (!flake.visible) flake.setVisible(true);
   }
 }

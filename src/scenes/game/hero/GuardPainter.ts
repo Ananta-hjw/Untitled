@@ -55,8 +55,9 @@ export class GuardPainter {
     const visible = look.blocking || look.charging || look.unbound || look.deflect;
     shield.setVisible(visible);
     if (!visible || !rig) return;
-    // 위를 보며 막아도 방어 호가 머리카락 뒤에 가리지 않게 앞에 둔다. 등 뒤로 튕겨 낸 칼의 빛만 몸 뒤에 둔다.
-    shield.setDepth(player.y + (look.deflect && rig.guardWeaponBehind ? -0.1 : 3));
+    // 공격 검기 궤적(player.y + 6)보다 위에 그려 공격 캔슬 패링 순간에도 방어 호가 가리지 않게 한다.
+    // 등 뒤로 튕겨 낸 칼의 빛만 몸 뒤에 둔다.
+    shield.setDepth(player.y + (look.deflect && rig.guardWeaponBehind ? -0.1 : 8));
 
     const pulse = 0.80 + 0.20 * Math.sin(time / (look.ready || look.unbound || look.deflect ? 46 : 75));
     const facing = attackVector(rig.lookDirection);
@@ -104,26 +105,47 @@ export class GuardPainter {
     rig.setGuardWindowPhase(active && look.perfect ? 'perfect' : active && look.imperfect ? 'imperfect' : 'none');
   }
 
-  /** 정밀 패링 구간: 푸른 방어 호 위로, 남은 시간만큼 양 끝에서 조여 오는 흰 호 */
+  /** 정밀 패링 구간: 먹빛 대비선 + 맑은 청백 방어 부채꼴과 남은 정밀 창을 조여 오는 선명한 흰 호 */
   private perfectArc(g: Phaser.GameObjects.Graphics, fan: Fan, { elapsed, perfectMs }: GuardLook, pulse: number): void {
     const remain = Math.max(0, 1 - elapsed / perfectMs);
-    const radius = 68 + (1 - remain) * 5;
-    arc(g, fan, radius, HALF_FAN, [8, 0x38e4ff, 0.28 * pulse]);
-    arc(g, fan, radius + 1, Math.max(0.16, HALF_FAN * remain), [3.6, 0xf6feff, 0.98]);
-    // 막는 쪽 한가운데를 가리키는 마름모
-    const x = fan.x + Math.cos(fan.angle) * (radius + 3);
-    const y = fan.y + Math.sin(fan.angle) * (radius + 3);
+    const radius = 70 + (1 - remain) * 5;
+    const sweep = Math.max(0.18, HALF_FAN * remain);
+    // 1) 전방 방어 부채꼴 내부의 은은한 청백 막
+    g.fillStyle(0x46e8ff, 0.11 * (0.45 + 0.55 * remain)).beginPath();
+    g.moveTo(fan.x, fan.y);
+    g.arc(fan.x, fan.y, radius, fan.angle - HALF_FAN, fan.angle + HALF_FAN, false);
+    g.closePath().fillPath();
+    // 2) 밝은 배경·공격 이펙트 위에서도 윤곽이 또렷하도록 먹빛 대비 호를 깔고 선명한 청백 이중 호를 올린다
+    arc(g, fan, radius, HALF_FAN, [11, 0x0b1a28, 0.36]);
+    arc(g, fan, radius, HALF_FAN, [8.5, 0x38e4ff, 0.48 * pulse]);
+    arc(g, fan, radius + 1.5, sweep, [4.2, 0xf6feff, 0.98]);
+    // 3) 정밀 창의 양 끝점 틱(남은 시간이 조여 오는 느낌을 명확히 표시)
+    for (const sign of [-1, 1] as const) {
+      const a = fan.angle + sign * sweep;
+      const cos = Math.cos(a), sin = Math.sin(a);
+      g.lineStyle(2.4, 0xdffbff, 0.92).lineBetween(
+        fan.x + cos * (radius - 6), fan.y + sin * (radius - 6),
+        fan.x + cos * (radius + 6), fan.y + sin * (radius + 6),
+      );
+    }
+    // 4) 막는 쪽 한가운데를 가리키는 마름모
+    const x = fan.x + Math.cos(fan.angle) * (radius + 4);
+    const y = fan.y + Math.sin(fan.angle) * (radius + 4);
+    g.fillStyle(0x0b1a28, 0.48).beginPath()
+      .moveTo(x, y - 7.5).lineTo(x + 6, y).lineTo(x, y + 7.5).lineTo(x - 6, y)
+      .closePath().fillPath();
     g.fillStyle(0xffffff, 0.98).beginPath()
-      .moveTo(x, y - 5).lineTo(x + 4, y).lineTo(x, y + 5).lineTo(x - 4, y)
+      .moveTo(x, y - 5.5).lineTo(x + 4.5, y).lineTo(x, y + 5.5).lineTo(x - 4.5, y)
       .closePath().fillPath();
   }
 
   /** 불완전 막기 구간: 주황으로 바뀌어 정밀 구간이 끝났음을 알리고 옅어진다 */
   private imperfectArc(g: Phaser.GameObjects.Graphics, fan: Fan, { elapsed, perfectMs }: GuardLook): void {
     const remain = Math.max(0, 1 - (elapsed - perfectMs) / Math.max(1, BLOCK.windowMs - perfectMs));
-    const radius = 50 + remain * 5;
-    arc(g, fan, radius, HALF_FAN * 0.85, [6.5, 0xff8c32, 0.28 * remain]);
-    arc(g, fan, radius, HALF_FAN * 0.72 * remain, [2.4, 0xffd090, 0.72 * remain]);
+    const radius = 52 + remain * 5;
+    arc(g, fan, radius, HALF_FAN * 0.85, [8.5, 0x241208, 0.24 * remain]);
+    arc(g, fan, radius, HALF_FAN * 0.85, [6.5, 0xff8c32, 0.40 * remain]);
+    arc(g, fan, radius, HALF_FAN * 0.72 * remain, [2.6, 0xffd090, 0.82 * remain]);
   }
 
   /** 차지 패링을 받아칠 수 있는 동안: 진홍과 황금의 부채꼴 */

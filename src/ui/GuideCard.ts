@@ -123,10 +123,16 @@ export class GuideCard {
     this.okButton.setPosition(left + w / 2, top + height - 56);
   }
 
+  private ringDirty = false;
+
   /** 연습 중인 버튼 둘레에 반짝이는 고리. 없으면 지운다. realMs: 실제 시간(깜박임용) */
   highlight(target: { x: number; y: number; radius: number } | undefined, realMs: number): void {
+    if (!target) {
+      if (this.ringDirty) { this.ring.clear(); this.ringDirty = false; }
+      return;
+    }
+    this.ringDirty = true;
     const g = this.ring.clear();
-    if (!target) return;
     const pulse = 0.5 + 0.5 * Math.sin(realMs / 160);
     g.lineStyle(6, 0xffe08a, 0.45 + 0.5 * pulse).strokeCircle(target.x, target.y, target.radius + 8 + pulse * 6);
     g.lineStyle(2, 0xffffff, 0.6 * pulse).strokeCircle(target.x, target.y, target.radius + 18 + pulse * 10);

@@ -1,3 +1,5 @@
+import { VERTICAL_SPEED_RATIO } from '../../../config.ts';
+import { movementFacing } from '../../../entities/heroFrames.ts';
 import { CombatCamera } from './CombatCamera.ts';
 import { EnemyStrikes, type EnemyStrikesHost } from './EnemyStrikes.ts';
 import { FlashFinisher, type FlashFinisherHost } from './FlashFinisher.ts';
@@ -21,7 +23,7 @@ type Needs = HeroAimHost & HeroBladeHost & HeroDamageHost & HeroGainsHost & Hero
   & FlashFinisherHost & EnemyStrikesHost & GroundHazardsHost & GuardPainterHost & GuardStanceHost & JustDodgeHost & ResonanceBurstHost & ShatterBlowHost;
 
 /** 그 가운데 여기서 만든 객체들이 서로에게 주는 것 */
-type Provided = 'style' | 'camera' | 'aim' | 'gains' | 'blade' | 'damage' | 'parry' | 'shellBlocked' | 'stopMoving' | 'justDodge' | 'warded' | 'walkSpeed' | 'trimGraceInvulnerability';
+type Provided = 'style' | 'camera' | 'aim' | 'gains' | 'blade' | 'damage' | 'parry' | 'shellBlocked' | 'stopMoving' | 'justDodge' | 'warded' | 'walkSpeed' | 'trimGraceInvulnerability' | 'aimGuardThreat';
 
 /** 나머지는 장면이 준다 */
 export type HeroKitHost = Omit<Needs, Provided>;
@@ -87,6 +89,30 @@ export class HeroKit {
       warded: source => kit.strikes.warded(source),
       trimGraceInvulnerability: time => {
         if (time >= kit.damage.blinkUntil) host.player.invulnerableUntil = Math.min(host.player.invulnerableUntil, time);
+      },
+      aimGuardThreat: fromAttack => {
+        const { player, rig, enemies } = host;
+        if (!rig) return;
+        let threatDist = 480;
+        let threat: { dx: number; dy: number } | undefined;
+        let nearDist = fromAttack ? 260 : 0;
+        let near: { dx: number; dy: number } | undefined;
+        for (const enemy of enemies) {
+          const c = enemy.character;
+          if (!c.alive || enemy.untouchable) continue;
+          const dx = c.x - player.x, dy = c.y - player.y;
+          const dist = Math.hypot(dx, dy / VERTICAL_SPEED_RATIO);
+          if (enemy.midAttack || enemy.state === 'skill' || enemy.state === 'dive') {
+            if (dist < threatDist) { threatDist = dist; threat = { dx, dy }; }
+          } else if (dist < nearDist) {
+            nearDist = dist;
+            near = { dx, dy };
+          }
+        }
+        const pick = threat ?? near;
+        if (!pick) return;
+        rig.setAttackFacing(movementFacing(pick.dx, pick.dy, rig.lookDirection, false));
+        if (Math.abs(pick.dx) > 6) player.face(pick.dx);
       },
     };
     return Object.create(host, Object.getOwnPropertyDescriptors(own)) as Needs;

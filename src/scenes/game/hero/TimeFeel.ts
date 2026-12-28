@@ -38,6 +38,14 @@ export class TimeFeel {
     return true;
   }
 
+  /** 공격·패링 히트스톱 중에 새 막기 입력이 들어오면 즉시 풀어 딜레이 없이 패링으로 전환한다. */
+  releaseForParry(): boolean {
+    if (this.hitStopLeft <= 0) return false;
+    this.hitStopLeft = 0;
+    this.hitStopIsParry = false;
+    return true;
+  }
+
   /** 히트스톱의 패링 표시만 지운다(쓰러짐 등) */
   clearParryStop(): void { this.hitStopIsParry = false; }
 

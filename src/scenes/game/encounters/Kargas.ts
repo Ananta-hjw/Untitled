@@ -17,7 +17,7 @@ export const KARGAS_MET_KEY = 'untitled-rpg.kargas-met';
 const FIRST_SIGHT = {
   ring: '바깥이 모두 타오른다. 물러서지 말고 품 안으로!',
   flurry: '탁, 탁… 마지막 한 방은 한 박자 늦다',
-  charge: '결계에 부딪혀 꺾여 온다. 차지 패링으로 막아 세워라',
+  charge: '결계에 부딪혀 꺾여 온다. 패링으로 막아 세워라',
   wall: '불벽이 섰다. 불바위를 정밀 패링으로 되돌려라',
   clash: '카르가스: 밀려라!',
   siphon: '불씨를 뿔로 빨아들인다! 베거나 패링해 둘 이상 쳐내면 역류한다',
@@ -26,7 +26,7 @@ const FIRST_SIGHT = {
 const FIRST_FURY: Partial<Record<string, string>> = {
   ring: '불이 넘친다! 이번에는 품 안이 먼저 터진다',
   flurry: '패링으로 불을 꺼라! 못 끄면 마지막 한 방이 땅을 가른다',
-  charge: '달린 자리가 타오른다. 차지 패링으로 세우면 불길도 꺼진다',
+  charge: '달린 자리가 타오른다. 패링으로 세우면 불길도 꺼진다',
 };
 
 export class Kargas implements Encounter<Enemy> {
@@ -99,7 +99,7 @@ export class Kargas implements Encounter<Enemy> {
       case 'feint-brake':
         host.shake(150, 0.006);
         host.dust(x, y, 10, now, 95);
-        this.tell('feint-brake', '급제동! 멈칫한 뒤 곧바로 들이받는다. 붉은 안광에 차지 패링!');
+        this.tell('feint-brake', '급제동! 멈칫한 뒤 곧바로 들이받는다. 황금 안광에 패링!');
         return true;
       case 'ember-cut':
         host.shake(90, 0.004);

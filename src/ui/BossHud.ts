@@ -316,6 +316,7 @@ export class BossHud {
       this.scene.tweens.add({ targets: this.damageLabel, scale: 1, duration: 150, ease: 'Back.easeOut' });
       this.hpGhostTween?.stop();
       const proxy = { ghost: this.hpGhostRatio };
+      let lastDrawnGhost = this.hpGhostRatio;
       this.hpGhostTween = this.scene.tweens.add({
         targets: proxy,
         ghost: nextRatio,
@@ -324,7 +325,10 @@ export class BossHud {
         ease: 'Cubic.easeOut',
         onUpdate: () => {
           this.hpGhostRatio = proxy.ghost;
-          this.drawBar();
+          if (Math.abs(proxy.ghost - lastDrawnGhost) >= 0.008) {
+            lastDrawnGhost = proxy.ghost;
+            this.drawBar();
+          }
         },
         onComplete: () => {
           this.hpGhostRatio = nextRatio;
@@ -354,8 +358,8 @@ export class BossHud {
   setStagger(current: number, max: number, stunned: boolean, stunRatio: number, regenerating: boolean, now: number): void {
     const s = this.shown;
     if (!s) return;
-    const qRatio = stunned ? Math.round(Phaser.Math.Clamp(stunRatio, 0, 1) * 50) / 50 : 0;
-    const qPulse = regenerating ? Math.round((0.5 + 0.5 * Math.sin(now / 180)) * 10) / 10 : 0;
+    const qRatio = stunned ? Math.round(Phaser.Math.Clamp(stunRatio, 0, 1) * 30) / 30 : 0;
+    const qPulse = regenerating ? Math.round((0.5 + 0.5 * Math.sin(now / 180)) * 4) / 4 : 0;
     if (s.stagger === current && s.maxStagger === max && s.stunned === stunned
       && s.stunRatio === qRatio && s.regenerating === regenerating && s.regenPulse === qPulse) {
       return;

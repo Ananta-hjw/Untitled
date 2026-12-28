@@ -28,6 +28,11 @@ test('패링 히트스톱만 연속 막기 입력으로 바로 풀린다', () =>
   assert.equal(t.releaseParryStop(), true);
   assert.equal(t.hitStopLeft, 0);
   assert.equal(t.hitStopIsParry, false);
+  // 공격 히트스톱도 새 막기 입력(releaseForParry)에서는 즉시 풀린다
+  t.hitStop(60, false);
+  assert.equal(t.releaseForParry(), true);
+  assert.equal(t.hitStopLeft, 0);
+  assert.equal(t.releaseForParry(), false);
 });
 
 test('저스트 회피 슬로모션은 hitFeel의 배율을 따르고 실제 시간으로 준다', () => {

@@ -7,6 +7,8 @@ export interface GuardStanceHost extends Pick<HeroCombat, 'player' | 'rig' | 'fe
   clearPresses(): void;
   /** 피격 깜박임 무적이 아닌 잔여 회피·패링 유예 무적을 정리해 새 패링 창이 무적에 삼켜지지 않게 한다 */
   trimGraceInvulnerability?(time: number): void;
+  /** 방향키 없이 막기를 올릴 때 가까이 공격해 오는 적(또는 공격 중이던 앞의 적) 쪽으로 시선을 맞춘다 */
+  aimGuardThreat?(fromAttack: boolean): void;
 }
 
 export interface GuardPress {
@@ -51,19 +53,25 @@ export class GuardStance {
   /** 칼을 세운다: 하던 칼질을 거두고, 방향을 누르고 있으면 그쪽을 보며 막는다 (벽에 막히거나 묶여 있어도) */
   private raise(time: number, { move, canCharge }: GuardPress): void {
     const { player, rig, feedback, input, attack, guard, blade, clearPresses, dismissHint } = this.host;
+    const wasAttacking = player.isAttacking;
     input.takeParry();
     feedback.audio.unlock();
     clearPresses();
     player.endAttack();
-    if (rig && Math.hypot(move.x, move.y) > 0) {
-      rig.setAttackFacing(movementFacing(move.x, move.y, rig.lookDirection, false));
-      if (Math.abs(move.x) > 0.05) player.face(move.x);
+    if (Math.hypot(move.x, move.y) > 0.15) {
+      if (rig) {
+        rig.setAttackFacing(movementFacing(move.x, move.y, rig.lookDirection, false));
+        if (Math.abs(move.x) > 0.05) player.face(move.x);
+      }
+    } else {
+      this.host.aimGuardThreat?.(wasAttacking);
     }
-    blade.drop();
+    blade.drop(time);
     attack.resetCombo();
     input.blockReleased();
     this.host.trimGraceInvulnerability?.(time);
     attack.holdUntil(guard.startParry(time, canCharge));
+    feedback.audio.playGuardRaise?.(wasAttacking);
     dismissHint();
     this.snap(time);
   }
@@ -79,7 +87,7 @@ export class GuardStance {
     const dx = tip.x - base.x, dy = tip.y - base.y;
     if (Math.hypot(dx, dy) <= 10) return;
     const facing = attackVector(rig.lookDirection);
-    feedback.impacts.guardSnap(base.x + dx * 0.52, base.y + dy * 0.52, Math.atan2(dy, dx), Math.atan2(facing.y, facing.x), time, player.y + 4);
+    feedback.impacts.guardSnap(base.x + dx * 0.52, base.y + dy * 0.52, Math.atan2(dy, dx), Math.atan2(facing.y, facing.x), time, player.y + 8.5);
   }
 
   private showCharged(time: number): void {

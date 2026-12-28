@@ -103,7 +103,10 @@ export class RangeGuide {
   /** 연습하는 동안 땅 위에 옅게 그린다. shape가 없으면 지운다. strength: 막 누른 순간 밝아지는 정도(0~1) */
   practice(shape: RangeHint['shape'] | undefined, x: number, y: number, facing: Facing, strength: number): void {
     if (this.isOpen) return;
-    if (!shape) { this.ground.clear(); this.shape = undefined; return; }
+    if (!shape) {
+      if (this.shape !== undefined) { this.ground.clear(); this.shape = undefined; }
+      return;
+    }
     this.shape = shape;
     this.at = { x, y };
     this.facing = facing;

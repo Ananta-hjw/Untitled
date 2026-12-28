@@ -113,8 +113,11 @@ export class HeroBlade {
     this.trace = { startedAt: time, stage, direction, previous: rig.getBlade(), elapsed: 0, hit: new Set(), counter, riposte, dash, absorb: power };
   }
 
-  /** 하던 칼질을 그만둔다 */
-  drop(): void {
+  /** 하던 칼질을 그만둔다. 시각(time)이 주어지면 남은 검기 궤적도 빠르게 걷어낸다. */
+  drop(time?: number): void {
+    if (this.trace?.effect && time !== undefined) {
+      this.host.feedback.effects.fadeOutAttack?.(this.trace.effect, time);
+    }
     this.trace = undefined;
     this.host.attack.lunge = undefined;
   }

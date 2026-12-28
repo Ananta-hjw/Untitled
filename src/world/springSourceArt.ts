@@ -4,10 +4,12 @@ import stumpUrl from '../assets/maps/spring-source/objects/cut-stump.webp?url';
 import lotusUrl from '../assets/maps/spring-source/objects/pond-lotus.webp?url';
 import clearWater from '../assets/maps/spring-source/clear-water.json';
 import { SOURCE_POND, SPRING_ROOTS } from './springSource';
+import { bakeTexture } from './bakedTexture';
 
 const ROOT = 'spring-source-black-root';
 const STUMP = 'spring-source-cut-stump';
 const LOTUS = 'spring-source-lotus';
+const MOTE_DOT = 'spring-source-mote-dot';
 const clearTileKey = (index: number): string => `spring-source-clear-water-${index}`;
 const clearWaterUrls = import.meta.glob<string>('../assets/maps/spring-source/clear-water-*.webp',
   { eager: true, query: '?url', import: 'default' });
@@ -28,7 +30,7 @@ export class SpringSourceArt {
   private readonly roots: Phaser.GameObjects.Image[];
   private readonly stumps: Phaser.GameObjects.Image[];
   private readonly lotus: Phaser.GameObjects.Image;
-  private readonly motes: Phaser.GameObjects.Graphics;
+  private readonly motes: Phaser.GameObjects.Image[];
   private clear = false;
 
   constructor(scene: Phaser.Scene) {
@@ -42,7 +44,14 @@ export class SpringSourceArt {
       .setScale(87 / scene.textures.getFrame(STUMP).cutWidth).setFlipX(index === 1).setVisible(false));
     this.lotus = scene.add.image(SOURCE_POND.x, SOURCE_POND.y, LOTUS).setName(LOTUS)
       .setOrigin(0.5, 0.76).setDepth(SOURCE_POND.y);
-    this.motes = scene.add.graphics().setDepth(SOURCE_POND.y + 1).setName('spring-source-water-motes');
+    bakeTexture(scene.textures, MOTE_DOT, 8, 8, pen => {
+      pen.fillStyle = '#ffffff';
+      pen.beginPath();
+      pen.arc(4, 4, 3, 0, Math.PI * 2);
+      pen.fill();
+    });
+    this.motes = Array.from({ length: 9 }, () =>
+      scene.add.image(0, 0, MOTE_DOT).setDepth(SOURCE_POND.y + 1).setName('spring-source-water-motes'));
   }
 
   sync(step: number | undefined): void {
@@ -54,6 +63,9 @@ export class SpringSourceArt {
       this.stumps[index]!.setVisible(cut);
     });
     this.lotus.setVisible((step ?? 0) <= 7);
+    const tint = this.clear ? 0xf4ffff : 0xf0cf62;
+    const scale = this.clear ? 0.72 : 0.82;
+    for (const mote of this.motes) mote.setTint(tint).setScale(scale);
   }
 
   update(now: number): void {
@@ -63,18 +75,16 @@ export class SpringSourceArt {
       const scale = 155 / this.lotus.frame.width;
       this.lotus.setPosition(x, y + 1.5 * pulse).setScale(scale * (1 + 0.023 * pulse), scale * (1 - 0.016 * pulse));
     }
-    this.motes.clear();
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < this.motes.length; i++) {
       const t = ((now / 2600) + i / 9) % 1, a = i * 2.39;
       const px = x + Math.cos(a) * rx * 0.7 * (0.4 + t * 0.6);
       const py = y + Math.sin(a) * ry * 0.7 * (0.4 + t * 0.6) - t * 30;
-      this.motes.fillStyle(this.clear ? 0xf4ffff : 0xf0cf62, (1 - t) * 0.56).fillCircle(px, py, this.clear ? 2 : 2.3);
+      this.motes[i]!.setPosition(px, py).setAlpha((1 - t) * 0.56);
     }
   }
 
   destroy(): void {
-    for (const image of [...this.cleanWater, ...this.roots, ...this.stumps]) image.destroy();
+    for (const image of [...this.cleanWater, ...this.roots, ...this.stumps, ...this.motes]) image.destroy();
     this.lotus.destroy();
-    this.motes.destroy();
   }
 }

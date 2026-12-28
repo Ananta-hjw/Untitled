@@ -348,6 +348,7 @@ export const PILGRIM_GORGE_STAGE: StageDefinition<MapStage & WagonPainter> = {
         team?.update(dt);
         if (wasRolling && !team?.rolling && !caring) careIdle();
         if (care.visible) positionCare();
+        omen.setNear(ctx.hero.x > 1650);
         omen.update(dt * 1000);
         if (hoistActive(ctx.quests) && !ctx.isLeaving(ctx.npcById(PRIEST)!) && hoist.puzzle.hintDue(dt * 1000)) {
           ctx.speak([say(PRIEST, '순례 사제', '빈 수레가 여덟, 탄 사람이 셋, 자루가 하나씩이라오. 우리는 아가씨 하나에 자루 둘이지. …셈은 젊은이에게 맡기리다.')]);

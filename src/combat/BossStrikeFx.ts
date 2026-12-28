@@ -53,6 +53,8 @@ export class BossStrikeFx {
   private readonly executionerCombo?: Phaser.GameObjects.Image;
   private readonly water = Array.from({ length: WATER_SEGMENTS + 1 },
     (): WaterSample => ({ x: 0, y: 0, nx: 0, ny: 0, width: 0 }));
+  private gDirty = false;
+  private groundDirty = false;
 
   constructor(scene: Phaser.Scene, theme: BossStrikeTheme = 'frost', private readonly sweepArt?: SweepArt) {
     this.theme = theme;
@@ -77,11 +79,11 @@ export class BossStrikeFx {
   }
 
   clear(): void {
-    this.g.clear();
-    this.ground.clear();
-    this.attackTrail?.setVisible(false);
-    this.frostMotion?.setVisible(false);
-    this.executionerCombo?.setVisible(false);
+    if (this.gDirty) { this.g.clear(); this.gDirty = false; }
+    if (this.groundDirty) { this.ground.clear(); this.groundDirty = false; }
+    if (this.attackTrail?.visible) this.attackTrail.setVisible(false);
+    if (this.frostMotion?.visible) this.frostMotion.setVisible(false);
+    if (this.executionerCombo?.visible) this.executionerCombo.setVisible(false);
   }
 
   destroy(): void {
@@ -125,6 +127,7 @@ export class BossStrikeFx {
         .setAlpha((0.55 + 0.45 * swingAt) * (1 - release)).setDepth(y + 3).setVisible(true);
       return;
     }
+    this.gDirty = true;
     for (let k = -1; k <= 1; k++) {
       const radius = reach * (0.86 + k * 0.13);
       const from = base - side * 1.12, to = from + side * 2.24 * swing;
@@ -178,6 +181,7 @@ export class BossStrikeFx {
         .setDepth(y + 3).setVisible(true);
       return;
     }
+    this.gDirty = true;
     this.waterRibbon(x, y - height * 0.39, reach * (0.37 + 0.63 * snap), reach * VERTICAL_SPEED_RATIO * (0.37 + 0.63 * snap),
       tipAngle, side * (0.68 + 0.60 * snap), t, (0.26 + 0.74 * snap) * (1 - release) ** 1.3);
   }
@@ -248,6 +252,7 @@ export class BossStrikeFx {
         135 + 95 * progress, fade * 0.93);
       return;
     }
+    this.gDirty = true;
     for (let i = -2; i <= 2; i++) {
       const off = i * height * 0.14;
       const sx = x + nx * off - aim.x * 26, sy = y - height * 0.45 + ny * off * VERTICAL_SPEED_RATIO;
@@ -269,13 +274,15 @@ export class BossStrikeFx {
     const fade = Math.sin(progress * Math.PI);
     // 바닥에 좁아지는 착지 예고 링 (착지 직전 선명해진다)
     const ringScale = 1.25 - 0.25 * progress;
-    ground.lineStyle(2.5, p.warn, (0.25 + 0.55 * progress)).strokeEllipse(x, y, rx * 1.45 * ringScale, ry * 1.45 * ringScale);
+    this.groundDirty = true;
+    ground.lineStyle(2.5, p.warn, (0.25 + 0.55 * progress)).strokeEllipse(x, y, rx * 1.45 * ringScale, ry * 1.45 * ringScale, 24);
     if (this.executionerCombo) {
       const art = this.executionerCombo.setFrame('cleave-drop');
       this.drawExecutioner(art, x + aim.x * 38, y - height * 0.42 - lift, y,
         aim.x * 0.22, 88 + 66 * progress, Math.min(1, progress * 2.5), false);
       return;
     }
+    this.gDirty = true;
     const nx = -aim.y, ny = aim.x;
     for (let i = -2; i <= 2; i++) {
       const off = i * height * 0.13;
@@ -311,10 +318,12 @@ export class BossStrikeFx {
       this.drawExecutioner(art, x, y, y, 0, rx * (1.56 + 0.45 * t), fade, false, 0.72);
       return;
     }
+    this.groundDirty = true;
+    this.gDirty = true;
     // 바닥 충격파 고리와 지면 균열 방사선
-    ground.fillStyle(p.main, 0.22 * fade).fillEllipse(x, y, rx * 2 * spread, ry * 2 * spread);
-    ground.lineStyle(7, p.ink, 0.55 * fade).strokeEllipse(x, y, rx * 2 * spread, ry * 2 * spread);
-    ground.lineStyle(3.2, p.edge, 0.9 * fade).strokeEllipse(x, y, rx * 2 * spread, ry * 2 * spread);
+    ground.fillStyle(p.main, 0.22 * fade).fillEllipse(x, y, rx * 2 * spread, ry * 2 * spread, 24);
+    ground.lineStyle(7, p.ink, 0.55 * fade).strokeEllipse(x, y, rx * 2 * spread, ry * 2 * spread, 24);
+    ground.lineStyle(3.2, p.edge, 0.9 * fade).strokeEllipse(x, y, rx * 2 * spread, ry * 2 * spread, 24);
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2 + 0.22;
       const r0 = 22, r1 = rx * (0.78 + (i % 2) * 0.28) * Math.min(1, t * 3.5);
@@ -344,13 +353,14 @@ export class BossStrikeFx {
   /** 휩쓸기 예고: 몸 둘레 바닥에 범위가 차오르고, 바깥 고리가 범위 끝으로 조여 든다 (p 0~1) */
   sweepTelegraph(x: number, y: number, rx: number, ry: number, p: number, time: number): void {
     this.clear();
+    this.groundDirty = true;
     const g = this.ground;
     const pal = this.pal;
     const blink = 0.5 + 0.5 * Math.sin(time / 55);
-    g.fillStyle(pal.warn, 0.08 + 0.16 * p).fillEllipse(x, y, rx * 2 * p, ry * 2 * p);
+    g.fillStyle(pal.warn, 0.08 + 0.16 * p).fillEllipse(x, y, rx * 2 * p, ry * 2 * p, 24);
     const shrink = 1 + 0.45 * (1 - p);
-    g.lineStyle(3.2, pal.warn, 0.38 + 0.5 * blink).strokeEllipse(x, y, rx * 2 * shrink, ry * 2 * shrink);
-    g.lineStyle(2, pal.warn, 0.65).strokeEllipse(x, y, rx * 2, ry * 2);
+    g.lineStyle(3.2, pal.warn, 0.38 + 0.5 * blink).strokeEllipse(x, y, rx * 2 * shrink, ry * 2 * shrink, 24);
+    g.lineStyle(2, pal.warn, 0.65).strokeEllipse(x, y, rx * 2, ry * 2, 24);
   }
 
   /**
@@ -371,14 +381,18 @@ export class BossStrikeFx {
       const release = Math.max(0, (t - contact) / (1 - contact));
       const frame = frames[turn < 0.72 ? 0 : release < 0.24 ? 1 : 2];
       const spread = 0.88 + 0.12 * turn + 0.12 * release;
-      const art = this.attackTrail.setFrame(frame);
-      ground.lineStyle(2.1, p.edge, 0.43 * fade).strokeEllipse(x, y, rx * 2, ry * 2);
+      const art = this.attackTrail;
+      if (art.frame.name !== frame) art.setFrame(frame);
+      this.groundDirty = true;
+      ground.lineStyle(2.1, p.edge, 0.43 * fade).strokeEllipse(x, y, rx * 2, ry * 2, 24);
       art.setPosition(x, y - height * 0.22).setOrigin(0.5)
         .setRotation(0).setFlipY(false).setFlipX(Math.cos(startAngle + Math.PI) < 0)
         .setDisplaySize(rx * 2 * spread, ry * 2 * spread)
         .setDepth(y + 3).setAlpha((0.62 + 0.38 * turn) * (1 - release) ** 1.2).setVisible(true);
       return;
     }
+    this.groundDirty = true;
+    this.gDirty = true;
     ground.lineStyle(8, p.ink, 0.5 * fade).strokeEllipse(x, y, rx * 2 * (0.9 + 0.24 * t), ry * 2 * (0.9 + 0.24 * t));
     ground.lineStyle(4.5, p.edge, 0.85 * fade).strokeEllipse(x, y, rx * 2 * (0.9 + 0.24 * t), ry * 2 * (0.9 + 0.24 * t));
     ground.fillStyle(p.main, 0.18 * fade).fillEllipse(x, y, rx * 2, ry * 2);

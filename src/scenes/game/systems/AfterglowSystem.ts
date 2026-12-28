@@ -126,7 +126,13 @@ export class AfterglowSystem {
     this.clearGlow();
     const a = this.here();
     if (!a) return;
-    this.glow = this.scene.add.graphics().setDepth(a.y + 1).setName('afterglow');
+    const g = this.glow = this.scene.add.graphics().setDepth(a.y + 1).setName('afterglow');
+    // 잔광 도형은 원점 기준으로 한 번만 그려 DrawTape 캐시에 태우고, 매 프레임에는 위치·크기만 흔든다.
+    const r = 7;
+    g.fillStyle(0xffe6a0, 0.18).fillEllipse(0, 0, 80, 80 * VERTICAL_SPEED_RATIO, 24);
+    for (let i = 4; i >= 1; i--) g.fillStyle(0xffe6a0, 0.07 * (5 - i)).fillCircle(0, -48, r * (1 + i * 1.1));
+    g.fillStyle(0xfffbea, 1).fillCircle(0, -48, r);
+    g.fillTriangle(-r * 0.86, -48 - r * 0.5, r * 0.86, -48 - r * 0.5, 0, -48 - r * 2.4);
     this.drawGlow(now);
   }
 
@@ -140,11 +146,6 @@ export class AfterglowSystem {
     const a = this.here(), g = this.glow;
     if (!a || !g) return;
     const pulse = 1 + 0.12 * Math.sin(time / 260);
-    const r = 7 * pulse, x = a.x, y = a.y - 48 - 6 * Math.sin(time / 520);
-    g.clear();
-    g.fillStyle(0xffe6a0, 0.18).fillEllipse(a.x, a.y, 80 * pulse, 80 * VERTICAL_SPEED_RATIO * pulse);
-    for (let i = 4; i >= 1; i--) g.fillStyle(0xffe6a0, 0.07 * (5 - i)).fillCircle(x, y, r * (1 + i * 1.1));
-    g.fillStyle(0xfffbea, 1).fillCircle(x, y, r);
-    g.fillTriangle(x - r * 0.86, y - r * 0.5, x + r * 0.86, y - r * 0.5, x, y - r * 2.4);
+    g.setPosition(a.x, a.y - 4 * Math.sin(time / 520)).setScale(pulse);
   }
 }

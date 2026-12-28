@@ -26,6 +26,7 @@ const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
   backgroundColor: '#0d0907',
+  render: { pathDetailThreshold: 2 },
   callbacks: { postBoot: stabilizeTextureSampling },
   scale: {
     mode: Phaser.Scale.FIT,

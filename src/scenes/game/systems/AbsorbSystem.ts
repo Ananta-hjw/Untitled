@@ -208,14 +208,20 @@ export class AbsorbSystem {
     }
   }
 
+  private shotsDirty = false;
+  private glowDirty = false;
+  private groundDirty = false;
+  private lastGlowDepth = Number.NaN;
+  private hadPaintedGrounds = false;
+  private readonly pipPts: Point[] = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }];
+  private readonly chilledBuf: Point[] = [];
+  private readonly poolSyncBuf: Array<{ x: number; y: number; until: number; rx: number; ry: number }> = [];
+
   /** 되돌린 공격이 날아가며 경로의 첫 적(쏜 적 포함)에게 맞는다. 벽이나 사거리 끝에서 흩어진다. dt는 초. */
   updateShots(time: number, dt: number): void {
     const host = this.host, g = this.shotPainter;
-    g?.clear();
-    if (!this.shots.length) {
-      host.impacts.syncKargasReturns?.(this.shots);
-      return;
-    }
+    if (this.shotsDirty) { g?.clear(); this.shotsDirty = false; }
+    if (!this.shots.length) return;
     const remain: ReflectedShot[] = [];
     for (const shot of this.shots) {
       const step = SHOT_SPEED * dt;
@@ -264,6 +270,7 @@ export class AbsorbSystem {
     if (!g) return;
     for (const shot of remain) {
       if (illustrated && shot.source.kind === 'kargas') continue;
+      this.shotsDirty = true;
       const vy = shot.y - 54;
       const tailX = shot.x - shot.dx * 34;
       const tailY = vy - shot.dy * 34;
@@ -285,24 +292,27 @@ export class AbsorbSystem {
   update(time: number): void {
     const glow = this.glow, ground = this.ground, host = this.host;
     if (!glow || !ground) return;
-    glow.clear();
-    ground.clear();
+    if (this.glowDirty) { glow.clear(); this.glowDirty = false; }
+    if (this.groundDirty) { ground.clear(); this.groundDirty = false; }
     const hero = host.hero;
     const held = hero.alive ? this.active : undefined;
     const drawn = held ? host.blade() : undefined;
     if (held && drawn) {
+      this.glowDirty = true;
       const look = ABSORB_LOOK[held.element];
       // 속성을 실은 칼질 동안에는 안개의 길어진 칼끝까지 빛난다.
       const swing = host.swing(), reach = swing ? absorbReach(swing) : 1;
-      const blade = { base: drawn.base, tip: { x: drawn.base.x + (drawn.tip.x - drawn.base.x) * reach, y: drawn.base.y + (drawn.tip.y - drawn.base.y) * reach } };
+      const tipX = drawn.base.x + (drawn.tip.x - drawn.base.x) * reach;
+      const tipY = drawn.base.y + (drawn.tip.y - drawn.base.y) * reach;
       const pulse = 0.55 + 0.25 * Math.sin(time / 70);
-      glow.setDepth(hero.y + 6);
+      const glowDepth = hero.y + 6;
+      if (this.lastGlowDepth !== glowDepth) { this.lastGlowDepth = glowDepth; glow.setDepth(glowDepth); }
       const full = held.tier >= ABSORB.maxTier;
       const auraColor = full ? 0xffe45e : look.color;
       // 칼을 뽑은 동안(공격·막기)은 칼날이 빛난다(단, 공명 1·3·5단계 칼빛이 켜져 있으면 공명 빛을 우선한다).
-      if (!host.suppressBladeGlow?.() && Math.hypot(blade.tip.x - blade.base.x, blade.tip.y - blade.base.y) > 10) {
-        glow.lineStyle(8 + Math.min(12, held.tier * 1.8), auraColor, (full ? 0.30 : 0.16) * pulse).lineBetween(blade.base.x, blade.base.y, blade.tip.x, blade.tip.y);
-        glow.lineStyle(2.5 + Math.min(3, held.tier * 0.45), auraColor, full ? 0.90 : 0.68).lineBetween(blade.base.x, blade.base.y, blade.tip.x, blade.tip.y);
+      if (!host.suppressBladeGlow?.() && Math.hypot(tipX - drawn.base.x, tipY - drawn.base.y) > 10) {
+        glow.lineStyle(8 + Math.min(12, held.tier * 1.8), auraColor, (full ? 0.30 : 0.16) * pulse).lineBetween(drawn.base.x, drawn.base.y, tipX, tipY);
+        glow.lineStyle(2.5 + Math.min(3, held.tier * 0.45), auraColor, full ? 0.90 : 0.68).lineBetween(drawn.base.x, drawn.base.y, tipX, tipY);
       }
       const ring = 1 + 0.06 * Math.sin(time / (full ? 70 : 120));
       // 7단 발도 준비 시 황금 전격 고리가 강하게 맥동한다.
@@ -323,41 +333,52 @@ export class AbsorbSystem {
       }
       // 단수만큼의 마름모는 이름 위에 띄운다(최대 7단까지 깔끔하게 간격 13px).
       const pipStep = held.tier > 4 ? 13 : 16;
+      const pts = this.pipPts;
       for (let i = 0; i < held.tier; i++) {
         const px = hero.x + (i - (held.tier - 1) / 2) * pipStep, py = hero.y - 236;
-        glow.fillStyle(full ? 0xffe45e : look.color, 0.95).fillPoints([
-          { x: px, y: py - 5 }, { x: px + 4.5, y: py }, { x: px, y: py + 5 }, { x: px - 4.5, y: py },
-        ], true);
+        pts[0]!.x = px; pts[0]!.y = py - 5;
+        pts[1]!.x = px + 4.5; pts[1]!.y = py;
+        pts[2]!.x = px; pts[2]!.y = py + 5;
+        pts[3]!.x = px - 4.5; pts[3]!.y = py;
+        glow.fillStyle(full ? 0xffe45e : look.color, 0.95).fillPoints(pts, true);
       }
     }
-    const chilledTargets: Array<{ x: number; y: number }> = [];
+    const chilledTargets = this.chilledBuf;
+    chilledTargets.length = 0;
     const usePaintedGrounds = typeof host.impacts.syncElementGrounds === 'function';
     for (const enemy of host.enemies) {
       const c = enemy.character;
       if (!c.alive || !enemy.chilled(time)) continue;
       chilledTargets.push({ x: c.x, y: c.y });
       if (!usePaintedGrounds) {
+        this.groundDirty = true;
         const a = 0.55 + 0.2 * Math.sin(time / 90);
         ground.lineStyle(3, ABSORB_LOOK.frost.color, a).strokeEllipse(c.x, c.y, 110, 38);
         ground.fillStyle(ABSORB_LOOK.frost.color, 0.16).fillEllipse(c.x, c.y, 110, 38);
       }
     }
-    this.updatePools(time, ground, usePaintedGrounds);
+    if (this.pools.length > 0) this.updatePools(time, ground, usePaintedGrounds);
     if (usePaintedGrounds) {
-      const { rx, ry } = ABSORB.corrosion;
-      host.impacts.syncElementGrounds?.(
-        this.pools.map((p) => ({ x: p.x, y: p.y, until: p.until, rx, ry })),
-        chilledTargets,
-        time,
-      );
+      const hasGrounds = this.pools.length > 0 || chilledTargets.length > 0;
+      if (hasGrounds || this.hadPaintedGrounds) {
+        this.hadPaintedGrounds = hasGrounds;
+        const { rx, ry } = ABSORB.corrosion;
+        const sync = this.poolSyncBuf;
+        sync.length = 0;
+        for (const p of this.pools) sync.push({ x: p.x, y: p.y, until: p.until, rx, ry });
+        host.impacts.syncElementGrounds?.(sync, chilledTargets, time);
+      }
     }
   }
 
   private updatePools(time: number, ground: AbsorbPainter, usePaintedGrounds: boolean): void {
     const host = this.host;
     const { rx, ry, tickMs, tickRatio } = ABSORB.corrosion;
-    this.pools = this.pools.filter(pool => pool.until > time);
+    for (let i = this.pools.length - 1; i >= 0; i--) {
+      if (this.pools[i]!.until <= time) this.pools.splice(i, 1);
+    }
     for (const pool of this.pools) {
+      this.groundDirty = true;
       const left = Math.min(1, (pool.until - time) / 600);
       if (!usePaintedGrounds) {
         const pulse = 0.5 + 0.5 * Math.sin(time / 130);

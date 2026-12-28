@@ -80,7 +80,7 @@ export class BountyHunt implements Encounter<Enemy> {
   update(now: number): void {
     const hero = this.host.hero();
     if (!hero || !this.host.heroAlive()) return;
-    for (const [id, entry] of [...this.active.entries()]) {
+    for (const [id, entry] of this.active.entries()) {
       const { def, enemy } = entry;
       if (!this.host.fighting(enemy)) {
         this.active.delete(id);

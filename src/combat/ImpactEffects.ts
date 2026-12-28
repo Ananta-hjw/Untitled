@@ -159,6 +159,7 @@ export class ImpactEffects {
   /** 7단 뇌광 발도 전용 지그재그 번개 궤적 오버레이 */
   private readonly thunderGraphic: Phaser.GameObjects.Graphics;
   private thunderBolts: ThunderBoltArc[] = [];
+  private thunderDirty = false;
   private readonly scene: Phaser.Scene;
   private readonly returnedRocks: KargasRockImages;
   /** 정화 결계진(부식 웅덩이) · 서리 빙결 고리 재사용 풀 (원근 납작 컨테이너 안에서 회전해 바닥 평면 유지) */
@@ -186,7 +187,7 @@ export class ImpactEffects {
       const hasFrost = this.hasAtlasFrame(TEX.elementBursts, 'frost-ground-ring');
       const img = scene.add.image(0, 0, hasFrost ? TEX.elementBursts : TEX.ring, hasFrost ? 'frost-ground-ring' : undefined)
         .setBlendMode(Phaser.BlendModes.ADD);
-      const wrap = scene.add.container(0, 0, [img]).setDepth(-46).setVisible(false);
+      const wrap = scene.add.container(0, 0, [img]).setDepth(-39.5).setVisible(false);
       this.frostRings.push({ wrap, img });
     }
     for (let i = 0; i < MAX_GROUND_SCARS; i++) {
@@ -244,7 +245,8 @@ export class ImpactEffects {
     const scale = strength === 'counter' ? 1.12 : strength === 'finisher' ? 0.96 : strength === 'crit' ? 0.88 : 0.70;
     const life = strength === 'normal' ? 88 : 122;
     // 비-가산 먹빛 칼자국을 뒤에 깔아 밝은 낮 맵에서도 공간이 예리하게 베이는 대비를 만든다.
-    this.spawn(TEX.slashInk, now, { x, y, life: life + 18, scale0: scale * 1.06, scale1: scale * 0.32, alpha0: 0.76, tint: 0x0a0d14, rotation: angle, depthOffset: 404 });
+    // ADD 입자들(399..407) 사이에 끼어 배치를 끊지 않도록 NORMAL 먹선은 390 대역에 분리한다.
+    this.spawn(TEX.slashInk, now, { x, y, life: life + 18, scale0: scale * 1.06, scale1: scale * 0.32, alpha0: 0.76, tint: 0x0a0d14, rotation: angle, depthOffset: 390 });
     this.spawn(TEX.slash, now, { x, y, life: life + 22, scale0: scale * 1.14, scale1: scale * 0.24, alpha0: 0.44, tint: color, rotation: angle, depthOffset: 405 });
     this.spawn(TEX.slash, now, { x, y, life, scale0: scale, scale1: scale * 0.16, alpha0: 0.92, tint: 0xffffff, rotation: angle, depthOffset: 406 });
     if (strength === 'crit' || strength === 'counter') {
@@ -1161,8 +1163,12 @@ export class ImpactEffects {
         this.impactShade.setFillStyle(this.impactShade.fillColor, a).setVisible(true);
       }
     }
-    this.thunderGraphic.clear();
+    if (this.thunderDirty) {
+      this.thunderGraphic.clear();
+      this.thunderDirty = false;
+    }
     if (this.thunderBolts.length > 0) {
+      this.thunderDirty = true;
       this.thunderBolts = this.thunderBolts.filter(b => now - b.born < b.life);
       for (const b of this.thunderBolts) {
         const t = Math.max(0, Math.min(1, (now - b.born) / b.life));

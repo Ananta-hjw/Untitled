@@ -136,9 +136,14 @@ class PlateauFoot implements PlateauFootStage {
       if (knight && !knight.walking && knight.currentStoryAction !== guard) knight.setStoryAction(guard);
     }
     const step = patrolStep(this.ctx.quests);
-    const lit = step !== undefined && step >= 4 && step !== 5;
-    this.beam.setVisible(lit);
-    if (!lit) { this.rays.forEach(ray => ray.setVisible(false)); return; }
+    const from = cellAt(this.signal.beam.path[0]!);
+    const beamNear = Math.hypot(this.ctx.hero.x - from.x, this.ctx.hero.y - from.y) <= 1350;
+    const lit = step !== undefined && step >= 4 && step !== 5 && beamNear;
+    if (this.beam.visible !== lit) this.beam.setVisible(lit);
+    if (!lit) {
+      for (const ray of this.rays) if (ray.visible) ray.setVisible(false);
+      return;
+    }
     this.drawBeam(now);
     if (step === 4 && !this.signal.solved && this.nudge.due(dt * 1000)) {
       this.ctx.speak([iris('바위에 막히네. 돌아서 보내야겠다.'), iris('오른쪽으로 먼저 보내고, 거기서 다시 위로. 셋 다 쓰면 되지 않을까?')]);
@@ -189,10 +194,12 @@ class PlateauFoot implements PlateauFootStage {
       : '벽 밑 길 · 먼지가 가라앉았다';
   }
 
+  private groundDirty = false;
+
   line(view: ShieldView | undefined, now: number): void {
     const { ground, herd } = this;
-    ground.clear();
-    herd.forEach(image => image.setVisible(false));
+    if (this.groundDirty) { ground.clear(); this.groundDirty = false; }
+    for (const image of herd) if (image.visible) image.setVisible(false);
     if (view?.order !== this.order) {
       this.order = view?.order;
       if (this.cutAt === undefined) this.ctx.npcById('kairen')?.setStoryAction(this.order ? ORDERS[this.order] : undefined);
@@ -206,10 +213,11 @@ class PlateauFoot implements PlateauFootStage {
       this.hitShields.clear();
     }
     if (!view?.mark) return;
+    this.groundDirty = true;
     const { x, y } = view.mark, { rx, ry } = SHIELD_LINE.mark, pulse = 0.5 + 0.5 * Math.sin(now / 110);
-    ground.fillStyle(0xffe08a, 0.16 + 0.1 * pulse).fillEllipse(x, y, rx * 2, ry * 2);
-    ground.fillStyle(0xffe9b0, 0.28).fillEllipse(x, y, rx * 2 * view.urgency, ry * 2 * view.urgency);
-    ground.lineStyle(5, 0xfff3cf, 0.9).strokeEllipse(x, y, rx * 2, ry * 2);
+    ground.fillStyle(0xffe08a, 0.16 + 0.1 * pulse).fillEllipse(x, y, rx * 2, ry * 2, 24);
+    ground.fillStyle(0xffe9b0, 0.28).fillEllipse(x, y, rx * 2 * view.urgency, ry * 2 * view.urgency, 24);
+    ground.lineStyle(5, 0xfff3cf, 0.9).strokeEllipse(x, y, rx * 2, ry * 2, 24);
     if (view.rush === undefined) return;
     // 서쪽에서 동쪽으로 휩쓸고 지나가는 구르미 떼
     const { x: cx, y: cy, rx: ax, ry: ay } = SHIELD_ARENA;
@@ -218,8 +226,11 @@ class PlateauFoot implements PlateauFootStage {
       const t = view.rush * 1.45 - lead;
       if (t < 0 || t > 1.05) continue;
       const bx = cx - ax + t * ax * 2, size = 64 + (i * 13) % 28;
-      ball.setFrame(ROLL_FRAMES[Math.floor(now / 75 + i) % 2]!).setPosition(bx, lane - size * .42)
-        .setDisplaySize(size, size).setRotation(now / 95 + i).setDepth(lane + 1).setVisible(true);
+      const frame = ROLL_FRAMES[Math.floor(now / 75 + i) % 2]!;
+      if (ball.frame.name !== frame) ball.setFrame(frame);
+      ball.setPosition(bx, lane - size * .42).setDisplaySize(size, size).setRotation(now / 95 + i);
+      if (ball.depth !== lane + 1) ball.setDepth(lane + 1);
+      if (!ball.visible) ball.setVisible(true);
       const previousX = cx - ax + (this.lastRush * 1.45 - lead) * ax * 2;
       this.shieldContact(previousX + size / 2, bx + size / 2, lane, now);
     }

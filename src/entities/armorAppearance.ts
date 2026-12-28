@@ -35,31 +35,38 @@ const tintOf = (weapon?: WeaponId | null): WeaponId | undefined => weapon && wea
 class SheetPainting implements PaintJob {
   private readonly scene: Phaser.Scene;
   private readonly sheet: HeroSheet;
-  private readonly pen: CanvasRenderingContext2D;
+  private pen?: CanvasRenderingContext2D;
   private next = 0;
 
   constructor(scene: Phaser.Scene, sheet: HeroSheet) {
     this.scene = scene;
     this.sheet = sheet;
-    const source = scene.textures.get(sheet.key).getSourceImage() as HTMLImageElement;
+  }
+
+  private ensurePen(): CanvasRenderingContext2D {
+    if (this.pen) return this.pen;
+    const source = this.scene.textures.get(this.sheet.key).getSourceImage() as HTMLImageElement;
     const canvas = document.createElement('canvas');
     canvas.width = source.width;
     canvas.height = source.height;
-    this.pen = canvas.getContext('2d', { willReadFrequently: true })!;
-    this.pen.drawImage(source, 0, 0);
+    const pen = canvas.getContext('2d', { willReadFrequently: true })!;
+    pen.drawImage(source, 0, 0);
+    this.pen = pen;
+    return pen;
   }
 
   step(): boolean {
     const { frames } = this.sheet;
-    if (this.next < frames.length) this.paint(frames[this.next++]!);
+    const pen = this.ensurePen();
+    if (this.next < frames.length) this.paint(pen, frames[this.next++]!);
     if (this.next < frames.length) return false;
-    const texture = this.scene.textures.addCanvas(sheetKey(this.sheet), this.pen.canvas);
+    const texture = this.scene.textures.addCanvas(sheetKey(this.sheet), pen.canvas);
     for (const { name, x, y, w, h } of frames) if (texture && !texture.has(name)) texture.add(name, 0, x, y, w, h);
     return true;
   }
 
-  private paint(frame: ArmorFrame): void {
-    const { pen, sheet: { key, frames, palette, weapon } } = this, { name, x, y, w, h, detail } = frame, tint = tintOf(weapon);
+  private paint(pen: CanvasRenderingContext2D, frame: ArmorFrame): void {
+    const { sheet: { key, frames, palette, weapon } } = this, { name, x, y, w, h, detail } = frame, tint = tintOf(weapon);
     // 몸 그림 안에 든 손 덮개는 몸과 함께 이미 칠해졌다.
     if (detail && frames.some(f => !f.detail && x >= f.x && y >= f.y && x + w <= f.x + f.w && y + h <= f.y + f.h)) return;
     const pixels = pen.getImageData(x, y, w, h);

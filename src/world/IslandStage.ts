@@ -221,34 +221,35 @@ export class IslandStage {
   private paintLight(now: number, ground: Point, extra: readonly Point[]): void {
     const flicker = 1 + 0.05 * Math.sin(now / 90) + 0.03 * Math.sin(now / 37);
     this.glow.setPosition(ground.x, ground.y).setDisplaySize(LIGHT_REACH * 2, LIGHT_REACH * 1.25).setAlpha(0.8 * flicker);
-    const casters = [
-      { ...REAL_WAYMARKER, key: islandTexture('waymarker'), width: 115, height: 200, frame: '__BASE' },
-      { ...ILLUSION_TREE, key: 'east-pass-dead-tree', width: 156, height: 260, frame: '__BASE' },
-      ...[...this.cocoons.values()].map(c => ({ x: c.x, y: c.y, key: c.texture.key, width: 90, height: 132, frame: c.frame.name })),
-      ...(this.bell?.visible ? [{ x: this.bell.x, y: this.bell.y + 4, key: SHRINE_BELL_KEY, width: 110, height: 130, frame: '__BASE' }] : []),
-      ...extra.map(p => ({ ...p, key: WEAVER_SHADOW, width: 175, height: 225, frame: '__BASE' })),
-    ];
-    casters.forEach((c, index) => {
-      let shadow = this.shadows[index];
-      const dx = c.x - ground.x, dy = c.y - ground.y;
+    let index = 0;
+    const cast = (x: number, y: number, key: string, width: number, height: number, frame: string): void => {
+      const i = index++;
+      let shadow = this.shadows[i];
+      const dx = x - ground.x, dy = y - ground.y;
       const distance = Math.hypot(dx, dy * 1.6);
       if (distance > LIGHT_REACH || distance < 8) {
-        shadow?.setVisible(false);
+        if (shadow?.visible) shadow.setVisible(false);
         return;
       }
       if (!shadow) {
-        shadow = this.scene.add.image(c.x, c.y, c.key, c.frame).setOrigin(.5, .94)
+        shadow = this.scene.add.image(x, y, key, frame).setOrigin(.5, .94)
           .setDepth(-58).setTint(0x0c0a14).setTintMode(Phaser.TintModes.FILL).setName('island-cast-shadow');
-        this.shadows[index] = shadow;
-      } else if (shadow.texture.key !== c.key || shadow.frame.name !== c.frame) {
-        shadow.setTexture(c.key, c.frame).setTint(0x0c0a14).setTintMode(Phaser.TintModes.FILL);
+        this.shadows[i] = shadow;
+      } else if (shadow.texture.key !== key || shadow.frame.name !== frame) {
+        shadow.setTexture(key, frame).setTint(0x0c0a14).setTintMode(Phaser.TintModes.FILL);
       }
       const fade = Math.sqrt(1 - distance / LIGHT_REACH);
-      const length = c.height * (1.06 + (1 - fade) * .62) * flicker;
-      shadow.setVisible(true).setPosition(c.x, c.y).setRotation(Math.atan2(dy, dx) + Math.PI / 2)
-        .setDisplaySize(c.width * .58, length).setAlpha(0.61 * fade);
-    });
-    for (let i = casters.length; i < this.shadows.length; i++) this.shadows[i]?.setVisible(false);
+      const length = height * (1.06 + (1 - fade) * .62) * flicker;
+      shadow.setPosition(x, y).setRotation(Math.atan2(dy, dx) + Math.PI / 2)
+        .setDisplaySize(width * .58, length).setAlpha(0.61 * fade);
+      if (!shadow.visible) shadow.setVisible(true);
+    };
+    cast(REAL_WAYMARKER.x, REAL_WAYMARKER.y, islandTexture('waymarker'), 115, 200, '__BASE');
+    cast(ILLUSION_TREE.x, ILLUSION_TREE.y, 'east-pass-dead-tree', 156, 260, '__BASE');
+    for (const c of this.cocoons.values()) cast(c.x, c.y, c.texture.key, 90, 132, c.frame.name);
+    if (this.bell?.visible) cast(this.bell.x, this.bell.y + 4, SHRINE_BELL_KEY, 110, 130, '__BASE');
+    for (const p of extra) cast(p.x, p.y, WEAVER_SHADOW, 175, 225, '__BASE');
+    for (let i = index; i < this.shadows.length; i++) if (this.shadows[i]?.visible) this.shadows[i]!.setVisible(false);
   }
 
   destroy(): void {
