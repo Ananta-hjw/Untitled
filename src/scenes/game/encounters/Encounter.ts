@@ -88,6 +88,7 @@ export interface EncounterHost<E> {
   walkable(x: number, y: number): boolean;
   /** 젖은 땅(물웅덩이)을 하나 남긴다 (물웅덩이가 있는 맵에서만) */
   puddle(x: number, y: number, now: number, scale: number, lifeMs: number): void;
+  gapBreach?(lane: 'west' | 'east', now: number): void;
   dust(x: number, y: number, count: number, now: number, spread: number): void;
   shake(ms: number, intensity: number): void;
   /** 함께 다니는 동료의 사람 id (없으면 undefined) */

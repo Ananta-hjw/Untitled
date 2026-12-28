@@ -8,7 +8,6 @@ import { PASS_FIRE } from '../../../world/eastPass';
 import { POND_FIRE } from '../../../world/pondVillage';
 import { CAMP_FIRE } from '../../../world/refugeeCamp';
 import { FORK_SHELTER } from '../../../world/whiteSpringFork';
-import { GRABEN_CAMP_FIRE } from '../../../world/grabenCamp';
 import type { MapId, Point } from '../../../world/maps';
 import { RestFigure, type RestCue } from '../../RestStage';
 
@@ -20,6 +19,7 @@ import lampUrl from '../../../assets/effects/campfire/oil-lamp.webp?url';
 
 import { NORTH_RUINS, RUINS_CAMPFIRE } from '../../../world/northRuins';
 import { GORGE_FIRE } from '../../../world/pilgrimGorge';
+import { GRABEN_CAMP, GRABEN_CAMP_FIRE } from '../../../world/grabenCamp';
 
 const JOAN = { key: 'campfire-joan-pose', url: joanUrl, ...joanFrames };
 const BRAM = { key: 'campfire-bram-pose', url: bramUrl, ...bramFrames };
@@ -28,7 +28,7 @@ const PARTNER_HEIGHT: Partial<Record<NpcId, number>> = { joan: 142, bram: 158, d
 const LAMP = 'campfire-oil-lamp';
 const LIGHT = 'campfire-light';
 const FIRES: Partial<Record<RestPointId, Point>> = {
-  shelter: PASS_FIRE, 'pond-village': POND_FIRE, 'refugee-camp': CAMP_FIRE, 'white-spring-fork': FORK_SHELTER, 'north-ruins': RUINS_CAMPFIRE, 'pilgrim-gorge': GORGE_FIRE, 'graben-camp': GRABEN_CAMP_FIRE,
+  shelter: PASS_FIRE, 'pond-village': POND_FIRE, 'refugee-camp': CAMP_FIRE, 'white-spring-fork': FORK_SHELTER, 'north-ruins': RUINS_CAMPFIRE, 'pilgrim-gorge': GORGE_FIRE, [GRABEN_CAMP]: GRABEN_CAMP_FIRE,
 };
 
 export function campfirePartner(id: CampfireTalkId): NpcId | undefined {
@@ -63,7 +63,7 @@ export function preloadCampfireArt(scene: Phaser.Scene, map: MapId): void {
   };
   if (rest !== 'camp') load(LAMP, lampUrl);
   if (map !== 'pond-village' && map !== 'refugee-camp' && map !== 'white-spring-fork' && map !== NORTH_RUINS) load(JOAN.key, JOAN.url);
-  if (map === 'refugee-camp' || map === 'graben-camp') load(BRAM.key, BRAM.url);
+  if (map === 'refugee-camp' || map === GRABEN_CAMP) load(BRAM.key, BRAM.url);
   if (map === 'pond-village') {
     for (const id of ['kaya', 'odel'] as const) {
       const art = partnerArt(id);
@@ -158,7 +158,7 @@ export class CampfireStage {
     this.sparks = scene.add.graphics().setDepth(this.fire.y + 130).setName('campfire-embers');
     this.objects = [this.shade, this.glow, this.sparks, this.figure.image];
     if (this.other) this.objects.push(this.other);
-    if (!this.outdoor) {
+    if (!this.outdoor && scene.textures.exists(LAMP)) {
       const lamp = scene.add.image(this.fire.x, this.fire.y, LAMP).setOrigin(.5, 1).setDepth(this.fire.y)
         .setName('campfire-lamp');
       lamp.setScale(33 / lamp.width);
@@ -219,7 +219,7 @@ export class CampfireStage {
       pose = this.gesture === 'look-down' ? 2 : this.gesture === 'look' ? 1
         : this.gesture === 'settle' ? 0 : this.speaking ? 3 : 1;
     } else if (this.partnerId === 'bram') {
-      pose = this.speaking ? 2 : this.gesture === 'stir-fire' ? 3 : Math.floor(t / 470) % 2;
+      pose = this.speaking ? 2 : (this.gesture === 'stir-fire' || this.gesture === 'tend-fire') ? 3 : Math.floor(t / 470) % 2;
     } else if (this.partnerId === 'dor' && this.gesture === 'tend-fire') {
       pose = t < 210 ? 1 : t < 490 ? 2 : 3;
     }

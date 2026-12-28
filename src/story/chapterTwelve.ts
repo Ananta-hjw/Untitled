@@ -78,7 +78,7 @@ export const STREET_CURFEW_START: Point = { x: STREET_FOUNTAIN.x, y: STREET_FOUN
 const CAMP_BRAM_AT: Point = { x: 1220, y: 1080 };
 const CAMP_ORSA_AT: Point = { x: ROSTER_TABLE.x + 80, y: ROSTER_TABLE.y + 70 };
 const CAMP_PIO_AT: Point = { x: PIO_SPAR_CENTER.x + 40, y: PIO_SPAR_CENTER.y + 20 };
-const CAMP_HANNA_AT: Point = { x: GRABEN_CAMP_FIRE.x - 110, y: GRABEN_CAMP_FIRE.y + 50 };
+const CAMP_HANNA_AT: Point = { x: GRABEN_CAMP_FIRE.x - 135, y: GRABEN_CAMP_FIRE.y + 90 };
 const CAMP_TOMA_AT: Point = { x: 780, y: 1320 };
 const CAMP_BENYA_AT: Point = { x: 1180, y: 1340 };
 const CAMP_IDA_AT: Point = { x: 960, y: 870 };
@@ -178,7 +178,7 @@ export const CHAPTER_TWELVE_INSPECTIONS: Record<string, DialogueLine[]> = {
     scene('성벽 위 전망', '브람이 접은 종이 한 장을 건네고 고개를 숙인다. 부관이 종이를 품에 넣고 쪽문 안으로 사라진다.'),
     hero('…브람 씨? 이 밤에 기사단 부관이랑 무슨 얘기를….'),
     iris('들어가서 물어볼까? …아니, 이미 가 버렸네. 일단 종탑으로 가자. 이 시간엔 거기서 성 안팎이 다 보여.'),
-  ],
+  ].map(line => ({ ...line, illustration: 'graben-overlook' })),
   'story-bell-tower': [
     scene('그라벤 종탑', '종탑 난간에 기대어 서자, 성 안의 꺼진 지붕들과 성벽 밖 야영지의 작은 불빛들이 한눈에 들어온다.'),
     iris('나, 처음엔 기사 될 생각 없었어. 법 같은 거 외우는 것도 딱 질색이고.'),
@@ -188,13 +188,13 @@ export const CHAPTER_TWELVE_INSPECTIONS: Record<string, DialogueLine[]> = {
     hero('…그래서 다친 기사도 혼자 업고 뛴 거구나.'),
     iris('응. 벽에 적힌 법도 중요하지만, 눈앞에 사람이 쓰러져 있으면 손부터 내밀어야지. 단장님도 말은 딱딱해도 사실 똑같아.'),
     scene('그라벤 종탑', '멀리 동쪽 능선 위로 새벽빛이 옅게 번진다. 날이 밝으면 성문 광장으로 내려가 카이렌에게 쪽문 이야기를 물어보자.'),
-  ],
+  ].map(line => ({ ...line, illustration: 'graben-tower-view' })),
   'story-barracks-ninth-rule': [
     scene('숙소 규칙판', '「하나, 신발은 가지런히. 둘, 남의 양말을 신지 않는다. 셋, 둘을 어긴 이는 이름을 적는다.」'),
     scene('숙소 규칙판', '같은 이름이 여덟 번 적혀 있고, 맨 아래 아홉 번째 줄에 반듯하고 굵은 글씨로 다른 이름이 적혀 있다.'),
     hero('…「카이렌」? 단장님이 직접 적으신 건가?'),
     hero('(광장에 계신 단장님께 직접 여쭤보자.)'),
-  ],
+  ].map(line => ({ ...line, illustration: 'graben-rules' })),
 };
 
 // ---------------------------------------------------------------- 평소 말

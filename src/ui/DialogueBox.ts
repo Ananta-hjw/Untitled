@@ -1,3 +1,4 @@
+import { GRABEN_ILLUSTRATIONS, preloadGrabenIllustrations } from '../world/grabenDetailArt';
 import rickPortrait from '../assets/characters/rick/dialogue-768.webp?url';
 import { iconKey } from './icons';
 import orsaPortrait from '../assets/characters/orsa/dialogue-768.webp?url';
@@ -218,6 +219,7 @@ const QUEST_ILLUSTRATIONS = {
   ...WILLOW_QUEST_ART,
   ...CHAPTER_FOUR_SIDE_ART,
   ...FLOWER_LETTER_ART,
+  ...GRABEN_ILLUSTRATIONS,
   'pilgrim-cart-pass': { key: iconKey('items', 'pilgrim-cart-pass') },
 };
 const PANEL_HEIGHT = 168;
@@ -242,6 +244,7 @@ const CH10_PORTRAITS = new Set<Portrait>(['gorge-pilgrim', 'gorge-grandma', 'car
 /** `everyone`: 개발용 인물 미리보기(`?npcs=`)처럼 다른 권역 사람이 이 맵에 서 있을 때는 초상화를 모두 둔다. */
 export function preloadDialogue(scene: Phaser.Scene, map: MapId, everyone = false): void {
   preloadChapterFourSideArt(scene, map);
+  preloadGrabenIllustrations(scene, map);
   preloadFlowerLetterArt(scene, map);
   if (map === 'east-stream' && !scene.textures.exists(ROWEN_HOMECOMING_ART.key)) {
     scene.load.image(ROWEN_HOMECOMING_ART.key, ROWEN_HOMECOMING_ART.url);
@@ -460,13 +463,17 @@ export class DialogueBox {
     this.portrait.setPosition(MARGIN + PORTRAIT_WIDTH / 2 + 10, VIEW_HEIGHT - MARGIN + 6);
     if (this.illustration.visible) {
       const illustration = this.lines[this.index].illustration;
-      const largeDocument = illustration === 'ren-road-map-open' || illustration === 'linea-symptom-journal' || illustration === 'ancient-letter-copy' || illustration?.startsWith('ruins-tablet-');
-      const panorama = illustration === 'rowen-homecoming';
+      const largeDocument = illustration === 'ren-road-map-open' || illustration === 'linea-symptom-journal' || illustration === 'ancient-letter-copy' || illustration?.startsWith('ruins-tablet-') || illustration === 'graben-rules'
+        || illustration === 'graben-roster' || illustration === 'graben-notes';
+      const rulesBoard = illustration === 'graben-rules';
+      const panorama = illustration === 'rowen-homecoming' || illustration === 'graben-overlook' || illustration === 'graben-tower-view';
       const gap = panorama ? STORY_PANORAMA_MARGIN : 32;
-      const availableWidth = right - left - gap;
-      const maxWidth = panorama ? availableWidth : Math.min(availableWidth, largeDocument ? 540 : 245);
-      const maxHeight = panorama ? top - 2 * gap : largeDocument ? 300 : 236;
-      this.illustration.setPosition((left + right) / 2, top - gap - maxHeight / 2)
+      const hasGrabenPortrait = illustration?.startsWith('graben-') && this.portrait.visible;
+      const artLeft = hasGrabenPortrait ? Math.max(left, MARGIN + PORTRAIT_WIDTH + 24) : left;
+      const availableWidth = Math.max(80, right - artLeft - gap);
+      const maxWidth = panorama ? availableWidth : Math.min(availableWidth, rulesBoard ? 620 : largeDocument ? 540 : 245);
+      const maxHeight = panorama ? top - 2 * gap : rulesBoard ? 400 : largeDocument ? 300 : 236;
+      this.illustration.setPosition((artLeft + right) / 2, top - gap - maxHeight / 2)
         .setScale(Math.min(maxWidth / this.illustration.width, maxHeight / this.illustration.height));
     }
     this.nameText.setPosition(left + 22, top + 6);

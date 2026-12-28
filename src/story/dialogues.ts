@@ -20,7 +20,9 @@ export type ChapterFourSideIllustration =
   | 'pio-branch-practice' | 'pio-wooden-sword-guard' | 'bram-woodcarving'
   | 'ravine-elder-rescue' | 'hollow-pine-boy' | 'shoeless-teamster' | 'goat-girl-reunion';
 export type FlowerLettersIllustration = 'flower-thank-you-letters' | 'flower-writing-paper' | 'flower-replies' | 'flower-mark-letter';
-export type DialogueIllustration = WillowQuestIllustration | ChapterFourSideIllustration | FlowerLettersIllustration
+export type GrabenIllustration =
+  | 'graben-overlook' | 'graben-tower-view' | 'graben-rules' | 'graben-roster' | 'graben-notes' | 'graben-sealed-order';
+export type DialogueIllustration = GrabenIllustration | WillowQuestIllustration | ChapterFourSideIllustration | FlowerLettersIllustration
   | 'pilgrim-cart-pass' | 'rowen-homecoming' | 'sia-recovered-lantern' | 'sia-wax-note'
   | 'linea-symptom-journal' | 'ancient-letter-copy'
   | 'ruins-tablet-0' | 'ruins-tablet-1' | 'ruins-tablet-2';

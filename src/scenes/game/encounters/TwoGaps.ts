@@ -110,11 +110,18 @@ export class TwoGaps implements Encounter<Enemy> {
           ? '마물 떼가 서쪽과 동쪽 틈으로 몰려든다!'
           : `마물 떼가 다시 몰려든다! (${event.wave + 1}/${TWO_GAPS_WAVES.length})`);
         break;
-      case 'breach':
+      case 'breach': {
+        const foe = this.foes.find(f => f.id === event.foeId);
+        if (foe) {
+          const x = foe.enemy.character.x;
+          const west = Math.abs(x - WEST_GAP.x) <= Math.abs(x - EAST_GAP.x);
+          host.gapBreach?.(west ? 'west' : 'east', now);
+        }
         host.shake(180, 0.005);
         host.sound?.('heavy');
         host.callout(`방어선이 뚫렸다! (${event.count}/${TWO_GAPS.maxBreaches})`);
         break;
+      }
       case 'failed':
         this.resetLossless('방어선이 뚫렸다');
         break;

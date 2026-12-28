@@ -7,6 +7,7 @@ import Phaser from 'phaser';
 import type { BladeSweep } from '../combat/blade';
 import { CombatEffects } from '../combat/CombatEffects';
 import { Enemy, type HazardKind } from '../combat/Enemy';
+import { GRABEN_CAMP_STAGE } from '../world/stages/grabenCamp';
 import { preloadBountyArt } from '../combat/bountyArt';
 import { preloadChapterCardArt } from './ChapterCardStage';
 import { MonsterSprite, preloadMonsters } from '../combat/MonsterSprite';
@@ -1587,6 +1588,7 @@ export class GameScene extends Phaser.Scene {
       arena: () => this.arena,
       walkable: (x, y) => this.walkArea.contains(x, y),
       puddle: (x, y, now, scale, lifeMs) => this.waterPuddles?.add(x, y, now, scale, lifeMs),
+      gapBreach: (lane, now) => this.stages.get(GRABEN_CAMP_STAGE)?.breach(lane, now),
       dust: (x, y, count, now, spread) => this.impacts.dust(x, y, count, now, spread),
       shake: (ms, intensity) => this.cameras.main.shake(ms, intensity),
       companionId: () => this.companion?.def.id,

@@ -49,14 +49,14 @@ test('두 군데의 틈: 같은 적은 한 번만 돌파로 세고, 3마리가 �
 
   // 같은 id 'f1'은 두 프레임 연속으로 넘어 있어도 1회만 센다
   const b1 = run.step(1200, [{ id: 'f1', y: TWO_GAPS.breachY }]);
-  assert.deepEqual(b1, [{ kind: 'breach', count: 1 }]);
+  assert.deepEqual(b1, [{ kind: 'breach', count: 1, foeId: 'f1' }]);
   assert.deepEqual(run.step(1300, [{ id: 'f1', y: TWO_GAPS.breachY - 40 }]), []);
 
   // f2, f3 돌파 → 실패
   const b2 = run.step(1400, [{ id: 'f2', y: TWO_GAPS.breachY - 10 }]);
-  assert.deepEqual(b2, [{ kind: 'breach', count: 2 }]);
+  assert.deepEqual(b2, [{ kind: 'breach', count: 2, foeId: 'f2' }]);
   const b3 = run.step(1500, [{ id: 'f3', y: TWO_GAPS.breachY - 10 }]);
-  assert.deepEqual(b3, [{ kind: 'breach', count: 3 }, { kind: 'failed' }]);
+  assert.deepEqual(b3, [{ kind: 'breach', count: 3, foeId: 'f3' }, { kind: 'failed' }]);
   assert.equal(run.failed, true);
   assert.deepEqual(run.step(1600, []), []);
 });
