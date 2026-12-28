@@ -664,27 +664,36 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
     if (!this.sheetData) return;
     if (this.fade) { this.appliedKey = undefined; this.showFade(this.fade.motion, this.fade.elapsed); return; }
     if (this.swampMotion) {
-      this.appliedKey = undefined;
       const { phase, elapsed } = this.swampMotion;
       const frames = SWAMP_TRANSITIONS[phase];
       const frame = frames[Math.min(frames.length - 1, Math.floor(elapsed / SWAMP_FRAME_MS))];
-      this.image.setTexture(keyFor('swamp-lurker', phase), frame.name).setOrigin(frame.originX, frame.originY)
-        .setScale(MONSTERS[this.kind].height / SWAMP_BODY).setFlipX(this.direction.endsWith('left'));
+      const key = keyFor('swamp-lurker', phase), flip = this.direction.endsWith('left');
+      if (this.appliedKey !== key || this.appliedFrame !== frame.name || this.appliedFlip !== flip) {
+        this.image.setTexture(key, frame.name).setOrigin(frame.originX, frame.originY)
+          .setScale(MONSTERS[this.kind].height / SWAMP_BODY).setFlipX(flip);
+        this.appliedKey = key; this.appliedFrame = frame.name; this.appliedFlip = flip;
+      }
       return;
     }
     const atlas = this.special && specialAtlas(this.kind);
     if (this.special && atlas) {
-      this.appliedKey = undefined;
-      const frame = atlas.data.frames.find(f => f.name === this.special?.name)!;
-      this.image.setTexture(keyFor(this.kind, atlas.sheet), frame.name).setOrigin(frame.originX, frame.originY)
-        .setScale(MONSTERS[this.kind].height / atlas.data.bodyHeight).setFlipX(this.direction.endsWith('left'));
+      const key = keyFor(this.kind, atlas.sheet), flip = this.direction.endsWith('left');
+      if (this.appliedKey !== key || this.appliedFrame !== this.special.name || this.appliedFlip !== flip) {
+        const frame = atlas.data.frames.find(f => f.name === this.special?.name)!;
+        this.image.setTexture(key, frame.name).setOrigin(frame.originX, frame.originY)
+          .setScale(MONSTERS[this.kind].height / atlas.data.bodyHeight).setFlipX(flip);
+        this.appliedKey = key; this.appliedFrame = frame.name; this.appliedFlip = flip;
+      }
       return;
     }
     if (this.houndBreathFrame !== undefined) {
-      this.appliedKey = undefined;
-      // 원화 4×4 칸의 공통 발 기준선과 대기 자세의 몸 높이를 맞춘다.
-      this.image.setTexture(HOUND_BREATH_KEY, String(this.houndBreathFrame)).setOrigin(.5, 165 / HOUND_BREATH_CELL)
-        .setScale(MONSTERS['ashen-hound'].height / 155).setFlipX(false);
+      const frameName = String(this.houndBreathFrame);
+      if (this.appliedKey !== HOUND_BREATH_KEY || this.appliedFrame !== frameName || this.appliedFlip !== false) {
+        // 원화 4×4 칸의 공통 발 기준선과 대기 자세의 몸 높이를 맞춘다.
+        this.image.setTexture(HOUND_BREATH_KEY, frameName).setOrigin(.5, 165 / HOUND_BREATH_CELL)
+          .setScale(MONSTERS['ashen-hound'].height / 155).setFlipX(false);
+        this.appliedKey = HOUND_BREATH_KEY; this.appliedFrame = frameName; this.appliedFlip = false;
+      }
       return;
     }
     const reaction = this.shellReaction;
@@ -709,11 +718,13 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
       return;
     }
     if (this.kind === 'hagel' && this.motion === 'idle' && this.direction.startsWith('down')) {
-      this.appliedKey = undefined;
-      const key = idleKey(this.kind);
-      const frame = this.scene.textures.getFrame(key);
-      this.image.setTexture(key).setOrigin(.5, 1)
-        .setScale(MONSTERS.hagel.height / frame.cutHeight).setFlipX(this.direction.endsWith('left'));
+      const key = idleKey(this.kind), flip = this.direction.endsWith('left');
+      if (this.appliedKey !== key || this.appliedFrame !== '__BASE' || this.appliedFlip !== flip) {
+        const frame = this.scene.textures.getFrame(key);
+        this.image.setTexture(key).setOrigin(.5, 1)
+          .setScale(MONSTERS.hagel.height / frame.cutHeight).setFlipX(flip);
+        this.appliedKey = key; this.appliedFrame = '__BASE'; this.appliedFlip = flip;
+      }
       return;
     }
     const flight = this.kind === 'frost-bat' || this.kind === 'fog-crow' || this.kind === 'cliff-hawk' || this.kind === 'blink-fairy' || this.kind === 'ashen-moth';
@@ -727,7 +738,10 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
       ? baseFps
       : Phaser.Math.Clamp(baseFps * (stats.speed / Math.max(85, stats.height * 0.92)), 5.2, 10.5);
     const pose = this.attackPose ?? (animate ? poses[Math.floor(this.elapsed * fps / 1000) % poses.length] : 0);
-    this.castShadow?.setFrame(`shadow-${this.direction}-${pose}`);
+    if (this.castShadow) {
+      const shadowFrame = `shadow-${this.direction}-${pose}`;
+      if (this.castShadow.frame.name !== shadowFrame) this.castShadow.setFrame(shadowFrame);
+    }
     const f = this.frames.get(`${this.attackPose === undefined ? 'walk' : 'attack'}-${this.direction}-${pose}`)
       ?? this.frames.get(`walk-${this.direction}-${pose}`)!;
     const key = this.motionSheet(f);

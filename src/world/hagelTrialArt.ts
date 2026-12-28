@@ -109,9 +109,16 @@ export class HagelTrialArt {
     const frame = effectsAtlas.frames[row * 4 + column]!;
     const image = this.effects[this.used] ??= this.scene.add.image(0, 0, EFFECTS).setName('hagel-shield-effect');
     this.used++;
-    image.setFrame(frame.name).setPosition(x, y).setDepth(y + 2)
-      .setOrigin(flip ? 1 - frame.originX : frame.originX, frame.originY)
-      .setScale(scale).setAlpha(alpha).setFlipX(flip).setVisible(true);
+    const ox = flip ? 1 - frame.originX : frame.originX;
+    if (image.frame.name !== frame.name || image.originX !== ox || image.originY !== frame.originY) {
+      image.setFrame(frame.name).setOrigin(ox, frame.originY);
+    }
+    if (image.x !== x || image.y !== y) image.setPosition(x, y);
+    if (image.depth !== y + 2) image.setDepth(y + 2);
+    if (image.scaleX !== scale || image.scaleY !== scale) image.setScale(scale);
+    if (image.alpha !== alpha) image.setAlpha(alpha);
+    if (image.flipX !== flip) image.setFlipX(flip);
+    if (!image.visible) image.setVisible(true);
   }
 
   private drawEffects(view: TrialView): void {

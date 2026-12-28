@@ -63,6 +63,7 @@ export function preloadMistWeaverClones(scene: Phaser.Scene): void {
 
 export class MistWeaverClones {
   private cast?: Cast;
+  private readonly markerPool: Phaser.GameObjects.Text[] = [];
 
   constructor(private readonly scene: Phaser.Scene, private readonly sites: readonly CloneSite[] = PREVIEW_CLONE_SITES) {
     for (const { key, data } of Object.values(MOTIONS)) {
@@ -82,17 +83,26 @@ export class MistWeaverClones {
 
   start(now: number, from: Point): void {
     if (this.cast) return;
-    this.cast = { start: now, from: { x: from.x, y: from.y }, clones: this.sites.map(site => {
+    this.cast = { start: now, from: { x: from.x, y: from.y }, clones: this.sites.map((site, i) => {
       const actor = this.scene.add.image(from.x, from.y, 'mist-weaver-form', form.frames[0].name)
         .setName(`mist-clone-${site.role}`).setAlpha(0.74);
       const prop = site.target || !site.prop ? undefined : site.role === 'untie' ? this.drawKnot(site.prop)
         : this.scene.add.image(site.prop.x, site.prop.y, 'mist-weaver-wrap', wrap.frames[2].name)
           .setOrigin(wrap.frames[2].originX, wrap.frames[2].originY).setScale(0.47).setDepth(site.prop.y)
           .setName('mist-clone-target-cocoon');
-      const marker = site.warning && this.scene.add.text(site.warning.x, site.warning.y,
-        site.role === 'untie' ? '! 매듭' : '! 고치', { fontFamily: 'system-ui, sans-serif', fontSize: '18px',
-          fontStyle: 'bold', color: '#ffd79e', backgroundColor: '#41221e' })
-        .setPadding(7, 4).setOrigin(.5).setResolution(2).setDepth(5010).setName('holdout-threat-marker');
+      let marker: Phaser.GameObjects.Text | undefined;
+      if (site.warning) {
+        const label = site.role === 'untie' ? '! 매듭' : '! 고치';
+        marker = this.markerPool[i];
+        if (!marker || !marker.scene) {
+          marker = this.markerPool[i] = this.scene.add.text(site.warning.x, site.warning.y, label, {
+            fontFamily: 'system-ui, sans-serif', fontSize: '18px', fontStyle: 'bold', color: '#ffd79e', backgroundColor: '#41221e',
+          }).setPadding(7, 4).setOrigin(.5).setResolution(2).setDepth(5010).setName('holdout-threat-marker');
+        } else {
+          if (marker.text !== label) marker.setText(label);
+          marker.setPosition(site.warning.x, site.warning.y).setVisible(true);
+        }
+      }
       return { actor, site, role: site.role, target: site.actor, prop, marker,
         baseAlpha: site.target?.alpha ?? 1, workMs: site.workMs ?? WORK_MS };
     }) };
@@ -166,7 +176,7 @@ export class MistWeaverClones {
     for (const clone of this.cast?.clones ?? []) {
       clone.actor.destroy();
       clone.prop?.destroy();
-      clone.marker?.destroy();
+      clone.marker?.setVisible(false);
       if (!clone.done) this.setTargetAlpha(clone, clone.baseAlpha);
     }
     this.cast = undefined;
@@ -178,7 +188,12 @@ export class MistWeaverClones {
   }
 
   private paint(clone: Clone, key: string, frame: StoryFrame, scale: number): void {
-    clone.actor.setTexture(key, frame.name).setOrigin(frame.originX, frame.originY).setScale(scale).setDepth(clone.actor.y);
+    const actor = clone.actor;
+    if (actor.texture.key !== key || actor.frame.name !== frame.name) {
+      actor.setTexture(key, frame.name).setOrigin(frame.originX, frame.originY);
+    }
+    if (actor.scaleX !== scale || actor.scaleY !== scale) actor.setScale(scale);
+    if (actor.depth !== actor.y) actor.setDepth(actor.y);
   }
 
   private drawKnot(at: Point): Phaser.GameObjects.Graphics {

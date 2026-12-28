@@ -10,6 +10,7 @@ const WARN = 0xffb04a;
 export class FrostManePainter {
   private readonly mark: Phaser.GameObjects.Graphics;
   private readonly ground: Phaser.GameObjects.Image;
+  private dirty = false;
 
   constructor(scene: Phaser.Scene) {
     this.mark = scene.add.graphics().setDepth(-40);
@@ -17,8 +18,8 @@ export class FrostManePainter {
   }
 
   clear(): void {
-    this.mark.clear();
-    this.ground.setVisible(false);
+    if (this.dirty) { this.mark.clear(); this.dirty = false; }
+    if (this.ground.visible) this.ground.setVisible(false);
   }
 
   draw(cast: Readonly<BearCast> | undefined, body: Vec, aim: Vec, cart: Vec | undefined, time: number): void {
@@ -31,13 +32,19 @@ export class FrostManePainter {
     else if (cast.step === 'windup' && cart) this.cartPath(body, aim, cartStop(body, cart), elapsed, blink);
   }
 
+  private setGroundTex(key: string): Phaser.GameObjects.Image {
+    if (this.ground.texture.key !== key) this.ground.setTexture(key);
+    return this.ground;
+  }
+
   /** 내려찍기 예고: 갈라질 땅 */
   private crackWarning({ x, y }: Vec, elapsed: number, blink: number): void {
+    this.dirty = true;
     const { rx, ry, telegraphMs } = FROST_MANE.slam;
     const t = Math.min(1, elapsed / telegraphMs);
-    this.ground.setTexture(BEAR_GROUND.slam).setRotation(0).setPosition(x, y)
+    this.setGroundTex(BEAR_GROUND.slam).setRotation(0).setPosition(x, y)
       .setDisplaySize(rx * 2, ry * 2).setAlpha(.25 + .6 * t).setVisible(true);
-    this.mark.lineStyle(4, WARN, 0.5 + 0.5 * blink).strokeEllipse(x, y, rx * 2, ry * 2);
+    this.mark.lineStyle(4, WARN, 0.5 + 0.5 * blink).strokeEllipse(x, y, rx * 2, ry * 2, 24);
   }
 
   /** 갈라진 땅이 터져 스러진다 */
@@ -45,13 +52,15 @@ export class FrostManePainter {
     const { rx, ry } = FROST_MANE.slam;
     const t = Math.min(1, elapsed / 320);
     if (t >= 1) return;
-    this.ground.setTexture(BEAR_GROUND.slam).setRotation(0).setPosition(x, y)
+    this.dirty = true;
+    this.setGroundTex(BEAR_GROUND.slam).setRotation(0).setPosition(x, y)
       .setDisplaySize(rx * 2, ry * 2).setAlpha(1 - t).setVisible(true);
-    this.mark.lineStyle(6, 0xeaf6ff, 0.8 * (1 - t)).strokeEllipse(x, y, rx * 2 * (1 + 0.25 * t), ry * 2 * (1 + 0.25 * t));
+    this.mark.lineStyle(6, 0xeaf6ff, 0.8 * (1 - t)).strokeEllipse(x, y, rx * 2 * (1 + 0.25 * t), ry * 2 * (1 + 0.25 * t), 24);
   }
 
   /** 수레 돌진 예고: 몸에서 수레 앞까지의 길 */
   private cartPath(body: Vec, aim: Vec, stop: Vec, elapsed: number, blink: number): void {
+    this.dirty = true;
     const g = this.mark;
     const t = Math.min(1, elapsed / FROST_MANE.cart.windupMs);
     const half = FROST_MANE.cart.ry * 1.4;
@@ -59,7 +68,7 @@ export class FrostManePainter {
     const dx = stop.x - body.x, dy = stop.y - body.y;
     const length = Math.hypot(dx, dy);
     if (length > 0) {
-      this.ground.setTexture(BEAR_GROUND.cart).setPosition(body.x + dx / 2, body.y + dy / 2)
+      this.setGroundTex(BEAR_GROUND.cart).setPosition(body.x + dx / 2, body.y + dy / 2)
         .setRotation(Math.atan2(dy, dx)).setDisplaySize(length, half * 2).setAlpha(.25 + .6 * t).setVisible(true);
     }
     g.fillStyle(0xff9a5a, 0.12 + 0.16 * t);

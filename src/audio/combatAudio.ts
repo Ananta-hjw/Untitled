@@ -218,6 +218,18 @@ export class CombatAudio {
     this.preloadSamples(ctx);
   }
 
+  /** 막기/패링 자세를 세우는 순간의 짧은 강철 전개음('챡!'). 패링 적중음보다 훨씬 가볍게 울려 전환만 또렷이 알린다. */
+  playGuardRaise(fromAttack = false): void {
+    const ctx = this.readyContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const boost = fromAttack ? 1.18 : 1.0;
+    // 짧은 검날 마찰음 + 맑은 고역 틱(패링 '채앵'과 겹치거나 혼동되지 않는 45ms 단음)
+    this.playNoise(ctx, now, 0.036, fromAttack ? 3400 : 2800, 'bandpass', 2.4, 0.075 * boost);
+    this.playTone(ctx, now, 'triangle', fromAttack ? 1680 : 1480, fromAttack ? 2360 : 2040, 0.044, 0.055 * boost);
+    this.playTone(ctx, now, 'sine', 260, 140, 0.038, 0.045 * boost);
+  }
+
   /** 정밀 패링(parry-2 단일 강철 음원 통일 + 미세 피치 리듬, 없으면 합성음) 또는 불완전 막기("텅!") + 모바일 진동 */
   playParry(grade: 'perfect' | 'imperfect', chain = 1, heavy = false): void {
     this.vibrate(grade === 'perfect' ? (heavy ? [16, 22, 36] : chain >= 2 ? [14, 22, 26] : 18) : 10);

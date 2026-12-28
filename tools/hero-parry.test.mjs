@@ -126,3 +126,22 @@ test('차지 패링을 배우기 전에는 길게 눌러도 모으지 않는다'
   stance.update(2016, { ...press, held: false });
   assert.ok(!names(host.log).includes('audio.playUnboundRelease'));
 });
+
+test('공격 캔슬 패링: 방향키가 없으면 위협 적 정렬과 궤적 정리(time)를 호출하고, 방향키가 있으면 입력 방향을 따른다', () => {
+  const dropTimes = [];
+  const aimed = [];
+  const host = fakeCombat({
+    blade: { drop: t => dropTimes.push(t) },
+    aimGuardThreat: fromAttack => aimed.push(fromAttack),
+  });
+  host.player.isAttacking = true;
+  const stance = new GuardStance(host);
+  stance.update(1000, { pressed: true, held: true, move: { x: 0, y: 0 }, canCharge: true });
+  assert.deepEqual(dropTimes, [1000]);
+  assert.deepEqual(aimed, [true]);
+
+  // 방향키 입력이 있으면 수동 방향이 우선하므로 자동 위협 정렬을 부르지 않는다
+  stance.update(1600, { pressed: true, held: true, move: { x: -1, y: 0 }, canCharge: true });
+  assert.deepEqual(dropTimes, [1000, 1600]);
+  assert.deepEqual(aimed, [true]);
+});

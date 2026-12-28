@@ -46,7 +46,8 @@ export class BossEffectBursts {
   }
 
   private draw({ image, frames, width }: Burst, progress: number): void {
-    image.setFrame(frames[Math.floor(progress * frames.length)]!)
-      .setScale(width * (1 + progress * 0.20) / image.frame.width).setAlpha(1 - progress ** 1.6);
+    const frame = frames[Math.floor(progress * frames.length)]!;
+    if (image.frame.name !== frame) image.setFrame(frame);
+    image.setScale(width * (1 + progress * 0.20) / image.frame.width).setAlpha(1 - progress ** 1.6);
   }
 }

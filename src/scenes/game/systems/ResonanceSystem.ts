@@ -9,6 +9,9 @@ import type { SaveStorage } from '../../../entities/saveData';
 import { ActionButton } from '../../../ui/ActionButton';
 import { BUTTON_RADIUS } from '../../../ui/buttonLayout';
 import { actionIcon } from '../../../ui/actionIcons';
+import { bakeTexture } from '../../../world/bakedTexture';
+
+const BLADE_SHEATH_TEX = 'resonance-blade-sheath';
 
 /** 이번 프레임에 공명 버튼을 누른 결과 */
 export type ResonancePress = 'started' | 'cracked' | 'empty' | undefined;
@@ -29,8 +32,10 @@ export class ResonanceSystem {
   until = 0;
   button?: ActionButton;
   aura?: Phaser.GameObjects.Graphics;
-  private bladeInk?: Phaser.GameObjects.Graphics;
-  private bladeGlow?: Phaser.GameObjects.Graphics;
+  private bladeInk?: Phaser.GameObjects.Image;
+  private bladeGlow?: Phaser.GameObjects.Image;
+  private bladeAccent?: Phaser.GameObjects.Image;
+  private bladeCore?: Phaser.GameObjects.Image;
   private auraStage = -1;
   private keys: Phaser.Input.Keyboard.Key[] = [];
   private keyPressed = false;
@@ -82,8 +87,19 @@ export class ResonanceSystem {
     });
     this.aura = scene.add.graphics().setVisible(false);
     this.auraStage = -1;
-    this.bladeInk = scene.add.graphics().setVisible(false).setBlendMode(Phaser.BlendModes.NORMAL);
-    this.bladeGlow = scene.add.graphics().setVisible(false).setBlendMode(Phaser.BlendModes.ADD);
+    bakeTexture(scene.textures, BLADE_SHEATH_TEX, 64, 16, pen => {
+      pen.fillStyle = '#ffffff';
+      pen.beginPath();
+      pen.moveTo(0, 0);
+      pen.lineTo(64, 8);
+      pen.lineTo(0, 16);
+      pen.closePath();
+      pen.fill();
+    });
+    this.bladeInk = scene.add.image(0, 0, BLADE_SHEATH_TEX).setOrigin(0, 0.5).setVisible(false).setBlendMode(Phaser.BlendModes.NORMAL);
+    this.bladeGlow = scene.add.image(0, 0, BLADE_SHEATH_TEX).setOrigin(0, 0.5).setVisible(false).setBlendMode(Phaser.BlendModes.ADD);
+    this.bladeAccent = scene.add.image(0, 0, BLADE_SHEATH_TEX).setOrigin(0, 0.5).setVisible(false).setBlendMode(Phaser.BlendModes.ADD);
+    this.bladeCore = scene.add.image(0, 0, BLADE_SHEATH_TEX).setOrigin(0, 0.5).setVisible(false).setBlendMode(Phaser.BlendModes.ADD);
   }
 
   private redrawFootAura(weaponRank: number): void {
@@ -166,40 +182,36 @@ export class ResonanceSystem {
         aura.setPosition(hero.x, hero.y).setDepth(hero.depth - 1).setAlpha(0.65 + 0.35 * Math.sin(now / 120));
       }
     }
-    const bInk = this.bladeInk, bGlow = this.bladeGlow;
-    if (bInk && bGlow) {
+    const bInk = this.bladeInk, bGlow = this.bladeGlow, bAccent = this.bladeAccent, bCore = this.bladeCore;
+    if (bInk && bGlow && bAccent && bCore) {
       const pal = weaponSlashPalette(weaponRank, on);
       // 1·3·5단계는 평소(공명 OFF)에도 얇은 고유 빛, 공명 ON 시에는 보색 각성 빛으로 칼날을 상시 덮어씌운다(0단계 제외).
       const showBlade = !!(pal.glowWrap && !hideBladeOverlay && blade);
-      bInk.clear().setVisible(showBlade);
-      bGlow.clear().setVisible(showBlade);
-      if (showBlade && blade) {
-        const dx = blade.tip.x - blade.base.x, dy = blade.tip.y - blade.base.y;
-        const len = Math.hypot(dx, dy);
-        if (len > 10) {
-          const px = -dy / len, py = dx / len;
-          const pulse = 0.90 + 0.10 * Math.sin(now / (on ? 65 : 95));
-          const scale = on ? 1.0 : 0.72;
-          const ext = (on ? 0.08 : 0.04);
-          // 가운데가 부풀지 않는 날렵한 면도날 직선 테이퍼(칼날 윤곽만 살짝 빛나고 궤적이 돋보이게)
-          const drawEdge = (target: Phaser.GameObjects.Graphics, baseHalfW: number, tipExt: number, color: number, alpha: number) => {
-            const tipX = blade.tip.x + dx * tipExt;
-            const tipY = blade.tip.y + dy * tipExt;
-            target.fillStyle(color, alpha).beginPath();
-            target.moveTo(blade.base.x + px * baseHalfW, blade.base.y + py * baseHalfW);
-            target.lineTo(tipX, tipY);
-            target.lineTo(blade.base.x - px * baseHalfW, blade.base.y - py * baseHalfW);
-            target.closePath().fillPath();
-          };
-          bInk.setDepth(hero.depth + 4.8);
-          bGlow.setDepth(hero.depth + 5.0);
-          drawEdge(bInk, 3.6 * scale * pulse, ext + 0.02, pal.outer, on ? 0.36 : 0.22);
-          drawEdge(bGlow, 5.4 * scale * pulse, ext + 0.04, pal.bladeSheath, on ? 0.26 : 0.16);
-          if (pal.dualAccent !== undefined) {
-            drawEdge(bGlow, 3.0 * scale * pulse, ext + 0.02, pal.dualAccent, on ? 0.34 : 0.20);
-          }
-          drawEdge(bGlow, 1.5 * scale, ext, pal.core, on ? 0.84 : 0.62);
-        }
+      const dx = showBlade && blade ? blade.tip.x - blade.base.x : 0;
+      const dy = showBlade && blade ? blade.tip.y - blade.base.y : 0;
+      const len = showBlade ? Math.hypot(dx, dy) : 0;
+      if (showBlade && blade && len > 10) {
+        const rot = Math.atan2(dy, dx);
+        const pulse = 0.90 + 0.10 * Math.sin(now / (on ? 65 : 95));
+        const scale = on ? 1.0 : 0.72;
+        const ext = on ? 0.08 : 0.04;
+        const place = (img: Phaser.GameObjects.Image, baseHalfW: number, tipExt: number, color: number, alpha: number, depth: number) => {
+          img.setPosition(blade.base.x, blade.base.y).setRotation(rot)
+            .setDisplaySize(len * (1 + tipExt), baseHalfW * 2).setTint(color).setAlpha(alpha);
+          if (img.depth !== depth) img.setDepth(depth);
+          if (!img.visible) img.setVisible(true);
+        };
+        place(bInk, 3.6 * scale * pulse, ext + 0.02, pal.outer, on ? 0.36 : 0.22, hero.depth + 4.8);
+        place(bGlow, 5.4 * scale * pulse, ext + 0.04, pal.bladeSheath, on ? 0.26 : 0.16, hero.depth + 5.0);
+        if (pal.dualAccent !== undefined) {
+          place(bAccent, 3.0 * scale * pulse, ext + 0.02, pal.dualAccent, on ? 0.34 : 0.20, hero.depth + 5.05);
+        } else if (bAccent.visible) bAccent.setVisible(false);
+        place(bCore, 1.5 * scale, ext, pal.core, on ? 0.84 : 0.62, hero.depth + 5.1);
+      } else {
+        if (bInk.visible) bInk.setVisible(false);
+        if (bGlow.visible) bGlow.setVisible(false);
+        if (bAccent.visible) bAccent.setVisible(false);
+        if (bCore.visible) bCore.setVisible(false);
       }
     }
     return { press, toggled: on !== wasActive };

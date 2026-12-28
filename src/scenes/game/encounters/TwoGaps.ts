@@ -73,9 +73,10 @@ export class TwoGaps implements Encounter<Enemy> {
       this.resetLossless('무릎이 꺾였다');
       return;
     }
-    const alive = this.foes
-      .filter(f => host.fighting(f.enemy))
-      .map(f => ({ id: f.id, y: f.enemy.character.y }));
+    const alive: Array<{ id: string; y: number }> = [];
+    for (const f of this.foes) {
+      if (host.fighting(f.enemy)) alive.push({ id: f.id, y: f.enemy.character.y });
+    }
     for (const ev of this.run.step(now, alive)) this.play(ev, now);
     if (!this.run) return;
     const waveNum = Math.max(1, this.run.wave + 1);

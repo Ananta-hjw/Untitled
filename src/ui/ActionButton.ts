@@ -218,14 +218,15 @@ export class ActionButton {
     this.image.setTexture(buttonSkin(this.scene, this.radius, color));
   }
 
-  /** 원형 암부가 시계 방향으로 줄어든다. 각도·남은 초가 바뀔 때만 다시 그린다. */
+  /** 원형 암부가 시계 방향으로 줄어든다. 6도 단위·남은 초가 바뀔 때만 다시 그려 매 프레임 원호 테셀레이션을 줄인다. */
   setCooldown(remaining: number, duration: number): void {
     const { step, seconds } = cooldownDisplay(remaining, duration);
-    if (step === this.cooldownStep && seconds === this.cooldownSeconds) return;
+    const visualStep = step > 0 ? Math.min(360, Math.max(6, Math.ceil(step / 6) * 6)) : 0;
+    if (visualStep === this.cooldownStep && seconds === this.cooldownSeconds) return;
     const wasActive = this.cooldownStep > 0;
-    this.cooldownStep = step;
+    this.cooldownStep = visualStep;
     this.cooldownSeconds = seconds;
-    if (wasActive !== (step > 0)) this.refresh();
+    if (wasActive !== (visualStep > 0)) this.refresh();
     else this.drawCooldown();
   }
 

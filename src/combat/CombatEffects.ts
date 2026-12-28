@@ -14,7 +14,7 @@ const SWING_REVEAL_MS = 74;
 const THRUST_FADE_IN_MS = 24;
 const GHOST_FADE_MS = 220;
 const POTION_GLOW_MS = 840;
-const POTION_MOTES = 13;
+const POTION_MOTES = 10;
 
 const TRAIL_PALETTE: Record<TrailStyle, { outer: number; outerAlpha: number; inner: number; innerAlpha: number; core: number; ink: number; widthScale: number }> = {
   stage1: { outer: 0x3b6088, outerAlpha: 0.40, inner: 0xc8e2f8, innerAlpha: 0.66, core: 0xf7fbff, ink: 0x0c1424, widthScale: 0.88 },
@@ -112,8 +112,8 @@ export class CombatEffects {
     const ring = Phaser.Math.Clamp(age / 430, 0, 1);
     const radius = 30 + 50 * (1 - (1 - ring) ** 2);
     const ringAlpha = (1 - ring) ** 1.6;
-    graphic.lineStyle(7, 0x57cfa3, 0.21 * ringAlpha).strokeEllipse(0, -4, radius * 2, radius * 0.62);
-    graphic.lineStyle(2.5, 0xc7ffd0, 0.84 * ringAlpha).strokeEllipse(0, -4, radius * 2, radius * 0.62);
+    graphic.lineStyle(7, 0x57cfa3, 0.21 * ringAlpha).strokeEllipse(0, -4, radius * 2, radius * 0.62, 20);
+    graphic.lineStyle(2.5, 0xc7ffd0, 0.84 * ringAlpha).strokeEllipse(0, -4, radius * 2, radius * 0.62, 20);
 
     for (let i = 0; i < POTION_MOTES; i++) {
       const delay = 14 + (i % 5) * 34;
@@ -174,6 +174,16 @@ export class CombatEffects {
     effect.graphic.clear().setActive(true).setVisible(true).setAlpha(1).setDepth(depth)
       .setBlendMode(Phaser.BlendModes.ADD).setData('attackStage', stage + 1);
     return effect;
+  }
+
+  /** 공격이 패링 등으로 캔슬됐을 때 남은 검기 궤적이 방어 자세를 가리지 않도록 빠르게 걷어낸다. */
+  fadeOutAttack(effect: AttackEffect, time: number, fadeMs = 45): void {
+    if (!effect.graphic.active) return;
+    const cutoff = time - Math.max(0, ATTACK_FADE_MS - fadeMs);
+    effect.activeUntil = Math.min(effect.activeUntil, cutoff);
+    const alpha = this.alphaOf(effect, time);
+    effect.inkGraphic.setAlpha(alpha);
+    effect.graphic.setAlpha(alpha);
   }
 
   drawAttack(effect: AttackEffect, sweep: BladeSweep, time: number, displayed: Blade, origin?: { x: number; y: number }): void {
@@ -811,11 +821,15 @@ export class CombatEffects {
         effect.inkGraphic.clear().setActive(false).setVisible(false);
         effect.graphic.clear().setActive(false).setVisible(false);
       } else {
-        // drawAttack이 이번 프레임에 그리지 않은 활성 궤적(페이드아웃·콤보/회피 캔슬 포함)도 매 프레임 끊김 없이 이어 그린다.
-        if (effect.origin && effect.direction && effect.lastDrawnAt !== time) {
+        // 활성 구간(time <= activeUntil) 중 drawAttack이 안 돌았을 때만 이어 그리고,
+        // 페이드아웃 구간(time > activeUntil)에는 마지막 궤적 기하를 동결해 DrawTape 캐시로 알파만 낮춘다.
+        const needsRedraw = effect.origin && effect.direction && effect.lastDrawnAt !== time
+          && (time <= effect.activeUntil || effect.lastDrawnAt === -Infinity);
+        if (needsRedraw && effect.origin && effect.direction) {
           const age = Math.max(0, time - effect.startedAt);
           const totalLife = Math.max(120, (effect.activeUntil - effect.startedAt) + ATTACK_FADE_MS);
           const slashPal = this.slashPaletteOf(effect);
+          effect.lastDrawnAt = time;
           if (effect.stage === 2 && effect.style === 'counter') {
             const last = effect.samples[effect.samples.length - 1];
             if (last) {
@@ -833,12 +847,12 @@ export class CombatEffects {
             if (effect.stage === 2) {
               this.renderSpinCleave(
                 effect.inkGraphic, effect.graphic, effect.origin, effect.direction, effect.style, effect.weapon,
-                age, totalLife, effect.absorbTier, effect.absorbColor, slashPal, effect.resonating, false,
+                age, totalLife, effect.absorbTier, effect.absorbColor, slashPal, effect.resonating, false, effect.reachScale,
               );
             } else {
               this.renderMistArc(
                 effect.inkGraphic, effect.graphic, effect.origin, effect.direction, effect.stage, effect.style, effect.weapon,
-                age, totalLife, effect.absorbTier, effect.absorbColor, slashPal, effect.resonating, false,
+                age, totalLife, effect.absorbTier, effect.absorbColor, slashPal, effect.resonating, false, effect.reachScale,
               );
             }
           }

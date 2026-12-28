@@ -182,6 +182,7 @@ export const NORTH_SANCTUM_STAGE: StageDefinition<SanctumStage> = {
       wardenAsleep(visible) {
         wardenFighting = !visible;
         asleep.setVisible(visible);
+        ownFlame.setActive(visible);
         placeObstacles();
       },
       wardenRetires(from) {
@@ -214,9 +215,11 @@ export const NORTH_SANCTUM_STAGE: StageDefinition<SanctumStage> = {
       update(now) {
         const ms = Math.max(0, now - last);
         last = now;
-        weight.update(ms);
-        fire.update(ms);
-        ownFlame.update(ms);
+        if (!wardenFighting) {
+          weight.update(ms);
+          fire.update(ms);
+          ownFlame.update(ms);
+        }
         if (retiring?.update(ms)) {
           retiring.destroy();
           retiring = undefined;

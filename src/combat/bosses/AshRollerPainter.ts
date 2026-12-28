@@ -20,9 +20,12 @@ export class AshRollerPainter {
     if (registerBossEffect(scene, PLATEAU_IMPACT_ART)) this.impacts = new BossEffectBursts(scene, PLATEAU_IMPACT_ART);
   }
 
+  private groundDirty = false;
+  private overDirty = false;
+
   clear(): void {
-    this.ground.clear();
-    this.over.clear();
+    if (this.groundDirty) { this.ground.clear(); this.groundDirty = false; }
+    if (this.overDirty) { this.over.clear(); this.overDirty = false; }
     this.impacts?.clear();
     this.crashed = undefined;
   }
@@ -33,12 +36,12 @@ export class AshRollerPainter {
   }
 
   draw(cast: Readonly<RollCast> | undefined, body: Vec, aim: Vec, time: number): void {
-    this.ground.clear();
-    this.over.clear();
+    if (this.groundDirty) { this.ground.clear(); this.groundDirty = false; }
+    if (this.overDirty) { this.over.clear(); this.overDirty = false; }
     this.impacts?.update(time);
     this.dust(time);
-    if (cast?.step === 'curl') this.path(body, aim, (time - cast.at) / ASH_ROLLER.roll.windupMs);
-    else if (cast?.step === 'belly') this.stars(body, time);
+    if (cast?.step === 'curl') { this.groundDirty = true; this.path(body, aim, (time - cast.at) / ASH_ROLLER.roll.windupMs); }
+    else if (cast?.step === 'belly') { this.overDirty = true; this.stars(body, time); }
   }
 
   private path(from: Vec, aim: Vec, p: number): void {
@@ -62,6 +65,7 @@ export class AshRollerPainter {
     if (!crashed) return;
     const p = (time - crashed.at) / CRASH_MS;
     if (p >= 1) { this.crashed = undefined; return; }
+    this.overDirty = true;
     this.over.setDepth(crashed.y + 3).fillStyle(0xcdbba0, 0.75 * (1 - p));
     for (let i = 0; i < 8; i++) {
       const turn = i * Math.PI / 4 + 0.3, reach = 18 + 74 * p;

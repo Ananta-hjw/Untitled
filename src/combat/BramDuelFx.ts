@@ -18,6 +18,8 @@ export class BramDuelFx {
   private readonly stanceArt?: Phaser.GameObjects.Image;
   private readonly catchArt?: Phaser.GameObjects.Image;
   private caughtAt = -Infinity;
+  private gDirty = false;
+  private groundDirty = false;
 
   constructor(scene: Phaser.Scene) {
     this.g = scene.add.graphics().setName('bram-duel-fx');
@@ -35,11 +37,11 @@ export class BramDuelFx {
   }
 
   clear(): void {
-    this.g.clear();
-    this.ground.clear();
-    this.slashArt?.setVisible(false);
-    this.sweepArt?.setVisible(false);
-    this.stanceArt?.setVisible(false);
+    if (this.gDirty) { this.g.clear(); this.gDirty = false; }
+    if (this.groundDirty) { this.ground.clear(); this.groundDirty = false; }
+    if (this.slashArt?.visible) this.slashArt.setVisible(false);
+    if (this.sweepArt?.visible) this.sweepArt.setVisible(false);
+    if (this.stanceArt?.visible) this.stanceArt.setVisible(false);
   }
 
   cancelCatch(): void {
@@ -70,14 +72,18 @@ export class BramDuelFx {
     const from = base - side * 1.28, to = from + side * 2.56 * swing;
     const cy = y - height * 0.45;
     if (this.slashArt) {
-      const art = this.slashArt.setFrame(side === 1 ? 'slash-1' : 'slash-2');
+      const frame = side === 1 ? 'slash-1' : 'slash-2';
+      if (this.slashArt.frame.name !== frame) this.slashArt.setFrame(frame);
       const angle = base + side * (swing - 1) * 0.4;
       const width = reach * (0.72 + 0.32 * swing);
-      art.setPosition(x + aim.x * reach * 0.49, cy + aim.y * reach * 0.30)
+      this.slashArt.setPosition(x + aim.x * reach * 0.49, cy + aim.y * reach * 0.30)
         .setRotation(Math.atan2(Math.sin(angle) * VERTICAL_SPEED_RATIO, Math.cos(angle)))
-        .setScale(width / art.frame.width).setAlpha(0.8 * fade).setTint(0xded5bc).setDepth(y + 2).setVisible(true);
+        .setScale(width / this.slashArt.frame.width).setAlpha(0.8 * fade).setTint(0xded5bc);
+      if (this.slashArt.depth !== y + 2) this.slashArt.setDepth(y + 2);
+      if (!this.slashArt.visible) this.slashArt.setVisible(true);
       return;
     }
+    this.gDirty = true;
     const steps = 14;
     const outer: Phaser.Math.Vector2[] = [], inner: Phaser.Math.Vector2[] = [];
     const inkOut: Phaser.Math.Vector2[] = [], inkIn: Phaser.Math.Vector2[] = [];
@@ -111,19 +117,23 @@ export class BramDuelFx {
    */
   stance(stance: BramStance, x: number, y: number, height: number, facing: { x: number; y: number }, time: number, settled: number, held: number): void {
     this.clear();
-    const g = this.g.setDepth(y + 2);
     if (stance === 'level') {
+      this.groundDirty = true;
       const { rx, ry } = BRAM_DUEL.level;
-      this.ground.fillStyle(0x8d5fd0, 0.10 * settled + 0.12 * held).fillEllipse(x, y, rx * 2, ry * 2);
-      this.ground.fillStyle(0xc9a6ff, 0.20).fillEllipse(x, y, rx * 2 * held, ry * 2 * held);
-      this.ground.lineStyle(3, 0xd9c2ff, 0.65 * settled).strokeEllipse(x, y, rx * 2, ry * 2);
+      this.ground.fillStyle(0x8d5fd0, 0.10 * settled + 0.12 * held).fillEllipse(x, y, rx * 2, ry * 2, 24);
+      this.ground.fillStyle(0xc9a6ff, 0.20).fillEllipse(x, y, rx * 2 * held, ry * 2 * held, 24);
+      this.ground.lineStyle(3, 0xd9c2ff, 0.65 * settled).strokeEllipse(x, y, rx * 2, ry * 2, 24);
       return;
     }
     if (stance === 'lowered') {
+      this.groundDirty = true;
+      this.gDirty = true;
+      const g = this.g;
+      if (g.depth !== y + 2) g.setDepth(y + 2);
       const tx = x + facing.x * 46, ty = y + facing.y * 24;
       const breath = 0.5 + 0.5 * Math.sin(time / 240);
       this.ground.lineStyle(2.5, BLADE, (0.35 + 0.3 * breath) * settled)
-        .strokeEllipse(tx, ty, 70 + 26 * breath, 34 + 12 * breath);
+        .strokeEllipse(tx, ty, 70 + 26 * breath, 34 + 12 * breath, 22);
       g.lineStyle(2, EDGE, 0.8 * settled).lineBetween(tx - 9, ty, tx + 9, ty).lineBetween(tx, ty - 9, tx, ty + 9);
       return;
     }
@@ -131,26 +141,37 @@ export class BramDuelFx {
     const pulse = 0.55 + 0.45 * Math.sin(time / 70);
     if (this.stanceArt) {
       this.stanceArt.setPosition(tipX, top).setScale((26 + 20 * held + 6 * pulse) / this.stanceArt.frame.height)
-        .setAlpha(settled * (0.4 + 0.6 * held)).setDepth(y + 2).setVisible(true);
-    } else g.fillStyle(EDGE, settled * (0.4 + 0.6 * held)).fillCircle(tipX, top, 6 + 8 * held);
+        .setAlpha(settled * (0.4 + 0.6 * held));
+      if (this.stanceArt.depth !== y + 2) this.stanceArt.setDepth(y + 2);
+      if (!this.stanceArt.visible) this.stanceArt.setVisible(true);
+    } else {
+      this.gDirty = true;
+      if (this.g.depth !== y + 2) this.g.setDepth(y + 2);
+      this.g.fillStyle(EDGE, settled * (0.4 + 0.6 * held)).fillCircle(tipX, top, 6 + 8 * held);
+    }
   }
 
   /** 눕힌 칼이 몸 둘레를 한 바퀴 돈다. t는 휘두르기 시작(0)부터 칼빛이 사라질 때(1)까지 */
   sweep(x: number, y: number, height: number, aim: { x: number; y: number }, t: number, strikeEnd: number, rx: number, ry: number): void {
     this.clear();
     if (t < 0 || t >= 1) return;
-    const g = this.g.setDepth(y + 2);
     const swing = Math.min(1, t / strikeEnd);
     const release = Math.max(0, (t - strikeEnd) / (1 - strikeEnd));
     const fade = 1 - release;
     if (this.sweepArt) {
       const frame = STEEL_SWEEP_FRAMES[swing < 0.72 ? 0 : release < 0.24 ? 1 : 2];
       const spread = 0.88 + 0.12 * swing + 0.08 * release;
-      this.sweepArt.setFrame(frame).setPosition(x, y - height * 0.22)
-        .setDisplaySize(rx * 2 * spread, ry * 2 * spread).setDepth(y + 2)
-        .setFlipX(aim.x > 0).setAlpha((0.62 + 0.38 * swing) * fade ** 1.2).setVisible(true);
+      if (this.sweepArt.frame.name !== frame) this.sweepArt.setFrame(frame);
+      this.sweepArt.setPosition(x, y - height * 0.22)
+        .setDisplaySize(rx * 2 * spread, ry * 2 * spread)
+        .setFlipX(aim.x > 0).setAlpha((0.62 + 0.38 * swing) * fade ** 1.2);
+      if (this.sweepArt.depth !== y + 2) this.sweepArt.setDepth(y + 2);
+      if (!this.sweepArt.visible) this.sweepArt.setVisible(true);
       return;
     }
+    this.gDirty = true;
+    const g = this.g;
+    if (g.depth !== y + 2) g.setDepth(y + 2);
     const from = Math.atan2(aim.y, aim.x) - Math.PI * 0.9;
     const cy = y - height * 0.3;
     // 칼끝에서 멀어질수록 가늘고 옅어지는 꼬리

@@ -44,11 +44,17 @@ export function preloadGardenWater(scene: Phaser.Scene): void {
  * 그리기만 한다. 맞았는지는 Enemy가 정하고 씬(onBossHazard)이 처리한다.
  */
 export class GardenSkills {
+  private readonly staticPools: Phaser.GameObjects.Graphics;
   private readonly ground: Phaser.GameObjects.Graphics;
   private readonly air: Phaser.GameObjects.Graphics;
-  private readonly veil: Phaser.GameObjects.Graphics;
+  private readonly veil: Phaser.GameObjects.Rectangle;
   private effects: Effect[] = [];
   private petal?: Phaser.GameObjects.Image;
+  private pondPetal?: Phaser.GameObjects.Image;
+  private pondPetalLookedUp = false;
+  private poolsKey = '';
+  private groundDirty = false;
+  private airDirty = false;
   private readonly current?: Phaser.GameObjects.Image;
   private readonly rain?: Phaser.GameObjects.TileSprite;
   private readonly waterSprites: Phaser.GameObjects.Image[] = [];
@@ -60,9 +66,11 @@ export class GardenSkills {
   private activeDetails = 0;
 
   constructor(private readonly scene: Phaser.Scene) {
+    this.staticPools = scene.add.graphics().setDepth(-43.5);
     this.ground = scene.add.graphics().setDepth(-43);
     this.air = scene.add.graphics().setDepth(8800);
-    this.veil = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH_LIGHTING + 2);
+    this.veil = scene.add.rectangle(0, 0, scene.scale.gameSize.width, VIEW_HEIGHT, 0x1c3448, 0.34)
+      .setOrigin(0).setScrollFactor(0).setDepth(DEPTH_LIGHTING + 2).setVisible(false);
     if (registerBossEffect(scene, GARDEN_CURRENT_ART)) {
       this.current = scene.add.image(0, 0, GARDEN_CURRENT_ART, 'cast-gather')
         .setDepth(8799).setName('gardener-current-art').setVisible(false);
@@ -116,24 +124,37 @@ export class GardenSkills {
   }
 
   update(now: number, gardener: Enemy | undefined): void {
-    const ground = this.ground.clear();
-    const air = this.air.clear();
-    this.veil.clear();
+    if (this.groundDirty) { this.ground.clear(); this.groundDirty = false; }
+    if (this.airDirty) { this.air.clear(); this.airDirty = false; }
+    if (this.veil.visible) this.veil.setVisible(false);
     this.activeWaterSprites = 0;
     this.activeDetails = 0;
     this.hideTransientArt();
     const skills = gardener?.character.alive ? gardener.skillsOf('undying-gardener') : undefined;
     const cast = skills?.casting;
-    if (skills) this.drawPools(skills.pools, cast, now, ground);
-    if (skills && cast && gardener) this.drawCast(cast, skills.lashAim, gardener, now, ground, air);
-    if (gardener && skills && now < skills.downpourUntil) this.drawDownpour(gardener, skills.downpourUntil - now, now, air);
-    this.effects = this.effects.filter(e => now < e.until);
-    for (const e of this.effects) this.drawEffect(e, now, ground);
-    for (let i = this.activeWaterSprites; i < this.waterSprites.length; i++) this.waterSprites[i]?.setVisible(false);
-    for (let i = this.activeDetails; i < this.details.length; i++) this.details[i]!.setVisible(false);
-    (this.scene.children.getByName(POND_PETAL_TEXTURE) as Phaser.GameObjects.Image | undefined)?.setAlpha(
-      this.effects.some(e => e.kind === 'petal') ? 0 : 1,
-    );
+    if (skills) this.drawPools(skills.pools, cast, now, this.ground);
+    else if (this.poolsKey) { this.staticPools.clear(); this.poolsKey = ''; }
+    if (skills && cast && gardener) this.drawCast(cast, skills.lashAim, gardener, now, this.ground, this.air);
+    if (gardener && skills && now < skills.downpourUntil) this.drawDownpour(gardener, skills.downpourUntil - now, now, this.air);
+    let hasPetalEffect = false;
+    for (let i = this.effects.length - 1; i >= 0; i--) {
+      if (now >= this.effects[i]!.until) this.effects.splice(i, 1);
+    }
+    for (const e of this.effects) {
+      if (e.kind === 'petal') hasPetalEffect = true;
+      this.groundDirty = true;
+      this.drawEffect(e, now, this.ground);
+    }
+    for (let i = this.activeWaterSprites; i < this.waterSprites.length; i++) if (this.waterSprites[i]?.visible) this.waterSprites[i]!.setVisible(false);
+    for (let i = this.activeDetails; i < this.details.length; i++) if (this.details[i]!.visible) this.details[i]!.setVisible(false);
+    if (!this.pondPetalLookedUp || (this.pondPetal && !this.pondPetal.scene)) {
+      this.pondPetal = this.scene.children.getByName(POND_PETAL_TEXTURE) as Phaser.GameObjects.Image | undefined;
+      this.pondPetalLookedUp = true;
+    }
+    if (this.pondPetal) {
+      const targetAlpha = hasPetalEffect ? 0 : 1;
+      if (this.pondPetal.alpha !== targetAlpha) this.pondPetal.setAlpha(targetAlpha);
+    }
   }
 
   private drawCast(cast: Readonly<GardenCast>, aim: Point, gardener: Enemy, now: number,
@@ -153,9 +174,10 @@ export class GardenSkills {
         const local = elapsed - i * R.staggerMs;
         if (local < 0 || local >= R.telegraphMs) continue;
         const t = Math.min(1, local / R.telegraphMs);
-        ground.fillStyle(0x3f9fd0, 0.14 + 0.22 * t).fillEllipse(d.x, d.y, R.rx * 2, R.ry * 2);
-        ground.fillStyle(0x9fe2ff, 0.3).fillEllipse(d.x, d.y, R.rx * 2 * t, R.ry * 2 * t);
-        ground.lineStyle(3, 0xe0f7ff, 0.78).strokeEllipse(d.x, d.y, R.rx * 2, R.ry * 2);
+        this.groundDirty = true;
+        ground.fillStyle(0x3f9fd0, 0.14 + 0.22 * t).fillEllipse(d.x, d.y, R.rx * 2, R.ry * 2, 22);
+        ground.fillStyle(0x9fe2ff, 0.3).fillEllipse(d.x, d.y, R.rx * 2 * t, R.ry * 2 * t, 20);
+        ground.lineStyle(3, 0xe0f7ff, 0.78).strokeEllipse(d.x, d.y, R.rx * 2, R.ry * 2, 22);
         // 마지막 순간에 물방울이 떨어진다.
         const fall = (local - (R.telegraphMs - 240)) / 240;
         if (fall > 0) {
@@ -165,13 +187,15 @@ export class GardenSkills {
             const frame = FALL_FRAMES[Math.min(2, Math.floor(progress * 3))]!;
             this.showDetail(frame, d.x, y, 25 + 47 * progress, 0.95, 8801);
           } else {
-            air.fillStyle(0xd8f4ff, 0.95).fillEllipse(d.x, y - 12, 14, 26);
+            this.airDirty = true;
+            air.fillStyle(0xd8f4ff, 0.95).fillEllipse(d.x, y - 12, 14, 26, 16);
           }
         }
       }
       return;
     }
     if (cast.skill === 'whip' && cast.step === 'cast') {
+      this.groundDirty = true;
       this.drawLash(c, aim, Math.min(1, elapsed / GARDENER.whip.windupMs[gardener.phase - 1]!), ground);
       return;
     }
@@ -188,28 +212,38 @@ export class GardenSkills {
         this.channelRipple.setFrame(RIPPLE_FRAMES[Math.floor(pulse * RIPPLE_FRAMES.length)]!)
           .setPosition(c.x, c.y).setDisplaySize(width, width * .38)
           .setAlpha(.78 * (1 - pulse)).setVisible(true);
-      } else ground.lineStyle(3, 0x8fd0c8, 0.6 * (1 - pulse)).strokeEllipse(c.x, c.y, width, 60 + 50 * pulse);
+      } else {
+        this.groundDirty = true;
+        ground.lineStyle(3, 0x8fd0c8, 0.6 * (1 - pulse)).strokeEllipse(c.x, c.y, width, 60 + 50 * pulse, 22);
+      }
     }
   }
 
-  /** 앞마당에 고인 물. 정원지기가 숨으면 몇 군데가 일렁이고, 진짜에만 흰 꽃잎이 뜬다. 가짜는 솟구치기 전에 부풀어 오른다 */
+  /** 앞마당에 고인 물: 정적 웅덩이는 한 번만 그려 DrawTape 캐시에 태우고, 숨었을 때 일렁임만 동적 레이어에 그린다 */
   private drawPools(pools: readonly Point[], cast: Readonly<GardenCast> | undefined, now: number, ground: Phaser.GameObjects.Graphics): void {
     const { rx, ry } = GARDENER.pool;
-    for (const p of pools) {
-      ground.fillStyle(0x23485a, 0.30).fillEllipse(p.x, p.y, rx * 2, ry * 2);
-      ground.fillStyle(0x5fa9c4, 0.26).fillEllipse(p.x, p.y + 3, rx * 1.72, ry * 1.62);
-      ground.lineStyle(2, 0xd4f2fa, 0.22).strokeEllipse(p.x, p.y, rx * 2, ry * 2);
+    let key = '';
+    for (const p of pools) key += `${p.x},${p.y};`;
+    if (key !== this.poolsKey) {
+      this.poolsKey = key;
+      const sg = this.staticPools.clear();
+      for (const p of pools) {
+        sg.fillStyle(0x23485a, 0.30).fillEllipse(p.x, p.y, rx * 2, ry * 2, 24);
+        sg.fillStyle(0x5fa9c4, 0.26).fillEllipse(p.x, p.y + 3, rx * 1.72, ry * 1.62, 24);
+        sg.lineStyle(2, 0xd4f2fa, 0.22).strokeEllipse(p.x, p.y, rx * 2, ry * 2, 24);
+      }
     }
     const ripples = cast?.step === 'ripple' ? cast.ripples : undefined;
     if (!ripples || !cast) return;
+    this.groundDirty = true;
     const elapsed = now - cast.at;
     this.drawRipple(ripples.real, elapsed, ground);
     for (const [i, p] of ripples.decoys.entries()) {
       this.drawRipple(p, elapsed + 190 * (i + 1), ground);
       const swell = Math.min(1, elapsed / GARDENER.melt.rippleMs[1]);
       const { rx: sx, ry: sy } = GARDENER.spout;
-      ground.fillStyle(0x3f9fd0, 0.10 + 0.24 * swell).fillEllipse(p.x, p.y, sx * 2 * swell, sy * 2 * swell);
-      ground.lineStyle(3, 0xbfeaff, 0.28 + 0.4 * swell).strokeEllipse(p.x, p.y, sx * 2, sy * 2);
+      ground.fillStyle(0x3f9fd0, 0.10 + 0.24 * swell).fillEllipse(p.x, p.y, sx * 2 * swell, sy * 2 * swell, 22);
+      ground.lineStyle(3, 0xbfeaff, 0.28 + 0.4 * swell).strokeEllipse(p.x, p.y, sx * 2, sy * 2, 22);
     }
     this.drawPetal(ripples.real, now, Math.min(1, elapsed / 260));
   }
@@ -217,14 +251,15 @@ export class GardenSkills {
   private drawRipple(p: Point, elapsed: number, ground: Phaser.GameObjects.Graphics): void {
     for (let i = 0; i < 2; i++) {
       const t = (elapsed / 900 + i / 2) % 1;
-      ground.lineStyle(3, 0xeafaff, 0.7 * (1 - t)).strokeEllipse(p.x, p.y, GARDENER.pool.rx * 2 * t, GARDENER.pool.ry * 2 * t);
+      ground.lineStyle(3, 0xeafaff, 0.7 * (1 - t)).strokeEllipse(p.x, p.y, GARDENER.pool.rx * 2 * t, GARDENER.pool.ry * 2 * t, 22);
     }
   }
 
   /** 진짜 물에 뜬 흰 꽃잎: 흔들리며 물 위로 흰빛을 올린다 */
   private drawPetal(p: Point, now: number, alpha: number): void {
+    this.airDirty = true;
     const bob = Math.sin(now / 260), glow = 0.8 + 0.2 * Math.sin(now / 150);
-    for (let i = 3; i > 0; i--) this.air.fillStyle(0xfffdf2, 0.13 * alpha * glow).fillEllipse(p.x, p.y - 4, 44 * i, 24 * i);
+    for (let i = 3; i > 0; i--) this.air.fillStyle(0xfffdf2, 0.13 * alpha * glow).fillEllipse(p.x, p.y - 4, 44 * i, 24 * i, 20);
     this.air.fillStyle(0xfffdf2, 0.16 * alpha * glow).fillTriangle(p.x - 26, p.y - 4, p.x + 26, p.y - 4, p.x, p.y - 150);
     this.showPetal(p.x + bob * 7, p.y - 12 + bob * 2, bob * 0.2, 44)?.setAlpha(alpha);
   }
@@ -255,8 +290,8 @@ export class GardenSkills {
     const fadeOut = Math.min(1, left / 600);
     const a = Math.min(fadeIn, fadeOut);
     const width = this.scene.scale.gameSize.width;
-    const v = this.veil;
-    v.fillStyle(0x1c3448, 0.34 * a).fillRect(0, 0, width, VIEW_HEIGHT);
+    if (this.veil.width !== width) this.veil.setSize(width, VIEW_HEIGHT);
+    this.veil.setAlpha(a).setVisible(true);
     if (this.rain) {
       if (this.rain.width !== width) this.rain.setSize(width, VIEW_HEIGHT);
       this.rain.tilePositionX = now * 0.22;
@@ -273,9 +308,10 @@ export class GardenSkills {
       this.focus.setFrame(PETAL_FRAMES[phase === 3 ? 1 : phase]!).setPosition(c.x, headY)
         .setScale(58 / this.focus.frame.width).setAlpha(a * glow).setVisible(true);
     } else {
+      this.airDirty = true;
       air.fillStyle(0xffffff, 0.18 * a * glow).fillCircle(c.x, headY, 36);
       air.fillStyle(0xffffff, 0.5 * a * glow).fillCircle(c.x, headY, 16);
-      air.fillStyle(0xfffdf2, 0.95 * a).fillEllipse(c.x, headY, 14, 8);
+      air.fillStyle(0xfffdf2, 0.95 * a).fillEllipse(c.x, headY, 14, 8, 16);
     }
   }
 
@@ -374,15 +410,18 @@ export class GardenSkills {
 
   clear(): void {
     this.effects = [];
-    for (const sprite of this.waterSprites) sprite.setVisible(false);
-    for (const image of this.details) image.setVisible(false);
+    for (const sprite of this.waterSprites) if (sprite.visible) sprite.setVisible(false);
+    for (const image of this.details) if (image.visible) image.setVisible(false);
     this.hideTransientArt();
-    this.ground.clear();
-    this.air.clear();
-    this.veil.clear();
+    this.staticPools.clear();
+    this.poolsKey = '';
+    if (this.groundDirty) { this.ground.clear(); this.groundDirty = false; }
+    if (this.airDirty) { this.air.clear(); this.airDirty = false; }
+    if (this.veil.visible) this.veil.setVisible(false);
   }
 
   destroy(): void {
+    this.staticPools.destroy();
     this.ground.destroy();
     this.air.destroy();
     this.veil.destroy();

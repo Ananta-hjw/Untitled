@@ -2,9 +2,11 @@ import type Phaser from 'phaser';
 import { KARGAS_EMBER_ART, KARGAS_FIRE_ART, KARGAS_GROUND_ART, registerBossEffect } from './bossEffectArt';
 import type { Arena } from './bossArena';
 import { wallEnds, type FireWall } from './kargas';
+import { bakeTexture } from '../world/bakedTexture';
 
 export const KARGAS_ROCK_HEIGHT = 58;
 const ROCK_DEPTH = 9000;
+const ROCK_SHADOW_KEY = 'kargas-rock-shadow';
 const WALL_SPACING = 70;
 const WALL_RISE_MS = 180;
 const WALL_FRAME_MS = 95;
@@ -16,10 +18,19 @@ export interface RockFlight { x: number; y: number; dx: number; dy: number }
 export class KargasRockImages {
   readonly ready: boolean;
   private readonly images: Phaser.GameObjects.Image[] = [];
+  private readonly shadows: Phaser.GameObjects.Image[] = [];
   private used = 0;
 
   constructor(private readonly scene: Phaser.Scene, private readonly reflected: boolean) {
     this.ready = registerBossEffect(scene, KARGAS_FIRE_ART);
+    if (this.ready && !reflected) {
+      bakeTexture(scene.textures, ROCK_SHADOW_KEY, 74, 28, pen => {
+        pen.fillStyle = 'rgba(20, 12, 10, 0.36)';
+        pen.beginPath();
+        pen.ellipse(37, 14, 36, 13, 0, 0, Math.PI * 2);
+        pen.fill();
+      });
+    }
   }
 
   put({ x, y, dx, dy }: RockFlight): void {
@@ -27,13 +38,25 @@ export class KargasRockImages {
     const index = this.used++;
     const frame = this.reflected ? 'rock-return' : 'rock-out';
     const image = this.images[index] ?? (this.images[index] = this.scene.add.image(0, 0, KARGAS_FIRE_ART, frame)
-      .setName(`kargas-${frame}`).setOrigin(0.72, 0.48).setDepth(ROCK_DEPTH + Number(this.reflected)));
-    image.setPosition(x, y - KARGAS_ROCK_HEIGHT).setRotation(Math.atan2(dy, dx))
-      .setScale(this.reflected ? 0.61 : 0.49, 0.48).setVisible(true);
+      .setName(`kargas-${frame}`).setOrigin(0.72, 0.48).setDepth(ROCK_DEPTH + Number(this.reflected))
+      .setScale(this.reflected ? 0.61 : 0.49, 0.48));
+    image.setPosition(x, y - KARGAS_ROCK_HEIGHT).setRotation(Math.atan2(dy, dx));
+    if (!image.visible) image.setVisible(true);
+    if (!this.reflected) {
+      const shadow = this.shadows[index] ?? (this.shadows[index] = this.scene.add.image(0, 0, ROCK_SHADOW_KEY)
+        .setDepth(-46).setName('kargas-rock-shadow'));
+      shadow.setPosition(x, y);
+      if (!shadow.visible) shadow.setVisible(true);
+    }
   }
 
   finish(): void {
-    for (let i = this.used; i < this.images.length; i++) this.images[i].setVisible(false);
+    for (let i = this.used; i < this.images.length; i++) {
+      if (this.images[i]!.visible) this.images[i]!.setVisible(false);
+    }
+    for (let i = this.used; i < this.shadows.length; i++) {
+      if (this.shadows[i]!.visible) this.shadows[i]!.setVisible(false);
+    }
     this.used = 0;
   }
 }
@@ -61,9 +84,14 @@ export class KargasWallImages {
     this.broken = { x: wall.x, y: wall.y, at };
   }
 
+  private wallSettled = false;
+
   sync(wall: FireWall | undefined, arena: Arena | undefined, now: number): void {
     if (!this.ready) return;
+    let changed = false;
     if (wall !== this.current || arena !== this.arena) {
+      changed = true;
+      this.wallSettled = false;
       this.current = wall;
       this.arena = arena;
       this.raisedAt = now;
@@ -77,18 +105,33 @@ export class KargasWallImages {
 
     const age = Math.max(0, now - this.raisedAt);
     const rise = Math.min(1, age / WALL_RISE_MS);
+    const frameStep = Math.floor(age / WALL_FRAME_MS);
+    const updateLayout = changed || !this.wallSettled;
     for (let i = 0; i < this.count; i++) {
-      const t = (i + 0.5) / this.count;
-      const x = this.from.x + (this.to.x - this.from.x) * t;
-      const y = this.from.y + (this.to.y - this.from.y) * t;
-      const image = this.segments[i] ?? (this.segments[i] = this.scene.add.image(0, 0, KARGAS_FIRE_ART, 'wall-0')
-        .setName('kargas-wall-fire').setOrigin(0.5, 0.82));
-      image.setFrame(`wall-${(Math.floor(age / WALL_FRAME_MS) + i * 3) % 4}`)
-        .setPosition(x, y).setDepth(y + 1)
-        .setScale(0.33, (0.21 + rise * 0.27) * (i % 3 === 1 ? 1.12 : 1))
-        .setAlpha(0.65 + rise * 0.35).setVisible(true);
+      let image = this.segments[i];
+      const created = !image;
+      if (!image) {
+        image = this.segments[i] = this.scene.add.image(0, 0, KARGAS_FIRE_ART, 'wall-0')
+          .setName('kargas-wall-fire').setOrigin(0.5, 0.82);
+      }
+      const frame = `wall-${(frameStep + i * 3) % 4}`;
+      if (image.frame.name !== frame) image.setFrame(frame);
+      if (created || updateLayout || !image.visible) {
+        const t = (i + 0.5) / this.count;
+        const x = this.from.x + (this.to.x - this.from.x) * t;
+        const y = this.from.y + (this.to.y - this.from.y) * t;
+        const depth = y + 1;
+        image.setPosition(x, y);
+        if (image.depth !== depth) image.setDepth(depth);
+        image.setScale(0.33, (0.21 + rise * 0.27) * (i % 3 === 1 ? 1.12 : 1))
+          .setAlpha(0.65 + rise * 0.35);
+        if (!image.visible) image.setVisible(true);
+      }
     }
-    for (let i = this.count; i < this.segments.length; i++) this.segments[i].setVisible(false);
+    if (rise >= 1) this.wallSettled = true;
+    for (let i = this.count; i < this.segments.length; i++) {
+      if (this.segments[i]!.visible) this.segments[i]!.setVisible(false);
+    }
     this.drawBreak(now);
   }
 
@@ -141,7 +184,9 @@ export class KargasSkillImages {
   }
 
   finish(): void {
-    for (let i = this.used; i < this.images.length; i++) this.images[i]!.setVisible(false);
+    for (let i = this.used; i < this.images.length; i++) {
+      if (this.images[i]!.visible) this.images[i]!.setVisible(false);
+    }
     this.used = 0;
   }
 
@@ -152,7 +197,8 @@ export class KargasSkillImages {
     if (image.texture.key !== key || image.frame.name !== frame) {
       image.setTexture(key, frame).setName(`kargas-fx-${frame}`);
     }
-    image.setPosition(x, y).setDisplaySize(width, height).setRotation(rotation).setAlpha(alpha).setDepth(depth);
+    image.setPosition(x, y).setDisplaySize(width, height).setRotation(rotation).setAlpha(alpha);
+    if (image.depth !== depth) image.setDepth(depth);
     if (!image.visible) image.setVisible(true);
   }
 }

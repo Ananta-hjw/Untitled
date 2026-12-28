@@ -62,17 +62,29 @@ class VisitorWard implements WardVisitorStage {
     this.sync();
   }
 
+  private visitorSilenced = false;
+  private lanesDirty = false;
+
   sync(): void {
     const { quests } = this.ctx;
+    this.visitorSilenced = false;
     // 낯선 이에게는 말을 걸 수 없다 (다가가는 것이 싸움이다)
     const visitor = this.ctx.npcById('lumiera');
-    if (visitor && visitorHere(quests)) this.ctx.setTalkable(visitor, false);
+    if (visitor && visitorHere(quests)) {
+      this.ctx.setTalkable(visitor, false);
+      this.visitorSilenced = true;
+    }
   }
 
   update(now: number): void {
     // 사람은 연출보다 늦게 서므로 첫 프레임에 한 번 더 맞춘다.
-    const visitor = this.ctx.npcById('lumiera');
-    if (visitor && visitorHere(this.ctx.quests)) this.ctx.setTalkable(visitor, false);
+    if (!this.visitorSilenced && visitorHere(this.ctx.quests)) {
+      const visitor = this.ctx.npcById('lumiera');
+      if (visitor) {
+        this.ctx.setTalkable(visitor, false);
+        this.visitorSilenced = true;
+      }
+    }
     if (this.snore.visible) this.snore.setScale(1 + (this.heard === 'loud' ? 0.06 * Math.sin(now / 420) : 0));
   }
 
@@ -81,11 +93,15 @@ class VisitorWard implements WardVisitorStage {
   }
 
   petals(view: WardView | undefined, now: number): void {
-    for (const lane of this.lanes) lane.clear();
-    for (const curtain of this.curtains) curtain.setVisible(false);
+    if (this.lanesDirty) {
+      for (const lane of this.lanes) lane.clear();
+      this.lanesDirty = false;
+    }
+    for (const curtain of this.curtains) if (curtain.visible) curtain.setVisible(false);
     this.curtainCount = 0;
-    this.snore.setVisible(!!view);
+    if (this.snore.visible !== !!view) this.snore.setVisible(!!view);
     if (!view) return;
+    this.lanesDirty = true;
     // 꽃잎을 피울 때는 손을 내밀고, 벽이 지나가는 동안에는 다시 침상을 살핀다
     const visitor = this.ctx.npcById('lumiera'), pose = view.gathering ? 'defend' : 'bedside';
     if (visitor && visitor.currentStoryAction !== pose) visitor.setStoryAction(pose);
@@ -136,15 +152,17 @@ class VisitorWard implements WardVisitorStage {
       .fillRoundedRect(x - WARD.wallHalf, y - LANE_HEIGHT / 2, WARD.wallHalf * 2, LANE_HEIGHT, 14);
     const image = this.curtains[index] ??= this.ctx.scene.add.image(0, 0, PETAL_WALL)
       .setOrigin(0.5, 1).setName('ward-petal-curtain');
-    image.setFrame(phase).setDisplaySize(62, LANE_HEIGHT + 18)
-      .setPosition(x, y + LANE_HEIGHT / 2).setDepth(y + 21).setAlpha(alpha).setVisible(true);
+    if (image.frame.name !== phase) image.setFrame(phase);
+    image.setDisplaySize(62, LANE_HEIGHT + 18).setPosition(x, y + LANE_HEIGHT / 2).setAlpha(alpha);
+    if (image.depth !== y + 21) image.setDepth(y + 21);
+    if (!image.visible) image.setVisible(true);
   }
 
   /** 비어 있는 줄: 바닥에 달빛이 길을 낸다 */
   private opening(lane: number, x: number, now: number, alpha: number): void {
     const g = this.lanes[lane]!, pulse = 0.42 + 0.1 * Math.sin(now / 170);
-    g.fillStyle(0xffffff, pulse * alpha).fillEllipse(x + 24, laneCenter(lane), 150, 50);
-    g.lineStyle(4, 0xf2c14a, (pulse + 0.4) * alpha).strokeEllipse(x + 24, laneCenter(lane), 150, 50);
+    g.fillStyle(0xffffff, pulse * alpha).fillEllipse(x + 24, laneCenter(lane), 150, 50, 20);
+    g.lineStyle(4, 0xf2c14a, (pulse + 0.4) * alpha).strokeEllipse(x + 24, laneCenter(lane), 150, 50, 20);
   }
 }
 

@@ -89,16 +89,25 @@ export class MobGroundZones {
     return 1;
   }
 
+  private dirty = false;
+  private hadStones = false;
+
   update(now: number, world: StoneWorld): void {
-    if (this.stones.stones.length) this.stones.update(now, world.obstacles, world.bodies());
-    this.drawStones(now);
+    const hasStones = this.stones.stones.length > 0;
+    if (hasStones) this.stones.update(now, world.obstacles, world.bodies());
+    if (hasStones || this.hadStones) {
+      this.hadStones = this.stones.stones.length > 0;
+      this.drawStones(now);
+    }
     const g = this.g;
-    g.clear();
-    this.slicks = this.slicks.filter(s => now < s.until);
-    this.gravities = this.gravities.filter(z => now < z.until);
+    if (this.dirty) { g.clear(); this.dirty = false; }
+    if (!this.slicks.length && !this.gravities.length) return;
+    for (let i = this.slicks.length - 1; i >= 0; i--) if (now >= this.slicks[i]!.until) this.slicks.splice(i, 1);
+    for (let i = this.gravities.length - 1; i >= 0; i--) if (now >= this.gravities[i]!.until) this.gravities.splice(i, 1);
     this.drawDecals('slick', this.slicks, SNAIL_TRAIL, now, 800);
     this.drawDecals('gravity', this.gravities, DRIFTING_WEIGHT.gravity, now, 700);
     if (!this.slicks.length && !this.gravities.length) return;
+    this.dirty = true;
 
     for (const s of this.slicks) {
       const fade = Math.min(1, (s.until - now) / 800);

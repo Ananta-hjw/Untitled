@@ -26,6 +26,7 @@ const out = (t: number): number => 1 - (1 - t) ** 3;
 /** 수련 어미의 그림: 오므린 꽃, 뿌리내린 물, 덩굴 부채꼴, 꽃잎 고리와 틈, 여무는 봉오리 */
 export class LotusPainter {
   private readonly height: number;
+  private readonly poolG: Phaser.GameObjects.Graphics;
   private readonly ground: Phaser.GameObjects.Graphics;
   private readonly bud?: Phaser.GameObjects.Image;
   private readonly blooms?: BossEffectBursts;
@@ -34,9 +35,13 @@ export class LotusPainter {
   /** 꽃잎이 벌어진 정도 (0 오므림 ~ 1 벌어짐) */
   private openness = 0;
   private drawnAt = 0;
+  private poolPosKey = '';
+  private groundDirty = false;
+  private petalDepth = Number.NaN;
 
   constructor(scene: Phaser.Scene, height: number) {
     this.height = height;
+    this.poolG = scene.add.graphics().setDepth(GROUND - 0.5).setName('lotus-pool');
     this.ground = scene.add.graphics().setDepth(GROUND).setName('lotus-ground');
     if (registerBossEffect(scene, LOTUS_REBLOOM_ART)) {
       this.bud = scene.add.image(0, 0, LOTUS_REBLOOM_ART, 'bud-closed').setOrigin(0.5, 0.9).setVisible(false).setName('lotus-closed');
@@ -55,21 +60,28 @@ export class LotusPainter {
   draw(view: LotusView, now: number): void {
     const { body, cast, buds, ripeness } = view;
     this.blooms?.update(now);
-    const g = this.ground.clear();
+    if (this.groundDirty) { this.ground.clear(); this.groundDirty = false; }
     this.pool(body, now);
-    if (ripeness > 0.35) for (const at of buds) this.ripening(at, (ripeness - 0.35) / 0.65, now);
+    if (ripeness > 0.35 && buds.length > 0) {
+      this.groundDirty = true;
+      for (const at of buds) this.ripening(at, (ripeness - 0.35) / 0.65, now);
+    }
     this.flower(view, now);
-    if (cast?.skill === 'harvest' && cast.step === 'cast') {
+    if (cast?.skill === 'harvest' && cast.step === 'cast' && buds.length > 0) {
+      this.groundDirty = true;
       const t = (now - cast.at) / LOTUS.harvest.channelMs;
       for (const at of buds) this.thread(at, body, t, now);
     }
     const slam = cast?.skill === 'vine' && cast.aim !== undefined ? cast : undefined;
     if (slam) this.slam(body, slam, now);
-    else for (const vine of this.vines) vine.setVisible(false);
-    if (cast?.ring && cast.step === 'telegraph') this.gapLane(cast.ring, (now - cast.at) / LOTUS.ring.telegraphMs, now);
+    else for (const vine of this.vines) if (vine.visible) vine.setVisible(false);
+    if (cast?.ring && cast.step === 'telegraph') {
+      this.groundDirty = true;
+      this.gapLane(cast.ring, (now - cast.at) / LOTUS.ring.telegraphMs, now);
+    }
     const spread = cast?.ring && cast.step === 'spread' ? now - cast.at : undefined;
     this.ring(cast?.ring, spread, now);
-    g.setVisible(true);
+    if (!this.ground.visible) this.ground.setVisible(true);
   }
 
   /** 그림이 없으면 false (부른 쪽이 먼지로 대신한다) */
@@ -82,20 +94,29 @@ export class LotusPainter {
 
   clear(): void {
     this.blooms?.clear();
-    this.ground.clear();
+    this.poolG.clear();
+    this.poolPosKey = '';
+    if (this.groundDirty) { this.ground.clear(); this.groundDirty = false; }
     this.bud?.setVisible(false);
-    for (const image of [...this.petals, ...this.vines]) image.setVisible(false);
+    for (const image of this.petals) if (image.visible) image.setVisible(false);
+    for (const image of this.vines) if (image.visible) image.setVisible(false);
   }
 
-  /** 뿌리를 내린 얕은 샘물 */
+  /** 뿌리를 내린 얕은 샘물: 정적 바닥 타원은 한 번만 그려 DrawTape 캐시에 태우고, 동적 물결 2겹만 그린다 */
   private pool({ x, y }: Vec, now: number): void {
-    const g = this.ground;
     const w = this.height * 1.15;
-    g.fillStyle(0x3f7f86, 0.5).fillEllipse(x, y, w * 1.12, w * 0.5);
-    g.fillStyle(0x6fb4b4, 0.45).fillEllipse(x, y, w * 0.86, w * 0.36);
+    const key = `${Math.round(x)},${Math.round(y)}`;
+    if (key !== this.poolPosKey) {
+      this.poolPosKey = key;
+      const pg = this.poolG.clear();
+      pg.fillStyle(0x3f7f86, 0.5).fillEllipse(x, y, w * 1.12, w * 0.5, 24);
+      pg.fillStyle(0x6fb4b4, 0.45).fillEllipse(x, y, w * 0.86, w * 0.36, 24);
+    }
+    this.groundDirty = true;
+    const g = this.ground;
     for (let i = 0; i < 2; i++) {
       const t = (now / 2600 + i / 2) % 1;
-      g.lineStyle(2, 0xd9f3ee, 0.5 * (1 - t)).strokeEllipse(x, y, w * (0.5 + 0.62 * t), w * (0.2 + 0.3 * t));
+      g.lineStyle(2, 0xd9f3ee, 0.5 * (1 - t)).strokeEllipse(x, y, w * (0.5 + 0.62 * t), w * (0.2 + 0.3 * t), 22);
     }
   }
 
@@ -137,11 +158,15 @@ export class LotusPainter {
     const fallen = cast.step === 'telegraph' ? Math.max(0, (elapsed - telegraphed + 110) / 110) : cast.step === 'cast' ? 0 : 1;
     const fade = cast.step === 'burst' ? 1 - Math.max(0, elapsed / V.burstMs - 0.55) / 0.45 : cast.step === 'recover' ? 0 : 1;
     if (cast.step === 'telegraph') {
+      this.groundDirty = true;
       const t = Math.min(1, elapsed / telegraphed);
       this.wedge(x, y, aim, V.halfAngle, V.reach, 0x3a1240, 0.26);
       this.wedge(x, y, aim, V.halfAngle, V.reach * t, 0xb53dff, 0.2 + 0.16 * t);
       this.outline(x, y, aim, V.halfAngle, V.reach, 0xe89eff, 0.6 + 0.4 * Math.sin(now / 60));
-    } else if (cast.step === 'burst') this.wedge(x, y, aim, V.halfAngle, V.reach, 0x4a3420, 0.4 * fade);
+    } else if (cast.step === 'burst') {
+      this.groundDirty = true;
+      this.wedge(x, y, aim, V.halfAngle, V.reach, 0x4a3420, 0.4 * fade);
+    }
     this.vines.forEach((vine, i) => {
       const angle = aim + VINES[i]!;
       const across = Math.cos(angle), down = Math.sin(angle) * squash;
@@ -176,24 +201,34 @@ export class LotusPainter {
 
   private ring(ring: PetalRing | undefined, elapsed: number | undefined, now: number): void {
     const at = ring && elapsed !== undefined ? ringAt(ring, elapsed) : undefined;
-    const fade = at ? Phaser.Math.Clamp((LOTUS.ring.reach - at.radius) / 160, 0, 1) : 0;
-    this.petals.forEach((petal, i) => {
-      // 멀리 퍼질수록 꽃잎을 더 많이 써서 빈틈이 생기지 않게 한다.
-      const used = at ? Math.min(RING_PETALS, 18 + Math.floor(at.radius / 11)) : 0;
+    if (!ring || !at) {
+      for (const petal of this.petals) if (petal.visible) petal.setVisible(false);
+      return;
+    }
+    const fade = Phaser.Math.Clamp((LOTUS.ring.reach - at.radius) / 160, 0, 1);
+    const used = Math.min(RING_PETALS, 18 + Math.floor(at.radius / 11));
+    // 72개 꽃잎이 매 프레임 서로 다른 setDepth(y)로 씬 전체 깊이 정렬을 유발하지 않도록 고리 중심 깊이에 고정한다.
+    const ringDepth = ring.center.y + 1;
+    const syncDepth = this.petalDepth !== ringDepth;
+    if (syncDepth) this.petalDepth = ringDepth;
+    for (let i = 0; i < this.petals.length; i++) {
+      const petal = this.petals[i]!;
       const a = i / Math.max(1, used) * Math.PI * 2 + now / 2600;
-      if (!ring || !at || i >= used || angleBetween(a, at.gap) <= LOTUS.ring.gap) {
-        petal.setVisible(false);
-        return;
+      if (i >= used || angleBetween(a, at.gap) <= LOTUS.ring.gap) {
+        if (petal.visible) petal.setVisible(false);
+        continue;
       }
       const wave = Math.sin(i * 2.4 + now / 130) * 9;
       const x = ring.center.x + Math.cos(a) * (at.radius + wave), y = ring.center.y + Math.sin(a) * (at.radius + wave) * squash;
-      petal.setPosition(x, y - 16 - 10 * Math.abs(Math.sin(i + now / 170))).setDepth(y)
+      petal.setPosition(x, y - 16 - 10 * Math.abs(Math.sin(i + now / 170)))
         .setRotation(Math.atan2(Math.cos(a) * squash, -Math.sin(a)) + Math.sin(i * 1.7 + now / 210) * 0.5)
-        .setScale(0.82 + 0.3 * (i * 7 % 5) / 4).setAlpha(fade).setVisible(true);
-    });
-    if (!ring || !at) return;
-    const g = this.ground, segments = 60;
-    for (const [width, color, alpha] of [[26, 0x7a1f4c, 0.24], [7, 0xff8fbf, 0.75]] as const) {
+        .setScale(0.82 + 0.3 * (i * 7 % 5) / 4).setAlpha(fade);
+      if (syncDepth) petal.setDepth(ringDepth);
+      if (!petal.visible) petal.setVisible(true);
+    }
+    this.groundDirty = true;
+    const g = this.ground, segments = 28;
+    for (const [width, color, alpha] of [[24, 0x7a1f4c, 0.24], [7, 0xff8fbf, 0.75]] as const) {
       g.lineStyle(width, color, alpha * fade).beginPath();
       for (let i = 0; i <= segments; i++) {
         const a = at.gap + LOTUS.ring.gap + i / segments * (Math.PI * 2 - LOTUS.ring.gap * 2);

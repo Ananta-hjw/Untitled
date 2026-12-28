@@ -43,6 +43,7 @@ export class WeightRoomView implements SanctumRoomView {
   private slide = 0;
   private slideFrom: Point = { ...W.box };
   private spots: Interactable[] = [];
+  private statueAnim = '';
 
   /** solved: 이미 푼 방으로 들어왔다 */
   constructor(private readonly ctx: StageContext, private solved: boolean, private readonly moved: () => void) {
@@ -104,7 +105,11 @@ export class WeightRoomView implements SanctumRoomView {
     const event = room.step(stepMs, inside ? ctx.hero : undefined, ctx.heroLook);
     if (room.awake && inside) this.drawGaze();
     this.statue.anims.timeScale = 1;
-    this.statue.play(room.walking ? `${STATUE}-walk` : `${STATUE}-idle`);
+    const anim = room.walking ? `${STATUE}-walk` : `${STATUE}-idle`;
+    if (this.statueAnim !== anim) {
+      this.statueAnim = anim;
+      this.statue.play(anim);
+    }
     this.statue.advance(room.walking ? stepMs : 0);
     this.placeStatue();
     if (event === 'caught') {

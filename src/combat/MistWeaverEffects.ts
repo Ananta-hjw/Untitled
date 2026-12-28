@@ -280,11 +280,18 @@ export class MistWeaverEffects {
   private paint(image: Phaser.GameObjects.Image, motion: Motion, index: number): Phaser.GameObjects.Image {
     const art = SHEETS[motion];
     const frame: StoryFrame = art.frames[index];
-    return image.setTexture(keyFor(motion), frame.name).setOrigin(frame.originX, frame.originY).setScale(art.scale);
+    const key = keyFor(motion);
+    if (image.texture.key !== key || image.frame.name !== frame.name) {
+      image.setTexture(key, frame.name).setOrigin(frame.originX, frame.originY).setScale(art.scale);
+    }
+    return image;
   }
 
   private draw(motion: Motion, frame: number, at: Point, rotation = 0): void {
-    this.paint(this.effect, motion, frame).setPosition(at.x, at.y)
-      .setDepth(at.y + 4).setRotation(rotation).setVisible(true);
+    const img = this.paint(this.effect, motion, frame);
+    img.setPosition(at.x, at.y).setRotation(rotation);
+    const depth = at.y + 4;
+    if (img.depth !== depth) img.setDepth(depth);
+    if (!img.visible) img.setVisible(true);
   }
 }

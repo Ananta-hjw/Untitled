@@ -111,7 +111,7 @@ for (const frame of FRAMES.values()) {
 const BAKED_WEAPON_SHEETS = new Set([...ARMOR_FRAMES].filter(([, frames]) => frames.some(f => f.bakedWeapon)).map(([key]) => key));
 /** 미리 칠하는 차례: 걷고 달리고 막고 베는 그림이 먼저, 물약과 쓰러짐은 나중 */
 const PAINT_LAST = ['hero-academy-iaido', 'hero-academy-potion', 'hero-academy-death'];
-const PAINT_FIRST = ['hero-academy-walk', 'hero-academy-run', 'hero-academy-guard-baked', 'hero-academy-diagonal'];
+const PAINT_FIRST = ['hero-academy-walk', 'hero-academy-run', 'hero-academy-guard-baked', 'hero-academy-parry-deflect', 'hero-academy-dodge-cardinal', 'hero-academy-diagonal'];
 const PAINT_ORDER = [...PAINT_FIRST, ...[...ARMOR_FRAMES.keys()].filter(key => ![...PAINT_FIRST, ...PAINT_LAST].includes(key)), ...PAINT_LAST];
 
 /** 축하 카드 미리보기용 정면 시온(`walk-0`) 텍스처 키를 돌려준다. */
@@ -420,32 +420,42 @@ export class HeroSprite extends Phaser.GameObjects.Container {
 
   get activeAttackFacing(): AttackFacing { return this.attackFacing; }
 
+  private bladeCacheKey = '';
+  private bladeCache: Blade = { base: { x: 0, y: 0 }, tip: { x: 0, y: 0 } };
+
   getBlade(): Blade {
     const f = this.frame;
-    if (!this.weapon || !f.blade) {
-      const p = f.blade?.base ?? { x: f.originX * f.w, y: f.h };
-      const point = this.image.getWorldTransformMatrix().transformPoint(p.x - f.originX * f.w, p.y - f.originY * f.h);
-      return { base: { x: point.x, y: point.y }, tip: { x: point.x, y: point.y } };
+    const p = this.parentContainer;
+    const key = `${this.x}|${this.y}|${this.scaleX}|${this.scaleY}|${this.angle}|${p ? `${p.x}|${p.y}` : ''}|${this.image.x}|${this.image.y}|${f.name}|${this.weapon ?? ''}|${this.weaponFront.x}|${this.weaponFront.y}|${this.weaponFront.rotation}|${this.weaponFront.scaleX}|${this.weaponFront.scaleY}`;
+    if (key === this.bladeCacheKey) {
+      return { base: { x: this.bladeCache.base.x, y: this.bladeCache.base.y }, tip: { x: this.bladeCache.tip.x, y: this.bladeCache.tip.y } };
     }
-    if (f.bakedWeapon) {
+    this.bladeCacheKey = key;
+    if (!this.weapon || !f.blade) {
+      const pt = f.blade?.base ?? { x: f.originX * f.w, y: f.h };
+      const point = this.image.getWorldTransformMatrix().transformPoint(pt.x - f.originX * f.w, pt.y - f.originY * f.h);
+      this.bladeCache = { base: { x: point.x, y: point.y }, tip: { x: point.x, y: point.y } };
+    } else if (f.bakedWeapon) {
       const m = this.image.getWorldTransformMatrix();
       const ox = f.originX * f.w, oy = f.originY * f.h;
       const base = m.transformPoint(f.blade.base.x - ox, f.blade.base.y - oy);
       const tip = m.transformPoint(f.blade.tip.x - ox, f.blade.tip.y - oy);
-      return { base: { x: base.x, y: base.y }, tip: { x: tip.x, y: tip.y } };
-    }
-    const matrix = this.weaponFront.getWorldTransformMatrix();
-    const persp = this.frame.weaponPerspective;
-    if (persp === 'down' || persp === 'up') {
-      const meta = perspectiveAtlas.frames.find(f => f.name === `${this.weapon}-${persp}`);
+      this.bladeCache = { base: { x: base.x, y: base.y }, tip: { x: tip.x, y: tip.y } };
+    } else {
+      const matrix = this.weaponFront.getWorldTransformMatrix();
+      const persp = this.frame.weaponPerspective;
+      const meta = (persp === 'down' || persp === 'up') ? PERSPECTIVE_META.get(`${this.weapon}-${persp}`) : undefined;
       if (meta) {
-        return {
-          base: matrix.transformPoint(0, 0),
-          tip: matrix.transformPoint(0, persp === 'down' ? meta.bladeLength : -meta.bladeLength),
-        };
+        const base = matrix.transformPoint(0, 0);
+        const tip = matrix.transformPoint(0, persp === 'down' ? meta.bladeLength : -meta.bladeLength);
+        this.bladeCache = { base: { x: base.x, y: base.y }, tip: { x: tip.x, y: tip.y } };
+      } else {
+        const base = matrix.transformPoint(0, 0);
+        const tip = matrix.transformPoint(weaponAtlas.bladeLength, 0);
+        this.bladeCache = { base: { x: base.x, y: base.y }, tip: { x: tip.x, y: tip.y } };
       }
     }
-    return { base: matrix.transformPoint(0, 0), tip: matrix.transformPoint(weaponAtlas.bladeLength, 0) };
+    return { base: { x: this.bladeCache.base.x, y: this.bladeCache.base.y }, tip: { x: this.bladeCache.tip.x, y: this.bladeCache.tip.y } };
   }
 
   spawnGhost(x: number, y: number, depth: number, tint: number, alpha: number,

@@ -503,7 +503,9 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
         this.next(cast, 'windup', time);
         return;
       }
-      const goal = aroundPillars(c, target, this.pillars.filter(p => p !== target));
+      const others: Pillar[] = [];
+      for (const p of this.pillars) if (p !== target) others.push(p);
+      const goal = aroundPillars(c, target, others);
       body.stepToward(goal.x, goal.y, stats.speed * 1.65 * body.speedScale(time) * dt, area);
       return;
     }

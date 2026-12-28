@@ -113,10 +113,16 @@ export class LotusMother implements Encounter<Enemy> {
     host.shake(260, 0.005);
   }
 
+  private readonly budPointsBuf: Array<{ x: number; y: number }> = [];
+
   /** 살아 있는 봉오리 (베인 것은 지운다) */
   private aliveBuds(): Enemy[] {
-    for (const bud of [...this.buds.keys()]) if (!bud.character.alive) this.buds.delete(bud);
-    return [...this.buds.keys()];
+    const alive: Enemy[] = [];
+    for (const bud of this.buds.keys()) {
+      if (!bud.character.alive) this.buds.delete(bud);
+      else alive.push(bud);
+    }
+    return alive;
   }
 
   /** 봉오리를 키우고, 마지막 하나가 베이면 꽃을 연다 */
@@ -124,10 +130,18 @@ export class LotusMother implements Encounter<Enemy> {
     const { host, mother } = this;
     const skills = mother?.skillsOf('lotus-mother');
     if (!skills || !mother!.character.alive) return;
-    for (const [bud, plantedAt] of this.buds) if (now - plantedAt >= SPROUT_MS) bud.growLotusBud();
-    const alive = this.aliveBuds();
-    skills.buds = alive.map(({ character: { x, y } }) => ({ x, y }));
-    if (alive.length || !skills.planted) return;
+    const pts = this.budPointsBuf;
+    pts.length = 0;
+    for (const [bud, plantedAt] of this.buds) {
+      if (!bud.character.alive) { this.buds.delete(bud); continue; }
+      if (plantedAt !== Infinity && now - plantedAt >= SPROUT_MS) {
+        bud.growLotusBud();
+        this.buds.set(bud, Infinity);
+      }
+      pts.push({ x: bud.character.x, y: bud.character.y });
+    }
+    skills.buds = pts;
+    if (pts.length || !skills.planted) return;
     skills.blossom(now);
     host.shake(200, 0.005);
     host.callout(this.opened ? '꽃이 열렸다!' : '꽃이 열렸다! 오므라들기 전에 몰아쳐라');

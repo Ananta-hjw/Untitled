@@ -123,6 +123,12 @@ export class HoldoutGuide {
     for (const o of [this.panel, this.title, this.detail, this.arrows, this.band, this.bandLabel, this.castBox, this.castLabel, ...this.labels]) o.destroy();
   }
 
+  private panelKey = '';
+  private arrowsDirty = false;
+  private bandDirty = false;
+  private castDirty = false;
+  private readonly quadBuf = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }];
+
   private drawDirective(now: number): void {
     const start = this.directiveAt;
     const t = start === undefined ? Infinity : now - start;
@@ -139,19 +145,31 @@ export class HoldoutGuide {
     this.detail.setVisible(true).setPosition(width / 2, y + 26).setAlpha(alpha);
     const w = Math.min(Math.max(this.title.width, this.detail.width) + 70, width - 40);
     const h = 30 + this.title.height / 2 + this.detail.height + 22;
-    this.panel.setVisible(true).clear()
-      .fillStyle(0x140d22, 0.62 * alpha).fillRoundedRect(width / 2 - w / 2, y - this.title.height / 2 - 12, w, h, 14)
-      .lineStyle(2, 0xcdb8ff, 0.7 * alpha).strokeRoundedRect(width / 2 - w / 2, y - this.title.height / 2 - 12, w, h, 14);
+    const key = `${Math.round(width)}|${Math.round(w)}|${Math.round(h)}`;
+    if (key !== this.panelKey) {
+      this.panelKey = key;
+      this.panel.clear()
+        .fillStyle(0x140d22, 0.62).fillRoundedRect(width / 2 - w / 2, y - this.title.height / 2 - 12, w, h, 14)
+        .lineStyle(2, 0xcdb8ff, 0.7).strokeRoundedRect(width / 2 - w / 2, y - this.title.height / 2 - 12, w, h, 14);
+    }
+    this.panel.setAlpha(alpha).setVisible(true);
   }
 
   private hideDirective(): void {
     this.directiveAt = undefined;
+    this.panelKey = '';
     this.panel.clear().setVisible(false);
     this.title.setVisible(false);
     this.detail.setVisible(false);
   }
 
   private drawMarks(now: number, marks: readonly GuardMark[], where: (target: GuardTarget) => { at: Point; height: number } | undefined): void {
+    if (!marks.length) {
+      if (this.arrowsDirty) { this.arrows.clear(); this.arrowsDirty = false; }
+      for (const label of this.labels) if (label.visible) label.setVisible(false);
+      return;
+    }
+    this.arrowsDirty = true;
     const g = this.arrows.clear();
     const bob = Math.sin(now / BOB_MS) * BOB_PX;
     const blink = 0.5 + 0.5 * Math.sin(now / 90);
@@ -194,42 +212,52 @@ export class HoldoutGuide {
 
   /** 모으는 동안 차오르는 띠, 바람이 나간 뒤에는 옅어지며 사라진다. 금빛 띠는 시온이 안에 서면 초록빛으로 바뀌어 막을 준비 완료를 알린다. */
   private drawGust(gust: GustLine | undefined): void {
-    const g = this.band.clear();
     if (!gust) {
-      this.bandLabel.setVisible(false);
+      if (this.bandDirty) { this.band.clear(); this.bandDirty = false; }
+      if (this.bandLabel.visible) this.bandLabel.setVisible(false);
       return;
     }
+    this.bandDirty = true;
+    const g = this.band.clear();
     const after = gust.elapsed - gust.releaseMs;
     const progress = Math.max(0, Math.min(1, gust.elapsed / Math.max(1, gust.releaseMs)));
     const alpha = after <= 0 ? 0.62 + 0.38 * Math.sin(gust.elapsed / 95) ** 2 : Math.max(0, 1 - after / GUST_FADE_MS);
     const { from, direction: d, length, halfWidth: hw } = gust;
     const nx = -d.y, ny = d.x;
     const start = 36;
-    const corner = (along: number, side: number) => ({ x: from.x + d.x * along + nx * side, y: from.y + d.y * along + ny * side });
-    const quad = [corner(start, hw), corner(length, hw), corner(length, -hw), corner(start, -hw)].map(p => new Phaser.Math.Vector2(p.x, p.y));
+    const pts = this.quadBuf;
+    const setQuad = (toAlong: number) => {
+      pts[0]!.x = from.x + d.x * start + nx * hw; pts[0]!.y = from.y + d.y * start + ny * hw;
+      pts[1]!.x = from.x + d.x * toAlong + nx * hw; pts[1]!.y = from.y + d.y * toAlong + ny * hw;
+      pts[2]!.x = from.x + d.x * toAlong - nx * hw; pts[2]!.y = from.y + d.y * toAlong - ny * hw;
+      pts[3]!.x = from.x + d.x * start - nx * hw; pts[3]!.y = from.y + d.y * start - ny * hw;
+      return pts as unknown as Phaser.Math.Vector2[];
+    };
     const blockingReady = gust.aimed && !!gust.playerInLine && !gust.playerDodging;
     const color = blockingReady ? BLOCK_READY_COLOR : gust.aimed ? BLOCK_COLOR : DODGE_COLOR;
     const rim = blockingReady ? 0xc8ffdf : gust.aimed ? 0xfff1b0 : 0xffc2b8;
     // 바탕 띠
-    g.fillStyle(color, 0.24 * alpha).fillPoints(quad, true);
+    const fullQuad = setQuad(length);
+    g.fillStyle(color, 0.24 * alpha).fillPoints(fullQuad, true);
+    g.lineStyle(9, 0x1d1408, 0.45 * alpha).strokePoints(fullQuad, true);
+    g.lineStyle(4, rim, 0.95 * alpha).strokePoints(fullQuad, true);
     // 발사까지 차오르는 진행 띠 (시전자에서 목표 쪽으로 차오른다)
     if (after <= 0) {
-      const fillEnd = start + (length - start) * progress;
-      const fillQuad = [corner(start, hw), corner(fillEnd, hw), corner(fillEnd, -hw), corner(start, -hw)]
-        .map(p => new Phaser.Math.Vector2(p.x, p.y));
-      g.fillStyle(color, 0.34 * alpha).fillPoints(fillQuad, true);
+      g.fillStyle(color, 0.34 * alpha).fillPoints(setQuad(start + (length - start) * progress), true);
     }
-    g.lineStyle(9, 0x1d1408, 0.45 * alpha).strokePoints(quad, true);
-    g.lineStyle(4, rim, 0.95 * alpha).strokePoints(quad, true);
     // 바람이 흐르는 쪽을 가리키는 화살 무늬
     g.lineStyle(5, blockingReady ? 0xe6fff0 : gust.aimed ? 0xfff6d0 : 0xffd6cf, 0.88 * alpha);
     const shift = (gust.elapsed * 0.42) % 70;
+    const sideHw = hw * 0.55;
     for (let along = start + 20 + shift; along < length - 10; along += 70) {
-      const tip = corner(along + 18, 0), left = corner(along - 6, hw * 0.55), right = corner(along - 6, -hw * 0.55);
-      g.lineBetween(left.x, left.y, tip.x, tip.y).lineBetween(right.x, right.y, tip.x, tip.y);
+      const tx = from.x + d.x * (along + 18), ty = from.y + d.y * (along + 18);
+      const bx = from.x + d.x * (along - 6), by = from.y + d.y * (along - 6);
+      g.lineBetween(bx + nx * sideHw, by + ny * sideHw, tx, ty)
+        .lineBetween(bx - nx * sideHw, by - ny * sideHw, tx, ty);
     }
     if (after <= 0) {
-      const mid = corner(start + (length - start) * 0.44, 0);
+      const midAlong = start + (length - start) * 0.44;
+      const mx = from.x + d.x * midAlong, my = from.y + d.y * midAlong;
       const label = gust.aimed
         ? blockingReady
           ? '✓ 막을 위치 OK! 그대로 서 계세요'
@@ -240,17 +268,19 @@ export class HoldoutGuide {
       const textColor = blockingReady ? '#b8ffd6' : gust.aimed ? '#fff1b0' : '#ffc2b8';
       if (this.bandLabel.style.color !== textColor) this.bandLabel.setColor(textColor);
       if (this.bandLabel.text !== label) this.bandLabel.setText(label);
-      this.bandLabel.setVisible(true).setPosition(mid.x, mid.y - 18).setAlpha(Math.max(0.85, alpha));
-    } else this.bandLabel.setVisible(false);
+      this.bandLabel.setVisible(true).setPosition(mx, my - 18).setAlpha(Math.max(0.85, alpha));
+    } else if (this.bandLabel.visible) this.bandLabel.setVisible(false);
   }
 
   /** 보스 머리 위에 현재 시전 중인 기술과 대처법, 시전 진행 막대를 표시한다. */
   private drawBossCast(cast: BossCastHint | undefined): void {
-    const g = this.castBox.clear();
     if (!cast) {
-      this.castLabel.setVisible(false);
+      if (this.castDirty) { this.castBox.clear(); this.castDirty = false; }
+      if (this.castLabel.visible) this.castLabel.setVisible(false);
       return;
     }
+    this.castDirty = true;
+    const g = this.castBox.clear();
     const x = cast.at.x, y = cast.at.y - 235;
     const accent = cast.tone === 'block' ? 0xffd45a : cast.tone === 'dodge' ? 0xff6b5a : 0xc5a8ff;
     const textColor = cast.tone === 'block' ? '#fff0b8' : cast.tone === 'dodge' ? '#ffd0c8' : '#efe3ff';

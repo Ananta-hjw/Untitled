@@ -1070,9 +1070,11 @@ export class GameScene extends Phaser.Scene {
       !this.opening && !this.traveling && !this.menuOpen() && this.player.alive,
       this.blockButton?.hasPendingPress ?? false, step);
     if (queuedBlockPress || this.heroInput.parryBufferLeft > 0) {
-      // 직전 패링·차지 패링 직후(쿨타임 초기화 상태)에 새 막기 입력이 들어왔거나 버퍼에 있으면
-      // 남은 패링 히트스톱을 즉시 풀어 빠른 연타·다중 공격도 ms 단위로 끊김 없이 연속 패링한다.
-      if (this.now >= this.guard.parryReadyAt) this.timeFeel.releaseParryStop();
+      // 직전 공격·패링 히트스톱 중에 새 막기 입력이 들어오면(피격 경직 중이 아니고 막기 가능할 때)
+      // 남은 히트스톱을 즉시 풀어 공격 캔슬 패링·연속 패링이 딜레이 없이 즉각 반응한다.
+      if (this.now >= this.guard.parryReadyAt && this.now >= this.hero.damage.hitstunUntil) {
+        this.timeFeel.releaseForParry();
+      }
     }
     this.hud.setSlowMotion((1 - this.timeFeel.slowMotionScale()) / (1 - JUST_DODGE.slowScale));
     // 패링 슬로우아웃은 히트스톱이 풀린 직후부터 카운트해 여운을 남긴다(TimeFeel.advance).
@@ -1097,7 +1099,6 @@ export class GameScene extends Phaser.Scene {
     this.updateBoss(time, dt);
     this.monsterNotebook.update(time, this.player, this.enemies);
     this.updateAfterglow(time);
-    this.hero.blade.updateLunge(time);
     this.updateInteraction();
     if (this.traveling || this.menuOpen()) return;
     // 연출이 시작되면 하던 발도를 바로 거둔다.
@@ -1119,6 +1120,8 @@ export class GameScene extends Phaser.Scene {
       this.encounters.afterHero(time, dt);
     } else {
       this.updatePlayer(time, dt);
+      // 패링·회피 캔슬이 먼저 처리된 뒤에 공격 전진을 진행해 캔슬 프레임에 앞으로 미끄러지지 않게 한다.
+      this.hero.blade.updateLunge(time);
       this.hero.painter.update(time);
       if (this.checkExit()) return;
       this.updateStealth(time, dt);
@@ -2677,7 +2680,11 @@ export class GameScene extends Phaser.Scene {
   private overlayInput(step: number, escape: boolean): OverlayInput {
     const { JustDown, KeyCodes } = Phaser.Input.Keyboard;
     // 여러 키 가운데 하나만 눌려도 나머지의 눌림까지 함께 비운다.
-    const pressed = (keys: readonly Phaser.Input.Keyboard.Key[]) => keys.filter(key => JustDown(key)).length > 0;
+    const pressed = (keys: readonly Phaser.Input.Keyboard.Key[]) => {
+      let hit = false;
+      for (const key of keys) if (JustDown(key)) hit = true;
+      return hit;
+    };
     const character = this.characterKeys.find(key => JustDown(key));
     return {
       step, escape,
@@ -3871,7 +3878,9 @@ export class GameScene extends Phaser.Scene {
   /** 공명 버튼(또는 F): 구슬 하나를 쓰고 durationMs 동안 강해진다. 남은 시간은 버튼의 원형 대기로 보인다. */
   private updateResonance(time: number): void {
     const weaponRank = this.character.gear.rank.weapon;
-    const heldBlade = this.player.alive && this.player.sprite instanceof HeroSprite ? this.player.sprite.getBlade() : undefined;
+    const hideBladeOverlay = !!this.hero.blade.trace?.effect;
+    const needsBlade = !hideBladeOverlay && (weaponRank >= 1 || this.resonating);
+    const heldBlade = needsBlade && this.player.alive && this.player.sprite instanceof HeroSprite ? this.player.sprite.getBlade() : undefined;
     const canResonateNow = this.player.alive && !this.opening && !this.hero.flash.active && !this.shatterSkill.active
       && time >= this.bossRoarUntil && time >= this.hero.damage.hitstunUntil;
     const { press, toggled } = this.resonance.update(
@@ -3881,7 +3890,7 @@ export class GameScene extends Phaser.Scene {
       this.afterglow.cracked,
       weaponRank,
       heldBlade,
-      !!this.hero.blade.trace?.effect,
+      hideBladeOverlay,
     );
     if (press === 'started') {
       this.setResonanceCharge(this.resonanceCharge - this.resonance.power.cost);
@@ -4264,6 +4273,8 @@ export class GameScene extends Phaser.Scene {
     if (next.changed) this.drawHud();
   }
 
+  private readonly breakTargetsBuf: Array<{ x: number; y: number; groundY: number; inRange: boolean }> = [];
+
   /** 태세가 무너진 적에게 처형 조준 표식을 띄운다 */
   private updateBreakReticle(time: number): void {
     if (!this.breakReticle) return;
@@ -4271,13 +4282,17 @@ export class GameScene extends Phaser.Scene {
       this.breakReticle.hide();
       return;
     }
-    this.breakReticle.draw(time, this.enemies.filter(breakable).map(enemy => {
+    const targets = this.breakTargetsBuf;
+    targets.length = 0;
+    for (const enemy of this.enemies) {
+      if (!breakable(enemy)) continue;
       const { x, y } = enemy.character;
-      return {
+      targets.push({
         x, y: y - Math.round((enemy.stats.height || 100) * 0.52), groundY: y,
         inRange: breakDistance(enemy, this.player) <= STYLE_COMBAT.breakFinisherRange,
-      };
-    }));
+      });
+    }
+    this.breakReticle.draw(time, targets);
   }
 
   /** 카메라를 공격한 쪽이나 맞선 보스 쪽으로 살짝 치우친다 (hero/CombatCamera.ts) */

@@ -253,10 +253,14 @@ export class AllySystem {
     this.drawBlessings(time);
   }
 
+  private shotsDirty = false;
+  private trapsDirty = false;
+  private blessDirty = false;
+
   /** 아군 화살: 날아가는 동안 적의 지금 자리를 따라가고, 닿을 때 적이 살아 있으면 맞는다. */
   private updateShots(time: number): void {
     const g = this.shotGraphics;
-    g?.clear();
+    if (this.shotsDirty) { g?.clear(); this.shotsDirty = false; }
     if (!this.shots.length) return;
     this.shots = this.shots.filter((shot) => {
       const c = shot.enemy.character;
@@ -282,6 +286,7 @@ export class AllySystem {
             .setScale(36 / shot.art.width);
           return true;
         }
+        this.shotsDirty = true;
         const len = Math.hypot(dx, dy) || 1;
         const tailX = x - dx / len * 30, tailY = y - dy / len * 30;
         g.lineStyle(3, 0xf3e2b8, 0.95).lineBetween(tailX, tailY, x, y);
@@ -294,9 +299,9 @@ export class AllySystem {
   /** 덫: 걸린 적을 묶고 사라진다. 놓인 동안 바닥에 나무 테와 덩굴 올가미를 그린다. */
   private updateTraps(time: number, rearmMs: number): void {
     const g = this.trapGraphics;
-    g?.clear();
-    if (!this.traps.length) return;
-    this.traps = this.traps.filter((trap) => {
+    if (this.trapsDirty) { g?.clear(); this.trapsDirty = false; }
+    if (!this.traps.length && !this.boundUntil.size) return;
+    if (this.traps.length) this.traps = this.traps.filter((trap) => {
       if (time >= trap.until) {
         trap.art?.destroy();
         return false;
@@ -331,6 +336,7 @@ export class AllySystem {
           trap.art.setScale(trap.radiusX * 2 / trap.art.width).setAlpha(a);
           return true;
         }
+        this.trapsDirty = true;
         g.lineStyle(4, 0x7a5a36, a).strokeEllipse(trap.x, trap.y, trap.radiusX * 2, trap.radiusY * 2);
         g.lineStyle(2, 0x5f8a3a, a).strokeEllipse(trap.x, trap.y, trap.radiusX * 1.3, trap.radiusY * 1.3);
         for (let i = 0; i < 6; i++) {
@@ -342,9 +348,10 @@ export class AllySystem {
       return true;
     });
     // 덫에 묶인 적의 발밑에 덩굴 올가미를 그린다(묶여 있는 동안).
-    if (g) {
+    if (g && this.boundUntil.size) {
       for (const [enemy, until] of this.boundUntil) {
         if (until <= time || !enemy.character.alive) { this.boundUntil.delete(enemy); continue; }
+        this.trapsDirty = true;
         const c = enemy.character;
         g.lineStyle(4, 0x5f8a3a, 0.85).strokeEllipse(c.x, c.y, 70, 26);
         g.lineStyle(2, 0xd8f0b0, 0.7).strokeEllipse(c.x, c.y, 50, 18);
@@ -356,8 +363,9 @@ export class AllySystem {
   private drawBlessings(now: number): void {
     const g = this.blessGround;
     if (!g) return;
-    g.clear();
+    if (this.blessDirty) { g.clear(); this.blessDirty = false; }
     const ring = (x: number, y: number, size: number): void => {
+      this.blessDirty = true;
       const pulse = 0.7 + 0.2 * Math.sin(now / 220);
       g.fillStyle(0xe4f5a8, 0.16 * pulse).fillEllipse(x, y + 2, size, size * 0.32);
       g.lineStyle(4, 0xe4f5a8, pulse).strokeEllipse(x, y + 2, size, size * 0.32);
@@ -365,7 +373,7 @@ export class AllySystem {
     const p = this.host.hero;
     if (this.heroBlessed(now) && p.alive) ring(p.x, p.y, 96);
     // 생명의 장막: 주인공 둘레에 흰 꽃잎빛 막이 숨 쉬듯 감돈다.
-    this.wardArt?.setVisible(false);
+    if (this.wardArt?.visible) this.wardArt.setVisible(false);
     if (this.heroWarded(now) && p.alive) {
       const pulse = 0.65 + 0.25 * Math.sin(now / 260);
       if (this.wardArt) {
@@ -375,6 +383,7 @@ export class AllySystem {
           .setDisplaySize(174 + pulse * 10, 188 + pulse * 12)
           .setAlpha(pulse * Math.min(1, remaining / 420)).setVisible(true);
       } else {
+        this.blessDirty = true;
         g.fillStyle(0xfffbf0, 0.1 * pulse).fillEllipse(p.x, p.y - 70, 150, 190);
         g.lineStyle(3, 0xfff6e0, 0.75 * pulse).strokeEllipse(p.x, p.y - 70, 150, 190);
       }

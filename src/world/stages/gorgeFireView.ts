@@ -27,6 +27,7 @@ export class GorgeFireView {
   private readonly horns: Phaser.GameObjects.Image;
   private readonly debris: Phaser.GameObjects.Image;
   private active = false;
+  private near = true;
   private elapsed = 0;
   private falling?: number;
   private glimpse?: number;
@@ -47,11 +48,26 @@ export class GorgeFireView {
 
   setActive(active: boolean): void {
     this.active = active;
-    this.haze.setVisible(active);
-    this.flame.setVisible(active);
-    this.smoke.setVisible(active);
+    const show = active && this.near;
+    this.haze.setVisible(show);
+    this.flame.setVisible(show);
+    this.smoke.setVisible(show);
     if (!active) this.clearCue();
     this.update(0);
+  }
+
+  /** 시야에서 크게 벗어난 구간(카르가스 보스전 등)에서는 먼 불기둥 갱신·드로우를 건너뛴다. */
+  setNear(near: boolean): void {
+    if (this.near === near) return;
+    this.near = near;
+    if (!this.active) return;
+    this.haze.setVisible(near);
+    this.flame.setVisible(near);
+    this.smoke.setVisible(near);
+    if (!near) {
+      this.debris.setVisible(false);
+      this.horns.setVisible(false);
+    }
   }
 
   cue(line: number): void {
@@ -69,7 +85,7 @@ export class GorgeFireView {
   }
 
   update(ms: number): void {
-    if (!this.active) return;
+    if (!this.active || !this.near) return;
     this.elapsed += ms;
     const t = this.elapsed;
     this.haze.setAlpha(0.55 + Math.sin(t / 660) * 0.1);

@@ -955,10 +955,12 @@ export class Enemy {
     this.bossString = undefined;
   }
 
+  private readonly staggerPts = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }];
+
   /** 패링으로 경직된 동안 몸이 흔들리고 머리 위에 경직 표식이 회전한다. */
   private updateParryStun(time: number): void {
     const active = this.state === 'recover' && time < this.parryStunUntil && !this.untouchable;
-    this.staggerMark.setVisible(active);
+    if (this.staggerMark.visible !== active) this.staggerMark.setVisible(active);
     if (!active) {
       if (this.parryStunUntil > 0) {
         this.parryStunUntil = 0;
@@ -971,20 +973,22 @@ export class Enemy {
     const wobble = Math.sin(time / 42) * (this.parryStunPerfect ? 3.2 : 1.8) * Math.min(1, remain + 0.25);
     c.sprite.setPosition(wobble, 0);
     const headY = c.y - (this.stats.height || 100) - 24;
-    const g = this.staggerMark.clear().setDepth(c.y + 420);
+    const g = this.staggerMark.clear();
+    const depth = c.y + 420;
+    if (g.depth !== depth) g.setDepth(depth);
     const color = this.parryStunPerfect ? 0xffe270 : 0xffa654;
     const orbit = time / 190;
+    const pts = this.staggerPts;
     for (let i = 0; i < 3; i++) {
       const a = orbit + (i * Math.PI * 2) / 3;
       const sx = c.x + Math.cos(a) * 20;
       const sy = headY + Math.sin(a) * 6;
       const r = this.parryStunPerfect ? 5 : 3.5;
-      g.fillStyle(color, 0.95).fillPoints([
-        new Phaser.Math.Vector2(sx, sy - r),
-        new Phaser.Math.Vector2(sx + r * 0.45, sy),
-        new Phaser.Math.Vector2(sx, sy + r),
-        new Phaser.Math.Vector2(sx - r * 0.45, sy),
-      ], true);
+      pts[0]!.x = sx; pts[0]!.y = sy - r;
+      pts[1]!.x = sx + r * 0.45; pts[1]!.y = sy;
+      pts[2]!.x = sx; pts[2]!.y = sy + r;
+      pts[3]!.x = sx - r * 0.45; pts[3]!.y = sy;
+      g.fillStyle(color, 0.95).fillPoints(pts as unknown as Phaser.Math.Vector2[], true);
     }
   }
 
@@ -1194,23 +1198,47 @@ export class Enemy {
     return !!this.skills?.rooted;
   }
 
-  /** 이번 프레임에 기술이 보는 세상 */
+  private turnOnStrike?: (enemy: Enemy, hit?: EnemyHit) => boolean | void;
+  private turnOnHazard?: HazardHandler;
+  private turnOnGlint?: GlintHandler;
+  private reusableTurn?: {
+    time: number; dt: number; player: Character; opponent: Foe; area: WalkArea;
+    struck: () => void;
+    signal: SkillTurn['signal'];
+    blow: SkillTurn['blow'];
+    strike: SkillTurn['strike'];
+    glint: SkillTurn['glint'];
+  };
+
+  /** 이번 프레임에 기술이 보는 세상 (매 프레임 객체·클로저 5개 할당을 피하기 위해 재사용한다) */
   private skillTurn(time: number, dt: number, player: Character, opponent: Foe, area: WalkArea,
     onStrike: (enemy: Enemy, hit?: EnemyHit) => boolean | void, onHazard?: HazardHandler, onGlint?: GlintHandler): SkillTurn {
-    const struck = (): void => { this.lastStrikeAt = time; };
-    const signal: SkillTurn['signal'] = (kind, hit = false, dirX = 0, dirY = 0) => onHazard?.(this, kind, hit, dirX, dirY);
-    return {
-      time, dt, player, opponent, area, struck, signal,
-      blow: (kind, hit, dirX, dirY) => {
-        struck();
-        signal(kind, hit, dirX, dirY);
-      },
-      strike: hit => {
-        struck();
-        return onStrike(this, hit) === true;
-      },
-      glint: (x, y, kind, leadMs) => onGlint?.(this, x, y, kind, leadMs),
-    };
+    this.turnOnStrike = onStrike;
+    this.turnOnHazard = onHazard;
+    this.turnOnGlint = onGlint;
+    if (!this.reusableTurn) {
+      const struck = (): void => { this.lastStrikeAt = this.reusableTurn!.time; };
+      const signal: SkillTurn['signal'] = (kind, hit = false, dirX = 0, dirY = 0) => this.turnOnHazard?.(this, kind, hit, dirX, dirY);
+      this.reusableTurn = {
+        time, dt, player, opponent, area, struck, signal,
+        blow: (kind, hit, dirX, dirY) => {
+          struck();
+          signal(kind, hit, dirX, dirY);
+        },
+        strike: hit => {
+          struck();
+          return this.turnOnStrike?.(this, hit) === true;
+        },
+        glint: (x, y, kind, leadMs) => this.turnOnGlint?.(this, x, y, kind, leadMs),
+      };
+    } else {
+      this.reusableTurn.time = time;
+      this.reusableTurn.dt = dt;
+      this.reusableTurn.player = player;
+      this.reusableTurn.opponent = opponent;
+      this.reusableTurn.area = area;
+    }
+    return this.reusableTurn;
   }
 
   /** 지금 휘두르는 보통 공격의 시계 */

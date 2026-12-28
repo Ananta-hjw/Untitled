@@ -129,49 +129,63 @@ export class MistThreads {
     return target;
   }
 
+  private groundDirty = false;
+  private strandsDirty = false;
+
   private hideArt(): void {
-    this.patternArt?.setVisible(false);
-    this.bindArt?.setVisible(false);
-    this.cutArt?.setVisible(false);
+    if (this.patternArt?.visible) this.patternArt.setVisible(false);
+    if (this.bindArt?.visible) this.bindArt.setVisible(false);
+    if (this.cutArt?.visible) this.cutArt.setVisible(false);
   }
 
   private draw(now: number): void {
-    const ground = this.ground.clear(), strands = this.strands.clear();
+    if (this.groundDirty) { this.ground.clear(); this.groundDirty = false; }
+    if (this.strandsDirty) { this.strands.clear(); this.strandsDirty = false; }
     this.hideArt();
+    const ground = this.ground, strands = this.strands;
     const w = this.weave;
     if (w && !w.resolved) {
+      this.groundDirty = true;
       const p = Math.min(1, (now - w.startedAt) / THREADS.windupMs);
       const { x, y } = w.at, { rx, ry } = THREADS;
-      ground.fillStyle(0x3c315a, 0.22 + p * 0.15).fillEllipse(x, y, rx * 2, ry * 2);
-      ground.lineStyle(2.5, 0xf1cefd, 0.65 + p * 0.30).strokeEllipse(x, y, rx * 2, ry * 2);
+      ground.fillStyle(0x3c315a, 0.22 + p * 0.15).fillEllipse(x, y, rx * 2, ry * 2, 22);
+      ground.lineStyle(2.5, 0xf1cefd, 0.65 + p * 0.30).strokeEllipse(x, y, rx * 2, ry * 2, 22);
       const pattern = this.patternArt;
       if (pattern) {
         const frame = WEAVE_FRAMES[Math.min(2, Math.floor(p * 3))]!;
-        pattern.setFrame(frame).setPosition(x, y).setDisplaySize(rx * 1.94, ry * 1.88)
+        if (pattern.frame.name !== frame) pattern.setFrame(frame);
+        pattern.setPosition(x, y).setDisplaySize(rx * 1.94, ry * 1.88)
           .setAlpha(0.60 + 0.4 * p).setVisible(true);
       }
     }
     if (this.held) {
+      this.groundDirty = true;
+      this.strandsDirty = true;
       const { x, y } = this.held;
       const pulse = 0.80 + 0.14 * Math.sin(now / 140);
-      ground.lineStyle(3, 0xceb2ff, pulse).strokeEllipse(x, y, 84, 43);
+      ground.lineStyle(3, 0xceb2ff, pulse).strokeEllipse(x, y, 84, 43, 22);
       const bind = this.bindArt;
       const knotY = y - THREADS.knotLift;
       if (bind) {
         const rising = now - this.caughtAt < 110;
-        bind.setFrame(rising ? 'bind-rise' : 'bind-knot')
-          .setPosition(x, knotY).setOrigin(0.5, rising ? 0.27 : 0.16).setDepth(y + 2)
-          .setDisplaySize(106, 65).setAlpha(pulse).setVisible(true);
+        const frame = rising ? 'bind-rise' : 'bind-knot';
+        if (bind.frame.name !== frame) bind.setFrame(frame).setOrigin(0.5, rising ? 0.27 : 0.16);
+        bind.setPosition(x, knotY).setDisplaySize(106, 65).setAlpha(pulse);
+        if (bind.depth !== y + 2) bind.setDepth(y + 2);
+        if (!bind.visible) bind.setVisible(true);
       }
       // 매듭의 절단 위치가 원화에 묻히지 않도록 짧은 표식을 함께 표시한다.
-      strands.setDepth(y + 3);
-      strands.lineStyle(2, 0xf3d9ff, pulse * 0.68).strokeEllipse(x, knotY, 34, 18);
+      if (strands.depth !== y + 3) strands.setDepth(y + 3);
+      strands.lineStyle(2, 0xf3d9ff, pulse * 0.68).strokeEllipse(x, knotY, 34, 18, 18);
     }
     const u = this.unravel;
     if (!u) return;
     const t = (now - u.time) / THREADS.unravelMs;
     if (t >= 1) { this.unravel = undefined; return; }
-    this.cutArt?.setPosition(u.cutAt.x, u.cutAt.y).setDepth(u.at.y + 2)
-      .setDisplaySize(42 + 96 * t, 26 + 52 * t).setAlpha(1 - t ** 1.5).setVisible(true);
+    if (this.cutArt) {
+      this.cutArt.setPosition(u.cutAt.x, u.cutAt.y).setDisplaySize(42 + 96 * t, 26 + 52 * t).setAlpha(1 - t ** 1.5);
+      if (this.cutArt.depth !== u.at.y + 2) this.cutArt.setDepth(u.at.y + 2);
+      if (!this.cutArt.visible) this.cutArt.setVisible(true);
+    }
   }
 }
