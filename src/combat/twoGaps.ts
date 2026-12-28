@@ -49,7 +49,7 @@ export const TWO_GAPS_WAVES: readonly (readonly GapSpawn[])[] = [
 
 export type TwoGapsEvent =
   | { readonly kind: 'spawn'; readonly wave: number; readonly spawns: readonly GapSpawn[] }
-  | { readonly kind: 'breach'; readonly count: number }
+  | { readonly kind: 'breach'; readonly count: number; readonly foeId: string }
   | { readonly kind: 'failed' }
   | { readonly kind: 'done' };
 
@@ -78,7 +78,7 @@ export class TwoGapsRun {
       if (foe.y <= TWO_GAPS.breachY && !this.breachedIds.has(foe.id)) {
         this.breachedIds.add(foe.id);
         this.breaches += 1;
-        events.push({ kind: 'breach', count: this.breaches });
+        events.push({ kind: 'breach', count: this.breaches, foeId: foe.id });
         if (this.breaches >= TWO_GAPS.maxBreaches) {
           this.failed = true;
           events.push({ kind: 'failed' });

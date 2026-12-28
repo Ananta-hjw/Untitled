@@ -22,6 +22,7 @@ import { MatchPuzzle } from '../../story/matchPuzzle';
 import type { QuestState } from '../../story/quests';
 import { LETTER_STONES, STONES_DONE, STONES_ID, STONE_SLOTS, STONE_WRONG, stoneText, type StoneId, type StoneSlot } from '../../story/stoneLetters';
 import { BARRACKS_REST_SPOT, BARRACKS_RULES_NINTH_SPOT, BARRACKS_RULES_SPOT, CARVED_LAWS, WORN_LINE, GATE, GATE_SHUT, GRABEN_ART, GRABEN_CITY_ROAD_SPOT, GRABEN_MAP, GRABEN_STRETCHER, LOOSE_STONES, WALL } from '../graben';
+import { GRABEN_ILLUSTRATIONS } from '../grabenDetailArt';
 import { loadStageImage } from './frostRidge';
 import type { StageChoice, StageDefinition } from './MapStage';
 import { syncPeople } from './syncPeople';
@@ -152,17 +153,27 @@ function mountInscription(scene: Phaser.Scene, key: string, x: number, y: number
 export const GRABEN_BARRACKS_STAGE: StageDefinition = {
   id: 'graben-barracks',
   preload: scene => preloadNpcs(scene, CHAPTER_ELEVEN_FOLK.filter(n => n.id === 'iris')),
-  create: ctx => ({
-    sync: () => syncPeople(ctx, [...chapterElevenNpcs(ctx.quests, ctx.mapId), ...chapterTwelveNpcs(ctx.quests, ctx.mapId)], id => FOLK_IDS.has(id)),
-    spots: quests => {
-      const sock = sockStep(quests);
-      const list = chapterElevenDone(quests) ? [{ ...BARRACKS_REST_SPOT }] : [];
-      if (sock !== 0) {
-        list.push({ ...(sock !== undefined && sock >= 1 ? BARRACKS_RULES_NINTH_SPOT : BARRACKS_RULES_SPOT) });
-      }
-      return list;
-    },
-  }),
+  create: ctx => {
+    const rules = ctx.scene.add.image(594, 271, GRABEN_ILLUSTRATIONS['graben-rules'].key)
+      .setName('graben-barracks-rules-art').setDepth(-80).setVisible(sockStep(ctx.quests) !== undefined);
+    rules.setScale(Math.min(138 / rules.width, 84 / rules.height));
+    const sync = () => {
+      rules.setVisible(sockStep(ctx.quests) !== undefined);
+      syncPeople(ctx, [...chapterElevenNpcs(ctx.quests, ctx.mapId), ...chapterTwelveNpcs(ctx.quests, ctx.mapId)], id => FOLK_IDS.has(id));
+    };
+    return {
+      sync,
+      spots: quests => {
+        const sock = sockStep(quests);
+        const list = chapterElevenDone(quests) ? [{ ...BARRACKS_REST_SPOT }] : [];
+        if (sock !== 0) {
+          list.push({ ...(sock !== undefined && sock >= 1 ? BARRACKS_RULES_NINTH_SPOT : BARRACKS_RULES_SPOT) });
+        }
+        return list;
+      },
+      destroy: () => rules.destroy(),
+    };
+  },
 };
 
 /** 한글 마지막 글자의 받침 여부에 따라 주격 조사 '이'·'가'를 고른다 */
