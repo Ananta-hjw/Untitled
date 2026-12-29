@@ -215,8 +215,9 @@ export function talkPlan(target: TalkTarget, quests: QuestState, context: TalkCo
   const signLines = target.id === 'village-sign' ? villageSignDialogue(quests)
     : target.id === 'east-bank-trail' ? eastBankTrailDialogue(quests) : undefined;
   const lines = result?.stepDone?.npc === 'hooded-figure' ? pieRevealLines(context.pieGuess)
-    : result?.lines.length ? result.completed?.id === WEARER_QUEST ? [...result.lines, ...gateVisitorLines(context.renDebt)] :
-      result.progressed?.id === GUEST_QUEST && npc === 'razen' && quests[GUEST_QUEST]?.step === 0 ? [...razenGreeting(context.renDebt), ...result.lines] : result.lines
+    : result?.lines.length ? result.completed?.id === WEARER_QUEST
+      ? [...result.lines.slice(0, result.completed.done.length), ...gateVisitorLines(context.renDebt), ...result.lines.slice(result.completed.done.length)]
+      : result.progressed?.id === GUEST_QUEST && npc === 'razen' && (quests[GUEST_QUEST]?.step ?? 0) === 0 ? [...razenGreeting(context.renDebt), ...result.lines] : result.lines
     : signLines ?? ((npc && (chapterTwoDialogue(npc, quests) ?? chapterDialogue(npc, quests))) || dialogueLines(target.dialogue));
   return {
     kind: 'talk', ...(npc ? { npc } : {}), ...(result ? { result } : {}), lines, ...(short ? { short } : {}),

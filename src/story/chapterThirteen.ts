@@ -79,7 +79,8 @@ function gorgePeople(state: QuestState): NpcDef[] {
     if (wearer === 5) return [
       stand('kairen', 500, 1690, 'down-left'), stand('iris', 830, 1600, 'left'), stand('graben-mason', 960, 1500, 'down'),
       stand('old-mason', 1080, 1600, 'left'), stand('quarry-mason-1', 1000, 1720, 'up'),
-      stand('quarry-mason-2', 1200, 1700, 'up-left'), { ...stand('quarry-mason-4', 1260, 1580, 'left'), storyAction: 'rest' },
+      stand('quarry-mason-2', 1200, 1700, 'up-left'), stand('quarry-mason-3', 1140, 1500, 'down-left'),
+      { ...stand('quarry-mason-4', 1260, 1580, 'left'), storyAction: 'rest' },
     ];
     return [stand('old-mason', TOWER_SPOT.x - 190, TOWER_SPOT.y - 70, 'down-right'), stand('quarry-mason-1', 560, 1210, 'right'), stand('quarry-mason-2', 1220, 1090, 'left')];
   }
@@ -207,8 +208,8 @@ export const GRAIN_LINES = {
 } as const satisfies Record<string, readonly DialogueLine[]>;
 
 export const TOWER_LINES = {
-  narrow: [scene('돌탑', '좁은 면이 아래로 가자 돌이 빙그르르 돌더니 와르르 무너진다.'), scene('석공', '넓적한 면이 아래예요. 무거운 쪽은 가운데로!')],
-  leaned: [scene('돌탑', '탑이 기우뚱하더니 한쪽으로 쏟아진다.'), scene('석공', '넓적한 면이 아래예요. 무거운 쪽은 가운데로!')],
+  narrow: [scene('돌탑', '좁은 면이 아래로 가자 돌이 빙그르르 돌더니 와르르 무너진다.'), oldMason('넓적한 면이 아래요. 무거운 쪽은 가운데로 놓으시오!')],
+  leaned: [scene('돌탑', '탑이 기우뚱하더니 한쪽으로 쏟아진다.'), oldMason('넓적한 면이 아래요. 무거운 쪽은 가운데로 놓으시오!')],
   done: [scene('돌탑', '일곱 번째 돌이 얹힌다. 아무도 숨을 쉬지 않는다. …서 있다.')],
 } as const satisfies Record<string, readonly DialogueLine[]>;
 
@@ -249,20 +250,21 @@ export function chapterThirteenDialogue(npc: NpcId, state: QuestState): Dialogue
       return [kairen(knock === 0 ? '준비가 되시면 말씀하십시오. 바로 출발합니다.' : '사람부터 꺼내겠습니다. 언덕은 그다음입니다.')];
     case 'iris':
       if (done) return [gorgeIris('석공 아저씨들이 성벽에 우리 이름 새겨 준대. 아주 작게. 규정에 안 걸리게.')];
-      if (wearer !== undefined) return [gorgeIris(wearer >= 6 ? '문지기 아저씨가 너 찾던데? 누가 왔나 봐.' : wearer === 5 ? '배고프다. 저쪽에서 국 끓이는 냄새 나.' : '아저씨들은 내가 볼게. 넌 앞만 봐!')];
+      if (wearer !== undefined) return [gorgeIris(wearer >= 6 ? '문지기 아저씨가 너 찾던데? 누가 왔나 봐.' : wearer === 5 ? '배고프다. 저쪽에서 국 끓이는 냄새 나.' : wearer === 4 ? '이제 안 움직여. 옆구리에 뭐가 있어, 가까이 가서 봐.' : '아저씨들은 내가 볼게. 넌 앞만 봐!')];
       if (keystone !== undefined) return [gorgeIris(keystone >= 5 ? '버팀목 다 내렸어. 이제 저 벽만 어떻게 하면 되는데.' : '저 언덕, 진짜 숨 쉬어. 세어 봤는데 하나에 열둘쯤.')];
-      return [gorgeIris(knock === 0 ? '물이랑 빵 챙겼어. 다섯 명이니까 넉넉하게 열 명분!' : '쉿. 두드리는 소리 놓치겠다.')];
+      return [gorgeIris(knock === 0 ? '물이랑 빵 챙겼어. 다섯 명이니까 넉넉하게 열 명분!' : knock === 1 ? '저쪽 금 간 벽부터 살펴보자.' : knock >= 3 ? '물 고이는 틈 쪽이야! 얼른 가서 불러 보자.' : '쉿. 두드리는 소리 놓치겠다.')];
     case 'graben-mason':
       if (done) return [gorgeMason('형님들이 저보고 두드리는 박자가 급하대요. 사흘이나 기다린 사람들이 할 말이에요?')];
       if (wearer !== undefined) return [gorgeMason(wearer >= 6 ? '형님들은 채석장에 다시 나갔어요. 하루만 쉬라고 했더니 하루 쉬었대요. 갱도 안에서.' : '형님들 얼굴 보니까 다리에 힘이 풀려요.')];
       if (keystone !== undefined) return [gorgeMason(keystone >= 5 ? '벽 두께는 제가 재 봤어요. 어른 팔 하나예요.' : '받침돌만 한 번에 깨면 돼요. 한 번에요.')];
-      return knock === 0 ? undefined : [gorgeMason('세 자리에서 다 두드려 봐요. 대답이 올 때까지 기다리고요.')];
+      return knock === 0 ? undefined : [gorgeMason(knock === 1 ? '안쪽 벽에 금이 갔는데 너무 두꺼워요. 일단 살펴봐 주세요.' : knock >= 3 ? '물 고이는 틈이에요! 거기다 말을 걸면 들릴 거예요.' : '세 자리에서 다 두드려 봐요. 대답이 올 때까지 기다리고요.')];
     case 'graben-gatekeeper':
+      if (knock === 0 && keystone === undefined && wearer === undefined) return undefined;
       return [say(npc, '문지기', away ? '단장님은 바위 협곡에 나가 계십니다. 명령서는 제가 맡아 두었습니다. 날짜도 적어 두었습니다.'
         : done ? '벽에 기대 주무시던 분은 일어나셨습니다. 조항은 아직 못 찾으셨습니다.' : '손님을 찾는 분이 와 계십니다.')];
     case 'toma':
       return keystone === undefined || keystone < 4 ? undefined
-        : [say(npc, '토마', done ? '통나무는 돌려받았소. 천장을 받쳐 본 통나무로 수레를 고치니, 어째 더 든든하구려.' : '버팀목은 다 실어 보냈소. 수레야 뭐, 하루 더 쉬는 거지.')];
+        : [say(npc, '토마', done ? '남은 통나무는 돌려받았소. 석공들이 새 나무까지 한 아름 얹어 줬구려.' : '버팀목은 다 실어 보냈소. 수레야 뭐, 하루 더 쉬는 거지.')];
     case 'bram':
       return keystone === undefined || keystone < 5 ? undefined
         : [say(npc, '브람', done ? '한 번에 깼다더군. …두 번 칠 생각은 안 했겠지.' : '모으는 동안은 못 피한다. 아무 때나 쓰지 마라.')];
@@ -272,7 +274,7 @@ export function chapterThirteenDialogue(npc: NpcId, state: QuestState): Dialogue
     case 'old-mason':
       if (wearer === undefined) return undefined;
       return [oldMason(towerStep(state) === Infinity ? '다림추는 잘 쓰고 있소? 매달아만 둬도 마음이 반듯해진다오.'
-        : done ? '갱도는 닫았소. 이제 하늘 아래서만 캘 거요.' : wearer === 5 ? '국이 다 됐소. 다섯 그릇 끓이던 걸 열 그릇 끓이려니 솥이 모자라는군.' : '저놈이 다시 돌을 집기 전에 치시오.')];
+        : done ? '갱도는 닫았소. 이제 하늘 아래서만 캘 거요.' : wearer === 5 ? '국이 다 됐소. 다섯 그릇 끓이던 걸 열 그릇 끓이려니 솥이 모자라는군.' : wearer === 4 ? '돌을 다 벗겼구먼. 옆구리에 뭐가 보일 걸세.' : '저놈이 다시 돌을 집기 전에 치시오.')];
     case 'quarry-mason-1': case 'quarry-mason-2': case 'quarry-mason-3': case 'quarry-mason-4':
       return [scene('석공', MASON_CHATTER[npc])];
     default:

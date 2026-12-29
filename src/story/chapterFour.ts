@@ -704,6 +704,7 @@ function stationDialogue(npc: NpcId, state: QuestState): DialogueLine[] | undefi
         : '고드 영감이 자리를 내줬다고? …우리 수레는 어디로 끌면 되겠소?')];
     case 'tavern-keeper':
       if (step < 6) return [keeper('뜨끈한 국 한 그릇? 행렬 사람이면 반값이오.')];
+      if (razenAtGraben(state)) return [keeper('뒷방 손님은 며칠 전에 짐을 싸서 떠났소. 북쪽 큰 도시에 볼일이 있다나.')];
       return [keeper(done ? '뒷방 손님은 또 지도만 들여다보고 있소. 셈은 꼬박꼬박 하니 됐지.' : '뒷방은 저기요. 노크는 세 번. …난 아무 말도 안 했소.')];
     case 'magda':
       if (state['lily-gate']?.status === 'done') return [magda('또 왔수? 어디 까진 데 없나 봐요. …손은 멀쩡하구먼. 그래도 쑥물은 한 잔 하고 가요.')];

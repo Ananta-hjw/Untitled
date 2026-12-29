@@ -266,7 +266,10 @@ export class StoneCladSkills extends SkillCaster<CladCast> {
   /** 이번 타를 겨누기 시작한다 */
   private aim(cast: CladCast, turn: SkillTurn): void {
     const { time, opponent } = turn, { beats, round, rows } = cast, beat = beats[round]!;
-    if (beat.kind !== 'wave' || round === 0) this.look(opponent);
+    if (beat.kind !== 'wave' || round === 0) {
+      this.look(opponent);
+      this.faceHero(opponent.x, opponent.y);
+    }
     this.next(cast, 'windup', time, { windupMs: windupOf(beat, this.armor.bare), glinted: false, landed: false, done: 0 });
     if (beat.kind === 'spikes') cast.rows = round === 1 && rows ? otherRows(rows) : spikeRows(opponent, round === 2 ? 'y' : 'x');
     if (beat.kind === 'wave' && round === 0) this.putMantle(time);

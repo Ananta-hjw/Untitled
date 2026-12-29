@@ -3828,7 +3828,7 @@ export const QUESTS: QuestDef[] = [
         line2('graben-mason', '석공', '…그러니까 한 번에요. 떠 놓은 돌로 연습부터 해 봐요.'),
       ] },
       { label: '물을 부어 결을 읽고, 떠 놓은 돌 셋과 통돌 치기', need: 1, event: 'inspect', spot: 'grain-stones', map: 'stone-gorge' },
-      { label: '카이렌에게 버팀목이 필요한지 묻기', need: 1, event: 'talk', npc: 'kairen', map: 'stone-gorge', lines: [
+      { label: '카이렌에게 통돌 이야기를 전하기', need: 1, event: 'talk', npc: 'kairen', map: 'stone-gorge', lines: [
         hero('자리는 알겠는데, 힘이 돌 속까지 안 들어가요.'),
         line2('kairen', '카이렌', '사람들이 나올 길에 버팀목도 필요합니다. 가까운 곳은 성벽 밖 야영지입니다.'),
         hero('…칼은, 물어볼 사람이 거기 있어요.'),
@@ -3991,7 +3991,7 @@ export const QUESTS: QuestDef[] = [
         razenLine('배달. 그리고 수레 끄는 페른이 그러더라. 네가 아주 오래된 편지를 들고 다닌다고.'),
         razenLine('네 품에 있는 그 종이, 읽고 싶지 않아?'),
         hero('…읽을 줄 알아요?'),
-        razenLine('반쯤. 반은 안에 들어가야 해 줄 수 있고. 보다시피 난 밖이네?'),
+        razenLine('반쯤. 그것도 안에 들어가야 해 줄 수 있고. 보다시피 난 밖이네?'),
         hero('(같은 이름으로 이 사람을 아는 사람, 둘. 종탑 거리랑 광장에서 물어보자.)'),
       ] },
       { label: '라젠을 같은 이름으로 아는 그라벤 사람 둘을 성문에 모시기', need: 1, event: 'inspect', spot: 'gate-vouch', map: 'graben' },
@@ -4034,7 +4034,8 @@ export const QUESTS: QuestDef[] = [
       ],
       razen: [
         { steps: [1, 1], lines: [razenLine('나한테 물어봐야 소용없어. 난 내가 누군지 다 알거든. 문제는 저 사람들이지.')] },
-        { steps: [3, 4], lines: [razenLine('편지는 게시판 앞의 정찰병한테. 뜯어보진 말고. …물론 안 뜯을 줄 알지만.')] },
+        { steps: [3, 3], lines: [razenLine('편지는 게시판 앞의 정찰병한테. 뜯어보진 말고. …물론 안 뜯을 줄 알지만.')] },
+        { steps: [4, 4], lines: [razenLine('정찰병이랑 단장한테 가는 길이지? 휴가 나오면 해받이 마을에서 글자 넷, 잊지 마.')] },
       ],
     },
     done: [

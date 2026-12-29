@@ -87,7 +87,7 @@ export const GRABEN_MAP: GameMap = {
   ],
   interactables: [
     { id: 'door-graben-barracks', ...BARRACKS_FRONT, radius: 72, markerHeight: 163, reach: { rx: 85, up: 41, down: 58 },
-      enter: { to: GRABEN_BARRACKS, at: { x: 768, y: 724 }, label: '기사단 숙소' } },
+      enter: { to: GRABEN_BARRACKS, at: { x: 768, y: 724 }, label: '기사단 숙소', guideToInspection: true } },
   ],
 };
 

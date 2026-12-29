@@ -106,8 +106,8 @@ export class CeilingHold implements Encounter<Enemy> {
     host.flash(0xfff0c8, 0.25, 220);
     if (result === 'out') {
       this.rescueCount = count;
-      this.cleanup();
       host.mine()?.evacuate(now);
+      this.cleanup();
       host.callout('이리스: 뚫렸다! 다친 분부터!');
       return;
     }

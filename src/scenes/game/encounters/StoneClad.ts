@@ -20,7 +20,7 @@ const FIRST_SIGHT: Readonly<Record<CladSkill, string>> = {
 };
 const OPENED: Partial<Record<OpenWhy, string>> = {
   bare: '돌을 껴입는 자: …보지 마라. 보지 말란 말이다!',
-  shatter: '받침돌을 깼다! 돌이 한꺼번에 쏟아진다',
+  shatter: '결을 깼다! 큰 돌이 한꺼번에 쏟아진다',
   worn: '돌옷이 닳아 떨어졌다! 몰아쳐라',
   tail: '꼬리를 세웠다! 지금이다',
   parried: '모두 받아 냈다! 놈이 휘청인다',

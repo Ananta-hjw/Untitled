@@ -109,9 +109,9 @@ export class StoneGrainView {
       this.ctx.speak(GRAIN_LINES.opening);
       return;
     }
-    const before = this.grain.look;
+    const before = this.grain.look, wasDrying = this.grain.drying;
     this.grain.step(ms);
-    if (before !== 'dry' && (before !== 'same' || this.grain.look !== before)) this.drawSlab(this.grain.index);
+    if (before !== 'dry' && (before !== 'same' || this.grain.look !== before || wasDrying || this.grain.drying)) this.drawSlab(this.grain.index);
   }
 
   settle(): void {
@@ -137,7 +137,7 @@ export class StoneGrainView {
     lines.clear();
     if (index < grain.index) {
       // The painted gap is nearly horizontal. Turn it toward the line that actually split.
-      const rad = stone.lines[stone.grain]! * Math.PI / 180;
+      const rad = stone.lines[grain.splitGrain(index)]! * Math.PI / 180;
       art.setFrame('slab-split').setOrigin(.5, .65).setPosition(lines.x, lines.y + 8)
         .setRotation(Math.atan2(Math.sin(rad) * .6, Math.cos(rad)) - Math.PI * .47).setScale(154 / art.width);
       return;
@@ -154,7 +154,7 @@ export class StoneGrainView {
   }
 
   private chip({ x, y }: Point, frames: readonly string[]): void {
-    this.bursts.play(frames, x, y - 11, y + 3, this.ctx.now, 360, 82, .5, .82);
+    this.bursts.play(frames, x, y - 11, y + 3, this.effectTime, 360, 82, .5, .82);
   }
 
   private line(g: Phaser.GameObjects.Graphics, way: Point, scale: number, color: number, width: number, alpha = 1): void {

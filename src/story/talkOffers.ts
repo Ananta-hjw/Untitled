@@ -145,7 +145,7 @@ export const TALK_OFFERS: readonly OfferRule[] = [
   // 4장: 「행렬의 뒤」를 마친 뒤 야영지 모닥불의 한나에게 (행렬이 역참으로 옮긴 뒤로는 야영지에 아무도 없다).
   { who: 'npc-hanna', when: (map, q, talk) => plain(talk) && map === 'refugee-camp' && campRestOpen(q), offer: { kind: 'rest', point: 'refugee-camp' } },
   // 12장: 「벽 밖의 명부」를 마친 뒤 성벽 밖 야영지 모닥불의 한나에게.
-  { who: 'npc-hanna', when: (map, q, talk) => plain(talk) && map === 'graben-camp' && campBountiesOpen(q) && !curfewNight(q), offer: { kind: 'rest', point: 'graben-camp' } },
+  { who: 'npc-hanna', when: (map, q, talk) => plain(talk) && map === 'graben-camp' && campBountiesOpen(q) && !grabenNight(q), offer: { kind: 'rest', point: 'graben-camp' } },
   // 4장 메인 2: 뒷방이 열린 뒤 재너미 주막 주인에게.
   { who: 'npc-tavern-keeper', when: (_m, q, talk) => plain(talk) && stationRestOpen(q), offer: { kind: 'rest', point: 'jaeneomi-tavern' } },
   // 5장 메인 1: 「백합의 문」을 마친 뒤 하얀 샘 성읍 순례자 여관 안주인에게.

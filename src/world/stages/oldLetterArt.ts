@@ -14,25 +14,32 @@ export function drawLetter(g: Phaser.GameObjects.Graphics, letter: OldLetter, x:
   }
 }
 
-const CARD = { width: 210, height: 230, left: 34, top: 150 } as const;
-
-/** 고르기 창 왼쪽에 띄우는 종이: 지금 맞추는 글자를 크게 보인다. 창이 닫히고 게임이 다시 흐르면 치운다. */
+/** 고르기 창 왼쪽(좁은 화면에서는 위쪽 여백)에 띄우는 종이: 지금 맞추는 글자를 크게 보인다. */
 export class LetterCard {
+  private readonly scene: Phaser.Scene;
   private readonly paper: Phaser.GameObjects.Graphics;
-  private shown?: string;
+  private shownKey?: string;
 
   constructor(scene: Phaser.Scene) {
+    this.scene = scene;
     this.paper = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH_UI + 63).setVisible(false).setName('old-letter-card');
   }
 
   show(letter: OldLetter): void {
     this.paper.setVisible(true);
-    if (this.shown === letter.id) return;
-    this.shown = letter.id;
-    const { left, top, width, height } = CARD;
+    const sw = this.scene.scale.gameSize.width;
+    const panelLeft = Math.floor((sw - Math.min(860, sw - 80)) / 2);
+    const sideFits = panelLeft >= 152;
+    const width = sideFits ? Math.min(200, panelLeft - 24) : 136;
+    const height = sideFits ? Math.round(width * 1.1) : 144;
+    const left = sideFits ? Math.max(12, Math.floor((panelLeft - width) / 2)) : 16;
+    const top = sideFits ? 150 : 16;
+    const key = `${letter.id}:${left}:${top}:${width}`;
+    if (this.shownKey === key) return;
+    this.shownKey = key;
     this.paper.clear().fillStyle(0xe9dcbb, 1).fillRoundedRect(left, top, width, height, 8)
       .lineStyle(3, 0x8a6d3f, 1).strokeRoundedRect(left, top, width, height, 8);
-    drawLetter(this.paper, letter, left + width / 2, top + height / 2, 62, 0xa3281f);
+    drawLetter(this.paper, letter, left + width / 2, top + height / 2, Math.round(width * 0.3), 0xa3281f);
   }
 
   hide(): void { if (this.paper.visible) this.paper.setVisible(false); }

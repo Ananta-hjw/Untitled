@@ -1,3 +1,6 @@
+import { SKILL_SLOT_COUNT } from '../ui/buttonLayout.ts';
+import { ABILITY_SAVE_KEY, learnAbility, parseAbilities, serializeAbilities } from '../entities/abilities.ts';
+import { SKILLS, SKILL_SAVE_KEY, learnSkill, parseSkills, serializeSkills } from '../entities/skills.ts';
 import { AFTERGLOW_SAVE_KEY } from './afterglow.ts';
 import { BRAM_DUEL_SAVE_KEY } from '../combat/bramDuel.ts';
 import { CHAPTER_CARD_IDS, CHAPTER_CARD_SAVE_KEY, serializeChapterSeen } from './chapterCards.ts';
@@ -149,9 +152,27 @@ export function practiceSlices(base: SaveSlices, practice: BossPractice): SaveSl
     extraCharges: Math.max(baseFlask.extraCharges, practice.baseline.flaskExtraCharges),
     extraHeal: Math.max(baseFlask.extraHeal, practice.baseline.flaskExtraHeal),
   });
+  const quests = practiceQuests(practice);
+  let skills = parseSkills(base[SKILL_SAVE_KEY] ?? null, SKILL_SLOT_COUNT);
+  let abilities = parseAbilities(base[ABILITY_SAVE_KEY] ?? null);
+  for (const q of QUESTS) {
+    const entry = quests[q.id];
+    if (!entry || entry.status === 'ready') continue;
+    const rewardSkills = [
+      ...(entry.status === 'done' && q.rewardSkill ? [q.rewardSkill] : []),
+      ...(q.steps ?? []).filter((_, i) => entry.status === 'done' || i < (entry.step ?? 0)).flatMap(s => s.rewardSkill ? [s.rewardSkill] : []),
+    ];
+    for (const id of rewardSkills) {
+      skills = learnSkill(skills, id).state;
+      const ability = SKILLS[id]?.ability;
+      if (ability) abilities = new Set(learnAbility(abilities, ability));
+    }
+  }
   return {
     ...rest,
-    [QUEST_SAVE_KEY]: serializeQuests(practiceQuests(practice)),
+    [QUEST_SAVE_KEY]: serializeQuests(quests),
+    [SKILL_SAVE_KEY]: serializeSkills(skills),
+    [ABILITY_SAVE_KEY]: serializeAbilities(abilities),
     [SAVE_KEY]: serializeSave({ level, xp: progress && progress.level >= level ? progress.xp : 0 }),
     [CHARACTER_SAVE_KEY]: serializeCharacter({ alloc, gear: { ...character.gear, enhance, rank } }),
     [FLASK_SAVE_KEY]: serializeFlask(flask),

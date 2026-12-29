@@ -255,6 +255,7 @@ class GrabenStreetStage implements MapStage {
       title: `이 글자의 뜻은? (${this.letters.settled.length + 1}/${OLD_LETTERS.length})`,
       hint: '해받이 마을의 글자 노래를 떠올린다. 왼쪽 종이의 모양이 무엇을 닮았을까',
       options: MEANINGS.map(({ id, text }) => ({ label: `「${text}」`, choose: () => {
+        this.card.hide();
         if (!this.letters.place(id)) {
           return { lines: this.letters.misses % 2 === 0 ? [...LETTER_WRONG, ...LETTER_HINT[letter.id]] : LETTER_WRONG };
         }

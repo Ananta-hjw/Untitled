@@ -84,7 +84,7 @@ export class HeroKit {
       get parry() { return kit.parry; },
       get walkSpeed() { return kit.walk.pace; },
       stopMoving: () => kit.walk.halt(),
-      shellBlocked: (enemy, piercing, x, y) => kit.shell.blocked(enemy, piercing, x, y),
+      shellBlocked: (enemy, piercing, x, y, breaksShell) => kit.shell.blocked(enemy, piercing, x, y, breaksShell),
       justDodge: enemy => kit.dodgeReward.reward(enemy),
       warded: source => kit.strikes.warded(source),
       trimGraceInvulnerability: time => {

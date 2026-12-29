@@ -118,7 +118,7 @@ class OldMine implements MapStage, MinePainter {
   }
 
   ceiling(view: CeilingView | undefined): void {
-    if (!!view !== !!this.view) this.hold(!!view);
+    if (!!view !== !!this.view && (!!view || !this.evacuation)) this.hold(!!view);
     this.view = view;
     if (view) {
       this.open(view.opened);
@@ -163,11 +163,15 @@ class OldMine implements MapStage, MinePainter {
         person.setStoryAction();
         person.walkTo([{ x: 1930, y: at.y }, at], EXIT_PACE);
       }
+      if (!this.evacuating) {
+        this.evacuation = undefined;
+        this.hold(false);
+      }
     }
     const { view } = this;
-    if (!view) return;
-    // 멈춘 돌가루가 셈이 늘수록 떨린다.
-    const shiver = view.strain * 2.6;
+    if (!view && !this.evacuation) return;
+    // 멈춘 돌가루가 셈이 늘수록 떨린다 (대피가 끝날 때까지 천장을 받친다).
+    const shiver = (view?.strain ?? 0.92) * 2.6;
     this.grit.forEach((art, i) => {
       const { x, y } = GRIT_SPOTS[i]!;
       art.setPosition(x + Math.sin(now / 37 + i) * shiver, y + Math.cos(now / 29 + i) * shiver);

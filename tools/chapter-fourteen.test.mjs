@@ -27,6 +27,7 @@ import { GRABEN_CAMP } from '../src/world/grabenCamp.ts';
 import { GRABEN_STREET } from '../src/world/grabenStreet.ts';
 import { MAPS, mapObstacles, walkable } from '../src/world/maps.ts';
 import { CAMP_FROM_VILLAGE, FIELD_MIRRORS, OLD_STONE, SIGNAL_STAND, SUNLIT_VILLAGE, VILLAGE_FROM_CAMP } from '../src/world/sunlitVillage.ts';
+import { SHUTTER_WATCH_ENCOUNTER } from '../src/scenes/game/encounters/ShutterWatch.ts';
 import { titleResume } from '../src/scenes/game/startMap.ts';
 
 const mains = QUESTS.filter(q => q.main);
@@ -158,6 +159,21 @@ test('라젠의 첫마디는 남긴 지도값에 따라 다르고, 싸움과 이
   assert.match(lines('paid')[0], /마저 치른/);
   assert.match(lines('owed')[0], /외상/);
   assert.equal(lines('paid').length, GUEST.steps[0].lines.length + 1);
+  // 실제 진행(continueMainQuest)처럼 step 속성이 생략된 active 상태에서도 라젠 첫마디가 정상 출력된다.
+  const noStepState = { ...before(GUEST), [GUEST.id]: { status: 'active', count: 0 } };
+  const noStepLines = talkPlan({ id: 'npc-razen', x: 0, y: 0, radius: 100, markerHeight: 100, dialogue: 'npc-razen' },
+    noStepState, { map: GRABEN, person: 'razen', npc: 'razen', gold: 0, renDebt: 'owed', flags: {} }).lines.map(l => l.text);
+  assert.match(noStepLines[0], /외상/);
+  // 13장 마무리(stone-wearer step 6) 인계 대화는 문지기 힌트가 시온의 짐작(leaning-guest.offer)보다 먼저 나온다.
+  const wearer = quest('stone-wearer');
+  const handoff = talkPlan({ id: 'npc-graben-gatekeeper', x: 0, y: 0, radius: 100, markerHeight: 100, dialogue: 'npc-graben-gatekeeper' },
+    at(wearer, wearer.steps.length - 1), { map: GRABEN, person: 'graben-gatekeeper', npc: 'graben-gatekeeper', gold: 0, renDebt: 'owed', flags: {} }).lines.map(l => l.text);
+  const clueIdx = handoff.findIndex(t => /외상값/.test(t));
+  const guessIdx = handoff.findIndex(t => /누군지 알 것 같다/.test(t));
+  assert.ok(clueIdx >= 0 && guessIdx > clueIdx, `힌트(${clueIdx})가 짐작(${guessIdx})보다 먼저 나와야 한다`);
+  // 해받이 마을 밤(3단계 불빛 말)부터 벽타기 그림을 미리 불러 두어 씬 재시작 없이 바로 싸워도 텍스처가 비지 않는다.
+  assert.deepEqual(SHUTTER_WATCH_ENCOUNTER.preloadSpawns(at(SUN, 3)), [{ key: 'wall-climber' }]);
+  assert.deepEqual(SHUTTER_WATCH_ENCOUNTER.preloadSpawns(at(SUN, 4)), [{ key: 'wall-climber' }]);
   let state = at(GUEST, 0);
   for (const q of MAINS) {
     if (state[q.id]?.status !== 'active') state = { ...state, [q.id]: { status: 'active', count: 0, step: 0 } };
@@ -182,7 +198,7 @@ test('14장의 말에는 아직 밝히지 않은 것과 장 번호가 없고, �
   const forbidden = /이오르하|균열|공허|태초|눈물|허무|칸토르|볼가르|드라칸|바르덴|자이레스|키엘|로엘|쌍둥이|권능|계승자|[0-9]장/;
   const spoken = [
     ...ALL.flatMap(q => [...q.offer, ...q.reminder, ...q.done, ...q.steps.flatMap(s => [...(s.lines ?? []), ...(s.linesIf ?? []).flatMap(v => v.lines)])]),
-    ...Object.values(story.CHAPTER_FOURTEEN_INSPECTIONS).flat(), ...story.SHUTTER_DONE_LINES, ...story.PARCEL_LINES.open, ...story.PARCEL_LINES.refuse,
+    ...Object.values(story.CHAPTER_FOURTEEN_INSPECTIONS).flat(), ...story.SHUTTER_DONE_LINES, ...story.PARCEL_LINES.open, ...story.PARCEL_LINES.openAgain, ...story.PARCEL_LINES.refuse, ...story.PARCEL_LINES.refuseAgain,
     ...LIGHT_LINES.opening, ...LIGHT_LINES.replyDone, ...Object.values(LIGHT_LINES.read).flat(), ...OLD_LETTERS.flatMap(l => l.matched), ...Object.values(LETTER_HINT).flat(), ...LETTER_WRONG, ...LETTERS_DONE,
     ...Object.values(SOUP_LINES).flat(), ...VOUCH_HINT, ...['first', 'knight', 'stranger', 'other-name', 'done'].flatMap(r => vouchLines(r, WITNESSES[0], WITNESSES[2])),
     ...EVERY.flatMap(state => ['razen', 'iris', 'kairen', 'graben-gatekeeper', 'jorn', 'nora', 'sun-villager-a', 'sun-villager-b', 'hanna', 'benya', 'graben-clerk', 'graben-smith', 'graben-mason'].flatMap(n => chapterTwoDialogue(n, state) ?? [])),

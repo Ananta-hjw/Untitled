@@ -76,8 +76,8 @@ export interface HeroCombat {
   refreshHud(): void;
   questEvent(event: QuestEvent): void;
   focusCompanion(enemy: Enemy): void;
-  /** 정면의 껍질·방패가 칼을 막았으면 true (반격·7단처럼 뚫는 공격은 piercing) */
-  shellBlocked(enemy: Enemy, piercing: boolean, x: number, y: number): boolean;
+  /** 정면의 껍질·방패가 칼을 막았으면 true (반격·7단처럼 뚫는 공격은 piercing, 파쇄 일격은 breaksShell) */
+  shellBlocked(enemy: Enemy, piercing: boolean, x: number, y: number, breaksShell?: boolean): boolean;
   /** 맞은 적의 뒤처리: 쓰러졌으면 보상, 아니면 밀려나고 움찔한다 */
   resolveHit(enemy: Enemy, died: boolean, dirX: number, dirY: number, push: number): void;
   bossRoar(enemy: Enemy): void;

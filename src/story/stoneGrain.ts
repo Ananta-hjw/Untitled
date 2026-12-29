@@ -43,6 +43,7 @@ export class StoneGrain {
   private split = 0;
   private missesHere = 0;
   private pouredMs?: number;
+  private readonly splitGrains: number[] = [];
 
   /** 지금 칠 돌의 차례 */
   get index(): number { return this.split; }
@@ -61,6 +62,17 @@ export class StoneGrain {
     if (pouredMs === undefined || !stone) return 'dry';
     if (pouredMs < STONE_GRAIN.wetMs) return 'wet';
     return pouredMs < STONE_GRAIN.wetMs + stone.showMs ? 'grain' : 'same';
+  }
+
+  /** 물을 부은 뒤 나머지 줄까지 완전히 마르는 동안(dryness가 변하는 구간)인지 */
+  get drying(): boolean {
+    const { pouredMs, stone } = this;
+    return pouredMs !== undefined && !!stone && pouredMs <= STONE_GRAIN.wetMs + stone.showMs + 240;
+  }
+
+  /** 이미 갈라진 돌의 실제 결 번호 (틀려서 결이 옮겨간 뒤 갈랐으면 그 결) */
+  splitGrain(index: number): number {
+    return this.splitGrains[index] ?? GRAIN_STONES[index]!.grain;
   }
 
   /** 줄 하나가 마른 정도 (0 젖음 ~ 1 마름) */
@@ -84,6 +96,7 @@ export class StoneGrain {
       this.missesHere++;
       return 'chip';
     }
+    this.splitGrains[this.split] = this.grain;
     this.split++;
     this.missesHere = 0;
     return 'split';

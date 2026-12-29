@@ -46,8 +46,8 @@ export const CHAPTER_FOURTEEN_FOLK: readonly NpcDef[] = (Object.keys(FOLK) as Fo
 export const RAZEN_AT_WALL: Point = { x: 1700, y: 1370 };
 export const VOUCH_AT: Point = { x: 960, y: 1390 };
 const RAZEN_IN_SQUARE: Point = { x: 1290, y: 600 };
-/** 휴가를 여쭈러 함께 온 이리스 */
-const IRIS_BY_KAIREN: Point = { x: 1420, y: 960 };
+/** 휴가를 여쭈러 함께 온 이리스 (카이렌 곁) */
+const IRIS_BY_KAIREN: Point = { x: 600, y: 830 };
 /** 종탑 거리: 라젠의 자리와 서신을 펴 놓는 곳 */
 export const RAZEN_ON_STREET: Point = { x: 1500, y: 1400 };
 export const LETTER_CLOTH: Point = { x: 1310, y: 1480 };
@@ -71,9 +71,12 @@ export const IRIS_AT_SHUTTER: Point = { x: SIGNAL_STAND.x - 95, y: SIGNAL_STAND.
 export const JORN_AT_MIRROR: Point = { x: SIGNAL_STAND.x + 230, y: SIGNAL_STAND.y - 150 };
 const VILLAGE_FOLK_AT = { a: { x: 900, y: 1130 }, b: { x: 1290, y: 1560 } } as const;
 
-/** 종탑의 밤과 신호대의 밤에 쓰러지거나 이어 하면 다시 일어날 자리 */
+/** 해받이 마을 체류와 종탑의 밤에 쓰러지거나 이어 하면 다시 일어날 자리 */
 export function chapterFourteenRestart(state: QuestState): { readonly map: MapId; readonly at: Point; readonly name: string } | undefined {
   if (villageNight(state)) return { map: SUNLIT_VILLAGE, at: { ...VILLAGE_NIGHT_AT }, name: '해받이 마을 신호대' };
+  const sun = sunStep(state);
+  if (sun === 2) return { map: SUNLIT_VILLAGE, at: { ...VILLAGE_ARRIVAL }, name: '해받이 마을' };
+  if (sun !== undefined && sun >= 5 && sun <= 7) return { map: SUNLIT_VILLAGE, at: { ...VILLAGE_MORNING_AT }, name: '해받이 마을' };
   if (towerNight(state)) return { map: GRABEN_STREET, at: { ...TOWER_NIGHT_AT }, name: '그라벤 종탑 앞' };
   return undefined;
 }
@@ -106,7 +109,7 @@ function razenAt(state: QuestState, map: MapId): NpcDef[] {
 export function chapterFourteenNpcs(state: QuestState, map: MapId): NpcDef[] {
   switch (map) {
     case SUNLIT_VILLAGE: return villagePeople(sunStep(state));
-    case GRABEN: return [...razenAt(state, map), ...(guestStep(state) === 4 ? [stand('iris', IRIS_BY_KAIREN, 'left')] : [])];
+    case GRABEN: return [...razenAt(state, map), ...(guestStep(state) === 4 ? [stand('iris', IRIS_BY_KAIREN, 'right')] : [])];
     case GRABEN_STREET: return towerNight(state) ? [stand('iris', IRIS_BY_TOWER, 'down-left')] : razenAt(state, map);
     case GRABEN_CAMP: return parcelStep(state) === 0 ? [stand('parcel-stranger', STRANGER_AT, 'right')] : [];
     default: return [];
@@ -191,9 +194,9 @@ export const CHAPTER_FOURTEEN_INSPECTIONS: Record<string, DialogueLine[]> = {
     iris('그나저나 너, 아까부터 말이 없다? 라젠 아저씨가 뭐라고 했길래.'),
     hero('…이리스. 나 왜 여기까지 왔는지, 제대로 말한 적 없지.'),
     iris('응. 물어보려다 말았어. 네가 말할 때까지 기다리려고.'),
-    hero('우리 마을에 검은 짐승들이 왔었어. 수확제 날 밤에. 한 마리가 내 동생 리네아를 물었고, 또 하나는….'),
-    hero('친구가 하나 있어. 시아라고. 그날 밤에 없어졌어. 집 앞에 등불만 떨어져 있었고.'),
-    hero('같이 등불을 만들었거든. 셋이서. 그 등불 하나만 끝까지 안 켜졌어.'),
+    hero('우리 마을에 검은 짐승들이 왔었어. 수확제 전야에. 소꿉친구 리네아는 그날 밤 쓰러진 뒤로 몸이 안 나아서, 하얀 샘 치유원에 맡겨 뒀고.'),
+    hero('내 동생 시아는 그날 밤에 없어졌어. 말없이 간 줄 알았는데, 나중에 집 안 등불 상자에서 쪽지랑 불 안 붙은 등불을 찾았지.'),
+    hero('같이 만든 등불이거든. 셋이서. 그 등불 하나만 끝까지 안 켜졌어.'),
     scene('그라벤 종탑', '이리스는 끼어들지 않는다. 바람이 한 번 지나갈 때까지 기다린다.'),
     iris('…찾으면, 제일 먼저 뭐 하고 싶어?'),
     hero('어?'),
@@ -227,6 +230,11 @@ export const PARCEL_LINES = {
     stranger('요즘 보기 드문 심부름꾼이시군요. 실례했습니다.'),
     scene('성벽 밖 야영지', '나그네는 두건을 고쳐 쓰고 왔던 길로 돌아간다. 꾸러미의 매듭은 그대로다.'),
   ],
+  refuseAgain: [
+    hero('봉해 둔 거예요. 한 번 보셨잖아요. 이번엔 안 보여 드려요.'),
+    stranger('…백지라더니, 끝내 매듭을 지키시는군요. 실례했습니다.'),
+    scene('성벽 밖 야영지', '나그네는 두건을 고쳐 쓰고 왔던 길로 돌아간다. 꾸러미의 매듭은 그대로다.'),
+  ],
   open: [
     scene('봉한 꾸러미', '매듭을 풀고 종이를 편다. 앞에도, 뒤에도 아무것도 적혀 있지 않다.'),
     stranger('…백지군요.'),
@@ -236,6 +244,14 @@ export const PARCEL_LINES = {
     hero('어? 언제부터….'),
     scene('라젠', '아무 말 없이 매듭을 다시 묶어 손에 쥐여 주고, 휘파람을 불며 가 버린다.'),
     hero('(…차라리 뭐라고 하지.)'),
+  ],
+  openAgain: [
+    scene('봉한 꾸러미', '매듭을 다시 풀고 종이를 편다. 여전히 앞에도, 뒤에도 아무것도 적혀 있지 않다.'),
+    stranger('…여전히 백지군요.'),
+    hero('사백 골드는요?'),
+    stranger('백지 값이 사백이면 저도 종이 장사를 하지요.'),
+    scene('성벽 밖 야영지', '나그네가 바위 뒤로 사라지자, 등 뒤에서 라젠이 또 나타나 말없이 매듭을 묶어 쥐여 주고 가 버린다.'),
+    hero('(…이젠 정말 안 열어야지.)'),
   ],
 } as const satisfies Record<string, string | readonly DialogueLine[]>;
 
@@ -266,7 +282,8 @@ function razenTalk(state: QuestState): DialogueLine[] {
   const guest = guestStep(state), letter = letterStep(state);
   if (guest === undefined) return [scene('라젠', '모자를 눌러쓴 채 성벽에 기대 자고 있다. 무릎에 놓인 종이에 조항 번호가 빼곡하다.')];
   if (guest <= 1) return [razen('나한테 물어봐야 소용없어. 난 내가 누군지 다 알거든. 문제는 저 사람들이지.')];
-  if (guest <= 4) return [razen('편지는 게시판 앞의 정찰병한테. 뜯어보진 말고. …물론 안 뜯을 줄 알지만.')];
+  if (guest <= 3) return [razen('편지는 게시판 앞의 정찰병한테. 뜯어보진 말고. …물론 안 뜯을 줄 알지만.')];
+  if (guest === 4) return [razen('정찰병이랑 단장한테 가는 길이지? 휴가 나오면 해받이 마을에서 글자 넷, 잊지 마.')];
   if (letter === undefined) return [razen('해받이 마을은 야영지 남동쪽 길이야. 옛 돌의 글자 넷. 그것만 가져오면 돼.')];
   if (letter <= 2) return [razen('종이는 거기 펴 놨어. 노래 값은 안 받을 테니 마음껏 흥얼거려.')];
   if (letter === 3) return [razen('빠진 이름은 원본에 있어. 편지를 쓸 거면 오늘 쓰는 게 싸게 먹혀.')];
@@ -276,9 +293,9 @@ function razenTalk(state: QuestState): DialogueLine[] {
 function irisTalk(state: QuestState): DialogueLine[] | undefined {
   const guest = guestStep(state) ?? 0, sun = sunStep(state), letter = letterStep(state);
   if (letter === Infinity) return [iris('조는 짜였어. 말만 준비되면 바로 출발이야. …괜찮을 거야. 아버지, 지하 창고에 자물쇠를 세 개나 달아 놨거든.')];
-  if (letter !== undefined) return [iris(letter >= 4 ? '열 번 다 울릴 때까지는 여기 있어도 돼. 단장님이 같은 조로 적어 주셨잖아.' : '휴가 이틀이 이렇게 짧은 거였어? 이따 밤에 종탑 올라가자. 우리 마을 불 켜지는 거 보여 줄게.')];
+  if (letter !== undefined) return [iris(letter >= 4 ? '열 번 다 울린 뒤에도 여기 있어도 돼. 단장님이 같은 조로 적어 주셨잖아.' : '휴가 이틀이 이렇게 짧은 거였어? 이따 밤에 종탑 올라가자. 우리 마을 불 켜지는 거 보여 줄게.')];
   switch (sun) {
-    case undefined: return [iris(guest < 3 ? '성문에 벽이랑 얘기하는 아저씨 봤어? 문지기 아저씨가 져 주는 거 처음 봤어.' : '거울이 또 휘었대. 세 번째 휜 건 나 때문이고.')];
+    case undefined: return [iris(guest < 2 ? '성문 밖에 벽이랑 얘기하는 아저씨 봤어? 어제부터 저러고 있대.' : guest === 2 ? '성문에 벽이랑 얘기하는 아저씨 봤어? 문지기 아저씨가 져 주는 거 처음 봤어.' : '거울이 또 휘었대. 저번에 휜 것도 나 때문인데.')];
     case 0: return [iris('먼저 인사해. 놀라지 마, 화난 거 아니야. 원래 저 얼굴이야.')];
     case 1: return [iris('이쪽! 거울 뒤로 와 봐. 앞에 서면 눈부셔.')];
     case 2: return [iris('물부터 떠 놔. 진짜로.')];
@@ -316,13 +333,17 @@ export function chapterFourteenDialogue(npc: NpcId, state: QuestState): Dialogue
     case 'kairen':
       if (done) return [kairen('명령서를 기다리지 않습니다. 기사들이 모이는 대로 출발하겠습니다.')];
       if (letter !== undefined) return [kairen(letter >= 4 ? '두 분은 오늘 밤 같은 조입니다.' : '휴가는 내일 아침까지입니다. 이리스 경께도 전해 주십시오.')];
-      return [kairen(guest < 2 ? '제3조에는 기사의 보증을 세지 않는다고 적혀 있습니다. 제가 도울 수 없는 일입니다.' : sun !== undefined ? '쉬는 법을 모르는 기사에게는 같이 쉴 사람이 필요합니다. 부탁드립니다.'
-        : '성문의 손님은 들어오셨습니까. 벽에 기대 주무시면 등이 젖습니다.')];
+      if (sun !== undefined) return [kairen('쉬는 법을 모르는 기사에게는 같이 쉴 사람이 필요합니다. 부탁드립니다.')];
+      return [kairen(guest === 0 ? '성문의 손님은 들어오셨습니까. 벽에 기대 주무시면 등이 젖습니다.'
+        : guest === 1 ? '제3조에는 기사의 보증을 세지 않는다고 적혀 있습니다. 제가 도울 수 없는 일입니다.'
+        : '손님께서 들어오신 모양이군요. 볼일이 끝나시면 말씀하십시오.')];
     case 'graben-gatekeeper':
       return [say(npc, '문지기', done ? '해받이 마을의 불이 아직 켜지지 않았습니다. 성문은 언제든 열어 드리겠습니다.'
         : guest < 1 ? '손님을 찾는 분입니다. 어제부터 조항을 세 번씩 읽으셨습니다.' : guest === 1 ? '두 분이 같은 이름을 대시면 됩니다. 기사단의 보증은 세지 않습니다.'
         : '말린 씨께서는 들어가셨습니다. 장부에는 그렇게 적었습니다.')];
-    case 'graben-clerk': return [clerk(guest <= 4 && guest >= 2 ? '손님 명부에 「못 장수 말린」이 올라왔습니다. 직업란에 못이라고 쓰셨더군요.' : '손님 두 분을 순찰 조에 넣은 전례는 없습니다. 넣지 말라는 조항도 없었습니다. 단장님께서 밤새 찾아보셨습니다.')];
+    case 'graben-clerk':
+      if (guest < 2) return undefined;
+      return [clerk(guest <= 4 ? '손님 명부에 「못 장수 말린」이 올라왔습니다. 직업란에 못이라고 쓰셨더군요.' : '손님을 기사단 순찰 조에 넣은 전례는 없습니다. 넣지 말라는 조항도 없었습니다. 단장님께서 끝까지 찾아보셨습니다.')];
     case 'graben-smith': return guest < 2 || guest === Infinity ? undefined : [say(npc, '그라벤 대장장이', '말린이 성 안에 있으니 못을 직접 세 봐야겠소. 또 하나 모자라면 이번엔 잡아 두겠소.')];
     case 'hanna':
       if (ladle === undefined || ladle === Infinity) return ladle === undefined ? undefined : [say(npc, '한나', '이제 국은 한 솥에 소금 한 숟갈이에요. 진짜 숟갈로요.')];

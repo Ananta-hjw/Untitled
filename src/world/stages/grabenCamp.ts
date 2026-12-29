@@ -115,8 +115,8 @@ export const GRABEN_CAMP_STAGE: StageDefinition<GrabenCampStage> = {
     const parcelChoice = (): StageChoice | undefined => parcelStep(ctx.quests) !== 0 ? undefined : {
       title: '라젠의 꾸러미', hint: opened ? PARCEL_LINES.askAgain : PARCEL_LINES.ask,
       options: [
-        { label: '봉한 채로 지킨다', choose: () => ({ lines: PARCEL_LINES.refuse, records: 'parcel-stranger' as const }) },
-        { label: '한 번만 열어 본다', choose: () => { opened = true; return { lines: PARCEL_LINES.open }; } },
+        { label: '봉한 채로 지킨다', choose: () => ({ lines: opened ? PARCEL_LINES.refuseAgain : PARCEL_LINES.refuse, records: 'parcel-stranger' as const }) },
+        { label: '한 번만 열어 본다', choose: () => { const again = opened; opened = true; return { lines: again ? PARCEL_LINES.openAgain : PARCEL_LINES.open }; } },
       ],
     };
     const soupChoice = (): StageChoice | undefined => ladleStep(ctx.quests) !== 0 ? undefined : {

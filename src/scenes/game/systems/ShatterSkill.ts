@@ -18,6 +18,8 @@ export interface ShatterHost {
   readonly impacts: ImpactEffects;
   /** 지금 칠 수 있는 적들 */
   enemies(): readonly Enemy[];
+  /** 칼로 벨 수도 겨눌 수도 없는 적 (안개를 잣는 자의 본체 등) */
+  untargetable?(enemy: Enemy): boolean;
   /** 지금 맵의 상호작용 자리 (그중 needs === 'shatter'인 자리를 깬다) */
   spots(): readonly Interactable[];
   /** 조이스틱·이동 키 입력 (모으기를 시작할 때 그쪽을 본다) */
@@ -123,7 +125,7 @@ export class ShatterSkill {
     const damage = shatterDamage(max, scale, absorbScale ?? 1);
     for (const enemy of this.host.enemies()) {
       const c = enemy.character;
-      if (!c.alive || enemy.untouchable || !insideShatter(center, c.x, c.y)) continue;
+      if (!c.alive || enemy.untouchable || this.host.untargetable?.(enemy) || !insideShatter(center, c.x, c.y)) continue;
       const len = Math.hypot(c.x - hero.x, c.y - hero.y) || 1;
       this.host.strikeEnemy(enemy, damage, (c.x - hero.x) / len, (c.y - hero.y) / len);
     }

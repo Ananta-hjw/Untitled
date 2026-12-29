@@ -13,8 +13,8 @@ export class ShellContact {
     this.host = host;
   }
 
-  /** 막혔으면 true. piercing은 반격이나 7단의 칼처럼 껍질을 뚫는 공격, (x, y)는 칼이 닿은 자리 */
-  blocked(enemy: Enemy, piercing: boolean, x: number, y: number): boolean {
+  /** 막혔으면 true. piercing은 반격이나 7단의 칼처럼 껍질을 뚫는 공격, breaksShell은 파쇄 일격처럼 일반 등딱지는 깨고 보스 규칙·받아치기만 따르는 공격 */
+  blocked(enemy: Enemy, piercing: boolean, x: number, y: number, breaksShell = false): boolean {
     const { now, player, feedback } = this.host;
     const c = enemy.character;
     if (!(c.sprite instanceof MonsterSprite)) return false;
@@ -27,13 +27,13 @@ export class ShellContact {
       }
       return scripted.blocked;
     }
-    // 브람의 받아치기(combat/bramDuel.ts): 칼을 세운 앞에서 치면 막고 곧바로 되받아 벤다.
-    if (enemy.bladeContact(now, player.x, player.y, piercing)) {
+    // 브람의 받아치기(combat/bramDuel.ts): 칼을 세운 앞에서 치면 막고 곧바로 되받아 벤다. (돌을 껴입는 자는 breakShell → shattered 경로가 돌을 깬다)
+    if ((!breaksShell || enemy.kind !== 'stone-clad') && enemy.bladeContact(now, player.x, player.y, piercing)) {
       this.clang(enemy, x, y, 'crit');
       feedback.popupOver(enemy, POPUP_LIFT, '받아치기!', '#ffe7a3');
       return true;
     }
-    if (enemy.shellOpen(now)) return false; // 파쇄 일격에 깨진 등딱지는 한동안 막지 못한다
+    if (breaksShell || enemy.shellOpen(now)) return false; // 파쇄 일격은 일반 등딱지를 깬다
     if (!shellBlocks(enemy.kind, c.sprite.facingVector(), player.x - c.x, player.y - c.y, piercing)) return false;
     c.sprite.reactToShell(false);
     this.clang(enemy, x, y, 'normal');

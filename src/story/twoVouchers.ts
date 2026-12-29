@@ -98,7 +98,7 @@ export const WITNESS_TALK: Record<WitnessId, readonly DialogueLine[]> = {
     say('graben-smith', '그라벤 대장장이', '말린 아니오? 못 장수. 못은 좋은데, 셈이 끝나면 꼭 하나가 모자라. 이상한 일이지.'),
   ],
   'graben-mason': [
-    hero('어제 성벽에 기대 자던 분, 아는 분이에요?'),
+    hero('성문 밖 벽에 기대 자던 분, 아는 분이에요?'),
     say('graben-mason', '석공', '말린 아저씨요? 채석장 길에서 못을 팔던데. 형님들이 단골이었어요. 못보다 소문을 더 많이 샀지만.'),
   ],
   'graben-clerk': [

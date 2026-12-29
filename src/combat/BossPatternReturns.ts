@@ -9,8 +9,8 @@ interface SmallReturnShot {
 }
 
 const ART = {
-  'kargas-ember': { key: KARGAS_EMBER_ART, frame: 'ember', height: 44, width: 44, originX: 0.5, angle: Math.PI / 2 },
-  'lotus-pollen': { key: LOTUS_ATTACK_ART, frame: 'pollen-flight', height: 54, width: 90, originX: 0.79, angle: 0 },
+  'kargas-ember': { key: KARGAS_EMBER_ART, frame: 'ember', height: 44, width: 44, displayHeight: 48, originX: 0.5, angle: Math.PI / 2 },
+  'lotus-pollen': { key: LOTUS_ATTACK_ART, frame: 'pollen-flight', height: 54, width: 90, displayHeight: undefined, originX: 0.79, angle: 0 },
 } as const;
 
 /** 가벼운 반사탄은 날아올 때 쓰던 그림을 그대로 돌려 보낸다. */
@@ -29,14 +29,19 @@ export class BossPatternReturns {
     let used = 0;
     for (const shot of shots) {
       const kind = shot.projectileArt;
-      if (!kind || !this.ready[kind]) continue;
-      const { key, frame, height, width, originX, angle } = ART[kind];
+      if (!kind) continue;
+      const spec = ART[kind];
+      if (!this.ready[kind]) this.ready[kind] = registerBossEffect(this.scene, spec.key);
+      if (!this.ready[kind]) continue;
+      const { key, frame, height, width, displayHeight, originX, angle } = spec;
       const sprite = this.pool[used] ?? (this.pool[used] = this.scene.add.image(0, 0, key, frame));
       used++;
       if (sprite.texture.key !== key) sprite.setTexture(key, frame);
       sprite.setName(`${kind}-return`).setOrigin(originX, 0.5).setDepth(9001)
-        .setPosition(shot.x, shot.y - height).setScale(width / sprite.frame.width)
-        .setRotation(Math.atan2(shot.dy, shot.dx) + angle).setTint(shot.unbound ? 0xffe399 : 0xffead6).setVisible(true);
+        .setPosition(shot.x, shot.y - height);
+      if (displayHeight !== undefined) sprite.setDisplaySize(width, displayHeight);
+      else sprite.setScale(width / sprite.frame.width);
+      sprite.setRotation(Math.atan2(shot.dy, shot.dx) + angle).setTint(shot.unbound ? 0xffe399 : 0xffead6).setVisible(true);
     }
     for (let i = used; i < this.pool.length; i++) {
       if (this.pool[i]!.visible) this.pool[i]!.setVisible(false);

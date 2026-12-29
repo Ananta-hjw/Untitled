@@ -1,5 +1,6 @@
 import { barracksNight, visitorNight } from '../story/chapterElevenSteps.ts';
 import { curfewNight } from '../story/chapterTwelveSteps.ts';
+import { keystoneStep } from '../story/chapterThirteenSteps.ts';
 import { towerNight } from '../story/chapterFourteenSteps.ts';
 import { prayerRoomClosed } from '../story/chapterTenSteps.ts';
 import { GRABEN_BARRACKS } from './graben.ts';
@@ -98,6 +99,8 @@ export function doorLock(quests: QuestState, from: MapId, to: MapId): DoorLock |
   // 12장 메인 3: 통금 순찰 밤에는 숙소에 들어가지 않고 종탑 거리를 마저 살핀다.
   if (curfewNight(quests) && to === GRABEN_BARRACKS) return { callout: '통금 순찰 중이다. 종탑 거리로 돌아가자' };
   if (towerNight(quests) && to === GRABEN_BARRACKS) return { callout: '이리스가 종탑에서 기다린다' };
+  // 13장 메인 2: 금 간 벽을 깬 직후에는 석공과 먼저 이야기하고 함께 옛 갱도에 들어간다.
+  if (to === 'old-mine' && keystoneStep(quests) === 6) return { callout: '석공과 먼저 이야기하고 함께 들어가자' };
   const lines = raidDoorBlock(quests, to) ?? warehouseDoorBlock(quests, to) ?? islandBoatBlock(quests, from, to) ?? stationDoorBlock(quests, to);
   return lines ? { lines } : undefined;
 }

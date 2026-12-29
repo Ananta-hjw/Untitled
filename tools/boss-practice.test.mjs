@@ -12,6 +12,8 @@ import { SAVE_KEY, parseSave, serializeSave } from '../src/entities/saveData.ts'
 import { CHARACTER_SAVE_KEY, parseCharacter, serializeCharacter } from '../src/entities/characterData.ts';
 import { pointsEarned, pointsSpent } from '../src/entities/attributes.ts';
 import { FLASK_SAVE_KEY, flaskHeal, flaskMax, parseFlask } from '../src/items/healFlask.ts';
+import { ABILITY_SAVE_KEY, parseAbilities } from '../src/entities/abilities.ts';
+import { SKILL_SAVE_KEY, parseSkills } from '../src/entities/skills.ts';
 import { AFTERGLOW_SAVE_KEY } from '../src/story/afterglow.ts';
 import { BRAM_DUEL_SAVE_KEY } from '../src/combat/bramDuel.ts';
 import { COMPANION_SAVE_KEY } from '../src/entities/companion.ts';
@@ -118,6 +120,11 @@ test('보스 연습: 연습 저장은 레벨을 올리고 잔광·결투 기록�
   const flask = parseFlask(lotus[FLASK_SAVE_KEY]);
   assert.equal(flask.left, flaskMax(flask));
   assert.equal(flaskMax(flask), 4);
+  // 13장 돌을 껴입는 자 보스 연습은 앞 퀘스트(받침돌 하나)에서 배운 파쇄 일격 기술과 탐색 능력을 함께 지급한다.
+  const clad = practiceSlices({ [SAVE_KEY]: serializeSave({ level: 2, xp: 0 }) }, bossPractice('stone-clad'));
+  const cladSkills = parseSkills(clad[SKILL_SAVE_KEY], 4);
+  assert.ok(cladSkills.learned.includes('shatter') && cladSkills.slots.includes('shatter'), '13장 연습은 파쇄 일격을 장착한다');
+  assert.ok(parseAbilities(clad[ABILITY_SAVE_KEY]).has('shatter'), '13장 연습은 파쇄 탐색 능력도 지급한다');
   assert.equal(flaskHeal(flask), 100);
   // 이미 더 높은 강화가 있으면 깎지 않는다.
   const strongChar = serializeCharacter({

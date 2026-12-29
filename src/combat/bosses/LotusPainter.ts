@@ -105,6 +105,10 @@ export class LotusPainter {
       x, y, y - 1, now, charging ? LOTUS.bloom.telegraphMs : 380, this.height * (charging ? 0.98 : 1.3));
   }
 
+  clearWhirls(): void {
+    this.whirls?.clear();
+  }
+
   clear(): void {
     this.blooms?.clear();
     this.whirls?.clear();

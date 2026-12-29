@@ -121,7 +121,7 @@ class SunlitVillage implements SunlitVillageStage {
 
   update(now: number, dt: number): void {
     if (this.view || sunStep(this.ctx.quests) !== 3) return;
-    this.showTower(this.words.lit(now));
+    this.showTower(this.words.phase === 'reply' || this.words.lit(now));
     const { hero } = this.ctx;
     if (!this.greeted) {
       if (Math.hypot(hero.x - SIGNAL_STAND.x, hero.y - SIGNAL_STAND.y) > 330) return;

@@ -5,7 +5,7 @@ import type { Enemy } from '../../../combat/Enemy';
 import { insideArena } from '../../../combat/bossArena.ts';
 import { SHUTTER, ShutterWatchRun, nearLamp, type ShutterEvent } from '../../../combat/shutterWatch.ts';
 import { SHUTTER_DONE_LINES, VILLAGE_MORNING_AT, VILLAGE_NIGHT_AT } from '../../../story/chapterFourteen.ts';
-import { shutterActive } from '../../../story/chapterFourteenSteps.ts';
+import { shutterActive, villageNight } from '../../../story/chapterFourteenSteps.ts';
 import { beatText, lightWord } from '../../../story/lightWords.ts';
 import type { Point } from '../../../world/maps.ts';
 import { SHUTTER_ARENA, SIGNAL_STAND } from '../../../world/sunlitVillage.ts';
@@ -94,6 +94,7 @@ export class ShutterWatch implements Encounter<Enemy> {
         break;
       case 'open':
         this.phaseMs = event.ms;
+        for (const { enemy } of this.foes) if (host.fighting(enemy)) enemy.wake(now);
         if (event.word === 0 && this.run!.sent === 0 && this.run!.touches === 0) host.callout('덧문이 열렸다 · 불빛을 보고 달려든다!');
         break;
       case 'close':
@@ -153,6 +154,6 @@ export class ShutterWatch implements Encounter<Enemy> {
 
 export const SHUTTER_WATCH_ENCOUNTER: EncounterDefinition<Enemy, ShutterWatch> = {
   id: 'shutter-watch',
-  preloadSpawns: quests => shutterActive(quests) ? [{ key: CLIMBER }] : [],
+  preloadSpawns: quests => villageNight(quests) ? [{ key: CLIMBER }] : [],
   create: host => new ShutterWatch(host),
 };

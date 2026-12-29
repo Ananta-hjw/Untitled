@@ -106,6 +106,7 @@ export class LotusMotherSkills extends SkillCaster<LotusCast> {
     this.plantedAt = undefined;
     this.body.dropAttack();
     this.body.hazards?.clearAim();
+    this.painter.clearWhirls?.();
     this.open({ skill: 'open', step: 'cast', at: time });
   }
 
@@ -143,6 +144,7 @@ export class LotusMotherSkills extends SkillCaster<LotusCast> {
   protected override dropped(): void {
     super.dropped();
     this.body.hazards?.clearAim();
+    this.painter.clearWhirls?.();
   }
 
   protected run(cast: LotusCast, turn: SkillTurn): void {

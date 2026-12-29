@@ -3832,6 +3832,7 @@ export class GameScene extends Phaser.Scene {
       get player() { return scene.player; },
       get impacts() { return scene.impacts; },
       enemies: () => this.enemies,
+      untargetable: enemy => enemy === this.mistWeaver?.caster || enemy === this.holdoutCaster,
       spots: () => { const live = this.stages.liveSpots; return live.length ? [...this.interactables, ...live] : this.interactables; },
       input: () => { const v = this.readInput(); return { x: v.x, y: v.y }; },
       heroDamage: () => ({ max: this.stats.damageMax, scale: this.resonanceDamage(), absorbScale: absorbDamageScale(this.absorbSystem.active?.tier ?? 0) }),
@@ -4830,7 +4831,7 @@ export class GameScene extends Phaser.Scene {
   private updateAttackTrace(time: number): void { this.hero.blade.update(time); }
   private updateAttackLunge(time: number): void { this.hero.blade.updateLunge(time); }
   private drawShield(time: number): void { this.hero.painter.update(time); }
-  private shellBlocked(enemy: Enemy, piercing: boolean, x: number, y: number): boolean { return this.hero.shell.blocked(enemy, piercing, x, y); }
+  private shellBlocked(enemy: Enemy, piercing: boolean, x: number, y: number, breaksShell = false): boolean { return this.hero.shell.blocked(enemy, piercing, x, y, breaksShell); }
   private gainAbsorb(enemy: Pick<Enemy, 'kind'>, tiers: number): void { this.hero.gains.power(enemy.kind, tiers); }
   private onJustDodge(enemy: Enemy): void { this.hero.dodgeReward.reward(enemy); }
   private hurtPlayer(enemy: Enemy, damage: number, source: string, dot = false): { taken: number; died: boolean } {
