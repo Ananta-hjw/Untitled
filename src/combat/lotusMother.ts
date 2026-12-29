@@ -67,7 +67,7 @@ export const LOTUS = {
     push: 1.5,
   },
   pollen: {
-    windupMs: 900,
+    windupMs: 1050,
     count: 3,
     spreadDeg: 22,
     speed: 600,

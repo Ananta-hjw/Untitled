@@ -17,9 +17,9 @@ export const BOSS = {
   chain: 2,
   /** 2페이즈에서는 3연속 돌진으로 더 쫀득한 연속 패링 리듬을 만든다. */
   phaseTwoChain: 3,
-  /** 연타가 이어질수록 예비 동작이 짧아지되, 보스 안광(540ms)을 보고 반응할 수 있게 유지한다(1페이즈 2연타 / 2페이즈 3연타). */
-  chainWindups: [760, 640] as const,
-  phaseTwoWindups: [740, 640, 580] as const,
+  /** 연타가 이어질수록 예비 동작이 짧아지되, 안광을 보고 여유 있게 패링할 수 있게 유지한다(1페이즈 2연타 / 2페이즈 3연타). */
+  chainWindups: [910, 790] as const,
+  phaseTwoWindups: [890, 790, 730] as const,
   /** 보스 전용 돌진 발동 사거리와 질주 거리(px) */
   chargeRange: 360,
   chargeDistance: 400,
@@ -47,7 +47,7 @@ export const BOSS = {
   knockbackScale: 0.15,
   pool: { durationMs: 3800, rx: 95, ry: 52, tickMs: 600, damageScale: 0.15, slowMs: 900 },
   shot: {
-    count: 3, spreadDeg: 18, speed: 780, range: 680, windupMs: 760, recoverMs: 520, cooldownMs: 3200,
+    count: 3, spreadDeg: 18, speed: 780, range: 680, windupMs: 910, recoverMs: 520, cooldownMs: 3200,
     minDistance: 380, damageScale: 0.45, radiusX: 26, radiusY: 30,
     /** 떨어진 자리의 웅덩이 크기 (pool 대비) */
     poolScale: 0.6,

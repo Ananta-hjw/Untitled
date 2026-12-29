@@ -222,7 +222,7 @@ export class StoneCladSkills extends SkillCaster<CladCast> {
     const { time, opponent } = turn, { body } = this, { character: c, aim } = body, T = S.tail;
     if (cast.step === 'windup') {
       const left = T.windupMs + T.strikeMs / 2 - elapsed;
-      if (left <= BLOCK.bossGlintLeadMs) this.glintOnce(turn, c.x - aim.x * 60, c.y - body.stats.height * 0.55, 'charge', Math.max(0, left));
+      if (left <= BLOCK.unblockableGlintLeadMs) this.glintOnce(turn, c.x - aim.x * 60, c.y - body.stats.height * 0.55, 'charge', Math.max(0, left));
       if (elapsed < T.windupMs) return;
       this.next(cast, 'strike', time, { landed: false });
       body.cueSwing();

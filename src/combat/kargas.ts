@@ -43,28 +43,30 @@ export const KARGAS = {
     echoMs: 850, echo: { rx: 225, ry: 135 }, echoScale: 1.3 },
   flurry: {
     range: 250, strikeMs: 140, reach: 145, rx: 96, ry: 66, recoverMs: 850,
-    /** 타마다의 예비 동작·피해·내딛는 거리. 모든 타가 보스 안광 여유(540ms)를 확보하면서 탁-탁-쉬고-쾅 리듬을 유지한다. */
+    /** 타마다의 예비 동작·피해·내딛는 거리. 탁-탁-쉬고-쾅 리듬을 유지하며 패링 여유(+150ms)를 확보한다. */
     blows: [
-      [{ windupMs: 640, scale: 0.8, lunge: 135 }, { windupMs: 490, scale: 0.8, lunge: 120 }, { windupMs: 960, scale: 1.4, lunge: 165 }],
-      [{ windupMs: 600, scale: 0.8, lunge: 135 }, { windupMs: 480, scale: 0.8, lunge: 120 }, { windupMs: 480, scale: 0.8, lunge: 120 }, { windupMs: 980, scale: 1.45, lunge: 175 }],
+      [{ windupMs: 790, scale: 0.8, lunge: 135 }, { windupMs: 640, scale: 0.8, lunge: 120 }, { windupMs: 1110, scale: 1.4, lunge: 165 }],
+      [{ windupMs: 750, scale: 0.8, lunge: 135 }, { windupMs: 630, scale: 0.8, lunge: 120 }, { windupMs: 630, scale: 0.8, lunge: 120 }, { windupMs: 1130, scale: 1.45, lunge: 175 }],
     ],
     /** 2페이즈 사냥꾼 분기 기준 거리: 가까우면 뿔 치받기(차지 패링), 멀면 도약 화염 찍기(보라 회피) */
     branchClose: 240,
-    gore: { windupMs: 820, scale: 1.55, lunge: 155, douse: 2, stoppedMs: 1800 },
+    gore: { windupMs: 1120, scale: 1.55, lunge: 155, douse: 2, stoppedMs: 1800 },
     leap: { windupMs: 780, maxJump: 320, rx: 165, ry: 100, damageScale: 1.5, push: 1.35 },
   },
-  charge: { windupMs: [950, 800], lockMs: 220, speed: 960, legMs: 1700, bounces: [2, 3], turnMs: 360, turnLockMs: 140, rx: 96, ry: 64, reach: 70, damageScale: 1.45, recoverMs: 1050,
+  charge: { windupMs: [1100, 950], lockMs: 260, speed: 960, legMs: 1700, bounces: [2, 3], turnMs: 510, turnLockMs: 180, rx: 96, ry: 64, reach: 70, damageScale: 1.45, recoverMs: 1050,
     /** 꺾일 때 시온 쪽으로 트는 최대 각도 (안쪽 안전각만 지키면서 시온을 직접 겨눈다) */
     homeDeg: 145, edge: 0.9,
-    /** 차지 패링에 막히면 꺼지는 칸과 휘청이는 시간 */
+    /** 정밀 패링에 돌진이 막혔을 때 바로 기절하지 않고 그 자리에서 날리는 패링 가능 후속 반격 1타 */
+    followup: { windupMs: 650, strikeMs: 140, lunge: 85, reach: 155, rx: 100, ry: 68, scale: 1.35 },
+    /** 차지 패링 또는 후속타 정밀 패링에 막히면 꺼지는 칸과 휘청이는 시간 */
     douse: 2, stoppedMs: 1700,
     /** 2페이즈 마지막 반사 급제동 페인트 돌진 */
-    feintMs: 480, feintLockMs: 130, feintSpeedMult: 1.24, feintDouse: 3, feintStoppedMs: 2300 },
+    feintMs: 630, feintLockMs: 170, feintSpeedMult: 1.24, feintDouse: 3, feintStoppedMs: 2300 },
   /** 2페이즈 잿불 흡수: 불씨 3개를 흩뿌려 빨아들인다. 2개 이상 베거나 패링해 쳐내면 흡수가 역류한다 */
   siphon: { castMs: 560, waitMs: 650, holdMs: 3600, recoverMs: 650, count: 3, radius: 400, speed: 175, bodyHit: 72, cutRadius: 135,
     rx: 46, ry: 34, damageScale: 0.75, needCuts: 2, backfireMs: 3000 },
   wall: { castMs: 700, backOff: 240, away: 190, lastMs: 6000, recoverMs: 700, room: 300, gap: 34, reach: 0.94,
-    throwMs: 1500, windupMs: 620, count: [1, 2], spreadDeg: 17, tickMs: 420, tickScale: 0.2,
+    throwMs: 1500, windupMs: 770, count: [1, 2], spreadDeg: 17, tickMs: 420, tickScale: 0.2,
     rock: { speed: 540, range: 1350, rx: 48, ry: 36, damageScale: 1.25 },
     /** 되돌아온 바위를 뿔로 쳐 내는 예비 동작, 칠 때마다 빨라지는 몫, 되돌아오기를 기다리는 시간 */
     volley: { swatMs: 170, faster: 0.2, waitMs: 1300 },
@@ -75,7 +77,7 @@ export const KARGAS = {
   /** 불 먹은 돌진이 지나간 길 */
   trail: { halfWidth: 40, lastMs: 4500, tickMs: 420, tickScale: 0.2 },
   edge: { from: 0.8, tickMs: 450, tickScale: 0.22 },
-  clash: { at: 0.25, lowerMs: 900, walkSpeed: 190, chargeAfterMs: 3500, contact: 165, shoveMs: [950, 780, 660, 1000], strikeMs: 130, lunge: 80,
+  clash: { at: 0.25, lowerMs: 900, walkSpeed: 190, chargeAfterMs: 3500, contact: 165, shoveMs: [1100, 930, 810, 1150], strikeMs: 130, lunge: 80,
     reach: 95, rx: 90, ry: 60, damageScale: 1.1, push: 2.7, recoverMs: 800, brokenMs: 6200 },
   /** 기술 사이의 걸음: 서두르지 않고 똑바로 걸어온다 */
   walkStop: 175,

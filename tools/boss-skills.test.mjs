@@ -432,8 +432,8 @@ test('카르가스: 불고리는 품 안만 안전하고, 2페이즈에는 뒤�
   assert.deepEqual(ring(2, 260), [true, false]);
 });
 
-test('카르가스: 돌진은 황금 안광을 띄워 일반 정밀 패링(불 1칸 소거)과 차지 패링(불 2칸 소거) 모두로 멈출 수 있다', () => {
-  // 1) 일반 정밀 패링: 황금('parry') 안광 + chargeOnly 없음 + 불 1칸 꺼지고 멈춤
+test('카르가스: 돌진을 일반 정밀 패링하면 바로 기절하지 않고 그 자리에서 패링 가능한 후속 1타를 날리며, 차지 패링은 즉시 멈춘다', () => {
+  // 1) 일반 정밀 패링: 황금('parry') 안광 + 바로 기절하지 않고 followup-windup → followup-strike(패링 가능)로 이어짐
   const normal = kargas(), events = [], hits = [];
   assert.ok(normal.skills.choose(turnAt(1000, 420, 0)));
   assert.equal(normal.skills.casting.skill, 'charge');
@@ -444,10 +444,27 @@ test('카르가스: 돌진은 황금 안광을 띄워 일반 정밀 패링(불 1
   assert.equal(events.filter(([k]) => k === 'glint').at(-1)[1], 'parry');
   normal.skills.update(turnAt(t += 16, 420, 0, events, { strike: hit => { hits.push(hit); return false; } }));
   assert.ok(hits.length > 0 && !hits[0].chargeOnly);
-  assert.equal(normal.skills.parried(t, true), true);
-  assert.deepEqual([normal.skills.casting.why, normal.skills.fire.cells], ['stopped', 2]);
+  assert.equal(normal.skills.parried(t, true), false, '돌진 일반 패링 직후에는 기절하지 않는다');
+  assert.equal(normal.skills.casting.step, 'followup-windup');
+  assert.equal(normal.skills.opened, false);
+  assert.equal(normal.skills.fire.cells, 2);
 
-  // 2) 차지 패링: 불 2칸 소거
+  // 후속 반격 1타: 황금 안광과 함께 일반 패링 가능 타격이 나오고, 이를 받아 내면 비로소 멈춰 선다
+  const followHits = [];
+  while (normal.skills.casting?.step !== 'followup-strike' && t < 8000) {
+    normal.skills.update(turnAt(t += 16, normal.body.character.x + 80, normal.body.character.y, events));
+  }
+  assert.equal(events.filter(([k]) => k === 'glint').at(-1)[1], 'parry');
+  while (normal.skills.casting?.step === 'followup-strike' && followHits.length === 0 && t < 9000) {
+    normal.skills.update(turnAt(t += 16, normal.body.character.x + 80, normal.body.character.y, events, {
+      strike: hit => { followHits.push(hit); return false; },
+    }));
+  }
+  assert.ok(followHits.length > 0 && !followHits[0].chargeOnly, '후속 반격도 일반 패링으로 막힌다');
+  assert.equal(normal.skills.parried(t, true), true);
+  assert.deepEqual([normal.skills.casting.why, normal.skills.fire.cells], ['stopped', 1]);
+
+  // 2) 차지 패링: 돌진을 즉시 멈추고 불 2칸 소거
   const { body, skills } = kargas();
   assert.ok(skills.choose(turnAt(1000, 420, 0)));
   assert.equal(skills.casting.skill, 'charge');

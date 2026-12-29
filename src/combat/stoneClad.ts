@@ -37,8 +37,8 @@ export const STONE_CLAD = {
   damageTaken: { stone: 0.35, bare: 1, mantle: 0.25, open: 1.35 },
   /** 돌 하나의 단단함과 깎는 양 */
   plate: { hp: 6, blade: 1, pierce: 2, parry: 3 },
-  paw: { range: 250, windupMs: [860, 720], strikeMs: 200, lunge: 90, reach: 105, rx: 96, ry: 62, damageScale: 1.25, recoverMs: 760, openMs: 1500 },
-  tail: { range: 235, windupMs: 1050, strikeMs: 260, rx: 215, ry: 130, damageScale: 1.55, push: 1.4, recoverMs: 900, openMs: 2200 },
+  paw: { range: 250, windupMs: [1010, 870], strikeMs: 200, lunge: 90, reach: 105, rx: 96, ry: 62, damageScale: 1.25, recoverMs: 760, openMs: 1500 },
+  tail: { range: 235, windupMs: 1350, strikeMs: 260, rx: 215, ry: 130, damageScale: 1.55, push: 1.4, recoverMs: 900, openMs: 2200 },
   rain: { castMs: 520, telegraphMs: 1050, gapMs: 170, recoverMs: 620, rx: 92, ry: 54, damageScale: 1.15, push: 1.1, count: [3, 5], spread: 215, leave: 2 },
   /** 바닥에 남은 돌: 칼로 이만큼 가까이에서 치면 깨진다 */
   ground: { max: 3, cutRadius: 118, lifeMs: 15000 },

@@ -291,19 +291,21 @@ export class KargasPainter {
         this.air.fillStyle(SAFE, 0.8 + 0.2 * blink).fillCircle(sx, sy - 64, r * 0.65);
       }
     }
-    // 난무 타격 호(발톱/뿔 화염 궤적)
-    if (cast.skill === 'flurry' && cast.step === 'strike' && !cast.cleaves && cast.branch !== 'leap') {
-      const t = Math.min(1, elapsed / K.flurry.strikeMs);
+    // 난무 타격 호 또는 돌진 패링 뒤 제자리 후속 반격 뿔 베기 궤적
+    const isFollowupStrike = cast.skill === 'charge' && cast.step === 'followup-strike';
+    if ((cast.skill === 'flurry' && cast.step === 'strike' && !cast.cleaves && cast.branch !== 'leap') || isFollowupStrike) {
+      const strikeMs = isFollowupStrike ? K.charge.followup.strikeMs : K.flurry.strikeMs;
+      const t = Math.min(1, elapsed / strikeMs);
       const fade = 1 - t;
       const swing = Math.min(1, t / 0.55);
-      const side = cast.round % 2 === 0 ? 1 : -1;
+      const side = isFollowupStrike ? 1 : (cast.round % 2 === 0 ? 1 : -1);
       const base = Math.atan2(aim.y, aim.x);
       const from = base - side * 1.05, to = from + side * 2.1 * swing;
-      const reach = cast.branch === 'gore' ? 168 : 148;
+      const reach = isFollowupStrike ? 162 : cast.branch === 'gore' ? 168 : 148;
       const cy = body.y - 68;
       this.airDirty = true;
-      const col = cast.branch === 'gore' ? 0xff3b5c : HOT;
-      const edge = cast.branch === 'gore' ? 0xffc6d0 : SAFE;
+      const col = !isFollowupStrike && cast.branch === 'gore' ? 0xff3b5c : HOT;
+      const edge = !isFollowupStrike && cast.branch === 'gore' ? 0xffc6d0 : SAFE;
       for (let i = 0; i < 8; i++) {
         const a0 = from + (to - from) * (i / 8);
         const a1 = from + (to - from) * ((i + 1) / 8);

@@ -13,7 +13,7 @@ import { SkillCaster } from './SkillCaster.ts';
 /** 카르가스가 지금 쓰는 기술. open은 쓰러지거나 휘청여 열린 동안이다 */
 export interface KargasCast {
   skill: KargasSkill | 'open';
-  step: 'cast' | 'telegraph' | 'echo' | 'windup' | 'run' | 'turn' | 'feint' | 'strike' | 'hold' | 'walk' | 'recover' | 'open';
+  step: 'cast' | 'telegraph' | 'echo' | 'windup' | 'run' | 'turn' | 'feint' | 'followup-windup' | 'followup-strike' | 'strike' | 'hold' | 'walk' | 'recover' | 'open';
   at: number;
   /** 네 칸이 다 찬 채로 쓰는 불 먹은 기술인지 */
   fury: boolean;
@@ -154,6 +154,14 @@ export class KargasSkills extends SkillCaster<KargasCast> {
       return false;
     }
     if (cast.skill === 'charge' && cast.step === 'run') {
+      // 일반 정밀 패링으로 돌진을 막으면 곧장 기절하지 않고 그 자리에서 패링 가능한 후속 반격 1타를 이어 간다.
+      this.painter.sparks(this.headAt(), time);
+      this.fire.douse();
+      this.next(cast, 'followup-windup', time, { landed: false, done: 0 });
+      return false;
+    }
+    if (cast.skill === 'charge' && cast.step === 'followup-strike') {
+      // 돌진 뒤 이어진 후속 반격까지 정밀 패링으로 받아 내면 비로소 멈춰 서며 크게 열린다.
       this.painter.sparks(this.headAt(), time);
       if (this.fire.douse()) this.fall(time, 'cold', K.horn.coldMs);
       else this.fall(time, 'stopped', K.charge.stoppedMs);
@@ -196,6 +204,12 @@ export class KargasSkills extends SkillCaster<KargasCast> {
       this.painter.sparks(this.headAt(), time);
       if (this.fire.douse(K.flurry.gore.douse)) this.fall(time, 'cold', K.horn.coldMs);
       else this.fall(time, 'stopped', K.flurry.gore.stoppedMs);
+      return true;
+    }
+    if (cast.skill === 'charge' && (cast.step === 'followup-windup' || cast.step === 'followup-strike')) {
+      this.painter.sparks(this.headAt(), time);
+      if (this.fire.douse(K.charge.douse)) this.fall(time, 'cold', K.horn.coldMs);
+      else this.fall(time, 'stopped', K.charge.stoppedMs);
       return true;
     }
     if (cast.skill !== 'charge' || cast.step !== 'run') return false;
@@ -392,6 +406,40 @@ export class KargasSkills extends SkillCaster<KargasCast> {
   /** 튕기는 돌진: 결계에 부딪힐 때마다 꺾여 다시 달려온다. 2페이즈 마지막 반사 때는 급제동 페인트 후 직선 돌진한다 */
   private charge(cast: KargasCast, turn: SkillTurn, elapsed: number): void {
     const { time, dt, area, opponent } = turn, { body } = this, { character: c, aim, sprite } = body, C = K.charge;
+    if (cast.step === 'followup-windup') {
+      const F = C.followup;
+      if (elapsed < F.windupMs * 0.65) this.trackAim(turn);
+      const left = F.windupMs + F.strikeMs * CONTACT - elapsed;
+      this.parryGlint(turn, left, 'parry');
+      if (sprite) {
+        const p = Math.min(1, elapsed / Math.max(1, F.windupMs));
+        const coil = 1 - (1 - p) ** 2;
+        const tremble = p > 0.72 ? Math.sin(time / 22) * 3 : 0;
+        sprite.setPosition?.(-aim.x * 18 * coil + tremble, 6 * coil);
+        sprite.setScale?.(1 + 0.08 * coil, 1 - 0.1 * coil);
+      }
+      if (elapsed < F.windupMs) return;
+      this.next(cast, 'followup-strike', time, { landed: false, done: 0, from: { x: c.x, y: c.y } });
+      body.cueSwing();
+      return;
+    }
+    if (cast.step === 'followup-strike') {
+      const F = C.followup, t = Math.min(1, elapsed / F.strikeMs);
+      this.stepIn(cast, turn, t, F.lunge);
+      const snap = Math.sin(Math.min(1, t / CONTACT) * Math.PI);
+      sprite?.setPosition?.(aim.x * 22 * snap, aim.y * 8 * snap);
+      sprite?.setScale?.(1 + 0.1 * snap, 1 - 0.08 * snap);
+      if (!cast.landed && t >= CONTACT) {
+        cast.landed = true;
+        turn.strike(this.horns(cast.from!, F, F.scale, aim));
+      }
+      if (this.cast !== cast || cast.step !== 'followup-strike' || t < 1) return;
+      sprite?.setPosition?.(0, 0);
+      sprite?.setScale?.(1);
+      if (this.fire.out) this.fall(time, 'cold', K.horn.coldMs);
+      else this.next(cast, 'recover', time);
+      return;
+    }
     if (cast.step === 'windup' || cast.step === 'turn' || cast.step === 'feint') {
       const whole = cast.step === 'windup' ? C.windupMs[this.phaseIndex] : cast.step === 'feint' ? C.feintMs : C.turnMs;
       if (cast.step === 'windup' && elapsed < whole - C.lockMs) this.trackAim(turn);
@@ -726,7 +774,7 @@ export class KargasSkills extends SkillCaster<KargasCast> {
       sprite.setScale?.(1);
       return sprite.endPose();
     }
-    if (cast.skill !== 'flurry' || cast.step === 'recover') {
+    if ((cast.skill !== 'flurry' && !(cast.skill === 'charge' && (cast.step === 'followup-windup' || cast.step === 'followup-strike'))) || cast.step === 'recover') {
       sprite.setPosition?.(0, 0);
       sprite.setScale?.(1);
     }
@@ -742,7 +790,14 @@ export class KargasSkills extends SkillCaster<KargasCast> {
         return sprite.showPose(motion, cast.step === 'strike' ? 2 : cast.step === 'recover' ? 3 : prep0 ? 0 : 1);
       }
       case 'clash': return sprite.showPose('kargas-clash', cast.step === 'strike' ? 2 : cast.step === 'recover' ? 3 : early ? 0 : 1);
-      case 'charge': return sprite.showPose('kargas-charge', cast.step === 'run' ? 1 + Math.floor((now - cast.at) / 120) % 2 : cast.step === 'recover' ? 3 : 0);
+      case 'charge': {
+        if (cast.step === 'followup-windup') {
+          const prep0 = now - cast.at < K.charge.followup.windupMs * 0.45;
+          return sprite.showPose('kargas-horn', prep0 ? 0 : 1);
+        }
+        if (cast.step === 'followup-strike') return sprite.showPose('kargas-horn', 2);
+        return sprite.showPose('kargas-charge', cast.step === 'run' ? 1 + Math.floor((now - cast.at) / 120) % 2 : cast.step === 'recover' ? 3 : 0);
+      }
       case 'wall': return cast.swatAt !== undefined
         ? sprite.showPose('kargas-horn', 2)
         : sprite.showPose('kargas-roar', cast.step === 'cast' ? 0 : early ? 2 : 1);

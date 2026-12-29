@@ -42,7 +42,7 @@ export const GARDENER = {
   /** 가짜 물에서 솟구치는 물기둥 */
   spout: { rx: 128, ry: 72, damageScale: 1.25, push: 1.5, slowMs: 1600, slowScale: 0.6 },
   whip: {
-    windupMs: [1050, 880] as ByPhase,
+    windupMs: [1200, 1030] as ByPhase,
     /** 뻗기 이만큼 전에 방향이 굳는다 */
     lockMs: 240,
     strikeMs: 210,

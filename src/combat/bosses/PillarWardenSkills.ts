@@ -405,11 +405,21 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
     if (cast.step === 'windup') {
       const windupMs = this.ramWindupMs;
       if (elapsed < windupMs - R.lockMs) this.trackAim(turn);
-      // 진홍 안광(차지 패링 전용): 차지 충전 시간을 확보할 수 있게 unblockableGlintLeadMs 전에 켠다.
-      if (elapsed >= windupMs - BLOCK.unblockableGlintLeadMs) {
+      // 8장 석벽 돌진(차지 패링 전용): 공격 중에도 여유 있게 전환해 충전할 수 있도록 진홍 안광을 880ms 전에 켠다.
+      const ramGlintLead = Math.min(windupMs, 880);
+      if (elapsed >= windupMs - ramGlintLead) {
         this.glintOnce(turn, c.x + aim.x * 50, c.y - body.stats.height * 0.6, 'charge', Math.max(0, windupMs - elapsed));
       }
+      if (sprite) {
+        const p = Math.min(1, elapsed / Math.max(1, windupMs));
+        const coil = 1 - (1 - p) ** 2;
+        const tremble = p > 0.65 ? Math.sin(time / 22) * 3.2 : 0;
+        sprite.setPosition?.(-aim.x * 20 * coil + tremble, 6 * coil);
+        sprite.setScale?.(1 + 0.1 * coil, 1 - 0.11 * coil);
+      }
       if (elapsed < windupMs) return;
+      sprite?.setPosition?.(0, 0);
+      sprite?.setScale?.(1);
       this.next(cast, 'run', time);
       body.cueSwing();
       return;

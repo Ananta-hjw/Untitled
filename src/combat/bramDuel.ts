@@ -46,7 +46,7 @@ export const BRAM_DUEL = {
   pressStop: 135,
   /** 치켜든 칼: 버티는 시간이 그때그때 다르다. 떨어지는 칼을 보고 막는다 */
   raised: {
-    holdMs: [460, 940] as const,
+    holdMs: [610, 1090] as const,
     strikeMs: 190,
     /** 내려치며 내딛는 거리와, 시온 앞에서 멈추는 간격 */
     lunge: 210,
@@ -75,7 +75,7 @@ export const BRAM_DUEL = {
     waitMs: [1700, 1450] as const,
     /** 앞쪽으로 치는 칼을 막는 범위(바라보는 방향에서 ±도) */
     guardHalfDeg: 100,
-    riposteWindupMs: 330,
+    riposteWindupMs: 480,
     riposteStrikeMs: 130,
     damageScale: 1.25,
     /** 아무도 치지 않아 칼을 고쳐 쥐는 틈 */
