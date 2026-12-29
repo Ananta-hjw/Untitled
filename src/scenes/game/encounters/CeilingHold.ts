@@ -91,7 +91,8 @@ export class CeilingHold implements Encounter<Enemy> {
   private strike(stone: number): void {
     const { host, run } = this;
     if (!run) return;
-    const now = host.now(), count = run.count(now), at = HEAP_SPOTS[run.opened]!, result = run.strike(stone);
+    const now = host.now(), count = run.count(now), index = run.opened;
+    const at = HEAP_SPOTS[index]!, result = run.strike(stone);
     if (!result) return;
     host.sound?.('heavy');
     host.dust(at.x - 90, at.y, 14, now, 120);
@@ -100,6 +101,7 @@ export class CeilingHold implements Encounter<Enemy> {
       host.callout(`결이 끊긴 돌이었다! 천장이 흔들린다 (셈 +${CEILING_HOLD.wrongBeats})`);
       return;
     }
+    host.mine()?.collapse(index, now);
     host.shake(360, 0.009);
     host.flash(0xfff0c8, 0.25, 220);
     if (result === 'out') {

@@ -3,7 +3,7 @@ import type { Character } from '../../entities/Character';
 import type { Arena } from '../bossArena';
 import { BossEffectBursts } from '../BossEffectBursts';
 import { QUARRY_EFFECTS } from '../quarryEffectsArt';
-import { CLAD_ARMOR, CLAD_EFFECT, CLAD_MOTION, registerStoneClad, type CladMotionFrame, type RockFrame } from '../stoneCladArt';
+import { CLAD_ARMOR, CLAD_CRASH, CLAD_EFFECT, CLAD_MOTION, registerStoneClad, type CladMotionFrame, type RockFrame } from '../stoneCladArt';
 import { STONE_CLAD, STONE_PARTS, spikeSpots, type SpikeRows, type StoneArmor, type StonePart } from '../stoneClad';
 import type { Vec } from './BossSkills';
 import type { CladCast, CladRock, CladShard } from './StoneCladSkills';
@@ -55,7 +55,6 @@ const BURST_ART = {
   ring: { frames: ['ice-wrap', 'ice-lock'], size: 330, ms: 420, lands: false },
   impact: { frames: ['rain-impact', 'rain-dust'], size: 192, ms: 320, lands: true },
   erupt: { frames: ['rain-impact', 'rain-dust'], size: 230, ms: 340, lands: true },
-  crash: { frames: ['rain-impact', 'rain-dust'], size: 390, ms: 440, lands: true },
   bloom: { frames: ['ice-lock', 'ice-wrap'], size: 300, ms: 300, lands: false },
   dust: { frames: ['rain-dust', 'rain-dust'], size: 120, ms: 300, lands: true },
 } as const;
@@ -89,6 +88,7 @@ class ArtPool {
 export class StoneCladPainter {
   /** 앞발과 꼬리가 긁어 올리는 돌가루 */
   private readonly gravel: BossEffectBursts;
+  private readonly crashArt: BossEffectBursts;
   private readonly ground: Phaser.GameObjects.Graphics;
   private readonly air: Phaser.GameObjects.Graphics;
   private readonly grain: readonly Phaser.GameObjects.Image[];
@@ -110,6 +110,7 @@ export class StoneCladPainter {
 
   constructor(scene: Phaser.Scene) {
     registerStoneClad(scene);
+    this.crashArt = new BossEffectBursts(scene, CLAD_CRASH);
     this.gravel = new BossEffectBursts(scene, QUARRY_EFFECTS);
     this.ground = scene.add.graphics().setDepth(GROUND).setName('clad-ground');
     this.air = scene.add.graphics().setName('clad-air');
@@ -138,6 +139,10 @@ export class StoneCladPainter {
   burst(kind: CladBurst, { x, y }: Vec, at: number): void {
     if (this.bursts.length === BURSTS) this.bursts.shift();
     this.bursts.push({ x, y, at, kind });
+  }
+
+  crash({ x, y }: Vec, now: number): void {
+    this.crashArt.play(['crash-fissure', 'crash-wave', 'crash-dust'], x, y, GROUND + 2, now, 480, STONE_CLAD.dive.rx * 2, 0.5, 0.56);
   }
 
   /** 앞발이나 꼬리가 땅을 긁어 돌가루가 튄다 */
@@ -176,6 +181,7 @@ export class StoneCladPainter {
   clear(): void {
     this.settle();
     this.gravel.clear();
+    this.crashArt.clear();
     this.bursts.length = 0;
     this.risen.length = 0;
     for (const pool of [this.rockArt, this.shardArt, this.spikeArt]) pool.clear();
@@ -193,6 +199,7 @@ export class StoneCladPainter {
     this.drawRisen(now);
     this.drawBursts(now);
     this.gravel.update(now);
+    this.crashArt.update(now);
   }
 
   // ---------------------------------------------------------------- 몸짓

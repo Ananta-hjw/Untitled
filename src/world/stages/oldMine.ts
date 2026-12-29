@@ -2,6 +2,8 @@
 // 규칙은 combat/ceilingHold.ts, 싸움은 encounters/CeilingHold.ts. 드러난 돌은 파쇄 일격으로만 깨진다.
 import type Phaser from 'phaser';
 import rockfallUrl from '../../assets/maps/refugee-camp/camp-rockfall.webp?url';
+import { BossEffectBursts } from '../../combat/BossEffectBursts';
+import { preloadNpcStoryActions } from '../../entities/npcStoryActions';
 import { QUARRY_EFFECTS } from '../../combat/quarryEffectsArt';
 import { MINE_HEAPS } from '../../combat/ceilingHold';
 import { CLAD_ARMOR, preloadStoneClad, registerStoneClad } from '../../combat/stoneCladArt';
@@ -24,13 +26,18 @@ const NO_SPOTS: readonly Interactable[] = [];
 const STONE_ID = /^mine-stone-(\d)-(\d)$/;
 /** 카이렌이 천장을 받치는 자세 */
 const HOLD_POSE = 'ceiling-brace';
-const MASON_SUPPORT_WALK = 1.35;
+const MASON_SUPPORT_WALK = 2.2;
+const MASON_INSTALL = 'install-support';
+const INSTALL_MS = 600;
+const COLLAPSE_MS = 520;
+const STAGING_Y = 790;
 
 export const OLD_MINE_STAGE: StageDefinition<MapStage & MinePainter> = {
   id: 'old-mine',
   preload(scene) {
     preloadStoneClad(scene);
     preloadMineRescue(scene);
+    preloadNpcStoryActions(scene, 'graben-mason', false, new Set([MASON_INSTALL]));
     loadStageImage(scene, 'camp-rockfall', rockfallUrl);
     preloadNpcs(scene, CHAPTER_THIRTEEN_FOLK.map(npc => npc.id === 'graben-mason'
       ? { ...npc, storyAction: MASON_CARRIES_SUPPORT } : npc));
@@ -41,7 +48,20 @@ export const OLD_MINE_STAGE: StageDefinition<MapStage & MinePainter> = {
 interface Heap {
   readonly pile: readonly Phaser.GameObjects.Image[];
   readonly stones: readonly (Phaser.GameObjects.Image | Phaser.GameObjects.Graphics)[];
-  readonly cleared: readonly Phaser.GameObjects.Image[];
+  readonly support: Phaser.GameObjects.Image;
+  readonly broken: Phaser.GameObjects.Image;
+}
+
+interface SupportJob {
+  readonly index: number;
+  installAt?: number;
+  walking: boolean;
+}
+
+interface FallingHeap {
+  readonly index: number;
+  readonly started: number;
+  readonly origins: readonly { x: number; y: number }[];
 }
 
 const GRIT_SPOTS = [
@@ -73,10 +93,15 @@ class OldMine implements MapStage, MinePainter {
   private opened = -1;
   private evacuation?: Evacuee[];
   private supportFor = -1;
+  private readonly supportJobs: SupportJob[] = [];
+  private readonly falling: FallingHeap[] = [];
+  private readonly dust: BossEffectBursts;
+  private masonRetreated = false;
 
   constructor(private readonly ctx: StageContext) {
     registerStoneClad(ctx.scene);
     registerMineRescue(ctx.scene);
+    this.dust = new BossEffectBursts(ctx.scene, QUARRY_EFFECTS);
     this.heaps = HEAP_SPOTS.map((_, i) => this.buildHeap(i));
     this.stoneSpots = MINE_HEAPS.map(({ stones }, heap) => Array.from({ length: stones }, (_, i) => {
       const at = heapStone(HEAP_SPOTS[heap]!, i, stones);
@@ -97,17 +122,23 @@ class OldMine implements MapStage, MinePainter {
     this.view = view;
     if (view) {
       this.open(view.opened);
-      this.moveSupport(view.opened);
+      if (!this.supportJobs.length) this.moveSupport(view.opened);
     }
+  }
+
+  collapse(index: number, now: number): void {
+    const heap = this.heaps[index], at = HEAP_SPOTS[index];
+    if (!heap || !at || index < this.opened) return;
+    if (this.ctx.npcById('graben-mason')) this.supportJobs.push({ index, walking: false });
+    this.falling.push({ index, started: now, origins: heap.pile.map(({ x, y }) => ({ x, y })) });
+    this.open(index + 1);
+    this.drawCollapse(now);
+    this.dust.play(['quarry-chips', 'quarry-dust'], at.x - 94, at.y + 100, at.y + 170, now,
+      COLLAPSE_MS + 130, 260, 0.58, 0.8);
   }
 
   evacuate(now: number): void {
     this.open(HEAP_SPOTS.length);
-    const mason = this.ctx.npcById('graben-mason');
-    if (mason) {
-      mason.setStoryAction();
-      mason.walkTo([{ x: 700, y: 795 }, { x: 445, y: 795 }], MASON_SUPPORT_WALK);
-    }
     for (const npc of this.ctx.npcs) if (FOLK_IDS.has(npc.def.id)) this.ctx.setTalkable(npc, false);
     this.evacuation = EVACUATION.flatMap(({ id, x, y }, index) => {
       const person = this.ctx.npcById(id);
@@ -116,10 +147,14 @@ class OldMine implements MapStage, MinePainter {
   }
 
   get evacuating(): boolean {
-    return this.evacuation?.some(({ person, started }) => !started || person.walking) ?? false;
+    return this.supportJobs.length > 0
+      || (this.evacuation?.some(({ person, started }) => !started || person.walking) ?? false);
   }
 
   update(now: number): void {
+    this.drawCollapse(now);
+    this.dust.update(now);
+    this.installSupport(now);
     if (this.evacuation) {
       for (const evacuee of this.evacuation) {
         if (evacuee.started || now < evacuee.startAt) continue;
@@ -154,8 +189,11 @@ class OldMine implements MapStage, MinePainter {
   }
 
   destroy(): void {
+    this.dust.destroy();
     for (const art of this.grit) art.destroy();
-    for (const { pile, stones, cleared } of this.heaps) for (const part of [...pile, ...stones, ...cleared]) part.destroy();
+    for (const { pile, stones, support, broken } of this.heaps) {
+      for (const part of [...pile, ...stones, support, broken]) part.destroy();
+    }
   }
 
   private passed(quests: QuestState): number { return masonsFree(quests) ? HEAP_SPOTS.length : 0; }
@@ -176,13 +214,57 @@ class OldMine implements MapStage, MinePainter {
     mason.walkTo([{ x: mason.x, y: 790 }, { x: heap.x - 145, y: 790 }], MASON_SUPPORT_WALK);
   }
 
+  private drawCollapse(now: number): void {
+    for (let i = this.falling.length - 1; i >= 0; i--) {
+      const { index, started, origins } = this.falling[i]!;
+      const progress = Math.min(1, (now - started) / COLLAPSE_MS);
+      this.heaps[index]!.pile.forEach((art, part) => {
+        const { x, y } = origins[part]!, fall = progress * progress;
+        art.setPosition(x - (45 + part * 18) * progress, y + (45 + part * 12) * fall)
+          .setRotation(progress * (part % 2 ? 0.32 : -0.25))
+          .setAlpha(1 - fall).setVisible(progress < 1);
+      });
+      if (progress >= 1) this.falling.splice(i, 1);
+    }
+  }
+
+  private installSupport(now: number): void {
+    const mason = this.ctx.npcById('graben-mason'), job = this.supportJobs[0];
+    if (!job) {
+      if (this.evacuation && !this.masonRetreated && mason) {
+        this.masonRetreated = true;
+        mason.setStoryAction();
+        mason.walkTo([{ x: 700, y: STAGING_Y }, { x: 445, y: STAGING_Y }], MASON_SUPPORT_WALK);
+      } else if (this.view) this.moveSupport(this.view.opened);
+      return;
+    }
+    const { support } = this.heaps[job.index]!;
+    if (mason && !job.walking) {
+      job.walking = true;
+      mason.setStoryAction(MASON_CARRIES_SUPPORT);
+      mason.walkTo([{ x: mason.x, y: STAGING_Y }, { x: support.x + 20, y: support.y }], MASON_SUPPORT_WALK);
+      return;
+    }
+    if (mason?.walking) return;
+    if (mason && job.installAt === undefined) {
+      job.installAt = now;
+      mason.setStoryAction(MASON_INSTALL);
+      return;
+    }
+    if (mason && now - job.installAt! < INSTALL_MS) return;
+    this.supportJobs.shift();
+    support.setVisible(true);
+    mason?.setStoryAction(MASON_CARRIES_SUPPORT);
+  }
+
   private open(count: number): void {
     if (count === this.opened) return;
     this.opened = count;
-    this.heaps.forEach(({ pile, stones, cleared }, i) => {
+    this.heaps.forEach(({ pile, stones, support, broken }, i) => {
       for (const part of pile) part.setVisible(i >= count);
       for (const part of stones) part.setVisible(i >= count);
-      for (const part of cleared) part.setVisible(i < count);
+      support.setVisible(i < count && !this.supportJobs.some(job => job.index === i));
+      broken.setVisible(i < count);
     });
     this.ctx.setObstacles(HEAP_SPOTS.filter((_, i) => i >= count).map(heapObstacle));
   }
@@ -199,14 +281,14 @@ class OldMine implements MapStage, MinePainter {
       rock.setScale(STONE_WIDTH / rock.width);
       return [rock, this.drawGrain(at.x + 26, at.y - 4, y + 150.5 + i, i === keystone, i)];
     }).flat();
-    const support = scene.add.image(x, y - 148, MINE_RESCUE, 'support')
-      .setOrigin(.5, .98).setDepth(y - 148).setName(`mine-prop-${index}`);
+    const support = scene.add.image(x - 48, STAGING_Y, MINE_RESCUE, 'support')
+      .setOrigin(.5, .98).setDepth(STAGING_Y - 10).setName(`mine-prop-${index}`);
     support.setScale(180 / support.width);
     const at = heapStone({ x, y }, keystone, count);
     const broken = scene.add.image(at.x + 34, at.y + 25, CLAD_ARMOR, 'keystone-broken')
       .setOrigin(.5, .98).setDepth(at.y).setName(`mine-broken-keystone-${index}`);
     broken.setScale(122 / broken.width);
-    return { pile, stones, cleared: [support, broken] };
+    return { pile, stones, support, broken };
   }
 
   /** 돌 위의 결: 받침돌은 끝에서 끝까지 이어지고, 다른 돌은 가운데가 끊겼다 */
