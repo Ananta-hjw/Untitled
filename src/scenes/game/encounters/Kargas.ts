@@ -18,6 +18,7 @@ const FIRST_SIGHT = {
   wall: '불벽이 섰다. 불바위를 정밀 패링으로 되돌려라',
   clash: '카르가스: 밀려라!',
   siphon: '불씨를 뿔로 빨아들인다! 베거나 패링해 둘 이상 쳐내면 역류한다',
+  storm: '잿불 폭풍! 고리를 피하며 불바위를 두 번 되돌리면 폭풍이 깨진다',
 } as const;
 /** 불 먹은 기술의 안내. 여기 없는 기술은 보통 때와 같다 */
 const FIRST_FURY: Partial<Record<string, string>> = {

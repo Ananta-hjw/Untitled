@@ -41,15 +41,15 @@ export const FOOTWORK: Readonly<Record<FootworkId, FootworkProfile>> = {
   // 부식의 집행자: 연속 돌진 뒤 돌진 거리까지 물러나 옆으로 돌다가 다시 돌진한다.
   // 2페이즈에는 산탄 거리(BOSS.shot.minDistance 380)보다 멀리 물러나, 물러선 자리에서 부식 산탄을 쏜다.
   executioner: {
-    backTo: [340, 420], backSpeed: 260, maxBackMs: 1100,
+    backTo: [340, 420], backSpeed: 340, maxBackMs: 780,
     first: { back: 1 },
-    then: { circle: 1 }, thenMs: [600, 1000], circleSpeed: 170, crowd: 150,
+    then: { circle: 1 }, thenMs: [360, 600], circleSpeed: 220, crowd: 150,
   },
-  // 루안: 다리가 성치 않아 한 걸음만 물러나 칼을 겨눈 채 기다린다. 이 동안 정면의 칼은 흘려 낸다(ruanDuel.ts).
+  // 루안: 한 걸음 날렵하게 빠진 뒤 칼을 겨누고 곧바로 다음 합으로 들어간다.
   'ruan-duel': {
-    backTo: [190, 190], backSpeed: 150, maxBackMs: 500,
+    backTo: [190, 190], backSpeed: 250, maxBackMs: 360,
     first: { back: 1 },
-    then: { hold: 0.7, circle: 0.3 }, thenMs: [450, 800], circleSpeed: 70, crowd: 0,
+    then: { hold: 0.7, circle: 0.3 }, thenMs: [280, 480], circleSpeed: 105, crowd: 0,
   },
 };
 

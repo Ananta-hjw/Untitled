@@ -85,17 +85,17 @@ const claw = (windupMs: number, lunge: number, damageScale = 1): BossStrike => (
  * 보스가 아니라서 몸 둘레 휩쓸기도, 물러나 거리 재기도 없다: 치고 나면 숨을 고르고 다시 다가온다.
  */
 export const FROST_MANE_MOVES: BossMoveSet = {
-  recoverMs: 980,
+  recoverMs: 740,
   stopGap: 56,
   strings: [
     // 할퀴기 → 이어 할퀴기 → (늦게) 어깨 들이받기
-    [claw(560, 170), claw(400, 130, 0.8),
-      { windupMs: 780, strikeMs: 260, lunge: 300, reach: 70, radiusX: 124, radiusY: 78, shape: 'front', pose: 'rush', damageScale: 1.3 }],
+    [claw(710, 170), claw(550, 130, 0.8),
+      { windupMs: 930, strikeMs: 260, lunge: 300, reach: 70, radiusX: 124, radiusY: 78, shape: 'front', pose: 'rush', damageScale: 1.3 }],
     // 멀리서 달려들어 할퀴기 → 할퀴기
-    [{ windupMs: 640, strikeMs: 240, lunge: 330, reach: 100, radiusX: 128, radiusY: 78, shape: 'front', pose: 'rush', damageScale: 1.1 },
-      claw(420, 130, 0.8)],
+    [{ windupMs: 790, strikeMs: 240, lunge: 330, reach: 100, radiusX: 128, radiusY: 78, shape: 'front', pose: 'rush', damageScale: 1.1 },
+      claw(570, 130, 0.8)],
     // 할퀴기 → 한 박자 늦은 할퀴기 (지연 타)
-    [claw(560, 170), claw(920, 210, 1.1)],
+    [claw(710, 170), claw(1070, 210, 1.1)],
   ],
   rushEnd: 'claw',
   theme: 'frost',
@@ -110,7 +110,7 @@ export const EXECUTIONER_MOVES: BossMoveSet = {
   stopGap: 60,
   strings: [],
   punish: {
-    strike: { windupMs: 640, strikeMs: 230, lunge: 0, reach: 0, radiusX: 240, radiusY: 135, shape: 'around', pose: 'sweep', damageScale: 1.1 },
+    strike: { windupMs: 790, strikeMs: 230, lunge: 0, reach: 0, radiusX: 240, radiusY: 135, shape: 'around', pose: 'sweep', damageScale: 1.1 },
     hits: 3, windowMs: 1800, closeRadius: 170, closeMs: 1600, minOpenMs: 380, cooldownMs: 5000,
   },
   pressOnMs: 0,
@@ -125,7 +125,7 @@ const slash = (windupMs: number, lunge: number, damageScale = 1): BossStrike => 
 });
 /** 루안의 버릇: 칼끝을 한 번 낮췄다가 반 박자 늦게 오는 마지막 칼. 시온의 세 번째 베기도 여기서 배웠다. */
 const lateSlash = (lunge: number, damageScale = 1.3): BossStrike => ({
-  ...slash(900, lunge, damageScale), strikeMs: 160, lowerBlade: true,
+  ...slash(1050, lunge, damageScale), strikeMs: 160, lowerBlade: true,
 });
 
 /**
@@ -133,24 +133,26 @@ const lateSlash = (lunge: number, damageScale = 1.3): BossStrike => ({
  * 연계는 모두 정직한 박자로 시작해 마지막 칼만 반 박자 늦다. 끝까지 패링하면 자세가 무너진다.
  */
 export const RUAN_DUEL_MOVES: BossMoveSet = {
-  recoverMs: 900,
+  recoverMs: 700,
   stopGap: 58,
   strings: [
     // 하나, 둘, (반 박자) 셋: 시온에게 가르친 연속 베기 그대로
-    [slash(620, 120), slash(460, 90, 0.9), lateSlash(140)],
+    [slash(770, 120), slash(610, 90, 0.9), lateSlash(140)],
     // 하나, (반 박자) 둘
-    [slash(620, 130), lateSlash(150)],
+    [slash(770, 130), lateSlash(150)],
     // 한 걸음 크게 들어오며 찌르듯 베기 → 이어 베기
-    [{ ...slash(720, 260, 1.1), strikeMs: 220, pose: 'rush' }, slash(480, 90, 0.9)],
+    [{ ...slash(870, 260, 1.1), strikeMs: 220, pose: 'rush' }, slash(630, 90, 0.9)],
   ],
   phaseTwoStrings: [
     // 땀이 나기 시작하면 하나를 더 얹는다: 하나, 둘, 셋, (반 박자) 넷
-    [slash(560, 120), slash(420, 90, 0.9), slash(420, 90, 0.9), lateSlash(150)],
-    [{ ...slash(660, 280, 1.1), strikeMs: 220, pose: 'rush' }, slash(440, 90, 0.9), lateSlash(140)],
+    [slash(710, 120), slash(570, 90, 0.9), slash(570, 90, 0.9), lateSlash(150)],
+    [{ ...slash(810, 280, 1.1), strikeMs: 220, pose: 'rush' }, slash(590, 90, 0.9), lateSlash(140)],
+    // 빠른 2연 베기 → 반 박자 늦은 발도 돌진(패링·저스트 회피 모두 쾌감 있는 칼맞대기 댄스)
+    [slash(680, 130), slash(550, 95, 0.9), { ...slash(880, 290, 1.25), strikeMs: 210, pose: 'rush', lowerBlade: true }],
   ],
   punish: {
     // 붙어서 두들기면 한 발을 축으로 한 바퀴 돌려 벤다
-    strike: { windupMs: 620, strikeMs: 200, lunge: 0, reach: 0, radiusX: 190, radiusY: 108, shape: 'around', pose: 'sweep', damageScale: 1.1 },
+    strike: { windupMs: 770, strikeMs: 200, lunge: 0, reach: 0, radiusX: 190, radiusY: 108, shape: 'around', pose: 'sweep', damageScale: 1.1 },
     hits: 4, windowMs: 1900, closeRadius: 150, closeMs: 2200, minOpenMs: 700, cooldownMs: 5200,
   },
   pressOnMs: 1500,

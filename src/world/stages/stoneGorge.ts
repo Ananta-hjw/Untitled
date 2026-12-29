@@ -115,8 +115,13 @@ class StoneGorge implements MapStage, HillPainter {
     return knock === 1 ? '바위 협곡 · 석공이 옛 갱도 앞에서 기다린다' : '바위 협곡 · 어디선가 돌 두드리는 소리가 난다';
   }
 
+  hillWakes(): void {
+    this.hill.setFrame('rise');
+  }
+
   hillRises(up: boolean): void {
     this.hillUp = up;
+    if (!up) this.hill.setFrame('dormant');
     this.showHill(this.ctx.quests);
   }
 

@@ -234,6 +234,28 @@ export class KargasPainter {
         g.lineStyle(5, SAFE, 0.65 + 0.3 * Math.sin(now / 90)).strokeEllipse(body.x, body.y, rx * 2, ry * 2, 24);
       }
     }
+    if (cast.skill === 'storm' && cast.step !== 'recover') {
+      if (cast.step === 'cast' && arena) {
+        const t = Math.min(1, elapsed / K.storm.leapMs);
+        this.groundDirty = true;
+        g.fillStyle(HOT, 0.14 + 0.2 * t).fillEllipse(arena.x, arena.y, 260 * t, 156 * t, 24);
+        g.lineStyle(5, GLOW, 0.75).strokeEllipse(arena.x, arena.y, 260, 156, 24);
+      } else if (cast.step === 'telegraph') {
+        const t = Math.min(1, elapsed / K.storm.waveMs), inner = cast.round % 2 === 1;
+        this.groundDirty = true;
+        if (inner) {
+          const { rx, ry } = K.ring.echo;
+          g.fillStyle(WARN, 0.14 + 0.24 * t).fillEllipse(body.x, body.y, rx * 2 * t, ry * 2 * t, 24);
+          g.lineStyle(4, WARN, 0.9).strokeEllipse(body.x, body.y, rx * 2, ry * 2, 24);
+        } else {
+          const { rx, ry } = K.ring.inner, reach = arena ? arena.rx * 1.05 : 700, sweep = rx + (reach - rx) * t;
+          g.lineStyle(16, HOT, 0.16 + 0.2 * t).strokeEllipse(body.x, body.y, reach * 2, reach * 2 * SQUASH, 28);
+          g.lineStyle(22, HOT, 0.22 + 0.24 * t).strokeEllipse(body.x, body.y, sweep * 2, sweep * 2 * SQUASH, 28);
+          g.fillStyle(SAFE, 0.16).fillEllipse(body.x, body.y, rx * 2, ry * 2, 24);
+          g.lineStyle(5, SAFE, 0.65 + 0.3 * Math.sin(now / 90)).strokeEllipse(body.x, body.y, rx * 2, ry * 2, 24);
+        }
+      }
+    }
     if (cast.cleaves && cast.step === 'windup' && arena) {
       const blows = K.flurry.blows[side]!, t = Math.min(1, elapsed / blows[blows.length - 1]!.windupMs);
       this.fissure(g, body, aim, arena, t, now);
@@ -291,19 +313,21 @@ export class KargasPainter {
         this.air.fillStyle(SAFE, 0.8 + 0.2 * blink).fillCircle(sx, sy - 64, r * 0.65);
       }
     }
-    // 난무 타격 호(발톱/뿔 화염 궤적)
-    if (cast.skill === 'flurry' && cast.step === 'strike' && !cast.cleaves && cast.branch !== 'leap') {
-      const t = Math.min(1, elapsed / K.flurry.strikeMs);
+    // 난무 타격 호 또는 돌진 패링 뒤 제자리 후속 반격 뿔 베기 궤적
+    const isFollowupStrike = cast.skill === 'charge' && cast.step === 'followup-strike';
+    if ((cast.skill === 'flurry' && cast.step === 'strike' && !cast.cleaves && cast.branch !== 'leap') || isFollowupStrike) {
+      const strikeMs = isFollowupStrike ? K.charge.followup.strikeMs : K.flurry.strikeMs;
+      const t = Math.min(1, elapsed / strikeMs);
       const fade = 1 - t;
       const swing = Math.min(1, t / 0.55);
-      const side = cast.round % 2 === 0 ? 1 : -1;
+      const side = isFollowupStrike ? 1 : (cast.round % 2 === 0 ? 1 : -1);
       const base = Math.atan2(aim.y, aim.x);
       const from = base - side * 1.05, to = from + side * 2.1 * swing;
-      const reach = cast.branch === 'gore' ? 168 : 148;
+      const reach = isFollowupStrike ? 162 : cast.branch === 'gore' ? 168 : 148;
       const cy = body.y - 68;
       this.airDirty = true;
-      const col = cast.branch === 'gore' ? 0xff3b5c : HOT;
-      const edge = cast.branch === 'gore' ? 0xffc6d0 : SAFE;
+      const col = !isFollowupStrike && cast.branch === 'gore' ? 0xff3b5c : HOT;
+      const edge = !isFollowupStrike && cast.branch === 'gore' ? 0xffc6d0 : SAFE;
       for (let i = 0; i < 8; i++) {
         const a0 = from + (to - from) * (i / 8);
         const a1 = from + (to - from) * ((i + 1) / 8);
@@ -365,6 +389,19 @@ export class KargasPainter {
   }
 
   private rock(g: Phaser.GameObjects.Graphics, air: Phaser.GameObjects.Graphics, rock: FireRock): void {
+    if (rock.ember) {
+      this.groundDirty = true;
+      g.fillStyle(0x140c0a, 0.28).fillEllipse(rock.x, rock.y, 38, 16, 16);
+      if (this.art.ready) {
+        this.art.ember('ember', rock.x, rock.y - 44, 44, 48, 1, rock.y + 5,
+          Math.atan2(rock.dy, rock.dx) + Math.PI / 2);
+        return;
+      }
+      this.airDirty = true;
+      air.fillStyle(HOT, 0.72).fillCircle(rock.x, rock.y - 44, 15);
+      air.fillStyle(SAFE, 0.95).fillCircle(rock.x, rock.y - 44, 7.5);
+      return;
+    }
     if (this.rockImages.ready) {
       this.rockImages.put(rock);
       return;

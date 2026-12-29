@@ -21,8 +21,8 @@ export const LOTUS = {
   /** 바닥 범위의 세로 눌림 (가로 1에 세로 이만큼) */
   squash: 0.56,
   /** 나타난 뒤 첫 기술까지, 기술과 기술 사이 (1페이즈, 2페이즈) */
-  firstSkillMs: 900,
-  restMs: [1300, 950],
+  firstSkillMs: 750,
+  restMs: [840, 620],
   buds: {
     castMs: 820,
     recoverMs: 400,
@@ -67,7 +67,9 @@ export const LOTUS = {
     push: 1.5,
   },
   pollen: {
-    windupMs: 900,
+    windupMs: 1050,
+    /** 2페이즈 2연발 꽃가루 두 번째 발사 준비 시간 */
+    secondWindupMs: 620,
     count: 3,
     spreadDeg: 22,
     speed: 600,
@@ -78,6 +80,15 @@ export const LOTUS = {
     recoverMs: 420,
     /** 이보다 가까우면 쏘지 않는다 */
     minDistance: 200,
+  },
+  /** 2페이즈 체력 50% 개화 폭풍: 회전 꽃잎 고리 3파 + 반사 가능한 꽃가루 화살 동반 (반사 적중 시 즉시 꽃 개방) */
+  bloom: {
+    at: 0.5,
+    castMs: 420,
+    waves: 3,
+    telegraphMs: 780,
+    waveAdvanceDist: 440,
+    recoverMs: 520,
   },
   harvest: {
     /** 맺힌 뒤 거둘 만큼 여물기까지 */
@@ -91,7 +102,7 @@ export const LOTUS = {
   },
 } as const;
 
-export type LotusSkill = 'buds' | 'open' | 'vine' | 'ring' | 'pollen' | 'harvest';
+export type LotusSkill = 'buds' | 'open' | 'vine' | 'ring' | 'pollen' | 'harvest' | 'bloom';
 
 /** 봉오리를 맺고 나면 이 차례로 되풀이한다 */
 const ROTATION = ['vine', 'ring', 'pollen'] as const;

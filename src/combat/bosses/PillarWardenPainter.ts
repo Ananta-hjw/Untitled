@@ -215,7 +215,8 @@ export class PillarWardenPainter {
     let showShade = false;
     const elapsed = cast ? now - cast.at : 0, blink = 0.5 + 0.5 * Math.sin(now / 60);
     if ((cast?.skill === 'raise' || cast?.skill === 'stand') && cast.step === 'telegraph') {
-      for (const p of cast.spots ?? []) this.raiseWarning(p, Math.min(1, elapsed / PILLAR_WARDEN[cast.skill].telegraphMs), blink);
+      const teleMs = cast.skill === 'raise' && cast.chase ? PILLAR_WARDEN.raise.chaseTelegraphMs : PILLAR_WARDEN[cast.skill].telegraphMs;
+      for (const p of cast.spots ?? []) this.raiseWarning(p, Math.min(1, elapsed / teleMs), blink);
     }
     const shining = cast?.skill === 'watch' && (cast.step === 'cast' || cast.step === 'turn');
     if (shining) { this.groundDirty = true; showShade = true; this.watchLight(body, pillars, arena, cast, elapsed, blink); }

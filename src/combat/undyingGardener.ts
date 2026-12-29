@@ -21,14 +21,14 @@ type ByPhase = readonly [number, number];
 export const GARDENER = {
   name: '시들지 않는 정원지기',
   /** 나타난 뒤 첫 기술까지, 기술과 기술 사이 (몸이 물 밖에 드러나 있는 틈) */
-  firstSkillMs: 1900,
-  restMs: [1250, 950] as ByPhase,
+  firstSkillMs: 1450,
+  restMs: [840, 620] as ByPhase,
   /** 늘 고여 있는 물의 크기 (그림) */
   pool: { rx: 104, ry: 56 },
   melt: {
     sinkMs: 420,
     /** 물이 일렁이는 동안: 이 안에 진짜 물을 찾아간다 */
-    rippleMs: [2300, 2000] as ByPhase,
+    rippleMs: [2020, 1820] as ByPhase,
     riseMs: 340,
     /** 가짜 물의 수 */
     decoys: [2, 4] as ByPhase,
@@ -42,7 +42,7 @@ export const GARDENER = {
   /** 가짜 물에서 솟구치는 물기둥 */
   spout: { rx: 128, ry: 72, damageScale: 1.25, push: 1.5, slowMs: 1600, slowScale: 0.6 },
   whip: {
-    windupMs: [1050, 880] as ByPhase,
+    windupMs: [1200, 1030] as ByPhase,
     /** 뻗기 이만큼 전에 방향이 굳는다 */
     lockMs: 240,
     strikeMs: 210,
@@ -64,7 +64,7 @@ export const GARDENER = {
     spread: 240,
     telegraphMs: 920,
     /** 도미노 연쇄 낙하 간격: 방울마다 이만큼 늦게 예고되고 떨어진다 (톡-톡-톡-톡-톡) */
-    staggerMs: 180,
+    staggerMs: 145,
     rx: 92,
     ry: 50,
     damageScale: 0.9,

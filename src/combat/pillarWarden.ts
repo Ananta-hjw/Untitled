@@ -26,26 +26,26 @@ const SQUASH = 0.6;
 export const PILLAR_WARDEN = {
   name: '잠든 성역의 석주 파수꾼',
   level: 26,
-  firstSkillMs: 1300,
-  restMs: [900, 650],
+  firstSkillMs: 980,
+  restMs: [580, 420],
   /** 받는 피해 배율: 돌 몸이 닫혀 있을 때와 가슴이 열렸을 때 */
   damageTaken: { closed: 0.65, open: 1.3 },
   walkStop: 150,
-  raise: { castMs: 550, telegraphMs: 850, recoverMs: 450, rx: 92, ry: 54, damageScale: 1.1, push: 1.3, max: 4, count: [1, 2], spread: 230 },
+  raise: { castMs: 550, telegraphMs: 850, chaseTelegraphMs: 740, chaseGapMs: 180, recoverMs: 420, rx: 92, ry: 54, damageScale: 1.1, push: 1.3, max: 4, count: [1, 2], spread: 230 },
   quake: { castMs: 350, telegraphMs: 1500, secondMs: 1000, recoverMs: 900, damageScale: 1.7, push: 1.4 },
-  ram: { windupMs: 950, lockMs: 260, speed: 900, distance: 920, reach: 60, rx: 92, ry: 58, damageScale: 1.7, recoverMs: 850,
+  ram: { windupMs: 1350, lockMs: 440, speed: 900, distance: 920, reach: 60, rx: 92, ry: 58, damageScale: 1.7, recoverMs: 850,
     /** 이만큼은 달려와야 들이받은 힘으로 가슴이 열린다 */
     runUp: 130, openMs: 4200 },
-  fist: { range: 235, windupMs: 950, strikeMs: 220, reach: 150, lunge: 60, rx: 74, ry: 50, damageScale: 1.35, recoverMs: 800, openMs: 1700,
+  fist: { range: 235, windupMs: 1100, strikeMs: 220, reach: 150, lunge: 60, rx: 74, ry: 50, damageScale: 1.35, recoverMs: 800, openMs: 1700,
     /** 2페이즈 3연타 혼합 콤보: 좌주먹(금) → 엇박 우주먹(금) → 파쇄 내려찍기(빨강 차지 패링) */
     combo: [
-      { windupMs: 740, strikeMs: 200, lunge: 55, scale: 1.0, kind: 'parry' as const },
-      { windupMs: 520, strikeMs: 200, lunge: 65, scale: 1.15, kind: 'parry' as const },
-      { windupMs: 820, strikeMs: 240, lunge: 85, scale: 1.6, kind: 'charge' as const },
+      { windupMs: 890, strikeMs: 200, lunge: 55, scale: 1.0, kind: 'parry' as const },
+      { windupMs: 670, strikeMs: 200, lunge: 65, scale: 1.15, kind: 'parry' as const },
+      { windupMs: 1120, strikeMs: 240, lunge: 85, scale: 1.6, kind: 'charge' as const },
     ],
     comboOpenMs: 2800 },
   /** 2페이즈 금 간 기둥 후려치기: 부채꼴 돌파편 3발, 가운데 빛나는 핵심 파편을 정밀 패링으로 반사하면 즉시 가슴 개방 */
-  shatter: { walkMs: 1100, reach: 170, windupMs: 760, strikeMs: 220, recoverMs: 750, spreadDeg: 24, speed: 520, coreSpeed: 560, range: 1150,
+  shatter: { walkMs: 1100, reach: 170, windupMs: 910, strikeMs: 220, recoverMs: 750, spreadDeg: 24, speed: 520, coreSpeed: 560, range: 1150,
     rx: 42, ry: 30, damageScale: 1.0, coreDamageScale: 1.2, openMs: 3200, reflectWindowMs: 2800 },
   /** 2페이즈 기둥 공명선: 서 있는 기둥들 사이를 빛줄기로 이은 뒤 선 전체가 폭발 */
   tether: { castMs: 420, telegraphMs: 1250, recoverMs: 750, halfWidth: 44, damageScale: 1.35, push: 1.25 },
@@ -58,7 +58,7 @@ export const PILLAR_WARDEN = {
   stand: { at: 0.2, count: 6, castMs: 700, telegraphMs: 1000, recoverMs: 350,
     /** 결계 가운데에서 기둥까지 (결계의 비율) */
     ring: 0.56,
-    restMs: 120, quakeCastMs: 200, quakeMs: 1300, quakePerFallenMs: 120, quakeRecoverMs: 350, ramWindupMs: 780, ramRecoverMs: 400 },
+    restMs: 120, quakeCastMs: 200, quakeMs: 1300, quakePerFallenMs: 120, quakeRecoverMs: 350, ramWindupMs: 1150, ramRecoverMs: 400 },
   /** 서 있는 기둥이 사람을 막는 넓이와 돌진하는 몸에 닿는 넓이 */
   pillar: { rx: 46, ry: 24, body: { rx: 104, ry: 62 } },
   /** 기둥 뒤에서 울림이 가려지는 길이와 반폭 (바닥에 편 거리) */

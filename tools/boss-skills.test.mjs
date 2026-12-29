@@ -432,8 +432,8 @@ test('카르가스: 불고리는 품 안만 안전하고, 2페이즈에는 뒤�
   assert.deepEqual(ring(2, 260), [true, false]);
 });
 
-test('카르가스: 돌진은 황금 안광을 띄워 일반 정밀 패링(불 1칸 소거)과 차지 패링(불 2칸 소거) 모두로 멈출 수 있다', () => {
-  // 1) 일반 정밀 패링: 황금('parry') 안광 + chargeOnly 없음 + 불 1칸 꺼지고 멈춤
+test('카르가스: 돌진을 일반 정밀 패링하면 바로 기절하지 않고 그 자리에서 패링 가능한 후속 1타를 날리며, 차지 패링은 즉시 멈춘다', () => {
+  // 1) 일반 정밀 패링: 황금('parry') 안광 + 바로 기절하지 않고 followup-windup → followup-strike(패링 가능)로 이어짐
   const normal = kargas(), events = [], hits = [];
   assert.ok(normal.skills.choose(turnAt(1000, 420, 0)));
   assert.equal(normal.skills.casting.skill, 'charge');
@@ -444,10 +444,27 @@ test('카르가스: 돌진은 황금 안광을 띄워 일반 정밀 패링(불 1
   assert.equal(events.filter(([k]) => k === 'glint').at(-1)[1], 'parry');
   normal.skills.update(turnAt(t += 16, 420, 0, events, { strike: hit => { hits.push(hit); return false; } }));
   assert.ok(hits.length > 0 && !hits[0].chargeOnly);
-  assert.equal(normal.skills.parried(t, true), true);
-  assert.deepEqual([normal.skills.casting.why, normal.skills.fire.cells], ['stopped', 2]);
+  assert.equal(normal.skills.parried(t, true), false, '돌진 일반 패링 직후에는 기절하지 않는다');
+  assert.equal(normal.skills.casting.step, 'followup-windup');
+  assert.equal(normal.skills.opened, false);
+  assert.equal(normal.skills.fire.cells, 2);
 
-  // 2) 차지 패링: 불 2칸 소거
+  // 후속 반격 1타: 황금 안광과 함께 일반 패링 가능 타격이 나오고, 이를 받아 내면 비로소 멈춰 선다
+  const followHits = [];
+  while (normal.skills.casting?.step !== 'followup-strike' && t < 8000) {
+    normal.skills.update(turnAt(t += 16, normal.body.character.x + 80, normal.body.character.y, events));
+  }
+  assert.equal(events.filter(([k]) => k === 'glint').at(-1)[1], 'parry');
+  while (normal.skills.casting?.step === 'followup-strike' && followHits.length === 0 && t < 9000) {
+    normal.skills.update(turnAt(t += 16, normal.body.character.x + 80, normal.body.character.y, events, {
+      strike: hit => { followHits.push(hit); return false; },
+    }));
+  }
+  assert.ok(followHits.length > 0 && !followHits[0].chargeOnly, '후속 반격도 일반 패링으로 막힌다');
+  assert.equal(normal.skills.parried(t, true), true);
+  assert.deepEqual([normal.skills.casting.why, normal.skills.fire.cells], ['stopped', 1]);
+
+  // 2) 차지 패링: 돌진을 즉시 멈추고 불 2칸 소거
   const { body, skills } = kargas();
   assert.ok(skills.choose(turnAt(1000, 420, 0)));
   assert.equal(skills.casting.skill, 'charge');
@@ -757,4 +774,69 @@ test('카르가스: 엇박 난무는 최대 발동 거리(240px)에서도 사거
     }
   }
   assert.equal(bouncedTowardHero, true, '벽 반사 뒤 시온 쪽으로 방향을 잡는다');
+});
+
+test('수련 어미: 2페이즈 꽃가루는 2연발 뒤 회전 고리로 이어지고, 체력 50% 개화 폭풍은 화살 반사로 끊고 꽃을 연다', () => {
+  const body = fakeBody('lotus-mother'), skills = lotus(body), events = [];
+  let fired = 0;
+  body.hazards = { showAim() {}, clearAim() {}, fire() { fired++; } };
+  skills.start(0);
+  // 1) 봉오리 맺기 → 2페이즈 전환 → 꽃가루 2연발 + 회전 고리 연계 확인
+  let time = LOTUS.firstSkillMs + 1;
+  assert.ok(skills.choose(turnAt(time, 360, 0)));
+  time = play(skills, body, time, 360, 0, events) + LOTUS.restMs[0] + 1;
+  body.phase = 2;
+  // vine → ring → pollen 차례로 진행
+  for (let i = 0; i < 3; i++) {
+    assert.ok(skills.choose(turnAt(time, 360, 0)));
+    const firstSkill = skills.casting.skill;
+    time = play(skills, body, time, 360, 0, events) + LOTUS.restMs[1] + 1;
+    if (firstSkill === 'pollen') break;
+  }
+  assert.equal(fired, 2, '2페이즈 꽃가루는 2연발로 쏜다');
+  assert.ok(events.filter(([k]) => k === 'petals').length >= 2, '꽃가루 2연발 직후 회전 꽃잎 고리가 이어진다');
+
+  // 2) 체력이 50% 아래로 내려가면 개화 폭풍이 발동하고, 반사된 화살에 맞으면 즉시 꽃이 열린다
+  body.character.hp = 480;
+  assert.ok(skills.choose(turnAt(time, 360, 0)));
+  assert.equal(skills.casting.skill, 'bloom');
+  assert.equal(skills.reflected(time + 500), true, '개화 폭풍 중 화살을 반사해 맞히면 폭풍이 끊긴다');
+  assert.equal(skills.casting.skill, 'open');
+  assert.equal(skills.closed, false);
+});
+
+test('카르가스: 돌진 후속타를 회피하면 3갈래 불똥이 흩어지고, 체력 60% 잿불 폭풍은 바위 2발 반사로 깨뜨린다', () => {
+  // 1) 돌진 정밀 패링 뒤 후속타를 패링하지 않고 회피하면 산개 불똥 3발이 솟는다
+  const dodge = kargas();
+  assert.ok(dodge.skills.choose(turnAt(1000, 420, 0)));
+  let t = playTo(dodge.skills, dodge.body, 1000, 420, 0, 'run');
+  assert.equal(dodge.skills.parried(t, true), false);
+  assert.equal(dodge.skills.casting.step, 'followup-windup');
+  while (dodge.skills.casting?.step !== 'recover' && t < 8000) {
+    dodge.skills.update(turnAt(t += 16, dodge.body.character.x + 300, dodge.body.character.y));
+  }
+  assert.equal(dodge.skills.rocks.filter(r => r.ember).length, 3, '후속타를 회피하면 3갈래 불똥이 흩어진다');
+
+  // 2) 체력이 60% 문턱을 넘으면 결계 중앙 도약 잿불 폭풍이 발동하고, 3파를 버티거나 바위 2발 반사로 깨뜨릴 수 있다
+  const survive = kargas({ phase: 2 }), events = [];
+  survive.skills.start(0);
+  survive.body.character.hp = 580;
+  let sTime = KARGAS.firstSkillMs + 1;
+  assert.ok(survive.skills.choose(turnAt(sTime, 300, 0)));
+  assert.equal(survive.skills.casting.skill, 'storm');
+  sTime = play(survive.skills, survive.body, sTime, 120, 0, events);
+  assert.deepEqual(events.filter(([k]) => k === 'fire-ring' || k === 'fire-echo').map(([k]) => k), ['fire-ring', 'fire-echo', 'fire-ring']);
+  assert.ok(Math.hypot(survive.body.character.x, survive.body.character.y) < 10, '결계 한가운데에서 전개한다');
+
+  const broken = kargas({ phase: 2 });
+  broken.skills.start(0);
+  broken.body.character.hp = 580;
+  const bTime = KARGAS.firstSkillMs + 1;
+  assert.ok(broken.skills.choose(turnAt(bTime, 300, 0)));
+  assert.equal(broken.skills.casting.skill, 'storm');
+  assert.equal(broken.skills.reflected(bTime + 600), true);
+  assert.equal(broken.skills.opened, false, '1발 반사로는 폭풍이 이어진다');
+  assert.equal(broken.skills.reflected(bTime + 1200), true);
+  assert.equal(broken.skills.opened, true, '2발 반사하면 폭풍이 깨지며 쓰러진다');
+  assert.equal(broken.skills.casting.why, 'rock');
 });

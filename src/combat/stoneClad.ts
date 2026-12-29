@@ -29,7 +29,7 @@ export const STONE_CLAD = {
   level: 31,
   firstSkillMs: 900,
   /** 악절이 끝난 뒤 숨을 고르는 틈(반격할 때)과, 그 뒤 다음 악절까지 */
-  recoverMs: [780, 640],
+  recoverMs: [860, 720],
   restMs: [340, 260],
   walkStop: 190,
   /** 맨몸이 되면 겨누는 시간이 이만큼으로 줄되 minWindupMs보다 짧아지지는 않는다 */
@@ -62,22 +62,22 @@ export const STONE_CLAD = {
 const beat = (kind: BeatKind, windupMs: number): Beat => ({ kind, windupMs });
 const same = (kind: BeatKind, ...windups: number[]): Beat[] => windups.map(ms => beat(kind, ms));
 
-/** 악절: 페이즈마다 고를 수 있는 박자표들. 늘 짧은 준비로 시작해 마지막 타 앞에서 살짝 늦춘다 */
+/** 악절: 페이즈마다 고를 수 있는 박자표들. 패링 타(+150ms)·차지 패링 타(+300ms) 여유를 반영한다 */
 export const PHRASES: Readonly<Record<CladSkill, readonly [readonly (readonly Beat[])[], readonly (readonly Beat[])[]]>> = {
   slash: [
-    [[beat('dash', 600), beat('upper', 460)]],
+    [[beat('dash', 750), beat('upper', 610)]],
     [
-      [beat('dash', 540), beat('dash', 420), beat('upper', 480)],
-      [beat('dash', 540), beat('upper', 420), beat('tail', 760)],
+      [beat('dash', 690), beat('dash', 570), beat('upper', 630)],
+      [beat('dash', 690), beat('upper', 570), beat('tail', 1060)],
     ],
   ],
   dive: [
-    [[beat('dive', 1180), beat('dash', 520)]],
-    [[beat('dive', 1080), beat('dive', 940), beat('dash', 480)]],
+    [[beat('dive', 1180), beat('dash', 670)]],
+    [[beat('dive', 1080), beat('dive', 940), beat('dash', 630)]],
   ],
   shards: [
-    [same('throw', 480, 300, 300)],
-    [[...same('throw', 440, 270, 270), beat('dash', 560)]],
+    [same('throw', 630, 450, 450)],
+    [[...same('throw', 590, 420, 420), beat('dash', 710)]],
   ],
   spikes: [
     [same('spikes', 900, 720)],
@@ -85,8 +85,8 @@ export const PHRASES: Readonly<Record<CladSkill, readonly [readonly (readonly Be
   ],
   // 1페이즈에는 쓰지 않는다 (CLAD_DECKS)
   chase: [
-    [[...same('pillar', 420, 340, 340), beat('upper', 520)]],
-    [[...same('pillar', 420, 320, 320, 320, 320), beat('upper', 500)]],
+    [[...same('pillar', 420, 340, 340), beat('upper', 670)]],
+    [[...same('pillar', 420, 320, 320, 320, 320), beat('upper', 650)]],
   ],
   storm: [
     [[beat('wave', 960), ...same('wave', 780, 780, 780, 780)]],

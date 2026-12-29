@@ -25,7 +25,7 @@ test('부식의 집행자는 추적자보다 훨씬 단단하고 세다 (레벨 
   assert.ok(boss.hp >= tracker.hp * 8, `${boss.hp} vs ${tracker.hp}`);
   assert.ok(boss.damage >= tracker.damage * 2.5, `${boss.damage} vs ${tracker.damage}`);
   assert.equal(BOSS.chain, 2);
-  assert.equal(BOSS.chainGapMs, 360);
+  assert.equal(BOSS.chainGapMs, 260);
   assert.ok(BOSS.parryChainGapMs < BOSS.chainGapMs);
   assert.ok(bossWindupMs(1, 0) > bossWindupMs(1, 1), '1페이즈 연타는 뒤로 갈수록 빨라진다');
   assert.ok(bossWindupMs(2, 0) > bossWindupMs(2, 1) && bossWindupMs(2, 1) > bossWindupMs(2, 2), '2페이즈 3연타는 점진 가속');

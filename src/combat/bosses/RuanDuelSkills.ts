@@ -44,6 +44,7 @@ export class RuanDuelSkills implements BossSkills {
     const { sprite } = this.body;
     if (elapsed >= windupMs + strikeMs + returnMs) sprite?.endPose();
     else if (elapsed < windupMs) sprite?.showPose('ruan-duel', lowerBlade && elapsed >= windupMs * LOWER_FROM ? FRAME.lowered : FRAME.ready);
+    else if (pose === 'rush' && lowerBlade) sprite?.showPose('ruan-draw', elapsed < windupMs + strikeMs ? 0 : 1);
     else if (elapsed < windupMs + strikeMs) sprite?.showPose('ruan-duel', pose === 'sweep' ? FRAME.spin : FRAME.slash);
     else sprite?.showPose('ruan-duel', FRAME.recover);
     return true;

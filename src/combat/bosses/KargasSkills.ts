@@ -13,7 +13,7 @@ import { SkillCaster } from './SkillCaster.ts';
 /** 카르가스가 지금 쓰는 기술. open은 쓰러지거나 휘청여 열린 동안이다 */
 export interface KargasCast {
   skill: KargasSkill | 'open';
-  step: 'cast' | 'telegraph' | 'echo' | 'windup' | 'run' | 'turn' | 'feint' | 'strike' | 'hold' | 'walk' | 'recover' | 'open';
+  step: 'cast' | 'telegraph' | 'echo' | 'windup' | 'run' | 'turn' | 'feint' | 'followup-windup' | 'followup-strike' | 'strike' | 'hold' | 'walk' | 'recover' | 'open';
   at: number;
   /** 네 칸이 다 찬 채로 쓰는 불 먹은 기술인지 */
   fury: boolean;
@@ -47,15 +47,18 @@ export interface KargasCast {
   feinted?: boolean;
   /** 잿불 흡수에서 시온이 쳐낸 불씨 수 */
   intercepted?: number;
+  /** 잿불 폭풍 중 이번 파동의 불바위를 던졌는지, 반사 적중 횟수 */
+  rockThrown?: boolean;
+  reflected?: number;
 }
 
-/** 날아가는 불바위 */
-export interface FireRock extends Vec { dx: number; dy: number; gone: number; speed: number }
+/** 날아가는 불바위 (ember가 true면 후속 베기에서 흩어지는 가벼운 불똥) */
+export interface FireRock extends Vec { dx: number; dy: number; gone: number; speed: number; ember?: boolean }
 /** 잿불 흡수로 끌려오는 불씨 */
 export interface SiphonEmber extends Vec { from: Vec }
 
 const K = KARGAS;
-const FIRST_STEP = { ring: 'cast', flurry: 'windup', charge: 'windup', wall: 'cast', clash: 'cast', siphon: 'cast' } as const;
+const FIRST_STEP = { ring: 'cast', flurry: 'windup', charge: 'windup', wall: 'cast', clash: 'cast', siphon: 'cast', storm: 'cast' } as const;
 /** 칼날이나 뿔이 지나간 것으로 치는 때 (strikeMs 안의 비율) */
 const CONTACT = 0.6;
 
@@ -75,6 +78,9 @@ export class KargasSkills extends SkillCaster<KargasCast> {
   private used = 0;
   private usedPhase = 1;
   private clashed = false;
+  /** 60%·30% 잿불 폭풍 문턱 준비/사용 여부 */
+  private readonly stormArmed = [false, false];
+  private readonly stormCrossed = [false, false];
   private edgeTickAt = 0;
   private wallTickAt = 0;
   private trailTickAt = 0;
@@ -98,6 +104,12 @@ export class KargasSkills extends SkillCaster<KargasCast> {
 
   start(time: number): void {
     this.readyAt = time + K.firstSkillMs;
+    const { hp, maxHp } = this.body.character;
+    if (maxHp > 0) this.armStorms(hp / maxHp);
+  }
+
+  private armStorms(hpRatio: number): void {
+    K.storm.at.forEach((th, i) => { if (hpRatio > th) this.stormArmed[i] = true; });
   }
 
   choose({ time, opponent }: SkillTurn): boolean {
@@ -105,8 +117,22 @@ export class KargasSkills extends SkillCaster<KargasCast> {
     if (!opponent.alive || !arena) return false;
     if (body.phase !== this.usedPhase) { this.usedPhase = body.phase; this.used = 0; }
     const { character: c } = body;
+    const hpRatio = c.maxHp > 0 ? c.hp / c.maxHp : 1;
+    this.armStorms(hpRatio);
+    if (time < this.readyAt) return false;
+    // 체력 25% 뿔 맞대기가 최우선. 그다음으로 60%·30% 문턱을 넘었을 때 잿불 폭풍을 발동한다.
+    const clashDue = !this.clashed && hpRatio <= K.clash.at;
+    if (!clashDue) {
+      const stormIdx = K.storm.at.findIndex((th, i) => this.stormArmed[i] && !this.stormCrossed[i] && hpRatio <= th);
+      if (stormIdx >= 0) {
+        for (let i = 0; i <= stormIdx; i++) this.stormCrossed[i] = true;
+        const { dx, dy } = this.toward(opponent);
+        this.begin({ skill: 'storm', step: 'cast', at: time, fury: false, round: 0, parries: 0, from: { x: c.x, y: c.y }, done: 0, reflected: 0 }, dx, dy);
+        return true;
+      }
+    }
     const skill = nextKargasSkill({ now: time, readyAt: this.readyAt, distance: flat(c, opponent), phase: body.phase, used: this.used,
-      hpRatio: c.hp / c.maxHp, clashed: this.clashed, wallRoom: hasWallRoom(c, opponent, arena) });
+      hpRatio, clashed: this.clashed, wallRoom: hasWallRoom(c, opponent, arena) });
     if (!skill) return false;
     this.used++;
     if (skill === 'clash') { this.clashed = true; this.fire.blaze(); }
@@ -115,13 +141,17 @@ export class KargasSkills extends SkillCaster<KargasCast> {
     return true;
   }
 
-  /** 기술 사이: 서두르지 않고 똑바로 걸어온다 */
+  /** 기술 사이: 멀리 있으면 불꽃 잔상을 남기며 빠르게 파고든다 */
   approach({ time, dt, opponent, area }: SkillTurn): boolean {
     const { body } = this, { character: c, stats, sprite } = body, { dx, dy } = this.toward(opponent);
-    if (!opponent.alive || flat(c, opponent) <= K.walkStop
-      || !body.stepToward(opponent.x, opponent.y, stats.speed * body.speedScale(time) * dt, area, opponent)) {
+    const dist = flat(c, opponent);
+    const surge = dist > 260 ? 1.55 : 1.15;
+    if (!opponent.alive || dist <= K.walkStop
+      || !body.stepToward(opponent.x, opponent.y, stats.speed * surge * body.speedScale(time) * dt, area, opponent)) {
       c.setMotion(false, dx);
       sprite?.setMovement(dx, dy);
+    } else if (dist > 260) {
+      body.ghost(time);
     }
     return true;
   }
@@ -154,6 +184,14 @@ export class KargasSkills extends SkillCaster<KargasCast> {
       return false;
     }
     if (cast.skill === 'charge' && cast.step === 'run') {
+      // 일반 정밀 패링으로 돌진을 막으면 곧장 기절하지 않고 그 자리에서 패링 가능한 후속 반격 1타를 이어 간다.
+      this.painter.sparks(this.headAt(), time);
+      this.fire.douse();
+      this.next(cast, 'followup-windup', time, { landed: false, done: 0 });
+      return false;
+    }
+    if (cast.skill === 'charge' && cast.step === 'followup-strike') {
+      // 돌진 뒤 이어진 후속 반격까지 정밀 패링으로 받아 내면 비로소 멈춰 서며 크게 열린다.
       this.painter.sparks(this.headAt(), time);
       if (this.fire.douse()) this.fall(time, 'cold', K.horn.coldMs);
       else this.fall(time, 'stopped', K.charge.stoppedMs);
@@ -198,6 +236,12 @@ export class KargasSkills extends SkillCaster<KargasCast> {
       else this.fall(time, 'stopped', K.flurry.gore.stoppedMs);
       return true;
     }
+    if (cast.skill === 'charge' && (cast.step === 'followup-windup' || cast.step === 'followup-strike')) {
+      this.painter.sparks(this.headAt(), time);
+      if (this.fire.douse(K.charge.douse)) this.fall(time, 'cold', K.horn.coldMs);
+      else this.fall(time, 'stopped', K.charge.stoppedMs);
+      return true;
+    }
     if (cast.skill !== 'charge' || cast.step !== 'run') return false;
     this.painter.sparks(this.headAt(), time);
     const douse = cast.feinted ? K.charge.feintDouse : K.charge.douse;
@@ -229,9 +273,16 @@ export class KargasSkills extends SkillCaster<KargasCast> {
     return true;
   }
 
-  /** 되돌린 바위에 맞았다: 남은 불이 꺼지고 벽이 뚫리고, 주고받은 만큼 오래 쓰러진다 */
+  /** 되돌린 바위에 맞았다: 불벽 중에는 벽이 뚫리고 쓰러지며, 잿불 폭풍 중에는 2발 적중 시 폭풍이 깨지고 쓰러진다 */
   reflected(time: number): boolean {
     const { cast } = this;
+    if (cast?.skill === 'storm') {
+      this.painter.sparks(this.headAt(), time);
+      this.fire.douse(1);
+      cast.reflected = (cast.reflected ?? 0) + 1;
+      if (cast.reflected >= K.storm.needReflects) this.fall(time, 'rock', K.storm.openMs);
+      return true;
+    }
     if (cast?.skill !== 'wall' || !this.wall) return false;
     this.painter.sparks(this.headAt(), time);
     this.fire.douse();
@@ -281,6 +332,7 @@ export class KargasSkills extends SkillCaster<KargasCast> {
       case 'wall': return this.fireWall(cast, turn, elapsed);
       case 'clash': return this.clash(cast, turn, elapsed);
       case 'siphon': return this.siphon(cast, turn, elapsed);
+      case 'storm': return this.storm(cast, turn, elapsed);
     }
   }
 
@@ -392,6 +444,49 @@ export class KargasSkills extends SkillCaster<KargasCast> {
   /** 튕기는 돌진: 결계에 부딪힐 때마다 꺾여 다시 달려온다. 2페이즈 마지막 반사 때는 급제동 페인트 후 직선 돌진한다 */
   private charge(cast: KargasCast, turn: SkillTurn, elapsed: number): void {
     const { time, dt, area, opponent } = turn, { body } = this, { character: c, aim, sprite } = body, C = K.charge;
+    if (cast.step === 'followup-windup') {
+      const F = C.followup;
+      if (elapsed < F.windupMs * 0.65) this.trackAim(turn);
+      const left = F.windupMs + F.strikeMs * CONTACT - elapsed;
+      this.parryGlint(turn, left, 'parry');
+      if (sprite) {
+        const p = Math.min(1, elapsed / Math.max(1, F.windupMs));
+        const coil = 1 - (1 - p) ** 2;
+        const tremble = p > 0.72 ? Math.sin(time / 22) * 3 : 0;
+        sprite.setPosition?.(-aim.x * 18 * coil + tremble, 6 * coil);
+        sprite.setScale?.(1 + 0.08 * coil, 1 - 0.1 * coil);
+      }
+      if (elapsed < F.windupMs) return;
+      this.next(cast, 'followup-strike', time, { landed: false, done: 0, from: { x: c.x, y: c.y } });
+      body.cueSwing();
+      return;
+    }
+    if (cast.step === 'followup-strike') {
+      const F = C.followup, t = Math.min(1, elapsed / F.strikeMs);
+      this.stepIn(cast, turn, t, F.lunge);
+      const snap = Math.sin(Math.min(1, t / CONTACT) * Math.PI);
+      sprite?.setPosition?.(aim.x * 22 * snap, aim.y * 8 * snap);
+      sprite?.setScale?.(1 + 0.1 * snap, 1 - 0.08 * snap);
+      if (!cast.landed && t >= CONTACT) {
+        cast.landed = true;
+        turn.strike(this.horns(cast.from!, F, F.scale, aim));
+        // 후속 반격이 패링에 막히지 않았으면 3갈래 산개 불똥을 흩뿌려 회피 뒤에도 화염 춤의 여운을 남긴다.
+        if (this.cast === cast && cast.step === 'followup-strike') {
+          const E = C.followupEmbers, base = Math.atan2(aim.y, aim.x), spread = E.spreadDeg * Math.PI / 180;
+          for (const offset of [-1, 0, 1]) {
+            const a = base + offset * spread, ex = Math.cos(a), ey = Math.sin(a);
+            this.rocks.push({ x: c.x + ex * 56, y: c.y + ey * 38, dx: ex, dy: ey, gone: 0, speed: E.speed, ember: true });
+          }
+          this.painter.sparks(this.headAt(), time);
+        }
+      }
+      if (this.cast !== cast || cast.step !== 'followup-strike' || t < 1) return;
+      sprite?.setPosition?.(0, 0);
+      sprite?.setScale?.(1);
+      if (this.fire.out) this.fall(time, 'cold', K.horn.coldMs);
+      else this.next(cast, 'recover', time);
+      return;
+    }
     if (cast.step === 'windup' || cast.step === 'turn' || cast.step === 'feint') {
       const whole = cast.step === 'windup' ? C.windupMs[this.phaseIndex] : cast.step === 'feint' ? C.feintMs : C.turnMs;
       if (cast.step === 'windup' && elapsed < whole - C.lockMs) this.trackAim(turn);
@@ -604,23 +699,69 @@ export class KargasSkills extends SkillCaster<KargasCast> {
     }
   }
 
+  /** 60%·30% 잿불 폭풍: 결계 한가운데로 도약한 뒤 교대 화염 고리와 반사 가능 불바위를 3파 전개한다 */
+  private storm(cast: KargasCast, turn: SkillTurn, elapsed: number): void {
+    const { time, area, player, opponent } = turn, { body, arena } = this, { character: c } = body, M = K.storm;
+    if (!arena) { this.finish(time, 120); return; }
+    if (cast.step === 'cast') {
+      const t = Math.min(1, elapsed / M.leapMs), step = t - (cast.done ?? 0);
+      cast.done = t;
+      if (step > 0) body.shift((arena.x - cast.from!.x) * step, (arena.y - cast.from!.y) * step, area);
+      const lift = Math.sin(t * Math.PI) * 110;
+      body.sprite?.setPosition?.(0, -lift);
+      body.ghost(time);
+      if (t < 1) return;
+      body.sprite?.setPosition?.(0, 0);
+      this.painter.burst('leap', c, time);
+      this.open(cast);
+      this.next(cast, 'telegraph', time, { round: 0, rockThrown: false });
+      return;
+    }
+    this.trackAim(turn);
+    const outer = cast.round % 2 === 0;
+    const throwAt = M.waveMs * 0.44;
+    if (!cast.rockThrown && elapsed >= throwAt) {
+      cast.rockThrown = true;
+      const { dirX, dirY, dx, dy } = this.toward(opponent);
+      const rx = c.x + dirX * 60, ry = c.y + dirY * 40;
+      this.rocks.push({ x: rx, y: ry, dx: dirX, dy: dirY, gone: 0, speed: M.rockSpeed });
+      const flightMs = Math.max(0, Math.hypot(dx, dy) - 60 - K.wall.rock.rx) / M.rockSpeed * 1000;
+      const { x, y } = this.headAt();
+      turn.glint(x, y, 'parry', flightMs);
+      body.cueSwing();
+    }
+    if (elapsed < M.waveMs) return;
+    const { dirX, dirY } = this.toward(player);
+    this.painter.burst(outer ? 'ring' : 'echo', c, time);
+    const hit = player.alive && (outer ? ringHits : echoHits)(c, player);
+    if (cast.round + 1 < M.waves) {
+      this.again(cast, 'telegraph', time, cast.round + 1);
+      cast.rockThrown = false;
+    } else {
+      this.next(cast, 'recover', time);
+    }
+    turn.blow(outer ? 'fire-ring' : 'fire-echo', hit, dirX, dirY);
+  }
+
   private lieOpen(cast: KargasCast, { time }: SkillTurn, elapsed: number): void {
     if (elapsed < cast.openMs!) return;
     if (this.fire.out) this.fire.rekindle();
     this.finish(time, 200);
   }
 
-  /** 바위는 벽 너머 시온에게 곧장 날아온다. 받아 내면 그대로 되돌아간다 */
+  /** 바위(또는 산개 불똥)는 시온에게 날아간다. 받아 내면 그대로 되돌아간다 */
   private flyRocks(turn: SkillTurn): void {
-    const { rocks } = this, { range, rx, ry, damageScale } = K.wall.rock;
+    const { rocks } = this, R = K.wall.rock, E = K.charge.followupEmbers;
     for (let i = rocks.length - 1; i >= 0; i--) {
       const rock = rocks[i]!, from = { x: rock.x, y: rock.y }, step = rock.speed * turn.dt;
+      const spec = rock.ember ? E : R;
       rock.x += rock.dx * step;
       rock.y += rock.dy * step;
       rock.gone += step;
-      const hit = turn.strike({ fromX: from.x, fromY: from.y, toX: rock.x, toY: rock.y, radiusX: rx, radiusY: ry, dx: rock.dx, dy: rock.dy, damageScale });
+      const hit = turn.strike({ fromX: from.x, fromY: from.y, toX: rock.x, toY: rock.y, radiusX: spec.rx, radiusY: spec.ry, dx: rock.dx, dy: rock.dy, damageScale: spec.damageScale,
+        projectileArt: rock.ember ? 'kargas-ember' : undefined });
       // 이 바위가 되돌아가는 중에 벽이 무너져 목록이 비었을 수 있다.
-      if ((hit || rock.gone >= range) && rocks[i] === rock) {
+      if ((hit || rock.gone >= spec.range) && rocks[i] === rock) {
         if (!hit) this.painter.sparks(rock, turn.time);
         rocks.splice(i, 1);
       }
@@ -726,13 +867,23 @@ export class KargasSkills extends SkillCaster<KargasCast> {
       sprite.setScale?.(1);
       return sprite.endPose();
     }
-    if (cast.skill !== 'flurry' || cast.step === 'recover') {
+    if ((cast.skill !== 'flurry' && !(cast.skill === 'storm' && cast.step === 'cast') && !(cast.skill === 'charge' && (cast.step === 'followup-windup' || cast.step === 'followup-strike'))) || cast.step === 'recover') {
       sprite.setPosition?.(0, 0);
       sprite.setScale?.(1);
     }
     const early = now - cast.at < 220;
     switch (cast.skill) {
       case 'ring': return sprite.showPose('kargas-roar', cast.step === 'cast' ? 0 : cast.step === 'telegraph' ? 1 : cast.step === 'recover' ? 3 : 2);
+      case 'storm': {
+        const elapsed = now - cast.at;
+        if (cast.step === 'cast') return sprite.showPose('kargas-storm', elapsed < K.storm.leapMs * 0.26 ? 0 : 1);
+        if (cast.step === 'telegraph') {
+          const thrownFor = elapsed - K.storm.waveMs * 0.44;
+          if (cast.round === 0 && elapsed < 170) return sprite.showPose('kargas-storm', 2);
+          if (cast.rockThrown && thrownFor < 220) return sprite.showPose('kargas-storm', 3);
+        }
+        return sprite.showPose('kargas-roar', cast.step === 'recover' ? 3 : 2);
+      }
       case 'flurry': {
         const blows = K.flurry.blows[this.phaseIndex];
         const blow = blows[cast.round];
@@ -742,7 +893,14 @@ export class KargasSkills extends SkillCaster<KargasCast> {
         return sprite.showPose(motion, cast.step === 'strike' ? 2 : cast.step === 'recover' ? 3 : prep0 ? 0 : 1);
       }
       case 'clash': return sprite.showPose('kargas-clash', cast.step === 'strike' ? 2 : cast.step === 'recover' ? 3 : early ? 0 : 1);
-      case 'charge': return sprite.showPose('kargas-charge', cast.step === 'run' ? 1 + Math.floor((now - cast.at) / 120) % 2 : cast.step === 'recover' ? 3 : 0);
+      case 'charge': {
+        if (cast.step === 'followup-windup') {
+          const prep0 = now - cast.at < K.charge.followup.windupMs * 0.45;
+          return sprite.showPose('kargas-horn', prep0 ? 0 : 1);
+        }
+        if (cast.step === 'followup-strike') return sprite.showPose('kargas-horn', 2);
+        return sprite.showPose('kargas-charge', cast.step === 'run' ? 1 + Math.floor((now - cast.at) / 120) % 2 : cast.step === 'recover' ? 3 : 0);
+      }
       case 'wall': return cast.swatAt !== undefined
         ? sprite.showPose('kargas-horn', 2)
         : sprite.showPose('kargas-roar', cast.step === 'cast' ? 0 : early ? 2 : 1);

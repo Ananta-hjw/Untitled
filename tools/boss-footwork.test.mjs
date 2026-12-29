@@ -32,16 +32,16 @@ test('공격이 끝나면 물러서서 거리를 벌린 뒤 옆걸음을 하고 
   assert.equal(fw.move, 'back');
   assert.equal(fw.then, 'circle');
   assert.equal(fw.backTo, FOOTWORK.executioner.backTo[0]);
-  assert.equal(fw.thenMs, 800, '600~1000ms의 가운데');
+  assert.equal(fw.thenMs, 480, '360~600ms의 가운데');
   // 아직 덜 벌렸다
   assert.equal(nextFootwork(fw, { now: 1200, distance: 200, blocked: false }), fw);
   // 다 벌렸으면 옆걸음
   const circle = nextFootwork(fw, { now: 1500, distance: 345, blocked: false });
   assert.equal(circle.move, 'circle');
   assert.equal(circle.at, 1500);
-  assert.equal(nextFootwork(circle, { now: 2000, distance: 340, blocked: false }), circle);
+  assert.equal(nextFootwork(circle, { now: 1850, distance: 340, blocked: false }), circle);
   // 시간이 다 되면 끝 (다시 쫓아가 다음 공격)
-  assert.equal(nextFootwork(circle, { now: 2300, distance: 340, blocked: false }), null);
+  assert.equal(nextFootwork(circle, { now: 1980, distance: 340, blocked: false }), null);
 });
 
 test('따라붙어 물러서기가 길어지거나 막히면 그만두고 다음 걸음으로 간다', () => {

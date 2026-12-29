@@ -63,7 +63,7 @@ function npcArtRoot(skin: NpcSkin): string {
   if (skin.startsWith('deserter-')) return `../assets/chapter4/caravan/deserters/${skin.at(-1)}`;
   return `../assets/characters/${skin}`;
 }
-const FRONT_IDLE = new Set<NpcSkin>(['iris', 'kaya', 'ren', 'toma', 'gord', 'magda', 'pio', 'hanna', 'orsa']);
+const FRONT_IDLE = new Set<NpcSkin>(['graben-mason', 'iris', 'kaya', 'ren', 'toma', 'gord', 'magda', 'pio', 'hanna', 'orsa']);
 const SHEET_URLS = import.meta.glob<string>('../assets/{characters,commanders,chapter4/main2/characters}/*/walk_*-60.webp', { eager: true, query: '?url', import: 'default' });
 const FRAME_DATA = import.meta.glob<WalkData>('../assets/{characters,commanders,chapter4/main2/characters}/*/walk_frames.json', { eager: true, import: 'default' });
 const IDLE_URLS = import.meta.glob<string>('../assets/{characters,chapter4/main2/characters,chapter4/caravan/deserters}/*/sd_idle-256.webp', { eager: true, query: '?url', import: 'default' });
@@ -606,7 +606,7 @@ export class Npc extends Phaser.GameObjects.Container {
     // 퀘스트 표시는 위아래로 천천히 흔들려 눈에 띈다.
     if (this.questMarker) this.marker.setY(-this.labelHeight - 36 - Math.abs(Math.sin(now / 320)) * 8);
     if (this.combatControlled) return;
-    const walkingWithStoryAction = this.walking && (this.storyAction?.scriptedWalkFrame !== undefined || !!this.storyAction?.scriptedWalkCycle);
+    const walkingWithStoryAction = this.walking && (this.storyAction?.scriptedWalkFrame !== undefined || !!this.storyAction?.scriptedWalkCycle || !!this.storyAction?.directionalWalk);
     if (this.storyAction && (!this.def.duty || this.recovering) && !walkingWithStoryAction) {
       if (this.storyAction.onTalk === 'face' && now < this.talkUntil) return;
       if (!(this.storyAction.onTalk === 'pause' && now < this.talkUntil)) this.storyElapsed += dt * 1000;
@@ -761,6 +761,12 @@ export class Npc extends Phaser.GameObjects.Container {
   private showFrame(pose: number, combatWalk = false, showStoryAction = true): void {
     if (this.storyAction && showStoryAction) {
       const a = this.storyAction;
+      if (a.directionalWalk) {
+        const facing = this.direction.includes('left') ? 1 : this.direction.includes('right') ? 2 : this.direction === 'up' ? 3 : 0;
+        const poses = a.directionalWalk[facing]!;
+        this.showActionFrame(a, this.walking ? walkPose(this.walked, this.def.height, poses) : poses[0]!, false);
+        return;
+      }
       const elapsedFrames = Math.floor(this.storyElapsed * a.fps / 1000);
       const frameIndex = a.loop === false ? Math.min(elapsedFrames, a.frames.length - 1) : elapsedFrames % a.frames.length;
       const walkFrame = this.walking
