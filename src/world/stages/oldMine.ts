@@ -2,12 +2,13 @@
 // 규칙은 combat/ceilingHold.ts, 싸움은 encounters/CeilingHold.ts. 드러난 돌은 파쇄 일격으로만 깨진다.
 import type Phaser from 'phaser';
 import rockfallUrl from '../../assets/maps/refugee-camp/camp-rockfall.webp?url';
+import { QUARRY_EFFECTS } from '../../combat/quarryEffectsArt';
 import { MINE_HEAPS } from '../../combat/ceilingHold';
 import { CLAD_ARMOR, preloadStoneClad, registerStoneClad } from '../../combat/stoneCladArt';
 import { MINE_RESCUE, preloadMineRescue, registerMineRescue } from '../../combat/mineRescueArt';
-import { preloadNpcs } from '../../entities/Npc';
+import { preloadNpcs, type Npc } from '../../entities/Npc';
 import type { StageContext } from '../../scenes/game/GameContext';
-import { CHAPTER_THIRTEEN_FOLK, chapterThirteenNpcs } from '../../story/chapterThirteen';
+import { CHAPTER_THIRTEEN_FOLK, MASON_CARRIES_SUPPORT, chapterThirteenNpcs } from '../../story/chapterThirteen';
 import { ceilingHeld, masonsFree, wearerStep } from '../../story/chapterThirteenSteps';
 import type { QuestState } from '../../story/quests';
 import type { Interactable } from '../interactables';
@@ -23,6 +24,7 @@ const NO_SPOTS: readonly Interactable[] = [];
 const STONE_ID = /^mine-stone-(\d)-(\d)$/;
 /** 카이렌이 천장을 받치는 자세 */
 const HOLD_POSE = 'ceiling-brace';
+const MASON_SUPPORT_WALK = 1.35;
 
 export const OLD_MINE_STAGE: StageDefinition<MapStage & MinePainter> = {
   id: 'old-mine',
@@ -30,7 +32,8 @@ export const OLD_MINE_STAGE: StageDefinition<MapStage & MinePainter> = {
     preloadStoneClad(scene);
     preloadMineRescue(scene);
     loadStageImage(scene, 'camp-rockfall', rockfallUrl);
-    preloadNpcs(scene, CHAPTER_THIRTEEN_FOLK);
+    preloadNpcs(scene, CHAPTER_THIRTEEN_FOLK.map(npc => npc.id === 'graben-mason'
+      ? { ...npc, storyAction: MASON_CARRIES_SUPPORT } : npc));
   },
   create: ctx => new OldMine(ctx),
 };
@@ -46,12 +49,30 @@ const GRIT_SPOTS = [
   { x: 1370, y: 700, scale: 1.14 }, { x: 1680, y: 487, scale: 0.85 }, { x: 1970, y: 640, scale: 1.03 },
 ];
 
+const EVACUATION = [
+  { id: 'quarry-mason-4', x: 1410, y: 790 },
+  { id: 'old-mason', x: 1475, y: 717 },
+  { id: 'quarry-mason-2', x: 1520, y: 800 },
+  { id: 'quarry-mason-1', x: 1575, y: 680 },
+  { id: 'quarry-mason-3', x: 1610, y: 750 },
+] as const;
+const EXIT_PACE = 2.3;
+const EXIT_GAP_MS = 240;
+interface Evacuee {
+  readonly person: Npc;
+  readonly at: { x: number; y: number };
+  readonly startAt: number;
+  started: boolean;
+}
+
 class OldMine implements MapStage, MinePainter {
   private readonly heaps: readonly Heap[];
   private readonly stoneSpots: readonly (readonly Interactable[])[];
   private readonly grit: readonly Phaser.GameObjects.Image[];
   private view?: CeilingView;
   private opened = -1;
+  private evacuation?: Evacuee[];
+  private supportFor = -1;
 
   constructor(private readonly ctx: StageContext) {
     registerStoneClad(ctx.scene);
@@ -67,17 +88,47 @@ class OldMine implements MapStage, MinePainter {
   }
 
   sync(quests: QuestState): void {
-    if (!this.view) this.open(this.passed(quests));
+    if (!this.view && !this.evacuation) this.open(this.passed(quests));
     syncPeople(this.ctx, chapterThirteenNpcs(quests, this.ctx.mapId), id => FOLK_IDS.has(id));
   }
 
   ceiling(view: CeilingView | undefined): void {
     if (!!view !== !!this.view) this.hold(!!view);
     this.view = view;
-    if (view) this.open(view.opened);
+    if (view) {
+      this.open(view.opened);
+      this.moveSupport(view.opened);
+    }
+  }
+
+  evacuate(now: number): void {
+    this.open(HEAP_SPOTS.length);
+    const mason = this.ctx.npcById('graben-mason');
+    if (mason) {
+      mason.setStoryAction();
+      mason.walkTo([{ x: 700, y: 795 }, { x: 445, y: 795 }], MASON_SUPPORT_WALK);
+    }
+    for (const npc of this.ctx.npcs) if (FOLK_IDS.has(npc.def.id)) this.ctx.setTalkable(npc, false);
+    this.evacuation = EVACUATION.flatMap(({ id, x, y }, index) => {
+      const person = this.ctx.npcById(id);
+      return person ? [{ person, at: { x, y }, startAt: now + EXIT_GAP_MS * index, started: false }] : [];
+    });
+  }
+
+  get evacuating(): boolean {
+    return this.evacuation?.some(({ person, started }) => !started || person.walking) ?? false;
   }
 
   update(now: number): void {
+    if (this.evacuation) {
+      for (const evacuee of this.evacuation) {
+        if (evacuee.started || now < evacuee.startAt) continue;
+        const { person, at } = evacuee;
+        evacuee.started = true;
+        person.setStoryAction();
+        person.walkTo([{ x: 1930, y: at.y }, at], EXIT_PACE);
+      }
+    }
     const { view } = this;
     if (!view) return;
     // 멈춘 돌가루가 셈이 늘수록 떨린다.
@@ -116,6 +167,15 @@ class OldMine implements MapStage, MinePainter {
     for (const npc of this.ctx.npcs) if (FOLK_IDS.has(npc.def.id)) this.ctx.setTalkable(npc, !on);
   }
 
+  /** 이미 연 더미를 지나 다음 버팀목을 놓을 자리까지 운반한다. */
+  private moveSupport(index: number): void {
+    if (this.supportFor === index) return;
+    const heap = HEAP_SPOTS[index], mason = this.ctx.npcById('graben-mason');
+    if (!heap || !mason) return;
+    this.supportFor = index;
+    mason.walkTo([{ x: mason.x, y: 790 }, { x: heap.x - 145, y: 790 }], MASON_SUPPORT_WALK);
+  }
+
   private open(count: number): void {
     if (count === this.opened) return;
     this.opened = count;
@@ -135,7 +195,7 @@ class OldMine implements MapStage, MinePainter {
     });
     const stones = Array.from({ length: count }, (_, i) => {
       const at = heapStone({ x, y }, i, count);
-      const rock = scene.add.image(at.x + 34, at.y + 30, CLAD_ARMOR, 'keystone').setOrigin(0.5, 1).setDepth(y + 150 + i).setName(`mine-stone-${index}-${i}`);
+      const rock = scene.add.image(at.x + 34, at.y + 30, QUARRY_EFFECTS, 'plain-keystone').setOrigin(0.5, 1).setDepth(y + 150 + i).setName(`mine-stone-${index}-${i}`);
       rock.setScale(STONE_WIDTH / rock.width);
       return [rock, this.drawGrain(at.x + 26, at.y - 4, y + 150.5 + i, i === keystone, i)];
     }).flat();

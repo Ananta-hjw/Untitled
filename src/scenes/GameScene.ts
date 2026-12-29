@@ -2279,6 +2279,12 @@ export class GameScene extends Phaser.Scene {
         return player?.sprite instanceof HeroSprite ? attackVector(player.sprite.lookDirection) : { x: player?.facing ?? 1, y: 0 };
       },
       setHeroVisible: visible => scene.player?.setVisible(visible),
+      setHeroShatterPose: (pose, facing) => {
+        const sprite = scene.player?.sprite;
+        if (!(sprite instanceof HeroSprite)) return;
+        if (facing) sprite.setAttackFacing(facing);
+        sprite.setShatterPose(pose);
+      },
       placeHero: at => {
         scene.dodge.stop();
         scene.player?.placeAt(at.x, at.y);

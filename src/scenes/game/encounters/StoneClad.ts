@@ -1,39 +1,42 @@
-// 13장 메인 3의 보스 「돌을 껴입는 자」 (docs/story-part3.md 제13장). 묻는 것은 하나다: 무엇부터 벗길까.
-// 이 사건이 맡는 것: 빈터의 언덕이 일어서기, 돌이 벗겨지고 붙을 때의 흔들림과 소리, 처음 겪는 기술의 안내.
-// 규칙은 combat/stoneClad.ts, 기술은 combat/bosses/StoneCladSkills.ts, 돌비의 피해는 hero/GroundHazards.ts.
+// 13장 메인 3의 보스 「돌을 껴입는 자」 (docs/story-part3.md 제13장). 묻는 것은 하나다: 박자를 따라올 수 있는가.
+// 이 사건이 맡는 것: 빈터의 언덕이 일어서기, 돌이 벗겨지고 붙을 때의 흔들림과 소리, 처음 겪는 기술의 안내와 놈의 말.
+// 규칙은 combat/stoneClad.ts, 기술은 combat/bosses/StoneCladSkills.ts, 바닥 공격의 피해는 hero/GroundHazards.ts.
 import { insideArena } from '../../../combat/bossArena.ts';
 import type { Enemy, HazardKind } from '../../../combat/Enemy';
-import { STONE_CLAD } from '../../../combat/stoneClad.ts';
+import type { OpenWhy } from '../../../combat/bosses/StoneCladSkills';
+import { STONE_CLAD, type CladSkill } from '../../../combat/stoneClad.ts';
 import { stoneCladActive, stoneCladFallen } from '../../../story/chapterThirteenSteps.ts';
 import { HILL, STONE_CLAD_ARENA, STONE_GORGE } from '../../../world/stoneGorge.ts';
 import type { Encounter, EncounterDefinition, EncounterHost } from './Encounter';
 
 /** 처음 겪는 기술의 안내 (기술마다 한 번) */
-const FIRST_SIGHT: Partial<Record<string, string>> = {
-  paw: '금빛 앞발은 막아라. 정밀 패링이면 앞발의 돌이 갈라진다',
-  tail: '옆이나 뒤에 붙으면 꼬리가 온다. 붉은 안광에 차지 패링!',
-  rain: '그늘진 자리로 돌이 떨어진다. 막을 수 없다, 비켜라',
-  wear: '시온: 또 입으려고 해. 저 돌부터 깨야겠다!',
-  tear: '땅에서 돌을 뜯어낸다. 지금 몰아쳐라',
-  mantle: '시온: 통째로 걸쳤네. …받침돌 하나. 어디에 있지?',
+const FIRST_SIGHT: Readonly<Record<CladSkill, string>> = {
+  slash: '금빛은 모두 받아칠 수 있다. 스쳐 간 뒤 돌아서서 한 번 더 온다!',
+  dive: '그림자가 굳으면 떨어진다. 막을 수 없다, 비켜라',
+  shards: '날아오는 돌조각을 받아치면 되돌아간다. 박자를 맞춰라!',
+  spikes: '보랏빛 띠에서 돌이 솟는다. 빈 띠로 옮겨 서라',
+  chase: '발밑을 쫓아 돌이 솟는다. 멈추지 말고 걸어라!',
+  storm: '시온: 통째로 걸쳤네. 결이 빛나는 쪽에서 파쇄 일격!',
 };
-const OPENED: Partial<Record<string, string>> = {
-  bare: '시온: 다 벗겼다. 지금이야!',
+const OPENED: Partial<Record<OpenWhy, string>> = {
+  bare: '돌을 껴입는 자: …보지 마라. 보지 말란 말이다!',
   shatter: '받침돌을 깼다! 돌이 한꺼번에 쏟아진다',
   worn: '돌옷이 닳아 떨어졌다! 몰아쳐라',
-  tail: '꼬리를 세웠다! 넘어진 지금이다',
-  missed: '입을 돌이 없어 헛디뎠다! 몰아쳐라',
+  tail: '꼬리를 세웠다! 지금이다',
+  parried: '모두 받아 냈다! 놈이 휘청인다',
+  returned: '제 돌에 맞고 휘청인다! 지금이다',
+  spent: '돌을 새로 껴입느라 지쳤다. 지금 쳐라',
 };
 /** 돌이 벗겨지고 붙을 때: 흔들림과, 처음 한 번만 하는 말 */
-const NEWS: Partial<Record<HazardKind, { readonly shake: number; readonly text?: string }>> = {
+const NEWS: Partial<Record<HazardKind, { readonly shake: number; readonly ice?: boolean; readonly text?: string }>> = {
   'paw-off': { shake: 0.006, text: '시온: 앞발은 벗겼어!' },
   'back-off': { shake: 0.006, text: '시온: 등도 벗겼어!' },
   'tail-off': { shake: 0.006, text: '시온: 꼬리도 벗겼어!' },
-  'mantle-on': { shake: 0.008 },
+  'mantle-on': { shake: 0.008, ice: true },
   'mantle-off': { shake: 0.012 },
-  'grain-shown': { shake: 0, text: '시온: 저기다. 결이 빛나는 쪽에서 파쇄 일격!' },
-  'stone-cut': { shake: 0.003 },
-  'stone-worn': { shake: 0.004, text: '돌을 다시 붙였다. 바닥에 남은 돌을 먼저 깨면 못 입는다' },
+  'grain-shown': { shake: 0 },
+  bloom: { shake: 0.004, ice: true },
+  'plates-on': { shake: 0.006, ice: true },
 };
 
 export class StoneClad implements Encounter<Enemy> {
@@ -63,9 +66,9 @@ export class StoneClad implements Encounter<Enemy> {
     host.warnBoss([{ key: 'stone-clad', ...HILL, level: STONE_CLAD.level, boss: true, midBoss: 'stone-clad' }], STONE_CLAD.name, {
       arena: STONE_CLAD_ARENA,
       rise: true,
-      entrance: () => '시온: 돌마다 얼음으로 붙였어. 하나씩 벗기자.',
+      entrance: () => '돌을 껴입는 자: 돌아가라. …내 돌이다.',
       phaseTwo: () => {
-        host.callout('이리스: 시온! 제일 큰 걸 뜯어내고 있어!');
+        host.callout('돌을 껴입는 자: 더… 더 무거운 돌을!');
         host.shake(420, 0.009);
       },
       spawned: enemy => {
@@ -83,7 +86,7 @@ export class StoneClad implements Encounter<Enemy> {
     const { host } = this, { x, y } = enemy.character;
     if (news.shake) {
       host.shake(240, news.shake);
-      host.sound?.(kind === 'stone-worn' || kind === 'mantle-on' ? 'frost-crack' : 'heavy');
+      host.sound?.(news.ice ? 'frost-crack' : 'heavy');
       host.dust(x, y, 10, now, 110);
     }
     if (news.text) this.tell(kind, news.text);
@@ -91,7 +94,9 @@ export class StoneClad implements Encounter<Enemy> {
   }
 
   defeated(enemy: Enemy): void {
-    if (enemy === this.clad) this.clad = undefined;
+    if (enemy !== this.clad) return;
+    this.clad = undefined;
+    this.host.callout('돌을 껴입는 자: …춥군. 이렇게, 가벼웠나.');
   }
 
   destroy(): void { this.clad = undefined; }
@@ -102,7 +107,7 @@ export class StoneClad implements Encounter<Enemy> {
     if (now === this.seen) return;
     this.seen = now;
     if (!cast) return;
-    const text = cast.step === 'open' ? OPENED[cast.why ?? ''] : FIRST_SIGHT[cast.skill];
+    const text = cast.step === 'open' ? cast.why && OPENED[cast.why] : cast.skill !== 'open' ? FIRST_SIGHT[cast.skill] : undefined;
     if (text) this.tell(now!, text);
   }
 

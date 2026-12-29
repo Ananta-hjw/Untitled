@@ -4,6 +4,7 @@ import type Phaser from 'phaser';
 import tentUrl from '../../assets/chapter4/caravan/objects/tent.webp?url';
 import wagonUrl from '../../assets/chapter4/caravan/objects/wagon.webp?url';
 import { BossEffectBursts } from '../../combat/BossEffectBursts';
+import { preloadQuarryEffects } from '../../combat/quarryEffectsArt';
 import { TWO_GAPS } from '../../combat/twoGaps';
 import { preloadNpcs } from '../../entities/Npc';
 import { CHAPTER_TWELVE_FOLK, chapterTwelveNpcs } from '../../story/chapterTwelve';
@@ -23,6 +24,7 @@ import { loadStageImage } from './frostRidge';
 import { placeFire, preloadFire } from './blizzardPass';
 import type { MapStage, StageChoice, StageDefinition } from './MapStage';
 import { syncPeople } from './syncPeople';
+import { ShatterLessonView } from './shatterLessonView';
 
 const CAMP_FOLK_IDS: ReadonlySet<string> = new Set(['bram', 'orsa', 'pio', 'hanna', 'toma', 'benya', 'ida']);
 
@@ -35,6 +37,7 @@ export const GRABEN_CAMP_STAGE: StageDefinition<GrabenCampStage> = {
   preload(scene) {
     preloadFire(scene);
     preloadGapBreach(scene);
+    preloadQuarryEffects(scene);
     preloadGrabenArt(scene, 'camp');
     loadStageImage(scene, 'column-tent', tentUrl);
     loadStageImage(scene, 'column-wagon', wagonUrl);
@@ -49,6 +52,7 @@ export const GRABEN_CAMP_STAGE: StageDefinition<GrabenCampStage> = {
       .setDepth(ROSTER_TABLE_ART.y + 1).setName('graben-roster-notes');
     notes.setScale(63 / notes.width);
     const bursts = new BossEffectBursts(scene, GAP_BREACH);
+    const lesson = new ShatterLessonView(ctx);
     const barricades = CAMP_BARRICADES.map(({ x, y, width }, i) =>
       grabenProp(scene, 'camp', 'palisade', x, y + 11, width, `camp-barricade-${i + 1}`).setFlipX(i % 2 === 1));
     const shelters = CAMP_SHELTERS.map(({ at, frame, width }, i) => {
@@ -96,6 +100,8 @@ export const GRABEN_CAMP_STAGE: StageDefinition<GrabenCampStage> = {
     return {
       sync,
       update: now => bursts.update(now),
+      dialogueCue: talk => lesson.cue(talk),
+      dialogueUpdate: ms => lesson.advance(ms),
       breach(lane, now) {
         if (!scene.textures.exists(GAP_BREACH)) return;
         const gap = lane === 'west' ? WEST_GAP : EAST_GAP;
@@ -121,6 +127,7 @@ export const GRABEN_CAMP_STAGE: StageDefinition<GrabenCampStage> = {
         table.destroy();
         notes.destroy();
         bursts.destroy();
+        lesson.destroy();
         for (const prop of [...barricades, ...shelters]) prop.destroy();
         gapLine.destroy();
         sparRing.destroy();

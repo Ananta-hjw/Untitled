@@ -106,13 +106,16 @@ async function replay(spec, setup, policy) {
   // 소리 호출로 전투에서 일어난 일을 본다(소리는 꺼져 있어도 호출은 된다).
   const audio = s.combatAudio;
   const counts = {};
-  let glint;
+  // 안광은 그림이 먼저(닿기까지 남은 시간과 함께), 소리가 바로 뒤에 나온다.
+  let glint, lead;
+  const flash = s.impacts.glint.bind(s.impacts);
+  s.impacts.glint = (...args) => { lead = args[4]; return flash(...args); };
   for (const name of ['playParry', 'playSwing', 'playHit', 'playShellBlock', 'playChainBreak', 'playChargeReady',
     'playUnboundRelease', 'playUnboundCounter', 'playOrbAbsorb', 'playGlint', 'playEnemySwing']) {
     const original = audio[name].bind(audio);
     audio[name] = (...args) => {
       const short = name.slice(4);
-      if (name === 'playGlint') glint = { kind: args[0], at: s.now };
+      if (name === 'playGlint') glint = { kind: args[0], at: s.now, lands: s.now + (lead ?? (args[0] === 'parry' ? 360 : 740)) };
       counts[short] = (counts[short] ?? 0) + 1;
       say(short + (args.length ? ' ' + args.map(a => typeof a === 'number' ? Math.round(a * 100) / 100 : String(a)).join(',') : ''));
       return original(...args);
@@ -342,7 +345,7 @@ function answerGlint(api, boss) {
   if (glint && glint !== memo.seen) {
     memo.seen = glint;
     const turn = memo.glints = (memo.glints ?? 0) + 1;
-    memo.answerAt = turn % 4 === 0 ? undefined : glint.at + (glint.kind === 'parry' ? 540 - [70, 130, 240][turn % 3] : 740 - 110);
+    memo.answerAt = turn % 4 === 0 ? undefined : glint.lands - (glint.kind === 'parry' ? [70, 130, 240][turn % 3] : 110);
     memo.answer = glint.kind === 'parry' ? 'block' : 'dodge';
   }
   if (memo.answerAt === undefined || s.now < memo.answerAt) return false;
@@ -581,7 +584,7 @@ const SCENARIOS = [
   ['카르가스의 기술 끊기', 'pilgrim-gorge', '', { ...storage(mainAt('gorge-embers', 5), 32), 'untitled-rpg.kargas-met': 'met' }, 4600,
     api => { api.p.hp = api.p.maxHp; api.p.placeAt(1250, 820); },
     api => { tough(api, 'kargas'); sturdy(api, 'kargas', { x: 960, y: 820, reach: 420 }, true); }],
-  ['돌을 껴입는 자의 돌비와 앞발', 'stone-gorge', '', { ...storage(mainAt('stone-wearer', 3), 34), 'untitled-rpg.guide': JSON.stringify([...JSON.parse(guide), 'stone-clad']) }, 4600,
+  ['돌을 껴입는 자의 박자와 돌꽃', 'stone-gorge', '', { ...storage(mainAt('stone-wearer', 3), 34), 'untitled-rpg.guide': JSON.stringify([...JSON.parse(guide), 'stone-clad']) }, 4600,
     api => { api.p.hp = api.p.maxHp; api.p.placeAt(2200, 1640); },
     api => { tough(api, 'stone-clad'); sturdy(api, 'stone-clad', { x: 2380, y: 1560, reach: 420 }); }],
   ['돌을 껴입는 자의 기술 끊기', 'stone-gorge', '', { ...storage(mainAt('stone-wearer', 3), 34), 'untitled-rpg.guide': JSON.stringify([...JSON.parse(guide), 'stone-clad']) }, 4600,

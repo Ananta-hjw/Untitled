@@ -1,3 +1,4 @@
+import clawMarksUrl from '../assets/chapter13/effects/claw-marks.webp?url';
 import { GRABEN_ILLUSTRATIONS, preloadGrabenIllustrations } from '../world/grabenDetailArt';
 import rickPortrait from '../assets/characters/rick/dialogue-768.webp?url';
 import { iconKey } from './icons';
@@ -209,7 +210,9 @@ const ROWEN_HOMECOMING_ART = { key: 'dialogue-rowen-homecoming', url: rowenHomec
 const LINEA_SYMPTOM_JOURNAL_ART = { key: 'dialogue-linea-symptom-journal', url: lineaSymptomJournalUrl };
 const ANCIENT_LETTER_COPY_ART = { key: 'dialogue-ancient-letter-copy', url: ancientLetterCopyUrl };
 const STORY_PANORAMA_MARGIN = 24;
+const CLAD_CLAW_ART = { key: 'stone-clad-claw-marks', url: clawMarksUrl } as const;
 const QUEST_ILLUSTRATIONS = {
+  'stone-clad-claw-marks': CLAD_CLAW_ART,
   'linea-symptom-journal': LINEA_SYMPTOM_JOURNAL_ART,
   'ancient-letter-copy': ANCIENT_LETTER_COPY_ART,
   // 회랑에 놓는 석판 텍스처를 조사창에서도 같은 키로 쓴다.
@@ -248,6 +251,9 @@ export function preloadDialogue(scene: Phaser.Scene, map: MapId, everyone = fals
   preloadChapterFourSideArt(scene, map);
   preloadGrabenIllustrations(scene, map);
   preloadFlowerLetterArt(scene, map);
+  if (map === 'stone-gorge' && !scene.textures.exists(CLAD_CLAW_ART.key)) {
+    scene.load.image(CLAD_CLAW_ART.key, CLAD_CLAW_ART.url);
+  }
   if (map === 'east-stream' && !scene.textures.exists(ROWEN_HOMECOMING_ART.key)) {
     scene.load.image(ROWEN_HOMECOMING_ART.key, ROWEN_HOMECOMING_ART.url);
   }
@@ -469,7 +475,7 @@ export class DialogueBox {
     if (this.illustration.visible) {
       const illustration = this.lines[this.index].illustration;
       const largeDocument = illustration === 'ren-road-map-open' || illustration === 'linea-symptom-journal' || illustration === 'ancient-letter-copy' || illustration?.startsWith('ruins-tablet-') || illustration === 'graben-rules'
-        || illustration === 'graben-roster' || illustration === 'graben-notes';
+        || illustration === 'graben-roster' || illustration === 'graben-notes' || illustration === 'stone-clad-claw-marks';
       const rulesBoard = illustration === 'graben-rules';
       const panorama = illustration === 'rowen-homecoming' || illustration === 'graben-overlook' || illustration === 'graben-tower-view';
       const gap = panorama ? STORY_PANORAMA_MARGIN : 32;

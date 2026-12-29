@@ -22,15 +22,20 @@ export class CeilingHold implements Encounter<Enemy> {
   private readonly foes: Enemy[] = [];
   private view?: CeilingView;
   private over = false;
+  private rescueCount?: number;
 
   constructor(host: EncounterHost<Enemy>) { this.host = host; }
 
   owns(enemy: Enemy): boolean { return this.foes.includes(enemy); }
-  busy(): boolean { return !!this.run; }
+  busy(): boolean { return !!this.run || this.rescueCount !== undefined; }
 
   update(now: number): void {
     const { host } = this;
     if (this.over || !ceilingHeld(host.quests()) || !host.heroAlive() || host.talking() || host.cutscene() || host.traveling()) return;
+    if (this.rescueCount !== undefined) {
+      if (!host.mine()?.evacuating) this.finish(this.rescueCount);
+      return;
+    }
     if (!this.run) {
       if (host.fightGuide('ceiling-hold')) return;
       this.start(new CeilingHoldRun(now));
@@ -97,7 +102,13 @@ export class CeilingHold implements Encounter<Enemy> {
     }
     host.shake(360, 0.009);
     host.flash(0xfff0c8, 0.25, 220);
-    if (result === 'out') return this.finish(count);
+    if (result === 'out') {
+      this.rescueCount = count;
+      this.cleanup();
+      host.mine()?.evacuate(now);
+      host.callout('이리스: 뚫렸다! 다친 분부터!');
+      return;
+    }
     host.callout(`더미가 앞으로 쏟아졌다! 석공이 버팀목을 세운다 (${run.opened}/${MINE_HEAPS.length})`);
   }
 
@@ -116,7 +127,7 @@ export class CeilingHold implements Encounter<Enemy> {
   private finish(count: number): void {
     const { host } = this;
     this.over = true;
-    this.cleanup();
+    this.rescueCount = undefined;
     host.speak(ceilingOutLines(countWord(Math.min(CEILING_HOLD.limit - 1, Math.max(CEILING_HOLD.outAt, count)))), () => {
       host.record({ type: 'kill', map: host.mapId, encounter: 'ceiling-hold' });
       host.turnTo({ x: MINE_YARD.x + 20, y: MINE_YARD.y + 60 }, STONE_GORGE, { title: '갱도 밖', sub: '바위 협곡 · 다섯 사람이 모두 나왔다' });

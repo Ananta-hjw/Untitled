@@ -84,6 +84,8 @@ class StoneGorge implements MapStage, HillPainter {
     if (this.hill.visible) this.hill.setScale(this.hillScale, this.hillScale * breath);
   }
 
+  dialogueUpdate(ms: number): void { this.grain.advanceEffects(ms); }
+
   get liveSpots(): readonly Interactable[] {
     const knocks = this.knock.liveSpots;
     return knocks.length ? knocks : this.grain.liveSpots;
@@ -113,8 +115,13 @@ class StoneGorge implements MapStage, HillPainter {
     return knock === 1 ? '바위 협곡 · 석공이 옛 갱도 앞에서 기다린다' : '바위 협곡 · 어디선가 돌 두드리는 소리가 난다';
   }
 
+  hillWakes(): void {
+    this.hill.setFrame('rise');
+  }
+
   hillRises(up: boolean): void {
     this.hillUp = up;
+    if (!up) this.hill.setFrame('dormant');
     this.showHill(this.ctx.quests);
   }
 

@@ -1,6 +1,8 @@
 // 13장 「결 읽기」의 화면 (규칙은 story/stoneGrain.ts): 석공이 떠 놓은 돌 셋과, 받침돌처럼 속까지 성한 통돌.
 // 돌 윗면의 줄은 바닥과 같은 방향으로 누워 있어, 줄이 가리키는 끝에 서서 친다.
 import type Phaser from 'phaser';
+import { BossEffectBursts } from '../../combat/BossEffectBursts';
+import { QUARRY_EFFECTS } from '../../combat/quarryEffectsArt';
 import { QUARRY_PROPS } from './quarryArt';
 import type { StageContext } from '../../scenes/game/GameContext';
 import { GRAIN_LINES } from '../../story/chapterThirteen';
@@ -21,6 +23,7 @@ export const GRAIN_OBSTACLES: readonly Obstacle[] = [...GRAIN_STONE_SPOTS, WHOLE
 
 export class StoneGrainView {
   readonly grain = new StoneGrain();
+  private readonly bursts: BossEffectBursts;
   private readonly slabs: readonly { art: Phaser.GameObjects.Image; lines: Phaser.GameObjects.Graphics }[];
   private readonly whole: { art: Phaser.GameObjects.Image; lines: Phaser.GameObjects.Graphics };
   private readonly tools: Phaser.GameObjects.Image;
@@ -28,9 +31,11 @@ export class StoneGrainView {
   private readonly spots: readonly { readonly pour: readonly Interactable[]; readonly all: readonly Interactable[] }[];
   private readonly wholeSpot: readonly Interactable[] = [{ id: WHOLE_ID, x: WHOLE_STONE.x, y: WHOLE_STONE.y + 58, radius: 96, markerHeight: 130, act: { button: '치기', marker: '▼ 통돌' } }];
   private greeted = false;
+  private effectTime = 0;
 
   constructor(private readonly ctx: StageContext, private readonly active: () => boolean) {
     const { scene } = ctx;
+    this.bursts = new BossEffectBursts(scene, QUARRY_EFFECTS);
     const stoneAt = ({ x, y }: Point, name: string, width: number, frame: string) => {
       const art = scene.add.image(x, y + 37, QUARRY_PROPS, frame).setOrigin(.5, .97).setDepth(y).setName(name);
       art.setScale(width / art.width);
@@ -62,24 +67,40 @@ export class StoneGrainView {
 
   use(spotId: string): void {
     const { grain, ctx } = this;
-    if (spotId === POUR_ID) { grain.pour(); this.draw(); return; }
+    if (spotId === POUR_ID) {
+      const at = GRAIN_STONE_SPOTS[grain.index];
+      if (!at) return;
+      grain.pour();
+      this.draw();
+      this.bursts.play(['water-pour'], at.x, at.y - 7, at.y + 2, this.effectTime, 500, 61, .5, .89);
+      return;
+    }
     if (spotId === WHOLE_ID && grain.done) {
       ctx.scene.cameras.main.shake(160, 0.004);
+      this.chip(WHOLE_STONE, ['quarry-chips', 'quarry-dust']);
       ctx.speak(GRAIN_LINES.bounced, () => ctx.record({ type: 'inspect', spot: 'grain-stones', map: ctx.mapId }));
       return;
     }
     const line = /^gorge-strike-(\d)-/.exec(spotId)?.[1];
     if (line === undefined) return;
+    const at = GRAIN_STONE_SPOTS[grain.index];
     const result = grain.strike(Number(line));
     if (!result) return;
     ctx.scene.cameras.main.shake(120, 0.004);
     this.draw();
+    if (at) this.chip(at, result === 'chip' ? ['quarry-chips', 'quarry-dust'] : ['paw-gravel', 'quarry-dust']);
     if (result === 'chip') ctx.speak(GRAIN_LINES.chip);
     else if (grain.done) ctx.speak([...GRAIN_LINES.split, ...GRAIN_LINES.ready]);
     else ctx.callout(`돌이 결대로 갈라졌다 (${grain.index}/${GRAIN_STONES.length})`);
   }
 
+  advanceEffects(ms: number): void {
+    this.effectTime += ms;
+    this.bursts.update(this.effectTime);
+  }
+
   update(ms: number): void {
+    this.advanceEffects(ms);
     if (!this.active()) return;
     if (!this.greeted) {
       const { hero } = this.ctx, first = GRAIN_STONE_SPOTS[0]!;
@@ -99,6 +120,7 @@ export class StoneGrainView {
   }
 
   destroy(): void {
+    this.bursts.destroy();
     for (const { art, lines } of [...this.slabs, this.whole]) { art.destroy(); lines.destroy(); }
     this.tools.destroy();
   }
@@ -129,6 +151,10 @@ export class StoneGrainView {
       this.line(lines, { x: Math.cos(rad), y: Math.sin(rad) }, 1, COLOR.line, 3);
       if (dry > 0) this.line(lines, { x: Math.cos(rad), y: Math.sin(rad) }, 1, COLOR.dry, 6, dry);
     });
+  }
+
+  private chip({ x, y }: Point, frames: readonly string[]): void {
+    this.bursts.play(frames, x, y - 11, y + 3, this.ctx.now, 360, 82, .5, .82);
   }
 
   private line(g: Phaser.GameObjects.Graphics, way: Point, scale: number, color: number, width: number, alpha = 1): void {

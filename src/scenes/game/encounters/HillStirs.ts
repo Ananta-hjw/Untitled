@@ -49,6 +49,7 @@ export class HillStirs implements Encounter<Enemy> {
   private rise(): void {
     const { host } = this;
     host.clearMapFoes();
+    host.hill()?.hillWakes();
     host.warnBoss([{ key: 'stone-clad', ...HILL, level: STONE_CLAD.level, boss: true, midBoss: 'stone-clad' }], '움직이는 돌 언덕', {
       arena: STONE_CLAD_ARENA,
       rise: true,
@@ -61,7 +62,10 @@ export class HillStirs implements Encounter<Enemy> {
         host.hill()?.hillRises(true);
         host.setHeroFloor(Math.ceil(host.heroHealth().maxHp * HILL_STIRS.heroFloor));
         const skills = enemy.skillsOf('stone-clad');
-        if (skills) skills.arena = STONE_CLAD_ARENA;
+        if (skills) {
+          skills.arena = STONE_CLAD_ARENA;
+          skills.repertoire = ['slash', 'dive'];
+        }
         // 지금은 결을 모른다: 어디를 쳐도 튕겨 나온다.
         enemy.setContactRule(() => ({ blocked: true, popup: '튕김' }));
       },
