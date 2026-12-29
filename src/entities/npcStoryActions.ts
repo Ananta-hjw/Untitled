@@ -1,3 +1,5 @@
+import masonInstallUrl from '../assets/characters/graben-mason/install-support.webp?url';
+import masonInstallData from '../assets/characters/graben-mason/install-support-frames.json';
 import masonCarryUrl from '../assets/characters/graben-mason/carry.webp?url';
 import masonCarryData from '../assets/characters/graben-mason/carry-frames.json';
 import pioSparUrl from '../assets/characters/pio/spar.webp?url';
@@ -255,6 +257,10 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
       key: 'npc-graben-mason-carry', url: masonCarryUrl, frames: masonCarryData.frames,
       bodyHeight: masonCarryData.bodyHeight, fps: 0, onTalk: 'keep', deferred: true,
       directionalWalk: [[0, 1], [2, 3], [4, 5], [6, 7]],
+    },
+    'install-support': {
+      key: 'npc-graben-mason-install', url: masonInstallUrl, frames: masonInstallData.frames,
+      bodyHeight: masonInstallData.bodyHeight, fps: 5, loop: false, onTalk: 'keep', deferred: true,
     },
   },
   'quarry-mason-4': markedFrames('npc-quarry-mason-4-rest', masonRestUrl, masonRestData, masonRestData.bodyHeight),

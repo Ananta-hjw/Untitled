@@ -47,7 +47,7 @@ export interface AbsorbHost {
   heroDamageMax(): number;
   resonanceDamage(): number;
   readonly impacts: Pick<ImpactEffects, 'dust' | 'thrustCone' | 'impact' | 'slashCut' | 'screenFlash' | 'parryBurst'>
-    & Partial<Pick<ImpactEffects, 'elementBurst' | 'syncElementGrounds' | 'syncKargasReturns' | 'kargasDeflect'>>;
+    & Partial<Pick<ImpactEffects, 'elementBurst' | 'syncElementGrounds' | 'syncKargasReturns' | 'syncCladReturns' | 'kargasDeflect'>>;
   hud(info: HudAbsorbInfo | undefined): void;
   callout(text: string, style: { color: string; stroke: string; scale: number }): void;
   popup(x: number, y: number, text: string, color: string): void;
@@ -205,6 +205,7 @@ export class AbsorbSystem {
       host.impacts.syncKargasReturns?.(this.shots);
     } else {
       host.impacts.thrustCone(x, y, dx, dy * VERTICAL_SPEED_RATIO, unbound ? 0xffe478 : 0xbfe9ff, now);
+      if (source.kind === 'stone-clad') host.impacts.syncCladReturns?.(this.shots);
     }
   }
 
@@ -223,7 +224,10 @@ export class AbsorbSystem {
   updateShots(time: number, dt: number): void {
     const host = this.host, g = this.shotPainter;
     if (this.shotsDirty) { g?.clear(); this.shotsDirty = false; }
-    if (!this.shots.length) return;
+    if (!this.shots.length) {
+      host.impacts.syncCladReturns?.(this.shots);
+      return;
+    }
     const hitBox = this.shotHitBuf;
     let keep = 0;
     for (let i = 0; i < this.shots.length; i++) {
@@ -275,11 +279,12 @@ export class AbsorbSystem {
       this.shots[keep++] = shot;
     }
     this.shots.length = keep;
-    const illustrated = host.impacts.syncKargasReturns?.(this.shots);
+    const kargasArt = host.impacts.syncKargasReturns?.(this.shots);
+    const cladArt = host.impacts.syncCladReturns?.(this.shots);
     if (!g) return;
     for (let i = 0; i < this.shots.length; i++) {
       const shot = this.shots[i]!;
-      if (illustrated && shot.source.kind === 'kargas') continue;
+      if ((kargasArt && shot.source.kind === 'kargas') || (cladArt && shot.source.kind === 'stone-clad')) continue;
       this.shotsDirty = true;
       const vy = shot.y - 54;
       const tailX = shot.x - shot.dx * 46;

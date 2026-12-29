@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { DEPTH_UI, STYLE_COMBAT, VERTICAL_SPEED_RATIO, VIEW_HEIGHT } from '../config';
 import { KARGAS_FIRE_ART } from './bossEffectArt';
+import { StoneCladReturns } from './stoneCladArt';
 import { KargasRockImages, type RockFlight } from './KargasFireArt';
 import { parryImpactShadeAlpha } from './parry';
 import type { AbsorbElement } from './absorb';
@@ -168,12 +169,14 @@ export class ImpactEffects {
   private thunderDirty = false;
   private readonly scene: Phaser.Scene;
   private readonly returnedRocks: KargasRockImages;
+  private readonly returnedClad: StoneCladReturns;
   /** 정화 결계진(부식 웅덩이) · 서리 빙결 고리 재사용 풀 (원근 납작 컨테이너 안에서 회전해 바닥 평면 유지) */
   private readonly poolSprites: Array<{ wrap: Phaser.GameObjects.Container; img: Phaser.GameObjects.Image }> = [];
   private readonly frostRings: Array<{ wrap: Phaser.GameObjects.Container; img: Phaser.GameObjects.Image }> = [];
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
+    this.returnedClad = new StoneCladReturns(scene);
     this.returnedRocks = new KargasRockImages(scene, true);
     makeTextures(scene);
     registerAtlasFrames(scene, TEX.combatBursts, combatBurstsFrames);
@@ -1600,6 +1603,10 @@ export class ImpactEffects {
       wrap.setPosition(target.x, target.y).setScale(0.36 * pulse, 0.145 * pulse).setVisible(true);
       img.setRotation(-(now / 1900) + i * 0.7).setAlpha(0.72 + 0.18 * Math.sin(now / 90 + i));
     }
+  }
+
+  syncCladReturns(shots: Parameters<StoneCladReturns['sync']>[0]): boolean {
+    return this.returnedClad.sync(shots);
   }
 
   syncKargasReturns(shots: readonly (RockFlight & { source: { kind?: string } })[]): boolean {

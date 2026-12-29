@@ -462,7 +462,7 @@ export class StoneCladSkills extends SkillCaster<CladCast> {
     const { character: c } = this.body;
     this.once(cast, turn, elapsed, S.dive.strikeMs, () => {
       this.airborne = false;
-      this.painter.burst('crash', c, turn.time);
+      this.painter.crash(c, turn.time);
       this.blow(turn, 'rock-crash', c, underDive(c, turn.player));
     });
   }
