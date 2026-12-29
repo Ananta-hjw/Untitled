@@ -95,5 +95,6 @@ export const HILL_STIRS_ENCOUNTER: EncounterDefinition<Enemy, HillStirs> = {
   id: 'hill-stirs',
   // 앞 단계(틈 너머의 안부)에서 맵을 다시 열지 않고 일어나므로 그림을 미리 불러 둔다.
   preloadSpawns: quests => quests['knock-in-stone']?.status === 'active' ? [{ key: 'stone-clad' }] : [],
+  nextArena: quests => hillStirs(quests) ? STONE_CLAD_ARENA : undefined,
   create: host => new HillStirs(host),
 };

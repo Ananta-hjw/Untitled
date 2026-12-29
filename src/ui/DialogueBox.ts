@@ -1,3 +1,14 @@
+import jornPortrait from '../assets/characters/jorn/dialogue-768.webp?url';
+import noraPortrait from '../assets/characters/nora/dialogue-768.webp?url';
+import sealedParcelUrl from '../assets/chapter14/parcel-sealed.webp?url';
+import openParcelUrl from '../assets/chapter14/parcel-open.webp?url';
+import notebookUrl from '../assets/chapter14/scout-notebook.webp?url';
+import fatherLetterUrl from '../assets/chapter14/jorn-letter.webp?url';
+import writingDeskUrl from '../assets/chapter14/writing-desk.webp?url';
+import soupNoteUrl from '../assets/chapter14/soup-note.webp?url';
+import sunVillagerAPortrait from '../assets/characters/sun-villager-a/dialogue-768.webp?url';
+import sunVillagerBPortrait from '../assets/characters/sun-villager-b/dialogue-768.webp?url';
+import parcelStrangerPortrait from '../assets/characters/parcel-stranger/dialogue-768.webp?url';
 import clawMarksUrl from '../assets/chapter13/effects/claw-marks.webp?url';
 import { GRABEN_ILLUSTRATIONS, preloadGrabenIllustrations } from '../world/grabenDetailArt';
 import rickPortrait from '../assets/characters/rick/dialogue-768.webp?url';
@@ -138,6 +149,11 @@ const WHITE_SPRING_PORTRAITS = {
 const PORTRAITS: Record<Portrait, { key: string; url: string }> = {
   ...WHITE_SPRING_PORTRAITS,
   ...CHAPTER_TWELVE_PORTRAITS,
+  jorn: { key: 'portrait-jorn', url: jornPortrait },
+  nora: { key: 'portrait-nora', url: noraPortrait },
+  'sun-villager-a': { key: 'portrait-sun-villager-a', url: sunVillagerAPortrait },
+  'sun-villager-b': { key: 'portrait-sun-villager-b', url: sunVillagerBPortrait },
+  'parcel-stranger': { key: 'portrait-parcel-stranger', url: parcelStrangerPortrait },
   pio: { key: 'portrait-pio', url: pioPortrait },
   hanna: { key: 'portrait-hanna', url: hannaPortrait },
   orsa: { key: 'portrait-orsa', url: orsaPortrait },
@@ -231,6 +247,16 @@ function buildRevealSchedule(text: string): number[] {
 const ROWEN_HOMECOMING_ART = { key: 'dialogue-rowen-homecoming', url: rowenHomecomingUrl };
 const LINEA_SYMPTOM_JOURNAL_ART = { key: 'dialogue-linea-symptom-journal', url: lineaSymptomJournalUrl };
 const ANCIENT_LETTER_COPY_ART = { key: 'dialogue-ancient-letter-copy', url: ancientLetterCopyUrl };
+const PARCEL_ART = {
+  'chapter14-parcel-sealed': { key: 'dialogue-chapter14-parcel-sealed', url: sealedParcelUrl },
+  'chapter14-parcel-open': { key: 'dialogue-chapter14-parcel-open', url: openParcelUrl },
+} as const;
+const CHAPTER_FOURTEEN_DOCUMENTS = {
+  'chapter14-notebook': { key: 'dialogue-chapter14-notebook', url: notebookUrl, map: 'graben-street' },
+  'chapter14-jorn-letter': { key: 'dialogue-chapter14-jorn-letter', url: fatherLetterUrl, map: 'graben-street' },
+  'chapter14-letter-desk': { key: 'dialogue-chapter14-letter-desk', url: writingDeskUrl, map: 'in-graben-barracks' },
+  'chapter14-soup-note': { key: 'dialogue-chapter14-soup-note', url: soupNoteUrl, map: 'graben-camp' },
+} as const;
 const STORY_PANORAMA_MARGIN = 24;
 const CLAD_CLAW_ART = { key: 'stone-clad-claw-marks', url: clawMarksUrl } as const;
 const QUEST_ILLUSTRATIONS = {
@@ -247,6 +273,8 @@ const QUEST_ILLUSTRATIONS = {
   ...CHAPTER_FOUR_SIDE_ART,
   ...FLOWER_LETTER_ART,
   ...GRABEN_ILLUSTRATIONS,
+  ...PARCEL_ART,
+  ...CHAPTER_FOURTEEN_DOCUMENTS,
   'pilgrim-cart-pass': { key: iconKey('items', 'pilgrim-cart-pass') },
 };
 const PANEL_HEIGHT = 168;
@@ -273,6 +301,19 @@ export function preloadDialogue(scene: Phaser.Scene, map: MapId, everyone = fals
   preloadChapterFourSideArt(scene, map);
   preloadGrabenIllustrations(scene, map);
   preloadFlowerLetterArt(scene, map);
+  for (const art of Object.values(CHAPTER_FOURTEEN_DOCUMENTS)) {
+    if (map === art.map && !scene.textures.exists(art.key)) scene.load.image(art.key, art.url);
+  }
+  if (map === 'graben-street') {
+    for (const { key, url } of Object.values(LANTERN_BOX_ILLUSTRATIONS)) {
+      if (!scene.textures.exists(key)) scene.load.image(key, url);
+    }
+  }
+  if (map === 'graben-camp') {
+    for (const { key, url } of Object.values(PARCEL_ART)) {
+      if (!scene.textures.exists(key)) scene.load.image(key, url);
+    }
+  }
   if (map === 'stone-gorge' && !scene.textures.exists(CLAD_CLAW_ART.key)) {
     scene.load.image(CLAD_CLAW_ART.key, CLAD_CLAW_ART.url);
   }
@@ -314,6 +355,8 @@ export function preloadDialogue(scene: Phaser.Scene, map: MapId, everyone = fals
     if (!keep && id === 'iris') keep = map === 'plateau-foot' || map === 'graben' || map === 'in-graben-barracks' || map === 'graben-street' || map === 'sunlit-village' || gorgeMap || (import.meta.env.DEV && map === 'pilgrim-gorge');
     if (!keep && CH10_PORTRAITS.has(id)) keep = map === 'pilgrim-gorge' || whiteSpringMap;
     if (!keep && id === 'graben-gatekeeper') keep = map === 'graben';
+    if (!keep && (id === 'jorn' || id === 'nora' || id === 'sun-villager-a' || id === 'sun-villager-b')) keep = map === 'sunlit-village';
+    if (!keep && id === 'parcel-stranger') keep = map === 'graben-camp';
     if (!keep && id === 'old-mason') keep = gorgeMap;
     if (!keep && id === 'graben-mason') keep = map === 'graben' || gorgeMap;
     if (!keep && id === 'lumiera') keep = map === 'in-white-spring-hospice-ward' || map === 'in-white-spring-hospice-prayer';
@@ -340,6 +383,7 @@ export class DialogueBox {
   private readonly panel: Phaser.GameObjects.Graphics;
   private readonly portrait: Phaser.GameObjects.Image;
   private readonly illustration: Phaser.GameObjects.Image;
+  private readonly backdrop: Phaser.GameObjects.Image;
   private readonly nameText: Phaser.GameObjects.Text;
   private readonly bodyText: Phaser.GameObjects.Text;
   private readonly nextMark: Phaser.GameObjects.Text;
@@ -360,6 +404,8 @@ export class DialogueBox {
     this.scene = scene;
     const depth = DEPTH_UI + 20;
     this.shade = scene.add.rectangle(0, 0, 10, 10, 0x000000, 0.35).setOrigin(0).setScrollFactor(0).setDepth(depth).setInteractive();
+    this.backdrop = scene.add.image(0, 0, '__DEFAULT').setName('dialogue-backdrop')
+      .setScrollFactor(0).setDepth(depth + 0.5).setTint(0xd3d6df);
     this.portrait = scene.add.image(0, 0, PORTRAITS['hero-neutral'].key).setOrigin(0.5, 1).setScrollFactor(0).setDepth(depth + 1);
     this.illustration = scene.add.image(0, 0, '__DEFAULT').setName('dialogue-illustration')
       .setScrollFactor(0).setDepth(depth + 1);
@@ -496,6 +542,9 @@ export class DialogueBox {
     const art = line.illustration && QUEST_ILLUSTRATIONS[line.illustration];
     if (art && this.scene.textures.exists(art.key)) this.illustration.setTexture(art.key).setVisible(true);
     else this.illustration.setVisible(false);
+    const backdrop = line.backdrop && GRABEN_ILLUSTRATIONS[line.backdrop];
+    if (backdrop && this.scene.textures.exists(backdrop.key)) this.backdrop.setTexture(backdrop.key).setVisible(true);
+    else this.backdrop.setVisible(false);
     this.drawPanel();
     this.applyEase();
   }
@@ -524,6 +573,10 @@ export class DialogueBox {
     const left = MARGIN + (reservePortrait ? PORTRAIT_WIDTH : 0);
     const right = width - MARGIN;
     const top = VIEW_HEIGHT - MARGIN - PANEL_HEIGHT;
+    if (this.backdrop.visible) {
+      this.backdrop.setPosition(width / 2, 0).setOrigin(0.5, 0)
+        .setScale(Math.max(width / this.backdrop.width, VIEW_HEIGHT / this.backdrop.height));
+    }
 
     const g = this.panel;
     g.clear();
@@ -536,7 +589,8 @@ export class DialogueBox {
     if (this.illustration.visible) {
       const illustration = this.lines[this.index].illustration;
       const largeDocument = illustration === 'ren-road-map-open' || illustration === 'linea-symptom-journal' || illustration === 'ancient-letter-copy' || illustration?.startsWith('ruins-tablet-') || illustration === 'graben-rules'
-        || illustration === 'graben-roster' || illustration === 'graben-notes' || illustration === 'stone-clad-claw-marks';
+        || illustration === 'graben-roster' || illustration === 'graben-notes' || illustration === 'stone-clad-claw-marks'
+        || (illustration !== undefined && Object.hasOwn(CHAPTER_FOURTEEN_DOCUMENTS, illustration));
       const rulesBoard = illustration === 'graben-rules';
       const panorama = illustration === 'rowen-homecoming' || illustration === 'graben-overlook' || illustration === 'graben-tower-view';
       const gap = panorama ? STORY_PANORAMA_MARGIN : 32;
@@ -558,6 +612,7 @@ export class DialogueBox {
     if (!visible) {
       this.portrait.setVisible(false);
       this.illustration.setVisible(false);
+      this.backdrop.setVisible(false);
     }
   }
 }

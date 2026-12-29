@@ -5,6 +5,8 @@ export interface LabelLook {
   fontSize?: string;
   stroke?: string;
   strokeThickness?: number;
+  /** 글자를 몇 배로 크게 그려 줄여 보일지. 클수록 그리고 올리는 값이 든다 */
+  resolution?: number;
 }
 
 /**
@@ -16,12 +18,14 @@ export function restyle(label: Phaser.GameObjects.Text, text: string, look: Labe
   const { style } = label;
   const color = look.color ?? style.color, stroke = look.stroke ?? style.stroke;
   const fontSize = look.fontSize ?? style.fontSize, strokeThickness = look.strokeThickness ?? style.strokeThickness;
+  const resolution = look.resolution ?? style.resolution;
   const measured = fontSize !== style.fontSize || strokeThickness !== style.strokeThickness;
-  const painted = color !== style.color || stroke !== style.stroke;
+  const painted = color !== style.color || stroke !== style.stroke || resolution !== style.resolution;
   const changedText = label.text !== text;
   if (!measured && !painted && !changedText) return false;
   style.color = color;
   style.stroke = stroke;
+  style.resolution = resolution;
   style.fontSize = fontSize;
   style.strokeThickness = strokeThickness;
   // 글자 크기·테두리와 문구가 함께 바뀔 때도 캔버스 재그리기 + WebGL 업로드를 1회로 합친다.

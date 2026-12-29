@@ -16839,6 +16839,7 @@
     "old-mason",
     "quarry-mason-1",
     "quarry-mason-2",
+    "quarry-mason-3",
     "quarry-mason-4"
    ],
    "enemies": [],
@@ -17384,9 +17385,9 @@
     "graben-camp@0,1250": "볼일이 남았다. 이리스와 함께 돌아가자"
    },
    "restart": {
-    "map": "village-north",
-    "x": 559,
-    "y": 832
+    "map": "sunlit-village",
+    "x": 1720,
+    "y": 1560
    },
    "stages": [
     "sunlit-village"
@@ -17468,9 +17469,9 @@
     "graben-camp@0,1250": "볼일이 남았다. 이리스와 함께 돌아가자"
    },
    "restart": {
-    "map": "village-north",
-    "x": 559,
-    "y": 832
+    "map": "sunlit-village",
+    "x": 1700,
+    "y": 1620
    },
    "stages": [
     "sunlit-village"

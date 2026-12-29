@@ -27,7 +27,7 @@ SOURCES = {name: (MONSTERS / name, MONSTERS / name, None) for name in PLAIN} | {
     'snow-mole': (MAIN2 / 'snowdrift-mole', MAIN2 / 'snowdrift-mole', None),
     'rock-shell': (MAIN2 / 'rock-shell', MAIN2 / 'rock-shell', None),
     'ash-roller': (MONSTERS / 'ash-roller', MONSTERS / 'ash-roller', None),
-    'wall-climber': (MONSTERS / 'iron-scale-lizard', MONSTERS / 'iron-scale-lizard', 0x9a8fb8),
+    'wall-climber': (MONSTERS / 'wall-climber', MONSTERS / 'wall-climber', None),
     'cliff-hawk': (MONSTERS / 'cliff-hawk', MONSTERS / 'cliff-hawk', None),
     'ember-wolf': (MONSTERS / 'ember-wolf', MONSTERS / 'ember-wolf', None),
     'kargas': (MONSTERS / 'kargas', MONSTERS / 'kargas', None),

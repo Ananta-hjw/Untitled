@@ -54,7 +54,7 @@ export const SOUP_LINES: Record<Exclude<SoupVerdict, 'more'>, readonly DialogueL
   right: [
     scene('국 솥', '세 가지를 다 넣고 떠 본다. 따뜻하고, 구수하고, 끝에 짠맛이 살짝 남는다.'),
     hanna('이거예요! 이리스 씨 아버님 솜씨도 남아 있고요.'),
-    scene('솥뚜껑', '뚜껑 안쪽에 쪽지가 붙어 있다. 「소금은 한 숟갈.」'),
+    { ...scene('솥뚜껑', '뚜껑 안쪽에 쪽지가 붙어 있다. 「소금은 한 숟갈.」'), illustration: 'chapter14-soup-note' },
     hero('…한 숟갈? 이게요?'),
     hanna('숟가락이 얼마나 큰 걸까요. 이리스 씨한테 한번 물어봐 주실래요? 저 궁금해서 잠 못 자요.'),
   ],

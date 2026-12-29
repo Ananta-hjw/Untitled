@@ -20,6 +20,9 @@ import { LOTUS_MOTHER_ENCOUNTER } from '../src/scenes/game/encounters/LotusMothe
 import { SPRING_WAVES, SPRING_WAVE_GAP_MS } from '../src/story/chapterThreeSides.ts';
 import { SPRING_ARENA } from '../src/world/pondBackwood.ts';
 import { BEAR_RISE, DUEL_ARENA, FOOD_CART } from '../src/world/frostRidgeRoad.ts';
+import { WARDEN_ARENA } from '../src/world/northSanctum.ts';
+import { KARGAS_ARENA } from '../src/world/pilgrimGorge.ts';
+import { STONE_CLAD_ARENA } from '../src/world/stoneGorge.ts';
 import { HOLDOUT_ARENA } from '../src/world/mistIsland.ts';
 import { BOSS } from '../src/combat/bossPattern.ts';
 import { QUESTS, continueMainQuest } from '../src/story/quests.ts';
@@ -55,6 +58,28 @@ test('등록부가 비었거나 맵이 없으면 아무것도 하지 않는다',
   assert.equal(runner.ownerOf({}), undefined);
   assert.deepEqual(runner.activeIds, []);
   runner.destroy();
+});
+
+test('싸울 단계가 되면 곧 설 결계를 알려 고리를 미리 굽게 한다', () => {
+  const next = (map, quests) => {
+    const runner = new EncounterRunner(MAP_ENCOUNTERS);
+    runner.choose(map, quests);
+    return runner.nextArena(quests, map);
+  };
+  const at = (id, step) => ({ [id]: { status: 'active', step, count: 0 } });
+  for (const [map, id, step, arena] of [
+    ['north-ruins-sanctum', 'thousand-years', 1, WARDEN_ARENA],
+    ['pilgrim-gorge', 'gorge-embers', 5, KARGAS_ARENA],
+    ['stone-gorge', 'knock-in-stone', 4, STONE_CLAD_ARENA],
+    ['stone-gorge', 'stone-wearer', 3, STONE_CLAD_ARENA],
+    ['frost-ridge-road', 'refugee-column', 4, DUEL_ARENA],
+    ['spring-source', 'clouded-spring', 7, LOTUS_ARENA],
+    ['pond-village', 'undying-garden', 11, GARDEN_ARENA],
+  ]) {
+    assert.deepEqual(next(map, at(id, step)), arena, `${map} ${id}`);
+    assert.equal(next(map, at(id, step - 1)), undefined, `${map}: 앞 단계에는 아직 굽지 않는다`);
+    assert.equal(next(map, { [id]: { status: 'done', step, count: 1 } }), undefined, `${map}: 끝난 싸움은 굽지 않는다`);
+  }
 });
 
 test('지금 맵에 등록된 사건만 등록 순서대로 부르고, 적의 주인을 찾는다', () => {

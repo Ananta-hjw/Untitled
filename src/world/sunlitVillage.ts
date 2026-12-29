@@ -1,7 +1,6 @@
 import type { Arena } from '../combat/bossArena.ts';
 import type { GameMap, Point } from './maps.ts';
 import { GORGE_CLIFF_TEXTURES } from './pilgrimGorge.ts';
-import { HERB_SHED_TEXTURE } from './lilyHerbGarden.ts';
 import type { VillageProp } from './villageLayout.ts';
 
 /**
@@ -22,6 +21,7 @@ export const VILLAGE_FROM_CAMP: Point = { x: 270, y: 1400 };
 export const CAMP_FROM_VILLAGE: Point = { x: 2385, y: 1770 };
 
 export const SIGNAL_STAND: Point = { x: 2560, y: 1060 };
+export const VILLAGE_CLIFF_FOOT = 468;
 export const SHUTTER_ARENA: Arena = { x: 2560, y: 1150, rx: 640, ry: 350 };
 /** 멀리 그라벤 종탑의 불이 보이는 하늘 */
 export const TOWER_LIGHT: Point = { x: 2210, y: 840 };
@@ -40,7 +40,7 @@ const cliffRow = (y: number, shift: number): VillageProp[] => Array.from({ lengt
   ({ frame: 'cliff-straight', texture: GORGE_CLIFF_TEXTURES[(i + shift) % 2]!, x: 180 + shift * 320 + i * 660, y, width: 740 }));
 const pine = (x: number, y: number, width = 210): VillageProp => ({ frame: 'pine', x, y, width, footprint: { rx: 31, ry: 21 } });
 const rocks = (x: number, y: number, width = 180): VillageProp => ({ frame: 'boulders', x, y, width, footprint: { rx: Math.round(width * 0.4), ry: Math.round(width * 0.17) } });
-export const HOUSE_TEXTURES = { house: 'willow-house', wide: 'willow-dona-house', shed: HERB_SHED_TEXTURE } as const;
+export const HOUSE_TEXTURES = { house: 'willow-house', jorn: 'sunlit-jorn-house', cellar: 'sunlit-cellar' } as const;
 const HOUSE_DEPTH = 78;
 const house = (texture: (typeof HOUSE_TEXTURES)[keyof typeof HOUSE_TEXTURES], x: number, y: number, width: number, label?: string): VillageProp => ({
   frame: texture, texture, x, y, width, ...(label ? { label } : {}),
@@ -48,9 +48,9 @@ const house = (texture: (typeof HOUSE_TEXTURES)[keyof typeof HOUSE_TEXTURES], x:
 });
 
 const PROPS: VillageProp[] = [
-  ...cliffRow(212, 0), ...cliffRow(340, 1), ...cliffRow(468, 0),
-  house(HOUSE_TEXTURES.wide, 1960, 1850, 440, '요른의 집'), house(HOUSE_TEXTURES.house, 1130, 1880, 420),
-  house(HOUSE_TEXTURES.house, 700, 980, 400), house(HOUSE_TEXTURES.shed, 1560, 1960, 230, '지하 창고'),
+  ...cliffRow(212, 0), ...cliffRow(340, 1), ...cliffRow(VILLAGE_CLIFF_FOOT, 0),
+  house(HOUSE_TEXTURES.jorn, 1960, 1850, 440, '요른의 집'), house(HOUSE_TEXTURES.house, 1130, 1880, 420),
+  house(HOUSE_TEXTURES.house, 700, 980, 400), house(HOUSE_TEXTURES.cellar, 1560, 1960, 230, '지하 창고'),
   rocks(420, 700), rocks(980, 620, 150), rocks(3240, 1560), rocks(2900, 1980, 200), rocks(500, 2060),
   pine(270, 1080), pine(480, 1780), pine(840, 2090), pine(2760, 2120), pine(3180, 1880), pine(3290, 1120), pine(330, 2020),
 ];

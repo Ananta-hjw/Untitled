@@ -42,6 +42,9 @@ export interface CalloutStyle {
 
 const CALLOUT_Y = 212;
 const CALLOUT_MAX_QUEUE = 3;
+/** 이보다 긴 안내(두 줄)는 화면 크기에 가깝게 그린다. 두 배로 그리면 그 프레임이 늦어 화면이 툭 끊긴다. */
+const LONG_CALLOUT = 26;
+const LONG_RESOLUTION = 1.25;
 
 /** 배너 아랫줄: 흡수 단수와 태세 감소·내상 회복 같은 정보를 한 줄로 */
 function parrySubText({ absorb, chips }: ParryFeedbackInfo): string {
@@ -331,21 +334,36 @@ export class Hud {
   /** 떠 있거나 기다리는 알림을 모두 거둔다 (놀이가 화면을 차지할 때 그 위로 떠오르지 않게) */
   clearCallouts(): void {
     this.scene.tweens.killTweensOf(this.calloutBox);
+    this.turns.drop('callout');
     this.calloutQueue.length = 0;
     this.calloutActive = undefined;
     this.calloutBox.setVisible(false);
   }
 
+  /** 글자를 제 차례에 그린 뒤 띄운다. 보스 등장처럼 할 일이 몰린 프레임에 긴 글자까지 그리지 않는다. */
   private playCallout(text: string, style?: CalloutStyle): void {
-    const box = this.calloutBox;
-    const label = this.callout;
     this.calloutActive = text;
-    this.scene.tweens.killTweensOf(box);
+    this.scene.tweens.killTweensOf(this.calloutBox);
+    this.calloutBox.setVisible(false);
+    this.turns.put('callout', () => this.writeCallout(text, style), () => this.openCallout(text, style));
+  }
+
+  private writeCallout(text: string, style?: CalloutStyle): boolean {
+    const label = this.callout;
     const maxWrap = Math.max(260, Math.min(760, this.viewWidth - 120));
     const nextColor = style?.color ?? '#f6eddd';
     const nextStroke = style?.stroke ?? '#160f09';
-    if (label.style.wordWrapWidth !== maxWrap) label.setWordWrapWidth(maxWrap, true);
-    restyle(label, text, { color: nextColor, stroke: nextStroke, strokeThickness: 5 });
+    // setWordWrapWidth는 글자를 한 번 더 그리므로 값만 바꾸고, 그리기는 restyle이 한 번에 한다.
+    label.style.wordWrapWidth = maxWrap;
+    label.style.wordWrapUseAdvanced = true;
+    return restyle(label, text, {
+      color: nextColor, stroke: nextStroke, strokeThickness: 5, resolution: text.length > LONG_CALLOUT ? LONG_RESOLUTION : 2,
+    });
+  }
+
+  private openCallout(text: string, style?: CalloutStyle): void {
+    const box = this.calloutBox;
+    const label = this.callout;
 
     const w = Math.max(180, Math.ceil(label.width + 52));
     const h = Math.max(46, Math.ceil(label.height + 22));

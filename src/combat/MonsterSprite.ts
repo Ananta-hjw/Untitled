@@ -529,7 +529,7 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
     this.showFrame();
   }
 
-  showAttack(elapsed: number, windup: number, strike: number, recovery: number): void {
+  showAttack(elapsed: number, windup: number, strike: number, recovery: number, comboIndex = 0): void {
     if (this.kind === 'frost-mane') {
       if (elapsed >= windup + strike + recovery) this.endPose();
       else this.showPose('bear-claw', elapsed < windup * .55 ? 0 : elapsed < windup ? 1 : elapsed < windup + strike ? 2 : 3);
@@ -542,6 +542,13 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
     // 2단계 준비 동작(0: 동작 시작 → 1: 정점 응축) → 2: 타격 스냅 → 3: 잔심 복귀
     // (기존에는 0을 건너뛰고 선딜 내내 1에 석상처럼 멈춰 준비 동작의 흐름이 밋밋했다.)
     const prep0 = windup >= 260 && elapsed < windup * 0.45;
+    if (this.kind === 'wall-climber') {
+      const second = comboIndex % 2 === 1;
+      this.attackPose = elapsed < windup ? 1 : elapsed < windup + strike ? (second ? 3 : 2)
+        : elapsed < windup + strike + recovery ? 0 : undefined;
+      this.showFrame();
+      return;
+    }
     this.attackPose = elapsed < windup ? (prep0 ? 0 : 1) : elapsed < windup + strike ? 2 : elapsed < windup + strike + recovery ? 3 : undefined;
     this.showFrame();
   }

@@ -130,7 +130,7 @@ export const ROWEN_FIRST_WELL_TEXTURE = 'rowen-first-well';
 export interface VillageProp {
   frame: 'oak' | 'pine' | 'boulders' | 'shrub' | 'rock' | 'flowers' | 'sign' | 'stump' | 'dead-tree' | 'cliff-straight' | 'cliff-corner' | 'stone-shelter' | 'gorge-broken-bridge'
     | 'jaeneomi-apothecary' | 'white-flower-stone' | 'ashen-willow-stump' | 'shortcut-brush' | 'shortcut-log-bridge' | 'rope-ladder' | 'ferry-back-gate' | 'swamp-hinged-deck' | 'cracked-wall'
-    | 'herb-garden-shed' | 'herb-garden-old-lily-lamp' | 'rowen-first-well'
+    | 'herb-garden-shed' | 'herb-garden-old-lily-lamp' | 'rowen-first-well' | 'sunlit-jorn-house' | 'sunlit-cellar'
     | FerryObjectId | FerryInteriorPropId | FoundryPropId | MistIslandPropId | WillowObjectId | WillowStorePropId | PilgrimRoadPropId | WhiteSpringPropId;
   texture?: string;
   x: number;

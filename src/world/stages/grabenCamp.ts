@@ -3,6 +3,7 @@
 import type Phaser from 'phaser';
 import tentUrl from '../../assets/chapter4/caravan/objects/tent.webp?url';
 import wagonUrl from '../../assets/chapter4/caravan/objects/wagon.webp?url';
+import soupPotUrl from '../../assets/chapter14/soup-pot.webp?url';
 import { BossEffectBursts } from '../../combat/BossEffectBursts';
 import { preloadQuarryEffects } from '../../combat/quarryEffectsArt';
 import { TWO_GAPS } from '../../combat/twoGaps';
@@ -32,6 +33,7 @@ import { syncPeople } from './syncPeople';
 import { ShatterLessonView } from './shatterLessonView';
 
 const CAMP_FOLK_IDS: ReadonlySet<string> = new Set(['bram', 'orsa', 'pio', 'hanna', 'toma', 'benya', 'ida', 'parcel-stranger']);
+const CAMP_SOUP_POT = 'camp-soup-pot';
 
 interface GrabenCampStage extends MapStage {
   breach(lane: 'west' | 'east', now: number): void;
@@ -46,6 +48,7 @@ export const GRABEN_CAMP_STAGE: StageDefinition<GrabenCampStage> = {
     preloadGrabenArt(scene, 'camp');
     loadStageImage(scene, 'column-tent', tentUrl);
     loadStageImage(scene, 'column-wagon', wagonUrl);
+    loadStageImage(scene, CAMP_SOUP_POT, soupPotUrl);
     preloadNpcs(scene, CHAPTER_TWELVE_FOLK.filter(n => CAMP_FOLK_IDS.has(n.id))
       .map(npc => npc.id === 'pio' ? { ...npc, storyAction: 'spar-sword-0-ready' } : npc));
     if (parcelStep(quests) === 0) preloadNpcs(scene, CHAPTER_FOURTEEN_FOLK.filter(n => n.id === 'parcel-stranger'));
@@ -70,7 +73,9 @@ export const GRABEN_CAMP_STAGE: StageDefinition<GrabenCampStage> = {
     const sparRing = drawSparRing(scene);
 
     const soup = new SoupPot();
-    const pot = drawSoupPot(scene);
+    const pot = scene.add.image(SOUP_POT.x, SOUP_POT.y, CAMP_SOUP_POT)
+      .setOrigin(0.5, 1).setDepth(SOUP_POT.y).setName(CAMP_SOUP_POT);
+    pot.setScale(96 / pot.width);
     let opened = false;
 
     const puzzle = new MatchPuzzle<RosterPersonId, RosterSlot>(ROSTER_SLOTS, ROSTER_NOTES.map(n => n.id));
@@ -179,15 +184,6 @@ function drawBreachLine(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
       g.lineBetween(gap.x + dx, TWO_GAPS.breachY, gap.x + dx + 20, TWO_GAPS.breachY);
     }
   }
-  return g;
-}
-
-/** 이리스가 고향에서 얻어 온 짠 국 한 솥 */
-function drawSoupPot(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
-  const { x, y } = SOUP_POT, g = scene.add.graphics().setDepth(y).setName('camp-soup-pot');
-  g.fillStyle(0x17110c, .35).fillEllipse(x, y + 2, 96, 26).fillStyle(0x33302f, 1).fillEllipse(x, y - 22, 84, 56).fillRect(x - 42, y - 46, 84, 26)
-    .fillStyle(0x4d4947, 1).fillEllipse(x, y - 46, 90, 30).fillStyle(0xd8a860, 1).fillEllipse(x, y - 47, 74, 21)
-    .fillStyle(0xf0d79a, 1).fillEllipse(x - 14, y - 49, 14, 6).fillEllipse(x + 16, y - 45, 12, 5).lineStyle(5, 0x8b633a, 1).lineBetween(x + 12, y - 48, x + 44, y - 84);
   return g;
 }
 

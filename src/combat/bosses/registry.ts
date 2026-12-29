@@ -16,11 +16,11 @@ import { CliffHawkSkills } from './CliffHawkSkills';
 import { ExecutionerSkills } from './ExecutionerSkills';
 import { FrostManePainter } from './FrostManePainter';
 import { FrostManeSkills } from './FrostManeSkills';
-import { KargasPainter } from './KargasPainter';
+import { KargasPainter, kargasArt } from './KargasPainter';
 import { KargasSkills } from './KargasSkills';
 import { LotusMotherSkills } from './LotusMotherSkills';
 import { LotusPainter } from './LotusPainter';
-import { PillarWardenPainter } from './PillarWardenPainter';
+import { PillarWardenPainter, wardenArt } from './PillarWardenPainter';
 import { PillarWardenSkills } from './PillarWardenSkills';
 import { RuanDuelSkills } from './RuanDuelSkills';
 import { StoneCladPainter } from './StoneCladPainter';
@@ -56,6 +56,13 @@ const SKILLS: { readonly [K in SkilledBossId]: (scene: Phaser.Scene, body: BossB
   'ash-roller': (scene, body) => new AshRollerSkills(body, new AshRollerPainter(scene)),
   'cliff-hawk': (scene, body) => new CliffHawkSkills(body, new CliffHawkPainter(scene)),
 };
+
+/** 나타나기 전에 미리 구워 둘 그림 (한 걸음에 한 장). 여기 없는 보스는 구울 그림이 없다 */
+const ART: Partial<Record<SkilledBossId, (textures: Phaser.Textures.TextureManager) => Array<() => void>>> = {
+  'pillar-warden': wardenArt,
+  kargas: kargasArt,
+};
+export const bossArt = (scene: Phaser.Scene, id: SkilledBossId | undefined): Array<() => void> => (id && ART[id]?.(scene.textures)) ?? [];
 
 /** 몸의 생김새: 바닥 기술의 색, 연계(bossMoves.ts) 없이 기술로만 뻗는 일격의 색 */
 export interface BossLook {

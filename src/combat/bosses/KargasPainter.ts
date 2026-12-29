@@ -44,6 +44,38 @@ const HORN_DOT_KEY = 'kargas-horn-dot';
 const HORN_STUB_KEY = 'kargas-horn-stub';
 const SPARK_DOT_KEY = 'kargas-spark-dot';
 
+/** 뿔 불씨와 불똥 그림. 경고가 떠 있는 동안 미리 나눠 굽는다(registry.ts). */
+export const kargasArt = (textures: Phaser.Textures.TextureManager): Array<() => void> => [
+  () => bakeTexture(textures, HORN_DOT_KEY, 24, 24, pen => {
+    pen.fillStyle = 'rgba(255, 90, 34, 0.28)';
+    pen.beginPath();
+    pen.arc(12, 12, 11, 0, Math.PI * 2);
+    pen.fill();
+    pen.fillStyle = 'rgba(255, 176, 74, 0.96)';
+    pen.beginPath();
+    pen.arc(12, 12, 4.8, 0, Math.PI * 2);
+    pen.fill();
+  }),
+  () => bakeTexture(textures, HORN_STUB_KEY, 26, 16, pen => {
+    pen.fillStyle = 'rgba(56, 42, 36, 0.92)';
+    pen.beginPath();
+    pen.ellipse(13, 8, 11, 6, 0, 0, Math.PI * 2);
+    pen.fill();
+    pen.strokeStyle = 'rgba(191, 160, 139, 0.9)';
+    pen.lineWidth = 2.5;
+    pen.beginPath();
+    pen.moveTo(6, 10);
+    pen.lineTo(18, 4);
+    pen.stroke();
+  }),
+  () => bakeTexture(textures, SPARK_DOT_KEY, 16, 16, pen => {
+    pen.fillStyle = '#ffffff';
+    pen.beginPath();
+    pen.arc(8, 8, 7, 0, Math.PI * 2);
+    pen.fill();
+  }),
+];
+
 /** 카르가스의 그림: 두 뿔과 네 칸의 불, 불고리와 안전한 품, 돌진할 길, 불벽, 불바위, 타는 가장자리. */
 export class KargasPainter {
   private readonly scene: Phaser.Scene;
@@ -74,38 +106,7 @@ export class KargasPainter {
     this.wallImages = new KargasWallImages(scene);
     this.rockImages = new KargasRockImages(scene, false);
     this.art = new KargasSkillImages(scene);
-    this.bakeDotArt();
-  }
-
-  private bakeDotArt(): void {
-    bakeTexture(this.scene.textures, HORN_DOT_KEY, 24, 24, pen => {
-      pen.fillStyle = 'rgba(255, 90, 34, 0.28)';
-      pen.beginPath();
-      pen.arc(12, 12, 11, 0, Math.PI * 2);
-      pen.fill();
-      pen.fillStyle = 'rgba(255, 176, 74, 0.96)';
-      pen.beginPath();
-      pen.arc(12, 12, 4.8, 0, Math.PI * 2);
-      pen.fill();
-    });
-    bakeTexture(this.scene.textures, HORN_STUB_KEY, 26, 16, pen => {
-      pen.fillStyle = 'rgba(56, 42, 36, 0.92)';
-      pen.beginPath();
-      pen.ellipse(13, 8, 11, 6, 0, 0, Math.PI * 2);
-      pen.fill();
-      pen.strokeStyle = 'rgba(191, 160, 139, 0.9)';
-      pen.lineWidth = 2.5;
-      pen.beginPath();
-      pen.moveTo(6, 10);
-      pen.lineTo(18, 4);
-      pen.stroke();
-    });
-    bakeTexture(this.scene.textures, SPARK_DOT_KEY, 16, 16, pen => {
-      pen.fillStyle = '#ffffff';
-      pen.beginPath();
-      pen.arc(8, 8, 7, 0, Math.PI * 2);
-      pen.fill();
-    });
+    for (const bake of kargasArt(scene.textures)) bake();
   }
 
   burst(kind: Burst, at: Vec, now: number): void {

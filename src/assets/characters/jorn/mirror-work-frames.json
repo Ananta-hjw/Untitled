@@ -1,0 +1,25 @@
+{
+  "bodyHeight": 184,
+  "frames": [
+    {
+      "name": "mirror-hold",
+      "x": 0,
+      "y": 0,
+      "w": 228,
+      "h": 228,
+      "originX": 0.5,
+      "originY": 0.9298245614035088,
+      "bodyHeight": 184
+    },
+    {
+      "name": "mirror-turn",
+      "x": 228,
+      "y": 0,
+      "w": 228,
+      "h": 228,
+      "originX": 0.5,
+      "originY": 0.9298245614035088,
+      "bodyHeight": 184
+    }
+  ]
+}

@@ -1809,7 +1809,7 @@ export class Enemy {
       } else if (this.currentStrike) {
         this.showStrikePose(sprite, this.currentStrike, elapsed, windupMs, strikeMs, returnMs);
       } else {
-        sprite.showAttack(elapsed, windupMs, strikeMs, returnMs);
+        sprite.showAttack(elapsed, windupMs, strikeMs, returnMs, this.comboIndex);
       }
       const jet = this.jet;
       if (jet) {
@@ -1937,7 +1937,7 @@ export class Enemy {
       } else {
         if (sprite instanceof MonsterSprite) {
           if (this.currentStrike) this.showStrikePose(sprite, this.currentStrike, strikeAt - 1, windupMs, strikeMs, returnMs);
-          else sprite.showAttack(strikeAt - 1, windupMs, strikeMs, returnMs);
+          else sprite.showAttack(strikeAt - 1, windupMs, strikeMs, returnMs, this.comboIndex);
         }
         if (this.shooting) this.fireProjectile(time);
         else {

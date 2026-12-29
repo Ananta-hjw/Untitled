@@ -178,5 +178,6 @@ export const KARGAS_ENCOUNTER: EncounterDefinition<Enemy, Kargas> = {
   active: (_quests, map) => map === PILGRIM_GORGE,
   // 앞 단계(순례자와의 대화)에서 맵을 다시 열지 않고 깨어나므로 그림을 미리 불러 둔다.
   preloadSpawns: quests => quests['gorge-embers']?.status === 'active' ? [{ key: 'kargas' }] : [],
+  nextArena: quests => kargasActive(quests) ? KARGAS_ARENA : undefined,
   create: host => new Kargas(host),
 };

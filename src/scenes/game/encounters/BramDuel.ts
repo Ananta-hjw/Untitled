@@ -159,5 +159,6 @@ export const BRAM_DUEL_ENCOUNTER: EncounterDefinition<Enemy, BramDuel> = {
   // 단계 3에서 브람과 말을 마치면 맵을 다시 열지 않고 결투가 시작되므로, 고갯길에서는 단계 4까지 그림을 미리 읽어 둔다.
   preloadSpawns: (quests, map) => (map !== 'frost-ridge-road' ? chapterFourMainOneDone(quests) : (refugeeStep(quests) ?? Infinity) <= 4)
     ? [{ key: 'bram-duelist' }] : [],
+  nextArena: (quests, map) => map === 'frost-ridge-road' && refugeeStep(quests) === 4 ? DUEL_ARENA : undefined,
   create: host => new BramDuel(host),
 };

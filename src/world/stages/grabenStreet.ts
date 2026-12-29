@@ -32,7 +32,7 @@ import { loadStageImage } from './frostRidge';
 import { preloadCurfewLights } from '../grabenDetailArt';
 import { GrabenCurfewLights } from './grabenCurfewLights';
 import type { MapStage, StageChoice, StageDefinition, StageTalk } from './MapStage';
-import { LetterCard, drawLetter } from './oldLetterArt';
+import { LETTER_PAPER, LetterCard, drawLetter, preloadLetterPaper } from './oldLetterArt';
 import { syncPeople } from './syncPeople';
 
 const STREET_FOLK_IDS: ReadonlySet<string> = new Set([
@@ -52,6 +52,7 @@ export const GRABEN_STREET_STAGE: StageDefinition = {
     loadStageImage(scene, GRABEN_ART.barracks, barracksUrl);
     preloadGrabenArt(scene, 'street');
     preloadCurfewLights(scene);
+    preloadLetterPaper(scene);
     loadStageImage(scene, ANVIL, anvilUrl);
     preloadNpcs(scene, [
       ...CHAPTER_TWELVE_FOLK.filter(n => STREET_FOLK_IDS.has(n.id)),
@@ -72,6 +73,7 @@ class GrabenStreetStage implements MapStage {
   /** 14장 메인 3: 라젠이 펴 놓은 서신과 글자 맞추기 (story/oldLetters.ts) */
   private readonly letters = new MatchPuzzle<LetterMeaning, OldLetter>(OLD_LETTERS, MEANINGS.map(m => m.id));
   private readonly cloth: Phaser.GameObjects.Graphics;
+  private readonly letter: Phaser.GameObjects.Image;
   private readonly card: LetterCard;
 
   constructor(ctx: StageContext) {
@@ -79,7 +81,9 @@ class GrabenStreetStage implements MapStage {
     if ((curfewStep(ctx.quests) ?? 0) > 1) this.patrol.settle();
     this.landmarks = placeLandmarks(ctx.scene);
     this.lights = new GrabenCurfewLights(ctx.scene);
-    this.cloth = ctx.scene.add.graphics().setDepth(-60).setName('street-letter-cloth');
+    this.cloth = ctx.scene.add.graphics().setDepth(-58).setName('street-letter-cloth');
+    this.letter = ctx.scene.add.image(LETTER_CLOTH.x, LETTER_CLOTH.y, LETTER_PAPER)
+      .setDisplaySize(166, 70).setDepth(-59).setName('street-unfolded-letter');
     this.card = new LetterCard(ctx.scene);
     if ((letterStep(ctx.quests) ?? 0) > 1) this.letters.settle();
     this.refreshVisuals();
@@ -231,6 +235,7 @@ class GrabenStreetStage implements MapStage {
   destroy(): void {
     this.lights.destroy();
     this.cloth.destroy();
+    this.letter.destroy();
     this.card.destroy();
     for (const image of this.landmarks.objects) image.destroy();
   }
@@ -269,11 +274,9 @@ class GrabenStreetStage implements MapStage {
   /** 라젠 곁의 천 위에 편 서신. 읽은 글자는 검게, 아직 모르는 글자는 붉게 남는다. */
   private drawCloth(): void {
     const step = letterStep(this.ctx.quests), g = this.cloth.clear();
-    if (step === undefined || step > 2) return;
+    this.letter.setVisible(step !== undefined && step <= 2);
+    if (!this.letter.visible) return;
     const { x, y } = LETTER_CLOTH;
-    g.fillStyle(0x3d3047, 1).fillRoundedRect(x - 92, y - 40, 184, 80, 10).fillStyle(0xe9dcbb, 1).fillRoundedRect(x - 76, y - 30, 152, 60, 4)
-      .lineStyle(1.5, 0x9a8560, .7);
-    for (const dy of [-20, -13, 18]) g.lineBetween(x - 62, y + dy, x + (dy > 0 ? 22 : 58), y + dy);
     OLD_LETTERS.forEach((letter, i) =>
       drawLetter(g, letter, x - 51 + i * 34, y + 3, 11, this.letters.settled.includes(letter) ? 0x2d2419 : 0xb3261b, 1, .8));
   }

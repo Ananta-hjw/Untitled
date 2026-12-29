@@ -38,6 +38,9 @@ const cardTheme = (title?: BossTitle): BossCardTheme => THEMES[title?.rank ?? 'n
  * 보스 화면 표시: 나타나기 전의 "보스 등장" 경고(붉은 띠와 깜박이는 글)와, 싸우는 동안 화면 위 가운데의 체력 막대.
  * 경고의 깜박임은 장면의 게임 시계로 움직여 일시정지·대화 중에는 멈춘다.
  */
+/** 체력 막대 위의 이름 */
+const barText = (name: string, level: number): string => `${name}  Lv. ${level}`;
+
 export class BossHud {
   private readonly scene: Phaser.Scene;
   private readonly turns: PaintTurns;
@@ -254,12 +257,18 @@ export class BossHud {
     this.warningTheme = cardTheme(title);
     // 보스가 나타나는 프레임은 할 일이 몰리므로, 이름 카드의 글자는 경고가 떠 있는 동안 한 프레임에 하나씩 미리 그린다.
     this.upcoming = title && !this.card ? this.titleTexts(name, title) : [];
-    this.warnTitle.setColor(this.warningTheme.ink);
-    this.warnName.setText(`${name} — ${subtitle}`);
+    this.turns.put('boss-warning',
+      () => restyle(this.warnTitle, this.warnTitle.text, { color: this.warningTheme.ink }),
+      () => restyle(this.warnName, `${name} — ${subtitle}`));
     this.warnBands.setVisible(true);
     this.warnTitle.setVisible(true);
     this.warnName.setVisible(true);
     this.updateWarning(now);
+  }
+
+  /** 곧 띄울 체력 막대의 이름도 경고 동안 미리 그려 둔다 */
+  readyBar(name: string, level: number): void {
+    if (!this.shown) this.upcoming.push(() => restyle(this.barName, barText(name, level)));
   }
 
   hideWarning(): void {
@@ -293,10 +302,10 @@ export class BossHud {
     this.turns.drop('boss-damage');
     this.damageLabel.setVisible(false).setText('');
     this.shown = {
-      name: `${name}  Lv. ${level}`, hp, maxHp, phase: 1,
+      name: barText(name, level), hp, maxHp, phase: 1,
       stagger, maxStagger, stunned: false, stunRatio: 0, regenerating: false, regenPulse: 0,
     };
-    this.barName.setVisible(true).setText(this.shown.name);
+    restyle(this.barName.setVisible(true), this.shown.name);
     this.bar.setVisible(true);
     this.staggerLabel.setVisible(maxStagger > 0);
     this.drawBar();

@@ -4,6 +4,8 @@ import grabenDayUrl from '../assets/chapter12/cards/day.webp?url';
 import grabenNightUrl from '../assets/chapter12/cards/night.webp?url';
 import quarryDayUrl from '../assets/chapter13/cards/quarry-day.webp?url';
 import quarryDuskUrl from '../assets/chapter13/cards/quarry-dusk.webp?url';
+import gateDawnUrl from '../assets/chapter14/cards/gate-dawn.webp?url';
+import windowDawnUrl from '../assets/chapter14/cards/window-dawn.webp?url';
 import type { ChapterCardId, ChapterCardView } from '../story/chapterCards';
 
 const FONT = 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
@@ -14,6 +16,8 @@ const CARD_ART: Partial<Record<ChapterCardId, { readonly key: string; readonly u
   'end-12': { key: 'chapter-card-graben-night', url: grabenNightUrl },
   'start-13': { key: 'chapter-card-quarry-day', url: quarryDayUrl },
   'end-13': { key: 'chapter-card-quarry-dusk', url: quarryDuskUrl },
+  'start-14': { key: 'chapter-card-graben-gate-dawn', url: gateDawnUrl },
+  'end-14': { key: 'chapter-card-graben-window-dawn', url: windowDawnUrl },
 };
 
 /** 카드 연출의 시간(ms, 그리는 시계) */

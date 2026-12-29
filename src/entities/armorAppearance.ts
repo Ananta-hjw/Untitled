@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { PaintQueue, type PaintJob } from '../core/paintQueue';
+import { uploadCanvas } from '../world/bakedTexture';
 import { paintArmorMaterials, paintBakedWeapon, type ArmorPalette } from './armorMaterials';
 import type { WeaponId } from './weaponPose';
 
@@ -60,8 +61,8 @@ class SheetPainting implements PaintJob {
     const pen = this.ensurePen();
     if (this.next < frames.length) this.paint(pen, frames[this.next++]!);
     if (this.next < frames.length) return false;
-    const texture = this.scene.textures.addCanvas(sheetKey(this.sheet), pen.canvas);
-    for (const { name, x, y, w, h } of frames) if (texture && !texture.has(name)) texture.add(name, 0, x, y, w, h);
+    const texture = uploadCanvas(this.scene.textures, sheetKey(this.sheet), pen.canvas);
+    for (const { name, x, y, w, h } of frames) if (!texture.has(name)) texture.add(name, 0, x, y, w, h);
     return true;
   }
 

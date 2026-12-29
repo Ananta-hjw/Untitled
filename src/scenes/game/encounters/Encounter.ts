@@ -258,6 +258,8 @@ export interface EncounterDefinition<E, T extends Encounter<E> = Encounter<E>> {
   active?(quests: QuestState, map: MapId): boolean;
   /** 그림을 미리 읽어 둘 적 (어느 단계에서든 나올 수 있는 것) */
   preloadSpawns?(quests: QuestState, map: MapId, readSave: (key: string) => string | null): readonly { readonly key: EnemyKey }[];
+  /** 지금 다가가면 설 정해진 결계 (고리 그림을 미리 구워 둔다). 싸울 단계가 아니면 undefined */
+  nextArena?(quests: QuestState, map: MapId): Arena | undefined;
   create(host: EncounterHost<E>): T;
 }
 
