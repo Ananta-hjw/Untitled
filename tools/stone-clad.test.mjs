@@ -4,7 +4,7 @@ import test from 'node:test';
 import { StoneCladSkills } from '../src/combat/bosses/StoneCladSkills.ts';
 import { SHATTER } from '../src/combat/shatter.ts';
 import {
-  CLAD_DECKS, PHRASES, STONE_CLAD as S, STONE_PARTS, StoneArmor, drawCladSkill, grainSide, heldInArena, isBodyBlow, onSpikes, otherRows,
+  CLAD_DECKS, PHRASES, STONE_CLAD as S, STONE_PARTS, StoneArmor, dashContactMs, drawCladSkill, grainSide, heldInArena, isBodyBlow, onSpikes, otherRows,
   scatterRocks, sideOf, spikeRows, spikeSpots, standBeside, stormDirections, stormsDue, underDive, underRock, windupOf,
 } from '../src/combat/stoneClad.ts';
 import { BLOCK, PLAYER_SPEED } from '../src/config.ts';
@@ -32,7 +32,7 @@ function fight(over = {}) {
   skills.arena = ARENA;
   skills.start(0);
   const f = {
-    body, skills, time: 0, events: [], shards: 0, hero: { x: 150, y: 0, alive: true, isAttacking: false }, onStrike: () => false,
+    body, skills, time: 0, events: [], glints: [], shards: 0, hero: { x: 150, y: 0, alive: true, isAttacking: false }, onStrike: () => false,
     /** ms 동안 한 프레임씩. 숨 고르기가 끝난 몸은 다시 쫓는다 */
     run(ms, each) {
       for (const until = f.time + ms; f.time < until;) {
@@ -40,7 +40,7 @@ function fight(over = {}) {
         const turn = {
           time: f.time, dt: 0.016, player: f.hero, opponent: f.hero, area: {}, struck() {},
           signal: kind => f.events.push(kind), blow: (kind, hit) => f.events.push(hit ? `${kind}!` : kind),
-          strike: hit => { if (!hit.melee) f.shards++; else f.events.push(hit.chargeOnly ? 'red' : 'gold'); return f.onStrike(hit); }, glint: (_x, _y, kind) => f.events.push(`glint-${kind}`),
+          strike: hit => { if (!hit.melee) f.shards++; else f.events.push(hit.chargeOnly ? 'red' : 'gold'); return f.onStrike(hit); }, glint: (_x, _y, kind, leadMs) => { f.events.push(`glint-${kind}`); f.glints.push({ kind, at: f.time, lands: f.time + leadMs }); },
         };
         skills.linger(turn);
         if (body.state === 'skill') skills.update(turn);
@@ -196,6 +196,29 @@ test('안광은 닿기 전에 알맞은 때 뜬다', () => {
   }
 });
 
+test('안광이 알린 때에 공격이 닿는다: 스쳐 베기는 거리만큼, 돌조각은 날아와 닿기 직전에 알린다', () => {
+  for (const [skill, near] of [['slash', 0], ['shards', S.shard.rx]]) {
+    const f = only(skill), landed = [];
+    f.onStrike = hit => {
+      const { x, y } = f.hero, dx = hit.toX - hit.fromX, dy = hit.toY - hit.fromY, l2 = dx * dx + dy * dy || 1;
+      const t = Math.max(0, Math.min(1, ((x - hit.fromX) * dx + (y - hit.fromY) * dy) / l2));
+      const hits = ((x - hit.fromX - dx * t) / hit.radiusX) ** 2 + ((y - hit.fromY - dy * t) / hit.radiusY) ** 2 <= 1;
+      if (hits) landed.push(f.time);
+      return hits;
+    };
+    f.until(c => c?.step === 'recover');
+    f.run(700);
+    const warned = f.glints.filter(g => g.kind === 'parry');
+    assert.equal(landed.length, near ? 3 : 2, skill);
+    warned.forEach((g, i) => {
+      assert.ok(Math.abs(g.lands - landed[i]) <= 40, `${skill} ${i}: ${g.lands - landed[i]}ms`);
+      assert.ok(landed[i] - g.at >= BLOCK.bossGlintLeadMs - 50, `${skill} ${i}: ${landed[i] - g.at}ms 전`);
+    });
+  }
+  assert.equal(dashContactMs(0), 0);
+  assert.ok(dashContactMs(S.dash.stand) > 0 && dashContactMs(S.dash.stand) < S.dash.strikeMs);
+});
+
 test('칼타를 모두 정밀 패링하면 휘청이고, 하나라도 놓치면 그대로 끝난다', () => {
   for (const all of [true, false]) {
     const f = only('slash');
@@ -211,7 +234,8 @@ test('빨간 꼬리는 차지 패링으로 세운다: 꼬리의 돌이 부서지
   const f = only('slash', 2);
   f.onStrike = hit => !!hit.chargeOnly && f.skills.unbound(f.time);
   f.until(() => f.skills.casting?.why === 'tail', 120000);
-  assert.ok(f.events.includes('glint-charge'));
+  const red = f.glints.find(g => g.kind === 'charge');
+  assert.ok(red.lands - red.at >= BLOCK.chargeHoldMs + 300, '보고 나서 차지 패링을 모을 틈이 있다');
   assert.equal(f.skills.armor.has('tail'), false);
 });
 

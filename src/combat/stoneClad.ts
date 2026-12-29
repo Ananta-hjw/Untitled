@@ -111,6 +111,16 @@ export function windupOf({ kind, windupMs }: Beat, bare: boolean): number {
   return Math.min(windupMs, Math.max(STONE_CLAD.minWindupMs, windupMs * STONE_CLAD.bareHaste));
 }
 
+/** 스쳐 베기가 때의 몫 t(0~1)까지 나아간 거리의 몫. 튀어 나가며 느려진다 */
+export const dashShare = (t: number): number => 1 - (1 - t) ** 2;
+
+/** 스쳐 베기가 뛰쳐나간 뒤 distance만큼 떨어진 상대에게 닿기까지의 시간 */
+export function dashContactMs(distance: number): number {
+  const { reach, rx, distance: run, strikeMs } = STONE_CLAD.dash;
+  const share = Math.max(0, Math.min(1, (distance - reach - rx) / run));
+  return strikeMs * (1 - Math.sqrt(1 - share));
+}
+
 /** 다음 기술을 뽑는다. 남은 패(deck)를 고치며, 비면 새로 섞되 방금 쓴 기술(last)이 곧바로 또 나오지 않게 한다 */
 export function drawCladSkill(deck: CladSkill[], pool: readonly CladSkill[], last: CladSkill | undefined, roll: () => number): CladSkill {
   if (!deck.length) {

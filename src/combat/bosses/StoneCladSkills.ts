@@ -3,7 +3,7 @@ import type { Arena } from '../bossArena.ts';
 import type { HazardKind } from '../Enemy';
 import type { GlintKind } from '../ImpactEffects';
 import {
-  CLAD_DECKS, PHRASES, STONE_CLAD, StoneArmor, drawCladSkill, flat, grainSide, isBodyBlow, isBuried, onSpikes, otherRows,
+  CLAD_DECKS, PHRASES, STONE_CLAD, StoneArmor, dashContactMs, drawCladSkill, dashShare, flat, grainSide, isBodyBlow, isBuried, onSpikes, otherRows,
   scatterRocks, sideOf, spikeRows, standBeside, stormDirections, stormsDue, underDive, underRock, windupOf,
   type Beat, type BeatKind, type CladSkill, type SpikeRows, type StonePart,
 } from '../stoneClad.ts';
@@ -47,7 +47,9 @@ export interface CladCast {
 /** 떨어지거나(fall) 땅에서 솟는(rise) 돌. 악절이 끝나도 정한 때에 닿는다 */
 export interface CladRock extends Vec { kind: 'fall' | 'rise'; from: number; landsAt: number }
 /** 날아가는 돌조각 */
-export interface CladShard extends Vec { dx: number; dy: number; speed: number; gone: number; range: number; scale: number }
+export interface CladShard extends Vec { dx: number; dy: number; speed: number; gone: number; range: number; scale: number;
+  /** 겨누어 던져서, 닿기 직전에 안광으로 알려야 한다 (돌꽃의 고리는 알리지 않는다) */
+  warns?: boolean }
 
 /** 이보다 먼 돌조각은 닿을 수 없으니 묻지 않는다 (돌꽃은 돌조각이 수십 개다) */
 const reachable = (hero: Vec, shard: Vec): boolean => Math.abs(hero.x - shard.x) < 220 && Math.abs(hero.y - shard.y) < 170;
@@ -331,7 +333,7 @@ export class StoneCladSkills extends SkillCaster<CladCast> {
     switch (kind) {
       case 'dash':
         if (elapsed < windupMs - S.dash.lockMs) this.look(opponent);
-        this.glint(cast, turn, windupMs + S.dash.strikeMs * 0.35 - elapsed, 'parry');
+        this.glint(cast, turn, windupMs + dashContactMs(flat(this.body.character, opponent)) - elapsed, 'parry');
         break;
       case 'upper':
         this.closeIn(turn, elapsed < windupMs * 0.72, S.upper);
@@ -343,8 +345,8 @@ export class StoneCladSkills extends SkillCaster<CladCast> {
         break;
       case 'dive': this.hover(cast, turn, elapsed); break;
       case 'throw':
+        // 안광은 던질 때가 아니라 돌조각이 닿기 직전에 뜬다 (warnOfShard)
         this.look(opponent);
-        this.glint(cast, turn, windupMs + 220 - elapsed, 'parry');
         break;
       case 'spikes': this.glint(cast, turn, windupMs - elapsed, 'dodge', opponent); break;
       case 'pillar': this.stalk(turn); break;
@@ -415,7 +417,7 @@ export class StoneCladSkills extends SkillCaster<CladCast> {
   /** 스쳐 베기: 시온을 꿰뚫고 지나간다. 막혀도 멈추지 않는다 */
   private dash(cast: CladCast, turn: SkillTurn, elapsed: number): void {
     const { time, area } = turn, { body } = this, { character: c, aim } = body, D = S.dash;
-    const t = Math.min(1, elapsed / D.strikeMs), share = 1 - (1 - t) ** 2, step = (share - cast.done!) * D.distance;
+    const t = Math.min(1, elapsed / D.strikeMs), share = dashShare(t), step = (share - cast.done!) * D.distance;
     const from = { x: c.x, y: c.y };
     if (!cast.done && share > 0) this.painter.scrape('paw', c, aim, time);
     cast.done = share;
@@ -473,7 +475,7 @@ export class StoneCladSkills extends SkillCaster<CladCast> {
   private throwShard({ opponent }: SkillTurn): void {
     const { body: { character: c, aim } } = this, H = S.shard, x = c.x + aim.x * 70, y = c.y + aim.y * 42;
     const dx = opponent.x - x, dy = opponent.y - y, length = Math.hypot(dx, dy) || 1;
-    this.shards.push({ x, y, dx: dx / length, dy: dy / length, speed: H.speed, gone: 0, range: H.range, scale: H.damageScale });
+    this.shards.push({ x, y, dx: dx / length, dy: dy / length, speed: H.speed, gone: 0, range: H.range, scale: H.damageScale, warns: true });
   }
 
   /** 돌꽃의 고리 하나 */
@@ -515,6 +517,7 @@ export class StoneCladSkills extends SkillCaster<CladCast> {
       shard.x += shard.dx * step;
       shard.y += shard.dy * step;
       shard.gone += step;
+      if (shard.warns) this.warnOfShard(shard, turn);
       if (!reachable(player, shard)) {
         if (shard.gone >= shard.range) shards.splice(i, 1);
         continue;
@@ -524,6 +527,15 @@ export class StoneCladSkills extends SkillCaster<CladCast> {
       this.flying = false;
       if ((hit || shard.gone >= shard.range) && shards[i] === shard) shards.splice(i, 1);
     }
+  }
+
+  /** 날아오는 돌조각이 닿기 직전의 안광 */
+  private warnOfShard(shard: CladShard, turn: SkillTurn): void {
+    const { player } = turn, ahead = (player.x - shard.x) * shard.dx + (player.y - shard.y) * shard.dy - S.shard.rx;
+    const left = (ahead / shard.speed) * 1000;
+    if (left > BLOCK.bossGlintLeadMs) return;
+    shard.warns = false;
+    if (left > 0) turn.glint(shard.x, shard.y - 54, 'parry', left);
   }
 
   private blow(turn: SkillTurn, kind: HazardKind, from: Vec, hit: boolean): void {
@@ -605,7 +617,8 @@ export class StoneCladSkills extends SkillCaster<CladCast> {
 
   /** 타마다 한 번, 닿기 직전의 안광 */
   private glint(cast: CladCast, turn: SkillTurn, left: number, kind: GlintKind, at?: Vec): void {
-    const lead = kind === 'dodge' ? BLOCK.unblockableGlintLeadMs : BLOCK.bossGlintLeadMs;
+    // 빨간 안광은 보고 나서 차지 패링을 모을 틈까지 준다.
+    const lead = kind === 'parry' ? BLOCK.bossGlintLeadMs : BLOCK.unblockableGlintLeadMs;
     if (cast.glinted || left > lead) return;
     cast.glinted = true;
     const { character: c, aim, stats } = this.body;
