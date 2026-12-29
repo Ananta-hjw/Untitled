@@ -122,5 +122,6 @@ export const STONE_CLAD_ENCOUNTER: EncounterDefinition<Enemy, StoneClad> = {
   id: 'stone-clad',
   active: (_quests, map) => map === STONE_GORGE,
   preloadSpawns: quests => quests['stone-wearer']?.status === 'active' ? [{ key: 'stone-clad' }] : [],
+  nextArena: quests => stoneCladActive(quests) ? STONE_CLAD_ARENA : undefined,
   create: host => new StoneClad(host),
 };

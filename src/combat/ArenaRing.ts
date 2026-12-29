@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { sceneTurns } from '../ui/sceneTurns';
 import { bakeTexture } from '../world/bakedTexture';
 import type { Arena } from './bossArena';
 import { ringStrips, type RingBand } from './ringStrips';
@@ -20,7 +21,7 @@ const band = (rx: number, ry: number, inX: number, inY: number, outX: number, ou
 
 /**
  * 보스전 결계의 바닥 고리: 겹겹이 두른 안개 띠, 천천히 도는 안개 구슬, 깜박이는 안쪽 선.
- * 그림은 한 번만 굽고 매 프레임에는 크기·회전·투명도만 바꾼다. 세 겹 모두 화면보다 크고 가운데가 비어 있어서
+ * 그림은 한 번만, 한 프레임에 한 겹씩 굽고 매 프레임에는 크기·회전·투명도만 바꾼다. 세 겹 모두 화면보다 크고 가운데가 비어 있어서
  * 색이 있는 띠만 잘라 그린다(ringStrips.ts). 통째로 그리면 투명한 가운데까지 화면을 세 번 더 칠해 휴대폰이 버벅였다.
  */
 export class ArenaRing {
@@ -32,14 +33,19 @@ export class ArenaRing {
 
   constructor(scene: Phaser.Scene) { this.scene = scene; }
 
-  /** 이 결계에 맞춘 고리를 준비해 제자리에 놓는다 */
-  show(arena: Arena): void {
+  /** 이 크기의 고리를 미리 구워 둔다. 큰 그림 세 장이라 한꺼번에 구우면 보스 경고가 뜨는 순간 화면이 멈춘다. */
+  prepare(arena: Arena): void {
     const size = `${Math.round(arena.rx)}x${Math.round(arena.ry)}`;
     if (size !== this.size) {
       this.size = size;
       this.group?.destroy();
       this.build(arena, size);
     }
+  }
+
+  /** 이 결계에 맞춘 고리를 제자리에 놓는다. 아직 덜 구운 겹은 다음 프레임들에 하나씩 나타난다. */
+  show(arena: Arena): void {
+    this.prepare(arena);
     this.group?.setPosition(arena.x, arena.y).setVisible(true);
   }
 
@@ -59,13 +65,23 @@ export class ArenaRing {
 
   private build({ rx, ry }: Arena, size: string): void {
     const { scene } = this, w = Math.ceil((rx + PAD) * 2 * BAKE), h = Math.ceil((ry + PAD * 1.3) * 2 * BAKE);
-    const base = this.layer(`boss-arena-base-${size}`, w, h, band(rx, ry, 8, 14, 122, 78), pen => paintBands(pen, w / 2, h / 2, rx * BAKE, ry * BAKE));
-    this.inner = this.layer(`boss-arena-inner-${size}`, w, h, band(rx, ry, 9, 6, 0, 0), pen => paintInner(pen, w / 2, h / 2, rx * BAKE, ry * BAKE));
+    const group = this.group = scene.add.container(0, 0).setDepth(DEPTH).setName('arena-ring').setVisible(false);
     // 안개 구슬은 둥근 궤도에 구워 두고, 납작하게 누른 틀 안에서 돌려 타원을 따라 돌게 한다.
+    const flattened = scene.add.container(0, 0).setScale(1, ry / Math.max(1, rx));
     const wide = Math.ceil((rx + 60) * 2 * BAKE);
-    this.wisps = this.layer(`boss-arena-wisp-${size}`, wide, wide, band(rx, rx, 12, 12, 58, 58), pen => paintWisps(pen, wide / 2, rx));
-    const flattened = scene.add.container(0, 0, [this.wisps]).setScale(1, ry / Math.max(1, rx));
-    this.group = scene.add.container(0, 0, [base, flattened, this.inner]).setDepth(DEPTH).setName('arena-ring');
+    this.wisps = this.inner = undefined;
+    sceneTurns(scene).put('arena-ring', () => {
+      group.add(this.layer(`boss-arena-base-${size}`, w, h, band(rx, ry, 8, 14, 122, 78), pen => paintBands(pen, w / 2, h / 2, rx * BAKE, ry * BAKE)));
+      return true;
+    }, () => {
+      this.wisps = this.layer(`boss-arena-wisp-${size}`, wide, wide, band(rx, rx, 12, 12, 58, 58), pen => paintWisps(pen, wide / 2, rx));
+      group.add(flattened.add(this.wisps));
+      return true;
+    }, () => {
+      this.inner = this.layer(`boss-arena-inner-${size}`, w, h, band(rx, ry, 9, 6, 0, 0), pen => paintInner(pen, w / 2, h / 2, rx * BAKE, ry * BAKE));
+      group.add(this.inner);
+      return true;
+    });
   }
 
   /** 한 겹을 구워 색이 있는 띠들로 놓는다 */

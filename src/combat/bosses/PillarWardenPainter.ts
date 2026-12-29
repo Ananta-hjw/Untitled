@@ -41,6 +41,58 @@ const BURST_MS = { crumble: CRUMBLE_MS, collision: 380, parry: 280, 'charge-parr
 type Burst = keyof typeof BURST_MS;
 interface Impact extends Vec { at: number; frame: Burst; bodyDepth: number }
 
+/** 기술에 쓰는 작은 그림들. 하나씩 구울 수 있어 경고가 떠 있는 동안 미리 나눠 굽는다(registry.ts). */
+export const wardenArt = (textures: Phaser.Textures.TextureManager): Array<() => void> => [
+  () => bakeTexture(textures, RING_TEX, 160, 160, pen => {
+    pen.strokeStyle = '#ffffff';
+    pen.lineWidth = 6;
+    pen.beginPath();
+    pen.arc(80, 80, 74, 0, Math.PI * 2);
+    pen.stroke();
+  }),
+  () => bakeTexture(textures, DISC_TEX, 128, 128, pen => {
+    pen.fillStyle = '#ffffff';
+    pen.beginPath();
+    pen.arc(64, 64, 62, 0, Math.PI * 2);
+    pen.fill();
+  }),
+  () => bakeTexture(textures, SHARD_SHADOW_TEX, 64, 26, pen => {
+    pen.fillStyle = 'rgba(20, 14, 26, 0.38)';
+    pen.beginPath();
+    pen.ellipse(32, 13, 30, 11, 0, 0, Math.PI * 2);
+    pen.fill();
+  }),
+  () => bakeTexture(textures, SHARD_CORE_TEX, 92, 48, pen => {
+    const grad = pen.createLinearGradient(8, 24, 66, 24);
+    grad.addColorStop(0, 'rgba(255, 226, 160, 0)');
+    grad.addColorStop(1, 'rgba(255, 226, 160, 0.72)');
+    pen.fillStyle = grad;
+    pen.fillRect(8, 15, 58, 18);
+    pen.fillStyle = '#ffe2a0';
+    pen.beginPath();
+    pen.arc(68, 24, 20, 0, Math.PI * 2);
+    pen.fill();
+    pen.fillStyle = '#ffffff';
+    pen.beginPath();
+    pen.arc(68, 24, 10, 0, Math.PI * 2);
+    pen.fill();
+  }),
+  () => bakeTexture(textures, SHARD_ROCK_TEX, 82, 38, pen => {
+    const grad = pen.createLinearGradient(8, 19, 60, 19);
+    grad.addColorStop(0, 'rgba(142, 134, 168, 0)');
+    grad.addColorStop(1, 'rgba(142, 134, 168, 0.45)');
+    pen.fillStyle = grad;
+    pen.fillRect(8, 14, 52, 10);
+    pen.fillStyle = '#5c576e';
+    pen.strokeStyle = '#c8c0df';
+    pen.lineWidth = 3;
+    pen.beginPath();
+    pen.arc(62, 19, 15, 0, Math.PI * 2);
+    pen.fill();
+    pen.stroke();
+  }),
+];
+
 /** 석주 파수꾼의 그림: 솟는 기둥, 울림의 고리와 기둥 뒤의 안전한 그늘, 돌진할 길, 공명선, 돌파편, 열린 가슴의 빛, 무너지는 돌조각 */
 export class PillarWardenPainter {
   private readonly scene: Phaser.Scene;
@@ -79,7 +131,7 @@ export class PillarWardenPainter {
     this.ground = scene.add.graphics().setDepth(GROUND).setName('warden-ground');
     this.shadeG = scene.add.graphics().setDepth(GROUND + 0.2).setName('warden-shade').setVisible(false);
     this.air = scene.add.graphics().setDepth(900).setName('warden-air');
-    this.bakeHelpers(scene);
+    for (const bake of wardenArt(scene.textures)) bake();
     const ready = this.artReady = registerBossEffect(scene, PILLAR_WARDEN_ART);
     const piece = (name: string, frame: string) => scene.add.image(0, 0, ready ? PILLAR_WARDEN_ART : '__WHITE', ready ? frame : undefined)
       .setName(`warden-${name}`).setVisible(false);
@@ -89,57 +141,6 @@ export class PillarWardenPainter {
     this.shockwave = piece('shockwave', 'ring-start').setDepth(GROUND + 1);
     this.chest = piece('chest-light', 'chest');
     this.wake = piece('ram-wake', 'wake').setDepth(GROUND + 1);
-  }
-
-  private bakeHelpers(scene: Phaser.Scene): void {
-    bakeTexture(scene.textures, RING_TEX, 160, 160, pen => {
-      pen.strokeStyle = '#ffffff';
-      pen.lineWidth = 6;
-      pen.beginPath();
-      pen.arc(80, 80, 74, 0, Math.PI * 2);
-      pen.stroke();
-    });
-    bakeTexture(scene.textures, DISC_TEX, 128, 128, pen => {
-      pen.fillStyle = '#ffffff';
-      pen.beginPath();
-      pen.arc(64, 64, 62, 0, Math.PI * 2);
-      pen.fill();
-    });
-    bakeTexture(scene.textures, SHARD_SHADOW_TEX, 64, 26, pen => {
-      pen.fillStyle = 'rgba(20, 14, 26, 0.38)';
-      pen.beginPath();
-      pen.ellipse(32, 13, 30, 11, 0, 0, Math.PI * 2);
-      pen.fill();
-    });
-    bakeTexture(scene.textures, SHARD_CORE_TEX, 92, 48, pen => {
-      const grad = pen.createLinearGradient(8, 24, 66, 24);
-      grad.addColorStop(0, 'rgba(255, 226, 160, 0)');
-      grad.addColorStop(1, 'rgba(255, 226, 160, 0.72)');
-      pen.fillStyle = grad;
-      pen.fillRect(8, 15, 58, 18);
-      pen.fillStyle = '#ffe2a0';
-      pen.beginPath();
-      pen.arc(68, 24, 20, 0, Math.PI * 2);
-      pen.fill();
-      pen.fillStyle = '#ffffff';
-      pen.beginPath();
-      pen.arc(68, 24, 10, 0, Math.PI * 2);
-      pen.fill();
-    });
-    bakeTexture(scene.textures, SHARD_ROCK_TEX, 82, 38, pen => {
-      const grad = pen.createLinearGradient(8, 19, 60, 19);
-      grad.addColorStop(0, 'rgba(142, 134, 168, 0)');
-      grad.addColorStop(1, 'rgba(142, 134, 168, 0.45)');
-      pen.fillStyle = grad;
-      pen.fillRect(8, 14, 52, 10);
-      pen.fillStyle = '#5c576e';
-      pen.strokeStyle = '#c8c0df';
-      pen.lineWidth = 3;
-      pen.beginPath();
-      pen.arc(62, 19, 15, 0, Math.PI * 2);
-      pen.fill();
-      pen.stroke();
-    });
   }
 
   private putRing(x: number, y: number, w: number, h: number, tint: number, alpha: number): void {

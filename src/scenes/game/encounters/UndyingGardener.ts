@@ -141,5 +141,6 @@ export class UndyingGardener implements Encounter<Enemy> {
 
 export const UNDYING_GARDENER_ENCOUNTER: EncounterDefinition<Enemy, UndyingGardener> = {
   id: 'undying-gardener',
+  nextArena: (quests, map) => gardenerActive(quests, map) ? GARDEN_ARENA : undefined,
   create: host => new UndyingGardener(host),
 };

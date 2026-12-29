@@ -4799,7 +4799,7 @@ test('물약 병 버튼은 등록 없이 남은 횟수만큼 마시고, 메뉴 �
     figure.setMovement(1,0);
     const drinkInterrupted = !figure.image.frame.name.startsWith('potion-');
     figure.setMovement(0,0);
-    tick(30);s.potionButton.pressed=true;tick();const empty=s.player.hp===110&&s.flask.left===0&&s.hud.callout.text.includes('비었다');
+    tick(30);s.potionButton.pressed=true;tick();s.hud.turns.flush();const empty=s.player.hp===110&&s.flask.left===0&&s.hud.callout.text.includes('비었다');
     s.healAtClinic();const refilled={left:s.flask.left,label:s.potionButton.text.text};
     s.player.hp=10;s.drawHud();
     s.openPause();s.potionButton.pressed=true;tick(2);s.pauseMenu.close();tick(2);

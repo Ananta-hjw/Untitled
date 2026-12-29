@@ -1,5 +1,6 @@
 // 지금 맵의 전투 사건들을 들고 생명주기에 맞춰 부른다 (docs/refactor-plan.md 8단계).
 // 등록부를 생성자로 받으므로 Phaser 없이 Node 테스트로 확인할 수 있다(tools/encounter-runner.test.mjs).
+import type { Arena } from '../../../combat/bossArena';
 import type { HazardKind } from '../../../combat/Enemy';
 import type { EnemyKey } from '../../../combat/monsterTypes';
 import type { ArenaPost } from '../../../entities/companion';
@@ -27,6 +28,15 @@ export class EncounterRunner<E> {
   /** 고른 사건들이 부를 수 있는 적 (그림을 미리 읽어 둔다) */
   preloadSpawns(quests: QuestState, mapId: MapId, readSave: (key: string) => string | null): { readonly key: EnemyKey }[] {
     return this.definitions.flatMap(d => [...(d.preloadSpawns?.(quests, mapId, readSave) ?? [])]);
+  }
+
+  /** 곧 설 결계 (처음 답한 사건) */
+  nextArena(quests: QuestState, mapId: MapId): Arena | undefined {
+    for (const d of this.definitions) {
+      const arena = d.nextArena?.(quests, mapId);
+      if (arena) return arena;
+    }
+    return undefined;
   }
 
   create(host: EncounterHost<E>): void {

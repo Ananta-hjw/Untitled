@@ -68,6 +68,11 @@ export class BossArenaSystem {
     return (this.occluderCache = rects);
   }
 
+  /** 곧 설 결계의 고리를 미리 구워 둔다 */
+  prepare(arena: Arena): void {
+    this.ring.prepare(arena);
+  }
+
   /** "보스 등장" 경고와 함께: 결계 자리를 고르고 고리를 번지게 한다. `leaving`은 고른 자리를 받아 물러날 사람들을 돌려준다. */
   open(fixed: Arena | undefined, now: number, leaving: (arena: Arena) => readonly Npc[]): Arena {
     this.base = this.host.walkArea;

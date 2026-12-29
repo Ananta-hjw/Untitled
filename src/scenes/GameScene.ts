@@ -9,6 +9,7 @@ import Phaser from 'phaser';
 import type { BladeSweep } from '../combat/blade';
 import { CombatEffects } from '../combat/CombatEffects';
 import { Enemy, type HazardKind } from '../combat/Enemy';
+import { bossArt, skilledBossId } from '../combat/bosses/registry';
 import { GRABEN_CAMP_STAGE } from '../world/stages/grabenCamp';
 import { preloadBountyArt } from '../combat/bountyArt';
 import { MonsterSprite, preloadMonsters } from '../combat/MonsterSprite';
@@ -2202,6 +2203,11 @@ export class GameScene extends Phaser.Scene {
   private bossFightHost(): BossFightHost<Enemy> {
     return {
       showWarning: (name, now, epithet, title) => this.bossHud?.showWarning(name, now, epithet, title),
+      readyBoss: ({ key, level, boss, midBoss }, barName) => {
+        const kind = key as keyof typeof MONSTERS;
+        this.bossHud?.readyBar(barName ?? MONSTERS[kind].name, level);
+        sceneTurns(this).put('boss-art', ...bossArt(this, skilledBossId(!!boss, midBoss, kind)).map(bake => () => { bake(); return true; }));
+      },
       updateWarning: now => this.bossHud?.updateWarning(now),
       hideWarning: () => this.bossHud?.hideWarning(),
       shake: (ms, intensity) => this.cameras.main.shake(ms, intensity),
@@ -3637,6 +3643,8 @@ export class GameScene extends Phaser.Scene {
   /** 머리 위 표시와 퀘스트 목록을 지금 상태로 맞춘다. */
   private refreshQuests(deferShade = false): void {
     this.encounters.questsChanged();
+    const nextArena = this.encounters.nextArena(this.quests, this.map.id);
+    if (nextArena) this.arenas.prepare(nextArena);
     this.monsterNotebook.sync();
     // 공명은 마친 단계의 rewardResonance로 자란다(브람과의 첫 결투). 카드는 장면이 조용해지면 updateResonanceGrowth가 띄운다.
     this.resonance.setPower(this.resonancePower());

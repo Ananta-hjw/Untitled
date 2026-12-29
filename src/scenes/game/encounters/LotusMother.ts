@@ -151,5 +151,6 @@ export class LotusMother implements Encounter<Enemy> {
 
 export const LOTUS_MOTHER_ENCOUNTER: EncounterDefinition<Enemy, LotusMother> = {
   id: 'lotus-mother',
+  nextArena: (quests, map) => lotusActive(quests, map) ? LOTUS_ARENA : undefined,
   create: host => new LotusMother(host),
 };

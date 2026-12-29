@@ -12,7 +12,9 @@ function fakeHost() {
     arena: undefined,
     landingPoint: { x: 900, y: 500 },
     phaseTwo: new Set(),
+    readied: [],
     showWarning: (name, now) => log.push(`warn ${name} ${now}`),
+    readyBoss: (lead, barName) => host.readied.push([lead.key, lead.level, barName]),
     updateWarning: () => {},
     hideWarning: () => log.push('hide'),
     shake: () => {},
@@ -46,6 +48,7 @@ test('경고가 끝나면 결계 안 주인공 반대편에 보스가 내려앉�
   assert.equal(fight.busy, true);
   assert.equal(fight.warningEnd, 1100);
   assert.equal(fight.pendingSpawns.length, 2);
+  assert.deepEqual(host.readied, [['corrosion-executioner', 7, undefined]], '경고가 뜰 때 보스의 글자와 그림을 미리 준비시킨다');
   fight.update(500, 16);
   assert.equal(fight.boss, undefined, '경고 중에는 나오지 않는다');
   fight.update(1100, 16);

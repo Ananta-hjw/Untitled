@@ -117,9 +117,9 @@ export class Character extends Phaser.GameObjects.Container {
           color: '#f5ead2',
           stroke: '#1a1008',
           strokeThickness: 5,
+          resolution: 2,
         })
-        .setOrigin(0.5, 1)
-        .setResolution(2);
+        .setOrigin(0.5, 1);
       this.add(this.nameText);
 
       if (options.level !== undefined) {
@@ -131,17 +131,17 @@ export class Character extends Phaser.GameObjects.Container {
             color: '#f0b445',
             stroke: '#1a1008',
             strokeThickness: 4,
+            resolution: 2,
           })
-          .setOrigin(0.5, 1)
-          .setResolution(2);
+          .setOrigin(0.5, 1);
         this.add(this.levelText);
       }
     }
 
     if (options.levelTag !== undefined && !options.name) {
       this.levelTagText = scene.add.text(0, top - 8, typeof options.levelTag === 'string' ? options.levelTag : `Lv. ${options.levelTag}`, {
-        fontFamily: 'system-ui, sans-serif', fontSize: '16px', fontStyle: 'bold', color: '#f0d27a', stroke: '#1a1008', strokeThickness: 4,
-      }).setOrigin(0.5, 1).setResolution(2);
+        fontFamily: 'system-ui, sans-serif', fontSize: '16px', fontStyle: 'bold', color: '#f0d27a', stroke: '#1a1008', strokeThickness: 4, resolution: 2,
+      }).setOrigin(0.5, 1);
       this.add(this.levelTagText);
     }
 
@@ -150,8 +150,8 @@ export class Character extends Phaser.GameObjects.Container {
       this.hpBar = scene.add.graphics().setVisible(false);
       this.add(this.hpBar);
       this.hpDamageText = scene.add.text(HP_BAR_WIDTH / 2 + 6, this.hpBarY - 6, '', {
-        fontFamily: FONT, fontSize: '13px', fontStyle: 'bold', color: '#ffeaa6', stroke: '#1a0a04', strokeThickness: 3,
-      }).setOrigin(0, 0.5).setResolution(2).setVisible(false);
+        fontFamily: FONT, fontSize: '13px', fontStyle: 'bold', color: '#ffeaa6', stroke: '#1a0a04', strokeThickness: 3, resolution: 2,
+      }).setOrigin(0, 0.5).setVisible(false);
       this.add(this.hpDamageText);
       if (this.alwaysShowHpBar) this.drawHpBar();
     }
