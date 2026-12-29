@@ -49,6 +49,7 @@ export class HillStirs implements Encounter<Enemy> {
   private rise(): void {
     const { host } = this;
     host.clearMapFoes();
+    host.hill()?.hillWakes();
     host.warnBoss([{ key: 'stone-clad', ...HILL, level: STONE_CLAD.level, boss: true, midBoss: 'stone-clad' }], '움직이는 돌 언덕', {
       arena: STONE_CLAD_ARENA,
       rise: true,

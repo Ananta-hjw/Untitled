@@ -1,3 +1,5 @@
+import masonCarryUrl from '../assets/characters/graben-mason/carry.webp?url';
+import masonCarryData from '../assets/characters/graben-mason/carry-frames.json';
 import pioSparUrl from '../assets/characters/pio/spar.webp?url';
 import pioSparFrames from '../assets/characters/pio/spar-frames.json';
 import stretcherKnightUrl from '../assets/characters/graven-knight/stretcher-pose.webp?url';
@@ -166,6 +168,8 @@ export interface StoryAction {
   scriptedWalkFrame?: number;
   /** 걸은 거리에 맞춰 반복하는 이야기 자세. */
   scriptedWalkCycle?: readonly number[];
+  /** 아래·왼쪽·오른쪽·위 순서의 이야기용 방향별 걸음. */
+  directionalWalk?: readonly (readonly number[])[];
 }
 export const SIA_UNLIT_LANTERN = 'unlit-sky-lantern';
 const evanRiverbank = specialAction('evan', 'riverbank', 365);
@@ -244,6 +248,13 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
       key: 'npc-kairen-ceiling-brace', url: kairenBraceUrl, bodyHeight: kairenBraceData.bodyHeight,
       frames: [kairenBraceData.frames[0]!, kairenBraceData.frames[1]!, kairenBraceData.frames[2]!, kairenBraceData.frames[1]!],
       fps: 2, onTalk: 'keep',
+    },
+  },
+  'graben-mason': {
+    'carry-support': {
+      key: 'npc-graben-mason-carry', url: masonCarryUrl, frames: masonCarryData.frames,
+      bodyHeight: masonCarryData.bodyHeight, fps: 0, onTalk: 'keep', deferred: true,
+      directionalWalk: [[0, 1], [2, 3], [4, 5], [6, 7]],
     },
   },
   'quarry-mason-4': markedFrames('npc-quarry-mason-4-rest', masonRestUrl, masonRestData, masonRestData.bodyHeight),

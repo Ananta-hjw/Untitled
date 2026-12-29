@@ -7,16 +7,21 @@ import storyUrl from '../assets/monsters/stone-clad/story.webp?url';
 import storyFrames from '../assets/monsters/stone-clad/story-frames.json';
 import effectsUrl from '../assets/monsters/stone-clad/effects.webp?url';
 import effectFrames from '../assets/monsters/stone-clad/effects-frames.json';
+import motionUrl from '../assets/monsters/stone-clad/motion-effects.webp?url';
+import motionFrames from '../assets/monsters/stone-clad/motion-effects-frames.json';
 
 export const CLAD_ARMOR = 'stone-clad-armor';
 export const CLAD_STORY = 'stone-clad-story';
 export const CLAD_EFFECT = 'stone-clad-effects';
+export const CLAD_MOTION = 'stone-clad-motion-effects';
+export type CladMotionFrame = keyof typeof motionFrames;
 export type RockFrame = keyof typeof armorFrames;
 
 const atlases = [
   { key: CLAD_ARMOR, url: armorUrl, frames: armorFrames },
   { key: CLAD_STORY, url: storyUrl, frames: storyFrames },
   { key: CLAD_EFFECT, url: effectsUrl, frames: effectFrames },
+  { key: CLAD_MOTION, url: motionUrl, frames: motionFrames },
 ] as const;
 
 export function preloadStoneClad(scene: Phaser.Scene): void {

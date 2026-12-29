@@ -17,6 +17,8 @@ import type { QuestState } from './quests.ts';
  * 싸움은 scenes/game/encounters/{HillStirs,CeilingHold,StoneClad}.ts.
  */
 
+export const MASON_CARRIES_SUPPORT = 'carry-support';
+
 export type QuarryMasonId = 'old-mason' | 'quarry-mason-1' | 'quarry-mason-2' | 'quarry-mason-3' | 'quarry-mason-4';
 export type ChapterThirteenNpcId = QuarryMasonId;
 
@@ -95,7 +97,7 @@ function minePeople(state: QuestState): NpcDef[] {
   if (wearer !== 0 && wearer !== 1) return [];
   const { x, y } = TRAPPED_MASONS_AT;
   return [
-    stand('kairen', KAIREN_HOLDS_AT.x, KAIREN_HOLDS_AT.y, 'right'), stand('iris', 440, 880, 'up-right'), stand('graben-mason', 430, 570, 'down-right'),
+    stand('kairen', KAIREN_HOLDS_AT.x, KAIREN_HOLDS_AT.y, 'right'), stand('iris', 440, 880, 'up-right'), { ...stand('graben-mason', 430, 570, 'down-right'), storyAction: MASON_CARRIES_SUPPORT },
     stand('old-mason', x, y - 30, 'left'), stand('quarry-mason-1', x + 90, y - 110, 'left'), stand('quarry-mason-2', x - 30, y + 110, 'left'),
     stand('quarry-mason-3', x + 120, y + 30, 'left'), { ...stand('quarry-mason-4', x + 60, y + 170, 'up-left'), storyAction: 'rest' },
   ];

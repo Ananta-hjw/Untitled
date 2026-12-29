@@ -12280,16 +12280,18 @@ test('13장 메인 1: 세 군데에서 두드려 사람들을 찾고, 칼이 안
     s.stages.use('gorge-gap-wet-gap'); flush(); const found = at();
     talk('story-narrow-gap'); flush();
     const gold = s.inventory.gold;
-    s.player.placeAt(STONE_CLAD_ARENA.x - 400, HILL.y + 160); step(200);
+    s.player.placeAt(STONE_CLAD_ARENA.x - 400, HILL.y + 160); step(1);
+    const risingArt = s.children.getByName('gorge-hill').frame.name;
+    step(199);
     const hill = s.boss, full = hill?.character.hp === hill?.character.maxHp, title = !!s.children.getByName('boss-title-card')?.visible;
     const contact = hill.contactRule?.(false) ?? null;
     s.player.invulnerableUntil = 0; s.hurtPlayer(hill, 99999, '시험'); step(3);
     const talked = s.dialogue.isOpen; flush(); await ready('stone-gorge');
     const after = { step: at(), kept: gold > 0 && s.inventory.gold === gold, alive: s.player.alive, hp: s.player.hp === s.player.maxHp, floor: s.player.hpFloor, boss: !!s.boss, note: !!s.afterglowGlow };
     talk('npc-kairen'); flush();
-    return { shut, people, leave, greeted, early, heard, knockChips, wrong, found, hill: hill?.midBoss, full, title, blocked: contact?.blocked, talked, after, end: at(), next: stepOf('keystone') };
+    return { shut, people, leave, greeted, early, heard, knockChips, wrong, found, risingArt, hill: hill?.midBoss, full, title, blocked: contact?.blocked, talked, after, end: at(), next: stepOf('keystone') };
   })()`, 110000);
-  assert.deepEqual(result, { shut: true, people: true, leave: true, greeted: true, early: 0, heard: 5, knockChips: true, wrong: 2, found: 3, hill: 'stone-clad', full: true, title: false, blocked: true, talked: true,
+  assert.deepEqual(result, { shut: true, people: true, leave: true, greeted: true, early: 0, heard: 5, knockChips: true, wrong: 2, found: 3, risingArt: 'rise', hill: 'stone-clad', full: true, title: false, blocked: true, talked: true,
     after: { step: 5, kept: true, alive: true, hp: true, floor: 0, boss: false, note: false }, end: 'done', next: 0 });
 });
 
@@ -12351,6 +12353,8 @@ test('13장 메인 3: 카이렌이 백을 세는 동안 받침돌 셋을 깨고,
     talk('npc-kairen'); flush(); step(5);
     const hold = [...s.encounters.byDefinition].find(([d]) => d.id === 'ceiling-hold')[1];
     const started = !!hold.run, pose = s.npcById('kairen').currentStoryAction, foes = s.enemies.filter(e => e.character.alive).length;
+    const mason = s.npcById('graben-mason');
+    const carrying = mason.walking && mason.figure.texture.key === 'npc-graben-mason-carry';
     const grit = s.children.getByName('mine-grit').texture.key;
     const neutralStone = s.children.getByName('mine-stone-0-0').frame.name;
     const hit = (heap, stone) => {
@@ -12378,6 +12382,7 @@ test('13장 메인 3: 카이렌이 백을 세는 동안 받침돌 셋을 깨고,
     const walking = trapped.filter((n, i) => n.walking && n.x < starts[i] - 20
       && n.figure.texture.key.startsWith('npc-' + n.def.id + '-')
       && !n.currentStoryAction).length;
+    const masonWalk = mason.figure.texture.key === 'npc-graben-mason-cardinal';
     for (let i = 0; i < 420 && !s.dialogue.isOpen; i++) step(1);
     flush(); await ready('stone-gorge');
     const out = { step: at(), floor: s.player.hpFloor, masons: s.npcs.filter(n => n.def.id.startsWith('quarry-mason') || n.def.id === 'old-mason').length };
@@ -12387,6 +12392,27 @@ test('13장 메인 3: 카이렌이 백을 세는 동안 받침돌 셋을 깨고,
     const boss = s.boss, bossName = boss?.midBoss, hillGone = !s.children.getByName('gorge-hill').visible;
     const art = boss.character.sprite.image.texture.key.startsWith('monster-stone-clad-');
     const plate = s.children.getByName('clad-paw').texture.key;
+    const skills = boss.skillsOf('stone-clad'), painter = skills.painter;
+    const body = boss.character, aim = { x: 1, y: 0 };
+    const view = { body, aim, height: boss.stats.height, armor: skills.armor, rocks: [], shards: [], arena: skills.arena, opened: false };
+    const show = (kind, stepName, extra = {}) => painter.draw({
+      ...view, cast: { at: s.now - 35, round: 0, beats: [{ kind }], step: stepName, ...extra },
+    }, s.now);
+    const cut = s.children.getByName('clad-cut'), trail = s.children.getByName('clad-burrow-trail');
+    const attackArt = ['dash', 'upper', 'tail'].map(kind => {
+      show(kind, 'strike', { from: { x: body.x - 100, y: body.y } });
+      return cut.visible && cut.frame.name;
+    });
+    show('dash', 'run', { hidden: true, from: body, to: { x: body.x + 100, y: body.y } });
+    const trailFrame = trail.visible && trail.frame.name;
+    const rows = { axis: 'x', from: skills.arena.x, width: 120, parity: 0 };
+    show('spikes', 'strike', { rows });
+    painter.rise({ x: body.x, y: body.y }, s.now);
+    painter.draw(view, s.now + 60);
+    const rockArt = [...new Set(s.children.list.filter(part => part.name === 'clad-rising-stone' && part.visible)
+      .map(part => part.frame.name))].sort();
+    painter.clear();
+    painter.stand(body);
     s.player.invulnerableUntil = s.now + 1e6;
     s.resolveEnemyHit(boss, boss.character.hurt(1e7), 1, 0, 0); step(400); flush();
     const felled = at(), lies = s.children.getByName('fallen-clad').visible;
@@ -12394,10 +12420,10 @@ test('13장 메인 3: 카이렌이 백을 세는 동안 받침돌 셋을 깨고,
     talk('npc-kairen'); flush(); await ready('graben');
     const morning = at();
     talk('npc-graben-gatekeeper'); flush();
-    return { started, pose, foes, grit, neutralStone, resting, foreman, portrait, shatterArt, wrong, first, support, broken, retry, lastHeap, beforeFarewell, walking, out, bossName, hillGone, art, plate, felled, lies, scars, morning, end: at() };
+    return { started, pose, carrying, masonWalk, foes, grit, neutralStone, resting, foreman, portrait, shatterArt, wrong, first, support, broken, retry, lastHeap, beforeFarewell, walking, out, bossName, hillGone, art, plate, attackArt, trailFrame, rockArt, felled, lies, scars, morning, end: at() };
   })()`, 110000);
-  assert.deepEqual(result, { started: true, pose: 'ceiling-brace', foes: result.foes, grit: 'mine-rescue', neutralStone: 'plain-keystone', resting: 'npc-quarry-mason-4-rest', foreman: 'npc-old-mason-cardinal', portrait: 'portrait-old-mason', shatterArt: { charge: 'shatter-side-0', contact: true }, wrong: { opened: 0, slipped: true }, first: 1, support: true, broken: true, retry: { opened: 1, back: true, gold: 432, alive: true },
-    lastHeap: true, beforeFarewell: true, walking: 5, out: { step: 2, floor: 0, masons: 5 }, bossName: 'stone-clad', hillGone: true, art: true, plate: 'stone-clad-armor', felled: 4, lies: true, scars: 'stone-clad-claw-marks', morning: 6, end: 'done' });
+  assert.deepEqual(result, { started: true, pose: 'ceiling-brace', carrying: true, masonWalk: true, foes: result.foes, grit: 'mine-rescue', neutralStone: 'plain-keystone', resting: 'npc-quarry-mason-4-rest', foreman: 'npc-old-mason-cardinal', portrait: 'portrait-old-mason', shatterArt: { charge: 'shatter-side-0', contact: true }, wrong: { opened: 0, slipped: true }, first: 1, support: true, broken: true, retry: { opened: 1, back: true, gold: 432, alive: true },
+    lastHeap: true, beforeFarewell: true, walking: 5, out: { step: 2, floor: 0, masons: 5 }, bossName: 'stone-clad', hillGone: true, art: true, plate: 'stone-clad-armor', attackArt: ['dash', 'upper', 'tail'], trailFrame: 'burrow', rockArt: ['pillar', 'spike'], felled: 4, lies: true, scars: 'stone-clad-claw-marks', morning: 6, end: 'done' });
   assert.ok(result.foes > 0);
 });
 
