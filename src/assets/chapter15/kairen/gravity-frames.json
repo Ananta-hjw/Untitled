@@ -1,0 +1,59 @@
+{
+  "frames": [
+    {
+      "name": "gravity-ready",
+      "x": 0,
+      "y": 0,
+      "w": 336,
+      "h": 392,
+      "originX": 0.5,
+      "originY": 0.9643
+    },
+    {
+      "name": "gravity-gather",
+      "x": 336,
+      "y": 0,
+      "w": 336,
+      "h": 392,
+      "originX": 0.4003,
+      "originY": 0.9643
+    },
+    {
+      "name": "gravity-press",
+      "x": 672,
+      "y": 0,
+      "w": 336,
+      "h": 392,
+      "originX": 0.3661,
+      "originY": 0.9643
+    },
+    {
+      "name": "gravity-hold",
+      "x": 0,
+      "y": 392,
+      "w": 336,
+      "h": 392,
+      "originX": 0.3512,
+      "originY": 0.9643
+    },
+    {
+      "name": "gravity-release",
+      "x": 336,
+      "y": 392,
+      "w": 336,
+      "h": 392,
+      "originX": 0.4137,
+      "originY": 0.9643
+    },
+    {
+      "name": "gravity-recover",
+      "x": 672,
+      "y": 392,
+      "w": 336,
+      "h": 392,
+      "originX": 0.4985,
+      "originY": 0.9643
+    }
+  ],
+  "bodyHeight": 354
+}

@@ -1,0 +1,58 @@
+{
+  "frames": [
+    {
+      "name": "gather-ripple",
+      "x": 0,
+      "y": 0,
+      "w": 520,
+      "h": 360,
+      "originX": 0.5,
+      "originY": 0.5
+    },
+    {
+      "name": "gather-stones",
+      "x": 520,
+      "y": 0,
+      "w": 520,
+      "h": 360,
+      "originX": 0.5,
+      "originY": 0.5
+    },
+    {
+      "name": "compress",
+      "x": 1040,
+      "y": 0,
+      "w": 520,
+      "h": 360,
+      "originX": 0.5,
+      "originY": 0.5
+    },
+    {
+      "name": "hold",
+      "x": 0,
+      "y": 360,
+      "w": 520,
+      "h": 360,
+      "originX": 0.5,
+      "originY": 0.5
+    },
+    {
+      "name": "release",
+      "x": 520,
+      "y": 360,
+      "w": 520,
+      "h": 360,
+      "originX": 0.5,
+      "originY": 0.5
+    },
+    {
+      "name": "fade",
+      "x": 1040,
+      "y": 360,
+      "w": 520,
+      "h": 360,
+      "originX": 0.5,
+      "originY": 0.5
+    }
+  ]
+}
