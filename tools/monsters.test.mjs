@@ -55,9 +55,11 @@ test('방향별 몬스터 시트에는 실사용 WebP와 프레임 좌표가 있
       }
     }
     for (const sheet of Object.keys(data.sheets)) assert.ok(existsSync(new URL(sheet.replace('.png', '.webp'), root)));
-    for (const [action, facings] of [['walk', directions], ['attack', attackDirections]]) {
-      assert.equal(data.frames.filter(f => f.animation === action).length, facings.length * 4, kind);
-      for (const direction of facings) for (let pose = 0; pose < 4; pose++) {
+    const actions = [['walk', directions, kind === 'wall-climber' ? 2 : 4], ['attack', attackDirections, 4]];
+    if (kind === 'wall-climber') actions.push(['climber-lamp', directions, 2], ['climber-blind', directions, 2]);
+    for (const [action, facings, poses] of actions) {
+      assert.equal(data.frames.filter(f => f.animation === action).length, facings.length * poses, kind);
+      for (const direction of facings) for (let pose = 0; pose < poses; pose++) {
         assert.ok(data.frames.some(f => f.name === `${action}-${direction}-${pose}`), `${kind}/${action}-${direction}-${pose}`);
       }
     }

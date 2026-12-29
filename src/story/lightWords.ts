@@ -80,7 +80,7 @@ export class LightWordsRun {
 
 export const LIGHT_WORDS_SPOT_ID = 'story-light-words';
 const iris = (text: string): DialogueLine => say('iris', '이리스', text);
-const jorn = (text: string): DialogueLine => scene('요른', text);
+const jorn = (text: string): DialogueLine => ({ speaker: '요른', portrait: 'jorn', text });
 
 export const LIGHT_LINES = {
   opening: [

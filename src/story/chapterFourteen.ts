@@ -24,13 +24,12 @@ import { VOUCH_SPOT_ID, WITNESS_TALK, type WitnessId } from './twoVouchers.ts';
 export type ChapterFourteenNpcId = 'jorn' | 'nora' | 'sun-villager-a' | 'sun-villager-b' | 'parcel-stranger';
 
 type Folk = Omit<NpcDef, 'x' | 'y'>;
-// 요른, 노라, 마을 사람, 나그네는 전용 그림이 생기기 전까지 다른 사람의 걷기 그림을 빌린다. 초상화는 없다.
 const FOLK = {
-  jorn: { id: 'jorn', name: '요른', role: '해받이 마을의 신호대지기, 이리스의 아버지', visualSkin: 'ferry-fisher-crew-a', height: 154, dialogue: 'npc-jorn' },
-  nora: { id: 'nora', name: '노라', role: '해받이 마을 아이', visualSkin: 'arin', height: 114, dialogue: 'npc-nora' },
-  'sun-villager-a': { id: 'sun-villager-a', name: '마을 사람', role: '해받이 마을 주민', visualSkin: 'pond-villager-b', height: 136, dialogue: 'npc-sun-villager' },
-  'sun-villager-b': { id: 'sun-villager-b', name: '마을 사람', role: '해받이 마을 주민', visualSkin: 'pond-villager-c', height: 140, dialogue: 'npc-sun-villager' },
-  'parcel-stranger': { id: 'parcel-stranger', name: '낯선 나그네', role: '두건을 눌러쓴 나그네', visualSkin: 'hospice-patient-a', height: 146, dialogue: 'npc-parcel-stranger' },
+  jorn: { id: 'jorn', name: '요른', role: '해받이 마을의 신호대지기, 이리스의 아버지', visualSkin: 'jorn', height: 154, dialogue: 'npc-jorn' },
+  nora: { id: 'nora', name: '노라', role: '해받이 마을 아이', visualSkin: 'nora', height: 114, dialogue: 'npc-nora' },
+  'sun-villager-a': { id: 'sun-villager-a', name: '마을 사람', role: '해받이 마을 주민', visualSkin: 'sun-villager-a', height: 136, dialogue: 'npc-sun-villager' },
+  'sun-villager-b': { id: 'sun-villager-b', name: '마을 사람', role: '해받이 마을 주민', visualSkin: 'sun-villager-b', height: 140, dialogue: 'npc-sun-villager' },
+  'parcel-stranger': { id: 'parcel-stranger', name: '낯선 나그네', role: '두건을 눌러쓴 나그네', visualSkin: 'parcel-stranger', height: 146, dialogue: 'npc-parcel-stranger' },
   razen: { id: 'razen', name: '라젠', role: '정보상', height: 152, dialogue: 'npc-razen' },
   iris: { id: 'iris', name: '이리스', role: '그라벤 정찰병', skin: 'graben-folk', visualSkin: 'iris', height: 145, dialogue: 'npc-iris' },
 } satisfies Record<ChapterFourteenNpcId | 'razen' | 'iris', Folk>;
@@ -92,7 +91,7 @@ function villagePeople(step: number | undefined): NpcDef[] {
     case 1: return [jornHome, stand('iris', IRIS_AT_MIRRORS, 'up'), ...folk];
     case 2: return [stand('jorn', { x: SUPPER_TABLE.x - 130, y: SUPPER_TABLE.y + 10 }, 'right'), stand('iris', { x: SUPPER_TABLE.x + 140, y: SUPPER_TABLE.y + 10 }, 'left')];
     case 3: case 4: return [stand('iris', IRIS_AT_SHUTTER, 'down-right'), stand('jorn', JORN_AT_MIRROR, 'up-left')];
-    case 5: return [stand('nora', { x: 1200, y: 1330 }, 'down-right'), stand('iris', { x: 1450, y: 1500 }, 'up-left'), { ...jornHome, x: OLD_STONE.x - 210, y: OLD_STONE.y + 130, facing: 'down' }, folk[0]!];
+    case 5: return [{ ...stand('nora', { x: 1200, y: 1330 }, 'down-right'), storyAction: 'sun-song' }, stand('iris', { x: 1450, y: 1500 }, 'up-left'), { ...jornHome, x: OLD_STONE.x - 210, y: OLD_STONE.y + 130, facing: 'down' }, folk[0]!];
     case 6: return [stand('jorn', { x: OLD_STONE.x - 210, y: OLD_STONE.y + 130 }, 'right'), stand('iris', { x: OLD_STONE.x + 170, y: OLD_STONE.y + 150 }, 'left'), stand('nora', { x: 1200, y: 1330 }, 'down-right'), folk[0]!];
     default: return [stand('iris', { x: 470, y: 1430 }, 'right'), stand('jorn', { x: 700, y: 1370 }, 'left'), stand('nora', { x: 760, y: 1560 }, 'up-left'), folk[0]!];
   }
@@ -124,7 +123,7 @@ const GUEST_ROWS: readonly SpotRow[] = [{ step: 1, map: GRABEN, at: spot(VOUCH_S
 const SUN_ROWS: readonly SpotRow[] = [
   { step: 2, map: SUNLIT_VILLAGE, at: spot('story-supper-table', { x: SUPPER_TABLE.x, y: SUPPER_TABLE.y + 44 }, 120) },
   { step: 3, map: SUNLIT_VILLAGE, at: spot(LIGHT_WORDS_SPOT_ID, { x: SIGNAL_STAND.x, y: SIGNAL_STAND.y + 50 }, 190, 120) },
-  { step: 6, map: SUNLIT_VILLAGE, at: spot('story-old-stone', { x: OLD_STONE.x, y: OLD_STONE.y + 52 }, 150, 120) },
+  { step: 6, map: SUNLIT_VILLAGE, at: spot('story-old-stone', { x: OLD_STONE.x, y: OLD_STONE.y + 52 }, 264, 120) },
 ];
 const LETTER_ROWS: readonly SpotRow[] = [
   { step: 1, map: GRABEN_STREET, at: spot(OLD_LETTERS_SPOT_ID, { x: LETTER_CLOTH.x, y: LETTER_CLOTH.y + 40 }, 90) },
@@ -145,10 +144,10 @@ export const CHAPTER_FOURTEEN_SPOT_LABELS: Record<string, string> = {
 };
 
 const iris = (text: string): DialogueLine => say('iris', '이리스', text);
-export const jorn = (text: string): DialogueLine => scene('요른', text);
-export const nora = (text: string): DialogueLine => scene('노라', text);
+export const jorn = (text: string): DialogueLine => say('jorn', '요른', text);
+export const nora = (text: string): DialogueLine => say('nora', '노라', text);
 const razen = (text: string): DialogueLine => say('razen', '라젠', text);
-const stranger = (text: string): DialogueLine => scene('낯선 나그네', text);
+const stranger = (text: string): DialogueLine => say('parcel-stranger', '낯선 나그네', text);
 
 export const CHAPTER_FOURTEEN_INSPECTIONS: Record<string, DialogueLine[]> = {
   'story-supper-table': [
@@ -213,7 +212,7 @@ export const CHAPTER_FOURTEEN_INSPECTIONS: Record<string, DialogueLine[]> = {
   [VOUCH_SPOT_ID]: [scene('보증을 받는 자리', '문지기가 장부를 펴 놓고 기다린다. 이름 칸이 두 줄 비어 있다.')],
   [LIGHT_WORDS_SPOT_ID]: [scene('신호대', '덧문 달린 등불이 멀리 종탑을 마주 보고 있다.')],
   [OLD_LETTERS_SPOT_ID]: [scene('펼친 서신', '베르넬이 베껴 준 서신에 모르는 글자 넷이 붉게 표시되어 있다.')],
-  [PARCEL_SPOT_ID]: [stranger('실례합니다. 그 꾸러미, 라젠이라는 사람한테 받으셨지요.')],
+  [PARCEL_SPOT_ID]: [{ ...stranger('실례합니다. 그 꾸러미, 라젠이라는 사람한테 받으셨지요.'), illustration: 'chapter14-parcel-sealed' }],
   [SOUP_SPOT_ID]: [scene('국 솥', '커다란 솥에서 구수하고 짠 냄새가 난다. 아주 짠 냄새가.')],
 };
 
@@ -224,7 +223,7 @@ export const PARCEL_LINES = {
   ask: '낯선 나그네: 안을 한 번만 보여 주시면 삼백 골드 드리겠습니다',
   askAgain: '낯선 나그네: 저번 값은 잊으시고, 사백',
   refuse: [
-    hero('봉해 둔 거예요. 열어 달라는 말은 못 들었고요.'),
+    { ...hero('봉해 둔 거예요. 열어 달라는 말은 못 들었고요.'), illustration: 'chapter14-parcel-sealed' },
     stranger('…안에 뭐가 들었는지는 아십니까?'),
     hero('몰라요. 모르는 채로 전해 주는 일이에요.'),
     stranger('요즘 보기 드문 심부름꾼이시군요. 실례했습니다.'),
@@ -236,21 +235,21 @@ export const PARCEL_LINES = {
     scene('성벽 밖 야영지', '나그네는 두건을 고쳐 쓰고 왔던 길로 돌아간다. 꾸러미의 매듭은 그대로다.'),
   ],
   open: [
-    scene('봉한 꾸러미', '매듭을 풀고 종이를 편다. 앞에도, 뒤에도 아무것도 적혀 있지 않다.'),
-    stranger('…백지군요.'),
+    { ...scene('봉한 꾸러미', '매듭을 풀고 종이를 편다. 앞에도, 뒤에도 아무것도 적혀 있지 않다.'), illustration: 'chapter14-parcel-open' },
+    { ...stranger('…백지군요.'), illustration: 'chapter14-parcel-open' },
     hero('삼백 골드는요?'),
     stranger('백지 값이 삼백이면 저도 종이 장사를 하지요.'),
     scene('성벽 밖 야영지', '나그네가 바위 뒤로 사라지자, 등 뒤에서 손 하나가 쑥 나와 꾸러미를 가져간다. 라젠이다.'),
     hero('어? 언제부터….'),
-    scene('라젠', '아무 말 없이 매듭을 다시 묶어 손에 쥐여 주고, 휘파람을 불며 가 버린다.'),
+    { ...scene('라젠', '아무 말 없이 매듭을 다시 묶어 손에 쥐여 주고, 휘파람을 불며 가 버린다.'), illustration: 'chapter14-parcel-sealed' },
     hero('(…차라리 뭐라고 하지.)'),
   ],
   openAgain: [
-    scene('봉한 꾸러미', '매듭을 다시 풀고 종이를 편다. 여전히 앞에도, 뒤에도 아무것도 적혀 있지 않다.'),
+    { ...scene('봉한 꾸러미', '매듭을 다시 풀고 종이를 편다. 여전히 앞에도, 뒤에도 아무것도 적혀 있지 않다.'), illustration: 'chapter14-parcel-open' },
     stranger('…여전히 백지군요.'),
     hero('사백 골드는요?'),
     stranger('백지 값이 사백이면 저도 종이 장사를 하지요.'),
-    scene('성벽 밖 야영지', '나그네가 바위 뒤로 사라지자, 등 뒤에서 라젠이 또 나타나 말없이 매듭을 묶어 쥐여 주고 가 버린다.'),
+    { ...scene('성벽 밖 야영지', '나그네가 바위 뒤로 사라지자, 등 뒤에서 라젠이 또 나타나 말없이 매듭을 묶어 쥐여 주고 가 버린다.'), illustration: 'chapter14-parcel-sealed' },
     hero('(…이젠 정말 안 열어야지.)'),
   ],
 } as const satisfies Record<string, string | readonly DialogueLine[]>;
@@ -328,8 +327,8 @@ export function chapterFourteenDialogue(npc: NpcId, state: QuestState): Dialogue
     case 'iris': return irisTalk(state);
     case 'jorn': return jornTalk(sun);
     case 'nora': return [nora(sun === 7 ? '또 와! 다음엔 노래 뒷부분도 가르쳐 줄게. 내가 지은 거야!' : '지붕 아래 점 하나, 콩알만 한 우리 아이! …또 불러 줘?')];
-    case 'sun-villager-a': return [scene('마을 사람', sun !== undefined && sun >= 5 ? '어젯밤 불빛 봤수. 문 닫으라는 말이 저쪽까지 갔다지. 요른이 밤새 웃더라니까. …웃는 얼굴은 아니었지만.' : '여긴 해가 하루에 한 시간밖에 안 들어요. 거울이 나머지를 벌어다 주지.')];
-    case 'sun-villager-b': return [scene('마을 사람', '이리스가 왔다고? 거울 하나 더 휘겠구먼. 하하.')];
+    case 'sun-villager-a': return [say(npc, '마을 사람', sun !== undefined && sun >= 5 ? '어젯밤 불빛 봤수. 문 닫으라는 말이 저쪽까지 갔다지. 요른이 밤새 웃더라니까. …웃는 얼굴은 아니었지만.' : '여긴 해가 하루에 한 시간밖에 안 들어요. 거울이 나머지를 벌어다 주지.')];
+    case 'sun-villager-b': return [say(npc, '마을 사람', '이리스가 왔다고? 거울 하나 더 휘겠구먼. 하하.')];
     case 'kairen':
       if (done) return [kairen('명령서를 기다리지 않습니다. 기사들이 모이는 대로 출발하겠습니다.')];
       if (letter !== undefined) return [kairen(letter >= 4 ? '두 분은 오늘 밤 같은 조입니다.' : '휴가는 내일 아침까지입니다. 이리스 경께도 전해 주십시오.')];

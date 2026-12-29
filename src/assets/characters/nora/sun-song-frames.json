@@ -1,0 +1,35 @@
+{
+  "bodyHeight": 184,
+  "frames": [
+    {
+      "name": "song-0",
+      "x": 0,
+      "y": 0,
+      "w": 228,
+      "h": 228,
+      "originX": 0.5,
+      "originY": 0.9298245614035088,
+      "bodyHeight": 184
+    },
+    {
+      "name": "song-1",
+      "x": 228,
+      "y": 0,
+      "w": 228,
+      "h": 228,
+      "originX": 0.5,
+      "originY": 0.9298245614035088,
+      "bodyHeight": 184
+    },
+    {
+      "name": "song-2",
+      "x": 456,
+      "y": 0,
+      "w": 228,
+      "h": 228,
+      "originX": 0.5,
+      "originY": 0.9298245614035088,
+      "bodyHeight": 184
+    }
+  ]
+}

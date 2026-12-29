@@ -1,3 +1,9 @@
+import jornSignalUrl from '../assets/characters/jorn/mirror-work.webp?url';
+import jornSignalData from '../assets/characters/jorn/mirror-work-frames.json';
+import noraSignalUrl from '../assets/characters/nora/sun-song.webp?url';
+import noraSignalData from '../assets/characters/nora/sun-song-frames.json';
+import irisSignalUrl from '../assets/characters/iris/shutter.webp?url';
+import irisSignalData from '../assets/characters/iris/shutter-frames.json';
 import masonInstallUrl from '../assets/characters/graben-mason/install-support.webp?url';
 import masonInstallData from '../assets/characters/graben-mason/install-support-frames.json';
 import masonCarryUrl from '../assets/characters/graben-mason/carry.webp?url';
@@ -276,7 +282,17 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
       frames: gravenKnightData.frames.filter(f => f.name.startsWith('march-')), scriptedWalkCycle: [1, 0, 2, 0],
     },
   },
-  iris: measuredPoses('npc-iris-actions', irisActionUrl, irisActionFrames.frames),
+  iris: {
+    ...measuredPoses('npc-iris-actions', irisActionUrl, irisActionFrames.frames),
+    ...measuredPoses('npc-iris-shutter', irisSignalUrl, irisSignalData.frames),
+  },
+  jorn: measuredPoses('npc-jorn-mirror', jornSignalUrl, jornSignalData.frames),
+  nora: {
+    'sun-song': {
+      key: 'npc-nora-song', url: noraSignalUrl, frames: noraSignalData.frames,
+      bodyHeight: noraSignalData.bodyHeight, fps: 3, onTalk: 'keep',
+    },
+  },
   lumiera: measuredPoses('npc-lumiera-actions', lumieraActionUrl, lumieraActionFrames.frames),
   ...Object.fromEntries((['a', 'b', 'c'] as const).map(letter => {
     const root = `../assets/chapter4/caravan/deserters/${letter}/surrender`;

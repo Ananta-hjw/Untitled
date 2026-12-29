@@ -12560,46 +12560,82 @@ test('14장 메인 1: 같은 이름을 아는 두 사람을 모셔 라젠을 들
   assert.deepEqual(result, { outside: true, table: true, witnesses: 5, second: 4, cleared: 1, inside: true, entered: 2, iris: false, beside: true, end: 'done', next: 0 });
 });
 
-test('14장 메인 2: 저녁을 먹고 불빛 말을 읽어 답하고, 덧문이 열리는 동안 등불을 지키면 아침에 옛 글자를 베낀다', { timeout: 120000 }, async () => {
+test('14장 메인 2: 저녁을 먹고 불빛 말을 읽어 답하고, 덧문이 열리는 동안 등불을 지키면 아침에 옛 글자를 베낀다', { timeout: 170000 }, async () => {
   await load('sunlit-village&companion=none');
   const result = await evaluate(`(async () => {
     ${WHITE_CART_KIT}${PICK_KIT}
     const { LIGHT_WORDS, TOWER_MESSAGE, LIGHT_REPLY, beatText, lightWord } = await import('/src/story/lightWords.ts');
-    const { SHUTTER_ARENA } = await import('/src/world/sunlitVillage.ts');
+    const { SHUTTER_ARENA, SIGNAL_STAND } = await import('/src/world/sunlitVillage.ts');
     const at = () => stepOf('sun-village'), label = w => w.text + ' (' + beatText(w.beats) + ')';
     __saves.setItem('untitled-rpg.guide', JSON.stringify([...(JSON.parse(__saves.getItem('untitled-rpg.guide') ?? '[]')), 'shutter-watch']));
     await open('sunlit-village', 'sun-village', { x: 1700, y: 1600, step: 0 });
-    talk('npc-jorn'); flush(); talk('npc-iris'); flush();
-    const supper = s.children.getByName('sun-pool').visible === false;
+    const stand = s.children.getByName('signal-stand');
+    const props = stand.texture.key === 'sunlit-signal-art' &&
+      s.children.getByName('village-mirror-1').texture.key === 'sunlit-signal-art';
+    const buildings = ['sunlit-jorn-house', 'sunlit-cellar'].every(key =>
+      s.children.getByName('village-prop-' + key)?.texture.key === key);
+    const villagers = ['sun-villager-a', 'sun-villager-b'].every(id =>
+      s.textures.exists('npc-' + id + '-idle') && s.textures.exists('portrait-' + id));
+    const jorn = s.npcById('jorn').figure.texture.key.startsWith('npc-jorn-');
+    talk('npc-jorn'); const jornPortrait = s.dialogue.portrait.texture.key; flush();
+    step(12);
+    const jornWalking = s.npcById('jorn').walking;
+    talk('npc-iris'); flush();
+    const supper = s.children.getByName('sun-pool').visible === false &&
+      s.children.getByName('supper-table').visible && s.children.getByName('supper-table').texture.key === 'sunlit-supper-table';
     talk('story-supper-table'); flush(); await ready('sunlit-village', () => at() === 3);
     let blink = 0, was = false; const tower = s.children.getByName('far-tower-light');
-    for (let i = 0; i < 500; i++) { step(1); if (tower.visible !== was) { was = tower.visible; blink++; } }
+    for (let i = 0; i < 250; i++) { step(1, 32); if (tower.visible !== was) { was = tower.visible; blink++; } }
     talk('story-light-words'); pick(label(LIGHT_WORDS.find(w => w.id !== TOWER_MESSAGE[0]))); const wrong = at();
     for (const id of TOWER_MESSAGE) { talk('story-light-words'); pick(label(lightWord(id))); }
     talk('story-light-words'); pick('길게 연다');
     for (const beat of lightWord(LIGHT_REPLY).beats) { talk('story-light-words'); pick(beat === 's' ? '짧게 연다' : '길게 연다'); }
     const answered = at();
+    const lantern = s.children.getByName('shutter-lantern');
+    const loadedBeforeFight = s.textures.exists('monster-wall-climber-walk_cardinal');
     const enc = [...s.encounters.byDefinition].find(([d]) => d.id === 'shutter-watch')[1];
     s.inventory = { ...s.inventory, gold: 321 };
     s.player.placeAt(SHUTTER_ARENA.x, SHUTTER_ARENA.y + 60); step(8);
     const started = !!enc.run, hushed = s.npcById('iris').spot && !s.interactables.some(p => p.id === 'npc-iris');
     const guard = () => { s.player.invulnerableUntil = s.now + 5000; };
-    let foes = 0;
+    let foes = 0, openArt = false, blindArt = false, fell = false;
     const clear = () => { for (const e of [...s.enemies]) if (e.character.alive) e.kill(); };
-    for (let i = 0; i < 4000 && enc.sentWords < 1; i++) { guard(); step(1); foes = Math.max(foes, s.enemies.filter(e => e.character.alive).length); if (i % 200 === 199) clear(); }
+    for (let i = 0; i < 4000 && enc.sentWords < 1; i++) {
+      guard(); step(1, 32);
+      const live = s.enemies.filter(e => e.character.alive);
+      foes = Math.max(foes, live.length);
+      openArt ||= lantern.frame.name === 'lantern-open' && s.npcById('iris').currentStoryAction === 'shutter-open'
+        && s.npcById('jorn').currentStoryAction === 'mirror-turn';
+      blindArt ||= live.some(e => e.character.sprite.image.frame.name.startsWith('climber-blind-'));
+      if (!fell && enc.run?.open && live.length) {
+        const c = live[0].character, from = { x: c.x, y: c.y };
+        c.placeAt(SIGNAL_STAND.x + 45, SIGNAL_STAND.y);
+        enc.showClimbers(true, { x: c.x + 400, y: c.y }, s.now);
+        fell = c.sprite.image.frame.name.startsWith('climber-lamp-') &&
+          c.sprite.image.texture.key === 'monster-wall-climber-walk_cardinal';
+        enc.showClimbers(false, s.player, s.now);
+        blindArt ||= c.sprite.image.frame.name.startsWith('climber-blind-');
+        c.placeAt(from.x, from.y);
+        enc.showClimbers(true, s.player, s.now);
+      }
+      if (i % 100 === 99) clear();
+    }
     for (let i = 0; i < 400 && !s.enemies.some(e => e.character.alive); i++) step(1);
     s.player.invulnerableUntil = 0; s.hurtPlayer(s.enemies.find(e => e.character.alive), 99999, '시험'); step(1);
     const retry = { gold: s.inventory.gold, alive: s.player.alive, hp: s.player.hp === s.player.maxHp, words: enc.sentWords, note: !!s.afterglowGlow, step: at() };
     s.player.placeAt(SHUTTER_ARENA.x, SHUTTER_ARENA.y + 60); step(3);
     const resumed = enc.run?.word;
-    for (let i = 0; i < 6000 && !s.dialogue.isOpen; i++) { guard(); step(1); if (i % 40 === 0) clear(); }
+    for (let i = 0; i < 6000 && !s.dialogue.isOpen; i++) { guard(); step(1, 32); if (i % 20 === 0) clear(); }
     flush(); await ready('sunlit-village', () => at() === 5);
     const floor = s.player.hpFloor;
-    talk('npc-nora'); flush(); const carved = s.stages.activeIds.includes('sunlit-village');
+    const singing = s.npcById('nora').figure.texture.key === 'npc-nora-song';
+    talk('npc-nora'); const noraPortrait = s.dialogue.portrait.texture.key; flush();
+    const carved = s.children.getByName('old-stone')?.texture.key === 'sunlit-old-stone';
     talk('story-old-stone'); flush(); talk('npc-iris'); flush(); await ready('graben-street');
-    return { supper, blink: blink > 4, wrong, answered, started, hushed, foes, retry, resumed, floor, carved, end: at(), mirror: s.inventory.items['iris-signal-mirror'] ?? 0, next: stepOf('half-read-letter') };
-  })()`, 110000);
-  assert.deepEqual(result, { supper: true, blink: true, wrong: 3, answered: 4, started: true, hushed: true, foes: 2,
+    return { props, buildings, villagers, jorn, jornPortrait, jornWalking, loadedBeforeFight, openArt, blindArt, fell, singing, noraPortrait, supper, blink: blink > 4, wrong, answered, started, hushed, foes, retry, resumed, floor, carved, end: at(), mirror: s.inventory.items['iris-signal-mirror'] ?? 0, next: stepOf('half-read-letter') };
+  })()`, 155000);
+  assert.deepEqual(result, { props: true, buildings: true, villagers: true, jorn: true, jornPortrait: 'portrait-jorn', jornWalking: true, loadedBeforeFight: true,
+    openArt: true, blindArt: true, fell: true, singing: true, noraPortrait: 'portrait-nora', supper: true, blink: true, wrong: 3, answered: 4, started: true, hushed: true, foes: 2,
     retry: { gold: 321, alive: true, hp: true, words: 1, note: false, step: 4 }, resumed: 1, floor: 0, carved: true, end: 'done', mirror: 1, next: 0 });
 });
 
@@ -12611,7 +12647,11 @@ test('14장 메인 3: 노래로 옛 글자 넷을 맞추고, 편지를 부친 �
     const at = () => stepOf('half-read-letter'), name = id => '「' + MEANINGS.find(m => m.id === id).text + '」';
     await open('graben-street', 'half-read-letter', { x: 1450, y: 1600, step: 0 });
     talk('npc-razen'); flush();
-    talk('story-old-letters'); const card = s.children.getByName('old-letter-card')?.visible ?? null; pick(name('water')); const wrong = at();
+    talk('story-old-letters');
+    const paper = s.children.getByName('street-unfolded-letter');
+    const card = s.children.getByName('old-letter-card');
+    const letterArt = paper.visible && card.visible && paper.texture.key === 'chapter14-unfolded-letter' && card.texture.key === paper.texture.key;
+    pick(name('water')); const wrong = at();
     for (const letter of OLD_LETTERS) { talk('story-old-letters'); pick(name(letter.answer)); }
     const read = at();
     talk('npc-razen'); flush();
@@ -12620,9 +12660,9 @@ test('14장 메인 3: 노래로 옛 글자 넷을 맞추고, 편지를 부친 �
     const night = { exits: s.map.exits.every(e => !!s.exitBlockReason(e)), people: s.npcs.map(n => n.def.id) };
     talk('story-bell-tower-night'); flush(); talk('npc-iris'); flush(); await ready('in-graben-barracks');
     const map = s.mapId; step(5);
-    return { card, wrong, read, night, map, end: at() };
+    return { letterArt, wrong, read, night, map, end: at() };
   })()`, 110000);
-  assert.deepEqual(result, { card: true, wrong: 1, read: 2, night: { exits: true, people: ['iris'] }, map: 'in-graben-barracks', end: 'done' });
+  assert.deepEqual(result, { letterArt: true, wrong: 1, read: 2, night: { exits: true, people: ['iris'] }, map: 'in-graben-barracks', end: 'done' });
 });
 
 test('14장 서브: 꾸러미를 열면 라젠이 다시 묶어 주고, 국 솥은 물 둘에 감자 하나처럼 간과 건더기가 함께 맞아야 끝난다', { timeout: 120000 }, async () => {
@@ -12631,7 +12671,17 @@ test('14장 서브: 꾸러미를 열면 라젠이 다시 묶어 주고, 국 솥�
     ${WHITE_CART_KIT}${PICK_KIT}
     const { SOUP_ORDER, SOUP_THINGS, SoupPot } = await import('/src/story/soupTaste.ts');
     await open('graben-camp', 'half-read-letter', { x: 620, y: 1480, step: 0 }, { 'sealed-parcel': { status: 'active', count: 0, step: 0 }, 'ladle-and-half': { status: 'active', count: 0, step: 0 } });
-    talk('story-parcel-stranger'); pick('한 번만 열어 본다'); const peeked = stepOf('sealed-parcel');
+    const stranger = s.npcById('parcel-stranger').figure.texture.key;
+    const pot = s.children.getByName('camp-soup-pot').texture.key;
+    talk('story-parcel-stranger');
+    const peekChoice = s.storyChoice.picks.findIndex(o => o.label === '한 번만 열어 본다');
+    s.storyChoice.choose(peekChoice); step(2);
+    const illustrated = new Set();
+    for (let i = 0; i < 30 && s.dialogue.isOpen; i++) {
+      if (s.dialogue.illustration.visible) illustrated.add(s.dialogue.illustration.texture.key);
+      s.dialogue.advance(); step(4);
+    }
+    const peeked = stepOf('sealed-parcel');
     talk('story-parcel-stranger'); pick('봉한 채로 지킨다'); const kept = stepOf('sealed-parcel');
     talk('npc-benya'); flush();
     const recipes = [];
@@ -12643,12 +12693,15 @@ test('14장 서브: 꾸러미를 열면 라젠이 다시 묶어 주고, 국 솥�
     talk('npc-razen'); flush(); talk('npc-razen'); flush(); talk('npc-iris'); flush();
     s.scene.restart({ map: 'graben-camp', at: { x: 1000, y: 1300 } }); await ready('graben-camp');
     talk('npc-hanna'); flush();
-    return { peeked, kept, salty, right, recipes: recipes.length > 0, parcel: stepOf('sealed-parcel'), knot: JSON.stringify(s.character).includes('untied-knot'), ladle: stepOf('ladle-and-half') };
+    return { stranger, pot, illustrated: [...illustrated], peeked, kept, salty, right, recipes: recipes.length > 0,
+      parcel: stepOf('sealed-parcel'), knot: JSON.stringify(s.character).includes('untied-knot'), ladle: stepOf('ladle-and-half') };
   })()`, 110000);
-  assert.deepEqual(result, { peeked: 0, kept: 1, salty: 0, right: 1, recipes: true, parcel: 'done', knot: true, ladle: 'done' });
+  assert.deepEqual(result, { stranger: 'npc-parcel-stranger-idle', pot: 'camp-soup-pot',
+    illustrated: ['dialogue-chapter14-parcel-open', 'dialogue-chapter14-parcel-sealed'],
+    peeked: 0, kept: 1, salty: 0, right: 1, recipes: true, parcel: 'done', knot: true, ladle: 'done' });
 });
 
-test('12·13장 원화: 장 카드와 보상 아이콘이 연결된다', async () => {
+test('12~14장 원화: 장 카드와 보상 아이콘이 연결된다', async () => {
   await load('graben&companion=none');
   const result = await evaluate(`(async () => {
     const s = window.__game.scene.getScene('game');
@@ -12679,10 +12732,22 @@ test('12·13장 원화: 장 카드와 보상 아이콘이 연결된다', async (
     const dusk = await drawn(quarryStage);
     const quarryIcons = ['ice-bead-necklace', 'mason-plumb', 'knocking-stone']
       .every(id => s.textures.get('icon:items/' + id).getSourceImage().width === 256);
-    return { before, beforeQuarry, day, night, cleared, icons, quarry, dusk, quarryIcons };
+    quarryStage.update(1500);
+    quarryStage.press();
+    quarryStage.update(450);
+    const beforeLetter = s.textures.exists('chapter-card-graben-gate-dawn');
+    s.transitions.replayChapter(14);
+    const letterStage = s.transitions.chapterStage;
+    const letterStart = await drawn(letterStage);
+    letterStage.update(1500);
+    letterStage.press();
+    letterStage.update(450);
+    const letterEnd = await drawn(letterStage);
+    return { before, beforeQuarry, day, night, cleared, icons, quarry, dusk, quarryIcons, beforeLetter, letterStart, letterEnd };
   })()`);
   assert.deepEqual(result, { before: false, beforeQuarry: false, day: 'chapter-card-graben-day', night: 'chapter-card-graben-night',
-    cleared: true, icons: true, quarry: 'chapter-card-quarry-day', dusk: 'chapter-card-quarry-dusk', quarryIcons: true });
+    cleared: true, icons: true, quarry: 'chapter-card-quarry-day', dusk: 'chapter-card-quarry-dusk', quarryIcons: true,
+    beforeLetter: false, letterStart: 'chapter-card-graben-gate-dawn', letterEnd: 'chapter-card-graben-window-dawn' });
 });
 
 test('11장 원화: 이리스의 초상화와 밧줄 갈고리 자세가 협곡에서 연결된다', async () => {

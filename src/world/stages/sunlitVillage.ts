@@ -1,22 +1,24 @@
 // 14장 메인 2 「해받이 마을」의 무대: 햇빛을 받는 거울 셋과 밭, 신호대의 덧문 등불, 먼 종탑의 불, 저녁상, 옛 돌.
-// 불빛 말의 규칙은 story/lightWords.ts, 싸움은 encounters/ShutterWatch.ts. 전용 그림이 생기기 전까지 벽 밑 길의 소품을 빌리고 나머지는 코드로 그린다.
+// 불빛 말의 규칙은 story/lightWords.ts, 싸움은 encounters/ShutterWatch.ts. 신호대 원화 위에 기존 빛줄기와 점멸을 얹는다.
 import type Phaser from 'phaser';
 import healthyRowUrl from '../../assets/maps/lily-herb-garden/objects/row-healthy.webp?url';
-import herbShedUrl from '../../assets/maps/lily-herb-garden/objects/herb-shed.webp?url';
+import jornHouseUrl from '../../assets/chapter14/jorn-house.webp?url';
+import cellarUrl from '../../assets/chapter14/cellar.webp?url';
+import oldStoneUrl from '../../assets/chapter14/old-stone.webp?url';
+import supperUrl from '../../assets/chapter14/supper.webp?url';
 import { DEPTH_LIGHTING } from '../../config';
 import { preloadNpcs } from '../../entities/Npc';
 import type { StageContext } from '../../scenes/game/GameContext';
-import { CHAPTER_FOURTEEN_FOLK, chapterFourteenNpcs } from '../../story/chapterFourteen';
+import { CHAPTER_FOURTEEN_FOLK, JORN_AT_MIRROR, chapterFourteenNpcs } from '../../story/chapterFourteen';
 import { sunStep, villageNight } from '../../story/chapterFourteenSteps';
 import { scene as narrate } from '../../story/chapterSixParts';
 import { LIGHT_LINES, LIGHT_REPLY, LIGHT_WORDS, LIGHT_WORDS_SPOT_ID, LightWordsRun, TOWER_MESSAGE, beatText, lightWord, type Beat, type LightWordId } from '../../story/lightWords';
 import { OLD_LETTERS } from '../../story/oldLetters';
 import { PuzzleHint } from '../../story/puzzleHint';
 import type { QuestState } from '../../story/quests';
-import { HERB_SHED_TEXTURE } from '../lilyHerbGarden';
 import type { MapExit, Point } from '../maps';
 import type { ShutterPainter, ShutterView } from '../shutterPainter';
-import { CROP_ROWS, FIELD_MIRRORS, OLD_STONE, SIGNAL_STAND, SUN_POOLS, SUPPER_TABLE, TOWER_LIGHT } from '../sunlitVillage';
+import { CROP_ROWS, FIELD_MIRRORS, HOUSE_TEXTURES, OLD_STONE, SIGNAL_STAND, SUN_POOLS, SUPPER_TABLE, TOWER_LIGHT } from '../sunlitVillage';
 import { grabenProp, preloadGrabenArt } from '../grabenChapterArt';
 import { CURFEW_LIGHTS, preloadCurfewLights } from '../grabenDetailArt';
 import { loadStageImage } from './frostRidge';
@@ -24,10 +26,13 @@ import type { MapStage, StageChoice, StageDefinition } from './MapStage';
 import { drawLetter } from './oldLetterArt';
 import { preloadGorgeCliffs } from './pilgrimGorge';
 import { PLATEAU_PROPS, registerPlateauProps } from './plateauProps';
+import { preloadSignalArt, registerSignalArt, SIGNAL_ART } from './sunlitArt';
 import { syncPeople } from './syncPeople';
 
 const FOLK_IDS: ReadonlySet<string> = new Set(CHAPTER_FOURTEEN_FOLK.map(n => n.id));
 const ROW = 'sunlit-row';
+const STONE_ART = 'sunlit-old-stone';
+const SUPPER_ART = 'sunlit-supper-table';
 /** 등불이 걸린 높이와, 불빛이 뻗는 벽 밑(남서쪽)의 끝 */
 const LANTERN: Point = { x: SIGNAL_STAND.x, y: SIGNAL_STAND.y - 118 };
 const BEAM_END: Point = { x: SIGNAL_STAND.x - 560, y: SIGNAL_STAND.y - 330 };
@@ -44,10 +49,14 @@ export const SUNLIT_VILLAGE_STAGE: StageDefinition<SunlitVillageStage> = {
   id: 'sunlit-village',
   preload(scene) {
     preloadGorgeCliffs(scene);
+    preloadSignalArt(scene);
     preloadCurfewLights(scene);
     preloadGrabenArt(scene, 'camp');
     loadStageImage(scene, PLATEAU_PROPS.key, PLATEAU_PROPS.url);
-    loadStageImage(scene, HERB_SHED_TEXTURE, herbShedUrl);
+    loadStageImage(scene, HOUSE_TEXTURES.jorn, jornHouseUrl);
+    loadStageImage(scene, HOUSE_TEXTURES.cellar, cellarUrl);
+    loadStageImage(scene, STONE_ART, oldStoneUrl);
+    loadStageImage(scene, SUPPER_ART, supperUrl);
     loadStageImage(scene, ROW, healthyRowUrl);
     preloadNpcs(scene, CHAPTER_FOURTEEN_FOLK.filter(n => n.id !== 'razen' && n.id !== 'parcel-stranger'));
   },
@@ -60,17 +69,20 @@ class SunlitVillage implements SunlitVillageStage {
   private readonly props: readonly Phaser.GameObjects.Image[];
   private readonly sunbeams: readonly Phaser.GameObjects.Image[];
   private readonly pools: readonly Phaser.GameObjects.Image[];
-  private readonly lantern: Phaser.GameObjects.Graphics;
+  private readonly lantern: Phaser.GameObjects.Image;
+  private readonly nightMirror: Phaser.GameObjects.Image;
   /** 등불 둘레와 발치의 빛, 벽 밑으로 뻗는 빛줄기 */
   private readonly light: readonly Phaser.GameObjects.Image[];
   private readonly beam: Phaser.GameObjects.Image;
   /** 먼 종탑의 불 */
   private readonly tower: readonly Phaser.GameObjects.Image[];
   private readonly marks: Phaser.GameObjects.Graphics;
-  private readonly supper: Phaser.GameObjects.Graphics;
+  private readonly supper: Phaser.GameObjects.Image;
+  private readonly emptyTable: Phaser.GameObjects.Image;
   private readonly carving: Phaser.GameObjects.Graphics;
   private view?: ShutterView;
-  private lanternLook = '';
+  private replyUntil = 0;
+  private jornWalked = false;
   private markKey = '';
   private greeted = false;
   private hushed = false;
@@ -78,11 +90,11 @@ class SunlitVillage implements SunlitVillageStage {
   constructor(private readonly ctx: StageContext) {
     const { scene } = ctx;
     registerPlateauProps(scene);
+    registerSignalArt(scene);
     this.props = [
-      ...FIELD_MIRRORS.map((at, i) => this.prop(at, 'mirror', 92).setName(`village-mirror-${i + 1}`)),
-      this.prop(SIGNAL_STAND, 'tower', 128).setName('signal-stand'),
-      this.prop(OLD_STONE, 'boulder', 156).setName('old-stone'),
-      grabenProp(scene, 'camp', 'roster-table', SUPPER_TABLE.x, SUPPER_TABLE.y, 150, 'supper-table'),
+      ...FIELD_MIRRORS.map((at, i) => this.signalProp(at, i === 1 ? 'mirror-angled' : 'mirror', 92).setName(`village-mirror-${i + 1}`)),
+      this.signalProp(SIGNAL_STAND, 'stand', 128).setDisplaySize(128, 178).setName('signal-stand'),
+      this.object(OLD_STONE, STONE_ART, 156, 'old-stone'),
       ...CROP_ROWS.map(({ x, y, width }, i) => {
         const row = scene.add.image(x, y, ROW).setDepth(-58).setFlipX(i % 2 === 1).setName(`village-row-${i + 1}`);
         return row.setScale(width / row.width);
@@ -99,28 +111,48 @@ class SunlitVillage implements SunlitVillageStage {
     ];
     this.beam = this.ray(LANTERN, BEAM_END).setDepth(DEPTH_LIGHTING + 2).setTint(0xffe2a0).setAlpha(0.6).setBlendMode('ADD').setName('shutter-beam');
     this.beam.setDisplaySize(this.beam.displayWidth, 170);
-    this.lantern = scene.add.graphics().setDepth(SIGNAL_STAND.y + 1).setName('shutter-lantern');
+    this.lantern = scene.add.image(LANTERN.x, LANTERN.y, SIGNAL_ART, 'lantern-closed')
+      .setDepth(SIGNAL_STAND.y + 1).setName('shutter-lantern');
+    this.nightMirror = this.signalProp({ x: JORN_AT_MIRROR.x - 36, y: JORN_AT_MIRROR.y - 6 }, 'mirror', 88)
+      .setName('signal-return-mirror');
     this.tower = [this.glow(GLOW, TOWER_LIGHT.x, TOWER_LIGHT.y, 170, 170, 1), this.glow(GLOW, TOWER_LIGHT.x, TOWER_LIGHT.y, 60, 60, 1)];
     for (const part of this.tower) part.setVisible(false).setName('far-tower-light');
     this.marks = scene.add.graphics().setDepth(DEPTH_LIGHTING + 3).setName('shutter-marks');
-    this.supper = scene.add.graphics().setDepth(SUPPER_TABLE.y + 1).setName('supper-bowls');
-    for (const dx of [-42, 0, 42]) {
-      this.supper.fillStyle(0x5c3b22, 1).fillEllipse(SUPPER_TABLE.x + dx, SUPPER_TABLE.y - 58, 30, 15).fillStyle(0xd9a55c, 1).fillEllipse(SUPPER_TABLE.x + dx, SUPPER_TABLE.y - 60, 23, 10);
-    }
+    this.emptyTable = grabenProp(scene, 'camp', 'roster-table', SUPPER_TABLE.x, SUPPER_TABLE.y, 150, 'supper-table-empty');
+    this.supper = this.object(SUPPER_TABLE, SUPPER_ART, 150, 'supper-table');
     this.carving = scene.add.graphics().setDepth(OLD_STONE.y + 1).setName('old-stone-letters');
-    OLD_LETTERS.forEach((letter, i) => drawLetter(this.carving, letter, OLD_STONE.x - 24 + (i % 2) * 54, OLD_STONE.y - 62 + Math.floor(i / 2) * 34, 11, 0xffe9ac));
+    OLD_LETTERS.forEach((letter, i) => {
+      const x = OLD_STONE.x - 25 + (i % 2) * 50;
+      const y = OLD_STONE.y - 117 + Math.floor(i / 2) * 31;
+      // 거울 빛이 파인 획의 한쪽에만 걸려 네 글자가 드러난다.
+      drawLetter(this.carving, letter, x + 0.5, y + 1.2, 10, 0xf1d9a7, 0.85);
+      drawLetter(this.carving, letter, x, y, 10, 0x3c3428, 0.88);
+    });
     if ((sunStep(ctx.quests) ?? 0) > 3) this.words.settle();
     this.show(ctx.quests);
   }
 
   sync(quests: QuestState): void {
     if ((sunStep(quests) ?? 0) > 3) this.words.settle();
-    this.show(quests);
     syncPeople(this.ctx, chapterFourteenNpcs(quests, this.ctx.mapId), id => FOLK_IDS.has(id));
+    this.show(quests);
   }
 
   update(now: number, dt: number): void {
-    if (this.view || sunStep(this.ctx.quests) !== 3) return;
+    const step = sunStep(this.ctx.quests);
+    if (step === 1 && !this.jornWalked) {
+      const jorn = this.ctx.npcById('jorn');
+      if (jorn) {
+        this.jornWalked = true;
+        const field = SUN_POOLS[2]!;
+        jorn.walkTo([{ x: 2110, y: 1680 }, { x: 2100, y: 1360 }, { x: field.x + 150, y: field.y + 140 }]);
+      }
+    }
+    if (this.view || step !== 3) return;
+    const sending = now < this.replyUntil;
+    this.open(sending);
+    this.signalHands(sending);
+
     this.showTower(this.words.phase === 'reply' || this.words.lit(now));
     const { hero } = this.ctx;
     if (!this.greeted) {
@@ -161,16 +193,14 @@ class SunlitVillage implements SunlitVillageStage {
     if (!view && !this.view) return;
     this.view = view;
     this.hush(!!view);
-    this.open(view?.open ?? villageNight(this.ctx.quests));
+    this.open(view?.open ?? false, view?.danger ?? 0);
+    this.signalHands(view?.open ?? false, view?.danger ?? 0);
     this.drawMarks(view);
-    // 벽타기가 긁는 동안 등불이 점점 크게 떨린다.
-    const shake = view?.danger ? Math.sin(this.ctx.now / 28) * 7 * view.danger : 0;
-    this.lantern.setPosition(shake, 0);
     this.light[0]!.setTint(view && view.danger > 0.35 ? 0xff9a6a : 0xffffff);
   }
 
   destroy(): void {
-    for (const part of [...this.props, ...this.sunbeams, ...this.pools, ...this.light, this.beam, ...this.tower, this.lantern, this.marks, this.supper, this.carving]) part.destroy();
+    for (const part of [...this.props, ...this.sunbeams, ...this.pools, ...this.light, this.beam, ...this.tower, this.lantern, this.nightMirror, this.marks, this.emptyTable, this.supper, this.carving]) part.destroy();
   }
 
   private reading(): StageChoice {
@@ -190,6 +220,9 @@ class SunlitVillage implements SunlitVillageStage {
   private replying(): StageChoice {
     const { words } = this, reply = lightWord(LIGHT_REPLY);
     const send = (beat: Beat, label: string) => ({ label, choose: () => {
+      this.replyUntil = this.ctx.now + (beat === 's' ? 280 : 640);
+      this.open(true);
+      this.signalHands(true);
       const result = words.open(beat);
       if (result === 'done') return { lines: LIGHT_LINES.replyDone, records: 'light-words' as const };
       return { lines: result === 'ok' ? [narrate('신호대', `덧문이 ${beat === 's' ? '짧게' : '길게'} 열렸다 닫힌다.`)] : LIGHT_LINES.replyWrong };
@@ -205,26 +238,40 @@ class SunlitVillage implements SunlitVillageStage {
     const step = sunStep(quests), night = villageNight(quests), dusk = step === 2;
     for (const part of [...this.sunbeams, ...this.pools]) part.setVisible(!night && !dusk);
     this.supper.setVisible(dusk);
+    this.emptyTable.setVisible(!dusk);
     this.carving.setVisible(step === 6);
     if (step !== 3) this.showTower(false);
-    if (!this.view) this.open(night);
+    this.nightMirror.setVisible(night);
+    if (!this.view) {
+      const sending = step === 3 && this.ctx.now < this.replyUntil;
+      this.open(sending);
+      this.signalHands(sending);
+    }
   }
 
   private showTower(lit: boolean): void {
     if (this.tower[0]!.visible !== lit) for (const part of this.tower) part.setVisible(lit);
   }
 
-  /** 등불과 덧문. 밤에는 등불 둘레가 밝고, 싸우는 동안 덧문이 열리면 불빛이 벽 밑으로 뻗는다. 바뀔 때만 다시 그린다. */
-  private open(open: boolean): void {
-    const beam = open && !!this.view, look = `${open}|${beam}`;
-    if (look === this.lanternLook) return;
-    this.lanternLook = look;
-    const { x, y } = LANTERN, { lantern } = this;
-    lantern.clear().fillStyle(0x4a3524, 1).fillRect(x - 21, y - 27, 42, 54).fillStyle(open ? 0xffe6a0 : 0x2a1f18, 1).fillRect(x - 15, y - 20, 30, 40);
-    if (open) lantern.fillStyle(0x6b4a2f, 1).fillRect(x - 34, y - 24, 11, 48).fillRect(x + 23, y - 24, 11, 48);
-    else lantern.lineStyle(3, 0x6b4a2f, 1).lineBetween(x, y - 20, x, y + 20);
+  /** 등불 상태 그림은 실제 신호 타이밍과 벽타기의 긁기에 맞춘다. */
+  private open(open: boolean, danger = 0): void {
+    const frame = danger > 0.1 && open ? 'lantern-shaken' : open ? 'lantern-open' : 'lantern-closed';
+    if (this.lantern.frame.name !== frame) this.lantern.setFrame(frame);
+    const shake = Math.sin(this.ctx.now / 28) * danger;
+    this.lantern.setPosition(LANTERN.x + shake * 7, LANTERN.y).setAngle(shake * 5)
+      .setScale(61 / this.lantern.frame.height);
     for (const part of this.light) part.setVisible(open);
-    this.beam.setVisible(beam);
+    this.beam.setVisible(open && (!!this.view || this.ctx.now < this.replyUntil));
+  }
+
+  private signalHands(open: boolean, danger = 0): void {
+    if (!villageNight(this.ctx.quests)) return;
+    const iris = this.ctx.npcById('iris'), jorn = this.ctx.npcById('jorn');
+    const shutter = danger > 0.1 ? 'shutter-steady' : open ? 'shutter-open' : 'shutter-closed';
+    const mirror = open ? 'mirror-turn' : 'mirror-hold';
+    if (iris && iris.currentStoryAction !== shutter) iris.setStoryAction(shutter);
+    if (jorn && jorn.currentStoryAction !== mirror) jorn.setStoryAction(mirror);
+    this.nightMirror.setFrame(open ? 'mirror-angled' : 'mirror');
   }
 
   /** 등불 위에 보내는 낱말의 불빛 차례를 점(짧게)과 막대(길게)로 보인다 */
@@ -258,8 +305,13 @@ class SunlitVillage implements SunlitVillageStage {
     }
   }
 
-  private prop(at: Point, frame: string, width: number): Phaser.GameObjects.Image {
-    const image = this.ctx.scene.add.image(at.x, at.y, PLATEAU_PROPS.key, frame).setOrigin(.5, 1).setDepth(at.y);
+  private object(at: Point, texture: string, width: number, name: string): Phaser.GameObjects.Image {
+    const image = this.ctx.scene.add.image(at.x, at.y, texture).setOrigin(0.5, 1).setDepth(at.y).setName(name);
+    return image.setScale(width / image.frame.realWidth);
+  }
+
+  private signalProp(at: Point, frame: string, width: number): Phaser.GameObjects.Image {
+    const image = this.ctx.scene.add.image(at.x, at.y, SIGNAL_ART, frame).setOrigin(0.5, 1).setDepth(at.y);
     return image.setScale(width / image.frame.realWidth);
   }
 

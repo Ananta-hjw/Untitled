@@ -1,3 +1,10 @@
+import jornPortrait from '../assets/characters/jorn/dialogue-768.webp?url';
+import noraPortrait from '../assets/characters/nora/dialogue-768.webp?url';
+import sealedParcelUrl from '../assets/chapter14/parcel-sealed.webp?url';
+import openParcelUrl from '../assets/chapter14/parcel-open.webp?url';
+import sunVillagerAPortrait from '../assets/characters/sun-villager-a/dialogue-768.webp?url';
+import sunVillagerBPortrait from '../assets/characters/sun-villager-b/dialogue-768.webp?url';
+import parcelStrangerPortrait from '../assets/characters/parcel-stranger/dialogue-768.webp?url';
 import clawMarksUrl from '../assets/chapter13/effects/claw-marks.webp?url';
 import { GRABEN_ILLUSTRATIONS, preloadGrabenIllustrations } from '../world/grabenDetailArt';
 import rickPortrait from '../assets/characters/rick/dialogue-768.webp?url';
@@ -138,6 +145,11 @@ const WHITE_SPRING_PORTRAITS = {
 const PORTRAITS: Record<Portrait, { key: string; url: string }> = {
   ...WHITE_SPRING_PORTRAITS,
   ...CHAPTER_TWELVE_PORTRAITS,
+  jorn: { key: 'portrait-jorn', url: jornPortrait },
+  nora: { key: 'portrait-nora', url: noraPortrait },
+  'sun-villager-a': { key: 'portrait-sun-villager-a', url: sunVillagerAPortrait },
+  'sun-villager-b': { key: 'portrait-sun-villager-b', url: sunVillagerBPortrait },
+  'parcel-stranger': { key: 'portrait-parcel-stranger', url: parcelStrangerPortrait },
   pio: { key: 'portrait-pio', url: pioPortrait },
   hanna: { key: 'portrait-hanna', url: hannaPortrait },
   orsa: { key: 'portrait-orsa', url: orsaPortrait },
@@ -209,6 +221,10 @@ const CHARS_PER_SECOND = 28;
 const ROWEN_HOMECOMING_ART = { key: 'dialogue-rowen-homecoming', url: rowenHomecomingUrl };
 const LINEA_SYMPTOM_JOURNAL_ART = { key: 'dialogue-linea-symptom-journal', url: lineaSymptomJournalUrl };
 const ANCIENT_LETTER_COPY_ART = { key: 'dialogue-ancient-letter-copy', url: ancientLetterCopyUrl };
+const PARCEL_ART = {
+  'chapter14-parcel-sealed': { key: 'dialogue-chapter14-parcel-sealed', url: sealedParcelUrl },
+  'chapter14-parcel-open': { key: 'dialogue-chapter14-parcel-open', url: openParcelUrl },
+} as const;
 const STORY_PANORAMA_MARGIN = 24;
 const CLAD_CLAW_ART = { key: 'stone-clad-claw-marks', url: clawMarksUrl } as const;
 const QUEST_ILLUSTRATIONS = {
@@ -225,6 +241,7 @@ const QUEST_ILLUSTRATIONS = {
   ...CHAPTER_FOUR_SIDE_ART,
   ...FLOWER_LETTER_ART,
   ...GRABEN_ILLUSTRATIONS,
+  ...PARCEL_ART,
   'pilgrim-cart-pass': { key: iconKey('items', 'pilgrim-cart-pass') },
 };
 const PANEL_HEIGHT = 168;
@@ -251,6 +268,11 @@ export function preloadDialogue(scene: Phaser.Scene, map: MapId, everyone = fals
   preloadChapterFourSideArt(scene, map);
   preloadGrabenIllustrations(scene, map);
   preloadFlowerLetterArt(scene, map);
+  if (map === 'graben-camp') {
+    for (const { key, url } of Object.values(PARCEL_ART)) {
+      if (!scene.textures.exists(key)) scene.load.image(key, url);
+    }
+  }
   if (map === 'stone-gorge' && !scene.textures.exists(CLAD_CLAW_ART.key)) {
     scene.load.image(CLAD_CLAW_ART.key, CLAD_CLAW_ART.url);
   }
@@ -292,6 +314,8 @@ export function preloadDialogue(scene: Phaser.Scene, map: MapId, everyone = fals
     if (!keep && id === 'iris') keep = map === 'plateau-foot' || map === 'graben' || map === 'in-graben-barracks' || map === 'graben-street' || map === 'sunlit-village' || gorgeMap || (import.meta.env.DEV && map === 'pilgrim-gorge');
     if (!keep && CH10_PORTRAITS.has(id)) keep = map === 'pilgrim-gorge' || whiteSpringMap;
     if (!keep && id === 'graben-gatekeeper') keep = map === 'graben';
+    if (!keep && (id === 'jorn' || id === 'nora' || id === 'sun-villager-a' || id === 'sun-villager-b')) keep = map === 'sunlit-village';
+    if (!keep && id === 'parcel-stranger') keep = map === 'graben-camp';
     if (!keep && id === 'old-mason') keep = gorgeMap;
     if (!keep && id === 'graben-mason') keep = map === 'graben' || gorgeMap;
     if (!keep && id === 'lumiera') keep = map === 'in-white-spring-hospice-ward' || map === 'in-white-spring-hospice-prayer';

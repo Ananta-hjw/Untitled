@@ -457,8 +457,9 @@ const LADLE_TALK: readonly DialogueLine[] = [
   hero('하나 반은 어디서 나온 거야?'),
   line2('iris', '이리스', '한 번 뜨고, "모자란가" 하고 반 더. 매번.'),
 ];
-/** 14장: 해받이 마을 사람은 초상화가 없다. */
-const sunLine = (speaker: string, text: string): DialogueLine => ({ speaker, text });
+/** 14장: 해받이 마을의 요른과 노라. */
+const sunLine = (speaker: '요른' | '노라', text: string): DialogueLine =>
+  ({ speaker, portrait: speaker === '요른' ? 'jorn' : 'nora', text });
 const razenLine = (text: string): DialogueLine => ({ speaker: '라젠', portrait: 'razen', text });
 const mirelLine = (text: string): DialogueLine => ({ speaker: '미렐', portrait: 'mirel', text });
 const priestLine = (text: string): DialogueLine => ({ speaker: '순례 사제', portrait: 'lily-priest', text });
