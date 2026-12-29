@@ -28,6 +28,7 @@ const STONE_ID = /^mine-stone-(\d)-(\d)$/;
 const HOLD_POSE = 'ceiling-brace';
 const MASON_SUPPORT_WALK = 2.2;
 const MASON_INSTALL = 'install-support';
+const LIMP = 'limp';
 const INSTALL_MS = 600;
 const COLLAPSE_MS = 520;
 const STAGING_Y = 790;
@@ -38,6 +39,7 @@ export const OLD_MINE_STAGE: StageDefinition<MapStage & MinePainter> = {
     preloadStoneClad(scene);
     preloadMineRescue(scene);
     preloadNpcStoryActions(scene, 'graben-mason', false, new Set([MASON_INSTALL]));
+    preloadNpcStoryActions(scene, 'quarry-mason-4', false, new Set([LIMP]));
     loadStageImage(scene, 'camp-rockfall', rockfallUrl);
     preloadNpcs(scene, CHAPTER_THIRTEEN_FOLK.map(npc => npc.id === 'graben-mason'
       ? { ...npc, storyAction: MASON_CARRIES_SUPPORT } : npc));
@@ -77,6 +79,7 @@ const EVACUATION = [
   { id: 'quarry-mason-3', x: 1610, y: 750 },
 ] as const;
 const EXIT_PACE = 2.3;
+const INJURED_EXIT_PACE = 1.65;
 const EXIT_GAP_MS = 240;
 interface Evacuee {
   readonly person: Npc;
@@ -160,9 +163,12 @@ class OldMine implements MapStage, MinePainter {
         if (evacuee.started || now < evacuee.startAt) continue;
         const { person, at } = evacuee;
         evacuee.started = true;
-        person.setStoryAction();
-        person.walkTo([{ x: 1930, y: at.y }, at], EXIT_PACE);
+        const injured = person.def.id === 'quarry-mason-4';
+        person.setStoryAction(injured ? LIMP : undefined);
+        person.walkTo([{ x: 1930, y: at.y }, at], injured ? INJURED_EXIT_PACE : EXIT_PACE);
       }
+      const injured = this.ctx.npcById('quarry-mason-4');
+      if (injured?.currentStoryAction === LIMP && !injured.walking) injured.setStoryAction('rest');
       if (!this.evacuating) {
         this.evacuation = undefined;
         this.hold(false);

@@ -19,6 +19,8 @@ import kairenBraceUrl from '../assets/chapter13/old-mine/kairen-brace.webp?url';
 import kairenBraceData from '../assets/chapter13/old-mine/kairen-brace-frames.json';
 import masonRestUrl from '../assets/characters/quarry-mason-4/rest.webp?url';
 import masonRestData from '../assets/characters/quarry-mason-4/rest-frames.json';
+import masonLimpUrl from '../assets/characters/quarry-mason-4/limp.webp?url';
+import masonLimp from '../assets/characters/quarry-mason-4/limp-frames.json';
 import gravenKnightUrl from '../assets/characters/graven-knight/actions.webp?url';
 import gravenKnightData from '../assets/characters/graven-knight/actions-frames.json';
 import irisActionUrl from '../assets/characters/iris/actions.webp?url';
@@ -269,7 +271,13 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
       bodyHeight: masonInstallData.bodyHeight, fps: 5, loop: false, onTalk: 'keep', deferred: true,
     },
   },
-  'quarry-mason-4': markedFrames('npc-quarry-mason-4-rest', masonRestUrl, masonRestData, masonRestData.bodyHeight),
+  'quarry-mason-4': {
+    ...markedFrames('npc-quarry-mason-4-rest', masonRestUrl, masonRestData, masonRestData.bodyHeight),
+    limp: {
+      key: 'npc-quarry-mason-4-limp', url: masonLimpUrl, frames: masonLimp.frames, bodyHeight: masonLimp.bodyHeight,
+      fps: 0, onTalk: 'keep', deferred: true, scriptedWalkCycle: [0, 1, 2, 3],
+    },
+  },
   'graven-knight': {
     ...measuredPoses('npc-graven-knight-actions', gravenKnightUrl, gravenKnightData.frames),
     stretcher: {

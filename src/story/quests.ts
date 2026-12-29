@@ -4013,7 +4013,7 @@ export const QUESTS: QuestDef[] = [
       { label: '종탑 거리의 이리스에게 편지 전하기', need: 1, event: 'talk', npc: 'iris', map: 'graben-street', lines: [
         hero('이리스, 편지. 해받이 마을에서 온 거래.'),
         line2('iris', '이리스', '…아버지다! 잠깐만, 이 글씨 봐. 여전히 도끼로 쓴 것 같아.'),
-        narrate('이리스의 편지', '"밭은 잘된다. 거울 하나가 또 휘었다. 바쁘면 안 와도 된다."'),
+        narrate('이리스의 편지', '"밭은 잘된다. 거울 하나가 또 휘었다. 바쁘면 안 와도 된다."', 'chapter14-jorn-letter'),
         hero('안 와도 된다는데?'),
         line2('iris', '이리스', '오라는 말이야. 우리 아버지는 그렇게밖에 못 써.'),
         hero('나도 그 마을에 볼일이 있어. 옛날 글자가 새겨진 돌이 있대.'),
@@ -4188,7 +4188,7 @@ export const QUESTS: QuestDef[] = [
       line2('iris', '이리스', '……시온.'),
       hero('가자.'),
       line2('iris', '이리스', '응. 단장님부터 깨울게. 이번엔 명령 안 기다려.'),
-    ],
+    ].map(line => ({ ...line, backdrop: 'graben-tower-view' as const })),
   },
   {
     // 서브. 봉한 꾸러미 (닫히지 않음): 라젠의 꾸러미를 열지 않고 야영지의 베냐에게 전한다. 고르기는 stages/chapterFourteenSides.ts.

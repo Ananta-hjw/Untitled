@@ -27,6 +27,7 @@ export type GrabenIllustration =
 export type DialogueIllustration = GrabenIllustration | WillowQuestIllustration | ChapterFourSideIllustration | FlowerLettersIllustration
   | 'pilgrim-cart-pass' | 'rowen-homecoming' | 'sia-recovered-lantern' | 'sia-wax-note'
   | 'chapter14-parcel-sealed' | 'chapter14-parcel-open'
+  | 'chapter14-notebook' | 'chapter14-jorn-letter' | 'chapter14-letter-desk' | 'chapter14-soup-note'
   | 'linea-symptom-journal' | 'ancient-letter-copy' | 'stone-clad-claw-marks'
   | 'ruins-tablet-0' | 'ruins-tablet-1' | 'ruins-tablet-2';
 
@@ -35,6 +36,7 @@ export interface DialogueLine {
   text: string;
   portrait?: Portrait;
   illustration?: DialogueIllustration;
+  backdrop?: GrabenIllustration;
 }
 
 export const HERO_NAME = '시온';

@@ -12439,7 +12439,9 @@ test('13장 메인 3: 카이렌이 백을 세는 동안 받침돌 셋을 깨고,
     step(76);
     const walking = trapped.filter((n, i) => n.walking && n.x < starts[i] - 20
       && n.figure.texture.key.startsWith('npc-' + n.def.id + '-')
-      && !n.currentStoryAction).length;
+      && (!n.currentStoryAction || (n.def.id === 'quarry-mason-4' && n.currentStoryAction === 'limp'))).length;
+    const injured = s.npcById('quarry-mason-4');
+    const limp = injured.walking && injured.figure.texture.key === 'npc-quarry-mason-4-limp';
     for (let i = 0; i < 900 && !s.dialogue.isOpen; i++) step(1);
     const masonInstall = [...installFrames].sort();
     const support = [0, 1, 2].every(index => s.children.getByName('mine-prop-' + index).visible);
@@ -12491,10 +12493,10 @@ test('13장 메인 3: 카이렌이 백을 세는 동안 받침돌 셋을 깨고,
     talk('npc-kairen'); flush(); await ready('graben');
     const morning = at();
     talk('npc-graben-gatekeeper'); flush();
-    return { started, pose, carrying, masonInstall, collapse, foes, grit, neutralStone, resting, foreman, portrait, shatterArt, wrong, first, support, broken, retry, lastHeap, beforeFarewell, walking, out, bossName, hillGone, art, plate, attackArt, trailFrame, rockArt, crash, reflectedArt, returnedCleared, felled, lies, scars, morning, end: at() };
+    return { started, pose, carrying, masonInstall, collapse, foes, grit, neutralStone, resting, foreman, portrait, shatterArt, wrong, first, support, broken, retry, lastHeap, beforeFarewell, walking, limp, out, bossName, hillGone, art, plate, attackArt, trailFrame, rockArt, crash, reflectedArt, returnedCleared, felled, lies, scars, morning, end: at() };
   })()`, 110000);
   assert.deepEqual(result, { started: true, pose: 'ceiling-brace', carrying: true, masonInstall: ['install-0', 'install-1', 'install-2'], collapse: true, foes: result.foes, grit: 'mine-rescue', neutralStone: 'plain-keystone', resting: 'npc-quarry-mason-4-rest', foreman: 'npc-old-mason-cardinal', portrait: 'portrait-old-mason', shatterArt: { charge: 'shatter-side-0', contact: true }, wrong: { opened: 0, slipped: true }, first: 1, support: true, broken: true, retry: { opened: 1, back: true, gold: 432, alive: true },
-    lastHeap: true, beforeFarewell: true, walking: 5, out: { step: 2, floor: 0, masons: 5 }, bossName: 'stone-clad', hillGone: true, art: true, plate: 'stone-clad-armor', attackArt: ['dash', 'upper', 'tail'], trailFrame: 'burrow', rockArt: ['pillar', 'spike'], crash: ['crash-fissure', 'crash-wave', 'crash-dust'], reflectedArt: true, returnedCleared: true, felled: 4, lies: true, scars: 'stone-clad-claw-marks', morning: 6, end: 'done' });
+    lastHeap: true, beforeFarewell: true, walking: 5, limp: true, out: { step: 2, floor: 0, masons: 5 }, bossName: 'stone-clad', hillGone: true, art: true, plate: 'stone-clad-armor', attackArt: ['dash', 'upper', 'tail'], trailFrame: 'burrow', rockArt: ['pillar', 'spike'], crash: ['crash-fissure', 'crash-wave', 'crash-dust'], reflectedArt: true, returnedCleared: true, felled: 4, lies: true, scars: 'stone-clad-claw-marks', morning: 6, end: 'done' });
   assert.ok(result.foes > 0);
 });
 
@@ -12598,12 +12600,14 @@ test('14장 메인 2: 저녁을 먹고 불빛 말을 읽어 답하고, 덧문이
     s.player.placeAt(SHUTTER_ARENA.x, SHUTTER_ARENA.y + 60); step(8);
     const started = !!enc.run, hushed = s.npcById('iris').spot && !s.interactables.some(p => p.id === 'npc-iris');
     const guard = () => { s.player.invulnerableUntil = s.now + 5000; };
-    let foes = 0, openArt = false, blindArt = false, fell = false;
+    let foes = 0, openArt = false, blindArt = false, fell = false, descending = false, landed = false;
     const clear = () => { for (const e of [...s.enemies]) if (e.character.alive) e.kill(); };
     for (let i = 0; i < 4000 && enc.sentWords < 1; i++) {
       guard(); step(1, 32);
       const live = s.enemies.filter(e => e.character.alive);
       foes = Math.max(foes, live.length);
+      descending ||= s.children.list.some(part => part.name === 'wall-climber-motion' && part.visible && part.frame.name.startsWith('descent-'));
+      landed ||= live.length > 0 && s.children.list.some(part => part.name === 'quarry-chips' && part.visible);
       openArt ||= lantern.frame.name === 'lantern-open' && s.npcById('iris').currentStoryAction === 'shutter-open'
         && s.npcById('jorn').currentStoryAction === 'mirror-turn';
       blindArt ||= live.some(e => e.character.sprite.image.frame.name.startsWith('climber-blind-'));
@@ -12631,12 +12635,15 @@ test('14장 메인 2: 저녁을 먹고 불빛 말을 읽어 답하고, 덧문이
     const singing = s.npcById('nora').figure.texture.key === 'npc-nora-song';
     talk('npc-nora'); const noraPortrait = s.dialogue.portrait.texture.key; flush();
     const carved = s.children.getByName('old-stone')?.texture.key === 'sunlit-old-stone';
+    step(28, 32);
+    const dawn = s.children.getByName('old-stone-mirror-beam')?.visible
+      && s.children.getByName('old-stone-letters').alpha > .95;
     talk('story-old-stone'); flush(); talk('npc-iris'); flush(); await ready('graben-street');
-    return { props, buildings, villagers, jorn, jornPortrait, jornWalking, loadedBeforeFight, openArt, blindArt, fell, singing, noraPortrait, supper, blink: blink > 4, wrong, answered, started, hushed, foes, retry, resumed, floor, carved, end: at(), mirror: s.inventory.items['iris-signal-mirror'] ?? 0, next: stepOf('half-read-letter') };
+    return { props, buildings, villagers, jorn, jornPortrait, jornWalking, loadedBeforeFight, openArt, blindArt, fell, singing, noraPortrait, supper, blink: blink > 4, wrong, answered, started, hushed, foes, retry, resumed, floor, carved, descending, landed, dawn, end: at(), mirror: s.inventory.items['iris-signal-mirror'] ?? 0, next: stepOf('half-read-letter') };
   })()`, 155000);
   assert.deepEqual(result, { props: true, buildings: true, villagers: true, jorn: true, jornPortrait: 'portrait-jorn', jornWalking: true, loadedBeforeFight: true,
     openArt: true, blindArt: true, fell: true, singing: true, noraPortrait: 'portrait-nora', supper: true, blink: true, wrong: 3, answered: 4, started: true, hushed: true, foes: 2,
-    retry: { gold: 321, alive: true, hp: true, words: 1, note: false, step: 4 }, resumed: 1, floor: 0, carved: true, end: 'done', mirror: 1, next: 0 });
+    retry: { gold: 321, alive: true, hp: true, words: 1, note: false, step: 4 }, resumed: 1, floor: 0, carved: true, descending: true, landed: true, dawn: true, end: 'done', mirror: 1, next: 0 });
 });
 
 test('14장 메인 3: 노래로 옛 글자 넷을 맞추고, 편지를 부친 밤 이리스와 종탑에 오르면 해 뜨기 전 숙소에서 장이 끝난다', { timeout: 120000 }, async () => {
@@ -12656,13 +12663,25 @@ test('14장 메인 3: 노래로 옛 글자 넷을 맞추고, 편지를 부친 �
     const read = at();
     talk('npc-razen'); flush();
     s.scene.restart({ map: 'in-graben-barracks' }); await ready('in-graben-barracks');
-    talk('story-letter-desk'); flush(); await ready('graben-street', () => at() === 4);
+    talk('story-letter-desk');
+    const desk = s.dialogue.illustration.visible && s.dialogue.illustration.texture.key === 'dialogue-chapter14-letter-desk';
+    flush(); await ready('graben-street', () => at() === 4);
     const night = { exits: s.map.exits.every(e => !!s.exitBlockReason(e)), people: s.npcs.map(n => n.def.id) };
-    talk('story-bell-tower-night'); flush(); talk('npc-iris'); flush(); await ready('in-graben-barracks');
+    talk('story-bell-tower-night');
+    const summit = new Set();
+    let persistent = true;
+    for (let i = 0; i < 80 && s.dialogue.isOpen; i++) {
+      persistent &&= s.dialogue.backdrop.visible && s.dialogue.backdrop.texture.key === 'graben-tower-view-art';
+      if (s.dialogue.illustration.visible) summit.add(s.dialogue.illustration.texture.key);
+      s.dialogue.advance(); step(4);
+    }
+    persistent &&= !s.dialogue.backdrop.visible;
+     talk('npc-iris'); flush(); await ready('in-graben-barracks');
     const map = s.mapId; step(5);
-    return { letterArt, wrong, read, night, map, end: at() };
+    return { letterArt, wrong, read, desk, persistent, summit: [...summit], night, map, end: at() };
   })()`, 110000);
-  assert.deepEqual(result, { letterArt: true, wrong: 1, read: 2, night: { exits: true, people: ['iris'] }, map: 'in-graben-barracks', end: 'done' });
+  assert.deepEqual(result, { letterArt: true, wrong: 1, read: 2, desk: true, persistent: true,
+    summit: ['chapter6-sia-wax-note', 'chapter6-sia-unlit-lantern', 'dialogue-chapter14-notebook'], night: { exits: true, people: ['iris'] }, map: 'in-graben-barracks', end: 'done' });
 });
 
 test('14장 서브: 꾸러미를 열면 라젠이 다시 묶어 주고, 국 솥은 물 둘에 감자 하나처럼 간과 건더기가 함께 맞아야 끝난다', { timeout: 120000 }, async () => {

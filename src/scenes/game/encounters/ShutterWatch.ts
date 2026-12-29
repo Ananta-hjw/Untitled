@@ -9,12 +9,14 @@ import { shutterActive, villageNight } from '../../../story/chapterFourteenSteps
 import { beatText, lightWord } from '../../../story/lightWords.ts';
 import type { Point } from '../../../world/maps.ts';
 import { SHUTTER_ARENA, SIGNAL_STAND, SUNLIT_VILLAGE } from '../../../world/sunlitVillage.ts';
+import { CLIMBER_DESCENT_MS } from '../../../world/shutterPainter.ts';
 import type { Encounter, EncounterDefinition, EncounterHost, Quarry } from './Encounter';
 
 const CLIMBER = 'wall-climber' as const;
 const HERO_FLOOR = 1;
 type WatchPose = 'climber-blind' | 'climber-lamp';
 interface WatchFoe { readonly id: string; readonly enemy: Enemy; pose?: WatchPose }
+interface IncomingClimber { readonly id: string; readonly at: Point; readonly landAt: number }
 /** 벽에서 내려서는 자리 (차례로 돌려 쓴다) */
 const LANDINGS: readonly Point[] = [
   { x: 2070, y: 1010 }, { x: 3050, y: 1010 }, { x: 2180, y: 920 }, { x: 2940, y: 920 }, { x: 2040, y: 1230 }, { x: 3080, y: 1230 },
@@ -24,6 +26,7 @@ export class ShutterWatch implements Encounter<Enemy> {
   run?: ShutterWatchRun;
   private readonly host: EncounterHost<Enemy>;
   private readonly foes: WatchFoe[] = [];
+  private readonly incoming: IncomingClimber[] = [];
   private seq = 0;
   private phaseMs = 1;
   /** 이미 다 보낸 낱말의 수. 쓰러져도 여기서부터 잇는다 */
@@ -56,8 +59,10 @@ export class ShutterWatch implements Encounter<Enemy> {
       this.start(now);
     }
     if (host.heroHealth().hp <= HERO_FLOOR) { this.restart('무릎이 꺾였다'); return; }
+    this.landClimbers(now);
     const sights = this.foes.filter(f => host.fighting(f.enemy)).map(({ id, enemy: { character: c } }) =>
       ({ id, atLamp: nearLamp(c.x - SIGNAL_STAND.x, c.y - SIGNAL_STAND.y) }));
+    for (const { id } of this.incoming) sights.push({ id, atLamp: false });
     for (const event of this.run!.step(now, sights)) this.play(event, now);
     const { run } = this;
     if (!run) return;
@@ -104,10 +109,8 @@ export class ShutterWatch implements Encounter<Enemy> {
       case 'climb':
         for (let i = 0; i < event.count; i++) {
           const at = LANDINGS[this.seq++ % LANDINGS.length]!;
-          const enemy = host.spawnStory(CLIMBER, at.x, at.y, SHUTTER.level);
-          enemy.wake(now);
-          this.foes.push({ id: `climber-${this.seq}`, enemy });
-          host.dust(at.x, at.y, 8, now, 70);
+          this.incoming.push({ id: `climber-${this.seq}`, at, landAt: now + CLIMBER_DESCENT_MS });
+          host.shutter()?.climberMotion?.('descent', at, now);
         }
         break;
       case 'open':
@@ -122,7 +125,10 @@ export class ShutterWatch implements Encounter<Enemy> {
       case 'touched': {
         // 불에 덴 놈은 벽으로 튕겨 나간다. 다음에 덧문이 열릴 때 다시 채운다.
         const foe = this.foes.find(f => f.id === event.id);
-        if (foe) host.vanish(foe.enemy);
+        if (foe) {
+          host.shutter()?.climberMotion?.('recoil', foe.enemy.character, now);
+          host.vanish(foe.enemy);
+        }
         host.dust(SIGNAL_STAND.x, SIGNAL_STAND.y, 14, now, 90);
         host.shake(180, 0.005);
         host.sound?.('heavy');
@@ -137,6 +143,18 @@ export class ShutterWatch implements Encounter<Enemy> {
       }
       case 'failed': this.restart('등불이 꺼졌다'); break;
       case 'done': this.finish(); break;
+    }
+  }
+
+  private landClimbers(now: number): void {
+    for (let i = this.incoming.length - 1; i >= 0; i--) {
+      const { id, at, landAt } = this.incoming[i]!;
+      if (now < landAt) continue;
+      this.incoming.splice(i, 1);
+      const enemy = this.host.spawnStory(CLIMBER, at.x, at.y, SHUTTER.level);
+      if (this.run?.open) enemy.wake(now);
+      else enemy.interrupt(now, this.run?.left(now) ?? 1);
+      this.foes.push({ id, enemy });
     }
   }
 
@@ -164,6 +182,8 @@ export class ShutterWatch implements Encounter<Enemy> {
     this.run = undefined;
     for (const { enemy } of this.foes) if (host.fighting(enemy)) host.vanish(enemy);
     this.foes.length = 0;
+    this.incoming.length = 0;
+    host.shutter()?.clearClimberDescents?.();
     host.shutter()?.shutter(undefined);
     host.hideBossBar();
     host.liftArena();

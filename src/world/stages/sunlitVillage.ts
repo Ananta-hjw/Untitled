@@ -23,6 +23,7 @@ import { grabenProp, preloadGrabenArt } from '../grabenChapterArt';
 import { CURFEW_LIGHTS, preloadCurfewLights } from '../grabenDetailArt';
 import { loadStageImage } from './frostRidge';
 import type { MapStage, StageChoice, StageDefinition } from './MapStage';
+import { ClimberMotion, preloadClimberMotion } from './climberMotion';
 import { drawLetter } from './oldLetterArt';
 import { preloadGorgeCliffs } from './pilgrimGorge';
 import { PLATEAU_PROPS, registerPlateauProps } from './plateauProps';
@@ -33,6 +34,7 @@ const FOLK_IDS: ReadonlySet<string> = new Set(CHAPTER_FOURTEEN_FOLK.map(n => n.i
 const ROW = 'sunlit-row';
 const STONE_ART = 'sunlit-old-stone';
 const SUPPER_ART = 'sunlit-supper-table';
+const STONE_REVEAL_MS = 740;
 /** 등불이 걸린 높이와, 불빛이 뻗는 벽 밑(남서쪽)의 끝 */
 const LANTERN: Point = { x: SIGNAL_STAND.x, y: SIGNAL_STAND.y - 118 };
 const BEAM_END: Point = { x: SIGNAL_STAND.x - 560, y: SIGNAL_STAND.y - 330 };
@@ -51,6 +53,7 @@ export const SUNLIT_VILLAGE_STAGE: StageDefinition<SunlitVillageStage> = {
     preloadGorgeCliffs(scene);
     preloadSignalArt(scene);
     preloadCurfewLights(scene);
+    preloadClimberMotion(scene);
     preloadGrabenArt(scene, 'camp');
     loadStageImage(scene, PLATEAU_PROPS.key, PLATEAU_PROPS.url);
     loadStageImage(scene, HOUSE_TEXTURES.jorn, jornHouseUrl);
@@ -80,6 +83,9 @@ class SunlitVillage implements SunlitVillageStage {
   private readonly supper: Phaser.GameObjects.Image;
   private readonly emptyTable: Phaser.GameObjects.Image;
   private readonly carving: Phaser.GameObjects.Graphics;
+  private readonly stoneLight: readonly Phaser.GameObjects.Image[];
+  private readonly climbers: ClimberMotion;
+  private stoneReveal = 0;
   private view?: ShutterView;
   private replyUntil = 0;
   private jornWalked = false;
@@ -91,6 +97,7 @@ class SunlitVillage implements SunlitVillageStage {
     const { scene } = ctx;
     registerPlateauProps(scene);
     registerSignalArt(scene);
+    this.climbers = new ClimberMotion(scene);
     this.props = [
       ...FIELD_MIRRORS.map((at, i) => this.signalProp(at, i === 1 ? 'mirror-angled' : 'mirror', 92).setName(`village-mirror-${i + 1}`)),
       this.signalProp(SIGNAL_STAND, 'stand', 128).setDisplaySize(128, 178).setName('signal-stand'),
@@ -121,6 +128,13 @@ class SunlitVillage implements SunlitVillageStage {
     this.emptyTable = grabenProp(scene, 'camp', 'roster-table', SUPPER_TABLE.x, SUPPER_TABLE.y, 150, 'supper-table-empty');
     this.supper = this.object(SUPPER_TABLE, SUPPER_ART, 150, 'supper-table');
     this.carving = scene.add.graphics().setDepth(OLD_STONE.y + 1).setName('old-stone-letters');
+    const face = { x: OLD_STONE.x, y: OLD_STONE.y - 108 };
+    this.stoneLight = [
+      this.ray({ x: face.x - 290, y: face.y - 114 }, face).setDepth(OLD_STONE.y + 0.5).setTint(0xffe7ad)
+        .setBlendMode('ADD').setName('old-stone-mirror-beam'),
+      this.glow(GLOW, face.x, face.y, 158, 152, 0).setDepth(OLD_STONE.y + 0.5)
+        .setTint(0xffdc88).setName('old-stone-morning-light'),
+    ];
     OLD_LETTERS.forEach((letter, i) => {
       const x = OLD_STONE.x - 25 + (i % 2) * 50;
       const y = OLD_STONE.y - 117 + Math.floor(i / 2) * 31;
@@ -139,6 +153,8 @@ class SunlitVillage implements SunlitVillageStage {
   }
 
   update(now: number, dt: number): void {
+    this.climbers.update(now);
+    this.revealStone(dt * 1000);
     const step = sunStep(this.ctx.quests);
     if (step === 1 && !this.jornWalked) {
       const jorn = this.ctx.npcById('jorn');
@@ -163,6 +179,12 @@ class SunlitVillage implements SunlitVillageStage {
     }
     if (this.words.phase === 'read' && this.nudge.due(dt * 1000)) this.ctx.speak(LIGHT_LINES.hint);
   }
+
+  dialogueUpdate(ms: number): void { this.revealStone(ms); }
+
+  climberMotion(kind: 'descent' | 'recoil', at: Point, now: number): void { this.climbers.play(kind, at, now); }
+
+  clearClimberDescents(): void { this.climbers.clearDescents(); }
 
   choice(spotId: string): StageChoice | undefined {
     if (spotId !== LIGHT_WORDS_SPOT_ID || sunStep(this.ctx.quests) !== 3) return undefined;
@@ -200,7 +222,8 @@ class SunlitVillage implements SunlitVillageStage {
   }
 
   destroy(): void {
-    for (const part of [...this.props, ...this.sunbeams, ...this.pools, ...this.light, this.beam, ...this.tower, this.lantern, this.nightMirror, this.marks, this.emptyTable, this.supper, this.carving]) part.destroy();
+    this.climbers.destroy();
+    for (const part of [...this.props, ...this.sunbeams, ...this.pools, ...this.light, this.beam, ...this.tower, this.lantern, this.nightMirror, this.marks, this.emptyTable, this.supper, this.carving, ...this.stoneLight]) part.destroy();
   }
 
   private reading(): StageChoice {
@@ -240,6 +263,9 @@ class SunlitVillage implements SunlitVillageStage {
     this.supper.setVisible(dusk);
     this.emptyTable.setVisible(!dusk);
     this.carving.setVisible(step === 6);
+    for (const light of this.stoneLight) light.setVisible(step === 6);
+    if (step !== 6) this.stoneReveal = 0;
+    this.revealStone(0);
     if (step !== 3) this.showTower(false);
     this.nightMirror.setVisible(night);
     if (!this.view) {
@@ -247,6 +273,15 @@ class SunlitVillage implements SunlitVillageStage {
       this.open(sending);
       this.signalHands(sending);
     }
+  }
+
+  private revealStone(ms: number): void {
+    if (!this.carving.visible) return;
+    this.stoneReveal = Math.min(this.stoneReveal + ms, STONE_REVEAL_MS);
+    const progress = this.stoneReveal / STONE_REVEAL_MS;
+    this.stoneLight[0]!.setAlpha(progress * 0.31);
+    this.stoneLight[1]!.setAlpha(progress * 0.22);
+    this.carving.setAlpha(Math.max(0, (progress - 0.15) / 0.85));
   }
 
   private showTower(lit: boolean): void {

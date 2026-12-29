@@ -1,4 +1,8 @@
 /** 해받이 마을의 무대(world/stages/sunlitVillage.ts)가 「덧문이 열리는 동안」(encounters/ShutterWatch.ts)에 내주는 것. 타입만 담는다. */
+import type { Point } from './maps.ts';
+
+export const CLIMBER_DESCENT_MS = 420;
+
 export interface ShutterView {
   /** 덧문이 열려 불빛이 벽 밑으로 뻗는지 */
   readonly open: boolean;
@@ -13,4 +17,6 @@ export interface ShutterView {
 export interface ShutterPainter {
   /** 싸우는 동안의 덧문을 그린다. 끝나면 undefined */
   shutter(view: ShutterView | undefined): void;
+  climberMotion?(kind: 'descent' | 'recoil', at: Point, now: number): void;
+  clearClimberDescents?(): void;
 }
