@@ -74,7 +74,9 @@ export type QuestId = 'ruan-training' | 'ruan-dodge' | 'ruan-parry' | 'ruan-fiel
   // 12장 메인 1·2·3과 서브 둘 (docs/story-part3.md 제12장, story/chapterTwelve.ts)
   | 'seventh-token' | 'outer-roster' | 'ten-bells' | 'ninth-sock' | 'pio-spar'
   // 13장 (docs/story-part3.md, story/chapterThirteen.ts)
-  | 'knock-in-stone' | 'keystone' | 'stone-wearer' | 'stone-tower';
+  | 'knock-in-stone' | 'keystone' | 'stone-wearer' | 'stone-tower'
+  // 14장 메인 1·2·3과 서브 둘 (docs/story-part3.md 제14장, story/chapterFourteen.ts)
+  | 'leaning-guest' | 'sun-village' | 'half-read-letter' | 'sealed-parcel' | 'ladle-and-half';
 
 /** 게임에서 일어나서 퀘스트 목표를 채우는 일 */
 export type QuestEvent =
@@ -108,6 +110,8 @@ export type QuestEncounter = 'village-raid' | 'mist-holdout' | 'undying-gardener
   | 'kargas'
   // 13장: 언덕이 몸을 일으킴, 천장이 버티는 동안의 갱도, 보스 돌을 껴입는 자
   | 'hill-stirs' | 'ceiling-hold' | 'stone-clad'
+  // 14장: 해받이 마을에서 신호를 보내는 동안 등불 지키기
+  | 'shutter-watch'
   // 11장: 병실의 손님(때리지 않는다. 침상에 닿으면 센다), 카이렌의 방패선
   | 'ward-visitor' | 'shield-line'
   // 12장: 현상금 게시판 첫 의뢰, 성벽 밖 야영지 두 군데의 틈, 피오와의 겨루기
@@ -117,6 +121,8 @@ export type QuestEncounter = 'village-raid' | 'mist-holdout' | 'undying-gardener
 
 /** 살펴보기 지점 (story/chapterOne.ts의 SPOTS) */
 export type InspectSpot =
+  // 14장 (story/chapterFourteen.ts): gate-vouch·light-words·old-letters·parcel-stranger·camp-soup은 고르기 창에서 풀면 센다
+  | 'gate-vouch' | 'supper-table' | 'light-words' | 'old-stone' | 'old-letters' | 'letter-desk' | 'bell-tower-night' | 'parcel-stranger' | 'camp-soup'
   // 13장 (story/chapterThirteen.ts): knock-field·grain-stones·stone-tower는 퍼즐을 풀면 센다
   | 'gorge-cracked-wall' | 'knock-field' | 'narrow-gap' | 'grain-stones' | 'mine-wall' | 'claw-marks' | 'stone-tower'
   // 11장 (story/chapterEleven.ts, story/stoneLetters.ts): mirror-signal·gate-article·stone-letters는 퍼즐을 풀면 센다
@@ -442,6 +448,17 @@ function departureLines(...greeting: DialogueLine[]): DialogueLine[] {
   ];
 }
 const keeperLine = (text: string): DialogueLine => ({ speaker: '주막 주인', portrait: 'tavern-keeper', text });
+/** 14장 서브 「국자 하나 반」: 이리스가 들려주는 숟가락 이야기 */
+const LADLE_TALK: readonly DialogueLine[] = [
+  hero('이리스, 솥뚜껑에 "소금은 한 숟갈"이라고 쓰여 있던데.'),
+  line2('iris', '이리스', '응, 어머니가 써 놓으신 거. 우리 집 국은 원래 안 짰어.'),
+  hero('…그럼 왜?'),
+  line2('iris', '이리스', '그 숟가락이 부러졌거든. 십 년도 더 됐나. 그다음부터 아버지는 국자로 떠. 듬뿍, 하나 반.'),
+  hero('하나 반은 어디서 나온 거야?'),
+  line2('iris', '이리스', '한 번 뜨고, "모자란가" 하고 반 더. 매번.'),
+];
+/** 14장: 해받이 마을 사람은 초상화가 없다. */
+const sunLine = (speaker: string, text: string): DialogueLine => ({ speaker, text });
 const razenLine = (text: string): DialogueLine => ({ speaker: '라젠', portrait: 'razen', text });
 const mirelLine = (text: string): DialogueLine => ({ speaker: '미렐', portrait: 'mirel', text });
 const priestLine = (text: string): DialogueLine => ({ speaker: '순례 사제', portrait: 'lily-priest', text });
@@ -3951,6 +3968,286 @@ export const QUESTS: QuestDef[] = [
       quarryLine('늙은 석공', '섰네. …자, 이건 내 다림추요. 똑바로 서 있는지 모르겠을 때 보시오.'),
       hero('돌이요?'),
       quarryLine('늙은 석공', '돌도.'),
+    ],
+  },
+  // ---------------------------------------------------------------- 14장 (docs/story-part3.md 제14장, story/chapterFourteen.ts)
+  {
+    // 메인 1. 벽에 기댄 손님: 성문 밖의 라젠 → 같은 이름을 아는 두 사람(story/twoVouchers.ts) → 서신의 첫 줄과 배달 값 → 이리스의 편지 → 신청한 적 없는 휴가.
+    id: 'leaning-guest', title: '벽에 기댄 손님', giver: 'graben-gatekeeper', main: true, requires: 'stone-wearer', completeOnTarget: true, turnIn: 'kairen',
+    objective: { label: '성문 밖 벽에 기댄 손님과 이야기하기', need: 1, event: 'talk', npc: 'razen', map: 'graben' },
+    sections: [
+      { title: '이름이 셋인 손님', steps: 2 },
+      { title: '배달 값', steps: 3 },
+    ],
+    steps: [
+      { label: '성문 밖 벽에 기댄 손님과 이야기하기', need: 1, event: 'talk', npc: 'razen', map: 'graben', lines: [
+        hero('…여기서 주무신 거예요?'),
+        razenLine('들어가려고. 어제부터 벽이랑 얘기 중인데, 벽이 말이 많더라.'),
+        razenLine('나한테 맞는 건 딱 하나, 제3조야. "그라벤 사람 둘이 보증하는 이는 들인다."'),
+        line2('graben-gatekeeper', '문지기', '두 분이 같은 이름을 대셔야 합니다. 어제 세 분을 모셔 왔는데 이름이 셋이었습니다.'),
+        hero('…이름이 몇 개예요?'),
+        razenLine('그날그날.'),
+        hero('그라벤에는 왜 온 건데요?'),
+        razenLine('배달. 그리고 수레 끄는 페른이 그러더라. 네가 아주 오래된 편지를 들고 다닌다고.'),
+        razenLine('네 품에 있는 그 종이, 읽고 싶지 않아?'),
+        hero('…읽을 줄 알아요?'),
+        razenLine('반쯤. 반은 안에 들어가야 해 줄 수 있고. 보다시피 난 밖이네?'),
+        hero('(같은 이름으로 이 사람을 아는 사람, 둘. 종탑 거리랑 광장에서 물어보자.)'),
+      ] },
+      { label: '라젠을 같은 이름으로 아는 그라벤 사람 둘을 성문에 모시기', need: 1, event: 'inspect', spot: 'gate-vouch', map: 'graben' },
+      { label: '성문 광장에 들어온 라젠에게 서신 보여 주기', need: 1, event: 'talk', npc: 'razen', map: 'graben',
+        reward: { xp: 2200, gold: 340 }, lines: [
+          razenLine('안이라고 별거 없네. 벽이 안쪽에도 있어.'),
+          narrate('서신 사본', '베르넬이 베껴 준 서신을 펼치자, 라젠이 웃음기를 거두고 들여다본다.', 'ancient-letter-copy'),
+          razenLine('…이거 진짜네. 어디서 났는지는 안 물을게. 물으면 너도 나한테 물을 거잖아.'),
+          razenLine('첫 줄. "물이 맑은 동안은, 그대로 두라."'),
+          hero('(물은… 아직 맑은가. 오르웬 씨가 그렇게 물었어.)'),
+          razenLine('방금 그 표정, 비싼 표정인데. 됐어, 넣어 둬.'),
+          hero('그다음은요?'),
+          razenLine('여기 붉은 데 넷. 책에 없는 글자야. 식구끼리나 쓰던 거. 이런 게 새겨진 돌이 딱 하나 있어. 해받이 마을에.'),
+          hero('값은요?'),
+          razenLine('돈 말고 일. 마침 그 마을에서 부탁받은 편지가 한 통 있거든. 종탑 거리의 이리스 경한테. 성으로 부치면 검사하느라 며칠이라나.'),
+          razenLine('그거 전해 주고, 간 김에 돌에 새긴 글자 넷 베껴 와. 그럼 읽어 줄게.'),
+        ] },
+      { label: '종탑 거리의 이리스에게 편지 전하기', need: 1, event: 'talk', npc: 'iris', map: 'graben-street', lines: [
+        hero('이리스, 편지. 해받이 마을에서 온 거래.'),
+        line2('iris', '이리스', '…아버지다! 잠깐만, 이 글씨 봐. 여전히 도끼로 쓴 것 같아.'),
+        narrate('이리스의 편지', '"밭은 잘된다. 거울 하나가 또 휘었다. 바쁘면 안 와도 된다."'),
+        hero('안 와도 된다는데?'),
+        line2('iris', '이리스', '오라는 말이야. 우리 아버지는 그렇게밖에 못 써.'),
+        hero('나도 그 마을에 볼일이 있어. 옛날 글자가 새겨진 돌이 있대.'),
+        line2('iris', '이리스', '아, 그 돌? 어릴 때 거기서 낮잠 잤는데. 같이 가면 되겠다! …근데 외출 신청이 닷새는 걸려.'),
+        hero('단장님께 여쭤보자.'),
+      ] },
+      { label: '성문 광장의 카이렌과 이야기하기', need: 1, event: 'talk', npc: 'kairen', map: 'graben' },
+    ],
+    rewardXp: 4200, rewardGold: 600,
+    offer: [
+      line2('graben-gatekeeper', '문지기', '지금도 성문 밖 벽에 기대 계십니다. 등이 젖을 텐데 괜찮다고만 하십니다.'),
+      hero('(…누군지 알 것 같다. 가 보자.)'),
+    ],
+    reminder: [line2('graben-gatekeeper', '문지기', '손님은 성문 밖 벽에 계십니다. 나가시면 바로 보이실 겁니다.')],
+    remindersByStep: {
+      'graben-gatekeeper': [
+        { steps: [1, 1], lines: [line2('graben-gatekeeper', '문지기', '두 분이 같은 이름을 대시면 됩니다. 기사단의 보증은 세지 않습니다.')] },
+        { steps: [2, 4], lines: [line2('graben-gatekeeper', '문지기', '말린 씨께서는 들어가셨습니다. 장부에는 그렇게 적었습니다.')] },
+      ],
+      razen: [
+        { steps: [1, 1], lines: [razenLine('나한테 물어봐야 소용없어. 난 내가 누군지 다 알거든. 문제는 저 사람들이지.')] },
+        { steps: [3, 4], lines: [razenLine('편지는 게시판 앞의 정찰병한테. 뜯어보진 말고. …물론 안 뜯을 줄 알지만.')] },
+      ],
+    },
+    done: [
+      hero('단장님, 이리스랑 해받이 마을에 다녀오고 싶은데요. 신청은 아직….'),
+      line2('kairen', '카이렌', '이리스 경에게는 이틀의 휴가가 있습니다.'),
+      line2('iris', '이리스', '저 신청 안 했는데요?'),
+      line2('kairen', '카이렌', '사람을 구한 기사는 이틀을 쉰다. 기사단 규칙입니다. 갱도에서 다섯을 구하셨습니다.'),
+      line2('iris', '이리스', '왜 말씀 안 하셨어요?!'),
+      line2('kairen', '카이렌', '신청하지 않으셨습니다.'),
+      line2('iris', '이리스', '있는 줄을 알아야 신청을 하죠!'),
+      line2('kairen', '카이렌', '…그렇군요. 숙소에 써 붙이겠습니다.'),
+      line2('kairen', '카이렌', '시온 님은 이틀 동안 이리스 경과 같은 조입니다. 통금 뒤에도 함께 다니실 수 있습니다.'),
+      hero('손님도 조에 들어갈 수 있어요?'),
+      line2('kairen', '카이렌', '넣지 말라는 조항은 없습니다. 어젯밤에 다 읽었습니다.'),
+    ],
+  },
+  {
+    // 메인 2. 해받이 마을: 요른 → 거울 밭의 이리스 → 저녁상 → 밤: 불빛 말(story/lightWords.ts), 덧문이 열리는 동안(combat/shutterWatch.ts) → 아침: 글자 노래 → 옛 돌 → 배웅.
+    id: 'sun-village', title: '해받이 마을', giver: 'iris', main: true, requires: 'leaning-guest', completeOnTarget: true, turnIn: 'iris',
+    objective: { label: '신호대지기 요른과 이야기하기', need: 1, event: 'talk', npc: 'jorn', map: 'sunlit-village' },
+    sections: [
+      { title: '바쁘면 안 와도 된다', steps: 3 },
+      { title: '빛은 반나절 안 걸린다', steps: 2 },
+      { title: '지붕 아래 점 하나', steps: 3 },
+    ],
+    steps: [
+      { label: '신호대지기 요른과 이야기하기', need: 1, event: 'talk', npc: 'jorn', map: 'sunlit-village', lines: [
+        sunLine('요른', '왔냐.'),
+        line2('iris', '이리스', '왔어.'),
+        sunLine('요른', '밥은.'),
+        line2('iris', '이리스', '먹었어.'),
+        sunLine('요른', '…또 먹어라.'),
+        line2('iris', '이리스', '이쪽은 시온. 편지 가져다준 사람. 거울은 어느 게 휘었어?'),
+        sunLine('요른', '셋째.'),
+        line2('iris', '이리스', '내가 어릴 때 밟은 거네. 보고 올게!'),
+        hero('저, 옛날 글자가 새겨진 돌이 있다고 들었는데요.'),
+        sunLine('요른', '있다. 지금 가도 못 본다. 아침 해가 첫째 거울에 들 때만 파인 데가 보인다. 자고 가라.'),
+        hero('고맙습니다.'),
+        sunLine('요른', '저녁은 국이다. …이리스 좀 불러와라. 거울 뒤에 있을 거다.'),
+      ] },
+      { label: '거울 밭의 이리스와 이야기하기', need: 1, event: 'talk', npc: 'iris', map: 'sunlit-village', lines: [
+        line2('iris', '이리스', '봐, 이 밭. 하루에 해가 한 시간도 안 들어. 거울이 나머지를 받아다 주는 거야. 그래서 해받이 마을.'),
+        hero('아버지, 다리가 불편하시던데.'),
+        line2('iris', '이리스', '…종탑에서 했던 얘기 기억나? 다친 사람을 업고 뛴 동네 사람.'),
+        line2('iris', '이리스', '그 동네 사람, 우리 아버지야.'),
+        hero('…다리도 그때?'),
+        line2('iris', '이리스', '업고 뛰다가. 기사는 반나절 뒤에 왔어. 줄 맞춰서.'),
+        line2('iris', '이리스', '그다음 해에 아버지가 저 신호대를 세웠어. 불빛은 반나절 안 걸리니까. 난 기사단에 갔고.'),
+        hero('둘이 같은 걸 한 거네.'),
+        line2('iris', '이리스', '…어? 아. 그러네. 그 말 아버지한테 하면 안 돼. 부끄러워서 밭에 숨어.'),
+        line2('iris', '이리스', '배고프다. 가자! 미리 말해 두는데, 국이 짜도 놀라지 마.'),
+      ] },
+      { label: '요른의 집 마당에서 저녁 먹기', need: 1, event: 'inspect', spot: 'supper-table', map: 'sunlit-village' },
+      { label: '신호대에서 종탑의 불빛 말을 읽고 답하기', need: 1, event: 'inspect', spot: 'light-words', map: 'sunlit-village' },
+      { label: '이리스가 신호를 보내는 동안 등불 지키기', need: 1, event: 'kill', encounter: 'shutter-watch', map: 'sunlit-village',
+        reward: { xp: 3000, gold: 460 } },
+      { label: '밭에서 노래하는 노라와 이야기하기', need: 1, event: 'talk', npc: 'nora', map: 'sunlit-village', lines: [
+        sunLine('노라', '지붕 아래 점 하나, 콩알만 한 우리 아이.'),
+        sunLine('노라', '감은 눈에 빗금 하나, 그만 자고 일어나.'),
+        sunLine('노라', '발자국이 둘 나란히, 손을 잡고 데려와.'),
+        sunLine('노라', '문 가운데 선 하나, 여기가 우리 집.'),
+        hero('그 노래, 무슨 노래야?'),
+        sunLine('노라', '글자 노래! 돌에 있는 글자야. 할머니의 할머니도 불렀대.'),
+        hero('글자… 지붕 아래 점이 「아이」라는 거야?'),
+        sunLine('노라', '응! 감은 눈은 「일어나」, 발자국은 「데려와」, 문은 「여기」. 오빠 글자 몰라?'),
+        hero('…응. 덕분에 지금 배웠어.'),
+        line2('iris', '이리스', '해 뜬다! 첫째 거울에 들기 전에 돌 앞으로 가야 해.'),
+      ] },
+      { label: '아침 해가 비추는 옛 돌에서 글자 넷 베끼기', need: 1, event: 'inspect', spot: 'old-stone', map: 'sunlit-village' },
+      { label: '마을 어귀의 이리스와 이야기하기', need: 1, event: 'talk', npc: 'iris', map: 'sunlit-village' },
+    ],
+    rewardXp: 4600, rewardGold: 640, rewardItems: [{ id: 'iris-signal-mirror', count: 1 }],
+    offer: [line2('iris', '이리스', '야영지 남동쪽 길이야! 뛰면 해 지기 전에 닿아. 안 뛰어도 닿고.')],
+    reminder: [line2('iris', '이리스', '먼저 인사해. 놀라지 마, 화난 거 아니야. 원래 저 얼굴이야.')],
+    remindersByStep: {
+      iris: [
+        { steps: [2, 2], lines: [line2('iris', '이리스', '물부터 떠 놔. 진짜로.')] },
+        { steps: [3, 3], lines: [line2('iris', '이리스', '기둥에 글자표 새겨져 있어. 짧게, 길게. 천천히 봐.')] },
+        { steps: [4, 4], lines: [line2('iris', '이리스', '덧문은 내가 잡을게. 넌 등불만 봐!')] },
+        { steps: [5, 5], lines: [line2('iris', '이리스', '노라한테 노래 불러 달라고 해 봐. 나도 어릴 때 불렀는데, 뜻은 생각도 안 해 봤어.')] },
+        { steps: [6, 6], lines: [line2('iris', '이리스', '해가 첫째 거울에 들 때만 보여. 지금이야, 얼른!')] },
+      ],
+    },
+    done: [
+      sunLine('요른', '…바쁘면 안 와도 된다.'),
+      line2('iris', '이리스', '또 올게.'),
+      sunLine('요른', '…그래.'),
+      narrate('해받이 마을', '요른이 돌아서서 휜 거울을 만지작거린다. 아까 이미 다 편 거울이다.'),
+      line2('iris', '이리스', '시온, 이거 너 가져. 내가 어릴 때 쓰던 신호 거울. 서랍에 그대로 있더라.'),
+      hero('소중한 거 아니야?'),
+      line2('iris', '이리스', '그러니까 주지. 해를 받아서 세 번 비추면 "나 여기 있어". 나랑 아버지만 쓰던 말이야. 이제 셋이네.'),
+      hero('…고마워. 세 번.'),
+    ],
+  },
+  {
+    // 메인 3. 반만 읽은 편지: 라젠 → 옛 글자 맞추기(story/oldLetters.ts) → 읽힌 반 → 베르넬에게 편지 → 밤의 종탑 → 열 번째 종(15장으로).
+    id: 'half-read-letter', title: '반만 읽은 편지', giver: 'razen', main: true, requires: 'sun-village', completeOnTarget: true, turnIn: 'iris',
+    objective: { label: '종탑 거리의 라젠에게 글자 보여 주기', need: 1, event: 'talk', npc: 'razen', map: 'graben-street' },
+    sections: [
+      { title: '붉은 글자 넷', steps: 3 },
+      { title: '열 번째 종', steps: 3 },
+    ],
+    steps: [
+      { label: '종탑 거리의 라젠에게 글자 보여 주기', need: 1, event: 'talk', npc: 'razen', map: 'graben-street', lines: [
+        razenLine('답장은?'),
+        hero('없고, 국이 짰어요.'),
+        razenLine('그럼 잘 전한 거야.'),
+        hero('글자 넷도 가져왔어요. 뜻은 아이들 노래에 있었고요.'),
+        razenLine('노래? …하. 책을 서른 권 뒤졌는데 노래였어? 불러 봐.'),
+        hero('여기서요?'),
+        razenLine('농담. 반은. 저기 서신 펴 놨으니까 붉은 데를 하나씩 맞춰 보자.'),
+      ] },
+      { label: '펼친 서신에서 붉은 글자 넷의 뜻 맞추기', need: 1, event: 'inspect', spot: 'old-letters', map: 'graben-street' },
+      { label: '라젠과 이야기하기', need: 1, event: 'talk', npc: 'razen', map: 'graben-street',
+        reward: { xp: 2600, gold: 400 }, lines: [
+          narrate('서신 사본', '"물이 맑은 동안은, 그대로 두라. ……이 깨어나거든, 그 아이를 이곳으로 데려오라."', 'ancient-letter-copy'),
+          hero('누가 깨어나는데요? 그 앞에 뭐라고 쓰여 있어요?'),
+          razenLine('그게 없어. 빈칸이야.'),
+          razenLine('옛날 사람들은 이름을 눌러서 썼거든. 깊게. 모양만 베끼면 이름은 빠져.'),
+          hero('(만져 보면 더 깊이 파인 데가 있다…. 요른 아저씨가 그랬어.)'),
+          hero('원본이 있으면요?'),
+          razenLine('탁본을 뜨면 보이겠지. 종이를 대고 숯으로 살살. 원본 가진 사람한테 편지해.'),
+          razenLine('그리고 여기, 「이곳」 옆의 표식. 난 모르는 곳이야. …넌 아는 얼굴이네.'),
+          hero('…….'),
+          razenLine('말 안 해도 돼. 안 파는 물건에는 값을 안 묻는 게 규칙이야.'),
+          hero('고마워요.'),
+          razenLine('고맙긴. 노래 값이랑 퉁쳤어. 편지지는 기사단 숙소 책상에 널렸더라.'),
+        ] },
+      { label: '기사단 숙소의 책상에서 베르넬에게 편지 쓰기', need: 1, event: 'inspect', spot: 'letter-desk', map: 'in-graben-barracks' },
+      { label: '이리스와 약속한 종탑에 오르기', need: 1, event: 'inspect', spot: 'bell-tower-night', map: 'graben-street' },
+      { label: '종탑 곁의 이리스와 이야기하기', need: 1, event: 'talk', npc: 'iris', map: 'graben-street' },
+    ],
+    rewardXp: 4800, rewardGold: 680,
+    offer: [hero('(글자 넷, 모양이랑 뜻 다 있다. 라젠 씨는 종탑 거리에 있겠지.)')],
+    reminder: [razenLine('글자 넷, 가져왔어? 난 여기 있을게. 벽이랑은 할 말 다 했거든.')],
+    remindersByStep: {
+      razen: [
+        { steps: [1, 1], lines: [razenLine('종이는 거기 펴 놨어. 노래 값은 안 받을 테니 마음껏 흥얼거려.')] },
+        { steps: [3, 3], lines: [razenLine('빠진 이름은 원본에 있어. 편지를 쓸 거면 오늘 쓰는 게 싸게 먹혀.')] },
+      ],
+      iris: [{ steps: [4, 4], lines: [line2('iris', '이리스', '위에 바람 시원해. 얼른 올라가자, 열 번 다 울리기 전에.')] }],
+    },
+    done: [
+      narrate('그라벤 종탑', '여덟. 아홉. …열.'),
+      line2('iris', '이리스', '이제 켜진다. 봐, 저쪽.'),
+      narrate('그라벤 종탑', '벽 그늘은 어둡다. 한참을 기다려도, 어둡다.'),
+      hero('…늦는 거 아니야? 덧문이 걸렸다든가.'),
+      line2('iris', '이리스', '아버지는 하루도 안 빼먹어. 비 오는 날에도, 다리 다친 날에도.'),
+      line2('iris', '이리스', '……시온.'),
+      hero('가자.'),
+      line2('iris', '이리스', '응. 단장님부터 깨울게. 이번엔 명령 안 기다려.'),
+    ],
+  },
+  {
+    // 서브. 봉한 꾸러미 (닫히지 않음): 라젠의 꾸러미를 열지 않고 야영지의 베냐에게 전한다. 고르기는 stages/chapterFourteenSides.ts.
+    id: 'sealed-parcel', title: '봉한 꾸러미', giver: 'razen', requires: 'leaning-guest', completeOnTarget: true, turnIn: 'razen',
+    objective: { label: '성벽 밖 야영지로 꾸러미 가져가기', need: 1, event: 'inspect', spot: 'parcel-stranger', map: 'graben-camp' },
+    steps: [
+      { label: '성벽 밖 야영지로 꾸러미 가져가기', need: 1, event: 'inspect', spot: 'parcel-stranger', map: 'graben-camp' },
+      { label: '야영지의 베냐에게 꾸러미 전하기', need: 1, event: 'talk', npc: 'benya', map: 'graben-camp', lines: [
+        hero('베냐 씨, 라젠 씨가 전해 달래요.'),
+        narrate('성벽 밖 야영지', '베냐가 떨리는 손으로 매듭을 푼다. 종이를 앞뒤로 뒤집어 보더니, 주저앉아 웃는다.'),
+        line2('benya', '베냐', '백지요. 백지야! 허허.'),
+        hero('…백지인데 괜찮아요?'),
+        line2('benya', '베냐', '포구에서 몸값 적힌 장부가 돌았소. 도망친 사람 이름을 적어 두고 찾으러 다니는 장부. 내 이름이 있는지 알아봐 달라고 했지.'),
+        line2('benya', '베냐', '없다는 뜻이라오. 이제 이름 대고 살아도 된다는 뜻.'),
+      ] },
+      { label: '종탑 거리의 라젠과 이야기하기', need: 1, event: 'talk', npc: 'razen', map: 'graben-street' },
+    ],
+    rewardXp: 2000, rewardGold: 380, rewardGear: ['untied-knot'],
+    offer: [
+      razenLine('손님, 다리 튼튼하지? 이거 야영지의 베냐한테. 봉해 둔 거니까 봉한 채로.'),
+      hero('안에 뭐가 들었는데요?'),
+      razenLine('궁금해?'),
+      hero('…안 궁금하면 이상한 거 아니에요?'),
+      razenLine('그 대답 마음에 드네. 가는 길에 누가 말을 걸 거야. 뭐라고 할지는 네 마음대로 해.'),
+    ],
+    reminder: [razenLine('야영지는 성문 나가서 바로야. 베냐는 천막 깁고 있을 거고.')],
+    done: [
+      hero('전했어요. 웃으시던데요.'),
+      razenLine('그렇지? 백지가 제일 비싼 날도 있다니까.'),
+      hero('중간에 만난 사람은요? 누군지 알아요?'),
+      razenLine('장부 들고 다니는 쪽. 네가 뭐라고 했는지는 안 들어도 알아.'),
+      razenLine('자, 심부름 값. 내가 묶은 매듭인데 아직 아무도 못 풀었어. 풀지 말고 그냥 차고 다녀.'),
+    ],
+  },
+  {
+    // 서브. 국자 하나 반 (닫히지 않음): 이리스가 두고 간 짠 국의 간을 맞춘다(story/soupTaste.ts).
+    id: 'ladle-and-half', title: '국자 하나 반', giver: 'hanna', requires: 'sun-village', completeOnTarget: true, turnIn: 'hanna',
+    objective: { label: '야영지 국 솥의 간 맞추기', need: 1, event: 'inspect', spot: 'camp-soup', map: 'graben-camp' },
+    steps: [
+      { label: '야영지 국 솥의 간 맞추기', need: 1, event: 'inspect', spot: 'camp-soup', map: 'graben-camp' },
+      { label: '이리스에게 소금 숟가락 이야기 묻기', need: 1, event: 'talk', npc: 'iris', map: 'graben-street', lines: [
+        ...LADLE_TALK,
+        line2('iris', '이리스', '그 국자 부러지면 어떡하지. 냄비로 뜨려나?'),
+      ], linesIf: [{ ifDone: 'half-read-letter', lines: [
+        ...LADLE_TALK,
+        line2('iris', '이리스', '……가서 말해 줘야지. 숟가락 하나 사다 놨다고.'),
+      ] }] },
+      { label: '한나와 이야기하기', need: 1, event: 'talk', npc: 'hanna', map: 'graben-camp' },
+    ],
+    rewardXp: 2000, rewardGold: 380, rewardItems: [{ id: 'antidote-herb', count: 3 }],
+    offer: [
+      line2('hanna', '한나', '시온 씨, 이리스 씨가 고향 국이라고 한 솥 나눠 주고 갔어요. 정말 고마운데… 아무도 못 먹어요.'),
+      hero('…짜서요?'),
+      line2('hanna', '한나', '드셔 보셨군요! 피오가 한 숟갈 먹고 물을 세 바가지 마셨어요. 버리긴 아까운데, 같이 간을 맞춰 주실래요?'),
+    ],
+    reminder: [line2('hanna', '한나', '솥은 모닥불 옆에 있어요. 세 가지만 더 넣어 봐요.')],
+    done: [
+      hero('숟가락이 부러져서 국자로 푸셨대요. 국자로 듬뿍, 하나 반.'),
+      line2('hanna', '한나', '국자로 하나 반이요?! 어머, 어머….'),
+      line2('hanna', '한나', '…혼자 끓이셨구나. 간 봐 줄 사람이 없으면 다들 그래요. 저도 피오 아빠 없을 때 그랬어요.'),
+      line2('hanna', '한나', '이 솥은 다 같이 먹을게요. 약초도 좀 가져가세요. 짠 거 드신 날엔 이게 좋아요.'),
     ],
   },
   // ---------------------------------------------------------------- 3장 서브 1·2 (docs/story-chapter3.md "서브 퀘스트 (2개)", story/chapterThreeSides.ts)

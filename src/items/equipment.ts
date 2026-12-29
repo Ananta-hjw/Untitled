@@ -283,7 +283,9 @@ export type GearId =
   // 12장 「벽 안쪽의 하루」: 종탑 대장간 장신구, 피오 겨루기 유품, 현상금 게시판 완수 휘장
   | 'graben-wall-seal' | 'pio-wood-charm' | 'graben-bounty-badge'
   // 13장: 돌탑 내기에서 받은 다림추, 고갯길 절벽 속 굴에서 찾은 목걸이
-  | 'mason-plumb' | 'ice-bead-necklace';
+  | 'mason-plumb' | 'ice-bead-necklace'
+  // 14장 서브 「봉한 꾸러미」: 라젠이 심부름 값으로 준 매듭
+  | 'untied-knot';
 
 export interface GearDef {
   id: GearId;
@@ -332,6 +334,8 @@ export const GEAR: Record<GearId, GearDef> = {
   // 13장: 팔 수 없다. 다림추는 버티는 몸과 힘을, 얼음 구슬은 가벼운 발과 체력을 준다.
   'mason-plumb': { id: 'mason-plumb', name: '석공의 다림추', description: '늙은 석공이 평생 쓴 작은 쇠 추. 실에 매달면 늘 똑바로 아래를 가리킨다. 지금 똑바로 서 있는지 모르겠을 때 보라고 했다.', kind: 'accessory', stats: { str: 7, def: 6 }, sellPrice: 0 },
   'ice-bead-necklace': { id: 'ice-bead-necklace', name: '얼음 구슬 목걸이', description: '고갯길 절벽 속 굴에서 찾은 구슬 목걸이. 여름에도 녹지 않고, 쥐고 있으면 숨이 고르게 가라앉는다.', kind: 'accessory', stats: { dex: 7, vit: 5 }, sellPrice: 0 },
+  // 14장: 팔 수 없다. 서두르지 않는 손끝(민첩)과 봉한 것을 봉한 채로 두는 버팀(방어)을 준다.
+  'untied-knot': { id: 'untied-knot', name: '안 푼 매듭', description: '라젠이 묶은 작은 가죽 매듭. 아직 아무도 풀지 못했다고 한다. 궁금해도 풀지 않는 사람에게만 어울린다.', kind: 'accessory', stats: { dex: 8, def: 6 }, sellPrice: 0 },
 };
 export const GEAR_IDS = Object.keys(GEAR) as GearId[];
 export const MAX_GEAR_STACK = 9;

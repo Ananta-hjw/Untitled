@@ -14,6 +14,7 @@ import { joanBackAtFerry, pondRestOpen, willowInnRestOpen, type RenDebt } from '
 import { STATION_QUEST, campRestOpen, renDebtOpen, stationRestOpen, stationStep } from './chapterFour.ts';
 import { lilyGateDone, whiteSpringRestOpen } from './chapterFive.ts';
 import { campBountiesOpen, curfewNight } from './chapterTwelveSteps.ts';
+import { grabenNight } from './chapterFourteenSteps.ts';
 
 /**
  * 대화가 끝난 뒤 이어서 여는 것: 상점(메리나·페른·버들목 역참·하얀 샘), 대장간, 치료(에일라·약초 할머니·마그다·수녀 원장), 쉬어 가기, 조안의 배, 핀의 연.
@@ -97,9 +98,9 @@ export const TALK_OFFERS: readonly OfferRule[] = [
   // 5장: 하얀 샘 성읍 순례 용품점 장인. 평소 대화 뒤 순례 물품·장비 강화·순례 장신구.
   { who: 'npc-white-spring-outfitter', when: (map, _q, talk) => plain(talk) && map === 'white-spring-town', offer: { kind: 'white-spring-shop' } },
   // 12장: 그라벤 종탑 거리의 잡화점·대장간·의무실 (통금 밤에는 열지 않는다).
-  { who: 'npc-graben-merchant', when: (map, q, talk) => plain(talk) && map === 'graben-street' && !curfewNight(q), offer: { kind: 'item-shop', shop: 'graben' } },
-  { who: 'npc-graben-smith', when: (map, q, talk) => plain(talk) && map === 'graben-street' && !curfewNight(q), offer: { kind: 'gear-shop', shop: 'graben' } },
-  { who: 'npc-graben-medic', when: (map, q, talk) => plain(talk) && map === 'graben-street' && !curfewNight(q), offer: { kind: 'heal', healer: 'graben' } },
+  { who: 'npc-graben-merchant', when: (map, q, talk) => plain(talk) && map === 'graben-street' && !grabenNight(q), offer: { kind: 'item-shop', shop: 'graben' } },
+  { who: 'npc-graben-smith', when: (map, q, talk) => plain(talk) && map === 'graben-street' && !grabenNight(q), offer: { kind: 'gear-shop', shop: 'graben' } },
+  { who: 'npc-graben-medic', when: (map, q, talk) => plain(talk) && map === 'graben-street' && !grabenNight(q), offer: { kind: 'heal', healer: 'graben' } },
   // 3장 메인 2 뒤 나루의 조안: 작별 때 약속대로 동쪽 강변으로 건네준다.
   // 9장: 리네아와 함께 건널 차례면 여느 뱃길 대신 강 건너기 놀이를 권한다.
   // 9장: 리네아와 나루에 닿아 함께 건널 차례(단계 9~12)에는 혼자 동쪽 강변으로 건너가는 일반 뱃길을 열지 않는다.

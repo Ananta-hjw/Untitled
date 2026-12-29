@@ -7,11 +7,13 @@ export type EnemyKey = Exclude<MonsterKind, 'slime'> | 'slime-green' | 'slime-bl
 export const BORROWED_ART: Partial<Record<MonsterKind, MonsterKind>> = {
   // 봉오리 전용 텍스처(lotus-rebloom)를 읽지 못했을 때만 물방울 버섯 그림을 폴백으로 쓴다.
   'lotus-bud': 'waterdrop-mushroom',
-  // 13장: 전용 원화가 생기기 전까지 서리갈기 곰의 몸에 돌을 덧입힌다(bosses/StoneCladPainter.ts).
+  // 14장: 전용 원화가 생기기 전까지 쇠비늘 도마뱀의 몸을 어둡게 물들인다.
+  'wall-climber': 'iron-scale-lizard',
 };
 /** 빌린 그림에 입히는 색 (전용 원화가 생기면 BORROWED_ART와 함께 뺀다) */
 export const BORROWED_TINT: Partial<Record<MonsterKind, number>> = {
   'lotus-bud': 0xffc8de,
+  'wall-climber': 0x9a8fb8,
 };
 /** 이 종류가 실제로 그리는 그림의 종류 */
 export const ownArt = (kind: MonsterKind): MonsterKind => BORROWED_ART[kind] ?? kind;
@@ -111,6 +113,9 @@ export const MONSTERS = {
   // 벼랑 매: 떠올라 돌을 떨어뜨린다. 떨어진 돌은 잠시 길을 막는다.
   'cliff-hawk': { name: '벼랑 매', hp: 88, damage: 12, xp: 32, height: 96, speed: 165,
     windupMs: 480, strikeMs: 130, returnMs: 240, recoverMs: 1100, color: 0xb98a58 },
+  // 14장 해받이 마을 (combat/shutterWatch.ts). 벽타기: 고원 벽에 붙어 산다. 어둠에 익은 눈이 불빛을 보면 달려들어 두 번 할퀸다.
+  'wall-climber': { name: '벽타기', hp: 72, damage: 13, xp: 34, height: 104, speed: 172,
+    windupMs: 440, strikeMs: 100, returnMs: 220, recoverMs: 1050, color: 0x8d86a8 },
   // 4장 메인 1의 정예 서리갈기 곰 (combat/frostMane.ts): 내려찍기·수레 돌진을 한 번에 하나씩 쓰고, 그 사이는 앞발로 할퀸다.
   // 무겁고 느리다(정예: 맞아도 휘청이지 않는다, 전용 원화). 브람과 나란히 상대하는 짧은 싸움이라 보스보다 몸이 가볍다.
   'frost-mane': { name: '서리갈기 곰', hp: 640, damage: 17, defense: 1.2, xp: 120, height: 215, speed: 125, rank: 'elite', stagger: 10,

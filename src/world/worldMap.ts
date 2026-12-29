@@ -15,7 +15,7 @@ export type RegionId = 'village' | 'south-field' | 'west-forest' | 'east-stream'
   | 'river-road' | 'willow-village' | 'willow-field' | 'pilgrim-road' | 'pond-village' | 'pond-backwood'
   | 'frost-ridge-road' | 'refugee-camp' | 'jaeneomi-station' | 'messenger-post'
   | 'blizzard-pass' | 'white-spring-fork'
-  | 'pilgrim-gorge' | 'plateau-foot' | 'graben' | 'graben-camp' | 'stone-gorge'
+  | 'pilgrim-gorge' | 'plateau-foot' | 'graben' | 'graben-camp' | 'stone-gorge' | 'sunlit-village'
   | 'lily-pilgrim-road' | 'white-spring-town' | 'white-spring-hospice' | 'spring-source' | 'lily-herb-garden';
 
 export interface Region {
@@ -79,6 +79,8 @@ export const REGIONS: Region[] = [
   { id: 'graben-camp', name: '성벽 밖 야영지', mapId: 'graben-camp', gx: 9, gy: 2, tint: 0xd0cbc2 },
   // 13장: 야영지 북동쪽으로 두어 시간 거리의 채석장
   { id: 'stone-gorge', name: '바위 협곡', mapId: 'stone-gorge', gx: 10, gy: 1, tint: 0xc4c2be },
+  // 14장: 야영지 남동쪽, 고원 벽의 그늘에 묻힌 이리스의 고향
+  { id: 'sunlit-village', name: '해받이 마을', mapId: 'sunlit-village', gx: 10, gy: 3, tint: 0xb9b6a4 },
 ];
 
 /** 지도에 그리는 길 */
@@ -99,6 +101,8 @@ export const ROUTES: Array<[RegionId, RegionId]> = [
   ['graben', 'graben-camp'],
   // 야영지에서 바위 협곡으로 (대각선 이웃)
   ['graben-camp', 'stone-gorge'],
+  // 야영지 남동쪽 길로 해받이 마을 (대각선 이웃)
+  ['graben-camp', 'sunlit-village'],
   ['river-road', 'willow-village'],
   ['willow-village', 'willow-field'],
   // 버들목의 남동쪽 길목에서 순례자 길로 (대각선 이웃)

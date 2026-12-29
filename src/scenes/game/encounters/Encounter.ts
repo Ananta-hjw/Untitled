@@ -45,6 +45,7 @@ import type { SanctumPainter } from '../../../world/sanctumPainter';
 import type { SwampPainter } from '../../../world/swampPainter';
 import type { HillPainter } from '../../../world/hillPainter';
 import type { MinePainter } from '../../../world/minePainter';
+import type { ShutterPainter } from '../../../world/shutterPainter';
 import type { ShieldPainter } from '../../../world/shieldPainter';
 import type { WardPainter } from '../../../world/wardPainter';
 import type { MorningCaption } from '../cutscenes/Transitions';
@@ -182,6 +183,8 @@ export interface EncounterHost<E> {
   hill(): HillPainter | undefined;
   /** 옛 갱도 연출이 그리는 더미와 천장 (old-mine이 아니면 undefined) */
   mine(): MinePainter | undefined;
+  /** 해받이 마을 연출이 여닫는 신호대의 덧문 (sunlit-village가 아니면 undefined) */
+  shutter(): ShutterPainter | undefined;
   /** 주인공이 칼을 휘두르는 중인지 */
   heroSwinging(): boolean;
   /** 서 있는 사람이 적을 한 번 벤다. scale은 주인공의 한 칼에 견준 배율, name은 머리 위에 띄울 기술 이름 */

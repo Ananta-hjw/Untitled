@@ -48,6 +48,8 @@ export const COMBO_PATTERNS: Partial<Record<MonsterKind, readonly ComboPattern[]
   // 11장 잿돌 구르미: 코앞에서는 묵직하게 들이받는다. 벼랑 매는 두 번 쪼아 댄다.
   'ash-roller': [[620]],
   'cliff-hawk': [[480, 320]],
+  // 14장 벽타기: 두 번 할퀸다. 가끔 둘째를 늦춘다.
+  'wall-climber': [[440, 300], [440, 470]],
   // 돌진 한 번, 또는 돌아서 한 번 더 돌진.
   'iron-scale-lizard': [[560], [560, 460]],
   // 습격의 집행자(보스가 아닐 때): 무거운 돌진 한 번, 또는 가속 2연속 돌진.

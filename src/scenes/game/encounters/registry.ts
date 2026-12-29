@@ -2,6 +2,7 @@
 // 새 보스·버티기·습격은 GameScene을 고치지 않고 여기에 등록한다.
 import type { Enemy } from '../../../combat/Enemy';
 import type { EncounterRegistry } from './Encounter';
+import { SHUTTER_WATCH_ENCOUNTER } from './ShutterWatch.ts';
 import { RAID_WAVES_ENCOUNTER } from './RaidWaves.ts';
 import { MIST_HOLDOUT_ENCOUNTER } from './MistHoldoutFight.ts';
 import { SPRING_HOLDOUT_ENCOUNTER } from './SpringHoldout.ts';
@@ -56,4 +57,6 @@ export const MAP_ENCOUNTERS: EncounterRegistry<Enemy> = {
   // 13장: 메인 1의 움직이는 언덕과 메인 3의 보스, 옛 갱도의 「천장이 버티는 동안」
   'stone-gorge': [HILL_STIRS_ENCOUNTER, STONE_CLAD_ENCOUNTER],
   'old-mine': [CEILING_HOLD_ENCOUNTER],
+  // 14장 메인 2: 신호를 보내는 동안 등불 지키기
+  'sunlit-village': [SHUTTER_WATCH_ENCOUNTER],
 };

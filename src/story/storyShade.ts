@@ -7,7 +7,8 @@ import { campNight } from './chapterFour.ts';
 import { fernAtPass, gorgeNight } from './chapterNine.ts';
 import { barracksNight, patrolNight, visitorNight } from './chapterElevenSteps.ts';
 import { gorgeDusk } from './chapterThirteenSteps.ts';
-import { curfewDusk, curfewNight } from './chapterTwelveSteps.ts';
+import { curfewDusk } from './chapterTwelveSteps.ts';
+import { grabenNight, letterDusk, villageDusk, villageNight } from './chapterFourteenSteps.ts';
 import { wardNight } from './chapterTenSteps.ts';
 import { HOSPICE_HERB_ROOM, HOSPICE_WARD } from '../world/hospiceRooms.ts';
 import { springPromiseStep } from './chapterFive.ts';
@@ -59,11 +60,14 @@ export function shadeFor(quests: QuestState, map: MapId, interior: boolean, arri
   if (map === 'plateau-foot' && patrolNight(quests)) return 'camp-night';
   if (map === 'in-graben-barracks' && barracksNight(quests)) return 'ferry-night-indoor';
   // 12장 메인 3: 통금 종이 울릴 무렵(해 질 녘)과 통금 밤의 그라벤
-  if ((map === 'graben-street' || map === 'graben') && curfewDusk(quests)) return 'dusk';
-  if ((map === 'graben-street' || map === 'graben' || map === 'in-graben-barracks') && curfewNight(quests)) {
+  if ((map === 'graben-street' || map === 'graben') && (curfewDusk(quests) || letterDusk(quests))) return 'dusk';
+  if ((map === 'graben-street' || map === 'graben' || map === 'in-graben-barracks') && grabenNight(quests)) {
     return interior ? 'ferry-night-indoor' : 'ferry-night';
   }
   if (map === 'stone-gorge' && gorgeDusk(quests)) return 'dusk';
+  // 14장 메인 2: 저녁상 앞의 해 질 녘과 신호대의 밤
+  if (map === 'sunlit-village' && villageDusk(quests)) return 'dusk';
+  if (map === 'sunlit-village' && villageNight(quests)) return 'camp-night';
   if (map === 'white-spring-town' && !interior
     && (springPromiseStep(quests) === 7 || (quests['return-square']?.status === 'active' && (quests['return-square'].step ?? 0) === 0))) return 'dusk';
   if ((isDusk(quests) || (ferryDusk(quests) && map === 'ferry-village')) && !interior) return 'dusk';

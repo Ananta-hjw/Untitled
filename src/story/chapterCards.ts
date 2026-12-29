@@ -7,7 +7,7 @@ import type { QuestId, QuestState } from './quests.ts';
 
 export const CHAPTER_CARD_SAVE_KEY = 'untitled-rpg.chapter-cards';
 
-export type ChapterNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13;
+export type ChapterNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14;
 export type ChapterCardId = `start-${ChapterNumber}` | `end-${ChapterNumber}`;
 
 /** 장 끝 정리의 한 줄 */
@@ -245,6 +245,20 @@ export const CHAPTERS: readonly ChapterDef[] = [
       row('알게 된 것', '카이렌은 백을 셀 만큼만 쓴다'),
       ...(quests['stone-tower']?.status === 'done' ? [row('쌓은 것', '돌 일곱 개')] : []),
       row('기다리는 손님', renDebt === 'paid' ? '반값까지 받아 간 사람' : '외상값을 받으러 온 사람'),
+    ],
+  },
+  {
+    n: 14, title: '반만 읽은 편지',
+    opening: ['성문에는 이름이 셋인 손님이 기대어 있다. 오래된 서신을 반쯤은 읽을 수 있다고 한다.', '읽어 주는 값은 편지 한 통. "바쁘면 안 와도 된다"고 적힌.'],
+    endTitle: '켜지지 않는 불', closing: '종은 열 번 울렸다. 벽 그늘의 마을은 아직 어둡다.',
+    endsWith: 'half-read-letter',
+    recap: ({ quests }) => [
+      row('읽은 것', '"그 아이를 이곳으로 데려오라" · 이름은 비어 있다'),
+      row('배운 것', '불빛 말 · 이름은 깊게 눌러 쓴다'),
+      row('지켜 낸 것', '해받이 마을의 등불'),
+      row('적어 둔 약속', '이리스, 시온, 시아. 해받이 마을. 국 먹으러'),
+      ...(quests['sealed-parcel']?.status === 'done' ? [row('열지 않은 것', '봉한 꾸러미')] : []),
+      ...(quests['ladle-and-half']?.status === 'done' ? [row('알게 된 것', '국자로 하나 반')] : []),
     ],
   },
 ];

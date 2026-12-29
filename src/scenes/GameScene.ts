@@ -187,6 +187,7 @@ import { BLIZZARD_STAGE } from '../world/stages/blizzardPass';
 import { PLATEAU_FOOT_STAGE } from '../world/stages/plateauFoot';
 import { OLD_MINE_STAGE } from '../world/stages/oldMine';
 import { STONE_GORGE_STAGE } from '../world/stages/stoneGorge';
+import { SUNLIT_VILLAGE_STAGE } from '../world/stages/sunlitVillage';
 import { WARD_VISITOR_STAGE } from '../world/stages/wardVisitor';
 import { NORTH_SANCTUM_STAGE } from '../world/stages/northSanctum';
 import { PILGRIM_GORGE_STAGE } from '../world/stages/pilgrimGorge';
@@ -1686,6 +1687,7 @@ export class GameScene extends Phaser.Scene {
       shields: () => this.stages.get(PLATEAU_FOOT_STAGE),
       hill: () => this.stages.get(STONE_GORGE_STAGE),
       mine: () => this.stages.get(OLD_MINE_STAGE),
+      shutter: () => this.stages.get(SUNLIT_VILLAGE_STAGE),
       heroSwinging: () => !!this.hero.blade.trace,
       allyBlow: (id, enemy, scale, name) => {
         const npc = this.npcById(id);

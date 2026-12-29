@@ -164,11 +164,12 @@ export class StoryChoice {
       drawMenuCard(g, left + 28, top + 206, w - 56, 148, false);
       this.summary.setPosition(left + 48, top + 228).setWordWrapWidth(w - 96);
     }
-    const hintY = this.picks.length > WIDE_ROWS_ROOMY ? 428 : this.picks.length > 4 ? 414 : 382;
+    const wideList = this.picks.some(p => p.label.length > 18);
+    // 짧은 이름 여섯은 두 칸씩 세 줄이라 안내 글을 취소 버튼 위로 올려 둔다.
+    const hintY = wideList && this.picks.length > WIDE_ROWS_ROOMY ? 428 : this.picks.length > 4 ? 414 : 382;
     this.hint.setPosition(left + 36, top + hintY).setWordWrapWidth(w - 72);
     const buttonWidth = (w - 88) / 2;
     if (this.picks.length > 0) {
-      const wideList = this.picks.some(p => p.label.length > 18);
       if (wideList) {
         // 긴 문장 선택지(예: 그라벤 성벽 조항)는 한 열 전체 폭으로 쌓아 글자가 잘리지 않게 한다.
         const fullWidth = w - 72, count = this.picks.length;

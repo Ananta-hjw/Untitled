@@ -11,6 +11,9 @@ import { PLATEAU_ENTRY, PLATEAU_FOOT } from '../world/plateauFoot.ts';
 import { TOWN_ARRIVAL, WARD_AT_NIGHT, YARD_ARRIVAL } from './chapterTen.ts';
 import { EMBERS_QUEST, WARD_QUEST, wardStep } from './chapterTenSteps.ts';
 import { HOSPICE_WARD } from '../world/hospiceRooms.ts';
+import { TOWER_NIGHT_AT, VILLAGE_ARRIVAL, VILLAGE_NIGHT_AT } from './chapterFourteen.ts';
+import { GUEST_QUEST, LETTER_QUEST, SUN_QUEST } from './chapterFourteenSteps.ts';
+import { SUNLIT_VILLAGE } from '../world/sunlitVillage.ts';
 import type { MapId, Point } from '../world/maps.ts';
 import type { InspectSpot, QuestDef, QuestState, TalkResult } from './quests.ts';
 import { REST_POINTS, type RestPointId } from './restPoints.ts';
@@ -307,6 +310,18 @@ export function completionScenes(completed: QuestDef, next?: QuestDef): TalkScen
     // 13장 메인 3: 성문에 와 있는 손님 이야기를 들으며 13장을 마친다. 장 끝 카드가 뒤따른다.
     case WEARER_QUEST:
       return [{ kind: 'callout', text: `퀘스트 완료: ${completed.title} · 13장 끝${next ? ` → ${next.title}` : ''}` }];
+    // 14장 메인 1: 이틀의 휴가를 받아 그날 오후 해받이 마을에 닿는다.
+    case GUEST_QUEST:
+      return [morning(VILLAGE_ARRIVAL, SUNLIT_VILLAGE, { title: '그날 오후', sub: '해받이 마을 · 벽 그늘 아래 거울이 반짝인다' }, 'graben-barracks')];
+    // 14장 메인 2: 마을을 나서 저녁의 종탑 거리로 돌아온다.
+    case SUN_QUEST:
+      return [morning(STREET_FROM_GRABEN, GRABEN_STREET, { title: '그날 저녁', sub: '그라벤 종탑 거리 · 휴가의 마지막 밤' }, 'graben-barracks')];
+    // 14장 메인 3: 켜지지 않는 불을 보고 카이렌을 깨우러 간 새벽의 숙소에서 14장을 마친다. 밤은 숙소를 나설 때까지 이어지고, 장 끝 카드가 뒤따른다.
+    case LETTER_QUEST:
+      return [
+        { kind: 'callout', text: `퀘스트 완료: ${completed.title} · 14장 끝${next ? ` → ${next.title}` : ''}` },
+        morning(BARRACKS_AT_NIGHT, GRABEN_BARRACKS, { title: '해 뜨기 전', sub: '그라벤 기사단 숙소 · 기사들이 하나둘 일어난다', night: true }, 'graben-barracks'),
+      ];
     // 퀘스트 8을 마치면 그날 밤으로 넘어간다(퀘스트 9: 진짜 종소리에 토비가 사라진다).
     case 'two-bells':
       return [morning(FERRY_NIGHT_START, 'ferry-village', THAT_NIGHT_CAPTION)];
@@ -351,6 +366,13 @@ export function inspectScenes(spot: InspectSpot, islandBefore: number | undefine
       return [{ kind: 'reenter' }];
     case 'claw-marks':
       return [morning(GORGE_DUSK_AT, STONE_GORGE, { title: '해 질 녘', sub: '바위 협곡 · 석공들이 솥을 걸었다' })];
+    // 14장: 보증을 받아 함께 성문 안으로, 저녁상을 물리고 신호대의 밤으로, 편지를 부치고 종탑의 밤으로.
+    case 'gate-vouch':
+      return [{ kind: 'travel', map: GRABEN, at: { ...SQUARE_ENTRY } }];
+    case 'supper-table':
+      return [morning(VILLAGE_NIGHT_AT, SUNLIT_VILLAGE, { title: '그날 밤', sub: '해받이 마을 신호대 · 멀리 종탑의 불이 깜빡인다' })];
+    case 'letter-desk':
+      return [morning(TOWER_NIGHT_AT, GRABEN_STREET, { title: '통금이 가까운 밤', sub: '그라벤 종탑 거리 · 이리스와 같은 조가 되었다' })];
     // 9장 메인 1: 찻물을 마시고 쉼터에서 하룻밤, 이튿날 나루로. 강을 건너면 하얀 수레가 기다리는 동쪽 강변.
     case 'dor-tea':
       return [morning(FERRY_ARRIVAL, 'ferry-village', { title: '이튿날 한낮', sub: '물안개 나루 · 강바람이 분다' }, 'shelter')];

@@ -7,6 +7,7 @@ import { WARD_AT_NIGHT } from '../../story/chapterTen.ts';
 import { visitorNight } from '../../story/chapterElevenSteps.ts';
 import { wardNight } from '../../story/chapterTenSteps.ts';
 import { curfewNight } from '../../story/chapterTwelveSteps.ts';
+import { chapterFourteenRestart } from '../../story/chapterFourteen.ts';
 import { shouldPlayFestival } from '../../story/festival.ts';
 import type { QuestState } from '../../story/quests.ts';
 import { GRABEN_STREET, STREET_FROM_GRABEN } from '../../world/grabenStreet.ts';
@@ -66,6 +67,12 @@ export function titleResume(quests: QuestState, festivalSaved: string | null, ea
   if (curfewNight(quests)) {
     visits.push(GRABEN_STREET);
     resume = { map: GRABEN_STREET, at: { ...STREET_FROM_GRABEN }, visits, eastBankCrossing: false };
+  }
+  // 14장: 신호대의 밤, 종탑의 밤
+  const night = chapterFourteenRestart(quests);
+  if (night) {
+    visits.push(night.map);
+    resume = { map: night.map, at: { ...night.at }, visits, eastBankCrossing: false };
   }
   return resume;
 }

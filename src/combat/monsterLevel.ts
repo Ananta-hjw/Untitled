@@ -46,6 +46,8 @@ export const AREA_LEVELS: Partial<Record<MapId, LevelRange>> = {
   'graben-camp': { min: 29, max: 30 },
   // 13장: 채석장과 옛 갱도, 파쇄 일격으로 여는 숨은 굴
   'stone-gorge': { min: 30, max: 31 },
+  // 14장 (docs/story-part3.md 제14장)
+  'sunlit-village': { min: 31, max: 32 },
   'forest-cave': { min: 30, max: 31 },
   'pass-cave': { min: 30, max: 31 },
   'foundry-cave': { min: 30, max: 31 },

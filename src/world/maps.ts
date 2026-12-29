@@ -23,6 +23,7 @@ import { GRABEN_STREET, GRABEN_STREET_MAP } from './grabenStreet.ts';
 import { GRABEN_CAMP, GRABEN_CAMP_MAP } from './grabenCamp.ts';
 import { OLD_MINE_MAP } from './oldMine.ts';
 import { OLD_MINE, STONE_GORGE, STONE_GORGE_MAP } from './stoneGorge.ts';
+import { SUNLIT_VILLAGE, SUNLIT_VILLAGE_MAP } from './sunlitVillage.ts';
 import { HIDDEN_CAVE_MAPS, type HiddenCaveId } from './hiddenCaves.ts';
 import { BLIZZARD_PASS } from './blizzardPass.ts';
 import { WHITE_SPRING_FORK } from './whiteSpringFork.ts';
@@ -75,7 +76,7 @@ export type MapId = 'village' | 'village-north' | 'south-field' | 'west-forest' 
   // 11장·12장 (docs/story-part3.md)
   | 'plateau-foot' | 'graben' | 'graben-street' | 'graben-camp' | GrabenRoomId
   // 13장 (docs/story-part3.md 제13장): 채석장과 옛 갱도, 예전 맵의 금 간 벽 너머
-  | 'stone-gorge' | 'old-mine' | HiddenCaveId
+  | 'stone-gorge' | 'old-mine' | 'sunlit-village' | HiddenCaveId
   // 5장 (docs/story-chapter5.md)
   | 'lily-pilgrim-road' | 'white-spring-town' | 'white-spring-hospice' | 'spring-source' | 'lily-herb-garden' | `in-${InteriorId}` | FerryRoomId | WillowRoomId | StationRoomId | StationOfficeId | ApothecaryId | WhiteSpringRoomId | HospiceRoomId;
 
@@ -407,6 +408,7 @@ export const MAPS = {
   [GRABEN_STREET]: GRABEN_STREET_MAP,
   [GRABEN_CAMP]: GRABEN_CAMP_MAP,
   [STONE_GORGE]: STONE_GORGE_MAP,
+  [SUNLIT_VILLAGE]: SUNLIT_VILLAGE_MAP,
   [OLD_MINE]: OLD_MINE_MAP,
   ...HIDDEN_CAVE_MAPS,
   'reed-swamp': REED_SWAMP,
@@ -452,7 +454,7 @@ export const START_MAP: MapId = 'village-north';
 
 /** 마을인지: 로웬(광장·북쪽), 물안개 나루, 버들목, 재너미 역참, 하얀 샘 성읍·치유원과 모든 실내. 싸우지 않을 때는 회피를 짧은 대기로 쓴다. */
 export function isTownMap(id: MapId): boolean {
-  return id === 'village' || id === 'village-north' || id === 'ferry-village' || id === 'willow-village' || id === 'jaeneomi-station' || id === 'white-spring-town' || id === 'white-spring-hospice' || id === 'graben' || id === 'graben-street' || id.startsWith('in-');
+  return id === 'village' || id === 'village-north' || id === 'ferry-village' || id === 'willow-village' || id === 'jaeneomi-station' || id === 'white-spring-town' || id === 'white-spring-hospice' || id === 'graben' || id === 'graben-street' || id === 'sunlit-village' || id.startsWith('in-');
 }
 
 export function isMapId(value: unknown): value is MapId {

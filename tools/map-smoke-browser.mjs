@@ -208,6 +208,19 @@ const SCENARIOS = [
   ['돌을 껴입는 자 보스', mainAt('stone-wearer', 3), ['stone-gorge', 'old-mine']],
   ['돌을 껴입는 자 해 질 녘', mainAt('stone-wearer', 5), ['stone-gorge']],
   ['받침돌 하나 끝', withSide(mainsThrough('stone-wearer'), 'stone-tower', 0), ['stone-gorge', 'old-mine', 'graben', 'graben-camp', 'forest-cave', 'pass-cave', 'foundry-cave']],
+  // 14장
+  ['벽에 기댄 손님 성문 밖', mainAt('leaning-guest', 0), ['graben', 'graben-street']],
+  ['벽에 기댄 손님 보증', mainAt('leaning-guest', 1), ['graben', 'graben-street']],
+  ['벽에 기댄 손님 휴가', mainAt('leaning-guest', 4), ['graben', 'graben-street', 'in-graben-barracks']],
+  ['해받이 마을 낮', withSide(mainAt('sun-village', 0), 'sealed-parcel', 0), ['sunlit-village', 'graben-camp', 'graben-street']],
+  ['해받이 마을 저녁상', mainAt('sun-village', 2), ['sunlit-village']],
+  ['해받이 마을 불빛 말', mainAt('sun-village', 3), ['sunlit-village']],
+  ['해받이 마을 덧문', mainAt('sun-village', 4), ['sunlit-village']],
+  ['해받이 마을 옛 돌', mainAt('sun-village', 6), ['sunlit-village']],
+  ['반만 읽은 편지 글자', withSide(mainAt('half-read-letter', 1), 'ladle-and-half', 0), ['graben-street', 'graben-camp', 'graben']],
+  ['반만 읽은 편지 책상', mainAt('half-read-letter', 3), ['in-graben-barracks', 'graben-street']],
+  ['반만 읽은 편지 종탑', mainAt('half-read-letter', 4), ['graben-street', 'graben', 'in-graben-barracks']],
+  ['반만 읽은 편지 끝', withSide(mainsThrough('half-read-letter'), 'ladle-and-half', 1), ['graben', 'graben-street', 'graben-camp', 'in-graben-barracks', 'sunlit-village']],
 ];
 
 // ---------------------------------------------------------------- 지문

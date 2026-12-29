@@ -19,6 +19,7 @@ import {
   CHAPTER_FOUR_SIDE_INSPECTIONS, CHAPTER_FOUR_SIDE_SPOT_LABELS, chapterFourSideDialogue, chapterFourSideKillCounts,
   chapterFourSideSpawns, chapterFourSideSpawnsAnyStep, chapterFourSideSpots,
 } from './chapterFourSides.ts';
+import { chapterFourteenStarted, razenAtGraben } from './chapterFourteenSteps.ts';
 import {
   CHAPTER_FIVE_INSPECTIONS, CHAPTER_FIVE_SPOT_LABELS, chapterFiveDialogue, chapterFiveKillCounts, chapterFiveNpcs,
   chapterFiveSpawns, chapterFiveSpawnsAnyStep, chapterFiveSpots,
@@ -624,7 +625,7 @@ function stationNpcs(state: QuestState, map: MapId): NpcDef[] {
   if (map === 'in-jaeneomi-tavern') return [{ ...TAVERN_KEEPER }];
   // 약방은 행렬이 떠난 뒤에도, 4장을 마친 뒤에도 열려 있다.
   if (map === APOTHECARY_ID) return [{ ...MAGDA }];
-  if (map === 'in-jaeneomi-backroom') return step >= 7 ? [{ ...RAZEN }] : [];
+  if (map === 'in-jaeneomi-backroom') return step >= 7 && !razenAtGraben(state) ? [{ ...RAZEN }] : [];
   if (map !== 'jaeneomi-station') return [];
   // 메인 3 「서리 수레」: 브람과 첫 대화를 마치면 행렬은 눈보라 고개로 떠나고 역참지기만 남는다.
   if (columnLeftStation(state)) return [{ ...GORD }];
@@ -718,9 +719,9 @@ function stationDialogue(npc: NpcId, state: QuestState): DialogueLine[] | undefi
   }
 }
 
-/** 라젠에게 렌의 외상값(남은 지도값)을 물을지: 정체를 밝힌 뒤 뒷방에서 */
+/** 라젠에게 렌의 외상값(남은 지도값)을 물을지: 정체를 밝힌 뒤 뒷방에서, 14장부터는 그라벤에서 */
 export function renDebtOpen(state: QuestState, map: MapId): boolean {
-  return razenRevealed(state) && map === 'in-jaeneomi-backroom';
+  return razenRevealed(state) && (map === 'in-jaeneomi-backroom' || (chapterFourteenStarted(state) && (map === 'graben' || map === 'graben-street')));
 }
 
 /** 렌의 외상값을 이미 치렀을 때 */

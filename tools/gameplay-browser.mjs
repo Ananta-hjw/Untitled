@@ -10,6 +10,7 @@ import { RELEASE_GRAPHICS } from './browser-harness.mjs';
 import { ENEMY, PLAYER, WORLD_HEIGHT, WORLD_WIDTH } from '../src/config.ts';
 import { heroFrame, strikePoseStart } from '../src/entities/heroFrames.ts';
 import { DEFAULT_SETTINGS } from '../src/ui/settingsData.ts';
+import { BOSS } from '../src/combat/bossPattern.ts';
 import { HOUND_BREATH } from '../src/combat/monsterTypes.ts';
 import { mapLength } from '../src/world/mapScale.ts';
 import { PLAYER_SPAWN } from '../src/world/villageLayout.ts';
@@ -3858,7 +3859,7 @@ test('1장 보스 부식의 집행자: 경고 뒤 등장하고, 빠르게 두 �
   assert.equal(result.warning, true, '보스 등장 경고가 먼저 뜬다');
   assert.ok(result.appearedAfter >= 2700 && result.appearedAfter <= 3000, String(result.appearedAfter));
   assert.deepEqual(result.spawned, { kind: 'corrosion-executioner', isBoss: true, hp: 2700, bar: true });
-  assert.ok(Math.abs(result.gap1 - 360) <= 45, `연속 돌진 사이 ${result.gap1}ms`);
+  assert.ok(Math.abs(result.gap1 - BOSS.chainGapMs) <= 45, `연속 돌진 사이 ${result.gap1}ms`);
   assert.ok(result.gap2 >= 700, `두 번째 돌진 뒤에는 숨을 고른다 ${result.gap2}ms`);
   assert.deepEqual(result.chargePoses, [0, 1, 2, 3], '돌진 준비·타격·제동에 전용 공격 그림을 쓴다');
   assert.equal(result.returnedToWalk, true, '돌진이 끝나면 기본 자세로 돌아온다');
@@ -9553,7 +9554,8 @@ test('서리 수레 시험에서 하겔 시트와 효과, 수레 상태, 초상�
     const stop = 400;
     const collisionAt = flightAt + stop / HAGEL.spikes.speed * 1000;
     const phases = [
-      [{}, at + 200], [{}, at + 750], [{ heroChecked: true }, flightAt + 100],
+      // 준비 시간이 바뀌어도 같은 모습을 보도록 비율로 잰다
+      [{}, at + HAGEL.spikes.telegraphMs * 0.244], [{}, at + HAGEL.spikes.telegraphMs * 0.915], [{ heroChecked: true }, flightAt + 100],
       [{ stop, resolved: 'hero', parried: 'perfect' }, collisionAt + 20],
       [{ stop, resolved: 'cart' }, collisionAt + 20],
       // 착탄 뒤 holdMs 사이에 파편(shards)으로 바뀐다(t ≥ 0.44).
@@ -12434,6 +12436,121 @@ test('13장 서브와 숨은 굴: 돌탑 일곱 개를 쌓고, 예전 금 간 �
     return { laid, tower, towerArt, sub: stepOf('stone-tower'), plumb, gate, broke, door: !!door, got, twice: s.inventory.gold - gold };
   })()`, 110000);
   assert.deepEqual(result, { laid: true, tower: 1, towerArt: 'quarry-tower', sub: 'done', plumb: true, gate: true, broke: true, door: true, got: 800, twice: 800 });
+});
+
+test('14장 메인 1: 같은 이름을 아는 두 사람을 모셔 라젠을 들이고, 휴가를 얻어 해받이 마을에 닿는다', { timeout: 120000 }, async () => {
+  await load('graben&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}${PICK_KIT}
+    const { WITNESSES } = await import('/src/story/twoVouchers.ts');
+    const at = () => stepOf('leaning-guest');
+    const vouch = name => { talk('story-gate-vouch'); pick(name + '에게 부탁한다'); };
+    await open('graben', 'leaning-guest', { x: 1500, y: 1500, step: 0 });
+    const outside = s.npcById('razen').y > 1200, table = !!s.children.getByName('vouch-table');
+    talk('npc-razen'); flush();
+    vouch('의무병'); vouch('서기관'); vouch('잡화 상인');
+    const second = (talk('story-gate-vouch'), s.storyChoice.picks.length); s.storyChoice.close?.(); step(2);
+    vouch('석공'); const cleared = at();
+    vouch('석공'); vouch('대장장이'); step(5); await ready('graben', () => s.player.y < 1200);
+    const inside = s.npcById('razen').y < 1200, entered = at();
+    talk('npc-razen'); const letter = s.dialogue.illustration?.visible ?? false; flush();
+    const iris = !!s.npcById('iris');
+    s.scene.restart({ map: 'graben-street' }); await ready('graben-street');
+    talk('npc-iris'); flush();
+    s.scene.restart({ map: 'graben', at: { x: 1250, y: 900 } }); await ready('graben');
+    const beside = !!s.npcById('iris');
+    talk('npc-kairen'); flush(); await ready('sunlit-village');
+    return { outside, table, witnesses: WITNESSES.length, second, cleared, inside, entered, iris, beside, end: at(), next: stepOf('sun-village') };
+  })()`, 110000);
+  assert.deepEqual(result, { outside: true, table: true, witnesses: 5, second: 4, cleared: 1, inside: true, entered: 2, iris: false, beside: true, end: 'done', next: 0 });
+});
+
+test('14장 메인 2: 저녁을 먹고 불빛 말을 읽어 답하고, 덧문이 열리는 동안 등불을 지키면 아침에 옛 글자를 베낀다', { timeout: 120000 }, async () => {
+  await load('sunlit-village&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}${PICK_KIT}
+    const { LIGHT_WORDS, TOWER_MESSAGE, LIGHT_REPLY, beatText, lightWord } = await import('/src/story/lightWords.ts');
+    const { SHUTTER_ARENA } = await import('/src/world/sunlitVillage.ts');
+    const at = () => stepOf('sun-village'), label = w => w.text + ' (' + beatText(w.beats) + ')';
+    __saves.setItem('untitled-rpg.guide', JSON.stringify([...(JSON.parse(__saves.getItem('untitled-rpg.guide') ?? '[]')), 'shutter-watch']));
+    await open('sunlit-village', 'sun-village', { x: 1700, y: 1600, step: 0 });
+    talk('npc-jorn'); flush(); talk('npc-iris'); flush();
+    const supper = s.children.getByName('sun-pool').visible === false;
+    talk('story-supper-table'); flush(); await ready('sunlit-village', () => at() === 3);
+    let blink = 0, was = false; const tower = s.children.getByName('far-tower-light');
+    for (let i = 0; i < 500; i++) { step(1); if (tower.visible !== was) { was = tower.visible; blink++; } }
+    talk('story-light-words'); pick(label(LIGHT_WORDS.find(w => w.id !== TOWER_MESSAGE[0]))); const wrong = at();
+    for (const id of TOWER_MESSAGE) { talk('story-light-words'); pick(label(lightWord(id))); }
+    talk('story-light-words'); pick('길게 연다');
+    for (const beat of lightWord(LIGHT_REPLY).beats) { talk('story-light-words'); pick(beat === 's' ? '짧게 연다' : '길게 연다'); }
+    const answered = at();
+    const enc = [...s.encounters.byDefinition].find(([d]) => d.id === 'shutter-watch')[1];
+    s.inventory = { ...s.inventory, gold: 321 };
+    s.player.placeAt(SHUTTER_ARENA.x, SHUTTER_ARENA.y + 60); step(8);
+    const started = !!enc.run, hushed = s.npcById('iris').spot && !s.interactables.some(p => p.id === 'npc-iris');
+    const guard = () => { s.player.invulnerableUntil = s.now + 5000; };
+    let foes = 0;
+    const clear = () => { for (const e of [...s.enemies]) if (e.character.alive) e.kill(); };
+    for (let i = 0; i < 4000 && enc.sentWords < 1; i++) { guard(); step(1); foes = Math.max(foes, s.enemies.filter(e => e.character.alive).length); if (i % 200 === 199) clear(); }
+    for (let i = 0; i < 400 && !s.enemies.some(e => e.character.alive); i++) step(1);
+    s.player.invulnerableUntil = 0; s.hurtPlayer(s.enemies.find(e => e.character.alive), 99999, '시험'); step(1);
+    const retry = { gold: s.inventory.gold, alive: s.player.alive, hp: s.player.hp === s.player.maxHp, words: enc.sentWords, note: !!s.afterglowGlow, step: at() };
+    s.player.placeAt(SHUTTER_ARENA.x, SHUTTER_ARENA.y + 60); step(3);
+    const resumed = enc.run?.word;
+    for (let i = 0; i < 6000 && !s.dialogue.isOpen; i++) { guard(); step(1); if (i % 40 === 0) clear(); }
+    flush(); await ready('sunlit-village', () => at() === 5);
+    const floor = s.player.hpFloor;
+    talk('npc-nora'); flush(); const carved = s.stages.activeIds.includes('sunlit-village');
+    talk('story-old-stone'); flush(); talk('npc-iris'); flush(); await ready('graben-street');
+    return { supper, blink: blink > 4, wrong, answered, started, hushed, foes, retry, resumed, floor, carved, end: at(), mirror: s.inventory.items['iris-signal-mirror'] ?? 0, next: stepOf('half-read-letter') };
+  })()`, 110000);
+  assert.deepEqual(result, { supper: true, blink: true, wrong: 3, answered: 4, started: true, hushed: true, foes: 2,
+    retry: { gold: 321, alive: true, hp: true, words: 1, note: false, step: 4 }, resumed: 1, floor: 0, carved: true, end: 'done', mirror: 1, next: 0 });
+});
+
+test('14장 메인 3: 노래로 옛 글자 넷을 맞추고, 편지를 부친 밤 이리스와 종탑에 오르면 해 뜨기 전 숙소에서 장이 끝난다', { timeout: 120000 }, async () => {
+  await load('graben-street&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}${PICK_KIT}
+    const { OLD_LETTERS, MEANINGS } = await import('/src/story/oldLetters.ts');
+    const at = () => stepOf('half-read-letter'), name = id => '「' + MEANINGS.find(m => m.id === id).text + '」';
+    await open('graben-street', 'half-read-letter', { x: 1450, y: 1600, step: 0 });
+    talk('npc-razen'); flush();
+    talk('story-old-letters'); const card = s.children.getByName('old-letter-card')?.visible ?? null; pick(name('water')); const wrong = at();
+    for (const letter of OLD_LETTERS) { talk('story-old-letters'); pick(name(letter.answer)); }
+    const read = at();
+    talk('npc-razen'); flush();
+    s.scene.restart({ map: 'in-graben-barracks' }); await ready('in-graben-barracks');
+    talk('story-letter-desk'); flush(); await ready('graben-street', () => at() === 4);
+    const night = { exits: s.map.exits.every(e => !!s.exitBlockReason(e)), people: s.npcs.map(n => n.def.id) };
+    talk('story-bell-tower-night'); flush(); talk('npc-iris'); flush(); await ready('in-graben-barracks');
+    const map = s.mapId; step(5);
+    return { card, wrong, read, night, map, end: at() };
+  })()`, 110000);
+  assert.deepEqual(result, { card: true, wrong: 1, read: 2, night: { exits: true, people: ['iris'] }, map: 'in-graben-barracks', end: 'done' });
+});
+
+test('14장 서브: 꾸러미를 열면 라젠이 다시 묶어 주고, 국 솥은 물 둘에 감자 하나처럼 간과 건더기가 함께 맞아야 끝난다', { timeout: 120000 }, async () => {
+  await load('graben-camp&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}${PICK_KIT}
+    const { SOUP_ORDER, SOUP_THINGS, SoupPot } = await import('/src/story/soupTaste.ts');
+    await open('graben-camp', 'half-read-letter', { x: 620, y: 1480, step: 0 }, { 'sealed-parcel': { status: 'active', count: 0, step: 0 }, 'ladle-and-half': { status: 'active', count: 0, step: 0 } });
+    talk('story-parcel-stranger'); pick('한 번만 열어 본다'); const peeked = stepOf('sealed-parcel');
+    talk('story-parcel-stranger'); pick('봉한 채로 지킨다'); const kept = stepOf('sealed-parcel');
+    talk('npc-benya'); flush();
+    const recipes = [];
+    for (const a of SOUP_ORDER) for (const b of SOUP_ORDER) for (const c of SOUP_ORDER) { const pot = new SoupPot(); pot.add(a); pot.add(b); if (pot.add(c) === 'right') recipes.push([a, b, c]); }
+    for (let i = 0; i < 3; i++) { talk('story-camp-soup'); pick(SOUP_THINGS.bread.label); } const salty = stepOf('ladle-and-half');
+    for (const id of recipes[0]) { talk('story-camp-soup'); pick(SOUP_THINGS[id].label); } const right = stepOf('ladle-and-half');
+    s.scene.restart({ map: 'graben-street' }); await ready('graben-street');
+    // 라젠은 메인 이야기를 먼저 꺼내고, 다시 말을 걸면 꾸러미 이야기를 한다
+    talk('npc-razen'); flush(); talk('npc-razen'); flush(); talk('npc-iris'); flush();
+    s.scene.restart({ map: 'graben-camp', at: { x: 1000, y: 1300 } }); await ready('graben-camp');
+    talk('npc-hanna'); flush();
+    return { peeked, kept, salty, right, recipes: recipes.length > 0, parcel: stepOf('sealed-parcel'), knot: JSON.stringify(s.character).includes('untied-knot'), ladle: stepOf('ladle-and-half') };
+  })()`, 110000);
+  assert.deepEqual(result, { peeked: 0, kept: 1, salty: 0, right: 1, recipes: true, parcel: 'done', knot: true, ladle: 'done' });
 });
 
 test('12·13장 원화: 장 카드와 보상 아이콘이 연결된다', async () => {

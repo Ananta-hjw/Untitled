@@ -16,19 +16,24 @@ import { preloadNpcs } from '../../entities/Npc';
 import { CHAPTER_ELEVEN_FOLK, GATE_ARTICLE_ID, chapterElevenNpcs } from '../../story/chapterEleven';
 import { chapterElevenDone, gateStep, grabenGateOpen, replyStep } from '../../story/chapterElevenSteps';
 import { CHAPTER_TWELVE_KNIGHTS, chapterTwelveNpcs } from '../../story/chapterTwelve';
+import { CHAPTER_FOURTEEN_FOLK, VOUCH_AT, chapterFourteenNpcs } from '../../story/chapterFourteen';
+import { chapterFourteenDone, guestStep, razenAtGraben, sunStep, towerNight, vouching } from '../../story/chapterFourteenSteps';
 import { chapterThirteenDone, partyAtGorge } from '../../story/chapterThirteenSteps';
 import { chapterTwelveDone, chapterTwelveStarted, curfewNight, grabenCampOpen, grabenStreetOpen, sockStep, tokenStep } from '../../story/chapterTwelveSteps';
 import { GATE_ARTICLES, GATE_HINT } from '../../story/gateArticles';
 import { MatchPuzzle } from '../../story/matchPuzzle';
 import type { QuestState } from '../../story/quests';
+import { VOUCH_HINT, VOUCH_SPOT_ID, VouchPuzzle, vouchLines } from '../../story/twoVouchers';
 import { LETTER_STONES, STONES_DONE, STONES_ID, STONE_SLOTS, STONE_WRONG, stoneText, type StoneId, type StoneSlot } from '../../story/stoneLetters';
+import { grabenProp, preloadGrabenArt } from '../grabenChapterArt';
 import { BARRACKS_REST_SPOT, BARRACKS_RULES_NINTH_SPOT, BARRACKS_RULES_SPOT, CARVED_LAWS, WORN_LINE, GATE, GATE_SHUT, GRABEN_ART, GRABEN_CITY_ROAD_SPOT, GRABEN_MAP, GRABEN_STRETCHER, LOOSE_STONES, WALL } from '../graben';
 import { GRABEN_ILLUSTRATIONS } from '../grabenDetailArt';
 import { loadStageImage } from './frostRidge';
 import type { StageChoice, StageDefinition } from './MapStage';
 import { syncPeople } from './syncPeople';
 
-const FOLK_IDS: ReadonlySet<string> = new Set(CHAPTER_ELEVEN_FOLK.map(n => n.id));
+const FOLK_IDS: ReadonlySet<string> = new Set([...CHAPTER_ELEVEN_FOLK.map(n => n.id), 'razen']);
+const RAZEN = CHAPTER_FOURTEEN_FOLK.filter(n => n.id === 'razen');
 const WALL_TILE = 1024;
 const WALL_HEIGHT = 300;
 const GATE_STONE_OVERLAP = 36;
@@ -49,9 +54,10 @@ export const GRABEN_STAGE: StageDefinition = {
     loadStageImage(scene, LAW_PLAQUE, lawPlaqueUrl);
     loadStageImage(scene, WORN_PLAQUE, wornPlaqueUrl);
     loadStageImage(scene, STRETCHER, stretcherUrl);
+    if ((guestStep(quests) ?? 2) < 2) preloadGrabenArt(scene, 'camp');
     for (const { id } of LETTER_STONES) loadStageImage(scene, stoneTexture(id), STONE_URLS[id]);
     const folk = CHAPTER_ELEVEN_FOLK.filter(n => n.id !== 'lumiera');
-    preloadNpcs(scene, [...folk, ...CHAPTER_TWELVE_KNIGHTS, ...chapterElevenNpcs(quests, 'graben')]);
+    preloadNpcs(scene, [...folk, ...CHAPTER_TWELVE_KNIGHTS, ...chapterElevenNpcs(quests, 'graben'), ...(razenAtGraben(quests) ? RAZEN : [])]);
   },
   create(ctx) {
     const { scene } = ctx;
@@ -67,18 +73,21 @@ export const GRABEN_STAGE: StageDefinition = {
     const puzzle = new MatchPuzzle<StoneId, StoneSlot>(STONE_SLOTS, LETTER_STONES.map(s => s.id));
     if ((replyStep(ctx.quests) ?? 0) > 1) puzzle.settle();
     const stones = LETTER_STONES.map(({ id, text }, i) => ({ id, image: drawStone(scene, id, text, i) }));
+    const vouch = new VouchPuzzle();
+    // 문지기의 장부를 펴 놓은 탁자 (14장: 보증을 받는 자리)
+    const ledger = (guestStep(ctx.quests) ?? 2) < 2 ? grabenProp(scene, 'camp', 'roster-table', VOUCH_AT.x, VOUCH_AT.y - 40, 130, 'vouch-table') : undefined;
     let misses = 0;
 
     const show = () => {
       const open = grabenGateOpen(ctx.quests), step = gateStep(ctx.quests);
       gate.setTexture(open ? GRABEN_ART.open : GRABEN_ART.closed).setDisplaySize(GATE.width, 380);
-      ctx.setObstacles(open ? [] : [GATE_SHUT]);
+      ctx.setObstacles([...(open ? [] : [GATE_SHUT]), ...(ledger ? [{ x: VOUCH_AT.x, y: VOUCH_AT.y - 54, rx: 48, ry: 16 }] : [])]);
       stretcher.setVisible(step !== undefined && step < 2);
       for (const { id, image } of stones) image.setVisible(replyStep(ctx.quests) === 1 && !puzzle.settled.some(slot => slot.answer === id));
     };
     const sync = () => {
       show();
-      syncPeople(ctx, [...chapterElevenNpcs(ctx.quests, ctx.mapId), ...chapterTwelveNpcs(ctx.quests, ctx.mapId)], id => FOLK_IDS.has(id));
+      syncPeople(ctx, [...chapterElevenNpcs(ctx.quests, ctx.mapId), ...chapterTwelveNpcs(ctx.quests, ctx.mapId), ...chapterFourteenNpcs(ctx.quests, ctx.mapId)], id => FOLK_IDS.has(id));
     };
     show();
 
@@ -89,6 +98,17 @@ export const GRABEN_STAGE: StageDefinition = {
         return { lines: ++misses === 2 ? [...article.answer, ...GATE_HINT] : article.answer };
       } })),
     });
+    // 14장: 라젠을 같은 이름으로 아는 두 사람을 차례로 모신다.
+    const vouchers = (): StageChoice | undefined => !vouching(ctx.quests) || vouch.done ? undefined : {
+      title: vouch.first ? `보증인 두 번째 · 앞사람은 「${vouch.first.alias}」` : '보증인을 모신다 (제3조)',
+      hint: '그라벤 사람 둘이 같은 이름을 대야 한다. 누가 뭐라고 부르는지는 직접 물어본다',
+      options: vouch.open.map(witness => ({ label: `${witness.name}에게 부탁한다`, choose: () => {
+        const before = vouch.first, result = vouch.call(witness.id);
+        const lines = vouchLines(result, witness, before);
+        if (result === 'done') return { lines, records: 'gate-vouch' as const };
+        return { lines: result !== 'first' && vouch.misses % 2 === 0 ? [...lines, ...VOUCH_HINT] : lines };
+      } })),
+    };
     const letters = (): StageChoice | undefined => {
       const slot = puzzle.current;
       if (!slot) return undefined;
@@ -106,17 +126,26 @@ export const GRABEN_STAGE: StageDefinition = {
     return {
       sync,
       spots: quests => !grabenStreetOpen(quests) ? [{ ...GRABEN_CITY_ROAD_SPOT }] : [],
-      choice: spotId => spotId === GATE_ARTICLE_ID ? articles() : spotId === STONES_ID ? letters() : undefined,
+      choice: spotId => spotId === GATE_ARTICLE_ID ? articles() : spotId === STONES_ID ? letters() : spotId === VOUCH_SPOT_ID ? vouchers() : undefined,
       exitBlock: (exit, quests: QuestState) => {
         const step = gateStep(quests);
         if (step !== undefined && step < 2) return '들것을 두고 갈 수는 없어';
         if (exit.to === 'graben-street' && !grabenStreetOpen(quests)) return '허가받은 볼일이 있는 이만 들어갈 수 있어';
         if (exit.to === 'graben-camp' && !grabenCampOpen(quests)) return '지금은 성벽 밖으로 나갈 볼일이 없다';
         if (curfewNight(quests) && (exit.to === 'plateau-foot' || exit.to === 'graben-camp')) return '통금 시간이다. 종탑 거리 순찰부터 마치자';
+        if (towerNight(quests) && exit.to !== 'graben-street') return '이리스가 종탑에서 기다린다';
         return undefined;
       },
       hint: (quests: QuestState) => {
-        if (chapterThirteenDone(quests)) return '그라벤 · 성벽에 기대 잠든 손님이 있었다고 한다';
+        if (chapterFourteenDone(quests)) return '그라벤 · 해받이 마을의 불이 켜지지 않았다. 기사들이 모이고 있다';
+        if (towerNight(quests)) return '그라벤 · 통금이 가깝다. 종탑으로 가자';
+        if (vouching(quests)) return '그라벤 · 광장과 종탑 거리에서 라젠을 아는 사람을 찾자';
+        if (sunStep(quests) !== undefined) return '그라벤 · 휴가 중이다';
+        if (guestStep(quests) === 2) return '그라벤 · 라젠이 우물 곁에 들어와 있다';
+        if (guestStep(quests) === 3) return '그라벤 · 이리스는 종탑 거리의 게시판 앞에 있다';
+        if (guestStep(quests) === 4) return '그라벤 · 이리스와 함께 카이렌에게 휴가를 여쭙자';
+        if (guestStep(quests) === Infinity) return '그라벤 · 휴가가 나왔다. 야영지 남동쪽 길로 나가자';
+        if (chapterThirteenDone(quests)) return '그라벤 · 성문 밖 벽에 누가 기대 자고 있다';
         if (partyAtGorge(quests)) return '그라벤 · 카이렌은 바위 협곡에 나가 있다';
         if (chapterTwelveDone(quests)) return '그라벤 · 바위 협곡 토벌 명령서가 내려왔다';
         if (curfewNight(quests)) return '그라벤 · 통금 종이 울렸다';
@@ -129,7 +158,7 @@ export const GRABEN_STAGE: StageDefinition = {
         return step === 0 || step === 1 ? '그라벤 성문 앞 · 문이 닫혀 있다' : step === 2 ? '그라벤 · 안쪽 벽 맨 아래, 닳은 줄이 있다'
           : step === Infinity ? '그라벤 · 제9조의 손님으로 머문다' : undefined;
       },
-      destroy() { for (const part of [...wall, ...inscriptions, gate, stretcher, ...stones.map(s => s.image)]) part.destroy(); },
+      destroy() { ledger?.destroy(); for (const part of [...wall, ...inscriptions, gate, stretcher, ...stones.map(s => s.image)]) part.destroy(); },
     };
   },
 };

@@ -14,7 +14,12 @@ import { CHAPTER_TWELVE_FOLK, chapterTwelveNpcs } from '../../story/chapterTwelv
 import {
   bountyBoardOpen, chapterTwelveDone, CURFEW_QUEST, curfewDusk, curfewNight, curfewStep, firstBountyActive, tokenStep,
 } from '../../story/chapterTwelveSteps';
+import { CHAPTER_FOURTEEN_FOLK, LETTER_CLOTH, chapterFourteenNpcs } from '../../story/chapterFourteen';
+import { chapterFourteenDone, letterDusk, letterStep, razenAtGraben, towerNight, vouching } from '../../story/chapterFourteenSteps';
+import { scene as narrate } from '../../story/chapterSixParts';
 import { CURFEW_DIFF_COUNT, CURFEW_SPOTS, CurfewPatrolRun } from '../../story/curfewPatrol';
+import { MatchPuzzle } from '../../story/matchPuzzle';
+import { LETTERS_DONE, LETTER_HINT, LETTER_WRONG, MEANINGS, OLD_LETTERS, OLD_LETTERS_SPOT_ID, type LetterMeaning, type OldLetter } from '../../story/oldLetters';
 import { PuzzleHint } from '../../story/puzzleHint';
 import type { QuestState } from '../../story/quests';
 import { grabenProp, preloadGrabenArt, setGrabenPropFrame } from '../grabenChapterArt';
@@ -27,10 +32,11 @@ import { loadStageImage } from './frostRidge';
 import { preloadCurfewLights } from '../grabenDetailArt';
 import { GrabenCurfewLights } from './grabenCurfewLights';
 import type { MapStage, StageChoice, StageDefinition, StageTalk } from './MapStage';
+import { LetterCard, drawLetter } from './oldLetterArt';
 import { syncPeople } from './syncPeople';
 
 const STREET_FOLK_IDS: ReadonlySet<string> = new Set([
-  'graben-clerk', 'graben-merchant', 'graben-smith', 'graben-medic', 'iris',
+  'graben-clerk', 'graben-merchant', 'graben-smith', 'graben-medic', 'iris', 'razen',
 ]);
 const BOUNTY_BOARD_ID = 'story-bounty-board';
 const NO_SPOTS: readonly Interactable[] = [];
@@ -42,7 +48,7 @@ const FONT = 'system-ui, "Noto Sans KR", sans-serif';
 
 export const GRABEN_STREET_STAGE: StageDefinition = {
   id: 'graben-street',
-  preload(scene) {
+  preload(scene, quests) {
     loadStageImage(scene, GRABEN_ART.barracks, barracksUrl);
     preloadGrabenArt(scene, 'street');
     preloadCurfewLights(scene);
@@ -50,6 +56,7 @@ export const GRABEN_STREET_STAGE: StageDefinition = {
     preloadNpcs(scene, [
       ...CHAPTER_TWELVE_FOLK.filter(n => STREET_FOLK_IDS.has(n.id)),
       ...CHAPTER_ELEVEN_FOLK.filter(n => n.id === 'iris'),
+      ...(razenAtGraben(quests) ? CHAPTER_FOURTEEN_FOLK.filter(n => n.id === 'razen') : []),
     ]);
   },
   create: ctx => new GrabenStreetStage(ctx),
@@ -62,12 +69,19 @@ class GrabenStreetStage implements MapStage {
   private readonly landmarks: ReturnType<typeof placeLandmarks>;
   private readonly lights: GrabenCurfewLights;
   private spotsCache: Interactable[] = [];
+  /** 14장 메인 3: 라젠이 펴 놓은 서신과 글자 맞추기 (story/oldLetters.ts) */
+  private readonly letters = new MatchPuzzle<LetterMeaning, OldLetter>(OLD_LETTERS, MEANINGS.map(m => m.id));
+  private readonly cloth: Phaser.GameObjects.Graphics;
+  private readonly card: LetterCard;
 
   constructor(ctx: StageContext) {
     this.ctx = ctx;
     if ((curfewStep(ctx.quests) ?? 0) > 1) this.patrol.settle();
     this.landmarks = placeLandmarks(ctx.scene);
     this.lights = new GrabenCurfewLights(ctx.scene);
+    this.cloth = ctx.scene.add.graphics().setDepth(-60).setName('street-letter-cloth');
+    this.card = new LetterCard(ctx.scene);
+    if ((letterStep(ctx.quests) ?? 0) > 1) this.letters.settle();
     this.refreshVisuals();
   }
 
@@ -78,13 +92,14 @@ class GrabenStreetStage implements MapStage {
   get liveSpots(): readonly Interactable[] {
     const { quests } = this.ctx;
     if (curfewNight(quests)) return curfewStep(quests) === 1 && !this.patrol.done ? this.spotsCache : NO_SPOTS;
+    if (towerNight(quests)) return NO_SPOTS;
     return bountyBoardOpen(quests) || firstBountyActive(quests) ? BOARD_SPOTS : NO_SPOTS;
   }
 
   sync(): void {
     if ((curfewStep(this.ctx.quests) ?? 0) > 1) this.patrol.settle();
     this.refreshVisuals();
-    syncPeople(this.ctx, chapterTwelveNpcs(this.ctx.quests, this.ctx.mapId), id => STREET_FOLK_IDS.has(id));
+    syncPeople(this.ctx, [...chapterTwelveNpcs(this.ctx.quests, this.ctx.mapId), ...chapterFourteenNpcs(this.ctx.quests, this.ctx.mapId)], id => STREET_FOLK_IDS.has(id));
   }
 
   dialogueCue(talk: StageTalk): ((line?: number) => void) | undefined {
@@ -95,6 +110,7 @@ class GrabenStreetStage implements MapStage {
   dialogueUpdate(deltaMs: number): void { this.lights.advance(deltaMs); }
 
   update(_now: number, dt: number): void {
+    this.card.hide();
     if (curfewStep(this.ctx.quests) !== 1 || this.patrol.done) return;
     const hint = this.patrol.nextHint();
     if (hint && this.nudge.due(dt * 1000)) {
@@ -121,6 +137,7 @@ class GrabenStreetStage implements MapStage {
   }
 
   choice(spotId: string): StageChoice | undefined {
+    if (spotId === OLD_LETTERS_SPOT_ID) return this.letterChoice();
     if (spotId !== BOUNTY_BOARD_ID) return undefined;
     const { ctx } = this;
     const save = parseBountySave(ctx.readSave(BOUNTY_SAVE_KEY));
@@ -185,10 +202,20 @@ class GrabenStreetStage implements MapStage {
   }
 
   exitBlock(_exit: unknown, quests: QuestState): string | undefined {
+    if (towerNight(quests)) return letterStep(quests) === 4 ? '이리스와 종탑에 오르기로 했다' : '이리스가 벽 그늘을 보고 있다. 곁으로 가자';
     return curfewNight(quests) ? '통금 순찰 중이다. 달라진 곳과 종탑을 마저 살피자' : undefined;
   }
 
   hint(quests: QuestState): string | undefined {
+    switch (letterStep(quests)) {
+      case 0: case 2: return '해 질 녘 종탑 거리 · 분수 아래쪽에서 라젠이 기다린다';
+      case 1: return '해 질 녘 종탑 거리 · 펼친 서신의 글자를 노래로 맞춰 보자';
+      case 3: return '해 질 녘 종탑 거리 · 숙소로 가서 베르넬에게 편지를 쓰자';
+      case 4: return '종탑 거리의 밤 · 북쪽 종탑에 오르자';
+      case 5: return '종탑 거리의 밤 · 이리스가 벽 그늘을 보고 있다';
+    }
+    if (chapterFourteenDone(quests)) return '종탑 거리 · 다들 남서쪽 벽 그늘을 한 번씩 돌아본다';
+    if (vouching(quests)) return '종탑 거리 · 라젠을 아는 사람이 있는지 물어보자';
     if (chapterTwelveDone(quests)) return '종탑 거리 · 낮의 일상이 이어지고, 현상금 게시판도 열려 있다';
     const curfew = curfewStep(quests);
     if (curfew === 1) return `통금 밤의 종탑 거리 · 낮과 달라진 곳을 찾아보자 (${this.patrol.count}/${CURFEW_DIFF_COUNT})`;
@@ -203,18 +230,51 @@ class GrabenStreetStage implements MapStage {
 
   destroy(): void {
     this.lights.destroy();
+    this.cloth.destroy();
+    this.card.destroy();
     for (const image of this.landmarks.objects) image.destroy();
   }
 
   private refreshVisuals(): void {
     const night = curfewNight(this.ctx.quests);
-    this.lights.sync(curfewDusk(this.ctx.quests), night);
+    this.lights.sync(curfewDusk(this.ctx.quests) || letterDusk(this.ctx.quests), night || towerNight(this.ctx.quests));
+    this.drawCloth();
     const { fountain, gate, lantern, clues } = this.landmarks;
     setGrabenPropFrame(fountain, night ? 'fountain-dry' : 'fountain-flowing', FOUNTAIN_WIDTH);
     setGrabenPropFrame(gate, night ? 'gate-ajar' : 'gate-closed', GATE_WIDTH);
     setGrabenPropFrame(lantern, night ? 'lantern-out' : 'lantern-lit', LANTERN_WIDTH);
     for (const clue of clues) clue.setVisible(night);
     this.refreshLiveSpots();
+  }
+
+  private letterChoice(): StageChoice | undefined {
+    const letter = this.letters.current;
+    if (letterStep(this.ctx.quests) !== 1 || !letter) return undefined;
+    this.card.show(letter);
+    return {
+      title: `이 글자의 뜻은? (${this.letters.settled.length + 1}/${OLD_LETTERS.length})`,
+      hint: '해받이 마을의 글자 노래를 떠올린다. 왼쪽 종이의 모양이 무엇을 닮았을까',
+      options: MEANINGS.map(({ id, text }) => ({ label: `「${text}」`, choose: () => {
+        if (!this.letters.place(id)) {
+          return { lines: this.letters.misses % 2 === 0 ? [...LETTER_WRONG, ...LETTER_HINT[letter.id]] : LETTER_WRONG };
+        }
+        this.drawCloth();
+        return this.letters.done ? { lines: [...letter.matched, ...LETTERS_DONE], records: 'old-letters' as const }
+          : { lines: [narrate('펼친 서신', `글자 곁에 「${text}」${objectParticle(text)} 적어 넣는다.`), ...letter.matched] };
+      } })),
+    };
+  }
+
+  /** 라젠 곁의 천 위에 편 서신. 읽은 글자는 검게, 아직 모르는 글자는 붉게 남는다. */
+  private drawCloth(): void {
+    const step = letterStep(this.ctx.quests), g = this.cloth.clear();
+    if (step === undefined || step > 2) return;
+    const { x, y } = LETTER_CLOTH;
+    g.fillStyle(0x3d3047, 1).fillRoundedRect(x - 92, y - 40, 184, 80, 10).fillStyle(0xe9dcbb, 1).fillRoundedRect(x - 76, y - 30, 152, 60, 4)
+      .lineStyle(1.5, 0x9a8560, .7);
+    for (const dy of [-20, -13, 18]) g.lineBetween(x - 62, y + dy, x + (dy > 0 ? 22 : 58), y + dy);
+    OLD_LETTERS.forEach((letter, i) =>
+      drawLetter(g, letter, x - 51 + i * 34, y + 3, 11, this.letters.settled.includes(letter) ? 0x2d2419 : 0xb3261b, 1, .8));
   }
 
   private refreshLiveSpots(): void {
@@ -232,6 +292,11 @@ class GrabenStreetStage implements MapStage {
       act: { button: '살펴보기', marker: '◆ 살펴보기' },
     }));
   }
+}
+
+/** 한글 마지막 글자의 받침에 따라 '을'·'를' */
+function objectParticle(text: string): '을' | '를' {
+  return (text.charCodeAt(text.length - 1) - 0xac00) % 28 ? '을' : '를';
 }
 
 const FOUNTAIN_WIDTH = 172;

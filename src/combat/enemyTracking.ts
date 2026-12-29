@@ -55,6 +55,7 @@ const MELEE_LUNGE_BY_KIND: Partial<Record<MonsterKind, MeleeLungeConfig>> = {
   'ward-beetle': { distance: 70, stopGap: 50, reachForward: 56, radiusX: 82, radiusY: 58 },
   'ash-roller': { distance: 60, stopGap: 46, reachForward: 50, radiusX: 74, radiusY: 54 },
   'cliff-hawk': { distance: 90, stopGap: 42, reachForward: 56, radiusX: 70, radiusY: 54 },
+  'wall-climber': { distance: 100, stopGap: 42, reachForward: 60, radiusX: 76, radiusY: 58 },
   'snow-mole': { distance: 90, stopGap: 42, reachForward: 56, radiusX: 70, radiusY: 54 },
   'ruan-duelist': { distance: 110, stopGap: 56, reachForward: 90, radiusX: 112, radiusY: 72 },
 };

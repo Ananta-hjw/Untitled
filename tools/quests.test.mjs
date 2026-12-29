@@ -13,11 +13,12 @@ import { CHAPTER_FIVE_CAST } from '../src/story/chapterFive.ts';
 import { CHAPTER_ELEVEN_FOLK } from '../src/story/chapterEleven.ts';
 import { CHAPTER_TWELVE_FOLK, CHAPTER_TWELVE_KNIGHTS } from '../src/story/chapterTwelve.ts';
 import { CHAPTER_THIRTEEN_FOLK } from '../src/story/chapterThirteen.ts';
+import { CHAPTER_FOURTEEN_FOLK } from '../src/story/chapterFourteen.ts';
 import { CHAPTER_TEN_FOLK } from '../src/story/chapterTen.ts';
 import { RICK } from '../src/story/forestVoice.ts';
 
 // 2장의 페른과 물안개 나루 사람들은 처음부터 있지 않고 story/chapterTwo.ts가 더한다. 도르는 동쪽 고갯길 맵의 사람이다.
-const people = [...NPCS, RICK, FERN, ...FERRY_PEOPLE, JOAN, ...MAPS['east-pass'].npcs, ...CHAPTER_THREE_CAST, ...RIVER_ROAD_PILGRIM_ART, ...CHAPTER_FOUR_CAST, ...CHAPTER_FIVE_CAST, ...CHAPTER_TEN_FOLK, ...CHAPTER_ELEVEN_FOLK, ...CHAPTER_TWELVE_FOLK, ...CHAPTER_TWELVE_KNIGHTS, ...CHAPTER_THIRTEEN_FOLK];
+const people = [...NPCS, RICK, FERN, ...FERRY_PEOPLE, JOAN, ...MAPS['east-pass'].npcs, ...CHAPTER_THREE_CAST, ...RIVER_ROAD_PILGRIM_ART, ...CHAPTER_FOUR_CAST, ...CHAPTER_FIVE_CAST, ...CHAPTER_TEN_FOLK, ...CHAPTER_ELEVEN_FOLK, ...CHAPTER_TWELVE_FOLK, ...CHAPTER_TWELVE_KNIGHTS, ...CHAPTER_THIRTEEN_FOLK, ...CHAPTER_FOURTEEN_FOLK];
 const names = Object.fromEntries(people.map((n) => [n.id, n.name]));
 // 다른 사람의 그림(visualSkin)으로 그려지는 사람은 그 얼굴의 초상화로 말해도 된다(예: 렌은 라젠의 그림).
 // 이름을 밝히기 전 첫마디에서 쓰는 가명도 함께 허용한다.

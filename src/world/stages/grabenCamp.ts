@@ -8,6 +8,10 @@ import { preloadQuarryEffects } from '../../combat/quarryEffectsArt';
 import { TWO_GAPS } from '../../combat/twoGaps';
 import { preloadNpcs } from '../../entities/Npc';
 import { CHAPTER_TWELVE_FOLK, chapterTwelveNpcs } from '../../story/chapterTwelve';
+import { CHAPTER_FOURTEEN_FOLK, PARCEL_LINES, PARCEL_SPOT_ID, SOUP_POT, chapterFourteenNpcs } from '../../story/chapterFourteen';
+import { guestStep, ladleStep, parcelStep, sunStep, villageRoadBlock } from '../../story/chapterFourteenSteps';
+import { scene as narrate } from '../../story/chapterSixParts';
+import { SOUP, SOUP_HINT, SOUP_LINES, SOUP_ORDER, SOUP_SPOT_ID, SOUP_THINGS, SoupPot, tasteText } from '../../story/soupTaste';
 import { gorgeOpen, keystoneStep, partyAtGorge } from '../../story/chapterThirteenSteps';
 import { campBountiesOpen, pioSparActive, rosterStep, twoGapsActive } from '../../story/chapterTwelveSteps';
 import { MatchPuzzle } from '../../story/matchPuzzle';
@@ -20,13 +24,14 @@ import { GAP_BREACH, GAP_BREACH_FRAMES, GRABEN_ILLUSTRATIONS, preloadGapBreach }
 import { grabenProp, preloadGrabenArt } from '../grabenChapterArt';
 import { CAMP_BARRICADES, CAMP_SHELTERS, EAST_GAP, GRABEN_CAMP_FIRE, PIO_SPAR_CENTER, ROSTER_TABLE_ART, WEST_GAP } from '../grabenCamp';
 import { STONE_GORGE } from '../stoneGorge';
+import { SUNLIT_VILLAGE } from '../sunlitVillage';
 import { loadStageImage } from './frostRidge';
 import { placeFire, preloadFire } from './blizzardPass';
 import type { MapStage, StageChoice, StageDefinition } from './MapStage';
 import { syncPeople } from './syncPeople';
 import { ShatterLessonView } from './shatterLessonView';
 
-const CAMP_FOLK_IDS: ReadonlySet<string> = new Set(['bram', 'orsa', 'pio', 'hanna', 'toma', 'benya', 'ida']);
+const CAMP_FOLK_IDS: ReadonlySet<string> = new Set(['bram', 'orsa', 'pio', 'hanna', 'toma', 'benya', 'ida', 'parcel-stranger']);
 
 interface GrabenCampStage extends MapStage {
   breach(lane: 'west' | 'east', now: number): void;
@@ -34,7 +39,7 @@ interface GrabenCampStage extends MapStage {
 
 export const GRABEN_CAMP_STAGE: StageDefinition<GrabenCampStage> = {
   id: 'graben-camp',
-  preload(scene) {
+  preload(scene, quests) {
     preloadFire(scene);
     preloadGapBreach(scene);
     preloadQuarryEffects(scene);
@@ -43,6 +48,7 @@ export const GRABEN_CAMP_STAGE: StageDefinition<GrabenCampStage> = {
     loadStageImage(scene, 'column-wagon', wagonUrl);
     preloadNpcs(scene, CHAPTER_TWELVE_FOLK.filter(n => CAMP_FOLK_IDS.has(n.id))
       .map(npc => npc.id === 'pio' ? { ...npc, storyAction: 'spar-sword-0-ready' } : npc));
+    if (parcelStep(quests) === 0) preloadNpcs(scene, CHAPTER_FOURTEEN_FOLK.filter(n => n.id === 'parcel-stranger'));
   },
   create(ctx) {
     const { scene } = ctx;
@@ -63,6 +69,10 @@ export const GRABEN_CAMP_STAGE: StageDefinition<GrabenCampStage> = {
     const gapLine = drawBreachLine(scene);
     const sparRing = drawSparRing(scene);
 
+    const soup = new SoupPot();
+    const pot = drawSoupPot(scene);
+    let opened = false;
+
     const puzzle = new MatchPuzzle<RosterPersonId, RosterSlot>(ROSTER_SLOTS, ROSTER_NOTES.map(n => n.id));
     if ((rosterStep(ctx.quests) ?? 0) > 2) puzzle.settle();
 
@@ -70,11 +80,15 @@ export const GRABEN_CAMP_STAGE: StageDefinition<GrabenCampStage> = {
       gapLine.setVisible(twoGapsActive(ctx.quests));
       notes.setVisible(rosterStep(ctx.quests) === 1 || rosterStep(ctx.quests) === 2);
       sparRing.setVisible(pioSparActive(ctx.quests));
+      pot.setVisible((ladleStep(ctx.quests) ?? Infinity) <= 2);
     };
     const sync = () => {
       if ((rosterStep(ctx.quests) ?? 0) > 2) puzzle.settle();
       show();
-      syncPeople(ctx, chapterTwelveNpcs(ctx.quests, ctx.mapId), id => CAMP_FOLK_IDS.has(id));
+      syncPeople(ctx, [...chapterTwelveNpcs(ctx.quests, ctx.mapId), ...chapterFourteenNpcs(ctx.quests, ctx.mapId)], id => CAMP_FOLK_IDS.has(id));
+      // 나그네는 말을 거는 대신 고르기 창으로 흥정한다.
+      const stranger = ctx.npcById('parcel-stranger');
+      if (stranger) ctx.setTalkable(stranger, false);
     };
     show();
 
@@ -97,6 +111,25 @@ export const GRABEN_CAMP_STAGE: StageDefinition<GrabenCampStage> = {
       };
     };
 
+    // 14장 서브: 열어 보면 퀘스트는 나아가지 않고, 라젠이 다시 묶어 주면 나그네가 값을 올려 다시 묻는다.
+    const parcelChoice = (): StageChoice | undefined => parcelStep(ctx.quests) !== 0 ? undefined : {
+      title: '라젠의 꾸러미', hint: opened ? PARCEL_LINES.askAgain : PARCEL_LINES.ask,
+      options: [
+        { label: '봉한 채로 지킨다', choose: () => ({ lines: PARCEL_LINES.refuse, records: 'parcel-stranger' as const }) },
+        { label: '한 번만 열어 본다', choose: () => { opened = true; return { lines: PARCEL_LINES.open }; } },
+      ],
+    };
+    const soupChoice = (): StageChoice | undefined => ladleStep(ctx.quests) !== 0 ? undefined : {
+      title: `국에 무엇을 넣을까? (${soup.added.length + 1}/${SOUP.adds})`,
+      hint: soup.added.length ? `지금까지: ${soup.added.map(id => SOUP_THINGS[id].name).join(', ')} · ${tasteText(soup.salt)}` : '아주 짜고 건더기는 적다. 세 가지를 넣어 간과 건더기를 맞춘다',
+      options: SOUP_ORDER.map(id => ({ label: SOUP_THINGS[id].label, choose: () => {
+        const verdict = soup.add(id);
+        if (verdict === 'more') return { lines: [narrate('국 솥', `${SOUP_THINGS[id].label}. 저어서 떠 본다. ${tasteText(soup.salt)}`)] };
+        if (verdict === 'right') return { lines: SOUP_LINES.right, records: 'camp-soup' as const };
+        return { lines: soup.misses % 2 === 0 ? [...SOUP_LINES[verdict], ...SOUP_HINT] : SOUP_LINES[verdict] };
+      } })),
+    };
+
     return {
       sync,
       update: now => bursts.update(now),
@@ -107,9 +140,10 @@ export const GRABEN_CAMP_STAGE: StageDefinition<GrabenCampStage> = {
         const gap = lane === 'west' ? WEST_GAP : EAST_GAP;
         bursts.play(GAP_BREACH_FRAMES, gap.x, TWO_GAPS.breachY, TWO_GAPS.breachY + 24, now, 440, 182, .5, .71);
       },
-      choice: spotId => spotId === ROSTER_PUZZLE_ID ? rosterChoice() : undefined,
-      exitBlock: (exit, quests) => exit.to === STONE_GORGE && !gorgeOpen(quests) ? '바위가 많은 비탈길이다. 아직은 이쪽으로 갈 일이 없다' : undefined,
+      choice: spotId => spotId === ROSTER_PUZZLE_ID ? rosterChoice() : spotId === PARCEL_SPOT_ID ? parcelChoice() : spotId === SOUP_SPOT_ID ? soupChoice() : undefined,
+      exitBlock: (exit, quests) => exit.to === SUNLIT_VILLAGE ? villageRoadBlock(quests) : exit.to === STONE_GORGE && !gorgeOpen(quests) ? '바위가 많은 비탈길이다. 아직은 이쪽으로 갈 일이 없다' : undefined,
       hint: (quests: QuestState) => {
+        if (guestStep(quests) === Infinity && (sunStep(quests) ?? 0) < 8) return '성벽 밖 야영지 · 해받이 마을은 남동쪽 길로 나간다';
         const errand = keystoneStep(quests);
         if (errand === 3 || errand === 4) return '성벽 밖 야영지 · 토마에게 버팀목을, 브람에게 칼을 묻는다';
         if (partyAtGorge(quests)) return '성벽 밖 야영지 · 바위 협곡은 동쪽 길로 나간다';
@@ -131,6 +165,7 @@ export const GRABEN_CAMP_STAGE: StageDefinition<GrabenCampStage> = {
         for (const prop of [...barricades, ...shelters]) prop.destroy();
         gapLine.destroy();
         sparRing.destroy();
+        pot.destroy();
       },
     };
   },
@@ -144,6 +179,15 @@ function drawBreachLine(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
       g.lineBetween(gap.x + dx, TWO_GAPS.breachY, gap.x + dx + 20, TWO_GAPS.breachY);
     }
   }
+  return g;
+}
+
+/** 이리스가 고향에서 얻어 온 짠 국 한 솥 */
+function drawSoupPot(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
+  const { x, y } = SOUP_POT, g = scene.add.graphics().setDepth(y).setName('camp-soup-pot');
+  g.fillStyle(0x17110c, .35).fillEllipse(x, y + 2, 96, 26).fillStyle(0x33302f, 1).fillEllipse(x, y - 22, 84, 56).fillRect(x - 42, y - 46, 84, 26)
+    .fillStyle(0x4d4947, 1).fillEllipse(x, y - 46, 90, 30).fillStyle(0xd8a860, 1).fillEllipse(x, y - 47, 74, 21)
+    .fillStyle(0xf0d79a, 1).fillEllipse(x - 14, y - 49, 14, 6).fillEllipse(x + 16, y - 45, 12, 5).lineStyle(5, 0x8b633a, 1).lineBetween(x + 12, y - 48, x + 44, y - 84);
   return g;
 }
 

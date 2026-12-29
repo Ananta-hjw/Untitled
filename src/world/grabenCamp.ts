@@ -14,6 +14,8 @@ export const GRABEN_CAMP = 'graben-camp' as const;
 export const CAMP_FROM_GRABEN: Point = { x: 240, y: 1180 };
 /** 북동쪽 바위 협곡(13장)으로 나가는 길 */
 export const CAMP_TO_GORGE = { left: 3010, top: 700, right: 3100, bottom: 960 } as const;
+/** 남동쪽 길로 나가는 해받이 마을(14장) */
+export const CAMP_TO_VILLAGE = { left: 2270, top: 1880, right: 2510, bottom: 1960 } as const;
 export const GRABEN_FROM_CAMP: Point = { x: 2020, y: 1750 };
 
 /** 야영지 모닥불, 오르사의 명부 탁자, 피오의 대련 자리 */
@@ -52,7 +54,7 @@ const PROPS: VillageProp[] = [
   crate(640, 1460), crate(980, 1520),
   { frame: 'boulders', x: 2220, y: 780, width: 190, footprint: { rx: 76, ry: 32 } },
   { frame: 'boulders', x: 2820, y: 1580, width: 200, footprint: { rx: 80, ry: 34 } },
-  tree(320, 760), tree(2600, 720), tree(2940, 1020), tree(420, 1740), tree(2480, 1860),
+  tree(320, 760), tree(2600, 720), tree(2940, 1020), tree(420, 1740), tree(2660, 1840),
 ];
 
 export const GRABEN_CAMP_MAP: GameMap = {
@@ -72,14 +74,16 @@ export const GRABEN_CAMP_MAP: GameMap = {
   spawn: CAMP_FROM_GRABEN,
   enemies: [
     { key: 'frost-wolf', x: 2210, y: 990 },
-    { key: 'rock-shell', x: 2690, y: 1470 },
-    { key: 'ash-roller', x: 2500, y: 1660 },
+    { key: 'rock-shell', x: 3000, y: 1560 },
+    { key: 'ash-roller', x: 2260, y: 660 },
   ],
   exits: [
     { to: GRABEN, zone: { left: 80, top: 1040, right: 170, bottom: 1320 }, arrive: GRABEN_FROM_CAMP,
       label: '◀ 그라벤 성문 밖', labelAt: { x: 290, y: 1020 } },
     { to: 'stone-gorge', zone: { ...CAMP_TO_GORGE }, arrive: { x: 270, y: 1750 },
       label: '바위 협곡 ▶', labelAt: { x: 2960, y: 680 } },
+    { to: 'sunlit-village', zone: { ...CAMP_TO_VILLAGE }, arrive: { x: 270, y: 1400 },
+      label: '▼ 해받이 마을', labelAt: { x: 2390, y: 1850 } },
   ],
   interactables: [],
 };

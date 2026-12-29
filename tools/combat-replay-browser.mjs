@@ -590,6 +590,13 @@ const SCENARIOS = [
   ['돌을 껴입는 자의 기술 끊기', 'stone-gorge', '', { ...storage(mainAt('stone-wearer', 3), 34), 'untitled-rpg.guide': JSON.stringify([...JSON.parse(guide), 'stone-clad']) }, 4600,
     api => { api.p.hp = api.p.maxHp; api.p.placeAt(2200, 1640); },
     api => { tough(api, 'stone-clad'); sturdy(api, 'stone-clad', { x: 2380, y: 1560, reach: 420 }, true); }],
+  // 14장: 덧문이 열리면 등불로 달려들고 닫히면 더듬는 벽타기. 시온이 등불 곁에서 막고 벤다.
+  ['덧문이 열리는 동안', 'sunlit-village', '', { ...storage(mainAt('sun-village', 4), 34), 'untitled-rpg.guide': JSON.stringify([...JSON.parse(guide), 'shutter-watch']) }, 2600,
+    api => { api.p.hp = api.p.maxHp; api.p.placeAt(2560, 1200); },
+    api => {
+      if (api.p.hp < api.p.maxHp * 0.5) { api.p.hp = api.p.maxHp; api.say('setup heal'); }
+      fighter(api, { aggressive: true, parryAt: Math.floor(api.frame / 300) % 3 === 2 ? -1 : 80, dodge: () => Math.floor(api.frame / 300) % 3 === 1 });
+    }],
   ['브람의 기술 끊기', 'frost-ridge-road', '', storage(mainAt('refugee-column', 4), 20), 3400,
     api => { api.p.hp = api.p.maxHp; api.p.placeAt(1400, 1210); },
     api => { tough(api, 'bram-duel'); sturdy(api, 'bram-duel', { x: 1500, y: 1210, reach: 380 }, true); }],

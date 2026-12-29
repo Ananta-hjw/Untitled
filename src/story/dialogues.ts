@@ -1,4 +1,5 @@
 import type { ChapterThirteenNpcId } from './chapterThirteen.ts';
+import type { ChapterFourteenNpcId } from './chapterFourteen.ts';
 /**
  * 대사 모음.
  *
@@ -14,7 +15,7 @@ import type { ExtraSkin, NpcSkin } from '../world/npcs.ts';
 
 /** 대화창 왼쪽에 크게 나오는 그림. 마을 사람은 자기 id를 쓴다. 그림이 없는 화자(표지판 등)는 비워 둔다. */
 /** 초상화가 없는 사람(창고 일꾼)은 빼고 */
-export type Portrait = 'hero-neutral' | 'hagel' | 'orwen' | 'kargas' | 'lumiera' | 'iris' | 'graben-gatekeeper' | 'graben-mason' | ChapterTenNpcId | Exclude<NpcSkin, 'graven-knight' | ExtraSkin | PlateauSkin | Exclude<ChapterThirteenNpcId, 'old-mason'> | PilgrimId | 'deserter-b' | 'deserter-c' | Exclude<PondNpcId, 'kaya' | 'odel' | 'fork-pilgrim'>>;
+export type Portrait = 'hero-neutral' | 'hagel' | 'orwen' | 'kargas' | 'lumiera' | 'iris' | 'graben-gatekeeper' | 'graben-mason' | ChapterTenNpcId | Exclude<NpcSkin, 'graven-knight' | ExtraSkin | PlateauSkin | Exclude<ChapterThirteenNpcId, 'old-mason'> | ChapterFourteenNpcId | PilgrimId | 'deserter-b' | 'deserter-c' | Exclude<PondNpcId, 'kaya' | 'odel' | 'fork-pilgrim'>>;
 export type WillowQuestIllustration = 'linea-letter-willow' | 'eila-note' | 'fern-note' | 'ren-road-map-rolled' | 'ren-road-map-open' | 'dispatch-box';
 
 export type ChapterFourSideIllustration =
@@ -217,6 +218,11 @@ export const DIALOGUES = {
   'npc-graben-medic': [{ speaker: '기사단 의무병', text: '다친 곳이 있으시면 봐 드리겠습니다.' }],
   'npc-benya': [{ speaker: '베냐', text: '포구에서 그물 깁던 솜씨로 천막을 고치고 있소.' }],
   'npc-ida': [{ speaker: '이다', text: '우리 염소, 성벽 밑 풀도 잘 먹어.' }],
+  // 14장 (story/chapterFourteen.ts)
+  'npc-jorn': [{ speaker: '요른', text: '왔냐.' }],
+  'npc-nora': [{ speaker: '노라', text: '지붕 아래 점 하나, 콩알만 한 우리 아이!' }],
+  'npc-sun-villager': [{ speaker: '마을 사람', text: '여긴 해가 하루에 한 시간밖에 안 들어요. 거울이 나머지를 벌어다 주지.' }],
+  'npc-parcel-stranger': [{ speaker: '낯선 나그네', text: '실례합니다.' }],
   'npc-cart-driver': [{ speaker: '수레 몰이꾼', portrait: 'cart-driver', text: '말이 놀라 줄을 끊고 먼저 성읍에 와 있더이다. 나보다 낫소.' }],
   'npc-tessa': [{ speaker: '테사', portrait: 'tessa', text: '버들목에서 왔어요. 치유원 줄이 너무 길어서 여기서 며칠째 기다리고 있어요.' }],
   'npc-magda': [{ speaker: '마그다', portrait: 'magda', text: '언 손발은 쑥물에 담그고, 베인 데는 이리 보여요.' }],

@@ -404,7 +404,8 @@
    "doors": [],
    "exits": {
     "graben@80,1040": null,
-    "stone-gorge@3010,700": "바위가 많은 비탈길이다. 아직은 이쪽으로 갈 일이 없다"
+    "stone-gorge@3010,700": "바위가 많은 비탈길이다. 아직은 이쪽으로 갈 일이 없다",
+    "sunlit-village@2270,1880": "벽 그늘로 이어지는 좁은 길이다. 아직은 이쪽으로 갈 일이 없다"
    },
    "restart": {
     "map": "village-north",
@@ -441,6 +442,27 @@
    },
    "stages": [
     "stone-gorge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "sunlit-village": {
+   "map": "sunlit-village",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "graben-camp@0,1250": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "sunlit-village"
    ],
    "companion": null,
    "shade": false,
@@ -2176,7 +2198,8 @@
    "doors": [],
    "exits": {
     "graben@80,1040": null,
-    "stone-gorge@3010,700": "바위가 많은 비탈길이다. 아직은 이쪽으로 갈 일이 없다"
+    "stone-gorge@3010,700": "바위가 많은 비탈길이다. 아직은 이쪽으로 갈 일이 없다",
+    "sunlit-village@2270,1880": "벽 그늘로 이어지는 좁은 길이다. 아직은 이쪽으로 갈 일이 없다"
    },
    "restart": {
     "map": "village-north",
@@ -2213,6 +2236,27 @@
    },
    "stages": [
     "stone-gorge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "sunlit-village": {
+   "map": "sunlit-village",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "graben-camp@0,1250": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "sunlit-village"
    ],
    "companion": null,
    "shade": false,
@@ -3952,7 +3996,8 @@
    "doors": [],
    "exits": {
     "graben@80,1040": null,
-    "stone-gorge@3010,700": "바위가 많은 비탈길이다. 아직은 이쪽으로 갈 일이 없다"
+    "stone-gorge@3010,700": "바위가 많은 비탈길이다. 아직은 이쪽으로 갈 일이 없다",
+    "sunlit-village@2270,1880": "벽 그늘로 이어지는 좁은 길이다. 아직은 이쪽으로 갈 일이 없다"
    },
    "restart": {
     "map": "village-north",
@@ -3989,6 +4034,27 @@
    },
    "stages": [
     "stone-gorge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "sunlit-village": {
+   "map": "sunlit-village",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "graben-camp@0,1250": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "sunlit-village"
    ],
    "companion": null,
    "shade": false,
@@ -5754,7 +5820,8 @@
    "doors": [],
    "exits": {
     "graben@80,1040": null,
-    "stone-gorge@3010,700": "바위가 많은 비탈길이다. 아직은 이쪽으로 갈 일이 없다"
+    "stone-gorge@3010,700": "바위가 많은 비탈길이다. 아직은 이쪽으로 갈 일이 없다",
+    "sunlit-village@2270,1880": "벽 그늘로 이어지는 좁은 길이다. 아직은 이쪽으로 갈 일이 없다"
    },
    "restart": {
     "map": "village-north",
@@ -5791,6 +5858,27 @@
    },
    "stages": [
     "stone-gorge"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "sunlit-village": {
+   "map": "sunlit-village",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "graben-camp@0,1250": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "sunlit-village"
    ],
    "companion": null,
    "shade": false,
@@ -15894,7 +15982,8 @@
    "doors": [],
    "exits": {
     "graben@80,1040": null,
-    "stone-gorge@3010,700": "바위가 많은 비탈길이다. 아직은 이쪽으로 갈 일이 없다"
+    "stone-gorge@3010,700": "바위가 많은 비탈길이다. 아직은 이쪽으로 갈 일이 없다",
+    "sunlit-village@2270,1880": "벽 그늘로 이어지는 좁은 길이다. 아직은 이쪽으로 갈 일이 없다"
    },
    "restart": {
     "map": "village-north",
@@ -15960,7 +16049,8 @@
    "doors": [],
    "exits": {
     "graben@80,1040": "야영지 방책의 틈을 두고 갈 수는 없어",
-    "stone-gorge@3010,700": "야영지 방책의 틈을 두고 갈 수는 없어"
+    "stone-gorge@3010,700": "야영지 방책의 틈을 두고 갈 수는 없어",
+    "sunlit-village@2270,1880": "야영지 방책의 틈을 두고 갈 수는 없어"
    },
    "restart": {
     "map": "graben-camp",
@@ -16219,7 +16309,8 @@
    "doors": [],
    "exits": {
     "graben@80,1040": null,
-    "stone-gorge@3010,700": "바위가 많은 비탈길이다. 아직은 이쪽으로 갈 일이 없다"
+    "stone-gorge@3010,700": "바위가 많은 비탈길이다. 아직은 이쪽으로 갈 일이 없다",
+    "sunlit-village@2270,1880": "벽 그늘로 이어지는 좁은 길이다. 아직은 이쪽으로 갈 일이 없다"
    },
    "restart": {
     "map": "village-north",
@@ -16311,7 +16402,8 @@
    "doors": [],
    "exits": {
     "graben@80,1040": null,
-    "stone-gorge@3010,700": "바위가 많은 비탈길이다. 아직은 이쪽으로 갈 일이 없다"
+    "stone-gorge@3010,700": "바위가 많은 비탈길이다. 아직은 이쪽으로 갈 일이 없다",
+    "sunlit-village@2270,1880": "벽 그늘로 이어지는 좁은 길이다. 아직은 이쪽으로 갈 일이 없다"
    },
    "restart": {
     "map": "village-north",
@@ -16410,7 +16502,8 @@
    "doors": [],
    "exits": {
     "graben@80,1040": null,
-    "stone-gorge@3010,700": null
+    "stone-gorge@3010,700": null,
+    "sunlit-village@2270,1880": "벽 그늘로 이어지는 좁은 길이다. 아직은 이쪽으로 갈 일이 없다"
    },
    "restart": {
     "map": "stone-gorge",
@@ -16507,7 +16600,8 @@
    "doors": [],
    "exits": {
     "graben@80,1040": null,
-    "stone-gorge@3010,700": null
+    "stone-gorge@3010,700": null,
+    "sunlit-village@2270,1880": "벽 그늘로 이어지는 좁은 길이다. 아직은 이쪽으로 갈 일이 없다"
    },
    "restart": {
     "map": "village-north",
@@ -16829,11 +16923,12 @@
   "graben": {
    "map": "graben",
    "npcs": [
-    "graben-gatekeeper",
+    "graben-gatekeeper[progress]",
     "graben-knight-a",
     "graben-knight-b[sub-new]",
     "graben-mason",
-    "kairen"
+    "kairen[progress]",
+    "razen[target]"
    ],
    "enemies": [],
    "spots": [
@@ -16879,7 +16974,8 @@
    "doors": [],
    "exits": {
     "graben@80,1040": null,
-    "stone-gorge@3010,700": null
+    "stone-gorge@3010,700": null,
+    "sunlit-village@2270,1880": "벽 그늘로 이어지는 좁은 길이다. 아직은 이쪽으로 갈 일이 없다"
    },
    "restart": {
     "map": "village-north",
@@ -16960,6 +17056,805 @@
    },
    "stages": [
     "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "벽에 기댄 손님 성문 밖": {
+  "graben": {
+   "map": "graben",
+   "npcs": [
+    "graben-gatekeeper[progress]",
+    "graben-knight-a",
+    "graben-knight-b[sub-new]",
+    "graben-mason",
+    "kairen[progress]",
+    "razen[target]"
+   ],
+   "enemies": [],
+   "spots": [
+    "closed-graben-house-east",
+    "closed-graben-house-north",
+    "door-graben-barracks"
+   ],
+   "doors": [],
+   "exits": {
+    "plateau-foot@0,1650": null,
+    "graben-street@960,300": null,
+    "graben-camp@2140,1640": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "graben-street": {
+   "map": "graben-street",
+   "npcs": [
+    "graben-clerk",
+    "graben-medic",
+    "graben-merchant",
+    "graben-smith",
+    "iris"
+   ],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "graben@960,2090": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben-street"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "벽에 기댄 손님 보증": {
+  "graben": {
+   "map": "graben",
+   "npcs": [
+    "graben-gatekeeper[progress]",
+    "graben-knight-a",
+    "graben-knight-b[sub-new]",
+    "graben-mason",
+    "kairen[progress]",
+    "razen"
+   ],
+   "enemies": [],
+   "spots": [
+    "closed-graben-house-east",
+    "closed-graben-house-north",
+    "door-graben-barracks",
+    "story-gate-vouch"
+   ],
+   "doors": [],
+   "exits": {
+    "plateau-foot@0,1650": null,
+    "graben-street@960,300": null,
+    "graben-camp@2140,1640": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "graben-street": {
+   "map": "graben-street",
+   "npcs": [
+    "graben-clerk",
+    "graben-medic",
+    "graben-merchant",
+    "graben-smith",
+    "iris"
+   ],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "graben@960,2090": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben-street"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "벽에 기댄 손님 휴가": {
+  "graben": {
+   "map": "graben",
+   "npcs": [
+    "graben-gatekeeper[progress]",
+    "graben-knight-a",
+    "graben-knight-b[sub-new]",
+    "graben-mason",
+    "iris",
+    "kairen[target]",
+    "razen"
+   ],
+   "enemies": [],
+   "spots": [
+    "closed-graben-house-east",
+    "closed-graben-house-north",
+    "door-graben-barracks"
+   ],
+   "doors": [],
+   "exits": {
+    "plateau-foot@0,1650": null,
+    "graben-street@960,300": null,
+    "graben-camp@2140,1640": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "graben-street": {
+   "map": "graben-street",
+   "npcs": [
+    "graben-clerk",
+    "graben-medic",
+    "graben-merchant",
+    "graben-smith"
+   ],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "graben@960,2090": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben-street"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-graben-barracks": {
+   "map": "in-graben-barracks",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "barracks-rules",
+    "exit-graben-barracks",
+    "rest-graben"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben-barracks"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "해받이 마을 낮": {
+  "sunlit-village": {
+   "map": "sunlit-village",
+   "npcs": [
+    "iris[progress]",
+    "jorn[target]",
+    "sun-villager-a",
+    "sun-villager-b"
+   ],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "graben-camp@0,1250": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "sunlit-village"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "graben-camp": {
+   "map": "graben-camp",
+   "npcs": [
+    "benya",
+    "bram",
+    "hanna",
+    "ida",
+    "orsa",
+    "parcel-stranger",
+    "pio[sub-new]",
+    "toma"
+   ],
+   "enemies": [
+    "ash-roller",
+    "frost-wolf",
+    "rock-shell"
+   ],
+   "spots": [
+    "story-parcel-stranger"
+   ],
+   "doors": [],
+   "exits": {
+    "graben@80,1040": null,
+    "stone-gorge@3010,700": null,
+    "sunlit-village@2270,1880": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben-camp"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "graben-street": {
+   "map": "graben-street",
+   "npcs": [
+    "graben-clerk",
+    "graben-medic",
+    "graben-merchant",
+    "graben-smith",
+    "razen[progress]"
+   ],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "graben@960,2090": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben-street"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "해받이 마을 저녁상": {
+  "sunlit-village": {
+   "map": "sunlit-village",
+   "npcs": [
+    "iris[progress]",
+    "jorn"
+   ],
+   "enemies": [],
+   "spots": [
+    "story-supper-table"
+   ],
+   "doors": [],
+   "exits": {
+    "graben-camp@0,1250": "볼일이 남았다. 이리스와 함께 돌아가자"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "sunlit-village"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  }
+ },
+ "해받이 마을 불빛 말": {
+  "sunlit-village": {
+   "map": "sunlit-village",
+   "npcs": [
+    "iris[progress]",
+    "jorn"
+   ],
+   "enemies": [],
+   "spots": [
+    "story-light-words"
+   ],
+   "doors": [],
+   "exits": {
+    "graben-camp@0,1250": "벽 밑의 밤길이다. 아침에 가자"
+   },
+   "restart": {
+    "map": "sunlit-village",
+    "x": 2330,
+    "y": 1500
+   },
+   "stages": [
+    "sunlit-village"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  }
+ },
+ "해받이 마을 덧문": {
+  "sunlit-village": {
+   "map": "sunlit-village",
+   "npcs": [
+    "iris[progress]",
+    "jorn"
+   ],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "graben-camp@0,1250": "신호를 다 보낼 때까지는 등불 곁을 떠날 수 없어"
+   },
+   "restart": {
+    "map": "sunlit-village",
+    "x": 2330,
+    "y": 1500
+   },
+   "stages": [
+    "sunlit-village"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  }
+ },
+ "해받이 마을 옛 돌": {
+  "sunlit-village": {
+   "map": "sunlit-village",
+   "npcs": [
+    "iris[progress]",
+    "jorn",
+    "nora",
+    "sun-villager-a"
+   ],
+   "enemies": [],
+   "spots": [
+    "story-old-stone"
+   ],
+   "doors": [],
+   "exits": {
+    "graben-camp@0,1250": "볼일이 남았다. 이리스와 함께 돌아가자"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "sunlit-village"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "반만 읽은 편지 글자": {
+  "graben-street": {
+   "map": "graben-street",
+   "npcs": [
+    "graben-clerk",
+    "graben-medic",
+    "graben-merchant",
+    "graben-smith",
+    "iris[progress]",
+    "razen[sub-new]"
+   ],
+   "enemies": [],
+   "spots": [
+    "story-old-letters"
+   ],
+   "doors": [],
+   "exits": {
+    "graben@960,2090": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben-street"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  },
+  "graben-camp": {
+   "map": "graben-camp",
+   "npcs": [
+    "benya",
+    "bram",
+    "hanna[progress]",
+    "ida",
+    "orsa",
+    "pio[sub-new]",
+    "toma"
+   ],
+   "enemies": [
+    "ash-roller",
+    "frost-wolf",
+    "rock-shell"
+   ],
+   "spots": [
+    "story-camp-soup"
+   ],
+   "doors": [],
+   "exits": {
+    "graben@80,1040": null,
+    "stone-gorge@3010,700": null,
+    "sunlit-village@2270,1880": "해가 기울었다. 해받이 마을에는 다음에 들르자"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben-camp"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "graben": {
+   "map": "graben",
+   "npcs": [
+    "graben-gatekeeper",
+    "graben-knight-a",
+    "graben-knight-b[sub-new]",
+    "graben-mason",
+    "kairen"
+   ],
+   "enemies": [],
+   "spots": [
+    "closed-graben-house-east",
+    "closed-graben-house-north",
+    "door-graben-barracks"
+   ],
+   "doors": [],
+   "exits": {
+    "plateau-foot@0,1650": null,
+    "graben-street@960,300": null,
+    "graben-camp@2140,1640": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  }
+ },
+ "반만 읽은 편지 책상": {
+  "in-graben-barracks": {
+   "map": "in-graben-barracks",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "barracks-rules",
+    "exit-graben-barracks",
+    "rest-graben",
+    "story-letter-desk"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben-barracks"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "graben-street": {
+   "map": "graben-street",
+   "npcs": [
+    "graben-clerk",
+    "graben-medic",
+    "graben-merchant",
+    "graben-smith",
+    "iris[progress]",
+    "razen[sub-new]"
+   ],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "graben@960,2090": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben-street"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  }
+ },
+ "반만 읽은 편지 종탑": {
+  "graben-street": {
+   "map": "graben-street",
+   "npcs": [
+    "iris[progress]"
+   ],
+   "enemies": [],
+   "spots": [
+    "story-bell-tower-night"
+   ],
+   "doors": [],
+   "exits": {
+    "graben@960,2090": "이리스와 종탑에 오르기로 했다"
+   },
+   "restart": {
+    "map": "graben-street",
+    "x": 1184,
+    "y": 800
+   },
+   "stages": [
+    "graben-street"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  },
+  "graben": {
+   "map": "graben",
+   "npcs": [
+    "graben-gatekeeper",
+    "graben-knight-a",
+    "graben-knight-b[sub-new]",
+    "graben-mason",
+    "kairen"
+   ],
+   "enemies": [],
+   "spots": [
+    "closed-graben-house-east",
+    "closed-graben-house-north",
+    "door-graben-barracks"
+   ],
+   "doors": [],
+   "exits": {
+    "plateau-foot@0,1650": "이리스가 종탑에서 기다린다",
+    "graben-street@960,300": null,
+    "graben-camp@2140,1640": "이리스가 종탑에서 기다린다"
+   },
+   "restart": {
+    "map": "graben-street",
+    "x": 1184,
+    "y": 800
+   },
+   "stages": [
+    "graben"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  },
+  "in-graben-barracks": {
+   "map": "in-graben-barracks",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "barracks-rules",
+    "exit-graben-barracks",
+    "rest-graben"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "graben-street",
+    "x": 1184,
+    "y": 800
+   },
+   "stages": [
+    "graben-barracks"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  }
+ },
+ "반만 읽은 편지 끝": {
+  "graben": {
+   "map": "graben",
+   "npcs": [
+    "graben-gatekeeper",
+    "graben-knight-a",
+    "graben-knight-b[sub-new]",
+    "graben-mason",
+    "kairen"
+   ],
+   "enemies": [],
+   "spots": [
+    "closed-graben-house-east",
+    "closed-graben-house-north",
+    "door-graben-barracks"
+   ],
+   "doors": [],
+   "exits": {
+    "plateau-foot@0,1650": null,
+    "graben-street@960,300": null,
+    "graben-camp@2140,1640": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "graben-street": {
+   "map": "graben-street",
+   "npcs": [
+    "graben-clerk",
+    "graben-medic",
+    "graben-merchant",
+    "graben-smith",
+    "iris[target]",
+    "razen[sub-new]"
+   ],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "graben@960,2090": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben-street"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "graben-camp": {
+   "map": "graben-camp",
+   "npcs": [
+    "benya",
+    "bram",
+    "hanna[progress]",
+    "ida",
+    "orsa",
+    "pio[sub-new]",
+    "toma"
+   ],
+   "enemies": [
+    "ash-roller",
+    "frost-wolf",
+    "rock-shell"
+   ],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "graben@80,1040": null,
+    "stone-gorge@3010,700": null,
+    "sunlit-village@2270,1880": "해받이 마을로 가는 길이다. 기사들이 모이는 대로 함께 가자"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben-camp"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-graben-barracks": {
+   "map": "in-graben-barracks",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "barracks-rules",
+    "exit-graben-barracks",
+    "rest-graben"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben-barracks"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "sunlit-village": {
+   "map": "sunlit-village",
+   "npcs": [],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "graben-camp@0,1250": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "sunlit-village"
    ],
    "companion": null,
    "shade": false,

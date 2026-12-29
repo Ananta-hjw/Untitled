@@ -18,7 +18,7 @@ export type LessonId = 'dodge' | 'parry' | 'potion' | 'resonance' | 'charge-parr
 /** 땅 위에 그려 보여 주는 범위 안내 */
 export type RangeHintId = 'attack-range' | 'parry-range';
 /** 처음 맞붙는 특별한 싸움 앞에서 한 번 띄우는 안내 창 */
-export type FightGuideId = 'mist-holdout' | 'hagel-trial' | 'ward-visitor' | 'shield-line' | 'two-gaps' | 'pio-spar' | 'ceiling-hold' | 'stone-clad';
+export type FightGuideId = 'mist-holdout' | 'hagel-trial' | 'ward-visitor' | 'shield-line' | 'two-gaps' | 'pio-spar' | 'ceiling-hold' | 'stone-clad' | 'shutter-watch';
 export type GuideId = LessonId | RangeHintId | FightGuideId;
 /** 반짝여 알려 줄 버튼 */
 export type GuideButton = 'attack' | 'dodge' | 'block' | 'item' | 'resonance';
@@ -234,6 +234,19 @@ export const FIGHT_GUIDES: Readonly<Record<FightGuideId, FightGuide>> = {
       '서쪽 틈의 무거운 마물은 브람이 막아 섭니다. 시온은 동쪽 틈으로 파고드는 빠른 마물을 막아 야영지 안쪽으로 못 들어가게 하세요.',
       '마물이 야영지 방어선 안쪽으로 세 마리 이상 뚫고 들어가면 실패합니다.',
       '실패하거나 쓰러져도 잔광을 남기지 않고 즉시 다시 도전할 수 있습니다.',
+    ]],
+  },
+  // 14장 메인 2 (combat/shutterWatch.ts)
+  'shutter-watch': {
+    id: 'shutter-watch', badge: '싸움 안내 · 등불 지키기', title: '덧문이 열리는 동안',
+    pages: [[
+      '이리스가 덧문을 여닫아 「마물 · 벽 밑 · 문 닫아라」를 보냅니다. 다 보낼 때까지 등불을 지키세요.',
+      '덧문이 열리면 벽타기가 눈을 뜨고 등불로 달려듭니다. 길을 막고 받아 내세요.',
+      '덧문이 닫히면 벽타기는 앞을 못 보고 더듬습니다. 이때 몰아칩니다.',
+    ], [
+      '벽타기가 등불에 붙어 긁으면 등불이 붉게 떨립니다. 잠시 안에 쓰러뜨리거나 밀어내세요.',
+      '못 막으면 등불이 흔들려, 보내던 낱말을 처음부터 다시 보냅니다.',
+      '네 번 흔들리거나 쓰러지면 보내던 낱말부터 다시 합니다. 이미 보낸 낱말은 그대로입니다.',
     ]],
   },
   // 12장 서브 2 (combat/pioSpar.ts)
